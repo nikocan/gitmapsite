@@ -5,7 +5,7 @@ import { once } from "node:events";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { DatabaseSync } from "node:sqlite";
 import { computeDealFinancials, buildInstantFieldDemo } from "./field-sales.mjs";
@@ -148,6 +148,29 @@ for (const gated of [false, true]) test(`uçtan uca saha operasyonu (${gated ? "
   assert.equal(centerAfter.deal.demoHtml, updatedDemo.deal.demoHtml);
   assert.match(centerAfter.deal.demoHtml, /soğuk kahve/);
   assert.equal((await req("GET", `field/deals/${dealId}`, null, rep2)).status, 404);
+
+  // Çevrimdışı kuyruk aynı isteği tekrar gönderirse not ve demo iki kez işlenmez.
+  const notePath = `field/deals/${dealId}/notes`;
+  const note = { text: "Ada Kahve çevrimdışı deneme notu", offlineActionId: randomUUID() };
+  assert.equal((await req("POST", notePath, note, rep2)).status, 404);
+  assert.equal((await req("POST", notePath, note, rep1)).status, 200);
+  const noteRetry = await req("POST", notePath, note, rep1);
+  assert.equal(noteRetry.alreadySynced, true);
+  const matches = noteRetry.deal.messages.filter((m) => m.text === note.text);
+  assert.equal(matches.length, 1);
+  assert.equal(matches[0].meta.offlineActorId, undefined);
+  const dotPath = `field/deals/${dealId}/dot`;
+  const compact = {
+    message: "Soğuk kahve alanını sadeleştir", fallbackMode: "compact", generateDemo: true,
+    templateId: centerAfter.deal.templateId, offlineActionId: randomUUID(),
+  };
+  const compactResults = await Promise.all([req("POST", dotPath, compact, rep1), req("POST", dotPath, compact, rep1)]);
+  assert.ok(compactResults.every((r) => r.status === 200));
+  const compactRetry = await req("POST", dotPath, compact, rep1);
+  assert.equal(compactRetry.alreadySynced, true);
+  assert.equal(compactRetry.deal.demoVersion, centerAfter.deal.demoVersion + 1);
+  assert.equal(compactRetry.deal.demoSpentKurus, centerAfter.deal.demoSpentKurus);
+  assert.ok(compactRetry.deal.revisions[0].tools.includes("scope_compact"));
 
   // 5) İndirim tavanı (%10) aşımı → %15 istek Merkez onayına düşer, sonra Merkez onaylar
   const discReq = await req("PATCH", `field/deals/${dealId}`, { discountPct: 15 }, rep1);

@@ -688,7 +688,14 @@ export function registerFieldSales({
       : "SELECT * FROM field_messages WHERE deal_id=? AND visibility='shared' ORDER BY id ASC LIMIT 120";
     const messages = q(msgSql).all(d.id).map((m) => ({
       id: m.id, senderRole: m.sender_role, visibility: m.visibility, text: m.text, created: m.created,
-      meta: (() => { try { return JSON.parse(m.meta_json || "{}"); } catch { return {}; } })(),
+      meta: (() => {
+        try {
+          const meta = JSON.parse(m.meta_json || "{}");
+          delete meta.offlineActionId;
+          delete meta.offlineActorId;
+          return meta;
+        } catch { return {}; }
+      })(),
     }));
     const events = includeInternal
       ? q("SELECT id, actor_role, kind, summary, session_id, team_id, created FROM field_events WHERE deal_id=? ORDER BY id DESC LIMIT 40").all(d.id)
@@ -1351,15 +1358,31 @@ export function registerFieldSales({
     return { deal: dealDetail(q("SELECT * FROM field_deals WHERE id=?").get(d.id)) };
   }));
 
+  // Çevrimdışı kaydın yanıtı kaybolursa, aynı hesabın aynı işteki tekrarı yeni not/revizyon oluşturmaz.
+  const offlineDotInFlight = new Map();
+  function offlineActionId(body) {
+    if (body.offlineActionId == null) return null;
+    const id = String(body.offlineActionId);
+    need(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id), 400, "Çevrimdışı kayıt kimliği geçersiz.");
+    return id;
+  }
+  function offlineReceipt(deal, user, role, id) {
+    return id && q(`SELECT id FROM field_messages WHERE deal_id=? AND sender_role=?
+      AND json_extract(meta_json,'$.offlineActorId')=?
+      AND json_extract(meta_json,'$.offlineActionId')=? LIMIT 1`).get(deal.id, role, String(user.id), id);
+  }
+
   // Elle görüşme notu (ses izni reddedildiğinde de tam çalışır)
   route("POST", "/api/field/deals/:id/notes", ({ user, params, body }) => tx(() => {
     requireFieldAccess(user);
     const d = ownDeal(user, params.id);
+    const actionId = offlineActionId(body);
+    if (offlineReceipt(d, user, "rep", actionId)) return { deal: dealDetail(d), alreadySynced: true };
     const text = clip(body.text, 2000);
     need(text.length >= 2, 400, "Görüşme notu en az 2 karakter olmalı.");
     const visibility = body.visibility === "internal" ? "internal" : "shared";
     q("INSERT INTO field_messages(deal_id, rep_id, sender_role, visibility, text, meta_json) VALUES(?,?,?,?,?,?)")
-      .run(d.id, d.rep_id, "rep", visibility, text, JSON.stringify({ manualNote: true }));
+      .run(d.id, d.rep_id, "rep", visibility, text, JSON.stringify({ manualNote: true, ...(actionId && { offlineActionId: actionId, offlineActorId: String(user.id) }) }));
     if (body.openQuestions !== undefined) {
       q("UPDATE field_deals SET open_questions=?, updated=? WHERE id=?").run(clip(body.openQuestions, 1000), nowSql(), d.id);
     } else {
@@ -1500,6 +1523,18 @@ export function registerFieldSales({
   route("POST", "/api/field/deals/:id/dot", async ({ user, params, body }) => {
     const rep = requireFieldAccess(user);
     const d = ownDeal(user, params.id);
+    const actionId = offlineActionId(body);
+    if (!actionId) return runFieldDot(user, rep, d, body, null);
+    if (offlineReceipt(d, user, "dot", actionId)) return { deal: dealDetail(d), alreadySynced: true };
+    const key = JSON.stringify([user.id, d.id, actionId]);
+    if (offlineDotInFlight.has(key)) return offlineDotInFlight.get(key);
+    // İlk eşzamanlı isteği kaydet, sonra sağlayıcının çalışmasına izin ver.
+    const pending = Promise.resolve().then(() => runFieldDot(user, rep, d, body, actionId));
+    offlineDotInFlight.set(key, pending);
+    try { return await pending; } finally { offlineDotInFlight.delete(key); }
+  });
+
+  async function runFieldDot(user, rep, d, body, actionId) {
     const text = clip(body.message, 3000);
     need(text.length >= 2, 400, "Dot için kısa bir istek veya müşteri notu yazın.");
     if (body.source === "voice") {
@@ -1639,61 +1674,65 @@ export function registerFieldSales({
       reply = `${d.customer_name} için notunuzu aldım. İsteği hemen canlı önizlemeye yansıtabilirim.`;
     }
 
-    const now = nowSql();
-    const draftId = d.draft_id || `DRF-${d.id}`;
-    const sessionId = d.session_id || `SES-${d.id}`;
-    let revisionId = null;
+    return tx(() => {
+      const now = nowSql();
+      const draftId = d.draft_id || `DRF-${d.id}`;
+      const sessionId = d.session_id || `SES-${d.id}`;
+      let revisionId = null;
 
-    if (demoHtml) {
-      demoVersion = nextVersion;
-      revisionId = "REV-" + rid(6).toUpperCase();
-      const nextStage = d.stage === "kesif" ? "demo" : d.stage;
-      const newDemoSpent = isPaidTier ? spent : spent + actualCostKurus;
-      const newPaidSpent = isPaidTier ? paidSpent + actualCostKurus : paidSpent;
-      const newOpsCount = isPaidTier ? opsCount : opsCount + (budgetFallback || fallbackMode ? 0 : 1);
-      q(`UPDATE field_deals SET
-          demo_html=?, demo_title=?, demo_version=?, template_id=?, demo_state='ready',
-          demo_additions_json=?, demo_spent_kurus=?, demo_ops_count=?, paid_ai_spent_kurus=?,
-          first_demo_at=COALESCE(first_demo_at, ?),
-          stage=?, brief=CASE WHEN brief='' THEN ? ELSE brief END, updated=?
-         WHERE id=?`).run(
-        demoHtml, `${d.customer_name} · Demo v${demoVersion}`, demoVersion, templateId,
-        JSON.stringify(nextAdditions), newDemoSpent, newOpsCount, newPaidSpent,
-        now, nextStage, text.slice(0, 500), now, d.id
-      );
-      q(`INSERT INTO field_demo_revisions(
-          id, deal_id, draft_id, session_id, version, template_id, prompt, summary,
-          model_used, tools_json, rationale, est_cost_kurus, actual_cost_kurus, tier, actor_id, actor_role, html, created
-        ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(
-        revisionId, d.id, draftId, sessionId, demoVersion, templateId, text, reply,
-        modelUsed, JSON.stringify(toolsUsed), rationale, estCostKurus, actualCostKurus,
-        tier, user.id, isAdmin(user) ? "admin" : "rep", demoHtml, now
-      );
-      addEvent(d.id, d.rep_id, user, "demo_generated", `Aynı taslakta demo v${demoVersion} üretildi (${modelUsed}) · ${d.customer_name}`);
-      try { q("UPDATE field_reps SET status='demo_sunum', active_deal_id=?, last_seen=?, updated=? WHERE user_id=?").run(d.id, now, now, rep.user_id); } catch {}
-    } else {
-      touchDeal(d.id);
-    }
+      if (demoHtml) {
+        demoVersion = nextVersion;
+        revisionId = "REV-" + rid(6).toUpperCase();
+        const nextStage = d.stage === "kesif" ? "demo" : d.stage;
+        const newDemoSpent = isPaidTier ? spent : spent + actualCostKurus;
+        const newPaidSpent = isPaidTier ? paidSpent + actualCostKurus : paidSpent;
+        const newOpsCount = isPaidTier ? opsCount : opsCount + (budgetFallback || fallbackMode ? 0 : 1);
+        q(`UPDATE field_deals SET
+            demo_html=?, demo_title=?, demo_version=?, template_id=?, demo_state='ready',
+            demo_additions_json=?, demo_spent_kurus=?, demo_ops_count=?, paid_ai_spent_kurus=?,
+            first_demo_at=COALESCE(first_demo_at, ?),
+            stage=?, brief=CASE WHEN brief='' THEN ? ELSE brief END, updated=?
+           WHERE id=?`).run(
+          demoHtml, `${d.customer_name} · Demo v${demoVersion}`, demoVersion, templateId,
+          JSON.stringify(nextAdditions), newDemoSpent, newOpsCount, newPaidSpent,
+          now, nextStage, text.slice(0, 500), now, d.id
+        );
+        q(`INSERT INTO field_demo_revisions(
+            id, deal_id, draft_id, session_id, version, template_id, prompt, summary,
+            model_used, tools_json, rationale, est_cost_kurus, actual_cost_kurus, tier, actor_id, actor_role, html, created
+          ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(
+          revisionId, d.id, draftId, sessionId, demoVersion, templateId, text, reply,
+          modelUsed, JSON.stringify(toolsUsed), rationale, estCostKurus, actualCostKurus,
+          tier, user.id, isAdmin(user) ? "admin" : "rep", demoHtml, now
+        );
+        addEvent(d.id, d.rep_id, user, "demo_generated", `Aynı taslakta demo v${demoVersion} üretildi (${modelUsed}) · ${d.customer_name}`);
+        try { q("UPDATE field_reps SET status='demo_sunum', active_deal_id=?, last_seen=?, updated=? WHERE user_id=?").run(d.id, now, now, rep.user_id); } catch {}
+      } else {
+        touchDeal(d.id);
+      }
 
-    q("INSERT INTO field_messages(deal_id, rep_id, sender_role, visibility, text, meta_json) VALUES(?,?,?,?,?,?)")
-      .run(d.id, d.rep_id, "dot", "shared", reply, JSON.stringify({
-        demoUpdated: !!demoHtml, demoVersion, revisionId, draftId, modelUsed, budgetReached, budgetFallback,
-      }));
+      q("INSERT INTO field_messages(deal_id, rep_id, sender_role, visibility, text, meta_json) VALUES(?,?,?,?,?,?)")
+        .run(d.id, d.rep_id, "dot", "shared", reply, JSON.stringify({
+          demoUpdated: !!demoHtml, demoVersion, revisionId, draftId, modelUsed, budgetReached, budgetFallback,
+          ...(actionId && { offlineActionId: actionId, offlineActorId: String(user.id) }),
+        }));
 
-    return {
-      reply,
-      demoUpdated: !!demoHtml,
-      demoVersion,
-      revisionId,
-      draftId,
-      modelUsed,
-      rationale,
-      budgetReached,
-      budgetFallback,
-      fallbackOptions: budgetReached ? ["compact", "ready_template", "request_exception"] : [],
-      deal: dealDetail(q("SELECT * FROM field_deals WHERE id=?").get(d.id)),
-    };
-  });
+      return {
+        reply,
+        demoUpdated: !!demoHtml,
+        demoVersion,
+        revisionId,
+        draftId,
+        modelUsed,
+        rationale,
+        budgetReached,
+        budgetFallback,
+        fallbackOptions: budgetReached ? ["compact", "ready_template", "request_exception"] : [],
+        deal: dealDetail(q("SELECT * FROM field_deals WHERE id=?").get(d.id)),
+      };
+
+    });
+  }
 
   // Canlı Demoyu Müşteri Telefonuna QR ile Paylaş (0 iç bilgi, salt canlı önizleme)
   route("POST", "/api/field/deals/:id/demo-share", ({ user, params }) => {

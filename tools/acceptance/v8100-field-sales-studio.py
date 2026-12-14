@@ -57,6 +57,11 @@ def open_page(browser, width, height, api_url, token, touch=False):
     page.set_default_timeout(16000)
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
+    if os.getenv("BROWSER_LIB"):
+        libs = Path(os.environ["BROWSER_LIB"])
+        page.route("https://unpkg.com/**", lambda route: route.fulfill(
+            path=libs / route.request.url.split("/")[-1], content_type="application/javascript",
+        ))
     page.route(
         "**/config.js*",
         lambda route: route.fulfill(
@@ -97,7 +102,7 @@ def main():
         merve_tok = api_json(f"{api_url}/api/auth/login", "POST", {"email": merve["email"], "password": merve["password"]})["token"]
 
         with sync_playwright() as p:
-            browser = p.chromium.launch(headless=True)
+            browser = p.chromium.launch(headless=True, executable_path=os.getenv("CHROMIUM") or shutil.which("chromium"))
 
             # 1) Saha Temsilcisi (Merve) — girişte doğrudan özel tam-ekran #saha stüdyosuna düşer!
             ctx_rep, page, rep_errors = open_page(browser, 1194, 834, api_url, merve_tok, touch=True)
@@ -158,6 +163,67 @@ def main():
             adm.locator(".fs-session-card", has_text="Ada Kahve").first.click()
             adm.wait_for_selector("text=Stüdyo Projesine Aktar", timeout=8000)
             adm.screenshot(path=str(OUT / "desktop-control-center.png"))
+
+            # Açık Merkez + sahada çevrimdışı notlar ve 0 ₺ seçimi.
+            deal_url = f"{api_url}/api/field/deals/{ada_opt}"
+            before = api_json(deal_url, token=merve_tok)["deal"]
+            assert before["demoRemainingKurus"] > 0
+            # Temsilcide eski bütçe verisini canlandır: merkez/sunucuda hâlâ bütçe var.
+            def stale_budget(route):
+                response = route.fetch()
+                doc = response.json()
+                doc["deal"]["demoRemainingKurus"] = 0
+                route.fulfill(response=response, json=doc)
+            page.route(deal_url, stale_budget)
+            page.reload(wait_until="domcontentloaded")
+            page.locator("select.fs-deal-picker").select_option(ada_opt)
+            compact = page.get_by_role("button", name="Kapsamı Küçült (0 ₺)", exact=True)
+            compact.wait_for()
+            page.get_by_role("button", name="Çevrimdışı", exact=True).click()
+            pending_dot = []
+            page.on("request", lambda req: pending_dot.append(req.post_data_json)
+                    if req.method == "POST" and req.url == deal_url + "/dot" else None)
+            compact.click()
+            page.get_by_role("tab", name="Görüşme", exact=True).click()
+            field = page.get_by_role("textbox", name="Elle görüşme notu", exact=True)
+            save = page.get_by_role("button", name="Notu Kaydet", exact=True)
+            page.evaluate("""() => {
+              const orig = Storage.prototype.setItem;
+              window.restoreQueueStorage = () => { Storage.prototype.setItem = orig; };
+              Storage.prototype.setItem = function(key, value) {
+                if (key.startsWith('gm_fs_offline_queue_v2_')) throw new DOMException('test', 'QuotaExceededError');
+                return orig.call(this, key, value);
+              };
+            }""")
+            field.fill("Depolama hatası provası")
+            save.click()
+            assert field.input_value() == "Depolama hatası provası", "Kaydedilmeyen not silindi"
+            page.evaluate("window.restoreQueueStorage()")
+            notes = [f"Çevrimdışı kabul notu {n:02d}" for n in range(1, 27)]
+            for note in notes:
+                field.fill(note)
+                save.click()
+                assert field.input_value() == "", "Başarılı kayıtta alan temizlenmeli"
+            assert not pending_dot, "Çevrimdışıyken Dot isteği ağa gitmemeli"
+
+            # Yeniden açıldığında kalıcı kuyruk, aynı müşteri için yeniden oynatılır.
+            page.unroute(deal_url, stale_budget)
+            page.reload(wait_until="domcontentloaded")
+            deadline = time.monotonic() + 20
+            while time.monotonic() < deadline:
+                after = api_json(deal_url, token=merve_tok)["deal"]
+                stored = [msg["text"] for msg in after["messages"] if msg["text"] in notes]
+                if stored == notes:
+                    break
+                page.wait_for_timeout(160)
+            assert stored == notes, f"Notlar sıralı ve tek kopya bekleniyordu: {stored}"
+            assert len(pending_dot) == 1 and pending_dot[0]["fallbackMode"] == "compact"
+            assert pending_dot[0]["templateId"] == before["templateId"]
+            assert after["draftId"] == before["draftId"]
+            assert after["demoVersion"] == before["demoVersion"] + 1
+            assert after["demoSpentKurus"] == before["demoSpentKurus"]
+            assert "scope_compact" in after["revisions"][0]["tools"]
+            adm.get_by_text(re.compile(rf"Canlı Demo Birebir Önizleme \(v{after['demoVersion']} ·")).wait_for(timeout=12000)
 
             all_err = rep_errors + adm_errors
             assert not all_err, f"Tarayıcı JS hataları: {all_err}"

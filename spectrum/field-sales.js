@@ -4,7 +4,34 @@
   const tl = (k) => ((Number(k) || 0) / 100).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " ₺";
   const OFFLINE_TPL_KEY = "gm_fs_offline_templates_v1";
   const OFFLINE_DEAL_PREFIX = "gm_fs_offline_deal_";
-  const OFFLINE_QUEUE_KEY = "gm_fs_offline_queue_v1";
+  const LEGACY_OFFLINE_QUEUE_KEY = "gm_fs_offline_queue_v1";
+  const offlineQueueKey = (userId) => userId != null ? "gm_fs_offline_queue_v2_" + userId : null;
+  const OFFLINE_QUEUE_LIMIT = 250;
+
+  function readOfflineQueue(key) {
+    if (!key) return [];
+    const entries = JSON.parse(localStorage.getItem(key) || "[]");
+    if (!Array.isArray(entries)) throw new Error("Geçersiz çevrimdışı kuyruk");
+    return entries;
+  }
+
+  function storeOfflineAction(key, item) {
+    if (!key) return "Çevrimdışı kayıt için temsilci hesabını aç.";
+    try {
+      const entries = readOfflineQueue(key);
+      if (entries.length >= OFFLINE_QUEUE_LIMIT) return "Çevrimdışı kuyruk dolu. Bağlantı gelince tekrar dene; bu giriş kaydedilmedi.";
+      entries.push({ ...item, id: crypto.randomUUID() });
+      localStorage.setItem(key, JSON.stringify(entries));
+      return entries;
+    } catch {
+      return "Cihazda çevrimdışı kayıt yapılamadı; bu giriş kaydedilmedi.";
+    }
+  }
+
+  function dotRequest(message, generateDemo, customerMode, templateId, extraOpts) {
+    return { message, generateDemo, customerMode, templateId,
+      fallbackMode: extraOpts.fallbackMode || undefined, source: extraOpts.source || "text" };
+  }
 
   function saveLocal(key, val) {
     try { localStorage.setItem(key, JSON.stringify(val)); } catch {}
@@ -179,7 +206,13 @@
       const [todayData, setTodayData] = useState(null);
       const [prospectData, setProspectData] = useState(null);
       const [offlineTemplates, setOfflineTemplates] = useState(() => loadLocal(OFFLINE_TPL_KEY, []));
-      const [offlineQueue, setOfflineQueue] = useState(() => loadLocal(OFFLINE_QUEUE_KEY, []));
+      const queueKey = offlineQueueKey(auth?.user?.id);
+      const [offlineQueue, setOfflineQueue] = useState(() => {
+        try { return readOfflineQueue(queueKey); } catch { return []; }
+      });
+      const [hasLegacyQueue] = useState(() => Boolean(loadLocal(LEGACY_OFFLINE_QUEUE_KEY, [])?.length));
+      const syncRunRef = useRef(null);
+      const acknowledgedRef = useRef(new Set());
       const [offlinePreview, setOfflinePreview] = useState(null);
 
       // workspaceView: bugun | bulucu | gorusme | ekip-merkez
@@ -273,44 +306,56 @@
       };
 
       const enqueueOffline = (item) => {
-        setOfflineQueue((prev) => {
-          const next = [...prev, { ...item, queuedAt: new Date().toISOString() }].slice(-25);
-          saveLocal(OFFLINE_QUEUE_KEY, next);
-          return next;
-        });
+        const result = storeOfflineAction(queueKey, item);
+        if (!Array.isArray(result)) { toast(result); return false; }
+        setOfflineQueue(result);
+        return true;
       };
 
-      // Bağlantı geri geldiğinde çevrimdışı kuyruğu otomatik eşitle
       useEffect(() => {
-        if (!me || effectiveOffline || !offlineQueue.length) return;
+        if (!me || !queueKey || effectiveOffline || !offlineQueue.length) return;
         let cancelled = false;
-        (async () => {
-          const remaining = [];
+        const previousRun = syncRunRef.current;
+        const run = async () => {
+          await previousRun;
+          if (cancelled) return;
           let flushed = 0;
-          for (const item of offlineQueue) {
-            if (cancelled) { remaining.push(item); continue; }
-            try {
-              if (item.kind === "note") {
-                const r = await api("POST", `/api/field/deals/${item.dealId}/notes`, { text: item.text, visibility: "shared" });
-                if (dealRef.current?.id === item.dealId) mergeDeal(r.deal);
-                flushed++;
-              } else if (item.kind === "dot") {
-                const r = await api("POST", `/api/field/deals/${item.dealId}/dot`, { message: item.text, generateDemo: true, source: "text" });
-                if (dealRef.current?.id === item.dealId) mergeDeal(r.deal);
-                flushed++;
+          try {
+            for (const item of readOfflineQueue(queueKey)) {
+              if (cancelled) break;
+              if (!acknowledgedRef.current.has(item.id)) {
+                const path = `/api/field/deals/${encodeURIComponent(item.dealId)}`;
+                let result;
+                if (item.kind === "note") {
+                  result = await api("POST", path + "/notes", { text: item.text, visibility: "shared", offlineActionId: item.id });
+                } else if (item.kind === "dot" && item.request) {
+                  result = await api("POST", path + "/dot", { ...item.request, offlineActionId: item.id });
+                } else {
+                  throw new Error("Kayıt okunamadı");
+                }
+                acknowledgedRef.current.add(item.id);
+                if (!cancelled && dealRef.current?.id === item.dealId) {
+                  mergeDeal(result.deal);
+                  if (item.kind === "dot") setOfflinePreview((current) => current?.id === item.dealId ? null : current);
+                }
               }
-            } catch {
-              remaining.push(item);
+              const remaining = readOfflineQueue(queueKey).filter((saved) => saved.id !== item.id);
+              localStorage.setItem(queueKey, JSON.stringify(remaining));
+              acknowledgedRef.current.delete(item.id);
+              flushed++;
+              if (!cancelled) setOfflineQueue(remaining);
+            }
+          } catch {
+            if (!cancelled) {
+              setSyncState("Eşitleme durdu · Bekleyen kayıtlar cihazda duruyor");
+              toast("Çevrimdışı kayıtlar eşitlenemedi. Bağlantını kontrol edip tekrar dene.");
             }
           }
-          if (!cancelled) {
-            setOfflineQueue(remaining);
-            saveLocal(OFFLINE_QUEUE_KEY, remaining);
-            if (flushed > 0) toast(`Çevrimdışı kuyruktan ${flushed} kayıt sunucuya eşitlendi`);
-          }
-        })();
+          if (!cancelled && flushed > 0) toast(`Çevrimdışı kuyruktan ${flushed} kayıt sunucuya eşitlendi`);
+        };
+        syncRunRef.current = run();
         return () => { cancelled = true; };
-      }, [me, effectiveOffline]);
+      }, [me, queueKey, effectiveOffline]);
 
       const loadToday = async () => {
         try {
@@ -566,7 +611,12 @@
         if (!deal || !manualNoteInput.trim()) return;
         const text = manualNoteInput.trim();
         if (effectiveOffline) {
-          enqueueOffline({ kind: "note", dealId: deal.id, text });
+          if (offlinePreview && offlinePreview.id !== deal.id) {
+            toast("Bu görüşme çevrimdışı önizleme olarak açık; not eklemek için bağlantıyı bekle.");
+            return;
+          }
+          if (text.length < 2) { toast("Görüşme notu en az 2 karakter olmalı."); return; }
+          if (!enqueueOffline({ kind: "note", dealId: deal.id, text })) return;
           setManualNoteInput("");
           toast("Çevrimdışı kuyruğa kaydedildi; bağlantı gelince sunucuya eşitlenecek");
           return;
@@ -622,8 +672,14 @@
         const curDeal = dealRef.current;
         const message = (presetText ?? dotInput).trim();
         if (!curDeal || !message) return null;
+        const request = dotRequest(message, generateDemo, customerMode, extraOpts.templateId || curDeal.templateId, extraOpts);
         if (effectiveOffline) {
-          enqueueOffline({ kind: "dot", dealId: curDeal.id, text: message });
+          if (offlinePreview && offlinePreview.id !== curDeal.id) {
+            toast("Bu görüşme çevrimdışı önizleme olarak açık; değişiklik için bağlantıyı bekle.");
+            return null;
+          }
+          if (message.length < 2) { toast("Dot için en az 2 karakter yaz."); return null; }
+          if (!enqueueOffline({ kind: "dot", dealId: curDeal.id, request })) return null;
           setSessionStatus("disconnected");
           const fallbackTpl = offlineTemplates.find((t) => t.id === curDeal.templateId) || offlineTemplates[0];
           if (fallbackTpl?.offlineHtml) {
@@ -637,14 +693,7 @@
         setSessionStatus("processing");
         setSessionErr("");
         try {
-          const r = await api("POST", `/api/field/deals/${curDeal.id}/dot`, {
-            message,
-            generateDemo,
-            customerMode,
-            templateId: extraOpts.templateId || curDeal.templateId,
-            fallbackMode: extraOpts.fallbackMode || undefined,
-            source: extraOpts.source || "text",
-          });
+          const r = await api("POST", `/api/field/deals/${curDeal.id}/dot`, request);
           mergeDeal(r.deal);
           setOfflinePreview(null);
           setSessionStatus("ready");
@@ -1064,6 +1113,8 @@
             <button type="button" class="fs-btn xs" title="Ana alana dön" onClick=${() => go(me.rep.isAdmin ? "yonetim" : "hesabim")}>${me.rep.isAdmin ? "Gitmapp" : me.rep.code}</button>
           </div>
         </header>
+
+        ${hasLegacyQueue && html`<p class="fs-banner warn" role="status">Bu cihazdaki eski çevrimdışı kayıtlar korundu. Hesap ve 0 ₺ seçimi doğrulanamadığı için otomatik gönderilmeyecek.</p>`}
 
         ${newOpen && html`<form class="fs-panel" style=${{ flex: "none", maxHeight: "70dvh", overflow: "auto" }} onSubmit=${createDeal}>
           <div style=${{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
