@@ -28,6 +28,27 @@
     }
   }
 
+  async function replayOfflineActions(entries, { submit, accept, markForReview, cancelled, recheck }) {
+    const blockedDeals = new Set();
+    for (const item of entries) {
+      if (cancelled()) break;
+      if (blockedDeals.has(item.dealId)) continue;
+      if (item.needsReview && !recheck) {
+        blockedDeals.add(item.dealId);
+        continue;
+      }
+      try {
+        await submit(item);
+      } catch (error) {
+        if (![400, 403, 404, 410, 422].includes(error?.status)) throw error;
+        markForReview(item);
+        blockedDeals.add(item.dealId);
+        continue;
+      }
+      accept(item);
+    }
+  }
+
   function dotRequest(message, generateDemo, customerMode, templateId, extraOpts) {
     return { message, generateDemo, customerMode, templateId,
       fallbackMode: extraOpts.fallbackMode || undefined, source: extraOpts.source || "text" };
@@ -212,6 +233,10 @@
       });
       const [hasLegacyQueue] = useState(() => Boolean(loadLocal(LEGACY_OFFLINE_QUEUE_KEY, [])?.length));
       const syncRunRef = useRef(null);
+      const recheckOfflineRef = useRef(false);
+      const [offlineRetry, setOfflineRetry] = useState(0);
+      const [offlineSyncing, setOfflineSyncing] = useState(false);
+      const [offlineSyncFailed, setOfflineSyncFailed] = useState(false);
       const acknowledgedRef = useRef(new Set());
       const [offlinePreview, setOfflinePreview] = useState(null);
 
@@ -313,17 +338,31 @@
       };
 
       useEffect(() => {
-        if (!me || !queueKey || effectiveOffline || !offlineQueue.length) return;
+        if (effectiveOffline) { setOfflineSyncing(false); return; }
+        if (!me || !queueKey || !offlineQueue.length) return;
         let cancelled = false;
         const previousRun = syncRunRef.current;
         const run = async () => {
           await previousRun;
           if (cancelled) return;
           let flushed = 0;
+          let pending;
+          const recheck = recheckOfflineRef.current;
+          recheckOfflineRef.current = false;
+          setOfflineSyncing(true);
+          setOfflineSyncFailed(false);
+          const saveQueue = (entries) => {
+            localStorage.setItem(queueKey, JSON.stringify(entries));
+            pending = entries;
+            if (!cancelled) setOfflineQueue(entries);
+          };
           try {
-            for (const item of readOfflineQueue(queueKey)) {
-              if (cancelled) break;
-              if (!acknowledgedRef.current.has(item.id)) {
+            pending = readOfflineQueue(queueKey);
+            await replayOfflineActions(pending, {
+              recheck,
+              cancelled: () => cancelled,
+              submit: async (item) => {
+                if (acknowledgedRef.current.has(item.id)) return;
                 const path = `/api/field/deals/${encodeURIComponent(item.dealId)}`;
                 let result;
                 if (item.kind === "note") {
@@ -331,31 +370,34 @@
                 } else if (item.kind === "dot" && item.request) {
                   result = await api("POST", path + "/dot", { ...item.request, offlineActionId: item.id });
                 } else {
-                  throw new Error("Kayıt okunamadı");
+                  throw Object.assign(new Error("Kayıt okunamadı"), { status: 422 });
                 }
                 acknowledgedRef.current.add(item.id);
                 if (!cancelled && dealRef.current?.id === item.dealId) {
                   mergeDeal(result.deal);
                   if (item.kind === "dot") setOfflinePreview((current) => current?.id === item.dealId ? null : current);
                 }
-              }
-              const remaining = readOfflineQueue(queueKey).filter((saved) => saved.id !== item.id);
-              localStorage.setItem(queueKey, JSON.stringify(remaining));
-              acknowledgedRef.current.delete(item.id);
-              flushed++;
-              if (!cancelled) setOfflineQueue(remaining);
-            }
+              },
+              accept: (item) => {
+                saveQueue(readOfflineQueue(queueKey).filter((saved) => saved.id !== item.id));
+                acknowledgedRef.current.delete(item.id);
+                flushed++;
+              },
+              markForReview: (item) => {
+                saveQueue(readOfflineQueue(queueKey).map((saved) => saved.id === item.id
+                  ? { ...saved, needsReview: true } : saved));
+              },
+            });
           } catch {
-            if (!cancelled) {
-              setSyncState("Eşitleme durdu · Bekleyen kayıtlar cihazda duruyor");
-              toast("Çevrimdışı kayıtlar eşitlenemedi. Bağlantını kontrol edip tekrar dene.");
-            }
+            if (!cancelled) setOfflineSyncFailed(true);
+          } finally {
+            if (!cancelled) setOfflineSyncing(false);
           }
-          if (!cancelled && flushed > 0) toast(`Çevrimdışı kuyruktan ${flushed} kayıt sunucuya eşitlendi`);
+          if (!cancelled && flushed > 0) toast(`Çevrimdışı kuyruktan ${flushed} kayıt sunucuya eşitlendi${pending?.length ? `; ${pending.length} kayıt bekliyor` : ""}`);
         };
         syncRunRef.current = run();
         return () => { cancelled = true; };
-      }, [me, queueKey, effectiveOffline]);
+      }, [me, queueKey, effectiveOffline, offlineRetry]);
 
       const loadToday = async () => {
         try {
@@ -1114,6 +1156,17 @@
           </div>
         </header>
 
+        ${offlineQueue.length > 0 && (!effectiveOffline || offlineQueue.some((item) => item.needsReview)) && html`<div class="fs-banner warn">
+          <span role="status">${offlineQueue.length} çevrimdışı kayıt cihazda bekliyor.${
+            offlineQueue.some((item) => item.needsReview)
+              ? " Bir veya daha fazla kayıt sunucu tarafından reddedildi. İlgili görüşme kontrol edilmeli."
+              : offlineSyncFailed ? " Eşitleme tamamlanamadı. Bağlantını kontrol et." : ""
+          }</span>
+          ${!effectiveOffline && !offlineSyncing && html`<button type="button" class="fs-btn xs" onClick=${() => {
+            recheckOfflineRef.current = true;
+            setOfflineRetry((attempt) => attempt + 1);
+          }}>Bekleyenleri Yeniden Dene</button>`}
+        </div>`}
         ${hasLegacyQueue && html`<p class="fs-banner warn" role="status">Bu cihazdaki eski çevrimdışı kayıtlar korundu. Hesap ve 0 ₺ seçimi doğrulanamadığı için otomatik gönderilmeyecek.</p>`}
 
         ${newOpen && html`<form class="fs-panel" style=${{ flex: "none", maxHeight: "70dvh", overflow: "auto" }} onSubmit=${createDeal}>

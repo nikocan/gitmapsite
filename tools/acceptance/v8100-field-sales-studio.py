@@ -2,7 +2,7 @@
 """Gitmapp v8.10.0 Saha Özel Tam-Ekran Stüdyosu ve Kontrol Merkezi Chromium kabul provası.
 Not: Chromium tablet/masaüstü viewport simülasyonudur; fiziksel iPad Safari + gerçek mikrofon değildir.
 """
-import json, os, re, secrets, shutil, socket, subprocess, tempfile, time, urllib.request
+import json, os, re, secrets, shutil, socket, subprocess, tempfile, time, urllib.request, uuid
 from pathlib import Path
 from browser_support import BASE_URL, ROOT, sync_playwright
 
@@ -224,6 +224,37 @@ def main():
             assert after["demoSpentKurus"] == before["demoSpentKurus"]
             assert "scope_compact" in after["revisions"][0]["tools"]
             adm.get_by_text(re.compile(rf"Canlı Demo Birebir Önizleme \(v{after['demoVersion']} ·")).wait_for(timeout=12000)
+
+            # Bir görüşmenin kalıcı ret yanıtı, başka görüşmeyi bekletmemeli.
+            other = api_json(f"{api_url}/api/field/deals", "POST", {
+                "customerName": "Diğer Pilot Görüşme", "sector": "restoran", "targetKind": "site",
+                "brief": "Bağımsız kuyruk testi",
+            }, merve_tok)["deal"]["id"]
+            entries = [
+                {"id": str(uuid.uuid4()), "kind": "note", "dealId": deal_id, "text": label}
+                for deal_id, label in [(ada_opt, "Ada A1"), (ada_opt, "Ada A2"), (other, "Bağımsız B1")]
+            ]
+            page.wait_for_function("""() => Object.keys(localStorage).some(
+                key => key.startsWith('gm_fs_offline_queue_v2_') && JSON.parse(localStorage.getItem(key)).length === 0)""")
+            page.evaluate("""entries => {
+                const key = Object.keys(localStorage).find(k => k.startsWith('gm_fs_offline_queue_v2_'));
+                localStorage.setItem(key, JSON.stringify(entries));
+            }""", entries)
+            def reassigned(route):
+                route.fulfill(status=404, json={"error": "Görüşme bulunamadı."})
+            page.route(deal_url + "/notes", reassigned)
+            page.reload(wait_until="domcontentloaded")
+            page.get_by_text("2 çevrimdışı kayıt cihazda bekliyor.", exact=False).wait_for()
+            page.get_by_text("İlgili görüşme kontrol edilmeli.", exact=False).wait_for()
+            other_url = f"{api_url}/api/field/deals/{other}"
+            assert [m["text"] for m in api_json(other_url, token=merve_tok)["deal"]["messages"]].count("Bağımsız B1") == 1
+            assert not any(m["text"] in ("Ada A1", "Ada A2") for m in api_json(deal_url, token=merve_tok)["deal"]["messages"])
+            page.unroute(deal_url + "/notes", reassigned)
+            page.get_by_role("button", name="Bekleyenleri Yeniden Dene", exact=True).click()
+            page.get_by_text("2 çevrimdışı kayıt cihazda bekliyor.", exact=False).wait_for(state="hidden")
+            synced = api_json(deal_url, token=merve_tok)["deal"]["messages"]
+            assert [m["text"] for m in synced if m["text"] in ("Ada A1", "Ada A2")] == ["Ada A1", "Ada A2"]
+            assert [m["text"] for m in api_json(other_url, token=merve_tok)["deal"]["messages"]].count("Bağımsız B1") == 1
 
             all_err = rep_errors + adm_errors
             assert not all_err, f"Tarayıcı JS hataları: {all_err}"
