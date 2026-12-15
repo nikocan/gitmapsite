@@ -102,6 +102,11 @@ test("Dot Fabrikası uçtan uca: özel Dot üretimi, konuşarak ERP/CRM modül k
   assert.equal(guarded.status, 200);
   assert.equal(guarded.intent, "guard_approval");
   assert.equal(guarded.surface.kind, "approval");
+  const inbox = await req("GET", "dot/approvals", null, u1);
+  assert.equal(inbox.items[0].id, guarded.surface.approvalId);
+  assert.equal(inbox.items[0].source, "personal");
+  assert.ok(!("payload_json" in inbox.items[0]));
+  assert.deepEqual((await req("GET", "dot/approvals", null, u2)).items, []);
 
   const dec = await req("POST", `dot-factory/approvals/${guarded.surface.approvalId}/decide`, { approve: true }, u1);
   assert.equal(dec.ok, true);

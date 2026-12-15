@@ -284,6 +284,27 @@ test("v7.8.0: Komuta ve köprü HTTP uçları misafir (401) ve üye (403) erişi
   assert.equal((await req("GET", "admin/command-center/overview", null, userTok)).status, 403);
   assert.equal((await req("POST", "admin/fleet/presets/eczab2b", {}, userTok)).status, 403);
 
+  assert.equal((await req("GET", "admin/dot/approvals")).status, 401);
+  assert.equal((await req("GET", "admin/dot/approvals", null, userTok)).status, 403);
+  const { agent, token } = await req("POST", "admin/fleet/agents", { name: "Test sunucusu" }, adminTok);
+  const base = "admin/fleet/agents/" + agent.id + "/orders";
+  const { order } = await req("POST", base, { commandText: "Rapor taslağını hazırla" }, adminTok);
+  const queue = await req("GET", "admin/dot/approvals", null, adminTok);
+  assert.equal(queue.status, 200);
+  assert.equal(queue.items[0].id, order.id);
+  assert.equal(queue.items[0].agentId, agent.id);
+  assert.equal(queue.items[0].target, "Test sunucusu");
+  assert.equal(queue.items[0].source, "order");
+  assert.deepEqual((await req("GET", "dot/approvals", null, userTok)).items, []);
+  assert.equal((await req("POST", base + "/" + order.id + "/decide", { approve: false }, userTok)).status, 403);
+  assert.equal((await req("POST", base + "/" + order.id + "/decide", { approve: false }, adminTok)).order.status, "reddedildi");
+  assert.deepEqual((await req("GET", "admin/dot/approvals", null, adminTok)).items, []);
+  const permission = await req("POST", "fleet/permissions/request", { cap: "gelistir.oturum", reason: "Test işlemi" }, token);
+  const pending = (await req("GET", "admin/dot/approvals", null, adminTok)).items;
+  assert.equal(pending[0].source, "permission");
+  assert.equal(pending[0].id, permission.id);
+  assert.match(pending[0].detail, /Test işlemi/);
+  assert.deepEqual((await req("GET", "dot/approvals", null, userTok)).items, []);
   const ok = await req("GET", "admin/command-center/overview", null, adminTok);
   assert.equal(ok.status, 200);
   assert.ok(Array.isArray(ok.fleetAgents));
