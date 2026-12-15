@@ -1557,6 +1557,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   const text=input.trim()||(atts.length&&chatMode?"Ekli görseli incele.":"");
   if(!text&&!atts.length&&!flowRefs.length)return;
   if(focused){setFocusChatOpen(true);setFocusUnread(false)}
+  if(!atts.length&&!flowRefs.length&&window.GM_CONVERSATION_TOOLS?.openInlineRequest?.(text)){setInput("");return}
   const control=!atts.length&&!flowRefs.length&&window.GitmappStudioControls?.parse(text);
   if(control){
    setInput("");

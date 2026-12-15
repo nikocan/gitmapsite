@@ -1,3 +1,4 @@
+import { CAPS, MODES } from "./fleet-perms.mjs";
 import { createHash, randomUUID } from "node:crypto";
 import { newPushKey, pushSubscription, sendDotPush } from "./dot-push.mjs";
 import {
@@ -34,13 +35,13 @@ const baseInstructions = [
   ...DOT_GROUNDING_RULES
 ].join("\n");
 const workspaceInstructions = [
-  "Gelen kutusu, notlar, uygulama envanteri, 3B Uzamsal Beyin pencereleri, SLA gözcüsü ve interaktif Dot Sahnesi araçlarına erişimin var.",
+  "Gelen kutusu, notlar, uygulama envanteri, 3B Uzamsal Beyin pencereleri, SLA gözcüsü ve interaktif Oti Sahnesi araçlarına erişimin var.",
   "Kullanıcı e-postalarını sorduğunda mail_kutusu_getir veya mail_oku kullan; acil, önemli ve özet başlıklarıyla kısaca sun ve sahne_goster ile mail kutusunu aç.",
   "Kullanıcı yanıt yazmak veya yeni mail göndermek istediğinde mail_yanit_taslagi aracını kullan. Gönderim her zaman ekranda kullanıcı onayı bekler; onaylanmadan gönderildiğini söyleme.",
   "Kullanıcı not almak istediğinde not_kaydet kullan; kayıtlı notları sorarsa notlari_getir kullan.",
   "Kullanıcı uygulamada kaç belge, ekran, web sayfası, istatistik, iş, PR, bağlantı/connector, beceri, şablon veya sunum olduğunu sorduğunda uygulama_envanteri aracını çağır ve sahne_goster ile ekranda tasarımsal, interaktif olarak sun.",
-  "Kullanıcı mailleri, envanter/sunumu, Dot Fabrikasını, tasarımı, becerileri, MCP bağlantılarını veya canlı önizlemeyi 3B uzamsal sahnede açmak istediğinde uzamsal_pencere_ac aracını çağır.",
-  "Kullanıcı SLA taraması, kritik bulgu, bekleyen Dot Fabrikası onayı veya 48 saati aşan talepleri sorduğunda sla_tara aracını çağırıp sonucu kısaca seslendir.",
+  "Kullanıcı mailleri, envanter/sunumu, kişisel ajanları, tasarımı, becerileri, MCP bağlantılarını veya canlı önizlemeyi 3B uzamsal sahnede açmak istediğinde uzamsal_pencere_ac aracını çağır.",
+  "Kullanıcı SLA taraması, kritik bulgu, bekleyen Kişisel Ajanlar onayı veya 48 saati aşan talepleri sorduğunda sla_tara aracını çağırıp sonucu kısaca seslendir.",
   "Ekrana bir 3D bildirim geldiğinde veya ekranda bir sunum/mail açıkken, kullanıcının sesli yönlendirmesiyle aynı öğe üzerinden devam et (yanıt yaz, hatırlat, not al, sonraki slayta geç veya sahneyi güncelle)."
 ].join("\n");
 const baseTextInstructions = [
@@ -206,6 +207,10 @@ function realtimeDot({ project, studio = false, orchestrate = false, policy = "a
         optTool("studyo_ayar", "Stüdyo'da önizleme/tasarım/kod paneli açar, kontrol eder, kaydeder veya Canlıya Al çekmecesini hazırlar.", {
           action: { type: "string", enum: ["onizleme_ac", "tasarim_ac", "kod_ac", "kontrol_et", "kaydet", "yayin_hazirla"], description: "Uygulanacak Stüdyo eylemi" }
         }, ["action"]),
+        optTool("baglantilari_goster", "Sohbette bağlantı kartını açar. Parola veya anahtar isteme.", {
+          provider: string("github, google, hostinger, canva, openai veya list")
+        }, []),
+        tool("onaylari_goster", "Bekleyen gerçek onayları ve izinleri bu sohbette gösterir. Karar vermez."),
         tool("onayla_ve_baslat", "Kullanıcı sesli olarak 'onay verdim / başlat / gönder / uygula' dediğinde ekranda bekleyen görevi hemen çalıştırır."),
         tool("studyo_yeniden_dene", "Stüdyo'daki son hata veren üretimi güvenli koşullarda yeniden dener."),
         tool("oneriyi_onayla", "Ekranda onay bekleyen öneriyi (e-posta gönderimi hariç) kullanıcı onayıyla uygular."),
@@ -250,7 +255,7 @@ function realtimeDot({ project, studio = false, orchestrate = false, policy = "a
             agentId: string("İsteğe bağlı hedef sunucu ajanı kimliği"),
             payloadJson: string("Özel emir için isteğe bağlı JSON parametreleri")
           }, ["action", "reason"]),
-          optTool("yonetim_cikti_goster", "Yönetim Komuta & Sohbet sahnesinin Raporlar, Sunumlar veya Gösterimler sekmesinde çıktı gösterir.", {
+          optTool("yonetim_cikti_goster", "Rapor, sunum veya gösterimi Oti sohbetinde gösterir.", {
             kind: { type: "string", enum: ["report", "presentation", "showcase", "order"], description: "Çıktı türü" },
             title: string("Çıktı başlığı"),
             summary: string("Yönetici özeti veya ana mesaj"),
@@ -311,7 +316,7 @@ function realtimeDot({ project, studio = false, orchestrate = false, policy = "a
     tools: [
       ...(project ? [
         tool("kod_oner", "Açık projede yeni kod işi veya mevcut işe ek istek için kullanıcıya onay kartı gösterir.", { text: string("Kod Ajanı için açık görev metni") }),
-        tool("kod_durumu", "Açık projede Dot ile başlatılan kod işinin güncel durumunu okur.")
+        tool("kod_durumu", "Açık projede Oti ile başlatılan kod işinin güncel durumunu okur.")
       ] : studio ? [
         tool("studyo_oner", "Açık Stüdyo oturumuna gönderilecek üretim isteği için kullanıcıya onay kartı gösterir.", { text: string("Stüdyo ajanı için açık görev metni") }),
         tool("studyo_durumu", "Açık Stüdyo oturumunun güncel durumunu, son işin sonucunu, gerçek hata mesajını ve son mesajları okur."),
@@ -630,6 +635,45 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
       if (requireUserAuth) need(ctx.user, 401, "Oti’yi kullanmak için giriş yapman gerekiyor.");
       return fn(ctx);
     };
+
+    // Read-only queue. The authenticated route determines scope, never the client or the model.
+    // Exclude tokens, bridge metadata and raw approval payloads from the response.
+    route("GET", basePrefix + "/approvals", wrap(({ user }) => {
+      const items = [];
+      const exists = name => q("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(name);
+      if (exists("dot_factory_approvals")) {
+        for (const row of q(`SELECT a.id,a.kind,a.summary,a.created,g.name,a.payload_json
+          FROM dot_factory_approvals a JOIN dot_agents g ON g.id=a.agent_id AND g.owner_id=a.owner_id
+          WHERE a.owner_id=? AND a.status='pending' ORDER BY a.created DESC LIMIT 50`).all(user.id)) {
+          const data = JSON.parse(row.payload_json || "{}");
+          items.push({ source: "personal", id: row.id, target: row.name, title: row.summary,
+            detail: [data.request, data.previewSlug].filter(Boolean).join(" · "), created: row.created,
+            action: row.kind === "publish_preview" ? "Onayla ve yayınla" : "Onayı kaydet" });
+        }
+      }
+      if (adminRoute && exists("fleet_agent_orders")) {
+        for (const row of q(`SELECT o.id,o.agent_id AS agentId,o.title,o.command_text AS detail,o.created,a.name AS target
+          FROM fleet_agent_orders o JOIN fleet_agents a ON o.agent_id=a.id
+          WHERE o.status='onay_bekliyor' AND a.revoked=0 ORDER BY o.rowid DESC LIMIT 50`).all()) {
+          items.push({ source: "order", ...row, action: "Onayla ve gönder" });
+        }
+      }
+      if (adminRoute && exists("fleet_requests")) {
+        for (const row of q(`SELECT r.id,r.kind,r.cap,r.reason,r.payload,r.created,a.name
+          FROM fleet_requests r JOIN fleet_agents a ON r.agent_id=a.id
+          WHERE r.status='bekliyor' AND a.revoked=0 ORDER BY r.id DESC LIMIT 50`).all()) {
+          const data = JSON.parse(row.payload || "{}") || {};
+          const cap = CAPS[row.cap];
+          const mode = cap?.modes.includes(data.mode) ? data.mode : cap?.modes.includes("ask") ? "ask" : "on";
+          const terms = row.kind === "yetki" ? MODES[mode] + " · " +
+            (+data.days > 0 ? Math.min(365, +data.days) + " gün" : "Süresiz") : "";
+          items.push({ source: "permission", id: row.id, target: row.name, title: cap?.name || row.cap,
+            detail: [terms, data.text || row.reason, data.projectId, data.session].filter(Boolean).join(" · "),
+            created: row.created, action: row.kind === "yayin" ? "Onayla ve yayınla" : "Onayla ve uygula" });
+        }
+      }
+      return { items: items.sort((a,b) => String(b.created).localeCompare(String(a.created))) };
+    }));
 
     route("GET", basePrefix + "/state", wrap(({ user, url }) => {
       const project = projectFor(url.searchParams.get("project"), false, user);

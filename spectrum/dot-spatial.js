@@ -88,8 +88,8 @@
     },
     {
       id: "factory",
-      title: "Dot Fabrikası",
-      subtitle: "Uzman Dot'lar ve İnsan Onayı",
+      title: "Oti Fabrikası",
+      subtitle: "Uzman ajanlar ve İnsan Onayı",
       icon: "bolt",
       slot: "bottom-center",
       accent: "#f59e0b",
@@ -183,7 +183,7 @@
       preview: { status: "idle", progress: 0, items: [], summary: "Önizleme proje hazır olduğunda açılır" },
       mail: { status: "idle", progress: 0, items: [], summary: "Mail kutusu hazır" },
       stage: { status: "idle", progress: 0, items: [], summary: "Canlı envanter ve sunum hazır" },
-      factory: { status: "idle", progress: 0, items: [], summary: "Uzman Dot asistanları hazır" }
+      factory: { status: "idle", progress: 0, items: [], summary: "Uzman Oti asistanları hazır" }
     };
 
     for (const ev of list) {
@@ -276,7 +276,7 @@
         buckets.factory.progress = 100;
         buckets.factory.summary = `${workspace.pendingApprovals} İnsan Onayı bekliyor`;
       } else if (workspace.dotAgents > 0 && buckets.factory.status === "idle") {
-        buckets.factory.summary = `${workspace.dotAgents} uzman Dot aktif`;
+        buckets.factory.summary = `${workspace.dotAgents} uzman Oti aktif`;
       }
     }
 
@@ -314,7 +314,7 @@
     if (phase === "working" && buckets.code.status === "idle" && !project?.busy) {
       buckets.code.status = "active";
       buckets.code.progress = 32;
-      buckets.code.summary = "Dot yanıtı ve adımları hazırlıyor…";
+      buckets.code.summary = "Oti yanıtı ve adımları hazırlıyor…";
     }
 
     return buckets;
@@ -940,7 +940,7 @@
             error: ""
           }));
         } catch (err) {
-          setFactoryData((prev) => ({ ...prev, loading: false, error: err?.message || "Dot Fabrikası yüklenemedi." }));
+          setFactoryData((prev) => ({ ...prev, loading: false, error: err?.message || "Oti Fabrikası yüklenemedi." }));
         }
       }, [api, account]);
 
@@ -1828,7 +1828,7 @@
         if (id === "preview") {
           return html`<div class="gm-sp-preview-wrap">
             ${previewSource
-              ? html`<iframe title="Dot proje önizlemesi" sandbox="allow-scripts allow-forms" referrerPolicy="no-referrer" srcDoc=${previewSource}></iframe>`
+              ? html`<iframe title="Oti proje önizlemesi" sandbox="allow-scripts allow-forms" referrerPolicy="no-referrer" srcDoc=${previewSource}></iframe>`
               : html`<p class="gm-dot-empty">${project?.busy ? "Proje hazırlanıyor…" : "Önizleme proje hazır olduğunda açılır."}</p>`}
             ${!!project?.hasDocument && html`<div class="gm-dot-preview-actions">
               <button type="button" class="gm-dot-button" disabled=${pending || project?.busy} onClick=${onVerify}>Kontrol et</button>
@@ -1924,7 +1924,7 @@
           };
           if (!isAdmin) {
             return html`<div class="gm-sp-stack">
-              <p class="gm-sp-muted">Canlı Envanter ve Dot Sunum Sahnesi yönetici hesabı gerektirir.</p>
+              <p class="gm-sp-muted">Canlı Envanter ve Oti Sunum Sahnesi yönetici hesabı gerektirir.</p>
             </div>`;
           }
           return html`<div class="gm-sp-stack">
@@ -1946,7 +1946,7 @@
               </div>
             `}
             <form class="gm-sp-inline-form" onSubmit=${saveQuickNote}>
-              <input class="gm-sp-nb-input" aria-label="Hızlı Dot notu" value=${quickNote}
+              <input class="gm-sp-nb-input" aria-label="Hızlı Oti notu" value=${quickNote}
                 onChange=${(e) => setQuickNote(e.target.value)} placeholder="Hızlı not ekle…" maxLength="500"/>
               <button type="submit" class="gm-sp-mini-btn gm-sp-mini-accent" disabled=${invData.busy === "note" || quickNote.trim().length < 2}>Kaydet</button>
             </form>
@@ -1963,13 +1963,13 @@
           const sum = factoryData.summary;
           if (!account) {
             return html`<div class="gm-sp-stack">
-              <p class="gm-sp-muted">Dot Fabrikası asistanlarını ve İnsan Onayı kalkanını görmek için giriş yap.</p>
+              <p class="gm-sp-muted">Oti Fabrikası asistanlarını ve İnsan Onayı kalkanını görmek için giriş yap.</p>
             </div>`;
           }
           return html`<div class="gm-sp-stack">
             <div class="gm-sp-toolbar">
               ${sum && html`<div class="gm-sp-kpi-row">
-                <span><strong>${sum.agents || 0}</strong> Dot</span>
+                <span><strong>${sum.agents || 0}</strong> Oti</span>
                 <span><strong>${sum.modules || 0}</strong> modül</span>
                 <span><strong>${sum.pendingApprovals || 0}</strong> onay</span>
               </div>`}
@@ -1985,7 +1985,7 @@
             ${factoryData.approvals.length > 0 && html`<div class="gm-sp-approvals">
               <strong class="gm-sp-subhead">İnsan Onayı Kalkanı (${factoryData.approvals.length})</strong>
               ${factoryData.approvals.slice(0, 3).map((ap) => html`<div key=${ap.id} class="gm-sp-approval-card">
-                <div><b>${ap.agentName || "Uzman Dot"}</b><small>${ap.summary}</small></div>
+                <div><b>${ap.agentName || "Uzman Oti"}</b><small>${ap.summary}</small></div>
                 <div class="gm-sp-btn-row">
                   <button type="button" class="gm-sp-mini-btn gm-sp-mini-accent" disabled=${factoryData.busy === ap.id} onClick=${() => decideFactoryApproval(ap.id, "approve")}>Onayla</button>
                   <button type="button" class="gm-sp-mini-btn" disabled=${factoryData.busy === ap.id} onClick=${() => decideFactoryApproval(ap.id, "reject")}>Reddet</button>
@@ -1994,18 +1994,18 @@
             </div>`}
             ${factoryData.agents.length > 0 ? html`
               <form class="gm-sp-nb" onSubmit=${speakToFactoryAgent}>
-                <select class="gm-sp-nb-select" aria-label="Uzman Dot seç" value=${factoryData.activeAgentId}
+                <select class="gm-sp-nb-select" aria-label="Uzman Oti seç" value=${factoryData.activeAgentId}
                   onChange=${(e) => setFactoryData((prev) => ({ ...prev, activeAgentId: e.target.value }))}>
                   ${factoryData.agents.map((ag) => html`<option key=${ag.id} value=${ag.id}>${ag.name} · ${ag.roleTitle || ag.category}</option>`)}
                 </select>
                 <div class="gm-sp-inline-form">
-                  <input class="gm-sp-nb-input" aria-label="Uzman Dot komutu" value=${factoryCmd}
+                  <input class="gm-sp-nb-input" aria-label="Uzman Oti komutu" value=${factoryCmd}
                     onChange=${(e) => setFactoryCmd(e.target.value)} placeholder="Örn. günlük kasa özetini göster…" maxLength="600"/>
                   <button type="submit" class="gm-sp-mini-btn gm-sp-mini-accent" disabled=${factoryData.busy === "speak" || factoryCmd.trim().length < 2}>Gönder</button>
                 </div>
                 ${factoryData.reply && html`<p class="gm-sp-ok" role="status">${factoryData.reply}</p>`}
               </form>
-            ` : html`<p class="gm-sp-muted">${factoryData.loading ? "Uzman Dot'lar yükleniyor…" : "Henüz uzman Dot oluşturmadın. Fabrikayı Aç ile saniyeler içinde ilk ERP/CRM Dot'unu kurabilirsin."}</p>`}
+            ` : html`<p class="gm-sp-muted">${factoryData.loading ? "Uzman ajanlar yükleniyor…" : "Henüz uzman Oti oluşturmadın. Fabrikayı Aç ile saniyeler içinde ilk ERP/CRM ajanını kurabilirsin."}</p>`}
           </div>`;
         }
 
@@ -2016,7 +2016,7 @@
                 <span class="gm-sp-feed-dot" aria-hidden="true"></span>
                 <div><b>${item.text}</b>${item.detail && html`<small>${item.detail}</small>`}</div>
               </li>`)}
-            </ul>` : html`<p class="gm-sp-muted">Dot bir görev başlattığında devreye giren beceriler burada canlı görünür.</p>`}
+            </ul>` : html`<p class="gm-sp-muted">Oti bir görev başlattığında devreye giren beceriler burada canlı görünür.</p>`}
           </div>`;
         }
 
@@ -2115,7 +2115,7 @@
         <header class="gm-dot-header gm-sp-header">
           <button type="button" class="gm-dot-button gm-dot-icon" aria-label="Görüşmeye dön" title="Görüşmeye dön" onClick=${onReturnToChat || close}><${Icon} n="x" s=${20}/></button>
           <div class="gm-sp-brand">
-            <strong>Dot</strong>
+            <strong>Oti</strong>
             ${project?.title && html`<small title=${project.title}>${project.title}</small>`}
           </div>
           <div class="gm-sp-header-actions">
@@ -2137,7 +2137,7 @@
           </div>
         </header>
 
-        <nav class="gm-dot-nav gm-sp-nav" aria-label="Dot görünümleri">
+        <nav class="gm-dot-nav gm-sp-nav" aria-label="Oti görünümleri">
           <button type="button" class="gm-dot-button" aria-pressed=${!hasPreviewOpen && !hasMcpOpen && layoutMode === "orbit" && openCount === 0}
             onClick=${() => {
               setLayoutMode("orbit");
@@ -2201,7 +2201,7 @@
           </div>
         </div>
 
-        <div class="gm-sp-windows" aria-label="Dot 3B çalışma pencereleri">
+        <div class="gm-sp-windows" aria-label="Oti 3B çalışma pencereleri">
           ${SPATIAL_WINDOWS.map((def, idx) => {
             const win = winMap[def.id];
             if (!win || !win.open) return null;
