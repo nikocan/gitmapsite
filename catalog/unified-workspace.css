@@ -77,7 +77,7 @@
 .work-shell .view-in .seg>button:hover:not(:disabled){color:var(--txt);background:var(--workspace-hover)}
 
 /* Forms have readable, theme-aware surfaces and stable focus. */
-.work-shell:not(.studio-shell) .view-in :is(button,.btn,.chip,.ib){min-height:36px}
+.work-shell:not(.studio-shell) .view-in :is(button,.btn,.chip,.ib):not([data-spectrum-owned] *){min-height:36px}
 .work-shell:not(.studio-shell) .view-in .ib{min-width:36px}
 .work-shell:not(.studio-shell) .view-in :is(input,textarea,select):not([data-spectrum-owned] *){max-width:100%;color:var(--txt);color-scheme:inherit;font-family:var(--font-ui)}
 .work-shell:not(.studio-shell) .view-in :is(.in,input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]),select,textarea):not([data-spectrum-owned] *){min-height:40px;min-width:0;border-color:var(--line);border-radius:var(--radius-input);background:var(--workspace-soft)}

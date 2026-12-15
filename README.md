@@ -1,5 +1,26 @@
 # Gitmapsite — Uygulama Dünyası
 
+## Görsel gündem ve sakin uygulama teması (v8.18.0)
+
+### Nerede
+
+`spectrum/daily-briefing.{js,css}` Gündem sayfasını ve ana sayfadaki kısa akışı, `spectrum/source-cards.{js,css}` sohbet ve haberlerdeki ortak kaynak kartını yönetir. Gerçek kapak görseli, yayıncı ve site simgesi `server/feed-media.mjs` içinde kaynak sayfanın Open Graph, Twitter ve favicon alanlarından okunur. `server/daily-briefing.mjs` haberleri, `server/flow-research.mjs` sohbetteki bağlantıları bu bilgilerle zenginleştirir.
+
+### Ne yapar
+
+Gündem, öne çıkan görsel haber ve küçük kaynak kartlarıyla açılır; kişisel projeler ve öneriler telefonda haberlerin ardından gelir. Kullanılamayan GitHub verisi sıfırmış gibi gösterilmez. Görseli bulunamayan ya da yüklenemeyen kaynakta boş kapak veya uydurma marka simgesi kullanılmaz; gerçek başlık ve alan adı korunur. “Oti’ye sor” kaynak bağlantısıyla bir sohbet taslağı açar; kendiliğinden mesaj göndermez.
+
+Uygulamanın ortak teması antrasit, kırık beyaz ve sakin mavi tonlarını kullanır. Eski anlatıcı balonu ve sürüm sayacı başlangıçta açılmaz; sürüm yenileme Güncellemeler, e-posta doğrulama Hesabım sayfasındadır. Elle açılan yardımcılar ve gerçek işlem hataları korunur.
+
+Kaynak çözümleyici sınırlı süre, eşzamanlılık, gövde boyutu ve önbellekle çalışır. Her yönlendirmede DNS/adres denetimi yapılır; yerel ve özel ağ adresleri engellenir. Genel GitHub keşfi yalnız açık olduğu doğrulanan depoları içerir; eski genel önbellek yeni kaynak şemasıyla yeniden kurulur. Bu zenginleştirme bir model çağrısı başlatmaz.
+
+### Testler
+
+- `node --test server/feed-media.test.mjs server/daily-briefing.test.mjs server/source-cards.test.mjs server/studio-web-handoff.test.mjs server/flow-research.test.mjs server/dot-live-panel.test.mjs`
+- `node --test server/*.test.mjs`, `node --test tools/release-check.test.mjs` ve `node tools/rules-check.mjs`
+- `node --test server/editorial-feed-ui.test.mjs`: Chromium bulunan CI ortamında 320/390/834/1440 px, açık/koyu görünüm, filtreler, görsel hataları ve kaynaklı sohbet taslağı kontrol edilir. Çıktılar `validation/screens/v8180` altına yazılır.
+- Yayından sonra VPS üzerinde gerçek kaynak metadata erişimi ve iPhone/iPad Safari görünümü ayrıca kontrol edilmeli. Ağ/DNS erişimi olmayan bir test ortamında bu kontroller tamamlanmış sayılmaz.
+
 ## Kişisel asistan ve Oti (v8.15.0)
 
 ### Nerede

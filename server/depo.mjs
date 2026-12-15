@@ -18,7 +18,7 @@ const UA = "Mozilla/5.0 (compatible; GitmappDepo/1.0; +https://gitmapp.com)";
 
 // ---------- Güvenli indirme: yalnız http(s), iç ağ adresleri ve DNS yeniden bağlama engellenir ----------
 export const privIp = (ip) => /^(127\.|10\.|192\.168\.|169\.254\.|0\.|172\.(1[6-9]|2\d|3[01])\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.|22[4-9]\.|2[3-5]\d\.)/.test(ip) || /^(::1?$|f[cd]|fe[89ab]|::ffff:(127|10|0|192\.168|169\.254|172\.(1[6-9]|2\d|3[01]))\.)/i.test(ip);
-export function makeFetcher({ allowLocal = false, isPrivate = privIp, validateUrl } = {}) {
+export function makeFetcher({ allowLocal = false, isPrivate = privIp, validateUrl, agents } = {}) {
   const lookup = (host, opts, cb) => {
     if (typeof opts === "function") { cb = opts; opts = {}; }
     dns.lookup(host, { all: true }, (err, addrs) => {
@@ -33,9 +33,13 @@ export function makeFetcher({ allowLocal = false, isPrivate = privIp, validateUr
     let settled = false;
     const finish = (v) => { if (!settled) { settled = true; ok(v); } };
     const fail = (e) => { if (!settled) { settled = true; bad(e); } };
-    const req = mod.get(u, { lookup, timeout: 15000, signal, headers: { "User-Agent": userAgent, Accept: accept || "*/*", "Accept-Encoding": "gzip, deflate, br", "Accept-Language": "tr,en;q=0.8" } }, (res) => {
+    const req = mod.get(u, { lookup, ...(agents?.[u.protocol] ? { agent: agents[u.protocol] } : {}), timeout: 15000, signal, headers: { "User-Agent": userAgent, Accept: accept || "*/*", "Accept-Encoding": "gzip, deflate, br", "Accept-Language": "tr,en;q=0.8" } }, (res) => {
       const st = res.statusCode || 0;
-      if (st >= 300 && st < 400 && res.headers.location) { res.resume(); return finish({ redirect: res.headers.location, status: st }); }
+      if (st >= 300 && st < 400 && res.headers.location) {
+        finish({ redirect: res.headers.location, status: st });
+        res.destroy(); req.destroy();
+        return;
+      }
       const enc = String(res.headers["content-encoding"] || "").toLowerCase();
       const stream = enc === "gzip" ? res.pipe(zlib.createGunzip()) : enc === "deflate" ? res.pipe(zlib.createInflate()) : enc === "br" ? res.pipe(zlib.createBrotliDecompress()) : res;
       const type = String(res.headers["content-type"] || "").split(";")[0].trim().toLowerCase();

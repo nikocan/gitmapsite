@@ -13,6 +13,7 @@
   };
   const keyPaths = { openai: "/api/keys/openai", hostinger: "/api/connect/hostinger", higgsfield: "/api/connect/higgsfield" };
   const oauthPaths = { github: "/api/auth/oauth/github/start", google: "/api/auth/oauth/google/start", canva: "/api/auth/canva/start" };
+  const providerSites = { openai: "https://openai.com", github: "https://github.com", canva: "https://www.canva.com", higgsfield: "https://higgsfield.ai", hostinger: "https://www.hostinger.com", google: "https://www.google.com", drive: "https://drive.google.com" };
   const fold = text => text.toLocaleLowerCase("tr").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ı/g, "i");
   const compact = text => String(text || "").replace(/\s+/g, " ").trim();
   const secret = /\b(?:sk-(?:proj-)?[\w-]{16,}|ghp_[\w-]{20,}|github_pat_[\w-]{20,})(?=$|[^\w-])/g;
@@ -104,6 +105,34 @@
 
   function create({ React, html, Icon, api, GhTokenForm, onEvent }) {
     const { useEffect, useRef, useState } = React;
+    const { SourceCard, PublisherMark } = root.GitmappSourceCards.create({ React, html, Icon });
+    const previews = new Map();
+    function WebCard({ url, auth }) {
+      const [metadata, setMetadata] = useState(null);
+      useEffect(() => {
+        let alive = true;
+        setMetadata(null);
+        if (!auth?.user) return;
+        // Only a user-submitted URL is inspected. The existing authenticated endpoint
+        // applies its request budget and public-network restrictions.
+        const key = auth.user.id + ":" + url.href;
+        if (!previews.has(key)) {
+          if (previews.size >= 48) previews.delete(previews.keys().next().value);
+          previews.set(key, api("POST", "/api/research/web", { query: url.href }).catch(() => null));
+        }
+        previews.get(key).then(result => {
+          if (!alive || !result?.sources?.[0]) return;
+          const source = result.sources[0];
+          const cover = result.images?.find(image => image.sourceUrl === source.url);
+          setMetadata({ ...source, imageUrl: source.imageUrl || cover?.thumbnail || cover?.url });
+        });
+        return () => { alive = false; };
+      }, [auth?.user?.id, url.href]);
+      return html`<div class="gm-tool-web" data-conversation-tool="web"><${SourceCard}
+        item=${metadata || { url: url.href, title: url.hostname + (url.pathname !== "/" ? url.pathname : ""), description: "Web bağlantısı" }} compact=${true}>
+        <button type="button" onClick=${() => { root.dispatchEvent(new CustomEvent("gm:magic-panel", { detail: { tab: "web", url: url.href } })); onEvent?.("web_preview"); }}>Önizle <${Icon} n="external" s=${14}/></button>
+      </${SourceCard}></div>`;
+    }
     const statusLabels = {
       connected: "Erişim doğrulandı", linked: "Giriş hesabı bağlı", saved: "Anahtar kayıtlı", disconnected: "Bağlı değil",
       unconfigured: "Kurulum gerekiyor", expired: "Yeniden bağla", limited: "Erişim sınırlı", rate_limited: "İstek sınırına ulaşıldı",
@@ -161,12 +190,7 @@
       if (tool?.kind === "web") {
         const url = webAddress(tool.url);
         if (!url) return null;
-        return html`<details open class="gm-tool-card" data-conversation-tool="web">
-          <summary><span class="gm-tool-icon"><${Icon} n="globe" s=${18}/></span><span class="gm-tool-heading"><strong>${url.hostname}</strong><small>Web bağlantısı</small></span><${Icon} n="chevDown" s=${16}/></summary>
-          <div class="gm-tool-body"><p class="gm-tool-url">${url.origin + url.pathname}</p>
-            <a class="btn s" href=${url.href} target="_blank" rel="noopener noreferrer" onClick=${() => onEvent("web_open")}>Yeni sekmede aç <${Icon} n="external" s=${14}/></a>
-          </div>
-        </details>`;
+        return html`<${WebCard} url=${url} auth=${auth}/>`;
       }
       if (tool?.kind !== "service" || !Object.hasOwn(providers, tool.id)) return null;
       const id = tool.id, provider = providers[id], signedIn = !!auth.user;
@@ -208,7 +232,7 @@
 
       return html`<details open class="gm-tool-card" data-conversation-tool=${id}>
         <summary>
-          <span class="gm-tool-icon"><${Icon} n=${provider.icon} s=${18}/></span>
+          <${PublisherMark} url=${providerSites[id]} name=${provider.name} showName=${false}/>
           <span class="gm-tool-heading"><strong>${provider.name}</strong><small>${drive ? "Dosya aktarımı" : "Hesap bağlantısı"}</small></span>
           <span class="gm-tool-state" data-state=${awaiting ? "waiting" : hasAccount ? "ready" : label === "Durum kontrol ediliyor" ? "running" : "idle"} role="status"><i aria-hidden="true"></i>${label}</span>
           <${Icon} n="chevDown" s=${16}/>

@@ -343,7 +343,8 @@ function GuideLink({topic,label="Sayfa kılavuzu",iconOnly=false}){
  return html`<a class=${iconOnly?"ib studio-guide":"btn g s"} aria-label=${iconOnly?label:undefined} title=${iconOnly?label:undefined} href=${"kilavuz/"+(topic?"#"+topic:"")} target="_blank" rel="noopener" onClick=${()=>track("help_click",{category:topic||"akademi",query:"Kullanım kılavuzu"})}>${iconOnly?html`<${Icon} n="bookOpen" s=${18}/>`:label}</a>`;
 }
 function Narrator({go,view}){
- const [tour,setTour]=useState(null),[i,setI]=useState(0),[auto,setAuto]=useState(true),[voice,setVoice]=useState(()=>LS.get("nrVoice",true)!==false),[menu,setMenu]=useState(false),[explain,setExplain]=useState(()=>!!LS.get("nrExplain",false)),[pos,setPos]=useState(null),[tip,setTip]=useState(null),[hint,setHint]=useState(false);
+ // Rehber her oturumda kullanıcının isteğiyle açılır; eski anlatıcı tercihi açılışta konuşma başlatmaz.
+ const [tour,setTour]=useState(null),[i,setI]=useState(0),[auto,setAuto]=useState(true),[voice,setVoice]=useState(()=>LS.get("nrVoice",true)!==false),[menu,setMenu]=useState(false),[explain,setExplain]=useState(false),[pos,setPos]=useState(null),[tip,setTip]=useState(null);
  const [fabPos,setFabPos]=useState(()=>{const p=LS.get("nrFabPos",null);return p&&Number.isFinite(p.x)&&Number.isFinite(p.y)?p:null});
  const [fabDrag,setFabDrag]=useState(false);const fabRef=useRef(null),fabMoved=useRef(false),fabCleanup=useRef(null);
  useEffect(()=>()=>{fabCleanup.current?.()},[]);
@@ -364,7 +365,7 @@ function Narrator({go,view}){
  const steps=tour?TOURS[tour].steps:[];const st=steps[i];
  const close=(why)=>{if(tour)track("tour",{category:tour,query:why||"exit",meta:{i}});try{speechSynthesis.cancel()}catch(e){}clearTimeout(timer.current);setTour(null);setPos(null);elRef.current=null;ghostHide()};
  useEffect(()=>{const h=()=>setMenu(m=>!m);addEventListener("gm:rehber",h);return()=>removeEventListener("gm:rehber",h)},[]);
- useEffect(()=>{const h=e=>{const d=e.detail||{};if(!TOURS[d.id])return;setMenu(false);setHint(false);LS.set("nrSeen",true);setTour(d.id);setI(d.i||0);setAuto(true);track("tour",{category:d.id,query:"start"})};addEventListener("gm:tour",h);return()=>removeEventListener("gm:tour",h)},[]);
+ useEffect(()=>{const h=e=>{const d=e.detail||{};if(!TOURS[d.id])return;setMenu(false);setTour(d.id);setI(d.i||0);setAuto(true);track("tour",{category:d.id,query:"start"})};addEventListener("gm:tour",h);return()=>removeEventListener("gm:tour",h)},[]);
  useEffect(()=>{const h=e=>{if(e.key==="Escape"&&tour)close("exit")};addEventListener("keydown",h);return()=>removeEventListener("keydown",h)},[tour,i]);
  // Adımı çalıştır: gerekirse menüden sayfaya git (imleç menüye basar), öğeyi bul, işaretle, anlat
  useEffect(()=>{if(!tour||!st)return;const my=++runId.current;clearTimeout(timer.current);setPos(null);
@@ -386,7 +387,7 @@ function Narrator({go,view}){
  const next=()=>{if(i+1>=steps.length){close("done");return}setI(x=>x+1)};
  const prev=()=>setI(x=>Math.max(0,x-1));
  // Anlatıcı modu: basılan öğenin ne işe yaradığını söyle (işlemi engellemez)
- useEffect(()=>{LS.set("nrExplain",explain);if(!explain)return;const h=e=>{const el=e.target.closest&&e.target.closest("button,a,[role=tab],select,label,.nav");if(!el||el.closest(".nr-ui"))return;
+ useEffect(()=>{if(!explain)return;const h=e=>{const el=e.target.closest&&e.target.closest("button,a,[role=tab],select,label,.nav");if(!el||el.closest(".nr-ui"))return;
   const v=el.dataset&&el.dataset.v;const raw=(el.getAttribute("aria-label")||el.textContent||el.title||"").replace(/\s+/g," ").trim();const key=raw.toLocaleLowerCase("tr").replace(/^[✓+•\s]+/,"").replace(/\s*(yeni|\d+)$/i,"").trim();
   let msg=v&&PAGE_HELP[v]?PAGE_HELP[v]:HELP_TXT[key]||Object.entries(HELP_TXT).find(([k])=>key.startsWith(k))?.[1]||(el.title&&el.title!==raw?el.title:"");
   if(!msg)msg=raw?`“${raw.slice(0,40)}”: bu düğme ${raw.length<30?"bu işlemi başlatır":"ilgili işlemi yapar"}. Ne olduğunu ekranda izle; bir şey ters giderse rehber menüsünden sorun bildirebilirsin.`:"";
@@ -406,7 +407,7 @@ function Narrator({go,view}){
     <button class="btn s" onClick=${()=>{setAuto(false);next()}}>${i+1>=steps.length?"Bitir":"Sonraki"}</button>
     <button class="ib sm" aria-label="Turu kapat" onClick=${()=>close("exit")}><${Icon} n="x" s=${15}/></button></div><small class="nr-n">${TOURS[tour].name} · ${i+1}/${steps.length}</small>`)}</div>`}
   ${tip&&!tour&&html`<div class="nr-ui" key=${tip.k}>${bubble(tip,tip.t,tip.s,html`<small class="nr-n">Anlatıcı modu açık · menüden kapatabilirsin</small>`)}</div>`}
-  <div ref=${fabRef} class=${"nr-ui nr-fabw"+(fabPos?" gm-free-drag":"")+(fabDrag?" dragging":"")} style=${fabPos?{left:fabPos.x+"px",top:fabPos.y+"px"}:undefined}>${hint&&!tour&&view==="ana"&&html`<button class="nr-hint" onClick=${()=>startTour("genel")}><b>Gitmapp'te yeni misin?</b><span>2 dakikalık anlatımlı turu başlat</span><i role="button" aria-label="Kapat" onClick=${e=>{e.stopPropagation();setHint(false);LS.set("nrSeen",true)}}>✕</i></button>`}
+  <div ref=${fabRef} class=${"nr-ui nr-fabw"+(fabPos?" gm-free-drag":"")+(fabDrag?" dragging":"")} style=${fabPos?{left:fabPos.x+"px",top:fabPos.y+"px"}:undefined}>
    ${menu&&html`<div class="nr-menu" role="menu"><b>Rehber</b><${GuideLink} topic=${view}/>${Object.entries(TOURS).map(([k,v])=>html`<button key=${k} role="menuitem" onClick=${()=>startTour(k)}><${Icon} n="play" s=${13}/><span>${v.name}<small>${v.desc} · ${v.dur}</small></span></button>`)}
     ${PAGE_HELP[view]&&html`<button role="menuitem" onClick=${()=>{setMenu(false);const el=nrFind("main h1,main h2,main");setTip({...(el?(()=>{const r=el.getBoundingClientRect();return {x:r.left,y:r.top,w:Math.min(r.width,400),h:Math.min(r.height,60)}})():{c:true}),t:TITLES_ALL[view]||"Bu sayfa",s:PAGE_HELP[view],k:Date.now()});nrSpeak(PAGE_HELP[view],voice)}}><${Icon} n="info" s=${13}/><span>Bu sayfayı anlat</span></button>`}
     <label class="nr-sw"><input type="checkbox" checked=${explain} onChange=${e=>setExplain(e.target.checked)}/><span>Anlatıcı modu<small>Bastığın her düğmenin ne işe yaradığını söyler</small></span></label>
@@ -414,7 +415,7 @@ function Narrator({go,view}){
     ${tipNow&&html`<p class="nr-tipd"><b>Tasarım aklı:</b> ${tipNow}</p>`}
     <button role="menuitem" onClick=${()=>{setMenu(false);go("akademi")}}><${Icon} n="bookOpen" s=${13}/><span>Akademi'yi aç</span></button>
     <button role="menuitem" onClick=${report}><${Icon} n="alert" s=${13}/><span>Sorun bildir<small>Geliştiriciye iletilir</small></span></button></div>`}
-   <button class=${"nr-fab"+(explain?" on":"")} aria-expanded=${menu} aria-label="Rehber" title="Rehber: turlar, anlatıcı modu, Akademi · Sürükleyerek taşı" onPointerDown=${startFabDrag} onClick=${()=>{if(fabMoved.current){fabMoved.current=false;return}setMenu(!menu);setHint(false);LS.set("nrSeen",true)}}><${Icon} n="compass" s=${20}/>${explain&&html`<em>Anlatıcı</em>`}</button></div>
+   <button class=${"nr-fab"+(explain?" on":"")} aria-expanded=${menu} aria-label="Rehber" title="Rehber: turlar, anlatıcı modu, Akademi · Sürükleyerek taşı" onPointerDown=${startFabDrag} onClick=${()=>{if(fabMoved.current){fabMoved.current=false;return}setMenu(!menu)}}><${Icon} n="compass" s=${20}/>${explain&&html`<em>Anlatıcı</em>`}</button></div>
  </div>`;
 }
 
@@ -1364,7 +1365,7 @@ function Radar({toast}){
 
 
 /* ================= v3.1 — DİL MODELLERİ · KREDİ · HESABIM ================= */
-const TIER_INFO={hizli:{l:"Hızlı",c:"#22c55e",d:"Basit uygulamalar, hızlı denemeler, küçük değişiklikler"},dengeli:{l:"Dengeli",c:"#e4ff3d",d:"Çoğu uygulama, site ve oyun için en iyi denge"},guclu:{l:"Güçlü",c:"#a855f7",d:"Karmaşık mantık, büyük oyunlar, zor hatalar"}};
+const TIER_INFO={hizli:{l:"Hızlı",c:"var(--spectrum-muted)",d:"Basit uygulamalar, hızlı denemeler, küçük değişiklikler"},dengeli:{l:"Dengeli",c:"var(--spectrum-accent)",d:"Çoğu uygulama, site ve oyun için en iyi denge"},guclu:{l:"Güçlü",c:"var(--spectrum-text)",d:"Karmaşık mantık, büyük oyunlar, zor hatalar"}};
 const KINDS=[["app","📱","Uygulama"],["site","🌐","Web sitesi"],["game","🎮","Oyun"]];
 const FAMILY_INFO={
  claude:{n:"Claude",by:"Anthropic",ic:"🟠",good:["Kod yazmada ve uzun, tutarlı dosyalar üretmede çok güçlü","Talimatlara sadık kalır, var olanı bozmadan düzenler","Türkçe metin ve arayüz kalitesi yüksek"],best:"İş uygulamaları, çok ekranlı uygulamalar, düzenleme turları",note:"Opus en güçlü, Sonnet dengeli, Haiku en hızlı ve ucuz sürüm."},
@@ -2331,7 +2332,7 @@ const ghFind=t=>{const m=String(t||"").match(GH_URL_RE);return m?m[0].replace(/[
 const ghWantsTakeover=t=>/devral|bünyeye al|canlıya al|yayına al|taşı(?:yalım)?\b/i.test(String(t||""));
 const ghShort=u=>{const m=String(u||"").match(/github\.com\/([\w.-]+\/[\w.-]+)/i)||String(u||"").match(/([\w-]+)\.github\.io\/?([\w.-]+)?/i);return m?(m[2]!==undefined&&!/github\.com/i.test(u)?m[1]+"/"+(m[2]||m[1]+".github.io"):m[1]).replace(/\.git$/,""):u};
 const GH_KIND={static:["Hazır site","Derleme gerekmiyor"],prebuilt:["Derlenmiş çıktı","Depodaki derlenmiş sürüm kullanılır"],build:["Derleme gerekiyor","Yayındaki sürüm ya da yapay zekâ dönüşümü"],none:["Sayfa yok","Çalıştırılabilir HTML bulunamadı"]};
-const ST_IC={ok:["check","#34d399"],warn:["alert","#facc15"],fail:["circleX","#f87171"]};
+const ST_IC={ok:["check","var(--spectrum-state-done)"],warn:["alert","var(--spectrum-state-waiting)"],fail:["circleX","var(--spectrum-state-failed)"]};
 
 function GhImport({url,auto,review,close,auth,openAuth,toast,onStudio,models,go}){
  const [info,setInfo]=useState(null);const infoS=info;const [err,setErr]=useState(null);const [busy,setBusy]=useState("inspect");const [res,setRes]=useState(null);const [dev,setDev]=useState("desktop");
@@ -2378,8 +2379,8 @@ function GhImport({url,auto,review,close,auth,openAuth,toast,onStudio,models,go}
     ${info&&info.deps.length>0&&html`<button class="ghi-deps-t" onClick=${()=>setShowDeps(!showDeps)}><${Icon} n="package" s=${14}/> ${info.deps.filter(d=>!d.dev).length} bağımlılık · ${info.deps.filter(d=>d.dev).length} geliştirme <${Icon} n=${showDeps?"chevDown":"chevRight"} s=${13}/></button>${showDeps&&html`<div class="ghi-deps">${info.deps.map(d=>html`<span key=${d.n} class=${d.dev?"dev":""}>${d.n}<i>${d.v}</i></span>`)}</div>`}`}
     ${rep&&html`<div class="ghi-sec">Birleştirme</div><div class="ghi-stats">${[["CSS",rep.css],["JS",rep.js],["görsel",rep.img],["bağlantılı",rep.linked]].map(([l,n])=>html`<span key=${l}><b>${n}</b>${l}</span>`)}</div>
      ${rep.missing.length>0&&html`<div class="ghi-chk"><${Icon} n="circleX" s=${14} c="#f87171"/><span>Eksik: ${rep.missing.slice(0,4).join(", ")}</span></div>`}
-     ${rep.dropped.length>0&&html`<div class="ghi-chk"><${Icon} n="alert" s=${14} c="#facc15"/><span>Alınamadı: ${rep.dropped.slice(0,4).join(", ")}</span></div>`}
-     ${rep.warnings.map((w,i)=>html`<div class="ghi-chk" key=${"w"+i}><${Icon} n="alert" s=${14} c="#facc15"/><span>${w}</span></div>`)}
+     ${rep.dropped.length>0&&html`<div class="ghi-chk"><${Icon} n="alert" s=${14} c="var(--spectrum-state-waiting)"/><span>Alınamadı: ${rep.dropped.slice(0,4).join(", ")}</span></div>`}
+     ${rep.warnings.map((w,i)=>html`<div class="ghi-chk" key=${"w"+i}><${Icon} n="alert" s=${14} c="var(--spectrum-state-waiting)"/><span>${w}</span></div>`)}
      ${rep.external.length>0&&html`<div class="ghi-chk"><${Icon} n="globe" s=${14} c="#94a3b8"/><span>Dış kaynaklar: ${rep.external.join(", ")}</span></div>`}
      <small class="ghi-src">${rep.source}</small>`}
     ${info&&(info.kind==="build"||info.pagesList.length>0||info.kind==="static"||review)&&html`<div class="ghi-sec">Kaynak</div><div class="ghi-opts">
@@ -2653,7 +2654,7 @@ function CreditPanel({auth,close,go,flash}){const [d,setD]=useState(null);const 
  const sess=LS.get("crSession",{n:0,s:0})||{n:0,s:0};const S=d&&d.summary;const max=S?Math.max(1,...S.byKind.map(k=>k.s)):1;
  return html`<div class="crp-bg" onClick=${close}><div class="crp glass" onClick=${ev=>ev.stopPropagation()} role="dialog" aria-label="Kredilerim">
   <div class="crp-h"><span class="crp-ic"><${Icon} n="gem" s=${18}/></span><div><small>Kalan kredi</small><b><${CountUp} v=${auth.user?(auth.user.credits??0):0}/></b></div>${flash&&html`<span class="crp-fl" key=${flash.k}>−${flash.s}</span>`}<span style=${{flex:1}}></span><button aria-label="Kapat" class="ib sm" onClick=${close}><${Icon} n="x" s=${15}/></button></div>
-  ${e&&html`<div class="ghi-chk"><${Icon} n="alert" s=${14} c="#facc15"/><span>${e}</span></div>`}
+  ${e&&html`<div class="ghi-chk"><${Icon} n="alert" s=${14} c="var(--spectrum-state-waiting)"/><span>${e}</span></div>`}
   <div class="crp-grid">${[["Bu oturum",sess.s,sess.n],["Bugün",S&&S.today.s,S&&S.today.n],["7 gün",S&&S.week.s,S&&S.week.n],["30 gün",S&&S.month.s,S&&S.month.n]].map(([l,s,n])=>html`<div key=${l}><small>${l}</small><b>${s==null?"…":s}</b><span>${n==null?"":n+" işlem"}</span></div>`)}</div>
   ${S&&S.byKind.length>0&&html`<div class="crp-sec">Nereye harcandı (30 gün)</div>${S.byKind.map(k=>html`<div class="crp-bar" key=${k.kind}><span>${KIND_TR[k.kind]||k.kind}</span><i><em style=${{width:(k.s/max*100)+"%"}}></em></i><b>${k.s}</b></div>`)}`}
   <div class="crp-sec">Son işlemler</div>
@@ -2662,8 +2663,15 @@ function CreditPanel({auth,close,go,flash}){const [d,setD]=useState(null);const 
   <small class="crp-n">Asistan, önizleme ve GitHub içe aktarma ücretsizdir. Geliştirme, kontrol, plan, tasarım önerisi ve yapay zekâ dönüşümü kredi kullanır.</small>
  </div></div>`}
 
-// ---------- v5.9 — Ajan sincap rehber: "Benim için yap" boşa düşünce devreye girer ----------
-const sincap=(reason,msg)=>{if(!GS.guide&&reason!=="manual"){const t=window.__gmToast;t&&t(reason==="busy"?"Şu an bir iş sürüyor, bitince tekrar dene.":"Hiçbir şey başlamadı. Ne yapmak istediğini yazıp gönderebilirsin.");return}dispatchEvent(new CustomEvent("gm:sincap",{detail:{reason,msg}}))};
+// Rehber yalnız istendiğinde açılır; güncel işlem sorunları mevcut bildirim alanında görünür.
+const sincap=(reason="manual",msg)=>{
+ if(reason!=="manual"){
+  const message=msg||(reason==="busy"?"Şu an bir iş sürüyor, bitince tekrar dene.":"İşlem başlatılamadı. İsteğini kontrol edip yeniden gönder.");
+  dispatchEvent(new CustomEvent("gm:toast",{detail:message}));
+  return;
+ }
+ dispatchEvent(new CustomEvent("gm:sincap",{detail:{reason,msg}}));
+};
 // Rehber, gözlüklü ve kravatlı ajan sincabın kendisi; ruh hâli yalnızca hareketle anlatılır
 // v5.18 — Fındık 3B: küre gölgelemesi, parlama, kenar ışığı, zemin gölgesi; imleçle eğilir, basınca esner
 let GM3_N=0;

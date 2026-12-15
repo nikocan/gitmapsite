@@ -1,4 +1,5 @@
 import { attrs, decode, makeFetcher, sniff } from "./depo.mjs";
+import { parseFeedMedia } from "./feed-media.mjs";
 
 const MAX_RESPONSE_BYTES = 700_000;
 const UA = "Gitmapp-WebResearch/1.1 (https://gitmapp.com)";
@@ -59,7 +60,21 @@ function sourcesFrom(items, publicUrl) {
     const title = clean(item?.title, 180);
     if (!url || !title || seen.has(url.href)) continue;
     seen.add(url.href);
-    sources.push({ url: url.href, title, snippet: clean(item.snippet ?? item.description, 320) });
+    const asset = value => {
+      const checked = typeof value === "string" ? publicUrl(value, url.href) : null;
+      return checked?.protocol === "https:" ? checked.href : "";
+    };
+    // Preserve supplied provider media; never manufacture a cover or fetch each result again.
+    const imageUrl = asset(item.thumbnail?.src) || asset(item.thumbnail?.original);
+    const profileUrl = publicUrl(item.profile?.url);
+    const sameSiteProfile = profileUrl?.hostname.replace(/^www\./i, "") === url.hostname.replace(/^www\./i, "")
+      && profileUrl?.pathname === "/";
+    const faviconUrl = asset(item.meta_url?.favicon) || (sameSiteProfile ? asset(item.profile?.img) : "");
+    const suppliedName = item.site_name ?? item.siteName ?? (sameSiteProfile ? item.profile?.name : "");
+    const siteName = typeof suppliedName === "string" ? clean(suppliedName, 100) : "";
+    sources.push({ url: url.href, title, snippet: clean(item.snippet ?? item.description, 320),
+      ...(imageUrl ? { imageUrl } : {}), ...(faviconUrl ? { faviconUrl } : {}), ...(siteName ? { siteName } : {}),
+    });
     if (sources.length === 6) break;
   }
   return sources;
@@ -192,7 +207,8 @@ async function directPage(target, options) {
     throw failure(422, "Bu adreste okunabilir bir web sayfası bulunamadı.");
   }
   const raw = response.buf.toString("utf8");
-  const title = clean(raw.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i)?.[1], 180) || target.hostname;
+  const media = parseFeedMedia(raw, response.url);
+  const title = media.pageTitle || clean(raw.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i)?.[1], 180) || target.hostname;
   const metas = [...raw.matchAll(/<meta\b[^>]*>/gi)].map(m => attrs(m[0]));
   const description = metas.find(m => /^(?:description|og:description)$/i.test(m.name || m.property || ""))?.content;
   const body = raw.replace(/<(script|style|noscript|template|svg|head)\b[^>]*>[\s\S]*?(?:<\/\1\s*>|$)/gi, " ");
@@ -201,7 +217,8 @@ async function directPage(target, options) {
     ...metas.filter(m => /^(?:og:image|twitter:image)$/i.test(m.property || m.name || "")).map(m => ({ src: m.content, alt: title })),
     ...[...body.matchAll(/<img\b[^>]*>/gi)].slice(0, 30).map(m => attrs(m[0])),
   ].map(image => ({ url: options.publicUrl(image.src, response.url)?.href, sourceUrl: response.url, title: image.alt || title })), options.publicUrl);
-  return { provider: "Doğrudan web", sources: [{ url: response.url, title, snippet: clean(description || text, 320) }],
+  return { provider: "Doğrudan web", sources: [{ url: response.url, title, snippet: clean(description || text, 320),
+    siteName: media.siteName, faviconUrl: media.faviconUrl, imageUrl: media.imageUrl, imageAlt: media.imageAlt, publishedAt: media.publishedAt }],
     page: { url: response.url, title, text }, ...(images.length ? { images } : {}) };
 }
 
