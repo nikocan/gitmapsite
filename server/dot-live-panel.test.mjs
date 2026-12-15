@@ -68,6 +68,7 @@ function hookRuntime() {
     }
   };
   const React = {
+    Fragment: "fragment",
     useState(initial) {
       const runner = current, index = runner.index++;
       const slot = runner.slots[index] ||= { value: typeof initial === "function" ? initial() : initial };

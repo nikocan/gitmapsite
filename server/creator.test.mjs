@@ -16,14 +16,14 @@ test("kreatör: içerik üretimi, yorum yanıtları, takvim ve imzalı webhook i
   let lastInput;
   const ai = await listen(async (req, res) => { let b = ""; for await (const c of req) b += c; const j = b ? JSON.parse(b) : {};
     res.writeHead(200, { "Content-Type": "application/json" });
-    if (req.url.endsWith("/models")) return res.end(JSON.stringify({ data: [{ id: "anthropic/claude-sonnet-4.5" }] }));
+    if (req.url.endsWith("/models")) return res.end(JSON.stringify({ data: [{ id: "gpt-5.4" }] }));
     lastInput = JSON.stringify(j.messages);
     const isReply = JSON.stringify(j.messages).includes("topluluk yöneticisi");
     res.end(JSON.stringify({ choices: [{ message: { content: isReply ? JSON.stringify({ yanitlar: [{ i: 0, tur: "soru", duygu: "nötr", oncelik: 1, yanit: "Hafta içi 9-18 açığız", not: "" }, { i: 9, yanit: "geçersiz" }], ozet: "Saat soruluyor" }) : "İşte: " + JSON.stringify(aiOut) } }], usage: { total_tokens: 100 } })); });
   const hits = [];
   const hook = await listen(async (req, res) => { let b = ""; for await (const c of req) b += c; hits.push({ body: b, sig: req.headers["x-gitmapp-signature"] }); res.writeHead(200); res.end("ok"); });
   const dir = mkdtempSync(join(tmpdir(), "gitmapp-cr-"));
-  const child = spawn(process.execPath, [server], { env: { ...process.env, PORT: "0", DB_PATH: join(dir, "db"), SECRET: randomBytes(32).toString("hex"), GITHUB_CLIENT_ID: "", GOOGLE_CLIENT_ID: "", AI_BASE: ai.base, AI_KEY: "k", AI_MODELS: "claude-sonnet-4.5", AI_MODEL: "claude-sonnet-4.5", CREATOR_ALLOW_LOCAL: "1", CREATOR_TICK_MS: "300" }, stdio: ["ignore", "pipe", "inherit"] });
+  const child = spawn(process.execPath, [server], { env: { ...process.env, PORT: "0", DB_PATH: join(dir, "db"), SECRET: randomBytes(32).toString("hex"), GITHUB_CLIENT_ID: "", GOOGLE_CLIENT_ID: "", AI_BASE: ai.base, AI_KEY: "k", AI_MODELS: "gpt-5.4", AI_MODEL: "gpt-5.4", CREATOR_ALLOW_LOCAL: "1", CREATOR_TICK_MS: "300" }, stdio: ["ignore", "pipe", "inherit"] });
   t.after(async () => { ai.close(); hook.close(); if (child.exitCode === null) { const end = once(child, "exit"); child.kill(); await end; } rmSync(dir, { recursive: true, force: true }); });
   const port = (await once(child.stdout, "data"))[0].toString().match(/API :(\d+)/)[1];
   const req = async (m, p, body, tok) => { const r = await fetch("http://127.0.0.1:" + port + "/api/" + p, { method: m, headers: { "Content-Type": "application/json", ...(tok ? { Authorization: "Bearer " + tok } : {}) }, body: body ? JSON.stringify(body) : undefined }); return { status: r.status, ...(await r.json()) }; };

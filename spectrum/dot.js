@@ -328,7 +328,7 @@
             return;
           }
           if (d.toggle && open && !minimized && !d.command && !d.query && !d.canvas && !d.tab && !d.autoVoice && !d.fleetAgentId) {
-            dismiss();
+            setMinimized(true);
             return;
           }
           if (d.project !== undefined) setProject(adminMode ? (d.project || "") : "");
@@ -336,8 +336,8 @@
           setStudioSession(studio.current());
           setLiveScreen(studio.describe ? studio.describe() : null);
           trigger.current = d.trigger || document.activeElement;
-          const greeting = multiVoice && (!open || minimized) && !d.command ? greetOnOpen() : Promise.resolve();
-          setLaunchOpts({ ...d, dock: d.dock ?? false, greeting });
+          const greeting = multiVoice && !open && !d.command ? greetOnOpen() : Promise.resolve();
+          setLaunchOpts({ ...d, autoVoice: d.autoVoice && !(open && window.__gmDotLiveState?.speechActive) && !(open && window.__gmDotLiveState?.ready), dock: d.dock ?? false, greeting });
           setMinimized(false);
           setOpen(true);
           window.GitmappDotAudio?.unlock?.();
@@ -621,7 +621,7 @@
           launchOpts=${launchOpts} clearLaunchOpts=${() => setLaunchOpts(null)} minimized=${minimized} setMinimized=${setMinimized}
           project=${project} projects=${projects}
           studio=${project ? null : studioSession} liveScreen=${liveScreen} studioBridge=${studio} setProject=${setProject} reminder=${reminder} clearReminder=${() => setReminder("")} close=${dismiss} hostError=${error}
-          stageApi=${stageApi} templates=${templates} openCall=${() => { dismiss(); openCall(); }}
+          stageApi=${stageApi} templates=${templates} openCall=${() => { setMinimized(true); openCall(); }}
           onToggleTopMenu=${onToggleTopMenu} onToggleRightPanel=${onToggleRightPanel} onSwitchAppearance=${onSwitchAppearance} onOpenMagicPanel=${onOpenMagicPanel}
           wakeState=${wakeState} onToggleWake=${onToggleWake} onLiveStateChange=${onLiveStateChange}/>`}
       `;
@@ -635,6 +635,18 @@
       const [snapshot, setSnapshot] = useState(null), [messages, setMessages] = useState([]);
       const [status, setStatus] = useState("closed"), [muted, setMuted] = useState(false);
       const [draft, setDraft] = useState(""), [pending, setPending] = useState(null);
+      const [flowOpen,setFlowOpen] = useState(false);
+      const [progress,setProgress] = useState(null);
+      useEffect(() => {
+        if(!flowOpen || minimized || !studio?.id || project){ setProgress(null); return; }
+        const refresh = () => {
+          const flow = studioBridge.flow?.(studio.id);
+          setProgress(flow ? {session:studio.id,...flow} : null);
+        };
+        refresh();
+        addEventListener("gm:studio-progress",refresh);
+        return () => removeEventListener("gm:studio-progress",refresh);
+      },[flowOpen,minimized,studio?.id,project,studioBridge]);
       const [proposal, setProposal] = useState(null), [remindersOpen, renderReminders] = useState(!!reminder);
       const [templatesOpen, renderTemplates] = useState(false), [tplKind, setTplKind] = useState("all"), [tplQuery, setTplQuery] = useState("");
       const [selectedGoal, setSelectedGoal] = useState(null);
@@ -834,13 +846,7 @@
       }, [draft, pending, status, speechActive]);
       const [liveCheck, setLiveCheck] = useState(null);
       const voice = useRef(null), audio = useRef(null), log = useRef(null), panel = useRef(null);
-      useEffect(() => {
-        const stream = voice.current?.outputStream;
-        if (stream && audio.current) {
-          audio.current.srcObject = stream;
-          audio.current.play().catch(() => { if (voice.current?.outputStream === stream) setUnlockAudio(true); });
-        }
-      }, [minimized]);
+
       useEffect(() => {
         const syncOnline = () => {
           const connected = navigator.onLine !== false;
@@ -3409,24 +3415,27 @@
         if (tab === "notes") void loadNotes();
       };
 
+      const outputAudio = html`<audio key="oti-output" data-oti-output="true" ref=${audio} autoPlay playsInline></audio>`;
       if (minimized) {
         const badgeCount = (proposal ? 1 : 0) + activeWorkCount;
-        return html`<div class="gm-dot-orb-wrap gm-aurora-orb-wrap">
-          <audio ref=${audio} autoplay playsinline></audio>
-          <button type="button" class="gm-dot-mini-orb gm-aurora-mini" data-mood=${mood} aria-label=${`${assistantName} asistanı büyüt`} title=${`${assistantName} · ${phaseLabel}`}
+        return html`<${React.Fragment}>${outputAudio}<div class="gm-dot-orb-wrap gm-aurora-orb-wrap">
+          <button type="button" class="gm-dot-mini-orb gm-aurora-mini" data-mood=${mood} aria-label=${`${assistantName} asistanı büyüt · ${phaseLabel}${callActive && !muted ? " · Mikrofon açık" : ""}`} title=${`${assistantName} · ${phaseLabel}`}
             style=${{ right: orbPos.right + "px", bottom: orbPos.bottom + "px" }}
             onPointerDown=${onOrbPointerDown}
             onClick=${() => { if (orbDragRef.current) { orbDragRef.current = false; return; } setMinimized?.(false); }}>
             <${Orb} state=${mood} level=${orbLevel} size=${76}/><span class="gm-dot-mini-label">${phaseLabel}</span>
             ${badgeCount > 0 && html`<span class="gm-dot-mini-badge">${badgeCount}</span>`}
           </button>
-        </div>`;
+        </div><//>`;
       }
 
-      const panelClass = "gm-dot gm-dot-aurora oti-conversation" + (liveMode ? " gm-dot-live-mode" : "") + (docked ? " is-docked" : "") + (canvasOpen ? " is-canvas" : "") + (dragging ? " is-dragging" : "");
+      const showFlow = flowOpen && !canvasOpen && !liveMode;
+      const flow = !project && studio?.id && progress?.session===studio.id ? progress : null;
+      const statusNames = {running:"Sürüyor",completed:"Tamamlandı",failed:"Hata",waiting:"Bekliyor",cancelled:"İptal edildi",closed:"Sona erdi"};
+      const panelClass = "gm-dot gm-dot-aurora oti-conversation" + (showFlow ? " with-studio-flow" : "") + (liveMode ? " gm-dot-live-mode" : "") + (docked ? " is-docked" : "") + (canvasOpen ? " is-canvas" : "") + (dragging ? " is-dragging" : "");
       const panelStyle = multiVoice && !docked && dragOffset ? { left: dragOffset.x + "px", top: dragOffset.y + "px", right: "auto", bottom: "auto", transform: "none" } : undefined;
 
-      return html`<aside role="dialog" aria-modal=${canvasModal ? "true" : "false"} data-no-gesture="true" aria-label=${assistantName} class=${panelClass} style=${panelStyle} ref=${panel} tabindex="-1"
+      return html`<${React.Fragment}>${outputAudio}<aside role="dialog" aria-modal=${canvasModal ? "true" : "false"} data-no-gesture="true" aria-label=${assistantName} class=${panelClass} style=${panelStyle} ref=${panel} tabindex="-1"
         data-history=${messages.length > 0 || !!proposal || !!pending} data-voice=${status} data-voice-provider=${activeVoiceProvider || undefined} data-voice-model=${activeVoiceModel || undefined} data-voice-issue=${!!displayedVoiceIssue} data-mood=${mood} data-intensity=${String(intensity)} data-pane=${mobilePane}
         onKeyDown=${event => {
           if (event.key !== "Escape") { event.stopPropagation(); return; }
@@ -3436,7 +3445,7 @@
           if (templatesOpen) { setTemplatesOpen(false); return; }
           if (remindersOpen) { setRemindersOpen(false); return; }
           if (canvasOpen) { setCanvasOpen(false); composer.current?.focus({preventScroll:true}); return; }
-          close();
+          setMinimized?.(true);
         }}>
         <span class="gm-dot-grabber" hidden aria-hidden="true"></span>
         <header class="gm-dot-head">
@@ -3447,11 +3456,15 @@
             <div class="gm-dot-title-row"><h2>Oti</h2>${isAdmin && html`<span class="gm-dot-engine-badge">${workspaceMode === "admin" ? "Yönetim" : "Yönetici"}</span>`}${isAdmin && activeFleetAgent && html`<span class="gm-dot-engine-badge is-fleet">${activeFleetAgentName || activeFleetAgent}</span>`}</div>
             <p role="status" class=${ready || speechActive ? "is-live" : pending === "chat" ? "is-thinking" : ""}>${connectingVoiceProvider ? "Bağlanıyor…" : phaseLabel}</p>
           </div>
-          <button type="button" class="gm-dot-ib is-sm" aria-label="Asistanı kapat" title="Kapat" onClick=${close}><${CallIcon} kind="close" size=${18}/></button>
-          <button type="button" class="gm-dot-ib is-sm" aria-label=${`${assistantName} panelini simgeye küçült`} title="Simgeye küçült" onClick=${() => { setMinimized?.(true); window.GitmappDotAudio?.cue?.("pause"); }}><${Icon} n="minus" s=${16}/></button>
+          ${!canvasOpen && !liveMode && html`<button type="button" class="oti-flow-toggle" aria-expanded=${showFlow} aria-controls="oti-studio-flow"
+            aria-label=${showFlow?"Stüdyo akışını gizle":"Stüdyo akışını göster"} onClick=${()=>setFlowOpen(v=>!v)}>
+            <${Icon} n="layers" s=${16}/><span>${showFlow?"Gizle":"Akış"}</span>
+          </button>`}
+          <button type="button" class="gm-dot-ib is-sm" aria-label=${`${assistantName} panelini simgeye küçült`} title="Simgeye küçült · Görüşme devam eder" onClick=${() => setMinimized?.(true)}><${Icon} n="minus" s=${18}/></button>
           <div class="gm-dot-menu-wrap">
             <button type="button" class="gm-dot-ib" aria-label="Diğer seçenekler" aria-haspopup="menu" aria-expanded=${menu === "more"} onClick=${() => setMenu(menu === "more" ? null : "more")}><${Icon} n="more" s=${18}/></button>
             ${menu === "more" && html`<div class="gm-dot-menu is-top" role="menu" aria-label=${`${assistantName} seçenekleri`}>
+              ${menuItem("phone", "Oti’yi kapat", close)}
               ${menuItem("plus", "Yeni sohbet", resetConversation, { disabled: !!pending || (!messages.length && !proposal && !notice) })}
               ${menuItem("sparkles", "Şablon galerisi", () => setTemplatesOpen(true), { hint: allTemplates.length ? String(allTemplates.length) : "" })}
               ${stageApi && menuItem("kanban", isGit ? "Yönetim Sahnesi" : "3B Sahne ve sunum", () => stageApi.openStage("ozet"))}
@@ -3520,7 +3533,7 @@
               onClick=${() => runStageAction(n)}><i aria-hidden="true"></i><span>${l}</span></button>`)}
           </nav>
         </div>
-        <audio ref=${audio} autoplay playsinline></audio>
+
         ${multiVoice && !canvasOpen && html`<div class="gm-dot-voice-options">
           <label>Ses bağlantısı
             <select aria-label="Ses bağlantısı" value=${voicePreference} disabled=${!!callActive} onChange=${event => chooseVoiceProvider(event.target.value)}>
@@ -3549,6 +3562,14 @@
         </section>`}
         ${canvasOpen && html`<button type="button" class="oti-back" onClick=${continueFromTool}><${Icon} n="chevLeft" s=${16}/> Sohbete dön</button>`}
         <div class="gm-dot-workspace">
+          ${showFlow && html`<section class="oti-flow" id="oti-studio-flow" aria-label="Stüdyo akışı" tabindex="0">
+            <header><strong>Stüdyo akışı</strong><small role="status">${flow?.status|| (studio?.busy?"Çalışıyor":"")}</small></header>
+            ${studio?.title&&html`<p class="oti-flow-title">${studio.title}</p>`}
+            ${flow?.steps?.length ? html`<ol>${flow.steps.map(step=>html`<li key=${step.id} data-state=${step.status}>
+              <small>${statusNames[step.status]||"Adım"}</small><span>${step.text}</span></li>`)}</ol>` :
+              html`<p>${!studio?.id?"Adımları görmek için Stüdyo’da bir çalışma aç.":studio.busy?"İlk işlem kaydı bekleniyor.":flow?.status?"Bu işlem için ayrıntılı adım kaydı yok.":"Bu çalışmada henüz gösterilecek adım yok."}</p>`}
+          </section>`}
+
           <div class="gm-dot-chat-col" hidden=${canvasOpen}>
             <div class="gm-dot-body">
               ${(error || hostError) && error !== displayedVoiceIssue?.message && html`<p class="gm-dot-alert" role="alert"><${Icon} n="alert" s=${15}/><span>${error || hostError}</span></p>`}
@@ -3990,7 +4011,7 @@
             <button type="button" class="gm-dot-ib is-sm" disabled=${pending} aria-label=${"Hatırlatmayı kaldır · " + item.title} onClick=${() => removeReminder(item)}><${Icon} n="trash" s=${15}/></button>
           </li>`)}</ul>` : html`<p class="gm-dot-muted">Henüz hatırlatma yok.</p>`}
         </section>`}
-      </aside>`;
+      </aside><//>`;
     }
     return { DotHost, DotButton };
   };

@@ -10,7 +10,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const SERVER = fileURLToPath(new URL("server.mjs", import.meta.url));
-const MODEL = "claude-sonnet-5-5";
+const MODEL = "gpt-5.4";
 const PAGE = '<!doctype html><html><head><title>Taslak</title></head><body><h1>Randevu</h1><p>Gün ve saat seçerek yeni bir randevu oluşturabilirsin.</p><button type="button">Randevu ekle</button><script>const ready = true;</script></body></html>';
 const jsonReply = (res, content) => { res.writeHead(200, { "Content-Type": "application/json" }); res.end(JSON.stringify({ choices: [{ message: { content }, finish_reason: "stop" }], usage: { total_tokens: 100 } })); };
 const chunk = content => "data: " + JSON.stringify({ choices: [{ delta: { content } }] }) + "\n\n";

@@ -10,11 +10,11 @@ import { fileURLToPath } from "node:url";
 
 test("Design skills select a model, keep manual choices and save reusable instructions per account", async t => {
   const calls = [];
-  const model = "qwen2.5-coder:3b";
+  const model = "gpt-5.4";
   const recipe = "Menü aralıklarını dar ekran için azalt.";
   const router = createServer(async (req,res)=>{
     res.setHeader("Content-Type","application/json");
-    if(req.url.endsWith("/models"))return res.end(JSON.stringify({data:[{id:model},{id:"demo-mini"}]}));
+    if(req.url.endsWith("/models"))return res.end(JSON.stringify({data:[{id:model},{id:"gpt-5.4-mini"}]}));
     let body="";
     for await(const chunk of req)body+=chunk;
     calls.push(JSON.parse(body));
@@ -25,7 +25,7 @@ test("Design skills select a model, keep manual choices and save reusable instru
   t.after(() => router.close());
   const dir = await mkdtemp(join(tmpdir(), "gitmapp-context-"));
   const server = spawn(process.execPath, [fileURLToPath(new URL("server.mjs", import.meta.url))], {
-    env: { ...process.env, DB_PATH: join(dir, "db"), PORT: "0", SKILL_MODEL: model, AI_MODELS:model+",demo-mini",
+    env: { ...process.env, DB_PATH: join(dir, "db"), PORT: "0", SKILL_MODEL: model, AI_MODELS:model+",gpt-5.4-mini",
       AI_KEY: "local-test", AI_BASE: "http://127.0.0.1:" + router.address().port },
     stdio: ["ignore", "pipe", "inherit"],
   });
@@ -71,9 +71,9 @@ test("Design skills select a model, keep manual choices and save reusable instru
     const {skills}=await (await call("design-skills",null,token)).json();
     assert.equal(skills.filter(s=>s.name===saved.name).length,count);
   }
-  const second=await call("ai/design",{...task,skill:saved.name,autoModel:false,model:"demo-mini"},owner);
+  const second=await call("ai/design",{...task,skill:saved.name,autoModel:false,model:"gpt-5.4-mini"},owner);
   assert.equal(second.status,200);
-  assert.equal((await second.json()).model,"demo-mini");
+  assert.equal((await second.json()).model,"gpt-5.4-mini");
   assert.equal(calls.length,2);
   assert.ok(calls[1].messages[1].content.includes(recipe));
 
@@ -98,7 +98,7 @@ test("Design skills select a model, keep manual choices and save reusable instru
   assert.equal((await call("design-skills",saved,owner)).status,200);
   assert.equal((await call(changedUrl,{...replacement,name:saved.name},owner,"PUT")).status,409);
   assert.equal((await call("design-skills",replacement,other)).status,200,"each account owns its own instruction namespace");
-  const noSelection=await call("ai/design",{...task,autoModel:false,model:"demo-mini"},owner);
+  const noSelection=await call("ai/design",{...task,autoModel:false,model:"gpt-5.4-mini"},owner);
   assert.equal(noSelection.status,200);
   assert.equal((await noSelection.json()).skill,"");
   assert.ok(!calls.at(-1).messages[1].content.includes(replacement.instruction),"saved preferences are not silently injected without selection");
