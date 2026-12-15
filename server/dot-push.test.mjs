@@ -57,7 +57,7 @@ test("Bildirim adresleri yalnız bilinen HTTPS sağlayıcılarıyla sınırlı",
   assert.equal(pushSubscription({ ...subscription, keys: { ...subscription.keys, p256dh: "A".repeat(87) } }), null);
 });
 
-test("Telefon bildirimi özel metni göstermeden doğru Dot hatırlatmasına gider", async () => {
+test("Telefon bildirimi özel metni göstermeden doğru Oti hatırlatmasına gider", async () => {
   const handlers = new Map();
   const scope = "https://gitmapp.example.test/subpath/";
   let shown, visited, focused = false, waiting;
@@ -75,11 +75,35 @@ test("Telefon bildirimi özel metni göstermeden doğru Dot hatırlatmasına gid
   const waitUntil = promise => { waiting = promise; };
   handlers.get("push")({ waitUntil, data: { json: () => ({ type: "dot-reminder", id: "reminder-001" }) } });
   await waiting;
-  assert.equal(shown.title, "Dot hatırlatması");
+  assert.equal(shown.title, "Oti hatırlatması");
   assert.equal(shown.options.tag, "dot-reminder-001");
-  assert.equal(shown.options.data.url, scope + "#kod-ajani?dot=reminder-001");
+  assert.equal(shown.options.data.url, scope + "#ana?dot=reminder-001");
   handlers.get("notificationclick")({ waitUntil, notification: { ...shown.options, close() {} } });
   await waiting;
   assert.equal(visited, shown.options.data.url);
   assert.equal(focused, true);
+});
+
+test("Oti opens the exact event without leaking project data or reloading a draft", async () => {
+  const handlers = new Map(), scope = "https://gitmapp.example.test/subpath/";
+  let waiting, shown, target, posted, focused = false, windows = [];
+  const self = {
+    location: new URL(scope), addEventListener: (type,fn) => handlers.set(type,fn),
+    registration: { scope, async showNotification(title,options) {shown={title,options}} },
+    clients: { async matchAll(){return windows}, async openWindow(url){target=url} }
+  };
+  runInNewContext(readFileSync(new URL("../sw.js",import.meta.url),"utf8"),{self,URL});
+  const waitUntil = promise => {waiting=promise};
+  const id="b".repeat(32);
+  handlers.get("push")({waitUntil,data:{json:()=>({type:"oti-update",id,state:"needs_attention",title:"Özel proje"})}});
+  await waiting;
+  assert.doesNotMatch(JSON.stringify(shown),/Özel proje/);
+  assert.match(shown.options.body,/ilgini/);
+  const click = () => handlers.get("notificationclick")({waitUntil,notification:{...shown.options,close(){}}});
+  click();await waiting;
+  assert.equal(target,scope+"#ana?otiTask="+id);
+  windows=[{url:scope+"#studio",postMessage(m){posted=m},async focus(){focused=true},navigate(){assert.fail("taslak kaybolmamalı")}}];
+  click();await waiting;
+  assert.equal(posted.hash,"#ana?otiTask="+id);
+  assert.equal(focused,true);
 });

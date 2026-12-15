@@ -141,7 +141,7 @@
 <script src="spectrum/dot-session.js?v=8.7.0"></script>
 <script src="spectrum/openai-workspace.js?v=9.2.0"></script>
 <script src="spectrum/openai-realtime.js?v=9.0.0"></script>
-<script src="spectrum/dot-audio.js?v=9.0.5"></script>
+<script src="spectrum/dot-audio.js?v=9.2.2"></script>
 <script src="spectrum/dot-spatial.js?v=9.0.3"></script>
 <script src="spectrum/dot-call.js?v=9.0.3"></script>
 <script src="spectrum/dot-stage.js?v=9.0.3"></script>
@@ -257,6 +257,7 @@ const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>Reac
 const VERSION="9.3.0";
 const CHANGELOG=[
  {v:"9.3.0",date:"2026-12-16",items:["Oti, sunucuya ulaşan Stüdyo ve kod görevlerini uygulama kapalıyken takip eder. Görevlerim bölümünde sonuçları gör, telefon bildirimlerini ve günlük özeti yönet.","Sohbetler arasında kullanmak istediğin kısa tercihi kaydet, düzenle veya sil."]},
+ {v:"9.2.2",date:"2026-12-16",items:["Kişisel asistanında bir e-postaya dokunduğunda Sesli Dinle penceresi açık kalır.","MP3 kullanılamadığında Oti ve kişisel asistanın aynı sesi WAV biçiminde oynatabilir."]},
  {v:"9.2.0",date:"2026-12-16",items:["Oti’de konuşurken son çalışmalarına, notlarına ve postana yan menüden ulaşabilirsin.","Sohbette işlem adımlarını ve web kaynaklarını izle. Stüdyo’da açılan projeyi önizleyebilir, devam eden yanıtı durdurabilirsin.","Görsel üretmek için + menüsünü kullan. Yazı alanı odaklandığında genişler. Mikrofon çalışmazsa aynı sohbette yazmaya devam edebilirsin."]},
  {v:"9.0.5",date:"2026-12-16",items:["Oti ve kişisel asistanların Türkçe metinlerini yeni yapay zekâ sesleriyle dinle. Telefonda otomatik oynatma engellenirse aynı kaydı Oynat düğmesiyle başlat.","Mobil uygulamalarda MP3 desteğini korumak için sunucuda FFmpeg kullanılıyor."]},
  {v:"9.0.3",date:"2026-12-15",items:["Oti ile konuşurken sunucu emirlerini, izinleri ve kişisel ajan onaylarını aynı sohbette incele ve karara bağla.","Artı menüsünden bağlantılarını aç. Telefonda ve tablette mesajlar için daha fazla yer var."]},
@@ -1719,7 +1720,7 @@ function deployProfile(repo,pkg){
 <script src="spectrum/studio-delivery.js?v=8.16.0"></script>
 <script src="spectrum/seven-studio.js?v=9.2.0"></script>
 <script src="spectrum/seven-catalog.js?v=9.0.2"></script>
-<script src="spectrum/seven-pages.js?v=9.2.0"></script>
+<script src="spectrum/seven-pages.js?v=9.2.2"></script>
 <script>
 function App(){
  useEffect(()=>watchClipboard(interactionPulse,".prompt-editor,.home-reference-composer,.cp-m,.cp-u,.studio-message,.studio-code-view"),[]);
@@ -3223,7 +3224,7 @@ function App(){
   <${DotHost} renderConnection=${id=>html`<${ConversationToolCard} key=${id} tool=${{kind:"service",id,mode:"setup"}} auth=${auth} models=${models} health=${health}
     services=${accountTools.services} refresh=${accountTools.refresh} openAuth=${openAuth}
     onOAuth=${(provider,path)=>accountTools.authorize(provider,path,null,false,"oti")}
-    onManage=${provider=>accountTools.refresh(provider,true)} onUse=${accountTools.use} inline=${true}/>`} key=${auth.user?.id||"guest"} user=${auth.user||null} isAdmin=${!!auth.user?.admin} workspaceMode=${mode} activeView=${view} chatOpen=${cp} ttsAvailable=${!!health?.tts} onSwitchMode=${switchMode} myApps=${myApps} openAuth=${openAuth} studio=${dotStudio} openCall=${()=>openDot()} onToggleTopMenu=${v=>setTopMenuOpen(Boolean(v))} onToggleRightPanel=${v=>{if(v===false){closeRightPanel();window.__gmStudio?.closePane?.()}else if(v===true)openMagicPanel({});else toggleUnifiedRightPanel()}} onSwitchAppearance=${next=>window.GitmappAppearance.setPreference(next)} onOpenMagicPanel=${openMagicPanel} onLiveStateChange=${setLiveAssistant}/>
+    onManage=${provider=>accountTools.refresh(provider,true)} onUse=${accountTools.use} inline=${true}/>`} key=${auth.user?.id||"guest"} user=${auth.user||null} isAdmin=${!!auth.user?.admin} workspaceMode=${mode} activeView=${view} chatOpen=${cp} ttsAvailable=${!!(health?.tts || health?.ttsWav)} onSwitchMode=${switchMode} myApps=${myApps} openAuth=${openAuth} studio=${dotStudio} openCall=${()=>openDot()} onToggleTopMenu=${v=>setTopMenuOpen(Boolean(v))} onToggleRightPanel=${v=>{if(v===false){closeRightPanel();window.__gmStudio?.closePane?.()}else if(v===true)openMagicPanel({});else toggleUnifiedRightPanel()}} onSwitchAppearance=${next=>window.GitmappAppearance.setPreference(next)} onOpenMagicPanel=${openMagicPanel} onLiveStateChange=${setLiveAssistant}/>
   <${Narrator} go=${navGo} view=${view}/>
   ${cur&&html`<${Detail} key=${cur.full_name} repo=${cur} initialTab=${radarTab} close=${()=>{setCur(null);setRadarTab("genel")}} sec=${mode==="admin"?radarScan(cur,secs[cur.full_name]):secs[cur.full_name]} setSec=${setSec} saved=${!!saved[cur.full_name]} toggleSave=${toggleSave} builds=${builds} addBuild=${addBuild} toast=${toast} present=${r=>{setDeck(r)}} onWant=${mode==="musteri"?(r=>{setCur(null);goWizard(r)}):null}/>`}
   ${deck&&html`<${Deck} repos=${deck} secs=${secs} close=${()=>setDeck(null)}/>`}

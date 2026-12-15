@@ -1345,7 +1345,7 @@ function buildVersion() {
   try { const m = fs.statSync(INDEX_HTML).mtimeMs; if (m !== buildCache.mtime) { const v = fs.readFileSync(INDEX_HTML, "utf8").match(/const VERSION="(\d+\.\d+\.\d+)"/); buildCache = { mtime: m, v: v ? v[1] : buildCache.v }; } } catch { }
   return buildCache.v;
 }
-route("GET", "/api/health", () => ({ ok: true, tts: !!ttsPlatformKey() && speechReady(), geminiLive: false, aiFallbacks: fallbackChain(), adminLogin:adminLoginConfigured(), ai: !!CFG.aiKey, canva: !!(CFG.canva.id && CFG.canva.secret), github: !!(CFG.gh.id && CFG.gh.secret), google: !!(CFG.google.id && CFG.google.secret), domain: !!CFG.hostingerToken, drivePicker: CFG.google.id && CFG.google.pickerKey && CFG.google.projectNumber ? {clientId:CFG.google.id, apiKey:CFG.google.pickerKey, appId:CFG.google.projectNumber} : null, build: buildVersion() }));
+route("GET", "/api/health", () => ({ ok: true, tts: !!ttsPlatformKey() && speechReady(), mp3: speechReady(), ttsWav: !!ttsPlatformKey() && typeof WebSocket === "function", geminiLive: false, aiFallbacks: fallbackChain(), adminLogin:adminLoginConfigured(), ai: !!CFG.aiKey, canva: !!(CFG.canva.id && CFG.canva.secret), github: !!(CFG.gh.id && CFG.gh.secret), google: !!(CFG.google.id && CFG.google.secret), domain: !!CFG.hostingerToken, drivePicker: CFG.google.id && CFG.google.pickerKey && CFG.google.projectNumber ? {clientId:CFG.google.id, apiKey:CFG.google.pickerKey, appId:CFG.google.projectNumber} : null, build: buildVersion() }));
 
 // Kimlik
 route("POST", "/api/auth/register", ({ body }) => {
@@ -2300,15 +2300,15 @@ const ttsBase = () => {
 };
 const ttsPlatformKey = () => ttsBase() && (CFG.aiBase === OPENAI_BASE || CFG.aiBase === ttsBase()) ? openAIAccountKey(null, "gitmapp") : "";
 const ttsKeyFor = (user, provider = "gitmapp") => ttsBase() && (provider === "gitmapp" ? ttsPlatformKey() : openAIAccountKey(user, provider));
-const ttsAvailableFor = (user, provider = "gitmapp") => Boolean(ttsKeyFor(user, provider)) && speechReady();
-async function openAiSpeech(body, user, req, activeTtsKey, res) {
+const ttsAvailableFor = (user, provider = "gitmapp") => Boolean(ttsKeyFor(user, provider)) && typeof WebSocket === "function";
+async function openAiSpeech(body, user, req, activeTtsKey, res, wav = false) {
   need(ttsBase() && openAIKey(activeTtsKey), 503, "Seçilen hesabın OpenAI ses bağlantısı yapılandırılmamış.");
   activeTtsKey = openAIKey(activeTtsKey);
   const text = String(body.text || "").replace(/\s+/g, " ").trim().slice(0, 1200); need(text.length >= 1, 400, "Okunacak metin yok");
   useAi(user ? "tts:" + user.id : "ttsip:" + clientIp(req), user ? 400 : 40, !user);
   try {
     return await synthesizeSpeech({ key: activeTtsKey, userId: user?.id || "guest", text,
-      voice: speechVoice(body.voice, E.TTS_VOICE), res });
+      voice: speechVoice(body.voice, E.TTS_VOICE), res, wav });
   } catch (error) {
     if ([429, 502, 503, 504].includes(error?.status)) throw new HttpErr(error.status, error.message);
     throw new HttpErr(502, "Ses üretilemedi. Metni okuyabilirsin.");
@@ -2318,8 +2318,9 @@ route("POST", "/api/ai/tts", async ({body,user,req,res,cors}) => {
   const provider = body.provider ?? "gitmapp";
   need(provider === "gitmapp" || provider === "openai", 400, "OpenAI API hesabını veya Gitmapp hesabını seç.");
   if (provider === "openai") need(user, 401, "Kendi OpenAI hesabın için giriş yap.");
-  const buf = await openAiSpeech(body,user,req,ttsKeyFor(user,provider),res);
-  res.writeHead(200, { "Content-Type": "audio/mpeg", "Content-Length": buf.length, "Cache-Control": "no-store", "X-TTS-Provider": "openai", ...cors });
+  const wav = body.acceptWav === true && !speechReady();
+  const buf = await openAiSpeech(body,user,req,ttsKeyFor(user,provider),res,wav);
+  res.writeHead(200, { "Content-Type": wav ? "audio/wav" : "audio/mpeg", "Content-Length": buf.length, "Cache-Control": "no-store", "X-TTS-Provider": "openai", ...cors });
   res.end(buf);
   return null;
 });
@@ -3025,7 +3026,8 @@ const personalAgentMobileApp = registerPersonalAgentMobileApp({
   openaiKeys: dotOpenAIKeys,
   realtimeModel: () => E.DOT_REALTIME_MODEL,
   // The selected account remains fixed for the authorized assistant's response.
-  replyAudio: (owner, text, {provider = "gitmapp", voice, res} = {}) => openAiSpeech({text, voice}, owner, null, ttsKeyFor(owner, provider), res),
+  mp3Ready: speechReady,
+  replyAudio: (owner, text, {provider = "gitmapp", voice, res, wav} = {}) => openAiSpeech({text, voice}, owner, null, ttsKeyFor(owner, provider), res, wav),
 });
 registerRepoPipeline({ db, route, need, ghInspect, pubInspect, rateGh, ownApp });
 registerTasks({ db, route, need, isAdmin, jobs: () => JOBS });

@@ -409,7 +409,7 @@
         const res = await win.fetch(apiOrigin + "/api/ai/tts", {
           method: "POST",
           headers,
-          body: JSON.stringify({ text: clean.slice(0, 1100), provider, voice: opts.voice || undefined }),
+          body: JSON.stringify({ text: clean.slice(0, 1100), provider, acceptWav: true, voice: opts.voice || undefined }),
           ...(ctrl ? { signal: ctrl.signal } : {})
         });
         if (fetchTimer != null) { try { win.clearTimeout?.(fetchTimer); } catch { } }
