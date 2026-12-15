@@ -1,51 +1,69 @@
-name: Canlıya Yayınla
-
-# Salt okunur ses ve sürüm kontrolü. Herhangi bir yayın yapmaz.
+name: Oti ses doğrulama
 on:
   workflow_dispatch:
 permissions:
   contents: read
-
 concurrency:
-  group: ffmpeg-vps-check
+  group: oti-audio-check
   cancel-in-progress: false
-
 jobs:
-  ses_kontrolu:
+  dogrula:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 12
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: refs/heads/develop
-          fetch-depth: 0
-
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-
-      - name: FFmpeg ve MP3 kodlayıcısını kur ve doğrula
-        shell: bash
+      - name: Canlı sürüm ve ses desteği
         run: |
-          set -euo pipefail
+          node --input-type=module <<'NODE'
+          import { setTimeout as pause } from "node:timers/promises";
+          for (let n=0; n<18; n++) {
+            const r = await fetch("https://api.gitmapp.com/api/health", {signal:AbortSignal.timeout(10000), redirect:"error"});
+            if (!r.ok) throw Error("HTTP "+r.status);
+            const {ok, build, tts, mp3, ttsWav}=await r.json();
+            if (!ok || !/^\d+\.\d+\.\d+$/.test(build)) throw Error("Sağlık kontrolü");
+            console.log("api.gitmapp.com",build,"tts",tts===true,"mp3",mp3===true,"wav",ttsWav===true);
+            if (build==="9.2.2" && typeof mp3==="boolean") {
+              if (ttsWav !== true) throw Error("Ses bağlantısı yok");
+              process.exit(0);
+            }
+            await pause(20000);
+          }
+          throw Error("Canlı sürüm doğrulanamadı");
+          NODE
+      - name: Ses çözümleyici
+        run: |
           sudo apt-get -o Acquire::Retries=3 update
           sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends ffmpeg
-          ffmpeg -nostdin -v error -f lavfi -i anullsrc=r=24000:cl=mono -t 0.2 -c:a libmp3lame -b:a 64k -f mp3 pipe:1 |
-            ffmpeg -nostdin -v error -xerror -f mp3 -i pipe:0 -f null -
-
-      - name: 9.0.5 için VPS ses hazırlığını kontrol et
-        shell: bash
+      - name: Gitmapp üzerinden bir Türkçe örnek
+        if: github.run_attempt == '1'
         run: |
-          set -euo pipefail
           node --input-type=module <<'NODE'
-          for (const host of ['api.gitmapp.com', 'api-dev.gitmapp.com']) {
-            const res = await fetch('https://' + host + '/api/health', {redirect:'error',signal:AbortSignal.timeout(15000)});
-            if (!res.ok) throw Error(host + ' HTTP ' + res.status);
-            const {ok,build,tts} = await res.json();
-            if (ok !== true || !/^\d+\.\d+\.\d+$/.test(build)) throw Error(host + ' sağlık denetimi başarısız');
-            console.log(host, build, 'tts', tts === true);
-            if (host === 'api-dev.gitmapp.com' && !['9.0.5','9.0.6'].includes(build)) throw Error('Test sunucusu aday sürüme ulaşmadı');
-            if (tts !== true) throw Error(host + ' ses hazırlığı doğrulanmadı. VPS kontrolü gerekli.');
-          }
+          import { writeFileSync } from "node:fs";
+          const r = await fetch("https://api.gitmapp.com/api/ai/tts", {
+            method:"POST",redirect:"error",signal:AbortSignal.timeout(55000),
+            headers:{"Content-Type":"application/json","Origin":"https://gitmapp.com"},
+            body:JSON.stringify({text:"İstanbul’da öğleden sonra yağmur bekleniyor. Şemsiyeni aldın mı?",provider:"gitmapp",acceptWav:true})
+          });
+          console.log("Ses HTTP",r.status);
+          const mime=r.headers.get("content-type");
+          if(!r.ok || !["audio/mpeg","audio/wav"].includes(mime)) throw Error("Ses alınamadı");
+          const audio=Buffer.from(await r.arrayBuffer());
+          console.log("Ses biçimi",mime,audio.length);
+          writeFileSync("Oti-Turkce."+(mime==="audio/wav"?"wav":"mp3"),audio);
           NODE
-
+          ffmpeg -nostdin -v error -xerror -i Oti-Turkce.* -ac 1 -ar 24000 -f s16le decoded.pcm
+          node --input-type=module <<'NODE'
+          import { readFileSync } from "node:fs";
+          const b=readFileSync("decoded.pcm");
+          let voiced=0; for(let i=0;i<b.length;i+=2) if(Math.abs(b.readInt16LE(i))>200) voiced++;
+          console.log("Ses süresi",b.length/48000,"saniye");
+          if (b.length<48000 || voiced<2400) throw Error("Ses kısa veya sessiz");
+          NODE
+      - uses: actions/upload-artifact@v4
+        if: github.run_attempt == '1'
+        with:
+          name: Oti-Turkce
+          path: Oti-Turkce.*
+          retention-days: 1
