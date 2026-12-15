@@ -16,19 +16,18 @@
 .gm-flow-guide dt{display:flex;align-items:center;gap:6px;font-weight:650;color:var(--spectrum-text,var(--tx))}
 .gm-flow-guide dd{margin:2px 0 0}
 .gm-flow-sources{margin:12px 0;font-size:13px}
-.gm-flow-sources h3{font-size:14px;margin:0}
-.gm-flow-sources li{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;padding:6px 0}
-.gm-flow-sources li>div{min-width:0}
-.gm-flow-sources a{display:inline-block;color:var(--spectrum-text,var(--tx));font-weight:650;line-height:1.4;text-decoration:underline;text-underline-offset:3px}
-.gm-flow-sources small{display:block;color:var(--spectrum-muted,var(--label2))}
-.gm-flow-sources p{margin:3px 0;color:var(--spectrum-muted,var(--label2))}
+.gm-flow-sources>header h3{font-size:14px;margin:0}
+.gm-flow-sources>ul>li{display:block;min-width:0;padding:0}
+.gm-flow-sources>p{margin:3px 0;color:var(--spectrum-muted,var(--label2))}
+.gm-flow-sources .gm-source-card{width:100%}
+.gm-flow-sources .gm-source-actions>small{flex-basis:100%;font-size:11px;color:var(--spectrum-muted)}
 .gm-flow-images{display:grid;gap:14px;margin:14px 0}
 .gm-flow-images figure{margin:0;min-width:0}
 .gm-flow-images .gm-flow-image-preview{display:block;max-width:100%;width:fit-content;padding:0;background:none;border:0;cursor:zoom-in}
 .gm-flow-images img{display:block;max-width:100%;max-height:min(460px,calc(var(--app-h,700px)*.65));width:auto;height:auto;object-fit:contain;border-radius:8px}
 .gm-flow-images figcaption{margin-top:6px;font-size:13px;color:var(--spectrum-muted,var(--label2))}
 .gm-flow-images figcaption div{display:flex;gap:2px 8px;flex-wrap:wrap}
-.gm-flow-sources button,.gm-flow-images figcaption button{min-height:36px;padding:3px 5px;background:none;border:0;color:var(--spectrum-text,var(--tx));font:inherit;cursor:pointer}
+.gm-flow-images figcaption button{min-height:36px;padding:3px 5px;background:none;border:0;color:var(--spectrum-text,var(--tx));font:inherit;cursor:pointer}
 .gm-flow-sources button:disabled,.gm-flow-images figcaption button:disabled{color:var(--spectrum-muted,var(--label2));cursor:default}
 .gm-flow-sources button:focus-visible,.gm-flow-images button:focus-visible,.gm-flow-guide summary:focus-visible,.gm-journal summary:focus-visible:focus-visible{outline:2px solid var(--spectrum-accent,currentColor);outline-offset:2px}
 .gm-flow-tools{padding:0 0 8px}

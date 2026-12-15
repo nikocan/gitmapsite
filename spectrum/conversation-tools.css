@@ -215,3 +215,6 @@
 .gm-dot-transcript .gm-dot-request { align-self: end; overflow-wrap: anywhere; }
 .gm-dot-transcript .gm-dot-answer { max-width: 100%; overflow-wrap: anywhere; }
 .gm-dot-transcript .gm-tool-card { --card: var(--dot-background); --txt: var(--dot-text); --mut: var(--dot-muted); }
+/* Web links use the same publisher card as the daily feed. */
+.gm-tool-web{min-width:0;width:100%;margin:12px 0;padding:0 0 6px}
+.gm-tool-web .gm-source-card{border:0}

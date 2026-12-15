@@ -1,30 +1,26 @@
-/* Studio 7. Shell tokens never enter the document preview. */
+/* Studio presets belong to the shell; document previews keep their own colors. */
 :root[data-spectrum][data-studio-theme]{
- --sv-lemon:#f4fa38;--sv-signal:#f4fa38;--sv-violet:#b993ff;
- --spectrum-fast:120ms;--spectrum-control-radius:11px;--spectrum-radius:16px
+ --sv-action:var(--spectrum-button-primary);--sv-action-ink:var(--spectrum-on-action);
+ --sv-signal:#9cb8dc;--sv-violet:#b5b1cc;
+ --spectrum-fast:150ms;--spectrum-control-radius:11px;--spectrum-radius:16px
 }
-:root[data-studio-theme=aurora][data-spectrum]{--sv-signal:#e2adff;--sv-violet:#ff9ccd}
-:root[data-studio-theme=carbon][data-spectrum]{--sv-signal:#e1e4eb;--sv-violet:#a4a9b3}
-:root[data-studio-theme=ocean][data-spectrum]{--sv-signal:#4ae5d5;--sv-violet:#80c3ff}
+:root[data-studio-theme=aurora][data-spectrum]{--sv-signal:#b6adc9;--sv-violet:#c1aab7}
+:root[data-studio-theme=carbon][data-spectrum]{--sv-signal:#bac1cb;--sv-violet:#a4a9b3}
+:root[data-studio-theme=ocean][data-spectrum]{--sv-signal:#9bbfc4;--sv-violet:#a6bbd1}
 :root[data-spectrum=dark][data-appearance][data-studio-theme]{
- --spectrum-bg:#090a0c;--spectrum-shell:#111215;--spectrum-panel:#151619;--spectrum-raised:#1c1e22;
- --spectrum-hover:#24262a;--spectrum-active:#2c2e32;--spectrum-line:#32353a;--spectrum-line-soft:#242629;
- --spectrum-line-strong:#52555c;--spectrum-text:#f9f9f9;--spectrum-muted:#c3c5cc;--spectrum-subtle:#aaaeb8;
- --spectrum-accent:var(--sv-signal);--spectrum-focus:var(--sv-signal);--spectrum-button-primary:var(--sv-signal);
- --spectrum-button-primary-hover:color-mix(in srgb,var(--sv-signal),white 22%);--spectrum-button-secondary:var(--spectrum-raised);
- --spectrum-button-selected:var(--spectrum-hover);--spectrum-button-ink:var(--sv-signal);
- --spectrum-on-action:#101113;--spectrum-state-running:#78aaff;--spectrum-state-done:#41e6a2;
- --gm-focus-ring:color-mix(in srgb,var(--sv-signal) 25%,transparent)
+ --spectrum-accent:var(--sv-signal);--spectrum-focus:var(--sv-signal);
+ --spectrum-button-ink:var(--sv-signal);
+ --gm-focus-ring:color-mix(in srgb,var(--sv-signal) 20%,transparent)
 }
-:root[data-spectrum=dark][data-appearance][data-studio-theme=aurora]{--spectrum-bg:#100d19;--spectrum-panel:#211932;--spectrum-shell:#181225;--spectrum-raised:#2b213d}
-:root[data-spectrum=dark][data-appearance][data-studio-theme=ocean]{--spectrum-bg:#061216;--spectrum-panel:#102832;--spectrum-shell:#0b1c22;--spectrum-raised:#17363f}
-:root[data-spectrum=dark][data-appearance][data-studio-theme=carbon]{--spectrum-bg:#121212;--spectrum-panel:#202020;--spectrum-shell:#181818;--spectrum-raised:#292929}
-:root[data-spectrum=light][data-appearance][data-studio-theme]{--sv-signal:#534900;--spectrum-bg:#fcfcfa;--spectrum-panel:#fff;--spectrum-shell:#f1f1ef;--spectrum-text:#141518;--spectrum-muted:#545865;--spectrum-line:#d0d2d7}
-:root[data-studio-theme=dynamic][data-spectrum=dark]:has([data-screen=studio]){--sv-signal:#55edb6}
-:root[data-studio-theme=dynamic][data-spectrum=dark]:has([data-screen=studio][data-workspace-mode=design]){--sv-signal:#c2a5ff}
-:root[data-studio-theme=dynamic][data-spectrum=dark]:has([data-screen=chat]){--sv-signal:#85b6ff}
-:root[data-studio-theme=dynamic][data-spectrum=dark]:has([data-screen=magaza]){--sv-signal:#ff87af}
-:root[data-studio-theme=dynamic][data-spectrum=dark]:has([data-screen=ajanlar]){--sv-signal:#ffac68}
+:root[data-spectrum=dark][data-appearance][data-studio-theme=aurora]{--spectrum-bg:#1b191f;--spectrum-panel:#26222c;--spectrum-shell:#161419;--spectrum-raised:#302a36}
+:root[data-spectrum=dark][data-appearance][data-studio-theme=ocean]{--spectrum-bg:#171d20;--spectrum-panel:#212b30;--spectrum-shell:#12181b;--spectrum-raised:#2a353b}
+:root[data-spectrum=dark][data-appearance][data-studio-theme=carbon]{--spectrum-bg:#191919;--spectrum-panel:#252525;--spectrum-shell:#141414;--spectrum-raised:#2e2e2e}
+:root[data-spectrum=light][data-appearance][data-studio-theme]{--sv-signal:#3c5f8c;--sv-violet:#635b7c}
+:root[data-studio-theme=dynamic][data-spectrum=dark]:has([data-screen=studio]){--sv-signal:#a2b8ad}
+:root[data-studio-theme=dynamic][data-spectrum=dark]:has([data-screen=studio][data-workspace-mode=design]){--sv-signal:#b6adc9}
+:root[data-studio-theme=dynamic][data-spectrum=dark]:has([data-screen=chat]){--sv-signal:#9cb8dc}
+:root[data-studio-theme=dynamic][data-spectrum=dark]:has([data-screen=magaza]){--sv-signal:#c4adb7}
+:root[data-studio-theme=dynamic][data-spectrum=dark]:has([data-screen=ajanlar]){--sv-signal:#c6b29f}
 :root[data-spectrum] .app.work-shell[data-screen] .main>.work-bar{
  grid-template-columns:auto minmax(0,1fr) auto!important;gap:10px!important;position:sticky!important;top:0;
  padding:calc(6px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 6px max(16px,env(safe-area-inset-left,0px))!important;
@@ -37,7 +33,7 @@
 }
 /* Keep the glyphs and text on a stable baseline during touch and selection. */
 :root[data-spectrum] .app.work-shell[data-screen] .work-bar .gm-top-tab{
- --tab-fill:var(--tone,var(--sv-signal,#86c7ff));--tab-ink:#091724;
+ --tab-fill:var(--spectrum-hover);--tab-ink:var(--spectrum-text);
  display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;
  min-height:44px;padding:0 16px;gap:8px;flex:none;border:0!important;border-radius:14px!important;
  font:600 15px/20px -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
@@ -46,7 +42,7 @@
  transition:none
 }
 :root[data-spectrum=light] .app.work-shell[data-screen] .work-bar .gm-top-tab{
- --tab-fill:#172c49;--tab-ink:#fff
+ --tab-fill:var(--spectrum-hover);--tab-ink:var(--spectrum-text)
 }
 .app.work-shell[data-screen] .work-bar .gm-top-tab svg{
  display:block;width:18px;height:18px;flex:none;color:inherit;pointer-events:none
@@ -58,8 +54,8 @@
 }
 :root[data-spectrum] .app.work-shell[data-screen] .work-bar .gm-top-tab.is-active{
  color:var(--tab-ink)!important;background:var(--tab-fill)!important;
- background-image:linear-gradient(115deg,color-mix(in srgb,var(--tab-fill) 80%,white),var(--tab-fill) 60%,color-mix(in srgb,var(--tab-fill) 86%,#468aff))!important;
- box-shadow:inset 0 0 0 1px #ffffff29!important
+ background-image:none!important;
+ box-shadow:none!important
 }
 :root[data-spectrum] .app.work-shell[data-screen] .work-bar .gm-top-tab:focus-visible{
  outline:2px solid currentColor!important;outline-offset:-4px!important
@@ -106,11 +102,11 @@
 .app .sv-wave{position:absolute;z-index:-1;inset:24px 0 auto;width:100%;height:105px;pointer-events:none}
 :root[data-spectrum] .app.work-shell[data-screen] .home-reference-intro{padding:clamp(28px,4vw,46px) 0 30px!important}
 :root[data-spectrum] .app.work-shell[data-screen] #home-reference-title{font:750 clamp(30px,3.05vw,49px)/1.13 Inter,system-ui;letter-spacing:-.043em;color:var(--spectrum-text)!important}
-:root[data-spectrum] .app.work-shell[data-screen] #home-reference-title span{color:var(--sv-signal)!important;-webkit-text-fill-color:currentColor!important}
+:root[data-spectrum] .app.work-shell[data-screen] #home-reference-title span{color:var(--spectrum-text)!important;-webkit-text-fill-color:currentColor!important}
 :root[data-spectrum] .app.work-shell[data-screen] .home-reference .gm-composer-shell{max-width:920px!important;margin:auto!important;width:100%!important;background:none!important;padding:0!important;border:0!important;box-shadow:none!important}
 :root[data-spectrum] .app.work-shell[data-screen] .home-reference form.home-reference-composer{max-width:none!important;width:100%!important;background:var(--spectrum-panel)!important;border:1px solid var(--spectrum-line-strong)!important;border-radius:24px!important;box-shadow:none!important;padding:13px 18px 9px!important}
 :root[data-spectrum] .app.work-shell[data-screen] .home-reference form.home-reference-composer:focus-within{border-color:var(--spectrum-focus)!important}
-:root[data-spectrum] .app.work-shell[data-screen] .home-reference .home-reference-send{opacity:1!important;color:#101114!important;background:var(--sv-lemon)!important}
+:root[data-spectrum] .app.work-shell[data-screen] .home-reference .home-reference-send{opacity:1!important;color:var(--sv-action-ink)!important;background:var(--sv-action)!important}
 .app .sv-more{margin:28px auto;max-width:100%}
 .app .sv-more>summary{border-top:1px solid var(--spectrum-line);padding:20px 0;color:var(--spectrum-muted);cursor:pointer}
 .sv-gallery{max-width:100%;min-width:0;color:var(--spectrum-text);text-align:left;container-type:inline-size}
@@ -159,12 +155,12 @@ body:has(.sv-detail[open],.sv-chooser[open]){overflow:hidden}
 .sv-chooser>header,.sv-detail>header{justify-content:space-between;margin-bottom:12px}
 .sv-chooser>button{width:100%;justify-content:start;padding:11px}
 .sv-chooser>button[aria-pressed=true]{background:var(--spectrum-hover)}
-.sv-chooser i{display:inline-block;width:23px;height:23px;background:var(--sv-lemon);border-radius:50%}
-.sv-chooser [data-choice=aurora] i{background:linear-gradient(45deg,#a179ff,#ff85ce)}
+.sv-chooser i{display:inline-block;width:23px;height:23px;background:var(--sv-signal);border-radius:50%}
+.sv-chooser [data-choice=aurora] i{background:linear-gradient(45deg,#a99bbf,#b89cae)}
 .sv-chooser [data-choice=carbon] i{background:#757575}
-.sv-chooser [data-choice=ocean] i{background:#29c9d0}
+.sv-chooser [data-choice=ocean] i{background:#83a8b0}
 .sv-chooser [data-choice=paper] i{background:#fafaf5;border:1px solid #999}
-.sv-chooser [data-choice=dynamic] i{background:conic-gradient(#efdb41,#35ebcd,#9168f9,#ff97bc,#efdb41)}
+.sv-chooser [data-choice=dynamic] i{background:conic-gradient(#9cb8dc,#a2b8ad,#b6adc9,#c4adb7,#9cb8dc)}
 .sv-split{display:grid;grid-template-columns:minmax(0,1fr) minmax(255px,27%);gap:26px;margin-top:18px}
 .sv-preview{min-width:0}.sv-stage{height:clamp(340px,calc(var(--app-h) - 266px),680px);display:grid;justify-items:center;align-items:center;background:var(--spectrum-panel);border-radius:14px;overflow:hidden}
 .sv-stage iframe{border:0;background:white;width:100%;height:100%}.sv-stage[data-device=phone] iframe{max-width:390px}.sv-stage[data-device=tablet] iframe{max-width:768px}
@@ -175,7 +171,7 @@ body:has(.sv-detail[open],.sv-chooser[open]){overflow:hidden}
 .sv-detail textarea{min-height:94px;resize:vertical}.sv-detail p{margin:2px 0 14px}
 .sv-detail .sv-colors button{flex:1;min-height:45px;border:1px solid var(--spectrum-line)}
 .sv-colors button[aria-pressed=true]{outline:2px solid currentColor;outline-offset:2px}
-.sv-detail button.sv-launch{width:100%;border-radius:12px;background:var(--sv-lemon)!important;color:#111;font-weight:650;font-size:16px;min-height:52px}
+.sv-detail button.sv-launch{width:100%;border-radius:12px;background:var(--sv-action)!important;color:var(--sv-action-ink);font-weight:650;font-size:16px;min-height:52px}
 :root[data-spectrum] .app.work-shell[data-screen] :is(.studio-workspace-bar,.ws-chat,.cp-m,.ws-msgs,.cp-msgs,.studio-grid,.view-in){background-color:var(--spectrum-bg)!important;box-shadow:none!important}
 :root[data-spectrum] .app[data-screen] :is(.btn.g,.chip,.in,.box,.adm-gate,.authx,.st-panel,.adm-panel,.gm-wcb-pop,.gm-dot-panel,.studio-stage,.studio-code-view,.studio-workspace,.cp-u,.ws-user){border-radius:12px;box-shadow:none}
 :root[data-spectrum] .app[data-screen] :is(.box,.in,.adm-gate,.adm-panel,.authx,.st-panel,.gm-dot-panel,.gm-wcb-pop){background-color:var(--spectrum-panel);color:var(--spectrum-text)}

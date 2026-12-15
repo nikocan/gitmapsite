@@ -215,7 +215,7 @@ function panelApp(t, { multiVoice = true, holdSaves = false, holdSpeech = false,
   global.window = global;
   if (bridge) global.__gmConversation = bridge;
   vm.createContext(global);
-  for (const name of ["dot-session.js", "dot-aurora.js", "dot.js"]) {
+  for (const name of ["source-cards.js", "dot-session.js", "dot-aurora.js", "dot.js"]) {
     vm.runInContext(readFileSync(new URL("../spectrum/" + name, import.meta.url), "utf8"), global, { filename: "spectrum/" + name });
   }
   const api = async (method, path, body, signal) => {

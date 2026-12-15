@@ -90,6 +90,7 @@
 
   window.GitmappDot = function ({ multiVoice = false, React, html, Icon, api, Questions, device, onEvent, apiBase = "", getToken, templates = [], onNavigate }) {
     const { useEffect, useRef, useState } = React;
+    const { SourceCard: WebSourceCard } = window.GitmappSourceCards.create({ React, html, Icon });
     const { Orb, CallIcon } = window.GitmappDotAurora({ React, html });
     const stageMod = window.GitmappDotStage ? window.GitmappDotStage({ React, html, Icon, api, templates, onNavigate }) : null;
     const DotFloatingNotice = stageMod?.DotFloatingNotice;
@@ -3645,12 +3646,10 @@
                 </div>
                 ${webState.error && html`<p class="gm-dot-muted" role="alert">${webState.error}</p>`}
                 ${webState.results.length > 0 && html`<div class="gm-dot-canvas-group night-results" role="group" aria-label="Arama sonuçları">
-                  ${webState.results.slice(0, 5).map((r, rIdx) => html`<button type="button" key=${r.url || rIdx}
-                    class=${"gm-dot-chip-btn" + (webState.selectedUrl === r.url ? " on" : "")}
-                    aria-pressed=${webState.selectedUrl === r.url} onClick=${() => void previewWebUrl(r.url)}>
-                      <small>${rIdx+1} · ${String(r.url).split("/")[2]}</small><b>${r.title || r.url}</b>
-                      ${r.snippet && html`<span>${r.snippet}</span>`}
-                    </button>`)}
+                  ${webState.results.slice(0, 5).map((r, rIdx) => html`<${WebSourceCard} key=${r.url || rIdx} item=${r} compact=${true}
+                    onOpen=${() => void previewWebUrl(r.url)}>
+                      <button type="button" aria-pressed=${webState.selectedUrl === r.url} onClick=${() => void previewWebUrl(r.url)}>${webState.selectedUrl === r.url ? "Önizlemede açık" : "Önizle"}</button>
+                  </${WebSourceCard}>`)}
                 </div>`}
                 ${webState.blank && html`<p class="gm-dot-muted" role="alert">Site önizlemede görüntülenemedi. Yeni sekmede açıp ekran görüntüsünü Atölye’ye yükleyebilirsin.</p>`}
                 ${!webState.loading && !webState.previewHtml && webState.selectedUrl && html`<div class="gm-dot-actions">

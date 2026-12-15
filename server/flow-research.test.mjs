@@ -48,6 +48,38 @@ test("configured web search sends only the query and returns distinct public sou
   assert.equal(app.active(), 0);
 });
 
+test("provider thumbnails and actual source identity survive without extra page requests", async () => {
+  let requests = 0;
+  const app = harness(async () => {
+    requests++;
+    return Response.json({ web: { results: [
+      { url: "https://example.org/article", title: "Source article", description: "Original snippet",
+        thumbnail: { src: "https://cdn.example.org/article.jpg" },
+        meta_url: { favicon: "https://cdn.example.org/favicon.png" },
+        profile: { name: "Example &amp; Journal", url: "https://www.example.org/", img: "https://cdn.example.org/profile.png" },
+      },
+      { url: "https://example.org/invalid", title: "Invalid metadata",
+        thumbnail: { src: "https://127.0.0.1/private.jpg", original: "javascript:alert(1)" },
+        meta_url: { favicon: "data:image/svg+xml,private" },
+        profile: { name: "Unrelated identity", url: "https://unrelated.example/", img: "https://unrelated.example/logo.png" },
+      },
+      { url: "https://example.net/news", title: "Profile icon only",
+        profile: { name: "Example News", url: "https://example.net/", img: "https://assets.example.net/mark.svg" },
+      },
+    ] } });
+  }, "test-token", () => assert.fail("Search media must not trigger page fanout"));
+  const result = await app.search({ query: "source article" });
+  assert.equal(requests, 1);
+  assert.deepEqual(result.sources[0], {
+    url: "https://example.org/article", title: "Source article", snippet: "Original snippet",
+    imageUrl: "https://cdn.example.org/article.jpg", faviconUrl: "https://cdn.example.org/favicon.png", siteName: "Example & Journal",
+  });
+  assert.deepEqual(result.sources[1], { url: "https://example.org/invalid", title: "Invalid metadata", snippet: "" });
+  assert.equal(result.sources[2].faviconUrl, "https://assets.example.net/mark.svg");
+  assert.equal(result.sources[2].siteName, "Example News");
+  assert.equal(result.sources[2].imageUrl, undefined, "a source profile icon must not become an article cover");
+});
+
 const duckResults = `<html><div class="result"><a class="result__a" href="//duckduckgo.com/l/?uddg=https%3A%2F%2Fterapika.com.tr%2F&amp;rut=123">Terapika</a>
 <a class="result__snippet">Masaj ve <b>terapi</b> hizmetleri</a></div></html>`;
 

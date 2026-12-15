@@ -2,7 +2,7 @@
 .csite{display:grid;gap:16px;grid-template-columns:minmax(0,1fr);padding-bottom:40px}
 .csite>*{min-width:0}
 .csite :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-.cs-hero{display:flex;gap:18px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;padding:26px;border:1px solid var(--line);border-radius:22px;background:radial-gradient(120% 140% at 100% 0,rgba(228,255,61,.08),transparent 55%),var(--card)}
+.cs-hero{display:flex;gap:18px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;padding:26px;border:1px solid var(--line);border-radius:22px;background:radial-gradient(120% 140% at 100% 0,color-mix(in srgb,var(--spectrum-accent,var(--acc)) 8%,transparent),transparent 55%),var(--card)}
 .cs-hero>div{display:grid;gap:8px;max-width:680px}.cs-hero h1{margin:0;font-size:clamp(26px,4vw,38px);letter-spacing:-.03em;line-height:1.1}.cs-hero p{margin:0;color:var(--mut);line-height:1.55}
 .cs-ease{display:inline-flex;gap:3px;margin-left:auto}.cs-ease i{width:7px;height:7px;border-radius:50%;background:var(--line)}.cs-ease i.on{background:var(--acc)}
 
@@ -10,7 +10,7 @@
 .cs-method{display:grid;gap:6px;align-content:start;padding:16px;border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--txt);font:inherit;text-align:left;cursor:pointer;transition:border-color .2s}
 .cs-method:hover{border-color:var(--acc)}
 .cs-method-top{display:flex;align-items:center;gap:10px}.cs-method-top b{font-size:15px}
-.cs-method em{justify-self:start;font-style:normal;font-size:11.5px;font-weight:600;color:var(--acc);border:1px solid rgba(228,255,61,.3);border-radius:20px;padding:2px 8px}
+.cs-method em{justify-self:start;font-style:normal;font-size:11.5px;font-weight:600;color:var(--acc);border:1px solid color-mix(in srgb,var(--spectrum-accent,var(--acc)) 30%,transparent);border-radius:20px;padding:2px 8px}
 .cs-method>span:not(.cs-method-top){font-size:13px;color:var(--label2,#acaca5);line-height:1.5}.cs-method small{font-size:12px;color:var(--mut);line-height:1.45}
 
 .cs-sites{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:10px}
