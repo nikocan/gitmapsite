@@ -521,12 +521,104 @@ export function normalizeAtmosphere(value) {
   return ATMOSPHERE_IDS.has(key) ? key : "aurora";
 }
 
+export const MOBILE_COLOR_PALETTES = Object.freeze([
+  Object.freeze({
+    id: "okyanus",
+    name: "Okyanus & Mercan",
+    tagline: "Elektrik camgöbeği, derin kobalt ve sıcak mercan enerjisi",
+    accent: "#06b6d4",
+    accent2: "#2563eb",
+    accent3: "#ff6b4a",
+    darkBg: "#061120",
+    lightBg: "#f2f7ff",
+    swatches: Object.freeze(["#06b6d4", "#2563eb", "#ff6b4a"])
+  }),
+  Object.freeze({
+    id: "gunes",
+    name: "Güneş & Kehribar",
+    tagline: "Canlı altın, mandalina ve mercan parıltısı",
+    accent: "#f59e0b",
+    accent2: "#f97316",
+    accent3: "#fb7185",
+    darkBg: "#150e08",
+    lightBg: "#fff8f0",
+    swatches: Object.freeze(["#f59e0b", "#f97316", "#fb7185"])
+  }),
+  Object.freeze({
+    id: "zumrut",
+    name: "Zümrüt & Safir",
+    tagline: "Parlak zümrüt yeşili, deniz turkuazı ve net safir",
+    accent: "#10b981",
+    accent2: "#0ea5e9",
+    accent3: "#f59e0b",
+    darkBg: "#051411",
+    lightBg: "#f0fbf6",
+    swatches: Object.freeze(["#10b981", "#0ea5e9", "#f59e0b"])
+  }),
+  Object.freeze({
+    id: "kuzey",
+    name: "Kuzey Işığı",
+    tagline: "Işıltılı gök mavisi, akuamarin ve canlı kobalt",
+    accent: "#38bdf8",
+    accent2: "#14b8a6",
+    accent3: "#3b82f6",
+    darkBg: "#07101f",
+    lightBg: "#f1f9ff",
+    swatches: Object.freeze(["#38bdf8", "#14b8a6", "#3b82f6"])
+  }),
+  Object.freeze({
+    id: "mercan",
+    name: "Mercan & Gün Batımı",
+    tagline: "Cesur mercan kırmızısı, sıcak kayısı ve elektrik turkuaz",
+    accent: "#f43f5e",
+    accent2: "#fb923c",
+    accent3: "#06b6d4",
+    darkBg: "#170a10",
+    lightBg: "#fff4f6",
+    swatches: Object.freeze(["#f43f5e", "#fb923c", "#06b6d4"])
+  }),
+  Object.freeze({
+    id: "gunduz",
+    name: "Ferah Gündüz",
+    tagline: "Canlı gök mavisi, taze zümrüt ve sıcak turuncu dokunuş",
+    accent: "#0284c7",
+    accent2: "#059669",
+    accent3: "#ea580c",
+    darkBg: "#091526",
+    lightBg: "#f4f9ff",
+    swatches: Object.freeze(["#0284c7", "#059669", "#ea580c"])
+  })
+]);
+
+const MOBILE_PALETTE_MAP = new Map(MOBILE_COLOR_PALETTES.map((p) => [p.id, p]));
+
+export function resolveMobileColorPalette({ colorPalette = "", templateId = "", atmosphere = "", category = "" } = {}) {
+  const direct = MOBILE_PALETTE_MAP.get(String(colorPalette || "").trim().toLowerCase());
+  if (direct) return direct;
+  const tpl = MOBILE_UI_MAP.get(String(templateId || "").trim());
+  if (tpl?.colorPalette && MOBILE_PALETTE_MAP.has(tpl.colorPalette)) {
+    return MOBILE_PALETTE_MAP.get(tpl.colorPalette);
+  }
+  const cat = String(category || "").trim().toLowerCase();
+  if (cat === "saha") return MOBILE_PALETTE_MAP.get("okyanus");
+  if (cat === "erp" || cat === "crm") return MOBILE_PALETTE_MAP.get("zumrut");
+  if (cat === "creator" || cat === "ozel") return MOBILE_PALETTE_MAP.get("mercan");
+  if (cat === "kisisel") return MOBILE_PALETTE_MAP.get("gunduz");
+  const atmo = String(atmosphere || "").trim().toLowerCase();
+  if (atmo === "amber") return MOBILE_PALETTE_MAP.get("gunes");
+  if (atmo === "safir") return MOBILE_PALETTE_MAP.get("okyanus");
+  if (atmo === "minimal") return MOBILE_PALETTE_MAP.get("gunduz");
+  return MOBILE_PALETTE_MAP.get("kuzey");
+}
+
 export const MOBILE_UI_TEMPLATES = Object.freeze([
   Object.freeze({
     id: "orb-ses",
-    name: "Canlı 3B Küre & Ses Odaklı",
-    tagline: "Reaktif 3B küre, yüzen brifing kartı ve tek dokunuş sesli kontrol",
+    name: "Canlı Ses & Kuzey Işığı",
+    tagline: "Işıltılı etkileşimli ses küresi, atmosferik arka plan ve canlı özet kartları",
     surfaceTheme: "dark",
+    colorPalette: "kuzey",
+    emblem: "orb",
     density: "ferah",
     showOrb: true,
     showKpis: true,
@@ -541,8 +633,10 @@ export const MOBILE_UI_TEMPLATES = Object.freeze([
   Object.freeze({
     id: "komuta-kart",
     name: "Yönetici Komuta Kartları",
-    tagline: "Üst KPI ızgarası, öncelikli mail/onay kuyruğu ve hızlı yönetim çubuğu",
+    tagline: "Zümrüt-safir telemetri şeridi, öncelikli posta/onay akışı ve güçlü yönetim kartları",
     surfaceTheme: "dark",
+    colorPalette: "zumrut",
+    emblem: "command",
     density: "kompakt",
     showOrb: true,
     showKpis: true,
@@ -557,8 +651,10 @@ export const MOBILE_UI_TEMPLATES = Object.freeze([
   Object.freeze({
     id: "saha-hizli",
     name: "Saha & Hızlı İşlem Paneli",
-    tagline: "Tek elle kolay basılan büyük aksiyon kareleri ve anlık kayıt akışı",
+    tagline: "Canlı okyanus-mercan aksiyon karoları, tek elle hızlı sesli komut ve net saha özeti",
     surfaceTheme: "dark",
+    colorPalette: "okyanus",
+    emblem: "compass",
     density: "ferah",
     showOrb: false,
     showKpis: true,
@@ -573,8 +669,10 @@ export const MOBILE_UI_TEMPLATES = Object.freeze([
   Object.freeze({
     id: "vitrin-kreator",
     name: "Kreatör & Müşteri Vitrini",
-    tagline: "Görsel vitrin, yayındaki sayfalar destesi ve anında web sayfası üretici",
+    tagline: "Mercan-gün batımı stüdyo atmosferi, canlı vitrin kartları ve anında sayfa üretici",
     surfaceTheme: "dark",
+    colorPalette: "mercan",
+    emblem: "prism",
     density: "ferah",
     showOrb: true,
     showKpis: false,
@@ -587,9 +685,11 @@ export const MOBILE_UI_TEMPLATES = Object.freeze([
   }),
   Object.freeze({
     id: "gunduz-sade",
-    name: "Gündüz Sade & Odak Defteri",
-    tagline: "Yüksek kontrastlı aydınlık ekran, günlük yapılacaklar ve sade rehberlik",
+    name: "Ferah Gündüz & Odak",
+    tagline: "Işıltılı gündüz zemini, canlı gök mavisi-zümrüt vurgular ve yüksek okunabilirlik",
     surfaceTheme: "light",
+    colorPalette: "gunduz",
+    emblem: "sun",
     density: "ferah",
     showOrb: true,
     showKpis: true,
@@ -626,6 +726,12 @@ export function normalizeMobileUi(raw = {}, fallbackMeta = {}) {
   const recommended = recommendMobileUiTemplate(fallbackMeta);
   const tpl = MOBILE_UI_MAP.get(String(src.templateId || src.id || "").trim()) || recommended;
   const surfaceTheme = ["dark", "light", "auto"].includes(src.surfaceTheme) ? src.surfaceTheme : tpl.surfaceTheme;
+  const paletteObj = resolveMobileColorPalette({
+    colorPalette: src.colorPalette,
+    templateId: tpl.id,
+    atmosphere: fallbackMeta?.atmosphere,
+    category: fallbackMeta?.category
+  });
   const density = ["ferah", "kompakt"].includes(src.density) ? src.density : tpl.density;
   const fallbackName = clipPlainText(fallbackMeta?.name || "Kişisel Ajanım", 42) || "Kişisel Ajanım";
   const greeting = clipPlainText(src.greeting || `${fallbackName} hazır. Dokun veya konuş.`, 120);
@@ -650,6 +756,8 @@ export function normalizeMobileUi(raw = {}, fallbackMeta = {}) {
     templateId: tpl.id,
     templateName: tpl.name,
     surfaceTheme,
+    colorPalette: paletteObj.id,
+    emblem: tpl.emblem || "orb",
     density,
     greeting,
     showOrb,
@@ -680,11 +788,29 @@ export function evolveMobileUiFromCommand(currentUi = {}, commandText = "", agen
     next.templateId = nextTpl.id;
     next.templateName = nextTpl.name;
     next.surfaceTheme = nextTpl.surfaceTheme;
+    next.colorPalette = nextTpl.colorPalette;
     next.density = nextTpl.density;
     next.showOrb = nextTpl.showOrb;
     next.showKpis = nextTpl.showKpis;
     next.tabs = [...nextTpl.tabs];
     changes.push(`Şablon “${nextTpl.name}” olarak değiştirildi`);
+  }
+
+  if (/(mercan|gün\s*batımı|kırmızı|pembe)/i.test(t)) {
+    next.colorPalette = "mercan";
+    changes.push("Mercan & Gün Batımı renk paleti uygulandı");
+  } else if (/(zümrüt|zumrut|yeşil|yesil|mint)/i.test(t)) {
+    next.colorPalette = "zumrut";
+    changes.push("Zümrüt & Safir renk paleti uygulandı");
+  } else if (/(güneş|gunes|kehribar|amber|turuncu|altın|altin|sıcak\s*renk)/i.test(t)) {
+    next.colorPalette = "gunes";
+    changes.push("Güneş & Kehribar renk paleti uygulandı");
+  } else if (/(okyanus|kobalt|canlı\s*mavi|canli\s*renk)/i.test(t)) {
+    next.colorPalette = "okyanus";
+    changes.push("Okyanus & Mercan renk paleti uygulandı");
+  } else if (/(kuzey|aurora|turkuaz)/i.test(t)) {
+    next.colorPalette = "kuzey";
+    changes.push("Kuzey Işığı renk paleti uygulandı");
   }
 
   if (/(aydınlık|açık\s*tema|açık\s*mod|gündüz|beyaz)/i.test(t)) {

@@ -11,7 +11,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const server = fileURLToPath(new URL("server.mjs", import.meta.url));
-const MODEL = "claude-sonnet-5-5";
+const MODEL = "gpt-5.4";
 async function fakeAi(t, replies) {
   const seen = [];
   const s = http.createServer(async (req, res) => {

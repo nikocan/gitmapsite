@@ -37,7 +37,7 @@
     const canSwitch = !st.switched && st.attempts >= 2 && ctx.provider === "gitmapp" && !ctx.autoModel && modelFault(run);
     if (canSwitch) {
       st.switched = true;
-      return { type: "switch_retry", note: "Model yanıt vermedi (" + reason + "). Dot Koruyucu Neon Orkestratör'e (otomatik model) geçip yeniden deniyor (" + st.attempts + "/" + MAX_TRIES + ").", state: st };
+      return { type: "switch_retry", note: "Model yanıt vermedi (" + reason + "). Dot Koruyucu ChatGPT'e (otomatik model) geçip yeniden deniyor (" + st.attempts + "/" + MAX_TRIES + ").", state: st };
     }
     return { type: "retry", note: "Hata algılandı: " + reason + ". Dot Koruyucu son işi kendisi yeniden deniyor (" + st.attempts + "/" + MAX_TRIES + ").", state: st };
   }

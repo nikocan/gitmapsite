@@ -14,7 +14,7 @@ test("Engineering rejects invalid input and incomplete proposals and preserves p
  let answer={review:"Sorguyu daralt.",code:"SELECT carrid FROM scarr INTO TABLE @DATA(lt_ids).",tests:["Taşıyıcı filtresini doğrula."]};
  const router=createServer(async(req,res)=>{
   res.setHeader("Content-Type","application/json");
-  if(req.url.endsWith("/models"))return res.end(JSON.stringify({data:[{id:"demo-mini"}]}));
+  if(req.url.endsWith("/models"))return res.end(JSON.stringify({data:[{id:"gpt-5.4-mini"}]}));
   let body="";for await(const part of req)body+=part;
   seen.push(JSON.parse(body));
   res.end(JSON.stringify({choices:[{message:{content:JSON.stringify(answer)},finish_reason:"stop"}]}));
@@ -22,7 +22,7 @@ test("Engineering rejects invalid input and incomplete proposals and preserves p
  router.listen(0,"127.0.0.1");await once(router,"listening");t.after(()=>router.close());
  const dir=await mkdtemp(join(tmpdir(),"gitmapp-engineering-"));
  const server=spawn(process.execPath,[fileURLToPath(new URL("server.mjs",import.meta.url))],{
-  env:{...process.env,PORT:"0",DB_PATH:join(dir,"db"),AI_BASE:"http://127.0.0.1:"+router.address().port,AI_KEY:"local-test",AI_MODELS:"demo-mini"},
+  env:{...process.env,PORT:"0",DB_PATH:join(dir,"db"),AI_BASE:"http://127.0.0.1:"+router.address().port,AI_KEY:"local-test",AI_MODELS:"gpt-5.4-mini"},
   stdio:["ignore","pipe","inherit"]
  });
  t.after(async()=>{if(server.exitCode===null&&server.signalCode===null){const end=once(server,"exit");server.kill();await end}await rm(dir,{recursive:true,force:true})});

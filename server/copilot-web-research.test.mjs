@@ -10,7 +10,7 @@ import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const serverFile = fileURLToPath(new URL("server.mjs", import.meta.url));
-const MODEL = "claude-sonnet-5-5";
+const MODEL = "gpt-5.4";
 const PAGE_URL = "https://research.example.org/";
 const PAGE = `<!doctype html><html lang="tr"><head><title>Araştırma Atölyesi</title>
 <meta name="description" content="Çevrim içi eğitim ve atölye programları">

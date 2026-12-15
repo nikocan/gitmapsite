@@ -219,3 +219,50 @@
   .work-shell .cp:has(.cp-hello) .cp-hello{display:none!important}
  }
 }
+
+/* ChatGPT menu and composer. Keep controls reachable in a short viewport. */
+.model-popover:has(.gpt-choices){width:min(360px,calc(100vw - 24px))!important;overflow-y:auto!important;overscroll-behavior:contain;padding:0!important}
+.model-popover .model-dialog-inner:has(.gpt-choices){display:block!important;overflow:visible!important;height:auto!important;padding:10px}
+.model-popover .model-dialog-inner:has(.gpt-choices) header{display:flex!important;align-items:center;justify-content:space-between;padding:0 10px}
+.gpt-choices{display:grid;gap:3px;max-width:540px;min-width:0}
+.gpt-choices label,.gpt-choices p{font-size:14px;padding:8px 12px}
+.gpt-choices button{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;min-height:44px;padding:10px 12px;color:inherit;border:0;background:transparent;border-radius:14px;font:inherit}
+.gpt-choices button:hover,.gpt-choices button[aria-pressed=true]{background:color-mix(in srgb,currentColor 9%,transparent)}
+.gpt-choices button:focus-visible,.work-shell .prompt-editor button:focus-visible{outline:2px solid currentColor;outline-offset:-2px}
+.gpt-choices strong,.gpt-choices small{display:block;line-height:1.4}
+.gpt-choices strong{font-size:15px;font-weight:550}
+.gpt-choices small{margin-top:2px;font-size:13px;opacity:.82}
+.gpt-choices .gpt-wallet{font-size:14px;font-weight:550}
+.work-shell .prompt-editor .prompt-editor-actions{gap:4px!important;align-items:center}
+.work-shell .prompt-editor .prompt-model .model-choice-button>span:has(strong),.work-shell .prompt-editor .prompt-model .model-choice-button strong{display:block!important;max-width:clamp(68px,23vw,142px)!important;font-size:14px!important}
+.work-shell .prompt-editor .prompt-model .model-choice-button{width:auto!important;max-width:100%!important;gap:3px!important;min-height:38px;padding-inline:6px!important}
+.work-shell :is(.prompt-editor,.home-reference-submit) .prompt-editor-actions button.gm-prompt-live-dot{background:var(--oti-ink,#eee)!important;color:var(--oti-bg,#111)!important;display:grid!important;place-items:center;min-width:38px;min-height:38px;border-radius:50%;box-shadow:none!important}
+.work-shell :is(.prompt-editor,.home-reference-submit) .prompt-editor-actions button.gm-prompt-live-dot.is-live{color:#37ca92!important;background:#172b25!important}
+.work-shell :is(.prompt-editor,.home-reference-submit) .gm-prompt-live-dot::before,.work-shell :is(.prompt-editor,.home-reference-submit) .gm-prompt-live-dot::after{display:none!important}
+.work-shell .prompt-editor .prompt-editor-actions button:disabled{opacity:.5}
+@layer oti {
+ .work-shell .home-reference-submit .prompt-editor-actions{display:flex!important;flex-direction:row!important;align-items:center!important;gap:5px!important;padding:0!important;width:auto!important}
+ .home-reference-submit .composer-mic{color:var(--oti-ink)!important;display:grid;place-items:center;width:40px;height:40px;background:transparent;border:0}
+ .home-reference-submit .composer-mic[aria-pressed=true]{color:#db5263!important}
+ .oti-conversation .oti-flow-toggle{display:flex;gap:6px;align-items:center;justify-content:center;min-height:38px;border-radius:18px;padding:0 11px;border:1px solid var(--oti-line);background:transparent;color:var(--oti-ink);font:500 14px system-ui}
+ .oti-conversation .oti-flow-toggle[aria-expanded=true],.oti-conversation .oti-flow-toggle:hover{background:var(--oti-panel)}
+ .oti-conversation.with-studio-flow .gm-dot-workspace{display:flex!important;flex-direction:row!important;gap:12px;min-height:0}
+ .oti-conversation.with-studio-flow .gm-dot-chat-col{width:auto!important;flex:1 1 0!important;max-width:calc(var(--oti-max) + 32px)!important}
+ .oti-flow{order:2;flex:0 0 clamp(285px,32%,440px);min-width:0;min-height:0;box-sizing:border-box;overflow:auto;overscroll-behavior:contain;border-radius:18px;margin:8px 16px 20px 0;padding:0 18px 14px;background:var(--oti-panel);color:var(--oti-ink);font:400 15px/1.5 system-ui;overflow-wrap:anywhere}
+ .oti-flow header{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;position:sticky;top:0;background:var(--oti-panel);padding:14px 0 8px}
+ .oti-flow :is(p,ol){margin:0;padding:0}
+ .oti-flow p,.oti-flow small{color:var(--oti-muted);font-size:13px}
+ .oti-flow .oti-flow-title{margin:0 0 10px;font-weight:500}
+ .oti-flow li{list-style:none;padding:12px 0;border-top:1px solid var(--oti-line)}
+ .oti-flow li small{display:block;margin-bottom:3px;font-weight:600}
+ .oti-flow li[data-state=running] small{color:var(--oti-ink)}
+ .oti-flow li[data-state=failed] small{color:var(--oti-ink);text-decoration:underline}
+ @media(max-width:760px){
+  .oti-conversation.with-studio-flow .gm-dot-workspace{flex-direction:column!important;gap:0}
+  .oti-conversation.with-studio-flow .gm-dot-chat-col{width:100%!important}
+  .oti-flow{order:0;flex:0 1 auto;max-height:min(calc(var(--app-h,100dvh) * .24),210px);margin:4px 12px;padding:0 12px 10px}
+  .oti-flow header{padding:8px 0 6px}
+  .oti-flow li{padding:8px 0}
+  .oti-conversation .oti-flow-toggle{padding:0 8px;font-size:13px}
+ }
+}

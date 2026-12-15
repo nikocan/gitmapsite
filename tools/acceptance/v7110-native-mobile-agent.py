@@ -1,7 +1,7 @@
 """End-to-end Playwright acceptance test for v7.11.0:
 - Desktop (#dot-fabrika): Beginner 1-step autopilot -> signed Android APK (verified via apksigner & aapt2),
-  iOS .mobileconfig WebClip profile, standalone Gemini URL, ZERO .html download buttons
-- Mobile 390x844 Dark & Light Standalone App: ZERO Gitmapp studio chrome, Google Gemini Material 3 UI,
+  iOS .mobileconfig WebClip profile, standalone Oti URL, ZERO .html download buttons
+- Mobile 390x844 Dark & Light Standalone App: ZERO Gitmapp studio chrome, Oti conversation UI,
   Gmail-style inbox rows with swipe-left archive, swipe-right summary, tap Bottom Sheet, Live Voice wave bar
 - Narrow Mobile 320x568: zero horizontal overflow & zero console/page errors
 """
@@ -13,6 +13,7 @@ import json
 import os
 import re
 import shutil
+import secrets
 import socket
 import subprocess
 import tempfile
@@ -21,8 +22,8 @@ import urllib.request
 
 SCREENS_DIR = ROOT / "validation" / "screens" / "v7110"
 SCREENS_DIR.mkdir(parents=True, exist_ok=True)
-BUILD_TOOLS = Path("/opt/android-sdk/build-tools/35.0.0")
-APP_SECRET = "v7110-acceptance-secret-key"
+BUILD_TOOLS = Path(os.getenv("ANDROID_BUILD_TOOLS","/opt/android-sdk/build-tools/35.0.0"))
+APP_SECRET = secrets.token_hex(32)
 
 
 def pick_free_port():
@@ -108,6 +109,11 @@ def open_configured_page(browser, width, height, api_url=None, token=None):
     if token:
         context.add_init_script(f"window.localStorage.setItem('gms_tok', {json.dumps(json.dumps(token))});")
     page = context.new_page()
+    if os.getenv("BROWSER_LIB"):
+        # Üçüncü taraf görsel ve yazı tipi istekleri yerel kabul testine dahil değil.
+        page.route("https://**/*",lambda route: route.fulfill(status=204) if route.request.resource_type in ("image","font","stylesheet") else route.abort())
+        page.route("https://unpkg.com/**",lambda route: route.fulfill(path=Path(os.environ["BROWSER_LIB"])/route.request.url.split("/")[-1]))
+        page.route("https://fonts.**",lambda route: route.fulfill(status=200,content_type="text/css",body=""))
     errors = []
     page.on("pageerror", lambda exc: errors.append(f"pageerror: {exc}"))
 
@@ -204,7 +210,7 @@ def main():
                 launch_kw["executable_path"] = exe
             browser = p.chromium.launch(**launch_kw)
             try:
-                # 1) Desktop 1440x900: Tek seferde ajan -> imzalı Android APK + iOS mobileconfig + canlı Gemini/Gmail önizleme
+                # 1) Desktop 1440x900: Tek seferde ajan -> imzalı Android APK + iOS mobileconfig + canlı Oti/Gmail önizleme
                 ctx, page, errors = open_configured_page(browser, 1440, 900, api_url, user_tok)
                 page.goto(f"{BASE_URL}/#dot-fabrika", wait_until="domcontentloaded")
                 expect(page.locator(".aps-autopilot-bar")).to_be_visible(timeout=12000)
@@ -216,7 +222,21 @@ def main():
                 expect(page.locator(".aps-studio-grid")).to_be_visible(timeout=12000)
                 screen = page.locator(".aps-phone-bezel .gm-mob-screen")
                 expect(screen).to_be_visible(timeout=10000)
-                expect(screen.get_by_role("region", name="Asistan").get_by_text("Q4 Sözleşme Onayı Acil")).to_be_visible(timeout=10000)
+                page.get_by_label("Karşılama mesajı", exact=True).fill("Bugün neye odaklanalım?")
+                page.locator(".aps-personal input").first.fill("Atlas")
+                expect(screen.locator(".oti-welcome h2")).to_have_text("Bugün neye odaklanalım?")
+                page.get_by_role("button",name="Değişiklikleri kaydet").click()
+                expect(page.get_by_role("button",name="Değişiklikleri kaydet")).to_be_disabled()
+                expect(screen.locator(".gm-mob-title-row b")).to_have_text("Atlas")
+                screen.get_by_role("tab",name=re.compile("Posta")).click()
+                expect(screen.get_by_role("region", name="Posta").get_by_text("Q4 Sözleşme Onayı Acil")).to_be_visible(timeout=10000)
+                screen.get_by_role("tab",name="Asistan").click()
+                page.set_viewport_size({"width":390,"height":844})
+                page.get_by_role("button",name="Telefon önizlemesi",exact=True).click()
+                expect(screen).to_be_visible()
+                assert_no_horizontal_overflow(page,"mobile studio")
+                screen.screenshot(path=str(SCREENS_DIR / "oti-preview.png"))
+                page.set_viewport_size({"width":1440,"height":900})
                 assert page.locator("button, a").filter(has_text=re.compile(r"\.html", re.I)).count() == 0, "Unexpected .html download control"
                 assert_no_horizontal_overflow(page, "desktop 1440 packager studio")
                 page.locator(".aps-studio-grid").scroll_into_view_if_needed()
@@ -260,19 +280,34 @@ def main():
                 assert not errors, f"Desktop errors: {errors}"
                 ctx.close()
 
-                # 2) Mobile 390x844 Dark: Bağımsız Telefon Uygulaması (Zero Gitmapp UI, saf Gemini + Gmail)
+                # 2) Mobile 390x844 Dark: Bağımsız Telefon Uygulaması (Zero Gitmapp UI, saf Oti + Gmail)
                 ctx_m, page_m, errors_m = open_configured_page(browser, 390, 844)
-                page_m.route(
-                    "**/live-token*",
-                    lambda route: route.fulfill(
-                        status=200,
-                        content_type="application/json",
-                        body=json.dumps({"fallback": True}),
-                    ),
-                )
+                # Local microphone and playback doubles for repeatable permission, hang-up and echo checks.
+                page_m.add_init_script("""
+                    window.qaMics=[];
+                    window.SpeechRecognition=class {
+                      start(){window.qaMics.push(this);}
+                      abort(){this.onend?.();}
+                    };
+                    window.Audio=class {
+                      play(){window.qaOutput=this; return Promise.resolve();}
+                      pause(){this.paused=true;}
+                      removeAttribute(){}
+                    };
+                """)
                 page_m.goto(standalone_app_url, wait_until="domcontentloaded")
                 expect(page_m.locator(".hero")).to_be_visible(timeout=12000)
+                expect(page_m.locator("#heroGreeting")).to_have_text("Bugün neye odaklanalım?")
+                expect(page_m.locator("#agName")).to_have_text("Atlas")
                 expect(page_m.locator("#promptChips")).to_be_visible()
+                prompt=page_m.locator("#promptInput")
+                before=prompt.bounding_box()["height"]
+                prompt.fill("Uzun bir satır " * 25)
+                assert prompt.bounding_box()["height"]>before
+                page_m.locator(".seg button[data-view='2']").click()
+                assert prompt.input_value()=="Uzun bir satır " * 25
+                page_m.locator(".seg button[data-view='0']").click()
+                prompt.fill("")
                 expect(page_m.locator("#composerForm")).to_be_visible()
                 expect(page_m.locator("#liveVoiceBtn")).to_be_visible()
 
@@ -281,7 +316,7 @@ def main():
                     assert forbidden not in body_text, f"Forbidden studio string leaked into standalone app: {forbidden}"
 
                 assert_no_horizontal_overflow(page_m, "mobile 390 dark standalone home")
-                page_m.screenshot(path=str(SCREENS_DIR / "02-mobile-390-gemini-home-dark.png"), full_page=False)
+                page_m.screenshot(path=str(SCREENS_DIR / "02-mobile-390-oti-home-dark.png"), full_page=False)
 
                 # Posta görünümü (Gmail düzeni + 3 posta satırı)
                 page_m.locator(".seg button[data-view='1']").click()
@@ -315,7 +350,15 @@ def main():
                 page_m.wait_for_timeout(300)
                 page_m.locator("#liveVoiceBtn").click()
                 expect(page_m.locator("#liveBar")).to_have_class(re.compile(r"\bon\b"), timeout=8000)
-                page_m.screenshot(path=str(SCREENS_DIR / "05-mobile-390-gemini-live-bar.png"), full_page=False)
+                expect(page_m.locator("#liveVoiceBtn")).to_be_hidden()
+                assert page_m.evaluate("""() => {
+                  const toast=document.getElementById('toastEl');
+                  toast.classList.add('on');
+                  const separated=toast.getBoundingClientRect().bottom<=document.getElementById('liveBar').getBoundingClientRect().top;
+                  toast.classList.remove('on');
+                  return separated;
+                }""")
+                page_m.screenshot(path=str(SCREENS_DIR / "05-mobile-390-oti-live-bar.png"), full_page=False)
                 page_m.locator("#liveStopBtn").click()
                 expect(page_m.locator("#liveBar")).not_to_have_class(re.compile(r"\bon\b"), timeout=5000)
 
@@ -323,22 +366,46 @@ def main():
                 page_m.locator("#promptInput").fill("Bugünkü öncelikli işleri özetle")
                 expect(page_m.locator("#sendBtn")).to_be_visible()
                 page_m.locator("#sendBtn").click()
-                page_m.wait_for_timeout(800)
-                card_count = page_m.locator("#homeCards .card").count()
-                assert 2 <= card_count <= 4, f"Expected 2-4 deduplicated cards, got {card_count}"
+                expect(page_m.locator("#messages .assistant").last).to_be_visible()
+                expect(page_m.locator("#messages .user")).to_have_count(1)
+                expect(page_m.locator("#messages .assistant")).to_have_count(1)
+                expect(page_m.locator("#messages .assistant").last).not_to_have_text("Yanıt hazırlanıyor…")
+                expect(page_m.locator("#feedCards .card").first).to_be_attached()
+                assert page_m.locator("#messages .user").inner_text()=="Bugünkü öncelikli işleri özetle"
 
-                # Aydınlık Gemini temasına geç
+                # Aydınlık Oti temasına geç
                 page_m.locator("#themeBtn").click()
                 expect(page_m.locator("html")).to_have_attribute("data-theme", "light")
                 assert_no_horizontal_overflow(page_m, "mobile 390 light standalone")
-                page_m.screenshot(path=str(SCREENS_DIR / "06-mobile-390-gemini-light.png"), full_page=False)
+                page_m.screenshot(path=str(SCREENS_DIR / "06-mobile-390-oti-light.png"), full_page=False)
+                def voice_reply(route):
+                    req = route.request.post_data_json
+                    assert req["channel"] == "voice" and req["audio"] is True
+                    route.fulfill(status=200,json={"reply":"Sesli yanıt", "audio":"YWJj"})
+                page_m.route("**/speak*",voice_reply)
+                page_m.locator("#liveVoiceBtn").click()
+                page_m.evaluate("""() => {
+                  const result=[{transcript:"İşleri özetle"}];
+                  result.isFinal=true;
+                  qaMics.at(-1).onresult({results:[result],resultIndex:0});
+                }""")
+                page_m.wait_for_function("window.qaOutput?.src==='data:audio/mpeg;base64,YWJj'")
+                assert page_m.evaluate("qaMics.length") == 2
+                page_m.evaluate("qaOutput.onended()")
+                assert page_m.evaluate("qaMics.length") == 3
+                page_m.locator("#liveStopBtn").click()
+                assert page_m.evaluate("qaOutput.paused && !qaOutput.onended")
+                page_m.evaluate("window.SpeechRecognition=window.webkitSpeechRecognition=undefined")
+                page_m.locator("#liveVoiceBtn").click()
+                expect(page_m.locator("#liveVoiceBtn")).to_have_attribute("aria-pressed","false")
+                expect(page_m.locator("#liveBar")).not_to_have_class(re.compile(r"\bon\b"))
                 assert not errors_m, f"Mobile 390 standalone errors: {errors_m}"
                 ctx_m.close()
 
                 # 3) Narrow Mobile 320x568 Standalone App
                 ctx_xs, page_xs, errors_xs = open_configured_page(browser, 320, 568)
                 page_xs.goto(standalone_app_url, wait_until="domcontentloaded")
-                expect(page_xs.locator(".hero")).to_be_visible(timeout=12000)
+                expect(page_xs.locator("#messages .user")).to_be_visible(timeout=12000)
                 assert_no_horizontal_overflow(page_xs, "mobile 320x568 standalone")
                 page_xs.screenshot(path=str(SCREENS_DIR / "07-mobile-320-standalone.png"), full_page=False)
                 assert not errors_xs, f"Mobile 320 standalone errors: {errors_xs}"
