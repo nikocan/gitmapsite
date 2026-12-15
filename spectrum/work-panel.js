@@ -1,7 +1,7 @@
 /* Gitmapp v6.108.0 — Çalışma paneli
  * Sohbet, Stüdyo ve Kod Ajanı'nın yaptığı işler sohbet akışında tek satırlık bir iz (WorkTrail) olarak kalır;
  * ayrıntılar, açıklamalar ve sonuç sağ paneldeki "Çalışma" sekmesinde (WorkPanelView) adım adım gösterilir.
- * İş başladığında panel otomatik açılır (cihazda kapatılabilir tercih). Bağımlılık yok.
+ * Otomatik açılış cihazda isteğe bağlıdır. Bağımlılık yok.
  */
 (function (global) {
   "use strict";
@@ -96,7 +96,7 @@
   let runs = [];
   let selected = null;
   let version = 0;
-  let auto = (() => { try { return global.localStorage?.getItem(PREF_KEY) !== "0"; } catch { return true; } })();
+  let auto = (() => { try { return global.localStorage?.getItem(PREF_KEY) === "1"; } catch { return false; } })();
   const emit = () => { version++; listeners.forEach((fn) => { try { fn(); } catch {} }); };
   const signal = (action, query = "") => { try { global.dispatchEvent?.(new CustomEvent("gm:track", { detail: { name: "work_panel", meta: { query: action + (query ? ":" + query : "") } } })); } catch {} };
 
@@ -156,17 +156,14 @@
     function WorkTrail({ run }) {
       const id = run?.id;
       useEffect(() => { if (id) publish(run); });
-      useTick(!!run?.running);
       if (!run || (!run.entries?.length && !run.running && !run.label)) return null;
       const t = trailText(run);
       const [stateLabel, icon] = STATE[t.state];
-      const sec = elapsedOf(run);
       return html`<div class="gm-trail" data-state=${t.state}>
         <button type="button" class="gm-trail-btn" aria-label=${"Çalışma panelinde aç: " + t.label} onClick=${() => open(id)}>
           <span class="gm-trail-ic" aria-hidden="true"><${Icon} n=${icon} s=${14}/></span>
-          <span class="gm-trail-txt" role=${t.state === "running" ? "status" : undefined}><b>${stateLabel}</b> <span>${t.label}</span></span>
-          <small>${[t.steps ? t.steps + " adım" : "", duration(sec)].filter(Boolean).join(" · ")}</small>
-          <span class="gm-trail-go">Çalışma paneli<${Icon} n="chevRight" s=${13}/></span>
+          <span class="gm-trail-txt" role=${t.state === "running" ? "status" : undefined}>${t.state === "done" ? "İşlem ayrıntıları" : stateLabel}</span>
+          <${Icon} n="chevRight" s=${13}/>
         </button>
       </div>`;
     }
