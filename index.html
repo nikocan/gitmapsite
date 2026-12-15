@@ -145,7 +145,7 @@
 <script src="spectrum/dot-stage.js?v=7.2.0"></script>
 <script src="spectrum/touch-gestures.js?v=8.5.1"></script>
 <script src="spectrum/connect-pane.js?v=8.0.0"></script>
-<script src="spectrum/work-panel.js?v=6.109.0"></script>
+<script src="spectrum/work-panel.js?v=8.17.0"></script>
 <script src="spectrum/studio-web-intent.js?v=8.3.2"></script>
 <script src="spectrum/right-web-panel.js?v=8.16.0"></script>
 <script src="spectrum/workspace-context-bar.js?v=6.85.0"></script>
@@ -181,7 +181,7 @@
 <script src="spectrum/discovery-demos.js?v=8.1.0"></script>
 <link rel="stylesheet" href="spectrum/creator-gallery.css?v=8.5.0">
 <link rel="stylesheet" href="spectrum/assistant-chat.css?v=8.15.0">
-<link rel="stylesheet" href="spectrum/oti.css?v=8.15.0">
+<link rel="stylesheet" href="spectrum/oti.css?v=8.17.0">
 <script src="spectrum/editions.js?v=8.5.0"></script>
 <script src="spectrum/commerce-tools.js?v=8.6.0"></script>
 <script src="spectrum/style-packs.js?v=8.9.0"></script>
@@ -252,8 +252,9 @@ const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:pro
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="8.16.0";
+const VERSION="8.17.0";
 const CHANGELOG=[
+ {v:"8.17.0",date:"2026-12-15",items:["Sol menüde sohbetlerini başlıklarıyla gör. Mavi nokta okunmamış sonuçları gösterir. Aramak için büyütece, yeni sohbet için alttaki Sohbet düğmesine dokun.","Çanta simgesinden projelere, ayarlara ve Teknik durum bölümüne ulaş. Bir yanıtın işlem adımlarını sağdaki Çalışma panelinde incele.","Sohbet ve Stüdyo formları ile panel geçişleri yenilendi. Hareketi azalt ayarın korunur."]},
  {v:"8.16.0",date:"2026-12-15",items:["Keşfet’te dört özgün oyunu dene ve kendi projen olarak geliştir.","Stüdyo’da planı ve uzun yanıtları yan panelde incele, not ekle ve Markdown olarak indir.","Dağıtım alanından hesapları bağla, web ve mobil kaynak paketini indir, GitHub taslak PR’ı aç ve testleri takip et."]},
  {v:"8.15.0",date:"2026-12-15",items:["Oti ve kişisel asistanların sohbet düzeni birleşti. Mesaj kutusu yazdıkça büyüyor. Oti’de Akış ile proje adımlarını sohbetten ayrılmadan görebilirsin.","Asistanının karşılama metnini, kısayollarını ve renklerini telefon önizlemesinde dene. Son mesajların telefonunda da görünür.","Kişisel asistanında ses üretilemezse yanıtı sohbette okuyabilirsin."]},
  {v:"8.14.0",date:"2026-12-15",items:["Oti’de Akış düğmesiyle sohbetten çıkmadan Stüdyo adımlarını izle.","Oti’yi küçülttüğünde görüşme devam eder. Bitirmek için kırmızı telefon düğmesini kullan.","Sohbet ve Stüdyo için ChatGPT menüsünden otomatik seçim veya belirli bir GPT modeli kullan.","Kredi bittiğinde çalışmandan çıkmadan tek seferlik paket seç."]},
@@ -1707,7 +1708,7 @@ function deployProfile(repo,pkg){
 <script src="spectrum/seven-workspace.js?v=8.14.0"></script>
 <script src="spectrum/seven-tools.js?v=8.14.0"></script>
 <script src="spectrum/studio-delivery.js?v=8.16.0"></script>
-<script src="spectrum/seven-studio.js?v=8.16.0"></script>
+<script src="spectrum/seven-studio.js?v=8.17.0"></script>
 <script src="spectrum/seven-catalog.js?v=8.6.2"></script>
 <script src="spectrum/seven-pages.js?v=8.14.0"></script>
 <script>
@@ -1942,12 +1943,12 @@ function App(){
  const newWork=()=>{const mode=(LS.get("nsLast",{})||{}).mode||((LS.get("studioPrefs",{})||{}).mode)||"hizli";
   return startSession({kind:"bos",mode,branch:null,text:""})};
  const newShortcut=useRef(null);
- const newThread=()=>{
-  if(!cp){newWork();return}
+ const startBlankChat=()=>{
   if(!canLeaveStudio("ana"))return;
   beginProjectChange(true);track("new_session",{category:"chat"});workspaceSetChat(sessAcct,crypto.randomUUID());setViewS("ana");history.replaceState(null,"","#ana");
   setChatEpoch(n=>n+1);setMore(false);setCp(true);
  };
+ const newThread=()=>cp?startBlankChat():newWork();
  newShortcut.current=newThread;
  const openSession=async rec=>{
   if(rec.kind==="chat"){
@@ -1978,7 +1979,16 @@ function App(){
  useEffect(()=>{const h=e=>{if(!auth.user){openAuth("Kredi yüklemek için giriş yap ya da ücretsiz hesap oluştur.");return}setCrOpen&&setCrOpen(false);setBuyOpen({focus:(e.detail||{}).focus||null})};addEventListener("gm:buy",h);return()=>removeEventListener("gm:buy",h)},[auth.user?.id]);
  useEffect(()=>{const m=location.hash.match(/odeme=([A-Z0-9]{6,20})/);if(!m||!auth.user)return;const cancel=/iptal=1/.test(location.hash);try{history.replaceState(null,"",location.pathname+(location.hash.startsWith("#studio?")?"#studio":"#hesabim"))}catch(e){}setBuyOpen({focus:{id:m[1],cancel}})},[auth.user?.id]);
  useEffect(()=>{if(!auth.user?.admin)return;let t;const f=()=>api("GET","/api/admin/billing?status=pending").then(j=>setBillingPending(j.stats.notified||j.stats.pending.n||0)).catch(()=>{});f();t=setInterval(f,120000);return()=>clearInterval(t)},[auth.user?.id]);
- const [resetTok,setResetTok]=useState(null),[vbarOff,setVbarOff]=useState(()=>LS.get("vbarOff","")===new Date().toDateString()); const [authModal,setAuthModal]=useState(null);const [seed,setSeed]=useState(null);const [sq,setSq]=useState(()=>storeRoute(location.hash));const [more,setMore]=useState(false);const mobileMenuReturn=useRef(null);const [moreOpen,setMoreOpen]=useState(()=>!!LS.get("moreOpen",false));const [cmdk,setCmdk]=useState(false);const [skills,setSkills]=useState(false);const [skillAssistantDraft,setSkillAssistantDraft]=useState("");const [workMode,setWorkMode]=useState(()=>LS.get("workMode","code")==="design"?"design":"code");
+ const [resetTok,setResetTok]=useState(null),[vbarOff,setVbarOff]=useState(()=>LS.get("vbarOff","")===new Date().toDateString()); const [authModal,setAuthModal]=useState(null);const [seed,setSeed]=useState(null);const [sq,setSq]=useState(()=>storeRoute(location.hash));const [more,setMore]=useState(false);
+ const [drawerMounted,setDrawerMounted]=useState(false);
+ React.useLayoutEffect(()=>{
+  if(more){setDrawerMounted(true);return}
+  if(!drawerMounted)return;
+  if(!usesDrawer||matchMedia("(prefers-reduced-motion: reduce)").matches){setDrawerMounted(false);return}
+  const timer=setTimeout(()=>setDrawerMounted(false),200);
+  return ()=>clearTimeout(timer);
+ },[more,drawerMounted,usesDrawer]);
+ const mobileMenuReturn=useRef(null);const [moreOpen,setMoreOpen]=useState(()=>!!LS.get("moreOpen",false));const [cmdk,setCmdk]=useState(false);const [skills,setSkills]=useState(false);const [skillAssistantDraft,setSkillAssistantDraft]=useState("");const [workMode,setWorkMode]=useState(()=>LS.get("workMode","code")==="design"?"design":"code");
  const [assistantOpen,setAssistantOpen]=useState(false);
  const [selectionRequest,setSelectionRequest]=useState(null);
  const [workspaceContext,setWorkspaceContext]=useState(null),[modeRequest,setModeRequest]=useState(null),[pinnedChatScope,setPinnedChatScope]=useState(null),[connectorDialog,setConnectorDialog]=useState(null);
@@ -2177,7 +2187,7 @@ function App(){
   const sheet=document.querySelector("#mobile-navigation");
   const siblings=[...(sheet?.closest(".app")?.children||[])].filter(el=>!el.contains(sheet));
   const previousInert=siblings.map(el=>[el,el.inert]);siblings.forEach(el=>{el.inert=true});
-  sheet?.querySelector(".sheet-close button")?.focus({preventScroll:true});
+  sheet?.querySelector(".thread-close, .sheet-close:not(.thread-head) button")?.focus({preventScroll:true});
   const loopFocus=e=>{
    if(e.key!=="Tab"||!sheet||document.querySelector("dialog:modal"))return;
    const all=[...sheet.querySelectorAll('button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled),a[href],[tabindex]:not([tabindex="-1"])')].filter(el=>el.getClientRects().length);
@@ -2512,9 +2522,11 @@ function App(){
  const navSectionId=(key,mobile)=>(mobile?"mobile":"side")+"-nav-section-"+encodeURIComponent(key).replace(/%/g,"_");
  const navSectionHeader=(key,label,mobile,extra=null)=>html`<button type="button" class="nav-sec cc-sec nav-section-toggle" aria-label=${label} aria-expanded=${!secOff[key]} aria-controls=${navSectionId(key,mobile)} onClick=${()=>togSec(key)}>${label}${extra}<${Icon} n="chevDown" s=${13}/></button>`;
  const recentHistoryLimit=6;
- const histEl=(mobile)=>{if(!sessions.length)return null;const cur=cp&&!chats?.project?.appId?"chat:"+generalChatScope(sessAcct):view==="studio"?chats?.scope:null;const list=[...sessions].sort((x,y)=>(y.at||0)-(x.at||0));const shown=sessAll?list:list.slice(0,recentHistoryLimit);
+ const currentSession=cp?"chat:"+(pinnedChatScope||generalChatScope(sessAcct)):view==="studio"?chats?.scope:null;
+ const orderedSessions=React.useMemo(()=>[...sessions].sort((x,y)=>(y.at||0)-(x.at||0)),[sessions]);
+ const histEl=(mobile)=>{if(!sessions.length)return null;const cur=currentSession,list=orderedSessions;const shown=sessAll?list:list.slice(0,recentHistoryLimit);
   const run=list.filter(r=>r.status==="running").length,done=list.filter(r=>r.unread&&r.status!=="error").length;
-  return html`<div key="hist" class="cc-sess hist" aria-label="Geçmiş">${navSectionHeader("$sess","Geçmiş",mobile,html`${run>0&&html`<span class="sess-cnt run" title=${run+" çalışma sürüyor"}>${run}</span>`}${done>0&&html`<span class="sess-cnt done" title=${done+" çalışma bitti, görülmedi"}>${done}</span>`}`)}
+  return html`<div key="hist" class="cc-sess hist" aria-label="Geçmiş">${navSectionHeader("$sess",mode==="musteri"?"Teknik durum":"Geçmiş",mobile,html`${run>0&&html`<span class="sess-cnt run" title=${run+" çalışma sürüyor"}>${run}</span>`}${done>0&&html`<span class="sess-cnt done" title=${done+" çalışma bitti, görülmedi"}>${done}</span>`}`)}
    <div class="nav-group-content" id=${navSectionId("$sess",mobile)} hidden=${!!secOff.$sess} role="group" aria-label="Geçmiş">${shown.map(r=>{const on=r.key===cur,st=sessSt(r),name=sessName(r);
     return html`<div key=${r.key} class=${"nav rec sess hrow"+(on?" on":"")+(st?" st-"+st:"")} data-status=${st||"idle"} data-kind=${r.kind||"dev"}>
      <button type="button" class="rec-open" aria-current=${on?"true":undefined} title=${name+" · "+sessWhere(r)} onClick=${()=>{setHMenu(null);openSession(r)}}>
@@ -2537,7 +2549,7 @@ function App(){
   const pages=mode==="admin"&&isAdm?NAVA.filter(Array.isArray):[["ana","Ana sayfa"],...NAVC.filter(Array.isArray).filter(([id])=>id!=="katalog"),...MORE_NAV,...KAT_VIEWS.map(([id,label])=>[id,label])];
   const items=window.GitmappSmartSidebar.search({query:navQuery,pages,projects:myApps,sessions,pins:gs.pins||[]});
   const choose=async item=>{
-   setNavQuery("");setMore(false);
+   setNavQuery("");setMore(false);setRailPage("history");
    if(item.kind==="page")return navGo(item.id);
    if(item.kind==="session")return openSession(item.session);
    const ticket=beginProjectChange();if(ticket===null)return;
@@ -2736,6 +2748,69 @@ function App(){
  const sidebarToggle=html`<button type="button" class="cc-tg sidebar-toggle" aria-controls=${usesDrawer?"mobile-navigation":"workspace-navigation"} aria-expanded=${usesDrawer?more:!compact} aria-label=${compact?"Sol menüyü aç":"Sol menüyü kapat"} title=${(compact?"Sol menüyü aç":"Sol menüyü kapat")+" (⌘/Ctrl+B)"} ...${usesDrawer?mobileOpenSwipe:{}} onClick=${e=>usesDrawer?openMobileMenu(e):toggleSidebar(!compact,e.detail===0)}><${Icon} n="panelR" s=${18}/></button>`;
  const searchTrigger=html`<button type="button" class="cc-tg2" title="Çalışma, proje ve sayfa ara (⌘/Ctrl+K)" aria-label="Ara" onClick=${()=>setCmdk(true)}><${Icon} n="search" s=${17}/></button>`;
  const appearancePicker=()=>html`<div class="appearance-picker" role="group" aria-label="Görünüm"><span>Görünüm</span><div>${[["system","monitor","Sistem"],["light","sun","Açık"],["dark","moon","Koyu"]].map(([mode,icon,label])=>html`<button key=${mode} type="button" aria-pressed=${appearance===mode} title=${mode==="system"?"Cihazın açık veya koyu görünümünü otomatik izle":label+" görünümü kullan"} onClick=${()=>{window.GitmappAppearance.setPreference(mode);track("navigation_menu",{query:"appearance:"+mode})}}><${Icon} n=${icon} s=${15}/>${label}</button>`)}</div><${ShellAccentPicker}/></div>`;
+ const mobileExtras=()=>html`
+     ${installButton()}
+     <a class="env-menu-link" target="_blank" rel="noopener noreferrer" href=${ENV_DESTINATION}><${Icon} n="external" s=${16}/> ${ENV_LINK_LABEL}</a>
+     <${GuideLink} topic=${view}/>
+     <button class="sheet-st" onClick=${()=>{setMore(false);openSettings("genel")}}><${UserAvatar} u=${auth.user||{name:"Misafir"}} s=${30}/><span><b>${auth.user?(auth.user.nickname||auth.user.name||auth.user.email):"Misafir"}</b><small>Ayarlar, profil ve kullanım</small></span><${Icon} n="chevRight" s=${16}/></button>
+     ${appearancePicker()}
+     ${auth.user?.admin&&html`<div class="modesw">${[["musteri","Kullanıcı"],["admin","Yönetici"]].map(([k,l])=>html`<button key=${k} class=${mode===k?"on":""} onClick=${()=>{setMore(false);switchMode(k)}}>${l}</button>`)}</div>`}
+     ${apiOn&&(auth.user?html`<button class="nav" onClick=${()=>navGo("hesabim")}><${Tile} k="hesabim"/><span>Hesabım · ${auth.user.credits??0} kredi</span></button><button class="nav" onClick=${()=>{setMore(false);auth.logout();setView("ana")}}><${Icon} n="logout"/><span>Çıkış yap</span></button>`:html`<button class="btn" onClick=${()=>{setMore(false);openAuth("")}}>Giriş yap / Kayıt ol</button>`)}
+`;
+ const simpleNav=mode==="musteri";
+ const [railPage,setRailPage]=useState("history");
+ const railSearch=railPage==="search",railTools=railPage==="tools";
+ const resetRail=()=>{setRailPage("history");setNavQuery("");setHMenu(null)};
+ useEffect(()=>{resetRail()},[sessAcct,mode,usesDrawer]);
+ useEffect(()=>{if(usesDrawer&&!more&&!drawerMounted)resetRail()},[more,drawerMounted,usesDrawer]);
+ function changeRail(next){
+  setNavQuery("");setHMenu(null);setRailPage(next);
+  track("navigation_menu",{query:"sidebar:"+next});
+  requestAnimationFrame(()=>{
+   const panel=document.getElementById(usesDrawer?"mobile-navigation":"workspace-navigation");
+   panel?.querySelector(next==="search"?"input[type=search]":next==="tools"?".thread-back":".thread-search")?.focus({preventScroll:true});
+  });
+ }
+ const threadNav=mobile=>html`<div class="thread-nav" onKeyDown=${e=>{
+  if(e.key==="Escape"&&hMenu){e.preventDefault();e.stopPropagation();setHMenu(null);return}
+  if(e.key==="Escape"&&railPage!=="history"){e.preventDefault();e.stopPropagation();changeRail("history")}
+ }}>
+  <div class="sheet-close thread-head" ...${mobile?mobileCloseSwipe:desktopSwipe}>
+   ${railPage!=="history"&&html`<button class="thread-back" type="button" aria-label="Geçmişe dön" onClick=${()=>changeRail("history")}><${Icon} n="arrowLeft" s=${21}/></button>`}
+   <strong>${railSearch?"Ara":railTools?"Çalışma alanı":"Gitmapp"}</strong>
+   ${!railSearch&&html`<button class="thread-search" type="button" aria-label="Sohbet, proje ve sayfa ara" title="Ara" onClick=${()=>changeRail("search")}><${Icon} n="search" s=${22}/></button>`}
+   ${mobile?html`<button class="thread-close" type="button" aria-label="Menüyü kapat" onClick=${closeMobileMenu}><${Icon} n="x" s=${19}/></button>`:!compact&&sidebarToggle}
+  </div>
+  <div key=${railPage} class="thread-scroll">
+   ${railSearch&&sidebarSearch()}
+   ${railTools?html`<div class=${mobile?"sheet-grid":"navs"} aria-label="Çalışma alanı">
+     <button class="thread-work" type="button" onClick=${()=>{setMore(false);newWork()}}><${Icon} n="plus" s=${19}/>Yeni çalışma</button>
+     ${mobile&&html`<button class="thread-work" type="button" onClick=${()=>{setMore(false);setTopMenuOpen(true)}}><${Icon} n="sliders" s=${19}/>Depo ve araçlar</button>`}
+     <button class="thread-work" type="button" onClick=${()=>{setMore(false);window.GitmappWorkPanel.store.open()}}><${Icon} n="list" s=${19}/>İşlem adımları</button>
+     ${navList(mobile)}
+     ${mobile&&mobileExtras()}
+    </div>`:!navQuery.trim()&&html`<nav class="thread-list" aria-label="Sohbet ve çalışma geçmişi">
+    ${orderedSessions.length?orderedSessions.map(r=>{
+     const st=sessSt(r),attention=st==="err"||st==="wait"||r.save==="failed"||r.save==="review";
+     const label=st==="wait"?"Girdi gerekiyor":r.save==="review"?"İnceleme gerekiyor":r.save==="failed"?"Kaydedilemedi":"Hata";
+     const name=sessName(r);
+     return html`<button type="button" key=${r.key} class="thread-link" title=${name} aria-current=${r.key===currentSession?"true":undefined}
+      onClick=${async()=>{if(await openSession(r))resetRail()}}>
+      <span>${name}</span>
+      ${attention?html`<i role="img" class="thread-alert" title=${label} aria-label=${label}><${Icon} n="alert" s=${16}/></i>`:
+       r.unread&&html`<i role="img" class="thread-unread" aria-label="Okunmadı"></i>`}
+     </button>`;
+    }):html`<p class="thread-empty">Sohbetlerin ve çalışmaların burada görünecek.</p>`}
+   </nav>`}
+  </div>
+  <div class="thread-foot">
+   <button class="thread-create" type="button" aria-label="Yeni sohbet" onClick=${()=>{resetRail();startBlankChat()}}>
+    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4H7Q3 4 3 8v9q0 4 4 4h9q4 0 4-4v-4M10 11l8-8a2.1 2.1 0 0 1 3 3l-8 8-4 1z"/></svg>Sohbet
+   </button>
+   <button class="thread-tools" type="button" aria-label="Çalışma alanı ve teknik durum" title="Çalışma alanı ve teknik durum" aria-pressed=${railTools} onClick=${()=>changeRail(railTools?"history":"tools")}><${Icon} n="briefcase" s=${21}/></button>
+  </div>
+  ${!mobile&&railTools&&!compact&&html`<div class="side-foot">${renderAccountMenu(false)}</div>`}
+ </div>`;
  const workBarRef=useRef(null);
  React.useLayoutEffect(()=>{
   const bar=workBarRef.current;if(!bar)return;
@@ -2863,11 +2938,12 @@ function App(){
     };
     addEventListener("pointermove",move);addEventListener("pointerup",up);addEventListener("pointercancel",up);
    }}></div></div>`}
-  <aside id="workspace-navigation" class="side cc-side glass noprint"><div class="side-top" ...${desktopSwipe}><div class="logo">${workspaceMark(false)}<strong class="sv-word">gitmapp</strong></div>
+  <aside id="workspace-navigation" class="side cc-side glass noprint">${simpleNav?(!usesDrawer&&threadNav(false)):html`<div class="side-top" ...${desktopSwipe}><div class="logo">${workspaceMark(false)}<strong class="sv-word">gitmapp</strong></div>
     <span class="st-acts"><button type="button" class="cc-tg reference-search" aria-label="Ara" title="Ara (⌘/Ctrl+K)" onClick=${()=>setCmdk(true)}><${Icon} n="search" s=${20}/></button>${!compact&&sidebarToggle}</span></div>
    <button type="button" class="cc-newchat" aria-label=${cp?"Yeni sohbet":"Yeni çalışma"} onClick=${newThread} title=${cp?"Yeni sohbet":"Yeni çalışma (⌘/Ctrl+Shift+O)"}><span class="cc-nc-ic"><${Icon} n="edit" s=${17}/></span><span>${cp?"Yeni sohbet":"Yeni çalışma"}</span><kbd>⇧⌘O</kbd></button>
    <nav class="navs" aria-label="Ana menü"><details class="sv-find"><summary><${Icon} n="search" s=${16}/> Hızlı ara</summary>${sidebarSearch()}</details>${!navQuery.trim()&&navList()}</nav>
    <div class="side-foot">${!compact&&renderAccountMenu(false)}</div>
+`}
    <div class="ag-side-resize" role="separator" aria-orientation="vertical" aria-label="Sol menü genişliğini ayarla" title="Sürükleyerek ayarla · sınırı geçince 56px şeride oturur · çift dokunarak sıfırla" onDoubleClick=${()=>{
      const shell=document.querySelector(".app.work-shell");const side=document.getElementById("workspace-navigation");if(!shell||!side)return;
      const b=window.GitmappLayoutSnap?.leftBounds?.(window.innerWidth||1280)||{defaultW:260,max:310};
@@ -2912,8 +2988,8 @@ function App(){
    }}></div></aside>
   <${MobileHelper} view=${view} toast=${toast}/><${MediaViewerHost} toast=${toast}/>
   <div class="bnav glass noprint">${(mode==="admin"&&isAdm?[["yonetim","Yönetim"],["siparisler","Siparişler"],["kullanicilar","Kullanıcılar"],["yonetim-projeler","Projeler"]]:[["ana","Ana sayfa"],["magaza","Keşfet"],["dot","Asistan"],["uygulamalarim","Projeler"]]).map(([k,l])=>html`<button key=${k} class=${navOn(k)?"on":""} aria-current=${navOn(k)?"page":undefined} onClick=${()=>k==="dot"?openDot():navGo(k)}><span class="bn-ic"><${NavIcon} k=${k} n="headphones" s=${21}/></span><span>${l}</span></button>`)}<button class=${"bnav-more"+(more?" on":"")} aria-expanded=${more} aria-controls="mobile-navigation" onClick=${more?closeMobileMenu:openMobileMenu}><span class="bn-ic"><${Icon} n="menu" s=${21}/></span><span>Diğer</span></button></div>
-  ${more&&html`<div class="sheet-bg noprint" role="dialog" aria-modal="true" aria-label="Mobil menü" onClick=${closeMobileMenu}>
-   <nav class="sheet glass" id="mobile-navigation" aria-label="Mobil menü" aria-describedby="mobile-menu-swipe-hint" onClick=${e=>e.stopPropagation()}>
+  ${(more||drawerMounted)&&html`<div class="sheet-bg noprint" data-leaving=${!more} inert=${more?undefined:""} aria-hidden=${!more} role="dialog" aria-modal="true" aria-label="Mobil menü" onClick=${closeMobileMenu}>
+   <nav class="sheet glass" id="mobile-navigation" aria-label="Mobil menü" aria-describedby=${simpleNav?undefined:"mobile-menu-swipe-hint"} onClick=${e=>e.stopPropagation()}>
     <div class="gm-drawer-resize" role="separator" aria-orientation="vertical" aria-label="Mobil menü genişliğini ayarla" title="Sağa çekerek genişlet · sola çekerek kapat" onPointerDown=${e=>{
      e.preventDefault();e.stopPropagation();
      const nav=document.getElementById("mobile-navigation");if(!nav)return;
@@ -2924,19 +3000,14 @@ function App(){
      const up=()=>{removeEventListener("pointermove",move);removeEventListener("pointerup",up);removeEventListener("pointercancel",up);window.GitmappGestures?.setGlobalDrag?.(false);if(latest<175)closeMobileMenu(null,"resize-close")};
      addEventListener("pointermove",move);addEventListener("pointerup",up);addEventListener("pointercancel",up);
     }}></div>
-    <div class="sheet-close" ...${mobileCloseSwipe}><span class="mobile-nav-title">${workspaceMark(true)}<span>Menü<small id="mobile-menu-swipe-hint">Sola kaydır kapat · kenardan çek genişlet</small></span></span><button class="ib sm" aria-label="Menüyü kapat" onClick=${closeMobileMenu}><${Icon} n="x" s=${15}/></button></div>
+    ${simpleNav?threadNav(true):html`    <div class="sheet-close" ...${mobileCloseSwipe}><span class="mobile-nav-title">${workspaceMark(true)}<span>Menü<small id="mobile-menu-swipe-hint">Sola kaydır kapat · kenardan çek genişlet</small></span></span><button class="ib sm" aria-label="Menüyü kapat" onClick=${closeMobileMenu}><${Icon} n="x" s=${15}/></button></div>
     <div class="sheet-grid">
      <button type="button" class="nav workspace-search" onClick=${()=>{closeMobileMenu();setCmdk(true)}}><${Icon} n="search" s=${17}/><span>Ara</span></button>
      ${sidebarSearch()}${!navQuery.trim()&&navList(true)}
      <div class="gm-gesture-tip" role="note"><span><b>Parmak hareketleri:</b> Sol/sağ kenardan çek panel aç · iki parmakla kaydır sayfa değiştir · tuvalde iki parmakla genişlet.</span></div>
-     ${installButton()}
-     <a class="env-menu-link" target="_blank" rel="noopener noreferrer" href=${ENV_DESTINATION}><${Icon} n="external" s=${16}/> ${ENV_LINK_LABEL}</a>
-     <${GuideLink} topic=${view}/>
-     <button class="sheet-st" onClick=${()=>{setMore(false);openSettings("genel")}}><${UserAvatar} u=${auth.user||{name:"Misafir"}} s=${30}/><span><b>${auth.user?(auth.user.nickname||auth.user.name||auth.user.email):"Misafir"}</b><small>Ayarlar, profil ve kullanım</small></span><${Icon} n="chevRight" s=${16}/></button>
-     ${appearancePicker()}
-     ${auth.user?.admin&&html`<div class="modesw">${[["musteri","Kullanıcı"],["admin","Yönetici"]].map(([k,l])=>html`<button key=${k} class=${mode===k?"on":""} onClick=${()=>{setMore(false);switchMode(k)}}>${l}</button>`)}</div>`}
-     ${apiOn&&(auth.user?html`<button class="nav" onClick=${()=>navGo("hesabim")}><${Tile} k="hesabim"/><span>Hesabım · ${auth.user.credits??0} kredi</span></button><button class="nav" onClick=${()=>{setMore(false);auth.logout();setView("ana")}}><${Icon} n="logout"/><span>Çıkış yap</span></button>`:html`<button class="btn" onClick=${()=>{setMore(false);openAuth("")}}>Giriş yap / Kayıt ol</button>`)}
+     ${mobileExtras()}
     </div>
+`}
    </nav></div>`}
   ${bg&&view!=="studio"&&html`<button type="button" class=${"bg-pill "+bg.status} onClick=${()=>navGo("studio")} title="Stüdyo'ya dön">${bg.status==="running"?html`<${ClSpark} s=${15}/><span><b>Bulutta üretiliyor</b><small>${bg.label} · ${clTime(bg.secs||0)}</small></span>`:bg.status==="done"?html`<${Icon} n="check" s=${15}/><span><b>Hazır</b><small>Stüdyo'da aç</small></span>`:html`<${Icon} n="alert" s=${15}/><span><b>Tamamlanamadı</b><small>Ayrıntı Stüdyo'da</small></span>`}</button>`}
   <${TasksSheet} go=${navGo} toast=${toast}/>
