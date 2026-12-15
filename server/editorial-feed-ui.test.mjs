@@ -95,7 +95,12 @@ function measure() {
     for (const property of ["color", "backgroundColor", "borderBottomColor"]) if (bright(style[property])) brightColors.push([element.className + ":" + property, style[property]]);
   }
   const box = selector => { const r = document.querySelector(selector)?.getBoundingClientRect(); return r ? { top: r.top, bottom: r.bottom, width: r.width, height: r.height } : null; };
-  return { width: innerWidth, theme: document.documentElement.dataset.appearance,
+  const feed = document.querySelector('.brief-page'), feedBox = feed?.getBoundingClientRect();
+  const overflowElements = feedBox ? [...feed.querySelectorAll('*')].filter(element => {
+    if (element.closest('.brief-categories') || !visible(element)) return false;
+    const rect = element.getBoundingClientRect(); return rect.right > feedBox.right + 1 || rect.left < feedBox.left - 1;
+  }).slice(0, 10).map(element => ({ tag: element.tagName, class: element.className, right: element.getBoundingClientRect().right, width: element.getBoundingClientRect().width })) : [];
+  return { width: innerWidth, theme: document.documentElement.dataset.appearance, overflowElements,
     overflow: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - innerWidth,
     feedOverflow: (document.querySelector(".brief-page")?.scrollWidth || 0) - (document.querySelector(".brief-page")?.clientWidth || 0),
     firstNews: box(".brief-news .gm-source-card"), projects: box(".brief-projects"), controls, colors, brightColors,

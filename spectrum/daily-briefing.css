@@ -3,6 +3,7 @@
 .brief-page * { box-sizing:border-box; }
 .brief-page :is(.btn,.in) { min-height:44px; }
 .brief-masthead { display:flex; justify-content:space-between; align-items:center; gap:16px; padding-bottom:24px; }
+.brief-masthead>div:first-child { min-width:0; }
 .brief-edition,.brief-eyebrow { color:var(--spectrum-subtle); font:550 11px/1.6 system-ui,sans-serif; text-transform:uppercase; letter-spacing:.12em; }
 .brief-masthead h1 { font:650 clamp(36px,4vw,54px)/1.1 system-ui,sans-serif; margin:10px 0; letter-spacing:-.06em; color:var(--spectrum-text); }
 .brief-masthead h1>span { color:var(--spectrum-subtle); }
@@ -94,4 +95,8 @@
  .brief-sidebar { grid-template-columns:1fr; gap:24px; }
  .brief-note { padding:20px; }
  .brief-preferences { padding:16px; }
+}
+@media(max-width:380px) {
+ .brief-masthead { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; }
+ .brief-header-tools { max-width:none; justify-content:flex-start; }
 }
