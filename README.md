@@ -4,6 +4,7 @@ Oti ve ortak sohbet/Stüdyo deneyimi korunarak yeni model çağrıları OpenAI A
 
 | Nerede | Ne yapar | Testler |
 | --- | --- | --- |
+| `server/gopilot.mjs`, `spectrum/gopilot.css`, `spectrum/seven-workspace.js` | Yönetim → Yapay zekâ bölümünde erişimi kontrol edip altı görev için Gopilot seçimlerini kaydedin. Neon seçilirse uygun yeni üretimlerde aynı OpenAI hesabıyla planlama ve yazma ayrılır. Otomatik planlama ve inceleme, erişim varsa GPT-6.3 Astra kullanır. Kişisel ödeme hesabı değişmez. | `server/gopilot.test.mjs`, `server/openai-policy.test.mjs`, `server/admin.test.mjs` |
 | `server/openai-image.mjs` | Hesaba göre OpenAI Image API, özel görsel kaydı ve atomik kredi işlemi | `server/openai-image.test.mjs`, `server/creator.test.mjs` |
 | `server/openai-realtime.mjs`, `spectrum/openai-realtime.js` | Sunucuda OpenAI SDP takası; tarayıcıda tek WebRTC, iptal ve komut tekrarını önleme | `server/openai-realtime.test.mjs`, `server/openai-realtime-client.test.mjs`, `server/dot-voice-quota.test.mjs` |
 | `spectrum/openai-workspace.js` | Ortak sohbet/model hesabı, özel medya taslağı ve sesli geçmiş köprüsü | `server/openai-workspace.test.mjs`, `tools/acceptance/openai-shell.mjs` |

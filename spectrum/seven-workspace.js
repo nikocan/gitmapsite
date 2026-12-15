@@ -1115,6 +1115,52 @@ function AiLivePanel({compact=false}){
   ${S&&!compact&&S.byModel.length>0&&html`<div class="ail-bm"><small>Bu ay model bazında</small>${S.byModel.map(m=>html`<div key=${m.model+m.served}><span title=${m.model}>${shortModel(m.model)}${m.served&&m.served!=="ana"?html`<em> · ${SERVED[m.served]||m.served}</em>`:""}</span><i><u style=${{width:Math.max(3,m.cost/Math.max(...S.byModel.map(x=>x.cost||0),0.000001)*100)+"%"}}></u></i><b>${usdF(m.cost)}</b><small>${m.calls} istek</small></div>`)}</div>`}
  </div>`;
 }
+function GopilotPolicy(){
+ const [state,setState]=useState(null),[form,setForm]=useState(null);
+ const [busy,setBusy]=useState(false),[message,setMessage]=useState("");
+ const labels={chat:"Sohbet ve Oti",plan:"Planlama",site:"Web sitesi",app:"Uygulama",game:"Oyun",review:"Kod inceleme"};
+ async function check(){
+  setBusy(true);setMessage("");setState(null);
+  try{
+   const r=await api("GET","/api/admin/ai-check");
+   setState(r);setForm(r.policy);
+   if(!r.models.ok)setMessage(r.models.error);
+  }catch(e){setMessage(e.message)}finally{setBusy(false)}
+ }
+ async function save(){
+  if(busy)return;
+  setBusy(true);setMessage("");
+  try{
+   const r=await api("PUT","/api/admin/gopilot",form);
+   setForm(r.policy);setMessage("Ayarlar kaydedildi. Yeni isteklerde uygulanacak.");
+   dispatchEvent(new Event("gm:models"));
+  }catch(e){setMessage(e.message)}finally{setBusy(false)}
+ }
+ const change=(key,value)=>{setForm(f=>({...f,[key]:value}));setMessage("")};
+ return html`<section class="gp-settings">
+   <h2>Gopilot</h2>
+   <p>Gitmapp kredisiyle çalışan görevleri yönet. Kişisel API hesapları kendi erişimlerini kullanır.</p>
+   <button type="button" class="btn g s" onClick=${check} disabled=${busy}>Model erişimini kontrol et</button>
+   ${state?.models?.ok&&form&&html`<fieldset disabled=${busy}>
+    <legend>Çalışma yöntemi</legend>
+    <label class="gp-mode"><input type="radio" name="gp-strategy" checked=${form.strategy==="auto"} onChange=${()=>change("strategy","auto")}/>Tek aşama</label>
+    <label class="gp-mode"><input type="radio" name="gp-strategy" checked=${form.strategy==="neon"} onChange=${()=>change("strategy","neon")}/>Antigravity · Neon Orkestra</label>
+    ${form.strategy==="neon"&&html`<p>Yeni projede planlayıcı ve üretici farklıysa iki OpenAI çağrısı yapılır. Kullanıcıya tek üretim bedeli yansır. Onaylı plan ve küçük düzenlemelerde ek planlama yapılmaz.</p>`}
+    <div class="gp-grid">
+     ${Object.entries(labels).map(([key,label])=>html`<label key=${key}>${label}
+       <select class="in" aria-label=${label} value=${form[key]} onChange=${e=>change(key,e.target.value)}>
+        <option value="">Otomatik</option>
+        ${form[key]&&!state.list.includes(form[key])&&html`<option disabled value=${form[key]}>${form[key]} · erişilemiyor</option>`}
+        ${state.list.map(id=>html`<option key=${id} value=${id}>${prettyModel(id)}</option>`)}
+       </select>
+     </label>`)}
+    </div>
+    <p>Yalnızca bağlı projede erişilebilen modeller listelenir. GPT-6.3 Astra görünmüyorsa proje izinlerini ve sunucudaki model filtresini kontrol et.</p>
+    <button type="button" class="btn s" onClick=${save}>Gopilot ayarlarını kaydet</button>
+   </fieldset>`}
+   <p role="status">${busy?"İşlem sürüyor…":message}</p>
+ </section>`;
+}
 function AdminAI({toast}){
  const [state,setState]=useState(null),[value,setValue]=useState(""),[busy,setBusy]=useState(false),[message,setMessage]=useState("");
  useEffect(()=>{api("GET","/api/admin/ai").then(setState).catch(e=>setMessage(e.message))},[]);
@@ -1141,9 +1187,9 @@ function AdminAI({toast}){
   <label>OpenAI API anahtarı<input type="password" class="in" placeholder="sk-…" autoComplete="off" value=${value} onInput=${e=>setValue(e.target.value)}/></label>
   <div style=${{display:"flex",gap:8,flexWrap:"wrap",marginTop:12}}>
    <button class="btn s" disabled=${busy||!value.trim()||!state} onClick=${()=>save(value.trim())}>Kaydet</button>
-   <button class="btn g s" disabled=${busy||!state} onClick=${test}>Kayıtlı bağlantıyı dene</button>
+   <button class="btn g s" disabled=${busy||!state} onClick=${test}>Yanıtı dene · API kullanımı</button>
    ${info?.source==="panel"&&html`<button class="btn g s" disabled=${busy} onClick=${()=>{if(confirm("Paneldeki anahtar kaldırılsın mı? Sunucuda tanımlı OpenAI anahtarı varsa o kullanılacak."))save("")}}>Anahtarı kaldır</button>`}
-  </div><p role="status">${message}</p><${AiLivePanel}/></section>`;
+  </div><p role="status">${message}</p><${GopilotPolicy} key=${info?.updated||info?.last4||"initial"}/><${AiLivePanel}/></section>`;
 }
 function AdminCosts({toast}){
  const currentMonth=new Date().toLocaleDateString("sv-SE",{timeZone:"Europe/Istanbul"}).slice(0,7);
