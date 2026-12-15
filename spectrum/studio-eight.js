@@ -167,7 +167,7 @@ const examples=[
  ["studioChat","Sohbet","Önce sayfayı tarif et.","Sohbette kime ulaşmak istediğini anlat. Önerilen taslağı incele, sonra aynı konuşmada başlığı veya sayfa akışını değiştir.","Lūmera için tek ürünlü bir bakım sitesi tasarla.","Serumu öne çıkaralım. Sayfanın başında ürün görseli, kısa bir açıklama ve inceleme düğmesi olsun."],
  ["studioDesign","Tasarım","Renkleri sahnede dene.","Bir şablon seç, metnini düzenle ve sonucu önizlemede gör. Lūmera için bir renk seç."],
  ["studioCode","Kod Ajanı","Değişiklikleri incele.","Yönetici yetkisi ve GitHub bağlantısıyla Kod Ajanı görevi ayrı bir dalda hazırlar. Değişiklik isteğini (PR) ve test sonuçlarını inceleyebilirsin.","Mobil görünümde ürün görselini başlığın altına taşı.","lumera / mobil-duzen"],
- ["mic","Dot","Ellerin doluyken de ilerle.","Dot’a yazarak soru sor veya desteklenen cihazlarda mikrofon izni verip konuş. Dot’tan uygulama içinde bir sayfayı açmasını iste.","Bağlantılar sayfasını aç.","Bağlantılar"],
+ ["mic","Oti","Yaz veya konuş.","Oti’den bir sayfayı açmasını iste. Yazarak devam edebilir veya mikrofon izni verip konuşabilirsin.","Bağlantılar sayfasını aç.","Bağlantılar"],
  ["plug","Bağlantılar","Erişim izinlerini yönet.","GitHub ve Google hizmetlerinin bağlantı durumunu incele. Google ile oturum açmak Gmail okuma izni vermez. İhtiyacın olan hizmet için ayrıca izin ver.","Google ile giriş","Gmail okuma izni"],
  ["globe","Web","Kaynakları karşılaştır.","Web panelinde ara, geniş ekranda iki sayfayı yan yana aç ve seçtiğin metni asistana sor. Kullanım iznin olan görselleri oturum açarak Depo’ya kaydet.","Ambalaj örnekleri","Renk araştırması"]
 ];
@@ -226,7 +226,7 @@ function Landing({enter,signIn,track}){
    </header>
    <section class="gm8-wrap gm8-hero" aria-labelledby="gm8-heading">
     <div class="gm8-copy">
-     <div class="gm8-kicker"><i></i> Gitmapp Studio 8.3</div>
+     <div class="gm8-kicker"><i></i> Gitmapp Studio</div>
      <h1 id="gm8-heading">Fikrini yaz.<br/><em>Ürüne dönüştür.</em></h1>
      <p>Uygulamanı, web siteni veya oyununu Türkçe anlat. Oti ile birlikte tasarla, kodu incele ve hazır olduğunda yayınla.</p>
      <div class="gm8-actions">
