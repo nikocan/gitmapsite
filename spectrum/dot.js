@@ -383,6 +383,13 @@
             history.replaceState(null, "", "#" + hash.split("?")[0] + (params.size ? "?" + params : ""));
             openStage("mail", { action: "yenile" });
           }
+          const task=params.get("otiTask");
+          if(task && /^[a-f0-9-]{32,36}$/.test(task)){
+            setReminder("task:"+task);setMinimized(false);setOpen(true);
+            params.delete("otiTask");
+            history.replaceState(null,"","#"+hash.split("?")[0]+(params.size?"?"+params:""));
+            return;
+          }
           const id = params.get("dot");
           if (!id || !/^[A-Za-z0-9_-]{8,128}$/.test(id)) return;
           trigger.current = null;
@@ -394,12 +401,20 @@
         };
         addEventListener("gm:dot-open", reveal);
         addEventListener("gm:dot-stage", openStageEv);
+        const pushClick=e=>{
+          if(e.data?.type!=="oti-open" || !/^#ana\?(otiTask|dot)=[a-zA-Z0-9_-]{8,128}$/.test(e.data.hash))return;
+          const params=new URLSearchParams(e.data.hash.split("?")[1]);
+          setReminder(params.has("otiTask")?"task:"+params.get("otiTask"):params.get("dot"));
+          setMinimized(false);setOpen(true);
+        };
+        navigator.serviceWorker?.addEventListener?.("message",pushClick);
         addEventListener("hashchange", fromNotification);
         addEventListener("keydown", onAltShortcut);
         fromNotification();
         return () => {
           removeEventListener("gm:dot-open", reveal);
           removeEventListener("gm:dot-stage", openStageEv);
+          navigator.serviceWorker?.removeEventListener?.("message",pushClick);
           removeEventListener("hashchange", fromNotification);
           removeEventListener("keydown", onAltShortcut);
         };
@@ -1256,7 +1271,7 @@
         if (!remindersOpen || !pushAvailable || pushSetup || !endpoint) return;
         const controller = new AbortController();
         const prepare = async () => {
-          const registration = await navigator.serviceWorker.ready;
+          const registration = await Promise.race([navigator.serviceWorker.ready,new Promise((_,reject)=>setTimeout(()=>reject(new Error("Bildirim servisi henüz hazır değil. Tekrar dene.")),8000))]);
           if (controller.signal.aborted) return;
           const subscription = await registration.pushManager.getSubscription();
           const endpointQuery = subscription ? "?endpoint=" + encodeURIComponent(subscription.endpoint) : "";
@@ -1275,7 +1290,10 @@
       useEffect(() => {
         if (!reminder) return;
         setRemindersOpen(true);
-        const scheduled = snapshot?.reminders.find(item => item.id === reminder);
+        if(reminder.startsWith("task:")){
+          setRail(false);setFocusTask(reminder.slice(5));clearReminder();return;
+        }
+        const scheduled = snapshot?.reminders?.find(item => item.id === reminder);
         if (scheduled) {
           if (scheduled.project && scheduled.project !== project && projects?.some(item => item.id === scheduled.project)) {
             setProject(scheduled.project);
@@ -2730,6 +2748,9 @@
           showService();
           return;
         }
+        if(endpoint && !intent && /^(?:oti[ ,]+)?(?:görevlerim[i]?|görev takibi|bildirimlerim[i]?|hatırlatmalarım[ı]?)(?: aç| göster)?[.!?]*$/iu.test(text)){
+          setDraft("");setRail(false);setRemindersOpen(true);return;
+        }
         if (!fromSpeech && intent==="image") return submitImage(text);
         if (!fromSpeech && intent==="web") {
           setDraft("");setIntent("");return runWebSearch(text);
@@ -2802,6 +2823,7 @@
             }
             if(canonical.scope!==window.__gmConversation?.scope)return;
             if (canonical.scope === window.__gmConversation?.scope) mergeMessages(sharedMessages(canonical));
+            if(result?.status==="queued")setNotice("İsteğin bu projenin sırasına eklendi. Sıradaki adım Stüdyo açıkken başlar.");
             setDraft(value => value.trim() === text ? "" : value);
           });
           return;
@@ -3088,6 +3110,52 @@
           setNotice(res?.message || `“${tpl.name}” şablonu Stüdyo’da açıldı.`);
           setMinimized?.(true);
         }
+      };
+      const [follow,setFollow]=useState(null),[followError,setFollowError]=useState(""),[focusTask,setFocusTask]=useState("");
+      const [memo,setMemo]=useState(null),[daily,setDaily]=useState("");
+      const followSeq=useRef(0);
+      const refreshFollow=async()=>{
+        const seq=++followSeq.current;
+        try{
+          const data=await api("GET","/api/oti/follow",undefined,lifetime.current?.signal);
+          if(seq===followSeq.current && Array.isArray(data?.items)){setFollow(data);setFollowError("")}
+        }catch(e){if(seq===followSeq.current && e.name!=="AbortError")setFollowError("Görevler alınamadı. Tekrar dene.")}
+      };
+      useEffect(()=>{
+        setMemo(null);setFollow(null);setDaily("");setFollowError("");
+      },[user?.id,endpoint]);
+      useEffect(()=>{
+        if(!endpoint||!user?.id)return;
+        const visible=()=>{if(!document.hidden)refreshFollow()};
+        visible();
+        const interval=setInterval(visible,remindersOpen?10000:60000);
+        document.addEventListener("visibilitychange",visible);
+        return ()=>{followSeq.current++;clearInterval(interval);document.removeEventListener("visibilitychange",visible)};
+      },[user?.id,endpoint,remindersOpen]);
+      useEffect(()=>{
+        if(!remindersOpen||!focusTask||!follow)return;
+        const row=document.getElementById("oti-task-"+focusTask);
+        if(row){row.scrollIntoView({block:"nearest"});row.focus({preventScroll:true});setFocusTask("")}
+      },[remindersOpen,focusTask,follow]);
+      const unread=follow?.items?.filter(item=>!item.seen).length||0;
+      const saveFollow=(value,msg)=>action("follow",async()=>{
+        if(value.memo && window.GM_CONVERSATION_TOOLS?.hasCredentials(value.memo))throw new Error("Tercih alanına parola veya anahtar yazma.");
+        await api("PUT","/api/oti/follow",value,lifetime.current?.signal);
+        await refreshFollow();setNotice(msg);
+        if("memo" in value)setMemo(null);
+        if("daily" in value)setDaily("");
+      });
+      const readUpdate=item=>action("follow",async()=>{
+        await api("POST","/api/oti/follow/"+encodeURIComponent(item.id)+"/seen",{},lifetime.current?.signal);
+        await refreshFollow();
+      });
+      const showJob=async item=>{
+        if(await studioBridge.openJob?.(item.ref || item.id)){setRemindersOpen(false);setMinimized?.(true)}
+        else setFollowError("Bu cihazda bağlı proje bulunamadı. Çalışmalarım bölümünden projeyi açabilirsin.");
+      };
+      const setSummary=()=>{
+        const [h,m]=(daily||"09:00").split(":").map(Number);
+        saveFollow({daily:(h*60+m+new Date().getTimezoneOffset()+1440)%1440},"Günlük özet saatin kaydedildi.");
       };
       const subscribe = () => action("push", async () => {
         if (!pushAvailable) throw new Error(device.ios ? "iPhone’da Gitmapp’i ana ekrana ekleyip oradan aç." : "Bu tarayıcı telefon bildirimlerini desteklemiyor.");
@@ -3482,7 +3550,7 @@
       const phase=pending==="image"?"Görsel oluşturuluyor":webState.loading?"Web araştırılıyor":studio?.busy?flow?.status||"Stüdyo çalışıyor":live?.status||phaseLabel;
       const outputAudio = html`<audio key="oti-output" data-oti-output="true" ref=${audio} autoPlay playsInline></audio>`;
       if (minimized) {
-        const badgeCount = (proposal ? 1 : 0) + Math.max(activeWorkCount,workingNow?1:0);
+        const badgeCount = unread + (proposal ? 1 : 0) + Math.max(activeWorkCount,workingNow?1:0);
         return html`<${React.Fragment}>${outputAudio}<div class="gm-dot-orb-wrap gm-aurora-orb-wrap" data-oti-working=${workingNow}>
           <button type="button" class="gm-dot-mini-orb gm-aurora-mini" data-mood=${mood} aria-label=${`${assistantName} asistanı büyüt · ${phaseLabel}${callActive && !muted ? " · Mikrofon açık" : ""}`} title=${`${assistantName} · ${phaseLabel}`}
             style=${orbPos?{right:"min("+orbPos.right+"px,calc(100% - 64px))",bottom:"min("+orbPos.bottom+"px,calc(var(--app-h) - 64px))"}:undefined}
@@ -3535,7 +3603,7 @@
           <label><${Icon} n="search" s=${18}/><input type="search" aria-label="Sohbet ve proje ara" placeholder="Ara" value=${filter} onInput=${e=>setFilter(e.target.value)}/></label>
           <div class="oti-rail-list">
             ${!filter&&html`<button type="button" aria-current="page" onClick=${()=>{setCanvasOpen(false);fold()}}><${DotMark} size=${23}/>Oti</button>
-              ${[["layers","Çalışmalarım",()=>go("uygulamalarim")],["globe","Haberler",()=>go("gunluk")],["edit","Notlar",()=>{fold();openCanvasSection("notes")}],["mail","Posta",()=>go("posta")],...(stageApi?[["kanban","Sunumlar",()=>{fold();stageApi.openStage("sunum")}]]:[]),["link","Bağlantılar",()=>{fold();showService()}],["sliders","Özelleştir",()=>{fold();setMenu("colors")}]].map(([icon,name,fn])=>html`<button type="button" key=${name} onClick=${fn}><${Icon} n=${icon} s=${20}/>${name}</button>`)}`}
+              ${[...(endpoint?[["bell","Görevlerim"+(unread?" · "+unread:""),()=>{setRail(false);setRemindersOpen(true)}]]:[]),["layers","Çalışmalarım",()=>go("uygulamalarim")],["globe","Haberler",()=>go("gunluk")],["edit","Notlar",()=>{fold();openCanvasSection("notes")}],["mail","Posta",()=>go("posta")],...(stageApi?[["kanban","Sunumlar",()=>{fold();stageApi.openStage("sunum")}]]:[]),["link","Bağlantılar",()=>{fold();showService()}],["sliders","Özelleştir",()=>{fold();setMenu("colors")}]].map(([icon,name,fn])=>html`<button type="button" key=${name} onClick=${fn}><${Icon} n=${icon} s=${20}/>${name}</button>`)}`}
             <h3>${filter?"Sonuçlar":"Son sohbetler ve projeler"}</h3>
             ${history.length ? history.map(item=>html`<button type="button" key=${item.key} aria-current=${item.active?"true":undefined} onClick=${async()=>{if(await studioBridge.openHistory(item.key)){fold();setFilter("");setMinimized?.(true)}}}>
               <span>${item.name}</span>${item.unread && html`<i aria-label="Okunmadı" role="img"></i>`}</button>`) : html`<p>${filter?"Sonuç bulunamadı.":"İlk sohbetin burada görünecek."}</p>`}
@@ -3919,7 +3987,7 @@
                       ${stageApi && html`<hr/>`}
                       ${stageApi && menuItem("mail", "Mail", () => stageApi.openStage("mail"))}
                       ${stageApi && menuItem("layers", isGit ? "Yönetim Sahnesi" : "3B Sunum Sahnesi", () => stageApi.openStage("sunum"))}
-                      ${endpoint && menuItem("bell", "Hatırlatmalar", () => setRemindersOpen(true), { hint: snapshot?.reminders?.length ? String(snapshot.reminders.length) : "" })}
+                      ${endpoint && menuItem("bell", "Görevlerim ve hatırlatmalar", () => setRemindersOpen(true), { hint: snapshot?.reminders?.length ? String(snapshot.reminders.length) : "" })}
                     </div>`}
                   </div>
                   <span class="gm-dot-spacer" aria-hidden="true"></span>
@@ -4150,20 +4218,49 @@
             ${Array.isArray(t.feat) && t.feat.length > 0 && html`<div class="gm-dot-tpl-feats">${t.feat.slice(0, 3).map(f => html`<span key=${f}>${f}</span>`)}</div>`}
           </article>`)}</div>` : html`<p class="gm-dot-muted">Aramaya uyan şablon bulunamadı.</p>`}
         </section>`}
-        ${remindersOpen && html`<section class="gm-dot-sheet" aria-label="Hatırlatmalar">
-          <header><b>Hatırlatmalar</b><button type="button" class="gm-dot-ib is-sm" aria-label="Hatırlatmaları kapat" onClick=${() => setRemindersOpen(false)}><${Icon} n="x" s=${16}/></button></header>
+        ${remindersOpen && html`<section class="gm-dot-sheet oti-follow" aria-label="Görevlerim">
+          <header><b>Görevlerim</b><button type="button" class="gm-dot-ib is-sm" aria-label="Görevlerimi kapat" onClick=${() => setRemindersOpen(false)}><${Icon} n="x" s=${16}/></button></header>
           <div class="gm-dot-actions">
             <button type="button" class=${"gm-dot-b" + (manual ? " is-on" : "")} onClick=${() => setManual(!manual)} aria-expanded=${manual}><${Icon} n="plus" s=${14}/> Hatırlatma ekle</button>
             <button type="button" class="gm-dot-b" disabled=${pending || pushAvailable && !pushSetup} onClick=${pushSetup?.subscribed ? unsubscribe : subscribe}>
               <${Icon} n="bell" s=${14}/> ${pushSetup?.subscribed ? "Telefon bildirimlerini kapat" : pushAvailable && !pushSetup ? "Bildirim hazırlanıyor…" : "Telefon bildirimlerini aç"}
             </button>
           </div>
+          ${!pushAvailable&&html`<small>${device.ios?"Bildirimler için Gitmapp’i Ana Ekran’a ekleyip simgesinden aç.":"Bu tarayıcıda telefon bildirimi kullanılamıyor. Sonuçları burada görebilirsin."}</small>`}
+          ${(followError||error||notice)&&html`<p role="status">${followError||error||notice} ${followError&&html`<button type="button" class="gm-dot-b" onClick=${refreshFollow}>Yenile</button>`}</p>`}
+          ${follow&&html`<div class="oti-track">
+            <div><strong>Arka planda takip</strong><small>${follow.enabled?"Sunucuya ulaşan işler uygulama kapansa da izlenir.":"Yeni görev bildirimleri ve günlük özet duraklatıldı."}</small></div>
+            <button type="button" role="switch" aria-label="Arka planda takip" aria-checked=${follow.enabled} disabled=${pending} onClick=${()=>saveFollow({enabled:!follow.enabled},follow.enabled?"Takip duraklatıldı.":"Takip açık.")}></button>
+          </div>
+          <details class="oti-prefs"><summary><${Icon} n="clock" s=${18}/>Günlük özet ${follow.daily!=null?" · "+new Date(follow.due).toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"}):" · Kapalı"}</summary>
+            <small>Son 24 saatin görev özeti her gün seçtiğin saatte hazırlanır.</small>
+            <div class="gm-dot-actions"><input type="time" class="gm-dot-field" aria-label="Günlük özet saati" value=${daily||(follow.due?new Date(follow.due).toTimeString().slice(0,5):"09:00")} onInput=${e=>setDaily(e.target.value)}/>
+            <button type="button" class="gm-dot-b" disabled=${pending||!follow.enabled} onClick=${setSummary}>Saati kaydet</button>
+            ${follow.daily!=null&&html`<button type="button" class="gm-dot-b" disabled=${pending} onClick=${()=>saveFollow({daily:null},"Günlük özet kapatıldı.")}>Özeti kapat</button>`}</div>
+          </details>
+          <details class="oti-prefs"><summary><${Icon} n="edit" s=${18}/>Oti’nin hatırlayacağı tercih</summary>
+            <small>Yazılı ve sesli sohbetlerinde kullanılır. Parola veya gizli bilgi yazma.</small>
+            <textarea class="gm-dot-field" aria-label="Sohbet tercihim" rows="2" maxlength="400" value=${memo??follow.memo??""} placeholder="Önce sonucu söyle, ardından adımları özetle." onInput=${e=>setMemo(e.target.value)}></textarea>
+            <div class="gm-dot-actions"><button type="button" class="gm-dot-b" disabled=${pending||memo===null} onClick=${()=>saveFollow({memo},"Tercihin güncellendi.")}>Tercihi kaydet</button>
+            ${follow.memo&&html`<button class="gm-dot-b" type="button" disabled=${pending} onClick=${()=>saveFollow({memo:""},"Tercihin silindi.")}>Unut</button>`}</div>
+          </details>
+          <h3>Görev akışı</h3>
+          ${follow.running?.map(item=>html`<div class="oti-track" key=${item.id}><${Icon} n="layers" s=${18}/><div><strong>${item.title||"Stüdyo"}</strong><small>Çalışıyor · ${date.format(item.at)}</small></div><button type="button" class="gm-dot-b" onClick=${()=>showJob(item)}>Aç</button>
+            <button class="gm-dot-b" type="button" disabled=${pending} onClick=${()=>action("stop",async()=>{await api("POST","/api/ai/jobs/"+encodeURIComponent(item.id)+"/cancel",{});setNotice("İşin son durumu kontrol ediliyor.");await refreshFollow()})}>Durdur</button></div>`)}
+          ${!follow.items.length&&!follow.running?.length&&html`<small>Bir çalışma tamamlandığında veya yardım gerektiğinde burada göreceksin.</small>`}
+          ${follow.items.map(item=>html`<article key=${item.id} id=${"oti-task-"+item.id} tabindex="-1" class="oti-track" data-new=${!item.seen}>
+            <${Icon} n=${item.source==="studio"?"layers":item.source==="agent"?"code":"bell"} s=${18}/>
+            <div><strong>${item.title||item.status}</strong><small>${item.summary||item.status} · ${date.format(item.at)}</small></div>
+            ${item.source==="studio"&&html`<button class="gm-dot-b" type="button" onClick=${()=>showJob(item)}>Aç</button>`}
+            ${!item.seen&&html`<button class="gm-dot-ib" type="button" disabled=${pending} aria-label="Okundu işaretle" onClick=${()=>readUpdate(item)}><${Icon} n="check" s=${18}/></button>`}
+          </article>`)}`}
+          <h3>Hatırlatmalar</h3>
           ${manual && html`<form class="gm-dot-reminder" onSubmit=${saveReminder}>
             <input class="gm-dot-field" aria-label="Hatırlatma metni" placeholder="Ne hatırlatayım?" minlength="2" maxlength="240" required value=${title} onInput=${event => setTitle(event.target.value)}/>
             <input class="gm-dot-field" type="datetime-local" aria-label="Hatırlatma tarihi ve saati" required value=${when} onInput=${event => setWhen(event.target.value)}/>
             <button class="gm-dot-b is-pri" disabled=${pending}>Kaydet</button>
           </form>`}
-          ${snapshot?.reminders.length ? html`<ul class="gm-dot-reminders">${snapshot.reminders.map(item => html`<li key=${item.id} id=${"dot-reminder-" + item.id} tabindex="-1" class=${item.state === "due" ? "is-due" : ""}>
+          ${snapshot?.reminders?.length ? html`<ul class="gm-dot-reminders">${snapshot.reminders.map(item => html`<li key=${item.id} id=${"dot-reminder-" + item.id} tabindex="-1" class=${item.state === "due" ? "is-due" : ""}>
             <${Icon} n=${item.state === "due" ? "bell" : "clock"} s=${15}/>
             <div><b>${item.title}</b><small>${date.format(item.due)}${item.projectTitle ? " · " + item.projectTitle : ""}${item.state === "due" ? " · Zamanı geldi" : ""}</small></div>
             <button type="button" class="gm-dot-ib is-sm" disabled=${pending} aria-label=${"Hatırlatmayı kaldır · " + item.title} onClick=${() => removeReminder(item)}><${Icon} n="trash" s=${15}/></button>
