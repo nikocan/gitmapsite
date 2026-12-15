@@ -1,3 +1,4 @@
+import { registerOtiFollow } from "./oti-follow.mjs";
 import { CAPS, MODES } from "./fleet-perms.mjs";
 import { createHash, randomUUID } from "node:crypto";
 import { newPushKey, pushSubscription, sendDotPush } from "./dot-push.mjs";
@@ -337,7 +338,7 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
   allowLocal = false, clock = Date.now, fetchImpl = fetch, interval = 10000,
   capabilities = null, onReminderDue = null, getInventorySummary = null, onSlaSweep = null, slaInterval = 15 * 60 * 1000,
   getFleetAgentSummary = null, listFleetAgents = null,
-  userPrefix = "", ownApp = null, ghApi = null, ttsAvailable = null }) {
+  userPrefix = "", reconcileJob = null, ownApp = null, ghApi = null, ttsAvailable = null }) {
   const q = sql => db.prepare(sql);
   const safeAll = (sql, ...args) => { try { return q(sql).all(...args); } catch { return []; } };
   const safeGet = (sql, ...args) => { try { return q(sql).get(...args); } catch { return null; } };
@@ -406,6 +407,8 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
     const message = safe ? error.message : "OpenAI ses hizmetine ulaşılamadı. Biraz sonra tekrar dene.";
     return voiceQuota.makeError(status, message, { userId, res, quota, code, scope: "provider", retryable, retryAfter });
   };
+  const follow = userPrefix && registerOtiFollow({ db, route, need, clock, encKey, decKey,
+    pushKey:pushKeySync, fetchImpl, isAdmin, reconcileJob });
   const chatReplies = new Map();
   const tx = fn => {
     db.exec("BEGIN IMMEDIATE");
@@ -766,6 +769,7 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
           };
         }
         const timing = dotTime(zoneOf(body.zone), clock());
+        if (follow) sysContext.otiFollow = follow.context(user);
         const systemPrompt = buildDotSovereignPrompt({
           channel: "text",
           timing,
@@ -899,6 +903,7 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
         }
       }
       const pid = threadKey(project, body.studio, body.conversation);
+      if (follow) sysContext.otiFollow = follow.context(user);
       const session = realtimeDot({ ...context, sysContext });
       session.audio.output.voice = openAIRealtimeVoice(body.voice || session.audio.output.voice);
       try {
@@ -1221,6 +1226,7 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
           try { onReminderDue(rem); } catch { }
         }
       }
+      if (follow) await follow.tick(now);
       const jobs = q(`SELECT j.*,d.keys,u.email,u.email_verified,r.due FROM dot_push_queue j
         JOIN dot_push_devices d ON d.endpoint=j.endpoint AND d.user_id=j.user_id JOIN users u ON u.id=j.user_id
         JOIN dot_reminders r ON r.user_id=j.user_id AND r.project_id=j.project_id AND r.id=j.id
@@ -1232,7 +1238,7 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
           .run(now + 60000, ...args, now);
         if (!claim.changes) return;
         const retire = () => q("DELETE FROM dot_push_queue" + where).run(...args);
-        const needsAdminPush = !userPrefix || (Boolean(job.project_id) && !String(job.project_id).startsWith("studio:"));
+        const needsAdminPush = !userPrefix || (Boolean(job.project_id) && !/^(?:studio|conversation):[a-f0-9]{64}$/.test(job.project_id));
         if ((needsAdminPush && !isAdmin(job)) || job.due <= now - 86400000) return retire();
         let status;
         try {
@@ -1247,5 +1253,5 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
     } finally { polling = false; }
   }
   if (interval > 0) setInterval(() => tick().catch(() => console.warn("Dot: arka plan işlemi yeniden denenecek")), interval).unref();
-  return { tick };
+  return { tick, followContext: follow ? follow.context : null };
 }
