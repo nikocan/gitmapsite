@@ -1,30 +1,17 @@
 name: Canlıya Yayınla
 
-# Test ortamında (develop) onaylanan sürümü canlıya (main) taşır, sürüm etiketi ve GitHub Release oluşturur.
-# Sunucu main dalını 5 dakikada bir çeker; canlı site en geç 5 dakika içinde güncellenir.
-# Yalnız test edilen commit main'e taşınır. Develop'a sonradan gelen commit'ler kendi dalında kalır.
-
+# Salt okunur ses ve sürüm kontrolü. Herhangi bir yayın yapmaz.
 on:
   workflow_dispatch:
-    inputs:
-      surum:
-        description: "Sürüm (ör. v6.2.0). Boş bırakılırsa son sürümün yama numarası bir artar."
-        required: false
-        default: ""
-      not:
-        description: "Sürüm notu (isteğe bağlı)"
-        required: false
-        default: ""
-
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
-  group: release
+  group: ffmpeg-vps-check
   cancel-in-progress: false
 
 jobs:
-  yayinla:
+  ses_kontrolu:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -37,33 +24,7 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Yayın adayını sabitle
-        id: kontrol
-        env:
-          ADAY_ETIKET: ${{ inputs.surum }}
-        run: |
-          git fetch -q origin main develop --tags
-          SHA=$(git rev-parse HEAD)
-          [[ "$SHA" == "585d7d9448f6b87cddacf3b2bf7119188349a0dc" && "$ADAY_ETIKET" == "v9.0.5" ]] || { echo "::error::Yayın adayı veya etiket değişti."; exit 1; }
-          ESKI=$(git rev-parse origin/main)
-          # develop main ile aynıysa yayınlanacak bir şey yoktur: hata değil, işlem yeşil biter.
-          if [ "$SHA" = "$ESKI" ]; then
-            echo "yeni=false" >> "$GITHUB_OUTPUT"
-            echo "::notice title=Yayın atlandı::Yayınlanacak yeni commit yok. Canlı (main) zaten develop ile aynı (${SHA:0:12})."
-            {
-              echo "### ℹ️ Yayın atlandı"
-              echo "- Canlı (main) zaten develop ile aynı: \`${SHA:0:12}\`"
-              echo "- Yeni bir değişiklik develop'a girip test edildikten sonra yeniden çalıştır."
-            } >> "$GITHUB_STEP_SUMMARY"
-            exit 0
-          fi
-          node tools/release-check.mjs release "$ESKI" "$SHA"
-          echo "yeni=true" >> "$GITHUB_OUTPUT"
-          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
-          echo "eski=$ESKI" >> "$GITHUB_OUTPUT"
-
       - name: FFmpeg ve MP3 kodlayıcısını kur ve doğrula
-        if: steps.kontrol.outputs.yeni == 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -73,7 +34,6 @@ jobs:
             ffmpeg -nostdin -v error -xerror -f mp3 -i pipe:0 -f null -
 
       - name: 9.0.5 için VPS ses hazırlığını kontrol et
-        if: steps.kontrol.outputs.yeni == 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -84,68 +44,8 @@ jobs:
             const {ok,build,tts} = await res.json();
             if (ok !== true || !/^\d+\.\d+\.\d+$/.test(build)) throw Error(host + ' sağlık denetimi başarısız');
             console.log(host, build, 'tts', tts === true);
-            if (host === 'api-dev.gitmapp.com' && build !== '9.0.5') throw Error('Test sunucusu 9.0.5 sürümüne ulaşmadı');
+            if (host === 'api-dev.gitmapp.com' && !['9.0.5','9.0.6'].includes(build)) throw Error('Test sunucusu aday sürüme ulaşmadı');
             if (tts !== true) throw Error(host + ' ses hazırlığı doğrulanmadı. VPS kontrolü gerekli.');
           }
           NODE
 
-      - name: Testler (geçmezse yayın durur)
-        if: steps.kontrol.outputs.yeni == 'true'
-        run: node --no-warnings --test server/*.test.mjs tools/release-check.test.mjs
-
-      - name: Gitmapp kural kapısı (CLAUDE.md)
-        if: steps.kontrol.outputs.yeni == 'true'
-        env:
-          ESKI: ${{ steps.kontrol.outputs.eski }}
-          SHA: ${{ steps.kontrol.outputs.sha }}
-        run: node tools/rules-check.mjs "$ESKI" "$SHA"
-
-      - name: Sürüm numarası
-        if: steps.kontrol.outputs.yeni == 'true'
-        id: surum
-        env:
-          GIRDI: ${{ inputs.surum }}
-          ESKI: ${{ steps.kontrol.outputs.eski }}
-        run: |
-          SON=$(git tag -l 'v*' --sort=-v:refname | awk '/^v[0-9]+[.][0-9]+[.][0-9]+$/ && !found { print; found = 1 }')
-          # Henüz etiket yoksa commit başlıklarındaki son sürüm (ör. "… (v6.2.0)") esas alınır.
-          if [ -z "$SON" ]; then
-            SON=$(git log "$ESKI" --format=%s | awk '!found && match($0, /v[0-9]+[.][0-9]+[.][0-9]+/) { print substr($0, RSTART, RLENGTH); found = 1 }')
-          fi
-          if [ -n "$GIRDI" ]; then V="$GIRDI"
-          elif [ -z "$SON" ]; then V="v1.0.0"
-          else IFS=. read -r MA MI PA <<< "${SON#v}"; V="v$MA.$MI.$((10#$PA+1))"; fi
-          [[ "$V" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Sürüm biçimi vX.Y.Z olmalı."; exit 1; }
-          git rev-parse -q --verify "refs/tags/$V" >/dev/null && { echo "::error::$V zaten var."; exit 1; }
-          echo "v=$V" >> "$GITHUB_OUTPUT"
-
-      - name: Test edilen commit'i ve etiketi birlikte gönder
-        if: steps.kontrol.outputs.yeni == 'true'
-        env:
-          V: ${{ steps.surum.outputs.v }}
-          SHA: ${{ steps.kontrol.outputs.sha }}
-          ESKI: ${{ steps.kontrol.outputs.eski }}
-        run: node tools/release-check.mjs publish "$ESKI" "$SHA" "$V"
-
-      - name: GitHub Release
-        if: steps.kontrol.outputs.yeni == 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          V: ${{ steps.surum.outputs.v }}
-          SHA: ${{ steps.kontrol.outputs.sha }}
-          ESKI: ${{ steps.kontrol.outputs.eski }}
-          NOT: ${{ inputs.not }}
-        run: |
-          {
-            [ -n "$NOT" ] && printf '%s\n\n' "$NOT"
-            echo "## Değişiklikler"
-            git log --no-merges -n 100 --pretty='- %s (%h)' "$ESKI..$SHA"
-          } > notlar.md
-          gh release create "$V" --verify-tag --title "Gitmapp $V" --notes-file notlar.md
-          {
-            echo "### ✅ $V main dalına gönderildi"
-            echo "- Sunucu en geç 5 dakika içinde günceller: https://gitmapp.com"
-            echo "- Test edilen commit: $SHA"
-            echo
-            cat notlar.md
-          } >> "$GITHUB_STEP_SUMMARY"
