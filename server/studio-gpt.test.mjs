@@ -20,3 +20,17 @@ test("Eski sağlayıcı anahtarı OpenAI'ye ve OpenAI anahtarı eski adrese gön
   assert.deepEqual(platformConnection({AI_BASE:direct.base+"/",AI_KEY:"direct"}),direct);
   assert.deepEqual(platformConnection({AI_BASE:"http://localhost:9001",AI_KEY:"legacy",OPENAI_API_KEY:"direct"}),direct);
 });
+
+import {catalogIssue} from "./studio-gpt.mjs";
+import {modelPayload} from "./model-policy.mjs";
+test("OpenAI limit hataları yoğunluktan ayrılır, araç kullanan Luna isteği doğru hazırlanır",()=>{
+  for (const code of ["insufficient_quota","credit_balance_exhausted","project_spend_limit_exceeded","organization_usage_limit_exceeded","api_key_spend_limit_exceeded"])
+    assert.match(catalogIssue(429,code),/bakiyesi/);
+  assert.match(catalogIssue(429,"rate_limit_exceeded"),/istek sınırı/);
+  const args={model:"gpt-6-luna",tools:[{type:"function"}],max_tokens:300};
+  const body=modelPayload("openai","https://api.openai.com/v1",args,"high");
+  assert.equal(body.reasoning_effort,"none");
+  assert.equal(body.max_completion_tokens,300);
+  assert.equal(chooseGpt(["gpt-5.2","gpt-5-mini"],"build","site"),"gpt-5-mini");
+  assert.equal(chooseGpt(["gpt-5.2","gpt-5-mini"],"build","app"),"gpt-5.2");
+});

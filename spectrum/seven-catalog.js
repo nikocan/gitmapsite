@@ -791,13 +791,11 @@ function AiCheck({toast}){
  const [r,setR]=useState(null);const [busy,setBusy]=useState(false);
  const run=async()=>{setBusy(true);try{setR(await api("GET","/api/admin/ai-check"))}catch(e){toast(e.message)}setBusy(false)};
  const pill=(ok,t)=>html`<span class=${"aic-p "+(ok?"ok":"bad")}><${Icon} n=${ok?"check":"x"} s=${12} w=${2.4}/> ${t}</span>`;
- return html`<div class="box" style=${{marginBottom:16}}><div style=${{display:"flex",alignItems:"center",gap:10,flexWrap:"wrap"}}><${Tile} n="cpu" g="#a855f7,#a3e635" s=${32}/><div style=${{flex:1}}><b>Yapay zekâ bağlantı testi</b><div style=${{color:"var(--mut)",fontSize:12.5}}>Hostinger AI Router anahtarını, model listesini ve örnek bir üretimi dener.</div></div><button class="btn s" disabled=${busy} onClick=${run}>${busy?"Test ediliyor…":"Testi çalıştır"}</button></div>
+ return html`<div class="box" style=${{marginBottom:16}}><div style=${{display:"flex",alignItems:"center",gap:10,flexWrap:"wrap"}}><${Tile} n="cpu" g="#a855f7,#a3e635" s=${32}/><div style=${{flex:1}}><b>Yapay zekâ bağlantı testi</b><div style=${{color:"var(--mut)",fontSize:12.5}}>OpenAI model erişimini kontrol eder. Örnek yanıt üretmez.</div></div><button class="btn s" disabled=${busy} onClick=${run}>${busy?"Test ediliyor…":"Testi çalıştır"}</button></div>
   ${r&&html`<div class="aic">
    <div><span>Adres</span><b class="mono">${r.base}</b></div><div><span>Anahtar</span><b class="mono">${r.key||"tanımlı değil"}</b></div>
-   <div><span>Model listesi</span>${r.models?pill(r.models.ok,r.models.ok?"çalışıyor":"uç nokta yok ("+(r.models.status||r.models.error)+") · sabit liste kullanılıyor"):"—"}</div>
+   <div><span>Model listesi</span>${r.models?pill(r.models.ok,r.models.ok?"çalışıyor":r.models.error):"—"}</div>
    <div><span>Modeller</span><b style=${{fontSize:12}}>${(r.list||[]).join(", ")||"—"}</b></div>
-   <div><span>Örnek üretim</span>${r.chat?pill(r.chat.ok,r.chat.ok?"çalışıyor · "+r.chat.model+" → “"+r.chat.reply+"”":(r.chat.status||"")+" "+(r.chat.reply||r.chat.error||"")):"—"}</div>
-   ${r.chat&&!r.chat.ok&&(r.chat.status===402||/insufficient|quota|credit/i.test(String(r.chat.reply||r.chat.error||"")))?html`<div class="aic-help bal"><b>Anahtar ve modeller doğru; AI Router bakiyesi bitmiş.</b> Bu yüzden sitede hiçbir üretim çalışmıyor (kullanıcıların Gitmapp kredisi düşmüyor). hPanel → AI Router → Faturalandırma/Krediler bölümünden bakiye yükleyin; yükleme sonrası bu testi tekrar çalıştırın, ayrıca sunucuyu yeniden başlatmaya gerek yok. Bu arada kullanıcılar Hesabım'dan kendi API anahtarlarını bağlayarak devam edebilir.</div>`:r.chat&&!r.chat.ok&&html`<div class="aic-help">Anahtar reddediliyorsa: hPanel → AI Router'dan anahtarı kopyalayın (sk-hstgr- ile başlar), sunucuda <span class="mono">/etc/gitmapp/api.env</span> içindeki <span class="mono">AI_KEY</span> değerini güncelleyip <span class="mono">systemctl restart gitmapp-api</span> çalıştırın. Model adı reddediliyorsa <span class="mono">AI_MODELS=claude-sonnet-5,gpt-5.2</span> gibi doğru adları ekleyin.</div>`}
   </div>`}</div>`;
 }
 

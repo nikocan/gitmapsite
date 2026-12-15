@@ -1,5 +1,21 @@
 # Gitmapsite — Uygulama Dünyası
 
+## Stüdyo bağlantısı ve başlangıç kredisi (8.17.1)
+
+### Nerede
+
+Yönetimde OpenAI bağlantısı ve Ödemeler bölümleri. Sunucuda `server/studio-gpt.mjs`, `server/server.mjs` ve `server/payments.mjs`.
+
+### Ne yapar
+
+Model erişimini kontrol et düğmesi katalog iznini ve desteklenen modelleri kontrol eder. Yanıtı dene ayrıca API kullanır ve içerik gelmezse başarısız sayılır. Sağlık uç noktasındaki `ai` alanı yalnızca yapılandırma varlığını gösterir. Bağlantı hazır sayılmadan önce model listesi ve yanıt ayrı denetlenir. Model listesi boşsa eski listeyi saklamadan yeniden denenebilir. Aynı anda yapılan katalog istekleri hesap bazında birleştirilir. Anahtarlar, ham hata gövdeleri ve kişisel bağlantı bilgileri paylaşılmaz.
+
+Önceki panelde kayıtlı veya ortamdan gelen 100 kredi yeni kayıtlar için 5 olarak yorumlanır. Eski panelin otomatik kaydettiği 100 ile geçmişte elle seçilen 100 ayırt edilemediğinden ikisi de kapsanır. Farklı özel değerler, sıfır ve mevcut bakiyeler korunur. Yönetici bu sürümden sonra 100 dahil yeni bir değer kaydedebilir. Kart ve havale ancak ödeme ayarları hazırsa açılır. Kapalıyken gönderilen talep tahsilat veya yükleme yapmaz.
+
+### Testler
+
+`node --test server/admin.test.mjs server/payments.test.mjs server/studio-gpt.test.mjs server/copilot-routing.test.mjs server/failover.test.mjs`. Sahte sağlayıcı ile boş liste, yenileme, erişim reddi, yanıtsız üretim ve kredi geçişi sınanır.
+
 ## Kişisel asistan ve Oti (v8.15.0)
 
 ### Nerede

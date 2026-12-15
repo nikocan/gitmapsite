@@ -1,3 +1,4 @@
+import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
 import assert from "node:assert/strict";
 import http from "node:http";
@@ -39,7 +40,7 @@ async function fixture(t, extra = {}) {
   const req = async (method, path, body, token, headers = {}) => { const r = await fetch(base + "/api/" + path, { method, headers: { "Content-Type": "application/json", ...(token ? { Authorization: "Bearer " + token } : {}), ...headers }, body: body == null ? undefined : typeof body === "string" ? body : JSON.stringify(body) }); return { status: r.status, ...(await r.json().catch(() => ({}))) }; };
   const admin = (await req("POST", "auth/login", { email: env.ADMIN_EMAIL, password: pw })).token;
   const user = await req("POST", "auth/register", { email: "alici@example.test", password: crypto.randomBytes(12).toString("hex"), name: "Alıcı" });
-  return { req, admin, user, base };
+  return { req, admin, user, base, dbPath: env.DB_PATH };
 }
 const balance = async (req, tok) => (await req("GET", "billing", null, tok)).balance;
 
@@ -125,4 +126,25 @@ test("paket düzenleme: fiyat alt sınırı, gizlenen paket satın alınamaz", a
   const pub = await req("GET", "billing"); assert.deepEqual(pub.packs.map((p) => p.id), ["mini", "p300"]); assert.equal(pub.packs[0].price, 7990);
   await req("POST", "admin/billing/settings", { iban: "TR33 0006 1005 1978 6457 8413 26" }, admin);
   assert.equal((await req("POST", "billing/checkout", { pack: "p100", method: "havale" }, user.token)).status, 404);
+});
+
+test("Eski 100 kredilik ayar yalnız yeni kayıtlarda 5 olur, yönetici sonradan 100 seçebilir", async t => {
+  const { req, admin, user, dbPath } = await fixture(t,{ SIGNUP_CREDITS:"100" });
+  assert.equal(user.user.credits,5);
+  const db = new DatabaseSync(dbPath);
+  try {
+    db.prepare("INSERT OR REPLACE INTO server_settings(k,v) VALUES('billing',?)").run(JSON.stringify({signupCredits:100,refCredits:12,card:false}));
+    db.prepare("UPDATE users SET credits=77 WHERE id=?").run(user.user.id);
+  } finally { db.close(); }
+  const register = async n => (await req("POST","auth/register",{email:"trial"+n+"@example.test",password:crypto.randomBytes(12).toString("hex")})).user.credits;
+  assert.equal((await req("GET","billing")).signupCredits,5);
+  assert.equal(await register(1),5);
+  const before = await req("GET","admin/billing",null,admin);
+  assert.equal(before.settings.refCredits,12);
+  assert.equal(before.settings.card,false);
+  for (const [i, amount] of [0,100,6].entries()) {
+    assert.equal((await req("POST","admin/billing/settings",{signupCredits:amount},admin)).status,200);
+    assert.equal(await register(i+2),amount);
+  }
+  assert.equal(await balance(req,user.token),77);
 });
