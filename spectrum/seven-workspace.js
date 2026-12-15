@@ -1476,7 +1476,12 @@ async function api(method,path,body,signal){
    dispatchEvent(new CustomEvent("gm:admin-session",{detail:r.status}));
   const e=new Error(j.error||("Sunucu hatası ("+r.status+")"));e.status=r.status;if(j.reason)e.reason=j.reason;e.execution=j.execution;
   if(/^\/api\/(?:admin\/)?dot\/(?:voice|live-token)(?:\?|$)/.test(path))Object.assign(e,voiceErrorMetadata(j));
-  throw e}if(path!=="/api/admin/credits"&&t===TOK.get())crEvent(j);return j;
+  throw e}
+ // A quote describes the cost of the next build. It is never a new wallet balance.
+ if(path==="/api/ai/generate/quote")return j;
+ if(path.split("?")[0]==="/api/admin/billing"&&method==="GET"&&!j?.settings?.rates)
+  throw new Error("İşlem tarifesi alınamadı. Sunucu güncellendiğinde tekrar dene.");
+ if(path!=="/api/admin/credits"&&t===TOK.get())crEvent(j);return j;
 }
 function crEvent(j){if(!j||typeof j!=="object")return;const balance=j.remainingCredits??j.credits;if(balance!=null&&isFinite(+balance))dispatchEvent(new CustomEvent("gm:credits",{detail:{credits:+balance,spent:+(j.spent||(j.remainingCredits!=null?j.credits:0)||0)}}))}
 // ---------- v5.11 — Ayarlar: cihazda anında uygulanır, giriş yapılmışsa hesaba da kaydedilir ----------

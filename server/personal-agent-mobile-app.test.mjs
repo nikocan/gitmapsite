@@ -134,6 +134,25 @@ test("personal-agent-mobile-app: bağımsız Oti uygulaması, imzalı APK/iOS pa
   assert.match(html, /toolResponse: \{ tools: \[\], tool_choice: "none" \}/);
 
 
+  // A touch generates pointerup followed by click. Delay the sheet until click
+  // to prevent the same finger from dismissing it or activating another action.
+  const handlers = {}, opened = [];
+  const stub = () => ({style:{},setAttribute(){},appendChild(){},addEventListener(type,fn){handlers[type]=fn;}});
+  const rowScope = vm.createContext({el:stub,openMailDetail:msg=>opened.push(msg.id)});
+  vm.runInContext(html.slice(html.indexOf("  function buildGmailRow("),html.indexOf("  function renderCard(")),rowScope);
+  rowScope.buildGmailRow({id:"test"});
+  const tap = {clientX:20,clientY:40,target:{closest:()=>null}};
+  handlers.pointerdown(tap);
+  handlers.pointerup(tap);
+  assert.deepEqual(opened,[]);
+  handlers.click(tap);
+  assert.deepEqual(opened,["test"]);
+  handlers.pointerdown(tap);
+  handlers.pointermove({...tap,clientX:45});
+  handlers.pointerup(tap);
+  handlers.click(tap);
+  assert.deepEqual(opened,["test"],"Kaydırma ayrıntıları açmamalı");
+
   // Run the generated mobile player against a browser that blocks autoplay.
   const script = html.slice(html.indexOf("  function narrationAccount()"), html.indexOf("  function handleMailAction("));
   let plays = 0, actions, selected = null;

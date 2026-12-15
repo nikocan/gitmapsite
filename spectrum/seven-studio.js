@@ -1062,7 +1062,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   if(it.k==="ask"){if(!API_ON){toast("Soruyu göndermek için sunucuya bağlanmayı bekle.");return}updateDraft("");return askStudio(text,images())}
   if(it.k==="chat"&&!atts.length&&!activeFlow.length){updateDraft("");setSt(s=>({...s,msgs:[...s.msgs,{role:"user",content:text},{role:"assistant",anim:true,content:chatReply(text,!!st.html)}]}));return}
   if(!API_ON)return fromQueue?false:waitForStudioConnection(text,mode,target);
-  if(auth.user&&prefs.provider==="gitmapp"&&auth.user.credits===0&&!Object.values(md.rates||{}).includes(0)){
+  if(auth.user&&prefs.provider==="gitmapp"&&auth.user.credits===0&&["site","app","game"].every(k=>md.rates?.[k]>0)){
    dispatchEvent(new Event("gm:buy"));return false;
   }
   if(!fromQueue&&!escOk.current&&!prefs.autoModel&&prefs.provider==="gitmapp"&&weakModel(curModel,curInfo)&&(!st.html||prefs.mode==="ajan"||text.length>140)){const best=pickModel(primaryModels,"guclu");if(best&&best.id!==curModel){setEsc({text,best:best.id,credits:best.credits});return {ok:true,status:"waiting_approval",message:"Model seçimi Stüdyo'da onayını bekliyor. Üretim henüz başlamadı."}}}

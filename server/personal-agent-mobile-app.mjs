@@ -1342,10 +1342,10 @@ ${assistantChatCss}
       var chunk = remaining.slice(0,limit);
       remaining = remaining.slice(limit).trimStart();
       try {
-        var result = await apiReq("POST", "/api/dot-factory/mobile/" + encodeURIComponent(B.agentId) + "/audio", { text: chunk, provider: account }, controller.signal);
+        var result = await apiReq("POST", "/api/dot-factory/mobile/" + encodeURIComponent(B.agentId) + "/audio", { text: chunk, provider: account, acceptWav: true }, controller.signal);
         if (controller.signal.aborted || state.audioRequest !== controller) return;
-        if (result.mimeType !== "audio/mpeg" || !result.audio) throw new Error("Ses dosyası alınamadı.");
-        var player = state.output = new Audio("data:audio/mpeg;base64," + result.audio);
+        if (!["audio/mpeg", "audio/wav"].includes(result.mimeType) || !result.audio) throw new Error("Ses dosyası alınamadı.");
+        var player = state.output = new Audio("data:" + result.mimeType + ";base64," + result.audio);
         player.onended = function(){ if (state.output === player) { state.output = null; return playNext(); } };
         player.onerror = function(){
           if (state.output === player) { stopLiveVoice(); showToast("Ses oynatılamadı. Metni okuyabilirsin."); }
@@ -1468,12 +1468,15 @@ ${assistantChatCss}
         handleMailAction(msg, "summarize");
       } else {
         row.style.transform = "translate3d(0,0,0)";
-        if (!moved) openMailDetail(msg);
       }
     }
     row.addEventListener("pointerup", endSwipe);
+    // On touch screens the click following pointerup can land on a newly opened backdrop.
+    row.addEventListener("click", function(e){
+      if (!moved && !e.target.closest(".gm-star")) openMailDetail(msg);
+    });
     row.addEventListener("pointercancel", function(){ dragging = false; row.style.transition = ""; row.style.transform = ""; });
-    row.addEventListener("keydown", function(e){ if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openMailDetail(msg); } });
+    row.addEventListener("keydown", function(e){ if (e.target === row && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openMailDetail(msg); } });
 
     wrap.appendChild(row);
     return wrap;
@@ -1842,6 +1845,7 @@ export function registerPersonalAgentMobileApp({
   speakForAgent = null,
   decideApprovalForAgent = null,
   replyAudio = null,
+  mp3Ready = () => true,
   openaiKeys = () => [], realtimeModel = () => undefined, fetchImpl = fetch,
 }) {
   const q = (sql) => db.prepare(sql);
@@ -1852,7 +1856,7 @@ export function registerPersonalAgentMobileApp({
     need(["gitmapp", "openai"].includes(provider), 400, "Sesli görüşme yalnız OpenAI hesabıyla açılır.");
     return provider;
   };
-  const audioForOwner = async (owner, text, provider, voice, res) => {
+  const audioForOwner = async (owner, text, provider, voice, res, wav = false) => {
     const clean = String(text || "").trim();
     need(clean.length > 0 && clean.length <= 6000, 400, "Seslendirilecek metin 1–6000 karakter olmalı.");
     need(typeof replyAudio === "function", 503, "OpenAI seslendirme bağlantısı hazır değil.");
@@ -1863,12 +1867,12 @@ export function registerPersonalAgentMobileApp({
     if (ttsWindows.size > 512) ttsWindows.delete(ttsWindows.keys().next().value);
     let audio;
     try {
-      audio = await replyAudio(owner, clean, { provider, ...(voice ? { voice } : {}), ...(res ? { res } : {}) });
+      audio = await replyAudio(owner, clean, { provider, ...(wav ? { wav } : {}), ...(voice ? { voice } : {}), ...(res ? { res } : {}) });
     } catch (error) {
       const status = [429, 503, 504].includes(error?.code) ? error.code : 502;
       need(false, status, "OpenAI seslendirmesi tamamlanamadı. Metni sohbette okuyabilirsin.");
     }
-    need(audio?.length > 0 && audio.length <= 5_000_000, 502, "OpenAI geçerli bir ses yanıtı döndürmedi.");
+    need(audio?.length > 0 && audio.length <= (wav ? 8_640_044 : 5_000_000), 502, "OpenAI geçerli bir ses yanıtı döndürmedi.");
     return Buffer.from(audio);
   };
   const tokenSecret = String(secret || "gitmapp-mobile-app-secret");
@@ -2369,9 +2373,10 @@ export function registerPersonalAgentMobileApp({
   route("POST", "/api/dot-factory/mobile/:id/audio", async ({ req, user, params, url, body, res }) => {
     const { agent, ownerUser } = resolveAuthorizedAgent(params.id, { req, user, url });
     need(agent.active, 409, "Bu asistan şu an pasif durumda.");
-    const audio = await audioForOwner(ownerUser, body?.text, voiceProvider(body?.provider), body?.voice, res);
+    const wav = body?.acceptWav === true && !mp3Ready();
+    const audio = await audioForOwner(ownerUser, body?.text, voiceProvider(body?.provider), body?.voice, res, wav);
     res?.setHeader?.("Cache-Control", "no-store");
-    return { audio: audio.toString("base64"), mimeType: "audio/mpeg", provider: "openai" };
+    return { audio: audio.toString("base64"), mimeType: wav ? "audio/wav" : "audio/mpeg", provider: "openai" };
   });
 
   route("POST", "/api/dot-factory/mobile/:id/speak", async ({ req, user, params, url, body, res: response }) => {
@@ -2402,8 +2407,9 @@ export function registerPersonalAgentMobileApp({
       // Text must remain usable even when speech is unavailable or rate-limited.
       try {
         response?.setHeader?.("Cache-Control", "no-store");
-        const audio = await audioForOwner(ownerUser, result.reply, voiceProvider(body.provider), body.voice, response);
-        if (audio?.length) { result.audio = audio.toString("base64"); result.mimeType = "audio/mpeg"; }
+        const wav = body.acceptWav === true && !mp3Ready();
+        const audio = await audioForOwner(ownerUser, result.reply, voiceProvider(body.provider), body.voice, response, wav);
+        if (audio?.length) { result.audio = audio.toString("base64"); result.mimeType = wav ? "audio/wav" : "audio/mpeg"; }
       } catch { /* Never leak provider details to a linked device. */ }
     }
     return result;

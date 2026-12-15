@@ -139,8 +139,28 @@ export function readSpeech({ key, userId, text, voice, signal, Socket = WebSocke
   });
 }
 
-export async function synthesizeSpeech({ key, userId, text, voice, res }) {
-  if (!speechReady()) throw unavailable();
+// PCM from Realtime is already signed little-endian 24 kHz mono.
+// Only callers explicitly accepting WAV may skip the MP3 encoder.
+export function waveSpeech(pcm) {
+  if (!Buffer.isBuffer(pcm) || !pcm.length || pcm.length % 2 || pcm.length > LIMIT) throw failure();
+  const header = Buffer.alloc(44);
+  header.write("RIFF", 0);
+  header.writeUInt32LE(36 + pcm.length, 4);
+  header.write("WAVEfmt ", 8);
+  header.writeUInt32LE(16, 16);
+  header.writeUInt16LE(1, 20);
+  header.writeUInt16LE(1, 22);
+  header.writeUInt32LE(FORMAT.rate, 24);
+  header.writeUInt32LE(FORMAT.rate * 2, 28);
+  header.writeUInt16LE(2, 32);
+  header.writeUInt16LE(16, 34);
+  header.write("data", 36);
+  header.writeUInt32LE(pcm.length, 40);
+  return Buffer.concat([header, pcm]);
+}
+
+export async function synthesizeSpeech({ key, userId, text, voice, res, wav = false }) {
+  if (typeof WebSocket !== "function" || (!wav && !speechReady())) throw unavailable();
   const controller = new AbortController();
   const abort = () => controller.abort();
   const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(45000)]);
@@ -148,7 +168,8 @@ export async function synthesizeSpeech({ key, userId, text, voice, res }) {
   res?.once?.("close", abort);
   try {
     const pcm = await readSpeech({ key, userId, text, voice, signal });
-    return await encodeSpeech(pcm, signal);
+    if (signal.aborted) throw cancelled();
+    return wav ? waveSpeech(pcm) : await encodeSpeech(pcm, signal);
   } finally {
     res?.off?.("close", abort);
   }

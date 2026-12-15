@@ -59,7 +59,7 @@ test("API: bağlantıdan element kitaplığı ve beceri içe aktarma", async (t)
   ai.listen(0, "127.0.0.1"); await once(ai, "listening"); t.after(() => ai.close());
 
   const dir = mkdtempSync(join(tmpdir(), "gitmapp-v600-"));
-  const env = { ...process.env, PORT: "0", DB_PATH: join(dir, "db"), SECRET: randomBytes(32).toString("hex"), ADMIN_EMAIL: "y@gitmapp.test", GITHUB_CLIENT_ID: "", GOOGLE_CLIENT_ID: "", ELEMENTS_ALLOW_LOCAL: "1", AI_BASE: "http://127.0.0.1:" + ai.address().port + "/v1", AI_KEY: "k-test-123456789012", AI_MODEL: "gpt-5.4" };
+  const env = { ...process.env, SIGNUP_CREDITS: "50", PORT: "0", DB_PATH: join(dir, "db"), SECRET: randomBytes(32).toString("hex"), ADMIN_EMAIL: "y@gitmapp.test", GITHUB_CLIENT_ID: "", GOOGLE_CLIENT_ID: "", ELEMENTS_ALLOW_LOCAL: "1", AI_BASE: "http://127.0.0.1:" + ai.address().port + "/v1", AI_KEY: "k-test-123456789012", AI_MODEL: "gpt-5.4" };
   const pw = execFileSync(process.execPath, [server, "create-admin"], { env, encoding: "utf8" }).match(/Şifre: (\S+)/)[1];
   const child = spawn(process.execPath, [server], { env, stdio: ["ignore", "pipe", "inherit"] });
   t.after(async () => { if (child.exitCode === null) { const end = once(child, "exit"); child.kill(); await end; } rmSync(dir, { recursive: true, force: true }); });

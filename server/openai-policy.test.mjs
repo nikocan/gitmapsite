@@ -255,3 +255,23 @@ test("Gopilot fiyat önizlemesi, tek kesinti, yönetici tarifesi ve kişisel hes
  assert.equal((await post("ai/copilot",{...question,provider:"openai"})).spent,0);
  assert.equal(await balance(),9);
 });
+
+test("without FFmpeg only an explicit WAV client can start a billable request",async t=>{
+  const f=await fixture(t,{PATH:"/no-encoder"});
+  const health=await f.request("GET","health");
+  assert.equal(health.mp3,false);
+  assert.equal(health.ttsWav,true);
+  const text="İstanbul’da saat iki.";
+  assert.equal((await f.request("POST","ai/tts",{text},f.member.token)).status,503);
+  assert.equal(f.seen.length,0);
+  const r=await f.rawRequest("POST","ai/tts",{text,acceptWav:true,provider:"gitmapp"},f.member.token);
+  assert.equal(r.status,200);
+  assert.equal(r.headers.get("content-type"),"audio/wav");
+  const wav=Buffer.from(await r.arrayBuffer());
+  assert.equal(wav.toString("ascii",0,4),"RIFF");
+  assert.equal(wav.readUInt32LE(24),24000);
+  assert.equal(wav.readUInt32LE(40),wav.length-44);
+  const decoded=execFileSync("ffmpeg",["-v","error","-f","wav","-i","pipe:0","-f","s16le","pipe:1"],{input:wav});
+  assert.deepEqual(decoded,wav.subarray(44));
+  assert.deepEqual(f.seen.map(call=>call.auth),["Bearer "+PLATFORM]);
+});
