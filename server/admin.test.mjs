@@ -1,3 +1,4 @@
+import http from "node:http";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
@@ -233,4 +234,41 @@ test("template token tariffs and estimates are managed by admins and published t
   assert.equal((await save({id:"sofra",estimate:{input:2,output:0}})).status,200);
   assert.deepEqual((await request("GET","settings")).templatePricing,{rates,estimates:{ziyaret:estimate,sofra:{input:2,output:0}}});
   assert.deepEqual((await save({id:"ziyaret",estimate:null})).templatePricing,{rates,estimates:{sofra:{input:2,output:0}}});
+});
+
+test("OpenAI erişim kontrolü üretim yapmaz, boş katalog düzelir, boş yanıt başarı sayılmaz", async t => {
+  let status=401, ids=[], chats=0, listCalls=0;
+  const provider=http.createServer((req,res)=>{
+    res.setHeader("Content-Type","application/json");
+    if(req.url==="/models"){
+      listCalls++;
+      res.statusCode=status;
+      res.end(JSON.stringify(status===200?{data:ids.map(id=>({id}))}:{error:{message:"do-not-print-this",code:"invalid_api_key"}}));
+    }else{
+      chats++;
+      res.end(JSON.stringify({choices:[{message:{content:" "},finish_reason:"length"}]}));
+    }
+  });
+  provider.listen(0,"127.0.0.1");await once(provider,"listening");t.after(()=>provider.close());
+  const {request,admin,member}=await fixture(t,{AI_BASE:"http://127.0.0.1:"+provider.address().port,AI_KEY:"local-only-test-key",OPENAI_API_KEY:""});
+  const check=()=>request("GET","admin/ai-check",null,admin);
+  const rejected=await check();
+  assert.equal(rejected.models.ok,false);
+  assert.match(rejected.models.error,/anahtarı doğrulanamadı/);
+  assert.doesNotMatch(JSON.stringify(rejected),/do-not-print-this|local-only-test-key/);
+  assert.doesNotMatch((await request("GET","ai/models",null,member.token)).error,/do-not-print-this|anahtarı doğrulanamadı/);
+  status=403;
+  assert.match((await check()).models.error,/izin/);
+  status=200;
+  assert.equal((await check()).models.ok,false);
+  ids=["gpt-6-luna","gpt-4o-mini","invalid"];
+  const fresh=await request("GET","ai/models");
+  assert.deepEqual(fresh.platform.map(m=>m.id),["gpt-6-luna","gpt-4o-mini"]);
+  assert.equal((await request("GET","ai/models")).default,"gpt-6-luna");
+  assert.equal(listCalls,5);
+  assert.equal(chats,0);
+  const testResult=await request("POST","admin/ai/test",{target:"primary"},admin);
+  assert.equal(testResult.ok,false);
+  assert.match(testResult.message,/boş yanıt/);
+  assert.equal(chats,1);
 });

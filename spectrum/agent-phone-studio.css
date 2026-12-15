@@ -1512,5 +1512,6 @@
  .aps-studio-grid .gm-mob-screen {max-height:calc(var(--app-h) - 130px)}
  .df-wrap .aps-autopilot-form {display:grid;grid-template-columns:minmax(0,1fr)}
  .aps-autopilot-form input {width:100%;min-width:0;font-size:16px}
+ .aps-studio-grid .aps-tpl-title-row{flex-wrap:wrap}
  .aps-studio-grid :is(.aps-tpl-grid,.aps-palette-grid){grid-template-columns:repeat(auto-fit,minmax(min(135px,100%),1fr))}
 }

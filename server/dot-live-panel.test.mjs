@@ -543,3 +543,60 @@ test("Oti üye sohbetinde yalnız kişisel onayı geri yükler ve reddeder", asy
   assert.match(content(app.view.tree), /Reddedildi/);
   assert.ok(app.calls.every(c => !c.path.startsWith("/api/admin/")));
 });
+
+async function submitOti(app, value) {
+  labelled(app.view.tree, "Oti’ye mesaj").props.onInput({target:{value,style:{},scrollHeight:37}});
+  await app.settle();
+  await withClass(app.view.tree, "gm-dot-composer").props.onSubmit({preventDefault:noop});
+  await app.settle();
+}
+
+test("Oti keeps a refused message for editing", async t => {
+  const fixture = bridgeFixture();
+  fixture.bridge.sendText = async () => false;
+  const app = panelApp(t,{...fixture,multiVoice:false});
+  await app.settle();
+  await submitOti(app,"Önceki çalışma nasıl ilerliyor?");
+  assert.equal(labelled(app.view.tree,"Oti’ye mesaj").props.value,"Önceki çalışma nasıl ilerliyor?");
+  assert.match(content(app.view.tree),/başlatılamadı/);
+});
+
+test("Oti requests a new Studio project only after confirmation", async t => {
+  const fixture = bridgeFixture();
+  const app = panelApp(t,{...fixture,multiVoice:false});
+  await app.settle();
+  await submitOti(app,"Takvim uygulaması oluştur");
+  assert.ok(buttonText(app.view.tree,"Yeni projeyi başlat"));
+  assert.deepEqual(fixture.texts,[]);
+  buttonText(app.view.tree,"Vazgeç").props.onClick();
+  await app.settle();
+  assert.doesNotMatch(content(app.view.tree),/Yeni projeyi başlat/);
+});
+
+test("Oti stop is routed to the active conversation", async t => {
+  const fixture = bridgeFixture();
+  let stopped = 0;
+  Object.assign(fixture.bridge,{busy:true,progress:()=>({canStop:true,status:"Yanıt bekleniyor"}),stop:()=>++stopped});
+  const app = panelApp(t,{...fixture,multiVoice:false});
+  await app.settle();
+  labelled(app.view.tree,"İşlemi durdur").props.onClick();
+  assert.equal(stopped,1);
+});
+
+test("Oti image tool keeps personal account routing and never calls text chat", async t => {
+  const fixture=bridgeFixture();
+  const app=panelApp(t,{...fixture,multiVoice:false,apiOverride:call=>{
+    if(call.path==="/api/media/openai-image")return {images:[{data:"data:image/png;base64,AA=="}]};
+  }});
+  await app.settle();
+  labelled(app.view.tree,"Araçlar").props.onClick();
+  await app.settle();
+  buttonText(app.view.tree,"Görsel üret").props.onClick();
+  await app.settle();
+  await submitOti(app,"Dağların üzerinde gün batımı");
+  const calls = app.calls.filter(call=>call.path==="/api/media/openai-image");
+  assert.equal(calls.length,1);
+  assert.equal(calls[0].body.provider,"openai");
+  assert.deepEqual(fixture.texts,[]);
+  assert.ok(withClass(app.view.tree,"oti-art"));
+});

@@ -139,7 +139,7 @@ test("personal-agent-mobile-app: bağımsız Oti uygulaması, imzalı APK/iOS pa
   let plays = 0, actions, selected = null;
   const requests = [], state = {};
   const mobile = vm.createContext({
-    state, AbortController, B: {agentId:"DA_MOB1",agentName:"Test"},
+    document: { getElementById: () => ({hidden: true}) }, state, AbortController, B: {agentId:"DA_MOB1",agentName:"Test"},
     stopLiveVoice(){ state.audioRequest?.abort(); state.output = null; },
     openSheet(_title, _name, _text, buttons){ actions = buttons; }, closeSheet(){}, showToast(){},
     localStorage: { getItem: () => selected, setItem: (_key, value) => { selected = value; } },
@@ -159,9 +159,17 @@ test("personal-agent-mobile-app: bağımsız Oti uygulaması, imzalı APK/iOS pa
   assert.equal(actions[0].label, "Oynat");
   actions[0].onClick();
   assert.equal(plays,2);
+  assert.equal(requests.length,1, "Oynat aynı MP3 kaydını kullanmalı");
+  selected = "gitmapp";
+  await mobile.speakTextAloud("a".repeat(1199) + "🙂 son");
+  assert.equal(requests[1].body.text.length,1199);
+  selected = "openai";
+  await state.output.onended();
+  assert.equal(requests[2].body.text,"🙂 son");
+  assert.equal(requests[2].body.provider,"gitmapp","Tek okumada hesap değişmemeli");
   selected = "unknown";
   await mobile.speakTextAloud("Geçersiz hesap");
-  assert.equal(requests.length,1);
+  assert.equal(requests.length,3);
 
   // 3) Özel PNG ikon, Android APK, iOS mobileconfig ve Capacitor ZIP üretilir
   const resIcon = makeRes();

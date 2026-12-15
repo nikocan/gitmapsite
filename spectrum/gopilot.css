@@ -1,0 +1,13 @@
+.gp-settings { margin: 1.5rem 0; padding-block: 1.2rem; border-block: 1px solid var(--line, #8884); overflow-wrap: anywhere; }
+.gp-settings fieldset { border: 0; margin: 1.2rem 0 0; padding: 0; min-inline-size: 0; }
+.gp-settings legend { padding: 0; font-weight: 600; }
+.gp-settings .gp-mode { display: inline-flex; align-items: center; gap: .55rem; margin-right: 1rem; min-height: 44px; cursor: pointer; }
+.gp-settings .gp-mode input { margin: 0; width: 17px; height: 17px; }
+.gp-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,220px),1fr)); gap: .9rem; margin: .75rem 0; }
+.gp-grid label { display: grid; min-width: 0; gap: .4rem; font-weight: 500; }
+.gp-grid select { min-width: 0; width: 100%; min-height: 42px; }
+.gp-settings p,.gp-summary p { line-height: 1.5; font-size: .91rem; margin: .55rem 0 .9rem; }
+.gp-settings :focus-visible,.gp-trigger:focus-visible,.gp-summary button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.gp-settings button { min-height: 40px; max-width: 100%; white-space: normal; }
+.gp-trigger.model-choice-button { display: inline-flex; gap: .38rem; align-items: center; min-height: 36px; }
+@media(max-width:480px){.gp-trigger.model-choice-button>svg:first-child {display:none} .gp-grid select {font-size:16px}}
