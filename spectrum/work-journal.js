@@ -54,7 +54,19 @@
       const url = webLink(item?.url);
       if (!url || seen.has(url) || typeof item.title !== "string" || !item.title.trim()) continue;
       seen.add(url);
-      sources.push({ url, title: item.title.trim().slice(0, 180), snippet: String(item.snippet || "").slice(0, 320) });
+      const source = { url, title: item.title.trim().slice(0, 180), snippet: String(item.snippet || "").slice(0, 320) };
+      for (const key of ["imageUrl", "faviconUrl", "discussionUrl"]) {
+        const value = global.GitmappSourceCards?.webUrl(item[key]);
+        if (value) source[key] = value;
+      }
+      if (!source.imageUrl) {
+        const image = global.GitmappSourceCards?.webUrl(item.image || item.thumbnail);
+        if (image) source.imageUrl = image;
+      }
+      if (typeof item.siteName === "string") source.siteName = item.siteName.trim().slice(0, 100);
+      if (typeof item.imageAlt === "string") source.imageAlt = item.imageAlt.trim().slice(0, 200);
+      if (typeof item.publishedAt === "string" && Number.isFinite(Date.parse(item.publishedAt))) source.publishedAt = item.publishedAt;
+      sources.push(source);
       if (sources.length >= limit) break;
     }
     return sources;
@@ -105,7 +117,8 @@
     return rows.slice(-6);
   }
 
-  function makeComponents({ html, Icon }) {
+  function makeComponents({ html, Icon, React = global.React }) {
+    const { SourceCard } = global.GitmappSourceCards.create({ React, html, Icon });
     function WorkJournal({ entries, running, stopped, failed, phase, label, elapsed, context, children }) {
       const rows = journalRows(entries, { running, stopped, failed, phase, label });
       const decisions = designDecisions(entries);
@@ -169,20 +182,17 @@
           const attribution = [...new Set(images.filter(image => webLink(image.sourceUrl) === source.url)
             .flatMap(image => [image.credit, image.license]).filter(value => typeof value === "string" && value.trim())
             .map(value => value.trim().slice(0, 180)).filter(value => value !== source.snippet))].join(" · ");
-          return html`<li key=${source.url}><div>
-            <a href=${source.url} onClick=${event=>{
-              if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
-              event.preventDefault();
-              if(onOpen)onOpen(source);
-              else global.dispatchEvent(new CustomEvent("gm:magic-panel",{detail:{tab:"web",url:source.url}}));
-            }}>${source.title}</a>
-            <small>${new URL(source.url).hostname}</small>
-            ${source.snippet && html`<p>${source.snippet}</p>`}
+          // Only use an image already returned for this precise source URL.
+          const image = images.find(item => webLink(item.sourceUrl) === source.url);
+          const preview = { ...source, imageUrl: source.imageUrl || webLink(image?.thumbnail) || webLink(image?.url) };
+          return html`<li key=${source.url}><${SourceCard} item=${preview} compact=${true} onOpen=${() => {
+            if(onOpen)onOpen(source);
+            else global.dispatchEvent(new CustomEvent("gm:magic-panel",{detail:{tab:"web",url:source.url}}));
+          }}>
             ${attribution && html`<small>${attribution}</small>`}
-          </div>
-          ${onRemove && html`<button type="button" aria-label=${source.title + " kaydını kaldır"} onClick=${() => onRemove(source)}>Kaldır</button>`}
-          ${onSave && html`<button type="button" aria-label=${source.title + (stored ? " kaydedildi" : " kaydet")} disabled=${stored} onClick=${() => onSave(source)}>${stored ? "Kaydedildi" : "Kaydet"}</button>`}
-          </li>`;
+            ${onRemove && html`<button type="button" aria-label=${source.title + " kaydını kaldır"} onClick=${() => onRemove(source)}>Kaldır</button>`}
+            ${onSave && html`<button type="button" aria-label=${source.title + (stored ? " kaydedildi" : " kaydet")} disabled=${stored} onClick=${() => onSave({ ...source, ...(preview.imageUrl ? { imageUrl: preview.imageUrl } : {}) })}>${stored ? "Kaydedildi" : "Kaydet"}</button>`}
+          </${SourceCard}></li>`;
         })}</ul>` : !error && !images.length && html`<p>Bu sorguda kaynak bulunamadı. Daha kısa bir terimle tekrar ara.</p>`}
         ${result.provider && html`<${ToolGuide} entries=${["search"]} summary="Web araştırması nasıl çalışır?"/>`}
       </section>`;

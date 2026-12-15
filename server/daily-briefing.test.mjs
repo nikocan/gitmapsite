@@ -2,8 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { registerDailyBriefing, todayIstanbul } from "./daily-briefing.mjs";
+import { createFeedMedia } from "./feed-media.mjs";
 
-function makeBriefingHarness({ chatgptEnabled = false, gptAccess = null, planCompletion = null, fetcherImpl = null, ghReadImpl = null } = {}) {
+function makeBriefingHarness({ chatgptEnabled = false, gptAccess = null, planCompletion = null, fetcherImpl = null, ghReadImpl = null, mediaGet = null, mediaResolverImpl = null } = {}) {
   const db = new DatabaseSync(":memory:");
   db.exec(`
     CREATE TABLE users (
@@ -64,7 +65,7 @@ function makeBriefingHarness({ chatgptEnabled = false, gptAccess = null, planCom
       return {
         ok: true,
         status: 200,
-        data: { items: [{ full_name: "acme/spatial-ui", language: "JavaScript", description: "3D web spatial cards", stargazers_count: 1450, html_url: "https://github.com/acme/spatial-ui" }] }
+        data: { items: [{ full_name: "acme/spatial-ui", private: false, visibility: "public", language: "JavaScript", description: "3D web spatial cards", stargazers_count: 1450, html_url: "https://github.com/acme/spatial-ui" }] }
       };
     }
     if (p.startsWith("/user/repos")) {
@@ -92,6 +93,10 @@ function makeBriefingHarness({ chatgptEnabled = false, gptAccess = null, planCom
     chatgpt: chatgptEnabled ? { enabled: true, access: gptAccess } : null,
     planCompletion,
     fetcher,
+    mediaResolver: mediaResolverImpl || createFeedMedia({
+      get: mediaGet || (async url => ({ url, status: 404, type: "text/html", buf: Buffer.from("") })),
+      clock: () => nowMs,
+    }),
     clock: () => nowMs
   });
 
@@ -190,4 +195,173 @@ test("Kullanıcı brifingi 401 kapısını korur, ChatGPT Plan ile üretir ve cr
   h.advance(6 * 60 * 1000);
   const refreshed2 = await h.call("POST", "/api/me/daily-briefing/refresh", { user: h.user1(), body: {} });
   assert.equal(refreshed2.ok, true);
+});
+
+const articleMedia = url => ({ url, status: 200, type: "text/html", buf: Buffer.from(`<head>
+  <meta property="og:site_name" content="Example Journal">
+  <meta property="og:image" content="/photos/source.jpg">
+  <meta property="article:published_time" content="2026-12-05T08:00:00Z">
+  <link rel="icon" href="/brand.png"></head>`) });
+
+test("haber yayıncısı, görseli ve tarihi HN tartışma kaynağından ayrı döner", async () => {
+  const h = makeBriefingHarness({ mediaGet: async url => articleMedia(url) });
+  const pub = await h.call("GET", "/api/daily-briefing/public");
+  const item = pub.items.find(value => value.id === "hn-101");
+  assert.equal(item.source, "Hacker News");
+  assert.equal(item.discussionUrl, "https://news.ycombinator.com/item?id=101");
+  assert.equal(item.siteName, "Example Journal");
+  assert.equal(item.domain, "example.com");
+  assert.equal(item.faviconUrl, "https://example.com/brand.png");
+  assert.equal(item.imageUrl, "https://example.com/photos/source.jpg");
+  assert.equal(item.publishedAt, "2026-12-05T08:00:00.000Z");
+  assert.notEqual(item.publishedAt.slice(0, 10), pub.day, "brifing günü haberin yayın tarihi değildir");
+  assert.equal(pub.mediaPending, false);
+});
+
+test("yayıncı önizlemeyi engellese de RSS görseli ve gerçek yayın tarihi korunur", async () => {
+  const h = makeBriefingHarness({
+    ghReadImpl: async () => ({ ok: false }),
+    fetcherImpl: async url => String(url).includes("developer.mozilla.org")
+      ? new Response(`<rss><channel><item><title>Source article</title><link>https://developer.mozilla.org/en-US/blog/source</link>
+        <description>From the source.</description><media:thumbnail url="https://developer.mozilla.org/photo.webp"/>
+        <pubDate>Wed, 02 Dec 2026 10:00:00 GMT</pubDate></item></channel></rss>`, { status: 200 })
+      : new Response("", { status: 503 }),
+  });
+  const pub = await h.call("GET", "/api/daily-briefing/public");
+  assert.equal(pub.items.length, 1);
+  assert.equal(pub.items[0].imageUrl, "https://developer.mozilla.org/photo.webp");
+  assert.equal(pub.items[0].publishedAt, "2026-12-02T10:00:00.000Z");
+  assert.equal(pub.items[0].metadataStatus, "unavailable");
+});
+
+test("kayıtlı eski brifing model çağrısı yapmadan gerçek medya ile zenginleşir", async () => {
+  let calls = 0;
+  const h = makeBriefingHarness({ chatgptEnabled: true, gptAccess: async () => "mock",
+    planCompletion: async () => { calls++; throw new Error("yeniden üretmemeli"); },
+    mediaGet: async url => articleMedia(url),
+  });
+  const source = { title: "Saved article", url: "https://example.com/saved", source: "Hacker News", category: "web", summary: "3 yorum", discussionUrl: "https://news.ycombinator.com/item?id=9" };
+  const stored = { generatedAt: 17, day: "2026-12-12", engine: "chatgpt_plan", techTrends: [{ ...source, impact: "Kaydedilmiş öneri" }], digestItems: [source] };
+  h.db.prepare("INSERT INTO daily_user_briefings(user_id,day,generated_at,engine,briefing_json) VALUES(?,?,?,?,?)")
+    .run("u1", stored.day, stored.generatedAt, stored.engine, JSON.stringify(stored));
+  const current = await h.call("GET", "/api/me/daily-briefing", { user: h.user1() });
+  assert.equal(current.briefing.generatedAt, 17);
+  assert.equal(current.briefing.engine, "chatgpt_plan");
+  assert.equal(current.briefing.techTrends[0].imageUrl, "https://example.com/photos/source.jpg");
+  assert.equal(current.briefing.techTrends[0].impact, "Kaydedilmiş öneri");
+  assert.equal(current.briefing.techTrends[0].discussionUrl, source.discussionUrl);
+  await h.call("GET", "/api/me/daily-briefing/2026-12-12", { user: h.user1() });
+  assert.equal(calls, 0);
+});
+
+test("modelin eklediği haber, yayıncı ve URL doğrulanmış gündem kaynağının yerine geçmez", async () => {
+  const urls = [];
+  const h = makeBriefingHarness({ chatgptEnabled: true, gptAccess: async () => "mock",
+    planCompletion: async () => ({ choices: [{ message: { content: JSON.stringify({ techTrends: [
+      { title: "Invented headline", url: "https://unknown.example/invented", source: "Invented Publisher", impact: "Invented story" },
+      { title: "Changed source title", url: "https://example.com/ai-browser", source: "Fake Publisher", impact: "Oti önerisi" },
+    ] }) } }] }),
+    mediaGet: async url => { urls.push(url); return articleMedia(url); },
+  });
+  const result = await h.call("GET", "/api/me/daily-briefing", { user: h.user1() });
+  assert.equal(result.briefing.techTrends.length, 1);
+  assert.equal(result.briefing.techTrends[0].title, "AI Agents in Browser");
+  assert.equal(result.briefing.techTrends[0].source, "Hacker News");
+  assert.equal(result.briefing.techTrends[0].impact, "Oti önerisi");
+  assert.equal(urls.some(url => url.includes("unknown.example")), false);
+});
+
+test("GitHub erişim hatası gerçek sıfır depo sonucundan ayrılır", async () => {
+  const unavailable = makeBriefingHarness({ ghReadImpl: async () => ({ ok: false, status: 503 }) });
+  const failed = await unavailable.call("GET", "/api/me/daily-briefing", { user: unavailable.user1() });
+  assert.equal(failed.briefing.github.dataAvailable, false);
+  assert.equal(failed.briefing.github.dataStatus, "unavailable");
+  assert.match(failed.briefing.executiveSummary, /verileri şu anda alınamadı/);
+  assert.doesNotMatch(failed.briefing.executiveSummary, /tercihlerinden.*kapalı/);
+  const available = makeBriefingHarness({ ghReadImpl: async (_token, path) => path.startsWith("/user/repos")
+    ? { ok: true, data: [] } : { ok: false } });
+  const zero = await available.call("GET", "/api/me/daily-briefing", { user: available.user1() });
+  assert.equal(zero.briefing.github.dataAvailable, true);
+  assert.equal(zero.briefing.github.dataStatus, "ready");
+  assert.equal(zero.briefing.github.stats.repoCount, 0);
+  assert.match(zero.briefing.executiveSummary, /görüntülenebilen depo bulunmuyor/);
+});
+
+test("anonim GitHub keşfi tokenın gördüğü özel, kurum içi veya belirsiz depoları yayımlamaz", async () => {
+  const queries = [], fetched = [];
+  const h = makeBriefingHarness({
+    ghReadImpl: async (_token, path) => {
+      queries.push(path);
+      return { ok: true, data: { items: [
+        { full_name: "team/public", private: false, visibility: "public", html_url: "https://github.com/team/public", description: "Public source" },
+        { full_name: "team/secret-project", private: true, visibility: "private", html_url: "https://github.com/team/secret-project", description: "Secret detail" },
+        { full_name: "team/internal-project", private: false, visibility: "internal", html_url: "https://github.com/team/internal-project" },
+        { full_name: "team/unverified-project", html_url: "https://github.com/team/unverified-project" },
+      ] } };
+    },
+    mediaGet: async url => { fetched.push(url); return articleMedia(url); },
+  });
+  const result = await h.call("GET", "/api/daily-briefing/public");
+  assert.match(decodeURIComponent(queries[0]), /is:public/);
+  assert.ok(result.items.some(item => item.url === "https://github.com/team/public"));
+  assert.doesNotMatch(JSON.stringify(result), /secret-project|Secret detail|internal-project|unverified-project/);
+  assert.equal(fetched.some(url => /secret-project|internal-project|unverified-project/.test(url)), false);
+  const stored = h.db.prepare("SELECT digest_json FROM daily_global_digest").get().digest_json;
+  assert.doesNotMatch(stored, /secret-project|Secret detail|internal-project|unverified-project/);
+});
+
+test("eski görünürlük kanıtı olmayan genel önbellek anonim yanıt öncesi yenilenir", async () => {
+  const h = makeBriefingHarness();
+  h.db.prepare("INSERT INTO daily_global_digest(day,generated_at,source_count,digest_json) VALUES(?,?,?,?)")
+    .run("2026-12-12", 1, 1, JSON.stringify({ day: "2026-12-12", items: [
+      { id: "gh-team/secret-project", source: "GitHub Trending", title: "Secret title", url: "https://github.com/team/secret-project" },
+    ] }));
+  const result = await h.call("GET", "/api/daily-briefing/public");
+  assert.doesNotMatch(JSON.stringify(result), /Secret title|secret-project/);
+  assert.ok(result.items.some(item => item.source === "Hacker News"));
+  assert.equal(JSON.parse(h.db.prepare("SELECT digest_json FROM daily_global_digest").get().digest_json).sourceVersion, 2);
+});
+
+test("eski kişisel keşif kaydından doğrulanmamış depo ve ona bağlı metinler model çağrısı olmadan çıkarılır", async () => {
+  let aiCalls = 0;
+  const h = makeBriefingHarness({ chatgptEnabled: true, gptAccess: async () => "mock",
+    planCompletion: async () => { aiCalls++; throw new Error("çağrılmamalı"); },
+  });
+  const news = { id: "hn-1", title: "Public news", source: "Hacker News", url: "https://example.com/public", category: "web" };
+  const secret = { id: "gh-team/secret-project", title: "Secret project", source: "GitHub Trending", url: "https://github.com/team/secret-project" };
+  const briefing = { day: "2026-12-12", generatedAt: 17, engine: "chatgpt_plan", executiveSummary: "Secret project özeti",
+    techTrends: [{ ...news, impact: "Secret project için kullan" }, secret], digestItems: [news, secret],
+    productIdeas: [{ title: "Secret project önerisi" }], todayChecklist: ["Secret project incele"],
+    github: { linked: true, connected: true, repos: [], apps: [], stats: { pushed24h: 0, openIssues: 0 } },
+  };
+  h.db.prepare("INSERT INTO daily_user_briefings(user_id,day,generated_at,engine,briefing_json) VALUES(?,?,?,?,?)")
+    .run("u1", briefing.day, 17, briefing.engine, JSON.stringify(briefing));
+  const current = await h.call("GET", "/api/me/daily-briefing", { user: h.user1() });
+  assert.doesNotMatch(JSON.stringify(current), /Secret project|secret-project/);
+  assert.equal(current.briefing.generatedAt, 17);
+  assert.equal(current.briefing.engine, "heuristic");
+  assert.equal(current.briefing.github.dataAvailable, false);
+  assert.equal(aiCalls, 0);
+});
+
+test("önbellek zenginleştirme sürerken zorunlu yenileme gerçek kaynak isteğini atlamaz", async () => {
+  let enrichCalls = 0, sourceCalls = 0, resume;
+  const blocked = new Promise(done => { resume = done; });
+  const h = makeBriefingHarness({ ghReadImpl: async () => ({ ok: false }),
+    fetcherImpl: async url => {
+      if (String(url).endsWith("topstories.json")) { sourceCalls++; return new Response("[]"); }
+      return new Response("", { status: 503 });
+    },
+    mediaResolverImpl: { enrich: async items => { enrichCalls++; if (enrichCalls === 2) await blocked; return items; } },
+  });
+  await h.api.refreshGlobalDigest(false);
+  assert.equal(sourceCalls, 1);
+  const cached = h.api.refreshGlobalDigest(false);
+  const forced = h.api.refreshGlobalDigest(true);
+  assert.equal(h.api.refreshGlobalDigest(true), forced, "eşzamanlı zorunlu istekler tek yenilemeyi paylaşır");
+  await Promise.resolve();
+  assert.equal(sourceCalls, 1);
+  resume();
+  await Promise.all([cached, forced]);
+  assert.equal(sourceCalls, 2, "zorunlu yenileme eski önbellek sonucuyla tamamlanmamalı");
 });

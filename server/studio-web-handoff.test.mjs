@@ -9,6 +9,7 @@ const workspaceSource = readFileSync(new URL("../spectrum/seven-workspace.js", i
 const window = {};
 vm.runInNewContext(helperSource, { window, URL });
 const web = window.GitmappStudioWeb;
+vm.runInNewContext(readFileSync(new URL("../spectrum/source-cards.js", import.meta.url), "utf8"), { window, URL });
 vm.runInNewContext(readFileSync(new URL("../spectrum/work-journal.js", import.meta.url), "utf8"), { window, URL });
 
 test("website questions, bare addresses and Turkish domain suffixes trigger page research", () => {
@@ -109,6 +110,37 @@ test("only public HTTP web addresses survive the handoff", () => {
   assert.equal(result.sources.length, 1);
   assert.equal(result.images.length, 1);
   assert.equal(result.images[0].sourceUrl, "https://example.com/");
+});
+
+test("research normalization retains source media through Studio handoff without borrowing or unsafe URLs", () => {
+  const source = {
+    url: "https://publisher.example.com/article", title: "Kaynağın başlığı", snippet: "Kaynağın özeti",
+    imageUrl: "https://cdn.example.com/article.webp", faviconUrl: "https://publisher.example.com/mark.svg",
+    siteName: "Kaynak Yayıncı", imageAlt: "Makalenin görseli", publishedAt: "2026-12-12T12:00:00+03:00",
+    discussionUrl: "https://news.ycombinator.com/item?id=42",
+  };
+  const result = web.normalizeResearch({ query: "kaynaklar", sources: [source,
+    { url: "https://other.example.com/article", title: "Başka haber" },
+    { url: "https://third.example.com/article", title: "Üçüncü haber", imageUrl: "javascript:alert(1)",
+      faviconUrl: "https://name:password@example.com/icon.svg", discussionUrl: "https://127.0.0.1/",
+      imageAlt: "Kullanılmayan görsel", publishedAt: "gerçek tarih değil" },
+  ], images: [{ url: source.imageUrl, sourceUrl: source.url, title: source.imageAlt }] });
+  const first = result.sources[0];
+  for (const key of ["url", "title", "imageUrl", "faviconUrl", "siteName", "imageAlt", "discussionUrl"]) {
+    assert.equal(first[key], source[key], key);
+  }
+  assert.equal(first.publishedAt, "2026-12-12T09:00:00.000Z");
+  assert.equal(result.sources[1].imageUrl, undefined, "another source's image must not be borrowed");
+  for (const key of ["imageUrl", "faviconUrl", "discussionUrl", "imageAlt", "publishedAt"]) {
+    assert.equal(result.sources[2][key], undefined, key);
+  }
+  const saved = window.GitmappWorkJournal.cleanSources(result.sources)[0];
+  assert.equal(saved.imageUrl, source.imageUrl);
+  assert.equal(saved.faviconUrl, source.faviconUrl);
+  assert.equal(saved.siteName, source.siteName);
+  assert.equal(saved.publishedAt, first.publishedAt);
+  const again = web.normalizeResearch(result);
+  assert.equal(JSON.stringify(again.sources), JSON.stringify(result.sources), "repeat handoff keeps attribution intact");
 });
 
 function extract(start, end) {
@@ -289,36 +321,56 @@ test("Copilot manual research summaries count images and report real provider fa
   assert.equal(summary({ sources: [] }), "Aramada sonuç bulamadım.");
 });
 
-test("source cards retain errors and image attribution without repeating the gallery", () => {
+test("source cards retain errors, exact-source media and image attribution through open and save", () => {
   const html = (strings, ...values) => ({ strings: Array.from(strings), values });
-  const { ResearchSources } = window.GitmappWorkJournal.makeComponents({ html, Icon: () => null });
+  const React = { useState: initial => [typeof initial === "function" ? initial() : initial, () => {}] };
+  const { ResearchSources } = window.GitmappWorkJournal.makeComponents({ React, html, Icon: () => null });
   const renderText = node => typeof node === "string" || typeof node === "number" ? String(node)
     : Array.isArray(node) ? node.map(renderText).join("")
     : node?.strings ? node.strings.map((part, index) => part + renderText(node.values[index])).join("") : "";
   const functions = node => Array.isArray(node) ? node.flatMap(functions)
     : typeof node === "function" ? [node] : node?.values ? node.values.flatMap(functions) : [];
+  const templates = node => Array.isArray(node) ? node.flatMap(templates)
+    : node?.strings ? [node, ...node.values.flatMap(templates)] : [];
+  const prop = (node, name) => node.values[node.strings.findIndex(part => part.endsWith(" " + name + "="))];
   const failed = renderText(ResearchSources({ result: { sources: [], error: "Arama sağlayıcısına ulaşılamadı." } }));
   assert.match(failed, /role="alert"/);
   assert.match(failed, /Arama sağlayıcısına ulaşılamadı/);
   assert.doesNotMatch(failed, /Bu sorguda kaynak bulunamadı/);
 
-  const opened = [];
-  const card = ResearchSources({ result: { sources: [], warning: "Yedek sağlayıcı kullanıldı.", images: [
+  const opened = [], saved = [];
+  const card = ResearchSources({ result: { sources: [{ url: "https://example.com/unrelated", title: "Başka kaynak" }], warning: "Yedek sağlayıcı kullanıldı.", images: [
     { url: "https://images.example.com/photo.jpg", sourceUrl: "https://example.com/attribution", title: "Fotoğraf", license: "CC BY-SA 4.0", credit: "Fotoğrafçı" },
-  ] }, onOpen: source => opened.push(source) });
+  ] }, onOpen: source => opened.push(source), onSave: source => saved.push(source) });
   const rendered = renderText(card);
   assert.match(rendered, /1 görsel bulundu/);
   assert.match(rendered, /Yedek sağlayıcı kullanıldı/);
   assert.match(rendered, /CC BY-SA 4.0/);
   assert.match(rendered, /Fotoğrafçı/);
-  assert.doesNotMatch(rendered, /Bu sorguda kaynak bulunamadı|<img/);
-  const open = functions(card).find(fn => fn.toString().includes("event.preventDefault"));
+  assert.doesNotMatch(rendered, /Bu sorguda kaynak bulunamadı|gm-flow-images/);
+  const previews = templates(card).filter(node => node.values.some(value => typeof value === "function" && value.name === "SourceCard"));
+  assert.equal(previews.length, 2);
+  const attributed = previews.find(node => prop(node, "item").url === "https://example.com/attribution");
+  const unrelated = previews.find(node => prop(node, "item").url === "https://example.com/unrelated");
+  assert.equal(prop(attributed, "item").imageUrl, "https://images.example.com/photo.jpg");
+  assert.equal(prop(unrelated, "item").imageUrl, "", "an image must not be borrowed from another source");
+  assert.equal(prop(attributed, "compact"), true);
+  const SourceCard = attributed.values.find(value => typeof value === "function" && value.name === "SourceCard");
+  const sourceCard = SourceCard({ item: prop(attributed, "item"), compact: prop(attributed, "compact"), onOpen: prop(attributed, "onOpen") });
+  const open = functions(sourceCard).find(fn => fn.toString().includes("event.preventDefault"));
+  assert.equal(typeof open, "function");
   let prevented = false;
   open({ preventDefault: () => { prevented = true; } });
   assert.equal(prevented, true);
   assert.equal(opened[0].url, "https://example.com/attribution");
   open({ ctrlKey: true, preventDefault: () => assert.fail("Modified links keep browser behavior") });
   assert.equal(opened.length, 1);
+  const save = templates(attributed).find(node => prop(node, "aria-label") === "Fotoğraf kaydet");
+  assert.ok(save);
+  prop(save, "onClick")();
+  assert.equal(saved[0].url, "https://example.com/attribution");
+  assert.equal(saved[0].imageUrl, "https://images.example.com/photo.jpg");
+  assert.equal(window.GitmappWorkJournal.cleanSources(saved)[0].imageUrl, saved[0].imageUrl);
 });
 
 test("Studio completion persists natural web research with the assistant message", () => {
