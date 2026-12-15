@@ -1423,7 +1423,22 @@ function voiceErrorMetadata(value){
 }
 async function api(method,path,body,signal){
  if(!API)throw new Error("Sunucu yapılandırılmadı");
- const t=TOK.get();const r=await fetch(API+path,{method,signal,headers:{"Content-Type":"application/json",...(t?{Authorization:"Bearer "+t}:{})},body:body?JSON.stringify(body):undefined});
+ const t=TOK.get();
+ const read=method==="GET" && /^\/api\/(?:ai\/models|admin\/ai|agent\/projects|oti\/follow|(?:admin\/)?dot\/(?:state|push|approvals))(?:\?|$)/.test(path);
+ const send=()=>fetch(API+path,{method,signal,headers:{"Content-Type":"application/json",...(t?{Authorization:"Bearer "+t}:{})},body:body?JSON.stringify(body):undefined});
+ let r;
+ for(let attempt=0;attempt<2;attempt++){
+  try{
+   r=await send();
+   if(!read||attempt||![502,503,504].includes(r.status))break;
+   await r.body?.cancel?.().catch(()=>{});
+  }catch(error){
+   if(signal?.aborted||error.name==="AbortError")throw error;
+   if(!read||attempt)throw new Error(read?"Gitmapp’e bağlanamadım. Biraz sonra tekrar dene.":"Sunucudan yanıt alınamadı. Tekrar denemeden önce işlem durumunu kontrol et.");
+  }
+  await new Promise(resolve=>setTimeout(resolve,650));
+  if(signal?.aborted||t!==TOK.get())throw new DOMException("İstek iptal edildi","AbortError");
+ }
  let j={};try{j=await r.json()}catch(e){}
  if(!r.ok){
   if(path.startsWith("/api/admin/") && (r.status===401||r.status===403) && t && t===TOK.get())

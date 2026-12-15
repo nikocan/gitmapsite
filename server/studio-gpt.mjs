@@ -1,5 +1,5 @@
 // Only aliases supported by this Chat Completions client. Intersect with the actual account.
-export const GPT_MODELS = Object.freeze(["gpt-5.4-mini","gpt-5.4","gpt-5.5","gpt-4.1-mini","gpt-4.1"]);
+export const GPT_MODELS = Object.freeze(["gpt-5.4-mini","gpt-5.4","gpt-5.5","gpt-4.1-mini","gpt-4.1","gpt-5.2","gpt-5-mini"]);
 export const OPENAI_BASE = "https://api.openai.com/v1";
 const FOREIGN_KEY = /^(?:sk-(?:hstgr|ant|or|lms)-|lms[-_]|AIza|gsk_)/i;
 export function openAIKey(value) {
