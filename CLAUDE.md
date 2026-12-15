@@ -41,6 +41,7 @@ Her değişiklik **fikirden yayına daha hızlı, güvenli ya da ucuz ulaşmayı
 
 ## 6. Mühendislik
 - Yapı: tek `index.html` (React 18 + htm, derleme yok, sabit CDN sürümleri); Node 22 + `node:sqlite`; npm bağımlılığı yok. Yeni bağımlılık/derleme adımı ancak bu dosya güncellenerek gelir.
+- Realtime PCM sesini mevcut MP3 biçiminde sunmak için sunucu ve ses entegrasyon testleri PATH üzerinde libmp3lame destekli FFmpeg kullanır. npm bağımlılığı eklenmez.
 - Kullanıcı/sunucu değişikliğinde `index.html` `VERSION` artar; CHANGELOG başına aynı sürümle Türkçe not eklenir.
 - Test: sunucu `server/*.test.mjs`, arayüz `tools/acceptance/vXYZ.mjs` (ekranlar `validation/screens/vXYZ`). Hep yeşil.
 - Güvenlik: sır, anahtar, parola koda/günlüğe yazılmaz; `.github/workflows` yalnız insan onayıyla değişir; yönetici uçları `/api/admin/` altında.

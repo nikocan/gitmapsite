@@ -1,4 +1,5 @@
 import test from "node:test";
+import { mockSpeech } from "./test/speech-socket.mjs";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { execFileSync, spawn } from "node:child_process";
@@ -26,10 +27,10 @@ async function fixture(t, extra = {}) {
     if (req.url.endsWith("/models")) return json(200,{data:[MINI,FULL,"gpt-image-1","claude-sonnet-5"].map(id=>({id}))});
     const status = failures.get(req.headers.authorization);
     if (status) return json(status,{error:{message:"API request rejected",code:status===429?"insufficient_quota":"invalid_api_key"}});
-    if (req.url.endsWith("/audio/speech")) { res.writeHead(200,{"Content-Type":"audio/mpeg"}); return res.end(Buffer.from("isolated-mp3")); }
     if (req.url.endsWith("/chat/completions")) return json(200,{model:body.model,choices:[{message:{content:"Tamam."},finish_reason:"stop"}],usage:{prompt_tokens:3,completion_tokens:2,total_tokens:5}});
     return json(404,{error:{message:"unexpected endpoint"}});
   });
+  mockSpeech(upstream, seen, failures);
   upstream.listen(0,"127.0.0.1"); await once(upstream,"listening");
   const mockBase = "http://127.0.0.1:"+upstream.address().port+"/v1";
   const dir = mkdtempSync(join(tmpdir(),"gitmapp-openai-policy-"));
@@ -105,15 +106,27 @@ test("speech uses the explicitly selected account and failure never charges a se
   assert.equal(f.seen.length,0);
   assert.equal((await f.request("PUT","keys/openai",{key:OWN},f.member.token)).status,200);
   f.seen.length=0;
+  const creditRows = () => f.db.prepare("SELECT COUNT(*) AS n FROM credit_log").get().n;
+  const before = creditRows();
   for(const provider of ["gitmapp","openai"]){
     const r=await f.rawRequest("POST","ai/tts",{provider,text:"Merhaba"},f.member.token);
     assert.equal(r.status,200);assert.equal(r.headers.get("x-tts-provider"),"openai");await r.arrayBuffer();
   }
   assert.deepEqual(f.seen.map(call=>call.auth),["Bearer "+PLATFORM,"Bearer "+OWN]);
-  assert.ok(f.seen.every(call=>call.url==="/v1/audio/speech"&&call.body.model==="gpt-4o-mini-tts"));
+  assert.ok(f.seen.every(call=>call.url==="/v1/realtime?model=gpt-realtime-2.1-mini" && call.events.length===2));
   f.seen.length=0;f.failures.set("Bearer "+OWN,401);
   assert.equal((await f.request("POST","ai/tts",{provider:"openai",text:"Merhaba"},f.member.token)).status,502);
+  // Native WebSocket can repeat the unauthorised HTTP handshake. No session
+  // may start, no text may leave, and every handshake must use the same key.
+  assert.ok(f.seen.length >= 1 && f.seen.length <= 2);
+  assert.ok(f.seen.every(call => call.auth === "Bearer "+OWN && call.events.length === 0));
+  f.seen.length=0; f.failures.set("Bearer "+OWN,429);
+  const failed=await f.request("POST","ai/tts",{provider:"openai",text:"Merhaba"},f.member.token);
+  assert.equal(failed.status,429);
+  assert.doesNotMatch(failed.error,/private-provider-text/);
   assert.deepEqual(f.seen.map(call=>call.auth),["Bearer "+OWN]);
+  assert.equal(creditRows(),before);
+  assert.equal((await f.request("GET","billing",null,f.member.token)).balance,f.member.user.credits);
 });
 
 test("an invalid explicit platform key disables AI instead of silently using a different legacy key",async t=>{
@@ -124,15 +137,31 @@ test("an invalid explicit platform key disables AI instead of silently using a d
   assert.equal(f.seen.length,0);
 });
 
-test("a Realtime model is never sent to the incompatible Speech API endpoint",async t=>{
-  const f=await fixture(t,{TTS_MODEL:"gpt-realtime-2.1-mini"});
-  const response=await f.rawRequest("POST","ai/tts",{text:"Merhaba"},f.member.token);
-  assert.equal(response.status,200);assert.equal(response.headers.get("content-type"),"audio/mpeg");await response.arrayBuffer();
+test("a legacy TTS setting still uses Realtime and returns a decodable MP3",async t=>{
+  const f=await fixture(t,{TTS_MODEL:"tts-1",TTS_VOICE:"nova"});
+  const response=await f.rawRequest("POST","ai/tts",{text:"Merhaba, nasılsın?"},f.member.token);
+  assert.equal(response.status,200);
+  assert.equal(response.headers.get("content-type"),"audio/mpeg");
+  assert.equal(response.headers.get("cache-control"),"no-store");
+  const mp3=Buffer.from(await response.arrayBuffer());
+  assert.equal(Number(response.headers.get("content-length")),mp3.length);
+  const decoded=execFileSync("ffmpeg",["-v","error","-f","mp3","-i","pipe:0","-f","s16le","pipe:1"],{input:mp3});
+  assert.ok(decoded.length>=4800 && decoded.some(byte=>byte!==0));
   assert.equal(f.seen.length,1);
-  assert.equal(f.seen[0].url,"/v1/audio/speech");
-  assert.equal(f.seen[0].body.model,"gpt-4o-mini-tts");
-  assert.equal(f.seen[0].body.response_format,"mp3");
-  assert.match(f.seen[0].body.instructions,/Türkçe/);
+  assert.equal(f.seen[0].url,"/v1/realtime?model=gpt-realtime-2.1-mini");
+  const [setup, request]=f.seen[0].events;
+  assert.equal(setup.type,"session.update");
+  assert.match(setup.session.instructions,/Türkçe/);
+  assert.deepEqual(setup.session.audio.output,{voice:"marin",format:{type:"audio/pcm",rate:24000}});
+  assert.equal(request.type,"response.create");
+  assert.equal(request.response.input[0].content[0].text,"Merhaba, nasılsın?");
+});
+
+test("missing MP3 encoder fails before opening a paid session",async t=>{
+  const f=await fixture(t,{PATH:"/no-encoder-here"});
+  assert.equal((await f.request("GET","health")).tts,false);
+  assert.equal((await f.request("POST","ai/tts",{text:"Merhaba"},f.member.token)).status,503);
+  assert.equal(f.seen.length,0);
 });
 
 test("OpenAI model settings apply immediately while billing sources and live catalog access stay separate",async t=>{

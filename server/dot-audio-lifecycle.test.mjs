@@ -212,3 +212,16 @@ test("Sistem ses kesintisi açık bulut kaynağını durdurur", async () => {
   assert.equal(s.sources[0].stops, 1);
   assert.equal(s.timers.size, 0);
 });
+
+test("Oti preserves the selected account, refusing missing credentials or an unknown provider", async () => {
+  const s = sandbox({ bufferAutoEnd: true });
+  s.win.__gmConversation = { getContext: () => ({provider:"openai"}) };
+  assert.equal((await s.audio.speak("Özel yanıt")).ok, false);
+  assert.equal((await s.audio.speak("Merhaba",{provider:"unknown"})).ok, false);
+  assert.equal(s.requests.length,0);
+  assert.equal((await s.audio.speak("Özel yanıt",{token:"local-user",voice:"coral"})).ok,true);
+  assert.equal(s.requests[0].init.headers.Authorization,"Bearer local-user");
+  assert.deepEqual(JSON.parse(s.requests[0].init.body),{text:"Özel yanıt",provider:"openai",voice:"coral"});
+  await s.audio.speak("Platform",{provider:"gitmapp"});
+  assert.equal(JSON.parse(s.requests[1].init.body).provider,"gitmapp");
+});
