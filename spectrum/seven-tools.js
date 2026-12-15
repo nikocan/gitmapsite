@@ -2507,7 +2507,7 @@ function outlineOf(h){if(!h)return null;const t=(/<title[^>]*>([^<]{1,80})/i.exe
    indirme, paylaşma ve bağlantı kopyalama. AppPanel, Higgsfield/Canva gibi bağlantıların çıktısını
    sohbet ya da sayfa içinde büyütülebilir bir kartta gösterir. */
 const openViewer=(items,i=0,meta={})=>dispatchEvent(new CustomEvent("gm:viewer",{detail:{items:(items||[]).filter(x=>x&&x.url),i,meta}}));
-const APP_BRAND={higgsfield:["Higgsfield","#d4ff3a","sparkles"],canva:["Canva","#7d2ae8","palette"],gitmapp:["Gitmapp","#e4ff3d","image"],depo:["Depo","#f59e0b","box"]};
+const APP_BRAND={openai:["OpenAI Görsel","#10a37f","image"],higgsfield:["Higgsfield","#d4ff3a","sparkles"],canva:["Canva","#7d2ae8","palette"],gitmapp:["Gitmapp","#e4ff3d","image"],depo:["Depo","#f59e0b","box"]};
 const appKey=s=>String(s||"").toLowerCase().replace(/[^a-z]/g,"");
 function AppMark({app,s=18}){const b=APP_BRAND[appKey(app)]||[app,"#9a9a93","plug"];return html`<span class="app-mark" style=${{width:s,height:s,background:b[1]}} aria-hidden="true"><${Icon} n=${b[2]} s=${Math.round(s*.62)} c="#0a0a0a" w=${2.2}/></span>`}
 async function mediaDownload(m){try{const response=await fetch(m.url);if(!response.ok)throw new Error("Medya indirilemedi");const b=await response.blob();const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=(m.name||"gitmapp")+"."+(m.type==="video"?"mp4":(b.type.split("/")[1]||"png").replace("jpeg","jpg"));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)}catch(e){window.open(m.url,"_blank","noopener")}}
@@ -2580,9 +2580,11 @@ function canvaReturnMatches(event,popup,apiBase,siteOrigin){
 }
 function MediaStudio({close,auth,health,toast,openAuth,context,onAdd,onResult,initialTab,initialPrompt,initialType,projectKey,chat=false}){
  const inline=!!projectKey;
- const [tab,setTab]=useState(initialTab||LS.get("mediaTab","higgsfield")||"higgsfield");useEffect(()=>{if(!inline)LS.set("mediaTab",tab)},[tab,inline]);
+ const [tab,setTab]=useState((initialTab||LS.get("mediaTab","openai"))==="canva"?"canva":"openai");useEffect(()=>{if(!inline)LS.set("mediaTab",tab)},[tab,inline]);
  const u=auth.user,owner=String(u?.id||"guest"),account=useRef(owner),mountedOwner=useRef(owner);account.current=owner;
- const [key,setKey]=useState("");const [busy,setBusy]=useState("");const [err,setErr]=useState("");
+ const [busy,setBusy]=useState("");const [err,setErr]=useState("");
+ const [provider,setProvider]=useState(()=>window.__gmConversation?.getContext?.()?.provider==="openai"?"openai":"gitmapp"),[imageModel,setImageModel]=useState("auto");
+ const imageCatalog=useOpenAIImageCatalog(provider,!!u);
  const [prompt,setPrompt]=useState(initialPrompt||context||"");const [type,setType]=useState(initialType==="video"?"video":"image");const [aspect,setAspect]=useState("16:9");
  const [job,setJob]=useState(null);const [secs,setSecs]=useState(0);const [result,setResult]=useState(null);
  const storage="media-work:"+owner+(inline?":"+projectKey:""),stored=useRef(LS.get(storage,{})||{});
@@ -2594,16 +2596,26 @@ function MediaStudio({close,auth,health,toast,openAuth,context,onAdd,onResult,in
  const remember=(field,value)=>{if(!valid())return;stored.current={...(LS.get(storage,{})||{}),[field]:value};LS.set(storage,stored.current)};
  const accepted=(field,value,requestId)=>{const latest=LS.get(storage,{})||{};if(latest[field]?.requestId!==requestId)return false;const next={...latest,[field]:value};LS.set(storage,next);if(valid())stored.current=next;return true};
  useEffect(()=>()=>{alive.current=false;watch.current++},[]);
+ useEffect(()=>{const saved=stored.current.imageResult;if(!saved?.assetId)return;const ticket=watch.current;window.GitmappOpenAIWorkspace.hydrateMedia(saved,api).then(image=>{if(valid()&&ticket===watch.current)setResult(image)}).catch(error=>{if(valid()&&ticket===watch.current)setErr(error.message)})},[]);
+
  useEffect(()=>{if(!job)return;const t0=Date.now();const i=setInterval(()=>setSecs(Math.round((Date.now()-t0)/1000)),500);return()=>clearInterval(i)},[job]);
  const poll=async(fn,done,ms=2500,max=240,ticket=watch.current)=>{for(let k=0;k<max;k++){if(!valid()||ticket!==watch.current)throw new DOMException("İzleme kapatıldı","AbortError");const j=await fn();if(!valid()||ticket!==watch.current)throw new DOMException("İzleme kapatıldı","AbortError");if(done(j))return j;await wait(ms)}throw new Error("İş henüz tamamlanmadı. İşi kontrol et ile aynı işlemi izlemeye devam edebilirsin.")};
  async function loadCanvaDesigns(){if(canvaListBusy||!u?.canva)return;setCanvaListBusy(true);setErr("");try{const j=await api("GET","/api/media/canva/designs?limit=12");if(!valid())return;setCanvaList(Array.isArray(j.items)?j.items:[]);setCanvaListLoaded(true)}catch(e){if(valid())setErr(e.message)}finally{if(valid())setCanvaListBusy(false)}}
- async function connectHf(e){e.preventDefault();if(lock.current)return;lock.current=true;setBusy("key");setErr("");try{const j=await api("PUT","/api/connect/higgsfield",{key:key.trim()});if(!valid())return;auth.patch({higgsfield:j.last4});setKey("");toast("Higgsfield anahtarı kaydedildi; bağlantı durumu Bağlantılar ekranında denetlenebilir.")}catch(er){if(valid())setErr(er.message)}finally{lock.current=false;if(valid())setBusy("")}}
  async function generate(resume){if(lock.current||exportLock.current||!valid())return;let saved=(LS.get(storage,{})||{}).higgsfield||pending;
   if(saved&&!resume){setPending(saved);setErr("Önce kaydı korunan işi kontrol et veya iptal et.");return}
   if(saved&&!saved.id){setPending(saved);setErr("İş kimliği henüz alınamadı. Sağlayıcı hesabından üretimi kontrol et; yeni istek gönderilmedi.");return}
   lock.current=true;const ticket=++watch.current;setErr("");setResult(null);setBusy("gen");let current=saved;
-  try{if(!current){const requestId=Date.now().toString(36)+Math.random().toString(36).slice(2);current={creating:true,requestId,prompt,type};remember("higgsfield",current);setPending(current);
-   const started=await api("POST","/api/media/higgsfield",{prompt,type,aspect});const record={id:started.id,status:started.status,prompt,type,requestId};if(started.id)accepted("higgsfield",record,requestId);if(!valid())return;current=record;setPending(record)}
+  try{if(!current){
+   if(type==="video")throw new Error(window.GitmappOpenAIWorkspace.VIDEO_UNAVAILABLE);
+   if(!imageCatalog.data?.available)throw new Error(imageCatalog.data?.error||"Önce görsel model listesinin yüklenmesini bekle.");
+   const generated=await api("POST","/api/media/openai-image",{provider,prompt,model:window.GitmappOpenAIWorkspace.imageModel(imageModel,imageCatalog.data),aspect});
+   if(!valid()||ticket!==watch.current)return;
+   if(generated.remainingCredits!=null)auth.patch({credits:generated.remainingCredits});
+   const first=generated.images?.[0];if(!first?.data)throw new Error("OpenAI oynatılabilir bir görsel döndürmedi. İsteğini yeniden deneyebilirsin.");
+   const result={url:first.data,assetId:first.assetId,kind:"image",from:"OpenAI",title:generated.label||"OpenAI görseli",model:generated.servedModel||generated.model};
+   setResult(result);if(first.assetId)remember("imageResult",{...result,url:undefined});
+   onResult?.({app:"openai",prompt,items:generated.images.map(image=>({url:image.data,assetId:image.assetId,type:"image",name:generated.label||"OpenAI görseli"}))});return;
+  }
    if(!current.id)throw new Error("Sağlayıcı iş kimliği dönmedi. Yeni üretimden önce Higgsfield hesabını kontrol et.");setJob({id:current.id,status:current.status});
    const r=await poll(()=>api("GET","/api/media/higgsfield/"+encodeURIComponent(current.id)),r=>{setJob({id:current.id,status:r.status});return ["completed","failed","nsfw","canceled"].includes(r.status)},2500,240,ticket);
    if(!valid()||ticket!==watch.current)return;
@@ -2641,7 +2653,7 @@ function MediaStudio({close,auth,health,toast,openAuth,context,onAdd,onResult,in
    toast("Video bağlantısı Stüdyo istemine aktarıldı; Gönder ile sayfaya yerleştirebilirsin.");
    close();return;
   }
-  lock.current=true;setBusy(withAiPrompt?"ai":"add");try{const j=await api("POST","/api/media/fetch",{url:result.url});if(!valid())return;
+  lock.current=true;setBusy(withAiPrompt?"ai":"add");try{const j=/^data:image\//.test(result.url)?{data:result.url}:await api("POST","/api/media/fetch",{url:result.url});if(!valid())return;
    if(typeof onAdd!=="function")throw new Error("Görselin ekleneceği çalışma alanı bulunamadı.");
    const added=await onAdd({url:j.data,thumb:j.data,name:result.title||(result.from+" görseli"),src:result.from});
    if(!valid())return;
@@ -2652,7 +2664,7 @@ function MediaStudio({close,auth,health,toast,openAuth,context,onAdd,onResult,in
    }
    close()}catch(e){if(valid())setErr(e.message)}finally{lock.current=false;if(valid())setBusy("")}}
  async function sendToDesignCanvas(){if(!result||result.kind==="video"||lock.current)return;
-  lock.current=true;setBusy("canvas");try{const j=await api("POST","/api/media/fetch",{url:result.url});if(!valid())return;
+  lock.current=true;setBusy("canvas");try{const j=/^data:image\//.test(result.url)?{data:result.url}:await api("POST","/api/media/fetch",{url:result.url});if(!valid())return;
    const asset={src:j.data,title:result.title||(result.from+" tasarımı"),source:result.from};
    window.__gmPendingCanvasAsset=asset;
    window.dispatchEvent(new CustomEvent("gm:canvas-add-asset",{detail:asset}));
@@ -2660,10 +2672,13 @@ function MediaStudio({close,auth,health,toast,openAuth,context,onAdd,onResult,in
    toast(result.from+" tasarımı Tasarım Sahnesi'ne taşınabilir kart olarak eklendi.");
    close()}catch(e){if(valid())setErr(e.message)}finally{lock.current=false;if(valid())setBusy("")}}
  const seg=(items,val,set)=>html`<div class="seg">${items.map(([k,l])=>html`<button type="button" key=${k} class=${val===k?"on":""} aria-pressed=${val===k} onClick=${()=>set(k)}>${l}</button>`)}</div>`;
- const hf=html`${!u?html`<p class="ms-note">Higgsfield ile görsel ve video üretmek için giriş yap.</p><button class="btn" onClick=${()=>openAuth("")}>Giriş yap</button>`:!u.higgsfield?html`<form class="ms-form" onSubmit=${connectHf}><p class="ms-note">Higgsfield hesabını bağla: <a href="https://open.higgsfield.ai/api-keys" target="_blank" rel="noopener">open.higgsfield.ai › API Keys</a> sayfasından oluşturduğun API anahtarının tamamını yapıştır. Anahtar sunucuda şifreli saklanır; üretimler Higgsfield bakiyenden düşer.</p><input class="in" type="password" autocomplete="off" required aria-label="Higgsfield API anahtarı" placeholder="Tam Higgsfield API anahtarı" value=${key} onInput=${e=>setKey(e.target.value)}/><button class="btn" disabled=${busy==="key"||key.trim().length<16}>${busy==="key"?"Doğrulanıyor…":"Bağla"}</button></form>`
-  :html`<div class="ms-gen"><label>Ne üretelim?<textarea class="in" rows="3" maxlength="2000" value=${prompt} onInput=${e=>setPrompt(e.target.value)} placeholder="Ör: gece şehir ışıklarında video dublaj yapan bir yayıncı, neon mor tonlar, sinematik"></textarea></label>
-   <div class="ms-row">${seg([["image","Görsel"],["video","Video"]],type,setType)}${seg([["1:1","1:1"],["16:9","16:9"],["9:16","9:16"],["4:3","4:3"]],aspect,setAspect)}<span style=${{flex:1}}></span>${job?html`<button class="btn g s" disabled=${busy==="cancel"} onClick=${cancel}>İptal iste</button>`:""}<button class="btn" disabled=${!!busy||!!pending||prompt.trim().length<3} onClick=${()=>generate()}><${Icon} n="sparkles" s=${15}/> ${busy==="gen"?"Üretiliyor…":"Üret"}</button></div>
-   <small class="ms-note">Model: ${type==="image"?"Ideogram 4.0":"HappyHorse 1.1 (5 sn, 720p)"} · Higgsfield ••••${u.higgsfield}</small></div>`}`;
+ const hf=html`${!u?html`<p class="ms-note">OpenAI ile görsel üretmek için giriş yap.</p><button class="btn" onClick=${()=>openAuth("")}>Giriş yap</button>`:html`<div class="ms-gen">
+  <label>Ödeme hesabı<select class="in" aria-label="Görsel ödeme hesabı" value=${provider} disabled=${!!busy} onChange=${e=>{setProvider(e.target.value);setImageModel("auto")}}><option value="gitmapp">Gitmapp kredisi · OpenAI</option><option value="openai">Kişisel OpenAI API hesabım</option></select></label>
+  <${OpenAIImageChoice} catalog=${imageCatalog} model=${imageModel} setModel=${setImageModel} disabled=${!!busy}/>
+  <label>Görseli tarif et<textarea class="in" rows="3" maxlength="2000" value=${prompt} onInput=${e=>setPrompt(e.target.value)} placeholder="Ör: açık fonda, gün ışığıyla aydınlanan bir ürün fotoğrafı"></textarea></label>
+  <div class="ms-row">${seg([["image","Görsel"],["video","Video"]],type,setType)}${seg([["1:1","1:1"],["16:9","16:9"],["9:16","9:16"],["4:3","4:3"]],aspect,setAspect)}<span style=${{flex:1}}></span><button class="btn" disabled=${!!busy||!!pending||type==="video"||!imageCatalog.data?.available||prompt.trim().length<3} onClick=${()=>generate()}><${Icon} n="sparkles" s=${15}/> ${busy==="gen"?"Üretiliyor…":"Görsel üret"}</button></div>
+  ${type==="video"&&html`<p class="ms-note" role="status">${window.GitmappOpenAIWorkspace.VIDEO_UNAVAILABLE}</p>`}
+  <small class="ms-note">ChatGPT aboneliği API ücretlerini kapsamaz. Kullanım seçtiğin OpenAI hesabından karşılanır.</small></div>`}`;
  const cv=html`${!health?.canva?html`<p class="ms-note">Canva bağlantısı bu çalışma alanında henüz açılmadı. Bağlantılar ekranından kurulum durumunu veya Canva MCP köprüsünü görebilirsin.</p>`:!u?.canva?html`<p class="ms-note">Canva hesabını bağla; Gitmapp senin adına yeni tasarım açar ya da mevcut Canva tasarımlarını doğrudan sahneye PNG olarak alır.</p><button class="btn" onClick=${linkCanva}>Canva'yı bağla</button>`
   :html`<div class="ms-gen"><label>Yeni tasarım boyutu</label><div class="ms-row">${seg([["1200x628","Kart / kapak"],["1080x1080","Kare"],["1080x1920","Hikâye"],["500x500","Logo"]],size,setSize)}<span style=${{flex:1}}></span><button type="button" class="btn g s" disabled=${canvaListBusy} onClick=${loadCanvaDesigns}><${Icon} n="layers" s=${14}/> ${canvaListBusy?"Yükleniyor…":"Mevcut tasarımlarım"}</button><button class="btn" disabled=${!!busy||cstate==="export"} onClick=${openCanva}>${busy==="design"?"Oluşturuluyor…":inline?"Tasarım oluştur":"Canva'da tasarla"}</button></div>
    ${canvaListLoaded&&html`<div class="ms-designs-wrap"><div class="ms-designs-head"><b>Canva hesabındaki son tasarımlar</b><small>${canvaList.length?canvaList.length+" tasarım bulundu · birini seçip PNG olarak al":"Henüz kayıtlı tasarım bulunamadı"}</small></div>${canvaList.length>0&&html`<div class="ms-designs-grid">${canvaList.map(item=>html`<button type="button" key=${item.id} class=${"ms-design-card"+(design?.id===item.id?" on":"")} onClick=${()=>pickExistingCanva(item)}>${item.thumbnail?html`<img src=${item.thumbnail} alt=${item.title}/>`:html`<span class="ms-design-ph"><${Icon} n="palette" s=${20}/></span>`}<b>${item.title}</b></button>`)}</div>`}</div>`}
@@ -2671,14 +2686,14 @@ function MediaStudio({close,auth,health,toast,openAuth,context,onAdd,onResult,in
    ${design&&["edit","done"].includes(cstate)&&html`<div class="ms-wait"><span>${design.title?"“"+design.title+"” hazır. ":"Tasarımı Canva'da düzenle, ardından PNG olarak al."}</span>${design.edit_url&&html`<button type="button" class="btn g s" onClick=${()=>editCanva()}>Canva’da aç <${Icon} n="external" s=${14}/></button>`}<button type="button" class="btn s" disabled=${!!busy} onClick=${()=>exportCanva()}>PNG olarak al</button></div>`}
    ${cstate==="export"&&html`<div class="ms-wait"><span class="ccspin"></span><span>Tasarım PNG olarak dışa aktarılıyor…</span></div>`}</div>`}`;
  const content=html`<div class=${inline?"ms ms-inline":"ms glass"}>
-  ${!inline&&html`<header><b>Medya ve tasarım akışı</b><div class="seg">${[["higgsfield","Higgsfield ile üret"],["canva","Canva'da tasarla"]].map(([k,l])=>html`<button type="button" key=${k} disabled=${!!busy} aria-pressed=${tab===k} class=${tab===k?"on":""} onClick=${()=>{setTab(k);setErr("")}}>${l}</button>`)}</div><button class="ib" aria-label="Kapat" onClick=${close}><${Icon} n="x" s=${16}/></button></header>`}
-  <div class="ms-body">${tab==="higgsfield"?hf:cv}
-   ${tab==="higgsfield"&&pending&&!job&&html`<div class="ms-wait" role="status"><span>Tamamlanması doğrulanmamış bir üretim var. Yeni iş açmadan aynı işi kontrol edebilirsin.</span><button type="button" class="btn" disabled=${!!busy} onClick=${()=>generate(pending)}>İşi kontrol et</button>${pending.creating?html`<button type="button" class="btn g" disabled=${!!busy} onClick=${()=>clearUnknown("higgsfield")}>Kaydı kaldır</button>`:html`<button type="button" class="btn g" disabled=${!!busy} onClick=${cancel}>İptal iste</button>`}</div>`}
+  ${!inline&&html`<header><b>Medya ve tasarım akışı</b><div class="seg">${[["openai","OpenAI ile üret"],["canva","Canva'da tasarla"]].map(([k,l])=>html`<button type="button" key=${k} disabled=${!!busy} aria-pressed=${tab===k} class=${tab===k?"on":""} onClick=${()=>{setTab(k);setErr("")}}>${l}</button>`)}</div><button class="ib" aria-label="Kapat" onClick=${close}><${Icon} n="x" s=${16}/></button></header>`}
+  <div class="ms-body">${tab!=="canva"?hf:cv}
+   ${tab!=="canva"&&pending&&!job&&html`<div class="ms-wait" role="status"><span>Tamamlanması doğrulanmamış bir üretim var. Yeni iş açmadan aynı işi kontrol edebilirsin.</span><button type="button" class="btn" disabled=${!!busy} onClick=${()=>generate(pending)}>İşi kontrol et</button>${pending.creating?html`<button type="button" class="btn g" disabled=${!!busy} onClick=${()=>clearUnknown("higgsfield")}>Kaydı kaldır</button>`:html`<button type="button" class="btn g" disabled=${!!busy} onClick=${cancel}>İptal iste</button>`}</div>`}
    ${(job||cstate==="export")&&html`<p class="ms-note">Bu pencereyi kapatmak sağlayıcıdaki işi iptal etmez. Tekrar açtığında iş kaydından devam edebilirsin.</p>`}
    ${job&&html`<div class="ms-prog"><div class="ms-bar"><i></i></div><span><span class="shim">${job.status==="in_progress"?"Üretiliyor":"Sırada bekliyor"}…</span> ${clTime(secs)}</span></div>`}
    ${err&&html`<p class="ms-err" role="alert">${err}</p>`}
    ${result&&html`<div class="ms-res"><div class="ms-stage">${result.kind==="video"?html`<video src=${result.url} controls autoplay muted loop playsinline></video>`:html`<button type="button" class="ms-zoom" aria-label="Tam ekranda büyüt" onClick=${()=>openViewer([{url:result.url,type:"image",name:result.title||result.from}],0,{app:result.from,title:result.title||(result.from+" görseli")})}><img src=${result.url} alt="Üretilen görsel"/><span><${Icon} n="expand" s=${14}/></span></button>`}</div>
-    <div class="ms-flow-actions"><small class="ms-note">${result.from} · ${result.kind==="video"?"video":"tasarım"} hazır</small><div class="ms-flow-btns"><button type="button" class="btn g s" disabled=${!!busy||exportLock.current||!!pending} onClick=${()=>tab==="higgsfield"?generate():openCanva()}>Yeniden</button>${result.kind!=="video"&&!chat&&html`<button type="button" class="btn g s" disabled=${!!busy} onClick=${sendToDesignCanvas}><${Icon} n="layers" s=${14}/> ${busy==="canvas"?"Ekleniyor…":"Tasarım Sahnesine Al"}</button>`}${!chat&&result.kind!=="video"&&html`<button type="button" class="btn g s" disabled=${!!busy} onClick=${()=>addToStage(true)}><${Icon} n="sparkles" s=${14}/> ${busy==="ai"?"Hazırlanıyor…":"AI ile Sayfaya Yerleştir"}</button>`}<button type="button" class="btn" disabled=${!!busy} onClick=${()=>addToStage(false)}><${Icon} n="pointer" s=${15}/> ${busy==="add"?"Hazırlanıyor…":chat?"Sohbete ekle":result.kind==="video"?"Stüdyo istemine aktar":inline?"Projeye ekle":"Sahneye ekle"}</button></div></div></div>`}
+    <div class="ms-flow-actions"><small class="ms-note">${result.from} · ${result.kind==="video"?"video":"tasarım"} hazır</small><div class="ms-flow-btns"><button type="button" class="btn g s" disabled=${!!busy||exportLock.current||!!pending} onClick=${()=>tab!=="canva"?generate():openCanva()}>Yeniden</button>${result.kind!=="video"&&!chat&&html`<button type="button" class="btn g s" disabled=${!!busy} onClick=${sendToDesignCanvas}><${Icon} n="layers" s=${14}/> ${busy==="canvas"?"Ekleniyor…":"Tasarım Sahnesine Al"}</button>`}${!chat&&result.kind!=="video"&&html`<button type="button" class="btn g s" disabled=${!!busy} onClick=${()=>addToStage(true)}><${Icon} n="sparkles" s=${14}/> ${busy==="ai"?"Hazırlanıyor…":"AI ile Sayfaya Yerleştir"}</button>`}<button type="button" class="btn" disabled=${!!busy} onClick=${()=>addToStage(false)}><${Icon} n="pointer" s=${15}/> ${busy==="add"?"Hazırlanıyor…":chat?"Sohbete ekle":result.kind==="video"?"Stüdyo istemine aktar":inline?"Projeye ekle":"Sahneye ekle"}</button></div></div></div>`}
   </div></div>`;
  return inline?content:html`<${UiDialog} label="Medya stüdyosu" width="760px" close=${close}>${content}<//>`;
 }

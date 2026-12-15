@@ -25,13 +25,13 @@
           focus: true,
           nb3: {
             prompt: cleanPrompt,
-            model: "nano-banana-3",
+            model: "auto",
             background: transparent ? "TRANSPARENT" : "AUTO",
             resolution: is4k ? "4K" : "2K",
             task: isSvg ? "SVG_LAYERING" : "GENERATE",
             style: "spatial"
           },
-          message: "Nano Banana 3 geniş sahnede görseli hazırlıyor."
+          message: "OpenAI geniş sahnede görseli hazırlıyor."
         };
       }
     }
@@ -64,10 +64,10 @@
     }
 
     // Safe connector routing (opens Connections panel without touching keys)
-    const connector = /^(github|supabase|hostinger|canva|gemini|higgsfield)(?:'(?:[ıiuaü]|n[ıi]|y[ıiuü]))?\s+(?:bağla|bağlantısını aç|bağlantısını kontrol et|ayarlarını aç|yönet|kontrol et)$/.exec(key);
+    const connector = /^(github|supabase|hostinger|canva|openai)(?:'(?:[ıiuaü]|n[ıi]|y[ıiuü]))?\s+(?:bağla|bağlantısını aç|bağlantısını kontrol et|ayarlarını aç|yönet|kontrol et)$/.exec(key);
     if (connector) {
       const provider = connector[1];
-      const names = { github: "GitHub", supabase: "Supabase", hostinger: "Hostinger", canva: "Canva", gemini: "Gemini", higgsfield: "Higgsfield" };
+      const names = { github: "GitHub", supabase: "Supabase", hostinger: "Hostinger", canva: "Canva", openai: "OpenAI" };
       return {
         spatial: true,
         layout: "wide",

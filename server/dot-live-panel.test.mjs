@@ -6,7 +6,7 @@ import vm from "node:vm";
 
 // Dependency-free component runner, adapted from studio-web-preview.test.mjs.
 // The actual DotHost, DotPanel, hooks, handlers and API continuations run here.
-// Only browser surfaces, the transport API and the Gemini provider are doubles.
+// Only browser surfaces and the authenticated SDP API are doubles.
 function virtualHtml(strings, ...values) {
   const source = strings.reduce((out, part, i) => out + (i ? `\uE000${i - 1}\uE001` : "") + part, "");
   const decode = value => {
@@ -116,8 +116,8 @@ const deferred = () => {
   return { promise, resolve, reject };
 };
 
-function panelApp(t, { adminMode = false, multiVoice = true, holdSaves = false, holdSpeech = false, providers = { geminiLive: true, openaiRealtime: false },
-  deviceVoice = false, quota = null, apiOverride = null, geminiError = null, holdGeminiReady = false, holdPeerReady = false, microphoneError = null, microphoneResult = null } = {}) {
+function panelApp(t, { adminMode = false, multiVoice = true, holdSaves = false, holdSpeech = false, providers = { openaiRealtime: true },
+  deviceVoice = false, quota = null, apiOverride = null, geminiError = null, holdGeminiReady = false, holdPeerReady = false, microphoneError = null, microphoneResult = null, bridge = null } = {}) {
   let token = "member-session-one", clock = 0, nextTimer = 1, panelAlive = true, disposed = false, speechStops = 0;
   const timers = new Map(), calls = [], sessions = [], peers = [], streams = [], recognizers = [], speeches = [], storage = new Map();
   const events = new EventTarget(), documentEvents = new EventTarget();
@@ -129,7 +129,8 @@ function panelApp(t, { adminMode = false, multiVoice = true, holdSaves = false, 
   class Peer {
     constructor() { this.connectionState = "new"; this.closed = false; peers.push(this); }
     addTrack() {}
-    createDataChannel() { return this.channel = { readyState: "connecting", send: noop, close() { this.readyState = "closed"; } }; }
+    createDataChannel() { this.sent = []; return this.channel = { readyState: "connecting", send: text => this.sent.push(JSON.parse(text)), close() { this.readyState = "closed"; } }; }
+    emit(event) { this.channel.onmessage?.({ data: JSON.stringify(event) }); }
     async createOffer() { return { type: "offer", sdp: "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\n" }; }
     async setLocalDescription(description) { this.localDescription = description; }
     async setRemoteDescription(description) { this.remoteDescription = description; if (!holdPeerReady) this.open(); }
@@ -210,46 +211,11 @@ function panelApp(t, { adminMode = false, multiVoice = true, holdSaves = false, 
         recognizers.push(recognizer); return recognizer;
       },
     },
-    GitmappGeminiLive: {
-      createGeminiLiveSession(callbacks) {
-        const readiness = deferred();
-        const session = {
-          callbacks, ready: readiness.promise, closed: false, pendingInput: null, contexts: [], muteCalls: [],
-          sendContext(text) { this.contexts.push(text); return !this.closed; },
-          sendText() { return !this.closed; },
-          setMuted(value) { this.muteCalls.push({ value, closed: this.closed }); return value; },
-          receive(text, segment = 0, at = 1700000000000) {
-            this.pendingInput = { segment, text, at };
-            callbacks.onInputTranscript(text, segment, false, { text, at, finished: false });
-          },
-          flushTranscripts() {
-            const final = this.pendingInput;
-            this.pendingInput = null;
-            if (final) callbacks.onInputTranscriptFinal(final);
-            return !!final;
-          },
-          close(reason = "", meta = {}) {
-            if (this.closed) return;
-            this.closed = true;
-            this.flushTranscripts();
-            readiness.reject(Object.assign(new Error(reason || "Closed"), { name: reason ? "LiveSessionError" : "AbortError" }));
-            callbacks.onClose(reason, meta);
-          },
-        };
-        sessions.push(session);
-        Promise.resolve().then(() => {
-          if (geminiError) { readiness.reject(geminiError); session.close(geminiError.message); return; }
-          if (holdGeminiReady) return;
-          if (!session.closed) callbacks.onState("ready");
-          readiness.resolve();
-        });
-        return session;
-      },
-    },
   };
   global.window = global;
+  if (bridge) global.__gmConversation = bridge;
   vm.createContext(global);
-  for (const name of ["dot-session.js", "dot-aurora.js", "dot.js"]) {
+  for (const name of ["source-cards.js", "dot-session.js", "dot-aurora.js", "dot.js"]) {
     vm.runInContext(readFileSync(new URL("../spectrum/" + name, import.meta.url), "utf8"), global, { filename: "spectrum/" + name });
   }
   const api = async (method, path, body, signal) => {
@@ -267,7 +233,6 @@ function panelApp(t, { adminMode = false, multiVoice = true, holdSaves = false, 
       const replacement = await apiOverride(call);
       if (replacement !== undefined) return replacement;
     }
-    if (method === "POST" && path === "/api/dot/live-token") return { wsUrl: "wss://example.test/live" };
     if (method === "POST" && path === "/api/dot/voice") return { sdp: "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\n", provider: "openai-realtime", model: "fixture-realtime" };
     if (method === "POST" && path === "/api/dot/messages") {
       if (!holdSaves) return { ...body };
@@ -335,463 +300,188 @@ function panelApp(t, { adminMode = false, multiVoice = true, holdSaves = false, 
       assert.equal(control.props.disabled, false);
       control.props.onClick();
       await settle();
-      assert.ok(sessions.length, "actual start handler must create a provider session");
-      return sessions.at(-1);
+      assert.ok(peers.length, "actual start handler must create a WebRTC peer");
+      return peers.at(-1);
     },
     async stop() { labelled(view.tree, "Görüşmeyi bitir").props.onClick(); await settle(); },
     async setView(value) { hostProps.activeView = value; host.dirty = true; await settle(); },
   };
 }
 
-test("DotPanel persists a finalized input once, including a repeated provider final", async t => {
-  const app = panelApp(t), session = await app.start();
-  session.callbacks.onInputTranscript("Geçici tahmin", 0, true, { text: "Geçici tahmin", at: 1700000000000, finished: false });
-  session.receive("Becerileri aç", 0, 1700000000001);
-  await app.settle();
-  assert.equal(app.writes().length, 0, "preview and authoritative partials must not create immutable DB rows");
-  session.flushTranscripts();
-  session.callbacks.onInputTranscriptFinal({ segment: 0, text: "Becerileri aç", at: 1700000000001 });
-  await app.settle();
-  assert.equal(app.writes().length, 1);
-  assert.equal(app.writes()[0].body.text, "Becerileri aç");
-  assert.equal(app.writes()[0].body.at, 1700000000001);
-  assert.equal(app.writes()[0].body.channel, "voice");
-  assert.equal(app.writes()[0].body.role, "user");
-  assert.match(app.writes()[0].body.id, /^gl-in-[a-f0-9-]+-0$/);
-  assert.match(content(app.view.tree), /Becerileri aç/);
-  assert.doesNotMatch(content(app.view.tree), /Geçici tahmin/);
-  await app.stop();
-  assert.equal(app.writes().length, 1, "stop and provider close must not persist the same final twice");
+const voiceRequests = app => app.calls.filter(call => call.method === "POST" && /\/(voice|live-token)$/.test(call.path));
+const voiceState = app => withClass(app.view.tree, "gm-dot").props["data-voice"];
+const inputFinal = (id, text) => ({ type: "conversation.item.input_audio_transcription.completed", item_id: id, transcript: text });
+const outputDelta = (id, text) => ({ type: "response.output_audio_transcript.delta", item_id: id, delta: text });
+const outputFinal = (id, text) => ({ type: "response.output_audio_transcript.done", item_id: id, transcript: text });
+const toolDone = (id = "tool-one") => ({ type: "response.done", response: { status: "completed", output: [{ type: "function_call", name: "hatirlatma_ekle", call_id: id, arguments: JSON.stringify({ title: "Toplantı", at: "2026-12-16T12:00:00Z" }) }] } });
+const exhaustedQuota = { limit: 40, used: 40, reserved: 0, remaining: 0, blocked: true, retryAfter: 3600, resetAt: "2026-12-16T00:00:00Z" };
+const bridgeFixture = () => {
+  const messages = [{ role: "user", content: "Yazı ile başlayan proje" }, { role: "assistant", content: "Aynı proje üzerinde devam edelim" }], turns = [], texts = [];
+  const bridge = { scope: '["account-one","project-one","chat-one"]', provider: "openai", busy: false,
+    getMessages: () => messages, getContext: () => ({ provider: bridge.provider, model: "gpt-5.4", conversationScope: bridge.scope }),
+    appendVoiceTurn(turn) { if (turn.scope !== bridge.scope || turns.some(item => item.id === turn.id)) return false; turns.push(turn); messages.push({ ...turn, voiceTurnId: turn.id }); return true; },
+    sendText: async text => { texts.push(text); }, focusComposer: noop };
+  return { bridge, messages, turns, texts };
+};
+
+test("DotPanel persists authoritative input exactly once without dispatching another text task", async t => {
+  const app = panelApp(t), peer = await app.start();
+  peer.emit({ type: "conversation.item.input_audio_transcription.delta", item_id: "user-one", delta: "Geçici tahmin" }); await app.settle();
+  assert.equal(app.writes().length, 0);
+  peer.emit(inputFinal("user-one", "Becerileri aç")); peer.emit(inputFinal("user-one", "Becerileri aç")); await app.settle();
+  assert.equal(app.writes().length, 1); assert.equal(app.writes()[0].body.text, "Becerileri aç");
+  assert.equal(app.calls.filter(call => call.path.endsWith("/chat")).length, 0);
 });
 
-test("DotPanel stop flushes received input before releasing the session and fences stale callbacks", async t => {
-  const app = panelApp(t), old = await app.start();
-  old.receive("Kapanırken korunan söz");
-  await app.stop();
-  assert.equal(old.closed, true);
-  assert.equal(app.writes().length, 1, "the real stop handler must flush while the old session still owns its callback");
-  assert.equal(app.writes()[0].body.text, "Kapanırken korunan söz");
-  const current = await app.start();
-  old.callbacks.onInputTranscriptFinal({ segment: 9, text: "Eski oturumun geç kaydı", at: Date.now() });
-  old.callbacks.onInputTranscript("Geç önizleme", 9, true, { text: "Geç önizleme", at: Date.now(), finished: false });
-  old.callbacks.onState("blocked");
-  await app.settle();
-  assert.notEqual(current, old);
-  assert.equal(app.writes().length, 1);
-  assert.doesNotMatch(content(app.view.tree), /Eski oturumun geç kaydı|Geç önizleme/);
-  assert.ok(labelled(app.view.tree, "Görüşmeyi duraklat"));
+test("DotPanel stop and unmount preserve received output once, never unfinished input", async t => {
+  for (const unmount of [false, true]) await t.test(unmount ? "unmount" : "stop", async sub => {
+    const app = panelApp(sub), peer = await app.start();
+    const late = peer.channel.onmessage;
+    peer.emit(outputDelta("assistant-one", "Duyulmuş yanıt"));
+    peer.emit({ type: "conversation.item.input_audio_transcription.delta", item_id: "user-one", delta: "Bitmemiş" });
+    if (unmount) app.unmount(); else await app.stop();
+    await app.settle();
+    late({ data: JSON.stringify(outputFinal("assistant-one", "Geç gelen eski yanıt")) }); await app.settle();
+    assert.equal(app.writes().length, 1); assert.equal(app.writes()[0].body.text, "Duyulmuş yanıt");
+    assert.equal(app.writes()[0].signal.aborted, false, "final received output gets its own bounded persistence request");
+    assert.equal(peer.closed, true); assert.equal(app.streams[0].getTracks()[0].stopped, true);
+  });
 });
 
-test("DotPanel removes a preview-only input when the provider finishes with no authoritative text", async t => {
-  const app = panelApp(t), session = await app.start();
-  session.callbacks.onInputTranscript("Yanlış tahmin", 0, true, { text: "Yanlış tahmin", at: Date.now(), finished: false });
-  await app.settle();
-  assert.match(content(app.view.tree), /Yanlış tahmin/);
-  session.callbacks.onInputTranscript("", 0, false, { text: "", at: Date.now(), finished: true });
-  await app.settle();
-  assert.doesNotMatch(content(app.view.tree), /Yanlış tahmin/);
+test("DotPanel discards empty authoritative output instead of persisting its preview", async t => {
+  const app = panelApp(t), peer = await app.start();
+  peer.emit(outputDelta("empty-final", "Geçici")); peer.emit(outputFinal("empty-final", "")); await app.stop();
   assert.equal(app.writes().length, 0);
 });
 
-test("DotPanel unmount finalizes received input and its bounded save survives the panel lifetime abort", async t => {
-  const app = panelApp(t, { holdSaves: true }), session = await app.start();
-  session.receive("Panel kapansa da kayıt tamamlanır");
-  const lifetimeSignal = app.calls.find(call => call.path.startsWith("/api/dot/state")).signal;
-  app.unmount();
-  assert.equal(app.writes().length, 1);
-  const save = app.writes()[0];
-  assert.equal(lifetimeSignal.aborted, true);
-  assert.notEqual(save.signal, lifetimeSignal);
-  assert.equal(save.signal.aborted, false);
-  app.tick(7999);
-  assert.equal(save.signal.aborted, false);
-  app.tick(1);
-  assert.equal(save.signal.aborted, true, "detached persistence must have its own bounded deadline");
-  await app.settle();
+test("DotPanel late save failure cannot overwrite the state of a newer call", async t => {
+  const app = panelApp(t, { holdSaves: true }), first = await app.start();
+  first.emit(inputFinal("user-save", "Birinci oturum")); await app.settle();
+  const old = app.writes()[0]; await app.stop(); await app.start();
+  old.pending.reject(new Error("private-old-save-error")); await app.settle();
+  assert.doesNotMatch(content(app.view.tree), /private-old-save-error/);
+  assert.equal(voiceState(app), "ready");
 });
 
-test("DotPanel ignores an old history-save rejection after a new call starts", async t => {
-  const app = panelApp(t, { holdSaves: true }), old = await app.start();
-  old.receive("İlk oturum");
-  old.flushTranscripts();
-  const save = app.writes()[0];
-  await app.stop();
-  await app.start();
-  save.pending.reject(new Error("Old save must not become the new call error"));
-  await app.settle();
-  assert.doesNotMatch(content(app.view.tree), /Old save must not become|Sohbet geçmişi kaydedilemedi/);
-  assert.ok(labelled(app.view.tree, "Görüşmeyi duraklat"));
+test("DotPanel changed account cannot persist buffered speech under a new token", async t => {
+  const app = panelApp(t), peer = await app.start();
+  peer.emit(outputDelta("old-account-output", "Eski hesaba ait"));
+  app.setToken("other-account-token"); await app.stop();
+  assert.equal(app.writes().length, 0);
 });
 
-test("DotPanel does not persist a previous account transcript after the token changes", async t => {
-  for (const closeBy of ["stop", "unmount"]) {
-    const app = panelApp(t), old = await app.start();
-    old.receive("Önceki hesaba ait konuşma");
-    app.setToken("different-account-session");
-    if (closeBy === "stop") await app.stop();
-    else app.unmount();
-    old.callbacks.onInputTranscriptFinal({ segment: 0, text: "Önceki hesaba ait konuşma", at: Date.now() });
-    await app.settle();
-    assert.equal(app.writes().length, 0, closeBy + " must not save under another account token");
-  }
+test("DotPanel uses the canonical thread, selected billing source and text history without a greeting", async t => {
+  const fixture = bridgeFixture(), app = panelApp(t, fixture), peer = await app.start();
+  const request = voiceRequests(app)[0];
+  assert.equal(request.body.conversation, fixture.bridge.scope); assert.equal(request.body.provider, "openai");
+  assert.equal(peer.sent.filter(event => event.type === "response.create").length, 0);
+  assert.deepEqual(peer.sent.filter(event => event.item?.type === "message" && !event.item.content[0].text.startsWith("[Sistem ekran")).map(event => event.item.content[0].text), fixture.messages.map(item => item.content));
+  peer.emit(inputFinal("shared-u", "Sesle devam")); peer.emit(outputFinal("shared-a", "Aynı görev")); await app.settle();
+  assert.equal(fixture.turns.length, 2);
+  assert.ok(app.writes().every(call => call.body.conversation === fixture.bridge.scope && call.body.provider === "openai"));
+  app.global.dispatchEvent(new app.global.CustomEvent("gm:conversation-updated", { detail: { scope: fixture.bridge.scope } })); await app.settle();
+  assert.equal(fixture.turns.length, 2);
 });
 
-test("DotPanel sends changed page context to the session queue once per actual change", async t => {
-  const app = panelApp(t), session = await app.start();
-  const initial = session.contexts.length;
-  await app.setView("beceriler");
-  assert.equal(session.contexts.length, initial + 1);
-  assert.match(session.contexts.at(-1), /"view":"beceriler"/);
-  await app.setView("beceriler");
-  assert.equal(session.contexts.length, initial + 1);
-  await app.setView("ana");
-  assert.equal(session.contexts.length, initial + 2);
-  assert.match(session.contexts.at(-1), /"view":"ana"/);
+test("Oti text composer forwards to the existing thread instead of opening a Dot chat", async t => {
+  const fixture = bridgeFixture(), app = panelApp(t, { ...fixture, multiVoice: false }); await app.settle();
+  labelled(app.view.tree, "Oti’ye mesaj").props.onInput({ target: { value: "Aynı işi geliştir", style: {}, scrollHeight: 24 } }); await app.settle();
+  await withClass(app.view.tree, "gm-dot-composer").props.onSubmit({ preventDefault: noop }); await app.settle();
+  assert.deepEqual(fixture.texts, ["Aynı işi geliştir"]);
+  assert.equal(app.calls.filter(call => /\/(chat|messages)$/.test(call.path)).length, 0);
 });
 
-test("DotPanel provider close cancels pending fallback speech without unmuting the closed mic or affecting a new call", async t => {
-  const app = panelApp(t, { holdSpeech: true }), old = await app.start();
-  old.callbacks.onTurnComplete({ turn: 0, hadAudio: false, text: "İlk çağrının sesli yanıtı" });
-  await app.settle();
-  const oldSpeech = app.speeches.at(-1);
-  assert.equal(oldSpeech.text, "İlk çağrının sesli yanıtı");
-  assert.equal(oldSpeech.pending, true);
-  assert.equal(oldSpeech.settled, false);
-  assert.deepEqual(old.muteCalls, [{ value: true, closed: false }]);
-  const beforeClose = app.speechStops;
-  old.close("Ses bağlantısı kendiliğinden kapandı.");
-  await app.settle();
-  assert.equal(app.speechStops, beforeClose + 1);
-  assert.equal(oldSpeech.pending, false);
-  assert.equal(oldSpeech.settled, true);
-  assert.deepEqual(await oldSpeech.promise, { ok: false, reason: "canceled" });
-  assert.deepEqual(old.muteCalls, [{ value: true, closed: false }], "the canceled speech continuation must not unmute a closed microphone");
-  assert.ok(labelled(app.view.tree, "Görüşmeyi başlat"));
-
-  const current = await app.start();
-  current.callbacks.onTurnComplete({ turn: 0, hadAudio: false, text: "Yeni çağrı konuşmayı sürdürüyor" });
-  await app.settle();
-  const currentSpeech = app.speeches.at(-1), stops = app.speechStops, speechCount = app.speeches.length;
-  assert.equal(currentSpeech.pending, true);
-  old.callbacks.onClose("Eski oturumdan gecikmiş kapanış", {});
-  old.callbacks.onTurnComplete({ turn: 1, hadAudio: false, text: "Eski oturumun gecikmiş yanıtı" });
-  await app.settle();
-  assert.equal(app.speechStops, stops, "stale close must not stop the new call's output");
-  assert.equal(app.speeches.length, speechCount, "stale turn completion must not start a new output");
-  assert.equal(currentSpeech.pending, true);
-  assert.deepEqual(current.muteCalls, [{ value: true, closed: false }]);
-});
-
-const bothProviders = { geminiLive: true, openaiRealtime: true };
-const voiceRequests = app => app.calls.filter(call => /\/dot\/(?:live-token|voice)$/.test(call.path));
-const exhaustedQuota = { limit: 40, used: 40, reserved: 0, remaining: 0, blocked: true, resetAt: "2099-01-01T00:00:00.000Z", retryAfter: 3600 };
-
-test("DotPanel ends a shared daily limit once and opens device voice only after explicit selection", async t => {
-  const app = panelApp(t, { providers: bothProviders, deviceVoice: true, apiOverride: call => {
-    if (call.path.endsWith("/live-token")) throw Object.assign(new Error("Bugünkü Dot ses oturumu sınırına ulaştın"), {
-      status: 429, code: "voice_daily_limit", scope: "voice", retryable: false, voiceQuota: exhaustedQuota
-    });
-  } });
-  await app.pressStart();
-  assert.equal(voiceRequests(app).length, 1, "a shared quota must never be charged again through fallback");
-  assert.equal(app.sessions.length, 0);
-  assert.equal(app.peers.length, 0);
-  assert.equal(app.recognizers.length, 0, "device speech must not silently bypass a cloud voice limit");
-  assert.equal(withClass(app.view.tree, "gm-dot").props["data-voice"], "closed");
-  assert.equal(labelled(app.view.tree, "Görüşmeyi başlat").props.disabled, true);
-  assert.ok(buttonText(app.view.tree, "Yazarak devam et"));
-  assert.doesNotMatch(content(app.view.tree), /standart sesli|geçiliyor|bağlanıyor/);
-  await app.choose("device");
-  await app.pressStart();
-  assert.equal(voiceRequests(app).length, 1);
-  assert.equal(app.recognizers.length, 1);
-  assert.equal(withClass(app.view.tree, "gm-dot").props["data-voice-provider"], "device");
-  assert.equal(app.global.localStorage.getItem("gmDotVoiceProvider"), "device");
-});
-
-test("DotPanel treats application auth, shared rate and session limits as terminal without fallback", async t => {
-  for (const failure of [
-    { status: 401 }, { status: 403 }, { status: 429 },
-    { status: 429, code: "voice_rate_limited", scope: "voice", retryable: true, retryAfter: 30 },
-    { status: 429, code: "voice_session_limit", scope: "voice", retryable: false },
-    { status: 409, code: "voice_session_expired", scope: "voice", retryable: false }
-  ]) {
-    const app = panelApp(t, { providers: bothProviders, deviceVoice: true, apiOverride: call => {
-      if (call.path.endsWith("/live-token")) throw Object.assign(new Error("Bu ses oturumu sonlandı."), failure);
-    } });
-    await app.pressStart();
-    assert.equal(voiceRequests(app).length, 1, JSON.stringify(failure));
-    assert.equal(app.peers.length + app.recognizers.length, 0);
-    assert.equal(withClass(app.view.tree, "gm-dot").props["data-voice"], "closed");
-    assert.ok(buttonText(app.view.tree, "Yazarak devam et"));
-    if (failure.code?.startsWith("voice_session_")) {
-      assert.equal(labelled(app.view.tree, "Görüşmeyi başlat").props.disabled, false, "a session limit must permit a new explicit session");
-      const oldId = voiceRequests(app)[0].body.voiceSessionId;
-      await app.pressStart();
-      assert.notEqual(voiceRequests(app)[1].body.voiceSessionId, oldId);
-    }
-  }
-});
-
-test("DotPanel never changes providers to retry denied, missing or timed-out microphone permission", async t => {
-  for (const name of ["NotAllowedError", "NotFoundError", "MicrophoneTimeoutError"]) {
-    const app = panelApp(t, { providers: bothProviders, deviceVoice: true,
-      geminiError: Object.assign(new Error("Mikrofon iznini kontrol edip tekrar dene."), { name }) });
-    await app.pressStart();
-    assert.equal(voiceRequests(app).length, 1, name);
-    assert.equal(app.sessions.length, 1);
-    assert.equal(app.sessions[0].closed, true);
-    assert.equal(app.peers.length + app.recognizers.length, 0);
-    assert.ok(buttonText(app.view.tree, "Yazarak devam et"));
-    assert.equal(withClass(app.view.tree, "gm-dot").props["data-voice-provider"], undefined);
-  }
-});
-
-test("DotPanel Auto fallback and reconnect reuse the charged session with distinct renewal ids and truthful readiness", async t => {
-  const app = panelApp(t, { providers: bothProviders, deviceVoice: true, holdPeerReady: true, apiOverride: call => {
-    if (call.path.endsWith("/live-token")) throw Object.assign(new Error("Gemini Live geçici olarak kullanılamıyor."), {
-      status: 503, code: "voice_provider_auth", scope: "provider", retryable: false
-    });
-    if (call.path.endsWith("/voice")) return { sdp: "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\n", model: "gpt-realtime-actual", voiceQuota: exhaustedQuota };
-  } });
-  await app.pressStart();
-  assert.equal(voiceRequests(app).length, 2);
-  const [gemini, openai] = voiceRequests(app);
-  assert.match(gemini.body.voiceSessionId, /^[a-f0-9-]{36}$/);
-  assert.equal(openai.body.voiceSessionId, gemini.body.voiceSessionId);
-  assert.notEqual(openai.body.renewalId, gemini.body.renewalId);
-  assert.equal(withClass(app.view.tree, "gm-dot").props["data-voice-provider"], undefined, "SDP alone is not a ready provider");
-  assert.equal(withClass(app.view.tree, "gm-dot").props["data-voice-model"], undefined, "do not show a model before the transport is ready");
-  assert.match(content(withClass(app.view.tree, "gm-dot-provider-status")), /OpenAI Realtime bağlanıyor/);
-  app.peers[0].open(); await app.settle();
-  assert.equal(withClass(app.view.tree, "gm-dot").props["data-voice-provider"], "openai");
-  assert.equal(withClass(app.view.tree, "gm-dot").props["data-voice-model"], "gpt-realtime-actual");
-  assert.match(content(withClass(app.view.tree, "gm-dot-provider-status")), /OpenAI Realtime · gpt-realtime-actual/);
-  assert.doesNotMatch(content(app.view.tree), /açılamadı|bağlanıyor|geçiliyor/);
-  assert.equal(app.recognizers.length, 0);
-  app.peers[0].connectionState = "failed";
-  app.peers[0].onconnectionstatechange();
-  app.tick(1200); await app.settle();
-  const renewed = voiceRequests(app).at(-1);
-  assert.equal(voiceRequests(app).length, 3);
-  assert.equal(renewed.body.voiceSessionId, gemini.body.voiceSessionId, "the last available daily session can still renew");
-  assert.equal(new Set(voiceRequests(app).map(call => call.body.renewalId)).size, 3);
-  app.peers[1].open(); await app.settle();
-  assert.equal(withClass(app.view.tree, "gm-dot").props["data-voice-provider"], "openai");
-});
-
-test("DotPanel manual provider choice is preserved and never silently replaced", async t => {
-  for (const choice of ["gemini", "openai"]) {
-    const app = panelApp(t, { providers: bothProviders, deviceVoice: true, apiOverride: call => {
-      if (/\/(?:live-token|voice)$/.test(call.path)) throw Object.assign(new Error("Sağlayıcı şu an kullanılamıyor."), {
-        status: 503, code: "voice_provider_unavailable", scope: "provider", retryable: true
-      });
-    } });
-    await app.choose(choice); await app.pressStart();
+test("Changing thread or billing provider closes old media before any new call", async t => {
+  for (const kind of ["scope", "provider"]) await t.test(kind, async sub => {
+    const fixture = bridgeFixture(), app = panelApp(sub, fixture), peer = await app.start();
+    const late = peer.channel.onmessage;
+    if (kind === "scope") fixture.bridge.scope = '["account-one","another-chat"]'; else fixture.bridge.provider = "gitmapp";
+    app.global.dispatchEvent(new app.global.CustomEvent("gm:conversation-changed", { detail: { scope: fixture.bridge.scope } })); await app.settle();
+    late({ data: JSON.stringify(inputFinal("stale", "Eski konuşma")) }); await app.settle();
+    assert.equal(peer.closed, true); assert.equal(app.writes().length, 0); assert.equal(voiceState(app), "closed");
     assert.equal(voiceRequests(app).length, 1);
-    assert.ok(voiceRequests(app)[0].path.endsWith(choice === "gemini" ? "/live-token" : "/voice"));
-    assert.equal(app.recognizers.length, 0);
-    assert.equal(app.global.localStorage.getItem("gmDotVoiceProvider"), choice);
-    assert.equal(labelled(app.view.tree, "Ses bağlantısı").props.value, choice);
-    assert.ok(app.streams.every(stream => stream.getTracks().every(track => track.stopped)), "failed OpenAI setup releases its microphone");
-  }
-  const app = panelApp(t);
-  await app.settle();
-  assert.equal(one(app.view.tree, node => node.type === "option" && node.props.value === "openai").props.disabled, true);
-  assert.equal(one(app.view.tree, node => node.type === "option" && node.props.value === "device").props.disabled, true);
+  });
 });
 
-test("DotPanel Auto tries each cloud provider once and requires explicit device selection after both fail", async t => {
-  const app = panelApp(t, { providers: bothProviders, deviceVoice: true, apiOverride: call => {
-    if (/\/(?:live-token|voice)$/.test(call.path)) throw Object.assign(new Error("Sağlayıcı geçici olarak yanıt vermiyor."), {
-      status: 503, code: "voice_provider_unavailable", scope: "provider", retryable: true
-    });
-  } });
-  await app.pressStart();
-  assert.equal(voiceRequests(app).length, 2);
-  assert.equal(app.recognizers.length, 0);
-  assert.equal(withClass(app.view.tree, "gm-dot").props["data-voice-provider"], undefined);
-  app.tick(60000); await app.settle();
-  assert.equal(voiceRequests(app).length, 2);
-  assert.equal(app.recognizers.length, 0);
-  assert.doesNotMatch(content(app.view.tree), /bağlanıyor|geçiliyor/);
-  buttonText(app.view.tree, "Cihazın sesli modunu seç").props.onClick(); await app.settle();
-  assert.equal(app.recognizers.length, 0, "choosing a mode alone does not start its microphone");
-  await app.pressStart();
-  assert.equal(app.recognizers.length, 1);
-  assert.equal(withClass(app.view.tree, "gm-dot").props["data-voice-provider"], "device");
-  const deviceOnly = panelApp(t, { providers: { geminiLive: false, openaiRealtime: false }, deviceVoice: true });
-  await deviceOnly.settle();
-  assert.equal(labelled(deviceOnly.view.tree, "Görüşmeyi başlat").props.disabled, true, "Auto cannot silently become device mode when no cloud provider is available");
-  buttonText(deviceOnly.view.tree, "Cihazın sesli modunu seç").props.onClick(); await deviceOnly.settle();
-  await deviceOnly.pressStart();
-  assert.equal(deviceOnly.recognizers.length, 1);
-  assert.equal(voiceRequests(deviceOnly).length, 0);
+test("Repeated tool response runs the same permission-controlled endpoint once", async t => {
+  const app = panelApp(t, { apiOverride: call => call.path === "/api/dot/reminders" ? { title: "Toplantı", due: Date.now() } : undefined });
+  const peer = await app.start(); peer.emit(toolDone()); peer.emit(toolDone()); await app.settle();
+  assert.equal(app.calls.filter(call => call.path === "/api/dot/reminders").length, 1);
+  assert.equal(peer.sent.filter(event => event.item?.type === "function_call_output").length, 1);
 });
 
-test("DotPanel stop aborts a pending token request and a late failure cannot fallback or label a new call", async t => {
-  const waiting = deferred();
-  let first = true;
-  const app = panelApp(t, { providers: bothProviders, deviceVoice: true, apiOverride: call => {
-    if (call.path.endsWith("/live-token") && first) { first = false; return waiting.promise; }
-  } });
-  await app.pressStart();
-  const old = voiceRequests(app)[0];
-  await app.stop();
-  assert.equal(old.signal.aborted, true);
-  await app.start();
-  const current = voiceRequests(app).at(-1);
-  assert.notEqual(current.body.voiceSessionId, old.body.voiceSessionId);
-  waiting.reject(Object.assign(new Error("Old provider failed"), { status: 503, scope: "provider", retryable: true }));
-  await app.settle();
-  assert.equal(voiceRequests(app).length, 2);
-  assert.equal(app.peers.length + app.recognizers.length, 0);
-  assert.equal(withClass(app.view.tree, "gm-dot").props["data-voice-provider"], "gemini");
-  assert.doesNotMatch(content(app.view.tree), /Old provider failed/);
+test("Late tool completion after stop cannot publish into a replacement session", async t => {
+  const gate = deferred(), app = panelApp(t, { apiOverride: call => call.path === "/api/dot/reminders" ? gate.promise : undefined });
+  const first = await app.start(); first.emit(toolDone()); await app.settle(); await app.stop(); const second = await app.start();
+  gate.resolve({ title: "Toplantı", due: Date.now() }); await app.settle();
+  assert.equal(first.sent.filter(event => event.item?.type === "function_call_output").length, 0);
+  assert.equal(second.sent.filter(event => event.item?.type === "function_call_output").length, 0);
 });
 
-test("DotPanel Gemini GoAway renews the same session and never reuses an explicitly cleared handle", async t => {
-  let modelNumber = 0;
-  const app = panelApp(t, { apiOverride: call => {
-    if (call.path.endsWith("/live-token")) return { wsUrl: "wss://example.test/live", model: "gemini-actual-" + ++modelNumber };
-  } }), old = await app.start();
-  assert.equal(withClass(app.view.tree, "gm-dot").props["data-voice-model"], "gemini-actual-1");
-  old.callbacks.onResumptionHandle("old-resume");
-  old.callbacks.onResumptionHandle("");
-  old.close("Oturum yenileniyor.", { goAway: true, handle: "" });
-  app.tick(150); await app.settle();
-  const requests = voiceRequests(app);
-  assert.equal(requests.length, 2);
-  assert.equal(requests[1].body.voiceSessionId, requests[0].body.voiceSessionId);
-  assert.notEqual(requests[1].body.renewalId, requests[0].body.renewalId);
-  assert.equal(requests[1].body.resumptionHandle, "");
-  assert.equal(withClass(app.view.tree, "gm-dot").props["data-voice-provider"], "gemini");
-  assert.equal(withClass(app.view.tree, "gm-dot").props["data-voice-model"], "gemini-actual-2");
-  assert.doesNotMatch(content(app.view.tree), /yenileniyor/);
-});
-
-test("DotPanel accepts restored quota metadata after a reservation is released and does not auto-start", async t => {
-  for (const recovery of ["remaining", "reset"]) {
-    const quota = { ...exhaustedQuota, remaining: 1, used: 39, blocked: false };
-    const app = panelApp(t, { providers: bothProviders, quota, apiOverride: call => {
-      if (call.path.endsWith("/live-token")) throw Object.assign(new Error("Geçici olarak tüm ses hakları dolu."), {
-        status: 429, code: "voice_daily_limit", scope: "voice", voiceQuota: exhaustedQuota
-      });
-    } });
+test("Quota, auth and microphone errors never start device or another provider", async t => {
+  for (const kind of ["quota", "auth", "microphone"]) await t.test(kind, async sub => {
+    const app = panelApp(sub, { deviceVoice: true,
+      microphoneError: kind === "microphone" ? Object.assign(new Error("Denied"), { name: "NotAllowedError" }) : null,
+      apiOverride: call => { if (call.path === "/api/dot/voice") throw Object.assign(new Error(kind === "quota" ? "API kotası doldu" : "OpenAI anahtarı reddedildi"), { code: kind === "quota" ? "voice_provider_quota" : "voice_provider_auth", scope: "provider", retryable: false }); } });
     await app.pressStart();
-    assert.equal(labelled(app.view.tree, "Görüşmeyi başlat").props.disabled, true);
-    if (recovery === "reset") Object.assign(quota, { remaining: 0, blocked: true, resetAt: "2000-01-01T00:00:00.000Z" });
-    app.tick(8000); await app.settle();
-    assert.equal(labelled(app.view.tree, "Görüşmeyi başlat").props.disabled, false, recovery + " must supersede the old quota failure");
-    assert.doesNotMatch(content(app.view.tree), /Geçici olarak tüm ses hakları dolu/);
-    assert.equal(voiceRequests(app).length, 1, "quota restoration enables only a new explicit start");
-  }
+    assert.equal(voiceState(app), "closed"); assert.equal(app.recognizers.length, 0); assert.equal(app.speeches.length, 0);
+    assert.equal(voiceRequests(app).length, kind === "microphone" ? 0 : 1);
+    assert.ok(voiceRequests(app).every(call => call.path === "/api/dot/voice"));
+    assert.doesNotMatch(content(app.view.tree), /Cihazın sesli modunu seç|Gemini Live/);
+  });
 });
 
-test("DotPanel reflects a provider failure's refunded quota without treating it as a shared limit", async t => {
-  const quota = { ...exhaustedQuota, remaining: 1, blocked: false };
-  const app = panelApp(t, { providers: bothProviders, quota, apiOverride: call => {
-    if (call.path.endsWith("/live-token")) throw Object.assign(new Error("Bu sağlayıcının modeli kullanılamıyor."), {
-      status: 503, code: "voice_provider_model", scope: "provider", retryable: false,
-      voiceQuota: { ...quota, remaining: 13, used: 27 }
-    });
-  } });
-  await app.choose("gemini"); await app.pressStart();
-  assert.equal(voiceRequests(app).length, 1, "manual choice still prevents fallback");
-  assert.match(content(app.view.tree), /13 bulut ses hakkı kaldı/);
-  assert.equal(labelled(app.view.tree, "Görüşmeyi başlat").props.disabled, false);
+test("A pending microphone grant cannot survive timeout or an account change", async t => {
+  for (const changedAccount of [false, true]) await t.test(changedAccount ? "account" : "timeout", async sub => {
+    const pending = deferred(), track = { stopped: false, stop() { this.stopped = true; } };
+    const app = panelApp(sub, { microphoneResult: pending.promise }); await app.pressStart();
+    if (changedAccount) app.setToken("new-account"); else { app.tick(18001); await app.settle(); }
+    pending.resolve({ getTracks: () => [track], getAudioTracks: () => [track] }); await app.settle();
+    assert.equal(track.stopped, true); assert.equal(voiceRequests(app).length, 0); assert.equal(voiceState(app), "closed");
+  });
 });
 
-test("DotPanel microphone timeout closes setup and releases a late permission grant", async t => {
-  const pending = deferred(), track = { enabled: true, stopped: false, stop() { this.stopped = true; } };
-  const app = panelApp(t, { providers: bothProviders, deviceVoice: true, microphoneResult: pending.promise });
-  await app.choose("openai"); await app.pressStart();
-  app.tick(18000); await app.settle();
-  assert.equal(withClass(app.view.tree, "gm-dot").props["data-voice"], "closed");
-  assert.match(content(app.view.tree), /Mikrofon zamanında açılamadı/);
-  assert.ok(buttonText(app.view.tree, "Yazarak devam et"));
-  pending.resolve({ getTracks: () => [track], getAudioTracks: () => [track] }); await app.settle();
-  assert.equal(track.stopped, true);
-  assert.equal(voiceRequests(app).length, 0, "late permission must not create a token or SDP request");
-  assert.equal(app.recognizers.length, 0);
+test("Stopping pending SDP aborts transport and ignores a late upstream success", async t => {
+  const gate = deferred(), app = panelApp(t, { apiOverride: call => call.path === "/api/dot/voice" ? gate.promise : undefined });
+  await app.pressStart(); const first = app.peers[0], request = voiceRequests(app)[0]; await app.stop();
+  assert.equal(request.signal.aborted, true);
+  gate.resolve({ sdp: "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111", provider: "openai-realtime" }); await app.settle();
+  assert.equal(first.remoteDescription, undefined); assert.equal(first.closed, true); assert.equal(voiceState(app), "closed");
 });
 
-test("DotPanel account change during pending microphone permission closes without using the new account", async t => {
-  const pending = deferred(), track = { enabled: true, stopped: false, stop() { this.stopped = true; } };
-  const app = panelApp(t, { providers: bothProviders, microphoneResult: pending.promise });
-  await app.choose("openai"); await app.pressStart();
-  app.setToken("another-account");
-  pending.resolve({ getTracks: () => [track], getAudioTracks: () => [track] }); await app.settle();
-  assert.equal(track.stopped, true);
-  assert.equal(voiceRequests(app).length, 0);
-  assert.equal(withClass(app.view.tree, "gm-dot").props["data-voice"], "closed");
-});
-
-test("DotPanel GoAway before readiness renews once without racing an automatic provider fallback", async t => {
-  const app = panelApp(t, { providers: bothProviders, holdGeminiReady: true });
-  await app.pressStart();
-  app.sessions[0].close("Oturum yenileniyor.", { goAway: true, handle: "" });
-  await app.settle();
-  app.tick(150); await app.settle();
-  assert.equal(voiceRequests(app).length, 2);
-  assert.ok(voiceRequests(app).every(call => call.path.endsWith("/live-token")));
+test("One bounded reconnect keeps the logical quota identity and stops on the next failure", async t => {
+  const app = panelApp(t), first = await app.start(); first.channel.onclose(); await app.settle();
+  app.tick(1201); await app.settle(); const second = app.peers[1];
+  assert.ok(second); assert.equal(voiceRequests(app).length, 2);
   assert.equal(voiceRequests(app)[0].body.voiceSessionId, voiceRequests(app)[1].body.voiceSessionId);
-  assert.equal(app.peers.length, 0);
-  assert.equal(withClass(app.view.tree, "gm-dot").props["data-voice-provider"], undefined);
+  assert.notEqual(voiceRequests(app)[0].body.renewalId, voiceRequests(app)[1].body.renewalId);
+  second.channel.onclose(); app.tick(5000); await app.settle();
+  assert.equal(voiceRequests(app).length, 2); assert.equal(voiceState(app), "closed");
 });
 
-test("DotPanel resumes the same billed session even after using the last daily right, while Stop starts a new one", async t => {
-  const quota = { ...exhaustedQuota, remaining: 1, used: 39, blocked: false };
-  const app = panelApp(t, { quota, apiOverride: call => {
-    if (call.path.endsWith("/live-token")) return { wsUrl: "wss://example.test/live", voiceQuota: exhaustedQuota };
-  } });
-  const old = await app.start(), first = voiceRequests(app)[0];
-  labelled(app.view.tree, "Görüşmeyi duraklat").props.onClick(); await app.settle();
-  assert.equal(old.closed, true);
-  const resume = labelled(app.view.tree, "Görüşmeye devam et");
-  assert.equal(resume.props.disabled, false, "the last billed session may resume even with remaining=0");
-  assert.equal(elements(app.view.tree).filter(node => String(node.props.class || "").split(/\s+/).includes("gm-dot-voice-issue")).length, 0);
-  resume.props.onClick(); await app.settle();
-  const renewed = voiceRequests(app)[1];
-  assert.equal(renewed.body.voiceSessionId, first.body.voiceSessionId);
-  assert.notEqual(renewed.body.renewalId, first.body.renewalId);
-  old.callbacks.onClose("Eski duraklatılmış oturum", {}); await app.settle();
-  assert.equal(withClass(app.view.tree, "gm-dot").props["data-voice-provider"], "gemini");
-  await app.stop();
-  assert.equal(labelled(app.view.tree, "Görüşmeyi başlat").props.disabled, true, "a genuinely new call still needs a daily right");
-  app.tick(8000); await app.settle();
-  await app.start();
-  assert.notEqual(voiceRequests(app)[2].body.voiceSessionId, first.body.voiceSessionId, "Stop discards the paused identity");
+test("Pause resumes the charged session at daily limit, while Stop discards its identity", async t => {
+  const app = panelApp(t, { quota: { ...exhaustedQuota, used: 39, remaining: 1, blocked: false }, apiOverride: call => call.path === "/api/dot/voice" ? {
+    sdp: "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111", provider: "openai-realtime", voiceQuota: exhaustedQuota } : undefined });
+  const first = await app.start(), identity = voiceRequests(app)[0].body;
+  labelled(app.view.tree, "Görüşmeyi duraklat").props.onClick(); await app.settle(); assert.equal(first.closed, true);
+  const resume = labelled(app.view.tree, "Görüşmeye devam et"); assert.equal(resume.props.disabled, false); resume.props.onClick(); await app.settle();
+  assert.equal(voiceRequests(app)[1].body.voiceSessionId, identity.voiceSessionId);
+  assert.notEqual(voiceRequests(app)[1].body.renewalId, identity.renewalId);
+  await app.stop(); assert.equal(labelled(app.view.tree, "Görüşmeyi başlat").props.disabled, true);
 });
 
-test("DotPanel paused session identity never crosses an account token change", async t => {
-  const app = panelApp(t);
-  await app.start();
-  const previous = voiceRequests(app)[0];
-  labelled(app.view.tree, "Görüşmeyi duraklat").props.onClick(); await app.settle();
-  app.setToken("new-account-token");
-  labelled(app.view.tree, "Görüşmeye devam et").props.onClick(); await app.settle();
-  const current = voiceRequests(app)[1];
-  assert.notEqual(current.body.voiceSessionId, previous.body.voiceSessionId);
-  assert.equal(current.token, "new-account-token");
-});
-
-test("Oti ignores saved voice preferences, hides provider choices and starts only Realtime", async t => {
-  const app = panelApp(t, { multiVoice: false, providers: { geminiLive: true, openaiRealtime: true } });
-  await app.settle();
-  assert.equal(elements(app.view.tree).some(n => n.props["aria-label"] === "Ses bağlantısı"), false);
-  assert.equal(voiceRequests(app).length, 0);
-  await app.pressStart();
-  assert.deepEqual(voiceRequests(app).map(r => r.path), ["/api/dot/voice"]);
-  assert.equal(app.sessions.length, 0);
-});
-
-test("Oti stays in text when Realtime is unavailable, even with Gemini and device speech", async t => {
-  const app = panelApp(t, { multiVoice:false, deviceVoice:true, providers:{ geminiLive:true, openaiRealtime:false } });
-  await app.pressStart();
-  assert.equal(voiceRequests(app).length, 0);
+test("Oti preserves its text UI and has no provider choice or automatic spoken greeting", async t => {
+  const app = panelApp(t, { multiVoice: false, providers: { openaiRealtime: true, geminiLive: true }, deviceVoice: true }); await app.settle();
+  assert.equal(elements(app.view.tree).some(node => node.props["aria-label"] === "Ses bağlantısı"), false);
+  assert.equal(voiceRequests(app).length, 0); assert.equal(app.speeches.length, 0);
+  await app.pressStart(); assert.deepEqual(voiceRequests(app).map(call => call.path), ["/api/dot/voice"]);
   assert.equal(app.recognizers.length, 0);
-  assert.match(content(app.view.tree), /Yazarak devam et/);
+});
+
+test("Oti unavailable Realtime stays in text even when old browser speech globals exist", async t => {
+  const app = panelApp(t, { multiVoice: false, providers: { openaiRealtime: false, geminiLive: true }, deviceVoice: true }); await app.settle();
+  assert.equal(labelled(app.view.tree, "Görüşmeyi başlat").props.disabled, true);
+  assert.equal(voiceRequests(app).length, 0); assert.equal(app.recognizers.length, 0);
   assert.doesNotMatch(content(app.view.tree), /Cihazın sesli modunu seç|Gemini Live/);
 });
 
@@ -809,11 +499,14 @@ test("Oti sesli öneriyi sohbet içinde gösterir, sözlü onay karar vermez, ç
       return { order: { status: "onaylandi_kuyrukta" } };
     }
   }});
-  const session = await app.start();
+  const peer = await app.start();
   const tool = async (name, args = {}) => {
-    const result = await session.callbacks.onToolCall({ name, call_id: randomUUID(), arguments: JSON.stringify(args) });
+    const event = toolDone(randomUUID());
+    const call = event.response.output[0];
+    Object.assign(call, { name, arguments: JSON.stringify(args) });
+    peer.emit(event);
     await app.settle();
-    return result;
+    return JSON.parse(peer.sent.find(e => e.item?.call_id === call.call_id).item.output);
   };
   const response = await tool("sunucu_ajanina_sor", { agentId: row.agentId, message: "Rapor iste" });
   await app.settle();
@@ -849,4 +542,61 @@ test("Oti üye sohbetinde yalnız kişisel onayı geri yükler ve reddeder", asy
   await app.settle();
   assert.match(content(app.view.tree), /Reddedildi/);
   assert.ok(app.calls.every(c => !c.path.startsWith("/api/admin/")));
+});
+
+async function submitOti(app, value) {
+  labelled(app.view.tree, "Oti’ye mesaj").props.onInput({target:{value,style:{},scrollHeight:37}});
+  await app.settle();
+  await withClass(app.view.tree, "gm-dot-composer").props.onSubmit({preventDefault:noop});
+  await app.settle();
+}
+
+test("Oti keeps a refused message for editing", async t => {
+  const fixture = bridgeFixture();
+  fixture.bridge.sendText = async () => false;
+  const app = panelApp(t,{...fixture,multiVoice:false});
+  await app.settle();
+  await submitOti(app,"Önceki çalışma nasıl ilerliyor?");
+  assert.equal(labelled(app.view.tree,"Oti’ye mesaj").props.value,"Önceki çalışma nasıl ilerliyor?");
+  assert.match(content(app.view.tree),/başlatılamadı/);
+});
+
+test("Oti requests a new Studio project only after confirmation", async t => {
+  const fixture = bridgeFixture();
+  const app = panelApp(t,{...fixture,multiVoice:false});
+  await app.settle();
+  await submitOti(app,"Takvim uygulaması oluştur");
+  assert.ok(buttonText(app.view.tree,"Yeni projeyi başlat"));
+  assert.deepEqual(fixture.texts,[]);
+  buttonText(app.view.tree,"Vazgeç").props.onClick();
+  await app.settle();
+  assert.doesNotMatch(content(app.view.tree),/Yeni projeyi başlat/);
+});
+
+test("Oti stop is routed to the active conversation", async t => {
+  const fixture = bridgeFixture();
+  let stopped = 0;
+  Object.assign(fixture.bridge,{busy:true,progress:()=>({canStop:true,status:"Yanıt bekleniyor"}),stop:()=>++stopped});
+  const app = panelApp(t,{...fixture,multiVoice:false});
+  await app.settle();
+  labelled(app.view.tree,"İşlemi durdur").props.onClick();
+  assert.equal(stopped,1);
+});
+
+test("Oti image tool keeps personal account routing and never calls text chat", async t => {
+  const fixture=bridgeFixture();
+  const app=panelApp(t,{...fixture,multiVoice:false,apiOverride:call=>{
+    if(call.path==="/api/media/openai-image")return {images:[{data:"data:image/png;base64,AA=="}]};
+  }});
+  await app.settle();
+  labelled(app.view.tree,"Araçlar").props.onClick();
+  await app.settle();
+  buttonText(app.view.tree,"Görsel üret").props.onClick();
+  await app.settle();
+  await submitOti(app,"Dağların üzerinde gün batımı");
+  const calls = app.calls.filter(call=>call.path==="/api/media/openai-image");
+  assert.equal(calls.length,1);
+  assert.equal(calls[0].body.provider,"openai");
+  assert.deepEqual(fixture.texts,[]);
+  assert.ok(withClass(app.view.tree,"oti-art"));
 });

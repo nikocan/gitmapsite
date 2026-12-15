@@ -741,7 +741,7 @@
       const lastNb3KeyRef = useRef({ key: "", at: 0 });
       const [audioLive, setAudioLive] = useState(false);
       const [nbPrompt, setNbPrompt] = useState("");
-      const [nbModel, setNbModel] = useState("nano-banana-3");
+      const [nbModel, setNbModel] = useState("auto");
       const [nbAspect, setNbAspect] = useState("16:9");
       const [nbStyle, setNbStyle] = useState("spatial");
       const [nbResolution, setNbResolution] = useState("2K");
@@ -752,6 +752,20 @@
       const [nbStatus, setNbStatus] = useState("");
       const [nbImages, setNbImages] = useState([]);
       const [nbLightbox, setNbLightbox] = useState(null);
+      const [nbCatalog,setNbCatalog] = useState(null);
+      const nbProvider = root.__gmConversation?.getContext?.()?.provider === "openai" ? "openai" : "gitmapp";
+      const nbScope = String(account || "guest") + ":" + String(project?.id || "");
+      const nbGeneration = useRef(0),nbScopeRef = useRef(nbScope);nbScopeRef.current = nbScope;
+      useEffect(() => {
+        let active = true;setNbCatalog(null);
+        if(api && account)api("GET","/api/media/openai-image/models?provider=" + nbProvider).then(data => {
+          if(active)setNbCatalog(root.GitmappOpenAIWorkspace.imageCatalog(data));
+        }).catch(error => {if(active)setNbCatalog({models:[],available:false,error:error.message || "OpenAI görsel modelleri alınamadı."})});
+        return () => {active = false;};
+      },[api,account,nbProvider]);
+      useEffect(() => {nbGeneration.current++;setNbImages([]);setNbLightbox(null);setNbBusy(false);return () => {nbGeneration.current++;};},[nbScope,nbProvider]);
+      const nbCaps = (nbCatalog?.models?.find(model => model.id === nbModel) || nbCatalog?.models?.[0])?.capabilities || {};
+
 
       // Unified 3D Mail / Envanter-Sunum / Dot Fabrikası live state
       const [mailFolder, setMailFolder] = useState("all");
@@ -806,14 +820,14 @@
             ...base.design,
             status: "active",
             progress: 64,
-            summary: "Nano Banana görsel üretiyor…"
+            summary: "OpenAI Görsel görsel üretiyor…"
           };
         } else if (nbImages.length && base.design.status === "idle") {
           base.design = {
             ...base.design,
             status: "done",
             progress: 100,
-            summary: nbImages.length + " Nano Banana görseli hazır"
+            summary: nbImages.length + " OpenAI Görsel görseli hazır"
           };
         }
         return base;
@@ -1003,11 +1017,11 @@
           url: img.data,
           dataUrl: img.data,
           data: img.data,
-          src: "Nano Banana 3",
-          name: String(img.prompt || img.label || "Nano Banana 3").slice(0, 44),
-          title: img.label || "Nano Banana 3",
-          alt: String(img.prompt || img.label || "Nano Banana 3").slice(0, 140),
-          label: img.label || "Nano Banana 3",
+          src: "OpenAI Görsel",
+          name: String(img.prompt || img.label || "OpenAI Görsel").slice(0, 44),
+          title: img.label || "OpenAI Görsel",
+          alt: String(img.prompt || img.label || "OpenAI Görsel").slice(0, 140),
+          label: img.label || "OpenAI Görsel",
           prompt: img.prompt || "",
           mimeType: img.mimeType || "image/png"
         };
@@ -1024,7 +1038,8 @@
           setNbError("Üretilecek görseli kısaca tarif et.");
           return;
         }
-        const model = String(opts.model || nbModel || "nano-banana-3");
+        const model = root.GitmappOpenAIWorkspace.imageModel(opts.model || nbModel,nbCatalog);
+        if(!nbCatalog?.available){setNbError(nbCatalog?.error || "Önce OpenAI görsel modellerinin yüklenmesini bekle.");return;}
         const aspect = String(opts.aspect || nbAspect || "16:9");
         const style = String(opts.style || nbStyle || "spatial");
         const background = String(opts.background || nbBackground || "AUTO");
@@ -1034,11 +1049,14 @@
           ? opts.referenceImage
           : "";
 
+        if(task === "UPSCALE" && !refRaw){setNbError("Büyütmek için galerideki bir görselin Yükselt düğmesini kullan.");return;}
+        const ticket = ++nbGeneration.current, scope = nbScope;
         setNbBusy(true);
         setNbError("");
         setNbStatus("");
         try {
-          const result = await api("POST", "/api/media/gemini-image", {
+          const result = await api("POST", "/api/media/openai-image", {
+            provider: nbProvider,
             prompt,
             model,
             aspect,
@@ -1048,11 +1066,14 @@
             task,
             ...(refRaw ? { referenceImage: refRaw } : {})
           });
+          if(ticket !== nbGeneration.current || scope !== nbScopeRef.current)return;
+          if(result.remainingCredits != null)root.dispatchEvent(new CustomEvent("gm:credits",{detail:{credits:result.remainingCredits,spent:result.credits||0}}));
           const created = (result?.images || []).map((img, idx) => ({
+            assetId: img.assetId,
             id: Date.now() + "-" + idx,
             data: img.data,
             mimeType: img.mimeType || "image/png",
-            label: result.label || "Nano Banana 3",
+            label: result.label || "OpenAI Görsel",
             aspect: result.aspect || aspect,
             resolution: result.resolution || resolution,
             background: result.background || background,
@@ -1073,11 +1094,11 @@
             );
           }
         } catch (err) {
-          setNbError(err?.message || "Nano Banana 3 görsel üretimi tamamlanamadı.");
+          if(ticket === nbGeneration.current && scope === nbScopeRef.current)setNbError(err?.message || "OpenAI görsel üretimi tamamlanamadı.");
         } finally {
-          setNbBusy(false);
+          if(ticket === nbGeneration.current && scope === nbScopeRef.current)setNbBusy(false);
         }
-      }, [api, nbPrompt, nbModel, nbAspect, nbStyle, nbBackground, nbResolution, nbTask]);
+      }, [api, nbPrompt, nbModel, nbAspect, nbStyle, nbBackground, nbResolution, nbTask, nbCatalog, nbProvider, nbScope]);
 
       const generateNanoBanana = useCallback(async (event) => {
         event?.preventDefault?.();
@@ -2020,7 +2041,7 @@
           </div>`;
         }
 
-        // design window (Nano Banana 3 Interactive Studio)
+        // design window (OpenAI Görsel Interactive Studio)
         return html`<div class="gm-sp-stack">
           ${project?.title && html`<div class="gm-sp-meta-row"><span>Aktif proje</span><strong>${project.title}</strong></div>`}
           ${tel.items.length > 0 ? html`<ul class="gm-sp-feed">
@@ -2032,16 +2053,15 @@
           ${api && html`<form class="gm-sp-nb" onSubmit=${generateNanoBanana}>
             <div class="gm-sp-nb-head">
               <${Icon} n="image" s=${14}/>
-              <strong>Nano Banana 3 · Görsel Stüdyosu</strong>
+              <strong>OpenAI Görsel · Görsel Stüdyosu</strong>
               <span class="gm-sp-nb-pill">${nbResolution} · ${nbBackground === "TRANSPARENT" ? "Şeffaf" : "Oto Zemin"}</span>
             </div>
-            <input class="gm-sp-nb-input" aria-label="Nano Banana 3 görsel tarifi" value=${nbPrompt}
+            <input class="gm-sp-nb-input" aria-label="OpenAI Görsel görsel tarifi" value=${nbPrompt}
               onChange=${(e) => setNbPrompt(e.target.value)} placeholder="Örn. şeffaf zeminli 3B cam ürün sahnesi…" maxLength="1000"/>
             <div class="gm-sp-nb-controls">
-              <select class="gm-sp-nb-select" aria-label="Nano Banana modeli" value=${nbModel} onChange=${(e) => setNbModel(e.target.value)}>
-                <option value="nano-banana-3">Nano Banana 3</option>
-                <option value="nano-banana-pro">Nano Banana Pro</option>
-                <option value="nano-banana">Nano Banana</option>
+              <select class="gm-sp-nb-select" aria-label="OpenAI Görsel modeli" value=${nbModel} onChange=${(e) => setNbModel(e.target.value)}>
+                <option value="auto">Otomatik</option>
+                ${(nbCatalog?.models || []).map(model => html`<option key=${model.id} value=${model.id}>${model.label || model.id}</option>`)}
               </select>
               <select class="gm-sp-nb-select" aria-label="Görsel en-boy oranı" value=${nbAspect} onChange=${(e) => setNbAspect(e.target.value)}>
                 <option value="16:9">16:9</option>
@@ -2053,21 +2073,21 @@
               <select class="gm-sp-nb-select" aria-label="Görsel çözünürlüğü" value=${nbResolution} onChange=${(e) => setNbResolution(e.target.value)}>
                 <option value="1K">1K</option>
                 <option value="2K">2K</option>
-                <option value="4K">4K</option>
+                ${nbCaps.maxResolution === "4K" && html`<option value="4K">4K</option>`}
               </select>
               <select class="gm-sp-nb-select" aria-label="Üretim modu" value=${nbTask} onChange=${(e) => setNbTask(e.target.value)}>
                 <option value="GENERATE">Üret</option>
-                <option value="SVG_LAYERING">SVG Katman</option>
-                <option value="UPSCALE">4K Yükselt</option>
+                ${nbCaps.svgLayering && html`<option value="SVG_LAYERING">SVG Katman</option>`}
               </select>
-              <button type="button" class="gm-sp-pill" aria-pressed=${nbBackground === "TRANSPARENT"}
+              <button type="button" class="gm-sp-pill" aria-pressed=${nbBackground === "TRANSPARENT"} disabled=${!nbCaps.transparent}
                 onClick=${() => setNbBackground((bg) => (bg === "TRANSPARENT" ? "AUTO" : "TRANSPARENT"))}>
                 Şeffaf Zemin
               </button>
-              <button type="submit" class="gm-dot-button gm-dot-primary gm-sp-nb-go" disabled=${nbBusy || nbPrompt.trim().length < 3}>
+              <button type="submit" class="gm-dot-button gm-dot-primary gm-sp-nb-go" disabled=${nbBusy || !nbCatalog?.available || nbPrompt.trim().length < 3}>
                 ${nbBusy ? "Üretiliyor…" : "Üret"}
               </button>
             </div>
+            ${nbCatalog && !nbCatalog.available && html`<p role="alert" class="gm-sp-muted">${nbCatalog.error || "Bu hesapta görsel üretimi kullanılamıyor."}</p>`}
             <div class="gm-sp-nb-styles" role="group" aria-label="Görsel stili">
               ${[["spatial", "Uzamsal"], ["3d", "3B Cam"], ["editorial", "Editoryal"], ["product", "Ürün"], ["minimal", "Minimal"], ["ui", "Arayüz"], ["motion", "Hareket"]].map(([key, txt]) => html`
                 <button type="button" key=${key} class="gm-sp-pill" aria-pressed=${nbStyle === key} onClick=${() => setNbStyle(key)}>${txt}</button>
@@ -2090,12 +2110,12 @@
                   </div>
                   <div class="gm-sp-nb-actions">
                     <button type="button" class="gm-sp-mini-btn gm-sp-mini-accent" onClick=${() => transferToCanvas(img)}>Tuvale Aktar</button>
-                    <button type="button" class="gm-sp-mini-btn" disabled=${nbBusy}
-                      onClick=${() => void runNanoBanana({ prompt: img.prompt, model: "nano-banana-3", aspect: img.aspect, style: nbStyle, background: img.background || nbBackground, resolution: "4K", task: "UPSCALE", referenceImage: img.data })}>
+                    <button type="button" class="gm-sp-mini-btn" disabled=${nbBusy || !nbCaps.upscale}
+                      onClick=${() => void runNanoBanana({ prompt: img.prompt, model: nbModel, aspect: img.aspect, style: nbStyle, background: img.background || nbBackground, resolution: "4K", task: "UPSCALE", referenceImage: img.data })}>
                       4K Yükselt
                     </button>
                     <button type="button" class="gm-sp-mini-btn" onClick=${() => setNbLightbox(img)}>Büyüt</button>
-                    <a class="gm-sp-mini-btn" href=${img.data} download=${"nano-banana-3-" + img.id + (img.mimeType === "image/svg+xml" ? ".svg" : ".png")} aria-label="Üretilen görseli indir">İndir</a>
+                    <a class="gm-sp-mini-btn" href=${img.data} download=${"openai-image-" + img.id + (img.mimeType === "image/svg+xml" ? ".svg" : ".png")} aria-label="Üretilen görseli indir">İndir</a>
                   </div>
                 </figcaption>
               </figure>`)}
@@ -2171,7 +2191,7 @@
             ${activeSummaryReply && html`<span>${activeSummaryReply.slice(0, 180)}</span>`}
           </div>
           <div class="gm-sp-summary-actions">
-            <button type="button" class="gm-sp-mini-btn gm-sp-mini-accent" onClick=${() => focusWindow("design")}>Nano Banana 3</button>
+            <button type="button" class="gm-sp-mini-btn gm-sp-mini-accent" onClick=${() => focusWindow("design")}>OpenAI Görsel</button>
             <button type="button" class="gm-sp-mini-btn" onClick=${() => applyLayoutMode("split")}>Yan Yana</button>
             <button type="button" class="gm-sp-mini-btn" onClick=${() => focusWindow("mcp")}>Bağlantılar</button>
             <button type="button" class="gm-sp-mini-btn" onClick=${() => {
@@ -2266,14 +2286,14 @@
           })}
         </div>
 
-        ${nbLightbox && html`<div class="gm-sp-lightbox" role="dialog" aria-modal="true" aria-label="Nano Banana 3 görsel önizleme" onClick=${(e) => { if (e.target === e.currentTarget) setNbLightbox(null); }}>
+        ${nbLightbox && html`<div class="gm-sp-lightbox" role="dialog" aria-modal="true" aria-label="OpenAI Görsel görsel önizleme" onClick=${(e) => { if (e.target === e.currentTarget) setNbLightbox(null); }}>
           <div class="gm-sp-lightbox-panel">
-            <img src=${nbLightbox.data} alt=${nbLightbox.prompt || "Nano Banana 3 görseli"}/>
+            <img src=${nbLightbox.data} alt=${nbLightbox.prompt || "OpenAI Görsel görseli"}/>
             <div class="gm-sp-lightbox-bar">
               <span>${nbLightbox.label} · ${nbLightbox.aspect}${nbLightbox.resolution ? " · " + nbLightbox.resolution : ""}</span>
               <div class="gm-sp-btn-row">
                 <button type="button" class="gm-sp-mini-btn gm-sp-mini-accent" onClick=${() => { transferToCanvas(nbLightbox); setNbLightbox(null); }}>Tuvale Aktar</button>
-                <a class="gm-sp-mini-btn" href=${nbLightbox.data} download=${"nano-banana-3-" + nbLightbox.id + (nbLightbox.mimeType === "image/svg+xml" ? ".svg" : ".png")}>İndir</a>
+                <a class="gm-sp-mini-btn" href=${nbLightbox.data} download=${"openai-image-" + nbLightbox.id + (nbLightbox.mimeType === "image/svg+xml" ? ".svg" : ".png")}>İndir</a>
                 <button type="button" class="gm-sp-mini-btn" aria-label="Görsel önizlemeyi kapat" onClick=${() => setNbLightbox(null)}>Kapat</button>
               </div>
             </div>

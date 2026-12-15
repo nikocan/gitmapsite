@@ -17,8 +17,8 @@ function orbit(t=0,n=130){
   let points=[[0,-67],[45,-67],[49,-63],[49,-58],[49,58],[49,67],[40,67],[32,67],[-40,67],[-49,67],[-49,58],[-49,45],[-49,-58],[-49,-67],[-40,-67],[-35,-67]].map(a=>p(...a));
   let path='M'+points[0]+' L'+points[1]+' Q'+points[2]+' '+points[3]+' L'+points[4]+' Q'+points[5]+' '+points[6]+' L'+points[8]+' Q'+points[9]+' '+points[10]+' L'+points[12]+' Q'+points[13]+' '+points[14]+' Z';
   const depth=.694*y+.72*z,b=.5+.5*sin(u*3.0-t*.7+1.3),f=.42+b*.38+depth*.00092;
-  const col='rgb('+Math.floor(232*f)+','+Math.floor(284*f)+','+Math.floor(44+128*b*b)+')';
-  parts.push([depth,'<path d="'+path+'" stroke="'+col+'" stroke-width="1.8" fill="#13180e" fill-opacity=".32"/>']);
+  const col='rgb('+Math.floor(162*f)+','+Math.floor(190*f)+','+Math.floor(222*f)+')';
+  parts.push([depth,'<path d="'+path+'" stroke="'+col+'" stroke-width="1.8" fill="#171e28" fill-opacity=".32"/>']);
  }
  return parts.sort((a,b)=>a[0]-b[0]).map(x=>x[1]).join('');
 }
@@ -48,7 +48,7 @@ function film(t){
  let i=Math.min(4,Math.floor(t/4)),s=t-i*4,p=ease(s*1.6),opacity=.55+.45*p;
  const text=(x,y,str,size=25,color="#f3f4ed",weight=400,space=0)=>`<text x="${x}" y="${y}" font-family="Helvetica Neue,Arial,sans-serif" fill="${color}" font-size="${size}" font-weight="${weight}" letter-spacing="${space}">${esc(str)}</text>`;
  const box=(x,y,w,h,r=20,c="#1b1d1c",st="none")=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${c}" stroke="${st}"/>`;
- const green="#ddff62",gray="#a4aaa4",black="#0b0d0c";
+ const accent="#b3c5dd",gray="#aeb7c3",black="#17191c";
  const data=[
  ["01    /    FİKİR","Bir cümleyle","başla.","Siteni, uygulamanı ya da oyununu anlat."],
  ["02    /    SOHBET","İhtiyacını","anlat.","Önce hedefi belirle, sonra taslağı gör."],
@@ -61,28 +61,28 @@ function film(t){
  if(i===0)art=h(560,10,1.08,'<g transform="rotate('+(t*5)+' 320 310)">'+orbit(.7*t,122)+'</g>');
  if(i===1){
   let prompt="Lūmera için sade bir cilt bakım sitesi tasarla.";
-  art=box(601,193,595,133,26,"#1d201e","#3d413e")+text(626,243,prompt.slice(0,Math.floor(s*26)),23)+text(629,298,"＋    Gitmapp",18,gray)+box(1137,270,42,42,21,green)+text(1148,299,"↑",26,black);
-  art+=`<g opacity="${ease((s-1.7)*3)}">${box(619,381,10,10,5,green)+text(650,394,"Ürün sayfası hazırlanıyor",22)+box(650,421,489,5,2,"#2f312c")+box(650,421,489*ease((s-1.9)*.48),5,2,green)}</g>`;
+  art=box(601,193,595,133,26,"#1d201e","#3d413e")+text(626,243,prompt.slice(0,Math.floor(s*26)),23)+text(629,298,"＋    Gitmapp",18,gray)+box(1137,270,42,42,21,accent)+text(1148,299,"↑",26,black);
+  art+=`<g opacity="${ease((s-1.7)*3)}">${box(619,381,10,10,5,accent)+text(650,394,"Ürün sayfası hazırlanıyor",22)+box(650,421,489,5,2,"#2f312c")+box(650,421,489*ease((s-1.9)*.48),5,2,accent)}</g>`;
   art+=`<g opacity="${ease((s-2.4)*2.6)}">${text(650,472,"Başlık, ürün görseli ve satın alma adımı",19,gray)}</g>`;
  }
  if(i===2){
   let a=clamp((s-1.65)*2.5);
   art=h(585,133,0.79,product("first",0,"Cildin için|sade bakım.")+'<g opacity="'+a+'">'+product("second",1,"Cildin için|sade bakım.")+'</g>');
-  art+=text(591,587,"Renk",21,gray)+["#c9ae8c","#93af8e","#cb8a79"].map((c,k)=>box(670+57*k,558,38,38,19,c)).join("")+box(665+57*ease(s-1),553,48,48,24,"none",green);
+  art+=text(591,587,"Renk",21,gray)+["#c9ae8c","#93af8e","#cb8a79"].map((c,k)=>box(670+57*k,558,38,38,19,c)).join("")+box(665+57*ease(s-1),553,48,48,24,"none",accent);
  }
  if(i===3){
-  art=box(620,152,563,402,25,"#171a18","#383b38")+text(652,211,"lūmera   /   tasarım",25)+text(1030,211,"PR  08",20,green);
+  art=box(620,152,563,402,25,"#171a18","#383b38")+text(652,211,"lūmera   /   tasarım",25)+text(1030,211,"PR  08",20,accent);
   ["Ürün ekranı","Mobil görünüm","Bağlantılar","Önizleme"].forEach((label,k)=>{
-   let done=s>.5+k*.73;let y=281+k*73;art+=box(650,y-41,499,1,0,"#363936")+box(653,y-19,18,18,9,done?green:"#424744")+text(692,y,label,22)+text(1000,y,done?"Hazır":s<k*.73?"Sırada":"Kontrol",18,done?green:gray);
+   let done=s>.5+k*.73;let y=281+k*73;art+=box(650,y-41,499,1,0,"#363936")+box(653,y-19,18,18,9,done?accent:"#424744")+text(692,y,label,22)+text(1000,y,done?"Hazır":s<k*.73?"Sırada":"Kontrol",18,done?accent:gray);
   });
  }
  if(i===4){
-  art=h(642,121,0.68,product('last',1,"Cildin için|sade bakım.")) + box(643,499,542,79,22,"#222623","#393f38")+text(670,548,"Lūmera",23)+box(973,514,193,49,25,green)+text(1005,546,"Yayınla   ↗",21,black,600);
+  art=h(642,121,0.68,product('last',1,"Cildin için|sade bakım.")) + box(643,499,542,79,22,"#222623","#393f38")+text(670,548,"Lūmera",23)+box(973,514,193,49,25,accent)+text(1005,546,"Yayınla   ↗",21,black,600);
  }
  return `<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">${box(0,0,1280,720,0,black)}
  <g transform="translate(67 53)">${logo()}</g>${text(111,81,"gitmapp",34,"#f6f6ef",650,-1.6)}${text(1058,78,"ÜRÜN TURU",15,gray,500,2)}
- <g opacity="${opacity}" transform="translate(0 ${22*(1-p)})">${text(69,221,data[0],17,green,500,2)}${text(65,322,data[1],72,"#f9faf4",600,-3)}${text(65,400,data[2],72,"#f9faf4",600,-3)}${text(70,469,data[3],22,gray)}${art}</g>
- ${Array.from({length:5},(_,j)=>box(70+j*230,654,215,3,1,"#343832")+box(70+j*230,654,215*clamp(t/4-j),3,1,green)).join("")}</svg>`
+ <g opacity="${opacity}" transform="translate(0 ${22*(1-p)})">${text(69,221,data[0],17,accent,500,2)}${text(65,322,data[1],72,"#f9faf4",600,-3)}${text(65,400,data[2],72,"#f9faf4",600,-3)}${text(70,469,data[3],22,gray)}${art}</g>
+ ${Array.from({length:5},(_,j)=>box(70+j*230,654,215,3,1,"#343832")+box(70+j*230,654,215*clamp(t/4-j),3,1,accent)).join("")}</svg>`
 }
 
 function Tour(){

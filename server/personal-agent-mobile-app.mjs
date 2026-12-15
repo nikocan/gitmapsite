@@ -1,4 +1,7 @@
 import { readFileSync } from "node:fs";
+import { createOpenAIRealtimeCall, openAIRealtimeSession } from "./openai-realtime.mjs";
+import { createDotVoiceQuota } from "./dot-voice-quota.mjs";
+const realtimeClientSource = readFileSync(new URL("../spectrum/openai-realtime.js", import.meta.url), "utf8");
 const assistantChatCss = readFileSync(new URL("../spectrum/assistant-chat.css", import.meta.url), "utf8");
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import {
@@ -1053,6 +1056,7 @@ ${assistantChatCss}
 </div>
 
 
+<script>${realtimeClientSource}</script>
 <script>
 (function(){
   "use strict";
@@ -1090,7 +1094,8 @@ ${assistantChatCss}
     liveMuted: false,
     voiceEpoch: 0,
     output: null,
-    speechRec: null,
+    liveSession: null,
+    audioRequest: null,
     localTheme: B.surfaceTheme || "dark",
     localPalette: (PALETTES.some(function(p){ return p.id === savedPal; }) ? savedPal : (B.colorPalette || "okyanus"))
   };
@@ -1184,7 +1189,7 @@ ${assistantChatCss}
     return svg;
   }
 
-  function apiReq(method, path, body){
+  function apiReq(method, path, body, signal){
     var base = (B.apiBase || window.location.origin).replace(/\\/$/, "");
     var sep = path.indexOf("?") >= 0 ? "&" : "?";
     var url = base + path + (B.scopedToken ? sep + "t=" + encodeURIComponent(B.scopedToken) : "");
@@ -1196,7 +1201,7 @@ ${assistantChatCss}
     return fetch(url, {
       method: method,
       headers: hdrs,
-      credentials: "include",
+      credentials: "include", signal: signal,
       body: body ? JSON.stringify(body) : undefined
     }).then(function(r){
       return r.json().catch(function(){ return {}; }).then(function(j){
@@ -1287,16 +1292,64 @@ ${assistantChatCss}
     sb.addEventListener("pointerup", function(e){ if (e.clientY - sy > 70 && sb.scrollTop <= 0) closeSheet(); });
   })();
 
-  function speakTextAloud(txt){
-    if (!txt || state.liveMuted) return;
+  // Scope the preference to this installation and assistant. Never store credentials.
+  function narrationAccount(){
+    var value = localStorage.getItem("gm_narration_" + B.agentId) ?? "gitmapp";
+    if (value !== "gitmapp" && value !== "openai") throw new Error("Metin seslendirme hesabını yeniden seç.");
+    return value;
+  }
+  function chooseNarrationAccount(){
+    function choose(value){
+      try {
+        localStorage.setItem("gm_narration_" + B.agentId, value);
+        if (state.audioRequest || state.output) stopLiveVoice();
+        closeSheet();
+        showToast(value === "openai" ? "Asistan sahibinin OpenAI hesabı seçildi." : "Gitmapp hesabı seçildi.");
+      } catch { showToast("Ses hesabı kaydedilemedi."); }
+    }
+    var selected;
+    try { selected = narrationAccount(); } catch {}
+    openSheet("Metin seslendirme", B.agentName,
+      "Bu cihazda yapay zekâ sesinin ücretini seçtiğin hesap karşılar. Canlı görüşme ayarı değişmez.", [
+        { label: "Gitmapp" + (selected === "gitmapp" ? " ✓" : ""), onClick: function(){ choose("gitmapp"); } },
+        { label: "Asistan sahibinin OpenAI API hesabı" + (selected === "openai" ? " ✓" : ""), onClick: function(){ choose("openai"); } },
+        { label: "Kapat", onClick: closeSheet }
+      ]);
+  }
+  async function speakTextAloud(txt){
+    if (!txt) return;
+    stopLiveVoice();
+    var controller = new AbortController(); state.audioRequest = controller;
     try {
-      if ("speechSynthesis" in window) {
-        window.speechSynthesis.cancel();
-        var u = new SpeechSynthesisUtterance(String(txt).slice(0, 600));
-        u.lang = "tr-TR";
-        window.speechSynthesis.speak(u);
+      var narration = String(txt).trim().replace(/\\s+/g, " ");
+      showToast(narration.length > 1200 ? "Yapay zekâ sesi ilk 1.200 karakteri okuyacak." : "Yapay zekâ sesi hazırlanıyor…");
+      var result = await apiReq("POST", "/api/dot-factory/mobile/" + encodeURIComponent(B.agentId) + "/audio", { text: narration.slice(0, 1200), provider: narrationAccount(), acceptWav: true }, controller.signal);
+      if (controller.signal.aborted || state.audioRequest !== controller) return;
+      if (!["audio/mpeg", "audio/wav"].includes(result.mimeType) || !result.audio) throw new Error("Ses dosyası alınamadı.");
+      var player = state.output = new Audio("data:" + result.mimeType + ";base64," + result.audio);
+      player.onended = function(){ if (state.output === player) stopLiveVoice(); };
+      player.onerror = function(){
+        if (state.output === player) { stopLiveVoice(); showToast("Ses oynatılamadı. Metni okuyabilirsin."); }
+      };
+      try { await player.play(); }
+      catch (err) {
+        if (controller.signal.aborted || state.output !== player) return;
+        if (err.name !== "NotAllowedError") throw err;
+        // A second tap reuses the same MP3. Never buy another response for autoplay.
+        openSheet("Yapay zekâ sesi", B.agentName, "Ses hazır. Oynatmak için dokun.", [
+          { label: "Oynat", tone: "pri", onClick: function(){
+            closeSheet();
+            if (state.output === player) player.play().catch(function(){ if (state.output === player) player.onerror?.(); });
+          } },
+          { label: "Vazgeç", onClick: function(){ closeSheet(); if (state.output === player) stopLiveVoice(); } }
+        ]);
       }
-    } catch {}
+    } catch (error) {
+      if (!controller.signal.aborted && state.audioRequest === controller) {
+        stopLiveVoice();
+        showToast(error.message || "Ses oynatılamadı. Metni okuyabilirsin.");
+      }
+    }
   }
 
   function handleMailAction(msg, action){
@@ -1399,12 +1452,15 @@ ${assistantChatCss}
         handleMailAction(msg, "summarize");
       } else {
         row.style.transform = "translate3d(0,0,0)";
-        if (!moved) openMailDetail(msg);
       }
     }
     row.addEventListener("pointerup", endSwipe);
+    // On touch screens the click following pointerup can land on a newly opened backdrop.
+    row.addEventListener("click", function(e){
+      if (!moved && !e.target.closest(".gm-star")) openMailDetail(msg);
+    });
     row.addEventListener("pointercancel", function(){ dragging = false; row.style.transition = ""; row.style.transform = ""; });
-    row.addEventListener("keydown", function(e){ if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openMailDetail(msg); } });
+    row.addEventListener("keydown", function(e){ if (e.target === row && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openMailDetail(msg); } });
 
     wrap.appendChild(row);
     return wrap;
@@ -1469,52 +1525,31 @@ ${assistantChatCss}
       }).catch(function(err){ showToast(err.message); });
   }
 
-  function sendPrompt(text, channel){
+  function sendPrompt(text, channel, fromTool){
     var msg = String(text || "").trim();
-    if (msg.length < 2) return showToast("En az iki karakter yaz.");
-    if (state.pending) return showToast("Önceki yanıtı bekle.");
-    var epoch = state.voiceEpoch;
-    var voice = channel === "voice" && state.liveActive;
-    if (voice) pauseInput();
+    if (msg.length < 2) { showToast("En az iki karakter yaz."); return Promise.resolve({ error: "İstek çok kısa." }); }
+    if (!fromTool && state.liveSession) {
+      if (state.liveSession.sendText(msg)) { if (msg === inp.value.trim()) inp.value = ""; fitInput(); return Promise.resolve({ queued: true }); }
+      showToast("Ses bağlantısı hazırlanıyor. Biraz sonra tekrar gönder."); return Promise.resolve({ error: "Ses bağlantısı hazır değil." });
+    }
+    if (state.pending) { showToast("Önceki yanıtı bekle."); return Promise.resolve({ error: "Bir işlem sürüyor." }); }
     state.pending = msg;
     var fromBox = channel === "text" && msg === inp.value.trim();
     if (fromBox) inp.value = "";
-    fitInput();
-    switchView(0);
-    renderThread(true);
+    fitInput(); switchView(0); renderThread(true);
     document.getElementById("liveStatusText").textContent = "Yanıt hazırlanıyor…";
-    apiReq("POST", "/api/dot-factory/mobile/" + encodeURIComponent(B.agentId) + "/speak", {
-      message: msg,
-      channel: voice ? "voice" : "text", audio: voice && !state.liveMuted
-    }).then(function(res){
+    return apiReq("POST", "/api/dot-factory/mobile/" + encodeURIComponent(B.agentId) + "/speak", { message: msg, channel: channel === "voice" ? "voice" : "text", audio: false }).then(function(res){
       state.pending = "";
       if (res.home) state.data = res.home;
-      var hasSameCard = res.card && Array.isArray(state.data.cards) && state.data.cards.some(function(c){
-        return c.id === res.card.id || (String(c.subtitle || "").trim() && String(c.subtitle || "").trim() === String(res.card.subtitle || "").trim());
-      });
-      if (res.card && !hasSameCard) {
-        state.data.cards = [res.card].concat(state.data.cards || []).slice(0, 8);
-      }
-      renderAll();
-      fitInput();
-      if (res.reply) {
-        document.getElementById("liveStatusText").textContent = res.reply;
-      }
-      if (!voice || epoch !== state.voiceEpoch || !state.liveActive) return;
-      if (state.liveMuted) return resumeInput(epoch);
-      if (!res.audio || !state.output) return endWithText();
-      var player = state.output;
-      player.onended = function(){resumeInput(epoch);};
-      player.onerror = function(){if (epoch === state.voiceEpoch) endWithText();};
-      player.src = "data:audio/mpeg;base64," + res.audio;
-      player.play().catch(function(){if (epoch === state.voiceEpoch && !state.liveMuted) endWithText();});
+      var hasSameCard = res.card && Array.isArray(state.data.cards) && state.data.cards.some(function(c){ return c.id === res.card.id || (String(c.subtitle || "").trim() && String(c.subtitle || "").trim() === String(res.card.subtitle || "").trim()); });
+      if (res.card && !hasSameCard) state.data.cards = [res.card].concat(state.data.cards || []).slice(0, 8);
+      renderAll(); fitInput();
+      if (res.reply) document.getElementById("liveStatusText").textContent = res.reply;
+      return res;
     }).catch(function(err){
-      if (voice && epoch === state.voiceEpoch) stopLiveVoice();
-      state.pending = "";
-      if (fromBox && !inp.value) inp.value = msg;
-      fitInput();
-      renderThread();
-      showToast(err.message);
+      state.pending = ""; if (fromBox && !inp.value) inp.value = msg;
+      fitInput(); renderThread(); showToast(err.message);
+      return { error: err.message || "İşlem tamamlanamadı." };
     });
   }
 
@@ -1673,106 +1708,58 @@ ${assistantChatCss}
     openSheet("Hızlı Komutlar", B.agentName || "Kişisel Asistan", "Tek dokunuşla çalıştırmak istediğin işlemi seç:", [
       { label: "Günü Özetle", tone: "pri", onClick: function(){ closeSheet(); sendPrompt("Bugünkü durumu ve görevleri özetle", "text"); } },
       { label: "Mailleri Özetle", onClick: function(){ closeSheet(); sendPrompt("Bugünkü mailleri özetle", "text"); } },
+      { label: "Metin seslendirme hesabı", onClick: chooseNarrationAccount },
       { label: "Sesli Not Al", onClick: function(){ closeSheet(); inp.focus(); inp.placeholder = "Notunu konuşarak veya yazarak ekle…"; } },
       { label: "Kapat", onClick: closeSheet }
     ]);
   });
 
-  function pauseInput(){
-    var rec = state.speechRec;
-    state.speechRec = null;
-    try { rec?.abort(); } catch {}
-  }
-
-  function resumeInput(epoch){
-    if (epoch !== state.voiceEpoch || !state.liveActive || state.speechRec) return;
-    document.getElementById("liveStatusText").textContent = "Dinliyorum…";
-    startSpeechRecLoop();
-  }
-
-  function endWithText(){
-    stopLiveVoice();
-    showToast("Ses oynatılamadı. Yanıtı sohbette okuyabilirsin.");
-  }
-
   function stopLiveVoice(){
-    state.liveActive = false;
-    state.voiceEpoch++;
-    state.liveMuted = false;
-    pauseInput();
-    if (state.output) {
-      state.output.onerror = state.output.onended = null;
-      state.output.pause();
-      state.output.removeAttribute("src");
-      state.output = null;
-    }
+    var session = state.liveSession; state.liveSession = null;
+    state.liveActive = false; state.voiceEpoch++; state.liveMuted = false;
+    session?.close();
+    state.audioRequest?.abort(); state.audioRequest = null;
+    if (state.output) { state.output.onerror = state.output.onended = null; state.output.pause(); state.output.removeAttribute("src"); state.output = null; }
     fitInput();
-    window.speechSynthesis?.cancel();
     document.getElementById("appRoot").classList.remove("is-live");
     document.getElementById("liveBar").classList.remove("on");
-    var vb = document.getElementById("liveVoiceBtn");
-    vb.classList.remove("on");
-    vb.setAttribute("aria-pressed", "false");
+    var vb = document.getElementById("liveVoiceBtn"); vb.classList.remove("on"); vb.setAttribute("aria-pressed", "false");
   }
-
-  function startSpeechRecLoop(){
-    var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SR) {
-      stopLiveVoice();
-      showToast("Ses tanıma desteklenmiyor. Yazarak devam et.");
-      return;
-    }
-    var rec;
-    try { rec = new SR(); } catch { stopLiveVoice(); showToast("Mikrofon açılamadı."); return; }
-    rec.lang = "tr-TR";
-    rec.interimResults = true;
-    rec.continuous = true;
-    rec.onresult = function(ev){
-      if (!state.liveActive || state.speechRec !== rec || window.speechSynthesis?.speaking) return;
-      var fin = "", interim = "";
-      for (var i = ev.resultIndex; i < ev.results.length; i++) {
-        var r = ev.results[i];
-        if (r.isFinal) fin += r[0].transcript + " ";
-        else interim += r[0].transcript;
-      }
-      if (interim.trim()) document.getElementById("liveStatusText").textContent = "Duyuyorum: " + interim.trim();
-      if (fin.trim()) sendPrompt(fin.trim(), "voice");
-    };
-    rec.onerror = function(){ if(state.liveActive && state.speechRec === rec) {stopLiveVoice();showToast("Mikrofonu kontrol edip yeniden dene.");} };
-    rec.onend = function(){ if (state.speechRec === rec && state.liveActive) stopLiveVoice(); };
-    state.speechRec = rec;
-    try { rec.start(); } catch { stopLiveVoice(); showToast("Mikrofon açılamadı."); }
-  }
-
   function startLiveVoice(){
-    if (state.liveActive) { stopLiveVoice(); return; }
+    if (state.liveSession) { stopLiveVoice(); return; }
     if (state.pending) return showToast("Önceki yanıtı bekle.");
-    state.voiceEpoch++;
-    state.output = new Audio();
-    state.liveActive = true;
-    fitInput();
-    state.liveMuted = false;
-    document.getElementById("liveMuteBtn").textContent = "Sustur";
-    document.getElementById("appRoot").classList.add("is-live");
-    document.getElementById("liveBar").classList.add("on");
-    var vb = document.getElementById("liveVoiceBtn");
-    vb.classList.add("on");
-    vb.setAttribute("aria-pressed", "true");
-    document.getElementById("liveStatusText").textContent = "Dinliyorum…";
-    startSpeechRecLoop();
+    if (state.audioRequest || state.output) stopLiveVoice();
+    state.voiceEpoch++; state.liveActive = true; state.liveMuted = false; fitInput();
+    document.getElementById("liveMuteBtn").textContent = "Mikrofonu kapat";
+    document.getElementById("appRoot").classList.add("is-live"); document.getElementById("liveBar").classList.add("on");
+    var vb = document.getElementById("liveVoiceBtn"); vb.classList.add("on"); vb.setAttribute("aria-pressed", "true");
+    document.getElementById("liveStatusText").textContent = "OpenAI ses bağlantısı hazırlanıyor…";
+    var voiceSessionId = crypto.randomUUID(), renewalId = crypto.randomUUID();
+    var session = window.GitmappOpenAIRealtime.createSession({
+      connect: function(input){ return apiReq("POST", "/api/dot-factory/mobile/" + encodeURIComponent(B.agentId) + "/voice", { sdp: input.sdp, voiceSessionId: voiceSessionId, renewalId: renewalId, provider: "gitmapp" }, input.signal); },
+      history: function(){ return (state.data.turns || []).map(function(t){ return { role: t.role === "user" ? "user" : "assistant", text: t.text }; }); },
+      toolResponse: { tools: [], tool_choice: "none" },
+      onState: function(st){ if (state.liveSession === session) document.getElementById("liveStatusText").textContent = st === "connecting" ? "Bağlanıyor…" : st === "speaking" ? "Yanıt veriyorum…" : "Dinliyorum…"; },
+      onInputTranscriptFinal: function(text){ if (state.liveSession === session) document.getElementById("liveStatusText").textContent = "Sen: " + text; },
+      onOutputTranscript: function(text){ if (state.liveSession === session) document.getElementById("liveStatusText").textContent = text; },
+      onToolCall: function(call){
+        if (state.liveSession !== session || call.name !== "agent_command") return { error: "Bu ses oturumu kapandı veya araç kullanılamıyor." };
+        return sendPrompt(call.args?.message || "", "voice", true);
+      },
+      onError: function(error){ if (state.liveSession === session) showToast(error.message || "OpenAI ses bağlantısı kapandı."); },
+      onClose: function(){ if (state.liveSession === session) stopLiveVoice(); }
+    });
+    state.liveSession = session;
+    session.ready.catch(function(){ if (state.liveSession === session) stopLiveVoice(); });
   }
-
   document.getElementById("liveVoiceBtn").addEventListener("click", startLiveVoice);
   window.addEventListener("pagehide", stopLiveVoice);
-
+  document.addEventListener("visibilitychange", function(){ if (document.hidden) stopLiveVoice(); });
   document.getElementById("liveStopBtn").addEventListener("click", stopLiveVoice);
   document.getElementById("liveMuteBtn").addEventListener("click", function(){
     state.liveMuted = !state.liveMuted;
-    this.textContent = state.liveMuted ? "Sesi Aç" : "Sustur";
-    if (state.liveMuted && state.output) {
-      state.output.pause();
-      if (!state.pending) resumeInput(state.voiceEpoch);
-    }
+    this.textContent = state.liveMuted ? "Mikrofonu aç" : "Mikrofonu kapat";
+    state.liveSession?.setMuted(state.liveMuted);
   });
 
   switchView(0);
@@ -1813,8 +1800,36 @@ export function registerPersonalAgentMobileApp({
   speakForAgent = null,
   decideApprovalForAgent = null,
   replyAudio = null,
+  mp3Ready = () => true,
+  openaiKeys = () => [], realtimeModel = () => undefined, fetchImpl = fetch,
 }) {
   const q = (sql) => db.prepare(sql);
+  const voiceQuota = createDotVoiceQuota({ db, need });
+  const ttsWindows = new Map();
+  const voiceProvider = value => {
+    const provider = value ?? "gitmapp";
+    need(["gitmapp", "openai"].includes(provider), 400, "Sesli görüşme yalnız OpenAI hesabıyla açılır.");
+    return provider;
+  };
+  const audioForOwner = async (owner, text, provider, voice, res, wav = false) => {
+    const clean = String(text || "").trim();
+    need(clean.length > 0 && clean.length <= 6000, 400, "Seslendirilecek metin 1–6000 karakter olmalı.");
+    need(typeof replyAudio === "function", 503, "OpenAI seslendirme bağlantısı hazır değil.");
+    const now = Date.now(), previous = ttsWindows.get(owner.id);
+    const window = previous && now - previous.at < 60000 ? previous : { at: now, count: 0 };
+    need(window.count < 12, 429, "Seslendirme sınırına ulaştın. Bir dakika sonra tekrar dene.");
+    window.count++; ttsWindows.set(owner.id, window);
+    if (ttsWindows.size > 512) ttsWindows.delete(ttsWindows.keys().next().value);
+    let audio;
+    try {
+      audio = await replyAudio(owner, clean, { provider, ...(wav ? { wav } : {}), ...(voice ? { voice } : {}), ...(res ? { res } : {}) });
+    } catch (error) {
+      const status = [429, 503, 504].includes(error?.code) ? error.code : 502;
+      need(false, status, "OpenAI seslendirmesi tamamlanamadı. Metni sohbette okuyabilirsin.");
+    }
+    need(audio?.length > 0 && audio.length <= (wav ? 8_640_044 : 5_000_000), 502, "OpenAI geçerli bir ses yanıtı döndürmedi.");
+    return Buffer.from(audio);
+  };
   const tokenSecret = String(secret || "gitmapp-mobile-app-secret");
 
   db.exec(`
@@ -2287,7 +2302,39 @@ export function registerPersonalAgentMobileApp({
     return await buildHomePayload(a);
   });
 
-  route("POST", "/api/dot-factory/mobile/:id/speak", async ({ req, user, params, url, body }) => {
+  route("POST", "/api/dot-factory/mobile/:id/voice", async ({ req, user, params, url, body, res }) => {
+    const { agent: a, ownerUser } = resolveAuthorizedAgent(params.id, { req, user, url });
+    need(a.active, 409, "Bu asistan şu an pasif durumda.");
+    const provider = voiceProvider(body?.provider);
+    const session = openAIRealtimeSession({ voice: "marin", instructions: [
+      `Sen ${a.name}, ${a.role_title || "kişisel çalışma asistanısın"}. ${String(a.persona || "").slice(0, 2000)}`,
+      "Kısa ve doğal Türkçe konuş. Kullanıcının her yeni isteğini, özgün anlamını ve gerekli bağlamı koruyarak agent_command aracına bir kez ilet.",
+      "Bu araç aynı metin sohbetinin kayıtlarını, araçlarını ve izinlerini kullanır. Araç çalışmadan görev yaptığını, kayıt okuduğunu veya değişiklik tamamladığını söyleme.",
+      "Araç sonucunu kısa biçimde seslendir. Aynı isteği tekrar araçla yürütme. Onay gereken işlem için mevcut onay kartını göster; para, yayın veya ileti gönderimini sesli onay varsayarak yapma."
+    ].join("\n"), tools: [{ type: "function", name: "agent_command", description: "Kullanıcının isteğini aynı kişisel asistan sohbetinde mevcut izin ve onay kontrolleriyle yürütür.",
+      parameters: { type: "object", properties: { message: { type: "string", description: "Kullanıcının isteği ve gerekli sohbet bağlamı." } }, required: ["message"], additionalProperties: false } }] });
+    session.tool_choice = "required";
+    let result;
+    try {
+      result = await voiceQuota.run({ userId: ownerUser.id, body, provider: "openai-realtime", route: "/api/dot-factory/mobile/" + a.id + "/voice", res }, signal =>
+        createOpenAIRealtimeCall({ apiKeys: openaiKeys(ownerUser, provider), sdp: body?.sdp, model: realtimeModel(), session, userId: ownerUser.id, fetchImpl, signal }));
+    } catch (error) {
+      if (error?.scope === "provider" && Number.isInteger(error.status)) throw voiceQuota.makeError(error.status, error.message, { userId: ownerUser.id, res, code: error.code, scope: "provider", retryable: error.retryable, retryAfter: error.retryAfter });
+      throw error;
+    }
+    res?.setHeader?.("Cache-Control", "no-store");
+    return { ...result, voiceAccount: provider };
+  });
+  route("POST", "/api/dot-factory/mobile/:id/audio", async ({ req, user, params, url, body, res }) => {
+    const { agent, ownerUser } = resolveAuthorizedAgent(params.id, { req, user, url });
+    need(agent.active, 409, "Bu asistan şu an pasif durumda.");
+    const wav = body?.acceptWav === true && !mp3Ready();
+    const audio = await audioForOwner(ownerUser, body?.text, voiceProvider(body?.provider), body?.voice, res, wav);
+    res?.setHeader?.("Cache-Control", "no-store");
+    return { audio: audio.toString("base64"), mimeType: wav ? "audio/wav" : "audio/mpeg", provider: "openai" };
+  });
+
+  route("POST", "/api/dot-factory/mobile/:id/speak", async ({ req, user, params, url, body, res: response }) => {
     const { agent: a, ownerUser } = resolveAuthorizedAgent(params.id, { req, user, url });
     need(typeof speakForAgent === "function", 503, "Konuşma servisi şu an hazır değil.");
     const res = await speakForAgent({ user: ownerUser, agentId: a.id, body: body || {} });
@@ -2314,8 +2361,10 @@ export function registerPersonalAgentMobileApp({
     if (body?.channel === "voice" && body.audio === true && result.reply && replyAudio) {
       // Text must remain usable even when speech is unavailable or rate-limited.
       try {
-        const audio = await replyAudio(ownerUser, result.reply);
-        if (audio?.length) result.audio = audio.toString("base64");
+        response?.setHeader?.("Cache-Control", "no-store");
+        const wav = body.acceptWav === true && !mp3Ready();
+        const audio = await audioForOwner(ownerUser, result.reply, voiceProvider(body.provider), body.voice, response, wav);
+        if (audio?.length) { result.audio = audio.toString("base64"); result.mimeType = wav ? "audio/wav" : "audio/mpeg"; }
       } catch { /* Never leak provider details to a linked device. */ }
     }
     return result;

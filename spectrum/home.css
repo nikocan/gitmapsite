@@ -327,7 +327,7 @@
   margin:28px 0 36px;
 }
 .home-reference-cards button {
-  --card-accent:#4285f4;
+  --card-accent:var(--spectrum-accent);
   position:relative;
   display:grid;grid-template-columns:76px minmax(0,1fr) auto;
   align-items:center;
@@ -344,11 +344,11 @@
   box-shadow:var(--home-shadow);
   transition:border-color var(--spectrum-fast) var(--spectrum-ease),background-color var(--spectrum-fast) var(--spectrum-ease),transform var(--spectrum-fast) var(--spectrum-ease),box-shadow var(--spectrum-fast) var(--spectrum-ease);
 }
-.home-reference-cards button[data-category="web"] {--card-accent:#4285f4}
-.home-reference-cards button[data-category="game"] {--card-accent:#f59e0b}
-.home-reference-cards button[data-category="business"] {--card-accent:#34a853}
-.home-reference-cards button[data-category="design"] {--card-accent:#ec4899}
-.home-reference-cards button[data-category="assistant"] {--card-accent:#24c1e0}
+.home-reference-cards button[data-category="web"] {--card-accent:var(--spectrum-accent)}
+.home-reference-cards button[data-category="game"] {--card-accent:var(--spectrum-violet)}
+.home-reference-cards button[data-category="business"] {--card-accent:var(--spectrum-emerald)}
+.home-reference-cards button[data-category="design"] {--card-accent:var(--spectrum-violet)}
+.home-reference-cards button[data-category="assistant"] {--card-accent:var(--spectrum-cyan)}
 .home-reference-cards img {
   width:72px;height:72px;object-fit:contain;display:block;
   border-radius:14px;

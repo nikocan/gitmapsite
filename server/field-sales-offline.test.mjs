@@ -5,7 +5,7 @@ import { runInNewContext } from "node:vm";
 import { randomUUID } from "node:crypto";
 
 const src = readFileSync(new URL("../spectrum/field-sales.js", import.meta.url), "utf8");
-const sourceWithTestHooks = src.replace(/\}\)\(\);\s*$/, "globalThis.queueTest = { offlineQueueKey, storeOfflineAction, readOfflineQueue, dotRequest, replayOfflineActions };})();");
+const sourceWithTestHooks = src.replace(/\}\)\(\);\s*$/, "globalThis.queueTest = { offlineQueueKey, storeOfflineAction, readOfflineQueue, dotRequest, replayOfflineActions, customerVoiceHistory };})();");
 
 function fixture(storage = new Map()) {
   const localStorage = {
@@ -97,4 +97,19 @@ test("geçici bağlantı veya oturum hatası kayıtları inceleme olarak işaret
     }), (received) => received === error);
     assert.equal(attempts, 1);
   }
+});
+
+test("Müşteri yanında canlı ses yalnız ortak görüşme mesajlarını alır; iç not ve maliyetler dışarıda kalır", () => {
+  const f = fixture();
+  const history = f.customerVoiceHistory([
+    { visibility: "shared", senderRole: "customer", text: "Randevu sayfası istiyorum" },
+    { visibility: "internal", senderRole: "manager", text: "Özel şirket marjı ve temsilci notu" },
+    { visibility: "shared", senderRole: "dot", text: "Randevu taslağı hazır" },
+    { senderRole: "manager", text: "Görünürlük belirtilmemiş özel not" },
+  ]);
+  assert.deepEqual(JSON.parse(JSON.stringify(history)), [
+    { role: "user", text: "Randevu sayfası istiyorum" },
+    { role: "assistant", text: "Randevu taslağı hazır" },
+  ]);
+  assert.equal(f.customerVoiceHistory(null).length, 0);
 });

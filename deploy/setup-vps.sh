@@ -24,7 +24,7 @@ case "$WS" in
   nginx) echo "Mevcut nginx siteleri:"; ls /etc/nginx/sites-enabled/ 2>/dev/null || true ;;
   none)  say "80 portunda çalışan web sunucusu yok, nginx kuruluyor"; apt-get update -qq && apt-get install -y -qq nginx; WS=nginx ;;
   *)     echo "Bu sunucuda $WS kullanılıyor. Otomatik ayar sadece nginx için yazıldı."
-         echo "Yukarıdaki çıktıyı Claude'a gönderin; $WS için uygun ayarı hazırlayacak."; exit 2 ;;
+         echo "Yukarıdaki çıktıyı Gitmapp asistanına gönderin; $WS için uygun ayarı hazırlayacak."; exit 2 ;;
 esac
 
 say "2/6 Uygulama dosyaları ($ROOT)"

@@ -1080,7 +1080,8 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
         try {
           const out = await chat([
             { role: "system", content: `Sen "${a.name}" (${a.role_title}). ${a.persona} Kullanıcıya kısa, net, sonuç odaklı Türkçe yanıt ver. Tasarım yapmadan konuşarak kayıt tutabileceğini, modül kurabileceğini, web sayfası taslağı hazırlayabileceğini veya özet isteyebileceğini hatırla.` },
-            { role: "user", content: text },
+            ...q("SELECT role,text FROM dot_factory_turns WHERE owner_id=? AND agent_id=? ORDER BY id DESC LIMIT 16").all(user.id, a.id).reverse()
+              .filter(turn => ["user", "dot"].includes(turn.role)).map(turn => ({ role: turn.role === "dot" ? "assistant" : "user", content: String(turn.text || "").slice(0, 3000) })),
           ], 500);
           reply = clip(out?.text, 1400);
         } catch {}

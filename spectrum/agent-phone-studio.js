@@ -314,7 +314,8 @@
       const [liveStatus, setLiveStatus] = useState("Dinliyorum…");
       const [pending,setPending] = useState("");
       const sending = useRef(false);
-      const playerRef = useRef(null);
+      const liveSessionRef = useRef(null), voiceAgentRef = useRef(agent?.id);
+      voiceAgentRef.current = agent?.id;
       const thread = useRef(null);
       const input = useRef(null);
       const stick = useRef(true);
@@ -328,12 +329,15 @@
         const box = input.current;
         if (box) { box.style.height = "auto"; box.style.height = box.scrollHeight + "px"; }
       },[draft]);
-      useEffect(() => () => {
-        releaseVoice();
-      },[]);
+      useEffect(() => { stopVoice(); return releaseVoice; }, [agent?.id]);
+      useEffect(() => {
+        const hidden = () => { if (document.hidden) stopVoice(); };
+        const stopOther = event => { if (event.detail?.source !== "agentPhone") stopVoice(); };
+        addEventListener("pagehide", stopVoice); document.addEventListener("visibilitychange", hidden); addEventListener("gm:voice-stop-all", stopOther);
+        return () => { removeEventListener("pagehide", stopVoice); document.removeEventListener("visibilitychange", hidden); removeEventListener("gm:voice-stop-all", stopOther); };
+      }, []);
       const [sheet, setSheet] = useState(null);
       const pagerSwipeRef = useRef({ active: false, sx: 0, sy: 0 });
-      const speechRecRef = useRef(null);
 
       const revision = useRef(0);
       const loadHome = async () => {
@@ -383,38 +387,30 @@
         return true;
       });
 
-      const sendCommand = async (rawText, channel = "text") => {
+      const sendCommand = async (rawText, channel = "text", fromTool = false) => {
         const text = String(rawText || draft || "").trim();
-        if (text.length < 2) return toast?.("En az iki karakter yaz.");
-        if (sending.current) return toast?.("Önceki yanıtı bekle.");
-        sending.current = true;
-        ++revision.current;
+        if (text.length < 2) return { error: "En az iki karakter yaz." };
+        if (!fromTool && liveSessionRef.current) {
+          if (liveSessionRef.current.sendText(text)) { setDraft(""); return { queued: true }; }
+          toast?.("Ses bağlantısı hazırlanıyor."); return { error: "Ses bağlantısı hazırlanıyor." };
+        }
+        if (sending.current) return { error: "Önceki yanıtı bekle." };
+        const owner = agent?.id, operation = {};
+        sending.current = operation; ++revision.current;
         const typed = channel === "text" && text === draft.trim();
         if (typed) setDraft("");
-        setSheet(null);
-        stick.current = true;
-        setViewIdx(0);
-        setPending(text);
+        setSheet(null); stick.current = true; setViewIdx(0); setPending(text);
         try {
-          if (!agent?.id) { await onSpeak?.(text); return; }
-          const player = channel === "voice" ? playerRef.current : null;
-          const res = await api("POST", `/api/dot-factory/mobile/${encodeURIComponent(agent.id)}/speak`, {message:text,channel,audio:!!player});
-          ++revision.current;
-          if (res?.home) setHomeData(res.home);
-          else await loadHome();
-          if (player && player === playerRef.current) {
-            if (!res?.audio) { stopVoice(); toast?.("Ses üretilemedi. Yanıtı sohbette okuyabilirsin."); return; }
-            setLiveStatus("Sesli yanıt");
-            player.onended = () => { if (player === playerRef.current) stopVoice(); };
-            player.src = "data:audio/mpeg;base64," + res.audio;
-            try { await player.play(); }
-            catch { if (player === playerRef.current) { stopVoice(); toast?.("Ses oynatılamadı."); } }
+          if (!owner) return await onSpeak?.(text);
+          const res = await api("POST", `/api/dot-factory/mobile/${encodeURIComponent(owner)}/speak`, { message: text, channel, audio: false });
+          if (voiceAgentRef.current === owner) {
+            ++revision.current; if (res?.home) setHomeData(res.home); else await loadHome();
           }
-        } catch(err) {
-          if (channel === "voice") stopVoice();
-          if (typed) setDraft(value => value || text);
-          toast?.(err.message || "Mesaj gönderilemedi.");
-        } finally { sending.current = false; setPending(""); }
+          return res;
+        } catch(error) {
+          if (voiceAgentRef.current === owner) { if (typed) setDraft(value => value || text); toast?.(error.message || "Mesaj gönderilemedi."); }
+          return { error: error.message || "İşlem tamamlanamadı." };
+        } finally { if (sending.current === operation) { sending.current = false; setPending(""); } }
       };
 
       const runMailAction = async (msg, action) => {
@@ -447,48 +443,36 @@
       };
 
       function releaseVoice(){
-        const rec = speechRecRef.current;
-        speechRecRef.current = null;
-        try { rec?.abort(); } catch {}
-        const player = playerRef.current;
-        playerRef.current = null;
-        if (player) { player.onended = null; player.pause(); player.removeAttribute("src"); }
+        const session = liveSessionRef.current; liveSessionRef.current = null;
+        session?.close();
+        window.dispatchEvent(new CustomEvent("gm:dot-voice-busy", { detail: { source: "agentPhone", busy: false } }));
       }
       const stopVoice = () => { releaseVoice(); setLiveActive(false); };
-
-      const toggleVoice = async () => {
-        if (liveActive) { stopVoice(); return; }
+      const toggleVoice = () => {
+        if (liveSessionRef.current) { stopVoice(); return; }
         if (sending.current) return toast?.("Önceki yanıtı bekle.");
-        if (!agent?.id) return toast?.("Önce asistanını kaydet.");
-        setLiveActive(true);
-        setLiveStatus("Dinliyorum…");
-        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-        if (SR) {
-          try {
-            const rec = new SR();
-            rec.lang = "tr-TR";
-            rec.interimResults = true;
-            rec.onresult = (ev) => {
-              let fin = "", interim = "";
-              for (let i = ev.resultIndex; i < ev.results.length; i++) {
-                if (ev.results[i].isFinal) fin += ev.results[i][0].transcript + " ";
-                else interim += ev.results[i][0].transcript;
-              }
-              if (interim.trim()) setLiveStatus("Duyuyorum: " + interim.trim());
-              if (fin.trim().length >= 2 && speechRecRef.current === rec && !sending.current) {
-                speechRecRef.current = null;
-                try { rec.abort(); } catch {}
-                setLiveStatus("Yanıt hazırlanıyor…");
-                void sendCommand(fin.trim(), "voice");
-              }
-            };
-            rec.onerror = () => { if (speechRecRef.current === rec) { stopVoice(); toast?.("Mikrofonu kontrol et."); } };
-            rec.onend = () => { if (speechRecRef.current === rec) stopVoice(); };
-            playerRef.current = new Audio();
-            speechRecRef.current = rec;
-            rec.start();
-          } catch { stopVoice(); toast?.("Mikrofon açılamadı."); }
-        } else {stopVoice(); toast?.("Bu tarayıcı ses tanımayı desteklemiyor.");}
+        if (!agent?.id || !window.GitmappOpenAIRealtime) return toast?.("Önce asistanını kaydet. Sesli görüşme OpenAI ile çalışır.");
+        const owner = agent.id, voiceSessionId = crypto.randomUUID(), renewalId = crypto.randomUUID();
+        window.dispatchEvent(new CustomEvent("gm:voice-stop-all", { detail: { source: "agentPhone" } }));
+        window.GitmappDotAudio?.stopSpeaking?.();
+        window.dispatchEvent(new CustomEvent("gm:dot-voice-busy", { detail: { source: "agentPhone", busy: true } }));
+        setLiveActive(true); setLiveStatus("OpenAI ses bağlantısı hazırlanıyor…");
+        const session = window.GitmappOpenAIRealtime.createSession({
+          connect: ({ sdp, signal }) => api("POST", `/api/dot-factory/mobile/${encodeURIComponent(owner)}/voice`, { sdp, voiceSessionId, renewalId, provider: "gitmapp" }, signal),
+          history: turns.map(turn => ({ role: turn.role === "user" ? "user" : "assistant", text: turn.text })),
+          toolResponse: { tools: [], tool_choice: "none" },
+          onState: state => { if (liveSessionRef.current === session) setLiveStatus(state === "connecting" ? "Bağlanıyor…" : state === "speaking" ? "Yanıt veriyorum…" : "Dinliyorum…"); },
+          onInputTranscriptFinal: text => { if (liveSessionRef.current === session) setLiveStatus("Sen: " + text); },
+          onOutputTranscript: text => { if (liveSessionRef.current === session) setLiveStatus(text); },
+          onToolCall: call => {
+            if (liveSessionRef.current !== session || voiceAgentRef.current !== owner || call.name !== "agent_command") return { error: "Ses oturumu veya asistan değişti." };
+            return sendCommand(call.args?.message, "voice", true);
+          },
+          onError: error => { if (liveSessionRef.current === session) toast?.(error.message || "OpenAI ses bağlantısı kapandı."); },
+          onClose: () => { if (liveSessionRef.current === session) stopVoice(); }
+        });
+        liveSessionRef.current = session;
+        session.ready.catch(() => { if (liveSessionRef.current === session) stopVoice(); });
       };
 
       const quickPrompts = (ui.quickActions || []).slice(0, 4);

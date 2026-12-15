@@ -322,6 +322,16 @@
 }
 
 /* Reserve one action row under the prompt when the six touch targets fit. */
+/* Admin tabs have text labels; keep the scrollable targets usable on phones. */
+@media(max-width:820px){
+ .app.work-shell[data-screen] .work-bar[data-navigation=admin] .gm-top-tab{min-width:44px!important}
+ .app.work-shell[data-screen] .work-bar[data-navigation=admin] .gm-top-tab>span{display:inline!important}
+}
+@media(any-pointer:coarse){
+ .app.work-shell :is(.ag-proj-new-thread,.ag-user-msg-actions>button,.cr-guides>button){min-width:36px!important;min-height:36px!important}
+ .app.work-shell[data-screen] .work-bar[data-navigation=admin] .gm-top-tab{min-width:44px!important}
+ .app.work-shell[data-screen] .work-bar[data-navigation=admin] .gm-top-tab>span{display:inline!important}
+}
 @container promptbox (min-width:240px) and (max-width:380px) {
  .app.work-shell .workspace-open .ws-in form.gbox.prompt-shell>.gin.prompt-editor>.studio-composer-tools {
   grid-column:1!important;gap:2px!important;

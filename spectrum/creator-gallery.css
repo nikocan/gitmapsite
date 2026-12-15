@@ -5,7 +5,7 @@
 .app.work-shell .studio-context-bar .direct-tool[aria-label="Metni düzenle"]{min-width:40px;width:40px;flex:0 0 40px}
 .app.work-shell .cr.creator{
  --ink:var(--spectrum-text);--mut:var(--spectrum-muted);--edge:color-mix(in srgb,var(--ink) 15%,transparent);
- --paper:color-mix(in srgb,var(--spectrum-bg) 94%,var(--ink));--pop:#ecfa54;
+ --paper:color-mix(in srgb,var(--spectrum-bg) 94%,var(--ink));--pop:var(--spectrum-button-primary);
  width:100%;max-width:none!important;min-width:0;color:var(--ink);gap:16px!important;padding-bottom:calc(32px + var(--safe-b,0px));container:creator / inline-size
 }
 .creator :is(button,summary,select){cursor:pointer;min-height:38px}
@@ -32,7 +32,7 @@
 .creator .creator-keys span{padding-inline:10px}
 .creator .creator-controls{position:relative}
 .creator-channels{top:calc(100% + 5px);left:0;grid-template-columns:1fr 1fr}
-.creator .creator-controls .cr-pl.on{box-shadow:none!important;background:var(--pop)!important;color:#171909!important}
+.creator .creator-controls .cr-pl.on{box-shadow:none!important;background:var(--pop)!important;color:var(--spectrum-on-action)!important}
 .creator:not(.with-stage) .cr-main{display:block!important;width:min(100%,800px);margin:clamp(24px,calc(var(--app-h)*.085),112px) auto 0}
 .creator:not(.with-stage) .cr-main>:is(.cr-side,.cr-split){display:none!important}
 .creator .cr-main>.cr-compose{min-width:0;margin:0;scroll-margin-top:80px}
@@ -46,7 +46,7 @@
 .creator .creator-input textarea::placeholder{color:var(--mut)}
 .creator .creator-controls:last-child{margin-top:12px;padding-top:10px;border-top:1px solid var(--edge)}
 .creator .creator-controls button.model-choice-button{max-width:calc(100% - 132px);min-width:0;overflow:hidden;background:none}
-.creator .creator-controls .creator-send{margin-left:auto;border-radius:999px;background:var(--pop)!important;color:#141608!important;font-weight:650;min-height:42px;padding-inline:18px}
+.creator .creator-controls .creator-send{margin-left:auto;border-radius:999px;background:var(--pop)!important;color:var(--spectrum-on-action)!important;font-weight:650;min-height:42px;padding-inline:18px}
 .creator-ideas{margin-top:22px}
 .creator .creator-ideas>div{justify-content:space-between;gap:14px;font-size:14px}
 .creator .creator-ideas>div+div{margin-top:8px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}

@@ -1,0 +1,992 @@
+{
+  "version": "9.0.0",
+  "mode": "local deterministic API fixtures; real Chromium UI",
+  "renderedScreenCount": 32,
+  "retainedScreenshots": [
+    "chat-390.png",
+    "conversation-1440.png",
+    "models-1440.png",
+    "light-390.png",
+    "creator-390.png",
+    "project-834.png"
+  ],
+  "screens": [
+    {
+      "name": "chat",
+      "width": 1440,
+      "height": 1000,
+      "touch": false,
+      "horizontalOverflow": 0,
+      "outerScroll": 0,
+      "heading": [],
+      "header": {
+        "x": 260,
+        "y": 0,
+        "width": 1180,
+        "height": 54,
+        "bottom": 54
+      },
+      "composer": {
+        "x": 485,
+        "y": 450,
+        "width": 730,
+        "height": 46,
+        "bottom": 496
+      },
+      "smallTargets": [],
+      "microphoneRequests": 0,
+      "conversationScope": "[\"qa-workspace\",null,null,null,null,\"ead801c3-b4ea-4113-a3bd-e7f1a3e0015a\"]",
+      "errors": [],
+      "file": "chat-1440.png",
+      "screenshotSaved": false
+    },
+    {
+      "name": "conversation",
+      "width": 1440,
+      "height": 1000,
+      "touch": false,
+      "horizontalOverflow": 0,
+      "outerScroll": 0,
+      "heading": [],
+      "header": {
+        "x": 260,
+        "y": 0,
+        "width": 1180,
+        "height": 54,
+        "bottom": 54
+      },
+      "composer": {
+        "x": 485,
+        "y": 873,
+        "width": 730,
+        "height": 46,
+        "bottom": 919
+      },
+      "smallTargets": [],
+      "microphoneRequests": 0,
+      "conversationScope": "[\"qa-workspace\",null,null,null,null,\"ead801c3-b4ea-4113-a3bd-e7f1a3e0015a\"]",
+      "errors": [],
+      "file": "conversation-1440.png",
+      "screenshotSaved": true
+    },
+    {
+      "name": "models",
+      "width": 1440,
+      "height": 1000,
+      "touch": false,
+      "horizontalOverflow": 0,
+      "outerScroll": 0,
+      "heading": [
+        "OpenAI modelleri"
+      ],
+      "header": {
+        "x": 260,
+        "y": 0,
+        "width": 1180,
+        "height": 52,
+        "bottom": 52
+      },
+      "composer": null,
+      "smallTargets": [],
+      "microphoneRequests": 0,
+      "conversationScope": "[\"qa-workspace\",null,null,null,null,\"9549f281-ed78-43bb-9597-73086c0b4143\"]",
+      "errors": [],
+      "file": "models-1440.png",
+      "screenshotSaved": true
+    },
+    {
+      "name": "account",
+      "width": 1440,
+      "height": 1000,
+      "touch": false,
+      "horizontalOverflow": 0,
+      "outerScroll": 0,
+      "heading": [
+        "Hesabım"
+      ],
+      "header": {
+        "x": 260,
+        "y": 0,
+        "width": 1180,
+        "height": 52,
+        "bottom": 52
+      },
+      "composer": null,
+      "smallTargets": [],
+      "microphoneRequests": 0,
+      "conversationScope": "[\"qa-workspace\",null,null,null,null,\"9549f281-ed78-43bb-9597-73086c0b4143\"]",
+      "errors": [],
+      "file": "account-1440.png",
+      "screenshotSaved": false
+    },
+    {
+      "name": "admin",
+      "width": 1440,
+      "height": 1000,
+      "touch": false,
+      "horizontalOverflow": 0,
+      "outerScroll": 0,
+      "heading": [
+        "OpenAI bağlantısı"
+      ],
+      "header": {
+        "x": 260,
+        "y": 0,
+        "width": 1180,
+        "height": 56,
+        "bottom": 56
+      },
+      "composer": null,
+      "smallTargets": [
+        {
+          "label": "Yönetim",
+          "x": 326,
+          "y": 6,
+          "width": 32,
+          "height": 44,
+          "bottom": 50
+        },
+        {
+          "label": "Komuta",
+          "x": 360,
+          "y": 6,
+          "width": 32,
+          "height": 44,
+          "bottom": 50
+        },
+        {
+          "label": "Kod Ajanı",
+          "x": 394,
+          "y": 6,
+          "width": 32,
+          "height": 44,
+          "bottom": 50
+        },
+        {
+          "label": "Ajan filosu",
+          "x": 428,
+          "y": 6,
+          "width": 32,
+          "height": 44,
+          "bottom": 50
+        },
+        {
+          "label": "Siparişler",
+          "x": 462,
+          "y": 6,
+          "width": 32,
+          "height": 44,
+          "bottom": 50
+        },
+        {
+          "label": "Kullanıcılar",
+          "x": 496,
+          "y": 6,
+          "width": 32,
+          "height": 44,
+          "bottom": 50
+        },
+        {
+          "label": "Projeler",
+          "x": 530,
+          "y": 6,
+          "width": 32,
+          "height": 44,
+          "bottom": 50
+        }
+      ],
+      "microphoneRequests": 0,
+      "conversationScope": "[\"qa-workspace\",null,null,null,null,\"9549f281-ed78-43bb-9597-73086c0b4143\"]",
+      "errors": [],
+      "file": "admin-1440.png",
+      "screenshotSaved": false
+    },
+    {
+      "name": "creator",
+      "width": 1440,
+      "height": 1000,
+      "touch": false,
+      "horizontalOverflow": 0,
+      "outerScroll": 0,
+      "heading": [
+        "Kreatör Stüdyosu"
+      ],
+      "header": {
+        "x": 260,
+        "y": 0,
+        "width": 1180,
+        "height": 52,
+        "bottom": 52
+      },
+      "composer": {
+        "x": 334.59375,
+        "y": 270.390625,
+        "width": 570.796875,
+        "height": 92,
+        "bottom": 362.390625
+      },
+      "smallTargets": [
+        {
+          "label": "Başlığı kopyala",
+          "x": 874.390625,
+          "y": 558.390625,
+          "width": 33,
+          "height": 36,
+          "bottom": 594.390625
+        },
+        {
+          "label": "Tam ekran (Alt + O)",
+          "x": 1326.40625,
+          "y": 180.390625,
+          "width": 35,
+          "height": 36,
+          "bottom": 216.390625
+        },
+        {
+          "label": "Tam ekranda aç",
+          "x": 1217.578125,
+          "y": 859.390625,
+          "width": 30,
+          "height": 36,
+          "bottom": 895.390625
+        },
+        {
+          "label": "Gizle",
+          "x": 1257.578125,
+          "y": 859.390625,
+          "width": 30,
+          "height": 36,
+          "bottom": 895.390625
+        }
+      ],
+      "microphoneRequests": 0,
+      "conversationScope": "[\"qa-workspace\",null,null,null,null,\"9549f281-ed78-43bb-9597-73086c0b4143\"]",
+      "errors": [],
+      "file": "creator-1440.png",
+      "screenshotSaved": false
+    },
+    {
+      "name": "project",
+      "width": 1440,
+      "height": 1000,
+      "touch": false,
+      "horizontalOverflow": 0,
+      "outerScroll": 0,
+      "heading": [],
+      "header": {
+        "x": 260,
+        "y": 0,
+        "width": 1180,
+        "height": 52,
+        "bottom": 52
+      },
+      "composer": {
+        "x": 309,
+        "y": 871,
+        "width": 307,
+        "height": 52,
+        "bottom": 923
+      },
+      "smallTargets": [
+        {
+          "label": "İstemi kopyala",
+          "x": 577,
+          "y": 138,
+          "width": 28,
+          "height": 28,
+          "bottom": 166
+        },
+        {
+          "label": "İstemi düzenle",
+          "x": 611,
+          "y": 138,
+          "width": 28,
+          "height": 28,
+          "bottom": 166
+        }
+      ],
+      "microphoneRequests": 0,
+      "conversationScope": "[\"[\\\"qa-workspace\\\",\\\"saved-app\\\",null,null,null]\",null]",
+      "errors": [],
+      "file": "project-1440.png",
+      "screenshotSaved": false
+    },
+    {
+      "name": "light",
+      "width": 1440,
+      "height": 1000,
+      "touch": false,
+      "horizontalOverflow": 0,
+      "outerScroll": 0,
+      "heading": [],
+      "header": {
+        "x": 260,
+        "y": 0,
+        "width": 1180,
+        "height": 54,
+        "bottom": 54
+      },
+      "composer": {
+        "x": 485,
+        "y": 450,
+        "width": 730,
+        "height": 46,
+        "bottom": 496
+      },
+      "smallTargets": [],
+      "microphoneRequests": 0,
+      "conversationScope": "[\"qa-workspace\",null,null,null,null,\"9549f281-ed78-43bb-9597-73086c0b4143\"]",
+      "errors": [],
+      "file": "light-1440.png",
+      "screenshotSaved": false
+    },
+    {
+      "name": "chat",
+      "width": 834,
+      "height": 1194,
+      "touch": true,
+      "horizontalOverflow": 0,
+      "outerScroll": 0,
+      "heading": [],
+      "header": {
+        "x": 260,
+        "y": 0,
+        "width": 574,
+        "height": 54,
+        "bottom": 54
+      },
+      "composer": {
+        "x": 291,
+        "y": 577.296875,
+        "width": 512,
+        "height": 46,
+        "bottom": 623.296875
+      },
+      "smallTargets": [],
+      "microphoneRequests": 0,
+      "conversationScope": "[\"qa-workspace\",null,null,null,null,\"12fcca3e-a055-45d7-84df-0a439e0b06b5\"]",
+      "errors": [],
+      "file": "chat-834.png",
+      "screenshotSaved": false
+    },
+    {
+      "name": "conversation",
+      "width": 834,
+      "height": 1194,
+      "touch": true,
+      "horizontalOverflow": 0,
+      "outerScroll": 0,
+      "heading": [],
+      "header": {
+        "x": 260,
+        "y": 0,
+        "width": 574,
+        "height": 54,
+        "bottom": 54
+      },
+      "composer": {
+        "x": 300.015625,
+        "y": 1067,
+        "width": 493.96875,
+        "height": 46,
+        "bottom": 1113
+      },
+      "smallTargets": [],
+      "microphoneRequests": 0,
+      "conversationScope": "[\"qa-workspace\",null,null,null,null,\"12fcca3e-a055-45d7-84df-0a439e0b06b5\"]",
+      "errors": [],
+      "file": "conversation-834.png",
+      "screenshotSaved": false
+    },
+    {
+      "name": "models",
+      "width": 834,
+      "height": 1194,
+      "touch": true,
+      "horizontalOverflow": 0,
+      "outerScroll": 0,
+      "heading": [
+        "OpenAI modelleri"
+      ],
+      "header": {
+        "x": 260,
+        "y": 0,
+        "width": 574,
+        "height": 52,
+        "bottom": 52
+      },
+      "composer": null,
+      "smallTargets": [],
+      "microphoneRequests": 0,
+      "conversationScope": "[\"qa-workspace\",null,null,null,null,\"dedbd7b9-40e4-417c-b050-8ade784b2929\"]",
+      "errors": [],
+      "file": "models-834.png",
+      "screenshotSaved": false
+    },
+    {
+      "name": "account",
+      "width": 834,
+      "height": 1194,
+      "touch": true,
+      "horizontalOverflow": 0,
+      "outerScroll": 0,
+      "heading": [
+        "Hesabım"
+      ],
+      "header": {
+        "x": 260,
+        "y": 0,
+        "width": 574,
+        "height": 52,
+        "bottom": 52
+      },
+      "composer": null,
+      "smallTargets": [],
+      "microphoneRequests": 0,
+      "conversationScope": "[\"qa-workspace\",null,null,null,null,\"dedbd7b9-40e4-417c-b050-8ade784b2929\"]",
+      "errors": [],
+      "file": "account-834.png",
+      "screenshotSaved": false
+    },
+    {
+      "name": "admin",
+      "width": 834,
+      "height": 1194,
+      "touch": true,
+      "horizontalOverflow": 0,
+      "outerScroll": 0,
+      "heading": [
+        "OpenAI bağlantısı"
+      ],
+      "header": {
+        "x": 260,
+        "y": 0,
+        "width": 574,
+        "height": 106,
+        "bottom": 106
+      },
+      "composer": null,
+      "smallTargets": [],
+      "microphoneRequests": 0,
+      "conversationScope": "[\"qa-workspace\",null,null,null,null,\"dedbd7b9-40e4-417c-b050-8ade784b2929\"]",
+      "errors": [],
+      "file": "admin-834.png",
+      "screenshotSaved": false
+    },
+    {
+      "name": "creator",
+      "width": 834,
+      "height": 1194,
+      "touch": true,
+      "horizontalOverflow": 0,
+      "outerScroll": 0,
+      "heading": [
+        "Kreatör Stüdyosu"
+      ],
+      "header": {
+        "x": 260,
+        "y": 0,
+        "width": 574,
+        "height": 52,
+        "bottom": 52
+      },
+      "composer": null,
+      "smallTargets": [],
+      "microphoneRequests": 0,
+      "conversationScope": "[\"qa-workspace\",null,null,null,null,\"dedbd7b9-40e4-417c-b050-8ade784b2929\"]",
+      "errors": [],
+      "file": "creator-834.png",
+      "screenshotSaved": false
+    },
+    {
+      "name": "project",
+      "width": 834,
+      "height": 1194,
+      "touch": true,
+      "horizontalOverflow": 0,
+      "outerScroll": 0,
+      "heading": [],
+      "header": {
+        "x": 260,
+        "y": 0,
+        "width": 574,
+        "height": 52,
+        "bottom": 52
+      },
+      "composer": {
+        "x": 321,
+        "y": 1071,
+        "width": 452,
+        "height": 46,
+        "bottom": 1117
+      },
+      "smallTargets": [],
+      "microphoneRequests": 0,
+      "conversationScope": "[\"[\\\"qa-workspace\\\",\\\"saved-app\\\",null,null,null]\",null]",
+      "errors": [],
+      "file": "project-834.png",
+      "screenshotSaved": true
+    },
+    {
+      "name": "light",
+      "width": 834,
+      "height": 1194,
+      "touch": true,
+      "horizontalOverflow": 0,
+      "outerScroll": 0,
+      "heading": [],
+      "header": {
+        "x": 260,
+        "y": 0,
+        "width": 574,
+        "height": 54,
+        "bottom": 54
+      },
+      "composer": {
+        "x": 291,
+        "y": 577.296875,
+        "width": 512,
+        "height": 46,
+        "bottom": 623.296875
+      },
+      "smallTargets": [],
+      "microphoneRequests": 0,
+      "conversationScope": "[\"qa-workspace\",null,null,null,null,\"dedbd7b9-40e4-417c-b050-8ade784b2929\"]",
+      "errors": [],
+      "file": "light-834.png",
+      "screenshotSaved": false
+    },
+    {
+      "name": "chat",
+      "width": 390,
+      "height": 844,
+      "touch": true,
+      "horizontalOverflow": 0,
+      "outerScroll": 0,
+      "heading": [],
+      "header": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 60,
+        "bottom": 60
+      },
+      "composer": {
+        "x": 31,
+        "y": 409.5,
+        "width": 328,
+        "height": 46,
+        "bottom": 455.5
+      },
+      "smallTargets": [],
+      "microphoneRequests": 0,
+      "conversationScope": "[\"qa-workspace\",null,null,null,null,\"d4c56ee4-e4b6-4ec1-a713-cfd0276d7164\"]",
+      "errors": [],
+      "file": "chat-390.png",
+      "screenshotSaved": true
+    },
+    {
+      "name": "conversation",
+      "width": 390,
+      "height": 844,
+      "touch": true,
+      "horizontalOverflow": 0,
+      "outerScroll": 0,
+      "heading": [],
+      "header": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 60,
+        "bottom": 60
+      },
+      "composer": {
+        "x": 27,
+        "y": 719,
+        "width": 336,
+        "height": 46,
+        "bottom": 765
+      },
+      "smallTargets": [],
+      "microphoneRequests": 0,
+      "conversationScope": "[\"qa-workspace\",null,null,null,null,\"d4c56ee4-e4b6-4ec1-a713-cfd0276d7164\"]",
+      "errors": [],
+      "file": "conversation-390.png",
+      "screenshotSaved": false
+    },
+    {
+      "name": "models",
+      "width": 390,
+      "height": 844,
+      "touch": true,
+      "horizontalOverflow": 0,
+      "outerScroll": 0,
+      "heading": [
+        "OpenAI modelleri"
+      ],
+      "header": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 52,
+        "bottom": 52
+      },
+      "composer": null,
+      "smallTargets": [],
+      "microphoneRequests": 0,
+      "conversationScope": "[\"qa-workspace\",null,null,null,null,\"0f2a69bc-0797-404b-9049-3a8952175beb\"]",
+      "errors": [],
+      "file": "models-390.png",
+      "screenshotSaved": false
+    },
+    {
+      "name": "account",
+      "width": 390,
+      "height": 844,
+      "touch": true,
+      "horizontalOverflow": 0,
+      "outerScroll": 0,
+      "heading": [
+        "Hesabım"
+      ],
+      "header": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 52,
+        "bottom": 52
+      },
+      "composer": null,
+      "smallTargets": [],
+      "microphoneRequests": 0,
+      "conversationScope": "[\"qa-workspace\",null,null,null,null,\"0f2a69bc-0797-404b-9049-3a8952175beb\"]",
+      "errors": [],
+      "file": "account-390.png",
+      "screenshotSaved": false
+    },
+    {
+      "name": "admin",
+      "width": 390,
+      "height": 844,
+      "touch": true,
+      "horizontalOverflow": 0,
+      "outerScroll": 0,
+      "heading": [
+        "OpenAI bağlantısı"
+      ],
+      "header": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 95,
+        "bottom": 95
+      },
+      "composer": null,
+      "smallTargets": [],
+      "microphoneRequests": 0,
+      "conversationScope": "[\"qa-workspace\",null,null,null,null,\"0f2a69bc-0797-404b-9049-3a8952175beb\"]",
+      "errors": [],
+      "file": "admin-390.png",
+      "screenshotSaved": false
+    },
+    {
+      "name": "creator",
+      "width": 390,
+      "height": 844,
+      "touch": true,
+      "horizontalOverflow": 0,
+      "outerScroll": 0,
+      "heading": [
+        "Kreatör Stüdyosu"
+      ],
+      "header": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 52,
+        "bottom": 52
+      },
+      "composer": null,
+      "smallTargets": [],
+      "microphoneRequests": 0,
+      "conversationScope": "[\"qa-workspace\",null,null,null,null,\"0f2a69bc-0797-404b-9049-3a8952175beb\"]",
+      "errors": [],
+      "file": "creator-390.png",
+      "screenshotSaved": true
+    },
+    {
+      "name": "project",
+      "width": 390,
+      "height": 844,
+      "touch": true,
+      "horizontalOverflow": 0,
+      "outerScroll": 0,
+      "heading": [],
+      "header": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 52,
+        "bottom": 52
+      },
+      "composer": {
+        "x": 45,
+        "y": 717,
+        "width": 300,
+        "height": 52,
+        "bottom": 769
+      },
+      "smallTargets": [],
+      "microphoneRequests": 0,
+      "conversationScope": "[\"[\\\"qa-workspace\\\",\\\"saved-app\\\",null,null,null]\",null]",
+      "errors": [],
+      "file": "project-390.png",
+      "screenshotSaved": false
+    },
+    {
+      "name": "light",
+      "width": 390,
+      "height": 844,
+      "touch": true,
+      "horizontalOverflow": 0,
+      "outerScroll": 0,
+      "heading": [],
+      "header": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 60,
+        "bottom": 60
+      },
+      "composer": {
+        "x": 31,
+        "y": 409.5,
+        "width": 328,
+        "height": 46,
+        "bottom": 455.5
+      },
+      "smallTargets": [],
+      "microphoneRequests": 0,
+      "conversationScope": "[\"qa-workspace\",null,null,null,null,\"0f2a69bc-0797-404b-9049-3a8952175beb\"]",
+      "errors": [],
+      "file": "light-390.png",
+      "screenshotSaved": true
+    },
+    {
+      "name": "chat",
+      "width": 360,
+      "height": 800,
+      "touch": true,
+      "horizontalOverflow": 0,
+      "outerScroll": 0,
+      "heading": [],
+      "header": {
+        "x": 0,
+        "y": 0,
+        "width": 360,
+        "height": 60,
+        "bottom": 60
+      },
+      "composer": {
+        "x": 31,
+        "y": 389,
+        "width": 298,
+        "height": 46,
+        "bottom": 435
+      },
+      "smallTargets": [],
+      "microphoneRequests": 0,
+      "conversationScope": "[\"qa-workspace\",null,null,null,null,\"5e31f48d-194c-44de-a3c2-feb05089b6db\"]",
+      "errors": [],
+      "file": "chat-360.png",
+      "screenshotSaved": false
+    },
+    {
+      "name": "conversation",
+      "width": 360,
+      "height": 800,
+      "touch": true,
+      "horizontalOverflow": 0,
+      "outerScroll": 0,
+      "heading": [],
+      "header": {
+        "x": 0,
+        "y": 0,
+        "width": 360,
+        "height": 60,
+        "bottom": 60
+      },
+      "composer": {
+        "x": 27,
+        "y": 675,
+        "width": 306,
+        "height": 46,
+        "bottom": 721
+      },
+      "smallTargets": [],
+      "microphoneRequests": 0,
+      "conversationScope": "[\"qa-workspace\",null,null,null,null,\"5e31f48d-194c-44de-a3c2-feb05089b6db\"]",
+      "errors": [],
+      "file": "conversation-360.png",
+      "screenshotSaved": false
+    },
+    {
+      "name": "models",
+      "width": 360,
+      "height": 800,
+      "touch": true,
+      "horizontalOverflow": 0,
+      "outerScroll": 0,
+      "heading": [
+        "OpenAI modelleri"
+      ],
+      "header": {
+        "x": 0,
+        "y": 0,
+        "width": 360,
+        "height": 52,
+        "bottom": 52
+      },
+      "composer": null,
+      "smallTargets": [],
+      "microphoneRequests": 0,
+      "conversationScope": "[\"qa-workspace\",null,null,null,null,\"8814c4f8-8232-4897-8587-a7069043564d\"]",
+      "errors": [],
+      "file": "models-360.png",
+      "screenshotSaved": false
+    },
+    {
+      "name": "account",
+      "width": 360,
+      "height": 800,
+      "touch": true,
+      "horizontalOverflow": 0,
+      "outerScroll": 0,
+      "heading": [
+        "Hesabım"
+      ],
+      "header": {
+        "x": 0,
+        "y": 0,
+        "width": 360,
+        "height": 52,
+        "bottom": 52
+      },
+      "composer": null,
+      "smallTargets": [],
+      "microphoneRequests": 0,
+      "conversationScope": "[\"qa-workspace\",null,null,null,null,\"8814c4f8-8232-4897-8587-a7069043564d\"]",
+      "errors": [],
+      "file": "account-360.png",
+      "screenshotSaved": false
+    },
+    {
+      "name": "admin",
+      "width": 360,
+      "height": 800,
+      "touch": true,
+      "horizontalOverflow": 0,
+      "outerScroll": 0,
+      "heading": [
+        "OpenAI bağlantısı"
+      ],
+      "header": {
+        "x": 0,
+        "y": 0,
+        "width": 360,
+        "height": 95,
+        "bottom": 95
+      },
+      "composer": null,
+      "smallTargets": [],
+      "microphoneRequests": 0,
+      "conversationScope": "[\"qa-workspace\",null,null,null,null,\"8814c4f8-8232-4897-8587-a7069043564d\"]",
+      "errors": [],
+      "file": "admin-360.png",
+      "screenshotSaved": false
+    },
+    {
+      "name": "creator",
+      "width": 360,
+      "height": 800,
+      "touch": true,
+      "horizontalOverflow": 0,
+      "outerScroll": 0,
+      "heading": [
+        "Kreatör Stüdyosu"
+      ],
+      "header": {
+        "x": 0,
+        "y": 0,
+        "width": 360,
+        "height": 52,
+        "bottom": 52
+      },
+      "composer": null,
+      "smallTargets": [],
+      "microphoneRequests": 0,
+      "conversationScope": "[\"qa-workspace\",null,null,null,null,\"8814c4f8-8232-4897-8587-a7069043564d\"]",
+      "errors": [],
+      "file": "creator-360.png",
+      "screenshotSaved": false
+    },
+    {
+      "name": "project",
+      "width": 360,
+      "height": 800,
+      "touch": true,
+      "horizontalOverflow": 0,
+      "outerScroll": 0,
+      "heading": [],
+      "header": {
+        "x": 0,
+        "y": 0,
+        "width": 360,
+        "height": 52,
+        "bottom": 52
+      },
+      "composer": {
+        "x": 45,
+        "y": 673,
+        "width": 270,
+        "height": 52,
+        "bottom": 725
+      },
+      "smallTargets": [],
+      "microphoneRequests": 0,
+      "conversationScope": "[\"[\\\"qa-workspace\\\",\\\"saved-app\\\",null,null,null]\",null]",
+      "errors": [],
+      "file": "project-360.png",
+      "screenshotSaved": false
+    },
+    {
+      "name": "light",
+      "width": 360,
+      "height": 800,
+      "touch": true,
+      "horizontalOverflow": 0,
+      "outerScroll": 0,
+      "heading": [],
+      "header": {
+        "x": 0,
+        "y": 0,
+        "width": 360,
+        "height": 60,
+        "bottom": 60
+      },
+      "composer": {
+        "x": 31,
+        "y": 389,
+        "width": 298,
+        "height": 46,
+        "bottom": 435
+      },
+      "smallTargets": [],
+      "microphoneRequests": 0,
+      "conversationScope": "[\"qa-workspace\",null,null,null,null,\"8814c4f8-8232-4897-8587-a7069043564d\"]",
+      "errors": [],
+      "file": "light-360.png",
+      "screenshotSaved": false
+    }
+  ]
+}

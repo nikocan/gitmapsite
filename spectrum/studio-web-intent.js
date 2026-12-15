@@ -79,7 +79,20 @@
       const address = publicAddress(source?.url);
       if (!address || seen.has(address)) continue;
       seen.add(address);
-      sources.push({ url: address, title: clip(source.title, 180) || new URL(address).hostname, snippet: clip(source.snippet || source.description, 500) });
+      const item = { url: address, title: clip(source.title, 180) || new URL(address).hostname, snippet: clip(source.snippet || source.description, 500) };
+      // Keep metadata attached to its own source; a neighboring result's image is never a fallback.
+      const imageUrl = [source.imageUrl, source.image, source.thumbnail].map(publicAddress).find(value => value.startsWith("https://"));
+      const faviconUrl = publicAddress(source.faviconUrl), discussionUrl = publicAddress(source.discussionUrl);
+      if (imageUrl) item.imageUrl = imageUrl;
+      if (faviconUrl.startsWith("https://")) item.faviconUrl = faviconUrl;
+      if (discussionUrl) item.discussionUrl = discussionUrl;
+      const siteName = clip(source.siteName, 100), imageAlt = clip(source.imageAlt, 240);
+      if (siteName) item.siteName = siteName;
+      if (imageUrl && imageAlt) item.imageAlt = imageAlt;
+      if (typeof source.publishedAt === "string" && source.publishedAt.length <= 100 && Number.isFinite(Date.parse(source.publishedAt))) {
+        item.publishedAt = new Date(source.publishedAt).toISOString();
+      }
+      sources.push(item);
       if (sources.length === 8) break;
     }
     const images = [], seenImages = new Set();

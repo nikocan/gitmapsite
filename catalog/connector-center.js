@@ -18,10 +18,10 @@
   const PROVIDERS = Object.freeze([
     { id: "github", name: "GitHub", category: "development", icon: "github", description: "Depolarını projelerine getir; kod ve yayın akışını birlikte yönet." },
     { id: "canva", name: "Canva", category: "creative", monogram: "C", description: "Tasarım oluştur, çalışmalarını dışa aktar ve projende kullan." },
-    { id: "higgsfield", name: "Higgsfield", category: "creative", monogram: "H", description: "Görsel ve video üretimini çalışma akışına ekle." },
     { id: "google", name: "Google", category: "productivity", monogram: "G", description: "Google ile giriş yaptığın hesabı yönet." },
     { id: "hostinger", name: "Hostinger", category: "development", icon: "server", description: "Hosting hesabını bağla, aboneliklerini ve alan adı seçeneklerini incele." }
   ]);
+  const RETIRED_AI = new Set(["higgsfield","anthropic","gemini","openrouter","lmstudio","ollama","deepseek"]);
   const STATES = Object.freeze({
     connected: { label: "Bağlı", icon: "checkCircle", tone: "ready" },
     linked: { label: "Giriş hesabı", icon: "user", tone: "neutral" },
@@ -91,8 +91,9 @@
     const incoming = Array.isArray(payload?.items) ? payload.items : Array.isArray(payload?.connectors) ? payload.connectors : null;
     if (!incoming) throw new Error("Bağlantı bilgileri okunamadı.");
     const seen = new Set();
-    const items = incoming.map(normalizeConnector).filter(item => item && !seen.has(item.id) && seen.add(item.id));
-    if (incoming.length && !items.length) throw new Error("Bağlantı bilgileri okunamadı.");
+    const supported = incoming.filter(item => !RETIRED_AI.has(item?.id));
+    const items = supported.map(normalizeConnector).filter(item => item && !seen.has(item.id) && seen.add(item.id));
+    if (supported.length && !items.length) throw new Error("Bağlantı bilgileri okunamadı.");
     return { items, checkedAt: timestamp(payload.checkedAt), cached: payload.cached === true };
   }
   function matches(connector, query, filter) {

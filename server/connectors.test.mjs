@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import http from "node:http";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
-import { randomBytes } from "node:crypto";
+import { randomBytes, createHash, createCipheriv } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -58,24 +58,36 @@ async function fixture(t, oauth = false) {
     return new URL(target).searchParams.get("state");
   };
   const connectCanva = async () => location("/api/auth/canva/callback?code=test-code&state=" + await canvaState());
-  return { state, req, user, location, connectCanva, canvaState, dbPath };
+  const seedLegacyHiggsfield = () => {
+    const iv = randomBytes(12), cipher = createCipheriv("aes-256-gcm", createHash("sha256").update(env.SECRET + ":byok").digest(), iv);
+    const encrypted = Buffer.concat([cipher.update(state.higgsfield, "utf8"), cipher.final()]);
+    const enc = [iv, cipher.getAuthTag(), encrypted].map(value => value.toString("base64")).join(".");
+    const db = new DatabaseSync(dbPath);
+    try { db.prepare("INSERT INTO user_keys(user_id,provider,enc,last4) VALUES(?,?,?,?)").run(user.user.id, "higgsfield", enc, state.higgsfield.slice(-4)); } finally { db.close(); }
+  };
+  return { state, req, user, location, connectCanva, canvaState, dbPath, seedLegacyHiggsfield };
 }
 const by = (out, id) => out.items.find(item => item.id === id);
 
 test("bağlantı API'si: kullanıcı izolasyonu, canlı doğrulama ve eski sağlık yanıtı", async t => {
-  const { req, user, state } = await fixture(t);
+  const { req, user, state, seedLegacyHiggsfield } = await fixture(t);
   assert.equal((await req("GET", "me/connectors")).status, 401);
   assert.equal((await req("GET", "me/connectors/health")).status, 401);
   const empty = await req("GET", "me/connectors", null, user.token);
   assert.equal(empty.headers.get("cache-control"), "no-store");
   assert.equal(by(empty, "canva").status, "unconfigured");
-  assert.equal((await req("PUT", "connect/higgsfield", { key: state.higgsfield }, user.token)).verified, false);
+  const before = state.calls.length;
+  assert.equal((await req("PUT", "connect/higgsfield", { key: state.higgsfield }, user.token)).status, 410);
+  assert.equal(state.calls.length, before, "kaldırılan sağlayıcıya anahtar doğrulama çağrısı gitmez");
+  seedLegacyHiggsfield();
   assert.equal((await req("PUT", "connect/hostinger", { token: state.hostinger }, user.token)).ok, true);
   let out = await req("GET", "me/connectors", null, user.token);
   assert.equal(by(out, "hostinger").status, "connected", "bağlandıktan sonra eski bağlantısız önbelleği kalmaz");
   assert.equal(by(out, "higgsfield").status, "unknown");
   assert.equal(by(out, "higgsfield").connected, true);
   assert.equal(by(out, "higgsfield").verifiedAt, null);
+  assert.ok(by(out, "higgsfield").capabilities.every(cap => !cap.available));
+  assert.equal(by(out, "higgsfield").actions.some(action => /^(re)?connect$/.test(action.id)), false);
   assert.doesNotMatch(JSON.stringify(out), new RegExp(state.hostinger + "|" + state.higgsfield));
   const other = await req("POST", "auth/register", { email: "second@example.test", password: randomBytes(12).toString("hex") });
   const otherOut = await req("GET", "me/connectors", null, other.token);
@@ -113,7 +125,9 @@ test("sağlayıcı 429/503 hataları yeni anahtar olarak kaydedilemez; eski bağ
   assert.equal(limited.status, "rate_limited");
   assert.equal(limited.verifiedAt, null);
   state.higgsfieldStatus = 503;
-  assert.equal((await req("PUT", "connect/higgsfield", { key: state.higgsfield }, user.token)).status, 502);
+  const before = state.calls.length;
+  assert.equal((await req("PUT", "connect/higgsfield", { key: state.higgsfield }, user.token)).status, 410);
+  assert.equal(state.calls.length, before);
   assert.equal(by(await req("GET", "me/connectors", null, user.token), "higgsfield").connected, false);
 });
 

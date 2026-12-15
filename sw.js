@@ -29,11 +29,23 @@ self.addEventListener("push", event => {
     }));
     return;
   }
+  if (message?.type === "oti-update" && /^[a-f0-9-]{32,36}$/.test(message.id)) {
+    const state = message.state;
+    const body = state === "digest" ? "Günlük görev özetin hazır." :
+      ["done","deployed","merged"].includes(state) ? "Bir çalışma tamamlandı." :
+      ["waiting","blocked","failed","error","interrupted","needs_attention","deploy_failed","gave_up"].includes(state)
+        ? "Bir çalışma ilgini bekliyor." : "Görev durumun değişti.";
+    event.waitUntil(self.registration.showNotification("Oti · Gitmapp", {
+      body, tag:"oti-" + message.id, icon:new URL("pwa/icon-192.png?v=corp2",scope).href,
+      data:{url:new URL("#ana?otiTask="+message.id,scope).href}
+    }));
+    return;
+  }
   if (message?.type !== "dot-reminder" || !/^[A-Za-z0-9_-]{8,128}$/.test(message.id)) return;
-  event.waitUntil(self.registration.showNotification("Dot hatırlatması", {
+  event.waitUntil(self.registration.showNotification("Oti hatırlatması", {
     body: "Bir hatırlatmanın zamanı geldi.", tag: "dot-" + message.id,
     icon: new URL("pwa/icon-192.png?v=corp2", scope).href, badge: new URL("pwa/icon-maskable-192.png?v=corp2", scope).href,
-    data: { url: new URL("#kod-ajani?dot=" + encodeURIComponent(message.id), scope).href }
+    data: { url: new URL("#ana?dot=" + encodeURIComponent(message.id), scope).href }
   }));
 });
 
@@ -45,6 +57,10 @@ self.addEventListener("notificationclick", event => {
   event.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(async list => {
     for (const client of list) {
       if (new URL(client.url).origin === target.origin && "focus" in client) {
+        if (new URL(client.url).pathname === target.pathname && /^#ana\?(?:otiTask|dot)=/.test(target.hash) && "postMessage" in client) {
+          client.postMessage({type:"oti-open",hash:target.hash});
+          return client.focus();
+        }
         if ("navigate" in client && client.url !== target.href) {
           const navigated = await client.navigate(target.href).catch(() => null);
           if (navigated) return navigated.focus();

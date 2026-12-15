@@ -1,4 +1,39 @@
+## Gitmapp 9 — OpenAI geçişi
+
+Oti ve ortak sohbet/Stüdyo deneyimi korunarak yeni model çağrıları OpenAI API üzerinde birleştirilir. [Geçiş, hesap sınırları ve yayın koşulları](docs/OPENAI-GECISI.md).
+
+| Nerede | Ne yapar | Testler |
+| --- | --- | --- |
+| `server/oti-follow.mjs`, `spectrum/dot.js`, `sw.js` | Oti → Görevlerim. Sunucuya ulaşan işlerin son 100 durumunu hesap bazında saklar. İsteğe bağlı günlük özet, şifreli sohbet tercihi ve Web Push sağlar. iOS ve iPadOS için Ana Ekran’dan açıp bildirim izni verin. | `node --test server/oti-follow.test.mjs` |
+| `server/openai-speech.mjs` | Metin seslendirmede seçilen hesapla Realtime WebSocket açar ve PCM16 çıktısını FFmpeg (libmp3lame) ile MP3 yapar. [Kurulum ve kabul](docs/OPENAI-GECISI.md#sesli-görüşme-ve-mevcut-metni-seslendirme) | `server/openai-speech.test.mjs`, `server/openai-policy.test.mjs`, `server/personal-agent-mobile-app.test.mjs` |
+| `server/openai-image.mjs` | Hesaba göre OpenAI Image API, özel görsel kaydı ve atomik kredi işlemi | `server/openai-image.test.mjs`, `server/creator.test.mjs` |
+| `server/openai-realtime.mjs`, `spectrum/openai-realtime.js` | Sunucuda OpenAI SDP takası; tarayıcıda tek WebRTC, iptal ve komut tekrarını önleme | `server/openai-realtime.test.mjs`, `server/openai-realtime-client.test.mjs`, `server/dot-voice-quota.test.mjs` |
+| `spectrum/openai-workspace.js` | Ortak sohbet/model hesabı, özel medya taslağı ve sesli geçmiş köprüsü | `server/openai-workspace.test.mjs`, `tools/acceptance/openai-shell.mjs` |
+
+Bu bölüm ve [OpenAI geçiş sözleşmesi](docs/OPENAI-GECISI.md) güncel 9.0 davranışını tanımlar. Aşağıdaki eski sürüm notlarında geçen sağlayıcılar ve kaldırılmış modül adları tarihçe içindir; yeniden etkinleştirme talimatı değildir.
+
 # Gitmapsite — Uygulama Dünyası
+
+## Görsel gündem ve sakin uygulama teması (v9.0.2)
+
+### Nerede
+
+`spectrum/daily-briefing.{js,css}` Gündem sayfasını ve ana sayfadaki kısa akışı, `spectrum/source-cards.{js,css}` sohbet ve haberlerdeki ortak kaynak kartını yönetir. Gerçek kapak görseli, yayıncı ve site simgesi `server/feed-media.mjs` içinde kaynak sayfanın Open Graph, Twitter ve favicon alanlarından okunur. `server/daily-briefing.mjs` haberleri, `server/flow-research.mjs` sohbetteki bağlantıları bu bilgilerle zenginleştirir.
+
+### Ne yapar
+
+Gündem, öne çıkan görsel haber ve küçük kaynak kartlarıyla açılır; kişisel projeler ve öneriler telefonda haberlerin ardından gelir. Kullanılamayan GitHub verisi sıfırmış gibi gösterilmez. Görseli bulunamayan ya da yüklenemeyen kaynakta boş kapak veya uydurma marka simgesi kullanılmaz; gerçek başlık ve alan adı korunur. “Oti’ye sor” kaynak bağlantısıyla bir sohbet taslağı açar; kendiliğinden mesaj göndermez.
+
+Uygulamanın ortak teması antrasit, kırık beyaz ve sakin mavi tonlarını kullanır. Eski anlatıcı balonu ve sürüm sayacı başlangıçta açılmaz; sürüm yenileme Güncellemeler, e-posta doğrulama Hesabım sayfasındadır. Elle açılan yardımcılar ve gerçek işlem hataları korunur.
+
+Kaynak çözümleyici sınırlı süre, eşzamanlılık, gövde boyutu ve önbellekle çalışır. Her yönlendirmede DNS/adres denetimi yapılır; yerel ve özel ağ adresleri engellenir. Genel GitHub keşfi yalnız açık olduğu doğrulanan depoları içerir; eski genel önbellek yeni kaynak şemasıyla yeniden kurulur. Bu zenginleştirme bir model çağrısı başlatmaz.
+
+### Testler
+
+- `node --test server/feed-media.test.mjs server/daily-briefing.test.mjs server/source-cards.test.mjs server/studio-web-handoff.test.mjs server/flow-research.test.mjs server/dot-live-panel.test.mjs`
+- `node --test server/*.test.mjs`, `node --test tools/release-check.test.mjs` ve `node tools/rules-check.mjs`
+- `node --test server/editorial-feed-ui.test.mjs`: Chromium bulunan CI ortamında 320/390/834/1440 px, açık/koyu görünüm, filtreler, görsel hataları ve kaynaklı sohbet taslağı kontrol edilir. Çıktılar `validation/screens/v8180` altına yazılır.
+- Yayından sonra VPS üzerinde gerçek kaynak metadata erişimi ve iPhone/iPad Safari görünümü ayrıca kontrol edilmeli. Ağ/DNS erişimi olmayan bir test ortamında bu kontroller tamamlanmış sayılmaz.
 
 ## Kişisel asistan ve Oti (v8.15.0)
 
@@ -918,11 +953,11 @@ Katalog ve önizleme dosyaları `catalog/sector-studio/` altında bulunur. Taray
 
 ### Asistan ve Stüdyo için kişisel model hesabı
 
-Sohbet ve Stüdyo için Gitmapp kredisi, bağlı OpenAI API hesabı veya uygun ChatGPT hesabı seçilebilir. Kişisel bağlantı hata verirse yeni bir hesap seçmeden ücretli işlem tekrarlanmaz.
+Sohbet ve Stüdyo için Gitmapp'in OpenAI hesabı veya kendi bağladığın OpenAI API hesabı seçilir. Metin, kod, ajan, seslendirme ve görsel üretimi doğrudan OpenAI API kullanır. Kişisel bağlantı hata verirse platform hesabına geçilmez. ChatGPT aboneliği API bakiyesi değildir; eski plan OAuth bağlantı uçları `410` döndürür. Önceki şifreli bağlantılar ve geçmiş kayıtlar korunur.
 
-`server/chatgpt-plan.mjs` ChatGPT plan iznini, şifreli oturum yenilemeyi ve Responses API akışını yönetir. Barındırılan kurulumda OpenAI tarafından **doğrudan plan kullanımına yetkilendirilmiş** bir OAuth istemcisi gerekir. Bu uygulama `client_secret_basic` kullanır. Kayıtlı dönüş adresi `${API_URL}/api/chatgpt/callback` olmalıdır. `CHATGPT_PLAN_CLIENT_ID` ve `CHATGPT_PLAN_CLIENT_SECRET` yalnızca sunucuda yapılandırılır. İstemci tanımlanana kadar bağlantı kapalı görünür. Kullanıcı Hesabım'dan bağlantıyı kaldırabilir, plan iznini ChatGPT ayarlarından yönetebilir.
+Kurulumda `OPENAI_API_KEY` kullanılır. Sunucunun adresi `https://api.openai.com/v1` olarak sabittir. Eski `AI_KEY`, yalnız `AI_BASE` zaten doğrudan OpenAI adresiyse uyumluluk için okunur; açık ama geçersiz bir `OPENAI_API_KEY` başka anahtara geçiş başlatmaz. `sk-hstgr-`, `sk-ant-`, `sk-or-`, `AIza` ve `lms` gibi başka hizmetlerin anahtarları ağ isteğinden önce reddedilir. `AI_MODEL` boşsa model seçimi gerçek hesap kataloğuna göre yapılır; elle seçilen model sessizce değiştirilmez. Yeni ve mevcut kurulum adımları [ortam kılavuzunda](deploy/ORTAMLAR.md) açıklanır.
 
-Testler `node --test server/chatgpt-plan.test.mjs server/copilot-routing.test.mjs` ile çalışır.
+Bu sözleşmenin kodu `server/studio-gpt.mjs` ve `server/server.mjs` içindedir. Kontroller: `node --test server/studio-gpt.test.mjs server/openai-policy.test.mjs server/copilot-routing.test.mjs server/admin.test.mjs`. Eski `server/chatgpt-plan.mjs` ve saf Anthropic kayıt dönüştürücüleri üretim girişinde kullanılmaz; abonelik hesabını API anahtarı sayan yeni bir çağrı yolu açmazlar.
 
 ### Google Drive dosya seçici
 
