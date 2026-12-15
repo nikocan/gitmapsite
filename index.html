@@ -139,7 +139,7 @@
 <link rel="stylesheet" href="spectrum/repo-pipeline.css?v=6.102.0">
 <script src="spectrum/dot-aurora.js?v=8.7.0"></script>
 <script src="spectrum/dot-session.js?v=8.7.0"></script>
-<script src="spectrum/openai-workspace.js?v=9.0.0"></script>
+<script src="spectrum/openai-workspace.js?v=9.2.0"></script>
 <script src="spectrum/openai-realtime.js?v=9.0.0"></script>
 <script src="spectrum/dot-audio.js?v=9.0.0"></script>
 <script src="spectrum/dot-spatial.js?v=9.0.3"></script>
@@ -155,7 +155,7 @@
 <script src="spectrum/night-stage.js?v=8.4.0"></script>
 <script src="spectrum/dot-bridge.js?v=9.0.0"></script>
 <script src="spectrum/dot-guardian.js?v=9.0.3"></script>
-<script src="spectrum/dot.js?v=9.0.3"></script>
+<script src="spectrum/dot.js?v=9.2.0"></script>
 <script src="spectrum/field-sales.js?v=9.0.3"></script>
 <script src="spectrum/agent-mobile-3d.js?v=9.0.0"></script>
 <script src="spectrum/agent-cloud-mobile.js?v=7.11.0"></script>
@@ -183,7 +183,7 @@
 <script src="spectrum/discovery-demos.js?v=8.1.0"></script>
 <link rel="stylesheet" href="spectrum/creator-gallery.css?v=9.0.2">
 <link rel="stylesheet" href="spectrum/assistant-chat.css?v=8.15.0">
-<link rel="stylesheet" href="spectrum/oti.css?v=9.0.3">
+<link rel="stylesheet" href="spectrum/oti.css?v=9.2.0">
 <script src="spectrum/editions.js?v=8.5.0"></script>
 <script src="spectrum/commerce-tools.js?v=8.6.0"></script>
 <script src="spectrum/style-packs.js?v=8.9.0"></script>
@@ -254,8 +254,9 @@ const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:pro
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.0.3";
+const VERSION="9.2.0";
 const CHANGELOG=[
+ {v:"9.2.0",date:"2026-12-16",items:["Oti’de konuşurken son çalışmalarına, notlarına ve postana yan menüden ulaşabilirsin.","Sohbette işlem adımlarını ve web kaynaklarını izle. Stüdyo’da açılan projeyi önizleyebilir, devam eden yanıtı durdurabilirsin.","Görsel üretmek için + menüsünü kullan. Yazı alanı odaklandığında genişler. Mikrofon çalışmazsa aynı sohbette yazmaya devam edebilirsin."]},
  {v:"9.0.3",date:"2026-12-15",items:["Oti ile konuşurken sunucu emirlerini, izinleri ve kişisel ajan onaylarını aynı sohbette incele ve karara bağla.","Artı menüsünden bağlantılarını aç. Telefonda ve tablette mesajlar için daha fazla yer var."]},
  {v:"9.0.2",date:"2026-12-15",items:["Gündem gerçek yayıncı simgeleri ve haber görselleriyle yenilendi. Telefonda görselli ana haber ve kompakt haber listesi, masaüstünde kişisel özet ve çalışmalar yan alanda yer alır. Haberler Oti’ye kaynak bağlantısıyla aktarılır.","Sohbet kaynakları ve web bağlantıları ortak görsel kartlar kullanır. Kaynak görseli bulunamazsa sahte görsel üretilmez; bağlantı ve başlık okunabilir kalır.","Uygulamadaki neon sarı vurgular antrasit, kırık beyaz ve ölçülü mavi tonlarla değiştirildi. Eski başlangıç balonları ve otomatik sürüm yenileme kaldırıldı; hesap doğrulaması Hesabım’da, sürüm yenileme Güncellemeler’de isteğe bağlıdır."]},
  {v:"9.0.0",date:"2026-12-15",items:["Oti, sohbet, kod, canlı ses ve görsel üretimi OpenAI hesabında birleşiyor. Projeler ve isteğe bağlı Stüdyo Akışı aynı çalışma alanında kalır.","Kendi OpenAI hesabın veya Gitmapp kredinle çalış. Seçtiğin hesap hata verirse başka bir hesaptan gizlice ücret alınmaz.","Ürettiğin görseller hesabında saklanır; başarısız üretim kredi harcamaz. Görsel taslaklarını otomasyona süreli bağlantıyla aktarabilirsin."]},
@@ -1714,9 +1715,9 @@ function deployProfile(repo,pkg){
 <script src="spectrum/seven-workspace.js?v=9.0.0"></script>
 <script src="spectrum/seven-tools.js?v=9.0.0"></script>
 <script src="spectrum/studio-delivery.js?v=8.16.0"></script>
-<script src="spectrum/seven-studio.js?v=9.0.3"></script>
+<script src="spectrum/seven-studio.js?v=9.2.0"></script>
 <script src="spectrum/seven-catalog.js?v=9.0.2"></script>
-<script src="spectrum/seven-pages.js?v=9.0.3"></script>
+<script src="spectrum/seven-pages.js?v=9.2.0"></script>
 <script>
 function App(){
  useEffect(()=>watchClipboard(interactionPulse,".prompt-editor,.home-reference-composer,.cp-m,.cp-u,.studio-message,.studio-code-view"),[]);
@@ -2574,6 +2575,9 @@ function App(){
  });
  const studioNavigation=useRef(0);
  const dotStudio={
+  history:()=>orderedSessions.map(rec=>({name:sessName(rec),key:rec.key,active:rec.key===currentSession,unread:rec.unread,kind:rec.kind})),
+  openHistory:key=>{const record=orderedSessions.find(rec=>rec.key===key);return record?openSession(record):false},
+  newChat:startBlankChat,go:navGo,
   importWebImage:async(file,signal)=>{
    const active=viewRef.current, session=window.__gmStudio?.dotSession;
    const image=await prepImage(file,2560);
@@ -2593,9 +2597,10 @@ function App(){
    if(template){const q=String(template).toLowerCase();const tp=(typeof TEMPLATE_LIB!=="undefined"?TEMPLATE_LIB:[]).find(x=>x.id===template||x.id.toLowerCase()===q||x.name.toLowerCase().includes(q));if(tp){useTemplate(clean?{...tp,projectPrompt:clean}:tp);return {ok:true,status:"started",message:`“${tp.name}” şablonu Stüdyo’da açıldı.`}}}
    if(!clean)return {error:"Proje fikri boş olamaz."};
    const ok=startTemplate({prompt:clean,kind:k});
-   return ok?{ok:true,status:"started",message:"Yeni proje Stüdyo’da başlatıldı."}:{error:"Yeni proje oturumu açılamadı."};},
+   return ok?{ok:true,status:"started",message:"İsteği Stüdyo’ya ilettim. İşlem adımlarını burada izleyebilirsin."}:{error:"Yeni proje oturumu açılamadı."};},
   // v6.103.0 — Başarısız iş false değil, gerçek hata ayrıntısıyla döner; açık oturum yoksa yeni proje başlatır
   run:(id,text,opts={})=>{const cur=dotStudio.current();
+   if(id&&id!==cur?.id)return Promise.resolve({ok:false,status:"session_changed",message:"Açık proje değişti. Hedefi tekrar seç."});
    if(!cur)return Promise.resolve(dotStudio.startNew({prompt:text,kind:opts.kind||"app"}));
    return cpStudio({t:"yap",metin:text},()=>true).then(result=>result||{ok:false,status:"failed",lastRun:window.__gmStudio?.lastRun||null});},
   retry:id=>dotStudio.current()?.id!==id?Promise.resolve({ok:false,status:"session_changed"}):

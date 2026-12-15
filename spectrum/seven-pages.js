@@ -1809,17 +1809,23 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,canonicalActi
  const [run0,setRun0]=useState(null);const [,setTick]=useState(0);const stepT=useRef({});
  const R=useRef({});Object.assign(R.current,{msgs,auto,voice,busy,run,ctx,visible,scopeOverride,dot:!!dot,show:dot?.show,talking:talking||voicePreparing});
  useEffect(()=>{if(!busy&&!msgs.some(m=>m.st&&m.st.includes("run")))return;const i=setInterval(()=>setTick(x=>x+1),500);return()=>clearInterval(i)},[busy,msgs]);
- const conversationRef=useRef({});conversationRef.current={provider:billing.provider,model:billing.model,composerDraft:t,ctx,send,live};
+ const conversationRef=useRef({});conversationRef.current={provider:billing.provider,model:billing.model,composerDraft:t,ctx,send,live,liveActivities,run0};
  React.useLayoutEffect(()=>{
   if(!canonicalActive)return;
   return window.GitmappOpenAIWorkspace.installConversation({scope,
    getMessages:()=>R.current.msgs,getBusy:()=>R.current.busy,
+   getProgress:()=>{
+    const current=conversationRef.current;
+    return {text:cpParse(current.live).body,steps:current.liveActivities.filter(showActivity),
+     status:current.run0?.research?"Web kaynaklarını arıyorum":current.live?"Yanıtı yazıyorum":"Yanıtı bekliyorum",canStop:!!requestRef.current};
+   },
+   stop:()=>{if(!requestRef.current)return false;stopReply()},
    getContext:()=>({...conversationRef.current.ctx(),provider:["gitmapp","openai"].includes(conversationRef.current.provider)?conversationRef.current.provider:"gitmapp",model:conversationRef.current.model,composerDraft:conversationRef.current.composerDraft}),
    onTurn:next=>{R.current.msgs=next;setMsgs(next)},sendText:text=>conversationRef.current.send(text,false,[],""),
    focusComposer:()=>{dispatchEvent(new Event("gm:cp-open"));requestAnimationFrame(()=>taRef.current?.focus({preventScroll:true}));return true}
   });
  },[canonicalActive,scope,billing.provider]);
- useEffect(()=>{if(canonicalActive)dispatchEvent(new CustomEvent("gm:conversation-updated",{detail:{scope}}))},[canonicalActive,scope,msgs,busy,live]);
+ useEffect(()=>{if(canonicalActive)dispatchEvent(new CustomEvent("gm:conversation-updated",{detail:{scope}}))},[canonicalActive,scope,msgs,busy,live,liveActivities,run0]);
  const archive=useMemo(()=>auth.user?[]:[...(LS.get("cpMsgs",[])||[]),...(LS.get("studio",null)?.msgs||[])].filter(m=>m.content),[auth.user?.id]);
  const [controller]=useState(()=>new AbortController());const requestRef=useRef(null);const followReply=useRef(true);const [hasNewReply,setHasNewReply]=useState(false);
  const active=()=>!controller.signal.aborted&&scope===(R.current.scopeOverride||ctx().studyo.scope||generalChatScope(auth.user?.id||"guest"));
@@ -2074,11 +2080,11 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,canonicalActi
   const chosen=billingRef.current;
   if(query===null&&chosen&&chosen.provider!=="gitmapp"&&!chosen.model){
    if(chosen.provider==="pending"){models.reload();toast("Hesap bilgisi yükleniyor. Tekrar dene.")}else setModelPicker(true);
-   setT(text);if(dotTurn)pauseMic("Dil modelini kontrol edip tekrar dene.");return
+   setT(text);if(dotTurn)pauseMic("Dil modelini kontrol edip tekrar dene.");return false
   }
   if(!API_ON||navigator.onLine===false){
    setT(text);if(extAtt)setCpAtt(extAtt);if(dotTurn)pauseMic("Bağlantı kesildi. İsteğini tekrar gönderebilirsin.");
-   dispatchEvent(new Event("gm:api-retry"));toast("Bağlantı bekleniyor. Taslağın hazır, bağlantı gelince gönderebilirsin.");return
+   dispatchEvent(new Event("gm:api-retry"));toast("Bağlantı bekleniyor. Taslağın hazır, bağlantı gelince gönderebilirsin.");return false
   }
   if(query===null&&!ctx().studyo.acik)localChoice({...chosen,explicit:true});
   if(selected)setQuote("");if(!extAtt)setCpAtt([]);

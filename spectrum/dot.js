@@ -96,6 +96,20 @@
     const DotFloatingNotice = stageMod?.DotFloatingNotice;
     const DotStage = stageMod?.DotStage;
 
+    function ActivityList({steps,expanded=false}) {
+      const rows=(steps||[]).filter(step=>step&&typeof step.text==="string"&&step.text.trim());
+      if(!rows.length)return null;
+      const names={running:"Sürüyor",completed:"Tamamlandı",waiting:"Bekliyor",cancelled:"Durduruldu",failed:"Hata",closed:"Bitti"};
+      const row=(step,i)=>html`<li key=${step.id||i} data-status=${step.status}>
+        <${Icon} n=${step.status==="failed"?"alert":({github:"github",repository:"github",search:"globe",read:"file",edit:"edit",design:"palette",connector:"link",validation:"shield",save:"branch"}[step.tool]||"code")} s=${17}/>
+        <span><span class="gm-dot-sr">${names[step.status]||"İşlem"} </span>${window.GM_CONVERSATION_TOOLS?.withoutCredentials?.(step.text)?.slice(0,260)||"İşlem"}</span>
+      </li>`;
+      const count=expanded?4:1;
+      return html`<div class="oti-activity">
+        ${rows.length>count&&html`<details><summary>${rows.length-count} önceki adım</summary><ol>${rows.slice(0,-count).map(row)}</ol></details>`}
+        <ol>${rows.slice(-count).map(row)}</ol>
+      </div>`;
+    }
     function DotMark({ size = 24 }) { return html`<${Orb} size=${size} compact=${true}/>`; }
 
     function DotGoalIcon({ kind, size = 17 }) {
@@ -642,10 +656,31 @@
         try { return looks.indexOf(localStorage.getItem(lookKey)) > 0 ? localStorage.getItem(lookKey) : looks[0]; }
         catch { return looks[0]; }
       });
+      const [rail,setRail] = useState(()=>window.matchMedia?.("(min-width: 1000px)")?.matches ?? false);
+      React.useLayoutEffect(()=>{
+        const media=window.matchMedia?.("(max-width: 999px)");
+        if(!media)return;
+        const resize=()=>setRail(!media.matches);
+        media.addEventListener("change",resize);
+        return ()=>media.removeEventListener("change",resize);
+      },[]);
+      React.useLayoutEffect(()=>{
+        const node=panel.current;
+        if(!node||!rail||minimized||!window.matchMedia?.("(max-width: 999px)")?.matches)return;
+        const rest=[...node.children].filter(item=>!item.matches(".oti-rail,.oti-shade")&&!item.inert);
+        rest.forEach(item=>item.inert=true);
+        node.querySelector(".oti-brand button")?.focus({preventScroll:true});
+        return ()=>rest.forEach(item=>item.inert=false);
+      },[rail,minimized]);
+      const [filter,setFilter] = useState("");
+      const [away,setAway] = useState(false);
+      const [intent,setIntent] = useState("");
+      const [art,setArt] = useState(null);
+      const imageTicket = useRef(0);
       const [flowOpen,setFlowOpen] = useState(false);
       const [progress,setProgress] = useState(null);
       useEffect(() => {
-        if(!flowOpen || minimized || !studio?.id || project){ setProgress(null); return; }
+        if(!studio?.id || project){ setProgress(null); return; }
         const refresh = () => {
           const flow = studioBridge.flow?.(studio.id);
           setProgress(flow ? {session:studio.id,...flow} : null);
@@ -653,7 +688,7 @@
         refresh();
         addEventListener("gm:studio-progress",refresh);
         return () => removeEventListener("gm:studio-progress",refresh);
-      },[flowOpen,minimized,studio?.id,project,studioBridge]);
+      },[studio?.id,project,studioBridge]);
       const [proposal, setProposal] = useState(null), [remindersOpen, renderReminders] = useState(!!reminder);
       const [templatesOpen, renderTemplates] = useState(false), [tplKind, setTplKind] = useState("all"), [tplQuery, setTplQuery] = useState("");
       const [selectedGoal, setSelectedGoal] = useState(null);
@@ -770,7 +805,7 @@
       const [verifyUrl, setVerifyUrl] = useState("");
       const [dragOffset, setDragOffset] = useState(null);
       const [dragging, setDragging] = useState(false);
-      const [orbPos, setOrbPos] = useState({ right: 20, bottom: 20 });
+      const [orbPos, setOrbPos] = useState(null);
       const orbDragRef = useRef(null);
       const speechRecRef = useRef(null);
       const browserConversationRef = useRef(null);
@@ -1098,7 +1133,7 @@
         const combined = new Map(previous.map(message => [message.id, message]));
         for (const message of items) {
           const current = combined.get(message.id);
-          if (current && (current.final && !message.final || current.text === message.text && current.final === message.final)) continue;
+          if (current && (current.final && !message.final || current.text === message.text && current.final === message.final && current.log === message.log && current.research === message.research && current.activities === message.activities)) continue;
           combined.set(message.id, { ...current, ...message });
         }
         const next = [...combined.values()].sort((a, b) => a.at - b.at).slice(-65);
@@ -1131,6 +1166,8 @@
             reminders: []
           };
           setSnapshot(guestSnap);
+          const shared=window.__gmConversation;
+          if(!project && shared?.scope===contextRef.current.conversation)mergeMessages(sharedMessages(shared));
           return guestSnap;
         }
         const generation = ++stateRequest.current;
@@ -1141,13 +1178,16 @@
         setSnapshot(data);
         setWork(data.work, true);
         const bridge = window.__gmConversation;
-        const canonical = bridge?.scope && bridge.scope === targetContext.conversation ? sharedMessages(bridge) : [];
+        const canonical = !targetContext.project && bridge?.scope && bridge.scope === targetContext.conversation ? sharedMessages(bridge) : [];
         mergeMessages([...(data.messages || []).map(message => ({ ...message, final: true })), ...canonical]);
         return data;
       };
       useEffect(() => {
         if (!projectInitRef.current) { projectInitRef.current = true; return; }
+        setProposal(null);setSelectedGoal(null);webRequest.current++;
+        setWebState(s=>({...s,query:"",searched:"",results:[],images:[],image:null,loading:false,previewHtml:"",selectedUrl:"",liveMeta:null,error:""}));
         stopVoice(); stateRequest.current++;
+        imageTicket.current++; setArt(null); setIntent(""); setAway(false); followLog.current=true;
         latestMessages.current = []; setMessages([]); setActiveBlueprint(emptyBrief);
         setService(""); setOutput(null); setReceipt("");
         void load(lifetime.current?.signal);
@@ -1163,7 +1203,7 @@
         };
         const updated = event => {
           const bridge = window.__gmConversation;
-          if (!bridge?.scope || bridge.scope !== contextRef.current.conversation || event.detail?.scope !== bridge.scope) return;
+          if (contextRef.current.project || !bridge?.scope || bridge.scope !== contextRef.current.conversation || event.detail?.scope !== bridge.scope) return;
           mergeMessages(sharedMessages(bridge)); setConversationRevision(value => value + 1);
         };
         addEventListener("gm:conversation-changed", changed);
@@ -1250,7 +1290,7 @@
       useEffect(() => {
         const element = log.current;
         if (element && followLog.current) element.scrollTop = element.scrollHeight;
-      }, [messages, pending, flowOpen, minimized, progress, proposal, inboxOpen, inbox, service, output, receipt]);
+      }, [messages, pending, flowOpen, minimized, progress, proposal, inboxOpen, inbox, service, output, receipt, art, conversationRevision]);
       // Keep the newest reply in view when the flow panel or keyboard resizes the chat.
       // Preserve the reading position when the user has scrolled up.
       useEffect(() => {
@@ -1450,8 +1490,8 @@
       };
       const continueByText = () => {
         stopVoice(); setVoiceIssue(null); setError(""); setCanvasOpen(false);
-        if (window.__gmConversation?.scope) { close?.(); requestAnimationFrame(() => window.__gmConversation?.focusComposer?.()); }
-        else { setLiveMode(false); requestAnimationFrame(() => composer.current?.focus({ preventScroll: true })); }
+        setLiveMode(false);
+        requestAnimationFrame(() => composer.current?.focus({ preventScroll: true }));
       };
       const saveMessage = async (message, { finishOnClose = false, isCurrent = null, owner = voice.current?.intent } = {}) => {
         if (owner && getToken && owner.ownerToken !== getToken()) return;
@@ -1527,18 +1567,22 @@
         if (forceNew || !cur) {
           if (typeof studioBridge.startNew === "function") {
             const started = studioBridge.startNew({ prompt: clean, kind, template });
-            if (started?.error) { setError(started.error); return started; }
-            setNotice(started?.message || "Yeni proje Stüdyo’da başlatıldı.");
-            return { state: "baslatildi", mode: "new_project", message: started?.message || "Yeni proje Stüdyo’da başlatıldı." };
+            if (!started?.ok || started.error) { const error=started?.error || "Stüdyo isteği alınamadı.";setError(error);return {error}; }
+            setNotice(started.message || "İsteği Stüdyo’ya ilettim.");
+            return { state: "gonderildi", mode: "new_project", message: started.message || "İsteği Stüdyo’ya ilettim." };
           }
         }
         setNotice("İstek Stüdyo akışına gönderildi.");
         studioBridge.run(cur?.id || null, clean, { kind }).then(result => {
           if (signal?.aborted) return;
-          setNotice(result?.message || (result ? "Stüdyo yanıtı akışta hazır." : "Stüdyo isteği tamamlanamadı. Durumu akıştan kontrol et."));
+          if (!result || result.ok===false || result.error) {
+            const message=result?.error||result?.message||"Stüdyo işlemi tamamlanamadı. Akışı kontrol et.";
+            setNotice("");setError(message);announce(message);return;
+          }
+          setNotice(result.message || "Stüdyo isteği alındı.");
           const update = { queued: "Stüdyo isteği sıraya eklendi.", waiting_connection: "Stüdyo bağlantı bekliyor.",
             waiting_approval: "Stüdyo akışında onay bekleniyor." };
-          announce(update[result?.status] || (result ? "Stüdyo yanıtı akışta hazır." : "Stüdyo isteği tamamlanamadı. Durumu akıştan kontrol et."));
+          announce(update[result.status] || result.message || "Stüdyo isteği alındı.");
         }).catch(err => { if (!signal?.aborted) setError(err.message); });
         return { state: "gonderildi", mode: cur ? "active_studio" : "new_project", message: "Görev Stüdyo’da başlatıldı." };
       };
@@ -2460,7 +2504,7 @@
         setMobilePane("canvas");
         cancelTransfer();
         const ticket = ++webRequest.current;
-        setWebState(s => ({ ...s, ...resetWeb, query:qTxt || urlOverride, results:[] }));
+        setWebState(s => ({ ...s, ...resetWeb, query:qTxt || urlOverride, searched:qTxt||urlOverride, results:[] }));
         try {
           const intent = window.GitmappStudioWeb?.detectIntent(qTxt);
           const imageQuery = urlOverride ? /\.(png|jpe?g|webp|gif)(?:[?#]|$)/i.test(urlOverride)
@@ -2654,6 +2698,22 @@
         setNotice(nextMuted ? "Sesli yanıt susturuldu." : `${assistantName} yanıtları artık sesli okunacak.`);
       };
 
+      // A typed request never bypasses the account, project or approval controls.
+      const submitImage = text => action("image", async () => {
+        if(!user?.id) {openAuth?.("Görsel oluşturmak için giriş yap.");return}
+        if(text.length<3)throw new Error("Görseli biraz daha ayrıntılı tarif et.");
+        const ticket=++imageTicket.current;
+        const target=window.__gmConversation;
+        const provider=target?.getContext?.().provider||contextRef.current.provider;
+        if(!["gitmapp","openai"].includes(provider))throw new Error("Önce bir hesap seç.");
+        followLog.current=true;
+        const result=await api("POST","/api/media/openai-image",{prompt:text,provider,model:"auto",aspect:"16:9"},lifetime.current?.signal);
+        if(ticket!==imageTicket.current || target!==window.__gmConversation || lifetime.current?.signal.aborted)return;
+        const images=(result?.images||[]).map(item=>item.data).filter(url=>/^data:image\/(png|jpeg|webp);base64,/i.test(url));
+        if(!images.length)throw new Error("Görsel alınamadı. Tarifin yazı alanında duruyor.");
+        setArt({images,index:0,prompt:text,after:latestMessages.current.at(-1)?.id});setIntent("");setDraft(value=>value.trim()===text?"":value);
+        if(Number.isFinite(result.remainingCredits))dispatchEvent(new CustomEvent("gm:credits",{detail:{credits:result.remainingCredits,spent:result.credits||0}}));
+      });
       const sendTextContent = async (rawText, fromSpeech = false) => {
         const text = String(rawText || "").trim();
         if (!text) return;
@@ -2669,6 +2729,10 @@
           setNotice("Anahtarı mesaj yerine bağlantı kartındaki güvenli alana gir.");
           showService();
           return;
+        }
+        if (!fromSpeech && intent==="image") return submitImage(text);
+        if (!fromSpeech && intent==="web") {
+          setDraft("");setIntent("");return runWebSearch(text);
         }
         const tool = tools?.localTurn(text)?.reply?.tool;
         const control = window.GitmappStudioControls?.parse(text);
@@ -2717,12 +2781,26 @@
           return;
         }
         followLog.current = true;
+        const normalized=text.toLocaleLowerCase("tr-TR");
+        const buildKind=selectedGoal||(/(?:uygulama(?:sı)?|web sitesi|oyun)\s+(?:yap|geliştir|oluştur|başlat|kur)[.!]*$/u.test(normalized)
+          ? /web sitesi/.test(normalized)?"site":/oyun/.test(normalized)?"game":"app":null);
+        if(!fromSpeech && buildKind && !project && !proposal && !window.__gmConversation?.busy && !studioBridge.current()?.hasDocument){
+          if(text.length<8){setError("Başlamak için fikrini bir cümleyle anlat.");return}
+          setSelectedGoal(null);
+          setProposal({id:crypto.randomUUID(),kind:"new_project",targetKind:buildKind,text,edited:true});
+          setDraft("");return;
+        }
         setSelectedGoal(null);
         setTypingPaused(false);
         const canonical = window.__gmConversation;
-        if (!voice.current && !callGate.current.active && canonical?.scope && typeof canonical.sendText === "function") {
+        if (!voice.current && !callGate.current.active && !project && canonical?.scope && typeof canonical.sendText === "function") {
           await action("chat", async () => {
-            await canonical.sendText(text);
+            const result = await canonical.sendText(text);
+            if(result===false||result?.ok===false){
+              if(canonical.scope===window.__gmConversation?.scope)setError(result?.message || "İstek başlatılamadı. Taslağını kontrol edip yeniden deneyebilirsin.");
+              return;
+            }
+            if(canonical.scope!==window.__gmConversation?.scope)return;
             if (canonical.scope === window.__gmConversation?.scope) mergeMessages(sharedMessages(canonical));
             setDraft(value => value.trim() === text ? "" : value);
           });
@@ -2888,7 +2966,9 @@
         const template = target.template || "";
         setProposal(null);
         if (draft.trim() === text) setDraft("");
-        runStudioTaskNow(text, kind, isNew, template);
+        const submitted=runStudioTaskNow(text, kind, isNew, template);
+        if(submitted?.error){setDraft(text);setError(submitted.error)}
+        else setMinimized?.(true);
       };
       const retryAllowed = run => run?.status === "error" && run.canRetry !== false && ![401, 402, 403].includes(run.code) &&
         !/kredi|bakiye|anahtar|yetki|giriş yap|oturum/i.test(run.error || "");
@@ -2982,17 +3062,6 @@
         setCanvasTab("notes");
         setCanvasOpen(true);
         if (stageApi) stageApi.openStage("notlar", { action: "yenile" });
-      });
-      const resetConversation = () => action("reset", async () => {
-        if (endpoint) await request("DELETE", "/messages" + query(project, studio?.id, contextRef.current.conversation, contextRef.current.provider));
-        latestMessages.current = [];
-        setMessages([]); setActiveBlueprint(emptyBrief);
-        setService(""); setOutput(null); setReceipt(""); setInboxOpen(false);
-        setProposal(null);
-        setCountdown(0);
-        setLiveCheck(null);
-        setSelectedGoal(null);
-        setNotice("Yeni sohbet başlatıldı.");
       });
       const launchBlueprint = bp => {
         if (!bp) return;
@@ -3291,8 +3360,9 @@
         dragCleanup.current?.();
         const startX = event.clientX;
         const startY = event.clientY;
-        const origRight = orbPos.right;
-        const origBottom = orbPos.bottom;
+        const rect=event.currentTarget.getBoundingClientRect();
+        const origRight = window.innerWidth - rect.right;
+        const origBottom = window.innerHeight - rect.bottom;
         let moved = false;
         const onMove = ev => {
           if (Math.abs(ev.clientX - startX) + Math.abs(ev.clientY - startY) > 5) moved = true;
@@ -3314,10 +3384,22 @@
         window.addEventListener("pointerup", onUp);
         window.addEventListener("pointercancel", onUp);
       };
+      React.useLayoutEffect(()=>{
+        const vp=window.visualViewport, node=panel.current;
+        if(!node || !vp || minimized)return;
+        const sync=()=>{
+          if(vp.scale!==1){node.style.removeProperty("--oti-height");node.style.removeProperty("--oti-top");return}
+          node.style.setProperty("--oti-height",Math.round(vp.height)+"px");
+          node.style.setProperty("--oti-top",Math.round(vp.offsetTop)+"px");
+        };
+        sync();vp.addEventListener("resize",sync);vp.addEventListener("scroll",sync);
+        return ()=>{vp.removeEventListener("resize",sync);vp.removeEventListener("scroll",sync)};
+      },[minimized]);
       const fitComposer = el => { if (!el) return; el.style.height = "auto"; el.style.height = Math.min(el.scrollHeight, 148) + "px"; };
       React.useLayoutEffect(() => {
         if (!draft && composer.current) composer.current.style.height = "";
-      }, [draft]);
+        else fitComposer(composer.current);
+      }, [draft,minimized,rail,canvasOpen]);
       const useSuggestion = text => { setDraft(text); requestAnimationFrame(() => { fitComposer(composer.current); composer.current?.focus(); }); };
       const menuItem = (icon, label, onClick, extra = {}) => html`<button type="button" role="menuitem" class="gm-dot-mi" disabled=${extra.disabled}
         onClick=${() => { setMenu(null); onClick(); }}><${Icon} n=${icon} s=${16}/><span>${label}</span>${extra.hint && html`<small>${extra.hint}</small>`}</button>`;
@@ -3341,7 +3423,7 @@
         return [t.name, t.sector, t.desc, ...(t.feat || [])].filter(Boolean).join(" ").toLowerCase().includes(q);
       });
       const lastMsg = messages.at(-1);
-      const hideRedundantProposal = proposal?.kind === "new_project" && !studio && !project && !!lastMsg?.blueprint;
+      const hideRedundantProposal = proposal?.kind === "new_project" && !studio && !project && !proposal.edited && !!lastMsg?.blueprint;
 
       const selectContextOption = nextProjectId => {
         setMenu(null);
@@ -3393,31 +3475,54 @@
         if (tab === "notes") void loadNotes();
       };
 
+      const bridge = !project && sharedConversation?.scope===conversationScope ? sharedConversation : null;
+      const live = bridge?.progress?.();
+      const flow = !project && studio?.id && progress?.session===studio.id ? progress : null;
+      const workingNow=!!(pending||bridge?.busy||activeWorkCount||webState.loading);
+      const phase=pending==="image"?"Görsel oluşturuluyor":webState.loading?"Web araştırılıyor":studio?.busy?flow?.status||"Stüdyo çalışıyor":live?.status||phaseLabel;
       const outputAudio = html`<audio key="oti-output" data-oti-output="true" ref=${audio} autoPlay playsInline></audio>`;
       if (minimized) {
-        const badgeCount = (proposal ? 1 : 0) + activeWorkCount;
-        return html`<${React.Fragment}>${outputAudio}<div class="gm-dot-orb-wrap gm-aurora-orb-wrap">
+        const badgeCount = (proposal ? 1 : 0) + Math.max(activeWorkCount,workingNow?1:0);
+        return html`<${React.Fragment}>${outputAudio}<div class="gm-dot-orb-wrap gm-aurora-orb-wrap" data-oti-working=${workingNow}>
           <button type="button" class="gm-dot-mini-orb gm-aurora-mini" data-mood=${mood} aria-label=${`${assistantName} asistanı büyüt · ${phaseLabel}${callActive && !muted ? " · Mikrofon açık" : ""}`} title=${`${assistantName} · ${phaseLabel}`}
-            style=${{ right: orbPos.right + "px", bottom: orbPos.bottom + "px" }}
+            style=${orbPos?{right:"min("+orbPos.right+"px,calc(100% - 64px))",bottom:"min("+orbPos.bottom+"px,calc(var(--app-h) - 64px))"}:undefined}
             onPointerDown=${onOrbPointerDown}
             onClick=${() => { if (orbDragRef.current) { orbDragRef.current = false; return; } setMinimized?.(false); }}>
-            <${Orb} state=${mood} level=${orbLevel} size=${76}/><span class="gm-dot-mini-label">${phaseLabel}</span>
+            <${Orb} state=${mood} level=${orbLevel} size=${52}/><span class="gm-dot-mini-label">${phase}</span>
             ${badgeCount > 0 && html`<span class="gm-dot-mini-badge">${badgeCount}</span>`}
           </button>
         </div><//>`;
       }
 
       const showFlow = flowOpen && !canvasOpen && !liveMode;
-      const flow = !project && studio?.id && progress?.session===studio.id ? progress : null;
+      const artPosition=art?.after?messages.findIndex(item=>item.id===art.after):-1;
+      const artCard=art&&html`<figure class="oti-art">
+                  <img src=${art.images[art.index]} alt=${art.prompt}/>
+                  <figcaption><span>${art.prompt}</span><a href=${art.images[art.index]} download="Oti">Görseli indir</a></figcaption>
+                  ${art.images.length>1&&art.images.map((url,index)=>html`<button type="button" key=${index} aria-pressed=${art.index===index} aria-label=${"Görsel "+(index+1)} onClick=${()=>setArt({...art,index})}><img src=${url} alt=""/></button>`)}
+                </figure>`;
+      const history=(rail?studioBridge.history?.()||[]:[]).filter(item=>!filter||item.name.toLocaleLowerCase("tr-TR").includes(filter.toLocaleLowerCase("tr-TR")));
+      const narrow=()=>window.matchMedia?.("(max-width: 999px)")?.matches;
+      const fold=()=>{if(narrow())setRail(false)};
+      const go=target=>{fold();setMinimized?.(true);studioBridge.go?.(target)};
+      const chooseIntent=value=>{fold();setSelectedGoal(null);setIntent(value);setCanvasOpen(false);requestAnimationFrame(()=>composer.current?.focus({preventScroll:true}))};
+      const preview=async()=>{
+        if(!studio?.hasDocument||studioBridge.current()?.id!==studio.id){setError("Önizleme için açık bir proje gerekli.");return}
+        setMinimized?.(true);
+        const result=await studioBridge.configure?.("onizleme_ac");
+        if(result?.error){setError(result.error);setMinimized?.(false)}
+        else if(result)setMinimized?.(true);
+      };
       const statusNames = {running:"Sürüyor",completed:"Tamamlandı",failed:"Hata",waiting:"Bekliyor",cancelled:"İptal edildi",closed:"Sona erdi"};
       const panelClass = "gm-dot gm-dot-aurora oti-conversation" + (showFlow ? " with-studio-flow" : "") + (liveMode ? " gm-dot-live-mode" : "") + (docked ? " is-docked" : "") + (canvasOpen ? " is-canvas" : "") + (dragging ? " is-dragging" : "");
       const panelStyle = multiVoice && !docked && dragOffset ? { left: dragOffset.x + "px", top: dragOffset.y + "px", right: "auto", bottom: "auto", transform: "none" } : undefined;
 
       return html`<${React.Fragment}>${outputAudio}<aside role="dialog" aria-modal=${canvasModal ? "true" : "false"} data-no-gesture="true" aria-label=${assistantName} class=${panelClass} data-oti-chat="oti" data-look=${look} style=${panelStyle} ref=${panel} tabindex="-1"
-        data-history=${messages.length > 0 || !!proposal || !!pending} data-voice=${status} data-voice-provider=${activeVoiceProvider || undefined} data-voice-model=${activeVoiceModel || undefined} data-voice-issue=${!!displayedVoiceIssue} data-mood=${mood} data-intensity=${String(intensity)} data-pane=${mobilePane}
+        data-rail=${rail} data-working=${workingNow} data-notice=${!!notice||!!receipt} data-history=${messages.length > 0 || !!proposal || !!pending} data-voice=${status} data-voice-provider=${activeVoiceProvider || undefined} data-voice-model=${activeVoiceModel || undefined} data-voice-issue=${!!displayedVoiceIssue} data-mood=${mood} data-intensity=${String(intensity)} data-pane=${mobilePane}
         onKeyDown=${event => {
           if (event.key !== "Escape") { event.stopPropagation(); return; }
           event.stopPropagation();
+          if (rail && narrow()) {setRail(false);return}
           if (menu) { const wasCtx = menu === "context"; setMenu(null); if (wasCtx) ctxBtnRef.current?.focus(); return; }
           if (verifyOpen) { setVerifyOpen(false); return; }
           if (templatesOpen) { setTemplatesOpen(false); return; }
@@ -3425,14 +3530,28 @@
           if (canvasOpen) { setCanvasOpen(false); composer.current?.focus({preventScroll:true}); return; }
           setMinimized?.(true);
         }}>
+        ${rail && html`<nav class="oti-rail" aria-label="Oti menüsü">
+          <div class="oti-brand"><strong>Gitmapp</strong><button type="button" aria-label="Menüyü gizle" onClick=${()=>setRail(false)}><${Icon} n="chevLeft" s=${20}/></button></div>
+          <label><${Icon} n="search" s=${18}/><input type="search" aria-label="Sohbet ve proje ara" placeholder="Ara" value=${filter} onInput=${e=>setFilter(e.target.value)}/></label>
+          <div class="oti-rail-list">
+            ${!filter&&html`<button type="button" aria-current="page" onClick=${()=>{setCanvasOpen(false);fold()}}><${DotMark} size=${23}/>Oti</button>
+              ${[["layers","Çalışmalarım",()=>go("uygulamalarim")],["globe","Haberler",()=>go("gunluk")],["edit","Notlar",()=>{fold();openCanvasSection("notes")}],["mail","Posta",()=>go("posta")],...(stageApi?[["kanban","Sunumlar",()=>{fold();stageApi.openStage("sunum")}]]:[]),["link","Bağlantılar",()=>{fold();showService()}],["sliders","Özelleştir",()=>{fold();setMenu("colors")}]].map(([icon,name,fn])=>html`<button type="button" key=${name} onClick=${fn}><${Icon} n=${icon} s=${20}/>${name}</button>`)}`}
+            <h3>${filter?"Sonuçlar":"Son sohbetler ve projeler"}</h3>
+            ${history.length ? history.map(item=>html`<button type="button" key=${item.key} aria-current=${item.active?"true":undefined} onClick=${async()=>{if(await studioBridge.openHistory(item.key)){fold();setFilter("");setMinimized?.(true)}}}>
+              <span>${item.name}</span>${item.unread && html`<i aria-label="Okunmadı" role="img"></i>`}</button>`) : html`<p>${filter?"Sonuç bulunamadı.":"İlk sohbetin burada görünecek."}</p>`}
+          </div>
+          <button class="oti-create" type="button" disabled=${!!pending} onClick=${()=>{fold();studioBridge.newChat?.()}}><${Icon} n="plus" s=${19}/>Yeni sohbet</button>
+        </nav>`}
+        ${rail&&html`<button type="button" class="oti-shade" aria-label="Menüyü kapat" onClick=${()=>setRail(false)}></button>`}
         <span class="gm-dot-grabber" hidden aria-hidden="true"></span>
         <header class="gm-dot-head">
+          ${!rail&&html`<button type="button" class="gm-dot-ib oti-menu-toggle" aria-label="Oti menüsünü aç" onClick=${()=>setRail(true)}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 8h16M4 16h10"/></svg></button>`}
           <span class=${"gm-dot-mark" + (ready || speechActive || audioState.speaking ? " is-live" : pending === "chat" || audioState.thinking ? " is-thinking" : "")} style=${{ "--gm-voice-level": liveLevel }} aria-hidden="true">
             <${Orb} state=${mood} level=${orbLevel} size=${36} compact=${true}/>
           </span>
           <div class="gm-dot-heading">
             <div class="gm-dot-title-row"><h2>Oti</h2>${isAdmin && html`<span class="gm-dot-engine-badge">${workspaceMode === "admin" ? "Yönetim" : "Yönetici"}</span>`}${isAdmin && activeFleetAgent && html`<span class="gm-dot-engine-badge is-fleet">${activeFleetAgentName || activeFleetAgent}</span>`}</div>
-            <p role="status" class=${ready || speechActive ? "is-live" : pending === "chat" ? "is-thinking" : ""}>${connectingVoiceProvider ? "Bağlanıyor…" : phaseLabel}</p>
+            <p role="status" class=${ready || speechActive ? "is-live" : pending === "chat" ? "is-thinking" : ""}>${connectingVoiceProvider ? "Bağlanıyor…" : phase}</p>
           </div>
           ${!canvasOpen && !liveMode && html`<button type="button" class="oti-flow-toggle" aria-expanded=${showFlow} aria-controls="oti-studio-flow"
             aria-label=${showFlow?"Stüdyo akışını gizle":"Stüdyo akışını göster"} onClick=${()=>setFlowOpen(v=>!v)}>
@@ -3442,12 +3561,14 @@
           <div class="gm-dot-menu-wrap">
             <button type="button" class="gm-dot-ib" aria-label="Diğer seçenekler" aria-haspopup="menu" aria-expanded=${menu === "more"} onClick=${() => setMenu(menu === "more" ? null : "more")}><${Icon} n="more" s=${18}/></button>
             ${menu === "colors" && html`<div class="gm-dot-menu is-top" role="menu" aria-label="Sohbet rengi">
+              ${[["system","Sistem","monitor"],["light","Açık","sun"],["dark","Koyu","moon"]].map(([id,label,icon])=>menuItem(icon,label+" tema",()=>onSwitchAppearance?.(id),{hint:window.GitmappAppearance?.getPreference()===id?"Seçili":""}))}
+              <hr/>
               ${looks.map(name=>menuItem("palette",name,()=>{ setLook(name); try { localStorage.setItem(lookKey,name); } catch {} },{hint:name===look?"Seçili":""}))}
             </div>`}
             ${menu === "more" && html`<div class="gm-dot-menu is-top" role="menu" aria-label=${`${assistantName} seçenekleri`}>
               ${menuItem("palette", "Sohbet rengi", () => setMenu("colors"), {hint:look})}
               ${menuItem("phone", "Oti’yi kapat", close)}
-              ${menuItem("plus", "Yeni sohbet", resetConversation, { disabled: !!pending || (!messages.length && !proposal && !notice) })}
+              ${menuItem("plus", "Yeni sohbet", () => studioBridge.newChat?.(), { disabled: !!pending })}
               ${menuItem("sparkles", "Şablon galerisi", () => setTemplatesOpen(true), { hint: allTemplates.length ? String(allTemplates.length) : "" })}
               ${stageApi && menuItem("kanban", isGit ? "Yönetim Sahnesi" : "3B Sahne ve sunum", () => stageApi.openStage("ozet"))}
               ${menuItem("radar", "Canlı siteyi kontrol et", runLiveVerify, { disabled: !!pending })}
@@ -3521,7 +3642,7 @@
           ${Number.isFinite(voiceQuota?.remaining) && html`<small>Bugün ${voiceQuota.remaining} bulut ses hakkı kaldı.${cloudVoiceBlocked && voiceQuota.resetAt && Number.isFinite(Date.parse(voiceQuota.resetAt)) ? " Sınır " + date.format(new Date(voiceQuota.resetAt)) + " yenilenir." : ""}</small>`}
         </div>`}
         ${displayedVoiceIssue && html`<div class="gm-dot-voice-issue" role="alert">
-          <p>${displayedVoiceIssue.message}</p>
+          <${Icon} n="mic" s=${17}/><p>${displayedVoiceIssue.message}</p>
           <button type="button" class="gm-dot-b" onClick=${continueByText}>Yazarak devam et</button>
         </div>`}
         ${liveMode && !canvasOpen && html`<section class="gm-aurora-hero" aria-label="Sesli görüşme">
@@ -3547,16 +3668,19 @@
           </section>`}
 
           <div class="gm-dot-chat-col" hidden=${canvasOpen}>
-            <div class="gm-dot-body">
+            <div class="gm-dot-body" onMouseDown=${event=>{
+              // Keep a focused composer from collapsing between press and release.
+              if(event.button===0 && document.activeElement===composer.current && event.target.closest?.("button"))event.preventDefault();
+            }}>
               ${(error || hostError) && error !== displayedVoiceIssue?.message && html`<p class="gm-dot-alert" role="alert"><${Icon} n="alert" s=${15}/><span>${error || hostError}</span></p>`}
-              ${!user?.id && !liveMode && html`<div class="gm-dot-note"><span>Sesli görüşme için giriş yap. Kayıtlı notlar ve dallar için giriş yap.</span><button type="button" class="gm-dot-b is-pri" onClick=${() => openAuth?.("Tüm projelerin ve bulut notların için giriş yap.")}>Giriş yap</button></div>`}
+              ${!user?.id && !liveMode && html`<div class="gm-dot-note"><span>Sesli görüşme ve kayıtlı notlar için giriş yap.</span><button type="button" class="gm-dot-b is-pri" onClick=${() => openAuth?.("Tüm projelerin ve bulut notların için giriş yap.")}>Giriş yap</button></div>`}
               ${verifyOpen && html`<form class="gm-dot-verify-bar" onSubmit=${e => { e.preventDefault(); void submitLiveVerify(verifyUrl); }}>
                 <input class="gm-dot-field" aria-label="Doğrulanacak canlı adres" placeholder="https://uygulamam.com" value=${verifyUrl} onInput=${e => setVerifyUrl(e.target.value)}/>
                 <button type="submit" class="gm-dot-b is-pri">Kontrol et</button>
                 <button type="button" class="gm-dot-ib is-sm" aria-label="Adres doğrulamayı kapat" onClick=${() => setVerifyOpen(false)}><${Icon} n="x" s=${14}/></button>
               </form>`}
               ${notice && html`<div class="gm-dot-toast" role="status"><span>${notice}</span><button type="button" class="gm-dot-ib is-sm" aria-label="Bildirimi kapat" onClick=${() => setNotice("")}><${Icon} n="x" s=${14}/></button></div>`}
-              ${(unlockAudio || showBrowserVoice || (snapshot && !snapshot.voice && !speechRecAvailable)) && html`<div class="gm-dot-note">
+              ${(unlockAudio || showBrowserVoice || (liveMode && snapshot && !snapshot.voice && !speechRecAvailable)) && html`<div class="gm-dot-note">
                 ${snapshot && !snapshot.voice && !speechRecAvailable && html`<span>Bu cihazda tarayıcı mikrofonu bulunamadı; yanıtları sesli dinleyebilir ve yazarak devam edebilirsin.</span>`}
                 ${unlockAudio && html`<button type="button" class="gm-dot-b" onClick=${resumeAudio}>Sesi yeniden aç</button>`}
               </div>`}
@@ -3564,11 +3688,11 @@
                 const el = event.currentTarget;
                 // A rotation may trigger scroll before the resize observer has adjusted the log.
                 if (logSize.current && logSize.current !== el.clientWidth + ":" + el.clientHeight) return;
-                followLog.current = el.scrollHeight - el.scrollTop - el.clientHeight < 32;
+                followLog.current = el.scrollHeight - el.scrollTop - el.clientHeight < 32; setAway(!followLog.current);
               }}>
-                ${!messages.length && !service && !inboxOpen && !output && !receipt && html`<div class="gm-dot-empty">
+                ${!messages.length && !service && !inboxOpen && !output && !receipt && !art && !pending && !proposal && !webState.searched && !flow && !studio?.hasDocument && html`<div class="gm-dot-empty">
                   <div class="gm-dot-empty-head">
-                    <span class="gm-dot-empty-mark" aria-hidden="true"><${DotMark} size=${22}/></span>
+                    <span class="gm-dot-empty-mark" aria-hidden="true"><${Orb} state=${mood} level=${orbLevel} size=${78}/></span>
                     <div>
                       <h3>${isGit ? "Yönetimde neyi koordine edelim?" : "Ne üzerinde çalışalım?"}</h3>
                     </div>
@@ -3577,12 +3701,16 @@
                     ${GOAL_CARDS.map(g => html`<button type="button" key=${g.kind}
                       class=${"gm-dot-goal" + (selectedGoal === g.kind ? " is-on" : "")}
                       aria-pressed=${selectedGoal === g.kind}
-                      onClick=${() => setSelectedGoal(selectedGoal === g.kind ? null : g.kind)}>
+                      onClick=${() => {setIntent("");setSelectedGoal(selectedGoal === g.kind ? null : g.kind)}}>
                       <span class="gm-dot-goal-ic" aria-hidden="true"><${DotGoalIcon} kind=${g.kind} size=${16}/></span>
                       <b>${g.title}</b>
                       <small>${g.sub}</small>
                     </button>`)}
                   </div>
+                  ${!selectedGoal&&html`<div class="oti-shortcuts">
+                    <button type="button" onClick=${()=>chooseIntent("web")}><${Icon} n="globe" s=${18}/>Web’de ara</button>
+                    <button type="button" onClick=${()=>chooseIntent("image")}><${Icon} n="image" s=${18}/>Görsel üret</button>
+                  </div>`}
                   ${selectedGoal && (() => {
                     const goal = GOAL_CARDS.find(g => g.kind === selectedGoal);
                     return html`<div class="gm-dot-goal-panel" role="region" aria-label=${goal.title + " başlangıç seçenekleri"}>
@@ -3609,15 +3737,18 @@
                     </div>`;
                   })()}
                 </div>`}
+                ${artPosition<0 && artCard}
                 ${messages.map((item, idx) => {
                   const isLast = idx === messages.length - 1;
                   const bp = item.blueprint;
                   const qSuggestions = isLast && item.role === "assistant" && !pending && Array.isArray(item.suggestions) ? item.suggestions : [];
-                  return html`<div key=${item.id} class=${"gm-dot-msg " + item.role} data-channel=${item.channel} data-live=${!item.final && isLast} aria-live=${item.final ? undefined : "off"}>
+                  return html`<${React.Fragment} key=${item.id}><div class=${"gm-dot-msg " + item.role} data-channel=${item.channel} data-live=${!item.final && isLast} aria-live=${item.final ? undefined : "off"}>
                     ${item.channel==="voice" && item.role==="assistant" && (item.final
                       ? html`<small class="night-voice gm-dot-sr">Sesli yanıt</small>`
                       : html`<small class="night-voice"><${Orb} size=${16} compact=${true} state="speaking" level=${orbLevel}/> Oti konuşuyor</small>`)}
                     <b class="gm-dot-sr">${item.role === "user" ? "Sen" : assistantName}</b>
+                    ${item.role==="assistant" && item.activities?.length>0 && html`<${ActivityList} steps=${item.activities.filter(showActivity)}/>`}
+                    ${item.role==="assistant" && item.research?.sources?.length>0 && html`<div class="oti-results">${item.research.sources.slice(0,5).map((source,i)=>html`<${WebSourceCard} key=${i} item=${source} compact=${true}/>`)}</div>`}
                     ${item.role === "user" ? html`<p>${item.text}</p>` : html`<${DotMessageBody} text=${item.text}/>`}
                     ${bp && html`<section class="gm-dot-blueprint" aria-label=${"Başlangıç planı · " + bp.title}>
                       <div class="gm-dot-bp-top">
@@ -3645,18 +3776,32 @@
                     ${qSuggestions.length > 0 && html`<div class="gm-dot-quick-replies" role="group" aria-label="Hızlı devam seçenekleri">
                       ${qSuggestions.map(s => html`<button type="button" key=${s} class="gm-dot-qchip" onClick=${() => sendTextContent(s)}>${s}</button>`)}
                     </div>`}
-                  </div>`;
+                  </div>${idx===artPosition && artCard}<//>`;
                 })}
-                ${pending === "chat" && html`<div class="gm-dot-thinking" role="status" aria-live="polite">
+                ${proposal?.kind==="new_project" && !hideRedundantProposal && html`<div class="gm-dot-msg assistant"><p>Yeni bir ${({site:"web sitesi",game:"oyun",app:"uygulama"})[proposal.targetKind]||"proje"} için Stüdyo’yu açacağım. Başlamadan önce isteğini aşağıda düzenleyebilirsin.</p></div>`}
+                ${webState.searched && !canvasOpen && html`<section class="oti-run" aria-label="Web araştırması sonucu">
+                  <header><${Icon} n="globe" s=${18}/><strong>${webState.searched}</strong></header>
+                  ${webState.loading?html`<span role="status">Web’de araştırıyorum…</span>`:webState.error?html`<span role="alert">${webState.error}</span>`:html`<div class="oti-results">${webState.images?.slice(0,5).map(item=>html`<img key=${item.url} src=${item.thumbnail||item.url} referrerPolicy="no-referrer" alt=${item.title||"Arama sonucu"}/>`)}${webState.results?.slice(0,5).map((source,i)=>html`<${WebSourceCard} key=${i} item=${source} compact=${true}/>`)}</div>`}
+                  <button type="button" onClick=${()=>openCanvasSection("web")}>Web önizlemesine dön</button>
+                </section>`}
+                ${live?.steps?.length>0 && html`<${ActivityList} steps=${live.steps} expanded=${true}/>`}
+                ${live?.text&&html`<div class="gm-dot-msg assistant" aria-live="off"><${DotMessageBody} text=${live.text}/></div>`}
+                ${!showFlow && (flow || studio?.hasDocument) && html`<section class="oti-run" aria-label="Açık çalışma">
+                  <header><${Icon} n="layers" s=${18}/><strong>${studio?.title||"Stüdyo"}</strong><small>${flow?.status}</small></header>
+                  <${ActivityList} steps=${flow?.steps} expanded=${!!studio?.busy}/>
+                  ${studio?.hasDocument && html`<button type="button" onClick=${preview}><${Icon} n="play" s=${16}/>Önizlemeyi aç</button>`}
+                </section>`}
+                ${(pending==="image" || ((pending === "chat" || bridge?.busy) && !live?.text && !studio?.busy)) && html`<div class="gm-dot-thinking" role="status" aria-live="polite">
                   <span class="gm-dot-thinking-dot" aria-hidden="true"></span>
-                  <span>${assistantName} düşünüyor…</span>
+                  <span>${pending==="image"?"Görseli oluşturuyorum…":live?.status||"Yanıtı bekliyorum…"}</span>
                 </div>`}
                 ${output && html`<section class="oti-inline" aria-label="Oti raporu">
                   <header><strong>${output.title || "Rapor"}</strong><button type="button" class="gm-dot-ib" aria-label="Raporu kapat" onClick=${()=>setOutput(null)}><${Icon} n="x" s=${16}/></button></header>
                   <p>${output.subtitle || output.summary}</p>
-                  ${output.metrics?.map((m,i)=>html`<div key=${i}>${m.label} · <b>${m.value}</b></div>`)}
+                  ${output.metrics?.length>0&&html`<div class="oti-metrics">${output.metrics.map((m,i)=>html`<div key=${i}><small>${m.label}</small><b>${m.value}</b></div>`)}</div>`}
                   ${output.markdown && html`<details><summary>Raporun tamamı</summary><${DotMessageBody} text=${output.markdown}/></details>`}
-                  ${output.slides?.map((slide,i)=>html`<details key=${i}><summary>${slide.title}</summary><p>${slide.body}</p></details>`)}
+                  ${output.slides?.map((slide,i)=>html`<details class="oti-slide" key=${i}><summary><${Icon} n="layers" s=${18}/> ${i+1} · ${slide.title}</summary><p>${slide.body||slide.subtitle}</p>
+                    ${slide.bullets?.map((line,j)=>html`<p key=${j}>${line}</p>`)}</details>`)}
                   ${output.bars?.map((bar,i)=>html`<div key=${i}>${bar.label} · ${bar.value}</div>`)}
                 </section>`}
                 ${receipt && html`<div class="oti-receipt" role="status">${receipt}</div>`}
@@ -3746,13 +3891,15 @@
               </section>`}
             </div>
             <footer class="gm-dot-realtime-footer">
-              <form class="gm-dot-composer" onSubmit=${sendText}>
-                <textarea ref=${composer} rows="1" aria-label="Oti’ye mesaj" placeholder="Oti’ye bir şey sor veya görev ver…" maxlength="4000" value=${draft}
+              ${away&&html`<button class="oti-down" type="button" aria-label="Son mesaja git" onClick=${()=>{followLog.current=true;setAway(false);log.current.scrollTop=log.current.scrollHeight}}><${Icon} n="arrowUp" s=${18}/></button>`}
+              ${intent&&html`<button type="button" class="oti-intent" aria-label="Araç seçimini kaldır" onClick=${()=>setIntent("")}><${Icon} n=${intent==="web"?"globe":"image"} s=${16}/>${intent==="web"?"Web’de ara":"Görsel üret · "+(context.provider==="openai"?"Kişisel hesap":"Gitmapp kredisi")}<${Icon} n="x" s=${15}/></button>`}
+              <form class="gm-dot-composer" data-long=${draft.includes("\n")||draft.length>34} onSubmit=${sendText}>
+                <textarea ref=${composer} rows="1" aria-label="Oti’ye mesaj" placeholder=${intent==="image"?"Görseli tarif et":intent==="web"?"Ne arayalım?":messages.length?"Sohbete devam et":"Oti’ye mesaj gönder"} maxlength="4000" value=${draft}
                   onInput=${event => { setDraft(event.target.value); fitComposer(event.target); }}
                   onKeyDown=${event => {
-                    if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
+                    if (event.key === "Enter" && !event.shiftKey && !event.isComposing && !event.nativeEvent?.isComposing) {
                       event.preventDefault();
-                      if (draft.trim()) event.currentTarget.form.requestSubmit();
+                      if (draft.trim() && !pending && !bridge?.busy) event.currentTarget.form.requestSubmit();
                     }
                   }}></textarea>
                 <div class="gm-dot-composer-bar">
@@ -3761,9 +3908,11 @@
                     ${menu === "tools" && html`<div class="gm-dot-menu is-up" role="menu" aria-label=${`${assistantName} araçları`}>
                       ${endpoint && menuItem("shield", "Onaylar ve izinler", () => refreshQueue(true), { hint: inbox.length ? String(inbox.length) : "" })}
                       ${renderConnection && menuItem("link", "Bağlantılar", () => showService())}
+                      ${menuItem("image","Görsel üret",()=>chooseIntent("image"),{disabled:!!pending})}
+                      ${menuItem("globe","Web’de araştır",()=>chooseIntent("web"),{disabled:!!pending})}
                       ${menuItem("sparkles", "Şablonlar", () => setTemplatesOpen(true), { hint: allTemplates.length ? String(allTemplates.length) : "" })}
                       ${menuItem("palette", "Proje taslağı", () => openCanvasSection("design"))}
-                      ${menuItem("globe", "Web’de Canlı Ara", () => openCanvasSection("web"))}
+                      ${menuItem("globe", "Web önizlemesi", () => openCanvasSection("web"))}
                       ${menuItem("code", "Dallar & PR Önerileri", () => openCanvasSection("branches"))}
                       ${menuItem("edit", "Notlarım", () => openCanvasSection("notes"))}
                       ${menuItem("zap", codeTaskLabel, giveCodeTask, { disabled: !!pending, hint: draft.trim().length < 8 ? "Taslağı yaz" : "" })}
@@ -3777,8 +3926,9 @@
                   ${ready && html`<button type="button" class=${"gm-dot-ib gm-dot-mute-btn" + (muted ? " is-muted" : "")} aria-pressed=${muted} aria-label=${muted ? "Mikrofonu aç" : "Mikrofonu kapat"} title=${muted ? "Mikrofonu aç" : "Mikrofonu kapat"} onClick=${toggleMute}>${muted
                     ? html`<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="2" y1="2" x2="22" y2="22"/><path d="M18.89 13.23A7.12 7.12 0 0 0 19 12v-2"/><path d="M5 10v2a7 7 0 0 0 12 5"/><path d="M15 9.34V5a3 3 0 0 0-5.68-1.33"/><path d="M9 9v3a3 3 0 0 0 5.12 2.12"/><line x1="12" y1="19" x2="12" y2="22"/></svg>`
                     : html`<${Icon} n="mic" s=${17}/>`}</button>`}
-                  ${!liveMode && html`<button type="button" class=${"gm-dot-quick-call" + (callActive ? " is-end" : " is-start")} disabled=${!callActive && (!online || !canStartVoice)} onClick=${handleMicClick} aria-label=${callActive ? "Görüşmeyi bitir" : "Görüşmeyi başlat"}><${CallIcon} kind=${callActive ? "end" : "start"} size=${20}/></button>`}
-                  <button type="submit" class="gm-dot-send" aria-label="Gönder" title="Gönder" disabled=${pending || status === "connecting" || !draft.trim()}><${Icon} n="arrowUp" s=${18}/></button>
+                  ${!liveMode && !live?.canStop && html`<button type="button" class=${"gm-dot-quick-call" + (callActive ? " is-end" : " is-start")} disabled=${!callActive && (!online || !canStartVoice)} onClick=${handleMicClick} aria-label=${callActive ? "Görüşmeyi bitir" : "Görüşmeyi başlat"}><${CallIcon} kind=${callActive ? "end" : "start"} size=${20}/></button>`}
+                  ${live?.canStop ? html`<button type="button" class="oti-stop" aria-label="İşlemi durdur" onClick=${()=>{if(!bridge.stop())setNotice("İşlemin durumu değişti. Akışı kontrol et.")}}><span></span></button>` :
+                    html`<button type="submit" class="gm-dot-send" aria-label="Gönder" title="Gönder" disabled=${!!pending || bridge?.busy || status === "connecting" || !draft.trim()}><${Icon} n="arrowUp" s=${20}/></button>`}
                 </div>
               </form>
             </footer>
@@ -3955,7 +4105,7 @@
               `}
               ${canvasTab === "notes" && html`
                 <form class="gm-dot-card" onSubmit=${e => { e.preventDefault(); void saveNoteItem(notesState.title, notesState.body, "dot"); }}>
-                  <b>Yeni Not Ekle</b>
+                  <b class="oti-note-title"><${Icon} n="edit" s=${20}/>Yeni not</b>
                   <input class="gm-dot-field" aria-label="Not başlığı" placeholder="Not başlığı" value=${notesState.title} onInput=${e => setNotesState(s => ({ ...s, title: e.target.value }))}/>
                   <textarea class="gm-dot-field" aria-label="Not içeriği" rows="2" placeholder="Tasarım fikri, link veya yapılacaklar…" value=${notesState.body} onInput=${e => setNotesState(s => ({ ...s, body: e.target.value }))}></textarea>
                   <button type="submit" class="gm-dot-b is-pri" disabled=${notesState.saving}>${notesState.saving ? "Kaydediliyor…" : "Not Ekle"}</button>
@@ -3965,7 +4115,7 @@
                   <div class="gm-dot-card-hd">
                     <b>${n.title}</b>
                     <div class="gm-dot-actions">
-                      <button type="button" class="gm-dot-b" onClick=${() => useSuggestion(n.body || n.title)}>Stüdyo’ya Aktar</button>
+                      <button type="button" class="gm-dot-b" onClick=${() => {continueFromTool();useSuggestion(n.body || n.title)}}>Sohbete ekle</button>
                       <button type="button" class="gm-dot-ib is-sm" aria-label=${"Notu sil · " + n.title} onClick=${() => void deleteNoteItem(n.id)}><${Icon} n="trash" s=${14}/></button>
                     </div>
                   </div>
