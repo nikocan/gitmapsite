@@ -1128,6 +1128,14 @@ function AdminAI({toast}){
    dispatchEvent(new Event("gm:models"));
   }catch(e){setMessage(e.message)}finally{setBusy(false)}
  }
+ async function checkModels(){
+  setBusy(true);
+  try{
+   const result=await api("GET","/api/admin/ai-check");
+   setMessage(result.models.ok?"Erişilebilir modeller · "+result.list.join(", "):result.models.error);
+   if(result.models.ok)dispatchEvent(new Event("gm:models"));
+  }catch(e){setMessage(e.message)}finally{setBusy(false)}
+ }
  async function test(){
   setBusy(true);
   try{
@@ -1141,9 +1149,10 @@ function AdminAI({toast}){
   <label>OpenAI API anahtarı<input type="password" class="in" placeholder="sk-…" autoComplete="off" value=${value} onInput=${e=>setValue(e.target.value)}/></label>
   <div style=${{display:"flex",gap:8,flexWrap:"wrap",marginTop:12}}>
    <button class="btn s" disabled=${busy||!value.trim()||!state} onClick=${()=>save(value.trim())}>Kaydet</button>
-   <button class="btn g s" disabled=${busy||!state} onClick=${test}>Kayıtlı bağlantıyı dene</button>
+   <button class="btn g s" disabled=${busy||!state} onClick=${checkModels}>Model erişimini kontrol et</button>
+   <button class="btn g s" disabled=${busy||!state} onClick=${test}>Yanıtı dene · API kullanımı</button>
    ${info?.source==="panel"&&html`<button class="btn g s" disabled=${busy} onClick=${()=>{if(confirm("Paneldeki anahtar kaldırılsın mı? Sunucuda tanımlı OpenAI anahtarı varsa o kullanılacak."))save("")}}>Anahtarı kaldır</button>`}
-  </div><p role="status">${message}</p><${AiLivePanel}/></section>`;
+  </div><p role="status" style=${{overflowWrap:"anywhere"}}>${busy?"İşlem sürüyor…":message}</p><${AiLivePanel}/></section>`;
 }
 function AdminCosts({toast}){
  const currentMonth=new Date().toLocaleDateString("sv-SE",{timeZone:"Europe/Istanbul"}).slice(0,7);

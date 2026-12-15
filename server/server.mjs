@@ -1,4 +1,4 @@
-import { GPT_MODELS, gptCatalog, chooseGpt, platformConnection } from "./studio-gpt.mjs";
+import { GPT_MODELS, gptCatalog, chooseGpt, platformConnection, catalogIssue } from "./studio-gpt.mjs";
 import { isAntigravityCarbon, isSpectrumSol, modelPayload, reasoningSetting, supportsReasoningEffort } from "./model-policy.mjs";
 import { analyzePromptIntent, antigravityBehaviorPrompt, auditArtifactWithSupervisors, buildAntigravityCatalog, healArtifactMarkup, isAntigravityProfileId, registerAntigravityAgent, resolveAntigravityModel } from "./antigravity-agent.mjs";
 import { modelDetail, rescueCandidates } from "./model-rescue.mjs";
@@ -231,32 +231,44 @@ const PROVIDERS = {
 const TIER_CREDITS = { hizli: +(E.CREDITS_FAST || 1), dengeli: +(E.CREDITS_BALANCED || 3), guclu: +(E.CREDITS_STRONG || 8) };
 const tierOf = (id) => /opus|fable|mythos|ultra|reasoner|v4-pro|gpt-?\d(\.\d)?-pro|\bo3\b|-pro$|large/i.test(id) ? "guclu" : /haiku|mini|nano|flash|lite|luna|small|8b|deepseek-chat/i.test(id) ? "hizli" : "dengeli";
 const familyOf = (id) => /claude/i.test(id) ? "claude" : /gemini/i.test(id) ? "gemini" : /deepseek/i.test(id) ? "deepseek" : /grok/i.test(id) ? "grok" : /mistral|magistral|codestral|ministral/i.test(id) ? "mistral" : /kimi|moonshot/i.test(id) ? "kimi" : /qwen/i.test(id) ? "qwen" : /llama/i.test(id) ? "llama" : /gpt|^o\d|openai/i.test(id) ? "gpt" : "diger";
-const usable = (id) => !/embed|whisper|tts|dall|image|imagen|veo|audio|moderation|transcribe|realtime|rerank|vision-preview|decision|aqa|bison|gecko|robotics|lyria|computer-use|nano-banana|banana|deep-research|learnlm|shieldgemma|medgemma|sora|flux|recraft|midjourney|stable-diffusion|babbage|davinci|native-audio|(?:^|[-/])live(?:[-/]|$)|search-api/i.test(id);
 const modelCaches = {};
-// Yerel Anthropic yalnızca kendi model kimliklerini kabul eder; eski Ollama/router ayarları oraya gönderilmez.
-const compatibleModels = (ids, base) => isAnthropicUrl(base + "/models") ? ids.filter((id) => /^claude-/i.test(id)) : ids;
 const listedModel = (ids, name) => name ? ids.find((id) => id === name || normId(id) === normId(name)) || null : null;
 // Yalnızca sunucunun kullandığı sağlayıcılar (kullanıcıların kendi anahtar listesinde görünmez)
 const SERVER_PROVIDERS = { hostinger: { label: "Hostinger AI Router", base: () => "https://router.hostinger.com/v1" } };
 const pbase = (p) => (p !== "gitmapp" && p !== "chatgpt" && E.TEST_PROVIDER_BASE) ? E.TEST_PROVIDER_BASE : (SERVER_PROVIDERS[p] || PROVIDERS[p]).base();
 // Tüm yapay zekâ istekleri buradan geçer: Anthropic adresi yerel Messages API çeviricisine gider (istem önbelleği için)
 const aiFetch = (u, init) => isAnthropicUrl(u) ? anthropicFetch(u, init) : fetch(u, init);
+const pendingCatalogs = new Map();
 async function listModels(provider, key) {
-  const ck = provider + ":" + crypto.createHash("sha256").update(key).digest("hex").slice(0, 12);
-  const c = modelCaches[ck]; if (c && Date.now() - c.t < 10 * 60 * 1000) return c.ids;
-  const headers = { Authorization: "Bearer " + key };
-  if (provider === "anthropic") Object.assign(headers, { "x-api-key": key, "anthropic-version": "2023-06-01" });
-  let r;
-  const routerLike = provider === "gitmapp" || provider === "hostinger";
-  try { r = await aiFetch(pbase(provider) + "/models", { headers, signal: AbortSignal.timeout(20000), ...(provider === "lmstudio" ? { redirect: "error" } : {}) }); } catch (e) { if (!routerLike) throw e; r = { ok: false, status: 0 }; }
-  if (provider === "gitmapp" && !r.ok) throw new HttpErr(503,"OpenAI model listesi alınamadı. Bağlantıyı kontrol et.");
-  need(r.ok, r.status === 401 || r.status === 403 ? 400 : 502, r.status === 401 || r.status === 403 ? "Anahtar geçersiz ya da yetkisi yok" : "Model listesi alınamadı (" + r.status + ")");
-  const j = await r.json();
-  let ids = provider === "chatgpt" ? (j.models || []).filter(m => m.visibility === "list" && typeof m.slug === "string").map(m => m.slug) : (j.data || j.models || []).map((m) => String(m.id || m.name || "").replace(/^models\//, "")).filter((x) => x && usable(x));
-  if (provider === "gemini") ids = ids.filter((id) => !/^gemma-/i.test(id));
-  ids = compatibleModels(ids, pbase(provider));
-  if (["gitmapp","openai","chatgpt"].includes(provider)) ids = gptCatalog(ids);
-  modelCaches[ck] = { t: Date.now(), ids }; return ids;
+  need(key,503,"OpenAI bağlantısı eksik.");
+  const ck = provider + ":" + crypto.createHash("sha256").update(key).digest("hex");
+  const c = modelCaches[ck];
+  if (c && Date.now() - c.t < 10 * 60 * 1000) return c.ids;
+  if (pendingCatalogs.has(ck)) return pendingCatalogs.get(ck);
+  const pending = readGptCatalog(provider, key).then(ids => {
+    if (ids.length && pendingCatalogs.get(ck) === pending) modelCaches[ck] = { t: Date.now(), ids };
+    return ids;
+  }).finally(() => { if (pendingCatalogs.get(ck) === pending) pendingCatalogs.delete(ck); });
+  pendingCatalogs.set(ck,pending);
+  return pending;
+}
+async function readGptCatalog(provider, key) {
+  need(["openai","chatgpt","gitmapp"].includes(provider),400,"Bu bağlantı desteklenmiyor.");
+  let response;
+  try {
+    response = await fetch(pbase(provider) + "/models", {
+      headers: { Authorization: "Bearer " + key }, signal: AbortSignal.timeout(15000), redirect:"error"
+    });
+  } catch { throw new HttpErr(503, catalogIssue(0)); }
+  const result = await response.json().catch(() => null);
+  if (!response.ok) {
+    const status = provider === "gitmapp" ? 503 : [401,403].includes(response.status) ? 400 : 502;
+    throw new HttpErr(status, catalogIssue(response.status, result?.error?.code || result?.error?.type));
+  }
+  const rows = result?.data ?? result?.models;
+  need(Array.isArray(rows),503,catalogIssue(502));
+  const ids = rows.map(m => m?.id ?? (provider === "chatgpt" && m?.visibility === "list" ? m.slug : null));
+  return gptCatalog(ids);
 }
 async function defaultModel() {
   const model = chooseGpt(await listModels("gitmapp", CFG.aiKey), "build", "app");
@@ -473,14 +485,14 @@ async function postChat(rt, payload, signal) {
 }
 function aiErr(rt, status, t) {
   if (status === 401 || status === 403) return "OpenAI erişimi doğrulanamadı. Bağlantıyı kontrol et.";
+  if (status === 429) { let detail; try { detail=JSON.parse(t)?.error; } catch {} return catalogIssue(429,detail?.code||detail?.type); }
   if (status === 402 || /insufficient_quota/i.test(t)) return "OpenAI kullanım limiti doldu. Gitmapp kredisi yüklemek bu sorunu çözmez.";
-  if (status === 429) return "OpenAI şu an yoğun. Biraz sonra tekrar dene.";
   if (status === 404) return "Seçilen GPT modeli kullanılamıyor. Başka bir model seç.";
   return "OpenAI yanıt veremedi. Biraz sonra tekrar dene (" + status + ").";
 }
 function visionErr(r, t, messages) {
   const hasImg = messages.some((m) => Array.isArray(m.content));
-  if (!r.ok && hasImg && r.status >= 400 && r.status < 500 && /image|vision|multimodal|content type|image_url/i.test(t)) throw new HttpErr(400, "Seçili model görsel okuyamıyor. Görsel destekli bir model (ör. Claude Sonnet ya da GPT) seçip tekrar deneyin.");
+  if (!r.ok && hasImg && r.status >= 400 && r.status < 500 && /image|vision|multimodal|content type|image_url/i.test(t)) throw new HttpErr(400, "Seçili model görsel okuyamıyor. Görsel destekli bir GPT modeli seçip tekrar deneyin.");
 }
 // v5.98 — Yetenek Atölyesi bağlamı (yalnızca yönetici, etkin araç varsa); hata işi durdurmaz
 let CAPS = null, GMAI = null;
@@ -1729,7 +1741,9 @@ route("POST", "/api/ai/todos", async ({ body, user, req, res }) => {
 });
 // Model kataloğu: Gitmapp'te hazır modeller + kullanıcının bağlı anahtarları
 route("GET", "/api/ai/models", async ({ user }) => {
-  const ids = CFG.aiKey ? await listModels("gitmapp", CFG.aiKey).catch(() => []) : [];
+  let ids = [], issue;
+  try { ids = await listModels("gitmapp", CFG.aiKey); }
+  catch (error) { issue = error instanceof HttpErr ? error.message : catalogIssue(502); }
   const platform = ids.map(id => ({id, family:"gpt", tier:tierOf(id), credits:TIER_CREDITS[tierOf(id)]}));
   const keys = user ? q("SELECT provider,last4 FROM user_keys WHERE user_id=?").all(user.id) : [];
   const byok = ["openai", ...(chatgpt.enabled ? ["chatgpt"] : [])].map(provider => {
@@ -1739,7 +1753,7 @@ route("GET", "/api/ai/models", async ({ user }) => {
   });
   return {chatgptEnabled:chatgpt.enabled, platform, byok, tiers:TIER_CREDITS,
     default:chooseGpt(ids,"build","app"), auto:Object.fromEntries(["app","site","game"].map(kind => [kind, chooseGpt(ids,"build",kind)])),
-    error:ids.length ? null : "Gitmapp’in OpenAI bağlantısı hazır değil. Tekrar dene veya yöneticiye bildir."};
+    error:ids.length ? null : isAdmin(user) ? issue || catalogIssue(200) : "Gitmapp şu an GPT modellerine erişemiyor. Listeyi yenile veya kendi OpenAI hesabını seç."};
 });
 route("POST", "/api/ai/models/test", async ({ user, body, req }) => {
   need(user, 401, "Modeli test etmek için giriş yapın");
@@ -1774,9 +1788,8 @@ route("PUT", "/api/keys/:prov", async ({ user, params, body }) => {
   need(user, 401, "Giriş yapın"); need(["openai","chatgpt"].includes(params.prov), 404, "Sağlayıcı bulunamadı");
   need(params.prov !== "chatgpt", 400, "ChatGPT hesabını yetkilendirme ekranından bağla.");
   const key = (str(body.key, 400, "Anahtar", true) || "").trim(); need(key.length >= 16 && !/\s/.test(key), 400, "Anahtar biçimi geçersiz");
-  if (params.prov === "lmstudio") need(key.startsWith("lms-sk-"), 400, "LM Studio Developer Platform’dan aldığın lms-sk- ile başlayan bulut anahtarını gir.");
   const ids = await listModels(params.prov, key);
-  if (params.prov === "lmstudio") need(ids.length > 0, 400, "Bu LM Studio hesabında kullanılabilir sohbet modeli bulunamadı.");
+  need(ids.length > 0,400,catalogIssue(200));
   q("INSERT INTO user_keys(user_id,provider,enc,last4) VALUES(?,?,?,?) ON CONFLICT(user_id,provider) DO UPDATE SET enc=excluded.enc,last4=excluded.last4,created=datetime('now')").run(user.id, params.prov, encKey(key), key.slice(-4));
   return { ok: true, models: ids.length };
 });
@@ -3242,6 +3255,7 @@ function applyAiOverrides() {
   CFG.aiBase = connection.base;
   CFG.aiModel = GPT_MODELS.includes(E.AI_MODEL) ? E.AI_MODEL : "";
   AI_NOTE = CFG.aiKey ? "Stüdyo ve sohbet yalnızca OpenAI kullanır." : "OpenAI API anahtarı eksik.";
+  pendingCatalogs.clear();
   for (const k of Object.keys(modelCaches)) delete modelCaches[k];
 }
 applyAiOverrides();
@@ -3284,7 +3298,7 @@ route("PUT", "/api/admin/costs/fx", ({ body }) => {
 route("GET", "/api/me/ai-live", async ({ user }) => {
   need(user, 401, "Giriş yapın");
   let ids = []; try { ids = await listModels("gitmapp", CFG.aiKey); } catch { }
-  const def = await defaultModel().catch(() => null), help = await helperModel().catch(() => null), vis = await visionModel().catch(() => null);
+  const def = chooseGpt(ids,"build","app"), help = ids.length ? await helperModel().catch(() => null) : null, vis = ids.length ? await visionModel().catch(() => null) : null;
   const admin = isAdmin(user); const rateOf = (m) => { const r = m && rateFor(m); return r ? { input: r.input, output: r.output, cached: r.cached, currency: r.currency || "TRY" } : null; };
   const routing = { primary: primaryName(), direct: true, cache: E.PROMPT_CACHE !== "0",
     roles: [{ id: "build", label: "Uygulama üretimi ve düzenleme", model: def, note: "Stüdyo'da seçtiğin model; seçmezsen bu" }, { id: "helper", label: "Plan · yapılacaklar · Asistan · Rehber", model: help || def }, { id: "vision", label: "Görsel okuma", model: vis }],
@@ -3311,25 +3325,28 @@ route("POST", "/api/admin/ai/test", async ({ body }) => {
   const key = provider === "gitmapp" ? CFG.aiKey : FALLBACK_KEYS[provider]; need(key, 400, "Önce anahtarı kaydet");
   for (const k of Object.keys(modelCaches)) if (k.startsWith(provider + ":")) delete modelCaches[k];
   let ids = []; try { ids = await listModels(provider, key); } catch (e) { return { ok: false, step: "models", message: e.message, ms: Date.now() - t0 }; }
-  const model = provider === "gitmapp" ? await defaultModel().catch(() => ids[0]) : (ids.find((i) => /haiku|mini|flash|deepseek-chat|small/i.test(i)) || ids[0]);
-  if (!model) return { ok: false, step: "models", message: "Kullanılabilir model bulunamadı", ms: Date.now() - t0 };
+  const model = chooseGpt(ids, "copilot");
+  if (!model) return { ok: false, step: "models", message: catalogIssue(200), ms: Date.now() - t0 };
   const rt = { provider, base: provider === "gitmapp" ? CFG.aiBase : pbase(provider), key, model, noFallback: true, noFailover: true };
   try {
-    const r = await postChat(rt, { messages: [{ role: "user", content: "Sadece OK yaz." }], max_tokens: 10 }, AbortSignal.timeout(30000)); const t = await r.text();
+    const r = await postChat(rt, { messages: [{ role: "user", content: "Sadece OK yaz." }], max_tokens: 256 }, AbortSignal.timeout(30000)); const t = await r.text();
     const credits = null;
     if (!r.ok) return { ok: false, step: "chat", status: r.status, message: credits?.note && r.status === 402 ? credits.note : aiErr(rt, r.status, t), model, models: ids.slice(0, 80), credits, ms: Date.now() - t0 };
     let reply = ""; try { reply = partText(JSON.parse(t).choices?.[0]?.message?.content).slice(0, 40); } catch { }
+    if (!reply.trim()) return { ok:false, step:"chat", model, message:"Model boş yanıt verdi. Yanıt testi başarısız.", ms:Date.now()-t0 };
     return { ok: true, model, reply, models: ids.slice(0, 80), credits, ms: Date.now() - t0 };
-  } catch (e) { return { ok: false, step: "chat", message: "Bağlantı kurulamadı: " + e.message, model, ms: Date.now() - t0 }; }
+  } catch (e) { return { ok: false, step: "chat", message: "OpenAI bağlantısı kurulamadı.", model, ms: Date.now() - t0 }; }
 });
 route("GET", "/api/admin/ai-check", async ({ user }) => {
-  need(isAdmin(user), 403, "Yetkisiz"); const out = { base: CFG.aiBase, key: CFG.aiKey ? "sk-…" + CFG.aiKey.slice(-4) : null, models: null, chat: null };
-  if (!CFG.aiKey) return out;
-  try { const r = await fetch(CFG.aiBase + "/models", { headers: { Authorization: "Bearer " + CFG.aiKey }, signal: AbortSignal.timeout(15000) }); out.models = { ok: r.ok, status: r.status }; } catch (e) { out.models = { ok: false, error: e.message }; }
-  delete modelCaches[Object.keys(modelCaches).find((k) => k.startsWith("gitmapp:")) || "_"];
-  const ids = await listModels("gitmapp", CFG.aiKey); out.list = ids.slice(0, 40);
-  const model = await defaultModel();
-  try { const r = await postChat({ provider: "gitmapp", base: CFG.aiBase, key: CFG.aiKey, model, noFallback: true }, { messages: [{ role: "user", content: "Sadece OK yaz." }], max_tokens: 10 }, AbortSignal.timeout(30000)); const t = await r.text(); if(r.ok) recordModelCost({provider:"gitmapp",model,kind:"ai-check"},JSON.parse(t).usage); out.chat = { ok: r.ok, status: r.status, model, reply: r.ok ? (JSON.parse(t).choices?.[0]?.message?.content || "").slice(0, 40) : t.slice(0, 200) }; } catch (e) { out.chat = { ok: false, model, error: e.message }; }
+  need(isAdmin(user), 403, "Yetkisiz");
+  const out = { base: CFG.aiBase, key: CFG.aiKey ? "…" + CFG.aiKey.slice(-4) : null, list: [] };
+  for (const k of Object.keys(modelCaches)) if (k.startsWith("gitmapp:")) delete modelCaches[k];
+  try {
+    out.list = await listModels("gitmapp", CFG.aiKey);
+    out.models = out.list.length ? {ok:true} : {ok:false,error:catalogIssue(200)};
+  } catch (error) {
+    out.models = {ok:false,error:error instanceof HttpErr ? error.message : catalogIssue(502)};
+  }
   return out;
 });
 route("GET", "/api/admin/radar", ({ user, url }) => {

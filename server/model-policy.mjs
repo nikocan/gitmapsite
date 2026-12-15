@@ -48,5 +48,8 @@ export function modelPayload(provider, base, input, effort) {
       else body.reasoning_effort = selected;
     }
   }
+  if (direct && body.model === "gpt-6-luna" && (body.tools?.length || body.functions?.length)) {
+    body.reasoning_effort = "none";
+  }
   return body;
 }

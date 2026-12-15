@@ -1454,6 +1454,7 @@ function ModelBrowser({models,auth,choice,onChoose,platformOnly=false}){
  const accounts=(data?.byok||[]).filter(x=>x.connected&&!platformOnly);
  const [provider,setProvider]=useState(()=>accounts.some(x=>x.provider===choice.provider)?choice.provider:"gitmapp");
  const [personal,setPersonal]=useState(null);
+ const [retry,setRetry]=useState(0);
  const platform=provider==="gitmapp";
  useEffect(()=>{
   if(platform)return;
@@ -1461,9 +1462,9 @@ function ModelBrowser({models,auth,choice,onChoose,platformOnly=false}){
   setPersonal(null);
   api("GET","/api/keys/"+provider+"/models").then(j=>{
    if(active)setPersonal({provider,models:j.models.filter(m=>/^gpt-/.test(m.id))});
-  }).catch(()=>{if(active)setPersonal({provider,models:[]})});
+  }).catch(e=>{if(active)setPersonal({provider,models:[],error:e.message})});
   return ()=>{active=false};
- },[provider]);
+ },[provider,retry]);
  const list=platform?data?.platform:personal?.provider===provider?personal.models:null;
  const row=(id,title,detail)=>{
   const selected=choice.provider===provider&&(id?choice.model===id:choice.autoModel);
@@ -1477,8 +1478,8 @@ function ModelBrowser({models,auth,choice,onChoose,platformOnly=false}){
    ${accounts.map(a=>html`<option key=${a.provider} value=${a.provider}>${modelAccountName(a.provider,data)}</option>`)}
   </select></label>`}
   ${choice.reason&&html`<p role="status">${choice.reason}</p>`}
-  ${!list?html`<p role="status">Modeller yükleniyor…</p>`:!list.length?html`<p role="alert">${platform?data.error||"Kullanılabilir GPT modeli yok.":"OpenAI hesabındaki modeller alınamadı."}</p>
-   <button type="button" onClick=${()=>{setProvider("gitmapp");models.reload()}}>Listeyi yenile</button>`:html`
+  ${!list?html`<p role="status">Modeller yükleniyor…</p>`:!list.length?html`<p role="alert">${platform?data.error||"Kullanılabilir GPT modeli yok.":personal?.error||"OpenAI hesabındaki modeller alınamadı."}</p>
+   <button type="button" onClick=${()=>platform?models.reload():setRetry(v=>v+1)}>Listeyi yenile</button>`:html`
    ${platform&&html`<${React.Fragment}>${row("","Otomatik","Web, uygulama ve oyun için uygun GPT modelini seçer.")}<//>`}
    ${list.map(m=>row(m.id,compactModelName(m.id),platform?"Üretim · "+m.credits+" kredi":modelAccountName(provider,data)))}
    ${platform&&auth.user&&html`<button type="button" class="gpt-wallet" onClick=${()=>dispatchEvent(new Event("gm:buy"))}>${auth.user.credits??0} kredi · Kredi yükle</button>`}`}
@@ -2426,7 +2427,7 @@ function BuyCredits({close,toast,focus}){
  const sending=useRef(false);
  async function pay(){if(!P||!method||busy||sending.current)return;sending.current=true;setBusy(true);try{const j=await api("POST","/api/billing/checkout",{pack,method:method==="card"?"card":"havale",returnUrl:location.origin+location.pathname,resumeStudio:!!window.__gmStudio?.acik||location.hash.startsWith("#studio"),quote:{amount:P.price,credits:P.credits+P.bonus}});if(j.url){location.href=j.url;return}setHv(j)}catch(e){toast(e.message)}finally{sending.current=false;setBusy(false)}}
  async function act(kind){if(!hv)return;setBusy(true);try{const j=await api("POST","/api/billing/payments/"+hv.payment.id+"/"+kind);setHv(h=>({...h,payment:j.payment}));if(kind==="cancel")toast("Talep iptal edildi")}catch(e){toast(e.message)}finally{setBusy(false)}}
- async function legacy(){const p=b.packs.find(x=>x.id===pack);if(!p)return;try{const id="GM-"+Date.now().toString(36).toUpperCase();await api("POST","/api/orders",{id,brand:"Kredi paketi",tier:"site",mobile:"yok",hosting:"biz",ai:[],bakim:false,idea:(p.credits+p.bonus)+" kredi satın alma talebi ("+tlK(p.price)+")",type:"kredi",total:p.price/100,monthly:0});toast("Talebin alındı ("+id+"). Ödeme bilgisi e-postana gelecek.");close()}catch(e){toast(e.message)}}
+ async function legacy(){const p=b.packs.find(x=>x.id===pack);if(!p||sending.current)return;sending.current=true;setBusy(true);try{const id="GM-"+Date.now().toString(36).toUpperCase();await api("POST","/api/orders",{id,brand:"Kredi paketi",tier:"site",mobile:"yok",hosting:"biz",ai:[],bakim:false,idea:(p.credits+p.bonus)+" kredi satın alma talebi ("+tlK(p.price)+")",type:"kredi",total:p.price/100,monthly:0});toast("Talebin alındı ("+id+"). Ödeme alınmadı. Taleplerim’den takip edebilirsin.");close()}catch(e){toast(e.message)}finally{sending.current=false;setBusy(false)}}
  const P=b&&b.packs.find(x=>x.id===pack);
  const body=()=>{
   if(ret)return html`<div class="bc-ret">${ret.state==="checking"?html`<span class="ccspin"></span><b>Ödeme doğrulanıyor…</b><p>Stripe'tan sonuç alınıyor, birkaç saniye sürebilir.</p>`
@@ -2447,7 +2448,7 @@ function BuyCredits({close,toast,focus}){
     ${p.popular&&html`<em class="bc-pop">Önerilen</em>`}<small>${p.label||"Paket"}</small><b>${(p.credits+p.bonus).toLocaleString("tr-TR")}<span> kredi</span></b>${p.bonus?html`<i>+${p.bonus} bonus dahil</i>`:html`<i> </i>`}
     <strong>${tlK(p.price)}</strong><span class="bc-unit">kredi başı ${tlK(p.price/(p.credits+p.bonus))}</span></button>`)}</div>
    <p class="bc-use"><${Icon} n="zap" s=${13}/> Tek seferlik ödeme. Abonelik veya otomatik yükleme yok. Hızlı üretim ${T.hizli}, dengeli üretim ${T.dengeli} kredi.${P?" Bu paket yaklaşık "+Math.floor((P.credits+P.bonus)/Math.max(1,T.dengeli))+" dengeli üretim eder.":""} Krediler süresizdir.</p>
-   ${none?html`<div class="bc-note">Ödeme henüz açılmadı. Talep oluşturmak ücret veya kredi yüklemesi başlatmaz.</div><div class="bc-acts"><span style=${{flex:1}}></span><button class="btn s" disabled=${!P} onClick=${legacy}>Talep oluştur</button></div>`
+   ${none?html`<div class="bc-note">Şu anda kart ve havale kapalı. Talep gönderdiğinde ödeme alınmaz ve bakiyen değişmez.</div><div class="bc-acts"><span style=${{flex:1}}></span><button class="btn s" disabled=${!P||busy} onClick=${legacy}>${busy?"Gönderiliyor…":"Talep oluştur"}</button></div>`
    :html`<div class="bc-m" role="radiogroup" aria-label="Ödeme yöntemi">
      <button type="button" role="radio" aria-checked=${method==="card"} class=${method==="card"?"on":""} disabled=${!b.methods.card} onClick=${()=>setMethod("card")}><${Icon} n="card" s=${17}/><span><b>Kart ile öde</b><small>${b.methods.card?"Anında yüklenir · Stripe güvencesi":"Şu an kapalı"}</small></span></button>
      <button type="button" role="radio" aria-checked=${method==="havale"} class=${method==="havale"?"on":""} disabled=${!b.methods.havale} onClick=${()=>setMethod("havale")}><${Icon} n="wallet" s=${17}/><span><b>Havale / EFT</b><small>${b.methods.havale?"Onaydan sonra yüklenir":"Şu an kapalı"}</small></span></button></div>
