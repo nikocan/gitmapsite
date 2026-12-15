@@ -24,6 +24,10 @@ async function fixture(t, extra = {}) {
     const body = raw ? JSON.parse(raw) : null;
     seen.push({url:req.url, auth:req.headers.authorization, body});
     const json = (status, value) => { res.writeHead(status,{"Content-Type":"application/json"}); res.end(JSON.stringify(value)); };
+    if (req.url.endsWith("/models") && failures.has("catalog")) {
+      const status=failures.get("catalog");
+      return json(status,status===200?{data:[]}:{error:{message:"do-not-forward-provider-details"}});
+    }
     if (req.url.endsWith("/models")) return json(200,{data:[MINI,FULL,"gpt-image-1","claude-sonnet-5"].map(id=>({id}))});
     const status = failures.get(req.headers.authorization);
     if (status) return json(status,{error:{message:"API request rejected",code:status===429?"insufficient_quota":"invalid_api_key"}});
@@ -206,4 +210,17 @@ test("without FFmpeg only an explicit WAV client can start a billable request",a
   const decoded=execFileSync("ffmpeg",["-v","error","-f","wav","-i","pipe:0","-f","s16le","pipe:1"],{input:wav});
   assert.deepEqual(decoded,wav.subarray(44));
   assert.deepEqual(f.seen.map(call=>call.auth),["Bearer "+PLATFORM]);
+});
+
+test("Oti retries an empty account catalog without caching it or exposing upstream errors",async t=>{
+  const f=await fixture(t);
+  f.failures.set("catalog",403);
+  const denied=await f.request("GET","ai/models");
+  assert.match(denied.error,/izin/);
+  assert.doesNotMatch(JSON.stringify(denied),/do-not-forward-provider-details/);
+  f.failures.set("catalog",200);
+  assert.deepEqual((await f.request("GET","ai/models")).platform,[]);
+  f.failures.delete("catalog");
+  assert.deepEqual((await f.request("GET","ai/models")).platform.map(m=>m.id),[MINI,FULL]);
+  assert.equal(f.seen.filter(call=>call.body).length,0);
 });

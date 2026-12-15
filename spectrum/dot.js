@@ -1205,7 +1205,7 @@
         imageTicket.current++; setArt(null); setIntent(""); setAway(false); followLog.current=true;
         latestMessages.current = []; setMessages([]); setActiveBlueprint(emptyBrief);
         setService(""); setOutput(null); setReceipt("");
-        void load(lifetime.current?.signal);
+        void load(lifetime.current?.signal).catch(()=>{});
       }, [project, conversationScope, context.provider]);
       useEffect(() => {
         const changed = () => {
@@ -1230,9 +1230,13 @@
         lifetime.current = controller;
         if (!minimized) panel.current?.focus();
         let timer;
+        const lost="Oti bağlantıyı yeniliyor. Son mesajlar gecikebilir.";
         const poll = async () => {
-          try { await load(controller.signal); }
-          catch (error) { if (!controller.signal.aborted) setError(error.message); }
+          try {
+            await load(controller.signal);
+            if(!controller.signal.aborted)setError(current=>current===lost?"":current);
+          }
+          catch (error) { if (!controller.signal.aborted) setError(current=>current || (error.status && error.status<500 ? error.message : lost)); }
           if (!controller.signal.aborted && endpoint) timer = setTimeout(poll, active(work.current?.status) || work.current?.queued ? 2000 : 8000);
         };
         poll();

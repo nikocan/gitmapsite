@@ -238,14 +238,22 @@ async function listModels(provider, key) {
   let r;
   try { r = await fetch(pbase(provider) + "/models", { headers, signal: AbortSignal.timeout(20000), redirect: "error" }); }
   catch { throw new HttpErr(503, "OpenAI model listesine ulaşılamadı. Bağlantıyı kontrol et."); }
-  if (provider === "gitmapp" && !r.ok) throw new HttpErr(503,"OpenAI model listesi alınamadı. Bağlantıyı kontrol et.");
+  if (provider === "gitmapp" && !r.ok) {
+    await r.body?.cancel().catch(()=>{});
+    const message = r.status === 401 ? "Gitmapp’in OpenAI anahtarı doğrulanamadı." :
+      r.status === 403 ? "OpenAI proje izinleri model listesini okumaya izin vermiyor." :
+      r.status === 429 ? "OpenAI istek sınırına ulaşıldı. Daha sonra tekrar dene." :
+      "OpenAI model listesine şu anda ulaşılamıyor. Biraz sonra tekrar dene.";
+    throw new HttpErr(503,message);
+  }
   need(r.ok, r.status === 401 || r.status === 403 ? 400 : 502, r.status === 401 || r.status === 403 ? "Anahtar geçersiz ya da yetkisi yok" : "Model listesi alınamadı (" + r.status + ")");
   const j = await r.json();
   need(Array.isArray(j.data), 502, "OpenAI geçerli bir model kataloğu döndürmedi.");
   let ids = gptCatalog(j.data.map(m => m?.id).filter(id => typeof id === "string"));
   const configured = gptCatalog(String(E.AI_MODELS || "").split(",").map(id => id.trim()));
   if (provider === "gitmapp" && configured.length) ids = ids.filter(id => configured.includes(id));
-  modelCaches[ck] = { t: Date.now(), ids }; return ids;
+  if (ids.length) modelCaches[ck] = { t: Date.now(), ids };
+  return ids;
 }
 async function defaultModel() {
   const model = chooseGpt(await listModels("gitmapp", CFG.aiKey), "build", "app", CFG.aiModel);
@@ -1717,7 +1725,11 @@ route("POST", "/api/ai/todos", async ({ body, user, req, res }) => {
 });
 // Model kataloğu: Gitmapp'te hazır modeller + kullanıcının bağlı anahtarları
 route("GET", "/api/ai/models", async ({ user }) => {
-  const ids = CFG.aiKey ? await listModels("gitmapp", CFG.aiKey).catch(() => []) : [];
+  let issue = CFG.aiKey ? "Hesapta izin verilen, uyumlu bir metin modeli bulunamadı." : "Gitmapp için bir OpenAI bağlantısı gerekiyor.";
+  const ids = CFG.aiKey ? await listModels("gitmapp", CFG.aiKey).catch(error => {
+    issue = error instanceof HttpErr ? error.message : "OpenAI model listesi okunamadı.";
+    return [];
+  }) : [];
   const platform = ids.map(id => ({id, family:"gpt", tier:tierOf(id), credits:TIER_CREDITS[tierOf(id)]}));
   const keys = user ? q("SELECT provider,last4 FROM user_keys WHERE user_id=?").all(user.id) : [];
   const byok = ["openai"].map(provider => {
@@ -1727,7 +1739,7 @@ route("GET", "/api/ai/models", async ({ user }) => {
   });
   return {chatgptEnabled:false, apiBillingSeparate:true, providerPolicy:"openai-only", platform, byok, tiers:TIER_CREDITS,
     default:chooseGpt(ids,"build","app"), auto:Object.fromEntries(["app","site","game"].map(kind => [kind, chooseGpt(ids,"build",kind)])),
-    error:ids.length ? null : "Gitmapp’in OpenAI bağlantısı hazır değil. Tekrar dene veya yöneticiye bildir."};
+    error:ids.length ? null : issue};
 });
 route("POST", "/api/ai/models/test", async ({ user, body, req }) => {
   need(user, 401, "Modeli test etmek için giriş yapın");
@@ -3337,6 +3349,7 @@ route("POST", "/api/admin/ai/test", async ({ body }) => {
     const credits = null;
     if (!r.ok) return { ok: false, step: "chat", status: r.status, message: credits?.note && r.status === 402 ? credits.note : aiErr(rt, r.status, t), model, models: ids.slice(0, 80), credits, ms: Date.now() - t0 };
     let reply = ""; try { reply = partText(JSON.parse(t).choices?.[0]?.message?.content).slice(0, 40); } catch { }
+    if (!reply.trim()) return {ok:false,step:"chat",message:"OpenAI boş yanıt verdi. Modelin yanıtı doğrulanamadı.",ms:Date.now()-t0};
     return { ok: true, model, reply, models: ids.slice(0, 80), credits, ms: Date.now() - t0 };
   } catch (e) { return { ok: false, step: "chat", message: "Bağlantı kurulamadı: " + e.message, model, ms: Date.now() - t0 }; }
 });
