@@ -221,7 +221,7 @@ test("Oti preserves the selected account, refusing missing credentials or an unk
   assert.equal(s.requests.length,0);
   assert.equal((await s.audio.speak("Özel yanıt",{token:"local-user",voice:"coral"})).ok,true);
   assert.equal(s.requests[0].init.headers.Authorization,"Bearer local-user");
-  assert.deepEqual(JSON.parse(s.requests[0].init.body),{text:"Özel yanıt",provider:"openai",voice:"coral"});
+  assert.deepEqual(JSON.parse(s.requests[0].init.body),{text:"Özel yanıt",provider:"openai",acceptWav:true,voice:"coral"});
   await s.audio.speak("Platform",{provider:"gitmapp"});
   assert.equal(JSON.parse(s.requests[1].init.body).provider,"gitmapp");
 });
