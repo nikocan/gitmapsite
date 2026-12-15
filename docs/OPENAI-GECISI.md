@@ -22,9 +22,28 @@ Referans görsel PNG/JPEG/WebP içeriğiyle doğrulanır ve çözümlenmiş 4 MB
 
 ## Sesli görüşme ve mevcut metni seslendirme
 
-Ana sesli görüşme OpenAI Realtime 2.1 kullanır. Mevcut bir metni ses dosyası olarak okuyan `/api/ai/tts` ve mobil seslendirme yanıtları ise ayrı `/v1/audio/speech` sözleşmesini, MP3 çıktısını ve seçilmiş hesabın anahtarını korur.
+[OpenAI kapanış takvimi](https://developers.openai.com/api/docs/deprecations.md) `tts-1`, `tts-1-hd`, `gpt-4o-mini-tts` ve 2025-03-20 ile 2025-12-15 tarihli iki mini TTS sürümü için **6 Ocak 2027** tarihini veriyor. [Seslendirme kılavuzu](https://developers.openai.com/api/docs/guides/text-to-speech.md) `gpt-realtime-2.1-mini` modelini Realtime API üzerinde öneriyor. Bu model `/v1/audio/speech` ile çalışmaz.
 
-OpenAI'nin [resmî kapanış takvimine](https://developers.openai.com/api/docs/deprecations.md) göre `gpt-4o-mini-tts`, `tts-1` ve `tts-1-hd` **6 Ocak 2027** tarihinde kapanır. Bu sürümün metin seslendirme yolu o tarihe kadar desteklenen Speech modeliyle çalışır; sonrasında kullanılabilmesi için ayrı protokol geçişi gerekir. [Resmî TTS kılavuzu](https://developers.openai.com/api/docs/guides/text-to-speech.md), önerilen `gpt-realtime-2.1-mini` modelinin `/v1/audio/speech` üzerinde desteklenmediğini açıkça belirtir. Model adını tek başına değiştirmek geçerli bir geçiş değildir. Realtime geçişinde dosya yanıtı ve ses seçimi de ele alınmalıdır; mevcut `nova` sesi Realtime'da yoktur.
+### Dosya üretimi
+
+- Canlı görüşmenin WebRTC ve `gpt-realtime-2.1` akışı korunur. Dosya için sunucu [Realtime WebSocket](https://developers.openai.com/api/docs/guides/realtime-websocket.md) üzerinden yalnız [gpt-realtime-2.1-mini](https://developers.openai.com/api/docs/models/gpt-realtime-2.1-mini.md) ile bir yanıt ister. `TTS_MODEL` ve eski anahtarlar bu seçimi değiştiremez. Başka modele veya hesaba otomatik geçiş yapılmaz.
+- [Olay sözleşmesi](https://developers.openai.com/api/docs/guides/realtime-conversations.md) uyarınca `session.update` sonrası ses ve biçim doğrulanır. `response.create` için araçlar kapalıdır. Mikrofon veya sohbet geçmişi gönderilmez. Verilen metin Türkçe anlatım talimatlarından ayrı tutulur. Model metni değiştirebilir. Gerçek kayıt üzerinden doğruluk denetlenir.
+- Sesler `marin` (varsayılan), `cedar`, `alloy`, `ash`, `ballad`, `coral`, `echo`, `sage`, `shimmer` ve `verse`. Eski `nova` yerine `marin`, `onyx` yerine `cedar`, `fable` yerine `ballad` seçilir. Bunlar uygulama eşlemeleridir. İstekte ses yoksa `TTS_VOICE` okunur.
+- Aynı yanıtın `response.output_audio.delta` olayları sırayla çözülür. `response.output_audio.done` ve başarılı `response.done` gelmeden dosya verilmez. 24 kHz, 16 bit, mono PCM bellekten 64 kbit/sn MP3'e dönüştürülür. Sunucu geçici ses dosyası yazmaz. Üretim ve kodlama birlikte 45 saniyeyle, ham ses 180 saniyeyle sınırlıdır. Bağlantı kapanırsa işlem durdurulur. O ana kadar yapılan API kullanımı ücretli olabilir.
+- `/api/ai/tts` MP3 baytları döndürür. Kişisel asistanın `/audio` ve ses istenmişse `/speak` yanıtı Base64 ve `audio/mpeg` kullanır. Oynatma izni gerekiyorsa aynı ses ikinci dokunuşla çalınır. Üretilemeyen ses, `/speak` metnini engellemez. Önceki sınırlar korunur. Web okuyucu ilk 1.100 karakteri gönderir. Mobil uç en fazla 6.000 karakter kabul eder, ortak sunucu yalnız ilk 1.200 karakteri seslendirir. Ek ücretli parçalar otomatik başlatılmaz.
+
+### Hesap ve kurulum
+
+Gitmapp ve kişisel OpenAI API anahtarları ayrıdır. Web okuyucu oturumun seçimini izler. Bağımsız mobil uygulamada **+ → Metin seslendirme hesabı** tercihi cihaz ve asistan bazında saklanır. Başlangıç hesabı Gitmapp'tir. Kişisel hesap seçimi yetkili asistan sahibinin sunucudaki anahtarını kullanır. Canlı arama, kredi defteri ve kullanım sınırları ayrı kalır. Ses dosyası için ayrıca canlı görüşme kotası veya yeni Gitmapp kredisi alınmaz. OpenAI kullanım bedeli seçilen API hesabına aittir.
+
+Yayın öncesinde CI ve sunucu ortamında güncel Node 22 ile yerleşik WebSocket yetkilendirme başlığını ve `ffmpeg` içindeki `libmp3lame` desteğini doğrula. Servis kullanıcısı için PATH ve OpenAI WebSocket erişimini kontrol et. Sunucunun ilk yerel MP3 denemesi başarısızsa `health.tts` kapalı kalır ve seslendirme için API isteği başlamaz. Kurulum düzeltildikten sonra servisi yeniden başlat. Sağlık bilgisi canlı model yetkisini kanıtlamaz.
+
+```sh
+node --input-type=module -e 'import {speechReady} from "./server/openai-speech.mjs"; if (!speechReady()) process.exit(1)'
+node --test server/{openai-speech,openai-policy,failover,personal-agent-mobile-app,dot-audio-lifecycle,openai-realtime,openai-realtime-client,dot-voice-quota}.test.mjs
+```
+
+Ücretli doğrulama yalnız ayrı onaydan sonra yapılır. Kişisel veri içermeyen Türkçe metinde eksik veya fazla kelimeyi, soru tonunu, tutar ve tarih telaffuzunu dinle. iOS ve Android'de başlatma, durdurma, engellenen otomatik oynatma ve ikinci dokunuşu dene. Hesap kullanımını ve kredi defterini karşılaştır. Sorun çıkarsa dağıtımı durdur. 6 Ocak 2027 sonrasında eski Speech sürümüne dönmek seslendirmeyi geri getirmez.
 
 ## Doğrulama ve yayın
 

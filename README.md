@@ -4,6 +4,7 @@ Oti ve ortak sohbet/Stüdyo deneyimi korunarak yeni model çağrıları OpenAI A
 
 | Nerede | Ne yapar | Testler |
 | --- | --- | --- |
+| `server/openai-speech.mjs` | Metin seslendirmede seçilen hesapla Realtime WebSocket açar ve PCM16 çıktısını FFmpeg (libmp3lame) ile MP3 yapar. [Kurulum ve kabul](docs/OPENAI-GECISI.md#sesli-görüşme-ve-mevcut-metni-seslendirme) | `server/openai-speech.test.mjs`, `server/openai-policy.test.mjs`, `server/personal-agent-mobile-app.test.mjs` |
 | `server/openai-image.mjs` | Hesaba göre OpenAI Image API, özel görsel kaydı ve atomik kredi işlemi | `server/openai-image.test.mjs`, `server/creator.test.mjs` |
 | `server/openai-realtime.mjs`, `spectrum/openai-realtime.js` | Sunucuda OpenAI SDP takası; tarayıcıda tek WebRTC, iptal ve komut tekrarını önleme | `server/openai-realtime.test.mjs`, `server/openai-realtime-client.test.mjs`, `server/dot-voice-quota.test.mjs` |
 | `spectrum/openai-workspace.js` | Ortak sohbet/model hesabı, özel medya taslağı ve sesli geçmiş köprüsü | `server/openai-workspace.test.mjs`, `tools/acceptance/openai-shell.mjs` |

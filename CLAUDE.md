@@ -40,7 +40,7 @@ Her değişiklik **fikirden yayına daha hızlı, güvenli ya da ucuz ulaşmayı
 - Gezinmede aynı işlevi tekrarlama; düzen değişirken sohbeti, taslağı ve önizlemenin durumunu koru.
 
 ## 6. Mühendislik
-- Yapı: tek `index.html` (React 18 + htm, derleme yok, sabit CDN sürümleri); Node 22 + `node:sqlite`; npm bağımlılığı yok. Yeni bağımlılık/derleme adımı ancak bu dosya güncellenerek gelir.
+- Tek `index.html` (React 18 + htm, sabit CDN, derlemesiz). Node 22 + `node:sqlite`, npm paketi yok. MP3 için FFmpeg/libmp3lame. Yeni bağımlılık veya derleme adımında bu belge güncellenir.
 - Kullanıcı/sunucu değişikliğinde `index.html` `VERSION` artar; CHANGELOG başına aynı sürümle Türkçe not eklenir.
 - Test: sunucu `server/*.test.mjs`, arayüz `tools/acceptance/vXYZ.mjs` (ekranlar `validation/screens/vXYZ`). Hep yeşil.
 - Güvenlik: sır, anahtar, parola koda/günlüğe yazılmaz; `.github/workflows` yalnız insan onayıyla değişir; yönetici uçları `/api/admin/` altında.

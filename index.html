@@ -141,7 +141,7 @@
 <script src="spectrum/dot-session.js?v=8.7.0"></script>
 <script src="spectrum/openai-workspace.js?v=9.2.0"></script>
 <script src="spectrum/openai-realtime.js?v=9.0.0"></script>
-<script src="spectrum/dot-audio.js?v=9.0.0"></script>
+<script src="spectrum/dot-audio.js?v=9.0.5"></script>
 <script src="spectrum/dot-spatial.js?v=9.0.3"></script>
 <script src="spectrum/dot-call.js?v=9.0.3"></script>
 <script src="spectrum/dot-stage.js?v=9.0.3"></script>
@@ -160,7 +160,7 @@
 <script src="spectrum/agent-mobile-3d.js?v=9.0.0"></script>
 <script src="spectrum/agent-cloud-mobile.js?v=7.11.0"></script>
 <script src="spectrum/agent-phone-studio.js?v=9.0.0"></script>
-<script src="spectrum/dot-factory.js?v=9.0.3"></script>
+<script src="spectrum/dot-factory.js?v=9.0.5"></script>
 <script src="spectrum/admin-command-studio.js?v=8.6.2"></script>
 <script src="spectrum/repo-pipeline.js?v=6.102.0"></script>
 <script src="spectrum/code-workspace.js?v=6.74.0"></script>
@@ -257,6 +257,7 @@ const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>Reac
 const VERSION="9.2.0";
 const CHANGELOG=[
  {v:"9.2.0",date:"2026-12-16",items:["Oti’de konuşurken son çalışmalarına, notlarına ve postana yan menüden ulaşabilirsin.","Sohbette işlem adımlarını ve web kaynaklarını izle. Stüdyo’da açılan projeyi önizleyebilir, devam eden yanıtı durdurabilirsin.","Görsel üretmek için + menüsünü kullan. Yazı alanı odaklandığında genişler. Mikrofon çalışmazsa aynı sohbette yazmaya devam edebilirsin."]},
+ {v:"9.0.5",date:"2026-12-16",items:["Oti ve kişisel asistanların Türkçe metinlerini yeni yapay zekâ sesleriyle dinle. Telefonda otomatik oynatma engellenirse aynı kaydı Oynat düğmesiyle başlat.","Mobil uygulamalarda MP3 desteğini korumak için sunucuda FFmpeg kullanılıyor."]},
  {v:"9.0.3",date:"2026-12-15",items:["Oti ile konuşurken sunucu emirlerini, izinleri ve kişisel ajan onaylarını aynı sohbette incele ve karara bağla.","Artı menüsünden bağlantılarını aç. Telefonda ve tablette mesajlar için daha fazla yer var."]},
  {v:"9.0.2",date:"2026-12-15",items:["Gündem gerçek yayıncı simgeleri ve haber görselleriyle yenilendi. Telefonda görselli ana haber ve kompakt haber listesi, masaüstünde kişisel özet ve çalışmalar yan alanda yer alır. Haberler Oti’ye kaynak bağlantısıyla aktarılır.","Sohbet kaynakları ve web bağlantıları ortak görsel kartlar kullanır. Kaynak görseli bulunamazsa sahte görsel üretilmez; bağlantı ve başlık okunabilir kalır.","Uygulamadaki neon sarı vurgular antrasit, kırık beyaz ve ölçülü mavi tonlarla değiştirildi. Eski başlangıç balonları ve otomatik sürüm yenileme kaldırıldı; hesap doğrulaması Hesabım’da, sürüm yenileme Güncellemeler’de isteğe bağlıdır."]},
  {v:"9.0.0",date:"2026-12-15",items:["Oti, sohbet, kod, canlı ses ve görsel üretimi OpenAI hesabında birleşiyor. Projeler ve isteğe bağlı Stüdyo Akışı aynı çalışma alanında kalır.","Kendi OpenAI hesabın veya Gitmapp kredinle çalış. Seçtiğin hesap hata verirse başka bir hesaptan gizlice ücret alınmaz.","Ürettiğin görseller hesabında saklanır; başarısız üretim kredi harcamaz. Görsel taslaklarını otomasyona süreli bağlantıyla aktarabilirsin."]},

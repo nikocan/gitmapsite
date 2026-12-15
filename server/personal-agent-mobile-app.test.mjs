@@ -134,6 +134,35 @@ test("personal-agent-mobile-app: bağımsız Oti uygulaması, imzalı APK/iOS pa
   assert.match(html, /toolResponse: \{ tools: \[\], tool_choice: "none" \}/);
 
 
+  // Run the generated mobile player against a browser that blocks autoplay.
+  const script = html.slice(html.indexOf("  function narrationAccount()"), html.indexOf("  function handleMailAction("));
+  let plays = 0, actions, selected = null;
+  const requests = [], state = {};
+  const mobile = vm.createContext({
+    state, AbortController, B: {agentId:"DA_MOB1",agentName:"Test"},
+    stopLiveVoice(){ state.audioRequest?.abort(); state.output = null; },
+    openSheet(_title, _name, _text, buttons){ actions = buttons; }, closeSheet(){}, showToast(){},
+    localStorage: { getItem: () => selected, setItem: (_key, value) => { selected = value; } },
+    apiReq: async (_method, path, body) => { requests.push({path,body}); return {mimeType:"audio/mpeg",audio:"SUQz"}; },
+    Audio: class {
+      constructor(url){ assert.equal(url, "data:audio/mpeg;base64,SUQz"); }
+      async play(){ if (++plays === 1) throw Object.assign(new Error(), { name:"NotAllowedError" }); }
+    }
+  });
+  vm.runInContext(script, mobile);
+  assert.equal(mobile.narrationAccount(), "gitmapp");
+  mobile.chooseNarrationAccount();
+  actions[1].onClick();
+  await mobile.speakTextAloud("Şu an saat kaç?");
+  assert.equal(requests[0].body.provider,"openai");
+  assert.equal(requests[0].path,"/api/dot-factory/mobile/DA_MOB1/audio");
+  assert.equal(actions[0].label, "Oynat");
+  actions[0].onClick();
+  assert.equal(plays,2);
+  selected = "unknown";
+  await mobile.speakTextAloud("Geçersiz hesap");
+  assert.equal(requests.length,1);
+
   // 3) Özel PNG ikon, Android APK, iOS mobileconfig ve Capacitor ZIP üretilir
   const resIcon = makeRes();
   routes.get("GET /api/dot-factory/agents/:id/icon-:size.png")({
@@ -222,9 +251,11 @@ test("personal-agent-mobile-app: bağımsız Oti uygulaması, imzalı APK/iOS pa
   assert.equal(routes.has("POST /api/dot-factory/mobile/:id/live-token"),false);
   const spoken = await routes.get("POST /api/dot-factory/mobile/:id/speak")({
     req: apkReqHdrs, user: null, params: { id: "DA_MOB1" }, url: new URL("https://api.gitmapp.com/api/dot-factory/mobile/DA_MOB1/speak"),
-    body: { message: "Günü özetle", channel: "voice", audio:true },
+    body: { message: "Günü özetle", channel: "voice", audio:true, provider:"openai", voice:"cedar" },
   });
   assert.equal(spoken.ok, true);
+  assert.equal(spoken.mimeType, "audio/mpeg");
+  assert.deepEqual(audioCalls.at(-1).options, {provider:"openai",voice:"cedar"});
   assert.equal(speakCalls.length, 1);
 
   assert.equal(Buffer.from(spoken.audio,"base64").toString(),agentRow.owner_id+" "+spoken.reply);

@@ -395,18 +395,21 @@
       const ctrl = typeof AbortCtor === "function" ? new AbortCtor() : null;
       activeAbort = ctrl;
       const fetchTimer = ctrl && typeof win.setTimeout === "function"
-        ? win.setTimeout(() => { try { ctrl.abort(); } catch { } }, 10000)
+        ? win.setTimeout(() => { try { ctrl.abort(); } catch { } }, 50000)
         : null;
       activeFetchTimer = fetchTimer;
       try {
         const apiOrigin = String((win.GMS_CONFIG && win.GMS_CONFIG.api) || "").replace(/\/+$/, "");
+        const provider = opts.provider ?? win.__gmConversation?.getContext?.()?.provider ?? "gitmapp";
+        if (provider !== "gitmapp" && provider !== "openai") return false;
         const tok = readAuthToken(opts);
+        if (provider === "openai" && !tok) return false;
         const headers = { "Content-Type": "application/json" };
         if (tok) headers.Authorization = "Bearer " + tok;
         const res = await win.fetch(apiOrigin + "/api/ai/tts", {
           method: "POST",
           headers,
-          body: JSON.stringify({ text: clean.slice(0, 1100), voice: opts.voice || "nova" }),
+          body: JSON.stringify({ text: clean.slice(0, 1100), provider, voice: opts.voice || undefined }),
           ...(ctrl ? { signal: ctrl.signal } : {})
         });
         if (fetchTimer != null) { try { win.clearTimeout?.(fetchTimer); } catch { } }

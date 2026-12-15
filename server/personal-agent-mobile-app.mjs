@@ -1292,16 +1292,64 @@ ${assistantChatCss}
     sb.addEventListener("pointerup", function(e){ if (e.clientY - sy > 70 && sb.scrollTop <= 0) closeSheet(); });
   })();
 
+  // Scope the preference to this installation and assistant. Never store credentials.
+  function narrationAccount(){
+    var value = localStorage.getItem("gm_narration_" + B.agentId) ?? "gitmapp";
+    if (value !== "gitmapp" && value !== "openai") throw new Error("Metin seslendirme hesabını yeniden seç.");
+    return value;
+  }
+  function chooseNarrationAccount(){
+    function choose(value){
+      try {
+        localStorage.setItem("gm_narration_" + B.agentId, value);
+        if (state.audioRequest || state.output) stopLiveVoice();
+        closeSheet();
+        showToast(value === "openai" ? "Asistan sahibinin OpenAI hesabı seçildi." : "Gitmapp hesabı seçildi.");
+      } catch { showToast("Ses hesabı kaydedilemedi."); }
+    }
+    var selected;
+    try { selected = narrationAccount(); } catch {}
+    openSheet("Metin seslendirme", B.agentName,
+      "Bu cihazda yapay zekâ sesinin ücretini seçtiğin hesap karşılar. Canlı görüşme ayarı değişmez.", [
+        { label: "Gitmapp" + (selected === "gitmapp" ? " ✓" : ""), onClick: function(){ choose("gitmapp"); } },
+        { label: "Asistan sahibinin OpenAI API hesabı" + (selected === "openai" ? " ✓" : ""), onClick: function(){ choose("openai"); } },
+        { label: "Kapat", onClick: closeSheet }
+      ]);
+  }
   async function speakTextAloud(txt){
     if (!txt) return;
     stopLiveVoice();
     var controller = new AbortController(); state.audioRequest = controller;
     try {
-      var result = await apiReq("POST", "/api/dot-factory/mobile/" + encodeURIComponent(B.agentId) + "/audio", { text: String(txt).slice(0, 6000), provider: "gitmapp" }, controller.signal);
+      var narration = String(txt).trim().replace(/\\s+/g, " ");
+      showToast(narration.length > 1200 ? "Yapay zekâ sesi ilk 1.200 karakteri okuyacak." : "Yapay zekâ sesi hazırlanıyor…");
+      var result = await apiReq("POST", "/api/dot-factory/mobile/" + encodeURIComponent(B.agentId) + "/audio", { text: narration.slice(0, 1200), provider: narrationAccount() }, controller.signal);
       if (controller.signal.aborted || state.audioRequest !== controller) return;
-      var player = state.output = new Audio("data:" + result.mimeType + ";base64," + result.audio);
-      await player.play();
-    } catch (error) { if (!controller.signal.aborted) showToast(error.message || "Ses oynatılamadı. Metni okuyabilirsin."); }
+      if (result.mimeType !== "audio/mpeg" || !result.audio) throw new Error("Ses dosyası alınamadı.");
+      var player = state.output = new Audio("data:audio/mpeg;base64," + result.audio);
+      player.onended = function(){ if (state.output === player) stopLiveVoice(); };
+      player.onerror = function(){
+        if (state.output === player) { stopLiveVoice(); showToast("Ses oynatılamadı. Metni okuyabilirsin."); }
+      };
+      try { await player.play(); }
+      catch (err) {
+        if (controller.signal.aborted || state.output !== player) return;
+        if (err.name !== "NotAllowedError") throw err;
+        // A second tap reuses the same MP3. Never buy another response for autoplay.
+        openSheet("Yapay zekâ sesi", B.agentName, "Ses hazır. Oynatmak için dokun.", [
+          { label: "Oynat", tone: "pri", onClick: function(){
+            closeSheet();
+            if (state.output === player) player.play().catch(function(){ if (state.output === player) player.onerror?.(); });
+          } },
+          { label: "Vazgeç", onClick: function(){ closeSheet(); if (state.output === player) stopLiveVoice(); } }
+        ]);
+      }
+    } catch (error) {
+      if (!controller.signal.aborted && state.audioRequest === controller) {
+        stopLiveVoice();
+        showToast(error.message || "Ses oynatılamadı. Metni okuyabilirsin.");
+      }
+    }
   }
 
   function handleMailAction(msg, action){
@@ -1657,6 +1705,7 @@ ${assistantChatCss}
     openSheet("Hızlı Komutlar", B.agentName || "Kişisel Asistan", "Tek dokunuşla çalıştırmak istediğin işlemi seç:", [
       { label: "Günü Özetle", tone: "pri", onClick: function(){ closeSheet(); sendPrompt("Bugünkü durumu ve görevleri özetle", "text"); } },
       { label: "Mailleri Özetle", onClick: function(){ closeSheet(); sendPrompt("Bugünkü mailleri özetle", "text"); } },
+      { label: "Metin seslendirme hesabı", onClick: chooseNarrationAccount },
       { label: "Sesli Not Al", onClick: function(){ closeSheet(); inp.focus(); inp.placeholder = "Notunu konuşarak veya yazarak ekle…"; } },
       { label: "Kapat", onClick: closeSheet }
     ]);
@@ -1676,6 +1725,7 @@ ${assistantChatCss}
   function startLiveVoice(){
     if (state.liveSession) { stopLiveVoice(); return; }
     if (state.pending) return showToast("Önceki yanıtı bekle.");
+    if (state.audioRequest || state.output) stopLiveVoice();
     state.voiceEpoch++; state.liveActive = true; state.liveMuted = false; fitInput();
     document.getElementById("liveMuteBtn").textContent = "Mikrofonu kapat";
     document.getElementById("appRoot").classList.add("is-live"); document.getElementById("liveBar").classList.add("on");
@@ -1753,11 +1803,11 @@ export function registerPersonalAgentMobileApp({
   const voiceQuota = createDotVoiceQuota({ db, need });
   const ttsWindows = new Map();
   const voiceProvider = value => {
-    const provider = value || "gitmapp";
+    const provider = value ?? "gitmapp";
     need(["gitmapp", "openai"].includes(provider), 400, "Sesli görüşme yalnız OpenAI hesabıyla açılır.");
     return provider;
   };
-  const audioForOwner = async (owner, text, provider) => {
+  const audioForOwner = async (owner, text, provider, voice, res) => {
     const clean = String(text || "").trim();
     need(clean.length > 0 && clean.length <= 6000, 400, "Seslendirilecek metin 1–6000 karakter olmalı.");
     need(typeof replyAudio === "function", 503, "OpenAI seslendirme bağlantısı hazır değil.");
@@ -1766,7 +1816,13 @@ export function registerPersonalAgentMobileApp({
     need(window.count < 12, 429, "Seslendirme sınırına ulaştın. Bir dakika sonra tekrar dene.");
     window.count++; ttsWindows.set(owner.id, window);
     if (ttsWindows.size > 512) ttsWindows.delete(ttsWindows.keys().next().value);
-    let audio; try { audio = await replyAudio(owner, clean, { provider }); } catch { need(false, 502, "OpenAI seslendirmesi tamamlanamadı. Metni sohbette okuyabilirsin."); }
+    let audio;
+    try {
+      audio = await replyAudio(owner, clean, { provider, ...(voice ? { voice } : {}), ...(res ? { res } : {}) });
+    } catch (error) {
+      const status = [429, 503, 504].includes(error?.code) ? error.code : 502;
+      need(false, status, "OpenAI seslendirmesi tamamlanamadı. Metni sohbette okuyabilirsin.");
+    }
     need(audio?.length > 0 && audio.length <= 5_000_000, 502, "OpenAI geçerli bir ses yanıtı döndürmedi.");
     return Buffer.from(audio);
   };
@@ -2268,12 +2324,12 @@ export function registerPersonalAgentMobileApp({
   route("POST", "/api/dot-factory/mobile/:id/audio", async ({ req, user, params, url, body, res }) => {
     const { agent, ownerUser } = resolveAuthorizedAgent(params.id, { req, user, url });
     need(agent.active, 409, "Bu asistan şu an pasif durumda.");
-    const audio = await audioForOwner(ownerUser, body?.text, voiceProvider(body?.provider));
+    const audio = await audioForOwner(ownerUser, body?.text, voiceProvider(body?.provider), body?.voice, res);
     res?.setHeader?.("Cache-Control", "no-store");
     return { audio: audio.toString("base64"), mimeType: "audio/mpeg", provider: "openai" };
   });
 
-  route("POST", "/api/dot-factory/mobile/:id/speak", async ({ req, user, params, url, body }) => {
+  route("POST", "/api/dot-factory/mobile/:id/speak", async ({ req, user, params, url, body, res: response }) => {
     const { agent: a, ownerUser } = resolveAuthorizedAgent(params.id, { req, user, url });
     need(typeof speakForAgent === "function", 503, "Konuşma servisi şu an hazır değil.");
     const res = await speakForAgent({ user: ownerUser, agentId: a.id, body: body || {} });
@@ -2300,8 +2356,9 @@ export function registerPersonalAgentMobileApp({
     if (body?.channel === "voice" && body.audio === true && result.reply && replyAudio) {
       // Text must remain usable even when speech is unavailable or rate-limited.
       try {
-        const audio = await audioForOwner(ownerUser, result.reply, voiceProvider(body.provider));
-        if (audio?.length) result.audio = audio.toString("base64");
+        response?.setHeader?.("Cache-Control", "no-store");
+        const audio = await audioForOwner(ownerUser, result.reply, voiceProvider(body.provider), body.voice, response);
+        if (audio?.length) { result.audio = audio.toString("base64"); result.mimeType = "audio/mpeg"; }
       } catch { /* Never leak provider details to a linked device. */ }
     }
     return result;

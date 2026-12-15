@@ -236,6 +236,8 @@
         }
         if (speakOwnerRef.current) return { error: "Bir işlem sürüyor. Tamamlanmasını bekle." };
         const owner = ownerRef.current, operation = {};
+        const speechAccount = () => window.__gmConversation?.getContext?.()?.provider ?? "gitmapp";
+        const provider = speechAccount();
         speakOwnerRef.current = operation; setBusy("speak");
         window.GitmappDotAudio?.unlock?.(); window.GitmappDotAudio?.startThinking?.();
         try {
@@ -243,7 +245,9 @@
           if (ownerRef.current !== owner) return r;
           setSurface(r.surface); if (r.a2ui) setLatestA2ui(r.a2ui); setDeckOpen(true); setDeckIndex(0);
           if (msgText === null) setDraft("");
-          if (!fromTool && !voiceRef.current && voiceReplyOn && r.reply) void window.GitmappDotAudio?.speak?.(r.reply);
+          if (!fromTool && !voiceRef.current && voiceReplyOn && r.reply && provider === speechAccount()) {
+            void window.GitmappDotAudio?.speak?.(r.reply, { provider });
+          }
           await load(activeAgent.id);
           return r;
         } catch (error) {
@@ -463,8 +467,8 @@
                     ${(catalog?.atmospheres || []).map((at) => html`
                       <button type="button" key=${at.id} class=${"am3-btn " + (activeAgent?.atmosphere === at.id ? "primary" : "ghost-dark")} aria-label=${at.name + " atmosferini seç"} onClick=${() => changeAtmosphere(at.id)}>${at.name}</button>
                     `)}
-                    <button type="button" class=${"am3-btn " + (voiceReplyOn ? "primary" : "ghost-dark")} aria-label="Sesli yanıtı aç veya kapat" aria-pressed=${voiceReplyOn} onClick=${() => setVoiceReplyOn((v) => !v)}>
-                      <${Icon} n=${voiceReplyOn ? "volume" : "volumeX"} s=${14}/> ${voiceReplyOn ? "Sesli" : "Sessiz"}
+                    <button type="button" class=${"am3-btn " + (voiceReplyOn ? "primary" : "ghost-dark")} aria-label="Yapay zekâ sesini aç veya kapat" aria-pressed=${voiceReplyOn} onClick=${() => setVoiceReplyOn((v) => !v)}>
+                      <${Icon} n=${voiceReplyOn ? "volume" : "volumeX"} s=${14}/> ${voiceReplyOn ? "Yapay zekâ sesi açık" : "Yapay zekâ sesi kapalı"}
                     </button>
                     <button type="button" class="am3-btn ghost-dark" onClick=${() => setTab("bulut")}><${Icon} n="phone" s=${14}/> Telefonuna Kur</button>
                   </div>
