@@ -720,7 +720,7 @@
             toast("Bu görüşme çevrimdışı önizleme olarak açık; değişiklik için bağlantıyı bekle.");
             return null;
           }
-          if (message.length < 2) { toast("Dot için en az 2 karakter yaz."); return null; }
+          if (message.length < 2) { toast("Oti için en az 2 karakter yaz."); return null; }
           if (!enqueueOffline({ kind: "dot", dealId: curDeal.id, request })) return null;
           setSessionStatus("disconnected");
           const fallbackTpl = offlineTemplates.find((t) => t.id === curDeal.templateId) || offlineTemplates[0];
@@ -863,7 +863,7 @@
         // Önce Gemini 4 Live çift yönlü sesli oturumu dene
         if (window.GitmappGeminiLive?.createGeminiLiveSession && me?.geminiLiveReady && !effectiveOffline) {
           setLiveVoiceMode("connecting");
-          setLiveTranscript("Dot canlı ses oturumu bağlanıyor…");
+          setLiveTranscript("Oti canlı ses oturumu bağlanıyor…");
           try {
             window.dispatchEvent(new CustomEvent("gm:voice-stop-all", { detail: { source: "field-sales" } }));
             window.dispatchEvent(new CustomEvent("gm:wake-pause-now"));
@@ -881,7 +881,7 @@
               onLevel: (lvl) => setLiveLevel(Math.round(Math.min(1, Number(lvl) || 0) * 100)),
               onInputTranscript: (txt) => { if (txt) setLiveTranscript("Konuşma: " + txt); },
               onInputTranscriptFinal: (txt) => { if (txt) setLiveTranscript("Müşteri / Temsilci: " + txt); },
-              onOutputTranscript: (txt) => { if (txt) setLiveTranscript("Dot: " + txt); },
+              onOutputTranscript: (txt) => { if (txt) setLiveTranscript("Oti: " + txt); },
               onToolCall: async (call) => {
                 if (call?.name === "saha_taslak_guncelle") {
                   const instruction = String(call.args?.instruction || "").trim();
@@ -905,8 +905,8 @@
             await session.ready;
             setLiveVoiceMode("live");
             setListening(true);
-            setLiveTranscript("Dot sizi ve müşteriyi dinliyor — istediğiniz değişikliği söyleyin.");
-            toast("Canlı sesli Dot görüşmesi başladı");
+            setLiveTranscript("Oti sizi ve müşteriyi dinliyor — istediğiniz değişikliği söyleyin.");
+            toast("Canlı sesli Oti görüşmesi başladı");
             return;
           } catch {
             stopAllVoice();
@@ -1350,12 +1350,12 @@
           </div>
         </div>` : step === 2 ? html`
           <!-- FERAH GENİŞ CANLI STÜDYO (SOL DARALTILABİLİR SES/SOHBET + SAĞDA DEV CANLI TUVAL) -->
-          <section class=${"fs-live-studio" + (dockOpen ? "" : " dock-collapsed")} aria-label="Canlı Sesli Dot ve İnteraktif Uygulama Tuvali">
+          <section class=${"fs-live-studio" + (dockOpen ? "" : " dock-collapsed")} aria-label="Canlı Sesli Oti ve İnteraktif Uygulama Tuvali">
             ${dockOpen && html`<aside class="fs-voice-dock" aria-label="Canlı konuşma ve tasarım kontrolü">
               <!-- Tek Tık Ses Onayı + Gemini 4 Live Çift Yönlü Konuşma -->
               <div class=${"fs-voice-card" + (liveVoiceMode === "live" || liveVoiceMode === "dictation" ? " is-live" : "")}>
                 <div style=${{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "6px", flexWrap: "wrap" }}>
-                  <b style=${{ fontSize: "13px" }}><${Icon} n="mic" s=${14}/> Canlı Sesli Tasarım (Dot)</b>
+                  <b style=${{ fontSize: "13px" }}><${Icon} n="mic" s=${14}/> Canlı Sesli Tasarım (Oti)</b>
                   <span class=${"fs-badge " + (deal.voiceConsent === "granted" ? "ok" : deal.voiceConsent === "denied" ? "warn" : "")}>
                     ${deal.voiceConsent === "granted" ? "Ses Onaylı" : deal.voiceConsent === "denied" ? "Elle Not Modu" : "Onay Bekliyor"}
                   </span>
@@ -1366,7 +1366,7 @@
                 </div>` : html`<div class="fs-actions">
                   <button type="button" class=${"fs-btn xs " + (liveVoiceMode !== "idle" ? "danger" : "primary")} onClick=${toggleLiveVoice}>
                     <${Icon} n="mic" s=${14}/>
-                    ${liveVoiceMode === "connecting" ? "Bağlanıyor…" : liveVoiceMode === "live" ? "Canlı Görüşmeyi Bitir" : liveVoiceMode === "dictation" ? "Dinlemeyi Durdur" : (me.geminiLiveReady ? "Dot ile Canlı Konuş" : "Sesle Tasarla")}
+                    ${liveVoiceMode === "connecting" ? "Bağlanıyor…" : liveVoiceMode === "live" ? "Canlı Görüşmeyi Bitir" : liveVoiceMode === "dictation" ? "Dinlemeyi Durdur" : (me.geminiLiveReady ? "Oti ile Canlı Konuş" : "Sesle Tasarla")}
                   </button>
                   ${liveVoiceMode === "live" && html`<button type="button" class="fs-btn xs" onClick=${() => {
                     const next = !liveVoiceMuted;
@@ -1412,9 +1412,9 @@
               </div>`}
 
               <!-- Konuşma akışı -->
-              <div class="fs-dot-feed" role="log" aria-label="Dot canlı konuşma akışı">
+              <div class="fs-dot-feed" role="log" aria-label="Oti canlı konuşma akışı">
                 ${visibleMsgs.map((m) => html`<div key=${m.id} class=${"fs-msg fs-role-" + m.senderRole}>
-                  <small>${m.senderRole === "dot" ? "Dot" : m.senderRole === "hq" ? "Merkez (Dahili)" : m.senderRole === "customer" ? "Müşteri" : "Saha Temsilcisi"}</small>
+                  <small>${m.senderRole === "dot" ? "Oti" : m.senderRole === "hq" ? "Merkez (Dahili)" : m.senderRole === "customer" ? "Müşteri" : "Saha Temsilcisi"}</small>
                   <div>${m.text}</div>
                 </div>`)}
               </div>
@@ -1460,7 +1460,7 @@
             <div class="fs-canvas-stage">
               <div class="fs-preview-bar">
                 <div class="fs-actions">
-                  <button type="button" class="fs-btn xs" onClick=${() => setDockOpen((v) => !v)}>${dockOpen ? "◂ Paneli Gizle" : "▸ Dot Panelini Aç"}</button>
+                  <button type="button" class="fs-btn xs" onClick=${() => setDockOpen((v) => !v)}>${dockOpen ? "◂ Paneli Gizle" : "▸ Oti Panelini Aç"}</button>
                   <b>${displayedDemoTitle}</b>
                   ${deal.revisions?.length > 1 && html`<div class="fs-rev-pills" role="group" aria-label="Sürüm geçmişi">
                     ${deal.revisions.slice(0, 6).map((rev) => html`<button type="button" key=${rev.id}
@@ -1483,7 +1483,7 @@
                   ? html`<iframe title="Müşteri canlı demo önizlemesi" sandbox="allow-scripts allow-forms" srcDoc=${displayedDemoHtml}></iframe>`
                   : html`<div style=${{ margin: "auto", textAlign: "center", padding: "32px", maxWidth: "460px" }}>
                     <h3>Canlı Uygulama Tuvali Hazır</h3>
-                    <p style=${{ color: "var(--muted)", fontSize: "14px" }}>Soldan müşterinin isteğini söyleyin veya yazın; Dot saniyeler içinde burada çalışan bir web sayfası veya uygulama oluştursun.</p>
+                    <p style=${{ color: "var(--muted)", fontSize: "14px" }}>Soldan müşterinin isteğini söyleyin veya yazın; Oti saniyeler içinde burada çalışan bir web sayfası veya uygulama oluştursun.</p>
                     <div class="fs-actions" style=${{ justifyContent: "center" }}>
                       <button type="button" class="fs-btn primary" disabled=${busy === "dot"} onClick=${() => sendDot(true, `${deal.customerName} için modern, etkileşimli canlı demo oluştur`)}>İlk Demoyu Şimdi Üret</button>
                       <button type="button" class="fs-btn" onClick=${() => setTplDrawerOpen(true)}>10 Hazır Şablondan Seç</button>
@@ -1506,7 +1506,7 @@
               <div class=${"fs-banner " + (deal.voiceConsent === "granted" ? "ok" : deal.voiceConsent === "denied" ? "warn" : "info")}>
                 <div>
                   <b>Uygulama İçi Sesli Görüşme İzni:</b>
-                  ${deal.voiceConsent === "granted" ? " Açık onay verildi (Dot canlı sesli görüşme etkin)."
+                  ${deal.voiceConsent === "granted" ? " Açık onay verildi (Oti canlı sesli görüşme etkin)."
                     : deal.voiceConsent === "denied" ? " İzin verilmedi — elle not ve yazılı akış kullanılıyor."
                     : " Henüz kaydedilmedi (onay yoksa yalnız elle not ve yazı kullanılır)."}
                 </div>
@@ -2229,7 +2229,7 @@
               </div>`}
 
               <div class="fs-subcard">
-                <b>Sürüm Geçmişi ve Dot Model / Maliyet Kaydı (${selectedDeal.revisions?.length || 0})</b>
+                <b>Sürüm Geçmişi ve Oti Model / Maliyet Kaydı (${selectedDeal.revisions?.length || 0})</b>
                 ${selectedDeal.revisions?.length ? selectedDeal.revisions.map((rev) => html`<div key=${rev.id} class="fs-banner">
                   <div>
                     <b>v${rev.version} · ${rev.templateId}</b> <span class="fs-badge info">${rev.modelUsed}</span> <span class="fs-badge">${rev.tier}</span>

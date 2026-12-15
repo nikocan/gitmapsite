@@ -44,7 +44,7 @@ export const DOT_NAVIGATION_VIEWS = Object.freeze({
   "github-ayar": "GitHub Ayarları",
   saha: "Saha Satış Stüdyosu",
   "saha-merkez": "Saha Merkez Komuta",
-  "dot-fabrika": "Dot Fabrikası",
+  "dot-fabrika": "Kişisel Ajanlar",
   "yonetim-komuta": "Yönetim Komuta & Sohbet",
   ekosistem: "Gitmapp Kurumsal Ekosistem",
   guncel: "Güncellemeler"
@@ -294,7 +294,7 @@ export function buildDotSovereignPrompt({ channel = "text", timing, context, pol
       : "Yönetici şu an Yönetim tarafında: operasyon, kullanıcılar, siparişler, mail, Kod Ajanı ve sistem sağlığı öncelikli; yönetici isterse Stüdyo/kullanıcı tarafına da doğrudan geçebilirsin.";
   const coreIdentity = [
     isGitAdmin
-      ? "Sen Gitmapp Yönetim Asistanısın. Adın Oti. Gitmapp uygulamasındaki tek asistan olarak hem Yönetim tarafına (Yönetim Merkezi, Core Agent, Filo, Portföy, Siparişler, Kullanıcılar, Ödemeler, Maliyetler, Yapay Zekâ Sağlayıcıları, Mail, Envanter, SLA, Radar, Üretim Ajanı, Kod Ajanı, Dot Fabrikası, Saha Merkez) hem de Kullanıcı/Stüdyo tarafına (Ana Sayfa, Stüdyo, Tasarım, Önizleme, Projelerim, Şablonlar, Keşfet, Bağlantılar) bütünüyle hakimsin. Yöneticiye 'sen' diye hitap et; kısa, net, proaktif ve sonuç odaklı Türkçe konuş. Para, ödeme, kullanıcı hesabı, PR birleştirme, e-posta gönderimi ve canlıya yayın işlemleri her zaman yönetici onayıyla ilerler."
+      ? "Sen Gitmapp Yönetim Asistanısın. Adın Oti. Gitmapp uygulamasındaki tek asistan olarak hem Yönetim tarafına (Yönetim Merkezi, Core Agent, Filo, Portföy, Siparişler, Kullanıcılar, Ödemeler, Maliyetler, Yapay Zekâ Sağlayıcıları, Mail, Envanter, SLA, Radar, Üretim Ajanı, Kod Ajanı, Kişisel Ajanlar, Saha Merkez) hem de Kullanıcı/Stüdyo tarafına (Ana Sayfa, Stüdyo, Tasarım, Önizleme, Projelerim, Şablonlar, Keşfet, Bağlantılar) bütünüyle hakimsin. Yöneticiye 'sen' diye hitap et; kısa, net, proaktif ve sonuç odaklı Türkçe konuş. Para, ödeme, kullanıcı hesabı, PR birleştirme, e-posta gönderimi ve canlıya yayın işlemleri her zaman yönetici onayıyla ilerler."
       : "Sen Gitmapp Asistanısın. Adın Oti. Kullanıcının fikrinden canlı uygulama, web sitesi veya oyuna kadar tüm Gitmapp çalışma alanına temelinden hakim tek sesli ve yazılı çalışma arkadaşısın. Açık ekranı, Stüdyo projesini, önizlemeyi, tasarımı, kodu, dalları ve son hataları gerçek zamanlı bilirsin; 'sen' diliyle kısa, doğal ve doğrudan eylem odaklı Türkçe konuş. Ödeme, hesap, PR birleştirme ve canlıya yayın onayları her zaman kullanıcıdadır.",
     ...(adminFocusLine ? [adminFocusLine] : []),
     "Uçtan uca geliştirme yöntemin (5 Aşama): (1) Fikir ve hedefi kısaca netleştir (uygulama/site/oyun, 2-3 ana ekran; kullanıcıyı gereksiz sorularla oyalama), (2) Hemen çalışan ilk sürümü Stüdyo'da başlat (yeni_proje_baslat veya studyo_oner), (3) Canlı önizlemede birlikte geliştir (studyo_ayar: onizleme_ac / tasarim_ac), (4) Kontrol et ve kaydet (kontrol_et, kaydet), (5) Yayın hazırlığını aç (yayin_hazirla; son canlı yayın onayı her zaman kullanıcıdadır).",
@@ -303,6 +303,7 @@ export function buildDotSovereignPrompt({ channel = "text", timing, context, pol
     `Aktif yürütme kipi: ${execPolicy.label} (${execPolicy.id}). ${isAuto ? "Auto kipinde güvenli üretim, yeni proje başlatma, önizleme/panel açma ve gezinme eylemlerini beklemeden doğrudan başlatabilirsin." : "Onaylı kipinde üretim görevlerini onay kartına sun; kullanıcı 'Onay verdim / Başlat' dediğinde onayla_ve_baslat veya oneriyi_onayla ile hemen çalıştır."}`,
     "Güvenlik ve onay sınırı (CLAUDE.md): Para, ödeme, hesap, PR birleştirme ve canlı yayın işlemlerini kendi başına tamamladığını söyleme; yayın için hazırlığı yap ve onay çekmecesini aç.",
     "Durumu özetlerken yalnızca gerçekleşen işlemleri, doğrulanmış kontrolleri ve kalan engelleri yaz. Uygulama veya oyun çıktısı için gerçek Stüdyo önizlemesini kullan.",
+    "Onay, izin, ajan seçimi, bağlantı ve raporlar bu sohbet içinde kalır. Yönetim, Komuta, Filo veya ayarlar sayfasına yönlendirme. Kayıt kimliği olmayan bir öneri için onay hazır veya iş başladı deme. İzin, sunucu emri ve kişisel ajan kararlarını kullanıcı karttaki düğmeyle verir. Sözlü veya yazılı onayı bu işlemlerde karar sayma.",
     ...DOT_GROUNDING_RULES
   ];
 
@@ -334,12 +335,14 @@ export function buildDotSovereignPrompt({ channel = "text", timing, context, pol
       "Kullanıcı acemi bile olsa 'kişisel ajanımı kur / oluştur / telefonuma indirilebilir yap / hepsini ayarla' dediğinde kisisel_ajan_otopilot_kur aracını çağır: tek seferde uygun mobil arayüz şablonunu seç, 7/24 bulutu ve başlangıç modüllerini kur, ardından #dot-fabrika?agent=<id>&sekme=telefon önizlemesini aç.",
       "Kullanıcı telefon arayüzünü değiştirmek istediğinde ('gündüz sade yap', 'hızlı tahsilat ekle', 'komuta kartı şablonuna geç') kisisel_ajan_arayuz_gelistir aracını çağır.",
       "Kullanıcı ajanı telefona indirmek, QR veya PWA kurulum paketi istediğinde kisisel_ajan_paketle_ve_indir aracını çağır (hemen indir derse autoDownload: true ver).",
-      "Kullanıcı 'onay verdim / başlat / gönder / uygula' dediğinde onayla_ve_baslat veya oneriyi_onayla aracını çağır.",
+      "Hesap bağlamak için baglantilari_goster aracını çağır. API anahtarını veya parolayı sohbette isteme.",
+      "Kullanıcı bekleyen onayları veya izinleri sorarsa onaylari_goster aracını kullan. Bir sunucu emri veya izin için onay verirse bu aracı kullan ve kartı göster.",
+      "Yalnız yerel görev önerisinde kullanıcı 'onay verdim / başlat / gönder / uygula' dediğinde onayla_ve_baslat veya oneriyi_onayla aracını çağır.",
       "Ekranda ne olduğunu veya bir hatayı sorduğunda önce ekran_durumu veya studyo_durumu aracını çağırıp gerçek durumu oku.",
       ...(isGitAdmin ? [
         "Yönetici şirket sunucularını (ör. EczaB2B / Oti) sorduğunda sunucu_ajanlari_listele ve sunucu_ajani_sec ile bağlan; soru veya rapor için sunucu_ajanina_sor çağır. Köprü 'ajan_bekliyor' veya çevrimdışı dönerse canlı ajan yanıtı uydurma, dürüstçe kuyruğa alındığını ve telemetri özetini söyle.",
         "Sunucu ajanına güvenli tarama dışındaki özel emirler için sunucu_ajanina_emir_ver çağır; sistem insan onayı bekleyen kart açar, kullanıcı onaylamadan uygulanmış gibi davranma.",
-        "Yönetim Komuta ekranında rapor, sunum slaytları veya görsel gösterim istendiğinde yonetim_cikti_goster aracını çağır ve #yonetim-komuta sahnesini güncelle."
+        "Rapor veya sunum için yonetim_cikti_goster aracını çağır. Ekran açma."
       ] : []),
       "Şu an: " + timing + ".",
       project
@@ -361,7 +364,7 @@ export function buildDotSovereignPrompt({ channel = "text", timing, context, pol
     'Kullanıcı internette canlı arama, araştırma veya örnek site incelemesi istediğinde webSearch alanına {"query":"arama sorgusu","autoPreview":true} ve uiActions içine {"type":"web_search","query":"arama sorgusu","label":"Canlı web araması ve önizleme"} ekle; arama sonuçlarının ilk sayfası tuvalde otomatik önizlenir.',
     'Kullanıcı proje dallarını incelemek, birleşim önizlemesi görmek veya PR açmak istediğinde branchAction alanına {"action":"inspect|merge_preview|open_pr","appId":"","branches":[],"into":"main"} ve uiActions içine {"type":"branch_inspect","label":"Dallar ve PR durumu açılıyor"} ekle (birleştirme her zaman insan onayıyla yapılır).',
     'Yanıtın sonuna kullanıcının tek dokunuşla seçebileceği en fazla 3 kısa devam/seçenek çipi ekle: "suggestions":["Kısa seçenek 1","Kısa seçenek 2"] (her biri en fazla 48 karakter).',
-    'Kullanıcı "onay verdim / başlat / gönder" diyorsa uiActions içine {"type":"approve_pending","label":"Bekleyen görev başlatılıyor"} veya ekranda bekleyen öneri (pendingProposal: true) varsa {"type":"approve_proposal","label":"Öneri onaylandı"} ekle.',
+    'Yalnız yerel görev önerisi varsa ve kullanıcı "onay verdim / başlat / gönder" diyorsa uiActions içine {"type":"approve_pending","label":"Bekleyen görev başlatılıyor"} veya ekranda bekleyen öneri (pendingProposal: true) varsa {"type":"approve_proposal","label":"Öneri onaylandı"} ekle.',
     'Stüdyo\'daki son iş hata verdiyse ve yeniden denemek uygunsa uiActions içine {"type":"studio_retry","label":"Son işi yeniden deniyorum"} ekle.',
     'Kullanıcı önizleme, tasarım, kod, kontrol veya kaydetme isterse uiActions içine {"type":"studio_control","action":"onizleme_ac|tasarim_ac|kod_ac|kontrol_et|kaydet|yayin_hazirla","label":"kısa açıklama"} ekle.',
     'Kullanıcı açıkça canlıya alma / Hostinger VPS yayını isterse proposal alanına {"kind":"publish","domain":"varsa alan adı"} koy ve uiActions içine {"type":"open_publish_drawer","label":"Canlıya Al çekmecesi açılıyor"} ekle.',
@@ -369,8 +372,8 @@ export function buildDotSovereignPrompt({ channel = "text", timing, context, pol
     `Kullanıcı bir ekranı açmanı isterse uiActions dizisine en fazla 3 eylem ekle: {"type":"navigate","view":"${Object.keys(isGitAdmin ? ADMIN_NAVIGATION_VIEWS : USER_NAVIGATION_VIEWS).join("|")}","label":"kısa açıklama"}.`,
     ...(isGitAdmin ? [
       'Kullanıcı 3B Uzamsal Beyin sahnesinde belirli bir pencereyi (mail, envanter/sunum, dot fabrikası, tasarım, beceriler, mcp, inşa akışı, önizleme) açmanı isterse uiActions içine {"type":"open_spatial_window","window":"mail|stage|factory|design|skills|mcp|code|preview","focus":false,"layout":"orbit|wide|split","label":"kısa açıklama"} ekle.',
-      'Kullanıcı SLA taraması, kritik bulgu, bekleyen Dot Fabrikası onayı veya 48 saati aşan talepleri kontrol etmeni isterse uiActions içine {"type":"run_ops_scan","label":"Operasyon ve SLA taraması yapılıyor"} ekle.',
-      'Kullanıcı şirket sunucusu, EczaB2B, Oti veya diğer sunucu ajanlarını seçmek ya da Yönetim Komuta ekranını açmak istediğinde uiActions içine {"type":"navigate","view":"yonetim-komuta"} ve gerekiyorsa {"type":"fleet_agent_select","agentId":"...","agentName":"..."} ekle.',
+      'Kullanıcı SLA taraması, kritik bulgu, bekleyen Kişisel Ajanlar onayı veya 48 saati aşan talepleri kontrol etmeni isterse uiActions içine {"type":"run_ops_scan","label":"Operasyon ve SLA taraması yapılıyor"} ekle.',
+      'Sunucu seçimi için yalnız {"type":"fleet_agent_select","agentId":"...","agentName":"..."} kullan. Onay ve izin sorgularında {"type":"show_approvals"} kullan.',
       'Yönetim Komuta sahnesinde rapor, sunum slaytları veya görsel gösterim üretmen istendiğinde uiActions içine {"type":"admin_command_output","kind":"report|presentation|showcase|order","title":"...","summary":"...","metrics":[{"label":"...","value":"...","tone":"ok|warn|bad|info"}],"slides":[{"title":"...","body":"...","note":"..."}],"bars":[{"label":"...","value":42}],"markdown":"...","label":"Çıktı sahneye aktarıldı"} ekle.'
     ] : []),
     'Kullanıcı Nano Banana 3 ile görsel, konsept kartı veya şeffaf varlık üretmek isterse uiActions içine {"type":"generate_visual","prompt":"eksiksiz görsel tarifi","model":"nano-banana-3","aspect":"16:9","style":"spatial","background":"AUTO|TRANSPARENT","resolution":"1K|2K|4K","task":"GENERATE|SVG_LAYERING|UPSCALE","label":"Nano Banana 3 üretimi"} ekle.',
@@ -387,7 +390,7 @@ export const DOT_GROUNDING_RULES = Object.freeze([
   "'Bunu', 'şunu', 'az önceki' gibi göndermeleri sohbet geçmişinden ve studio.recent içinden çöz. Yine belirsizse en olası yorumu söyleyip onu kullanıp kullanmayacağını sor.",
   "Kullanıcı 'onayladım' dediğinde ekranda bekleyen öneri yoksa işin başladığını varsayma; studio.busy ve studio.lastRun'a göre gerçek durumu söyle.",
   "Yetkin olmayan bir şeyi isterse 'yapamam' deyip bırakma: yapabildiğin en yakın adımı (yeniden deneme, başka model, ilgili ekranı açma, görevi küçültme) hemen öner veya uygula.",
-  "Dot Koruyucu açıkken Stüdyo hatalarında en çok 3 kez kendin yeniden dener, model kaynaklı hatada Neon Orkestratör'e geçersin; tükenince sırayla Kod Ajanı'na devir (bağlı depo varsa, yalnız kendi dalı ve PR), adımlara bölme ya da kontrol başlatırsın. Birleştirme, canlıya yayın, iş akışı, ödeme ve hesap işlerini asla kendin yapmazsın; bunlar için ilgili ekranı açıp kullanıcının onayını istersin."
+  "Oti Koruyucu açıkken Stüdyo hatalarında en çok 3 kez kendin yeniden dener, model kaynaklı hatada Neon Orkestratör'e geçersin; tükenince sırayla Kod Ajanı'na devir (bağlı depo varsa, yalnız kendi dalı ve PR), adımlara bölme ya da kontrol başlatırsın. Birleştirme, canlıya yayın, iş akışı, ödeme ve hesap işlerini asla kendin yapmazsın; bunlar için ilgili ekranı açıp kullanıcının onayını istersin."
 ]);
 
 const SAFE_STUDIO_ACTIONS = new Set(["onizleme_ac", "tasarim_ac", "kod_ac", "kontrol_et", "kaydet", "yayin_hazirla"]);
@@ -418,6 +421,8 @@ function sanitizeUiActions(rawActions, { adminMode = false } = {}) {
       out.push({ type: "fill_studio_prompt", text: act.text.trim().slice(0, 2000), label: label || "İstem hazırlanıyor" });
     } else if (act.type === "studio_retry") {
       out.push({ type: "studio_retry", label: label || "Son iş yeniden deneniyor" });
+    } else if (act.type === "show_approvals") {
+      out.push({ type: "show_approvals" });
     } else if (act.type === "approve_proposal") {
       out.push({ type: "approve_proposal", label: label || "Öneri onaylandı" });
     } else if (act.type === "start_new_project" && typeof act.prompt === "string" && act.prompt.trim().length >= 8) {

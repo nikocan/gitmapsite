@@ -202,7 +202,7 @@
       }, [deckCards.length]);
 
       const spawnFromBlueprint = async (bp) => {
-        if (!auth?.user) { openAuth("Kendi Dot asistanını üretmek için giriş yap."); return; }
+        if (!auth?.user) { openAuth("Kendi Oti asistanını üretmek için giriş yap."); return; }
         setBusy(bp.id);
         try {
           const r = await api("POST", "/api/dot-factory/agents", { blueprintId: bp.id });
@@ -372,7 +372,7 @@
           onSpeak=${(cmd) => speak(cmd)}/>`;
       }
 
-      return html`<section class="df-wrap am3-root" aria-label="Kişisel Ajan Stüdyosu ve Dot Fabrikası">
+      return html`<section class="df-wrap am3-root" aria-label="Kişisel Ajan Stüdyosu ve Oti Fabrikası">
         <header class="df-hero">
           <div>
             <h1>Asistanlarım</h1>
@@ -554,7 +554,7 @@
           </div>
 
           <details class="am3-panel">
-            <summary style=${{ cursor: "pointer", fontWeight: 700 }}>Klasik 1-Tık Dot Şablonları (${catalog?.blueprints?.length || 6})</summary>
+            <summary style=${{ cursor: "pointer", fontWeight: 700 }}>Klasik 1-Tık Oti Şablonları (${catalog?.blueprints?.length || 6})</summary>
             <div class="df-grid3" style=${{ marginTop: "12px" }}>
               ${(catalog?.blueprints || []).map((bp) => html`<article key=${bp.id} class="df-card">
                 <div style=${{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
@@ -562,7 +562,7 @@
                   <span class="fs-badge info">${bp.category.toUpperCase()}</span>
                 </div>
                 <p>${bp.summary}</p>
-                <button type="button" class="fs-btn primary sm" disabled=${busy === bp.id} onClick=${() => spawnFromBlueprint(bp)}>Bu Dot’u Üret</button>
+                <button type="button" class="fs-btn primary sm" disabled=${busy === bp.id} onClick=${() => spawnFromBlueprint(bp)}>Bu ajanı oluştur</button>
               </article>`)}
             </div>
           </details>
@@ -686,7 +686,7 @@
         <header class="df-hero">
           <div>
             <span class="fs-badge ok">Global AI Operating System · TR / EN Kurumsal Site Hazır</span>
-            <h1>Gitmapp Kişisel Ajan & Dot Ekosistemi</h1>
+            <h1>Gitmapp Kişisel Ajan & Oti Ekosistemi</h1>
             <p>Kendi kendine modül kuran, kendini veri kayıpsız büyüten kişisel/kurumsal ajanlar + Nano Banana kimlik stüdyosu + 10 kişilik iPad Saha Satış ve Yerinde QR Fatura altyapısı tek çatıda.</p>
             <div class="fs-actions">
               <button type="button" class="fs-btn primary" onClick=${() => nav("dot-fabrika")}><${Icon} n="sparkles" s=${15}/> Kişisel Ajanını Kur</button>
@@ -719,7 +719,7 @@
           <b>Global Pazar İçin Teknik Mimari ve Güvenlik Katmanları</b>
           <div style=${{ display: "flex", flexDirection: "column", gap: "8px" }}>
             <div class="df-arch-layer"><b>1. 3B Ses & A2UI Katmanı</b><span>Sese tepkili 3B küre + 3B perspektif A2UI kart destesi ile bağlama göre beliren KPI, mail özeti, not, görsel ve onay kartları.</span></div>
-            <div class="df-arch-layer"><b>2. Dot Orkestratör & Öz-Evrim</b><span>Çoklu model yedekleme (failover), konuşmayla yeni modül şeması üretme ve veri kayıpsız additive sürüm yükseltme (v1 → v2 → v3).</span></div>
+            <div class="df-arch-layer"><b>2. Oti Orkestratör & Öz-Evrim</b><span>Çoklu model yedekleme (failover), konuşmayla yeni modül şeması üretme ve veri kayıpsız additive sürüm yükseltme (v1 → v2 → v3).</span></div>
             <div class="df-arch-layer"><b>3. Güvenlik & Onay Kalkanı</b><span>Rol ve hesap izolasyonu, pasif etmede anlık oturum düşürme, para/ödeme/dış mesaj/yayın için zorunlu İnsan Onayı ve PII maskeli denetim izi.</span></div>
             <div class="df-arch-layer"><b>4. Saha & Ticari Çekirdek</b><span>Sıfır dış bağımlılıklı ISO/IEC 18004 QR SVG üretici, Stripe + FAST/Havale iki aşamalı tahsilat, sıralı UBL-TR hazır faturalandırma ve Sipariş/Portföy senkronu.</span></div>
           </div>

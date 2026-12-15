@@ -151,7 +151,7 @@
       </form>`;
     }
 
-    function Card({ tool, auth, services, models, health, openAuth, refresh, onOAuth, onDrive, onManage, onUse }) {
+    function Card({ tool, auth, services, models, health, openAuth, refresh, onOAuth, onDrive, onManage, onUse, inline = false }) {
       const [busy, setBusy] = useState(false);
       const [error, setError] = useState("");
       const oauthLock = useRef(false);
@@ -224,7 +224,7 @@
             : html`<div class="gm-tool-actions">
               ${awaiting && service?.method === "oauth" && html`<button type="button" class="btn s" disabled=${busy} onClick=${authorize}>${busy ? "Hazırlanıyor…" : provider.name + " ile yetkilendir"} <${Icon} n="external" s=${14}/></button>`}
               ${hasAccount && canUse && html`<button type="button" class="btn s" onClick=${() => onUse(id)}>Stüdyo’da aç</button>`}
-              ${(service || loadError) && !awaiting && html`<button type="button" class="btn g s" onClick=${() => onManage(id)}>${id === "openai" ? "API anahtarlarım" : "Bağlantıyı yönet"}</button>`}
+              ${(service || loadError) && !awaiting && html`<button type="button" class="btn g s" onClick=${() => onManage(id)}>${inline ? "Durumu yenile" : id === "openai" ? "API anahtarlarım" : "Bağlantıyı yönet"}</button>`}
               ${(loadError || service && ["error", "unknown", "rate_limited"].includes(service.status)) && html`<button type="button" class="btn g s" disabled=${services?.loading} onClick=${() => refresh(id, true)}>Yeniden kontrol et</button>`}
             </div>`}
           ${error && html`<p role="alert">${error}</p>`}
@@ -281,5 +281,15 @@
     return { Card, Timeline };
   }
 
-  root.GM_CONVERSATION_TOOLS = { localTurn, withoutCredentials, hasCredentials, pending, turns, create };
+  // A request to inspect approvals is never permission to execute one.
+  function openInlineRequest(text) {
+    const input = fold(compact(text)).replace(/^oti[, ]+/, "").replace(/[.!?]+$/, "");
+    const match = /^(?:bekleyen )?(onaylar|izinler|baglantilar)(?:i|im|imi)?(?: ac| goster| kontrol et)?$/.exec(input);
+    if (!match) return false;
+    const detail = match[1] === "baglantilar" ? { connection: "list" } : { approvals: true };
+    root.dispatchEvent(new CustomEvent("gm:dot-open", { detail }));
+    return true;
+  }
+
+  root.GM_CONVERSATION_TOOLS = { openInlineRequest, localTurn, withoutCredentials, hasCredentials, pending, turns, create };
 })(typeof window === "undefined" ? globalThis : window);

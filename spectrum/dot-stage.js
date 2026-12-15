@@ -38,7 +38,7 @@
       const priorityLabel = notice.priority === "urgent" ? "Acil" : notice.priority === "important" ? "Önemli" : notice.kind === "daily" ? "Günlük Özet" : notice.kind === "reminder" ? "Hatırlatma" : "Bildirim";
       const cls = "gm-dot-float" + (notice.priority === "urgent" ? " is-urgent" : notice.priority === "important" ? " is-important" : "");
 
-      return html`<div class="gm-dot-float-wrap" role="region" aria-label="Dot 3B bildirimi">
+      return html`<div class="gm-dot-float-wrap" role="region" aria-label="Oti 3B bildirimi">
         <article class=${cls} aria-live="polite">
           <div class="gm-dot-float-top">
             <span class="gm-dot-float-pill"><${Icon} n=${notice.kind === "mail" ? "mail" : notice.kind === "reminder" ? "bell" : "sparkles"} s=${13}/> ${priorityLabel}</span>
@@ -49,10 +49,10 @@
           <p class="gm-dot-float-summary">${notice.summary}</p>
           <p class="gm-dot-float-ask">
             <${Icon} n="mic" s=${14}/>
-            <span>${voiceOpen ? "Dot bildirimi algıladı ve dinliyor: yanıtla, hatırlat ya da notlara kaydet diyebilirsin." : "Dot ne yapmak istediğini soruyor: yanıt yaz, hatırlat veya notlarına kaydet."}</span>
+            <span>${voiceOpen ? "Oti bildirimi algıladı ve dinliyor: yanıtla, hatırlat ya da notlara kaydet diyebilirsin." : "Oti ne yapmak istediğini soruyor: yanıt yaz, hatırlat veya notlarına kaydet."}</span>
           </p>
           <div class="gm-dot-float-actions">
-            <button type="button" class="btn s" onClick=${() => onTalk(notice)}><${Icon} n="headphones" s=${14}/> ${voiceOpen ? "Sesle yanıtla" : "Dot ile konuş"}</button>
+            <button type="button" class="btn s" onClick=${() => onTalk(notice)}><${Icon} n="headphones" s=${14}/> ${voiceOpen ? "Sesle yanıtla" : "Oti ile konuş"}</button>
             ${notice.kind === "mail" && html`<button type="button" class="btn g s" onClick=${() => onAction(notice, "reply_mail")}>Yanıt taslağı</button>`}
             <button type="button" class="btn g s" onClick=${() => onAction(notice, "save_note")}>Notlara kaydet</button>
             <button type="button" class="btn g s" onClick=${() => onAction(notice, "remind")}>Hatırlat</button>
@@ -199,7 +199,7 @@
       }, [open, tab, activeDeck?.slides?.length]);
 
       const isGitStage = BASE === "/api/admin/dot";
-      const personaName = isGitStage ? "Git" : "Dot";
+      const personaName = "Oti";
 
       const run = async (key, fn, okMsg = "") => {
         setBusy(key);
@@ -344,25 +344,25 @@
 
       if (!open) return null;
 
-      return html`<div class="gm-dot-stage-bg" role="dialog" aria-modal="true" aria-label=${isGitStage ? "Git Yönetim İnteraktif Sahnesi" : "Dot İnteraktif Sunum Sahnesi"} onClick=${onClose}>
+      return html`<div class="gm-dot-stage-bg" role="dialog" aria-modal="true" aria-label=${isGitStage ? "Oti Yönetim İnteraktif Sahnesi" : "Oti İnteraktif Sunum Sahnesi"} onClick=${onClose}>
         <section class="gm-dot-stage" ref=${stageRef} tabindex="-1" onClick=${e => e.stopPropagation()}>
           <header class="gm-dot-stage-head">
             <div class="gm-dot-stage-brand">
               <span class="gm-dot-mark" aria-hidden="true"><${Icon} n="sparkles" s=${18}/></span>
               <div>
-                <h2>${isGitStage ? "Git Yönetim Sahnesi" : "Dot Sahnesi"}</h2>
-                <small>${voiceStatus === "listening" ? `${personaName} seni dinliyor · ekrandakini sesle yönetebilirsin` : voiceStatus === "speaking" ? `${personaName} konuşuyor` : voiceStatus === "ready" ? "Sesli kontrol açık" : isGitStage ? "Gemini yönetim koordinasyonu, mail kutusu, notlar ve canlı envanter" : "İnteraktif sunum, mail kutusu, notlar ve canlı uygulama envanteri"}</small>
+                <h2>${isGitStage ? "Oti Yönetim Sahnesi" : "Oti Sahnesi"}</h2>
+                <small>${voiceStatus === "listening" ? `${personaName} seni dinliyor · ekrandakini sesle yönetebilirsin` : voiceStatus === "speaking" ? `${personaName} konuşuyor` : voiceStatus === "ready" ? "Sesli kontrol açık" : isGitStage ? "Oti yönetim koordinasyonu, mail kutusu, notlar ve canlı envanter" : "İnteraktif sunum, mail kutusu, notlar ve canlı uygulama envanteri"}</small>
               </div>
             </div>
             <div class="gm-dot-stage-head-acts">
               <button type="button" class="btn g s" disabled=${!!busy} onClick=${triggerDailyNotice}><${Icon} n="bell" s=${14}/> 3B Günlük Bildirim</button>
               <button type="button" class="btn g s" disabled=${!!busy} onClick=${() => generateDeck(deckTopic || "Canlı Çalışma Özeti")}><${Icon} n="layers" s=${14}/> Sunum Üret</button>
               <button type="button" class="btn s" onClick=${() => onOpenDot?.()}><${Icon} n="mic" s=${14}/> Sesle Devam Et</button>
-              <button type="button" class="btn g s" aria-label=${isGitStage ? "Git Yönetim Sahnesini kapat" : "Dot Sahnesini kapat"} onClick=${onClose}><${Icon} n="x" s=${16}/></button>
+              <button type="button" class="btn g s" aria-label=${isGitStage ? "Oti Yönetim Sahnesini kapat" : "Oti Sahnesini kapat"} onClick=${onClose}><${Icon} n="x" s=${16}/></button>
             </div>
           </header>
 
-          <nav class="gm-dot-stage-nav" role="tablist" aria-label=${isGitStage ? "Git Yönetim Sahnesi görünümleri" : "Dot Sahnesi görünümleri"}>
+          <nav class="gm-dot-stage-nav" role="tablist" aria-label=${isGitStage ? "Oti Yönetim Sahnesi görünümleri" : "Oti Sahnesi görünümleri"}>
             ${[
               ["ozet", "Genel Sunum", "sparkles", null],
               ["mail", "Mail Kutusu", "mail", counts.mailUrgent || counts.mailUnread || null, !!counts.mailUrgent],
@@ -499,7 +499,7 @@
                   <input class="in" aria-label="Alıcı e-posta adresi" required placeholder="alici@ornek.com" value=${composer.to} onInput=${e => setComposer(c => ({ ...c, to: e.target.value }))}/>
                   <input class="in" aria-label="E-posta konusu" required placeholder="Konu" value=${composer.subject} onInput=${e => setComposer(c => ({ ...c, subject: e.target.value }))}/>
                 </div>
-                <textarea class="in" aria-label="E-posta içeriği" rows="5" required placeholder="Yanıtını yaz veya Dot'a sesle yazdır…" value=${composer.body} onInput=${e => setComposer(c => ({ ...c, body: e.target.value }))}></textarea>
+                <textarea class="in" aria-label="E-posta içeriği" rows="5" required placeholder="Yanıtını yaz veya Oti’ye sesle yazdır…" value=${composer.body} onInput=${e => setComposer(c => ({ ...c, body: e.target.value }))}></textarea>
                 <div class="gm-dot-actions">
                   <button type="button" class="btn s" disabled=${!!busy} onClick=${() => approveAndSendDraft(composer)}><${Icon} n="send" s=${14}/> Onayla ve Gönder</button>
                   <button type="submit" class="btn g s" disabled=${!!busy}>Taslağı Kaydet</button>
@@ -592,7 +592,7 @@
                   ${(inventory?.reminders || []).length ? inventory.reminders.map(r => html`<div key=${r.id} class="gm-dot-card" style=${{ background: "var(--bg)" }}>
                     <header><b>${r.title}</b><span class=${"gm-dot-badge " + (r.state === "due" ? "urgent" : "ok")}>${r.state === "due" ? "Zamanı geldi" : "Planlı"}</span></header>
                     <small>${fmtDate.format(r.due)}</small>
-                  </div>`) : html`<p class="gm-dot-realtime-note">Henüz hatırlatma yok. Dot'a “yarın saat 10'da hatırlat” diyebilirsin.</p>`}
+                  </div>`) : html`<p class="gm-dot-realtime-note">Henüz hatırlatma yok. Oti’ye “yarın saat 10'da hatırlat” diyebilirsin.</p>`}
                 </div>
               </div>
             `}
@@ -626,7 +626,7 @@
                 </article>`)}
                 ${(inventory?.documents?.presentations || []).map(pr => html`<article key=${pr.id} class="gm-dot-card">
                   <header><h3>${pr.title}</h3><span class="gm-dot-badge important">${pr.slideCount} slayt</span></header>
-                  <p>${pr.subtitle || "Dot interaktif sunumu"}</p>
+                  <p>${pr.subtitle || "Oti interaktif sunumu"}</p>
                   <button type="button" class="btn g s" onClick=${() => { const found = presentations.find(x => x.id === pr.id); if (found) { setActiveDeck(found); setSlideIndex(0); setTab("sunum"); } }}>Sunumu aç</button>
                 </article>`)}
               </div>`}
@@ -684,7 +684,7 @@
             ${tab === "sunum" && html`
               <div class="gm-dot-mail-bar">
                 <input class="in" style=${{ flex: "1 1 240px" }} aria-label="Sunum konusu" placeholder="Ör. Haftalık ürün, mail ve PR sunumu hazırla…" value=${deckTopic} onInput=${e => setDeckTopic(e.target.value)}/>
-                <button type="button" class="btn s" disabled=${!!busy} onClick=${() => generateDeck(deckTopic)}>${busy === "deck" ? "Hazırlanıyor…" : "Dot ile Sunum Üret"}</button>
+                <button type="button" class="btn s" disabled=${!!busy} onClick=${() => generateDeck(deckTopic)}>${busy === "deck" ? "Hazırlanıyor…" : "Oti ile Sunum Üret"}</button>
                 ${presentations.length > 0 && html`<select class="in" aria-label="Kayıtlı sunum seç" value=${activeDeck?.id || ""} onChange=${e => { const f = presentations.find(x => x.id === e.target.value); if (f) { setActiveDeck(f); setSlideIndex(0); } }}>
                   ${presentations.map(p => html`<option key=${p.id} value=${p.id}>${p.title}</option>`)}
                 </select>`}
@@ -719,7 +719,7 @@
                 </article>`;
               })() : html`<div class="gm-dot-card">
                 <h3>Anında İnteraktif Sunum</h3>
-                <p>Dot, uygulamadaki tüm projeler, web sayfaları, belgeler, PR’lar, bağlantılar, beceriler ve maillerden tek tıkla veya sesli komutla slayt sunumu oluşturur.</p>
+                <p>Oti, uygulamadaki tüm projeler, web sayfaları, belgeler, PR’lar, bağlantılar, beceriler ve maillerden tek tıkla veya sesli komutla slayt sunumu oluşturur.</p>
                 <div class="gm-dot-actions"><button type="button" class="btn s" disabled=${!!busy} onClick=${() => generateDeck("Gitmapp Canlı Özet")}>İlk Sunumu Oluştur</button></div>
               </div>`}
             `}

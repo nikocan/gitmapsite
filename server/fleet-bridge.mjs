@@ -891,6 +891,11 @@ export function registerFleetBridge({
       return { ok: true, order: q("SELECT * FROM fleet_agent_orders WHERE id=?").get(ord.id) };
     }
 
+    need(!a.revoked, 409, "Sunucu bağlantısı iptal edildi.");
+    // Claim before awaiting the bridge so two open tabs cannot dispatch the same order.
+    const claimed = q("UPDATE fleet_agent_orders SET status='gonderiliyor', approved_by=?, updated=? WHERE id=? AND status='onay_bekliyor'")
+      .run(by, stamp, ord.id);
+    need(claimed.changes === 1, 409, "Bu emir zaten karara bağlanmış.");
     let finalStatus = "onaylandi_kuyrukta";
     let resultText = "Yönetici onayladı; uzak sunucu ajanının bir sonraki çekiminde çalıştırılacak.";
     if (a.bridge_url && a.bridge_mode !== "poll") {
