@@ -1719,7 +1719,7 @@ function deployProfile(repo,pkg){
 <script src="spectrum/studio-delivery.js?v=8.16.0"></script>
 <script src="spectrum/seven-studio.js?v=9.2.0"></script>
 <script src="spectrum/seven-catalog.js?v=9.0.2"></script>
-<script src="spectrum/seven-pages.js?v=9.2.0"></script>
+<script src="spectrum/seven-pages.js?v=9.2.2"></script>
 <script>
 function App(){
  useEffect(()=>watchClipboard(interactionPulse,".prompt-editor,.home-reference-composer,.cp-m,.cp-u,.studio-message,.studio-code-view"),[]);
@@ -3222,7 +3222,7 @@ function App(){
   <${DotHost} renderConnection=${id=>html`<${ConversationToolCard} key=${id} tool=${{kind:"service",id,mode:"setup"}} auth=${auth} models=${models} health=${health}
     services=${accountTools.services} refresh=${accountTools.refresh} openAuth=${openAuth}
     onOAuth=${(provider,path)=>accountTools.authorize(provider,path,null,false,"oti")}
-    onManage=${provider=>accountTools.refresh(provider,true)} onUse=${accountTools.use} inline=${true}/>`} key=${auth.user?.id||"guest"} user=${auth.user||null} isAdmin=${!!auth.user?.admin} workspaceMode=${mode} activeView=${view} chatOpen=${cp} ttsAvailable=${!!health?.tts} onSwitchMode=${switchMode} myApps=${myApps} openAuth=${openAuth} studio=${dotStudio} openCall=${()=>openDot()} onToggleTopMenu=${v=>setTopMenuOpen(Boolean(v))} onToggleRightPanel=${v=>{if(v===false){closeRightPanel();window.__gmStudio?.closePane?.()}else if(v===true)openMagicPanel({});else toggleUnifiedRightPanel()}} onSwitchAppearance=${next=>window.GitmappAppearance.setPreference(next)} onOpenMagicPanel=${openMagicPanel} onLiveStateChange=${setLiveAssistant}/>
+    onManage=${provider=>accountTools.refresh(provider,true)} onUse=${accountTools.use} inline=${true}/>`} key=${auth.user?.id||"guest"} user=${auth.user||null} isAdmin=${!!auth.user?.admin} workspaceMode=${mode} activeView=${view} chatOpen=${cp} ttsAvailable=${!!(health?.tts || health?.ttsWav)} onSwitchMode=${switchMode} myApps=${myApps} openAuth=${openAuth} studio=${dotStudio} openCall=${()=>openDot()} onToggleTopMenu=${v=>setTopMenuOpen(Boolean(v))} onToggleRightPanel=${v=>{if(v===false){closeRightPanel();window.__gmStudio?.closePane?.()}else if(v===true)openMagicPanel({});else toggleUnifiedRightPanel()}} onSwitchAppearance=${next=>window.GitmappAppearance.setPreference(next)} onOpenMagicPanel=${openMagicPanel} onLiveStateChange=${setLiveAssistant}/>
   <${Narrator} go=${navGo} view=${view}/>
   ${cur&&html`<${Detail} key=${cur.full_name} repo=${cur} initialTab=${radarTab} close=${()=>{setCur(null);setRadarTab("genel")}} sec=${mode==="admin"?radarScan(cur,secs[cur.full_name]):secs[cur.full_name]} setSec=${setSec} saved=${!!saved[cur.full_name]} toggleSave=${toggleSave} builds=${builds} addBuild=${addBuild} toast=${toast} present=${r=>{setDeck(r)}} onWant=${mode==="musteri"?(r=>{setCur(null);goWizard(r)}):null}/>`}
   ${deck&&html`<${Deck} repos=${deck} secs=${secs} close=${()=>setDeck(null)}/>`}

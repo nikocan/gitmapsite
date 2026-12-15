@@ -1608,7 +1608,7 @@ const VOX={audio:null,ac:null,src:null,el:null,gen:0,controller:null,
    const ctl=new AbortController();this.controller=ctl;const {signal}=ctl;
    let url,audio;
    try{
-    const tk=TOK.get();const r=await fetch(API+"/api/ai/tts",{method:"POST",signal,headers:{"Content-Type":"application/json",...(tk?{Authorization:"Bearer "+tk}:{})},body:JSON.stringify({text:clean.slice(0,1200),voice:GS.ttsCloudVoice||DEFAULT_ASSISTANT_VOICE,provider:window.__gmConversation?.getContext?.()?.provider||"gitmapp"})});
+    const tk=TOK.get();const r=await fetch(API+"/api/ai/tts",{method:"POST",signal,headers:{"Content-Type":"application/json",...(tk?{Authorization:"Bearer "+tk}:{})},body:JSON.stringify({text:clean.slice(0,1200),acceptWav:true,voice:GS.ttsCloudVoice||DEFAULT_ASSISTANT_VOICE,provider:window.__gmConversation?.getContext?.()?.provider||"gitmapp"})});
     if(!r.ok){const data=await r.json().catch(()=>({}));cloudErr=r.status===429||/429/.test(data.error||"")?"Doğal ses kullanım sınırına ulaşıldı.":"Doğal ses üretilemedi."}
     else{
      const blob=await r.blob();if(signal.aborted)return;
