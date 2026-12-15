@@ -34,8 +34,10 @@
   }
   root.GM_IMAGE_WORKSPACE = function createImageWorkspace({ React, Icon }) {
     const h = React.createElement;
+    const ScreenEditor = root.GM_REFERENCE_SCREEN.editor(React);
     const { useEffect, useRef, useState } = React;
     return function ImageWorkspace({ projectKey, images = [], initialImage, onSave, onGenerate, onDesign, loadRemote, toast, controllerRef, onDirtyChange }) {
+      const [screenEdit,setScreenEdit] = useState(false);
       const [designKind, setDesignKind] = useState("app");
       const [frames, setFrames] = useState([]), [position, setPosition] = useState(0);
       const [original, setOriginal] = useState(null), [saved, setSaved] = useState(null), [name, setName] = useState("Görsel");
@@ -64,7 +66,7 @@
       useEffect(() => { alive.current = true; return () => { alive.current = false; ticket.current++; incoming.current = null; }; }, []);
       useEffect(() => {
         if (scope.current === projectKey) return;
-        scope.current = projectKey; ticket.current++; incoming.current = null;
+        setScreenEdit(false); scope.current = projectKey; ticket.current++; incoming.current = null;
         // The parent's navigation guard already approved this scope change. Reset
         // the synchronous guard before the initial-image effect runs below.
         state.current = { current: null, original: null, saved: null, dirty: false, busy: "", name: "Görsel", position: 0, frames: [], light: 100, contrast: 100 };
@@ -88,7 +90,7 @@
         const beforeUnload = e => { if (state.current.dirty) { e.preventDefault(); e.returnValue = ""; } };
         addEventListener("beforeunload", beforeUnload); return () => removeEventListener("beforeunload", beforeUnload);
       }, []);
-      function resetControls() { setSelection(null); setLight(100); setContrast(100); setCompare(false); }
+      function resetControls() { setScreenEdit(false); setSelection(null); setLight(100); setContrast(100); setCompare(false); }
       function commit(next) {
         const keep = state.current.frames.slice(0, state.current.position + 1).slice(-7);
         setFrames([...keep, next]); setPosition(keep.length); resetControls();
@@ -136,12 +138,12 @@
         } catch (err) { if (id === ticket.current && ownScope === scope.current && alive.current) setError(err.message); }
         finally { if (id === ticket.current && ownScope === scope.current && alive.current) { state.current.busy = ""; setBusy(""); } }
       }
-      async function edit(label, draw) {
+      async function edit(label, draw, isolated = current?.isolated) {
         if (!current || busy) return;
         const id = ++ticket.current; setBusy(label); setError("");
         try {
           const img = await loadPicture(current.url), out = draw(img);
-          const frame = { url: out.toDataURL("image/png"), w: out.width, h: out.height, label };
+          const frame = { url: out.toDataURL("image/png"), w: out.width, h: out.height, label, isolated };
           if (id === ticket.current && alive.current) commit(frame);
         } catch (err) { if (id === ticket.current) setError(err.message || "Düzenleme uygulanamadı."); }
         finally { if (id === ticket.current && alive.current) setBusy(""); }
@@ -236,7 +238,9 @@
           if (!active()) return;
           if (!blob) throw new Error("Referans hazırlanamadı. Daha küçük bir alan seç.");
           const file = new File([blob], "Atölye.png", { type:blob.type });
-          await onDesign({ file, action, kind:designKind, projectKey:key });
+          const isolated = !!current.isolated || (area.h > area.w * 1.6 && area.h < area.w * 2.7);
+          const colors = isolated ? root.GM_REFERENCE_SCREEN.measure(out.getContext("2d").getImageData(0,0,area.w,area.h)) : "";
+          await onDesign({ file, action, kind:designKind, projectKey:key, colors });
         } catch (err) { if (active()) setError(err.message || "Görsel işlenemedi."); }
         finally { if (active()) { state.current.busy = ""; setBusy(""); } }
       }
@@ -258,9 +262,18 @@
         h("input", { ref: input, type: "file", hidden: true, accept: "image/png,image/jpeg,image/webp,image/gif", "aria-label": "Görsel yükle", onChange: e => { const file = e.target.files[0]; e.target.value = ""; upload(file); } }),
         h("header", { className: "iw-heading" }, h("div", null, h("strong", null, "Görsel Atölyesi"), current && h("span", null, current.w + " × " + current.h + " · " + (dirty ? "Kaydedilmemiş düzenleme" : "Hazır"))),
           current && button("Yükle", () => input.current.click(), { icon: "upload", disabled: !!busy }), onGenerate && button("Yeni görsel", () => { if (canLeave()) onGenerate(); }, { icon: "sparkles", disabled: !!busy })),
+        screenEdit && current && h(ScreenEditor, {
+          frame:current, region:usableSelection?selection:{x:0,y:0,w:current.w,h:current.h},
+          onCancel:()=>setScreenEdit(false),
+          onApply:points=>{
+            setScreenEdit(false);
+            edit("Perspektif düzeltildi", img=>root.GM_REFERENCE_SCREEN.straighten(adjustedCanvas(img),points),true);
+          }
+        }),
         error && h("p", { className: "iw-error", role: "alert" }, error),
         imageList.length > 0 && h("div", { className: "iw-assets", "aria-label": "Proje görselleri" }, imageList.map((item, i) => h("button", { key: item.id || i, type: "button", onClick: () => openImage(item), disabled: !!busy, title: item.name || "Görsel", "aria-label": (item.name || "Görsel " + (i + 1)) + " düzenle" }, h("img", { src: item.thumb || item.url, alt: "", loading: "lazy" }), h("span", null, item.name || "Görsel")))),
         current && h("div", { className: "iw-toolbar", role: "toolbar", "aria-label": "Görsel araçları" },
+          button("Ekranı düzelt", ()=>setScreenEdit(true), { disabled:!!busy||compare||current.w<10||current.h<10, title:"Eğik ekranın dört köşesini işaretle" }),
           button("İyileştir", enhance, { icon:"sparkles", disabled:!!busy, title:"Keskinlik ve kontrastı iyileştir" }),
           current.w >= 3 * current.h && h("label", { className:"iw-ratio" }, "Üçlü görsel",
             h("select", { value:"", disabled:!!busy, "aria-label":"Üçlü görselden bölüm seç", onChange:e=>{

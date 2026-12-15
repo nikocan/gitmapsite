@@ -68,6 +68,7 @@ function hookRuntime() {
     }
   };
   const React = {
+    Fragment: "fragment",
     useState(initial) {
       const runner = current, index = runner.index++;
       const slot = runner.slots[index] ||= { value: typeof initial === "function" ? initial() : initial };
@@ -115,7 +116,7 @@ const deferred = () => {
   return { promise, resolve, reject };
 };
 
-function panelApp(t, { holdSaves = false, holdSpeech = false, providers = { geminiLive: true, openaiRealtime: false },
+function panelApp(t, { multiVoice = true, holdSaves = false, holdSpeech = false, providers = { geminiLive: true, openaiRealtime: false },
   deviceVoice = false, quota = null, apiOverride = null, geminiError = null, holdGeminiReady = false, holdPeerReady = false, microphoneError = null, microphoneResult = null } = {}) {
   let token = "member-session-one", clock = 0, nextTimer = 1, panelAlive = true, disposed = false, speechStops = 0;
   const timers = new Map(), calls = [], sessions = [], peers = [], streams = [], recognizers = [], speeches = [], storage = new Map();
@@ -278,7 +279,7 @@ function panelApp(t, { holdSaves = false, holdSpeech = false, providers = { gemi
     throw Error("Unexpected API: " + method + " " + path);
   };
   const { React, mount } = hookRuntime();
-  const { DotHost } = global.GitmappDot({ React, html: virtualHtml, Icon: noop, api, Questions: noop,
+  const { DotHost } = global.GitmappDot({ multiVoice, React, html: virtualHtml, Icon: noop, api, Questions: noop,
     device: { notifySupported: () => false }, getToken: () => token });
   const hostProps = {
     user: { id: "member-one" }, isAdmin: false, activeView: "ana", geminiLiveReady: true,
@@ -770,4 +771,23 @@ test("DotPanel paused session identity never crosses an account token change", a
   const current = voiceRequests(app)[1];
   assert.notEqual(current.body.voiceSessionId, previous.body.voiceSessionId);
   assert.equal(current.token, "new-account-token");
+});
+
+test("Oti ignores saved voice preferences, hides provider choices and starts only Realtime", async t => {
+  const app = panelApp(t, { multiVoice: false, providers: { geminiLive: true, openaiRealtime: true } });
+  await app.settle();
+  assert.equal(elements(app.view.tree).some(n => n.props["aria-label"] === "Ses bağlantısı"), false);
+  assert.equal(voiceRequests(app).length, 0);
+  await app.pressStart();
+  assert.deepEqual(voiceRequests(app).map(r => r.path), ["/api/dot/voice"]);
+  assert.equal(app.sessions.length, 0);
+});
+
+test("Oti stays in text when Realtime is unavailable, even with Gemini and device speech", async t => {
+  const app = panelApp(t, { multiVoice:false, deviceVoice:true, providers:{ geminiLive:true, openaiRealtime:false } });
+  await app.pressStart();
+  assert.equal(voiceRequests(app).length, 0);
+  assert.equal(app.recognizers.length, 0);
+  assert.match(content(app.view.tree), /Yazarak devam et/);
+  assert.doesNotMatch(content(app.view.tree), /Cihazın sesli modunu seç|Gemini Live/);
 });

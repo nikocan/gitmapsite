@@ -1,6 +1,58 @@
 # Gitmapsite — Uygulama Dünyası
 
-## Ses sağlayıcısı seçimi ve doğru kota (v8.8.1)
+## Kişisel asistan ve Oti (v8.15.0)
+
+### Nerede
+
+`spectrum/assistant-chat.css` ortak sohbet görünümünü tanımlar. `spectrum/agent-phone-studio.js` kişisel asistan düzenleyicisi ile telefon önizlemesini, `server/personal-agent-mobile-app.mjs` telefonda açılan bağımsız uygulamayı yönetir. API kurulumunda ortak stil dosyasını da aynı depo yapısında bulundur.
+
+### Ne yapar
+
+Oti’de Diğer seçenekler menüsünden sohbet rengi seçilir. Kişisel asistanda ad, karşılama, kısayollar, renk ve görünüm telefon önizlemesinde düzenlenir. Oti'nin Akış düğmesi açık Stüdyo projesini gösterir. Kişisel asistanın Akış sekmesi kendi işlemlerine ayrılmıştır.
+
+Telefondaki kişisel asistanda tarayıcı konuşmayı yazıya çevirir. Sesli modda yalnızca asistanın döndürdüğü yanıt mevcut OpenAI ses hizmetine gönderilir. Bu işlem platformun ses kotasını kullanır. Eski Gemini oturum belirteci yolu kaldırıldı. Yazılı yanıtta ses istenmez. Ses çıkışı kullanılamazsa yazılı yanıt korunur. Elle seçilen yerel posta seslendirmesi cihazda kalır. Eski bir özel `TTS_BASE` varsa ses kapalı kalır. Standart adres `https://api.openai.com/v1` olmalı veya bu değişken kaldırılmalı. Tarayıcı ses tanıması ve otomatik oynatma izinleri cihaza göre değişebilir.
+
+### Testler
+
+- `node --test server/*.test.mjs` ve `node --test tools/release-check.test.mjs`
+- `python tools/acceptance/v7110-native-mobile-agent.py` yerel Playwright, Chromium ve Android Build Tools kullanır. `CHROMIUM`, `BROWSER_LIB` ve `ANDROID_BUILD_TOOLS` ile yerel yollar verilebilir. Ses ve e-posta örnek verilerle sınanır. Android APK imzası denetlenir. iOS çıktısı ana ekran için WebClip profilidir.
+- Yayın öncesi cihazda ses izni, uygulama içi küçültme, bekleyen yanıtta görüşmeyi bitirme, yenileme sonrası sohbet ve ödeme dönüşü kontrol edilmeli. Sistem arka plana aldığında mikrofonun çalışması garanti edilmez.
+
+## Oti, ChatGPT ve Gitmapp kredileri (v8.14.0)
+
+### Nerede
+
+Model seçimi `server/studio-gpt.mjs` içinde yapılır. `server/server.mjs` yönlendirme ve bakiye düşümünü, `server/payments.mjs` paketleri ve ödeme doğrulamasını yönetir. Oti görünümü `spectrum/dot.js` ve `spectrum/oti.css` içindedir.
+
+### Ne yapar
+
+Oti’de **Akış** açıkken geçerli çalışmanın işlem adımları sohbetle birlikte görünür. Görüşme sırasında simgeye küçültmek sesi kapatmaz. Kırmızı telefon görüşmeyi, diğer seçeneklerdeki **Oti’yi kapat** asistanı sonlandırır. Tarayıcı veya işletim sistemi arka plan sekmesini askıya alabilir.
+
+Yeni metin istekleri için sunucuda `OPENAI_API_KEY` tanımlanır. Eski `AI_KEY` yalnızca `AI_BASE=https://api.openai.com/v1` ise doğrudan OpenAI için kullanılır. Yerel test sunucuları sahte anahtar kullanır. Eski sağlayıcıların ayarları, kişisel anahtarları ve geçmiş kayıtları silinmez. OpenAI hesabında desteklenen GPT yoksa işlem durur. Fiyat listesini dışarıdan yenilemek için ayrıca `RATES_URL` gerekir.
+
+| Otomatik seçim | Hesapta varsa ilk tercih |
+| --- | --- |
+| Sohbet, planlama ve web sitesi üretimi | GPT-5.4 mini |
+| Uygulama üretimi | GPT-5.4 |
+| Oyun üretimi | GPT-5.5 |
+
+Elle seçilen model değiştirilmez. Otomatik seçim erişilebilir GPT modelleriyle sınırlıdır. Bu seçimler başlangıç tercihidir. Hesaba özel kalite, gecikme ve maliyet ölçümü gerekir. Eski sürümlere ait sağlayıcı açıklamaları aşağıda tarihçe olarak yer alır.
+
+### Kredi ve ödeme kararı
+
+Yeni hesap için tek seferlik varsayılan 5 kredi verilir. Yönetimde kaydedilmiş değer veya `SIGNUP_CREDITS` önceliklidir. Var olan bakiyeler korunur. Varsayılan tarifede hızlı üretim 1, dengeli üretim 3 kredidir. Kişisel bağlantıdan kendiliğinden Gitmapp kredisine geçilmez.
+
+[Lovable kredi yükleme akışı](https://docs.lovable.dev/introduction/credit-top-ups) ücretli planlara ek paket sunuyor. Gitmapp’te ilk satın alma için abonelik şartı koymadan mevcut tek seferlik paketler kullanılır. Paket toplamı, bonus, TL tutarı ve ödeme yöntemi onaydan önce gösterilir. Kart dönüşünde sunucu oturumu doğrular. Havale bildiriminden sonra yetkili onayı gerekir. Yükleme sonrası komutu kullanıcı yeniden gönderir. Harici ödeme sayfasına geçerken kaydedilmemiş dosya ekleri için yeniden seçim gerekebilir.
+
+Aylık abonelik ve otomatik yükleme bu sürümde kapalıdır. Bir abonelik tasarımında dönem fiyatı, dahil kredi, yenileme tarihi, devreden bakiye ve iptal tarihi ödeme öncesi bildirilmeli. [Stripe fatura olayları](https://docs.stripe.com/billing/subscriptions/webhooks) üzerinden ödenmiş fatura ve etkin üyelik doğrulanarak fatura başına bir kez kredi verilmeli. [Müşteri portalı](https://docs.stripe.com/customer-management) fatura geçmişi, ödeme yöntemi ve iptal için kullanılabilir. Başarısız yenileme, iade ve itirazlar ayrı kayıtlarla uzlaştırılmalı.
+
+### Testler
+
+`node --test server/studio-gpt.test.mjs server/copilot-routing.test.mjs server/payments.test.mjs server/studio-seven.test.mjs`
+
+Yayın öncesinde gerçek iPad Safari ve ana ekrana eklenmiş uygulamada ses, mikrofon izinleri, küçültme ve proje geçişi denenmeli. Ayrı bir test hesabında GPT erişimi, boş çıktı, kota ve kart sağlayıcısının test ortamında ödeme, iptal ve tekrar bildirimleri kontrol edilmeli.
+
+## Önceki ses sağlayıcısı seçimi ve kota (v8.8.1)
 
 **Nerede:** `server/dot-voice-quota.mjs`, `server/dot.mjs`, `spectrum/dot.js`, `spectrum/dot-live.js`, `spectrum/dot-aurora.css` ve `spectrum/seven-workspace.js`.
 
@@ -223,10 +275,10 @@ Kontrol için `node --test server/home-light.test.mjs` komutunu çalıştır. iP
 - **Ne yapar?** Dot artık "Yeni çalışma" (`#ana`) ekranındayken bile sesli veya yazılı komutla sıfırdan yeni uygulama/web sitesi/oyun başlatır (`yeni_proje_baslat`), eski Stüdyo oturum kilidi hatasını ortadan kaldırır, sayfa/proje değişimlerini ses bağlantısını kesmeden canlı izler, `⚡ Auto` kipinde güvenli geliştirme adımlarını anında yürütür, `✓ Onaylı` kipinde sesli "Onay verdim / Başlat" (`onayla_ve_baslat`) ile bekleyen görevi çalıştırır, 5 aşamalı proje çubuğu (Fikir → Üretim → Önizle → Kontrol → Yayın) ve gerçek Kod Ajanı hata nedeni sunar. Google Gemini'deki `gemini-decision-1` gibi sohbet dışı modeller filtrelenir ve 404 model hatasında sağlıklı modele otomatik geçilir.
 - **Testler.** `node --test server/dot-brain.test.mjs server/dot.test.mjs server/failover.test.mjs`, tüm sunucu testleri `node --test server/*.test.mjs` ve `node tools/rules-check.mjs`.
 
-## Saha Satış Stüdyosu & Saha Kontrol Merkezi (v7.12.0) · Dot Fabrikası ve Ekosistem
+## Saha Satış Stüdyosu & Saha Kontrol Merkezi (v8.10.0) · Dot Fabrikası ve Ekosistem
 
 - **Nerede?**
-  - **Saha Satış Stüdyosu & Kontrol Merkezi:** Sunucuda `server/field-sales.mjs`, 10 çevrimdışı iş akışı şablonu + görsel kütüphanesi + Dev aday/pilot modülü `server/field-sales-templates.mjs`, sıfır bağımlılıklı ISO/IEC 18004 QR SVG üretici `server/qr-svg.mjs`, kayıt noktası `server/server.mjs`; arayüzde `spectrum/field-sales.js`, `spectrum/field-sales.css` (`#saha` iPad Saha Stüdyosu, `#saha-merkez` Merkez Kontrol Merkezi ve ekip yöneticileri için `/api/field/team/*`).
+  - **Saha Satış Stüdyosu & Kontrol Merkezi:** Sunucuda `server/field-sales.mjs` (gerçek ekonomik AI artımlı taslak üretimi, Gemini 4 Live çift yönlü ses belirteci `/live-token` + `saha_taslak_guncelle`, herkese açık müşteri telefon demo QR `/api/field/demo/:token`, sürüm geri alma, sahadan işletme ekleme, Gitmapp Stüdyo proje aktarımı ve `knownDemoVersion` hafif canlı senkron), 10 çevrimdışı iş akışı şablonu + görsel kütüphanesi `server/field-sales-templates.mjs`, sıfır bağımlılıklı QR SVG üretici `server/qr-svg.mjs`, kayıt noktası `server/server.mjs`; arayüzde `spectrum/field-sales.js`, `spectrum/field-sales.css` (`#saha` özel kabuksuz tam-ekran iPad Stüdyosu, `#saha-merkez` Merkez Kontrol Merkezi ve ekip yöneticileri için `/api/field/team/*`).
   - **Dot Fabrikası & Zero-UI Motoru:** Sunucuda `server/dot-factory.mjs`, arayüzde `spectrum/dot-factory.js`, `spectrum/dot-factory.css` (`#dot-fabrika` ve `#ekosistem`).
   - **Global Kurumsal Tanıtım Sitesi ve Planlar:** Çift dilli (TR/EN) kurumsal vitrin `kurumsal/index.html`, görseller `brand/ecosystem/dot-ecosystem-hero.jpg` ve `brand/ecosystem/field-ipad-flow.jpg`, iş modeli ve entegrasyon belgeleri `docs/SAHA_OPERASYON_PLANI.md`, `docs/SAHA_SATIS_DEV_ENTEGRASYON.md` ve `docs/DOT_EKOSISTEM_MIMARISI.md`.
 - **Ne yapar?**
@@ -788,28 +840,6 @@ Hizmet başına uzman ajanları oluşturma, yetiştirme, görevlendirme ve çal�
 
 Görev kitapları `skills/core-playbooks.js` içindedir (İlk keşif, Güvenlik denetimi, Performans ve sağlık, Hata ayıklama, Bağımlılık bakımı, Dalda geliştirme). Testler: `node --test server/core-sites.test.mjs` (gerçek Python bağlayıcıyla uçtan uca) ve tarayıcıda `node tools/acceptance/v613.mjs`. Yerel hedefleri taramak yalnız testler için `CORE_ALLOW_LOCAL=1`.
 
-## Yapay zekâ sağlayıcıları ve maliyet
-
-**Önerilen yapılandırma (v5.72):** ana sağlayıcı Claude (Anthropic, doğrudan). `ANTHROPIC_API_KEY` tanımlıysa sunucu bir kez kendiliğinden bu yapılandırmaya geçer (önce anahtarı doğrular, önceki ayarları saklar; `AI_PROFILE_AUTO=0` ile kapatılır). Roller: Sonnet uygulama üretimi, Opus güçlü mod, Haiku plan/yapılacaklar/Asistan/Rehber; yedek sırası OpenRouter → OpenAI → Gemini. Anthropic isteklerinde sunucu yerel Messages API'yi kullanır (`server/anthropic.mjs`), çünkü OpenAI uyumlu katman istem önbelleğini desteklemez. Yönetim › Yapay zekâ sağlayıcıları sayfasındaki "Önerilen yapılandırma" kartından uygulanır, yenilenir ya da önceki ayarlara dönülür.
-
-**Maliyet:** API giderleri dolar olarak kaydedilir (giriş, önbellekten okunan, önbelleğe yazılan ve çıkış token'ları ayrı). Model fiyatları OpenRouter'ın herkese açık listesinden günde bir otomatik güncellenir (`AUTO_RATES=0` kapatır; panelden girilen tarife önceliklidir). Dolar/TL kuru günde iki kez otomatik alınır, panelden elle de girilebilir. Kokpit'te "Canlı · modeller ve harcama" bölümü anlık durumu gösterir.
-
-Eski düzende platform çağrıları `AI_BASE` / `AI_KEY` (Hostinger AI Router) üzerinden yapılırdı. `AI_BASE` OpenAI uyumlu herhangi bir uç nokta olabilir; örneğin doğrudan OpenRouter için `AI_BASE=https://openrouter.ai/api/v1`, `AI_KEY=sk-or-…` ve `AI_MODELS` içinde OpenRouter model adları (`anthropic/claude-sonnet-4.5,openai/gpt-5.2`).
-
-**Yedek sağlayıcı zinciri:** birincil sağlayıcı 402 (bakiye bitti), 403, 404 (model yok), 408, 429 ya da 5xx döndürürse istek sırayla aşağıdaki anahtarlı sağlayıcılara aynı ya da en yakın modelle gider. Tanımlanmayan sağlayıcı atlanır.
-
-| Değişken | Açıklama |
-| --- | --- |
-| `OPENROUTER_API_KEY` | OpenRouter anahtarı (tek anahtarla Claude, GPT, Gemini, DeepSeek, Qwen) |
-| `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`, `DEEPSEEK_API_KEY` | Doğrudan sağlayıcı anahtarları |
-| `AI_FALLBACKS` | Deneme sırası (varsayılan `hostinger,openrouter,anthropic,openai,gemini,deepseek`; ana sağlayıcı kendi yedeği olmaz) |
-| `HOSTINGER_AI_KEY` | Hostinger AI Router yedeği; tanımlı değilse sunucu dosyasındaki Hostinger `AI_KEY` kullanılır |
-| `PROMPT_CACHE` | `0` yapılırsa Claude istem önbelleği kapanır (varsayılan açık). Sistem istemi ve 12.000 karakterden büyük "Mevcut dosya" mesajı önbelleğe alınır |
-| `HELPER_MODEL` | Plan, yapılacaklar, Asistan ve Rehber gibi yardımcı çağrıların modeli. Boşsa platform listesindeki ilk hızlı model (ör. `gpt-5.4-mini`); `off` yazılırsa kullanıcının seçtiği model kullanılır. Asıl sayfa üretimi her zaman seçilen modelle yapılır |
-| `COPILOT_MODEL`, `VISION_MODEL` | Asistan ve görsel okuma için sabit model |
-
-`/api/health` yanıtındaki `aiFallbacks` alanı etkin yedekleri listeler. Yedek testleri: `node --test server/failover.test.mjs`.
-
 ## Stüdyo tasarım becerileri
 
 Stüdyo’da **Geliştir → Tasarım** bölümünde bir öğe seçin. Önerilen beceriye dokunun, isteğinizi yazın veya seçili öğenin istek alanına `@Mobil menüyü düzenle` girin. Önizlemeyi inceleyip **Seçime uygula** ile kabul edin. Giriş yapmış kullanıcılar önerilen tarifi düzenleyip **Beceri olarak kaydet** ile diğer projelerinde kullanabilir. **Ekle → Beceriler → Tasarım sahnesi** hazır ve kişisel tarifleri listeler.
@@ -888,7 +918,7 @@ Katalog ve önizleme dosyaları `catalog/sector-studio/` altında bulunur. Taray
 
 ### Asistan ve Stüdyo için kişisel model hesabı
 
-Asistan ve Stüdyo, bağlı tek Anthropic veya ChatGPT hesabının modelini kullanır. İkisi de bağlıysa kullanıcı sohbetin model seçicisinden hesabını seçer. Kişisel hesapla yapılan istekler Gitmapp kredisini tüketmez. Anthropic için kullanıcı Hesabım sayfasından kendi API anahtarını bağlar.
+Sohbet ve Stüdyo için Gitmapp kredisi, bağlı OpenAI API hesabı veya uygun ChatGPT hesabı seçilebilir. Kişisel bağlantı hata verirse yeni bir hesap seçmeden ücretli işlem tekrarlanmaz.
 
 `server/chatgpt-plan.mjs` ChatGPT plan iznini, şifreli oturum yenilemeyi ve Responses API akışını yönetir. Barındırılan kurulumda OpenAI tarafından **doğrudan plan kullanımına yetkilendirilmiş** bir OAuth istemcisi gerekir. Bu uygulama `client_secret_basic` kullanır. Kayıtlı dönüş adresi `${API_URL}/api/chatgpt/callback` olmalıdır. `CHATGPT_PLAN_CLIENT_ID` ve `CHATGPT_PLAN_CLIENT_SECRET` yalnızca sunucuda yapılandırılır. İstemci tanımlanana kadar bağlantı kapalı görünür. Kullanıcı Hesabım'dan bağlantıyı kaldırabilir, plan iznini ChatGPT ayarlarından yönetebilir.
 

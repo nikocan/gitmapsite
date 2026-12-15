@@ -483,7 +483,7 @@ test("v7.8.0: dot-live.js textParts, interrupted kuyruğu, onTurnComplete ve Aud
   }
 });
 
-test("server integration: Gemini Live token routes and Gemini TTS fallback work without OpenAI key", async (t) => {
+test("server integration: Gemini TTS is disabled, Oti cannot use Gemini Live when OpenAI is absent", async (t) => {
   const pcm = Buffer.from([12, 0, 24, 0, 36, 0, 48, 0]);
   const seen = [];
   const fakeGem = http.createServer(async (req, res) => {
@@ -547,19 +547,15 @@ test("server integration: Gemini Live token routes and Gemini TTS fallback work 
   const baseUrl = "http://127.0.0.1:" + port;
 
   const health = await (await fetch(baseUrl + "/api/health")).json();
-  assert.equal(health.tts, true);
-  assert.equal(health.geminiLive, true);
+  assert.equal(health.tts, false);
+  assert.equal(health.geminiLive, false);
 
   const ttsResp = await fetch(baseUrl + "/api/ai/tts", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ text: "Merhaba Dot.", voice: "nova" })
   });
-  assert.equal(ttsResp.status, 200);
-  assert.equal(ttsResp.headers.get("content-type"), "audio/wav");
-  assert.equal(ttsResp.headers.get("x-tts-provider"), "gemini");
-  const wavBytes = Buffer.from(await ttsResp.arrayBuffer());
-  assert.equal(wavBytes.subarray(0, 4).toString("ascii"), "RIFF");
+  assert.equal(ttsResp.status,503);
 
   const reg = async (email) => (await (await fetch(baseUrl + "/api/auth/register", {
     method: "POST",
@@ -580,19 +576,21 @@ test("server integration: Gemini Live token routes and Gemini TTS fallback work 
   const stateRes = await (await fetch(baseUrl + "/api/dot/state", {
     headers: { Authorization: "Bearer " + memberToken }
   })).json();
-  assert.equal(stateRes.voice, true);
-  assert.deepEqual(stateRes.voiceProviders, { geminiLive: true, openaiRealtime: false });
+  assert.equal(stateRes.voice, false);
+  assert.equal(stateRes.voiceEngine, null);
+  assert.deepEqual(stateRes.voiceProviders, { geminiLive: false, openaiRealtime: false });
+  assert.equal(stateRes.engine.label, "Oti");
+  assert.equal(stateRes.engine.provider, "openai");
 
   const liveTokRes = await fetch(baseUrl + "/api/dot/live-token", {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: "Bearer " + memberToken },
     body: JSON.stringify({ screen: "beceriler" })
   });
-  assert.equal(liveTokRes.status, 200);
+  assert.equal(liveTokRes.status, 503);
   const liveJson = await liveTokRes.json();
-  assert.equal(liveJson.provider, "gemini-live");
-  assert.equal(liveJson.token, "auth_tokens/live-srv-1");
-  assert.ok(liveJson.wsUrl.includes("BidiGenerateContentConstrained?access_token="));
+  assert.equal(liveJson.token, undefined);
+  assert.equal(liveJson.wsUrl, undefined);
 
   const forbiddenAdmin = await fetch(baseUrl + "/api/admin/dot/live-token", {
     method: "POST",

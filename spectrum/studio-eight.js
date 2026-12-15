@@ -149,7 +149,7 @@ function Features({go,onAssistant,begin,preview,onSelect}){
  </nav>`;
  const open=tab=>dispatchEvent(new CustomEvent("gm:magic-panel",{detail:{tab}}));
  const actions=[
-  ["chat","Sohbet","Dot ile fikrini netleştir.",onAssistant],
+  ["chat","Sohbet","Oti ile fikrini netleştir.",onAssistant],
   ["globe","Web","Kaynakları yan yana incele, görsel seç.",()=>open("web")],
   ["layout","Tasarım","Bir örnek seç, sahnede düzenle.",()=>go("magaza")],
   ["studioCode","Kod","Dosyaları ve değişiklikleri incele.",()=>open("code")],
@@ -167,7 +167,7 @@ const examples=[
  ["studioChat","Sohbet","Önce sayfayı tarif et.","Sohbette kime ulaşmak istediğini anlat. Önerilen taslağı incele, sonra aynı konuşmada başlığı veya sayfa akışını değiştir.","Lūmera için tek ürünlü bir bakım sitesi tasarla.","Serumu öne çıkaralım. Sayfanın başında ürün görseli, kısa bir açıklama ve inceleme düğmesi olsun."],
  ["studioDesign","Tasarım","Renkleri sahnede dene.","Bir şablon seç, metnini düzenle ve sonucu önizlemede gör. Lūmera için bir renk seç."],
  ["studioCode","Kod Ajanı","Değişiklikleri incele.","Yönetici yetkisi ve GitHub bağlantısıyla Kod Ajanı görevi ayrı bir dalda hazırlar. Değişiklik isteğini (PR) ve test sonuçlarını inceleyebilirsin.","Mobil görünümde ürün görselini başlığın altına taşı.","lumera / mobil-duzen"],
- ["mic","Dot","Ellerin doluyken de ilerle.","Dot’a yazarak soru sor veya desteklenen cihazlarda mikrofon izni verip konuş. Dot’tan uygulama içinde bir sayfayı açmasını iste.","Bağlantılar sayfasını aç.","Bağlantılar"],
+ ["mic","Oti","Yaz veya konuş.","Oti’den bir sayfayı açmasını iste. Yazarak devam edebilir veya mikrofon izni verip konuşabilirsin.","Bağlantılar sayfasını aç.","Bağlantılar"],
  ["plug","Bağlantılar","Erişim izinlerini yönet.","GitHub ve Google hizmetlerinin bağlantı durumunu incele. Google ile oturum açmak Gmail okuma izni vermez. İhtiyacın olan hizmet için ayrıca izin ver.","Google ile giriş","Gmail okuma izni"],
  ["globe","Web","Kaynakları karşılaştır.","Web panelinde ara, geniş ekranda iki sayfayı yan yana aç ve seçtiğin metni asistana sor. Kullanım iznin olan görselleri oturum açarak Depo’ya kaydet.","Ambalaj örnekleri","Renk araştırması"]
 ];
@@ -226,9 +226,9 @@ function Landing({enter,signIn,track}){
    </header>
    <section class="gm8-wrap gm8-hero" aria-labelledby="gm8-heading">
     <div class="gm8-copy">
-     <div class="gm8-kicker"><i></i> Gitmapp Studio 8.3</div>
+     <div class="gm8-kicker"><i></i> Gitmapp Studio</div>
      <h1 id="gm8-heading">Fikrini yaz.<br/><em>Ürüne dönüştür.</em></h1>
-     <p>Uygulamanı, web siteni veya oyununu Türkçe anlat. Dot ile birlikte tasarla, kodu incele ve hazır olduğunda yayınla.</p>
+     <p>Uygulamanı, web siteni veya oyununu Türkçe anlat. Oti ile birlikte tasarla, kodu incele ve hazır olduğunda yayınla.</p>
      <div class="gm8-actions">
       <button type="button" class="gm8-start" onClick=${enter}>Misafir olarak başla ${arrow}</button>
       <${Tour}/>
@@ -250,7 +250,7 @@ function Landing({enter,signIn,track}){
    <h2>Sık sorulanlar</h2>
    <div>
     <details><summary>Hesap açmadan başlayabilir miyim?</summary><p>Evet. Misafir olarak çalışma alanını açabilir ve örnekleri inceleyebilirsin. Projelerini hesabında saklamak ve hizmetleri bağlamak için giriş yap.</p></details>
-    <details><summary>Dot mikrofonumu ne zaman kullanır?</summary><p>Sesli görüşme için cihazında mikrofon izni gerekir. Yazılı sohbeti mikrofon kullanmadan sürdürebilirsin.</p></details>
+    <details><summary>Oti mikrofonumu ne zaman kullanır?</summary><p>Sesli görüşme için cihazında mikrofon izni gerekir. Yazılı sohbeti mikrofon kullanmadan sürdürebilirsin.</p></details>
     <details><summary>Projem ne zaman yayına girer?</summary><p>Önizlemeyi incele, yayın hedefini seç ve işlemi onayla. Hedefe göre bir hesap, bağlantı veya ek yetki gerekebilir.</p></details>
    </div>
   </section>

@@ -12,7 +12,7 @@ test("Copilot forwards each browser project and branch to the model", async t =>
   const contexts = JSON.parse(await readFile(new URL("../validation/asistan-tarayıcı.json", import.meta.url)));
   const received = [];
   const router = createServer(async (req, res) => {
-    if (req.url.endsWith("/models")) { res.writeHead(200, { "Content-Type": "application/json" }); return res.end(JSON.stringify({ data: [{ id: "test" }] })); }
+    if (req.url.endsWith("/models")) { res.writeHead(200, { "Content-Type": "application/json" }); return res.end(JSON.stringify({ data: [{ id: "gpt-5.4" }] })); }
     let raw = "";
     for await (const chunk of req) raw += chunk;
     received.push(JSON.parse(raw).messages);

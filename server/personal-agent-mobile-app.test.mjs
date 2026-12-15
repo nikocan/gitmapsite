@@ -21,7 +21,7 @@ function makeRes() {
   };
 }
 
-test("personal-agent-mobile-app: bağımsız Gemini uygulaması, imzalı APK/iOS paketi, Gmail eylem/swipe ve yetki izolasyonu", async () => {
+test("personal-agent-mobile-app: bağımsız Oti uygulaması, imzalı APK/iOS paketi, Gmail eylem/swipe ve yetki izolasyonu", async () => {
   const db = new DatabaseSync(":memory:");
   db.exec(`
     CREATE TABLE users(id TEXT PRIMARY KEY, email TEXT, name TEXT);
@@ -60,6 +60,11 @@ test("personal-agent-mobile-app: bağımsız Gemini uygulaması, imzalı APK/iOS
   );
   db.prepare("INSERT INTO dot_factory_approvals VALUES('AP_MOB1','U1','DA_MOB1','publish_preview','Web teklif sayfası yayını','{}','pending',NULL,datetime('now'))").run();
 
+  const postTurn = db.prepare("INSERT INTO dot_factory_turns(owner_id,agent_id,role,text) VALUES(?,?,?,?)");
+  postTurn.run("U1","DA_MOB1","user","Merhaba");
+  postTurn.run("U2","DA_MOB1","user","Başka kullanıcı");
+  postTurn.run("U1","DA_MOB2","user","Başka asistan");
+  postTurn.run("U1","DA_MOB1","dot","Sana nasıl yardım edebilirim?");
   const routes = new Map();
   const speakCalls = [];
   const kit = registerPersonalAgentMobileApp({
@@ -77,8 +82,10 @@ test("personal-agent-mobile-app: bağımsız Gemini uygulaması, imzalı APK/iOS
       return { reply: "3 acil aksiyon ve 1 bekleyen sözleşme mailin var.", a2ui: { badge: "Sesli Özet", title: "Günlük Özet", subtitle: "Hazır" } };
     },
     decideApprovalForAgent: async ({ approvalId, body }) => ({ ok: true, status: body.approve ? "approved" : "rejected", id: approvalId }),
-    geminiKeys: () => ["gem-test-key"],
-    fetchImpl: async () => new Response(JSON.stringify({ name: "auth_tokens/mob-live-1", expireTime: "2026-12-13T10:00:00Z" }), { status: 200 }),
+    replyAudio: async (user,text) => {
+      if (speakCalls.length > 1) throw new Error("private-provider-error");
+      return Buffer.from(user.id + " " + text);
+    },
   });
 
   const agentRow = db.prepare("SELECT * FROM dot_agents WHERE id='DA_MOB1'").get();
@@ -94,7 +101,7 @@ test("personal-agent-mobile-app: bağımsız Gemini uygulaması, imzalı APK/iOS
     req: { headers: {} }, user: null, params: { id: "DA_MOB1" }, url: new URL("https://api.gitmapp.com/api/dot-factory/mobile/DA_MOB1/home?t=sahte"),
   }), /403|yetki/);
 
-  // 2) Bağımsız Gemini Mobile HTML yüklenir (Gitmapp kabuğu yok)
+  // 2) Bağımsız Oti Mobile HTML yüklenir (Gitmapp kabuğu yok)
   const resApp = makeRes();
   await routes.get("GET /api/dot-factory/agents/:id/app")({
     req: { headers: {} }, res: resApp, user: null, params: { id: "DA_MOB1" },
@@ -104,6 +111,11 @@ test("personal-agent-mobile-app: bağımsız Gemini uygulaması, imzalı APK/iOS
   const html = resApp.state.body.toString("utf8");
   assert.ok(html.includes("Nova Asistan"));
   assert.ok(html.includes('data-theme="dark"'));
+  assert.ok(html.includes('data-palette="kuzey"'));
+  assert.ok(html.includes('data-template="orb-ses"'));
+  assert.ok(html.includes('id="paletteBtn"'));
+  assert.ok(html.includes('id="heroPulse"'));
+  assert.ok(html.includes("<linearGradient"), "Renkli degradeli SVG logo olmalı");
   assert.ok(!html.includes("StudioFlowStage"), "Gitmapp stüdyo bileşenleri olmamalı");
   assert.ok(!html.includes("seven-pages.js"), "Gitmapp betikleri yüklenmemeli");
 
@@ -143,27 +155,39 @@ test("personal-agent-mobile-app: bağımsız Gemini uygulaması, imzalı APK/iOS
   assert.equal(resCap.state.headers["content-type"], "application/zip");
   assert.ok(unpackZip(resCap.state.body).some((e) => e.name === "capacitor.config.json"));
 
-  // 4) APK cihaz belirteci (/mobile/:id/home, /speak, /live-token, Gmail eylem) ile çalışır
+  // 4) APK cihaz belirteci (/mobile/:id/home, /speak, Gmail eylem) ile çalışır
   const apkReqHdrs = { headers: { authorization: "Bearer " + apkConfig.deviceToken } };
   const home = await routes.get("GET /api/dot-factory/mobile/:id/home")({
     req: apkReqHdrs, user: null, params: { id: "DA_MOB1" }, url: new URL("https://api.gitmapp.com/api/dot-factory/mobile/DA_MOB1/home"),
   });
+  assert.deepEqual(home.turns, [
+    {id:1,role:"user",text:"Merhaba"}, {id:4,role:"dot",text:"Sana nasıl yardım edebilirim?"}
+  ]);
+  assert.ok(html.includes('data-oti-chat="phone"'));
+  assert.ok(html.includes('<textarea id="promptInput"'));
   assert.equal(home.mail.unreadCount, 1);
   assert.equal(home.mail.items[0].fromInitial, "A");
   assert.equal(home.mail.items[0].subject, "Q4 Sözleşme Onayı Acil");
   assert.equal(home.approvals.length, 1);
 
-  const liveTok = await routes.get("POST /api/dot-factory/mobile/:id/live-token")({
-    req: apkReqHdrs, user: null, params: { id: "DA_MOB1" }, url: new URL("https://api.gitmapp.com/api/dot-factory/mobile/DA_MOB1/live-token"), body: {},
-  });
-  assert.equal(liveTok.token, "auth_tokens/mob-live-1");
-
+  assert.equal(routes.has("POST /api/dot-factory/mobile/:id/live-token"),false);
   const spoken = await routes.get("POST /api/dot-factory/mobile/:id/speak")({
     req: apkReqHdrs, user: null, params: { id: "DA_MOB1" }, url: new URL("https://api.gitmapp.com/api/dot-factory/mobile/DA_MOB1/speak"),
-    body: { message: "Günü özetle", channel: "voice" },
+    body: { message: "Günü özetle", channel: "voice", audio:true },
   });
   assert.equal(spoken.ok, true);
   assert.equal(speakCalls.length, 1);
+
+  assert.equal(Buffer.from(spoken.audio,"base64").toString(),agentRow.owner_id+" "+spoken.reply);
+  for (const channel of ["voice","text"]) {
+    const fallback = await routes.get("POST /api/dot-factory/mobile/:id/speak")({
+      req: apkReqHdrs, user:null, params:{id:"DA_MOB1"}, url:new URL("https://api.gitmapp.com/api/dot-factory/mobile/DA_MOB1/speak"),
+      body:{message:"Bir kez daha",channel,audio:true}
+    });
+    assert.equal(fallback.reply,spoken.reply);
+    assert.equal(fallback.audio,undefined);
+    assert.ok(!JSON.stringify(fallback).includes("private-provider-error"));
+  }
 
   const sumMail = await routes.get("POST /api/dot-factory/mobile/:id/mail/:msgId/action")({
     req: apkReqHdrs, user: null, params: { id: "DA_MOB1", msgId: "MSG1" },

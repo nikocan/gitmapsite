@@ -173,7 +173,9 @@ test("Studio 7 responsive gallery and project handoff",{skip:!chrome&&!process.e
   assert.equal(await js("document.querySelectorAll('.studio-context-bar [aria-label^=Yakınlaştırma]').length"),0);
   // Keep the real split-pane geometry under CI, including the sidebar and a selected body.
   assert.equal(await js("document.querySelectorAll('.stage-tools .stage-devices button').length"),4);
-  await js("document.querySelector('#studio-tab-design').click()");
+  await js("document.querySelector('.studio-workspace-actions summary').click()");
+  await until("document.querySelector('.studio-workspace-actions details[open] button')");
+  await js("[...document.querySelectorAll('.studio-workspace-actions details[open] button')].find(b=>b.textContent.includes('Tasarımı düzenle')).click()");
   await until("document.querySelector('.ds-viewport iframe')?.contentWindow && document.querySelector('.ds-board')?.clientWidth>0");
   await js("document.querySelector('[aria-controls=scene-inspector]').click()");
   await until("document.querySelector('.ds-work.inspector-on')");
@@ -197,13 +199,33 @@ test("Studio 7 responsive gallery and project handoff",{skip:!chrome&&!process.e
   await js("document.querySelector('#studio-tab-preview').click()");
   await until("document.querySelector('#studio-tab-preview')?.getAttribute('aria-selected')==='true'");
   assert.deepEqual(errors,[]);
+  if(width===390||width===834){
+   // Exercise the actual Stüdyo → Oti bridge and prevent cross-project activity leaks.
+   await js(`window.qaFlowProject={title:"Akış testi",draftId:"qa-flow",appId:"qa-flow",html:"<!doctype html><html><body>Test</body></html>",msgs:[
+     {role:"assistant",content:"Hazır",log:{kind:"build",events:["preview"],running:false,activities:[
+      {id:"test:check",runId:"qa",seq:1,kind:"tool",status:"completed",text:"Dosya kontrol edildi"},
+      {id:"test:model-1",runId:"qa",seq:2,kind:"tool",status:"completed",text:"Gizli model ayrıntısı"}
+     ]}}
+   ]};dispatchEvent(new CustomEvent("gm:studio",{detail:qaFlowProject}))`);
+   await until("window.__gmStudio?.baslik==='Akış testi' && window.__gmStudio.readStudioFlow()?.steps.length===1");
+   await js("document.querySelector('.gm-live-trigger').click()");
+   await until("document.querySelector('.oti-flow-toggle')");
+   await js("document.querySelector('.oti-flow-toggle').click()");
+   await until("document.querySelector('.oti-flow')?.textContent.includes('Dosya kontrol edildi')");
+   assert.equal(await js("document.querySelector('.oti-flow').textContent.includes('Gizli model')"),false);
+   await js("dispatchEvent(new CustomEvent('gm:studio',{detail:{...qaFlowProject,appId:'qa-other',draftId:'qa-other',title:'Yeni proje',msgs:[]}}))");
+   await until("window.__gmStudio?.baslik==='Yeni proje'");
+   await js("document.querySelector('.gm-dot-mini-orb')?.click()");
+   await until("document.querySelector('.oti-flow')?.textContent.includes('Yeni proje')");
+   assert.equal(await js("document.querySelector('.oti-flow').textContent.includes('Dosya kontrol edildi')"),false);
+  }
   // The landing page can return before Studio initializes a project.
   await call("Page.navigate",{url:"http://127.0.0.1:"+web.address().port+"/?tabs="+width+"#ana"});
   await until("location.search==='?tabs="+width+"' && document.querySelector('.sv-next')");
-  for(const [title,screen] of [["Sohbet","chat"],["Tasarım","studio"],["Geliştir","studio"],["Tasarım","studio"]]){
+  for(const [title,screen] of [["Sohbet","chat"],["Geliştir","studio"],["Sohbet","chat"],["Geliştir","studio"]]){
    await js(`[...document.querySelectorAll('.gm-top-tab')].find(b=>b.textContent.trim()===${JSON.stringify(title)}).click()`);
    await until(`document.querySelector('.app')?.dataset.screen==='${screen}' && document.querySelector('.gm-top-tab.is-active')?.textContent.trim()===${JSON.stringify(title)}`);
-   if(title==="Tasarım")await until("document.querySelector('.spectrum-studio[data-view=design].workspace-open')");
+   assert.equal(await js("document.querySelectorAll('.gm-top-tab').length"),2);
    await wait(100);
    assert.deepEqual(errors,[]);
   }
@@ -212,15 +234,34 @@ test("Studio 7 responsive gallery and project handoff",{skip:!chrome&&!process.e
   await js("document.querySelector('.gm-live-trigger').click()");
   const voiceHistory="document.querySelector('.gm-dot-msg.assistant[data-channel=voice]')?.textContent.includes('Kaydedilmiş sesli asistan yanıtım.')";
   await until(voiceHistory);
+  assert.equal(await js("document.querySelector('.gm-dot-title-row h2').textContent"), "Oti");
+  assert.equal(await js("document.querySelectorAll('.gm-dot-voice-options,.gm-dot-composer-orb').length"),0);
   assert.equal(await js("document.querySelector('.gm-dot-msg.assistant[data-channel=voice]').dataset.live"),"false");
   assert.equal(await js("document.querySelectorAll('.gm-dot-msg.assistant[data-channel=voice] .night-voice').length"),1);
   assert.equal(await js("document.querySelectorAll('.gm-dot-msg.user[data-channel=voice]').length"),1);
   assert.equal(await js("document.querySelectorAll('.gm-dot-msg.assistant[data-channel=text]').length"),1);
+  await js("document.querySelector('.oti-flow-toggle').click()");
+  await until("document.querySelector('.oti-flow') && document.querySelector('.gm-dot-chat-col').clientWidth>200");
+  assert.ok(await js("document.querySelector('.gm-dot-log').clientHeight>75 && document.querySelector('.oti-flow').getBoundingClientRect().right<=innerWidth+1"));
+  assert.ok(await js(voiceHistory));
+  await js("document.querySelector('.oti-flow-toggle').click()");
+  await until("!document.querySelector('.oti-flow')");
+  if(width===390){
+   await js("document.querySelector('.gm-dot-head [aria-label=\"Diğer seçenekler\"]').click()");
+   await js("[...document.querySelectorAll('.gm-dot-head [role=menuitem]')].find(x=>x.textContent.includes('Sohbet rengi')).click()");
+   await js("[...document.querySelectorAll('.gm-dot-head [role=menuitem]')].find(x=>x.textContent.includes('Mercan')).click()");
+   await until("document.querySelector('[data-oti-chat=oti]')?.dataset.look==='Mercan'");
+  }
+  await js("window.qaOtiAudio = document.querySelector('audio[data-oti-output]');true");
+  assert.equal(await js("!!window.qaOtiAudio && !document.querySelector('.gm-dot-head [aria-label=\"Asistanı kapat\"]')"),true);
   await js("document.querySelector('.gm-dot-head [aria-label$=\"panelini simgeye küçült\"]').click()");
   await until("document.querySelector('.gm-dot-mini-orb') && !document.querySelector('.gm-dot')");
+  assert.equal(await js("window.qaOtiAudio.isConnected"),true);
   await js("document.querySelector('.gm-dot-mini-orb').click()");
   await until(voiceHistory);
-  await js("document.querySelector('.gm-dot-head [aria-label=\"Asistanı kapat\"]').click()");
+  await js("document.querySelector('.gm-dot-head [aria-label=\"Diğer seçenekler\"]').click()");
+  await until("document.querySelector('.gm-dot-head [role=menuitem]')");
+  await js("[...document.querySelectorAll('.gm-dot-head [role=menuitem]')].find(x=>x.textContent.includes('Oti’yi kapat')).click()");
   await until("!document.querySelector('.gm-dot') && document.querySelector('.app.work-shell')");
   const historyReads=await js("window.__qaDotStateReads");
   await js("document.querySelector('.gm-live-trigger').click()");
@@ -228,7 +269,9 @@ test("Studio 7 responsive gallery and project handoff",{skip:!chrome&&!process.e
   assert.ok(await js("window.__qaDotStateReads")>historyReads,"fresh panel mount restores saved history at "+width);
   assert.equal(await js("document.querySelectorAll('.gm-dot-msg').length"),3);
   assert.deepEqual(errors,[],"restored voice history must not crash the shell at "+width);
-  await js("document.querySelector('.gm-dot-head [aria-label=\"Asistanı kapat\"]').click()");
+  await js("document.querySelector('.gm-dot-head [aria-label=\"Diğer seçenekler\"]').click()");
+  await until("document.querySelector('.gm-dot-head [role=menuitem]')");
+  await js("[...document.querySelectorAll('.gm-dot-head [role=menuitem]')].find(x=>x.textContent.includes('Oti’yi kapat')).click()");
   await until("!document.querySelector('.gm-dot') && !document.querySelector('main').inert");
   await js("dispatchEvent(new CustomEvent('gm:magic-panel',{detail:{tab:'work'}}))");
   await until("document.querySelector('.ag-right-panel.open')");
@@ -238,11 +281,15 @@ test("Studio 7 responsive gallery and project handoff",{skip:!chrome&&!process.e
   assert.ok(await js(`(()=>{
     const panel=document.querySelector('.gm-dot'),canvas=panel.querySelector('.gm-dot-canvas-pane');
     const a=canvas.getBoundingClientRect(),b=panel.querySelector('.gm-dot-chat-col').getBoundingClientRect();
-    return a.width>160 && a.right<=innerWidth+1 && (b.width===0 || b.right<=a.left+1) && panel.scrollWidth<=panel.clientWidth+1;
+    return a.width>Math.min(innerWidth*.8,720) && a.right<=innerWidth+1 && b.width===0 && panel.scrollWidth<=panel.clientWidth+1;
   })()`),"canvas and chat at "+width);
   assert.equal(await js("document.querySelector('main').inert && document.querySelector('.gm-dot').ariaModal==='true'"),true);
-  await js("document.querySelector('.gm-dot-canvas-tab:nth-child(2)').click()");
+  assert.equal(await js("document.querySelectorAll('.gm-dot-preview-frame,.gm-dot-variant-card,.gm-dot-canvas-tab').length"),0);
+  await js("var picker=document.querySelector('.gm-dot-canvas-nav select');picker.value='web';picker.dispatchEvent(new Event('change',{bubbles:true}))");
   await until("document.querySelector('.gm-dot-canvas-scroll input[type=search],.gm-dot-canvas-scroll input[aria-label*=canlı]')");
+  await js("document.querySelector('.oti-back').click()");
+  await until("!document.querySelector('.gm-dot-canvas-pane') && document.querySelector('.gm-dot-chat-col')?.clientWidth>200");
+  await until(voiceHistory);
   assert.equal(await js("window.GitmappNight.navigate('magaza')"),true);
   await until("document.querySelector('.app[data-screen=magaza] .night-deck') && !document.querySelector('.gm-dot')");
   assert.deepEqual(errors,[]);

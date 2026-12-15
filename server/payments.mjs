@@ -24,7 +24,7 @@ export function registerPayments({ db, route, need, HttpErr, encKey, decKey, cfg
     q("INSERT INTO credit_packs(id,credits,bonus,price,label,popular,sort) VALUES(?,?,?,?,?,?,?)").run(p.id, p.credits, p.bonus, p.price, p.label, p.popular, p.sort);
 
   // ---------- Ayarlar (server_settings: billing) ----------
-  const DEF = { iban: "", accountName: "", bank: "", card: true, havale: true, signupCredits: +(process.env.SIGNUP_CREDITS || 25), refCredits: +(process.env.REF_CREDITS || 50), tiers: null, stripeSecret: "", stripeWebhook: "" };
+  const DEF = { iban: "", accountName: "", bank: "", card: true, havale: true, signupCredits: +(process.env.SIGNUP_CREDITS || 5), refCredits: +(process.env.REF_CREDITS || 50), tiers: null, stripeSecret: "", stripeWebhook: "" };
   const readS = () => { const r = q("SELECT v FROM server_settings WHERE k='billing'").get(); let v = {}; try { v = r ? JSON.parse(r.v) : {}; } catch { } return { ...DEF, ...v }; };
   const writeS = (v) => q("INSERT INTO server_settings(k,v) VALUES('billing',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").run(JSON.stringify(v));
   const secret = (s, k) => { const env = k === "stripeSecret" ? process.env.STRIPE_SECRET_KEY : process.env.STRIPE_WEBHOOK_SECRET; if (env) return env; try { return s[k] ? decKey(s[k]) : ""; } catch { return ""; } };
@@ -64,9 +64,16 @@ export function registerPayments({ db, route, need, HttpErr, encKey, decKey, cfg
   }
   const safeReturn = (u) => { try { const x = new URL(String(u || "")); if (cfg.cors.includes(x.origin)) return x.origin + x.pathname; } catch { } return cfg.site + "/"; };
 
+  function matchesCheckout(p,s) {
+    return p.method === "stripe" && p.session === s.id && p.amount === s.amount_total &&
+      p.currency === s.currency && s.mode === "payment" &&
+      s.metadata?.payment_id === p.id && s.client_reference_id === p.id;
+  }
+
   async function verifyStripe(p) {
     if (!p || p.method !== "stripe" || p.status !== "pending" || !p.session) return p;
     const s = await stripe("GET", "/checkout/sessions/" + encodeURIComponent(p.session));
+    if (s.payment_status === "paid") need(matchesCheckout(p,s),409,"Ödeme bilgileri eşleşmedi. Tekrar ödeme yapmadan destek iste.");
     if (s.payment_status === "paid") return finalize(p.id, s.payment_intent || s.id, { intent: s.payment_intent }).payment;
     if (s.status === "expired") { q("UPDATE payments SET status='failed', note='Ödeme süresi doldu' WHERE id=? AND status='pending'").run(p.id); return q("SELECT * FROM payments WHERE id=?").get(p.id); }
     return p;
@@ -89,6 +96,8 @@ export function registerPayments({ db, route, need, HttpErr, encKey, decKey, cfg
     need(user, 401, "Kredi yüklemek için giriş yapın.");
     const pack = q("SELECT * FROM credit_packs WHERE id=? AND active=1").get(String(body.pack || ""));
     need(pack, 404, "Paket bulunamadı.");
+    need(["card","havale"].includes(body.method),400,"Ödeme yöntemini seç.");
+    if (body.quote) need(body.quote.amount === pack.price && body.quote.credits === pack.credits + (pack.bonus||0),409,"Paket değişti. Güncel tutarı görmek için yeniden aç.");
     const method = body.method === "havale" ? "havale" : "stripe";
     need(method === "havale" ? havaleOn() : cardOn(), 400, method === "havale" ? "Havale/EFT şu an kullanılamıyor." : "Kart ile ödeme şu an kullanılamıyor.");
     const open = q("SELECT COUNT(*) n FROM payments WHERE user_id=? AND status='pending' AND created>datetime('now','-1 day')").get(user.id).n;
@@ -96,13 +105,13 @@ export function registerPayments({ db, route, need, HttpErr, encKey, decKey, cfg
     const id = newId(); const credits = pack.credits + (pack.bonus || 0);
     q("INSERT INTO payments(id,user_id,pack_id,credits,amount,method,reference) VALUES(?,?,?,?,?,?,?)").run(id, user.id, pack.id, credits, pack.price, method, method === "havale" ? id : null);
     if (method === "havale") { const s = readS(); return { payment: pubPay(q("SELECT * FROM payments WHERE id=?").get(id)), havale: { iban: s.iban, name: s.accountName, bank: s.bank } }; }
-    const back = safeReturn(body.returnUrl);
+    const back = safeReturn(body.returnUrl) + (body.resumeStudio === true ? "#studio" : "#hesabim");
     try {
       const ses = await stripe("POST", "/checkout/sessions", {
         mode: "payment", client_reference_id: id, customer_email: user.email, "metadata[payment_id]": id, "payment_intent_data[metadata][payment_id]": id,
         "line_items[0][quantity]": "1", "line_items[0][price_data][currency]": "try", "line_items[0][price_data][unit_amount]": String(pack.price),
         "line_items[0][price_data][product_data][name]": "Gitmapp " + credits + " kredi" + (pack.bonus ? " (" + pack.bonus + " bonus dahil)" : ""),
-        success_url: back + "#hesabim?odeme=" + id, cancel_url: back + "#hesabim?odeme=" + id + "&iptal=1", locale: "tr",
+        success_url: back + "?odeme=" + id, cancel_url: back + "?odeme=" + id + "&iptal=1", locale: "tr",
       });
       q("UPDATE payments SET session=? WHERE id=?").run(ses.id, id);
       return { payment: pubPay(q("SELECT * FROM payments WHERE id=?").get(id)), url: ses.url };
@@ -116,7 +125,7 @@ export function registerPayments({ db, route, need, HttpErr, encKey, decKey, cfg
     q("UPDATE payments SET notified=datetime('now') WHERE id=?").run(p.id); return { payment: pubPay(q("SELECT * FROM payments WHERE id=?").get(p.id)) };
   });
   route("POST", "/api/billing/payments/:id/cancel", ({ user, params }) => {
-    const p = mine(user, params.id); need(p.status === "pending", 400, "Yalnızca bekleyen ödemeler iptal edilebilir.");
+    const p = mine(user, params.id); need(p.method === "havale",400,"Kart işlemini ödeme sayfasından yönet."); need(p.status === "pending", 400, "Yalnızca bekleyen ödemeler iptal edilebilir.");
     q("UPDATE payments SET status='cancelled', note='Kullanıcı iptal etti' WHERE id=? AND status='pending'").run(p.id); return { payment: pubPay(q("SELECT * FROM payments WHERE id=?").get(p.id)) };
   });
 
@@ -132,7 +141,7 @@ export function registerPayments({ db, route, need, HttpErr, encKey, decKey, cfg
     const o = ev.data?.object || {};
     if ((ev.type === "checkout.session.completed" || ev.type === "checkout.session.async_payment_succeeded") && o.payment_status === "paid") {
       const id = o.metadata?.payment_id || o.client_reference_id; const p = id && q("SELECT * FROM payments WHERE id=? AND session=?").get(id, o.id);
-      if (p && p.amount === o.amount_total) finalize(p.id, o.payment_intent || o.id, { intent: o.payment_intent });
+      if (p && matchesCheckout(p,o)) finalize(p.id, o.payment_intent || o.id, { intent: o.payment_intent });
     }
     if (ev.type === "checkout.session.expired") { const id = o.metadata?.payment_id; if (id) q("UPDATE payments SET status='failed', note='Ödeme süresi doldu' WHERE id=? AND status='pending'").run(id); }
     return { received: true };

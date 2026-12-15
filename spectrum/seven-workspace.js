@@ -1055,15 +1055,7 @@ function AdminPortfolio({toast}){
    <div class="pf-main">${sel?html`<${PfCustomer} key=${sel} id=${sel} toast=${toast} fleet=${fl.data?.agents} onChange=${r.refresh}/>`:html`<div class="empty">Bir müşteri seç ya da yeni müşteri ekle.</div>`}</div></div>`}
  </section>`}
 // ---------- Yönetim › Yapay zekâ sağlayıcıları: SSH'sız anahtar yönetimi, anında geçerli ----------
-const AI_PROVS=[
- {id:"primary",env:"AI_KEY",n:"Ana sağlayıcı",d:"Tüm üretimler önce buradan geçer. Önerilen: Claude (Anthropic, doğrudan; istem önbelleği açık). Elle değiştirmek için adresi, anahtarı ve model listesini birlikte gir.",keyUrl:"https://platform.claude.com/settings/keys"},
- {id:"hostinger",env:"HOSTINGER_AI_KEY",n:"Hostinger AI Router",d:"OpenRouter ana sağlayıcı olduğunda yedek olarak Hostinger. Bakiyesi bitse de sorun olmaz, sıradaki yedeğe geçilir.",keyUrl:"https://hpanel.hostinger.com"},
- {id:"openrouter",env:"OPENROUTER_API_KEY",n:"OpenRouter",d:"Tek anahtarla Claude, GPT, Gemini, DeepSeek, Qwen. Yedek olarak önerilir.",keyUrl:"https://openrouter.ai/settings/keys"},
- {id:"anthropic",env:"ANTHROPIC_API_KEY",n:"Anthropic",d:"Claude modelleri doğrudan.",keyUrl:"https://platform.claude.com/settings/keys"},
- {id:"openai",env:"OPENAI_API_KEY",n:"OpenAI",d:"GPT modelleri doğrudan.",keyUrl:"https://platform.openai.com/api-keys"},
- {id:"gemini",env:"GEMINI_API_KEY",n:"Google Gemini",d:"Gemini modelleri; uygun fiyatlı Flash sınıfı.",keyUrl:"https://aistudio.google.com/apikey"},
- {id:"deepseek",env:"DEEPSEEK_API_KEY",n:"DeepSeek",d:"Düşük maliyetli kod modelleri.",keyUrl:"https://platform.deepseek.com/api_keys"}];
-const AI_BASES=[["https://api.anthropic.com/v1","Claude (Anthropic)"],["https://router.hostinger.com/v1","Hostinger AI Router"],["https://openrouter.ai/api/v1","OpenRouter"],["https://api.openai.com/v1","OpenAI"]];
+
 // Yönetici › E-posta gönderimi: SMTP (Hostinger e-postası) ya da Resend, deneme ve gönderim kaydı
 const MAIL_ST={gonderildi:["Gönderildi","#34d399"],bekliyor:["Kuyrukta","#facc15"],hata:["Hata","#f87171"]};
 function AdminMail({toast,auth}){
@@ -1123,57 +1115,35 @@ function AiLivePanel({compact=false}){
   ${S&&!compact&&S.byModel.length>0&&html`<div class="ail-bm"><small>Bu ay model bazında</small>${S.byModel.map(m=>html`<div key=${m.model+m.served}><span title=${m.model}>${shortModel(m.model)}${m.served&&m.served!=="ana"?html`<em> · ${SERVED[m.served]||m.served}</em>`:""}</span><i><u style=${{width:Math.max(3,m.cost/Math.max(...S.byModel.map(x=>x.cost||0),0.000001)*100)+"%"}}></u></i><b>${usdF(m.cost)}</b><small>${m.calls} istek</small></div>`)}</div>`}
  </div>`;
 }
-function AiProfileCard({toast,onChange}){
- const [p,setP]=useState(null),[busy,setBusy]=useState("");
- const load=()=>api("GET","/api/admin/ai/profile").then(setP).catch(()=>{});useEffect(()=>{load()},[]);
- const act=async(k,path,msg)=>{setBusy(k);try{const j=await api("POST",path,{});if(j.fields)onChange(j);await load();toast(msg)}catch(e){toast(e.message)}finally{setBusy("")}};
- if(!p)return null;
- return html`<div class=${"box ai-card ai-prof"+(p.applied?" ok":"")}><div class="ai-h"><div><h2>${p.applied?"✓ Önerilen yapılandırma etkin":"Önerilen yapılandırma"}</h2>
-  <p>Ana sağlayıcı <b>Claude (Anthropic, doğrudan)</b> ve istem önbelleği · Uygulama üretimi <b>Sonnet</b>, güçlü mod <b>Opus</b>, plan/yapılacaklar/Asistan/Rehber <b>Haiku</b> · Yedek sırası <b>OpenRouter → OpenAI → Gemini</b>. Fiyatlar ve dolar kuru otomatik güncellenir.</p></div></div>
-  <div class="ai-prof-st"><span>Şu an: <b>${p.primary}</b>${p.direct?" · doğrudan":""}${p.cache?" · önbellek açık":" · önbellek yok"}</span>${p.backupAt&&html`<span>Önceki ayarlar saklandı (${p.backupAt})</span>`}${p.error&&html`<span class="bad">Son otomatik geçiş denemesi: ${p.error}</span>`}${!p.hasAnthropic&&html`<span class="bad">Önce aşağıdaki Yedek sağlayıcılar › Anthropic'e anahtar ekle.</span>`}</div>
-  <div class="ai-prof-act">${!p.applied&&html`<button class="btn" disabled=${!!busy||!p.hasAnthropic} onClick=${()=>act("apply","/api/admin/ai/profile/apply","Önerilen yapılandırma uygulandı · ana sağlayıcı Claude")}>${busy==="apply"?"Uygulanıyor…":"Önerilen yapılandırmayı uygula"}</button>`}
-   ${p.applied&&html`<button class="btn g s" disabled=${!!busy} onClick=${()=>act("apply","/api/admin/ai/profile/apply","Yapılandırma yenilendi · en yeni Claude modelleri seçildi")}>${busy==="apply"?"Yenileniyor…":"Modelleri yenile"}</button>`}
-   ${p.backupAt&&html`<button class="btn g s" disabled=${!!busy} onClick=${()=>{if(confirm("Önceki yapay zekâ ayarlarına dönülsün mü?"))act("back","/api/admin/ai/profile/rollback","Önceki yapılandırmaya dönüldü")}}>Önceki ayarlara dön</button>`}
-   <button class="btn g s" disabled=${!!busy} onClick=${()=>act("rates","/api/admin/costs/refresh-rates","Model fiyatları ve dolar kuru güncellendi")}>${busy==="rates"?"Güncelleniyor…":"Fiyat ve kuru güncelle"}</button></div>
- </div>`;
-}
 function AdminAI({toast}){
- const [st,setSt]=useState(null),[err,setErr]=useState(""),[vals,setVals]=useState({}),[busy,setBusy]=useState(""),[tests,setTests]=useState({});
- const load=()=>api("GET","/api/admin/ai").then(setSt).catch(e=>setErr(e.message));useEffect(()=>{load()},[]);
- const f=name=>st?.fields.find(x=>x.name===name)||{};
- const keep=j=>setSt(o=>({...j,byok:j.byok||o?.byok||[]}));
- async function swap(){if(!confirm("OpenRouter ana sağlayıcı, Hostinger AI Router yedek olsun mu? Model adları OpenRouter biçimine çevrilecek."))return;setBusy("swap");try{const j=await api("POST","/api/admin/ai/openrouter-primary");keep(j);toast("OpenRouter ana sağlayıcı oldu · Hostinger yedekte · "+j.swapped.models.length+" model")}catch(e){toast(e.message)}finally{setBusy("")}}
- async function removeHostinger(){if(!confirm("Hostinger AI Router tamamen bırakılsın mı? Ana sağlayıcı OpenRouter olur, Hostinger yedek listesinden de çıkar."))return;setBusy("rmh");try{const j=await api("POST","/api/admin/ai/remove-hostinger");keep(j);toast("Hostinger kaldırıldı · ana sağlayıcı OpenRouter")}catch(e){toast(e.message)}finally{setBusy("")}}
- // Adres düğmeleri tek başına adres kaydetmez: adres, anahtar ve model listesi birlikte değişir
- async function preset(u){if(u===st.base)return;
-  if(/anthropic\.com/.test(u)){setBusy("swap");try{const j=await api("POST","/api/admin/ai/profile/apply");keep(j);toast("Ana sağlayıcı Claude (Anthropic) · önerilen yapılandırma uygulandı")}catch(e){toast(e.message)}finally{setBusy("")}return}
-  if(/openrouter\.ai/.test(u)){if(!f("OPENROUTER_API_KEY").set){toast("Önce Yedek sağlayıcılar › OpenRouter'a anahtarı kaydet");return}return /router\.hostinger\.com/.test(st.base)&&!st.note?swap():(async()=>{setBusy("swap");try{const j=await api("POST","/api/admin/ai/openrouter-primary");keep(j);toast("Ana sağlayıcı OpenRouter")}catch(e){toast(e.message)}finally{setBusy("")}})()}
-  if(/router\.hostinger\.com/.test(u)){if(!confirm("Ana sağlayıcı sunucu dosyasındaki Hostinger ayarlarına dönsün mü? Panelde girilen ana adres, anahtar ve model listesi silinir."))return;for(const n of ["AI_BASE","AI_KEY","AI_MODELS","AI_MODEL"])if(f(n).source==="panel")await save(n,"");return}
-  toast("Bu sağlayıcı için adresi ve anahtarı birlikte girip Kaydet'e bas");setVals(v=>({...v,AI_BASE:u}))}
- async function importKey(prov){setBusy("imp:"+prov);try{const j=await api("POST","/api/admin/ai/import-byok",{provider:prov});keep(j);toast("Hesabındaki anahtar yedeğe eklendi")}catch(e){toast(e.message)}finally{setBusy("")}}
- async function save(name,value){setBusy(name);try{const j=await api("PUT","/api/admin/ai",{name,value});keep(j);setVals(v=>({...v,[name]:undefined}));toast(value?"Kaydedildi · hemen geçerli":"Sunucu dosyasındaki değere dönüldü")}catch(e){toast(e.message)}finally{setBusy("")}}
- async function test(target){setBusy("t:"+target);setTests(t=>({...t,[target]:{run:true}}));try{const j=await api("POST","/api/admin/ai/test",{target});setTests(t=>({...t,[target]:j}))}catch(e){setTests(t=>({...t,[target]:{ok:false,message:e.message}}))}finally{setBusy("")}}
- if(err)return html`<p class="ms-err" role="alert">${err}</p>`;if(!st)return html`<p role="status">Yükleniyor…</p>`;
- const src=x=>html`<span class=${"ai-src "+x.source}>${x.source==="panel"?"panelden":x.source==="sunucu"?"sunucu dosyasından":"tanımlı değil"}</span>`;
- const field=(name,label,ph,{secret,area}={})=>{const x=f(name);const v=vals[name];const dirty=v!==undefined;return html`<div class="ai-f"><label for=${"ai-"+name}>${label} ${src(x)}</label><div class="ai-row">${area?html`<textarea id=${"ai-"+name} class="in" rows="2" placeholder=${ph} value=${dirty?v:(x.value||"")} onInput=${e=>setVals(o=>({...o,[name]:e.target.value}))}></textarea>`:html`<input id=${"ai-"+name} class="in" type=${secret?"password":"text"} autocomplete="off" spellcheck="false" placeholder=${secret&&x.set?"••••"+x.last4+" · değiştirmek için yeni anahtarı yapıştır":ph} value=${dirty?v:(secret?"":(x.value||""))} onInput=${e=>setVals(o=>({...o,[name]:e.target.value}))}/>`}<button class="btn s" disabled=${!dirty||busy===name} onClick=${()=>save(name,(v||"").trim())}>${busy===name?"…":"Kaydet"}</button>${x.source==="panel"&&html`<button class="btn g s" title="Panel değerini sil, sunucu dosyasındakine dön" disabled=${busy===name} onClick=${()=>save(name,"")}>Sıfırla</button>`}</div></div>`};
- const result=id=>{const t=tests[id];if(!t)return null;if(t.run)return html`<div class="ai-res"><span class="ccspin"></span> Deneniyor…</div>`;
-  return html`<div class=${"ai-res "+(t.ok?"ok":"bad")}><${Icon} n=${t.ok?"checkCircle":"alert"} s=${15}/><span>${t.ok?html`<b>Çalışıyor</b> · ${shortModel(t.model)} yanıt verdi (“${t.reply}”) · ${(t.ms/1000).toFixed(1)} sn`:html`<b>Çalışmıyor</b> · ${t.message}`}</span></div>${t.credits&&html`<div class=${"ai-credit"+(t.credits.note?" bad":"")}><span><small>Hesap bakiyesi</small><b>${t.credits.balance!=null?"$"+t.credits.balance.toFixed(2):"—"}</b></span><span><small>Yüklenen / harcanan</small><b>${t.credits.total!=null?"$"+(+t.credits.total).toFixed(2)+" / $"+(+t.credits.used).toFixed(2):"—"}</b></span><span><small>Anahtar harcama limiti</small><b>${t.credits.keyLimit!=null?"$"+t.credits.keyLimit:"sınırsız"}</b></span><a class="btn s" href="https://openrouter.ai/settings/credits" target="_blank" rel="noopener"><${Icon} n="wallet" s=${14}/> Kredi yükle</a>${t.credits.note&&html`<p>${t.credits.note}</p>`}</div>`}${t.models?.length>0&&id==="primary"&&html`<details class="ai-models"><summary>${t.models.length} model listelendi · AI_MODELS'e eklemek için tıkla</summary><div>${t.models.map(m=>html`<button type="button" key=${m} onClick=${()=>setVals(o=>{const cur=(o.AI_MODELS??f("AI_MODELS").value??"").split(",").map(x=>x.trim()).filter(Boolean);return {...o,AI_MODELS:[...new Set([...cur,m])].join(",")}})}>${m}</button>`)}</div></details>`}`};
- const fbs=st.fallbacks;
- return html`<section class="ai-adm">
-  <header><h1>Yapay zekâ sağlayıcıları</h1><p>Anahtarları buradan yönet; kaydettiğin an geçerli olur, SSH ve yeniden başlatma gerekmez. Anahtarlar sunucuda şifreli saklanır ve bir daha gösterilmez. Panel değeri sunucu dosyasındaki (.env) değerin önüne geçer.</p>
-   <div class="ai-sum"><span><${Icon} n="cpu" s=${15}/> Ana: <b>${(AI_BASES.find(b=>b[0]===st.base)||[0,st.base.replace(/^https:\/\//,"")])[1]}</b></span><span><${Icon} n="refresh" s=${15}/> Yedek: <b>${fbs.length?fbs.map(p=>AI_PROVS.find(x=>x.id===p)?.n||p).join(" → "):"yok"}</b></span>${!fbs.length&&html`<em>Yedek yokken ana sağlayıcının bakiyesi bitince üretim durur. En az bir yedek ekle.</em>`}${/router\.hostinger\.com/.test(st.base)&&f("OPENROUTER_API_KEY").set&&html`<button class="btn s ai-swap" disabled=${busy==="swap"} onClick=${swap}>${busy==="swap"?"Ayarlanıyor…":"OpenRouter'ı ana, Hostinger'ı yedek yap"}</button>`}${(/router\.hostinger\.com/.test(st.base)||fbs.includes("hostinger"))&&(f("OPENROUTER_API_KEY").set||/openrouter\.ai/.test(st.base))&&html`<button class="btn g s" disabled=${busy==="rmh"} onClick=${removeHostinger}>${busy==="rmh"?"Kaldırılıyor…":"Hostinger'ı kaldır"}</button>`}${st.note&&html`<em class="ai-note">${st.note} Kalıcı düzeltmek için “Hostinger'ı kaldır” ya da “OpenRouter” düğmesine bas.</em>`}</div></header>
-  <${AiProfileCard} toast=${toast} onChange=${keep}/>
-  <div class="box ai-card"><div class="ai-h"><div><h2>Canlı kullanım</h2><p>Şu an hangi iş hangi modelle çalışıyor, son istekler ve gerçek maliyet (her 4 saniyede yenilenir).</p></div></div><${AiLivePanel}/></div>
-  <div class="box ai-card"><div class="ai-h"><div><h2>Ana sağlayıcı</h2><p>${AI_PROVS[0].d}</p></div><button class="btn g s" disabled=${busy.startsWith("t:")} onClick=${()=>test("primary")}>Bağlantıyı test et</button></div>
-   <div class="ai-presets">${AI_BASES.map(([u,l])=>html`<button type="button" key=${u} class=${"chip"+(st.base===u?" on":"")} disabled=${!!busy} onClick=${()=>preset(u)}>${l}</button>`)}</div>
-   ${field("AI_BASE","Adres","https://…/v1")}${field("AI_KEY","API anahtarı","sk-…",{secret:true})}${field("AI_MODELS","Model listesi (virgülle)","claude-sonnet-5,gpt-5.2",{area:true})}${field("AI_MODEL","Varsayılan model","boş bırakılırsa listeden seçilir")}
-   ${result("primary")}</div>
-  <div class="box ai-card"><div class="ai-h"><div><h2>Yedek sağlayıcılar</h2><p>Ana sağlayıcı bakiye bitti, model yok, yoğunluk ya da hata verirse istek sırayla bunlara gider; kullanıcı hata görmez.</p></div></div>
-   ${AI_PROVS.slice(1).filter(pv=>!(pv.id==="hostinger"&&/router\.hostinger\.com/.test(st.base)&&!f(pv.env).set)).map(pv=>{const x=f(pv.env);return html`<div class="ai-prov" key=${pv.id}><div class="ai-ph"><b>${pv.n}</b>${x.set?html`<span class="pill-ok">anahtar var · ••••${x.last4}</span>`:html`<span class="pill-no">anahtar yok</span>`}<a href=${pv.keyUrl} target="_blank" rel="noopener">Anahtar al</a>${(st.byok||[]).find(b=>b.provider===pv.id)&&!x.set?html`<button class="btn s" disabled=${busy==="imp:"+pv.id} onClick=${()=>importKey(pv.id)}>Hesabımdaki anahtarı kullan (••••${(st.byok||[]).find(b=>b.provider===pv.id).last4})</button>`:""}<span style=${{flex:1}}></span>${x.set&&html`<button class="btn g s" disabled=${busy.startsWith("t:")} onClick=${()=>test(pv.id)}>Test et</button>`}</div><small>${pv.d}</small>${field(pv.env,"API anahtarı","",{secret:true})}${result(pv.id)}</div>`})}
-   ${field("AI_FALLBACKS","Deneme sırası","hostinger,openrouter,anthropic,openai,gemini,deepseek")}</div>
-  <div class="box ai-card"><div class="ai-h"><div><h2>Yardımcı modeller</h2><p>Plan, yapılacaklar listesi, Asistan ve Rehber ucuz ve hızlı bir modelle çalışır; asıl uygulama üretimi kullanıcının seçtiği modelde kalır. Görsel ekli mesajlarda görsel okuyan model kullanılır.</p></div></div>
-   ${field("HELPER_MODEL","Yardımcı model (plan, yapılacaklar, asistan)","boş: listedeki hızlı model · off: kullanıcının modeli")}${field("COPILOT_MODEL","Asistan modeli","boş: yardımcı model")}${field("VISION_MODEL","Görsel okuyan model","boş: otomatik")}</div>
- </section>`;
+ const [state,setState]=useState(null),[value,setValue]=useState(""),[busy,setBusy]=useState(false),[message,setMessage]=useState("");
+ useEffect(()=>{api("GET","/api/admin/ai").then(setState).catch(e=>setMessage(e.message))},[]);
+ const info=state?.fields?.find(f=>f.name==="OPENAI_API_KEY");
+ async function save(key){
+  if(busy)return;
+  setBusy(true);
+  try{
+   setState(await api("PUT","/api/admin/ai",{name:"OPENAI_API_KEY",value:key}));
+   setValue("");setMessage("Bağlantı ayarları güncellendi.");
+   dispatchEvent(new Event("gm:models"));
+  }catch(e){setMessage(e.message)}finally{setBusy(false)}
+ }
+ async function test(){
+  setBusy(true);
+  try{
+   const r=await api("POST","/api/admin/ai/test",{target:"primary"});
+   setMessage(r.ok?"Yanıt alındı · "+r.model+" · "+r.ms+" ms":r.message||"Bağlantı kurulamadı.");
+  }catch(e){setMessage(e.message)}finally{setBusy(false)}
+ }
+ return html`<section class="box ai-card"><h1>OpenAI bağlantısı</h1>
+  <p>${state?.note||""}</p>
+  <p>${info?.set?"Anahtar •••• "+info.last4:""} ${info?.source==="panel"?"· Yönetim paneli":""}</p>
+  <label>OpenAI API anahtarı<input type="password" class="in" placeholder="sk-…" autoComplete="off" value=${value} onInput=${e=>setValue(e.target.value)}/></label>
+  <div style=${{display:"flex",gap:8,flexWrap:"wrap",marginTop:12}}>
+   <button class="btn s" disabled=${busy||!value.trim()||!state} onClick=${()=>save(value.trim())}>Kaydet</button>
+   <button class="btn g s" disabled=${busy||!state} onClick=${test}>Kayıtlı bağlantıyı dene</button>
+   ${info?.source==="panel"&&html`<button class="btn g s" disabled=${busy} onClick=${()=>{if(confirm("Paneldeki anahtar kaldırılsın mı? Sunucuda tanımlı OpenAI anahtarı varsa o kullanılacak."))save("")}}>Anahtarı kaldır</button>`}
+  </div><p role="status">${message}</p><${AiLivePanel}/></section>`;
 }
 function AdminCosts({toast}){
  const currentMonth=new Date().toLocaleDateString("sv-SE",{timeZone:"Europe/Istanbul"}).slice(0,7);
@@ -1594,16 +1564,14 @@ function SettingsPanel({tab0,auth,toast,go,close,health}){
     <${StRow} t="Son işlemler" col=${true}>${use.usage.length?html`<div class="st-log">${use.usage.slice(0,8).map((x,i)=>html`<div key=${i}><span>${KL_USE[x.kind]||x.kind}</span><span>${shortModel(x.model||"")}</span><span>${new Date(x.created.replace(" ","T")+"Z").toLocaleString("tr-TR",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}</span><b>−${x.credits}</b></div>`)}</div>`:html`<p class="st-mut">Henüz işlem yok.</p>`}<//>
     <div class="st-save"><span style=${{flex:1}}></span><button class="btn g s" onClick=${()=>{close();dispatchEvent(new Event("gm:cr"))}}><${Icon} n="chart" s=${14}/> Canlı kredi paneli</button></div>`}`}
   case "yetenekler":return html`
-   <${StRow} t="Asistan rehberi" d="“Benim için yap” bir şey başlatamazsa Gitmapp Asistan açılır; konuşarak ya da yazarak fikrini netleştirir ve hazır komut yazar."><${StSw} on=${gs.guide} set=${v=>gsSet({guide:v})} label="Asistan rehberi"/><//>
+   <${StRow} t="Asistan rehberi" d="“Benim için yap” bir şey başlatamazsa Oti açılır ve konuşarak ya da yazarak fikrini netleştirir ve hazır komut yazar."><${StSw} on=${gs.guide} set=${v=>gsSet({guide:v})} label="Asistan rehberi"/><//>
    <${StRow} t="Prompt motoru" d="Yazarken “Okuyor”, durunca gönderince ne olacağını ve kaç kredi harcanacağını gösterir. “tamam” gibi kısa mesajlar kod yazmayı başlatmaz."><${StSw} on=${gs.engine} set=${v=>gsSet({engine:v})} label="Prompt motoru"/><//>
-   <${StRow} t="Akış ayrıntısı" d="Özet sonucu, Normal ilerlemeyi ve sonucu, Ayrıntılı ayrıca kontrol listesini gösterir. Model ve kredi bilgilerini Ayrıntılar’dan açabilirsin. Stüdyo’da ⌘/Ctrl+O ile değiştirilir."><div class="seg mini fl-seg">${FLOW_MODES.map(([k,l])=>html`<button type="button" key=${k} class=${(gs.flow||"normal")===k?"on":""} aria-pressed=${(gs.flow||"normal")===k} onClick=${()=>gsSet({flow:k})}>${l}</button>`)}</div><//>
+   <${StRow} t="Akış ayrıntısı" d="Özet sonucu, Normal ilerlemeyi ve sonucu, Ayrıntılı ayrıca kontrol listesini gösterir. Model ve kredi bilgilerini İşlem adımlarından açabilirsin. Stüdyo’da ⌘/Ctrl+O ile değiştirilir."><div class="seg mini fl-seg">${FLOW_MODES.map(([k,l])=>html`<button type="button" key=${k} class=${(gs.flow||"normal")===k?"on":""} aria-pressed=${(gs.flow||"normal")===k} onClick=${()=>gsSet({flow:k})}>${l}</button>`)}</div><//>
    <${StRow} t="“Benim için yap” imleci" d="Hayalet imleç ekranda gezip adımları senin gözünün önünde tıklar. Kapalıysa aynı adımlar anında yapılır."><${StSw} on=${gs.ghost} set=${v=>gsSet({ghost:v})} label="Hayalet imleç"/><//>
-   <${StRow} t="Sesli yanıtlar" d="Asistan konuşarak anlatırken yanıtlarını sesli okur."><${StSw} on=${gs.voice} set=${v=>gsSet({voice:v})} label="Sesli yanıtlar"/><//>
-   <${StRow} t="Asistan rehberini çağır" d="Fikrini konuşarak anlatmak istediğinde."><button class="btn g s" onClick=${()=>{close();setTimeout(()=>sincap("manual"),200)}}><${Icon} n="sparkles" s=${15}/> Çağır</button><//>
-   <${StVoice} gs=${gs}/>`;
+   <${StRow} t="Oti" d="Yazış veya sesli görüşme başlat."><button class="btn g s" onClick=${()=>{close();setTimeout(()=>dispatchEvent(new CustomEvent("gm:dot-open")),200)}}>Oti’yi aç</button><//>`;
   case "baglantilar":return html`
    <${StRow} t="GitHub" d="Depolarını içe aktarmak ve projeleri GitHub'a göndermek için."><span class="st-val">${u&&u.github?html`<span class="ok">@${u.github}</span>`:"Bağlı değil"}</span><//>
-   <${StRow} t="Kendi yapay zekâ anahtarların" d="OpenAI, Anthropic ve diğer sağlayıcıların anahtarını bağlarsan üretimlerde Gitmapp kredisi düşmez. Anahtarlar şifreli saklanır, bir daha gösterilmez."><button class="btn g s" onClick=${()=>{close();go("hesabim")}}><${Icon} n="key" s=${14}/> Anahtarları yönet</button><//>
+   <${StRow} t="Kendi yapay zekâ anahtarların" d="OpenAI anahtarını bağlarsan üretimlerde Gitmapp kredisi düşmez. Anahtarlar şifreli saklanır, bir daha gösterilmez."><button class="btn g s" onClick=${()=>{close();go("hesabim")}}><${Icon} n="key" s=${14}/> Anahtarları yönet</button><//>
    <${StRow} t="Uygulama bağlantıları" d="Ödeme, WhatsApp, harita, bulut kayıt gibi uygulamalarına eklenebilen hizmetler."><button class="btn g s" onClick=${()=>{close();go("baglantilar")}}><${Icon} n="plug" s=${14}/> Bağlantılar</button><//>`;
  }};
  return html`<${UiDialog} label="Ayarlar" width="760px" close=${close}><div class="st">
@@ -1647,6 +1615,15 @@ function useAuth(apiOn){
 }
 function AuthBox({auth,health,toast,onDone,title,reason,initMode,adminOnly=false,returnTo}){
  const [mode,setMode]=useState(initMode||"giris");const [email,setEmail]=useState("");const [pw,setPw]=useState("");const [name,setName]=useState("");const [busy,setBusy]=useState(false),[error,setError]=useState("");
+ const [welcome,setWelcome]=useState(null);
+ useEffect(()=>{
+  if(mode!=="kayit"||adminOnly)return;
+  let active=true;
+  api("GET","/api/billing").then(({signupCredits})=>{
+   if(active&&Number.isSafeInteger(signupCredits))setWelcome(signupCredits);
+  }).catch(()=>{if(active)setWelcome(null)});
+  return()=>{active=false};
+ },[mode,adminOnly]);
  const [sent,setSent]=useState(null);
  async function forgot(e){e.preventDefault();if(busy)return;setBusy(true);setError("");try{const j=await api("POST","/api/auth/forgot",{email});setSent(j.mail===false?"nomail":"ok")}catch(er){setError(er.message)}setBusy(false)}
  if(mode==="unuttum")return html`<div><h2 class="auth-h">Şifreni sıfırla</h2><p class="auth-s">E-posta adresini yaz; şifre sıfırlama bağlantısı gönderelim.</p>
@@ -1655,7 +1632,7 @@ function AuthBox({auth,health,toast,onDone,title,reason,initMode,adminOnly=false
  async function go(e){e.preventDefault();if(busy)return;setBusy(true);setError("");try{const j=await api("POST",mode==="kayit"?"/api/auth/register":"/api/auth/login",{email,password:pw,name,ref:LS.get("ref","")||undefined});if(adminOnly&&!j.user.admin)throw new Error("Bu hesabın yönetici yetkisi yok.");auth.login(j.token,j.user);toast("Hoş geldiniz!");onDone&&onDone()}catch(er){setError(er.message)}setBusy(false)}
  const oauth=p=>API+"/api/auth/oauth/"+p+"/start";
  return html`<div>
-  <h2 class="auth-h">${title||(mode==="kayit"?"Hesap oluştur":"Tekrar hoş geldin")}</h2><p class="auth-s">${mode==="kayit"?"25 kredi hediye · kredi kartı gerekmez":"Projelerine kaldığın yerden devam et"}</p>
+  <h2 class="auth-h">${title||(mode==="kayit"?"Hesap oluştur":"Tekrar hoş geldin")}</h2><p class="auth-s">${mode==="kayit"?(welcome>0?welcome+" kredi hediye · kredi kartı gerekmez":"Kredi kartı gerekmez"):"Projelerine kaldığın yerden devam et"}</p>
   ${reason&&html`<p class="sub" style=${{margin:"0 0 14px"}}>${reason}</p>`}
   ${(health.google||health.github)&&html`<div class="oauthb">
    ${health.google&&html`<a class="oa" href=${health.google?oauth("google"):"#"} onClick=${()=>LS.set("afterAuth",returnTo||location.hash.slice(1)||"studio")}><svg width="18" height="18" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.6 12.3c0-.8-.1-1.5-.2-2.3H12v4.3h5.9a5 5 0 0 1-2.2 3.3v2.7h3.6c2.1-1.9 3.3-4.8 3.3-8z"/><path fill="#34A853" d="M12 23c3 0 5.5-1 7.3-2.7l-3.6-2.7c-1 .7-2.2 1-3.7 1-2.9 0-5.3-1.9-6.2-4.5H2.1v2.8A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M5.8 14.1a6.6 6.6 0 0 1 0-4.2V7.1H2.1a11 11 0 0 0 0 9.8z"/><path fill="#EA4335" d="M12 5.4c1.6 0 3.1.6 4.2 1.7l3.2-3.2A11 11 0 0 0 2.1 7.1l3.7 2.8C6.7 7.3 9.1 5.4 12 5.4z"/></svg> Google ile devam et</a>`}

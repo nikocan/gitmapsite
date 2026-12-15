@@ -58,22 +58,26 @@ function pngChunk(type, data) {
 
 export function generateAgentIconPng({
   size = 192,
-  bgHex = "#131314",
-  accentHex = "#4285F4",
-  accent2Hex = "#8AB4F8",
+  bgHex = "#061120",
+  accentHex = "#06B6D4",
+  accent2Hex = "#2563EB",
+  accent3Hex = "#FF6B4A",
   light = false,
 } = {}) {
   const s = Math.max(48, Math.min(512, Number(size) || 192));
-  const bg = hexToRgb(bgHex, light ? [255, 255, 255] : [19, 19, 20]);
-  const surf = hexToRgb(light ? "#F0F4F9" : "#1E1F20");
-  const ac1 = hexToRgb(accentHex, [66, 133, 244]);
-  const ac2 = hexToRgb(accent2Hex, [138, 180, 248]);
+  const bg = hexToRgb(bgHex, light ? [242, 247, 255] : [6, 17, 32]);
+  const ac1 = hexToRgb(accentHex, [6, 182, 212]);
+  const ac2 = hexToRgb(accent2Hex, [37, 99, 235]);
+  const ac3 = hexToRgb(accent3Hex, [255, 107, 74]);
   const white = [255, 255, 255];
 
   const raw = Buffer.alloc(s * (1 + s * 4));
   const half = (s - 1) / 2;
-  const sparkleRadius = s * 0.34;
-  const glowRadius = s * 0.56;
+  const sparkleRadius = s * 0.35;
+  const miniRadius = s * 0.135;
+  const miniCx = half + s * 0.245;
+  const miniCy = half - s * 0.235;
+  const ringR = s * 0.38;
 
   for (let y = 0; y < s; y++) {
     const rowOff = y * (1 + s * 4);
@@ -84,35 +88,73 @@ export function generateAgentIconPng({
       const nx = (x - half) / half;
       const dist = Math.hypot(x - half, y - half);
 
-      // Subtle Material 3 ambient gradient + radial aura
-      const diag = (nx + ny + 2) / 4;
-      let rgb = mixRgb(bg, surf, diag * 0.65);
+      // Rich multi-stop vivid diagonal canvas gradient (ac2 -> ac1 -> ac3)
+      const diag = Math.max(0, Math.min(1, (nx * 0.72 + ny * 0.68 + 1.35) / 2.7));
+      let baseGrad = diag < 0.56
+        ? mixRgb(ac2, ac1, diag / 0.56)
+        : mixRgb(ac1, ac3, (diag - 0.56) / 0.44);
 
-      const aura = Math.max(0, 1 - dist / glowRadius);
-      if (aura > 0) {
-        const auraMix = mixRgb(ac1, ac2, (nx + 1) * 0.5);
-        rgb = mixRgb(rgb, auraMix, Math.pow(aura, 2.2) * (light ? 0.16 : 0.32));
+      // Deepen edges subtly in dark mode or brighten into vivid pastel pearl in light mode
+      const edgeFactor = Math.min(1, Math.hypot(nx, ny) * 0.72);
+      let rgb = light
+        ? mixRgb(mixRgb(baseGrad, white, 0.22), bg, edgeFactor * 0.18)
+        : mixRgb(baseGrad, bg, 0.22 + edgeFactor * 0.26);
+
+      // Top-left glossy studio specular sheen
+      const sheenDist = Math.hypot(nx + 0.58, ny + 0.68);
+      if (sheenDist < 1.05) {
+        const sheen = Math.pow(1 - sheenDist / 1.05, 2.2) * (light ? 0.42 : 0.34);
+        rgb = mixRgb(rgb, white, sheen);
       }
 
-      // 4-point Gemini astroid sparkle centered in icon
+      // Warm tertiary ember glow at bottom-right
+      const emberDist = Math.hypot(nx - 0.64, ny - 0.64);
+      if (emberDist < 1.1) {
+        const ember = Math.pow(1 - emberDist / 1.1, 2.0) * 0.48;
+        rgb = mixRgb(rgb, ac3, ember);
+      }
+
+      // Subtle frosted inner squircle frame
+      const sqDist = Math.pow(Math.abs(nx), 4.2) + Math.pow(Math.abs(ny), 4.2);
+      if (sqDist > 0.50 && sqDist < 0.64) {
+        const rimAlpha = 1 - Math.abs(sqDist - 0.57) / 0.07;
+        rgb = mixRgb(rgb, white, rimAlpha * (light ? 0.38 : 0.22));
+      }
+
+      // Soft central luminous aura behind emblem
+      const aura = Math.max(0, 1 - dist / (s * 0.48));
+      if (aura > 0) {
+        rgb = mixRgb(rgb, white, Math.pow(aura, 2.4) * (light ? 0.34 : 0.24));
+      }
+
+      // Subtle orbital halo ring
+      const ringDiff = Math.abs(dist - ringR);
+      if (ringDiff < s * 0.016) {
+        const ringAlpha = (1 - ringDiff / (s * 0.016)) * (light ? 0.40 : 0.32);
+        rgb = mixRgb(rgb, white, ringAlpha);
+      }
+
+      // Main crisp 4-point radiant emblem (white jewel with warm tinted core)
       const sx = Math.abs(x - half) / sparkleRadius;
       const sy = Math.abs(y - half) / sparkleRadius;
-      const astroid = Math.pow(sx, 0.52) + Math.pow(sy, 0.52);
+      const astroid = Math.pow(sx, 0.54) + Math.pow(sy, 0.54);
       if (astroid < 1.06) {
-        const edgeAlpha = astroid <= 0.94 ? 1 : Math.max(0, (1.06 - astroid) / 0.12);
-        const gradT = Math.max(0, Math.min(1, (nx - ny + 0.8) / 1.6));
-        let sparkleColor = mixRgb(ac1, ac2, gradT);
+        const edgeAlpha = astroid <= 0.92 ? 1 : Math.max(0, (1.06 - astroid) / 0.14);
+        const gradT = Math.max(0, Math.min(1, (nx - ny + 0.7) / 1.4));
+        const tint = mixRgb(white, mixRgb(ac1, ac3, gradT), 0.16);
         const coreDist = Math.hypot(sx, sy);
-        if (coreDist < 0.34 && !light) {
-          sparkleColor = mixRgb(sparkleColor, white, (0.34 - coreDist) * 1.35);
-        }
-        rgb = mixRgb(rgb, sparkleColor, edgeAlpha);
+        const emblemCol = coreDist < 0.38 ? mixRgb(tint, white, (0.38 - coreDist) * 2.1) : tint;
+        rgb = mixRgb(rgb, emblemCol, edgeAlpha);
       }
 
-      // Subtle inner ring accent
-      const ringDist = Math.abs(Math.max(Math.abs(nx), Math.abs(ny)) - 0.84);
-      if (ringDist < 0.022 && Math.hypot(nx, ny) < 1.15) {
-        rgb = mixRgb(rgb, ac2, light ? 0.12 : 0.16);
+      // Companion accent mini-spark at upper-right
+      const mx = Math.abs(x - miniCx) / miniRadius;
+      const my = Math.abs(y - miniCy) / miniRadius;
+      const miniAst = Math.pow(mx, 0.56) + Math.pow(my, 0.56);
+      if (miniAst < 1.06) {
+        const mAlpha = miniAst <= 0.88 ? 0.96 : Math.max(0, (1.06 - miniAst) / 0.18);
+        const miniCol = mixRgb(white, ac3, 0.28);
+        rgb = mixRgb(rgb, miniCol, mAlpha);
       }
 
       raw[px] = rgb[0];

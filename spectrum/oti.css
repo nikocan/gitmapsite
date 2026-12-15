@@ -1,0 +1,268 @@
+/* Oti / Gitmapp shell. Keep the project's own tokens inside its iframe. */
+:root {
+ --oti-bg:var(--spectrum-bg); --oti-panel:var(--spectrum-panel);
+ --oti-side:var(--spectrum-shell); --oti-ink:var(--spectrum-text);
+ --oti-line:var(--spectrum-line); --oti-muted:var(--spectrum-muted);
+ --oti-max:760px;
+}
+:root[data-spectrum=dark][data-studio-theme=midnight] {
+ --oti-bg:#171819;--oti-side:#111213;--oti-panel:#252627;
+ --oti-ink:#f4f4f5;--oti-line:#38393b;--oti-muted:#b3b5ba;
+}
+:root[data-spectrum=light] {
+ --oti-bg:#fff;--oti-side:#f8f8f8;--oti-panel:#f2f3f4;
+ --oti-ink:#18191b;--oti-line:#dedfe1;--oti-muted:#616469;
+}
+/* Priority over the old scene, dock and narrow-phone rules. */
+@layer oti {
+.app.work-shell:is([data-screen=ana],[data-screen=chat],[data-screen=studio]) :is(.main,.work-bar,.cp.glass,.cp-msgs,.cp-in,.ws-chat,.ws-msgs,.ws-in,.studio-start,.gm8-home,.home-reference-hero,.studio-room-start,.studio-pane,.studio-workspace-bar,.studio-stage),
+.oti-conversation :is(.gm-dot-head,.gm-dot-body,.gm-dot-realtime-footer,.gm-dot-log,.gm-dot-workspace,.gm-dot-canvas-pane,.gm-dot-context,.gm-dot-canvas-nav) {
+ background:var(--oti-bg)!important;box-shadow:none!important;backdrop-filter:none!important;
+}
+.work-shell :is(.desktop-nav-rail,.cc-side,.sheet,.side-top,.side-foot) {
+ background:var(--oti-side)!important;box-shadow:none!important;backdrop-filter:none!important;
+}
+.work-shell .side .nav,.work-shell .side .cc-tg {border-radius:10px!important}
+.work-shell .work-bar[data-navigation=workspace] {
+ border:0!important;gap:6px!important;isolation:isolate;
+}
+.work-bar[data-navigation=workspace] :is(.gm-top-tabs,.gm-live-trigger,.gm-top-menu-btn,.ag-right-trigger,.gm-wb-right,.gm-wb-left) {
+ background:transparent!important;box-shadow:none!important;border:0!important;backdrop-filter:none!important;
+}
+.work-bar[data-navigation=workspace] .gm-top-tabs{gap:2px!important}
+.work-bar[data-navigation=workspace] .gm-top-tab {
+ background:transparent!important;color:var(--oti-muted)!important;border:0!important;
+ box-shadow:none!important;font-weight:500!important;min-height:36px!important;
+}
+.work-bar[data-navigation=workspace] .gm-top-tab:is([aria-selected=true],:hover),
+.work-bar[data-navigation=workspace] :is(.gm-top-menu-btn,.gm-live-trigger,.ag-right-trigger):hover,
+.work-shell .desktop-nav-rail [aria-current=page] {
+ color:var(--oti-ink)!important;background:var(--oti-panel)!important;border-color:transparent!important;
+}
+.work-bar .gm-live-trigger {
+ width:auto!important;min-width:54px!important;height:38px!important;padding:0 7px!important;
+ color:var(--oti-ink)!important;gap:6px!important;border-radius:18px!important;
+}
+.work-bar .gm-live-label {display:inline!important;font:600 15px/1.2 system-ui!important}
+.work-bar .gm-live-label::before,.work-bar .gm-live-trigger::after,.work-bar .gm-live-trigger::before,
+.work-shell :is(.gm-home-light,.gm-light-switch),
+.work-shell .gm-composer-shell::before,.work-shell .gm-composer-shell::after,
+.work-shell .cp-hello::after,.work-shell .cp-hello::before,.work-shell .home-reference-hero::after,.work-shell .home-reference-hero::before,
+.work-shell .gm8-intro-tools,.work-shell .studio-room-welcome> :not(h1){display:none!important}
+.work-shell :is(.home-reference-intro,.studio-room-welcome,.cp-hello) h1 {
+ font:560 clamp(25px,3.3vw,35px)/1.22 system-ui,sans-serif!important;
+ color:var(--oti-ink)!important;letter-spacing:-.035em!important;
+ background:none!important;-webkit-text-fill-color:currentColor!important;text-shadow:none!important;
+}
+.work-shell :is(.home-reference-composer,form.gbox.prompt-shell,.cp-box.prompt-editor,.gm-dot-composer) {
+ background:var(--oti-panel)!important;border:1px solid var(--oti-line)!important;
+ border-radius:25px!important;box-shadow:none!important;animation:none!important;
+ color:var(--oti-ink)!important;
+}
+.work-shell :is(.gm-composer-shell,.gm-start-clean-prompt,.prompt-editor-actions,.studio-start-shell) {
+ background:transparent!important;box-shadow:none!important;filter:none!important;
+}
+.work-shell :is(.home-reference-composer,form.gbox.prompt-shell,.cp-box.prompt-editor,.gm-dot-composer):focus-within {
+ border-color:var(--oti-muted)!important;box-shadow:0 0 0 1px var(--oti-line)!important;
+}
+.work-shell :is(.home-reference-composer,form.gbox.prompt-shell,.cp-box.prompt-editor,.gm-dot-composer) textarea {
+ font-size:16px!important;color:var(--oti-ink)!important;caret-color:currentColor!important;
+}
+.work-shell :is(.prompt-submit,.home-reference-send,.gm-dot-send):not(.stop),
+.oti-conversation .gm-dot-quick-call.is-start {
+ color:var(--oti-bg)!important;background:var(--oti-ink)!important;
+ border:0!important;box-shadow:none!important;
+}
+.work-shell :is(.prompt-submit,.home-reference-send,.gm-dot-send):disabled {opacity:.33!important}
+.work-shell :is(.cp-m,.cp-u,.studio-response,.studio-request,.gm-dot-msg) {
+ font-size:16px!important;line-height:1.6!important;overflow-wrap:anywhere;
+}
+.work-shell :is(.cp-u,.gm-dot-msg.user) {
+ background:var(--oti-panel)!important;color:var(--oti-ink)!important;border:0!important;
+ border-radius:20px!important;padding:10px 16px!important;max-width:85%!important;
+ width:fit-content!important;margin-inline-start:auto!important;
+}
+.work-shell .cp:has(.cp-hello) {justify-content:center!important}
+.work-shell .cp:has(.cp-hello) .cp-msgs {
+ flex:0 1 auto!important;padding-block:20px!important;min-height:0!important;
+}
+.work-shell .cp:has(.cp-hello) .cp-hello {margin:0 auto!important;padding:0!important;min-height:0!important}
+.work-shell .cp:has(.cp-hello) .cp-in {margin:0 auto!important;position:relative!important;inset:auto!important;padding-bottom:10%!important}
+.work-shell .cp-box,.work-shell .gm-composer-shell {max-width:var(--oti-max)!important}
+.work-shell .studio-activity .cc-flow[hidden],.oti-conversation [hidden] {display:none!important}
+.work-shell .studio-activity .studio-details {display:inline-flex!important;color:var(--oti-muted)!important;min-height:36px}
+.work-shell .studio-activity .studio-narrative {gap:8px!important;background:none!important;box-shadow:none!important}
+.work-shell .studio-narrative>span {font-size:14px!important;color:var(--oti-muted)!important}
+.work-shell .studio-empty-card {
+ background:none!important;box-shadow:none!important;border:none!important;color:var(--oti-ink)!important;
+}
+.work-shell :is(.gm-ws-goal-card,.gm-ws-starter-btn,.gm-start-mode-pills button,.studio-empty-actions button,.spectrum-workspace-tabs button,.studio-workspace-actions button,.studio-workspace-actions summary){
+ background:transparent!important;color:var(--oti-ink)!important;min-height:36px!important;
+ border-color:var(--oti-line)!important;border-radius:14px!important;box-shadow:none!important;
+}
+.work-shell .gm-ws-goal-card {height:auto!important;min-height:40px!important;padding:6px!important}
+.work-shell :is(.gm-ws-goal-card[aria-pressed=true],.gm-start-mode-pills button.on,.studio-empty-actions button:hover,.spectrum-workspace-tabs [aria-selected=true]){
+ background:var(--oti-panel)!important;color:var(--oti-ink)!important;border-color:var(--oti-muted)!important;
+}
+.work-shell .spectrum-workspace-tabs .tab-l {display:inline!important}
+.work-shell .spectrum-workspace-tabs button {width:auto!important;gap:5px!important;padding:0 10px!important}
+.work-shell .spectrum-workspace-tabs button svg {display:none!important}
+.work-shell .studio-pane {border-color:var(--oti-line)!important}
+.oti-conversation {
+ position:fixed!important;inset:0!important;width:100%!important;height:var(--app-h)!important;
+ max-width:none!important;max-height:none!important;min-width:0!important;box-sizing:border-box!important;
+ border:0!important;border-radius:0!important;box-shadow:none!important;transform:none!important;
+ background:var(--oti-bg)!important;animation:none!important;transition:none!important;
+ padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) var(--safe-b,0px) env(safe-area-inset-left,0px)!important;
+ --d-bg:var(--oti-bg)!important;--d-surface:var(--oti-panel)!important;--d-txt:var(--oti-ink)!important;
+ --d-line:var(--oti-line)!important;--d-mut:var(--oti-muted)!important;
+}
+.oti-conversation .gm-dot-head {cursor:auto!important;touch-action:auto!important;padding:10px 16px!important;border:0!important}
+.oti-conversation .gm-dot-heading h2 {font:600 18px/1.3 system-ui!important}
+.oti-conversation .gm-dot-workspace {display:flex!important;flex-direction:column!important}
+.oti-conversation .gm-dot-chat-col,.oti-conversation .gm-dot-context {
+ width:min(100%,calc(var(--oti-max) + 32px))!important;margin-inline:auto!important;border:none!important;
+}
+.oti-conversation .gm-dot-log {padding:20px 16px!important;gap:22px!important;mask-image:none!important}
+.oti-conversation :is(.gm-dot-msg.assistant,.gm-dot-ctx-btn,.gm-dot-ib,.gm-dot-empty-head) {
+ background:transparent!important;box-shadow:none!important;border:0!important;
+}
+.oti-conversation .gm-dot-msg.assistant {padding:0!important;max-width:100%!important}
+.oti-conversation .gm-dot-realtime-footer {padding:10px 14px 22px!important;border:0!important}
+.oti-conversation .gm-dot-composer {padding:14px 12px 10px!important}
+.oti-conversation .gm-dot-composer textarea {padding:4px 6px 10px!important}
+.oti-conversation .gm-dot-canvas-pane {
+ display:flex!important;width:min(100%,1160px)!important;flex:1 1 auto!important;margin-inline:auto!important;border:0!important;
+}
+.oti-conversation .gm-dot-canvas-nav {border:0!important;justify-content:center}
+.oti-conversation .gm-dot-stages,.oti-conversation .gm-dot-grabber {display:none!important}
+.oti-conversation .gm-dot-empty {margin:auto!important}
+.oti-conversation .gm-dot-goal {background:var(--oti-panel)!important;border-color:var(--oti-line)!important}
+.work-shell .ag-right-panel {background:var(--oti-bg)!important;border-color:var(--oti-line)!important;box-shadow:none!important;border-radius:0!important}
+.work-shell .ag-rp-head {background:var(--oti-bg)!important;border-color:var(--oti-line)!important}
+@media(max-width:900px){
+ .work-bar[data-navigation=workspace] :is(.wh-id,.work-new,.gm-live-mini-btn,.sv-theme,.sv-repo){display:none!important}
+ .work-bar[data-navigation=workspace] :is(.gm-wb-left,.gm-wb-right){gap:0!important}
+ .work-bar[data-navigation=workspace] .gm-top-tab {padding:0 8px!important}
+ .work-shell .spectrum-workspace-tabs button {padding:0 7px!important}
+ .work-shell .studio-pane-grow {display:none!important}
+ .work-shell .ag-right-panel.open {inset:0!important;width:100%!important;max-width:100%!important;height:var(--app-h)!important;padding-top:env(safe-area-inset-top,0px)}
+}
+@media(max-width:660px){
+ .work-bar[data-navigation=workspace] .gm-top-tab {width:38px!important}
+ .work-bar[data-navigation=workspace] .gm-top-tab svg {display:block!important}
+ .work-bar[data-navigation=workspace] .gm-top-tab span {display:none!important}
+ .work-bar[data-navigation=workspace] .gm-live-trigger {min-width:44px!important;padding:0 4px!important}
+ .work-bar .gm-live-trigger>:not(.gm-live-label){display:none!important}
+ .work-shell .studio-workspace-actions {gap:0!important}
+ .oti-conversation .gm-dot-canvas-nav {justify-content:flex-start}
+ .oti-conversation .gm-dot-realtime-footer {padding-bottom:10px!important}
+}
+}
+.oti-back,.oti-code,.oti-open,.oti-panel-choice select {
+ display:flex;align-items:center;justify-content:center;gap:8px;min-height:40px;
+ padding:6px 12px;background:none;color:var(--oti-ink);font:500 14px/1.4 system-ui;
+ border:none;border-radius:12px;cursor:pointer;
+}
+.oti-panel-choice{min-width:0;flex:1}
+.oti-panel-choice select{max-width:100%;background:var(--oti-bg)}
+.oti-back{align-self:flex-start;margin-left:max(10px,calc(50% - 580px))}
+.oti-output{display:flex;align-items:center;gap:4px;padding:8px;max-width:100%;border:1px solid var(--oti-line);border-radius:18px}
+.oti-open{flex:1;text-align:left;justify-content:flex-start;min-width:0;gap:12px}
+.oti-open span{display:grid;min-width:0}
+.oti-open strong{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.oti-open small{color:var(--oti-muted);font-size:13px}
+:is(.oti-output,.oti-conversation,.oti-panel-choice) :is(button,summary,select):focus-visible{outline:2px solid var(--spectrum-focus);outline-offset:2px}
+:is(.oti-open,.oti-code,.oti-back):hover{background:var(--oti-panel)}
+.oti-brief{display:grid;gap:14px;width:min(100%,var(--oti-max));margin:16px auto;padding:0 12px;box-sizing:border-box}
+.oti-brief .gm-dot-field{font:400 16px/1.6 system-ui;min-width:0;width:100%;box-sizing:border-box;padding:14px;background:var(--oti-panel);border-radius:16px}
+.oti-view{border:1px solid var(--oti-line);padding:8px 12px;min-height:40px;max-width:100%;background:var(--oti-panel);border-radius:12px;color:var(--oti-ink);font-size:15px}
+.oti-brief .gm-dot-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.oti-brief button.gm-dot-b{min-height:40px}
+@layer oti {
+ .work-shell .studio-user-message {
+  width:fit-content!important;max-width:85%!important;margin-inline-start:auto!important;
+  background:var(--oti-panel)!important;border:0!important;border-radius:20px!important;
+  padding:10px 16px!important;overflow-wrap:anywhere;color:var(--oti-ink)!important;
+ }
+ .work-shell .studio-user-message .studio-user-label{display:none!important}
+ .work-shell .studio-user-message .studio-message-text{font-size:16px!important}
+ .work-shell .studio-empty-stage {background:var(--oti-bg)!important}
+ .work-shell .studio-empty-actions{gap:6px!important}
+ .work-shell .studio-empty-actions button{font:500 13px system-ui!important}
+ .work-shell .wh-id{margin-inline:10px!important}
+ .work-shell .gm-dot .gm-dot-canvas-scroll {background:var(--oti-bg)!important}
+ .work-shell .gm-dot .gm-dot-canvas-nav {justify-content:center!important}
+ .work-shell .gm-dot .gm-dot-canvas-nav select{margin-inline:auto}
+ .work-shell .gm-dot .gm-dot-canvas-pane{position:relative}
+ .work-shell .gm-dot .gm-dot-canvas-pane .gm-dot-canvas-nav{min-height:54px}
+ .work-shell .gm-dot .gm-dot-canvas-pane .gm-dot-canvas-scroll{flex:1}
+ .work-shell .gm-dot .gm-dot-canvas-pane .gm-dot-canvas-scroll .oti-brief input{font-size:17px!important}
+ .work-shell .gm-dot [hidden]{display:none!important}
+ .work-shell :is(.cp-send,.prompt-submit):not(.stop) svg{color:var(--oti-bg)!important}
+ .work-shell .gm-dot .gm-dot-ctx-btn{min-height:40px!important}
+ .work-shell .ag-right-panel:not(.open){visibility:hidden!important}
+}
+@layer oti {
+ .work-shell .studio-user-message{background:none!important;padding:0!important}
+ .work-shell .studio-user-message>.studio-message-text{
+  background:var(--oti-panel)!important;color:var(--oti-ink)!important;border-radius:20px!important;
+  border:0!important;box-shadow:none!important;line-height:1.5!important;padding:10px 16px!important;
+ }
+ .work-shell .studio-user-message .ag-user-msg-actions{margin-top:0!important}
+ .work-shell .studio-context-bar,.work-shell .studio-context-bar .stage-devices{background:var(--oti-bg)!important}
+ .work-shell .studio-context-bar .stage-devices button[aria-pressed=true]{background:var(--oti-panel)!important}
+ .work-shell .cp:has(.cp-hello) .cp-in{width:min(100%,800px)!important}
+ @media(max-height:500px){
+  .work-shell .cp:has(.cp-hello) .cp-in{padding-bottom:var(--safe-b,0px)!important}
+  .work-shell .cp:has(.cp-hello) .cp-msgs{padding:0!important}
+  .work-shell .cp:has(.cp-hello) .cp-hello{display:none!important}
+ }
+}
+
+/* ChatGPT menu and composer. Keep controls reachable in a short viewport. */
+.model-popover:has(.gpt-choices){width:min(360px,calc(100vw - 24px))!important;overflow-y:auto!important;overscroll-behavior:contain;padding:0!important}
+.model-popover .model-dialog-inner:has(.gpt-choices){display:block!important;overflow:visible!important;height:auto!important;padding:10px}
+.model-popover .model-dialog-inner:has(.gpt-choices) header{display:flex!important;align-items:center;justify-content:space-between;padding:0 10px}
+.gpt-choices{display:grid;gap:3px;max-width:540px;min-width:0}
+.gpt-choices label,.gpt-choices p{font-size:14px;padding:8px 12px}
+.gpt-choices button{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;min-height:44px;padding:10px 12px;color:inherit;border:0;background:transparent;border-radius:14px;font:inherit}
+.gpt-choices button:hover,.gpt-choices button[aria-pressed=true]{background:color-mix(in srgb,currentColor 9%,transparent)}
+.gpt-choices button:focus-visible,.work-shell .prompt-editor button:focus-visible{outline:2px solid currentColor;outline-offset:-2px}
+.gpt-choices strong,.gpt-choices small{display:block;line-height:1.4}
+.gpt-choices strong{font-size:15px;font-weight:550}
+.gpt-choices small{margin-top:2px;font-size:13px;opacity:.82}
+.gpt-choices .gpt-wallet{font-size:14px;font-weight:550}
+.work-shell .prompt-editor .prompt-editor-actions{gap:4px!important;align-items:center}
+.work-shell .prompt-editor .prompt-model .model-choice-button>span:has(strong),.work-shell .prompt-editor .prompt-model .model-choice-button strong{display:block!important;max-width:clamp(68px,23vw,142px)!important;font-size:14px!important}
+.work-shell .prompt-editor .prompt-model .model-choice-button{width:auto!important;max-width:100%!important;gap:3px!important;min-height:38px;padding-inline:6px!important}
+.work-shell :is(.prompt-editor,.home-reference-submit) .prompt-editor-actions button.gm-prompt-live-dot{background:var(--oti-ink,#eee)!important;color:var(--oti-bg,#111)!important;display:grid!important;place-items:center;min-width:38px;min-height:38px;border-radius:50%;box-shadow:none!important}
+.work-shell :is(.prompt-editor,.home-reference-submit) .prompt-editor-actions button.gm-prompt-live-dot.is-live{color:#37ca92!important;background:#172b25!important}
+.work-shell :is(.prompt-editor,.home-reference-submit) .gm-prompt-live-dot::before,.work-shell :is(.prompt-editor,.home-reference-submit) .gm-prompt-live-dot::after{display:none!important}
+.work-shell .prompt-editor .prompt-editor-actions button:disabled{opacity:.5}
+@layer oti {
+ .work-shell .home-reference-submit .prompt-editor-actions{display:flex!important;flex-direction:row!important;align-items:center!important;gap:5px!important;padding:0!important;width:auto!important}
+ .home-reference-submit .composer-mic{color:var(--oti-ink)!important;display:grid;place-items:center;width:40px;height:40px;background:transparent;border:0}
+ .home-reference-submit .composer-mic[aria-pressed=true]{color:#db5263!important}
+ .oti-conversation .oti-flow-toggle{display:flex;gap:6px;align-items:center;justify-content:center;min-height:38px;border-radius:18px;padding:0 11px;border:1px solid var(--oti-line);background:transparent;color:var(--oti-ink);font:500 14px system-ui}
+ .oti-conversation .oti-flow-toggle[aria-expanded=true],.oti-conversation .oti-flow-toggle:hover{background:var(--oti-panel)}
+ .oti-conversation.with-studio-flow .gm-dot-workspace{display:flex!important;flex-direction:row!important;gap:12px;min-height:0}
+ .oti-conversation.with-studio-flow .gm-dot-chat-col{width:auto!important;flex:1 1 0!important;max-width:calc(var(--oti-max) + 32px)!important}
+ .oti-flow{order:2;flex:0 0 clamp(285px,32%,440px);min-width:0;min-height:0;box-sizing:border-box;overflow:auto;overscroll-behavior:contain;border-radius:18px;margin:8px 16px 20px 0;padding:0 18px 14px;background:var(--oti-panel);color:var(--oti-ink);font:400 15px/1.5 system-ui;overflow-wrap:anywhere}
+ .oti-flow header{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;position:sticky;top:0;background:var(--oti-panel);padding:14px 0 8px}
+ .oti-flow :is(p,ol){margin:0;padding:0}
+ .oti-flow p,.oti-flow small{color:var(--oti-muted);font-size:13px}
+ .oti-flow .oti-flow-title{margin:0 0 10px;font-weight:500}
+ .oti-flow li{list-style:none;padding:12px 0;border-top:1px solid var(--oti-line)}
+ .oti-flow li small{display:block;margin-bottom:3px;font-weight:600}
+ .oti-flow li[data-state=running] small{color:var(--oti-ink)}
+ .oti-flow li[data-state=failed] small{color:var(--oti-ink);text-decoration:underline}
+ @media(max-width:760px){
+  .oti-conversation.with-studio-flow .gm-dot-workspace{flex-direction:column!important;gap:0}
+  .oti-conversation.with-studio-flow .gm-dot-chat-col{width:100%!important}
+  .oti-flow{order:0;flex:0 1 auto;max-height:min(calc(var(--app-h,100dvh) * .24),210px);margin:4px 12px;padding:0 12px 10px}
+  .oti-flow header{padding:8px 0 6px}
+  .oti-flow li{padding:8px 0}
+  .oti-conversation .oti-flow-toggle{padding:0 8px;font-size:13px}
+ }
+}

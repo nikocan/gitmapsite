@@ -164,7 +164,7 @@ test("Realtime kota ve bağlantı hatalarını güvenli biçimde ayırır, istek
     [429, { code: "insufficient_quota" }, 429, /API kotası/],
     [429, { code: "rate_limit_exceeded" }, 429, /isteği sınırına/],
     [400, { param: "sdp" }, 502, /Tarayıcının ses bağlantısını/],
-    [400, { param: "session.audio" }, 502, /Dot’un ses oturumu ayarlarını/],
+    [400, { param: "session.audio" }, 502, /Oti’nin ses oturumu ayarlarını/],
     [503, {}, 502, /şu an yanıt veremiyor/]
   ]) {
     f.requests.length = 0;
@@ -380,21 +380,21 @@ test("Dot mevcut OpenAI bağlantılarını kullanır ve anahtarları hesap sın�
     body: { key: "other-user-openai-fixture" } })).status, 200);
   assert.equal((await voice()).status, 503);
 
-  assert.equal((await setPlatform("AI_KEY", "primary-openai-fixture")).status, 200);
-  assert.equal((await setPlatform("AI_BASE", "https://api.openai.com.example.test/v1")).status, 200);
+  assert.equal((await setPlatform("AI_KEY", "primary-openai-fixture")).status, 400);
+  assert.equal((await setPlatform("AI_BASE", "https://api.openai.com.example.test/v1")).status, 400);
   assert.equal((await voice()).status, 503);
 
   assert.equal((await api("keys/openai", { method: "PUT", token, body: { key: "personal-openai-fixture" } })).status, 200);
   assert.equal((await (await api("admin/dot/state", { token })).json()).voice, true);
   await assertSource(4301);
 
-  assert.equal((await setPlatform("AI_BASE", "https://api.openai.com/v1")).status, 200);
-  await assertSource(4302);
+  assert.equal((await setPlatform("AI_BASE", "https://api.openai.com/v1")).status, 400);
+  await assertSource(4301);
   assert.equal((await setPlatform("OPENAI_API_KEY", "platform-openai-fixture")).status, 200);
   await assertSource(4303);
 
   assert.equal((await setPlatform("OPENAI_API_KEY", "")).status, 200);
-  assert.equal((await setPlatform("AI_KEY", "")).status, 200);
+  assert.equal((await setPlatform("AI_KEY", "")).status, 400);
   const answer = await callDot("chat", { id: "message-reuse-1", text: "Mevcut anahtar kullanılıyor mu?" });
   assert.equal(answer.status, 200);
   assert.equal((await answer.json()).text, "Mevcut bağlantı: 4301");
@@ -715,7 +715,7 @@ test("v7.2.0: Yönetim yolu (/api/admin/dot) Gemini tabanlı Git koordinatörün
   const adminCtx = callAdmin("GET", "/context");
   assert.equal(adminCtx.persona, "git");
   assert.equal(adminCtx.context.persona, "git");
-  assert.equal(adminCtx.context.coordinator.engine, "gemini-4-live");
+  assert.equal(adminCtx.context.coordinator.engine, "openai");
 
   const adminChat = await callAdmin("POST", "/chat", { id: "git-chat-1", text: "Filo ve SLA durumunu özetle" });
   assert.equal(adminChat.persona, "git");

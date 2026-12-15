@@ -130,85 +130,40 @@ test("manager cost ledger validates tariffs and updates an integration without d
 });
 
 test("yapay zekâ sağlayıcıları panelden yönetilir: yalnızca yönetici, anahtar gizli kalır, anında geçerli, sıfırlanabilir", async t => {
-  const {request,admin,member}=await fixture(t,{GEMINI_API_KEY:"",GOOGLE_API_KEY:"",OPENAI_API_KEY:"",ANTHROPIC_API_KEY:"",DEEPSEEK_API_KEY:"",OPENROUTER_API_KEY:"",AI_FALLBACKS:""});
+  const {request,admin,member}=await fixture(t,{GEMINI_API_KEY:"",GOOGLE_API_KEY:"",OPENAI_API_KEY:"",ANTHROPIC_API_KEY:"",DEEPSEEK_API_KEY:"",OPENAI_API_KEY:"",AI_FALLBACKS:""});
   assert.equal((await request("GET","admin/ai",null,member.token)).status,403);
   const st=await request("GET","admin/ai",null,admin);
   assert.equal(st.status,200);
-  assert.ok(st.fields.find(f=>f.name==="OPENROUTER_API_KEY"));
-  const key="sk-or-v1-"+randomBytes(16).toString("hex");
-  const saved=await request("PUT","admin/ai",{name:"OPENROUTER_API_KEY",value:key},admin);
-  const f=saved.fields.find(x=>x.name==="OPENROUTER_API_KEY");
+  assert.ok(st.fields.find(f=>f.name==="OPENAI_API_KEY"));
+  const key="sk-proj-"+randomBytes(16).toString("hex");
+  const saved=await request("PUT","admin/ai",{name:"OPENAI_API_KEY",value:key},admin);
+  const f=saved.fields.find(x=>x.name==="OPENAI_API_KEY");
   assert.equal(f.source,"panel"); assert.equal(f.value,null); assert.equal(f.last4,key.slice(-4));
   assert.doesNotMatch(JSON.stringify(saved),new RegExp(key));
-  assert.deepEqual(saved.fallbacks,["openrouter"]);
+  assert.deepEqual(saved.fallbacks,[]);
   const health=await request("GET","health");
-  assert.deepEqual(health.aiFallbacks,["openrouter"]);
-  assert.equal((await request("PUT","admin/ai",{name:"OPENROUTER_API_KEY",value:"bozuk anahtar"},admin)).status,400);
+  assert.deepEqual(health.aiFallbacks,[]);
+  assert.equal((await request("PUT","admin/ai",{name:"OPENAI_API_KEY",value:"bozuk anahtar"},admin)).status,400);
   assert.equal((await request("PUT","admin/ai",{name:"AI_BASE",value:"http://insecure"},admin)).status,400);
   assert.equal((await request("PUT","admin/ai",{name:"BASKA",value:"x"},admin)).status,400);
-  const reset=await request("PUT","admin/ai",{name:"OPENROUTER_API_KEY",value:""},admin);
-  assert.notEqual(reset.fields.find(x=>x.name==="OPENROUTER_API_KEY").source,"panel");
+  const reset=await request("PUT","admin/ai",{name:"OPENAI_API_KEY",value:""},admin);
+  assert.notEqual(reset.fields.find(x=>x.name==="OPENAI_API_KEY").source,"panel");
 });
 
-import http from "node:http";
-async function fakeOpenRouter() {
-  const s = http.createServer(async (req, res) => { for await (const _ of req); res.writeHead(200, { "Content-Type": "application/json" });
-    res.end(JSON.stringify(req.url.endsWith("/models") ? { data: [{ id: "anthropic/claude-sonnet-4.5" }, { id: "anthropic/claude-opus-4.5" }, { id: "google/gemini-2.5-flash" }, { id: "openai/gpt-5.2" }] } : { choices: [{ message: { content: "OK" } }] })); });
-  s.listen(0, "127.0.0.1"); await once(s, "listening"); return { base: "http://127.0.0.1:" + s.address().port, close: () => s.close() };
-}
-test("tek tıkla OpenRouter ana, Hostinger yedek; yöneticinin kendi anahtarı yedeğe aktarılır", async t => {
-  const or = await fakeOpenRouter(); t.after(() => or.close());
-  const {request,admin}=await fixture(t,{AI_BASE:"https://router.hostinger.com/v1",AI_KEY:"hostinger-key-0123456789",AI_MODELS:"claude-sonnet-4.5",TEST_PROVIDER_BASE:or.base,TEST_PRIMARY_IS_HOSTINGER:"1",OPENROUTER_API_KEY:"",ANTHROPIC_API_KEY:"",OPENAI_API_KEY:"",GEMINI_API_KEY:"",DEEPSEEK_API_KEY:"",AI_FALLBACKS:""});
-  await request("PUT","admin/ai",{name:"OPENROUTER_API_KEY",value:"sk-or-v1-0123456789abcdef"},admin);
-  const sw=await request("POST","admin/ai/openrouter-primary",null,admin);
-  assert.equal(sw.status,200,JSON.stringify(sw));
-  const val=n=>sw.fields.find(f=>f.name===n);
-  assert.equal(val("AI_BASE").value,"https://openrouter.ai/api/v1");
-  assert.match(val("AI_MODELS").value,/anthropic\/claude-sonnet-4\.5/);
-  assert.equal(val("AI_MODEL").value,"anthropic/claude-sonnet-4.5");
-  assert.equal(val("HOSTINGER_AI_KEY").last4,"6789");
-  assert.equal(sw.fallbacks[0],"hostinger");
-  assert.ok(!sw.fallbacks.includes("openrouter"), "ana sağlayıcı kendi yedeği olmamalı");
-  // yöneticinin Hesabım › API anahtarlarım'daki Anthropic anahtarı sunucu yedeğine aktarılır
-  assert.equal((await request("PUT","keys/anthropic",{key:"sk-ant-0123456789abcdef0123"},admin)).status,200);
-  const st=await request("GET","admin/ai",null,admin);
-  assert.deepEqual(st.byok.map(b=>b.provider),["anthropic"]);
-  const imp=await request("POST","admin/ai/import-byok",{provider:"anthropic"},admin);
-  assert.equal(imp.fields.find(f=>f.name==="ANTHROPIC_API_KEY").last4,"0123");
-  assert.ok(imp.fallbacks.includes("anthropic"));
-  assert.doesNotMatch(JSON.stringify(imp),/sk-ant-0123456789abcdef0123/);
+test("Eski sağlayıcılar yönetime yedek ekleyemez, başka hesapların anahtarlarını kullanamaz",async t=>{
+  const {request,admin,member}=await fixture(t,{AI_BASE:"https://router.hostinger.com/v1",AI_KEY:"old-platform-key",AI_FALLBACKS:"openrouter,anthropic",OPENAI_API_KEY:""});
+  const ai=await request("GET","admin/ai",null,admin);
+  assert.deepEqual(ai.fields.map(f=>f.name),["OPENAI_API_KEY"]);
+  assert.deepEqual(ai.fallbacks,[]);
+  assert.equal(ai.base,"https://api.openai.com/v1");
+  for(const provider of ["gemini","anthropic","openrouter","deepseek","lmstudio"]){
+    assert.equal((await request("PUT","keys/"+provider,{key:"test-key-123456789"},member.token)).status,404);
+    assert.equal((await request("POST","admin/ai/test",{target:provider},admin)).status,400);
+  }
+  for(const path of ["profile/apply","profile/rollback","openrouter-primary","import-byok"]){
+    assert.equal((await request("POST","admin/ai/"+path,{},admin)).status,404);
+  }
 });
-test("Hostinger kaldırıldı: sunucu dosyasındaki eski Hostinger anahtarı artık kendiliğinden yedek olmaz; HOSTINGER_FALLBACK=1 ya da panelden anahtarla geri eklenir", async t => {
-  const env={AI_BASE:"https://router.hostinger.com/v1",AI_KEY:"hostinger-key-0123456789",OPENROUTER_API_KEY:"",ANTHROPIC_API_KEY:"",OPENAI_API_KEY:"",GEMINI_API_KEY:"",DEEPSEEK_API_KEY:"",AI_FALLBACKS:"",HOSTINGER_AI_KEY:""};
-  const {request,admin}=await fixture(t,env);
-  await request("PUT","admin/ai",{name:"AI_BASE",value:"https://openrouter.ai/api/v1"},admin);
-  await request("PUT","admin/ai",{name:"AI_KEY",value:"sk-or-v1-0123456789abcdef"},admin);
-  assert.deepEqual((await request("GET","health")).aiFallbacks,[]);
-  await request("PUT","admin/ai",{name:"HOSTINGER_AI_KEY",value:"hostinger-key-9876543210"},admin);
-  assert.deepEqual((await request("GET","health")).aiFallbacks,["hostinger"]);
-  const opt=await fixture(t,{...env,HOSTINGER_FALLBACK:"1"});
-  await opt.request("PUT","admin/ai",{name:"AI_BASE",value:"https://openrouter.ai/api/v1"},opt.admin);
-  await opt.request("PUT","admin/ai",{name:"AI_KEY",value:"sk-or-v1-0123456789abcdef"},opt.admin);
-  assert.deepEqual((await opt.request("GET","health")).aiFallbacks,["hostinger"]);
-});
-test("adres Hostinger, anahtar OpenRouter ise OpenRouter kullanılır; Hostinger tek tıkla tamamen kaldırılır", async t => {
-  const {request,admin}=await fixture(t,{AI_BASE:"https://router.hostinger.com/v1",AI_KEY:"hostinger-key-0123456789",OPENROUTER_API_KEY:"",ANTHROPIC_API_KEY:"",OPENAI_API_KEY:"",GEMINI_API_KEY:"",DEEPSEEK_API_KEY:"",AI_FALLBACKS:"",HOSTINGER_AI_KEY:""});
-  const or="sk-or-v1-0123456789abcdef4f55";
-  await request("PUT","admin/ai",{name:"OPENROUTER_API_KEY",value:or},admin);
-  await request("PUT","admin/ai",{name:"AI_BASE",value:"https://router.hostinger.com/v1"},admin);
-  const mixed=await request("PUT","admin/ai",{name:"AI_KEY",value:or},admin);
-  assert.equal(mixed.base,"https://openrouter.ai/api/v1");
-  assert.match(mixed.note,/OpenRouter'a ait/);
-  assert.ok(!mixed.fallbacks.includes("hostinger"));
-  const rm=await request("POST","admin/ai/remove-hostinger",null,admin);
-  assert.equal(rm.status,200,JSON.stringify(rm));
-  assert.equal(rm.base,"https://openrouter.ai/api/v1");
-  assert.equal(rm.note,"");
-  assert.ok(!rm.fallbacks.includes("hostinger"));
-  assert.equal(rm.fields.find(f=>f.name==="AI_BASE").value,"https://openrouter.ai/api/v1");
-  assert.deepEqual((await request("GET","health")).aiFallbacks,[]);
-});
-
 
 test("Radar release binds approval and public HTML to the reviewed version, and paid copies require a verified sale", async t => {
   const {request,admin,member,base}=await fixture(t);
@@ -273,20 +228,4 @@ test("template token tariffs and estimates are managed by admins and published t
   assert.equal((await save({id:"sofra",estimate:{input:2,output:0}})).status,200);
   assert.deepEqual((await request("GET","settings")).templatePricing,{rates,estimates:{ziyaret:estimate,sofra:{input:2,output:0}}});
   assert.deepEqual((await save({id:"ziyaret",estimate:null})).templatePricing,{rates,estimates:{sofra:{input:2,output:0}}});
-});
-
-test("OpenRouter bağlantı testi hesap bakiyesini sorar: kredi yoksa 'anahtar limiti bakiye değildir' der", async t => {
-  const http=await import("node:http");
-  const srv=http.createServer((req,res)=>{res.writeHead(req.url.endsWith("/chat/completions")?402:200,{"Content-Type":"application/json"});
-    if(req.url.endsWith("/models"))return res.end(JSON.stringify({data:[{id:"anthropic/claude-sonnet-5.5"}]}));
-    if(req.url.endsWith("/credits"))return res.end(JSON.stringify({data:{total_credits:0,total_usage:0}}));
-    if(req.url.endsWith("/key"))return res.end(JSON.stringify({data:{limit:100,usage:0,limit_remaining:100,is_free_tier:true}}));
-    res.end(JSON.stringify({error:{message:"Insufficient credits"}}));});
-  srv.listen(0,"127.0.0.1");await once(srv,"listening");t.after(()=>srv.close());
-  const base="http://127.0.0.1:"+srv.address().port;
-  const {request,admin}=await fixture(t,{AI_BASE:base,AI_KEY:"or-test-key-1234",AI_MODEL:"anthropic/claude-sonnet-5.5",TEST_OR_CREDITS:"1",AI_FALLBACKS:"",OPENROUTER_API_KEY:"",HOSTINGER_AI_KEY:""});
-  const r=await request("POST","admin/ai/test",{target:"primary"},admin);
-  assert.equal(r.ok,false);assert.equal(r.status,402);
-  assert.equal(r.credits.balance,0);assert.equal(r.credits.keyLimit,100);
-  assert.match(r.message,/kredi yok/);assert.match(r.message,/bakiye değil/);
 });

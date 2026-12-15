@@ -365,7 +365,7 @@
             </div>
           </section>`;
         }
-        return html`<${APS.MobilePhonePreview}
+        return html`<${APS.MobilePhonePreview} key=${activeAgent?.id}
           agent=${activeAgent}
           catalog=${catalog}
           standalone=${true}
@@ -375,16 +375,14 @@
       return html`<section class="df-wrap am3-root" aria-label="Kişisel Ajan Stüdyosu ve Dot Fabrikası">
         <header class="df-hero">
           <div>
-            <span class="fs-badge info">3B Sesli Sahne · A2UI Kartları · Nano Banana · Google Bağlantılı</span>
-            <h1>Kişisel Ajanını Tasarla, Sesle Yönet ve İhtiyacına Göre Büyüt</h1>
-            <p>İhtiyaç sihirbazıyla saniyeler içinde kişisel ajanını kur veya hazır paketlerden birini indirip kurulumda şekillendir. Canlı 3B sahne sese anında tepki verir; CRM, ERP, Google, notlar ve anlık web sayfaları tek kart destesinde akar.</p>
+            <h1>Asistanlarım</h1>
+            <p>Yeni bir asistan oluştur veya ekibindeki bir asistanı düzenle.</p>
             <div class="fs-actions">
-              <button type="button" class="fs-btn primary" onClick=${() => setTab("sihirbaz")}><${Icon} n="sparkles" s=${15}/> İhtiyaç Sihirbazı ile Kur</button>
-              <button type="button" class="fs-btn" onClick=${() => setTab("paketler")}><${Icon} n="download" s=${15}/> Hazır Paketler (İndir & Şekillendir)</button>
-              <button type="button" class="fs-btn" onClick=${() => go("ekosistem")}><${Icon} n="globe" s=${15}/> 3B Mobil Vitrin & Mimari</button>
+              <button type="button" class="fs-btn primary" onClick=${() => setTab("sihirbaz")}><${Icon} n="sparkles" s=${15}/> Adım adım kur</button>
+              <button type="button" class="fs-btn" onClick=${() => setTab("paketler")}><${Icon} n="download" s=${15}/> Hazır asistanlar</button>
+              <button type="button" class="fs-btn" onClick=${() => go("ekosistem")}><${Icon} n="globe" s=${15}/> Vitrin</button>
             </div>
           </div>
-          <img class="df-hero-img" src="brand/ecosystem/dot-ecosystem-hero.jpg" alt="Gitmapp Kişisel Ajan Stüdyosu Mimarisi"/>
         </header>
 
         ${APS && html`<${APS.BeginnerAutopilotBar} auth=${auth} openAuth=${openAuth} onCreated=${async (ag) => {
@@ -394,8 +392,8 @@
 
         <nav class="fs-tabs" role="tablist" aria-label="Kişisel Ajan görünümleri">
           ${[
-            ["sahne", `Canlı 3B Sahne (${state?.agents?.length || 0})`],
-            ["telefon", "Telefon Uygulaması & Arayüz"],
+            ["sahne", `Asistanlar (${state?.agents?.length || 0})`],
+            ["telefon", "Telefon ve görünüm"],
             ["sihirbaz", "İhtiyaç Sihirbazı"],
             ["paketler", `Hazır Paketler (${catalog?.packs?.length || 6})`],
             ["guvenlik", `Güvenlik & Bağdaştırıcı (${state?.summary?.pendingApprovals || 0})`],
@@ -622,7 +620,7 @@
         </div>`}
 
         ${tab === "telefon" && html`
-          ${APS ? html`<${APS.PhoneAppStudio}
+          ${APS ? html`<${APS.PhoneAppStudio} key=${activeAgent?.id}
             agent=${activeAgent}
             catalog=${catalog}
             auth=${auth}
@@ -696,7 +694,6 @@
               <button type="button" class="fs-btn" onClick=${() => nav("saha")}><${Icon} n="briefcase" s=${15}/> Saha iPad Stüdyosu</button>
             </div>
           </div>
-          <img class="df-hero-img" src="brand/ecosystem/field-ipad-flow.jpg" alt="Gitmapp Saha iPad ve Merkez Senkron Akışı"/>
         </header>
 
         ${M3D && html`<${M3D.InteractiveMobilePromoDemo}

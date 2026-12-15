@@ -15,7 +15,7 @@ test("Seçili öğe gerçek tasarım uç noktasından modele ulaşır; geçersiz
   let proposal = { text: "Yeni başlık", color: "#123456", fontSize: 28 };
   const provider = createServer(async (req, res) => {
     res.setHeader("Content-Type", "application/json");
-    if (req.url.endsWith("/models")) return res.end(JSON.stringify({ data: [{ id: "demo-mini" }] }));
+    if (req.url.endsWith("/models")) return res.end(JSON.stringify({ data: [{ id: "gpt-5.4-mini" }] }));
     let raw = "";
     for await (const chunk of req) raw += chunk;
     received.push(JSON.parse(raw));
@@ -31,7 +31,7 @@ test("Seçili öğe gerçek tasarım uç noktasından modele ulaşır; geçersiz
   const server = spawn(process.execPath, [fileURLToPath(new URL("server.mjs", import.meta.url))], {
     env: { ...process.env, DB_PATH: join(dir, "db"), PORT: "0", SECRET: randomBytes(32).toString("hex"),
       ADMIN_EMAIL: "", GITHUB_CLIENT_ID: "", GOOGLE_CLIENT_ID: "", SIGNUP_CREDITS: "200",
-      AI_KEY: "local-test", AI_BASE: "http://127.0.0.1:" + provider.address().port, AI_MODEL: "demo-mini", AI_MODELS: "demo-mini",
+      AI_KEY: "local-test", AI_BASE: "http://127.0.0.1:" + provider.address().port, AI_MODEL: "gpt-5.4-mini", AI_MODELS: "gpt-5.4-mini",
       AI_PROFILE_AUTO: "0", AI_FALLBACKS: "", HOSTINGER_AI_KEY: "", OPENROUTER_API_KEY: "", ANTHROPIC_API_KEY: "",
       OPENAI_API_KEY: "", GEMINI_API_KEY: "", DEEPSEEK_API_KEY: "", MAIL_HOST: "", MAIL_KEY: "" },
     stdio: ["ignore", "pipe", "inherit"],
@@ -59,7 +59,7 @@ test("Seçili öğe gerçek tasarım uç noktasından modele ulaşır; geçersiz
   assert.equal(account.status, 200);
   token = account.token;
   const task = {
-    prompt: "Seçili başlığı Yeni başlık olarak değiştir ve 28 piksel yap", model: "demo-mini", tag: "h1", label: "Eski başlık", leaf: true,
+    prompt: "Seçili başlığı Yeni başlık olarak değiştir ve 28 piksel yap", model: "gpt-5.4-mini", tag: "h1", label: "Eski başlık", leaf: true,
     current: { text: "Eski başlık", fontSize: 20, color: "#222222" },
     projectContext: { proje: "Forma", dal: "tasarim", secili: { metin: "Eski başlık", etiket: "h1" }, cihaz: "390" },
   };
@@ -89,7 +89,7 @@ test("Seçili öğe gerçek tasarım uç noktasından modele ulaşır; geçersiz
   assert.deepEqual(restyled.values, proposal, "çerçevesiz seçimi sonraki görünüm değişikliğini engellemez");
 
   const redesign = {
-    prompt: "Çerçeveleri kaldır, köşeler sıfır olsun ve temayı mavi yap", model: "demo-mini", kind: "site",
+    prompt: "Çerçeveleri kaldır, köşeler sıfır olsun ve temayı mavi yap", model: "gpt-5.4-mini", kind: "site",
     html: "<!DOCTYPE html><html><body><h1>Vitrin</h1></body></html>", tokens: "--radius:16px;--accent:#cc0000",
     design: { name: "Kırmızı kartlar", palette: { bg: "#ffffff", sf: "#eeeeee", pr: "#cc0000", tx: "#111111" }, radius: 16, blueprint: "Çerçeveli kart ızgarası" },
     settings: { instructions: "Kırmızı çerçeveli kartları kullan" },

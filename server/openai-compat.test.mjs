@@ -56,12 +56,12 @@ test("GPT-5.5 akışlı üretim: max_tokens, sıcaklık ve doğrulanmamış akı
   assert.equal(last.max_tokens, undefined); assert.ok(last.max_completion_tokens > 0); assert.equal(last.temperature, undefined); assert.ok(!last.stream);
 });
 
-test("GPT-5.5 akışsız üretim ve Claude modeli etkilenmez", async (t) => {
+test("GPT-5.5 akışsız üretim ve diğer sağlayıcıların engellenmesi", async (t) => {
   const ai = await strictOpenAi(t); const { gen } = await start(t, ai);
   const r = await gen({ prompt: "Basit bir sayfa", model: "gpt-5.5" });
   assert.equal(r.status, 200, r.error); assert.match(r.html, /GPT ile yapıldı/);
   const before = ai.seen.length;
-  const c = await gen({ prompt: "Basit bir sayfa", model: "claude-sonnet-5-5", stream: true });
-  assert.ok(c.done); assert.equal(ai.seen.length, before + 1, "Claude tek istekte gitmeli");
-  assert.ok(ai.seen.at(-1).max_tokens > 0 && ai.seen.at(-1).stream === true, "Claude isteği max_tokens ve akışla gitmeli");
+  const c = await gen({ prompt: "Basit bir sayfa", model: "claude-sonnet-5-5" });
+  assert.equal(c.status,404);
+  assert.equal(ai.seen.length,before);
 });
