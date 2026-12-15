@@ -1333,7 +1333,9 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   const choice=options[Math.floor(Math.random()*options.length)];
   setSt(x=>({...x,emoji:choice[0]}));
   return await ghostRun([{el:".gta",t:"Fikir seçildi · "+choice[1],fn:()=>typeInto(choice[2]),after:200},{el:".gsend",t:"Üretim başlatılıyor",fn:()=>gen(choice[2])}]);}
- const seedActions=useRef(null);seedActions.current={gen,doForMe,addFiles};
+ const seedActions=useRef(null);seedActions.current={gen,doForMe,addFiles,
+   waiting:routeChoice.provider==="pending",blocked:routeChoice.provider==="choose"||routeChoice.provider==="gitmapp"&&!!models?.data?.error,
+   reload:models.reload};
  // bağlantı gelince (ya da Stüdyo bağlantı sonrası yeniden kurulunca) bekleyen isteği başlat
  function waitForStudioConnection(text,mode,target){
   window.__gmPendingGen={text,mode,target,scope,chatId:st.chatId,requestMode:st.composerMode,epoch:epoch.current};
@@ -1393,11 +1395,27 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   if(sd.kind)setPrefs(p=>({...p,kind:sd.kind}));if(sd.theme)setPrefs(p=>({...p,theme:sd.theme,sector:sd.sector||p.sector}));if(sd.emoji)setSt(x=>({...x,emoji:sd.emoji}));
   if(Array.isArray(sd.skills)&&sd.skills.length)setSt(x=>({...x,promptSkills:sd.skills.slice(0,6),composerMode:"build"}));
   if(sd.draft)setInput(sd.draft);
+  if(sd.prompt&&!sd.auto&&!sd.sketch&&!sd.files?.length)typeInto(sd.prompt);
   const ticket=epoch.current;setTimeout(()=>{
    if(ticket!==epoch.current||detachRef.current)return;
    if(sd.files?.length){seedActions.current.addFiles(sd.files);document.querySelector(".gta")?.focus();return}
    if(sd.sketch){roleRef.current=sd.sketch;fileRef.current?.click();return}
-   if(sd.auto)seedActions.current.doForMe(sd.kind);else if(sd.prompt)seedActions.current.gen(sd.prompt);else document.querySelector(".gta")?.focus();
+   if(sd.auto)seedActions.current.doForMe(sd.kind);
+   else if(sd.prompt){
+    // Keep the confirmed draft visible. Only the original, unchanged intent can start.
+    let tries=0;
+    const start=()=>{
+     if(ticket!==epoch.current||detachRef.current||inputRef.current!==sd.prompt||abortRef.current)return;
+     const action=seedActions.current;
+     if((action.waiting||action.blocked)&&tries++<12){
+      if(tries===1){toast("Bağlantıyı kontrol ediyorum. İsteğin Stüdyo’da hazır.");if(action.blocked)action.reload?.()}
+      setTimeout(start,500);return;
+     }
+     if(action.waiting||action.blocked){setPicker(true);toast("Model bağlantısı kurulamadı. İsteğin korundu. Bağlantıyı yenileyip gönder.");return}
+     action.gen(sd.prompt);
+    };
+    start();
+   }else document.querySelector(".gta")?.focus();
   },350)},[seed]);
  async function applyTheme(){const t=themeById(pendTheme);setPendTheme(null);if(!st.html||busy)return;await build("Uygulamanın görsel tasarımını baştan “"+t.name+"” tasarım diline göre yeniden düzenle. Tüm içerik, veriler ve özellikler aynen kalsın; sadece renkler, yazı tipi, köşeler, boşluklar ve bileşen stilleri değişsin.",null,"“"+t.name+"” tasarımını uygula",true)}
  useEffect(()=>{frameRef.current?.contentWindow?.postMessage({gm:"picker-mode",mode:veMode},"*")},[veMode]);
