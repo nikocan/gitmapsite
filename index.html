@@ -125,7 +125,7 @@
 <link rel="stylesheet" href="spectrum/source-cards.css?v=9.0.2">
 <script src="spectrum/source-cards.js?v=9.0.2"></script>
 <link rel="stylesheet" href="spectrum/conversation-tools.css?v=9.0.2">
-<script src="spectrum/conversation-tools.js?v=9.0.2"></script>
+<script src="spectrum/conversation-tools.js?v=9.0.3"></script>
 <script src="catalog/premium-mobile-50.js?v=6.65.0"></script>
 <link rel="stylesheet" href="spectrum/dot-call.css?v=7.4.0">
 <link rel="stylesheet" href="spectrum/dot-spatial.css?v=7.4.0">
@@ -142,9 +142,9 @@
 <script src="spectrum/openai-workspace.js?v=9.0.0"></script>
 <script src="spectrum/openai-realtime.js?v=9.0.0"></script>
 <script src="spectrum/dot-audio.js?v=9.0.0"></script>
-<script src="spectrum/dot-spatial.js?v=9.0.0"></script>
-<script src="spectrum/dot-call.js?v=9.0.0"></script>
-<script src="spectrum/dot-stage.js?v=9.0.0"></script>
+<script src="spectrum/dot-spatial.js?v=9.0.3"></script>
+<script src="spectrum/dot-call.js?v=9.0.3"></script>
+<script src="spectrum/dot-stage.js?v=9.0.3"></script>
 <script src="spectrum/touch-gestures.js?v=8.5.1"></script>
 <script src="spectrum/connect-pane.js?v=9.0.0"></script>
 <script src="spectrum/work-panel.js?v=9.0.0"></script>
@@ -154,13 +154,13 @@
 <script src="spectrum/studio-controls.js?v=8.5.1"></script>
 <script src="spectrum/night-stage.js?v=8.4.0"></script>
 <script src="spectrum/dot-bridge.js?v=9.0.0"></script>
-<script src="spectrum/dot-guardian.js?v=8.14.0"></script>
-<script src="spectrum/dot.js?v=9.0.2"></script>
-<script src="spectrum/field-sales.js?v=9.0.0"></script>
+<script src="spectrum/dot-guardian.js?v=9.0.3"></script>
+<script src="spectrum/dot.js?v=9.0.3"></script>
+<script src="spectrum/field-sales.js?v=9.0.3"></script>
 <script src="spectrum/agent-mobile-3d.js?v=9.0.0"></script>
 <script src="spectrum/agent-cloud-mobile.js?v=7.11.0"></script>
 <script src="spectrum/agent-phone-studio.js?v=9.0.0"></script>
-<script src="spectrum/dot-factory.js?v=9.0.0"></script>
+<script src="spectrum/dot-factory.js?v=9.0.3"></script>
 <script src="spectrum/admin-command-studio.js?v=8.6.2"></script>
 <script src="spectrum/repo-pipeline.js?v=6.102.0"></script>
 <script src="spectrum/code-workspace.js?v=6.74.0"></script>
@@ -183,7 +183,7 @@
 <script src="spectrum/discovery-demos.js?v=8.1.0"></script>
 <link rel="stylesheet" href="spectrum/creator-gallery.css?v=9.0.2">
 <link rel="stylesheet" href="spectrum/assistant-chat.css?v=8.15.0">
-<link rel="stylesheet" href="spectrum/oti.css?v=9.0.2">
+<link rel="stylesheet" href="spectrum/oti.css?v=9.0.3">
 <script src="spectrum/editions.js?v=8.5.0"></script>
 <script src="spectrum/commerce-tools.js?v=8.6.0"></script>
 <script src="spectrum/style-packs.js?v=8.9.0"></script>
@@ -254,10 +254,12 @@ const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:pro
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.0.2";
+const VERSION="9.0.3";
 const CHANGELOG=[
+ {v:"9.0.3",date:"2026-12-15",items:["Oti ile konuşurken sunucu emirlerini, izinleri ve kişisel ajan onaylarını aynı sohbette incele ve karara bağla.","Artı menüsünden bağlantılarını aç. Telefonda ve tablette mesajlar için daha fazla yer var."]},
  {v:"9.0.2",date:"2026-12-15",items:["Gündem gerçek yayıncı simgeleri ve haber görselleriyle yenilendi. Telefonda görselli ana haber ve kompakt haber listesi, masaüstünde kişisel özet ve çalışmalar yan alanda yer alır. Haberler Oti’ye kaynak bağlantısıyla aktarılır.","Sohbet kaynakları ve web bağlantıları ortak görsel kartlar kullanır. Kaynak görseli bulunamazsa sahte görsel üretilmez; bağlantı ve başlık okunabilir kalır.","Uygulamadaki neon sarı vurgular antrasit, kırık beyaz ve ölçülü mavi tonlarla değiştirildi. Eski başlangıç balonları ve otomatik sürüm yenileme kaldırıldı; hesap doğrulaması Hesabım’da, sürüm yenileme Güncellemeler’de isteğe bağlıdır."]},
  {v:"9.0.0",date:"2026-12-15",items:["Oti, sohbet, kod, canlı ses ve görsel üretimi OpenAI hesabında birleşiyor. Projeler ve isteğe bağlı Stüdyo Akışı aynı çalışma alanında kalır.","Kendi OpenAI hesabın veya Gitmapp kredinle çalış. Seçtiğin hesap hata verirse başka bir hesaptan gizlice ücret alınmaz.","Ürettiğin görseller hesabında saklanır; başarısız üretim kredi harcamaz. Görsel taslaklarını otomasyona süreli bağlantıyla aktarabilirsin."]},
+ {v:"8.17.1",date:"2026-12-15",items:["Oti ile konuşurken sunucu emirlerini, izinleri ve kişisel ajan onaylarını aynı sohbette incele ve karara bağla.","Artı menüsünden bağlantılarını aç. Telefonda ve tablette mesajlar için daha fazla yer var."]},
  {v:"8.17.0",date:"2026-12-15",items:["Sol menüde sohbetlerini başlıklarıyla gör. Mavi nokta okunmamış sonuçları gösterir. Aramak için büyütece, yeni sohbet için alttaki Sohbet düğmesine dokun.","Çanta simgesinden projelere, ayarlara ve Teknik durum bölümüne ulaş. Bir yanıtın işlem adımlarını sağdaki Çalışma panelinde incele.","Sohbet ve Stüdyo formları ile panel geçişleri yenilendi. Hareketi azalt ayarın korunur."]},
  {v:"8.16.0",date:"2026-12-15",items:["Keşfet’te dört özgün oyunu dene ve kendi projen olarak geliştir.","Stüdyo’da planı ve uzun yanıtları yan panelde incele, not ekle ve Markdown olarak indir.","Dağıtım alanından hesapları bağla, web ve mobil kaynak paketini indir, GitHub taslak PR’ı aç ve testleri takip et."]},
  {v:"8.15.0",date:"2026-12-15",items:["Oti ve kişisel asistanların sohbet düzeni birleşti. Mesaj kutusu yazdıkça büyüyor. Oti’de Akış ile proje adımlarını sohbetten ayrılmadan görebilirsin.","Asistanının karşılama metnini, kısayollarını ve renklerini telefon önizlemesinde dene. Son mesajların telefonunda da görünür.","Kişisel asistanında ses üretilemezse yanıtı sohbette okuyabilirsin."]},
@@ -1712,9 +1714,9 @@ function deployProfile(repo,pkg){
 <script src="spectrum/seven-workspace.js?v=9.0.0"></script>
 <script src="spectrum/seven-tools.js?v=9.0.0"></script>
 <script src="spectrum/studio-delivery.js?v=8.16.0"></script>
-<script src="spectrum/seven-studio.js?v=9.0.0"></script>
+<script src="spectrum/seven-studio.js?v=9.0.3"></script>
 <script src="spectrum/seven-catalog.js?v=9.0.2"></script>
-<script src="spectrum/seven-pages.js?v=9.0.2"></script>
+<script src="spectrum/seven-pages.js?v=9.0.3"></script>
 <script>
 function App(){
  useEffect(()=>watchClipboard(interactionPulse,".prompt-editor,.home-reference-composer,.cp-m,.cp-u,.studio-message,.studio-code-view"),[]);
@@ -2154,7 +2156,8 @@ function App(){
    history.replaceState(null,"","#"+surface);setViewS(surface);setMode("musteri");
    setPinnedChatScope(connectionReturn.scope||null);
    setCp(!!connectionReturn.scope&&!connectionReturn.dot,!!connectionReturn.assistant);
-   if(connectionReturn.dot)setDot({panel:"call",returnStatus:null,scope:connectionReturn.scope});
+   if(connectionReturn.dot==="oti")requestAnimationFrame(()=>dispatchEvent(new CustomEvent("gm:dot-open",{detail:{connection:connectionReturn.provider}})));
+   else if(connectionReturn.dot)setDot({panel:"call",returnStatus:null,scope:connectionReturn.scope});
    if(connectionReturn.route!==connectionReturn.provider+"-baglandi")toast("Yetkilendirme tamamlanamadı. Sohbetteki karttan yeniden dene.");
    dispatchEvent(new Event("gm:conns"));
   }
@@ -2454,7 +2457,7 @@ function App(){
  }
  const navOn=k=>cp?k==="$asistan":k==="oyunlar"?view==="magaza"&&sq.cat==="oyun":k==="katalog"?!["baglantilar","beceriler","temalar"].includes(view)&&KAT_VIEWS.some(x=>x[0]===view):view===k;
  const openCatalogExample=ex=>{const ticket=beginProjectChange();if(ticket===null)return;if(ex.seven&&innerWidth>=1100)setCompact(true);setCur(null);setCp(false);setIncoming({openWorkspace:true,html:ex.html,title:ex.title||"Uygulama",emoji:"⚡",color:"#38bdf8",kind:ex.kind||"app",theme:ex.theme,promptSkills:ex.promptSkills,templatePrompt:ex.templatePrompt||"",previewDevice:ex.previewDevice,msgs:ex.seven?[{role:"assistant",content:ex.title+" taslağı hazır. Önizlemede deneyebilir veya değişiklik isteyebilirsin."}]:[],...(startEnv?.repo?{gitContext:{source:"github",repo:startEnv.repo,name:startEnv.branch||startEnv.defaultBranch||"main",base:startEnv.defaultBranch||"main"}}:{})});setView("studio");toast((ex.title||"Uygulama")+" Keşfet'ten Stüdyo'ya alındı · kendi işine göre özelleştirebilirsin")};
- const TITLES={saha:"Saha Satış Stüdyosu (iPad)","saha-merkez":"Saha Merkez Komuta","dot-fabrika":"Kişisel Ajanlar · Dot Fabrikası","yonetim-komuta":"Yönetim Komuta & Sunucular",ekosistem:"Gitmapp Kurumsal Ekosistem",araclar:"Araçlar ve beceriler",raporlar:"Raporlar ve çıktılar",ajanlar:"Ajanlar",core:"Core Agent · Siteler",portfoy:"Müşteri portföyü",filo:"Ajan filosu",elementler:"Elementler","kod-ajani":"Kod Ajanı",yetenek:"Yetenek Atölyesi",figma:"Figma Kütüphanesi",bagdastiricilar:"Bağdaştırıcılar",muhendis:"Geliştirici atölyesi",ux:"Kullanım ve UX",akademi:"Akademi",beceriler:"Beceri Kütüphanesi",depo:"Depo",efektler:"Efektler",temalar:"Temalar","ui-kitler":"UI Kitler",odemeler:"Kredi ve ödemeler","github-ayar":"GitHub bağlantısı","google-ayar":"Google & Workspace",posta:"Posta",gunluk:"Günlük Brifing",kreator:"Kreatör Stüdyosu",eposta:"E-posta gönderimi","yapay-zeka":"Yapay zekâ sağlayıcıları",maliyetler:"API ve entegrasyon maliyetleri",yonetim:"Yönetim merkezi",kullanicilar:"Kullanıcılar","yonetim-projeler":"Projeler",ana:"",baglantilar:"Bağlantılar",eylem:"Eylem merkezi",otomasyon:"Git8",uygulamalarim:"Projeler",sablonlar:"Şablonlar",detay:"Uygulama",magaza:"Keşfet",studio:"Geliştir",modeller:"Dil Modelleri",hesabim:"Hesabım",dunya:"Hazır Kodlar",olustur:"Bize Yaptır",paketler:"Paketler","ai-destek":"Yapay Zekâ Rehberi",siparislerim:"Taleplerim",guncel:"Güncellemeler",siparisler:"Siparişler",radar:"Talep Radarı",plan:"İş Planı & Gelir","musteri-avi":"Müşteri Avı",kesfet:"GitHub Radar","uretim-ajani":"Üretim ajanı","beceri-avcisi":"Beceri Avcısı",kategori:"İş Kolları",liste:"Listem",kuyruk:"Yapım Kuyruğu",ayar:"Ayarlar"};
+ const TITLES={saha:"Saha Satış Stüdyosu (iPad)","saha-merkez":"Saha Merkez Komuta","dot-fabrika":"Kişisel Ajanlar","yonetim-komuta":"Yönetim Komuta & Sunucular",ekosistem:"Gitmapp Kurumsal Ekosistem",araclar:"Araçlar ve beceriler",raporlar:"Raporlar ve çıktılar",ajanlar:"Ajanlar",core:"Core Agent · Siteler",portfoy:"Müşteri portföyü",filo:"Ajan filosu",elementler:"Elementler","kod-ajani":"Kod Ajanı",yetenek:"Yetenek Atölyesi",figma:"Figma Kütüphanesi",bagdastiricilar:"Bağdaştırıcılar",muhendis:"Geliştirici atölyesi",ux:"Kullanım ve UX",akademi:"Akademi",beceriler:"Beceri Kütüphanesi",depo:"Depo",efektler:"Efektler",temalar:"Temalar","ui-kitler":"UI Kitler",odemeler:"Kredi ve ödemeler","github-ayar":"GitHub bağlantısı","google-ayar":"Google & Workspace",posta:"Posta",gunluk:"Günlük Brifing",kreator:"Kreatör Stüdyosu",eposta:"E-posta gönderimi","yapay-zeka":"Yapay zekâ sağlayıcıları",maliyetler:"API ve entegrasyon maliyetleri",yonetim:"Yönetim merkezi",kullanicilar:"Kullanıcılar","yonetim-projeler":"Projeler",ana:"",baglantilar:"Bağlantılar",eylem:"Eylem merkezi",otomasyon:"Git8",uygulamalarim:"Projeler",sablonlar:"Şablonlar",detay:"Uygulama",magaza:"Keşfet",studio:"Geliştir",modeller:"Dil Modelleri",hesabim:"Hesabım",dunya:"Hazır Kodlar",olustur:"Bize Yaptır",paketler:"Paketler","ai-destek":"Yapay Zekâ Rehberi",siparislerim:"Taleplerim",guncel:"Güncellemeler",siparisler:"Siparişler",radar:"Talep Radarı",plan:"İş Planı & Gelir","musteri-avi":"Müşteri Avı",kesfet:"GitHub Radar","uretim-ajani":"Üretim ajanı","beceri-avcisi":"Beceri Avcısı",kategori:"İş Kolları",liste:"Listem",kuyruk:"Yapım Kuyruğu",ayar:"Ayarlar"};
  useEffect(()=>{const h=e=>openAuth(typeof e.detail==="string"?e.detail:"");addEventListener("gm:open-auth",h);return()=>removeEventListener("gm:open-auth",h)},[]);
  TITLES_ALL=TITLES;window.__gmToast=toast;
  // Spectrum ana sayfası giriş yapılmış hesaplarda da açık kalır; projeler açık eylemle devam eder.
@@ -3209,7 +3212,10 @@ function App(){
      },openAccount:()=>{setDot(null);openAuth("Bağlantıları ve yayınlarını yönetmek için giriş yap.")},openConnector:id=>{setDot(null);navGo("baglantilar",{provider:id})}}}
     dotProject=${view==="studio"?workspaceContext:null} closeDot=${()=>setDot(null)} assistantOpen=${assistantOpen} assistantProject=${view==="studio"?workspaceContext:null} scopeOverride=${dot?.scope||pinnedChatScope} openTools=${navGo} workspaceAction=${workspaceAction} close=${()=>setCp(false)} run=${cpRun} ctx=${cpCtx} auth=${auth} openAuth=${openAuth} toast=${toast} skillDraft=${skillAssistantDraft} consumeSkillDraft=${()=>setSkillAssistantDraft("")}/>`:null}
   </main>
-  <${DotHost} key=${auth.user?.id||"guest"} user=${auth.user||null} isAdmin=${!!auth.user?.admin} workspaceMode=${mode} activeView=${view} chatOpen=${cp} ttsAvailable=${!!health?.tts} onSwitchMode=${switchMode} myApps=${myApps} openAuth=${openAuth} studio=${dotStudio} openCall=${()=>openDot()} onToggleTopMenu=${v=>setTopMenuOpen(Boolean(v))} onToggleRightPanel=${v=>{if(v===false){closeRightPanel();window.__gmStudio?.closePane?.()}else if(v===true)openMagicPanel({});else toggleUnifiedRightPanel()}} onSwitchAppearance=${next=>window.GitmappAppearance.setPreference(next)} onOpenMagicPanel=${openMagicPanel} onLiveStateChange=${setLiveAssistant}/>
+  <${DotHost} renderConnection=${id=>html`<${ConversationToolCard} key=${id} tool=${{kind:"service",id,mode:"setup"}} auth=${auth} models=${models} health=${health}
+    services=${accountTools.services} refresh=${accountTools.refresh} openAuth=${openAuth}
+    onOAuth=${(provider,path)=>accountTools.authorize(provider,path,null,false,"oti")}
+    onManage=${provider=>accountTools.refresh(provider,true)} onUse=${accountTools.use} inline=${true}/>`} key=${auth.user?.id||"guest"} user=${auth.user||null} isAdmin=${!!auth.user?.admin} workspaceMode=${mode} activeView=${view} chatOpen=${cp} ttsAvailable=${!!health?.tts} onSwitchMode=${switchMode} myApps=${myApps} openAuth=${openAuth} studio=${dotStudio} openCall=${()=>openDot()} onToggleTopMenu=${v=>setTopMenuOpen(Boolean(v))} onToggleRightPanel=${v=>{if(v===false){closeRightPanel();window.__gmStudio?.closePane?.()}else if(v===true)openMagicPanel({});else toggleUnifiedRightPanel()}} onSwitchAppearance=${next=>window.GitmappAppearance.setPreference(next)} onOpenMagicPanel=${openMagicPanel} onLiveStateChange=${setLiveAssistant}/>
   <${Narrator} go=${navGo} view=${view}/>
   ${cur&&html`<${Detail} key=${cur.full_name} repo=${cur} initialTab=${radarTab} close=${()=>{setCur(null);setRadarTab("genel")}} sec=${mode==="admin"?radarScan(cur,secs[cur.full_name]):secs[cur.full_name]} setSec=${setSec} saved=${!!saved[cur.full_name]} toggleSave=${toggleSave} builds=${builds} addBuild=${addBuild} toast=${toast} present=${r=>{setDeck(r)}} onWant=${mode==="musteri"?(r=>{setCur(null);goWizard(r)}):null}/>`}
   ${deck&&html`<${Deck} repos=${deck} secs=${secs} close=${()=>setDeck(null)}/>`}

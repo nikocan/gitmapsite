@@ -109,20 +109,57 @@
  --d-bg:var(--oti-bg)!important;--d-surface:var(--oti-panel)!important;--d-txt:var(--oti-ink)!important;
  --d-line:var(--oti-line)!important;--d-mut:var(--oti-muted)!important;
 }
-.oti-conversation .gm-dot-head {cursor:auto!important;touch-action:auto!important;padding:10px 16px!important;border:0!important}
-.oti-conversation .gm-dot-heading h2 {font:600 18px/1.3 system-ui!important}
+.oti-conversation .gm-dot-head {cursor:auto!important;touch-action:auto!important;padding:6px 16px!important;border:0!important}
+.oti-conversation .gm-dot-heading h2 {font:600 17px/1.25 Inter,Arial,sans-serif!important}
 .oti-conversation .gm-dot-workspace {display:flex!important;flex-direction:column!important}
 .oti-conversation .gm-dot-chat-col,.oti-conversation .gm-dot-context {
  width:min(100%,calc(var(--oti-max) + 32px))!important;margin-inline:auto!important;border:none!important;
 }
-.oti-conversation .gm-dot-log {padding:20px 16px!important;gap:22px!important;mask-image:none!important}
+.oti-conversation .gm-dot-body {padding:0!important;gap:6px!important}
+.oti-conversation .gm-dot-log {
+ padding:12px clamp(12px,2vw,18px) 10px!important;gap:16px!important;
+ mask-image:none!important;-webkit-mask-image:none!important;overflow-x:hidden;
+}
+.oti-conversation .gm-dot-log > * {flex-shrink:0;min-width:0}
+.oti-conversation .gm-dot-heading h2 {filter:none!important;opacity:1!important;text-shadow:none!important}
+.oti-conversation .gm-dot-msg .gm-dot-rich p {margin:0!important}
+.oti-conversation .gm-dot-realtime-footer {padding:6px 12px 10px!important;border:0!important}
+.oti-conversation .gm-dot-log > .oti-inline,.oti-conversation .gm-dot-log > .oti-receipt {
+ display:grid;gap:8px;width:100%;min-width:0;padding:12px 16px;border-radius:18px;
+ background:var(--oti-panel);color:var(--oti-ink);overflow-wrap:anywhere;
+ font:400 15px/1.45 system-ui,sans-serif;border:1px solid var(--oti-line);
+}
+.oti-inline header {flex-wrap:nowrap!important}
+.oti-inline header button {flex:none}
+.oti-inline header,.oti-options {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.oti-inline header strong {margin-inline-end:auto}
+.oti-inline article {display:grid;gap:6px;border-top:1px solid var(--oti-line);padding:10px 0 4px;min-width:0}
+.oti-inline p {margin:0;white-space:pre-wrap}
+.oti-inline small {font-size:13px;color:var(--oti-muted)}
+.oti-options {margin-top:4px}
+.oti-options button {
+ padding:8px 14px;border-radius:22px;min-height:40px;cursor:pointer;border:1px solid var(--oti-line);
+ color:var(--oti-ink);background:var(--oti-bg);font:550 14px/1.35 system-ui,sans-serif;
+}
+.oti-conversation .oti-options :is(.oti-confirm,[aria-pressed=true]) {background:var(--oti-ink)!important;color:var(--oti-bg)!important;-webkit-text-fill-color:currentColor!important}
+.oti-options button:hover:not(:disabled) {box-shadow:0 0 0 1px var(--oti-muted)}
+.oti-inline :is(button,summary,input):focus-visible {outline:2px solid var(--d-focus);outline-offset:2px}
+.oti-inline button:disabled {opacity:.58;cursor:default}
+.oti-inline :is(input,details,form,.gm-tool-body,.gm-tool-card) {min-width:0;max-width:100%;overflow-wrap:anywhere}
+.oti-inline summary {min-height:38px;cursor:pointer}
+.oti-inline .gm-tool-card summary {display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.oti-inline .gm-tool-heading {display:grid;flex:1}
+.oti-inline .gm-tool-body {display:grid;gap:10px;padding-block:8px}
+@media(max-width:600px){
+ .oti-conversation .gm-dot-head {padding:6px 10px!important}
+ .oti-conversation .gm-dot-log {gap:14px!important}
+ .oti-conversation .gm-dot-realtime-footer {padding:4px 8px 8px!important}
+ .oti-inline {padding:10px 12px}
+}
 .oti-conversation :is(.gm-dot-msg.assistant,.gm-dot-ctx-btn,.gm-dot-ib,.gm-dot-empty-head) {
  background:transparent!important;box-shadow:none!important;border:0!important;
 }
 .oti-conversation .gm-dot-msg.assistant {padding:0!important;max-width:100%!important}
-.oti-conversation .gm-dot-realtime-footer {padding:10px 14px 22px!important;border:0!important}
-.oti-conversation .gm-dot-composer {padding:14px 12px 10px!important}
-.oti-conversation .gm-dot-composer textarea {padding:4px 6px 10px!important}
 .oti-conversation .gm-dot-canvas-pane {
  display:flex!important;width:min(100%,1160px)!important;flex:1 1 auto!important;margin-inline:auto!important;border:0!important;
 }
@@ -460,4 +497,27 @@
   .work-shell .work-bar[data-navigation=workspace] .gm-top-tabs {gap:0!important}
   .work-shell .work-bar[data-navigation=workspace] .gm-top-tab {width:36px!important;padding:0!important}
  }
+}
+
+@layer assistant {
+ .oti-conversation[data-oti-chat] :is(.gm-dot-msg,.gm-dot-composer textarea,.night-voice,.oti-inline,.oti-receipt,.oti-inline button) {
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Arial,sans-serif!important;
+ }
+ .oti-conversation .oti-inline .gm-tool-card a {color:var(--d-acc)!important}
+ .oti-conversation .oti-inline .gm-tool-card {background:var(--oti-bg)!important;border-color:var(--oti-line)!important;color:var(--oti-ink)!important}
+ .oti-conversation .oti-inline .gm-tool-card :is(.gm-tool-icon,.gm-tool-state) {background:var(--oti-panel)!important;color:var(--oti-ink)!important}
+ .oti-conversation .oti-inline .gm-tool-card .btn {background:var(--oti-ink)!important;color:var(--oti-bg)!important}
+ /* Keep the composer on a single baseline while the draft grows vertically. */
+ .oti-conversation[data-oti-chat] .gm-dot-composer {
+  display:flex!important;align-items:flex-end!important;gap:3px!important;padding:5px 6px!important;
+ }
+ .oti-conversation[data-oti-chat] .gm-dot-composer textarea {
+  flex:1 1 0%!important;min-width:0!important;min-height:44px!important;padding:10px 4px!important;
+  max-height:min(148px,calc(var(--app-h) * .22))!important;
+ }
+ .oti-conversation .gm-dot-composer-bar {display:contents!important}
+ .oti-conversation .gm-dot-composer-bar > .gm-dot-menu-wrap {order:-1;flex:none}
+ .oti-conversation .gm-dot-composer-bar > .gm-dot-spacer {display:none!important}
+ .oti-conversation .gm-dot-composer-bar button:not([role=menuitem]) {flex-shrink:0!important}
+ .oti-conversation .gm-dot-composer-bar .gm-dot-menu {max-height:calc(var(--app-h) - 140px);overflow-y:auto}
 }
