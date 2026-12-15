@@ -27,7 +27,7 @@ async function fixture(t, extra = {}) {
     if (req.url.endsWith("/models")) return json(200,{data:[MINI,FULL,"gpt-image-1","claude-sonnet-5"].map(id=>({id}))});
     const status = failures.get(req.headers.authorization);
     if (status) return json(status,{error:{message:"API request rejected",code:status===429?"insufficient_quota":"invalid_api_key"}});
-    if (req.url.endsWith("/chat/completions")) return json(200,{model:body.model,choices:[{message:{content:"Tamam."},finish_reason:"stop"}],usage:{prompt_tokens:3,completion_tokens:2,total_tokens:5}});
+    if (req.url.endsWith("/chat/completions")) return json(200,{model:body.model,choices:[{message:{content:body.stream ? "<!doctype html><html><head><title>Takvim</title></head><body><main>Takvim</main></body></html>" : "Tamam."},finish_reason:"stop"}],usage:{prompt_tokens:3,completion_tokens:2,total_tokens:5}});
     return json(404,{error:{message:"unexpected endpoint"}});
   });
   mockSpeech(upstream, seen, failures);
@@ -186,6 +186,74 @@ test("OpenAI model settings apply immediately while billing sources and live cat
   assert.equal(failed.status,429);
   assert.deepEqual(f.seen.filter(call=>call.body).map(call=>call.auth),["Bearer "+OWN]);
   assert.equal((await f.request("GET","billing",null,f.member.token)).balance,f.member.user.credits);
+});
+
+test("Gopilot policy is admin-only, rejects unavailable models and overrides stale platform picks", async t=>{
+ const f=await fixture(t);
+ const policy={strategy:"neon",chat:MINI,plan:FULL,site:MINI,app:FULL,game:FULL,review:FULL};
+ const write=(body,token=f.admin.token)=>f.request("PUT","admin/gopilot",body,token);
+ assert.equal((await write(policy,f.member.token)).status,403);
+ assert.equal((await write({...policy,app:"gpt-6.3-astra"})).status,400);
+ assert.equal((await write({...policy,game:"antigravity/neon-orchestrator"})).status,400);
+ assert.equal((await write({...policy,other:"unexpected"})).status,400);
+ assert.equal((await write(policy)).status,200);
+ assert.deepEqual((await f.request("GET","admin/ai-check",null,f.admin.token)).policy,policy);
+ const explicit={...question,model:FULL,modelLocked:true};
+ assert.equal((await f.request("POST","ai/copilot",explicit,f.member.token)).model,MINI);
+ assert.equal((await f.request("PUT","keys/openai",{key:OWN},f.member.token)).status,200);
+ assert.equal((await f.request("POST","ai/copilot",{...explicit,provider:"openai"},f.member.token)).model,FULL);
+ assert.equal(f.seen.at(-1).auth,"Bearer "+OWN);
+ assert.equal((await write({...policy,chat:FULL})).status,200);
+ assert.equal((await f.request("POST","ai/copilot",question,f.member.token)).model,FULL);
+});
+
+test("Neon plans and writes a new project on one account for one build charge",async t=>{
+ const f=await fixture(t,{SIGNUP_CREDITS:"30"});
+ const policy={strategy:"neon",chat:MINI,plan:FULL,site:MINI,app:MINI,game:FULL,review:FULL};
+ assert.equal((await f.request("PUT","admin/gopilot",policy,f.admin.token)).status,200);
+ const token=f.member.token;
+ const oldPick={provider:"gitmapp",model:FULL,modelLocked:true};
+ assert.equal((await f.request("POST","ai/models/test",oldPick,token)).status,403);
+ const before=(await f.request("GET","billing",null,token)).balance;
+ f.seen.length=0;
+ const stream=await f.rawRequest("POST","ai/generate",{...oldPick,prompt:"Takvim uygulaması",kind:"app",stream:true,job:true},token);
+ const frames=(await stream.text()).split("\n").filter(l=>l.startsWith("data: ")).map(l=>JSON.parse(l.slice(6)));
+ assert.equal(frames.at(-1)?.t,"done",JSON.stringify(frames.at(-1)));
+ const activities=frames.filter(frame=>frame.t==="activity");
+ assert.ok(activities.length);
+ assert.doesNotMatch(JSON.stringify(activities),/gpt-5|Hydrogen|Neon Orkestratör/i);
+ const calls=f.seen.filter(call=>call.body);
+ assert.deepEqual(calls.map(call=>call.body.model),[FULL,MINI]);
+ assert.ok(calls.every(call=>call.auth==="Bearer "+PLATFORM));
+ assert.equal((await f.request("GET","billing",null,token)).balance,before-16);
+});
+
+test("Gopilot fiyat önizlemesi, tek kesinti, yönetici tarifesi ve kişisel hesap",async t=>{
+ const f=await fixture(t,{SIGNUP_CREDITS:"80"});
+ const token=f.member.token, post=(path,body)=>f.request("POST",path,body,token);
+ const balance=async()=>(await f.request("GET","billing",null,token)).balance;
+ const build=async(kind,rateQuote)=>{
+   const prompt={site:"Web sitesi",app:"Takvim uygulaması",game:"Oyun"}[kind];
+   const quote=await post("ai/generate/quote",{prompt,kind});
+   assert.equal(quote.kind,kind); assert.equal(quote.credits,rateQuote);
+   const stream=await f.rawRequest("POST","ai/generate",{kind,prompt,rateQuote,stream:true,job:true},token);
+   const frames=(await stream.text()).split("\n").filter(l=>l.startsWith("data: ")).map(l=>JSON.parse(l.slice(6)));
+   assert.equal(frames.at(-1)?.spent,rateQuote,JSON.stringify(frames.at(-1)).slice(0,180));
+ };
+ assert.equal((await post("ai/generate",{prompt:"Web sitesi",kind:"site",rateQuote:1})).status,409);
+ assert.equal((await post("ai/copilot",question)).spent,0);
+ await build("site",5);await build("app",16);await build("game",41);
+ assert.equal(await balance(),18);
+ assert.equal((await post("ai/generate",{prompt:"Oyun",kind:"game",credits:0})).status,402);
+ const previousRates=(await f.request("GET","billing")).rates;
+ const rates={...previousRates,chat:2,site:7};
+ assert.equal((await f.request("POST","admin/billing/settings",{rates,previousRates},f.admin.token)).status,200);
+ await build("site",7);
+ assert.equal((await post("ai/copilot",question)).spent,2);
+ assert.equal(await balance(),9);
+ assert.equal((await f.request("PUT","keys/openai",{key:OWN},token)).status,200);
+ assert.equal((await post("ai/copilot",{...question,provider:"openai"})).spent,0);
+ assert.equal(await balance(),9);
 });
 
 test("without FFmpeg only an explicit WAV client can start a billable request",async t=>{

@@ -12,7 +12,7 @@ function HomePage(props){
  const choice=modelChoice(models,auth,modelPreference?.choice);
  const openModel=event=>{const button=event.currentTarget;setAnchor(previous=>previous?null:button)};
  const accountName=modelAccountName(choice.provider,models?.data);
- const selectedModel=choice.autoModel?"Otomatik":choice.model?compactModelName(choice.model):accountName;
+ const selectedModel="Gopilot";
  function updateDraft(text){LS.set(draftKey,text);setDraft(text)}
  function focusInput(){input.current?.querySelector("textarea")?.focus()}
  function addHomeFlowRef(card,source){
@@ -79,9 +79,6 @@ function HomePage(props){
  const tools=[
   ...[["app","layout","Uygulama"],["site","compass","Web sitesi"],["game","sparkles","Oyun"]].map(([id,icon,label])=>[icon,label,()=>{setKind(id);focusInput()},false,kind===id]),
   ["chat","Sohbet",onAssistant],
-  ...(phone?[
-   ["sparkles","Dil modeli seç",trigger=>setAnchor(trigger)]
-  ]:[]),
   ["wand","İsteği ayrıntılandır",()=>{updateDraft(enhancePrompt(draft,kind));focusInput()},draft.trim().length<6],
   ["image","Görsel ekle",()=>attachment.current?.click()],
   ["compass","Şablonlara göz at",()=>go("sablonlar")],
@@ -113,7 +110,7 @@ function HomePage(props){
         const added=[...event.currentTarget.files].filter(file=>file.type.startsWith("image/"));
         setFiles(current=>[...current,...added].slice(0,3));event.currentTarget.value="";
        }}/>
-       <button type="button" class="home-reference-model" aria-haspopup="dialog" aria-expanded=${!!anchor} aria-label=${"Dil modeli seç · "+selectedModel} onClick=${openModel}><span>${selectedModel}</span><${Icon} n="chevDown" s=${12}/></button>
+       <button type="button" class="home-reference-model" aria-haspopup="dialog" aria-expanded=${!!anchor} aria-label="Gopilot · Kullanım ve kredi" onClick=${openModel}><span>${selectedModel}</span><${Icon} n="chevDown" s=${12}/></button>
       </div>
       <div class="home-reference-submit">
        <${PromptControls} mic=${mic} listening=${listening} disabled=${!draft.trim()&&!files.length&&!homeFlowRefs.length} sendLabel="Başlat" buttonClass="home-reference-send"/>
@@ -863,13 +860,10 @@ const {DotHost,DotButton}=window.GitmappDot({
 function CodeAgent({toast,auth,models,go}){
  const[d,setD]=useState(null),[pid,setPid]=useState(""),[drafts,setDrafts]=useState({}),[run,setRun]=useState(null),[events,setEvents]=useState([]),[busy,setBusy]=useState(""),[conn,setConn]=useState(null),[lessons,setLessons]=useState([]),[form,setForm]=useState(null),[runs,setRuns]=useState([]),[newKey,setNewKey]=useState("");
  const [autoExpertise,setAutoExpertise]=useState(true);
- const [modelPicker,setModelPicker]=useState(false),[modelOverrides,setModelOverrides]=useState({});
+ const [modelPicker,setModelPicker]=useState(false);
  const task=drafts[pid]||"";
  const setTask=text=>setDrafts(previous=>({...previous,[pid]:text}));
- const modelKey="codeAgentModel:"+auth.user?.id+":"+pid;
- const requestedModel=modelOverrides[modelKey]??LS.get(modelKey,"");
- const modelChoice0=modelChoice(models,auth,{provider:"gitmapp",model:requestedModel,autoModel:!requestedModel});
- function chooseAgentModel(choice){LS.set(modelKey,choice.model);setModelOverrides(previous=>({...previous,[modelKey]:choice.model}))}
+ const modelChoice0=modelChoice(models,auth,AUTO_MODEL_CHOICE);
  const currentRun=useRef(run);currentRun.current=run;
  useEffect(()=>{
   const follow=event=>{
@@ -900,7 +894,7 @@ function CodeAgent({toast,auth,models,go}){
  useEffect(()=>{if(!run)return;let stop=false,after=0;setEvents([]);const tick=async()=>{if(stop)return;try{const j=await api("GET","/api/agent/runs/"+run.id+"?after="+after);if(stop)return;after=j.total;if(j.events.length)setEvents(x=>[...x,...j.events]);setRun(r=>r&&r.id===j.id?{...r,status:j.status,model:j.model,target:j.target||r.target,questions:j.questions,cancelRequested:["running","waiting"].includes(j.status)&&!!(j.cancelRequested||r.cancelRequested)}:r);if(["done","failed","cancelled","interrupted","waiting_ci"].includes(j.status)){api("GET","/api/agent/projects/"+run.project_id+"/lessons").then(x=>{if(!stop)setLessons(x.lessons)}).catch(()=>{});return}}catch(e){}setTimeout(tick,1800)};tick();return()=>{stop=true}},[run?.id]);
  const act=async(k,fn)=>{if(busy)return;setBusy(k);try{return await fn()}catch(e){toast(e.message)}finally{setBusy("")}};
  const start=()=>{if(run?.status==="running"||run?.status==="waiting")return;
-  if(requestedModel&&!modelChoice0.model){setModelPicker(true);return}
+  if(models.data?.error){setModelPicker(true);return}
   return act("run",async()=>{const j=await api("POST","/api/agent/runs",{project_id:pid,task:task.trim(),model:modelChoice0.model||undefined,expertise:autoExpertise?"auto":false});setRun({id:j.id,project_id:pid,task:task.trim(),status:"running",target:{repo:p.repo,branch:p.branch,requestedModel:requestedModel||null}});setTask("")});
  };
  const answer=a=>act("ans",()=>api("POST","/api/agent/runs/"+run.id+"/answer",{answers:a}));
@@ -942,11 +936,11 @@ function CodeAgent({toast,auth,models,go}){
    <div class="ka-main">
     <div class="depo-tabs" role="tablist">${d.projects.map(x=>html`<button key=${x.id} role="tab" aria-selected=${x.id===pid} class=${"chip"+(x.id===pid?" on":"")} disabled=${running||waiting||!!busy} onClick=${()=>{if(x.id!==pid){setModelPicker(false);setPid(x.id);setRun(null);setNewKey("")}}}><${Icon} n="github" s=${14}/> ${x.title}</button>`)}</div>
     ${p&&html`<div class="ka-target-meta sub">${p.auto_deploy?"Testler geçerse canlıya alır":"PR açar, birleştirme sende"} · ${p.repo} · Temel dal: ${p.branch}</div>`}
-    ${modelPicker&&html`<${ModelPicker} anchor=${modelPicker?.anchor||document.querySelector(".ka-prompt .model-choice-button")} models=${models} auth=${auth} sel=${modelChoice0} setSel=${chooseAgentModel} close=${()=>setModelPicker(false)} platformOnly=${true}/>`}
+    ${modelPicker&&html`<${ModelPicker} anchor=${modelPicker?.anchor||document.querySelector(".ka-prompt .model-choice-button")} models=${models} auth=${auth} sel=${modelChoice0} setSel=${()=>setModelPicker(false)} close=${()=>setModelPicker(false)} platformOnly=${true}/>`}
     <label class="ka-expertise"><input type="checkbox" checked=${autoExpertise} onChange=${e=>setAutoExpertise(e.target.checked)}/> Göreve uygun uzmanlıkları seç</label>
     <div class="ka-prompt workspace-prompt"><div class="prompt-editor"><${GhostTA} className="prompt-one-line" complete=${false} rows="1" wrap="soft" aria-label="Görev" placeholder=${"Ne geliştirelim? Örn: Oti vitrin incelemesine ürün fotoğrafı eksik ürünlerin listesini ekle."} value=${task} set=${setTask} onKeyDown=${e=>{if((e.metaKey||e.ctrlKey)&&e.key==="Enter"&&task.trim().length>7)start()}}/>
      <${PromptControls} model=${html`<${ModelChoiceButton} choice=${modelChoice0} catalog=${models.data} compact=${true} expanded=${!!modelPicker} open=${e=>setModelPicker(current=>current?false:{anchor:e.currentTarget})} disabled=${!!busy||running||waiting}/>`} sendLabel="Görevi başlat" disabled=${task.trim().length<8||busy==="run"||run?.status==="running"||run?.status==="waiting"} onSend=${start}/></div></div>
-    ${run&&html`<div class="ka-run" key=${run.id}><div class="ka-runh"><b>${run.task}</b>${run.target&&html`<span class="sub">Çalışma hedefi · ${run.target.repo} · ${run.target.branch} · İstenen model: ${run.target.requestedModel||"Otomatik"}</span>`}${run.model&&html`<span class="sub" title=${run.model}>Yanıt modeli · ${run.model}</span>`}
+    ${run&&html`<div class="ka-run" key=${run.id}><div class="ka-runh"><b>${run.task}</b>${run.target&&html`<span class="sub">Çalışma hedefi · ${run.target.repo} · ${run.target.branch}</span>`}
      ${(running||waiting)&&html`<button type="button" class="btn g s" disabled=${!!run.cancelRequested||busy==="cancel"} onClick=${cancel}><${Icon} n="stop" s=${14}/> Durdur</button>`}
     </div>
      <${WorkTrail} run=${{id:"ka:"+run.id,source:"Kod Ajanı",title:run.task,context:[run.target?.repo||p?.repo,run.target?.branch].filter(Boolean).join(" · "),
@@ -1360,7 +1354,11 @@ const prettyModel=id=>{
  m=s.match(/^gpt-(\d+(?:\.\d+)?)(?:-(.+))?$/i);if(m)return "GPT-"+m[1]+(m[2]?" "+m[2].split("-").map(cap).join(" "):"");
  m=s.match(/^(o\d)(?:-(.+))?$/i);if(m)return m[1]+(m[2]?" "+m[2].split("-").map(cap).join(" "):"");
  return s.split(/[-_]/).map(w=>/^v?\d/.test(w)?w:cap(w)).join(" ")};
-const CREDIT_PACKS=[[100,149],[300,399],[1000,1190]];
+const GOPILOT_UNITS={chat:"Sohbet yanıtı",voice:"Sesli görüşme (dk)",image:"Görsel",site:"Web sitesi",app:"Uygulama",game:"Oyun"};
+function gopilotPrices(rates){
+ if(!rates)return "Güncel fiyatlar için sayfayı yenile.";
+ return Object.entries(GOPILOT_UNITS).map(([k,label])=>label+" "+(rates[k]===0?"ücretsiz":rates[k]+" kredi")).join(" · ");
+}
 
 const AUTO_MODEL_CHOICE=window.GitmappOpenAIWorkspace.AUTO;
 const DEFAULT_MODEL_CHOICE=AUTO_MODEL_CHOICE;
@@ -1370,16 +1368,10 @@ function modelAccountName(provider,catalog){
 function modelChoice(models,auth,saved){
  const data=models?.data;
  if(TOK.get()&&(!auth.user||!data))return {provider:"pending",model:""};
- saved=window.GitmappOpenAIWorkspace.normalizeChoice(saved);
- const choose=reason=>({provider:"choose",model:"",reason});
- if(saved.provider==="gitmapp"){
-  if(!saved.model||saved.autoModel||/^antigravity\//.test(saved.model))return AUTO_MODEL_CHOICE;
-  if(!data||data.platform.some(m=>m.id===saved.model))return {...saved,autoModel:false};
-  return choose("Kayıtlı model kullanılamıyor. Devam etmek için bir GPT modeli seç.");
- }
- const linked=data?.byok?.some(x=>x.connected&&x.provider===saved.provider);
- if(linked&&saved.provider==="openai"&&data.byok.find(x=>x.provider==="openai")&&window.GitmappOpenAIWorkspace.isTextModel(saved.model))return {...saved,autoModel:false};
- return choose("Önceki bağlantı kullanılamıyor. Devam etmeden önce ödeme hesabını seç.");
+ if(!saved || saved.provider==="gitmapp")return AUTO_MODEL_CHOICE;
+ if(saved.provider==="openai" && data?.byok?.some(item=>item.provider==="openai" && item.connected))
+  return {provider:"openai",model:"",autoModel:true};
+ return {provider:"choose",model:"",reason:"Eski bağlantı kullanılamıyor. Devam etmek için ödeme hesabını onayla."};
 }
 function useModelPreference(account){
  const key="studioModelChoice:"+account;
@@ -1412,49 +1404,26 @@ function compactModelName(id){
  return name.replace(/-\d{4}-\d{2}-\d{2}$|-\d{8}$/,"");
 }
 function ModelChoiceButton({choice,catalog,open,disabled=false,compact=false,expanded,className="",effort}){
- const account=modelAccountName(choice.provider,catalog);
- const model=choice.autoModel?"Otomatik":choice.model?compactModelName(choice.model):"Model seç";
- const name=account+" · "+model+(choice.autoModel?" · Otomatik":"");
- return html`<button type="button" class=${"model-choice-button"+(compact?" compact-model-choice":"")+(className?" "+className:"")} title=${compact?"Dil modeli seç · "+name:"Dil modeli seç"} aria-label=${"Dil modeli seç · "+name} aria-haspopup="dialog" aria-expanded=${!!expanded} onClick=${open} disabled=${disabled}>
-  <span><strong>${model}</strong></span><${Icon} n="chevDown" s=${13}/>
+ return html`<button type="button" class=${"model-choice-button gp-trigger"+(compact?" compact-model-choice":"")+(className?" "+className:"")} title="Gopilot · Kullanım ve kredi" aria-label="Gopilot · Kullanım ve kredi" aria-haspopup="dialog" aria-expanded=${!!expanded} disabled=${disabled} onClick=${open}>
+  <${Icon} n="sparkles" s=${15}/><span><strong>Gopilot</strong></span><${Icon} n="chevDown" s=${12}/>
  </button>`;
 }
 function ModelBrowser({models,auth,choice,onChoose,platformOnly=false}){
- const data=models.data;
- const accounts=(data?.byok||[]).filter(x=>x.provider==="openai"&&x.connected&&!platformOnly);
- const [provider,setProvider]=useState(()=>accounts.some(x=>x.provider===choice.provider)?choice.provider:"gitmapp");
- const [personal,setPersonal]=useState(null);
- const platform=provider==="gitmapp";
- useEffect(()=>{
-  if(platform)return;
-  let active=true;
-  setPersonal(null);
-  api("GET","/api/keys/"+provider+"/models").then(j=>{
-   if(active)setPersonal({provider,models:(j.models||[]).filter(window.GitmappOpenAIWorkspace.isTextModel)});
-  }).catch(()=>{if(active)setPersonal({provider,models:[]})});
-  return ()=>{active=false};
- },[provider]);
- const list=platform?data?.platform:personal?.provider===provider?personal.models:null;
- const row=(id,title,detail)=>{
-  const selected=choice.provider===provider&&(id?choice.model===id:choice.autoModel);
-  return html`<button key=${provider+id} type="button" aria-pressed=${!!selected} onClick=${()=>onChoose({provider,model:id,autoModel:!id})}>
-   <span><strong>${title}</strong><small>${detail}</small></span>${selected&&html`<${Icon} n="check" s=${18}/>`}
-  </button>`;
- };
- return html`<div class="gpt-choices">
-  ${accounts.length>0&&html`<label>Ödeme hesabı<select class="in" value=${provider} onChange=${e=>setProvider(e.target.value)}>
-   <option value="gitmapp">Gitmapp kredisi</option>
-   ${accounts.map(a=>html`<option key=${a.provider} value=${a.provider}>${modelAccountName(a.provider,data)}</option>`)}
-  </select></label>`}
+ const data=models.data, personal=choice.provider==="openai";
+ const rates=data?.rates;
+ const canUsePersonal=!platformOnly&&data?.byok?.some(b=>b.provider==="openai"&&b.connected);
+ return html`<div class="gpt-choices gp-summary">
+  <p>Sen ne yapmak istediğini anlat. Gopilot işe uygun aracı otomatik seçer.</p>
   ${choice.reason&&html`<p role="status">${choice.reason}</p>`}
-  ${!list?html`<p role="status">Modeller yükleniyor…</p>`:!list.length?html`<p role="alert">${platform?data.error||"Kullanılabilir GPT modeli yok.":"OpenAI hesabındaki modeller alınamadı."}</p>
-   <button type="button" onClick=${()=>{setProvider("gitmapp");models.reload()}}>Listeyi yenile</button>`:html`
-   ${window.GitmappOpenAIWorkspace.modes(list,provider).map(mode=>row(mode.id,mode.label,mode.description))}
-   ${list.map(m=>row(m.id,compactModelName(m.id),platform?"Üretim · "+m.credits+" kredi":modelAccountName(provider,data)))}
-   ${platform&&auth.user&&html`<button type="button" class="gpt-wallet" onClick=${()=>dispatchEvent(new Event("gm:buy"))}>${auth.user.credits??0} kredi · Kredi yükle</button>`}`}
+  ${!data?html`<p role="status">Bağlantı kontrol ediliyor…</p>`:!personal&&data.error?html`<p role="alert">Gopilot şu an bağlanamıyor. Taslağın korunuyor.</p>
+    <button type="button" onClick=${models.reload}>Yeniden dene</button>`:null}
+  ${auth.user&&choice.provider==="gitmapp"&&rates&&html`<p>İşlem başına kredi<br/>${gopilotPrices(rates)}</p>`}
+  ${auth.user&&!personal&&html`<button type="button" class="gpt-wallet" onClick=${()=>dispatchEvent(new Event("gm:buy"))}><span><strong>${auth.user.credits??0} kredi</strong><small>Bakiyeni ve paketleri gör</small></span><${Icon} n="plus" s=${16}/></button>`}
+  ${personal&&html`<p>Kullanım kendi API hesabına yazılır. Gitmapp kredisi harcanmaz.</p>`}
+  ${(personal||choice.provider==="choose")&&html`<button type="button" onClick=${()=>onChoose(AUTO_MODEL_CHOICE)}>Gitmapp kredisi kullan</button>`}
+  ${canUsePersonal&&!personal&&html`<button type="button" onClick=${()=>onChoose({provider:"openai",model:"",autoModel:true})}>Kişisel API hesabımı kullan</button>`}
  </div>`;
 }
-
  function ModelPicker({models,sel,setSel,close,auth,go,platformOnly=false,onPerformance,anchor,settings,setSettings}){
   const ref=useRef(null), restoreFocus=useRef(true), closeRef=useRef(close);
   closeRef.current=close;
@@ -1475,14 +1444,12 @@ function ModelBrowser({models,auth,choice,onChoose,platformOnly=false}){
     if(restoreFocus.current&&trigger?.isConnected)trigger.focus({preventScroll:true});
    };
   },[anchor]);
-  return ReactDOM.createPortal(html`<div class="model-popover" popover="manual" ref=${ref} role="dialog" aria-label="Dil modeli seç" aria-modal="false"><div class="model-dialog-inner">
-   <header><h2>OpenAI</h2><button type="button" class="ib" aria-label="Model seçiciyi kapat" onClick=${close}><${Icon} n="x" s=${17}/></button></header>
+  return ReactDOM.createPortal(html`<div class="model-popover" popover="manual" ref=${ref} role="dialog" aria-label="Gopilot" aria-modal="false"><div class="model-dialog-inner">
+   <header><h2>Gopilot</h2><button type="button" class="ib" aria-label="Gopilot ayarlarını kapat" onClick=${close}><${Icon} n="x" s=${17}/></button></header>
    <${ModelBrowser} models=${models} auth=${auth} choice=${sel} onChoose=${choice=>{if(setSel(choice)!==false)close()}} go=${go&&((dest)=>{restoreFocus.current=false;close();go(dest)})} platformOnly=${platformOnly} setSettings=${setSettings}/>
    ${settings&&html`<div class="model-picker-settings">
     <label>Yanıt uzunluğu<select class="in" aria-label="Yanıt uzunluğu" value=${settings.detail||"dengeli"} onChange=${e=>setSettings(v=>({...v,detail:e.target.value}))}><option value="kisa">Kısa</option><option value="dengeli">Dengeli</option><option value="ayrintili">Ayrıntılı</option></select></label>
-    ${supportsReasoningModel(sel.model)&&html`<label>Akıl yürütme<select class="in" aria-label="Akıl yürütme" value=${settings.reasoningEffort||"default"} onChange=${e=>setSettings(v=>({...v,reasoningEffort:e.target.value}))}>${reasoningEffortsFor(sel.model).map(([value,label])=>html`<option key=${value} value=${value}>${label}</option>`)}</select></label>`}
    </div>`}
-   ${onPerformance&&html`<button type="button" class="btn g s model-performance-link" onClick=${()=>{restoreFocus.current=false;onPerformance()}}>Model performansı</button>`}
   </div></div>`,document.body);
  }
 
@@ -1497,16 +1464,14 @@ function ModelBrowser({models,auth,choice,onChoose,platformOnly=false}){
  function OpenAIImageChoice({catalog,model,setModel,disabled=false}){
   const data=catalog.data;
   return html`<div class="ms-image-model"><label>OpenAI görsel modeli<select class="in" aria-label="OpenAI görsel modeli" value=${model} disabled=${disabled||!data?.available} onChange=${e=>setModel(e.target.value)}>
-   <option value="auto">Otomatik</option>${(data?.models||[]).map(item=>html`<option key=${item.id} value=${item.id}>${item.label||item.id}${item.credits!=null?" · "+item.credits+" kredi":""}</option>`)}
+   <option value="auto">Otomatik${data?.models?.[0]?.credits!=null?" · "+data.models[0].credits+" kredi":""}</option>${(data?.models||[]).map(item=>html`<option key=${item.id} value=${item.id}>${item.label||item.id}${item.credits!=null?" · "+item.credits+" kredi":""}</option>`)}
   </select></label>${!data?html`<small role="status">Görsel modelleri yükleniyor…</small>`:!data.available?html`<p class="ms-err" role="alert">${data.error||"Bu hesapta kullanılabilir OpenAI görsel modeli bulunamadı."}<button type="button" class="btn g s" onClick=${catalog.reload}>Yenile</button></p>`:null}</div>`;
  }
 
  function ModelsPage({models,auth,preference,go}){
   const data=models.data, choice=modelChoice(models,auth,preference.choice);
-  return html`<section class="model-catalog"><h1 class="agent-heading">OpenAI modelleri</h1>
-   <p class="sub">Yeni sohbet ve çalışmaların için bir model seç. Gitmapp kredisiyle yapılan üretimin bedeli her modelin altında görünür.</p>
-   <p class="sub">Tüm yapay zekâ işlemleri OpenAI API üzerinden çalışır. ChatGPT aboneliği API ücretlerini kapsamaz. Gitmapp kredisi veya kendi OpenAI API hesabını seçebilirsin.</p>
-   <${ModelBrowser} models=${models} auth=${auth} choice=${choice} onChoose=${next=>{preference.set(next);window.__gmToast?.("Model seçildi")}}/>
+  return html`<section class="model-catalog"><h1 class="agent-heading">Gopilot</h1>
+   <${ModelBrowser} models=${models} auth=${auth} choice=${choice} onChoose=${next=>{preference.set(next);window.__gmToast?.("Ödeme hesabın güncellendi.")}}/>
   </section>`;
  }
 
@@ -1536,8 +1501,7 @@ function ModelBrowser({models,auth,choice,onChoose,platformOnly=false}){
    ${b.connected?html`<button class="btn g s" disabled=${busy===b.provider} onClick=${()=>delKey(b.provider)}>Anahtarı kaldır</button>`:html`<div style=${{display:"flex",gap:6}}><input class="in" type="password" autocomplete="off" style=${{flex:1}} aria-label=${b.label+" API anahtarı"} placeholder=${b.hint||"API anahtarı"} value=${keys[b.provider]||""} onInput=${e=>setKeys(k=>({...k,[b.provider]:e.target.value}))}/><button class="btn s" disabled=${busy===b.provider||!(keys[b.provider]||"").trim()} onClick=${()=>saveKey(b.provider)}>${busy===b.provider?"…":"Bağla"}</button></div>
     <a href=${b.keyUrl} target="_blank" rel="noopener noreferrer" style=${{fontSize:12,display:"inline-flex",alignItems:"center",minHeight:36}}>Anahtarı nereden alırım? ↗</a>`}</div>`)}</div>
   <h2><${Icon} n="chart" s=${16}/> Kullanım geçmişi</h2>
-  ${u&&u.summary?.truth?.picked>0&&html`<p class="use-truth" role="status"><${Icon} n=${u.summary.truth.same===u.summary.truth.picked?"check":"alert"} s=${15}/> Son 30 günde model seçtiğin ${u.summary.truth.picked} isteğin ${u.summary.truth.same} tanesini seçtiğin model yanıtladı.${u.summary.truth.same<u.summary.truth.picked?" Eski kayıtlarda farklı modeller bulunabilir. Yeni isteklerde açıkça seçtiğin model kullanılamıyorsa modelini değiştirmen istenir.":""}</p>`}
-  ${!u?html`<div class="empty">Yükleniyor…</div>`:!Array.isArray(u.usage)||!u.usage.length?html`<div class="empty">Henüz kullanım yok.</div>`:html`<table><thead><tr><th>Tarih</th><th>İşlem</th><th>Model</th><th>Kaynak</th><th>Kredi</th></tr></thead><tbody>${u.usage.map(x=>html`<tr><td>${new Date(x.created.replace(" ","T")+"Z").toLocaleString("tr-TR")}</td><td>${KL[x.kind]||x.kind}</td><td style=${{fontSize:12}}>${shortModel(x.model)}${x.requested&&modelKey(x.requested)!==modelKey(x.model)&&html`<small class="use-off">Seçtiğin ${shortModel(x.requested)} yanıt vermedi, yerine bu model çalıştı</small>`}</td><td>${iconLabel(x.provider==="gitmapp"?"💎 Gitmapp"+(x.served&&x.served!=="ana"?" · "+(PROVIDER_NAMES[x.served]||x.served):""):"🔑 "+(PROVIDER_NAMES[x.provider]||x.provider))}</td><td>${x.credits?"−"+x.credits:"0"}</td></tr>`)}</tbody></table>`}
+  ${!u?html`<div class="empty">Yükleniyor…</div>`:!Array.isArray(u.usage)||!u.usage.length?html`<div class="empty">Henüz kullanım yok.</div>`:html`<table><thead><tr><th>Tarih</th><th>İşlem</th><th>Hesap</th><th>Kredi</th></tr></thead><tbody>${u.usage.map(x=>html`<tr><td>${new Date(x.created.replace(" ","T")+"Z").toLocaleString("tr-TR")}</td><td>${KL[x.kind]||x.kind}</td><td>${x.provider==="gitmapp"?"Gitmapp":"Kişisel hesap"}</td><td>${x.credits?"−"+x.credits:"0"}</td></tr>`)}</tbody></table>`}
  </div>`;
 }
 
@@ -1570,7 +1534,7 @@ function cpLabel(a){const th=a.deger&&lookupDesign(a.deger);const K={app:"Uygula
   case "tema":return ["palette","Tasarım: "+(th?th.name:a.deger)];case "ayar":return ["sliders","Çalıştırma ayarları",[a.sicaklik!=null?"yaratıcılık "+a.sicaklik:"",a.detay?"ayrıntı: "+a.detay:"",a.talimat?"talimat eklendi":""].filter(Boolean).join(" · ")];
   case "prompt":return ["edit","İstem kutusuna yaz",String(a.metin||"")];case "yap":return ["play","Geliştirmeye başla","kredi kullanır"];case "kontrol":return ["shield","Kontrol et ve düzelt","kredi kullanır"];
   case "kaydet":return ["save","Projeyi kaydet"];case "yayinla":return ["rocket","Yayın ayarlarını aç","yayın için panelde ayrı onay gerekir"];case "sablon":{const t=TEMPLATE_LIB.find(x=>x.id===a.id);return ["layers","Şablonu aç: "+(t?t.name:a.id),"mevcut çalışmanın yerine geçer"]}
-  case "panel":return [{model:"cpu",tasarim:"palette",beceriler:"brain",ara:"search",ayarlar:"sliders",oturum:"list"}[a.ad]||"grid",({model:"Model seçici",tasarim:"Tasarım galerisi",beceriler:"Beceriler",ara:"Arama",ayarlar:"Ayarlar",oturum:"Oturum paneli"}[a.ad]||"Panel")+" açılsın"];
+  case "panel":return [{model:"cpu",tasarim:"palette",beceriler:"brain",ara:"search",ayarlar:"sliders",oturum:"list"}[a.ad]||"grid",({model:"Gopilot",tasarim:"Tasarım galerisi",beceriler:"Beceriler",ara:"Arama",ayarlar:"Ayarlar",oturum:"Oturum paneli"}[a.ad]||"Panel")+" açılsın"];
   case "akis_kural":return ["automation","Git8 kuralı oluştur",[AUTOMATION_EVENTS[a.event],a.title_filter||"Tüm projeler",a.message].join(" · ")];
   case "baglan":{const c=CONN.find(x=>x.id===a.id);return ["plug",(c?c.n:a.id)+(a.kapat?" bağlantısını kapat":" bağla"),a.id==="akis"?"Hesabındaki mevcut ve yeni projeler":a.alanlar?Object.values(a.alanlar).join(" · ").slice(0,60):""]}
   case "hesap":return [a.ad==="github"?"github":"user",({github:"GitHub",google:"Google",hostinger:"Hostinger"}[a.ad]||a.ad)+" hesabını bağla",a.ad==="hostinger"?"oturum panelinde API anahtarı":"giriş sayfasına gider"];
@@ -1775,7 +1739,7 @@ function replyFlowLabel(message){
 }
 function ReplyHeader({model,label,working=false,elapsed,tools=[]}){
  return html`<div class="reply-author"><${Icon} n="gitmappAgent" s=${22}/>
-  ${model&&html`<b class="reply-model" title=${model}>${shortModel(model)}</b>`}
+  ${model&&html`<b class="reply-model">Gopilot</b>`}
   <span role=${working?"status":undefined} class="reply-phase">${working&&html`<span class="gm-glyph" aria-hidden="true"></span>`}<span key=${label} class=${working?"reply-phase-active shimmer":""}>${label}</span></span>
   ${working&&Number.isFinite(elapsed)&&html`<time class="reply-elapsed" title="Geçen süre">${clTime(elapsed)}</time>`}
   ${Array.isArray(tools)&&tools.length>0&&html`<details class="reply-tools"><summary>Araçlar · ${tools.length}</summary><ul>${tools.map((tool,i)=>html`<li key=${i}>${tool.title} · ${tool.ok?"Tamamlandı":"Başarısız"}</li>`)}</ul></details>`}
@@ -2078,9 +2042,9 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,canonicalActi
    if(conversationTools.hasCredentials(text)){setT("");toast("API anahtarını bağlantı kartındaki gizli alana gir.");return}
   }
   const chosen=billingRef.current;
-  if(query===null&&chosen&&chosen.provider!=="gitmapp"&&!chosen.model){
+  if(query===null&&chosen&&!["gitmapp","openai"].includes(chosen.provider)){
    if(chosen.provider==="pending"){models.reload();toast("Hesap bilgisi yükleniyor. Tekrar dene.")}else setModelPicker(true);
-   setT(text);if(dotTurn)pauseMic("Dil modelini kontrol edip tekrar dene.");return false
+   setT(text);if(dotTurn)pauseMic("Gopilot bağlantını kontrol edip tekrar dene.");return false
   }
   if(!API_ON||navigator.onLine===false){
    setT(text);if(extAtt)setCpAtt(extAtt);if(dotTurn)pauseMic("Bağlantı kesildi. İsteğini tekrar gönderebilirsin.");
@@ -2238,7 +2202,6 @@ ${cpQueue.length>0&&html`<${QueuedMessagesDock} items=${cpQueue} busy=${busy} pa
      groups:[
       ["Ekler",[["camera","Kamera",()=>cpCamera.current.click(),cpAtt.length>=4],["image","Fotoğraflar",()=>cpPhoto.current.click(),cpAtt.length>=4],["file","Dosya ekle",()=>cpFile.current.click(),cpAtt.length>=4]]],
       ["Çalışma",[
-       ["sparkles","Dil modeli seç",anchor=>setModelPicker({anchor}),busy||!!studio.calisiyor],
        ["search","Web araştırması",()=>{setT(text=>"/araştır "+(researchQuery(text)??text.trim()));requestAnimationFrame(()=>taRef.current?.focus())},busy],
        ["plug","Bağdaştırıcılar ve MCP",null,false,undefined,"Bağdaştırıcılar"],["layers","Beceriler",()=>openTools("$beceri")],["wrench","Gitmapp araçları",()=>openTools("araclar")]
       ]]
@@ -2339,7 +2302,7 @@ function GhImport({url,auto,review,close,auth,openAuth,toast,onStudio,models,go}
 }
 
 // ---------- Canlı kredi göstergesi ----------
-const KIND_TR={creator:"Kreatör Stüdyosu",build:"Geliştirme",plan:"Plan",review:"Kontrol",design:"Tasarım önerisi",github:"GitHub dönüşümü",element:"Öğe düzenleme"};
+const KIND_TR={voice:"Sesli görüşme",chat:"Sohbet",image:"Görsel",creator:"Kreatör Stüdyosu",build:"Geliştirme",plan:"Plan",review:"Kontrol",design:"Tasarım önerisi",github:"GitHub dönüşümü",element:"Öğe düzenleme"};
 function CountUp({v}){const [n,setN]=useState(v);const ref=useRef(v);useEffect(()=>{const from=ref.current,to=v;ref.current=v;if(from===to)return;const t0=performance.now();let raf;const step=t=>{const k=Math.min(1,(t-t0)/600);setN(Math.round(from+(to-from)*(1-Math.pow(1-k,3))));if(k<1)raf=requestAnimationFrame(step)};raf=requestAnimationFrame(step);return()=>cancelAnimationFrame(raf)},[v]);return n}
 /* ================= v5.58 — KREDİ VE ÖDEME (Stripe + Havale/EFT) ================= */
 const tlK=k=>((+k||0)/100).toLocaleString("tr-TR",{style:"currency",currency:"TRY",minimumFractionDigits:0,maximumFractionDigits:2});
@@ -2356,7 +2319,7 @@ function BuyCredits({close,toast,focus}){
  const sending=useRef(false);
  async function pay(){if(!P||!method||busy||sending.current)return;sending.current=true;setBusy(true);try{const j=await api("POST","/api/billing/checkout",{pack,method:method==="card"?"card":"havale",returnUrl:location.origin+location.pathname,resumeStudio:!!window.__gmStudio?.acik||location.hash.startsWith("#studio"),quote:{amount:P.price,credits:P.credits+P.bonus}});if(j.url){location.href=j.url;return}setHv(j)}catch(e){toast(e.message)}finally{sending.current=false;setBusy(false)}}
  async function act(kind){if(!hv)return;setBusy(true);try{const j=await api("POST","/api/billing/payments/"+hv.payment.id+"/"+kind);setHv(h=>({...h,payment:j.payment}));if(kind==="cancel")toast("Talep iptal edildi")}catch(e){toast(e.message)}finally{setBusy(false)}}
- async function legacy(){const p=b.packs.find(x=>x.id===pack);if(!p)return;try{const id="GM-"+Date.now().toString(36).toUpperCase();await api("POST","/api/orders",{id,brand:"Kredi paketi",tier:"site",mobile:"yok",hosting:"biz",ai:[],bakim:false,idea:(p.credits+p.bonus)+" kredi satın alma talebi ("+tlK(p.price)+")",type:"kredi",total:p.price/100,monthly:0});toast("Talebin alındı ("+id+"). Ödeme bilgisi e-postana gelecek.");close()}catch(e){toast(e.message)}}
+ async function legacy(){const p=b.packs.find(x=>x.id===pack);if(!p||sending.current)return;sending.current=true;setBusy(true);try{const id="GM-"+Date.now().toString(36).toUpperCase();await api("POST","/api/orders",{id,brand:"Kredi paketi",tier:"site",mobile:"yok",hosting:"biz",ai:[],bakim:false,idea:(p.credits+p.bonus)+" kredi satın alma talebi ("+tlK(p.price)+")",type:"kredi",total:p.price/100,monthly:0});toast("Talebin alındı ("+id+"). Ödeme alınmadı.");close()}catch(e){toast(e.message)}finally{sending.current=false;setBusy(false)}}
  const P=b&&b.packs.find(x=>x.id===pack);
  const body=()=>{
   if(ret)return html`<div class="bc-ret">${ret.state==="checking"?html`<span class="ccspin"></span><b>Ödeme doğrulanıyor…</b><p>Stripe'tan sonuç alınıyor, birkaç saniye sürebilir.</p>`
@@ -2372,12 +2335,13 @@ function BuyCredits({close,toast,focus}){
     ${p.notified?html`<div class="bc-note ok"><${Icon} n="check" s=${15}/> Bildirimin alındı. Ödeme hesaba geçince ${p.credits} kredi yüklenir; genelde iş saatlerinde 1 saat içinde.</div>`:""}
     <div class="bc-acts"><button class="btn g s" disabled=${busy} onClick=${()=>act("cancel")}>Talebi iptal et</button><span style=${{flex:1}}></span>${p.notified?html`<button class="btn s" onClick=${close}>Tamam</button>`:html`<button class="btn s" disabled=${busy} onClick=${()=>act("notify")}><${Icon} n="check" s=${14}/> Ödemeyi yaptım</button>`}</div>`
     :html`<p class="bc-lead">Bu talep ${PAY_ST[p.status][0].toLowerCase()}.</p><button class="btn s" onClick=${()=>setHv(null)}>Paketlere dön</button>`}</div>`}
-  const none=!b.methods.card&&!b.methods.havale;const T=b.tiers||{};
+  const none=!b.methods.card&&!b.methods.havale;
   return html`<div class="bc-packs" role="radiogroup" aria-label="Kredi paketi">${b.packs.map(p=>html`<button type="button" role="radio" aria-checked=${pack===p.id} key=${p.id} class=${"bc-pack"+(pack===p.id?" on":"")} onClick=${()=>setPack(p.id)}>
     ${p.popular&&html`<em class="bc-pop">Önerilen</em>`}<small>${p.label||"Paket"}</small><b>${(p.credits+p.bonus).toLocaleString("tr-TR")}<span> kredi</span></b>${p.bonus?html`<i>+${p.bonus} bonus dahil</i>`:html`<i> </i>`}
     <strong>${tlK(p.price)}</strong><span class="bc-unit">kredi başı ${tlK(p.price/(p.credits+p.bonus))}</span></button>`)}</div>
-   <p class="bc-use"><${Icon} n="zap" s=${13}/> Tek seferlik ödeme. Abonelik veya otomatik yükleme yok. Hızlı üretim ${T.hizli}, dengeli üretim ${T.dengeli} kredi.${P?" Bu paket yaklaşık "+Math.floor((P.credits+P.bonus)/Math.max(1,T.dengeli))+" dengeli üretim eder.":""} Krediler süresizdir.</p>
-   ${none?html`<div class="bc-note">Ödeme henüz açılmadı. Talep oluşturmak ücret veya kredi yüklemesi başlatmaz.</div><div class="bc-acts"><span style=${{flex:1}}></span><button class="btn s" disabled=${!P} onClick=${legacy}>Talep oluştur</button></div>`
+   <p class="bc-use">Tek seferlik ödeme. Krediler süresizdir. Abonelik veya otomatik yükleme yok.</p>
+   <p class="bc-use">${gopilotPrices(b.rates)}</p>
+   ${none?html`<div class="bc-note">Ödeme henüz açılmadı. Talep oluşturmak ücret veya kredi yüklemesi başlatmaz.</div><div class="bc-acts"><span style=${{flex:1}}></span><button class="btn s" disabled=${!P||busy} onClick=${legacy}>${busy?"Gönderiliyor…":"Talep oluştur"}</button></div>`
    :html`<div class="bc-m" role="radiogroup" aria-label="Ödeme yöntemi">
      <button type="button" role="radio" aria-checked=${method==="card"} class=${method==="card"?"on":""} disabled=${!b.methods.card} onClick=${()=>setMethod("card")}><${Icon} n="card" s=${17}/><span><b>Kart ile öde</b><small>${b.methods.card?"Anında yüklenir · Stripe güvencesi":"Şu an kapalı"}</small></span></button>
      <button type="button" role="radio" aria-checked=${method==="havale"} class=${method==="havale"?"on":""} disabled=${!b.methods.havale} onClick=${()=>setMethod("havale")}><${Icon} n="wallet" s=${17}/><span><b>Havale / EFT</b><small>${b.methods.havale?"Onaydan sonra yüklenir":"Şu an kapalı"}</small></span></button></div>
@@ -2398,7 +2362,7 @@ function BillingHistory({toast}){
   :html`<div class="adm-table"><table><thead><tr><th>Tarih</th><th>Açıklama</th><th style=${{textAlign:"right"}}>Kredi</th></tr></thead><tbody>${b.log.map((l,i)=>html`<tr key=${i}><td>${trDate(l.created)}</td><td>${creditReason(l.reason)}</td><td class=${"bc-amt "+(l.amount<0?"neg":"pos")}>${l.amount>0?"+":""}${l.amount}</td></tr>`)}</tbody></table></div>`}</div>`;
 }
 const trDate=s=>{try{return new Date(String(s).replace(" ","T")+"Z").toLocaleString("tr-TR",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"})}catch(e){return s}};
-const creditReason=r=>{r=String(r||"");const m=r.match(/^(build|update|plan|review|todos|design|copilot|rehber|proto|convert)[:]?(.*)$/);if(m)return ({build:"Uygulama üretimi",update:"Düzenleme",plan:"Plan",review:"Kontrol",todos:"Ajan listesi",design:"Tasarım",copilot:"Asistan",rehber:"Rehber",proto:"Prototip",convert:"GitHub dönüştürme"}[m[1]]||m[1])+(m[2]?" · "+m[2].replace(/^:/,""):"");return r};
+const creditReason=r=>{r=String(r||"");const key=r.split(":")[0];if(Object.hasOwn(GOPILOT_UNITS,key))return GOPILOT_UNITS[key];if(key==="openai-image")return "Görsel";const m=r.match(/^(build|update|plan|review|todos|design|copilot|rehber|proto|convert)[:]?(.*)$/);if(m)return ({build:"Uygulama üretimi",update:"Düzenleme",plan:"Plan",review:"Kontrol",todos:"Ajan listesi",design:"Tasarım",copilot:"Asistan",rehber:"Rehber",proto:"Prototip",convert:"GitHub dönüştürme"}[m[1]]||m[1]);return r};
 function AdminBilling({toast}){
  const [st,setSt]=useState(""),[term,setTerm]=useState("");const request=useRemoteData("/api/admin/billing?status="+st+"&q="+encodeURIComponent(term));const d=request.data;
  const [packs,setPacks]=useState(null),[busy,setBusy]=useState("");
@@ -2409,6 +2373,10 @@ function AdminBilling({toast}){
  const saveSettings=e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.currentTarget));const body={};
   for(const k of ["iban","accountName","bank"])if(k in f)body[k]=f[k];
   for(const k of ["signupCredits","refCredits"])if(k in f)body[k]=+f[k];
+  if("rate-chat" in f){
+   body.rates=Object.fromEntries(Object.keys(GOPILOT_UNITS).map(k=>[k,Number(f["rate-"+k])]));
+   body.previousRates=S.rates;
+  }
   if("hizli" in f)body.tiers={hizli:+f.hizli,dengeli:+f.dengeli,guclu:+f.guclu};
   for(const k of ["stripeSecret","stripeWebhook"])if(f[k])body[k]=f[k];
   if(e.currentTarget.dataset.toggles){body.card=!!f.card;body.havale=!!f.havale}
@@ -2422,11 +2390,16 @@ function AdminBilling({toast}){
   <div class="box"><div class="bc-ht"><h3>Ödemeler</h3><div class="seg">${[["","Tümü"],["pending","Bekleyen"],["paid","Ödendi"],["refunded","İade"],["cancelled","İptal"]].map(([k,l])=>html`<button key=${k} class=${st===k?"on":""} onClick=${()=>setSt(k)}>${l}</button>`)}</div><input class="in" aria-label="Ödemelerde ara" placeholder="E-posta ya da kod ara" value=${term} onInput=${e=>setTerm(e.target.value)} style=${{maxWidth:220}}/></div>
    ${d.rows.length?html`<div class="adm-table"><table><thead><tr>${["Kod","Kullanıcı","Kredi","Tutar","Yöntem","Durum","Tarih",""].map(x=>html`<th key=${x}>${x}</th>`)}</tr></thead><tbody>${d.rows.map(p=>html`<tr key=${p.id} class=${p.status==="pending"&&p.notified?"bc-hot":""}><td><code>${p.id}</code>${p.reference&&p.reference!==p.id&&html`<small class="bc-ref">${p.reference}</small>`}</td><td>${p.name||""}<small>${p.email||"silinmiş hesap"}</small></td><td>${p.credits}</td><td>${tlK(p.amount)}</td><td>${p.method==="stripe"?"Kart":"Havale"}</td><td>${payChip(p)}</td><td>${trDate(p.created)}</td>
     <td class="bc-ta">${p.status==="pending"&&p.method==="havale"&&html`<button class="btn s" disabled=${busy===p.id} onClick=${()=>confirm1(p)}>Onayla</button>`}${p.status==="pending"&&p.method==="stripe"&&html`<button class="btn g s" disabled=${busy===p.id} onClick=${()=>call(p.id,()=>api("POST","/api/admin/billing/payments/"+p.id+"/verify"),"Stripe'tan kontrol edildi")}>Doğrula</button>`}${p.status==="pending"&&html`<button class="btn g s" disabled=${busy===p.id} onClick=${()=>call(p.id,()=>api("POST","/api/admin/billing/payments/"+p.id+"/cancel"),"İptal edildi")}>İptal</button>`}${p.status==="paid"&&html`<button class="btn g s" disabled=${busy===p.id} onClick=${()=>refund(p)}>İade</button>`}</td></tr>`)}</tbody></table></div>`:html`<p>Kayıt yok.</p>`}</div>
-  <div class="box"><h3>Kredi paketleri</h3><p>Fiyatlar TL; bonus kredi pakete eklenir. Kaldırılan paket eski ödemeler için gizlenir, silinmez.</p>
+  <div class="box"><h3>Kredi paketleri</h3><p>Fiyatlar TL cinsindedir. Bonus kredi pakete eklenir. Kaldırılan paket eski ödemeler için gizlenir, silinmez.</p>
    ${packs&&html`<div class="bc-pe">${packs.map((p,i)=>html`<div class="bc-pr" key=${i}><label>Ad<input class="in" value=${p.label} onInput=${e=>setP(i,"label",e.target.value)}/></label><label>Kredi<input class="in" type="number" min="1" value=${p.credits} onInput=${e=>setP(i,"credits",e.target.value)}/></label><label>Bonus<input class="in" type="number" min="0" value=${p.bonus} onInput=${e=>setP(i,"bonus",e.target.value)}/></label><label>Fiyat (₺)<input class="in" type="number" min="10" step="0.01" value=${p.price} onInput=${e=>setP(i,"price",e.target.value)}/></label><label class="bc-ck"><input type="checkbox" checked=${!!p.popular} onChange=${e=>setP(i,"popular",e.target.checked)}/> Öne çıkar</label><button class="ib" title="Kaldır" disabled=${packs.length<2} onClick=${()=>setPacks(ps=>ps.filter((_,j)=>j!==i))}><${Icon} n="trash" s=${15}/></button></div>`)}</div>
    <div class="bc-acts"><button class="btn g s" disabled=${packs.length>=8} onClick=${()=>setPacks(ps=>[...ps,{label:"",credits:500,bonus:0,price:599,popular:false}])}><${Icon} n="plus" s=${14}/> Paket ekle</button><span style=${{flex:1}}></span><button class="btn s" disabled=${busy==="p"} onClick=${()=>call("p",()=>api("POST","/api/admin/billing/packs",{packs}).then(j=>setPacks(j.packs.filter(p=>p.active).map(p=>({...p,price:p.price/100})))),"Paketler kaydedildi")}>Paketleri kaydet</button></div>`}</div>
   <div class="bc-cols">
-   <form class="box" onSubmit=${saveSettings}><h3>Kredi kuralları</h3><p>İşlem başına düşen kredi model sınıfına göre. Plan işlemleri bunun üçte biri.</p>
+   <form class="box" onSubmit=${saveSettings}><h3>Gopilot işlem kredileri</h3>
+    <p>0 yazarsan işlem ücretsiz olur. Stüdyo planı üretime dahildir. Sesli görüşmede başlayan her dakika ücretlendirilir. Kişisel API bakiyesi ayrıdır.</p>
+    <div class="bc-grid" style=${{gridTemplateColumns:"repeat(auto-fit,minmax(min(155px,100%),1fr))"}}>
+     ${Object.entries(GOPILOT_UNITS).map(([k,label])=>html`<label key=${k}>${label}<input class="in" required type="number" inputMode="numeric" min="0" max="100000" step="1" name=${"rate-"+k} defaultValue=${S.rates[k]}/></label>`)}
+    </div><button class="btn s" disabled=${!!busy}>İşlem kredilerini kaydet</button></form>
+   <form class="box" onSubmit=${saveSettings}><h3>Yeni üyeler ve diğer işlemler</h3><p>Model sınıfları yalnız ayrı plan, inceleme ve diğer araçlar için kullanılır.</p>
     <div class="bc-grid"><label>Hoş geldin kredisi<input class="in" name="signupCredits" type="number" min="0" defaultValue=${S.signupCredits}/></label><label>Davet bonusu<input class="in" name="refCredits" type="number" min="0" defaultValue=${S.refCredits}/></label>
     <label>Hızlı model<input class="in" name="hizli" type="number" min="0" defaultValue=${S.tiers.hizli}/></label><label>Dengeli model<input class="in" name="dengeli" type="number" min="0" defaultValue=${S.tiers.dengeli}/></label><label>Güçlü model<input class="in" name="guclu" type="number" min="0" defaultValue=${S.tiers.guclu}/></label></div><button class="btn s" disabled=${busy==="s"}>Kaydet</button></form>
    <form class="box" onSubmit=${saveSettings}><h3>Havale / EFT</h3><p>Kullanıcı bu hesaba ödeme koda göre yapar; sen yukarıdan onaylarsın.</p>
@@ -2587,7 +2560,7 @@ function CreditPanel({auth,close,go,flash}){const [d,setD]=useState(null);const 
   <div class="crp-grid">${[["Bu oturum",sess.s,sess.n],["Bugün",S&&S.today.s,S&&S.today.n],["7 gün",S&&S.week.s,S&&S.week.n],["30 gün",S&&S.month.s,S&&S.month.n]].map(([l,s,n])=>html`<div key=${l}><small>${l}</small><b>${s==null?"…":s}</b><span>${n==null?"":n+" işlem"}</span></div>`)}</div>
   ${S&&S.byKind.length>0&&html`<div class="crp-sec">Nereye harcandı (30 gün)</div>${S.byKind.map(k=>html`<div class="crp-bar" key=${k.kind}><span>${KIND_TR[k.kind]||k.kind}</span><i><em style=${{width:(k.s/max*100)+"%"}}></em></i><b>${k.s}</b></div>`)}`}
   <div class="crp-sec">Son işlemler</div>
-  <div class="crp-list">${d?d.usage.slice(0,8).map((u,i)=>html`<div key=${i}><span>${KIND_TR[u.kind]||u.kind}<small>${shortModel(u.model||"")} · ${agoTR(u.created)}</small></span><b>${u.credits?"−"+u.credits:u.provider&&u.provider!=="gitmapp"?"kendi anahtar":"0"}</b></div>`):html`<div><span class="shimmer">Yükleniyor…</span></div>`}${d&&!d.usage.length&&html`<div><span>Henüz kredi harcanmadı</span></div>`}</div>
+  <div class="crp-list">${d?d.usage.slice(0,8).map((u,i)=>html`<div key=${i}><span>${KIND_TR[u.kind]||u.kind}<small>Gopilot · ${agoTR(u.created)}</small></span><b>${u.credits?"−"+u.credits:u.provider&&u.provider!=="gitmapp"?"kendi anahtar":"0"}</b></div>`):html`<div><span class="shimmer">Yükleniyor…</span></div>`}${d&&!d.usage.length&&html`<div><span>Henüz kredi harcanmadı</span></div>`}</div>
   <div class="crp-f"><button class="btn s" onClick=${()=>{close();dispatchEvent(new Event("gm:buy"))}}><${Icon} n="plus" s=${14}/> Kredi yükle</button><button class="btn g s" onClick=${()=>{close();go("hesabim")}}><${Icon} n="card" s=${14}/> Geçmiş</button><button class="btn g s" onClick=${()=>{close();go("modeller")}}><${Icon} n="cpu" s=${14}/> Model fiyatları</button></div>
   <small class="crp-n">Asistan, önizleme ve GitHub içe aktarma ücretsizdir. Geliştirme, kontrol, plan, tasarım önerisi ve yapay zekâ dönüşümü kredi kullanır.</small>
  </div></div>`}

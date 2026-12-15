@@ -2,11 +2,7 @@
 // Bir ödeme yalnızca bir kez krediye dönüşür: durum "pending" → "paid" geçişi tek SQL koşuluyla yapılır.
 import crypto from "node:crypto";
 
-const DEFAULT_PACKS = [
-  { id: "p100", credits: 100, bonus: 0, price: 14900, label: "Başlangıç", popular: 0, sort: 1 },
-  { id: "p300", credits: 300, bonus: 30, price: 39900, label: "Popüler", popular: 1, sort: 2 },
-  { id: "p1000", credits: 1000, bonus: 150, price: 119000, label: "Profesyonel", popular: 0, sort: 3 },
-];
+import { DEFAULT_RATES, validRates, installPacks } from "./gopilot-pricing.mjs";
 const STATUS = ["pending", "paid", "cancelled", "refunded", "failed"];
 
 export function registerPayments({ db, route, need, HttpErr, encKey, decKey, cfg, tiers, isAdmin }) {
@@ -20,12 +16,23 @@ export function registerPayments({ db, route, need, HttpErr, encKey, decKey, cfg
     CREATE INDEX IF NOT EXISTS payments_status ON payments(status, created);
   `);
   const q = (sql) => db.prepare(sql);
-  if (!q("SELECT COUNT(*) n FROM credit_packs").get().n) for (const p of DEFAULT_PACKS)
-    q("INSERT INTO credit_packs(id,credits,bonus,price,label,popular,sort) VALUES(?,?,?,?,?,?,?)").run(p.id, p.credits, p.bonus, p.price, p.label, p.popular, p.sort);
+  installPacks(db);
 
   // ---------- Ayarlar (server_settings: billing) ----------
   const DEF = { iban: "", accountName: "", bank: "", card: true, havale: true, signupCredits: +(process.env.SIGNUP_CREDITS || 5), refCredits: +(process.env.REF_CREDITS || 50), tiers: null, stripeSecret: "", stripeWebhook: "" };
-  const readS = () => { const r = q("SELECT v FROM server_settings WHERE k='billing'").get(); let v = {}; try { v = r ? JSON.parse(r.v) : {}; } catch { } return { ...DEF, ...v }; };
+  const readS = () => {
+    const row = q("SELECT v FROM server_settings WHERE k='billing'").get();
+    let saved;
+    try { saved = row && JSON.parse(row.v); } catch { }
+    const settings = { ...DEF, ...saved };
+    // Old panels persisted the 100-credit default even on unrelated edits.
+    // Apply the trial to future registrations only. No writes during read/startup.
+    const amount = Number(settings.signupCredits);
+    settings.signupCredits = Number.isSafeInteger(amount) && amount >= 0 && amount <= 100000 &&
+      (amount !== 100 || saved?.signupCreditsExplicit === true) ? amount : 5;
+    if (!validRates(settings.rates)) settings.rates = { ...DEFAULT_RATES };
+    return settings;
+  };
   const writeS = (v) => q("INSERT INTO server_settings(k,v) VALUES('billing',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").run(JSON.stringify(v));
   const secret = (s, k) => { const env = k === "stripeSecret" ? process.env.STRIPE_SECRET_KEY : process.env.STRIPE_WEBHOOK_SECRET; if (env) return env; try { return s[k] ? decKey(s[k]) : ""; } catch { return ""; } };
   const applyTiers = () => { const s = readS(); if (s.tiers) for (const k of ["hizli", "dengeli", "guclu"]) if (Number.isInteger(s.tiers[k]) && s.tiers[k] >= 0) tiers[k] = s.tiers[k]; };
@@ -82,7 +89,7 @@ export function registerPayments({ db, route, need, HttpErr, encKey, decKey, cfg
   // ---------- Herkese açık / kullanıcı ----------
   route("GET", "/api/billing", ({ user }) => {
     const s = readS();
-    const out = { packs: packs(), methods: { card: cardOn(), havale: havaleOn() ? { iban: s.iban, name: s.accountName, bank: s.bank } : null }, tiers: { ...tiers }, signupCredits: s.signupCredits };
+    const out = { rates: s.rates, packs: packs(), methods: { card: cardOn(), havale: havaleOn() ? { iban: s.iban, name: s.accountName, bank: s.bank } : null }, tiers: { ...tiers }, signupCredits: s.signupCredits };
     if (user) {
       out.balance = q("SELECT credits FROM users WHERE id=?").get(user.id)?.credits ?? 0;
       out.payments = q("SELECT * FROM payments WHERE user_id=? ORDER BY created DESC LIMIT 20").all(user.id).map(pubPay);
@@ -161,7 +168,7 @@ export function registerPayments({ db, route, need, HttpErr, encKey, decKey, cfg
       stats: { month: sum("status='paid' AND paid>=datetime('now','start of month')"), all: sum("status='paid'"), pending: sum("status='pending'"), notified: q("SELECT COUNT(*) n FROM payments WHERE status='pending' AND notified IS NOT NULL").get().n,
         usedMonth: used("created>=datetime('now','start of month')"), balance: q("SELECT COALESCE(SUM(credits),0) n FROM users").get().n },
       packs: packs(true),
-      settings: { iban: s.iban, accountName: s.accountName, bank: s.bank, card: s.card !== false, havale: s.havale !== false, signupCredits: s.signupCredits, refCredits: s.refCredits, tiers: { ...tiers },
+      settings: { rates: s.rates, iban: s.iban, accountName: s.accountName, bank: s.bank, card: s.card !== false, havale: s.havale !== false, signupCredits: s.signupCredits, refCredits: s.refCredits, tiers: { ...tiers },
         stripe: { secret: !!stripeKey(), secretFromEnv: !!process.env.STRIPE_SECRET_KEY, mode: stripeKey().startsWith("sk_live") ? "live" : stripeKey() ? "test" : null, last4: stripeKey() ? stripeKey().slice(-4) : null,
           webhook: !!secret(s, "stripeWebhook"), webhookUrl: cfg.api + "/api/payments/stripe/webhook" } },
     };
@@ -172,6 +179,13 @@ export function registerPayments({ db, route, need, HttpErr, encKey, decKey, cfg
     if (n.iban) { n.iban = n.iban.replace(/\s+/g, "").toUpperCase(); need(/^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/.test(n.iban), 400, "IBAN geçersiz görünüyor."); n.iban = n.iban.replace(/(.{4})/g, "$1 ").trim(); }
     for (const k of ["card", "havale"]) if (typeof body[k] === "boolean") n[k] = body[k];
     for (const k of ["signupCredits", "refCredits"]) if (body[k] != null) { const v = Math.floor(+body[k]); need(Number.isFinite(v) && v >= 0 && v <= 100000, 400, "Kredi miktarı 0–100000 olmalı."); n[k] = v; }
+    if (body.signupCredits != null) n.signupCreditsExplicit = true;
+    if (Object.hasOwn(body, "rates")) {
+      need(validRates(body.rates), 400, "Altı işlem bedelini 0 ile 100000 arasında tam sayı olarak gir.");
+      need(validRates(body.previousRates) && Object.keys(DEFAULT_RATES).every(k => body.previousRates[k] === s.rates[k]),
+        409, "Tarife değişti. Sayfayı yenileyip tekrar dene.");
+      n.rates = body.rates;
+    }
     if (body.tiers && typeof body.tiers === "object") { const t = {}; for (const k of ["hizli", "dengeli", "guclu"]) { const v = Math.floor(+body.tiers[k]); need(Number.isFinite(v) && v >= 0 && v <= 1000, 400, "İşlem kredisi 0–1000 olmalı."); t[k] = v; } n.tiers = t; }
     if (typeof body.stripeSecret === "string") { const v = body.stripeSecret.trim(); need(!v || /^(sk|rk)_(test|live)_[A-Za-z0-9]{10,}$/.test(v), 400, "Stripe gizli anahtarı sk_test_… ya da sk_live_… ile başlamalı."); n.stripeSecret = v ? encKey(v) : ""; }
     if (typeof body.stripeWebhook === "string") { const v = body.stripeWebhook.trim(); need(!v || /^whsec_[A-Za-z0-9]{10,}$/.test(v), 400, "Webhook imza anahtarı whsec_… ile başlamalı."); n.stripeWebhook = v ? encKey(v) : ""; }
@@ -224,5 +238,5 @@ export function registerPayments({ db, route, need, HttpErr, encKey, decKey, cfg
   });
 
   // Müşteri Avı modülü kendi teklif ödemeleri için aynı Stripe hesabını ve havale bilgisini kullanır
-  return { signupCredits: () => readS().signupCredits, refCredits: () => readS().refCredits, stripe, cardOn, havale: () => { const s = readS(); return havaleOn() ? { iban: s.iban, name: s.accountName, bank: s.bank } : null; } };
+  return { rates: () => readS().rates, signupCredits: () => readS().signupCredits, refCredits: () => readS().refCredits, stripe, cardOn, havale: () => { const s = readS(); return havaleOn() ? { iban: s.iban, name: s.accountName, bank: s.bank } : null; } };
 }

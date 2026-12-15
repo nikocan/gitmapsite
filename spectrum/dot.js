@@ -80,7 +80,7 @@
   };
   const closeVoice = connection => {
     if (!connection || connection.closed) return;
-    connection.flush?.(); connection.closed = true;
+    connection.flush?.(); connection.closed = true; connection.endMeter?.();
     clearTimeout(connection.timeout); clearTimeout(connection.disconnected);
     connection.abort.abort();
     for (const track of connection.stream?.getTracks() || []) { track.onended = null; try { track.stop(); } catch { } }
@@ -2248,7 +2248,7 @@
           channel.onmessage = event => { void onVoiceEvent(connection, event); };
           const retryRealtimeVoice = fallbackMessage => {
             if (voice.current !== connection) return;
-            if (voiceReconnectRef.current < 1 && currentVoiceIntent(intent, ticket)) {
+            if (!connection.beginMeter && voiceReconnectRef.current < 1 && currentVoiceIntent(intent, ticket)) {
               voiceReconnectRef.current += 1;
               voice.current = null;
               closeVoice(connection);
@@ -2265,7 +2265,8 @@
             }
             failConnection(new Error(fallbackMessage));
           };
-          channel.onopen = () => {
+          channel.onopen = async () => {
+            if (connection.beginMeter && !(await connection.beginMeter())) return;
             if (voice.current !== connection || !currentVoiceIntent(intent, ticket)) return;
             clearTimeout(connection.timeout);
             for (const { role, text } of (intent.bridge?.scope === intent.scope ? sharedMessages(intent.bridge) : latestMessages.current).filter(message => message.final).slice(-20)) {
@@ -2303,6 +2304,7 @@
           if (!currentVoiceIntent(intent, ticket) || voice.current !== connection) return closeVoice(connection);
           const shared = intent.bridge?.getContext?.() || {};
           const result = await request("POST", "/voice", {
+            voiceRate: snapshot?.voiceRate,
             ...intent.context,
             voiceSessionId: intent.id,
             renewalId: crypto.randomUUID(),
@@ -2320,6 +2322,27 @@
             updateVoiceQuota(result.voiceQuota);
             connection.intent.model = result.model;
             if (!intent.bridge?.scope && Array.isArray(result.history)) mergeMessages(result.history.map(message => ({ ...message, final: true })));
+            if (result.billing) {
+              const id=result.billing.id;
+              let timer;
+              connection.endMeter=()=>{
+                clearTimeout(timer);
+                request("POST","/voice/meter",{id,end:true},null).catch(()=>{});
+              };
+              connection.beginMeter=async()=>{
+                if (connection.closed || voice.current!==connection) return false;
+                try {
+                  const tick=await request("POST","/voice/meter",{id},connection.abort.signal);
+                  if (connection.closed || voice.current!==connection) return false;
+                  if(Number.isFinite(tick.credits)) window.dispatchEvent(new CustomEvent("gm:credits",{detail:{credits:tick.credits,spent:tick.spent}}));
+                  timer=setTimeout(connection.beginMeter,tick.nextMs);
+                  return true;
+                } catch(error) {
+                  if(!connection.closed) stopVoice(error.message || "Kredi denetimi tamamlanamadı.");
+                  return false;
+                }
+              };
+            }
             connection.model = typeof result.model === "string" ? result.model.slice(0, 120) : "";
             await peer.setRemoteDescription({ type: "answer", sdp: result.sdp });
           }
@@ -2660,6 +2683,8 @@
           stopVoice(message); setVoiceIssue({ kind: "unavailable", message });
           return;
         }
+        if (snapshot?.voiceRate>0 && contextRef.current.provider!=="openai" &&
+            !window.confirm("Oti ile görüşmede başlayan her dakika "+snapshot.voiceRate+" kredi. İlk dakika bağlantı kurulunca başlar. Görüşmeyi başlatmak istiyor musun?")) return;
         setVoicePaused(false); setVoiceFailed(false); setError(""); setVoiceIssue(null); setNotice("");
         voiceReconnectRef.current = 0;
         resumptionHandleRef.current = "";
@@ -2851,6 +2876,7 @@
               activeNotice: stageApi?.activeNotice || undefined
             }, turnSignal);
             if (staleTurn()) return;
+            if(reply.spent) api("GET","/api/billing").then(j=>window.dispatchEvent(new CustomEvent("gm:credits",{detail:{credits:j.balance}}))).catch(()=>{});
             mergeMessages([entry, { ...reply, uiActions, failoverNote, blueprint, suggestions: replySuggestions, webSearch, branchAction, final: true }]);
             if (failoverNote) setNotice(failoverNote);
             if (stageDirective?.view && stageApi) {

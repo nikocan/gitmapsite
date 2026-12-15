@@ -189,9 +189,9 @@
       const [busy, setBusy] = useState(false);
 
       const STARTERS = [
-        "Maillerimi Gmail gibi özetle, müşteri randevusu & gelir takibi yap",
-        "Saha satış, teklif ve sesli günlük not asistanı kur",
-        "Günlük brifing, onaylı aksiyon ve öncelikli posta asistanı kur"
+        "Sabahları günümü planlamama ve ev işlerini paylaşmama yardım et",
+        "Yolculuklarımda İngilizce konuşma pratiği yaptır",
+        "Toplantı notlarımı düzenle ve postalarımı özetle"
       ];
 
       const submitAutopilot = async (e) => {
@@ -314,6 +314,8 @@
       const [liveStatus, setLiveStatus] = useState("Dinliyorum…");
       const [pending,setPending] = useState("");
       const sending = useRef(false);
+      const [blocked, setBlocked] = useState(false);
+      const [muted, setMuted] = useState(false);
       const liveSessionRef = useRef(null), voiceAgentRef = useRef(agent?.id);
       voiceAgentRef.current = agent?.id;
       const thread = useRef(null);
@@ -447,19 +449,20 @@
         session?.close();
         window.dispatchEvent(new CustomEvent("gm:dot-voice-busy", { detail: { source: "agentPhone", busy: false } }));
       }
-      const stopVoice = () => { releaseVoice(); setLiveActive(false); };
+      const stopVoice = () => { releaseVoice(); setLiveActive(false); setBlocked(false); setMuted(false); };
       const toggleVoice = () => {
         if (liveSessionRef.current) { stopVoice(); return; }
         if (sending.current) return toast?.("Önceki yanıtı bekle.");
-        if (!agent?.id || !window.GitmappOpenAIRealtime) return toast?.("Önce asistanını kaydet. Sesli görüşme OpenAI ile çalışır.");
+        if (!agent?.id || !window.GitmappOpenAIRealtime?.createAssistantSession || !window.crypto?.randomUUID) return toast?.("Önce asistanını kaydet. Sesli görüşme OpenAI ile çalışır.");
         const owner = agent.id, voiceSessionId = crypto.randomUUID(), renewalId = crypto.randomUUID();
         window.dispatchEvent(new CustomEvent("gm:voice-stop-all", { detail: { source: "agentPhone" } }));
         window.GitmappDotAudio?.stopSpeaking?.();
         window.dispatchEvent(new CustomEvent("gm:dot-voice-busy", { detail: { source: "agentPhone", busy: true } }));
         setLiveActive(true); setLiveStatus("OpenAI ses bağlantısı hazırlanıyor…");
-        const session = window.GitmappOpenAIRealtime.createSession({
+        const session = window.GitmappOpenAIRealtime.createAssistantSession({
           connect: ({ sdp, signal }) => api("POST", `/api/dot-factory/mobile/${encodeURIComponent(owner)}/voice`, { sdp, voiceSessionId, renewalId, provider: "gitmapp" }, signal),
           history: turns.map(turn => ({ role: turn.role === "user" ? "user" : "assistant", text: turn.text })),
+          onPlaybackBlocked: () => { if (liveSessionRef.current === session) setBlocked(true); },
           toolResponse: { tools: [], tool_choice: "none" },
           onState: state => { if (liveSessionRef.current === session) setLiveStatus(state === "connecting" ? "Bağlanıyor…" : state === "speaking" ? "Yanıt veriyorum…" : "Dinliyorum…"); },
           onInputTranscriptFinal: text => { if (liveSessionRef.current === session) setLiveStatus("Sen: " + text); },
@@ -529,6 +532,7 @@
           <div class="gm-mob-track" style=${{ transform: `translate3d(-${viewIdx * 33.3333}%, 0, 0)` }}>
             <section class="gm-mob-pane" aria-label="Asistan" inert=${viewIdx===0?undefined:""} ref=${thread} onScroll=${e=>{const n=e.currentTarget;stick.current=n.scrollHeight-n.scrollTop-n.clientHeight<64;}}>
               ${!started && !pending && html`<div class="oti-welcome">
+              <div class="persona-signal" aria-hidden="true"></div>
               <h2>${ui.greeting}</h2>
               <div class="gm-mob-chips" aria-label="Hızlı sesli komutlar">
                 ${quickPrompts.map((qa, idx) => html`<button type="button" key=${qa.label} class="gm-mob-chip" data-tone=${idx % 3 === 1 ? "warm" : idx % 3 === 2 ? "good" : "pri"} onClick=${() => sendCommand(qa.command, "text")}>
@@ -625,9 +629,15 @@
         </div>
 
         <footer class="gm-mob-dock">
+          <small class="persona-caption">Gitmapp Voice · Yapay zekâ sesi</small>
+          ${blocked && html`<button type="button" class="persona-resume" onClick=${async () => {
+            const current = liveSessionRef.current;
+            if (await current?.resumeAudio() && liveSessionRef.current === current) setBlocked(false);
+          }}>Sesi aç</button>`}
           ${liveActive && html`<div class="gm-live-wave-bar" role="status">
             <div class="gm-wave-bars" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
             <span style=${{ flex: 1, minWidth: 0, fontSize: "12px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>${liveStatus}</span>
+            <button type="button" class="gm-mob-pill-btn" aria-pressed=${muted} onClick=${() => {liveSessionRef.current?.setMuted(!muted); setMuted(!muted);}}>${muted ? "Mikrofonu aç" : "Sessize al"}</button>
             <button type="button" class="gm-mob-pill-btn pri" style=${{ minHeight: "36px", padding: "6px 12px", fontSize: "11px" }} onClick=${stopVoice}>Bitir</button>
           </div>`}
           <form class="gm-mob-composer" onSubmit=${(e) => { e.preventDefault(); void sendCommand(draft, "text"); }}>
@@ -715,7 +725,7 @@
       const tpls = (catalog?.mobileUiTemplates?.length ? catalog.mobileUiTemplates : FALLBACK_MOBILE_TEMPLATES);
       const ui = normalizeUiClient(agent, catalog);
       const change = (field,value)=>setChanges(prev=>({...prev,[field]:value}));
-      const edited = {...agent, name:changes.name??agent.name, avatarUrl:changes.avatarUrl??agent.avatarUrl,
+      const edited = {...agent, roleTitle:changes.roleTitle??agent.roleTitle, persona:changes.persona??agent.persona, name:changes.name??agent.name, avatarUrl:changes.avatarUrl??agent.avatarUrl,
         mobileUi:{...agent.mobileUi, greeting:changes.greeting??ui.greeting,quickActions:changes.quickActions??ui.quickActions}};
       const saveIdentity = async e=>{
         e.preventDefault();
@@ -791,6 +801,19 @@
           <form class="aps-card aps-personal" onSubmit=${saveIdentity}>
             <h3>Asistanın kimliği</h3>
             <label>Adı<input required minlength="2" maxlength="56" value=${edited.name} onInput=${e=>change("name",e.target.value)}/></label>
+            <label>Uzmanlık<input required maxlength="90" value=${edited.roleTitle} onInput=${e=>change("roleTitle",e.target.value)}/></label>
+            <label>Nasıl yardımcı olsun?<textarea class="persona-instructions" rows="4" required maxlength="600" value=${edited.persona} onInput=${e=>change("persona",e.target.value)}/></label>
+            <details><summary>Günlük yaşam için örnekler</summary>
+              <p>Seçtiğin örnek talimatı ve başlangıç kısayollarını doldurur. Kaydetmeden önce düzenleyebilirsin.</p>
+              <div class="persona-row">${[
+                ["Gün planı","İşleri zamana ve enerjiye göre sırala. Önce en önemli hedefi sor.","Sabah planı","Günümü planlamama yardım et.","Akşam değerlendirmesi","Bugünü birlikte değerlendirelim."],
+                ["Dil pratiği","Seviyemi sor. Kısa diyaloglarla pratik yaptır ve hatalarımı Türkçe açıkla.","Konuşma","İngilizce konuşma pratiğine başlayalım.","Kelime çalış","Bana yeni kelimeler öğret."],
+                ["Ev ve aile","Ev işlerini ve yemekleri birlikte planla. Kişi sayısını ve tercihleri sor.","Yemek planı","Haftalık yemek planı öner.","Ev düzeni","Ev işlerini paylaşmayı planlayalım."],
+                ["Seyahat","Süreyi, bütçeyi ve ulaşımı sor. Alternatif rotalar sun. Rezervasyon yaptığını söyleme.","Rota çiz","Bir seyahat rotası düşünelim.","Valiz hazırla","Valizimi planlayalım."],
+                ["İş ve toplantı","Öncelikleri belirle. Kararları, sorumluları ve açık konuları ayır. İletileri taslak olarak sun.","Toplantı hazırlığı","Görüşmeye hazırlanmama yardım et.","E-posta taslağı","Bir e-posta taslağı yazalım."],
+                ["Rutinler","Küçük, sürdürülebilir alışkanlıklar planla. Tercihlerime göre nazik öneriler sun.","Yeni alışkanlık","Bir alışkanlık seçelim.","Haftam","Geçen haftamı değerlendirelim."]
+              ].map(([roleTitle,persona,l1,c1,l2,c2])=>html`<button key=${roleTitle} type="button" onClick=${()=>setChanges(prev=>({...prev,roleTitle,persona,quickActions:[{label:l1,command:c1},{label:l2,command:c2}]}))}>${roleTitle}</button>`)}</div>
+            </details>
             <label>Karşılama mesajı<input required maxlength="120" value=${edited.mobileUi.greeting} onInput=${e=>change("greeting",e.target.value)}/></label>
             <label>Logo · 500 KB’a kadar<input type="file" accept="image/png,image/jpeg,image/webp" onChange=${uploadLogo}/></label>
             ${edited.avatarUrl && html`<button type="button" class="fs-btn" onClick=${()=>change("avatarUrl","")}>Şablon simgesini kullan</button>`}

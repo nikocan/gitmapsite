@@ -79,8 +79,8 @@ test("old OpenAI records with foreign-provider keys fail before catalogue reques
 });
 test("validated output charges once and writes credit, image and usage records together", async t => {
   const f=fixture(t), r=await f.call("POST","/api/media/openai-image",{prompt:"Bir ürün görseli",aspect:"16:9"});
-  assert.equal(r.provider,"openai"); assert.equal(r.model,"gpt-image-2.6-flare"); assert.equal(r.images[0].data,DATA); assert.equal(r.credits,2); assert.equal(r.remainingCredits,18);
-  assert.equal(f.balance(),18); assert.equal(f.count("credit_log"),1); assert.equal(f.count("generated_media"),1);
+  assert.equal(r.provider,"openai"); assert.equal(r.model,"gpt-image-2.6-flare"); assert.equal(r.images[0].data,DATA); assert.equal(r.credits,4); assert.equal(r.remainingCredits,16);
+  assert.equal(f.balance(),16); assert.equal(f.count("credit_log"),1); assert.equal(f.count("generated_media"),1);
   const usage=f.db.prepare("SELECT * FROM usage").get(); assert.equal(usage.provider,"openai"); assert.equal(usage.tokens,42);
   const call=f.calls.at(-1); assert.equal(call.url,"https://api.openai.com/v1/images/generations"); assert.equal(JSON.parse(call.init.body).size,"1536x864"); assert.doesNotMatch(JSON.stringify(r),/fixture-key/);
 });
@@ -101,7 +101,7 @@ test("explicit image account controls catalogue and billing with no hidden accou
   const f=fixture(t); f.db.prepare("INSERT INTO user_keys VALUES(?,?,?)").run("u1","openai","own-openai-fixture-key");
   await f.call("GET","/api/media/openai-image/models",null,f.user,{}, {url:new URL("https://gitmapp.test/api/media/openai-image/models?provider=gitmapp")});
   assert.equal(f.calls.at(-1).init.headers.Authorization,"Bearer openai-image-fixture-key");
-  const r=await f.call("POST","/api/media/openai-image",{prompt:"Platform görseli",provider:"gitmapp"}); assert.equal(r.source,"platform"); assert.equal(r.credits,2);
+  const r=await f.call("POST","/api/media/openai-image",{prompt:"Platform görseli",provider:"gitmapp"}); assert.equal(r.source,"platform"); assert.equal(r.credits,4);
   const calls=f.calls.length; await assert.rejects(f.call("POST","/api/media/openai-image",{prompt:"Kendi hesabım",provider:"openai"},{id:"u2"}),{status:412}); assert.equal(f.calls.length,calls);
   await assert.rejects(f.call("POST","/api/media/openai-image",{prompt:"Eski sağlayıcı",provider:"gemini"}),{status:400});
 });
@@ -129,7 +129,7 @@ test("SVG plus transparent raster background fails before network calls or credi
 test("concurrent requests do not duplicate image generation or credit writes", async t => {
   let release; const f=fixture(t,{generate:()=>new Promise(resolve=>{release=()=>resolve(jsonResponse({data:[{b64_json:PNG}]}));})});
   const first=f.call("POST","/api/media/openai-image",{prompt:"Bir afiş"}); await assert.rejects(f.call("POST","/api/media/openai-image",{prompt:"Bir afiş"}),{status:409});
-  while(!release) await new Promise(resolve=>setImmediate(resolve)); release(); await first; assert.equal(f.balance(),18); assert.equal(f.count("usage"),1);
+  while(!release) await new Promise(resolve=>setImmediate(resolve)); release(); await first; assert.equal(f.balance(),16); assert.equal(f.count("usage"),1);
 });
 test("an accounting failure rolls back the asset, debit and ledger together", async t => {
   const f=fixture(t); f.db.exec("CREATE TRIGGER fail_usage BEFORE INSERT ON usage BEGIN SELECT RAISE(ABORT,'fixture accounting failure'); END;");

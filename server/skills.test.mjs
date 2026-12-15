@@ -46,7 +46,7 @@ test("beceri üretime eklenir, sonuç ve oy ölçülür, avcı aday bulur, test 
   });
   for (const s of [ai, gh]) { s.listen(0, "127.0.0.1"); await once(s, "listening"); }
   const dir = mkdtempSync(join(tmpdir(), "gitmapp-sk-"));
-  const env = { ...process.env, SIGNUP_CREDITS:"50", PORT: "0", DB_PATH: join(dir, "db"), ADMIN_EMAIL: "owner@example.test", SECRET: crypto.randomBytes(32).toString("hex"), AI_BASE: "http://127.0.0.1:" + ai.address().port + "/v1", AI_KEY: "k", AI_MODELS: "gpt-5.4", AI_MODEL: "gpt-5.4", TEST_GH_API: "http://127.0.0.1:" + gh.address().port, OPENROUTER_API_KEY: "", ANTHROPIC_API_KEY: "", OPENAI_API_KEY: "", GEMINI_API_KEY: "", DEEPSEEK_API_KEY: "" };
+  const env = { ...process.env, SIGNUP_CREDITS:"150", PORT: "0", DB_PATH: join(dir, "db"), ADMIN_EMAIL: "owner@example.test", SECRET: crypto.randomBytes(32).toString("hex"), AI_BASE: "http://127.0.0.1:" + ai.address().port + "/v1", AI_KEY: "k", AI_MODELS: "gpt-5.4", AI_MODEL: "gpt-5.4", TEST_GH_API: "http://127.0.0.1:" + gh.address().port, OPENROUTER_API_KEY: "", ANTHROPIC_API_KEY: "", OPENAI_API_KEY: "", GEMINI_API_KEY: "", DEEPSEEK_API_KEY: "" };
   const pw = execFileSync(process.execPath, [server, "create-admin"], { env, encoding: "utf8" }).match(/Şifre: (\S+)/)[1];
   const child = spawn(process.execPath, [server], { env, stdio: ["ignore", "pipe", "inherit"] });
   t.after(async () => { ai.close(); gh.close(); if (child.exitCode === null) { const end = once(child, "exit"); child.kill(); await end; } rmSync(dir, { recursive: true, force: true }); });
