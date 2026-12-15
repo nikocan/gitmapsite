@@ -70,7 +70,7 @@
   }
 
   window.GitmappDotFactory = function ({ React, html, Icon, api, toast, go }) {
-    const { useState, useEffect, useMemo } = React;
+    const { useState, useEffect, useMemo, useRef } = React;
     const M3D = window.GitmappAgentMobile3D
       ? window.GitmappAgentMobile3D({ React, html, Icon, api, toast, go })
       : null;
@@ -110,7 +110,7 @@
       const [draft, setDraft] = useState("");
       const [listening, setListening] = useState(false);
       const [busy, setBusy] = useState("");
-      const [voiceReplyOn, setVoiceReplyOn] = useState(true);
+      const [voiceReplyOn, setVoiceReplyOn] = useState(false);
       const [installerPack, setInstallerPack] = useState(null);
 
       const loadSuggestions = async (agentId) => {
@@ -173,6 +173,20 @@
       }, [auth?.user?.id]);
 
       const activeAgent = state?.agents?.find((a) => a.id === selectedId) || null;
+      const voiceRef = useRef(null), speakOwnerRef = useRef(null), ownerRef = useRef("");
+      ownerRef.current = (auth?.user?.id || "") + ":" + (activeAgent?.id || "");
+      const stopVoice = () => {
+        const session = voiceRef.current; voiceRef.current = null;
+        session?.close(); setListening(false);
+        window.dispatchEvent(new CustomEvent("gm:dot-voice-busy", { detail: { source: "dotFactory", busy: false } }));
+      };
+      useEffect(() => { stopVoice(); return stopVoice; }, [auth?.user?.id, activeAgent?.id]);
+      useEffect(() => {
+        const hidden = () => { if (document.hidden) stopVoice(); };
+        const stopOther = event => { if (event.detail?.source !== "dotFactory") stopVoice(); };
+        addEventListener("pagehide", stopVoice); document.addEventListener("visibilitychange", hidden); addEventListener("gm:voice-stop-all", stopOther);
+        return () => { removeEventListener("pagehide", stopVoice); document.removeEventListener("visibilitychange", hidden); removeEventListener("gm:voice-stop-all", stopOther); };
+      }, []);
 
       const deckCards = useMemo(() => {
         if (!activeAgent) return [];
@@ -213,59 +227,56 @@
         finally { setBusy(""); }
       };
 
-      const speak = async (msgText = null, channel = "text") => {
-        const message = (msgText ?? draft).trim();
-        if (!activeAgent || !message) return;
-        setBusy("speak");
-        window.GitmappDotAudio?.unlock?.();
-        window.GitmappDotAudio?.startThinking?.();
+      const speak = async (msgText = null, channel = "text", fromTool = false) => {
+        const message = String(msgText ?? draft).trim();
+        if (!activeAgent || !message) return { error: "Asistan veya mesaj bulunamadı." };
+        if (!fromTool && voiceRef.current) {
+          if (voiceRef.current.sendText(message)) { if (msgText === null) setDraft(""); return { queued: true }; }
+          return { error: "Ses bağlantısı hazırlanıyor." };
+        }
+        if (speakOwnerRef.current) return { error: "Bir işlem sürüyor. Tamamlanmasını bekle." };
+        const owner = ownerRef.current, operation = {};
+        speakOwnerRef.current = operation; setBusy("speak");
+        window.GitmappDotAudio?.unlock?.(); window.GitmappDotAudio?.startThinking?.();
         try {
           const r = await api("POST", `/api/dot-factory/agents/${activeAgent.id}/speak`, { message, channel });
-          setSurface(r.surface);
-          if (r.a2ui) setLatestA2ui(r.a2ui);
-          setDeckOpen(true);
-          setDeckIndex(0);
+          if (ownerRef.current !== owner) return r;
+          setSurface(r.surface); if (r.a2ui) setLatestA2ui(r.a2ui); setDeckOpen(true); setDeckIndex(0);
           if (msgText === null) setDraft("");
-          window.GitmappDotAudio?.stopThinking?.();
-          if (r.reply && (channel === "voice" || voiceReplyOn)) {
-            const cloudTtsReady = !!(window.__gmHealth && (window.__gmHealth.tts || window.__gmHealth.geminiLive));
-            window.GitmappDotAudio?.speak?.(r.reply, {
-              force: channel === "voice",
-              browserOnly: !cloudTtsReady
-            });
-          }
+          if (!fromTool && !voiceRef.current && voiceReplyOn && r.reply) void window.GitmappDotAudio?.speak?.(r.reply);
           await load(activeAgent.id);
-        } catch (ex) {
+          return r;
+        } catch (error) {
+          if (ownerRef.current === owner) toast(error.message);
+          return { error: error.message || "İşlem tamamlanamadı." };
+        } finally {
           window.GitmappDotAudio?.stopThinking?.();
-          toast(ex.message);
+          if (speakOwnerRef.current === operation) { speakOwnerRef.current = null; setBusy(""); }
         }
-        finally { setBusy(""); }
       };
 
       const startVoice = () => {
-        if (listening) { setListening(false); return; }
-        const rec = window.GitmappDotAudio?.createRecognizer?.({
-          lang: "tr-TR",
-          onState: (on) => setListening(!!on),
-          onFinal: (transcript) => { if (transcript) speak(transcript, "voice"); },
-          onError: (msg) => { setListening(false); if (msg) toast(msg); }
-        });
-        if (rec?.supported) {
-          rec.start();
-          return;
-        }
-        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-        if (!SR) { toast("Bu tarayıcıda ses girişi yok; yazarak devam edebilirsin."); return; }
-        const rawRec = new SR();
-        rawRec.lang = "tr-TR";
+        if (voiceRef.current) { stopVoice(); return; }
+        if (!activeAgent || !window.GitmappOpenAIRealtime) { toast("Önce asistanını aç. Sesli görüşme OpenAI ile çalışır."); return; }
+        if (speakOwnerRef.current) { toast("Önceki yanıtı bekle."); return; }
+        const owner = ownerRef.current, agentId = activeAgent.id, voiceSessionId = crypto.randomUUID(), renewalId = crypto.randomUUID();
+        window.dispatchEvent(new CustomEvent("gm:voice-stop-all", { detail: { source: "dotFactory" } }));
+        window.GitmappDotAudio?.stopSpeaking?.();
+        window.dispatchEvent(new CustomEvent("gm:dot-voice-busy", { detail: { source: "dotFactory", busy: true } }));
         setListening(true);
-        rawRec.onresult = (ev) => {
-          const transcript = ev.results?.[0]?.[0]?.transcript || "";
-          if (transcript) speak(transcript, "voice");
-        };
-        rawRec.onerror = () => setListening(false);
-        rawRec.onend = () => setListening(false);
-        rawRec.start();
+        const session = window.GitmappOpenAIRealtime.createSession({
+          connect: ({ sdp, signal }) => api("POST", `/api/dot-factory/mobile/${encodeURIComponent(agentId)}/voice`, { sdp, voiceSessionId, renewalId, provider: "gitmapp" }, signal),
+          history: (activeAgent.turns || []).map(turn => ({ role: turn.role === "user" ? "user" : "assistant", text: turn.text })),
+          toolResponse: { tools: [], tool_choice: "none" },
+          onToolCall: call => {
+            if (voiceRef.current !== session || ownerRef.current !== owner || call.name !== "agent_command") return { error: "Ses oturumu veya asistan değişti." };
+            return speak(call.args?.message, "voice", true);
+          },
+          onError: error => { if (voiceRef.current === session && ownerRef.current === owner) toast(error.message || "OpenAI ses bağlantısı kapandı."); },
+          onClose: () => { if (voiceRef.current === session) stopVoice(); }
+        });
+        voiceRef.current = session;
+        session.ready.catch(() => { if (voiceRef.current === session) stopVoice(); });
       };
 
       const decideApproval = async (aid, approve) => {

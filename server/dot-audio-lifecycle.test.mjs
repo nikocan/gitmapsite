@@ -116,73 +116,38 @@ function sandbox(options = {}) {
   };
 }
 
-test("Dot konuşma iptali bitiş olayı olmadan hemen sonuçlanır ve eski olaylar yeni sesi değiştirmez", async () => {
-  const s = sandbox({ cancelEmitsError: true });
-  let ended = 0;
-  const first = s.audio.speak("İlk konuşma.", { browserOnly: true, onEnd: () => ended++ });
-  const oldEnd = s.utterances[0].onend;
-  const oldError = s.utterances[0].onerror;
-  s.audio.stopSpeaking();
-  const canceled = await first;
-  assert.equal(canceled.ok, false);
-  assert.equal(canceled.reason, "canceled");
-  assert.equal(ended, 0);
-  assert.equal(s.timers.size, 0);
-  assert.equal(s.voiceEvents.get("voiceschanged").size, 0);
+test("Eski browserOnly tercihi dahi yalnız OpenAI bulut sesini kullanır", async () => {
+  const s = sandbox({ bufferAutoEnd: true, synthAutoEnd: true });
+  const result = await s.audio.speak("Aynı asistanın yanıtı.", { browserOnly: true });
+  assert.equal(result.ok, true);
+  assert.equal(s.requests.length, 1);
+  assert.equal(s.requests[0].url, "/api/ai/tts");
+  assert.equal(s.utterances.length, 0);
+  assert.equal(s.recognizers.length, 0);
+});
 
-  const second = s.audio.speak("Yeni konuşma.", { browserOnly: true });
-  oldEnd(); oldError({ error: "voice-unavailable" });
-  assert.equal(s.utterances.length, 2);
+test("İptal edilen bulut sesinin geç bitişi sonraki konuşmayı durduramaz", async () => {
+  const s = sandbox();
+  const first = s.audio.speak("Birinci yanıt."); await flush();
+  const oldEnd = s.sources[0].onended;
+  s.audio.stopSpeaking(); assert.equal((await first).reason, "canceled");
+  const second = s.audio.speak("İkinci yanıt."); await flush();
+  oldEnd?.();
   assert.equal(s.audio.getState().speaking, true);
-  s.utterances[1].onstart();
-  s.utterances[1].onend();
+  s.sources[1].onended();
   assert.equal((await second).ok, true);
+  assert.equal(s.utterances.length, 0);
   assert.equal(s.timers.size, 0);
 });
 
-test("Başlamış ama bitiş olayı gelmeyen tarayıcı sesi başarısız sonuçlanır", async () => {
-  const s = sandbox();
-  const result = s.audio.speak("Merhaba.", { browserOnly: true });
-  s.utterances[0].onstart();
-  await s.advance(10000);
-  assert.equal((await result).ok, false);
-  assert.equal(s.audio.getState().speaking, false);
-  assert.equal(s.timers.size, 0);
-});
-
-test("Geç yüklenen Türkçe ses sonraki parçaya uygulanır; geç eski bitiş ikinci parçayı atlamaz", async () => {
-  const s = sandbox();
-  const result = s.audio.speak("a".repeat(230) + ". " + "b".repeat(30) + ".", { browserOnly: true });
-  const firstEnd = s.utterances[0].onend;
-  assert.equal(s.utterances[0].voice, undefined);
-  const voice = { lang: "tr-TR", name: "Yelda", localService: true };
-  s.setVoices([voice]);
-  firstEnd();
-  assert.equal(s.utterances[1].voice, voice);
-  firstEnd();
-  assert.equal(s.utterances.length, 2);
-  assert.equal(s.audio.getState().speaking, true);
-  s.utterances[1].onend();
-  assert.equal((await result).ok, true);
-});
-
-test("Kullanılamayan seçili ses bir kez varsayılanla denenir; iptal hatası yeni konuşma üretmez", async () => {
-  const s = sandbox({ voices: [{ lang: "tr-TR", name: "Yelda" }], cancelEmitsError: true });
-  const result = s.audio.speak("Ses denemesi.", { browserOnly: true });
-  s.utterances[0].onerror({ error: "voice-unavailable" });
-  assert.equal(s.utterances.length, 2);
-  assert.equal(s.utterances[1].voice, undefined);
-  s.utterances[1].onerror({ error: "interrupted" });
-  assert.equal((await result).ok, false);
-  assert.equal(s.utterances.length, 2);
-});
-
-test("İzin reddi seçili sesle tekrar denenmez", async () => {
-  const s = sandbox({ voices: [{ lang: "tr-TR", name: "Yelda" }] });
-  const result = s.audio.speak("Merhaba.", { browserOnly: true });
-  s.utterances[0].onerror({ error: "not-allowed" });
-  assert.equal((await result).ok, false);
-  assert.equal(s.utterances.length, 1);
+test("Eski dikte API'si tarayıcı tanıyıcısı oluşturmaz; görünür OpenAI yönlendirmesi döner", () => {
+  const s = sandbox(), errors = [];
+  const recognition = s.audio.createRecognizer({ onError: value => errors.push(value) });
+  assert.equal(recognition.supported, false);
+  assert.equal(recognition.start(), false);
+  assert.equal(s.recognizers.length, 0);
+  assert.match(String(errors[0]), /OpenAI/);
+  assert.equal(s.audio.getState().speechSupported, false);
 });
 
 test("Sürmekte olan bulut isteği iptal edilince ses beklemesi ve zamanlayıcısı temizlenir", async () => {
@@ -195,11 +160,11 @@ test("Sürmekte olan bulut isteği iptal edilince ses beklemesi ve zamanlayıcı
   assert.equal(s.utterances.length, 0);
 });
 
-test("Askıda kalan AudioContext bulut sesi çaldı sayılmaz ve tarayıcı yedeğine geçer", async () => {
+test("Askıda kalan AudioContext bulut sesi çaldı sayılmaz ve başka ses sağlayıcısına geçmez", async () => {
   const s = sandbox({ contextState: "suspended", resumeReject: true, synthAutoEnd: true });
   const result = await s.audio.speak("Sesi aç.");
-  assert.equal(result.ok, true);
-  assert.equal(result.mode, "browser");
+  assert.equal(result.ok, false);
+  assert.equal(s.utterances.length, 0);
   assert.equal(s.sources.length, 0);
   assert.equal(s.timers.size, 0);
 });
@@ -246,89 +211,4 @@ test("Sistem ses kesintisi açık bulut kaynağını durdurur", async () => {
   assert.equal((await result).ok, false);
   assert.equal(s.sources[0].stops, 1);
   assert.equal(s.timers.size, 0);
-});
-
-test("Dikte çift başlatmada çoğalmaz; yeni sahip eski tanıyıcının olaylarını reddeder", () => {
-  const s = sandbox();
-  let staleResults = 0;
-  const first = s.audio.createRecognizer({ onResult: () => staleResults++ });
-  assert.equal(first.start(), true);
-  assert.equal(first.starting, true);
-  first.start();
-  assert.equal(s.recognizers.length, 1);
-  const old = s.recognizers[0];
-  const oldStart = old.onstart;
-  const oldResult = old.onresult;
-  const oldEnd = old.onend;
-  const second = s.audio.createRecognizer();
-  second.start();
-  s.recognizers[1].onstart();
-  oldStart(); oldResult({ results: [] }); oldEnd();
-  assert.equal(old.aborts, 1);
-  assert.equal(staleResults, 0);
-  assert.equal(second.active, true);
-  assert.equal(s.audio.getState().listening, true);
-  second.abort();
-  assert.equal(s.timers.size, 0);
-});
-
-test("Tek dikte sonucu dinlemeyi önce kapatır ve yalnız bir kez gönderilir", () => {
-  const s = sandbox({ recAutoStart: true });
-  const order = [];
-  const rec = s.audio.createRecognizer({ onState: on => order.push(on), onFinal: text => order.push(text) });
-  rec.start();
-  const result = s.recognizers[0].onresult;
-  s.recognizers[0].result("sayfayı aç");
-  result({ results: [Object.assign([{ transcript: "tekrar" }], { isFinal: true })] });
-  assert.deepEqual(order, [true, false, "sayfayı aç"]);
-  assert.equal(rec.active, false);
-  assert.equal(s.timers.size, 0);
-});
-
-test("İptal son metni göndermez; nazik durdurma eksik bitiş olayında metni bir kez tamamlar", async () => {
-  const s = sandbox({ recAutoStart: true, recStopEnds: false });
-  const finals = [];
-  const rec = s.audio.createRecognizer({ continuous: true, onFinal: text => finals.push(text) });
-  rec.start();
-  s.recognizers[0].result("iptal edilecek");
-  rec.abort();
-  assert.deepEqual(finals, []);
-  rec.start();
-  s.recognizers[1].result("kaydet");
-  rec.stop();
-  await s.advance(1500);
-  assert.deepEqual(finals, ["kaydet"]);
-  assert.equal(rec.active, false);
-  assert.equal(s.timers.size, 0);
-});
-
-test("Dikte başlangıç ve etkinlik olayları kaybolursa görünür hata ile kapanır", async () => {
-  const s = sandbox();
-  const errors = [];
-  const rec = s.audio.createRecognizer({ onError: (_, code) => errors.push(code) });
-  rec.start();
-  await s.advance(6000);
-  assert.deepEqual(errors, ["audio-capture"]);
-  assert.equal(rec.starting, false);
-  rec.start();
-  s.recognizers[1].onstart();
-  await s.advance(30000);
-  assert.deepEqual(errors, ["audio-capture", "no-speech"]);
-  assert.equal(rec.active, false);
-  assert.equal(s.audio.getState().listening, false);
-  assert.equal(s.timers.size, 0);
-});
-
-test("Konuşma çıktısı aktif dikteyi iptal ederek kendi sesinin komut olmasını önler", async () => {
-  const s = sandbox({ recAutoStart: true, synthAutoEnd: true });
-  let finals = 0;
-  const rec = s.audio.createRecognizer({ onFinal: () => finals++ });
-  rec.start();
-  const oldResult = s.recognizers[0].onresult;
-  const result = s.audio.speak("Hazırım.", { browserOnly: true });
-  oldResult({ results: [Object.assign([{ transcript: "Hazırım" }], { isFinal: true })] });
-  assert.equal((await result).ok, true);
-  assert.equal(finals, 0);
-  assert.equal(rec.active, false);
-  assert.equal(s.recognizers[0].aborts, 1);
 });

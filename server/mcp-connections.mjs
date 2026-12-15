@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 
-// Kullanıcı MCP sunucuları ve tasarım köprüleri (Canva MCP, Higgsfield MCP, Figma MCP, GitHub MCP, Supabase MCP ve özel MCP)
+// Kullanıcı MCP sunucuları ve tasarım köprüleri (Canva, Figma, GitHub, Supabase ve özel MCP).
 // Sırlar yalnız encKey/decKey ile şifreli tutulur; GET yanıtlarında veya günlüklerde asla düz metin dönmez.
 
 export const MCP_PRESETS = Object.freeze([
@@ -14,17 +14,6 @@ export const MCP_PRESETS = Object.freeze([
     authHint: "Canva MCP erişim belirteci veya OAuth anahtarı (opsiyonel — Gitmapp Canva hesabı bağlıysa birlikte çalışır)",
     description: "Canva tasarımlarını doğrudan MCP üzerinden listele, oluştur, dışa aktar ve Gitmapp Stüdyo ile Tasarım Sahnesi akışlarına otomatik bağla.",
     flows: ["Tasarım oluştur & düzenle", "Mevcut tasarımları projeye al", "Tasarım Sahnesi'ne kart olarak aktar", "AI ile sayfaya yerleştir"]
-  },
-  {
-    id: "higgsfield",
-    name: "Higgsfield MCP",
-    category: "creative",
-    monogram: "H",
-    defaultUrl: "https://mcp.higgsfield.ai/mcp",
-    docsUrl: "https://open.higgsfield.ai/api-keys",
-    authHint: "Higgsfield API / MCP anahtarı (open.higgsfield.ai › API Keys)",
-    description: "Higgsfield görsel ve video üretim modellerini MCP üzerinden bağla; üretilen medya doğrudan Stüdyo, Önizleme ve Tasarım Sahnesi'ne aksın.",
-    flows: ["Sinematik görsel üret", "Hareketli video sahnesi üret", "Tasarım Sahnesi'ne ekle", "AI ile projeye göm"]
   },
   {
     id: "figma",
@@ -73,6 +62,15 @@ export const MCP_PRESETS = Object.freeze([
 ]);
 
 const PRESET_MAP = new Map(MCP_PRESETS.map(p => [p.id, p]));
+const RETIRED_AI_PRESETS = new Set(["higgsfield", "gemini", "anthropic", "claude", "openrouter", "lmstudio", "lmstudio-cloud", "ollama", "deepseek"]);
+const RETIRED_AI_HOSTS = ["higgsfield.ai", "anthropic.com", "claude.ai", "openrouter.ai", "generativelanguage.googleapis.com", "aiplatform.googleapis.com", "lmstudio.ai", "deepseek.com", "ollama.com"];
+const RETIRED_AI_MESSAGE = "Gitmapp yalnızca OpenAI modellerini kullanır. Bu eski model bağlantısı devre dışıdır; kayıt ve anahtarını kaldırabilirsiniz.";
+function retiredAi(row) {
+  if (RETIRED_AI_PRESETS.has(String(row?.preset || "").toLowerCase())) return true;
+  let host;
+  try { host = new URL(row?.url || "").hostname.toLowerCase().replace(/\.$/, ""); } catch { return false; }
+  return RETIRED_AI_HOSTS.some(domain => host === domain || host.endsWith("." + domain));
+}
 const PRIVATE_HOST_RE = /^(localhost|127\.|10\.|192\.168\.|169\.254\.|0\.0\.0\.0|::1|\[::1\]|172\.(1[6-9]|2\d|3[01])\.|.*\.local$|.*\.internal$)/i;
 
 export function validateMcpUrl(raw, { allowLocal = false } = {}) {
@@ -143,6 +141,7 @@ export function registerMcpConnections({ db, route, need, encKey, decKey, fetchI
   const q = sql => db.prepare(sql);
 
   function pubRow(r) {
+    const retired = retiredAi(r);
     const preset = PRESET_MAP.get(r.preset) || PRESET_MAP.get("custom");
     const tools = safeJson(r.tools_json, []);
     return {
@@ -151,15 +150,15 @@ export function registerMcpConnections({ db, route, need, encKey, decKey, fetchI
       name: r.name,
       url: r.url,
       category: preset?.category || "other",
-      enabled: !!r.enabled,
+      enabled: !retired && !!r.enabled,
       hasAuth: !!r.enc_token,
       last4: r.last4 || null,
       authHeader: r.auth_header || "Authorization",
-      status: r.status || "saved",
-      statusMessage: r.status_msg || "",
-      tools: Array.isArray(tools) ? tools : [],
-      toolCount: Array.isArray(tools) ? tools.length : 0,
-      flows: preset?.flows || [],
+      status: retired ? "disabled" : r.status || "saved",
+      statusMessage: retired ? RETIRED_AI_MESSAGE : r.status_msg || "",
+      tools: !retired && Array.isArray(tools) ? tools : [],
+      toolCount: !retired && Array.isArray(tools) ? tools.length : 0,
+      flows: retired ? [] : preset?.flows || [],
       lastChecked: r.last_checked || null,
       created: r.created
     };
@@ -167,7 +166,7 @@ export function registerMcpConnections({ db, route, need, encKey, decKey, fetchI
 
   function listActiveForUser(userId) {
     if (!userId) return [];
-    return q("SELECT * FROM user_mcp_servers WHERE user_id=? AND enabled=1 ORDER BY created DESC").all(userId).map(pubRow);
+    return q("SELECT * FROM user_mcp_servers WHERE user_id=? AND enabled=1 ORDER BY created DESC").all(userId).filter(row => !retiredAi(row)).map(pubRow);
   }
 
   function buildHeaders(row) {
@@ -188,6 +187,7 @@ export function registerMcpConnections({ db, route, need, encKey, decKey, fetchI
   }
 
   async function rpc(row, method, params = {}, sessionId = null) {
+    need(!retiredAi(row), 409, RETIRED_AI_MESSAGE);
     const headers = buildHeaders(row);
     if (sessionId) headers["Mcp-Session-Id"] = sessionId;
     const response = await fetchImpl(row.url, {
@@ -203,6 +203,7 @@ export function registerMcpConnections({ db, route, need, encKey, decKey, fetchI
   }
 
   async function probeServer(row) {
+    need(!retiredAi(row), 409, RETIRED_AI_MESSAGE);
     const now = new Date().toISOString();
     try {
       const init = await rpc(row, "initialize", {
@@ -252,12 +253,14 @@ export function registerMcpConnections({ db, route, need, encKey, decKey, fetchI
 
   route("POST", "/api/me/mcp-servers", async ({ user, body }) => {
     need(user, 401, "Giriş yapın");
+    need(!retiredAi(body), 409, RETIRED_AI_MESSAGE);
     const presetId = PRESET_MAP.has(body?.preset) ? body.preset : "custom";
     const preset = PRESET_MAP.get(presetId);
     const name = String(body?.name || preset?.name || "").trim().slice(0, 80);
     need(name.length >= 2, 400, "MCP sunucusu için en az 2 karakterlik bir ad gir.");
     const urlCheck = validateMcpUrl(body?.url || preset?.defaultUrl, { allowLocal });
     need(urlCheck.ok, 400, urlCheck.error);
+    need(!retiredAi({ preset: presetId, url: urlCheck.url }), 409, RETIRED_AI_MESSAGE);
     const count = q("SELECT COUNT(*) as n FROM user_mcp_servers WHERE user_id=?").get(user.id).n;
     need(count < 25, 400, "En fazla 25 MCP sunucusu ekleyebilirsin.");
     const rawToken = typeof body?.token === "string" ? body.token.trim() : "";
@@ -293,6 +296,10 @@ export function registerMcpConnections({ db, route, need, encKey, decKey, fetchI
       url = check.url;
     }
     if (typeof body?.enabled === "boolean") enabled = body.enabled ? 1 : 0;
+    const retired = retiredAi({ ...row, url });
+    // Historical credentials remain removable; an edit cannot reactivate a retired model host.
+    need(!retired || (body?.enabled !== true && !body?.token && body?.url === undefined), 409, RETIRED_AI_MESSAGE);
+    if (retired) enabled = 0;
     if (typeof body?.token === "string" && body.token.trim()) {
       const tok = body.token.trim();
       need(tok.length <= 2000, 400, "Belirteç çok uzun.");

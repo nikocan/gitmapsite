@@ -296,7 +296,7 @@ function BuildTab({repo,sec,builds,addBuild,toast,importRepo}){
 3) Türkçeleştir, koyu tema kurumsal arayüz uygula.${notes?`\n4) Ek geliştirmeler: ${notes}`:""}
 ${notes?"5":"4"}) Hedef: ${prof.target}. Derle (${prof.cmd||"derleme yok"}), canlıya al, canlı URL'yi bana ver.`;
  const q=builds.find(b=>b.full===repo.full_name);
- async function copy(){try{await navigator.clipboard.writeText(cmd);toast("Komut kopyalandı — Claude sohbetine yapıştırın")}catch(e){toast("Kopyalanamadı, metni seçip kopyalayın")}}
+ async function copy(){try{await navigator.clipboard.writeText(cmd);toast("Komut kopyalandı — kod asistanına yapıştırın")}catch(e){toast("Kopyalanamadı, metni seçip kopyalayın")}}
  return html`<div>
   <div class="bt-sum"><div><span>Yapı</span><b>${prof.fw}</b></div><div><span>Derleme</span><b>${prof.cmd||"gerekmiyor"}</b></div><div><span>Çıktı</span><b>${prof.dir||"—"}</b></div><div><span>Önerilen sunucu</span><b>${prof.target}</b></div></div>
    ${!sec&&html`<div class="bt-warn"><${Icon} n="alert" s=${15} c="#ff9f0a"/><span>Canlıya almadan önce <b>Güvenlik</b> sekmesinden testi çalıştırın.</span></div>`}
@@ -310,8 +310,8 @@ ${notes?"5":"4"}) Hedef: ${prof.target}. Derle (${prof.cmd||"derleme yok"}), can
   <ol class="bt-steps">
    <li><div><b>Kendi hesabına kopyala (fork)</b><a class="btn g s" href=${url+"/fork"} target="_blank" rel="noopener"><${Icon} n="branch" s=${14}/> GitHub'da fork et</a></div></li>
    <li><div><b>Geliştirme talebini yaz</b><textarea aria-label="Projenin gereksinimleri" class="in" style=${{width:"100%",minHeight:64}} placeholder="ör. Türkçe arayüz, logo değişimi, Supabase veritabanı, ödeme modülü…" value=${notes} onInput=${e=>setNotes(e.target.value)}></textarea>
-    <details class="bt-cmd"><summary>Claude komutunu göster</summary><pre class="cmd">${cmd}</pre></details>
-    <button class="btn s" onClick=${copy}><${Icon} n="copy" s=${14}/> Claude komutunu kopyala</button><small class="bt-n">Komutu Claude'a gönderdiğinde proje klonlanır, geliştirilir ve canlıya alınır.</small></div></li>
+    <details class="bt-cmd"><summary>Geliştirme komutunu göster</summary><pre class="cmd">${cmd}</pre></details>
+    <button class="btn s" onClick=${copy}><${Icon} n="copy" s=${14}/> Geliştirme komutunu kopyala</button><small class="bt-n">Komut proje geliştirme adımlarını tarif eder; yayın öncesi testler ve onayın gerekir.</small></div></li>
    <li><div><b>Olduğu gibi canlıya al</b><span class="bt-row"><a class="btn g s" target="_blank" rel="noopener" href=${"https://app.netlify.com/start/deploy?repository="+url}>Netlify</a><a class="btn g s" target="_blank" rel="noopener" href=${"https://vercel.com/new/clone?repository-url="+encodeURIComponent(url)}>Vercel</a><a class="btn g s" target="_blank" rel="noopener" href=${"https://render.com/deploy?repo="+url}>Render</a></span></div></li>
    <li><div><b>Yapım kuyruğunda takip et</b>${q?html`<span class="tag">Kuyrukta: ${q.status}</span>`:html`<button class="btn g s" onClick=${()=>{addBuild(repo,notes,prof);toast("Yapım kuyruğuna eklendi")}}><${Icon} n="plus" s=${14}/> Kuyruğa ekle</button>`}</div></li>
   </ol>
@@ -628,12 +628,12 @@ function AiGuide(){
   <div class="grid">${AI_ADDONS.map(a=>html`<div class="box" style=${{margin:0}}><div style=${{fontSize:26}}>${symbolIcon(a.ic,26)}</div><b>${a.name}</b><p style=${{color:"var(--mut)",fontSize:13,lineHeight:1.5}}>${a.desc}</p><b>${tl(getPrices().ai*a.mult)}</b><span style=${{color:"var(--mut)"}}> / ay'dan</span></div>`)}</div>
   <h2>Hangi işe hangi model?</h2>
   <table><thead><tr><th>İş</th><th>Model sınıfı</th><th>Neden</th></tr></thead><tbody>
-   <tr><td>SSS yanıtlama, sınıflandırma, kısa metin</td><td>Küçük/hızlı modeller (Claude Haiku, GPT mini sınıfı, Gemini Flash)</td><td>En ucuz ve en hızlı; günlük binlerce mesajda maliyet düşük kalır</td></tr>
-   <tr><td>Ürün açıklaması, blog, e-posta</td><td>Orta sınıf (Claude Sonnet, GPT standart)</td><td>Türkçe yazım kalitesi ve marka tonu için dengeli</td></tr>
-   <tr><td>Belge okuma, uzun rapor, karmaşık analiz</td><td>Güçlü modeller (Claude Opus sınıfı)</td><td>Az ama kritik işlerde doğruluk öncelikli</td></tr>
+   <tr><td>SSS yanıtlama, sınıflandırma, kısa metin</td><td>Erişilebilir hızlı GPT modelleri</td><td>En ucuz ve en hızlı; günlük binlerce mesajda maliyet düşük kalır</td></tr>
+   <tr><td>Ürün açıklaması, blog, e-posta</td><td>Erişilebilir dengeli GPT modelleri</td><td>Türkçe yazım kalitesi ve marka tonu için dengeli</td></tr>
+   <tr><td>Belge okuma, uzun rapor, karmaşık analiz</td><td>Erişilebilir güçlü GPT modelleri</td><td>Az ama kritik işlerde doğruluk öncelikli</td></tr>
    <tr><td>Görsel üretimi</td><td>Görsel modelleri</td><td>Kampanya ve ürün görselleri</td></tr>
   </tbody></table>
-  <div class="box" style=${{marginTop:14,lineHeight:1.7}}><b>Altyapı önerisi: Hostinger AI Router</b><br/>Tek API anahtarıyla Anthropic, OpenAI ve diğer sağlayıcıların modellerine erişim, kredi bazlı ödeme ve model kapalıysa otomatik yedek modele geçiş. OpenAI ve Anthropic API formatlarını desteklediği için uygulamada sadece adres değişir. Böylece hosting, alan adı ve yapay zekâ tek faturada toplanır.</div>
+  <div class="box" style=${{marginTop:14,lineHeight:1.7}}><b>Yapay zekâ altyapısı: OpenAI API</b><br/>Modeller hesabındaki erişim listesine göre gösterilir. Gitmapp kredisi veya kişisel OpenAI API hesabınla çalışırsın. ChatGPT aboneliği API kullanımını kapsamaz; seçtiğin hesap kullanılamazsa başka hesaba ücret aktarılmaz.</div>
   <div class="box" style=${{lineHeight:1.7}}><b>Maliyet kontrolü</b><ul style=${{margin:"6px 0",paddingLeft:18}}><li>Her müşteriye aylık kullanım limiti ve limit aşımında uyarı</li><li>Sık tekrar eden istemlerde önbellek (cache) kullanımı</li><li>Basit işi küçük modele, zor işi büyük modele yönlendirme</li></ul>
   <b>KVKK ve mağaza kuralları</b><ul style=${{margin:"6px 0",paddingLeft:18}}><li>Kullanıcı verisinin yapay zekâ sağlayıcısına gönderildiği gizlilik politikasında açıkça yazılmalı</li><li>Mobil uygulamalarda üçüncü taraf yapay zekâya veri paylaşımı kullanıcıya bildirilmeli; aksi hâlde mağaza reddi riski var</li></ul></div>
  </div>`;
@@ -936,7 +936,7 @@ function FleetDetail({id,toast,back,reload}){
    <div class="box"><b>Canlı sayfa</b><${FleetLive} base=${a.siteUrl}/></div></div>`}
   ${tab==="gelistir"&&sess&&html`<${FleetSession} agentId=${id} sid=${sess} siteUrl=${a.siteUrl} toast=${toast} back=${()=>{setSess(null);r.refresh()}}/>`}
   ${tab==="gelistir"&&!sess&&html`<div class="box fl-dev"><h3 class="fl-h3">Geliştirme modu</h3>
-   <p class="sub">Açıkken bu uygulamanın yöneticisi, uygulamanın içinden ne istediğini yazar; Kod Ajanı seçtiğin depoda Claude Code gibi çalışır: dosyaları okur, değişikliği ayrı bir dalda yapar, testleri çalıştırır ve sonucu gösterir. Ajan kendisi yayına almaz: yayın yalnız yöneticinin “Yayına al” dokunuşuyla ve testler geçtiyse olur. Veritabanı ya da ödeme, fatura, yetki dosyası değiştiyse ayrıca onay istenir.</p>
+   <p class="sub">Açıkken bu uygulamanın yöneticisi, uygulamanın içinden ne istediğini yazar; Kod Ajanı seçtiğin depoda proje üzerinde çalışır: dosyaları okur, değişikliği ayrı bir dalda yapar, testleri çalıştırır ve sonucu gösterir. Ajan kendisi yayına almaz: yayın yalnız yöneticinin “Yayına al” dokunuşuyla ve testler geçtiyse olur. Veritabanı ya da ödeme, fatura, yetki dosyası değiştiyse ayrıca onay istenir.</p>
    ${!d.dev?.available?html`<p class="fl-err">Kod Ajanı bu sunucuda kurulu değil.</p>`:html`<label class="fl-form"><span class="sub" style=${{alignSelf:"center"}}>Geliştirilecek depo</span><select class="in" aria-label="Geliştirilecek depo" disabled=${busy==="dev"||a.local} value=${d.dev.project?.id||""} onChange=${e=>setDev(e.target.value)}><option value="">Kapalı</option>${d.dev.projects.map(p=>html`<option key=${p.id} value=${p.id}>${p.title||p.repo}${p.title&&p.title!==p.repo?" · "+p.repo:""}</option>`)}</select></label>
     ${!d.dev.projects.length&&html`<p class="fl-note">Önce Kod Ajanı sayfasında bir proje (depo) ekle.</p>`}${a.local&&html`<p class="fl-note">Bu sunucu kendi geliştirmesini Kod Ajanı sayfasından yapar.</p>`}`}
    ${!a.local&&!a.revoked&&html`<div class="core-acts"><button type="button" class="btn g s" onClick=${rotateKey}><${Icon} n="key" s=${14}/> Bu uygulama için filo anahtarı (gfa_…) yenile</button></div>`}</div>
@@ -1136,7 +1136,7 @@ function AdminAI({toast}){
   }catch(e){setMessage(e.message)}finally{setBusy(false)}
  }
  return html`<section class="box ai-card"><h1>OpenAI bağlantısı</h1>
-  <p>${state?.note||""}</p>
+  <p>${state?.note||""}</p><p>ChatGPT aboneliği API kullanımını kapsamaz. Bu bağlantı platformdaki OpenAI işlemleri içindir.</p><a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener noreferrer" style=${{display:"inline-flex",alignItems:"center",minHeight:36}}>OpenAI API anahtarları ↗</a>
   <p>${info?.set?"Anahtar •••• "+info.last4:""} ${info?.source==="panel"?"· Yönetim paneli":""}</p>
   <label>OpenAI API anahtarı<input type="password" class="in" placeholder="sk-…" autoComplete="off" value=${value} onInput=${e=>setValue(e.target.value)}/></label>
   <div style=${{display:"flex",gap:8,flexWrap:"wrap",marginTop:12}}>
@@ -1236,10 +1236,10 @@ function AdminOrders({toast,onChange}){
 2) Güvenlik testinden geçir, bağımlılıkları güncelle, Türkçeleştir.
 3) Marka: ${o.brand}, slogan "${o.slogan||""}", ana renk ${o.color}, sektör ${o.sector||"-"}.
 4) Müşteri isteği: ${o.idea}${o.note?" | Ek: "+o.note:""}
-5) AI eklentileri: ${o.ai.length?o.ai.map(id=>(AI_ADDONS.find(a=>a.id===id)?.name||id)).join(", ")+" (Hostinger AI Router ile)":"yok"}.
+5) AI eklentileri: ${o.ai.length?o.ai.map(id=>(AI_ADDONS.find(a=>a.id===id)?.name||id)).join(", ")+" (OpenAI API ile)":"yok"}.
 6) Yayın: ${o.domain||"geçici alt alan adı"} · Hostinger ${o.hosting==="biz"?"(bizim ajans hesabımız)":"(müşterinin hesabı)"} · SSL.
 7) Mobil: ${o.mobile==="yok"?"yok":o.mobile==="ikisi"?"Capacitor ile Android + iOS derlemesi":"Capacitor ile Android derlemesi"}.
-Bitince canlı URL'yi ver ve sipariş durumunu güncelle.`;try{await navigator.clipboard.writeText(t);toast("Claude komutu kopyalandı")}catch(e){toast("Kopyalanamadı")}}
+Bitince canlı URL'yi ver ve sipariş durumunu güncelle.`;try{await navigator.clipboard.writeText(t);toast("Geliştirme komutu kopyalandı")}catch(e){toast("Kopyalanamadı")}}
  const search=html`<input class="in adm-search" type="search" aria-label="Sipariş ara" placeholder="Sipariş no, marka veya müşteri ara" value=${query} onInput=${e=>{setQuery(e.target.value);setPage(1);setOpen(null)}}/>`;
  const {orders,stats}=request.data||{};
  return html`<div><h1>Siparişler</h1><p class="sub">Müşteri talepleri ve teslimat süreci.</p>${search}
@@ -1252,12 +1252,12 @@ Bitince canlı URL'yi ver ve sipariş durumunu güncelle.`;try{await navigator.c
    <td>${(TIERS[o.tier]?.name||"Belirtilmedi")}${o.mobile&&o.mobile!=="yok"?" + 📱":""}${o.ai.length?" · "+o.ai.length+" AI":""}</td>
    <td>${tl(o.total)}<div style=${{color:"var(--mut)",fontSize:11}}>${tl(o.monthly)}/ay</div></td>
    <td><select class="in" aria-label=${o.id+" durumu"} disabled=${busy} value=${o.status} onChange=${e=>change(o.id,{status:e.target.value})}>${[...ORDER_ST,"İptal"].map(s=>html`<option>${s}</option>`)}</select></td>
-   <td style=${{whiteSpace:"nowrap"}}><button class="btn g s" onClick=${()=>{setOpen(open===o.id?null:o.id);setLive(o.live||"");setError("")}}>Detay</button> <button class="btn s" onClick=${()=>cmd(o)}>Claude komutu</button></td></tr>
+   <td style=${{whiteSpace:"nowrap"}}><button class="btn g s" onClick=${()=>{setOpen(open===o.id?null:o.id);setLive(o.live||"");setError("")}}>Detay</button> <button class="btn s" onClick=${()=>cmd(o)}>Geliştirme komutu</button></td></tr>
    ${open===o.id&&html`<tr><td colspan="6"><pre class="cmd">${orderText(o)}</pre><div style=${{display:"flex",gap:8,alignItems:"center"}}>Canlı URL: <input class="in" style=${{flex:1}} aria-label="Canlı URL" value=${live} onInput=${e=>setLive(e.target.value)} placeholder="https://…"/><button class="btn s" disabled=${busy||live===(o.live||"")} onClick=${()=>change(o.id,{live})}>Adresi kaydet</button>${o.phone&&html`<a class="btn g s" target="_blank" href=${"https://wa.me/"+(o.phone.replace(/\D/g,"").replace(/^0/,"90"))}>WhatsApp'tan yaz ↗</a>`}<button class="btn g s" disabled=${busy} onClick=${()=>{if(confirm(o.id+" numaralı sipariş silinsin mi?"))change(o.id,null)}}>Sil</button></div></td></tr>`}`)}</tbody></table></div>`}<${AdminPager} page=${page} total=${request.data.total} go=${setPage}/>`}</div>`;
 }
 
 const SOURCES=[
- ["Hostinger Partner Programı","https://www.hostinger.com/partner-program"],["Partner Programı şartları","https://www.hostinger.com/support/hostinger-partner-program/"],["Ajans ortaklarına tekrarlayan komisyon","https://www.hostinger.com/changelog/recurring-commissions-now-available-for-agency-partners"],["Hostinger API","https://developers.hostinger.com/"],["Hostinger AI Router","https://www.hostinger.com/ai-router"],
+ ["Hostinger Partner Programı","https://www.hostinger.com/partner-program"],["Partner Programı şartları","https://www.hostinger.com/support/hostinger-partner-program/"],["Ajans ortaklarına tekrarlayan komisyon","https://www.hostinger.com/changelog/recurring-commissions-now-available-for-agency-partners"],["Hostinger API","https://developers.hostinger.com/"],["OpenAI API","https://platform.openai.com/docs"],
  ["Apple 4.2.6 tartışması (Apple Forum)","https://developer.apple.com/forums/thread/840982"],["Apple 4.3 spam reddi örneği","https://developer.apple.com/forums/thread/822686"],["Apple düşük kaliteli uygulama kuralı (Haziran 2026)","https://macrumors.com/2026/06/09/app-store-guidelines-low-quality-apps/"],["Google Play ücretleri","https://support.google.com/googleplay/android-developer/answer/112622?hl=en"],
  ["Capacitor ile web→mobil","https://capawesome.io/blog/11-steps-to-get-your-web-app-on-the-app-store/"],["AGPL yükümlülükleri (FOSSA)","https://fossa.com/blog/open-source-software-licenses-101-agpl-license/"],["PayTR / iyzico karşılaştırma","https://quasa.io/tr/media/iyzico-mu-paytr-mi-dusuk-oran-paranin-hesaba-gecisini-geciktirebilir"],["Lovable fiyatları","https://allaboutcookies.org/lovable-pricing"],["Base44 fiyatları","https://allaboutcookies.org/base44-pricing"]
 ];
@@ -1432,7 +1432,7 @@ async function api(method,path,body,signal){
   if(/^\/api\/(?:admin\/)?dot\/(?:voice|live-token)(?:\?|$)/.test(path))Object.assign(e,voiceErrorMetadata(j));
   throw e}if(path!=="/api/admin/credits"&&t===TOK.get())crEvent(j);return j;
 }
-function crEvent(j){if(j&&typeof j==="object"&&j.credits!=null&&isFinite(+j.credits))dispatchEvent(new CustomEvent("gm:credits",{detail:{credits:+j.credits,spent:+(j.spent||0)}}))}
+function crEvent(j){if(!j||typeof j!=="object")return;const balance=j.remainingCredits??j.credits;if(balance!=null&&isFinite(+balance))dispatchEvent(new CustomEvent("gm:credits",{detail:{credits:+balance,spent:+(j.spent||(j.remainingCredits!=null?j.credits:0)||0)}}))}
 // ---------- v5.11 — Ayarlar: cihazda anında uygulanır, giriş yapılmışsa hesaba da kaydedilir ----------
 const GS_DEF={notify:false,haptics:true,wake:true,level:"auto",reduceMotion:false,sendKey:"enter",voice:true,guide:false,engine:true,listed:true,analytics:true,ghost:false,flow:"normal",pins:[]};
 let GS={...GS_DEF,...(LS.get("gmSettings",null)||{})};
@@ -1479,7 +1479,7 @@ const GMD={
   ["Ekranı açık tutma","wakeLock" in navigator?"Var":"Yok"],
   ["Paylaşma menüsü",navigator.share?"Var":"Kopyalama ile"],
   ["Uygulama rozeti","setAppBadge" in navigator?"Var":"Yok"],
-  ["Sesle yazma","webkitSpeechRecognition" in window||"SpeechRecognition" in window?"Var":"Yok"]]}
+  ["OpenAI sesli sohbet",!!navigator.mediaDevices?.getUserMedia&&typeof RTCPeerConnection==="function"?"Destekleniyor":"Desteklenmiyor"]]}
 };
 addEventListener("beforeinstallprompt",e=>{e.preventDefault();GMD.installEvt=e;dispatchEvent(new Event("gm:device"))});
 addEventListener("appinstalled",()=>{GMD.installEvt=null;GMD.installed=true;dispatchEvent(new Event("gm:device"))});

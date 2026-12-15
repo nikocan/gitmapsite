@@ -54,6 +54,12 @@
       fallbackMode: extraOpts.fallbackMode || undefined, source: extraOpts.source || "text" };
   }
 
+  // Customer-facing live voice must never receive internal manager or margin notes.
+  function customerVoiceHistory(messages) {
+    return (Array.isArray(messages) ? messages : []).filter(item => item?.visibility === "shared")
+      .map(item => ({ role: item.senderRole === "dot" ? "assistant" : "user", text: item.text }));
+  }
+
   function saveLocal(key, val) {
     try { localStorage.setItem(key, JSON.stringify(val)); } catch {}
   }
@@ -269,14 +275,13 @@
       const [budgetPrompt, setBudgetPrompt] = useState(false);
       const [exceptionReason, setExceptionReason] = useState("");
 
-      // Çift yönlü canlı ses (Gemini 4 Live + SpeechRecognition yedek)
+      // OpenAI Realtime canlı ses, mevcut saha görüşmesi kapsamında.
       const [listening, setListening] = useState(false);
-      const [liveVoiceMode, setLiveVoiceMode] = useState("idle"); // idle | connecting | live | dictation
+      const [liveVoiceMode, setLiveVoiceMode] = useState("idle"); // idle | connecting | live
       const [liveVoiceMuted, setLiveVoiceMuted] = useState(false);
       const [liveLevel, setLiveLevel] = useState(0);
       const [liveTranscript, setLiveTranscript] = useState("");
       const liveSessionRef = useRef(null);
-      const recRef = useRef(null);
       const dealRef = useRef(null);
       dealRef.current = deal;
 
@@ -489,15 +494,9 @@
       }, [me, deal?.id, effectiveOffline]);
 
       const stopAllVoice = () => {
-        if (liveSessionRef.current) {
-          try { liveSessionRef.current.close("Oturum kapatıldı"); } catch {}
-          liveSessionRef.current = null;
-        }
-        if (recRef.current) {
-          const r = recRef.current;
-          recRef.current = null;
-          try { r.abort ? r.abort() : r.stop(); } catch {}
-        }
+        const session = liveSessionRef.current;
+        liveSessionRef.current = null;
+        try { session?.close(); } catch {}
         setListening(false);
         setLiveVoiceMode("idle");
         setLiveVoiceMuted(false);
@@ -510,8 +509,13 @@
           if (ev?.detail?.source === "field-sales") return;
           stopAllVoice();
         };
+        const onHidden = () => { if (document.hidden) stopAllVoice(); };
+        window.addEventListener("pagehide", stopAllVoice);
+        document.addEventListener("visibilitychange", onHidden);
         window.addEventListener("gm:voice-stop-all", onStopAll);
         return () => {
+          window.removeEventListener("pagehide", stopAllVoice);
+          document.removeEventListener("visibilitychange", onHidden);
           window.removeEventListener("gm:voice-stop-all", onStopAll);
           stopAllVoice();
         };
@@ -690,6 +694,7 @@
         setSessionErr("");
         try {
           const r = await api("POST", `/api/field/deals/${deal.id}/demo`, { templateId, compact, note: compact ? "Kapsam küçültülerek hazır şablona dönüldü" : "Hazır şablon açıldı" });
+          if (dealRef.current?.id !== curDeal.id) return r;
           mergeDeal(r.deal);
           setOfflinePreview(null);
           setSessionStatus("ready");
@@ -736,6 +741,7 @@
         setSessionErr("");
         try {
           const r = await api("POST", `/api/field/deals/${curDeal.id}/dot`, request);
+          if (dealRef.current?.id !== curDeal.id) return r;
           mergeDeal(r.deal);
           setOfflinePreview(null);
           setSessionStatus("ready");
@@ -814,106 +820,39 @@
         finally { setBusy(""); }
       };
 
-      // Çift Yönlü Gemini 4 Live Ses Oturumu + Tarayıcı Diktesi Yedeği
-      const startDictationFallback = () => {
-        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-        if (!SR) { toast("Bu tarayıcıda ses girişi yok; yazarak devam edebilirsin."); return; }
-        try {
-          window.dispatchEvent(new CustomEvent("gm:voice-stop-all", { detail: { source: "field-sales" } }));
-          window.dispatchEvent(new CustomEvent("gm:wake-pause-now"));
-          window.dispatchEvent(new CustomEvent("gm:dot-voice-busy", { detail: { busy: true, source: "field-sales" } }));
-        } catch {}
-        const rec = new SR();
-        rec.lang = "tr-TR";
-        rec.interimResults = true;
-        recRef.current = rec;
-        setListening(true);
-        setLiveVoiceMode("dictation");
-        rec.onresult = (ev) => {
-          if (recRef.current !== rec) return;
-          let interim = "";
-          let finalText = "";
-          for (let i = ev.resultIndex; i < ev.results.length; i++) {
-            const tr = ev.results[i]?.[0]?.transcript || "";
-            if (ev.results[i].isFinal) finalText += tr + " ";
-            else interim += tr;
-          }
-          setLiveTranscript((finalText || interim).trim());
-          if (finalText.trim()) {
-            const spoken = finalText.trim();
-            setDotInput(spoken);
-            sendDot(true, spoken, { source: "voice" });
-          }
-        };
-        rec.onerror = () => stopAllVoice();
-        rec.onend = () => stopAllVoice();
-        try { rec.start(); } catch { stopAllVoice(); }
-      };
-
       const toggleLiveVoice = async () => {
-        if (!deal) return;
-        if (deal.voiceConsent !== "granted") {
-          toast("Canlı sesli görüşme için önce yukarıdan 'Ses Onayı Verildi' düğmesine dokunun.");
-          return;
-        }
-        if (liveVoiceMode !== "idle" || listening) {
-          stopAllVoice();
-          return;
-        }
-        // Önce Gemini 4 Live çift yönlü sesli oturumu dene
-        if (window.GitmappGeminiLive?.createGeminiLiveSession && me?.geminiLiveReady && !effectiveOffline) {
-          setLiveVoiceMode("connecting");
-          setLiveTranscript("Dot canlı ses oturumu bağlanıyor…");
-          try {
-            window.dispatchEvent(new CustomEvent("gm:voice-stop-all", { detail: { source: "field-sales" } }));
-            window.dispatchEvent(new CustomEvent("gm:wake-pause-now"));
-            window.dispatchEvent(new CustomEvent("gm:dot-voice-busy", { detail: { busy: true, source: "field-sales" } }));
-            const tok = await api("POST", `/api/field/deals/${deal.id}/live-token`, { voice: "Aoede" });
-            if (!tok?.wsUrl) throw new Error("Canlı ses bağlantısı alınamadı");
-            const session = window.GitmappGeminiLive.createGeminiLiveSession({
-              wsUrl: tok.wsUrl,
-              onState: (st) => {
-                if (st === "listening" || st === "speaking" || st === "ready") {
-                  setLiveVoiceMode("live");
-                  setListening(true);
-                }
-              },
-              onLevel: (lvl) => setLiveLevel(Math.round(Math.min(1, Number(lvl) || 0) * 100)),
-              onInputTranscript: (txt) => { if (txt) setLiveTranscript("Konuşma: " + txt); },
-              onInputTranscriptFinal: (txt) => { if (txt) setLiveTranscript("Müşteri / Temsilci: " + txt); },
-              onOutputTranscript: (txt) => { if (txt) setLiveTranscript("Dot: " + txt); },
-              onToolCall: async (call) => {
-                if (call?.name === "saha_taslak_guncelle") {
-                  const instruction = String(call.args?.instruction || "").trim();
-                  if (instruction) {
-                    setLiveTranscript("Uygulanıyor: " + instruction);
-                    const res = await sendDot(true, instruction, { source: "voice" });
-                    return res?.demoUpdated
-                      ? { ok: true, demoVersion: res.demoVersion, reply: res.reply }
-                      : { ok: false, error: "Taslak güncellenemedi" };
-                  }
-                }
-                return { ok: true };
-              },
-              onError: (msg) => {
-                toast(msg || "Ses oturumu kesildi");
-                stopAllVoice();
-              },
-              onClose: () => stopAllVoice(),
-            });
-            liveSessionRef.current = session;
-            await session.ready;
-            setLiveVoiceMode("live");
-            setListening(true);
-            setLiveTranscript("Dot sizi ve müşteriyi dinliyor — istediğiniz değişikliği söyleyin.");
-            toast("Canlı sesli Dot görüşmesi başladı");
-            return;
-          } catch {
-            stopAllVoice();
-            toast("Canlı ses servisi meşgul; tarayıcı sesli diktesine geçiliyor");
-          }
-        }
-        startDictationFallback();
+        const current = dealRef.current;
+        if (!current) return;
+        if (liveSessionRef.current) { stopAllVoice(); return; }
+        if (current.voiceConsent !== "granted") { toast("Canlı sesli görüşme için müşterinin açık ses onayını kaydet."); return; }
+        if (effectiveOffline || !me?.openaiRealtimeReady || !window.GitmappOpenAIRealtime) { toast("OpenAI ses bağlantısı hazır değil. Yazarak devam edebilirsin."); return; }
+        setLiveVoiceMode("connecting"); setLiveTranscript("OpenAI ses bağlantısı hazırlanıyor…");
+        window.dispatchEvent(new CustomEvent("gm:voice-stop-all", { detail: { source: "field-sales" } }));
+        window.dispatchEvent(new CustomEvent("gm:dot-voice-busy", { detail: { busy: true, source: "field-sales" } }));
+        const voiceSessionId = crypto.randomUUID(), renewalId = crypto.randomUUID();
+        const session = window.GitmappOpenAIRealtime.createSession({
+          connect: ({ sdp, signal }) => api("POST", `/api/field/deals/${current.id}/voice`, { sdp, voiceSessionId, renewalId, provider: "gitmapp" }, signal),
+          history: customerVoiceHistory(current.messages),
+          toolResponse: { tools: [], tool_choice: "none" },
+          onState: state => { if (liveSessionRef.current !== session) return; setLiveVoiceMode(state === "connecting" ? "connecting" : "live"); setListening(state !== "connecting"); },
+          onInputTranscriptFinal: text => { if (liveSessionRef.current === session) setLiveTranscript("Müşteri / Temsilci: " + text); },
+          onOutputTranscript: text => { if (liveSessionRef.current === session) setLiveTranscript("Dot: " + text); },
+          onOutputTranscriptFinal: text => { if (liveSessionRef.current === session) setLiveTranscript("Dot: " + text); },
+          onToolCall: async call => {
+            if (liveSessionRef.current !== session || dealRef.current?.id !== current.id || dealRef.current.voiceConsent !== "granted") return { error: "Görüşme veya ses izni değişti." };
+            if (call.name !== "saha_taslak_guncelle") return { error: "Bu araç bu görüşmede kullanılamıyor." };
+            const instruction = String(call.args?.instruction || "").trim();
+            if (!instruction) return { error: "Değişiklik isteği boş." };
+            setLiveTranscript("Uygulanıyor: " + instruction);
+            const result = await sendDot(true, instruction, { source: "voice" });
+            return result?.demoUpdated ? { ok: true, demoVersion: result.demoVersion, reply: result.reply } : { error: result?.reply || "Taslak güncellenemedi." };
+          },
+          onError: error => { if (liveSessionRef.current === session) toast(error?.message || "OpenAI ses bağlantısı kapandı."); },
+          onClose: () => { if (liveSessionRef.current === session) stopAllVoice(); }
+        });
+        liveSessionRef.current = session;
+        try { await session.ready; if (liveSessionRef.current === session) setLiveTranscript("Dot sizi ve müşteriyi dinliyor."); }
+        catch { if (liveSessionRef.current === session) stopAllVoice(); }
       };
 
       const recordQuoteAcceptance = async () => {
@@ -1352,7 +1291,7 @@
           <!-- FERAH GENİŞ CANLI STÜDYO (SOL DARALTILABİLİR SES/SOHBET + SAĞDA DEV CANLI TUVAL) -->
           <section class=${"fs-live-studio" + (dockOpen ? "" : " dock-collapsed")} aria-label="Canlı Sesli Dot ve İnteraktif Uygulama Tuvali">
             ${dockOpen && html`<aside class="fs-voice-dock" aria-label="Canlı konuşma ve tasarım kontrolü">
-              <!-- Tek Tık Ses Onayı + Gemini 4 Live Çift Yönlü Konuşma -->
+              <!-- Açık ses onayı + OpenAI canlı görüşme -->
               <div class=${"fs-voice-card" + (liveVoiceMode === "live" || liveVoiceMode === "dictation" ? " is-live" : "")}>
                 <div style=${{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "6px", flexWrap: "wrap" }}>
                   <b style=${{ fontSize: "13px" }}><${Icon} n="mic" s=${14}/> Canlı Sesli Tasarım (Dot)</b>
@@ -1366,7 +1305,7 @@
                 </div>` : html`<div class="fs-actions">
                   <button type="button" class=${"fs-btn xs " + (liveVoiceMode !== "idle" ? "danger" : "primary")} onClick=${toggleLiveVoice}>
                     <${Icon} n="mic" s=${14}/>
-                    ${liveVoiceMode === "connecting" ? "Bağlanıyor…" : liveVoiceMode === "live" ? "Canlı Görüşmeyi Bitir" : liveVoiceMode === "dictation" ? "Dinlemeyi Durdur" : (me.geminiLiveReady ? "Dot ile Canlı Konuş" : "Sesle Tasarla")}
+                    ${liveVoiceMode === "connecting" ? "Bağlanıyor…" : liveVoiceMode === "live" ? "Canlı Görüşmeyi Bitir" : "Dot ile Canlı Konuş"}
                   </button>
                   ${liveVoiceMode === "live" && html`<button type="button" class="fs-btn xs" onClick=${() => {
                     const next = !liveVoiceMuted;

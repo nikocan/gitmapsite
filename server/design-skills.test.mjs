@@ -76,6 +76,9 @@ test("Design skills select a model, keep manual choices and save reusable instru
   assert.equal((await second.json()).model,"gpt-5.4-mini");
   assert.equal(calls.length,2);
   assert.ok(calls[1].messages[1].content.includes(recipe));
+  const locked=await call("ai/design",{...task,model:"gpt-5.4-mini",modelLocked:true},owner);
+  assert.equal(locked.status,200);
+  assert.equal((await locked.json()).model,"gpt-5.4-mini","manual model lock wins over a stale autoModel flag and the skill default");
 
   // Saved aesthetics remain editable and removable, with account ownership
   // checked on every mutation (including names encoded in the URL).

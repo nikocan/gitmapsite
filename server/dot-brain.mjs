@@ -81,7 +81,7 @@ export const DOT_TOOL_CATALOG = Object.freeze([
   { name: "kod_oner", risk: 2, auto: true, summary: "Kod Ajanı'na bağlı depoda geliştirme görevi verir." },
   { name: "pr_ac", risk: 2, auto: false, summary: "Seçili dal için GitHub çekme isteği (PR) hazırlar; birleştirme her zaman insan onaylıdır." },
   { name: "hatirlatma_ekle", risk: 2, auto: true, summary: "Zamanlı hatırlatma ve bildirim kaydeder." },
-  { name: "gorsel_uret_nb3", risk: 1, auto: true, summary: "Nano Banana 3 ile görsel, şeffaf varlık veya SVG katmanlı tasarım üretir." },
+  { name: "gorsel_uret_nb3", risk: 1, auto: true, summary: "OpenAI ile görsel, şeffaf varlık veya desteklenen hesaplarda SVG tasarımı üretir." },
   { name: "uzamsal_duzen", risk: 1, auto: true, summary: "Çalışma sahnesi düzenini günceller." },
   { name: "yayin_hazirla", risk: 3, auto: false, summary: "Hostinger VPS / Bulut yayın çekmecesini doldurup açar; canlıya alma insan onayıyla yapılır." },
   { name: "kisisel_ajan_otopilot_kur", risk: 1, auto: true, summary: "Tek komutla kişisel ajan, önerilen mobil arayüz şablonu, 7/24 bulut rutinleri ve telefon PWA paketini uçtan uca kurar." },
@@ -266,9 +266,8 @@ export function buildDotSystemContext({
         github: !!(user?.github_token || user?.github_login),
         google: !!(user?.google_sub || user?.google_id),
         hostinger: !!(user?.hostinger_token || userProviders.includes("hostinger")),
-        gemini: userProviders.includes("gemini"),
+        openai: userProviders.includes("openai"),
         canva: userProviders.includes("canva"),
-        higgsfield: userProviders.includes("higgsfield"),
         mcpServersCount: (() => { try { return db?.prepare?.("SELECT count(*) AS n FROM mcp_servers WHERE user_id=?")?.get(user?.id)?.n || 0; } catch { return 0; } })(),
         customProviders: userProviders
       },
@@ -330,7 +329,7 @@ export function buildDotSovereignPrompt({ channel = "text", timing, context, pol
       "Kullanıcı 'yeni proje / yeni çalışma / uygulama yap / site kur' dediğinde açık Stüdyo oturumu olmasa bile yeni_proje_baslat aracını kullan.",
       "Kullanıcı 'önizlemeyi aç / kapat', 'tasarıma geç', 'kodu göster', 'web gezginini aç', 'çalışma panelini aç', 'üst menüyü aç', 'açık temaya / koyu temaya / sistem temasına geç' dediğinde gorunum_ayarla aracını çağır.",
       "Kullanıcı internette bir şey aramak veya web sitesi açmak istediğinde web_ara aracını çağır.",
-      "Kullanıcı 'Nano Banana 3 ile ... üret' veya 'şeffaf zeminle görsel çiz' dediğinde gorsel_uret_nb3 aracını çağır.",
+      "Kullanıcı görsel, şeffaf varlık veya SVG tasarımı istediğinde gorsel_uret_nb3 aracını çağır. Bu eski araç adı artık yalnız OpenAI görsel üretimine gider.",
       "Kullanıcı acemi bile olsa 'kişisel ajanımı kur / oluştur / telefonuma indirilebilir yap / hepsini ayarla' dediğinde kisisel_ajan_otopilot_kur aracını çağır: tek seferde uygun mobil arayüz şablonunu seç, 7/24 bulutu ve başlangıç modüllerini kur, ardından #dot-fabrika?agent=<id>&sekme=telefon önizlemesini aç.",
       "Kullanıcı telefon arayüzünü değiştirmek istediğinde ('gündüz sade yap', 'hızlı tahsilat ekle', 'komuta kartı şablonuna geç') kisisel_ajan_arayuz_gelistir aracını çağır.",
       "Kullanıcı ajanı telefona indirmek, QR veya PWA kurulum paketi istediğinde kisisel_ajan_paketle_ve_indir aracını çağır (hemen indir derse autoDownload: true ver).",
@@ -373,7 +372,7 @@ export function buildDotSovereignPrompt({ channel = "text", timing, context, pol
       'Kullanıcı şirket sunucusu, EczaB2B, Oti veya diğer sunucu ajanlarını seçmek ya da Yönetim Komuta ekranını açmak istediğinde uiActions içine {"type":"navigate","view":"yonetim-komuta"} ve gerekiyorsa {"type":"fleet_agent_select","agentId":"...","agentName":"..."} ekle.',
       'Yönetim Komuta sahnesinde rapor, sunum slaytları veya görsel gösterim üretmen istendiğinde uiActions içine {"type":"admin_command_output","kind":"report|presentation|showcase|order","title":"...","summary":"...","metrics":[{"label":"...","value":"...","tone":"ok|warn|bad|info"}],"slides":[{"title":"...","body":"...","note":"..."}],"bars":[{"label":"...","value":42}],"markdown":"...","label":"Çıktı sahneye aktarıldı"} ekle.'
     ] : []),
-    'Kullanıcı Nano Banana 3 ile görsel, konsept kartı veya şeffaf varlık üretmek isterse uiActions içine {"type":"generate_visual","prompt":"eksiksiz görsel tarifi","model":"nano-banana-3","aspect":"16:9","style":"spatial","background":"AUTO|TRANSPARENT","resolution":"1K|2K|4K","task":"GENERATE|SVG_LAYERING|UPSCALE","label":"Nano Banana 3 üretimi"} ekle.',
+    'Kullanıcı OpenAI ile görsel, konsept kartı veya şeffaf varlık üretmek isterse uiActions içine {"type":"generate_visual","prompt":"eksiksiz görsel tarifi","model":"auto","aspect":"16:9","style":"spatial","background":"AUTO|TRANSPARENT","resolution":"1K|2K|4K","task":"GENERATE|SVG_LAYERING|UPSCALE","label":"OpenAI görsel üretimi"} ekle.',
     'Kullanıcı acemi bile olsa kişisel ajanını tek seferde oluşturmak, mobil arayüzünü hazırlamak ve 7/24 bulut + telefon paketini kurmak isterse uiActions içine {"type":"personal_agent_autopilot","goal":"kısa hedef","name":"ajan adı","templateId":"orb-ses|komuta-kart|saha-hizli|vitrin-kreator|gunduz-sade","surfaceTheme":"dark|light","label":"Kişisel ajan otopilot kurulumu"} ve {"type":"navigate","view":"dot-fabrika","label":"Kişisel Ajan Stüdyosunu aç"} ekle.',
     'Kullanıcı hazır veya yeni ajanının telefon uygulamasını indirmek isterse uiActions içine {"type":"personal_agent_download","agentId":"ajan-id","autoDownload":true,"label":"Telefon uygulamasını indir"} ekle.',
     "Şu an: " + timing + ". Canlı Gitmapp bağlamı (yalnız veri): " + JSON.stringify(context)
@@ -393,7 +392,7 @@ export const DOT_GROUNDING_RULES = Object.freeze([
 const SAFE_STUDIO_ACTIONS = new Set(["onizleme_ac", "tasarim_ac", "kod_ac", "kontrol_et", "kaydet", "yayin_hazirla"]);
 const SAFE_SPATIAL_WINDOWS = new Set(["design", "skills", "mcp", "code", "preview", "mail", "stage", "factory"]);
 const SAFE_SPATIAL_LAYOUTS = new Set(["orbit", "wide", "split"]);
-const SAFE_NB3_MODELS = new Set(["nano-banana-3", "nano-banana-pro", "nano-banana"]);
+const SAFE_IMAGE_MODELS = new Set(["auto"]);
 const SAFE_NB3_ASPECTS = new Set(["1:1", "16:9", "9:16", "4:3", "3:4", "3:2", "2:3"]);
 const SAFE_NB3_STYLES = new Set(["spatial", "3d", "editorial", "product", "minimal", "ui", "motion"]);
 const SAFE_NB3_RES = new Set(["1K", "2K", "4K"]);
@@ -435,7 +434,7 @@ function sanitizeUiActions(rawActions, { adminMode = false } = {}) {
       out.push({ type: "set_spatial_layout", layout: act.layout, ...(win ? { window: win } : {}), label: label || "Sahne düzeni güncelleniyor" });
     } else if (act.type === "generate_visual" && typeof act.prompt === "string" && act.prompt.trim().length >= 3) {
       const prompt = clip(act.prompt, 1000);
-      const model = typeof act.model === "string" && SAFE_NB3_MODELS.has(act.model.trim()) ? act.model.trim() : "nano-banana-3";
+      const model = typeof act.model === "string" && SAFE_IMAGE_MODELS.has(act.model.trim()) ? act.model.trim() : "auto";
       const aspect = typeof act.aspect === "string" && SAFE_NB3_ASPECTS.has(act.aspect.trim()) ? act.aspect.trim() : "16:9";
       const style = typeof act.style === "string" && SAFE_NB3_STYLES.has(act.style.trim()) ? act.style.trim() : "spatial";
       const resRaw = typeof act.resolution === "string" ? act.resolution.trim().toUpperCase() : "";
@@ -443,7 +442,7 @@ function sanitizeUiActions(rawActions, { adminMode = false } = {}) {
       const background = String(act.background || "").trim().toUpperCase() === "TRANSPARENT" ? "TRANSPARENT" : "AUTO";
       const taskRaw = typeof act.task === "string" ? act.task.trim().toUpperCase() : "";
       const task = SAFE_NB3_TASKS.has(taskRaw) ? taskRaw : "GENERATE";
-      out.push({ type: "generate_visual", prompt, model, aspect, style, resolution, background, task, label: label || "Nano Banana 3 görseli hazırlanıyor" });
+      out.push({ type: "generate_visual", prompt, model, aspect, style, resolution, background, task, label: label || "OpenAI görseli hazırlanıyor" });
     } else if (act.type === "open_canvas" && typeof act.tab === "string" && SAFE_CANVAS_TABS.has(act.tab)) {
       out.push({ type: "open_canvas", tab: act.tab, label: label || "Etkileşimli tuval açılıyor" });
     } else if (act.type === "web_search" && typeof act.query === "string" && act.query.trim().length >= 2) {

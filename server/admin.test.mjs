@@ -12,7 +12,7 @@ const server = fileURLToPath(new URL("server.mjs", import.meta.url));
 async function fixture(t, extra = {}) {
   const dir = mkdtempSync(join(tmpdir(), "gitmapp-admin-"));
   const env = { ...process.env, PORT:"0", DB_PATH:join(dir,"db"), ADMIN_EMAIL:"owner@example.test",
-    SECRET:randomBytes(32).toString("hex"), GITHUB_CLIENT_ID:"", GOOGLE_CLIENT_ID:"", ...extra };
+    SECRET:randomBytes(32).toString("hex"), GITHUB_CLIENT_ID:"", GOOGLE_CLIENT_ID:"", OPENAI_API_KEY:"", AI_KEY:"", TTS_API_KEY:"", ...extra };
   const cli = command => execFileSync(process.execPath,[server,command],{env,encoding:"utf8"});
   const password = cli("create-admin").match(/Şifre: (\S+)/)[1];
   const child = spawn(process.execPath,[server],{env,stdio:["ignore","pipe","inherit"]});
@@ -153,7 +153,12 @@ test("yapay zekâ sağlayıcıları panelden yönetilir: yalnızca yönetici, an
 test("Eski sağlayıcılar yönetime yedek ekleyemez, başka hesapların anahtarlarını kullanamaz",async t=>{
   const {request,admin,member}=await fixture(t,{AI_BASE:"https://router.hostinger.com/v1",AI_KEY:"old-platform-key",AI_FALLBACKS:"openrouter,anthropic",OPENAI_API_KEY:""});
   const ai=await request("GET","admin/ai",null,admin);
-  assert.deepEqual(ai.fields.map(f=>f.name),["OPENAI_API_KEY"]);
+  assert.deepEqual(ai.fields.filter(f=>f.secret).map(f=>f.name),["OPENAI_API_KEY"]);
+  assert.deepEqual(ai.fields.filter(f=>f.readOnly).map(f=>f.name),["AI_BASE","AI_FALLBACKS","AI_PROFILE_AUTO"]);
+  assert.ok(ai.fields.find(f=>f.name==="HELPER_MODEL" && !f.secret && !f.readOnly));
+  assert.ok(ai.fields.every(f=>!/(?:ANTHROPIC|GEMINI|OPENROUTER|DEEPSEEK|LMSTUDIO|CHATGPT)/.test(f.name)));
+  assert.equal(ai.providerPolicy,"openai-only");
+  assert.equal(ai.apiBillingSeparate,true);
   assert.deepEqual(ai.fallbacks,[]);
   assert.equal(ai.base,"https://api.openai.com/v1");
   for(const provider of ["gemini","anthropic","openrouter","deepseek","lmstudio"]){

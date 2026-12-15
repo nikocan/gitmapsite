@@ -107,8 +107,8 @@
         listening,
         level,
         levelSource,
-        speechSupported: !!(win.SpeechRecognition || win.webkitSpeechRecognition),
-        synthSupported: !!win.speechSynthesis
+        speechSupported: false,
+        synthSupported: false
       };
     }
 
@@ -274,7 +274,6 @@
         } catch { }
         activeAudio = null;
       }
-      try { win.speechSynthesis?.cancel?.(); } catch { }
       const was = speaking;
       speaking = false;
       levelSource = "none";
@@ -487,119 +486,6 @@
       }
     }
 
-    function speakViaBrowser(clean, opts, gen) {
-      const synth = win.speechSynthesis;
-      const Utter = win.SpeechSynthesisUtterance;
-      if (!synth || typeof synth.speak !== "function" || typeof Utter !== "function") {
-        return Promise.resolve(false);
-      }
-      const parts = splitSpeechParts(clean);
-      if (!parts.length) return Promise.resolve(false);
-      let activeVoice = pickTurkishVoice(synth);
-      return new Promise(resolve => {
-        let idx = 0;
-        let settled = false;
-        let stallTimer = null;
-        let currentUtterance = null;
-        let retriedNoVoice = false;
-        const refreshVoices = () => { activeVoice = pickTurkishVoice(synth); };
-        synth.addEventListener?.("voiceschanged", refreshVoices);
-        const clearStall = () => {
-          if (stallTimer != null) { try { win.clearTimeout?.(stallTimer); } catch { } stallTimer = null; }
-        };
-        const detachUtterance = () => {
-          if (!currentUtterance) return;
-          currentUtterance.onstart = currentUtterance.onend = currentUtterance.onerror = currentUtterance.onboundary = null;
-          currentUtterance = null;
-        };
-        const done = ok => {
-          if (settled) return;
-          settled = true;
-          clearStall();
-          detachUtterance();
-          synth.removeEventListener?.("voiceschanged", refreshVoices);
-          if (finishPlayback === done) finishPlayback = null;
-          if (!ok && gen === speakGen) { try { synth.cancel?.(); } catch { } }
-          resolve(!!ok && gen === speakGen);
-        };
-        finishPlayback = done;
-        const speakChunk = (chunkIdx, useVoice) => {
-          if (settled || gen !== speakGen) return done(false);
-          detachUtterance();
-          const u = new Utter(parts[chunkIdx]);
-          currentUtterance = u;
-          u.lang = "tr-TR";
-          u.rate = Number(opts.rate) || 1.03;
-          u.pitch = Number(opts.pitch) || 1.0;
-          if (useVoice) u.voice = useVoice;
-          let started = false;
-          const ownsUtterance = () => !settled && gen === speakGen && currentUtterance === u;
-          const retryDefaultVoice = () => {
-            if (!ownsUtterance() || !useVoice || retriedNoVoice || started) return false;
-            retriedNoVoice = true;
-            activeVoice = null;
-            // Detach before cancel: WebKit may synchronously report interruption.
-            detachUtterance();
-            try { synth.cancel?.(); } catch { }
-            speakChunk(chunkIdx, null);
-            return true;
-          };
-          clearStall();
-          if (typeof win.setTimeout === "function") {
-            stallTimer = win.setTimeout(() => {
-              if (!ownsUtterance()) return;
-              if (!retryDefaultVoice()) done(false);
-            }, 3000);
-          }
-          u.onstart = () => {
-            if (!ownsUtterance()) return;
-            started = true;
-            clearStall();
-            level = 0.45;
-            levelSource = "speech";
-            emit();
-            // Some engines start successfully and never report end/error.
-            stallTimer = win.setTimeout?.(() => { if (ownsUtterance()) done(false); }, Math.max(10000, Math.min(45000, u.text.length * 115 + 5000)));
-          };
-          u.onboundary = () => {
-            if (!ownsUtterance()) return;
-            level = level === 0.45 ? 0.65 : 0.45;
-            levelSource = "speech";
-            emit();
-          };
-          u.onend = () => {
-            if (!ownsUtterance()) return;
-            clearStall();
-            next();
-          };
-          u.onerror = ev => {
-            if (!ownsUtterance()) return;
-            clearStall();
-            const code = ev?.error || "";
-            if (code === "canceled" || code === "interrupted" || code === "not-allowed") return done(false);
-            if (retryDefaultVoice()) return;
-            done(false);
-          };
-          try {
-            synth.resume?.();
-            synth.speak(u);
-          } catch {
-            clearStall();
-            done(false);
-          }
-        };
-        const next = () => {
-          if (settled || gen !== speakGen) return done(false);
-          if (idx >= parts.length) return done(true);
-          speakChunk(idx++, activeVoice);
-        };
-        if (synth.speaking || synth.pending) {
-          try { synth.cancel?.(); } catch { }
-        }
-        next();
-      });
-    }
-
     async function speak(rawText, opts = {}) {
       stopThinking();
       stopSpeaking();
@@ -620,8 +506,7 @@
       try {
         const playback = (async () => {
           if (gen !== speakGen) return "none";
-          if (!opts.browserOnly && await speakViaCloud(clean, opts, gen)) return "cloud";
-          if (gen === speakGen && await speakViaBrowser(clean, opts, gen)) return "browser";
+          if (await speakViaCloud(clean, opts, gen)) return "cloud";
           return "none";
         })();
         const result = await Promise.race([playback, canceled]);
@@ -639,162 +524,12 @@
       return { ok: mode !== "none", mode, ...(gen !== speakGen ? { reason: "canceled" } : {}) };
     }
 
-    function createRecognizer({ lang = "tr-TR", continuous = false, interimResults = true, onResult, onFinal, onState, onError } = {}) {
-      const Ctor = win.SpeechRecognition || win.webkitSpeechRecognition;
-      if (!Ctor) {
-        return {
-          supported: false,
-          active: false,
-          starting: false,
-          start() {
-            onError?.("Bu tarayıcı yerleşik ses tanımayı desteklemiyor; yazılı veya Realtime modunu kullanabilirsin.");
-            return false;
-          },
-          stop() { },
-          abort() { }
-        };
-      }
-      let rec = null;
-      let active = false;
-      let starting = false;
-      let generation = 0;
-      let startTimer = null;
-      let idleTimer = null;
-      let stopTimer = null;
-      let finishCurrent = null;
-      const notifyError = (message, code) => { try { onError?.(message, code); } catch { } };
-      const clearTimers = () => {
-        for (const timer of [startTimer, idleTimer, stopTimer]) if (timer != null) win.clearTimeout?.(timer);
-        startTimer = idleTimer = stopTimer = null;
-      };
-      function setRecState(val) {
-        active = val;
-        if (activeRecognizer === controller || !activeRecognizer) listening = val;
-        if (!val && !thinking && !speaking) level = 0;
-        emit();
-        try { onState?.(val); } catch { }
-      }
-      const controller = {
-        supported: true,
-        get active() { return active; },
-        get starting() { return starting; },
-        start() {
-          if (active || starting) return true;
-          if (rec) controller.abort();
-          if (activeRecognizer && activeRecognizer !== controller) activeRecognizer.abort();
-          stopSpeaking();
-          stopThinking();
-          unlock();
-          cue("listen");
-          const token = ++generation;
-          try {
-            const instance = new Ctor();
-            rec = instance;
-            starting = true;
-            activeRecognizer = controller;
-            instance.lang = lang;
-            instance.continuous = continuous;
-            instance.interimResults = interimResults;
-            let finalText = "";
-            let finalEmitted = false;
-            const finalSegments = new Map();
-            const ownsSession = () => generation === token && rec === instance;
-            const finish = ({ deliverFinal = false, abort = false } = {}) => {
-              if (!ownsSession()) return;
-              generation += 1;
-              const finishedGeneration = generation;
-              clearTimers();
-              instance.onstart = instance.onresult = instance.onerror = instance.onend = null;
-              rec = null;
-              starting = false;
-              finishCurrent = null;
-              if (activeRecognizer === controller) activeRecognizer = null;
-              if (abort) { try { instance.abort?.(); } catch { } }
-              setRecState(false);
-              if (deliverFinal && finalText && !finalEmitted && generation === finishedGeneration) {
-                finalEmitted = true;
-                try { onFinal?.(finalText); } catch { }
-              }
-            };
-            finishCurrent = finish;
-            const armIdleDeadline = () => {
-              if (idleTimer != null) win.clearTimeout?.(idleTimer);
-              idleTimer = win.setTimeout?.(() => {
-                if (!ownsSession()) return;
-                finish({ abort: true });
-                notifyError("Ses girişi yanıt vermedi. Yeniden başlatıp konuşabilirsin.", "no-speech");
-              }, 30000);
-            };
-            instance.onstart = () => {
-              if (!ownsSession()) return;
-              if (startTimer != null) win.clearTimeout?.(startTimer);
-              startTimer = null;
-              starting = false;
-              armIdleDeadline();
-              setRecState(true);
-            };
-            instance.onresult = ev => {
-              if (!ownsSession()) return;
-              armIdleDeadline();
-              let interim = "";
-              let batchFinal = "";
-              for (let i = ev.resultIndex || 0; i < (ev.results?.length || 0); i++) {
-                const res = ev.results[i];
-                const txt = String(res?.[0]?.transcript || "").trim();
-                if (!txt) continue;
-                if (res.isFinal) { finalSegments.set(i, txt); batchFinal += (batchFinal ? " " : "") + txt; }
-                else interim += (interim ? " " : "") + txt;
-              }
-              finalText = Array.from(finalSegments.entries()).sort((a, b) => a[0] - b[0]).map(entry => entry[1]).join(" ");
-              try { onResult?.({ finalText, interim, text: (finalText + " " + interim).trim(), isFinal: !!batchFinal && !interim }); } catch { }
-              if (ownsSession() && batchFinal && !continuous) finish({ deliverFinal: true, abort: true });
-            };
-            instance.onerror = ev => {
-              if (!ownsSession()) return;
-              const code = ev?.error || "";
-              finish({ abort: true });
-              if (code === "aborted") return;
-              const msg = code === "not-allowed" || code === "service-not-allowed"
-                ? "Mikrofon izni kapalı. Adres çubuğundan izin verebilir veya yazarak devam edebilirsin."
-                : code === "no-speech"
-                  ? "Ses algılanmadı. Mikrofona yaklaşıp yeniden dene."
-                  : code === "audio-capture"
-                    ? "Mikrofon aygıtı bulunamadı."
-                    : code === "network"
-                      ? "Ses bağlantısı kesildi. Bağlantını kontrol edip yeniden deneyebilirsin."
-                    : code === "language-not-supported"
-                      ? "Bu cihaz seçilen konuşma dilini desteklemiyor; yazarak devam edebilirsin."
-                    : "Ses tanıma tamamlanamadı; yeniden deneyebilirsin.";
-              notifyError(msg, code);
-            };
-            instance.onend = () => {
-              if (ownsSession()) finish({ deliverFinal: continuous });
-            };
-            startTimer = win.setTimeout?.(() => {
-              if (!ownsSession() || !starting) return;
-              finish({ abort: true });
-              notifyError("Mikrofon zamanında açılamadı. Yeniden başlatıp konuşabilirsin.", "audio-capture");
-            }, 6000);
-            instance.start();
-            return true;
-          } catch (err) {
-            if (finishCurrent) finishCurrent({ abort: true });
-            else { clearTimers(); starting = false; setRecState(false); }
-            notifyError(err?.message || "Mikrofon başlatılamadı.", err?.name === "NotAllowedError" ? "not-allowed" : "audio-capture");
-            return false;
-          }
-        },
-        stop() {
-          if (!rec) return;
-          const finish = finishCurrent;
-          if (stopTimer == null) stopTimer = win.setTimeout?.(() => finish?.({ deliverFinal: true, abort: true }), 1500);
-          try { rec.stop?.(); } catch { finish?.({ deliverFinal: true, abort: true }); }
-        },
-        abort() {
-          finishCurrent?.({ abort: true });
-        }
-      };
-      return controller;
+    // Legacy callers receive an explicit unavailable result; only the shared
+    // OpenAI Realtime transport may acquire speech for a new conversation.
+    function createRecognizer({ onError } = {}) {
+      return { supported: false, active: false, starting: false,
+        start() { onError?.("Ses girişi için OpenAI sesli görüşmesini başlat."); return false; },
+        stop() {}, abort() {} };
     }
 
     function unlock() {

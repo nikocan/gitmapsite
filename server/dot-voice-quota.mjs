@@ -14,6 +14,7 @@ const ID = /^[A-Za-z0-9_-]{8,128}$/;
 // Provider credentials, token responses, SDP, and request contents never enter these tables.
 export function createDotVoiceQuota({ db, need, clock = Date.now }) {
   db.exec(`
+    CREATE TABLE IF NOT EXISTS dot_voice_starts (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, day INTEGER NOT NULL, count INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS dot_voice_sessions (
       user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
       id TEXT NOT NULL, created INTEGER NOT NULL, expires INTEGER NOT NULL,

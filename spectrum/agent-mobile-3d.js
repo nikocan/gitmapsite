@@ -1,5 +1,5 @@
 /* Gitmapp v7.2.0 — Mobil 3B Reaktif Sahne, A2UI 3B Kart Destesi, İhtiyaç Sihirbazı,
- * Kurulumda Şekillenen Hazır Paketler ve Nano Banana Kimlik Stüdyosu.
+ * Kurulumda Şekillenen Hazır Paketler ve OpenAI Kimlik Stüdyosu.
  * Sıfır harici bağımlılık: React 18 + htm ile çalışır.
  */
 (function (root) {
@@ -276,9 +276,17 @@
       </section>`;
     }
 
-    // 4) Nano Banana Karakter & İkon Stüdyosu
-    function NanoBananaStudio({ prompt, setPrompt, stylePreset, setStylePreset, avatarUrl, onGenerated, auth, openAuth, agentName = "Ajanım", atmosphere = "aurora" }) {
-      const [model, setModel] = useState("nano-banana");
+    // 4) OpenAI Karakter & İkon Stüdyosu
+    function AgentImageStudio({ prompt, setPrompt, stylePreset, setStylePreset, avatarUrl, onGenerated, auth, openAuth, agentName = "Ajanım", atmosphere = "aurora" }) {
+      const [model, setModel] = useState("auto");
+      const [catalogue, setCatalogue] = useState(null);
+      useEffect(() => {
+        const controller = new AbortController(); setCatalogue(null); setModel("auto");
+        if (auth?.user) api("GET", "/api/media/openai-image/models?provider=gitmapp", undefined, controller.signal)
+          .then(result => { if (!controller.signal.aborted) setCatalogue(window.GitmappOpenAIWorkspace.imageCatalog(result)); })
+          .catch(error => { if (!controller.signal.aborted) setCatalogue({ available: false, models: [], error: error.message }); });
+        return () => controller.abort();
+      }, [auth?.user?.id]);
       const [busy, setBusy] = useState(false);
 
       const PRESETS = [
@@ -289,13 +297,13 @@
       ];
 
       const generateRemote = async () => {
-        if (!auth?.user) { openAuth?.("Nano Banana ile karakter görseli üretmek için giriş yap."); return; }
+        if (!auth?.user) { openAuth?.("OpenAI ile karakter görseli üretmek için giriş yap."); return; }
         const text = String(prompt || "").trim();
         if (text.length < 3) { toast?.("Görseli en az 3 karakterle tarif et."); return; }
         setBusy(true);
         try {
-          const r = await api("POST", "/api/media/gemini-image", {
-            prompt: text,
+          const r = await api("POST", "/api/media/openai-image", {
+            prompt: text, provider: "gitmapp",
             model,
             aspect: "1:1",
             style: stylePreset
@@ -303,7 +311,8 @@
           const img = r?.images?.[0]?.data;
           if (img) {
             onGenerated?.(img, stylePreset);
-            toast?.(`${r.label || "Nano Banana"} görseli hazır!`);
+            if (Number.isFinite(r.remainingCredits)) dispatchEvent(new CustomEvent("gm:credits", { detail: { credits: r.remainingCredits, spent: r.credits } }));
+            toast?.(`${r.label || "OpenAI"} görseli hazır!`);
           }
         } catch (err) {
           toast?.(err.message || "Görsel üretilemedi; ücretsiz stilize maskot seçeneğini kullanabilirsin.");
@@ -318,15 +327,16 @@
         toast?.("Özel 3B maskot simgesi oluşturuldu");
       };
 
-      return html`<div class="am3-nb-box" aria-label="Nano Banana Kimlik Stüdyosu">
+      return html`<div class="am3-nb-box" aria-label="OpenAI Kimlik Stüdyosu">
         <div style=${{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
-          <b><${Icon} n="sparkles" s=${14}/> Nano Banana Kimlik & İkon Stüdyosu</b>
-          <select class="fs-select" style=${{ width: "auto", minHeight: "36px" }} aria-label="Nano Banana görsel modeli" value=${model} onChange=${(e) => setModel(e.target.value)}>
-            <option value="nano-banana">Nano Banana (2 kredi)</option>
-            <option value="nano-banana-pro">Nano Banana Pro (3 kredi)</option>
+          <b><${Icon} n="sparkles" s=${14}/> OpenAI Kimlik & İkon Stüdyosu</b>
+          <select class="fs-select" style=${{ width: "auto", minHeight: "36px" }} aria-label="OpenAI görsel modeli" value=${model} onChange=${(e) => setModel(e.target.value)}>
+            <option value="auto">Otomatik OpenAI modeli</option>
+            ${(catalogue?.models || []).map(item => html`<option key=${item.id} value=${item.id}>${item.label || item.id}${Number.isFinite(item.credits) ? " · " + item.credits + " kredi" : ""}</option>`)}
           </select>
         </div>
 
+        ${catalogue?.error && html`<p role="status">${catalogue.error}</p>`}
         <div class="am3-chip-row" role="group" aria-label="Görsel stil ön ayarı">
           ${PRESETS.map(([id, label]) => html`<button type="button" key=${id} class=${"am3-chip" + (stylePreset === id ? " on" : "")} onClick=${() => setStylePreset?.(id)}>${label}</button>`)}
         </div>
@@ -336,9 +346,9 @@
             ${avatarUrl ? html`<img src=${avatarUrl} alt="Üretilen ajan kimliği"/>` : html`<${Icon} n="sparkles" s=${26}/>`}
           </div>
           <div style=${{ flex: 1, minWidth: "180px", display: "flex", flexDirection: "column", gap: "8px" }}>
-            <input class="fs-input" aria-label="Nano Banana görsel tarifi" value=${prompt} onInput=${(e) => setPrompt?.(e.target.value)} placeholder="Örn. camgöbeği 3B küre maskot..."/>
+            <input class="fs-input" aria-label="OpenAI görsel tarifi" value=${prompt} onInput=${(e) => setPrompt?.(e.target.value)} placeholder="Örn. camgöbeği 3B küre maskot..."/>
             <div class="am3-chip-row">
-              <button type="button" class="am3-btn primary" disabled=${busy} onClick=${generateRemote}><${Icon} n="image" s=${14}/> ${busy ? "Üretiliyor…" : "Nano Banana ile Üret"}</button>
+              <button type="button" class="am3-btn primary" disabled=${busy || !catalogue?.available} onClick=${generateRemote}><${Icon} n="image" s=${14}/> ${busy ? "Üretiliyor…" : "OpenAI ile Üret"}</button>
               <button type="button" class="am3-btn" onClick=${generateLocalMascot}><${Icon} n="bolt" s=${14}/> Hızlı Stilize Maskot (Ücretsiz)</button>
             </div>
           </div>
@@ -367,7 +377,7 @@
         "Sipariş, stok ve günlük kâr özeti",
         "Yönetici e-posta özeti ve toplantı notları",
         "Kişisel odak planı ve günlük sesli koç",
-        "Nano Banana görselleri ve hızlı web sayfası"
+        "OpenAI görselleri ve hızlı web sayfası"
       ];
 
       const runDiscover = async (nextGoal = goal, nextAnswers = answers) => {
@@ -478,7 +488,7 @@
               </div>`)}
             </div>`}
             <div style=${{ display: "flex", justifyContent: "flex-end" }}>
-              <button type="button" class="am3-btn primary" onClick=${() => setStep(2)}>Devam Et: Karakter & Nano Banana →</button>
+              <button type="button" class="am3-btn primary" onClick=${() => setStep(2)}>Devam Et: Karakter & OpenAI →</button>
             </div>
           `}
 
@@ -504,7 +514,7 @@
                 `)}
               </div>
             </div>
-            <${NanoBananaStudio} prompt=${nanoPrompt} setPrompt=${setNanoPrompt} stylePreset=${stylePreset} setStylePreset=${setStylePreset} avatarUrl=${avatarUrl} onGenerated=${(url) => setAvatarUrl(url)} auth=${auth} openAuth=${openAuth} agentName=${name} atmosphere=${atmosphere}/>
+            <${AgentImageStudio} prompt=${nanoPrompt} setPrompt=${setNanoPrompt} stylePreset=${stylePreset} setStylePreset=${setStylePreset} avatarUrl=${avatarUrl} onGenerated=${(url) => setAvatarUrl(url)} auth=${auth} openAuth=${openAuth} agentName=${name} atmosphere=${atmosphere}/>
             <div style=${{ display: "flex", justifyContent: "space-between", gap: "8px" }}>
               <button type="button" class="am3-btn" onClick=${() => setStep(1)}>← Geri</button>
               <button type="button" class="am3-btn primary" onClick=${() => setStep(3)}>Devam Et: Bağdaştırıcılar →</button>
@@ -644,7 +654,7 @@
           `}
 
           ${step === 3 && html`
-            <${NanoBananaStudio} prompt=${nanoPrompt} setPrompt=${setNanoPrompt} stylePreset=${stylePreset} setStylePreset=${setStylePreset} avatarUrl=${avatarUrl} onGenerated=${(url) => setAvatarUrl(url)} auth=${auth} openAuth=${openAuth} agentName=${name} atmosphere=${atmosphere}/>
+            <${AgentImageStudio} prompt=${nanoPrompt} setPrompt=${setNanoPrompt} stylePreset=${stylePreset} setStylePreset=${setStylePreset} avatarUrl=${avatarUrl} onGenerated=${(url) => setAvatarUrl(url)} auth=${auth} openAuth=${openAuth} agentName=${name} atmosphere=${atmosphere}/>
             <div style=${{ display: "flex", justifyContent: "space-between", gap: "8px" }}>
               <button type="button" class="am3-btn" onClick=${() => setStep(2)}>← Geri</button>
               <button type="button" class="am3-btn primary" disabled=${busy} onClick=${finishInstall}><${Icon} n="rocket" s=${15}/> ${busy ? "Kuruluyor…" : "Ajanımı Başlat"}</button>
@@ -679,14 +689,14 @@
           ]
         },
         {
-          cmd: "Yeni ürünüm için Nano Banana görseli ve teklif sayfası hazırla",
+          cmd: "Yeni ürünüm için OpenAI görseli ve teklif sayfası hazırla",
           packId: "kreator-web",
           connectors: { google: true, crm: true, erp: false, webPublish: true },
           cards: [
             {
-              id: "pr-2", type: "preview_publish", badge: "Nano Banana × Anlık Web", title: "Yeni Ürün Lansman & Teklif Sayfası",
+              id: "pr-2", type: "preview_publish", badge: "OpenAI × Anlık Web", title: "Yeni Ürün Lansman & Teklif Sayfası",
               subtitle: "Görsel üretildi, mobil uyumlu sayfa ve talep formu bağlandı.",
-              visual: { url: "brand/ecosystem/dot-ecosystem-hero.jpg", alt: "Nano Banana Örnek Ürün Görseli", caption: "Nano Banana görseli otomatik yerleştirildi" },
+              visual: { url: "brand/ecosystem/dot-ecosystem-hero.jpg", alt: "OpenAI Örnek Ürün Görseli", caption: "OpenAI görseli otomatik yerleştirildi" },
               kpis: [{ label: "Mobil Uyum", value: "100%" }, { label: "Yayın", value: "Onay Bekliyor" }],
               requiresApproval: true
             }
@@ -781,7 +791,7 @@
       LivingOrbCanvas,
       A2UICardView,
       A2UICardDeck,
-      NanoBananaStudio,
+      AgentImageStudio,
       AgentDiscoveryWizard,
       AdaptivePackInstaller,
       InteractiveMobilePromoDemo

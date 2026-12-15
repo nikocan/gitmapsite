@@ -137,7 +137,7 @@
           if (barText) barText.textContent = "Asistan › " + label;
           const nb3 = {
             prompt: act.prompt,
-            model: act.model || "nano-banana-3",
+            model: act.model || "auto",
             aspect: act.aspect || "16:9",
             style: act.style || "spatial",
             background: act.background || "AUTO",

@@ -1,16 +1,5 @@
-// Anthropic Messages API çeviricisi: sunucunun geri kalanı OpenAI "chat/completions" biçiminde konuşur;
-// Anthropic adresine giden istekler burada yerel Messages API'ye çevrilir. Neden: Anthropic'in OpenAI uyumlu
-// katmanı istem önbelleğini (cache_control) desteklemiyor; yerel API'de önbellek tekrar okunan girdiyi ~%90 ucuzlatır.
-// Yanıt (ve canlı akış) yeniden OpenAI biçimine çevrilir; kullanım bilgisine önbellek okuma/yazma da eklenir.
-
-export const anthropicBase = () => (process.env.ANTHROPIC_BASE || "https://api.anthropic.com/v1").replace(/\/+$/, "");
-export const isAnthropicUrl = (u) => String(u || "").startsWith(anthropicBase() + "/") || String(u || "") === anthropicBase();
-
-function keyFrom(headers = {}) {
-  const h = Object.fromEntries(Object.entries(headers).map(([k, v]) => [k.toLowerCase(), v]));
-  return h["x-api-key"] || String(h.authorization || "").replace(/^Bearer\s+/i, "");
-}
-const nativeHeaders = (key) => ({ "x-api-key": key, "anthropic-version": "2023-06-01", "Content-Type": "application/json" });
+// Offline compatibility for historical request/usage records. The application no
+// longer imports this module; no network adapter can activate a retired provider.
 
 function part(p) {
   if (typeof p === "string") return { type: "text", text: p };
@@ -55,49 +44,11 @@ export function fromAnthropic(j) {
   const text = (j.content || []).filter((c) => c.type === "text").map((c) => c.text).join("");
   return { id: j.id, object: "chat.completion", model: j.model, choices: [{ index: 0, message: { role: "assistant", content: text }, finish_reason: finishOf(j.stop_reason) }], usage: usageOf(j.usage) };
 }
-// Hata durum kodunu yedek zincirinin anlayacağı biçime getir: bakiye yetersiz → 402, aşırı yük → 503
-function errorStatus(status, text) {
-  if (/credit balance|billing|insufficient/i.test(text)) return 402;
-  if (status === 529) return 503;
-  return status;
-}
-function sseTransform(res) {
-  const enc = new TextEncoder(), dec = new TextDecoder(); let buf = "", usage = {}, finish = null;
-  const line = (o) => enc.encode("data: " + JSON.stringify(o) + "\n\n");
-  return new ReadableStream({
-    async start(ctl) {
-      try {
-        for await (const chunk of res.body) {
-          buf += dec.decode(chunk, { stream: true }); let i;
-          while ((i = buf.indexOf("\n")) >= 0) {
-            const l = buf.slice(0, i).trim(); buf = buf.slice(i + 1); if (!l.startsWith("data:")) continue;
-            let e; try { e = JSON.parse(l.slice(5).trim()); } catch { continue; }
-            if (e.type === "message_start") {
-              usage = { ...(e.message?.usage || {}) };
-              if (e.message?.model) ctl.enqueue(line({ model: e.message.model, choices: [] }));
-            }
-            else if (e.type === "content_block_delta" && e.delta?.type === "text_delta") ctl.enqueue(line({ choices: [{ index: 0, delta: { content: e.delta.text } }] }));
-            else if (e.type === "message_delta") { if (e.usage) usage = { ...usage, ...e.usage }; if (e.delta?.stop_reason) finish = finishOf(e.delta.stop_reason); }
-            else if (e.type === "error") ctl.enqueue(line({ error: { message: e.error?.message || "Anthropic akış hatası" } }));
-          }
-        }
-        ctl.enqueue(line({ choices: [{ index: 0, delta: {}, finish_reason: finish || "stop" }], usage: usageOf(usage) }));
-        ctl.enqueue(enc.encode("data: [DONE]\n\n"));
-      } catch (e) { ctl.enqueue(line({ error: { message: String(e.message || e) } })); }
-      ctl.close();
-    },
+// Fail closed for stale integrations without reading or forwarding their keys.
+export async function anthropicFetch() {
+  return new Response(JSON.stringify({error:{message:"Bu sağlayıcı kaldırıldı. OpenAI API hesabını seç."}}), {
+    status:410,headers:{"Content-Type":"application/json"},
   });
-}
-// fetch yerine geçer: yalnızca Anthropic adresi için çağrılır
-export async function anthropicFetch(url, init = {}) {
-  const u = new URL(String(url)); const key = keyFrom(init.headers);
-  if (/\/models$/.test(u.pathname)) { if (!u.searchParams.has("limit")) u.searchParams.set("limit", "100"); return fetch(u, { headers: nativeHeaders(key), signal: init.signal }); }
-  if (!/\/chat\/completions$/.test(u.pathname)) return fetch(url, init);
-  let body; try { body = JSON.parse(init.body || "{}"); } catch { return new Response(JSON.stringify({ error: { message: "Geçersiz istek gövdesi" } }), { status: 400 }); }
-  const r = await fetch(anthropicBase() + "/messages", { method: "POST", signal: init.signal, headers: nativeHeaders(key), body: JSON.stringify(toAnthropic(body)) });
-  if (!r.ok) { const t = await r.text(); return new Response(t, { status: errorStatus(r.status, t), headers: { "Content-Type": "application/json" } }); }
-  if (body.stream) return new Response(sseTransform(r), { status: 200, headers: { "Content-Type": "text/event-stream" } });
-  return new Response(JSON.stringify(fromAnthropic(await r.json())), { status: 200, headers: { "Content-Type": "application/json" } });
 }
 // En yeni sürümü seç: claude-sonnet-5-5 > claude-sonnet-4-5-20250929
 export function latest(ids, re) {

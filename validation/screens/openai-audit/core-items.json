@@ -1,0 +1,12 @@
+[
+  {
+    "key": "ana-ipadp-clip",
+    "title": "Fikrini yaz.\nÜrüne dönüştür. (iPad dikey): 2 kesik öğe",
+    "detail": "Ekrandan ya da kutusundan taşan, kısmen görünen öğeler: Limon Fintech tasarımını aç (20%), Cam Mavi Yatırım tasarımını aç (20%)",
+    "level": "orta",
+    "view": "ana",
+    "shot": "ana-anon-ipadp.png",
+    "assessment": "Existing gallery rail: partial neighbouring cards, no horizontal page overflow or overlapping control; retained for review, not changed in the OpenAI migration.",
+    "screenshotRetained": false
+  }
+]

@@ -2,7 +2,7 @@
   "use strict";
 
   const ENGINE_LABELS = {
-    chatgpt_plan: "ChatGPT Planı",
+    chatgpt_plan: "OpenAI API",
     openai_key: "OpenAI Anahtarı",
     gitmapp_ai: "Gitmapp AI",
     heuristic: "Hızlı Günlük Özet"
@@ -115,7 +115,7 @@
                 <span class="brief-badge"><${Icon} n="clock" s=${13}/> Her gün Türkiye saatine göre yenilenir</span>
               </div>
               <p style=${{ margin: "10px 0 0", color: "var(--fg2)", fontSize: "0.9rem" }}>
-                Kişisel GitHub deponu, projelerini ve dünya gündemini birleştiren ChatGPT Özet brifingi için hesabına giriş yap.
+                Kişisel GitHub deponu, projelerini ve dünya gündemini birleştiren OpenAI özet brifingi için hesabına giriş yap.
               </p>
             </div>
             <div class="brief-actions">
@@ -189,13 +189,13 @@
         </form>`}
 
         ${err && html`<p role="alert" style=${{ color: "#f87171", margin: 0 }}>${err}</p>`}
-        ${loading && !b && html`<p role="status">Günlük GitHub ve ChatGPT özeti hazırlanıyor…</p>`}
+        ${loading && !b && html`<p role="status">Günlük GitHub ve OpenAI özeti hazırlanıyor…</p>`}
 
         ${b && html`
           <section class="brief-card" aria-label="Günün özeti ve kontrol listesi">
             <div style=${{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: "8px" }}>
               <h2><${Icon} n="bot" s=${18}/> Günün Özeti</h2>
-              ${!data.chatgptConnected && html`<button type="button" class="btn g s" onClick=${() => navigate?.("hesabim")}>ChatGPT Planını Bağla</button>`}
+              <button type="button" class="btn g s" onClick=${() => navigate?.("hesabim")}>OpenAI API hesabını yönet</button>
             </div>
             <p class="brief-summary">${b.executiveSummary}</p>
             ${b.todayChecklist?.length > 0 && html`<div class="brief-list">

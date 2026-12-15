@@ -83,7 +83,7 @@ test("Ses oturumunda anahtar sunucuda kalır, Türkçe yazıya dökme ve yalnız
   });
   const reply = await startVoice({ project: project.id });
   assert.match(reply.sdp, /^v=0/);
-  assert.deepEqual(Object.keys(reply), ["sdp", "provider", "model", "voiceSessionId", "renewalId", "voiceQuota"]);
+  assert.deepEqual(Object.keys(reply), ["sdp", "provider", "model", "voiceSessionId", "renewalId", "voiceQuota", "voiceAccount", "threadId", "conversation", "history"]);
   assert.equal(reply.provider, "openai-realtime");
   assert.equal(reply.model, "gpt-realtime-2.1");
   assert.equal(reply.voiceQuota.used, 1);
@@ -95,16 +95,19 @@ test("Ses oturumunda anahtar sunucuda kalır, Türkçe yazıya dökme ve yalnız
   const parsed = JSON.parse(options.body.get("session"));
   assert.equal(parsed.audio.input.transcription.language, "tr");
   assert.equal(parsed.audio.input.turn_detection.interrupt_response, true);
-  assert.deepEqual(parsed.tools.map(tool => tool.name), ["kod_oner", "kod_durumu", "oneriyi_onayla", "hatirlatma_ekle"]);
+  for (const name of ["kod_oner", "kod_durumu", "oneriyi_onayla", "hatirlatma_ekle"]) assert.ok(parsed.tools.some(tool => tool.name === name));
+  assert.ok(!parsed.tools.some(tool => tool.name === "mail_kutusu_getir"));
   assert.match(parsed.instructions, /Europe\/Istanbul/);
   assert.match(parsed.instructions, /tahmin etme/);
 
   await startVoice({ studio: "current-app/current-chat" });
   options = f.requests[1].options;
-  assert.deepEqual(JSON.parse(options.body.get("session")).tools.map(tool => tool.name),
-    ["studyo_oner", "studyo_durumu", "studyo_yeniden_dene", "oneriyi_onayla", "hatirlatma_ekle"]);
+  const studioNames = JSON.parse(options.body.get("session")).tools.map(tool => tool.name);
+  for (const name of ["studyo_oner", "studyo_durumu", "studyo_yeniden_dene", "oneriyi_onayla", "hatirlatma_ekle"]) assert.ok(studioNames.includes(name));
+  assert.ok(!studioNames.includes("kod_oner"));
   await startVoice();
-  assert.deepEqual(JSON.parse(f.requests[2].options.body.get("session")).tools.map(tool => tool.name), ["hatirlatma_ekle"]);
+  const noProjectNames = JSON.parse(f.requests[2].options.body.get("session")).tools.map(tool => tool.name);
+  assert.ok(noProjectNames.includes("hatirlatma_ekle")); assert.ok(!noProjectNames.includes("kod_oner"));
   assert.equal((await assert.rejects(startVoice({ project: "unlinked-01" }), { code: 404 })), undefined);
   f.voiceStatus(401);
   await assert.rejects(startVoice(), error => error.code === 502 && !error.message.includes("private details"));
@@ -134,26 +137,15 @@ test("v6.96.0: orchestrate=true ses oturumu uçtan uca proje, ekran durumu ve se
   assert.equal(w.error, "Test komutu 1 koduyla başarısız oldu");
 });
 
-test("Realtime reddedilen anahtarı atlar ve erişilebilir ses modelini seçer", async t => {
-  const f = fixture(t);
-  const called = [];
-  f.setVoice(["rejected-fixture", "allowed-fixture"], options => {
-    const model = JSON.parse(options.body.get("session")).model;
-    const credential = options.headers.Authorization;
-    called.push([credential, model, options.signal]);
-    if (credential === "Bearer rejected-fixture") return Response.json({ error: { code: "invalid_api_key" } }, { status: 401 });
-    if (model === "gpt-realtime-2.1") return Response.json({ error: { code: "model_not_found" } }, { status: 404 });
-    return new Response("v=0\r\nm=audio 443 UDP/TLS/RTP/SAVPF 111");
+test("Realtime seçilmiş anahtar reddedilirse başka hesaba geçmez", async t => {
+  const f = fixture(t), called = [];
+  f.setVoice(["rejected-fixture", "other-billing-fixture"], options => {
+    called.push(options.headers.Authorization);
+    return Response.json({ error: { code: "invalid_api_key" } }, { status: 401 });
   });
-  const response = await f.call("POST", "/voice", { body: { sdp: "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111" } });
-  assert.match(response.sdp, /^v=0/);
-  assert.deepEqual(called.map(([credential, model]) => [credential, model]), [
-    ["Bearer rejected-fixture", "gpt-realtime-2.1"],
-    ["Bearer allowed-fixture", "gpt-realtime-2.1"],
-    ["Bearer allowed-fixture", "gpt-realtime"]
-  ]);
-  assert.ok(called.every(attempt => attempt[2] === called[0][2]));
-  assert.equal(f.db.prepare("SELECT count FROM dot_voice_starts WHERE user_id=?").get(admin.id).count, 1);
+  await assert.rejects(f.call("POST", "/voice", { body: { sdp: "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111" } }), { code: 502 });
+  assert.deepEqual(called, ["Bearer rejected-fixture"]);
+  assert.equal(f.db.prepare("SELECT count FROM dot_voice_starts WHERE user_id=?").get(admin.id)?.count || 0, 0);
 });
 
 test("Realtime kota ve bağlantı hatalarını güvenli biçimde ayırır, istekleri tekrarlamaz", async t => {
@@ -163,8 +155,8 @@ test("Realtime kota ve bağlantı hatalarını güvenli biçimde ayırır, istek
   for (const [status, error, code, message] of [
     [429, { code: "insufficient_quota" }, 429, /API kotası/],
     [429, { code: "rate_limit_exceeded" }, 429, /isteği sınırına/],
-    [400, { param: "sdp" }, 502, /Tarayıcının ses bağlantısını/],
-    [400, { param: "session.audio" }, 502, /Oti’nin ses oturumu ayarlarını/],
+    [400, { param: "sdp" }, 502, /ses bağlantısı ayarlarını/],
+    [400, { param: "session.audio" }, 502, /ses bağlantısı ayarlarını/],
     [503, {}, 502, /şu an yanıt veremiyor/]
   ]) {
     f.requests.length = 0;
@@ -368,10 +360,10 @@ test("Dot mevcut OpenAI bağlantılarını kullanır ve anahtarları hesap sın�
   assert.equal((await state.json()).voice, false);
   const token = loggedIn.token;
   const callDot = (route, body) => api("admin/dot/" + route, { method: "POST", token, body });
-  const voice = () => callDot("voice", { sdp: "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111" });
+  const voice = (provider = "gitmapp") => callDot("voice", { sdp: "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111", provider });
   const setPlatform = (name, value) => api("admin/ai", { method: "PUT", token, body: { name, value } });
-  const assertSource = async number => {
-    const response = await voice();
+  const assertSource = async (number, provider = "gitmapp") => {
+    const response = await voice(provider);
     assert.equal(response.status, 200);
     assert.match((await response.json()).sdp, new RegExp("m=audio " + number + " "));
   };
@@ -385,17 +377,19 @@ test("Dot mevcut OpenAI bağlantılarını kullanır ve anahtarları hesap sın�
   assert.equal((await voice()).status, 503);
 
   assert.equal((await api("keys/openai", { method: "PUT", token, body: { key: "personal-openai-fixture" } })).status, 200);
-  assert.equal((await (await api("admin/dot/state", { token })).json()).voice, true);
-  await assertSource(4301);
+  assert.equal((await (await api("admin/dot/state", { token })).json()).voice, false);
+  assert.equal((await (await api("admin/dot/state?provider=openai", { token })).json()).voice, true);
+  await assertSource(4301, "openai");
 
   assert.equal((await setPlatform("AI_BASE", "https://api.openai.com/v1")).status, 400);
-  await assertSource(4301);
+  await assertSource(4301, "openai");
   assert.equal((await setPlatform("OPENAI_API_KEY", "platform-openai-fixture")).status, 200);
   await assertSource(4303);
+  await assertSource(4301, "openai");
 
   assert.equal((await setPlatform("OPENAI_API_KEY", "")).status, 200);
   assert.equal((await setPlatform("AI_KEY", "")).status, 400);
-  const answer = await callDot("chat", { id: "message-reuse-1", text: "Mevcut anahtar kullanılıyor mu?" });
+  const answer = await callDot("chat", { id: "message-reuse-1", text: "Mevcut anahtar kullanılıyor mu?", provider: "openai" });
   assert.equal(answer.status, 200);
   assert.equal((await answer.json()).text, "Mevcut bağlantı: 4301");
   assert.equal((await api("admin/dot/messages", { method: "DELETE", token })).status, 200);
@@ -649,7 +643,7 @@ test("v6.118.0: userPrefix (/api/dot) üye erişimi, 401/403 kapısı, notlar CR
   );
 });
 
-test("v7.2.0: Yönetim yolu (/api/admin/dot) Gemini tabanlı Git koordinatörünü, kullanıcı yolu (/api/dot) Dot'u kullanır", async t => {
+test("v7.2.0: Yönetim yolu (/api/admin/dot) OpenAI tabanlı Git koordinatörünü, kullanıcı yolu (/api/dot) Dot'u kullanır", async t => {
   const db = new DatabaseSync(":memory:");
   t.after(() => db.close());
   db.exec(`
@@ -748,7 +742,7 @@ test("v7.2.0: Yönetim yolu (/api/admin/dot) Gemini tabanlı Git koordinatörün
   assert.ok(!nonOrchTools.includes("uzamsal_duzen"));
 });
 
-test("v7.5.0: /live-token rol bazlı araç izolasyonu ve resumptionHandle iletimi", async t => {
+test("OpenAI /voice rol bazlı araç izolasyonu ve zengin çalışma alanı bağlamı", async t => {
   const db = new DatabaseSync(":memory:");
   t.after(() => db.close());
   db.exec(`
@@ -771,9 +765,7 @@ test("v7.5.0: /live-token rol bazlı araç izolasyonu ve resumptionHandle iletim
     db,
     need,
     route: (m, p, fn) => routes.set(m + " " + p, fn),
-    keys: () => [],
-    geminiKeys: () => ["gem-key-1"],
-    geminiBaseUrl: () => "https://mock-gemini.example",
+    keys: () => ["openai-fixture"],
     model: () => "gpt-realtime-2.1",
     interval: 0,
     clock: () => start,
@@ -783,18 +775,18 @@ test("v7.5.0: /live-token rol bazlı araç izolasyonu ve resumptionHandle iletim
     chatDot: async () => "ok",
     capabilities: { workspace: true, mail: true },
     fetchImpl: async (url, options) => {
-      captured.push({ url: String(url), body: JSON.parse(options.body) });
-      return new Response(JSON.stringify({ name: "auth_tokens/live-role-1", expireTime: "2026-12-12T22:00:00Z" }), { status: 200 });
+      captured.push({ url: String(url), body: JSON.parse(options.body.get("session")) });
+      return new Response("v=0\r\nm=audio 443 UDP/TLS/RTP/SAVPF 111", { status: 201 });
     },
     codeAgent: { project: id => (id === project.id ? project : null), sessions: { create() { return {}; }, message() { return {}; }, view() { return null; }, answer() {}, stop() {} } },
     userPrefix: "/api/dot"
   });
 
-  const userLive = routes.get("POST /api/dot/live-token");
-  await userLive({ user: other, body: { screen: "studio" }, params: {}, url: new URL("http://localhost/api/dot/live-token") });
-  const userSetup = captured[0].body.bidiGenerateContentSetup;
-  const userToolNames = userSetup.tools[0].functionDeclarations.map(f => f.name);
-  assert.ok(userSetup.model.includes("gemini-4-live"));
+  const userLive = routes.get("POST /api/dot/voice");
+  await userLive({ user: other, body: { sdp: "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111", orchestrate: true, screen: "studio" }, params: {}, url: new URL("http://localhost/api/dot/voice") });
+  const userSetup = captured[0].body;
+  const userToolNames = userSetup.tools.map(f => f.name);
+  assert.equal(userSetup.model, "gpt-realtime-2.1");
   assert.ok(userToolNames.includes("gorunum_ayarla"));
   assert.ok(userToolNames.includes("web_ara"));
   assert.ok(userToolNames.includes("kisisel_ajan_otopilot_kur"));
@@ -805,11 +797,10 @@ test("v7.5.0: /live-token rol bazlı araç izolasyonu ve resumptionHandle iletim
   assert.ok(!userToolNames.includes("mail_kutusu_getir"));
   assert.ok(!userToolNames.includes("uzamsal_duzen"));
 
-  const adminLive = routes.get("POST /api/admin/dot/live-token");
-  await adminLive({ user: admin, body: { project: project.id, screen: "filo", resumptionHandle: "h-prev-42" }, params: {}, url: new URL("http://localhost/api/admin/dot/live-token") });
-  const adminSetup = captured[1].body.bidiGenerateContentSetup;
-  const adminToolNames = adminSetup.tools[0].functionDeclarations.map(f => f.name);
-  assert.deepEqual(adminSetup.sessionResumption, { handle: "h-prev-42" });
+  const adminLive = routes.get("POST /api/admin/dot/voice");
+  await adminLive({ user: admin, body: { sdp: "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111", orchestrate: true, project: project.id, screen: "filo" }, params: {}, url: new URL("http://localhost/api/admin/dot/voice") });
+  const adminSetup = captured[1].body;
+  const adminToolNames = adminSetup.tools.map(f => f.name);
   assert.ok(adminToolNames.includes("kod_oner"));
   assert.ok(adminToolNames.includes("sla_tara"));
   assert.ok(adminToolNames.includes("mail_kutusu_getir"));
@@ -830,20 +821,20 @@ test("v7.5.0: /live-token rol bazlı araç izolasyonu ve resumptionHandle iletim
   }
 
   // v7.8.0: Yönetici Kullanıcı/Stüdyo modundayken hem yönetim hem kullanıcı tarafını bilmeli; normal kullanıcı sahte workspaceMode ile yetki alamamalı
-  await adminLive({ user: admin, body: { screen: "studio", workspaceMode: "musteri" }, params: {}, url: new URL("http://localhost/api/admin/dot/live-token") });
-  const adminMusteriSetup = captured[2].body.bidiGenerateContentSetup;
-  const adminMusteriSys = adminMusteriSetup.systemInstruction.parts[0].text;
-  const adminMusteriTools = adminMusteriSetup.tools[0].functionDeclarations.map(f => f.name);
+  await adminLive({ user: admin, body: { sdp: "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111", orchestrate: true, screen: "studio", workspaceMode: "musteri" }, params: {}, url: new URL("http://localhost/api/admin/dot/voice") });
+  const adminMusteriSetup = captured[2].body;
+  const adminMusteriSys = adminMusteriSetup.instructions;
+  const adminMusteriTools = adminMusteriSetup.tools.map(f => f.name);
   assert.match(adminMusteriSys, /Kullanıcı\/Stüdyo tarafında/);
   assert.match(adminMusteriSys, /doğrudan yönetim tarafına da geçebilirsin/);
   assert.ok(adminMusteriTools.includes("sla_tara"));
   assert.ok(adminMusteriTools.includes("mail_kutusu_getir"));
   assert.ok(adminMusteriTools.includes("studyo_durumu"));
 
-  await userLive({ user: other, body: { screen: "yonetim", workspaceMode: "admin" }, params: {}, url: new URL("http://localhost/api/dot/live-token") });
-  const userForgedSetup = captured[3].body.bidiGenerateContentSetup;
-  const userForgedSys = userForgedSetup.systemInstruction.parts[0].text;
-  const userForgedTools = userForgedSetup.tools[0].functionDeclarations.map(f => f.name);
+  await userLive({ user: other, body: { sdp: "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111", orchestrate: true, screen: "yonetim", workspaceMode: "admin" }, params: {}, url: new URL("http://localhost/api/dot/voice") });
+  const userForgedSetup = captured[3].body;
+  const userForgedSys = userForgedSetup.instructions;
+  const userForgedTools = userForgedSetup.tools.map(f => f.name);
   assert.match(userForgedSys, /Gitmapp Asistanısın/);
   assert.ok(!userForgedTools.includes("sla_tara"));
   assert.ok(!userForgedTools.includes("kod_oner"));
@@ -870,8 +861,6 @@ test("v7.10.0: activeFleetAgent bağlamı yönetici /chat ve /live-token rotalar
     need,
     route: (m, p, fn) => routes.set(m + " " + p, fn),
     keys: () => [],
-    geminiKeys: () => ["gem-key-2"],
-    geminiBaseUrl: () => "https://mock-gemini.example",
     model: () => "gpt-realtime-2.1",
     interval: 0,
     clock: () => start,

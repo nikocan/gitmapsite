@@ -9,7 +9,7 @@ test("Türkçe bağlantı istekleri doğru hizmeti ve çalışma kipini seçer",
     ["Gerçek bir OpenAI anahtarı ekle", "openai", "setup"],
     ["Canva’yı bağla", "canva", "setup"],
     ["GitHub hesabımı bağlamak istiyorum.", "github", "setup"],
-    ["Higgsfield aktif mi?", "higgsfield", "status"],
+    ["OpenAI aktif mi?", "openai", "status"],
     ["Hostinger bağlantı durumunu kontrol et", "hostinger", "status"],
     ["Google hesabımı bağla", "google", "setup"],
     ["Google Drive’dan dosya seç", "drive", "use"]
@@ -21,7 +21,7 @@ test("Türkçe bağlantı istekleri doğru hizmeti ve çalışma kipini seçer",
 test("proje istekleri, açıklama soruları ve desteklenmeyen erişimler normal sohbete kalır", () => {
   for (const text of [
     "Canva entegrasyonu ekleyen bir uygulama yap", "GitHub hesabımı nasıl bağlarım?",
-    "Google Takvim hesabımı bağla", "Higgsfield ile 10 saniyelik video üret", "Hostinger hesabımı bağlama",
+    "Google Takvim hesabımı bağla", "Higgsfield ile 10 saniyelik video üret", "Higgsfield aktif mi?", "Hostinger hesabımı bağlama",
     "> OpenAI API anahtarı ekle", "Örnek istem:\nCanva’yı bağla", "GitHub ve Canva hesabımı bağla",
     "https://example.test sayfasını referans al ve bir site yap"
   ]) assert.equal(localTurn(text), null, text);

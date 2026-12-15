@@ -31,7 +31,7 @@ test("Dot filters immediate echoes without swallowing short new turns", () => {
   assert.match(spoken("Birinci cümle. İkinci cümle. "+"Ayrıntı ".repeat(80)),/^Birinci cümle. İkinci cümle. Devamı ekranda\.$/);
 });
 
-test("v7.3.0: Eller serbest geniş sahne, yan yana düzen, Nano Banana 3, 3B kartlar ve güvenli bağlantı komutları", () => {
+test("Sahne, 3B kartlar ve güvenli bağlantı komutları eski görsel model adlarını OpenAI otomatik seçime taşır", () => {
   const wide = command("Geniş sahneyi aç");
   assert.equal(wide.spatial, true);
   assert.equal(wide.layout, "wide");
@@ -48,7 +48,7 @@ test("v7.3.0: Eller serbest geniş sahne, yan yana düzen, Nano Banana 3, 3B kar
   const nb3 = command("Nano Banana 3 ile cam efektli 4K ürün kartı üret");
   assert.equal(nb3.spatial, true);
   assert.equal(nb3.window, "design");
-  assert.equal(nb3.nb3.model, "nano-banana-3");
+  assert.equal(nb3.nb3.model, "auto");
   assert.equal(nb3.nb3.resolution, "4K");
 
   const nbTransparent = command("Şeffaf zeminle minimal logo görseli çiz");
