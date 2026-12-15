@@ -13,7 +13,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
  const [savedSurface]=useState(()=>{
   const saved=workspaceReadTab(account)?.surface;
   if(saved?.key!==editKey)return null;
-  const tab=["preview","web","design","code","server","tools","activity","image"].includes(saved.tab)||st.html&&["form","diff"].includes(saved.tab)?saved.tab:"preview";
+  const tab=["preview","web","design","code","server","tools","activity","image","desk"].includes(saved.tab)||st.html&&["form","diff"].includes(saved.tab)?saved.tab:"preview";
   return {tab,open:!!saved.open,expanded:!!saved.expanded};
  });
  const [designOpen,setDesignOpen]=useState(savedSurface?.tab==="design"),[workspaceOpen,setWorkspaceOpen]=useState(!!savedSurface?.open),[sceneSmall,setSceneSmall]=useState(false);
@@ -572,6 +572,22 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
  const curInfo=prefs.provider==="gitmapp"?(md.platform.find(m=>m.id===curModel)||(md.antigravityModels||window.GitmappAntigravityWorkbench?.ANTIGRAVITY_PRESETS||[]).find(m=>m.id===curModel)):null;
  const [executionPolicy,setExecutionPolicy]=useState(()=>LS.get("gm:executionPolicy","auto")||"auto");
  const policyRef=useRef(executionPolicy);policyRef.current=executionPolicy;
+ const [desk,setDesk]=useState({section:"doc"});
+ const autoProposal=useRef(null);
+ const deskMessage=st.msgs.findLast(m=>m.log?.document);
+ const doc=desk.key===editKey&&desk.doc?desk.doc:plan?{body:studioDocument(plan),current:true,id:plan.docId||"plan"}:deskMessage?.log.document;
+ const deskSection=desk.key===editKey?desk.section:"doc";
+ function openDesk(section="doc",document=null){
+  if(!canLeaveEditors())return;
+  setDesk({section,key:editKey,doc:document});revealOutput("desk");setFocusChatOpen(false);
+ }
+ function deskChat(){returnToChat();requestAnimationFrame(()=>document.querySelector("textarea.gta")?.focus())}
+ useEffect(()=>{
+  const pending=autoProposal.current;
+  if(!pending||pending.plan!==plan||busy)return;
+  autoProposal.current=null;
+  if(policyRef.current!=="approved"&&pending.epoch===epoch.current&&pending.key===editKey&&pending.source===st.html&&!detachRef.current&&!plan.review?.question)approvePlan(true);
+ },[plan,busy,editKey]);
  const skillIndex=useSkillIdx();
  const [skillDialog,setSkillDialog]=useState(false);
  const [awardOpen,setAwardOpen]=useState(false);
@@ -869,6 +885,16 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
    }
    if(result.webResearch)acceptWebResearch(result.webResearch);
    const message=onDone(result);
+   if(kind==="plan"&&result.proposal){
+    log.document={body:studioDocument(result.proposal),id:result.proposal.docId};
+    openDesk();
+   }else if(kind==="agent"&&result.todos?.length){
+    log.document={body:studioDocument({prompt:userText,text:studioPlanText(result.todos)}),id};
+    openDesk("doc",log.document);
+   }else if(typeof message==="string"&&message.length>=800&&!result.rejected){
+    log.document={body:message,name:"YANIT.md",id};
+    openDesk("doc",log.document);
+   }
    spent(result);
    if(result.skillRun)LS.set("lastSkillRun",{id:result.skillRun,at:Date.now()});
    const commit=job&&gitTarget&&result.commit?recordStudioCommit(result.commit,gitTarget,job,commitMessage):undefined;
@@ -1041,7 +1067,11 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
    return {ok:true,status:"waiting_approval",message:result.review?.question?"Planlamada bir kararın yanıtı bekleniyor.":"Plan Stüdyo’da onayını bekliyor."};
   }
   if(it.k==="pick"&&picked){const p=picked;setPicked(null);setVeMode(null);return build("Kullanıcı önizlemede bir öğe seçti.\nCSS seçici: "+p.sel+"\nÖğenin HTML'i: "+p.html+"\n\nSADECE bu öğeyi (ve gerekirse hemen çevresini) değiştir, geri kalanını aynen koru. İstek: "+text,null,"◎ "+(p.text?"“"+p.text.slice(0,40)+"”":"<"+p.tag+">")+" → "+text)}
-  return build(text,null,text,false,images())}
+  const response=await requestPlan(text,images(),false,{target,automatic:policyRef.current!=="approved"});
+  if(!response)return false;
+  if(!response.proposal)return {ok:true,status:"done",message:response.review?.reply};
+  const waiting=!!response.review?.question||policyRef.current==="approved";
+  return {ok:true,status:waiting?"waiting_approval":"running",message:waiting?"Planı hazırladım. Yanıtını bekliyorum.":"Planı hazırladım. Geliştirme adımına geçiyorum."}}
  genRef.current=gen;
  const runQueuedStudioItem=item=>{
   if(!item?.text)return;
@@ -1079,11 +1109,14 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
    return apiStream("/api/ai/copilot",{...body,mode:"sohbet",caps:false,messages:[...st.msgs.filter(m=>m.content&&!m.err).slice(-14).map(studioHistoryMessage),{role:"user",content:text}],html:st.html?stripInternal(st.html):undefined,context,images:im.send},onDelta,signal,onPhase);
   },j=>j.reply,{imgs:im.thumbs,images:im.send?.length||0,retry:()=>askStudio(text,im,true,selected)});
  }
- function requestPlan(text,im={},retrying=false,{draft,feedback,target=draft?.target}={}){
+ function requestPlan(text,im={},retrying=false,{draft,feedback,target=draft?.target,automatic=false}={}){
   return runActivity("plan",retrying?"":feedback||text,signal=>api("POST","/api/ai/plan",{prompt:text,collaborative:true,draft:draft?.text,draftReview:draft?.review,feedback,pendingQuestion:draft?.review?.question?.text,planTarget:target,html:st.html?stripInternal(st.html):undefined,history:st.html?recentAsks(text):undefined,...aiBody(text,im.visualReference),design:im.visualReference?undefined:designPayload(im.custom||effRef.current,prefsRef.current.kind,sector),images:im.send},signal),result=>{
    if(!result.plan&&!result.review?.question)return result.review?.reply;
    const items=result.plan?splitStudioPlan(result.plan):draft?.items||[];
-   savePlan({prompt:text,text:studioPlanText(items),items,im:{...im,thumbs:undefined},target,review:result.review,design:result.expertise?.designPlan});
+   const proposal={prompt:text,text:studioPlanText(items),items,im:{...im,thumbs:undefined},target,review:result.review,design:result.expertise?.designPlan,docId:draft?.docId||crypto.randomUUID()};
+   result.proposal=proposal;
+   if(automatic&&proposal.text&&!proposal.review?.question)autoProposal.current={plan:proposal,epoch:epoch.current,key:editKey,source:st.html};
+   savePlan(proposal);
    track("studio_plan_review",{category:"studio",meta:{revision:!!draft,target:!!target,question:!!result.review?.question}});
    return result.review?.reply||undefined;
   },{imgs:im.thumbs,images:im.send?.length||0,retry:()=>requestPlan(text,im,true,{draft,feedback,target}),finalEvent:result=>result.review?.question?"plan-question":result.plan?"plan":"plan-reply"});
@@ -1102,15 +1135,17 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   lastBuildOutcome.current=null;
   if(im.assets&&Object.keys(im.assets).length)setSt(s=>({...s,assets:{...(s.assets||{}),...im.assets}}));if(im.custom)setSt(s=>({...s,custom:im.custom}));
   setPreviewSurface("page");if(!phone&&!paneOpen&&!editing)revealOutput("preview");
-   const j=await runStream("build",base===undefined?shown:"","/api/ai/generate",{prompt:text,history:prev?recentAsks(text):undefined,tokens:prev?(st.tokens||designTokens(prev))||undefined:undefined,html:prev?stripInternal(prev):undefined,plan:planText||undefined,planTarget,orchestratorStep:agentStep?{index:agentStep.index,total:agentStep.total,fromTodo:true}:undefined,...aiBody(text,im.visualReference),design:!im.visualReference&&(!prev||withDesign)?designPayload(im.custom||effRef.current,prefsRef.current.kind,sector):undefined,images:im.send},j=>{const g=htmlGuard(j.html,prev,planText||text,Boolean(st.designProfile||/^web:/i.test(st.source||"")));if(!g.ok){j.rejected=true;setRejected({html:g.html||j.html,why:g.why,prev});return "⚠️ Yeni sürüm uygulanmadı: "+g.why+". Çalışan sürümün korundu. Aşağıdaki öneriden “Yarım kalanı sürdür” ile yeniden deneyebilir ya da “Reddedilen sürümü göster” ile yine de açabilirsin."}j.html=g.html;setRejected(null);setDnaOpen(false);proposedTitle.current=String(j.title||"").slice(0,80);if(prev)setVersions(v=>[...v.slice(-9),prev]);setSt(s=>({...s,html:j.html,tokens:withDesign||!s.tokens?designTokens(j.html):s.tokens,title:s.title||j.title||"Yeni uygulama"}));setPreviewSurface("page");if(j.webResearch||!phone&&!editing&&outputTab!=="preview")revealOutput("preview");dispatchEvent(new CustomEvent("gm:preview-artifact",{detail:{kind:"html",title:j.title||"Önizleme"}}));return j.summary},im,planText||base!==undefined?undefined:()=>build(text,planText,shown,withDesign,im),base!==undefined?shown:undefined,gitTarget,agentStep);
+   const j=await runStream("build",base===undefined?shown:"","/api/ai/generate",{prompt:text,history:prev?recentAsks(text):undefined,tokens:prev?(st.tokens||designTokens(prev))||undefined:undefined,html:prev?stripInternal(prev):undefined,plan:planText||undefined,autoPlan:im.autoPlan===true,planTarget,orchestratorStep:agentStep?{index:agentStep.index,total:agentStep.total,fromTodo:true}:undefined,...aiBody(text,im.visualReference),design:!im.visualReference&&(!prev||withDesign)?designPayload(im.custom||effRef.current,prefsRef.current.kind,sector):undefined,images:im.send},j=>{const g=htmlGuard(j.html,prev,planText||text,Boolean(st.designProfile||/^web:/i.test(st.source||"")));if(!g.ok){j.rejected=true;setRejected({html:g.html||j.html,why:g.why,prev});return "⚠️ Yeni sürüm uygulanmadı: "+g.why+". Çalışan sürümün korundu. Aşağıdaki öneriden “Yarım kalanı sürdür” ile yeniden deneyebilir ya da “Reddedilen sürümü göster” ile yine de açabilirsin."}j.html=g.html;setRejected(null);setDnaOpen(false);proposedTitle.current=String(j.title||"").slice(0,80);if(prev)setVersions(v=>[...v.slice(-9),prev]);setSt(s=>({...s,html:j.html,tokens:withDesign||!s.tokens?designTokens(j.html):s.tokens,title:s.title||j.title||"Yeni uygulama"}));setPreviewSurface("page");if(j.webResearch||outputTab==="desk"||!phone&&!editing&&outputTab!=="preview")revealOutput("preview");dispatchEvent(new CustomEvent("gm:preview-artifact",{detail:{kind:"html",title:j.title||"Önizleme"}}));return j.summary},im,planText||base!==undefined?undefined:()=>build(text,planText,shown,withDesign,im),base!==undefined?shown:undefined,gitTarget,agentStep);
   lastBuildOutcome.current={needsAttention:!!(j&&(j.outcome==="needs_attention"||j.verification?.status==="failed"||j.commit?.status==="review")),commit:j?.commit,html:j&&!j.rejected?j.html:undefined};
   return j&&!j.rejected&&!lastBuildOutcome.current.needsAttention?j.html:null}
- async function approvePlan(){
+ async function approvePlan(auto=false){
   const p=plan;if(!p||busy||abortRef.current||p.review?.question||!p.text.trim()||p.text.length>STUDIO_PLAN_LIMIT)return false;
   if(p.target&&!st.html){toast("Seçili öğenin bulunduğu önizlemeyi aç veya planı yeniden hazırla.");return false}
   if(designOpen&&sceneState.current?.context.kaydedilmemis){toast("Açık tasarım taslağını kaydet veya kapat, ardından planı başlat.");return false}
   followChat.current=true;setOutputOpen(true);
-  const ticket=epoch.current;const result=await build(p.prompt,p.text,"Planı onayladım, yap.",false,{...p.im,thumbs:undefined},undefined,p.target);if(result&&epoch.current===ticket)savePlan(null);return result||false;
+  const ticket=epoch.current;
+  if(p.docId)setSt(s=>({...s,msgs:s.msgs.map(m=>m.log?.document?.id===p.docId?{...m,log:{...m.log,document:{...m.log.document,body:studioDocument(p)}}}:m)}));
+  const result=await build(p.prompt,p.text,auto===true?"":"Planı onayladım, yap.",false,{...p.im,thumbs:undefined,autoPlan:auto===true},undefined,p.target);if(result&&epoch.current===ticket)savePlan(null);return result||false;
  }
  // Ajan modu: amaç odaklı yapılacaklar listesi → onay → adım adım anlatımlı üretim
  function agent(text,im=takeImages(),retrying=false){
@@ -1233,6 +1268,8 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
  // Eğik çizgi komutları
  function slash(cmd){const [c,...rest]=cmd.trim().split(/\s+/);const arg=rest.join(" ");
   const say=t=>setSt(s=>({...s,msgs:[...s.msgs,{role:"assistant",anim:true,content:t}]}));
+  if(["/dagitim","/dağıtım"].includes(c))return openDesk("release");
+  if(c==="/plan.md")return openDesk();
   if(c==="/hat"||c==="/depo"||c==="/pipeline"){setPipelineModal({tab:"repo",repo:arg||st.gitContext?.repo||st.githubRepo||""});return}
   if(c==="/baglantilar"||c==="/bağlantılar"||c==="/supabase"){setPipelineModal({tab:"delivery",repo:st.gitContext?.repo||st.githubRepo||""});return}
   if(c==="/masaustu"||c==="/masaüstü"||c==="/desktop"){setPipelineModal({tab:"delivery",repo:st.gitContext?.repo||st.githubRepo||""});return}
@@ -1502,6 +1539,9 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
  const isToolPending=tool=>conversationTools.pending(tool,accountTools.services,models.data,!!auth.user);
  function handleConversationTool(text){
   const canShow=!atts.length&&!flowRefs.length&&!busy&&!todo?.running&&!sceneWorking&&!detachRef.current&&renderEpoch===epoch.current;
+  if(canShow&&/^(?:dağıtım(?: panelini)? aç|mağaza yayın ekranını aç|github testlerini göster|android ve ios paketi hazırla|plan dosyasını aç)[.!]?$/iu.test(text.trim().toLocaleLowerCase("tr"))){
+   setInput("");openDesk(/^plan/i.test(text.trim())?"doc":"release");return true;
+  }
   const result=canShow&&conversationTools.localTurn(text);
   if(!result&&conversationTools.hasCredentials(text)){setInput("");toast("API anahtarını bağlantı kartındaki gizli alana gir.");return true}
   if(!result)return false;
@@ -1635,7 +1675,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
  const memEl=()=>memOpen&&html`<${ProjectMemoryPanel} key=${st.appId||st.draftId||"draft"} memory=${st.memory||""} tab=${memOpen} toast=${toast} close=${()=>setMemOpen(false)} onSave=${saveMemory}/>`;
  const [gwsOpen,setGwsOpen]=useState(false);
  const driveDialog=()=>html`${driveOpen&&html`<${DriveImport} key=${account+":"+sceneKey} config=${health?.drivePicker} close=${()=>setDriveOpen(false)} onFile=${file=>{if(file.content.length>6000)throw new Error("Stüdyo için 6000 karakter veya daha kısa bir dosya seç.");setInput(previous=>[previous,file.name+"\n"+file.content].filter(Boolean).join("\n\n"))}}/>`}${gwsOpen&&window.__gmStudioGoogleDrawer&&html`<${window.__gmStudioGoogleDrawer} open=${gwsOpen} close=${()=>setGwsOpen(false)} auth=${auth} go=${go} currentHtml=${st.html||""} currentTitle=${st.title||""} onOpenPickerFallback=${()=>setDriveOpen(true)} onInsert=${text=>{setInput(previous=>[previous,String(text||"").slice(0,5800)].filter(Boolean).join("\n\n"));requestAnimationFrame(()=>document.querySelector("textarea.gta")?.focus({preventScroll:true}))}}/>`}`;
- const slashOpts=input.startsWith("/")&&!input.includes(" ")?[...SLASH,...myCmds.map(x=>["/"+x.name,"sparkles",x.prompt.slice(0,70),true])].filter(([k])=>k.startsWith(input.toLocaleLowerCase("tr"))):[];
+ const slashOpts=input.startsWith("/")&&!input.includes(" ")?[["/dagitim","rocket","Web, Android ve iOS dağıtımı"],["/plan.md","file","Plan ve notların"],...SLASH,...myCmds.map(x=>["/"+x.name,"sparkles",x.prompt.slice(0,70),true])].filter(([k])=>k.startsWith(input.toLocaleLowerCase("tr"))):[];
  const repoLabel=st.gitContext?.repo||st.githubRepo||(st.appId?st.title:"")||"Depo seç";
  function draftOutput(kind){
   setSt(state=>({...state,composerMode:"build"}));setInput(text=>kind+" oluştur. "+text);document.querySelector(".gta")?.focus();
@@ -1655,7 +1695,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
      setInput(previous=>appendSkillExample(previous,recipe.example));
      setSt(s=>({...s,composerMode:"build"}));closeSkills();
     }} close=${closeSkills}/>`}
-    ${slashOpts.length>0&&html`<${ComposerMenu} commands=${true}>${slashOpts.map(([k,ic,d])=>html`<button type="button" key=${k} onClick=${()=>{if(k==="/hat"){setInput("");setPipelineModal({tab:"repo",repo:st.gitContext?.repo||st.githubRepo||""});return}if(k==="/baglantilar"||k==="/masaustu"){setInput("");setPipelineModal({tab:"delivery",repo:st.gitContext?.repo||st.githubRepo||""});return}if(k==="/beceri"){setInput("");setSkillDialog(true);return}if(k==="/hafiza"||k==="/komut"){setInput("");setMemOpen(k==="/hafiza"?"memory":"cmds");return}if(k==="/vitrin"){setInput("");setAwardOpen(true);return}if(k==="/juri"){setInput("");runJury();return}setInput(k+" ");document.querySelector(".gta")?.focus()}}><${Icon} n=${ic} s=${15}/><b>${k}</b><span>${d}</span></button>`)}<//>`}
+    ${slashOpts.length>0&&html`<${ComposerMenu} commands=${true}>${slashOpts.map(([k,ic,d])=>html`<button type="button" key=${k} onClick=${()=>{if(k==="/dagitim"||k==="/plan.md"){setInput("");openDesk(k==="/dagitim"?"release":"doc");return}if(k==="/hat"){setInput("");setPipelineModal({tab:"repo",repo:st.gitContext?.repo||st.githubRepo||""});return}if(k==="/baglantilar"||k==="/masaustu"){setInput("");setPipelineModal({tab:"delivery",repo:st.gitContext?.repo||st.githubRepo||""});return}if(k==="/beceri"){setInput("");setSkillDialog(true);return}if(k==="/hafiza"||k==="/komut"){setInput("");setMemOpen(k==="/hafiza"?"memory":"cmds");return}if(k==="/vitrin"){setInput("");setAwardOpen(true);return}if(k==="/juri"){setInput("");runJury();return}setInput(k+" ");document.querySelector(".gta")?.focus()}}><${Icon} n=${ic} s=${15}/><b>${k}</b><span>${d}</span></button>`)}<//>`}
     <${AntigravityMentionMenu} input=${input} skillIndex=${skillIndex} onSelect=${(opt,act)=>{const next=window.GitmappAntigravityWorkbench.applyMentionSelection(input,act,opt);setInput(next);if(opt.action==="memory")setMemOpen("memory");if(opt.setKind){setPrefs(p=>({...p,kind:opt.setKind}));prefsRef.current={...prefsRef.current,kind:opt.setKind}}if(opt.skillId&&!projectSkills.includes(opt.skillId)&&projectSkills.length<6)changeSkill(opt.skillId);track("antigravity_mention",{category:"studio",query:opt.tag});requestAnimationFrame(()=>document.querySelector("textarea.gta")?.focus())}}/>
     <div class="gin prompt-editor" onPaste=${e=>{const f=[...(e.clipboardData&&e.clipboardData.files||[])];if(f.length){e.preventDefault();addFiles(f)}}}>
      ${hasInHead&&html`<div class="prompt-in-head">
@@ -2103,7 +2143,12 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   ${m.content&&html`<div class="ag-user-msg-actions"><button type="button" aria-label="İstemi kopyala" title="İstemi kopyala" onClick=${()=>{navigator.clipboard?.writeText?.(m.content).then(()=>toast("İstem kopyalandı")).catch(()=>{})}}><${Icon} n="copy" s=${13}/></button><button type="button" aria-label="İstemi düzenle" title="İstemi düzenle" onClick=${()=>{setInput(m.content);requestAnimationFrame(()=>document.querySelector("textarea.gta")?.focus())}}><${Icon} n="edit" s=${13}/></button></div>`}
  </article>`:m.tool?html`<article class="studio-response gm-tool-response" key=${m.id||i}><${ConversationTool} tool=${m.tool} auth=${auth} models=${models} health=${health} accountTools=${accountTools} openAuth=${openAuth} onDrive=${()=>setDriveOpen(true)}/></article>`:html`<article class="studio-response" key=${m.id||i}>
   ${m.log&&html`<${WorkLog} log=${m.log} labelSkill=${skillLabel} live=${(!!m.id&&streamClock.current?.id===m.id)?liveRef.current:""} flowId=${flowId(m)} chooseModel=${m===latestWork?()=>setPicker(curInfo?.family==="gpt"?"gpt":true):null} hasReply=${!!(m.content||m.research)} isOpen=${!!flowOpen[flowId(m)]} onToggle=${()=>toggleFlow(m)} retry=${!busy&&!todo?.running&&m===latestWork&&(m.log?.pending&&m.log.job||((!!m.id&&lastRetry.current?.id===m.id)&&lastRetry.current.run||m.retry&&(m.retry.text||m.retry.kind==="review")))?()=>retryMsg(m):null}/>`}
+  ${m.log?.document&&html`<button class="gm-doc-link" type="button" onClick=${()=>openDesk("doc",m.log.document.id===plan?.docId?null:m.log.document)}><${Icon} n="file" s=${16}/>${m.log.document.name||"PLAN.md"} · Aç ↗</button>`}
+  ${m.log&&["build","update","review"].includes(m.log.kind)&&html`<details class="gm-receipt"><summary>${m.log.running?"Önizlemeyi hazırlıyorum":m.err||m.log.rejected||m.log.stopped||m.log.pending?"İşlem tamamlanmadı":m.log.asked?"Yanıt gerekiyor":"İşlem kaydı"} · Teknik ayrıntılar</summary>
+    <p>${m.log.req?.target||"Proje"} · ${m.log.model||"Otomatik"} · ${m.log.secs||0} sn</p>
+    <p>${m.log.verification?.note||"Doğrulama sonucu gelmedi."} Mağaza yayını bu adımda yapılmaz.</p></details>`}
   ${m.content&&(()=>{const stale=m.err&&(m.log?(m.log.start<PAGE_T0-60000||m!==latestWork):true);const txt=m.err?String(m.content).replace(/[:\s]*\{"error"[\s\S]*$/,"").trim():m.content;
+   if(!m.err&&m.log?.document?.name&&txt.length>=800)return html`<p>${plainResult(txt)}…</p>`;
    const out=!m.err&&m.log&&m.log.out;
    if(m.log?.kind==="chat"&&!m.err)return html`<div class="studio-message-text"><${CopilotReply} text=${txt}/></div>`;
    if(out&&!m.err)return html`<${ReportText} text=${txt} compact=${!studioFailed(m.log)&&m.log.outcome!=="needs_attention"} verificationNote=${m.log.verification?.note} onRun=${busy||i!==st.msgs.findLastIndex(x=>x.role==="assistant"&&x.content&&!x.err)?null:t=>genRef.current&&genRef.current(t)} onNext=${busy?null:t=>{setInput(t);requestAnimationFrame(()=>document.querySelector("textarea.gta")?.focus())}}/>${outCard(i)}`;
@@ -2404,6 +2449,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
      ["branch","Dallar ve sürüm kontrolü",()=>setGitOpen(true),saving||!st.html,"git"],
      ["send","Yayınla",publish,saving||busy||!st.html||!!st.gitContext,"yayinla"],
      ["image","Görsel Atölyesi",()=>openImageWorkspace(),false,"image-workspace"],["sliders","Proje ayarları: şablon, eklentiler",()=>setTimeout(()=>{setSuMin(false);setPmOpen(true)}),false,"proj"],["branch","Dallar ve sürüm kontrolü",()=>setGitOpen(true),saving||!st.html,"dallar"],["save",st.gitContext?"Dala commit kaydet":"Şimdi kaydet",()=>save(),saving||busy||!st.html,"kaydet"],
+     ["rocket","Plan ve dağıtım",()=>openDesk("release"),false,"delivery"],
      ["github","Depo & Amaç Planlama",()=>setPipelineModal({tab:"repo",repo:st.gitContext?.repo||st.githubRepo||""}),false,"repo-pipeline"],["plug","Bağlantılar & Masaüstü",()=>setPipelineModal({tab:"delivery",repo:st.gitContext?.repo||st.githubRepo||""}),false,"delivery-hub"],["star","Ödüllü Web & Sunum",()=>setAwardOpen(true),false,"award-showcase"],["sparkles","Siteyi /jüri ile puanla",runJury,false,"run-jury"],["wrench","Araç takımı",()=>go("araclar"),false,"araclar"],
      ["list","Bu sohbetteki işler",()=>setFhOpen(true),!st.msgs.length,"conversation-tasks"],["gem","Kullanım",()=>dispatchEvent(new CustomEvent("gm:dock-panel",{detail:"kullanim"})),false,"usage"],["copy","Etkinlik",openActivity,false,"activity"],["more","Oturum işlemleri",()=>dispatchEvent(new CustomEvent("gm:dock-panel",{detail:"more"})),false,"session-actions"],
      ["list","Arka plan görevleri",tasksOpen,false,"tasks"],["undo","Önceki sürüme dön",undo,!versions.length||busy,"t-undo"],
@@ -2457,6 +2503,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
       ${outputTab==="web"&&html`<button type="button" role="tab" id="studio-tab-web" aria-label="Canlı Web Gezgini" title="Canlı Web Gezgini ve Sihirli Yakala" aria-selected=${outputTab==="web"} aria-controls="studio-web-output" onClick=${openWebReference}><${Icon} n="globe" s=${18}/><span class="tab-l">Web</span></button>`}
       ${outputTab==="design"&&html`<button type="button" role="tab" id="studio-tab-design" aria-label="Tasarımı düzenle" title="Tasarım Alanı" aria-selected=${outputTab==="design"} aria-controls="studio-design-output" onClick=${openDesign}><${Icon} n="studioDesign" s=${18}/><span class="tab-l">Düzenle</span></button>`}
       <button type="button" role="tab" id="studio-tab-code" aria-label="Kod ve Dosyalar" title="Kod, Klasörler ve Değişiklikler" aria-selected=${outputTab==="code"||outputTab==="diff"} aria-controls="studio-output" onClick=${()=>revealOutput("code")}><${Icon} n="studioCode" s=${18}/><span class="tab-l">Kod</span></button>
+      ${outputTab==="desk"&&html`<button type="button" role="tab" id="studio-tab-desk" aria-label="Plan ve dağıtım" aria-selected="true" aria-controls="studio-desk" onClick=${()=>openDesk("release")}><${Icon} n="rocket" s=${17}/></button>`}
       ${outputTab==="server"&&html`<button type="button" role="tab" id="studio-tab-server" aria-label="Sunucu" title="Sunucu, Hostinger ve Mail Yönetimi" aria-selected="true" aria-controls="studio-server-output" onClick=${()=>openServerWorkspace(serverSubTab)}><${Icon} n="server" s=${18}/><span class="tab-l">Sunucu</span></button>`}
       ${outputTab==="image"&&html`<button type="button" role="tab" id="studio-tab-image" aria-label="Görsel Atölyesi" title="Görsel Atölyesi" aria-selected="true" aria-controls="studio-image-output" onClick=${()=>openImageWorkspace()}><${Icon} n="studioImage" s=${18}/><span class="tab-l">Görsel</span></button>`}
       ${outputTab==="form"&&html`<button type="button" role="tab" id="studio-tab-form" aria-label="Formlar" title="Formlar" aria-selected="true" aria-controls="studio-form-output" onClick=${()=>revealOutput("form")}><${Icon} n="layout" s=${18}/><span class="tab-l">Formlar</span></button>`}
@@ -2467,6 +2514,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
       <div class=${phone?"studio-phone-more":"studio-more-views"}><${ComposerActions} top=${true} icon="more" label="Diğer görünümler ve araçlar" actions=${[
        ["pen","Tasarımı düzenle",openDesign,false,outputTab==="design"],
        ["globe","Web sayfası aç",openWebReference,false,outputTab==="web"],
+       ["rocket","Plan ve dağıtım",()=>openDesk("release"),false,outputTab==="desk"],
        ["server","Sunucu & Hosting",()=>openServerWorkspace("hosting"),false,outputTab==="server"&&serverSubTab!=="mail"],
        ["mail","Sunucu Mail Ayarları",()=>openServerWorkspace("mail"),false,outputTab==="server"&&serverSubTab==="mail"],
        ["studioImage","Görsel Atölyesi",()=>openImageWorkspace(),false,outputTab==="image"],
@@ -2607,6 +2655,13 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
     ${stagePend&&!code&&html`<div class="stg-bar" role="dialog" aria-label="Görsel yerleştirme"><img src=${stagePend.item.thumb||stagePend.item.url} alt=""/><span><b>Görsel yerleştirildi</b><small>→ ${stagePend.target.alt||"<"+stagePend.target.tag+">"} · sahnede böyle görünecek</small></span><button type="button" class="btn s" onClick=${confirmStage}>Onayla</button><button type="button" class="btn g s" onClick=${undoStage}>Geri al</button></div>`}
     ${placeSel&&!code&&html`<div class="stg-hint"><${Icon} n="pointer" s=${14}/><span>Görseli koymak istediğin öğeye önizlemede dokun</span><button type="button" class="ib sm" aria-label="Vazgeç" onClick=${()=>setPlaceSel(null)}><${Icon} n="x" s=${12}/></button></div>`}
    </div></section>`})()}
+<section class="gm-desk-slot" id="studio-desk" role="tabpanel" aria-label="Plan ve dağıtım" hidden=${!paneOpen||outputTab!=="desk"}>
+ ${paneOpen&&outputTab==="desk"&&html`<${DeliveryDesk} key=${editKey+":"+doc?.id} section=${deskSection} choose=${section=>openDesk(section,desk.key===editKey?desk.doc:null)} doc=${doc} docKey=${"gm:doc:"+JSON.stringify([account,doc?.id||editKey])}
+   policy=${executionPolicy} changePolicy=${value=>{setExecutionPolicy(value);LS.set("gm:executionPolicy",value)}}
+   plan=${plan} approve=${()=>approvePlan()} chat=${deskChat} auth=${auth} openAuth=${openAuth} st=${st} source=${resolve(st.html)}
+   connect=${openStudioConnections} git=${()=>st.appId?setGitOpen("github"):save()} host=${()=>openServerWorkspace("hosting")} publish=${publish}
+   check=${()=>{revealOutput("preview");review()}} busy=${busy||saving||!!todo?.running} toast=${toast} record=${message=>designMessage("assistant",message)}/>`}
+</section>
 <div class="studio-server-slot" id="studio-server-output" role="tabpanel" aria-labelledby="studio-tab-server" hidden=${!paneOpen||outputTab!=="server"}>
   ${paneOpen&&outputTab==="server"&&html`<${ServerWorkspace}
    auth=${auth}

@@ -147,7 +147,7 @@
 <script src="spectrum/connect-pane.js?v=8.0.0"></script>
 <script src="spectrum/work-panel.js?v=6.109.0"></script>
 <script src="spectrum/studio-web-intent.js?v=8.3.2"></script>
-<script src="spectrum/right-web-panel.js?v=8.12.0"></script>
+<script src="spectrum/right-web-panel.js?v=8.16.0"></script>
 <script src="spectrum/workspace-context-bar.js?v=6.85.0"></script>
 <script src="spectrum/studio-controls.js?v=8.5.1"></script>
 <script src="spectrum/night-stage.js?v=8.4.0"></script>
@@ -185,7 +185,9 @@
 <script src="spectrum/editions.js?v=8.5.0"></script>
 <script src="spectrum/commerce-tools.js?v=8.6.0"></script>
 <script src="spectrum/style-packs.js?v=8.9.0"></script>
-<script src="spectrum/studio-seven.js?v=8.9.0"></script>
+<link rel="stylesheet" href="spectrum/studio-delivery.css?v=8.16.0">
+<script src="spectrum/studio-arcade.js?v=8.16.0"></script>
+<script src="spectrum/studio-seven.js?v=8.16.0"></script>
 <script src="spectrum/home-3d.js?v=8.4.0"></script>
 <script src="spectrum/google-workspace.js?v=7.9.0"></script>
 <script src="spectrum/mail-inbox.js?v=7.9.0"></script>
@@ -250,8 +252,9 @@ const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:pro
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="8.15.0";
+const VERSION="8.16.0";
 const CHANGELOG=[
+ {v:"8.16.0",date:"2026-12-15",items:["Keşfet’te dört özgün oyunu dene ve kendi projen olarak geliştir.","Stüdyo’da planı ve uzun yanıtları yan panelde incele, not ekle ve Markdown olarak indir.","Dağıtım alanından hesapları bağla, web ve mobil kaynak paketini indir, GitHub taslak PR’ı aç ve testleri takip et."]},
  {v:"8.15.0",date:"2026-12-15",items:["Oti ve kişisel asistanların sohbet düzeni birleşti. Mesaj kutusu yazdıkça büyüyor. Oti’de Akış ile proje adımlarını sohbetten ayrılmadan görebilirsin.","Asistanının karşılama metnini, kısayollarını ve renklerini telefon önizlemesinde dene. Son mesajların telefonunda da görünür.","Kişisel asistanında ses üretilemezse yanıtı sohbette okuyabilirsin."]},
  {v:"8.14.0",date:"2026-12-15",items:["Oti’de Akış düğmesiyle sohbetten çıkmadan Stüdyo adımlarını izle.","Oti’yi küçülttüğünde görüşme devam eder. Bitirmek için kırmızı telefon düğmesini kullan.","Sohbet ve Stüdyo için ChatGPT menüsünden otomatik seçim veya belirli bir GPT modeli kullan.","Kredi bittiğinde çalışmandan çıkmadan tek seferlik paket seç."]},
  {v:"8.12.1",date:"2026-12-15",items:["Tanıtım turunda asistanın adı Oti olarak güncellendi. Giriş ekranından ve sayfa başlığından eski sürüm numaraları kaldırıldı."]},
@@ -1703,7 +1706,8 @@ function deployProfile(repo,pkg){
 </script>
 <script src="spectrum/seven-workspace.js?v=8.14.0"></script>
 <script src="spectrum/seven-tools.js?v=8.14.0"></script>
-<script src="spectrum/seven-studio.js?v=8.15.0"></script>
+<script src="spectrum/studio-delivery.js?v=8.16.0"></script>
+<script src="spectrum/seven-studio.js?v=8.16.0"></script>
 <script src="spectrum/seven-catalog.js?v=8.6.2"></script>
 <script src="spectrum/seven-pages.js?v=8.14.0"></script>
 <script>
