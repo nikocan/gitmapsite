@@ -173,7 +173,9 @@ test("Studio 7 responsive gallery and project handoff",{skip:!chrome&&!process.e
   assert.equal(await js("document.querySelectorAll('.studio-context-bar [aria-label^=Yakınlaştırma]').length"),0);
   // Keep the real split-pane geometry under CI, including the sidebar and a selected body.
   assert.equal(await js("document.querySelectorAll('.stage-tools .stage-devices button').length"),4);
-  await js("document.querySelector('#studio-tab-design').click()");
+  await js("document.querySelector('.studio-workspace-actions summary').click()");
+  await until("document.querySelector('.studio-workspace-actions details[open] button')");
+  await js("[...document.querySelectorAll('.studio-workspace-actions details[open] button')].find(b=>b.textContent.includes('Tasarımı düzenle')).click()");
   await until("document.querySelector('.ds-viewport iframe')?.contentWindow && document.querySelector('.ds-board')?.clientWidth>0");
   await js("document.querySelector('[aria-controls=scene-inspector]').click()");
   await until("document.querySelector('.ds-work.inspector-on')");
@@ -200,10 +202,10 @@ test("Studio 7 responsive gallery and project handoff",{skip:!chrome&&!process.e
   // The landing page can return before Studio initializes a project.
   await call("Page.navigate",{url:"http://127.0.0.1:"+web.address().port+"/?tabs="+width+"#ana"});
   await until("location.search==='?tabs="+width+"' && document.querySelector('.sv-next')");
-  for(const [title,screen] of [["Sohbet","chat"],["Tasarım","studio"],["Geliştir","studio"],["Tasarım","studio"]]){
+  for(const [title,screen] of [["Sohbet","chat"],["Geliştir","studio"],["Sohbet","chat"],["Geliştir","studio"]]){
    await js(`[...document.querySelectorAll('.gm-top-tab')].find(b=>b.textContent.trim()===${JSON.stringify(title)}).click()`);
    await until(`document.querySelector('.app')?.dataset.screen==='${screen}' && document.querySelector('.gm-top-tab.is-active')?.textContent.trim()===${JSON.stringify(title)}`);
-   if(title==="Tasarım")await until("document.querySelector('.spectrum-studio[data-view=design].workspace-open')");
+   assert.equal(await js("document.querySelectorAll('.gm-top-tab').length"),2);
    await wait(100);
    assert.deepEqual(errors,[]);
   }
@@ -212,6 +214,8 @@ test("Studio 7 responsive gallery and project handoff",{skip:!chrome&&!process.e
   await js("document.querySelector('.gm-live-trigger').click()");
   const voiceHistory="document.querySelector('.gm-dot-msg.assistant[data-channel=voice]')?.textContent.includes('Kaydedilmiş sesli asistan yanıtım.')";
   await until(voiceHistory);
+  assert.equal(await js("document.querySelector('.gm-dot-title-row h2').textContent"), "Oti");
+  assert.equal(await js("document.querySelectorAll('.gm-dot-voice-options,.gm-dot-composer-orb').length"),0);
   assert.equal(await js("document.querySelector('.gm-dot-msg.assistant[data-channel=voice]').dataset.live"),"false");
   assert.equal(await js("document.querySelectorAll('.gm-dot-msg.assistant[data-channel=voice] .night-voice').length"),1);
   assert.equal(await js("document.querySelectorAll('.gm-dot-msg.user[data-channel=voice]').length"),1);
@@ -238,11 +242,15 @@ test("Studio 7 responsive gallery and project handoff",{skip:!chrome&&!process.e
   assert.ok(await js(`(()=>{
     const panel=document.querySelector('.gm-dot'),canvas=panel.querySelector('.gm-dot-canvas-pane');
     const a=canvas.getBoundingClientRect(),b=panel.querySelector('.gm-dot-chat-col').getBoundingClientRect();
-    return a.width>160 && a.right<=innerWidth+1 && (b.width===0 || b.right<=a.left+1) && panel.scrollWidth<=panel.clientWidth+1;
+    return a.width>Math.min(innerWidth*.8,720) && a.right<=innerWidth+1 && b.width===0 && panel.scrollWidth<=panel.clientWidth+1;
   })()`),"canvas and chat at "+width);
   assert.equal(await js("document.querySelector('main').inert && document.querySelector('.gm-dot').ariaModal==='true'"),true);
-  await js("document.querySelector('.gm-dot-canvas-tab:nth-child(2)').click()");
+  assert.equal(await js("document.querySelectorAll('.gm-dot-preview-frame,.gm-dot-variant-card,.gm-dot-canvas-tab').length"),0);
+  await js("var picker=document.querySelector('.gm-dot-canvas-nav select');picker.value='web';picker.dispatchEvent(new Event('change',{bubbles:true}))");
   await until("document.querySelector('.gm-dot-canvas-scroll input[type=search],.gm-dot-canvas-scroll input[aria-label*=canlı]')");
+  await js("document.querySelector('.oti-back').click()");
+  await until("!document.querySelector('.gm-dot-canvas-pane') && document.querySelector('.gm-dot-chat-col')?.clientWidth>200");
+  await until(voiceHistory);
   assert.equal(await js("window.GitmappNight.navigate('magaza')"),true);
   await until("document.querySelector('.app[data-screen=magaza] .night-deck') && !document.querySelector('.gm-dot')");
   assert.deepEqual(errors,[]);

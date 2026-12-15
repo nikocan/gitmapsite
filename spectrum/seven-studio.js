@@ -293,7 +293,12 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   else if(next==="code"){if(st.html)revealOutput("code");else returnToChat();}
   return true;
  }
- useEffect(()=>{if(modeRequest)selectWorkspaceMode(modeRequest.mode)},[modeRequest?.id]);
+ useEffect(()=>{
+  if(!modeRequest)return;
+  // The top-level Develop entry resumes the conversation. Only explicit code actions open the editor.
+  if(modeRequest.mode==="code"&&modeRequest.conversation)returnToChat();
+  else selectWorkspaceMode(modeRequest.mode);
+ },[modeRequest?.id]);
  function returnToChat(){setCanvasFullscreen(false);setWorkspaceOpen(false);setOutputOpen(false);setSceneSmall(true);setFullScreen(false);setFocusChatOpen(false);setFocusUnread(false);requestAnimationFrame(()=>document.querySelector(phone?".ag-right-trigger":"textarea.gta")?.focus({preventScroll:true}));}
  function resumeOutput(){setOutputTab("preview");setCode(false);setCompare(false);showWorkspace();setFullScreen(matchMedia("(max-width:820px)").matches);setFocusChatOpen(false);requestAnimationFrame(()=>document.getElementById("studio-output")?.focus({preventScroll:true}));}
  function openActivity(){setOutputTab("activity");showWorkspace();}
@@ -2045,7 +2050,13 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
  }
  const outCard=i=>{
   if(!st.html||i!==st.msgs.findLastIndex(x=>x.role==="assistant"&&x.log?.out))return null;
-  return html`<div class="studio-result-actions" role="group" aria-label="Çıktıyı aç"><button type="button" onClick=${()=>revealOutput("preview")}>Önizleme</button><button type="button" onClick=${openDesign}>Tasarım</button><button type="button" onClick=${()=>revealOutput("code")}>Kod</button><button type="button" disabled=${busy||saving} onClick=${()=>save()}>Kaydet</button><button type="button" onClick=${shareStudioOutput}>Paylaş</button></div>`;
+  return html`<div class="oti-output" role="group" aria-label="Proje çıktısı">
+   <button type="button" class="oti-open" onClick=${()=>revealOutput("preview")}><${Icon} n="studioPreview" s=${21}/><span><strong>${st.title||"Proje çıktısı"}</strong><small>Önizlemeyi aç</small></span></button>
+   <button type="button" class="oti-code" onClick=${()=>revealOutput("code")}><${Icon} n="code" s=${17}/> Kod</button>
+   <${ComposerActions} label="Çıktı işlemleri" actions=${[
+     ["pen","Düzenle",openDesign],["save","Kaydet",()=>save(),busy||saving],["send","Paylaş",shareStudioOutput]
+   ]}/>
+  </div>`;
  };
  // v5.64 — telefonda: üretim sürerken ekran açık kalır; bitince titreşim, arka plandaysa bildirim ve rozet
  const busySeen=useRef(false);
@@ -2095,7 +2106,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
     ${auth.user?.akis&&!m.log?.stopped&&html`<button type="button" class="btn g s" onClick=${()=>{
      window.__cpPending={text:"Git8: Bu projede aşağıdaki geliştirme hatasını aldım. Nedeni ve deneyebileceğim ilk adım nedir?\n"+txt.slice(0,700)};
      dispatchEvent(new Event("gm:cp-open"));dispatchEvent(new Event("gm:cp-pending"));
-    }}>Hatayı Asistan ile incele</button>`}</div>`:html`<${ReportText} text=${txt} onRun=${busy||i!==st.msgs.findLastIndex(x=>x.role==="assistant"&&x.content&&!x.err)?null:t=>genRef.current&&genRef.current(t)} onNext=${busy?null:t=>{setInput(t);requestAnimationFrame(()=>document.querySelector("textarea.gta")?.focus())}}/>`})()}
+    }}>Hatayı Oti ile incele</button>`}</div>`:html`<${ReportText} text=${txt} onRun=${busy||i!==st.msgs.findLastIndex(x=>x.role==="assistant"&&x.content&&!x.err)?null:t=>genRef.current&&genRef.current(t)} onNext=${busy?null:t=>{setInput(t);requestAnimationFrame(()=>document.querySelector("textarea.gta")?.focus())}}/>`})()}
   ${m.research&&html`<${ResearchSources} result=${m.research} saved=${flowSources} onSave=${saveSource}/>`}
   ${!m.err&&m.log?.res?.supervisor&&html`<details class="gm-flow-guide"><summary>Tasarım değerlendirmesi</summary><${SupervisorScorecard} report=${m.log.res.supervisor} onFix=${busy?null:t=>{setInput(t);requestAnimationFrame(()=>document.querySelector("textarea.gta")?.focus())}}/></details>`}
   ${!m.err&&(m.jury||m.log?.res?.supervisor?.jury)&&html`<details class="gm-flow-guide"><summary>Görsel kalite puanı</summary><${AwwwardsJuryCard} jury=${m.jury||m.log.res.supervisor.jury} onApplyMove=${busy?null:t=>{setInput(t);requestAnimationFrame(()=>document.querySelector("textarea.gta")?.focus())}}/></details>`}
@@ -2263,22 +2274,18 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   };
   return html`<div class="gm-ws-empty-stage" aria-label="Hızlı başlangıç ve proje akışı">
    ${!compact&&html`<div class="gm-ws-empty-head">
-    <h2>${chatMode?"Ne konuşalım?":modeRequest?.mode==="design"?"Ne tasarlayalım?":"Birlikte ne üretelim?"}</h2>
-    <p>Hedefini seç veya aşağıya yaz; sohbet, Dot ve canlı önizleme aynı çalışma alanında çakışmadan ilerler.</p>
+    <h2>${chatMode?"Ne konuşalım?":modeRequest?.mode==="design"?"Ne tasarlayalım?":"Ne geliştirelim?"}</h2>
    </div>`}
-   <div class="gm-ws-steps-bar" aria-label="Proje yaşam döngüsü">
-    <span class="is-current">1. Fikir</span><span>2. Üretim</span><span>3. Önizle</span><span>4. Kontrol</span><span>5. Yayın</span>
-   </div>
    <div class="gm-ws-goal-grid" role="group" aria-label="Proje türü seçimi">
     ${goals.map(([k,ic,title,desc])=>html`<button type="button" key=${k} class="gm-ws-goal-card" aria-pressed=${activeKind===k?"true":"false"} onClick=${()=>pickGoal(k)}>
      <strong><${Icon} n=${ic} s=${15}/>${title}</strong>
-     <small>${desc}</small>
+
     </button>`)}
    </div>
    <div class="gm-ws-starters" role="group" aria-label="Hızlı başlangıç örnekleri">
     ${starters.map(([ic,lbl,promptText])=>html`<button type="button" key=${lbl} class="gm-ws-starter-btn" onClick=${()=>pickStarter(promptText)}><${Icon} n=${ic} s=${13}/><span>${lbl}</span></button>`)}
    </div>
-   ${framelessStarters.length>0&&html`<div class="gm-frameless-starters" role="group" aria-label="Çerçevesiz premium başlangıç şablonları">
+   ${!paneOpen&&framelessStarters.length>0&&html`<div class="gm-frameless-starters" role="group" aria-label="Çerçevesiz premium başlangıç şablonları">
     ${framelessStarters.map(tpl=>html`<button type="button" key=${tpl.id} class="gm-fs-card" aria-label=${tpl.title+" · "+tpl.fontPair} onClick=${()=>pickFrameless(tpl)}>
      <span class="gm-fs-eyebrow">${tpl.eyebrow}</span>
      <span class="gm-fs-title">${tpl.title}</span>
@@ -2370,8 +2377,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
    </div>
    ${proposedTitle.current&&proposedTitle.current!==st.title&&!busy&&html`<button class="chip wh-sug" title="Üretilen başlığı kullan" onClick=${()=>setSt(x=>({...x,title:proposedTitle.current}))}>${proposedTitle.current}</button>`}
    <span class="wh-sp" aria-hidden="true"></span>
-   <${TasksChip}/>
-   <button class="btn g s wh-branch" disabled=${saving||!st.html} onClick=${()=>setGitOpen(true)} title="Dallar ve sürüm kontrolü" aria-label=${"Dallar: "+(st.gitContext?.name||"main")}><${Icon} n="branch" s=${15}/><span>${st.gitContext?.name||"Dallar"}</span></button>
+
    <span class="wh-anchors">
    <span style=${{position:"relative"}}><button class=${"ib ws-chats"+(chatList.length?" has":"")} aria-haspopup="menu" aria-expanded=${ccMenu==="chats"} onClick=${()=>setCcMenu(ccMenu==="chats"?null:"chats")} title="Bu projedeki sohbetler" aria-label="Sohbetler"><${EcosystemIcon} name="chats" s=${18}/>${chatList.length>0&&html`<b>${chatList.length+1}</b>`}</button>${ccMenu==="chats"&&html`<div class="histm glass chatm" role="menu" onMouseLeave=${()=>setCcMenu(null)}><b>Bu projedeki sohbetler</b>
     <button type="button" role="menuitem" class="on" onClick=${()=>setCcMenu(null)}><span class="hist-n"><${EcosystemIcon} name="chats" s=${14}/></span><span>${chatTitle(st.msgs)}<small>Açık sohbet · ${userTurns} mesaj</small></span></button>
@@ -2381,7 +2387,10 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
    <span class="ccw rdr-w">${(()=>{const n=radarScan().items.filter(i=>i.lv>=2).length;return html`<button class=${"ib"+(ccMenu==="radar"||sessOpen?" on":"")} aria-haspopup="menu" aria-expanded=${ccMenu==="radar"} onClick=${()=>setCcMenu(m=>m==="radar"?null:"radar")} title="Radar: değişiklikler, çıktılar, kaynaklar ve bekleyen işler"><${Icon} n="list" s=${16}/>${n>0&&html`<i class="rdr-badge">${n}</i>`}</button>`})()}${ccMenu==="radar"&&radarPop()}${ccMenu==="sp-br"&&!sessOpen&&html`<${BranchMenu} appId=${st.appId} source=${vcSource} setSource=${setVcSource} active=${st.gitContext} content=${resolve(st.html)} auth=${auth} openAuth=${openAuth} toast=${toast} close=${()=>setCcMenu(null)} saveProject=${save} onWork=${workOnBranch} onDetach=${detachBranch} openPanel=${()=>{setCcMenu(null);setGitOpen(vcSource==="github"?"github":true)}}/>`}</span>
    </span>
    <${ComposerActions} label="Proje işlemleri" top=${true} actions=${[
-     ...(phone?[["send","Yayınla",publish,saving||busy||!st.html||!!st.gitContext,"yayinla"]]:[]),
+     ["eye","Önizleme",()=>revealOutput("preview"),!st.html,"preview"],
+     ["pen","Tasarımı düzenle",openDesign,false,"design"],
+     ["branch","Dallar ve sürüm kontrolü",()=>setGitOpen(true),saving||!st.html,"git"],
+     ["send","Yayınla",publish,saving||busy||!st.html||!!st.gitContext,"yayinla"],
      ["image","Görsel Atölyesi",()=>openImageWorkspace(),false,"image-workspace"],["sliders","Proje ayarları: şablon, eklentiler",()=>setTimeout(()=>{setSuMin(false);setPmOpen(true)}),false,"proj"],["branch","Dallar ve sürüm kontrolü",()=>setGitOpen(true),saving||!st.html,"dallar"],["save",st.gitContext?"Dala commit kaydet":"Şimdi kaydet",()=>save(),saving||busy||!st.html,"kaydet"],
      ["github","Depo & Amaç Planlama",()=>setPipelineModal({tab:"repo",repo:st.gitContext?.repo||st.githubRepo||""}),false,"repo-pipeline"],["plug","Bağlantılar & Masaüstü",()=>setPipelineModal({tab:"delivery",repo:st.gitContext?.repo||st.githubRepo||""}),false,"delivery-hub"],["star","Ödüllü Web & Sunum",()=>setAwardOpen(true),false,"award-showcase"],["sparkles","Siteyi /jüri ile puanla",runJury,false,"run-jury"],["wrench","Araç takımı",()=>go("araclar"),false,"araclar"],
      ["list","Bu sohbetteki işler",()=>setFhOpen(true),!st.msgs.length,"conversation-tasks"],["gem","Kullanım",()=>dispatchEvent(new CustomEvent("gm:dock-panel",{detail:"kullanim"})),false,"usage"],["copy","Etkinlik",openActivity,false,"activity"],["more","Oturum işlemleri",()=>dispatchEvent(new CustomEvent("gm:dock-panel",{detail:"more"})),false,"session-actions"],
@@ -2392,7 +2401,6 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
      ...FLOW_MODES.map(([k,l])=>["list","Akış: "+l+((GS.flow||"normal")===k?" ✓":""),()=>gsSet({flow:k}),false,"fl-"+k])
     ].map(([icon,label,action,disabled])=>[icon,label,()=>{setCcMenu(null);action()},disabled])}/>
    <span class="pm-w wh-pmw">${pmOpen&&html`<div class="pm-pop" role="dialog" aria-label="Proje ayarları">${setupBar(true)}</div>`}</span>
-   <button class="btn s wh-pub" disabled=${saving||busy||!st.html||!!st.gitContext} title=${st.gitContext?"Yayınlamak için çalışmayı önce proje taslağına aktar":"Yayın ayarlarını aç"} onClick=${publish} aria-label="Yayınla (Publish)"><${EcosystemIcon} name="publish" s=${15}/><span>Yayınla</span></button>
   <//>
   <div ref=${measureLayout} style=${{"--studio-pane-width":paneValue+"%"}} class=${"ws-grid studio-grid studio-inline"+(paneOpen?" with-output":"")+(busy||todo||plan||st.msgs.at(-1)?.tool?" with-task":"")+(sessOpen?" sp-on":"")}>
    <div class="ws-chat" onKeyDown=${e=>{if(focused&&focusChatOpen&&e.key==="Escape"){e.preventDefault();e.stopPropagation();setFocusChatOpen(false);document.getElementById("focus-history-toggle")?.focus()}}}>
@@ -2434,9 +2442,9 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
       tabs[next].focus();
      }}>
       <button type="button" role="tab" id="studio-tab-preview" aria-label="Önizleme" title="Önizleme (Sayfa ve Görseller)" aria-selected=${outputTab==="preview"} aria-controls="studio-output" onClick=${()=>revealOutput("preview")}><${Icon} n="studioPreview" s=${18}/><span class="tab-l">Önizleme</span></button>
-      <button type="button" role="tab" id="studio-tab-web" aria-label="Canlı Web Gezgini" title="Canlı Web Gezgini ve Sihirli Yakala" aria-selected=${outputTab==="web"} aria-controls="studio-web-output" onClick=${openWebReference}><${Icon} n="globe" s=${18}/><span class="tab-l">Web</span></button>
-      <button type="button" role="tab" id="studio-tab-design" aria-label="Tasarımı düzenle" title="Tasarım Alanı" aria-selected=${outputTab==="design"} aria-controls="studio-design-output" onClick=${openDesign}><${Icon} n="studioDesign" s=${18}/><span class="tab-l">Düzenle</span></button>
-      <button type="button" role="tab" id="studio-tab-code" aria-label="Kod ve Dosyalar" title="Kod, Klasörler ve Değişiklikler" aria-selected=${outputTab==="code"||outputTab==="diff"} aria-controls="studio-output" onClick=${()=>revealOutput("code")}><${Icon} n="studioCode" s=${18}/><span class="tab-l">Kod ve PR</span></button>
+      ${outputTab==="web"&&html`<button type="button" role="tab" id="studio-tab-web" aria-label="Canlı Web Gezgini" title="Canlı Web Gezgini ve Sihirli Yakala" aria-selected=${outputTab==="web"} aria-controls="studio-web-output" onClick=${openWebReference}><${Icon} n="globe" s=${18}/><span class="tab-l">Web</span></button>`}
+      ${outputTab==="design"&&html`<button type="button" role="tab" id="studio-tab-design" aria-label="Tasarımı düzenle" title="Tasarım Alanı" aria-selected=${outputTab==="design"} aria-controls="studio-design-output" onClick=${openDesign}><${Icon} n="studioDesign" s=${18}/><span class="tab-l">Düzenle</span></button>`}
+      <button type="button" role="tab" id="studio-tab-code" aria-label="Kod ve Dosyalar" title="Kod, Klasörler ve Değişiklikler" aria-selected=${outputTab==="code"||outputTab==="diff"} aria-controls="studio-output" onClick=${()=>revealOutput("code")}><${Icon} n="studioCode" s=${18}/><span class="tab-l">Kod</span></button>
       ${outputTab==="server"&&html`<button type="button" role="tab" id="studio-tab-server" aria-label="Sunucu" title="Sunucu, Hostinger ve Mail Yönetimi" aria-selected="true" aria-controls="studio-server-output" onClick=${()=>openServerWorkspace(serverSubTab)}><${Icon} n="server" s=${18}/><span class="tab-l">Sunucu</span></button>`}
       ${outputTab==="image"&&html`<button type="button" role="tab" id="studio-tab-image" aria-label="Görsel Atölyesi" title="Görsel Atölyesi" aria-selected="true" aria-controls="studio-image-output" onClick=${()=>openImageWorkspace()}><${Icon} n="studioImage" s=${18}/><span class="tab-l">Görsel</span></button>`}
       ${outputTab==="form"&&html`<button type="button" role="tab" id="studio-tab-form" aria-label="Formlar" title="Formlar" aria-selected="true" aria-controls="studio-form-output" onClick=${()=>revealOutput("form")}><${Icon} n="layout" s=${18}/><span class="tab-l">Formlar</span></button>`}
@@ -2444,7 +2452,9 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
       ${(outputTab==="tools"||outputTab==="canva")&&html`<button type="button" role="tab" id="studio-tab-tools" aria-label="Araçlar" title="Araçlar" aria-selected="true" aria-controls="studio-tools-output" onClick=${()=>openBag(false,false)}><${Icon} n="box" s=${18}/><span class="tab-l">Araçlar</span></button>`}
      </nav>
      <div class="studio-workspace-actions" role="group" aria-label="Tuval ve panel görünümü">
-      <div class=${phone?"studio-phone-more":"studio-more-views"}><${ComposerActions} top=${true} icon="box" label="Diğer görünümler ve araçlar" actions=${[
+      <div class=${phone?"studio-phone-more":"studio-more-views"}><${ComposerActions} top=${true} icon="more" label="Diğer görünümler ve araçlar" actions=${[
+       ["pen","Tasarımı düzenle",openDesign,false,outputTab==="design"],
+       ["globe","Web sayfası aç",openWebReference,false,outputTab==="web"],
        ["server","Sunucu & Hosting",()=>openServerWorkspace("hosting"),false,outputTab==="server"&&serverSubTab!=="mail"],
        ["mail","Sunucu Mail Ayarları",()=>openServerWorkspace("mail"),false,outputTab==="server"&&serverSubTab==="mail"],
        ["studioImage","Görsel Atölyesi",()=>openImageWorkspace(),false,outputTab==="image"],
@@ -2543,12 +2553,12 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
     ${showLiveInPreview&&html`<${LiveBuild} code=${live} stage=${stage} phase="Sayfa canlı hazırlanıyor…" resolve=${resolve} base="" baseDoc=""/>`}
     <div class="studio-preview-view" hidden=${code||showMediaInPreview||showLiveInPreview||!st.html}>${st.html&&html`<${StudioPreviewHost} key=${scope} visible=${paneOpen&&outputTab==="preview"&&!showMediaInPreview}>${frameEl(stage,true)}</${StudioPreviewHost}>`}</div>
     ${!code&&!showMediaInPreview&&!showLiveInPreview&&!st.html&&html`<div class="studio-empty-stage"><div class="studio-empty-card">
-     <h3>Önizleme Alanı Hazır</h3>
-     <p>Hazırlanan web sayfası, uygulama veya görsel otomatik olarak burada açılır. Hemen bir web sayfası açıp Sihirli Yakala ile içeri alabilir veya hazır şablon seçebilirsin.</p>
+     <h3>Önizleme</h3>
+     <p>İlk çıktı hazır olduğunda burada görünecek.</p>
      <div class="studio-empty-actions">
-      <button type="button" class="btn s" onClick=${openWebReference}><${Icon} n="globe" s=${15}/><span>Web Sayfası Aç</span></button>
-      <button type="button" class="btn g s" onClick=${()=>setGallery(true)}><${Icon} n="palette" s=${15}/><span>Hazır Şablon Seç</span></button>
-      <button type="button" class="btn g s" onClick=${()=>setMediaOpen({provider:"higgsfield",mediaType:"image",prompt:""})}><${Icon} n="image" s=${15}/><span>Görsel Üret</span></button>
+      <button type="button" class="btn s" onClick=${openWebReference}><${Icon} n="globe" s=${15}/><span>Web sayfası aç</span></button>
+      <button type="button" class="btn g s" onClick=${()=>setGallery(true)}><${Icon} n="palette" s=${15}/><span>Şablon seç</span></button>
+      <button type="button" class="btn g s" onClick=${()=>setMediaOpen({provider:"higgsfield",mediaType:"image",prompt:""})}><${Icon} n="image" s=${15}/><span>Görsel üret</span></button>
      </div>
     </div></div>`}
     ${previewElementTools.selection&&!showMediaInPreview&&html`<${ElementToolsPanel} key=${JSON.stringify(previewElementTools.selection.target.path)} frame=${frameRef} tools=${previewElementTools}
@@ -2626,8 +2636,8 @@ ${designOpen&&html`<div class="studio-canvas-slot" id="studio-design-output" tab
      <h3>Tasarım Alanı</h3>
      <p>Düzenlemek için Canlı Web’den bir sayfayı Sihirli Yakala ile içeri al, hazır bir şablon seç ya da soldan yeni tasarım üret. Sayfanın en altındaki altbilgiye kadar tüm bölümleri aynı tasarım üzerinde düzenleyebilirsin.</p>
      <div class="studio-empty-actions">
-      <button type="button" class="btn s" onClick=${openWebReference}><${Icon} n="sparkles" s=${15}/><span>Web Sayfası Aç & Yakala</span></button>
-      <button type="button" class="btn g s" onClick=${()=>setGallery(true)}><${Icon} n="palette" s=${15}/><span>Hazır Şablon Seç</span></button>
+      <button type="button" class="btn s" onClick=${openWebReference}><${Icon} n="sparkles" s=${15}/><span>Web sayfası aç & Yakala</span></button>
+      <button type="button" class="btn g s" onClick=${()=>setGallery(true)}><${Icon} n="palette" s=${15}/><span>Şablon seç</span></button>
      </div>
     </div></div>`:html`<${DesignScene} key=${sceneKey} stage=${stage} chooseDevice=${choosePreviewDevice} openTab=${openTab} account=${auth.user?.id} autoModel=${!!prefs.autoModel} project=${st} resolve=${resolve} taskPreview=${taskPreview} close=${closeDesignScene} onTransformWithAgent=${handleDesignAgentTransform} aiBody=${()=>{
     if(!ensureModel())return null;

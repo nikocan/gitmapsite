@@ -2334,29 +2334,16 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
         <div class="ag-resize-handle" onPointerDown=${startResize} onDoubleClick=${() => setWide((v) => !v)} title="Sürükleyerek genişlet veya daralt" aria-hidden="true"></div>
 
         <header class="ag-rp-head" onPointerDown=${onHeadPointerDown}>
-          <div class="ag-rp-tabs" role="tablist" aria-label="Önizleme ve Web sekmeleri">
-            ${WorkPanel && html`<button type="button" role="tab" title="Çalışma: yapılan işler ve açıklamaları" aria-label="Çalışma" aria-selected=${tab === "work"} onClick=${() => setTab("work")}>
-              <${Icon} n="list" s=${14}/><span class="ag-rp-tab-lbl">Çalışma</span>
-              ${workBusy && tab !== "work" && html`<i class="ag-rp-dot" aria-hidden="true"></i>`}
-            </button>`}
-            <button type="button" role="tab" title="Önizleme (Sayfa ve Görsel)" aria-label="Önizleme" aria-selected=${tab === "output"} onClick=${() => setTab("output")}>
-              <${Icon} n="eye" s=${14}/><span class="ag-rp-tab-lbl">Önizleme</span>
-              ${hasAnyPreview && html`<i class="ag-rp-dot" aria-hidden="true"></i>`}
-            </button>
-            <button type="button" role="tab" title="Web Sayfası Aç ve Sihirli Yakala" aria-label="Web" aria-selected=${tab === "web"} onClick=${() => setTab("web")}>
-              <${Icon} n="globe" s=${14}/><span class="ag-rp-tab-lbl">Web</span>
-            </button>
-            <button type="button" role="tab" title="Kod ve Dosyalar" aria-label="Kod" aria-selected=${tab === "code"} onClick=${() => setTab("code")}>
-              <${Icon} n="code" s=${14}/><span class="ag-rp-tab-lbl">Kod</span>
-            </button>
-            <button type="button" role="tab" title="Sunucu ve Yayın" aria-label="Sunucu" aria-selected=${tab === "server"} onClick=${() => setTab("server")}>
-              <${Icon} n="server" s=${14}/><span class="ag-rp-tab-lbl">Sunucu</span>
-            </button>
-            ${ConnectPane && html`<button type="button" role="tab" title="Hesap bağla (Hostinger, GitHub, Higgsfield)" aria-label="Bağlan" aria-selected=${tab === "connect"} onClick=${() => setTab("connect")}>
-              <${Icon} n="plug" s=${14}/><span class="ag-rp-tab-lbl">Bağlan</span>
-            </button>`}
-          </div>
-
+          <label class="oti-panel-choice">
+            <select aria-label="Çalışma görünümü" value=${tab} onChange=${e=>setTab(e.target.value)}>
+              ${WorkPanel && html`<option value="work">${workBusy ? "Çalışıyor…" : "İşlem adımları"}</option>`}
+              <option value="output">Önizleme</option>
+              <option value="web">Web</option>
+              <option value="code">Kod</option>
+              ${ServerWorkspace && html`<option value="server">Sunucu ve yayın</option>`}
+              ${ConnectPane && html`<option value="connect">Bağlantılar</option>`}
+            </select>
+          </label>
           <div class="ag-rp-acts">
             <button type="button" class=${"ag-rp-ib" + (isDocked ? " on" : "")} aria-pressed=${isDocked} title=${isDocked ? "Yan yana sabit (Üzerinde Aç'a geç)" : "Paneli yan yana sabitle"} aria-label=${isDocked ? "Üzerinde aç moduna geç" : "Paneli yan yana sabitle"} onClick=${toggleDockMode}>
               <${Icon} n="pin" s=${15}/>
@@ -2451,8 +2438,8 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
               ` : html`
                 <div class="ag-rp-scroll">
                   <div class="ag-reader-card">
-                    <h3>Önizleme Sahnesi</h3>
-                    <p>Hazırlanan sayfa, uygulama, oyun ya da görsel — ne üretilirse doğrudan bu alanda canlı gösterilir. Ayrıca bir web sayfası açıp <b>✨ Sihirli Yakala</b> ile Tasarım Alanı ve Stüdyo’ya alabilirsin.</p>
+                    <h3>Önizleme</h3>
+                    <p>Hazır olan çıktıları burada inceleyebilirsin.</p>
                     <div class="ag-reader-actions">
                       <button type="button" class="btn s" onClick=${() => setTab("web")}>
                         <${Icon} n="globe" s=${14}/> Web Sayfası Aç & Yakala

@@ -58,7 +58,7 @@
     const candidates = [];
 
     // 1) Explicit wake prefix + alias: "hey dot", "hey git", "merhaba git", "selam dot", etc.
-    const prefixRe = /(?:^|[\s,!.?;:]+)((?:hey|ey|ok|okay|merhaba|selam|alo)\s+(?:dot|dat|dod|dott|git|gid|gitmapp|gitmap))(?=$|[\s,!.?;:]+)/g;
+    const prefixRe = /(?:^|[\s,!.?;:]+)((?:hey|ey|ok|okay|merhaba|selam|alo)\s+(?:oti|dot|dat|dod|dott|git|gid|gitmapp|gitmap))(?=$|[\s,!.?;:]+)/g;
     let m;
     while ((m = prefixRe.exec(folded)) !== null) {
       const fullEnd = m.index + m[0].length;
@@ -76,7 +76,7 @@
     }
 
     // 2) Utterance-start command form: "dot açıl", "git dinle", "gitmapp açıl", "asistan dinle", etc.
-    const startCmdRe = /^\s*(dot|dat|dod|dott|git|gitmapp|gitmap|asistan)\s+(acil|dinle|basla|gel|hazir|devreye\s+gir|koordinasyon|yonetim)(?=$|[\s,!.?;:]+)/;
+    const startCmdRe = /^\s*(oti|dot|dat|dod|dott|git|gitmapp|gitmap|asistan)\s+(acil|dinle|basla|gel|hazir|devreye\s+gir|koordinasyon|yonetim)(?=$|[\s,!.?;:]+)/;
     const sm = startCmdRe.exec(folded);
     if (sm) {
       const target = sm[1] === "git" ? "git" : "dot";

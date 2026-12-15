@@ -3243,32 +3243,26 @@ const dailyBriefing = registerDailyBriefing({
 });
 let fleetRef = null;
 let fleetBridgeRef = null;
+// Oti uses the same OpenAI account resolution as the realtime session.
+// Separate from the configurable project generator and specialist agents.
+const otiModel = E.DOT_TEXT_MODEL?.trim() || "gpt-4.1-mini";
+async function otiChat(user, messages) {
+  useAi("dot:" + user.id, 120, false);
+  const key = dotOpenAIKeys(user)[0];
+  need(key, 503, "Oti için Ayarlar’dan OpenAI bağlantını kontrol et.");
+  const out = await chatWith({provider: "openai", base: PROVIDERS.openai.base(), key, model: otiModel}, messages, 1400);
+  return out.text.trim();
+}
 registerDot({ db, route, need, codeAgent, isAdmin, encKey, decKey,
   userPrefix: "/api/dot", ownApp, ghApi, ttsAvailable: ttsAvailableFor,
   keys: dotOpenAIKeys, model: () => E.DOT_REALTIME_MODEL?.trim() || "gpt-realtime-2.1",
-  geminiKeys: dotGeminiKeys, geminiLiveModel: () => E.GEMINI_LIVE_MODEL?.trim() || "", geminiBaseUrl: geminiApiRoot,
+  geminiKeys: () => [],
   allowLocal: E.HOSTINGER_DEPLOY_ALLOW_LOCAL === "1" || E.DEPO_ALLOW_LOCAL === "1",
   getFleetAgentSummary: (id) => fleetBridgeRef?.getAgentContext?.(id) || null,
   listFleetAgents: () => fleetRef?.list?.()?.agents || [],
-  chatDot: dotChatFn,
-  adminChatDot: gitAdminChatFn,
-  adminFallbackChatDot: dotChatFn,
-  adminEngine: resolveGitAdminEngine,
-  fallbackChatDot: async (user, messages) => {
-    const key = dotOpenAIKeys(user)[0];
-    if (key) {
-      const out = await chatWith({
-        provider: "openai", base: PROVIDERS.openai.base(), key,
-        model: E.DOT_FALLBACK_MODEL || "gpt-4o-mini"
-      }, messages, 1400);
-      if (out?.text?.trim()) return out.text.trim();
-    }
-    if (CFG.aiKey) {
-      const out = await chat(messages, 1400);
-      if (out?.text?.trim()) return out.text.trim();
-    }
-    return "";
-  },
+  chatDot: otiChat,
+  adminChatDot: otiChat,
+  adminEngine: () => ({persona:"git", provider:"openai", model:otiModel, label:"Oti"}),
   capabilities: { workspace: true, mail: true },
   getInventorySummary: user => dotWorkspace.buildInventory(user, "all").counts,
   onReminderDue: rem => dotWorkspace.emitNotice(rem.user_id, {
