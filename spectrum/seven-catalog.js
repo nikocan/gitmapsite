@@ -647,6 +647,7 @@ function Store(props){
   </div>`;
 
  return html`<div class="explore gallery-page">
+  <${PersonaShelf} account=${props.account} openAuth=${props.openAuth}/>
   <${SevenGallery} account=${props.account} open=${props.onOpenExample} toast=${props.toast} go=${go}/>
   <details class="sv-more" open=${!!(q||cat||full)}><summary>Mağaza, oyunlar ve diğer koleksiyonlar</summary>${filtersBar}
   <${AppUiUxDiscoveryHub}

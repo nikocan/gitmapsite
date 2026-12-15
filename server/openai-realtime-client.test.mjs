@@ -32,13 +32,14 @@ function fixture(t, options = {}) {
   };
   global.window = global;
   vm.runInNewContext(source, global);
-  const session = global.GitmappOpenAIRealtime.createSession({ audioElement: audio,
+  const session = global.GitmappOpenAIRealtime[options.assistant ? "createAssistantSession" : "createSession"]({ audioElement: audio,
     history: options.history,
     onState: value => states.push(value),
     onInputTranscriptFinal: (text, id) => inputs.push({ text, id }),
     onOutputTranscriptFinal: (text, id) => outputs.push({ text, id }),
     onError: error => errors.push(error),
     onToolCall: options.onToolCall,
+    onPlaybackBlocked: options.onPlaybackBlocked,
     toolResponse: options.toolResponse,
     connect: async request => {
       requests.push(request);
@@ -158,4 +159,29 @@ test("Network disconnect grace is bounded and typed messages stay inside the cur
   await f.tick(1); assert.equal(f.session.active, false);
   assert.equal(f.session.sendText("Kapalı"), false);
   assert.equal(f.tracks[0].stopped, 1);
+});
+
+test("Persona greets without tools, supports playback recovery and returns only the scoped reply", async t => {
+  let blocked = 0, calls = 0;
+  const f = fixture(t, { assistant:true, onPlaybackBlocked:()=>blocked++, toolResponse:{tools:[],tool_choice:"none"},
+    onToolCall:async () => { calls++; return {reply:"Hazırım",home:{mail:["private"]},agent:{records:["private"]}}; } });
+  await f.session.ready;
+  assert.equal(f.sent[0].type,"response.create");
+  assert.equal(f.sent[0].response.tool_choice,"none");
+  f.audio.play = async () => { throw new Error("autoplay"); };
+  f.peers[0].ontrack({streams:[{}]});
+  await flush();
+  assert.equal(blocked,1);
+  f.audio.play = async () => {};
+  assert.equal(await f.session.resumeAudio(),true);
+  f.peers[0].emit(done([]));
+  f.peers[0].emit(done([tool("call1")]));
+  await flush();
+  assert.equal(calls,1);
+  assert.deepEqual(JSON.parse(f.sent[1].item.output),{reply:"Hazırım"});
+  assert.equal(f.sent[2].response.tool_choice,"none");
+  f.peers[0].emit({type:"response.done",response:{status:"failed"}});
+  assert.equal(f.session.active,false);
+  assert.equal(f.tracks[0].stopped,1);
+  assert.equal(f.errors.length,1);
 });

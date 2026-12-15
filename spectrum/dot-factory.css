@@ -20,7 +20,7 @@
 
 .df-hero {
   display: grid;
-  grid-template-columns: 1.15fr 0.85fr;
+  grid-template-columns: minmax(0,1fr);
   gap: 20px;
   align-items: center;
   padding: 22px 24px;
@@ -241,3 +241,33 @@
     max-height: 112px;
   }
 }
+
+.persona-box {
+ box-sizing:border-box;min-width:0;width:100%;margin:12px 0;padding:clamp(14px,2vw,24px);
+ border-radius:22px;background:linear-gradient(115deg,color-mix(in srgb,#678bdc 11%,transparent),transparent 90%);
+ border:1px solid color-mix(in srgb,currentColor 14%,transparent);overflow-wrap:anywhere;
+}
+.persona-box :is(p,h2){margin:6px 0;font-size:inherit;line-height:1.55}
+.persona-box h2 {font-size:20px;letter-spacing:-.025em}
+.persona-box form,.persona-models{display:grid;gap:14px;margin-top:12px}
+.persona-row {display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.persona-box>.persona-row {justify-content:space-between}
+.persona-box>.persona-row:not(:first-child,:empty){margin-top:12px}
+.persona-box label:not(.persona-row) {display:grid;gap:6px;min-width:0}
+.persona-box input[type=checkbox] {width:20px;height:20px;margin:0}
+.persona-box label.persona-row{min-height:40px;cursor:pointer}
+.persona-box input:not([type=checkbox]),.persona-box textarea,.persona-instructions {
+ box-sizing:border-box;width:100%;min-width:0;resize:vertical;padding:12px;border-radius:14px;
+ background:color-mix(in srgb,currentColor 4%,transparent);color:inherit;font:400 16px/1.45 system-ui;border:1px solid color-mix(in srgb,currentColor 22%,transparent)
+}
+.persona-models {grid-template-columns:repeat(auto-fit,minmax(min(100%,254px),1fr));align-items:start}
+.persona-models summary {min-height:42px;cursor:pointer;padding:8px 0}
+.persona-models p {white-space:pre-wrap}
+.persona-row button,.persona-box button {
+ padding:9px 15px;min-height:40px;border:1px solid color-mix(in srgb,currentColor 18%,transparent);
+ border-radius:24px;background:transparent;font:550 14px/1.35 system-ui;color:inherit;cursor:pointer
+}
+.persona-box :is(button[type=submit],.persona-models button,.persona-row>button:first-of-type) {background:#304fa7;color:white}
+.persona-row button:hover,.persona-box button:hover {box-shadow:0 0 0 2px currentColor}
+.persona-row button:disabled,.persona-box button:disabled {opacity:.6;cursor:wait}
+:is(.persona-row,.persona-box) :focus-visible,.persona-instructions:focus-visible {outline:2px solid currentColor;outline-offset:3px}

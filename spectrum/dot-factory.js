@@ -81,6 +81,93 @@
       ? window.GitmappAgentPhoneStudio({ React, html, Icon, api, toast, go })
       : null;
 
+    function PersonaPublish({agent}) {
+      const path = "/api/dot-factory/agents/" + encodeURIComponent(agent.id) + "/listing";
+      const publicInstructions = useRef(null);
+      const [listing,setListing] = useState(undefined);
+      const [editing,setEditing] = useState(false);
+      const [busy,setBusy] = useState(false);
+      const [error,setError] = useState("");
+      useEffect(() => {
+        let current = true;
+        api("GET",path).then(r=>{ if(current) setListing(r.model); })
+          .catch(()=>{ if(current) setError("Paylaşım durumu alınamadı. Sayfayı yenile."); });
+        return ()=>{ current=false; };
+      },[path]);
+      const update = async (method, body) => {
+        if (busy) return;
+        setBusy(true); setError("");
+        try {
+          const result = await api(method,path,body);
+          setListing(result.model); setEditing(false);
+          toast(result.model ? "Keşfet’te paylaşıldı." : "Keşfet’ten kaldırıldı.");
+        } catch(e) { setError(e.message || "Paylaşım kaydedilemedi."); }
+        finally {setBusy(false);}
+      };
+      return html`<section class="persona-box" aria-label="Keşfet paylaşımı">
+        <div class="persona-row"><strong>${agent.name}</strong><span role="status">${listing === undefined ? "Kontrol ediliyor…" : listing ? "Keşfet’te yayında" : "Sana özel"}</span></div>
+        ${error && html`<p role="alert">${error}</p>`}
+        ${listing !== undefined && !editing && html`<div class="persona-row">
+          <button type="button" disabled=${busy} onClick=${()=>setEditing(true)}>${listing ? "Paylaşımı düzenle" : "Keşfet için hazırla"}</button>
+          ${listing && html`<button type="button" disabled=${busy} onClick=${()=>update("DELETE")}>Keşfet’ten kaldır</button>`}
+        </div>`}
+        ${editing && html`<form onInput=${e=>{if(e.target.name!=="confirm") e.currentTarget.elements.confirm.checked=false;}} onSubmit=${e=>{
+          e.preventDefault();
+          const fields = new FormData(e.currentTarget);
+          update("POST",{name:fields.get("name"),roleTitle:fields.get("roleTitle"),persona:fields.get("persona"),confirm:fields.has("confirm")});
+        }}>
+          <p>Yalnızca aşağıdaki üç alan ve kaydedilmiş görünüm ayarları paylaşılır. Sohbetler, kısayollar, kayıtlar ve bağlantılar sende kalır. Kaldırdığında mevcut kopyalar korunur.</p>
+          <label>Herkese açık ad<input name="name" required minlength="2" maxlength="60" defaultValue=${listing?.name || agent.name.slice(0,60)}/></label>
+          <label>Uzmanlık<input name="roleTitle" required minlength="2" maxlength="90" defaultValue=${listing?.roleTitle || agent.roleTitle.slice(0,90)}/></label>
+          <label>Paylaşılacak talimat<textarea ref=${publicInstructions} name="persona" required minlength="12" maxlength="600" rows="4" defaultValue=${listing?.persona || ""} placeholder="Kişisel bilgi eklemeden nasıl yardımcı olacağını anlat."/></label>
+          <button type="button" onClick=${()=>{ if (publicInstructions.current) {
+            publicInstructions.current.value=agent.persona;
+            publicInstructions.current.focus();
+            publicInstructions.current.form.elements.confirm.checked=false;
+          }}}>Kayıtlı talimatı incelemek için getir</button>
+          <label class="persona-row"><input type="checkbox" name="confirm" required/> Herkesin bu alanları görüp kopyalamasına izin veriyorum.</label>
+          <div class="persona-row"><button type="submit" disabled=${busy}>Keşfet’te paylaş</button>
+          <button type="button" disabled=${busy} onClick=${()=>{setEditing(false);setError("");}}>Vazgeç</button></div>
+        </form>`}
+      </section>`;
+    }
+
+    function PersonaShelf({account,openAuth}) {
+      const [models,setModels] = useState([]), [offset,setOffset] = useState(0);
+      const [more,setMore] = useState(false), [busy,setBusy] = useState(false);
+      const [failed,setFailed] = useState(false), [retry,setRetry] = useState(0);
+      useEffect(()=>{
+        let live=true;
+        setFailed(false);
+        api("GET","/api/dot-factory/personas?offset="+offset).then(r=>{
+          if (live) { setModels(r.models); setMore(r.more); }
+        }).catch(()=>{if(live)setFailed(true);});
+        return ()=>{live=false;};
+      },[offset,retry]);
+      const copy = async model => {
+        if (!account) return openAuth("Asistanı kendi hesabına eklemek için giriş yap.");
+        setBusy(true);
+        try {
+          const {agent} = await api("POST","/api/dot-factory/personas/"+encodeURIComponent(model.id)+"/copy",{});
+          location.hash = "#dot-fabrika?sekme=telefon&agent="+encodeURIComponent(agent.id);
+        } catch(e) {toast(e.message || "Asistan eklenemedi.");}
+        finally { setBusy(false); }
+      };
+      return html`<section class="persona-box" aria-label="Topluluk asistanları">
+        <div class="persona-row"><h2>Gitmapp Persona</h2><button type="button" onClick=${()=>go("dot-fabrika")}>Asistan oluştur</button></div>
+        ${failed ? html`<button type="button" onClick=${()=>setRetry(x=>x+1)}>Asistanları yeniden yükle</button>` :
+          models.length ? html`<div class="persona-models">${models.map(model=>html`<details key=${model.id}>
+            <summary><b>${model.name}</b> · ${model.roleTitle}</summary>
+            <p>${model.persona}</p>
+            <button type="button" disabled=${busy} onClick=${()=>copy(model)}>Kendi kopyamı oluştur</button>
+          </details>`)}</div>` : html`<p>Asistanını kişiselleştir. Dilersen şablonunu burada paylaş.</p>`}
+        <div class="persona-row">
+          ${offset>0 && html`<button type="button" onClick=${()=>setOffset(offset-12)}>Önceki</button>`}
+          ${more && html`<button type="button" onClick=${()=>setOffset(offset+12)}>Sonraki</button>`}
+        </div>
+      </section>`;
+    }
+
     const readHashParams = () => {
       const h = String(location.hash || "");
       const qs = h.includes("?") ? h.slice(h.indexOf("?")) : "";
@@ -108,6 +195,7 @@
       const [deckOpen, setDeckOpen] = useState(true);
       const [deckIndex, setDeckIndex] = useState(0);
       const [draft, setDraft] = useState("");
+      const [blocked, setBlocked] = useState(false);
       const [listening, setListening] = useState(false);
       const [busy, setBusy] = useState("");
       const [voiceReplyOn, setVoiceReplyOn] = useState(false);
@@ -177,10 +265,10 @@
       ownerRef.current = (auth?.user?.id || "") + ":" + (activeAgent?.id || "");
       const stopVoice = () => {
         const session = voiceRef.current; voiceRef.current = null;
-        session?.close(); setListening(false);
+        session?.close(); setListening(false); setBlocked(false);
         window.dispatchEvent(new CustomEvent("gm:dot-voice-busy", { detail: { source: "dotFactory", busy: false } }));
       };
-      useEffect(() => { stopVoice(); return stopVoice; }, [auth?.user?.id, activeAgent?.id]);
+      useEffect(() => { stopVoice(); return stopVoice; }, [auth?.user?.id, activeAgent?.id, tab]);
       useEffect(() => {
         const hidden = () => { if (document.hidden) stopVoice(); };
         const stopOther = event => { if (event.detail?.source !== "dotFactory") stopVoice(); };
@@ -257,16 +345,17 @@
 
       const startVoice = () => {
         if (voiceRef.current) { stopVoice(); return; }
-        if (!activeAgent || !window.GitmappOpenAIRealtime) { toast("Önce asistanını aç. Sesli görüşme OpenAI ile çalışır."); return; }
+        if (!activeAgent || !window.GitmappOpenAIRealtime?.createAssistantSession || !window.crypto?.randomUUID) { toast("Önce asistanını aç. Sesli görüşme OpenAI ile çalışır."); return; }
         if (speakOwnerRef.current) { toast("Önceki yanıtı bekle."); return; }
         const owner = ownerRef.current, agentId = activeAgent.id, voiceSessionId = crypto.randomUUID(), renewalId = crypto.randomUUID();
         window.dispatchEvent(new CustomEvent("gm:voice-stop-all", { detail: { source: "dotFactory" } }));
         window.GitmappDotAudio?.stopSpeaking?.();
         window.dispatchEvent(new CustomEvent("gm:dot-voice-busy", { detail: { source: "dotFactory", busy: true } }));
         setListening(true);
-        const session = window.GitmappOpenAIRealtime.createSession({
+        const session = window.GitmappOpenAIRealtime.createAssistantSession({
           connect: ({ sdp, signal }) => api("POST", `/api/dot-factory/mobile/${encodeURIComponent(agentId)}/voice`, { sdp, voiceSessionId, renewalId, provider: "gitmapp" }, signal),
           history: (activeAgent.turns || []).map(turn => ({ role: turn.role === "user" ? "user" : "assistant", text: turn.text })),
+          onPlaybackBlocked: () => { if (voiceRef.current === session) setBlocked(true); },
           toolResponse: { tools: [], tool_choice: "none" },
           onToolCall: call => {
             if (voiceRef.current !== session || ownerRef.current !== owner || call.name !== "agent_command") return { error: "Ses oturumu veya asistan değişti." };
@@ -383,11 +472,11 @@
           onSpeak=${(cmd) => speak(cmd)}/>`;
       }
 
-      return html`<section class="df-wrap am3-root" aria-label="Kişisel Ajan Stüdyosu ve Oti Fabrikası">
+      return html`<section class="df-wrap am3-root" aria-label="Gitmapp Persona · Asistan üretim merkezi">
         <header class="df-hero">
           <div>
-            <h1>Asistanlarım</h1>
-            <p>Yeni bir asistan oluştur veya ekibindeki bir asistanı düzenle.</p>
+            <h1>Gitmapp Persona</h1>
+            <p>Asistan üretim merkezi · Görevini belirle, sesini dene ve telefonuna kur.</p>
             <div class="fs-actions">
               <button type="button" class="fs-btn primary" onClick=${() => setTab("sihirbaz")}><${Icon} n="sparkles" s=${15}/> Adım adım kur</button>
               <button type="button" class="fs-btn" onClick=${() => setTab("paketler")}><${Icon} n="download" s=${15}/> Hazır asistanlar</button>
@@ -407,8 +496,8 @@
             ["telefon", "Telefon ve görünüm"],
             ["sihirbaz", "İhtiyaç Sihirbazı"],
             ["paketler", `Hazır Paketler (${catalog?.packs?.length || 6})`],
-            ["guvenlik", `Güvenlik & Bağdaştırıcı (${state?.summary?.pendingApprovals || 0})`],
-            ["bulut", "Bulut, Mobil & Beceriler"],
+            ["guvenlik", `Gitmapp Connect · İzinler (${state?.summary?.pendingApprovals || 0})`],
+            ["bulut", "Bulut ve beceriler"],
           ].map(([k, l]) => html`<button type="button" role="tab" key=${k} aria-selected=${tab === k} class=${"fs-tab" + (tab === k ? " on" : "")} onClick=${() => setTab(k)}>${l}</button>`)}
         </nav>
 
@@ -457,7 +546,7 @@
                 <div class="am3-top-row">
                   <span class="am3-top-pill">
                     <span class=${"am3-live-dot " + (listening ? "is-listening" : busy === "speak" ? "is-thinking" : "")}></span>
-                    ${activeAgent?.name} · ${activeAgent?.connectors?.google ? "Google Bağlı" : "Bulut Aktif"}
+                    ${activeAgent?.name} · ${listening ? "Gitmapp Voice · Yapay zekâ sesi" : activeAgent?.connectors?.google ? "Google bağlı" : "Asistanım"}
                   </span>
                   <div style=${{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
                     ${(catalog?.atmospheres || []).map((at) => html`
@@ -518,6 +607,10 @@
                     ].map(([lbl, cmd]) => html`<button type="button" key=${lbl} class="am3-btn ghost-dark" disabled=${busy === "speak"} onClick=${() => speak(cmd)}>${lbl}</button>`)}
                   </div>
 
+                  ${blocked && html`<button type="button" class="am3-btn primary" onClick=${async () => {
+                    const current = voiceRef.current;
+                    if (await current?.resumeAudio() && voiceRef.current === current) setBlocked(false);
+                  }}>Sesi aç</button>`}
                   <form class="df-chat-form" onSubmit=${(e) => { e.preventDefault(); speak(); }}>
                     <input aria-label="Kişisel ajanına komut veya not yaz" value=${draft} onInput=${(e) => setDraft(e.target.value)} placeholder="Konuş veya yaz: “18.500 TL gider kaydet” / “Web teklif sayfası yap”…"/>
                     <button type="button" class=${"am3-orb-btn" + (listening ? " is-live" : "")} aria-label="Sesli konuş" onClick=${startVoice}><${Icon} n="mic" s=${20}/></button>
@@ -608,7 +701,7 @@
                 <span>${clabel}</span>
                 <button type="button" class=${"fs-btn sm " + (activeAgent.connectors?.[ck] ? "success" : "")} onClick=${() => toggleConnector(ck)}>${activeAgent.connectors?.[ck] ? "Bağlı" : "Kapalı"}</button>
               </div>`)}
-              <button type="button" class="am3-btn" onClick=${() => go?.("baglantilar")}><${Icon} n="plug" s=${14}/> Bağlantılar & MCP Merkezini Aç</button>
+              <button type="button" class="am3-btn" onClick=${() => go?.("baglantilar")}><${Icon} n="plug" s=${14}/> Gitmapp Connect’i aç</button>
             ` : html`<p style=${{ color: "var(--muted)" }}>İzinleri görmek için önce bir kişisel ajan üretin.</p>`}
           </div>
 
@@ -631,6 +724,7 @@
         </div>`}
 
         ${tab === "telefon" && html`
+          ${activeAgent && auth?.user && html`<${PersonaPublish} key=${activeAgent.id} agent=${activeAgent}/>`}
           ${APS ? html`<${APS.PhoneAppStudio} key=${activeAgent?.id}
             agent=${activeAgent}
             catalog=${catalog}
@@ -738,6 +832,6 @@
       </section>`;
     }
 
-    return { DotFactoryPage, EcosystemShowcasePage };
+    return { DotFactoryPage, EcosystemShowcasePage, PersonaShelf };
   };
 })();

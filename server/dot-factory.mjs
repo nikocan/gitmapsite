@@ -266,10 +266,14 @@ export function detectDotIntent(text) {
   if (/(toplant[ıi]\s*notu|sesli\s*not\s*(al|kaydet)|notlara\s*(ekle|kaydet))/i.test(t)) {
     return { type: "take_note" };
   }
+  // General conversation must not write records or show KPIs just because
+  // a word contains "gir", "görev", "kaç" or "durum".
+  if (/^(?:nasıl|neden|ne zaman|hangi|nerede|bana anlat|birlikte düşün)\s|(?:kaç|nedir|ne demek|misin|musun|mısın|müsün)\s*[?!.]*$/u.test(t)
+      && !/(kayıt|kayd|rapor|gider|gelir|tahsilat|özetle|not al|kaydet|ekle)/u.test(t)) return { type: "assist" };
   if (/(sorun|problem|aks[ıi]yor|kar[ıi][şs][ıi]yor|yetişemiyor|yetisemiyor|gecikiyor|çözüm\s*üret|cozum\s*uret|nasıl\s*çöz|nasil\s*coz|unutuyorum)/i.test(t)) {
     return { type: "solve_problem" };
   }
-  if (/(ekle|kaydet|oluştur|olustur|gir|not\s*al|fırsat|gider|gelir|tahsilat|görev)/i.test(t) && !/(özetle|ozetle|ölç|olc|raporla|göster|durum\s*ne)/i.test(t)) {
+  if (/(?:^|\s)(ekle|kaydet|oluştur|olustur|gir|not\s*al|fırsat|gider|gelir|tahsilat|görev)(?=$|[\s:,.!?])/i.test(t) && !/(özetle|ozetle|ölç|olc|raporla|göster|durum\s*ne)/i.test(t)) {
     return { type: "add_record" };
   }
   if (/(özet|ozet|ölç|olc|rapor|kpi|durum|göster|ekrana\s*getir|listele|kaç)/i.test(t)) {
@@ -278,7 +282,7 @@ export function detectDotIntent(text) {
   return { type: "assist" };
 }
 
-export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiReady = () => false, onApproveAction = null, getMailSnapshot = null }) {
+export function registerDotFactory({ db, route, need, rid, isAdmin, chat, assistantChat = null, aiReady = () => false, onApproveAction = null, getMailSnapshot = null }) {
   db.exec(`
     CREATE TABLE IF NOT EXISTS dot_agents (
       id TEXT PRIMARY KEY,
@@ -534,7 +538,7 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
     };
   });
 
-  route("POST", "/api/dot-factory/agents", ({ user, body }) => {
+  function createAgent({ user, body }) {
     need(user, 401, "Yeni Dot üretmek için giriş yapın.");
     const pack = body?.packId ? findReadyPack(body.packId) : null;
     const bp = body?.blueprintId ? DOT_BLUEPRINTS.find((b) => b.id === body.blueprintId) : null;
@@ -576,7 +580,7 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
       createModuleInternal(user.id, id, sm);
     }
 
-    const intro = `${name} hazır. Tasarım ya da karmaşık menü olmadan konuşarak kayıt tutabilir, modül kurdurabilir, ölçüm alabilir ve beni ihtiyacına göre büyütebilirsin.`;
+    const intro = `Merhaba, ben ${name}. Bugün nereden başlayalım?`;
     const welcomeSurface = { kind: "welcome", title: name, subtitle: roleTitle, examples: source?.voiceExamples || ["Yeni bir takip modülü kur", "Kayıt ekle", "Durumu ölç ve özetle"] };
     const welcomeA2ui = normalizeA2UISurface({
       type: "briefing",
@@ -589,9 +593,72 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
     });
     q("INSERT INTO dot_factory_turns(owner_id, agent_id, role, channel, text, surface_json, a2ui_json) VALUES(?,?,?,?,?,?,?)")
       .run(user.id, id, "dot", "text", intro, JSON.stringify(welcomeSurface), JSON.stringify(welcomeA2ui));
-    audit(user.id, id, "agent_created", `Yeni Dot üretildi: ${name} (${starters.length} başlangıç modülü · ${mobileUi.templateId})`);
+    audit(user.id, id, "agent_created", `Asistan üretildi (${starters.length} başlangıç modülü · ${mobileUi.templateId})`);
 
     return { agent: agentView(q("SELECT * FROM dot_agents WHERE id=?").get(id), true) };
+  }
+  route("POST", "/api/dot-factory/agents", createAgent);
+
+  // Persona snapshots never contain a source account, device link or conversation.
+  db.exec(`CREATE TABLE IF NOT EXISTS persona_listings (
+    id TEXT PRIMARY KEY, agent_id TEXT UNIQUE NOT NULL REFERENCES dot_agents(id) ON DELETE CASCADE,
+    snapshot TEXT NOT NULL, listed INTEGER NOT NULL DEFAULT 0, updated INTEGER NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS persona_recent ON persona_listings(listed, updated DESC);`);
+  const publicModel = row => ({ id: row.id, ...JSON.parse(row.snapshot) });
+  const listingFor = id => q("SELECT id,snapshot FROM persona_listings WHERE agent_id=? AND listed=1").get(id);
+  const path = "/api/dot-factory/agents/:id/listing";
+  route("GET", path, ({user, params, res}) => {
+    res?.setHeader("Cache-Control", "no-store");
+    const row = listingFor(ownAgent(user, params.id).id);
+    return { model: row ? publicModel(row) : null };
+  });
+  route("POST", path, ({user, params, body}) => {
+    const a = ownAgent(user, params.id);
+    need(a.active && body?.confirm === true, 400, "Etkin asistanın paylaşımını onayla.");
+    const field = (key, min, max) => {
+      const value = typeof body[key] === "string" ? body[key].trim() : "";
+      need(value.length >= min && value.length <= max, 400, "Ad, uzmanlık ve herkese açık talimatı kontrol et.");
+      need(!/(?:https?:|www\.|@|gma_|sk-|bearer\s|(?:\d[ -]?){10}|[<>\u0000-\u0008])/i.test(value), 400, "Bağlantı, iletişim bilgisi veya anahtar paylaşma.");
+      return value;
+    };
+    const {templateId, colorPalette, density, surfaceTheme} = normalizeMobileUi(jparse(a.mobile_ui_json, {}));
+    const model = {name:field("name",2,60), roleTitle:field("roleTitle",2,90), persona:field("persona",12,600),
+      mobileUi:{templateId, colorPalette, density, surfaceTheme}};
+    // Refresh the id on edit so a click on a stale card cannot copy changed instructions.
+    const id = "PM" + rid(12);
+    q(`INSERT INTO persona_listings(id,agent_id,snapshot,listed,updated) VALUES(?,?,?,1,?)
+      ON CONFLICT(agent_id) DO UPDATE SET id=excluded.id,snapshot=excluded.snapshot,listed=1,updated=excluded.updated`)
+      .run(id, a.id, JSON.stringify(model), Date.now());
+    audit(user.id, a.id, "persona_listed", "Asistan şablonu Keşfet’te paylaşıldı.");
+    return {model:{id,...model}};
+  });
+  route("DELETE", path, ({user, params}) => {
+    const a = ownAgent(user, params.id);
+    q("UPDATE persona_listings SET listed=0,snapshot='{}' WHERE agent_id=?").run(a.id);
+    audit(user.id, a.id, "persona_unlisted", "Asistan şablonu Keşfet’ten kaldırıldı.");
+    return {model:null};
+  });
+  route("GET", "/api/dot-factory/personas", ({res, url}) => {
+    res?.setHeader("Cache-Control", "no-store");
+    const offset = Math.min(1000000, Math.max(0, Number.parseInt(url?.searchParams.get("offset"),10) || 0));
+    const rows = q(`SELECT p.id,p.snapshot FROM persona_listings p JOIN dot_agents a ON a.id=p.agent_id
+      WHERE p.listed=1 AND a.active=1 ORDER BY p.updated DESC,p.id LIMIT 13 OFFSET ?`).all(offset);
+    return {models:rows.slice(0,12).map(publicModel), more:rows.length>12};
+  });
+  route("POST", "/api/dot-factory/personas/:id/copy", ({user, params}) => {
+    need(user,401,"Asistanı eklemek için giriş yap.");
+    const row = q(`SELECT p.snapshot FROM persona_listings p JOIN dot_agents a ON a.id=p.agent_id
+      WHERE p.id=? AND p.listed=1 AND a.active=1`).get(params.id);
+    need(row,404,"Bu şablon değiştirildi veya kaldırıldı. Keşfet’i yenile.");
+    const {name, roleTitle, persona, mobileUi} = JSON.parse(row.snapshot);
+    return createAgent({user, body:{
+      name,roleTitle,persona,proactiveOn:false,permissions:{summarize_mail:false},
+      mobileUi:{...mobileUi,greeting:`Merhaba, ben ${name}. Nereden başlayalım?`,quickActions:[
+        {label:"Seni tanıyayım",command:"Bana hangi konularda yardımcı olabilirsin?"},
+        {label:"Birlikte başlayalım",command:"Uzmanlık alanında ilk adım için bana bir soru sor."}
+      ]}
+    }});
   });
 
   route("PATCH", "/api/dot-factory/agents/:id", ({ user, params, body }) => {
@@ -1076,18 +1143,18 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
       });
     } else {
       // Genel sohbet veya AI destekli yönlendirme
-      if (aiReady() && typeof chat === "function") {
+      if (aiReady() && (assistantChat || typeof chat === "function")) {
         try {
-          const out = await chat([
-            { role: "system", content: `Sen "${a.name}" (${a.role_title}). ${a.persona} Kullanıcıya kısa, net, sonuç odaklı Türkçe yanıt ver. Tasarım yapmadan konuşarak kayıt tutabileceğini, modül kurabileceğini, web sayfası taslağı hazırlayabileceğini veya özet isteyebileceğini hatırla.` },
+          const messages = [
+            { role: "system", content: `Sen "${a.name}" (${a.role_title}). ${a.persona} Kullanıcıya kısa, net, sonuç odaklı Türkçe yanıt ver. Önce soruyu yanıtla. Eksikse yalnızca gerekli bilgiyi sor. Bu turda araç çalışmadı. Bir kayıt, bağlantı veya dış işlem yaptığını söyleme. ${channel === "voice" ? "Sesli yanıtta kısa cümleler kullan." : "Gerektiğinde kısa paragraflar veya maddeler kullan."}` },
             ...q("SELECT role,text FROM dot_factory_turns WHERE owner_id=? AND agent_id=? ORDER BY id DESC LIMIT 16").all(user.id, a.id).reverse()
               .filter(turn => ["user", "dot"].includes(turn.role)).map(turn => ({ role: turn.role === "dot" ? "assistant" : "user", content: String(turn.text || "").slice(0, 3000) })),
-          ], 500);
-          reply = clip(out?.text, 1400);
+          ];
+          reply = clip(assistantChat ? await assistantChat(user, messages) : (await chat(messages, 500))?.text, 4000);
         } catch {}
       }
       if (!reply) {
-        reply = `Anladım. Bunu hemen işleme dönüştürebilirim: kayıt eklemek için tutar/başlık söyle, yeni modül için “... modülü kur” de veya “özetle” diyerek canlı KPI kartlarını ekrana getir.`;
+        reply = "Şu an sohbet hizmetine bağlanamadım. Biraz sonra tekrar dene. Bu sırada not alabilir veya kayıtlarını özetleyebilirim.";
       }
       const primary = mods[0] ? moduleView(mods[0]) : null;
       surface = primary

@@ -3009,7 +3009,7 @@ const getUserMailSnapshot = (uid) => {
   return { summary, messages };
 };
 let personalAgentCloud = null;
-const dotFactoryApi = registerDotFactory({ db, route, need, rid, isAdmin, chat, aiReady: () => !!CFG.aiKey, getMailSnapshot: getUserMailSnapshot, onApproveAction: (ctx) => personalAgentCloud?.publishApprovedWebPage?.(ctx) });
+const dotFactoryApi = registerDotFactory({ db, route, need, rid, isAdmin, chat, assistantChat: (user, messages) => otiChat(user, messages), aiReady: () => !!CFG.aiKey, getMailSnapshot: getUserMailSnapshot, onApproveAction: (ctx) => personalAgentCloud?.publishApprovedWebPage?.(ctx) });
 const personalAgentMobileApp = registerPersonalAgentMobileApp({
   db,
   route,
