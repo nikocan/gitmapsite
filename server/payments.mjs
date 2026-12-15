@@ -25,7 +25,18 @@ export function registerPayments({ db, route, need, HttpErr, encKey, decKey, cfg
 
   // ---------- Ayarlar (server_settings: billing) ----------
   const DEF = { iban: "", accountName: "", bank: "", card: true, havale: true, signupCredits: +(process.env.SIGNUP_CREDITS || 5), refCredits: +(process.env.REF_CREDITS || 50), tiers: null, stripeSecret: "", stripeWebhook: "" };
-  const readS = () => { const r = q("SELECT v FROM server_settings WHERE k='billing'").get(); let v = {}; try { v = r ? JSON.parse(r.v) : {}; } catch { } return { ...DEF, ...v }; };
+  const readS = () => {
+    const row = q("SELECT v FROM server_settings WHERE k='billing'").get();
+    let saved;
+    try { saved = row && JSON.parse(row.v); } catch { }
+    const settings = { ...DEF, ...saved };
+    // Old panels persisted the 100-credit default even on unrelated edits.
+    // Apply the trial to future registrations only. No writes during read/startup.
+    const amount = Number(settings.signupCredits);
+    settings.signupCredits = Number.isSafeInteger(amount) && amount >= 0 && amount <= 100000 &&
+      (amount !== 100 || saved?.signupCreditsExplicit === true) ? amount : 5;
+    return settings;
+  };
   const writeS = (v) => q("INSERT INTO server_settings(k,v) VALUES('billing',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").run(JSON.stringify(v));
   const secret = (s, k) => { const env = k === "stripeSecret" ? process.env.STRIPE_SECRET_KEY : process.env.STRIPE_WEBHOOK_SECRET; if (env) return env; try { return s[k] ? decKey(s[k]) : ""; } catch { return ""; } };
   const applyTiers = () => { const s = readS(); if (s.tiers) for (const k of ["hizli", "dengeli", "guclu"]) if (Number.isInteger(s.tiers[k]) && s.tiers[k] >= 0) tiers[k] = s.tiers[k]; };
@@ -172,6 +183,7 @@ export function registerPayments({ db, route, need, HttpErr, encKey, decKey, cfg
     if (n.iban) { n.iban = n.iban.replace(/\s+/g, "").toUpperCase(); need(/^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/.test(n.iban), 400, "IBAN geçersiz görünüyor."); n.iban = n.iban.replace(/(.{4})/g, "$1 ").trim(); }
     for (const k of ["card", "havale"]) if (typeof body[k] === "boolean") n[k] = body[k];
     for (const k of ["signupCredits", "refCredits"]) if (body[k] != null) { const v = Math.floor(+body[k]); need(Number.isFinite(v) && v >= 0 && v <= 100000, 400, "Kredi miktarı 0–100000 olmalı."); n[k] = v; }
+    if (body.signupCredits != null) n.signupCreditsExplicit = true;
     if (body.tiers && typeof body.tiers === "object") { const t = {}; for (const k of ["hizli", "dengeli", "guclu"]) { const v = Math.floor(+body.tiers[k]); need(Number.isFinite(v) && v >= 0 && v <= 1000, 400, "İşlem kredisi 0–1000 olmalı."); t[k] = v; } n.tiers = t; }
     if (typeof body.stripeSecret === "string") { const v = body.stripeSecret.trim(); need(!v || /^(sk|rk)_(test|live)_[A-Za-z0-9]{10,}$/.test(v), 400, "Stripe gizli anahtarı sk_test_… ya da sk_live_… ile başlamalı."); n.stripeSecret = v ? encKey(v) : ""; }
     if (typeof body.stripeWebhook === "string") { const v = body.stripeWebhook.trim(); need(!v || /^whsec_[A-Za-z0-9]{10,}$/.test(v), 400, "Webhook imza anahtarı whsec_… ile başlamalı."); n.stripeWebhook = v ? encKey(v) : ""; }

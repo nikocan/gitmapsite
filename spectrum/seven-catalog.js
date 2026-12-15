@@ -647,6 +647,7 @@ function Store(props){
   </div>`;
 
  return html`<div class="explore gallery-page">
+  <${PersonaShelf} account=${props.account} openAuth=${props.openAuth}/>
   <${SevenGallery} account=${props.account} open=${props.onOpenExample} toast=${props.toast} go=${go}/>
   <details class="sv-more" open=${!!(q||cat||full)}><summary>Mağaza, oyunlar ve diğer koleksiyonlar</summary>${filtersBar}
   <${AppUiUxDiscoveryHub}
@@ -788,18 +789,13 @@ function RunSettings({v:v0,set:setReal,close,onImprove}){
 
 // Yönetici: yapay zekâ bağlantı testi
 function AiCheck({toast}){
- const [r,setR]=useState(null);const [busy,setBusy]=useState(false);
- const run=async()=>{setBusy(true);try{setR(await api("GET","/api/admin/ai-check"))}catch(e){toast(e.message)}setBusy(false)};
- const pill=(ok,t)=>html`<span class=${"aic-p "+(ok?"ok":"bad")}><${Icon} n=${ok?"check":"x"} s=${12} w=${2.4}/> ${t}</span>`;
- return html`<div class="box" style=${{marginBottom:16}}><div style=${{display:"flex",alignItems:"center",gap:10,flexWrap:"wrap"}}><${Tile} n="cpu" g="#a855f7,#a3e635" s=${32}/><div style=${{flex:1}}><b>Yapay zekâ bağlantı testi</b><div style=${{color:"var(--mut)",fontSize:12.5}}>OpenAI API anahtarını, erişilebilir model listesini ve örnek yanıtı dener.</div></div><button class="btn s" disabled=${busy} onClick=${run}>${busy?"Test ediliyor…":"Testi çalıştır"}</button></div>
-  ${r&&html`<div class="aic">
-   <div><span>Adres</span><b class="mono">${r.base}</b></div><div><span>Anahtar</span><b class="mono">${r.key||"tanımlı değil"}</b></div>
-   <div><span>Model listesi</span>${r.models?pill(r.models.ok,r.models.ok?"çalışıyor":"uç nokta yok ("+(r.models.status||r.models.error)+") · sabit liste kullanılıyor"):"—"}</div>
-   <div><span>Modeller</span><b style=${{fontSize:12}}>${(r.list||[]).join(", ")||"—"}</b></div>
-   <div><span>Örnek üretim</span>${r.chat?pill(r.chat.ok,r.chat.ok?"çalışıyor · "+r.chat.model+" → “"+r.chat.reply+"”":(r.chat.status||"")+" "+(r.chat.reply||r.chat.error||"")):"—"}</div>
-   ${r.chat&&!r.chat.ok&&html`<div class="aic-help"><b>OpenAI bağlantısını kontrol et.</b> Yönetim › OpenAI bağlantısı ekranında anahtarı doğrula. Kota veya ödeme hatasında OpenAI API hesabının kullanım ve faturalandırma sayfasını kontrol et. Model adını erişilebilir model listesinden seç; ChatGPT aboneliği API kullanımını kapsamaz.</div>`}
-
-  </div>`}</div>`;
+ const [r,setR]=useState(null),[busy,setBusy]=useState(false);
+ async function check(){
+  setBusy(true);
+  try{setR(await api("GET","/api/admin/ai-check"))}catch(e){toast(e.message)}finally{setBusy(false)}
+ }
+ return html`<section class="box"><h3>Gopilot</h3><button class="btn g s" disabled=${busy} onClick=${check}>Model erişimini kontrol et</button>
+ ${r&&html`<p role="status">${r.models.ok?r.list.join(", "):r.models.error}</p>`}</section>`;
 }
 
 /* ================= v3.7 — HAZIR ŞABLONLAR (çalışan demolar) ================= */
@@ -1899,7 +1895,7 @@ function KreatorPage({auth,toast,openAuth,go,active,models,modelPreference}){
      </div>
     </div>
     ${!pl.length&&html`<p role="alert">En az bir kanal seç.</p>`}
-    ${!ready&&html`<p role="status">${choice.reason||"Model seçimini kontrol et."}</p>`}
+    ${!ready&&html`<p role="status">${choice.reason||"Gopilot bağlantısını kontrol et."}</p>`}
     ${out&&html`<div class="creator-quick">${["Daha kısa yaz","Girişi güçlendir","Üç alternatif öner"].map(t=>html`<button key=${t} disabled=${!!busy} onClick=${()=>{revise(t);input.current?.focus()}}>${t}</button>`)}</div>`}
     ${!expanded&&html`<div class="creator-ideas"><div><b>Bir örnekle başla</b><button onClick=${()=>{showStage(true);setMt("sahne")}}>Sahneyi aç ↗</button></div>
       <div>${examples.map(([id,name,img,text])=>html`<button key=${id} disabled=${!!busy} onClick=${()=>{pick(CR_SCENES.find(s=>s.id===id));setTopic(text);input.current?.focus()}}><img alt="" src=${img}/><span>${name} ↗</span></button>`)}</div></div>`}
@@ -2446,7 +2442,7 @@ const WORK_TOOLS=[
  ["Kurumsal Ekosistem",[
   ["beceriler?gorunum=ekosistem","Kod · GitHub · Görsel","sparkles","18 uzman ekosistem becerisini incele ve uygula"],
   ["ajanlar","Ajan Merkezi","gitmappAgent","Otonom ve planlı ajan akışlarını yönet"],
-  ["modeller","Dil Modelleri","brain","OpenAI modellerini ve API hesabını yapılandır"]]]
+  ["modeller","Gopilot","sparkles","Kullanım ve kredi"]]]
 ];
 function ToolButton({icon,label,action,pressed,disabled=false,caption=false,current}){
  return html`<button type="button" class="direct-tool" aria-label=${label} title=${label}

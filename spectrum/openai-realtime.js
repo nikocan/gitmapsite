@@ -66,6 +66,10 @@
       }
       if (event.type !== "response.done") return;
       responding = false;
+      if (event.response?.status === "failed") {
+        fail("Sesli yanıt tamamlanamadı. Sohbetten devam edebilir veya tekrar bağlanabilirsin.");
+        return;
+      }
       if (event.response?.status === "completed") {
         const items = (event.response.output || []).filter(item => item.type === "function_call" && item.call_id && !calls.has(item.call_id));
         if (items.length) {
@@ -135,6 +139,11 @@
             if (text) send({ type: "conversation.item.create", item: { type: "message", role: item.role, content: [{ type: item.role === "assistant" ? "output_text" : "input_text", text }] } });
           }
           session.setMuted(muted); state("ready"); resolveReady(session);
+          if (options.assistantGreeting) {
+            // A user explicitly started the call. The greeting must never invoke an action.
+            respond({ tools: [], tool_choice: "none", instructions:
+              "Türkçe, yalnızca kısa bir karşılama söyle. Örneğin Merhaba, seni dinliyorum. Geçmişi okuma ve işlem yapma." });
+          }
         };
         peer.onconnectionstatechange = () => {
           if (closed) return;
@@ -158,5 +167,20 @@
     void connect();
     return session;
   }
-  root.GitmappOpenAIRealtime = { createSession };
+  // Only send the answer back to the voice model. The phone response also
+  // contains the mailbox, approvals and other UI state for local rendering.
+  function createAssistantSession(options) {
+    return createSession({
+      ...options, assistantGreeting: true,
+      async onToolCall(call) {
+        if (call.name !== "agent_command" || typeof call.args?.message !== "string" || !call.args.message.trim()) {
+          return { error: "Asistan isteği eksik." };
+        }
+        const result = await options.onToolCall(call);
+        if (!result?.reply || result.error) return { error: "İşlem tamamlanamadı. Sohbeti kontrol et." };
+        return { reply: String(result.reply).slice(0, 4000) };
+      }
+    });
+  }
+  root.GitmappOpenAIRealtime = { createSession, createAssistantSession };
 })(typeof window !== "undefined" ? window : globalThis);

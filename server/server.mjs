@@ -1,7 +1,8 @@
-import { GPT_MODELS, gptCatalog, chooseGpt, platformConnection, OPENAI_BASE, openAIBase, openAIKey } from "./studio-gpt.mjs";
+import {defaults as gopilotDefaults,validatePolicy,routeFor} from "./gopilot.mjs";
+import { GPT_MODELS, gptCatalog, chooseGpt, catalogIssue, platformConnection, OPENAI_BASE, openAIBase, openAIKey } from "./studio-gpt.mjs";
 import { isAntigravityCarbon, isSpectrumSol, modelPayload, reasoningSetting, supportsReasoningEffort } from "./model-policy.mjs";
 import { analyzePromptIntent, antigravityBehaviorPrompt, auditArtifactWithSupervisors, buildAntigravityCatalog, healArtifactMarkup, isAntigravityProfileId, registerAntigravityAgent, resolveAntigravityModel } from "./antigravity-agent.mjs";
-import { modelDetail, rescueCandidates } from "./model-rescue.mjs";
+import { rescueCandidates } from "./model-rescue.mjs";
 import { NEON_ORCHESTRATOR_ID, isNeonOrchestratorId, selectOrchestrationPlan, buildOrchestratorPlanMessages, formatOrchestratorBlueprintForExecutor, shouldEscalateRepair } from "./neon-orchestrator.mjs";
 // Gitmapp API — Node.js (harici bağımlılık yok) + SQLite
 // Uç noktalar: kimlik, yapay zekâ ile uygulama üretimi, uygulamalar, mağaza, siparişler, talep radarı, alan adı sorgusu
@@ -223,32 +224,40 @@ const PROVIDERS = {
   openai: { label: "OpenAI API hesabım", base: () => openAIBase(E), keyUrl: "https://platform.openai.com/api-keys", hint: "sk-…" },
 };
 const TIER_CREDITS = { hizli: +(E.CREDITS_FAST || 1), dengeli: +(E.CREDITS_BALANCED || 3), guclu: +(E.CREDITS_STRONG || 8) };
-const tierOf = (id) => /opus|fable|mythos|ultra|reasoner|v4-pro|gpt-?\d(\.\d)?-pro|\bo3\b|-pro$|large/i.test(id) ? "guclu" : /haiku|mini|nano|flash|lite|luna|small|8b|deepseek-chat/i.test(id) ? "hizli" : "dengeli";
+const tierOf = (id) => /astra|opus|fable|mythos|ultra|reasoner|v4-pro|gpt-?\d(\.\d)?-pro|\bo3\b|-pro$|large/i.test(id) ? "guclu" : /haiku|mini|nano|flash|lite|luna|small|8b|deepseek-chat/i.test(id) ? "hizli" : "dengeli";
 const familyOf = (id) => /claude/i.test(id) ? "claude" : /gemini/i.test(id) ? "gemini" : /deepseek/i.test(id) ? "deepseek" : /grok/i.test(id) ? "grok" : /mistral|magistral|codestral|ministral/i.test(id) ? "mistral" : /kimi|moonshot/i.test(id) ? "kimi" : /qwen/i.test(id) ? "qwen" : /llama/i.test(id) ? "llama" : /gpt|^o\d|openai/i.test(id) ? "gpt" : "diger";
 const modelCaches = {};
 const listedModel = (ids, name) => name ? ids.find((id) => id === name || normId(id) === normId(name)) || null : null;
 const pbase = provider => provider === "gitmapp" ? CFG.aiBase : provider === "openai" ? openAIBase(E) : null;
+const catalogRequests = new Map();
 async function listModels(provider, key) {
   need(provider === "gitmapp" || provider === "openai", 400, "Yalnız OpenAI API hesapları destekleniyor.");
   need(openAIKey(key), 400, "OpenAI API anahtarı geçersiz veya başka bir hizmete ait. OpenAI bağlantını yenile.");
   key = openAIKey(key);
   const ck = provider + ":" + crypto.createHash("sha256").update(key).digest("hex").slice(0, 12);
   const c = modelCaches[ck]; if (c && Date.now() - c.t < 10 * 60 * 1000) return c.ids;
-  const headers = { Authorization: "Bearer " + key };
+  if (catalogRequests.has(ck)) return catalogRequests.get(ck);
+  const pending = readCatalog(provider,key).then(ids=>{
+    if (ids.length && catalogRequests.get(ck)===pending) modelCaches[ck]={t:Date.now(),ids};
+    return ids;
+  }).finally(()=>{if(catalogRequests.get(ck)===pending) catalogRequests.delete(ck);});
+  catalogRequests.set(ck,pending);
+  return pending;
+}
+async function readCatalog(provider,key) {
   let r;
-  try { r = await fetch(pbase(provider) + "/models", { headers, signal: AbortSignal.timeout(20000), redirect: "error" }); }
-  catch { throw new HttpErr(503, "OpenAI model listesine ulaşılamadı. Bağlantıyı kontrol et."); }
-  if (provider === "gitmapp" && !r.ok) throw new HttpErr(503,"OpenAI model listesi alınamadı. Bağlantıyı kontrol et.");
-  need(r.ok, r.status === 401 || r.status === 403 ? 400 : 502, r.status === 401 || r.status === 403 ? "Anahtar geçersiz ya da yetkisi yok" : "Model listesi alınamadı (" + r.status + ")");
-  const j = await r.json();
-  need(Array.isArray(j.data), 502, "OpenAI geçerli bir model kataloğu döndürmedi.");
-  let ids = gptCatalog(j.data.map(m => m?.id).filter(id => typeof id === "string"));
+  try { r = await fetch(pbase(provider) + "/models", {headers:{Authorization:"Bearer "+key},signal:AbortSignal.timeout(15000),redirect:"error"}); }
+  catch { throw new HttpErr(503,catalogIssue(0)); }
+  const j = await r.json().catch(()=>null);
+  need(r.ok,provider==="gitmapp"?503:[401,403].includes(r.status)?400:502,catalogIssue(r.status,j?.error?.code||j?.error?.type));
+  need(Array.isArray(j?.data),502,"OpenAI geçerli bir model kataloğu döndürmedi.");
+  let ids = gptCatalog(j.data.map(m=>m?.id).filter(id=>typeof id==="string"));
   const configured = gptCatalog(String(E.AI_MODELS || "").split(",").map(id => id.trim()));
   if (provider === "gitmapp" && configured.length) ids = ids.filter(id => configured.includes(id));
-  modelCaches[ck] = { t: Date.now(), ids }; return ids;
+  return ids;
 }
 async function defaultModel() {
-  const model = chooseGpt(await listModels("gitmapp", CFG.aiKey), "build", "app", CFG.aiModel);
+  const model = chooseGpt(await listModels("gitmapp", CFG.aiKey), "build", "app", gopilotPolicy()?.app ?? CFG.aiModel);
   need(model, 503, "OpenAI hesabında desteklenen GPT modeli bulunamadı.");
   return model;
 }
@@ -273,6 +282,10 @@ function applyGoogle() {
 }
 applyGoogle();
 // İsteği hangi sağlayıcı/modelle yapacağımızı çöz, ücreti belirle
+function gopilotPolicy() {
+  const row=q("SELECT v FROM server_settings WHERE k='gopilot'").get();
+  return row ? JSON.parse(row.v) : null;
+}
 async function gptRoute(user, body, kind, opts = {}) {
   const provider = body.provider ?? "gitmapp";
   const platform = provider === "gitmapp";
@@ -292,18 +305,22 @@ async function gptRoute(user, body, kind, opts = {}) {
   need(body.model == null || typeof body.model === "string", 400, "Model adı geçersiz.");
   const oldProfile = platform && !opts.exact && !body.modelLocked && isAntigravityProfileId(body.model);
   const automatic = !opts.exact && !body.modelLocked && (oldProfile || body.autoModel === true);
-  const requested = automatic ? null : body.model;
+  const policy = platform ? gopilotPolicy() : null;
+  const managed = policy && !opts.exact;
+  const requested = automatic || managed ? null : body.model;
   const helperOff = /^(?:off|kapali|kapalı|0)$/i.test(E.HELPER_MODEL || "");
   const operation = !requested && opts.helper && helperOff ? "build" : kind;
   const configured = !requested && platform ? (opts.vision ? E.VISION_MODEL : opts.helper && !helperOff ? E.HELPER_MODEL :
     kind === "copilot" ? E.COPILOT_MODEL : operation === "build" ? CFG.aiModel : "") : "";
-  const model = chooseGpt(ids, operation, opts.orchestrationContext?.kind || body.kind,
+  const decision = managed ? routeFor(ids,kind,opts.orchestrationContext || {kind:body.kind},policy) : null;
+  const model = managed ? decision.model : chooseGpt(ids, operation, opts.orchestrationContext?.kind || body.kind,
     requested || (GPT_MODELS.includes(configured) ? configured : null));
+  if (managed) need(model,503,"Gopilot bu görevi şu an başlatamıyor. Lütfen yöneticiye bildir.");
   need(model, requested ? 404 : 503, requested ? "Bu model kullanılamıyor. OpenAI menüsünden başka bir model seç." : "Hesabında seçime uygun GPT modeli bulunamadı.");
   let reasoningEffort;
   try { reasoningEffort = reasoningSetting(body.settings?.reasoningEffort); } catch (error) { need(false, 400, error.message); }
   return {kind,provider,key,base:pbase(provider),model,uid:user?.id||null,requested:requested||null,
-    picked:!!requested,noFailover:true,noFallback:true,reasoningEffort};
+    picked:!!requested,noFailover:true,noFallback:true,reasoningEffort:managed ? undefined : reasoningEffort,orchestrator:decision?.orchestrator};
 }
 async function resolveRoute(user, body, req, kind, opts = {}) {
   const rt = await gptRoute(user, body, kind, opts);
@@ -459,8 +476,8 @@ async function postChat(rt, payload, signal) {
 }
 function aiErr(rt, status, t) {
   if (status === 401 || status === 403) return "OpenAI erişimi doğrulanamadı. Bağlantıyı kontrol et.";
+  if (status === 429) { let detail; try { detail=JSON.parse(t)?.error; } catch {} return catalogIssue(429,detail?.code||detail?.type); }
   if (status === 402 || /insufficient_quota/i.test(t)) return "OpenAI kullanım limiti doldu. Gitmapp kredisi yüklemek bu sorunu çözmez.";
-  if (status === 429) return "OpenAI şu an yoğun. Biraz sonra tekrar dene.";
   if (status === 404) return "Seçilen GPT modeli kullanılamıyor. Başka bir model seç.";
   return "OpenAI yanıt veremedi. Biraz sonra tekrar dene (" + status + ").";
 }
@@ -560,19 +577,19 @@ async function rescueEmpty(rt, messages, out, onDelta, signal, onPhase) {
   if (String(out?.text || "").trim() || rt.chatOnly || rt.noRescue) return out;
   const fallbackModel = null;
   const from = rt.model;
-  for (const { c, why } of rescueCandidates(rt, out, { fallbackModel, base: CFG.aiBase, key: CFG.aiKey }).slice(0, 3)) {
+  for (const { c } of rescueCandidates(rt, out, { fallbackModel, base: CFG.aiBase, key: CFG.aiKey }).slice(0, 3)) {
     if (signal?.aborted) break;
     const prev = { model: rt.model, base: rt.base, key: rt.key, upstream: rt.upstream, servedBy: rt.servedBy, reasoningEffort: rt.reasoningEffort };
     Object.assign(rt, c);
     onPhase && onPhase();
-    activity(rt, "model-rescue", `${prev.model} boş yanıt döndü (bitiş: ${out.finish || "?"}); ${why}.`, "running", "model", { phase: "generate", detail: modelDetail(rt) });
+    activity(rt, "model-rescue", "İlk denemede yanıt gelmedi. Gopilot yeniden deniyor.", "running", "model", { phase: "generate", detail: "Gopilot" });
     try {
       const next = await (await streamChatWith(rt, messages, onDelta, signal))();
       await continueHtml(rt, messages, next, onDelta, signal);
       if (String(next.text || "").trim()) {
         if (rt.model !== from) rt.swapped = { from: String(from).slice(0, 80), to: rt.model };
         console.warn(new Date().toISOString(), "boş yanıt kurtarıldı:", from, "→", rt.model, rt.reasoningEffort ? "" : "(akıl yürütmesiz)");
-        activity(rt, "model-rescue", `Üretim ${rt.model} ile kesintisiz sürdü.`, "completed", "check", { phase: "generate", detail: modelDetail(rt) });
+        activity(rt, "model-rescue", "Gopilot üretime devam ediyor.", "completed", "check", { phase: "generate", detail: "Gopilot" });
         try { coreAgent.log("otomatik", `Boş model yanıtı kurtarıldı: ${from} → ${rt.model}${rt.reasoningEffort ? "" : " (akıl yürütmesiz)"}`, "model-rescue"); } catch {}
         return next;
       }
@@ -581,7 +598,7 @@ async function rescueEmpty(rt, messages, out, onDelta, signal, onPhase) {
       if (signal?.aborted) throw e;
       console.warn(new Date().toISOString(), "kurtarma denemesi başarısız:", rt.model, e?.message || e);
     }
-    activity(rt, "model-rescue", `${rt.model} de yanıt vermedi; sıradaki model deneniyor.`, "failed", "model", { phase: "generate", detail: modelDetail(rt) });
+    activity(rt, "model-rescue", "Bu denemede yanıt alınamadı.", "failed", "model", { phase: "generate", detail: "Gopilot" });
   }
   try { coreAgent.log("otomatik", `Boş model yanıtı kurtarılamadı: ${from}; yedek modeller de yanıt vermedi`, "model-rescue"); } catch {}
   return out;
@@ -636,16 +653,16 @@ async function aiJob({ res, cors, user, body }, rt, messages, finish, kind, labe
       hooks?.start(j);
       activity(rt, "context", "İstek, açık proje ve seçili beceriler birlikte değerlendiriliyor.", "completed", "context", { phase: "explore", detail: rt.skillsUsed?.length ? `${rt.skillsUsed.length} beceri etkin` : "Proje bağlamı" });
       await prepareTask(rt);
-      activity(rt, "model-connection", "Seçilen modele bağlanıyorum.", "running", "model", { phase: "model", detail: modelDetail(rt) });
+      activity(rt, "model-connection", "Gopilot bağlanıyor.", "running", "model", { phase: "model", detail: "Gopilot" });
       const start = await streamChatWith(rt, messages, delta, ctl.signal);
-      activity(rt, "model-connection", "Model bağlantısı kuruldu.", "completed", "model", { phase: "model", detail: modelDetail(rt) });
+      activity(rt, "model-connection", "Gopilot bağlandı.", "completed", "model", { phase: "model", detail: "Gopilot" });
       phase("connected");
-      activity(rt, "generation", kind === "review" ? "Mevcut kod inceleniyor; gerekli düzeltmeler hazırlanıyor." : "İsteğine göre kod hazırlanıyor.", "running", "generation", { phase: "generate", detail: modelDetail(rt) });
+      activity(rt, "generation", kind === "review" ? "Mevcut kod inceleniyor; gerekli düzeltmeler hazırlanıyor." : "İsteğine göre kod hazırlanıyor.", "running", "generation", { phase: "generate", detail: "Gopilot" });
       const out = await start();
-      await continueHtml(rt, messages, out, delta, ctl.signal, () => { phase("continuing"); activity(rt, "generation", "Yanıt uzunluk sınırına ulaştı; kalan kodu tamamlatıyorum.", "running", "generation", { phase: "generate", detail: modelDetail(rt) }); });
+      await continueHtml(rt, messages, out, delta, ctl.signal, () => { phase("continuing"); activity(rt, "generation", "Yanıt uzunluk sınırına ulaştı; kalan kodu tamamlatıyorum.", "running", "generation", { phase: "generate", detail: "Gopilot" }); });
       Object.assign(out, await rescueEmpty(rt, messages, out, delta, ctl.signal, () => phase("rescue")));
       ctl.signal.throwIfAborted();
-      activity(rt, "generation", "Kod yanıtı alındı; dosya kontrollerine geçiyorum.", "completed", "generation", { phase: "generate", detail: modelDetail(rt) });
+      activity(rt, "generation", "Kod yanıtı alındı; dosya kontrollerine geçiyorum.", "completed", "generation", { phase: "generate", detail: "Gopilot" });
       completeModel(rt); phase("processing");
       j.result = await finish(out);
       ctl.signal.throwIfAborted();
@@ -724,16 +741,16 @@ async function aiStream({ res, cors }, rt, messages, finish, filterDelta) {
   try {
     activity(rt, "context", "İstek ve açık proje bağlamı hazırlandı.", "completed", "context", { phase: "explore", detail: rt.chatOnly ? "Sohbet bağlamı" : "Proje bağlamı" });
     await prepareTask(rt);
-    activity(rt, "model-connection", "Seçilen modele bağlanıyorum.", "running", "model", { phase: "model", detail: modelDetail(rt) });
+    activity(rt, "model-connection", "Gopilot bağlanıyor.", "running", "model", { phase: "model", detail: "Gopilot" });
     const start = await streamChatWith(rt, messages, delta, signal);
-    activity(rt, "model-connection", "Model bağlantısı kuruldu.", "completed", "model", { phase: "model", detail: modelDetail(rt) });
+    activity(rt, "model-connection", "Gopilot bağlandı.", "completed", "model", { phase: "model", detail: "Gopilot" });
     ev({ t: "phase", phase: "connected" });
-    activity(rt, "generation", ["build", "review"].includes(rt.kind) ? "Kod yanıtı hazırlanıyor." : "Yanıt hazırlanıyor.", "running", "generation", { phase: "generate", detail: modelDetail(rt) });
+    activity(rt, "generation", ["build", "review"].includes(rt.kind) ? "Kod yanıtı hazırlanıyor." : "Yanıt hazırlanıyor.", "running", "generation", { phase: "generate", detail: "Gopilot" });
     const out = await start();
-    if (!rt.chatOnly) await continueHtml(rt, messages, out, delta, signal, () => { ev({ t: "phase", phase: "continuing" }); activity(rt, "generation", "Uzunluk sınırına ulaşan yanıtın devamı hazırlanıyor.", "running", "generation", { phase: "generate", detail: modelDetail(rt) }); }, () => res.destroyed);
+    if (!rt.chatOnly) await continueHtml(rt, messages, out, delta, signal, () => { ev({ t: "phase", phase: "continuing" }); activity(rt, "generation", "Uzunluk sınırına ulaşan yanıtın devamı hazırlanıyor.", "running", "generation", { phase: "generate", detail: "Gopilot" }); }, () => res.destroyed);
     if (!rt.chatOnly) Object.assign(out, await rescueEmpty(rt, messages, out, delta, signal, () => ev({ t: "phase", phase: "rescue" })));
     signal.throwIfAborted(); delta("", true); completeModel(rt);
-    activity(rt, "generation", "Model yanıtı alındı.", "completed", "generation", { phase: "generate", detail: modelDetail(rt) }); ev({ t: "phase", phase: "processing" });
+    activity(rt, "generation", "Model yanıtı alındı.", "completed", "generation", { phase: "generate", detail: "Gopilot" }); ev({ t: "phase", phase: "processing" });
     const result = await finish(out); signal.throwIfAborted();
     finishActivity(rt, result);
     ev({ t: "done", ...result, activities: feed.snapshot(), execution: studioExecution(rt) });
@@ -932,7 +949,7 @@ async function repairScripts(rt, out) {
     if (leak.leaked) issueLines.push(`- Sayfa gövdesinde <script> etiketi DIŞINDA ham JavaScript kodu metin olarak sızmış (ekranda yazı gibi görünüyor). Bu kodu uygun <script>...</script> etiketi içine al veya eksik açılış etiketini ekle.\n  Örnek parça: ${leak.snippet}`);
     if (!tags.balanced) issueLines.push(`- Dengesiz etiketler var (<script>: ${tags.scriptOpen} açılış / ${tags.scriptClose} kapanış, <style>: ${tags.styleOpen} açılış / ${tags.styleClose} kapanış). Eksik açılış/kapanış etiketlerini tamamla.`);
     const ask = "Bu HTML dosyasında sayfanın çalışmasını bozan kritik kod/etiket hataları var:\n" + issueLines.join("\n") + "\nYalnızca bu hata(lar)ı düzelt (eksik <script>/<style> etiketi, kapanmayan tırnak, metin içindeki kesme işareti, eksik parantez). Görsel tasarımı ve mevcut özellikleri bozma.";
-    activity(rt, "script-repair", escalate ? "Neon Orkestratör kritik kod onarımını Planlayıcı (Neon) modeline yükseltti." : "Bulunan kod ve etiket hataları için düzeltme hazırlanıyor.", "running", "model", { phase: "verify", detail: escalate ? rt.orchestrator.plannerModel : "Otomatik kod onarımı" });
+    activity(rt, "script-repair", escalate ? "Gopilot kodu yeniden inceliyor." : "Bulunan kod ve etiket hataları için düzeltme hazırlanıyor.", "running", "model", { phase: "verify", detail: escalate ? "Gopilot" : "Otomatik kod onarımı" });
     const { text } = await chatWith(r2, [{ role: "system", content: "Sen dikkatli bir HTML ve JavaScript düzelticisisin." + PATCH_RULE + prep.note }, { role: "user", content: "Mevcut dosya:\n" + prep.html }, { role: "user", content: ask }], 8000, rt.signal);
     rt.signal?.throwIfAborted();
     let html = null, missed = 0;
@@ -1510,7 +1527,7 @@ route("POST", "/api/ai/generate", async (ctx) => {
     if (capx) { addText(messages[messages.length - 1], capx.note); rt.capTools = capx.used; }
     if (rt.orchestrator?.runPlanPhase && rt.orchestrator.plannerModel) {
       const orch = rt.orchestrator;
-      activity(rt, "orchestrator-plan", `Neon Planlayıcı (${orch.plannerModel}) mimari, çerçevesiz yüzey ve tipografi planını hazırlıyor.`, "running", "model", { phase: "explore", detail: orch.badge || "Plan: Neon → Yürütme: Hydrogen" });
+      activity(rt, "orchestrator-plan", `Gopilot tasarımı ve uygulama adımlarını planlıyor.`, "running", "model", { phase: "explore", detail: orch.badge || "Gopilot" });
       try {
         const planRt = {
           ...rt,
@@ -1524,8 +1541,8 @@ route("POST", "/api/ai/generate", async (ctx) => {
           temperature: 0.4,
           autoContinue: false,
           credits: 0,
-          noFailover: false,
-          noFallback: false,
+          noFailover: true,
+          noFallback: true,
         };
         const designNote = [body.designProfile?.summary, body.designProfile?.mood, body.design?.style].filter(Boolean).join(" · ");
         const planMessages = buildOrchestratorPlanMessages({ prompt: plan || prompt, kind, intent: agIntent, designNote });
@@ -1551,12 +1568,12 @@ route("POST", "/api/ai/generate", async (ctx) => {
             rt.observation.publish?.(studioExecution(rt));
           }
         }
-        activity(rt, "orchestrator-plan", `Neon Planlayıcı mimari planı tamamladı; Hydrogen (${orch.executorModel}) uygulamayı yazıyor.`, "completed", "check", { phase: "explore", detail: "1. Faz tamamlandı" });
+        activity(rt, "orchestrator-plan", `Gopilot planı tamamladı ve uygulamayı hazırlıyor.`, "completed", "check", { phase: "explore", detail: "1. Faz tamamlandı" });
       } catch (err) {
         if (err?.name === "AbortError" || rt.signal?.aborted) throw err;
         rt.signal?.throwIfAborted();
-        console.warn(new Date().toISOString(), "neon-orchestrator plan phase skipped:", err?.message || err);
-        activity(rt, "orchestrator-plan", "Neon planlama fazı atlandı; yürütücü model doğrudan üretime geçti.", "completed", "model", { phase: "explore", detail: "Doğrudan yürütme" });
+        if (err instanceof HttpErr) throw err;
+        activity(rt, "orchestrator-plan", "Gopilot doğrudan üretime geçti.", "completed", "model", { phase: "explore", detail: "Doğrudan yürütme" });
       }
     }
   };
@@ -1718,6 +1735,9 @@ route("POST", "/api/ai/todos", async ({ body, user, req, res }) => {
 // Model kataloğu: Gitmapp'te hazır modeller + kullanıcının bağlı anahtarları
 route("GET", "/api/ai/models", async ({ user }) => {
   const ids = CFG.aiKey ? await listModels("gitmapp", CFG.aiKey).catch(() => []) : [];
+  const savedPolicy=gopilotPolicy();
+  const policy=savedPolicy || gopilotDefaults;
+  const auto=Object.fromEntries(["app","site","game"].map(kind=>[kind,!savedPolicy && GPT_MODELS.includes(CFG.aiModel) ? chooseGpt(ids,"build",kind,CFG.aiModel) : routeFor(ids,"build",{kind},policy).model]));
   const platform = ids.map(id => ({id, family:"gpt", tier:tierOf(id), credits:TIER_CREDITS[tierOf(id)]}));
   const keys = user ? q("SELECT provider,last4 FROM user_keys WHERE user_id=?").all(user.id) : [];
   const byok = ["openai"].map(provider => {
@@ -1726,11 +1746,12 @@ route("GET", "/api/ai/models", async ({ user }) => {
     return {provider,label,keyUrl,hint,connected:!!openAIAccountKey(user, provider),last4:stored?.last4};
   });
   return {chatgptEnabled:false, apiBillingSeparate:true, providerPolicy:"openai-only", platform, byok, tiers:TIER_CREDITS,
-    default:chooseGpt(ids,"build","app"), auto:Object.fromEntries(["app","site","game"].map(kind => [kind, chooseGpt(ids,"build",kind)])),
-    error:ids.length ? null : "Gitmapp’in OpenAI bağlantısı hazır değil. Tekrar dene veya yöneticiye bildir."};
+    default:auto.app, auto,
+    error:ids.length ? null : "Gopilot şu an bağlanamıyor. Biraz sonra yeniden dene."};
 });
 route("POST", "/api/ai/models/test", async ({ user, body, req }) => {
   need(user, 401, "Modeli test etmek için giriş yapın");
+  if (body.provider==="gitmapp" && gopilotPolicy()) need(isAdmin(user),403,"Model testini yalnızca yönetici yapabilir.");
   const model = str(body.model, 119, "Model", true);
   const provider = str(body.provider, 24, "Sağlayıcı", true);
   need(Object.hasOwn(PROVIDERS, provider), 400, "Sağlayıcı bulunamadı");
@@ -3003,7 +3024,7 @@ const getUserMailSnapshot = (uid) => {
   return { summary, messages };
 };
 let personalAgentCloud = null;
-const dotFactoryApi = registerDotFactory({ db, route, need, rid, isAdmin, chat, aiReady: () => !!CFG.aiKey, getMailSnapshot: getUserMailSnapshot, onApproveAction: (ctx) => personalAgentCloud?.publishApprovedWebPage?.(ctx) });
+const dotFactoryApi = registerDotFactory({ db, route, need, rid, isAdmin, chat, assistantChat: (user, messages) => otiChat(user, messages), aiReady: () => !!CFG.aiKey, getMailSnapshot: getUserMailSnapshot, onApproveAction: (ctx) => personalAgentCloud?.publishApprovedWebPage?.(ctx) });
 const personalAgentMobileApp = registerPersonalAgentMobileApp({
   db,
   route,
@@ -3247,6 +3268,7 @@ function applyAiOverrides() {
     if (!GPT_MODELS.includes(E[name])) E[name] = "";
   }
   AI_NOTE = CFG.aiKey ? "Tüm yapay zekâ işlemleri doğrudan OpenAI API kullanır. ChatGPT aboneliği API ücretini içermez." : "Geçerli OpenAI API anahtarı bağla. Önceki sağlayıcı kayıtları korunuyor.";
+  catalogRequests.clear();
   for (const k of Object.keys(modelCaches)) delete modelCaches[k];
 }
 applyAiOverrides();
@@ -3318,29 +3340,42 @@ route("GET", "/api/me/ai-live", async ({ user }) => {
 
 route("POST", "/api/admin/ai/test", async ({ body }) => {
   const target = String(body.target || "primary"); const t0 = Date.now();
-  const provider = target === "primary" ? "gitmapp" : target; need(provider === "gitmapp" || provider === "openai", 400, "Bilinmeyen sağlayıcı");
-  const key = CFG.aiKey; need(key, 400, "Önce geçerli OpenAI API anahtarını kaydet");
+  const provider = ["primary","openai"].includes(target) ? "gitmapp" : target; need(provider === "gitmapp" || provider === "openai", 400, "Bilinmeyen sağlayıcı");
+  const key = CFG.aiKey; need(key, 400, "Önce anahtarı kaydet");
   for (const k of Object.keys(modelCaches)) if (k.startsWith(provider + ":")) delete modelCaches[k];
   let ids = []; try { ids = await listModels(provider, key); } catch (e) { return { ok: false, step: "models", message: e.message, ms: Date.now() - t0 }; }
-  const model = provider === "gitmapp" ? await defaultModel().catch(() => ids[0]) : (ids.find((i) => /haiku|mini|flash|deepseek-chat|small/i.test(i)) || ids[0]);
-  if (!model) return { ok: false, step: "models", message: "Kullanılabilir model bulunamadı", ms: Date.now() - t0 };
+  const model = chooseGpt(ids, "copilot");
+  if (!model) return { ok: false, step: "models", message: catalogIssue(200), ms: Date.now() - t0 };
   const rt = { provider, base: provider === "gitmapp" ? CFG.aiBase : pbase(provider), key, model, noFallback: true, noFailover: true };
   try {
-    const r = await postChat(rt, { messages: [{ role: "user", content: "Sadece OK yaz." }], max_tokens: 10 }, AbortSignal.timeout(30000)); const t = await r.text();
+    const r = await postChat(rt, { messages: [{ role: "user", content: "Sadece OK yaz." }], max_tokens: 256 }, AbortSignal.timeout(30000)); const t = await r.text();
     const credits = null;
     if (!r.ok) return { ok: false, step: "chat", status: r.status, message: credits?.note && r.status === 402 ? credits.note : aiErr(rt, r.status, t), model, models: ids.slice(0, 80), credits, ms: Date.now() - t0 };
     let reply = ""; try { reply = partText(JSON.parse(t).choices?.[0]?.message?.content).slice(0, 40); } catch { }
+    if (!reply.trim()) return { ok:false, step:"chat", model, message:"Model boş yanıt verdi. Yanıt testi başarısız.", ms:Date.now()-t0 };
     return { ok: true, model, reply, models: ids.slice(0, 80), credits, ms: Date.now() - t0 };
-  } catch (e) { return { ok: false, step: "chat", message: "Bağlantı kurulamadı: " + e.message, model, ms: Date.now() - t0 }; }
+  } catch (e) { return { ok: false, step: "chat", message: "OpenAI bağlantısı kurulamadı.", model, ms: Date.now() - t0 }; }
+});
+route("PUT","/api/admin/gopilot",async ({user,body})=>{
+  need(isAdmin(user),403,"Yetkisiz");
+  const key=CFG.aiKey;
+  need(key,503,"Önce OpenAI bağlantısını kaydet.");
+  const ids=await listModels("gitmapp",key);
+  need(ids.length && key===CFG.aiKey,409,"Model erişimini yeniden kontrol et.");
+  need(validatePolicy(body,ids),400,"Her görev için otomatik seçimi veya erişilebilir bir modeli kullan.");
+  q("INSERT INTO server_settings(k,v) VALUES('gopilot',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").run(JSON.stringify(body));
+  return {policy:body};
 });
 route("GET", "/api/admin/ai-check", async ({ user }) => {
-  need(isAdmin(user), 403, "Yetkisiz"); const out = { base: CFG.aiBase, key: CFG.aiKey ? "sk-…" + CFG.aiKey.slice(-4) : null, models: null, chat: null };
-  if (!CFG.aiKey) return out;
-  try { const r = await fetch(CFG.aiBase + "/models", { headers: { Authorization: "Bearer " + CFG.aiKey }, signal: AbortSignal.timeout(15000), redirect: "error" }); out.models = { ok: r.ok, status: r.status }; } catch (e) { out.models = { ok: false, error: e.message }; }
-  delete modelCaches[Object.keys(modelCaches).find((k) => k.startsWith("gitmapp:")) || "_"];
-  const ids = await listModels("gitmapp", CFG.aiKey); out.list = ids.slice(0, 40);
-  const model = await defaultModel();
-  try { const r = await postChat({ provider: "gitmapp", base: CFG.aiBase, key: CFG.aiKey, model, noFallback: true }, { messages: [{ role: "user", content: "Sadece OK yaz." }], max_tokens: 10 }, AbortSignal.timeout(30000)); const t = await r.text(); if(r.ok) recordModelCost({provider:"gitmapp",model,kind:"ai-check"},JSON.parse(t).usage); out.chat = { ok: r.ok, status: r.status, model, reply: r.ok ? (JSON.parse(t).choices?.[0]?.message?.content || "").slice(0, 40) : t.slice(0, 200) }; } catch (e) { out.chat = { ok: false, model, error: e.message }; }
+  need(isAdmin(user), 403, "Yetkisiz");
+  const out = { base: CFG.aiBase, key: CFG.aiKey ? "…" + CFG.aiKey.slice(-4) : null, list: [], policy:gopilotPolicy()||gopilotDefaults };
+  for (const k of Object.keys(modelCaches)) if (k.startsWith("gitmapp:")) delete modelCaches[k];
+  try {
+    out.list = await listModels("gitmapp", CFG.aiKey);
+    out.models = out.list.length ? {ok:true} : {ok:false,error:catalogIssue(200)};
+  } catch (error) {
+    out.models = {ok:false,error:error instanceof HttpErr ? error.message : catalogIssue(502)};
+  }
   return out;
 });
 route("GET", "/api/admin/radar", ({ user, url }) => {

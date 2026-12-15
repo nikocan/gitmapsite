@@ -1,22 +1,18 @@
 function StudioModelInfo({log}){
- const ex=log.execution||{},usage=ex.usage||{},actual=ex.actual,route=ex.routed;
+ const ex=log.execution||{},usage=ex.usage||{};
  const quoted=log.running&&Number.isFinite(ex.quotedCredits);
  const credit=Number.isFinite(log.spent)?studioCount(log.spent):quoted?studioCount(ex.quotedCredits):log.running?"Bekleniyor":"Bildirilmedi";
  return html`<header class="cc-model-head" role="status">
-   <div><small>${actual?"Bağlantı kurulan sağlayıcı":"Model bağlantısı"}</small><strong>${actual?.provider||(log.running?"Bağlanıyor…":"Bağlantı bilgisi yok")}</strong></div>
+   <div><small>Çalışma</small><strong>Gopilot</strong></div>
    <div><small>${quoted?"Tahmini Gitmapp kredisi":"Harcanan Gitmapp kredisi"}</small><strong><${Icon} n="coins" s=${15}/> ${credit}</strong></div>
   </header><dl class="cc-metrics">
-   <div><dt>Model seçimi</dt><dd>${log.req?.autoModel?"Otomatik":ex.requested||log.requestedModel||log.model||"Otomatik"}</dd></div>
-   ${route&&html`<div><dt>İlk yönlendirme</dt><dd>${prettyModel(route.model)} <small>${route.provider}</small></dd></div>`}
-   ${actual&&html`<div><dt>Bağlantı kurulan model</dt><dd>${prettyModel(actual.model)}</dd></div>`}
-   <div><dt>Yanıtta bildirilen model</dt><dd>${ex.reportedModel||(log.running&&ex.firstOutputMs==null?"Bekleniyor":"Bildirilmedi")}</dd></div>
    ${ex.mode&&html`<div><dt>İstek türü</dt><dd>${executionMode[ex.mode]||"Üretim"}</dd></div>`}
    <div><dt>İlk yanıt</dt><dd>${studioDuration(ex.firstOutputMs)}</dd></div>
    <div><dt>Model süresi</dt><dd>${studioDuration(ex.modelMs)}</dd></div>
    <div><dt>Sunucu süresi</dt><dd>${log.running?"—":studioDuration(ex.totalMs)}</dd></div>
    <div><dt>Girdi / çıktı tokenı</dt><dd>${studioCount(usage.prompt_tokens)} / ${studioCount(usage.completion_tokens)}</dd></div>
   </dl>
-  ${ex.attempts?.length>0&&html`<ol class="cc-attempts" aria-label="Sağlayıcı denemeleri">${ex.attempts.map((a,i)=>html`<li key=${i}><span>${a.provider} · ${prettyModel(a.model)}</span><small>${studioAttemptStatus(a.status)}</small></li>`)}</ol>`}`;
+  `;
 }
 function StudioPerformance({messages,close}){
  const groups=new Map();
@@ -24,7 +20,7 @@ function StudioPerformance({messages,close}){
   if(!log?.execution||log.running||log.stopped||log.cut)continue;
   const ex=log.execution,last=ex.attempts?.at(-1),chosen=ex.reportedModel&&ex.actual?{...ex.actual,model:ex.reportedModel}:ex.actual||last||ex.routed;
   if(!chosen?.model)continue;
-  const key=JSON.stringify([chosen.provider,chosen.model,ex.mode]);
+  const key=ex.mode||"build";
   const group=groups.get(key)||{...chosen,mode:ex.mode,ok:0,count:0,first:[],modelTimes:[]};
   group.count++;
   if(!studioFailed(log)&&!log.asked){
@@ -35,10 +31,10 @@ function StudioPerformance({messages,close}){
   groups.set(key,group);
  }
  const mean=xs=>xs.length?xs.reduce((sum,x)=>sum+x,0)/xs.length:null;
- return html`<${UiDialog} label="Model performansı" width="760px" close=${close}><section class="cc-perf">
-   <header><div><h2>Model performansı</h2><p>Bu çalışmadaki istekler. Süre ortalamaları tamamlanan isteklerden hesaplanır.</p></div><button type="button" class="ib" aria-label="Kapat" onClick=${close}><${Icon} n="x" s=${17}/></button></header>
+ return html`<${UiDialog} label="Gopilot performansı" width="760px" close=${close}><section class="cc-perf">
+   <header><div><h2>Gopilot performansı</h2><p>Bu çalışmadaki istekler. Süre ortalamaları tamamlanan isteklerden hesaplanır.</p></div><button type="button" class="ib" aria-label="Kapat" onClick=${close}><${Icon} n="x" s=${17}/></button></header>
    ${groups.size?html`<div class="cc-perf-list">${[...groups.entries()].reverse().map(([key,g])=>html`
-     <article key=${key}><h3>${g.model}</h3><p>${g.provider} · ${executionMode[g.mode]||"Üretim"}</p>
+     <article key=${key}><h3>${executionMode[g.mode]||"Üretim"}</h3>
      <dl class="cc-metrics"><div><dt>Tamamlanan</dt><dd>${g.ok} / ${g.count}</dd></div><div><dt>Ort. ilk yanıt</dt><dd>${studioDuration(mean(g.first))}</dd></div><div><dt>Ort. model süresi</dt><dd>${studioDuration(mean(g.modelTimes))}</dd></div></dl></article>`)}</div>`:html`<p class="empty">Model süreleri ilk işlemden sonra burada görünür.</p>`}
   </section><//>`;
 }
@@ -137,7 +133,7 @@ function WorkLog({log,hasReply,retry,onToggle,live,isOpen,flowId,chooseModel,lab
  }else if(hasReply&&(failed||log.asked||brief&&!showChecks))note="";
  const actual=log.execution?.actual,routed=log.execution?.routed;
  const changedProvider=actual&&routed&&routed.provider!==actual.provider;
- const usageDetail=[prettyModel(log.execution?.reportedModel||actual?.model),actual?.provider,
+ const usageDetail=["Gopilot",
   Number.isFinite(log.spent)?studioCount(log.spent)+" kredi":null].filter(Boolean).join(" · ")||(log.running?"Bağlantı bekleniyor":"Bilgi yok");
  const state=log.stopped?"stopped":log.pending?"waiting":failed?"failed":log.running?"running":log.outcome==="needs_attention"||log.asked?"waiting":log.kind==="plan"?"plan":"done";
  return html`<section class="studio-activity cc" data-work-state=${state}>
@@ -159,9 +155,9 @@ function WorkLog({log,hasReply,retry,onToggle,live,isOpen,flowId,chooseModel,lab
    ${!log.running&&!showChecks&&html`<${ConversationVerification} verification=${log.verification}/>`}
    ${log.out&&html`<${ToolGuide} entries=${["studioPreview","palette","code"]} summary="Bu çıktıyla neler yapabilirim?"/>`}
    ${log.req?.plan&&html`<${CcRow} label="Onaylanan plan" icon="list"><${ClIO} label="Plan" mono=${false}>${log.req.plan}<//><//>`}
-   <${CcRow} label="Model ve kullanım" detail=${usageDetail} icon="cpu">
+   <${CcRow} label="Kullanım ayrıntıları" detail=${usageDetail} icon="cpu">
     <${StudioModelInfo} log=${log}/>
-    <${FlowStageTelemetry} workspace=${log.workspace} modelName=${log.res?.antigravityProfile?.name||log.execution?.antigravityProfile?.name||prettyModel(log.execution?.reportedModel||actual?.model||log.model)} effortLabel=${REASONING_EFFORT_LABELS?.[log.execution?.reasoningEffort]||""} orchestration=${log.res?.antigravityProfile?.orchestration||log.execution?.antigravityProfile?.orchestration||null} speed=${log.speed} elapsedSec=${elapsed} running=${!!log.running} mode=${log.execution?.mode||"html"} skillCount=${log.res?.expertise?.length||log.req?.skills?.length||0} supervisor=${log.res?.supervisor}/>
+    <${FlowStageTelemetry} workspace=${log.workspace} modelName="Gopilot" speed=${log.speed} elapsedSec=${elapsed} running=${!!log.running} mode=${log.execution?.mode||"html"} skillCount=${log.res?.expertise?.length||log.req?.skills?.length||0} supervisor=${log.res?.supervisor}/>
    <//>
    ${log.res?.expertise?.length>0&&html`<${CcRow} label="Kullanılan uzmanlıklar" detail=${log.res.expertise.length+" beceri"} icon="brain">
     <ul class="studio-skill-sources">${log.res.expertise.map(skill=>html`<li key=${skill.id}>${/^https:\/\//.test(skill.source)?html`<a href=${skill.source} target="_blank" rel="noopener">${labelSkill(skill.id)}</a>`:labelSkill(skill.id)}</li>`)}</ul><//>`}
@@ -2998,16 +2994,16 @@ function Kokpit({close,user,html:h,model,radar,health,reHealth,applyFix,buildFix
    <${Gauge} v=${all.filter(i=>i.lv>=2).length} max=${Math.max(5,all.length)} label="Açık arıza" sub=${freeN+" ücretsiz düzeltilebilir"} tone=${all.some(i=>i.lv>=3)?"#ff3b6b":"#ffc53d"} />
   </div>
   <div class="kok-grid">
-   <section class="kok-card kok-wide"><h4><span class="kok-pulse"></span>Canlı · modeller ve harcama <small>anlık, 4 sn'de bir</small></h4><${AiLivePanel} compact=${true}/></section>
+   ${user?.admin&&html`<section class="kok-card kok-wide"><h4><span class="kok-pulse"></span>Canlı · modeller ve harcama <small>anlık, 4 sn'de bir</small></h4><${AiLivePanel} compact=${true}/></section>`}
    <section class="kok-card"><h4><${Icon} n="plug" s=${14}/>Bağlayıcılar<button type="button" class="kok-mini" onClick=${()=>reHealth(true)}><${Icon} n="refresh" s=${12}/>Tara</button></h4>
     <div class="kok-lamps">${lamps.map(l=>html`<button type="button" key=${l.id} class=${"kok-lamp "+l.st+(sel===l.id?" sel":"")} onClick=${()=>setSel(sel===l.id?null:l.id)} title=${l.msg}><i style=${{"--c":KOK_ST[l.st][0]}}></i><span>${l.n}</span></button>`)}
      ${!lamps.length&&html`<p class="kok-mute">${user?"Taranıyor…":"Giriş yapınca hesap bağlantıların görünür."}</p>`}</div>
     ${L&&html`<div class="kok-det"><b style=${{color:KOK_ST[L.st][0]}}>${KOK_ST[L.st][1]} · ${L.n}</b><p>${L.msg}</p>${L.acct&&L.fix&&L.st!=="ok"&&html`<button type="button" class="kok-btn" onClick=${()=>L.fix==="retry"?reHealth(true):(close(),go&&go("baglantilar"))}>${L.fix==="retry"?"Yeniden dene":L.fix==="connect"?"Bağla":"Yeniden bağla"}</button>`}${!L.acct&&html`<small>İlişki: ${L.c&&CONN_USE[L.c.id]?(CONN_USE[L.c.id].test(h||"")?"uygulamada kullanılıyor":"uygulamada kullanılmıyor"):"uygulamaya kural olarak gider"}</small>`}</div>`}
    </section>
-   <section class="kok-card"><h4><${Icon} n="cpu" s=${14}/>Dil modelleri <small>30 gün</small></h4>
+   ${user?.admin&&html`<section class="kok-card"><h4><${Icon} n="cpu" s=${14}/>Dil modelleri <small>30 gün</small></h4>
     <div class="kok-now">Seçili: <b>${shortModel(model||"")||"otomatik"}</b></div>
     ${models.length?models.map(m=>html`<div class="kok-bar" key=${m.model+m.provider}><span title=${m.model}>${shortModel(m.model)}<em>${m.provider==="gitmapp"?"platform":m.provider||""}</em></span><i><u style=${{width:Math.max(3,m.s/mmax*100)+"%"}}></u></i><b>${m.s} kr</b><small>${m.n} istek</small></div>`):html`<p class="kok-mute">${use?"Son 30 günde kullanım yok.":"Yükleniyor…"}</p>`}
-   </section>
+   </section>`}
    <section class="kok-card"><h4><${Icon} n="wallet" s=${14}/>Harcama · 7 gün</h4>
     <div class="kok-spark">${days.map(d=>html`<div key=${d.d} title=${d.d+" · "+d.s+" kredi · "+d.n+" istek"}><i style=${{height:Math.max(4,d.s/dmax*100)+"%"}} class=${d.s===dmax&&d.s>0?"pk":""}></i><small>${["Pz","Pt","Sa","Ça","Pe","Cu","Ct"][new Date(d.d).getDay()]}</small></div>`)}</div>
     <div class="kok-kv"><span>Bugün<b>${today}</b></span><span>Hafta<b>${week}</b></span><span>Ay<b>${S.month?.s||0}</b></span><span>Ort./istek<b>${S.month?.n?Math.round(S.month.s/S.month.n*10)/10:0}</b></span></div>
@@ -3209,7 +3205,7 @@ function PromptControls({attachment,model,voiceLabel="Sesle yaz",policy=null,mic
  };
  return html`<div class="prompt-editor-actions">
   ${attachment}
-  ${model&&html`<div class="prompt-model composer-controls" role="group" aria-label="Dil modeli">${model}</div>`}
+  ${model&&html`<div class="prompt-model composer-controls" role="group" aria-label="Gopilot">${model}</div>`}
   ${policy}
   ${mic&&html`<button type="button" class="composer-mic" aria-pressed=${listening} aria-label=${listening?"Dinlemeyi durdur":voiceLabel} disabled=${micDisabled||(isLiveActive&&!listening)} title=${isLiveActive?"Oti görüşmesi sırasında dikte kullanılamaz":voiceLabel} onClick=${mic}><${Icon} n="mic" s=${17}/></button>`}
   ${voiceAssistant}

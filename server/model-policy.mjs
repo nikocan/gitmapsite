@@ -14,7 +14,7 @@ export function reasoningSetting(value) {
 function normalizedEffort(model, effort) {
   const selected = reasoningSetting(effort);
   if (!selected) return undefined;
-  if (isSpectrumSol(model)) return selected;
+  if (isSpectrumSol(model) || model === "gpt-6.3-astra") return selected;
   return STANDARD_EFFORTS.includes(selected) ? selected : "high";
 }
 export function modelPayload(provider, base, input, effort) {
@@ -33,5 +33,6 @@ export function modelPayload(provider, base, input, effort) {
     const selected = normalizedEffort(body.model, effort);
     if (selected) body.reasoning_effort = selected;
   }
+  if (direct && body.model === "gpt-6-luna" && (body.tools?.length || body.functions?.length)) body.reasoning_effort = "none";
   return body;
 }
