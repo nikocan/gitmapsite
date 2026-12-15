@@ -127,7 +127,7 @@ function HomePage(props){
       </div>
       <div class="home-reference-submit">
        <button type="button" class="home-reference-icon" aria-label=${listening?"Dinlemeyi durdur":"Sesle yaz"} aria-pressed=${listening} onClick=${mic}><${Icon} n="mic" s=${18}/></button>
-       <button type="button" class=${"gm-prompt-live-dot"+(dotLive?.open&&!dotLive?.minimized&&(dotLive.ready||dotLive.speechActive||["connecting","ready","listening","speaking"].includes(dotLive.status))?" is-live":"")} aria-pressed=${!!(dotLive?.open&&!dotLive?.minimized&&(dotLive.ready||dotLive.speechActive))} aria-label="Gitmapp Live sesli sohbetini başlat" title="Gitmapp Live ile konuş" onClick=${event=>{
+       <button type="button" class=${"gm-prompt-live-dot"+(dotLive?.open&&!dotLive?.minimized&&(dotLive.ready||dotLive.speechActive||["connecting","ready","listening","speaking"].includes(dotLive.status))?" is-live":"")} aria-pressed=${!!(dotLive?.open&&!dotLive?.minimized&&(dotLive.ready||dotLive.speechActive))} aria-label="Oti sesli sohbetini başlat" title="Oti ile konuş" onClick=${event=>{
         window.GitmappDotAudio?.unlock?.();
         dispatchEvent(new CustomEvent("gm:dot-open",{detail:{dock:false,autoVoice:true,liveSideChat:true,trigger:event.currentTarget}}));
        }}><${DotAuroraOrb} state=${dotLive?.auroraState||"idle"} level=${dotLive?.level||0} size=${32} compact=${true}/></button>
@@ -1666,7 +1666,7 @@ function CreditAdmin({selected="",done,close,toast}){
 }
 
 /* ================= UYGULAMA ================= */
-// ---------- Gitmapp Asistan: yan sohbet, sesli konuşma, oto pilot ----------
+// ---------- Oti: yan sohbet, sesli konuşma, oto pilot ----------
 
 const CP_VIEWS={elementler:"Elementler",figma:"Figma Kütüphanesi",akademi:"Akademi",beceriler:"Beceri Kütüphanesi",depo:"Depo",ana:"Ana sayfa",studio:"Geliştir",posta:"Posta",gunluk:"Günlük Brifing",saha:"Saha Stüdyosu","dot-fabrika":"Kişisel Ajanlar · Dot Fabrikası",ekosistem:"Kurumsal Ekosistem",magaza:"Keşfet",uygulamalarim:"Projeler",sablonlar:"Şablonlar","tasarim-kutuphanesi":"Tasarım kütüphanesi",efektler:"Efektler",temalar:"Temalar","ui-kitler":"UI Kitler",baglantilar:"Bağlantılar",eylem:"Eylem merkezi",otomasyon:"Git8",modeller:"Dil modelleri",hesabim:"Hesabım",guncel:"Güncellemeler",paketler:"Paketler",olustur:"Bize yaptır","ai-destek":"Yapay zekâ rehberi"};
 const CP_CONFIRM={yap:1,kontrol:1,kaydet:1,yayinla:1,sablon:1,yeni:1,github:1,baglan:1,akis_kural:1,hesap:1};
@@ -1790,18 +1790,6 @@ try{window.speechSynthesis&&window.speechSynthesis.getVoices();window.speechSynt
 // Asistan halkası: rehberin ve asistanın ortak kimliği (dinliyor / düşünüyor / konuşuyor)
 const AsstOrb=({s=44,state=""})=>html`<span class=${"ao "+state} style=${{width:s,height:s}} aria-hidden="true"><b class="ao-glow"></b><b class="ao-ring"></b><b class="ao-ring r2"></b><i class="ao-core"><${Icon} n="sparkles" s=${Math.round(s*.38)} w=${1.6}/></i></span>`;
 const AO_ST={listen:"Dinliyor",think:"Düşünüyor",talk:"Konuşuyor","":"Hazır"};
-function StVoice({gs}){const [status,setStatus]=useState("");const [vs,setVs]=useState(()=>VOX.voices());useEffect(()=>{const h=()=>setVs(VOX.voices());try{speechSynthesis.addEventListener("voiceschanged",h)}catch(e){}const t=setTimeout(h,600);return()=>{clearTimeout(t);try{speechSynthesis.removeEventListener("voiceschanged",h)}catch(e){}}},[]);
- const cloud=!!(window.__gmHealth&&window.__gmHealth.tts);const best=VOX.best();const sorted=[...vs].sort((a,b)=>VOX.score(b)-VOX.score(a));
- async function test(){
-  setStatus("Ses hazırlanıyor…");
-  const error=await VOX.say("Merhaba. Bugün ne geliştirelim? Fikrini anlat, birlikte başlayalım.",{onStart:()=>setStatus(gs.ttsCloud===false?"Tarayıcı sesi oynatılıyor.":"Doğal ses oynatılıyor.")});
-  setStatus(error||"");
- }
- return html`<${StRow} t="Asistan sesi" d=${cloud?"Türkçe bir ses seçip örneği dinle.":"Doğal ses servisi şu anda kapalı. Cihazında Türkçe ses varsa Tarayıcı sesi seçeneğini kullanabilirsin."}>
-  <div class="st-voice"><select class="st-in" value=${gs.ttsCloud===false?"tarayici":(gs.ttsCloudVoice||DEFAULT_ASSISTANT_VOICE)} onChange=${e=>{VOX.stop();setStatus("");if(e.target.value==="tarayici")gsSet({ttsCloud:false},false);else gsSet({ttsCloud:true,ttsCloudVoice:e.target.value},false)}} aria-label="Ses türü">${[["nova","Doğal · Nova (sıcak)"],["shimmer","Doğal · Shimmer (net)"],["sage","Doğal · Sage (sakin)"],["coral","Doğal · Coral (enerjik)"],["ash","Doğal · Ash (erkek)"],["onyx","Doğal · Onyx (derin erkek)"],["tarayici","Tarayıcı sesi"]].map(([k,l])=>html`<option key=${k} value=${k}>${l}</option>`)}</select>
-   ${gs.ttsCloud===false&&html`<select class="st-in" value=${gs.ttsVoice||""} onChange=${e=>gsSet({ttsVoice:e.target.value||""},false)} aria-label="Tarayıcı sesi"><option value="">Otomatik${best?" · "+best.name:""}</option>${sorted.map(v=>html`<option key=${v.name} value=${v.name}>${v.name}</option>`)}</select>`}
-   <select class="st-in" value=${String(gs.ttsRate||1)} onChange=${e=>gsSet({ttsRate:+e.target.value},false)} aria-label="Konuşma hızı">${[[.9,"Yavaş"],[1,"Normal"],[1.1,"Hızlı"]].map(([k,l])=>html`<option key=${k} value=${String(k)}>${l}</option>`)}</select>
-   <button class="btn g s" onClick=${test}><${Icon} n="volume" s=${14}/> Dinle</button>${status&&html`<span role="status">${status}</span>`}</div><//>`}
 function ghostEnsure(){let c=document.getElementById("ghost");if(!c){c=document.createElement("div");c.id="ghost";c.innerHTML='<svg width="26" height="26" viewBox="0 0 24 24"><path d="M4 3l7 18 2.5-7.5L21 11z" fill="#fff" stroke="#0f0f0e" stroke-width="1.4" stroke-linejoin="round"/></svg><span class="gh-ring"></span><span class="gh-tag">Gitmapp</span>';document.body.appendChild(c);c.style.transform="translate("+(innerWidth*.6)+"px,"+(innerHeight*.8)+"px)"}return c}
 function ghostPoint(el){const c=ghostEnsure();el.scrollIntoView({block:"nearest",behavior:"smooth"});setTimeout(()=>{const r=el.getBoundingClientRect();c.classList.add("on","wait");c.style.transform="translate("+(r.left+r.width*.5)+"px,"+(r.top+r.height*.6)+"px)"},120)}
 function ghostHide(){const c=document.getElementById("ghost");if(c)c.classList.remove("on","wait")}
@@ -1959,7 +1947,7 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,assistantOpen
  const [msgs,setMsgs]=useState(()=>(LS.get("cp:"+scope,[])||[]).map(m=>m.st?{...m,st:m.st.map(x=>x==="run"||x==="ask"?"wait":x)}:m));
  const [t,setT]=useState(()=>LS.get("cpDraft:"+scope,""));useEffect(()=>{LS.set("cpDraft:"+scope,conversationTools.withoutCredentials(t))},[scope,t]);
  const [busy,setBusy]=useState(false);const [live,setLive]=useState("");const [liveActivities,setLiveActivities]=useState([]);
- const [auto,setAuto]=useState(()=>LS.get("cpAuto",false)===true);const [speakOn,setSpeakOn]=useState(()=>LS.get("cpSpeak",false)===true);
+ const [auto,setAuto]=useState(()=>LS.get("cpAuto",false)===true);
  const [voice,setVoice]=useState(false);const [listen,setListen]=useState(false);const [interim,setInterim]=useState("");const [talking,setTalking]=useState(false);const [voicePreparing,setVoicePreparing]=useState(false);const voicePlay=useRef(0);const [asking,setAsking]=useState(null);
  const [quote,setQuote]=useState("");
  useEffect(()=>{
@@ -1968,7 +1956,7 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,assistantOpen
  },[selectionRequest,scope,visible]);
  const [cpAtt,setCpAtt]=useState([]);const [driveOpen,setDriveOpen]=useWorkspaceDrive(visible,scope,cpAtt.length>=4?"Önce eklerden birini kaldır.":"",toast);const cpFile=useRef(null),cpPhoto=useRef(null),cpCamera=useRef(null);const [cpDrag,setCpDrag]=useState(false);
  const [run0,setRun0]=useState(null);const [,setTick]=useState(0);const stepT=useRef({});
- const R=useRef({});Object.assign(R.current,{msgs,auto,speakOn,voice,busy,run,ctx,visible,scopeOverride,dot:!!dot,show:dot?.show,talking:talking||voicePreparing});
+ const R=useRef({});Object.assign(R.current,{msgs,auto,voice,busy,run,ctx,visible,scopeOverride,dot:!!dot,show:dot?.show,talking:talking||voicePreparing});
  useEffect(()=>{if(!busy&&!msgs.some(m=>m.st&&m.st.includes("run")))return;const i=setInterval(()=>setTick(x=>x+1),500);return()=>clearInterval(i)},[busy,msgs]);
  const archive=useMemo(()=>auth.user?[]:[...(LS.get("cpMsgs",[])||[]),...(LS.get("studio",null)?.msgs||[])].filter(m=>m.content),[auth.user?.id]);
  const [controller]=useState(()=>new AbortController());const requestRef=useRef(null);const followReply=useRef(true);const [hasNewReply,setHasNewReply]=useState(false);
@@ -2026,7 +2014,7 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,assistantOpen
  const sessionStatus=busy||actionRunning?"running":awaitingTool?"waiting":lastReply?.stopped?"idle":replyFailed?"error":
   lastReply?.role==="assistant"&&actionsFinished?"done":"idle";
  useEffect(()=>{LS.set("cp:"+scope,msgs)},[scope,msgs]);
- useEffect(()=>{cpSessNote(auth.user?.id||"guest",scope,msgs,sessionStatus,R.current.visible,awaitingTool)},[scope,msgs.length,sessionStatus,awaitingTool]);useEffect(()=>{LS.set("cpAuto",auto)},[auto]);useEffect(()=>{LS.set("cpSpeak",speakOn)},[speakOn]);
+ useEffect(()=>{cpSessNote(auth.user?.id||"guest",scope,msgs,sessionStatus,R.current.visible,awaitingTool)},[scope,msgs.length,sessionStatus,awaitingTool]);useEffect(()=>{LS.set("cpAuto",auto)},[auto]);
  useEffect(()=>{const el=taRef.current;if(!el)return;el.style.height="auto";el.style.height=Math.min(el.scrollHeight,150)+"px"},[t]);
  useEffect(()=>{const list=endRef.current?.parentElement;if(!list)return;if(followReply.current){list.scrollTop=list.scrollHeight;setHasNewReply(false)}else if(live||liveActivities.length||msgs.length)setHasNewReply(true);list.dataset.scrolled=list.scrollTop>8?"true":"false"},[msgs,live,liveActivities,busy,asking,interim]);
  function replyScrolled(e){const list=e.currentTarget;const near=conversationShouldFollow(list);followReply.current=near;list.dataset.scrolled=list.scrollTop>8?"true":"false";setHasNewReply(!near&&list.scrollHeight-list.clientHeight>64)}
@@ -2294,7 +2282,7 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,assistantOpen
    if(j?.webResearch){msg.research=j.webResearch;presentWebResearch(j.webResearch)}
    msg.secs=Math.floor((Date.now()-t0)/1000);
    const all=[...R.current.msgs,msg];const mi=all.length-1;setMsgs(all);R.current.msgs=all;setLive("");setLiveActivities([]);setRun0(null);setBusy(false);R.current.busy=false;
-   const sp=R.current.visible&&(dotTurn?R.current.dot&&R.current.voice:!R.current.dot&&(R.current.speakOn||R.current.voice||!!fromVoice))?say(msg.content):Promise.resolve();
+   const sp=R.current.visible&&(dotTurn?R.current.dot&&R.current.voice:!R.current.dot&&(R.current.voice||!!fromVoice))?say(msg.content):Promise.resolve();
    if(p.acts.length&&R.current.auto&&!dotTurn&&!R.current.dot){await sp;await runActs(mi,false)}else{await sp;relisten()}
   }catch(e){if(!active())return;setLive("");setLiveActivities([]);setRun0(null);setBusy(false);R.current.busy=false;const stopped=e.name==="AbortError"||e.status===499;const autoSwitch=!stopped&&chosen?.provider&&chosen.provider!=="gitmapp"&&[400,402,404,429].includes(Number(e.status))&&byokAutoFallbackOn()&&!fromFallback;if(autoSwitch){billingRef.current=DEFAULT_MODEL_CHOICE;chooseModel(DEFAULT_MODEL_CHOICE)}setMsgs(ms=>[...ms,{role:"assistant",content:stopped?(cpParse(acc).body||"Yanıt durduruldu."):(e.message||"Bağlantı sorunu, tekrar dene.")+(autoSwitch?" · Neon Orkestratör (Gitmapp Kredisi) ile otomatik tekrar deneniyor…":""),partial:stopped?undefined:cpParse(acc).body||undefined,activities,run:t0,secs:Math.floor((Date.now()-t0)/1000),model:e.execution?.reportedModel||e.execution?.actual?.model||replyModel,provider:chosen?.provider,stopped,err:!stopped,at:Date.now()}]);if(autoSwitch){toast("Harici anahtar hatası üzerine Neon Orkestratöre geçildi · tekrar deneniyor");setTimeout(()=>active()&&send(text,fromVoice,att,selected,true),120)}if(e.status===429&&!auth.user)openAuth("Asistanla sınırsız konuşmak için ücretsiz hesap oluştur.");if(R.current.voice){setVoice(false);R.current.voice=false}}
   finally{if(requestRef.current===request)requestRef.current=null}
@@ -2362,16 +2350,13 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,assistantOpen
   if(!dot.mini||!dot.chatVisible)return html`${driveDialog}${dotView}`;
  }
  const opening=visible&&!assistantOpen&&!msgs.length&&!busy;
- return html`${dotView}<aside class=${"cp glass"+(opening?" opening-scene":"")} hidden=${!visible} inert=${!visible?"":undefined} role="complementary" aria-label="Gitmapp Asistan">
-  ${opening&&html`<${OpeningField} target=".prompt-editor"/>`}
+ return html`${dotView}<aside class=${"cp glass"+(opening?" opening-scene":"")} hidden=${!visible} inert=${!visible?"":undefined} role="complementary" aria-label="Oti">
+
   <${StudioHeader} kind="chat" hidden=${!visible}>
    <${ComposerActions} top=${true} label="Sohbet seçenekleri" actions=${[
     ["folder","Kaydedilen kaynaklar",()=>setSourceSpace(true)],
     ["chat","Sohbet",()=>setAuto(false),false,!auto],
     ["pilot","Oto pilot",()=>{setAuto(true);toast("Oto pilot açık: ekranları ben yönetirim, sen yalnızca onaylarsın")},false,auto],
-    ["headphones","Sesli sohbet",()=>{stopAll();dispatchEvent(new CustomEvent("gm:dot-open",{detail:{autoVoice:true}}))},false,false],
-    [speakOn?"volume":"volumeX","Yanıtları sesli oku",()=>{if(speakOn)stopSpeak();setSpeakOn(!speakOn)},false,speakOn],
-    ["sliders","Ses ayarları",()=>openSettings("yetenekler")],
     ...(canDevelop?[
      ["wand","Prompta dönüştür",()=>send("Konuştuklarımızı ayrıntılı bir geliştirme istemine dönüştür, istem kutusuna yaz ve uygun tür, tema ve modu ayarla.")],
      ["play","Geliştirmeye başla",()=>send("Bunu geliştirmeye başla.")]
@@ -2384,7 +2369,7 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,assistantOpen
    <${ConversationTimeline} messages=${msgs} scrollRef=${chatScrollRef} running=${busy} visible=${visible} isPending=${isToolPending}/>
    ${archive.length>0&&html`<details><summary>Önceki cihaz geçmişi · proje bilinmiyor</summary>${archive.map((m,i)=>html`<p key=${i}>${m.content}</p>`)}</details>`}
    ${assistantOpen&&visible&&!msgs.length&&html`<${ProjectBrief} project=${assistantProject?.scope===scope?assistantProject:null} busy=${busy} onDraft=${prompt=>{setT(previous=>[previous.trim(),prompt].filter(Boolean).join("\n\n"));taRef.current?.focus();track("navigation_menu",{query:"assistant-draft"})}} onView=${workspaceAction}/>`}
-   ${!assistantOpen&&!msgs.length&&html`<div class="cp-hello"><${BrandMark} s=${40}/><h1>Nasıl yardımcı olabilirim?</h1></div>`}
+   ${!assistantOpen&&!msgs.length&&html`<div class="cp-hello"><h1>Sana nasıl yardımcı olabilirim?</h1></div>`}
    ${msgs.map((m,mi)=>m.role==="user"?html`${m.pj&&m.pj!==(msgs.slice(0,mi).findLast(x=>x.role==="user")||{}).pj&&mi>0?html`<div class="cp-div" key=${"d"+mi}><span>${m.pjAd?"Proje: "+m.pjAd:"Yeni konu"}</span></div>`:""}<div class="cp-u" key=${mi} tabindex="-1" data-conversation-turn=${mi}>${m.quote&&html`<blockquote aria-label="Seçilen metin">${m.quote}</blockquote>`}${(m.imgs?.length||m.files?.length)?html`<div class="cp-ua">${(m.imgs||[]).map((u,j)=>html`<img key=${j} src=${u} alt=${"Eklenen görsel "+(j+1)}/>`)}${(m.files||[]).map(f=>html`<span key=${f}><${Icon} n="file" s=${13}/>${f}</span>`)}</div>`:""}${m.voice&&html`<${Icon} n="mic" s=${12}/>`}${m.content}</div>`:m.tool?html`<div class="cp-m gm-tool-response" key=${mi}>${renderTool(m)}</div>`:html`<div class="cp-m" key=${mi}>${!m.research&&html`<${ReplyHeader} model=${m.model} label=${replyFlowLabel(m)} tools=${m.tools}/>`}
    ${(m.research||m.secs!==undefined||m.activities?.length||m.stopped||m.err)&&html`<${WorkTrail} run=${{id:"cp:"+(m.run||m.at||mi),source:"Sohbet",title:clTopic(msgs.slice(0,mi).findLast(x=>x.role==="user")?.content||"")||"Sohbet yanıtı",entries:(m.activities||[]).filter(showActivity),running:false,stopped:!!m.stopped,failed:!!m.err,elapsed:m.secs,label:m.research?"Kaynak araması tamamlandı":m.stopped?"İstek durduruldu":m.err?"İstek tamamlanamadı":"Yanıt hazır",result:m.err?"":plainResult(m.content),startedAt:m.run||undefined}}/>`}
    ${m.research&&html`<${ResearchSources} result=${m.research} saved=${flowSources} onSave=${saveSource}/>`}${m.partial&&html`<div class="cp-t"><${CopilotReply} text=${m.partial}/></div>`}<div class=${"cp-t"+(m.err?" err":"")+(m.err&&!(m.at>=PAGE_T0)?" stale":"")}>${m.err?html`${!(m.at>=PAGE_T0)&&html`<small class="cp-stale">Önceki oturumdan · artık geçerli olmayabilir</small>`}${/AI_MODELS|model.{0,140}(bulunamadı|not found)/i.test(m.content)?"Asistan şu anda yanıt veremiyor. Biraz sonra tekrar dene.":String(m.content).replace(/[:\s]*\{"error"[\s\S]*$/,"").trim()}
@@ -2427,7 +2412,7 @@ ${cpQueue.length>0&&html`<${QueuedMessagesDock} items=${cpQueue} busy=${busy} pa
     }}/>
     <textarea ref=${taRef} aria-label="Asistana mesaj" class="prompt-one-line" rows="1" wrap="soft" enterKeyHint="send" onPaste=${e=>{const f=[...(e.clipboardData&&e.clipboardData.files||[])];if(f.length){e.preventDefault();addCpFiles(f)}}} value=${t} placeholder=${voice?"Konuş ya da yaz…":msgs.length?"Sohbete devam et…":"Bir şey sor ya da yapmamı iste…"} onInput=${e=>setT(e.target.value)} onKeyDown=${key}></textarea>
     <${PromptControls}
-     model=${html`<${ModelChoiceButton} choice=${billing} catalog=${models.data} compact=${true} expanded=${!!modelPicker?.anchor} open=${event=>setModelPicker(current=>current?false:{anchor:event.currentTarget})} disabled=${busy||!!studio.calisiyor}/>`} mic=${toggleVoice} listening=${listen||voice} buttonClass="cp-send"
+     model=${html`<${ModelChoiceButton} choice=${billing} catalog=${models.data} compact=${true} expanded=${!!modelPicker?.anchor} open=${event=>setModelPicker(current=>current?false:{anchor:event.currentTarget})} disabled=${busy||!!studio.calisiyor}/>`} mic=${()=>{stopAll();window.GitmappDotAudio?.unlock?.();dispatchEvent(new CustomEvent("gm:dot-open",{detail:{autoVoice:true}}))}} listening=${false} voiceLabel="Oti ile konuş" liveDot=${false} buttonClass="cp-send"
      busy=${busy} dockStop=${!voice} disabled=${!t.trim()&&!cpAtt.length&&!quote} onSend=${send} onStop=${stopReply} stopLabel="Yanıtı durdur"/>
    </div>
   </div>
@@ -2794,7 +2779,7 @@ const SQ_WORDS=/\b(randevu|rezervasyon|sipariş|ödeme|menü|stok|müşteri|pers
 const sqWords=t=>[...new Set((String(t||"").match(SQ_WORDS)||[]).map(w=>w.toLocaleLowerCase("tr")))].slice(0,6);
 function SqHL({text,words}){const ws=(words||[]).filter(w=>w&&w.length>1).map(w=>w.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"));if(!ws.length)return text;
  const re=new RegExp("("+ws.join("|")+")","giu");return String(text).split(re).map((p,i)=>i%2?html`<mark class="sq-hl" key=${i}>${p}</mark>`:p)}
-const SQ_MSG={nostart:"İşlem başlatılamadı. Birlikte çözelim: ne yapmak istediğini kısaca anlatır mısın?",busy:"Şu an bir iş sürüyor. Bitmesini beklerken sıradaki fikrini anlatabilirsin; komutunu hazırlayayım.",manual:"Merhaba, ben Gitmapp Asistan. Fikrini anlat; birlikte netleştirip hazır bir komut yazalım."};
+const SQ_MSG={nostart:"İşlem başlatılamadı. Birlikte çözelim: ne yapmak istediğini kısaca anlatır mısın?",busy:"Şu an bir iş sürüyor. Bitmesini beklerken sıradaki fikrini anlatabilirsin; komutunu hazırlayayım.",manual:"Merhaba, ben Oti. Fikrini anlat; birlikte netleştirip hazır bir komut yazalım."};
 function SquirrelGuide({run,toast}){
  const [open,setOpen]=useState(null);const [phase,setPhase]=useState("alert");const [msgs,setMsgs]=useState([]);const [res,setRes]=useState(null);
  const [listen,setListen]=useState(false);const [interim,setInterim]=useState("");const [busy,setBusy]=useState(false);const [talking,setTalking]=useState(false);const [txt,setTxt]=useState("");
@@ -2847,8 +2832,8 @@ function SquirrelGuide({run,toast}){
  const lastA=[...msgs].reverse().find(m=>m.role==="assistant");const words=(res&&res.vurgu)||[];
  const state=listen?"listen":busy?"think":talking?"talk":"";
  const togVoice=()=>{const v=!voiceOn;setVoiceOn(v);gsSet({voice:v});if(!v){VOX.stop();setTalking(false)}};
- return html`<div class="sqg-bg" onClick=${e=>{if(e.target===e.currentTarget)close()}}><div class="sqg2" role="dialog" aria-label="Gitmapp Asistan">
-  <header class="sqg2-h"><${AsstOrb} s=${34} state=${state}/><span><b>Gitmapp Asistan</b><small><i class=${state?"busy":""}></i>${AO_ST[state]}${phase==="talk"&&voiceOn?" · sesli":""}</small></span>
+ return html`<div class="sqg-bg" onClick=${e=>{if(e.target===e.currentTarget)close()}}><div class="sqg2" role="dialog" aria-label="Oti">
+  <header class="sqg2-h"><${AsstOrb} s=${34} state=${state}/><span><b>Oti</b><small><i class=${state?"busy":""}></i>${AO_ST[state]}${phase==="talk"&&voiceOn?" · sesli":""}</small></span>
    <button type="button" class=${"sqg2-ib"+(voiceOn?" on":"")} onClick=${togVoice} title=${voiceOn?"Sesli yanıtı kapat":"Sesli yanıtı aç"} aria-pressed=${voiceOn}><${Icon} n=${voiceOn?"volume":"volumeX"} s=${17}/></button>
    <button type="button" class="sqg2-ib" onClick=${close} title="Kapat" aria-label="Kapat"><${Icon} n="x" s=${17}/></button></header>
   ${phase==="alert"&&html`<div class="sqg2-stage"><div ref=${flyRef}><${AsstOrb} s=${92} state=${state}/></div>

@@ -149,7 +149,7 @@ function Features({go,onAssistant,begin,preview,onSelect}){
  </nav>`;
  const open=tab=>dispatchEvent(new CustomEvent("gm:magic-panel",{detail:{tab}}));
  const actions=[
-  ["chat","Sohbet","Dot ile fikrini netleştir.",onAssistant],
+  ["chat","Sohbet","Oti ile fikrini netleştir.",onAssistant],
   ["globe","Web","Kaynakları yan yana incele, görsel seç.",()=>open("web")],
   ["layout","Tasarım","Bir örnek seç, sahnede düzenle.",()=>go("magaza")],
   ["studioCode","Kod","Dosyaları ve değişiklikleri incele.",()=>open("code")],
@@ -228,7 +228,7 @@ function Landing({enter,signIn,track}){
     <div class="gm8-copy">
      <div class="gm8-kicker"><i></i> Gitmapp Studio 8.3</div>
      <h1 id="gm8-heading">Fikrini yaz.<br/><em>Ürüne dönüştür.</em></h1>
-     <p>Uygulamanı, web siteni veya oyununu Türkçe anlat. Dot ile birlikte tasarla, kodu incele ve hazır olduğunda yayınla.</p>
+     <p>Uygulamanı, web siteni veya oyununu Türkçe anlat. Oti ile birlikte tasarla, kodu incele ve hazır olduğunda yayınla.</p>
      <div class="gm8-actions">
       <button type="button" class="gm8-start" onClick=${enter}>Misafir olarak başla ${arrow}</button>
       <${Tour}/>
@@ -250,7 +250,7 @@ function Landing({enter,signIn,track}){
    <h2>Sık sorulanlar</h2>
    <div>
     <details><summary>Hesap açmadan başlayabilir miyim?</summary><p>Evet. Misafir olarak çalışma alanını açabilir ve örnekleri inceleyebilirsin. Projelerini hesabında saklamak ve hizmetleri bağlamak için giriş yap.</p></details>
-    <details><summary>Dot mikrofonumu ne zaman kullanır?</summary><p>Sesli görüşme için cihazında mikrofon izni gerekir. Yazılı sohbeti mikrofon kullanmadan sürdürebilirsin.</p></details>
+    <details><summary>Oti mikrofonumu ne zaman kullanır?</summary><p>Sesli görüşme için cihazında mikrofon izni gerekir. Yazılı sohbeti mikrofon kullanmadan sürdürebilirsin.</p></details>
     <details><summary>Projem ne zaman yayına girer?</summary><p>Önizlemeyi incele, yayın hedefini seç ve işlemi onayla. Hedefe göre bir hesap, bağlantı veya ek yetki gerekebilir.</p></details>
    </div>
   </section>

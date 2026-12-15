@@ -51,54 +51,17 @@
     { id: "interaktif-onizleme", title: "Etkileşimli Akış", hint: "Tüm sekmeler, filtreler ve CTA düğmeleri canlı tepki versin." },
     { id: "mobil-duyarli", title: "Mobil Uyum", hint: "Dar ekranlarda tek sütun akış ve >=44px dokunma hedefleri sağla." }
   ];
-  const escHtml = s => String(s || "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c]));
-  const buildBlueprintPreviewHtml = (bp, variant, inspectMode, selectedSection, designNote) => {
-    const v = variant || DEFAULT_DESIGN_VARIANTS[0];
-    const title = escHtml(bp?.title || "Yeni Gitmapp Çalışması");
-    const summary = escHtml(bp?.summary || "Seçili tasarım yönüyle canlı önizleme. Bölümlere tıklayıp not ekleyebilirsin.");
-    const mods = (Array.isArray(bp?.modules) && bp.modules.length ? bp.modules : ["Ana Vitrin", "Akıllı Akış", "Canlı Özet"]).slice(0, 6);
-    const kindBadge = escHtml(KIND_LABELS[bp?.kind] || "Uygulama");
-    const noteText = escHtml(designNote || "");
-    const selAttr = sec => (selectedSection === sec ? "outline:2px solid " + escHtml(v.accent) + ";outline-offset:2px;" : "");
-    return `<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>
-      *{box-sizing:border-box}
-      body{margin:0;padding:14px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:${escHtml(v.bg)};color:${escHtml(v.text)};font-size:13px;line-height:1.45}
-      .top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-radius:${v.radius}px;background:${escHtml(v.surface)};border:1px solid rgba(128,145,180,.24);${selAttr("header")}}
-      .brand{display:flex;align-items:center;gap:8px;font-weight:700}
-      .dot{width:10px;height:10px;border-radius:999px;background:${escHtml(v.accent)}}
-      .pill{font-size:11px;padding:3px 9px;border-radius:999px;background:color-mix(in srgb,${escHtml(v.accent)} 18%,transparent);color:${escHtml(v.accent)};font-weight:600}
-      .hero{margin-top:10px;padding:16px;border-radius:${v.radius}px;background:${escHtml(v.surface)};border:1px solid rgba(128,145,180,.24);${selAttr("hero")}}
-      .hero h1{margin:0 0 6px;font-size:18px;letter-spacing:-.02em}
-      .hero p{margin:0 0 12px;opacity:.82}
-      .cta-row{display:flex;gap:8px;flex-wrap:wrap}
-      .cta{border:0;border-radius:10px;padding:8px 13px;font-weight:600;cursor:pointer;background:${escHtml(v.accent)};color:${v.bg.startsWith("#f") ? "#ffffff" : "#061426"}}
-      .ghost{border:1px solid rgba(128,145,180,.35);border-radius:10px;padding:8px 12px;background:transparent;color:${escHtml(v.text)};cursor:pointer}
-      .grid{margin-top:10px;display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;${selAttr("modules")}}
-      .card{padding:11px;border-radius:${Math.max(8, v.radius - 2)}px;background:${escHtml(v.surface)};border:1px solid rgba(128,145,180,.22);cursor:pointer;transition:transform .15s}
-      .card:hover{transform:translateY(-1px)}
-      .card b{display:block;font-size:12.5px;margin-bottom:3px}
-      .card small{opacity:.72;font-size:11px}
-      .note{margin-top:10px;padding:9px 12px;border-radius:10px;border:1px dashed ${escHtml(v.accent)};font-size:11.5px;opacity:.92}
-      ${inspectMode ? "[data-section]{cursor:crosshair}[data-section]:hover{outline:1.5px dashed " + escHtml(v.accent) + "}" : ""}
-    </style></head><body>
-      <header class="top" data-section="header" data-title="Üst Çubuk"><div class="brand"><span class="dot"></span><span>${title}</span></div><span class="pill">${kindBadge} · ${escHtml(v.name)}</span></header>
-      <section class="hero" data-section="hero" data-title="Ana Sahne"><h1>${title}</h1><p>${summary}</p><div class="cta-row"><button type="button" class="cta" data-section="cta" data-title="Ana Eylem">Hemen Başla</button><button type="button" class="ghost" data-section="nav" data-title="İkincil Eylem">Detayları Gör</button></div></section>
-      <section class="grid" data-section="modules" data-title="Modüller">${mods.map((m, i) => `<article class="card" data-section="mod-${i}" data-title="${escHtml(m)}"><b>${escHtml(m)}</b><small>Etkileşimli bileşen</small></article>`).join("")}</section>
-      ${noteText ? `<div class="note">Not: ${noteText}</div>` : ""}
-      <script>document.addEventListener('click',function(e){var el=e.target.closest('[data-section]');if(!el)return;parent.postMessage({type:'gm-dot-select-section',section:el.getAttribute('data-section'),title:el.getAttribute('data-title')||el.getAttribute('data-section')},'*');});</script>
-    </body></html>`;
-  };
   const buildGuestReply = raw => {
     const text = String(raw || "").trim();
     const low = text.toLowerCase();
     const kind = /oyun|game|skor|arcade/i.test(low) ? "game" : /site|landing|kurumsal|vitrin|sayfa/i.test(low) ? "site" : "app";
-    const isSearch = /ara|araştır|web|örnek|rakip|https?:\/\//i.test(low);
+    const isSearch = /(?:^|\s)(?:ara|araştır|örnek bul|rakipleri bul)(?:\s|$)|https?:\/\//i.test(low);
     const title = text.slice(0, 42).replace(/[.!?]+$/, "") || "Yeni Fikir";
     const bp = {
       title: title.charAt(0).toUpperCase() + title.slice(1),
       kind,
       platform: kind === "app" ? "mobil" : "web",
-      summary: "Önizleme tuvalinde 3 farklı görsel yön ve düzenlenebilir modüllerle hazırlandı.",
+      summary: "Başlangıç için önerilen bölümler",
       modules: kind === "game" ? ["Oyun Alanı", "Skor & Seviye", "Liderlik"] : kind === "site" ? ["Hero Vitrini", "Özellikler", "İletişim & Form"] : ["Ana Akış", "Yönetim Kartları", "Hızlı İşlem"],
       variants: DEFAULT_DESIGN_VARIANTS,
       skills: RECOMMENDED_SKILL_CHIPS.map(s => s.id),
@@ -111,11 +74,11 @@
       at: Date.now(),
       final: true,
       text: isSearch
-        ? "Web araştırması sekmesini tuvalde açtım. Hesabına giriş yaptığında canlı bulut yapay zekâ araması ve sohbet geçmişi de kaydedilir."
-        : "İlk tasarım taslağını sağdaki tuvalde canlı önizleme olarak hazırladım. Yön seçip doğrudan Stüdyo’da geliştirmeye devam edebilirsin.",
+        ? "Web araştırmasını açıyorum."
+        : "Taslağı düzenleyebilir veya bu istekle geliştirmeye başlayabilirsin.",
       blueprint: bp,
       ...(isSearch ? { webSearch: { query: text, autoPreview: true } } : {}),
-      suggestions: ["Varyantı değiştir", "Stüdyo’da Oluştur", "Web’de örnek ara"]
+      suggestions: []
     };
   };
   const closeVoice = connection => {
@@ -127,7 +90,7 @@
     connection.peer?.close();
   };
 
-  window.GitmappDot = function ({ React, html, Icon, api, Questions, device, onEvent, apiBase = "", getToken, templates = [], onNavigate }) {
+  window.GitmappDot = function ({ multiVoice = false, React, html, Icon, api, Questions, device, onEvent, apiBase = "", getToken, templates = [], onNavigate }) {
     const { useEffect, useRef, useState } = React;
     const { Orb, CallIcon } = window.GitmappDotAurora({ React, html });
     const stageMod = window.GitmappDotStage ? window.GitmappDotStage({ React, html, Icon, api, templates, onNavigate }) : null;
@@ -222,8 +185,8 @@
 
     function DotButton({ project, compact = false }) {
       return html`<button type="button" class=${compact ? "composer-mic gm-dot-launch" : "btn ghost gm-dot-launch"}
-        aria-label="Canlı Asistan" title="Canlı Asistan" onClick=${e => openDot(project, e.currentTarget)}>
-        <${Orb} size=${28} compact=${true}/> ${!compact && "Canlı Asistan"}
+        aria-label="Oti" title="Oti" onClick=${e => openDot(project, e.currentTarget)}>
+        <${Orb} size=${28} compact=${true}/> ${!compact && "Oti"}
       </button>`;
     }
 
@@ -373,7 +336,7 @@
           setStudioSession(studio.current());
           setLiveScreen(studio.describe ? studio.describe() : null);
           trigger.current = d.trigger || document.activeElement;
-          const greeting = (!open || minimized) && !d.command ? greetOnOpen() : Promise.resolve();
+          const greeting = multiVoice && (!open || minimized) && !d.command ? greetOnOpen() : Promise.resolve();
           setLaunchOpts({ ...d, dock: d.dock ?? false, greeting });
           setMinimized(false);
           setOpen(true);
@@ -513,7 +476,7 @@
         }).catch(error => { if (!request.signal.aborted) setError(error.message); });
         return () => request.abort();
       }, [open, adminMode]);
-      // v6.116.0 — Dot Koruyucu: panel kapalıyken de Stüdyo işlerini izler. Hata olunca kendisi yeniden dener, gerekirse
+      // v6.116.0 — Oti Koruyucu: panel kapalıyken de Stüdyo işlerini izler. Hata olunca kendisi yeniden dener, gerekirse
       // modeli Neon Orkestratör'e (otomatik) çevirir; kredi/anahtar/yetki gibi insan kararı isteyen durumda Dot'u açıp sorar.
       const guardian = useRef({ state: {}, timer: null });
       const [guardCard, setGuardCard] = useState(null);
@@ -532,14 +495,14 @@
           guardian.current.state = d.state;
           if (d.type === "none") return;
           onEvent?.("guardian_" + d.type);
-          if (d.type === "recovered") { say("Dot Koruyucu işi kurtardı", d.note, "normal"); return; }
+          if (d.type === "recovered") { say("Oti Koruyucu işi kurtardı", d.note, "normal"); return; }
           if (d.type === "exhausted") { void escalate(run, d.note); return; }
           if (d.type === "ask") {
             say("Onayın gerekiyor", d.note, "urgent");
             setStudioSession(studio.current()); setLiveScreen(studio.describe() || null); setMinimized(false); setOpen(true);
             return;
           }
-          say("Dot Koruyucu devrede", d.note);
+          say("Oti Koruyucu devrede", d.note);
           clearTimeout(guardian.current.timer);
           guardian.current.timer = setTimeout(async () => {
             if (studio.current()?.id !== session) return;
@@ -565,7 +528,7 @@
         const step = G.escalation({ run, request: ctx.request, hasDocument: ctx.hasDocument, project, auto: policy === "auto" });
         onEvent?.("guardian_escalate_" + (step?.kind || "none"));
         if (!step) {
-          pushNotice({ id: "guardian-" + Date.now().toString(36), kind: "guardian", priority: "urgent", title: "Dot yardım için hazır", summary: note + " İsteği küçültmeyi ya da başka bir yol seçmeyi birlikte konuşalım." });
+          pushNotice({ id: "guardian-" + Date.now().toString(36), kind: "guardian", priority: "urgent", title: "Oti yardım için hazır", summary: note + " İsteği küçültmeyi ya da başka bir yol seçmeyi birlikte konuşalım." });
           setMinimized(false);
           setOpen(true);
           return;
@@ -600,7 +563,7 @@
         const t = setTimeout(() => setGuardCard(c => c && c.id === guardCard.id && c.state === "waiting" ? { ...c, left: c.left - 1 } : c), 1000);
         return () => clearTimeout(t);
       }, [guardCard?.id, guardCard?.left, guardCard?.state]);
-      const guardianCard = guardCard && html`<div class="gm-dot-float-wrap is-bottom" role="region" aria-label="Dot Koruyucu sonraki adım">
+      const guardianCard = guardCard && html`<div class="gm-dot-float-wrap is-bottom" role="region" aria-label="Oti Koruyucu sonraki adım">
         <article class="gm-dot-float is-important gm-guard-card" aria-live="polite">
           <div class="gm-dot-float-top">
             <span class="gm-dot-float-pill"><${Icon} n="sparkles" s=${13}/> Koruyucu</span>
@@ -667,7 +630,7 @@
     function DotPanel({ endpoint = adminEndpoint, user = null, isAdmin = true, workspaceMode = "musteri", activeView = "ana", chatOpen = false, ttsAvailable = false, geminiLiveReady = false, onSwitchMode = null, myApps = [], openAuth = null, launchOpts = null, clearLaunchOpts = null, minimized = false, setMinimized = null, project, projects, setProject, reminder, clearReminder, close, hostError, studio, liveScreen, studioBridge, openCall, stageApi, templates = [], onToggleTopMenu = null, onToggleRightPanel = null, onSwitchAppearance = null, onOpenMagicPanel = null, wakeState = null, onToggleWake = null, onLiveStateChange = null }) {
       const notesEndpoint = isAdmin ? "/api/admin/dot/notes" : endpoint ? endpoint + "/notes" : "";
       const isGit = !!isAdmin;
-      const assistantName = "Gitmapp Asistan";
+      const assistantName = "Oti";
       const voiceReconnectRef = useRef(0);
       const [snapshot, setSnapshot] = useState(null), [messages, setMessages] = useState([]);
       const [status, setStatus] = useState("closed"), [muted, setMuted] = useState(false);
@@ -679,7 +642,7 @@
       const [notice, setNotice] = useState(""), [error, setError] = useState(""), [unlockAudio, setUnlockAudio] = useState(false);
       const [pushSetup, setPushSetup] = useState(null);
       const [voiceFailed, setVoiceFailed] = useState(false);
-      const [docked, setDocked] = useState(() => { try { const saved = localStorage.getItem("gmDotDocked"); return saved !== null ? saved === "1" : false; } catch { return false; } });
+      const [docked, setDocked] = useState(() => { if (!multiVoice) return false; try { const saved = localStorage.getItem("gmDotDocked"); return saved !== null ? saved === "1" : false; } catch { return false; } });
       const [policy, setPolicy] = useState(() => { try { return localStorage.getItem("gmDotPolicy") || "auto"; } catch { return "auto"; } });
       const [guard, setGuard] = useState(() => window.GitmappDotGuardian?.enabled() ?? false);
       const [sysCtx, setSysCtx] = useState(null);
@@ -687,8 +650,8 @@
       const [speechActive, setSpeechActive] = useState(false);
       const [browserPhase, setBrowserPhase] = useState("closed");
       const [voicePaused, setVoicePaused] = useState(false);
-      const [liveMode, setLiveMode] = useState(true);
-      const [voicePreference, setVoicePreference] = useState(() => { try { return voicePreferenceOf(localStorage.getItem("gmDotVoiceProvider")); } catch { return "auto"; } });
+      const [liveMode, setLiveMode] = useState(multiVoice);
+      const [voicePreference, setVoicePreference] = useState(() => { if (!multiVoice) return "openai"; try { return voicePreferenceOf(localStorage.getItem("gmDotVoiceProvider")); } catch { return "auto"; } });
       const [activeVoiceProvider, setActiveVoiceProvider] = useState("");
       const [activeVoiceModel, setActiveVoiceModel] = useState("");
       const [connectingVoiceProvider, setConnectingVoiceProvider] = useState("");
@@ -765,15 +728,8 @@
       };
       const [canvasTab, setCanvasTab] = useState("design");
       const [mobilePane, setMobilePane] = useState("chat");
-      const [activeBlueprint, setActiveBlueprint] = useState(() => ({
-        title: "Yeni Proje Vitrini", kind: "app", platform: "web",
-        summary: "Renk yönü seç, bölümlere dokunup not ekle ve tek tıkla Stüdyo’ya aktar.",
-        modules: ["Ana Vitrin", "Akıllı Akış", "Canlı Özet"],
-        variants: DEFAULT_DESIGN_VARIANTS,
-        skills: RECOMMENDED_SKILL_CHIPS.map(s => s.id),
-        prompt: "", variantIdx: 0, device: "desktop", inspectMode: false, selectedSection: "", designNote: ""
-      }));
-      const blueprintFrame = useRef(null);
+      const emptyBrief = { title:"", kind:"app", platform:"web", prompt:"", modules:[] };
+      const [activeBlueprint, setActiveBlueprint] = useState(emptyBrief);
       const [webState, setWebState] = useState({ query: "", url: "", loading: false, results: [], selectedUrl: "", previewHtml: "", liveMeta: null, note: "", error: "" });
       const [branchState, setBranchState] = useState({ appId: "", source: "auto", loading: false, data: null, selected: [], mergePreview: null, prTitle: "", prBody: "", prCreating: false, merging: false, confirmMerge: false, error: "", success: "" });
       const [notesState, setNotesState] = useState({ loading: false, items: [], title: "", body: "", saving: false, error: "" });
@@ -876,17 +832,6 @@
         const t = setTimeout(() => { setTypingPaused(true); window.GitmappDotAudio?.cue?.("pause"); }, 1800);
         return () => clearTimeout(t);
       }, [draft, pending, status, speechActive]);
-      useEffect(() => {
-        const onFrameMsg = ev => {
-          if (!blueprintFrame.current || ev.source !== blueprintFrame.current.contentWindow) return;
-          const d = ev?.data;
-          if (!d || d.type !== "gm-dot-select-section" || !d.section) return;
-          setActiveBlueprint(prev => ({ ...prev, selectedSection: String(d.section || ""), inspectMode: true }));
-          setNotice(`Seçilen alan: ${d.title || d.section} — tasarım notunu ekleyip Stüdyo’ya aktarabilirsin.`);
-        };
-        addEventListener("message", onFrameMsg);
-        return () => removeEventListener("message", onFrameMsg);
-      }, []);
       const [liveCheck, setLiveCheck] = useState(null);
       const voice = useRef(null), audio = useRef(null), log = useRef(null), panel = useRef(null);
       useEffect(() => {
@@ -916,12 +861,8 @@
           clearTimeout(navigationTimer.current);
         };
       }, []);
-      // The floating call leaves the working page usable; the optional dock preserves editor state.
-      React.useLayoutEffect(() => {
-        if (!minimized) panel.current?.focus({ preventScroll: true });
-      }, [minimized]);
-      // The expanded canvas owns focus while editing. The floating voice call stays nonmodal.
-      const canvasModal = canvasOpen && !minimized;
+      // One focused conversation. Minimize returns control to the existing editor.
+      const canvasModal = !minimized;
       React.useLayoutEffect(() => {
         const dialog = panel.current;
         if (!canvasModal || !dialog) return;
@@ -1005,10 +946,10 @@
       const ready = ["ready", "listening", "speaking"].includes(status);
       const voiceAvailable = !!navigator.mediaDevices?.getUserMedia && typeof RTCPeerConnection === "function";
       const liveMediaAvailable = !!navigator.mediaDevices?.getUserMedia && typeof WebSocket === "function" && !!(window.AudioContext || window.webkitAudioContext);
-      const geminiLiveEnabled = !!(endpoint && (snapshot ? snapshot?.voiceProviders?.geminiLive : geminiLiveReady) && liveMediaAvailable && window.GitmappGeminiLive?.createGeminiLiveSession);
+      const geminiLiveEnabled = multiVoice && !!(endpoint && (snapshot ? snapshot?.voiceProviders?.geminiLive : geminiLiveReady) && liveMediaAvailable && window.GitmappGeminiLive?.createGeminiLiveSession);
       const openaiVoiceEnabled = !!((snapshot?.voiceProviders?.openaiRealtime ?? snapshot?.voice) && voiceAvailable);
       const speechRecAvailable = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
-      const availableVoiceProviders = { gemini: geminiLiveEnabled, openai: openaiVoiceEnabled, device: speechRecAvailable };
+      const availableVoiceProviders = { gemini: geminiLiveEnabled, openai: openaiVoiceEnabled, device: multiVoice && speechRecAvailable };
       const voiceQuota = snapshot?.voiceQuota;
       const quotaKnown = Number.isFinite(voiceQuota?.remaining) || typeof voiceQuota?.blocked === "boolean";
       const quotaResetPassed = Number.isFinite(Date.parse(voiceQuota?.resetAt)) && Date.parse(voiceQuota.resetAt) <= Date.now();
@@ -1086,7 +1027,7 @@
         }
         if (!liveSessionRef.current && !voice.current) {
           latestMessages.current = [];
-          setMessages([]);
+          setMessages([]); setActiveBlueprint(emptyBrief);
         }
         void load(lifetime.current?.signal);
       }, [project]);
@@ -1225,7 +1166,7 @@
         if (!connection.announcement || connection.responding || connection.listening || connection.playing || connection.pendingTools) return;
         if (send(connection, { type: "response.create", response: {
           tools: [], tool_choice: "none",
-          instructions: "Gitmapp Asistan olarak şu durum bilgisini kısa ve doğal Türkçeyle kullanıcıya ilet: " + connection.announcement
+          instructions: "Oti olarak şu durum bilgisini kısa ve doğal Türkçeyle kullanıcıya ilet: " + connection.announcement
         } })) connection.announcement = null;
       }
       function announceNotice(item) {
@@ -1371,6 +1312,10 @@
         }
         setNotice("");
       };
+      const continueFromTool = () => {
+        setCanvasOpen(false);
+        requestAnimationFrame(() => composer.current?.focus({ preventScroll: true }));
+      };
       const continueByText = () => {
         stopVoice(); setVoiceIssue(null); setError(""); setCanvasOpen(false); setLiveMode(false);
         requestAnimationFrame(() => composer.current?.focus({ preventScroll: true }));
@@ -1435,6 +1380,7 @@
         if (forceNew || !cur) {
           if (typeof studioBridge.startNew === "function") {
             const started = studioBridge.startNew({ prompt: clean, kind, template });
+            if (started?.error) { setError(started.error); return started; }
             setNotice(started?.message || "Yeni proje Stüdyo’da başlatıldı.");
             return { state: "baslatildi", mode: "new_project", message: started?.message || "Yeni proje Stüdyo’da başlatıldı." };
           }
@@ -1696,7 +1642,7 @@
             onToggleRightPanel?.(args.rightPanel);
             applied.rightPanel = args.rightPanel;
           }
-          if (typeof args?.docked === "boolean") {
+          if (multiVoice && typeof args?.docked === "boolean") {
             setDocked(args.docked);
             try { localStorage.setItem("gmDotDocked", args.docked ? "1" : "0"); } catch { }
             applied.docked = args.docked;
@@ -1991,7 +1937,7 @@
         try { event = JSON.parse(message.data); } catch { return; }
         if (event.type === "error") {
           connection.responding = false;
-          if (event.error?.code !== "conversation_already_has_active_response") setError("Dot ses isteğini tamamlayamadı. Tekrar konuşmayı dene.");
+          if (event.error?.code !== "conversation_already_has_active_response") setError("Oti ses isteğini tamamlayamadı. Tekrar konuşmayı dene.");
         }
         if (event.type === "input_audio_buffer.speech_started") {
           connection.listening = true;
@@ -2575,8 +2521,8 @@
             loading: false,
             data,
             selected: preselect.length ? preselect : s.selected.filter(n => (data?.branches || []).some(b => b.name === n)),
-            prTitle: preselect.length ? "Dot önerisi: " + preselect.join(" + ") : "",
-            prBody: preselect.length ? "Dot üzerinden incelenip seçilen çalışma dallarının birleşim isteği." : ""
+            prTitle: preselect.length ? "Oti önerisi: " + preselect.join(" + ") : "",
+            prBody: preselect.length ? "Oti üzerinden incelenip seçilen çalışma dallarının birleşim isteği." : ""
           }));
         } catch (err) {
           setBranchState(s => ({ ...s, loading: false, error: err?.message || "Dallar okunamadı." }));
@@ -2612,7 +2558,7 @@
               head: sel[0],
               base: data.defaultBranch || "main",
               title: branchState.prTitle || sel[0],
-              body: branchState.prBody || "Dot üzerinden açılan çekme isteği."
+              body: branchState.prBody || "Oti üzerinden açılan çekme isteği."
             });
           } else {
             const heads = Object.fromEntries((branchState.mergePreview?.branches || []).map(b => [b.name, b.head]));
@@ -2698,17 +2644,17 @@
         window.GitmappDotAudio?.unlock?.();
         try { window.dispatchEvent(new CustomEvent("gm:wake-pause-now")); } catch { }
         if (callGate.current.active || speechActive || status !== "closed") { stopVoice(); return; }
-        const choice = voicePreferenceOf(preference);
+        const choice = multiVoice ? voicePreferenceOf(preference) : "openai";
         const pausedIntent = voicePaused && pausedVoiceIntentRef.current;
         const resumeIntent = pausedIntent && (!getToken || pausedIntent.ownerToken === getToken()) ? pausedIntent : null;
         if (cloudVoiceBlocked && choice !== "device" && !resumeIntent) {
-          const message = "Bugünkü bulut sesli görüşme sınırına ulaştın. Yazarak devam edebilir veya Cihazın sesli modu’nu seçebilirsin.";
+          const message = "Bugünkü bulut sesli görüşme sınırına ulaştın. Yazarak devam edebilirsin.";
           stopVoice(message); setVoiceIssue({ kind: "quota", message, voiceQuota });
           return;
         }
         const providers = (choice === "auto" ? ["gemini", "openai"] : [choice]).filter(provider => availableVoiceProviders[provider]);
         if (!providers.length) {
-          const message = choice === "auto" ? "Bulut sesli görüşme kullanılamıyor. Cihazın sesli modunu seçebilir veya yazarak devam edebilirsin." : VOICE_PROVIDERS[choice] + " bu hesap veya cihazda kullanılamıyor. Başka bir ses bağlantısı seçebilir veya yazabilirsin.";
+          const message = !multiVoice ? "Oti ses bağlantısı hazır değil. OpenAI bağlantını kontrol et veya yazarak devam et." : choice === "auto" ? "Bulut sesli görüşme kullanılamıyor. Cihazın sesli modunu seçebilir veya yazarak devam edebilirsin." : VOICE_PROVIDERS[choice] + " bu hesap veya cihazda kullanılamıyor. Başka bir ses bağlantısı seçebilir veya yazabilirsin.";
           stopVoice(message); setVoiceIssue({ kind: "unavailable", message });
           return;
         }
@@ -2807,15 +2753,13 @@
             const guestReply = buildGuestReply(text);
             mergeMessages([entry, guestReply]);
             if (guestReply.blueprint) {
-              setActiveBlueprint(prev => ({ ...prev, ...guestReply.blueprint, variants: guestReply.blueprint.variants || DEFAULT_DESIGN_VARIANTS, variantIdx: 0 }));
-              setCanvasTab("design");
-              setCanvasOpen(true);
+              setActiveBlueprint(() => ({ ...emptyBrief, ...guestReply.blueprint, variants: guestReply.blueprint.variants || DEFAULT_DESIGN_VARIANTS, variantIdx: 0 }));
               window.GitmappDotAudio?.cue?.("preview");
             }
             if (guestReply.webSearch?.query) {
               void runWebSearch(guestReply.webSearch.query, guestReply.webSearch.url || "");
             }
-            if (replyTicket === callGate.current.token && !document.hidden && !lifetime.current?.signal.aborted && !voice.current && !liveSessionRef.current && !window.GitmappDotAudio?.getState?.().muted && guestReply.text) {
+            if (multiVoice && replyTicket === callGate.current.token && !document.hidden && !lifetime.current?.signal.aborted && !voice.current && !liveSessionRef.current && !window.GitmappDotAudio?.getState?.().muted && guestReply.text) {
               await window.GitmappDotAudio?.speak?.(guestReply.text, { browserOnly: !ttsAvailable });
             }
             setDraft(current => current.trim() === text ? "" : current);
@@ -2866,14 +2810,12 @@
             }
             if (blueprint) {
               setActiveBlueprint(prev => ({
-                ...prev,
+                ...emptyBrief,
                 ...blueprint,
                 variants: blueprint.variants?.length ? blueprint.variants : DEFAULT_DESIGN_VARIANTS,
-                skills: blueprint.skills?.length ? blueprint.skills : prev.skills,
+                skills: blueprint.skills || [],
                 variantIdx: 0
               }));
-              setCanvasTab("design");
-              setCanvasOpen(true);
               window.GitmappDotAudio?.cue?.("preview");
             }
             if (webSearch?.query) {
@@ -2891,7 +2833,7 @@
               approveCurrent(pendingBefore);
             }
             if (actions.some(a => a.type === "studio_retry") && curStudio && retryAllowed(studioState?.lastRun) && !studioState?.busy) {
-              void retryStudio("Dot kararıyla");
+              void retryStudio("Oti kararıyla");
             }
             const screenActions = actions.filter(a => !["approve_proposal", "studio_retry"].includes(a.type));
             if (screenActions.length && window.GitmappDotBridge) {
@@ -2941,7 +2883,7 @@
             if (suggested && !(handledStart && suggested.kind === "new_project") && !actions.some(a => a.type === "approve_proposal")) {
               setProposal({ ...suggested, id: entry.id });
             }
-            if (replyTicket === callGate.current.token && !document.hidden && !lifetime.current?.signal.aborted && !voice.current && !liveSessionRef.current && !window.GitmappDotAudio?.getState?.().muted && reply?.text) {
+            if (multiVoice && replyTicket === callGate.current.token && !document.hidden && !lifetime.current?.signal.aborted && !voice.current && !liveSessionRef.current && !window.GitmappDotAudio?.getState?.().muted && reply?.text) {
               await window.GitmappDotAudio?.speak?.(reply.text, { browserOnly: snapshot ? !snapshot.tts : !ttsAvailable });
             }
           }
@@ -2992,11 +2934,11 @@
         };
         if (run.status === "error") {
           const canRetry = retryAllowed(run);
-          // Dot Koruyucu açıksa yeniden denemeyi o yürütür; panel aynı işi ikinci kez başlatmaz.
+          // Oti Koruyucu açıksa yeniden denemeyi o yürütür; panel aynı işi ikinci kez başlatmaz.
           const guarded = !!window.GitmappDotGuardian?.enabled();
           const auto = !guarded && canRetry && policyRef.current === "auto" && recovery.current.attempts < 2;
           const reason = "Stüdyo'daki son iş hata verdi" + (run.code ? " (" + run.code + ")" : "") + ": " + (run.error || "neden bildirilmedi") + ".";
-          say(reason + (guarded && canRetry && policyRef.current === "auto" ? " Dot Koruyucu devrede: kendim yeniden deniyorum, gerekirse modeli değiştiriyorum."
+          say(reason + (guarded && canRetry && policyRef.current === "auto" ? " Oti Koruyucu devrede: kendim yeniden deniyorum, gerekirse modeli değiştiriyorum."
             : auto ? " Kendim yeniden deniyorum."
             : !canRetry ? " Bu hata yeniden denemeyle çözülmez; ilgili ayarı (kredi, anahtar veya yetki) kontrol etmen gerekiyor."
             : recovery.current.attempts >= 2 ? " İki deneme de olmadı. İsteği küçültmeyi ya da başka bir model seçmeyi öneririm."
@@ -3065,7 +3007,7 @@
       const resetConversation = () => action("reset", async () => {
         if (endpoint) await request("DELETE", "/messages" + query(project, studio?.id));
         latestMessages.current = [];
-        setMessages([]);
+        setMessages([]); setActiveBlueprint(emptyBrief);
         setProposal(null);
         setCountdown(0);
         setLiveCheck(null);
@@ -3129,7 +3071,7 @@
         await request("DELETE", "/push?endpoint=" + encodeURIComponent(subscription.endpoint));
         await subscription.unsubscribe();
         setPushSetup({ ...pushSetup, subscription: null, subscribed: false });
-        setNotice("Dot bildirimleri bu cihazda kapalı.");
+        setNotice("Oti bildirimleri bu cihazda kapalı.");
       });
       const saveReminder = event => {
         event.preventDefault();
@@ -3169,7 +3111,7 @@
           setActiveFleetAgent(fid);
           if (fid) setActiveFleetAgentName(String(launchOpts.fleetAgentName || window.__gmSelectedFleetAgent?.name || fid).trim());
         }
-        if (launchOpts.dock !== undefined) {
+        if (multiVoice && launchOpts.dock !== undefined) {
           const nextDock = !!launchOpts.dock;
           setDocked(nextDock);
           try { localStorage.setItem("gmDotDocked", nextDock ? "1" : "0"); } catch {}
@@ -3182,8 +3124,6 @@
           setMobilePane("canvas");
           if (targetTab === "branches") void loadBranches(launchOpts.appId || "");
           if (targetTab === "notes") void loadNotes();
-        } else if (launchOpts.expand) {
-          setCanvasOpen(true);
         }
         if (launchOpts.command) {
           void sendTextContent(String(launchOpts.command).slice(0, 4000), !!launchOpts.fromVoice);
@@ -3256,7 +3196,7 @@
       const activeCtxBadge = activeProject
         ? (activeProject.branch || "main")
         : "Stüdyo";
-      const showBrowserVoice = !liveMode && !callGate.current.active && speechRecAvailable && status === "closed" && snapshot && (voiceFailed || !snapshot.voice || !voiceAvailable);
+      const showBrowserVoice = multiVoice && !liveMode && !callGate.current.active && speechRecAvailable && status === "closed" && snapshot && (voiceFailed || !snapshot.voice || !voiceAvailable);
       const current = snapshot?.work;
       const projectName = studio?.title || activeProject?.title || "Proje";
       const activeWorkCount = (liveScreen?.busy ? 1 : 0) + (active(current?.status) ? 1 : 0) + (current?.queued ? 1 : 0) + (pending ? 1 : 0);
@@ -3273,7 +3213,7 @@
       const callActive = callGate.current.active || status !== "closed" || speechActive;
       const activeVoiceLabel = activeVoiceProvider ? VOICE_PROVIDERS[activeVoiceProvider] + (activeVoiceModel ? " · " + activeVoiceModel : "") : "";
       const displayedVoiceIssue = voiceIssue || (liveMode && !callActive && cloudVoiceBlocked && !canResumeVoice && voicePreference !== "device" ? {
-        kind: "quota", message: "Bugünkü bulut sesli görüşme sınırına ulaştın. Yazarak devam edebilir veya Cihazın sesli modu’nu seçebilirsin."
+        kind: "quota", message: "Bugünkü bulut sesli görüşme sınırına ulaştın. Yazarak devam edebilirsin."
       } : null);
       const voiceProviderStatus = activeVoiceProvider ? activeVoiceLabel + " · " + phaseLabel
         : connectingVoiceProvider ? VOICE_PROVIDERS[connectingVoiceProvider] + " bağlanıyor…"
@@ -3298,7 +3238,7 @@
             setCanvasTab("design");
             setCanvasOpen(true);
             setMobilePane("canvas");
-            setNotice("Tasarım tuvali açıldı. Buradan canlı önizleyip Stüdyo’ya geçebilirsin.");
+            setNotice("Proje taslağını düzenleyebilirsin.");
             return;
           }
           studioBridge.configure?.("onizleme_ac");
@@ -3454,41 +3394,12 @@
         }
       };
 
-      const bpVariants = Array.isArray(activeBlueprint.variants) && activeBlueprint.variants.length ? activeBlueprint.variants : DEFAULT_DESIGN_VARIANTS;
-      const curVariant = bpVariants[activeBlueprint.variantIdx] || bpVariants[0];
-      const suggested = (Array.isArray(snapshot?.recommendedSkills) ? snapshot.recommendedSkills : []).map(item => {
-        const sk = typeof item === "string" ? { title:item } : item;
-        return { id:sk?.id, title:sk?.title || sk?.name || sk?.id, hint:sk?.hint || sk?.description || "" };
-      }).filter(sk => typeof sk.title === "string" && sk.title.trim());
-      const recommendedSkills = suggested.length ? suggested : RECOMMENDED_SKILL_CHIPS;
-      const skillNote = sk => ("• " + sk.title + (sk.hint ? " — " + sk.hint : "")).replace(/\s+/g," ").trim();
       const myAppList = snapshot?.myApps?.length ? snapshot.myApps : (Array.isArray(myApps) ? myApps : []);
       const canAnyMic = voicePreference === "auto" ? geminiLiveEnabled || openaiVoiceEnabled : availableVoiceProviders[voicePreference];
       const canStartVoice = canAnyMic && (voicePreference === "device" || !cloudVoiceBlocked || canResumeVoice);
-      const enrichedBlueprintPrompt = () => {
-        const base = String(activeBlueprint.prompt || activeBlueprint.summary || activeBlueprint.title || "").trim();
-        const modLine = activeBlueprint.modules?.length ? `\nModüller: ${activeBlueprint.modules.join(", ")}.` : "";
-        const styleLine = curVariant ? `\nTasarım yönü: ${curVariant.name} (${curVariant.vibe}; vurgu ${curVariant.accent}, zemin ${curVariant.bg}, kart ${curVariant.surface}).` : "";
-        const noteLine = activeBlueprint.designNote?.trim() ? `\nKullanıcı tasarım notu: ${activeBlueprint.designNote.trim()}` : "";
-        return (base || activeBlueprint.title || "Yeni uygulama") + modLine + styleLine + noteLine;
-      };
-      const addModuleToBlueprint = rawMod => {
-        const clean = String(rawMod || "").trim().slice(0, 40);
-        if (!clean) return;
-        setActiveBlueprint(prev => ({
-          ...prev,
-          modules: prev.modules?.includes(clean) ? prev.modules : [...(prev.modules || []), clean].slice(0, 8)
-        }));
-      };
-      const toggleSkillInNote = sk => {
-        const tag = skillNote(sk);
-        setActiveBlueprint(prev => {
-          const lines = (prev.designNote || "").split("\n");
-          return { ...prev, designNote: lines.includes(tag)
-            ? lines.filter(line=>line!==tag).join("\n")
-            : [...lines,tag].join("\n").trimStart() };
-        });
-      };
+      const briefPrompt = [activeBlueprint.title, activeBlueprint.prompt || activeBlueprint.summary,
+        activeBlueprint.modules?.length ? "Modüller: " + activeBlueprint.modules.join(", ") : ""]
+        .filter(Boolean).join("\n").trim();
       const openCanvasSection = tab => {
         setCanvasTab(tab);
         setCanvasOpen(true);
@@ -3505,15 +3416,15 @@
           <button type="button" class="gm-dot-mini-orb gm-aurora-mini" data-mood=${mood} aria-label=${`${assistantName} asistanı büyüt`} title=${`${assistantName} · ${phaseLabel}`}
             style=${{ right: orbPos.right + "px", bottom: orbPos.bottom + "px" }}
             onPointerDown=${onOrbPointerDown}
-            onClick=${() => { if (orbDragRef.current) { orbDragRef.current = false; return; } setMinimized?.(false); greetOnOpen(); }}>
+            onClick=${() => { if (orbDragRef.current) { orbDragRef.current = false; return; } setMinimized?.(false); }}>
             <${Orb} state=${mood} level=${orbLevel} size=${76}/><span class="gm-dot-mini-label">${phaseLabel}</span>
             ${badgeCount > 0 && html`<span class="gm-dot-mini-badge">${badgeCount}</span>`}
           </button>
         </div>`;
       }
 
-      const panelClass = "gm-dot gm-dot-aurora" + (liveMode ? " gm-dot-live-mode" : "") + (docked ? " is-docked" : "") + (canvasOpen ? " is-canvas" : "") + (dragging ? " is-dragging" : "");
-      const panelStyle = !docked && dragOffset ? { left: dragOffset.x + "px", top: dragOffset.y + "px", right: "auto", bottom: "auto", transform: "none" } : undefined;
+      const panelClass = "gm-dot gm-dot-aurora oti-conversation" + (liveMode ? " gm-dot-live-mode" : "") + (docked ? " is-docked" : "") + (canvasOpen ? " is-canvas" : "") + (dragging ? " is-dragging" : "");
+      const panelStyle = multiVoice && !docked && dragOffset ? { left: dragOffset.x + "px", top: dragOffset.y + "px", right: "auto", bottom: "auto", transform: "none" } : undefined;
 
       return html`<aside role="dialog" aria-modal=${canvasModal ? "true" : "false"} data-no-gesture="true" aria-label=${assistantName} class=${panelClass} style=${panelStyle} ref=${panel} tabindex="-1"
         data-history=${messages.length > 0 || !!proposal || !!pending} data-voice=${status} data-voice-provider=${activeVoiceProvider || undefined} data-voice-model=${activeVoiceModel || undefined} data-voice-issue=${!!displayedVoiceIssue} data-mood=${mood} data-intensity=${String(intensity)} data-pane=${mobilePane}
@@ -3527,14 +3438,14 @@
           if (canvasOpen) { setCanvasOpen(false); composer.current?.focus({preventScroll:true}); return; }
           close();
         }}>
-        <span class="gm-dot-grabber" aria-hidden="true"></span>
-        <header class="gm-dot-head" tabIndex=${docked ? undefined : 0} aria-label="Konuşma penceresi; ok tuşlarıyla taşı" onKeyDown=${onHeadKeyDown} onPointerDown=${onHeadPointerDown}>
+        <span class="gm-dot-grabber" hidden aria-hidden="true"></span>
+        <header class="gm-dot-head">
           <span class=${"gm-dot-mark" + (ready || speechActive || audioState.speaking ? " is-live" : pending === "chat" || audioState.thinking ? " is-thinking" : "")} style=${{ "--gm-voice-level": liveLevel }} aria-hidden="true">
             <${Orb} state=${mood} level=${orbLevel} size=${36} compact=${true}/>
           </span>
           <div class="gm-dot-heading">
-            <div class="gm-dot-title-row"><h2>Gitmapp Live</h2>${isAdmin && html`<span class="gm-dot-engine-badge">${workspaceMode === "admin" ? "Yönetim" : "Yönetici"}</span>`}${isAdmin && activeFleetAgent && html`<span class="gm-dot-engine-badge is-fleet">${activeFleetAgentName || activeFleetAgent}</span>`}</div>
-            <p role="status" class=${ready || speechActive ? "is-live" : pending === "chat" ? "is-thinking" : ""}>${activeVoiceProvider ? activeVoiceLabel + " · " + phaseLabel : phaseLabel}</p>
+            <div class="gm-dot-title-row"><h2>Oti</h2>${isAdmin && html`<span class="gm-dot-engine-badge">${workspaceMode === "admin" ? "Yönetim" : "Yönetici"}</span>`}${isAdmin && activeFleetAgent && html`<span class="gm-dot-engine-badge is-fleet">${activeFleetAgentName || activeFleetAgent}</span>`}</div>
+            <p role="status" class=${ready || speechActive ? "is-live" : pending === "chat" ? "is-thinking" : ""}>${connectingVoiceProvider ? "Bağlanıyor…" : phaseLabel}</p>
           </div>
           <button type="button" class="gm-dot-ib is-sm" aria-label="Asistanı kapat" title="Kapat" onClick=${close}><${CallIcon} kind="close" size=${18}/></button>
           <button type="button" class="gm-dot-ib is-sm" aria-label=${`${assistantName} panelini simgeye küçült`} title="Simgeye küçült" onClick=${() => { setMinimized?.(true); window.GitmappDotAudio?.cue?.("pause"); }}><${Icon} n="minus" s=${16}/></button>
@@ -3543,17 +3454,12 @@
             ${menu === "more" && html`<div class="gm-dot-menu is-top" role="menu" aria-label=${`${assistantName} seçenekleri`}>
               ${menuItem("plus", "Yeni sohbet", resetConversation, { disabled: !!pending || (!messages.length && !proposal && !notice) })}
               ${menuItem("sparkles", "Şablon galerisi", () => setTemplatesOpen(true), { hint: allTemplates.length ? String(allTemplates.length) : "" })}
-              ${menuItem("layers", canvasOpen ? "Tuvali kapat" : "Etkileşimli tuval", () => { if (canvasOpen) setCanvasOpen(false); else openCanvasSection("design"); })}
-              ${menuItem("globe", "Web’de ara ve önizle", () => openCanvasSection("web"))}
-              ${menuItem("code", "Dallar ve PR önerileri", () => openCanvasSection("branches"))}
               ${stageApi && menuItem("kanban", isGit ? "Yönetim Sahnesi" : "3B Sahne ve sunum", () => stageApi.openStage("ozet"))}
               ${menuItem("radar", "Canlı siteyi kontrol et", runLiveVerify, { disabled: !!pending })}
               <hr/>
               ${menuItem("zap", policy === "auto" ? "Çalışma kipi: Otomatik" : "Çalışma kipi: Onaylı", togglePolicy, { hint: policy === "auto" ? "Açık" : "Onaylı" })}
               ${menuItem("shield", guard ? "Koruyucu: Açık" : "Koruyucu: Kapalı", () => { const next = !guard; window.GitmappDotGuardian?.setEnabled(next); setGuard(next); setNotice(next ? "Koruyucu açık: hatalarda otomatik yeniden denerim." : "Koruyucu kapalı: hatalarda yalnız bilgi veririm."); }, { hint: guard ? "Açık" : "Kapalı" })}
               ${wakeState?.supported && onToggleWake && menuItem("mic", wakeState.enabled ? "Sesli uyandırma: Açık" : "Sesli uyandırma: Kapalı", () => onToggleWake(), { hint: wakeState.enabled ? "Aktif" : "Kapalı" })}
-              ${menuItem(audioState.muted ? "volume" : "volumeX", audioState.muted ? "Sesli yanıtı aç" : "Sesli yanıtı kapat", toggleAutoSpeak)}
-              <div class="gm-dot-mi-dock">${menuItem("panelR", docked ? "Yüzen pencereye dön" : "Sağa sabitle", toggleDocked)}</div>
               ${sysCtx && html`<div class="gm-dot-menu-ctx" role="none">
                 <small>Bağlam</small>
                 <p>${[liveScreen?.viewTitle || "Stüdyo", sysCtx.capabilities.skillsCatalogCount ? sysCtx.capabilities.skillsCatalogCount + "+ beceri" : "", conn?.github ? "GitHub bağlı" : "", conn?.hostinger ? "Hostinger bağlı" : ""].filter(Boolean).join(" · ")}</p>
@@ -3562,7 +3468,7 @@
             </div>`}
           </div>
         </header>
-        <div class="gm-dot-context">
+        <div class="gm-dot-context" hidden=${canvasOpen || (!project && !projectOptions.length && !studio?.hasDocument && !current && !liveScreen?.busy)}>
           <div class="gm-dot-ctx-wrap">
             <button type="button" ref=${ctxBtnRef} role="combobox" aria-label="Kod projesi" aria-haspopup="listbox"
               aria-expanded=${menu === "context"} aria-controls="gm-dot-ctx-list" class="gm-dot-ctx-btn"
@@ -3606,7 +3512,7 @@
                 })}`}
             </div>`}
           </div>
-          <nav class="gm-dot-stages" aria-label="Uçtan uca proje aşamaları">
+          <nav class="gm-dot-stages" hidden=${!current && !studio?.hasDocument && !liveScreen?.busy} aria-label="Uçtan uca proje aşamaları">
             ${steps.map(([n, l, hint]) => html`<button type="button" key=${n}
               class=${"gm-dot-step" + (stageIdx === n ? " on" : stageIdx > n ? " done" : "")}
               aria-current=${stageIdx === n ? "step" : undefined}
@@ -3615,7 +3521,7 @@
           </nav>
         </div>
         <audio ref=${audio} autoplay playsinline></audio>
-        ${!canvasOpen && html`<div class="gm-dot-voice-options">
+        ${multiVoice && !canvasOpen && html`<div class="gm-dot-voice-options">
           <label>Ses bağlantısı
             <select aria-label="Ses bağlantısı" value=${voicePreference} disabled=${!!callActive} onChange=${event => chooseVoiceProvider(event.target.value)}>
               ${Object.entries(VOICE_PROVIDERS).map(([id, label]) => html`<option key=${id} value=${id} disabled=${id !== "auto" && !availableVoiceProviders[id]}>${label + (id !== "auto" && !availableVoiceProviders[id] ? " · kullanılamıyor" : "")}</option>`)}
@@ -3641,15 +3547,12 @@
           </div>
           <button type="button" class="gm-aurora-mode" onClick=${() => setLiveMode(false)}>Sohbeti göster</button>
         </section>`}
-        ${canvasOpen && html`<div class="gm-dot-mobile-tabs" role="tablist" aria-label="Dot panel görünümü">
-          <button type="button" role="tab" aria-selected=${mobilePane === "chat"} class=${"gm-dot-mobile-tab" + (mobilePane === "chat" ? " on" : "")} onClick=${() => setMobilePane("chat")}>Sohbet</button>
-          <button type="button" role="tab" aria-selected=${mobilePane === "canvas"} class=${"gm-dot-mobile-tab" + (mobilePane === "canvas" ? " on" : "")} onClick=${() => setMobilePane("canvas")}>Etkileşimli Tuval</button>
-        </div>`}
+        ${canvasOpen && html`<button type="button" class="oti-back" onClick=${continueFromTool}><${Icon} n="chevLeft" s=${16}/> Sohbete dön</button>`}
         <div class="gm-dot-workspace">
-          <div class="gm-dot-chat-col">
+          <div class="gm-dot-chat-col" hidden=${canvasOpen}>
             <div class="gm-dot-body">
               ${(error || hostError) && error !== displayedVoiceIssue?.message && html`<p class="gm-dot-alert" role="alert"><${Icon} n="alert" s=${15}/><span>${error || hostError}</span></p>`}
-              ${!user?.id && !liveMode && html`<div class="gm-dot-note"><span>Misafir modundasın: önizleme, sesli konuşma ve tasarım tuvali açık. Kayıtlı notlar ve dallar için giriş yap.</span><button type="button" class="gm-dot-b is-pri" onClick=${() => openAuth?.("Tüm projelerin ve bulut notların için giriş yap.")}>Giriş yap</button></div>`}
+              ${!user?.id && !liveMode && html`<div class="gm-dot-note"><span>Sesli görüşme için giriş yap. Kayıtlı notlar ve dallar için giriş yap.</span><button type="button" class="gm-dot-b is-pri" onClick=${() => openAuth?.("Tüm projelerin ve bulut notların için giriş yap.")}>Giriş yap</button></div>`}
               ${verifyOpen && html`<form class="gm-dot-verify-bar" onSubmit=${e => { e.preventDefault(); void submitLiveVerify(verifyUrl); }}>
                 <input class="gm-dot-field" aria-label="Doğrulanacak canlı adres" placeholder="https://uygulamam.com" value=${verifyUrl} onInput=${e => setVerifyUrl(e.target.value)}/>
                 <button type="submit" class="gm-dot-b is-pri">Kontrol et</button>
@@ -3670,7 +3573,6 @@
                     <span class="gm-dot-empty-mark" aria-hidden="true"><${DotMark} size=${22}/></span>
                     <div>
                       <h3>${isGit ? "Yönetimde neyi koordine edelim?" : "Ne üzerinde çalışalım?"}</h3>
-                      <p class="gm-dot-empty-sub">${isGit ? "Gemini tabanlı Git koordinatörüyle Core Agent, Filo, Portföy, Siparişler, Mail, SLA ve Kod Ajanını tek yerden yönet." : "Fikrini anlat, internette canlı ara ya da hedef seç; tuvalde önizleyip Stüdyo’ya aktaralım."}</p>
                     </div>
                   </div>
                   <div class="gm-dot-goals" role="group" aria-label="Üretim hedefleri">
@@ -3702,21 +3604,12 @@
                           <${Icon} n="sparkles" s=${14}/> Örnek ${goal.title.toLowerCase()} fikri yaz
                         </button>
                         <button type="button" class="gm-dot-b" onClick=${() => {
-                          setActiveBlueprint(prev => ({ ...prev, title: goal.title + " Tasarımı", kind: goal.kind, prompt: goal.starter }));
+                          setActiveBlueprint(() => ({ ...emptyBrief, title: goal.title + " Tasarımı", kind: goal.kind, prompt: goal.starter }));
                           openCanvasSection("design");
-                        }}><${Icon} n="eye" s=${14}/> Tuvalde Önizle</button>
+                        }}><${Icon} n="eye" s=${14}/> Taslağı düzenle</button>
                       </div>
                     </div>`;
                   })()}
-                  <div class="gm-dot-suggest">
-                    <button type="button" class="gm-dot-chip is-tpl" onClick=${() => setTemplatesOpen(true)}>
-                      <${Icon} n="layers" s=${14}/> Şablonla başla
-                    </button>
-                    <button type="button" class="gm-dot-chip" onClick=${() => openCanvasSection("design")}><${Icon} n="palette" s=${14}/> Tasarım Tuvali</button>
-                    <button type="button" class="gm-dot-chip" onClick=${() => openCanvasSection("web")}><${Icon} n="globe" s=${14}/> Web’de Ara</button>
-                    <button type="button" class="gm-dot-chip" onClick=${() => openCanvasSection("branches")}><${Icon} n="code" s=${14}/> Dallar & PR</button>
-                    ${suggestions.map(text => html`<button type="button" key=${text} class="gm-dot-chip" onClick=${() => useSuggestion(text)}>${text}</button>`)}
-                  </div>
                 </div>`}
                 ${messages.map((item, idx) => {
                   const isLast = idx === messages.length - 1;
@@ -3737,11 +3630,11 @@
                       ${bp.summary && html`<p class="gm-dot-bp-sum">${bp.summary}</p>`}
                       ${bp.modules?.length > 0 && html`<div class="gm-dot-bp-mods">${bp.modules.map(m => html`<span key=${m} class="gm-dot-bp-mod">${m}</span>`)}</div>`}
                       <div class="gm-dot-bp-acts">
-                        <button type="button" class="gm-dot-b is-pri" disabled=${!!pending} onClick=${() => launchBlueprint(bp)}>Stüdyo’da Oluştur</button>
+                        <button type="button" class="gm-dot-b is-pri" disabled=${!!pending} onClick=${() => launchBlueprint(bp)}>Geliştirmeye başla</button>
                         <button type="button" class="gm-dot-b" onClick=${() => {
-                          setActiveBlueprint(prev => ({ ...prev, ...bp, variants: bp.variants?.length ? bp.variants : DEFAULT_DESIGN_VARIANTS, variantIdx: 0 }));
+                          setActiveBlueprint(() => ({ ...emptyBrief, ...bp, variants: bp.variants?.length ? bp.variants : DEFAULT_DESIGN_VARIANTS, variantIdx: 0 }));
                           openCanvasSection("design");
-                        }}>Canlı Önizle</button>
+                        }}>Taslağı aç</button>
                         <button type="button" class="gm-dot-b" disabled=${!!pending} onClick=${() => editBlueprint(bp)}>Düzenle</button>
                       </div>
                     </section>`}
@@ -3825,7 +3718,7 @@
             </div>
             <footer class="gm-dot-realtime-footer">
               <form class="gm-dot-composer" onSubmit=${sendText}>
-                <textarea ref=${composer} rows="1" aria-label=${`${assistantName}’a mesaj`} placeholder=${isGit ? "Yönetim komutu yaz, mail/SLA taraması iste ya da görev ver…" : "Fikrini anlat, internette ara ya da görev ver…"} maxlength="4000" value=${draft}
+                <textarea ref=${composer} rows="1" aria-label="Oti’ye mesaj" placeholder="Oti’ye bir şey sor veya görev ver…" maxlength="4000" value=${draft}
                   onInput=${event => { setDraft(event.target.value); fitComposer(event.target); }}
                   onKeyDown=${event => {
                     if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
@@ -3838,7 +3731,7 @@
                     <button type="button" class="gm-dot-ib" aria-label="Araçlar" aria-haspopup="menu" aria-expanded=${menu === "tools"} onClick=${() => setMenu(menu === "tools" ? null : "tools")}><${Icon} n="plus" s=${18}/></button>
                     ${menu === "tools" && html`<div class="gm-dot-menu is-up" role="menu" aria-label=${`${assistantName} araçları`}>
                       ${menuItem("sparkles", "Şablonlar", () => setTemplatesOpen(true), { hint: allTemplates.length ? String(allTemplates.length) : "" })}
-                      ${menuItem("palette", "Tasarım Tuvali", () => openCanvasSection("design"))}
+                      ${menuItem("palette", "Proje taslağı", () => openCanvasSection("design"))}
                       ${menuItem("globe", "Web’de Canlı Ara", () => openCanvasSection("web"))}
                       ${menuItem("code", "Dallar & PR Önerileri", () => openCanvasSection("branches"))}
                       ${menuItem("edit", "Notlarım", () => openCanvasSection("notes"))}
@@ -3849,87 +3742,44 @@
                       ${endpoint && menuItem("bell", "Hatırlatmalar", () => setRemindersOpen(true), { hint: snapshot?.reminders?.length ? String(snapshot.reminders.length) : "" })}
                     </div>`}
                   </div>
-                  <button type="button" class=${"gm-dot-ib is-sm" + (canvasOpen ? " is-on" : "")} aria-label="Etkileşimli tuvali aç veya kapat" aria-pressed=${canvasOpen} title="Tasarım, Web & Dal Tuvali" onClick=${() => canvasOpen ? setCanvasOpen(false) : openCanvasSection("design")}><${Icon} n="layers" s=${17}/></button>
-                  ${!ready && ttsAvailable && html`<button type="button" class="gm-dot-ib is-sm" aria-label=${audioState.muted ? `${assistantName} sesini aç` : `${assistantName} sesini kapat`} aria-pressed=${!audioState.muted} title=${audioState.muted ? "Sesli yanıt kapalı (Aç)" : "Sesli yanıt açık"} onClick=${toggleAutoSpeak}><${Icon} n=${audioState.muted ? "volumeX" : "volume"} s=${17}/></button>`}
-                  <span class="gm-dot-hint" aria-hidden="true">Enter gönderir · Shift+Enter satır</span>
                   <span class="gm-dot-spacer" aria-hidden="true"></span>
                   ${ready && html`<button type="button" class=${"gm-dot-ib gm-dot-mute-btn" + (muted ? " is-muted" : "")} aria-pressed=${muted} aria-label=${muted ? "Mikrofonu aç" : "Mikrofonu kapat"} title=${muted ? "Mikrofonu aç" : "Mikrofonu kapat"} onClick=${toggleMute}>${muted
                     ? html`<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="2" y1="2" x2="22" y2="22"/><path d="M18.89 13.23A7.12 7.12 0 0 0 19 12v-2"/><path d="M5 10v2a7 7 0 0 0 12 5"/><path d="M15 9.34V5a3 3 0 0 0-5.68-1.33"/><path d="M9 9v3a3 3 0 0 0 5.12 2.12"/><line x1="12" y1="19" x2="12" y2="22"/></svg>`
                     : html`<${Icon} n="mic" s=${17}/>`}</button>`}
-                  <button type="button" class="gm-dot-composer-orb" aria-label=${liveMode ? "Yazılı sohbet görünümüne geç" : "Sesli görüşme görünümünü aç"} title="Gitmapp Live" onClick=${() => setLiveMode(!liveMode)}><${Orb} state=${mood} level=${orbLevel} size=${38} compact=${true}/></button>
-                  ${!liveMode && html`<button type="button" class=${"gm-dot-quick-call" + (callActive ? " is-end" : " is-start")} disabled=${!callActive && (!canStartVoice || !online)} onClick=${handleMicClick} aria-label=${callActive ? "Görüşmeyi bitir" : "Görüşmeyi başlat"}><${CallIcon} kind=${callActive ? "end" : "start"} size=${20}/></button>`}
+                  ${!liveMode && html`<button type="button" class=${"gm-dot-quick-call" + (callActive ? " is-end" : " is-start")} disabled=${!callActive && (!online || (multiVoice && !canStartVoice))} onClick=${handleMicClick} aria-label=${callActive ? "Görüşmeyi bitir" : "Görüşmeyi başlat"}><${CallIcon} kind=${callActive ? "end" : "start"} size=${20}/></button>`}
                   <button type="submit" class="gm-dot-send" aria-label="Gönder" title="Gönder" disabled=${pending || status === "connecting" || !draft.trim()}><${Icon} n="arrowUp" s=${18}/></button>
                 </div>
               </form>
             </footer>
           </div>
-          ${canvasOpen && html`<section class="gm-dot-canvas-pane" aria-label="Etkileşimli Dot tuvali">
-            <header class="gm-dot-canvas-nav" role="tablist" aria-label="Tuval sekmeleri">
-              <button type="button" role="tab" aria-selected=${canvasTab === "design"} class=${"gm-dot-canvas-tab" + (canvasTab === "design" ? " on" : "")} onClick=${() => setCanvasTab("design")}><${Icon} n="palette" s=${14}/> Tasarım</button>
-              <button type="button" role="tab" aria-selected=${canvasTab === "web"} class=${"gm-dot-canvas-tab" + (canvasTab === "web" ? " on" : "")} onClick=${() => setCanvasTab("web")}><${Icon} n="globe" s=${14}/> Web Araştır</button>
-              <button type="button" role="tab" aria-selected=${canvasTab === "branches"} class=${"gm-dot-canvas-tab" + (canvasTab === "branches" ? " on" : "")} onClick=${() => openCanvasSection("branches")}><${Icon} n="code" s=${14}/> Dallar & PR</button>
-              <button type="button" role="tab" aria-selected=${canvasTab === "notes"} class=${"gm-dot-canvas-tab" + (canvasTab === "notes" ? " on" : "")} onClick=${() => openCanvasSection("notes")}><${Icon} n="edit" s=${14}/> Notlar</button>
-              <span class="gm-dot-spacer" aria-hidden="true"></span>
-              <button type="button" class="gm-dot-ib is-sm" aria-label="Tuvali kapat" title="Tuvali kapat" onClick=${() => setCanvasOpen(false)}><${Icon} n="x" s=${15}/></button>
+          ${canvasOpen && html`<section class="gm-dot-canvas-pane" aria-label="Oti çalışma alanı">
+            <header class="gm-dot-canvas-nav">
+              <select class="oti-view" aria-label="Oti aracı" value=${canvasTab} onChange=${e=>openCanvasSection(e.target.value)}>
+                <option value="design">Proje taslağı</option>
+                <option value="web">Web araştırması</option>
+                <option value="branches">Dallar ve değişiklikler</option>
+                <option value="notes">Notlar</option>
+              </select>
             </header>
             <div class="gm-dot-canvas-scroll">
               ${canvasTab === "design" && html`
-                <div class="gm-dot-canvas-bar">
-                  <div class="gm-dot-canvas-group">
-                    ${[["desktop", "Masaüstü", "monitor"], ["tablet", "Tablet", "tablet"], ["mobile", "Mobil", "device"]].map(([dk, dl, di]) => html`<button type="button" key=${dk}
-                      class=${"gm-dot-chip-btn" + (activeBlueprint.device === dk ? " on" : "")}
-                      onClick=${() => setActiveBlueprint(p => ({ ...p, device: dk }))}><${Icon} n=${di} s=${13}/> ${dl}</button>`)}
-                  </div>
-                  <button type="button" class=${"gm-dot-chip-btn" + (activeBlueprint.inspectMode ? " on" : "")} aria-pressed=${!!activeBlueprint.inspectMode}
-                    onClick=${() => setActiveBlueprint(p => ({ ...p, inspectMode: !p.inspectMode }))}><${Icon} n="pointer" s=${13}/> Öğe Seç</button>
-                </div>
-                <div class="gm-dot-preview-stage">
-                  <iframe class=${"gm-dot-preview-frame" + (activeBlueprint.device === "tablet" ? " is-tablet" : activeBlueprint.device === "mobile" ? " is-mobile" : "")}
-                    ref=${blueprintFrame} sandbox="allow-scripts" title="Canlı tasarım önizlemesi"
-                    srcdoc=${buildBlueprintPreviewHtml(activeBlueprint, curVariant, activeBlueprint.inspectMode, activeBlueprint.selectedSection, activeBlueprint.designNote)}></iframe>
-                </div>
-                <div class="gm-dot-variant-row" role="group" aria-label="Tasarım yönleri">
-                  ${bpVariants.slice(0, 3).map((v, vIdx) => html`<button type="button" key=${v.id || vIdx}
-                    class=${"gm-dot-variant-card" + (activeBlueprint.variantIdx === vIdx ? " on" : "")}
-                    aria-pressed=${activeBlueprint.variantIdx === vIdx}
-                    onClick=${() => { setActiveBlueprint(p => ({ ...p, variantIdx: vIdx })); window.GitmappDotAudio?.cue?.("preview"); }}>
-                    <span class="gm-dot-variant-swatches" aria-hidden="true">
-                      <i style=${{ background: v.accent }}></i><i style=${{ background: v.bg }}></i><i style=${{ background: v.surface }}></i>
-                    </span>
-                    <b>${v.name}</b>
-                    <small>${v.vibe}</small>
-                  </button>`)}
-                </div>
-                <div class="gm-dot-card">
-                  <div class="gm-dot-card-hd">
-                    <b>Tasarım & Modüller</b>
-                    ${activeBlueprint.selectedSection && html`<span class="gm-dot-pill">Seçili: ${activeBlueprint.selectedSection}</span>`}
-                  </div>
-                  <input class="gm-dot-field" aria-label="Tasarım başlığı" placeholder="Proje başlığı" value=${activeBlueprint.title || ""}
-                    onInput=${e => setActiveBlueprint(p => ({ ...p, title: e.target.value }))}/>
-                  <div class="gm-dot-bp-mods">
-                    ${(activeBlueprint.modules || []).map(m => html`<button type="button" key=${m} class="gm-dot-chip-btn" aria-label=${"Modülü kaldır: " + m}
-                      onClick=${() => setActiveBlueprint(p => ({ ...p, modules: p.modules.filter(x => x !== m) }))}>${m} ×</button>`)}
-                  </div>
-                  <div class="gm-dot-inline-row">
-                    <input class="gm-dot-field" aria-label="Yeni modül ekle" placeholder="Modül ekle (ör. Ödeme, Takvim)…"
-                      onKeyDown=${e => { if (e.key === "Enter") { e.preventDefault(); addModuleToBlueprint(e.currentTarget.value); e.currentTarget.value = ""; } }}/>
-                    <button type="button" class="gm-dot-b" onClick=${e => {
-                      const inp = e.currentTarget.previousElementSibling;
-                      if (inp) { addModuleToBlueprint(inp.value); inp.value = ""; }
-                    }}>Ekle</button>
-                  </div>
-                  <div class="gm-dot-canvas-group night-skills" role="group" aria-label="Önerilen beceriler">
-                    ${recommendedSkills.slice(0, 4).map(sk => html`<button type="button" key=${sk.id || sk.title} class="gm-dot-chip-btn"
-                      aria-pressed=${(activeBlueprint.designNote || "").split("\n").includes(skillNote(sk))}
-                      onClick=${() => toggleSkillInNote(sk)}><b><${Icon} n="zap" s=${14}/> ${sk.title}</b>
-                      ${sk.hint && html`<small>${sk.hint}</small>`}</button>`)}
-                  </div>
-                  <textarea class="gm-dot-field" aria-label="Tasarım notu" rows="2" placeholder="Seçtiğin öğeye veya renge özel not ekle…"
-                    value=${activeBlueprint.designNote || ""} onInput=${e => setActiveBlueprint(p => ({ ...p, designNote: e.target.value }))}></textarea>
+                <div class="oti-brief">
+                  <input class="gm-dot-field" aria-label="Proje başlığı" placeholder="Proje başlığı" value=${activeBlueprint.title || ""}
+                    onInput=${e => setActiveBlueprint(p => ({ ...p, title:e.target.value }))}/>
+                  <textarea class="gm-dot-field" aria-label="Proje taslağı" rows="8" placeholder="Ne yapmak istiyorsun? Özellikleri ve tasarımı anlat."
+                    value=${activeBlueprint.prompt || ""} onInput=${e=>setActiveBlueprint(p=>({...p,prompt:e.target.value}))}></textarea>
+                  ${!!activeBlueprint.modules?.length && html`<div class="gm-dot-bp-mods">
+                    ${activeBlueprint.modules.map(m=>html`<button type="button" class="gm-dot-chip-btn" key=${m} aria-label=${"Modülü kaldır: "+m}
+                      onClick=${()=>setActiveBlueprint(p=>({...p,modules:p.modules.filter(v=>v!==m)}))}>${m} ×</button>`)}
+                  </div>`}
                   <div class="gm-dot-actions">
-                    <button type="button" class="gm-dot-b" onClick=${() => void saveNoteItem("Tasarım · " + (activeBlueprint.title || "Taslak"), enrichedBlueprintPrompt(), "design")}><${Icon} n="save" s=${14}/> Notlara Kaydet</button>
-                    <button type="button" class="gm-dot-b is-pri" onClick=${() => launchBlueprint({ ...activeBlueprint, prompt: enrichedBlueprintPrompt() })}><${Icon} n="rocket" s=${14}/> Stüdyo’da Devam Et</button>
+                    <select class="oti-view" aria-label="Proje türü" value=${activeBlueprint.kind}
+                      onChange=${e=>setActiveBlueprint(p=>({...p,kind:e.target.value}))}>
+                      <option value="app">Uygulama</option><option value="site">Web sitesi</option><option value="game">Oyun</option>
+                    </select>
+                    <button type="button" class="gm-dot-b" disabled=${!briefPrompt || !!pending} onClick=${()=>void saveNoteItem(activeBlueprint.title || "Taslak",briefPrompt,"design")}>Notlara kaydet</button>
+                    <button type="button" class="gm-dot-b is-pri" disabled=${briefPrompt.length<8 || !!pending}
+                      onClick=${()=>launchBlueprint({...activeBlueprint,prompt:briefPrompt})}>Geliştirmeye başla</button>
                   </div>
                 </div>
               `}
@@ -4018,7 +3868,7 @@
                   ${branchState.error && html`<p class="gm-dot-muted" role="alert">${branchState.error}</p>`}
                   ${branchState.success && html`<div class="gm-dot-toast" role="status"><span>${branchState.success}</span></div>`}
                   ${branchState.data?.recommendations?.length > 0 && html`<div class="gm-dot-card">
-                    <b>Dot Dal & Birleşim Önerileri</b>
+                    <b>Oti Dal & Birleşim Önerileri</b>
                     ${branchState.data.recommendations.map((rec, rIdx) => html`<div key=${rIdx} class="gm-dot-branch-item">
                       <div class="gm-dot-branch-meta">
                         <b>${rec.label}</b>

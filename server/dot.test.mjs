@@ -164,7 +164,7 @@ test("Realtime kota ve bağlantı hatalarını güvenli biçimde ayırır, istek
     [429, { code: "insufficient_quota" }, 429, /API kotası/],
     [429, { code: "rate_limit_exceeded" }, 429, /isteği sınırına/],
     [400, { param: "sdp" }, 502, /Tarayıcının ses bağlantısını/],
-    [400, { param: "session.audio" }, 502, /Dot’un ses oturumu ayarlarını/],
+    [400, { param: "session.audio" }, 502, /Oti’nin ses oturumu ayarlarını/],
     [503, {}, 502, /şu an yanıt veremiyor/]
   ]) {
     f.requests.length = 0;
@@ -715,7 +715,7 @@ test("v7.2.0: Yönetim yolu (/api/admin/dot) Gemini tabanlı Git koordinatörün
   const adminCtx = callAdmin("GET", "/context");
   assert.equal(adminCtx.persona, "git");
   assert.equal(adminCtx.context.persona, "git");
-  assert.equal(adminCtx.context.coordinator.engine, "gemini-4-live");
+  assert.equal(adminCtx.context.coordinator.engine, "openai");
 
   const adminChat = await callAdmin("POST", "/chat", { id: "git-chat-1", text: "Filo ve SLA durumunu özetle" });
   assert.equal(adminChat.persona, "git");
