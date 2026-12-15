@@ -100,3 +100,35 @@
   [data-oti-chat] .gm-dot-realtime-footer{padding:4px 10px 8px!important}
  }
 }
+
+/* Gitmapp Persona · shared phone and standalone conversation */
+[data-oti-chat=phone] .persona-signal {
+ width:68px;aspect-ratio:1;margin-inline:auto;border-radius:50%;
+ background:radial-gradient(ellipse at 68% 20%,#fff9 0%,transparent 31%),
+ radial-gradient(ellipse at 34% 80%,#73dafa,transparent 53%),
+ conic-gradient(from 40deg,#5162ce,var(--chat-accent),#9285ee,#294282,#5162ce);
+ box-shadow:0 10px 38px color-mix(in srgb,var(--chat-accent) 22%,transparent),inset -6px -7px 16px #12215350;
+}
+[data-oti-chat=phone] .persona-caption {text-align:center;display:block;color:var(--chat-ink);opacity:.78;font:500 11px/1.4 system-ui}
+[data-oti-chat=phone] :is(.persona-resume,.persona-listen) {
+ display:block;min-height:38px;padding:6px 14px;border-radius:24px;cursor:pointer;
+ font:600 13px system-ui;background:var(--chat-panel);color:var(--chat-ink);border:1px solid var(--chat-line)
+}
+[data-oti-chat=phone] .persona-listen {margin-top:8px}
+[data-oti-chat=phone] .persona-resume {background:var(--chat-ink);color:var(--chat-bg)}
+[data-oti-chat=phone] :is(.live-bar,.gm-live-wave-bar) {gap:6px;box-shadow:none}
+[data-oti-chat=phone] :is(.live-txt,.gm-live-wave-bar>span) {text-align:left;white-space:normal!important;max-height:4.5em;overflow:auto!important;overflow-wrap:anywhere}
+[data-oti-chat=phone] :is(.live-bar,.gm-live-wave-bar) button {min-height:36px}
+[data-oti-chat=phone] :is(.oti-thread,.oti-welcome,.pill-composer,.gm-mob-composer) {width:100%;max-width:720px;margin-inline:auto}
+@media(prefers-reduced-motion:no-preference) {
+ [data-oti-chat=phone] .persona-signal {animation:personaBreath 6s ease-in-out infinite alternate}
+ @keyframes personaBreath {to{transform:rotate(24deg) scale(1.04)}}
+}
+@media(max-height:640px) {
+ [data-oti-chat=phone] .persona-signal {width:40px}
+ [data-oti-chat=phone] .oti-welcome {padding:4px 0;gap:10px}
+}
+[data-oti-chat=phone] :is(.live-bar.on,.gm-live-wave-bar) {display:grid;grid-template-columns:auto 1fr 1fr;align-items:center}
+[data-oti-chat=phone] :is(.live-txt,.gm-live-wave-bar>span) {grid-column:2/-1;min-height:22px}
+[data-oti-chat=phone] :is(#liveMuteBtn,.gm-live-wave-bar button:first-of-type) {grid-column:1/3}
+[data-oti-chat=phone] :is(#liveStopBtn,.gm-live-wave-bar button:last-of-type) {background:var(--chat-ink);color:var(--chat-bg)}

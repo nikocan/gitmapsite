@@ -1,5 +1,22 @@
 ## Gitmapp 9 — OpenAI geçişi
 
+## Gitmapp Persona (9.1.0)
+
+### Nerede
+
+Asistan üretim merkezi `#dot-fabrika` altında. Telefon ve görünüm bölümünde uzmanlığı, talimatı, kısa yolları ve görünümü düzenle. Gitmapp Connect ile izinleri gözden geçir. Keşfet ana sayfası paylaşılan Persona şablonlarını gösterir.
+
+### Ne yapar
+
+Gitmapp Voice, kullanıcı görüşmeyi başlattığında OpenAI Realtime ile araçsız bir karşılama ister. İstekler kişisel asistanın izin kontrollerinden geçer. Genel sohbet Oti ile aynı GPT yönlendirmesini kullanır. Telefonun ana ekranı ve posta kutusu ses aracının dönüşüne eklenmez. Oynatma engellenirse Sesi aç düğmesini kullan. Dinle düğmesi mevcut OpenAI seslendirme kotasını kullanır. HTTPS, mikrofon izni, platformun OpenAI API bağlantısı ve ilgili model erişimleri gereklidir.
+
+Paylaşım isteğe bağlıdır. Ad, uzmanlık, açık talimat ve dört görünüm tercihi anlık kopya olarak saklanır. Daha sonra özel asistanda yapılan düzenlemeler paylaşımı değiştirmez. Keşfet’ten kaldırma yeni kopyaları engeller. Yeni kopyalarda posta izni ve bağlantılar kapalı başlar. Yeni `persona_listings` tablosu yayın öncesinde veritabanı değişikliği olarak incelenmelidir.
+
+### Testler
+
+`node --test server/*.test.mjs` ve `node tools/rules-check.mjs` çalıştır. Playwright kurulu bir ortamda `node tools/acceptance/v910-persona.mjs` ile telefon akışını denetle. Ses testleri simülasyondur. Gerçek Android APK ve iOS ana ekran profilinde mikrofon, kesme, yeniden bağlanma, hoparlör, onay ve yetki iptali ayrıca sınanmalıdır.
+
+
 Oti ve ortak sohbet/Stüdyo deneyimi korunarak yeni model çağrıları OpenAI API üzerinde birleştirilir. [Geçiş, hesap sınırları ve yayın koşulları](docs/OPENAI-GECISI.md).
 
 | Nerede | Ne yapar | Testler |
