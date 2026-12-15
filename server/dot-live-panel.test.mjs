@@ -116,7 +116,7 @@ const deferred = () => {
   return { promise, resolve, reject };
 };
 
-function panelApp(t, { multiVoice = true, holdSaves = false, holdSpeech = false, providers = { openaiRealtime: true },
+function panelApp(t, { adminMode = false, multiVoice = true, holdSaves = false, holdSpeech = false, providers = { openaiRealtime: true },
   deviceVoice = false, quota = null, apiOverride = null, geminiError = null, holdGeminiReady = false, holdPeerReady = false, microphoneError = null, microphoneResult = null, bridge = null } = {}) {
   let token = "member-session-one", clock = 0, nextTimer = 1, panelAlive = true, disposed = false, speechStops = 0;
   const timers = new Map(), calls = [], sessions = [], peers = [], streams = [], recognizers = [], speeches = [], storage = new Map();
@@ -221,6 +221,8 @@ function panelApp(t, { multiVoice = true, holdSaves = false, holdSpeech = false,
   const api = async (method, path, body, signal) => {
     const call = { method, path, body: body ? JSON.parse(JSON.stringify(body)) : body, signal, token };
     calls.push(call);
+    if (method === "GET" && path === "/api/agent/projects") return { projects: [] };
+    if (adminMode && path.startsWith("/api/admin/dot/")) path = path.replace("/admin/dot/", "/dot/");
     if (method === "GET" && path.startsWith("/api/dot/state")) return {
       messages: [], work: null, voice: true, tts: false,
       voiceProviders: providers, voiceQuota: quota,
@@ -241,13 +243,14 @@ function panelApp(t, { multiVoice = true, holdSaves = false, holdSpeech = false,
       try { return await pending.promise; }
       finally { signal?.removeEventListener("abort", abort); }
     }
+    if (method === "GET" && path === "/api/dot/approvals") return { items: [] };
     throw Error("Unexpected API: " + method + " " + path);
   };
   const { React, mount } = hookRuntime();
   const { DotHost } = global.GitmappDot({ multiVoice, React, html: virtualHtml, Icon: noop, api, Questions: noop,
     device: { notifySupported: () => false }, getToken: () => token });
   const hostProps = {
-    user: { id: "member-one" }, isAdmin: false, activeView: "ana", geminiLiveReady: true,
+    user: { id: "member-one" }, isAdmin: adminMode, activeView: "ana", geminiLiveReady: true,
     studio: { current: () => null, describe: () => ({ view: hostProps.activeView, studioOpen: false }) },
     openCall: noop,
   };
@@ -480,4 +483,63 @@ test("Oti unavailable Realtime stays in text even when old browser speech global
   assert.equal(labelled(app.view.tree, "Görüşmeyi başlat").props.disabled, true);
   assert.equal(voiceRequests(app).length, 0); assert.equal(app.recognizers.length, 0);
   assert.doesNotMatch(content(app.view.tree), /Cihazın sesli modunu seç|Gemini Live/);
+});
+
+test("Oti sesli öneriyi sohbet içinde gösterir, sözlü onay karar vermez, çift dokunma tek emir gönderir", async t => {
+  const row = { source: "order", target: "Deneme", agentId: "agent-1", id: "o-1", title: "Rapor isteği", detail: "Raporu hazırla", action: "Onayla ve gönder" };
+  let present = false;
+  const app = panelApp(t, { adminMode: true, apiOverride: ({path}) => {
+    if (path === "/api/admin/dot/approvals") return { items: present ? [row] : [] };
+    if (path.endsWith("/agent-1/chat")) {
+      present = true;
+      return { orderProposal: { id: row.id, status: "onay_bekliyor" }, agent: { name: "Deneme" } };
+    }
+    if (path.endsWith("/orders/o-1/decide")) {
+      present = false;
+      return { order: { status: "onaylandi_kuyrukta" } };
+    }
+  }});
+  const peer = await app.start();
+  const tool = async (name, args = {}) => {
+    const event = toolDone(randomUUID());
+    const call = event.response.output[0];
+    Object.assign(call, { name, arguments: JSON.stringify(args) });
+    peer.emit(event);
+    await app.settle();
+    return JSON.parse(peer.sent.find(e => e.item?.call_id === call.call_id).item.output);
+  };
+  const response = await tool("sunucu_ajanina_sor", { agentId: row.agentId, message: "Rapor iste" });
+  await app.settle();
+  assert.equal(response.onayBekleyenEmir.id, row.id);
+  assert.match(content(app.view.tree), /Rapor isteği/);
+  for (const name of ["oneriyi_onayla", "onayla_ve_baslat", "ekran_ac"]) {
+    assert.equal((await tool(name, { view:"yonetim-komuta" })).state, "insan_onayi_gerekli");
+  }
+  await app.settle();
+  const decisions = () => app.calls.filter(c => c.path.endsWith("/decide"));
+  assert.equal(decisions().length, 0);
+  const click = buttonText(app.view.tree, row.action).props.onClick;
+  await Promise.all([click(), click()]);
+  await app.settle();
+  assert.equal(decisions().length, 1);
+  assert.equal(decisions()[0].body.approve, true);
+  assert.match(content(app.view.tree), /Onaylandı, sırada/);
+  assert.equal(app.global.location.hash, "#ana");
+  assert.equal((await tool("onaylari_goster")).state, "yok");
+});
+
+test("Oti üye sohbetinde yalnız kişisel onayı geri yükler ve reddeder", async t => {
+  const app = panelApp(t, { apiOverride: ({path}) => {
+    if (path === "/api/dot/approvals") return { items: [
+      { source:"order", agentId:"hidden", id:"hidden", title:"Gizli emir" },
+      { source:"personal", id:"p1", title:"Taslak", target:"Asistan", action:"Onayı kaydet" }
+    ] };
+    if (path === "/api/dot-factory/approvals/p1/decide") return {status:"rejected"};
+  }});
+  await app.settle();
+  assert.doesNotMatch(content(app.view.tree), /Gizli emir/);
+  await buttonText(app.view.tree, "Reddet").props.onClick();
+  await app.settle();
+  assert.match(content(app.view.tree), /Reddedildi/);
+  assert.ok(app.calls.every(c => !c.path.startsWith("/api/admin/")));
 });

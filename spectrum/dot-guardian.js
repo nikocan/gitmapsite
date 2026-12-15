@@ -24,7 +24,7 @@
     if (!run || run.status === "running") return { type: "none", state: st };
     if (run.status === "ok") {
       const recovered = st.attempts > 0;
-      return { type: recovered ? "recovered" : "none", note: recovered ? "Dot Koruyucu işi kurtardı; Stüdyo işi tamamladı." : "", state: { attempts: 0, task: "", switched: false } };
+      return { type: recovered ? "recovered" : "none", note: recovered ? "Oti Koruyucu işi kurtardı; Stüdyo işi tamamladı." : "", state: { attempts: 0, task: "", switched: false } };
     }
     if (run.status !== "error" || run.cancelled || run.code === 499) return { type: "none", state: st };
     if (st.task && run.task && st.task !== run.task) Object.assign(st, { attempts: 0, switched: false });
@@ -37,9 +37,9 @@
     const canSwitch = !st.switched && st.attempts >= 2 && ctx.provider === "gitmapp" && !ctx.autoModel && modelFault(run);
     if (canSwitch) {
       st.switched = true;
-      return { type: "switch_retry", note: "Model yanıt vermedi (" + reason + "). Dot Koruyucu ChatGPT'e (otomatik model) geçip yeniden deniyor (" + st.attempts + "/" + MAX_TRIES + ").", state: st };
+      return { type: "switch_retry", note: "Model yanıt vermedi (" + reason + "). Oti Koruyucu ChatGPT'e (otomatik model) geçip yeniden deniyor (" + st.attempts + "/" + MAX_TRIES + ").", state: st };
     }
-    return { type: "retry", note: "Hata algılandı: " + reason + ". Dot Koruyucu son işi kendisi yeniden deniyor (" + st.attempts + "/" + MAX_TRIES + ").", state: st };
+    return { type: "retry", note: "Hata algılandı: " + reason + ". Oti Koruyucu son işi kendisi yeniden deniyor (" + st.attempts + "/" + MAX_TRIES + ").", state: st };
   }
 
   // v6.117.0 — Denemeler tükenince sıradaki somut adım. Hepsi geri alınabilir: Kod Ajanı yalnız kendi dalına yazar ve PR açar
@@ -50,7 +50,7 @@
     const err = String(run?.error || "neden bildirilmedi").slice(0, 400);
     const task = String(request || run?.task || "").slice(0, 2600);
     return [
-      "Gitmapp Stüdyo'da bu iş " + MAX_TRIES + " denemede (model değişimi dahil) tamamlanamadı; Dot Koruyucu işi sana devrediyor.",
+      "Gitmapp Stüdyo'da bu iş " + MAX_TRIES + " denemede (model değişimi dahil) tamamlanamadı; Oti Koruyucu işi sana devrediyor.",
       "Hata: " + err + (run?.code ? " (" + run.code + ")" : ""),
       "İstek: " + (task || "(istek metni yok)"),
       "Yapılacak: nedeni bul, " + (project?.repo || "projenin") + " deposunda kendi dalında düzelt, testleri çalıştır, CI sonucunu kontrol et ve PR aç.",

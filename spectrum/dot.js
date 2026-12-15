@@ -188,7 +188,7 @@
       </button>`;
     }
 
-    function DotHost({ user = null, isAdmin = undefined, workspaceMode = "musteri", activeView = "ana", chatOpen = false, ttsAvailable = false, onSwitchMode = null, myApps = [], openAuth = null, studio, openCall, onToggleTopMenu = null, onToggleRightPanel = null, onSwitchAppearance = null, onOpenMagicPanel = null, wakeState = null, onToggleWake = null, onLiveStateChange = null }) {
+    function DotHost({ renderConnection = null, user = null, isAdmin = undefined, workspaceMode = "musteri", activeView = "ana", chatOpen = false, ttsAvailable = false, onSwitchMode = null, myApps = [], openAuth = null, studio, openCall, onToggleTopMenu = null, onToggleRightPanel = null, onSwitchAppearance = null, onOpenMagicPanel = null, wakeState = null, onToggleWake = null, onLiveStateChange = null }) {
       const adminMode = !!((isAdmin !== undefined ? isAdmin : user?.admin) && user?.id);
       const endpoint = !user?.id ? "" : adminMode ? adminEndpoint : "/api/dot";
       const [open, setOpen] = useState(false);
@@ -475,7 +475,7 @@
         return () => request.abort();
       }, [open, adminMode]);
       // v6.116.0 — Oti Koruyucu: panel kapalıyken de Stüdyo işlerini izler. Hata olunca kendisi yeniden dener, gerekirse
-      // modeli Neon Orkestratör'e (otomatik) çevirir; kredi/anahtar/yetki gibi insan kararı isteyen durumda Dot'u açıp sorar.
+      // modeli Neon Orkestratör'e (otomatik) çevirir; kredi/anahtar/yetki gibi insan kararı isteyen durumda Oti'u açıp sorar.
       const guardian = useRef({ state: {}, timer: null });
       const [guardCard, setGuardCard] = useState(null);
       const studioLive = useRef(studio); studioLive.current = studio;
@@ -513,7 +513,7 @@
         addEventListener("gm:studio-run", onRun);
         return () => { removeEventListener("gm:studio-run", onRun); clearTimeout(guardian.current.timer); };
       }, [user?.id, adminMode]);
-      // v6.117.0 — Denemeler tükenince Dot sıradaki adımı kendisi başlatır: Kod Ajanı'na devir, adımlara bölme ya da kontrol.
+      // v6.117.0 — Denemeler tükenince Oti sıradaki adımı kendisi başlatır: Kod Ajanı'na devir, adımlara bölme ya da kontrol.
       // Auto kipte 10 sn geri sayım (Vazgeç ile durur); Onaylı kipte yalnız düğme. Birleştirme/yayın burada yok.
       const escalate = async (run, note) => {
         const G = window.GitmappDotGuardian, live = studioLive.current;
@@ -569,13 +569,13 @@
             <button type="button" class="btn g s" aria-label="Kartı kapat" onClick=${() => setGuardCard(null)}><${Icon} n="x" s=${15}/></button>
           </div>
           <p class="gm-dot-float-summary">${guardCard.reason}</p>
-          <p class="gm-dot-float-summary">${guardCard.state === "failed" ? guardCard.error : guardCard.state === "done" ? (guardCard.kind === "handoff" ? "Kod Ajanı kendi dalında çalışıyor; ilerlemeyi ve PR'ı Dot panelinde görürsün. Birleştirme ve yayın yalnız senin onayınla." : guardCard.kind === "split" ? "Ajan modu adım listesini hazırlıyor; listeyi onaylayınca sırayla uygulanır." : "Kontrol başladı; sonucu Stüdyo'da göreceksin.") : guardCard.note}</p>
+          <p class="gm-dot-float-summary">${guardCard.state === "failed" ? guardCard.error : guardCard.state === "done" ? (guardCard.kind === "handoff" ? "Kod Ajanı kendi dalında çalışıyor; ilerlemeyi ve PR'ı Oti panelinde görürsün. Birleştirme ve yayın yalnız senin onayınla." : guardCard.kind === "split" ? "Ajan modu adım listesini hazırlıyor; listeyi onaylayınca sırayla uygulanır." : "Kontrol başladı; sonucu Stüdyo'da göreceksin.") : guardCard.note}</p>
           ${guardCard.state === "waiting" && html`<div class="gm-dot-float-actions">
             <button type="button" class="btn s" onClick=${() => runGuardStep(guardCard)}>${guardCard.label}${guardCard.countdown ? " (" + guardCard.left + ")" : ""}</button>
             <button type="button" class="btn g s" onClick=${() => { onEvent?.("guardian_step_cancel"); setGuardCard(null); }}>Vazgeç</button>
           </div>`}
           ${guardCard.state === "failed" && html`<div class="gm-dot-float-actions">
-            <button type="button" class="btn s" onClick=${() => { setGuardCard(null); setMinimized(false); setOpen(true); }}><${Icon} n="headphones" s=${14}/> Dot ile konuş</button>
+            <button type="button" class="btn s" onClick=${() => { setGuardCard(null); setMinimized(false); setOpen(true); }}><${Icon} n="headphones" s=${14}/> Oti ile konuş</button>
           </div>`}
         </article>
       </div>`;
@@ -615,7 +615,7 @@
             voiceBridge.current.sendContext?.(ctx);
           }}
         />`}
-        ${open && html`<${DotPanel} key=${(user?.id || "guest") + ":" + (adminMode ? "admin" : "user")} endpoint=${endpoint} user=${user} isAdmin=${adminMode} workspaceMode=${workspaceMode} activeView=${activeView} chatOpen=${chatOpen} ttsAvailable=${ttsAvailable} onSwitchMode=${onSwitchMode} myApps=${myApps} openAuth=${openAuth}
+        ${open && html`<${DotPanel} renderConnection=${renderConnection} key=${(user?.id || "guest") + ":" + (adminMode ? "admin" : "user")} endpoint=${endpoint} user=${user} isAdmin=${adminMode} workspaceMode=${workspaceMode} activeView=${activeView} chatOpen=${chatOpen} ttsAvailable=${ttsAvailable} onSwitchMode=${onSwitchMode} myApps=${myApps} openAuth=${openAuth}
           launchOpts=${launchOpts} clearLaunchOpts=${() => setLaunchOpts(null)} minimized=${minimized} setMinimized=${setMinimized}
           project=${project} projects=${projects}
           studio=${project ? null : studioSession} liveScreen=${liveScreen} studioBridge=${studio} setProject=${setProject} reminder=${reminder} clearReminder=${() => setReminder("")} close=${dismiss} hostError=${error}
@@ -625,7 +625,7 @@
       `;
     }
 
-    function DotPanel({ endpoint = adminEndpoint, user = null, isAdmin = true, workspaceMode = "musteri", activeView = "ana", chatOpen = false, ttsAvailable = false, onSwitchMode = null, myApps = [], openAuth = null, launchOpts = null, clearLaunchOpts = null, minimized = false, setMinimized = null, project, projects, setProject, reminder, clearReminder, close, hostError, studio, liveScreen, studioBridge, openCall, stageApi, templates = [], onToggleTopMenu = null, onToggleRightPanel = null, onSwitchAppearance = null, onOpenMagicPanel = null, wakeState = null, onToggleWake = null, onLiveStateChange = null }) {
+    function DotPanel({ renderConnection = null, endpoint = adminEndpoint, user = null, isAdmin = true, workspaceMode = "musteri", activeView = "ana", chatOpen = false, ttsAvailable = false, onSwitchMode = null, myApps = [], openAuth = null, launchOpts = null, clearLaunchOpts = null, minimized = false, setMinimized = null, project, projects, setProject, reminder, clearReminder, close, hostError, studio, liveScreen, studioBridge, openCall, stageApi, templates = [], onToggleTopMenu = null, onToggleRightPanel = null, onSwitchAppearance = null, onOpenMagicPanel = null, wakeState = null, onToggleWake = null, onLiveStateChange = null }) {
       const notesEndpoint = isAdmin ? "/api/admin/dot/notes" : endpoint ? endpoint + "/notes" : "";
       const isGit = !!isAdmin;
       const assistantName = "Oti";
@@ -925,7 +925,7 @@
       }, [canvasModal]);
       const lifetime = useRef(null), work = useRef(null), working = useRef(false), latestMessages = useRef([]);
       const inputTimes = useRef(new Map());
-      const followLog = useRef(true), stateRequest = useRef(0), reminderTarget = useRef(reminder);
+      const logSize = useRef(""), followLog = useRef(true), stateRequest = useRef(0), reminderTarget = useRef(reminder);
       const sentStudioProposals = useRef(new Set());
       const proposalRef = useRef(null), policyRef = useRef(policy), recovery = useRef({ attempts: 0, timer: null });
       const [countdown, setCountdown] = useState(0);
@@ -988,6 +988,110 @@
         if (!endpoint) return Promise.reject(new Error("Bu işlem için giriş yapman gerekiyor."));
         return api(method, endpoint + path, body, signal);
       };
+      // Only authenticated server records get decision buttons. Model output stays read-only.
+      const [inbox, setInbox] = useState([]);
+      const [inboxOpen, setInboxOpen] = useState(false);
+      const [inboxIssue, setInboxIssue] = useState("");
+      const [checking, setChecking] = useState(false);
+      const [receipt, setReceipt] = useState("");
+      const [deciding, setDeciding] = useState("");
+      const [service, setService] = useState("");
+      const [output, setOutput] = useState(null);
+      const queueRef = useRef([]), queueVersion = useRef(0), decisionLock = useRef(false);
+      const keyOf = row => row.source + ":" + row.id;
+      const focusChat = () => {
+        followLog.current = true;
+        setMenu(null);
+        setLiveMode(false);
+        setCanvasOpen(false);
+        setMinimized?.(false);
+        requestAnimationFrame(() => { if (log.current) log.current.scrollTop = log.current.scrollHeight; });
+      };
+      const refreshQueue = async (show = false) => {
+        if (show) { focusChat(); setService(""); setInboxOpen(true); setChecking(!!endpoint); }
+        if (!endpoint) return { error: "Onaylarını görmek için giriş yap." };
+        const version = ++queueVersion.current;
+        try {
+          const data = await request("GET", "/approvals");
+          if (version !== queueVersion.current) return { state: "yenileniyor" };
+          if (!Array.isArray(data?.items)) throw Error();
+          const rows = data.items.filter(r => r?.id && (r.source === "personal" ||
+            (isAdmin && (r.source === "permission" || (r.source === "order" && r.agentId)))));
+          const newCard = rows.some(r => !queueRef.current.some(old => keyOf(old) === keyOf(r)));
+          queueRef.current = rows;
+          setInbox(rows);
+          setInboxIssue("");
+          if (newCard) setInboxOpen(true);
+          return { state: rows.length ? "insan_onayi_gerekli" : "yok", count: rows.length,
+            message: rows.length ? "Karar için sohbetteki ilgili kartı kullan. Henüz işlem yapılmadı." : "Sunucuda bekleyen onay bulunamadı. Yeni işlem başlatılmadı." };
+        } catch {
+          const error = "Onaylar doğrulanamadı. Yeniden dene.";
+          if (version === queueVersion.current) setInboxIssue(error);
+          return { error };
+        } finally {
+          if (version === queueVersion.current) setChecking(false);
+        }
+      };
+      useEffect(() => {
+        if (!endpoint || minimized) return;
+        const refresh = () => { if (!document.hidden && !decisionLock.current) void refreshQueue(); };
+        refresh();
+        addEventListener("focus", refresh);
+        addEventListener("gm:admin-fleet-refresh", refresh);
+        const timer = setInterval(refresh, 45000);
+        return () => {
+          queueVersion.current++;
+          removeEventListener("focus", refresh);
+          removeEventListener("gm:admin-fleet-refresh", refresh);
+          clearInterval(timer);
+        };
+      }, [endpoint, minimized]);
+      const decide = async (row, approve) => {
+        if (decisionLock.current || !queueRef.current.includes(row)) return;
+        const id = encodeURIComponent(row.id);
+        const path = row.source === "personal" ? "/api/dot-factory/approvals/" + id + "/decide"
+          : !isAdmin ? "" : row.source === "permission" ? "/api/admin/fleet/requests/" + id + "/decide"
+          : "/api/admin/fleet/agents/" + encodeURIComponent(row.agentId) + "/orders/" + id + "/decide";
+        if (!path) return;
+        decisionLock.current = true;
+        queueVersion.current++;
+        setDeciding(keyOf(row));
+        setReceipt("");
+        try {
+          const res = await api("POST", path, { approve }, lifetime.current?.signal);
+          const result = row.source === "order" ? res?.order : row.source === "permission"
+            ? res?.perms?.requests?.find(r => String(r.id) === String(row.id)) : res;
+          const labels = { tamam:"Tamamlandı", onaylandi_kuyrukta:"Onaylandı, sırada", onaylandi:"Onaylandı",
+            approved:"Onay kaydedildi", reddedildi:"Reddedildi", rejected:"Reddedildi", hata:"İşlem başarısız" };
+          const status = labels[result?.status] || "Sonuç doğrulanamadı. Durumu yenile.";
+          setReceipt([row.target, row.title, status, result?.result_text || result?.result || result?.published?.liveUrl].filter(Boolean).join(" · "));
+          window.dispatchEvent(new CustomEvent("gm:admin-fleet-refresh"));
+        } catch (err) {
+          setReceipt(err?.message || "Karar doğrulanamadı. Güncel durumu kontrol et.");
+        } finally {
+          const state = await refreshQueue();
+          if (state.state === "yok") setInboxOpen(false);
+          decisionLock.current = false;
+          setDeciding("");
+        }
+      };
+      const showService = (id = "list") => { focusChat(); setInboxOpen(false); setService(id); };
+      const inlineView = view => {
+        if (view === "baglantilar" || view === "github-ayar" || view === "ayar") {
+          showService(view === "github-ayar" ? "github" : "list");
+          return { state:"sohbette", message:"Bağlantı kartı sohbette açıldı." };
+        }
+        if (endpoint && ["yonetim", "yonetim-komuta", "filo", "dot-fabrika", "saha-merkez"].includes(view)) return refreshQueue(true);
+        return null;
+      };
+      const showOrder = async (row, agentId) => {
+        if (row?.status !== "onay_bekliyor" || !row.id) return;
+        const result = await refreshQueue(true);
+        if (!queueRef.current.some(r => r.source === "order" && r.id === row.id && r.agentId === agentId)) {
+          return { error: result.error || "Bu işlem artık onay beklemiyor." };
+        }
+        return { id: row.id, status: row.status, message: "Kart sohbette. Son karar için düğmeyi kullan." };
+      };
       const mergeMessages = items => {
         const previous = latestMessages.current;
         const combined = new Map(previous.map(message => [message.id, message]));
@@ -1044,6 +1148,7 @@
         if (!projectInitRef.current) { projectInitRef.current = true; return; }
         stopVoice(); stateRequest.current++;
         latestMessages.current = []; setMessages([]); setActiveBlueprint(emptyBrief);
+        setService(""); setOutput(null); setReceipt("");
         void load(lifetime.current?.signal);
       }, [project, conversationScope, context.provider]);
       useEffect(() => {
@@ -1144,13 +1249,14 @@
       useEffect(() => {
         const element = log.current;
         if (element && followLog.current) element.scrollTop = element.scrollHeight;
-      }, [messages, pending, flowOpen, minimized, progress]);
+      }, [messages, pending, flowOpen, minimized, progress, proposal, inboxOpen, inbox, service, output, receipt]);
       // Keep the newest reply in view when the flow panel or keyboard resizes the chat.
       // Preserve the reading position when the user has scrolled up.
       useEffect(() => {
         const element = log.current;
         if (!element || typeof ResizeObserver === "undefined") return;
         const observer = new ResizeObserver(() => {
+          logSize.current = element.clientWidth + ":" + element.clientHeight;
           if (followLog.current) element.scrollTop = element.scrollHeight;
         });
         observer.observe(element);
@@ -1438,7 +1544,7 @@
 
       const executePendingProposal = async () => {
         const p = proposalRef.current;
-        if (!p) return { state: "yok", message: "Şu an onay bekleyen bir görev yok." };
+        if (!p || queueRef.current.length) return refreshQueue(true);
         if (p.kind === "reminder") {
           await approveReminder();
           return { state: "kaydedildi", message: "Hatırlatma kaydedildi." };
@@ -1510,7 +1616,6 @@
             downloaded = triggerMobilePackageDownload(bundle);
           }
           if (agent?.id) {
-            location.hash = `#dot-fabrika?agent=${encodeURIComponent(agent.id)}&sekme=telefon`;
             window.dispatchEvent(new CustomEvent("gm:personal-agent-ready", {
               detail: { agent, mobileBundle: bundle, tab: "telefon" }
             }));
@@ -1543,7 +1648,6 @@
             templateId: typeof opts.templateId === "string" ? opts.templateId.trim() : "",
             surfaceTheme: typeof opts.surfaceTheme === "string" ? opts.surfaceTheme.trim() : ""
           });
-          location.hash = `#dot-fabrika?agent=${encodeURIComponent(agentId)}&sekme=telefon`;
           window.dispatchEvent(new CustomEvent("gm:personal-agent-ready", {
             detail: { agent: res?.agent || { id: agentId }, tab: "telefon" }
           }));
@@ -1569,7 +1673,6 @@
           const downloaded = shouldDownload && bundle
             ? triggerMobilePackageDownload(bundle)
             : false;
-          location.hash = `#dot-fabrika?agent=${encodeURIComponent(agentId)}&sekme=telefon`;
           window.dispatchEvent(new CustomEvent("gm:personal-agent-ready", {
             detail: { agent: { id: agentId }, mobileBundle: bundle, tab: "telefon" }
           }));
@@ -1592,10 +1695,23 @@
         }
       };
 
+      const matchFleet = (list, query) => {
+        if (!query) return null;
+        const exact = list.find(a => a.id.toLowerCase() === query);
+        if (exact) return exact;
+        const hits = list.filter(a => [a.name,a.assistantName].some(s=>s?.toLowerCase().includes(query)));
+        return hits.length === 1 ? hits[0] : null;
+      };
       async function callTool(item) {
         let args;
         try { args = JSON.parse(item.arguments || "{}"); } catch { return { error: "İstek okunamadı. Tekrar sor." }; }
         const isAuto = policyRef.current === "auto";
+        if (item.name === "baglantilari_goster") {
+          const provider = ["github","google","hostinger","canva","openai"].includes(args.provider) ? args.provider : "list";
+          showService(provider);
+          return { state: "sohbette", message:"Bağlantı kartını açtım. Yetkilendirmeyi kullanıcı tamamlar." };
+        }
+        if (item.name === "onaylari_goster") return refreshQueue(true);
         if (item.name === "ekran_durumu") {
           const desc = studioBridge.describe ? studioBridge.describe() : { view: "ana", studioOpen: !!studioRef.current };
           const statePayload = liveStateRef.current?.payload || {};
@@ -1607,6 +1723,7 @@
             project: project || "",
             studio: studioRef.current ? { id: studioRef.current.id, title: studioRef.current.title, busy: !!studioRef.current.busy, hasDocument: !!studioRef.current.hasDocument } : null,
             policy: policyRef.current,
+            pendingApprovals: queueRef.current.length,
             pendingProposal: proposalRef.current ? { kind: proposalRef.current.kind || "work", text: proposalRef.current.text || proposalRef.current.title } : null,
             codeWork: work.current ? { status: work.current.status, title: work.current.title, step: work.current.step, error: work.current.error || null } : null
           };
@@ -1650,6 +1767,8 @@
           if (!isAdmin && adminOnlyViews.has(view)) {
             return { error: "Bu ekran yalnız yönetici modunda açılır." };
           }
+          const inline = inlineView(view);
+          if (inline) return inline;
           if (isAdmin && adminOnlyViews.has(view) && workspaceMode !== "admin") {
             try { onSwitchMode?.("admin"); } catch { }
           }
@@ -1725,7 +1844,7 @@
         }
         if (item.name === "oneriyi_onayla") {
           const pendingItem = proposalRef.current;
-          if (!pendingItem) return { error: "Ekranda bekleyen bir öneri yok." };
+          if (!pendingItem || queueRef.current.length) return refreshQueue(true);
           if (pendingItem.kind === "mail_draft") return { state: "insan_onayi_gerekli", message: "E-posta gönderimi için ekrandaki 'Onayla ve Gönder' düğmesine dokunmalısın." };
           approveCurrent(pendingItem);
           return { state: "onaylandi", kind: pendingItem.kind || "work" };
@@ -1796,6 +1915,8 @@
         }
         if (item.name === "uzamsal_pencere_ac") {
           const winId = String(args?.pencere || "").trim();
+          if (winId === "mcp") return inlineView("baglantilar");
+          if (winId === "factory") return refreshQueue(true);
           const focus = !!args?.odakla;
           if (!["mail", "stage", "factory", "design", "skills", "mcp", "code", "preview"].includes(winId)) {
             return { error: "Geçerli bir 3B pencere adı belirt (mail, stage, factory, design, skills, mcp, code, preview)." };
@@ -1879,11 +2000,7 @@
           const qAgent = String(args?.agentId || "").trim().toLowerCase();
           const overview = await api("GET", "/api/admin/command-center/overview").catch(() => null);
           const list = Array.isArray(overview?.fleetAgents) ? overview.fleetAgents : [];
-          const hit = list.find(a =>
-            a.id.toLowerCase() === qAgent ||
-            (a.name || "").toLowerCase().includes(qAgent) ||
-            (a.assistantName || "").toLowerCase().includes(qAgent)
-          );
+          const hit = matchFleet(list, qAgent);
           if (!hit) return { error: "Sunucu ajanı bulunamadı.", mevcut: list.map(a => `${a.name} (${a.assistantName || a.id})`) };
           const label = hit.name + (hit.assistantName ? " · " + hit.assistantName : "");
           activeFleetAgentRef.current = hit.id;
@@ -1891,9 +2008,6 @@
           setActiveFleetAgentName(label);
           try { window.__gmSelectedFleetAgent = { id: hit.id, name: label }; } catch {}
           window.dispatchEvent(new CustomEvent("gm:admin-fleet-select", { detail: { agentId: hit.id, agentName: label } }));
-          if (!location.hash.startsWith("#yonetim-komuta")) {
-            location.hash = `#yonetim-komuta?ajan=${encodeURIComponent(hit.id)}`;
-          }
           return { state: "secildi", agentId: hit.id, ad: hit.name, asistan: hit.assistantName || "", cevrimici: !!hit.online };
         }
         if (item.name === "sunucu_ajanina_sor") {
@@ -1903,7 +2017,8 @@
             const overview = await api("GET", "/api/admin/command-center/overview").catch(() => null);
             const list = Array.isArray(overview?.fleetAgents) ? overview.fleetAgents : [];
             const qAgent = targetId.toLowerCase();
-            const hit = (qAgent && list.find(a => a.id.toLowerCase() === qAgent || (a.name || "").toLowerCase().includes(qAgent) || (a.assistantName || "").toLowerCase().includes(qAgent))) || list[0];
+            const hit = matchFleet(list, qAgent);
+            if (!hit) return { error:"Tek bir sunucu seç. Hedef doğrulanamadı." };
             if (hit) targetId = hit.id;
           }
           if (!targetId) return { error: "Önce sunucu seçin veya EczaB2B · Oti köprüsünü kurun." };
@@ -1917,7 +2032,9 @@
           setActiveFleetAgentName(label);
           try { window.__gmSelectedFleetAgent = { id: targetId, name: label }; } catch {}
           window.dispatchEvent(new CustomEvent("gm:admin-fleet-select", { detail: { agentId: targetId, agentName: label } }));
+          const card = await showOrder(res?.orderProposal, targetId);
           if (res?.output) {
+            setOutput(res.output);
             try { window.__gmLastAdminOutput = res.output; } catch {}
             window.dispatchEvent(new CustomEvent("gm:admin-command-output", { detail: res.output }));
           }
@@ -1925,14 +2042,14 @@
             mod: res?.mode || "telemetri_kuyruk",
             yanit: res?.replyMessage?.text || "Mesaj sunucu ajanına iletildi.",
             ciktiBaslik: res?.output?.title || null,
-            onayBekleyenEmir: res?.orderProposal || null
+            onayBekleyenEmir: card || null
           };
         }
         if (item.name === "sunucu_ajanina_emir_ver") {
           if (!isGit) return { error: "Bu araç yalnızca Yönetim modunda kullanılabilir." };
           const targetId = String(args?.agentId || activeFleetAgentRef.current || "").trim();
           if (!targetId) return { error: "Emir verilecek sunucu ajanı seçili değil." };
-          const actName = String(args?.action || "scan").trim();
+          const actName = String(args?.action || "custom").trim();
           const safeOps = new Set(["scan", "auto_on", "auto_off"]);
           const res = await api("POST", `/api/admin/fleet/agents/${encodeURIComponent(targetId)}/orders`, {
             op: safeOps.has(actName) ? actName : "",
@@ -1940,12 +2057,11 @@
             commandText: String(args?.reason || actName).slice(0, 1000)
           });
           window.dispatchEvent(new CustomEvent("gm:admin-fleet-refresh"));
-          if (!location.hash.startsWith("#yonetim-komuta")) {
-            location.hash = `#yonetim-komuta?ajan=${encodeURIComponent(targetId)}`;
-          }
+          const card = await showOrder(res?.order, targetId);
+          if (card?.error) return card;
           return {
             durum: res?.order?.status || "olusturuldu",
-            onayGerekli: !!(res?.order?.requiresApproval || res?.order?.status === "onay_bekliyor"),
+            onayGerekli: !!card,
             emirId: res?.order?.id || "",
             sonuc: res?.order?.result_text || ""
           };
@@ -1962,11 +2078,9 @@
             ...(args?.title ? { title: String(args.title).slice(0, 120) } : {}),
             ...(args?.summary ? { subtitle: String(args.summary).slice(0, 220) } : {})
           };
+          setOutput(out);
           try { window.__gmLastAdminOutput = out; } catch {}
           window.dispatchEvent(new CustomEvent("gm:admin-command-output", { detail: out }));
-          if (!location.hash.startsWith("#yonetim-komuta")) {
-            location.hash = "#yonetim-komuta";
-          }
           return { state: "gosterildi", kind: out.kind || "report", baslik: out.title || "Çıktı" };
         }
         return { error: "Bu işlem bu oturumda kullanılamıyor." };
@@ -2548,8 +2662,24 @@
         }
         const replyTicket = callGate.current.token;
         window.GitmappDotAudio?.unlock?.();
+        const tools = window.GM_CONVERSATION_TOOLS;
+        if (tools?.hasCredentials(text)) {
+          setDraft("");
+          setNotice("Anahtarı mesaj yerine bağlantı kartındaki güvenli alana gir.");
+          showService();
+          return;
+        }
+        const tool = tools?.localTurn(text)?.reply?.tool;
         const control = window.GitmappStudioControls?.parse(text);
         const local = window.GitmappNight?.command(text);
+        const checkQueue = /^(?:oti[, ]+)?(?:tamam[, ]+)?(?:onayl[ıi]yorum|onaylad[ıi]m|onay verdim|reddediyorum|(?:bekleyen )?(?:onaylar|izinler)[ıi]?(?:[ıi]m[ıi]?)?(?: (?:aç|göster|kontrol et))?)[.!?]*$/iu.test(text);
+        if (renderConnection && tool?.kind === "service" && tool.id !== "drive") {
+          setDraft(""); showService(tool.id); return;
+        }
+        if (endpoint && checkQueue && (!proposalRef.current || queueRef.current.length)) {
+          setDraft(""); await refreshQueue(true); return;
+        }
+        if (!control?.close && inlineView(control?.view || local)) { setDraft(""); return; }
         const inStudio = document.querySelector(".app[data-screen=studio]:not(.cp-on)");
         if (control && (inStudio || !local || control.kind === "page")) {
           if (draft.trim() === text) setDraft("");
@@ -2665,7 +2795,16 @@
               setCanvasOpen(true);
               void loadBranches(branchAction.appId || "");
             }
-            const actions = Array.isArray(uiActions) ? uiActions : [];
+            const actions = (Array.isArray(uiActions) ? uiActions : []).filter(act => {
+              if (act.type === "navigate" && inlineView(act.view)) return false;
+              if (act.type === "open_spatial_window" && ["mcp","factory"].includes(act.window)) {
+                void inlineView(act.window === "mcp" ? "baglantilar" : "dot-fabrika");
+                return false;
+              }
+              if (act.type === "show_approvals" || (["approve_proposal","approve_pending"].includes(act.type) &&
+                  (!proposalRef.current || queueRef.current.length))) { void refreshQueue(true); return false; }
+              return true;
+            });
             const pendingBefore = proposalRef.current;
             let handledStart = false;
             if (actions.some(a => a.type === "approve_proposal") && pendingBefore && pendingBefore.kind !== "mail_draft") {
@@ -2705,6 +2844,8 @@
                 personalAgentDownload: act => packagePersonalAgentPhone(act || {}),
                 adminCommandOutput: act => {
                   if (!isGit || !act) return;
+                  if (act.kind === "order") { void refreshQueue(true); return; }
+                  setOutput(act);
                   if (act.agentId) {
                     activeFleetAgentRef.current = act.agentId;
                     setActiveFleetAgent(act.agentId);
@@ -2793,6 +2934,7 @@
       };
       const approveCurrent = pendingItem => {
         if (!pendingItem) return;
+        if (pendingItem.kind === "publish") { setNotice("Yayın hazırlığını sohbet kartından incele."); return; }
         if (pendingItem.kind === "reminder") approveReminder(pendingItem);
         else if (pendingItem.kind === "note") approveNote();
         else if (pendingItem.kind === "mail_draft") setNotice("E-posta gönderimi için 'Onayla ve Gönder' düğmesine dokun.");
@@ -2844,6 +2986,7 @@
         if (endpoint) await request("DELETE", "/messages" + query(project, studio?.id, contextRef.current.conversation, contextRef.current.provider));
         latestMessages.current = [];
         setMessages([]); setActiveBlueprint(emptyBrief);
+        setService(""); setOutput(null); setReceipt(""); setInboxOpen(false);
         setProposal(null);
         setCountdown(0);
         setLiveCheck(null);
@@ -2941,6 +3084,8 @@
 
       useEffect(() => {
         if (!launchOpts) return;
+        if (launchOpts.connection) showService(launchOpts.connection);
+        if (launchOpts.approvals) void refreshQueue(true);
         if (launchOpts.fleetAgentId !== undefined) {
           const fid = String(launchOpts.fleetAgentId || "").trim();
           activeFleetAgentRef.current = fid;
@@ -3169,6 +3314,9 @@
         window.addEventListener("pointercancel", onUp);
       };
       const fitComposer = el => { if (!el) return; el.style.height = "auto"; el.style.height = Math.min(el.scrollHeight, 148) + "px"; };
+      React.useLayoutEffect(() => {
+        if (!draft && composer.current) composer.current.style.height = "";
+      }, [draft]);
       const useSuggestion = text => { setDraft(text); requestAnimationFrame(() => { fitComposer(composer.current); composer.current?.focus(); }); };
       const menuItem = (icon, label, onClick, extra = {}) => html`<button type="button" role="menuitem" class="gm-dot-mi" disabled=${extra.disabled}
         onClick=${() => { setMenu(null); onClick(); }}><${Icon} n=${icon} s=${16}/><span>${label}</span>${extra.hint && html`<small>${extra.hint}</small>`}</button>`;
@@ -3413,9 +3561,11 @@
               </div>`}
               <div class="gm-dot-log" ref=${log} role="log" aria-label=${`${assistantName} sohbeti`} tabindex="0" onScroll=${event => {
                 const el = event.currentTarget;
+                // A rotation may trigger scroll before the resize observer has adjusted the log.
+                if (logSize.current && logSize.current !== el.clientWidth + ":" + el.clientHeight) return;
                 followLog.current = el.scrollHeight - el.scrollTop - el.clientHeight < 32;
               }}>
-                ${!messages.length && html`<div class="gm-dot-empty">
+                ${!messages.length && !service && !inboxOpen && !output && !receipt && html`<div class="gm-dot-empty">
                   <div class="gm-dot-empty-head">
                     <span class="gm-dot-empty-mark" aria-hidden="true"><${DotMark} size=${22}/></span>
                     <div>
@@ -3463,7 +3613,7 @@
                   const bp = item.blueprint;
                   const qSuggestions = isLast && item.role === "assistant" && !pending && Array.isArray(item.suggestions) ? item.suggestions : [];
                   return html`<div key=${item.id} class=${"gm-dot-msg " + item.role} data-channel=${item.channel} data-live=${!item.final && isLast} aria-live=${item.final ? undefined : "off"}>
-                    ${item.channel==="voice" && item.role==="assistant" && html`<small class="night-voice"><${Orb} size=${16} compact=${true} state=${item.final ? "idle" : "speaking"} level=${item.final ? 0 : orbLevel}/> ${item.final?"Sesli yanıt":"Dot konuşuyor"}</small>`}
+                    ${item.channel==="voice" && item.role==="assistant" && !item.final && html`<small class="night-voice"><${Orb} size=${16} compact=${true} state=${item.final ? "idle" : "speaking"} level=${item.final ? 0 : orbLevel}/> Oti konuşuyor</small>`}
                     <b class="gm-dot-sr">${item.role === "user" ? "Sen" : assistantName}</b>
                     ${item.role === "user" ? html`<p>${item.text}</p>` : html`<${DotMessageBody} text=${item.text}/>`}
                     ${bp && html`<section class="gm-dot-blueprint" aria-label=${"Başlangıç planı · " + bp.title}>
@@ -3498,6 +3648,35 @@
                   <span class="gm-dot-thinking-dot" aria-hidden="true"></span>
                   <span>${assistantName} düşünüyor…</span>
                 </div>`}
+                ${output && html`<section class="oti-inline" aria-label="Oti raporu">
+                  <header><strong>${output.title || "Rapor"}</strong><button type="button" class="gm-dot-ib" aria-label="Raporu kapat" onClick=${()=>setOutput(null)}><${Icon} n="x" s=${16}/></button></header>
+                  <p>${output.subtitle || output.summary}</p>
+                  ${output.metrics?.map((m,i)=>html`<div key=${i}>${m.label} · <b>${m.value}</b></div>`)}
+                  ${output.markdown && html`<details><summary>Raporun tamamı</summary><${DotMessageBody} text=${output.markdown}/></details>`}
+                  ${output.slides?.map((slide,i)=>html`<details key=${i}><summary>${slide.title}</summary><p>${slide.body}</p></details>`)}
+                  ${output.bars?.map((bar,i)=>html`<div key=${i}>${bar.label} · ${bar.value}</div>`)}
+                </section>`}
+                ${receipt && html`<div class="oti-receipt" role="status">${receipt}</div>`}
+                ${service && renderConnection && html`<section class="oti-inline" aria-label="Bağlantılar">
+                  <header><strong>Bağlantılar</strong><button type="button" class="gm-dot-ib" aria-label="Bağlantıları kapat" onClick=${()=>setService("")}><${Icon} n="x" s=${16}/></button></header>
+                  <div class="oti-options">${Object.entries({github:"GitHub",google:"Google",hostinger:"Hostinger",canva:"Canva",openai:"OpenAI"}).map(([id,name])=>html`<button key=${id} type="button" aria-pressed=${service===id} onClick=${()=>setService(id)}>${name}</button>`)}</div>
+                  ${service !== "list" && renderConnection(service)}
+                </section>`}
+                ${inboxOpen && html`<section class="oti-inline" aria-label="Onaylar ve izinler">
+                  <header><strong>Onaylar ve izinler${inbox.length ? " (" + inbox.length + ")" : ""}</strong>
+                    <button type="button" class="gm-dot-b" disabled=${!!deciding} onClick=${()=>refreshQueue(true)}>Yenile</button>
+                    <button type="button" class="gm-dot-ib" aria-label="Onayları gizle" onClick=${()=>setInboxOpen(false)}><${Icon} n="minus" s=${16}/></button>
+                  </header>
+                  ${checking ? html`<p role="status">Onaylar kontrol ediliyor…</p>` : inboxIssue ? html`<p role="alert">${inboxIssue}</p>` : !inbox.length && html`<p role="status">Bekleyen onay yok.</p>`}
+                  ${inbox.map(row=>html`<article key=${keyOf(row)}>
+                    <small>${row.target} · ${row.source==="order"?"Sunucu işlemi":row.source==="permission"?"Yetki isteği":"Kişisel ajan"}${row.created ? " · " + row.created : ""}</small>
+                    <strong>${row.title}</strong><p>${row.detail}</p>
+                    <div class="oti-options">
+                      <button type="button" class="oti-confirm" disabled=${!!deciding || !!inboxIssue || checking} onClick=${()=>decide(row,true)}>${deciding===keyOf(row)?"İşleniyor…":row.action}</button>
+                      <button type="button" disabled=${!!deciding || !!inboxIssue || checking} onClick=${()=>decide(row,false)}>Reddet</button>
+                    </div>
+                  </article>`)}
+                </section>`}
               </div>
               ${liveCheck && html`<section class=${"gm-dot-work" + (liveCheck.ok ? " is-ok" : " is-warn")} aria-label="Canlı site doğrulaması">
                 <header><b>${liveCheck.ok ? "Canlı site doğrulandı" : "Canlı sitede uyarı var"}</b><button type="button" class="gm-dot-ib is-sm" aria-label="Doğrulamayı kapat" onClick=${() => setLiveCheck(null)}><${Icon} n="x" s=${14}/></button></header>
@@ -3577,6 +3756,8 @@
                   <div class="gm-dot-menu-wrap">
                     <button type="button" class="gm-dot-ib" aria-label="Araçlar" aria-haspopup="menu" aria-expanded=${menu === "tools"} onClick=${() => setMenu(menu === "tools" ? null : "tools")}><${Icon} n="plus" s=${18}/></button>
                     ${menu === "tools" && html`<div class="gm-dot-menu is-up" role="menu" aria-label=${`${assistantName} araçları`}>
+                      ${endpoint && menuItem("shield", "Onaylar ve izinler", () => refreshQueue(true), { hint: inbox.length ? String(inbox.length) : "" })}
+                      ${renderConnection && menuItem("link", "Bağlantılar", () => showService())}
                       ${menuItem("sparkles", "Şablonlar", () => setTemplatesOpen(true), { hint: allTemplates.length ? String(allTemplates.length) : "" })}
                       ${menuItem("palette", "Proje taslağı", () => openCanvasSection("design"))}
                       ${menuItem("globe", "Web’de Canlı Ara", () => openCanvasSection("web"))}
