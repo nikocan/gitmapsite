@@ -260,7 +260,7 @@
  @media(max-width:760px){
   .oti-conversation.with-studio-flow .gm-dot-workspace{flex-direction:column!important;gap:0}
   .oti-conversation.with-studio-flow .gm-dot-chat-col{width:100%!important}
-  .oti-flow{order:0;flex:0 1 auto;max-height:min(24dvh,210px);margin:4px 12px;padding:0 12px 10px}
+  .oti-flow{order:0;flex:0 1 auto;max-height:min(calc(var(--app-h,100dvh) * .24),210px);margin:4px 12px;padding:0 12px 10px}
   .oti-flow header{padding:8px 0 6px}
   .oti-flow li{padding:8px 0}
   .oti-conversation .oti-flow-toggle{padding:0 8px;font-size:13px}

@@ -4,11 +4,13 @@ import {
   A2UI_CARD_TYPES,
   AGENT_ATMOSPHERES,
   READY_AGENT_PACKS,
+  MOBILE_COLOR_PALETTES,
   MOBILE_UI_TEMPLATES,
   normalizeA2UISurface,
   buildDiscoveryPlan,
   sanitizeVisualUrl,
   recommendMobileUiTemplate,
+  resolveMobileColorPalette,
   evolveMobileUiFromCommand
 } from "./a2ui-catalog.mjs";
 
@@ -101,4 +103,23 @@ test("v7.7.0: 5 hazır mobil arayüz şablonu, öneri motoru ve doğal dille ara
   assert.equal(evolved.mobileUi.surfaceTheme, "light");
   assert.ok(evolved.mobileUi.quickActions.some((qa) => qa.label === "Hızlı Tahsilat"));
   assert.ok(evolved.changes.length >= 2);
+});
+
+test("v8.10.0: 6 canlı mobil renk paleti, şablon renk eşleştirmesi ve sesli renk komutu çalışır", () => {
+  assert.equal(MOBILE_COLOR_PALETTES.length, 6);
+  assert.deepEqual(MOBILE_COLOR_PALETTES.map((p) => p.id), [
+    "okyanus", "gunes", "zumrut", "kuzey", "mercan", "gunduz"
+  ]);
+  assert.equal(resolveMobileColorPalette({ templateId: "saha-hizli" }).id, "okyanus");
+  assert.equal(resolveMobileColorPalette({ templateId: "komuta-kart" }).id, "zumrut");
+  assert.equal(resolveMobileColorPalette({ templateId: "vitrin-kreator" }).id, "mercan");
+  assert.equal(resolveMobileColorPalette({ colorPalette: "gunes", templateId: "saha-hizli" }).id, "gunes");
+
+  const palEvolved = evolveMobileUiFromCommand(
+    { templateId: "saha-hizli" },
+    "Mercan renk paletine geç",
+    { name: "Saha Satış Ajanım" }
+  );
+  assert.equal(palEvolved.mobileUi.colorPalette, "mercan");
+  assert.ok(palEvolved.changes.some((c) => /Mercan/i.test(c)));
 });

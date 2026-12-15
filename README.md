@@ -1,5 +1,23 @@
 # Gitmapsite — Uygulama Dünyası
 
+## Kişisel asistan ve Oti (v8.15.0)
+
+### Nerede
+
+`spectrum/assistant-chat.css` ortak sohbet görünümünü tanımlar. `spectrum/agent-phone-studio.js` kişisel asistan düzenleyicisi ile telefon önizlemesini, `server/personal-agent-mobile-app.mjs` telefonda açılan bağımsız uygulamayı yönetir. API kurulumunda ortak stil dosyasını da aynı depo yapısında bulundur.
+
+### Ne yapar
+
+Oti’de Diğer seçenekler menüsünden sohbet rengi seçilir. Kişisel asistanda ad, karşılama, kısayollar, renk ve görünüm telefon önizlemesinde düzenlenir. Oti'nin Akış düğmesi açık Stüdyo projesini gösterir. Kişisel asistanın Akış sekmesi kendi işlemlerine ayrılmıştır.
+
+Telefondaki kişisel asistanda tarayıcı konuşmayı yazıya çevirir. Sesli modda yalnızca asistanın döndürdüğü yanıt mevcut OpenAI ses hizmetine gönderilir. Bu işlem platformun ses kotasını kullanır. Eski Gemini oturum belirteci yolu kaldırıldı. Yazılı yanıtta ses istenmez. Ses çıkışı kullanılamazsa yazılı yanıt korunur. Elle seçilen yerel posta seslendirmesi cihazda kalır. Eski bir özel `TTS_BASE` varsa ses kapalı kalır. Standart adres `https://api.openai.com/v1` olmalı veya bu değişken kaldırılmalı. Tarayıcı ses tanıması ve otomatik oynatma izinleri cihaza göre değişebilir.
+
+### Testler
+
+- `node --test server/*.test.mjs` ve `node --test tools/release-check.test.mjs`
+- `python tools/acceptance/v7110-native-mobile-agent.py` yerel Playwright, Chromium ve Android Build Tools kullanır. `CHROMIUM`, `BROWSER_LIB` ve `ANDROID_BUILD_TOOLS` ile yerel yollar verilebilir. Ses ve e-posta örnek verilerle sınanır. Android APK imzası denetlenir. iOS çıktısı ana ekran için WebClip profilidir.
+- Yayın öncesi cihazda ses izni, uygulama içi küçültme, bekleyen yanıtta görüşmeyi bitirme, yenileme sonrası sohbet ve ödeme dönüşü kontrol edilmeli. Sistem arka plana aldığında mikrofonun çalışması garanti edilmez.
+
 ## Oti, ChatGPT ve Gitmapp kredileri (v8.14.0)
 
 ### Nerede

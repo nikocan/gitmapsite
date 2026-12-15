@@ -11,6 +11,7 @@ import {
   A2UI_CARD_TYPES,
   AGENT_ATMOSPHERES,
   READY_AGENT_PACKS,
+  MOBILE_COLOR_PALETTES,
   MOBILE_UI_TEMPLATES,
   normalizeA2UISurface,
   buildDiscoveryPlan,
@@ -18,6 +19,7 @@ import {
   normalizeAtmosphere,
   normalizeMobileUi,
   recommendMobileUiTemplate,
+  resolveMobileColorPalette,
   evolveMobileUiFromCommand,
   sanitizeVisualUrl
 } from "./a2ui-catalog.mjs";
@@ -488,6 +490,7 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
     atmospheres: AGENT_ATMOSPHERES,
     packs: READY_AGENT_PACKS,
     mobileUiTemplates: MOBILE_UI_TEMPLATES,
+    mobileColorPalettes: MOBILE_COLOR_PALETTES,
     a2uiTypes: A2UI_CARD_TYPES,
     sandboxDefaults: DEFAULT_SANDBOX,
     securityPrinciples: [
@@ -526,7 +529,7 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
     const totalRecords = q("SELECT COUNT(*) n FROM dot_records WHERE owner_id=? AND archived=0").get(user.id).n;
     const totalVolumeKurus = q("SELECT COALESCE(SUM(amount_kurus),0) n FROM dot_records WHERE owner_id=? AND archived=0").get(user.id).n;
     return {
-      agents, approvals, audits, blueprints: DOT_BLUEPRINTS, atmospheres: AGENT_ATMOSPHERES, packs: READY_AGENT_PACKS, mobileUiTemplates: MOBILE_UI_TEMPLATES,
+      agents, approvals, audits, blueprints: DOT_BLUEPRINTS, atmospheres: AGENT_ATMOSPHERES, packs: READY_AGENT_PACKS, mobileUiTemplates: MOBILE_UI_TEMPLATES, mobileColorPalettes: MOBILE_COLOR_PALETTES,
       summary: { agents: agents.length, modules: totalModules, records: totalRecords, volumeKurus: totalVolumeKurus, pendingApprovals: approvals.length },
     };
   });
@@ -634,6 +637,7 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
           ...nextRaw,
           templateId: pickedTpl.id,
           surfaceTheme: pickedTpl.surfaceTheme,
+          colorPalette: pickedTpl.colorPalette,
           density: pickedTpl.density,
           showOrb: pickedTpl.showOrb,
           showKpis: pickedTpl.showKpis,
@@ -644,6 +648,11 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
       }
     }
     if (body?.surfaceTheme !== undefined) nextRaw.surfaceTheme = body.surfaceTheme;
+    if (body?.colorPalette !== undefined) {
+      nextRaw.colorPalette = body.colorPalette;
+      const pal = resolveMobileColorPalette({ colorPalette: body.colorPalette, templateId: nextRaw.templateId, category: a.category });
+      summary = `Renk paleti seçildi: “${pal.name}”`;
+    }
     if (body?.density !== undefined) nextRaw.density = body.density;
     if (body?.greeting !== undefined) nextRaw.greeting = body.greeting;
     if (body?.showOrb !== undefined) nextRaw.showOrb = body.showOrb;
@@ -667,8 +676,9 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
       summary = evolved.summary;
     }
 
+    const resolvedPal = resolveMobileColorPalette({ colorPalette: finalUi.colorPalette, templateId: finalUi.templateId, atmosphere: a.atmosphere, category: a.category });
     const stamp = nowSql();
-    q("UPDATE dot_agents SET mobile_ui_json=?, version=version+1, updated=? WHERE id=?").run(JSON.stringify(finalUi), stamp, a.id);
+    q("UPDATE dot_agents SET mobile_ui_json=?, accent=?, version=version+1, updated=? WHERE id=?").run(JSON.stringify(finalUi), resolvedPal.accent, stamp, a.id);
     audit(user.id, a.id, "ui_evolved", clip(summary, 240));
     return { ok: true, mobileUi: finalUi, summary, agent: agentView(q("SELECT * FROM dot_agents WHERE id=?").get(a.id), true) };
   });

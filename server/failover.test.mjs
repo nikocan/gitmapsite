@@ -122,3 +122,14 @@ test("doğal ses: OpenAI anahtarı varsa /api/ai/tts mp3 döner ve Türkçe tali
   assert.equal((await (await fetch("http://127.0.0.1:" + api2.port + "/api/health")).json()).tts, false);
   assert.equal((await fetch("http://127.0.0.1:" + api2.port + "/api/ai/tts", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: "x" }) })).status, 503);
 });
+
+test("Eski ses adresi varken platform anahtarı o adrese gönderilmez", async t => {
+  const old = await fake(() => [200,{}]);
+  t.after(() => old.close());
+  const api = await start(t, { OPENAI_API_KEY:"example-only", TTS_BASE:old.base, TTS_API_KEY:"" });
+  const response = await fetch("http://127.0.0.1:" + api.port + "/api/ai/tts", {
+    method:"POST", headers:{"Content-Type":"application/json"},body:JSON.stringify({text:"Merhaba"})
+  });
+  assert.equal(response.status,503);
+  assert.equal(old.seen.length,0);
+});

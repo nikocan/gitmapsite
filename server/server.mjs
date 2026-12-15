@@ -2296,13 +2296,17 @@ KURALLAR:
 const tagJson = (t, n) => { const m = String(t).match(new RegExp("<" + n + ">([\\s\\S]*?)</" + n + ">", "i")); if (!m) return []; try { const j = JSON.parse(m[1].trim()); return Array.isArray(j) ? j.map((x) => String(x).slice(0, 80)).filter(Boolean).slice(0, 6) : []; } catch { return []; } };
 const tagText = (t, n) => { const m = String(t).match(new RegExp("<" + n + ">([\\s\\S]*?)</" + n + ">", "i")); return m ? m[1].trim() : ""; };
 // Seslendirme: sunucu anahtarıyla Türkçe ses üretir
-const ttsPlatformKey = () => E.TTS_API_KEY || FALLBACK_KEYS.openai || (/^https:\/\/api\.openai\.com(?::443)?\/v1$/i.test(CFG.aiBase) ? CFG.aiKey : "");
-const ttsKeyFor = (user) => ttsPlatformKey() || (user ? dotOpenAIKeys(user)[0] || "" : "");
-const ttsBase = () => (E.TTS_BASE || (E.TEST_PROVIDER_BASE ? E.TEST_PROVIDER_BASE : "https://api.openai.com/v1")).replace(/\/+$/, "");
+const ttsBase = () => {
+  const api = PROVIDERS.openai.base();
+  const configured = (E.TTS_BASE || api).replace(/\/+$/, "");
+  if (configured !== api) return "";
+  return /^http:\/\/(127\.0\.0\.1|localhost):\d+(?:\/v1)?$/.test(E.TEST_PROVIDER_BASE || "") ? E.TEST_PROVIDER_BASE : api;
+};
+const ttsPlatformKey = () => ttsBase() && (E.TTS_API_KEY || E.OPENAI_API_KEY || (CFG.aiBase === PROVIDERS.openai.base() ? CFG.aiKey : ""));
+const ttsKeyFor = (user) => ttsBase() && (ttsPlatformKey() || (user ? dotOpenAIKeys(user)[0] || "" : ""));
 const geminiApiRoot = () => (E.TEST_GEMINI_TTS_BASE || E.TEST_GEMINI_IMAGE_BASE || "https://generativelanguage.googleapis.com").replace(/\/+$/, "");
 const ttsAvailableFor = user => Boolean(ttsKeyFor(user));
-route("POST", "/api/ai/tts", async ({ body, user, req, res, cors }) => {
-  const activeTtsKey = ttsKeyFor(user);
+async function openAiSpeech(body, user, req, activeTtsKey) {
   need(activeTtsKey, 503, "OpenAI ses bağlantısı yapılandırılmamış.");
   const text = String(body.text || "").replace(/\s+/g, " ").trim().slice(0, 1200); need(text.length >= 1, 400, "Okunacak metin yok");
   useAi(user ? "tts:" + user.id : "ttsip:" + clientIp(req), user ? 400 : 40, !user);
@@ -2310,16 +2314,17 @@ route("POST", "/api/ai/tts", async ({ body, user, req, res, cors }) => {
   const voice = ["nova", "alloy", "shimmer", "sage", "coral", "ash", "onyx", "echo", "fable", "ballad", "verse"].includes(rawVoice) ? rawVoice : (E.TTS_VOICE || "nova");
   const model = E.TTS_MODEL || "gpt-4o-mini-tts";
 
-  let openAiResp = null;
-  if (activeTtsKey) {
-    openAiResp = await fetch(ttsBase() + "/audio/speech", { method: "POST", headers: { Authorization: "Bearer " + activeTtsKey, "Content-Type": "application/json" }, body: JSON.stringify({ model, voice, input: text, response_format: "mp3", ...(/gpt-4o/.test(model) ? { instructions: "Günlük İstanbul Türkçesiyle, karşında tek kişi varmış gibi konuş. Normal konuşma hızında, sakin ve sıcak bir ton kullan. Sorularda hafifçe yüksel, anlamlı yerlerde kısa durak ver. Anons tonundan ve mekanik vurgudan kaçın. Yalnızca verilen metni oku." } : {}) }), signal: AbortSignal.timeout(30000) }).catch(() => null);
-    if (openAiResp && openAiResp.ok) {
-      const buf = Buffer.from(await openAiResp.arrayBuffer());
-      res.writeHead(200, { "Content-Type": "audio/mpeg", "Content-Length": buf.length, "Cache-Control": "no-store", "X-TTS-Provider": "openai", ...cors }); res.end(buf); return null;
-    }
-  }
-
-  need(false, openAiResp?.status === 429 ? 429 : 502, openAiResp?.status === 429 ? "Doğal ses sağlayıcısı kullanım sınırı döndürdü." : "Ses üretilemedi" + (openAiResp ? " (" + openAiResp.status + ")" : ""));
+  const openAiResp = await fetch(ttsBase() + "/audio/speech", { method: "POST", redirect: "error", headers: { Authorization: "Bearer " + activeTtsKey, "Content-Type": "application/json" }, body: JSON.stringify({ model, voice, input: text, response_format: "mp3", ...(/gpt-4o/.test(model) ? { instructions: "Günlük İstanbul Türkçesiyle, karşında tek kişi varmış gibi konuş. Normal konuşma hızında, sakin ve sıcak bir ton kullan. Sorularda hafifçe yüksel, anlamlı yerlerde kısa durak ver. Anons tonundan ve mekanik vurgudan kaçın. Yalnızca verilen metni oku." } : {}) }), signal: AbortSignal.timeout(30000) }).catch(() => null);
+  need(openAiResp?.ok, openAiResp?.status === 429 ? 429 : 502, openAiResp?.status === 429 ? "Doğal ses sağlayıcısı kullanım sınırı döndürdü." : "Ses üretilemedi");
+  const buf = Buffer.from(await openAiResp.arrayBuffer());
+  need(buf.length, 502, "Ses boş döndü.");
+  return buf;
+}
+route("POST", "/api/ai/tts", async ({body,user,req,res,cors}) => {
+  const buf = await openAiSpeech(body,user,req,ttsKeyFor(user));
+  res.writeHead(200, { "Content-Type": "audio/mpeg", "Content-Length": buf.length, "Cache-Control": "no-store", "X-TTS-Provider": "openai", ...cors });
+  res.end(buf);
+  return null;
 });
 route("POST", "/api/ai/rehber", async (ctx) => {
   const { body, user, req } = ctx;
@@ -3016,7 +3021,8 @@ const personalAgentMobileApp = registerPersonalAgentMobileApp({
   getMailSnapshot: getUserMailSnapshot,
   speakForAgent: dotFactoryApi.speakForAgent,
   decideApprovalForAgent: dotFactoryApi.decideApprovalForAgent,
-  geminiKeys: () => [],
+  // Only synthesize the authorized assistant's own response, using the platform account.
+  replyAudio: (owner, text) => openAiSpeech({text}, owner, null, ttsPlatformKey()),
 });
 registerRepoPipeline({ db, route, need, ghInspect, pubInspect, rateGh, ownApp });
 registerTasks({ db, route, need, isAdmin, jobs: () => JOBS });

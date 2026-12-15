@@ -246,6 +246,12 @@ test("Studio 7 responsive gallery and project handoff",{skip:!chrome&&!process.e
   assert.ok(await js(voiceHistory));
   await js("document.querySelector('.oti-flow-toggle').click()");
   await until("!document.querySelector('.oti-flow')");
+  if(width===390){
+   await js("document.querySelector('.gm-dot-head [aria-label=\"Diğer seçenekler\"]').click()");
+   await js("[...document.querySelectorAll('.gm-dot-head [role=menuitem]')].find(x=>x.textContent.includes('Sohbet rengi')).click()");
+   await js("[...document.querySelectorAll('.gm-dot-head [role=menuitem]')].find(x=>x.textContent.includes('Mercan')).click()");
+   await until("document.querySelector('[data-oti-chat=oti]')?.dataset.look==='Mercan'");
+  }
   await js("window.qaOtiAudio = document.querySelector('audio[data-oti-output]');true");
   assert.equal(await js("!!window.qaOtiAudio && !document.querySelector('.gm-dot-head [aria-label=\"Asistanı kapat\"]')"),true);
   await js("document.querySelector('.gm-dot-head [aria-label$=\"panelini simgeye küçült\"]').click()");
