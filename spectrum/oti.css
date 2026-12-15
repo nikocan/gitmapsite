@@ -3,7 +3,7 @@
  --oti-bg:var(--spectrum-bg); --oti-panel:var(--spectrum-panel);
  --oti-side:var(--spectrum-shell); --oti-ink:var(--spectrum-text);
  --oti-line:var(--spectrum-line); --oti-muted:var(--spectrum-muted);
- --oti-max:760px;--oti-blue:var(--spectrum-accent);--oti-dot:var(--spectrum-accent);--oti-ease:cubic-bezier(.22,.8,.24,1);
+ --oti-max:760px;--oti-blue:#1465d8;--oti-dot:var(--spectrum-accent);--oti-ease:cubic-bezier(.22,.8,.24,1);
 }
 /* Priority over the old scene, dock and narrow-phone rules. */
 @layer oti {
@@ -557,7 +557,7 @@
 .oti-rail-list i[role=img]{margin-left:auto;flex:none;width:8px;height:8px;background:#409bff;border-radius:50%}
 .oti-rail-list h3,.oti-rail-list p{font:500 13px/1.5 var(--type);color:var(--oti-muted);margin:20px 12px 4px}
 .oti-rail-list h3{padding-top:18px;border-top:1px solid var(--oti-line)}
-.oti-rail button.oti-create,.oti-stop{align-self:flex-start;background:#1465d8;color:white;border-radius:28px;padding:8px 19px;font-weight:600}
+.oti-rail button.oti-create,.oti-stop{align-self:flex-start;background:var(--oti-blue);color:white;border-radius:28px;padding:8px 19px;font-weight:600}
 .oti-shade{display:none}
 @media(min-width:1000px){
  @layer oti {.oti-conversation[data-rail=true]{padding-inline-start:var(--rail)!important}}
