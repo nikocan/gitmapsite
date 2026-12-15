@@ -1,11 +1,12 @@
 /* Interactive UI preview. Local example data only; no live providers or credentials. */
 (function(){
  "use strict";
- const version="6.28.0",user={id:"qa-workspace",name:"Arayüz önizlemesi",admin:true,email:"workspace@example.test",credits:100,github:"ornek",google:true,canva:true,higgsfield:"test"};
+ const version="6.28.0",user={id:"qa-workspace",name:"Arayüz önizlemesi",admin:true,email:"workspace@example.test",credits:100,github:"ornek",google:true,canva:true,higgsfield:null};
  const canvas=document.createElement("canvas");canvas.width=200;canvas.height=160;const ctx=canvas.getContext("2d");ctx.fillStyle="#8bba99";ctx.fillRect(0,0,200,160);ctx.fillStyle="#2d4938";ctx.fillRect(70,30,60,100);ctx.fillStyle="#f5e7ba";ctx.fillRect(78,60,44,20);const photo=canvas.toDataURL("image/png");
  const markup='<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Forma mağaza</title><style>*{box-sizing:border-box}body{font:16px system-ui;margin:0;color:#203729;background:#f7f8f2}header{padding:22px;display:flex;justify-content:space-between;border-bottom:1px solid #cdd6ca}main{padding:24px}small{letter-spacing:.14em}h1{font-size:clamp(30px,7vw,58px);line-height:1.08;margin:12px 0}p{line-height:1.6;color:#5d6e61}article{padding:16px;background:white;border:1px solid #dbe1d7;border-radius:12px;max-width:500px}img{width:100%;height:200px;object-fit:contain;background:#8bba99;border-radius:8px}button{padding:12px 18px;border:0;border-radius:6px;background:#203729;color:white;cursor:pointer}label{display:block;margin-top:18px}input{width:100%;padding:12px;border:1px solid #dbe1d7;border-radius:6px}</style></head><body><header><strong>FORMA</strong><span>Yeni sezon · 2026</span></header><main><small>HAREKETE HAZIR</small><h1 id="title">Yeni sezon, yeni başlangıç.</h1><p>Kendini iyi hissettiren günlük parçalar. Örnek mağaza çalışması.</p><article><img alt="Forma ürün fotoğrafı" src="'+photo+'"><h2>Günlük forma</h2><p>Yumuşak dokulu, sade tasarım.</p><button id="counter">Sepete ekle: 0</button></article><label>Adın<input aria-label="Adın" placeholder="Form kaydını sınamak için yaz"></label></main><script>let n=0;document.getElementById("counter").onclick=e=>e.target.textContent="Sepete ekle: "+(++n);<\/script></body></html>';
  const project={html:markup,title:"Forma mağaza",emoji:"",color:"#5e5ce6",kind:"site",draftId:"qa-forma-one",appId:"saved-app",gitContext:null,media:[{id:"photo-one",url:photo,thumb:photo,name:"Forma ürün fotoğrafı",src:"Örnek görsel"}],msgs:[{role:"user",content:"Sade bir forma mağazası tasarlayalım."},{role:"assistant",content:"Forma mağaza çalışması hazır. Sağdaki alanda inceleyebilirsin.",log:{kind:"build",running:false,out:{first:true}}}]};
  const clone=v=>JSON.parse(JSON.stringify(v));let app={...clone(project),id:"saved-app",status:"draft"};
+ const creatorPosts=[];
  const qa=window.GM_WORKSPACE_QA={version,project,requests:[],errors:[],open:()=>dispatchEvent(new CustomEvent("gm:studio",{detail:clone(project)})),second:()=>dispatchEvent(new CustomEvent("gm:studio",{detail:{...clone(project),title:"İkinci proje",draftId:"qa-forma-two",appId:"second-app",msgs:[],media:[],html:markup.replaceAll("Yeni sezon, yeni başlangıç.","İkinci proje")}}))};
  window.__qaErrors=qa.errors;
  window.GMS_CONFIG={api:location.origin};
@@ -17,7 +18,7 @@
   const request=new URL(typeof input==="string"?input:input.url,location.href),method=options.method||input.method||"GET";
   if(request.pathname.startsWith("/api/")){
    let body={};try{body=JSON.parse(options.body||"{}")}catch{}
-   qa.requests.push({path:request.pathname,method,mode:body.mode,model:body.model,hasHtml:!!body.html});
+   qa.requests.push({path:request.pathname,method,mode:body.mode,provider:body.provider,model:body.model,hasHtml:!!body.html});
    if(request.pathname==="/api/admin/overview")return json({stats:{pending:0,users:1,projects:1,published:0}});
    if(request.pathname==="/api/admin/billing")return json({stats:{notified:0,pending:{n:0},month:{a:0,n:0,c:0},all:{a:0,n:0},usedMonth:0,balance:100},rows:[],packs:[],settings:{tiers:{hizli:1,dengeli:2,guclu:3},stripe:{secret:false,webhook:false},card:false,havale:false},payments:[],items:[]});
    if(request.pathname==="/api/me/connectors"){
@@ -36,11 +37,20 @@
    if(request.pathname==="/api/media/canva/design"&&method==="POST")return json({id:"qa-design",edit_url:location.origin+"/canva-sample.html"});
    if(request.pathname==="/api/media/canva/export"&&method==="POST")return json({id:"qa-export"});
    if(request.pathname==="/api/media/canva/export/qa-export")return json({status:"success",url:photo});
-   if(request.pathname==="/api/media/higgsfield"&&method==="POST")return json({id:"qa-hf-job",status:"queued"});
+   if(request.pathname==="/api/media/openai-image/models")return json({available:!qa.imageUnavailable,configured:true,error:qa.imageUnavailable?"Örnek hesapta erişim yok.":"",models:[{id:"gpt-image-2.6-flare",label:"OpenAI Görsel Flare",credits:2,capabilities:{transparent:true,svgLayering:true,upscale:true,maxResolution:"4K"}}]});
+   if(request.pathname==="/api/media/openai-image"&&method==="POST"){user.credits-=2;return json({provider:"openai",images:[{data:photo,assetId:"qa-image-one",mimeType:"image/png"}],model:"gpt-image-2.6-flare",servedModel:"gpt-image-2.6-flare",label:"OpenAI Görsel Flare",credits:2,remainingCredits:user.credits})}
+   if(request.pathname==="/api/media/assets/qa-image-one"){qa.assetReads=(qa.assetReads||0)+1;return json({id:"qa-image-one",mimeType:"image/png",data:photo})}
+   if(request.pathname==="/api/media/higgsfield"&&method==="POST")return json({error:"Yeni üretim OpenAI görsel uç noktasından yapılır."},409);
    if(request.pathname==="/api/media/higgsfield/qa-hf-job")return json({status:"completed",url:photo,kind:"image"});
+   if(request.pathname==="/api/creator/compose"){user.credits--;return json({baslik:"Birlikte hazırladığımız içerik",kanca:"Yeni koleksiyonu keşfet.",metinler:{instagram:"Günlük yaşam için sade tasarım."},etiketler:["#tasarım"],gorsel_istem:body.topic,video_senaryo:[],fikirler:[],credits:user.credits,spent:1})}
+   if(request.pathname==="/api/creator/posts"&&method==="GET")return json({posts:creatorPosts,hook:"automation.example.test"});
+   if(request.pathname==="/api/creator/posts"&&method==="POST"){const post={...body,id:"qa-post-"+(creatorPosts.length+1),status:body.scheduled_at?"planlandi":"taslak",created:new Date().toISOString()};creatorPosts.push(post);qa.creatorSaved=body;return json({post})}
+   if(request.pathname.startsWith("/api/creator/posts/")&&method==="PUT"){const post=creatorPosts.find(p=>p.id===request.pathname.split("/").pop());Object.assign(post,body);qa.creatorSaved=body;return json({post})}
+   if(request.pathname==="/api/admin/ai")return json({fields:[{name:"OPENAI_API_KEY",set:true,last4:"test",source:"panel"}],note:"OpenAI API · yerel deneme hesabı"});
+   if(["/api/dot/state","/api/admin/dot/state"].includes(request.pathname))return json({messages:[],work:null,voice:true,tts:true,voiceProviders:{openaiRealtime:true},voiceQuota:{remaining:2},reminders:[],myApps:[app],recommendedSkills:[]});
    if(request.pathname==="/api/health")return json({ok:true,ai:true,engine:true,build:version,github:true,google:true,canva:true});
    if(["/api/me","/api/auth/me"].includes(request.pathname))return json({...user,user});
-   if(["/api/models","/api/ai/models"].includes(request.pathname))return json({default:"Önizleme",platform:[{id:"Önizleme",name:"Önizleme",tier:"hizli",credits:1}],byok:[],tiers:{hizli:1}});
+   if(["/api/models","/api/ai/models"].includes(request.pathname))return json({default:"gpt-5.4",platform:[{id:"gpt-5.4-mini",name:"GPT-5.4 Mini",tier:"hizli",credits:1},{id:"gpt-5.4",name:"GPT-5.4",tier:"dengeli",credits:2},{id:"gpt-5.5",name:"GPT-5.5",tier:"guclu",credits:3},{id:"gemini-4-neon",name:"Legacy test",tier:"guclu",credits:3}],byok:[{provider:"openai",label:"OpenAI API",connected:false,keyUrl:"https://platform.openai.com/api-keys"}],tiers:{hizli:1,dengeli:2,guclu:3}});
    if(request.pathname.startsWith("/api/git/")||/^\/api\/apps\/[^/]+\/git(?:\/|$)/.test(request.pathname))return json({setup:"repository",branches:[],defaultBranch:"main"});
    if(request.pathname==="/api/me/usage")return json({credits:100,summary:{today:{s:0,n:0},week:{s:0,n:0},month:{s:0,n:0},byKind:[]}});
    if(request.pathname==="/api/ai/jobs")return json({jobs:[]});
@@ -52,13 +62,13 @@
    if(request.pathname==="/api/skills")return new URLSearchParams(location.search).get("skillError")==="1"?json({error:"Test bağlantısı kesildi"},503):json({skills:[]});
    if(request.pathname==="/api/store")return json({apps:[{title:"Stok yönetimi",slug:"stok-test",author:"Test",opens:12},{title:"Otel rezervasyon",slug:"otel-test",author:"Test",opens:3}]});
    if(request.pathname==="/api/me/chats")return json({msgs:null});
-   if(request.pathname==="/api/ai/plan")return json({plan:"1. Mevcut ekranlardaki eksikleri incele.\n2. Mobil gezinmeyi iyileştir.\n3. Değişiklikleri onaydan sonra uygula.",model:"Önizleme",credits:100,spent:0});
+   if(request.pathname==="/api/ai/plan")return json({plan:"1. Mevcut ekranlardaki eksikleri incele.\n2. Mobil gezinmeyi iyileştir.\n3. Değişiklikleri onaydan sonra uygula.",model:"gpt-5.4",credits:100,spent:0});
    if(request.pathname==="/api/design-skills")return json({skills:[]});
    if(method==="POST"&&request.pathname==="/api/ai/copilot"){
     const reply="Bu, Gitmapp arayüzünün etkileşimli önizlemesi. Mesajın konuşmaya eklendi.\n\n**Çalışma alanını denemek için:**\n- Sol menüdeki Forma sohbetini aç.\n- Çalışmayı aç ile önizleme, tasarım ve kod görünümleri arasında geç.\n- Tasarım sekmesinde bir öğe seçerek metin ve renkleri düzenle.\n\nBu örnek yanıt yerel olarak gösterilir; canlı yapay zekâ bağlantısı kullanılmaz.";
-    if(!body.stream)return json({reply,model:"Önizleme"});
+    if(!body.stream)return json({reply,model:"gpt-5.4"});
     const encoder=new TextEncoder(),pieces=reply.match(/[\s\S]{1,70}/g)||[reply];
-    return new Response(new ReadableStream({async start(controller){for(const d of pieces){if(options.signal?.aborted){controller.close();return}controller.enqueue(encoder.encode("data: "+JSON.stringify({t:"delta",d})+"\n\n"));await new Promise(resolve=>setTimeout(resolve,45))}controller.enqueue(encoder.encode("data: "+JSON.stringify({t:"done",reply,model:"Önizleme"})+"\n\n"));controller.close()}}),{headers:{"Content-Type":"text/event-stream"}});
+    return new Response(new ReadableStream({async start(controller){for(const d of pieces){if(options.signal?.aborted){controller.close();return}controller.enqueue(encoder.encode("data: "+JSON.stringify({t:"delta",d})+"\n\n"));await new Promise(resolve=>setTimeout(resolve,45))}controller.enqueue(encoder.encode("data: "+JSON.stringify({t:"done",reply,model:"gpt-5.4"})+"\n\n"));controller.close()}}),{headers:{"Content-Type":"text/event-stream"}});
    }
    if(method==="POST"&&request.pathname.startsWith("/api/ai/"))return json({error:"Bu arayüz önizlemesinde canlı yapay zekâ üretimi kapalı. Tasarım sekmesinde yerel düzenlemeleri deneyebilirsin."},409);
    if(request.pathname==="/api/apps/saved-app"){if(method==="PUT")app={...app,...body};return json({app})}

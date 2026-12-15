@@ -1,0 +1,18 @@
+✔ Studio 7 loads its complete shell in order (63.953758ms)
+Studio 7 1440 {"width":1440,"count":"Daha fazla göster · 18 / 36","overflow":0,"columns":3,"title":"","prompt":269.5,"top":52,"first":357.46875,"visible":true}
+Studio 7 routes 1440 64 []
+Studio 7 1366 {"width":1366,"count":"Daha fazla göster · 18 / 36","overflow":0,"columns":3,"title":"","prompt":292.4375,"top":52,"first":337.125,"visible":true}
+Studio 7 834 {"width":834,"count":"Daha fazla göster · 18 / 36","overflow":0,"columns":2,"title":"","prompt":301,"top":52,"first":495.359375,"visible":true}
+Studio 7 routes 834 64 []
+Studio 7 390 {"width":390,"count":"Daha fazla göster · 18 / 36","overflow":0,"columns":1,"title":"","prompt":190,"top":52,"first":297.59375,"visible":true}
+Studio 7 routes 390 64 []
+Studio 7 360 {"width":360,"count":"Daha fazla göster · 18 / 36","overflow":0,"columns":1,"title":"","prompt":164,"top":52,"first":277.125,"visible":true}
+✔ Studio 7 responsive gallery and project handoff (155830.940549ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 156966.650177

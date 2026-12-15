@@ -63,7 +63,9 @@ test("Higgsfield 404 yalnızca kaydı gösterir; 401, 429 ve 503 sağlıklı say
   assert.equal(item.connected, true);
   assert.equal(item.status, "unknown");
   assert.equal(item.verifiedAt, null);
-  assert.ok(item.capabilities.every(cap => cap.kind === "charge" && !cap.verified));
+  assert.ok(item.capabilities.every(cap => cap.kind === "charge" && !cap.available && !cap.verified));
+  assert.equal(item.actions.some(action => /^(re)?connect$/.test(action.id)), false);
+  assert.equal(item.actions.some(action => action.id === "disconnect"), true);
   status = 401;
   item = by(await f.call("?fresh=1&provider=higgsfield"), "higgsfield");
   assert.equal(item.status, "expired");

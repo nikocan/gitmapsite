@@ -11,13 +11,6 @@ window.GitmappWelcomeGate = function ({ React, html, Icon, api, API, LS }) {
     </svg>`;
   }
 
-  function ChatGPTIcon() {
-    return html`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <path d="M12 3a4.5 4.5 0 0 1 4.2 2.9 4.5 4.5 0 0 1 3.3 6.8 4.5 4.5 0 0 1-1.3 6.2 4.5 4.5 0 0 1-6.2 2.1A4.5 4.5 0 0 1 5.8 18.1a4.5 4.5 0 0 1-1.3-6.8A4.5 4.5 0 0 1 7.8 5.1 4.5 4.5 0 0 1 12 3z"/>
-      <circle cx="12" cy="12" r="2.6"/>
-    </svg>`;
-  }
-
   function WelcomeGate({ auth, health, toast, onDone, onGuest, onDismiss, initMode = "giris", reason = "", closable = true, apiBase }) {
     const [mode, setMode] = useState(initMode === "kayit" ? "kayit" : "giris");
     const [email, setEmail] = useState("");
@@ -27,7 +20,6 @@ window.GitmappWelcomeGate = function ({ React, html, Icon, api, API, LS }) {
     const [error, setError] = useState("");
     const [notice, setNotice] = useState("");
     const [sent, setSent] = useState(null);
-    const [wantChatgpt, setWantChatgpt] = useState(false);
 
     const modal = useRef(null);
     const dismiss = onDismiss || onGuest;
@@ -45,7 +37,6 @@ window.GitmappWelcomeGate = function ({ React, html, Icon, api, API, LS }) {
         setNotice(auth?.user?.admin ? "google-admin" : "Google girişi bu sunucuda henüz yapılandırılmadı; hemen aşağıdaki e-posta formuyla giriş yapabilirsin.");
         return;
       }
-      if (wantChatgpt) LS.set("afterAuthChatgpt", "1");
       LS.set("afterAuth", location.hash.slice(1) || "studio");
     }
 
@@ -55,27 +46,7 @@ window.GitmappWelcomeGate = function ({ React, html, Icon, api, API, LS }) {
         setNotice("GitHub girişi bu sunucuda henüz yapılandırılmadı.");
         return;
       }
-      if (wantChatgpt) LS.set("afterAuthChatgpt", "1");
       LS.set("afterAuth", location.hash.slice(1) || "studio");
-    }
-
-    async function handleChatgpt() {
-      setError("");
-      if (auth?.user) {
-        setBusy(true);
-        try {
-          const j = await api("POST", "/api/chatgpt/start", {});
-          sessionStorage.setItem("gm:chatgpt-state", j.state);
-          location.assign(j.url);
-        } catch (er) {
-          setNotice(er.message || "ChatGPT plan bağlantısı bu sunucuda henüz açık değil.");
-        } finally {
-          setBusy(false);
-        }
-        return;
-      }
-      setWantChatgpt(true);
-      setNotice("ChatGPT planını bağlamak için önce Google veya e-posta ile Gitmapp oturumunu aç; giriş tamamlanınca ChatGPT yetkilendirmesi otomatik başlar.");
     }
 
     async function submitEmail(e) {
@@ -92,16 +63,6 @@ window.GitmappWelcomeGate = function ({ React, html, Icon, api, API, LS }) {
         });
         auth.login(j.token, j.user);
         toast("Hoş geldiniz!");
-        if (wantChatgpt) {
-          try {
-            const cg = await api("POST", "/api/chatgpt/start", {});
-            sessionStorage.setItem("gm:chatgpt-state", cg.state);
-            location.assign(cg.url);
-            return;
-          } catch (er) {
-            toast(er.message || "Giriş yapıldı · ChatGPT bağlantısı Hesabım ekranından açılabilir");
-          }
-        }
         onDone && onDone();
       } catch (er) {
         setError(er.message);
@@ -174,10 +135,6 @@ window.GitmappWelcomeGate = function ({ React, html, Icon, api, API, LS }) {
                   <${GoogleIcon}/>
                   <span>Google ile devam et</span>
                 </a>
-                <button type="button" class="gm-wa-prov chatgpt" disabled=${busy} onClick=${handleChatgpt}>
-                  <${ChatGPTIcon}/>
-                  <span>${wantChatgpt ? "Bağlamak için oturum aç" : "ChatGPT planımı bağla"}</span>
-                </button>
                 ${health?.github && html`
                   <a class="gm-wa-prov" href=${oauthUrl("github")} onClick=${startGithub}>
                     <${Icon} n="github" s=${17}/>

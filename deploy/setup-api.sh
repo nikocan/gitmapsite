@@ -42,21 +42,33 @@ mkdir -p "$DATA" /etc/gitmapp && chown gitmapp:gitmapp "$DATA" && chmod 700 "$DA
 say "4/8 Ayarlar ($ENVF)"
 if [ ! -f "$ENVF" ]; then
   echo "Birkaç bilgi gerekiyor (sonradan $ENVF dosyasından değiştirebilirsiniz):"
+  echo "Yapay zekâ doğrudan OpenAI API kullanır. ChatGPT aboneliği API kullanım ücretini içermez."
   ADMIN_EMAIL=$(ask "  Yönetici e-posta adresiniz: ")
-  AI_KEY=$(asks "  Hostinger AI Router API anahtarı (sk-hstgr-…, ekranda görünmez; şimdilik boş bırakabilirsiniz): ")
-  HTOKEN=$(asks "  Hostinger API anahtarı (alan adı sorgusu için, isteğe bağlı): ")
+  OPENAI_KEY=$(asks "  OpenAI API anahtarı (sk-…, ekranda görünmez; şimdilik boş bırakabilirsiniz): ")
+  case "${OPENAI_KEY,,}" in
+    sk-hstgr-*|sk-ant-*|sk-or-*|sk-lms-*|lms-*|lms_*|aiza*|gsk_*) fail "Bu anahtar başka bir hizmete ait. OpenAI Platform'dan bir API anahtarı oluşturun." ;;
+  esac
+  [[ -z "$OPENAI_KEY" || ( ${#OPENAI_KEY} -ge 16 && "$OPENAI_KEY" =~ ^sk-[A-Za-z0-9_-]+$ ) ]] || fail "OpenAI API anahtarı biçimi geçersiz. Anahtarı boş bırakarak da kurulumu tamamlayabilirsiniz."
+  HTOKEN=$(asks "  Hostinger yönetim API anahtarı (yalnız alan adı sorgusu için, isteğe bağlı): ")
   umask 077
   cat > "$ENVF" <<EOF
 PORT=$PORT
+NODE_ENV=production
 DB_PATH=$DATA/data.db
 SECRET=$(openssl rand -hex 32)
 ADMIN_EMAIL=$ADMIN_EMAIL
 SITE_URL=https://gitmapp.com
 API_URL=https://api.gitmapp.com
 APP_HOST=app.gitmapp.com
-AI_BASE=https://router.hostinger.com/v1
-AI_KEY=$AI_KEY
+OPENAI_API_KEY=$OPENAI_KEY
+AI_BASE=https://api.openai.com/v1
 AI_MODEL=
+AI_MODELS=
+AI_FALLBACKS=
+AI_PROFILE_AUTO=0
+DOT_REALTIME_MODEL=gpt-realtime-2.1
+TTS_MODEL=gpt-4o-mini-tts
+TTS_VOICE=nova
 HOSTINGER_API_TOKEN=$HTOKEN
 GITHUB_CLIENT_ID=
 GITHUB_CLIENT_SECRET=
@@ -68,7 +80,7 @@ AI_DAILY_ANON=3
 AI_DAILY_USER=40
 EOF
   chmod 600 "$ENVF"; echo "Ayarlar kaydedildi."
-else echo "Mevcut ayar dosyası korunuyor."; fi
+else echo "Mevcut ayar dosyası korunuyor. OpenAI bağlantısını Yönetim → Yapay zekâ bölümünden kontrol edin."; fi
 
 say "5/8 Sistem servisi (gitmapp-api)"
 cat > /etc/systemd/system/gitmapp-api.service <<EOF
@@ -111,7 +123,7 @@ server {
     listen 80;
     listen [::]:80;
     server_name $H.gitmapp.com;
-    client_max_body_size 3m;
+    client_max_body_size 6m;
     location / {
         proxy_pass http://127.0.0.1:$PORT;
         proxy_http_version 1.1;
@@ -143,4 +155,4 @@ if [ -n "${ADMIN_EMAIL:-}" ]; then sudo -u gitmapp -E "$OPT/node/bin/node" --no-
 
 say "TAMAM ✓"
 curl -s -o /dev/null -w "https://api.gitmapp.com/api/health → %{http_code}\n" https://api.gitmapp.com/api/health || true
-echo "Yapay zekâ anahtarını sonradan eklemek için: nano $ENVF  →  AI_KEY=…  →  systemctl restart gitmapp-api"
+echo "OpenAI API anahtarını Yönetim → Yapay zekâ bölümünden ekleyebilirsiniz. Dosyadan ayarlamak için: nano $ENVF  →  OPENAI_API_KEY=…  →  systemctl restart gitmapp-api"

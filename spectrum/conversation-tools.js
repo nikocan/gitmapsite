@@ -3,15 +3,14 @@
   "use strict";
 
   const providers = {
-    openai: { name: "OpenAI Platform", icon: "cpu", match: /\bopen\s?ai\b/, keyUrl: "https://platform.openai.com/api-keys", keyMin: 16 },
+    openai: { name: "OpenAI API", icon: "cpu", match: /\bopen\s?ai\b/, keyUrl: "https://platform.openai.com/api-keys", keyMin: 16 },
     github: { name: "GitHub", icon: "github", match: /\bgithub\b/, keyMin: 20 },
     canva: { name: "Canva", icon: "palette", match: /\bcanva\b/ },
-    higgsfield: { name: "Higgsfield", icon: "video", match: /\bhiggsfield\b/, keyMin: 10 },
     hostinger: { name: "Hostinger", icon: "server", match: /\bhostinger\b/, keyMin: 20 },
     google: { name: "Google", icon: "user", match: /\bgoogle\b/ },
     drive: { name: "Google Drive", icon: "drive", match: /\b(?:google\s+drive|drive)\b/ }
   };
-  const keyPaths = { openai: "/api/keys/openai", hostinger: "/api/connect/hostinger", higgsfield: "/api/connect/higgsfield" };
+  const keyPaths = { openai: "/api/keys/openai", hostinger: "/api/connect/hostinger" };
   const oauthPaths = { github: "/api/auth/oauth/github/start", google: "/api/auth/oauth/google/start", canva: "/api/auth/canva/start" };
   const fold = text => text.toLocaleLowerCase("tr").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ı/g, "i");
   const compact = text => String(text || "").replace(/\s+/g, " ").trim();
@@ -175,7 +174,7 @@
       const loadError = id === "openai" ? models?.data?.catalogFailed : services?.error;
       const awaiting = pending(tool, services, models?.data, signedIn);
       const hasAccount = ["connected", "linked", "saved"].includes(service?.status);
-      const canUse = id === "github" || id === "canva" || id === "higgsfield";
+      const canUse = id === "github" || id === "canva";
       const label = drive ? health?.drivePicker ? "Dosya seçilebilir" : "Kurulum gerekiyor"
         : awaiting ? statusLabels.waiting : !signedIn ? "Giriş gerekiyor"
         : service ? statusLabels[service.status] : loadError ? "Kontrol edilemedi" : "Durum kontrol ediliyor";

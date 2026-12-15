@@ -9,7 +9,17 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { toAnthropic, fromAnthropic, usageOf, latest } from "./anthropic.mjs";
+import { toAnthropic, fromAnthropic, usageOf, latest, anthropicFetch } from "./anthropic.mjs";
+
+test("retired Anthropic adapter never sends a request or reads a supplied key", async t => {
+  const outbound=t.mock.method(globalThis,"fetch",()=>{throw new Error("retired provider must not access the network")});
+  const input={get headers(){throw new Error("retired provider must not read credentials")}};
+  for(const path of ["models","messages","chat/completions"]){
+    const response=await anthropicFetch("https://api.anthropic.com/v1/"+path,input);
+    assert.equal(response.status,410);
+  }
+  assert.equal(outbound.mock.callCount(),0);
+});
 
 const server = fileURLToPath(new URL("server.mjs", import.meta.url));
 const HTML = "<!doctype html><html><head><meta name=\"viewport\" content=\"width=device-width\"></head><body><h1>Claude</h1></body></html>";

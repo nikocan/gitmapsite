@@ -253,7 +253,7 @@ test("v6.118.0: Siri tuval varyantları, webSearch, branchAction, beceri arama v
   );
 });
 
-test("v7.2.0: Yönetim görünümleri, google_sub/user_keys bağlayıcıları ve Git Gemini koordinatör istemi", () => {
+test("Yönetim görünümleri, iş bağlantıları ve OpenAI koordinatör istemi eski model kayıtlarını etkin saymaz", () => {
   for (const view of ["filo", "portfoy", "siparisler", "odemeler", "eposta", "kullanicilar", "core", "radar", "kesfet"]) {
     assert.ok(DOT_NAVIGATION_VIEWS[view], "Yönetim ekranı eksik: " + view);
   }
@@ -261,7 +261,7 @@ test("v7.2.0: Yönetim görünümleri, google_sub/user_keys bağlayıcıları ve
   const fakeDb = {
     prepare(sql) {
       return {
-        all: () => (/user_keys/.test(sql) ? [{ provider: "hostinger" }, { provider: "gemini" }, { provider: "canva" }, { provider: "higgsfield" }] : []),
+        all: () => (/user_keys/.test(sql) ? [{ provider: "hostinger" }, { provider: "openai" }, { provider: "gemini" }, { provider: "canva" }, { provider: "higgsfield" }] : []),
         get: () => (/mcp_servers/.test(sql) ? { n: 2 } : { n: 0 })
       };
     }
@@ -280,9 +280,10 @@ test("v7.2.0: Yönetim görünümleri, google_sub/user_keys bağlayıcıları ve
   assert.equal(gitCtx.capabilities.connectors.google, true);
   assert.equal(gitCtx.capabilities.connectors.github, true);
   assert.equal(gitCtx.capabilities.connectors.hostinger, true);
-  assert.equal(gitCtx.capabilities.connectors.gemini, true);
+  assert.equal(gitCtx.capabilities.connectors.openai, true);
+  assert.equal(gitCtx.capabilities.connectors.gemini, undefined);
   assert.equal(gitCtx.capabilities.connectors.canva, true);
-  assert.equal(gitCtx.capabilities.connectors.higgsfield, true);
+  assert.equal(gitCtx.capabilities.connectors.higgsfield, undefined);
   assert.equal(gitCtx.capabilities.connectors.mcpServersCount, 2);
 
   const gitPrompt = buildDotSovereignPrompt({ channel: "text", timing: "12 Aralık 2026", context: gitCtx, adminMode: true });

@@ -14,10 +14,11 @@ test("direct OpenAI preserves explicit xhigh and converts output budget without 
   assert.equal(result.max_completion_tokens, 14000); assert.equal(result.max_tokens, undefined); assert.equal(result.temperature, undefined);
   assert.equal(original.max_tokens, 14000); assert.equal(original.temperature, .5);
 });
-test("OpenRouter receives reasoning object while retaining catalog identity", () => {
-  const result = modelPayload("gitmapp", "https://openrouter.ai/api/v1", { model: "openai/gpt-6.2-sol", max_tokens: 16000 }, "xhigh");
-  assert.equal(result.model, "openai/gpt-6.2-sol"); assert.equal(result.max_tokens, 16000);
-  assert.deepEqual(result.reasoning, { effort: "xhigh" }); assert.equal(result.reasoning_effort, undefined);
+test("retired providers have no payload adapter and cannot receive translated OpenAI settings", () => {
+  for(const [provider,base] of [["gitmapp","https://openrouter.ai/api/v1"],["openrouter","https://openrouter.ai/api/v1"],["gemini","https://generativelanguage.googleapis.com/v1beta/openai"],["chatgpt","https://api.openai.com/v1"]]){
+    const input={model:"openai/gpt-6.2-sol",max_tokens:16000};
+    assert.deepEqual(modelPayload(provider,base,input,"xhigh"),input);
+  }
 });
 test("default effort is absent; stale Sol settings do not leak to other models or unknown providers", () => {
   assert.equal(reasoningSetting("default"), undefined);
@@ -28,27 +29,18 @@ test("default effort is absent; stale Sol settings do not leak to other models o
   assert.equal(modelPayload("openai", "http://localhost:1234", sol, "default").reasoning_effort, undefined);
   assert.throws(() => reasoningSetting("ultra"), /geçersiz/);
 });
-test("Gemini, OpenAI o/GPT-5 and DeepSeek R1 support reasoning effort with safe clamping for non-Sol models", () => {
-  for (const id of ["google/gemini-2.5-pro", "gemini-4-neon", "openai/o3-mini", "gpt-5", "deepseek/deepseek-r1"]) assert.equal(supportsReasoningEffort(id), true, id);
-  assert.equal(supportsReasoningEffort("claude-sonnet-5"), false);
-  const gemOr = modelPayload("gitmapp", "https://openrouter.ai/api/v1", { model: "google/gemini-2.5-pro", max_tokens: 12000 }, "xhigh");
-  assert.deepEqual(gemOr.reasoning, { effort: "high" });
-  const gemDirect = modelPayload("gemini", "https://generativelanguage.googleapis.com/v1beta/openai", { model: "gemini-2.5-flash", max_tokens: 8000 }, "medium");
-  assert.equal(gemDirect.reasoning_effort, "medium");
+test("OpenAI o/GPT-5 models retain reasoning effort and output budget compatibility", () => {
+  for (const id of ["openai/o3-mini", "gpt-5.4", "gpt-5.4-mini", "gpt-5.5"]) assert.equal(supportsReasoningEffort(id), true, id);
+  for (const id of ["claude-sonnet-5", "google/gemini-2.5-pro", "gemini-4-neon", "deepseek/deepseek-r1"]) assert.equal(supportsReasoningEffort(id), false, id);
   const o3 = modelPayload("openai", "https://api.openai.com/v1", { model: "openai/o3", max_tokens: 10000, temperature: 0.7 }, "max");
   assert.equal(o3.reasoning_effort, "high");
   assert.equal(o3.max_completion_tokens, 10000);
 });
-test("Antigravity Gemini 4 Carbon and Neon Orchestrator preserve max/xhigh effort while Gemini 4 Flash/Pro clamp to standard efforts", () => {
+test("historical Antigravity selections cannot reactivate a Gemini reasoning adapter", () => {
   for (const id of ["antigravity/neon-orchestrator", "antigravity/gemini-4-carbon", "antigravity/gemini-4-pro", "antigravity/gemini-4-flash"]) {
-    assert.equal(supportsReasoningEffort(id), true, id);
+    assert.equal(supportsReasoningEffort(id), false, id);
+    const input={model:id,max_tokens:24000};
+    assert.deepEqual(modelPayload("gemini","https://generativelanguage.googleapis.com/v1beta/openai",input,"max"),input);
   }
-  const orchOr = modelPayload("gitmapp", "https://openrouter.ai/api/v1", { model: "antigravity/neon-orchestrator", max_tokens: 16000 }, "xhigh");
-  assert.deepEqual(orchOr.reasoning, { effort: "xhigh" });
-  const carbonOr = modelPayload("gitmapp", "https://openrouter.ai/api/v1", { model: "antigravity/gemini-4-carbon", max_tokens: 24000 }, "max");
-  assert.deepEqual(carbonOr.reasoning, { effort: "max" });
-  const flashGem = modelPayload("gemini", "https://generativelanguage.googleapis.com/v1beta/openai", { model: "antigravity/gemini-4-flash", max_tokens: 12000 }, "max");
-  assert.equal(flashGem.model, "gemini-4-flash");
-  assert.equal(flashGem.reasoning_effort, "high");
 });
 

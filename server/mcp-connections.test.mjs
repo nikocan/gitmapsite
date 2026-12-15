@@ -31,7 +31,44 @@ test("MCP URL doğrulaması SSRF ve yerel ağ adreslerini engeller", () => {
   assert.equal(validateMcpUrl("https://192.168.1.5/mcp").ok, false);
   assert.equal(validateMcpUrl("https://user:pass@mcp.canva.com/mcp").ok, false);
   assert.ok(MCP_PRESETS.some(p => p.id === "canva"));
-  assert.ok(MCP_PRESETS.some(p => p.id === "higgsfield"));
+  assert.equal(MCP_PRESETS.some(p => p.id === "higgsfield"), false);
+});
+
+test("OpenAI dışı model MCP kayıtları yeni, yeniden adlandırılmış ve eski çağrılarda ağdan önce durur", async () => {
+  let requests = 0;
+  const { db, call, api } = makeHarness({ fetchImpl: async () => { requests++; throw new Error("must not reach provider"); } });
+  const user = { id: "u1" };
+  for (const body of [
+    { preset: "higgsfield", name: "Eski görsel" },
+    { preset: "custom", name: "Özel model", url: "https://mcp.higgsfield.ai/mcp" },
+    { preset: "custom", name: "Özel model", url: "https://api.anthropic.com/mcp" },
+    { preset: "custom", name: "Özel model", url: "https://openrouter.ai./mcp" }
+  ]) await assert.rejects(() => call("POST", "/api/me/mcp-servers", { user, body }), e => e.status === 409);
+  db.prepare("INSERT INTO user_mcp_servers(id,user_id,preset,name,url,enc_token,enabled,tools_json) VALUES(?,?,?,?,?,?,1,?)")
+    .run("legacy", user.id, "higgsfield", "Önceki model", "https://mcp.higgsfield.ai/mcp", "enc:preserved", '[{"name":"generate_video"}]');
+  const list = call("GET", "/api/me/mcp-servers", { user });
+  assert.equal(list.servers[0].enabled, false);
+  assert.equal(list.servers[0].status, "disabled");
+  assert.equal(list.servers[0].toolCount, 0);
+  assert.equal(api.listActiveForUser(user.id).length, 0);
+  assert.equal(api.promptContextForUser(user.id), "");
+  for (const path of ["/api/me/mcp-servers/:id/test", "/api/me/mcp-servers/:id/call"])
+    await assert.rejects(() => call("POST", path, { user, params: { id: "legacy" }, body: { tool: "generate_video" } }), e => e.status === 409);
+  assert.throws(() => call("PATCH", "/api/me/mcp-servers/:id", { user, params: { id: "legacy" }, body: { enabled: true } }), e => e.status === 409);
+  assert.equal(db.prepare("SELECT enc_token FROM user_mcp_servers WHERE id='legacy'").get().enc_token, "enc:preserved");
+  call("PATCH", "/api/me/mcp-servers/:id", { user, params: { id: "legacy" }, body: { enabled: false, clearToken: true } });
+  assert.equal(db.prepare("SELECT enc_token FROM user_mcp_servers WHERE id='legacy'").get().enc_token, null);
+  assert.equal(requests, 0);
+  db.close();
+});
+
+test("İş bağlantısı adresi sonradan başka model sağlayıcısına çevrilemez", async () => {
+  const { db, call } = makeHarness();
+  const user = { id: "u1" };
+  const { server } = await call("POST", "/api/me/mcp-servers", { user, body: { preset: "canva", autoTest: false } });
+  assert.throws(() => call("PATCH", "/api/me/mcp-servers/:id", { user, params: { id: server.id }, body: { url: "https://mcp.higgsfield.ai/mcp" } }), e => e.status === 409);
+  assert.equal(call("GET", "/api/me/mcp-servers", { user }).servers[0].url, "https://mcp.canva.com/mcp");
+  db.close();
 });
 
 test("parseMcpRpcBody hem JSON hem text/event-stream SSE yanıtlarını çözer", () => {

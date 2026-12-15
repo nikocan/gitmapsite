@@ -116,7 +116,7 @@
     else if (!selected) selected = run.id;
     emit();
     if (isNewRun && auto && (global.matchMedia?.("(min-width:960px)").matches ?? true)) {
-      try { global.dispatchEvent(new CustomEvent("gm:magic-panel", { detail: { open: true, tab: "work", auto: true } })); } catch {}
+      try { global.dispatchEvent(new CustomEvent("gm:magic-panel", { detail: { open: true, tab: "work", auto: true, conversationScope: run.conversationScope } })); } catch {}
       signal("auto-open", run.source);
     }
   }
