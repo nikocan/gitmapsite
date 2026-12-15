@@ -53,7 +53,7 @@
     if (!next || next.voiceTurnId && messages.some(message => message.voiceTurnId === next.voiceTurnId)) return messages;
     return [...messages,next];
   }
-  function installConversation({scope,getMessages,getContext,getBusy,onTurn,sendText,focusComposer}) {
+  function installConversation({scope,getMessages,getContext,getBusy,onTurn,sendText,focusComposer,getProgress,stop}) {
     let active = true;
     const owns = () => active && root.__gmConversation === bridge;
     const bridge = {
@@ -64,6 +64,11 @@
         const before = getMessages(), after = appendTurn(before,turn);
         if (after !== before) onTurn(after);
         return true;
+      },
+      progress:() => owns() && getBusy?.() ? getProgress?.() || null : null,
+      stop:() => {
+        if (!owns() || !getBusy?.() || !stop) return false;
+        return stop() !== false;
       },
       sendText:text => owns() ? sendText?.(text) : false,
       focusComposer:() => owns() && focusComposer?.()
