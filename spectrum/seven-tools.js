@@ -141,10 +141,10 @@ function WorkLog({log,hasReply,retry,onToggle,live,isOpen,flowId,chooseModel,lab
   Number.isFinite(log.spent)?studioCount(log.spent)+" kredi":null].filter(Boolean).join(" · ")||(log.running?"Bağlantı bekleniyor":"Bilgi yok");
  const state=log.stopped?"stopped":log.pending?"waiting":failed?"failed":log.running?"running":log.outcome==="needs_attention"||log.asked?"waiting":log.kind==="plan"?"plan":"done";
  return html`<section class="studio-activity cc" data-work-state=${state}>
-  ${log.task&&html`<h3 class="cc-task">${log.task}</h3>`}
+  ${details&&log.task&&html`<h3 class="cc-task">${log.task}</h3>`}
   <div class="studio-narrative">
    ${note&&html`<span role="status" aria-atomic="true">${log.running&&html`<i aria-hidden="true"></i>`}${note}</span>`}
-   ${log.kind!=="research"&&html`<button type="button" class="studio-details cc-sum" aria-expanded=${!!isOpen} aria-controls=${flowId} onClick=${onToggle}>Ayrıntılar <${Icon} n=${isOpen?"chevUp":"chevDown"} s=${14}/></button>`}
+   ${log.kind!=="research"&&html`<button type="button" class="studio-details cc-sum" aria-expanded=${!!isOpen} aria-controls=${flowId} onClick=${onToggle}>${isOpen?"Adımları gizle":"İşlem adımları"} <${Icon} n=${isOpen?"chevUp":"chevDown"} s=${14}/></button>`}
   </div>
   ${!log.running&&showChecks&&html`<${ConversationVerification} verification=${log.verification}/>`}
   <div id=${flowId} class="cc-flow cc-timeline" hidden=${!details}>
@@ -3166,7 +3166,7 @@ function studioMediaFits(project,media=project.media||[]){
  const extra=[...new Set(media.map(m=>m.url).filter(url=>typeof url==="string"&&url.startsWith("data:")&&!resolved.includes(url)))].reduce((n,url)=>n+url.length,0);
  return resolved.length+extra<=1500000&&new TextEncoder().encode(JSON.stringify({...project,media})).length<=2500000;
 }
-function PromptControls({attachment,model,policy=null,mic,voiceAssistant,listening=false,micDisabled=false,buttonClass="",busy=false,dockStop=false,queueable=false,disabled=false,onSend,onStop,sendLabel="Gönder",stopLabel="Durdur",liveDot=true,livePersona="",liveFleetAgentId=""}){
+function PromptControls({attachment,model,voiceLabel="Sesle yaz",policy=null,mic,voiceAssistant,listening=false,micDisabled=false,buttonClass="",busy=false,dockStop=false,queueable=false,disabled=false,onSend,onStop,sendLabel="Gönder",stopLabel="Durdur",liveDot=true,livePersona="",liveFleetAgentId=""}){
  const [dotLive,setDotLive]=useState(()=>window.__gmDotLiveState||null);
  useEffect(()=>{
   if(!liveDot)return;
@@ -3183,7 +3183,7 @@ function PromptControls({attachment,model,policy=null,mic,voiceAssistant,listeni
   window.GitmappDotAudio?.unlock?.();
   dispatchEvent(new CustomEvent("gm:dot-open",{
    detail:{
-    dock:true,
+    dock:false,
     autoVoice:true,
     liveSideChat:true,
     persona:livePersona||undefined,
@@ -3196,9 +3196,9 @@ function PromptControls({attachment,model,policy=null,mic,voiceAssistant,listeni
   ${attachment}
   ${model&&html`<div class="prompt-model composer-controls" role="group" aria-label="Dil modeli">${model}</div>`}
   ${policy}
-  ${mic&&html`<button type="button" class="composer-mic" aria-pressed=${listening} aria-label=${listening?"Dinlemeyi durdur":"Sesle yaz"} disabled=${micDisabled} onClick=${mic}><${Icon} n="mic" s=${17}/></button>`}
+  ${mic&&html`<button type="button" class="composer-mic" aria-pressed=${listening} aria-label=${listening?"Dinlemeyi durdur":voiceLabel} disabled=${micDisabled} onClick=${mic}><${Icon} n="mic" s=${17}/></button>`}
   ${voiceAssistant}
-  ${liveDot&&html`<button type="button" class=${"gm-prompt-live-dot"+(isLiveActive?" is-live":"")} aria-pressed=${isLiveActive} aria-label=${isLiveActive?"Gitmapp Live sesli sohbeti açık":"Gitmapp Live sesli sohbetini başlat"} title=${isLiveActive?"Canlı konuşma aktif · Yanda açık":"Gitmapp Live ile konuş"} onClick=${openLiveDot}><span class="gm-prompt-live-dot-core" aria-hidden="true"></span></button>`}
+  ${liveDot&&html`<button type="button" class=${"gm-prompt-live-dot"+(isLiveActive?" is-live":"")} aria-pressed=${isLiveActive} aria-label=${isLiveActive?"Oti sesli sohbeti açık":"Oti sesli sohbetini başlat"} title=${isLiveActive?"Oti ile görüşme açık":"Oti ile konuş"} onClick=${openLiveDot}><span class="gm-prompt-live-dot-core" aria-hidden="true"></span></button>`}
   <button type=${showStop||onSend?"button":"submit"} class=${["prompt-submit",buttonClass,showStop?"stop":""].filter(Boolean).join(" ")} data-send-state=${showStop?"busy":canQueue?"queue":"ready"}
    disabled=${btnDisabled} aria-label=${label} title=${showStop?label:label+(GS.sendKey==="mod"?" (Ctrl/⌘+Enter)":" (Enter)")} onClick=${showStop?onStop:onSend?()=>onSend():undefined}>
    ${showStop&&html`<span class="prompt-send-ring" aria-hidden="true"></span>`}

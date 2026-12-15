@@ -276,7 +276,7 @@ test("v7.2.0: Yönetim görünümleri, google_sub/user_keys bağlayıcıları ve
   assert.equal(gitCtx.adminMode, true);
   assert.equal(gitCtx.persona, "git");
   assert.equal(gitCtx.coordinator.id, "git");
-  assert.equal(gitCtx.coordinator.engine, "gemini-4-live");
+  assert.equal(gitCtx.coordinator.engine, "openai");
   assert.equal(gitCtx.capabilities.connectors.google, true);
   assert.equal(gitCtx.capabilities.connectors.github, true);
   assert.equal(gitCtx.capabilities.connectors.hostinger, true);
@@ -287,10 +287,11 @@ test("v7.2.0: Yönetim görünümleri, google_sub/user_keys bağlayıcıları ve
 
   const gitPrompt = buildDotSovereignPrompt({ channel: "text", timing: "12 Aralık 2026", context: gitCtx, adminMode: true });
   assert.match(gitPrompt, /Gitmapp Yönetim Asistanısın/);
-  assert.match(gitPrompt, /Gemini 4 Live/);
+  assert.match(gitPrompt, /Adın Oti/);
+  assert.doesNotMatch(gitPrompt, /Gemini 4 Live/);
 
   const userPrompt = buildDotSovereignPrompt({ channel: "text", timing: "12 Aralık 2026", context: { screen: "studio" }, adminMode: false });
-  assert.match(userPrompt, /Gitmapp Asistanısın/);
+  assert.match(userPrompt, /Gitmapp Asistanısın. Adın Oti/);
   assert.ok(!USER_NAVIGATION_VIEWS.yonetim && !USER_NAVIGATION_VIEWS.filo && !USER_NAVIGATION_VIEWS.core);
   assert.ok(ADMIN_NAVIGATION_VIEWS.yonetim && ADMIN_NAVIGATION_VIEWS.filo && ADMIN_NAVIGATION_VIEWS.core);
   const catalogNames = DOT_TOOL_CATALOG.map(t => t.name);

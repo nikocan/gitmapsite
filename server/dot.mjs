@@ -25,7 +25,7 @@ const tool = (name, description, properties = {}, required = Object.keys(propert
 });
 const string = description => ({ type: "string", description });
 const baseInstructions = [
-  "Sen Dot, Gitmapp'in sesli çalışma asistanısın. Doğal ve kısa Türkçe konuş, kullanıcıya sen diye hitap et.",
+  "Sen Oti, Gitmapp'in sesli çalışma asistanısın. Doğal ve kısa Türkçe konuş, kullanıcıya sen diye hitap et.",
   "Kullanıcı geliştirmeni istediğinde kapsamı netleştir. Açık bir proje varsa kod_oner aracına tek başına anlaşılır bir görev özeti ver.",
   "Kod önerisi sadece ekranda onay bekler. Kullanıcı onaylayana kadar işe başladığını söyleme. Aktif bir işe ek istek gelirse yine kod_oner kullan.",
   "Bir işin durumunu sorarsa ve proje açıksa kod_durumu kullan. Aracın döndürdüğü durumu esas al. Yayın, birleştirme, hesap ve ödeme işlemi yapamazsın.",
@@ -44,7 +44,7 @@ const workspaceInstructions = [
   "Ekrana bir 3D bildirim geldiğinde veya ekranda bir sunum/mail açıkken, kullanıcının sesli yönlendirmesiyle aynı öğe üzerinden devam et (yanıt yaz, hatırlat, not al, sonraki slayta geç veya sahneyi güncelle)."
 ].join("\n");
 const baseTextInstructions = [
-  "Sen Dot, Gitmapp çalışma asistanısın. Kısa ve doğal Türkçe yaz.",
+  "Sen Oti, Gitmapp çalışma asistanısın. Kısa ve doğal Türkçe yaz.",
   "Yanıtını yalnız bir JSON nesnesi olarak ver: {\"reply\":\"yanıt\",\"proposal\":null}.",
   "Son kullanıcı mesajında açıkça üretim ya da değişiklik isteniyorsa ve bir proje veya Stüdyo oturumu açıksa proposal alanına {\"kind\":\"work\",\"text\":\"görev özeti\"} koy.",
   "Son kullanıcı mesajında açıkça hatırlatma isteniyorsa ve tarih ile saat kesinleştiyse proposal alanına {\"kind\":\"reminder\",\"title\":\"hatırlatma\",\"at\":\"saat farkı içeren ISO 8601 tarih\"} koy. Belirsiz saat için soru sor.",
@@ -334,7 +334,7 @@ function voiceFailure(status, raw) {
     ({ message, retry, code, errorCode, retryable, retryAfter: retryable ? 30 : 0 });
   if (status === 401) return fail("OpenAI kayıtlı ses anahtarını reddetti. Yönetim → Yapay Zekâ veya Hesabım → API anahtarlarım bölümündeki OpenAI bağlantısını kontrol et.", "key", 502, "voice_provider_auth", false);
   if ([400, 403, 404].includes(status) && (["model_not_found", "model_not_available", "unsupported_model"].includes(error?.code) || ["model", "session.model"].includes(error?.param))) {
-    return fail("OpenAI projesinde Dot’un Realtime ses modellerine erişim yok. OpenAI Platform’da projenin model erişimini kontrol et.", "model", 502, "voice_provider_model", false);
+    return fail("OpenAI projesinde Oti’nin Realtime ses modellerine erişim yok. OpenAI Platform’da projenin model erişimini kontrol et.", "model", 502, "voice_provider_model", false);
   }
   if (status === 403) return fail("OpenAI projesi Realtime oturumu açmaya izin vermiyor. Anahtarın Realtime yetkisini kontrol et.", "key", 502, "voice_provider_auth", false);
   if (status === 429 && [error?.code, error?.type].includes("insufficient_quota")) {
@@ -342,8 +342,8 @@ function voiceFailure(status, raw) {
   }
   if (status === 429) return fail("OpenAI ses isteği sınırına ulaşıldı. Biraz sonra tekrar dene.", null, 429, "voice_provider_rate_limited");
   if ([400, 422].includes(status)) {
-    const reference = error?.param === "sdp" ? "Tarayıcının ses bağlantısını" : "Dot’un ses oturumu ayarlarını";
-    return fail("OpenAI " + reference + " kabul etmedi. Tarayıcı sesiyle devam edebilirsin.", null, 502, "voice_provider_request", false);
+    const reference = error?.param === "sdp" ? "Tarayıcının ses bağlantısını" : "Oti’nin ses oturumu ayarlarını";
+    return fail("OpenAI " + reference + " kabul etmedi. Yazarak devam edebilirsin.", null, 502, "voice_provider_request", false);
   }
   return fail("OpenAI ses hizmeti şu an yanıt veremiyor. Biraz sonra tekrar dene.");
 }
@@ -625,9 +625,9 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
     const persona = adminRoute ? "git" : "dot";
     const resolveEngine = user => adminRoute
       ? (typeof adminEngine === "function" ? adminEngine(user) : { persona: "git", provider: "gemini", model: "gemini-2.5-pro", label: "Gemini" })
-      : { persona: "dot", provider: "gitmapp", label: "Dot" };
+      : { persona: "dot", provider: "openai", label: "Oti" };
     const wrap = fn => ctx => {
-      if (requireUserAuth) need(ctx.user, 401, "Dot’u kullanmak için giriş yapman gerekiyor.");
+      if (requireUserAuth) need(ctx.user, 401, "Oti’yi kullanmak için giriş yapman gerekiyor.");
       return fn(ctx);
     };
 
@@ -641,7 +641,7 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
       return {
         persona,
         engine: resolveEngine(user),
-        voiceEngine: hasGeminiLive ? "gemini-4-live" : (hasOpenaiVoice ? "openai-realtime" : "browser"),
+        voiceEngine: hasOpenaiVoice ? "openai-realtime" : (hasGeminiLive ? "gemini-4-live" : null),
         messages: messages(user.id, pid),
         work: workView(user.id, project),
         voice: hasOpenaiVoice || hasGeminiLive,
