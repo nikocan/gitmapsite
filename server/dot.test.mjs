@@ -325,7 +325,7 @@ test("Dot mevcut OpenAI bağlantılarını kullanır ve anahtarları hesap sın�
         model: "gpt-4.1-mini", choices: [{ message: { content: "Mevcut bağlantı: " + source }, finish_reason: "stop" }]
       }));
       if (url.pathname.endsWith("/realtime/calls")) {
-        return Promise.resolve(new Response("v=0\\r\\nm=audio " + source + " UDP/TLS/RTP/SAVPF 111", { status: 201 }));
+        return Promise.resolve(new Response("v=0\\r\\nm=audio " + source + " UDP/TLS/RTP/SAVPF 111", { status: 201, headers: {location:"/v1/realtime/calls/rtc_"+crypto.randomUUID()} }));
       }
       return Promise.resolve(new Response(null, { status: 404 }));
     };
@@ -360,12 +360,18 @@ test("Dot mevcut OpenAI bağlantılarını kullanır ve anahtarları hesap sın�
   assert.equal((await state.json()).voice, false);
   const token = loggedIn.token;
   const callDot = (route, body) => api("admin/dot/" + route, { method: "POST", token, body });
-  const voice = (provider = "gitmapp") => callDot("voice", { sdp: "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111", provider });
+  const voice = (provider = "gitmapp") => callDot("voice", { voiceRate:6, sdp: "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111", provider });
   const setPlatform = (name, value) => api("admin/ai", { method: "PUT", token, body: { name, value } });
   const assertSource = async (number, provider = "gitmapp") => {
     const response = await voice(provider);
     assert.equal(response.status, 200);
-    assert.match((await response.json()).sdp, new RegExp("m=audio " + number + " "));
+    const result=await response.json();
+    assert.match(result.sdp, new RegExp("m=audio " + number + " "));
+    if (provider==="openai") return assert.equal(result.billing,undefined);
+    const id=result.billing.id;
+    assert.equal((await (await callDot("voice/meter",{id})).json()).spent,6);
+    assert.equal((await (await callDot("voice/meter",{id})).json()).spent,0);
+    assert.equal((await callDot("voice/meter",{id,end:true})).status,200);
   };
   assert.equal((await voice()).status, 503);
   assert.equal((await api("keys/openai", { method: "PUT", token: member.token,
@@ -384,6 +390,8 @@ test("Dot mevcut OpenAI bağlantılarını kullanır ve anahtarları hesap sın�
   assert.equal((await setPlatform("AI_BASE", "https://api.openai.com/v1")).status, 400);
   await assertSource(4301, "openai");
   assert.equal((await setPlatform("OPENAI_API_KEY", "platform-openai-fixture")).status, 200);
+  assert.equal((await voice()).status,402);
+  assert.equal((await api("admin/credits",{method:"POST",token,body:{email:admin.email,amount:6}})).status,200);
   await assertSource(4303);
   await assertSource(4301, "openai");
 

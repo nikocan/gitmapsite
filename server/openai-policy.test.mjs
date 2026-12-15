@@ -208,7 +208,7 @@ test("Gopilot policy is admin-only, rejects unavailable models and overrides sta
 });
 
 test("Neon plans and writes a new project on one account for one build charge",async t=>{
- const f=await fixture(t);
+ const f=await fixture(t,{SIGNUP_CREDITS:"30"});
  const policy={strategy:"neon",chat:MINI,plan:FULL,site:MINI,app:MINI,game:FULL,review:FULL};
  assert.equal((await f.request("PUT","admin/gopilot",policy,f.admin.token)).status,200);
  const token=f.member.token;
@@ -225,5 +225,33 @@ test("Neon plans and writes a new project on one account for one build charge",a
  const calls=f.seen.filter(call=>call.body);
  assert.deepEqual(calls.map(call=>call.body.model),[FULL,MINI]);
  assert.ok(calls.every(call=>call.auth==="Bearer "+PLATFORM));
- assert.equal((await f.request("GET","billing",null,token)).balance,before-1);
+ assert.equal((await f.request("GET","billing",null,token)).balance,before-16);
+});
+
+test("Gopilot fiyat önizlemesi, tek kesinti, yönetici tarifesi ve kişisel hesap",async t=>{
+ const f=await fixture(t,{SIGNUP_CREDITS:"80"});
+ const token=f.member.token, post=(path,body)=>f.request("POST",path,body,token);
+ const balance=async()=>(await f.request("GET","billing",null,token)).balance;
+ const build=async(kind,rateQuote)=>{
+   const prompt={site:"Web sitesi",app:"Takvim uygulaması",game:"Oyun"}[kind];
+   const quote=await post("ai/generate/quote",{prompt,kind});
+   assert.equal(quote.kind,kind); assert.equal(quote.credits,rateQuote);
+   const stream=await f.rawRequest("POST","ai/generate",{kind,prompt,rateQuote,stream:true,job:true},token);
+   const frames=(await stream.text()).split("\n").filter(l=>l.startsWith("data: ")).map(l=>JSON.parse(l.slice(6)));
+   assert.equal(frames.at(-1)?.spent,rateQuote,JSON.stringify(frames.at(-1)).slice(0,180));
+ };
+ assert.equal((await post("ai/generate",{prompt:"Web sitesi",kind:"site",rateQuote:1})).status,409);
+ assert.equal((await post("ai/copilot",question)).spent,0);
+ await build("site",5);await build("app",16);await build("game",41);
+ assert.equal(await balance(),18);
+ assert.equal((await post("ai/generate",{prompt:"Oyun",kind:"game",credits:0})).status,402);
+ const previousRates=(await f.request("GET","billing")).rates;
+ const rates={...previousRates,chat:2,site:7};
+ assert.equal((await f.request("POST","admin/billing/settings",{rates,previousRates},f.admin.token)).status,200);
+ await build("site",7);
+ assert.equal((await post("ai/copilot",question)).spent,2);
+ assert.equal(await balance(),9);
+ assert.equal((await f.request("PUT","keys/openai",{key:OWN},token)).status,200);
+ assert.equal((await post("ai/copilot",{...question,provider:"openai"})).spent,0);
+ assert.equal(await balance(),9);
 });

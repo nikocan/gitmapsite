@@ -155,7 +155,7 @@
 <script src="spectrum/night-stage.js?v=8.4.0"></script>
 <script src="spectrum/dot-bridge.js?v=9.0.0"></script>
 <script src="spectrum/dot-guardian.js?v=9.0.3"></script>
-<script src="spectrum/dot.js?v=9.2.1"></script>
+<script src="spectrum/dot.js?v=9.2.2"></script>
 <script src="spectrum/field-sales.js?v=9.0.3"></script>
 <script src="spectrum/agent-mobile-3d.js?v=9.0.0"></script>
 <script src="spectrum/agent-cloud-mobile.js?v=7.11.0"></script>
@@ -255,8 +255,9 @@ const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:pro
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.2.1";
+const VERSION="9.2.2";
 const CHANGELOG=[
+ {v:"9.2.2",date:"2026-12-16",items:["Gopilot üretimden önce işlem türünü, kredi tutarını ve bakiyeni gösterir.","Yönetim merkezinde Ödemeler bölümünden paket fiyatlarını ve altı işlem bedelini değiştirebilirsin.","Oti ile sesli görüşmede ücret bağlantı açıldığında başlar. Kişisel API anahtarında Gitmapp kredisi kullanılmaz."]},
  {v:"9.2.1",date:"2026-12-16",items:["Oti, Gopilot ve Persona aynı çalışma alanında birlikte çalışır. Mobil seslendirme uzun yanıtları seçili hesabı koruyarak sırayla okur."]},
  {v:"9.2.0",date:"2026-12-16",items:["Oti’de konuşurken son çalışmalarına, notlarına ve postana yan menüden ulaşabilirsin.","Sohbette işlem adımlarını ve web kaynaklarını izle. Stüdyo’da açılan projeyi önizleyebilir, devam eden yanıtı durdurabilirsin.","Görsel üretmek için + menüsünü kullan. Yazı alanı odaklandığında genişler. Mikrofon çalışmazsa aynı sohbette yazmaya devam edebilirsin."]},
  {v:"9.1.0",date:"2026-12-16",items:["Gitmapp Persona ile kendi asistanını altı günlük yaşam örneğinden özelleştir. İstersen şablonunu Keşfet’te paylaş.","Gitmapp Voice ile görüşmeye sesli karşılama ekledik. Oynatma engellenirse Sesi aç’a dokun. Telefonunda yazılı yanıtları da dinleyebilirsin.","Gitmapp Connect’te bağlantılarını ve izinlerini yönet."]},
@@ -1720,9 +1721,9 @@ function deployProfile(repo,pkg){
 <script src="spectrum/seven-workspace.js?v=9.2.1"></script>
 <script src="spectrum/seven-tools.js?v=9.2.1"></script>
 <script src="spectrum/studio-delivery.js?v=8.16.0"></script>
-<script src="spectrum/seven-studio.js?v=9.2.1"></script>
+<script src="spectrum/seven-studio.js?v=9.2.2"></script>
 <script src="spectrum/seven-catalog.js?v=9.2.1"></script>
-<script src="spectrum/seven-pages.js?v=9.2.1"></script>
+<script src="spectrum/seven-pages.js?v=9.2.2"></script>
 <script>
 function App(){
  useEffect(()=>watchClipboard(interactionPulse,".prompt-editor,.home-reference-composer,.cp-m,.cp-u,.studio-message,.studio-code-view"),[]);

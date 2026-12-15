@@ -1,14 +1,15 @@
 // OpenAI Image API only. Account credentials never leave the server.
 // https://developers.openai.com/api/reference/resources/images/methods/generate
 import { createHash, randomUUID } from "node:crypto";
+import { DEFAULT_RATES } from "./gopilot-pricing.mjs";
 import { openAIKey } from "./studio-gpt.mjs";
 
 const OPENAI_API = "https://api.openai.com/v1";
 export const OPENAI_IMAGE_MODELS = Object.freeze([
-  { id: "gpt-image-2.6-flare", alias: "image-fast", label: "Hızlı görsel", description: "OpenAI ile görsel üret ve düzenle", credits: 2, capabilities: { transparent: true, svgLayering: true, upscale: true, maxResolution: "4K" } },
-  { id: "gpt-image-2.6-sunburst", alias: "image-detail", label: "Ayrıntılı görsel", description: "Ayrıntılı kompozisyon ve görsel düzenleme", credits: 3, capabilities: { transparent: true, svgLayering: true, upscale: true, maxResolution: "4K" } },
-  { id: "gpt-image-2.5-flare", alias: "image-fast-2.5", label: "Hızlı görsel 2.5", description: "OpenAI görsel üretimi", credits: 2, capabilities: { transparent: true, svgLayering: false, upscale: true, maxResolution: "2K" } },
-  { id: "gpt-image-2.5-sunburst", alias: "image-detail-2.5", label: "Ayrıntılı görsel 2.5", description: "OpenAI görsel düzenleme", credits: 3, capabilities: { transparent: true, svgLayering: false, upscale: true, maxResolution: "2K" } }
+  { id: "gpt-image-2.6-flare", alias: "image-fast", label: "Hızlı görsel", description: "OpenAI ile görsel üret ve düzenle", credits: DEFAULT_RATES.image, capabilities: { transparent: true, svgLayering: true, upscale: true, maxResolution: "4K" } },
+  { id: "gpt-image-2.6-sunburst", alias: "image-detail", label: "Ayrıntılı görsel", description: "Ayrıntılı kompozisyon ve görsel düzenleme", credits: DEFAULT_RATES.image, capabilities: { transparent: true, svgLayering: true, upscale: true, maxResolution: "4K" } },
+  { id: "gpt-image-2.5-flare", alias: "image-fast-2.5", label: "Hızlı görsel 2.5", description: "OpenAI görsel üretimi", credits: DEFAULT_RATES.image, capabilities: { transparent: true, svgLayering: false, upscale: true, maxResolution: "2K" } },
+  { id: "gpt-image-2.5-sunburst", alias: "image-detail-2.5", label: "Ayrıntılı görsel 2.5", description: "OpenAI görsel düzenleme", credits: DEFAULT_RATES.image, capabilities: { transparent: true, svgLayering: false, upscale: true, maxResolution: "2K" } }
 ]);
 export const OPENAI_IMAGE_ASPECTS = Object.freeze(["1:1", "16:9", "9:16", "4:3", "3:4", "3:2", "2:3"]);
 export const OPENAI_IMAGE_RESOLUTIONS = Object.freeze(["1K", "2K", "4K"]);
@@ -111,7 +112,7 @@ export function extractOpenAIImages(json, format = "png") {
   }
   return { images, layers };
 }
-export function registerOpenAIImageRoutes({ route, need, str, q, decKey, getPlatformKey, useAi, fetchImpl = fetch, getModels }) {
+export function registerOpenAIImageRoutes({ route, need, str, q, decKey, getPlatformKey, useAi, fetchImpl = fetch, getModels, imageRate = () => DEFAULT_RATES.image }) {
   q("CREATE TABLE IF NOT EXISTS generated_media(id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,mime_type TEXT NOT NULL,body BLOB NOT NULL,model TEXT,created TEXT DEFAULT (datetime('now')))").run();
   const catalogueCache = new Map(), activeUsers = new Set();
   const ownedAsset = (user, id) => {
@@ -167,7 +168,7 @@ export function registerOpenAIImageRoutes({ route, need, str, q, decKey, getPlat
     let models = [], error = null;
     if (credentials) try { models = await catalogue(credentials); } catch (err) { error = err.message; }
     return { provider: "openai", available: models.length > 0, configured: !!credentials, source: credentials?.source || null,
-      models, aspects: OPENAI_IMAGE_ASPECTS, styles: Object.keys(OPENAI_STYLE_PRESETS),
+      models: models.map(m => ({...m,credits: credentials.source === "platform" ? imageRate() : 0})), aspects: OPENAI_IMAGE_ASPECTS, styles: Object.keys(OPENAI_STYLE_PRESETS),
       resolutions: models.some(model => model.capabilities.maxResolution === "4K") ? OPENAI_IMAGE_RESOLUTIONS : ["1K", "2K"],
       tasks: models.some(model => model.capabilities.svgLayering) ? OPENAI_IMAGE_TASKS : ["GENERATE", "UPSCALE"],
       backgrounds: OPENAI_IMAGE_BACKGROUNDS, defaultSpatialModel: models[0]?.id || null,
@@ -190,7 +191,8 @@ export function registerOpenAIImageRoutes({ route, need, str, q, decKey, getPlat
       need(model, 412, "İstenen OpenAI görsel modeli bu hesapta kullanılamıyor. Kullanılabilir modellerden birini seç.");
       need(task !== "SVG_LAYERING" || model.capabilities.svgLayering, 400, "SVG oluşturmak için erişimi olan bir GPT Image 2.6 modeli seç.");
       need(resolution !== "4K" || model.capabilities.maxResolution === "4K", 400, "4K çıktı için erişimi olan bir GPT Image 2.6 modeli seç.");
-      const credits = credentials.source === "platform" ? (resolution === "4K" ? Math.max(4, model.credits) : model.credits) : 0;
+      const credits = credentials.source === "platform" ? imageRate() : 0;
+      if (body.rateQuote != null) need(body.rateQuote === credits,409,"Görsel bedeli değişti. Tarifeyi yenile.");
       if (credits) { const balance = Number(q("SELECT credits FROM users WHERE id=?").get(user.id)?.credits || 0); need(balance >= credits, 402, `Görsel için ${credits} kredi gerekiyor; hesabında ${balance} kredi var.`); }
       useAi?.((credentials.source === "byok" ? "k:" : "u:") + user.id, credentials.source === "byok" ? 500 : 300, false);
       const payload = buildOpenAIImagePayload({ ...body, prompt, model, task, resolution });

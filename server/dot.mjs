@@ -337,7 +337,7 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
   allowLocal = false, clock = Date.now, fetchImpl = fetch, interval = 10000,
   capabilities = null, onReminderDue = null, getInventorySummary = null, onSlaSweep = null, slaInterval = 15 * 60 * 1000,
   getFleetAgentSummary = null, listFleetAgents = null,
-  userPrefix = "", ownApp = null, ghApi = null, ttsAvailable = null }) {
+  meter, chatPrice = () => 0, billChat, userPrefix = "", ownApp = null, ghApi = null, ttsAvailable = null }) {
   const q = sql => db.prepare(sql);
   const safeAll = (sql, ...args) => { try { return q(sql).all(...args); } catch { return []; } };
   const safeGet = (sql, ...args) => { try { return q(sql).get(...args); } catch { return null; } };
@@ -662,6 +662,7 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
       return {
         persona,
         engine: resolveEngine(user),
+        voiceRate: provider==="gitmapp" ? meter?.rate() : 0,
         voiceEngine: hasOpenaiVoice ? "openai-realtime" : null,
         voiceAccount: provider, threadId: pid, conversation: url.searchParams.get("conversation") || "",
         messages: messages(user.id, pid),
@@ -776,6 +777,7 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
           adminMode: adminRoute,
           workspaceMode
         }) + (allowWorkspace ? "\n" + workspaceTextInstructions : "");
+        const price = chatPrice(user, provider);
         const { raw: result, failoverNote } = await runDotChatWithFailover({
           user,
           messages: [{ role: "system", content: systemPrompt }, ...history, { role: "user", content: text }],
@@ -803,6 +805,10 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
           ...(answer.branchAction ? { branchAction: answer.branchAction } : {})
         };
         return tx(() => {
+          if (price && answer.text.trim()) {
+            extra.credits = billChat(user,price);
+            extra.spent = price;
+          }
           const message = putMessage(user.id, pid, replyId, "assistant", "text", answer.text.slice(0, 4000));
           q("UPDATE dot_messages SET proposal=?, meta=? WHERE user_id=? AND project_id=? AND id=?")
             .run(proposal ? JSON.stringify(proposal) : null, JSON.stringify(extra), user.id, pid, replyId);
@@ -846,9 +852,12 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
       return verifyLiveUrl(targetUrl, { fetchImpl, allowLocal });
     }));
 
+    if (meter) route("POST", basePrefix + "/voice/meter", wrap(({user,body})=>meter.tick(user,body)));
     route("POST", basePrefix + "/voice", wrap(async ({ user, body, res }) => {
       const provider = voiceAccount(body.provider);
       const credentials = keys(user, provider);
+      const paid = provider === "gitmapp" && meter && credentials.length && meter.rate()>0;
+      const unit = paid ? meter.prepare(user,body.voiceRate) : 0;
       const project = projectFor(body.project, false, user);
       const now = clock();
       const allowWorkspace = adminRoute && !requireUserAuth && !!(capabilities?.workspace || capabilities?.mail);
@@ -903,7 +912,8 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
       session.audio.output.voice = openAIRealtimeVoice(body.voice || session.audio.output.voice);
       try {
         const result = await voiceQuota.run({ userId: user.id, body, provider: "openai-realtime", route: basePrefix + "/voice", res }, signal =>
-          createOpenAIRealtimeCall({ apiKeys: credentials, sdp: body.sdp, model: model(), session, userId: user.id, fetchImpl, signal }));
+          createOpenAIRealtimeCall({ apiKeys: credentials, sdp: body.sdp, model: model(), session, userId: user.id, fetchImpl, signal,
+            onCall: paid ? (model,location)=>meter.register(user,unit,model,location) : undefined }));
         res?.setHeader("Cache-Control", "no-store");
         return { ...result, voiceAccount: provider, threadId: pid, conversation: body.conversation || "", history: messages(user.id, pid).slice(-20) };
       } catch (error) {

@@ -42,7 +42,7 @@ function upstreamFailure(response, raw) {
 // Server-side multipart SDP exchange. The browser never receives an API key.
 // The caller chooses the billing account; a failed key never switches accounts.
 export async function createOpenAIRealtimeCall({ apiKeys = [], sdp, model, session = null, instructions, tools, voice,
-  userId = "", fetchImpl = fetch, signal } = {}) {
+  userId = "", fetchImpl = fetch, signal, onCall } = {}) {
   if (typeof sdp !== "string" || sdp.length >= 64000 || !/^v=0\r?\n/.test(sdp) || !/\nm=audio /.test(sdp)) throw failure("Ses bağlantısı geçersiz.", 400, "voice_invalid_sdp");
   const key = openAIKey(apiKeys[0]);
   if (!key) throw failure("Ses için Realtime erişimi olan bir OpenAI hesabı bağla.", 503, "voice_provider_unavailable");
@@ -64,7 +64,8 @@ export async function createOpenAIRealtimeCall({ apiKeys = [], sdp, model, sessi
     }
     if (response.ok) {
       if (answer.length >= 64000 || !/^v=0\r?\n/.test(answer) || !/\nm=audio /.test(answer)) throw failure("OpenAI geçerli bir ses bağlantısı döndürmedi.", 502, "voice_provider_invalid_response", true, 30);
-      return { sdp: answer, provider: "openai-realtime", model: selectedModel };
+      const billing = onCall?.(selectedModel,response.headers?.get?.("location"));
+      return { sdp: answer, provider: "openai-realtime", model: selectedModel, ...(billing ? {billing} : {}) };
     }
     error = upstreamFailure(response, answer);
     if (error.retry !== "model") throw error;

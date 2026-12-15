@@ -1354,7 +1354,11 @@ const prettyModel=id=>{
  m=s.match(/^gpt-(\d+(?:\.\d+)?)(?:-(.+))?$/i);if(m)return "GPT-"+m[1]+(m[2]?" "+m[2].split("-").map(cap).join(" "):"");
  m=s.match(/^(o\d)(?:-(.+))?$/i);if(m)return m[1]+(m[2]?" "+m[2].split("-").map(cap).join(" "):"");
  return s.split(/[-_]/).map(w=>/^v?\d/.test(w)?w:cap(w)).join(" ")};
-const CREDIT_PACKS=[[100,149],[300,399],[1000,1190]];
+const GOPILOT_UNITS={chat:"Sohbet yanıtı",voice:"Sesli görüşme (dk)",image:"Görsel",site:"Web sitesi",app:"Uygulama",game:"Oyun"};
+function gopilotPrices(rates){
+ if(!rates)return "Güncel fiyatlar için sayfayı yenile.";
+ return Object.entries(GOPILOT_UNITS).map(([k,label])=>label+" "+(rates[k]===0?"ücretsiz":rates[k]+" kredi")).join(" · ");
+}
 
 const AUTO_MODEL_CHOICE=window.GitmappOpenAIWorkspace.AUTO;
 const DEFAULT_MODEL_CHOICE=AUTO_MODEL_CHOICE;
@@ -1406,17 +1410,14 @@ function ModelChoiceButton({choice,catalog,open,disabled=false,compact=false,exp
 }
 function ModelBrowser({models,auth,choice,onChoose,platformOnly=false}){
  const data=models.data, personal=choice.provider==="openai";
- const rates=Object.entries({site:"Web",app:"Uygulama",game:"Oyun"}).flatMap(([kind,label])=>{
-  const price=data?.platform?.find(m=>m.id===data?.auto?.[kind])?.credits;
-  return Number.isFinite(price)?[label+" "+price+" kredi"]:[];
- });
+ const rates=data?.rates;
  const canUsePersonal=!platformOnly&&data?.byok?.some(b=>b.provider==="openai"&&b.connected);
  return html`<div class="gpt-choices gp-summary">
   <p>Sen ne yapmak istediğini anlat. Gopilot işe uygun aracı otomatik seçer.</p>
   ${choice.reason&&html`<p role="status">${choice.reason}</p>`}
   ${!data?html`<p role="status">Bağlantı kontrol ediliyor…</p>`:!personal&&data.error?html`<p role="alert">Gopilot şu an bağlanamıyor. Taslağın korunuyor.</p>
     <button type="button" onClick=${models.reload}>Yeniden dene</button>`:null}
-  ${auth.user&&choice.provider==="gitmapp"&&rates.length>0&&html`<p>Tek üretim için tahmini tutar<br/>${rates.join(" · ")}</p>`}
+  ${auth.user&&choice.provider==="gitmapp"&&rates&&html`<p>İşlem başına kredi<br/>${gopilotPrices(rates)}</p>`}
   ${auth.user&&!personal&&html`<button type="button" class="gpt-wallet" onClick=${()=>dispatchEvent(new Event("gm:buy"))}><span><strong>${auth.user.credits??0} kredi</strong><small>Bakiyeni ve paketleri gör</small></span><${Icon} n="plus" s=${16}/></button>`}
   ${personal&&html`<p>Kullanım kendi API hesabına yazılır. Gitmapp kredisi harcanmaz.</p>`}
   ${(personal||choice.provider==="choose")&&html`<button type="button" onClick=${()=>onChoose(AUTO_MODEL_CHOICE)}>Gitmapp kredisi kullan</button>`}
@@ -1463,7 +1464,7 @@ function ModelBrowser({models,auth,choice,onChoose,platformOnly=false}){
  function OpenAIImageChoice({catalog,model,setModel,disabled=false}){
   const data=catalog.data;
   return html`<div class="ms-image-model"><label>OpenAI görsel modeli<select class="in" aria-label="OpenAI görsel modeli" value=${model} disabled=${disabled||!data?.available} onChange=${e=>setModel(e.target.value)}>
-   <option value="auto">Otomatik</option>${(data?.models||[]).map(item=>html`<option key=${item.id} value=${item.id}>${item.label||item.id}${item.credits!=null?" · "+item.credits+" kredi":""}</option>`)}
+   <option value="auto">Otomatik${data?.models?.[0]?.credits!=null?" · "+data.models[0].credits+" kredi":""}</option>${(data?.models||[]).map(item=>html`<option key=${item.id} value=${item.id}>${item.label||item.id}${item.credits!=null?" · "+item.credits+" kredi":""}</option>`)}
   </select></label>${!data?html`<small role="status">Görsel modelleri yükleniyor…</small>`:!data.available?html`<p class="ms-err" role="alert">${data.error||"Bu hesapta kullanılabilir OpenAI görsel modeli bulunamadı."}<button type="button" class="btn g s" onClick=${catalog.reload}>Yenile</button></p>`:null}</div>`;
  }
 
@@ -2301,7 +2302,7 @@ function GhImport({url,auto,review,close,auth,openAuth,toast,onStudio,models,go}
 }
 
 // ---------- Canlı kredi göstergesi ----------
-const KIND_TR={creator:"Kreatör Stüdyosu",build:"Geliştirme",plan:"Plan",review:"Kontrol",design:"Tasarım önerisi",github:"GitHub dönüşümü",element:"Öğe düzenleme"};
+const KIND_TR={voice:"Sesli görüşme",chat:"Sohbet",image:"Görsel",creator:"Kreatör Stüdyosu",build:"Geliştirme",plan:"Plan",review:"Kontrol",design:"Tasarım önerisi",github:"GitHub dönüşümü",element:"Öğe düzenleme"};
 function CountUp({v}){const [n,setN]=useState(v);const ref=useRef(v);useEffect(()=>{const from=ref.current,to=v;ref.current=v;if(from===to)return;const t0=performance.now();let raf;const step=t=>{const k=Math.min(1,(t-t0)/600);setN(Math.round(from+(to-from)*(1-Math.pow(1-k,3))));if(k<1)raf=requestAnimationFrame(step)};raf=requestAnimationFrame(step);return()=>cancelAnimationFrame(raf)},[v]);return n}
 /* ================= v5.58 — KREDİ VE ÖDEME (Stripe + Havale/EFT) ================= */
 const tlK=k=>((+k||0)/100).toLocaleString("tr-TR",{style:"currency",currency:"TRY",minimumFractionDigits:0,maximumFractionDigits:2});
@@ -2334,11 +2335,12 @@ function BuyCredits({close,toast,focus}){
     ${p.notified?html`<div class="bc-note ok"><${Icon} n="check" s=${15}/> Bildirimin alındı. Ödeme hesaba geçince ${p.credits} kredi yüklenir; genelde iş saatlerinde 1 saat içinde.</div>`:""}
     <div class="bc-acts"><button class="btn g s" disabled=${busy} onClick=${()=>act("cancel")}>Talebi iptal et</button><span style=${{flex:1}}></span>${p.notified?html`<button class="btn s" onClick=${close}>Tamam</button>`:html`<button class="btn s" disabled=${busy} onClick=${()=>act("notify")}><${Icon} n="check" s=${14}/> Ödemeyi yaptım</button>`}</div>`
     :html`<p class="bc-lead">Bu talep ${PAY_ST[p.status][0].toLowerCase()}.</p><button class="btn s" onClick=${()=>setHv(null)}>Paketlere dön</button>`}</div>`}
-  const none=!b.methods.card&&!b.methods.havale;const T=b.tiers||{};
+  const none=!b.methods.card&&!b.methods.havale;
   return html`<div class="bc-packs" role="radiogroup" aria-label="Kredi paketi">${b.packs.map(p=>html`<button type="button" role="radio" aria-checked=${pack===p.id} key=${p.id} class=${"bc-pack"+(pack===p.id?" on":"")} onClick=${()=>setPack(p.id)}>
     ${p.popular&&html`<em class="bc-pop">Önerilen</em>`}<small>${p.label||"Paket"}</small><b>${(p.credits+p.bonus).toLocaleString("tr-TR")}<span> kredi</span></b>${p.bonus?html`<i>+${p.bonus} bonus dahil</i>`:html`<i> </i>`}
     <strong>${tlK(p.price)}</strong><span class="bc-unit">kredi başı ${tlK(p.price/(p.credits+p.bonus))}</span></button>`)}</div>
-   <p class="bc-use"><${Icon} n="zap" s=${13}/> Tek seferlik ödeme. Abonelik veya otomatik yükleme yok. Hızlı üretim ${T.hizli}, dengeli üretim ${T.dengeli} kredi.${P?" Bu paket yaklaşık "+Math.floor((P.credits+P.bonus)/Math.max(1,T.dengeli))+" dengeli üretim eder.":""} Krediler süresizdir.</p>
+   <p class="bc-use">Tek seferlik ödeme. Krediler süresizdir. Abonelik veya otomatik yükleme yok.</p>
+   <p class="bc-use">${gopilotPrices(b.rates)}</p>
    ${none?html`<div class="bc-note">Ödeme henüz açılmadı. Talep oluşturmak ücret veya kredi yüklemesi başlatmaz.</div><div class="bc-acts"><span style=${{flex:1}}></span><button class="btn s" disabled=${!P||busy} onClick=${legacy}>${busy?"Gönderiliyor…":"Talep oluştur"}</button></div>`
    :html`<div class="bc-m" role="radiogroup" aria-label="Ödeme yöntemi">
      <button type="button" role="radio" aria-checked=${method==="card"} class=${method==="card"?"on":""} disabled=${!b.methods.card} onClick=${()=>setMethod("card")}><${Icon} n="card" s=${17}/><span><b>Kart ile öde</b><small>${b.methods.card?"Anında yüklenir · Stripe güvencesi":"Şu an kapalı"}</small></span></button>
@@ -2360,7 +2362,7 @@ function BillingHistory({toast}){
   :html`<div class="adm-table"><table><thead><tr><th>Tarih</th><th>Açıklama</th><th style=${{textAlign:"right"}}>Kredi</th></tr></thead><tbody>${b.log.map((l,i)=>html`<tr key=${i}><td>${trDate(l.created)}</td><td>${creditReason(l.reason)}</td><td class=${"bc-amt "+(l.amount<0?"neg":"pos")}>${l.amount>0?"+":""}${l.amount}</td></tr>`)}</tbody></table></div>`}</div>`;
 }
 const trDate=s=>{try{return new Date(String(s).replace(" ","T")+"Z").toLocaleString("tr-TR",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"})}catch(e){return s}};
-const creditReason=r=>{r=String(r||"");const m=r.match(/^(build|update|plan|review|todos|design|copilot|rehber|proto|convert)[:]?(.*)$/);if(m)return ({build:"Uygulama üretimi",update:"Düzenleme",plan:"Plan",review:"Kontrol",todos:"Ajan listesi",design:"Tasarım",copilot:"Asistan",rehber:"Rehber",proto:"Prototip",convert:"GitHub dönüştürme"}[m[1]]||m[1]);return r};
+const creditReason=r=>{r=String(r||"");const key=r.split(":")[0];if(Object.hasOwn(GOPILOT_UNITS,key))return GOPILOT_UNITS[key];if(key==="openai-image")return "Görsel";const m=r.match(/^(build|update|plan|review|todos|design|copilot|rehber|proto|convert)[:]?(.*)$/);if(m)return ({build:"Uygulama üretimi",update:"Düzenleme",plan:"Plan",review:"Kontrol",todos:"Ajan listesi",design:"Tasarım",copilot:"Asistan",rehber:"Rehber",proto:"Prototip",convert:"GitHub dönüştürme"}[m[1]]||m[1]);return r};
 function AdminBilling({toast}){
  const [st,setSt]=useState(""),[term,setTerm]=useState("");const request=useRemoteData("/api/admin/billing?status="+st+"&q="+encodeURIComponent(term));const d=request.data;
  const [packs,setPacks]=useState(null),[busy,setBusy]=useState("");
@@ -2371,6 +2373,10 @@ function AdminBilling({toast}){
  const saveSettings=e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.currentTarget));const body={};
   for(const k of ["iban","accountName","bank"])if(k in f)body[k]=f[k];
   for(const k of ["signupCredits","refCredits"])if(k in f)body[k]=+f[k];
+  if("rate-chat" in f){
+   body.rates=Object.fromEntries(Object.keys(GOPILOT_UNITS).map(k=>[k,Number(f["rate-"+k])]));
+   body.previousRates=S.rates;
+  }
   if("hizli" in f)body.tiers={hizli:+f.hizli,dengeli:+f.dengeli,guclu:+f.guclu};
   for(const k of ["stripeSecret","stripeWebhook"])if(f[k])body[k]=f[k];
   if(e.currentTarget.dataset.toggles){body.card=!!f.card;body.havale=!!f.havale}
@@ -2384,11 +2390,16 @@ function AdminBilling({toast}){
   <div class="box"><div class="bc-ht"><h3>Ödemeler</h3><div class="seg">${[["","Tümü"],["pending","Bekleyen"],["paid","Ödendi"],["refunded","İade"],["cancelled","İptal"]].map(([k,l])=>html`<button key=${k} class=${st===k?"on":""} onClick=${()=>setSt(k)}>${l}</button>`)}</div><input class="in" aria-label="Ödemelerde ara" placeholder="E-posta ya da kod ara" value=${term} onInput=${e=>setTerm(e.target.value)} style=${{maxWidth:220}}/></div>
    ${d.rows.length?html`<div class="adm-table"><table><thead><tr>${["Kod","Kullanıcı","Kredi","Tutar","Yöntem","Durum","Tarih",""].map(x=>html`<th key=${x}>${x}</th>`)}</tr></thead><tbody>${d.rows.map(p=>html`<tr key=${p.id} class=${p.status==="pending"&&p.notified?"bc-hot":""}><td><code>${p.id}</code>${p.reference&&p.reference!==p.id&&html`<small class="bc-ref">${p.reference}</small>`}</td><td>${p.name||""}<small>${p.email||"silinmiş hesap"}</small></td><td>${p.credits}</td><td>${tlK(p.amount)}</td><td>${p.method==="stripe"?"Kart":"Havale"}</td><td>${payChip(p)}</td><td>${trDate(p.created)}</td>
     <td class="bc-ta">${p.status==="pending"&&p.method==="havale"&&html`<button class="btn s" disabled=${busy===p.id} onClick=${()=>confirm1(p)}>Onayla</button>`}${p.status==="pending"&&p.method==="stripe"&&html`<button class="btn g s" disabled=${busy===p.id} onClick=${()=>call(p.id,()=>api("POST","/api/admin/billing/payments/"+p.id+"/verify"),"Stripe'tan kontrol edildi")}>Doğrula</button>`}${p.status==="pending"&&html`<button class="btn g s" disabled=${busy===p.id} onClick=${()=>call(p.id,()=>api("POST","/api/admin/billing/payments/"+p.id+"/cancel"),"İptal edildi")}>İptal</button>`}${p.status==="paid"&&html`<button class="btn g s" disabled=${busy===p.id} onClick=${()=>refund(p)}>İade</button>`}</td></tr>`)}</tbody></table></div>`:html`<p>Kayıt yok.</p>`}</div>
-  <div class="box"><h3>Kredi paketleri</h3><p>Fiyatlar TL; bonus kredi pakete eklenir. Kaldırılan paket eski ödemeler için gizlenir, silinmez.</p>
+  <div class="box"><h3>Kredi paketleri</h3><p>Fiyatlar TL cinsindedir. Bonus kredi pakete eklenir. Kaldırılan paket eski ödemeler için gizlenir, silinmez.</p>
    ${packs&&html`<div class="bc-pe">${packs.map((p,i)=>html`<div class="bc-pr" key=${i}><label>Ad<input class="in" value=${p.label} onInput=${e=>setP(i,"label",e.target.value)}/></label><label>Kredi<input class="in" type="number" min="1" value=${p.credits} onInput=${e=>setP(i,"credits",e.target.value)}/></label><label>Bonus<input class="in" type="number" min="0" value=${p.bonus} onInput=${e=>setP(i,"bonus",e.target.value)}/></label><label>Fiyat (₺)<input class="in" type="number" min="10" step="0.01" value=${p.price} onInput=${e=>setP(i,"price",e.target.value)}/></label><label class="bc-ck"><input type="checkbox" checked=${!!p.popular} onChange=${e=>setP(i,"popular",e.target.checked)}/> Öne çıkar</label><button class="ib" title="Kaldır" disabled=${packs.length<2} onClick=${()=>setPacks(ps=>ps.filter((_,j)=>j!==i))}><${Icon} n="trash" s=${15}/></button></div>`)}</div>
    <div class="bc-acts"><button class="btn g s" disabled=${packs.length>=8} onClick=${()=>setPacks(ps=>[...ps,{label:"",credits:500,bonus:0,price:599,popular:false}])}><${Icon} n="plus" s=${14}/> Paket ekle</button><span style=${{flex:1}}></span><button class="btn s" disabled=${busy==="p"} onClick=${()=>call("p",()=>api("POST","/api/admin/billing/packs",{packs}).then(j=>setPacks(j.packs.filter(p=>p.active).map(p=>({...p,price:p.price/100})))),"Paketler kaydedildi")}>Paketleri kaydet</button></div>`}</div>
   <div class="bc-cols">
-   <form class="box" onSubmit=${saveSettings}><h3>Kredi kuralları</h3><p>İşlem başına düşen kredi model sınıfına göre. Plan işlemleri bunun üçte biri.</p>
+   <form class="box" onSubmit=${saveSettings}><h3>Gopilot işlem kredileri</h3>
+    <p>0 yazarsan işlem ücretsiz olur. Stüdyo planı üretime dahildir. Sesli görüşmede başlayan her dakika ücretlendirilir. Kişisel API bakiyesi ayrıdır.</p>
+    <div class="bc-grid" style=${{gridTemplateColumns:"repeat(auto-fit,minmax(min(155px,100%),1fr))"}}>
+     ${Object.entries(GOPILOT_UNITS).map(([k,label])=>html`<label key=${k}>${label}<input class="in" required type="number" inputMode="numeric" min="0" max="100000" step="1" name=${"rate-"+k} defaultValue=${S.rates[k]}/></label>`)}
+    </div><button class="btn s" disabled=${!!busy}>İşlem kredilerini kaydet</button></form>
+   <form class="box" onSubmit=${saveSettings}><h3>Yeni üyeler ve diğer işlemler</h3><p>Model sınıfları yalnız ayrı plan, inceleme ve diğer araçlar için kullanılır.</p>
     <div class="bc-grid"><label>Hoş geldin kredisi<input class="in" name="signupCredits" type="number" min="0" defaultValue=${S.signupCredits}/></label><label>Davet bonusu<input class="in" name="refCredits" type="number" min="0" defaultValue=${S.refCredits}/></label>
     <label>Hızlı model<input class="in" name="hizli" type="number" min="0" defaultValue=${S.tiers.hizli}/></label><label>Dengeli model<input class="in" name="dengeli" type="number" min="0" defaultValue=${S.tiers.dengeli}/></label><label>Güçlü model<input class="in" name="guclu" type="number" min="0" defaultValue=${S.tiers.guclu}/></label></div><button class="btn s" disabled=${busy==="s"}>Kaydet</button></form>
    <form class="box" onSubmit=${saveSettings}><h3>Havale / EFT</h3><p>Kullanıcı bu hesaba ödeme koda göre yapar; sen yukarıdan onaylarsın.</p>

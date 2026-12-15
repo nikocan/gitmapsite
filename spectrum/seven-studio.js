@@ -1000,7 +1000,18 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   const jobId=auth.user?Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,"0")).join(""):null;if(jobId&&!busy)jobRef.current=jobId;
   const legacyRetry=task?undefined:{kind,text:kind==="review"||body.plan?"":String(body.prompt||""),shown:userText||""};
   const commitSpec=auth.user&&st.appId&&gcx?.head&&gcx.name?{appId:st.appId,source:gcx.source,repo:gcx.repo||null,branch:gcx.name,head:gcx.head,message:String(kind==="review"?"Kontrol et ve düzelt":body.prompt||userText||"Stüdyo değişikliği").replace(/\s+/g," ").trim().slice(0,72)}:null;
-  return runActivity(mode,userText,(signal,onDelta,onPhase)=>apiJobStream(path,auth.user?{...body,job:true,jobId,...(commitSpec?{commit:commitSpec}:{})}:body,onDelta,signal,onPhase),onDone,{
+  return runActivity(mode,userText,async(signal,onDelta,onPhase)=>{
+   if(auth.user&&path==="/api/ai/generate"&&(!body.provider||body.provider==="gitmapp")){
+    const {prompt,plan,kind,kindAuto,settings}=body;
+    const quote=await api("POST",path+"/quote",{prompt,plan,kind,kindAuto,settings,existing:!!body.html,projectContext:{goal:body.projectContext?.goal}},signal);
+    signal.throwIfAborted();
+    const label={site:"Web sitesi",app:"Uygulama",game:"Oyun"}[quote.kind];
+    if(quote.balance<quote.credits)throw Object.assign(new Error(label+" için "+quote.credits+" kredi gerekiyor. Bakiyen "+quote.balance+" kredi."),{status:402});
+    if(quote.credits&&!window.confirm(label+" üretimi için "+quote.credits+" kredi kullanılacak. Bakiyen "+quote.balance+" kredi. Devam edilsin mi?"))throw new DOMException("İptal","AbortError");
+    body={...body,rateQuote:quote.credits};
+   }
+   return apiJobStream(path,auth.user?{...body,job:true,jobId,...(commitSpec?{commit:commitSpec}:{})}:body,onDelta,signal,onPhase);
+  },onDone,{
    imgs:im.thumbs,images:im.send?.length||0,retry,legacyRetry,task,agentStep,job:jobId,commitMessage:commitSpec?.message,gitTarget:gcx,req:{text:String(body.prompt||userText||""),plan:body.plan,size:body.html?(new Blob([body.html]).size/1024).toFixed(1):0,design:body.design?.name||""},
    finalEvent:result=>result.html===body.html?"unchanged":"preview"
   });
@@ -1051,7 +1062,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   if(it.k==="ask"){if(!API_ON){toast("Soruyu göndermek için sunucuya bağlanmayı bekle.");return}updateDraft("");return askStudio(text,images())}
   if(it.k==="chat"&&!atts.length&&!activeFlow.length){updateDraft("");setSt(s=>({...s,msgs:[...s.msgs,{role:"user",content:text},{role:"assistant",anim:true,content:chatReply(text,!!st.html)}]}));return}
   if(!API_ON)return fromQueue?false:waitForStudioConnection(text,mode,target);
-  if(auth.user&&prefs.provider==="gitmapp"&&auth.user.credits===0){
+  if(auth.user&&prefs.provider==="gitmapp"&&auth.user.credits===0&&!Object.values(md.rates||{}).includes(0)){
    dispatchEvent(new Event("gm:buy"));return false;
   }
   if(!fromQueue&&!escOk.current&&!prefs.autoModel&&prefs.provider==="gitmapp"&&weakModel(curModel,curInfo)&&(!st.html||prefs.mode==="ajan"||text.length>140)){const best=pickModel(primaryModels,"guclu");if(best&&best.id!==curModel){setEsc({text,best:best.id,credits:best.credits});return {ok:true,status:"waiting_approval",message:"Model seçimi Stüdyo'da onayını bekliyor. Üretim henüz başlamadı."}}}
