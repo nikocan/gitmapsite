@@ -594,7 +594,7 @@ function positionComposerPopup(popup,anchor,{preferBelow=false,limit=540,modal=f
  const width=viewport?.width||innerWidth,height=viewport?.height||innerHeight;
  const edge=12,gap=8;
  const above=box.top-y-edge-gap,below=y+height-box.bottom-edge-gap;
- const down=preferBelow?below>=180||below>=above:above<140&&below>above;
+ const down=modal?below>above:preferBelow?below>=180||below>=above:above<140&&below>above;
  const space=down?below:above;
  const centered=modal&&space<180;
  const popupW=popup.offsetWidth||0;
@@ -3178,13 +3178,13 @@ function PromptControls({attachment,model,voiceLabel="Sesle yaz",policy=null,mic
  const canQueue=busy&&dockStop&&queueable&&!disabled;
  const label=showStop?stopLabel:canQueue?"Sıraya ekle":sendLabel;
  const btnDisabled=showStop?false:(busy&&dockStop?!canQueue:disabled);
- const isLiveActive=!!(dotLive&&dotLive.open&&!dotLive.minimized&&(dotLive.ready||dotLive.speechActive||["connecting","ready","listening","speaking"].includes(dotLive.status)));
+ const isLiveActive=!!(dotLive&&dotLive.open&&(dotLive.ready||dotLive.speechActive||["connecting","ready","listening","speaking"].includes(dotLive.status)));
  const openLiveDot=e=>{
   window.GitmappDotAudio?.unlock?.();
   dispatchEvent(new CustomEvent("gm:dot-open",{
    detail:{
     dock:false,
-    autoVoice:true,
+    autoVoice:!isLiveActive,
     liveSideChat:true,
     persona:livePersona||undefined,
     fleetAgentId:liveFleetAgentId||undefined,
@@ -3196,14 +3196,14 @@ function PromptControls({attachment,model,voiceLabel="Sesle yaz",policy=null,mic
   ${attachment}
   ${model&&html`<div class="prompt-model composer-controls" role="group" aria-label="Dil modeli">${model}</div>`}
   ${policy}
-  ${mic&&html`<button type="button" class="composer-mic" aria-pressed=${listening} aria-label=${listening?"Dinlemeyi durdur":voiceLabel} disabled=${micDisabled} onClick=${mic}><${Icon} n="mic" s=${17}/></button>`}
+  ${mic&&html`<button type="button" class="composer-mic" aria-pressed=${listening} aria-label=${listening?"Dinlemeyi durdur":voiceLabel} disabled=${micDisabled||(isLiveActive&&!listening)} title=${isLiveActive?"Oti görüşmesi sırasında dikte kullanılamaz":voiceLabel} onClick=${mic}><${Icon} n="mic" s=${17}/></button>`}
   ${voiceAssistant}
-  ${liveDot&&html`<button type="button" class=${"gm-prompt-live-dot"+(isLiveActive?" is-live":"")} aria-pressed=${isLiveActive} aria-label=${isLiveActive?"Oti sesli sohbeti açık":"Oti sesli sohbetini başlat"} title=${isLiveActive?"Oti ile görüşme açık":"Oti ile konuş"} onClick=${openLiveDot}><span class="gm-prompt-live-dot-core" aria-hidden="true"></span></button>`}
-  <button type=${showStop||onSend?"button":"submit"} class=${["prompt-submit",buttonClass,showStop?"stop":""].filter(Boolean).join(" ")} data-send-state=${showStop?"busy":canQueue?"queue":"ready"}
+  ${liveDot&&(isLiveActive||(!busy&&disabled))&&html`<button type="button" class=${"gm-prompt-live-dot"+(isLiveActive?" is-live":"")} aria-pressed=${isLiveActive} aria-label=${isLiveActive?"Oti sesli sohbeti açık":"Oti sesli sohbetini başlat"} title=${isLiveActive?"Oti ile görüşme açık":"Oti ile konuş"} onClick=${openLiveDot}><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 10v4m4-8v12m4-15v18m4-14v10m4-8v6"/></svg></button>`}
+  ${(!liveDot||busy||!disabled)&&html`<button type=${showStop||onSend?"button":"submit"} class=${["prompt-submit",buttonClass,showStop?"stop":""].filter(Boolean).join(" ")} data-send-state=${showStop?"busy":canQueue?"queue":"ready"}
    disabled=${btnDisabled} aria-label=${label} title=${showStop?label:label+(GS.sendKey==="mod"?" (Ctrl/⌘+Enter)":" (Enter)")} onClick=${showStop?onStop:onSend?()=>onSend():undefined}>
    ${showStop&&html`<span class="prompt-send-ring" aria-hidden="true"></span>`}
    <${Icon} n=${showStop?"stop":"arrowUp"} s=${showStop?12:16} w=${showStop?2:1.9}/>
-  </button>
+  </button>`}
  </div>`;
 }
 function ComposerActions({label,actions,sections,disabled=false,top=false,icon="more",value,group,alignLeft=false}){

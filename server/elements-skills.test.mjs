@@ -50,7 +50,7 @@ test("API: bağlantıdan element kitaplığı ve beceri içe aktarma", async (t)
   const siteBase = "http://127.0.0.1:" + site.address().port;
   const seen = [];
   const ai = http.createServer(async (req, res) => { let b = ""; for await (const c of req) b += c; const json = (o) => { res.writeHead(200, { "Content-Type": "application/json" }); res.end(JSON.stringify(o)); };
-    if (req.url.endsWith("/models")) return json({ data: [{ id: "claude-sonnet-5-5" }] });
+    if (req.url.endsWith("/models")) return json({ data: [{ id: "gpt-5.4" }] });
     const j = JSON.parse(b); seen.push(j); const u = JSON.stringify(j.messages.at(-1).content);
     const out = /figma-only/.test(u) ? { uygun: false, neden: "Yalnızca Figma eklentisi adımları var" } : { uygun: true, name: "Yönetim paneli cilası", who: "Yönetim panelleri", body: "DÜZEN: solda menü, üstte KPI kartları.\nTABLO: sabit başlık, sıralanabilir sütunlar.\nSTİL: 8px boşluk ızgarası, tek vurgu rengi, okunur yoğunluk.", checks: ["<table|tablo", "kpi|özet"] };
     const sys = String(j.messages[0].content?.[0]?.text ?? j.messages[0].content);
@@ -59,7 +59,7 @@ test("API: bağlantıdan element kitaplığı ve beceri içe aktarma", async (t)
   ai.listen(0, "127.0.0.1"); await once(ai, "listening"); t.after(() => ai.close());
 
   const dir = mkdtempSync(join(tmpdir(), "gitmapp-v600-"));
-  const env = { ...process.env, PORT: "0", DB_PATH: join(dir, "db"), SECRET: randomBytes(32).toString("hex"), ADMIN_EMAIL: "y@gitmapp.test", GITHUB_CLIENT_ID: "", GOOGLE_CLIENT_ID: "", ELEMENTS_ALLOW_LOCAL: "1", AI_BASE: "http://127.0.0.1:" + ai.address().port + "/v1", AI_KEY: "k-test-123456789012", AI_MODEL: "claude-sonnet-5-5" };
+  const env = { ...process.env, PORT: "0", DB_PATH: join(dir, "db"), SECRET: randomBytes(32).toString("hex"), ADMIN_EMAIL: "y@gitmapp.test", GITHUB_CLIENT_ID: "", GOOGLE_CLIENT_ID: "", ELEMENTS_ALLOW_LOCAL: "1", AI_BASE: "http://127.0.0.1:" + ai.address().port + "/v1", AI_KEY: "k-test-123456789012", AI_MODEL: "gpt-5.4" };
   const pw = execFileSync(process.execPath, [server, "create-admin"], { env, encoding: "utf8" }).match(/Şifre: (\S+)/)[1];
   const child = spawn(process.execPath, [server], { env, stdio: ["ignore", "pipe", "inherit"] });
   t.after(async () => { if (child.exitCode === null) { const end = once(child, "exit"); child.kill(); await end; } rmSync(dir, { recursive: true, force: true }); });

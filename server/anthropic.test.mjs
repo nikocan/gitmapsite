@@ -54,7 +54,7 @@ async function fakeOpenAI(t) {
   const seen = [];
   const s = http.createServer(async (req, res) => {
     let b = ""; for await (const c of req) b += c; seen.push({ url: req.url, body: b ? JSON.parse(b) : null }); res.writeHead(200, { "Content-Type": "application/json" });
-    if (req.url.endsWith("/models")) return res.end(JSON.stringify({ data: [{ id: "anthropic/claude-sonnet-5.5" }, { id: "anthropic/claude-haiku-5.5" }, { id: "openai/gpt-5.4-mini" }] }));
+    if (req.url.endsWith("/models")) return res.end(JSON.stringify({ data: [{ id: "anthropic/claude-sonnet-5.5" }, { id: "anthropic/claude-haiku-5.5" }, { id: "gpt-5.4-mini" }] }));
     res.end(JSON.stringify({ choices: [{ message: { content: HTML }, finish_reason: "stop" }], usage: { prompt_tokens: 10, completion_tokens: 10, total_tokens: 20 } }));
   });
   s.listen(0, "127.0.0.1"); await once(s, "listening"); t.after(() => s.close());
@@ -80,47 +80,19 @@ async function start(t, env) {
 }
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-test("OpenRouter ana iken Anthropic anahtarı varsa önerilen yapılandırmaya kendiliğinden geçer; Claude doğrudan ve önbellekli çalışır; Kokpit canlı veri ve $ maliyet; geri dönüş", async (t) => {
-  const ant = await fakeAnthropic(t); const or = await fakeOpenAI(t); const rates = await fakeRates(t);
-  const { req, admin, user } = await start(t, { AI_BASE: or.base + "/openrouter.ai/api/v1", AI_KEY: "sk-or-v1-" + "a".repeat(40), ANTHROPIC_API_KEY: "sk-ant-" + "b".repeat(40), ANTHROPIC_BASE: ant.base, RATES_URL: rates, AI_PROFILE_DELAY_MS: "200" });
-  let p; for (let i = 0; i < 40; i++) { p = await req("GET", "admin/ai/profile", null, admin); if (p.applied) break; await wait(100); }
-  assert.equal(p.applied, true, JSON.stringify(p)); assert.equal(p.primary, "Anthropic"); assert.ok(p.backupAt);
-  const ai = await req("GET", "admin/ai", null, admin); const f = Object.fromEntries(ai.fields.map((x) => [x.name, x]));
-  assert.equal(f.AI_MODEL.value, "claude-sonnet-5-5"); assert.equal(f.HELPER_MODEL.value, "claude-haiku-5-5"); assert.match(f.AI_MODELS.value, /opus/);
-  assert.equal(f.OPENROUTER_API_KEY.set, true, "eski OpenRouter anahtarı yedeğe taşınmalı");
-  // Tarayıcıda kalmış eski ad (anthropic/claude-sonnet-5.5) Claude'a eşlenir; istek yerel API'ye, önbellek işaretiyle gider
-  const big = "<!doctype html><html><body>" + "<p>satır</p>".repeat(1500) + "</body></html>";
-  const gen = await req("POST", "ai/generate", { prompt: "Başlığı değiştir", model: "anthropic/claude-sonnet-5.5", html: big }, user);
-  assert.equal(gen.status, 200, JSON.stringify(gen).slice(0, 300));
-  const call = ant.seen.filter((x) => x.url === "/v1/messages").at(-1);
-  assert.equal(call.body.model, "claude-sonnet-5-5"); assert.equal(call.key, "sk-ant-" + "b".repeat(40));
-  assert.ok(call.body.system.some((b) => b.cache_control), "sistem istemi önbellekli"); assert.ok(call.body.messages[0].content.some((b) => b.cache_control && /^Mevcut dosya:/.test(b.text)), "mevcut dosya önbellekli");
-  // Plan yardımcı modelde (Haiku); canlı akışlı iş de çalışır
-  const plan = await req("POST", "ai/plan", { prompt: "Kuaför", model: "claude-sonnet-5-5" }, user); assert.equal(plan.status, 200, plan.error);
-  assert.equal(ant.seen.filter((x) => x.url === "/v1/messages").at(-1).body.model, "claude-haiku-5-5");
-  const streamed = await req("POST", "ai/generate", { prompt: "Kuaför sitesi", model: "claude-sonnet-5-5", stream: true }, user);
-  assert.match(streamed.raw || JSON.stringify(streamed), /Claude/, "canlı akış Anthropic SSE'den çevrilir");
-  assert.equal(ant.seen.filter((x) => x.url === "/v1/messages").at(-1).body.stream, true);
-  await req("POST", "admin/costs/refresh-rates", {}, admin);
-  const gen2 = await req("POST", "ai/generate", { prompt: "Renkleri değiştir", model: "claude-sonnet-5-5", html: big }, user); assert.equal(gen2.status, 200);
-  // Kokpit canlı veri
-  const live = await req("GET", "me/ai-live", null, user);
-  assert.equal(live.routing.primary, "Anthropic"); assert.equal(live.routing.direct, true); assert.equal(live.routing.roles[1].model, "claude-haiku-5-5");
-  assert.ok(live.recent.length >= 3); assert.equal(live.recent[0].cached_t, 8000); assert.equal(live.recent[0].cost, undefined, "müşteri $ maliyeti görmez");
-  const adminLive = await req("GET", "me/ai-live", null, admin); assert.ok(adminLive.spend && adminLive.admin);
-  const reportMonth = new Intl.DateTimeFormat("sv-SE", { year: "numeric", month: "2-digit", timeZone: "Europe/Istanbul" }).format(new Date());
-  const rows = (await req("GET", "admin/costs?month=" + reportMonth, null, admin)).rows;
-  const sonnetRow = rows.find((r) => r.model === "claude-sonnet-5-5" && r.kind === "build");
-  // 200 girdi × $3 + 8000 önbellek × $0.3 + 300 çıktı × $15 (milyon başına) = 0.0075 $
-  assert.ok(sonnetRow && Math.abs(sonnetRow.cost / sonnetRow.calls - 0.0075) < 1e-6, JSON.stringify(sonnetRow));
-  // Geri dönüş: önceki (OpenRouter) yapılandırma
-  const back = await req("POST", "admin/ai/profile/rollback", {}, admin); assert.equal(back.profile.primary, "OpenRouter");
-});
-
-test("Anthropic bakiyesi bitince (400 'credit balance') yedek sağlayıcıya geçilir", async (t) => {
-  const ant = await fakeAnthropic(t, { broke: true }); const or = await fakeOpenAI(t);
-  const { req, user } = await start(t, { AI_BASE: ant.base, AI_KEY: "sk-ant-" + "c".repeat(40), ANTHROPIC_BASE: ant.base, AI_MODEL: "claude-sonnet-5-5", OPENROUTER_API_KEY: "sk-or-v1-" + "d".repeat(40), TEST_PROVIDER_BASE: or.base, AI_FALLBACKS: "openrouter", AI_PROFILE_AUTO: "0" });
-  const gen = await req("POST", "ai/generate", { prompt: "Kuaför sitesi", model: "claude-sonnet-5-5" }, user);
-  assert.equal(gen.status, 200, JSON.stringify(gen).slice(0, 300));
-  assert.ok(or.seen.some((x) => x.url.endsWith("/chat/completions") && /claude-sonnet-5\.5/.test(x.body.model)), "OpenRouter'da aynı Claude modeli");
+test("Eski Anthropic profili başlangıçta devreye girmez, metin OpenAI bağlantısında kalır",async t=>{
+  const ant=await fakeAnthropic(t),ai=await fakeOpenAI(t);
+  const {req,user,admin}=await start(t,{AI_BASE:ai.base,AI_KEY:"local-platform-test",ANTHROPIC_API_KEY:"test-key",ANTHROPIC_BASE:ant.base,AI_PROFILE_DELAY_MS:"50"});
+  await wait(100);
+  const profile=await req("GET","admin/ai/profile",null,admin);
+  assert.equal(profile.primary,"OpenAI");
+  const old=await req("POST","ai/generate",{prompt:"Kuaför sitesi",model:"claude-sonnet-5-5"},user);
+  assert.equal(old.status,404);
+  const gen=await req("POST","ai/generate",{prompt:"Kuaför sitesi",kind:"site"},user);
+  assert.equal(gen.status,200,gen.error);
+  assert.equal(gen.model,"gpt-5.4-mini");
+  assert.ok(ant.seen.length===0);
+  const live=await req("GET","me/ai-live",null,admin);
+  assert.equal(live.routing.primary,"OpenAI");
+  assert.deepEqual(live.routing.fallbacks,[]);
 });

@@ -73,7 +73,7 @@ test("API: ZIP'ten yetenek üret → dene → anahtar gir → etkinleştir → M
   const ai = http.createServer(async (req, res) => {
     let b = ""; for await (const c of req) b += c;
     const json = (o) => { res.writeHead(200, { "Content-Type": "application/json" }); res.end(JSON.stringify(o)); };
-    if (req.url.endsWith("/models")) return json({ data: [{ id: "claude-sonnet-5-5" }] });
+    if (req.url.endsWith("/models")) return json({ data: [{ id: "gpt-5.4" }] });
     const j = JSON.parse(b); seen.push(j); const sys = String(j.messages[0].content?.[0]?.text ?? j.messages[0].content);
     const say = (content) => json({ choices: [{ message: { content }, finish_reason: "stop" }], usage: { total_tokens: 50 } });
     if (sys.includes("Yetenek Atölyesi")) return say("```json\n" + JSON.stringify(MANIFEST) + "\n```");
@@ -84,7 +84,7 @@ test("API: ZIP'ten yetenek üret → dene → anahtar gir → etkinleştir → M
   ai.listen(0, "127.0.0.1"); await once(ai, "listening"); t.after(() => ai.close());
 
   const dir = mkdtempSync(join(tmpdir(), "gitmapp-caps-"));
-  const env = { ...process.env, PORT: "0", DB_PATH: join(dir, "db"), SECRET: randomBytes(32).toString("hex"), ADMIN_EMAIL: "y@gitmapp.test", GITHUB_CLIENT_ID: "", GOOGLE_CLIENT_ID: "", AI_BASE: "http://127.0.0.1:" + ai.address().port + "/v1", AI_KEY: "k-test-123456789012", AI_MODEL: "claude-sonnet-5-5", SIGNUP_CREDITS: "200" };
+  const env = { ...process.env, PORT: "0", DB_PATH: join(dir, "db"), SECRET: randomBytes(32).toString("hex"), ADMIN_EMAIL: "y@gitmapp.test", GITHUB_CLIENT_ID: "", GOOGLE_CLIENT_ID: "", AI_BASE: "http://127.0.0.1:" + ai.address().port + "/v1", AI_KEY: "k-test-123456789012", AI_MODEL: "gpt-5.4", SIGNUP_CREDITS: "200" };
   const pw = execFileSync(process.execPath, [server, "create-admin"], { env, encoding: "utf8" }).match(/Şifre: (\S+)/)[1];
   const child = spawn(process.execPath, [server], { env, stdio: ["ignore", "pipe", "inherit"] });
   t.after(async () => { if (child.exitCode === null) { const end = once(child, "exit"); child.kill(); await end; } rmSync(dir, { recursive: true, force: true }); });

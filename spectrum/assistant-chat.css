@@ -1,0 +1,102 @@
+/* Oti, telefon stüdyosu ve bağımsız uygulama aynı sohbet kurallarını kullanır. */
+[data-oti-chat] {
+ --chat-bg:var(--oti-bg); --chat-ink:var(--oti-ink); --chat-accent:var(--oti-ink);
+ --chat-line:color-mix(in srgb,var(--chat-ink) 14%,transparent);
+ --chat-panel:color-mix(in srgb,var(--chat-ink) 7%,var(--chat-bg));
+ --chat-gap:20px;
+}
+[data-oti-chat][data-look=Okyanus]{--chat-accent:#3699fe}
+[data-oti-chat][data-look=Zümrüt]{--chat-accent:#10bb92}
+[data-oti-chat][data-look=Mercan]{--chat-accent:#fb6574}
+[data-oti-chat][data-look=Kehribar]{--chat-accent:#f3ab35}
+[data-oti-chat][data-look=Lavanta]{--chat-accent:#a48af8}
+[data-oti-chat][data-density=kompakt]{--chat-gap:12px}
+[data-oti-chat=phone] {
+ --chat-bg:var(--gm-bg,var(--bg)); --chat-ink:var(--gm-ink,var(--ink));
+ --chat-accent:var(--gm-blue,var(--blue));
+ background:var(--chat-bg);color:var(--chat-ink);font:400 16px/1.55 system-ui,sans-serif;
+}
+[data-oti-chat=phone]::before {display:none}
+[data-oti-chat=phone] :is(.topbar,.gm-mob-head) {background:var(--chat-bg);border:0;box-shadow:none;padding-bottom:4px}
+[data-oti-chat=phone] :is(.seg,.gm-mob-seg){background:none;border:0;box-shadow:none;padding:0;gap:4px}
+[data-oti-chat=phone] :is(.seg,.gm-mob-seg) button {font:500 13px system-ui;min-height:40px;color:var(--chat-ink);box-shadow:none;border:0;border-radius:20px;background:none}
+[data-oti-chat=phone] :is(.seg,.gm-mob-seg) button[aria-selected=true]{background:var(--chat-panel);color:var(--chat-ink);font-weight:650}
+[data-oti-chat=phone] :is(.pane,.gm-mob-pane) {padding:14px 16px;scroll-padding-bottom:12px}
+[data-oti-chat=phone] :is(.pane,.gm-mob-pane)>*{flex-shrink:0}
+[data-oti-chat=phone] :is(.dock,.gm-mob-dock){position:relative;flex:none;background:var(--chat-bg);padding:6px 12px max(12px,var(--safe-b,0px))}
+[data-oti-chat=phone] [hidden]{display:none!important}
+[data-oti-chat=phone] .oti-thread:empty{display:none}
+[data-oti-chat=phone] .oti-thread{display:flex;flex-direction:column;gap:var(--chat-gap)}
+[data-oti-chat=phone] .oti-welcome {margin:auto 0;display:grid;gap:24px;text-align:center;padding:16px 0;background:none;border:none;box-shadow:none}
+[data-oti-chat=phone] .oti-welcome::before,[data-oti-chat=phone] .oti-welcome::after{display:none}
+[data-oti-chat=phone] .oti-welcome :is(.chips,.gm-mob-chips) {display:grid;grid-template-columns:minmax(0,1fr);margin:0 auto;width:min(100%,350px);gap:9px;padding:0}
+[data-oti-chat=phone] :is(.chip,.gm-mob-chip) :is(.chip-ico,.gm-mob-chip-dot){color:var(--chat-accent);background:none}
+[data-oti-chat=phone] .gm-mob-chip-dot{background:var(--chat-accent)!important}
+[data-oti-chat=phone] :is(.pill-composer,.gm-mob-composer) {display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+[data-oti-chat=phone] :is(.pill-composer,.gm-mob-composer) textarea {order:-1;flex:0 0 100%;min-width:0;resize:none;min-height:36px;max-height:min(148px,calc(var(--app-h,700px) * .22));overflow:auto;box-sizing:border-box}
+[data-oti-chat=phone] :is(#plusBtn,.gm-mob-composer button:first-child){margin-right:auto}
+[data-oti-chat=phone] :is(.c-btn,.gm-mob-ico){width:44px;height:44px;border-radius:50%;border:0;color:var(--chat-ink);background:none}
+[data-oti-chat=phone] :is(.live.on,.is-live.on){outline:2px solid var(--chat-accent)}
+[data-oti-chat] :focus-visible{outline:2px solid currentColor;outline-offset:2px}
+[data-oti-chat] button:disabled{opacity:.54;cursor:default}
+@layer assistant {
+ [data-oti-chat] :is(.gm-dot-composer,.pill-composer,.gm-mob-composer){
+  width:100%!important;box-sizing:border-box!important;border-radius:26px!important;
+  border:1px solid var(--chat-line)!important;background:var(--chat-panel)!important;
+  box-shadow:none!important;padding:9px 9px 8px!important;
+ }
+ [data-oti-chat] :is(.gm-dot-composer,.pill-composer,.gm-mob-composer):focus-within{
+  border-color:color-mix(in srgb,var(--chat-accent) 72%,var(--chat-bg))!important;
+ }
+ [data-oti-chat] :is(.gm-dot-composer,.pill-composer,.gm-mob-composer) textarea {
+  background:none!important;border:none!important;outline:none!important;color:var(--chat-ink)!important;
+  padding:5px 9px!important;font:400 16px/1.5 system-ui!important;box-shadow:none!important;
+ }
+ [data-oti-chat] textarea::placeholder {color:color-mix(in srgb,var(--chat-ink) 72%,var(--chat-bg))!important}
+ [data-oti-chat] :is(.gm-dot-send,.c-btn.send,.gm-mob-ico.is-send,.c-btn.live,.gm-mob-ico.is-live,.gm-dot-quick-call.is-start){
+  border-radius:50%!important;background:var(--chat-ink)!important;color:var(--chat-bg)!important;box-shadow:none!important;
+ }
+ [data-oti-chat] :is(.gm-dot-msg,.oti-line){font:400 16px/1.6 system-ui!important;overflow-wrap:anywhere!important;color:var(--chat-ink)!important}
+ [data-oti-chat] .oti-line{white-space:pre-wrap}
+ [data-oti-chat] :is(.gm-dot-msg,.oti-line).user{
+  align-self:flex-end!important;width:fit-content!important;max-width:86%!important;
+  padding:10px 16px!important;border-radius:22px!important;border:0!important;
+  background:color-mix(in srgb,var(--chat-accent) 10%,var(--chat-panel))!important;
+ }
+ [data-oti-chat] :is(.gm-dot-msg,.oti-line).assistant{align-self:stretch!important;text-align:left!important}
+ [data-oti-chat] :is(.oti-welcome h2,.gm-dot-empty-head h3){
+  font:600 clamp(22px,5vw,28px)/1.22 system-ui!important;text-wrap:balance;overflow-wrap:anywhere;
+  color:var(--chat-ink)!important;-webkit-text-fill-color:currentColor!important;margin:0!important;letter-spacing:-.035em;
+ }
+ [data-oti-chat] :is(.gm-dot-goal,.oti-welcome .chip,.oti-welcome .gm-mob-chip){
+  display:flex!important;align-items:center!important;min-height:46px!important;border-radius:22px!important;
+  padding:10px 14px!important;gap:10px!important;background:transparent!important;box-shadow:none!important;
+  color:var(--chat-ink)!important;border:1px solid var(--chat-line)!important;text-align:left!important;
+  font:500 14px/1.35 system-ui!important;white-space:normal!important;overflow-wrap:anywhere;
+ }
+ [data-oti-chat] :is(.gm-dot-goal,.chip,.gm-mob-chip):is(:hover,[aria-pressed=true]){background:var(--chat-panel)!important}
+ [data-oti-chat] .gm-dot-goals{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:9px!important;width:min(100%,350px)!important;margin:18px auto!important}
+ [data-oti-chat] .gm-dot-goal small{display:none!important}
+ [data-oti-chat] .gm-dot-goal-ic{color:var(--chat-accent)!important}
+}
+@media(max-height:480px){
+ [data-oti-chat=phone] :is(.brand-sub,.gm-mob-sub){display:none}
+ [data-oti-chat=phone] :is(.topbar,.gm-mob-head){gap:2px;padding-block:2px}
+ [data-oti-chat=phone] :is(.pill-composer,.gm-mob-composer){flex-wrap:nowrap}
+ [data-oti-chat=phone] :is(.pill-composer,.gm-mob-composer) textarea{order:0;flex:1 1 0}
+}
+@layer assistant {
+ [data-oti-chat] .gm-dot-empty {width:100%!important;max-width:460px;margin:auto!important;padding:14px 0!important}
+ [data-oti-chat] .gm-dot-empty-mark{display:none!important}
+ [data-oti-chat] .gm-dot-empty-head{display:block!important;text-align:center!important}
+ [data-oti-chat] .gm-dot-goal{flex-direction:row!important;justify-content:flex-start!important;min-height:46px!important;height:auto!important}
+ [data-oti-chat] .gm-dot-goal-ic{background:transparent!important;width:22px!important;height:22px!important}
+ [data-oti-chat] .gm-dot-goal b{font:500 14px/1.35 system-ui!important}
+ [data-oti-chat] .gm-dot-composer:has(textarea:placeholder-shown) .gm-dot-send,
+ [data-oti-chat] .gm-dot-composer:has(textarea:not(:placeholder-shown)) .gm-dot-quick-call.is-start {display:none!important}
+ [data-oti-chat] .gm-dot-composer-bar :is(.gm-dot-ib,.gm-dot-send,.gm-dot-quick-call){width:44px!important;height:44px!important;min-width:44px!important}
+ @media(max-height:620px) {
+  [data-oti-chat] .gm-dot-composer textarea{max-height:calc(var(--app-h) * .16)!important}
+  [data-oti-chat] .gm-dot-realtime-footer{padding:4px 10px 8px!important}
+ }
+}

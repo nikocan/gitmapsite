@@ -18,7 +18,7 @@ async function fakeStripe() {
   const s = http.createServer(async (req, res) => {
     let body = ""; for await (const c of req) body += c; const f = Object.fromEntries(new URLSearchParams(body));
     const send = (o, code = 200) => { res.writeHead(code, { "Content-Type": "application/json" }); res.end(JSON.stringify(o)); };
-    if (req.method === "POST" && req.url === "/v1/checkout/sessions") { const id = "cs_test_" + crypto.randomBytes(4).toString("hex"); sessions.set(id, { id, amount_total: +f["line_items[0][price_data][unit_amount]"], payment_status: "unpaid", status: "open", meta: f["metadata[payment_id]"] }); return send({ id, url: "https://checkout.stripe.test/" + id }); }
+    if (req.method === "POST" && req.url === "/v1/checkout/sessions") { const id = "cs_test_" + crypto.randomBytes(4).toString("hex"); sessions.set(id, { id, amount_total: +f["line_items[0][price_data][unit_amount]"], payment_status: "unpaid", status: "open", mode:f.mode,currency:f["line_items[0][price_data][currency]"],metadata:{payment_id:f["metadata[payment_id]"]},client_reference_id:f.client_reference_id }); return send({ id, url: "https://checkout.stripe.test/" + id }); }
     const m = req.url.match(/^\/v1\/checkout\/sessions\/(.+)$/); if (m) { const x = sessions.get(decodeURIComponent(m[1])); return x ? send({ ...x, payment_intent: "pi_" + x.id }) : send({ error: { message: "yok" } }, 404); }
     if (req.url === "/v1/refunds") { refunds.push(f); return send({ id: "re_1", status: "succeeded" }); }
     if (req.url === "/v1/balance") return send({ available: [{ currency: "try", amount: 0 }] });
@@ -47,7 +47,7 @@ test("varsayılan paketler, kayıt kredisi ve ödeme yöntemleri ayarlanana kada
   const { req, admin, user } = await fixture(t);
   const b = await req("GET", "billing", null, user.token);
   assert.equal(b.packs.length, 3); assert.equal(b.packs[1].bonus, 30); assert.equal(b.methods.card, false); assert.equal(b.methods.havale, null);
-  assert.equal(b.balance, 25); assert.equal(b.log[0].reason, "Hoş geldin kredisi");
+  assert.equal(b.balance, 5); assert.equal(b.log[0].reason, "Hoş geldin kredisi");
   assert.equal((await req("POST", "billing/checkout", { pack: "p100", method: "havale" }, user.token)).status, 400);
   assert.equal((await req("GET", "admin/billing", null, user.token)).status, 403);
   // Kayıt kredisi ve işlem ücretleri panelden değişir
@@ -67,12 +67,12 @@ test("havale: talep → bildirim → yönetici onayı krediyi bir kez yükler, i
   const list = await req("GET", "admin/billing?status=pending", null, admin);
   assert.equal(list.rows[0].id, c.payment.id); assert.equal(list.stats.notified, 1);
   assert.equal((await req("POST", "admin/billing/payments/" + c.payment.id + "/confirm", { reference: "Dekont 123" }, admin)).payment.status, "paid");
-  assert.equal(await balance(req, user.token), 25 + 330);
+  assert.equal(await balance(req, user.token), 5 + 330);
   assert.equal((await req("POST", "admin/billing/payments/" + c.payment.id + "/confirm", {}, admin)).status, 400); // ikinci onay yok
-  assert.equal(await balance(req, user.token), 355);
+  assert.equal(await balance(req, user.token), 335);
   const st = (await req("GET", "admin/billing", null, admin)).stats; assert.equal(st.month.a, 39900); assert.equal(st.month.c, 330);
   assert.equal((await req("POST", "admin/billing/payments/" + c.payment.id + "/refund", { stripe: false }, admin)).ok, true);
-  assert.equal(await balance(req, user.token), 25);
+  assert.equal(await balance(req, user.token), 5);
   // Kullanıcı kendi bekleyen talebini iptal eder; başkasınınkine erişemez
   const d = await req("POST", "billing/checkout", { pack: "p100", method: "havale" }, user.token);
   const other = await req("POST", "auth/register", { email: "baska@example.test", password: "uzun-bir-sifre-2" });
@@ -92,22 +92,29 @@ test("stripe: oturum açılır, dönüşte doğrulama ve imzalı webhook krediyi
   const ses = [...fs.sessions.values()][0]; assert.equal(ses.amount_total, 14900);
   assert.equal((await req("POST", "billing/payments/" + c.payment.id + "/verify", {}, user.token)).payment.status, "pending");
   // Sahte imzalı webhook reddedilir
-  const ev = JSON.stringify({ type: "checkout.session.completed", data: { object: { id: ses.id, payment_status: "paid", amount_total: 14900, payment_intent: "pi_x", metadata: { payment_id: c.payment.id }, client_reference_id: c.payment.id } } });
+  const ev = JSON.stringify({ type: "checkout.session.completed", data: { object: { mode:"payment", currency:"try", id: ses.id, payment_status: "paid", amount_total: 14900, payment_intent: "pi_x", metadata: { payment_id: c.payment.id }, client_reference_id: c.payment.id } } });
   const ts = Math.floor(Date.now() / 1000);
   assert.equal((await req("POST", "payments/stripe/webhook", ev, null, { "Stripe-Signature": "t=" + ts + ",v1=" + "0".repeat(64) })).status, 400);
   const sig = crypto.createHmac("sha256", WHSEC).update(ts + "." + ev).digest("hex");
   assert.equal((await req("POST", "payments/stripe/webhook", ev, null, { "Stripe-Signature": "t=" + ts + ",v1=" + sig })).received, true);
-  assert.equal(await balance(req, user.token), 125);
+  assert.equal(await balance(req, user.token), 105);
   await req("POST", "payments/stripe/webhook", ev, null, { "Stripe-Signature": "t=" + ts + ",v1=" + sig }); // tekrar gelen bildirim
   ses.payment_status = "paid"; await req("POST", "billing/payments/" + c.payment.id + "/verify", {}, user.token);
-  assert.equal(await balance(req, user.token), 125);
+  assert.equal(await balance(req, user.token), 105);
   // Dönüşte doğrulama yolu (webhook gelmese de)
   const c2 = await req("POST", "billing/checkout", { pack: "p100", method: "card" }, user.token);
-  [...fs.sessions.values()].at(-1).payment_status = "paid";
+  const second=[...fs.sessions.values()].at(-1);
+  second.payment_status="paid";
+  for(const [key,wrong] of [["amount_total",1],["currency","usd"],["client_reference_id","other"],["mode","subscription"],["metadata",{}]]){
+    const previous=second[key];second[key]=wrong;
+    assert.equal((await req("POST","billing/payments/"+c2.payment.id+"/verify",{},user.token)).status,409);
+    assert.equal(await balance(req,user.token),105);
+    second[key]=previous;
+  }
   assert.equal((await req("POST", "billing/payments/" + c2.payment.id + "/verify", {}, user.token)).payment.status, "paid");
-  assert.equal(await balance(req, user.token), 225);
+  assert.equal(await balance(req, user.token), 205);
   assert.equal((await req("POST", "admin/billing/payments/" + c2.payment.id + "/refund", {}, admin)).ok, true);
-  assert.equal(fs.refunds.length, 1); assert.equal(await balance(req, user.token), 125);
+  assert.equal(fs.refunds.length, 1); assert.equal(await balance(req, user.token), 105);
 });
 
 test("paket düzenleme: fiyat alt sınırı, gizlenen paket satın alınamaz", async (t) => {

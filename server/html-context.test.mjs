@@ -12,12 +12,12 @@ import { fileURLToPath } from "node:url";
 import { extractCapturedReferenceContext, isWebReferenceConversion, modelHtmlBudget, prepareHtmlForModel, restoreHtmlPlaceholders } from "./html-context.mjs";
 
 const serverPath = fileURLToPath(new URL("server.mjs", import.meta.url));
-const MODEL = "openai/gpt-6.2-sol";
+const MODEL = "gpt-5.4";
 
 test("modelHtmlBudget model ailesine ve moda göre uygun bağlam bütçesi döndürür", () => {
-  assert.ok(modelHtmlBudget("google/gemini-2.5-pro", "build") > modelHtmlBudget("openai/gpt-6.2-sol", "build"));
-  assert.ok(modelHtmlBudget("openai/gpt-6.2-sol", "build") > modelHtmlBudget("deepseek/deepseek-chat", "build"));
-  assert.ok(modelHtmlBudget("claude-sonnet-4.5", "build") > modelHtmlBudget("claude-sonnet-4.5", "plan"));
+  assert.ok(modelHtmlBudget("google/gemini-2.5-pro", "build") > modelHtmlBudget("gpt-5.4", "build"));
+  assert.ok(modelHtmlBudget("gpt-5.4", "build") > modelHtmlBudget("deepseek/deepseek-chat", "build"));
+  assert.ok(modelHtmlBudget("gpt-5.4", "build") > modelHtmlBudget("gpt-5.4", "plan"));
   assert.ok(modelHtmlBudget("qwen2.5-coder:7b", "chat") <= 60_000);
 });
 
