@@ -1117,7 +1117,18 @@
       useEffect(() => {
         const element = log.current;
         if (element && followLog.current) element.scrollTop = element.scrollHeight;
-      }, [messages, pending]);
+      }, [messages, pending, flowOpen, minimized, progress]);
+      // Keep the newest reply in view when the flow panel or keyboard resizes the chat.
+      // Preserve the reading position when the user has scrolled up.
+      useEffect(() => {
+        const element = log.current;
+        if (!element || typeof ResizeObserver === "undefined") return;
+        const observer = new ResizeObserver(() => {
+          if (followLog.current) element.scrollTop = element.scrollHeight;
+        });
+        observer.observe(element);
+        return () => observer.disconnect();
+      }, [minimized, flowOpen]);
       const studioRunHandler = useRef(null);
       useEffect(() => {
         if (!studio) return;
