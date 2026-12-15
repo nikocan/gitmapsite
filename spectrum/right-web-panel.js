@@ -1444,6 +1444,10 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
             </div>
           </form>
 
+          ${activeUrl&&!showResults&&/^https:\/\//i.test(activeUrl)&&!new URL(activeUrl).username&&!new URL(activeUrl).password&&html`<div class="gm-official">
+           <span>Şifreni yalnızca sitenin kendi ekranında gir.</span>
+           <a href=${activeUrl} target="_blank" rel="noopener noreferrer" title="Oturum bilgilerin asistanla paylaşılmaz">${new URL(activeUrl).hostname} · Giriş ↗</a>
+          </div>`}
           ${bookmarks.length>0 && html`<div class="ag-bmbar" role="navigation" aria-label="Sık kullanılanlar">
             <div class="ag-bmlist">
               ${bookmarks.map((b) => {
