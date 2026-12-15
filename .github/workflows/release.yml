@@ -39,9 +39,12 @@ jobs:
 
       - name: Yayın adayını sabitle
         id: kontrol
+        env:
+          ADAY_ETIKET: ${{ inputs.surum }}
         run: |
           git fetch -q origin main develop --tags
           SHA=$(git rev-parse HEAD)
+          [[ "$SHA" == "585d7d9448f6b87cddacf3b2bf7119188349a0dc" && "$ADAY_ETIKET" == "v9.0.5" ]] || { echo "::error::Yayın adayı veya etiket değişti."; exit 1; }
           ESKI=$(git rev-parse origin/main)
           # develop main ile aynıysa yayınlanacak bir şey yoktur: hata değil, işlem yeşil biter.
           if [ "$SHA" = "$ESKI" ]; then
@@ -58,6 +61,33 @@ jobs:
           echo "yeni=true" >> "$GITHUB_OUTPUT"
           echo "sha=$SHA" >> "$GITHUB_OUTPUT"
           echo "eski=$ESKI" >> "$GITHUB_OUTPUT"
+
+      - name: FFmpeg ve MP3 kodlayıcısını kur ve doğrula
+        if: steps.kontrol.outputs.yeni == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get -o Acquire::Retries=3 update
+          sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends ffmpeg
+          ffmpeg -nostdin -v error -f lavfi -i anullsrc=r=24000:cl=mono -t 0.2 -c:a libmp3lame -b:a 64k -f mp3 pipe:1 |
+            ffmpeg -nostdin -v error -xerror -f mp3 -i pipe:0 -f null -
+
+      - name: 9.0.5 için VPS ses hazırlığını kontrol et
+        if: steps.kontrol.outputs.yeni == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'NODE'
+          for (const host of ['api.gitmapp.com', 'api-dev.gitmapp.com']) {
+            const res = await fetch('https://' + host + '/api/health', {redirect:'error',signal:AbortSignal.timeout(15000)});
+            if (!res.ok) throw Error(host + ' HTTP ' + res.status);
+            const {ok,build,tts} = await res.json();
+            if (ok !== true || !/^\d+\.\d+\.\d+$/.test(build)) throw Error(host + ' sağlık denetimi başarısız');
+            console.log(host, build, 'tts', tts === true);
+            if (host === 'api-dev.gitmapp.com' && build !== '9.0.5') throw Error('Test sunucusu 9.0.5 sürümüne ulaşmadı');
+            if (tts !== true) throw Error(host + ' ses hazırlığı doğrulanmadı. VPS kontrolü gerekli.');
+          }
+          NODE
 
       - name: Testler (geçmezse yayın durur)
         if: steps.kontrol.outputs.yeni == 'true'
