@@ -1,3 +1,7 @@
+import { attrs } from "./depo.mjs";
+import { createFeedMedia, feedAssetUrl, feedPublicationDate } from "./feed-media.mjs";
+import { publicUrl } from "./web-explorer.mjs";
+
 const DAY_FMT = new Intl.DateTimeFormat("en-CA", {
   timeZone: "Europe/Istanbul",
   year: "numeric",
@@ -8,6 +12,7 @@ const DAY_FMT = new Intl.DateTimeFormat("en-CA", {
 const DEFAULT_TOPICS = ["web", "ai", "design", "product"];
 const MAX_FEED_BYTES = 262144;
 const REFRESH_COOLDOWN_MS = 5 * 60 * 1000;
+const DIGEST_SOURCE_VERSION = 2;
 const PRIVATE_HOST_RE = /^(localhost|127\.|10\.|192\.168\.|169\.254\.|0\.|::1|\[|172\.(1[6-9]|2\d|3[01])\.)/i;
 
 export function todayIstanbul(now = Date.now()) {
@@ -36,6 +41,24 @@ export function nextIstanbulMidnightMs(now = Date.now()) {
 }
 
 const clip = (s, n = 400) => String(s ?? "").trim().slice(0, n);
+const sourceKey = value => {
+  const url = publicUrl(typeof value === "string" ? value : "");
+  if (!url) return "";
+  url.hash = "";
+  return url.href;
+};
+const sourceMedia = item => Object.fromEntries([
+  "siteName", "domain", "faviconUrl", "imageUrl", "imageAlt", "publishedAt", "pageTitle", "description",
+  "resolvedUrl", "metadataStatus", "discussionUrl", "discoveredAt", "commentCount", "score", "summary",
+].filter(key => item?.[key] !== undefined).map(key => [key, item[key]]));
+const trendFromSource = item => ({
+  ...sourceMedia(item), title: item.title, source: item.source, url: item.url,
+  impact: item.summary || "", category: item.category || "web",
+});
+const withDiscussionSource = item => item?.source === "Hacker News" && /^hn-\d+$/.test(item.id || "")
+  ? { ...item, discussionUrl: `https://news.ycombinator.com/item?id=${item.id.slice(3)}` }
+  : item;
+const isGithubDiscovery = item => item?.source === "GitHub Trending" || /^gh-/.test(item?.id || "");
 
 function decodeEntities(raw) {
   return String(raw || "")
@@ -76,14 +99,21 @@ function parseRssItems(xml, sourceName, maxItems = 6) {
         b.match(/<summary[^>]*>([\s\S]*?)<\/summary>/i) ||
         b.match(/<content[^>]*>([\s\S]*?)<\/content>/i) || [])[1] || ""
     );
-    if (!title || !/^https?:\/\//i.test(url)) continue;
+    if (!title || !sourceKey(url)) continue;
     const category = classifyTechTopic(title + " " + desc);
+    const media = [...b.matchAll(/<(?:media:(?:content|thumbnail)|enclosure)\b[^>]*>/gi)]
+      .map(match => attrs(match[0]))
+      .filter(data => !data.type || /^image\//i.test(data.type))
+      .map(data => feedAssetUrl(data.url, url)).find(Boolean) || "";
+    const published = (b.match(/<(?:pubDate|published)\b[^>]*>([\s\S]*?)<\/(?:pubDate|published)>/i) || [])[1] || "";
     out.push({
       id: sourceName.toLowerCase().replace(/[^a-z0-9]+/g, "-") + "-" + out.length,
       source: sourceName,
       title: clip(title, 180),
-      url: clip(url, 400),
+      url: clip(url, 2000),
       summary: clip(desc || title, 260),
+      imageUrl: media,
+      publishedAt: feedPublicationDate(decodeEntities(published)),
       category,
       tags: [category, sourceName],
       score: 100 - out.length * 5
@@ -99,9 +129,10 @@ export function registerDailyBriefing({
   dotOpenAIKeys = null, chatWith = null, chat = null,
   hasPlatformAi = () => false, openaiBase = () => "https://api.openai.com/v1",
   fetcher = fetch, clock = Date.now, allowLocal = false,
-  sourcesConfig = null
+  sourcesConfig = null, mediaResolver = null
 }) {
   const q = sql => db.prepare(sql);
+  const media = mediaResolver || createFeedMedia({ clock });
 
   db.exec(`
     CREATE TABLE IF NOT EXISTS daily_global_digest (
@@ -201,12 +232,16 @@ export function registerDailyBriefing({
         const url = obj.url && /^https?:\/\//i.test(obj.url)
           ? obj.url
           : `https://news.ycombinator.com/item?id=${encodeURIComponent(String(id))}`;
+        if (!sourceKey(url)) return null;
         const category = classifyTechTopic(obj.title);
         return {
           id: "hn-" + id,
           source: "Hacker News",
           title: clip(obj.title, 180),
-          url: clip(url, 400),
+          url: clip(url, 2000),
+          discussionUrl: `https://news.ycombinator.com/item?id=${encodeURIComponent(String(id))}`,
+          discoveredAt: Number(obj.time) > 0 ? new Date(Number(obj.time) * 1000).toISOString() : "",
+          commentCount: Math.max(0, Number(obj.descendants) || 0),
           summary: `${obj.score || 0} puan · ${obj.descendants || 0} yorum`,
           category,
           tags: [category, "HN"],
@@ -225,17 +260,19 @@ export function registerDailyBriefing({
     try {
       const r = await ghRead(
         githubToken || null,
-        `/search/repositories?q=${encodeURIComponent(`stars:>200 pushed:>=${since}`)}&sort=stars&order=desc&per_page=8`
+        `/search/repositories?q=${encodeURIComponent(`is:public stars:>200 pushed:>=${since}`)}&sort=stars&order=desc&per_page=8`
       );
       if (!r?.ok || !Array.isArray(r.data?.items)) return [];
-      return r.data.items.slice(0, 8).map(repo => {
+      return r.data.items.filter(repo => repo.private === false && (!repo.visibility || repo.visibility === "public"))
+        .slice(0, 8).map(repo => {
         const desc = clip(repo.description || repo.full_name, 240);
         const category = classifyTechTopic(`${repo.full_name} ${desc} ${(repo.topics || []).join(" ")}`);
         return {
           id: "gh-" + repo.full_name,
           source: "GitHub Trending",
+          repositoryVisibility: "public",
           title: clip(`${repo.full_name}${repo.language ? ` (${repo.language})` : ""}`, 180),
-          url: clip(repo.html_url || `https://github.com/${repo.full_name}`, 400),
+          url: clip(repo.html_url || `https://github.com/${repo.full_name}`, 2000),
           summary: `${desc} · ★ ${Number(repo.stargazers_count || 0).toLocaleString("en-US")}`,
           category,
           tags: [category, repo.language || "GitHub"].filter(Boolean),
@@ -247,12 +284,39 @@ export function registerDailyBriefing({
     }
   }
 
-  async function refreshGlobalDigest(force = false) {
+  async function hydrateDigest(digest) {
+    const items = await media.enrich((digest.items || [])
+      .filter(item => !isGithubDiscovery(item) || item.repositoryVisibility === "public").map(withDiscussionSource));
+    return { ...digest, items, mediaPending: items.some(item => item.metadataStatus === "pending") };
+  }
+
+  let globalRefresh = null, forcedRefresh = null;
+  function runGlobalRefresh(force) {
+    const task = readGlobalDigest(force).finally(() => { if (globalRefresh === task) globalRefresh = null; });
+    globalRefresh = task;
+    return task;
+  }
+  function refreshGlobalDigest(force = false) {
+    // A forced request must not silently join a cache-only hydration. It queues one real refresh.
+    if (forcedRefresh) return forcedRefresh;
+    if (!force) return globalRefresh || runGlobalRefresh(false);
+    const previous = globalRefresh;
+    const task = (previous ? previous.catch(() => {}).then(() => runGlobalRefresh(true)) : runGlobalRefresh(true))
+      .finally(() => { if (forcedRefresh === task) forcedRefresh = null; });
+    forcedRefresh = task;
+    return task;
+  }
+
+  async function readGlobalDigest(force = false) {
     const day = todayIstanbul(clock());
     if (!force) {
       const cached = q("SELECT * FROM daily_global_digest WHERE day=?").get(day);
       if (cached) {
-        try { return JSON.parse(cached.digest_json); } catch { }
+        try {
+          const digest = JSON.parse(cached.digest_json);
+          // Old token-backed searches did not prove public visibility. Rebuild before anonymous exposure.
+          if (digest.sourceVersion === DIGEST_SOURCE_VERSION) return await hydrateDigest(digest);
+        } catch { }
       }
     }
     const rssFeeds = sourcesConfig?.feeds || [
@@ -280,12 +344,13 @@ export function registerDailyBriefing({
       }
     }
 
-    const digest = {
+    const digest = await hydrateDigest({
       day,
+      sourceVersion: DIGEST_SOURCE_VERSION,
       generatedAt: clock(),
       sourceCount,
       items: items.slice(0, 24)
-    };
+    });
     q(`INSERT INTO daily_global_digest(day,generated_at,source_count,digest_json) VALUES(?,?,?,?)
        ON CONFLICT(day) DO UPDATE SET generated_at=excluded.generated_at, source_count=excluded.source_count, digest_json=excluded.digest_json`)
       .run(day, digest.generatedAt, sourceCount, JSON.stringify(digest));
@@ -335,6 +400,8 @@ export function registerDailyBriefing({
     const result = {
       connected: !!(user.github_token && includeGithub),
       linked: !!user.github_token,
+      dataAvailable: false,
+      dataStatus: !includeGithub ? "disabled" : !user.github_token ? "not_connected" : "unavailable",
       login: user.github_login || null,
       repos: [],
       recentEvents: [],
@@ -346,6 +413,8 @@ export function registerDailyBriefing({
     try {
       const rRepos = await ghRead(user.github_token, "/user/repos?sort=pushed&per_page=8");
       if (rRepos?.ok && Array.isArray(rRepos.data)) {
+        result.dataAvailable = true;
+        result.dataStatus = "ready";
         const dayCutoff = clock() - 86400000;
         const langs = new Set();
         let openIssues = 0;
@@ -403,8 +472,12 @@ export function registerDailyBriefing({
     const execParts = [];
     if (repoCount > 0) {
       execParts.push(`GitHub hesabında ${repoCount} aktif depo izleniyor (${githubReport.stats.pushed24h} son 24 saatte güncellendi, ${githubReport.stats.openIssues} açık konu).`);
+    } else if (!prefs.includeGithub) {
+      execParts.push("GitHub raporu bu brifing için tercihlerinde kapalı.");
+    } else if (githubReport.linked && !githubReport.dataAvailable) {
+      execParts.push("GitHub depo verileri şu anda alınamadı; bağlantının durumunu Bağlantılar'dan inceleyebilirsin.");
     } else if (githubReport.linked) {
-      execParts.push("GitHub bağlantın aktif ancak tercihlerinden rapor dahil etme kapalı.");
+      execParts.push("GitHub hesabında bu bağlantıyla görüntülenebilen depo bulunmuyor.");
     } else {
       execParts.push("GitHub henüz bağlı değil; Bağlantılar'dan tek tıkla bağlayarak depo ve PR özetlerini brifinge ekleyebilirsin.");
     }
@@ -433,13 +506,7 @@ export function registerDailyBriefing({
       });
     }
 
-    const techTrends = items.slice(0, 8).map(it => ({
-      title: it.title,
-      source: it.source,
-      url: it.url,
-      impact: it.summary || `${it.source} gündeminde öne çıkan ${it.category} gelişmesi.`,
-      category: it.category || "web"
-    }));
+    const techTrends = items.slice(0, 8).map(trendFromSource);
 
     const focusLabel = prefs.focusTopics.join(", ");
     const leadProject = githubReport.apps[0]?.title || githubReport.repos[0]?.fullName || "Gitmapp projesi";
@@ -483,8 +550,12 @@ export function registerDailyBriefing({
     };
   }
 
-  function normalizeSynthesized(parsed, fallback) {
-    const safeArr = (val, mapFn, fb) => Array.isArray(val) && val.length ? val.map(mapFn).filter(Boolean).slice(0, 8) : fb;
+  function normalizeSynthesized(parsed, fallback, sourceItems) {
+    const safeArr = (val, mapFn, fb) => {
+      const values = Array.isArray(val) ? val.map(mapFn).filter(Boolean).slice(0, 8) : [];
+      return values.length ? values : fb;
+    };
+    const known = new Map(sourceItems.map(item => [sourceKey(item.url), item]).filter(([key]) => key));
     return {
       executiveSummary: typeof parsed?.executiveSummary === "string" && parsed.executiveSummary.trim()
         ? clip(parsed.executiveSummary, 1000)
@@ -494,13 +565,11 @@ export function registerDailyBriefing({
         detail: clip(x.detail || "", 320),
         repo: clip(x.repo || "", 120)
       }) : null, fallback.githubHighlights),
-      techTrends: safeArr(parsed?.techTrends, x => x?.title ? ({
-        title: clip(x.title, 180),
-        source: clip(x.source || "Tech Radar", 60),
-        url: /^https?:\/\//i.test(String(x.url || "")) ? clip(x.url, 400) : "",
-        impact: clip(x.impact || "", 320),
-        category: clip(x.category || "web", 32)
-      }) : null, fallback.techTrends),
+      techTrends: safeArr(parsed?.techTrends, x => {
+        const source = known.get(sourceKey(x?.url));
+        // The model may suggest an application; it may not invent a headline, publisher or URL.
+        return source ? { ...trendFromSource(source), impact: clip(x?.impact || source.summary || "", 320) } : null;
+      }, fallback.techTrends),
       productIdeas: safeArr(parsed?.productIdeas, x => x?.title ? ({
         title: clip(x.title, 140),
         whyNow: clip(x.whyNow || "", 360),
@@ -535,6 +604,7 @@ export function registerDailyBriefing({
         content: [
           "Sen Gitmapp Günlük Teknoloji ve Ürün Brifingi asistanısın.",
           "Kullanıcının GitHub raporunu, Gitmapp projelerini ve dünya teknoloji gündemini birleştirerek Türkçe günlük özet ve uygulanabilir ürün geliştirme fikirleri üret.",
+          "techTrends yalnızca verilen worldTechHeadlines kaynaklarından seçilmeli. Başlık, kaynak adı ve URL aynen korunmalı; yeni haber, tarih, logo ya da görsel uydurma. impact alanı kullanıcıya yönelik bir öneridir, yeni bir haber iddiası değildir.",
           "Yalnızca geçerli JSON nesnesi döndür; açıklama veya kod bloğu ekleme.",
           "Şema: {\"executiveSummary\":string,\"githubHighlights\":[{\"title\":string,\"detail\":string,\"repo\":string}],\"techTrends\":[{\"title\":string,\"source\":string,\"url\":string,\"impact\":string,\"category\":string}],\"productIdeas\":[{\"title\":string,\"whyNow\":string,\"effort\":\"Düşük|Orta|Yüksek\",\"impact\":\"Orta|Yüksek\",\"studioPrompt\":string}],\"todayChecklist\":[string]}"
         ].join(" ")
@@ -559,7 +629,7 @@ export function registerDailyBriefing({
           }, fetcher);
           const content = out?.choices?.[0]?.message?.content;
           const parsed = parseJson(content);
-          return { engine: "chatgpt_plan", content: normalizeSynthesized(parsed, fallback) };
+          return { engine: "chatgpt_plan", content: normalizeSynthesized(parsed, fallback, globalDigest.items || []) };
         }
       } catch { }
     }
@@ -571,7 +641,7 @@ export function registerDailyBriefing({
         if (key) {
           const out = await chatWith({ provider: "openai", base: openaiBase(), key, model: "gpt-4.1-mini" }, messages, 1600);
           const parsed = parseJson(out?.text);
-          return { engine: "openai_key", content: normalizeSynthesized(parsed, fallback) };
+          return { engine: "openai_key", content: normalizeSynthesized(parsed, fallback, globalDigest.items || []) };
         }
       } catch { }
     }
@@ -581,7 +651,7 @@ export function registerDailyBriefing({
       try {
         const out = await chat(messages, 1600);
         const parsed = parseJson(out?.text);
-        return { engine: "gitmapp_ai", content: normalizeSynthesized(parsed, fallback) };
+        return { engine: "gitmapp_ai", content: normalizeSynthesized(parsed, fallback, globalDigest.items || []) };
       } catch { }
     }
 
@@ -604,12 +674,46 @@ export function registerDailyBriefing({
       ...synth.content,
       github: githubReport,
       digestItems: globalDigest.items || [],
-      sourceCount: globalDigest.sourceCount || 0
+      sourceCount: globalDigest.sourceCount || 0,
+      digestSourceVersion: DIGEST_SOURCE_VERSION,
+      mediaPending: !!globalDigest.mediaPending
     };
     q(`INSERT INTO daily_user_briefings(user_id,day,generated_at,engine,briefing_json) VALUES(?,?,?,?,?)
        ON CONFLICT(user_id,day) DO UPDATE SET generated_at=excluded.generated_at, engine=excluded.engine, briefing_json=excluded.briefing_json`)
       .run(user.id, day, nowMs, synth.engine, JSON.stringify(record));
     return record;
+  }
+
+  async function hydrateBriefing(briefing, user) {
+    // Old saved briefings gain media without another model call or changing their generation date.
+    const input = briefing.digestItems || [];
+    const trustedVersion = briefing.digestSourceVersion === DIGEST_SOURCE_VERSION;
+    const removedDiscovery = input.some(item => isGithubDiscovery(item) && (!trustedVersion || item.repositoryVisibility !== "public"))
+      || !trustedVersion && (briefing.techTrends || []).some(isGithubDiscovery);
+    const digestItems = await media.enrich(input
+      .filter(item => !isGithubDiscovery(item) || trustedVersion && item.repositoryVisibility === "public")
+      .map(withDiscussionSource));
+    const known = new Map(digestItems.map(item => [sourceKey(item.url), item]).filter(([key]) => key));
+    const techTrends = (briefing.techTrends || []).flatMap(trend => {
+      const source = known.get(sourceKey(trend?.url));
+      return source ? [{ ...trendFromSource(source), impact: clip(trend.impact || source.summary || "", 320) }] : [];
+    });
+    const github = briefing.github ? { ...briefing.github } : undefined;
+    if (github && typeof github.dataAvailable !== "boolean") {
+      // A legacy cached zero may mean a failed request. Only existing repo data proves availability.
+      github.dataAvailable = Array.isArray(github.repos) && github.repos.length > 0;
+      github.dataStatus = github.dataAvailable ? "ready" : !github.linked ? "not_connected" : !github.connected ? "disabled" : "unavailable";
+    }
+    // Unverified private discovery names may also have reached prose. Rebuild that prose locally.
+    const safeProse = removedDiscovery ? { ...heuristicBriefing({
+      day: briefing.day || todayIstanbul(clock()), globalDigest: { items: digestItems }, prefs: readPrefs(user.id),
+      githubReport: github || { repos: [], apps: [], stats: { pushed24h: 0, openIssues: 0 }, linked: false },
+    }), engine: "heuristic" } : {};
+    return { ...briefing, ...safeProse, ...(github ? { github } : {}), digestItems,
+      digestSourceVersion: DIGEST_SOURCE_VERSION,
+      techTrends: removedDiscovery ? safeProse.techTrends : techTrends.length ? techTrends : digestItems.slice(0, 8).map(trendFromSource),
+      mediaPending: digestItems.some(item => item.metadataStatus === "pending"),
+    };
   }
 
   function historyDaysFor(userId) {
@@ -626,6 +730,7 @@ export function registerDailyBriefing({
       day: digest.day,
       generatedAt: digest.generatedAt,
       sourceCount: digest.sourceCount || 0,
+      mediaPending: !!digest.mediaPending,
       items: digest.items || [],
       highlights: (digest.items || []).slice(0, 3),
       nextRefreshAt: nextIstanbulMidnightMs(clock())
@@ -640,7 +745,7 @@ export function registerDailyBriefing({
     if (row) {
       try { briefing = JSON.parse(row.briefing_json); } catch { briefing = null; }
     }
-    if (!briefing) briefing = await generateUserBriefing(user, { day });
+    briefing = briefing ? await hydrateBriefing(briefing, user) : await generateUserBriefing(user, { day });
     return {
       day,
       briefing,
@@ -689,7 +794,7 @@ export function registerDailyBriefing({
     return { ok: true, prefs: readPrefs(user.id) };
   });
 
-  route("GET", "/api/me/daily-briefing/:day", ({ user, params }) => {
+  route("GET", "/api/me/daily-briefing/:day", async ({ user, params }) => {
     need(user, 401, "Giriş yapın");
     const day = String(params.day || "");
     need(/^\d{4}-\d{2}-\d{2}$/.test(day), 400, "Tarih YYYY-AA-GG biçiminde olmalı.");
@@ -698,6 +803,7 @@ export function registerDailyBriefing({
     let briefing = null;
     try { briefing = JSON.parse(row.briefing_json); } catch { }
     need(briefing, 404, "Brifing verisi okunamadı.");
+    briefing = await hydrateBriefing(briefing, user);
     return {
       day,
       briefing,

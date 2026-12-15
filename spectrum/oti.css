@@ -3,15 +3,7 @@
  --oti-bg:var(--spectrum-bg); --oti-panel:var(--spectrum-panel);
  --oti-side:var(--spectrum-shell); --oti-ink:var(--spectrum-text);
  --oti-line:var(--spectrum-line); --oti-muted:var(--spectrum-muted);
- --oti-max:760px;--oti-blue:#1467db;--oti-dot:#259fff;--oti-ease:cubic-bezier(.22,.8,.24,1);
-}
-:root[data-spectrum=dark][data-studio-theme=midnight] {
- --oti-bg:#15181b;--oti-side:#191d20;--oti-panel:#252a2f;
- --oti-ink:#f6f7f9;--oti-line:#353b41;--oti-muted:#b3bcc6;
-}
-:root[data-spectrum=light] {
- --oti-bg:#fff;--oti-side:#f6f8fb;--oti-panel:#f1f4f8;
- --oti-ink:#18191b;--oti-line:#dedfe1;--oti-muted:#616469;
+ --oti-max:760px;--oti-blue:var(--spectrum-accent);--oti-dot:var(--spectrum-accent);--oti-ease:cubic-bezier(.22,.8,.24,1);
 }
 /* Priority over the old scene, dock and narrow-phone rules. */
 @layer oti {

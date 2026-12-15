@@ -1948,8 +1948,8 @@
  color:var(--spectrum-accent,#7eb0ff);
 }
 .ag-snap-pill[data-tone="warn"] {
- border-color:color-mix(in srgb,#f59e0b 60%,var(--spectrum-line));
- color:#fbbf24;
+ border-color:color-mix(in srgb,var(--spectrum-state-waiting) 60%,var(--spectrum-line));
+ color:var(--spectrum-state-waiting);
 }
 
 @media (prefers-reduced-motion:reduce) {
