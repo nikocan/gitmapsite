@@ -1757,7 +1757,8 @@ function quotedMessage(m){
 function Copilot(props){
  const [,refresh]=useState(0);
  React.useLayoutEffect(()=>{const update=()=>refresh(v=>v+1);addEventListener("gm:studio",update);return()=>removeEventListener("gm:studio",update)},[]);
- const scope=props.scopeOverride||props.ctx().studyo.scope||generalChatScope(props.auth.user?.id||"guest");
+ const c=props.ctx();
+ const scope=props.scopeOverride||(c.sayfa==="studio"?c.studyo.scope:null)||generalChatScope(props.auth.user?.id||"guest");
  return html`<${CopilotThread} key=${scope} scope=${scope} ...${props}/>`;
 }
 // Keep the history indicator tied to the last reply or action in this conversation.
@@ -1785,9 +1786,28 @@ function replyFlowLabel(message){
  if(states.length&&states.every(state=>state==="skip"))return "Adımlar atlandı";
  return states.includes("done")?"İşlem tamamlandı":"Yanıt hazır";
 }
+function CpReasoningInline({run,entries=[]}){
+ const list=Array.isArray(entries)?entries:[];
+ React.useEffect(()=>{if(run&&window.GitmappWorkPanel?.store?.publish)window.GitmappWorkPanel.store.publish({...run,entries:list})},[run?.id,run?.running,run?.stopped,run?.failed,run?.elapsed,run?.label,list.length]);
+ if(!run)return null;
+ const statusLabel=run.running?(run.label||"Çalışılıyor"):run.failed?"Tamamlanamadı":run.stopped?"Durduruldu":(run.label||"Yanıt hazır");
+ return html`<details class=${"cp-reasoning"+(run.running?" is-running":"")} open=${!!run.running}>
+  <summary class="cp-reasoning-sum">
+   <span class="cp-reasoning-dot" aria-hidden="true"></span>
+   <span class=${"cp-reasoning-label"+(run.running?" shimmer":"")}>${statusLabel}</span>
+   ${run.elapsed!==undefined&&run.elapsed!==null&&html`<time class="cp-reasoning-time">${clTime(run.elapsed)}</time>`}
+   ${list.length>0&&html`<span class="cp-reasoning-count">${list.length} adım</span>`}
+  </summary>
+  <div class="cp-reasoning-body">
+   ${run.running&&html`<progress class="rs-progress" aria-label=${statusLabel}></progress>`}
+   ${list.length>0?html`<${ConversationActivity} events=${list} running=${!!run.running}/>`
+   :html`<p class="cp-reasoning-empty">${run.running?"İstek çözümleniyor ve adımlar hazırlanıyor…":"Yanıt doğrudan oluşturuldu."}</p>`}
+  </div>
+ </details>`;
+}
 function ReplyHeader({model,label,working=false,elapsed,tools=[]}){
  return html`<div class="reply-author"><${Icon} n="gitmappAgent" s=${22}/>
-  ${model&&html`<b class="reply-model" title=${model}>${shortModel(model)}</b>`}
+  <b class="reply-brand">Gitmapp</b>
   <span role=${working?"status":undefined} class="reply-phase">${working&&html`<span class="gm-glyph" aria-hidden="true"></span>`}<span key=${label} class=${working?"reply-phase-active shimmer":""}>${label}</span></span>
   ${working&&Number.isFinite(elapsed)&&html`<time class="reply-elapsed" title="Geçen süre">${clTime(elapsed)}</time>`}
   ${Array.isArray(tools)&&tools.length>0&&html`<details class="reply-tools"><summary>Araçlar · ${tools.length}</summary><ul>${tools.map((tool,i)=>html`<li key=${i}>${tool.title} · ${tool.ok?"Tamamlandı":"Başarısız"}</li>`)}</ul></details>`}
@@ -1840,7 +1860,7 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,canonicalActi
  useEffect(()=>{if(canonicalActive)dispatchEvent(new CustomEvent("gm:conversation-updated",{detail:{scope}}))},[canonicalActive,scope,msgs,busy,live,liveActivities,run0]);
  const archive=useMemo(()=>auth.user?[]:[...(LS.get("cpMsgs",[])||[]),...(LS.get("studio",null)?.msgs||[])].filter(m=>m.content),[auth.user?.id]);
  const [controller]=useState(()=>new AbortController());const requestRef=useRef(null);const followReply=useRef(true);const [hasNewReply,setHasNewReply]=useState(false);
- const active=()=>!controller.signal.aborted&&scope===(R.current.scopeOverride||ctx().studyo.scope||generalChatScope(auth.user?.id||"guest"));
+ const active=()=>!controller.signal.aborted&&scope===(R.current.scopeOverride||(ctx().sayfa==="studio"?ctx().studyo.scope:null)||generalChatScope(auth.user?.id||"guest"));
  React.useLayoutEffect(()=>()=>{controller.abort();requestRef.current?.abort();R.current.voice=false;waitRef.current?.r(false)},[]);
  const chatScrollRef=useRef(null);const endRef=useRef(null);const recRef=useRef(null);const waitRef=useRef(null);const emptyRef=useRef(0);const taRef=useRef(null);
  useEffect(()=>{if(!visible){R.current.voice=false;setVoice(false);stopAll()}},[visible]);
@@ -1968,11 +1988,62 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,canonicalActi
  }
  function takeTurn(){stopSpeak();if(R.current.voice)startListen()}
  // --- eylemler ---
+ const STUDIO_HANDOFF_TYPES=new Set(["tur","mod","tema","ayar","prompt","yap"]);
+ function buildStudioHandoff(acts,limit=acts.length-1,{forceRun=false,fromIndex=0}={}){
+  const indices=[];let kind=null,mode=null,theme=null,custom=null,prompt="",run=false,append=false;
+  for(let i=Math.max(0,fromIndex);i<=limit&&i<acts.length;i++){
+   const a=acts[i];if(!a||!STUDIO_HANDOFF_TYPES.has(a.t))continue;
+   indices.push(i);
+   if(a.t==="tur"&&a.deger)kind=a.deger;
+   else if(a.t==="mod"&&a.deger)mode=a.deger;
+   else if(a.t==="tema"&&a.id)theme=a.id;
+   else if(a.t==="ayar"&&a.tema)custom=a.tema;
+   else if(a.t==="prompt"&&a.metin){prompt=a.append&&prompt?prompt+"\n\n"+a.metin:String(a.metin).trim();append=!!a.append}
+   else if(a.t==="yap"){run=true;if(a.metin)prompt=String(a.metin).trim()}
+  }
+  if(!indices.length)return null;
+  if(forceRun&&prompt)run=true;
+  const stayInChat=!run&&acts.slice(limit+1).some(x=>x&&STUDIO_HANDOFF_TYPES.has(x.t));
+  return {indices,action:{t:"studioHandoff",kind,mode,theme,custom,prompt,append,run,stayInChat}};
+ }
  const setAct=(mi,ai,s)=>setMsgs(ms=>ms.map((m,i)=>i===mi&&m.st?{...m,st:m.st.map((x,j)=>j===ai?s:x)}:m));
- async function exec(mi,ai){
+ async function execBatch(mi,indices,action){
+  if(!active()||R.current.actionBusy||!indices.length)return false;
+  if(R.current.msgs[mi]?.st?.some(state=>["queued","waiting_connection","waiting_approval"].includes(state)))return false;
+  const primary=indices[indices.length-1];
+  const k=mi+"-"+primary;R.current.actionBusy=true;stepT.current[k]=Date.now();
+  setMsgs(ms=>ms.map((m,i)=>i===mi&&m.st?{...m,st:m.st.map((x,j)=>indices.includes(j)?"run":x),errors:{...m.errors}}:m));
+  const handoffActive=()=>!controller.signal.aborted;
+  try{
+   const result=await R.current.run(action,handoffActive,billingRef.current);
+   if(!handoffActive())return false;
+   if(result===false||result?.ok===false)throw new Error(result?.error||"Adım uygulanmadı. Ayarları kontrol edip yeniden deneyebilirsin.");
+   const took=Math.max(1,Math.round((Date.now()-stepT.current[k])/1000));
+   for(const idx of indices)stepT.current[mi+"-"+idx]=idx===primary?took:0;
+   if(["queued","waiting_connection","waiting_approval"].includes(result?.status)){
+    setMsgs(ms=>ms.map((m,i)=>i===mi&&m.st?{...m,st:m.st.map((x,j)=>indices.includes(j)?result.status:x),notes:{...m.notes,[primary]:String(result.message||"Sonucu Stüdyo konuşmasında takip edebilirsin.").slice(0,500)},errors:{...m.errors,[primary]:null}}:m));return false;
+   }
+   setMsgs(ms=>ms.map((m,i)=>i===mi&&m.st?{...m,st:m.st.map((x,j)=>indices.includes(j)?"done":x),errors:{...m.errors,[primary]:null},secs:(m.secs||0)+took}:m));
+   await wait(180);return true;
+  }catch(error){
+   if(!handoffActive())return false;
+   const message=String(error.message||"Adım uygulanamadı. Yeniden deneyebilirsin.").slice(0,500);
+   stepT.current[k]=Math.max(1,Math.round((Date.now()-stepT.current[k])/1000));
+   setMsgs(ms=>ms.map((m,i)=>i===mi&&m.st?{...m,st:m.st.map((x,j)=>indices.includes(j)?"failed":x),errors:{...m.errors,[primary]:message}}:m));
+   toast(message);return false;
+  }finally{R.current.actionBusy=false}
+ }
+ async function exec(mi,ai,{forceRun=false}={}){
   if(!active()||R.current.actionBusy)return false;
   if(R.current.msgs[mi]?.st?.some(state=>["queued","waiting_connection","waiting_approval"].includes(state)))return false;
-  const a=R.current.msgs[mi]?.acts?.[ai];if(!a)return false;
+  const msg=R.current.msgs[mi];const a=msg?.acts?.[ai];if(!a)return false;
+  if(STUDIO_HANDOFF_TYPES.has(a.t)){
+   const handoff=buildStudioHandoff(msg.acts,ai,{forceRun});
+   if(handoff){
+    const targetIndices=handoff.indices.filter(idx=>idx===ai||msg.st?.[idx]!=="done"&&msg.st?.[idx]!=="skip");
+    return execBatch(mi,targetIndices.length?targetIndices:[ai],handoff.action);
+   }
+  }
   const k=mi+"-"+ai;R.current.actionBusy=true;stepT.current[k]=Date.now();setAct(mi,ai,"run");
   const handoffActive=()=>!controller.signal.aborted;
   try{
@@ -1997,15 +2068,26 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,canonicalActi
    toast(message);return false;
   }finally{R.current.actionBusy=false}
  }
- async function runActs(mi,all){const m=R.current.msgs[mi];if(!m||!m.acts||m.st?.some(state=>["queued","waiting_connection","waiting_approval"].includes(state)))return;
+ async function runActs(mi,all,{forceRun=false}={}){const m=R.current.msgs[mi];if(!m||!m.acts||m.st?.some(state=>["queued","waiting_connection","waiting_approval"].includes(state)))return;
   const handoffActive=()=>!controller.signal.aborted;
+  let bundled=false;
   for(let ai=0;ai<m.acts.length;ai++){if(!handoffActive())return;const cur=R.current.msgs[mi]?.st?.[ai];if(cur==="done"||cur==="skip")continue;const a=m.acts[ai];
+   if(!bundled&&STUDIO_HANDOFF_TYPES.has(a.t)&&(all||forceRun)){
+    bundled=true;
+    let end=ai;while(end+1<m.acts.length&&STUDIO_HANDOFF_TYPES.has(m.acts[end+1]?.t))end++;
+    const handoff=buildStudioHandoff(m.acts,end,{forceRun,fromIndex:ai});
+    if(handoff){
+     const pending=handoff.indices.filter(idx=>{const st0=R.current.msgs[mi]?.st?.[idx];return st0!=="done"&&st0!=="skip"});
+     if(pending.length){if(!await execBatch(mi,pending,handoff.action)){relisten();return}}
+     ai=end;continue;
+    }
+   }
    if(CP_CONFIRM[a.t]&&!all&&R.current.visible){setAct(mi,ai,"ask");setAsking(mi+"-"+ai);await wait(140);const b=document.querySelector('.cp-ok[data-k="'+mi+"-"+ai+'"]');if(b)ghostPoint(b);
     const ok=await new Promise(r=>{waitRef.current={mi,ai,r};if(R.current.voice&&!R.current.talking&&!recRef.current)startListen()});waitRef.current=null;setAsking(null);ghostHide();
     if(!ok){setAct(mi,ai,"skip");continue}}
    if(!await exec(mi,ai)){relisten();return}}
   relisten()}
- function okAct(mi,ai){const w=waitRef.current;if(w&&w.mi===mi&&w.ai===ai){w.r(true);return}if(w){toast("Önce bekleyen adımı onayla ya da atla");return}exec(mi,ai)}
+ function okAct(mi,ai,opts){const w=waitRef.current;if(w&&w.mi===mi&&w.ai===ai){w.r(true);return}if(w){toast("Önce bekleyen adımı onayla ya da atla");return}exec(mi,ai,opts)}
  function skipAct(mi,ai){const w=waitRef.current;if(w&&w.mi===mi&&w.ai===ai){w.r(false);return}setAct(mi,ai,"skip")}
  // --- gönder ---
  async function addCpFiles(list){const ph=[...(list||[])].slice(0,4-cpAtt.length).map(f=>({id:"ld"+Math.random().toString(36).slice(2),loading:true,name:f.name,kind:/^image\//.test(f.type)?"img":"file"}));setCpAtt(x=>[...x,...ph]);const out=[];for(const f of [...(list||[])].slice(0,4-cpAtt.length)){try{if(/^image\//.test(f.type)){const a=await prepImage(f);out.push({id:a.id,kind:"img",name:f.name,thumb:a.thumb,data:a.small})}else if(/^text\/|json|csv|javascript|xml|html|markdown/.test(f.type)||/\.(txt|md|csv|json|html?|css|js|ts|xml)$/i.test(f.name)){if(f.size>200000)throw new Error(f.name+": dosya çok büyük (en fazla 200 KB)");out.push({id:Math.random().toString(36).slice(2),kind:"file",name:f.name,text:(await f.text()).slice(0,20000)})}else throw new Error(f.name+": desteklenmeyen dosya (görsel ya da metin dosyası ekle)")}catch(e){toast(e.message)}}await wait(160);setCpAtt(x=>[...x.filter(y=>!ph.some(p=>p.id===y.id)),...out].slice(0,4));if(cpAtt.length+out.length>=4&&list.length>out.length)toast("En fazla 4 ek");return out.length>0}
@@ -2145,6 +2227,7 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,canonicalActi
  const lastActIdx=msgs.reduce((k,x,i)=>x.acts?i:k,-1);
  const actCard=(m,mi)=>{if(mi<lastActIdx&&m.st.some(x=>x==="wait"))return html`<div class="cp-acts old"><div class="cl-row cp-ah"><span>Önceki öneri · yerine yenisi geldi</span></div></div>`;
   const sBusy=!!window.__gmStudio?.calisiyor;const st=m.st,n=m.acts.length,ri=st.indexOf("run"),ai0=st.indexOf("ask"),nd=st.filter(x=>x==="done").length,pend=st.some(x=>x==="wait"||x==="failed"),pendingLabels={queued:"Sıraya eklendi",waiting_connection:"Bağlantı bekliyor",waiting_approval:"Onay bekliyor"},held=st.findIndex(state=>pendingLabels[state]);
+  const canDirectStart=pend&&!asking&&ri<0&&held<0&&!sBusy&&!m.acts.some(a=>a.t==="yap")&&m.acts.some(a=>a.t==="prompt"&&String(a.metin||"").trim());
   const el=ri>=0&&stepT.current[mi+"-"+ri]>1e9?Math.floor((Date.now()-stepT.current[mi+"-"+ri])/1000):0;
   const head=ri>=0?html`<i class="work-pulse" aria-hidden="true"></i><${ActivityIcon} name=${cpLabel(m.acts[ri])[0]}/><span class="cl-cur shimmer">${cpLabel(m.acts[ri])[1]}</span><span class="cl-time">${clTime(el)}</span>`
    :ai0>=0?html`<${ActivityIcon} name="check"/><span class="cl-cur shimmer">Onayın bekleniyor</span><span class="cl-time">${ai0+1}/${n}</span>`
@@ -2152,7 +2235,7 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,canonicalActi
    :st.includes("failed")?html`<span>Bir adım tamamlanamadı${nd?" · "+nd+" adım uygulandı":""}</span>`
    :!pend?html`<span>${nd?nd+" adım uyguladı"+(st.includes("skip")?", "+st.filter(x=>x==="skip").length+" adım atlandı":"")+(m.secs?" · "+clTime(m.secs):""):"Adımlar atlandı"}</span>`
    :html`<span>${auto?"Oto pilot":"Önerilen"} · ${n} adım${nd?" · "+nd+" tamam":""}</span>`;
-  return html`<div class="cp-acts"><div class="cl-row cp-ah">${head}<span style=${{flex:1}}></span>${pend&&!asking&&ri<0&&held<0&&(sBusy?html`<span class="cp-busy">Stüdyo'da iş sürüyor · “Geliştir” adımı sıraya eklenir</span>`:html`<button class="cp-all" onClick=${()=>runActs(mi,!R.current.dot)}>Hepsini uygula</button>`)}</div>
+  return html`<div class="cp-acts"><div class="cl-row cp-ah">${head}<span style=${{flex:1}}></span>${pend&&!asking&&ri<0&&held<0&&(sBusy?html`<span class="cp-busy">Stüdyo'da iş sürüyor · “Geliştir” adımı sıraya eklenir</span>`:html`<button class="cp-all" onClick=${()=>runActs(mi,!R.current.dot)}>Hepsini uygula</button>${canDirectStart&&html`<button type="button" class="cp-all is-start" onClick=${()=>runActs(mi,true,{forceRun:true})}>Geliştir’de başlat</button>`}`)}</div>
   <div class="cl-card">${m.acts.map((a,ai)=>{const [ic,l,d]=cpLabel(a);const s=st[ai];const k=mi+"-"+ai;return html`<div key=${ai} class=${"cp-a "+s}><span class="cp-ai">${s==="done"?html`<${Icon} n="check" s=${14} w=${2.2}/>`:s==="run"?html`<${ActivityIcon} name=${ic} size=${14}/>`:s==="failed"?html`<${Icon} n="alert" s=${14}/>`:pendingLabels[s]?html`<${Icon} n="clock" s=${14}/>`:s==="skip"?html`<${Icon} n="x" s=${13}/>`:html`<${Icon} n=${ic} s=${14}/>`}</span><div class="cp-at"><b class=${s==="run"?"shimmer":""}>${l}</b>${d&&html`<small class=${a.t==="prompt"?"cp-pr":""}>${d}</small>`}${s==="failed"&&m.errors?.[ai]&&html`<small class="cp-action-error" role="status">${m.errors[ai]}</small>`}${pendingLabels[s]&&m.notes?.[ai]&&html`<small role="status">${m.notes[ai]}</small>`}</div>
    ${s==="wait"||s==="ask"||s==="failed"?html`<span class="cp-ab">${(s==="ask"||s==="failed")&&html`<button class="cp-skip" onClick=${()=>skipAct(mi,ai)}>Atla</button>`}<button class=${"cp-ok"+(s==="ask"?" pulse":"")} data-k=${k} disabled=${held>=0||ri>=0||sBusy&&["kontrol","kaydet","yayinla","sablon","yeni"].includes(a.t)} onClick=${()=>okAct(mi,ai)}>${s==="ask"?"Onayla":s==="failed"?"Yeniden dene":"Uygula"}</button></span>`:pendingLabels[s]?html`<span class="cp-st">${pendingLabels[s]}</span>`:s==="skip"?html`<span class="cp-st">atlandı</span>`:s==="done"&&typeof stepT.current[k]==="number"&&stepT.current[k]<1e9?html`<span class="cp-st">${clTime(stepT.current[k])}</span>`:""}</div>`})}</div></div>`};
  const openChatDrive=()=>cpAtt.length>=4?toast("Önce eklerden birini kaldır."):setDriveOpen(true);
@@ -2220,12 +2303,12 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,canonicalActi
    ${assistantOpen&&visible&&!msgs.length&&html`<${ProjectBrief} project=${assistantProject?.scope===scope?assistantProject:null} busy=${busy} onDraft=${prompt=>{setT(previous=>[previous.trim(),prompt].filter(Boolean).join("\n\n"));taRef.current?.focus();track("navigation_menu",{query:"assistant-draft"})}} onView=${workspaceAction}/>`}
    ${!assistantOpen&&!msgs.length&&html`<div class="cp-hello"><h1>Sana nasıl yardımcı olabilirim?</h1></div>`}
    ${msgs.map((m,mi)=>m.role==="user"?html`${m.pj&&m.pj!==(msgs.slice(0,mi).findLast(x=>x.role==="user")||{}).pj&&mi>0?html`<div class="cp-div" key=${"d"+mi}><span>${m.pjAd?"Proje: "+m.pjAd:"Yeni konu"}</span></div>`:""}<div class="cp-u" key=${mi} tabindex="-1" data-conversation-turn=${mi}>${m.quote&&html`<blockquote aria-label="Seçilen metin">${m.quote}</blockquote>`}${(m.imgs?.length||m.files?.length)?html`<div class="cp-ua">${(m.imgs||[]).map((u,j)=>html`<img key=${j} src=${u} alt=${"Eklenen görsel "+(j+1)}/>`)}${(m.files||[]).map(f=>html`<span key=${f}><${Icon} n="file" s=${13}/>${f}</span>`)}</div>`:""}${m.voice&&html`<${Icon} n="mic" s=${12}/>`}${m.content}</div>`:m.tool?html`<div class="cp-m gm-tool-response" key=${mi}>${renderTool(m)}</div>`:html`<div class="cp-m" key=${mi}>${!m.research&&html`<${ReplyHeader} model=${m.model} label=${replyFlowLabel(m)} tools=${m.tools}/>`}
-   ${(m.research||m.secs!==undefined||m.activities?.length||m.stopped||m.err)&&html`<${WorkTrail} run=${{id:"cp:"+(m.run||m.at||mi),source:"Sohbet",conversationScope:scope,title:clTopic(msgs.slice(0,mi).findLast(x=>x.role==="user")?.content||"")||"Sohbet yanıtı",entries:(m.activities||[]).filter(showActivity),running:false,stopped:!!m.stopped,failed:!!m.err,elapsed:m.secs,label:m.research?"Kaynak araması tamamlandı":m.stopped?"İstek durduruldu":m.err?"İstek tamamlanamadı":"Yanıt hazır",result:m.err?"":plainResult(m.content),startedAt:m.run||undefined}}/>`}
+   ${(m.research||m.secs!==undefined||m.activities?.length||m.stopped||m.err)&&html`<${CpReasoningInline} entries=${(m.activities||[]).filter(showActivity)} run=${{id:"cp:"+(m.run||m.at||mi),source:"Sohbet",conversationScope:scope,title:clTopic(msgs.slice(0,mi).findLast(x=>x.role==="user")?.content||"")||"Sohbet yanıtı",running:false,stopped:!!m.stopped,failed:!!m.err,elapsed:m.secs,label:m.research?"Kaynak araması tamamlandı":m.stopped?"İstek durduruldu":m.err?"İstek tamamlanamadı":"Yanıt hazır",result:m.err?"":plainResult(m.content),startedAt:m.run||undefined}}/>`}
    ${m.research&&html`<${ResearchSources} result=${m.research} saved=${flowSources} onSave=${saveSource}/>`}${m.partial&&html`<div class="cp-t"><${CopilotReply} text=${m.partial}/></div>`}<div class=${"cp-t"+(m.err?" err":"")+(m.err&&!(m.at>=PAGE_T0)?" stale":"")}>${m.err?html`${!(m.at>=PAGE_T0)&&html`<small class="cp-stale">Önceki oturumdan · artık geçerli olmayabilir</small>`}${/AI_MODELS|model.{0,140}(bulunamadı|not found)/i.test(m.content)?"Asistan şu anda yanıt veremiyor. Biraz sonra tekrar dene.":String(m.content).replace(/[:\s]*\{"error"[\s\S]*$/,"").trim()}
    ${m.provider&&m.provider!=="gitmapp"&&mi===msgs.length-1&&!busy&&msgs[mi-1]?.role==="user"&&html`<button type="button" class="btn s" onClick=${()=>{billingRef.current=DEFAULT_MODEL_CHOICE;chooseModel(DEFAULT_MODEL_CHOICE);toast("OpenAI (Gitmapp kredisi) seçildi");setTimeout(()=>active()&&send(msgs[mi-1].content,false,null,msgs[mi-1].quote,true),80)}}>OpenAI (Gitmapp kredisi) ile tekrar dene</button>`}
    ${mi===msgs.length-1&&!busy&&!t.trim()&&!quote&&!cpAtt.length&&msgs[mi-1]?.role==="user"&&!msgs[mi-1].imgs?.length&&!msgs[mi-1].files?.length&&html`<button type="button" class="btn g s" onClick=${()=>{setT(msgs[mi-1].content);setQuote(msgs[mi-1].quote||"");taRef.current?.focus()}}>Mesajı yeniden düzenle</button>`}`:html`<${CopilotReply} text=${m.content}/>`}</div><${ConversationVerification} verification=${m.verification}/>${m.acts&&actCard(m,mi)}${!m.acts&&mi===msgs.length-1&&canDevelop&&msgs.some(x=>x.role==="user"&&String(x.content||"").trim().length>=8)&&html`<div class="cp-next-build" style=${{display:"flex",gap:"8px",marginTop:"8px",flexWrap:"wrap"}}><button type="button" class="btn s" onClick=${()=>{const ask=msgs.slice(0,mi).findLast(x=>x.role==="user"&&String(x.content||"").trim())?.content||"";if(!ask)return;void R.current.run({t:"yap",metin:ask},()=>!controller.signal.aborted,billingRef.current)}}><${Icon} n="codeXml" s=${14}/> Stüdyo’da geliştir</button></div>`}</div>`)}
    ${busy&&html`<div class="cp-m cp-reply-live">
-    ${run0&&html`<${WorkTrail} run=${{id:"cp:"+run0.t0,source:"Sohbet",conversationScope:scope,title:run0.ttl||"Sohbet yanıtı",entries:liveActivities.filter(showActivity),running:true,label:livePhase,startedAt:run0.t0}}/>`}
+    ${run0&&html`<${CpReasoningInline} entries=${liveActivities.filter(showActivity)} run=${{id:"cp:"+run0.t0,source:"Sohbet",conversationScope:scope,title:run0.ttl||"Sohbet yanıtı",running:true,label:livePhase,startedAt:run0.t0}}/>`}
     ${cpParse(live).body&&html`<div class="cp-t"><${StreamingReply} text=${cpParse(live).body}/></div>`}
 
    </div>`}

@@ -1590,10 +1590,12 @@
           if (typeof studioBridge.startNew === "function") {
             const started = studioBridge.startNew({ prompt: clean, kind, template });
             if (!started?.ok || started.error) { const error=started?.error || "Stüdyo isteği alınamadı.";setError(error);return {error}; }
+            setMinimized?.(true);
             setNotice(started.message || "İsteği Stüdyo’ya ilettim.");
             return { state: "gonderildi", mode: "new_project", message: started.message || "İsteği Stüdyo’ya ilettim." };
           }
         }
+        setMinimized?.(true);
         setNotice("İstek Stüdyo akışına gönderildi.");
         studioBridge.run(cur?.id || null, clean, { kind }).then(result => {
           if (signal?.aborted) return;
@@ -1826,6 +1828,75 @@
         }
         if (item.name === "onayla_ve_baslat") {
           return await executePendingProposal();
+        }
+        if (item.name === "dal_durumu") {
+          const desc = studioBridge.describe ? studioBridge.describe() : {};
+          const appId = String(args?.appId || desc.appId || branchState.appId || branchState.data?.app?.id || "").trim();
+          setCanvasTab("branches");
+          setCanvasOpen(true);
+          if (!appId) {
+            return { state: "yok", message: "Aktif kayıtlı proje yok; proje kaydedilince çalışma dalı ve çekme isteği otomatik açılır." };
+          }
+          const d = await api("GET", "/api/dot/apps/" + encodeURIComponent(appId) + "/branches");
+          setBranchState(s => ({ ...s, appId, data: d, busy: "", error: "" }));
+          return {
+            state: "ok",
+            appId,
+            source: d.source,
+            defaultBranch: d.defaultBranch,
+            currentBranch: desc.branch || d.defaultBranch,
+            branches: (d.branches || []).map(b => ({ name: b.name, pr: b.pr ? { number: b.pr.number, state: b.pr.state } : null })),
+            pulls: d.pulls || []
+          };
+        }
+        if (item.name === "dal_ac") {
+          const branch = typeof (args?.branch || args?.name) === "string" ? String(args.branch || args.name).trim() : "";
+          const base = typeof (args?.base || args?.from) === "string" ? String(args.base || args.from).trim() : "";
+          if (typeof studioBridge.createBranch !== "function") {
+            return { error: "Dal oluşturma yalnız Stüdyo’da kullanılabilir." };
+          }
+          const res = await studioBridge.createBranch(branch, base);
+          if (!res) return { error: "Yeni dal şu anda açılamadı." };
+          setMinimized?.(true);
+          const nextAppId = studioBridge.describe?.()?.appId || branchState.appId;
+          if (nextAppId) void loadBranches(nextAppId);
+          return { state: "acildi", branch: res.branch || branch, source: res.source || "gitmapp", message: "Yeni çalışma dalı açıldı: " + (res.branch || branch) };
+        }
+        if (item.name === "dal_degistir") {
+          const branch = typeof (args?.branch || args?.name) === "string" ? String(args.branch || args.name).trim() : "";
+          if (!branch) return { error: "Geçilecek dal adını belirt." };
+          if (typeof studioBridge.switchBranch !== "function") {
+            return { error: "Dal değiştirme yalnız Stüdyo’da kullanılabilir." };
+          }
+          const res = await studioBridge.switchBranch(branch);
+          if (!res) return { error: "Dal değiştirilemedi." };
+          setMinimized?.(true);
+          const nextAppId = studioBridge.describe?.()?.appId || branchState.appId;
+          if (nextAppId) void loadBranches(nextAppId);
+          return { state: "degistirildi", branch: res.branch || branch, message: (res.branch || branch) + " dalına geçildi." };
+        }
+        if (item.name === "pr_ac") {
+          const desc = studioBridge.describe ? studioBridge.describe() : {};
+          const appId = String(args?.appId || desc.appId || branchState.appId || "").trim();
+          const head = String(args?.head || args?.branch || desc.branch || "").trim();
+          const base = String(args?.base || "main").trim() || "main";
+          if (!appId || !head || head === base) {
+            if (typeof studioBridge.openPr === "function" && desc.branch && desc.branch !== "main") {
+              const r = await studioBridge.openPr();
+              if (r?.number) return { state: r.updated ? "guncellendi" : "acildi", number: r.number, url: r.url || null, message: `PR #${r.number} hazır.` };
+            }
+            return { error: "Önce ana dal dışında bir çalışma dalında değişiklik yap." };
+          }
+          const src = branchState.data?.source || (desc.repo ? "github" : "gitmapp");
+          const pr = await api("POST", "/api/apps/" + encodeURIComponent(appId) + "/git/pulls?source=" + encodeURIComponent(src), {
+            repo: desc.repo || branchState.data?.app?.githubRepo || undefined,
+            head,
+            base,
+            title: String(args?.title || desc.title || head).trim().slice(0, 200),
+            body: String(args?.body || "Oti üzerinden açılan çekme isteği.").slice(0, 8000)
+          });
+          void loadBranches(appId);
+          return { state: pr.updated ? "guncellendi" : "acildi", number: pr.number, url: pr.url || null, head, base, message: `PR #${pr.number} (${head} → ${base}) ${pr.updated ? "güncellendi" : "açıldı"}. Birleştirme onayı kullanıcıdadır.` };
         }
         if (item.name === "ekran_ac") {
           const view = String(args?.view || "").trim();
@@ -2601,12 +2672,13 @@
         const appId = branchState.appId || data?.app?.id;
         const sel = branchState.selected;
         if (!appId || !data || !sel.length) return;
+        const src = data.source || (data.app?.githubRepo ? "github" : "gitmapp");
         setBranchState(s => ({ ...s, prCreating: true, error: "", success: "" }));
         try {
           let pr;
-          if (sel.length === 1) {
-            pr = await api("POST", "/api/apps/" + encodeURIComponent(appId) + "/git/pulls", {
-              repo: data.app?.githubRepo,
+          if (sel.length === 1 || src === "gitmapp") {
+            pr = await api("POST", "/api/apps/" + encodeURIComponent(appId) + "/git/pulls?source=" + encodeURIComponent(src), {
+              repo: data.app?.githubRepo || undefined,
               head: sel[0],
               base: data.defaultBranch || "main",
               title: branchState.prTitle || sel[0],
@@ -2626,7 +2698,7 @@
               heads
             });
           }
-          setBranchState(s => ({ ...s, prCreating: false, success: pr?.url ? `PR #${pr.number || ""} açıldı` : "PR oluşturuldu." }));
+          setBranchState(s => ({ ...s, prCreating: false, success: pr?.number ? `PR #${pr.number} ${pr.updated ? "güncellendi" : "açıldı"}` : (pr?.url ? `PR açıldı` : "PR oluşturuldu.") }));
           await loadBranches(appId);
         } catch (err) {
           setBranchState(s => ({ ...s, prCreating: false, error: err?.message || "PR açılamadı. Önce birleşimi önizleyip depo iznini kontrol et." }));
@@ -2641,21 +2713,26 @@
         setBranchState(s => ({ ...s, merging: true, error: "", success: "" }));
         try {
           if (data.source === "gitmapp") {
-            const brObj = (data.branches || []).find(b => b.name === targetBranch);
-            const mainObj = (data.branches || []).find(b => b.isDefault);
-            await api("POST", "/api/apps/" + encodeURIComponent(appId) + "/git/merge", {
-              source: "gitmapp",
-              from: targetBranch,
-              into: data.defaultBranch || "main",
-              head: brObj?.head,
-              intoHead: mainObj?.head
-            });
-            setBranchState(s => ({ ...s, merging: false, confirmMerge: false, mergePreview: null, success: `${targetBranch} onaylı olarak ${data.defaultBranch || "main"} dalına birleştirildi.` }));
+            const openPr = (data.pulls || []).find(p => p.head === targetBranch && p.state === "open");
+            if (openPr) {
+              await api("POST", "/api/apps/" + encodeURIComponent(appId) + "/git/pulls/" + openPr.number + "/merge?source=gitmapp", {});
+              setBranchState(s => ({ ...s, merging: false, confirmMerge: false, mergePreview: null, success: `PR #${openPr.number} (${targetBranch} → ${data.defaultBranch || "main"}) onaylı olarak birleştirildi.` }));
+            } else {
+              const brObj = (data.branches || []).find(b => b.name === targetBranch);
+              const mainObj = (data.branches || []).find(b => b.isDefault);
+              await api("POST", "/api/apps/" + encodeURIComponent(appId) + "/git/merge?source=gitmapp", {
+                from: targetBranch,
+                into: data.defaultBranch || "main",
+                head: brObj?.head,
+                intoHead: mainObj?.head
+              });
+              setBranchState(s => ({ ...s, merging: false, confirmMerge: false, mergePreview: null, success: `${targetBranch} onaylı olarak ${data.defaultBranch || "main"} dalına birleştirildi.` }));
+            }
             await loadBranches(appId);
           } else {
             const openPr = (data.pulls || []).find(p => p.head === targetBranch && p.state === "open");
             if (!openPr) throw new Error("GitHub dalları önce PR açılarak birleştirilir.");
-            await api("POST", "/api/apps/" + encodeURIComponent(appId) + "/git/pulls/" + openPr.number + "/merge", { repo: data.app?.githubRepo });
+            await api("POST", "/api/apps/" + encodeURIComponent(appId) + "/git/pulls/" + openPr.number + "/merge?source=github", { repo: data.app?.githubRepo });
             setBranchState(s => ({ ...s, merging: false, confirmMerge: false, mergePreview: null, success: `PR #${openPr.number} onaylı olarak birleştirildi.` }));
             await loadBranches(appId);
           }
@@ -2808,7 +2885,7 @@
         followLog.current = true;
         const normalized=text.toLocaleLowerCase("tr-TR");
         const isBuildQuestion=/\?$|^(?:nasıl|nedir|ne(?:\s|$)|neden|niçin|hangi|kim|kaç|var mı)/iu.test(normalized);
-        const matchesBuildIntent=!isBuildQuestion && /(?:uygulama(?:sı|sını|lar)?|web\s*sitesi(?:ni)?|site(?:si|yi)?|oyun(?:u)?|panel(?:i)?|dashboard)\s+(?:[\s\S]{0,60}\s)?(?:yap|geliştir|oluştur|başlat|kur|tasarla|kodla|hazırla)(?:$|[\s.!?,;])/iu.test(normalized);
+        const matchesBuildIntent=!isBuildQuestion && /(?:uygulama(?:sı|sını|lar|mızı)?|web\s*sitesi(?:ni)?|site(?:si|yi|mizi)?|oyun(?:u|unu)?|panel(?:i|ini)?|dashboard|landing\s*page|arayüz(?:ü)?|tasarım(?:ı)?|geliştirmeye\s*başla)\s*(?:[\s\S]{0,60}?\s)?(?:yap|yapalım|geliştir|geliştirelim|oluştur|oluşturalım|başlat|kur|tasarla|kodla|hazırla)(?:$|[\s.!?,;])/iu.test(normalized);
         const buildKind=selectedGoal||(matchesBuildIntent
           ? /web\s*sitesi|site(?:si|yi)?/.test(normalized)?"site":/oyun/.test(normalized)?"game":"app":null);
         if(!fromSpeech && buildKind && !project && !proposal && !window.__gmConversation?.busy && !studioBridge.current()?.hasDocument){
@@ -2902,9 +2979,24 @@
               void runWebSearch(webSearch.query, webSearch.url || "");
             }
             if (branchAction) {
-              setCanvasTab("branches");
-              setCanvasOpen(true);
-              void loadBranches(branchAction.appId || "");
+              if (branchAction.action === "create_branch" && branchAction.branch && typeof studioBridge.createBranch === "function") {
+                void studioBridge.createBranch(branchAction.branch, branchAction.base || "main").then(() => {
+                  const id = branchAction.appId || studioBridge.describe?.()?.appId || "";
+                  if (id) void loadBranches(id);
+                });
+              } else if (branchAction.action === "switch_branch" && branchAction.branch && typeof studioBridge.switchBranch === "function") {
+                void studioBridge.switchBranch(branchAction.branch);
+              } else if (branchAction.action === "open_pr") {
+                setCanvasTab("branches");
+                setCanvasOpen(true);
+                const id = branchAction.appId || studioBridge.describe?.()?.appId || branchState.appId || "";
+                if (typeof studioBridge.openPr === "function") void studioBridge.openPr();
+                if (id) void loadBranches(id);
+              } else {
+                setCanvasTab("branches");
+                setCanvasOpen(true);
+                void loadBranches(branchAction.appId || "");
+              }
             }
             const actions = (Array.isArray(uiActions) ? uiActions : []).filter(act => {
               if (act.type === "navigate" && inlineView(act.view)) return false;
@@ -2940,6 +3032,30 @@
                 },
                 webSearch: act => void runWebSearch(act?.query || "", act?.url || ""),
                 branchInspect: act => {
+                  setCanvasTab("branches");
+                  setCanvasOpen(true);
+                  setMobilePane("canvas");
+                  void loadBranches(act?.appId || "");
+                },
+                createBranch: async act => {
+                  const res = await studioBridge.createBranch?.(act?.branch || act?.name, act?.base);
+                  const id = act?.appId || studioBridge.describe?.()?.appId || branchState.appId || "";
+                  if (res && id) void loadBranches(id);
+                  return res;
+                },
+                switchBranch: async act => {
+                  const res = await studioBridge.switchBranch?.(act?.branch || act?.name);
+                  const id = act?.appId || studioBridge.describe?.()?.appId || branchState.appId || "";
+                  if (res && id) void loadBranches(id);
+                  return res;
+                },
+                openPr: async act => {
+                  if (typeof studioBridge.openPr === "function") {
+                    const pr = await studioBridge.openPr();
+                    const id = act?.appId || studioBridge.describe?.()?.appId || branchState.appId || "";
+                    if (id) void loadBranches(id);
+                    return pr;
+                  }
                   setCanvasTab("branches");
                   setCanvasOpen(true);
                   setMobilePane("canvas");
