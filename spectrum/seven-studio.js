@@ -89,6 +89,8 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
  const renderEpoch=epoch.current;
  useEffect(()=>{if(account!=="guest")LS.del("claimDraft")},[account]);
  const [versions,setVersions]=useState([]);const [rejected,setRejected]=useState(null);const [input,setInput]=useState(()=>LS.get("studioInput:"+scope,"")||"");const [busy,setBusy]=useState(false);const [t0,setT0]=useState(0);const [,setTick]=useState(0);
+ const streamUI=useMemo(()=>window.GitmappStudioStream?.({React,html,Icon})||null,[]);
+ const [streamNotes,setStreamNotes]=useState([]);const [ghostCycle,setGhostCycle]=useState(0);
  const [stage,setStage]=useState(()=>{
   const previous=LS.get("studioPreviewDevice",null);
   return STUDIO_PREVIEW_DEVICES.some(([id])=>id===previous)?previous:"auto";
@@ -1742,12 +1744,25 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
  function draftOutput(kind){
   setSt(state=>({...state,composerMode:"build"}));setInput(text=>kind+" oluştur. "+text);document.querySelector(".gta")?.focus();
  }
+ async function requestSectionAlternatives(quote,kind){
+  const fallback=streamUI?streamUI.buildLocalSectionAlternatives(quote,kind):[];
+  if(!API_ON||!auth.user||routeChoice.provider==="choose")return fallback;
+  try{
+   const body=aiBody(quote);
+   const ask=`Stüdyo akışındaki şu bölüm için 3 farklı, şık ve uygulanabilir geliştirme alternatifi öner:\n“${String(quote||"").slice(0,260)}”\n\nYALNIZCA geçerli bir JSON dizisi döndür: [{"title":"Kısa başlık","rationale":"1 cümlelik neden","prompt":"Doğrudan uygulanabilir net Türkçe istem"}]`;
+   const j=await api("POST","/api/ai/copilot",{...body,mode:"sohbet",caps:false,messages:[{role:"user",content:ask}],html:stRef.current.html?stripInternal(stRef.current.html):undefined});
+   return streamUI?streamUI.parseAlternativesResponse(j?.reply,quote,kind):fallback;
+  }catch{return fallback}
+ }
  const prompt=(starting=false)=>{
   const hasMem=!!String(st.memory||"").trim();
   const memCount=hasMem?memoryLines(st.memory):0;
   const detectedGh=ghFind(input)&&!input.startsWith("/")?ghFind(input):null;
   const hasInHead=flowDropOver||flowRefs.length>0||!!detectedGh||atts.length>0;
   const policyLabels={approved:"Onaylı",auto:"Otomatik",turbo:"Turbo"};
+  const askedSet=new Set(st.msgs.filter(m=>m.role==="user"&&m.content).map(m=>m.content));
+  const nextList=st.html?nextPrompts({html:st.html,kind:prefs.kind,plan:plan?.text||"",asked:askedSet}):[];
+  const contextualGhost=!busy&&!todo?.running&&streamUI?streamUI.computeContextualGhostPrompt({input,html:st.html,msgs:st.msgs,kind:prefs.kind,chatMode,requestMode,nextList,plan,todo,picked,brInfo:brInfoRef.current,currentQa,title:st.title,cycleIndex:ghostCycle}):null;
   return html`<form onSubmit=${send} class=${"gbox prompt-shell"+(focused?" canvas-composer":"")+(busy?" busy":"")+(flash?" sent":"")+(drag?" drag":"")+(flowDropOver?" gm-flow-drop-active":"")+(input.trim()||flowRefs.length?" typing":"")} onDragOver=${e=>{e.preventDefault();const hasFlow=[...(e.dataTransfer?.types||[])].includes(FLOW_MIME);if(hasFlow){e.dataTransfer.dropEffect="copy";setFlowDropOver(true)}else setDrag(true)}} onDragLeave=${e=>{if(!e.currentTarget.contains(e.relatedTarget)){setDrag(false);setFlowDropOver(false)}}} onDrop=${e=>{e.preventDefault();setDrag(false);setFlowDropOver(false);const fc=parseFlowTransfer(e.dataTransfer);if(fc){addFlowRef(fc,"drop");return}addFiles(e.dataTransfer.files)}}>
     ${skillDialog&&html`<${PromptSkillPicker} anchor=${skillDialog?.anchor} index=${skillIndex} selected=${projectSkills} toggle=${changeSkill} useExample=${recipe=>{
      if(!projectSkills.includes(recipe.id)){
@@ -1820,7 +1835,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
       }}/>
       <${RequestMode} inline=${true} mode=${requestMode} choose=${chooseRequestMode} editing=${editing} disabled=${busy||!!todo?.running||sceneWorking}/>
      </div>
-    <${GhostTA} className="gta prompt-one-line" aria-label=${chatMode?"Sohbet mesajı":requestMode==="plan"?"Plan isteği":st.html?"Değişiklik isteği":"Proje fikri"} rows="1" wrap="soft" enterKeyHint="send" placeholder=${chatMode?"Projeyle ilgili bir soru sor veya fikrini tartış…":requestMode==="plan"?"Bir hedef yaz veya tasarım seçeneklerini karşılaştır…":editing?"Seçtiğin öğe nasıl değişsin?":busy?"Sıradaki isteğini yaz…":st.html?"Bir değişiklik iste, @ ile bağlam ekle, / ile komut çalıştır…":prefs.kind==="game"?"Nasıl bir oyun yapalım?":prefs.kind==="site"?"Web siteni anlat…":"Uygulama fikrini anlat…"} value=${input} set=${setInput} onKeyDown=${key} kind=${prefs.kind} edit=${!!st.html}/>
+    <${GhostTA} className="gta prompt-one-line" aria-label=${chatMode?"Sohbet mesajı":requestMode==="plan"?"Plan isteği":st.html?"Değişiklik isteği":"Proje fikri"} rows="1" wrap="soft" enterKeyHint="send" placeholder=${chatMode?"Projeyle ilgili bir soru sor veya fikrini tartış…":requestMode==="plan"?"Bir hedef yaz veya tasarım seçeneklerini karşılaştır…":editing?"Seçtiğin öğe nasıl değişsin?":busy?"Sıradaki isteğini yaz…":st.html?"Bir değişiklik iste, @ ile bağlam ekle, / ile komut çalıştır…":prefs.kind==="game"?"Nasıl bir oyun yapalım?":prefs.kind==="site"?"Web siteni anlat…":"Uygulama fikrini anlat…"} value=${input} set=${setInput} onKeyDown=${key} kind=${prefs.kind} edit=${!!st.html} emptySuggestion=${contextualGhost?.text||""} emptyLabel=${contextualGhost?.label||""} autoActivateEmpty=${true} clearable=${true} canCycleSuggestion=${(contextualGhost?.total||0)>1} onCycleSuggestion=${()=>setGhostCycle(c=>c+1)} onClear=${()=>setGhostCycle(0)}/>
      <${PromptControls}
       model=${html`<${ModelChoiceButton} choice=${routeChoice} catalog=${models.data} effort=${runSet?.reasoningEffort} compact=${true} expanded=${!!picker&&picker!=="perf"} open=${event=>openStudioModelPicker(event.currentTarget)} disabled=${busy||!!todo?.running||sceneWorking}/>`}
       mic=${mic} listening=${listening} micDisabled=${busy} buttonClass="gsend"
@@ -2202,32 +2217,44 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   ${m.imgs&&html`<div class="mu-imgs">${m.imgs.map((u,j)=>html`<button type="button" key=${j} class="mu-img" title="Büyüt" onClick=${()=>setZoom(u)}><img src=${u} alt=${"Eklenen görsel "+(j+1)}/></button>`)}</div>`}
   <div class="studio-message-text">${m.content}</div>
   ${m.content&&html`<div class="ag-user-msg-actions"><button type="button" aria-label="İstemi kopyala" title="İstemi kopyala" onClick=${()=>{navigator.clipboard?.writeText?.(m.content).then(()=>toast("İstem kopyalandı")).catch(()=>{})}}><${Icon} n="copy" s=${13}/></button><button type="button" aria-label="İstemi düzenle" title="İstemi düzenle" onClick=${()=>{setInput(m.content);requestAnimationFrame(()=>document.querySelector("textarea.gta")?.focus())}}><${Icon} n="edit" s=${13}/></button></div>`}
- </article>`:m.tool?html`<article class="studio-response gm-tool-response" key=${m.id||i}><${ConversationTool} tool=${m.tool} auth=${auth} models=${models} health=${health} accountTools=${accountTools} openAuth=${openAuth} onDrive=${()=>setDriveOpen(true)}/></article>`:html`<article class="studio-response" key=${m.id||i}>
-  ${m.log&&html`<${WorkLog} log=${m.log} labelSkill=${skillLabel} live=${(!!m.id&&streamClock.current?.id===m.id)?liveRef.current:""} flowId=${flowId(m)} chooseModel=${m===latestWork?()=>setPicker(curInfo?.family==="gpt"?"gpt":true):null} hasReply=${!!(m.content||m.research)} isOpen=${!!flowOpen[flowId(m)]} onToggle=${()=>toggleFlow(m)} retry=${!busy&&!todo?.running&&m===latestWork&&(m.log?.pending&&m.log.job||((!!m.id&&lastRetry.current?.id===m.id)&&lastRetry.current.run||m.retry&&(m.retry.text||m.retry.kind==="review")))?()=>retryMsg(m):null}/>`}
-  ${m.log?.document&&html`<button class="gm-doc-link" type="button" onClick=${()=>openDesk("doc",m.log.document.id===plan?.docId?null:m.log.document)}><${Icon} n="file" s=${16}/>${m.log.document.name||"PLAN.md"} · Aç ↗</button>`}
-  ${m.content&&(()=>{const stale=m.err&&(m.log?(m.log.start<PAGE_T0-60000||m!==latestWork):true);const txt=m.err?String(m.content).replace(/[:\s]*\{"error"[\s\S]*$/,"").trim():m.content;
-   if(!m.err&&m.log?.document?.name&&txt.length>=800)return html`<p>${plainResult(txt)}…</p>`;
-   const out=!m.err&&m.log&&m.log.out;
-   if(m.log?.kind==="chat"&&!m.err)return html`<div class="studio-message-text"><${CopilotReply} text=${txt}/></div>`;
-   if(out&&!m.err)return html`<${ReportText} text=${txt} compact=${!studioFailed(m.log)&&m.log.outcome!=="needs_attention"} verificationNote=${m.log.verification?.note} onRun=${busy||i!==st.msgs.findLastIndex(x=>x.role==="assistant"&&x.content&&!x.err)?null:t=>genRef.current&&genRef.current(t)} onNext=${busy?null:t=>{setInput(t);requestAnimationFrame(()=>document.querySelector("textarea.gta")?.focus())}}/>${outCard(i)}`;
-   return m.err?html`<div class=${"studio-message-text studio-error"+(stale?" stale":"")} role=${!stale?"alert":undefined} title=${stale?"Bu hata önceki bir denemeden kaldı":undefined}><span class="studio-error-copy">${txt}</span>
-    ${!stale&&!m.log?.stopped&&m.log?.provider&&m.log.provider!=="gitmapp"&&html`<button type="button" class="btn s" onClick=${()=>{
-     const switched=modelPreference.set(DEFAULT_MODEL_CHOICE);
-     prefsRef.current={...prefsRef.current,...DEFAULT_MODEL_CHOICE};
-     setSt(project=>({...project,billingRoute:switched}));
-     toast("OpenAI (Gitmapp kredisi) seçildi");
-     if(m===latestWork&&!busy)setTimeout(()=>retryMsg(m),80);
-    }}>OpenAI (Gitmapp kredisi) ile tekrar dene</button>`}
-    ${auth.user?.akis&&!m.log?.stopped&&html`<button type="button" class="btn g s" onClick=${()=>{
-     window.__cpPending={text:"Git8: Bu projede aşağıdaki geliştirme hatasını aldım. Nedeni ve deneyebileceğim ilk adım nedir?\n"+txt.slice(0,700)};
-     dispatchEvent(new Event("gm:cp-open"));dispatchEvent(new Event("gm:cp-pending"));
-    }}>Hatayı Oti ile incele</button>`}</div>`:html`<${ReportText} text=${txt} onRun=${busy||i!==st.msgs.findLastIndex(x=>x.role==="assistant"&&x.content&&!x.err)?null:t=>genRef.current&&genRef.current(t)} onNext=${busy?null:t=>{setInput(t);requestAnimationFrame(()=>document.querySelector("textarea.gta")?.focus())}}/>`})()}
-  ${m.research&&html`<${ResearchSources} result=${m.research} saved=${flowSources} onSave=${saveSource}/>`}
-  ${!m.err&&m.log?.res?.supervisor&&html`<details class="gm-flow-guide"><summary>Tasarım değerlendirmesi</summary><${SupervisorScorecard} report=${m.log.res.supervisor} onFix=${busy?null:t=>{setInput(t);requestAnimationFrame(()=>document.querySelector("textarea.gta")?.focus())}}/></details>`}
-  ${!m.err&&(m.jury||m.log?.res?.supervisor?.jury)&&html`<details class="gm-flow-guide"><summary>Görsel kalite puanı</summary><${AwwwardsJuryCard} jury=${m.jury||m.log.res.supervisor.jury} onApplyMove=${busy?null:t=>{setInput(t);requestAnimationFrame(()=>document.querySelector("textarea.gta")?.focus())}}/></details>`}
-  ${m.log?.kind!=="chat"&&m.log?.kind!=="research"&&m.log?.running&&streamClock.current?.id===m.id&&live&&!(paneOpen&&outputTab==="preview")&&html`<${InlineStudioPreview} key=${m.id} source=${live} streaming=${true} stage=${stage}/>`}
-  ${m.log?.kind==="chat"&&m.log.running&&streamClock.current?.id===m.id&&live&&html`<div class="studio-message-text"><${StreamingReply} text=${live}/></div>`}
- </article>`;
+ </article>`:m.tool?html`<article class="studio-response gm-tool-response" key=${m.id||i}><${ConversationTool} tool=${m.tool} auth=${auth} models=${models} health=${health} accountTools=${accountTools} openAuth=${openAuth} onDrive=${()=>setDriveOpen(true)}/></article>`:(()=>{
+  const isLatestWorkMsg=m===latestWork;
+  const latestDoneWorkIdx=st.msgs.findLastIndex(x=>x.role==="assistant"&&!x.err&&x.log&&!x.log.running&&x.log.kind!=="research");
+  const isLatestOutput=i===latestDoneWorkIdx;
+  const askedNow=new Set(st.msgs.filter(u=>u.role==="user"&&u.content).map(u=>u.content));
+  const closingNext=isLatestOutput&&st.html?nextPrompts({html:st.html,kind:prefs.kind,plan:plan?.text||"",asked:askedNow}):[];
+  const closingModel=streamUI&&m.log&&!m.log.running&&!m.err&&m.log.kind!=="research"?streamUI.buildClosingReportModel({msg:m,st,brInfo:brInfoRef.current,currentQa,versions,nextList:closingNext,busy,isLatestOutput}):null;
+  return html`<article class="studio-response" key=${m.id||i}>
+   ${m.log&&html`<${WorkLog} log=${m.log} labelSkill=${skillLabel} live=${(!!m.id&&streamClock.current?.id===m.id)?liveRef.current:""} flowId=${flowId(m)} chooseModel=${m===latestWork?()=>setPicker(curInfo?.family==="gpt"?"gpt":true):null} hasReply=${!!(m.content||m.research)} isOpen=${!!flowOpen[flowId(m)]} onToggle=${()=>toggleFlow(m)} brInfo=${isLatestWorkMsg?brInfoRef.current:null} currentQa=${isLatestWorkMsg?currentQa:null} retry=${!busy&&!todo?.running&&m===latestWork&&(m.log?.pending&&m.log.job||((!!m.id&&lastRetry.current?.id===m.id)&&lastRetry.current.run||m.retry&&(m.retry.text||m.retry.kind==="review")))?()=>retryMsg(m):null}/>`}
+   ${m.log?.document&&html`<button class="gm-doc-link" type="button" onClick=${()=>openDesk("doc",m.log.document.id===plan?.docId?null:m.log.document)}><${Icon} n="file" s=${16}/>${m.log.document.name||"PLAN.md"} · Aç ↗</button>`}
+   ${m.content&&(()=>{const stale=m.err&&(m.log?(m.log.start<PAGE_T0-60000||m!==latestWork):true);const txt=m.err?String(m.content).replace(/[:\s]*\{"error"[\s\S]*$/,"").trim():m.content;
+    if(!m.err&&m.log?.document?.name&&txt.length>=800)return html`<p>${plainResult(txt)}…</p>`;
+    const out=!m.err&&m.log&&m.log.out;
+    if(!m.err&&!m.log?.running&&m.log?.kind!=="research"&&streamUI?.AnnotatableStreamBody){
+     const canRunNext=!busy&&i===st.msgs.findLastIndex(x=>x.role==="assistant"&&x.content&&!x.err);
+     return html`<${streamUI.AnnotatableStreamBody} text=${txt} msgId=${m.id||("m-"+i)} kind=${prefs.kind} notes=${streamNotes} busy=${busy} hideNextRow=${!!closingModel} onPinNote=${n=>{setStreamNotes(prev=>[...prev.filter(x=>!(x.msgId===n.msgId&&x.segId===n.segId)),{...n,id:n.msgId+":"+n.segId}].slice(-12));toast("Bölüm işaretlendi ve not eklendi")}} onRemoveNote=${id=>setStreamNotes(prev=>prev.filter(x=>x.id!==id))} onApplyTargetedChange=${p=>{if(busy){setInput(p);toast("İstem kutusuna alındı");return}genRef.current?.(p)}} onSuggestAlternatives=${requestSectionAlternatives} onQuoteToComposer=${p=>{setInput(p);requestAnimationFrame(()=>document.querySelector("textarea.gta")?.focus())}} onRunNext=${canRunNext?t=>genRef.current&&genRef.current(t):null}/>${!closingModel?outCard(i):null}`;
+    }
+    if(m.log?.kind==="chat"&&!m.err)return html`<div class="studio-message-text"><${CopilotReply} text=${txt}/></div>`;
+    if(out&&!m.err)return html`<${ReportText} text=${txt} compact=${!studioFailed(m.log)&&m.log.outcome!=="needs_attention"} verificationNote=${m.log.verification?.note} onRun=${busy||i!==st.msgs.findLastIndex(x=>x.role==="assistant"&&x.content&&!x.err)?null:t=>genRef.current&&genRef.current(t)} onNext=${busy?null:t=>{setInput(t);requestAnimationFrame(()=>document.querySelector("textarea.gta")?.focus())}}/>${outCard(i)}`;
+    return m.err?html`<div class=${"studio-message-text studio-error"+(stale?" stale":"")} role=${!stale?"alert":undefined} title=${stale?"Bu hata önceki bir denemeden kaldı":undefined}><span class="studio-error-copy">${txt}</span>
+     ${!stale&&!m.log?.stopped&&m.log?.provider&&m.log.provider!=="gitmapp"&&html`<button type="button" class="btn s" onClick=${()=>{
+      const switched=modelPreference.set(DEFAULT_MODEL_CHOICE);
+      prefsRef.current={...prefsRef.current,...DEFAULT_MODEL_CHOICE};
+      setSt(project=>({...project,billingRoute:switched}));
+      toast("OpenAI (Gitmapp kredisi) seçildi");
+      if(m===latestWork&&!busy)setTimeout(()=>retryMsg(m),80);
+     }}>OpenAI (Gitmapp kredisi) ile tekrar dene</button>`}
+     ${auth.user?.akis&&!m.log?.stopped&&html`<button type="button" class="btn g s" onClick=${()=>{
+      window.__cpPending={text:"Git8: Bu projede aşağıdaki geliştirme hatasını aldım. Nedeni ve deneyebileceğim ilk adım nedir?\n"+txt.slice(0,700)};
+      dispatchEvent(new Event("gm:cp-open"));dispatchEvent(new Event("gm:cp-pending"));
+     }}>Hatayı Oti ile incele</button>`}</div>`:html`<${ReportText} text=${txt} onRun=${busy||i!==st.msgs.findLastIndex(x=>x.role==="assistant"&&x.content&&!x.err)?null:t=>genRef.current&&genRef.current(t)} onNext=${busy?null:t=>{setInput(t);requestAnimationFrame(()=>document.querySelector("textarea.gta")?.focus())}}/>`})()}
+   ${closingModel&&html`<${streamUI.AntigravityClosingReport} model=${closingModel} title=${st.title||""} onOpenPreview=${()=>revealOutput("preview")} onOpenCode=${()=>revealOutput("code")} onOpenDiff=${()=>revealOutput("diff")} onUndo=${versions.length?undo:null} onOpenGitPanel=${()=>setGitOpen(vcSource==="github"?"github":true)} onCreatePr=${()=>brOpenPr()} onMergePr=${()=>brMerge()} onOpenPublish=${publish} onOpenDelivery=${()=>openDesk("release")} onPickRecommendation=${p=>{if(p){setInput(p);requestAnimationFrame(()=>document.querySelector("textarea.gta")?.focus())}}} onRunRecommendation=${p=>{if(p)genRef.current?.(p)}} onFixQa=${()=>currentQa&&repairPreview(currentQa)}/>`}
+   ${m.research&&html`<${ResearchSources} result=${m.research} saved=${flowSources} onSave=${saveSource}/>`}
+   ${!m.err&&m.log?.res?.supervisor&&html`<details class="gm-flow-guide"><summary>Tasarım değerlendirmesi</summary><${SupervisorScorecard} report=${m.log.res.supervisor} onFix=${busy?null:t=>{setInput(t);requestAnimationFrame(()=>document.querySelector("textarea.gta")?.focus())}}/></details>`}
+   ${!m.err&&(m.jury||m.log?.res?.supervisor?.jury)&&html`<details class="gm-flow-guide"><summary>Görsel kalite puanı</summary><${AwwwardsJuryCard} jury=${m.jury||m.log.res.supervisor.jury} onApplyMove=${busy?null:t=>{setInput(t);requestAnimationFrame(()=>document.querySelector("textarea.gta")?.focus())}}/></details>`}
+   ${m.log?.kind!=="chat"&&m.log?.kind!=="research"&&m.log?.running&&streamClock.current?.id===m.id&&live&&!(paneOpen&&outputTab==="preview")&&html`<${InlineStudioPreview} key=${m.id} source=${live} streaming=${true} stage=${stage}/>`}
+   ${m.log?.kind==="chat"&&m.log.running&&streamClock.current?.id===m.id&&live&&html`<div class="studio-message-text"><${StreamingReply} text=${live}/></div>`}
+  </article>`})();
 
  // v5.77 — Sohbetler: aynı projede tertemiz yeni sohbet (Claude Code oturumu / Codex görevi gibi). Dosyalar, sürümler ve dal aynı kalır.
  const chatKey="studioChats:"+scope;
@@ -2252,7 +2279,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   if(chatBusy()||!closeFocus())return false;setSkillDialog(false);
   const list=archivedChats(LS.get(chatKey,[])||[]);
   if(!LS.set(chatKey,list))toast("Cihazda yer kalmadı · önceki sohbet saklanamadı");
-  stopRef.current=true;lastRetry.current=null;setFlowOpen({});setItemEdit(null);setPlan(null);setTodo(null);setAtts([]);setFlowRefs([]);setInput("");setQueue([]);
+  stopRef.current=true;lastRetry.current=null;setFlowOpen({});setItemEdit(null);setPlan(null);setTodo(null);setAtts([]);setFlowRefs([]);setStreamNotes([]);setGhostCycle(0);setInput("");setQueue([]);
   setSt(s=>({...s,msgs:[],billingRoute:null,chatId:crypto.randomUUID()}));setChatVer(v=>v+1);
   requestAnimationFrame(()=>document.querySelector("textarea.gta")?.focus());
   return true;
@@ -2262,7 +2289,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   const list=LS.get(chatKey,[])||[],c=list.find(x=>x.id===id);
   if(!c){toast("Bu sohbet bulunamadı");return}
   if(!closeFocus())return;setSkillDialog(false);LS.set(chatKey,archivedChats(list).filter(x=>x.id!==id));
-  lastRetry.current=null;setFlowOpen({});setPlan(null);setTodo(null);setAtts([]);setFlowRefs([]);setInput("");
+  lastRetry.current=null;setFlowOpen({});setPlan(null);setTodo(null);setAtts([]);setFlowRefs([]);setStreamNotes([]);setGhostCycle(0);setInput("");
   const nextKey=analysisKey(scope,c.id);setItemEdit(null);setPlan(LS.get("studioPlan:"+nextKey,null));setTodo(readStudioTodo(nextKey));
   setSt(s=>({...s,msgs:c.msgs||[],billingRoute:c.billingRoute||null,chatId:c.id}));setChatVer(v=>v+1);
  }
@@ -2558,7 +2585,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   stopRef.current=true;recRef.current?.abort?.();recRef.current=null;
   const next={...project,draftId:project.draftId||crypto.randomUUID()};
   const key=studioScope(account,next);
-  setListening(false);setSaving(false);setBusy(false);setLive("");setPlaceSel(null);setStagePend(null);setDropOn(false);setFlowDropOver(false);setFlowRefs([]);setMediaOpen(false);setPicked(null);setNotes([]);setQa(null);setVersions([]);setAtts([]);setPlan(null);setTodo(null);setVeMode(null);setPendTheme(null);
+  setListening(false);setSaving(false);setBusy(false);setLive("");setPlaceSel(null);setStagePend(null);setDropOn(false);setFlowDropOver(false);setFlowRefs([]);setMediaOpen(false);setPicked(null);setNotes([]);setStreamNotes([]);setGhostCycle(0);setQa(null);setVersions([]);setAtts([]);setPlan(null);setTodo(null);setVeMode(null);setPendTheme(null);
   window.__gmPendingGen=null;setItemEdit(null);setOutputOpen(!!next.html);setWorkspaceOpen(false);setSceneSmall(false);setSessOpen(false);setCode(false);setCompare(false);setConOpen(false);const nextKey=analysisKey(key,next.chatId);setPlan(LS.get("studioPlan:"+nextKey,null));setTodo(readStudioTodo(nextKey));
   setQueue(LS.get("studioQueue:"+key,[]));setInput(LS.get("studioInput:"+key,""));lastRetry.current=null;proposedTitle.current="";
   const history=LS.get("studioMsgs:"+key,next.msgs||[]);
@@ -2640,7 +2667,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
        ${chatList.length>0&&html`<button type="button" class="lnk" onClick=${()=>openChat(chatList[0].id)}>Önceki sohbete dön</button>`}
        <button type="button" class="lnk nw-new" onClick=${()=>{if(switchProject(blank)===false)return;setPrefs(p=>({...p,theme:"auto",sector:"auto"}))}}>Yeni proje başlat</button></div></div>`})()}`}${panelsInChat.filter(p=>p.after===0).map(flowMedia)}${st.msgs.map((m,i)=>html`${msgEl(m,i)}${panelsInChat.filter(p=>p.after===i+1).map(flowMedia)}`)}${qualityCard()}${planCard()}${todo&&html`<${TodoCard} todo=${todo} busy=${busy} pending=${!!pendingWork} activeRepo=${st.gitContext?.repo||st.githubRepo||""} activeBranch=${st.gitContext?.name||"main"} liveStageText=${latestWork?.log?.running?studioProgress(latestWork.log):""} onStart=${()=>runTodos()} onRunOne=${idx=>runTodos(idx)} onEdit=${(i,el)=>editItem("todo",i,el)} onUpdateTodo=${next=>saveTodo(next)} onStop=${()=>{stopRef.current=true;toast("Bu adım bitince duracak")}} onStopNow=${stopGen} onCancel=${()=>saveTodo(null)} onOpenRepoPipeline=${tab=>setPipelineModal({tab:tab||"repo",repo:st.gitContext?.repo||st.githubRepo||""})} onOpenConnectors=${tab=>setPipelineModal({tab:tab||"delivery",repo:st.gitContext?.repo||st.githubRepo||""})} onOpenDesktop=${()=>setPipelineModal({tab:"delivery",repo:st.gitContext?.repo||st.githubRepo||""})} onOpenPublish=${publish}/>`}
     ${itemEdit?.scope===scope&&(itemEdit.kind==="plan"?plan:todo)?.items[itemEdit.i]&&html`<${StudioPlanEdit} item=${(itemEdit.kind==="plan"?plan:todo).items[itemEdit.i]} isTodo=${itemEdit.kind==="todo"} close=${closeItem} onSave=${editCommit} onRemove=${()=>editCommit(null)}/>`}
-    ${!editing&&focused&&(listening||sceneWorking)&&html`<div class="focus-controls"><span class="focus-status" role="status" data-state=${listening?"listening":"design"}><i class="work-pulse" aria-hidden="true"></i><${Icon} n=${listening?"mic":"palette"} s=${13}/>${listening?"Dinliyorum…":"Tasarım hazırlanıyor…"}</span></div>`}${workspaceFlow()}${picked&&html`<div class="picked"><${Icon} n="pointer" s=${14} c="var(--spectrum-accent)"/><span>Seçili: <b>${"<"+picked.tag+">"}</b> ${picked.text?"“"+picked.text.slice(0,50)+"”":""}</span><span style=${{flex:1}}></span><button type="button" class="btn g s note-add" onClick=${addNote} title="Yazdığını bu öğeye not olarak ekle; sonra başka öğeler seçip hepsini tek seferde gönder">Not ekle</button><button class="ib sm" aria-label="Seçimi kaldır" onClick=${()=>setPicked(null)}><${Icon} n="x" s=${13}/></button></div>`}${notes.length>0&&html`<div class="notes-bar" role="status"><${Icon} n="pin" s=${14}/><span class="nb-l"><b>${notes.length} not</b>${notes.map((p,i)=>html`<em key=${i} title=${p.note}>${i+1}. ${p.text?"“"+p.text.slice(0,16)+"”":"<"+p.tag+">"} · ${p.note.slice(0,28)}</em>`)}</span><button type="button" class="btn s" disabled=${busy} onClick=${sendNotes}>Hepsini gönder</button><button class="ib sm" aria-label="Notları temizle" onClick=${()=>setNotes([])}><${Icon} n="x" s=${13}/></button></div>`}${(()=>{const lw=latestWork,canRetry=lw&&!busy&&studioFailed(lw.log)&&(lw.log?.pending&&lw.log.job||lastRetry.current?.id===lw.id&&lastRetry.current.run||lw.retry&&(lw.retry.text||lw.retry.kind==="review"));
+    ${!editing&&focused&&(listening||sceneWorking)&&html`<div class="focus-controls"><span class="focus-status" role="status" data-state=${listening?"listening":"design"}><i class="work-pulse" aria-hidden="true"></i><${Icon} n=${listening?"mic":"palette"} s=${13}/>${listening?"Dinliyorum…":"Tasarım hazırlanıyor…"}</span></div>`}${workspaceFlow()}${picked&&html`<div class="picked"><${Icon} n="pointer" s=${14} c="var(--spectrum-accent)"/><span>Seçili: <b>${"<"+picked.tag+">"}</b> ${picked.text?"“"+picked.text.slice(0,50)+"”":""}</span><span style=${{flex:1}}></span><button type="button" class="btn g s note-add" onClick=${addNote} title="Yazdığını bu öğeye not olarak ekle; sonra başka öğeler seçip hepsini tek seferde gönder">Not ekle</button><button class="ib sm" aria-label="Seçimi kaldır" onClick=${()=>setPicked(null)}><${Icon} n="x" s=${13}/></button></div>`}${notes.length>0&&html`<div class="notes-bar" role="status"><${Icon} n="pin" s=${14}/><span class="nb-l"><b>${notes.length} not</b>${notes.map((p,i)=>html`<em key=${i} title=${p.note}>${i+1}. ${p.text?"“"+p.text.slice(0,16)+"”":"<"+p.tag+">"} · ${p.note.slice(0,28)}</em>`)}</span><button type="button" class="btn s" disabled=${busy} onClick=${sendNotes}>Hepsini gönder</button><button class="ib sm" aria-label="Notları temizle" onClick=${()=>setNotes([])}><${Icon} n="x" s=${13}/></button></div>`}${streamUI&&streamNotes.length>0&&html`<${streamUI.StreamNotesBar} notes=${streamNotes} busy=${busy} onJump=${n=>{document.querySelector('[data-seg-id="'+n.segId+'"]')?.scrollIntoView({block:"center",behavior:"smooth"})}} onRemove=${id=>setStreamNotes(x=>x.filter(y=>y.id!==id))} onClear=${()=>setStreamNotes([])} onApply=${()=>{const list=streamNotes;const p=streamUI.buildBatchedNotesPrompt({notes:list,projectTitle:st.title});if(!p||busy)return;setStreamNotes([]);build(p,null,"◎ "+list.length+" akış notu → "+list.map(x=>x.note).join(" · ").slice(0,80))}}/>`}${(()=>{const lw=latestWork,canRetry=lw&&!busy&&studioFailed(lw.log)&&(lw.log?.pending&&lw.log.job||lastRetry.current?.id===lw.id&&lastRetry.current.run||lw.retry&&(lw.retry.text||lw.retry.kind==="review"));
      const resume=[...(rejected&&!busy?[{ic:"eye",l:"Reddedilen sürümü göster",p:"Uygulanmayan yeni sürüm: "+rejected.why,act:"forceApply",hot:1}]:[]),...(canRetry?[{ic:"refresh",l:lw.log?.pending?"İşi kontrol et":"Yarım kalanı sürdür",p:lw.log?.pending?"Aynı işin durumunu kontrol eder; yeni üretim başlatmaz":"Son istek yeniden gönderilir",act:"retry",hot:1}]:[]),...(plan?.text?.trim()&&!plan.review?.question&&!busy?[{ic:"check",l:"Planı onayla ve başla",p:"onayla",act:"send",hot:1}]:[]),...(todo?.awaiting?[{ic:"play",l:"Yapılacakları başlat",p:"başla",act:"send",hot:1}]:[]),...(todo&&!todo.running&&!todo.awaiting&&todo.items?.some(t=>t.state!=="done")?[{ic:"list",l:"Kalan "+todo.items.filter(t=>t.state!=="done").length+" adımı sürdür",p:"Kayıtlı yapılacaklar listesinden sürdür",act:"continue",hot:1}]:[])];
      const nx=pendingWork?[]:resume;
      return nx.length>0&&!input.trim()&&!busy&&!todo?.running&&html`<div class="nx-sugg" role="list" aria-label="Sıradaki adım önerileri" onWheel=${e=>{if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){e.currentTarget.scrollLeft+=e.deltaY}}}>${nx.map(x=>html`<button type="button" role="listitem" class=${"nx-chip"+(x.hot?" hot":"")} key=${x.l} title=${x.p} onClick=${()=>{if(x.act==="review"){review();return}if(x.act==="retry"){retryMsg(lw);return}if(x.act==="continue"){runTodos();return}if(x.act==="forceApply"){if(confirm("Bu sürümde sorun bulundu: "+rejected.why+".\nYine de uygulansın mı? (Geri al ile önceki sürüme dönebilirsin.)")){setVersions(v=>[...v.slice(-9),st.html]);setSt(s=>({...s,html:rejected.html}));setRejected(null)}return}if(x.act==="send"){genRef.current&&genRef.current(x.p);return}setInput(x.p);requestAnimationFrame(()=>{const t=document.querySelector("textarea.gta");t&&t.focus()})}}><${Icon} n=${x.ic||"sparkles"} s=${13}/><span>${x.l}</span>${x.src==="plan"&&html`<em>plan</em>`}</button>`)}</div>`})()}${escCard()}${!busy&&!todo?.running&&(pendTheme&&st.html||todo?.items.length>0)&&html`<div class="sugg">${pendTheme&&st.html&&html`<button type="button" class="chip gm theme-chip" disabled=${busy} onClick=${applyTheme}><${Swatches} t=${themeById(pendTheme)} s=${9}/> “${themeById(pendTheme).name}” tasarımını uygula</button>`}${todo?.items.length>0&&html`<button class="chip" onClick=${()=>setInput(todo.items.find(t=>t.state!=="done")?.title||todo.items.at(-1).title)}>Görevi ayrıntılandır</button>`}</div>`}

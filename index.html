@@ -166,6 +166,8 @@
 <script src="spectrum/code-workspace.js?v=6.74.0"></script>
 <script src="spectrum/server-workspace.js?v=6.74.0"></script>
 <script src="spectrum/antigravity-flow.js?v=9.4.1"></script>
+<link rel="stylesheet" href="spectrum/studio-antigravity-stream.css?v=9.5.0">
+<script src="spectrum/studio-antigravity-stream.js?v=9.5.0"></script>
 <script src="spectrum/work-journal.js?v=9.0.2"></script>
 <link rel="stylesheet" href="spectrum/work-journal.css?v=9.0.2">
 <link rel="stylesheet" href="spectrum/search-fields.css?v=6.110.0">
@@ -254,8 +256,13 @@ const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:pro
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.4.1";
+const VERSION="9.5.0";
 const CHANGELOG=[
+ {v:"9.5.0",date:"2026-12-16",items:[
+  "Antigravity tarzı aşamalı Stüdyo akışı eklendi: çalışma sırasında tamamlanan bölümler üstte sırayla dizilir, o an çalışılan bölüm en altta yazı üstü ışık efektiyle akar ve her aşamanın üzerine tıklayınca teknik ayrıntıları açılır.",
+  "İş bitiminde teknik kapanış raporu (değişiklik satır özeti, doğrulamalar, Dal/Commit/PR kartı ve tıklanabilir öneriler) eklenirken Yayına Al bölümü yalnızca akışın en son bölümüne taşındı.",
+  "Boş istem alanında konuşma bağlamına göre otomatik hayalet istem (Tab veya tıklama ile aktif), minik temizle (×) simgesi ve akıştaki herhangi bir satıra tıklayıp not yazma, işaretleme, hedefli değişiklik yapma ve 3 alternatif öneri görme eklendi."
+ ]},
  {v:"9.4.1",date:"2026-12-16",items:[
   "Sohbet ve Oti’den ‘Uygula’ ile Geliştir’e geçiş tek atomik adımda birleştirildi; boş Stüdyo ekranı sorunu giderildi ve Oti üzerinden başlatılan işler Geliştir ekranında kesintisiz devam ediyor.",
   "Sohbet ve Geliştir ilerleme akışı yenilendi: satır içi daraltılabilir Akıl Yürütme Stüdyosu (Anlama, Plan, Kodlama, Doğrulama, Kayıt), ince ilerleme çubuğu ve kalıcı Sohbet markası; ham dil modeli adları kullanıcı akışından kaldırıldı.",
@@ -1725,10 +1732,10 @@ function deployProfile(repo,pkg){
 /* ================= BİLEŞENLER ================= */
 </script>
 <script src="spectrum/seven-workspace.js?v=9.3.2"></script>
-<script src="spectrum/seven-tools.js?v=9.4.1"></script>
+<script src="spectrum/seven-tools.js?v=9.5.0"></script>
 <script src="spectrum/studio-delivery.js?v=9.3.4"></script>
-<script src="spectrum/seven-studio.js?v=9.4.1"></script>
-<script src="spectrum/seven-catalog.js?v=9.3.4"></script>
+<script src="spectrum/seven-studio.js?v=9.5.0"></script>
+<script src="spectrum/seven-catalog.js?v=9.5.0"></script>
 <script src="spectrum/seven-pages.js?v=9.4.1"></script>
 <script>
 function App(){

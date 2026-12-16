@@ -2368,21 +2368,40 @@ function ghostSmart(v,kind,edit){if(!v||v.length<2||v.startsWith("/")||v.length>
  if(v.length>=3)for(const p of LS.get("ghHist",[])||[])if(p.length>v.length&&trl(p).startsWith(lv))return p.slice(v.length);
  if(edit&&v.length>=2&&!/\s{2}$/.test(v))for(const p of GH_EDIT)if(p.length>v.length&&trl(p).startsWith(lv))return p.slice(v.length);
  const g=ghostFor(v,kind);return g&&!/\s/.test(g)&&g.length<3?"":g}
-function GhostTA({value,set,onKeyDown,className,kind,edit,complete=true,...rest}){
+function GhostTA({value,set,onKeyDown,className,kind,edit,complete=true,emptySuggestion="",emptyLabel="",autoActivateEmpty=false,clearable=true,canCycleSuggestion=false,onCycleSuggestion=null,onClear=null,...rest}){
  const field=useRef(null);
- const [off,setOff]=useState(null);const [atEnd,setAtEnd]=useState(true);
+ const [off,setOff]=useState(null);const [atEnd,setAtEnd]=useState(true);const [emptyDismissed,setEmptyDismissed]=useState(false);
+ const justCleared=useRef(false);
+ useEffect(()=>{setEmptyDismissed(false)},[emptySuggestion]);
  useEffect(()=>{const el=field.current;if(!el)return;el.style.height="auto";el.style.height=Math.min(el.scrollHeight,150)+"px"},[value]);
  const raw=!complete||off===value?"":ghostSmart(value,kind,edit);const sug=atEnd?raw:"";
+ const emptySug=!value&&complete&&!emptyDismissed&&!rest.disabled?String(emptySuggestion||"").trim():"";
+ const showClear=Boolean(clearable&&!rest.disabled&&(value||emptySug));
  const take=n=>{set(value+(n==null?sug:sug.slice(0,n)))};
+ const activateEmpty=(selectAll=false)=>{
+  if(!emptySug)return;
+  justCleared.current=false;
+  set(emptySug);
+  requestAnimationFrame(()=>{
+   const el=field.current;
+   if(!el)return;
+   el.focus({preventScroll:true});
+   if(el.value===emptySug)el.setSelectionRange(selectAll?0:emptySug.length,emptySug.length);
+  });
+ };
  const word=()=>{const m=sug.match(/^\s*\S+\s?/);return m?m[0].length:sug.length};
- return html`<div class="ghw">
-  <textarea ...${rest} aria-label=${rest["aria-label"]||(edit?"Değişiklik isteği":"Mesaj")} ref=${field} class=${className} value=${value} onInput=${e=>{set(e.target.value);setAtEnd(e.target.selectionStart===e.target.value.length)}} onSelect=${e=>setAtEnd(e.target.selectionStart===e.target.value.length&&e.target.selectionEnd===e.target.value.length)} onKeyDown=${e=>{
+ return html`<div class=${"ghw"+(showClear?" has-clear":"")+(emptySug?" has-empty-ghost":"")}>
+  <textarea ...${rest} placeholder=${emptySug||rest.placeholder} aria-label=${rest["aria-label"]||(edit?"Değişiklik isteği":"Mesaj")} ref=${field} class=${className} value=${value} onClick=${e=>{rest.onClick&&rest.onClick(e);if(autoActivateEmpty&&!value&&emptySug&&!justCleared.current&&!rest.disabled)activateEmpty(true)}} onInput=${e=>{justCleared.current=false;set(e.target.value);setAtEnd(e.target.selectionStart===e.target.value.length)}} onSelect=${e=>setAtEnd(e.target.selectionStart===e.target.value.length&&e.target.selectionEnd===e.target.value.length)} onKeyDown=${e=>{
    if(sug&&e.key==="Tab"&&!e.shiftKey){e.preventDefault();take();return}
+   if(emptySug&&e.key==="Tab"&&!e.shiftKey){e.preventDefault();activateEmpty(false);return}
    if(sug&&e.key==="ArrowRight"&&(e.altKey||e.ctrlKey||e.metaKey)&&e.target.selectionStart===value.length){e.preventDefault();take(word());return}
    if(sug&&e.key==="ArrowRight"&&e.target.selectionStart===value.length){e.preventDefault();take();return}
-   if(sug&&e.key==="Escape"){e.preventDefault();e.stopPropagation();setOff(value);return}
+   if((sug||emptySug)&&e.key==="Escape"){e.preventDefault();e.stopPropagation();if(sug)setOff(value);else setEmptyDismissed(true);return}
    onKeyDown&&onKeyDown(e)}}></textarea>
-  ${sug&&!rest.disabled&&html`<button type="button" class="gh-completion" aria-label=${"Öneriyi tamamla: "+sug} title=${sug} onClick=${()=>{take();field.current?.focus()}}><${Icon} n="sparkles" s=${14}/><span class="gh-s">${sug}</span><kbd aria-hidden="true">Tab</kbd></button>`}</div>`;
+  ${showClear&&html`<button type="button" class="gh-clear-btn" aria-label="İstemi temizle" title="Temizle" onClick=${e=>{e.stopPropagation();justCleared.current=true;setTimeout(()=>{justCleared.current=false},350);set("");setOff(null);setEmptyDismissed(true);onClear&&onClear();field.current?.focus({preventScroll:true})}}><${Icon} n="x" s=${13}/></button>`}
+  ${sug&&!rest.disabled&&html`<button type="button" class="gh-completion" aria-label=${"Öneriyi tamamla: "+sug} title=${sug} onClick=${()=>{take();field.current?.focus()}}><${Icon} n="sparkles" s=${14}/><span class="gh-s">${sug}</span><kbd aria-hidden="true">Tab</kbd></button>`}
+  ${emptySug&&html`<div class="gh-empty-ghost"><button type="button" class="gh-empty-pill" aria-label=${"Önerilen istemi kullan: "+emptySug} title=${emptySug} onClick=${()=>activateEmpty(false)}><${Icon} n="sparkles" s=${13}/><span class="gh-empty-text">${(emptyLabel||"Önerilen istem")+" · Tab veya tıklayarak aktif et"}</span><kbd aria-hidden="true">Tab</kbd></button>${canCycleSuggestion&&onCycleSuggestion&&html`<button type="button" class="gh-empty-cycle" aria-label="Farklı öneri göster" title="Başka öneri" onClick=${e=>{e.stopPropagation();setEmptyDismissed(false);onCycleSuggestion()}}><${Icon} n="refresh" s=${12}/></button>`}</div>`}
+ </div>`;
 }
 // Hızlı ekler (Lovable / Emergent tarzı tek dokunuşla istem zenginleştirme)
 const QUICK_ADD={app:[["user","Giriş sistemi","kullanıcı girişi ve kayıt ekranı"],["grid","Yönetici paneli","yönetici için ayrı bir panel"],["chart","Grafikler","özet istatistik kartları ve grafikler"],["bell","Hatırlatmalar","hatırlatma ve bildirimler"],["chat","WhatsApp","WhatsApp ile iletişim düğmesi"],["moon","Koyu tema","açık/koyu tema geçişi"],["globe","Çok dilli","Türkçe ve İngilizce dil seçeneği"]],

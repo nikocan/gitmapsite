@@ -6,7 +6,7 @@ import { DESIGN_POLICY } from "./design-policy.mjs";
 export const REPORT_RULE = `ÖZET yorumunun biçimi (kullanıcıya sohbette aynen gösterilir; sade, sıcak ama abartısız Türkçe):
 <!-- ÖZET:
 (İlk cümle sonucu söyler: ne yaptın ve kullanıcı şimdi ne görüyor. Örn: "Emlak ilanlarına fiyat filtresi ve ilan detay penceresi ekledim.")
-- (yapılan somut değişiklik ve gerekçesi; kullanıcının diliyle, önemli bir tasarım/mimari karar verdiysen kısaca nedenini de ekle)
+- (yapılan somut işlem, düzeltme veya birleştirme ve gerekçesi; kullanıcının gözeteceği teknik etkiyi ve önemli kararları kısa ve net belirt)
 - (en fazla 4 madde; küçük işte madde yazmayabilirsin)
 Kontrol: (yalnızca gerçekten yapılan kontrolü veya açık kalan doğrulamayı söyle; kod yazmak test çalıştırmak değildir. Tarayıcı, düğmeler, veritabanı, ödeme veya yayın denenmediyse başarılı olduğunu söyleme. Varsayım yaptıysan belirt.)
 Sıradaki: (kullanıcının bir sonraki adımı için tek, kısa, somut öneri; komut gibi yazılabilir olsun. Örn: "İlanlara harita görünümü ekleyelim mi?")
