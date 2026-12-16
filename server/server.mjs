@@ -63,7 +63,7 @@ import { registerDotFactory } from "./dot-factory.mjs";
 import { registerPersonalAgentCloud } from "./personal-agent-cloud.mjs";
 import { registerPersonalAgentMobileApp } from "./personal-agent-mobile-app.mjs";
 import { speechReady, speechVoice, synthesizeSpeech } from "./openai-speech.mjs";
-import { createOpenAIRealtimeCall } from "./openai-realtime.mjs";
+import { createOpenAIRealtimeCall, openAIRealtimeModels } from "./openai-realtime.mjs";
 import { registerRepoPipeline } from "./repo-pipeline.mjs";
 import { registerMagicCut } from "./magic-cut.mjs";
 import crypto from "node:crypto";
@@ -228,6 +228,40 @@ const familyOf = (id) => /claude/i.test(id) ? "claude" : /gemini/i.test(id) ? "g
 const modelCaches = {};
 const listedModel = (ids, name) => name ? ids.find((id) => id === name || normId(id) === normId(name)) || null : null;
 const pbase = provider => provider === "gitmapp" ? CFG.aiBase : provider === "openai" ? openAIBase(E) : null;
+// Never forward provider error bodies, request headers or key fragments.
+async function platformModelError(r, publicMessage) {
+  const data = await r.json().catch(() => null);
+  const err = data?.error;
+  const code = String(err?.code || err?.type || "");
+  const message = String(err?.message || "");
+  const status = r.status;
+  let reason = publicMessage;
+  if (code === "invalid_api_key" || /incorrect api key/i.test(message)) reason = "OpenAI kayıtlı Gitmapp API anahtarını reddetti. Yönetici bağlantıyı doğrulamalı.";
+  else if (/ip_not_authorized|ip_not_allowed/.test(code) || /ip (address )?(is )?not (authorized|allowed)|ip allowlist/i.test(message)) reason = "OpenAI bu sunucunun IP adresine izin vermiyor.";
+  else if (/unsupported_country|unsupported_region/.test(code)) reason = "OpenAI sunucunun bulunduğu bölgeden erişime izin vermiyor.";
+  else if (/organization_deactivated|account_deactivated|organization_disabled/.test(code)) reason = "OpenAI hesabı veya kuruluşu devre dışı.";
+  else if (status === 402 || /insufficient_quota|credit_balance_exhausted|spend_limit_exceeded|billing_hard_limit/.test(code)) reason = "OpenAI API kullanım sınırı doldu. Gitmapp kredisi yüklemek bunu çözmez.";
+  else if (status === 429) reason = "OpenAI istek sınırına ulaşıldı. Biraz sonra tekrar dene.";
+  else if (/api\.model\.read|api\.models\.read|missing scopes/i.test(message)) reason = "Gitmapp anahtarının OpenAI model listesini okuma izni eksik.";
+  else if (/invalid_organization|invalid_project|organization_not_found|project_not_found/.test(code) || /member of an organization/i.test(message)) reason = "OpenAI kuruluş veya proje erişimini doğrulamadı.";
+  else if (status === 401) reason = "OpenAI Gitmapp hesabının kimliğini doğrulamadı.";
+  else if (status === 403) reason = "OpenAI Gitmapp hesabının model listesine erişimini reddetti.";
+  const error = new HttpErr(503, publicMessage);
+  error.upstreamStatus = status;
+  const source = E.OPENAI_API_KEY?.trim() ? "OPENAI_API_KEY" : "AI_KEY";
+  error.adminMessage = reason + " (OpenAI HTTP " + status + ", kaynak " + source + ")";
+  return error;
+}
+// A model detail request is read-only and never opens a voice or chat session.
+async function modelAccess(key, id, signal) {
+  try {
+    const r = await fetch(pbase("gitmapp") + "/models/" + encodeURIComponent(id), {
+      headers:{Authorization:"Bearer " + key}, redirect:"error", signal
+    });
+    if (!r.ok) { await r.body?.cancel().catch(() => {}); return {ok:false, status:r.status}; }
+    return {ok:(await r.json())?.id === id, status:r.status};
+  } catch { return {ok:false, status:0}; }
+}
 async function listModels(provider, key) {
   need(provider === "gitmapp" || provider === "openai", 400, "Yalnız OpenAI API hesapları destekleniyor.");
   need(openAIKey(key), 400, "OpenAI API anahtarı geçersiz veya başka bir hizmete ait. OpenAI bağlantını yenile.");
@@ -236,15 +270,25 @@ async function listModels(provider, key) {
   const c = modelCaches[ck]; if (c && Date.now() - c.t < 10 * 60 * 1000) return c.ids;
   const headers = { Authorization: "Bearer " + key };
   let r;
-  try { r = await fetch(pbase(provider) + "/models", { headers, signal: AbortSignal.timeout(20000), redirect: "error" }); }
-  catch { throw new HttpErr(503, "OpenAI model listesine ulaşılamadı. Bağlantıyı kontrol et."); }
+  // One bounded retry of the read-only catalog. Never replay a chat or a call.
+  const timeout = AbortSignal.timeout(18000);
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      r = await fetch(pbase(provider) + "/models", { headers, signal: timeout, redirect: "error" });
+      if (provider !== "gitmapp" || attempt || ![502,503,504].includes(r.status) || r.headers.has("retry-after")) break;
+      await r.body?.cancel().catch(() => {});
+    } catch {
+      if (attempt || provider !== "gitmapp" || timeout.aborted)
+        throw new HttpErr(503, "OpenAI model listesine ulaşılamadı. Bağlantıyı kontrol et.");
+    }
+    await new Promise(resolve => setTimeout(resolve, 350));
+  }
   if (provider === "gitmapp" && !r.ok) {
-    await r.body?.cancel().catch(()=>{});
     const message = r.status === 401 ? "Gitmapp’in OpenAI anahtarı doğrulanamadı." :
       r.status === 403 ? "OpenAI proje izinleri model listesini okumaya izin vermiyor." :
       r.status === 429 ? "OpenAI istek sınırına ulaşıldı. Daha sonra tekrar dene." :
       "OpenAI model listesine şu anda ulaşılamıyor. Biraz sonra tekrar dene.";
-    throw new HttpErr(503,message);
+    throw await platformModelError(r, message);
   }
   need(r.ok, r.status === 401 || r.status === 403 ? 400 : 502, r.status === 401 || r.status === 403 ? "Anahtar geçersiz ya da yetkisi yok" : "Model listesi alınamadı (" + r.status + ")");
   const j = await r.json();
@@ -1727,7 +1771,8 @@ route("POST", "/api/ai/todos", async ({ body, user, req, res }) => {
 route("GET", "/api/ai/models", async ({ user }) => {
   let issue = CFG.aiKey ? "Hesapta izin verilen, uyumlu bir metin modeli bulunamadı." : "Gitmapp için bir OpenAI bağlantısı gerekiyor.";
   const ids = CFG.aiKey ? await listModels("gitmapp", CFG.aiKey).catch(error => {
-    issue = error instanceof HttpErr ? error.message : "OpenAI model listesi okunamadı.";
+    issue = isAdmin(user) && error.adminMessage ? error.adminMessage
+      : error instanceof HttpErr ? error.message : "OpenAI model listesi okunamadı.";
     return [];
   }) : [];
   const platform = ids.map(id => ({id, family:"gpt", tier:tierOf(id), credits:TIER_CREDITS[tierOf(id)]}));
@@ -3340,7 +3385,14 @@ route("POST", "/api/admin/ai/test", async ({ body }) => {
   const provider = target === "primary" ? "gitmapp" : target; need(provider === "gitmapp" || provider === "openai", 400, "Bilinmeyen sağlayıcı");
   const key = CFG.aiKey; need(key, 400, "Önce geçerli OpenAI API anahtarını kaydet");
   for (const k of Object.keys(modelCaches)) if (k.startsWith(provider + ":")) delete modelCaches[k];
-  let ids = []; try { ids = await listModels(provider, key); } catch (e) { return { ok: false, step: "models", message: e.message, ms: Date.now() - t0 }; }
+  const voiceModel = openAIRealtimeModels(E.DOT_REALTIME_MODEL)[0];
+  const voiceCheck = provider === "gitmapp" ? modelAccess(key, voiceModel, AbortSignal.timeout(8000)) : null;
+  let ids = []; try { ids = await listModels(provider, key); } catch (e) {
+    const voice = await voiceCheck;
+    const note = !voice ? "" : voice.ok ? "Oti ses modeli listede doğrulandı." : voice.status ? "Oti ses modeli doğrulanamadı (HTTP " + voice.status + ")." : "Oti ses modeli sorgusuna ulaşılamadı.";
+    return { ok:false, step:"models", status:e.upstreamStatus, voice, message:(e.adminMessage || (e instanceof HttpErr ? e.message : "Geçersiz model listesi.")) + " " + note, ms:Date.now()-t0 };
+  }
+  const voice = await voiceCheck;
   const model = provider === "gitmapp" ? await defaultModel().catch(() => ids[0]) : (ids.find((i) => /haiku|mini|flash|deepseek-chat|small/i.test(i)) || ids[0]);
   if (!model) return { ok: false, step: "models", message: "Kullanılabilir model bulunamadı", ms: Date.now() - t0 };
   const rt = { provider, base: provider === "gitmapp" ? CFG.aiBase : pbase(provider), key, model, noFallback: true, noFailover: true };
@@ -3350,7 +3402,7 @@ route("POST", "/api/admin/ai/test", async ({ body }) => {
     if (!r.ok) return { ok: false, step: "chat", status: r.status, message: credits?.note && r.status === 402 ? credits.note : aiErr(rt, r.status, t), model, models: ids.slice(0, 80), credits, ms: Date.now() - t0 };
     let reply = ""; try { reply = partText(JSON.parse(t).choices?.[0]?.message?.content).slice(0, 40); } catch { }
     if (!reply.trim()) return {ok:false,step:"chat",message:"OpenAI boş yanıt verdi. Modelin yanıtı doğrulanamadı.",ms:Date.now()-t0};
-    return { ok: true, model, reply, models: ids.slice(0, 80), credits, ms: Date.now() - t0 };
+    return { ok: true, model, reply, voice, models: ids.slice(0, 80), credits, ms: Date.now() - t0 };
   } catch (e) { return { ok: false, step: "chat", message: "Bağlantı kurulamadı: " + e.message, model, ms: Date.now() - t0 }; }
 });
 route("GET", "/api/admin/ai-check", async ({ user }) => {

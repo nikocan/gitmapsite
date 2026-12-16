@@ -26,7 +26,10 @@ async function fixture(t, extra = {}) {
     const json = (status, value) => { res.writeHead(status,{"Content-Type":"application/json"}); res.end(JSON.stringify(value)); };
     if (req.url.endsWith("/models") && failures.has("catalog")) {
       const status=failures.get("catalog");
-      return json(status,status===200?{data:[]}:{error:{message:"do-not-forward-provider-details"}});
+      return json(status,status===200?{data:[]}:{error:{code:failures.get("code"),message:"do-not-forward-provider-details "+PLATFORM}});
+    }
+    if (req.url.endsWith("/models/gpt-realtime-2.1")) {
+      return json(401,{error:{message:"do-not-forward-provider-details"}});
     }
     if (req.url.endsWith("/models")) return json(200,{data:[MINI,FULL,"gpt-image-1","claude-sonnet-5"].map(id=>({id}))});
     const status = failures.get(req.headers.authorization);
@@ -223,4 +226,35 @@ test("Oti retries an empty account catalog without caching it or exposing upstre
   f.failures.delete("catalog");
   assert.deepEqual((await f.request("GET","ai/models")).platform.map(m=>m.id),[MINI,FULL]);
   assert.equal(f.seen.filter(call=>call.body).length,0);
+});
+
+test("Oti identifies the platform failure only to admins and never retries credentials or bills a chat",async t=>{
+  const f=await fixture(t);
+  for (const [status,code,expected] of [[401,"invalid_api_key",/anahtarını reddetti/],[401,"ip_not_authorized",/IP adresine/],[403,"account_deactivated",/devre dışı/],[429,"insufficient_quota",/sınırı doldu/]]) {
+    f.seen.length=0;
+    f.failures.set("catalog",status);
+    f.failures.set("code",code);
+    const report=await f.request("POST","admin/ai/test",{target:"primary"},f.admin.token);
+    assert.equal(report.ok,false);
+    assert.equal(report.status,status);
+    assert.equal(report.voice.status,401);
+    assert.match(report.message,expected);
+    const admin=await f.request("GET","ai/models",null,f.admin.token);
+    assert.match(admin.error,expected);
+    assert.match(admin.error,new RegExp("HTTP "+status));
+    const member=await f.request("GET","ai/models",null,f.member.token);
+    assert.deepEqual(member.platform,[]);
+    assert.doesNotMatch(member.error,/HTTP|API_KEY/);
+    assert.doesNotMatch(JSON.stringify([report,admin,member]),/do-not-forward-provider-details|sk-proj-/);
+    assert.equal(f.seen.length,4);
+    assert.ok(f.seen.every(x=>x.auth==="Bearer "+PLATFORM && x.url.startsWith("/v1/models") && !x.body));
+  }
+});
+test("Oti retries only a transient platform catalog failure once",async t=>{
+  const f=await fixture(t);
+  f.failures.set("catalog",503);
+  assert.deepEqual((await f.request("GET","ai/models")).platform,[]);
+  assert.deepEqual(f.seen.map(x=>x.url),["/v1/models","/v1/models"]);
+  f.failures.delete("catalog");
+  assert.deepEqual((await f.request("GET","ai/models")).platform.map(m=>m.id),[MINI,FULL]);
 });
