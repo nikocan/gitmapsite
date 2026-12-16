@@ -258,3 +258,86 @@ test("Oti retries only a transient platform catalog failure once",async t=>{
   f.failures.delete("catalog");
   assert.deepEqual((await f.request("GET","ai/models")).platform.map(m=>m.id),[MINI,FULL]);
 });
+
+test("Gopilot syncs billing per authenticated user, rejects stale devices and never spends across accounts",async t=>{
+  const f=await fixture(t);
+  const {request,member,admin}=f;
+  const personal={provider:"openai",revision:0};
+  const path="ai/gopilot";
+  assert.equal((await request("PUT",path,personal)).status,401);
+  assert.equal((await request("PUT",path,personal,member.token)).status,412);
+  assert.equal((await request("PUT","keys/openai",{key:OWN},member.token)).status,200);
+  assert.equal((await request("PUT",path,{provider:"other",revision:0},member.token)).status,400);
+  assert.equal((await request("PUT",path,personal,member.token)).revision,1);
+  const second=await request("POST","auth/login",{email:"member@example.test",password:"only-for-this-isolated-test"});
+  assert.ok(second.token);
+  assert.deepEqual((await request("GET","ai/models",null,second.token)).gopilot,{provider:"openai",revision:1});
+  assert.equal((await request("GET","ai/models",null,admin.token)).gopilot,null);
+  assert.equal((await request("PUT",path,{provider:"gitmapp",revision:0},second.token)).status,409);
+  f.seen.length=0;
+  const chat={...question,gopilot:true,autoModel:true};
+  assert.equal((await request("POST","ai/copilot",{...chat,provider:"gitmapp"},member.token)).status,409);
+  assert.equal((await request("POST","ai/copilot",{...chat,provider:"openai"},second.token)).model,MINI);
+  assert.deepEqual(f.seen.filter(x=>x.body).map(x=>x.auth),["Bearer "+OWN]);
+  assert.equal((await request("GET","billing",null,member.token)).balance,member.user.credits);
+  assert.equal((await request("PUT",path,{provider:"gitmapp",revision:1},member.token)).revision,2);
+  assert.equal((await request("POST","ai/copilot",{...chat,provider:"openai"},second.token)).status,409);
+});
+
+test("Oti voice diagnostic requires an administrator, explicit confirmation and a personal account",async t=>{
+  const f=await fixture(t);
+  const path="admin/ai/oti-voice-check";
+  const probe=(token,confirm=true)=>f.request("POST",path,{confirm},token);
+  assert.equal((await probe(f.member.token)).status,403);
+  assert.equal((await probe(f.admin.token)).status,409);
+  assert.equal((await f.request("PUT","keys/openai",{key:OWN},f.admin.token)).status,200);
+  assert.equal((await f.request("PUT","ai/gopilot",{provider:"openai",revision:0},f.admin.token)).status,200);
+  assert.equal((await probe(f.admin.token,false)).status,409);
+  f.seen.length=0;
+  const result=await probe(f.admin.token);
+  assert.equal(result.ok,false);
+  assert.match(result.message,/yeterli ses/);
+  assert.equal(f.seen.length,1);
+  assert.equal(f.seen[0].auth,"Bearer "+OWN);
+  assert.equal(f.seen[0].events.filter(e=>e.type==="response.create").length,1);
+  f.failures.set("Bearer "+OWN,429);
+  assert.match((await probe(f.admin.token)).message,/kotası/);
+  assert.equal((await probe(f.admin.token)).status,429);
+  assert.equal(f.seen.length,2);
+});
+
+test("Gopilot routes by workload within the selected catalog, without hard-coded unavailable IDs",async()=>{
+  const {gopilotChoice, GPT_MODELS}=await import("./studio-gpt.mjs");
+  assert.equal(gopilotChoice(GPT_MODELS,"copilot",question).model,"gpt-6-luna");
+  assert.equal(gopilotChoice(GPT_MODELS,"copilot",question,true).model,"gpt-6.2-sol");
+  assert.equal(gopilotChoice(GPT_MODELS,"build",{kind:"app"}).model,"gpt-6.3-astra");
+  assert.equal(gopilotChoice([MINI,FULL],"copilot",{prompt:"Kodu analiz et"}).model,FULL);
+  assert.equal(gopilotChoice([MINI],"build",{kind:"game"}).model,MINI);
+  assert.equal(gopilotChoice([],"build",{}).model,null);
+});
+
+test("Oti voice check requires a matching Turkish transcript and non-silent samples in one completed response",async()=>{
+  const {checkOtiVoice}=await import("./gopilot-oti.mjs");
+  const run=(level,phrase)=>{
+    class VoicePeer {
+      constructor(){queueMicrotask(()=>this.emit("session.created"))}
+      emit(type,detail={}){this.onmessage?.({data:JSON.stringify({type,...detail})})}
+      close(){}
+      send(raw){
+        const event=JSON.parse(raw);
+        if(event.type==="session.update")return this.emit("session.updated");
+        const id="turn";
+        this.emit("response.created",{response:{id}});
+        const bytes=Buffer.alloc(24000);
+        for(let i=0;i<bytes.length;i+=2)bytes.writeInt16LE(i%4?level:-level,i);
+        this.emit("response.output_audio.delta",{response_id:id,delta:bytes.toString("base64")});
+        this.emit("response.output_audio_transcript.done",{response_id:id,transcript:phrase});
+        this.emit("response.done",{response:{id,status:"completed"}});
+      }
+    }
+    return checkOtiVoice({Socket:VoicePeer,userId:"one",key:OWN,signal:AbortSignal.timeout(1500)});
+  };
+  await assert.rejects(run(0,"Merhaba, ben Oti."),/yeterli ses/);
+  await assert.rejects(run(500,"Hello"),/Türkçe/);
+  assert.equal((await run(500,"Merhaba, ben Oti.")).durationMs,500);
+});
