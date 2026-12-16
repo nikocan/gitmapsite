@@ -594,7 +594,7 @@
               if (ok) { setImgNote(""); }
             }}>
               <label class="fs-dropzone">
-                <input type="file" accept="image/png,image/jpeg,image/webp" onChange=${handleImagePick}/>
+                <input type="file" accept="image/png,image/jpeg,image/webp" aria-label="Referans görsel dosyası seçin" onChange=${handleImagePick}/>
                 ${imgDataUrl
                   ? html`<div class="fs-dropzone-preview">
                       <img src=${imgDataUrl} alt="Yüklenen referans görsel önizlemesi"/>
