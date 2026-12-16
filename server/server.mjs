@@ -1,4 +1,5 @@
-import { GPT_MODELS, gptCatalog, chooseGpt, platformConnection, OPENAI_BASE, openAIBase, openAIKey } from "./studio-gpt.mjs";
+import { registerGopilot } from "./gopilot-oti.mjs";
+import { gopilotChoice, GPT_MODELS, gptCatalog, chooseGpt, platformConnection, OPENAI_BASE, openAIBase, openAIKey } from "./studio-gpt.mjs";
 import { isAntigravityCarbon, isSpectrumSol, modelPayload, reasoningSetting, supportsReasoningEffort } from "./model-policy.mjs";
 import { analyzePromptIntent, antigravityBehaviorPrompt, auditArtifactWithSupervisors, buildAntigravityCatalog, healArtifactMarkup, isAntigravityProfileId, registerAntigravityAgent, resolveAntigravityModel } from "./antigravity-agent.mjs";
 import { modelDetail, rescueCandidates } from "./model-rescue.mjs";
@@ -223,7 +224,7 @@ const PROVIDERS = {
   openai: { label: "OpenAI API hesabım", base: () => openAIBase(E), keyUrl: "https://platform.openai.com/api-keys", hint: "sk-…" },
 };
 const TIER_CREDITS = { hizli: +(E.CREDITS_FAST || 1), dengeli: +(E.CREDITS_BALANCED || 3), guclu: +(E.CREDITS_STRONG || 8) };
-const tierOf = (id) => /opus|fable|mythos|ultra|reasoner|v4-pro|gpt-?\d(\.\d)?-pro|\bo3\b|-pro$|large/i.test(id) ? "guclu" : /haiku|mini|nano|flash|lite|luna|small|8b|deepseek-chat/i.test(id) ? "hizli" : "dengeli";
+const tierOf = (id) => /astra|opus|fable|mythos|ultra|reasoner|v4-pro|gpt-?\d(\.\d)?-pro|\bo3\b|-pro$|large/i.test(id) ? "guclu" : /haiku|mini|nano|flash|lite|luna|small|8b|deepseek-chat/i.test(id) ? "hizli" : "dengeli";
 const familyOf = (id) => /claude/i.test(id) ? "claude" : /gemini/i.test(id) ? "gemini" : /deepseek/i.test(id) ? "deepseek" : /grok/i.test(id) ? "grok" : /mistral|magistral|codestral|ministral/i.test(id) ? "mistral" : /kimi|moonshot/i.test(id) ? "kimi" : /qwen/i.test(id) ? "qwen" : /llama/i.test(id) ? "llama" : /gpt|^o\d|openai/i.test(id) ? "gpt" : "diger";
 const modelCaches = {};
 const listedModel = (ids, name) => name ? ids.find((id) => id === name || normId(id) === normId(name)) || null : null;
@@ -341,6 +342,10 @@ async function gptRoute(user, body, kind, opts = {}) {
   need(openAIKey(key), 400, "Kayıtlı anahtar OpenAI API anahtarı değil. OpenAI bağlantını yenile.");
   key = openAIKey(key);
   const ids = await listModels(provider, key);
+  if (body.gopilot===true) {
+    const pref=gopilotPreference(user);
+    need(!pref || pref.provider===provider,409,"Ödeme hesabın başka bir cihazda değişti. Gopilot’u yenile.");
+  }
   need(body.model == null || typeof body.model === "string", 400, "Model adı geçersiz.");
   const oldProfile = platform && !opts.exact && !body.modelLocked && isAntigravityProfileId(body.model);
   const automatic = !opts.exact && !body.modelLocked && (oldProfile || body.autoModel === true);
@@ -349,11 +354,12 @@ async function gptRoute(user, body, kind, opts = {}) {
   const operation = !requested && opts.helper && helperOff ? "build" : kind;
   const configured = !requested && platform ? (opts.vision ? E.VISION_MODEL : opts.helper && !helperOff ? E.HELPER_MODEL :
     kind === "copilot" ? E.COPILOT_MODEL : operation === "build" ? CFG.aiModel : "") : "";
+  const smart = automatic && body.gopilot===true ? gopilotChoice(ids,operation,body,opts.vision) : null;
   const model = chooseGpt(ids, operation, opts.orchestrationContext?.kind || body.kind,
-    requested || (GPT_MODELS.includes(configured) ? configured : null));
+    requested || (ids.includes(configured) ? configured : smart?.model || null));
   need(model, requested ? 404 : 503, requested ? "Bu model kullanılamıyor. OpenAI menüsünden başka bir model seç." : "Hesabında seçime uygun GPT modeli bulunamadı.");
   let reasoningEffort;
-  try { reasoningEffort = reasoningSetting(body.settings?.reasoningEffort); } catch (error) { need(false, 400, error.message); }
+  try { reasoningEffort = smart?.effort || reasoningSetting(body.settings?.reasoningEffort); } catch (error) { need(false, 400, error.message); }
   return {kind,provider,key,base:pbase(provider),model,uid:user?.id||null,requested:requested||null,
     picked:!!requested,noFailover:true,noFallback:true,reasoningEffort};
 }
@@ -1768,7 +1774,9 @@ route("POST", "/api/ai/todos", async ({ body, user, req, res }) => {
   return { todos, recovery, purpose: purpose === "auto" ? (todos.every(t => t.track === "design") ? "design" : "development") : purpose, expertise: expertise.receipt, model: rt.model, spent: rt.credits, credits, per: rt.provider === "gitmapp" ? TIER_CREDITS[rt.orchestrator?.creditTier || tierOf(rt.model)] || 0 : 0, execution: studioExecution(rt) };
 });
 // Model kataloğu: Gitmapp'te hazır modeller + kullanıcının bağlı anahtarları
-route("GET", "/api/ai/models", async ({ user }) => {
+const gopilotPreference=registerGopilot({db,route,need,getKey:openAIAccountKey,listModels,useAi,model:()=>E.DOT_REALTIME_MODEL});
+route("GET", "/api/ai/models", async ({ user,res }) => {
+  res.setHeader("Cache-Control","private, no-store");
   let issue = CFG.aiKey ? "Hesapta izin verilen, uyumlu bir metin modeli bulunamadı." : "Gitmapp için bir OpenAI bağlantısı gerekiyor.";
   const ids = CFG.aiKey ? await listModels("gitmapp", CFG.aiKey).catch(error => {
     issue = isAdmin(user) && error.adminMessage ? error.adminMessage
@@ -1782,7 +1790,7 @@ route("GET", "/api/ai/models", async ({ user }) => {
     const {label,keyUrl,hint} = PROVIDERS[provider];
     return {provider,label,keyUrl,hint,connected:!!openAIAccountKey(user, provider),last4:stored?.last4};
   });
-  return {chatgptEnabled:false, apiBillingSeparate:true, providerPolicy:"openai-only", platform, byok, tiers:TIER_CREDITS,
+  return {gopilot:gopilotPreference(user),chatgptEnabled:false, apiBillingSeparate:true, providerPolicy:"openai-only", platform, byok, tiers:TIER_CREDITS,
     default:chooseGpt(ids,"build","app"), auto:Object.fromEntries(["app","site","game"].map(kind => [kind, chooseGpt(ids,"build",kind)])),
     error:ids.length ? null : issue};
 });
@@ -2913,6 +2921,8 @@ const codeAgent = registerCodeAgent({ db, route, need, isAdmin, rid, encKey, dec
   },
   costOf: (ref) => q("SELECT COALESCE(SUM(cost),0) usd, COALESCE(SUM(tokens),0) tokens FROM cost_events WHERE ref=?").get(ref) });
 function dotOpenAIKeys(user, provider = "gitmapp") {
+  const pref=gopilotPreference(user);
+  if (pref && pref.provider!==provider) return [];
   const key = openAIAccountKey(user, provider);
   return key ? [key] : [];
 }
