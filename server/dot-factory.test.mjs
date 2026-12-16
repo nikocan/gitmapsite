@@ -23,6 +23,11 @@ test("tutar ayrıştırıcı ve niyet algılayıcı Türkçe komutları doğru s
   assert.equal(detectDotIntent("Müşteri takibi ve stok gecikmesi sorunu yaşıyorum, çözüm üret").type, "solve_problem");
   assert.equal(detectDotIntent("Müşteriye hemen mail gönder").type, "guard_approval");
   assert.equal(detectDotIntent("25.000 TL havale yap").kind, "payment_action");
+  assert.equal(detectDotIntent("Anadolu Medikal kaydını tamamlandı yap").type, "update_record");
+  assert.equal(detectDotIntent("Anadolu Medikal kaydını sil").kind, "archive_record");
+  assert.equal(detectDotIntent("CRM uygulamasını sil").kind, "archive_app");
+  assert.equal(detectDotIntent("https://example.com sayfasını incele").type, "web_research");
+  assert.equal(detectDotIntent("Bana minimalist eczane logosu çiz").type, "generate_image");
 });
 
 test("Dot Fabrikası uçtan uca: özel Dot üretimi, konuşarak ERP/CRM modül kurulumu, veri kayıpsız öz-evrim, mail özeti, insan onay kalkanı ve hesap izolasyonu", async (t) => {
@@ -262,4 +267,144 @@ test("Dot Fabrikası uçtan uca: özel Dot üretimi, konuşarak ERP/CRM modül k
   assert.equal(targetedEvo.intent, "evolve_module");
   assert.equal(targetedEvo.surface.moduleId, crmSpeak.createdModuleId);
   assert.ok(targetedEvo.surface.fields.some((f) => /vergi dairesi/i.test(f.label)));
+
+  // 16) v9.5.0: Doğal kayıt güncelleme + onaylı kayıt/uygulama arşivleme
+  const addCrmRec = await req("POST", `dot-factory/agents/${packAgent.id}/speak`, {
+    message: "Anadolu Medikal 42.000 TL fırsat kaydet",
+    moduleId: crmSpeak.createdModuleId,
+  }, u1);
+  assert.equal(addCrmRec.status, 200);
+
+  const updRecSpeak = await req("POST", `dot-factory/agents/${packAgent.id}/speak`, {
+    message: "Anadolu Medikal kaydını tamamlandı yap",
+    moduleId: crmSpeak.createdModuleId,
+  }, u1);
+  assert.equal(updRecSpeak.status, 200);
+  assert.equal(updRecSpeak.intent, "update_record");
+  const updatedRec = updRecSpeak.surface.records.find((r) => r.id === updRecSpeak.surface.highlightId);
+  assert.equal(updatedRec?.status, "tamamlandi");
+
+  const delRecSpeak = await req("POST", `dot-factory/agents/${packAgent.id}/speak`, {
+    message: "Anadolu Medikal kaydını sil",
+    moduleId: crmSpeak.createdModuleId,
+  }, u1);
+  assert.equal(delRecSpeak.status, 200);
+  assert.equal(delRecSpeak.intent, "guard_approval");
+  assert.equal(delRecSpeak.a2ui.requiresApproval, true);
+  const recAid = delRecSpeak.surface.approvalId;
+
+  const beforeState = await req("GET", "dot-factory/state", null, u1);
+  const crmBefore = beforeState.agents.find((a) => a.id === packAgent.id).modules.find((m) => m.id === crmSpeak.createdModuleId);
+  assert.ok(crmBefore.records.some((r) => /Anadolu Medikal/i.test(r.title)), "Onay verilmeden kayıt silinmemeli");
+
+  const decRec = await req("POST", `dot-factory/approvals/${recAid}/decide`, { approve: true }, u1);
+  assert.equal(decRec.ok, true);
+  assert.equal(decRec.status, "approved");
+  assert.equal(decRec.archivedTarget?.targetType, "record");
+
+  const afterRecState = await req("GET", "dot-factory/state", null, u1);
+  const crmAfter = afterRecState.agents.find((a) => a.id === packAgent.id).modules.find((m) => m.id === crmSpeak.createdModuleId);
+  assert.ok(!crmAfter.records.some((r) => /Anadolu Medikal/i.test(r.title)), "Onay sonrası kayıt arşivlenmeli");
+
+  const delAppSpeak = await req("POST", `dot-factory/agents/${packAgent.id}/speak`, {
+    message: "Randevu uygulamasını sil",
+  }, u1);
+  assert.equal(delAppSpeak.status, 200);
+  assert.equal(delAppSpeak.intent, "guard_approval");
+  const decApp = await req("POST", `dot-factory/approvals/${delAppSpeak.surface.approvalId}/decide`, { approve: true }, u1);
+  assert.equal(decApp.ok, true);
+  assert.equal(decApp.status, "approved");
+  assert.equal(decApp.archivedTarget?.targetType, "module");
+
+  const afterAppState = await req("GET", "dot-factory/state", null, u1);
+  const packAfterApp = afterAppState.agents.find((a) => a.id === packAgent.id);
+  assert.ok(!packAfterApp.modules.some((m) => m.id === apptSpeak.createdModuleId), "Onay sonrası uygulama arşivlenmeli");
 });
+
+test("Dot Fabrikası Faz 2: web_research, generate_image ve çok adımlı AI araç döngüsü", async () => {
+  const { DatabaseSync } = await import("node:sqlite");
+  const { registerDotFactory } = await import("./dot-factory.mjs");
+
+  const db = new DatabaseSync(":memory:");
+  db.exec(`
+    CREATE TABLE users(id TEXT PRIMARY KEY, email TEXT);
+    INSERT INTO users VALUES('U1','kurucu@gitmapp.test');
+  `);
+
+  const routes = new Map();
+  let stepIdx = 0;
+  const scriptSteps = [
+    '{"tool":"list_apps","args":{}}',
+    '{"tool":"create_app","args":{"title":"İhale Takip","kind":"crm"}}',
+    '{"tool":"add_record","args":{"title":"Şehir Hastanesi İhalesi","status":"acik","amountTl":75000}}',
+    '{"final":"İhale Takip uygulamasını kurup Şehir Hastanesi kaydını 75.000 TL olarak işledim."}',
+  ];
+  const assetUuid = "img_aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee";
+
+  const kit = registerDotFactory({
+    db,
+    route: (m, p, fn) => routes.set(`${m} ${p}`, fn),
+    need: (cond, code, msg) => { if (!cond) throw Object.assign(new Error(msg), { code, status: code }); },
+    rid: (n = 8) => randomBytes(n).toString("hex").slice(0, n),
+    isAdmin: () => false,
+    aiReady: () => true,
+    chat: async (messages) => {
+      const sys = String(messages?.[0]?.content || "");
+      if (sys.includes("YANIT PROTOKOLÜ")) {
+        return { text: scriptSteps[stepIdx++] || '{"final":"Tamamlandı"}' };
+      }
+      if (sys.includes("[DIŞ VERİ")) {
+        return { text: "İncelenen kaynakta yeni B2B pazar bilgisi bulundu." };
+      }
+      return { text: "Hazır" };
+    },
+    webSearch: async (query) => ({
+      provider: "Brave",
+      sources: [{ title: `${query} Sonucu`, url: "https://example.org/pazar", snippet: "Güncel pazar özeti", siteName: "example.org" }],
+      page: { url: "https://example.org/pazar", title: "Pazar Raporu", text: "Sektör büyüme verileri" },
+    }),
+    generateImage: async () => ({
+      model: "gpt-image-1.5",
+      images: [{ assetId: assetUuid, mimeType: "image/png" }],
+    }),
+  });
+
+  const user = { id: "U1", email: "kurucu@gitmapp.test" };
+  const created = routes.get("POST /api/dot-factory/agents")({
+    user,
+    body: { blueprintId: "mini-erp", name: "Faz2 Dot" },
+  });
+  const aid = created.agent.id;
+
+  const webRes = await kit.speakForAgent({
+    user,
+    agentId: aid,
+    body: { message: "https://example.org/pazar sayfasını incele" },
+  });
+  assert.equal(webRes.intent, "web_research");
+  assert.equal(webRes.sources.length, 1);
+  assert.equal(webRes.a2ui.items[0].url, "https://example.org/pazar");
+
+  const imgRes = await kit.speakForAgent({
+    user,
+    agentId: aid,
+    body: { message: "Bana minimalist sağlık logosu çiz" },
+  });
+  assert.equal(imgRes.intent, "generate_image");
+  assert.equal(imgRes.a2ui.type, "visual");
+  assert.equal(imgRes.a2ui.meta.assetId, assetUuid);
+  assert.ok(db.prepare("SELECT * FROM dot_agent_media WHERE agent_id=? AND asset_id=?").get(aid, assetUuid));
+
+  const loopRes = await kit.speakForAgent({
+    user,
+    agentId: aid,
+    body: { message: "Büyük hastane ihaleleri için ayrı takip akışı planla ve başlat" },
+  });
+  assert.equal(loopRes.intent, "assist");
+  assert.deepEqual(loopRes.toolTrace.map((t) => t.name), ["list_apps", "create_app", "add_record"]);
+  assert.ok(loopRes.createdModuleId);
+  assert.ok(loopRes.a2ui.meta.tools.length >= 2);
+
+  db.close();
+});
+

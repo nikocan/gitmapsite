@@ -15,11 +15,13 @@
     grid: ["M4 4h6v6H4z", "M14 4h6v6h-6z", "M4 14h6v6H4z", "M14 14h6v6h-6z"],
     plus: ["M12 5v14", "M5 12h14"],
     settings: ["M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z", "M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1.08-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1.08 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.79 1.02 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"],
+    image: ["M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z", "M8.5 10.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z", "M21 15l-5-5L5 20"],
+    globe: ["M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z", "M2 12h20", "M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"],
     back: ["M15 18l-6-6 6-6"]
   };
 
   var OS_COLORS = ["#0ea5e9", "#2563eb", "#7c3aed", "#10b981", "#f59e0b", "#f43f5e", "#06b6d4", "#ec4899"];
-  var PICKABLE_ICONS = ["users", "chart", "box", "calendar", "check", "grid", "mail", "sparkles"];
+  var PICKABLE_ICONS = ["users", "chart", "box", "calendar", "check", "grid", "mail", "sparkles", "image", "globe"];
   var STATUS_LABELS = {
     acik: "Açık",
     tamamlandi: "Tamamlandı",
@@ -177,10 +179,14 @@
       return Array.isArray(state.data?.modules) ? state.data.modules : [];
     }
 
+    function mediaList() {
+      return Array.isArray(state.data?.media) ? state.data.media : [];
+    }
+
     function springboardCfg() {
       var sb = state.data?.springboard || {};
       var mods = modulesList();
-      var sysKeys = ["asistan", "posta", "akis", "notlar"];
+      var sysKeys = ["asistan", "posta", "akis", "notlar", "medya"];
       var valid = {};
       sysKeys.forEach(function (k) { valid[k] = true; });
       mods.forEach(function (m) { valid["mod:" + m.id] = true; });
@@ -235,6 +241,12 @@
           key: "notlar", title: "Notlar", icon: "note", color: "#f59e0b",
           sysView: null, badge: noteMod ? Number(noteMod.openCount || 0) : 0, isModule: false,
           mod: noteMod || null, slug: "notlar"
+        };
+      }
+      if (appKey === "medya") {
+        return {
+          key: "medya", title: "Medya", icon: "image", color: "#ec4899",
+          sysView: null, badge: mediaList().length, isModule: false, slug: "medya"
         };
       }
       if (String(appKey || "").indexOf("mod:") === 0) {
@@ -385,7 +397,8 @@
         pagerEl.hidden = true;
         if (chatDockEl) chatDockEl.hidden = true;
         modPaneEl.hidden = false;
-        renderModulePane(meta);
+        if (meta.key === "medya") renderMediaPane();
+        else renderModulePane(meta);
       }
     }
 
@@ -411,6 +424,203 @@
       var indY = 0;
       homeIndBtn.addEventListener("pointerdown", function (e) { indY = e.clientY; });
       homeIndBtn.addEventListener("pointerup", function (e) { if (indY - e.clientY > 24) closeApp(); });
+    }
+
+    // ==================== Medya Galerisi & Görsel Üretimi ====================
+    function resolveMediaSrc(raw) {
+      var s = String(raw || "").trim();
+      if (!s) return "";
+      if (/^data:image\/(?:png|jpeg|webp|svg\+xml);base64,[A-Za-z0-9+/=]+$/i.test(s)) return s;
+      if (/^\/api\/(?:dot-factory\/mobile|media\/assets)\/[A-Za-z0-9_/?=&.%-]{6,220}$/.test(s)) {
+        return (B.apiBase ? B.apiBase.replace(/\/$/, "") : "") + s;
+      }
+      return "";
+    }
+
+    function openGenerateImageModal() {
+      openModal("Yeni Görsel Üret", function (bodyEl) {
+        var form = el("form", "os-form");
+
+        var fPrompt = el("div", "os-field");
+        var lPrompt = el("label", "", "Görsel Tarifi");
+        lPrompt.setAttribute("for", "osMediaPromptIn");
+        var iPrompt = el("textarea");
+        iPrompt.id = "osMediaPromptIn";
+        iPrompt.rows = 3;
+        iPrompt.required = true;
+        iPrompt.placeholder = "Örn. Minimalist eczane vitrini ve sıcak gün ışığı afişi";
+        iPrompt.setAttribute("aria-label", "Görsel tarifi");
+        iPrompt.autofocus = true;
+        fPrompt.appendChild(lPrompt);
+        fPrompt.appendChild(iPrompt);
+        form.appendChild(fPrompt);
+
+        var fAspect = el("div", "os-field");
+        var lAspect = el("label", "", "En / Boy Oranı");
+        lAspect.setAttribute("for", "osMediaAspectIn");
+        var sAspect = el("select");
+        sAspect.id = "osMediaAspectIn";
+        sAspect.setAttribute("aria-label", "En boy oranı");
+        [["1:1", "Kare (1:1)"], ["16:9", "Yatay (16:9)"], ["9:16", "Dikey / Hikaye (9:16)"], ["4:3", "Standart (4:3)"]].forEach(function (pair) {
+          var o = el("option", "", pair[1]);
+          o.value = pair[0];
+          sAspect.appendChild(o);
+        });
+        fAspect.appendChild(lAspect);
+        fAspect.appendChild(sAspect);
+        form.appendChild(fAspect);
+
+        var fStyle = el("div", "os-field");
+        var lStyle = el("label", "", "Görsel Stili");
+        lStyle.setAttribute("for", "osMediaStyleIn");
+        var sStyle = el("select");
+        sStyle.id = "osMediaStyleIn";
+        sStyle.setAttribute("aria-label", "Görsel stili");
+        [["editorial", "Editoryal"], ["product", "Ürün Çekimi"], ["minimal", "Minimal"], ["3d", "3D Render"], ["appicon", "Uygulama İkonu"], ["sticker", "Çıkartma"]].forEach(function (pair) {
+          var o = el("option", "", pair[1]);
+          o.value = pair[0];
+          sStyle.appendChild(o);
+        });
+        fStyle.appendChild(lStyle);
+        fStyle.appendChild(sStyle);
+        form.appendChild(fStyle);
+
+        var acts = el("div", "os-dialog-actions");
+        var submitB = el("button", "btn-pill pri", "Üret");
+        submitB.type = "submit";
+        var cancelB = el("button", "btn-pill", "İptal");
+        cancelB.type = "button";
+        cancelB.addEventListener("click", closeModal);
+        acts.appendChild(submitB);
+        acts.appendChild(cancelB);
+        form.appendChild(acts);
+
+        form.addEventListener("submit", function (e) {
+          e.preventDefault();
+          var promptVal = iPrompt.value.trim();
+          if (promptVal.length < 3) return showToast("Görsel tarifini en az 3 karakter yaz.");
+          submitB.disabled = true;
+          submitB.textContent = "Üretiliyor…";
+          apiReq("POST", "/api/dot-factory/mobile/" + encodeURIComponent(B.agentId) + "/media/generate", {
+            prompt: promptVal,
+            aspect: sAspect.value || "1:1",
+            style: sStyle.value || "editorial"
+          }).then(function (res) {
+            if (res.home) state.data = res.home;
+            closeModal();
+            renderAllSafe();
+            showToast("Görsel üretildi ve Medya galerisine eklendi");
+          }).catch(function (err) {
+            submitB.disabled = false;
+            submitB.textContent = "Üret";
+            showToast(err.message || "Görsel üretilemedi.");
+          });
+        });
+
+        bodyEl.appendChild(form);
+      });
+    }
+
+    function openMediaPreview(item) {
+      if (!item) return;
+      var fallbackAssetUrl = item.assetId
+        ? ("/api/dot-factory/mobile/" + encodeURIComponent(B.agentId) + "/media/" + encodeURIComponent(item.assetId) + (B.scopedToken ? ("?t=" + encodeURIComponent(B.scopedToken)) : ""))
+        : "";
+      var src = resolveMediaSrc(item.url || fallbackAssetUrl);
+      openModal(item.prompt ? String(item.prompt).slice(0, 60) : "Medya Önizleme", function (bodyEl) {
+        if (src) {
+          var img = document.createElement("img");
+          img.className = "os-media-full-img";
+          img.src = src;
+          img.alt = item.prompt || "Üretilen görsel";
+          bodyEl.appendChild(img);
+        }
+        bodyEl.appendChild(el("p", "prose", item.prompt || "Asistan tarafından üretilen görsel"));
+        var metaBits = [item.model, item.created].filter(Boolean);
+        if (metaBits.length) bodyEl.appendChild(el("small", "sheet-meta", metaBits.join(" · ")));
+
+        var acts = el("div", "os-dialog-actions");
+        var closeB = el("button", "btn-pill pri", "Kapat");
+        closeB.type = "button";
+        closeB.autofocus = true;
+        closeB.addEventListener("click", closeModal);
+        acts.appendChild(closeB);
+
+        if (item.id) {
+          var archB = el("button", "btn-pill", "Arşivle");
+          archB.type = "button";
+          archB.addEventListener("click", function () {
+            archB.disabled = true;
+            apiReq("PATCH", "/api/dot-factory/mobile/" + encodeURIComponent(B.agentId) + "/media/" + encodeURIComponent(item.id), { archived: true })
+              .then(function (res) {
+                if (res.home) state.data = res.home;
+                closeModal();
+                renderAllSafe();
+                showToast("Görsel arşivlendi");
+              }).catch(function (err) {
+                archB.disabled = false;
+                showToast(err.message);
+              });
+          });
+          acts.appendChild(archB);
+        }
+        bodyEl.appendChild(acts);
+      });
+    }
+
+    function renderMediaPane() {
+      navActionsEl.replaceChildren();
+      var genBtn = el("button", "os-nav-btn pri", "+ Üret");
+      genBtn.type = "button";
+      genBtn.setAttribute("aria-label", "Yeni görsel üret");
+      genBtn.addEventListener("click", openGenerateImageModal);
+      navActionsEl.appendChild(genBtn);
+
+      modScrollEl.replaceChildren();
+      modDockForm.dataset.modId = "";
+
+      var items = mediaList();
+      var headRow = el("div", "card-head");
+      headRow.appendChild(el("p", "os-mod-sub", "Asistanın ürettiği ve kaydettiği görseller"));
+      headRow.appendChild(el("span", "tag blue", items.length + " görsel"));
+      modScrollEl.appendChild(headRow);
+
+      if (!items.length) {
+        var emptyCard = el("article", "card");
+        var eh = el("div", "card-head");
+        eh.appendChild(el("h3", "", "Henüz üretilmiş görsel yok"));
+        eh.appendChild(el("span", "tag blue", "Galeri"));
+        emptyCard.appendChild(eh);
+        emptyCard.appendChild(el("p", "prose", "Üstten + Üret düğmesine dokunabilir veya alttaki çubuktan asistana “Minimalist bir logo oluştur” diyerek yeni görsel üretebilirsin."));
+        var foot = el("div", "card-foot");
+        var firstBtn = el("button", "btn-pill pri", "+ İlk Görseli Üret");
+        firstBtn.type = "button";
+        firstBtn.addEventListener("click", openGenerateImageModal);
+        foot.appendChild(firstBtn);
+        emptyCard.appendChild(foot);
+        modScrollEl.appendChild(emptyCard);
+        return;
+      }
+
+      var grid = el("div", "os-media-grid");
+      items.forEach(function (item) {
+        var src = resolveMediaSrc(item.url);
+        var tile = el("button", "os-media-tile");
+        tile.type = "button";
+        tile.setAttribute("aria-label", item.prompt || "Görseli aç");
+        if (src) {
+          var img = document.createElement("img");
+          img.className = "os-media-img";
+          img.src = src;
+          img.alt = item.prompt || "Üretilen görsel";
+          img.loading = "lazy";
+          tile.appendChild(img);
+        }
+        tile.appendChild(el("span", "os-media-cap", item.prompt || "Görsel"));
+        tile.addEventListener("click", function () { openMediaPreview(item); });
+        grid.appendChild(tile);
+      });
+      modScrollEl.appendChild(grid);
     }
 
     // ==================== Interactive Mini-App Renderer ====================
@@ -1364,7 +1574,7 @@
         return;
       }
       var low = target.toLowerCase();
-      if (["asistan", "posta", "akis", "notlar"].indexOf(low) >= 0) {
+      if (["asistan", "posta", "akis", "notlar", "medya"].indexOf(low) >= 0) {
         osState.didInitialDeepLink = true;
         openApp(low);
         return;
@@ -1383,9 +1593,9 @@
         renderSpringboard();
         if (osState.activeApp) {
           var meta = resolveAppMeta(osState.activeApp);
-          if (meta && meta.sysView === null && osState.activeApp !== "notlar") {
-            renderModulePane(meta);
-          } else if (meta && osState.activeApp === "notlar") {
+          if (meta && meta.key === "medya") {
+            renderMediaPane(meta);
+          } else if (meta && meta.sysView === null) {
             renderModulePane(meta);
           }
         }
@@ -1400,7 +1610,13 @@
           } else {
             showToast((created?.title || "Yeni uygulama") + " ana ekrana eklendi");
           }
-        } else if (sourceAppKey && String(sourceAppKey).indexOf("mod:") === 0 && res.reply) {
+        } else if (res.mediaItem && res.mediaItem.assetId) {
+          showToast("Yeni görsel Medya galerisine eklendi");
+        } else if (res.touchedModuleId && (!sourceAppKey || sourceAppKey !== "mod:" + res.touchedModuleId)) {
+          var touched = modulesList().find(function (m) { return m.id === res.touchedModuleId; });
+          if (touched) showToast(touched.title + " güncellendi");
+        }
+        if (sourceAppKey && String(sourceAppKey).indexOf("mod:") === 0 && res.reply) {
           osState.lastModReply = res.reply;
           osState.lastModReplyFor = sourceAppKey.slice(4);
         }
@@ -1412,6 +1628,12 @@
       syncSystemHeader: function (viewIdx) {
         if (!osState.activeApp) return;
         applySystemStageChrome(viewIdx);
+      },
+      openMediaPreview: function (item) {
+        openMediaPreview(item);
+      },
+      openAppKey: function (key) {
+        openApp(key);
       },
       activeAppKey: function () {
         return osState.activeApp;

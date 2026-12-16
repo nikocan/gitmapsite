@@ -24,7 +24,8 @@ import { announceDesignPlan, describeExpertise, registerExpertise } from "./expe
 import { registerSkills } from "./skills.mjs";
 import { fromRadar, registerRadarRelease } from "./radar-release.mjs";
 import { registerDepo } from "./depo.mjs";
-import { registerWebReference } from "./web-reference.mjs";
+import { publicUrl, registerWebReference } from "./web-reference.mjs";
+import { searchWeb } from "./flow-research.mjs";
 import { createStudioResearch, inferStudioWebIntent, studioWebContext, STUDIO_WEB_RULE } from "./studio-web-research.mjs";
 import { registerWebExplorer } from "./web-explorer.mjs";
 import { registerFigmaLib } from "./figma-lib.mjs";
@@ -3070,7 +3071,9 @@ const getUserMailSnapshot = (uid) => {
   return { summary, messages };
 };
 let personalAgentCloud = null;
-const dotFactoryApi = registerDotFactory({ db, route, need, rid, isAdmin, chat, aiReady: () => !!CFG.aiKey, getMailSnapshot: getUserMailSnapshot, onApproveAction: (ctx) => personalAgentCloud?.publishApprovedWebPage?.(ctx) });
+const agentWebSearch = (query, opts = {}) => searchWeb(query, { publicUrl, braveKey: E.BRAVE_SEARCH_API_KEY || "", ...opts });
+const agentGenerateImage = (opts) => imageMedia.generate(opts);
+const dotFactoryApi = registerDotFactory({ db, route, need, rid, isAdmin, chat, aiReady: () => !!CFG.aiKey, getMailSnapshot: getUserMailSnapshot, webSearch: agentWebSearch, generateImage: agentGenerateImage, onApproveAction: (ctx) => personalAgentCloud?.publishApprovedWebPage?.(ctx) });
 const personalAgentMobileApp = registerPersonalAgentMobileApp({
   db,
   route,
@@ -3082,6 +3085,8 @@ const personalAgentMobileApp = registerPersonalAgentMobileApp({
   siteUrl: CFG.site,
   apiBase: CFG.api,
   getMailSnapshot: getUserMailSnapshot,
+  webSearch: agentWebSearch,
+  generateImage: agentGenerateImage,
   speakForAgent: dotFactoryApi.speakForAgent,
   decideApprovalForAgent: dotFactoryApi.decideApprovalForAgent,
   openaiKeys: dotOpenAIKeys,

@@ -1003,6 +1003,87 @@ dialog.os-dialog::backdrop {
   border-color: rgba(244, 63, 94, 0.35);
 }
 
+/* ==================== Faz 2: Medya Galerisi, Web Kaynak & Kart Görselleri ==================== */
+.card-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.card-visual-btn {
+  display: block;
+  width: 100%;
+  padding: 0;
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--surf2);
+  cursor: pointer;
+}
+.card-visual-img {
+  display: block;
+  width: 100%;
+  max-height: 260px;
+  object-fit: cover;
+}
+.act-link {
+  text-decoration: none;
+  color: inherit;
+  min-height: 44px;
+}
+.act-link:active {
+  opacity: 0.78;
+}
+.os-media-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.os-media-tile {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surf-solid);
+  color: var(--ink);
+  overflow: hidden;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: var(--card-shadow);
+  min-height: 44px;
+}
+.os-media-tile:active {
+  transform: scale(0.97);
+}
+.os-media-img {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  display: block;
+  background: var(--surf2);
+}
+.os-media-cap {
+  padding: 8px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--ink);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.os-media-full-img {
+  width: 100%;
+  max-height: 46vh;
+  object-fit: contain;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: var(--surf2);
+}
+
 /* ==================== View Transitions & Motion Safety ==================== */
 ::view-transition-group(os-app-morph),
 ::view-transition-group(os-stage-shell) {

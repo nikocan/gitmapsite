@@ -530,3 +530,196 @@ test("personal-agent-mobile-app SpringBoard: mini uygulama CRUD, düzen kaydetme
 
   db.close();
 });
+
+test("personal-agent-mobile-app Faz 2: Medya galerisi, görsel üretim/arşivleme, SSRF korumalı araştırma ve zengin /speak akışı", async () => {
+  const db = new DatabaseSync(":memory:");
+  db.exec(`
+    CREATE TABLE users(id TEXT PRIMARY KEY, email TEXT, name TEXT);
+    CREATE TABLE server_settings(k TEXT PRIMARY KEY, v TEXT);
+    CREATE TABLE generated_media(id TEXT PRIMARY KEY, user_id TEXT, mime_type TEXT, body BLOB, model TEXT, created TEXT DEFAULT (datetime('now')));
+    CREATE TABLE dot_agents(
+      id TEXT PRIMARY KEY, owner_id TEXT, name TEXT, role_title TEXT, persona TEXT,
+      category TEXT, icon TEXT, accent TEXT, voice_style TEXT, atmosphere TEXT,
+      avatar_url TEXT, style_preset TEXT, connectors_json TEXT, onboarding_done INT,
+      proactive_on INT, mobile_ui_json TEXT, permissions_json TEXT, cloud_active INT,
+      hub_agent_id TEXT, last_heartbeat TEXT, active INT, version INT, created TEXT, updated TEXT
+    );
+    CREATE TABLE dot_modules(
+      id TEXT PRIMARY KEY, owner_id TEXT, agent_id TEXT, slug TEXT, title TEXT,
+      kind TEXT, icon TEXT, color TEXT, description TEXT, schema_json TEXT,
+      kpis_json TEXT, version INT, archived INT DEFAULT 0, created TEXT, updated TEXT
+    );
+    CREATE TABLE dot_records(
+      id TEXT PRIMARY KEY, owner_id TEXT, module_id TEXT, agent_id TEXT,
+      title TEXT, status TEXT, amount_kurus INT, data_json TEXT, source TEXT,
+      archived INT DEFAULT 0, created TEXT, updated TEXT
+    );
+    CREATE TABLE dot_factory_approvals(id TEXT PRIMARY KEY, owner_id TEXT, agent_id TEXT, kind TEXT, summary TEXT, payload_json TEXT, status TEXT, decided_at TEXT, created TEXT DEFAULT (datetime('now')));
+    CREATE TABLE dot_factory_turns(id INTEGER PRIMARY KEY AUTOINCREMENT, owner_id TEXT, agent_id TEXT, role TEXT, channel TEXT, text TEXT, surface_json TEXT, a2ui_json TEXT, created TEXT DEFAULT (datetime('now')));
+    CREATE TABLE dot_factory_audit(id INTEGER PRIMARY KEY AUTOINCREMENT, owner_id TEXT, agent_id TEXT, kind TEXT, summary TEXT, created TEXT DEFAULT (datetime('now')));
+  `);
+
+  db.prepare("INSERT INTO users VALUES('U1','u1@gitmapp.test','Kaan')").run();
+  db.prepare("INSERT INTO users VALUES('U2','u2@gitmapp.test','Yabancı')").run();
+  db.prepare(`INSERT INTO dot_agents(
+    id, owner_id, name, role_title, persona, category, icon, accent, voice_style, atmosphere,
+    connectors_json, mobile_ui_json, permissions_json, cloud_active, active, version, created, updated
+  ) VALUES('DA_F2','U1','Medya OS','Kişisel Agent OS','Yardımcı','ozel','sparkles','#2563eb','samimi','aurora','{}',?,?,1,1,1,datetime('now'),datetime('now'))`).run(
+    JSON.stringify({ templateId: "orb-ses", surfaceTheme: "dark" }),
+    JSON.stringify({ read_records: true, write_records: true, create_modules: true, web_research: true, generate_media: true })
+  );
+
+  const samplePng = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13]);
+  const assetUuid = "img_22222222-3333-4444-8555-666666666666";
+  const speakAssetUuid = "img_99999999-8888-4777-8666-555555555555";
+
+  const routes = new Map();
+  const kit = registerPersonalAgentMobileApp({
+    db,
+    route: (m, p, fn) => routes.set(`${m} ${p}`, fn),
+    need: (cond, code, msg) => { if (!cond) throw Object.assign(new Error(msg), { code, status: code }); },
+    rid: (n = 8) => randomBytes(n).toString("hex").slice(0, n),
+    secret: "faz2-mobile-secret-123",
+    encKey: (s) => "e:" + s,
+    decKey: (s) => (String(s).startsWith("e:") ? String(s).slice(2) : String(s)),
+    siteUrl: "https://gitmapp.com",
+    apiBase: "https://api.gitmapp.com",
+    webSearch: async (query) => ({
+      provider: "Brave",
+      sources: [
+        { title: `${query} Raporu`, url: "https://example.com/rapor", snippet: "Özet veri", siteName: "example.com" },
+      ],
+      page: { url: "https://example.com/rapor", title: "Örnek Rapor", text: "Sayfa içeriği" },
+    }),
+    generateImage: async ({ user, body }) => {
+      db.prepare("INSERT INTO generated_media(id,user_id,mime_type,body,model) VALUES(?,?,?,?,?)")
+        .run(assetUuid, user.id, "image/png", samplePng, "gpt-image-1.5");
+      return {
+        ok: true,
+        model: "gpt-image-1.5",
+        images: [{ assetId: assetUuid, mimeType: "image/png", prompt: body.prompt }],
+      };
+    },
+    speakForAgent: async () => ({
+      reply: "Logo üretildi ve araştırmaya eklendi.",
+      intent: "generate_image",
+      touchedModuleId: "DM_TOUCH1",
+      sources: [{ title: "Kaynak", url: "https://example.org/info", snippet: "Özet", siteName: "example.org" }],
+      mediaItem: { id: "MD_SPK", assetId: speakAssetUuid, prompt: "Konuşma Görseli", mimeType: "image/png" },
+      toolTrace: [{ name: "generate_image", label: "Görsel Üret", ok: true }],
+      a2ui: {
+        type: "visual",
+        badge: "Görsel Üretildi",
+        title: "Marka Logosu",
+        subtitle: "Medya galerisine eklendi",
+        visual: { url: `/api/media/assets/${speakAssetUuid}`, alt: "Marka Logosu" },
+        items: [{ title: "Kaynak", url: "https://example.org/info", badge: "Web" }],
+        actions: [{ id: "act1", label: "Modülü Aç", kind: "open_app", target: "DM_TOUCH1", tone: "primary" }],
+        meta: { assetId: speakAssetUuid, tools: ["Görsel Üret"] },
+      },
+    }),
+  });
+
+  const agentRow = db.prepare("SELECT * FROM dot_agents WHERE id='DA_F2'").get();
+  const urls = kit.buildPackageUrls(agentRow);
+  const sigTok = urls.tok;
+
+  // 1) Home payload "medya" sistem uygulamasını ve media dizisini içerir
+  const home0 = await routes.get("GET /api/dot-factory/mobile/:id/home")({
+    req: { headers: {} }, user: { id: "U1" }, params: { id: "DA_F2" }, url: new URL("https://api.gitmapp.com/"),
+  });
+  assert.ok(home0.springboard.order.includes("medya"));
+  assert.ok(Array.isArray(home0.media));
+
+  // 2) Görsel üretimi ve binary medya sunumu + yetki denetimi
+  const genRes = await routes.get("POST /api/dot-factory/mobile/:id/media/generate")({
+    req: { headers: {} }, user: null, params: { id: "DA_F2" },
+    url: new URL(`https://api.gitmapp.com/api/dot-factory/mobile/DA_F2/media/generate?t=${encodeURIComponent(sigTok)}`),
+    body: { prompt: "Minimalist mavi logo", aspect: "1:1", style: "minimal" },
+  });
+  assert.equal(genRes.ok, true);
+  assert.equal(genRes.item.assetId, assetUuid);
+  assert.ok(genRes.item.url.includes(`/media/${assetUuid}?t=`));
+  assert.equal(genRes.home.media.length, 1);
+
+  const mediaRes = makeRes();
+  routes.get("GET /api/dot-factory/mobile/:id/media/:assetId")({
+    req: { headers: {} }, res: mediaRes, user: null, params: { id: "DA_F2", assetId: assetUuid },
+    url: new URL(`https://api.gitmapp.com/api/dot-factory/mobile/DA_F2/media/${assetUuid}?t=${encodeURIComponent(sigTok)}`),
+  });
+  assert.equal(mediaRes.state.status, 200);
+  assert.equal(mediaRes.state.headers["content-type"], "image/png");
+  assert.ok(mediaRes.state.body.equals(samplePng));
+
+  // Başka kullanıcı (U2) medya okuyamaz (403)
+  assert.throws(() => routes.get("GET /api/dot-factory/mobile/:id/media/:assetId")({
+    req: { headers: {} }, res: makeRes(), user: { id: "U2" }, params: { id: "DA_F2", assetId: assetUuid },
+    url: new URL("https://api.gitmapp.com/"),
+  }), (err) => err.code === 403);
+
+  // 3) Görsel arşivlenince home.media listesinden düşer ve GET 404 döner
+  const archMedia = await routes.get("PATCH /api/dot-factory/mobile/:id/media/:mid")({
+    req: { headers: {} }, user: { id: "U1" }, params: { id: "DA_F2", mid: genRes.item.id },
+    url: new URL("https://api.gitmapp.com/"), body: { archived: true },
+  });
+  assert.equal(archMedia.ok, true);
+  assert.equal(archMedia.home.media.length, 0);
+
+  assert.throws(() => routes.get("GET /api/dot-factory/mobile/:id/media/:assetId")({
+    req: { headers: {} }, res: makeRes(), user: { id: "U1" }, params: { id: "DA_F2", assetId: assetUuid },
+    url: new URL("https://api.gitmapp.com/"),
+  }), (err) => err.code === 404);
+
+  // 4) SSRF korumalı web araştırma ucu
+  const researchOk = await routes.get("POST /api/dot-factory/mobile/:id/research")({
+    req: { headers: {} }, user: { id: "U1" }, params: { id: "DA_F2" },
+    url: new URL("https://api.gitmapp.com/"), body: { query: "medikal teknoloji pazar 2026" },
+  });
+  assert.equal(researchOk.ok, true);
+  assert.equal(researchOk.sources[0].url, "https://example.com/rapor");
+
+  for (const blockedUrl of ["http://127.0.0.1/admin", "http://169.254.169.254/latest/meta-data", "file:///etc/passwd"]) {
+    await assert.rejects(() => routes.get("POST /api/dot-factory/mobile/:id/research")({
+      req: { headers: {} }, user: { id: "U1" }, params: { id: "DA_F2" },
+      url: new URL("https://api.gitmapp.com/"), body: { query: blockedUrl },
+    }), (err) => err.code === 400);
+  }
+
+  // 5) /speak zengin kartı, toolTrace ve imzalı mediaItem.url iletir
+  const spk = await routes.get("POST /api/dot-factory/mobile/:id/speak")({
+    req: { headers: {} }, user: null, params: { id: "DA_F2" },
+    url: new URL(`https://api.gitmapp.com/api/dot-factory/mobile/DA_F2/speak?t=${encodeURIComponent(sigTok)}`),
+    body: { message: "Logo üret", channel: "text" },
+  });
+  assert.equal(spk.touchedModuleId, "DM_TOUCH1");
+  assert.equal(spk.sources.length, 1);
+  assert.equal(spk.toolTrace[0].name, "generate_image");
+  assert.ok(spk.mediaItem.url.includes(`/media/${speakAssetUuid}?t=`));
+  assert.ok(spk.card.visual.url.includes(`/media/${speakAssetUuid}?t=`));
+  assert.deepEqual(spk.card.tools, ["Görsel Üret"]);
+  assert.equal(spk.card.actions[0].kind, "open_app");
+
+  // 6) HTML render "medya"yı içerir ve tüm gömülü JS sözdizimsel olarak temizdir
+  const htmlRes = makeRes();
+  await routes.get("GET /api/dot-factory/agents/:id/app")({
+    req: { headers: {} }, res: htmlRes, user: null, params: { id: "DA_F2" },
+    url: new URL(urls.standaloneAppUrl),
+  });
+  const renderedHtml = htmlRes.state.body.toString("utf8");
+  assert.ok(renderedHtml.includes("medya"));
+  for (const [i, match] of [...renderedHtml.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].entries()) {
+    new vm.Script(match[1], { filename: "faz2-inline-" + i });
+  }
+
+  // 7) Belirteç iptal edilince eski ?t= medya isteği 403 ile reddedilir
+  routes.get("POST /api/dot-factory/agents/:id/device-tokens/revoke")({
+    user: { id: "U1" }, params: { id: "DA_F2" },
+  });
+  assert.throws(() => routes.get("GET /api/dot-factory/mobile/:id/media/:assetId")({
+    req: { headers: {} }, res: makeRes(), user: null, params: { id: "DA_F2", assetId: assetUuid },
+    url: new URL(`https://api.gitmapp.com/api/dot-factory/mobile/DA_F2/media/${assetUuid}?t=${encodeURIComponent(sigTok)}`),
+  }), (err) => err.code === 403);
+
+  db.close();
+});
+

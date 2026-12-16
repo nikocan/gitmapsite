@@ -71,6 +71,12 @@ export function sanitizeVisualUrl(raw) {
   if (/^(?:brand|pwa)\/[A-Za-z0-9._/-]+\.(?:png|jpe?g|webp|svg)$/i.test(s) && !s.includes("..")) {
     return s;
   }
+  if (/^\/api\/dot-factory\/mobile\/[A-Za-z0-9_-]{3,40}\/media\/img_[0-9a-f-]{36}(?:\?t=[A-Za-z0-9_%-]{2,160})?$/.test(s)) {
+    return s;
+  }
+  if (/^\/api\/media\/assets\/img_[0-9a-f-]{36}$/.test(s)) {
+    return s;
+  }
   return "";
 }
 
@@ -78,7 +84,7 @@ function cleanAction(act, idx) {
   if (!act || typeof act !== "object") return null;
   const label = clipPlainText(act.label || "Devam Et", 48);
   if (!label) return null;
-  const kind = ["command", "approve", "reject", "open_view", "open_url", "publish_preview", "connect", "dismiss"].includes(act.kind)
+  const kind = ["command", "approve", "reject", "open_view", "open_url", "open_app", "publish_preview", "connect", "dismiss"].includes(act.kind)
     ? act.kind
     : "command";
   const rawUrl = String(act.url || "").trim();
@@ -114,12 +120,15 @@ function cleanItem(item) {
   if (!item || typeof item !== "object") return null;
   const title = clipPlainText(item.title || item.subject || item.label || item.name, 140);
   if (!title) return null;
+  const rawUrl = String(item.url || "").trim();
+  const safeUrl = /^https?:\/\/[^\s"'<>]{4,500}$/i.test(rawUrl) ? rawUrl : "";
   return {
     ...(item.id ? { id: clipPlainText(item.id, 48) } : {}),
     title,
     subtitle: clipPlainText(item.subtitle || item.summary || item.from || item.detail || item.created || "", 200),
     badge: clipPlainText(item.badge || item.priority || item.status || "", 32),
     status: clipPlainText(item.status || "acik", 32),
+    ...(safeUrl ? { url: safeUrl } : {}),
     ...(Number.isFinite(Number(item.amountKurus)) ? { amountKurus: Number(item.amountKurus) } : {}),
     ...(item.tone && ["ok", "warn", "info", "danger"].includes(item.tone) ? { tone: item.tone } : {})
   };
@@ -128,10 +137,14 @@ function cleanItem(item) {
 function cleanMeta(rawMeta) {
   if (!rawMeta || typeof rawMeta !== "object" || Array.isArray(rawMeta)) return {};
   const out = {};
-  for (const key of ["moduleId", "approvalId", "kind", "version", "evolvedField", "highlightId", "previewTitle", "previewSummary", "previewSlug", "liveUrl", "packId", "atmosphere"]) {
+  for (const key of ["moduleId", "approvalId", "assetId", "kind", "version", "evolvedField", "highlightId", "previewTitle", "previewSummary", "previewSlug", "liveUrl", "packId", "atmosphere"]) {
     if (rawMeta[key] !== undefined && rawMeta[key] !== null) {
       out[key] = typeof rawMeta[key] === "number" ? rawMeta[key] : clipPlainText(rawMeta[key], 360);
     }
+  }
+  if (Array.isArray(rawMeta.tools)) {
+    const cleanTools = rawMeta.tools.slice(0, 8).map((t) => clipPlainText(t, 48)).filter(Boolean);
+    if (cleanTools.length) out.tools = cleanTools;
   }
   if (Array.isArray(rawMeta.highlights)) {
     out.highlights = rawMeta.highlights.slice(0, 6).map((h) => clipPlainText(h, 120)).filter(Boolean);

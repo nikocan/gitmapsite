@@ -22,6 +22,8 @@ import {
   generateAgentIconPng,
 } from "./mobile-packager.mjs";
 import { inferModuleSpec } from "./dot-factory.mjs";
+import { extractWebTarget, persistAgentMedia } from "./agent-os-tools.mjs";
+import { publicUrl } from "./web-reference.mjs";
 
 const clip = (v, max = 300) => String(v ?? "").trim().slice(0, max);
 const tl = (kurus) => ((Number(kurus) || 0) / 100).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " ₺";
@@ -30,7 +32,7 @@ const slugifyMod = (s) =>
     .toLocaleLowerCase("tr")
     .replace(/ğ/g, "g").replace(/ü/g, "u").replace(/ş/g, "s").replace(/ı/g, "i").replace(/ö/g, "o").replace(/ç/g, "c")
     .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "modul";
-const SYSTEM_APP_KEYS = Object.freeze(["asistan", "posta", "akis", "notlar"]);
+const SYSTEM_APP_KEYS = Object.freeze(["asistan", "posta", "akis", "notlar", "medya"]);
 function defaultModuleIcon(kind) {
   if (kind === "crm") return "users";
   if (kind === "erp") return "chart";
@@ -1570,12 +1572,48 @@ ${springboardCss}
   }
 
   function renderCard(c){
+    function resolveSafeAssetUrl(raw){
+      var s = String(raw || "").trim();
+      if (!s) return "";
+      if (/^data:image\\/(?:png|jpeg|webp|svg\\+xml);base64,[A-Za-z0-9+/=]+$/i.test(s)) return s;
+      if (/^(?:brand|pwa)\\/[A-Za-z0-9._\\/-]+\\.(?:png|jpe?g|webp|svg)$/i.test(s) && s.indexOf("..") === -1) return s;
+      if (/^\\/api\\/(?:dot-factory\\/mobile|media\\/assets)\\/[A-Za-z0-9_\\/?=&.%-]{6,220}$/.test(s)) {
+        return (B.apiBase ? B.apiBase.replace(/\\/$/, "") : "") + s;
+      }
+      return "";
+    }
     var card = el("article", "card");
     var head = el("div", "card-head");
     head.appendChild(el("h3", "", c.title || "Özet"));
     if (c.badge) head.appendChild(el("span", "tag " + (c.tone || "blue"), c.badge));
     card.appendChild(head);
+    if (Array.isArray(c.tools) && c.tools.length) {
+      var toolsRow = el("div", "card-tools");
+      c.tools.slice(0, 6).forEach(function(tlName){ toolsRow.appendChild(el("span", "tag", tlName)); });
+      card.appendChild(toolsRow);
+    }
     if (c.subtitle) card.appendChild(el("p", "prose", c.subtitle));
+
+    var visUrl = c.visual && c.visual.url ? resolveSafeAssetUrl(c.visual.url) : "";
+    if (visUrl) {
+      var visBtn = el("button", "card-visual-btn");
+      visBtn.type = "button";
+      visBtn.setAttribute("aria-label", c.visual.alt || c.title || "Görseli büyüt");
+      var imgEl = document.createElement("img");
+      imgEl.className = "card-visual-img";
+      imgEl.src = visUrl;
+      imgEl.alt = c.visual.alt || c.title || "Üretilen görsel";
+      imgEl.loading = "lazy";
+      visBtn.appendChild(imgEl);
+      visBtn.addEventListener("click", function(){
+        if (agentOs && typeof agentOs.openMediaPreview === "function") {
+          agentOs.openMediaPreview({ url: c.visual.url, prompt: c.visual.alt || c.title, model: "" });
+        } else if (agentOs && typeof agentOs.openAppKey === "function") {
+          agentOs.openAppKey("medya");
+        }
+      });
+      card.appendChild(visBtn);
+    }
 
     if (Array.isArray(c.kpis) && c.kpis.length) {
       var kr = el("div", "kpi-row");
@@ -1593,13 +1631,20 @@ ${springboardCss}
       var list = el("div", "", "");
       list.style.cssText = "display:flex;flex-direction:column;gap:8px";
       c.items.slice(0, 5).forEach(function(it){
-        var r = el("div", "act-item");
+        var safeHref = it.url && /^https?:\\/\\/[^\\s"'<>]{4,500}$/i.test(String(it.url)) ? String(it.url) : "";
+        var r = safeHref ? document.createElement("a") : el("div", "act-item");
+        if (safeHref) {
+          r.className = "act-item act-link";
+          r.href = safeHref;
+          r.target = "_blank";
+          r.rel = "noopener noreferrer";
+        }
         var l = el("div");
         l.style.minWidth = "0";
         l.appendChild(el("b", "", it.title || it.subject || "Öğe"));
         if (it.subtitle) l.appendChild(el("small", "", it.subtitle));
         r.appendChild(l);
-        if (it.badge) r.appendChild(el("span", "tag", it.badge));
+        if (it.badge || safeHref) r.appendChild(el("span", "tag", safeHref ? ((it.badge || "Kaynak") + " ↗") : it.badge));
         list.appendChild(r);
       });
       card.appendChild(list);
@@ -1616,6 +1661,31 @@ ${springboardCss}
       foot.appendChild(okB);
       foot.appendChild(noB);
       card.appendChild(foot);
+    } else if (Array.isArray(c.actions) && c.actions.length) {
+      var aFoot = el("div", "card-foot");
+      c.actions.slice(0, 3).forEach(function(act){
+        if (act.kind === "open_url" && act.url && /^https?:\\/\\/[^\\s"'<>]{4,400}$/i.test(act.url)) {
+          var lnk = el("a", "btn-pill" + (act.tone === "primary" ? " pri" : ""), act.label || "Aç ↗");
+          lnk.href = act.url;
+          lnk.target = "_blank";
+          lnk.rel = "noopener noreferrer";
+          lnk.style.textDecoration = "none";
+          aFoot.appendChild(lnk);
+        } else if (act.kind === "open_app" && act.target) {
+          var ob = el("button", "btn-pill" + (act.tone === "primary" ? " pri" : ""), act.label || "Uygulamayı Aç");
+          ob.type = "button";
+          ob.addEventListener("click", function(){
+            if (agentOs && typeof agentOs.openAppKey === "function") agentOs.openAppKey("mod:" + act.target);
+          });
+          aFoot.appendChild(ob);
+        } else if (act.kind === "command" && act.command) {
+          var cb = el("button", "btn-pill" + (act.tone === "primary" ? " pri" : ""), act.label || "Çalıştır");
+          cb.type = "button";
+          cb.addEventListener("click", function(){ sendPrompt(act.command, "text"); });
+          aFoot.appendChild(cb);
+        }
+      });
+      if (aFoot.childElementCount) card.appendChild(aFoot);
     }
     return card;
   }
@@ -1746,6 +1816,10 @@ ${springboardCss}
         subtitle: "Senin açık onayın olmadan işlem yürütülmez."
       }));
     });
+    var topCard = Array.isArray(d.cards) && d.cards[0] ? d.cards[0] : null;
+    if (topCard && ((topCard.visual && topCard.visual.url) || (Array.isArray(topCard.items) && topCard.items.some(function(it){ return !!it.url; })) || (Array.isArray(topCard.tools) && topCard.tools.length))) {
+      hc.appendChild(renderCard(topCard));
+    }
 
     var mails = (d.mail?.items || []);
     renderThread();
@@ -1916,6 +1990,8 @@ export function registerPersonalAgentMobileApp({
   siteUrl = "https://gitmapp.com",
   apiBase = "",
   getMailSnapshot = null,
+  webSearch = null,
+  generateImage = null,
   speakForAgent = null,
   decideApprovalForAgent = null,
   replyAudio = null,
@@ -1977,6 +2053,21 @@ export function registerPersonalAgentMobileApp({
       layout_json TEXT NOT NULL DEFAULT '{}',
       updated TEXT DEFAULT (datetime('now'))
     );
+
+    CREATE TABLE IF NOT EXISTS dot_agent_media(
+      id TEXT PRIMARY KEY,
+      owner_id TEXT NOT NULL,
+      agent_id TEXT NOT NULL,
+      asset_id TEXT NOT NULL,
+      kind TEXT NOT NULL DEFAULT 'image',
+      prompt TEXT NOT NULL DEFAULT '',
+      model TEXT NOT NULL DEFAULT '',
+      mime_type TEXT NOT NULL DEFAULT 'image/png',
+      source_url TEXT NOT NULL DEFAULT '',
+      archived INTEGER NOT NULL DEFAULT 0,
+      created TEXT DEFAULT (datetime('now'))
+    );
+    CREATE INDEX IF NOT EXISTS idx_dot_agent_media_agent ON dot_agent_media(agent_id, archived, created);
   `);
 
   const hasTableName = (name) => !!q("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(name);
@@ -2256,12 +2347,67 @@ export function registerPersonalAgentMobileApp({
     };
   }
 
+  function mobileMediaUrl(agentId, assetId, tok) {
+    return `/api/dot-factory/mobile/${encodeURIComponent(agentId)}/media/${encodeURIComponent(assetId)}?t=${encodeURIComponent(tok)}`;
+  }
+
+  function formatMobileCard(a2, a, tok, { id, fallbackTitle = "", fallbackSubtitle = "" } = {}) {
+    if (!a2) {
+      return {
+        id: id || "live-" + Date.now().toString(36),
+        badge: "Asistan",
+        tone: "blue",
+        title: clipPlainText(fallbackTitle || a.name, 42),
+        subtitle: fallbackSubtitle || "",
+      };
+    }
+    const rawAssetId = a2.meta?.assetId || (String(a2.visual?.url || "").match(/\/api\/media\/assets\/(img_[0-9a-f-]{36})/)?.[1] || "");
+    const visual = rawAssetId
+      ? { url: mobileMediaUrl(a.id, rawAssetId, tok), alt: a2.visual?.alt || a2.title, caption: a2.visual?.caption || "" }
+      : (a2.visual || null);
+    return {
+      id: id || "live-" + Date.now().toString(36),
+      badge: a2.badge || "Yanıt",
+      tone: a2.requiresApproval ? "blue" : "green",
+      title: a2.title || a.name,
+      subtitle: a2.subtitle || fallbackSubtitle || "",
+      kpis: a2.kpis || [],
+      items: a2.items || [],
+      ...(visual ? { visual } : {}),
+      ...(Array.isArray(a2.meta?.tools) && a2.meta.tools.length ? { tools: a2.meta.tools } : {}),
+      ...(Array.isArray(a2.actions) && a2.actions.length ? { actions: a2.actions } : {}),
+    };
+  }
+
+  function loadAgentMedia(a, tok) {
+    if (!hasTableName("dot_agent_media")) return [];
+    try {
+      return q("SELECT id, asset_id, kind, prompt, model, mime_type, source_url, created FROM dot_agent_media WHERE agent_id=? AND owner_id=? AND COALESCE(archived,0)=0 ORDER BY created DESC, rowid DESC LIMIT 30")
+        .all(a.id, a.owner_id)
+        .map((r) => ({
+          id: r.id,
+          assetId: r.asset_id,
+          kind: r.kind || "image",
+          prompt: r.prompt || "",
+          model: r.model || "",
+          mimeType: r.mime_type || "image/png",
+          sourceUrl: r.source_url || "",
+          url: r.asset_id ? mobileMediaUrl(a.id, r.asset_id, tok) : "",
+          created: r.created || "",
+        }));
+    } catch {
+      return [];
+    }
+  }
+
   async function buildHomePayload(a) {
     const mobileUi = normalizeMobileUi(jparse(a.mobile_ui_json, {}), { category: a.category, name: a.name, goal: a.persona });
     const mailItems = await loadUserMailRows(a.owner_id);
     const unreadCount = mailItems.filter((m) => m.unread).length;
     const modules = loadAgentModules(a.id);
     const springboard = loadSpringboardLayout(a.id, modules);
+    const urls = buildPackageUrls(a);
+    const media = loadAgentMedia(a, urls.tok);
 
     let approvals = [];
     try {
@@ -2280,15 +2426,7 @@ export function registerPersonalAgentMobileApp({
       if (t.role !== "dot") continue;
       const a2 = jparse(t.a2ui_json, null);
       if (a2 && a2.title) {
-        cards.push({
-          id: "t-" + t.id,
-          badge: a2.badge || "Asistan",
-          tone: a2.requiresApproval ? "blue" : "green",
-          title: a2.title,
-          subtitle: a2.subtitle || t.text,
-          kpis: a2.kpis || [],
-          items: a2.items || [],
-        });
+        cards.push(formatMobileCard(a2, a, urls.tok, { id: "t-" + t.id, fallbackSubtitle: t.text }));
       } else if (t.text) {
         cards.push({
           id: "t-" + t.id,
@@ -2343,8 +2481,9 @@ export function registerPersonalAgentMobileApp({
       capabilities: (jparse(a.permissions_json, {}) && Object.entries(jparse(a.permissions_json, {})).filter(([, v]) => !!v).map(([k]) => k)) || [],
       feed,
       modules,
+      media,
       springboard,
-      iosShortcutBase: buildPackageUrls(a).packages.ios.downloadUrl,
+      iosShortcutBase: urls.packages.ios.downloadUrl,
     };
   }
 
@@ -2663,31 +2802,23 @@ export function registerPersonalAgentMobileApp({
       ...(body?.moduleId ? { moduleId: clip(body.moduleId, 64) } : {}),
     };
     const res = await speakForAgent({ user: ownerUser, agentId: a.id, body: reqBody });
+    const tok = signAppToken(a);
     const home = await buildHomePayload(a);
-    const a2 = res?.a2ui || null;
-    const card = a2
-      ? {
-          id: "live-" + Date.now().toString(36),
-          badge: a2.badge || "Yanıt",
-          tone: a2.requiresApproval ? "blue" : "green",
-          title: a2.title || a.name,
-          subtitle: a2.subtitle || res.reply,
-          kpis: a2.kpis || [],
-          items: a2.items || [],
-        }
-      : {
-          id: "live-" + Date.now().toString(36),
-          badge: "Asistan",
-          tone: "blue",
-          title: clipPlainText(a.name, 40),
-          subtitle: res?.reply || "",
-        };
+    const card = formatMobileCard(res?.a2ui, a, tok, { fallbackSubtitle: res?.reply || "" });
     const createdModuleId = res?.createdModuleId || (res?.intent === "create_module" ? (res?.surface?.moduleId || "") : "");
+    const touchedModuleId = res?.touchedModuleId || createdModuleId || "";
+    const mediaItem = res?.mediaItem?.assetId
+      ? { ...res.mediaItem, url: mobileMediaUrl(a.id, res.mediaItem.assetId, tok) }
+      : (res?.mediaItem || null);
     const result = {
       ok: true,
       reply: res?.reply || "",
       intent: res?.intent || "",
       ...(createdModuleId ? { createdModuleId } : {}),
+      ...(touchedModuleId ? { touchedModuleId } : {}),
+      ...(Array.isArray(res?.sources) && res.sources.length ? { sources: res.sources } : {}),
+      ...(mediaItem ? { mediaItem } : {}),
+      ...(Array.isArray(res?.toolTrace) && res.toolTrace.length ? { toolTrace: res.toolTrace } : {}),
       card,
       home,
     };
@@ -2983,6 +3114,153 @@ export function registerPersonalAgentMobileApp({
     const springboard = loadSpringboardLayout(a.id, modules);
     const home = await buildHomePayload(a);
     return { ok: true, springboard, home };
+  });
+
+  route("GET", "/api/dot-factory/mobile/:id/media/:assetId", ({ req, res, user, params, url, cors }) => {
+    const { agent: a, ownerUser } = resolveAuthorizedAgent(params.id, { req, user, url });
+    const assetId = String(params.assetId || "").trim();
+    need(/^img_[0-9a-f-]{36}$/.test(assetId), 400, "Geçersiz görsel kimliği.");
+    const mediaRow = q("SELECT id, mime_type FROM dot_agent_media WHERE agent_id=? AND owner_id=? AND asset_id=? AND COALESCE(archived,0)=0")
+      .get(a.id, ownerUser.id, assetId);
+    need(mediaRow, 404, "Görsel bulunamadı.");
+    need(hasTableName("generated_media"), 404, "Görsel deposu bulunamadı.");
+    const assetRow = q("SELECT mime_type, body FROM generated_media WHERE id=? AND user_id=?").get(assetId, ownerUser.id);
+    need(assetRow && assetRow.body, 404, "Görsel dosyası bulunamadı.");
+    const mimeType = /^(?:image\/png|image\/jpeg|image\/webp|image\/svg\+xml)$/.test(String(assetRow.mime_type || ""))
+      ? String(assetRow.mime_type)
+      : "image/png";
+    const buf = Buffer.isBuffer(assetRow.body) ? assetRow.body : Buffer.from(assetRow.body);
+    res.writeHead(200, {
+      ...(cors || {}),
+      "Content-Type": mimeType,
+      "Content-Length": buf.length,
+      "Cache-Control": "private, max-age=3600",
+      "X-Content-Type-Options": "nosniff",
+      ...(mimeType === "image/svg+xml" ? { "Content-Security-Policy": "sandbox" } : {}),
+    });
+    res.end(buf);
+    return null;
+  });
+
+  route("POST", "/api/dot-factory/mobile/:id/media/generate", async ({ req, user, params, url, body }) => {
+    const { agent: a, ownerUser } = resolveAuthorizedAgent(params.id, { req, user, url });
+    const perms = jparse(a.permissions_json, {});
+    need(perms.generate_media !== false, 403, "Bu asistan için görsel üretim yetkisi kapalı.");
+    need(typeof generateImage === "function", 503, "Görsel üretim servisi şu an hazır değil.");
+
+    const prompt = clipPlainText(body?.prompt || "", 1200);
+    need(prompt.length >= 3, 400, "Görsel tarifi en az 3 karakter olmalı.");
+    const aspect = ["1:1", "16:9", "9:16", "4:3", "3:4", "3:2", "2:3"].includes(String(body?.aspect || ""))
+      ? String(body.aspect)
+      : "1:1";
+    const style = clipPlainText(body?.style || "editorial", 32) || "editorial";
+    const sourceUrl = clip(body?.sourceUrl || "", 400);
+
+    const gres = await generateImage({ user: ownerUser, body: { prompt, aspect, style } });
+    const first = gres?.images?.[0];
+    need(first?.assetId, 502, "Görsel varlığı oluşturulamadı.");
+
+    const saved = persistAgentMedia({
+      q,
+      rid,
+      user: ownerUser,
+      agentId: a.id,
+      prompt,
+      assetId: first.assetId,
+      mimeType: first.mimeType || "image/png",
+      model: gres?.model || "",
+      sourceUrl,
+    });
+    try {
+      if (hasTableName("dot_factory_audit")) {
+        q("INSERT INTO dot_factory_audit(owner_id, agent_id, kind, summary) VALUES(?,?,?,?)")
+          .run(ownerUser.id, a.id, "media_generated", clip(`Mobil görsel üretildi: ${prompt}`, 240));
+      }
+    } catch {}
+
+    const tok = signAppToken(a);
+    const home = await buildHomePayload(a);
+    const item = home.media.find((m) => m.id === saved.id) || {
+      ...saved,
+      url: mobileMediaUrl(a.id, saved.assetId, tok),
+    };
+    return { ok: true, item, home };
+  });
+
+  route("PATCH", "/api/dot-factory/mobile/:id/media/:mid", async ({ req, user, params, url, body }) => {
+    const { agent: a, ownerUser } = resolveAuthorizedAgent(params.id, { req, user, url });
+    need(hasTableName("dot_agent_media"), 404, "Görsel bulunamadı.");
+    const mid = String(params.mid || "").trim();
+    const row = q("SELECT * FROM dot_agent_media WHERE id=? AND agent_id=? AND owner_id=?").get(mid, a.id, ownerUser.id);
+    need(row, 404, "Görsel bulunamadı.");
+    const archived = body?.archived !== undefined ? (body.archived ? 1 : 0) : (Number(row.archived) || 0);
+    const prompt = body?.prompt !== undefined ? (clipPlainText(body.prompt, 400) || row.prompt) : row.prompt;
+    q("UPDATE dot_agent_media SET archived=?, prompt=? WHERE id=? AND agent_id=? AND owner_id=?")
+      .run(archived, prompt, row.id, a.id, ownerUser.id);
+    if (archived && hasTableName("dot_factory_audit")) {
+      try {
+        q("INSERT INTO dot_factory_audit(owner_id, agent_id, kind, summary) VALUES(?,?,?,?)")
+          .run(ownerUser.id, a.id, "media_archived", clip(`Görsel arşivlendi: ${prompt}`, 240));
+      } catch {}
+    }
+    const home = await buildHomePayload(a);
+    return { ok: true, home };
+  });
+
+  route("POST", "/api/dot-factory/mobile/:id/research", async ({ req, user, params, url, body }) => {
+    const { agent: a, ownerUser } = resolveAuthorizedAgent(params.id, { req, user, url });
+    const perms = jparse(a.permissions_json, {});
+    need(perms.web_research !== false, 403, "Bu asistan için web araştırma yetkisi kapalı.");
+    need(typeof webSearch === "function", 503, "Web araştırma servisi şu an hazır değil.");
+
+    const rawUrl = clipPlainText(body?.url || "", 500);
+    const rawQuery = clipPlainText(body?.query || rawUrl || "", 400);
+    need(rawQuery.length >= 2, 400, "Arama ifadesi veya geçerli bir web adresi girin.");
+
+    if (rawUrl) {
+      need(publicUrl(rawUrl), 400, "Yalnız herkese açık genel web sayfalarına (http/https) erişilebilir.");
+    }
+    const wt = extractWebTarget(rawUrl || rawQuery);
+    const hasScheme = /^[a-z][a-z0-9+.-]*:\/\//i.test(rawQuery) || /^(?:javascript|data|file|vbscript):/i.test(rawQuery);
+    const looksInternal = /^(?:https?:\/\/)?(?:\[?::1\]?|::ffff:|127\.|10\.|192\.168\.|169\.254\.|172\.(?:1[6-9]|2\d|3[01])\.|0\.0\.0\.0|localhost(?::|\/|$))/i.test(rawQuery)
+      || /^\S+\.(?:local|internal|localhost|test|onion|lan)(?:\/|:|$)/i.test(rawQuery);
+    if (wt.isUrl || hasScheme || looksInternal) {
+      const candidate = hasScheme ? rawQuery : (/^https?:\/\//i.test(wt.query) ? wt.query : `https://${rawQuery}`);
+      need(publicUrl(candidate), 400, "Yalnız herkese açık genel web sayfalarına (http/https) erişilebilir.");
+    }
+
+    const searchType = ["web", "images"].includes(String(body?.type || "")) ? String(body.type) : wt.type;
+    const targetQuery = rawUrl || wt.query || rawQuery;
+    const wres = await webSearch(targetQuery, { type: searchType });
+    const sources = Array.isArray(wres?.sources)
+      ? wres.sources.slice(0, 8).map((s) => ({
+          title: clipPlainText(s?.title || s?.siteName || s?.url || "", 140),
+          url: /^https?:\/\//i.test(String(s?.url || "")) ? String(s.url) : "",
+          snippet: clipPlainText(s?.snippet || "", 260),
+          siteName: clipPlainText(s?.siteName || "", 60),
+        })).filter((s) => s.url || s.title)
+      : [];
+
+    try {
+      if (hasTableName("dot_factory_audit")) {
+        q("INSERT INTO dot_factory_audit(owner_id, agent_id, kind, summary) VALUES(?,?,?,?)")
+          .run(ownerUser.id, a.id, "web_research", clip(`Mobil web araştırma: ${targetQuery}`, 240));
+      }
+    } catch {}
+
+    return {
+      ok: true,
+      provider: clipPlainText(wres?.provider || "web", 40),
+      sources,
+      ...(wres?.page ? {
+        page: {
+          url: /^https?:\/\//i.test(String(wres.page.url || "")) ? String(wres.page.url) : "",
+          title: clipPlainText(wres.page.title || "", 160),
+          text: clipPlainText(wres.page.text || "", 2200),
+        },
+      } : {}),
+      ...(Array.isArray(wres?.images) ? { images: wres.images.slice(0, 8) } : {}),
+    };
   });
 
   return {
