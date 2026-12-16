@@ -133,9 +133,89 @@
       </div>`;
     }
 
-    // Native <dialog> tam ekran demo büyütme (Modern Web Guidance: showModal, Safari light-dismiss fallback)
-    function PreviewDialog({ open, title, htmlDoc, onClose }) {
-      const ref = useRef(null);
+    const escHtml = (s) => String(s ?? "")
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+
+    function buildProposalSummaryText(deal) {
+      if (!deal) return "";
+      const lines = [
+        `${deal.customerName} — Gitmapp Proje Teklifi`,
+        `Paket: ${deal.packageTitle || "Özel Çözüm"}`,
+        `Genel Toplam: ${tl(deal.totalAmount)} (KDV %${deal.vatRate} dahil · Ara toplam ${tl(deal.netPrice)})`,
+        `Ön Ödeme (%${deal.depositPct}): ${tl(deal.depositAmount)} · Kalan Bakiye: ${tl(deal.balanceAmount)}`,
+        `Teslim / Revizyon: ${deal.deliveryDate || "Planlanacak"} · ${deal.revisionLimit ?? 2} revizyon hakkı`,
+        `Kapsam: ${deal.scopeText || deal.brief || "Görüşmede belirlenen kapsam"}`,
+        `Hariçler: ${deal.exclusionsText || "Aynı görüşmede özel CRM/ERP teslimi dahil değildir."}`,
+      ];
+      if (deal.demoPublicUrl) lines.push(`Canlı Demo (v${deal.demoVersion || 1}): ${deal.demoPublicUrl}`);
+      return lines.join("\n");
+    }
+
+    function openPrintableProposal(deal) {
+      if (!deal) return;
+      const htmlDoc = `<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${escHtml(deal.customerName)} — Teklif Özeti</title>
+<style>
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;max-width:760px;margin:28px auto;padding:0 20px;color:#0f172a;line-height:1.5}
+  .head{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #0f4c81;padding-bottom:14px;margin-bottom:20px;gap:12px}
+  h1{margin:0;font-size:22px;color:#0f4c81}
+  .meta{font-size:13px;color:#475569;text-align:right}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:18px}
+  .box{border:1px solid #cbd5e1;border-radius:12px;padding:14px;background:#f8fafc}
+  .box h2{margin:0 0 8px;font-size:14px;color:#0f4c81;text-transform:uppercase;letter-spacing:.03em}
+  table{width:100%;border-collapse:collapse;margin-top:8px}
+  td{padding:8px 4px;border-bottom:1px solid #e2e8f0;font-size:14px}
+  td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+  .total td{font-size:17px;font-weight:800;border-top:2px solid #0f4c81;border-bottom:0;padding-top:12px}
+  .foot{margin-top:22px;font-size:12px;color:#64748b;border-top:1px solid #e2e8f0;padding-top:12px}
+  @media print{.no-print{display:none}body{margin:0;padding:12px}}
+</style></head><body>
+  <div class="head">
+    <div><h1>${escHtml(deal.customerName)}</h1><div style="font-size:14px;color:#334155">Gitmapp Dijital Proje Teklif Özeti · ${escHtml(deal.packageTitle || "Özel Paket")}</div></div>
+    <div class="meta"><div>Tarih: ${escHtml(new Date().toLocaleDateString("tr-TR"))}</div><div>Oturum: ${escHtml(deal.sessionId || deal.id)}</div>${deal.demoVersion ? `<div>Demo Sürümü: v${escHtml(deal.demoVersion)}</div>` : ""}</div>
+  </div>
+  <div class="grid">
+    <div class="box"><h2>Kapsam (Dahil Olanlar)</h2><p style="margin:0;font-size:14px">${escHtml(deal.scopeText || deal.brief || "Görüşmede belirlenen kapsam")}</p></div>
+    <div class="box"><h2>Hariçler & Teslim</h2><p style="margin:0 0 8px;font-size:14px">${escHtml(deal.exclusionsText || "Aynı görüşmede özel CRM/ERP teslimi dahil değildir.")}</p><div style="font-size:13px"><b>Teslim:</b> ${escHtml(deal.deliveryDate || "Planlanacak")} · <b>Revizyon:</b> ${escHtml(deal.revisionLimit ?? 2)} hak</div></div>
+  </div>
+  <div class="box">
+    <h2>Fiyat & Ödeme Planı</h2>
+    <table>
+      <tr><td>Liste Tutarı</td><td>${escHtml(tl(deal.listPrice))}</td></tr>
+      ${deal.discountPct > 0 ? `<tr><td>İndirim (%${escHtml(deal.discountPct)})</td><td>− ${escHtml(tl(deal.listPrice - deal.netPrice))}</td></tr>` : ""}
+      <tr><td>Ara Toplam (KDV Hariç)</td><td>${escHtml(tl(deal.netPrice))}</td></tr>
+      <tr><td>KDV (%${escHtml(deal.vatRate)})</td><td>${escHtml(tl(deal.vatAmount))}</td></tr>
+      <tr class="total"><td>Genel Toplam</td><td>${escHtml(tl(deal.totalAmount))}</td></tr>
+      <tr><td>Ön Ödeme (%${escHtml(deal.depositPct)})</td><td><b>${escHtml(tl(deal.depositAmount))}</b></td></tr>
+      <tr><td>Teslimat Bakiyesi</td><td>${escHtml(tl(deal.balanceAmount))}</td></tr>
+    </table>
+  </div>
+  ${deal.demoPublicUrl ? `<p style="margin-top:14px;font-size:13px"><b>Canlı İnteraktif Demo:</b> ${escHtml(deal.demoPublicUrl)}</p>` : ""}
+  <div class="foot">Bu özet müşteri bilgilendirmesi için hazırlanmıştır; şirket içi maliyet ve yönetici notları içermez.</div>
+  <div class="no-print" style="margin-top:16px"><button onclick="window.print()" style="padding:10px 18px;border-radius:8px;border:0;background:#0f4c81;color:#fff;font-weight:700;cursor:pointer">Yazdır / PDF Kaydet</button></div>
+</body></html>`;
+      const frame = document.createElement("iframe");
+      frame.setAttribute("aria-hidden", "true");
+      frame.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0;opacity:0";
+      document.body.appendChild(frame);
+      const doc = frame.contentDocument || frame.contentWindow?.document;
+      if (doc) {
+        doc.open();
+        doc.write(htmlDoc);
+        doc.close();
+        setTimeout(() => {
+          try { frame.contentWindow?.focus(); frame.contentWindow?.print(); } catch {}
+          setTimeout(() => { try { frame.remove(); } catch {} }, 1500);
+        }, 120);
+      } else {
+        try { frame.remove(); } catch {}
+        window.print();
+      }
+    }
+
+    // Modern Web Guidance: native <dialog> showModal + closedby="any" + Safari light-dismiss fallback
+    function useNativeModalDialog(ref, open, onClose) {
       useEffect(() => {
         const el = ref.current;
         if (!el) return;
@@ -151,22 +231,25 @@
         if (!el) return;
         const onNativeClose = () => { el.returnValue = ""; onClose(); };
         el.addEventListener("close", onNativeClose);
-        let pressedOutside = false;
-        const outside = (e) => {
+        const onClick = (e) => {
+          if ("closedBy" in HTMLDialogElement.prototype) return;
+          if (e.target !== el) return;
           const r = el.getBoundingClientRect();
-          return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+          const inside = r.top <= e.clientY && e.clientY <= r.top + r.height && r.left <= e.clientX && e.clientX <= r.left + r.width;
+          if (!inside) el.close();
         };
-        const onDown = (e) => { if (!("closedBy" in HTMLDialogElement.prototype)) pressedOutside = outside(e); };
-        const onUp = (e) => { if (!("closedBy" in HTMLDialogElement.prototype) && pressedOutside && outside(e)) el.close(); };
-        el.addEventListener("pointerdown", onDown);
-        el.addEventListener("pointerup", onUp);
+        el.addEventListener("click", onClick);
         return () => {
           el.removeEventListener("close", onNativeClose);
-          el.removeEventListener("pointerdown", onDown);
-          el.removeEventListener("pointerup", onUp);
+          el.removeEventListener("click", onClick);
         };
       }, [onClose]);
+    }
 
+    // Native <dialog> tam ekran demo büyütme
+    function PreviewDialog({ open, title, htmlDoc, onClose }) {
+      const ref = useRef(null);
+      useNativeModalDialog(ref, open, onClose);
       return html`<dialog ref=${ref} class="fs-modal" closedby="any" aria-labelledby="fs-preview-modal-title">
         <div class="fs-modal-head">
           <h1 id="fs-preview-modal-title">${title || "Tam Ekran Demo Önizlemesi"}</h1>
@@ -183,25 +266,7 @@
     // Native <dialog> Müşteri Telefonunda Canlı Demo QR Paylaşımı
     function ShareDemoDialog({ data, onClose }) {
       const ref = useRef(null);
-      const open = Boolean(data);
-      useEffect(() => {
-        const el = ref.current;
-        if (!el) return;
-        if (open && !el.open) {
-          try { el.showModal(); } catch { el.setAttribute("open", ""); }
-        } else if (!open && el.open) {
-          try { el.close(); } catch { el.removeAttribute("open"); }
-        }
-      }, [open]);
-
-      useEffect(() => {
-        const el = ref.current;
-        if (!el) return;
-        const onNativeClose = () => { el.returnValue = ""; onClose(); };
-        el.addEventListener("close", onNativeClose);
-        return () => el.removeEventListener("close", onNativeClose);
-      }, [onClose]);
-
+      useNativeModalDialog(ref, Boolean(data), onClose);
       return html`<dialog ref=${ref} class="fs-modal is-qr-dialog" closedby="any" aria-labelledby="fs-share-qr-title">
         <div class="fs-modal-head">
           <h1 id="fs-share-qr-title">Müşteri Telefonunda Aç (QR)</h1>
@@ -209,11 +274,11 @@
             <button type="submit" class="fs-btn sm" autofocus aria-label="QR penceresini kapat"><${Icon} n="x" s=${14}/> Kapat</button>
           </form>
         </div>
-        ${data && html`<div style=${{ padding: "18px", display: "flex", flexDirection: "column", gap: "12px", alignItems: "center", textAlign: "center" }}>
+        ${data && html`<div style=${{ padding: "22px", display: "flex", flexDirection: "column", gap: "14px", alignItems: "center", textAlign: "center" }}>
           <div class="fs-qr-svg" dangerouslySetInnerHTML=${{ __html: data.qrSvg || "" }}></div>
           <div>
-            <b>${data.title}</b>
-            <div style=${{ fontSize: "12.5px", color: "var(--muted)", marginTop: "4px" }}>Müşteri kamerayı okutarak canlı web/uygulama demosunu kendi telefonunda anında deneyebilir (sürüm v${data.demoVersion}).</div>
+            <b style=${{ fontSize: "15px" }}>${data.title}</b>
+            <div style=${{ fontSize: "13px", color: "var(--muted)", marginTop: "5px" }}>Müşteri kamerayı okutarak canlı web/uygulama demosunu kendi telefonunda anında deneyebilir (sürüm v${data.demoVersion}).</div>
           </div>
           <div class="fs-actions" style=${{ justifyContent: "center" }}>
             <a class="fs-btn primary sm" href=${data.demoPublicUrl} target="_blank" rel="noopener noreferrer"><${Icon} n="globe" s=${14}/> Yeni Sekmede Aç</a>
@@ -222,6 +287,103 @@
             }}><${Icon} n="copy" s=${14}/> Bağlantıyı Kopyala</button>
           </div>
         </div>`}
+      </dialog>`;
+    }
+
+    // Native <dialog> 10 Hazır İş Akışı Galerisi (Kafe/Restoran + Sanayi/B2B)
+    function TemplateGalleryDialog({ open, templates, activeId, busy, onSelect, onClose }) {
+      const ref = useRef(null);
+      useNativeModalDialog(ref, open, onClose);
+      const list = Array.isArray(templates) ? templates : [];
+      const groups = [
+        ["kafe-restoran", "Kafe & Restoran (5 Akış)"],
+        ["sanayi", "Sanayi & B2B (5 Akış)"],
+      ];
+      return html`<dialog ref=${ref} class="fs-modal is-gallery-dialog" closedby="any" aria-labelledby="fs-gallery-title">
+        <div class="fs-modal-head">
+          <div>
+            <h1 id="fs-gallery-title">10 Hazır Çevrimdışı İş Akışı Galerisi</h1>
+            <small style=${{ color: "var(--muted)" }}>Tüm şablonlar 0 ₺ ek maliyetle mevcut müşteri taslağına uygulanır ve çevrimdışı açılır.</small>
+          </div>
+          <form method="dialog">
+            <button type="submit" class="fs-btn sm" autofocus aria-label="Şablon galerisini kapat"><${Icon} n="x" s=${14}/> Kapat</button>
+          </form>
+        </div>
+        <div class="fs-gallery-body">
+          ${groups.map(([cat, heading]) => {
+            const items = list.filter((t) => t.category === cat);
+            if (!items.length) return null;
+            return html`<div key=${cat} class="fs-gallery-section">
+              <div class="fs-gallery-heading">${heading}</div>
+              <div class="fs-gallery-grid">
+                ${items.map((t) => html`<article key=${t.id} class=${"fs-gallery-card" + (activeId === t.id ? " on" : "")}>
+                  <div style=${{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px" }}>
+                    <b>${t.title}</b>
+                    <span class="fs-badge ok">0 ₺ · ${t.estimatedMinutes || 25} dk</span>
+                  </div>
+                  <p style=${{ margin: 0, fontSize: "13px", color: "var(--muted)", lineHeight: 1.45 }}>${t.summary || t.defaultScope}</p>
+                  <div class="fs-actions" style=${{ marginTop: "auto", justifyContent: "space-between" }}>
+                    <span class="fs-badge">${t.targetKind === "app" ? "Uygulama" : "Web Sitesi"}</span>
+                    <button type="button" class=${"fs-btn sm " + (activeId === t.id ? "success" : "primary")} disabled=${busy === "dot"} onClick=${() => onSelect(t.id)}>
+                      ${activeId === t.id ? "Yeniden Uygula" : "Bu Şablonu Uygula"}
+                    </button>
+                  </div>
+                </article>`)}
+              </div>
+            </div>`;
+          })}
+        </div>
+      </dialog>`;
+    }
+
+    // Native <dialog> Yeni Müşteri Görüşmesi Modalı (Başlangıç demosu otomatik)
+    function NewDealDialog({ open, me, busy, onCreate, onClose }) {
+      const ref = useRef(null);
+      useNativeModalDialog(ref, open, onClose);
+      const templates = me?.templates || [];
+      const [sector, setSector] = useState(me?.sectors?.[0]?.id || "restoran");
+      const [templateId, setTemplateId] = useState(templates[0]?.id || "kafe-qr-menu");
+
+      const handleSectorChange = (nextSec) => {
+        setSector(nextSec);
+        const match = /sanayi|imalat|otomotiv|makine|lojistik|yedek/i.test(nextSec)
+          ? templates.find((t) => t.category === "sanayi")
+          : templates.find((t) => t.category === "kafe-restoran");
+        if (match) setTemplateId(match.id);
+      };
+
+      return html`<dialog ref=${ref} class="fs-modal is-form-dialog" closedby="any" aria-labelledby="fs-new-deal-title">
+        <div class="fs-modal-head">
+          <div>
+            <h1 id="fs-new-deal-title">Yeni Müşteri Görüşmesi Başlat</h1>
+            <small style=${{ color: "var(--muted)" }}>İşletme bilgilerini girin; ilk etkileşimli demo hemen tuvalde açılsın.</small>
+          </div>
+          <form method="dialog">
+            <button type="submit" class="fs-btn sm" aria-label="Yeni müşteri penceresini kapat"><${Icon} n="x" s=${14}/> Kapat</button>
+          </form>
+        </div>
+        <form class="fs-dialog-form" onSubmit=${onCreate}>
+          <div class="fs-grid3">
+            <div class="fs-field"><label for="fs-cname">İşletme / Marka Adı *</label><input id="fs-cname" class="fs-input" name="customerName" required placeholder="Örn. Ada Kahve"/></div>
+            <div class="fs-field"><label for="fs-contact">Yetkili Ad Soyad</label><input id="fs-contact" class="fs-input" name="contactName" placeholder="Örn. Ece Demir"/></div>
+            <div class="fs-field"><label for="fs-phone">Telefon</label><input id="fs-phone" class="fs-input" name="phone" placeholder="05XX XXX XX XX"/></div>
+            <div class="fs-field"><label for="fs-email">E-posta</label><input id="fs-email" class="fs-input" type="email" name="email" placeholder="info@isletme.com"/></div>
+            <div class="fs-field"><label for="fs-sec">Sektör</label><select id="fs-sec" class="fs-select" name="sector" value=${sector} onChange=${(e) => handleSectorChange(e.target.value)}>${(me?.sectors || []).map((s) => html`<option key=${s.id} value=${s.id}>${s.ad}</option>`)}</select></div>
+            <div class="fs-field"><label for="fs-tpl">Başlangıç Şablonu (10 İş Akışı)</label><select id="fs-tpl" class="fs-select" name="templateId" value=${templateId} onChange=${(e) => setTemplateId(e.target.value)}>${templates.map((t) => html`<option key=${t.id} value=${t.id}>${t.categoryLabel} · ${t.title}</option>`)}</select></div>
+            <div class="fs-field"><label for="fs-kind">Hedef Çözüm</label><select id="fs-kind" class="fs-select" name="targetKind">${Object.entries(me?.targetKinds || {}).map(([k, v]) => html`<option key=${k} value=${k}>${v}</option>`)}</select></div>
+            <div class="fs-field"><label for="fs-pack">Başlangıç Paketi</label><select id="fs-pack" class="fs-select" name="packageId">${(me?.packs || []).map((p) => html`<option key=${p.id} value=${p.id}>${p.title} · ${tl(p.price)} + KDV</option>`)}</select></div>
+            <div class="fs-field"><label for="fs-color">Marka Rengi</label><input id="fs-color" class="fs-input" type="color" name="brandColors" defaultValue="#0f4c81"/></div>
+          </div>
+          <div class="fs-field"><label for="fs-brief">Müşteri İstekleri</label><textarea id="fs-brief" class="fs-textarea" name="brief" placeholder="Örn. Dijital QR menü, soğuk kahve kataloğu ve gel-al akışı…"></textarea></div>
+          <label class="fs-check-row">
+            <input type="checkbox" name="autoDemo" value="1" defaultChecked=${true}/>
+            <span><b>Başlangıç demosunu hemen oluştur (0 ₺)</b> — Görüşme açılır açılmaz boş tuval yerine hazır demo görünsün.</span>
+          </label>
+          <div class="fs-actions" style=${{ justifyContent: "flex-end" }}>
+            <button type="button" class="fs-btn" onClick=${onClose}>Vazgeç</button>
+            <button type="submit" class="fs-btn primary" disabled=${busy === "new"}><${Icon} n="sparkles" s=${15}/> Görüşmeyi Başlat ve Canlı Stüdyoya Geç</button>
+          </div>
+        </form>
       </dialog>`;
     }
 
@@ -237,6 +399,9 @@
       const [offlineQueue, setOfflineQueue] = useState(() => {
         try { return readOfflineQueue(queueKey); } catch { return []; }
       });
+      useEffect(() => {
+        try { setOfflineQueue(readOfflineQueue(queueKey)); } catch { setOfflineQueue([]); }
+      }, [queueKey]);
       const [hasLegacyQueue] = useState(() => Boolean(loadLocal(LEGACY_OFFLINE_QUEUE_KEY, [])?.length));
       const syncRunRef = useRef(null);
       const recheckOfflineRef = useRef(false);
@@ -277,15 +442,19 @@
 
       // OpenAI Realtime canlı ses, mevcut saha görüşmesi kapsamında.
       const [listening, setListening] = useState(false);
-      const [liveVoiceMode, setLiveVoiceMode] = useState("idle"); // idle | connecting | live
+      const [liveVoiceMode, setLiveVoiceMode] = useState("idle"); // idle | connecting | live | dictation
       const [liveVoiceMuted, setLiveVoiceMuted] = useState(false);
       const [liveLevel, setLiveLevel] = useState(0);
       const [liveTranscript, setLiveTranscript] = useState("");
       const liveSessionRef = useRef(null);
+      const speechRecRef = useRef(null);
+      const feedEndRef = useRef(null);
       const dealRef = useRef(null);
       dealRef.current = deal;
 
-      // Bulucu filtreleri
+      // Bugün & Bulucu filtreleri
+      const [todaySearch, setTodaySearch] = useState("");
+      const [todayStage, setTodayStage] = useState("all");
       const [regionFilter, setRegionFilter] = useState("");
       const [catFilter, setCatFilter] = useState("");
       const [prospectSearch, setProspectSearch] = useState("");
@@ -294,6 +463,11 @@
 
       const lastEventRef = useRef(0);
       const effectiveOffline = simOffline || !isOnline;
+
+      // Yeni mesaj eklendiğinde sohbet akışını yumuşakça en alta kaydır
+      useEffect(() => {
+        try { feedEndRef.current?.scrollIntoView({ block: "end", behavior: "auto" }); } catch {}
+      }, [deal?.id, deal?.messages?.length]);
 
       // Üretim sırasında aşamalı ilerleme mesajları
       useEffect(() => {
@@ -344,7 +518,11 @@
 
       useEffect(() => {
         if (effectiveOffline) { setOfflineSyncing(false); return; }
-        if (!me || !queueKey || !offlineQueue.length) return;
+        let storedLen = offlineQueue.length;
+        if (!storedLen && queueKey) {
+          try { storedLen = readOfflineQueue(queueKey).length; } catch {}
+        }
+        if (!me || !queueKey || !storedLen) return;
         let cancelled = false;
         const previousRun = syncRunRef.current;
         const run = async () => {
@@ -497,6 +675,9 @@
         const session = liveSessionRef.current;
         liveSessionRef.current = null;
         try { session?.close(); } catch {}
+        const rec = speechRecRef.current;
+        speechRecRef.current = null;
+        try { rec?.stop?.(); } catch {}
         setListening(false);
         setLiveVoiceMode("idle");
         setLiveVoiceMuted(false);
@@ -552,18 +733,23 @@
 
       const createDeal = async (e) => {
         e.preventDefault();
-        const f = Object.fromEntries(new FormData(e.currentTarget));
+        const formEl = e.currentTarget;
+        const f = Object.fromEntries(new FormData(formEl));
+        f.autoDemo = Boolean(f.autoDemo);
         setBusy("new");
         try {
           const r = await api("POST", "/api/field/deals", f);
           mergeDeal(r.deal);
           setActiveQr(null);
           setDeals((prev) => [r.deal, ...prev]);
+          formEl.reset();
           setNewOpen(false);
           setWorkspaceView("gorusme");
           setStep(2);
-          setSessionStatus("idle");
-          toast("Yeni müşteri görüşmesi açıldı — hemen canlı demo üretebilirsiniz");
+          setSessionStatus(r.deal.demoHtml ? "ready" : "idle");
+          toast(r.deal.demoHtml
+            ? `${r.deal.customerName} açıldı · başlangıç demosu v${r.deal.demoVersion} hazır`
+            : "Yeni müşteri görüşmesi açıldı — hemen canlı demo üretebilirsiniz");
         } catch (ex) { toast(ex.message); }
         finally { setBusy(""); }
       };
@@ -678,11 +864,13 @@
       };
 
       const applyReadyTemplate = async (templateId, compact = false) => {
+        const curDeal = dealRef.current;
         const cached = offlineTemplates.find((t) => t.id === templateId);
-        if (effectiveOffline || !deal) {
+        if (effectiveOffline || !curDeal) {
           if (cached?.offlineHtml) {
-            setOfflinePreview({ id: deal?.id || "offline", title: cached.title + " (Çevrimdışı Hazır Demo)", version: "Çevrimdışı", html: cached.offlineHtml });
+            setOfflinePreview({ id: curDeal?.id || "offline", title: cached.title + " (Çevrimdışı Hazır Demo)", version: "Çevrimdışı", html: cached.offlineHtml });
             setSessionStatus("disconnected");
+            setTplDrawerOpen(false);
             toast(`Çevrimdışı hazır demo açıldı: ${cached.title}`);
           } else {
             toast("Çevrimdışı önbellekte şablon bulunamadı");
@@ -693,9 +881,10 @@
         setSessionStatus("processing");
         setSessionErr("");
         try {
-          const r = await api("POST", `/api/field/deals/${deal.id}/demo`, { templateId, compact, note: compact ? "Kapsam küçültülerek hazır şablona dönüldü" : "Hazır şablon açıldı" });
+          const r = await api("POST", `/api/field/deals/${curDeal.id}/demo`, { templateId, compact, note: compact ? "Kapsam küçültülerek hazır şablona dönüldü" : "Hazır şablon açıldı" });
           if (dealRef.current?.id !== curDeal.id) return r;
           mergeDeal(r.deal);
+          setDeals((prev) => prev.map((x) => x.id === r.deal.id ? { ...x, demoVersion: r.deal.demoVersion, stage: r.deal.stage, stageLabel: r.deal.stageLabel } : x));
           setOfflinePreview(null);
           setSessionStatus("ready");
           setBudgetPrompt(false);
@@ -703,8 +892,9 @@
           toast(`Hazır demo v${r.deal.demoVersion} aynı taslakta açıldı`);
         } catch (ex) {
           if (cached?.offlineHtml) {
-            setOfflinePreview({ id: deal.id, title: cached.title + " (Çevrimdışı Yedek)", version: "Çevrimdışı", html: cached.offlineHtml });
+            setOfflinePreview({ id: curDeal.id, title: cached.title + " (Çevrimdışı Yedek)", version: "Çevrimdışı", html: cached.offlineHtml });
             setSessionStatus("disconnected");
+            setTplDrawerOpen(false);
             toast("Bağlantı yok · Çevrimdışı hazır demo gösteriliyor");
           } else {
             setSessionStatus("failed");
@@ -743,6 +933,7 @@
           const r = await api("POST", `/api/field/deals/${curDeal.id}/dot`, request);
           if (dealRef.current?.id !== curDeal.id) return r;
           mergeDeal(r.deal);
+          setDeals((prev) => prev.map((x) => x.id === r.deal.id ? { ...x, demoVersion: r.deal.demoVersion, stage: r.deal.stage, stageLabel: r.deal.stageLabel } : x));
           setOfflinePreview(null);
           setSessionStatus("ready");
           if (r.budgetReached) setBudgetPrompt(true);
@@ -820,12 +1011,56 @@
         finally { setBusy(""); }
       };
 
+      const SpeechRecCtor = typeof window !== "undefined" ? (window.SpeechRecognition || window.webkitSpeechRecognition) : null;
+
+      const toggleVoiceDictation = () => {
+        const current = dealRef.current;
+        if (!current) return;
+        if (speechRecRef.current) { stopAllVoice(); return; }
+        if (current.voiceConsent !== "granted") { toast("Sesli dikte için önce müşterinin açık ses onayını kaydet."); return; }
+        if (!SpeechRecCtor) { toast("Bu tarayıcıda sesli dikte desteklenmiyor; yazarak devam edebilirsin."); return; }
+        stopAllVoice();
+        const rec = new SpeechRecCtor();
+        rec.lang = "tr-TR";
+        rec.interimResults = true;
+        rec.continuous = false;
+        rec.onstart = () => {
+          if (speechRecRef.current !== rec) return;
+          setLiveVoiceMode("dictation");
+          setListening(true);
+          setLiveTranscript("Dikte dinleniyor… Müşterinin isteğini söyleyin.");
+        };
+        rec.onresult = (ev) => {
+          if (speechRecRef.current !== rec) return;
+          let finalTxt = "";
+          let interimTxt = "";
+          for (let i = 0; i < ev.results.length; i++) {
+            const res = ev.results[i];
+            if (res.isFinal) finalTxt += res[0].transcript + " ";
+            else interimTxt += res[0].transcript;
+          }
+          const combined = (finalTxt + interimTxt).trim();
+          if (combined) {
+            setLiveTranscript("Dikte: " + combined);
+            if (finalTxt.trim()) setDotInput((prev) => (prev ? prev + " " : "") + finalTxt.trim());
+          }
+        };
+        rec.onerror = () => { if (speechRecRef.current === rec) stopAllVoice(); };
+        rec.onend = () => { if (speechRecRef.current === rec) stopAllVoice(); };
+        speechRecRef.current = rec;
+        try { rec.start(); } catch { stopAllVoice(); toast("Mikrofon başlatılamadı."); }
+      };
+
       const toggleLiveVoice = async () => {
         const current = dealRef.current;
         if (!current) return;
-        if (liveSessionRef.current) { stopAllVoice(); return; }
+        if (liveSessionRef.current || speechRecRef.current) { stopAllVoice(); return; }
         if (current.voiceConsent !== "granted") { toast("Canlı sesli görüşme için müşterinin açık ses onayını kaydet."); return; }
-        if (effectiveOffline || !me?.openaiRealtimeReady || !window.GitmappOpenAIRealtime) { toast("OpenAI ses bağlantısı hazır değil. Yazarak devam edebilirsin."); return; }
+        if (effectiveOffline || !me?.openaiRealtimeReady || !window.GitmappOpenAIRealtime) {
+          if (!effectiveOffline && SpeechRecCtor) { toggleVoiceDictation(); return; }
+          toast("OpenAI ses bağlantısı hazır değil. Yazarak devam edebilirsin.");
+          return;
+        }
         setLiveVoiceMode("connecting"); setLiveTranscript("OpenAI ses bağlantısı hazırlanıyor…");
         window.dispatchEvent(new CustomEvent("gm:voice-stop-all", { detail: { source: "field-sales" } }));
         window.dispatchEvent(new CustomEvent("gm:dot-voice-busy", { detail: { busy: true, source: "field-sales" } }));
@@ -1009,8 +1244,10 @@
                 <button type="button" role="tab" aria-selected=${customerTab === "demo"} class=${"fs-nav-pill" + (customerTab === "demo" ? " on" : "")} onClick=${() => setCustomerTab("demo")}>Canlı Uygulama</button>
                 <button type="button" role="tab" aria-selected=${customerTab === "quote"} class=${"fs-nav-pill" + (customerTab === "quote" ? " on" : "")} onClick=${() => setCustomerTab("quote")}>Teklif & QR Ödeme</button>
               </div>
-              ${customerTab === "demo" && [["desktop", "Masaüstü"], ["tablet", "iPad"], ["mobile", "Telefon"]].map(([k, l]) => html`<button type="button" key=${k}
-                class=${"fs-btn xs " + (device === k ? "primary" : "")} onClick=${() => setDevice(k)}>${l}</button>`)}
+              ${customerTab === "demo" && html`<div class="fs-seg" role="group" aria-label="Cihaz önizleme boyutu">
+                ${[["desktop", "Masaüstü"], ["tablet", "iPad"], ["mobile", "Telefon"]].map(([k, l]) => html`<button type="button" key=${k}
+                  class=${"fs-seg-btn" + (device === k ? " on" : "")} aria-pressed=${device === k} onClick=${() => setDevice(k)}>${l}</button>`)}
+              </div>`}
               ${displayedDemoHtml && html`<button type="button" class="fs-btn xs" disabled=${busy === "share"} onClick=${openShareDemoQr}>Telefonunda Aç (QR)</button>`}
               <button type="button" class="fs-btn sm primary" onClick=${() => setCustomerMode(false)}><${Icon} n="lock" s=${14}/> Temsilci Moduna Dön</button>
             </div>
@@ -1023,13 +1260,24 @@
                 : html`<div style=${{ margin: "auto", textAlign: "center", padding: "32px" }}><h2>Önizleme Hazırlanıyor</h2></div>`}
             </div>
           </div>` : html`<div class="fs-scroll-body">
-            ${deal && html`<div class="fs-panel" style=${{ maxWidth: "960px", margin: "0 auto", width: "100%" }}>
-              <h2>${deal.customerName} · Teklif Özeti</h2>
+            ${deal && html`<div class="fs-panel" style=${{ maxWidth: "1000px", margin: "0 auto", width: "100%" }}>
+              <div style=${{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "10px" }}>
+                <div>
+                  <h2 style=${{ margin: 0 }}>${deal.customerName} · Teklif Özeti</h2>
+                  <small style=${{ color: "var(--muted)" }}>${deal.packageTitle || "Özel Çözüm"} · Demo v${deal.demoVersion || 1}</small>
+                </div>
+                <div class="fs-actions">
+                  <button type="button" class="fs-btn sm" onClick=${() => openPrintableProposal(deal)}>Teklifi Yazdır / PDF</button>
+                  <button type="button" class="fs-btn sm" onClick=${() => {
+                    navigator.clipboard?.writeText(buildProposalSummaryText(deal)).then(() => toast("Teklif özeti kopyalandı"));
+                  }}><${Icon} n="copy" s=${14}/> Özeti Kopyala</button>
+                </div>
+              </div>
               <div class="fs-grid2">
                 <div class="fs-subcard">
                   <b>Kapsam</b>
                   <div>${deal.scopeText || deal.brief || "—"}</div>
-                  <b style=${{ marginTop: "6px" }}>Hariçler</b>
+                  <b style=${{ marginTop: "8px" }}>Hariçler</b>
                   <div style=${{ color: "var(--muted)" }}>${deal.exclusionsText || "Aynı görüşmede özel CRM/ERP teslimi dahil değildir."}</div>
                 </div>
                 <div class="fs-subcard">
@@ -1052,26 +1300,39 @@
 
       // ==================== TEMSİLCİ ÖZEL TAM-EKRAN SAHA STÜDYOSU ====================
       const activeMode = workspaceView !== "gorusme" ? workspaceView : (step === 2 ? "studyo" : step === 1 ? "kart" : step === 3 ? "teklif" : "teslim");
+      const todaySource = todayData?.openDeals || deals;
+      const todayNeedle = todaySearch.trim().toLowerCase();
+      const filteredTodayDeals = todaySource.filter((d) => {
+        if (todayStage === "demo" && !["kesif", "demo"].includes(d.stage)) return false;
+        if (todayStage === "teklif" && !["teklif", "on_odeme"].includes(d.stage)) return false;
+        if (todayStage === "takip" && d.stage !== "takip" && !d.followupOverdue) return false;
+        if (todayStage === "tamamlandi" && d.stage !== "tamamlandi") return false;
+        if (todayNeedle) {
+          const hay = `${d.customerName || ""} ${d.sessionId || ""} ${d.stageLabel || ""} ${d.nextDecision || ""}`.toLowerCase();
+          if (!hay.includes(todayNeedle)) return false;
+        }
+        return true;
+      });
 
       return html`<section class="fs-wrap is-dedicated" aria-label="Saha Satış Özel Stüdyosu">
         <header class="fs-studio-bar">
           <div class="fs-studio-bar-left">
-            <span class="fs-brand-mark" aria-hidden="true"><${Icon} n="briefcase" s=${18}/></span>
+            <span class="fs-brand-mark" aria-hidden="true"><${Icon} n="briefcase" s=${17}/></span>
             <select class="fs-deal-picker" aria-label="Aktif müşteri oturumu seç" value=${deal?.id || ""} onChange=${(e) => selectDeal(e.target.value, 2)}>
               ${deals.length ? deals.map((d) => html`<option key=${d.id} value=${d.id}>${d.customerName} · v${d.demoVersion || 0}</option>`)
                 : html`<option value="">Müşteri yok</option>`}
             </select>
-            <button type="button" class="fs-btn primary xs" onClick=${() => setNewOpen(!newOpen)}><${Icon} n="plus" s=${14}/> Yeni</button>
+            <button type="button" class="fs-btn primary xs" onClick=${() => setNewOpen(true)}><${Icon} n="plus" s=${14}/> Yeni</button>
           </div>
 
           <nav class="fs-studio-nav" role="tablist" aria-label="Saha çalışma görünümleri">
             ${[
-              ["bugun", `Bugün (${todayData?.openDeals?.length ?? deals.length})`, () => setWorkspaceView("bugun")],
+              ["bugun", `Bugün (${todaySource.length})`, () => setWorkspaceView("bugun")],
               ["bulucu", "Bulucu", () => setWorkspaceView("bulucu")],
-              ["studyo", "Canlı Stüdyo", () => { setWorkspaceView("gorusme"); setStep(2); }],
+              ["studyo", "Stüdyo", () => { setWorkspaceView("gorusme"); setStep(2); }],
               ["kart", "Görüşme", () => { setWorkspaceView("gorusme"); setStep(1); }],
-              ["teklif", "Teklif & QR", () => { setWorkspaceView("gorusme"); setStep(3); }],
-              ["teslim", "Teslimat", () => { setWorkspaceView("gorusme"); setStep(step === 5 ? 5 : 4); }],
+              ["teklif", "Teklif", () => { setWorkspaceView("gorusme"); setStep(3); }],
+              ["teslim", "Teslim", () => { setWorkspaceView("gorusme"); setStep(step === 5 ? 5 : 4); }],
             ].map(([k, l, fn]) => html`<button type="button" role="tab" key=${k} aria-selected=${activeMode === k}
               class=${"fs-nav-pill" + (activeMode === k ? " on" : "")} onClick=${fn}>${l}</button>`)}
           </nav>
@@ -1087,11 +1348,11 @@
               });
             }}>${simOffline ? "Çevrimiçine Dön" : "Çevrimdışı"}</button>
             ${me.rep.isAdmin && html`<button type="button" class="fs-btn xs" onClick=${() => go("saha-merkez")}><${Icon} n="shield" s=${14}/> Merkez</button>`}
-            ${!me.rep.isAdmin && me.rep.isTeamManager && html`<button type="button" class="fs-btn xs" onClick=${() => setWorkspaceView("ekip-merkez")}><${Icon} n="shield" s=${14}/> Ekip Merkezi</button>`}
+            ${!me.rep.isAdmin && me.rep.isTeamManager && html`<button type="button" class="fs-btn xs" onClick=${() => setWorkspaceView("ekip-merkez")}><${Icon} n="shield" s=${14}/> Ekip</button>`}
             <button type="button" class="fs-btn xs customer-lock" onClick=${() => { setCustomerTab("demo"); setCustomerMode(true); }}>
               <${Icon} n="eye" s=${14}/> Müşteri Sunumu
             </button>
-            <button type="button" class="fs-btn xs" title="Ana alana dön" onClick=${() => go(me.rep.isAdmin ? "yonetim" : "hesabim")}>${me.rep.isAdmin ? "Gitmapp" : me.rep.code}</button>
+            <button type="button" class="fs-btn xs" aria-label=${me.rep.isAdmin ? "Gitmapp ana alana dön" : `Ana alana dön (${me.rep.code})`} title="Ana alana dön" onClick=${() => go(me.rep.isAdmin ? "yonetim" : "hesabim")}>${me.rep.isAdmin ? "Çıkış" : me.rep.code}</button>
           </div>
         </header>
 
@@ -1107,26 +1368,6 @@
           }}>Bekleyenleri Yeniden Dene</button>`}
         </div>`}
         ${hasLegacyQueue && html`<p class="fs-banner warn" role="status">Bu cihazdaki eski çevrimdışı kayıtlar korundu. Hesap ve 0 ₺ seçimi doğrulanamadığı için otomatik gönderilmeyecek.</p>`}
-
-        ${newOpen && html`<form class="fs-panel" style=${{ flex: "none", maxHeight: "70dvh", overflow: "auto" }} onSubmit=${createDeal}>
-          <div style=${{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-            <b>Yeni Müşteri Görüşmesi Başlat</b>
-            <button type="button" class="fs-btn sm" aria-label="Formu kapat" onClick=${() => setNewOpen(false)}><${Icon} n="x" s=${14}/></button>
-          </div>
-          <div class="fs-grid3">
-            <div class="fs-field"><label for="fs-cname">İşletme / Marka Adı *</label><input id="fs-cname" class="fs-input" name="customerName" required placeholder="Örn. Ada Kahve"/></div>
-            <div class="fs-field"><label for="fs-contact">Yetkili Ad Soyad</label><input id="fs-contact" class="fs-input" name="contactName" placeholder="Örn. Ece Demir"/></div>
-            <div class="fs-field"><label for="fs-phone">Telefon</label><input id="fs-phone" class="fs-input" name="phone" placeholder="05XX XXX XX XX"/></div>
-            <div class="fs-field"><label for="fs-email">E-posta</label><input id="fs-email" class="fs-input" type="email" name="email" placeholder="info@isletme.com"/></div>
-            <div class="fs-field"><label for="fs-sec">Sektör</label><select id="fs-sec" class="fs-select" name="sector">${me.sectors.map((s) => html`<option key=${s.id} value=${s.id}>${s.ad}</option>`)}</select></div>
-            <div class="fs-field"><label for="fs-tpl">Başlangıç Şablonu (10 İş Akışı)</label><select id="fs-tpl" class="fs-select" name="templateId">${(me.templates || []).map((t) => html`<option key=${t.id} value=${t.id}>${t.categoryLabel} · ${t.title}</option>`)}</select></div>
-            <div class="fs-field"><label for="fs-kind">Hedef Çözüm</label><select id="fs-kind" class="fs-select" name="targetKind">${Object.entries(me.targetKinds).map(([k, v]) => html`<option key=${k} value=${k}>${v}</option>`)}</select></div>
-            <div class="fs-field"><label for="fs-pack">Başlangıç Paketi</label><select id="fs-pack" class="fs-select" name="packageId">${me.packs.map((p) => html`<option key=${p.id} value=${p.id}>${p.title} · ${tl(p.price)} + KDV</option>`)}</select></div>
-            <div class="fs-field"><label for="fs-color">Marka Rengi</label><input id="fs-color" class="fs-input" type="color" name="brandColors" defaultValue="#0f4c81"/></div>
-          </div>
-          <div class="fs-field"><label for="fs-brief">Müşteri İstekleri</label><textarea id="fs-brief" class="fs-textarea" name="brief" placeholder="Örn. Dijital QR menü, soğuk kahve kataloğu ve gel-al akışı…"></textarea></div>
-          <div class="fs-actions"><button type="submit" class="fs-btn primary" disabled=${busy === "new"}>Görüşmeyi Başlat ve Canlı Stüdyoya Geç</button></div>
-        </form>`}
 
         ${activeAssistList.length > 0 && html`<div class="fs-banner warn" style=${{ flex: "none" }} role="status">
           ${activeAssistList.map((a) => html`<div key=${a.id} style=${{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap", width: "100%", justifyContent: "space-between" }}>
@@ -1145,18 +1386,36 @@
 
         <!-- ==================== SEKME 1: BUGÜN ==================== -->
         ${workspaceView === "bugun" && html`<div class="fs-scroll-body">
-          <section class="fs-panel" aria-label="Bugünkü saha programı">
+          <section class="fs-panel fs-page-wide" aria-label="Bugünkü saha programı">
             <div class="fs-banner info">
               <div><b>İlk hedef:</b> 30–60 dakikada çalışan canlı demo ve net teklif. Özel CRM/ERP veya mağaza uygulamasını aynı görüşmede teslim sözü verme.</div>
               <button type="button" class="fs-btn primary sm" onClick=${() => setNewOpen(true)}><${Icon} n="plus" s=${14}/> Yeni görüşme</button>
             </div>
+
+            <div class="fs-today-toolbar">
+              <input class="fs-input" style=${{ maxWidth: "320px" }} aria-label="Müşteri veya oturum ara" value=${todaySearch} onInput=${(e) => setTodaySearch(e.target.value)} placeholder="Müşteri adı, oturum veya sonraki adım ara…"/>
+              <div class="fs-chip-row" role="group" aria-label="Aşama filtresi">
+                ${[
+                  ["all", `Tümü (${todaySource.length})`],
+                  ["demo", "Keşif / Demo"],
+                  ["teklif", "Teklif / Ön Ödeme"],
+                  ["takip", "Takip"],
+                  ["tamamlandi", "Tamamlandı"],
+                ].map(([k, l]) => html`<button type="button" key=${k} class=${"fs-tpl-chip" + (todayStage === k ? " on" : "")} aria-pressed=${todayStage === k} onClick=${() => setTodayStage(k)}>${l}</button>`)}
+              </div>
+            </div>
+
             <div class="fs-grid3">
               <div class="fs-subcard">
-                <b>Bana Atanan & Açık Görüşmeler (${(todayData?.openDeals || deals).length})</b>
-                ${(todayData?.openDeals || deals).length ? (todayData?.openDeals || deals).map((d) => html`<button type="button" key=${d.id} class="fs-deal-card" onClick=${() => selectDeal(d.id, 2)}>
+                <b>Bana Atanan & Açık Görüşmeler (${filteredTodayDeals.length})</b>
+                ${filteredTodayDeals.length ? filteredTodayDeals.map((d) => html`<div key=${d.id} class="fs-deal-card">
                   <b><span>${d.customerName}</span><span class="fs-badge info">${d.stageLabel}</span></b>
-                  <small>Oturum: ${d.sessionId} · Demo v${d.demoVersion} · ${d.nextDecision}</small>
-                </button>`) : html`<p style=${{ color: "var(--muted)", fontSize: "13px", margin: 0 }}>Bugün için açık görüşme yok.</p>`}
+                  <small>Oturum: ${d.sessionId} · Demo v${d.demoVersion || 0} · ${d.nextDecision}</small>
+                  <div class="fs-actions" style=${{ marginTop: "4px" }}>
+                    <button type="button" class="fs-btn primary xs" onClick=${() => selectDeal(d.id, 2)}>Stüdyoda Aç</button>
+                    <button type="button" class="fs-btn xs" onClick=${() => selectDeal(d.id, 3)}>Teklif</button>
+                  </div>
+                </div>`) : html`<p style=${{ color: "var(--muted)", fontSize: "13px", margin: 0 }}>Aramaya uyan açık görüşme yok.</p>`}
               </div>
               <div class="fs-subcard">
                 <b>Takip Tarihi Gelen Teklifler (${todayData?.followupsDue?.length || 0})</b>
@@ -1173,16 +1432,17 @@
                 </div>`) : html`<p style=${{ color: "var(--muted)", fontSize: "13px", margin: 0 }}>Henüz üstlenilen ziyaret yok.</p>`}
               </div>
             </div>
-            <div class="fs-subcard">
-              <b>Eğitim Provaları (3 Uygulamalı Saha Senaryosu)</b>
-              <div class="fs-grid3">
-                ${(todayData?.trainingDrills || []).map((dr) => html`<div key=${dr.id} class="fs-panel" style=${{ padding: "12px" }}>
+
+            <details class="fs-details">
+              <summary><b>Eğitim Provaları</b> · 3 Uygulamalı Saha Senaryosu (Ses izni yok, internet kesildi, bütçe doldu)</summary>
+              <div class="fs-grid3" style=${{ marginTop: "12px" }}>
+                ${(todayData?.trainingDrills || []).map((dr) => html`<div key=${dr.id} class="fs-panel" style=${{ padding: "14px" }}>
                   <b>${dr.title}</b>
                   <small style=${{ color: "var(--muted)" }}>${dr.summary}</small>
                   <button type="button" class="fs-btn sm" onClick=${() => runTrainingDrill(dr.id)}>Provayı Başlat</button>
                 </div>`)}
               </div>
-            </div>
+            </details>
           </section>
         </div>`}
 
@@ -1279,9 +1539,9 @@
 
         <!-- ==================== SEKME 3: FERAH CANLI STÜDYO & GÖRÜŞME ==================== -->
         ${workspaceView === "gorusme" && (!deal ? html`<div class="fs-scroll-body">
-          <div class="fs-panel" style=${{ textAlign: "center", padding: "40px", maxWidth: "620px", margin: "24px auto" }}>
-            <h2>Aktif Müşteri Görüşmesi Başlatın</h2>
-            <p style=${{ color: "var(--muted)" }}>Müşterinin yanında konuşarak saniyeler içinde çalışan web sitesi veya uygulama demosu üretin ve net teklif sunun.</p>
+          <div class="fs-panel" style=${{ textAlign: "center", padding: "44px 32px", maxWidth: "620px", margin: "28px auto" }}>
+            <h2 style=${{ margin: 0 }}>Aktif Müşteri Görüşmesi Başlatın</h2>
+            <p style=${{ color: "var(--muted)", margin: 0 }}>Müşterinin yanında konuşarak saniyeler içinde çalışan web sitesi veya uygulama demosu üretin ve net teklif sunun.</p>
             <div class="fs-actions" style=${{ justifyContent: "center" }}>
               <button type="button" class="fs-btn primary" onClick=${() => setNewOpen(true)}><${Icon} n="plus" s=${15}/> İlk Müşteri Görüşmesini Başlat</button>
               <button type="button" class="fs-btn" onClick=${() => setWorkspaceView("bulucu")}>Sihirli Müşteri Bulucuyu Aç</button>
@@ -1291,10 +1551,10 @@
           <!-- FERAH GENİŞ CANLI STÜDYO (SOL DARALTILABİLİR SES/SOHBET + SAĞDA DEV CANLI TUVAL) -->
           <section class=${"fs-live-studio" + (dockOpen ? "" : " dock-collapsed")} aria-label="Canlı Sesli Oti ve İnteraktif Uygulama Tuvali">
             ${dockOpen && html`<aside class="fs-voice-dock" aria-label="Canlı konuşma ve tasarım kontrolü">
-              <!-- Açık ses onayı + OpenAI canlı görüşme -->
+              <!-- Açık ses onayı + OpenAI canlı görüşme / dikte -->
               <div class=${"fs-voice-card" + (liveVoiceMode === "live" || liveVoiceMode === "dictation" ? " is-live" : "")}>
                 <div style=${{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "6px", flexWrap: "wrap" }}>
-                  <b style=${{ fontSize: "13px" }}><${Icon} n="mic" s=${14}/> Canlı Sesli Tasarım (Oti)</b>
+                  <b style=${{ fontSize: "13px", display: "inline-flex", alignItems: "center", gap: "6px" }}><${Icon} n="mic" s=${14}/> Canlı Sesli Tasarım (Oti)</b>
                   <span class=${"fs-badge " + (deal.voiceConsent === "granted" ? "ok" : deal.voiceConsent === "denied" ? "warn" : "")}>
                     ${deal.voiceConsent === "granted" ? "Ses Onaylı" : deal.voiceConsent === "denied" ? "Elle Not Modu" : "Onay Bekliyor"}
                   </span>
@@ -1305,7 +1565,7 @@
                 </div>` : html`<div class="fs-actions">
                   <button type="button" class=${"fs-btn xs " + (liveVoiceMode !== "idle" ? "danger" : "primary")} onClick=${toggleLiveVoice}>
                     <${Icon} n="mic" s=${14}/>
-                    ${liveVoiceMode === "connecting" ? "Bağlanıyor…" : liveVoiceMode === "live" ? "Canlı Görüşmeyi Bitir" : "Oti ile Canlı Konuş"}
+                    ${liveVoiceMode === "connecting" ? "Bağlanıyor…" : liveVoiceMode === "live" ? "Canlı Görüşmeyi Bitir" : liveVoiceMode === "dictation" ? "Dikteyi Durdur" : (me.openaiRealtimeReady ? "Oti ile Canlı Konuş" : "Mikrofonla Dikte Et")}
                   </button>
                   ${liveVoiceMode === "live" && html`<button type="button" class="fs-btn xs" onClick=${() => {
                     const next = !liveVoiceMuted;
@@ -1318,16 +1578,16 @@
                 ${liveTranscript && html`<div class="fs-live-transcript" role="status">${liveTranscript}</div>`}
               </div>
 
-              <!-- Bütçe şeridi (tek ince satır) -->
-              <div style=${{ flex: "none", display: "flex", flexDirection: "column", gap: "4px" }}>
+              <!-- Bütçe şeridi -->
+              <div style=${{ flex: "none", display: "flex", flexDirection: "column", gap: "5px" }}>
                 <div style=${{ display: "flex", justifyContent: "space-between", fontSize: "11.5px", color: "var(--muted)" }}>
-                  <span>Demo Limiti (${deal.demoOpsCount}/${deal.demoOpsLimit}) · ${me.aiLiveBuilderReady ? "Canlı AI Etkin" : "Yerel Motor"}</span>
+                  <span>Demo Limiti (${deal.demoOpsCount}/${deal.demoOpsLimit}) · ${me.aiLiveBuilderReady ? "Canlı AI" : "Yerel Motor"}</span>
                   <b>${tl(deal.demoSpentKurus)} / ${tl(deal.demoBudgetKurus)}</b>
                 </div>
                 <div class="fs-budget-bar"><div class=${"fs-budget-fill " + (budgetPct >= 100 ? "full" : budgetPct >= 75 ? "warn" : "")} style=${{ width: budgetPct + "%" }}></div></div>
               </div>
 
-              ${(budgetPrompt || budgetExhausted) && html`<div class="fs-banner warn" style=${{ flex: "none", padding: "8px 10px" }}>
+              ${(budgetPrompt || budgetExhausted) && html`<div class="fs-banner warn" style=${{ flex: "none", padding: "10px 12px" }}>
                 <div style=${{ width: "100%", fontSize: "12.5px" }}>
                   <b>Demo limiti doldu</b> — akışı durdurmadan seç:
                   <div class="fs-actions" style=${{ marginTop: "6px" }}>
@@ -1350,12 +1610,13 @@
                 <button type="button" class="fs-btn xs" onClick=${() => applyReadyTemplate(deal.templateId, false)}>Hazır Demo</button>
               </div>`}
 
-              <!-- Konuşma akışı -->
+              <!-- Konuşma akışı (otomatik en alta kayar) -->
               <div class="fs-dot-feed" role="log" aria-label="Oti canlı konuşma akışı">
                 ${visibleMsgs.map((m) => html`<div key=${m.id} class=${"fs-msg fs-role-" + m.senderRole}>
                   <small>${m.senderRole === "dot" ? "Oti" : m.senderRole === "hq" ? "Merkez (Dahili)" : m.senderRole === "customer" ? "Müşteri" : "Saha Temsilcisi"}</small>
                   <div>${m.text}</div>
                 </div>`)}
+                <div ref=${feedEndRef} aria-hidden="true"></div>
               </div>
 
               <!-- Sektöre özel akıllı tek dokunuş önerileri -->
@@ -1363,34 +1624,20 @@
                 ${quickPrompts.map((qp) => html`<button type="button" key=${qp} class="fs-tpl-chip" disabled=${busy === "dot"} onClick=${() => sendDot(true, qp)}>✨ ${qp}</button>`)}
               </div>
 
-              <!-- Açılır 10 Hazır Çevrimdışı Şablon Çekmecesi -->
-              ${tplDrawerOpen && html`<div class="fs-subcard" style=${{ flex: "none", maxHeight: "145px", overflow: "auto", padding: "8px" }}>
-                <div style=${{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                  <small style=${{ fontWeight: 700 }}>10 Çevrimdışı Hazır İş Akışı</small>
-                  <button type="button" class="fs-btn xs" onClick=${() => setTplDrawerOpen(false)}>Kapat</button>
-                </div>
-                <div class="fs-actions">
-                  ${(me.templates || []).map((t) => html`<button type="button" key=${t.id}
-                    class=${"fs-tpl-chip" + (deal.templateId === t.id ? " on" : "")}
-                    disabled=${busy === "dot"}
-                    onClick=${() => applyReadyTemplate(t.id, false)}>
-                    ${t.category === "kafe-restoran" ? "☕" : "⚙"} ${t.title}
-                  </button>`)}
-                </div>
-              </div>`}
-
-              <!-- Tek Birleşik İstem Çubuğu (Enter doğrudan canlı taslağı günceller!) -->
-              <form style=${{ flex: "none", display: "flex", flexDirection: "column", gap: "6px" }} onSubmit=${(e) => { e.preventDefault(); sendDot(true); }}>
-                <div style=${{ display: "flex", gap: "6px" }}>
-                  <input class="fs-input" aria-label="Müşterinin istediği web sayfası veya uygulama değişikliğini yaz" value=${dotInput} onInput=${(e) => setDotInput(e.target.value)}
-                    placeholder="Müşteri ne istiyor? (Örn. Online randevu ve fiyat listesi ekle)…"/>
-                  <button type="submit" class="fs-btn primary" disabled=${busy === "dot" || !dotInput.trim()}>
-                    <${Icon} n="sparkles" s=${15}/> ${busy === "dot" ? "…" : "Uygula"}
+              <!-- Ferah 2 satırlı istem alanı (Enter anında uygular, Shift+Enter yeni satır) -->
+              <form class="fs-composer" onSubmit=${(e) => { e.preventDefault(); sendDot(true); }}>
+                <textarea class="fs-composer-input" rows="2" aria-label="Müşterinin istediği web sayfası veya uygulama değişikliğini yaz"
+                  value=${dotInput} onInput=${(e) => setDotInput(e.target.value)}
+                  onKeyDown=${(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); if (dotInput.trim() && busy !== "dot") sendDot(true); } }}
+                  placeholder="Müşteri ne istiyor? (Örn. Menüye soğuk kahve ve fiyat listesi ekle)…"></textarea>
+                <div class="fs-composer-foot">
+                  <div class="fs-actions" style=${{ gap: "6px" }}>
+                    <button type="button" class="fs-btn xs" onClick=${() => setTplDrawerOpen(true)}>10 Hazır Şablon</button>
+                    <button type="button" class="fs-btn xs" disabled=${busy === "dot"} onClick=${() => sendDot(true, `${deal.customerName} için modern, tıklanabilir ve kapsamlı canlı demo oluştur`)}>Hızlı Demo</button>
+                  </div>
+                  <button type="submit" class="fs-btn primary sm" disabled=${busy === "dot" || !dotInput.trim()}>
+                    <${Icon} n="sparkles" s=${14}/> ${busy === "dot" ? "Üretiliyor…" : "Uygula"}
                   </button>
-                </div>
-                <div style=${{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "6px" }}>
-                  <button type="button" class="fs-btn xs" onClick=${() => setTplDrawerOpen((v) => !v)}>10 Hazır Şablon ${tplDrawerOpen ? "▴" : "▾"}</button>
-                  <button type="button" class="fs-btn xs" disabled=${busy === "dot"} onClick=${() => sendDot(true, `${deal.customerName} için modern, tıklanabilir ve kapsamlı canlı demo oluştur`)}>Hızlı Demo Üret</button>
                 </div>
               </form>
             </aside>`}
@@ -1398,29 +1645,31 @@
             <!-- SAĞDA GENİŞ, TAM YÜKSEKLİKLİ CANLI UYGULAMA / WEB SAYFASI TUVALİ -->
             <div class="fs-canvas-stage">
               <div class="fs-preview-bar">
-                <div class="fs-actions">
+                <div class="fs-preview-bar-left">
                   <button type="button" class="fs-btn xs" onClick=${() => setDockOpen((v) => !v)}>${dockOpen ? "◂ Paneli Gizle" : "▸ Oti Panelini Aç"}</button>
-                  <b>${displayedDemoTitle}</b>
+                  <b class="fs-preview-title" title=${displayedDemoTitle}>${displayedDemoTitle}</b>
                   ${deal.revisions?.length > 1 && html`<div class="fs-rev-pills" role="group" aria-label="Sürüm geçmişi">
-                    ${deal.revisions.slice(0, 6).map((rev) => html`<button type="button" key=${rev.id}
+                    ${deal.revisions.slice(0, 5).map((rev) => html`<button type="button" key=${rev.id}
                       class=${"fs-rev-pill" + (rev.version === deal.demoVersion ? " on" : "")}
                       title=${rev.version === deal.demoVersion ? "Aktif sürüm" : `v${rev.version} sürümüne geri dön: ${rev.prompt || ""}`}
                       disabled=${busy === "dot" || rev.version === deal.demoVersion}
                       onClick=${() => restoreRevision(rev)}>v${rev.version}</button>`)}
                   </div>`}
                 </div>
-                <div class="fs-actions">
-                  ${[["desktop", "Masaüstü"], ["tablet", "iPad"], ["mobile", "Telefon"]].map(([k, l]) => html`<button type="button" key=${k}
-                    class=${"fs-btn xs " + (device === k ? "primary" : "")} onClick=${() => setDevice(k)}>${l}</button>`)}
+                <div class="fs-preview-bar-right">
+                  <div class="fs-seg" role="group" aria-label="Cihaz önizleme boyutu">
+                    ${[["desktop", "Masaüstü"], ["tablet", "iPad"], ["mobile", "Telefon"]].map(([k, l]) => html`<button type="button" key=${k}
+                      class=${"fs-seg-btn" + (device === k ? " on" : "")} aria-pressed=${device === k} onClick=${() => setDevice(k)}>${l}</button>`)}
+                  </div>
                   ${displayedDemoHtml && html`<button type="button" class="fs-btn xs" disabled=${busy === "share"} onClick=${openShareDemoQr}>Telefonunda Aç (QR)</button>`}
                   ${displayedDemoHtml && html`<button type="button" class="fs-btn xs" onClick=${() => setExpandPreview(true)}>Büyüt</button>`}
-                  <button type="button" class="fs-btn primary xs" onClick=${() => setStep(3)}>Teklif & QR →</button>
+                  <button type="button" class="fs-btn primary xs" onClick=${() => setStep(3)}>Teklif →</button>
                 </div>
               </div>
               <div class=${"fs-canvas-viewport dev-" + device}>
                 ${displayedDemoHtml
                   ? html`<iframe title="Müşteri canlı demo önizlemesi" sandbox="allow-scripts allow-forms" srcDoc=${displayedDemoHtml}></iframe>`
-                  : html`<div style=${{ margin: "auto", textAlign: "center", padding: "32px", maxWidth: "460px" }}>
+                  : html`<div style=${{ margin: "auto", textAlign: "center", padding: "36px", maxWidth: "460px" }}>
                     <h3>Canlı Uygulama Tuvali Hazır</h3>
                     <p style=${{ color: "var(--muted)", fontSize: "14px" }}>Soldan müşterinin isteğini söyleyin veya yazın; Oti saniyeler içinde burada çalışan bir web sayfası veya uygulama oluştursun.</p>
                     <div class="fs-actions" style=${{ justifyContent: "center" }}>
@@ -1434,11 +1683,15 @@
         ` : html`
           <!-- GÖRÜŞME KARTI / TEKLİF & QR / TESLİMAT & FATURA (GENİŞ, FERAH KAYDIRILABİLİR ALAN) -->
           <div class="fs-scroll-body">
-            ${deal.quoteReview && html`<small role="status">Deneme fırsatı (${deal.sessionId} · Taslak ${deal.draftId}) · Gerçek tahsilat, alan adı satın alma ve canlı yayın Dev’de kapalıdır.</small>`}
+            ${deal.quoteReview && html`<small class="fs-page-wide" role="status" style=${{ color: "var(--muted)" }}>Deneme fırsatı (${deal.sessionId} · Taslak ${deal.draftId}) · Gerçek tahsilat, alan adı satın alma ve canlı yayın Dev’de kapalıdır.</small>`}
 
-            ${step === 1 && html`<section class="fs-panel" style=${{ maxWidth: "1120px", width: "100%", margin: "0 auto" }} aria-label="Müşteri keşif bilgileri">
-              <div style=${{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "8px" }}>
-                <div><b>${deal.customerName}</b> <span class="fs-badge info">${deal.stageLabel}</span> <span class="fs-badge">${deal.sessionId}</span></div>
+            ${step === 1 && html`<section key=${deal.id} class="fs-panel fs-page-wide" aria-label="Müşteri keşif bilgileri">
+              <div style=${{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "10px" }}>
+                <div style=${{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+                  <h2 style=${{ margin: 0, fontSize: "18px" }}>${deal.customerName}</h2>
+                  <span class="fs-badge info">${deal.stageLabel}</span>
+                  <span class="fs-badge">${deal.sessionId}</span>
+                </div>
                 <button type="button" class="fs-btn primary sm" onClick=${() => setStep(2)}>Canlı Stüdyo & Demo Ekranına Geç →</button>
               </div>
 
@@ -1455,36 +1708,47 @@
                 </div>
               </div>
 
-              <div class="fs-grid2">
-                <div class="fs-field"><label for="ed-contact">Yetkili</label><input id="ed-contact" class="fs-input" defaultValue=${deal.contactName} onBlur=${(e) => updateDeal({ contactName: e.target.value })}/></div>
-                <div class="fs-field"><label for="ed-phone">Telefon</label><input id="ed-phone" class="fs-input" defaultValue=${deal.phone} onBlur=${(e) => updateDeal({ phone: e.target.value })}/></div>
-                <div class="fs-field"><label for="ed-email">E-posta</label><input id="ed-email" class="fs-input" defaultValue=${deal.email} onBlur=${(e) => updateDeal({ email: e.target.value })}/></div>
-                <div class="fs-field"><label for="ed-color">Marka Rengi</label><input id="ed-color" class="fs-input" type="color" disabled=${quoteLocked} value=${deal.brandColors || "#0f4c81"} onChange=${(e) => updateDeal({ brandColors: e.target.value }, "Marka rengi güncellendi")}/></div>
-              </div>
-              <div class="fs-field"><label for="ed-brief">Müşteri İhtiyaç Özeti</label><textarea id="ed-brief" class="fs-textarea" disabled=${quoteLocked} defaultValue=${deal.brief} onBlur=${(e) => updateDeal({ brief: e.target.value }, "İstek kaydedildi")}></textarea></div>
-              <div class="fs-grid2">
-                <div class="fs-field"><label for="ed-scope">Kapsam (Dahil Olanlar)</label><textarea id="ed-scope" class="fs-textarea" disabled=${quoteLocked} defaultValue=${deal.scopeText} onBlur=${(e) => updateDeal({ scopeText: e.target.value }, "Kapsam güncellendi")}></textarea></div>
-                <div class="fs-field"><label for="ed-excl">Hariçler (Aynı Görüşmede Teslim Edilmeyenler)</label><textarea id="ed-excl" class="fs-textarea" disabled=${quoteLocked} defaultValue=${deal.exclusionsText} onBlur=${(e) => updateDeal({ exclusionsText: e.target.value }, "Hariçler güncellendi")}></textarea></div>
-              </div>
-              <div class="fs-field"><label for="ed-oq">Açık Sorular & Görüşmede Doğrulanacaklar</label><textarea id="ed-oq" class="fs-textarea" defaultValue=${deal.openQuestions} onBlur=${(e) => updateDeal({ openQuestions: e.target.value }, "Açık sorular kaydedildi")}></textarea></div>
-
-              <form class="fs-subcard" onSubmit=${addManualNote}>
-                <b>Elle Görüşme Notu Ekle (Ses İzni Gerekmez · Çevrimdışı Destekli)</b>
-                <div style=${{ display: "flex", gap: "8px" }}>
-                  <input class="fs-input" aria-label="Elle görüşme notu" value=${manualNoteInput} onInput=${(e) => setManualNoteInput(e.target.value)} placeholder="Örn. Müşteri soğuk kahve ve gel-al akışını önceliklendirdi…"/>
-                  <button type="submit" class="fs-btn primary" disabled=${busy === "note" || !manualNoteInput.trim()}>Notu Kaydet</button>
+              <div class="fs-split">
+                <div style=${{ display: "flex", flexDirection: "column", gap: "14px" }}>
+                  <div class="fs-grid2">
+                    <div class="fs-field"><label for="ed-contact">Yetkili</label><input id="ed-contact" class="fs-input" defaultValue=${deal.contactName} onBlur=${(e) => updateDeal({ contactName: e.target.value })}/></div>
+                    <div class="fs-field"><label for="ed-phone">Telefon</label><input id="ed-phone" class="fs-input" defaultValue=${deal.phone} onBlur=${(e) => updateDeal({ phone: e.target.value })}/></div>
+                    <div class="fs-field"><label for="ed-email">E-posta</label><input id="ed-email" class="fs-input" defaultValue=${deal.email} onBlur=${(e) => updateDeal({ email: e.target.value })}/></div>
+                    <div class="fs-field"><label for="ed-color">Marka Rengi</label><input id="ed-color" class="fs-input" type="color" disabled=${quoteLocked} value=${deal.brandColors || "#0f4c81"} onChange=${(e) => updateDeal({ brandColors: e.target.value }, "Marka rengi güncellendi")}/></div>
+                  </div>
+                  <div class="fs-field"><label for="ed-brief">Müşteri İhtiyaç Özeti</label><textarea id="ed-brief" class="fs-textarea" disabled=${quoteLocked} defaultValue=${deal.brief} onBlur=${(e) => updateDeal({ brief: e.target.value }, "İstek kaydedildi")}></textarea></div>
+                  <div class="fs-grid2">
+                    <div class="fs-field"><label for="ed-scope">Kapsam (Dahil Olanlar)</label><textarea id="ed-scope" class="fs-textarea" disabled=${quoteLocked} defaultValue=${deal.scopeText} onBlur=${(e) => updateDeal({ scopeText: e.target.value }, "Kapsam güncellendi")}></textarea></div>
+                    <div class="fs-field"><label for="ed-excl">Hariçler (Aynı Görüşmede Teslim Edilmeyenler)</label><textarea id="ed-excl" class="fs-textarea" disabled=${quoteLocked} defaultValue=${deal.exclusionsText} onBlur=${(e) => updateDeal({ exclusionsText: e.target.value }, "Hariçler güncellendi")}></textarea></div>
+                  </div>
+                  <div class="fs-field"><label for="ed-oq">Açık Sorular & Görüşmede Doğrulanacaklar</label><textarea id="ed-oq" class="fs-textarea" defaultValue=${deal.openQuestions} onBlur=${(e) => updateDeal({ openQuestions: e.target.value }, "Açık sorular kaydedildi")}></textarea></div>
                 </div>
-              </form>
+
+                <div class="fs-subcard" style=${{ display: "flex", flexDirection: "column", gap: "12px" }}>
+                  <b>Elle Görüşme Notları (${visibleMsgs.length})</b>
+                  <form style=${{ display: "flex", gap: "8px" }} onSubmit=${addManualNote}>
+                    <input class="fs-input" aria-label="Elle görüşme notu" value=${manualNoteInput} onInput=${(e) => setManualNoteInput(e.target.value)} placeholder="Örn. Müşteri soğuk kahve ve gel-al akışını önceliklendirdi…"/>
+                    <button type="submit" class="fs-btn primary" disabled=${busy === "note" || !manualNoteInput.trim()}>Notu Kaydet</button>
+                  </form>
+                  <small style=${{ color: "var(--muted)" }}>Ses izni gerekmez; çevrimdışı modda cihazda güvenle kuyruklanır.</small>
+                  <div class="fs-dot-feed" style=${{ maxHeight: "360px", minHeight: "180px" }} aria-label="Kaydedilen görüşme notları">
+                    ${visibleMsgs.length ? visibleMsgs.map((m) => html`<div key=${m.id} class=${"fs-msg fs-role-" + m.senderRole}>
+                      <small>${m.senderRole === "dot" ? "Oti" : m.senderRole === "hq" ? "Merkez (Dahili)" : m.senderRole === "customer" ? "Müşteri" : "Saha Temsilcisi"}</small>
+                      <div>${m.text}</div>
+                    </div>`) : html`<p style=${{ color: "var(--muted)", margin: 0, fontSize: "13px" }}>Henüz not eklenmedi.</p>`}
+                  </div>
+                </div>
+              </div>
             </section>`}
 
-            ${step === 3 && html`<section class="fs-panel" style=${{ maxWidth: "1180px", width: "100%", margin: "0 auto" }} aria-label="Teklif ve Ön Ödeme QR">
+            ${step === 3 && html`<section key=${`${deal.id}-${deal.quoteReview?.revision || 0}-${deal.packageId}`} class="fs-panel fs-page-wide" aria-label="Teklif ve Ön Ödeme QR">
               ${(deal.demoVersion || 0) < 1 && html`<div class="fs-banner warn" role="alert">
                 <span>Müşteri ücretsiz demoyu görmeden ödeme aşamasına geçilmez. Önce Canlı Stüdyo adımında ücretsiz demoyu gösterin.</span>
                 <button type="button" class="fs-btn sm primary" onClick=${() => setStep(2)}>Demoyu Aç</button>
               </div>`}
 
               <div class="fs-grid2">
-                <div style=${{ display: "flex", flexDirection: "column", gap: "12px" }}>
+                <div style=${{ display: "flex", flexDirection: "column", gap: "14px" }}>
                   <b>Kapsam, Teslim ve Paket Yapılandırması</b>
                   <div class="fs-field">
                     <label for="q-pack">Paket Seçimi</label>
@@ -1516,13 +1780,21 @@
 
                   <div class="fs-subcard">
                     <b>Kapsam & Hariçler</b>
-                    <div style=${{ fontSize: "13px" }}><b>Kapsam:</b> ${deal.scopeText || deal.brief || "—"}</div>
-                    <div style=${{ fontSize: "13px", color: "var(--muted)" }}><b>Hariçler:</b> ${deal.exclusionsText || "Aynı görüşmede özel CRM/ERP teslimi dahil değildir."}</div>
+                    <div style=${{ fontSize: "13.5px" }}><b>Kapsam:</b> ${deal.scopeText || deal.brief || "—"}</div>
+                    <div style=${{ fontSize: "13.5px", color: "var(--muted)" }}><b>Hariçler:</b> ${deal.exclusionsText || "Aynı görüşmede özel CRM/ERP teslimi dahil değildir."}</div>
                   </div>
                 </div>
 
                 <div class="fs-panel" style=${{ background: "var(--bg)" }}>
-                  <b>Teklif Özeti${deal.quoteReview ? ` · Sürüm ${deal.quoteReview.revision}` : ""}</b>
+                  <div style=${{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+                    <b>Teklif Özeti${deal.quoteReview ? ` · Sürüm ${deal.quoteReview.revision}` : ""}</b>
+                    <div class="fs-actions">
+                      <button type="button" class="fs-btn xs" onClick=${() => openPrintableProposal(deal)}>Yazdır / PDF</button>
+                      <button type="button" class="fs-btn xs" onClick=${() => {
+                        navigator.clipboard?.writeText(buildProposalSummaryText(deal)).then(() => toast("Teklif ve demo özeti kopyalandı"));
+                      }}><${Icon} n="copy" s=${13}/> Özeti Kopyala</button>
+                    </div>
+                  </div>
                   ${deal.quoteReview && deal.brief && html`<p style=${{ margin: 0, fontSize: "13.5px" }}>${deal.brief}</p>`}
                   <div class="fs-summary-rows">
                     <div><span>Teslim / Revizyon</span><b>${deal.deliveryDate || "Planlanacak"} · ${deal.revisionLimit ?? 2} revizyon</b></div>
@@ -1537,7 +1809,7 @@
                   </div>
                   <div class="fs-actions" style=${{ marginTop: "6px" }}>
                     ${deal.quoteReview && html`
-                      <p role="status" style=${{ margin: 0, width: "100%" }}>${deal.quoteReview.approved ? "Güncel teklif merkezce onaylandı." : deal.quoteReview.accepted ? "Merkez onayı bekleniyor." : "Müşteri teklif kabulünü kaydedin."}</p>
+                      <p role="status" style=${{ margin: 0, width: "100%", fontSize: "13px" }}>${deal.quoteReview.approved ? "Güncel teklif merkezce onaylandı." : deal.quoteReview.accepted ? "Merkez onayı bekleniyor." : "Müşteri teklif kabulünü kaydedin."}</p>
                       ${!deal.quoteReview.accepted && html`<button type="button" class="fs-btn" disabled=${!!busy || (deal.demoVersion || 0) < 1} onClick=${recordQuoteAcceptance}>Müşteri kabulünü kaydet</button>`}
                     `}
                     <button type="button" class="fs-btn primary" disabled=${!!busy || (deal.demoVersion || 0) < 1 || (deal.quoteReview && (!deal.quoteReview.approved || deal.depositPaid >= deal.depositAmount))} onClick=${() => createQr("deposit")}>
@@ -1556,7 +1828,7 @@
                       <button type="button" class="fs-btn sm" disabled=${busy === "rep"} onClick=${() => reportPayment(activeQr.id, "pos")}>POS / Kart Slip Alındı · Merkeze Bildir</button>`}
               </div>`}
 
-              ${deal.depositPaid === 0 && html`<form class="fs-subcard" onSubmit=${submitFollowup}>
+              ${deal.depositPaid === 0 && html`<form key=${deal.id + "-fu"} class="fs-subcard" onSubmit=${submitFollowup}>
                 <b>Satış Olmazsa Takip Planla (Notlar ve Demo Saklanır)</b>
                 <div class="fs-grid3">
                   <div class="fs-field"><label for="fu-date">Takip Tarihi *</label><input id="fu-date" class="fs-input" type="date" name="followupAt" required defaultValue=${deal.followupAt || new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10)}/></div>
@@ -1570,7 +1842,7 @@
               </form>`}
             </section>`}
 
-            ${(step === 4 || step === 5) && html`<div style=${{ maxWidth: "1120px", width: "100%", margin: "0 auto", display: "flex", flexDirection: "column", gap: "14px" }}>
+            ${(step === 4 || step === 5) && html`<div key=${deal.id} class="fs-page-wide" style=${{ display: "flex", flexDirection: "column", gap: "14px" }}>
               <div class="fs-actions">
                 <button type="button" class=${"fs-btn sm " + (step === 4 ? "primary" : "")} onClick=${() => setStep(4)}>4 · Teslimat & Dijital Onay</button>
                 <button type="button" class=${"fs-btn sm " + (step === 5 ? "primary" : "")} onClick=${() => setStep(5)}>5 · Fatura & Bakiye QR</button>
@@ -1630,6 +1902,8 @@
 
         <${PreviewDialog} open=${expandPreview} title=${displayedDemoTitle} htmlDoc=${displayedDemoHtml} onClose=${() => setExpandPreview(false)}/>
         <${ShareDemoDialog} data=${shareQrData} onClose=${() => setShareQrData(null)}/>
+        <${TemplateGalleryDialog} open=${tplDrawerOpen} templates=${me.templates || offlineTemplates} activeId=${deal?.templateId} busy=${busy} onSelect=${(tid) => applyReadyTemplate(tid, false)} onClose=${() => setTplDrawerOpen(false)}/>
+        <${NewDealDialog} open=${newOpen} me=${me} busy=${busy} onCreate=${createDeal} onClose=${() => setNewOpen(false)}/>
       </section>`;
     }
 
@@ -1638,6 +1912,7 @@
       const apiBase = teamScopeOnly ? "/api/field/team" : "/api/admin/field";
       const [data, setData] = useState(null);
       const [tab, setTab] = useState("firsatlar");
+      const [detailTab, setDetailTab] = useState("ozet"); // ozet | teklif | surum | destek
       const [selectedDeal, setSelectedDeal] = useState(null);
       const [detailUpdatedAt, setDetailUpdatedAt] = useState(null);
       const [detailStale, setDetailStale] = useState(false);
@@ -1647,6 +1922,8 @@
       const [filterRep, setFilterRep] = useState("");
       const [filterStage, setFilterStage] = useState("");
       const [filterDate, setFilterDate] = useState("");
+      const [filterQuery, setFilterQuery] = useState("");
+      const [kpiFilter, setKpiFilter] = useState(""); // "" | active | demo | deposit | overdue
 
       const selectedId = useRef(null);
       const selectedVersionRef = useRef(0);
@@ -1668,6 +1945,7 @@
       const [liveUrl, setLiveUrl] = useState("");
       const [assignRepId, setAssignRepId] = useState("");
       const [newTeamName, setNewTeamName] = useState("");
+      const [packDrafts, setPackDrafts] = useState(null);
       const [newPass, setNewPass] = useState(null);
       const [pilotCreds, setPilotCreds] = useState(null);
       const [busy, setBusy] = useState("");
@@ -1678,6 +1956,7 @@
         if (filterRep) qs.set("repId", filterRep);
         if (filterStage) qs.set("stage", filterStage);
         if (filterDate) qs.set("dateFrom", filterDate);
+        if (filterQuery.trim()) qs.set("q", filterQuery.trim());
         return qs.toString() ? "?" + qs.toString() : "";
       };
 
@@ -1685,6 +1964,12 @@
         try {
           const r = await api("GET", apiBase + "/overview" + buildQuery());
           setData(r);
+          if (r.settings?.packs && !packDrafts) {
+            setPackDrafts(r.settings.packs.map((p) => ({
+              ...p,
+              priceTl: String(Math.round((Number(p.price) || 0) / 100)),
+            })));
+          }
         } catch (e) { toast(e.message); }
       };
 
@@ -1692,9 +1977,9 @@
         load();
         const id = setInterval(load, 8000);
         return () => clearInterval(id);
-      }, [filterTeam, filterRep, filterStage, filterDate, apiBase]);
+      }, [filterTeam, filterRep, filterStage, filterDate, filterQuery, apiBase]);
 
-      const inspectDeal = async (id) => {
+      const inspectDeal = async (id, openDetailTab = "ozet") => {
         const switchingDeal = selectedId.current !== id;
         selectedId.current = id;
         const epoch = ++detailEpoch.current;
@@ -1706,6 +1991,7 @@
           setHqMsg("");
           setAssignRepId("");
         }
+        setDetailTab(openDetailTab);
         try {
           const r = await api("GET", apiBase + "/deals/" + id);
           if (selectedId.current !== id || detailEpoch.current !== epoch) return;
@@ -1847,6 +2133,30 @@
         finally { setBusy(""); }
       };
 
+      const savePacks = async (e) => {
+        e.preventDefault();
+        if (!packDrafts?.length) return;
+        setBusy("packs");
+        try {
+          const r = await api("PUT", "/api/admin/field/settings", {
+            packs: packDrafts.map((p) => ({
+              id: p.id,
+              title: p.title,
+              kind: p.kind,
+              priceTl: Number(p.priceTl),
+              depositPct: Number(p.depositPct),
+              summary: p.summary || "",
+            })),
+          });
+          if (r.settings?.packs) {
+            setPackDrafts(r.settings.packs.map((p) => ({ ...p, priceTl: String(Math.round((Number(p.price) || 0) / 100)) })));
+          }
+          toast("Paket fiyatları güncellendi");
+          await load();
+        } catch (ex) { toast(ex.message); }
+        finally { setBusy(""); }
+      };
+
       const addTeam = async (e) => {
         e.preventDefault();
         const name = newTeamName.trim();
@@ -1939,7 +2249,7 @@
           await api("POST", `/api/admin/field/deals/${dealId}/discount`, { approve });
           toast(approve ? "İndirim onaylandı" : "İndirim reddedildi");
           await load();
-          if (selectedDeal?.id === dealId) inspectDeal(dealId);
+          if (selectedDeal?.id === dealId) inspectDeal(dealId, detailTab);
         } catch (ex) { toast(ex.message); }
       };
 
@@ -1952,9 +2262,24 @@
         } catch (ex) { toast(ex.message); }
       };
 
-      if (!data) return html`<section class="fs-wrap"><p role="status">Saha Kontrol Merkezi yükleniyor…</p></section>`;
+      if (!data) return html`<section class="fs-wrap fs-control-wrap"><p role="status">Saha Kontrol Merkezi yükleniyor…</p></section>`;
 
-      return html`<section class="fs-wrap" aria-label="Saha Kontrol Merkezi">
+      const shownDeals = (data.deals || []).filter((d) => {
+        if (kpiFilter === "active") return ["kesif", "demo", "teklif"].includes(d.stage);
+        if (kpiFilter === "demo") return d.stage === "demo" || d.demoState === "processing";
+        if (kpiFilter === "deposit") return d.depositPaid < d.depositAmount && (d.stage === "teklif" || d.pendingPayments > 0);
+        if (kpiFilter === "overdue") return Boolean(d.followupOverdue);
+        return true;
+      });
+      const toggleKpi = (key) => {
+        if (key === "approvals") { setTab("onaylar"); setKpiFilter(""); return; }
+        setTab("firsatlar");
+        setKpiFilter((prev) => (prev === key ? "" : key));
+      };
+      const hasPendingQuote = Boolean(selectedDeal?.quoteReview?.accepted && !selectedDeal?.quoteReview?.approved);
+      const hasPendingExc = selectedDeal?.demoExceptionStatus === "pending";
+
+      return html`<section class="fs-wrap fs-control-wrap" aria-label="Saha Kontrol Merkezi">
         <header class="fs-topbar">
           <div class="fs-brand">
             <span class="fs-brand-mark" aria-hidden="true"><${Icon} n="shield" s=${19}/></span>
@@ -1975,16 +2300,20 @@
           <button type="button" class="fs-btn sm" onClick=${() => setPilotCreds(null)}>Kapat</button>
         </div>`}
 
-        <div class="fs-kpis">
-          <div class="fs-kpi"><small>Aktif Görüşme</small><strong>${data.totals.activeMeetings}</strong></div>
-          <div class="fs-kpi"><small>Demo Hazırlanıyor</small><strong>${data.totals.demoPreparing}</strong></div>
-          <div class="fs-kpi"><small>Onay Bekliyor</small><strong>${data.totals.approvalsWaiting}</strong></div>
-          <div class="fs-kpi"><small>Ön Ödeme Bekliyor</small><strong>${data.totals.awaitingDeposit}</strong></div>
-          <div class="fs-kpi"><small>Takip Gecikti</small><strong>${data.totals.followupsOverdue}</strong></div>
+        <div class="fs-kpis" role="group" aria-label="Hızlı durum sayaçları">
+          <button type="button" class=${"fs-kpi is-click" + (kpiFilter === "active" ? " on" : "")} aria-pressed=${kpiFilter === "active"} onClick=${() => toggleKpi("active")}><small>Aktif Görüşme</small><strong>${data.totals.activeMeetings}</strong></button>
+          <button type="button" class=${"fs-kpi is-click" + (kpiFilter === "demo" ? " on" : "")} aria-pressed=${kpiFilter === "demo"} onClick=${() => toggleKpi("demo")}><small>Demo Hazırlanıyor</small><strong>${data.totals.demoPreparing}</strong></button>
+          <button type="button" class=${"fs-kpi is-click" + (tab === "onaylar" ? " on" : "")} aria-pressed=${tab === "onaylar"} onClick=${() => toggleKpi("approvals")}><small>Onay Bekliyor</small><strong>${data.totals.approvalsWaiting}</strong></button>
+          <button type="button" class=${"fs-kpi is-click" + (kpiFilter === "deposit" ? " on" : "")} aria-pressed=${kpiFilter === "deposit"} onClick=${() => toggleKpi("deposit")}><small>Ön Ödeme Bekliyor</small><strong>${data.totals.awaitingDeposit}</strong></button>
+          <button type="button" class=${"fs-kpi is-click" + (kpiFilter === "overdue" ? " on" : "")} aria-pressed=${kpiFilter === "overdue"} onClick=${() => toggleKpi("overdue")}><small>Takip Gecikti</small><strong>${data.totals.followupsOverdue}</strong></button>
         </div>
 
-        <div class="fs-panel" style=${{ padding: "12px" }}>
+        <div class="fs-panel" style=${{ padding: "14px 16px" }}>
           <div class="fs-filter-bar">
+            <div class="fs-field">
+              <label for="flt-q">Ara</label>
+              <input id="flt-q" class="fs-input" value=${filterQuery} onInput=${(e) => setFilterQuery(e.target.value)} placeholder="Müşteri, temsilci veya oturum…"/>
+            </div>
             ${!teamScopeOnly && html`<div class="fs-field">
               <label for="flt-team">Ekip</label>
               <select id="flt-team" class="fs-select" value=${filterTeam} onChange=${(e) => setFilterTeam(e.target.value)}>
@@ -2010,12 +2339,15 @@
               <label for="flt-date">Tarih (Başlangıç)</label>
               <input id="flt-date" class="fs-input" type="date" value=${filterDate} onChange=${(e) => setFilterDate(e.target.value)}/>
             </div>
+            ${(filterTeam || filterRep || filterStage || filterDate || filterQuery || kpiFilter) && html`<div class="fs-field">
+              <button type="button" class="fs-btn sm" onClick=${() => { setFilterTeam(""); setFilterRep(""); setFilterStage(""); setFilterDate(""); setFilterQuery(""); setKpiFilter(""); }}>Filtreleri Temizle</button>
+            </div>`}
           </div>
         </div>
 
         <nav class="fs-tabs" role="tablist" aria-label="Merkez komuta sekmeleri">
           ${[
-            ["firsatlar", `Tüm Fırsatlar & Oturum Kartları (${data.deals.length})`],
+            ["firsatlar", `Tüm Fırsatlar & Oturum Kartları (${shownDeals.length})`],
             ["onaylar", `Onay & Tahsilat Kuyruğu (${data.totals.approvalsWaiting})`],
             ["ekonomi", "Ekonomi & Pilot Ölçümleri"],
             ["radar", `Canlı Saha Radarı (${data.reps.length})`],
@@ -2025,14 +2357,14 @@
 
         ${tab === "firsatlar" && html`<div class="fs-split">
           <div class="fs-panel">
-            <div style=${{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <b>Eşzamanlı Oturum Kartları (${data.deals.length})</b>
+            <div style=${{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "8px" }}>
+              <b>Eşzamanlı Oturum Kartları (${shownDeals.length})</b>
               <small style=${{ color: "var(--muted)" }}>Aynı personelin iki müşterisi ayrı karttır</small>
             </div>
             <div class="fs-session-grid">
-              ${data.deals.length ? data.deals.map((d) => html`<button type="button" key=${d.id}
+              ${shownDeals.length ? shownDeals.map((d) => html`<button type="button" key=${d.id}
                 class=${"fs-session-card" + (selectedDeal?.id === d.id ? " on" : "")}
-                onClick=${() => inspectDeal(d.id)}>
+                onClick=${() => inspectDeal(d.id, "ozet")}>
                 <div style=${{ display: "flex", justifyContent: "space-between", gap: "8px", alignItems: "center" }}>
                   <b>${d.customerName}</b>
                   <span class=${"fs-badge " + (d.followupOverdue ? "danger" : d.stage === "tamamlandi" ? "ok" : "info")}>${d.stageLabel}</span>
@@ -2046,20 +2378,23 @@
                   <span>Limit: ${tl(d.demoSpentKurus)} / ${tl(d.demoBudgetKurus)}</span>
                 </div>
                 <small style=${{ color: "var(--muted)" }}>Son işlem: ${d.lastActionSummary || "Oturum açıldı"} · ${String(d.lastActionAt || "").slice(11, 16)}</small>
-                <div style=${{ fontSize: "12px", fontWeight: 700, color: "#0f4c81" }}>Sonraki karar: ${d.nextDecision}</div>
+                <div style=${{ fontSize: "12.5px", fontWeight: 700, color: "#0f4c81" }}>Sonraki karar: ${d.nextDecision}</div>
               </button>`) : html`<p style=${{ color: "var(--muted)" }}>Filtreye uyan saha oturumu bulunamadı.</p>`}
             </div>
           </div>
 
           <div class="fs-panel">
-            ${!selectedDeal ? html`<p style=${{ color: "var(--muted)" }}>Sürüm geçmişini, kullanılan model gerekçesini, izin durumunu ve kârlılık kararını görmek için soldan bir oturum kartına tıklayın.</p>` : html`
+            ${!selectedDeal ? html`<div style=${{ padding: "36px 16px", textAlign: "center", color: "var(--muted)" }}>
+              <b style=${{ color: "var(--txt)", display: "block", marginBottom: "6px" }}>Oturum Ayrıntısı</b>
+              Sürüm geçmişini, kullanılan model gerekçesini, izin durumunu ve kârlılık kararını görmek için soldan bir oturum kartına tıklayın.
+            </div>` : html`
               <div style=${{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: "8px", alignItems: "center" }}>
-                <div>
-                  <b>${selectedDeal.customerName}</b>
-                  ${" "}<span class="fs-badge info">${selectedDeal.stageLabel}</span>
-                  ${" "}<span class="fs-badge">${selectedDeal.sessionId} · ${selectedDeal.draftId}</span>
+                <div style=${{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+                  <b style=${{ fontSize: "16px" }}>${selectedDeal.customerName}</b>
+                  <span class="fs-badge info">${selectedDeal.stageLabel}</span>
+                  <span class="fs-badge">${selectedDeal.sessionId} · ${selectedDeal.draftId}</span>
                 </div>
-                <small>${selectedDeal.repCode} (${selectedDeal.teamId}) · Tahsilat: ${tl(selectedDeal.depositPaid + selectedDeal.balancePaid)} / ${tl(selectedDeal.totalAmount)}</small>
+                <small style=${{ color: "var(--muted)" }}>${selectedDeal.repCode} (${selectedDeal.teamId}) · Tahsilat: ${tl(selectedDeal.depositPaid + selectedDeal.balancePaid)} / ${tl(selectedDeal.totalAmount)}</small>
               </div>
               <div class=${"fs-banner " + (detailStale ? "warn" : "ok")} role="status">
                 <span>${detailStale ? "Bağlantı kesildi · Son kayıt gösteriliyor" : "Canlı kart açık · Sürüm farkı ile 5 sn’de bir hafif güncellenir"}</span>
@@ -2069,115 +2404,161 @@
                 </div>
               </div>
 
-              <div class="fs-subcard">
-                <div style=${{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: "8px" }}>
-                  <b>İzin Durumu ve Canlı Destek (Varsayılan Kapalı)</b>
-                  <span class=${"fs-badge " + (selectedDeal.voiceConsent === "granted" ? "ok" : "warn")}>Ses İzni: ${selectedDeal.voiceConsent === "granted" ? "Onaylı" : selectedDeal.voiceConsent === "denied" ? "Reddedildi" : "Bekliyor"}</span>
-                </div>
-                <small style=${{ color: "var(--muted)" }}>Yönetici satışçının ekranını devralmaz. Canlı ekran paylaşımı ve canlı dinleme ayrı, görünür ve temsilci + müşteri iznine bağlıdır.</small>
-                <div class="fs-actions">
-                  <button type="button" class="fs-btn sm" onClick=${() => managerAssist({ kind: "screen_share", action: "request" }, "Canlı ekran paylaşımı izni istendi")}>Ekran Paylaşımı İste</button>
-                  <button type="button" class="fs-btn sm" onClick=${() => managerAssist({ kind: "live_listen", action: "request" }, "Canlı dinleme izni istendi")}>Canlı Dinleme İste</button>
-                </div>
-                ${(selectedDeal.assistSessions || []).slice(0, 4).map((a) => html`<div key=${a.id} class="fs-banner">
-                  <div>
-                    <b>${a.kind === "screen_share" ? "Ekran Paylaşımı" : "Canlı Dinleme"}</b> · ${a.status}
-                    <br/><small style=${{ color: "var(--muted)" }}>İzinler: Temsilci ${a.repConsented ? "✓" : "—"} · Müşteri ${a.customerConsented ? "✓" : "—"}${a.joinedAt ? ` · Katıldı: ${a.joinedByName} (${a.joinedAt})` : ""}</small>
-                  </div>
-                  <div class="fs-actions">
-                    ${a.repConsented && a.customerConsented && !a.joinedAt && a.status !== "ended" && html`<button type="button" class="fs-btn success sm" onClick=${() => managerAssist({ assistId: a.id, kind: a.kind, action: "join" }, "İzinli oturuma katılındı")}>İzinli Katıl</button>`}
-                    ${["requested", "active"].includes(a.status) && html`<button type="button" class="fs-btn danger sm" onClick=${() => managerAssist({ assistId: a.id, kind: a.kind, action: "end" }, "Oturum kapatıldı")}>Kapat</button>`}
-                  </div>
-                </div>`)}
-              </div>
+              <nav class="fs-tabs" role="tablist" aria-label="Oturum ayrıntı sekmeleri">
+                ${[
+                  ["ozet", "Önizleme & Özet"],
+                  ["teklif", hasPendingQuote ? "Teklif & Kârlılık •" : "Teklif & Kârlılık"],
+                  ["surum", `Sürüm & AI (${selectedDeal.revisions?.length || 0})${hasPendingExc ? " •" : ""}`],
+                  ["destek", "İzinli Destek & Notlar"],
+                ].map(([k, l]) => html`<button type="button" role="tab" key=${k} aria-selected=${detailTab === k} class=${"fs-tab" + (detailTab === k ? " on" : "")} onClick=${() => setDetailTab(k)}>${l}</button>`)}
+              </nav>
 
-              ${selectedDeal.demoExceptionStatus === "pending" && html`<div class="fs-banner warn">
-                <div><b>Pahalı Demo İstisna Talebi:</b> ${selectedDeal.demoExceptionReason} (+${tl(selectedDeal.demoExceptionExtraKurus)})</div>
-                <div class="fs-actions">
-                  <button type="button" class="fs-btn success sm" onClick=${() => decideException(selectedDeal.id, true)}>Onayla</button>
-                  <button type="button" class="fs-btn danger sm" onClick=${() => decideException(selectedDeal.id, false)}>Reddet</button>
-                </div>
-              </div>`}
+              ${detailTab === "ozet" && html`<div style=${{ display: "flex", flexDirection: "column", gap: "14px" }}>
+                ${selectedDeal.demoHtml ? html`<div class="fs-preview-box" style=${{ minHeight: "360px" }}>
+                  <div class="fs-preview-bar">
+                    <b>Canlı Demo Birebir Önizleme (v${selectedDeal.demoVersion} · ${selectedDeal.draftId})</b>
+                    <div class="fs-actions">
+                      ${selectedDeal.demoPublicUrl && html`<a class="fs-btn xs" href=${selectedDeal.demoPublicUrl} target="_blank" rel="noopener noreferrer">Müşteri Bağlantısı</a>`}
+                      <button type="button" class="fs-btn xs" onClick=${() => setExpandPreview(true)}>Büyüt</button>
+                    </div>
+                  </div>
+                  <div class="fs-preview-stage dev-desktop" style=${{ minHeight: "320px" }}>
+                    <iframe title="Merkez canlı demo önizleme" sandbox="allow-scripts allow-forms" srcDoc=${selectedDeal.demoHtml} style=${{ height: "320px" }}></iframe>
+                  </div>
+                </div>` : html`<div class="fs-subcard"><small style=${{ color: "var(--muted)" }}>Bu görüşmede henüz canlı demo sürümü oluşturulmadı.</small></div>`}
 
-              ${selectedDeal.quoteReview && html`<section class="fs-panel" aria-label="Teklif kârlılığı ve merkez kararı">
-                <div style=${{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "8px" }}>
-                  <b>Teklif kârlılığı ve merkez kararı</b>
-                  ${selectedDeal.quoteReview.accepted && !selectedDeal.quoteReview.approved && html`<button type="button" class="fs-btn xs" onClick=${() => fillSuggestedCosts(selectedDeal)}>Önerilen Maliyetleri Doldur</button>`}
+                <div class="fs-subcard">
+                  <b>Müşteri ve Kapsam Özeti</b>
+                  <div style=${{ fontSize: "13.5px" }}><b>İhtiyaç / Kapsam:</b> ${selectedDeal.scopeText || selectedDeal.brief || "—"}</div>
+                  <div style=${{ fontSize: "13px", color: "var(--muted)" }}><b>Hariçler:</b> ${selectedDeal.exclusionsText || "Aynı görüşmede özel CRM/ERP teslimi dahil değildir."}</div>
+                  <div style=${{ fontSize: "12.5px", color: "var(--muted)" }}>Yetkili: ${selectedDeal.contactName || "—"} · Telefon: ${selectedDeal.phone || "—"} · Teslim: ${selectedDeal.deliveryDate || "Planlanacak"}</div>
                 </div>
-                <p style=${{ margin: 0 }}>Sürüm ${selectedDeal.quoteReview.revision} · KDV hariç satış fiyatı ${tl(selectedDeal.netPrice)}${selectedDeal.discountPct ? ` · %${selectedDeal.discountPct} indirim` : ""} · Yetki: ${selectedDeal.quoteReview.approvalAuthority || "Merkez"}</p>
-                ${selectedDeal.economics && html`<small style=${{ color: "var(--muted)" }}>İç demo AI harcaması: ${tl(selectedDeal.economics.demoAiCostKurus)} · Tahmini komisyon (%${selectedDeal.economics.commissionRatePct} / ${selectedDeal.economics.commissionBase}): ${tl(selectedDeal.economics.commissionEstimate?.commissionKurus || 0)}</small>`}
-                ${selectedDeal.quoteReview.approved
-                  ? html`<p>Onaylandı · Maliyet ${tl(selectedDeal.quoteReview.totalCost)} · Kâr ${tl(selectedDeal.quoteReview.profit)} · Marj %${selectedDeal.quoteReview.margin}</p>`
-                  : !selectedDeal.quoteReview.accepted ? html`<p>Müşteri kabulü henüz kaydedilmedi.</p>`
-                  : html`<form onSubmit=${approveQuote} class="fs-grid2">
-                    ${costRows.map(([key, label]) => html`<label key=${key} class="fs-field">${label} (TL)
-                      <input class="fs-input" type="number" min="0" max="5000000" step="0.01" required value=${quoteCosts[key] ?? ""}
-                        aria-label=${label + " (TL)"} onInput=${(e) => {
-                          const value = e.target.value;
-                          setCostDraft({ key: selectedQuoteKey, values: { ...quoteCosts, [key]: value } });
-                        }}/>
-                    </label>`)}
-                    <label class="fs-field">Diğer giderler (TL · opsiyonel)
-                      <input class="fs-input" type="number" min="0" max="5000000" step="0.01" value=${quoteCosts.other ?? ""}
-                        aria-label="Diğer giderler (TL)" onInput=${(e) => {
-                          const value = e.target.value;
-                          setCostDraft({ key: selectedQuoteKey, values: { ...quoteCosts, other: value } });
-                        }}/>
-                    </label>
-                    <p role="status" style=${{ gridColumn: "1 / -1", margin: 0 }}>${sumCosts === null ? "Tüm maliyet kalemlerini girin." :
-                      `Maliyet ${tl(sumCosts)} · Kâr ${tl(selectedDeal.netPrice - sumCosts)} · Marj %${selectedDeal.netPrice > 0 ? Math.round((selectedDeal.netPrice - sumCosts) / selectedDeal.netPrice * 10000) / 100 : 0}`}</p>
-                    <div style=${{ gridColumn: "1 / -1" }}><button type="submit" class="fs-btn primary" disabled=${detailStale || !validCosts || busy === "quote-approve"}>Bu teklif sürümünü onayla</button></div>
+
+                <div class="fs-grid2">
+                  <div style=${{ display: "flex", gap: "8px", alignItems: "end" }}>
+                    <div class="fs-field" style=${{ flex: 1 }}>
+                      <label for="assign-rep">Temsilci Ataması</label>
+                      <select id="assign-rep" class="fs-select" value=${assignRepId} onChange=${(e) => setAssignRepId(e.target.value)}>
+                        ${data.reps.filter((r) => r.active).map((r) => html`<option key=${r.userId} value=${r.userId}>${r.code} · ${r.name} (${r.teamId})</option>`)}
+                      </select>
+                    </div>
+                    <button type="button" class="fs-btn sm" onClick=${reassignDeal}>Ata</button>
+                  </div>
+                  ${!teamScopeOnly && html`<form style=${{ display: "flex", gap: "8px", alignItems: "end" }} onSubmit=${pushLive}>
+                    <div class="fs-field" style=${{ flex: 1 }}>
+                      <label for="adm-live-url">Canlı ürün adresi</label>
+                      <input id="adm-live-url" class="fs-input" aria-label="Canlı ürün adresi" value=${liveUrl} onInput=${(e) => setLiveUrl(e.target.value)} placeholder="https://musteri.com"/>
+                    </div>
+                    <button type="submit" class="fs-btn success sm" disabled=${selectedDeal.quoteReview && selectedDeal.depositPaid < selectedDeal.depositAmount}>iPad’e Gönder</button>
                   </form>`}
-              </section>`}
-
-              <div class="fs-grid2">
-                <div style=${{ display: "flex", gap: "8px", alignItems: "end" }}>
-                  <div class="fs-field" style=${{ flex: 1 }}>
-                    <label for="assign-rep">Temsilci Ataması</label>
-                    <select id="assign-rep" class="fs-select" value=${assignRepId} onChange=${(e) => setAssignRepId(e.target.value)}>
-                      ${data.reps.filter((r) => r.active).map((r) => html`<option key=${r.userId} value=${r.userId}>${r.code} · ${r.name} (${r.teamId})</option>`)}
-                    </select>
-                  </div>
-                  <button type="button" class="fs-btn sm" onClick=${reassignDeal}>Ata</button>
-                </div>
-                ${!teamScopeOnly && html`<form style=${{ display: "flex", gap: "8px", alignItems: "end" }} onSubmit=${pushLive}>
-                  <div class="fs-field" style=${{ flex: 1 }}>
-                    <label for="adm-live-url">Canlı ürün adresi</label>
-                    <input id="adm-live-url" class="fs-input" aria-label="Canlı ürün adresi" value=${liveUrl} onInput=${(e) => setLiveUrl(e.target.value)} placeholder="https://musteri.com"/>
-                  </div>
-                  <button type="submit" class="fs-btn success sm" disabled=${selectedDeal.quoteReview && selectedDeal.depositPaid < selectedDeal.depositAmount}>iPad’e Gönder</button>
-                </form>`}
-              </div>
-
-              <form style=${{ display: "flex", gap: "8px" }} onSubmit=${sendHqMessage}>
-                <input class="fs-input" aria-label="Temsilciye dahili merkez mesajı" value=${hqMsg} onInput=${(e) => setHqMsg(e.target.value)} placeholder="Temsilciye dahili yönetici notu gönder (Müşteri Modunda gizli)…"/>
-                <button type="submit" class="fs-btn primary">Gönder</button>
-              </form>
-
-              ${selectedDeal.demoHtml && html`<div class="fs-preview-box" style=${{ minHeight: "340px" }}>
-                <div class="fs-preview-bar">
-                  <b>Canlı Demo Birebir Önizleme (v${selectedDeal.demoVersion} · ${selectedDeal.draftId})</b>
-                  <div class="fs-actions">
-                    ${selectedDeal.demoPublicUrl && html`<a class="fs-btn xs" href=${selectedDeal.demoPublicUrl} target="_blank" rel="noopener noreferrer">Müşteri Bağlantısı</a>`}
-                    <button type="button" class="fs-btn xs" onClick=${() => setExpandPreview(true)}>Büyüt</button>
-                  </div>
-                </div>
-                <div class="fs-preview-stage dev-desktop" style=${{ minHeight: "300px" }}>
-                  <iframe title="Merkez canlı demo önizleme" sandbox="allow-scripts allow-forms" srcDoc=${selectedDeal.demoHtml} style=${{ height: "300px" }}></iframe>
                 </div>
               </div>`}
 
-              <div class="fs-subcard">
-                <b>Sürüm Geçmişi ve Oti Model / Maliyet Kaydı (${selectedDeal.revisions?.length || 0})</b>
-                ${selectedDeal.revisions?.length ? selectedDeal.revisions.map((rev) => html`<div key=${rev.id} class="fs-banner">
-                  <div>
-                    <b>v${rev.version} · ${rev.templateId}</b> <span class="fs-badge info">${rev.modelUsed}</span> <span class="fs-badge">${rev.tier}</span>
-                    <div style=${{ fontSize: "12.5px", marginTop: "3px" }}>${rev.prompt}</div>
-                    <small style=${{ color: "var(--muted)" }}>Gerekçe: ${rev.rationale} · Araçlar: ${(rev.tools || []).join(", ")} · Tahmini: ${tl(rev.estCostKurus)} / Gerçek: ${tl(rev.actualCostKurus)}</small>
+              ${detailTab === "teklif" && html`<div style=${{ display: "flex", flexDirection: "column", gap: "14px" }}>
+                ${selectedDeal.quoteReview ? html`<section class="fs-subcard" aria-label="Teklif kârlılığı ve merkez kararı">
+                  <div style=${{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "8px" }}>
+                    <b>Teklif kârlılığı ve merkez kararı</b>
+                    ${selectedDeal.quoteReview.accepted && !selectedDeal.quoteReview.approved && html`<button type="button" class="fs-btn xs" onClick=${() => fillSuggestedCosts(selectedDeal)}>Önerilen Maliyetleri Doldur</button>`}
                   </div>
-                  <small style=${{ color: "var(--muted)" }}>${rev.created}</small>
-                </div>`) : html`<small style=${{ color: "var(--muted)" }}>Henüz sürüm kaydı yok.</small>`}
-              </div>
+                  <p style=${{ margin: 0, fontSize: "13.5px" }}>Sürüm ${selectedDeal.quoteReview.revision} · KDV hariç satış fiyatı <b>${tl(selectedDeal.netPrice)}</b>${selectedDeal.discountPct ? ` · %${selectedDeal.discountPct} indirim` : ""} · Yetki: ${selectedDeal.quoteReview.approvalAuthority || "Merkez"}</p>
+                  ${selectedDeal.economics && html`<small style=${{ color: "var(--muted)" }}>İç demo AI harcaması: ${tl(selectedDeal.economics.demoAiCostKurus)} · Tahmini komisyon (%${selectedDeal.economics.commissionRatePct} / ${selectedDeal.economics.commissionBase}): ${tl(selectedDeal.economics.commissionEstimate?.commissionKurus || 0)}</small>`}
+                  ${selectedDeal.quoteReview.approved
+                    ? html`<div class="fs-banner ok">Onaylandı · Maliyet <b>${tl(selectedDeal.quoteReview.totalCost)}</b> · Kâr <b>${tl(selectedDeal.quoteReview.profit)}</b> · Marj <b>%${selectedDeal.quoteReview.margin}</b></div>`
+                    : !selectedDeal.quoteReview.accepted ? html`<p style=${{ color: "var(--muted)", margin: 0 }}>Müşteri kabulü henüz kaydedilmedi.</p>`
+                    : html`<form onSubmit=${approveQuote} class="fs-grid2">
+                      ${costRows.map(([key, label]) => html`<label key=${key} class="fs-field">${label} (TL)
+                        <input class="fs-input" type="number" min="0" max="5000000" step="0.01" required value=${quoteCosts[key] ?? ""}
+                          aria-label=${label + " (TL)"} onInput=${(e) => {
+                            const value = e.target.value;
+                            setCostDraft({ key: selectedQuoteKey, values: { ...quoteCosts, [key]: value } });
+                          }}/>
+                      </label>`)}
+                      <label class="fs-field">Diğer giderler (TL · opsiyonel)
+                        <input class="fs-input" type="number" min="0" max="5000000" step="0.01" value=${quoteCosts.other ?? ""}
+                          aria-label="Diğer giderler (TL)" onInput=${(e) => {
+                            const value = e.target.value;
+                            setCostDraft({ key: selectedQuoteKey, values: { ...quoteCosts, other: value } });
+                          }}/>
+                      </label>
+                      <p role="status" style=${{ gridColumn: "1 / -1", margin: 0, fontWeight: 600 }}>${sumCosts === null ? "Tüm maliyet kalemlerini girin." :
+                        `Maliyet ${tl(sumCosts)} · Kâr ${tl(selectedDeal.netPrice - sumCosts)} · Marj %${selectedDeal.netPrice > 0 ? Math.round((selectedDeal.netPrice - sumCosts) / selectedDeal.netPrice * 10000) / 100 : 0}`}</p>
+                      <div style=${{ gridColumn: "1 / -1" }}><button type="submit" class="fs-btn primary" disabled=${detailStale || !validCosts || busy === "quote-approve"}>Bu teklif sürümünü onayla</button></div>
+                    </form>`}
+                </section>` : html`<div class="fs-subcard">
+                  <b>Teklif Finans Özeti</b>
+                  <div class="fs-summary-rows">
+                    <div><span>Paket</span><b>${selectedDeal.packageTitle}</b></div>
+                    <div><span>Ara Toplam</span><span>${tl(selectedDeal.netPrice)}</span></div>
+                    <div><span>KDV (%${selectedDeal.vatRate})</span><span>${tl(selectedDeal.vatAmount)}</span></div>
+                    <div class="total"><span>Genel Toplam</span><span>${tl(selectedDeal.totalAmount)}</span></div>
+                    <div><span>Ön Ödeme (%${selectedDeal.depositPct})</span><b>${tl(selectedDeal.depositAmount)}</b></div>
+                  </div>
+                </div>`}
+                <div class="fs-subcard">
+                  <b>Ödeme Kayıtları (${selectedDeal.payments?.length || 0})</b>
+                  ${selectedDeal.payments?.length ? selectedDeal.payments.map((p) => html`<div key=${p.id} class="fs-banner">
+                    <div><b>${p.kindLabel}</b> · ${tl(p.amount)} · <small>${p.status}</small></div>
+                    ${!teamScopeOnly && ["pending", "notified"].includes(p.status) && html`<button type="button" class="fs-btn success xs" disabled=${p.sandbox && p.status !== "notified"} onClick=${() => confirmPay(p.id)}>Onayla</button>`}
+                  </div>`) : html`<small style=${{ color: "var(--muted)" }}>Henüz ödeme kaydı oluşmadı.</small>`}
+                </div>
+              </div>`}
+
+              ${detailTab === "surum" && html`<div style=${{ display: "flex", flexDirection: "column", gap: "14px" }}>
+                ${selectedDeal.demoExceptionStatus === "pending" && html`<div class="fs-banner warn">
+                  <div><b>Pahalı Demo İstisna Talebi:</b> ${selectedDeal.demoExceptionReason} (+${tl(selectedDeal.demoExceptionExtraKurus)})</div>
+                  <div class="fs-actions">
+                    <button type="button" class="fs-btn success sm" onClick=${() => decideException(selectedDeal.id, true)}>Onayla</button>
+                    <button type="button" class="fs-btn danger sm" onClick=${() => decideException(selectedDeal.id, false)}>Reddet</button>
+                  </div>
+                </div>`}
+                <div class="fs-subcard">
+                  <b>Sürüm Geçmişi ve Oti Model / Maliyet Kaydı (${selectedDeal.revisions?.length || 0})</b>
+                  ${selectedDeal.revisions?.length ? selectedDeal.revisions.map((rev) => html`<div key=${rev.id} class="fs-banner">
+                    <div>
+                      <b>v${rev.version} · ${rev.templateId}</b> <span class="fs-badge info">${rev.modelUsed}</span> <span class="fs-badge">${rev.tier}</span>
+                      <div style=${{ fontSize: "13px", marginTop: "4px" }}>${rev.prompt}</div>
+                      <small style=${{ color: "var(--muted)" }}>Gerekçe: ${rev.rationale} · Araçlar: ${(rev.tools || []).join(", ")} · Tahmini: ${tl(rev.estCostKurus)} / Gerçek: ${tl(rev.actualCostKurus)}</small>
+                    </div>
+                    <small style=${{ color: "var(--muted)" }}>${rev.created}</small>
+                  </div>`) : html`<small style=${{ color: "var(--muted)" }}>Henüz sürüm kaydı yok.</small>`}
+                </div>
+              </div>`}
+
+              ${detailTab === "destek" && html`<div style=${{ display: "flex", flexDirection: "column", gap: "14px" }}>
+                <div class="fs-subcard">
+                  <div style=${{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: "8px" }}>
+                    <b>İzin Durumu ve Canlı Destek (Varsayılan Kapalı)</b>
+                    <span class=${"fs-badge " + (selectedDeal.voiceConsent === "granted" ? "ok" : "warn")}>Ses İzni: ${selectedDeal.voiceConsent === "granted" ? "Onaylı" : selectedDeal.voiceConsent === "denied" ? "Reddedildi" : "Bekliyor"}</span>
+                  </div>
+                  <small style=${{ color: "var(--muted)" }}>Yönetici satışçının ekranını devralmaz. Canlı ekran paylaşımı ve canlı dinleme ayrı, görünür ve temsilci + müşteri iznine bağlıdır.</small>
+                  <div class="fs-actions">
+                    <button type="button" class="fs-btn sm" onClick=${() => managerAssist({ kind: "screen_share", action: "request" }, "Canlı ekran paylaşımı izni istendi")}>Ekran Paylaşımı İste</button>
+                    <button type="button" class="fs-btn sm" onClick=${() => managerAssist({ kind: "live_listen", action: "request" }, "Canlı dinleme izni istendi")}>Canlı Dinleme İste</button>
+                  </div>
+                  ${(selectedDeal.assistSessions || []).slice(0, 4).map((a) => html`<div key=${a.id} class="fs-banner">
+                    <div>
+                      <b>${a.kind === "screen_share" ? "Ekran Paylaşımı" : "Canlı Dinleme"}</b> · ${a.status}
+                      <br/><small style=${{ color: "var(--muted)" }}>İzinler: Temsilci ${a.repConsented ? "✓" : "—"} · Müşteri ${a.customerConsented ? "✓" : "—"}${a.joinedAt ? ` · Katıldı: ${a.joinedByName} (${a.joinedAt})` : ""}</small>
+                    </div>
+                    <div class="fs-actions">
+                      ${a.repConsented && a.customerConsented && !a.joinedAt && a.status !== "ended" && html`<button type="button" class="fs-btn success sm" onClick=${() => managerAssist({ assistId: a.id, kind: a.kind, action: "join" }, "İzinli oturuma katılındı")}>İzinli Katıl</button>`}
+                      ${["requested", "active"].includes(a.status) && html`<button type="button" class="fs-btn danger sm" onClick=${() => managerAssist({ assistId: a.id, kind: a.kind, action: "end" }, "Oturum kapatıldı")}>Kapat</button>`}
+                    </div>
+                  </div>`)}
+                </div>
+
+                <form style=${{ display: "flex", gap: "8px" }} onSubmit=${sendHqMessage}>
+                  <input class="fs-input" aria-label="Temsilciye dahili merkez mesajı" value=${hqMsg} onInput=${(e) => setHqMsg(e.target.value)} placeholder="Temsilciye dahili yönetici notu gönder (Müşteri Modunda gizli)…"/>
+                  <button type="submit" class="fs-btn primary">Gönder</button>
+                </form>
+
+                <div class="fs-dot-feed" style=${{ maxHeight: "280px" }} aria-label="Oturum mesaj geçmişi">
+                  ${(selectedDeal.messages || []).map((m) => html`<div key=${m.id} class=${"fs-msg fs-role-" + m.senderRole}>
+                    <small>${m.senderRole === "dot" ? "Oti" : m.senderRole === "hq" ? "Merkez (Dahili)" : m.senderRole === "customer" ? "Müşteri" : "Saha Temsilcisi"}${m.visibility === "internal" ? " · Gizli" : ""}</small>
+                    <div>${m.text}</div>
+                  </div>`)}
+                </div>
+              </div>`}
             `}
           </div>
         </div>`}
@@ -2195,7 +2576,7 @@
           <div class="fs-panel">
             ${data.pendingQuotes?.length ? html`<div class="fs-deal-list">
               <b>Merkez kararı bekleyen teklifler</b>
-              ${data.pendingQuotes.map((d) => html`<button type="button" class="fs-deal-card" key=${d.id} onClick=${() => inspectDeal(d.id)}>
+              ${data.pendingQuotes.map((d) => html`<button type="button" class="fs-deal-card" key=${d.id} onClick=${() => inspectDeal(d.id, "teklif")}>
                 <b>${d.customerName} · Sürüm ${d.revision}</b><small>${tl(d.netPrice)} + KDV · ${d.teamId}</small>
               </button>`)}
             </div>` : null}
@@ -2253,7 +2634,7 @@
                   <td><b>${r.code}</b><br/><small style=${{ color: "var(--muted)" }}>${r.name} · ${r.email}</small></td>
                   <td>${r.teamId}<br/><small style=${{ color: "var(--muted)" }}>${r.role === "manager" ? "Ekip Yöneticisi" : "Temsilci"} · ${r.territory || "–"}</small></td>
                   <td><span class=${"fs-badge " + (!r.active ? "warn" : r.status === "cevrimdisi" ? "" : "ok")}>${!r.active ? "Pasif" : r.statusLabel}</span></td>
-                  <td>${r.activeDeal ? html`<button type="button" class="fs-btn sm" onClick=${() => inspectDeal(r.activeDeal.id)}>${r.activeDeal.customerName}</button>` : "–"}</td>
+                  <td>${r.activeDeal ? html`<button type="button" class="fs-btn sm" onClick=${() => inspectDeal(r.activeDeal.id, "ozet")}>${r.activeDeal.customerName}</button>` : "–"}</td>
                   <td>${r.demoCount}</td>
                   <td><b>${tl(r.collected)}</b></td>
                   ${!teamScopeOnly && html`<td><button type="button" class=${"fs-btn sm " + (r.active ? "danger" : "success")} onClick=${() => toggleRep(r)}>${r.active ? "Oturumu Kapat" : "Aktifleştir"}</button></td>`}
@@ -2264,27 +2645,52 @@
         </div>`}
 
         ${!teamScopeOnly && tab === "ekip" && html`<div class="fs-grid2">
-          <form class="fs-panel" onSubmit=${addRep}>
-            <b>Yeni Saha Personeli veya Ekip Yöneticisi Ekle</b>
-            <div class="fs-field"><label for="nr-name">Ad Soyad *</label><input id="nr-name" class="fs-input" name="name" required placeholder="Örn. Merve Demir"/></div>
-            <div class="fs-field"><label for="nr-email">E-posta *</label><input id="nr-email" class="fs-input" type="email" name="email" required placeholder="merve@sirketiniz.com"/></div>
-            <div class="fs-grid2">
-              <div class="fs-field"><label for="nr-code">Personel Kodu</label><input id="nr-code" class="fs-input" name="code" placeholder="SAHA-01"/></div>
-              <div class="fs-field"><label for="nr-ter">Bölge</label><input id="nr-ter" class="fs-input" name="territory" placeholder="İstanbul Anadolu"/></div>
-              <div class="fs-field"><label for="nr-team">Ekip</label><select id="nr-team" class="fs-select" name="teamId">${(data.teams || []).map((t) => html`<option key=${t.id} value=${t.id}>${t.name}</option>`)}</select></div>
-              <div class="fs-field"><label for="nr-role">Rol</label><select id="nr-role" class="fs-select" name="role"><option value="rep">Saha Satış Temsilcisi</option><option value="manager">Ekip Yöneticisi</option></select></div>
-              <div class="fs-field"><label for="nr-disc">İndirim Tavanı %</label><input id="nr-disc" class="fs-input" type="number" name="maxDiscountPct" defaultValue="10" min="0" max="50"/></div>
-              <div class="fs-field"><label for="nr-com">Komisyon Oranı %</label><input id="nr-com" class="fs-input" type="number" name="commissionPct" defaultValue="10" min="0" max="50"/></div>
-            </div>
-            <button type="submit" class="fs-btn primary" disabled=${busy === "rep"}>Personeli Oluştur ve Yetkilendir</button>
-            ${newPass && html`<div class="fs-subcard" role="status">
-              <b>Tek Seferlik iPad Giriş Bilgisi (${newPass.code})</b>
-              <div>E-posta: <code>${newPass.email}</code></div>
-              <div>Geçici Şifre: <code>${newPass.password}</code></div>
-            </div>`}
-          </form>
+          <div style=${{ display: "flex", flexDirection: "column", gap: "16px" }}>
+            <form class="fs-panel" onSubmit=${addRep}>
+              <b>Yeni Saha Personeli veya Ekip Yöneticisi Ekle</b>
+              <div class="fs-field"><label for="nr-name">Ad Soyad *</label><input id="nr-name" class="fs-input" name="name" required placeholder="Örn. Merve Demir"/></div>
+              <div class="fs-field"><label for="nr-email">E-posta *</label><input id="nr-email" class="fs-input" type="email" name="email" required placeholder="merve@sirketiniz.com"/></div>
+              <div class="fs-grid2">
+                <div class="fs-field"><label for="nr-code">Personel Kodu</label><input id="nr-code" class="fs-input" name="code" placeholder="SAHA-01"/></div>
+                <div class="fs-field"><label for="nr-ter">Bölge</label><input id="nr-ter" class="fs-input" name="territory" placeholder="İstanbul Anadolu"/></div>
+                <div class="fs-field"><label for="nr-team">Ekip</label><select id="nr-team" class="fs-select" name="teamId">${(data.teams || []).map((t) => html`<option key=${t.id} value=${t.id}>${t.name}</option>`)}</select></div>
+                <div class="fs-field"><label for="nr-role">Rol</label><select id="nr-role" class="fs-select" name="role"><option value="rep">Saha Satış Temsilcisi</option><option value="manager">Ekip Yöneticisi</option></select></div>
+                <div class="fs-field"><label for="nr-disc">İndirim Tavanı %</label><input id="nr-disc" class="fs-input" type="number" name="maxDiscountPct" defaultValue="10" min="0" max="50"/></div>
+                <div class="fs-field"><label for="nr-com">Komisyon Oranı %</label><input id="nr-com" class="fs-input" type="number" name="commissionPct" defaultValue="10" min="0" max="50"/></div>
+              </div>
+              <button type="submit" class="fs-btn primary" disabled=${busy === "rep"}>Personeli Oluştur ve Yetkilendir</button>
+              ${newPass && html`<div class="fs-subcard" role="status">
+                <b>Tek Seferlik iPad Giriş Bilgisi (${newPass.code})</b>
+                <div>E-posta: <code>${newPass.email}</code></div>
+                <div>Geçici Şifre: <code>${newPass.password}</code></div>
+              </div>`}
+            </form>
 
-          <div style=${{ display: "flex", flexDirection: "column", gap: "14px" }}>
+            ${packDrafts?.length > 0 && html`<form class="fs-panel" onSubmit=${savePacks}>
+              <b>Paket Fiyatları Yönetimi (KDV Hariç)</b>
+              <div style=${{ display: "flex", flexDirection: "column", gap: "10px" }}>
+                ${packDrafts.map((p, idx) => html`<div key=${p.id} class="fs-subcard" style=${{ gap: "8px" }}>
+                  <div class="fs-grid3">
+                    <div class="fs-field">
+                      <label for=${"pk-t-" + idx}>Paket Adı</label>
+                      <input id=${"pk-t-" + idx} class="fs-input" value=${p.title} onInput=${(e) => setPackDrafts((prev) => prev.map((x, i) => i === idx ? { ...x, title: e.target.value } : x))}/>
+                    </div>
+                    <div class="fs-field">
+                      <label for=${"pk-p-" + idx}>Fiyat (TL)</label>
+                      <input id=${"pk-p-" + idx} class="fs-input" type="number" min="100" max="5000000" value=${p.priceTl} onInput=${(e) => setPackDrafts((prev) => prev.map((x, i) => i === idx ? { ...x, priceTl: e.target.value } : x))}/>
+                    </div>
+                    <div class="fs-field">
+                      <label for=${"pk-d-" + idx}>Ön Ödeme %</label>
+                      <input id=${"pk-d-" + idx} class="fs-input" type="number" min="10" max="100" value=${p.depositPct} onInput=${(e) => setPackDrafts((prev) => prev.map((x, i) => i === idx ? { ...x, depositPct: e.target.value } : x))}/>
+                    </div>
+                  </div>
+                </div>`)}
+              </div>
+              <button type="submit" class="fs-btn primary sm" disabled=${busy === "packs"}>Paket Fiyatlarını Kaydet</button>
+            </form>`}
+          </div>
+
+          <div style=${{ display: "flex", flexDirection: "column", gap: "16px" }}>
             <form class="fs-panel" onSubmit=${saveSettings}>
               <b>Komisyon, Demo Limiti ve Yetki Sınırı Ayarları</b>
               <div class="fs-grid2">
@@ -2314,8 +2720,8 @@
 
             <div class="fs-panel">
               <b>Son Operasyon Denetim Günlüğü</b>
-              <div class="fs-deal-list" style=${{ maxHeight: "220px" }}>
-                ${data.recentEvents.map((ev) => html`<div key=${ev.id} class="fs-subcard" style=${{ padding: "8px 10px", fontSize: "12.5px" }}>
+              <div class="fs-deal-list" style=${{ maxHeight: "240px" }}>
+                ${data.recentEvents.map((ev) => html`<div key=${ev.id} class="fs-subcard" style=${{ padding: "9px 11px", fontSize: "12.5px" }}>
                   <div>${ev.summary}</div>
                   <small style=${{ color: "var(--muted)" }}>${ev.created} · ${ev.actor_role}${ev.session_id ? " · " + ev.session_id : ""}</small>
                 </div>`)}
