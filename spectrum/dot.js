@@ -7,7 +7,7 @@
     yayin_hatasi: "Yayın tamamlanamadı", kapali: "Oturum kapalı"
   };
   const active = state => ["calisiyor", "soru"].includes(state);
-  const VOICE_PROVIDERS = { openai: "OpenAI Realtime" };
+  const VOICE_PROVIDERS = { openai: "Gopilot" };
   const voicePreferenceOf = () => "openai";
   function voiceFailure(error) {
     const code = String(error?.code || ""), scope = error?.scope, status = Number(error?.status) || 0;
@@ -1214,7 +1214,7 @@
           contextRef.current = { ...contextRef.current, conversation: bridge?.scope || "", provider: bridge?.getContext?.().provider || "gitmapp" };
           latestMessages.current = []; setMessages([]);
           setConversationScope(bridge?.scope || ""); setConversationRevision(value => value + 1);
-          void load(lifetime.current?.signal);
+          void load(lifetime.current?.signal).catch(()=>{});
         };
         const updated = event => {
           const bridge = window.__gmConversation;
@@ -2668,6 +2668,9 @@
         window.GitmappDotAudio?.unlock?.();
         try { window.dispatchEvent(new CustomEvent("gm:wake-pause-now")); } catch { }
         if (callGate.current.active || speechActive || status !== "closed") { stopVoice(); return; }
+        if (!["openai","gitmapp"].includes(contextRef.current.provider)) {
+          stopVoice("Gopilot ödeme hesabını kontrol et.");return;
+        }
         const choice = "openai";
         const pausedIntent = voicePaused && pausedVoiceIntentRef.current;
         const resumeIntent = pausedIntent && pausedIntent.scope === (window.__gmConversation?.scope || "") && pausedIntent.context.provider === contextRef.current.provider && (!getToken || pausedIntent.ownerToken === getToken()) ? pausedIntent : null;
@@ -3334,15 +3337,15 @@
       const phaseLabel = window.GitmappDotAuroraState.labels[mood] || "Hazırım";
       const orbLevel = Math.max(liveLevel, audioState.level || 0);
       const callActive = callGate.current.active || status !== "closed" || speechActive;
-      const activeVoiceLabel = activeVoiceProvider ? VOICE_PROVIDERS[activeVoiceProvider] + (activeVoiceModel ? " · " + activeVoiceModel : "") : "";
+      const activeVoiceLabel = activeVoiceProvider ? VOICE_PROVIDERS[activeVoiceProvider] : "";
       const displayedVoiceIssue = voiceIssue || (liveMode && !callActive && cloudVoiceBlocked && !canResumeVoice ? {
         kind: "quota", message: "Bugünkü bulut sesli görüşme sınırına ulaştın. Yazarak devam edebilirsin."
       } : null);
       const voiceProviderStatus = activeVoiceProvider ? activeVoiceLabel + " · " + phaseLabel
         : connectingVoiceProvider ? VOICE_PROVIDERS[connectingVoiceProvider] + " bağlanıyor…"
         : canResumeVoice ? "Görüşme duraklatıldı. Devam et ile sürdürebilirsin."
-        : openaiVoiceEnabled ? "OpenAI sesli görüşmesi Başlat ile açılır."
-        : "OpenAI ses bağlantısı bu hesap veya cihazda kullanılamıyor.";
+        : openaiVoiceEnabled ? "Oti sesli görüşmesi Başlat ile açılır."
+        : "Oti ses bağlantısı bu hesap veya cihazda kullanılamıyor.";
       const conn = sysCtx?.capabilities?.connectors;
       const lastLive = sysCtx?.capabilities?.lastHostingerDeploy?.liveUrl;
       const stageIdx = lastLive ? 5 : liveScreen?.hasDocument ? 3 : liveScreen?.busy ? 2 : liveScreen?.studioOpen ? 2 : 1;
