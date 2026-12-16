@@ -206,6 +206,21 @@
             }));
           }
           await wait(300);
+        } else if (act.type === "create_branch" && typeof handlers.createBranch === "function") {
+          const barText = bar.querySelector(".gm-dot-control-text");
+          if (barText) barText.textContent = "Asistan › " + label;
+          await handlers.createBranch(act);
+          await wait(260);
+        } else if (act.type === "switch_branch" && typeof handlers.switchBranch === "function") {
+          const barText = bar.querySelector(".gm-dot-control-text");
+          if (barText) barText.textContent = "Asistan › " + label;
+          await handlers.switchBranch(act);
+          await wait(260);
+        } else if (act.type === "open_pr" && typeof handlers.openPr === "function") {
+          const barText = bar.querySelector(".gm-dot-control-text");
+          if (barText) barText.textContent = "Asistan › " + label;
+          await handlers.openPr(act);
+          await wait(280);
         } else if (act.type === "open_canvas" || act.type === "web_search" || act.type === "branch_inspect") {
           const barText = bar.querySelector(".gm-dot-control-text");
           if (barText) barText.textContent = "Asistan › " + label;
