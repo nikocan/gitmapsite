@@ -344,3 +344,81 @@ test("v8.10.0: ücretsiz demo aşamasında gerçek AI etkinse gpt-5.4-mini çağ
   db.close();
 });
 
+test("v9.4.0: autoDemo=true ile ilk demo v1 anında oluşur ve Kontrol Merkezi ?q= araması ekip ayrımını korur", async () => {
+  const { registerFieldSales } = await import("./field-sales.mjs");
+  const db = new DatabaseSync(":memory:");
+  db.exec(`
+    CREATE TABLE users(id TEXT PRIMARY KEY, email TEXT UNIQUE, name TEXT, password_hash TEXT, pass TEXT, email_verified INTEGER DEFAULT 1, role TEXT DEFAULT 'user', session_version INTEGER DEFAULT 1);
+    CREATE TABLE server_settings(k TEXT PRIMARY KEY, v TEXT NOT NULL);
+    CREATE TABLE orders(id TEXT PRIMARY KEY, user_id TEXT, title TEXT, summary TEXT, pack TEXT, amount INTEGER, status TEXT, notes TEXT, live_url TEXT, created TEXT, updated TEXT);
+    CREATE TABLE apps(id TEXT PRIMARY KEY, owner_id TEXT, title TEXT, slug TEXT UNIQUE, description TEXT, category TEXT, emoji TEXT, color TEXT, html TEXT, prompt_log TEXT, status TEXT, created TEXT, updated TEXT);
+    INSERT INTO users(id, email, name, password_hash, role) VALUES('u-adm', 'adm@test.local', 'Merkez', 'x', 'admin');
+    INSERT INTO users(id, email, name, password_hash, role) VALUES('u-mgr', 'mgr@test.local', 'Ekip Yöneticisi', 'x', 'saha');
+    INSERT INTO users(id, email, name, password_hash, role) VALUES('u-r1', 'r1@test.local', 'Merve', 'x', 'saha');
+    INSERT INTO users(id, email, name, password_hash, role) VALUES('u-r2', 'r2@test.local', 'Kaan', 'x', 'saha');
+  `);
+  const routes = new Map();
+  const route = (m, p, fn) => routes.set(`${m} ${p}`, fn);
+  const need = (ok, code, msg) => { if (!ok) { const e = new Error(msg); e.code = code; throw e; } };
+  registerFieldSales({
+    db, route, need, HttpErr: Error,
+    rid: (n = 8) => randomBytes(n).toString("hex").slice(0, n),
+    hashPw: () => "h",
+    isAdmin: (u) => u?.role === "admin",
+    billing: null,
+    chat: async () => ({ text: "" }),
+    aiReady: () => false,
+    cfg: { api: "http://127.0.0.1" },
+  });
+  db.prepare("INSERT INTO field_reps(user_id, code, team_id, role, active) VALUES('u-mgr', 'MGR-01', 'ekip-a', 'manager', 1)").run();
+  db.prepare("INSERT INTO field_reps(user_id, code, team_id, role, active) VALUES('u-r1', 'SAHA-01', 'ekip-a', 'rep', 1)").run();
+  db.prepare("INSERT INTO field_reps(user_id, code, team_id, role, active) VALUES('u-r2', 'SAHA-02', 'ekip-b', 'rep', 1)").run();
+
+  const rep1 = { id: "u-r1", email: "r1@test.local", name: "Merve", role: "saha" };
+  const rep2 = { id: "u-r2", email: "r2@test.local", name: "Kaan", role: "saha" };
+  const mgr = { id: "u-mgr", email: "mgr@test.local", name: "Ekip Yöneticisi", role: "saha" };
+  const adm = { id: "u-adm", email: "adm@test.local", name: "Merkez", role: "admin" };
+
+  // autoDemo=true -> v1 demo + revizyon kaydı 0 TL maliyetle hemen oluşmalı
+  const created1 = await routes.get("POST /api/field/deals")({
+    user: rep1,
+    body: { customerName: "Poyraz Kahve", sector: "restoran", templateId: "kafe-qr-menu", brief: "Soğuk kahve menüsü", autoDemo: true },
+  });
+  assert.equal(created1.deal.demoVersion, 1);
+  assert.equal(created1.deal.stage, "demo");
+  assert.equal(created1.deal.demoSpentKurus, 0);
+  assert.ok(created1.deal.demoHtml.includes("Poyraz Kahve"));
+  assert.equal(created1.deal.revisions.length, 1);
+
+  await routes.get("POST /api/field/deals")({
+    user: rep2,
+    body: { customerName: "Poyraz Makine", sector: "sanayi", templateId: "sanayi-barkod-stok", autoDemo: true },
+  });
+
+  // Yönetici ?q=Poyraz tüm ekiplerde her iki kaydı da bulur
+  const admRes = routes.get("GET /api/admin/field/overview")({
+    user: adm,
+    url: new URL("http://127.0.0.1/api/admin/field/overview?q=Poyraz"),
+  });
+  assert.equal(admRes.deals.length, 2);
+
+  // Yönetici ?q=SAHA-02 temsilci koduyla yalnızca Kaan'ın kaydını bulur
+  const admCodeRes = routes.get("GET /api/admin/field/overview")({
+    user: adm,
+    url: new URL("http://127.0.0.1/api/admin/field/overview?q=SAHA-02"),
+  });
+  assert.equal(admCodeRes.deals.length, 1);
+  assert.equal(admCodeRes.deals[0].customerName, "Poyraz Makine");
+
+  // Ekip yöneticisi (ekip-a) ?q=Poyraz ile yalnızca kendi ekibindeki Poyraz Kahve'yi görür
+  const mgrRes = routes.get("GET /api/field/team/overview")({
+    user: mgr,
+    url: new URL("http://127.0.0.1/api/field/team/overview?q=Poyraz"),
+  });
+  assert.equal(mgrRes.deals.length, 1);
+  assert.equal(mgrRes.deals[0].customerName, "Poyraz Kahve");
+
+  db.close();
+});
+
+

@@ -14,6 +14,25 @@ Bu bölüm ve [OpenAI geçiş sözleşmesi](docs/OPENAI-GECISI.md) güncel 9.0 d
 
 # Gitmapsite — Uygulama Dünyası
 
+## Saha Satış Ferah Ekran Tasarımı ve Eksik Giderme (v9.4.0)
+
+### Nerede
+
+`spectrum/field-sales.js`, `spectrum/field-sales.css`, `server/field-sales.mjs` ve `tools/acceptance/v940-field-sales-ux.py`.
+
+### Ne yapar
+
+- **Saha Stüdyosu ferah iPad/masaüstü tasarımı:** Tek satır üst komuta çubuğu `1194px` iPad yatayda `Müşteri Sunumu` dahil tüm düğmeleri kesilmeden gösterir; Canlı Stüdyo üst şeridi tek satıra indirilmiş, 2 satırlı `Enter` ile anında uygulayan istem alanı ve otomatik alta kayan konuşma akışı eklenmiştir.
+- **Native `<dialog>` galeriler ve otomatik başlangıç demosu:** 10 çevrimdışı hazır iş akışı şablonu Kafe/Restoran ve Sanayi/B2B gruplu geniş galeri penceresine taşınmış; `+ Yeni` görüşme penceresi `autoDemo: true` ile açılışta boş tuval yerine ilk v1 demoyu 0 ₺ maliyetle hemen oluşturur.
+- **Düzeltilen kritik eksikler:** Hazır şablon seçimindeki `applyReadyTemplate` referans hatası (`curDeal`) giderildi; müşteri veya teklif sürümü değiştirildiğinde eski alan değerlerinin kalması (`key`) önlendi; Görüşme Kartı’nda kaydedilen notlar listelenir; Teklif ekranında ve Müşteri Sunumu’nda tek dokunuşla **Özeti Kopyala** ve **Yazdır / PDF** eklendi; Bugün ekranına canlı arama ve aşama filtreleri, katlanabilir eğitim provaları eklendi; OpenAI Realtime anahtarı olmayan ortamlarda izinli mikrofon diktesi yedeği eklendi.
+- **Saha Kontrol Merkezi yükseltmesi:** Tıklanabilir üst KPI sayaçları, sunucu destekli arama (`?q=`), 4 sekmeli ferah sağ oturum ayrıntısı (`Önizleme & Özet`, `Teklif & Kârlılık`, `Sürüm & AI`, `İzinli Destek & Notlar`) ve `Ekip & Ayarlar` içinde Paket Fiyatları Yönetimi eklendi.
+
+### Testler
+
+- `node --no-warnings --test server/field-sales*.test.mjs server/dot-spatial.test.mjs server/qr-svg.test.mjs tools/release-check.test.mjs`
+- `node tools/rules-check.mjs origin/develop HEAD`
+- `python3 tools/acceptance/v8100-field-sales-studio.py` ve `python3 tools/acceptance/v940-field-sales-ux.py` (Chromium tablet/masaüstü simülasyonu; fiziksel iPad Safari + gerçek mikrofon ayrıca doğrulanmalıdır).
+
 ## Görsel gündem ve sakin uygulama teması (v9.0.2)
 
 ### Nerede

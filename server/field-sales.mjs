@@ -1333,9 +1333,37 @@ export function registerFieldSales({
       }
 
       q("INSERT INTO field_messages(deal_id, rep_id, sender_role, visibility, text) VALUES(?,?,?,?,?)")
-        .run(id, user.id, "dot", "shared", `${customerName} görüşmesi hazır (${sessionId}). Hazır şablonla ücretsiz demoyu açabilir veya müşterinin isteğini yazarak aynı taslağı güncelleyebilirsin.`);
+        .run(id, user.id, "dot", "shared", body.autoDemo
+          ? `${customerName} görüşmesi hazır (${sessionId}). ${tpl.title} başlangıç demosu v1 olarak açıldı; müşterinin isteğini söyleyerek veya yazarak aynı taslağı güncelleyebilirsin.`
+          : `${customerName} görüşmesi hazır (${sessionId}). Hazır şablonla ücretsiz demoyu açabilir veya müşterinin isteğini yazarak aynı taslağı güncelleyebilirsin.`);
+      if (body.autoDemo) {
+        const createdDeal = q("SELECT * FROM field_deals WHERE id=?").get(id);
+        const rendered = renderFieldTemplateDemo(createdDeal, tpl.id, {
+          prompt: clip(body.brief, 400),
+          additions: body.brief ? [clip(body.brief, 400)] : [],
+          brandColor: color,
+          compact: false,
+          version: 1,
+        });
+        const revId = "REV-" + rid(6).toUpperCase();
+        q(`UPDATE field_deals SET demo_html=?, demo_title=?, demo_version=1, template_id=?, demo_state='ready',
+            demo_additions_json=?, first_demo_at=?, stage='demo', updated=? WHERE id=?`)
+          .run(rendered.html, `${customerName} · Demo v1`, tpl.id,
+            JSON.stringify(body.brief ? [clip(body.brief, 400)] : []), now, now, id);
+        q(`INSERT INTO field_demo_revisions(
+            id, deal_id, draft_id, session_id, version, template_id, prompt, summary,
+            model_used, tools_json, rationale, est_cost_kurus, actual_cost_kurus, tier, actor_id, actor_role, html, created
+          ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(
+          revId, id, draftId, sessionId, 1, tpl.id,
+          clip(body.brief, 400) || "Başlangıç şablonu açıldı",
+          `Başlangıç hazır şablonu (${tpl.title}) ile demo v1 oluşturuldu.`,
+          "dot-local-template", JSON.stringify(["template_renderer", "visual_library"]),
+          "Yeni görüşme açılışında çevrimdışı uyumlu hazır şablon uygulandı (0 ₺ ek AI maliyeti).",
+          0, 0, "free_demo", user.id, isAdmin(user) ? "admin" : "rep", rendered.html, now
+        );
+      }
       addEvent(id, user.id, user, "deal_created", `Yeni saha görüşmesi açıldı: ${customerName} (${rep.code})`, { sessionId, teamId });
-      try { q("UPDATE field_reps SET status='gorusmede', active_deal_id=?, last_seen=?, updated=? WHERE user_id=?").run(id, now, now, user.id); } catch {}
+      try { q("UPDATE field_reps SET status=?, active_deal_id=?, last_seen=?, updated=? WHERE user_id=?").run(body.autoDemo ? "demo_sunum" : "gorusmede", id, now, now, user.id); } catch {}
     });
     return { deal: dealDetail(q("SELECT * FROM field_deals WHERE id=?").get(id)) };
   });
@@ -2125,7 +2153,7 @@ export function registerFieldSales({
 
   // ==================== KONTROL MERKEZİ ORTAK İŞLEYİCİLERİ ====================
 
-  function buildControlOverview({ teamFilter = "", repFilter = "", stageFilter = "", dateFrom = "", dateTo = "" } = {}) {
+  function buildControlOverview({ teamFilter = "", repFilter = "", stageFilter = "", dateFrom = "", dateTo = "", qTerm = "" } = {}) {
     const settings = readSettings();
     const rawReps = q(`SELECT r.*, u.email, u.name FROM field_reps r JOIN users u ON u.id=r.user_id ORDER BY r.active DESC, r.code ASC`).all()
       .filter((r) => !teamFilter || (r.team_id || "istanbul-anadolu") === teamFilter);
@@ -2147,6 +2175,9 @@ export function registerFieldSales({
       };
     });
 
+    const repLookup = new Map(reps.map((r) => [r.userId, `${r.code} ${r.name} ${r.email}`.toLowerCase()]));
+    const needle = clip(qTerm, 80).toLowerCase();
+
     const allDealRows = q("SELECT * FROM field_deals ORDER BY updated DESC LIMIT 300").all()
       .filter((d) => !teamFilter || (d.team_id || "istanbul-anadolu") === teamFilter);
 
@@ -2155,6 +2186,10 @@ export function registerFieldSales({
       if (stageFilter && d.stage !== stageFilter) return false;
       if (dateFrom && String(d.created || "").slice(0, 10) < dateFrom) return false;
       if (dateTo && String(d.created || "").slice(0, 10) > dateTo) return false;
+      if (needle) {
+        const hay = `${d.customer_name || ""} ${d.contact_name || ""} ${d.session_id || ""} ${d.draft_id || ""} ${d.sector || ""} ${repLookup.get(d.rep_id) || ""}`.toLowerCase();
+        if (!hay.includes(needle)) return false;
+      }
       return true;
     });
 
@@ -2277,6 +2312,7 @@ export function registerFieldSales({
       stageFilter: clip(url.searchParams.get("stage"), 40),
       dateFrom: clip(url.searchParams.get("dateFrom"), 20),
       dateTo: clip(url.searchParams.get("dateTo"), 20),
+      qTerm: clip(url.searchParams.get("q"), 80),
     });
   });
 
@@ -2333,6 +2369,7 @@ export function registerFieldSales({
       stageFilter: clip(url.searchParams.get("stage"), 40),
       dateFrom: clip(url.searchParams.get("dateFrom"), 20),
       dateTo: clip(url.searchParams.get("dateTo"), 20),
+      qTerm: clip(url.searchParams.get("q"), 80),
     });
   });
 
