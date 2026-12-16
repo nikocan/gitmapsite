@@ -123,10 +123,10 @@ try {
       if(output)await page.screenshot({path:path.join(output,device+"-"+theme+".png")});
       if (ipadWebKit) continue;
       await toggle.click();
-      const receipt=row.getByRole("button",{name:/Model ve kullanım/});
-      assert.equal(await receipt.getAttribute("aria-expanded"),"false");
-      await receipt.click();
-      await row.locator(".cc-model-head").waitFor();
+      assert.equal(await toggle.getAttribute("aria-expanded"),"true");
+      await row.locator(".rs-stages .rs-stepper").waitFor();
+      await row.locator(".ag-stage-telemetry").waitFor();
+      assert.doesNotMatch(await row.innerText(),/Dil Modeli|Model ve kullanım|Gönderilen metin|Gizli tekrar|Çalışma hedefi|Neon|Anthropic|ChatGPT 5/);
       await toggle.click();
     }
     if (ipadWebKit) {

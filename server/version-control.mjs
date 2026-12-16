@@ -35,9 +35,34 @@ export function registerVersions({ db, route, ownApp, need, ghApi, slugify, conf
     CREATE TABLE IF NOT EXISTS project_branches (
       app_id TEXT NOT NULL REFERENCES apps(id) ON DELETE CASCADE, name TEXT NOT NULL, head TEXT NOT NULL,
       PRIMARY KEY(app_id,name), FOREIGN KEY(app_id,head) REFERENCES project_commits(app_id,sha));
+    CREATE TABLE IF NOT EXISTS project_pulls (
+      app_id TEXT NOT NULL REFERENCES apps(id) ON DELETE CASCADE,
+      number INTEGER NOT NULL,
+      head TEXT NOT NULL,
+      base TEXT NOT NULL DEFAULT 'main',
+      title TEXT NOT NULL,
+      body TEXT NOT NULL DEFAULT '',
+      state TEXT NOT NULL DEFAULT 'open',
+      head_sha TEXT,
+      merge_sha TEXT,
+      created TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+      updated TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+      merged_at TEXT,
+      PRIMARY KEY(app_id, number));
   `);
   const sql = statement => db.prepare(statement);
   const localHead = (id, name) => sql("SELECT head FROM project_branches WHERE app_id=? AND name=?").get(id, name)?.head;
+  const formatLocalPull = p => p ? ({
+    number: p.number, title: p.title, body: p.body || "", state: p.state,
+    head: p.head, base: p.base, draft: false, url: null, source: "gitmapp",
+    headSha: p.head_sha || null, mergeSha: p.merge_sha || null,
+    created: p.created, updated: p.updated, mergedAt: p.merged_at || null
+  }) : null;
+  const localPulls = appId => sql("SELECT * FROM project_pulls WHERE app_id=? ORDER BY (state='open') DESC, number DESC LIMIT 40").all(appId).map(formatLocalPull);
+  const localPrForBranch = (appId, head) => {
+    const p = sql("SELECT * FROM project_pulls WHERE app_id=? AND head=? ORDER BY (state='open') DESC, number DESC LIMIT 1").get(appId, head);
+    return p ? formatLocalPull(p) : null;
+  };
   const insertCommit = (id, parent, message, html) => {
     const sha = randomBytes(20).toString("hex");
     sql("INSERT INTO project_commits(app_id,sha,parent,message,html) VALUES(?,?,?,?,?)").run(id, sha, parent, message, html);
@@ -257,10 +282,10 @@ export function registerVersions({ db, route, ownApp, need, ghApi, slugify, conf
         mergeBase: base, additions:diff.additions, deletions:diff.deletions,
         files: changed ? [{ name:"index.html", status:"modified", additions:diff.additions, deletions:diff.deletions }] : [],
         last: last ? { sha:last.sha, message:last.message, date:last.created, author:null } : null,
-        commits: own.slice(0, isDefault ? 8 : Math.min(ahead, 8)).map(c => ({ sha:c.sha, message:c.message, date:c.created, author:null })), pr:null };
+        commits: own.slice(0, isDefault ? 8 : Math.min(ahead, 8)).map(c => ({ sha:c.sha, message:c.message, date:c.created, author:null })), pr: isDefault ? null : localPrForBranch(app.id, name) };
     });
     const live = app.pages_url || (app.status === "published" && app.slug ? "https://" + app.slug + ".app.gitmapp.com" : null);
-    return { source:"gitmapp", repo:null, defaultBranch:"main", branches,
+    return { source:"gitmapp", repo:null, defaultBranch:"main", branches, pulls: localPulls(app.id),
       pipeline:{ commit: branches.find(b => b.isDefault)?.last || null,
         saved: app.updated || null, published: app.published_at || null, status: app.status || "draft", live, runs:[], deployments:[] } };
   }
@@ -386,7 +411,7 @@ export function registerVersions({ db, route, ownApp, need, ghApi, slugify, conf
       need(fh && ih, 404, "Dal bulunamadı.");
       const intoSet = ancestors(app.id, ih), fromSet = ancestors(app.id, fh);
       const ahead = [...fromSet].filter(x => !intoSet.has(x)).length, behind = [...intoSet].filter(x => !fromSet.has(x)).length;
-      return { source:"gitmapp", from, into, ahead, behind, merged: intoSet.has(fh), head: fh, intoHead: ih };
+      return { source:"gitmapp", from, into, ahead, behind, merged: intoSet.has(fh), head: fh, intoHead: ih, pr: localPrForBranch(app.id, from) };
     }
     const remote = binding(app, ctx);
     need(remote && remote.repo === ctx.url.searchParams.get("repo"), 409, "Bağlı depo değişti. Paneli yenileyin.");
@@ -615,6 +640,7 @@ export function registerVersions({ db, route, ownApp, need, ghApi, slugify, conf
       sql("UPDATE project_branches SET head=? WHERE app_id=? AND name=?").run(next, app.id, into);
       // Birleştirilen dalın başı da birleştirme commit'ini gösterir: dal "birleştirildi" olarak görünür, üzerinde devam edilebilir
       sql("UPDATE project_branches SET head=? WHERE app_id=? AND name=?").run(next, app.id, from);
+      sql("UPDATE project_pulls SET state='merged', head_sha=?, merge_sha=?, merged_at=strftime('%Y-%m-%dT%H:%M:%fZ','now'), updated=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE app_id=? AND head=? AND base=? AND state='open'").run(fh, next, app.id, from, into);
       if (into === "main") sql("UPDATE apps SET html=? WHERE id=?").run(html, app.id);
       return { head: next, into, from };
     });
@@ -742,11 +768,54 @@ export function registerVersions({ db, route, ownApp, need, ghApi, slugify, conf
     return saveJob(r.job_id);
   });
 
+  const prSource = ctx => {
+    const explicit = ctx.url.searchParams.get("source");
+    if (explicit) {
+      need(["gitmapp", "github"].includes(explicit), 400, "Sürüm kaynağı geçersiz.");
+      return explicit;
+    }
+    return ctx.body?.repo ? "github" : "gitmapp";
+  };
+  route("GET", root + "/pulls", async ctx => {
+    const app = project(ctx);
+    const src = ctx.url.searchParams.get("source") || "gitmapp";
+    need(["gitmapp", "github"].includes(src), 400, "Sürüm kaynağı geçersiz.");
+    if (src === "gitmapp") {
+      localInit(app);
+      return { source: "gitmapp", pulls: localPulls(app.id) };
+    }
+    const remote = binding(app, ctx);
+    const qRepo = ctx.url.searchParams.get("repo");
+    need(remote && (!qRepo || remote.repo === qRepo), 409, "Bağlı depo değişti. Sürüm panelini yenileyin.");
+    const state = ctx.url.searchParams.get("state") || "open";
+    const list = await github(ctx.user, "GET", "/repos/" + remote.repo + "/pulls?state=" + encode(state) + "&per_page=20");
+    const pulls = (Array.isArray(list) ? list : []).map(p => ({
+      number: p.number, title: p.title, state: p.state, draft: !!p.draft, url: p.html_url,
+      head: p.head?.ref || "", base: p.base?.ref || "", source: "github", updated: p.updated_at || null
+    }));
+    return { source: "github", pulls };
+  });
   route("POST", root + "/pulls", async ctx => {
     const app = project(ctx), { body } = ctx;
     const head = checkBranch(body.head, need), baseRef = checkBranch(body.base || "main", need);
+    need(head !== baseRef, 400, "Çekme isteği aynı dalda açılamaz.");
     const title = String(body.title || "").trim().slice(0, 200) || head;
     const text = String(body.body || "").slice(0, 8000);
+    if (prSource(ctx) === "gitmapp") {
+      localInit(app);
+      const fh = localHead(app.id, head), bh = localHead(app.id, baseRef);
+      need(fh && bh, 404, "Dal bulunamadı.");
+      return transaction(() => {
+        const existing = sql("SELECT * FROM project_pulls WHERE app_id=? AND head=? AND base=? AND state='open' ORDER BY number DESC LIMIT 1").get(app.id, head, baseRef);
+        if (existing) {
+          sql("UPDATE project_pulls SET title=?, body=?, head_sha=?, updated=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE app_id=? AND number=?").run(title, text, fh, app.id, existing.number);
+          return { ...formatLocalPull(sql("SELECT * FROM project_pulls WHERE app_id=? AND number=?").get(app.id, existing.number)), updated: true };
+        }
+        const nextNo = Number(sql("SELECT COALESCE(MAX(number),0)+1 AS n FROM project_pulls WHERE app_id=?").get(app.id)?.n || 1);
+        sql("INSERT INTO project_pulls(app_id,number,head,base,title,body,state,head_sha) VALUES(?,?,?,?,?,?,'open',?)").run(app.id, nextNo, head, baseRef, title, text, fh);
+        return { ...formatLocalPull(sql("SELECT * FROM project_pulls WHERE app_id=? AND number=?").get(app.id, nextNo)), updated: false };
+      });
+    }
     const path = target(app, ctx);
     // v5.87 — tekrar tıklama ya da ağ hatası yinelenen PR açmasın: aynı dal için açık PR varsa onu güncelle
     const owner = path.split("/")[2];
@@ -763,6 +832,27 @@ export function registerVersions({ db, route, ownApp, need, ghApi, slugify, conf
     const app = project(ctx);
     const n = Number(ctx.params.n);
     need(Number.isSafeInteger(n) && n > 0, 400, "Geçersiz çekme isteği.");
+    if (prSource(ctx) === "gitmapp") {
+      localInit(app);
+      const pr = sql("SELECT * FROM project_pulls WHERE app_id=? AND number=?").get(app.id, n);
+      need(pr, 404, "Çekme isteği bulunamadı.");
+      need(pr.state === "open", 409, "Bu çekme isteği artık açık değil.");
+      return transaction(() => {
+        const fh = localHead(app.id, pr.head), ih = localHead(app.id, pr.base);
+        need(fh && ih, 404, "Dal bulunamadı.");
+        let next = ih;
+        if (!ancestors(app.id, ih).has(fh)) {
+          const html = mergedHtml(app.id, fh, ih);
+          next = insertCommit(app.id, ih, "PR #" + n + " birleştir: " + pr.head + " → " + pr.base, html);
+          sql("UPDATE project_branches SET head=? WHERE app_id=? AND name=?").run(next, app.id, pr.base);
+          sql("UPDATE project_branches SET head=? WHERE app_id=? AND name=?").run(next, app.id, pr.head);
+          if (pr.base === "main") sql("UPDATE apps SET html=? WHERE id=?").run(html, app.id);
+        }
+        sql("UPDATE project_pulls SET state='merged', head_sha=?, merge_sha=?, merged_at=strftime('%Y-%m-%dT%H:%M:%fZ','now'), updated=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE app_id=? AND number=?").run(fh, next, app.id, n);
+        const updatedPr = formatLocalPull(sql("SELECT * FROM project_pulls WHERE app_id=? AND number=?").get(app.id, n));
+        return { merged: true, sha: next, head: next, into: pr.base, from: pr.head, number: n, pull: updatedPr };
+      });
+    }
     const path = target(app, ctx);
     const r = await github(ctx.user, "PUT", path + "/pulls/" + n + "/merge", { merge_method: "merge" });
     return { merged: !!r.merged, sha: r.sha || null };

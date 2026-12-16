@@ -38,11 +38,24 @@ test("Sohbet, Home, and Oti transitions preserve user intent and render actionab
 
   // Home draft carries over when clicking Geliştir tab and cpRun closes Sohbet even when view is already #studio
   assert.match(index, /homePrompt:"\+sessAcct/, "chooseWorkspaceMode('code') must preserve unsent Home draft into Studio");
-  assert.match(index, /if\(\["yap","dotBuild","kontrol","kaydet","yayinla","panel","yeni"\]\.includes\(a\.t\)\)setCp\(false\);return cpStudio/, "cpRun must close Sohbet overlay when launching Studio build/view actions");
+  assert.match(index, /if\(\["yap","dotBuild","kontrol","kaydet","yayinla","panel","yeni"(?:,"[^"]+")*\]\.includes\(a\.t\)\)setCp\(false\);return cpStudio/, "cpRun must close Sohbet overlay when launching Studio build/view actions");
+  assert.match(index, /workspaceSetChat\(sessAcct,crypto\.randomUUID\(\)\);\s*setPinnedChatScope\(generalChatScope\(sessAcct\)\);/, "chooseWorkspaceMode('chat') must persist new chat UUID before updating generalChatScope");
 
   // Copilot action handoff uses unmount-only guard so setView('studio') never aborts Uygula / Hepsini uygula
   assert.match(pages, /const handoffActive=\(\)=>!controller\.signal\.aborted;/, "Copilot exec/runActs must survive Studio navigation");
+  assert.match(pages, /buildStudioHandoff/, "Copilot must bundle Studio preparation and build steps into atomic studioHandoff");
+  assert.match(pages, /<b class="reply-brand">Gitmapp<\/b>/, "ReplyHeader must show Gitmapp brand label cleanly");
+  assert.doesNotMatch(pages, /class="reply-model"/, "ReplyHeader must not leak raw model identifiers in Sohbet");
+  assert.match(pages, /function CpReasoningInline/, "Sohbet must render inline collapsible reasoning details");
   assert.match(pages, /Stüdyo’da geliştir/, "Sohbet replies must expose a direct inline Stüdyo’da geliştir CTA");
+
+  const tools = read("spectrum/seven-tools.js");
+  assert.match(tools, /RS_STAGES=\["Anlama","Plan","Kodlama","Doğrulama","Kayıt"\]/, "WorkLog must expose 5-stage Reasoning Studio milestone stepper");
+  assert.doesNotMatch(tools, /<StudioModelInfo|<CcRow label="Model ve kullanım"/, "WorkLog must not expose raw model telemetry table");
+
+  const studio = read("spectrum/seven-studio.js");
+  assert.match(studio, /if\(a\.t==="studioHandoff"\)/, "Studio actRef must handle atomic studioHandoff transitions");
+  assert.doesNotMatch(studio, /class="gm-receipt"/, "Studio message cards must not emit duplicate gm-receipt model telemetry");
 
   // Oti renders actionable launch button for shared Copilot <eylem> messages and broadens natural Turkish build intent
   assert.match(dot, /const sharedActs = item\.role === "assistant" && Array\.isArray\(item\.acts\)/, "Oti must render shared Copilot action cards instead of plain-text dead ends");

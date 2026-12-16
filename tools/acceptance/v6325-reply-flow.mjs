@@ -76,7 +76,9 @@ try {
     await start();
     assert.doesNotMatch(await head.innerText(),/Gitmapp Ajanı|request-only/);
     await page.evaluate(()=>window.emitReply({t:"execution",data:{reportedModel:"served-model"}}));
-    await head.getByText("served-model").waitFor();
+    await head.locator(".reply-brand").getByText("Gitmapp").waitFor();
+    assert.equal(await head.locator(".reply-model").count(),0);
+    assert.doesNotMatch(await head.innerText(),/served-model|route-alias/);
     await page.evaluate(()=>window.emitReply({t:"activity",event:{id:"test:cap-1",runId:"test",seq:1,kind:"tool",tool:"search",status:"running",text:"Dosyalar aranıyor"}}));
     await head.getByText("Dosyalar aranıyor").waitFor();
     await page.evaluate(()=>{
@@ -92,7 +94,7 @@ try {
     await head.getByText("Yanıt yazılıyor").waitFor();
     await page.evaluate(()=>window.finishReply());
     await head.getByText("Yanıt hazır").waitFor();
-    assert.doesNotMatch(await head.innerText(),/route-alias/);
+    assert.doesNotMatch(await head.innerText(),/route-alias|served-model/);
     await head.locator("summary").click();
     await head.getByText("Proje inceleme · Tamamlandı").waitFor();
     await start();
@@ -127,8 +129,9 @@ try {
     });
     await head.getByText("Araç başarısız").waitFor();
     await page.locator(".cp-m").last().getByText("Dosya bulunamadı").waitFor();
-    assert.equal(await head.locator(".reply-model").getAttribute("title"),"ikinci-model");
-    assert.equal(await page.locator(".cp-m .reply-model").first().getAttribute("title"),"served-model");
+    assert.equal(await page.locator(".cp-m .reply-model").count(),0);
+    assert.doesNotMatch(await head.innerText(),/ikinci-model|served-model/);
+    await head.locator(".reply-brand").getByText("Gitmapp").waitFor();
     if (device==="desktop") {
       await input.fill("Dosyayı incele");
       await page.getByLabel("Sohbet eki",{exact:true}).setInputFiles({name:"taslak.txt",mimeType:"text/plain",buffer:Buffer.from("örnek")});

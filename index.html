@@ -153,9 +153,9 @@
 <script src="spectrum/workspace-context-bar.js?v=6.85.0"></script>
 <script src="spectrum/studio-controls.js?v=8.5.1"></script>
 <script src="spectrum/night-stage.js?v=8.4.0"></script>
-<script src="spectrum/dot-bridge.js?v=9.0.0"></script>
+<script src="spectrum/dot-bridge.js?v=9.4.1"></script>
 <script src="spectrum/dot-guardian.js?v=9.0.3"></script>
-<script src="spectrum/dot.js?v=9.3.4"></script>
+<script src="spectrum/dot.js?v=9.4.1"></script>
 <script src="spectrum/field-sales.js?v=9.4.0"></script>
 <script src="spectrum/agent-mobile-3d.js?v=9.0.0"></script>
 <script src="spectrum/agent-cloud-mobile.js?v=7.11.0"></script>
@@ -165,7 +165,7 @@
 <script src="spectrum/repo-pipeline.js?v=6.102.0"></script>
 <script src="spectrum/code-workspace.js?v=6.74.0"></script>
 <script src="spectrum/server-workspace.js?v=6.74.0"></script>
-<script src="spectrum/antigravity-flow.js?v=6.117.0"></script>
+<script src="spectrum/antigravity-flow.js?v=9.4.1"></script>
 <script src="spectrum/work-journal.js?v=9.0.2"></script>
 <link rel="stylesheet" href="spectrum/work-journal.css?v=9.0.2">
 <link rel="stylesheet" href="spectrum/search-fields.css?v=6.110.0">
@@ -183,7 +183,7 @@
 <script src="spectrum/discovery-demos.js?v=8.1.0"></script>
 <link rel="stylesheet" href="spectrum/creator-gallery.css?v=9.0.2">
 <link rel="stylesheet" href="spectrum/assistant-chat.css?v=8.15.0">
-<link rel="stylesheet" href="spectrum/oti.css?v=9.3.4">
+<link rel="stylesheet" href="spectrum/oti.css?v=9.4.1">
 <script src="spectrum/editions.js?v=8.5.0"></script>
 <script src="spectrum/commerce-tools.js?v=8.6.0"></script>
 <script src="spectrum/style-packs.js?v=8.9.0"></script>
@@ -254,8 +254,13 @@ const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:pro
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.4.0";
+const VERSION="9.4.1";
 const CHANGELOG=[
+ {v:"9.4.1",date:"2026-12-16",items:[
+  "Sohbet ve Oti’den ‘Uygula’ ile Geliştir’e geçiş tek atomik adımda birleştirildi; boş Stüdyo ekranı sorunu giderildi ve Oti üzerinden başlatılan işler Geliştir ekranında kesintisiz devam ediyor.",
+  "Sohbet ve Geliştir ilerleme akışı yenilendi: satır içi daraltılabilir Akıl Yürütme Stüdyosu (Anlama, Plan, Kodlama, Doğrulama, Kayıt), ince ilerleme çubuğu ve kalıcı Sohbet markası; ham dil modeli adları kullanıcı akışından kaldırıldı.",
+  "Sohbet sekmesine basıldığında aktif Geliştir çalışmasını bozmadan tertemiz yeni sohbet açılır. Her çalışma dalında otomatik çekme isteği (PR) oluşturulur, güncellenir ve Oti dalları tanıyıp PR açabilir; birleştirme onayı kullanıcıda kalır."
+ ]},
  {v:"9.4.0",date:"2026-12-16",items:["Saha Satış Stüdyosu daha ferah ve geniş ekrana kavuştu: iPad yatayda Müşteri Sunumu dahil tüm üst kontroller kesilmeden görünür, tek satırlı önizleme şeridi ve 2 satırlı Enter ile anında uygulayan istem alanı eklendi.","10 hazır iş akışı şablonu geniş galeri penceresine taşındı, hazır şablon uygulamasındaki referans hatası giderildi ve Yeni Müşteri açılışında başlangıç demosu 0 ₺ maliyetle hemen hazırlanır.","Müşteri geçişinde eski form değerlerinin kalması giderildi; Görüşme Kartı’na kaydedilen not akışı, Teklif ve Müşteri Sunumu’na Özeti Kopyala ve Yazdır / PDF, Bugün’e arama ve aşama filtresi eklendi.","Saha Kontrol Merkezi’ne tıklanabilir KPI sayaçları, canlı arama, 4 sekmeli düzenli oturum ayrıntısı ve Paket Fiyatları Yönetimi eklendi."]},
  {v:"9.3.4",date:"2026-12-16",items:["Ana sayfa, Sohbet, Oti ve Stüdyo arasındaki uygulama geliştirme geçişleri düzeltildi. Sohbet ve Oti’den başlattığın proje istekleri Stüdyo’ya kesintisiz aktarılır.","Otomatik ve Turbo üretimde plan takılması giderildi; üretim başlarken canlı önizleme açılır ve Sohbet’ten Geliştir’e dönünce açık önizleme korunur.","Telefonda plan soruları sohbet içinde görünür kalır, küçültülen Oti simgesi Gönder düğmesini kapatmaz ve ana sayfa mikrofonu Sohbet ekranına takılmaz."]},
  {v:"9.3.3",date:"2026-12-16",items:["Oti model listesini yenilerken seçili hesabı korur. Yönetici Gitmapp bağlantı hatasının nedenini ve ses modeli sorgusunun sonucunu görebilir."]},
@@ -1720,11 +1725,11 @@ function deployProfile(repo,pkg){
 /* ================= BİLEŞENLER ================= */
 </script>
 <script src="spectrum/seven-workspace.js?v=9.3.2"></script>
-<script src="spectrum/seven-tools.js?v=9.0.0"></script>
+<script src="spectrum/seven-tools.js?v=9.4.1"></script>
 <script src="spectrum/studio-delivery.js?v=9.3.4"></script>
-<script src="spectrum/seven-studio.js?v=9.3.4"></script>
+<script src="spectrum/seven-studio.js?v=9.4.1"></script>
 <script src="spectrum/seven-catalog.js?v=9.3.4"></script>
-<script src="spectrum/seven-pages.js?v=9.3.4"></script>
+<script src="spectrum/seven-pages.js?v=9.4.1"></script>
 <script>
 function App(){
  useEffect(()=>watchClipboard(interactionPulse,".prompt-editor,.home-reference-composer,.cp-m,.cp-u,.studio-message,.studio-code-view"),[]);
@@ -1953,8 +1958,8 @@ function App(){
  const newShortcut=useRef(null);
  const startBlankChat=()=>{
   if(!canLeaveStudio("ana"))return;
-  beginProjectChange(true);track("new_session",{category:"chat"});workspaceSetChat(sessAcct,crypto.randomUUID());setViewS("ana");history.replaceState(null,"","#ana");
-  setChatEpoch(n=>n+1);setMore(false);setCp(true);
+  beginProjectChange(true);track("new_session",{category:"chat"});workspaceSetChat(sessAcct,crypto.randomUUID());setPinnedChatScope(generalChatScope(sessAcct));setViewS("ana");history.replaceState(null,"","#ana");
+  setChatEpoch(n=>n+1);setMore(false);setCp(true,false);
  };
  const newThread=()=>cp?startBlankChat():newWork();
  newShortcut.current=newThread;
@@ -1962,7 +1967,7 @@ function App(){
   if(rec.kind==="chat"){
    if(!canLeaveStudio("ana"))return false;
    try{const [owner,,,,,thread]=JSON.parse(rec.key.slice(5));if(owner!==sessAcct)return false;workspaceSetChat(sessAcct,thread||null)}catch{return false}
-   beginProjectChange(true);setMore(false);setViewS("ana");history.replaceState(null,"","#ana");setChatEpoch(n=>n+1);if(rec.unread)sessPatch(sessAcct,rec.key,{unread:false});setCp(true);return true;
+   beginProjectChange(true);setPinnedChatScope(generalChatScope(sessAcct));setMore(false);setViewS("ana");history.replaceState(null,"","#ana");setChatEpoch(n=>n+1);if(rec.unread)sessPatch(sessAcct,rec.key,{unread:false});setCp(true,false);return true;
   }
   if(rec.kind==="kreator"){if(!canLeaveStudio("kreator"))return false;beginProjectChange(true);setMore(false);setCp(false);if(rec.unread)sessPatch(sessAcct,rec.key,{unread:false});LS.set("crOpen",{topic:rec.topic||"",scene:rec.scene||"",key:rec.key});navGo("kreator");dispatchEvent(new Event("gm:cropen"));return true}
   if(viewRef.current==="studio"&&window.__gmChats?.scope===rec.key){setMore(false);setCp(false);window.__gmStudio?.openWorkspace?.();return true}
@@ -2408,9 +2413,17 @@ function App(){
  function chooseWorkspaceMode(next){
   if(!["chat","code","design","assistant"].includes(next)||!workspaceReady)return;
   foreground("page");
-  if(!pinnedChatScope||next==="assistant"&&view==="studio")setPinnedChatScope(view==="studio"&&window.__gmStudio?.scope?window.__gmStudio.scope:generalChatScope(sessAcct));
   setMore(false);setSMenu(false);
-  if(next==="chat"||next==="assistant"){setCp(true,next==="assistant");track("navigation_menu",{query:"mode:"+next});return}
+  if(next==="assistant"){
+   setPinnedChatScope(view==="studio"&&window.__gmStudio?.scope?window.__gmStudio.scope:generalChatScope(sessAcct));
+   setCp(true,true);track("navigation_menu",{query:"mode:"+next});return;
+  }
+  if(next==="chat"){
+   workspaceSetChat(sessAcct,crypto.randomUUID());
+   setPinnedChatScope(generalChatScope(sessAcct));
+   setChatEpoch(n=>n+1);
+   setCp(true,false);track("navigation_menu",{query:"mode:"+next});return;
+  }
   if(!canLeaveStudio("studio"))return;
   if(next==="code"&&viewRef.current==="ana"&&!preparedDotStudio()){
    const homeDraft=String(LS.get("homePrompt:"+sessAcct,"")||"").trim();
@@ -2560,7 +2573,7 @@ function App(){
   let ok=false,timeout=null,navigation=null;
   const done=result=>{if(ok)return;ok=true;clearTimeout(timeout);clearTimeout(navigation);res(result)};
   const fire=()=>{if(!active()||viewRef.current!=="studio")return done(false);
-   if(billing&&["yap","dotBuild","kontrol"].includes(a.t)){
+   if(billing&&(["yap","dotBuild","kontrol"].includes(a.t)||(a.t==="studioHandoff"&&a.run!==false))){
     const studio=window.__gmStudio;
     if(!studio?.acik||["pending","choose"].includes(billing.provider)||(billing.provider!=="gitmapp"&&!billing.model))return done(false);
     const current=studio.modelChoice||studio;
@@ -2571,18 +2584,22 @@ function App(){
    }
    window.dispatchEvent(new CustomEvent("gm:act",{detail:{a,done,active}}))};
   if(!active())return done(false);
-  timeout=setTimeout(()=>done(false),["yap","dotBuild","kontrol"].includes(a.t)?600000:20000);
+  timeout=setTimeout(()=>done(false),["yap","dotBuild","kontrol","studioHandoff"].includes(a.t)?600000:20000);
   if(viewRef.current!=="studio"){
+   if(!a.stayInChat)setCp(false);
    setView("studio");
    let tries=0;
    const waitStudio=()=>{
     if(ok||!active())return done(false);
     if(viewRef.current==="studio"&&window.__gmStudio?.acik){fire();return}
-    if(++tries>=50){fire();return}
-    navigation=setTimeout(waitStudio,80);
+    if(++tries>=80){fire();return}
+    navigation=setTimeout(waitStudio,50);
    };
-   navigation=setTimeout(waitStudio,80);
-  }else fire();
+   navigation=setTimeout(waitStudio,50);
+  }else{
+   if(!a.stayInChat&&["yap","dotBuild","kontrol","kaydet","yayinla","panel","yeni","prompt","studioHandoff"].includes(a.t))setCp(false);
+   fire();
+  }
  });
  const studioNavigation=useRef(0);
  const dotStudio={
@@ -2601,19 +2618,24 @@ function App(){
    return true;
   },
   current:()=>{const studio=window.__gmStudio;if(viewRef.current!=="studio"||!studio?.acik)return null;
-   return {id:studio.dotSession,title:studio.baslik||"Açık çalışma",kind:studio.tur||"app",mode:studio.mod||"hizli",hasDocument:!!studio.acikUygulama,busy:!!studio.calisiyor,model:studio.model||null,provider:studio.provider||"gitmapp"};},
+   return {id:studio.dotSession,appId:studio.appId||null,title:studio.baslik||"Açık çalışma",kind:studio.tur||"app",mode:studio.mod||"hizli",hasDocument:!!studio.acikUygulama,busy:!!studio.calisiyor,model:studio.model||null,provider:studio.provider||"gitmapp"};},
   describe:()=>{const studio=window.__gmStudio||{};const v=viewRef.current||"ana";const errEl=document.querySelector("main [role='alert'], main .err, .st-err");const visibleErr=errEl?.textContent?.trim()?.slice(0,260)||"";
-   return {view:v,viewTitle:TITLES[v]||"Yeni çalışma",studioOpen:v==="studio"&&!!studio.acik,id:v==="studio"&&studio.acik?studio.dotSession:null,title:v==="studio"&&studio.acik?(studio.baslik||"Yeni proje"):null,kind:studio.tur||"app",mode:studio.mod||"hizli",model:studio.model||null,provider:studio.provider||"gitmapp",repo:studio.proje?.kaynak||studio.repo||startEnv?.repo||"",branch:studio.proje?.dal||startEnv?.branch||"",outputTab:studio.outputTab||"",hasDocument:!!studio.acikUygulama,busy:!!studio.calisiyor,lastRun:studio.lastRun||null,lastError:visibleErr||studio.lastRun?.error||null};},
+   return {view:v,viewTitle:TITLES[v]||"Yeni çalışma",studioOpen:v==="studio"&&!!studio.acik,id:v==="studio"&&studio.acik?studio.dotSession:null,appId:v==="studio"&&studio.acik?(studio.appId||null):null,title:v==="studio"&&studio.acik?(studio.baslik||"Yeni proje"):null,kind:studio.tur||"app",mode:studio.mod||"hizli",model:studio.model||null,provider:studio.provider||"gitmapp",repo:studio.proje?.kaynak||studio.repo||startEnv?.repo||"",branch:studio.proje?.dal||startEnv?.branch||"",pr:studio.proje?.pr||null,ahead:studio.proje?.ahead||0,behind:studio.proje?.behind||0,outputTab:studio.outputTab||"",hasDocument:!!studio.acikUygulama,busy:!!studio.calisiyor,lastRun:studio.lastRun||null,lastError:visibleErr||studio.lastRun?.error||null};},
+  createBranch:(name,from)=>window.__gmStudio?.createBranch?.(name,from)||Promise.resolve(false),
+  switchBranch:name=>window.__gmStudio?.switchBranch?.(name)||Promise.resolve(false),
+  openPr:()=>window.__gmStudio?.openPr?.()||Promise.resolve(null),
   startNew:({prompt="",kind="app",template=""})=>{const clean=String(prompt||"").trim();if(!clean&&!template)return {error:"Proje fikri veya şablon seç."};
    const k=["app","site","game"].includes(kind)?kind:"app";
-   if(template){const q=String(template).toLowerCase();const tp=(typeof TEMPLATE_LIB!=="undefined"?TEMPLATE_LIB:[]).find(x=>x.id===template||x.id.toLowerCase()===q||x.name.toLowerCase().includes(q));if(tp){useTemplate(clean?{...tp,projectPrompt:clean}:tp);return {ok:true,status:"started",message:`“${tp.name}” şablonu Stüdyo’da açıldı.`}}}
+   if(template){const q=String(template).toLowerCase();const tp=(typeof TEMPLATE_LIB!=="undefined"?TEMPLATE_LIB:[]).find(x=>x.id===template||x.id.toLowerCase()===q||x.name.toLowerCase().includes(q));if(tp){setCp(false);useTemplate(clean?{...tp,projectPrompt:clean}:tp);return {ok:true,status:"started",message:`“${tp.name}” şablonu Stüdyo’da açıldı.`}}}
    if(!clean)return {error:"Proje fikri boş olamaz."};
+   setCp(false);
    const ok=startTemplate({prompt:clean,kind:k});
    return ok?{ok:true,status:"started",message:"İsteği Stüdyo’ya ilettim. İşlem adımlarını burada izleyebilirsin."}:{error:"Yeni proje oturumu açılamadı."};},
   // v6.103.0 — Başarısız iş false değil, gerçek hata ayrıntısıyla döner; açık oturum yoksa yeni proje başlatır
   run:(id,text,opts={})=>{const cur=dotStudio.current();
    if(id&&id!==cur?.id)return Promise.resolve({ok:false,status:"session_changed",message:"Açık proje değişti. Hedefi tekrar seç."});
    if(!cur)return Promise.resolve(dotStudio.startNew({prompt:text,kind:opts.kind||"app"}));
+   setCp(false);
    return cpStudio({t:"yap",metin:text},()=>true).then(result=>result||{ok:false,status:"failed",lastRun:window.__gmStudio?.lastRun||null});},
   retry:id=>dotStudio.current()?.id!==id?Promise.resolve({ok:false,status:"session_changed"}):
    (window.__gmStudio?.retryLast?.()||Promise.resolve(false)).then(result=>result||{ok:false,status:"failed",lastRun:window.__gmStudio?.lastRun||null}),
@@ -2696,9 +2718,9 @@ function App(){
   if(a.t==="sablon"){const tp=TEMPLATE_LIB.find(x=>x.id===a.id);if(!tp)throw new Error("Şablon bulunamadı");await useTemplate(tp,active);return wait(500)}
   if(a.t==="panel"&&a.ad==="beceriler")return ghostDo('.side .nav[data-v="$beceri"]',()=>setSkills("sector"));
   if(a.t==="panel"&&a.ad==="ara")return ghostDo('.side .nav[data-v="$ara"]',()=>setCmdk(true));
-  if(["tur","mod","tema","ayar","prompt","yap","dotBuild","kontrol","kaydet","yayinla","panel","yeni"].includes(a.t)){if(["yap","dotBuild","kontrol","kaydet","yayinla","panel","yeni"].includes(a.t))setCp(false);return cpStudio(a,active,billing)}
+  if(["tur","mod","tema","ayar","prompt","yap","dotBuild","kontrol","kaydet","yayinla","panel","yeni","studioHandoff"].includes(a.t)){if(["yap","dotBuild","kontrol","kaydet","yayinla","panel","yeni","prompt","studioHandoff"].includes(a.t))setCp(false);return cpStudio(a,active,billing)}
   throw new Error("Bu adımı tanımıyorum: "+a.t)};
- const cpCtx=()=>({akis:{bagli:!!auth.user?.akis,kayitliProje:viewRef.current==="studio"&&!!window.__gmStudio?.kayitli,projeAdi:viewRef.current==="studio"?window.__gmStudio?.baslik:null},seviye:levelHint([...(LS.get("cpLast",[])||[]),...((window.__gmStudio||{}).sonIstekler||[])].slice(-12)),hesaplar:auth.user?{github:auth.user.github?"@"+auth.user.github:false,google:!!auth.user.google,hostinger:!!auth.user.hostinger}:null,baglantilar:{acik:Object.entries(connState(auth.user)).filter(([,v])=>v&&v.on).map(([k])=>k),katalog:CONN.filter(c=>!c.soon).map(c=>c.id+(c.f.length?"("+c.f.map(x=>x[0]).join(",")+")":"")+": "+c.n)},sayfa:viewRef.current,sayfaAdi:TITLES[viewRef.current]||"Ana sayfa",girisYapti:!!auth.user,kredi:auth.user?(auth.user.credits??0):null,projeSayisi:myApps.length,studyo:viewRef.current==="studio"?(window.__gmStudio||{}):{acik:false},katalog:{sayfalar:CP_VIEWS,temalar:THEMES.map(t=>t.id+": "+t.name+" ("+t.tag+")"),sablonlar:TEMPLATE_LIB.map(t=>t.id+": "+t.name+" — "+t.sector),turler:"app|site|game",modlar:"hizli|planli|ajan"}});
+ const cpCtx=()=>({akis:{bagli:!!auth.user?.akis,kayitliProje:viewRef.current==="studio"&&!!window.__gmStudio?.kayitli,projeAdi:viewRef.current==="studio"?window.__gmStudio?.baslik:null},seviye:levelHint([...(LS.get("cpLast",[])||[]),...((window.__gmStudio||{}).sonIstekler||[])].slice(-12)),hesaplar:auth.user?{github:auth.user.github?"@"+auth.user.github:false,google:!!auth.user.google,hostinger:!!auth.user.hostinger}:null,baglantilar:{acik:Object.entries(connState(auth.user)).filter(([,v])=>v&&v.on).map(([k])=>k),katalog:CONN.filter(c=>!c.soon).map(c=>c.id+(c.f.length?"("+c.f.map(x=>x[0]).join(",")+")":"")+": "+c.n)},sayfa:viewRef.current,sayfaAdi:TITLES[viewRef.current]||"Ana sayfa",girisYapti:!!auth.user,kredi:auth.user?(auth.user.credits??0):null,projeSayisi:myApps.length,studyo:viewRef.current==="studio"?(window.__gmStudio||{}):{acik:false},katalog:{sayfalar:CP_VIEWS,temalar:THEMES.map(t=>t.id+": "+t.name+" ("+t.tag+")"),sablonlar:TEMPLATE_LIB.map(t=>t.id+": "+t.name+" — "+t.sector),turler:"Uygulama, Web sitesi, Oyun",modlar:"Hızlı, Planlı, Ajan"}});
  // Sihirli imleç: bulunduğun ekrana ve kullanım sıklığına göre kısayollar
  const orbItems=()=>{
   const nav=(k,l,ic,hint)=>({id:"v:"+k,label:l,icon:ic,hint,sel:'.side .nav[data-v="'+k+'"]',run:()=>navGo(k)});
