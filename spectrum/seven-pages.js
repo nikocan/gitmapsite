@@ -1397,7 +1397,14 @@ function useModels(apiOn,userId){
    if(generation.current!==id)return;
    const data=window.GitmappOpenAIWorkspace.catalog(j);
    PLATFORM_MODELS=data;setEntry({userId,data});
-  }).catch(()=>{if(generation.current===id)setEntry({userId,data:{platform:[],antigravityModels:[],byok:[],catalogFailed:true,error:"Model listesi alınamadı."}})});
+  }).catch(()=>{
+   if(generation.current!==id)return;
+   setEntry(prev=>{
+    const last=prev?.userId===userId?prev.data:null;
+    return {userId,data:{platform:[],antigravityModels:[],byok:last?.byok||[],catalogFailed:true,
+     error:last?.error||"Gitmapp sunucusundan model listesi alınamadı. Bağlantını kontrol edip yeniden dene."}};
+   });
+  });
  };
  useEffect(()=>{load();addEventListener("gm:models",load);return()=>{generation.current++;removeEventListener("gm:models",load)}},[apiOn,userId]);
  return {data:entry?.userId===userId?entry?.data:null,reload:load};
@@ -1424,6 +1431,7 @@ function ModelBrowser({models,auth,choice,onChoose,platformOnly=false}){
  const accounts=(data?.byok||[]).filter(x=>x.provider==="openai"&&x.connected&&!platformOnly);
  const [provider,setProvider]=useState(()=>accounts.some(x=>x.provider===choice.provider)?choice.provider:"gitmapp");
  const [personal,setPersonal]=useState(null);
+ const [refresh,setRefresh]=useState(0);
  const platform=provider==="gitmapp";
  useEffect(()=>{
   if(platform)return;
@@ -1433,7 +1441,7 @@ function ModelBrowser({models,auth,choice,onChoose,platformOnly=false}){
    if(active)setPersonal({provider,models:(j.models||[]).filter(window.GitmappOpenAIWorkspace.isTextModel)});
   }).catch(()=>{if(active)setPersonal({provider,models:[]})});
   return ()=>{active=false};
- },[provider]);
+ },[provider,refresh]);
  const list=platform?data?.platform:personal?.provider===provider?personal.models:null;
  const row=(id,title,detail)=>{
   const selected=choice.provider===provider&&(id?choice.model===id:choice.autoModel);
@@ -1448,7 +1456,7 @@ function ModelBrowser({models,auth,choice,onChoose,platformOnly=false}){
   </select></label>`}
   ${choice.reason&&html`<p role="status">${choice.reason}</p>`}
   ${!list?html`<p role="status">Modeller yükleniyor…</p>`:!list.length?html`<p role="alert">${platform?data.error||"Kullanılabilir GPT modeli yok.":"OpenAI hesabındaki modeller alınamadı."}</p>
-   <button type="button" onClick=${()=>{setProvider("gitmapp");models.reload()}}>Listeyi yenile</button>`:html`
+   <button type="button" onClick=${()=>platform?models.reload():setRefresh(n=>n+1)}>Listeyi yenile</button>`:html`
    ${window.GitmappOpenAIWorkspace.modes(list,provider).map(mode=>row(mode.id,mode.label,mode.description))}
    ${list.map(m=>row(m.id,compactModelName(m.id),platform?"Üretim · "+m.credits+" kredi":modelAccountName(provider,data)))}
    ${platform&&auth.user&&html`<button type="button" class="gpt-wallet" onClick=${()=>dispatchEvent(new Event("gm:buy"))}>${auth.user.credits??0} kredi · Kredi yükle</button>`}`}
