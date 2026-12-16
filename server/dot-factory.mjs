@@ -241,6 +241,152 @@ export function parseTryKurus(text) {
   return whole * 100 + frac;
 }
 
+const APP_CREATE_BLOCK = /web\s*sayfas|sayfas[ıi]\s*(?:yap|kur|oluştur|olustur|hazırla|tasarla)|landing\s*page|\bsite\s*(?:yap|hazırla|tasarla)|\b(?:sorun|problem|çözüm|cozum)\b|\d[\d.,]*\s*(?:tl|₺|lira|try)\b|\b(?:fırsat|gider|gelir|tahsilat|kayıt|kayit)[ıi]?\s*(?:ekle|kaydet)/i;
+
+export function inferModuleSpec(text) {
+  const s = String(text || "").trim();
+  const low = s.toLocaleLowerCase("tr");
+  const rawClean = clip(
+    s
+      .replace(/^(?:lütfen\s+|lutfen\s+)?(?:bana\s+)?(?:yeni\s+)?(?:bir\s+)?/i, "")
+      .replace(/\b(?:uygulaması|uygulamasi|uygulama|modülü|modulu|modül|modul|ekranı|ekrani|sistemi|aracı|araci|yöneticisi|yoneticisi|paneli|kur|oluştur|olustur|yap|ekle|üret|yaz|hazırla|hazirla|tasarla)\b/gi, "")
+      .replace(/\s+/g, " ")
+      .trim(),
+    60
+  );
+  const titleFrom = (fallback) => {
+    if (!rawClean || rawClean.length < 2) return fallback;
+    return rawClean
+      .split(/\s+/)
+      .map((w) => (/^(crm|erp|kpi|ai)$/i.test(w) ? w.toUpperCase() : w.charAt(0).toLocaleUpperCase("tr") + w.slice(1)))
+      .join(" ");
+  };
+
+  if (/crm|müşteri|musteri|satış|satis|fırsat|firsat/i.test(low)) {
+    return {
+      title: titleFrom("CRM Müşteri & Fırsatlar"),
+      kind: "crm",
+      icon: "users",
+      color: "#0ea5e9",
+      fields: [
+        { key: "yetkili", label: "Yetkili", type: "text" },
+        { key: "telefon", label: "Telefon", type: "text" },
+        { key: "asama", label: "Aşama", type: "status", options: ["Yeni", "Görüşme", "Teklif", "Kazanıldı"] },
+        { key: "tutar", label: "Tutar (₺)", type: "currency" },
+        { key: "not", label: "Not", type: "text" },
+      ],
+      kpis: [
+        { label: "Aktif Fırsat", op: "open" },
+        { label: "Toplam Tutar", op: "sum" },
+        { label: "Müşteri", op: "count" },
+      ],
+    };
+  }
+  if (/stok|envanter|depo|sipariş|siparis|ürün|urun/i.test(low) && !/finans|nakit|gider|gelir|fatura|tahsilat|bütçe|butce|kasa/i.test(low)) {
+    return {
+      title: titleFrom("Stok & Envanter"),
+      kind: "erp",
+      icon: "box",
+      color: "#10b981",
+      fields: [
+        { key: "adet", label: "Adet", type: "number" },
+        { key: "depo", label: "Depo", type: "text" },
+        { key: "kritik_esik", label: "Kritik Eşik", type: "number" },
+        { key: "durum", label: "Durum", type: "status", options: ["Yeterli", "Kritik", "Siparişte"] },
+      ],
+      kpis: [
+        { label: "Aktif Kalem", op: "open" },
+        { label: "Toplam Kayıt", op: "count" },
+      ],
+    };
+  }
+  if (/erp|finans|nakit|gider|gelir|fatura|tahsilat|bütçe|butce|kasa|harcama/i.test(low)) {
+    return {
+      title: titleFrom("ERP Finans & Kasa"),
+      kind: "erp",
+      icon: "chart",
+      color: "#7c3aed",
+      fields: [
+        { key: "tur", label: "Tür", type: "status", options: ["Gelir", "Gider", "Tahsilat"] },
+        { key: "kategori", label: "Kategori", type: "text" },
+        { key: "tutar", label: "Tutar (₺)", type: "currency" },
+        { key: "vade", label: "Vade", type: "date" },
+      ],
+      kpis: [
+        { label: "Açık İşlem", op: "open" },
+        { label: "Toplam Hacim", op: "sum" },
+      ],
+    };
+  }
+  if (/randevu|takvim|seans|toplantı|toplanti/i.test(low)) {
+    return {
+      title: titleFrom("Randevu & Takvim"),
+      kind: "calendar",
+      icon: "calendar",
+      color: "#f43f5e",
+      fields: [
+        { key: "kisi", label: "Kişi", type: "text" },
+        { key: "tarih", label: "Tarih", type: "date" },
+        { key: "saat", label: "Saat", type: "text" },
+        { key: "durum", label: "Durum", type: "status", options: ["Planlandı", "Onaylandı", "Tamamlandı"] },
+      ],
+      kpis: [
+        { label: "Yaklaşan", op: "open" },
+        { label: "Toplam", op: "count" },
+      ],
+    };
+  }
+  if (/görev|gorev|yapılacak|yapilacak|not|proje/i.test(low)) {
+    return {
+      title: titleFrom("Görev & Takip"),
+      kind: "task",
+      icon: "check",
+      color: "#f59e0b",
+      fields: [
+        { key: "sorumlu", label: "Sorumlu", type: "text" },
+        { key: "termin", label: "Termin", type: "date" },
+        { key: "oncelik", label: "Öncelik", type: "status", options: ["Yüksek", "Normal", "Düşük"] },
+      ],
+      kpis: [
+        { label: "Açık Görev", op: "open" },
+        { label: "Toplam", op: "count" },
+      ],
+    };
+  }
+  if (/mail|posta/i.test(low)) {
+    return {
+      title: titleFrom("E-Posta Takip"),
+      kind: "mail",
+      icon: "mail",
+      color: "#0ea5e9",
+      fields: [
+        { key: "gonderen", label: "Gönderen", type: "text" },
+        { key: "oncelik", label: "Öncelik", type: "status", options: ["Acil", "Normal", "Bilgi"] },
+        { key: "aksiyon", label: "Sonraki Adım", type: "text" },
+      ],
+      kpis: [
+        { label: "Toplam Özet", op: "count" },
+        { label: "Açık Aksiyon", op: "open" },
+      ],
+    };
+  }
+  return {
+    title: titleFrom("Özel Takip Uygulaması"),
+    kind: "custom",
+    icon: "grid",
+    color: "#2563eb",
+    fields: [
+      { key: "detay", label: "Detay", type: "text" },
+      { key: "durum", label: "Durum", type: "status", options: ["Açık", "İşlemde", "Tamamlandı"] },
+      { key: "tarih", label: "Tarih", type: "date" },
+    ],
+    kpis: [
+      { label: "Toplam Kayıt", op: "count" },
+      { label: "Açık", op: "open" },
+    ],
+  };
+}
+
 export function detectDotIntent(text) {
   const t = String(text || "").toLocaleLowerCase("tr");
   // Riskli eylemler: asla otonom yürütülmez → onay kartı
@@ -254,7 +400,11 @@ export function detectDotIntent(text) {
   if (/(mobil\s*arayüz|telefon\s*arayüz|arayüz[üu]?\s*(değiştir|geliştir|güncelle|çevir|yap|seç)|gündüz\s*sade|komuta\s*kart|saha\s*hızlı|vitrin\s*arayüz|(?:ana\s*ekrana\s+|ekrana\s+)?.+\s*(?:düğmesi|dugmesi|butonu|kısayolu|kisayolu|aksiyonu)\s*(?:ekle|koy)|(?:karanlık|koyu|aydınlık|açık|gündüz)\s*temaya\s*geç)/i.test(t)) {
     return { type: "evolve_ui" };
   }
-  if (/(modül[üu]?\s*(kur|oluştur|olustur|yap|ekle|üret|yaz)|modul[u]?\s*(kur|olustur|yap|ekle)|takip\s*(ekranı|sistemi)\s*(kur|oluştur))/i.test(t)) {
+  if (!APP_CREATE_BLOCK.test(t) && (
+    /(modül[üu]?|modul[üu]?|uygulama(?:s[ıi])?|takip\s*(?:ekran[ıi]|sistemi|arac[ıi])|yöneticisi|yoneticisi|arac[ıi])\s*(?:kur|oluştur|olustur|yap|ekle|üret|yaz|hazırla|hazirla)/i.test(t) ||
+    /(?:bana\s+(?:bir\s+)?|yeni\s+(?:bir\s+)?)(?:crm|erp|stok|envanter|randevu|takvim|görev|gorev|harcama|bütçe|butce|kasa|finans|müşteri\s*takip|sipariş\s*takip|satış\s*takip)\s*(?:uygulamas[ıi]|modül[üu]|arac[ıi]|sistemi|paneli|ekran[ıi])?\s*(?:kur|oluştur|olustur|yap|üret|hazırla|hazirla)/i.test(t) ||
+    /^\s*(?:crm|erp|stok|randevu|görev|gorev|harcama|bütçe|butce)\s+(?:kur|oluştur|olustur|yap|hazırla|hazirla)\b/i.test(t)
+  )) {
     return { type: "create_module" };
   }
   if (/(mail|e-?posta).*(oku|özet|ozet|getir|listele|kontrol)/i.test(t)) {
@@ -382,6 +532,11 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
   addColumns("dot_factory_turns", {
     a2ui_json: "TEXT NOT NULL DEFAULT 'null'"
   });
+  addColumns("dot_modules", {
+    icon: "TEXT NOT NULL DEFAULT ''",
+    color: "TEXT NOT NULL DEFAULT ''",
+    archived: "INTEGER NOT NULL DEFAULT 0"
+  });
 
   function audit(ownerId, agentId, kind, summary) {
     q("INSERT INTO dot_factory_audit(owner_id, agent_id, kind, summary) VALUES(?,?,?,?)")
@@ -422,6 +577,7 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
     });
     return {
       id: m.id, agentId: m.agent_id, slug: m.slug, title: m.title, kind: m.kind,
+      icon: m.icon || "", color: m.color || "",
       description: m.description, version: m.version, fields, kpis: computedKpis,
       recordCount: records.length, openCount, sumKurus,
       records: records.map((r) => ({
@@ -433,9 +589,9 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
   }
 
   function agentView(a, includeDetails = false) {
-    const mods = q("SELECT * FROM dot_modules WHERE agent_id=? ORDER BY created ASC").all(a.id);
+    const mods = q("SELECT * FROM dot_modules WHERE agent_id=? AND COALESCE(archived,0)=0 ORDER BY created ASC").all(a.id);
     const modViews = includeDetails ? mods.map(moduleView) : mods.map((m) => ({
-      id: m.id, slug: m.slug, title: m.title, kind: m.kind, version: m.version,
+      id: m.id, slug: m.slug, title: m.title, kind: m.kind, icon: m.icon || "", color: m.color || "", version: m.version,
       recordCount: q("SELECT COUNT(*) n FROM dot_records WHERE module_id=? AND archived=0").get(m.id).n,
     }));
     const pendingApprovals = q("SELECT * FROM dot_factory_approvals WHERE agent_id=? AND status='pending' ORDER BY created DESC").all(a.id)
@@ -464,10 +620,12 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
     };
   }
 
-  function createModuleInternal(ownerId, agentId, { title, kind = "custom", description = "", fields = [], kpis = [] }) {
+  function createModuleInternal(ownerId, agentId, { title, kind = "custom", description = "", icon = "", color = "", fields = [], kpis = [] }) {
     const cleanTitle = clip(title, 90) || "Yeni Modül";
     const id = "DM" + rid(8).toUpperCase();
     const slug = slugify(cleanTitle);
+    const safeIcon = String(icon || "").replace(/[^a-z0-9-]/gi, "").slice(0, 24);
+    const safeColor = /^#[0-9a-f]{3,6}$/i.test(String(color || "").trim()) ? String(color).trim() : "";
     const safeFields = (Array.isArray(fields) ? fields : []).slice(0, 16).map((f, i) => ({
       key: slugify(f?.key || f?.label || `alan_${i + 1}`).replace(/-/g, "_"),
       label: clip(f?.label || f?.key || `Alan ${i + 1}`, 50),
@@ -476,9 +634,9 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
     }));
     const safeKpis = (Array.isArray(kpis) && kpis.length ? kpis : [{ label: "Toplam Kayıt", op: "count" }, { label: "Açık İşlem", op: "open" }])
       .slice(0, 4).map((k) => ({ label: clip(k?.label || "Ölçüm", 40), op: ["count", "open", "sum"].includes(k?.op) ? k.op : "count" }));
-    q(`INSERT INTO dot_modules(id, owner_id, agent_id, slug, title, kind, description, schema_json, kpis_json, version, created, updated)
-       VALUES(?,?,?,?,?,?,?,?,?,1,?,?)`)
-      .run(id, ownerId, agentId, slug, cleanTitle, clip(kind, 20) || "custom", clip(description, 240), JSON.stringify(safeFields), JSON.stringify(safeKpis), nowSql(), nowSql());
+    q(`INSERT INTO dot_modules(id, owner_id, agent_id, slug, title, kind, icon, color, description, schema_json, kpis_json, version, created, updated)
+       VALUES(?,?,?,?,?,?,?,?,?,?,?,1,?,?)`)
+      .run(id, ownerId, agentId, slug, cleanTitle, clip(kind, 20) || "custom", safeIcon, safeColor, clip(description, 240), JSON.stringify(safeFields), JSON.stringify(safeKpis), nowSql(), nowSql());
     return q("SELECT * FROM dot_modules WHERE id=?").get(id);
   }
 
@@ -687,7 +845,7 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
   route("GET", "/api/dot-factory/agents/:id/suggestions", ({ user, params }) => {
     const a = ownAgent(user, params.id);
     const connectors = cleanConnectors(jparse(a.connectors_json, {}));
-    const mods = q("SELECT * FROM dot_modules WHERE agent_id=? ORDER BY created ASC").all(a.id).map(moduleView);
+    const mods = q("SELECT * FROM dot_modules WHERE agent_id=? AND COALESCE(archived,0)=0 ORDER BY created ASC").all(a.id).map(moduleView);
     const pendingCount = q("SELECT COUNT(*) n FROM dot_factory_approvals WHERE agent_id=? AND status='pending'").get(a.id).n;
     const totalRecords = mods.reduce((s, m) => s + m.recordCount, 0);
     const totalOpen = mods.reduce((s, m) => s + m.openCount, 0);
@@ -760,10 +918,11 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
       .run(user.id, a.id, "user", channel, text, "null", "null");
 
     const intent = detectDotIntent(text);
-    const mods = q("SELECT * FROM dot_modules WHERE agent_id=? ORDER BY created ASC").all(a.id);
+    const mods = q("SELECT * FROM dot_modules WHERE agent_id=? AND COALESCE(archived,0)=0 ORDER BY created ASC").all(a.id);
     let reply = "";
     let surface = null;
     let a2ui = null;
+    let createdModuleId = "";
 
     if (intent.type === "guard_approval") {
       const aid = "AP" + rid(8).toUpperCase();
@@ -788,28 +947,25 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
       });
     } else if (intent.type === "create_module") {
       need(perms.create_modules, 403, "Bu Dot için yeni modül kurma yetkisi kapalı. Güvenlik kalkanından açabilirsiniz.");
-      const cleaned = text.replace(/^(bana\s+)?(yeni\s+bir\s+)?/i, "").replace(/\b(modülü|modulu|modül|modul|ekranı|sistemi|kur|oluştur|olustur|yap|ekle|üret|yaz)\b/gi, "").trim();
-      const title = clip(cleaned, 70) || "Özel Takip Modülü";
-      const kind = /crm|müşteri|satış/i.test(text) ? "crm" : /erp|stok|finans|gider|gelir|fatura/i.test(text) ? "erp" : /mail|posta/i.test(text) ? "mail" : "custom";
+      const spec = inferModuleSpec(text);
       const createdMod = createModuleInternal(user.id, a.id, {
-        title: title.charAt(0).toUpperCase() + title.slice(1),
-        kind,
+        title: spec.title,
+        kind: spec.kind,
+        icon: spec.icon,
+        color: spec.color,
         description: `Konuşma ile otomatik kuruldu: ${text.slice(0, 140)}`,
-        fields: [
-          { key: "detay", label: "Detay", type: "text" },
-          { key: "durum", label: "Durum", type: "status", options: ["Açık", "İşlemde", "Tamamlandı"] },
-          ...(kind === "erp" || kind === "crm" ? [{ key: "tutar", label: "Tutar (₺)", type: "currency" }] : []),
-        ],
-        kpis: [{ label: "Toplam Kayıt", op: "count" }, { label: "Açık", op: "open" }, ...(kind === "erp" || kind === "crm" ? [{ label: "Toplam Tutar", op: "sum" }] : [])],
+        fields: spec.fields,
+        kpis: spec.kpis,
       });
+      createdModuleId = createdMod.id;
       q("UPDATE dot_agents SET version=version+1, updated=? WHERE id=?").run(nowSql(), a.id);
-      audit(user.id, a.id, "module_created", `Yeni modül kuruldu: ${createdMod.title} (${kind})`);
+      audit(user.id, a.id, "module_created", `Yeni modül kuruldu: ${createdMod.title} (${spec.kind})`);
       const mv = moduleView(createdMod);
-      reply = `Arka planda “${mv.title}” modülünü veritabanı şeması ve KPI ölçümleriyle kurdum. Tasarım yapmadan hemen ekrana getirdim; konuşarak ilk kaydı ekleyebilirsin.`;
+      reply = `Arka planda “${mv.title}” uygulamasını veritabanı şeması ve KPI ölçümleriyle kurdum. Ana ekranına ikonu ekledim; açıp hemen ilk kaydını girebilirsin.`;
       surface = { kind: "module", moduleId: mv.id, title: mv.title, version: mv.version, kpis: mv.kpis, fields: mv.fields, records: mv.records };
       a2ui = normalizeA2UISurface({
         type: "module",
-        badge: `Yeni Modül · v${mv.version}`,
+        badge: `Yeni Uygulama · v${mv.version}`,
         title: mv.title,
         subtitle: reply,
         kpis: mv.kpis,
@@ -818,7 +974,7 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
       });
     } else if (intent.type === "evolve_module") {
       need(perms.evolve_schema, 403, "Bu Dot için modül geliştirme yetkisi kapalı.");
-      const target = mods[0] || createModuleInternal(user.id, a.id, { title: `${a.name} Modülü`, kind: "custom", fields: [] });
+      const target = (body?.moduleId && mods.find((m) => m.id === body.moduleId)) || mods[0] || createModuleInternal(user.id, a.id, { title: `${a.name} Modülü`, kind: "custom", fields: [] });
       const curFields = jparse(target.schema_json, []);
       const rawField = text.replace(/.*?(modülüne|modulune|ekle|büyüt|geliştir)/i, "").replace(/\b(alanı|alani|alan|kolonu|sütunu|ekleyerek|modülü|geliştir|büyüt)\b/gi, "").trim();
       const label = clip(rawField, 42) || `Yeni Ölçüm ${curFields.length + 1}`;
@@ -1110,7 +1266,14 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
       .run(user.id, a.id, "dot", channel, reply, JSON.stringify(surface), JSON.stringify(a2ui));
     q("UPDATE dot_agents SET updated=? WHERE id=?").run(nowSql(), a.id);
 
-    return { reply, intent: intent.type, surface, a2ui, agent: agentView(q("SELECT * FROM dot_agents WHERE id=?").get(a.id), true) };
+    return {
+      reply,
+      intent: intent.type,
+      surface,
+      a2ui,
+      ...(createdModuleId ? { createdModuleId } : {}),
+      agent: agentView(q("SELECT * FROM dot_agents WHERE id=?").get(a.id), true),
+    };
   }
 
   route("POST", "/api/dot-factory/agents/:id/speak", ({ user, params, body }) => speakForAgent({ user, agentId: params.id, body }));

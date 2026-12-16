@@ -333,3 +333,200 @@ test("personal-agent-mobile-app: bağımsız Oti uygulaması, imzalı APK/iOS pa
 
   db.close();
 });
+
+test("personal-agent-mobile-app SpringBoard: mini uygulama CRUD, düzen kaydetme, iOS derin bağlantı ve yetki izolasyonu", async () => {
+  const db = new DatabaseSync(":memory:");
+  db.exec(`
+    CREATE TABLE users(id TEXT PRIMARY KEY, email TEXT, name TEXT);
+    CREATE TABLE server_settings(k TEXT PRIMARY KEY, v TEXT);
+    CREATE TABLE dot_agents(
+      id TEXT PRIMARY KEY, owner_id TEXT, name TEXT, role_title TEXT, persona TEXT,
+      category TEXT, icon TEXT, accent TEXT, voice_style TEXT, atmosphere TEXT,
+      avatar_url TEXT, style_preset TEXT, connectors_json TEXT, onboarding_done INT,
+      proactive_on INT, mobile_ui_json TEXT, permissions_json TEXT, cloud_active INT,
+      hub_agent_id TEXT, last_heartbeat TEXT, active INT, version INT, created TEXT, updated TEXT
+    );
+    CREATE TABLE dot_modules(
+      id TEXT PRIMARY KEY, owner_id TEXT, agent_id TEXT, slug TEXT, title TEXT,
+      kind TEXT, icon TEXT, color TEXT, description TEXT, schema_json TEXT,
+      kpis_json TEXT, version INT, archived INT DEFAULT 0, created TEXT, updated TEXT
+    );
+    CREATE TABLE dot_records(
+      id TEXT PRIMARY KEY, owner_id TEXT, module_id TEXT, agent_id TEXT,
+      title TEXT, status TEXT, amount_kurus INT, data_json TEXT, source TEXT,
+      archived INT DEFAULT 0, created TEXT, updated TEXT
+    );
+    CREATE TABLE dot_factory_approvals(id TEXT PRIMARY KEY, owner_id TEXT, agent_id TEXT, kind TEXT, summary TEXT, payload_json TEXT, status TEXT, decided_at TEXT, created TEXT DEFAULT (datetime('now')));
+    CREATE TABLE dot_factory_turns(id INTEGER PRIMARY KEY AUTOINCREMENT, owner_id TEXT, agent_id TEXT, role TEXT, channel TEXT, text TEXT, surface_json TEXT, a2ui_json TEXT, created TEXT DEFAULT (datetime('now')));
+    CREATE TABLE dot_factory_audit(id INTEGER PRIMARY KEY AUTOINCREMENT, owner_id TEXT, agent_id TEXT, kind TEXT, summary TEXT, created TEXT DEFAULT (datetime('now')));
+  `);
+
+  db.prepare("INSERT INTO users VALUES('U1','u1@gitmapp.test','Kaan')").run();
+  db.prepare("INSERT INTO users VALUES('U2','u2@gitmapp.test','Diğer')").run();
+  db.prepare(`INSERT INTO dot_agents(
+    id, owner_id, name, role_title, persona, category, icon, accent, voice_style, atmosphere,
+    connectors_json, mobile_ui_json, permissions_json, cloud_active, active, version, created, updated
+  ) VALUES('DA_SB1','U1','Atlas OS','Kişisel Agent OS','Yardımcı','ozel','sparkles','#2563eb','samimi','aurora','{}',?,?,1,1,1,datetime('now'),datetime('now'))`).run(
+    JSON.stringify({ templateId: "orb-ses", surfaceTheme: "dark" }),
+    JSON.stringify({ read_records: true, write_records: true, create_modules: true })
+  );
+
+  const routes = new Map();
+  const kit = registerPersonalAgentMobileApp({
+    db,
+    route: (m, p, fn) => routes.set(`${m} ${p}`, fn),
+    need: (cond, code, msg) => { if (!cond) throw Object.assign(new Error(msg), { code, status: code }); },
+    rid: (n = 8) => randomBytes(n).toString("hex").slice(0, n),
+    secret: "springboard-test-secret-123",
+    encKey: (s) => "e:" + s,
+    decKey: (s) => (String(s).startsWith("e:") ? String(s).slice(2) : String(s)),
+    siteUrl: "https://gitmapp.com",
+    apiBase: "https://api.gitmapp.com",
+    speakForAgent: async ({ body }) => ({ reply: "CRM kuruldu.", intent: "create_module", createdModuleId: "DM_MOCK", moduleId: body?.moduleId || "" }),
+  });
+
+  const agentRow = db.prepare("SELECT * FROM dot_agents WHERE id='DA_SB1'").get();
+  const urls = kit.buildPackageUrls(agentRow);
+  const sigTok = urls.tok;
+
+  // 1) POST /modules CRM uygulaması kurar; home.modules & home.springboard güncellenir
+  const createdMod = await routes.get("POST /api/dot-factory/mobile/:id/modules")({
+    req: { headers: {} }, user: { id: "U1" }, params: { id: "DA_SB1" },
+    url: new URL("https://api.gitmapp.com/api/dot-factory/mobile/DA_SB1/modules"),
+    body: { title: "Anadolu CRM" },
+  });
+  assert.equal(createdMod.ok, true);
+  assert.equal(createdMod.module.kind, "crm");
+  assert.equal(createdMod.module.icon, "users");
+  assert.ok(createdMod.home.springboard.order.includes("mod:" + createdMod.module.id));
+  assert.ok(createdMod.home.iosShortcutBase.includes("ios.mobileconfig"));
+
+  const mid = createdMod.module.id;
+  const slug = createdMod.module.slug;
+
+  // 2) Render HTML SpringBoard öğelerini + embedded JS sözdizimini + ?app= önyüklemesini doğrular
+  const resHtml = makeRes();
+  await routes.get("GET /api/dot-factory/agents/:id/app")({
+    req: { headers: {} }, res: resHtml, user: null, params: { id: "DA_SB1" },
+    url: new URL(urls.standaloneAppUrl + "&app=" + encodeURIComponent(slug)),
+  });
+  assert.equal(resHtml.state.status, 200);
+  const html = resHtml.state.body.toString("utf8");
+  for (const idAttr of ['id="osSpringboard"', 'id="osPages"', 'id="osDots"', 'id="osDock"', 'id="osStage"', 'id="osModPane"', 'id="osModal"', 'id="osSpotInput"']) {
+    assert.ok(html.includes(idAttr), `${idAttr} HTML çıktısında olmalı`);
+  }
+  assert.ok(html.includes(`"initialApp":"${slug}"`));
+  for (const [i, match] of [...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].entries()) {
+    new vm.Script(match[1], { filename: "sb-inline-" + i });
+  }
+
+  // 3) .mobileconfig ?app=<slug> derin bağlantısı doğru WebClip URL ve dosya adı üretir
+  const resClip = makeRes();
+  routes.get("GET /api/dot-factory/agents/:id/download/ios.mobileconfig")({
+    req: { headers: {} }, res: resClip, user: { id: "U1" }, params: { id: "DA_SB1" },
+    url: new URL(urls.packages.ios.downloadUrl + "&app=" + encodeURIComponent(slug)),
+  });
+  const clipXml = resClip.state.body.toString("utf8");
+  assert.ok(clipXml.includes("com.apple.webClip.managed"));
+  assert.ok(clipXml.includes(`app=${slug}`));
+  assert.ok(resClip.state.headers["content-disposition"].includes(`-${slug}-ios.mobileconfig`));
+
+  // 4) PATCH /modules/:mid ad, ikon ve renk günceller
+  const updMod = await routes.get("PATCH /api/dot-factory/mobile/:id/modules/:mid")({
+    req: { headers: {} }, user: { id: "U1" }, params: { id: "DA_SB1", mid },
+    url: new URL("https://api.gitmapp.com/"),
+    body: { title: "VIP Müşteri CRM", icon: "chart", color: "#10b981" },
+  });
+  assert.equal(updMod.home.modules[0].title, "VIP Müşteri CRM");
+  assert.equal(updMod.home.modules[0].icon, "chart");
+  assert.equal(updMod.home.modules[0].color, "#10b981");
+
+  // 5) POST /modules/:mid/records ve PATCH /records/:rid CRUD akışı + KPI hesaplaması
+  const addRec = await routes.get("POST /api/dot-factory/mobile/:id/modules/:mid/records")({
+    req: { headers: {} }, user: { id: "U1" }, params: { id: "DA_SB1", mid },
+    url: new URL("https://api.gitmapp.com/"),
+    body: { title: "Vega Medikal", status: "acik", amountTl: "12500", data: { musteri: "Vega Medikal" } },
+  });
+  assert.equal(addRec.ok, true);
+  assert.equal(addRec.record.amountKurus, 1250000);
+  const ridVal = addRec.record.id;
+
+  const updRec = await routes.get("PATCH /api/dot-factory/mobile/:id/records/:rid")({
+    req: { headers: {} }, user: { id: "U1" }, params: { id: "DA_SB1", rid: ridVal },
+    url: new URL("https://api.gitmapp.com/"),
+    body: { status: "tamamlandi", amountTl: "15000" },
+  });
+  assert.equal(updRec.home.modules[0].records[0].status, "tamamlandi");
+  assert.equal(updRec.home.modules[0].records[0].amountKurus, 1500000);
+
+  const archRec = await routes.get("PATCH /api/dot-factory/mobile/:id/records/:rid")({
+    req: { headers: {} }, user: { id: "U1" }, params: { id: "DA_SB1", rid: ridVal },
+    url: new URL("https://api.gitmapp.com/"),
+    body: { archived: true },
+  });
+  assert.equal(archRec.home.modules[0].records.length, 0);
+
+  // 6) PATCH /layout sıralama, dock ve sabit widget kaydeder
+  const layRes = await routes.get("PATCH /api/dot-factory/mobile/:id/layout")({
+    req: { headers: {} }, user: { id: "U1" }, params: { id: "DA_SB1" },
+    url: new URL("https://api.gitmapp.com/"),
+    body: {
+      order: ["mod:" + mid, "asistan", "posta", "akis"],
+      dock: ["asistan", "mod:" + mid, "posta"],
+      widgets: { showPulse: true, pinnedModuleId: mid },
+    },
+  });
+  assert.equal(layRes.ok, true);
+  assert.equal(layRes.springboard.order[0], "mod:" + mid);
+  assert.deepEqual(layRes.springboard.dock, ["asistan", "mod:" + mid, "posta"]);
+  assert.equal(layRes.springboard.widgets.pinnedModuleId, mid);
+
+  // 7) /speak moduleId ve intent bilgisini iletir
+  const speakRes = await routes.get("POST /api/dot-factory/mobile/:id/speak")({
+    req: { headers: {} }, user: null, params: { id: "DA_SB1" },
+    url: new URL(`https://api.gitmapp.com/api/dot-factory/mobile/DA_SB1/speak?t=${encodeURIComponent(sigTok)}`),
+    body: { message: "Bu CRM için sütun ekle", moduleId: mid },
+  });
+  assert.equal(speakRes.createdModuleId, "DM_MOCK");
+  assert.equal(speakRes.intent, "create_module");
+
+  // 8) Yetki izolasyonu: başkasının kullanıcısı (403) ve izin kapalı asistan (403) reddedilir
+  await assert.rejects(() => routes.get("POST /api/dot-factory/mobile/:id/modules")({
+    req: { headers: {} }, user: { id: "U2" }, params: { id: "DA_SB1" },
+    url: new URL("https://api.gitmapp.com/"), body: { title: "İzinsiz" },
+  }), error => error.code === 403);
+
+  await assert.rejects(() => routes.get("PATCH /api/dot-factory/mobile/:id/layout")({
+    req: { headers: {} }, user: { id: "U2" }, params: { id: "DA_SB1" },
+    url: new URL("https://api.gitmapp.com/"), body: { dock: ["asistan"] },
+  }), error => error.code === 403);
+
+  db.prepare("UPDATE dot_agents SET permissions_json=? WHERE id='DA_SB1'").run(JSON.stringify({ write_records: false, create_modules: false }));
+  await assert.rejects(() => routes.get("POST /api/dot-factory/mobile/:id/modules")({
+    req: { headers: {} }, user: { id: "U1" }, params: { id: "DA_SB1" },
+    url: new URL("https://api.gitmapp.com/"), body: { title: "Yetkisiz Modül" },
+  }), error => error.code === 403);
+
+  await assert.rejects(() => routes.get("POST /api/dot-factory/mobile/:id/modules")({
+    req: { headers: {} }, user: null, params: { id: "DA_SB1" },
+    url: new URL("https://api.gitmapp.com/"), body: { title: "Kimliksiz" },
+  }), error => error.code === 401 || error.code === 403);
+
+  routes.get("POST /api/dot-factory/agents/:id/device-tokens/revoke")({
+    user: { id: "U1" }, params: { id: "DA_SB1" },
+  });
+  await assert.rejects(() => routes.get("PATCH /api/dot-factory/mobile/:id/layout")({
+    req: { headers: {} }, user: null, params: { id: "DA_SB1" },
+    url: new URL(`https://api.gitmapp.com/api/dot-factory/mobile/DA_SB1/layout?t=${encodeURIComponent(sigTok)}`),
+    body: { dock: ["asistan"] },
+  }), error => error.code === 403);
+
+  // 9) Modülü arşivleyince home.modules listesinden gizlenir
+  const archMod = await routes.get("PATCH /api/dot-factory/mobile/:id/modules/:mid")({
+    req: { headers: {} }, user: { id: "U1" }, params: { id: "DA_SB1", mid },
+    url: new URL("https://api.gitmapp.com/"), body: { archived: true },
+  });
+  assert.equal(archMod.home.modules.length, 0);
+
+  db.close();
+});

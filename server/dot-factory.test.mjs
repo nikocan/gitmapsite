@@ -15,6 +15,9 @@ test("tutar ayrıştırıcı ve niyet algılayıcı Türkçe komutları doğru s
   assert.equal(parseTryKurus("18.500 TL sunucu gideri ekle"), 1850000);
   assert.equal(parseTryKurus("2.450,50 ₺ tahsilat kaydet"), 245050);
   assert.equal(detectDotIntent("Bana müşteri tahsilat takip modülü kur").type, "create_module");
+  assert.equal(detectDotIntent("Bana bir CRM yap").type, "create_module");
+  assert.equal(detectDotIntent("Randevu uygulaması oluştur").type, "create_module");
+  assert.equal(detectDotIntent("Stok takip uygulaması yap").type, "create_module");
   assert.equal(detectDotIntent("CRM modülüne sektör alanı ekleyerek modülü geliştir").type, "evolve_module");
   assert.equal(detectDotIntent("Bugünkü mailleri özetle").type, "summarize_mail");
   assert.equal(detectDotIntent("Müşteri takibi ve stok gecikmesi sorunu yaşıyorum, çözüm üret").type, "solve_problem");
@@ -229,4 +232,34 @@ test("Dot Fabrikası uçtan uca: özel Dot üretimi, konuşarak ERP/CRM modül k
   assert.equal(uiSpeak.agent.mobileUi.templateId, "komuta-kart");
   assert.equal(uiSpeak.agent.mobileUi.density, "kompakt");
   assert.ok(uiSpeak.a2ui.actions.some((a) => a.kind === "open_view" && a.target === "telefon"));
+
+  // 15) v9.4.0: Doğal komutla CRM/Randevu oluşturma + moduleId hedefli öz-evrim
+  const crmSpeak = await req("POST", `dot-factory/agents/${packAgent.id}/speak`, {
+    message: "Bana bir CRM yap"
+  }, u1);
+  assert.equal(crmSpeak.status, 200);
+  assert.equal(crmSpeak.intent, "create_module");
+  assert.ok(crmSpeak.createdModuleId);
+  const crmMod = crmSpeak.agent.modules.find((m) => m.id === crmSpeak.createdModuleId);
+  assert.equal(crmMod.icon, "users");
+  assert.ok(crmMod.color);
+  assert.ok(Array.isArray(crmSpeak.surface.fields) && crmSpeak.surface.fields.some((f) => f.key === "yetkili") && crmSpeak.surface.fields.some((f) => f.key === "asama"));
+
+  const apptSpeak = await req("POST", `dot-factory/agents/${packAgent.id}/speak`, {
+    message: "Randevu uygulaması oluştur"
+  }, u1);
+  assert.equal(apptSpeak.status, 200);
+  assert.equal(apptSpeak.intent, "create_module");
+  assert.ok(apptSpeak.createdModuleId);
+  const apptMod = apptSpeak.agent.modules.find((m) => m.id === apptSpeak.createdModuleId);
+  assert.equal(apptMod.icon, "calendar");
+
+  const targetedEvo = await req("POST", `dot-factory/agents/${packAgent.id}/speak`, {
+    message: "Modülü geliştir: vergi dairesi alanı ekle",
+    moduleId: crmSpeak.createdModuleId,
+  }, u1);
+  assert.equal(targetedEvo.status, 200);
+  assert.equal(targetedEvo.intent, "evolve_module");
+  assert.equal(targetedEvo.surface.moduleId, crmSpeak.createdModuleId);
+  assert.ok(targetedEvo.surface.fields.some((f) => /vergi dairesi/i.test(f.label)));
 });

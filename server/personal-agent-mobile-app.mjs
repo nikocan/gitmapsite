@@ -3,6 +3,8 @@ import { createOpenAIRealtimeCall, openAIRealtimeSession } from "./openai-realti
 import { createDotVoiceQuota } from "./dot-voice-quota.mjs";
 const realtimeClientSource = readFileSync(new URL("../spectrum/openai-realtime.js", import.meta.url), "utf8");
 const assistantChatCss = readFileSync(new URL("../spectrum/assistant-chat.css", import.meta.url), "utf8");
+const springboardCss = readFileSync(new URL("../spectrum/agent-os/springboard.css", import.meta.url), "utf8");
+const springboardJs = readFileSync(new URL("../spectrum/agent-os/springboard.js", import.meta.url), "utf8");
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import {
   MOBILE_COLOR_PALETTES,
@@ -19,8 +21,32 @@ import {
   ensureApkSigningMaterial,
   generateAgentIconPng,
 } from "./mobile-packager.mjs";
+import { inferModuleSpec } from "./dot-factory.mjs";
 
 const clip = (v, max = 300) => String(v ?? "").trim().slice(0, max);
+const tl = (kurus) => ((Number(kurus) || 0) / 100).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " ₺";
+const slugifyMod = (s) =>
+  String(s || "")
+    .toLocaleLowerCase("tr")
+    .replace(/ğ/g, "g").replace(/ü/g, "u").replace(/ş/g, "s").replace(/ı/g, "i").replace(/ö/g, "o").replace(/ç/g, "c")
+    .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "modul";
+const SYSTEM_APP_KEYS = Object.freeze(["asistan", "posta", "akis", "notlar"]);
+function defaultModuleIcon(kind) {
+  if (kind === "crm") return "users";
+  if (kind === "erp") return "chart";
+  if (kind === "calendar") return "calendar";
+  if (kind === "mail") return "mail";
+  if (kind === "task") return "check";
+  return "grid";
+}
+function defaultModuleColor(kind) {
+  if (kind === "crm") return "#0ea5e9";
+  if (kind === "erp") return "#7c3aed";
+  if (kind === "calendar") return "#f43f5e";
+  if (kind === "mail") return "#0284c7";
+  if (kind === "task") return "#f59e0b";
+  return "#2563eb";
+}
 
 function escHtml(s) {
   return String(s ?? "")
@@ -187,6 +213,7 @@ export function renderPersonalAgentMobileAppHtml({
   deviceToken = "",
   mobileUi = null,
   initialData = null,
+  initialApp = "",
 }) {
   const ui = normalizeMobileUi(mobileUi || {}, {
     category: agent?.category,
@@ -243,6 +270,7 @@ export function renderPersonalAgentMobileAppHtml({
       command: clipPlainText(qa.command, 160),
     })),
     home: initialData || null,
+    initialApp: String(initialApp || ""),
   });
 
   return `<!DOCTYPE html>
@@ -948,23 +976,26 @@ ${icon192Url ? `<link rel="icon" type="image/png" href="${escHtml(icon192Url)}">
     .seg button.on,.btn-pill.pri,.c-btn.live,.flt.on{background:Highlight!important;color:HighlightText!important}
   }
 ${assistantChatCss}
+${springboardCss}
 </style>
 </head>
 <body>
-<div class="app" id="appRoot" data-oti-chat="phone" data-density="${ui.density}">
-  <header class="topbar">
-    <div class="top-row">
+<div class="app os-shell" id="appRoot" data-oti-chat="phone" data-density="${ui.density}">
+  <div class="toast" id="toastEl" role="status"></div>
+
+  <div class="os-springboard" id="osSpringboard" data-jiggle="0">
+    <header class="os-topbar">
       <div class="brand">
         <span class="spark" id="brandLogo">${logoHtml}</span>
         <div class="brand-txt">
           <div class="brand-row">
             <h1 id="agName">${safeName}</h1>
-
           </div>
           <div class="brand-sub" id="agRole">${safeRole}</div>
         </div>
       </div>
       <div class="top-actions">
+        <button type="button" class="os-edit-pill" id="osEditBtn" aria-pressed="false">Düzenle</button>
         <button type="button" class="ico-btn" id="paletteBtn" aria-label="Renk paletini değiştir" title="Renk paleti">
           <span class="pal-dot" aria-hidden="true"></span>
         </button>
@@ -972,77 +1003,138 @@ ${assistantChatCss}
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
         </button>
       </div>
-    </div>
-    <div class="seg" role="tablist" aria-label="Görünümler">
-      <button type="button" role="tab" class="on" data-view="0" aria-selected="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.6L19.5 10.5l-5.6 1.9L12 18l-1.9-5.6L4.5 10.5l5.6-1.9z"/></svg>
-        <span>Asistan</span>
-      </button>
-      <button type="button" role="tab" data-view="1" aria-selected="false">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 7l9 6 9-6"/></svg>
-        <span>Posta</span>
-        <span class="pill-badge" id="mailBadge" style="display:none">0</span>
-      </button>
-      <button type="button" role="tab" data-view="2" aria-selected="false">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h4l2.5-6 3 12 2.5-6H20"/></svg>
-        <span>Akış</span>
-      </button>
-    </div>
-  </header>
+    </header>
 
-  <main class="pager" id="pager">
-    <div class="track" id="track">
-      <section class="pane" id="paneHome" aria-label="Asistan">
-        <div class="ptr-bar" id="ptrBar">Yenileniyor…</div>
-        <div class="hero oti-welcome">
-          <h2 id="heroGreeting">Merhaba</h2>
-          <div class="chips" id="promptChips" aria-label="Hızlı komutlar"></div>
+    <div class="os-home-scroll">
+      <section class="os-widgets" aria-label="Özet Widgetlar">
+        <div class="os-widget-card">
+          <div class="os-widget-head">
+            <span class="os-widget-kicker">Günlük Özet</span>
+            <span class="os-widget-badge">Canlı</span>
+          </div>
+          <div id="heroPulse" class="pulse-strip">
+            <button type="button" class="pulse-stat" id="pulseMailBtn"><small>Posta</small><strong id="pulseMailVal">0</strong></button>
+            <button type="button" class="pulse-stat" id="pulseApprovalBtn"><small>Onay</small><strong id="pulseApprovalVal">0</strong></button>
+            <button type="button" class="pulse-stat" id="pulseCloudBtn"><small>Bulut</small><strong id="pulseCloudVal">—</strong></button>
+          </div>
         </div>
-        <div class="oti-thread" role="log" aria-label="Sohbet" id="messages"></div>
-        <div id="homeCards" style="display:flex;flex-direction:column;gap:12px"></div>
+        <button type="button" class="os-widget-card os-widget-mod" id="osPinnedWidget" aria-label="Sabitlenmiş uygulama widgetı"></button>
       </section>
 
-      <section class="pane" id="paneMail" aria-label="Posta">
-        <div class="filters" role="group" aria-label="Posta süzgeci">
-          <button type="button" class="flt on" data-filter="all">Tümü</button>
-          <button type="button" class="flt" data-filter="unread">Okunmamış</button>
-          <button type="button" class="flt" data-filter="priority">Öncelikli</button>
-        </div>
-        <div class="gm-list" id="mailList" aria-label="Gelen kutusu"></div>
-      </section>
-
-      <section class="pane" id="paneFeed" aria-label="Akış ve Yetenekler">
-        <div id="heroPulse" class="pulse-strip">
-          <button class="pulse-stat" id="pulseMailBtn"><small>Posta</small><strong id="pulseMailVal">0</strong></button>
-          <button class="pulse-stat" id="pulseApprovalBtn"><small>Onay</small><strong id="pulseApprovalVal">0</strong></button>
-          <button class="pulse-stat" id="pulseCloudBtn"><small>Bulut</small><strong id="pulseCloudVal">—</strong></button>
-        </div>
-        <div id="feedCards" style="display:flex;flex-direction:column;gap:12px"></div>
+      <section class="os-pages-wrap" aria-label="Uygulamalar">
+        <div class="os-pages" id="osPages" tabindex="-1"></div>
+        <nav class="os-dots" id="osDots" aria-label="Ana ekran sayfaları"></nav>
       </section>
     </div>
-  </main>
 
-  <footer class="dock">
-    <div class="toast" id="toastEl" role="status"></div>
-    <div class="live-bar" id="liveBar" role="status">
-      <div class="wave" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
-      <div class="live-txt" id="liveStatusText">Dinliyorum…</div>
-      <button type="button" class="btn-pill" id="liveMuteBtn" style="min-height:36px;padding:6px 12px">Sustur</button>
-      <button type="button" class="btn-pill pri" id="liveStopBtn" style="min-height:36px;padding:6px 12px">Bitir</button>
+    <div class="os-bottom-chrome">
+      <form class="os-spotlight" id="osSpotForm" role="search">
+        <input type="search" id="osSpotInput" maxlength="1000" aria-label="Asistana sor veya yeni uygulama oluştur" placeholder="Örn. Bana bir CRM yap…">
+        <button type="submit" class="os-spot-btn" aria-label="Çalıştır">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.6L19.5 10.5l-5.6 1.9L12 18l-1.9-5.6L4.5 10.5l5.6-1.9z"/></svg>
+        </button>
+        <button type="button" class="os-spot-btn is-ghost" id="osSpotVoiceBtn" aria-label="Sesli komut">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/></svg>
+        </button>
+      </form>
+      <nav class="os-ios-dock" id="osDock" aria-label="Sabit Uygulamalar"></nav>
     </div>
-    <form class="pill-composer" id="composerForm">
-      <button type="button" class="c-btn" id="plusBtn" aria-label="Hızlı işlemler">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+  </div>
+
+  <div class="os-stage" id="osStage" inert>
+    <header class="os-nav">
+      <button type="button" class="os-back-btn" id="osBackBtn" aria-label="Ana Ekrana dön">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+        <span>Ana Ekran</span>
       </button>
-      <textarea id="promptInput" rows="1" maxlength="3000" aria-label="Asistana yaz" placeholder="Bir şey sor veya görev ver…"></textarea>
-      <button type="submit" class="c-btn send" id="sendBtn" aria-label="Gönder" style="display:none">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V4M5 11l7-7 7 7"/></svg>
-      </button>
-      <button type="button" class="c-btn live" id="liveVoiceBtn" aria-label="Canlı sesli konuşmayı başlat" aria-pressed="false">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/></svg>
-      </button>
-    </form>
-  </footer>
+      <div class="os-nav-title-wrap">
+        <span class="os-nav-ico" id="osNavIco"></span>
+        <h2 id="osNavTitle" tabindex="-1">Asistan</h2>
+      </div>
+      <div class="os-nav-actions" id="osNavActions"></div>
+    </header>
+
+    <div class="os-sys-seg-wrap" id="osSysSegWrap">
+      <div class="seg" role="tablist" aria-label="Görünümler">
+        <button type="button" role="tab" class="on" data-view="0" aria-selected="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.6L19.5 10.5l-5.6 1.9L12 18l-1.9-5.6L4.5 10.5l5.6-1.9z"/></svg>
+          <span>Asistan</span>
+        </button>
+        <button type="button" role="tab" data-view="1" aria-selected="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 7l9 6 9-6"/></svg>
+          <span>Posta</span>
+          <span class="pill-badge" id="mailBadge" style="display:none">0</span>
+        </button>
+        <button type="button" role="tab" data-view="2" aria-selected="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h4l2.5-6 3 12 2.5-6H20"/></svg>
+          <span>Akış</span>
+        </button>
+      </div>
+    </div>
+
+    <main class="pager" id="pager">
+      <div class="track" id="track">
+        <section class="pane" id="paneHome" aria-label="Asistan">
+          <div class="ptr-bar" id="ptrBar">Yenileniyor…</div>
+          <div class="hero oti-welcome">
+            <h2 id="heroGreeting">Merhaba</h2>
+            <div class="chips" id="promptChips" aria-label="Hızlı komutlar"></div>
+          </div>
+          <div class="oti-thread" role="log" aria-label="Sohbet" id="messages"></div>
+          <div id="homeCards" style="display:flex;flex-direction:column;gap:12px"></div>
+        </section>
+
+        <section class="pane" id="paneMail" aria-label="Posta">
+          <div class="filters" role="group" aria-label="Posta süzgeci">
+            <button type="button" class="flt on" data-filter="all">Tümü</button>
+            <button type="button" class="flt" data-filter="unread">Okunmamış</button>
+            <button type="button" class="flt" data-filter="priority">Öncelikli</button>
+          </div>
+          <div class="gm-list" id="mailList" aria-label="Gelen kutusu"></div>
+        </section>
+
+        <section class="pane" id="paneFeed" aria-label="Akış ve Yetenekler">
+          <div id="feedCards" style="display:flex;flex-direction:column;gap:12px"></div>
+        </section>
+      </div>
+    </main>
+
+    <footer class="dock" id="chatDock">
+      <div class="live-bar" id="liveBar" role="status">
+        <div class="wave" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+        <div class="live-txt" id="liveStatusText">Dinliyorum…</div>
+        <button type="button" class="btn-pill" id="liveMuteBtn" style="min-height:36px;padding:6px 12px">Sustur</button>
+        <button type="button" class="btn-pill pri" id="liveStopBtn" style="min-height:36px;padding:6px 12px">Bitir</button>
+      </div>
+      <form class="pill-composer" id="composerForm">
+        <button type="button" class="c-btn" id="plusBtn" aria-label="Hızlı işlemler">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+        <textarea id="promptInput" rows="1" maxlength="3000" aria-label="Asistana yaz" placeholder="Bir şey sor veya görev ver…"></textarea>
+        <button type="submit" class="c-btn send" id="sendBtn" aria-label="Gönder" style="display:none">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V4M5 11l7-7 7 7"/></svg>
+        </button>
+        <button type="button" class="c-btn live" id="liveVoiceBtn" aria-label="Canlı sesli konuşmayı başlat" aria-pressed="false">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/></svg>
+        </button>
+      </form>
+    </footer>
+
+    <section class="os-mod-pane" id="osModPane" aria-label="Mini Uygulama" hidden>
+      <div class="os-mod-scroll" id="osModScroll"></div>
+      <form class="os-mod-dock" id="osModDockForm">
+        <input type="text" id="osModAskInput" maxlength="1000" aria-label="Bu uygulama hakkında asistana sor" placeholder="Bu uygulama için asistana yaz…">
+        <button type="submit" class="os-spot-btn" aria-label="Gönder">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V4M5 11l7-7 7 7"/></svg>
+        </button>
+        <button type="button" class="os-spot-btn is-ghost" id="osModVoiceBtn" aria-label="Sesli konuş">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/></svg>
+        </button>
+      </form>
+    </section>
+
+    <button type="button" class="os-home-ind" id="osHomeIndBtn" aria-label="Ana Ekrana dön"><span aria-hidden="true"></span></button>
+  </div>
 </div>
 
 <div class="sheet-bg" id="sheetBg" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
@@ -1055,8 +1147,17 @@ ${assistantChatCss}
   </div>
 </div>
 
+<dialog class="os-dialog" id="osModal" closedby="any" aria-labelledby="osModalTitle">
+  <div class="grab" aria-hidden="true"></div>
+  <div class="os-dialog-head">
+    <h1 id="osModalTitle">Detay</h1>
+    <button type="button" class="os-dialog-close" id="osModalClose" aria-label="Kapat">✕</button>
+  </div>
+  <div id="osModalBody"></div>
+</dialog>
 
 <script>${realtimeClientSource}</script>
+<script>${springboardJs}</script>
 <script>
 (function(){
   "use strict";
@@ -1086,6 +1187,7 @@ ${assistantChatCss}
   var savedPal = "";
   try { savedPal = localStorage.getItem("gm_mob_pal_" + B.agentId) || ""; } catch {}
 
+  var agentOs = null;
   var state = {
     view: 0,
     filter: "all",
@@ -1211,7 +1313,7 @@ ${assistantChatCss}
     });
   }
 
-  function switchView(idx){
+  function switchView(idx, fromOs){
     state.view = Math.max(0, Math.min(2, Number(idx) || 0));
     document.getElementById("track").style.transform = "translate3d(-" + (state.view * 33.3333) + "%,0,0)";
     document.querySelectorAll(".pane").forEach(function(p,i){ p.inert = i !== state.view; });
@@ -1220,13 +1322,14 @@ ${assistantChatCss}
       b.classList.toggle("on", active);
       b.setAttribute("aria-selected", active ? "true" : "false");
     });
+    if (!fromOs && agentOs && agentOs.activeAppKey()) agentOs.syncSystemHeader(state.view);
   }
 
   document.querySelectorAll(".seg button").forEach(function(b){
     b.addEventListener("click", function(){ switchView(Number(b.getAttribute("data-view"))); });
   });
-  document.getElementById("pulseMailBtn").addEventListener("click", function(){ switchView(1); });
-  document.getElementById("pulseApprovalBtn").addEventListener("click", function(){ switchView(0); });
+  document.getElementById("pulseMailBtn").addEventListener("click", function(){ if (agentOs) agentOs.openView(1); else switchView(1); });
+  document.getElementById("pulseApprovalBtn").addEventListener("click", function(){ if (agentOs) agentOs.openView(0); else switchView(0); });
   document.getElementById("pulseCloudBtn").addEventListener("click", function(){ refreshHome(); });
 
   // Horizontal page swipe gesture (avoid hijacking mail row horizontal swipe)
@@ -1525,7 +1628,7 @@ ${assistantChatCss}
       }).catch(function(err){ showToast(err.message); });
   }
 
-  function sendPrompt(text, channel, fromTool){
+  function sendPrompt(text, channel, fromTool, moduleId){
     var msg = String(text || "").trim();
     if (msg.length < 2) { showToast("En az iki karakter yaz."); return Promise.resolve({ error: "İstek çok kısa." }); }
     if (!fromTool && state.liveSession) {
@@ -1534,16 +1637,24 @@ ${assistantChatCss}
     }
     if (state.pending) { showToast("Önceki yanıtı bekle."); return Promise.resolve({ error: "Bir işlem sürüyor." }); }
     state.pending = msg;
+    var sourceApp = agentOs ? agentOs.activeAppKey() : "asistan";
+    var targetModId = moduleId || (sourceApp && sourceApp.indexOf("mod:") === 0 ? sourceApp.slice(4) : "");
     var fromBox = channel === "text" && msg === inp.value.trim();
     if (fromBox) inp.value = "";
-    fitInput(); switchView(0); renderThread(true);
+    fitInput();
+    if (!agentOs || sourceApp === "asistan") { switchView(0, true); renderThread(true); }
+    else { showToast("Asistan hazırlıyor…"); }
     document.getElementById("liveStatusText").textContent = "Yanıt hazırlanıyor…";
-    return apiReq("POST", "/api/dot-factory/mobile/" + encodeURIComponent(B.agentId) + "/speak", { message: msg, channel: channel === "voice" ? "voice" : "text", audio: false }).then(function(res){
+    return apiReq("POST", "/api/dot-factory/mobile/" + encodeURIComponent(B.agentId) + "/speak", { message: msg, channel: channel === "voice" ? "voice" : "text", audio: false, moduleId: targetModId }).then(function(res){
       state.pending = "";
       if (res.home) state.data = res.home;
       var hasSameCard = res.card && Array.isArray(state.data.cards) && state.data.cards.some(function(c){ return c.id === res.card.id || (String(c.subtitle || "").trim() && String(c.subtitle || "").trim() === String(res.card.subtitle || "").trim()); });
       if (res.card && !hasSameCard) state.data.cards = [res.card].concat(state.data.cards || []).slice(0, 8);
       renderAll(); fitInput();
+      if (agentOs) {
+        agentOs.onPromptComplete(res, sourceApp);
+        if (!sourceApp && !res.createdModuleId) agentOs.openView(0);
+      }
       if (res.reply) document.getElementById("liveStatusText").textContent = res.reply;
       return res;
     }).catch(function(err){
@@ -1673,12 +1784,13 @@ ${assistantChatCss}
       ],
       items: (d.feed || []).slice(0, 6)
     }));
+    if (agentOs) agentOs.render();
   }
 
-  document.querySelectorAll(".flt").forEach(function(b){
+  document.querySelectorAll("#paneMail .flt").forEach(function(b){
     b.addEventListener("click", function(){
       state.filter = b.getAttribute("data-filter") || "all";
-      document.querySelectorAll(".flt").forEach(function(x){ x.classList.toggle("on", x === b); });
+      document.querySelectorAll("#paneMail .flt").forEach(function(x){ x.classList.toggle("on", x === b); });
       renderAll();
     });
   });
@@ -1688,7 +1800,7 @@ ${assistantChatCss}
   var sendBtn = document.getElementById("sendBtn");
   function fitInput(){
     inp.style.height = "auto";
-    inp.style.height = inp.scrollHeight + "px";
+    if (inp.scrollHeight > 0) inp.style.height = inp.scrollHeight + "px";
     sendBtn.disabled = !!state.pending;
     sendBtn.style.display = inp.value.trim() ? "grid" : "none";
     document.getElementById("liveVoiceBtn").hidden = !!inp.value.trim() || state.liveActive;
@@ -1762,7 +1874,14 @@ ${assistantChatCss}
     state.liveSession?.setMuted(state.liveMuted);
   });
 
-  switchView(0);
+  if (window.GitmappAgentOS && typeof window.GitmappAgentOS.init === "function") {
+    agentOs = window.GitmappAgentOS.init({
+      B: B, state: state, apiReq: apiReq, showToast: showToast,
+      sendPrompt: sendPrompt, startLiveVoice: startLiveVoice,
+      switchView: switchView, refreshHome: refreshHome, renderAll: renderAll
+    });
+  }
+  switchView(0, true);
   renderAll();
   if (!B.home) refreshHome();
 })();
@@ -1851,7 +1970,64 @@ export function registerPersonalAgentMobileApp({
       starred INTEGER NOT NULL DEFAULT 0,
       PRIMARY KEY(user_id, msg_id)
     );
+
+    CREATE TABLE IF NOT EXISTS dot_agent_springboard(
+      agent_id TEXT PRIMARY KEY,
+      owner_id TEXT NOT NULL,
+      layout_json TEXT NOT NULL DEFAULT '{}',
+      updated TEXT DEFAULT (datetime('now'))
+    );
   `);
+
+  const hasTableName = (name) => !!q("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(name);
+  const ensureModuleColumns = () => {
+    if (!hasTableName("dot_modules")) return;
+    try {
+      const mcols = new Set(db.prepare("PRAGMA table_info(dot_modules)").all().map((c) => c.name));
+      if (!mcols.has("icon")) db.exec("ALTER TABLE dot_modules ADD COLUMN icon TEXT NOT NULL DEFAULT ''");
+      if (!mcols.has("color")) db.exec("ALTER TABLE dot_modules ADD COLUMN color TEXT NOT NULL DEFAULT ''");
+      if (!mcols.has("archived")) db.exec("ALTER TABLE dot_modules ADD COLUMN archived INTEGER NOT NULL DEFAULT 0");
+    } catch {}
+  };
+  const ensureModuleTables = () => {
+    db.exec(`
+      CREATE TABLE IF NOT EXISTS dot_modules(
+        id TEXT PRIMARY KEY,
+        owner_id TEXT NOT NULL,
+        agent_id TEXT NOT NULL,
+        slug TEXT NOT NULL,
+        title TEXT NOT NULL,
+        kind TEXT NOT NULL DEFAULT 'custom',
+        icon TEXT NOT NULL DEFAULT '',
+        color TEXT NOT NULL DEFAULT '',
+        description TEXT DEFAULT '',
+        schema_json TEXT NOT NULL DEFAULT '[]',
+        kpis_json TEXT NOT NULL DEFAULT '[]',
+        version INTEGER NOT NULL DEFAULT 1,
+        archived INTEGER NOT NULL DEFAULT 0,
+        created TEXT DEFAULT (datetime('now')),
+        updated TEXT DEFAULT (datetime('now'))
+      );
+      CREATE INDEX IF NOT EXISTS dot_modules_agent ON dot_modules(agent_id, updated);
+      CREATE TABLE IF NOT EXISTS dot_records(
+        id TEXT PRIMARY KEY,
+        owner_id TEXT NOT NULL,
+        module_id TEXT NOT NULL,
+        agent_id TEXT NOT NULL,
+        title TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'acik',
+        amount_kurus INTEGER NOT NULL DEFAULT 0,
+        data_json TEXT NOT NULL DEFAULT '{}',
+        source TEXT NOT NULL DEFAULT 'text',
+        archived INTEGER NOT NULL DEFAULT 0,
+        created TEXT DEFAULT (datetime('now')),
+        updated TEXT DEFAULT (datetime('now'))
+      );
+      CREATE INDEX IF NOT EXISTS dot_records_mod ON dot_records(module_id, archived, updated);
+    `);
+    ensureModuleColumns();
+  };
+  ensureModuleColumns();
 
   try {
     const cols = db.prepare("PRAGMA table_info(dot_agents)").all();
@@ -1974,10 +2150,118 @@ export function registerPersonalAgentMobileApp({
     return [];
   }
 
+  function loadAgentModules(agentId) {
+    if (!hasTableName("dot_modules")) return [];
+    ensureModuleColumns();
+    let mods = [];
+    try {
+      mods = q("SELECT * FROM dot_modules WHERE agent_id=? AND COALESCE(archived,0)=0 ORDER BY created ASC").all(agentId);
+    } catch {
+      return [];
+    }
+    const hasRecs = hasTableName("dot_records");
+    return mods.map((m) => {
+      let recs = [];
+      if (hasRecs) {
+        try {
+          recs = q("SELECT * FROM dot_records WHERE module_id=? AND COALESCE(archived,0)=0 ORDER BY updated DESC LIMIT 40").all(m.id);
+        } catch {}
+      }
+      const fields = jparse(m.schema_json, []);
+      const kpisDef = jparse(m.kpis_json, []);
+      const openCount = recs.filter((r) => !["tamamlandi", "kapali", "kazanildi"].includes(r.status)).length;
+      const sumKurus = recs.reduce((s, r) => s + (Number(r.amount_kurus) || 0), 0);
+      const computedKpis = (kpisDef.length ? kpisDef : [{ label: "Kayıt", op: "count" }, { label: "Açık", op: "open" }]).map((k) => {
+        if (k.op === "sum") return { label: k.label, value: tl(sumKurus), raw: sumKurus };
+        if (k.op === "open") return { label: k.label, value: String(openCount), raw: openCount };
+        return { label: k.label, value: String(recs.length), raw: recs.length };
+      });
+      return {
+        id: m.id,
+        slug: m.slug,
+        title: m.title,
+        kind: m.kind || "custom",
+        icon: m.icon || defaultModuleIcon(m.kind),
+        color: m.color || defaultModuleColor(m.kind),
+        description: m.description || "",
+        version: Number(m.version) || 1,
+        fields: Array.isArray(fields) ? fields : [],
+        kpis: computedKpis,
+        recordCount: recs.length,
+        openCount,
+        sumKurus,
+        records: recs.map((r) => ({
+          id: r.id,
+          moduleId: r.module_id,
+          title: r.title,
+          status: r.status,
+          amountKurus: Number(r.amount_kurus) || 0,
+          data: jparse(r.data_json, {}),
+          source: r.source || "text",
+          created: r.created,
+          updated: r.updated,
+        })),
+      };
+    });
+  }
+
+  function loadSpringboardLayout(agentId, modules = []) {
+    const modKeys = modules.map((m) => "mod:" + m.id);
+    const valid = new Set([...SYSTEM_APP_KEYS, ...modKeys]);
+    let raw = {};
+    try {
+      const row = q("SELECT layout_json FROM dot_agent_springboard WHERE agent_id=?").get(agentId);
+      raw = jparse(row?.layout_json, {});
+    } catch {}
+    const order = [];
+    const seenOrder = new Set();
+    for (const k of (Array.isArray(raw?.order) ? raw.order : [])) {
+      if (typeof k === "string" && valid.has(k) && !seenOrder.has(k)) {
+        seenOrder.add(k);
+        order.push(k);
+      }
+    }
+    for (const k of [...SYSTEM_APP_KEYS, ...modKeys]) {
+      if (!seenOrder.has(k)) {
+        seenOrder.add(k);
+        order.push(k);
+      }
+    }
+    const dock = [];
+    const seenDock = new Set();
+    for (const k of (Array.isArray(raw?.dock) ? raw.dock : [])) {
+      if (typeof k === "string" && valid.has(k) && !seenDock.has(k) && dock.length < 4) {
+        seenDock.add(k);
+        dock.push(k);
+      }
+    }
+    if (!dock.length) {
+      const defDock = modules.length ? ["asistan", "posta", "mod:" + modules[0].id, "akis"] : ["asistan", "posta", "notlar", "akis"];
+      for (const k of defDock) {
+        if (valid.has(k) && !seenDock.has(k) && dock.length < 4) {
+          seenDock.add(k);
+          dock.push(k);
+        }
+      }
+    }
+    const pinnedRaw = typeof raw?.widgets?.pinnedModuleId === "string" ? raw.widgets.pinnedModuleId : "";
+    const pinnedModuleId = modules.some((m) => m.id === pinnedRaw) ? pinnedRaw : (modules[0]?.id || "");
+    return {
+      order,
+      dock,
+      widgets: {
+        showPulse: raw?.widgets?.showPulse !== false,
+        pinnedModuleId,
+      },
+    };
+  }
+
   async function buildHomePayload(a) {
     const mobileUi = normalizeMobileUi(jparse(a.mobile_ui_json, {}), { category: a.category, name: a.name, goal: a.persona });
     const mailItems = await loadUserMailRows(a.owner_id);
     const unreadCount = mailItems.filter((m) => m.unread).length;
+    const modules = loadAgentModules(a.id);
+    const springboard = loadSpringboardLayout(a.id, modules);
 
     let approvals = [];
     try {
@@ -2058,6 +2342,9 @@ export function registerPersonalAgentMobileApp({
       cards,
       capabilities: (jparse(a.permissions_json, {}) && Object.entries(jparse(a.permissions_json, {})).filter(([, v]) => !!v).map(([k]) => k)) || [],
       feed,
+      modules,
+      springboard,
+      iosShortcutBase: buildPackageUrls(a).packages.ios.downloadUrl,
     };
   }
 
@@ -2115,6 +2402,7 @@ export function registerPersonalAgentMobileApp({
     const urls = buildPackageUrls(a);
     const mobileUi = normalizeMobileUi(jparse(a.mobile_ui_json, {}), { category: a.category, name: a.name, goal: a.persona });
     const initialData = await buildHomePayload(a);
+    const initialApp = clip(url?.searchParams?.get("app") || "", 64);
     const html = renderPersonalAgentMobileAppHtml({
       agent: a,
       apiBase: String(apiBase || siteUrl || "").replace(/\/$/, ""),
@@ -2126,6 +2414,7 @@ export function registerPersonalAgentMobileApp({
       scopedToken,
       mobileUi,
       initialData,
+      initialApp,
     });
     res.writeHead(200, {
       ...(cors || {}),
@@ -2228,10 +2517,42 @@ export function registerPersonalAgentMobileApp({
     const { agent: a } = resolveAuthorizedAgent(params.id, { req, user, url });
     const urls = buildPackageUrls(a);
     const { iconOpts } = iconSpecFor(a, 180);
-    const icon180 = generateAgentIconPng(iconOpts);
+    const appParam = clip(url?.searchParams?.get("app") || "", 64);
+    let targetUrl = urls.standaloneAppUrl;
+    let targetAgent = a;
+    let targetFilename = `${urls.slug}-ios.mobileconfig`;
+    let customIconOpts = iconOpts;
+
+    if (appParam) {
+      const sysMeta = {
+        asistan: { title: "Asistan", slug: "asistan" },
+        posta: { title: "Posta", slug: "posta" },
+        akis: { title: "Akış", slug: "akis" },
+        notlar: { title: "Notlar", slug: "notlar" },
+      }[appParam.toLowerCase()];
+      const mods = loadAgentModules(a.id);
+      const matchedMod = mods.find((m) => m.id === appParam || m.slug === appParam);
+      if (matchedMod || sysMeta) {
+        const label = matchedMod ? matchedMod.title : sysMeta.title;
+        const appSlug = matchedMod ? (matchedMod.slug || matchedMod.id) : sysMeta.slug;
+        const sep = targetUrl.includes("?") ? "&" : "?";
+        targetUrl = `${targetUrl}${sep}app=${encodeURIComponent(appSlug)}`;
+        targetAgent = {
+          ...a,
+          id: `${a.id}-${appSlug}`,
+          name: clipPlainText(label, 42) || a.name,
+        };
+        targetFilename = `${urls.slug}-${slugifyMod(appSlug)}-ios.mobileconfig`;
+        if (matchedMod?.color && /^#[0-9a-f]{3,6}$/i.test(matchedMod.color)) {
+          customIconOpts = { ...iconOpts, accentHex: matchedMod.color };
+        }
+      }
+    }
+
+    const icon180 = generateAgentIconPng(customIconOpts);
     const plist = buildIosMobileConfig({
-      agent: a,
-      appUrl: urls.standaloneAppUrl,
+      agent: targetAgent,
+      appUrl: targetUrl,
       iconPng: icon180,
       organization: "Gitmapp",
     });
@@ -2240,7 +2561,7 @@ export function registerPersonalAgentMobileApp({
       ...(cors || {}),
       "Content-Type": "application/x-apple-aspen-config; charset=utf-8",
       "Content-Length": buf.length,
-      "Content-Disposition": `attachment; filename="${urls.slug}-ios.mobileconfig"`,
+      "Content-Disposition": `attachment; filename="${targetFilename}"`,
       "Cache-Control": "no-store",
     });
     res.end(buf);
@@ -2337,7 +2658,11 @@ export function registerPersonalAgentMobileApp({
   route("POST", "/api/dot-factory/mobile/:id/speak", async ({ req, user, params, url, body, res: response }) => {
     const { agent: a, ownerUser } = resolveAuthorizedAgent(params.id, { req, user, url });
     need(typeof speakForAgent === "function", 503, "Konuşma servisi şu an hazır değil.");
-    const res = await speakForAgent({ user: ownerUser, agentId: a.id, body: body || {} });
+    const reqBody = {
+      ...(body || {}),
+      ...(body?.moduleId ? { moduleId: clip(body.moduleId, 64) } : {}),
+    };
+    const res = await speakForAgent({ user: ownerUser, agentId: a.id, body: reqBody });
     const home = await buildHomePayload(a);
     const a2 = res?.a2ui || null;
     const card = a2
@@ -2357,7 +2682,15 @@ export function registerPersonalAgentMobileApp({
           title: clipPlainText(a.name, 40),
           subtitle: res?.reply || "",
         };
-    const result = { ok: true, reply: res?.reply || "", card, home };
+    const createdModuleId = res?.createdModuleId || (res?.intent === "create_module" ? (res?.surface?.moduleId || "") : "");
+    const result = {
+      ok: true,
+      reply: res?.reply || "",
+      intent: res?.intent || "",
+      ...(createdModuleId ? { createdModuleId } : {}),
+      card,
+      home,
+    };
     if (body?.channel === "voice" && body.audio === true && result.reply && replyAudio) {
       // Text must remain usable even when speech is unavailable or rate-limited.
       try {
@@ -2428,6 +2761,228 @@ export function registerPersonalAgentMobileApp({
     const res = await decideApprovalForAgent({ user: ownerUser, approvalId: params.aid, body: body || {} });
     const home = await buildHomePayload(a);
     return { ...res, home };
+  });
+
+  // ==================== SpringBoard Mini-App & Layout APIs ====================
+
+  const parseAmountKurus = (amountTl, amountKurus, dataObj = {}) => {
+    if (amountKurus !== undefined && amountKurus !== null && amountKurus !== "") {
+      const n = Number(amountKurus);
+      if (Number.isFinite(n)) return Math.max(0, Math.round(n));
+    }
+    if (amountTl !== undefined && amountTl !== null && amountTl !== "") {
+      const n = Number(String(amountTl).replace(/\s+/g, "").replace(",", "."));
+      if (Number.isFinite(n)) return Math.max(0, Math.round(n * 100));
+    }
+    if (dataObj && typeof dataObj === "object") {
+      for (const k of ["tutar", "fiyat", "ucret", "bedel"]) {
+        if (dataObj[k] !== undefined && dataObj[k] !== null && dataObj[k] !== "") {
+          const n = Number(String(dataObj[k]).replace(/[^\d.,-]/g, "").replace(",", "."));
+          if (Number.isFinite(n)) return Math.max(0, Math.round(n * 100));
+        }
+      }
+    }
+    return 0;
+  };
+
+  const cleanRecordData = (raw) => {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
+    const out = {};
+    for (const [k, v] of Object.entries(raw).slice(0, 20)) {
+      const key = slugifyMod(k).replace(/-/g, "_");
+      if (!key) continue;
+      if (typeof v === "number" && Number.isFinite(v)) out[key] = v;
+      else if (typeof v === "boolean") out[key] = v;
+      else out[key] = clipPlainText(String(v ?? ""), 300);
+    }
+    return out;
+  };
+
+  route("POST", "/api/dot-factory/mobile/:id/modules", async ({ req, user, params, url, body }) => {
+    const { agent: a, ownerUser } = resolveAuthorizedAgent(params.id, { req, user, url });
+    const perms = jparse(a.permissions_json, {});
+    need(perms.create_modules !== false, 403, "Bu asistan için yeni uygulama kurma yetkisi kapalı.");
+    ensureModuleTables();
+
+    const rawTitle = clipPlainText(body?.title || body?.goal || "", 90);
+    need(rawTitle.length >= 2, 400, "Uygulama adı en az 2 karakter olmalı.");
+    const inferred = inferModuleSpec(rawTitle);
+    const kind = ["crm", "erp", "calendar", "task", "mail", "custom"].includes(body?.kind) ? body.kind : inferred.kind;
+    const icon = String(body?.icon || "").replace(/[^a-z0-9-]/gi, "").slice(0, 24) || inferred.icon || defaultModuleIcon(kind);
+    const color = /^#[0-9a-f]{3,6}$/i.test(String(body?.color || "").trim()) ? String(body.color).trim() : (inferred.color || defaultModuleColor(kind));
+    const fields = Array.isArray(body?.fields) && body.fields.length
+      ? body.fields.slice(0, 16).map((f, i) => ({
+          key: slugifyMod(f?.key || f?.label || `alan_${i + 1}`).replace(/-/g, "_"),
+          label: clipPlainText(f?.label || f?.key || `Alan ${i + 1}`, 50),
+          type: ["text", "number", "currency", "status", "date"].includes(f?.type) ? f.type : "text",
+          ...(Array.isArray(f?.options) ? { options: f.options.slice(0, 8).map((o) => clipPlainText(o, 30)) } : {}),
+        }))
+      : inferred.fields;
+    const kpis = Array.isArray(body?.kpis) && body.kpis.length
+      ? body.kpis.slice(0, 4).map((k) => ({ label: clipPlainText(k?.label || "Ölçüm", 40), op: ["count", "open", "sum"].includes(k?.op) ? k.op : "count" }))
+      : inferred.kpis;
+
+    const modId = "DM" + rid(8).toUpperCase();
+    const slug = slugifyMod(rawTitle);
+    const desc = clipPlainText(body?.description || `${rawTitle} mini uygulaması`, 240);
+    q(`INSERT INTO dot_modules(id, owner_id, agent_id, slug, title, kind, icon, color, description, schema_json, kpis_json, version, archived, created, updated)
+       VALUES(?,?,?,?,?,?,?,?,?,?,?,1,0,datetime('now'),datetime('now'))`)
+      .run(modId, ownerUser.id, a.id, slug, rawTitle, kind, icon, color, desc, JSON.stringify(fields), JSON.stringify(kpis));
+
+    try {
+      q("UPDATE dot_agents SET version=COALESCE(version,1)+1, updated=datetime('now') WHERE id=?").run(a.id);
+      if (hasTableName("dot_factory_audit")) {
+        q("INSERT INTO dot_factory_audit(owner_id, agent_id, kind, summary) VALUES(?,?,?,?)")
+          .run(ownerUser.id, a.id, "module_created", clip(`Mobil uygulama kuruldu: ${rawTitle} (${kind})`, 240));
+      }
+    } catch {}
+
+    const home = await buildHomePayload(a);
+    const createdModule = home.modules.find((m) => m.id === modId) || null;
+    return { ok: true, module: createdModule, home };
+  });
+
+  route("PATCH", "/api/dot-factory/mobile/:id/modules/:mid", async ({ req, user, params, url, body }) => {
+    const { agent: a, ownerUser } = resolveAuthorizedAgent(params.id, { req, user, url });
+    need(hasTableName("dot_modules"), 404, "Uygulama bulunamadı.");
+    ensureModuleColumns();
+    const mid = String(params.mid || "");
+    const m = q("SELECT * FROM dot_modules WHERE id=? AND agent_id=? AND owner_id=?").get(mid, a.id, ownerUser.id);
+    need(m, 404, "Uygulama bulunamadı.");
+
+    const title = body?.title !== undefined ? clipPlainText(body.title, 90) : m.title;
+    need(title.length >= 2, 400, "Uygulama adı en az 2 karakter olmalı.");
+    const icon = body?.icon !== undefined ? (String(body.icon || "").replace(/[^a-z0-9-]/gi, "").slice(0, 24) || m.icon) : m.icon;
+    const color = body?.color !== undefined && /^#[0-9a-f]{3,6}$/i.test(String(body.color).trim()) ? String(body.color).trim() : m.color;
+    const archived = body?.archived !== undefined ? (body.archived ? 1 : 0) : (Number(m.archived) || 0);
+
+    q("UPDATE dot_modules SET title=?, slug=?, icon=?, color=?, archived=?, updated=datetime('now') WHERE id=? AND agent_id=? AND owner_id=?")
+      .run(title, slugifyMod(title), icon, color, archived, m.id, a.id, ownerUser.id);
+
+    if (archived && hasTableName("dot_factory_audit")) {
+      try {
+        q("INSERT INTO dot_factory_audit(owner_id, agent_id, kind, summary) VALUES(?,?,?,?)")
+          .run(ownerUser.id, a.id, "module_archived", clip(`Uygulama arşivlendi: ${title}`, 240));
+      } catch {}
+    }
+
+    const home = await buildHomePayload(a);
+    return { ok: true, home };
+  });
+
+  route("POST", "/api/dot-factory/mobile/:id/modules/:mid/records", async ({ req, user, params, url, body }) => {
+    const { agent: a, ownerUser } = resolveAuthorizedAgent(params.id, { req, user, url });
+    const perms = jparse(a.permissions_json, {});
+    need(perms.write_records !== false, 403, "Bu asistan için kayıt ekleme yetkisi kapalı.");
+    ensureModuleTables();
+    const mid = String(params.mid || "");
+    const m = q("SELECT * FROM dot_modules WHERE id=? AND agent_id=? AND owner_id=? AND COALESCE(archived,0)=0").get(mid, a.id, ownerUser.id);
+    need(m, 404, "Uygulama bulunamadı.");
+
+    const title = clipPlainText(body?.title || "", 160);
+    need(title.length >= 2, 400, "Kayıt başlığı en az 2 karakter olmalı.");
+    const status = clipPlainText(body?.status || "acik", 30) || "acik";
+    const data = cleanRecordData(body?.data);
+    const amountKurus = parseAmountKurus(body?.amountTl, body?.amountKurus, data);
+    const recId = "DR" + rid(8).toUpperCase();
+
+    q(`INSERT INTO dot_records(id, owner_id, module_id, agent_id, title, status, amount_kurus, data_json, source, archived, created, updated)
+       VALUES(?,?,?,?,?,?,?,?,?,0,datetime('now'),datetime('now'))`)
+      .run(recId, ownerUser.id, m.id, a.id, title, status, amountKurus, JSON.stringify(data), "mobile");
+
+    if (hasTableName("dot_factory_audit")) {
+      try {
+        q("INSERT INTO dot_factory_audit(owner_id, agent_id, kind, summary) VALUES(?,?,?,?)")
+          .run(ownerUser.id, a.id, "record_added", clip(`Kayıt eklendi (${m.title}): ${title}`, 240));
+      } catch {}
+    }
+
+    const home = await buildHomePayload(a);
+    const mod = home.modules.find((x) => x.id === m.id);
+    const record = mod?.records?.find((r) => r.id === recId) || null;
+    return { ok: true, record, home };
+  });
+
+  route("PATCH", "/api/dot-factory/mobile/:id/records/:rid", async ({ req, user, params, url, body }) => {
+    const { agent: a, ownerUser } = resolveAuthorizedAgent(params.id, { req, user, url });
+    const perms = jparse(a.permissions_json, {});
+    need(perms.write_records !== false, 403, "Bu asistan için kayıt düzenleme yetkisi kapalı.");
+    need(hasTableName("dot_records"), 404, "Kayıt bulunamadı.");
+    const ridParam = String(params.rid || "");
+    const r = q("SELECT * FROM dot_records WHERE id=? AND agent_id=? AND owner_id=?").get(ridParam, a.id, ownerUser.id);
+    need(r, 404, "Kayıt bulunamadı.");
+
+    const title = body?.title !== undefined ? clipPlainText(body.title, 160) : r.title;
+    need(title.length >= 2, 400, "Kayıt başlığı en az 2 karakter olmalı.");
+    const status = body?.status !== undefined ? (clipPlainText(body.status, 30) || r.status) : r.status;
+    const prevData = jparse(r.data_json, {});
+    const data = body?.data !== undefined ? cleanRecordData(body.data) : prevData;
+    const amountKurus = (body?.amountTl !== undefined || body?.amountKurus !== undefined || body?.data !== undefined)
+      ? parseAmountKurus(body?.amountTl, body?.amountKurus, data)
+      : (Number(r.amount_kurus) || 0);
+    const archived = body?.archived !== undefined ? (body.archived ? 1 : 0) : (Number(r.archived) || 0);
+
+    q("UPDATE dot_records SET title=?, status=?, amount_kurus=?, data_json=?, archived=?, updated=datetime('now') WHERE id=? AND agent_id=? AND owner_id=?")
+      .run(title, status, amountKurus, JSON.stringify(data), archived, r.id, a.id, ownerUser.id);
+
+    const home = await buildHomePayload(a);
+    return { ok: true, home };
+  });
+
+  route("PATCH", "/api/dot-factory/mobile/:id/layout", async ({ req, user, params, url, body }) => {
+    const { agent: a, ownerUser } = resolveAuthorizedAgent(params.id, { req, user, url });
+    const modules = loadAgentModules(a.id);
+    const valid = new Set([...SYSTEM_APP_KEYS, ...modules.map((m) => "mod:" + m.id)]);
+    const current = loadSpringboardLayout(a.id, modules);
+
+    let nextOrder = current.order;
+    if (Array.isArray(body?.order)) {
+      const cleaned = [];
+      const seen = new Set();
+      for (const k of body.order) {
+        if (typeof k === "string" && valid.has(k) && !seen.has(k)) {
+          seen.add(k);
+          cleaned.push(k);
+        }
+      }
+      for (const k of current.order) {
+        if (valid.has(k) && !seen.has(k)) {
+          seen.add(k);
+          cleaned.push(k);
+        }
+      }
+      nextOrder = cleaned;
+    }
+
+    let nextDock = current.dock;
+    if (Array.isArray(body?.dock)) {
+      const cleaned = [];
+      const seen = new Set();
+      for (const k of body.dock) {
+        if (typeof k === "string" && valid.has(k) && !seen.has(k) && cleaned.length < 4) {
+          seen.add(k);
+          cleaned.push(k);
+        }
+      }
+      if (cleaned.length) nextDock = cleaned;
+    }
+
+    const nextWidgets = {
+      showPulse: body?.widgets?.showPulse !== undefined ? !!body.widgets.showPulse : current.widgets.showPulse,
+      pinnedModuleId: body?.widgets?.pinnedModuleId !== undefined
+        ? (modules.some((m) => m.id === body.widgets.pinnedModuleId) ? body.widgets.pinnedModuleId : "")
+        : current.widgets.pinnedModuleId,
+    };
+
+    const nextLayout = { order: nextOrder, dock: nextDock, widgets: nextWidgets };
+    q(`INSERT INTO dot_agent_springboard(agent_id, owner_id, layout_json, updated)
+       VALUES(?,?,?,datetime('now'))
+       ON CONFLICT(agent_id) DO UPDATE SET layout_json=excluded.layout_json, updated=datetime('now')`)
+      .run(a.id, ownerUser.id, JSON.stringify(nextLayout));
+
+    const springboard = loadSpringboardLayout(a.id, modules);
+    const home = await buildHomePayload(a);
+    return { ok: true, springboard, home };
   });
 
   return {
