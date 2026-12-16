@@ -70,6 +70,13 @@
   function quickPromptsForDeal(deal) {
     const tpl = String(deal?.templateId || "");
     const sec = String(deal?.sector || "");
+    if (tpl === "premium-oto-parca-ai") {
+      return [
+        "Şasi (VIN) ile uyumlu parça bulma kutusu ekle",
+        "45 dk sanayi içi moto-kurye takip şeridi ekle",
+        "Usta ve bayi %20 iskonto teklif tablosu ekle",
+      ];
+    }
     if (tpl.startsWith("sanayi") || /sanayi|imalat|otomotiv|yedek|makine|lojistik/i.test(sec)) {
       return [
         "Barkodlu stok arama çubuğu ekle",
@@ -336,20 +343,337 @@
       </dialog>`;
     }
 
+    // Native <dialog> Tasarım Stüdyosu Merkezi: Premium Vitrinler, 8 Sektör Katmanı, URL Stil Klonu, Görselden Üret, Keşfet İçe Aktar
+    function DesignStudioHubDialog({
+      open, tab, onTabChange, me, deal, busy,
+      discoverApps, discoverCats, discoverLoading, onSearchDiscover,
+      onApplyShowcase, onImportDiscover, onGenerateImage, onGenerateUrl,
+      lastUrlRef, onClose,
+    }) {
+      const ref = useRef(null);
+      useNativeModalDialog(ref, open, onClose);
+      const tabIds = ["premium", "sektor", "url", "gorsel", "kesfet"];
+      const showcases = me?.premiumShowcases || [];
+      const playbooks = me?.sectorPlaybooks || [];
+      const principles = me?.designPrinciples || [];
+      const [selectedSectorId, setSelectedSectorId] = useState(playbooks[0]?.id || "oto-sanayi");
+      const [urlInput, setUrlInput] = useState("");
+      const [urlNote, setUrlNote] = useState("");
+      const [imgDataUrl, setImgDataUrl] = useState("");
+      const [imgFileName, setImgFileName] = useState("");
+      const [imgNote, setImgNote] = useState("");
+      const [imgErr, setImgErr] = useState("");
+      const [discQ, setDiscQ] = useState("");
+      const [discCat, setDiscCat] = useState("");
+
+      useEffect(() => {
+        if (open && tab === "kesfet") onSearchDiscover(discQ, discCat);
+      }, [open, tab]);
+
+      const activePlaybook = playbooks.find((s) => s.id === selectedSectorId) || playbooks[0] || null;
+      const featuredShowcase = showcases.find((s) => s.featured) || showcases[0] || null;
+      const otherShowcases = showcases.filter((s) => s.id !== featuredShowcase?.id);
+
+      const handleTabKeyDown = (e) => {
+        const curIdx = tabIds.indexOf(tab);
+        if (curIdx < 0) return;
+        let nextIdx = -1;
+        if (e.key === "ArrowRight") nextIdx = (curIdx + 1) % tabIds.length;
+        else if (e.key === "ArrowLeft") nextIdx = (curIdx - 1 + tabIds.length) % tabIds.length;
+        else if (e.key === "Home") nextIdx = 0;
+        else if (e.key === "End") nextIdx = tabIds.length - 1;
+        if (nextIdx >= 0) {
+          e.preventDefault();
+          const nextId = tabIds[nextIdx];
+          onTabChange(nextId);
+          const btn = ref.current?.querySelector(`#fs-hub-tab-${nextId}`);
+          try { btn?.focus(); btn?.scrollIntoView({ block: "nearest", inline: "nearest" }); } catch {}
+        }
+      };
+
+      const handleImagePick = (e) => {
+        const file = e.target.files?.[0];
+        setImgErr("");
+        if (!file) return;
+        if (!/^image\/(png|jpeg|jpg|webp)$/i.test(file.type)) {
+          setImgErr("Yalnızca PNG, JPG veya WebP görsel dosyaları desteklenir.");
+          return;
+        }
+        if (file.size > 4 * 1024 * 1024) {
+          setImgErr("Görsel boyutu 4 MB sınırını aşıyor. Daha küçük bir görsel seçin.");
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = () => {
+          setImgDataUrl(String(reader.result || ""));
+          setImgFileName(file.name || "referans-gorsel.png");
+        };
+        reader.onerror = () => setImgErr("Görsel okunamadı, lütfen tekrar deneyin.");
+        reader.readAsDataURL(file);
+      };
+
+      return html`<dialog ref=${ref} class="fs-modal is-hub-dialog" closedby="any" aria-labelledby="fs-hub-title">
+        <div class="fs-modal-head">
+          <div>
+            <h1 id="fs-hub-title">Saha Tasarım & Kaynak Stüdyosu</h1>
+            <small style=${{ color: "var(--muted)" }}>${deal ? `${deal.customerName} taslağına 1 tıkla premium vitrin, sektör şablonu, Keşfet uygulaması, görsel veya web sitesi stili uygula.` : "Önce bir müşteri görüşmesi açın."}</small>
+          </div>
+          <form method="dialog">
+            <button type="submit" class="fs-btn sm" autofocus aria-label="Tasarım stüdyosunu kapat"><${Icon} n="x" s=${14}/> Kapat</button>
+          </form>
+        </div>
+
+        <div class="fs-hub-tabs-wrap">
+          <div class="fs-tabs" role="tablist" aria-label="Tasarım kaynak sekmeleri" onKeyDown=${handleTabKeyDown}>
+            ${[
+              ["premium", `Premium Vitrinler (${showcases.length})`],
+              ["sektor", `Sektör Katmanları (${playbooks.length})`],
+              ["url", "Siteden Stil Klonla (URL)"],
+              ["gorsel", "Görselden Üret"],
+              ["kesfet", "Keşfet’ten İçeri Al"],
+            ].map(([id, label]) => html`<button type="button" key=${id} id=${"fs-hub-tab-" + id} role="tab"
+              aria-selected=${tab === id} tabIndex=${tab === id ? 0 : -1}
+              class=${"fs-tab" + (tab === id ? " on" : "")}
+              onClick=${(ev) => { onTabChange(id); try { ev.currentTarget.scrollIntoView({ block: "nearest", inline: "nearest" }); } catch {} }}>${label}</button>`)}
+          </div>
+        </div>
+
+        <div class="fs-hub-body">
+          ${tab === "premium" && html`<div role="tabpanel" aria-labelledby="fs-hub-tab-premium" class="fs-hub-pane">
+            ${featuredShowcase && html`<article class="fs-hub-hero" style=${{ borderColor: featuredShowcase.accentColor }}>
+              <div class="fs-hub-hero-head">
+                <div>
+                  <div class="fs-actions" style=${{ gap: "6px", marginBottom: "6px" }}>
+                    <span class="fs-badge warn">${featuredShowcase.badge || "Öne Çıkan"}</span>
+                    <span class="fs-badge ok">0 ₺ · Çevrimdışı Hazır</span>
+                    <span class="fs-badge">${featuredShowcase.styleFamily}</span>
+                  </div>
+                  <h2 style=${{ margin: 0, fontSize: "18px" }}>${featuredShowcase.title}</h2>
+                  <p style=${{ margin: "6px 0 0", fontSize: "13.5px", color: "var(--muted)", lineHeight: 1.5 }}>${featuredShowcase.summary}</p>
+                </div>
+                <button type="button" class="fs-btn primary" disabled=${!deal || busy === "dot"} onClick=${() => onApplyShowcase(featuredShowcase.id)}>
+                  <${Icon} n="sparkles" s=${15}/> ${busy === "dot" ? "Yükleniyor…" : "Oto Parça AI Demosunu Aç"}
+                </button>
+              </div>
+              <div class="fs-chip-row">
+                ${(featuredShowcase.highlights || []).map((h, i) => html`<span key=${i} class="fs-badge info">${h}</span>`)}
+              </div>
+            </article>`}
+
+            <div class="fs-gallery-grid">
+              ${otherShowcases.map((s) => html`<article key=${s.id} class=${"fs-gallery-card" + (deal?.templateId === s.id ? " on" : "")}>
+                <div style=${{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px" }}>
+                  <div style=${{ display: "inline-flex", alignItems: "center", gap: "7px" }}>
+                    <span class="fs-swatch" style=${{ background: s.accentColor }} aria-hidden="true"></span>
+                    <b>${s.title}</b>
+                  </div>
+                  <span class="fs-badge ok">0 ₺</span>
+                </div>
+                <small style=${{ color: "var(--muted)", fontWeight: 600 }}>${s.sectorLabel} · ${s.styleFamily}</small>
+                <p style=${{ margin: 0, fontSize: "13px", color: "var(--muted)", lineHeight: 1.45 }}>${s.summary}</p>
+                <div class="fs-chip-row">
+                  ${(s.highlights || []).slice(0, 3).map((h, i) => html`<span key=${i} class="fs-badge">${h}</span>`)}
+                </div>
+                <div class="fs-actions" style=${{ marginTop: "auto", justifyContent: "space-between" }}>
+                  <span class="fs-badge">${s.estimatedMinutes || 25} dk sunum</span>
+                  <button type="button" class="fs-btn primary sm" disabled=${!deal || busy === "dot"} onClick=${() => onApplyShowcase(s.id)}>Örneği Uygula</button>
+                </div>
+              </article>`)}
+            </div>
+
+            ${principles.length > 0 && html`<details class="fs-details">
+              <summary><b>GitHub & Ajans Seviyesi Premium Tasarım İlkeleri (${principles.length})</b> — Oti AI bu rehberle üretir</summary>
+              <div class="fs-gallery-grid" style=${{ marginTop: "12px" }}>
+                ${principles.map((p) => html`<div key=${p.id} class="fs-subcard">
+                  <b>${p.title}</b>
+                  <p style=${{ margin: 0, fontSize: "12.5px", color: "var(--muted)", lineHeight: 1.45 }}>${p.summary}</p>
+                  <small style=${{ color: "#0f4c81", fontWeight: 600 }}>✓ ${p.githubRef}</small>
+                </div>`)}
+              </div>
+            </details>`}
+          </div>`}
+
+          ${tab === "sektor" && html`<div role="tabpanel" aria-labelledby="fs-hub-tab-sektor" class="fs-hub-pane">
+            <div class="fs-chip-row" role="group" aria-label="Sektör seçin">
+              ${playbooks.map((sec) => html`<button type="button" key=${sec.id}
+                class=${"fs-tpl-chip" + (activePlaybook?.id === sec.id ? " on" : "")}
+                aria-pressed=${activePlaybook?.id === sec.id}
+                onClick=${() => setSelectedSectorId(sec.id)}>${sec.id === "oto-sanayi" ? "★ " : ""}${sec.name}</button>`)}
+            </div>
+
+            ${activePlaybook && html`<div class="fs-subcard" style=${{ gap: "14px" }}>
+              <div style=${{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "12px", flexWrap: "wrap" }}>
+                <div>
+                  <div class="fs-actions" style=${{ gap: "6px", marginBottom: "4px" }}>
+                    <h2 style=${{ margin: 0, fontSize: "17px" }}>${activePlaybook.name}</h2>
+                    ${activePlaybook.badge && html`<span class="fs-badge warn">${activePlaybook.badge}</span>`}
+                  </div>
+                  <p style=${{ margin: 0, fontSize: "13.5px", color: "var(--muted)" }}>${activePlaybook.summary}</p>
+                </div>
+                <div class="fs-actions">
+                  ${activePlaybook.showcaseId && html`<button type="button" class="fs-btn primary sm" disabled=${!deal || busy === "dot"} onClick=${() => onApplyShowcase(activePlaybook.showcaseId)}>
+                    <${Icon} n="sparkles" s=${14}/> Premium Örneği Uygula
+                  </button>`}
+                </div>
+              </div>
+
+              <div>
+                <div class="fs-gallery-heading" style=${{ marginBottom: "8px" }}>Uygulama Kullanım Katmanları (${(activePlaybook.layers || []).length} Katman)</div>
+                <div class="fs-grid2">
+                  ${(activePlaybook.layers || []).map((l) => html`<div key=${l.name} class="fs-panel" style=${{ padding: "12px 14px", gap: "6px" }}>
+                    <b>${l.name}</b>
+                    <p style=${{ margin: 0, fontSize: "13px", color: "var(--muted)", lineHeight: 1.45 }}>${l.detail}</p>
+                  </div>`)}
+                </div>
+              </div>
+
+              <div class="fs-grid2">
+                <div class="fs-panel" style=${{ padding: "12px 14px", gap: "6px" }}>
+                  <b>Sahadaki Temel İhtiyaçlar</b>
+                  <ul class="fs-obs-list">${(activePlaybook.painPoints || []).map((pt, i) => html`<li key=${i}>${pt}</li>`)}</ul>
+                </div>
+                <div class="fs-panel" style=${{ padding: "12px 14px", gap: "6px" }}>
+                  <b>Görüşmede Sorulacak Altın Sorular</b>
+                  <ul class="fs-obs-list">${(activePlaybook.discoveryQuestions || []).map((dq, i) => html`<li key=${i}>${dq}</li>`)}</ul>
+                </div>
+              </div>
+            </div>`}
+          </div>`}
+
+          ${tab === "url" && html`<div role="tabpanel" aria-labelledby="fs-hub-tab-url" class="fs-hub-pane">
+            <div class="fs-banner info">
+              <span>Herhangi bir web sitesinin adresini yazın: Gitmapp sitenin gerçek <b>HEX renk paletini, yazı tiplerini, bölüm yapısını ve işlevlerini</b> güvenli analizle çıkarıp <b>${deal?.customerName || "müşteriniz"}</b> için birebir uyarlar.</span>
+            </div>
+            <form class="fs-subcard" onSubmit=${async (e) => {
+              e.preventDefault();
+              if (!urlInput.trim()) return;
+              await onGenerateUrl({ url: urlInput.trim(), instruction: urlNote.trim() });
+            }}>
+              <div class="fs-field">
+                <label for="fs-url-ref">Referans Web Sitesi Adresi *</label>
+                <input id="fs-url-ref" class="fs-input" required value=${urlInput} onInput=${(e) => setUrlInput(e.target.value)} placeholder="Örn. ornekfirma.com veya https://marka.com.tr"/>
+              </div>
+              <div class="fs-field">
+                <label for="fs-url-note">Müşteriye Özel Uyarlama Notu (İsteğe bağlı)</label>
+                <textarea id="fs-url-note" class="fs-textarea" value=${urlNote} onInput=${(e) => setUrlNote(e.target.value)} placeholder="Örn. Aynı renk ve ferah düzeni koru, bizim oto yedek parça kataloğumuzu ve WhatsApp teklif butonunu yerleştir…"></textarea>
+              </div>
+              <div class="fs-actions" style=${{ justifyContent: "space-between" }}>
+                <small style=${{ color: "var(--muted)" }}>SSRF korumalıdır; yerel ağ adresleri engellenir, telifli metin kopyalanmaz.</small>
+                <button type="submit" class="fs-btn primary" disabled=${!deal || busy === "dot" || !urlInput.trim()}>
+                  <${Icon} n="globe" s=${15}/> ${busy === "dot" ? "Site Analiz Ediliyor…" : "Siteyi Analiz Et ve Uyarla"}
+                </button>
+              </div>
+            </form>
+
+            ${lastUrlRef && html`<div class="fs-subcard">
+              <b>Son Analiz Edilen Site: ${lastUrlRef.title || lastUrlRef.url}</b>
+              <small style=${{ color: "var(--muted)" }}>${lastUrlRef.url}</small>
+              ${lastUrlRef.palette?.length > 0 && html`<div class="fs-chip-row">
+                <small style=${{ fontWeight: 700 }}>Çıkarılan Renkler:</small>
+                ${lastUrlRef.palette.map((hex) => html`<span key=${hex} class="fs-badge"><span class="fs-swatch" style=${{ background: hex }} aria-hidden="true"></span>${hex}</span>`)}
+              </div>`}
+              ${lastUrlRef.fonts?.length > 0 && html`<div class="fs-chip-row">
+                <small style=${{ fontWeight: 700 }}>Yazı Tipleri:</small>
+                ${lastUrlRef.fonts.map((f) => html`<span key=${f} class="fs-badge info">${f}</span>`)}
+              </div>`}
+              ${lastUrlRef.sections?.length > 0 && html`<div class="fs-chip-row">
+                <small style=${{ fontWeight: 700 }}>Bölümler:</small>
+                ${lastUrlRef.sections.slice(0, 6).map((s, i) => html`<span key=${i} class="fs-badge">${s}</span>`)}
+              </div>`}
+            </div>`}
+          </div>`}
+
+          ${tab === "gorsel" && html`<div role="tabpanel" aria-labelledby="fs-hub-tab-gorsel" class="fs-hub-pane">
+            <div class="fs-banner info">
+              <span>Müşterinin beğendiği bir uygulama ekran görüntüsü, basılı katalog veya mağaza vitrin fotoğrafını yükleyin; Oti aynı renk, düzen ve görsel dille çalışan canlı uygulama üretsin.</span>
+            </div>
+            <form class="fs-subcard" onSubmit=${async (e) => {
+              e.preventDefault();
+              if (!imgDataUrl) return;
+              const ok = await onGenerateImage({ imageDataUrl: imgDataUrl, fileName: imgFileName, instruction: imgNote.trim() });
+              if (ok) { setImgNote(""); }
+            }}>
+              <label class="fs-dropzone">
+                <input type="file" accept="image/png,image/jpeg,image/webp" onChange=${handleImagePick}/>
+                ${imgDataUrl
+                  ? html`<div class="fs-dropzone-preview">
+                      <img src=${imgDataUrl} alt="Yüklenen referans görsel önizlemesi"/>
+                      <div><b>${imgFileName}</b><br/><small style=${{ color: "var(--muted)" }}>Değiştirmek için dokunun · PNG/JPG/WebP (en fazla 4 MB)</small></div>
+                    </div>`
+                  : html`<div><b>Referans Görsel Seçin veya Fotoğraf Çekin</b><br/><small style=${{ color: "var(--muted)" }}>PNG, JPG veya WebP · En fazla 4 MB</small></div>`}
+              </label>
+              ${imgErr && html`<div class="fs-banner err" role="alert">${imgErr}</div>`}
+              <div class="fs-field">
+                <label for="fs-img-note">Görsel Üzerinden Uyarlama Notu (İsteğe bağlı)</label>
+                <textarea id="fs-img-note" class="fs-textarea" value=${imgNote} onInput=${(e) => setImgNote(e.target.value)} placeholder="Örn. Bu ekran görüntüsündeki koyu lacivert tonları ve kart düzenini koru, arama kutusu ve teklif sepeti ekle…"></textarea>
+              </div>
+              <div class="fs-actions" style=${{ justifyContent: "flex-end" }}>
+                <button type="submit" class="fs-btn primary" disabled=${!deal || busy === "dot" || !imgDataUrl}>
+                  <${Icon} n="sparkles" s=${15}/> ${busy === "dot" ? "Görsel Analiz Ediliyor…" : "Görselden Canlı Uygulama Üret"}
+                </button>
+              </div>
+            </form>
+          </div>`}
+
+          ${tab === "kesfet" && html`<div role="tabpanel" aria-labelledby="fs-hub-tab-kesfet" class="fs-hub-pane">
+            <div class="fs-today-toolbar">
+              <input class="fs-input" style=${{ maxWidth: "340px" }} aria-label="Keşfet uygulamalarında ara" value=${discQ}
+                onInput=${(e) => { setDiscQ(e.target.value); onSearchDiscover(e.target.value, discCat); }}
+                placeholder="Keşfet uygulamasında ara (ör. oto, kafe, randevu)…"/>
+              <div class="fs-chip-row">
+                <button type="button" class=${"fs-tpl-chip" + (!discCat ? " on" : "")} onClick=${() => { setDiscCat(""); onSearchDiscover(discQ, ""); }}>Tümü</button>
+                ${(discoverCats || []).slice(0, 8).map((c) => html`<button type="button" key=${c}
+                  class=${"fs-tpl-chip" + (discCat === c ? " on" : "")}
+                  onClick=${() => { setDiscCat(c); onSearchDiscover(discQ, c); }}>${c}</button>`)}
+              </div>
+            </div>
+
+            ${discoverLoading ? html`<div class="fs-banner info">Keşfet uygulamaları yükleniyor…</div>`
+              : (discoverApps || []).length ? html`<div class="fs-gallery-grid">
+                ${discoverApps.map((app) => html`<article key=${app.id} class="fs-gallery-card">
+                  <div style=${{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px" }}>
+                    <div style=${{ display: "inline-flex", alignItems: "center", gap: "8px", minWidth: 0 }}>
+                      <span class="fs-swatch" style=${{ background: app.color }} aria-hidden="true"></span>
+                      <b style=${{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>${app.emoji} ${app.title}</b>
+                    </div>
+                    <span class=${"fs-badge " + (app.isOwn ? "info" : "ok")}>${app.isOwn ? "Benim" : "Keşfet"}</span>
+                  </div>
+                  <p style=${{ margin: 0, fontSize: "13px", color: "var(--muted)", lineHeight: 1.45 }}>${app.description || "Gitmapp Keşfet üzerinde yayınlanan etkileşimli uygulama."}</p>
+                  <div class="fs-actions" style=${{ marginTop: "auto", justifyContent: "space-between" }}>
+                    <span class="fs-badge">${app.category} · ${app.downloads || 0} indirme</span>
+                    <button type="button" class="fs-btn primary sm" disabled=${!deal || busy === "dot"} onClick=${() => onImportDiscover(app.id)}>
+                      Taslağa İçeri Al (0 ₺)
+                    </button>
+                  </div>
+                </article>`)}
+              </div>`
+              : html`<div class="fs-banner">
+                <span>Aramaya uyan herkese açık Keşfet uygulaması bulunamadı. Yukarıdaki <b>Premium Vitrinler (6)</b> sekmesinden hemen ajans kalitesinde örnek seçebilirsin.</span>
+                <button type="button" class="fs-btn sm primary" onClick=${() => onTabChange("premium")}>Premium Vitrinlere Git</button>
+              </div>`}
+          </div>`}
+        </div>
+      </dialog>`;
+    }
+
     // Native <dialog> Yeni Müşteri Görüşmesi Modalı (Başlangıç demosu otomatik)
     function NewDealDialog({ open, me, busy, onCreate, onClose }) {
       const ref = useRef(null);
       useNativeModalDialog(ref, open, onClose);
       const templates = me?.templates || [];
+      const showcases = me?.premiumShowcases || [];
       const [sector, setSector] = useState(me?.sectors?.[0]?.id || "restoran");
       const [templateId, setTemplateId] = useState(templates[0]?.id || "kafe-qr-menu");
 
       const handleSectorChange = (nextSec) => {
         setSector(nextSec);
-        const match = /sanayi|imalat|otomotiv|makine|lojistik|yedek/i.test(nextSec)
-          ? templates.find((t) => t.category === "sanayi")
-          : templates.find((t) => t.category === "kafe-restoran");
-        if (match) setTemplateId(match.id);
+        if (/sanayi|imalat|otomotiv|makine|lojistik|yedek/i.test(nextSec)) {
+          const oto = showcases.find((s) => s.id === "premium-oto-parca-ai") || templates.find((t) => t.category === "sanayi");
+          if (oto) setTemplateId(oto.id);
+        } else {
+          const match = templates.find((t) => t.category === "kafe-restoran");
+          if (match) setTemplateId(match.id);
+        }
       };
 
       return html`<dialog ref=${ref} class="fs-modal is-form-dialog" closedby="any" aria-labelledby="fs-new-deal-title">
@@ -364,17 +688,20 @@
         </div>
         <form class="fs-dialog-form" onSubmit=${onCreate}>
           <div class="fs-grid3">
-            <div class="fs-field"><label for="fs-cname">İşletme / Marka Adı *</label><input id="fs-cname" class="fs-input" name="customerName" required placeholder="Örn. Ada Kahve"/></div>
+            <div class="fs-field"><label for="fs-cname">İşletme / Marka Adı *</label><input id="fs-cname" class="fs-input" name="customerName" required placeholder="Örn. Ada Kahve veya Oto Parça B2B"/></div>
             <div class="fs-field"><label for="fs-contact">Yetkili Ad Soyad</label><input id="fs-contact" class="fs-input" name="contactName" placeholder="Örn. Ece Demir"/></div>
             <div class="fs-field"><label for="fs-phone">Telefon</label><input id="fs-phone" class="fs-input" name="phone" placeholder="05XX XXX XX XX"/></div>
             <div class="fs-field"><label for="fs-email">E-posta</label><input id="fs-email" class="fs-input" type="email" name="email" placeholder="info@isletme.com"/></div>
             <div class="fs-field"><label for="fs-sec">Sektör</label><select id="fs-sec" class="fs-select" name="sector" value=${sector} onChange=${(e) => handleSectorChange(e.target.value)}>${(me?.sectors || []).map((s) => html`<option key=${s.id} value=${s.id}>${s.ad}</option>`)}</select></div>
-            <div class="fs-field"><label for="fs-tpl">Başlangıç Şablonu (10 İş Akışı)</label><select id="fs-tpl" class="fs-select" name="templateId" value=${templateId} onChange=${(e) => setTemplateId(e.target.value)}>${templates.map((t) => html`<option key=${t.id} value=${t.id}>${t.categoryLabel} · ${t.title}</option>`)}</select></div>
+            <div class="fs-field"><label for="fs-tpl">Başlangıç Şablonu / Premium Vitrin</label><select id="fs-tpl" class="fs-select" name="templateId" value=${templateId} onChange=${(e) => setTemplateId(e.target.value)}>
+              ${showcases.length > 0 && html`<optgroup label="Premium Vitrinler (${showcases.length})">${showcases.map((s) => html`<option key=${s.id} value=${s.id}>★ ${s.title}</option>`)}</optgroup>`}
+              <optgroup label="10 Hazır İş Akışı">${templates.map((t) => html`<option key=${t.id} value=${t.id}>${t.categoryLabel} · ${t.title}</option>`)}</optgroup>
+            </select></div>
             <div class="fs-field"><label for="fs-kind">Hedef Çözüm</label><select id="fs-kind" class="fs-select" name="targetKind">${Object.entries(me?.targetKinds || {}).map(([k, v]) => html`<option key=${k} value=${k}>${v}</option>`)}</select></div>
             <div class="fs-field"><label for="fs-pack">Başlangıç Paketi</label><select id="fs-pack" class="fs-select" name="packageId">${(me?.packs || []).map((p) => html`<option key=${p.id} value=${p.id}>${p.title} · ${tl(p.price)} + KDV</option>`)}</select></div>
             <div class="fs-field"><label for="fs-color">Marka Rengi</label><input id="fs-color" class="fs-input" type="color" name="brandColors" defaultValue="#0f4c81"/></div>
           </div>
-          <div class="fs-field"><label for="fs-brief">Müşteri İstekleri</label><textarea id="fs-brief" class="fs-textarea" name="brief" placeholder="Örn. Dijital QR menü, soğuk kahve kataloğu ve gel-al akışı…"></textarea></div>
+          <div class="fs-field"><label for="fs-brief">Müşteri İstekleri</label><textarea id="fs-brief" class="fs-textarea" name="brief" placeholder="Örn. Dijital QR menü veya yapay zekâ destekli oto yedek parça arama portalı…"></textarea></div>
           <label class="fs-check-row">
             <input type="checkbox" name="autoDemo" value="1" defaultChecked=${true}/>
             <span><b>Başlangıç demosunu hemen oluştur (0 ₺)</b> — Görüşme açılır açılmaz boş tuval yerine hazır demo görünsün.</span>
@@ -419,6 +746,12 @@
       const [customerTab, setCustomerTab] = useState("demo"); // demo | quote
       const [dockOpen, setDockOpen] = useState(true);
       const [tplDrawerOpen, setTplDrawerOpen] = useState(false);
+      const [hubOpen, setHubOpen] = useState(false);
+      const [hubTab, setHubTab] = useState("premium");
+      const [discoverApps, setDiscoverApps] = useState([]);
+      const [discoverCats, setDiscoverCats] = useState([]);
+      const [discoverLoading, setDiscoverLoading] = useState(false);
+      const [lastUrlRef, setLastUrlRef] = useState(null);
       const [device, setDevice] = useState("desktop");
       const [newOpen, setNewOpen] = useState(false);
       const [addProspectOpen, setAddProspectOpen] = useState(false);
@@ -621,9 +954,13 @@
             setActiveQr(openPay?.qrSvg ? openPay : null);
           }
           api("GET", "/api/field/templates").then((res) => {
-            if (Array.isArray(res.templates) && res.templates.length) {
-              setOfflineTemplates(res.templates);
-              saveLocal(OFFLINE_TPL_KEY, res.templates);
+            const combined = [
+              ...(Array.isArray(res.templates) ? res.templates : []),
+              ...(Array.isArray(res.premiumShowcases) ? res.premiumShowcases : []),
+            ];
+            if (combined.length) {
+              setOfflineTemplates(combined);
+              saveLocal(OFFLINE_TPL_KEY, combined);
             }
           }).catch(() => {});
         } catch (e) {
@@ -871,6 +1208,7 @@
             setOfflinePreview({ id: curDeal?.id || "offline", title: cached.title + " (Çevrimdışı Hazır Demo)", version: "Çevrimdışı", html: cached.offlineHtml });
             setSessionStatus("disconnected");
             setTplDrawerOpen(false);
+            setHubOpen(false);
             toast(`Çevrimdışı hazır demo açıldı: ${cached.title}`);
           } else {
             toast("Çevrimdışı önbellekte şablon bulunamadı");
@@ -881,7 +1219,7 @@
         setSessionStatus("processing");
         setSessionErr("");
         try {
-          const r = await api("POST", `/api/field/deals/${curDeal.id}/demo`, { templateId, compact, note: compact ? "Kapsam küçültülerek hazır şablona dönüldü" : "Hazır şablon açıldı" });
+          const r = await api("POST", `/api/field/deals/${curDeal.id}/demo`, { templateId, compact, note: compact ? "Kapsam küçültülerek hazır şablona dönüldü" : "" });
           if (dealRef.current?.id !== curDeal.id) return r;
           mergeDeal(r.deal);
           setDeals((prev) => prev.map((x) => x.id === r.deal.id ? { ...x, demoVersion: r.deal.demoVersion, stage: r.deal.stage, stageLabel: r.deal.stageLabel } : x));
@@ -889,12 +1227,14 @@
           setSessionStatus("ready");
           setBudgetPrompt(false);
           setTplDrawerOpen(false);
-          toast(`Hazır demo v${r.deal.demoVersion} aynı taslakta açıldı`);
+          setHubOpen(false);
+          toast(`Canlı demo v${r.deal.demoVersion} aynı taslakta açıldı`);
         } catch (ex) {
           if (cached?.offlineHtml) {
             setOfflinePreview({ id: curDeal.id, title: cached.title + " (Çevrimdışı Yedek)", version: "Çevrimdışı", html: cached.offlineHtml });
             setSessionStatus("disconnected");
             setTplDrawerOpen(false);
+            setHubOpen(false);
             toast("Bağlantı yok · Çevrimdışı hazır demo gösteriliyor");
           } else {
             setSessionStatus("failed");
@@ -903,6 +1243,106 @@
           }
         }
         finally { setBusy(""); }
+      };
+
+      const openHub = (targetTab = "premium") => {
+        setHubTab(targetTab);
+        setHubOpen(true);
+      };
+
+      const loadDiscover = async (qStr = "", catStr = "") => {
+        setDiscoverLoading(true);
+        try {
+          const qs = new URLSearchParams();
+          if (qStr) qs.set("q", qStr);
+          if (catStr) qs.set("category", catStr);
+          const r = await api("GET", "/api/field/discover" + (qs.toString() ? "?" + qs.toString() : ""));
+          setDiscoverApps(r.apps || []);
+          setDiscoverCats(r.categories || []);
+        } catch (ex) {
+          toast(ex.message || "Keşfet uygulamaları yüklenemedi");
+        } finally {
+          setDiscoverLoading(false);
+        }
+      };
+
+      const importDiscoverApp = async (appId) => {
+        const curDeal = dealRef.current;
+        if (!curDeal || !appId) return;
+        setBusy("dot");
+        setSessionStatus("processing");
+        setSessionErr("");
+        try {
+          const r = await api("POST", `/api/field/deals/${curDeal.id}/import-discover`, { appId });
+          if (dealRef.current?.id !== curDeal.id) return;
+          mergeDeal(r.deal);
+          setDeals((prev) => prev.map((x) => x.id === r.deal.id ? { ...x, demoVersion: r.deal.demoVersion, stage: r.deal.stage, stageLabel: r.deal.stageLabel } : x));
+          setOfflinePreview(null);
+          setSessionStatus("ready");
+          setHubOpen(false);
+          toast(`Keşfet’ten “${r.importedApp?.title || "Uygulama"}” v${r.demoVersion} olarak içeri alındı (0 ₺)`);
+        } catch (ex) {
+          setSessionStatus("failed");
+          setSessionErr(ex.message || "Keşfet uygulaması içeri alınamadı");
+          toast(ex.message);
+        } finally {
+          setBusy("");
+        }
+      };
+
+      const generateFromImage = async ({ imageDataUrl, fileName, instruction }) => {
+        const curDeal = dealRef.current;
+        if (!curDeal || !imageDataUrl) return false;
+        setBusy("dot");
+        setSessionStatus("processing");
+        setSessionErr("");
+        try {
+          const r = await api("POST", `/api/field/deals/${curDeal.id}/from-image`, { imageDataUrl, fileName, instruction });
+          if (dealRef.current?.id !== curDeal.id) return false;
+          mergeDeal(r.deal);
+          setDeals((prev) => prev.map((x) => x.id === r.deal.id ? { ...x, demoVersion: r.deal.demoVersion, stage: r.deal.stage, stageLabel: r.deal.stageLabel } : x));
+          setOfflinePreview(null);
+          setSessionStatus("ready");
+          if (r.budgetReached) setBudgetPrompt(true);
+          setHubOpen(false);
+          toast(`Görselden canlı uygulama v${r.demoVersion} üretildi`);
+          return true;
+        } catch (ex) {
+          setSessionStatus("failed");
+          setSessionErr(ex.message || "Görselden üretim başarısız oldu");
+          toast(ex.message);
+          return false;
+        } finally {
+          setBusy("");
+        }
+      };
+
+      const generateFromUrl = async ({ url, instruction }) => {
+        const curDeal = dealRef.current;
+        if (!curDeal || !url) return false;
+        setBusy("dot");
+        setSessionStatus("processing");
+        setSessionErr("");
+        try {
+          const r = await api("POST", `/api/field/deals/${curDeal.id}/from-url`, { url, instruction });
+          if (dealRef.current?.id !== curDeal.id) return false;
+          mergeDeal(r.deal);
+          setDeals((prev) => prev.map((x) => x.id === r.deal.id ? { ...x, demoVersion: r.deal.demoVersion, stage: r.deal.stage, stageLabel: r.deal.stageLabel } : x));
+          setLastUrlRef(r.reference || null);
+          setOfflinePreview(null);
+          setSessionStatus("ready");
+          if (r.budgetReached) setBudgetPrompt(true);
+          setHubOpen(false);
+          toast(`${r.reference?.url || url} stiliyle v${r.demoVersion} oluşturuldu`);
+          return true;
+        } catch (ex) {
+          setSessionStatus("failed");
+          setSessionErr(ex.message || "Web sitesi analiz edilemedi");
+          toast(ex.message);
+          return false;
+        } finally {
+          setBusy("");
+        }
       };
 
       const sendDot = async (generateDemo = true, presetText = null, extraOpts = {}) => {
@@ -1619,6 +2059,16 @@
                 <div ref=${feedEndRef} aria-hidden="true"></div>
               </div>
 
+              <!-- Hızlı Tasarım Kaynakları: Oto Parça AI, Premium Vitrinler, Sektör Katmanları, Keşfet, Görsel, URL -->
+              <div class="fs-source-strip" role="toolbar" aria-label="Hızlı tasarım kaynakları">
+                <button type="button" class=${"fs-source-pill is-featured" + (deal?.templateId === "premium-oto-parca-ai" ? " on" : "")} disabled=${busy === "dot"} onClick=${() => applyReadyTemplate("premium-oto-parca-ai", false)}>🚗 Oto Parça AI</button>
+                <button type="button" class="fs-source-pill" onClick=${() => openHub("premium")}>🏆 Premium (${me?.premiumShowcases?.length || 6})</button>
+                <button type="button" class="fs-source-pill" onClick=${() => openHub("sektor")}>🧭 Sektörler (${me?.sectorPlaybooks?.length || 8})</button>
+                <button type="button" class="fs-source-pill" onClick=${() => openHub("kesfet")}>🔍 Keşfet</button>
+                <button type="button" class="fs-source-pill" onClick=${() => openHub("gorsel")}>🖼️ Görsel</button>
+                <button type="button" class="fs-source-pill" onClick=${() => openHub("url")}>🌐 URL Stil</button>
+              </div>
+
               <!-- Sektöre özel akıllı tek dokunuş önerileri -->
               <div class="fs-tpl-strip" style=${{ flex: "none" }}>
                 ${quickPrompts.map((qp) => html`<button type="button" key=${qp} class="fs-tpl-chip" disabled=${busy === "dot"} onClick=${() => sendDot(true, qp)}>✨ ${qp}</button>`)}
@@ -1902,7 +2352,18 @@
 
         <${PreviewDialog} open=${expandPreview} title=${displayedDemoTitle} htmlDoc=${displayedDemoHtml} onClose=${() => setExpandPreview(false)}/>
         <${ShareDemoDialog} data=${shareQrData} onClose=${() => setShareQrData(null)}/>
-        <${TemplateGalleryDialog} open=${tplDrawerOpen} templates=${me.templates || offlineTemplates} activeId=${deal?.templateId} busy=${busy} onSelect=${(tid) => applyReadyTemplate(tid, false)} onClose=${() => setTplDrawerOpen(false)}/>
+        <${TemplateGalleryDialog} open=${tplDrawerOpen} templates=${me.templates || offlineTemplates.filter((t) => !String(t.id || "").startsWith("premium-"))} activeId=${deal?.templateId} busy=${busy} onSelect=${(tid) => applyReadyTemplate(tid, false)} onClose=${() => setTplDrawerOpen(false)}/>
+        <${DesignStudioHubDialog}
+          open=${hubOpen} tab=${hubTab} onTabChange=${setHubTab} me=${me} deal=${deal} busy=${busy}
+          discoverApps=${discoverApps} discoverCats=${discoverCats} discoverLoading=${discoverLoading}
+          onSearchDiscover=${loadDiscover}
+          onApplyShowcase=${(sid) => applyReadyTemplate(sid, false)}
+          onImportDiscover=${importDiscoverApp}
+          onGenerateImage=${generateFromImage}
+          onGenerateUrl=${generateFromUrl}
+          lastUrlRef=${lastUrlRef}
+          onClose=${() => setHubOpen(false)}
+        />
         <${NewDealDialog} open=${newOpen} me=${me} busy=${busy} onCreate=${createDeal} onClose=${() => setNewOpen(false)}/>
       </section>`;
     }

@@ -14,6 +14,27 @@ Bu bölüm ve [OpenAI geçiş sözleşmesi](docs/OPENAI-GECISI.md) güncel 9.0 d
 
 # Gitmapsite — Uygulama Dünyası
 
+## Saha Satış Sektör Katmanları, Oto Yedek Parça AI, Keşfet / Görsel / URL Stil Klonlama ve Premium Vitrinler (v9.5.0)
+
+### Nerede
+
+`server/field-sales-premium.mjs`, `server/field-sales.mjs`, `spectrum/field-sales.js`, `spectrum/field-sales.css` ve `tools/acceptance/v950-field-sales-premium.py`.
+
+### Ne yapar
+
+- **8 Sektör İçin Uygulama Kullanım Katmanları & Saha Rehberi:** Oto Yedek Parça & Sanayi (öncelikli), Kafe/Restoran, Sağlık/Klinik, Sanayi/İmalat B2B, Emlak/İnşaat, E-Ticaret/Perakende, Eğitim/Akademi ve Lojistik/Servis sektörlerinin 4 kullanım katmanı, sahadaki acı noktaları ve altın keşif soruları tek tıkla Saha Tasarım Stüdyosu’na eklendi.
+- **Amiral Gemisi Sanayi & Oto Yedek Parça AI Asistan Uygulaması (`premium-oto-parca-ai`):** Sanayi bölgesi oto parçacıları için araç marka/model/yıl/OEM/Şasi (VIN) eşleştiren canlı Türkçe Yapay Zekâ Parça Asistanı, Orijinal / 1. Kalite Muadil / Ekonomik 3 fiyat-kalite katmanı, raf ve stok durumu, Usta/Bayi iskonto kademeleri, KDV hesabı, WhatsApp teklif kopyalama ve 45 dk sanayi içi moto-kurye sipariş akışı içerir (çevrimdışı 0 ₺ uyumlu).
+- **6 Ajans Seviyesi Premium Vitrin & GitHub Tasarım Rehberi:** Oto Parça AI, Editoryal Kafe & Restoran, İsviçre Klinik & Randevu, Sanayi B2B Katalog/RFQ, Mimari Emlak Portföy ve Butik E-Ticaret vitrinleri ile Oti’nin canlı AI üretimine gömülü 5 üretim seviyesi premium tasarım ilkesi eklendi.
+- **Keşfet’ten Taslağa İçeri Al (`GET /api/field/discover`, `POST /api/field/deals/:id/import-discover`):** Temsilci Gitmapp Keşfet’teki herkese açık (veya kendi) herhangi bir uygulamayı 0 ₺ maliyetle müşterinin aynı taslağına başlangıç olarak aktarıp canlı özelleştirebilir; başka kullanıcıların gizli taslaklarına erişim sunucu tarafında engellenir.
+- **Referans Görselden Canlı Uygulama (`POST /api/field/deals/:id/from-image`):** Müşterinin yüklediği ekran görüntüsü, katalog veya vitrin fotoğrafı (PNG/JPG/WebP, maks. 4 MB) analiz edilerek aynı renk/düzen diliyle çalışan uygulama üretilir.
+- **Web Sitesinden Birebir Stil & Özellik Klonlama (`POST /api/field/deals/:id/from-url`):** `server/web-reference.mjs` üzerinden SSRF korumalı gerçek HEX renk paleti, yazı tipi ve bölüm analizi yapılarak müşteri markasına uyarlanmış canlı uygulama oluşturulur.
+
+### Testler
+
+- `node --no-warnings --test server/field-sales*.test.mjs server/dot-spatial.test.mjs server/qr-svg.test.mjs server/web-reference.test.mjs tools/release-check.test.mjs`
+- `node tools/rules-check.mjs origin/develop HEAD`
+- `python3 tools/acceptance/v950-field-sales-premium.py` (Chromium iPad yatay `1194×834` simülasyonu; fiziksel iPad Safari ayrıca doğrulanmalıdır).
+
 ## Saha Satış Ferah Ekran Tasarımı ve Eksik Giderme (v9.4.0)
 
 ### Nerede

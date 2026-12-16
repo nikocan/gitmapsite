@@ -421,4 +421,172 @@ test("v9.4.0: autoDemo=true ile ilk demo v1 anında oluşur ve Kontrol Merkezi ?
   db.close();
 });
 
+test("v9.5.0: 8 sektör katmanı, 6 premium vitrin (Oto Parça AI), Keşfet içe aktarım yetkisi, Görselden Üret ve SSRF korumalı URL stil klonlama", async () => {
+  const { registerFieldSales } = await import("./field-sales.mjs");
+  const { SECTOR_USAGE_PLAYBOOKS, PREMIUM_SHOWCASES, PREMIUM_DESIGN_PRINCIPLES, renderPremiumShowcase } = await import("./field-sales-premium.mjs");
+
+  assert.equal(SECTOR_USAGE_PLAYBOOKS.length, 8);
+  for (const sec of SECTOR_USAGE_PLAYBOOKS) {
+    assert.equal(sec.layers.length, 4, `${sec.id} 4 kullanım katmanı içermeli`);
+    assert.ok(sec.painPoints.length >= 2);
+    assert.ok(sec.discoveryQuestions.length >= 2);
+  }
+  assert.equal(PREMIUM_SHOWCASES.length, 6);
+  assert.equal(PREMIUM_DESIGN_PRINCIPLES.length, 5);
+
+  // Amiral gemisi Oto Yedek Parça AI Asistanı kontrolü
+  const otoHtml = renderPremiumShowcase({ customer_name: "Anadolu Oto Parça", brand_colors: "#ea580c", brief: "Sanayi B2B" }, "premium-oto-parca-ai", { version: 1 }).html;
+  assert.match(otoHtml, /Anadolu Oto Parça/);
+  assert.match(otoHtml, /Yapay Zekâ Parça Asistanı/i);
+  assert.match(otoHtml, /OEM|Şasi/i);
+  assert.match(otoHtml, /Orijinal/);
+  assert.match(otoHtml, /Muadil/);
+  assert.match(otoHtml, /WhatsApp/i);
+
+  // Diğer 5 premium vitrin de geçerli etkileşimli HTML üretmeli
+  for (const sc of PREMIUM_SHOWCASES) {
+    const out = renderPremiumShowcase({ customer_name: "Test Marka", brand_colors: sc.accentDefault }, sc.id, { version: 1 });
+    assert.ok(out.html.includes("<!doctype html>"), `${sc.id} HTML5 olmalı`);
+    assert.ok(out.html.includes("Test Marka"), `${sc.id} müşteri adını yansıtmalı`);
+    assert.ok(out.html.includes("<script>"), `${sc.id} etkileşimli JS içermeli`);
+  }
+
+  const db = new DatabaseSync(":memory:");
+  db.exec(`
+    CREATE TABLE users(id TEXT PRIMARY KEY, email TEXT UNIQUE, name TEXT, password_hash TEXT, pass TEXT, email_verified INTEGER DEFAULT 1, role TEXT DEFAULT 'user', session_version INTEGER DEFAULT 1);
+    CREATE TABLE server_settings(k TEXT PRIMARY KEY, v TEXT NOT NULL);
+    CREATE TABLE orders(id TEXT PRIMARY KEY, user_id TEXT, title TEXT, summary TEXT, pack TEXT, amount INTEGER, status TEXT, notes TEXT, live_url TEXT, created TEXT, updated TEXT);
+    CREATE TABLE apps(id TEXT PRIMARY KEY, owner_id TEXT, title TEXT, slug TEXT UNIQUE, description TEXT, category TEXT, emoji TEXT, color TEXT, html TEXT, prompt_log TEXT, status TEXT, listed INTEGER DEFAULT 1, downloads INTEGER DEFAULT 0, opens INTEGER DEFAULT 0, created TEXT, updated TEXT);
+    INSERT INTO users(id, email, name, password_hash, role) VALUES('u-r1', 'r1@test.local', 'Merve', 'x', 'saha');
+    INSERT INTO users(id, email, name, password_hash, role) VALUES('u-other', 'other@test.local', 'Diğer', 'x', 'user');
+    INSERT INTO apps(id, owner_id, title, slug, description, category, emoji, color, html, status, listed, downloads, updated)
+      VALUES('app-pub-1', 'u-other', 'Keşfet Oto Katalog', 'oto-katalog', 'Herkese açık oto katalog', 'sanayi', '🚗', '#ea580c', '<!doctype html><html><body><h1>Keşfet Oto Katalog</h1><p>Canlı açık uygulama içeriği</p></body></html>', 'published', 1, 42, '2026-12-16');
+    INSERT INTO apps(id, owner_id, title, slug, description, category, emoji, color, html, status, listed, downloads, updated)
+      VALUES('app-priv-1', 'u-other', 'Gizli Müşteri Taslağı', 'gizli-taslak', 'Başkasına ait gizli', 'ozel', '🔒', '#111827', '<!doctype html><html><body><h1>Gizli Taslak İçeriği</h1><p>Asla sızmamalı</p></body></html>', 'draft', 0, 0, '2026-12-16');
+    INSERT INTO apps(id, owner_id, title, slug, description, category, emoji, color, html, status, listed, downloads, updated)
+      VALUES('app-own-1', 'u-r1', 'Merve Kendi Taslağı', 'merve-taslak', 'Kendi taslağı', 'kafe', '☕', '#0f4c81', '<!doctype html><html><body><h1>Merve Özel Taslak</h1><p>Kendi uygulaması</p></body></html>', 'draft', 0, 0, '2026-12-16');
+  `);
+
+  const routes = new Map();
+  const route = (m, p, fn) => routes.set(`${m} ${p}`, fn);
+  class TestHttpErr extends Error {
+    constructor(code, msg) { super(msg); this.code = code; }
+  }
+  const need = (ok, code, msg) => { if (!ok) throw new TestHttpErr(code, msg); };
+
+  const aiCalls = [];
+  const fetchRefCalls = [];
+  let aiEnabled = true;
+
+  registerFieldSales({
+    db, route, need, HttpErr: TestHttpErr,
+    rid: (n = 8) => randomBytes(n).toString("hex").slice(0, n),
+    hashPw: () => "h",
+    isAdmin: () => false,
+    billing: null,
+    chatForModel: async (msgs, opts) => {
+      aiCalls.push({ msgs, opts });
+      return { text: "OZET: Referans stile göre canlı demo üretildi.\n```html\n<!doctype html><html><body><h1>AI Üretimi Özel Tasarım</h1></body></html>\n```" };
+    },
+    aiReady: () => aiEnabled,
+    fetchReferenceFn: async (targetUrl) => {
+      fetchRefCalls.push(targetUrl);
+      return {
+        url: targetUrl,
+        title: "Lider Oto Yedek Parça A.Ş.",
+        description: "Tüm binek ve ticari araçlar için hızlı oto yedek parça tedarik merkezi.",
+        palette: ["#ea580c", "#0f172a", "#f8fafc"],
+        fonts: ["Inter", "Space Grotesk"],
+        sections: ["OEM & Şasi Sorgulama", "Hızlı Motor Parçaları", "Usta B2B Sipariş"],
+        links: ["Katalog", "Kampanyalar", "İletişim"],
+      };
+    },
+    cfg: { api: "http://127.0.0.1" },
+  });
+  db.prepare("INSERT INTO field_reps(user_id, code, team_id, role, active) VALUES('u-r1', 'SAHA-01', 'ekip-a', 'rep', 1)").run();
+  const rep1 = { id: "u-r1", email: "r1@test.local", name: "Merve", role: "saha" };
+
+  // 1) /api/field/me ve /api/field/templates yeni koleksiyonları dönmeli, 10 şablon korunmalı
+  const me = routes.get("GET /api/field/me")({ user: rep1 });
+  assert.equal(me.templates.length, 10);
+  assert.equal(me.premiumShowcases.length, 6);
+  assert.equal(me.sectorPlaybooks.length, 8);
+  assert.equal(me.designPrinciples.length, 5);
+  const tpls = routes.get("GET /api/field/templates")({ user: rep1 });
+  assert.equal(tpls.templates.length, 10);
+  assert.equal(tpls.premiumShowcases.length, 6);
+  assert.ok(tpls.premiumShowcases[0].offlineHtml.includes("<!doctype html>"));
+
+  // 2) Premium Oto Parça AI ile yeni görüşme açılışı (autoDemo=true)
+  const created = await routes.get("POST /api/field/deals")({
+    user: rep1,
+    body: { customerName: "İkitelli Oto Parça", sector: "sanayi", templateId: "premium-oto-parca-ai", autoDemo: true },
+  });
+  assert.equal(created.deal.demoVersion, 1);
+  assert.equal(created.deal.templateId, "premium-oto-parca-ai");
+  assert.match(created.deal.demoHtml, /İkitelli Oto Parça/);
+  assert.match(created.deal.demoHtml, /Yapay Zekâ Parça Asistanı/);
+
+  // 3) Keşfet listeleme ve içe aktarım yetki izolasyonu
+  const disc = routes.get("GET /api/field/discover")({ user: rep1, url: new URL("http://127.0.0.1/api/field/discover") });
+  const discIds = disc.apps.map((a) => a.id);
+  assert.ok(discIds.includes("app-pub-1"), "Herkese açık Keşfet uygulaması listelenmeli");
+  assert.ok(discIds.includes("app-own-1"), "Temsilcinin kendi taslağı listelenmeli");
+  assert.ok(!discIds.includes("app-priv-1"), "Başkasına ait gizli taslak ASLA listelenmemeli");
+
+  // Gizli başkasının uygulamasını içeri alma girişimi 403 ile reddedilmeli
+  assert.throws(() => routes.get("POST /api/field/deals/:id/import-discover")({
+    user: rep1, params: { id: created.deal.id }, body: { appId: "app-priv-1" },
+  }), (e) => e.code === 403);
+
+  // Herkese açık Keşfet uygulamasını içeri alma 0 TL ve aynı taslakta v2 olmalı
+  const imp = routes.get("POST /api/field/deals/:id/import-discover")({
+    user: rep1, params: { id: created.deal.id }, body: { appId: "app-pub-1" },
+  });
+  assert.equal(imp.demoVersion, 2);
+  assert.equal(imp.deal.demoSpentKurus, 0);
+  assert.match(imp.deal.demoHtml, /Keşfet Oto Katalog/);
+
+  // 4) Görselden Üret: geçersiz MIME 400 ile reddedilmeli, geçerli PNG multimodal Vision çağrısı yapmalı
+  await assert.rejects(() => routes.get("POST /api/field/deals/:id/from-image")({
+    user: rep1, params: { id: created.deal.id }, body: { imageDataUrl: "data:text/plain;base64,SGVsbG8gd29ybGQgMTIzNDU2Nzg5MA==" },
+  }), (e) => e.code === 400);
+
+  const tinyPng = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+  const fromImg = await routes.get("POST /api/field/deals/:id/from-image")({
+    user: rep1, params: { id: created.deal.id },
+    body: { imageDataUrl: tinyPng, fileName: "katalog.png", instruction: "Fren kataloğu düzeni kur" },
+  });
+  assert.equal(fromImg.demoVersion, 3);
+  assert.ok(Array.isArray(aiCalls[0].msgs[0].content), "Vision API çoklu ortam (image_url) dizisi göndermeli");
+  assert.equal(aiCalls[0].msgs[0].content[1].type, "image_url");
+  assert.match(fromImg.deal.demoHtml, /AI Üretimi Özel Tasarım/);
+
+  // 5) Web Sitesinden Stil Klonla: SSRF yerel adresler 400 ile engellenmeli
+  for (const bad of ["http://127.0.0.1/admin", "http://localhost:3000", "http://192.168.1.10/panel", "ftp://ornek.com"]) {
+    await assert.rejects(() => routes.get("POST /api/field/deals/:id/from-url")({
+      user: rep1, params: { id: created.deal.id }, body: { url: bad },
+    }), (e) => e.code === 400, `${bad} SSRF korumasıyla 400 dönmeli`);
+  }
+  assert.equal(fetchRefCalls.length, 0, "Engellenen yerel adreslerde dış istek yapılmamalı");
+
+  // Geçerli genel site analizi (yerel fallback moduyla da çıkarılan gerçek renk ve bölümler uygulanmalı)
+  aiEnabled = false;
+  const origColor = fromImg.deal.brandColors;
+  const fromUrl = await routes.get("POST /api/field/deals/:id/from-url")({
+    user: rep1, params: { id: created.deal.id },
+    body: { url: "ornekoto.com.tr", instruction: "Stok arama ekle" },
+  });
+  assert.equal(fromUrl.demoVersion, 4);
+  assert.equal(fetchRefCalls.length, 1);
+  assert.deepEqual(fromUrl.reference.palette, ["#ea580c", "#0f172a", "#f8fafc"]);
+  assert.match(fromUrl.deal.demoHtml, /#ea580c/);
+  assert.match(fromUrl.deal.demoHtml, /OEM &amp; Şasi Sorgulama/);
+  assert.match(fromUrl.deal.demoHtml, /İkitelli Oto Parça/);
+  assert.equal(fromUrl.deal.brandColors, origColor, "URL stil klonu mevcut teklif marka rengini sessizce bozmamalı");
+
+  db.close();
+});
+
+
 

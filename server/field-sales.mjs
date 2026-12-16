@@ -16,6 +16,17 @@ import {
   renderFieldTemplateDemo,
   haversineKm,
 } from "./field-sales-templates.mjs";
+import {
+  PREMIUM_DESIGN_PRINCIPLES,
+  PREMIUM_AI_CRAFT_GUIDE,
+  SECTOR_USAGE_PLAYBOOKS,
+  PREMIUM_SHOWCASES,
+  findPremiumShowcase,
+  renderPremiumShowcase,
+  renderUrlClonedDemo,
+  renderImageReferenceDemo,
+} from "./field-sales-premium.mjs";
+import { fetchReference, publicUrl } from "./web-reference.mjs";
 
 export const FIELD_STAGES = Object.freeze({
   kesif: "Keşif ve görüşme",
@@ -145,9 +156,38 @@ export function computeCommissionAmount({ netPrice = 0, totalAmount = 0, profit 
   return { baseKind: ["net_price", "profit", "gross_total"].includes(baseKind) ? baseKind : "net_price", baseAmount: base, commissionKurus: Math.round(base * rate / 100) };
 }
 
+const isPremiumShowcaseId = (id) => !!id && PREMIUM_SHOWCASES.some((s) => s.id === id);
+const isKnownTemplateId = (id) => !!id && (isPremiumShowcaseId(id) || FIELD_DEMO_TEMPLATES.some((t) => t.id === id));
+
+function resolveTemplateOrShowcase(idOrHint, sector) {
+  if (isPremiumShowcaseId(idOrHint)) {
+    const s = findPremiumShowcase(idOrHint);
+    return {
+      id: s.id,
+      title: s.title,
+      sector: s.sector,
+      suggestedPackId: s.suggestedPackId || "web-pwa",
+      defaultScope: s.defaultScope,
+      defaultExclusions: s.defaultExclusions,
+      isPremium: true,
+    };
+  }
+  const t = findDemoTemplate(idOrHint, sector);
+  return { ...t, isPremium: false };
+}
+
+function renderAnyTemplateOrShowcase(deal, templateId, opts = {}) {
+  if (isPremiumShowcaseId(templateId)) {
+    const rendered = renderPremiumShowcase(deal, templateId, opts);
+    return { html: rendered.html, meta: rendered.showcase, isPremium: true };
+  }
+  const rendered = renderFieldTemplateDemo(deal, templateId, opts);
+  return { html: rendered.html, meta: rendered.template, isPremium: false };
+}
+
 export function buildInstantFieldDemo(deal, extraNote = "", opts = {}) {
   const additions = Array.isArray(opts.additions) ? opts.additions : (extraNote ? [extraNote] : []);
-  const { html } = renderFieldTemplateDemo(deal, opts.templateId || deal.template_id, {
+  const { html } = renderAnyTemplateOrShowcase(deal, opts.templateId || deal.template_id, {
     prompt: extraNote,
     additions,
     brandColor: deal.brand_colors,
@@ -170,7 +210,8 @@ function extractDemoHtml(raw) {
 
 export function registerFieldSales({
   db, route, need, HttpErr, rid, hashPw, isAdmin, billing, chat, chatForModel = null,
-  aiReady = () => false, createRealtimeCall = null, realtimeReady = () => false, cfg, coreLog = () => {},
+  aiReady = () => false, createRealtimeCall = null, realtimeReady = () => false,
+  fetchReferenceFn = fetchReference, cfg, coreLog = () => {},
 }) {
   const voiceQuota = createDotVoiceQuota({ db, need });
   db.exec(`
@@ -722,7 +763,7 @@ export function registerFieldSales({
     let demoAdditions = [];
     try { demoAdditions = JSON.parse(d.demo_additions_json || "[]"); } catch {}
     const quoteReview = reviewView(d, showCosts);
-    const tplMeta = findDemoTemplate(d.template_id, d.sector);
+    const tplMeta = resolveTemplateOrShowcase(d.template_id, d.sector);
     const settings = readSettings();
     const rep = q("SELECT commission_pct, monthly_salary_kurus FROM field_reps WHERE user_id=?").get(d.rep_id);
     const commissionEntries = showCosts
@@ -1000,6 +1041,17 @@ export function registerFieldSales({
     defaultScope: t.defaultScope, defaultExclusions: t.defaultExclusions,
   }));
 
+  const premiumShowcaseMetaList = () => PREMIUM_SHOWCASES.map((s) => ({
+    id: s.id, title: s.title, badge: s.badge, sector: s.sector, category: s.category,
+    sectorLabel: s.categoryLabel, targetKind: s.targetKind,
+    accentColor: s.accentDefault, accentDefault: s.accentDefault,
+    styleFamily: s.styleTag, styleTag: s.styleTag,
+    featured: s.id === "premium-oto-parca-ai", offlineReady: true,
+    estimatedMinutes: s.estimatedMinutes, suggestedPackId: s.suggestedPackId,
+    summary: s.summary, highlights: s.highlights,
+    defaultScope: s.defaultScope, defaultExclusions: s.defaultExclusions,
+  }));
+
   route("GET", "/api/field/me", ({ user }) => {
     const rep = requireFieldAccess(user);
     const settings = readSettings();
@@ -1025,6 +1077,9 @@ export function registerFieldSales({
       packs: settings.packs,
       teams: settings.teams,
       templates: templateMetaList(),
+      premiumShowcases: premiumShowcaseMetaList(),
+      sectorPlaybooks: SECTOR_USAGE_PLAYBOOKS,
+      designPrinciples: PREMIUM_DESIGN_PRINCIPLES,
       visuals: DEMO_VISUAL_LIBRARY,
       modelPolicy: DEFAULT_MODEL_POLICY,
       sectors: SECTORS.map((s) => ({ id: s.id, ad: s.ad, app: s.app, tpl: s.tpl })),
@@ -1053,6 +1108,12 @@ export function registerFieldSales({
         ...templateMetaList().find((m) => m.id === t.id),
         offlineHtml: t.render({ customer_name: t.title, brand_colors: "#0f4c81", brief: t.summary, demo_version: 1 }, { version: 1 }),
       })),
+      premiumShowcases: PREMIUM_SHOWCASES.map((s) => ({
+        ...premiumShowcaseMetaList().find((m) => m.id === s.id),
+        offlineHtml: renderPremiumShowcase({ customer_name: s.title, brand_colors: s.accentDefault, brief: s.summary, demo_version: 1 }, s.id, { version: 1 }).html,
+      })),
+      sectorPlaybooks: SECTOR_USAGE_PLAYBOOKS,
+      designPrinciples: PREMIUM_DESIGN_PRINCIPLES,
       visuals: DEMO_VISUAL_LIBRARY,
     };
   });
@@ -1282,7 +1343,7 @@ export function registerFieldSales({
     }
     const sector = SECTORS.some((s) => s.id === body.sector) ? body.sector : "restoran";
     const targetKind = TARGET_KINDS[body.targetKind || body.target_kind] ? (body.targetKind || body.target_kind) : "site";
-    const tpl = findDemoTemplate(body.templateId || body.template_id || `${customerName} ${body.brief || ""}`, sector);
+    const tpl = resolveTemplateOrShowcase(body.templateId || body.template_id || `${customerName} ${body.brief || ""}`, sector);
     const pack = settings.packs.find((p) => p.id === body.packageId) || settings.packs.find((p) => p.kind === targetKind) || settings.packs[0];
     const fin = computeDealFinancials({
       listPrice: !quoteReviewOn && body.listPrice != null ? Math.round(Number(body.listPrice) * 100) : (pack?.price || 1490000),
@@ -1338,7 +1399,7 @@ export function registerFieldSales({
           : `${customerName} görüşmesi hazır (${sessionId}). Hazır şablonla ücretsiz demoyu açabilir veya müşterinin isteğini yazarak aynı taslağı güncelleyebilirsin.`);
       if (body.autoDemo) {
         const createdDeal = q("SELECT * FROM field_deals WHERE id=?").get(id);
-        const rendered = renderFieldTemplateDemo(createdDeal, tpl.id, {
+        const rendered = renderAnyTemplateOrShowcase(createdDeal, tpl.id, {
           prompt: clip(body.brief, 400),
           additions: body.brief ? [clip(body.brief, 400)] : [],
           brandColor: color,
@@ -1475,7 +1536,7 @@ export function registerFieldSales({
     const email = body.email !== undefined ? clip(body.email, 120).toLowerCase() : d.email;
     const sector = body.sector && SECTORS.some((s) => s.id === body.sector) ? body.sector : d.sector;
     const targetKind = body.targetKind && TARGET_KINDS[body.targetKind] ? body.targetKind : d.target_kind;
-    const templateId = body.templateId && FIELD_DEMO_TEMPLATES.some((t) => t.id === body.templateId) ? body.templateId : (d.template_id || "kafe-qr-menu");
+    const templateId = isKnownTemplateId(body.templateId) ? body.templateId : (d.template_id || "kafe-qr-menu");
     const brief = body.brief !== undefined ? clip(body.brief, 2000) : d.brief;
     const scopeText = body.scopeText !== undefined ? clip(body.scopeText, 2000) : (d.scope_text || "");
     const exclusionsText = body.exclusionsText !== undefined ? clip(body.exclusionsText, 2000) : (d.exclusions_text || "");
@@ -1573,9 +1634,9 @@ export function registerFieldSales({
     const customerMode = !!body.customerMode;
     const fallbackMode = ["compact", "ready_template"].includes(body.fallbackMode) ? body.fallbackMode : null;
     const wantDemo = body.generateDemo === true || !!fallbackMode || /\b(demo|tasarla|tasarım|oluştur|göster|ekle|değiştir|renk|sayfa|uygulama|menü|şablon|kahve)\b/i.test(text);
-    const templateId = body.templateId && FIELD_DEMO_TEMPLATES.some((t) => t.id === body.templateId)
+    const templateId = isKnownTemplateId(body.templateId)
       ? body.templateId
-      : (d.template_id || findDemoTemplate(`${d.customer_name} ${d.brief} ${text}`, d.sector).id);
+      : (isKnownTemplateId(d.template_id) ? d.template_id : findDemoTemplate(`${d.customer_name} ${d.brief} ${text}`, d.sector).id);
 
     const isPaidTier = d.deposit_paid >= d.deposit_amount && d.deposit_amount > 0;
     const tier = isPaidTier ? "paid_dev" : (d.demo_exception_status === "approved" ? "exception_demo" : "free_demo");
@@ -1647,6 +1708,7 @@ export function registerFieldSales({
             existingHtmlSnippet
               ? `ÖNEMLİ — MEVCUT TASLAĞI KORU VE ÜZERİNE GELİŞTİR: Aşağıdaki mevcut HTML taslağını sıfırdan silme; marka kimliğini, mevcut bölümleri ve çalışan etkileşimleri koruyarak müşterinin yeni isteğini eksiksiz entegre et:\n\`\`\`html\n${existingHtmlSnippet}\n\`\`\``
               : `Müşteri için ilk çalışan, modern, ferah, tıklanabilir ve gerçekçi bir canlı web/uygulama demosu oluştur.`,
+            PREMIUM_AI_CRAFT_GUIDE,
             `KURALLAR:`,
             `- SADECE iki bölüm üret: 1) İlk satırda "OZET:" ile başlayan en fazla 2 cümlelik net, sıcak Türkçe açıklama. 2) Ardından \`\`\`html ... \`\`\` bloğu içinde tam ve eksiksiz tek dosyalık HTML5 + CSS + vanilla JS.`,
             `- Harici CDN/kütüphane veya kırık görsel URL'si kullanma; görseller için temiz inline SVG veya CSS gradient kullan.`,
@@ -1659,8 +1721,8 @@ export function registerFieldSales({
           const m = raw.match(/OZET:\s*([^\n`]+)/i);
           if (demoHtml) {
             reply = m ? m[1].trim() : `${d.customer_name} taslağı isteğinize göre canlı güncellendi.`;
-            toolsUsed = [...policy.allowedTools, "live_ai_builder"];
-            rationale = `${policy.tierLabel} aşamasında ${modelUsed} ile ${existingHtmlSnippet ? "mevcut taslak korunarak artımlı" : "sıfırdan"} canlı web/uygulama demosu üretildi.`;
+            toolsUsed = [...policy.allowedTools, "live_ai_builder", "premium_craft_guide"];
+            rationale = `${policy.tierLabel} aşamasında ${modelUsed} ile ${existingHtmlSnippet ? "mevcut taslak korunarak artımlı" : "sıfırdan"} premium canlı web/uygulama demosu üretildi.`;
           }
         } else {
           const history = q("SELECT sender_role, text FROM field_messages WHERE deal_id=? AND visibility='shared' ORDER BY id DESC LIMIT 8").all(d.id).reverse();
@@ -1689,7 +1751,7 @@ export function registerFieldSales({
     let demoVersion = d.demo_version || 0;
     const nextVersion = demoVersion + 1;
     if (wantDemo && !demoHtml) {
-      const rendered = renderFieldTemplateDemo(
+      const rendered = renderAnyTemplateOrShowcase(
         { ...d, template_id: templateId },
         templateId,
         { prompt: text, additions: nextAdditions, brandColor: d.brand_colors, compact: fallbackMode === "compact", version: nextVersion }
@@ -1873,26 +1935,29 @@ export function registerFieldSales({
     return { deal: dealDetail(q("SELECT * FROM field_deals WHERE id=?").get(d.id)) };
   }));
 
-  // Manuel anlık demo / hazır şablon uygulama (aynı taslak üzerinde yeni sürüm)
+  // Manuel anlık demo / hazır şablon veya premium vitrin uygulama (aynı taslak üzerinde yeni sürüm)
   route("POST", "/api/field/deals/:id/demo", ({ user, params, body }) => tx(() => {
     requireFieldAccess(user);
     const d = ownDeal(user, params.id);
-    const templateId = body.templateId && FIELD_DEMO_TEMPLATES.some((t) => t.id === body.templateId) ? body.templateId : (d.template_id || "kafe-qr-menu");
+    const templateId = isKnownTemplateId(body.templateId) ? body.templateId : (isKnownTemplateId(d.template_id) ? d.template_id : "kafe-qr-menu");
+    const isPremium = isPremiumShowcaseId(templateId);
     const note = clip(body.note, 400);
     const demoVersion = (d.demo_version || 0) + 1;
     let prevAdditions = [];
     try { prevAdditions = JSON.parse(d.demo_additions_json || "[]"); } catch {}
     const nextAdditions = note ? [...prevAdditions, note].slice(-12) : prevAdditions;
-    const html = typeof body.html === "string" && body.html.trim().length > 40
-      ? body.html.slice(0, 350000)
-      : renderFieldTemplateDemo({ ...d, template_id: templateId }, templateId, {
+    const rendered = typeof body.html === "string" && body.html.trim().length > 40
+      ? { html: body.html.slice(0, 350000), meta: resolveTemplateOrShowcase(templateId, d.sector), isPremium }
+      : renderAnyTemplateOrShowcase({ ...d, template_id: templateId }, templateId, {
         prompt: note, additions: nextAdditions, brandColor: d.brand_colors, compact: !!body.compact, version: demoVersion,
-      }).html;
+      });
+    const html = rendered.html;
     const nextStage = d.stage === "kesif" ? "demo" : d.stage;
     const now = nowSql();
     const draftId = d.draft_id || `DRF-${d.id}`;
     const sessionId = d.session_id || `SES-${d.id}`;
     const revId = "REV-" + rid(6).toUpperCase();
+    const tplLabel = rendered.meta?.title || templateId;
     q(`UPDATE field_deals SET demo_html=?, demo_title=?, demo_version=?, template_id=?, demo_state='ready',
         demo_additions_json=?, first_demo_at=COALESCE(first_demo_at, ?), stage=?, updated=? WHERE id=?`)
       .run(html, clip(body.title, 120) || `${d.customer_name} · Demo v${demoVersion}`, demoVersion, templateId,
@@ -1901,15 +1966,433 @@ export function registerFieldSales({
         id, deal_id, draft_id, session_id, version, template_id, prompt, summary,
         model_used, tools_json, rationale, est_cost_kurus, actual_cost_kurus, tier, actor_id, actor_role, html, created
       ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(
-      revId, d.id, draftId, sessionId, demoVersion, templateId, note || "Hazır şablon açıldı",
-      `Hazır şablon (${templateId}) ile demo v${demoVersion} kaydedildi.`,
-      "dot-local-template", JSON.stringify(["template_renderer", "visual_library"]),
-      "Çevrimdışı uyumlu hazır şablon seçildi (0 ₺ ek AI maliyeti).", 0, 0, "free_demo",
-      user.id, isAdmin(user) ? "admin" : "rep", html, now
+      revId, d.id, draftId, sessionId, demoVersion, templateId, note || (isPremium ? `Premium vitrin: ${tplLabel}` : "Hazır şablon açıldı"),
+      `${isPremium ? "Premium vitrin" : "Hazır şablon"} (${tplLabel}) ile demo v${demoVersion} kaydedildi.`,
+      isPremium ? "premium-showcase-engine" : "dot-local-template",
+      JSON.stringify(isPremium ? ["premium_showcase", "visual_library"] : ["template_renderer", "visual_library"]),
+      isPremium ? "Çevrimdışı uyumlu ajans seviyesi premium vitrin uygulandı (0 ₺ ek AI maliyeti)." : "Çevrimdışı uyumlu hazır şablon seçildi (0 ₺ ek AI maliyeti).",
+      0, 0, "free_demo", user.id, isAdmin(user) ? "admin" : "rep", html, now
     );
+    q("INSERT INTO field_messages(deal_id, rep_id, sender_role, visibility, text, meta_json) VALUES(?,?,?,?,?,?)")
+      .run(d.id, d.rep_id, "dot", "shared", `${d.customer_name} için “${tplLabel}” v${demoVersion} olarak canlı önizlemeye yüklendi. İstersen konuşarak veya yazarak özelleştirebilirsin.`, JSON.stringify({ demoUpdated: true, demoVersion, revisionId: revId, templateId, isPremium }));
     addEvent(d.id, d.rep_id, user, "demo_saved", `Demo v${demoVersion} (${templateId}) kaydedildi · ${d.customer_name}`);
+    try { q("UPDATE field_reps SET status='demo_sunum', active_deal_id=?, last_seen=?, updated=? WHERE user_id=?").run(d.id, now, now, d.rep_id); } catch {}
     return { deal: dealDetail(q("SELECT * FROM field_deals WHERE id=?").get(d.id)) };
   }));
+
+  // Gitmapp Keşfet (apps tablosu) güvenli sütun denetimi
+  let _appsColsCache = undefined;
+  function getAppsColumns() {
+    if (_appsColsCache !== undefined) return _appsColsCache;
+    try {
+      const exists = q("SELECT name FROM sqlite_master WHERE type='table' AND name='apps'").get();
+      if (!exists) { _appsColsCache = null; return null; }
+      const cols = new Set(q("PRAGMA table_info(apps)").all().map((c) => c.name));
+      _appsColsCache = cols;
+      return cols;
+    } catch {
+      _appsColsCache = null;
+      return null;
+    }
+  }
+
+  // Keşfet’teki herkese açık uygulamaları (+ temsilcinin kendi uygulamalarını) listele
+  route("GET", "/api/field/discover", ({ user, url }) => {
+    requireFieldAccess(user);
+    const cols = getAppsColumns();
+    if (!cols) return { apps: [], categories: [] };
+    const term = clip(url.searchParams.get("q"), 80).toLocaleLowerCase("tr-TR");
+    const cat = clip(url.searchParams.get("category"), 40).toLocaleLowerCase("tr-TR");
+    const hasListed = cols.has("listed");
+    const selectFields = [
+      "id", "owner_id", "title",
+      cols.has("slug") ? "slug" : "'' AS slug",
+      cols.has("description") ? "description" : "'' AS description",
+      cols.has("category") ? "category" : "'genel' AS category",
+      cols.has("emoji") ? "emoji" : "'✨' AS emoji",
+      cols.has("color") ? "color" : "'#0f4c81' AS color",
+      cols.has("status") ? "status" : "'published' AS status",
+      hasListed ? "listed" : "1 AS listed",
+      cols.has("downloads") ? "downloads" : "0 AS downloads",
+      cols.has("opens") ? "opens" : "0 AS opens",
+      cols.has("updated") ? "updated" : "'' AS updated",
+    ].join(", ");
+    const whereSql = hasListed
+      ? "WHERE ((status='published' AND listed=1) OR owner_id=?) AND length(COALESCE(html,'')) > 40"
+      : "WHERE (status='published' OR owner_id=?) AND length(COALESCE(html,'')) > 40";
+    const orderSql = cols.has("downloads") ? "ORDER BY (owner_id=?) DESC, downloads DESC, updated DESC" : "ORDER BY (owner_id=?) DESC, updated DESC";
+    const rows = q(`SELECT ${selectFields} FROM apps ${whereSql} ${orderSql} LIMIT 80`).all(user.id, user.id);
+    const filtered = rows.filter((r) => {
+      if (cat && String(r.category || "").toLocaleLowerCase("tr-TR") !== cat) return false;
+      if (term) {
+        const hay = `${r.title || ""} ${r.description || ""} ${r.category || ""} ${r.slug || ""}`.toLocaleLowerCase("tr-TR");
+        if (!hay.includes(term)) return false;
+      }
+      return true;
+    }).map((r) => ({
+      id: r.id,
+      title: r.title || "Uygulama",
+      slug: r.slug || "",
+      description: clip(r.description, 220),
+      category: r.category || "genel",
+      emoji: r.emoji || "✨",
+      color: /^#[0-9a-f]{3,8}$/i.test(String(r.color || "")) ? r.color : "#0f4c81",
+      downloads: Number(r.downloads) || 0,
+      opens: Number(r.opens) || 0,
+      isOwn: r.owner_id === user.id,
+      isPublic: r.status === "published" && Number(r.listed ?? 1) === 1,
+      updated: r.updated || "",
+    }));
+    const categories = Array.from(new Set(rows.map((r) => r.category || "genel").filter(Boolean))).sort();
+    return { apps: filtered, categories };
+  });
+
+  // Keşfet’ten bir uygulamayı müşterinin AYNI taslağına 0 ₺ ile içeri al (yetki ve görünürlük denetimli)
+  route("POST", "/api/field/deals/:id/import-discover", ({ user, params, body }) => tx(() => {
+    requireFieldAccess(user);
+    const d = ownDeal(user, params.id);
+    const cols = getAppsColumns();
+    need(cols, 404, "Keşfet uygulama kataloğu bu ortamda hazır değil.");
+    const appId = clip(body.appId || body.id, 80);
+    need(appId.length >= 2, 400, "İçeri alınacak Keşfet uygulaması seçilmedi.");
+    const hasListed = cols.has("listed");
+    const app = q(`SELECT id, owner_id, title, category, html, status${hasListed ? ", listed" : ""} FROM apps WHERE id=?`).get(appId);
+    need(app, 404, "Seçilen Keşfet uygulaması bulunamadı.");
+    const isPublicListed = app.status === "published" && (!hasListed || Number(app.listed) === 1);
+    const isOwner = app.owner_id === user.id;
+    need(isPublicListed || isOwner, 403, "Bu uygulama Keşfet’te herkese açık değil; yalnızca herkese açık veya kendi uygulamalarınızı taslağa alabilirsiniz.");
+    need(typeof app.html === "string" && app.html.trim().length > 40, 409, "Seçilen uygulamanın kullanılabilir HTML içeriği boş.");
+
+    const now = nowSql();
+    const nextVersion = (d.demo_version || 0) + 1;
+    const draftId = d.draft_id || `DRF-${d.id}`;
+    const sessionId = d.session_id || `SES-${d.id}`;
+    const revId = "REV-" + rid(6).toUpperCase();
+    const nextStage = d.stage === "kesif" ? "demo" : d.stage;
+    const html = app.html.slice(0, 350000);
+    const summary = `Keşfet’teki “${app.title}” uygulaması taslak başlangıcı olarak v${nextVersion} sürümüne içeri alındı (0 ₺). Artık müşteri adına özelleştirebilirsin.`;
+
+    q(`UPDATE field_deals SET demo_html=?, demo_title=?, demo_version=?, template_id=?, demo_state='ready',
+        first_demo_at=COALESCE(first_demo_at, ?), stage=?, updated=? WHERE id=?`)
+      .run(html, `${d.customer_name} · ${clip(app.title, 60)} (v${nextVersion})`, nextVersion, `discover:${app.id}`, now, nextStage, now, d.id);
+    q(`INSERT INTO field_demo_revisions(
+        id, deal_id, draft_id, session_id, version, template_id, prompt, summary,
+        model_used, tools_json, rationale, est_cost_kurus, actual_cost_kurus, tier, actor_id, actor_role, html, created
+      ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(
+      revId, d.id, draftId, sessionId, nextVersion, `discover:${app.id}`,
+      `Keşfet’ten içeri alındı: ${app.title}`, summary,
+      "discover-import", JSON.stringify(["discover_import"]),
+      `Gitmapp Keşfet uygulaması (${app.id}) müşterinin aynı taslağına 0 ₺ maliyetle başlangıç olarak aktarıldı.`,
+      0, 0, "free_demo", user.id, isAdmin(user) ? "admin" : "rep", html, now
+    );
+    q("INSERT INTO field_messages(deal_id, rep_id, sender_role, visibility, text, meta_json) VALUES(?,?,?,?,?,?)")
+      .run(d.id, d.rep_id, "dot", "shared", summary, JSON.stringify({ demoUpdated: true, demoVersion: nextVersion, revisionId: revId, importedAppId: app.id }));
+    addEvent(d.id, d.rep_id, user, "demo_imported_discover", `Keşfet’ten içeri alındı: ${app.title} → v${nextVersion} (${d.customer_name})`);
+    try { q("UPDATE field_reps SET status='demo_sunum', active_deal_id=?, last_seen=?, updated=? WHERE user_id=?").run(d.id, now, now, d.rep_id); } catch {}
+
+    return {
+      deal: dealDetail(q("SELECT * FROM field_deals WHERE id=?").get(d.id)),
+      importedApp: { id: app.id, title: app.title, category: app.category || "genel" },
+      demoVersion: nextVersion,
+      revisionId: revId,
+    };
+  }));
+
+  // Referans Görselden (Ekran Görüntüsü / Katalog / Vitrin Fotoğrafı) Canlı Uygulama Üret
+  route("POST", "/api/field/deals/:id/from-image", async ({ user, params, body }) => {
+    const rep = requireFieldAccess(user);
+    const d = ownDeal(user, params.id);
+    const rawImg = typeof body.imageDataUrl === "string" ? body.imageDataUrl.trim() : "";
+    const headerMatch = rawImg.match(/^data:image\/(png|jpeg|jpg|webp);base64,/i);
+    need(headerMatch, 400, "Yalnızca PNG, JPG veya WebP görsel dosyaları desteklenir.");
+    need(rawImg.length >= 60 && rawImg.length <= 5_500_000, 400, "Görsel boyutu çok küçük veya 4 MB sınırını aşıyor.");
+    const b64Payload = rawImg.slice(headerMatch[0].length);
+    need(b64Payload.length >= 24 && /^[A-Za-z0-9+/=\s]+$/.test(b64Payload.slice(0, 2048)), 400, "Görsel verisi geçersiz.");
+
+    const instruction = clip(body.instruction, 1200);
+    const fileName = clip(body.fileName, 120) || "Referans Görsel";
+
+    const isPaidTier = d.deposit_paid >= d.deposit_amount && d.deposit_amount > 0;
+    const tier = isPaidTier ? "paid_dev" : (d.demo_exception_status === "approved" ? "exception_demo" : "free_demo");
+    const policy = DEFAULT_MODEL_POLICY[tier];
+    const budgetCap = effectiveDemoBudget(d);
+    const spent = Number(d.demo_spent_kurus) || 0;
+    const opsCount = Number(d.demo_ops_count) || 0;
+    const opsLimit = Number(d.demo_ops_limit) || 5;
+    const paidCap = Number(d.paid_ai_budget_kurus) || policy.maxCostKurus;
+    const paidSpent = Number(d.paid_ai_spent_kurus) || 0;
+
+    let budgetReached = false;
+    let budgetFallback = false;
+    let estCostKurus = policy.estCostKurus;
+    if (!isPaidTier && (spent + estCostKurus > budgetCap || opsCount >= opsLimit)) {
+      budgetReached = true; budgetFallback = true; estCostKurus = 0;
+    } else if (isPaidTier && paidSpent + estCostKurus > paidCap) {
+      budgetReached = true; budgetFallback = true; estCostKurus = 0;
+    }
+
+    const nextVersion = (d.demo_version || 0) + 1;
+    const sectorLabel = SECTORS.find((s) => s.id === d.sector)?.ad || d.sector;
+    const hasAi = aiReady() && (typeof chatForModel === "function" || typeof chat === "function");
+    let modelUsed = hasAi && !budgetFallback ? (policy.aiModel || policy.defaultModel) : "vision-local-adapter";
+    let actualCostKurus = budgetFallback ? 0 : estCostKurus;
+    let toolsUsed = ["vision_image_analyzer", "premium_craft_guide"];
+    let rationale = budgetFallback
+      ? "Ücretsiz demo bütçe sınırında görsel uyarlama yerel şablonla tamamlandı (0 ₺ ek maliyet)."
+      : "Müşterinin paylaştığı referans görseldeki renk, düzen ve hiyerarşi analiz edilerek canlı uygulama üretildi.";
+    let demoHtml = null;
+    let reply = "";
+
+    if (hasAi && !budgetFallback && modelUsed !== "dot-local-template") {
+      try {
+        const invokeAi = (msgs, maxTokens) => (typeof chatForModel === "function"
+          ? chatForModel(msgs, { maxTokens, model: modelUsed })
+          : chat(msgs, maxTokens));
+        const visionPrompt = [
+          `Sen Dot'sun — Gitmapp'in saha görsel-to-uygulama tasarım asistanısın.`,
+          `Müşteri (${d.customer_name} · ${sectorLabel}) ekteki örnek görseli ("${fileName}") paylaştı.`,
+          `Görselin renk paletini, düzen hiyerarşisini, kart yapılarını, tipografik havasını ve işlevlerini dikkatle incele ve ${d.customer_name} markasına uyarlanmış TAM ÇALIŞAN etkileşimli bir web sitesi / uygulama üret.`,
+          instruction ? `Müşterinin özel uyarlama notu: ${instruction}` : "",
+          PREMIUM_AI_CRAFT_GUIDE,
+          `KURALLAR:`,
+          `- İlk satırda "OZET:" ile başlayan 2 cümlelik sıcak Türkçe açıklama yaz (görselden hangi renk/düzen öğelerini aldığını kısaca söyle).`,
+          `- Ardından \`\`\`html ... \`\`\` bloğu içinde tam, harici CDN'siz, tek dosyalık HTML5 + CSS + çalışan vanilla JS üret.`,
+          `- Müşteri ekranında kesinlikle iç maliyet, komisyon veya sistem kuralı geçmesin.`,
+        ].filter(Boolean).join("\n");
+        const out = await invokeAi([{
+          role: "user",
+          content: [
+            { type: "text", text: visionPrompt },
+            { type: "image_url", image_url: { url: rawImg } },
+          ],
+        }], 8192);
+        const raw = String(out?.text || "");
+        demoHtml = extractDemoHtml(raw);
+        const m = raw.match(/OZET:\s*([^\n`]+)/i);
+        if (demoHtml) {
+          reply = m ? m[1].trim() : `“${fileName}” görselindeki tasarım dili analiz edilerek ${d.customer_name} için canlı v${nextVersion} uygulaması üretildi.`;
+          toolsUsed = ["vision_image_analyzer", "live_ai_builder", "premium_craft_guide"];
+        }
+      } catch {
+        modelUsed = "vision-local-adapter";
+        actualCostKurus = 0;
+        rationale = "Görsel analiz modeli geçici yanıt veremediği için yerel görsel uyarlama şablonuyla kesintisiz v" + nextVersion + " üretildi.";
+      }
+    } else if (!budgetFallback) {
+      modelUsed = "vision-local-adapter";
+      actualCostKurus = 0;
+      rationale = "Yerel geliştirme/çevrimdışı modda referans görsel uyarlama taslağı üretildi (0 ₺).";
+    }
+
+    if (!demoHtml) {
+      demoHtml = renderImageReferenceDemo(d, { instruction, fileName, brandColor: d.brand_colors }, nextVersion);
+      if (!reply) {
+        reply = `“${fileName}” referans görseli baz alınarak ${d.customer_name} için v${nextVersion} taslağı hazırlandı.${instruction ? ` İsteğiniz (“${instruction.slice(0, 80)}”) uygulandı.` : ""}`;
+      }
+    }
+
+    return tx(() => {
+      const now = nowSql();
+      const draftId = d.draft_id || `DRF-${d.id}`;
+      const sessionId = d.session_id || `SES-${d.id}`;
+      const revId = "REV-" + rid(6).toUpperCase();
+      const nextStage = d.stage === "kesif" ? "demo" : d.stage;
+      const newDemoSpent = isPaidTier ? spent : spent + actualCostKurus;
+      const newPaidSpent = isPaidTier ? paidSpent + actualCostKurus : paidSpent;
+      const newOpsCount = isPaidTier ? opsCount : opsCount + (actualCostKurus > 0 ? 1 : 0);
+
+      q(`UPDATE field_deals SET demo_html=?, demo_title=?, demo_version=?, demo_state='ready',
+          demo_spent_kurus=?, demo_ops_count=?, paid_ai_spent_kurus=?,
+          first_demo_at=COALESCE(first_demo_at, ?), stage=?, updated=? WHERE id=?`)
+        .run(demoHtml, `${d.customer_name} · Görsel Tasarım v${nextVersion}`, nextVersion,
+          newDemoSpent, newOpsCount, newPaidSpent, now, nextStage, now, d.id);
+      q(`INSERT INTO field_demo_revisions(
+          id, deal_id, draft_id, session_id, version, template_id, prompt, summary,
+          model_used, tools_json, rationale, est_cost_kurus, actual_cost_kurus, tier, actor_id, actor_role, html, created
+        ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(
+        revId, d.id, draftId, sessionId, nextVersion, "image-reference",
+        `Görsel referans (${fileName})${instruction ? ": " + instruction : ""}`, reply,
+        modelUsed, JSON.stringify(toolsUsed), rationale, estCostKurus, actualCostKurus,
+        tier, user.id, isAdmin(user) ? "admin" : "rep", demoHtml, now
+      );
+      q("INSERT INTO field_messages(deal_id, rep_id, sender_role, visibility, text, meta_json) VALUES(?,?,?,?,?,?)")
+        .run(d.id, d.rep_id, "rep", "shared", `Referans görsel yüklendi (${fileName})${instruction ? " · " + instruction : ""}`, JSON.stringify({ source: "image_reference", fileName }));
+      q("INSERT INTO field_messages(deal_id, rep_id, sender_role, visibility, text, meta_json) VALUES(?,?,?,?,?,?)")
+        .run(d.id, d.rep_id, "dot", "shared", reply, JSON.stringify({ demoUpdated: true, demoVersion: nextVersion, revisionId: revId, modelUsed, budgetReached, budgetFallback }));
+      addEvent(d.id, d.rep_id, user, "demo_from_image", `Referans görselden demo v${nextVersion} üretildi (${modelUsed}) · ${d.customer_name}`);
+      try { q("UPDATE field_reps SET status='demo_sunum', active_deal_id=?, last_seen=?, updated=? WHERE user_id=?").run(d.id, now, now, rep.user_id); } catch {}
+
+      return {
+        reply,
+        demoVersion: nextVersion,
+        revisionId: revId,
+        modelUsed,
+        rationale,
+        budgetReached,
+        budgetFallback,
+        deal: dealDetail(q("SELECT * FROM field_deals WHERE id=?").get(d.id)),
+      };
+    });
+  });
+
+  // Web Sitesi Adresinden (URL) Stil, Renk, Font ve Özellik Analizi ile Birebir Uyarlama (SSRF Korumalı)
+  route("POST", "/api/field/deals/:id/from-url", async ({ user, params, body }) => {
+    const rep = requireFieldAccess(user);
+    const d = ownDeal(user, params.id);
+    const rawUrl = clip(body.url, 400);
+    need(rawUrl.length >= 3, 400, "Analiz edilecek web sitesi adresini yazın (ör. ornekfirma.com).");
+
+    const normalizedRawUrl = /^[a-z][a-z0-9+.-]*:/i.test(rawUrl) ? rawUrl : `https://${rawUrl}`;
+    const safeParsedUrl = publicUrl(normalizedRawUrl);
+    need(safeParsedUrl, 400, "Geçersiz veya yerel ağ adresi güvenlik gereği engellendi. Yalnızca herkese açık http/https adresleri analiz edilebilir.");
+
+    let refData;
+    try {
+      refData = await fetchReferenceFn(safeParsedUrl.toString());
+    } catch (err) {
+      const msg = String(err?.message || "");
+      const isBadUrl = /geçersiz|yerel|özel|adres|protokol|engellendi|private|loopback/i.test(msg);
+      throw new HttpErr(isBadUrl ? 400 : 502, msg || "Web sitesi analiz edilemedi; adresi kontrol edip tekrar deneyin.");
+    }
+    need(refData && typeof refData === "object", 502, "Web sitesi içeriği okunamadı.");
+
+    const instruction = clip(body.instruction, 1200);
+    const isPaidTier = d.deposit_paid >= d.deposit_amount && d.deposit_amount > 0;
+    const tier = isPaidTier ? "paid_dev" : (d.demo_exception_status === "approved" ? "exception_demo" : "free_demo");
+    const policy = DEFAULT_MODEL_POLICY[tier];
+    const budgetCap = effectiveDemoBudget(d);
+    const spent = Number(d.demo_spent_kurus) || 0;
+    const opsCount = Number(d.demo_ops_count) || 0;
+    const opsLimit = Number(d.demo_ops_limit) || 5;
+    const paidCap = Number(d.paid_ai_budget_kurus) || policy.maxCostKurus;
+    const paidSpent = Number(d.paid_ai_spent_kurus) || 0;
+
+    let budgetReached = false;
+    let budgetFallback = false;
+    let estCostKurus = policy.estCostKurus;
+    if (!isPaidTier && (spent + estCostKurus > budgetCap || opsCount >= opsLimit)) {
+      budgetReached = true; budgetFallback = true; estCostKurus = 0;
+    } else if (isPaidTier && paidSpent + estCostKurus > paidCap) {
+      budgetReached = true; budgetFallback = true; estCostKurus = 0;
+    }
+
+    const nextVersion = (d.demo_version || 0) + 1;
+    const sectorLabel = SECTORS.find((s) => s.id === d.sector)?.ad || d.sector;
+    const hasAi = aiReady() && (typeof chatForModel === "function" || typeof chat === "function");
+    let modelUsed = hasAi && !budgetFallback ? (policy.aiModel || policy.defaultModel) : "url-style-cloner";
+    let actualCostKurus = budgetFallback ? 0 : estCostKurus;
+    let toolsUsed = ["web_reference_analyzer", "url_style_cloner", "premium_craft_guide"];
+    let rationale = budgetFallback
+      ? "Ücretsiz demo bütçe sınırında web sitesinden çıkarılan gerçek renk ve bölümler yerel stil klonlayıcıyla uygulandı (0 ₺)."
+      : `${refData.url} adresinden çıkarılan gerçek renk paleti, yazı tipleri ve bölüm yapısı ${d.customer_name} markasına uyarlandı.`;
+    let demoHtml = null;
+    let reply = "";
+
+    const rawSections = Array.isArray(refData.sections) ? refData.sections.slice(0, 12) : [];
+    const rawLinks = Array.isArray(refData.links) ? refData.links.slice(0, 10) : [];
+    const safeRefSummary = {
+      url: String(refData.url || safeParsedUrl.toString()),
+      title: clip(refData.title, 140),
+      description: clip(refData.description, 280),
+      palette: Array.isArray(refData.palette) ? refData.palette.slice(0, 8) : [],
+      fonts: Array.isArray(refData.fonts) ? refData.fonts.slice(0, 6) : [],
+      sections: rawSections.map((s) => clip(typeof s === "string" ? s : (s?.heading || ""), 120)).filter(Boolean),
+      links: rawLinks.map((l) => clip(typeof l === "string" ? l : (l?.label || ""), 80)).filter(Boolean),
+    };
+
+    if (hasAi && !budgetFallback && modelUsed !== "dot-local-template") {
+      try {
+        const invokeAi = (msgs, maxTokens) => (typeof chatForModel === "function"
+          ? chatForModel(msgs, { maxTokens, model: modelUsed })
+          : chat(msgs, maxTokens));
+        const clonePrompt = [
+          `Sen Dot'sun — Gitmapp'in saha web sitesi stil klonlama ve canlı tasarım asistanısın.`,
+          `Müşteri: ${d.customer_name} (${sectorLabel}).`,
+          `Müşteri şu referans web sitesinin tasarım stilini, renk paletini, tipografi atmosferini ve özelliklerini kendi markası için birebir istiyor:`,
+          `- Referans Adres: ${safeRefSummary.url}`,
+          `- Site Başlığı: ${safeRefSummary.title || "-"}`,
+          `- Açıklama: ${safeRefSummary.description || "-"}`,
+          `- Çıkarılan Gerçek Renk Paleti (HEX): ${safeRefSummary.palette.join(", ") || d.brand_colors || "#0f4c81"}`,
+          `- Yazı Tipleri: ${safeRefSummary.fonts.join(", ") || "Modern sans-serif"}`,
+          `- Sayfa Bölümleri & Başlıklar: ${safeRefSummary.sections.join(" | ") || "Ana vitrin, Hizmetler, İletişim"}`,
+          `- Menü / Eylem Öğeleri: ${safeRefSummary.links.join(", ") || "Hizmetler, Katalog, Teklif Al"}`,
+          instruction ? `- Müşterinin Ek Uyarlama İsteği: ${instruction}` : "",
+          PREMIUM_AI_CRAFT_GUIDE,
+          `KURALLAR:`,
+          `- Çıkarılan HEX renklerini, görsel oranları, sayfa yapısını ve fonksiyonel bileşenleri sadakatle uygula; ancak marka adını, içerikleri ve iletişim alanlarını ${d.customer_name} için Türkçe ve gerçekçi olarak yeniden oluştur (telifli logo/metin kopyalama).`,
+          `- İlk satırda "OZET:" ile başlayan 2 cümlelik Türkçe açıklama yaz; ardından \`\`\`html ... \`\`\` bloğu içinde tam çalışan tek dosyalık HTML5 + CSS + vanilla JS üret.`,
+          `- Harici CDN veya kırık görsel URL'si kullanma; etkileşimli filtre/sepet/form çalışsın.`,
+        ].filter(Boolean).join("\n");
+        const out = await invokeAi([{ role: "user", content: clonePrompt }], 8192);
+        const raw = String(out?.text || "");
+        demoHtml = extractDemoHtml(raw);
+        const m = raw.match(/OZET:\s*([^\n`]+)/i);
+        if (demoHtml) {
+          reply = m ? m[1].trim() : `${safeRefSummary.url} sitesinin renkleri ve yapısı analiz edilerek ${d.customer_name} için v${nextVersion} tasarımı oluşturuldu.`;
+          toolsUsed = ["web_reference_analyzer", "live_ai_builder", "premium_craft_guide"];
+        }
+      } catch {
+        modelUsed = "url-style-cloner";
+        actualCostKurus = 0;
+        rationale = "Yapay zekâ geçici yanıt veremediği için çıkarılan gerçek renk ve bölümlerle yerel stil uyarlayıcı devraldı.";
+      }
+    } else if (!budgetFallback) {
+      modelUsed = "url-style-cloner";
+      actualCostKurus = 0;
+      rationale = "Çıkarılan gerçek site renkleri, yazı tipleri ve bölüm yapısıyla yerel stil klonu oluşturuldu (0 ₺).";
+    }
+
+    if (!demoHtml) {
+      demoHtml = renderUrlClonedDemo(d, { ...safeRefSummary, sections: rawSections, links: rawLinks }, instruction, nextVersion);
+      if (!reply) {
+        reply = `${safeRefSummary.url} analiz edildi (${safeRefSummary.palette.length} renk, ${safeRefSummary.sections.length} bölüm). ${d.customer_name} için birebir uyarlanmış v${nextVersion} canlı önizlemede hazır.`;
+      }
+    }
+
+    return tx(() => {
+      const now = nowSql();
+      const draftId = d.draft_id || `DRF-${d.id}`;
+      const sessionId = d.session_id || `SES-${d.id}`;
+      const revId = "REV-" + rid(6).toUpperCase();
+      const nextStage = d.stage === "kesif" ? "demo" : d.stage;
+      const newDemoSpent = isPaidTier ? spent : spent + actualCostKurus;
+      const newPaidSpent = isPaidTier ? paidSpent + actualCostKurus : paidSpent;
+      const newOpsCount = isPaidTier ? opsCount : opsCount + (actualCostKurus > 0 ? 1 : 0);
+
+      q(`UPDATE field_deals SET demo_html=?, demo_title=?, demo_version=?, demo_state='ready',
+          demo_spent_kurus=?, demo_ops_count=?, paid_ai_spent_kurus=?,
+          first_demo_at=COALESCE(first_demo_at, ?), stage=?, updated=? WHERE id=?`)
+        .run(demoHtml, `${d.customer_name} · Stil Klonu v${nextVersion}`, nextVersion,
+          newDemoSpent, newOpsCount, newPaidSpent, now, nextStage, now, d.id);
+      q(`INSERT INTO field_demo_revisions(
+          id, deal_id, draft_id, session_id, version, template_id, prompt, summary,
+          model_used, tools_json, rationale, est_cost_kurus, actual_cost_kurus, tier, actor_id, actor_role, html, created
+        ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(
+        revId, d.id, draftId, sessionId, nextVersion, "url-style-clone",
+        `Web referansı (${safeRefSummary.url})${instruction ? ": " + instruction : ""}`, reply,
+        modelUsed, JSON.stringify(toolsUsed), rationale, estCostKurus, actualCostKurus,
+        tier, user.id, isAdmin(user) ? "admin" : "rep", demoHtml, now
+      );
+      q("INSERT INTO field_messages(deal_id, rep_id, sender_role, visibility, text, meta_json) VALUES(?,?,?,?,?,?)")
+        .run(d.id, d.rep_id, "rep", "shared", `Web sitesi stil referansı: ${safeRefSummary.url}${instruction ? " · " + instruction : ""}`, JSON.stringify({ source: "url_reference", url: safeRefSummary.url }));
+      q("INSERT INTO field_messages(deal_id, rep_id, sender_role, visibility, text, meta_json) VALUES(?,?,?,?,?,?)")
+        .run(d.id, d.rep_id, "dot", "shared", reply, JSON.stringify({ demoUpdated: true, demoVersion: nextVersion, revisionId: revId, modelUsed, referencePalette: safeRefSummary.palette.slice(0, 4), budgetReached, budgetFallback }));
+      addEvent(d.id, d.rep_id, user, "demo_from_url", `Web sitesi stil klonu v${nextVersion} üretildi (${safeRefSummary.url}) · ${d.customer_name}`);
+      try { q("UPDATE field_reps SET status='demo_sunum', active_deal_id=?, last_seen=?, updated=? WHERE user_id=?").run(d.id, now, now, rep.user_id); } catch {}
+
+      return {
+        reply,
+        reference: safeRefSummary,
+        demoVersion: nextVersion,
+        revisionId: revId,
+        modelUsed,
+        rationale,
+        budgetReached,
+        budgetFallback,
+        deal: dealDetail(q("SELECT * FROM field_deals WHERE id=?").get(d.id)),
+      };
+    });
+  });
 
   // İzinli canlı ekran paylaşımı / canlı dinleme oturumu (varsayılan kapalı, ayrı oturum, kim ne zaman katıldı kayıtlı)
   function handleAssistAction(d, actor, body) {
