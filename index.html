@@ -155,7 +155,7 @@
 <script src="spectrum/night-stage.js?v=8.4.0"></script>
 <script src="spectrum/dot-bridge.js?v=9.0.0"></script>
 <script src="spectrum/dot-guardian.js?v=9.0.3"></script>
-<script src="spectrum/dot.js?v=9.3.2"></script>
+<script src="spectrum/dot.js?v=9.3.4"></script>
 <script src="spectrum/field-sales.js?v=9.0.3"></script>
 <script src="spectrum/agent-mobile-3d.js?v=9.0.0"></script>
 <script src="spectrum/agent-cloud-mobile.js?v=7.11.0"></script>
@@ -183,7 +183,7 @@
 <script src="spectrum/discovery-demos.js?v=8.1.0"></script>
 <link rel="stylesheet" href="spectrum/creator-gallery.css?v=9.0.2">
 <link rel="stylesheet" href="spectrum/assistant-chat.css?v=8.15.0">
-<link rel="stylesheet" href="spectrum/oti.css?v=9.3.0">
+<link rel="stylesheet" href="spectrum/oti.css?v=9.3.4">
 <script src="spectrum/editions.js?v=8.5.0"></script>
 <script src="spectrum/commerce-tools.js?v=8.6.0"></script>
 <script src="spectrum/style-packs.js?v=8.9.0"></script>
@@ -254,8 +254,9 @@ const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:pro
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.3.3";
+const VERSION="9.3.4";
 const CHANGELOG=[
+ {v:"9.3.4",date:"2026-12-16",items:["Ana sayfa, Sohbet, Oti ve Stüdyo arasındaki uygulama geliştirme geçişleri düzeltildi. Sohbet ve Oti’den başlattığın proje istekleri Stüdyo’ya kesintisiz aktarılır.","Otomatik ve Turbo üretimde plan takılması giderildi; üretim başlarken canlı önizleme açılır ve Sohbet’ten Geliştir’e dönünce açık önizleme korunur.","Telefonda plan soruları sohbet içinde görünür kalır, küçültülen Oti simgesi Gönder düğmesini kapatmaz ve ana sayfa mikrofonu Sohbet ekranına takılmaz."]},
  {v:"9.3.3",date:"2026-12-16",items:["Oti model listesini yenilerken seçili hesabı korur. Yönetici Gitmapp bağlantı hatasının nedenini ve ses modeli sorgusunun sonucunu görebilir."]},
  {v:"9.3.2",date:"2026-12-16",items:["Oti’den başlattığın proje isteği bağlantı gecikse de Stüdyo’da kalır. Geçici bağlantı sorunlarında durum ve model listesi yeniden kontrol edilir."]},
  {v:"9.3.0",date:"2026-12-16",items:["Oti, sunucuya ulaşan Stüdyo ve kod görevlerini uygulama kapalıyken takip eder. Görevlerim bölümünde sonuçları gör, telefon bildirimlerini ve günlük özeti yönet.","Sohbetler arasında kullanmak istediğin kısa tercihi kaydet, düzenle veya sil."]},
@@ -1719,10 +1720,10 @@ function deployProfile(repo,pkg){
 </script>
 <script src="spectrum/seven-workspace.js?v=9.3.2"></script>
 <script src="spectrum/seven-tools.js?v=9.0.0"></script>
-<script src="spectrum/studio-delivery.js?v=8.16.0"></script>
-<script src="spectrum/seven-studio.js?v=9.3.2"></script>
-<script src="spectrum/seven-catalog.js?v=9.0.2"></script>
-<script src="spectrum/seven-pages.js?v=9.3.3"></script>
+<script src="spectrum/studio-delivery.js?v=9.3.4"></script>
+<script src="spectrum/seven-studio.js?v=9.3.4"></script>
+<script src="spectrum/seven-catalog.js?v=9.3.4"></script>
+<script src="spectrum/seven-pages.js?v=9.3.4"></script>
 <script>
 function App(){
  useEffect(()=>watchClipboard(interactionPulse,".prompt-editor,.home-reference-composer,.cp-m,.cp-u,.studio-message,.studio-code-view"),[]);
@@ -2314,7 +2315,7 @@ function App(){
   return()=>{removeEventListener("gm:gh",g);removeEventListener("gm:repo-pipeline",rp);removeEventListener("gm:cr",co);removeEventListener("gm:studio",so);removeEventListener("gm:beceri",sk);removeEventListener("gm:credits",c)}},[]);
  useEffect(()=>{try{sessionStorage.getItem("crS")||(sessionStorage.setItem("crS","1"),LS.set("crSession",{n:0,s:0}))}catch(e){}},[]);
  useEffect(()=>{const p=LS.get("ghPending","");if(p&&auth.user){LS.set("ghPending","");setGh({url:typeof p==="string"?p:p.url,review:p.review===true,auto:false,n:Date.now(),projectIntent:projectIntent.current})}},[auth.user&&auth.user.id]);
- useEffect(()=>{const o=()=>setCp(true);addEventListener("gm:cp",o);addEventListener("gm:cp-open",o);const j=e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==="j"){e.preventDefault();setCpS(x=>{LS.set("cpOpen",!x);return !x})}};addEventListener("keydown",j);return()=>{removeEventListener("gm:cp",o);removeEventListener("gm:cp-open",o);removeEventListener("keydown",j)}},[]);
+ useEffect(()=>{const openChat=()=>{setPinnedChatScope(prev=>prev||(viewRef.current==="studio"&&window.__gmStudio?.scope?window.__gmStudio.scope:generalChatScope(sessAcct)));setCp(true)};addEventListener("gm:cp",openChat);addEventListener("gm:cp-open",openChat);const j=e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==="j"){e.preventDefault();setCpS(x=>{const next=!x;if(next)setPinnedChatScope(prev=>prev||(viewRef.current==="studio"&&window.__gmStudio?.scope?window.__gmStudio.scope:generalChatScope(sessAcct)));LS.set("cpOpen",next);return next})}};addEventListener("keydown",j);return()=>{removeEventListener("gm:cp",openChat);removeEventListener("gm:cp-open",openChat);removeEventListener("keydown",j)}},[sessAcct]);
  useEffect(()=>{const h=e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==="k"){e.preventDefault();setMore(false);setCmdk(x=>!x)}};addEventListener("keydown",h);try{const r=new URLSearchParams(location.search).get("ref");if(r&&/^[A-Za-z0-9]{12}$/.test(r))LS.set("ref",r)}catch(e){}return()=>removeEventListener("keydown",h)},[]);
  // Keep projects scoped to the verified account, including before effect cleanup runs.
  useEffect(()=>{
@@ -2410,6 +2411,10 @@ function App(){
   setMore(false);setSMenu(false);
   if(next==="chat"||next==="assistant"){setCp(true,next==="assistant");track("navigation_menu",{query:"mode:"+next});return}
   if(!canLeaveStudio("studio"))return;
+  if(next==="code"&&viewRef.current==="ana"&&!preparedDotStudio()){
+   const homeDraft=String(LS.get("homePrompt:"+sessAcct,"")||"").trim();
+   if(homeDraft){LS.set("homePrompt:"+sessAcct,"");setSeed({draft:homeDraft,n:Date.now()})}
+  }
   setCp(false);setWorkMode(next);LS.set("workMode",next);setModeRequest({mode:next,conversation:next==="code",id:crypto.randomUUID()});setView("studio");
   track("navigation_menu",{query:"mode:"+next});
  }
@@ -2690,7 +2695,7 @@ function App(){
   if(a.t==="sablon"){const tp=TEMPLATE_LIB.find(x=>x.id===a.id);if(!tp)throw new Error("Şablon bulunamadı");await useTemplate(tp,active);return wait(500)}
   if(a.t==="panel"&&a.ad==="beceriler")return ghostDo('.side .nav[data-v="$beceri"]',()=>setSkills("sector"));
   if(a.t==="panel"&&a.ad==="ara")return ghostDo('.side .nav[data-v="$ara"]',()=>setCmdk(true));
-  if(["tur","mod","tema","ayar","prompt","yap","dotBuild","kontrol","kaydet","yayinla","panel","yeni"].includes(a.t))return cpStudio(a,active,billing);
+  if(["tur","mod","tema","ayar","prompt","yap","dotBuild","kontrol","kaydet","yayinla","panel","yeni"].includes(a.t)){if(["yap","dotBuild","kontrol","kaydet","yayinla","panel","yeni"].includes(a.t))setCp(false);return cpStudio(a,active,billing)}
   throw new Error("Bu adımı tanımıyorum: "+a.t)};
  const cpCtx=()=>({akis:{bagli:!!auth.user?.akis,kayitliProje:viewRef.current==="studio"&&!!window.__gmStudio?.kayitli,projeAdi:viewRef.current==="studio"?window.__gmStudio?.baslik:null},seviye:levelHint([...(LS.get("cpLast",[])||[]),...((window.__gmStudio||{}).sonIstekler||[])].slice(-12)),hesaplar:auth.user?{github:auth.user.github?"@"+auth.user.github:false,google:!!auth.user.google,hostinger:!!auth.user.hostinger}:null,baglantilar:{acik:Object.entries(connState(auth.user)).filter(([,v])=>v&&v.on).map(([k])=>k),katalog:CONN.filter(c=>!c.soon).map(c=>c.id+(c.f.length?"("+c.f.map(x=>x[0]).join(",")+")":"")+": "+c.n)},sayfa:viewRef.current,sayfaAdi:TITLES[viewRef.current]||"Ana sayfa",girisYapti:!!auth.user,kredi:auth.user?(auth.user.credits??0):null,projeSayisi:myApps.length,studyo:viewRef.current==="studio"?(window.__gmStudio||{}):{acik:false},katalog:{sayfalar:CP_VIEWS,temalar:THEMES.map(t=>t.id+": "+t.name+" ("+t.tag+")"),sablonlar:TEMPLATE_LIB.map(t=>t.id+": "+t.name+" — "+t.sector),turler:"app|site|game",modlar:"hizli|planli|ajan"}});
  // Sihirli imleç: bulunduğun ekrana ve kullanım sıklığına göre kısayollar

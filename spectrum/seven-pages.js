@@ -72,9 +72,8 @@ function HomePage(props){
  }
  const listening=false;
  function mic(){
-  onAssistant();
   window.GitmappDotAudio?.unlock?.();
-  requestAnimationFrame(()=>dispatchEvent(new CustomEvent("gm:dot-open",{detail:{autoVoice:true}})));
+  dispatchEvent(new CustomEvent("gm:dot-open",{detail:{autoVoice:true}}));
  }
  const tools=[
   ...[["app","layout","Uygulama"],["site","compass","Web sitesi"],["game","sparkles","Oyun"]].map(([id,icon,label])=>[icon,label,()=>{setKind(id);focusInput()},false,kind===id]),
@@ -1970,11 +1969,12 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,canonicalActi
   if(R.current.msgs[mi]?.st?.some(state=>["queued","waiting_connection","waiting_approval"].includes(state)))return false;
   const a=R.current.msgs[mi]?.acts?.[ai];if(!a)return false;
   const k=mi+"-"+ai;R.current.actionBusy=true;stepT.current[k]=Date.now();setAct(mi,ai,"run");
+  const handoffActive=()=>!controller.signal.aborted;
   try{
    const dotLaunch=R.current.dot;
    if(dotLaunch&&!auth.user&&a.t==="yayinla"){dot.openAccount();return false}
-   const result=await R.current.run(a,active,billingRef.current);
-   if(!active())return false;
+   const result=await R.current.run(a,handoffActive,billingRef.current);
+   if(!handoffActive())return false;
    if(dotLaunch&&result!==false&&["yayinla","hesap","github"].includes(a.t))endDot();
    else if(dotLaunch&&result!==false&&["git","panel"].includes(a.t))dot.collapse();
    if(result===false||result?.ok===false)throw new Error(result?.error||"Adım uygulanmadı. Ayarları kontrol edip yeniden deneyebilirsin.");
@@ -1985,7 +1985,7 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,canonicalActi
    setMsgs(ms=>ms.map((m,i)=>i===mi&&m.st?{...m,st:m.st.map((x,j)=>j===ai?"done":x),errors:{...m.errors,[ai]:null},secs:(m.secs||0)+stepT.current[k]}:m));
    await wait(220);return true;
   }catch(error){
-   if(!active())return false;
+   if(!handoffActive())return false;
    const message=String(error.message||"Adım uygulanamadı. Yeniden deneyebilirsin.").slice(0,500);
    stepT.current[k]=Math.max(1,Math.round((Date.now()-stepT.current[k])/1000));
    setMsgs(ms=>ms.map((m,i)=>i===mi&&m.st?{...m,st:m.st.map((x,j)=>j===ai?"failed":x),errors:{...m.errors,[ai]:message}}:m));
@@ -1993,8 +1993,9 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,canonicalActi
   }finally{R.current.actionBusy=false}
  }
  async function runActs(mi,all){const m=R.current.msgs[mi];if(!m||!m.acts||m.st?.some(state=>["queued","waiting_connection","waiting_approval"].includes(state)))return;
-  for(let ai=0;ai<m.acts.length;ai++){if(!active())return;const cur=R.current.msgs[mi].st[ai];if(cur==="done"||cur==="skip")continue;const a=m.acts[ai];
-   if(CP_CONFIRM[a.t]&&!all){setAct(mi,ai,"ask");setAsking(mi+"-"+ai);await wait(140);const b=document.querySelector('.cp-ok[data-k="'+mi+"-"+ai+'"]');if(b)ghostPoint(b);
+  const handoffActive=()=>!controller.signal.aborted;
+  for(let ai=0;ai<m.acts.length;ai++){if(!handoffActive())return;const cur=R.current.msgs[mi]?.st?.[ai];if(cur==="done"||cur==="skip")continue;const a=m.acts[ai];
+   if(CP_CONFIRM[a.t]&&!all&&R.current.visible){setAct(mi,ai,"ask");setAsking(mi+"-"+ai);await wait(140);const b=document.querySelector('.cp-ok[data-k="'+mi+"-"+ai+'"]');if(b)ghostPoint(b);
     const ok=await new Promise(r=>{waitRef.current={mi,ai,r};if(R.current.voice&&!R.current.talking&&!recRef.current)startListen()});waitRef.current=null;setAsking(null);ghostHide();
     if(!ok){setAct(mi,ai,"skip");continue}}
    if(!await exec(mi,ai)){relisten();return}}
@@ -2217,7 +2218,7 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,canonicalActi
    ${(m.research||m.secs!==undefined||m.activities?.length||m.stopped||m.err)&&html`<${WorkTrail} run=${{id:"cp:"+(m.run||m.at||mi),source:"Sohbet",conversationScope:scope,title:clTopic(msgs.slice(0,mi).findLast(x=>x.role==="user")?.content||"")||"Sohbet yanıtı",entries:(m.activities||[]).filter(showActivity),running:false,stopped:!!m.stopped,failed:!!m.err,elapsed:m.secs,label:m.research?"Kaynak araması tamamlandı":m.stopped?"İstek durduruldu":m.err?"İstek tamamlanamadı":"Yanıt hazır",result:m.err?"":plainResult(m.content),startedAt:m.run||undefined}}/>`}
    ${m.research&&html`<${ResearchSources} result=${m.research} saved=${flowSources} onSave=${saveSource}/>`}${m.partial&&html`<div class="cp-t"><${CopilotReply} text=${m.partial}/></div>`}<div class=${"cp-t"+(m.err?" err":"")+(m.err&&!(m.at>=PAGE_T0)?" stale":"")}>${m.err?html`${!(m.at>=PAGE_T0)&&html`<small class="cp-stale">Önceki oturumdan · artık geçerli olmayabilir</small>`}${/AI_MODELS|model.{0,140}(bulunamadı|not found)/i.test(m.content)?"Asistan şu anda yanıt veremiyor. Biraz sonra tekrar dene.":String(m.content).replace(/[:\s]*\{"error"[\s\S]*$/,"").trim()}
    ${m.provider&&m.provider!=="gitmapp"&&mi===msgs.length-1&&!busy&&msgs[mi-1]?.role==="user"&&html`<button type="button" class="btn s" onClick=${()=>{billingRef.current=DEFAULT_MODEL_CHOICE;chooseModel(DEFAULT_MODEL_CHOICE);toast("OpenAI (Gitmapp kredisi) seçildi");setTimeout(()=>active()&&send(msgs[mi-1].content,false,null,msgs[mi-1].quote,true),80)}}>OpenAI (Gitmapp kredisi) ile tekrar dene</button>`}
-   ${mi===msgs.length-1&&!busy&&!t.trim()&&!quote&&!cpAtt.length&&msgs[mi-1]?.role==="user"&&!msgs[mi-1].imgs?.length&&!msgs[mi-1].files?.length&&html`<button type="button" class="btn g s" onClick=${()=>{setT(msgs[mi-1].content);setQuote(msgs[mi-1].quote||"");taRef.current?.focus()}}>Mesajı yeniden düzenle</button>`}`:html`<${CopilotReply} text=${m.content}/>`}</div><${ConversationVerification} verification=${m.verification}/>${m.acts&&actCard(m,mi)}</div>`)}
+   ${mi===msgs.length-1&&!busy&&!t.trim()&&!quote&&!cpAtt.length&&msgs[mi-1]?.role==="user"&&!msgs[mi-1].imgs?.length&&!msgs[mi-1].files?.length&&html`<button type="button" class="btn g s" onClick=${()=>{setT(msgs[mi-1].content);setQuote(msgs[mi-1].quote||"");taRef.current?.focus()}}>Mesajı yeniden düzenle</button>`}`:html`<${CopilotReply} text=${m.content}/>`}</div><${ConversationVerification} verification=${m.verification}/>${m.acts&&actCard(m,mi)}${!m.acts&&mi===msgs.length-1&&canDevelop&&msgs.some(x=>x.role==="user"&&String(x.content||"").trim().length>=8)&&html`<div class="cp-next-build" style=${{display:"flex",gap:"8px",marginTop:"8px",flexWrap:"wrap"}}><button type="button" class="btn s" onClick=${()=>{const ask=msgs.slice(0,mi).findLast(x=>x.role==="user"&&String(x.content||"").trim())?.content||"";if(!ask)return;void R.current.run({t:"yap",metin:ask},()=>!controller.signal.aborted,billingRef.current)}}><${Icon} n="codeXml" s=${14}/> Stüdyo’da geliştir</button></div>`}</div>`)}
    ${busy&&html`<div class="cp-m cp-reply-live">
     ${run0&&html`<${WorkTrail} run=${{id:"cp:"+run0.t0,source:"Sohbet",conversationScope:scope,title:run0.ttl||"Sohbet yanıtı",entries:liveActivities.filter(showActivity),running:true,label:livePhase,startedAt:run0.t0}}/>`}
     ${cpParse(live).body&&html`<div class="cp-t"><${StreamingReply} text=${cpParse(live).body}/></div>`}

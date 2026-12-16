@@ -80,12 +80,14 @@ function DeliveryDesk({section,choose,doc,docKey,plan,approve,chat,policy,change
   </nav>
   ${section==="connect"?html`<${DeliveryConnection} key=${provider} provider=${provider} onProviderChange=${select} auth=${auth} openAuth=${openAuth} onOpenConnectors=${connect}/>`:section==="doc"?html`
    <article class="gm-paper">
-    ${md?html`<div class="gm-doc-copy"><${CopilotReply} text=${md}/></div>
+    ${md?html`${plan&&doc.current&&html`<div class="gm-desk-actions" role="group" aria-label="Plan işlemleri">
+      <button type="button" class="gm-main" disabled=${busy} onClick=${plan.review?.question?chat:approve}>${plan.review?.question?"Soruyu yanıtla":"Planı uygula"}</button>
+      <button type="button" onClick=${chat}>Sohbete dön</button>
+     </div>`}<div class="gm-doc-copy"><${CopilotReply} text=${md}/></div>
      <label>Notlarım<textarea rows="3" maxLength="5000" value=${note} placeholder="Bu cihazda saklanır. Parola veya anahtar ekleme." onInput=${e=>{const n=e.target.value;setNote(n);if(!LS.set(docKey,n))toast("Not yalnızca bu oturumda saklanabildi.")}}/></label>
      <div class="gm-desk-actions">
-     ${plan&&doc.current&&html`<button class="gm-main" disabled=${busy} onClick=${plan.review?.question?chat:approve}>${plan.review?.question?"Soruyu yanıtla":"Planı uygula"}</button>`}
-     <button onClick=${()=>studioDownload(file,full,"text/markdown;charset=utf-8")}>İndir · ${file}</button>
-     <button onClick=${chat}>Sohbete dön</button></div>`:html`<h2>İlk adım</h2><p>Ne yapmak istediğini yaz. Plan, açık sorular ve kontrol adımları burada açılır.</p><button onClick=${chat}>İsteğini yaz</button>`}
+     <button type="button" onClick=${()=>studioDownload(file,full,"text/markdown;charset=utf-8")}>İndir · ${file}</button>
+     ${!(plan&&doc.current)&&html`<button type="button" onClick=${chat}>Sohbete dön</button>`}</div>`:html`<h2>İlk adım</h2><p>Ne yapmak istediğini yaz. Plan, açık sorular ve kontrol adımları burada açılır.</p><button type="button" onClick=${chat}>İsteğini yaz</button>`}
    </article>`:html`<article class="gm-paper">
     <small>STÜDYO / DAĞITIM</small><h2>${st.title||"Yeni proje"}</h2>
     <p>Otomatik kipte asistan planı hazırlayıp geliştirmeye geçer. Modelle planlama ve üretim ayrı kredi kullanabilir. Açık soru, hesap izni veya yayın kararı varsa bekler.</p>

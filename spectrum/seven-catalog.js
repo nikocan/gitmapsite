@@ -1680,7 +1680,7 @@ function CrKurgu({scene,out,media,setMedia,toast,auth,need,go,provider="gitmapp"
  const addCard=()=>{const c=crClip({text:"Yeni sahne"});setClips(x=>{const k=ci<0?x.length:ci+1;return[...x.slice(0,k),c,...x.slice(k)]});setSel(c.id)};
  // Seslendirme
  const voiceOne=async c=>{const text=(c.voice||c.text||"").trim();if(!text){toast("Seslendirilecek metni yaz");return false}
-  const b=await crRaw("/api/ai/tts",{text,voice:opt.voice,provider});const buf=await audio().decodeAudioData(await b.arrayBuffer());
+  const b=await crRaw("/api/ai/tts",{text,voice:opt.voice,provider,acceptWav:true});const buf=await audio().decodeAudioData(await b.arrayBuffer());
   upd(c.id,{audio:{buf,dur:buf.duration,voice:opt.voice,text},dur:Math.max(c.dur,Math.round((buf.duration+.3)*10)/10)});return true};
  const voice=async(all)=>{if(!need())return;const list=all?clips.filter(c=>(c.voice||c.text).trim()&&!(c.audio&&c.audio.text===(c.voice||c.text).trim()&&c.audio.voice===opt.voice)):cur?[cur]:[];if(!list.length){toast(all?"Tüm sahneler zaten seslendirilmiş":"Bir sahne seç");return}
   setBusy("ses");let k=0;try{for(const c of list){setProg(k++/list.length);await voiceOne(c)}track("kurgu_ses",{meta:{n:list.length,voice:opt.voice}});toast(list.length+" sahne seslendirildi")}catch(e){toast(e.message)}setBusy("");setProg(0)};
