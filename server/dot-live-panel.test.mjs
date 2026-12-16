@@ -314,7 +314,7 @@ const inputFinal = (id, text) => ({ type: "conversation.item.input_audio_transcr
 const outputDelta = (id, text) => ({ type: "response.output_audio_transcript.delta", item_id: id, delta: text });
 const outputFinal = (id, text) => ({ type: "response.output_audio_transcript.done", item_id: id, transcript: text });
 const toolDone = (id = "tool-one") => ({ type: "response.done", response: { status: "completed", output: [{ type: "function_call", name: "hatirlatma_ekle", call_id: id, arguments: JSON.stringify({ title: "Toplantı", at: "2026-12-16T12:00:00Z" }) }] } });
-const exhaustedQuota = { limit: 40, used: 40, reserved: 0, remaining: 0, blocked: true, retryAfter: 3600, resetAt: "2026-12-16T00:00:00Z" };
+const exhaustedQuota = { limit: 40, used: 40, reserved: 0, remaining: 0, blocked: true, retryAfter: 3600, resetAt: new Date(Date.now() + 60 * 60 * 1000).toISOString() };
 const bridgeFixture = () => {
   const messages = [{ role: "user", content: "Yazı ile başlayan proje" }, { role: "assistant", content: "Aynı proje üzerinde devam edelim" }], turns = [], texts = [];
   const bridge = { scope: '["account-one","project-one","chat-one"]', provider: "openai", busy: false,
