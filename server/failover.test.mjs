@@ -33,7 +33,7 @@ async function start(t, env) {
   return { port: ready.match(/API :(\d+)/)[1], log: () => log };
 }
 
-test("OpenAI kota veya ağ hatası isteği ikinci hesaba göndermiyor",async t=>{
+test("Geçersiz yedek anahtara atlamaz; platform Gemini->OpenAI->OpenRouter yedekler ve BYOK izole kalır",async t=>{
   const extra=await fake(()=>[500,{}]);t.after(()=>extra.close());
   for (const status of [400,401,402,403,404,429,503]) {
     const primary=await fake(url=>url.endsWith("/models")?[200,{data:[{id:"gpt-5.4"}]}]:[status,{error:{message:"request failed"}}]);
@@ -45,6 +45,39 @@ test("OpenAI kota veya ağ hatası isteği ikinci hesaba göndermiyor",async t=>
     assert.equal(primary.seen.filter(x=>x.body).length,1);
     assert.equal(extra.seen.length,0);
   }
+  const geminiSrv=await fake(url=>url.endsWith("/models")?[200,{data:[{id:"gemini-2.5-flash"},{id:"gemini-2.5-pro"}]}]:[429,{error:{message:"rate limit"}}]);
+  const openaiSrv=await fake(url=>url.endsWith("/models")?[200,{data:[{id:"gpt-5.4-mini"},{id:"gpt-5.4"}]}]:[503,{error:{message:"busy"}}]);
+  const orSrv=await fake((url,body)=>url.endsWith("/models")?[200,{data:[{id:"google/gemini-2.5-pro"}]}]:[200,{
+    model:body?.model||"google/gemini-2.5-pro",
+    choices:[{message:{role:"assistant",content:JSON.stringify({title:"Takvim",summary:"Plan",stack:["HTML"],modules:["Takvim"]})}}],
+    usage:{prompt_tokens:12,completion_tokens:18}
+  }]);
+  t.after(()=>{geminiSrv.close();openaiSrv.close();orSrv.close();});
+  const {port}=await start(t,{
+    GEMINI_API_KEY:"AIzaSyTestFixture123456789",
+    OPENAI_API_KEY:"sk-proj-testfixture123456789",
+    OPENROUTER_API_KEY:"sk-or-v1-testfixture123456789",
+    TEST_GEMINI_BASE:geminiSrv.base,
+    TEST_OPENAI_BASE:openaiSrv.base,
+    TEST_OPENROUTER_BASE:orSrv.base,
+    AI_KEY:"",AI_BASE:""
+  });
+  const planRes=await fetch("http://127.0.0.1:"+port+"/api/ai/plan",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt:"Takvim planla"})});
+  assert.equal(planRes.status,200);
+  assert.equal(geminiSrv.seen.filter(x=>x.body).length,1);
+  assert.equal(openaiSrv.seen.filter(x=>x.body).length,1);
+  assert.equal(orSrv.seen.filter(x=>x.body).length,1);
+
+  const regRes=await fetch("http://127.0.0.1:"+port+"/api/auth/register",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:"byok-iso@example.test",password:"uzun-sifre-12345"})});
+  const {token}=await regRes.json();
+  const keyRes=await fetch("http://127.0.0.1:"+port+"/api/keys/gemini",{method:"PUT",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({key:"AIzaSyUserByokKey123456789"})});
+  assert.equal(keyRes.status,200);
+  const byokBeforeOa=openaiSrv.seen.filter(x=>x.body).length;
+  const byokBeforeOr=orSrv.seen.filter(x=>x.body).length;
+  const byokRes=await fetch("http://127.0.0.1:"+port+"/api/ai/plan",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({prompt:"BYOK test",provider:"gemini",model:"gemini-2.5-flash"})});
+  assert.ok(byokRes.status>=400,"BYOK hatası platform yedeklerine düşmemeli");
+  assert.equal(openaiSrv.seen.filter(x=>x.body).length,byokBeforeOa);
+  assert.equal(orSrv.seen.filter(x=>x.body).length,byokBeforeOr);
 });
 test("Studio tests GPT-5.4 and reports the selected model and timings through the cloud job", async (t) => {
   const primary = await fake(() => [200, { data: [{ id: "claude-sonnet-5-5" }] }]);

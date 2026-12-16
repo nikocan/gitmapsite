@@ -5,10 +5,12 @@
   "use strict";
   const KEY = "gm.dot.guardian";
   const MAX_TRIES = 3;
-  // Kredi, anahtar, yetki ve oturum hataları yeniden denemeyle çözülmez; insan kararı gerekir.
-  const needsHuman = run => [401, 402, 403].includes(run?.code) || /kredi|bakiye|anahtar|yetki|giriş yap|oturum/i.test(run?.error || "");
-  // Model kaynaklı hatalar: boş yanıt, kesilme, zaman aşımı, sağlayıcı/5xx. Bunlarda ikinci denemede model değişir.
-  const modelFault = run => run?.code >= 500 || run?.code === 429 || /boş yanıt|model|sağlayıcı|gecikti|zaman aşımı|kesildi|yarıda|length|provider|timeout/i.test(run?.error || "");
+  // Kredi (yönetici hariç), anahtar, yetki ve oturum hataları yeniden denemeyle çözülmez; insan kararı gerekir.
+  const needsHuman = (run, ctx = {}) => [401, 403].includes(run?.code)
+    || (!ctx?.isAdmin && (run?.code === 402 || /kredi|bakiye/i.test(run?.error || "")))
+    || /anahtar|yetki|giriş yap|oturum/i.test(run?.error || "");
+  // Model kaynaklı hatalar: boş yanıt, kesilme, zaman aşımı, 404 bulunamadı, sağlayıcı/5xx. Bunlarda ikinci denemede Gopilot'a geçilir.
+  const modelFault = run => run?.code >= 500 || run?.code === 429 || run?.code === 404 || /boş yanıt|model|bulunamadı|kullanılamıyor|sağlayıcı|gecikti|zaman aşımı|kesildi|yarıda|length|provider|timeout|not found/i.test(run?.error || "");
 
   function enabled(storage = root.localStorage) {
     try { return storage?.getItem(KEY) !== "off"; } catch { return true; }
@@ -17,7 +19,7 @@
     try { storage?.setItem(KEY, on ? "on" : "off"); } catch { /* yerel depo kapalı */ }
   }
 
-  // state: { attempts, task, switched } · ctx: { auto, provider, autoModel }
+  // state: { attempts, task, switched } · ctx: { auto, provider, autoModel, isAdmin }
   // Dönen: { type: "none"|"retry"|"switch_retry"|"ask"|"exhausted"|"recovered", note, state }
   function decide(run, state = {}, ctx = {}) {
     const st = { attempts: 0, task: "", switched: false, ...state };
@@ -30,14 +32,14 @@
     if (st.task && run.task && st.task !== run.task) Object.assign(st, { attempts: 0, switched: false });
     st.task = run.task || st.task;
     const reason = (run.error || "neden bildirilmedi") + (run.code ? " (" + run.code + ")" : "");
-    if (needsHuman(run) || run.canRetry === false) return { type: "ask", note: "İş durdu: " + reason + ". Bu kredi, anahtar veya yetki kararı; senin onayın gerekiyor.", state: st };
+    if (needsHuman(run, ctx) || run.canRetry === false) return { type: "ask", note: "İş durdu: " + reason + ". Bu kredi, anahtar veya yetki kararı; senin onayın gerekiyor.", state: st };
     if (!ctx.auto) return { type: "ask", note: "İş hata verdi: " + reason + ". Onaylı kiptesin; “yeniden dene” dersen hemen başlatırım.", state: st };
     if (st.attempts >= MAX_TRIES) return { type: "exhausted", note: MAX_TRIES + " deneme de olmadı (model değişimi dahil): " + reason + ".", state: st };
     st.attempts++;
-    const canSwitch = !st.switched && st.attempts >= 2 && ctx.provider === "gitmapp" && !ctx.autoModel && modelFault(run);
+    const canSwitch = !st.switched && (st.attempts >= 2 || run.code === 404) && ctx.provider === "gitmapp" && !ctx.autoModel && modelFault(run);
     if (canSwitch) {
       st.switched = true;
-      return { type: "switch_retry", note: "Model yanıt vermedi (" + reason + "). Oti Koruyucu ChatGPT'e (otomatik model) geçip yeniden deniyor (" + st.attempts + "/" + MAX_TRIES + ").", state: st };
+      return { type: "switch_retry", note: "Seçili model yanıt vermedi (" + reason + "). Oti Koruyucu Gopilot'a (Neon Orkestra) geçip yeniden deniyor (" + st.attempts + "/" + MAX_TRIES + ").", state: st };
     }
     return { type: "retry", note: "Hata algılandı: " + reason + ". Oti Koruyucu son işi kendisi yeniden deniyor (" + st.attempts + "/" + MAX_TRIES + ").", state: st };
   }

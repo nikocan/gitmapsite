@@ -800,7 +800,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
  const aiBody=(request="",visualReference=false)=>({businessSkillIds:projectSkillIds(),designProfile:st.designProfile||undefined,projectContext:{...proje,...window.GM_DEVELOPMENT_CONTEXT.build(st,request,[auth.user?.instructions,memoryRule(st.memory),runRef.current.instructions])},settings:{level:levelHint([...st.msgs.filter(m=>m.role==="user"&&m.content).slice(-8).map(m=>String(m.content).slice(0,300)),...(LS.get("cpLast",[])||[]).slice(-4)]),...runRef.current,executionPolicy:policyRef.current,visualReference:!st.html&&(visualReference||st.source==="visual-reference")||undefined,instructions:[memoryRule(st.memory),runRef.current.instructions,skillText(projectSkills),...projectSkills.filter(id=>GitmappSkills.bySkill.has(id)).map(id=>GitmappSkills.skillPrompt(GitmappSkills.bySkill.get(id)))].filter(Boolean).join("\n"),skills:serverSkillIds(),skillFocus:SKILL_FOCUS||undefined},integrations:activeIntegrations(auth.user),connExplicit:prefsRef.current.connAuto===false||undefined,kind:prefsRef.current.kind,kindAuto:!st.html&&st.source!=="visual-reference"&&prefsRef.current.autoKind!==false,provider:prefsRef.current.provider,model:selectedModel(),modelLocked:!prefsRef.current.autoModel&&!!prefsRef.current.model});
  const spent=j=>{if(j&&j.credits!=null&&auth.user)auth.patch({credits:j.credits})};
  const secs=busy?Math.floor((Date.now()-t0)/1000):0;
- const failAuth=e=>{if(e.status===429&&!auth.user)openAuth("Ücretsiz hesap oluşturun: hoş geldin kredisiyle güçlü modelleri de kullanabilirsiniz.");if(e.status===403&&!auth.user)openAuth("Bu modeli kullanmak için ücretsiz hesap oluşturun.");if(Number(e.status)===402&&auth.user&&prefsRef.current.provider==="gitmapp")dispatchEvent(new Event("gm:buy"))};
+ const failAuth=e=>{if(e.status===429&&!auth.user)openAuth("Ücretsiz hesap oluşturun: hoş geldin kredisiyle güçlü modelleri de kullanabilirsiniz.");if(e.status===403&&!auth.user)openAuth("Bu modeli kullanmak için ücretsiz hesap oluşturun.");if(Number(e.status)===402&&auth.user&&!auth.user.admin&&!auth.user.unlimitedCredits&&prefsRef.current.provider==="gitmapp")dispatchEvent(new Event("gm:buy"))};
  async function runActivity(kind,userText,execute,onDone,{imgs,images=imgs?.length||0,retry,legacyRetry,finalEvent,task,req,job,commitMessage,agentStep,gitTarget=stRef.current.gitContext}={}){const prevHtmlForOut=st.html||"";
   if(abortRef.current||detachRef.current||renderEpoch!==epoch.current||kind!=="research"&&!ensureModel())return null;
   if(stRef.current.msgs.some(m=>m.log?.pending&&m.log.job)){toast("Önce bağlantısı kesilen işi kontrol et; yeni üretim bekliyor.");return null}
@@ -1055,7 +1055,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   if(it.k==="ask"){if(!API_ON){toast("Soruyu göndermek için sunucuya bağlanmayı bekle.");return}updateDraft("");return askStudio(text,images())}
   if(it.k==="chat"&&!atts.length&&!activeFlow.length){updateDraft("");setSt(s=>({...s,msgs:[...s.msgs,{role:"user",content:text},{role:"assistant",anim:true,content:chatReply(text,!!st.html)}]}));return}
   if(!API_ON)return fromQueue?false:waitForStudioConnection(text,mode,target);
-  if(auth.user&&prefs.provider==="gitmapp"&&auth.user.credits===0){
+  if(auth.user&&!auth.user.admin&&!auth.user.unlimitedCredits&&prefs.provider==="gitmapp"&&auth.user.credits===0){
    dispatchEvent(new Event("gm:buy"));return false;
   }
   if(!fromQueue&&!escOk.current&&!prefs.autoModel&&prefs.provider==="gitmapp"&&weakModel(curModel,curInfo)&&(!st.html||prefs.mode==="ajan"||text.length>140)){const best=pickModel(primaryModels,"guclu");if(best&&best.id!==curModel){setEsc({text,best:best.id,credits:best.credits});return {ok:true,status:"waiting_approval",message:"Model seçimi Stüdyo'da onayını bekliyor. Üretim henüz başlamadı."}}}
@@ -1498,14 +1498,15 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   const message=state?.msgs?.findLast(m=>m.log&&m.log.kind!=="chat");
   const run=message?.log;
   if(!run)return null;
+  const isRunning=!!run.running&&!run.error&&!run.stopped&&(busy||!!abortRef.current||!!jobRef.current);
   const steps=(Array.isArray(run.activities)?run.activities:[]).filter(item=>item&&showActivity(item)).map(({id,status,text})=>({
-   id,status:status==="running"&&!run.running?"closed":status,
+   id,status:status==="running"&&!isRunning?"closed":status,
    text:conversationTools.withoutCredentials(String(text||"")).slice(0,260)
   }));
-  const status=run.running?"Çalışıyor":studioStatus(run);
-  const summary=run.running?studioProgress(run):studioFacts(run);
+  const status=isRunning?"Çalışıyor":(run.error&&!run.stopped?("Hata: "+(String(message?.content||run.error||"İşlem tamamlanamadı").slice(0,80))):studioStatus(run));
+  const summary=isRunning?studioProgress(run):studioFacts(run);
   if(!steps.length&&summary&&summary!==status)steps.push({
-   id:"summary",status:run.running?"running":run.stopped?"cancelled":run.pending||run.asked?"waiting":studioFailed(run)?"failed":"completed",
+   id:"summary",status:isRunning?"running":run.stopped?"cancelled":run.pending||run.asked?"waiting":(run.error||studioFailed(run))?"failed":"completed",
    text:conversationTools.withoutCredentials(summary).slice(0,260)
   });
   return {id:message.id,status,steps};

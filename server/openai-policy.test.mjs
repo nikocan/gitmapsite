@@ -175,7 +175,7 @@ test("OpenAI model settings apply immediately while billing sources and live cat
   const f=await fixture(t,{AI_MODEL:"claude-sonnet-5",HELPER_MODEL:"gemini-flash",AI_FALLBACKS:"openrouter,anthropic",AI_PROFILE_AUTO:"1"});
   const catalog=await f.request("GET","ai/models");
   assert.deepEqual(catalog.platform.map(model=>model.id),[MINI,FULL]);
-  assert.deepEqual(catalog.byok.map(account=>account.provider),["openai"]);
+  assert.deepEqual(catalog.byok.map(account=>account.provider),["gemini","openai","openrouter"]);
   assert.equal(catalog.chatgptEnabled,false);
   for(const [name,value] of [["AI_BASE","https://router.hostinger.com/v1"],["AI_FALLBACKS","openrouter"],["AI_PROFILE_AUTO","1"],["AI_MODEL","claude-sonnet-5"],["HELPER_MODEL","gpt-image-1"]])
     assert.equal((await f.request("PUT","admin/ai",{name,value},f.admin.token)).status,400,name);

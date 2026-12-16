@@ -11,6 +11,7 @@ const START = Date.parse("2026-12-13T10:30:00Z");
 const DAY = 86400000;
 const actor = { id: "quota-admin", email: "quota-admin@example.test", email_verified: 1 };
 const other = { id: "quota-other", email: "quota-other@example.test", email_verified: 1 };
+const superAdmin = { id: "quota-super-admin", email: "super-admin@example.test", email_verified: 1 };
 const SDP = "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111";
 const ANSWER = "v=0\r\nm=audio 443 UDP/TLS/RTP/SAVPF 111";
 const ids = () => ({ voiceSessionId: randomUUID(), renewalId: randomUUID() });
@@ -40,7 +41,7 @@ function fixture(t, { now = START, database = ":memory:", legacyCount = null } =
     "CREATE TABLE IF NOT EXISTS user_keys(user_id TEXT,provider TEXT,enc TEXT,PRIMARY KEY(user_id,provider));",
     "CREATE TABLE IF NOT EXISTS dot_voice_starts(user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,day INTEGER NOT NULL,count INTEGER NOT NULL);"
   ].join("\n"));
-  for (const user of [actor, other]) db.prepare("INSERT OR IGNORE INTO users VALUES(?,?,?)").run(user.id, user.email, 1);
+  for (const user of [actor, other, superAdmin]) db.prepare("INSERT OR IGNORE INTO users VALUES(?,?,?)").run(user.id, user.email, 1);
   if (legacyCount !== null) db.prepare("INSERT OR REPLACE INTO dot_voice_starts VALUES(?,?,?)").run(actor.id, Math.floor(now / DAY), legacyCount);
   const routes = new Map(), requests = [];
   let clock = now, answerSequence = 0;
@@ -50,7 +51,7 @@ function fixture(t, { now = START, database = ":memory:", legacyCount = null } =
     db, need, route: (method, path, action) => routes.set(method + " " + path, action),
     keys: () => ["quota-openai-fixture"],
     model: () => "gpt-realtime-2.1", userPrefix: "/api/dot", interval: 0,
-    clock: () => clock, isAdmin: user => user?.id === actor.id,
+    clock: () => clock, isAdmin: user => user?.id === superAdmin.id,
     encKey: value => "fixture:" + value, decKey: value => value.slice(8),
     chatDot: async () => "ok",
     codeAgent: { project: () => null, sessions: { create() {}, view() { return null; }, message() {}, answer() {}, stop() {} } },
@@ -490,4 +491,28 @@ test("Ses kotası: yeniden başlatma sonrası eski renewal yeniden SDP üretmez 
   await restarted.alternate(renewed(identity));
   assert.equal(restarted.count(), 1);
   restarted.close();
+});
+
+test("Ses kotası: yönetici günlük sınırı aşsa bile limitsiz ses erişimi alır ve sayaç gözlem amaçlı işler", async t => {
+  const f = fixture(t);
+  f.db.prepare("INSERT OR REPLACE INTO dot_voice_starts VALUES(?,?,?)").run(superAdmin.id, Math.floor(START / DAY), 40);
+  const initialState = f.state(superAdmin).voiceQuota;
+  expectQuota(initialState, { used: 40, reserved: 0, blocked: false, unlimited: true });
+  assert.ok(initialState.remaining >= 1);
+
+  const identity = ids();
+  const first = await f.voice(identity, { user: superAdmin });
+  assert.equal(first.voiceQuota.unlimited, true);
+  assert.equal(first.voiceQuota.blocked, false);
+  for (let i = 0; i < 10; i++) {
+    const next = await f.voice(renewed(identity), { user: superAdmin });
+    assert.equal(next.voiceQuota.unlimited, true);
+    assert.equal(next.voiceQuota.blocked, false);
+    assert.ok(next.voiceQuota.remaining >= 1);
+  }
+  const extraA = await f.voice(ids(), { user: superAdmin });
+  const extraB = await f.voice(ids(), { user: superAdmin });
+  assert.equal(extraA.voiceQuota.unlimited, true);
+  assert.equal(extraB.voiceQuota.unlimited, true);
+  assert.equal(f.count(superAdmin), 43);
 });

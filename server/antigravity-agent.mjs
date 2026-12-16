@@ -90,9 +90,10 @@ export function normalizeExecutionPolicy(value) {
 export const ANTIGRAVITY_PROFILES = Object.freeze([
   {
     id: "antigravity/neon-orchestrator",
-    name: "Neon Orkestratör",
-    shortName: "Neon Orkestratör",
-    badge: "Varsayılan · %90 İş",
+    name: "Gopilot",
+    shortName: "Gopilot",
+    engine: "Neon Orkestra",
+    badge: "Varsayılan · Neon Orkestra",
     isDefault: true,
     orchestrated: true,
     family: "gemini",
@@ -100,16 +101,19 @@ export const ANTIGRAVITY_PROFILES = Object.freeze([
     defaultEffort: "high",
     speedHint: "~115 tok/sn · Neon Plan + Hydrogen Yürütme",
     efforts: ["default", "low", "medium", "high", "xhigh", "max"],
-    specialty: "Neon ile mimari plan ve kritik kararlar, Hydrogen ile hızlı ve ekonomik üretim; günlük işlerin %90'ında en iyi hız/kalite/kredi dengesi",
+    capabilities: ["Uygulama Geliştirici", "Web Sitesi Geliştirici", "Oyun Geliştirici"],
+    specialty: "Neon Orkestra destekli tam donanımlı Uygulama, Web Sitesi ve Oyun Geliştirici — mimari planlama, hızlı üretim ve 3'lü denetim",
     plannerProfile: "antigravity/gemini-4-neon",
     executorProfile: "antigravity/gemini-4-hydrogen",
     matchers: [
       /gemini-4-neon/i,
       /gemini-[34].*pro/i,
       /gemini-2\.5-pro/i,
+      /gemini-[234].*flash/i,
       /claude-sonnet-4\.[56]|claude-sonnet-5/i,
       /claude-opus/i,
-      /gpt-5/i,
+      /gpt-5\.5|gpt-5\.4/i,
+      /gpt-5|gpt-4\.1/i,
     ],
     behavior: `ANTIGRAVITY NEON ORKESTRATÖR DİSİPLİNİ (PLANLA → UYGULA → DOĞRULA):
 - Çerçevesiz Modern Arayüz & Tipografi: Ağır kutu-içinde-kutu çerçeveler ve kalın yan çizgiler yerine temiz tonal yüzey katmanları, ince 1px ayırıcılar, karakterli Google Fonts başlık/gövde eşleşmesi, akışkan clamp() tipografi ve sayılarda tabular-nums kullan.
@@ -156,9 +160,13 @@ export const ANTIGRAVITY_PROFILES = Object.freeze([
       /gemini-4-neon/i,
       /gemini-[34].*pro/i,
       /gemini-2\.5-pro/i,
+      /gemini-2\.5-flash/i,
       /claude-sonnet-4\.[56]|claude-sonnet-5/i,
       /claude-opus/i,
-      /gpt-5/i,
+      /gpt-5\.5/i,
+      /gpt-5\.4(?!-mini)/i,
+      /gpt-5(?!-mini)/i,
+      /gpt-4\.1(?!-mini)/i,
     ],
     behavior: `ANTIGRAVITY GEMINI 4 NEON ÖDÜLLÜ TASARIM DİSİPLİNİ:
 - Anti-AI-Slop & DESIGN.md: Sıradan mor gradyanları ve tekdüze 3 kart şablonunu asla kullanma; :root altında özgün 60-30-10 HSL tasarım tokenları ve clamp() editoryal tipografi ölçeği kur.
@@ -225,6 +233,8 @@ export const ANTIGRAVITY_PROFILES = Object.freeze([
       /gemini-[34].*flash/i,
       /gemini-2\.5-flash/i,
       /claude-haiku/i,
+      /gpt-5\.4-mini/i,
+      /gpt-4\.1-mini/i,
       /gpt-5-mini/i,
     ],
     behavior: `ANTIGRAVITY GEMINI 4 HYDROGEN ULTRA HIZLI CİLALAMA DİSİPLİNİ:
@@ -283,7 +293,9 @@ export function resolveAntigravityModel(requestedId, availableIds = [], envOverr
     for (const matcher of profile.matchers) {
       const candidates = ids.filter((id) => matcher.test(id));
       if (candidates.length) {
-        resolved = candidates[candidates.length - 1];
+        const direct = candidates.filter((id) => !id.includes("/"));
+        const pool = direct.length ? direct : candidates;
+        resolved = pool[pool.length - 1];
         break;
       }
     }
@@ -312,9 +324,11 @@ export function buildAntigravityCatalog(platformModels = [], tierCredits = { hiz
       id: profile.id,
       name: profile.name,
       shortName: profile.shortName,
+      engine: profile.engine || "Antigravity",
       badge: profile.badge,
       isDefault: Boolean(profile.isDefault),
       orchestrated: Boolean(profile.orchestrated),
+      ...(profile.capabilities ? { capabilities: [...profile.capabilities] } : {}),
       family: profile.family,
       tier: effectiveTier,
       credits,

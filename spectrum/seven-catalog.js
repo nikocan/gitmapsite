@@ -2061,7 +2061,7 @@ function ActionCenter({auth,go,toast,orders}){
  const unread=(inbox.data?.messages||[]).filter(item=>!item.read_at).slice(0,5);
  const st=connState(auth.user);const items=[];
  if(!auth.user)items.push(["user","Hesabını oluştur","Projelerini kaydetmek, yayınlamak ve kredi kazanmak için ücretsiz hesap aç.","Giriş yap",()=>go("hesabim"),"lemon"]);
- if(auth.user&&(auth.user.credits??0)<10)items.push(["gem","Kredin azalıyor",`${auth.user.credits??0} kredin kaldı. Kredi yükleyebilir ya da kendi API anahtarını bağlayabilirsin.`,"Hesabım",()=>go("hesabim"),"warn"]);
+ if(auth.user&&!auth.user.admin&&!auth.user.unlimitedCredits&&(auth.user.credits??0)<10)items.push(["gem","Kredin azalıyor",`${auth.user.credits??0} kredin kaldı. Kredi yükleyebilir ya da kendi API anahtarını bağlayabilirsin.`,"Hesabım",()=>go("hesabim"),"warn"]);
  apps.filter(a=>a.status!=="published").slice(0,3).forEach(a=>items.push(["rocket",`“${a.title}” yayında değil`,"Taslak duruyor. Tek tıkla app.gitmapp.com adresinde yayına alabilirsin.","Projeler",()=>go("uygulamalarim")]));
  apps.filter(a=>a.status==="published"&&(a.opens||0)>0).slice(0,2).forEach(a=>items.push(["chart",`“${a.title}” ${fmt(a.opens)} kez açıldı`,`${fmt(a.downloads||0)} indirme. Mağazada listeleyerek daha çok kişiye ulaşabilirsin.`,"Aç",()=>go("app/"+a.slug)]));
  if(!Object.values(st).some(v=>v&&v.on))items.push(["plug","Uygulamalarına servis bağla","WhatsApp, harita, ödeme bağlantısı ya da bulut kayıt ekle; yapay zekâ kendisi yerleştirsin.","Bağlantılar",()=>go("baglantilar")]);

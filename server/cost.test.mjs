@@ -45,20 +45,20 @@ test("açık projede plan mevcut HTML ve son istekleri salt bağlam olarak kulla
   assert.equal(result.status, 200, result.error); assert.equal(result.spent, 1); assert.equal(result.html, undefined);
   assert.equal(chats(ai).length, 1, "plan isteği üretim veya onarım çağrısı başlatmaz");
   const sent = chats(ai)[0].body;
-  assert.equal(sent.model, MINI);
+  assert.equal(sent.model, FULL, "Gopilot (Neon Orkestra) planı planlayıcı modelle ve 1 yardımcı kredisiyle kurar");
   const text = JSON.stringify(sent.messages);
   assert.ok(text.includes(html)); assert.match(text, /Planlanacak değişiklik: Randevu iptalini planla/);
   assert.match(text, /yalnızca bağlamdır/); assert.match(text, /kod, yama veya eylem üretme/);
   assert.match(text, /randevu listesi/); assert.doesNotMatch(text, /çok eski istek|<eylem>/);
 });
 
-test("plan ve yapılacaklar hızlı modelle, üretim seçilen modelle; mevcut dosya OpenAI biçiminde iletilir", async (t) => {
+test("plan ve yapılacaklar Gopilot (Neon) planlayıcıyla 1 kredide çalışır; üretim seçilen modelde kalır", async (t) => {
   const ai = await fakeAi(t);
   const { req, token } = await start(t, { AI_BASE: ai.base, AI_KEY: "k", AI_MODELS: FULL + "," + MINI, AI_MODEL: FULL });
   const plan = await req("POST", "ai/plan", { prompt: "Kuaför randevu" }, token);
-  assert.equal(plan.status, 200, plan.error); assert.equal(chats(ai).at(-1).body.model, MINI); assert.equal(plan.spent, 1);
+  assert.equal(plan.status, 200, plan.error); assert.equal(chats(ai).at(-1).body.model, FULL); assert.equal(plan.spent, 1);
   const todos = await req("POST", "ai/todos", { prompt: "Kuaför randevu" }, token);
-  assert.equal(todos.status, 200, todos.error); assert.equal(chats(ai).at(-1).body.model, MINI);
+  assert.equal(todos.status, 200, todos.error); assert.equal(chats(ai).at(-1).body.model, FULL);
   const html = "<!doctype html><html><body>" + "<p>satır</p>".repeat(1500) + "</body></html>";
   const gen = await req("POST", "ai/generate", { prompt: "Başlığı değiştir", model: FULL, html }, token);
   assert.equal(gen.status, 200, JSON.stringify(gen).slice(0,300)); const call = chats(ai).at(-1).body;
@@ -73,4 +73,13 @@ test("HELPER_MODEL=off eski davranışa döner", async (t) => {
   const { req, token } = await start(t, { AI_BASE: ai.base, AI_KEY: "k", AI_MODELS: FULL + "," + MINI, AI_MODEL: FULL, HELPER_MODEL: "off" });
   const plan = await req("POST", "ai/plan", { prompt: "Kuaför randevu", model: FULL }, token);
   assert.equal(plan.status, 200, plan.error); assert.equal(chats(ai).at(-1).body.model, FULL);
+});
+
+test("açık HELPER_MODEL ayarı plan ve yapılacakları hızlı modele yönlendirir", async (t) => {
+  const ai = await fakeAi(t);
+  const { req, token } = await start(t, { AI_BASE: ai.base, AI_KEY: "k", AI_MODELS: FULL + "," + MINI, AI_MODEL: FULL, HELPER_MODEL: MINI });
+  const plan = await req("POST", "ai/plan", { prompt: "Kuaför randevu" }, token);
+  assert.equal(plan.status, 200, plan.error); assert.equal(chats(ai).at(-1).body.model, MINI); assert.equal(plan.spent, 1);
+  const todos = await req("POST", "ai/todos", { prompt: "Kuaför randevu" }, token);
+  assert.equal(todos.status, 200, todos.error); assert.equal(chats(ai).at(-1).body.model, MINI);
 });
