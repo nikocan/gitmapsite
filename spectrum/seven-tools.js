@@ -122,6 +122,22 @@ function studioHistoryMessage({role,content,log}){
  const facts=role==="assistant"&&log&&!log.running?studioFacts(log):"";
  return {role,content:facts&&facts!==content?content+"\n"+facts:content};
 }
+const RS_STAGES=["Anlama","Plan","Kodlama","Doğrulama","Kayıt"];
+function rsStageIndex(log){
+ if(!log)return 0;
+ const failed=studioFailed(log);
+ if(!log.running&&!failed&&!log.stopped&&!log.pending){
+  if(log.commit&&!log.commit.skip&&!log.commit.err)return 4;
+  if(log.verification||log.previewAudit||log.out)return 3;
+ }
+ const phase=String(log.phase||"").toLowerCase();
+ const acts=Array.isArray(log.activities)?log.activities:[];
+ if(log.commit?.pending)return 4;
+ if(/verify|audit|review|check|test|doğrula/.test(phase)||log.verification?.status==="running")return 3;
+ if(log.res?.tail||log.events?.includes("preview")||/stream|code|patch|build|html|edit|yaz/.test(phase)||acts.some(a=>/file|code|edit|patch|build/i.test(a.kind||a.text||"")))return 2;
+ if(log.req?.plan||log.kind==="plan"||/plan/.test(phase)||log.todoProgress)return 1;
+ return 0;
+}
 function WorkLog({log,hasReply,retry,onToggle,live,isOpen,flowId,chooseModel,labelSkill=id=>id}){
  const failed=studioFailed(log),preview=log.events?.includes("preview")&&!failed;
  const elapsed=log.secs||0;
@@ -135,40 +151,52 @@ function WorkLog({log,hasReply,retry,onToggle,live,isOpen,flowId,chooseModel,lab
   note=brief&&!log.cancelling&&log.phase!=="reconnecting"?"Çalışıyorum…":progress;
   if(log.kind==="chat"&&live)note="";
  }else if(hasReply&&(failed||log.asked||brief&&!showChecks))note="";
- const actual=log.execution?.actual,routed=log.execution?.routed;
- const changedProvider=actual&&routed&&routed.provider!==actual.provider;
- const usageDetail=[prettyModel(log.execution?.reportedModel||actual?.model),actual?.provider,
-  Number.isFinite(log.spent)?studioCount(log.spent)+" kredi":null].filter(Boolean).join(" · ")||(log.running?"Bağlantı bekleniyor":"Bilgi yok");
  const state=log.stopped?"stopped":log.pending?"waiting":failed?"failed":log.running?"running":log.outcome==="needs_attention"||log.asked?"waiting":log.kind==="plan"?"plan":"done";
- return html`<section class="studio-activity cc" data-work-state=${state}>
-  ${details&&log.task&&html`<h3 class="cc-task">${log.task}</h3>`}
-  <div class="studio-narrative">
-   ${note&&html`<span role="status" aria-atomic="true">${log.running&&html`<i aria-hidden="true"></i>`}${note}</span>`}
-   ${log.kind!=="research"&&html`<button type="button" class="studio-details cc-sum" aria-expanded=${!!isOpen} aria-controls=${flowId} onClick=${onToggle}>${isOpen?"Adımları gizle":"İşlem adımları"} <${Icon} n=${isOpen?"chevUp":"chevDown"} s=${14}/></button>`}
-  </div>
-  ${!log.running&&showChecks&&html`<${ConversationVerification} verification=${log.verification}/>`}
-  <div id=${flowId} class="cc-flow cc-timeline" hidden=${!details}>
-  <${WorkTrail} run=${{id:"st:"+(log.start||flowId),source:"Stüdyo",title:log.task||"Stüdyo çalışması",entries:(log.activities||[]).filter(showActivity),
+ const stageIdx=rsStageIndex(log);
+ const branchLabel=log.commit?.branch||log.workspace?.branch||"";
+ const entries=(log.activities||[]).filter(showActivity);
+ React.useEffect(()=>{
+  if(log.kind==="research"||!window.GitmappWorkPanel?.store?.publish)return;
+  window.GitmappWorkPanel.store.publish({
+   id:"st:"+(log.start||flowId),source:"Stüdyo",title:log.task||"Stüdyo çalışması",entries,
    running:!!log.running,stopped:!!log.stopped,failed:!!(failed&&!log.pending&&!log.stopped),waiting:!log.running&&(state==="waiting"||state==="plan"),
    elapsed:log.running?undefined:elapsed,startedAt:log.start,
-   context:[log.workspace?.repo,log.workspace?.branch,log.todoProgress&&(`${log.todoProgress.done}/${log.todoProgress.total} adım`)].filter(Boolean).join(" · "),
-   label:progress||facts||studioStatus(log),
-   result:log.running?"":facts||studioStatus(log),
-   links:preview?[{label:"Önizlemeyi aç",tab:"output",icon:"eye"},{label:"Kodu incele",tab:"code",icon:"code"}]:[]}}/>
+   context:[log.workspace?.repo,branchLabel,log.todoProgress&&(`${log.todoProgress.done}/${log.todoProgress.total} adım`)].filter(Boolean).join(" · "),
+   label:progress||facts||studioStatus(log),result:log.running?"":facts||studioStatus(log),
+   links:preview?[{label:"Önizlemeyi aç",tab:"output",icon:"eye"},{label:"Kodu incele",tab:"code",icon:"code"}]:[]
+  });
+ },[log.start,flowId,log.running,log.stopped,failed,log.pending,state,elapsed,branchLabel,progress,facts,preview,entries.length]);
+ return html`<section class="studio-activity cc reasoning-studio" data-work-state=${state}>
+  ${details&&log.task&&html`<h3 class="cc-task">${log.task}</h3>`}
+  <div class="studio-narrative rs-head">
+   <span class="rs-status" role="status" aria-atomic="true">${log.running&&html`<i aria-hidden="true"></i>`}${note||studioStatus(log)}</span>
+   <span class="rs-meta">
+    ${branchLabel&&html`<span class="rs-branch" title="Çalışılan dal"><${Icon} n="branch" s=${12}/> ${branchLabel}</span>`}
+    ${(elapsed>0||log.running)&&html`<time class="rs-elapsed" title="Geçen süre">${clTime(elapsed)}</time>`}
+    ${log.kind!=="research"&&html`<button type="button" class="studio-details cc-sum" aria-expanded=${!!isOpen} aria-controls=${flowId} onClick=${onToggle}>${isOpen?"Adımları gizle":"İşlem adımları"} <${Icon} n=${isOpen?"chevUp":"chevDown"} s=${14}/></button>`}
+   </span>
+  </div>
+  ${log.kind!=="research"&&(log.running||details)&&html`<div class="rs-stages" aria-label="İlerleme aşamaları">
+   <ol class="rs-stepper">${RS_STAGES.map((label,idx)=>{
+    const done=!log.running&&!failed&&!log.stopped?idx<=stageIdx:idx<stageIdx;
+    const active=log.running&&idx===stageIdx;
+    return html`<li key=${label} class=${"rs-step"+(done?" is-done":"")+(active?" is-active":"")}><span class="rs-step-dot" aria-hidden="true"></span><span>${label}</span></li>`;
+   })}</ol>
+   ${log.running&&html`<progress class="rs-progress" value=${stageIdx>0?stageIdx+1:undefined} max=${stageIdx>0?5:undefined} aria-label=${progress||"İlerleme"}></progress>`}
+  </div>`}
+  ${!log.running&&showChecks&&html`<${ConversationVerification} verification=${log.verification}/>`}
+  <div id=${flowId} class="cc-flow cc-timeline" hidden=${!details}>
    ${details&&html`
+   <${ConversationActivity} events=${entries} running=${!!log.running}/>
    ${!log.running&&!showChecks&&html`<${ConversationVerification} verification=${log.verification}/>`}
+   <${FlowStageTelemetry} workspace=${log.workspace} showModel=${false} speed=${log.speed} elapsedSec=${elapsed} running=${!!log.running} mode=${log.execution?.mode||"html"} skillCount=${log.res?.expertise?.length||log.req?.skills?.length||0} supervisor=${log.res?.supervisor}/>
    ${log.out&&html`<${ToolGuide} entries=${["studioPreview","palette","code"]} summary="Bu çıktıyla neler yapabilirim?"/>`}
    ${log.req?.plan&&html`<${CcRow} label="Onaylanan plan" icon="list"><${ClIO} label="Plan" mono=${false}>${log.req.plan}<//><//>`}
-   <${CcRow} label="Model ve kullanım" detail=${usageDetail} icon="cpu">
-    <${StudioModelInfo} log=${log}/>
-    <${FlowStageTelemetry} workspace=${log.workspace} modelName=${log.res?.antigravityProfile?.name||log.execution?.antigravityProfile?.name||prettyModel(log.execution?.reportedModel||actual?.model||log.model)} effortLabel=${REASONING_EFFORT_LABELS?.[log.execution?.reasoningEffort]||""} orchestration=${log.res?.antigravityProfile?.orchestration||log.execution?.antigravityProfile?.orchestration||null} speed=${log.speed} elapsedSec=${elapsed} running=${!!log.running} mode=${log.execution?.mode||"html"} skillCount=${log.res?.expertise?.length||log.req?.skills?.length||0} supervisor=${log.res?.supervisor}/>
-   <//>
    ${log.res?.expertise?.length>0&&html`<${CcRow} label="Kullanılan uzmanlıklar" detail=${log.res.expertise.length+" beceri"} icon="brain">
     <ul class="studio-skill-sources">${log.res.expertise.map(skill=>html`<li key=${skill.id}>${/^https:\/\//.test(skill.source)?html`<a href=${skill.source} target="_blank" rel="noopener">${labelSkill(skill.id)}</a>`:labelSkill(skill.id)}</li>`)}</ul><//>`}
    ${log.res?.skillFocus&&html`<${CcRow} label="Beceri modülü uygulandı" detail=${log.res.skillFocus.module} icon="brain"/>`}
    ${log.res?.capTools?.length>0&&html`<${CcRow} label="Yetenek kullanıldı" detail=${log.res.capTools.map(x=>(x.ok?"":"✗ ")+x.title).slice(0,3).join(", ")} icon="plug"/>`}
    ${log.previewAudit&&html`<${CcRow} label="Önizleme yeniden ölçüldü" detail=${previewAuditLabel(log.previewAudit)} icon="eye"/>`}
-   ${changedProvider&&html`<p class="cc-note">Sağlayıcı değişti · ${routed.provider} → ${actual.provider}</p>`}
    ${log.res?.tail&&html`<${CcRow} label="Kodun son bölümü" icon="code"><code class="cc-code">${log.res.tail.slice(-4000)}</code><//>`}
    ${log.commit&&!log.commit.skip&&html`<${CcRow} label=${log.commit.pending?"Dala kaydediliyor":log.commit.review?"Dal incelemesi gerekiyor":log.commit.err?"Dala kaydedilemedi":"Dala kaydedildi"} icon="branch" detail=${log.commit.err||log.commit.branch} run=${log.commit.pending} err=${!!log.commit.err&&!log.commit.review}>
      ${log.commit.msg&&html`<${ClIO} label="Commit mesajı" mono=${false}>${log.commit.msg}<//>`}
@@ -178,7 +206,7 @@ function WorkLog({log,hasReply,retry,onToggle,live,isOpen,flowId,chooseModel,lab
   </div>
   ${failed&&(retry||chooseModel)&&html`<div class="cc-actions">
    ${retry&&html`<button type="button" class="btn g s studio-activity-retry" onClick=${retry}><${Icon} n="refresh" s=${14}/> ${log.pending?"İşi kontrol et":"Yeniden dene"}</button>`}
-   ${chooseModel&&/bakiye|402|krediniz yetersiz/i.test(log.res?.error||"")&&html`<button type="button" class="btn g s studio-activity-retry" onClick=${chooseModel}><${Icon} n="cpu" s=${14}/> Model değiştir</button>`}
+   ${chooseModel&&/bakiye|402|krediniz yetersiz/i.test(log.res?.error||"")&&html`<button type="button" class="btn g s studio-activity-retry" onClick=${chooseModel}><${Icon} n="cpu" s=${14}/> Seçenek değiştir</button>`}
   </div>`}
  </section>`;
 }

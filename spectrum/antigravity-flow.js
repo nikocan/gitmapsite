@@ -498,7 +498,8 @@
       skillCount = 0,
       supervisor = null,
       orchestration = null,
-      onOpenWorkspace = null
+      onOpenWorkspace = null,
+      showModel = false
     }) {
       const vel = useMemo(() => computeModelVelocity(speed, elapsedSec), [speed?.chars, speed?.tokens, speed?.ttftMs, speed?.streamMs, elapsedSec]);
       const wsRepo = workspace?.repo || "";
@@ -517,7 +518,7 @@
         ? `Cerrahi Yama${skillCount ? " · " + skillCount + " beceri" : ""}`
         : `Bağlam & Doğrulama${skillCount ? " · " + skillCount + " beceri" : ""}`;
 
-      return html`<div class="ag-stage-telemetry" role="group" aria-label="Antigravity çalışma yeri, ajan ve dil modeli hızı">
+      return html`<div class="ag-stage-telemetry" role="group" aria-label=${showModel ? "Antigravity çalışma yeri, ajan ve dil modeli hızı" : "Çalışma yeri ve yürütme durumu"}>
         ${onOpenWorkspace ? html`
           <button type="button" class=${"ag-tele-chip is-repo" + (wsRepo ? " has-gh" : "")} aria-label=${"Çalışılan depo ve ortam: " + wsLabel} title="Çalışma ortamını veya GitHub deposunu değiştir" onClick=${onOpenWorkspace}>
             <${Icon} n=${wsIcon} s=${12}/>
@@ -529,7 +530,7 @@
             <span>${wsLabel}</span>
           </span>
         `}
-        ${modelName && html`
+        ${showModel && modelName && html`
           <span class=${"ag-tele-chip is-model" + (running ? " is-streaming" : "")} title="Üretimi gerçekleştiren dil modeli ve canlı akış hızı">
             <${Icon} n="sparkles" s=${12}/>
             <b>Dil Modeli:</b>
@@ -537,11 +538,11 @@
             ${vel.tokPerSec > 0 && html`<em class=${"ag-speed-pill tier-" + vel.tier}>⚡ ${vel.tokPerSec} tok/sn${vel.ttftSec !== null ? ` · ${vel.ttftSec} sn` : ""}</em>`}
           </span>
         `}
-        ${orchestration && html`
-          <span class="ag-tele-chip is-orch" title=${orchestration.reason || "Neon mimariyi planlar, Hydrogen hızlı uygular"}>
+        ${showModel && orchestration && html`
+          <span class="ag-tele-chip is-orch" title=${orchestration.reason || "Planlama ve yürütme dengesi"}>
             <span class="ag-tele-dot" aria-hidden="true"></span>
             <b>Orkestra:</b>
-            <span>${orchestration.badge || "Plan: Neon → Yürütme: Hydrogen"}</span>
+            <span>${orchestration.badge || "Plan → Yürütme"}</span>
           </span>
         `}
         <span class="ag-tele-chip is-agent" title="Depo okuma, beceri enjeksiyonu, yama ve doğrulamayı Gitmapp Ajanı yürütür">
