@@ -21,11 +21,19 @@ export function modelPayload(provider, base, input, effort) {
   const body = { ...input };
   let host = ""; try { host = new URL(base).hostname; } catch {}
   const direct = provider === "openai" || provider === "gitmapp" && host === "api.openai.com";
+  const isGemini = provider === "gemini" || host === "generativelanguage.googleapis.com";
   if (direct) {
     body.model = String(body.model).replace(/^openai\//i, "");
     if (/^(gpt-[5-9]|o[1-9])(?![a-z])/i.test(body.model)) {
       if (body.max_tokens != null) { body.max_completion_tokens = body.max_tokens; delete body.max_tokens; }
       delete body.temperature;
+    }
+  } else if (isGemini) {
+    const cleaned = String(body.model || "").replace(/^(?:google|models)\//i, "");
+    if (/^gemini-/i.test(cleaned)) {
+      body.model = cleaned;
+      const selected = reasoningSetting(effort);
+      if (selected) body.reasoning_effort = STANDARD_EFFORTS.includes(selected) ? selected : "high";
     }
   }
   if (direct && supportsReasoningEffort(body.model)) {

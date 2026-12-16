@@ -1116,34 +1116,55 @@ function AiLivePanel({compact=false}){
  </div>`;
 }
 function AdminAI({toast}){
- const [state,setState]=useState(null),[value,setValue]=useState(""),[busy,setBusy]=useState(false),[message,setMessage]=useState("");
+ const [state,setState]=useState(null),[vals,setVals]=useState({}),[busy,setBusy]=useState(""),[message,setMessage]=useState("");
  useEffect(()=>{api("GET","/api/admin/ai").then(setState).catch(e=>setMessage(e.message))},[]);
- const info=state?.fields?.find(f=>f.name==="OPENAI_API_KEY");
- async function save(key){
+ const PROVIDERS_META=[
+  ["GEMINI_API_KEY","gemini","Google Gemini API anahtarı (Birincil · Neon Orkestra)","AIza…","https://aistudio.google.com/apikey","Varsayılan Gopilot (Neon Orkestra) uygulama, web sitesi ve oyun üretimi öncelikle Gemini üzerinden çalışır."],
+  ["OPENAI_API_KEY","openai","OpenAI API anahtarı (Yedek + Oti Ses ve Görsel)","sk-…","https://platform.openai.com/api-keys","Gemini yanıt vermezse otomatik devreye girer; ayrıca Oti gerçek zamanlı ses ve görsel stüdyo bu bağlantıyı kullanır."],
+  ["OPENROUTER_API_KEY","openrouter","OpenRouter API anahtarı (İkincil Yedek)","sk-or-…","https://openrouter.ai/keys","Üst sağlayıcılar yoğun veya limitli olduğunda kesintisiz devam etmek için ikincil yedek olarak kullanılır."]
+ ];
+ async function save(name,key){
   if(busy)return;
-  setBusy(true);
+  setBusy(name);
   try{
-   setState(await api("PUT","/api/admin/ai",{name:"OPENAI_API_KEY",value:key}));
-   setValue("");setMessage("Bağlantı ayarları güncellendi.");
+   setState(await api("PUT","/api/admin/ai",{name,value:key}));
+   setVals(v=>({...v,[name]:""}));setMessage("Bağlantı ayarları güncellendi.");
    dispatchEvent(new Event("gm:models"));
-  }catch(e){setMessage(e.message)}finally{setBusy(false)}
+  }catch(e){setMessage(e.message)}finally{setBusy("")}
  }
- async function test(){
-  setBusy(true);
+ async function test(target){
+  if(busy)return;
+  setBusy("test:"+target);
   try{
-   const r=await api("POST","/api/admin/ai/test",{target:"primary"});
-   setMessage(r.ok?"Yanıt alındı · "+r.model+" · "+r.ms+" ms":r.message||"Bağlantı kurulamadı.");
-  }catch(e){setMessage(e.message)}finally{setBusy(false)}
+   const r=await api("POST","/api/admin/ai/test",{target});
+   setMessage(r.ok?(r.label||r.provider||target)+" · yanıt alındı · "+r.model+" · "+r.ms+" ms":r.message||"Bağlantı kurulamadı.");
+  }catch(e){setMessage(e.message)}finally{setBusy("")}
  }
- return html`<section class="box ai-card"><h1>OpenAI bağlantısı</h1>
-  <p>${state?.note||""}</p><p>ChatGPT aboneliği API kullanımını kapsamaz. Bu bağlantı platformdaki OpenAI işlemleri içindir.</p><a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener noreferrer" style=${{display:"inline-flex",alignItems:"center",minHeight:36}}>OpenAI API anahtarları ↗</a>
-  <p>${info?.set?"Anahtar •••• "+info.last4:""} ${info?.source==="panel"?"· Yönetim paneli":""}</p>
-  <label>OpenAI API anahtarı<input type="password" class="in" placeholder="sk-…" autoComplete="off" value=${value} onInput=${e=>setValue(e.target.value)}/></label>
-  <div style=${{display:"flex",gap:8,flexWrap:"wrap",marginTop:12}}>
-   <button class="btn s" disabled=${busy||!value.trim()||!state} onClick=${()=>save(value.trim())}>Kaydet</button>
-   <button class="btn g s" disabled=${busy||!state} onClick=${test}>Kayıtlı bağlantıyı dene</button>
-   ${info?.source==="panel"&&html`<button class="btn g s" disabled=${busy} onClick=${()=>{if(confirm("Paneldeki anahtar kaldırılsın mı? Sunucuda tanımlı OpenAI anahtarı varsa o kullanılacak."))save("")}}>Anahtarı kaldır</button>`}
-  </div><p role="status">${message}</p><${AiLivePanel}/></section>`;
+ return html`<section class="box ai-card"><h1>Yapay zekâ sağlayıcıları · Gopilot (Neon Orkestra)</h1>
+  <p>${state?.note||""}</p>
+  <p>Etkin sıra: <b>${state?.activeProviders?.length?state.activeProviders.join(" → "):"Henüz tanımlı değil"}</b> · Birincil test:</p>
+  <div style=${{display:"flex",gap:8,flexWrap:"wrap",marginBottom:12}}>
+   <button type="button" class="btn g s" disabled=${!!busy||!state} onClick=${()=>test("primary")}>Birincil bağlantıyı dene</button>
+  </div>
+  ${PROVIDERS_META.map(([name,target,label,placeholder,keyUrl,desc])=>{
+   const info=state?.fields?.find(f=>f.name===name);
+   const val=vals[name]||"";
+   return html`<div key=${name} style=${{borderTop:"1px solid var(--bd)",paddingTop:12,marginTop:12}}>
+    <div style=${{display:"flex",alignItems:"center",gap:8,flexWrap:"wrap"}}>
+     <b>${label}</b>
+     <a href=${keyUrl} target="_blank" rel="noopener noreferrer" style=${{fontSize:12,display:"inline-flex",alignItems:"center",minHeight:36,marginLeft:"auto"}}>API anahtarı al ↗</a>
+    </div>
+    <p style=${{fontSize:12,color:"var(--mut)",margin:"4px 0"}}>${desc}</p>
+    <p style=${{fontSize:12}}>${info?.set?"Anahtar •••• "+info.last4:"Tanımlı değil"} ${info?.source==="panel"?"· Yönetim paneli":info?.source==="sunucu"?"· Sunucu ortamı":""}</p>
+    <label>${label}<input type="password" class="in" aria-label=${label} placeholder=${placeholder} autoComplete="off" value=${val} onInput=${e=>setVals(v=>({...v,[name]:e.target.value}))}/></label>
+    <div style=${{display:"flex",gap:8,flexWrap:"wrap",marginTop:8}}>
+     <button type="button" class="btn s" disabled=${!!busy||!val.trim()||!state} onClick=${()=>save(name,val.trim())}>Kaydet</button>
+     <button type="button" class="btn g s" disabled=${!!busy||!state||!info?.set} onClick=${()=>test(target)}>Dene</button>
+     ${info?.source==="panel"&&html`<button type="button" class="btn g s" disabled=${!!busy} onClick=${()=>{if(confirm("Paneldeki anahtar kaldırılsın mı? Sunucuda tanımlı anahtar varsa o kullanılacak."))save(name,"")}}>Anahtarı kaldır</button>`}
+    </div>
+   </div>`;
+  })}
+  <p role="status" style=${{marginTop:12}}>${message}</p><${AiLivePanel}/></section>`;
 }
 function AdminCosts({toast}){
  const currentMonth=new Date().toLocaleDateString("sv-SE",{timeZone:"Europe/Istanbul"}).slice(0,7);
@@ -1570,8 +1591,8 @@ function SettingsPanel({tab0,auth,toast,go,close,health}){
    <${StRow} t="Verilerimi indir" d="Profilin, ayarların ve bu cihazdaki Stüdyo taslağın tek bir JSON dosyası olarak iner."><button class="btn g s" onClick=${exportData}><${Icon} n="download" s=${14}/> İndir</button><//>
    <${StRow} t="Bu cihazdaki taslağı temizle" d="Stüdyo'daki kaydedilmemiş sohbet ve önizleme silinir. Projelerine kaydettiklerin etkilenmez. Geri alınamaz."><button class="btn g s danger" onClick=${()=>{if(confirm("Bu cihazdaki Stüdyo taslağı silinsin mi? Bu geri alınamaz.")){LS.set("studio",null);toast("Taslak temizlendi");setTimeout(()=>location.reload(),500)}}}><${Icon} n="trash" s=${14}/> Temizle</button><//>`;
   case "fatura":if(!u)return needLogin;return html`
-   <${StRow} t="Kredi bakiyen" d="Hızlı modeller 1, dengeli 3, güçlü modeller 8 kredi harcar. Kendi API anahtarınla yaptığın üretimlerde Gitmapp kredisi düşmez."><span class="st-big"><${Icon} n="gem" s=${16}/> <${CountUp} v=${u.credits??0}/></span><//>
-   <${StRow} t="Kredi yükle" d="Kart ile anında ya da Havale/EFT ile. Krediler süresizdir."><button class="btn s" onClick=${()=>{close();dispatchEvent(new Event("gm:buy"))}}><${Icon} n="plus" s=${14}/> Kredi yükle</button><//>
+   <${StRow} t="Kredi bakiyen" d=${u.admin||u.unlimitedCredits?"Yönetici hesabın kredi ve kullanım kotalarından muaftır. Gerçek API kullanımı maliyet panelinde kaydedilir.":"Hızlı modeller 1, dengeli 3, güçlü modeller 8 kredi harcar. Kendi API anahtarınla yaptığın üretimlerde Gitmapp kredisi düşmez."}><span class="st-big"><${Icon} n="gem" s=${16}/> ${u.admin||u.unlimitedCredits?"Yönetici · Sınırsız":html`<${CountUp} v=${u.credits??0}/>`}</span><//>
+   ${!(u.admin||u.unlimitedCredits)&&html`<${StRow} t="Kredi yükle" d="Kart ile anında ya da Havale/EFT ile. Krediler süresizdir."><button class="btn s" onClick=${()=>{close();dispatchEvent(new Event("gm:buy"))}}><${Icon} n="plus" s=${14}/> Kredi yükle</button><//>`}
    <${StRow} t="Arkadaşını davet et" d="Davet ettiğin kişi ilk uygulamasını yayınlayınca 50 kredi kazanırsın."><button class="btn g s" onClick=${async()=>{const l=location.origin+location.pathname+"?ref="+u.id;try{await navigator.clipboard.writeText(l);toast("Davet bağlantın kopyalandı")}catch(e){prompt("Davet bağlantın:",l)}}}><${Icon} n="gift" s=${14}/> Bağlantıyı kopyala</button><//>`;
   case "kullanim":if(!u)return needLogin;{const sm=use&&use.summary;return html`
    ${!use?html`<p class="st-mut">Yükleniyor…</p>`:html`<div class="st-stats">${[["Bugün",sm.today],["7 gün",sm.week],["30 gün",sm.month]].map(([l,x])=>html`<div key=${l}><small>${l}</small><b>${x.s}</b><span>${x.n} işlem</span></div>`)}</div>

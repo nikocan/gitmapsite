@@ -84,9 +84,13 @@ test("Copilot forwards both legacy image strings and Studio image objects as act
 test("Görsel içeren eski istekler başka şirketlere gönderilmez",async t=>{
  const ai=await provider(t);
  const {req}=await start(t,{AI_BASE:ai.base});
- for(const provider of ["anthropic","gemini","openrouter","lmstudio","deepseek"]){
-   const r=await req("POST","ai/copilot",{...question,provider,images:["data:image/png;base64,aGVsbG8="]});
+ for(const p of ["anthropic","lmstudio","deepseek"]){
+   const r=await req("POST","ai/copilot",{...question,provider:p,images:["data:image/png;base64,aGVsbG8="]});
    assert.equal(r.status,400);
+ }
+ for(const p of ["gemini","openrouter"]){
+   const r=await req("POST","ai/copilot",{...question,provider:p,images:["data:image/png;base64,aGVsbG8="]});
+   assert.equal(r.status,401);
  }
  assert.equal(ai.seen.length,0);
 });

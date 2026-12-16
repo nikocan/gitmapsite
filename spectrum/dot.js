@@ -519,7 +519,7 @@
           if (!G.enabled() || !run || !session || studio.current()?.id !== session) return;
           let policy = "auto"; try { policy = localStorage.getItem("gmDotPolicy") || "auto"; } catch { }
           const choice = window.__gmStudio?.modelChoice || {};
-          const d = G.decide(run, guardian.current.state, { auto: policy === "auto", provider: window.__gmStudio?.provider || "gitmapp", autoModel: !!choice.autoModel });
+          const d = G.decide(run, guardian.current.state, { auto: policy === "auto", provider: window.__gmStudio?.provider || "gitmapp", autoModel: !!choice.autoModel, isAdmin: !!(user?.admin || user?.unlimitedCredits || adminMode) });
           guardian.current.state = d.state;
           if (d.type === "none") return;
           onEvent?.("guardian_" + d.type);
@@ -1014,7 +1014,7 @@
       const voiceQuota = snapshot?.voiceQuota;
       const quotaKnown = Number.isFinite(voiceQuota?.remaining) || typeof voiceQuota?.blocked === "boolean";
       const quotaResetPassed = Number.isFinite(Date.parse(voiceQuota?.resetAt)) && Date.parse(voiceQuota.resetAt) <= Date.now();
-      const cloudVoiceBlocked = !quotaResetPassed && (quotaKnown
+      const cloudVoiceBlocked = !voiceQuota?.unlimited && !quotaResetPassed && (quotaKnown
         ? Number.isFinite(voiceQuota.remaining) ? voiceQuota.remaining <= 0 : voiceQuota.blocked
         : voiceIssue?.kind === "quota");
       const canResumeVoice = !!(voicePaused && pausedVoiceIntentRef.current && (!getToken || pausedVoiceIntentRef.current.ownerToken === getToken()));
@@ -3673,7 +3673,8 @@
       const live = bridge?.progress?.();
       const flow = !project && studio?.id && progress?.session===studio.id ? progress : null;
       const workingNow=!!(pending||bridge?.busy||activeWorkCount||webState.loading);
-      const phase=pending==="image"?"Görsel oluşturuluyor":webState.loading?"Web araştırılıyor":studio?.busy?flow?.status||"Stüdyo çalışıyor":live?.status||phaseLabel;
+      const staleFlow = flow?.status && !/^Çalışıyor$/i.test(flow.status) ? flow.status : null;
+      const phase=pending==="image"?"Görsel oluşturuluyor":webState.loading?"Web araştırılıyor":studio?.busy?(flow?.status||"Stüdyo çalışıyor"):(staleFlow||live?.status||phaseLabel);
       const outputAudio = html`<audio key="oti-output" data-oti-output="true" ref=${audio} autoPlay playsInline></audio>`;
       if (minimized) {
         const badgeCount = unread + (proposal ? 1 : 0) + Math.max(activeWorkCount,workingNow?1:0);
@@ -3833,7 +3834,7 @@
 
         ${multiVoice && !canvasOpen && html`<div class="gm-dot-voice-options">
           <p role="status" class="gm-dot-provider-status">${voiceProviderStatus}</p>
-          ${Number.isFinite(voiceQuota?.remaining) && html`<small>Bugün ${voiceQuota.remaining} bulut ses hakkı kaldı.${cloudVoiceBlocked && voiceQuota.resetAt && Number.isFinite(Date.parse(voiceQuota.resetAt)) ? " Sınır " + date.format(new Date(voiceQuota.resetAt)) + " yenilenir." : ""}</small>`}
+          ${voiceQuota?.unlimited ? html`<small>Yönetici · Sınırsız bulut ses erişimi</small>` : Number.isFinite(voiceQuota?.remaining) && html`<small>Bugün ${voiceQuota.remaining} bulut ses hakkı kaldı.${cloudVoiceBlocked && voiceQuota.resetAt && Number.isFinite(Date.parse(voiceQuota.resetAt)) ? " Sınır " + date.format(new Date(voiceQuota.resetAt)) + " yenilenir." : ""}</small>`}
         </div>`}
         ${displayedVoiceIssue && html`<div class="gm-dot-voice-issue" role="alert">
           <${Icon} n="mic" s=${17}/><p>${displayedVoiceIssue.message}</p>

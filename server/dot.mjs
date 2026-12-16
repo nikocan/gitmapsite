@@ -412,10 +412,10 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
     db.exec("ALTER TABLE dot_messages ADD COLUMN meta TEXT");
   }
   const voiceQuota = createDotVoiceQuota({ db, need, clock });
-  const providerError = (error, provider, userId, res) => {
-    const quota = voiceQuota.usage(userId);
+  const providerError = (error, provider, userId, res, unlimited = false) => {
+    const quota = voiceQuota.usage(userId, { unlimited });
     if (error?.extra?.scope) {
-      return voiceQuota.makeError(error.code, error.message, { ...error.extra, userId, res, quota });
+      return voiceQuota.makeError(error.code, error.message, { ...error.extra, userId, res, unlimited, quota });
     }
     const safe = error?.scope === "provider" && Number.isInteger(error.status);
     const status = safe ? error.status : error?.name === "TimeoutError" ? 504 : 502;
@@ -423,7 +423,7 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
     const retryable = safe ? error.retryable : true;
     const retryAfter = safe ? error.retryAfter : 30;
     const message = safe ? error.message : "OpenAI ses hizmetine ulaşılamadı. Biraz sonra tekrar dene.";
-    return voiceQuota.makeError(status, message, { userId, res, quota, code, scope: "provider", retryable, retryAfter });
+    return voiceQuota.makeError(status, message, { userId, res, unlimited, quota, code, scope: "provider", retryable, retryAfter });
   };
   const follow = userPrefix && registerOtiFollow({ db, route, need, clock, encKey, decKey,
     pushKey:pushKeySync, fetchImpl, isAdmin, reconcileJob });
@@ -696,7 +696,7 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
         work: workView(user.id, project),
         voice: hasOpenaiVoice,
         voiceProviders: { openaiRealtime: hasOpenaiVoice },
-        voiceQuota: voiceQuota.usage(user.id),
+        voiceQuota: voiceQuota.usage(user.id, { unlimited: !!isAdmin?.(user) }),
         tts: typeof ttsAvailable === "function" ? !!ttsAvailable(user, provider) : hasOpenaiVoice,
         myApps: listMyApps(user.id),
         recommendedSkills: searchDotSkills(queryText, 4),
@@ -932,12 +932,13 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
       const session = realtimeDot({ ...context, sysContext });
       session.audio.output.voice = openAIRealtimeVoice(body.voice || session.audio.output.voice);
       try {
-        const result = await voiceQuota.run({ userId: user.id, body, provider: "openai-realtime", route: basePrefix + "/voice", res }, signal =>
+        const unlimited = !!isAdmin?.(user);
+        const result = await voiceQuota.run({ userId: user.id, body, provider: "openai-realtime", route: basePrefix + "/voice", res, unlimited }, signal =>
           createOpenAIRealtimeCall({ apiKeys: credentials, sdp: body.sdp, model: model(), session, userId: user.id, fetchImpl, signal }));
         res?.setHeader("Cache-Control", "no-store");
         return { ...result, voiceAccount: provider, threadId: pid, conversation: body.conversation || "", history: messages(user.id, pid).slice(-20) };
       } catch (error) {
-        throw providerError(error, "openai-realtime", user.id, res);
+        throw providerError(error, "openai-realtime", user.id, res, !!isAdmin?.(user));
       }
     }));
     route("POST", basePrefix + "/live-token", wrap(() => {
