@@ -2807,8 +2807,10 @@
         }
         followLog.current = true;
         const normalized=text.toLocaleLowerCase("tr-TR");
-        const buildKind=selectedGoal||(/(?:uygulama(?:sı)?|web sitesi|oyun)\s+(?:yap|geliştir|oluştur|başlat|kur)[.!]*$/u.test(normalized)
-          ? /web sitesi/.test(normalized)?"site":/oyun/.test(normalized)?"game":"app":null);
+        const isBuildQuestion=/\?$|^(?:nasıl|nedir|ne(?:\s|$)|neden|niçin|hangi|kim|kaç|var mı)/iu.test(normalized);
+        const matchesBuildIntent=!isBuildQuestion && /(?:uygulama(?:sı|sını|lar)?|web\s*sitesi(?:ni)?|site(?:si|yi)?|oyun(?:u)?|panel(?:i)?|dashboard)\s+(?:[\s\S]{0,60}\s)?(?:yap|geliştir|oluştur|başlat|kur|tasarla|kodla|hazırla)(?:$|[\s.!?,;])/iu.test(normalized);
+        const buildKind=selectedGoal||(matchesBuildIntent
+          ? /web\s*sitesi|site(?:si|yi)?/.test(normalized)?"site":/oyun/.test(normalized)?"game":"app":null);
         if(!fromSpeech && buildKind && !project && !proposal && !window.__gmConversation?.busy && !studioBridge.current()?.hasDocument){
           if(text.length<8){setError("Başlamak için fikrini bir cümleyle anlat.");return}
           setSelectedGoal(null);
@@ -2822,6 +2824,10 @@
           await action("chat", async () => {
             const result = await canonical.sendText(text);
             if(result===false||result?.ok===false){
+              if(document.querySelector(".ui-dialog,dialog[open],.model-dialog,.pm-pop")){
+                setMinimized?.(true);
+                return;
+              }
               if(canonical.scope===window.__gmConversation?.scope)setError(result?.message || "İstek başlatılamadı. Taslağını kontrol edip yeniden deneyebilirsin.");
               return;
             }
@@ -3557,7 +3563,7 @@
         const badgeCount = unread + (proposal ? 1 : 0) + Math.max(activeWorkCount,workingNow?1:0);
         return html`<${React.Fragment}>${outputAudio}<div class="gm-dot-orb-wrap gm-aurora-orb-wrap" data-oti-working=${workingNow}>
           <button type="button" class="gm-dot-mini-orb gm-aurora-mini" data-mood=${mood} aria-label=${`${assistantName} asistanı büyüt · ${phaseLabel}${callActive && !muted ? " · Mikrofon açık" : ""}`} title=${`${assistantName} · ${phaseLabel}`}
-            style=${orbPos?{right:"min("+orbPos.right+"px,calc(100% - 64px))",bottom:"min("+orbPos.bottom+"px,calc(var(--app-h) - 64px))"}:undefined}
+            style=${orbPos?{top:"auto",right:"min("+orbPos.right+"px,calc(100% - 64px))",bottom:"min("+orbPos.bottom+"px,calc(var(--app-h) - 64px))"}:undefined}
             onPointerDown=${onOrbPointerDown}
             onClick=${() => { if (orbDragRef.current) { orbDragRef.current = false; return; } setMinimized?.(false); }}>
             <${Orb} state=${mood} level=${orbLevel} size=${52}/><span class="gm-dot-mini-label">${phase}</span>
@@ -3813,6 +3819,14 @@
                 ${messages.map((item, idx) => {
                   const isLast = idx === messages.length - 1;
                   const bp = item.blueprint;
+                  const sharedActs = item.role === "assistant" && Array.isArray(item.acts) && item.acts.length > 0 ? item.acts : null;
+                  const sharedBuildPrompt = sharedActs
+                    ? (sharedActs.find(a => a?.t === "prompt" && a.metin)?.metin
+                      || sharedActs.find(a => (a?.t === "yap" || a?.t === "dotBuild") && a.metin)?.metin
+                      || messages.slice(0, idx).findLast(m => m.role === "user" && m.text)?.text
+                      || "")
+                    : "";
+                  const sharedBuildKind = sharedActs?.find(a => a?.t === "tur" && ["app","site","game"].includes(a.deger))?.deger || "app";
                   const qSuggestions = isLast && item.role === "assistant" && !pending && Array.isArray(item.suggestions) ? item.suggestions : [];
                   return html`<${React.Fragment} key=${item.id}><div class=${"gm-dot-msg " + item.role} data-channel=${item.channel} data-live=${!item.final && isLast} aria-live=${item.final ? undefined : "off"}>
                     ${item.channel==="voice" && item.role==="assistant" && (item.final
@@ -3839,6 +3853,22 @@
                           openCanvasSection("design");
                         }}>Taslağı aç</button>
                         <button type="button" class="gm-dot-b" disabled=${!!pending} onClick=${() => editBlueprint(bp)}>Düzenle</button>
+                      </div>
+                    </section>`}
+                    ${!bp && sharedActs && sharedBuildPrompt && html`<section class="gm-dot-blueprint" aria-label="Stüdyo eylemleri">
+                      <div class="gm-dot-bp-top">
+                        <h4>Stüdyo’da geliştir</h4>
+                        <div class="gm-dot-bp-badges">
+                          <span class="gm-dot-bp-badge">${KIND_LABELS[sharedBuildKind] || "Uygulama"}</span>
+                        </div>
+                      </div>
+                      <p class="gm-dot-bp-sum">${sharedBuildPrompt.slice(0, 180)}</p>
+                      <div class="gm-dot-bp-acts">
+                        <button type="button" class="gm-dot-b is-pri" disabled=${!!pending} onClick=${() => {
+                          const res = runStudioTaskNow(sharedBuildPrompt, sharedBuildKind, !studioBridge.current()?.hasDocument);
+                          if (res && !res.error) setMinimized?.(true);
+                        }}>Stüdyo’da başlat</button>
+                        <button type="button" class="gm-dot-b" disabled=${!!pending} onClick=${() => useSuggestion(sharedBuildPrompt)}>Düzenle</button>
                       </div>
                     </section>`}
                     ${(item.uiActions?.length > 0 || item.failoverNote) && html`<div class="gm-dot-msg-meta">

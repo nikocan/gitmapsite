@@ -296,8 +296,10 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
  }
  useEffect(()=>{
   if(!modeRequest)return;
-  // The top-level Develop entry resumes the conversation. Only explicit code actions open the editor.
-  if(modeRequest.mode==="code"&&modeRequest.conversation)returnToChat();
+  // Returning to Develop keeps an open preview/code/design pane visible instead of closing it.
+  if(modeRequest.mode==="code"&&modeRequest.conversation){
+   if(!paneOpen&&!stRef.current.html)returnToChat();
+  }
   else selectWorkspaceMode(modeRequest.mode);
  },[modeRequest?.id]);
  function returnToChat(){setCanvasFullscreen(false);setWorkspaceOpen(false);setOutputOpen(false);setSceneSmall(true);setFullScreen(false);setFocusChatOpen(false);setFocusUnread(false);requestAnimationFrame(()=>document.querySelector(phone?".ag-right-trigger":"textarea.gta")?.focus({preventScroll:true}));}
@@ -887,7 +889,9 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
    const message=onDone(result);
    if(kind==="plan"&&result.proposal){
     log.document={body:studioDocument(result.proposal),id:result.proposal.docId};
-    openDesk();
+    const willAutoBuild=!!(autoProposal.current&&autoProposal.current.plan===result.proposal);
+    const hasQuestion=!!result.proposal.review?.question;
+    if(!willAutoBuild&&!(phone&&hasQuestion))openDesk();
    }else if(kind==="agent"&&result.todos?.length){
     log.document={body:studioDocument({prompt:userText,text:studioPlanText(result.todos)}),id};
     openDesk("doc",log.document);
@@ -1067,9 +1071,21 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
    return {ok:true,status:"waiting_approval",message:result.review?.question?"Planlamada bir kararın yanıtı bekleniyor.":"Plan Stüdyo’da onayını bekliyor."};
   }
   if(it.k==="pick"&&picked){const p=picked;setPicked(null);setVeMode(null);return build("Kullanıcı önizlemede bir öğe seçti.\nCSS seçici: "+p.sel+"\nÖğenin HTML'i: "+p.html+"\n\nSADECE bu öğeyi (ve gerekirse hemen çevresini) değiştir, geri kalanını aynen koru. İstek: "+text,null,"◎ "+(p.text?"“"+p.text.slice(0,40)+"”":"<"+p.tag+">")+" → "+text)}
-  const response=await requestPlan(text,images(),false,{target,automatic:policyRef.current!=="approved"});
+  const buildImgs=images();
+  if(turboDirect){
+   const built=await build(text,null,text,false,buildImgs,undefined,target);
+   return built?{ok:true,status:"done",message:"Önizleme güncellendi."}:false;
+  }
+  const automatic=policyRef.current!=="approved";
+  const response=await requestPlan(text,buildImgs,false,{target,automatic});
   if(!response)return false;
-  if(!response.proposal)return {ok:true,status:"done",message:response.review?.reply};
+  if(!response.proposal){
+   if(automatic&&!response.review?.question){
+    const built=await build(text,null,"",false,buildImgs,undefined,target);
+    return built?{ok:true,status:"done",message:"Önizleme güncellendi."}:false;
+   }
+   return {ok:true,status:"done",message:response.review?.reply};
+  }
   const waiting=!!response.review?.question||policyRef.current==="approved";
   return {ok:true,status:waiting?"waiting_approval":"running",message:waiting?"Planı hazırladım. Yanıtını bekliyorum.":"Planı hazırladım. Geliştirme adımına geçiyorum."}}
  genRef.current=gen;
@@ -1110,7 +1126,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   },j=>j.reply,{imgs:im.thumbs,images:im.send?.length||0,retry:()=>askStudio(text,im,true,selected)});
  }
  function requestPlan(text,im={},retrying=false,{draft,feedback,target=draft?.target,automatic=false}={}){
-  return runActivity("plan",retrying?"":feedback||text,signal=>api("POST","/api/ai/plan",{prompt:text,collaborative:true,draft:draft?.text,draftReview:draft?.review,feedback,pendingQuestion:draft?.review?.question?.text,planTarget:target,html:st.html?stripInternal(st.html):undefined,history:st.html?recentAsks(text):undefined,...aiBody(text,im.visualReference),design:im.visualReference?undefined:designPayload(im.custom||effRef.current,prefsRef.current.kind,sector),images:im.send},signal),result=>{
+  return runActivity("plan",retrying?"":feedback||text,signal=>api("POST","/api/ai/plan",{prompt:text,collaborative:true,automatic:!!automatic,draft:draft?.text,draftReview:draft?.review,feedback,pendingQuestion:draft?.review?.question?.text,planTarget:target,html:st.html?stripInternal(st.html):undefined,history:st.html?recentAsks(text):undefined,...aiBody(text,im.visualReference),design:im.visualReference?undefined:designPayload(im.custom||effRef.current,prefsRef.current.kind,sector),images:im.send},signal),result=>{
    if(!result.plan&&!result.review?.question)return result.review?.reply;
    const items=result.plan?splitStudioPlan(result.plan):draft?.items||[];
    const proposal={prompt:text,text:studioPlanText(items),items,im:{...im,thumbs:undefined},target,review:result.review,design:result.expertise?.designPlan,docId:draft?.docId||crypto.randomUUID()};
@@ -1134,7 +1150,9 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
  async function build(text,planText,shown,withDesign,im,base,planTarget,gitTarget,agentStep){const prev=base!==undefined?base:st.html;im=im||{};
   lastBuildOutcome.current=null;
   if(im.assets&&Object.keys(im.assets).length)setSt(s=>({...s,assets:{...(s.assets||{}),...im.assets}}));if(im.custom)setSt(s=>({...s,custom:im.custom}));
-  setPreviewSurface("page");if(!phone&&!paneOpen&&!editing)revealOutput("preview");
+  setPreviewSurface("page");
+  if(!phone&&!editing&&(!paneOpen||outputTab==="desk"))revealOutput("preview");
+  else if(phone&&paneOpen&&outputTab==="desk")returnToChat();
    const j=await runStream("build",base===undefined?shown:"","/api/ai/generate",{prompt:text,history:prev?recentAsks(text):undefined,tokens:prev?(st.tokens||designTokens(prev))||undefined:undefined,html:prev?stripInternal(prev):undefined,plan:planText||undefined,autoPlan:im.autoPlan===true,planTarget,orchestratorStep:agentStep?{index:agentStep.index,total:agentStep.total,fromTodo:true}:undefined,...aiBody(text,im.visualReference),design:!im.visualReference&&(!prev||withDesign)?designPayload(im.custom||effRef.current,prefsRef.current.kind,sector):undefined,images:im.send},j=>{const g=htmlGuard(j.html,prev,planText||text,Boolean(st.designProfile||/^web:/i.test(st.source||"")));if(!g.ok){j.rejected=true;setRejected({html:g.html||j.html,why:g.why,prev});return "⚠️ Yeni sürüm uygulanmadı: "+g.why+". Çalışan sürümün korundu. Aşağıdaki öneriden “Yarım kalanı sürdür” ile yeniden deneyebilir ya da “Reddedilen sürümü göster” ile yine de açabilirsin."}j.html=g.html;setRejected(null);setDnaOpen(false);proposedTitle.current=String(j.title||"").slice(0,80);if(prev)setVersions(v=>[...v.slice(-9),prev]);setSt(s=>({...s,html:j.html,tokens:withDesign||!s.tokens?designTokens(j.html):s.tokens,title:s.title||j.title||"Yeni uygulama"}));setPreviewSurface("page");if(j.webResearch||outputTab==="desk"||!phone&&!editing&&outputTab!=="preview")revealOutput("preview");dispatchEvent(new CustomEvent("gm:preview-artifact",{detail:{kind:"html",title:j.title||"Önizleme"}}));return j.summary},im,planText||base!==undefined?undefined:()=>build(text,planText,shown,withDesign,im),base!==undefined?shown:undefined,gitTarget,agentStep);
   lastBuildOutcome.current={needsAttention:!!(j&&(j.outcome==="needs_attention"||j.verification?.status==="failed"||j.commit?.status==="review")),commit:j?.commit,html:j&&!j.rejected?j.html:undefined};
   return j&&!j.rejected&&!lastBuildOutcome.current.needsAttention?j.html:null}
@@ -1393,6 +1411,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   
   if(sd.prompt||sd.kind||sd.sketch||sd.files?.length){if(switchProject(blank)===false)return;setPrefs(p=>({...p,theme:"auto",sector:"auto"}));setTodo(null);setVersions([]);setPlan(null);setInput("");setAtts([])}
   if(sd.kind)setPrefs(p=>({...p,kind:sd.kind}));if(sd.theme)setPrefs(p=>({...p,theme:sd.theme,sector:sd.sector||p.sector}));if(sd.emoji)setSt(x=>({...x,emoji:sd.emoji}));
+  if(sd.prompt||sd.draft)setSt(x=>({...x,composerMode:"build"}));
   if(Array.isArray(sd.skills)&&sd.skills.length)setSt(x=>({...x,promptSkills:sd.skills.slice(0,6),composerMode:"build"}));
   if(sd.draft)setInput(sd.draft);
   if(sd.prompt&&!sd.auto&&!sd.sketch&&!sd.files?.length)typeInto(sd.prompt);
@@ -1515,10 +1534,11 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   if(a.t==="mod"){if(!["hizli","planli","ajan"].includes(a.deger))throw new Error("Mod tanınmadı");return g('.ccf .k-mode button',()=>chooseWorkMode(a.deger))}
   if(a.t==="tema"){if(!lookupDesign(a.deger))throw new Error("Tema bulunamadı");return g('[title="Tasarım teması"]',()=>pickTheme(a.deger))}
   if(a.t==="ayar"){const n={...runRef.current};if(a.sicaklik!=null&&a.sicaklik!==""&&isFinite(+a.sicaklik))n.temperature=Math.max(0,Math.min(1.5,+a.sicaklik));if(["kisa","dengeli","ayrintili"].includes(a.detay))n.detail=a.detay;if(typeof a.talimat==="string")n.instructions=a.talimat.slice(0,1500);return g('.pill[title="Çalıştırma ayarları"]',()=>{setRunSet(n);runRef.current=n;toast("Çalıştırma ayarları güncellendi")})}
-  if(a.t==="prompt"){const m=String(a.metin||"").trim().slice(0,4000);if(!m)return;return g(".gta",async()=>{const previous=String(inputRef.current||"").trim(),next=a.append&&previous&&previous!==m?previous+"\n\n"+m:m;await typeInto(next);inputRef.current=next},{after:200})}
+  if(a.t==="prompt"){const m=String(a.metin||"").trim().slice(0,4000);if(!m)return;return g(".gta",async()=>{const previous=String(inputRef.current||"").trim(),next=a.append&&previous&&previous!==m?previous+"\n\n"+m:m;setSt(s=>s.composerMode==="chat"?{...s,composerMode:"build"}:s);await typeInto(next);inputRef.current=next},{after:200})}
   if(a.t==="dotBuild"){
    const text=String(a.metin||"").trim().slice(0,4000);
    if(!text||detachRef.current||busy||todo?.running||!ensureModel()||!API_ON)return false;
+   setSt(s=>s.composerMode==="chat"?{...s,composerMode:"build"}:s);
    if(!st.html){
     const kind=inferCapturedTargetKind(text);
     if(kind){setPrefs(p=>({...p,kind}));prefsRef.current={...prefsRef.current,kind}}
@@ -1526,7 +1546,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
    track("studio_prompt",{category:"dot"});
    return await build(text,null,text)||false;
   }
-  if(a.t==="yap"){const m=String(a.metin||inputRef.current||"").trim();if(!m)throw new Error("İstem kutusu boş");return g(".gsend",async()=>await gen(m)||false)}
+  if(a.t==="yap"){const m=String(a.metin||inputRef.current||"").trim();if(!m)throw new Error("İstem kutusu boş");setSt(s=>s.composerMode==="chat"?{...s,composerMode:"build"}:s);return g(".gsend",async()=>await gen(m)||false)}
   if(a.t==="kontrol"){if(!st.html)throw new Error("Önce bir uygulama yapılmalı");return g(".sugg .chip.on",async()=>await review()||false)}
   if(a.t==="kaydet")return g('.ib[title="Kaydet"]',async()=>await save()||false);
   if(a.t==="depo"){setGitOpen(a.provider==="github"?"github":true);return}
@@ -2241,7 +2261,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   if(!workspaceActive)return;
   return window.GitmappOpenAIWorkspace.installConversation({scope:conversationScope,
    getMessages:()=>stRef.current.msgs,getBusy:()=>conversationRef.current.busy||conversationRef.current.sceneWorking,
-   getProgress:()=>({canStop:!!abortRef.current,status:"Stüdyo çalışıyor"}),
+   getProgress:()=>{const flow=readStudioFlow();return {canStop:!!abortRef.current,status:flow?.status||"Stüdyo çalışıyor",steps:flow?.steps||[],text:""}},
    stop:()=>{if(!abortRef.current)return false;void stopGen()},
    getContext:()=>({provider:["gitmapp","openai"].includes(conversationRef.current.provider)?conversationRef.current.provider:"gitmapp",model:conversationRef.current.model,composerDraft:conversationRef.current.input,screen:"studio",studio:{scope:scopeRef.current,title:stRef.current.title,chatId:stRef.current.chatId||null,hasDocument:!!stRef.current.html},projectNote:cleanMemory(stRef.current.memory||"")}),
    onTurn:msgs=>{const next={...stRef.current,msgs};stRef.current=next;setSt(next)},
@@ -2530,7 +2550,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
       ${outputTab==="web"&&html`<button type="button" role="tab" id="studio-tab-web" aria-label="Canlı Web Gezgini" title="Canlı Web Gezgini ve Sihirli Yakala" aria-selected=${outputTab==="web"} aria-controls="studio-web-output" onClick=${openWebReference}><${Icon} n="globe" s=${18}/><span class="tab-l">Web</span></button>`}
       ${outputTab==="design"&&html`<button type="button" role="tab" id="studio-tab-design" aria-label="Tasarımı düzenle" title="Tasarım Alanı" aria-selected=${outputTab==="design"} aria-controls="studio-design-output" onClick=${openDesign}><${Icon} n="studioDesign" s=${18}/><span class="tab-l">Düzenle</span></button>`}
       <button type="button" role="tab" id="studio-tab-code" aria-label="Kod ve Dosyalar" title="Kod, Klasörler ve Değişiklikler" aria-selected=${outputTab==="code"||outputTab==="diff"} aria-controls="studio-output" onClick=${()=>revealOutput("code")}><${Icon} n="studioCode" s=${18}/><span class="tab-l">Kod</span></button>
-      ${outputTab==="desk"&&html`<button type="button" role="tab" id="studio-tab-desk" aria-label="Plan ve dağıtım" aria-selected="true" aria-controls="studio-desk" onClick=${()=>openDesk("release")}><${Icon} n="rocket" s=${17}/></button>`}
+      ${outputTab==="desk"&&html`<button type="button" role="tab" id="studio-tab-desk" aria-label="Plan ve dağıtım" title="Plan ve dağıtım" aria-selected="true" aria-controls="studio-desk" onClick=${()=>openDesk("release")}><${Icon} n="rocket" s=${17}/><span class="tab-l">Plan</span></button>`}
       ${outputTab==="server"&&html`<button type="button" role="tab" id="studio-tab-server" aria-label="Sunucu" title="Sunucu, Hostinger ve Mail Yönetimi" aria-selected="true" aria-controls="studio-server-output" onClick=${()=>openServerWorkspace(serverSubTab)}><${Icon} n="server" s=${18}/><span class="tab-l">Sunucu</span></button>`}
       ${outputTab==="image"&&html`<button type="button" role="tab" id="studio-tab-image" aria-label="Görsel Atölyesi" title="Görsel Atölyesi" aria-selected="true" aria-controls="studio-image-output" onClick=${()=>openImageWorkspace()}><${Icon} n="studioImage" s=${18}/><span class="tab-l">Görsel</span></button>`}
       ${outputTab==="form"&&html`<button type="button" role="tab" id="studio-tab-form" aria-label="Formlar" title="Formlar" aria-selected="true" aria-controls="studio-form-output" onClick=${()=>revealOutput("form")}><${Icon} n="layout" s=${18}/><span class="tab-l">Formlar</span></button>`}
