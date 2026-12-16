@@ -1954,11 +1954,20 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
     openAuth,
     context,
     ServerWorkspace,
+    GithubWorkspacePanel,
+    onConnectGithub,
+    onBranchChange,
+    ghAutoPanel = false,
+    onToggleGhAutoPanel,
+    onGhSummary,
     panelIntent,
     onOpenStudioTab,
     go
   }) {
     const [tab, setTab] = useState("output");
+    const [ghSubTab, setGhSubTab] = useState("branches");
+    const autoCloseTimer = useRef(null);
+    useEffect(() => () => clearTimeout(autoCloseTimer.current), []);
     const webNavigation = useRef(null);
     const lastNavigation = useRef(null);
     useEffect(() => {
@@ -2041,7 +2050,8 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
 
     useEffect(() => {
       if (!panelIntent || !panelIntent.nonce) return;
-      if (panelIntent.tab && ["work", "output", "web", "code", "server", "connect"].includes(panelIntent.tab)) setTab(panelIntent.tab);
+      if (panelIntent.tab && ["work", "output", "web", "code", "github", "server", "connect"].includes(panelIntent.tab)) setTab(panelIntent.tab);
+      if (panelIntent.githubTab) setGhSubTab(panelIntent.githubTab);
       if (panelIntent.provider) setConnectProvider(panelIntent.provider);
       if (panelIntent.outMode) setOutMode(panelIntent.outMode);
       if (panelIntent.serverTab) setServerSubTab(panelIntent.serverTab);
@@ -2334,6 +2344,20 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
         data-layout=${isDocked ? "docked" : "overlay"}
         aria-label="Açılır Önizleme ve Web Sahnesi"
         aria-hidden=${!open} inert=${open ? undefined : ""}
+        onMouseEnter=${() => clearTimeout(autoCloseTimer.current)}
+        onMouseLeave=${(e) => {
+          if (!open || isDocked || fullscreen || resizing || tab !== "github" || !ghAutoPanel) return;
+          if (!window.matchMedia?.("(min-width: 1100px) and (hover: hover)")?.matches) return;
+          const rel = e.relatedTarget;
+          if (rel && e.currentTarget.contains(rel)) return;
+          const panelEl = e.currentTarget;
+          clearTimeout(autoCloseTimer.current);
+          autoCloseTimer.current = setTimeout(() => {
+            const ae = document.activeElement;
+            if (ae && panelEl.contains(ae) && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) return;
+            onClose?.();
+          }, 480);
+        }}
       >
         <div class="ag-resize-handle" onPointerDown=${startResize} onDoubleClick=${() => setWide((v) => !v)} title="Sürükleyerek genişlet veya daralt" aria-hidden="true"></div>
 
@@ -2344,6 +2368,7 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
               <option value="output">Önizleme</option>
               <option value="web">Web</option>
               <option value="code">Kod</option>
+              ${GithubWorkspacePanel && html`<option value="github">GitHub (PR · Dal · Actions)</option>`}
               ${ServerWorkspace && html`<option value="server">Sunucu ve yayın</option>`}
               ${ConnectPane && html`<option value="connect">Bağlantılar</option>`}
             </select>
@@ -2362,7 +2387,7 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
         </header>
 
         <div class="ag-rp-body">
-          ${tab === "work" && WorkPanel && html`<${WorkPanel.WorkPanelView} onOpenTab=${(t) => { if (["output", "web", "code", "server", "connect"].includes(t)) setTab(t); else onOpenStudioTab?.(t); }}/>`}
+          ${tab === "work" && WorkPanel && html`<${WorkPanel.WorkPanelView} onOpenTab=${(t) => { if (["output", "web", "code", "github", "server", "connect"].includes(t)) setTab(t); else onOpenStudioTab?.(t); }}/>`}
           ${tab === "output" && html`
             <div class="ag-out-wrap">
               ${hasAnyPreview && html`
@@ -2546,6 +2571,28 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
               openAuth=${openAuth}
               onProviderChange=${setConnectProvider}
               onOpenConnectors=${go ? () => { go("baglantilar"); onClose?.(); } : null}
+            />
+          `}
+
+          ${tab === "github" && GithubWorkspacePanel && html`
+            <${GithubWorkspacePanel}
+              open=${open}
+              context=${context}
+              auth=${auth}
+              openAuth=${openAuth}
+              onConnectGithub=${onConnectGithub}
+              onBranchChange=${onBranchChange}
+              initialSubTab=${ghSubTab}
+              autoPanel=${ghAutoPanel}
+              onToggleAutoPanel=${onToggleGhAutoPanel}
+              onSummaryChange=${onGhSummary}
+              currentHtml=${rawSourceHtml}
+              onOpenCodeTab=${(r, b) => {
+                if (r) setGhRepo(r);
+                if (b) setGhBranch(b);
+                setCodeSource("github");
+                setTab("code");
+              }}
             />
           `}
 

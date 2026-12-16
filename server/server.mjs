@@ -65,6 +65,7 @@ import { registerPersonalAgentMobileApp } from "./personal-agent-mobile-app.mjs"
 import { speechReady, speechVoice, synthesizeSpeech } from "./openai-speech.mjs";
 import { createOpenAIRealtimeCall, openAIRealtimeModels } from "./openai-realtime.mjs";
 import { registerRepoPipeline } from "./repo-pipeline.mjs";
+import { registerPublishHosting } from "./publish-hosting.mjs";
 import { registerMagicCut } from "./magic-cut.mjs";
 import crypto from "node:crypto";
 import dns from "node:dns/promises";
@@ -81,6 +82,7 @@ const CFG = {
   site: E.SITE_URL || "https://gitmapp.com",
   api: E.API_URL || "https://api.gitmapp.com",
   appHost: E.APP_HOST || "app.gitmapp.com",
+  publicIp: E.PUBLIC_IP || "69.62.117.217",
   oaBase: platformConnection(E).base,
   oaKey: platformConnection(E).key,
   aiBase: geminiKey(E.GEMINI_API_KEY) ? geminiBase(E) : (platformConnection(E).key ? platformConnection(E).base : openRouterKey(E.OPENROUTER_API_KEY) ? openRouterBase(E) : platformConnection(E).base),
@@ -1493,39 +1495,52 @@ async function ghApi(token, method, p, body) {
   return { status: r.status, ok: r.ok, data: j };
 }
 
-// ---------- Uygulama sunucusu (app.gitmapp.com) ----------
+// ---------- Uygulama sunucusu (app.gitmapp.com ve özel alan adları) ----------
 const esc = (s) => String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-function serveApp(req, res, url) {
+function serveApp(req, res, url, customApp = null) {
   const parts = url.pathname.split("/").filter(Boolean);
-  const slug = parts[0];
-  if (!slug) { res.writeHead(302, { Location: CFG.site + "/#magaza" }); return res.end(); }
-  const a = q("SELECT * FROM apps WHERE slug=? AND status='published'").get(slug);
-  if (!a) { res.writeHead(404, { "Content-Type": "text/html; charset=utf-8" }); return res.end(`<!doctype html><meta charset=utf-8><title>Bulunamadı</title><body style="font-family:sans-serif;text-align:center;padding:60px"><h1>Uygulama bulunamadı</h1><a href="${CFG.site}">Gitmapp'e dön</a>`); }
-  const color = /^#[0-9a-f]{6}$/i.test(a.color || "") ? a.color : "#4f8cff";
-  if (parts[1] === "manifest.webmanifest") {
-    res.writeHead(200, { "Content-Type": "application/manifest+json" });
-    return res.end(JSON.stringify({ name: a.title, short_name: a.title.slice(0, 12), start_url: `/${slug}`, scope: `/${slug}`, display: "standalone", background_color: "#ffffff", theme_color: color, icons: [...[192,512].map(size=>({src:`/${slug}/icon-${size}.png`,sizes:`${size}x${size}`,type:"image/png"})), { src: `/${slug}/icon.svg`, sizes: "any", type: "image/svg+xml", purpose: "any" }] }));
+  let a = customApp;
+  let slug = a?.slug || "";
+  let subParts = parts;
+  let prefix = "";
+  let startUrl = "/";
+  let aiTransportSlug = "";
+  if (!a) {
+    slug = parts[0];
+    if (!slug) { res.writeHead(302, { Location: CFG.site + "/#magaza" }); return res.end(); }
+    a = q("SELECT * FROM apps WHERE slug=? AND status='published'").get(slug);
+    if (!a) { res.writeHead(404, { "Content-Type": "text/html; charset=utf-8" }); return res.end(`<!doctype html><meta charset=utf-8><title>Bulunamadı</title><body style="font-family:sans-serif;text-align:center;padding:60px"><h1>Uygulama bulunamadı</h1><a href="${CFG.site}">Gitmapp'e dön</a>`); }
+    subParts = parts.slice(1);
+    prefix = "/" + slug;
+    startUrl = "/" + slug;
+    aiTransportSlug = slug;
   }
-  if (["icon-180.png","icon-192.png","icon-512.png"].includes(parts[1]) && parts.length === 2) {
-    const icon = fs.readFileSync(new URL("../pwa/" + parts[1], import.meta.url));
+  const color = /^#[0-9a-f]{6}$/i.test(a.color || "") ? a.color : "#4f8cff";
+  const sub = subParts[0];
+  if (sub === "manifest.webmanifest") {
+    res.writeHead(200, { "Content-Type": "application/manifest+json" });
+    return res.end(JSON.stringify({ name: a.title, short_name: a.title.slice(0, 12), start_url: startUrl, scope: startUrl, display: "standalone", background_color: "#ffffff", theme_color: color, icons: [...[192,512].map(size=>({src:`${prefix}/icon-${size}.png`,sizes:`${size}x${size}`,type:"image/png"})), { src: `${prefix}/icon.svg`, sizes: "any", type: "image/svg+xml", purpose: "any" }] }));
+  }
+  if (["icon-180.png","icon-192.png","icon-512.png"].includes(sub) && subParts.length === 1) {
+    const icon = fs.readFileSync(new URL("../pwa/" + sub, import.meta.url));
     res.writeHead(200, {"Content-Type":"image/png","Cache-Control":"public, max-age=86400"});
     return res.end(icon);
   }
-  if (parts[1] === "icon.svg") {
+  if (sub === "icon.svg") {
     res.writeHead(200, { "Content-Type": "image/svg+xml", "Cache-Control": "public, max-age=3600" });
     return res.end(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="${color}"/><text x="50%" y="54%" font-size="300" text-anchor="middle" dominant-baseline="middle">${esc(a.emoji || "✨")}</text></svg>`);
   }
-  if (parts[1] === "_data") return appData(req, res, a, parts.slice(2).join("/"));
-  if (parts[1] === "_ai" && parts.length === 3 && GMAI) return GMAI.serve(req, res, a, parts[2], readBody);
-  if (parts.length > 1) { res.writeHead(404); return res.end(); }
+  if (sub === "_data") return appData(req, res, a, subParts.slice(1).join("/"));
+  if (sub === "_ai" && subParts.length === 2 && GMAI) return GMAI.serve(req, res, a, subParts[1], readBody);
+  if (subParts.length > 0) { res.writeHead(404); return res.end(); }
   q("UPDATE apps SET opens=opens+1 WHERE id=?").run(a.id);
-  const inject = `<link rel="apple-touch-icon" href="/${slug}/icon-180.png"><link rel="manifest" href="/${slug}/manifest.webmanifest"><link rel="icon" href="/${slug}/icon.svg"><meta name="theme-color" content="${color}"><meta name="apple-mobile-web-app-capable" content="yes">`;
-  const dbLib = `<script>window.GitmappDB={async get(k){const r=await fetch("/${slug}/_data/"+encodeURIComponent(k));if(r.status===404)return null;if(!r.ok)throw new Error("Okunamadı");return (await r.json()).value},async set(k,v){const r=await fetch("/${slug}/_data/"+encodeURIComponent(k),{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({value:v})});if(!r.ok)throw new Error((await r.json().catch(()=>({}))).error||"Kaydedilemedi");return true},async keys(){const r=await fetch("/${slug}/_data/");return (await r.json()).keys}};</script>`;
+  const inject = `<link rel="apple-touch-icon" href="${prefix}/icon-180.png"><link rel="manifest" href="${prefix}/manifest.webmanifest"><link rel="icon" href="${prefix}/icon.svg"><meta name="theme-color" content="${color}"><meta name="apple-mobile-web-app-capable" content="yes">`;
+  const dbLib = `<script>window.GitmappDB={async get(k){const r=await fetch("${prefix}/_data/"+encodeURIComponent(k));if(r.status===404)return null;if(!r.ok)throw new Error("Okunamadı");return (await r.json()).value},async set(k,v){const r=await fetch("${prefix}/_data/"+encodeURIComponent(k),{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({value:v})});if(!r.ok)throw new Error((await r.json().catch(()=>({}))).error||"Kaydedilemedi");return true},async keys(){const r=await fetch("${prefix}/_data/");return (await r.json()).keys}};</script>`;
   const badge = `<a href="${CFG.site}/#magaza" target="_blank" style="position:fixed;right:10px;bottom:10px;z-index:2147483647;background:#0b0f17;color:#fff;font:600 11px/1 system-ui,sans-serif;padding:7px 10px;border-radius:999px;text-decoration:none;opacity:.85">⚡ Gitmapp ile yapıldı</a>`;
   let html = fromRadar(a) ? radarRelease.release(a.id)?.html : REL.liveHtml(a);
   if (!html) { res.writeHead(404); return res.end(); }
   const imgGuard = `<script data-gm-img-fb>(function(){addEventListener("error",function(e){var t=e.target;if(!t||t.tagName!=="IMG"||t.dataset.gmFb)return;t.dataset.gmFb=1;var a=(t.getAttribute("alt")||"Görsel").replace(/[<>&"]/g,"").slice(0,40);t.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' width='800' height='500'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#1e293b'/><stop offset='1' stop-color='#334155'/></linearGradient></defs><rect width='800' height='500' fill='url(#g)'/><text x='400' y='260' font-family='sans-serif' font-size='28' fill='#e2e8f0' text-anchor='middle'>"+a+"</text></svg>");t.style.objectFit="cover"},true);})();</script>`;
-  const aiLib = "<script>" + gmaiLib(publishedTransport(slug)) + "</script>"; // v6.1 — Gitmapp Yapay Zekâ
+  const aiLib = "<script>" + gmaiLib(publishedTransport(aiTransportSlug)) + "</script>"; // v6.1 — Gitmapp Yapay Zekâ
   html = /<\/head>/i.test(html) ? html.replace(/<\/head>/i, inject + imgGuard + dbLib + aiLib + "</head>") : inject + imgGuard + dbLib + aiLib + html;
   html = /<\/body>/i.test(html) ? html.replace(/<\/body>(?![\s\S]*<\/body>)/i, badge + "</body>") : html + badge;
   res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer", "Cache-Control": "no-cache" });
@@ -1577,7 +1592,8 @@ const cleanMeta = (m, old, allowRadar = false) => { let o = {}; try { o = JSON.p
   if (allowRadar && !o.radarOrigin && o.source && ["import","live","conversion","prototype"].includes(m.radarOrigin)) o.radarOrigin=m.radarOrigin;
   return JSON.stringify(o); };
 const metaOf = (a) => { let m = {}; try { m = JSON.parse(a.meta || "{}"); } catch { } let n = 0; try { n = JSON.parse(a.prompt_log || "[]").filter((x) => x.role === "user").length; } catch { } return { ...m, steps: n }; };
-const appRow = (a, withHtml) => ({ meta: metaOf(a), review:radarRelease.review(a), id: a.id, title: a.title, slug: a.slug, description: a.description, category: a.category, emoji: a.emoji, color: a.color, status: a.status, listed: !!a.listed, price: a.price, downloads: a.downloads, opens: a.opens, github_repo: a.github_repo, pages_url: a.pages_url, created: a.created, updated: a.updated, published_at: a.published_at, url: a.slug && a.status === "published" ? `https://${CFG.appHost}/${a.slug}` : null, ...(withHtml ? { html: a.html, prompt_log: JSON.parse(a.prompt_log || "[]") } : {}) });
+let publishHosting = null;
+const appRow = (a, withHtml) => { const customDom = publishHosting?.primaryDomainFor?.(a.id) || null; return ({ meta: metaOf(a), review:radarRelease.review(a), id: a.id, title: a.title, slug: a.slug, description: a.description, category: a.category, emoji: a.emoji, color: a.color, status: a.status, listed: !!a.listed, price: a.price, downloads: a.downloads, opens: a.opens, github_repo: a.github_repo, pages_url: a.pages_url, custom_domain: customDom, custom_url: customDom ? `https://${customDom}` : null, created: a.created, updated: a.updated, published_at: a.published_at, url: a.slug && a.status === "published" ? `https://${CFG.appHost}/${a.slug}` : null, ...(withHtml ? { html: a.html, prompt_log: JSON.parse(a.prompt_log || "[]") } : {}) }); };
 const ownApp = (u, id) => { const a = q("SELECT * FROM apps WHERE id=?").get(id); need(a, 404, "Uygulama bulunamadı"); need(a.owner_id === u.id || isAdmin(u), 403, "Bu uygulama size ait değil"); return a; };
 const radarRelease = registerRadarRelease({ db, route, need, isAdmin, ownApp, appRow });
 const listedApp = a => {
@@ -1708,7 +1724,7 @@ function buildVersion() {
   try { const m = fs.statSync(INDEX_HTML).mtimeMs; if (m !== buildCache.mtime) { const v = fs.readFileSync(INDEX_HTML, "utf8").match(/const VERSION="(\d+\.\d+\.\d+)"/); buildCache = { mtime: m, v: v ? v[1] : buildCache.v }; } } catch { }
   return buildCache.v;
 }
-route("GET", "/api/health", () => ({ ok: true, tts: !!ttsPlatformKey() && speechReady(), mp3: speechReady(), ttsWav: !!ttsPlatformKey() && typeof WebSocket === "function", geminiLive: false, aiFallbacks: fallbackChain(), providers: platformAccounts().map((a) => a.id), adminLogin:adminLoginConfigured(), ai: hasPlatformAi(), canva: !!(CFG.canva.id && CFG.canva.secret), github: !!(CFG.gh.id && CFG.gh.secret), google: !!(CFG.google.id && CFG.google.secret), domain: !!CFG.hostingerToken, drivePicker: CFG.google.id && CFG.google.pickerKey && CFG.google.projectNumber ? {clientId:CFG.google.id, apiKey:CFG.google.pickerKey, appId:CFG.google.projectNumber} : null, build: buildVersion() }));
+route("GET", "/api/health", () => ({ ok: true, tts: !!ttsPlatformKey() && speechReady(), mp3: speechReady(), ttsWav: !!ttsPlatformKey() && typeof WebSocket === "function", geminiLive: false, aiFallbacks: fallbackChain(), providers: platformAccounts().map((a) => a.id), adminLogin:adminLoginConfigured(), ai: hasPlatformAi(), canva: !!(CFG.canva.id && CFG.canva.secret), github: !!(CFG.gh.id && CFG.gh.secret), google: !!(CFG.google.id && CFG.google.secret), domain: !!CFG.hostingerToken, publicIp: CFG.publicIp, supabaseOAuth: !!(E.SUPABASE_OAUTH_CLIENT_ID && E.SUPABASE_OAUTH_CLIENT_SECRET), drivePicker: CFG.google.id && CFG.google.pickerKey && CFG.google.projectNumber ? {clientId:CFG.google.id, apiKey:CFG.google.pickerKey, appId:CFG.google.projectNumber} : null, build: buildVersion() }));
 
 // Kimlik
 route("POST", "/api/auth/register", ({ body }) => {
@@ -3228,6 +3244,21 @@ registerHostingerDeploy({
   allowLocal: E.HOSTINGER_DEPLOY_ALLOW_LOCAL === "1" || E.DEPO_ALLOW_LOCAL === "1",
   scriptPath: path.resolve(path.dirname(new URL(import.meta.url).pathname), "../scripts/setup-hostinger-vps.sh")
 });
+publishHosting = registerPublishHosting({
+  db, route, need, ownApp, encKey, decKey,
+  readKey: (uid, provider) => {
+    const row = q("SELECT enc,last4 FROM user_keys WHERE user_id=? AND provider=?").get(uid, provider);
+    return row ? { key: decKey(row.enc), last4: row.last4 } : null;
+  },
+  slugify,
+  appHost: CFG.appHost,
+  publicIp: CFG.publicIp,
+  siteUrl: CFG.site,
+  base: CONN_BASE,
+  relApi: REL,
+  scriptErrorsFn: scriptErrors,
+  supabaseOAuthConfigured: !!(E.SUPABASE_OAUTH_CLIENT_ID && E.SUPABASE_OAUTH_CLIENT_SECRET)
+});
 
 // Mağaza
 const ownsSale = registerStoreSales({ db, route, need });
@@ -3824,6 +3855,10 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, "http://x");
   const host = String(req.headers["x-forwarded-host"] || req.headers.host || "").split(":")[0];
   if (host === CFG.appHost && !url.pathname.startsWith("/api/")) { try { return serveApp(req, res, url); } catch (e) { console.error(e); res.writeHead(500); return res.end(); } }
+  if (!url.pathname.startsWith("/api/") && host && host !== CFG.appHost && publishHosting) {
+    const customApp = publishHosting.resolveDomainApp(host);
+    if (customApp) { try { return serveApp(req, res, url, customApp); } catch (e) { console.error(e); res.writeHead(500); return res.end(); } }
+  }
   const origin = req.headers.origin;
   const cors = origin && CFG.cors.includes(origin) ? { "Access-Control-Allow-Origin": origin, Vary: "Origin", "Access-Control-Allow-Headers": "Authorization, Content-Type, X-Agent-Device-Token", "Access-Control-Allow-Methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS", "Access-Control-Max-Age": "600" } : {};
   if (req.method === "OPTIONS") { res.writeHead(204, cors); return res.end(); }

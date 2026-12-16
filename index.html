@@ -103,7 +103,9 @@
 <script src="next-design/tokens.js?v=6.62.0"></script>
 <script src="next-design/studio.js?v=6.62.0"></script>
 <link rel="stylesheet" href="spectrum/mobile-workspace.css?v=6.94.0">
-<link rel="stylesheet" href="spectrum/right-web-panel.css?v=8.3.2">
+<link rel="stylesheet" href="spectrum/right-web-panel.css?v=9.6.0">
+<link rel="stylesheet" href="spectrum/github-panel.css?v=9.6.0">
+<link rel="stylesheet" href="spectrum/publish-center.css?v=9.6.0">
 <link rel="stylesheet" href="spectrum/work-panel.css?v=7.4.0">
 <link rel="stylesheet" href="spectrum/connect-pane.css?v=6.106.0">
 <link rel="stylesheet" href="spectrum/workspace-context-bar.css?v=6.89.0">
@@ -149,7 +151,8 @@
 <script src="spectrum/connect-pane.js?v=9.0.0"></script>
 <script src="spectrum/work-panel.js?v=9.0.0"></script>
 <script src="spectrum/studio-web-intent.js?v=9.0.2"></script>
-<script src="spectrum/right-web-panel.js?v=8.16.0"></script>
+<script src="spectrum/github-panel.js?v=9.6.0"></script>
+<script src="spectrum/right-web-panel.js?v=9.6.0"></script>
 <script src="spectrum/workspace-context-bar.js?v=6.85.0"></script>
 <script src="spectrum/studio-controls.js?v=8.5.1"></script>
 <script src="spectrum/night-stage.js?v=8.4.0"></script>
@@ -239,6 +242,7 @@ const {ExecutionPolicyPill,AntigravityMentionMenu,PromptBlueprintBar,SupervisorS
 const {TopWorkspaceDrawer}=window.GitmappTopMenuDrawer({React,html,Icon:props=>React.createElement(Icon,props)});
 const {AwardWebShowcase}=window.GitmappAwardShowcase({React,html,Icon:props=>React.createElement(Icon,props)});
 const {AppUiUxDiscoveryHub}=window.GitmappDiscoveryHub({React,html,Icon:props=>React.createElement(Icon,props)});
+const {GithubWorkspacePanel,GithubEdgeTrigger}=window.GitmappGithubPanel({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m}))});
 const {RightWebPanel,LiveWebExplorer}=window.GitmappRightWebPanel({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m})),prepareImage:file=>prepImage(file,1536)});
 const {WorkspaceContextBar}=window.GitmappWorkspaceContextBar({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m}))});
 const {MagicPromptHost}=window.GitmappMagicPrompt({React,html,Icon:props=>React.createElement(Icon,props)});
@@ -254,8 +258,12 @@ const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:pro
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.5.0";
+const VERSION="9.6.0";
 const CHANGELOG=[
+ {v:"9.6.0",date:"2026-12-16",items:[
+  "Sağ kenara özel tasarım GitHub ikonu ve isteğe bağlı otomatik aç/kapa modu eklendi; Dallar, Pull Requests (Merge/Squash/Rebase, kontrol ve dosya farkı), GitHub Actions çalıştırma/adım izleme ve Commit akışı GitHub düzeninde çalışma alanının hemen yanında açılır.",
+  "Yayın, Özel Alan Adı, Hosting ve Supabase Merkezi yenilendi: tek ekrandan tek tıkla yayınlama, yayın öncesi gizli anahtar ve kalite taraması, canlı DNS doğrulamalı özel alan adı bağlama (ve doğrudan kök alan adından sunma), Hostinger DNS/VPS + Caddy SSL ile Supabase OAuth / GM_SUPABASE enjeksiyonu."
+ ]},
  {v:"9.5.0",date:"2026-12-16",items:["Gopilot (Neon Orkestra — Uygulama, Web Sitesi ve Oyun Geliştirici) yeni ve yönetici hesaplarda varsayılan motor olarak etkinleştirildi.","Çoklu sağlayıcı desteği ve kesintisiz otomatik yedekleme açıldı: Gemini (Neon) öncelikli, OpenAI ve OpenRouter yedekli; kişisel API anahtarları ayrı tutulur.","Yönetici hesapları kredi kesintisinden, ses/uygulama kullanım kotalarından ve kredi uyarılarından muaf tutuldu; kullanım ve gerçek maliyet kaydı korunur.","Stüdyo akışında takılı kalan Çalışıyor durumu ve eski model seçimi kaynaklı 404 hataları Gopilot’a otomatik geçişle giderildi."]},
  {v:"9.4.1",date:"2026-12-16",items:[
   "Sohbet ve Oti’den ‘Uygula’ ile Geliştir’e geçiş tek atomik adımda birleştirildi; boş Stüdyo ekranı sorunu giderildi ve Oti üzerinden başlatılan işler Geliştir ekranında kesintisiz devam ediyor.",
@@ -1728,10 +1736,12 @@ function deployProfile(repo,pkg){
 <script src="spectrum/seven-workspace.js?v=9.5.0"></script>
 <script src="spectrum/seven-tools.js?v=9.4.1"></script>
 <script src="spectrum/studio-delivery.js?v=9.3.4"></script>
-<script src="spectrum/seven-studio.js?v=9.5.0"></script>
-<script src="spectrum/seven-catalog.js?v=9.5.0"></script>
+<script src="spectrum/seven-studio.js?v=9.6.0"></script>
+<script src="spectrum/seven-catalog.js?v=9.6.0"></script>
 <script src="spectrum/seven-pages.js?v=9.5.0"></script>
+<script src="spectrum/publish-center.js?v=9.6.0"></script>
 <script>
+const {PublishCenter}=window.GitmappPublishCenter({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m})),API,getToken:()=>TOK.get(),getBusiness,STORE_CATS2,slugify2,ONB,GS,AppIcon,GuideLink,Assistant,RadarReview,UiDialog});
 function App(){
  useEffect(()=>watchClipboard(interactionPulse,".prompt-editor,.home-reference-composer,.cp-m,.cp-u,.studio-message,.studio-code-view"),[]);
  const [appearance,setAppearance]=useState(()=>window.GitmappAppearance.getPreference());
@@ -2027,15 +2037,25 @@ function App(){
     (document.activeElement===document.body||panel.contains(document.activeElement)))trigger.focus({preventScroll:true});
   });
  },[setRightWebOpen]);
- const [panelIntent,setPanelIntent]=useState({tab:"output",serverTab:"hosting",repo:"",branch:"",nonce:0});
+ const [panelIntent,setPanelIntent]=useState({tab:"output",serverTab:"hosting",githubTab:"branches",repo:"",branch:"",nonce:0});
  const [startEnv,setStartEnv]=useState({repo:"",defaultBranch:"main",branch:""});
+ const [ghAutoPanel,setGhAutoPanel]=useState(()=>LS.get("gmGhAutoPanel",false)===true);
+ const [ghSummary,setGhSummary]=useState({openPrs:0,runningActions:0,failedActions:0,hasActions:false});
+ const toggleGhAutoPanel=useCallback(()=>{
+  setGhAutoPanel(prev=>{
+   const next=!prev;
+   LS.set("gmGhAutoPanel",next);
+   toast(next?"GitHub sağ paneli otomatik aç/kapa etkin":"GitHub sağ paneli manuel moda alındı");
+   return next;
+  });
+ },[]);
  const openMagicPanel=useCallback((opts={})=>{
   if(opts.open===false){setRightWebOpen(false);return}
   if(opts.auto&&opts.conversationScope&&opts.conversationScope!==window.__gmConversation?.scope)return;
   if(opts.auto&&opts.tab==="work"&&viewRef.current==="studio"&&!cp)return;
   if(opts.auto&&(rightOpenRef.current||window.__gmStudio?.paneOpen||document.querySelector(".gm-dot,.gm-top-drawer,dialog[open],.gm-dot-stage-bg")))return;
   foreground("right");
-  if(viewRef.current==="studio"&&!cp&&window.__gmStudio?.acik&&!opts.repo&&opts.tab!=="connect"&&opts.tab!=="work"){
+  if(viewRef.current==="studio"&&!cp&&window.__gmStudio?.acik&&!opts.repo&&opts.tab!=="connect"&&opts.tab!=="work"&&opts.tab!=="github"){
    setRightWebOpen(false);
    const t=opts.tab||"output";
    if(t==="server")window.__gmStudio.openServer?.(opts.serverTab||"hosting");
@@ -2052,6 +2072,7 @@ function App(){
    url:opts.tab==="web"?(opts.url||opts.research?.url||opts.research?.query||""):"",
    research:opts.tab==="web"?window.GitmappStudioWeb?.normalizeResearch(opts.research):null,
    serverTab:opts.serverTab||prev.serverTab||"hosting",
+   githubTab:opts.githubTab||prev.githubTab||"branches",
    repo:opts.repo!==undefined?opts.repo:prev.repo,
    branch:opts.branch!==undefined?opts.branch:prev.branch,
    provider:opts.provider||"",
@@ -2105,13 +2126,22 @@ function App(){
   const hasPreview=!!(window.__gmStudio?.acikUygulama||window.__gmStudio?.getMedia?.()?.length);
   openMagicPanel(hasPreview?{tab:"output"}:{});
  },[cp,openMagicPanel,closeRightPanel]);
+ const toggleGithubPanel=useCallback((subTab)=>{
+  if(rightOpenRef.current&&panelIntent.tab==="github"){closeRightPanel();return}
+  openMagicPanel({tab:"github",...(subTab?{githubTab:subTab}:{})});
+ },[panelIntent.tab,openMagicPanel,closeRightPanel]);
  useEffect(()=>{
   const onMagic=e=>openMagicPanel(e.detail||{});
-  const onKey=e=>{if((e.metaKey||e.ctrlKey)&&e.shiftKey&&(e.key.toLowerCase()==="b"||e.key==="\\")&&!e.target.closest?.("input,textarea,[contenteditable=true],[role=dialog]")){e.preventDefault();toggleUnifiedRightPanel()}};
+  const onGhAct=()=>{if(ghAutoPanel&&!rightOpenRef.current&&matchMedia("(min-width:1100px)").matches)openMagicPanel({tab:"github",auto:true})};
+  const onKey=e=>{
+   if((e.metaKey||e.ctrlKey)&&e.shiftKey&&(e.key.toLowerCase()==="b"||e.key==="\\")&&!e.target.closest?.("input,textarea,[contenteditable=true],[role=dialog]")){e.preventDefault();toggleUnifiedRightPanel()}
+   else if((e.metaKey||e.ctrlKey)&&e.shiftKey&&e.key.toLowerCase()==="g"&&!e.target.closest?.("input,textarea,[contenteditable=true],[role=dialog]")){e.preventDefault();toggleGithubPanel()}
+  };
   addEventListener("gm:magic-panel",onMagic);
+  addEventListener("gm:github-activity",onGhAct);
   addEventListener("keydown",onKey);
-  return()=>{removeEventListener("gm:magic-panel",onMagic);removeEventListener("keydown",onKey)};
- },[openMagicPanel,toggleUnifiedRightPanel]);
+  return()=>{removeEventListener("gm:magic-panel",onMagic);removeEventListener("gm:github-activity",onGhAct);removeEventListener("keydown",onKey)};
+ },[openMagicPanel,toggleUnifiedRightPanel,toggleGithubPanel,ghAutoPanel]);
  const handleWorkspaceSwitch=useCallback(async d=>{
   if(!d)return;
   if(d.kind==="new"){newWork();return}
@@ -3084,7 +3114,7 @@ function App(){
     onSelectBranch=${info=>{setTopMenuOpen(false);referenceHome?setStartEnv(prev=>({...prev,repo:info.repo||prev?.repo||"",branch:info.branch})):handleWorkspaceSwitch({kind:"branch",...info})}}
     onOpenServerFiles=${srv=>{setTopMenuOpen(false);openMagicPanel({open:true,tab:"server",serverTab:"files",server:srv})}}
     onOpenRepoFiles=${info=>{setTopMenuOpen(false);openMagicPanel({open:true,tab:"code",repo:info.repo,branch:info.branch})}}
-    onOpenBranchPanel=${()=>{setTopMenuOpen(false);navGo("studio");setTimeout(()=>document.querySelector(".wh-branch")?.click(),120)}}
+    onOpenBranchPanel=${()=>{setTopMenuOpen(false);openMagicPanel({tab:"github",githubTab:"branches"})}}
     onConnectGithub=${()=>{setTopMenuOpen(false);setGhTok(true)}}
     onNewWork=${()=>{setTopMenuOpen(false);newWork()}}
     onOpenAuth=${msg=>{setTopMenuOpen(false);openAuth(msg)}}
@@ -3098,7 +3128,7 @@ function App(){
    onSwitchMode=${nextMode=>switchMode(nextMode)}
    onStudioPower=${triggerStudioPower}
   />
-  <${RightWebPanel} open=${rightWebOpen} onClose=${closeRightPanel} panelIntent=${panelIntent} onOpenStudioTab=${studioTab=>{setRightWebOpen(false);if(viewRef.current!=="studio")setView("studio");setTimeout(()=>{if(studioTab==="design")window.__gmStudio?.openDesign?.();else if(studioTab==="web")window.__gmStudio?.openView?.("web");else if(studioTab==="code")window.__gmStudio?.openView?.("code");else window.__gmStudio?.openWorkspace?.()},80)}} go=${navGo} auth=${auth} openAuth=${openAuth} myApps=${myApps} ServerWorkspace=${ServerWorkspace} context=${{view:TITLES[view]||view,title:workspaceContext?.title||chats?.project?.title||"",repo:workspaceContext?.repo||startEnv.repo||"",branch:workspaceContext?.branch||startEnv.branch||"main",appId:workspaceContext?.appId||null,hasDocument:!!workspaceContext?.hasDocument,busy:workspaceState==="running"}} onSendPrompt=${text=>connectorWork(null,text,true)} onImportToStudio=${async payload=>{
+  <${RightWebPanel} open=${rightWebOpen} onClose=${closeRightPanel} panelIntent=${panelIntent} GithubWorkspacePanel=${GithubWorkspacePanel} onConnectGithub=${()=>setGhTok(true)} onBranchChange=${info=>referenceHome?setStartEnv(prev=>({...prev,repo:info.repo||prev?.repo||"",branch:info.branch})):handleWorkspaceSwitch({kind:"branch",...info})} ghAutoPanel=${ghAutoPanel} onToggleGhAutoPanel=${toggleGhAutoPanel} onGhSummary=${setGhSummary} onOpenStudioTab=${studioTab=>{setRightWebOpen(false);if(viewRef.current!=="studio")setView("studio");setTimeout(()=>{if(studioTab==="design")window.__gmStudio?.openDesign?.();else if(studioTab==="web")window.__gmStudio?.openView?.("web");else if(studioTab==="code")window.__gmStudio?.openView?.("code");else window.__gmStudio?.openWorkspace?.()},80)}} go=${navGo} auth=${auth} openAuth=${openAuth} myApps=${myApps} ServerWorkspace=${ServerWorkspace} context=${{view:TITLES[view]||view,title:workspaceContext?.title||chats?.project?.title||"",repo:workspaceContext?.repo||startEnv.repo||"",branch:workspaceContext?.branch||startEnv.branch||"main",appId:workspaceContext?.appId||null,hasDocument:!!workspaceContext?.hasDocument,busy:workspaceState==="running"}} onSendPrompt=${text=>connectorWork(null,text,true)} onImportToStudio=${async payload=>{
    if(payload.workshopImage){
     if(viewRef.current==="studio"){
      if(!await window.__gmStudio?.acceptWorkshopImage?.(payload.workshopImage))return false;
@@ -3147,6 +3177,7 @@ function App(){
    await cpStudio({t:"sayfaEkle",html:pageHtml,baslik:pageTitle},active);
    if(active())toast("“"+pageTitle+"” sayfası “"+(j.app.title||"proje")+"” projesine ekleniyor");
   }}/>
+  <${GithubEdgeTrigger} open=${rightWebOpen&&panelIntent.tab==="github"} hidden=${showLanding||rightWebOpen||!!pubApp||!!pubDrawerApp||!!ghTok||!!cmdk||!!galleryFromMenu||!!(liveAssistant.open&&!liveAssistant.minimized)} onToggle=${()=>toggleGithubPanel()} autoPanel=${ghAutoPanel} onAutoHoverOpen=${()=>openMagicPanel({tab:"github",auto:true})} summary=${ghSummary}/>
   ${workspaceReady&&(cp||view==="studio")&&html`<${WorkspaceToolbox} key=${JSON.stringify([sessAcct,toolboxPreference,cp])}
     preference=${"toolbox:"+sessAcct+":"+toolboxPreference} tools=${toolboxTools} onAction=${toolboxAction}
     embedded=${!cp&&view==="studio"} workspaceOpen=${!!workspaceContext?.paneOpen}
@@ -3263,8 +3294,8 @@ function App(){
   ${resetTok&&html`<${Modal} close=${()=>setResetTok(null)}><${ResetBox} token=${resetTok} auth=${auth} toast=${toast} close=${()=>setResetTok(null)}/><//>`}
   ${showLanding&&html`<${Landing} enter=${enterGuest} signIn=${()=>setAuthModal("")} track=${track}/>`}
   ${(authModal!==null||(!showLanding&&firstGuest&&apiOn&&["ana","studio"].includes(view)))&&html`<${WelcomeGate} auth=${auth} health=${health} toast=${toast} apiBase=${API} initMode=${authModal==="__kayit"?"kayit":"giris"} reason=${authModal&&authModal!=="__kayit"?authModal:""} onDone=${()=>{setAuthModal(null);setGuestDismissed(true)}} onDismiss=${showLanding?()=>setAuthModal(null):undefined} onGuest=${enterGuest}/>`}
-  ${pubApp&&html`<${PublishPanel} app=${pubApp} auth=${auth} health=${health} toast=${toast} openHostinger=${setPubDrawerApp} close=${()=>setPubApp(null)}/>`}
-  ${pubDrawerApp&&html`<${PublishDrawer} app=${pubDrawerApp} auth=${auth} toast=${toast} openAuth=${openAuth} openCloudPublish=${setPubApp} close=${()=>setPubDrawerApp(null)}/>`}
+  ${pubApp&&html`<${PublishCenter} app=${pubApp} initialTab=${pubApp._tab||"publish"} auth=${auth} health=${health} toast=${toast} openAuth=${openAuth} onChange=${u=>setMyApps(prev=>({...prev,items:prev.items.map(x=>x.id===u.id?{...x,...u}:x)}))} onHtmlUpdated=${(id,h)=>setMyApps(prev=>({...prev,items:prev.items.map(x=>x.id===id?{...x,html:h}:x)}))} close=${()=>setPubApp(null)}/>`}
+  ${pubDrawerApp&&html`<${PublishCenter} app=${pubDrawerApp} initialTab=${pubDrawerApp._tab||(pubDrawerApp.suggestedDomain?"hosting":"publish")} auth=${auth} health=${health} toast=${toast} openAuth=${openAuth} onChange=${u=>setMyApps(prev=>({...prev,items:prev.items.map(x=>x.id===u.id?{...x,...u}:x)}))} onHtmlUpdated=${(id,h)=>setMyApps(prev=>({...prev,items:prev.items.map(x=>x.id===id?{...x,html:h}:x)}))} close=${()=>setPubDrawerApp(null)}/>`}
   ${galleryFromMenu&&html`<${UiDialog} label="Stil ve şablon" width="1320px" className="studio-gallery-dialog catalog-page-dialog" close=${()=>setGalleryFromMenu(false)}>
    <div class="catalog-dialog-controls"><button type="button" class="spectrum-action" data-variant="quiet" aria-label="Şablonları kapat" onClick=${()=>setGalleryFromMenu(false)}><${Icon} n="x" s=${18}/></button></div>
    <${TemplatesPage} go=${page=>{setGalleryFromMenu(false);navGo(page)}} onUse=${async template=>{await useTemplate(template);setGalleryFromMenu(false)}} canAdapt=${!!activeTemplateProject(auth.user?.id)?.html}/>

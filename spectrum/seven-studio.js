@@ -1439,7 +1439,9 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
  async function applyTheme(){const t=themeById(pendTheme);setPendTheme(null);if(!st.html||busy)return;await build("Uygulamanın görsel tasarımını baştan “"+t.name+"” tasarım diline göre yeniden düzenle. Tüm içerik, veriler ve özellikler aynen kalsın; sadece renkler, yazı tipi, köşeler, boşluklar ve bileşen stilleri değişsin.",null,"“"+t.name+"” tasarımını uygula",true)}
  useEffect(()=>{frameRef.current?.contentWindow?.postMessage({gm:"picker-mode",mode:veMode},"*")},[veMode]);
  useEffect(()=>{const k=e=>{if(e.key==="Escape"&&veMode&&!e.target.closest?.("[role=dialog]")){setVeMode(null);setPicked(null)}
-  if((e.metaKey||e.ctrlKey)&&!e.shiftKey&&!e.altKey&&e.key.toLowerCase()==="o"){e.preventDefault();const i=FLOW_MODES.findIndex(([x])=>x===(GS.flow||"normal"));const n=FLOW_MODES[(i+1)%3];gsSet({flow:n[0]});toast("Akış: "+n[1])}};addEventListener("keydown",k);return()=>removeEventListener("keydown",k)},[veMode]);
+  if((e.metaKey||e.ctrlKey)&&!e.shiftKey&&!e.altKey&&e.key.toLowerCase()==="o"){e.preventDefault();const i=FLOW_MODES.findIndex(([x])=>x===(GS.flow||"normal"));const n=FLOW_MODES[(i+1)%3];gsSet({flow:n[0]});toast("Akış: "+n[1])}};
+  const onHtmlUpd=e=>{const d=e.detail;if(d?.appId&&d.appId===stRef.current?.appId&&typeof d.html==="string"){setSt(s=>s.appId===d.appId?{...s,html:d.html}:s)}};
+  addEventListener("keydown",k);addEventListener("gm:app-html-updated",onHtmlUpd);return()=>{removeEventListener("keydown",k);removeEventListener("gm:app-html-updated",onHtmlUpd)}},[veMode]);
  useEffect(()=>{function receive(e){
    const d=e.data;
    if(!veMode||busy||!frameRef.current||e.source!==frameRef.current.contentWindow||!d)return;
@@ -2466,6 +2468,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
    ${waitsFor.map(r=>html`<span class="br-dep" key=${r.key} title=${r.reason}><${Icon} n="clock" s=${12}/> “${scShort(relTitle(r.provider),26)}” çalışmasına bağlı</span>`)}
    ${clashes.slice(0,1).map(c=>html`<span class="br-dep warn" key=${c.a+c.b} title=${c.reason}><${Icon} n="alert" s=${12}/> “${scShort(relTitle(c.a===gc.name?c.b:c.a),22)}” ile olası çakışma</span>`)}
    <span style=${{flex:1}}></span>
+   <button type="button" class="br-btn g" onClick=${()=>dispatchEvent(new CustomEvent("gm:magic-panel",{detail:{tab:"github",repo:gc?.repo||"",branch:gc?.name||""}}))} title="Sağdaki GitHub panelini aç (PR, Dallar, Actions)">GitHub Paneli</button>
    ${!newBrOpen?html`<button type="button" class="br-btn g" disabled=${busy||!!brBusy} onClick=${()=>setNewBrOpen(true)} title="Bu dal üzerinden yeni çalışma dalı aç">+ Yeni dal</button>`
     :html`<form class="br-new-form" onSubmit=${submitNewBranch}><input type="text" class="br-new-in" aria-label="Yeni dal adı" placeholder="dal-adi" value=${newBrName} onInput=${e=>setNewBrName(e.target.value)}/><button type="submit" class="br-btn">Aç</button><button type="button" class="br-btn g" onClick=${()=>{setNewBrOpen(false);setNewBrName("")}}>Vazgeç</button></form>`}
    ${rel&&rel.works.length>1&&html`<button type="button" class=${"br-btn"+(waitsFor.length?" hi":" g")} onClick=${()=>setTogether(true)} title="Bu çalışmayı diğer açık çalışmalarla birlikte geçici olarak önizle">Birlikte dene</button>`}
