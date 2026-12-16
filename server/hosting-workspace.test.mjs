@@ -195,3 +195,65 @@ test("GitHub depo dosya ağacı ve dosya içeriği okuma çalışır", async () 
   assert.equal(br.data.branches[0].isDefault, true);
   assert.equal(br.data.branches[1].name, "develop");
 });
+
+test("GitHub depo PR, dal oluşturma/silme ve Actions yönetimi çalışır", async () => {
+  let createdBranch = null, mergedMethod = null, dispatchedRef = null;
+  const { call } = makeHarness({
+    fetchFn: async (url, opts) => {
+      const method = opts?.method || "GET";
+      const body = opts?.body ? JSON.parse(opts.body) : {};
+      if (url.endsWith("/repos/nikocan/demo/pulls?state=open&per_page=25")) {
+        return { ok: true, status: 200, json: async () => [{ number: 5, title: "Özellik PR", state: "open", draft: false, html_url: "https://github.com/nikocan/demo/pull/5", head: { ref: "feat/x", sha: "s1" }, base: { ref: "main" }, user: { login: "nikocan" }, labels: [] }] };
+      }
+      if (url.endsWith("/repos/nikocan/demo/pulls/5")) {
+        return { ok: true, status: 200, json: async () => ({ number: 5, title: "Özellik PR", body: "Açıklama", state: "open", draft: false, merged: false, mergeable: true, head: { ref: "feat/x", sha: "s1" }, base: { ref: "main" }, user: { login: "nikocan" }, additions: 10, deletions: 2, changed_files: 1 }) };
+      }
+      if (url.includes("/pulls/5/files")) return { ok: true, status: 200, json: async () => [{ filename: "index.html", status: "modified", additions: 10, deletions: 2 }] };
+      if (url.includes("/check-runs")) return { ok: true, status: 200, json: async () => ({ check_runs: [{ id: 1, name: "CI", status: "completed", conclusion: "success" }] }) };
+      if (method === "PUT" && url.endsWith("/pulls/5/merge")) { mergedMethod = body.merge_method; return { ok: true, status: 200, json: async () => ({ merged: true, sha: "m5" }) }; }
+      if (method === "GET" && url.includes("/git/ref/heads/main")) return { ok: true, status: 200, json: async () => ({ object: { sha: "base1" } }) };
+      if (method === "POST" && url.endsWith("/git/refs")) { createdBranch = body; return { ok: true, status: 201, json: async () => ({}) }; }
+      if (method === "GET" && url.endsWith("/repos/nikocan/demo")) return { ok: true, status: 200, json: async () => ({ default_branch: "main" }) };
+      if (method === "DELETE" && url.includes("/git/refs/heads/feat/x")) return { ok: true, status: 204, json: async () => ({}) };
+      if (method === "GET" && url.includes("/actions/runs?")) return { ok: true, status: 200, json: async () => ({ workflow_runs: [{ id: 88, name: "Deploy", status: "completed", conclusion: "success", head_branch: "main", head_sha: "base1" }] }) };
+      if (method === "GET" && url.includes("/actions/workflows")) return { ok: true, status: 200, json: async () => ({ workflows: [{ id: 3, name: "Deploy", path: ".github/workflows/deploy.yml", state: "active" }] }) };
+      if (method === "GET" && url.includes("/actions/runs/88/jobs")) return { ok: true, status: 200, json: async () => ({ jobs: [{ id: 10, name: "build", status: "completed", conclusion: "success", steps: [{ number: 1, name: "Test", status: "completed", conclusion: "success" }] }] }) };
+      if (method === "POST" && url.includes("/dispatches")) { dispatchedRef = body.ref; return { ok: true, status: 204, json: async () => ({}) }; }
+      return { ok: false, status: 404, json: async () => null };
+    }
+  });
+  const u1 = { id: "u1", email: "a@test.com", github_token: "mock-token-value" };
+  assert.equal((await call("GET", "/api/me/github/pulls?repo=nikocan/demo")).status, 401);
+  assert.equal((await call("GET", "/api/me/github/pulls?repo=../bad", { user: u1 })).status, 400);
+
+  const pulls = await call("GET", "/api/me/github/pulls?repo=nikocan/demo&state=open", { user: u1 });
+  assert.equal(pulls.status, 200);
+  assert.equal(pulls.data.pulls[0].number, 5);
+
+  const detail = await call("GET", "/api/me/github/pulls/5?repo=nikocan/demo", { user: u1 });
+  assert.equal(detail.status, 200);
+  assert.equal(detail.data.checks.passed, 1);
+
+  const merge = await call("POST", "/api/me/github/pulls/5/merge", { user: u1, body: { repo: "nikocan/demo", merge_method: "rebase" } });
+  assert.equal(merge.status, 200);
+  assert.equal(mergedMethod, "rebase");
+
+  const mkBr = await call("POST", "/api/me/github/branches", { user: u1, body: { repo: "nikocan/demo", name: "feat/y", base: "main" } });
+  assert.equal(mkBr.status, 200);
+  assert.deepEqual(createdBranch, { ref: "refs/heads/feat/y", sha: "base1" });
+
+  assert.equal((await call("DELETE", "/api/me/github/branches?repo=nikocan/demo&name=main", { user: u1 })).status, 400);
+  assert.equal((await call("DELETE", "/api/me/github/branches?repo=nikocan/demo&name=feat/x", { user: u1 })).status, 200);
+
+  const act = await call("GET", "/api/me/github/actions?repo=nikocan/demo", { user: u1 });
+  assert.equal(act.status, 200);
+  assert.equal(act.data.runs[0].id, 88);
+
+  const jobs = await call("GET", "/api/me/github/actions/88/jobs?repo=nikocan/demo", { user: u1 });
+  assert.equal(jobs.status, 200);
+  assert.equal(jobs.data.jobs[0].steps[0].name, "Test");
+
+  const disp = await call("POST", "/api/me/github/workflows/3/dispatch", { user: u1, body: { repo: "nikocan/demo", ref: "main" } });
+  assert.equal(disp.status, 200);
+  assert.equal(dispatchedRef, "main");
+});

@@ -1,0 +1,529 @@
+/* Gitmapp v9.6.0 — GitHub Çalışma Alanı Paneli & Sağ Kenar Özel Tetikleyici */
+/* Kural K2b: kalın sol vurgu çizgisi yok; ince kenarlık (1px) ve hafif yüzey vurgusu kullanılır. */
+
+.gm-gh-edge-trigger {
+  position: fixed;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 52;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: 40px;
+  min-height: 54px;
+  padding: 8px 4px;
+  border: 1px solid color-mix(in srgb, var(--spectrum-accent, #2563eb) 34%, var(--spectrum-line, rgba(148, 163, 184, 0.25)));
+  border-right: 0;
+  border-radius: 14px 0 0 14px;
+  background: color-mix(in srgb, var(--spectrum-raised, #161b22) 92%, var(--spectrum-accent, #2563eb) 8%);
+  color: var(--spectrum-text, #f0f6fc);
+  box-shadow: -4px 6px 22px -6px rgba(0, 0, 0, 0.42);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  cursor: pointer;
+  transition: transform 200ms var(--spectrum-ease, ease), opacity 180ms ease, background-color 180ms ease, border-color 180ms ease, width 180ms ease;
+}
+
+.gm-gh-edge-trigger:hover {
+  width: 46px;
+  background: color-mix(in srgb, var(--spectrum-raised, #161b22) 82%, var(--spectrum-accent, #2563eb) 18%);
+  border-color: color-mix(in srgb, var(--spectrum-accent, #2563eb) 64%, var(--spectrum-line, rgba(148, 163, 184, 0.35)));
+}
+
+.gm-gh-edge-trigger:focus-visible {
+  outline: 2px solid var(--spectrum-focus, #38bdf8);
+  outline-offset: 2px;
+}
+
+.gm-gh-edge-trigger.is-hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(-50%) scale(0.92);
+}
+
+.gm-gh-edge-ico {
+  width: 22px;
+  height: 22px;
+  display: block;
+  overflow: visible;
+}
+
+.gm-gh-edge-chev {
+  transition: transform 220ms var(--spectrum-ease, ease);
+}
+
+.gm-gh-edge-trigger:hover .gm-gh-edge-chev {
+  transform: translateX(-2px);
+}
+
+.gm-gh-edge-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--spectrum-muted, #8b949e);
+  flex: none;
+}
+
+.gm-gh-edge-dot[data-tone="ok"] { background: #2ea043; }
+.gm-gh-edge-dot[data-tone="warn"] { background: #d29922; animation: gm-gh-pulse 1.5s ease-in-out infinite; }
+.gm-gh-edge-dot[data-tone="err"] { background: #f85149; }
+.gm-gh-edge-dot[data-tone="auto"] { background: var(--spectrum-accent, #38bdf8); }
+
+.gm-gh-edge-count {
+  min-width: 18px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--spectrum-accent, #2563eb) 24%, var(--spectrum-panel, #0d1117));
+  color: var(--spectrum-text, #f0f6fc);
+  font: 700 10px/16px var(--font-ui, system-ui);
+  text-align: center;
+}
+
+.gm-gh-edge-auto {
+  font: 700 9px/1 var(--font-ui, system-ui);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--spectrum-accent, #58a6ff);
+  opacity: 0.92;
+}
+
+@media (max-width: 720px) {
+  .gm-gh-edge-trigger {
+    top: auto;
+    bottom: calc(86px + var(--safe-b, 0px));
+    transform: none;
+    width: 38px;
+    min-height: 46px;
+    border-radius: 12px 0 0 12px;
+  }
+  .gm-gh-edge-trigger.is-hidden {
+    transform: scale(0.92);
+  }
+}
+
+/* GitHub Çalışma Paneli Gövdesi */
+.gm-gh-wrap {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--spectrum-panel, #0d1117);
+  color: var(--spectrum-text, #e6edf3);
+}
+
+.gm-gh-wrap * {
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+.gm-gh-head {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--spectrum-line, rgba(148, 163, 184, 0.2));
+  background: color-mix(in srgb, var(--spectrum-raised, #161b22) 86%, var(--spectrum-panel, #0d1117));
+  flex: none;
+}
+
+.gm-gh-repo-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.gm-gh-repo-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font: 600 13px/1.25 var(--font-ui, system-ui);
+  color: var(--spectrum-text, #e6edf3);
+  text-decoration: none;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.gm-gh-repo-link:hover {
+  color: var(--spectrum-accent, #58a6ff);
+  text-decoration: underline;
+}
+
+.gm-gh-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--spectrum-line, rgba(148, 163, 184, 0.26));
+  background: var(--spectrum-raised, #161b22);
+  color: var(--spectrum-muted, #8b949e);
+  font: 600 11px/1.3 var(--font-ui, system-ui);
+  white-space: nowrap;
+}
+
+.gm-gh-pill.ok {
+  color: #3fb950;
+  border-color: color-mix(in srgb, #2ea043 45%, transparent);
+  background: color-mix(in srgb, #2ea043 13%, transparent);
+}
+
+.gm-gh-pill.merged {
+  color: #a371f7;
+  border-color: color-mix(in srgb, #8957e5 45%, transparent);
+  background: color-mix(in srgb, #8957e5 14%, transparent);
+}
+
+.gm-gh-pill.err {
+  color: #f85149;
+  border-color: color-mix(in srgb, #f85149 45%, transparent);
+  background: color-mix(in srgb, #f85149 13%, transparent);
+}
+
+.gm-gh-pill.warn {
+  color: #d29922;
+  border-color: color-mix(in srgb, #d29922 45%, transparent);
+  background: color-mix(in srgb, #d29922 13%, transparent);
+}
+
+.gm-gh-controls-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.gm-gh-branch-sel {
+  flex: 1 1 140px;
+  min-height: 36px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--spectrum-line, rgba(148, 163, 184, 0.26));
+  background: var(--spectrum-panel, #0d1117);
+  color: var(--spectrum-text, #e6edf3);
+  font: 600 12px/1 var(--font-mono, ui-monospace, monospace);
+}
+
+.gm-gh-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 36px;
+  padding: 0 11px;
+  border-radius: 8px;
+  border: 1px solid var(--spectrum-line, rgba(148, 163, 184, 0.26));
+  background: var(--spectrum-raised, #161b22);
+  color: var(--spectrum-text, #e6edf3);
+  font: 600 12px/1 var(--font-ui, system-ui);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.gm-gh-btn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--spectrum-raised, #161b22) 70%, var(--spectrum-accent, #2563eb) 14%);
+  border-color: color-mix(in srgb, var(--spectrum-accent, #2563eb) 46%, var(--spectrum-line, rgba(148, 163, 184, 0.3)));
+}
+
+.gm-gh-btn:focus-visible,
+.gm-gh-tab:focus-visible,
+.gm-gh-branch-sel:focus-visible,
+.gm-gh-in:focus-visible,
+.gm-gh-ta:focus-visible {
+  outline: 2px solid var(--spectrum-focus, #38bdf8);
+  outline-offset: 2px;
+}
+
+.gm-gh-btn:disabled {
+  opacity: 0.52;
+  cursor: not-allowed;
+}
+
+.gm-gh-btn.primary {
+  background: #238636;
+  border-color: #2ea043;
+  color: #ffffff;
+}
+
+.gm-gh-btn.primary:hover:not(:disabled) {
+  background: #2ea043;
+}
+
+.gm-gh-btn.accent {
+  background: var(--spectrum-button-selected, #2563eb);
+  border-color: transparent;
+  color: var(--spectrum-button-ink, #ffffff);
+}
+
+.gm-gh-btn.danger {
+  color: #f85149;
+  border-color: color-mix(in srgb, #f85149 38%, transparent);
+}
+
+.gm-gh-btn[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--spectrum-accent, #2563eb) 18%, var(--spectrum-raised, #161b22));
+  border-color: var(--spectrum-accent, #2563eb);
+  color: var(--spectrum-accent, #58a6ff);
+}
+
+.gm-gh-btn.sm {
+  min-height: 30px;
+  padding: 0 9px;
+  font-size: 11.5px;
+}
+
+/* Tek Satırlı Erişilebilir GitHub Sekmeleri */
+.gm-gh-tablist {
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  padding: 0 10px;
+  border-bottom: 1px solid var(--spectrum-line, rgba(148, 163, 184, 0.2));
+  background: color-mix(in srgb, var(--spectrum-raised, #161b22) 64%, var(--spectrum-panel, #0d1117));
+  overflow-x: auto;
+  scrollbar-width: none;
+  flex: none;
+}
+
+.gm-gh-tablist::-webkit-scrollbar {
+  display: none;
+}
+
+.gm-gh-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 10px;
+  border: 0;
+  border-block-end: 2px solid transparent;
+  background: transparent;
+  color: var(--spectrum-muted, #8b949e);
+  font: 600 12px/1 var(--font-ui, system-ui);
+  white-space: nowrap;
+  cursor: pointer;
+  flex: 0 0 auto;
+}
+
+.gm-gh-tab:hover {
+  color: var(--spectrum-text, #e6edf3);
+}
+
+.gm-gh-tab[aria-selected="true"] {
+  color: var(--spectrum-text, #e6edf3);
+  border-block-end-color: #f78166;
+}
+
+.gm-gh-tab-count {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--spectrum-muted, #8b949e) 18%, transparent);
+  color: var(--spectrum-text, #e6edf3);
+  font: 600 10.5px/1.3 var(--font-ui, system-ui);
+}
+
+.gm-gh-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.gm-gh-card {
+  border: 1px solid var(--spectrum-line, rgba(148, 163, 184, 0.2));
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--spectrum-raised, #161b22) 72%, var(--spectrum-panel, #0d1117));
+  overflow: hidden;
+}
+
+.gm-gh-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--spectrum-line, rgba(148, 163, 184, 0.16));
+  font: 600 12px/1.3 var(--font-ui, system-ui);
+  background: color-mix(in srgb, var(--spectrum-raised, #161b22) 95%, transparent);
+}
+
+.gm-gh-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.gm-gh-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--spectrum-line, rgba(148, 163, 184, 0.14));
+}
+
+.gm-gh-row:last-child {
+  border-bottom: 0;
+}
+
+.gm-gh-row.clickable {
+  cursor: pointer;
+}
+
+.gm-gh-row.clickable:hover {
+  background: color-mix(in srgb, var(--spectrum-accent, #2563eb) 7%, transparent);
+}
+
+.gm-gh-row-top {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.gm-gh-mono {
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, monospace);
+  font-size: 11.5px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--spectrum-accent, #38bdf8) 12%, var(--spectrum-panel, #0d1117));
+  color: var(--spectrum-accent, #79c0ff);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.gm-gh-meta {
+  font-size: 11.5px;
+  color: var(--spectrum-muted, #8b949e);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+/* GitHub Ahead / Behind Çubuğu */
+.gm-gh-ab-bar {
+  display: inline-grid;
+  grid-template-columns: 1fr 1px 1fr;
+  align-items: center;
+  width: 84px;
+  height: 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--spectrum-muted, #8b949e) 18%, transparent);
+  overflow: hidden;
+}
+
+.gm-gh-ab-behind {
+  height: 100%;
+  background: #8b949e;
+  justify-self: end;
+}
+
+.gm-gh-ab-mid {
+  width: 1px;
+  height: 100%;
+  background: var(--spectrum-line, rgba(148, 163, 184, 0.4));
+}
+
+.gm-gh-ab-ahead {
+  height: 100%;
+  background: #3fb950;
+  justify-self: start;
+}
+
+.gm-gh-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+}
+
+.gm-gh-in,
+.gm-gh-ta {
+  width: 100%;
+  min-height: 36px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--spectrum-line, rgba(148, 163, 184, 0.25));
+  background: var(--spectrum-panel, #0d1117);
+  color: var(--spectrum-text, #e6edf3);
+  font: 400 12.5px/1.4 var(--font-ui, system-ui);
+}
+
+.gm-gh-ta {
+  min-height: 68px;
+  resize: vertical;
+}
+
+.gm-gh-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.gm-gh-check-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  border-bottom: 1px solid var(--spectrum-line, rgba(148, 163, 184, 0.14));
+  font-size: 12px;
+}
+
+.gm-gh-check-row:last-child {
+  border-bottom: 0;
+}
+
+.gm-gh-patch {
+  margin: 6px 0 0;
+  padding: 8px;
+  border-radius: 6px;
+  border: 1px solid var(--spectrum-line, rgba(148, 163, 184, 0.16));
+  background: var(--spectrum-panel, #0d1117);
+  font: 400 11px/1.45 var(--font-mono, ui-monospace, monospace);
+  overflow-x: auto;
+  white-space: pre;
+}
+
+.gm-gh-step {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 0 4px 12px;
+  font-size: 11.5px;
+  color: var(--spectrum-muted, #8b949e);
+}
+
+.gm-gh-spin {
+  animation: gm-gh-rotate 1.1s linear infinite;
+}
+
+@keyframes gm-gh-rotate {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes gm-gh-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.8); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gm-gh-edge-trigger,
+  .gm-gh-edge-chev,
+  .gm-gh-edge-dot[data-tone="warn"],
+  .gm-gh-spin {
+    animation: none !important;
+    transition: none !important;
+  }
+}

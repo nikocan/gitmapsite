@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+# Gitmapp — Doğrulanmış özel alan adı için VPS üzerinde Nginx + Let's Encrypt SSL tanımlar.
+# Kullanım: sudo deploy/bin/gitmapp-domain-ssl example.com
+set -euo pipefail
+
+DOMAIN="${1:-}"
+DOMAIN="$(printf '%s' "$DOMAIN" | tr '[:upper:]' '[:lower:]' | sed 's|^https\?://||; s|/.*$||; s|\.$||')"
+
+if [[ ! "$DOMAIN" =~ ^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$ ]]; then
+  echo "Hata: Geçerli bir alan adı belirtin. Örnek: $0 uygulamam.com" >&2
+  exit 1
+fi
+
+if [[ "$DOMAIN" == "gitmapp.com" || "$DOMAIN" == *.gitmapp.com || "$DOMAIN" == "localhost" ]]; then
+  echo "Hata: Platform alan adları burada tanımlanamaz." >&2
+  exit 1
+fi
+
+UPSTREAM_PORT="${GITMAPP_API_PORT:-8787}"
+CONF_PATH="/etc/nginx/sites-available/gitmapp-${DOMAIN}.conf"
+LINK_PATH="/etc/nginx/sites-enabled/gitmapp-${DOMAIN}.conf"
+
+SERVER_NAMES="$DOMAIN"
+CERTBOT_DOMAINS=(-d "$DOMAIN")
+if [[ "${DOMAIN%%.*}" != "www" ]] && [[ $(awk -F. '{print NF}' <<<"$DOMAIN") -eq 2 ]]; then
+  SERVER_NAMES="$DOMAIN www.$DOMAIN"
+  CERTBOT_DOMAINS+=(-d "www.$DOMAIN")
+fi
+
+cat >"$CONF_PATH" <<EOF
+server {
+    listen 80;
+    listen [::]:80;
+    server_name ${SERVER_NAMES};
+
+    location / {
+        proxy_pass http://127.0.0.1:${UPSTREAM_PORT};
+        proxy_http_version 1.1;
+        proxy_set_header Host \$host;
+        proxy_set_header X-Forwarded-Host \$host;
+        proxy_set_header X-Real-IP \$remote_addr;
+        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto \$scheme;
+    }
+}
+EOF
+
+ln -sfn "$CONF_PATH" "$LINK_PATH"
+nginx -t
+systemctl reload nginx
+
+if command -v certbot >/dev/null 2>&1; then
+  certbot --nginx --non-interactive --agree-tos --redirect "${CERTBOT_DOMAINS[@]}" || {
+    echo "Uyarı: HTTP proxy hazır ancak SSL sertifikası henüz alınamadı. DNS yayılımını kontrol edip tekrar deneyin." >&2
+    exit 2
+  }
+  echo "Tamamlandı: https://${DOMAIN} SSL ile yayında."
+else
+  echo "HTTP proxy hazırlandı (${CONF_PATH}). SSL için certbot kurup tekrar çalıştırın."
+fi

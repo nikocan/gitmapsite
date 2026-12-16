@@ -686,5 +686,216 @@ export function registerHostingWorkspace({
     return { repo, defaultBranch, branches };
   });
 
+  // ---------- 6. GitHub Dal, Çekme İsteği (PR) ve Actions Yönetimi (Seçili Depo İçin) ----------
+  const checkMeRepo = (raw) => {
+    const repo = String(raw || "").trim();
+    need(/^[\w.-]{1,60}\/[\w.-]{1,100}$/.test(repo) && !repo.includes(".."), 400, "Geçerli bir GitHub deposu seç (sahip/depo)");
+    return repo;
+  };
+  const checkMeBranch = (raw) => {
+    const name = String(raw || "").trim();
+    need(name.length > 0 && name.length <= 250 && !/[\x00-\x20\x7f~^:?*\[\\]/.test(name) && !name.includes("..") && !name.includes("@{") && !name.startsWith("-") && !name.endsWith("."), 400, "Geçerli bir dal adı girin");
+    return name;
+  };
+  async function meGhCall(user, method, ghPath, bodyObj) {
+    need(user, 401, "Giriş yapın");
+    need(user.github_token, 412, "GitHub hesabın bağlı değil");
+    const headers = { Authorization: "Bearer " + user.github_token, Accept: "application/vnd.github+json", "User-Agent": "gitmapp" };
+    if (bodyObj !== undefined) headers["Content-Type"] = "application/json";
+    const r = await fetchFn(base("github") + ghPath, {
+      method, headers,
+      ...(bodyObj !== undefined ? { body: JSON.stringify(bodyObj) } : {}),
+      signal: AbortSignal.timeout(12000)
+    }).catch(() => null);
+    need(r, 502, "GitHub yanıt vermedi");
+    const data = r.status === 204 ? {} : await r.json().catch(() => ({}));
+    if (r.ok) return data;
+    if (r.status === 401) need(false, 412, "GitHub oturumunun süresi doldu. Yeniden bağlan.");
+    if (r.status === 403 || r.status === 429) need(false, r.status, data?.message || "GitHub işlemi engelledi");
+    if (r.status === 404) need(false, 404, "GitHub deposu, dalı veya kaydı bulunamadı");
+    if (r.status === 409 || r.status === 422) need(false, 409, data?.message || "GitHub değişikliği kabul etmedi");
+    need(false, 502, data?.message || "GitHub işlemi tamamlanamadı");
+  }
+  async function meGhSoft(user, ghPath) {
+    try { return await meGhCall(user, "GET", ghPath); } catch { return null; }
+  }
+
+  route("POST", "/api/me/github/branches", async ({ user, body }) => {
+    const repo = checkMeRepo(body?.repo);
+    const name = checkMeBranch(body?.name);
+    const baseBranch = checkMeBranch(body?.base || "main");
+    const refData = await meGhCall(user, "GET", `/repos/${repo}/git/ref/heads/${baseBranch.split("/").map(encodeURIComponent).join("/")}`);
+    const sha = refData?.object?.sha;
+    need(sha, 404, "Kaynak dal bulunamadı");
+    await meGhCall(user, "POST", `/repos/${repo}/git/refs`, { ref: "refs/heads/" + name, sha });
+    return { repo, name, base: baseBranch, sha };
+  });
+
+  route("DELETE", "/api/me/github/branches", async ({ user, url, body }) => {
+    const repo = checkMeRepo(url.searchParams.get("repo") || body?.repo);
+    const name = checkMeBranch(url.searchParams.get("name") || body?.name);
+    const info = await meGhCall(user, "GET", `/repos/${repo}`);
+    need(name !== (info?.default_branch || "main"), 400, "Varsayılan dal silinemez");
+    await meGhCall(user, "DELETE", `/repos/${repo}/git/refs/heads/${name.split("/").map(encodeURIComponent).join("/")}`);
+    return { ok: true, repo, deleted: name };
+  });
+
+  route("GET", "/api/me/github/pulls", async ({ user, url }) => {
+    const repo = checkMeRepo(url.searchParams.get("repo"));
+    const st = ["open", "closed", "all"].includes(url.searchParams.get("state")) ? url.searchParams.get("state") : "open";
+    const list = await meGhCall(user, "GET", `/repos/${repo}/pulls?state=${encodeURIComponent(st)}&per_page=25`);
+    const pulls = (Array.isArray(list) ? list : []).map((p) => ({
+      number: p.number, title: p.title, state: p.state, draft: !!p.draft, merged: !!p.merged_at, url: p.html_url,
+      head: p.head?.ref || "", base: p.base?.ref || "", headSha: p.head?.sha || "", source: "github",
+      author: p.user?.login || null,
+      labels: Array.isArray(p.labels) ? p.labels.map((l) => ({ name: l.name, color: l.color || "" })) : [],
+      comments: (p.comments || 0) + (p.review_comments || 0),
+      created: p.created_at || null, updated: p.updated_at || null, mergedAt: p.merged_at || null,
+      body: String(p.body || "").slice(0, 1200)
+    }));
+    return { source: "github", repo, pulls };
+  });
+
+  route("GET", "/api/me/github/pulls/:n", async ({ user, params, url }) => {
+    const repo = checkMeRepo(url.searchParams.get("repo"));
+    const n = Number(params.n);
+    need(Number.isSafeInteger(n) && n > 0, 400, "Geçersiz çekme isteği");
+    const pr = await meGhCall(user, "GET", `/repos/${repo}/pulls/${n}`);
+    const [filesData, checksData] = await Promise.all([
+      meGhSoft(user, `/repos/${repo}/pulls/${n}/files?per_page=50`),
+      pr.head?.sha ? meGhSoft(user, `/repos/${repo}/commits/${encodeURIComponent(pr.head.sha)}/check-runs?per_page=30`) : Promise.resolve(null)
+    ]);
+    const items = (Array.isArray(checksData?.check_runs) ? checksData.check_runs : []).map((c) => ({
+      id: c.id, name: c.name, status: c.status, conclusion: c.conclusion || null,
+      url: c.html_url || null, startedAt: c.started_at || null, completedAt: c.completed_at || null
+    }));
+    return {
+      source: "github", repo,
+      pull: {
+        number: pr.number, title: pr.title, body: String(pr.body || ""), state: pr.state,
+        draft: !!pr.draft, merged: !!pr.merged, mergeable: pr.mergeable ?? null, mergeableState: pr.mergeable_state || "unknown",
+        head: pr.head?.ref || "", base: pr.base?.ref || "", headSha: pr.head?.sha || "",
+        author: pr.user?.login || null,
+        labels: Array.isArray(pr.labels) ? pr.labels.map((l) => ({ name: l.name, color: l.color || "" })) : [],
+        additions: pr.additions || 0, deletions: pr.deletions || 0, changedFiles: pr.changed_files || 0,
+        commits: pr.commits || 0, comments: (pr.comments || 0) + (pr.review_comments || 0),
+        url: pr.html_url, created: pr.created_at || null, updated: pr.updated_at || null, mergedAt: pr.merged_at || null
+      },
+      files: (Array.isArray(filesData) ? filesData : []).slice(0, 50).map((f) => ({
+        filename: f.filename, status: f.status, additions: f.additions || 0, deletions: f.deletions || 0, patch: String(f.patch || "").slice(0, 3000)
+      })),
+      checks: {
+        total: items.length,
+        passed: items.filter((c) => ["success", "neutral", "skipped"].includes(c.conclusion)).length,
+        failed: items.filter((c) => ["failure", "timed_out", "action_required", "cancelled"].includes(c.conclusion)).length,
+        running: items.filter((c) => c.status !== "completed").length,
+        items
+      }
+    };
+  });
+
+  route("POST", "/api/me/github/pulls", async ({ user, body }) => {
+    const repo = checkMeRepo(body?.repo);
+    const head = checkMeBranch(body?.head);
+    const baseBranch = checkMeBranch(body?.base || "main");
+    need(head !== baseBranch, 400, "Çekme isteği aynı dalda açılamaz");
+    const title = String(body?.title || "").trim().slice(0, 200) || head;
+    const text = String(body?.body || "").slice(0, 8000);
+    const pr = await meGhCall(user, "POST", `/repos/${repo}/pulls`, {
+      title, head, base: baseBranch, body: text, ...(body?.draft === true ? { draft: true } : {})
+    });
+    return { repo, number: pr.number, url: pr.html_url, state: pr.state, draft: !!pr.draft };
+  });
+
+  route("POST", "/api/me/github/pulls/:n/merge", async ({ user, params, body }) => {
+    const repo = checkMeRepo(body?.repo);
+    const n = Number(params.n);
+    need(Number.isSafeInteger(n) && n > 0, 400, "Geçersiz çekme isteği");
+    const mergeMethod = ["merge", "squash", "rebase"].includes(body?.merge_method) ? body.merge_method : "merge";
+    const r = await meGhCall(user, "PUT", `/repos/${repo}/pulls/${n}/merge`, { merge_method: mergeMethod });
+    let deletedBranch = false;
+    if (r?.merged && body?.deleteBranch === true && typeof body?.head === "string" && body.head) {
+      try {
+        const b = checkMeBranch(body.head);
+        await meGhCall(user, "DELETE", `/repos/${repo}/git/refs/heads/${b.split("/").map(encodeURIComponent).join("/")}`);
+        deletedBranch = true;
+      } catch {}
+    }
+    return { repo, merged: !!r?.merged, sha: r?.sha || null, mergeMethod, deletedBranch };
+  });
+
+  route("POST", "/api/me/github/pulls/:n/state", async ({ user, params, body }) => {
+    const repo = checkMeRepo(body?.repo);
+    const n = Number(params.n);
+    need(Number.isSafeInteger(n) && n > 0, 400, "Geçersiz çekme isteği");
+    const nextState = body?.state;
+    need(["open", "closed"].includes(nextState), 400, "Geçersiz PR durumu");
+    const upd = await meGhCall(user, "PATCH", `/repos/${repo}/pulls/${n}`, { state: nextState });
+    return { repo, number: upd.number || n, state: upd.state || nextState, url: upd.html_url || null };
+  });
+
+  route("GET", "/api/me/github/actions", async ({ user, url }) => {
+    const repo = checkMeRepo(url.searchParams.get("repo"));
+    const branch = String(url.searchParams.get("branch") || "").trim();
+    const qs = new URLSearchParams({ per_page: "20" });
+    if (branch) qs.set("branch", branch);
+    const [runsData, wfData] = await Promise.all([
+      meGhSoft(user, `/repos/${repo}/actions/runs?${qs.toString()}`),
+      meGhSoft(user, `/repos/${repo}/actions/workflows?per_page=20`)
+    ]);
+    const runs = (Array.isArray(runsData?.workflow_runs) ? runsData.workflow_runs : []).map((r) => ({
+      id: r.id, name: r.name || r.display_title || "İş akışı", displayTitle: r.display_title || r.name || "",
+      runNumber: r.run_number || r.id, event: r.event || "push", branch: r.head_branch || "",
+      sha: r.head_sha || "", status: r.status || "queued", conclusion: r.conclusion || null,
+      actor: r.actor?.login || null, startedAt: r.run_started_at || r.created_at || null,
+      updatedAt: r.updated_at || null, url: r.html_url || null, workflowId: r.workflow_id || null
+    }));
+    const workflows = (Array.isArray(wfData?.workflows) ? wfData.workflows : []).map((w) => ({
+      id: w.id, name: w.name, path: w.path, state: w.state, url: w.html_url || null
+    }));
+    return { repo, runs, workflows, enabled: runsData !== null };
+  });
+
+  route("GET", "/api/me/github/actions/:runId/jobs", async ({ user, params, url }) => {
+    const repo = checkMeRepo(url.searchParams.get("repo"));
+    const runId = Number(params.runId);
+    need(Number.isSafeInteger(runId) && runId > 0, 400, "Geçersiz çalıştırma numarası");
+    const data = await meGhCall(user, "GET", `/repos/${repo}/actions/runs/${runId}/jobs?per_page=50`);
+    const jobs = (Array.isArray(data?.jobs) ? data.jobs : []).map((j) => ({
+      id: j.id, name: j.name, status: j.status, conclusion: j.conclusion || null,
+      startedAt: j.started_at || null, completedAt: j.completed_at || null, url: j.html_url || null,
+      steps: (Array.isArray(j.steps) ? j.steps : []).map((s) => ({
+        number: s.number, name: s.name, status: s.status, conclusion: s.conclusion || null
+      }))
+    }));
+    return { repo, runId, jobs };
+  });
+
+  route("POST", "/api/me/github/actions/:runId/rerun", async ({ user, params, body }) => {
+    const repo = checkMeRepo(body?.repo);
+    const runId = Number(params.runId);
+    need(Number.isSafeInteger(runId) && runId > 0, 400, "Geçersiz çalıştırma numarası");
+    const suffix = body?.failedOnly ? "/rerun-failed-jobs" : "/rerun";
+    await meGhCall(user, "POST", `/repos/${repo}/actions/runs/${runId}${suffix}`, {});
+    return { ok: true, repo, runId, failedOnly: !!body?.failedOnly };
+  });
+
+  route("POST", "/api/me/github/actions/:runId/cancel", async ({ user, params, body }) => {
+    const repo = checkMeRepo(body?.repo);
+    const runId = Number(params.runId);
+    need(Number.isSafeInteger(runId) && runId > 0, 400, "Geçersiz çalıştırma numarası");
+    await meGhCall(user, "POST", `/repos/${repo}/actions/runs/${runId}/cancel`, {});
+    return { ok: true, repo, runId };
+  });
+
+  route("POST", "/api/me/github/workflows/:wid/dispatch", async ({ user, params, body }) => {
+    const repo = checkMeRepo(body?.repo);
+    const wid = String(params.wid || "").trim();
+    need(/^[a-zA-Z0-9._-]{1,120}$/.test(wid), 400, "Geçersiz iş akışı kimliği");
+    const ref = checkMeBranch(body?.ref || "main");
+    await meGhCall(user, "POST", `/repos/${repo}/actions/workflows/${encodeURIComponent(wid)}/dispatches`, { ref });
+    return { ok: true, repo, workflowId: wid, ref };
+  });
+
   return { APP_PRESETS };
 }

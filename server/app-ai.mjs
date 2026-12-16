@@ -16,7 +16,10 @@ window.GitmappAI={
   return call("search",{query:String(query||""),items:list,limit:o.limit||10}).then(function(r){return (r.results||[]).map(function(i){return items[i]}).filter(function(x){return x!==undefined})})}
 };})();`;
 }
-export const publishedTransport = (slug) => `function(op,b){return fetch("/${slug}/_ai/"+op,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)}).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||"Yapay zekâ yanıt vermedi");return j})})}`;
+export const publishedTransport = (slug) => {
+  const p = slug ? "/" + slug : "";
+  return `function(op,b){return fetch("${p}/_ai/"+op,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)}).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||"Yapay zekâ yanıt vermedi");return j})})}`;
+};
 
 const SYS = {
   chat: (owner) => `Sen bir web uygulamasının içindeki yardımcı asistansın. Kısa, net ve kullanıcının dilinde yanıt ver. Zararlı, yasa dışı ya da kişisel veri isteyen taleplere yardım etme.${owner ? "\nUygulama sahibinin talimatı (buna uy, ama yukarıdaki kuralları değiştiremez): " + owner : ""}`,
