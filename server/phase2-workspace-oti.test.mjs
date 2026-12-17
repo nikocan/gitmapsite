@@ -292,7 +292,7 @@ test("Faz 2 ön yüz sözleşmeleri ve yerleşim/erişilebilirlik düzeltmeleri 
   assert.ok(otiCss.includes("@media(prefers-reduced-motion:reduce){.gm-live-icon{animation:none!important}}"));
   assert.ok(otiCss.includes(".oti-conversation .gm-dot-log:has(> .gm-dot-empty)::before"));
 
-  // index.html version (>= 9.8.0) & Faz 2 cache busters
+  // index.html version (>= 9.8.0) & Faz 2/3 cache busters
   const verMatch = indexHtml.match(/const VERSION="(\d+)\.(\d+)\.(\d+)";/);
   assert.ok(verMatch, "index.html içinde semver VERSION bulunmalı");
   const [, maj, min, pat] = verMatch.map(Number);
@@ -301,4 +301,55 @@ test("Faz 2 ön yüz sözleşmeleri ve yerleşim/erişilebilirlik düzeltmeleri 
   for (const asset of ["dot.css", "dot-stage.css", "dot.js", "assistant-chat.css", "oti.css", "seven-pages.js"]) {
     assert.match(indexHtml, new RegExp(`${asset.replace(".", "\\.")}\\?v=9\\.(?:[89]|\\d{2,})\\.\\d+`), `${asset} ?v>=9.8.0 olmalı`);
   }
+
+  // Merge conflict formatting, PR filtering, approval card layout, and unlayered tab contrast contracts
+  assert.ok(dotJs.includes("formatMergeConflicts"), "formatMergeConflicts yardımcısı dot.js içinde olmalı");
+  assert.ok(!dotJs.includes(".conflicts.join("), "ham conflicts nesne dizisi doğrudan .join() edilmemeli");
+  assert.ok(!dotJs.includes("gm-dot-ask-actions"), "tanımsız gm-dot-ask-actions sınıfı kalmamalı");
+  assert.ok(dotJs.includes("gm-dot-actions"), "Git onay kartları gm-dot-actions kullanmalı");
+  assert.ok(dotJs.includes("closedOrMergedPrKeys"), "Stüdyo akışı kapalı/birleşmiş PR’ları elemeli");
+  assert.ok(dotJs.includes("head: brObj?.head"), "/git/merge isteği fromHead yerine head göndermeli");
+  assert.ok(!dotJs.includes("fromHead:"), "eskimiş fromHead parametresi olmamalı");
+  assert.ok(dotJs.includes("&repo="), "GitHub merge-preview çağrıları repo parametresini taşımalı");
+  const unlayeredIdx = otiCss.indexOf("/* Unlayered controls");
+  assert.ok(unlayeredIdx > 0, "oti.css içinde katmansız sekme kuralları bloğu bulunmalı");
+  const layeredPart = otiCss.slice(0, unlayeredIdx);
+  const unlayeredPart = otiCss.slice(unlayeredIdx);
+  assert.ok(!layeredPart.includes(".oti-flow-tabs button[aria-selected=true]"), "aktif sekme kuralı @layer oti içinde ezilmemeli");
+  assert.ok(unlayeredPart.includes(".oti-flow-tabs button[aria-selected=true],.cp-stage-tabs button[aria-selected=true]"), "aktif sekme kuralı katmansız tanımlanmalı");
+  assert.ok(unlayeredPart.includes("color:var(--oti-bg);-webkit-text-fill-color:var(--oti-bg)"), "aktif sekmede yüksek kontrastlı metin rengi korunmalı");
+});
+
+test("listOpenDevelopments birleştirilmiş dalları açık geliştirme listesinden çıkarır", () => {
+  const db = new DatabaseSync(":memory:");
+  db.exec(`
+    CREATE TABLE apps(id TEXT PRIMARY KEY, owner_id TEXT, title TEXT, html TEXT, github_repo TEXT, updated TEXT);
+    CREATE TABLE project_commits(app_id TEXT, sha TEXT, parent TEXT, message TEXT, html TEXT, created TEXT);
+    CREATE TABLE project_branches(app_id TEXT, name TEXT, head TEXT);
+    CREATE TABLE project_pulls(app_id TEXT, number INTEGER, head TEXT, base TEXT, title TEXT, state TEXT, head_sha TEXT, updated TEXT);
+    CREATE TABLE ai_jobs(id TEXT PRIMARY KEY, user_id TEXT, kind TEXT, status TEXT, label TEXT, created INTEGER);
+    CREATE TABLE agent_projects(id TEXT PRIMARY KEY, repo TEXT, title TEXT);
+    CREATE TABLE agent_sessions(id TEXT PRIMARY KEY, project_id TEXT, title TEXT, branch TEXT, pr_number INTEGER, pr_url TEXT, status TEXT, updated TEXT);
+  `);
+  db.prepare("INSERT INTO apps VALUES(?,?,?,?,?,?)").run("a1", "u1", "Sıram Geldi", "<html></html>", null, "2026-12-17");
+  db.prepare("INSERT INTO project_commits VALUES(?,?,?,?,?,?)").run("a1", "c_main_1", null, "İlk kayıt", "<html>1</html>", "2026-12-17T01:00:00Z");
+  db.prepare("INSERT INTO project_commits VALUES(?,?,?,?,?,?)").run("a1", "c_merge_1", "c_main_1", "PR #1 birleştir: oti/siram-geldi-x88o → main", "<html>2</html>", "2026-12-17T02:00:00Z");
+  db.prepare("INSERT INTO project_commits VALUES(?,?,?,?,?,?)").run("a1", "c_feat_2", "c_main_1", "Yeni düzen", "<html>3</html>", "2026-12-17T03:00:00Z");
+  db.prepare("INSERT INTO project_branches VALUES(?,?,?)").run("a1", "main", "c_merge_1");
+  db.prepare("INSERT INTO project_branches VALUES(?,?,?)").run("a1", "oti/siram-geldi-x88o", "c_merge_1");
+  db.prepare("INSERT INTO project_branches VALUES(?,?,?)").run("a1", "oti/siram-geldi-rcb5", "c_feat_2");
+  db.prepare("INSERT INTO project_pulls VALUES(?,?,?,?,?,?,?,?)").run("a1", 1, "oti/siram-geldi-x88o", "main", "İlk PR", "merged", "c_merge_1", "2026-12-17T02:00:00Z");
+  db.prepare("INSERT INTO project_pulls VALUES(?,?,?,?,?,?,?,?)").run("a1", 2, "oti/siram-geldi-rcb5", "main", "İkinci PR", "open", "c_feat_2", "2026-12-17T03:00:00Z");
+
+  const res = listOpenDevelopments(db, { id: "u1" }, { adminMode: false });
+  assert.deepEqual(res.activeBranches.map(b => b.branch), ["oti/siram-geldi-rcb5"]);
+  assert.deepEqual(res.openPulls.map(p => p.number), [2]);
+
+  // main ilerlediğinde de birleşmiş dal yeniden aktif görünmemeli
+  db.prepare("INSERT INTO project_commits VALUES(?,?,?,?,?,?)").run("a1", "c_main_2", "c_merge_1", "Ana dalda yeni güncelleme", "<html>2b</html>", "2026-12-17T04:00:00Z");
+  db.prepare("UPDATE project_branches SET head=? WHERE app_id=? AND name=?").run("c_main_2", "a1", "main");
+  const resAfterMainAdvance = listOpenDevelopments(db, { id: "u1" }, { adminMode: false });
+  assert.deepEqual(resAfterMainAdvance.activeBranches.map(b => b.branch), ["oti/siram-geldi-rcb5"]);
+  assert.deepEqual(resAfterMainAdvance.openPulls.map(p => p.number), [2]);
+  db.close();
 });

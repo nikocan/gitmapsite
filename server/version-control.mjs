@@ -22,6 +22,284 @@ export function linkedRepo(app, user, need) {
   return match[1] + "/" + match[2];
 }
 
+// v5.87 / v9.9.0 — Açık çalışmalar ve PR'lar arasındaki ilişkiler (ortak kaynak: version-control, dot-brain, dot)
+const SYM_KIND = { v: "değerini", id: "öğesini", fn: "işlevini", ls: "kaydını" };
+function provided(text) {
+  const out = new Map(), add = (k, n) => { if (n && n.length >= 3 && !out.has(n)) out.set(n, k); };
+  const s = String(text || "");
+  for (const m of s.matchAll(/window\.([A-Za-z_$][\w$]*)\s*=(?!=)/g)) add("v", m[1]);
+  for (const m of s.matchAll(/\bid=["']?([A-Za-z][\w-]*)/g)) add("id", m[1]);
+  for (const m of s.matchAll(/\b(?:function|class)\s+([A-Za-z_$][\w$]*)/g)) add("fn", m[1]);
+  for (const m of s.matchAll(/\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=/g)) add("v", m[1]);
+  for (const m of s.matchAll(/localStorage\.setItem\(\s*["'`]([^"'`]+)/g)) add("ls", m[1]);
+  return out;
+}
+const hasWord = (text, w) => new RegExp("(^|[^\\w$-])" + w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(?![\\w$-])").test(String(text || ""));
+const usesId = (text, id) => { const e = id.replace(/[-]/g, "\\-"); return new RegExp("getElementById\\(\\s*[\"'`]" + e + "[\"'`]|[\"'`(\\s,]#" + e + "(?![\\w-])|\\bfor=[\"']?" + e + "\\b").test(String(text || "")); };
+function relate(works, baseText, hidden = new Set()) {
+  const relations = [];
+  for (const a of works) {
+    const prov = provided(a.added);
+    for (const b of works) {
+      if (a === b) continue;
+      for (const [sym, k] of prov) {
+        if (hasWord(baseText, sym) || provided(b.added).has(sym)) continue;
+        if (k === "id" ? !usesId(b.added, sym) : !hasWord(b.added, sym)) continue;
+        const key = a.branch + ">" + b.branch;
+        if (hidden.has(key)) continue;
+        relations.push({
+          key,
+          type: "depends_on",
+          provider: a.branch,
+          providerPr: a.prNumber ?? null,
+          user: b.branch,
+          userPr: b.prNumber ?? null,
+          symbol: sym,
+          kind: k,
+          reason: "“" + b.title + "”, “" + a.title + "” çalışmasının eklediği " + sym + " " + SYM_KIND[k] + " kullanıyor."
+        });
+        break;
+      }
+    }
+  }
+  return relations;
+}
+
+export function analyzeLocalBranchRelations(db, appId, { into = "main", hidden = new Set() } = {}) {
+  const empty = { into, intoHead: null, works: [], syncedBranches: [], stacked: [], relations: [], conflicts: [], mergeOrder: [], summaryLines: [] };
+  if (!db || !appId) return empty;
+  const safeGet = (stmt, ...args) => { try { return db.prepare(stmt).get(...args) || null; } catch { return null; } };
+  const safeAll = (stmt, ...args) => { try { return db.prepare(stmt).all(...args) || []; } catch { return []; } };
+  const localHead = name => safeGet("SELECT head FROM project_branches WHERE app_id=? AND name=?", appId, name)?.head || null;
+  const ih = localHead(into);
+  if (!ih) return empty;
+
+  const commitMetaStmt = (() => { try { return db.prepare("SELECT sha,parent,message,created FROM project_commits WHERE app_id=? AND sha=?"); } catch { return null; } })();
+  const commitHtmlStmt = (() => { try { return db.prepare("SELECT html FROM project_commits WHERE app_id=? AND sha=?"); } catch { return null; } })();
+  const chain = (head, limit = 400) => {
+    const out = [];
+    const seen = new Set();
+    let cur = head;
+    while (cur && !seen.has(cur) && out.length < limit && commitMetaStmt) {
+      seen.add(cur);
+      let row = null;
+      try { row = commitMetaStmt.get(appId, cur) || null; } catch { row = null; }
+      if (!row) break;
+      out.push(row);
+      cur = row.parent;
+    }
+    return out;
+  };
+  const ancestors = (head, limit = 400) => new Set(chain(head, limit).map(c => c.sha));
+  const mergeBase = (a, b) => {
+    const set = ancestors(a);
+    let cur = b, n = 0;
+    while (cur && !set.has(cur) && n++ < 400 && commitMetaStmt) {
+      let row = null;
+      try { row = commitMetaStmt.get(appId, cur) || null; } catch { row = null; }
+      cur = row?.parent || null;
+    }
+    return set.has(cur) ? cur : null;
+  };
+  const commitHtml = sha => {
+    if (!sha || !commitHtmlStmt) return "";
+    try { return commitHtmlStmt.get(appId, sha)?.html ?? ""; } catch { return ""; }
+  };
+  const addedText = (fromHead, intoHead) => {
+    const lca = mergeBase(fromHead, intoHead);
+    const a = String(lca ? commitHtml(lca) : "").split("\n");
+    const b = String(commitHtml(fromHead)).split("\n");
+    const kept = new Set(matchLines(a, b).map(p => p[1]));
+    return b.filter((_, i) => !kept.has(i)).join("\n");
+  };
+
+  const intoChain = chain(ih);
+  const intoSet = new Set(intoChain.map(c => c.sha));
+  const baseText = commitHtml(ih);
+
+  const pullRows = safeAll("SELECT number,head,base,title,body,state,head_sha,created,updated FROM project_pulls WHERE app_id=? ORDER BY (state='open') DESC, number DESC LIMIT 60", appId);
+  const prByHead = new Map();
+  for (const p of pullRows) if (p.head && !prByHead.has(p.head)) prByHead.set(p.head, p);
+
+  const branchRows = safeAll("SELECT name,head FROM project_branches WHERE app_id=? AND name<>? ORDER BY name ASC LIMIT 24", appId, into);
+  const allWorks = branchRows.map(w => {
+    const own = chain(w.head);
+    const ownSet = new Set(own.map(c => c.sha));
+    const forkAt = own.findIndex(c => intoSet.has(c.sha));
+    const ahead = own.length ? (forkAt < 0 ? own.length : forkAt) : (intoSet.has(w.head) ? 0 : 1);
+    const baseSha = forkAt < 0 ? null : own[forkAt].sha;
+    const behind = baseSha ? Math.max(0, intoChain.findIndex(c => c.sha === baseSha)) : intoChain.length;
+    const pr = prByHead.get(w.name) || null;
+    const first = safeGet("SELECT message, status FROM job_commits WHERE app_id=? AND (branch=? OR review_branch=?) ORDER BY created ASC LIMIT 1", appId, w.name, w.name);
+    const last = safeGet("SELECT status FROM job_commits WHERE app_id=? AND (branch=? OR review_branch=?) ORDER BY created DESC LIMIT 1", appId, w.name, w.name);
+    const msg = own[0]?.message || safeGet("SELECT message FROM project_commits WHERE app_id=? AND sha=?", appId, w.head)?.message || pr?.title || w.name;
+    const emptyOrSynced = ahead === 0 || intoSet.has(w.head);
+    const added = emptyOrSynced ? "" : addedText(w.head, ih);
+    return {
+      branch: w.name,
+      head: w.head,
+      title: String(first?.message || msg).split("\n")[0].slice(0, 90),
+      status: last?.status || null,
+      review: /-inceleme-[0-9a-f]{6}$/.test(w.name),
+      ahead,
+      behind,
+      emptyOrSynced,
+      prNumber: pr?.number ?? null,
+      prTitle: pr?.title ? String(pr.title).slice(0, 120) : null,
+      prBase: pr?.base || null,
+      prState: pr?.state || null,
+      added,
+      ancestorSet: ownSet,
+      created: own[0]?.created || ""
+    };
+  });
+  allWorks.sort((a, b) => String(b.created).localeCompare(String(a.created)));
+
+  const works = allWorks.filter(w => !w.emptyOrSynced).slice(0, 12);
+  const syncedBranches = allWorks.filter(w => w.emptyOrSynced).map(w => ({ branch: w.branch, prNumber: w.prNumber, prState: w.prState, ahead: 0, behind: w.behind }));
+  const byBranch = new Map(allWorks.map(w => [w.branch, w]));
+
+  const stacked = [];
+  const stackedKeys = new Set();
+  const stackedPairs = new Set();
+  for (const a of allWorks) {
+    for (const b of allWorks) {
+      if (a === b) continue;
+      const explicitTarget = b.prBase && b.prBase === a.branch && b.prState !== "merged";
+      const commitStacked = !a.emptyOrSynced && !b.emptyOrSynced && a.head !== b.head && b.ancestorSet.has(a.head);
+      if (!explicitTarget && !commitStacked) continue;
+      const key = `${a.branch}>${b.branch}`;
+      if (stackedKeys.has(key)) continue;
+      stackedKeys.add(key);
+      stackedPairs.add(`${a.branch}|${b.branch}`);
+      stackedPairs.add(`${b.branch}|${a.branch}`);
+      const childLbl = b.prNumber ? `PR #${b.prNumber} (${b.branch})` : b.branch;
+      const baseLbl = a.prNumber ? `PR #${a.prNumber} (${a.branch})` : a.branch;
+      stacked.push({
+        key,
+        baseBranch: a.branch,
+        basePr: a.prNumber,
+        childBranch: b.branch,
+        childPr: b.prNumber,
+        reason: `${childLbl}, ${baseLbl} üzerine kurulu; önce ${a.prNumber ? `PR #${a.prNumber}` : a.branch} birleşmeli.`
+      });
+    }
+  }
+
+  const relations = relate(works, baseText, hidden);
+  const conflicts = [];
+  for (let i = 0; i < works.length; i++) {
+    for (let j = i + 1; j < works.length; j++) {
+      const a = works[i], b = works[j];
+      if (stackedPairs.has(`${a.branch}|${b.branch}`)) continue;
+      const la = mergeBase(a.head, ih);
+      const aHtml = commitHtml(a.head);
+      const first = la === ih ? aHtml : merge3(la ? commitHtml(la) : "", baseText, aHtml);
+      const ah = typeof first === "string" ? first : first.html;
+      const lb = mergeBase(b.head, ih);
+      const r = merge3(lb ? commitHtml(lb) : "", ah, commitHtml(b.head));
+      if (r.conflicts.length) {
+        conflicts.push({
+          a: a.branch,
+          prA: a.prNumber,
+          b: b.branch,
+          prB: b.prNumber,
+          count: r.conflicts.length,
+          reason: `“${a.title}” ve “${b.title}” aynı yeri farklı biçimde değiştiriyor (${r.conflicts.length} çakışma).`
+        });
+      }
+    }
+  }
+
+  // Topolojik birleştirme sırası (öncelik: bağımlı kılan / taban dallar -> çakışmasız -> eski PR)
+  const activeSet = new Set(works.map(w => w.branch));
+  const blockedByMap = new Map(works.map(w => [w.branch, new Set()]));
+  const dependentsCount = new Map(works.map(w => [w.branch, 0]));
+  const conflictsMap = new Map(works.map(w => [w.branch, new Set()]));
+  for (const s of stacked) {
+    if (activeSet.has(s.baseBranch) && activeSet.has(s.childBranch) && s.baseBranch !== s.childBranch) {
+      blockedByMap.get(s.childBranch).add(s.baseBranch);
+    }
+  }
+  for (const rel of relations) {
+    if (activeSet.has(rel.provider) && activeSet.has(rel.user) && rel.provider !== rel.user) {
+      blockedByMap.get(rel.user).add(rel.provider);
+    }
+  }
+  for (const [br, blockers] of blockedByMap) {
+    for (const p of blockers) dependentsCount.set(p, (dependentsCount.get(p) || 0) + 1);
+  }
+  for (const c of conflicts) {
+    conflictsMap.get(c.a)?.add(c.b);
+    conflictsMap.get(c.b)?.add(c.a);
+  }
+
+  const remaining = new Set(works.map(w => w.branch));
+  const resolved = new Set();
+  const mergeOrder = [];
+  const prRank = w => (w.prState === "open" && w.prNumber ? w.prNumber : (w.prNumber ? 10000 + w.prNumber : 99999));
+  while (remaining.size) {
+    const candidates = [...remaining].map(br => {
+      const blockers = [...(blockedByMap.get(br) || [])].filter(p => !resolved.has(p));
+      return { br, unblocked: blockers.length };
+    });
+    const minWait = Math.min(...candidates.map(c => c.unblocked));
+    const tier = candidates.filter(c => c.unblocked === minWait).map(c => c.br);
+    tier.sort((aName, bName) => {
+      const wa = byBranch.get(aName), wb = byBranch.get(bName);
+      const ca = conflictsMap.get(aName)?.size || 0, cb = conflictsMap.get(bName)?.size || 0;
+      if (ca !== cb) return ca - cb;
+      const da = dependentsCount.get(aName) || 0, dbCount = dependentsCount.get(bName) || 0;
+      if (da !== dbCount) return dbCount - da;
+      const pa = prRank(wa), pb = prRank(wb);
+      if (pa !== pb) return pa - pb;
+      return aName.localeCompare(bName);
+    });
+    const pick = tier[0];
+    const w = byBranch.get(pick);
+    const blockedBy = [...(blockedByMap.get(pick) || [])];
+    const conflictsWith = [...(conflictsMap.get(pick) || [])];
+    mergeOrder.push({
+      branch: w.branch,
+      prNumber: w.prNumber,
+      prState: w.prState,
+      ahead: w.ahead,
+      behind: w.behind,
+      blockedBy,
+      conflictsWith,
+      ready: blockedBy.length === 0 && conflictsWith.length === 0
+    });
+    remaining.delete(pick);
+    resolved.add(pick);
+  }
+
+  const summaryLines = [];
+  for (const s of stacked.slice(0, 3)) summaryLines.push(s.reason);
+  for (const r of relations.slice(0, 3)) summaryLines.push(r.reason);
+  for (const c of conflicts.slice(0, 2)) summaryLines.push(c.reason);
+  for (const sb of syncedBranches.slice(0, 2)) {
+    summaryLines.push(`${sb.branch} dalı ${into} ile aynı (+0 ileride), henüz yeni değişiklik yok.`);
+  }
+  if (mergeOrder.length >= 2) {
+    summaryLines.push(
+      "Önerilen birleştirme sırası: " +
+      mergeOrder.map(m => m.prNumber ? `PR #${m.prNumber} (${m.branch})` : m.branch).join(" → ") + "."
+    );
+  }
+
+  return {
+    into,
+    intoHead: ih,
+    works: works.map(({ added, ancestorSet, created, ...w }) => w),
+    syncedBranches,
+    stacked,
+    relations,
+    conflicts,
+    mergeOrder,
+    summaryLines: summaryLines.slice(0, 8)
+  };
+}
+
 export function registerVersions({ db, route, ownApp, need, ghApi, slugify, confirmRemoteCommit, userById }) {
   db.exec(`
     CREATE TABLE IF NOT EXISTS project_git_remotes (
@@ -553,43 +831,6 @@ export function registerVersions({ db, route, ownApp, need, ghApi, slugify, conf
     }
     return { ok: true, html, heads };
   });
-  // v5.87 — Açık çalışmalar arasındaki ilişkiler: bir çalışmanın eklediği değer/öğe/işlevi başka biri kullanıyorsa öneri; aynı satırları değiştirenler olası çakışma
-  const SYM_KIND = { v: "değerini", id: "öğesini", fn: "işlevini", ls: "kaydını" };
-  function provided(text) {
-    const out = new Map(), add = (k, n) => { if (n && n.length >= 3 && !out.has(n)) out.set(n, k); };
-    for (const m of text.matchAll(/window\.([A-Za-z_$][\w$]*)\s*=(?!=)/g)) add("v", m[1]);
-    for (const m of text.matchAll(/\bid=["']?([A-Za-z][\w-]*)/g)) add("id", m[1]);
-    for (const m of text.matchAll(/\b(?:function|class)\s+([A-Za-z_$][\w$]*)/g)) add("fn", m[1]);
-    for (const m of text.matchAll(/\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=/g)) add("v", m[1]);
-    for (const m of text.matchAll(/localStorage\.setItem\(\s*["'`]([^"'`]+)/g)) add("ls", m[1]);
-    return out;
-  }
-  const hasWord = (text, w) => new RegExp("(^|[^\\w$-])" + w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(?![\\w$-])").test(text);
-  const usesId = (text, id) => { const e = id.replace(/[-]/g, "\\-"); return new RegExp("getElementById\\(\\s*[\"'`]" + e + "[\"'`]|[\"'`(\\s,]#" + e + "(?![\\w-])|\\bfor=[\"']?" + e + "\\b").test(text); };
-  function addedText(id, fromHead, intoHead) {
-    const lca = mergeBase(id, fromHead, intoHead);
-    const a = String(lca ? commitHtml(id, lca) : "").split("\n"), b = commitHtml(id, fromHead).split("\n");
-    const kept = new Set(matchLines(a, b).map(p => p[1]));
-    return b.filter((_, i) => !kept.has(i)).join("\n");
-  }
-  function relate(works, baseText, hidden) {
-    const relations = [];
-    for (const a of works) {
-      const prov = provided(a.added);
-      for (const b of works) {
-        if (a === b) continue;
-        for (const [sym, k] of prov) {
-          if (hasWord(baseText, sym) || provided(b.added).has(sym)) continue;
-          if (k === "id" ? !usesId(b.added, sym) : !hasWord(b.added, sym)) continue;
-          const key = a.branch + ">" + b.branch;
-          if (hidden.has(key)) continue;
-          relations.push({ key, provider: a.branch, user: b.branch, symbol: sym, kind: k, reason: "“" + b.title + "”, “" + a.title + "” çalışmasının eklediği " + sym + " " + SYM_KIND[k] + " kullanıyor." });
-          break;
-        }
-      }
-    }
-    return relations;
-  }
   async function remoteRelations(ctx, app, into) {
     const remote = binding(app, ctx); need(remote && remote.repo === ctx.url.searchParams.get("repo"), 409, "Bağlı depo değişti. Paneli yenileyin.");
     const base = "/repos/" + remote.repo, user = ctx.user;
@@ -620,41 +861,17 @@ export function registerVersions({ db, route, ownApp, need, ghApi, slugify, conf
     if (source(ctx) === "github") return remoteRelations(ctx, app, into);
     localInit(app);
     const ih = localHead(app.id, into); need(ih, 404, "Dal bulunamadı.");
-    const intoSet = ancestors(app.id, ih), baseText = commitHtml(app.id, ih);
     const hidden = new Set(String(ctx.url.searchParams.get("hide") || "").split(",").filter(Boolean));
-    const works = sql(`SELECT b.name, b.head, c.created FROM project_branches b JOIN project_commits c ON c.app_id=b.app_id AND c.sha=b.head WHERE b.app_id=? AND b.name<>? ORDER BY c.created DESC LIMIT 12`).all(app.id, into)
-      .filter(w => !intoSet.has(w.head))
-      .map(w => {
-        const first = sql("SELECT message, status FROM job_commits WHERE app_id=? AND (branch=? OR review_branch=?) ORDER BY created ASC LIMIT 1").get(app.id, w.name, w.name);
-        const last = sql("SELECT status FROM job_commits WHERE app_id=? AND (branch=? OR review_branch=?) ORDER BY created DESC LIMIT 1").get(app.id, w.name, w.name);
-        const msg = sql("SELECT message FROM project_commits WHERE app_id=? AND sha=?").get(app.id, w.head)?.message || w.name;
-        const added = addedText(app.id, w.head, ih);
-        return { branch: w.name, head: w.head, title: (first?.message || msg).slice(0, 90), status: last?.status || null, review: /-inceleme-[0-9a-f]{6}$/.test(w.name), added };
-      });
-    const relations = [], conflicts = [];
-    for (const a of works) {
-      const prov = provided(a.added);
-      for (const b of works) {
-        if (a === b) continue;
-        for (const [sym, k] of prov) {
-          if (hasWord(baseText, sym) || provided(b.added).has(sym)) continue;
-          if (k === "id" ? !usesId(b.added, sym) : !hasWord(b.added, sym)) continue;
-          const key = a.branch + ">" + b.branch;
-          if (hidden.has(key)) continue;
-          relations.push({ key, provider: a.branch, user: b.branch, symbol: sym, kind: k, reason: "“" + b.title + "”, “" + a.title + "” çalışmasının eklediği " + sym + " " + SYM_KIND[k] + " kullanıyor." });
-          break;
-        }
-      }
-    }
-    for (let i = 0; i < works.length; i++) for (let j = i + 1; j < works.length; j++) {
-      const a = works[i], b = works[j];
-      const la = mergeBase(app.id, a.head, ih), first = la === ih ? commitHtml(app.id, a.head) : merge3(la ? commitHtml(app.id, la) : "", baseText, commitHtml(app.id, a.head));
-      const ah = typeof first === "string" ? first : first.html;
-      const lb = mergeBase(app.id, b.head, ih);
-      const r = merge3(lb ? commitHtml(app.id, lb) : "", ah, commitHtml(app.id, b.head));
-      if (r.conflicts.length) conflicts.push({ a: a.branch, b: b.branch, count: r.conflicts.length, reason: "“" + a.title + "” ve “" + b.title + "” aynı yeri farklı biçimde değiştiriyor." });
-    }
-    return { into, intoHead: ih, works: works.map(({ added, ...w }) => w), relations, conflicts };
+    const rel = analyzeLocalBranchRelations(db, app.id, { into, hidden });
+    return {
+      into: rel.into,
+      intoHead: rel.intoHead,
+      works: rel.works,
+      relations: rel.relations,
+      conflicts: rel.conflicts,
+      stacked: rel.stacked,
+      mergeOrder: rel.mergeOrder
+    };
   });
 
   // v5.89 — GitHub: birlikte doğrulanan çalışmalardan tek “birlikte” dalı ve PR (ana dal değişmez, birleştirme PR'dan)
@@ -705,8 +922,18 @@ export function registerVersions({ db, route, ownApp, need, ghApi, slugify, conf
       need(!body.head || body.head === fh, 409, changed);
       // v5.86 — inceleme sonrası hedef dal ilerlediyse eski önizleme/test geçersizdir
       need(!body.intoHead || body.intoHead === ih, 409, "“" + into + "” dalı sen incelerken ilerledi. Birleşimi yeniden önizle ve kontrol et.");
-      need(!ancestors(app.id, ih).has(fh), 409, "Bu dal zaten birleştirilmiş.");
+      const syncingDefault = (from === "main" || from === "master") && into !== "main" && into !== "master";
+      need(!ancestors(app.id, ih).has(fh), 409, syncingDefault ? "Bu dal zaten ana dalla güncel." : "Bu dal zaten birleştirilmiş.");
       const html = mergedHtml(app.id, fh, ih);
+      if (syncingDefault) {
+        // Tek ebeveynli geçmişte dalı ana dalın ucuna taşır: main dokunulmaz, behind 0 olur.
+        const next = ancestors(app.id, fh).has(ih)
+          ? fh
+          : insertCommit(app.id, fh, "Güncelle: " + into + " ← " + from, html);
+        sql("UPDATE project_branches SET head=? WHERE app_id=? AND name=?").run(next, app.id, into);
+        sql("UPDATE project_pulls SET head_sha=?, updated=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE app_id=? AND head=? AND base=? AND state='open'").run(next, app.id, into, from);
+        return { head: next, into, from, synced: true };
+      }
       const next = insertCommit(app.id, ih, "Birleştir: " + from + " → " + into, html);
       sql("UPDATE project_branches SET head=? WHERE app_id=? AND name=?").run(next, app.id, into);
       // Birleştirilen dalın başı da birleştirme commit'ini gösterir: dal "birleştirildi" olarak görünür, üzerinde devam edilebilir
@@ -822,7 +1049,7 @@ export function registerVersions({ db, route, ownApp, need, ghApi, slugify, conf
   }
   // Sunucu yeniden başladıysa: sonucu üretilmiş ama kaydı bitmemiş işler sürdürülür; yarıda kalan üretimler düşürülür
   sql("UPDATE job_commits SET status='dropped', error='Sunucu yeniden başladı; iş tamamlanamadı.', updated=? WHERE status='running'").run(Date.now());
-  setTimeout(() => { for (const r of sql("SELECT job_id FROM job_commits WHERE status='saving'").all()) saveJob(r.job_id).catch(() => {}); }, 1500).unref?.();
+  setTimeout(() => { try { for (const r of sql("SELECT job_id FROM job_commits WHERE status='saving'").all()) saveJob(r.job_id).catch(() => {}); } catch { } }, 1500).unref?.();
 
   route("GET", root + "/jobs", ctx => {
     const app = project(ctx); const br = ctx.url.searchParams.get("branch");

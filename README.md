@@ -14,11 +14,11 @@ Bu bölüm ve [OpenAI geçiş sözleşmesi](docs/OPENAI-GECISI.md) güncel 9.0 d
 
 # Gitmapsite — Uygulama Dünyası
 
-## Mobil Asistan UX/UI, Canlı SpringBoard Önizleme ve Sınırları Zorlayan Örnekler (v9.11.0)
+## Mobil Asistan UX/UI, Canlı SpringBoard Önizleme ve Sınırları Zorlayan Örnekler (v9.14.0)
 
 ### Nerede
 
-`server/personal-agent-mobile-app.mjs`, `server/a2ui-catalog.mjs`, `server/dot-factory.mjs`, `spectrum/agent-os/springboard.css`, `spectrum/agent-os/springboard.js`, `spectrum/agent-phone-studio.js`, `spectrum/agent-phone-studio.css`, `spectrum/dot-factory.js`, `spectrum/dot-factory.css`, `spectrum/agent-mobile-3d.css`, `spectrum/agent-cloud-mobile.css` ve `server/agent-mobile-ux-frontier.test.mjs`.
+`server/personal-agent-mobile-app.mjs`, `server/a2ui-catalog.mjs`, `server/dot-factory.mjs`, `spectrum/assistant-chat.css`, `spectrum/agent-os/springboard.css`, `spectrum/agent-os/springboard.js`, `spectrum/agent-phone-studio.js`, `spectrum/agent-phone-studio.css`, `spectrum/dot-factory.js`, `spectrum/dot-factory.css`, `spectrum/agent-mobile-3d.css`, `spectrum/agent-cloud-mobile.css` ve `server/agent-mobile-ux-frontier.test.mjs`.
 
 ### Ne yapar
 
@@ -28,8 +28,24 @@ Bu bölüm ve [OpenAI geçiş sözleşmesi](docs/OPENAI-GECISI.md) güncel 9.0 d
 
 ### Testler
 
-- `node --no-warnings --test server/a2ui-catalog.test.mjs server/agent-mobile-ux-frontier.test.mjs server/dot-factory*.test.mjs server/personal-agent-mobile-app.test.mjs server/agent-os*.test.mjs server/antigravity-chrome.test.mjs tools/release-check.test.mjs`
+- `node --no-warnings --test server/*.test.mjs tools/release-check.test.mjs`
 - `node tools/rules-check.mjs origin/develop HEAD`
+
+## Uygulama Ajanı ve Çoklu Uygulama Komutası (v9.13.0)
+
+### Nerede
+
+`server/fleet-bridge.mjs` (`APP_AGENT_PRESETS`, `buildAppConnectorGuide`, `GET/POST /api/admin/fleet/presets*`, keşif destekli `POST /api/admin/fleet/agents/:id/bridge/test` ve genelleştirilmiş `appAgentScan` yönlendirmesi), `spectrum/admin-command-studio.js` (EczaB2B · Oti ve Order OS Flow CRM · Oti CRM tek tık ön ayarları, özel Uygulama Ajanı ekleme formu ve V2 çalışma ortamı/protokol/yetenek rozetleri), [Uygulama Ajanı Standardı](docs/UYGULAMA_AJANI.md) ve `index.html` (`VERSION="9.13.0"`).
+
+### Ne yapar
+
+Gitmapp'in Kod Ajanı ve Ajan Filosu yapısını üçüncü ayak olan **Uygulama Ajanı** standardıyla tamamlar. EczaB2B · Oti yanında `crm.eczabirlik.com` (**Order OS Flow CRM · Oti CRM**, Supabase Edge köprüsü) ve özel HTTPS V2 uygulamaları aynı komuta merkezinden kurulup yönetilir. `ping` yanıtlarından `protocol`, `runtime` ve `caps` bilgileri otomatik öğrenilir; hızlı güvenli tarama (`scan`) ve giden kuyruk akışı tüm Uygulama Ajanları için `merkez.komut` ve `izle.sinyal` hub izin kapılarına bağlı çalışır.
+
+### Testler
+
+- `node --test server/fleet-bridge.test.mjs server/oti-connector-guide.test.mjs server/fleet.test.mjs server/fleet-perms.test.mjs`
+- `node --test server/*.test.mjs`
+- `node tools/rules-check.mjs origin/main HEAD`
 
 ## Saha Satış Sektör Katmanları, Oto Yedek Parça AI, Keşfet / Görsel / URL Stil Klonlama ve Premium Vitrinler (v9.9.0)
 
@@ -1395,3 +1411,16 @@ Konuşma veya sesle sorun anlatıldığında kişisel ajan alanı otomatik tanı
   - **Yayınlama, Alan Adı, Hosting & VPS ve Supabase Merkezi (`PublishCenter`):** Tek pencerede 5 sekme (`Yayınla`, `Alan Adları`, `Hosting & VPS`, `Supabase`, `Asistan`) sunar. `server/publish-hosting.mjs`; sızdırılmış gizli anahtar ve `service_role` JWT taraması (`scanPublishSecurity`), SEO meta/sosyal paylaşım kaydı, `app.gitmapp.com/<slug>` yanında doğrulanmış özel alan adlarını doğrudan VPS kök dizininden sunma (`resolveDomainApp` + `deploy/bin/gitmapp-domain-ssl`), canlı DNS doğrulaması, Hostinger DNS Zone'a açık kullanıcı onayıyla (`confirm: true`) A/CNAME/TXT kaydı yazma, Hostinger alan adı uygunluk arama, Hostinger VPS SSE canlı yayın ve GitHub Pages yayını ile Supabase OAuth PKCE veya el ile anon/publishable anahtar bağlayıp `window.GM_SUPABASE` enjeksiyonunu güvenle yönetir (`service_role` her zaman reddedilir).
 - **Testler.** `node --no-warnings --test server/version-control.test.mjs server/hosting-workspace.test.mjs server/publish-hosting.test.mjs server/hostinger-deploy.test.mjs server/dot-supabase.test.mjs server/branch-pr-workflow.test.mjs`, `node --no-warnings --test server/*.test.mjs`, `node --test tools/release-check.test.mjs` ve `node tools/rules-check.mjs origin/develop HEAD`.
 
+### Kişisel & İş Asistanı Ekosistemi, 148+ Hazır Araç, Tablo/Kanban/Sınır Kuralları & Keşfet Uyarlama · 9.12.0
+
+- **Nerede?**
+  - **148+ Hazır Araç Kataloğu & Sınır Kural Motoru:** `server/agent-tools-catalog.mjs`, `server/agent-tools-catalog.test.mjs`, `GET /api/tools-catalog`, `GET /api/tools-catalog/:id`.
+  - **Asistan Keşfet Vitrini, Otomatik Değerlendirme & Bağlı Stüdyo Uygulamaları:** `server/assistant-showcase.mjs`, `server/assistant-showcase.test.mjs`, `spectrum/assistant-ecosystem.js`, `spectrum/assistant-ecosystem.css`, `spectrum/dot-factory.js`, `spectrum/seven-catalog.js`.
+  - **Apple SpringBoard Tablo / Kanban / Kural & Bağlı Proje Çalışma Zamanı:** `server/personal-agent-mobile-app.mjs`, `spectrum/agent-os/springboard.js`, `spectrum/agent-os/springboard.css`.
+  - **Agent OS & Konuşma Araçları:** `server/dot-factory.mjs`, `server/agent-os-tools.mjs` (`install_tool`, `add_rule`, `list_linked_apps`), `server/server.mjs`, `index.html`.
+- **Ne yapar?**
+  - **10 Kategoride 148+ Hazır Araç:** Sağlık (`saglik`), spor (`spor`), iş ERP / kritik stok eşiği / ürün atama (`is`), CRM (`crm`), görev & iş takibi (`gorev`), not & bilgi (`not`), iletişim (`iletisim`), kişisel finans (`finans`), eğitim/ev (`egitim`) ve oyun tasarımı (`oyun`) için hazır araçlar tek tıkla mevcut ya da yeni asistana kurulabilir (`install-tool` / `from-tool`) veya Gitmapp Stüdyo'da web/oyun uygulamasına dönüştürülebilir (`studioPrompt`).
+  - **Tablo, Kanban Pano & Sınır Kuralları:** Modüller `cards`, `table` (`@container` uyumlu yapışkan başlıklı tablo) veya `board` (3 kolonlu Kanban) görünümüyle çalışır; stok eşiği (`lte`), bütçe limiti (`gte`), atama eksikliği (`empty`) veya gecikme (`overdue`) kuralları belirlenip ihlal uyarıları anında gösterilir.
+  - **Bağlı Stüdyo Projeleri & Hesap Entegrasyonları:** Kullanıcı kendi Stüdyo web/ERP/oyun projelerini (`dot_agent_linked_apps`) sıkı sahip kontrolüyle asistanın Apple SpringBoard ekranına bağlayabilir ve sandbox `<iframe>` içinde çalıştırabilir; Google Workspace, GitHub, Mail, Canva ve Hostinger bağlantıları belirteç sızdırmadan durum rozeti olarak izlenir.
+  - **Otomatik Değerlendirme, Keşfet Yerleşimi & Tek Tıkla Uyarlama:** `evaluateAssistantBlueprint` asistanları 4 boyutta (0–100) puanlayıp güvenlik ve `anonymizeSkillPattern` gizlilik temizliğinden geçirir; `featured` (>=82) veya `discover` (>=60) konumuna yerleştirir. Diğer kullanıcılar beğendikleri asistanları tek tıkla sıfır özel kayıt sızıntısıyla kendi hesabına uyarlayabilir (`POST /api/assistant-showcase/:id/adapt`). Yönetici moderasyonu (`PATCH /api/admin/assistant-showcase/:id`) 401/403/200 korumalıdır.
+- **Testler.** `node --test server/agent-tools-catalog.test.mjs server/assistant-showcase.test.mjs server/agent-os-tools.test.mjs server/dot-factory.test.mjs server/personal-agent-mobile-app.test.mjs`, tüm sunucu testleri (`node --test server/*.test.mjs`) ve `node tools/rules-check.mjs origin/main HEAD`.

@@ -646,8 +646,30 @@ function Store(props){
   ${tdemo&&html`<${TplDemo} t=${tdemo} close=${()=>setTdemo(null)} onUse=${t=>{setTdemo(null);onTpl(t)}}/>`}
   </div>`;
 
+ const Eco = window.__gmAssistantEcosystem;
+
  return html`<div class="explore gallery-page">
   <${SevenGallery} account=${props.account} open=${props.onOpenExample} toast=${props.toast} go=${go}/>
+  ${Eco && html`<section class="sv-assistant-eco" aria-label="Asistan Vitrini ve Hazır Araçlar">
+   <${Eco.AssistantShowcaseGallery}
+    variant="discover"
+    auth=${props.auth}
+    openAuth=${props.openAuth}
+    onAdapted=${ag=>go(ag?.id?"dot-fabrika?sekme=telefon&agent="+encodeURIComponent(ag.id):"dot-fabrika")}
+   />
+   <details class="sv-more" style=${{marginTop:14}}>
+    <summary>148+ Hazır Araç & Uygulama Kataloğu (Sağlık, Spor, ERP, CRM, Oyun)</summary>
+    <div style=${{marginTop:12}}>
+     <${Eco.ToolsCatalogExplorer}
+      variant="discover"
+      auth=${props.auth}
+      openAuth=${props.openAuth}
+      startTemplate=${startTemplate}
+      onInstalled=${(_m,aid)=>go(aid?"dot-fabrika?sekme=telefon&agent="+encodeURIComponent(aid):"dot-fabrika")}
+     />
+    </div>
+   </details>
+  </section>`}
   <details class="sv-more" open=${!!(q||cat||full)}><summary>Mağaza, oyunlar ve diğer koleksiyonlar</summary>${filtersBar}
   <${AppUiUxDiscoveryHub}
    variant="store"
@@ -2487,3 +2509,87 @@ function OpeningField({target}){
  },[target]);
  return html`<canvas class="opening-field" ref=${ref} aria-hidden="true"></canvas>`;
 }
+const STUDIO_INSPIRATION_CARDS={
+ site:[
+  {id:"ins-site-mimari",kind:"site",title:"Mimari Stüdyo Vitrini",sub:"Editoryal portföy & proje sergisi",badge:"Web Sitesi",sector:"Mimarlık",pr:"#0f172a",img:"templates/previews/mimari-dark-0.webp",feat:["Tam ekran tipografi","Proje galerisi","Hızlı keşif formu"],prompt:"Ultra şık bir mimarlık ve iç mekân tasarım stüdyosu web sitesi kur. Geniş editoryal tipografi, seçili projeler için etkileşimli galeri, süreç aşamaları, stüdyo ekibi ve randevu talep formu olsun."},
+  {id:"ins-site-kavurma",kind:"site",title:"Artizan Kahve Kavurma",sub:"Nitelikli kahve vitrini & abonelik",badge:"Marka & Mağaza",sector:"Gastronomi",pr:"#78350f",img:"templates/previews/kavurma-dark-0.webp",feat:["Çekirdek rehberi","Tat profili","Abonelik kartları"],prompt:"Nitelikli kahve kavurma markası için sıcak, modern ve mobil uyumlu bir web sitesi tasarla. Köken haritası, tat notaları, demleme rehberi, haftalık abonelik paketleri ve sepet önizlemesi bulunsun."},
+  {id:"ins-site-foto",kind:"site",title:"Fotoğraf & Sanat Galerisi",sub:"Yüksek kontrastlı görsel stüdyo",badge:"Portföy",sector:"Fotoğrafçılık",pr:"#1e293b",img:"templates/previews/fotostudyo-dark-0.webp",feat:["Lightbox galeri","Çekim paketleri","Stüdyo takvimi"],prompt:"Ticari ve editoryal fotoğraf stüdyosu için çarpıcı bir portföy web sitesi yap. Kategorili galeri filtreleri, büyütülebilir lightbox görünümü, çekim paketleri ve canlı rezervasyon talebi yer alsın."},
+  {id:"ins-site-restoran",kind:"site",title:"Şef Restoranı & Rezervasyon",sub:"Atmosferik menü ve masa ayırtma",badge:"Gastronomi",sector:"Restoran",pr:"#9a3412",img:"templates/previews/restoran-dark-0.webp",feat:["Tadım menüsü","Anında rezervasyon","Şef seçkisi"],prompt:"Çağdaş Akdeniz mutfağı sunan şef restoranı için zarif bir web sitesi oluştur. Mevsimlik tadım menüsü, diyet filtreleri, galeri, saat/kişi seçebilen anında masa rezervasyon modülü ve konum haritası olsun."},
+  {id:"ins-site-emlak",kind:"site",title:"Seçkin Gayrimenkul Koleksiyonu",sub:"Akıllı filtreli lüks konut vitrini",badge:"Emlak",sector:"Gayrimenkul",pr:"#0369a1",img:"templates/previews/emlak-dark-0.webp",feat:["Bölge filtreleri","Fiyat & oda seçimi","Danışman randevusu"],prompt:"Seçkin konut ve ticari gayrimenkul portföyü için modern bir web sitesi kur. Semt/fiyat/oda filtreleme, ilan detay çekmecesi, harita görünümü, kira getirisi hesaplayıcı ve danışman iletişim formu eklensin."},
+  {id:"ins-site-saas",kind:"site",title:"Yeni Nesil Ürün Lansmanı",sub:"Yüksek dönüşümlü SaaS açılış sayfası",badge:"Lansman",sector:"Teknoloji",pr:"#2563eb",img:"catalog/curated/astrowind-dark-0.webp",feat:["Etkileşimli hero","Fiyatlandırma matrisi","Canlı SSS"],prompt:"Yapay zekâ destekli bir B2B yazılım ürünü için dönüşüm odaklı modern açılış sayfası tasarla. Canlı etkileşimli özellik sekmeleri, müşteri kanıtları, aylık/yıllık fiyatlandırma karşılaştırması ve demo talep akışı içersin."}
+ ],
+ app:[
+  {id:"ins-app-crm",kind:"app",title:"Satış & CRM Kokpiti",sub:"Pipeline, müşteri kartları & görevler",badge:"İş Uygulaması",sector:"CRM",pr:"#2563eb",img:"templates/previews/crm-dark-0.webp",feat:["Kanban fırsat panosu","Gelir tahmini","Aktivite akışı"],prompt:"Satış ekipleri için sürükle-bırak fırsat panosu, müşteri profil kartları, aylık hedef grafikleri, hızlı arama ve görev hatırlatmaları içeren modern bir CRM web uygulaması geliştir."},
+  {id:"ins-app-tempo",kind:"app",title:"Tempo · Koşu & Sağlık Takibi",sub:"Günlük tempo, nabız ve seri halkaları",badge:"Sağlık & Spor",sector:"Fitness",pr:"#059669",img:"catalog/mobile-concepts/images/tempo-preview.webp",feat:["Günlük aktivite halkaları","Antrenman sayacı","Haftalık trend"],prompt:"Günlük adım, koşu temposu, yakılan kalori ve seri hedeflerini zarif cam kartlarda takip eden, kronometre ve haftalık performans grafikli şık bir spor ve sağlık uygulaması oluştur."},
+  {id:"ins-app-volt",kind:"app",title:"Volt · Akıllı Enerji & Bütçe",sub:"Anlık tüketim ve abonelik yönetimi",badge:"Finans",sector:"Fintech",pr:"#0ea5e9",img:"catalog/mobile-concepts/images/volt-preview.webp",feat:["Kart & bakiye özeti","Kategori dağılımı","Hızlı transfer"],prompt:"Kişisel harcamaları, abonelikleri ve tasarruf hedeflerini gerçek zamanlı kategorize eden, grafikli, bütçe uyarılı ve hızlı gider eklemeli modern bir finans yönetim uygulaması tasarla."},
+  {id:"ins-app-kor",kind:"app",title:"Kor · Odak & Alışkanlık Stüdyosu",sub:"Pomodoro, derin odak ve günlük plan",badge:"Üretkenlik",sector:"Üretkenlik",pr:"#7c3aed",img:"catalog/mobile-concepts/images/kor-preview.webp",feat:["Odak zamanlayıcı","Alışkanlık zinciri","Günlük check-in"],prompt:"Derin odak seansları, Pomodoro sayacı, günlük alışkanlık zinciri ve öncelik matrisi barındıran, dikkat dağıtmayan modern bir kişisel üretkenlik uygulaması yap."},
+  {id:"ins-app-kiyi",kind:"app",title:"Kıyı · Seyahat & Rota Defteri",sub:"Gün gün gezi planı, bütçe ve valiz",badge:"Seyahat",sector:"Gezi & Yaşam",pr:"#0d9488",img:"catalog/mobile-concepts/images/kiyi-preview.webp",feat:["Günlük rota akışı","Paylaşılan bütçe","Check-list"],prompt:"Seyahat rotalarını günlere göre planlayan, uçuş/konaklama kartları, bütçe bölüştürücü ve akıllı valiz hazırlama listesi sunan ferah ve kullanışlı bir gezi planlama uygulaması kur."},
+  {id:"ins-app-muhasebe",kind:"app",title:"Ön Muhasebe & Fatura Merkezi",sub:"Tahsilat, nakit akışı ve cari takibi",badge:"Operasyon",sector:"Muhasebe",pr:"#1d4ed8",img:"templates/previews/muhasebe-dark-0.webp",feat:["Gelir-gider defteri","Fatura durumu","Nakit akışı"],prompt:"KOBİ'ler için gelir-gider kayıtları, bekleyen faturalar, KDV özeti, cari hesap bakiyeleri ve filtrelenebilir işlem tablosu içeren kapsamlı bir ön muhasebe uygulaması geliştir."}
+ ],
+ game:[
+  {id:"ins-game-neon-drift",kind:"game",title:"Neon Drift · Siber Yarış",sub:"Refleks odaklı yüksek hızlı arcade",badge:"Arcade Yarış",sector:"Oyun",pr:"#06b6d4",img:"catalog/inspiration/game-neon-drift.png",feat:["3 şeritli hız parkuru","Combo çarpanı","Klavye & dokunmatik"],prompt:"Synthwave estetiğinde akıcı bir 2D/canvas Neon Drift arcade yarış oyunu geliştir. Engellerden kaçma, hız boost'ları, artan dalga hızı, combo skoru, ses efektleri (WebAudio), rekor kaydı ve hem klavye hem mobil dokunmatik kontroller olsun."},
+  {id:"ins-game-crystal-puzzle",kind:"game",title:"Kristal Eşleştirme Atölyesi",sub:"Zincir reaksiyonlu zekâ bulmacası",badge:"Bulmaca",sector:"Oyun",pr:"#6366f1",img:"catalog/inspiration/game-crystal-puzzle.png",feat:["Combo & güçlendirici","Seviye hedefleri","Tatmin edici efektler"],prompt:"Parlak kristallerle oynanan 8x8 ızgaralı sürükle/dokun eşleştirme (Match-3) bulmaca oyunu kur. Zincirleme combo efektleri, özel bomba taşları, kısıtlı hamle hedefleri, aşamalı bölümler ve canlı skor/rekor panosu bulunsun."},
+  {id:"ins-game-arena-trivia",kind:"game",title:"Arena Bilgi Düellosu",sub:"Süreli turnuva, jokerler ve seri bonusu",badge:"Bilgi Yarışması",sector:"Oyun",pr:"#f59e0b",img:"catalog/inspiration/game-arena-trivia.png",feat:["Kategori seçimi","Seri çarpanı","Joker hakları"],prompt:"Bilim, tarih, teknoloji ve kültür kategorilerinde 15 saniyelik gerilim sayacına sahip dinamik bir Arena Bilgi Yarışması oyunu tasarla. 50/50 ve ekstra süre jokerleri, seri çarpanı, bot rakip düellosu ve ayrıntılı sonuç karnesi olsun."},
+  {id:"ins-game-sky-defense",kind:"game",title:"Gökyüzü Kulesi Savunması",sub:"Stratejik kule yerleştirme ve dalgalar",badge:"Strateji",sector:"Oyun",pr:"#10b981",img:"catalog/inspiration/game-sky-defense.png",feat:["3 farklı kule tipi","Yükseltme & dalga","Canlı menzil önizleme"],prompt:"Izgara yolları üzerinde gelen düşman dalgalarını durduran stratejik bir Gökyüzü Kulesi Savunma (Tower Defense) oyunu oluştur. Okçu, Büyü ve Topçu kuleleri, altın ekonomisi, kule yükseltme, hızlandırma (1x/2x) ve menzil önizlemesi içersin."},
+  {id:"ins-game-platform",kind:"game",title:"Yıldız Kaşifi · Platform",sub:"Çift zıplama, tuzaklar ve bölüm sonu",badge:"Platform",sector:"Oyun",pr:"#8b5cf6",img:"catalog/oyun.webp",feat:["Fizik motoru","Toplanabilir kristaller","Mobil & klavye"],prompt:"Yüksek kare hızlı canvas fizik motorlu bir 2D Platform macerası geliştir. Çift zıplama, hareketli platformlar, toplanabilir yıldızlar, çoklu bölümler, can sistemi ve hem yön tuşları hem ekranda dokunmatik kumandalar yer alsın."},
+  {id:"ins-game-space",kind:"game",title:"Galaksi Nişancısı",sub:"Uzay dalgaları, güç kalkanı ve boss",badge:"Aksiyon",sector:"Oyun",pr:"#ec4899",img:"catalog/oyun-2.webp",feat:["Silah yükseltme","Boss dövüşleri","Skor tablosu"],prompt:"Klasik arcade ruhunda modern bir Galaksi Uzay Nişancısı (Space Shooter) oyunu oluştur. Lazer seviyeleri, kalkan/mıknatıs güçlendirmeleri, parçacık patlamaları, bölüm sonu boss savaşları ve WebAudio ses efektleri içersin."}
+ ]
+};
+function InspirationCarousel({kind="app",onPick,compact=false,heading}){
+ const items=STUDIO_INSPIRATION_CARDS[kind]||STUDIO_INSPIRATION_CARDS.app;
+ const kindTitle={site:"Web Sitesi",app:"Uygulama",game:"Oyun"}[kind]||"Proje";
+ const label=heading||(kindTitle+" için ilham galerisi");
+ const trackRef=useRef(null);
+ const [scrollBounds,setScrollBounds]=useState({start:true,end:false});
+ const [statusText,setStatusText]=useState("");
+ const syncBounds=()=>{
+  const el=trackRef.current;
+  if(!el){setScrollBounds({start:true,end:true});return}
+  const start=el.scrollLeft<=4;
+  const end=el.scrollLeft+el.clientWidth>=el.scrollWidth-4;
+  setScrollBounds({start,end});
+ };
+ useEffect(()=>{
+  const el=trackRef.current;
+  if(el)el.scrollLeft=0;
+  setStatusText("");
+  const raf=requestAnimationFrame(syncBounds);
+  let ro=null;
+  if(el&&typeof ResizeObserver==="function"){ro=new ResizeObserver(syncBounds);ro.observe(el)}
+  return()=>{cancelAnimationFrame(raf);ro?.disconnect()};
+ },[kind,compact]);
+ const stepTrack=dir=>{
+  const el=trackRef.current;
+  if(!el)return;
+  const step=Math.max(200,Math.round(el.clientWidth*0.72));
+  el.scrollBy({left:dir*step,behavior:"smooth"});
+  setStatusText(dir>0?"Sonraki ilham kartları gösteriliyor":"Önceki ilham kartları gösteriliyor");
+  setTimeout(syncBounds,320);
+ };
+ return html`<section class=${"gm-inspire-carousel"+(compact?" is-compact":"")} role="region" aria-roledescription="carousel" aria-label=${label}>
+  <div class="gm-inspire-head">
+   <span class="gm-inspire-heading">${label}</span>
+   <div class="gm-inspire-controls">
+    <button type="button" class="gm-inspire-nav" aria-label="Önceki ilhamlar" disabled=${scrollBounds.start} onClick=${()=>stepTrack(-1)}><${Icon} n="chevLeft" s=${15}/></button>
+    <button type="button" class="gm-inspire-nav" aria-label="Sonraki ilhamlar" disabled=${scrollBounds.end} onClick=${()=>stepTrack(1)}><${Icon} n="chevRight" s=${15}/></button>
+   </div>
+  </div>
+  <div class="gm-inspire-wrap" data-scroll-start=${scrollBounds.start?"true":"false"} data-scroll-end=${scrollBounds.end?"true":"false"}>
+   <div ref=${trackRef} class="gm-inspire-track" onScroll=${syncBounds}>
+    ${items.map((card,idx)=>html`<button type="button" key=${card.id} class="gm-inspire-card" role="group" aria-roledescription="slide"
+     aria-label=${`${idx+1} / ${items.length}: ${card.title} — ${card.sub}`} onClick=${()=>onPick?.(card)}>
+     <span class="gm-inspire-media">
+      <img src=${card.img} alt=${card.title} decoding="async"/>
+      <span class="gm-inspire-badge">${card.badge}</span>
+     </span>
+     <span class="gm-inspire-meta">
+      <strong>${card.title}</strong>
+      <small>${card.sub}</small>
+     </span>
+    </button>`)}
+   </div>
+  </div>
+  <span class="sr-only" role="status" aria-live="polite">${statusText}</span>
+ </section>`;
+}
+window.GitmappInspiration={STUDIO_INSPIRATION_CARDS,InspirationCarousel};

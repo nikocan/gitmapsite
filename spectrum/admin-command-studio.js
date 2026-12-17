@@ -93,11 +93,16 @@ window.GitmappAdminCommandStudio = function ({ React, html, Icon, api, copyText,
     const [draft, setDraft] = useState("");
     const [busy, setBusy] = useState("");
     const [addOpen, setAddOpen] = useState(false);
+    const [addMode, setAddMode] = useState("app");
     const [newName, setNewName] = useState("");
-    const [newEnv, setNewEnv] = useState("musteri");
+    const [newAssistant, setNewAssistant] = useState("Uygulama Ajanı");
+    const [newRuntime, setNewRuntime] = useState("supabase-edge");
+    const [newSiteUrl, setNewSiteUrl] = useState("");
+    const [newBridgeUrl, setNewBridgeUrl] = useState("");
+    const [newEnv, setNewEnv] = useState("canli");
     const [presetSecret, setPresetSecret] = useState(null);
     const [rotatedToken, setRotatedToken] = useState(null);
-    const [bridgeForm, setBridgeForm] = useState({ assistantName: "", siteUrl: "", bridgeUrl: "", bridgeSecret: "", bridgeMode: "hybrid" });
+    const [bridgeForm, setBridgeForm] = useState({ assistantName: "", siteUrl: "", bridgeUrl: "", bridgeSecret: "", bridgeMode: "hybrid", bridgeRuntime: "" });
     const [orderTitle, setOrderTitle] = useState("");
     const [orderCmd, setOrderCmd] = useState("");
     const [previewLive, setPreviewLive] = useState(false);
@@ -105,7 +110,8 @@ window.GitmappAdminCommandStudio = function ({ React, html, Icon, api, copyText,
     const logRef = useRef(null);
 
     const agents = overview?.fleetAgents || [];
-    const eczaAgent = agents.find(a => /eczab2b/i.test(a.name || "") || /oti/i.test(a.assistantName || ""));
+    const eczaAgent = agents.find(a => /eczab2b/i.test(a.name || "") || /^oti$/i.test(String(a.assistantName || "").trim()));
+    const crmAgent = agents.find(a => /order\s*os\s*flow/i.test(a.name || "") || /^oti\s+crm$/i.test(String(a.assistantName || "").trim()) || /crm\.eczabirlik\.com/i.test(a.siteUrl || ""));
     const selectedAgent = selectedAgentId ? (agents.find(a => a.id === selectedAgentId) || conv?.agent || null) : null;
 
     const selectServer = useCallback((nextId, nextName = "") => {
@@ -151,7 +157,8 @@ window.GitmappAdminCommandStudio = function ({ React, html, Icon, api, copyText,
             siteUrl: j.agent.siteUrl || "",
             bridgeUrl: j.agent.bridgeUrl || "",
             bridgeSecret: "",
-            bridgeMode: j.agent.bridgeMode || "hybrid"
+            bridgeMode: j.agent.bridgeMode || "hybrid",
+            bridgeRuntime: j.agent.bridgeRuntime || ""
           });
         }
         if (j?.latestOutput && !window.__gmLastAdminOutput) {
@@ -219,24 +226,24 @@ window.GitmappAdminCommandStudio = function ({ React, html, Icon, api, copyText,
       };
     }, [selectedAgentId, loadOverview, loadConversation]);
 
-    const setupEczaOti = async () => {
-      setBusy("ecza");
+    const setupPreset = async (presetKey, fallbackLabel = "Uygulama Ajanı") => {
+      setBusy("preset-" + presetKey);
       try {
-        const res = await api("POST", "/api/admin/fleet/presets/eczab2b", {});
+        const res = await api("POST", "/api/admin/fleet/presets/" + encodeURIComponent(presetKey), {});
         await loadOverview();
         if (res?.agent?.id) {
-          selectServer(res.agent.id, res.agent.name + " · " + (res.agent.assistantName || "Oti"));
+          selectServer(res.agent.id, res.agent.name + " · " + (res.agent.assistantName || fallbackLabel));
           await loadConversation(res.agent.id);
           setStageTab("bridge");
         }
         if (res?.created && res?.token) {
           setPresetSecret({ token: res.token, code: res.code, hub: res.hub });
-          toast?.("EczaB2B · Oti köprüsü hazırlandı. Tek seferlik anahtarı kaydedin.");
+          toast?.(`${res?.agent?.name || fallbackLabel} köprüsü hazırlandı. Tek seferlik anahtarı kaydedin.`);
         } else {
-          toast?.("EczaB2B · Oti seçildi.");
+          toast?.(`${res?.agent?.name || fallbackLabel} seçildi.`);
         }
       } catch (err) {
-        toast?.(err?.message || "EczaB2B · Oti kurulumu başarısız.");
+        toast?.(err?.message || `${fallbackLabel} kurulumu başarısız.`);
       } finally {
         setBusy("");
       }
@@ -247,18 +254,30 @@ window.GitmappAdminCommandStudio = function ({ React, html, Icon, api, copyText,
       if (!newName.trim()) return;
       setBusy("addServer");
       try {
-        const res = await api("POST", "/api/admin/fleet/agents", { name: newName.trim(), env: newEnv });
+        const res = addMode === "app"
+          ? await api("POST", "/api/admin/fleet/presets/custom", {
+              name: newName.trim(),
+              assistantName: newAssistant.trim() || "Uygulama Ajanı",
+              runtime: newRuntime,
+              env: newEnv,
+              siteUrl: newSiteUrl.trim(),
+              bridgeUrl: newBridgeUrl.trim()
+            })
+          : await api("POST", "/api/admin/fleet/agents", { name: newName.trim(), env: newEnv });
         setNewName("");
+        setNewSiteUrl("");
+        setNewBridgeUrl("");
         setAddOpen(false);
         await loadOverview();
         if (res?.agent?.id) {
-          selectServer(res.agent.id, res.agent.name);
+          selectServer(res.agent.id, res.agent.name + (res.agent.assistantName ? " · " + res.agent.assistantName : ""));
           if (res?.token || res?.code) setPresetSecret({ token: res.token, code: res.code, hub: res.hub });
+          await loadConversation(res.agent.id);
           setStageTab("bridge");
         }
-        toast?.("Yeni sunucu ajanı eklendi.");
+        toast?.(addMode === "app" ? "Yeni Uygulama Ajanı eklendi." : "Yeni sunucu ajanı eklendi.");
       } catch (err) {
-        toast?.(err?.message || "Sunucu eklenemedi.");
+        toast?.(err?.message || "Ajan eklenemedi.");
       } finally {
         setBusy("");
       }
@@ -356,7 +375,7 @@ window.GitmappAdminCommandStudio = function ({ React, html, Icon, api, copyText,
       if (!selectedAgentId) return;
       const cleanBridgeUrl = String(bridgeForm.bridgeUrl || "").trim();
       if (cleanBridgeUrl && cleanBridgeUrl.includes("@") && !/^https?:\/\//i.test(cleanBridgeUrl)) {
-        toast?.("Doğrudan Köprü URL alanına e-posta yerine https://eczab2b.com/api/public/gitmapp-bridge yazın (veya boş bırakın).");
+        toast?.("Doğrudan Köprü URL alanına e-posta yerine uygulamanın https://.../gitmapp-bridge adresini yazın (veya boş bırakın).");
         return;
       }
       setBusy("bridgeSave");
@@ -366,12 +385,13 @@ window.GitmappAdminCommandStudio = function ({ React, html, Icon, api, copyText,
           siteUrl: bridgeForm.siteUrl,
           bridgeUrl: cleanBridgeUrl,
           bridgeMode: bridgeForm.bridgeMode,
+          bridgeRuntime: bridgeForm.bridgeRuntime,
           ...(bridgeForm.bridgeSecret.trim() ? { bridgeSecret: bridgeForm.bridgeSecret.trim() } : {})
         });
         setBridgeForm(f => ({ ...f, bridgeSecret: "" }));
         await loadOverview();
         await loadConversation(selectedAgentId);
-        toast?.("Sunucu köprü ayarları kaydedildi.");
+        toast?.("Uygulama Ajanı köprü ayarları kaydedildi.");
       } catch (err) {
         toast?.(err?.message || "Köprü kaydedilemedi.");
       } finally {
@@ -403,6 +423,7 @@ window.GitmappAdminCommandStudio = function ({ React, html, Icon, api, copyText,
       setBusy("ping");
       try {
         const res = await api("POST", "/api/admin/fleet/agents/" + encodeURIComponent(selectedAgentId) + "/bridge/test", {});
+        await loadOverview();
         await loadConversation(selectedAgentId);
         if (res?.ok) toast?.(`Köprü bağlantısı başarılı (${res.latencyMs || 0} ms).`);
         else toast?.(res?.error || "Köprü yanıt vermedi.");
@@ -423,8 +444,9 @@ window.GitmappAdminCommandStudio = function ({ React, html, Icon, api, copyText,
         });
         await loadConversation(selectedAgentId);
         const order = res?.order;
+        const asstName = selectedAgent?.assistantName || "Uygulama Ajanı";
         toast?.(order?.status === "hata" ? order.result_text || "Tarama başarısız oldu."
-          : order?.status === "onaylandi_kuyrukta" ? "Tarama kuyrukta. Oti yanıtı bekleniyor."
+          : order?.status === "onaylandi_kuyrukta" ? `Tarama kuyrukta. ${asstName} yanıtı bekleniyor.`
           : order?.status === "tamam" ? "Güvenli tarama tamamlandı." : "Tarama komutu gönderildi.");
       } catch (err) {
         toast?.(err?.message || "Tarama emri gönderilemedi.");
@@ -501,38 +523,41 @@ window.GitmappAdminCommandStudio = function ({ React, html, Icon, api, copyText,
         ]
       : [
           "Tüm şirketlerin operasyon ve SLA raporunu çıkar",
-          "Yönetim kurulu sunumu slaytlarını hazırla",
+          "Order OS Flow CRM · Oti CRM ile durumu incele",
           "EczaB2B · Oti ile durumu incele"
         ];
 
-    return html`<section class="gm-acs-wrap" aria-label="Yönetim Komuta ve Sunucu Ajanları Stüdyosu">
+    return html`<section class="gm-acs-wrap" aria-label="Yönetim Komuta ve Uygulama Ajanları Stüdyosu">
       <header class="gm-acs-hero">
         <div class="gm-acs-hero-title">
-          <h1><${Icon} n="shield" s=${21}/> Yönetim Komuta & Sunucu Ajanları
+          <h1><${Icon} n="shield" s=${21}/> Yönetim Komuta & Uygulama Ajanları
             ${selectedAgent
               ? html`<span class="gm-acs-badge is-ok">${selectedAgent.name} · ${selectedAgent.assistantName || "Ajan"}</span>`
               : html`<span class="gm-acs-badge">Gitmapp Merkez (Git · Gemini)</span>`}
           </h1>
-          <p>Yönetim ekibine özel ayrılmış canlı sesli ve yazılı komuta merkezi: rapor, sunum, görsel gösterim üretin ve bağlı şirket sunucularındaki ajanlarla (${selectedAgent?.assistantName || "Oti"} dahil) anında konuşun.</p>
+          <p>Yönetim ekibine özel canlı sesli ve yazılı komuta merkezi: rapor, sunum, gösterim üretin ve bağlı uygulama ajanlarıyla (${selectedAgent?.assistantName || "EczaB2B · Oti, Order OS Flow · Oti CRM"}) doğrudan konuşun.</p>
         </div>
         <div class="gm-acs-hero-actions">
-          <button type="button" class="gm-acs-pill-btn is-primary" disabled=${busy === "ecza"} onClick=${setupEczaOti}>
-            <${Icon} n="zap" s=${15}/> ${busy === "ecza" ? "Hazırlanıyor…" : eczaAgent ? "EczaB2B · Oti Bağla / Aç" : "EczaB2B · Oti Hızlı Kur / Bağla"}
+          <button type="button" class="gm-acs-pill-btn is-primary" disabled=${busy === "preset-eczab2b"} onClick=${() => setupPreset("eczab2b", "EczaB2B · Oti")}>
+            <${Icon} n="zap" s=${15}/> ${busy === "preset-eczab2b" ? "Hazırlanıyor…" : eczaAgent ? "EczaB2B · Oti Aç" : "EczaB2B · Oti Kur / Bağla"}
+          </button>
+          <button type="button" class="gm-acs-pill-btn is-primary" disabled=${busy === "preset-order-os-flow"} onClick=${() => setupPreset("order-os-flow", "Order OS Flow CRM · Oti CRM")}>
+            <${Icon} n="zap" s=${15}/> ${busy === "preset-order-os-flow" ? "Hazırlanıyor…" : crmAgent ? "CRM · Oti CRM Aç" : "CRM · Oti CRM Kur / Bağla"}
           </button>
           <button type="button" class="gm-acs-pill-btn is-voice" onClick=${startLiveVoice}>
             <${Icon} n="headphones" s=${15}/> ${isLiveActive ? "Canlı Ses Açık" : "Canlı Sesle Yönet"}
           </button>
           <button type="button" class="gm-acs-pill-btn" onClick=${() => setAddOpen(v => !v)}>
-            <${Icon} n="plus" s=${15}/> Sunucu Ekle
+            <${Icon} n="plus" s=${15}/> Uygulama Ajanı Ekle
           </button>
         </div>
       </header>
 
-      <div class="gm-acs-servers" role="group" aria-label="Sunucu ve ajan seçici">
+      <div class="gm-acs-servers" role="group" aria-label="Uygulama ve sunucu ajanı seçici">
         <button type="button" class=${"gm-acs-server-pill" + (!selectedAgentId ? " is-selected" : "")} aria-pressed=${!selectedAgentId} onClick=${() => selectServer("")}>
           <span class="gm-acs-dot is-ok" aria-hidden="true"></span>
           <span>Gitmapp Merkez</span>
-          <small>Git · Gemini (${overview?.stats?.fleetAgents || 0} sunucu)</small>
+          <small>Git · Gemini (${overview?.stats?.fleetAgents || 0} ajan)</small>
         </button>
         ${agents.map(a => html`<button type="button" key=${a.id}
           class=${"gm-acs-server-pill" + (selectedAgentId === a.id ? " is-selected" : "")}
@@ -540,12 +565,12 @@ window.GitmappAdminCommandStudio = function ({ React, html, Icon, api, copyText,
           onClick=${() => selectServer(a.id, a.name + (a.assistantName ? " · " + a.assistantName : ""))}>
           <span class=${"gm-acs-dot " + (a.online || a.bridgeLastOk ? "is-ok" : a.hasBridgeUrl ? "is-warn" : "")} aria-hidden="true"></span>
           <span>${a.name}</span>
-          <small>${a.assistantName || (a.id === "yerel" ? "Core" : "Ajan")}${a.hasBridgeUrl ? " · Köprü" : ""}</small>
+          <small>${a.assistantName || (a.id === "yerel" ? "Core" : "Ajan")}${a.bridgeRuntime ? ` · ${a.bridgeRuntime}` : (a.hasBridgeUrl ? " · V2 Köprü" : "")}</small>
         </button>`)}
       </div>
 
       ${presetSecret && html`<div class="gm-acs-banner" role="status">
-        <strong>Tek seferlik sunucu ajan anahtarı hazır (kaydedin — güvenlik gereği bir daha gösterilmez):</strong>
+        <strong>Tek seferlik Uygulama Ajanı anahtarı hazır (kaydedin — güvenlik gereği bir daha gösterilmez):</strong>
         <div class="gm-acs-token-row">
           <input class="in" readonly aria-label="Ajan Bearer anahtarı" value=${presetSecret.token || ""} onFocus=${e => e.target.select()}/>
           <button type="button" class="btn s" onClick=${() => copyText?.(presetSecret.token || "", toast, "Ajan anahtarı kopyalandı")}>Anahtarı Kopyala</button>
@@ -553,14 +578,36 @@ window.GitmappAdminCommandStudio = function ({ React, html, Icon, api, copyText,
         </div>
       </div>`}
 
-      ${addOpen && html`<form class="gm-acs-add-row" onSubmit=${addServer}>
-        <input class="in" aria-label="Yeni sunucu adı" placeholder="Ör. İstanbul Depo ERP" value=${newName} onInput=${e => setNewName(e.target.value)}/>
-        <select class="in" aria-label="Sunucu ortamı" value=${newEnv} onChange=${e => setNewEnv(e.target.value)}>
-          <option value="canli">Canlı Sunucu</option>
-          <option value="musteri">Müşteri Sunucusu</option>
-          <option value="test">Test Ortamı</option>
-        </select>
-        <button type="submit" class="btn s" disabled=${!newName.trim() || busy === "addServer"}>Ekle</button>
+      ${addOpen && html`<form class="gm-acs-section-card" onSubmit=${addServer}>
+        <div style=${{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+          <h3 style=${{ margin: 0 }}>Yeni Uygulama Ajanı / Sunucu Bağla</h3>
+          <div class="gm-acs-chips" role="group" aria-label="Ajan türü">
+            <button type="button" class=${"gm-acs-chip" + (addMode === "app" ? " is-active" : "")} aria-pressed=${addMode === "app"} onClick=${() => setAddMode("app")}>Uygulama Ajanı (V2 Köprü)</button>
+            <button type="button" class=${"gm-acs-chip" + (addMode === "server" ? " is-active" : "")} aria-pressed=${addMode === "server"} onClick=${() => setAddMode("server")}>Yalnız Sinyal Sunucusu</button>
+          </div>
+        </div>
+        <div class="gm-acs-form-grid">
+          <input class="in" aria-label="Uygulama veya sunucu adı" placeholder=${addMode === "app" ? "Ör. Order OS Flow CRM / Sipariş Portalı" : "Ör. İstanbul Depo ERP"} value=${newName} onInput=${e => setNewName(e.target.value)}/>
+          <select class="in" aria-label="Ortam" value=${newEnv} onChange=${e => setNewEnv(e.target.value)}>
+            <option value="canli">Canlı Ortam</option>
+            <option value="musteri">Müşteri Sunucusu</option>
+            <option value="test">Test Ortamı</option>
+          </select>
+          ${addMode === "app" && html`
+            <input class="in" aria-label="Uygulama içindeki asistan adı" placeholder="Ör. Oti CRM / Portal Ajanı" value=${newAssistant} onInput=${e => setNewAssistant(e.target.value)}/>
+            <select class="in" aria-label="Uygulama çalışma ortamı" value=${newRuntime} onChange=${e => setNewRuntime(e.target.value)}>
+              <option value="supabase-edge">Supabase Edge Functions</option>
+              <option value="node-vps">Node VPS / Nitro</option>
+              <option value="custom-https">Özel HTTPS Sunucu</option>
+            </select>
+            <input class="in" type="url" aria-label="Uygulama canlı adresi" placeholder="https://uygulamaniz.com (isteğe bağlı)" value=${newSiteUrl} onInput=${e => setNewSiteUrl(e.target.value)}/>
+            <input class="in" type="url" aria-label="Doğrudan Köprü V2 adresi" placeholder="https://.../gitmapp-bridge (isteğe bağlı)" value=${newBridgeUrl} onInput=${e => setNewBridgeUrl(e.target.value)}/>
+          `}
+        </div>
+        <div style=${{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+          <button type="submit" class="btn s" disabled=${!newName.trim() || busy === "addServer"}>${addMode === "app" ? "Uygulama Ajanı Oluştur" : "Sunucu Ekle"}</button>
+          <button type="button" class="btn g s" onClick=${() => setAddOpen(false)}>Vazgeç</button>
+        </div>
       </form>`}
 
       <div class="gm-acs-grid">
@@ -641,7 +688,7 @@ window.GitmappAdminCommandStudio = function ({ React, html, Icon, api, copyText,
           </div>
 
           <div class="gm-acs-tabs" role="tablist" aria-label="Çıktı sekmeleri">
-            ${[["report", "Raporlar"], ["presentation", "Sunumlar"], ["showcase", "Gösterimler"], ["bridge", "Sunucu Köprüsü & Emirler"], ["dev", "Geliştirme"]].map(([k, lbl]) =>
+            ${[["report", "Raporlar"], ["presentation", "Sunumlar"], ["showcase", "Gösterimler"], ["bridge", "Uygulama Köprüsü & Emirler"], ["dev", "Geliştirme"]].map(([k, lbl]) =>
               html`<button type="button" key=${k} role="tab" aria-selected=${stageTab === k} class=${"gm-acs-tab" + (stageTab === k ? " is-active" : "")} onClick=${() => {
                 setStageTab(k);
                 if (k === "presentation") setSlideIdx(0);
@@ -721,34 +768,52 @@ window.GitmappAdminCommandStudio = function ({ React, html, Icon, api, copyText,
           ${stageTab === "bridge" && html`
             ${!selectedAgent ? html`
               <div class="gm-acs-section-card">
-                <h3>Şirket Sunucusu Seçin (Örn. EczaB2B · Oti)</h3>
-                <p style=${{ margin: 0, color: "var(--acs-mut)", fontSize: "13px" }}>Uzak bir sunucudaki yapay zekâ ajanı ile canlı konuşmak ve köprü ayarlamak için yukarıdan sunucu seçin veya EczaB2B · Oti hızlı kurulumunu başlatın.</p>
-                <div><button type="button" class="btn s" onClick=${setupEczaOti}>EczaB2B · Oti Kur / Seç</button></div>
+                <h3>Uygulama Ajanı Seçin veya Kurun</h3>
+                <p style=${{ margin: 0, color: "var(--acs-mut)", fontSize: "13px" }}>Uzak uygulamalardaki yapay zekâ ajanlarıyla (EczaB2B · Oti, Order OS Flow CRM · Oti CRM veya özel HTTPS V2 uygulamaları) canlı konuşmak ve köprü ayarlamak için yukarıdan seçin ya da tek tıkla kurun.</p>
+                <div style=${{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
+                  <button type="button" class="btn s" disabled=${busy === "preset-eczab2b"} onClick=${() => setupPreset("eczab2b", "EczaB2B · Oti")}>EczaB2B · Oti Kur / Seç</button>
+                  <button type="button" class="btn s" disabled=${busy === "preset-order-os-flow"} onClick=${() => setupPreset("order-os-flow", "Order OS Flow CRM · Oti CRM")}>Order OS Flow CRM · Oti CRM Kur / Seç</button>
+                  <button type="button" class="btn g s" onClick=${() => { setAddMode("app"); setAddOpen(true); }}>Yeni Uygulama Ajanı Ekle</button>
+                </div>
               </div>
             ` : html`
               <form class="gm-acs-section-card" autoComplete="off" onSubmit=${saveBridge}>
-                <h3>${selectedAgent.name} Köprü Ayarları</h3>
+                <div style=${{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+                  <h3 style=${{ margin: 0 }}>${selectedAgent.name} Köprü Ayarları</h3>
+                  <div style=${{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
+                    ${selectedAgent.bridgeProtocol && html`<span class="gm-acs-badge is-ok">${selectedAgent.bridgeProtocol}</span>`}
+                    ${selectedAgent.bridgeRuntime && html`<span class="gm-acs-badge">${selectedAgent.bridgeRuntime}</span>`}
+                    ${Array.isArray(selectedAgent.bridgeCaps) && selectedAgent.bridgeCaps.slice(0, 4).map(c => html`<span key=${c} class="gm-acs-badge">${c}</span>`)}
+                  </div>
+                </div>
                 <div class="gm-acs-form-grid">
-                  <label class="gm-acs-field"><span>İçerideki Asistan Adı</span><input class="in" name="bridge_assistant_name" autoComplete="off" aria-label="Asistan adı" value=${bridgeForm.assistantName} onInput=${e => setBridgeForm(f => ({ ...f, assistantName: e.target.value }))}/></label>
-                  <label class="gm-acs-field"><span>Uygulama URL</span><input class="in" type="url" name="bridge_site_url" autoComplete="off" aria-label="Uygulama URL" placeholder="https://eczab2b.com" value=${bridgeForm.siteUrl} onInput=${e => setBridgeForm(f => ({ ...f, siteUrl: e.target.value }))}/></label>
-                  <label class="gm-acs-field"><span>Doğrudan Köprü URL (Webhook)</span><input class="in" type="url" name="bridge_webhook_url" autoComplete="off" spellCheck=${false} aria-label="Doğrudan Köprü URL" placeholder="https://eczab2b.com/api/public/gitmapp-bridge" value=${bridgeForm.bridgeUrl} onInput=${e => setBridgeForm(f => ({ ...f, bridgeUrl: e.target.value }))}/></label>
+                  <label class="gm-acs-field"><span>İçerideki Asistan Adı</span><input class="in" name="bridge_assistant_name" autoComplete="off" aria-label="Asistan adı" placeholder="Oti CRM / Uygulama Ajanı" value=${bridgeForm.assistantName} onInput=${e => setBridgeForm(f => ({ ...f, assistantName: e.target.value }))}/></label>
+                  <label class="gm-acs-field"><span>Uygulama URL</span><input class="in" type="url" name="bridge_site_url" autoComplete="off" aria-label="Uygulama URL" placeholder="https://crm.eczabirlik.com" value=${bridgeForm.siteUrl} onInput=${e => setBridgeForm(f => ({ ...f, siteUrl: e.target.value }))}/></label>
+                  <label class="gm-acs-field"><span>Doğrudan Köprü URL (Webhook V2)</span><input class="in" type="url" name="bridge_webhook_url" autoComplete="off" spellCheck=${false} aria-label="Doğrudan Köprü URL" placeholder="https://.../gitmapp-bridge" value=${bridgeForm.bridgeUrl} onInput=${e => setBridgeForm(f => ({ ...f, bridgeUrl: e.target.value }))}/></label>
                   <label class="gm-acs-field"><span>HMAC Paylaşılan Gizli Anahtar (İsteğe bağlı)</span><input class="in" type="password" name="bridge_hmac_secret" autoComplete="new-password" aria-label="Köprü gizli anahtarı" placeholder=${selectedAgent.hasBridgeSecret ? "Özel anahtar kayıtlı (değiştirmek için yazın)" : "İsteğe bağlı — boş bırakılırsa gfa_ anahtarından otomatik türetilir"} value=${bridgeForm.bridgeSecret} onInput=${e => setBridgeForm(f => ({ ...f, bridgeSecret: e.target.value }))}/></label>
                   <label class="gm-acs-field"><span>İletişim Kipi</span><select class="in" aria-label="Köprü kipi" value=${bridgeForm.bridgeMode} onChange=${e => setBridgeForm(f => ({ ...f, bridgeMode: e.target.value }))}>
                     <option value="hybrid">Hibrit (Direct + Poll)</option>
                     <option value="direct">Yalnız Doğrudan HTTPS</option>
                     <option value="poll">Yalnız Poll (Outbound)</option>
                   </select></label>
+                  <label class="gm-acs-field"><span>Çalışma Ortamı</span><select class="in" aria-label="Köprü çalışma ortamı" value=${bridgeForm.bridgeRuntime || ""} onChange=${e => setBridgeForm(f => ({ ...f, bridgeRuntime: e.target.value }))}>
+                    <option value="">Otomatik Algıla</option>
+                    <option value="supabase-edge">Supabase Edge Functions</option>
+                    <option value="node-vps">Node VPS / Nitro</option>
+                    <option value="custom-https">Özel HTTPS Sunucu</option>
+                  </select></label>
                 </div>
                 <div style=${{ display: "flex", flexWrap: "wrap", gap: "8px", marginTop: "6px" }}>
                   <button type="submit" class="btn s" disabled=${!!busy}>Köprüyü Kaydet</button>
-                  <button type="button" class="btn g s" disabled=${!!busy} onClick=${() => setBridgeForm(f => ({ ...f, assistantName: f.assistantName || "Oti", siteUrl: "https://eczab2b.com", bridgeUrl: "https://eczab2b.com/api/public/gitmapp-bridge", bridgeSecret: "", bridgeMode: "hybrid" }))}>EczaB2B Köprüsünü Doldur</button>
+                  <button type="button" class="btn g s" disabled=${!!busy} onClick=${() => setBridgeForm(f => ({ ...f, assistantName: "Oti", siteUrl: "https://eczab2b.com", bridgeUrl: "https://eczab2b.com/api/public/gitmapp-bridge", bridgeRuntime: "node-vps", bridgeSecret: "", bridgeMode: "hybrid" }))}>EczaB2B · Oti Doldur</button>
+                  <button type="button" class="btn g s" disabled=${!!busy} onClick=${() => setBridgeForm(f => ({ ...f, assistantName: "Oti CRM", siteUrl: "https://crm.eczabirlik.com", bridgeUrl: "https://xwgifzvpyjsxhkmalenr.supabase.co/functions/v1/gitmapp-bridge", bridgeRuntime: "supabase-edge", bridgeSecret: "", bridgeMode: "hybrid" }))}>CRM · Oti CRM Doldur</button>
                   ${selectedAgent.id !== "yerel" && html`<button type="button" class="btn g s" disabled=${!!busy} onClick=${rotateBridgeToken}>${busy === "rotate" ? "Üretiliyor…" : "Filo Anahtarı Üret / Yenile (gfa_…)"}</button>`}
                   <button type="button" class="btn g s" disabled=${!!busy || !selectedAgent.hasBridgeUrl} onClick=${testBridge}>${busy === "ping" ? "Test Ediliyor…" : "Köprüyü Test Et (Ping)"}</button>
                   <button type="button" class="btn g s" disabled=${!!busy} onClick=${sendSafeScanOrder}>Hızlı Güvenli Tarama (scan)</button>
                 </div>
                 ${rotatedToken?.token && html`<div style=${{ marginTop: "10px", padding: "10px 12px", borderRadius: "10px", border: "1px solid var(--acs-bd, rgba(163,230,53,.35))", background: "rgba(163,230,53,.08)", fontSize: "12.5px" }}>
                   <div style=${{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
-                    <b>Yeni Filo Anahtarı (yalnız bir kez gösterilir — EczaB2B GITMAPP_AGENT_KEY için):</b>
+                    <b>Yeni Filo Anahtarı (yalnız bir kez gösterilir — ${selectedAgent.name} GITMAPP_FLEET_TOKEN / GITMAPP_AGENT_KEY için):</b>
                     <button type="button" class="gm-acs-chip" onClick=${() => copyText?.(rotatedToken.token, toast, "gfa_ anahtarı kopyalandı")}>Kopyala</button>
                   </div>
                   <code style=${{ display: "block", marginTop: "6px", wordBreak: "break-all" }}>${rotatedToken.token}</code>
@@ -779,15 +844,16 @@ window.GitmappAdminCommandStudio = function ({ React, html, Icon, api, copyText,
               </div>
 
               ${guide && html`<details class="gm-acs-section-card" open>
-                <summary style=${{ cursor: "pointer", fontWeight: 700 }}>${guide.agentName || "Sunucu"} · ${guide.assistantName || "Ajan"} Bağlantı Rehberi</summary>
+                <summary style=${{ cursor: "pointer", fontWeight: 700 }}>${guide.agentName || "Uygulama"} · ${guide.assistantName || "Uygulama Ajanı"} Bağlantı Rehberi${guide.protocol ? ` (${guide.protocol})` : ""}</summary>
                 <div style=${{ fontSize: "12.5px", color: "var(--acs-mut)" }}>
-                  <div><b>Doğrudan Köprü Ucu:</b> <code>${guide.directEndpoint || "https://eczab2b.com/api/public/gitmapp-bridge"}</code></div>
+                  <div><b>Doğrudan Köprü Ucu:</b> <code>${guide.directEndpoint || "(Henüz tanımlanmadı)"}</code></div>
+                  ${guide.runtime && html`<div><b>Çalışma Ortamı:</b> <code>${guide.runtime}</code></div>`}
                   <div><b>Poll Ucu:</b> <code>${guide.pollEndpoint}</code></div>
                   <div><b>Yanıt Ucu:</b> <code>${guide.replyEndpoint}</code></div>
                   <div><b>Doğrudan Webhook Kipi:</b> <code style=${{ whiteSpace: "normal", overflowWrap: "anywhere" }}>${guide.webhookSpec}</code></div>
                 </div>
                 <div>
-                  <div style=${{ display: "flex", justifyContent: "space-between", alignItems: "center" }}><small>Oti bağlantı protokolü ve kuyruk akışı</small><button type="button" class="gm-acs-chip" onClick=${() => copyText?.(guide.snippet || "", toast, "Bağlantı rehberi kopyalandı")}>Kopyala</button></div>
+                  <div style=${{ display: "flex", justifyContent: "space-between", alignItems: "center" }}><small>${guide.assistantName || "Uygulama Ajanı"} V2 bağlantı protokolü ve kuyruk akışı</small><button type="button" class="gm-acs-chip" onClick=${() => copyText?.(guide.snippet || "", toast, "Bağlantı rehberi kopyalandı")}>Kopyala</button></div>
                   <pre class="gm-acs-pre" style=${{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>${guide.snippet || ""}</pre>
                 </div>
               </details>`}

@@ -17,11 +17,15 @@
     settings: ["M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z", "M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1.08-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1.08 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.79 1.02 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"],
     image: ["M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z", "M8.5 10.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z", "M21 15l-5-5L5 20"],
     globe: ["M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z", "M2 12h20", "M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"],
+    heart: ["M12 21s-7-4.5-9.2-9A5.4 5.4 0 0 1 12 6.2 5.4 5.4 0 0 1 21.2 12C19 16.5 12 21 12 21z"],
+    gamepad: ["M6 11h4", "M8 9v4", "M15 12h.01", "M18 10h.01", "M5 7h14a3 3 0 0 1 3 3l-.8 5.2A3 3 0 0 1 18.2 18c-1.4 0-2.5-.9-3-2H8.8c-.5 1.1-1.6 2-3 2a3 3 0 0 1-3-2.8L2 10a3 3 0 0 1 3-3z"],
+    wallet: ["M3 7h16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z", "M16 13h5"],
+    book: ["M4 5h6a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H4z", "M20 5h-6a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h7z"],
     back: ["M15 18l-6-6 6-6"]
   };
 
   var OS_COLORS = ["#0ea5e9", "#2563eb", "#7c3aed", "#10b981", "#f59e0b", "#f43f5e", "#06b6d4", "#ec4899"];
-  var PICKABLE_ICONS = ["users", "chart", "box", "calendar", "check", "grid", "mail", "sparkles", "image", "globe"];
+  var PICKABLE_ICONS = ["users", "chart", "box", "calendar", "check", "grid", "mail", "sparkles", "image", "globe", "heart", "gamepad", "wallet", "book"];
   var STATUS_LABELS = {
     acik: "Açık",
     tamamlandi: "Tamamlandı",
@@ -129,6 +133,7 @@
       newModulePopId: "",
       modSearch: "",
       modStatusFilter: "all",
+      viewOverride: {},
       lastModReply: "",
       lastModReplyFor: "",
       pendingMorphEl: null,
@@ -183,20 +188,27 @@
       return Array.isArray(state.data?.media) ? state.data.media : [];
     }
 
+    function linkedAppsList() {
+      return Array.isArray(state.data?.linkedApps) ? state.data.linkedApps : [];
+    }
+
     function springboardCfg() {
       var sb = state.data?.springboard || {};
       var mods = modulesList();
+      var lapps = linkedAppsList();
       var sysKeys = ["asistan", "posta", "akis", "notlar", "medya"];
+      var appKeys = lapps.map(function (x) { return x.key || ("app:" + x.appId); });
       var valid = {};
       sysKeys.forEach(function (k) { valid[k] = true; });
       mods.forEach(function (m) { valid["mod:" + m.id] = true; });
+      appKeys.forEach(function (k) { valid[k] = true; });
 
       var order = [];
       var seen = {};
       (Array.isArray(sb.order) ? sb.order : []).forEach(function (k) {
         if (valid[k] && !seen[k]) { seen[k] = true; order.push(k); }
       });
-      sysKeys.concat(mods.map(function (m) { return "mod:" + m.id; })).forEach(function (k) {
+      sysKeys.concat(mods.map(function (m) { return "mod:" + m.id; })).concat(appKeys).forEach(function (k) {
         if (!seen[k]) { seen[k] = true; order.push(k); }
       });
 
@@ -249,6 +261,23 @@
           sysView: null, badge: mediaList().length, isModule: false, slug: "medya"
         };
       }
+      if (String(appKey || "").indexOf("app:") === 0) {
+        var aid = appKey.slice(4);
+        var lapp = linkedAppsList().find(function (x) { return x.appId === aid || x.key === appKey; });
+        if (!lapp) return null;
+        return {
+          key: appKey,
+          title: lapp.title || lapp.appTitle || "Proje",
+          icon: lapp.icon || "grid",
+          color: lapp.color || "#2563eb",
+          sysView: null,
+          badge: 0,
+          isModule: false,
+          isLinkedApp: true,
+          linkedApp: lapp,
+          slug: lapp.slug || lapp.appId
+        };
+      }
       if (String(appKey || "").indexOf("mod:") === 0) {
         var mid = appKey.slice(4);
         var mod = modulesList().find(function (m) { return m.id === mid; });
@@ -259,7 +288,7 @@
           icon: mod.icon || "grid",
           color: mod.color || "#2563eb",
           sysView: null,
-          badge: Number(mod.openCount || 0),
+          badge: Number(mod.ruleBreachCount || mod.openCount || 0),
           isModule: true,
           mod: mod,
           slug: mod.slug || mod.id
@@ -398,6 +427,7 @@
         if (chatDockEl) chatDockEl.hidden = true;
         modPaneEl.hidden = false;
         if (meta.key === "medya") renderMediaPane();
+        else if (meta.isLinkedApp) renderLinkedAppPane(meta);
         else renderModulePane(meta);
       }
     }
@@ -623,7 +653,195 @@
       modScrollEl.appendChild(grid);
     }
 
-    // ==================== Interactive Mini-App Renderer ====================
+    // ==================== Linked Studio App & Interactive Mini-App Renderers ====================
+    function renderLinkedAppPane(meta) {
+      var lapp = meta.linkedApp;
+      navActionsEl.replaceChildren();
+      modScrollEl.replaceChildren();
+      if (!lapp) return;
+      modDockForm.dataset.modId = "";
+
+      var refBtn = el("button", "os-nav-btn", "Yenile");
+      refBtn.type = "button";
+      refBtn.addEventListener("click", function () { renderLinkedAppPane(meta); });
+      navActionsEl.appendChild(refBtn);
+
+      var wrap = el("div", "os-linked-wrap");
+      var head = el("div", "card-head");
+      head.appendChild(el("p", "os-mod-sub", lapp.description || (lapp.appTitle + " Stüdyo uygulaması")));
+      head.appendChild(el("span", "tag blue", lapp.status === "published" ? "Yayında" : "Taslak"));
+      wrap.appendChild(head);
+
+      var statusCard = el("p", "os-mod-sub", "Uygulama yükleniyor…");
+      wrap.appendChild(statusCard);
+      var frame = document.createElement("iframe");
+      frame.className = "os-linked-frame";
+      frame.setAttribute("sandbox", "allow-scripts allow-forms allow-modals");
+      frame.title = lapp.title || lapp.appTitle || "Bağlı Stüdyo Uygulaması";
+      frame.hidden = true;
+      wrap.appendChild(frame);
+      modScrollEl.appendChild(wrap);
+
+      apiReq("GET", "/api/dot-factory/mobile/" + encodeURIComponent(B.agentId) + "/linked-apps/" + encodeURIComponent(lapp.appId) + "/render?format=json")
+        .then(function (res) {
+          statusCard.hidden = true;
+          frame.hidden = false;
+          frame.srcdoc = res.html || "<!doctype html><body><p>Önizleme bulunamadı.</p></body>";
+        }).catch(function (err) {
+          statusCard.textContent = err.message || "Bağlı uygulama yüklenemedi.";
+        });
+    }
+
+    function openRulesModal(mod) {
+      var localRules = Array.isArray(mod.rules) ? mod.rules.map(function (r) { return Object.assign({}, r); }) : [];
+      openModal(mod.title + " · Sınır Kuralları", function (bodyEl) {
+        var wrap = el("div", "os-form");
+        var listBox = el("div", "os-rule-list");
+
+        function syncRulesToServer(nextRules, msg) {
+          apiReq("PATCH", "/api/dot-factory/mobile/" + encodeURIComponent(B.agentId) + "/modules/" + encodeURIComponent(mod.id), {
+            rules: nextRules
+          }).then(function (res) {
+            if (res.home) state.data = res.home;
+            var updatedMod = modulesList().find(function (x) { return x.id === mod.id; });
+            if (updatedMod) mod = updatedMod;
+            localRules = Array.isArray(mod.rules) ? mod.rules.slice() : [];
+            drawRuleRows();
+            renderAllSafe();
+            showToast(msg || "Kurallar güncellendi");
+          }).catch(function (err) { showToast(err.message); });
+        }
+
+        function drawRuleRows() {
+          listBox.replaceChildren();
+          if (!localRules.length) {
+            listBox.appendChild(el("p", "os-mod-sub", "Henüz tanımlı sınır kuralı yok. Aşağıdan stok eşiği, gecikme veya bütçe sınırı ekleyebilirsin."));
+            return;
+          }
+          localRules.forEach(function (r, idx) {
+            var row = el("div", "os-rule-row");
+            var txt = el("div");
+            txt.appendChild(el("strong", "", r.label || (r.field + " " + r.op + " " + r.value)));
+            txt.appendChild(el("small", "os-mod-sub", " (" + r.field + " · " + r.op + " " + (r.value ?? "") + ")"));
+            row.appendChild(txt);
+            var delB = el("button", "btn-pill os-danger-btn", "Sil");
+            delB.type = "button";
+            delB.setAttribute("aria-label", "Kuralı sil: " + (r.label || r.field));
+            delB.addEventListener("click", function () {
+              var next = localRules.filter(function (_, j) { return j !== idx; });
+              syncRulesToServer(next, "Kural kaldırıldı");
+            });
+            row.appendChild(delB);
+            listBox.appendChild(row);
+          });
+        }
+        drawRuleRows();
+        wrap.appendChild(listBox);
+
+        var addForm = el("form", "os-form");
+        var fLbl = el("div", "os-field");
+        var lLbl = el("label", "", "Kural Adı");
+        lLbl.setAttribute("for", "osRuleLabelIn");
+        var iLbl = el("input");
+        iLbl.id = "osRuleLabelIn";
+        iLbl.placeholder = "Örn. Kritik stok 10 altı";
+        fLbl.appendChild(lLbl);
+        fLbl.appendChild(iLbl);
+        addForm.appendChild(fLbl);
+
+        var fField = el("div", "os-field");
+        var lField = el("label", "", "Alan");
+        lField.setAttribute("for", "osRuleFieldSel");
+        var sField = el("select");
+        sField.id = "osRuleFieldSel";
+        [{ key: "status", label: "Durum (status)" }, { key: "amountKurus", label: "Tutar (amountKurus)" }, { key: "title", label: "Başlık (title)" }]
+          .concat((mod.fields || []).map(function (f) { return { key: f.key, label: f.label || f.key }; }))
+          .forEach(function (opt) {
+            var o = document.createElement("option");
+            o.value = opt.key;
+            o.textContent = opt.label;
+            sField.appendChild(o);
+          });
+        fField.appendChild(lField);
+        fField.appendChild(sField);
+        addForm.appendChild(fField);
+
+        var fOp = el("div", "os-field");
+        var lOp = el("label", "", "Koşul & Eşik Değeri");
+        lOp.setAttribute("for", "osRuleOpSel");
+        var sOp = el("select");
+        sOp.id = "osRuleOpSel";
+        [
+          ["lte", "Küçük veya eşit (<=)"],
+          ["lt", "Küçük (<)"],
+          ["gte", "Büyük veya eşit (>=)"],
+          ["gt", "Büyük (>)"],
+          ["eq", "Eşit (=)"],
+          ["empty", "Boş / Atamasız"],
+          ["overdue", "Tarih Gecikmiş"]
+        ].forEach(function (pair) {
+          var o = document.createElement("option");
+          o.value = pair[0];
+          o.textContent = pair[1];
+          sOp.appendChild(o);
+        });
+        var iVal = el("input");
+        iVal.id = "osRuleValIn";
+        iVal.placeholder = "Değer (örn. 10 veya 25000)";
+        iVal.setAttribute("aria-label", "Eşik değeri");
+        fOp.appendChild(lOp);
+        fOp.appendChild(sOp);
+        fOp.appendChild(iVal);
+        addForm.appendChild(fOp);
+
+        var fSev = el("div", "os-field");
+        var lSev = el("label", "", "Uyarı Önem Düzeyi");
+        lSev.setAttribute("for", "osRuleSevSel");
+        var sSev = el("select");
+        sSev.id = "osRuleSevSel";
+        [["warn", "Uyarı (Sarı)"], ["danger", "Kritik (Kırmızı)"], ["info", "Bilgi"]].forEach(function (p) {
+          var o = document.createElement("option");
+          o.value = p[0];
+          o.textContent = p[1];
+          sSev.appendChild(o);
+        });
+        fSev.appendChild(lSev);
+        fSev.appendChild(sSev);
+        addForm.appendChild(fSev);
+
+        var acts = el("div", "os-dialog-actions");
+        var addB = el("button", "btn-pill pri", "+ Kural Ekle");
+        addB.type = "submit";
+        var clsB = el("button", "btn-pill", "Kapat");
+        clsB.type = "button";
+        clsB.addEventListener("click", closeModal);
+        acts.appendChild(addB);
+        acts.appendChild(clsB);
+        addForm.appendChild(acts);
+
+        addForm.addEventListener("submit", function (e) {
+          e.preventDefault();
+          var rawV = iVal.value.trim();
+          var numV = Number(rawV);
+          var val = rawV !== "" && !isNaN(numV) && ["lte", "lt", "gte", "gt"].indexOf(sOp.value) >= 0 ? numV : rawV;
+          var newRule = {
+            id: "r_" + Date.now().toString(36),
+            label: iLbl.value.trim() || (sField.value + " " + sOp.value + " " + rawV),
+            field: sField.value,
+            op: sOp.value,
+            value: val,
+            severity: sSev.value
+          };
+          iLbl.value = "";
+          iVal.value = "";
+          syncRulesToServer(localRules.concat([newRule]), "Sınır kuralı eklendi");
+        });
+
+        wrap.appendChild(addForm);
+        bodyEl.appendChild(wrap);
+      });
+    }
+
     function renderModulePane(meta) {
       var mod = meta.mod;
       navActionsEl.replaceChildren();
@@ -634,6 +852,12 @@
         addRecBtn.setAttribute("aria-label", "Yeni kayıt ekle");
         addRecBtn.addEventListener("click", function () { openRecordModal(mod, null); });
         navActionsEl.appendChild(addRecBtn);
+
+        var ruleBtn = el("button", "os-nav-btn", "Kurallar" + (mod.ruleBreachCount ? " (" + mod.ruleBreachCount + ")" : ""));
+        ruleBtn.type = "button";
+        ruleBtn.setAttribute("aria-label", "Sınır kurallarını yönet");
+        ruleBtn.addEventListener("click", function () { openRulesModal(mod); });
+        navActionsEl.appendChild(ruleBtn);
 
         var setBtn = el("button", "os-nav-btn");
         setBtn.type = "button";
@@ -670,11 +894,46 @@
 
       modDockForm.dataset.modId = mod.id;
 
-      // Subheader & Version
+      // Subheader, View Switcher & Version
+      var activeViewMode = osState.viewOverride[mod.id] || mod.viewMode || "cards";
       var infoRow = el("div", "card-head");
       infoRow.appendChild(el("p", "os-mod-sub", mod.description || (mod.title + " mini uygulaması")));
-      infoRow.appendChild(el("span", "tag blue", "v" + (mod.version || 1)));
+
+      var segView = el("div", "os-seg-view");
+      segView.setAttribute("role", "tablist");
+      segView.setAttribute("aria-label", "Görünüm modu");
+      [["cards", "Kartlar"], ["table", "Tablo"], ["board", "Pano"]].forEach(function (pair) {
+        var sb = el("button", "os-seg-btn", pair[1]);
+        sb.type = "button";
+        sb.setAttribute("role", "tab");
+        sb.setAttribute("aria-selected", activeViewMode === pair[0] ? "true" : "false");
+        sb.addEventListener("click", function () {
+          osState.viewOverride[mod.id] = pair[0];
+          segView.querySelectorAll(".os-seg-btn").forEach(function (x) {
+            x.setAttribute("aria-selected", x === sb ? "true" : "false");
+          });
+          renderRecordsArea(mod, listEl, pair[0]);
+          apiReq("PATCH", "/api/dot-factory/mobile/" + encodeURIComponent(B.agentId) + "/modules/" + encodeURIComponent(mod.id), {
+            viewMode: pair[0]
+          }).then(function (res) { if (res.home) state.data = res.home; }).catch(function () {});
+        });
+        segView.appendChild(sb);
+      });
+      infoRow.appendChild(segView);
       modScrollEl.appendChild(infoRow);
+
+      // Breached Threshold Alerts
+      if (Array.isArray(mod.alerts) && mod.alerts.length) {
+        var alertStrip = el("div", "os-alert-strip");
+        alertStrip.setAttribute("role", "status");
+        mod.alerts.slice(0, 3).forEach(function (al) {
+          var pill = el("div", "os-alert-pill" + (al.severity === "danger" ? " is-danger" : ""));
+          pill.appendChild(el("span", "", (al.label || al.field) + " · " + (al.recordTitle || "")));
+          pill.appendChild(el("small", "", String(al.actualValue ?? "")));
+          alertStrip.appendChild(pill);
+        });
+        modScrollEl.appendChild(alertStrip);
+      }
 
       // KPI Strip
       if (Array.isArray(mod.kpis) && mod.kpis.length) {
@@ -712,7 +971,7 @@
       searchIn.setAttribute("aria-label", mod.title + " kayıtlarında ara");
       searchIn.addEventListener("input", function () {
         osState.modSearch = searchIn.value;
-        renderRecordsList(mod, listEl);
+        renderRecordsArea(mod, listEl, osState.viewOverride[mod.id] || mod.viewMode || "cards");
       });
       toolbar.appendChild(searchIn);
 
@@ -735,7 +994,7 @@
         fb.addEventListener("click", function () {
           osState.modStatusFilter = fv;
           fltRow.querySelectorAll(".flt").forEach(function (x) { x.classList.toggle("on", x === fb); });
-          renderRecordsList(mod, listEl);
+          renderRecordsArea(mod, listEl, osState.viewOverride[mod.id] || mod.viewMode || "cards");
         });
         fltRow.appendChild(fb);
       });
@@ -744,14 +1003,13 @@
 
       var listEl = el("div", "os-rec-list");
       modScrollEl.appendChild(listEl);
-      renderRecordsList(mod, listEl);
+      renderRecordsArea(mod, listEl, activeViewMode);
     }
 
-    function renderRecordsList(mod, listEl) {
-      listEl.replaceChildren();
+    function filterModuleRecords(mod) {
       var qStr = String(osState.modSearch || "").trim().toLocaleLowerCase("tr");
       var fVal = osState.modStatusFilter;
-      var recs = (mod.records || []).filter(function (r) {
+      return (mod.records || []).filter(function (r) {
         if (fVal !== "all") {
           var stLow = String(r.status || "").toLocaleLowerCase("tr");
           var dataVals = Object.values(r.data || {}).map(function (v) { return String(v).toLocaleLowerCase("tr"); });
@@ -764,29 +1022,172 @@
         }
         return true;
       });
+    }
 
-      if (!recs.length) {
-        var emp = el("article", "card");
-        emp.appendChild(el("h3", "", (mod.records || []).length ? "Eşleşen kayıt yok" : "Henüz kayıt yok"));
-        emp.appendChild(el("p", "prose", "Üstten + Ekle düğmesiyle form açabilir veya alttaki çubuktan asistana söyleyerek kayıt ekleyebilirsin."));
-        var eFoot = el("div", "card-foot");
-        var addB = el("button", "btn-pill pri", "+ İlk Kaydı Ekle");
-        addB.type = "button";
-        addB.addEventListener("click", function () { openRecordModal(mod, null); });
-        eFoot.appendChild(addB);
-        var askEx = el("button", "btn-pill", "Asistanla Sütun Ekle");
-        askEx.type = "button";
-        askEx.addEventListener("click", function () {
-          modAskInput.value = "Modülü geliştir: öncelik alanı ekle";
-          modAskInput.focus();
-        });
-        eFoot.appendChild(askEx);
-        emp.appendChild(eFoot);
-        listEl.appendChild(emp);
-        return;
+    function renderRecordsArea(mod, listEl, viewMode) {
+      var mode = viewMode || osState.viewOverride[mod.id] || mod.viewMode || "cards";
+      if (mode === "table") return renderRecordsTable(mod, listEl);
+      if (mode === "board") return renderRecordsBoard(mod, listEl);
+      return renderRecordsList(mod, listEl);
+    }
+
+    function renderEmptyRecords(mod, listEl) {
+      var emp = el("article", "card");
+      emp.appendChild(el("h3", "", (mod.records || []).length ? "Eşleşen kayıt yok" : "Henüz kayıt yok"));
+      emp.appendChild(el("p", "prose", "Üstten + Ekle düğmesiyle form açabilir veya alttaki çubuktan asistana söyleyerek kayıt ekleyebilirsin."));
+      var eFoot = el("div", "card-foot");
+      var addB = el("button", "btn-pill pri", "+ İlk Kaydı Ekle");
+      addB.type = "button";
+      addB.addEventListener("click", function () { openRecordModal(mod, null); });
+      eFoot.appendChild(addB);
+      var askEx = el("button", "btn-pill", "Asistanla Sütun Ekle");
+      askEx.type = "button";
+      askEx.addEventListener("click", function () {
+        modAskInput.value = "Modülü geliştir: öncelik alanı ekle";
+        modAskInput.focus();
+      });
+      eFoot.appendChild(askEx);
+      emp.appendChild(eFoot);
+      listEl.appendChild(emp);
+    }
+
+    function patchRecordStatus(rec, nextStatus) {
+      apiReq("PATCH", "/api/dot-factory/mobile/" + encodeURIComponent(B.agentId) + "/records/" + encodeURIComponent(rec.id), { status: nextStatus })
+        .then(function (res) {
+          if (res.home) { state.data = res.home; renderAllSafe(); }
+          showToast("Durum güncellendi: " + formatStatusLabel(nextStatus));
+        }).catch(function (err) { showToast(err.message); });
+    }
+
+    function renderRecordsTable(mod, listEl) {
+      listEl.replaceChildren();
+      var recs = filterModuleRecords(mod);
+      if (!recs.length) return renderEmptyRecords(mod, listEl);
+
+      var region = el("div", "os-table-wrap");
+      region.setAttribute("tabindex", "0");
+      region.setAttribute("role", "region");
+      region.setAttribute("aria-label", mod.title + " tablosu");
+
+      var table = el("table", "os-table");
+      var thead = document.createElement("thead");
+      var hr = document.createElement("tr");
+      var dynFields = (mod.fields || []).slice(0, 4);
+
+      function addTh(txt) {
+        var th = el("th", "", txt);
+        th.scope = "col";
+        hr.appendChild(th);
       }
+      addTh("Kayıt");
+      addTh("Durum");
+      dynFields.forEach(function (f) { addTh(f.label || f.key); });
+      addTh("Tutar");
+      addTh("İşlem");
+      thead.appendChild(hr);
+      table.appendChild(thead);
 
+      var tbody = document.createElement("tbody");
+      var hitsById = mod.ruleHits || {};
       recs.forEach(function (rec) {
+        var hits = hitsById[rec.id] || [];
+        var tr = el("tr", hits.length ? "is-breach" : "");
+
+        var tdTitle = document.createElement("td");
+        tdTitle.setAttribute("data-label", "Kayıt");
+        tdTitle.appendChild(el("strong", "", rec.title));
+        if (hits.length) tdTitle.appendChild(el("span", "os-breach-tag", hits[0].label || "Eşik"));
+        tr.appendChild(tdTitle);
+
+        var tdSt = document.createElement("td");
+        tdSt.setAttribute("data-label", "Durum");
+        var done = isDoneStatus(rec.status);
+        var stB = el("button", "os-rec-status" + (done ? " is-done" : ""), formatStatusLabel(rec.status));
+        stB.type = "button";
+        stB.setAttribute("aria-label", "Durumu değiştir: " + rec.title);
+        stB.addEventListener("click", function () { patchRecordStatus(rec, done ? "acik" : "tamamlandi"); });
+        tdSt.appendChild(stB);
+        tr.appendChild(tdSt);
+
+        dynFields.forEach(function (f) {
+          var v = rec.data?.[f.key];
+          var isNum = f.type === "number" || f.type === "currency";
+          var td = el("td", isNum ? "is-num" : "", v !== undefined && v !== null && String(v) !== "" ? String(v) : "—");
+          td.setAttribute("data-label", f.label || f.key);
+          tr.appendChild(td);
+        });
+
+        var tdAmt = el("td", "is-num", formatKurus(rec.amountKurus) || "—");
+        tdAmt.setAttribute("data-label", "Tutar");
+        tr.appendChild(tdAmt);
+
+        var tdAct = document.createElement("td");
+        tdAct.setAttribute("data-label", "İşlem");
+        var edB = el("button", "os-rec-open-btn", "Düzenle");
+        edB.type = "button";
+        edB.addEventListener("click", function () { openRecordModal(mod, rec); });
+        tdAct.appendChild(edB);
+        tr.appendChild(tdAct);
+
+        tbody.appendChild(tr);
+      });
+      table.appendChild(tbody);
+      region.appendChild(table);
+      listEl.appendChild(region);
+    }
+
+    function renderRecordsBoard(mod, listEl) {
+      listEl.replaceChildren();
+      var recs = filterModuleRecords(mod);
+      if (!recs.length) return renderEmptyRecords(mod, listEl);
+
+      var lanes = [
+        { id: "open", label: "Açık & Bekleyen", next: "devam", match: function (s) { return !isDoneStatus(s) && s !== "devam" && s !== "inceleme"; } },
+        { id: "prog", label: "İşlemde", next: "tamamlandi", match: function (s) { return s === "devam" || s === "inceleme"; } },
+        { id: "done", label: "Tamamlandı", next: "acik", match: function (s) { return isDoneStatus(s); } }
+      ];
+      var board = el("div", "os-board");
+      var hitsById = mod.ruleHits || {};
+      lanes.forEach(function (lane) {
+        var col = el("section", "os-board-col");
+        var items = recs.filter(function (r) { return lane.match(String(r.status || "acik").toLocaleLowerCase("tr")); });
+        var head = el("div", "os-board-head");
+        head.appendChild(el("span", "", lane.label));
+        head.appendChild(el("span", "tag blue", String(items.length)));
+        col.appendChild(head);
+        items.forEach(function (rec) {
+          var hits = hitsById[rec.id] || [];
+          var card = el("article", "os-board-card" + (hits.length ? " is-breach" : ""));
+          card.appendChild(el("h4", "", rec.title));
+          var amt = formatKurus(rec.amountKurus);
+          if (amt) card.appendChild(el("small", "os-rec-amount", amt));
+          if (hits.length) card.appendChild(el("span", "os-breach-tag", hits[0].label || "Uyarı"));
+          var acts = el("div", "os-board-acts");
+          var moveB = el("button", "os-rec-status", lane.id === "done" ? "↺ Aç" : "→ İlerlet");
+          moveB.type = "button";
+          moveB.setAttribute("aria-label", rec.title + " durumunu ilerlet");
+          moveB.addEventListener("click", function () { patchRecordStatus(rec, lane.next); });
+          var edB = el("button", "os-rec-open-btn", "Düzenle");
+          edB.type = "button";
+          edB.addEventListener("click", function () { openRecordModal(mod, rec); });
+          acts.appendChild(moveB);
+          acts.appendChild(edB);
+          card.appendChild(acts);
+          col.appendChild(card);
+        });
+        board.appendChild(col);
+      });
+      listEl.appendChild(board);
+    }
+
+    function renderRecordsList(mod, listEl) {
+      listEl.replaceChildren();
+      var recs = filterModuleRecords(mod);
+      if (!recs.length) return renderEmptyRecords(mod, listEl);
+
+      var hitsById = mod.ruleHits || {};
+      recs.forEach(function (rec) {
+        var hits = hitsById[rec.id] || [];
         var card = el("article", "os-rec-card");
         var top = el("div", "os-rec-top");
         top.appendChild(el("h3", "os-rec-title", rec.title));
@@ -801,14 +1202,11 @@
         stBtn.type = "button";
         stBtn.setAttribute("aria-label", "Durumu değiştir: " + rec.title);
         stBtn.addEventListener("click", function () {
-          var nextStatus = done ? "acik" : "tamamlandi";
-          apiReq("PATCH", "/api/dot-factory/mobile/" + encodeURIComponent(B.agentId) + "/records/" + encodeURIComponent(rec.id), { status: nextStatus })
-            .then(function (res) {
-              if (res.home) { state.data = res.home; renderAllSafe(); }
-              showToast("Durum güncellendi: " + formatStatusLabel(nextStatus));
-            }).catch(function (err) { showToast(err.message); });
+          patchRecordStatus(rec, done ? "acik" : "tamamlandi");
         });
         metaRow.appendChild(stBtn);
+
+        if (hits.length) metaRow.appendChild(el("span", "os-breach-tag", hits[0].label || "Kural Uyarısı"));
 
         (mod.fields || []).forEach(function (f) {
           var v = rec.data?.[f.key];
@@ -887,8 +1285,129 @@
 
     // ==================== Native Dialog Flows ====================
     function openNewAppModal() {
-      openModal("Yeni Mini Uygulama", function (bodyEl) {
-        var form = el("form", "os-form");
+      openModal("Yeni Mini Uygulama & Araç Kataloğu", function (bodyEl) {
+        var mode = "catalog";
+        var seg = el("div", "os-seg-view");
+        seg.setAttribute("role", "tablist");
+        seg.setAttribute("aria-label", "Kurulum sekmesi");
+
+        var catPane = el("div", "os-form");
+        var customPane = el("form", "os-form");
+        customPane.hidden = true;
+
+        var tCat = el("button", "os-seg-btn", "Hazır Araç Kataloğu");
+        tCat.type = "button";
+        tCat.setAttribute("role", "tab");
+        tCat.setAttribute("aria-selected", "true");
+        var tCus = el("button", "os-seg-btn", "Özel Modül");
+        tCus.type = "button";
+        tCus.setAttribute("role", "tab");
+        tCus.setAttribute("aria-selected", "false");
+
+        function switchTab(next) {
+          mode = next;
+          catPane.hidden = mode !== "catalog";
+          customPane.hidden = mode !== "custom";
+          tCat.setAttribute("aria-selected", mode === "catalog" ? "true" : "false");
+          tCus.setAttribute("aria-selected", mode === "custom" ? "true" : "false");
+        }
+        tCat.addEventListener("click", function () { switchTab("catalog"); });
+        tCus.addEventListener("click", function () { switchTab("custom"); });
+        seg.appendChild(tCat);
+        seg.appendChild(tCus);
+        bodyEl.appendChild(seg);
+
+        // Tab 1: Hazır Araç Kataloğu (148+ araç)
+        var catTools = [];
+        var catFilterWrap = el("div", "os-field");
+        var catSel = document.createElement("select");
+        catSel.setAttribute("aria-label", "Araç kategorisi");
+        var optAll = document.createElement("option");
+        optAll.value = "";
+        optAll.textContent = "Tüm Kategoriler";
+        catSel.appendChild(optAll);
+        catFilterWrap.appendChild(catSel);
+
+        var catSearch = el("input", "os-search-in");
+        catSearch.type = "search";
+        catSearch.placeholder = "Örn. stok eşiği, su takibi, CRM, oyun…";
+        catSearch.setAttribute("aria-label", "Hazır araçlarda ara");
+        catFilterWrap.appendChild(catSearch);
+        catPane.appendChild(catFilterWrap);
+
+        var catList = el("div", "os-catalog-list");
+        catList.appendChild(el("p", "os-mod-sub", "Araç kataloğu yükleniyor…"));
+        catPane.appendChild(catList);
+
+        function renderCatalogRows() {
+          catList.replaceChildren();
+          var cVal = catSel.value;
+          var qVal = catSearch.value.trim().toLocaleLowerCase("tr");
+          var shown = catTools.filter(function (tl) {
+            if (cVal && tl.category !== cVal) return false;
+            if (qVal) {
+              var hay = (tl.title + " " + tl.summary + " " + (tl.categoryLabel || "") + " " + (tl.tags || []).join(" ")).toLocaleLowerCase("tr");
+              if (hay.indexOf(qVal) < 0) return false;
+            }
+            return true;
+          }).slice(0, 40);
+          if (!shown.length) {
+            catList.appendChild(el("p", "os-mod-sub", "Eşleşen hazır araç bulunamadı."));
+            return;
+          }
+          shown.forEach(function (tl) {
+            var item = el("div", "os-catalog-item");
+            var info = el("div");
+            info.appendChild(el("strong", "", tl.title));
+            info.appendChild(el("small", "", (tl.categoryLabel || "") + " · " + tl.summary));
+            item.appendChild(info);
+            var addB = el("button", "btn-pill pri", "Kur");
+            addB.type = "button";
+            addB.addEventListener("click", function () {
+              addB.disabled = true;
+              addB.textContent = "…";
+              apiReq("POST", "/api/dot-factory/mobile/" + encodeURIComponent(B.agentId) + "/install-tool", { toolId: tl.id })
+                .then(function (res) {
+                  if (res.home) state.data = res.home;
+                  closeModal();
+                  if (res.module?.id) highlightNewModuleIcon(res.module.id, res.module.title);
+                  else renderAllSafe();
+                  if (osState.activeApp) closeApp();
+                }).catch(function (err) {
+                  addB.disabled = false;
+                  addB.textContent = "Kur";
+                  showToast(err.message);
+                });
+            });
+            item.appendChild(addB);
+            catList.appendChild(item);
+          });
+        }
+
+        catSel.addEventListener("change", renderCatalogRows);
+        catSearch.addEventListener("input", renderCatalogRows);
+        apiReq("GET", "/api/tools-catalog?limit=160").then(function (res) {
+          catTools = Array.isArray(res.items) ? res.items : [];
+          (res.categories || []).forEach(function (c) {
+            var o = document.createElement("option");
+            o.value = c.id;
+            o.textContent = c.label;
+            catSel.appendChild(o);
+          });
+          renderCatalogRows();
+        }).catch(function (err) {
+          catList.replaceChildren(el("p", "os-mod-sub", err.message || "Katalog yüklenemedi."));
+        });
+
+        var catFooter = el("div", "os-dialog-actions");
+        var clsCatB = el("button", "btn-pill", "Kapat");
+        clsCatB.type = "button";
+        clsCatB.addEventListener("click", closeModal);
+        catFooter.appendChild(clsCatB);
+        catPane.appendChild(catFooter);
+        bodyEl.appendChild(catPane);
+
+        // Tab 2: Özel Modül Formu (Hazır Mobil Tarifler dahil)
         var recipes = [
           { label: "CRM & Saha Satış", val: "CRM Müşteri ve Saha Satış Takip", desc: "Fırsat, teklif & takip", grad: "linear-gradient(135deg,#2563EB,#06B6D4)" },
           { label: "Randevu & Klinik", val: "Randevu ve Hasta Takvim Yönetimi", desc: "Slot, hatırlatma & not", grad: "linear-gradient(135deg,#059669,#14B8A6)" },
@@ -898,13 +1417,12 @@
           { label: "İçerik & Medya", val: "İçerik Takvimi ve Görsel Stüdyo", desc: "Post, kampanya & görsel", grad: "linear-gradient(135deg,#E11D48,#FB7185)" }
         ];
         var rHead = el("div", "os-recipe-kicker", "Hazır Mobil Tarifler — dokun ve özelleştir");
-        form.appendChild(rHead);
+        customPane.appendChild(rHead);
         var pRow = el("div", "os-recipe-grid");
         var titleIn = el("input");
         titleIn.id = "osNewAppTitle";
         titleIn.required = true;
         titleIn.placeholder = "Örn. Emlak Portföy CRM";
-        titleIn.autofocus = true;
 
         recipes.forEach(function (rc) {
           var pb = el("button", "os-recipe-card");
@@ -928,14 +1446,29 @@
           });
           pRow.appendChild(pb);
         });
-        form.appendChild(pRow);
+        customPane.appendChild(pRow);
 
         var f1 = el("div", "os-field");
         var l1 = el("label", "", "Uygulama Adı veya Amacı");
         l1.setAttribute("for", "osNewAppTitle");
         f1.appendChild(l1);
         f1.appendChild(titleIn);
-        form.appendChild(f1);
+        customPane.appendChild(f1);
+
+        var fVm = el("div", "os-field");
+        var lVm = el("label", "", "Görünüm Biçimi");
+        lVm.setAttribute("for", "osNewAppViewMode");
+        var sVm = document.createElement("select");
+        sVm.id = "osNewAppViewMode";
+        [["cards", "Apple Kartlar"], ["table", "Tablo"], ["board", "Kanban Pano"]].forEach(function (p) {
+          var o = document.createElement("option");
+          o.value = p[0];
+          o.textContent = p[1];
+          sVm.appendChild(o);
+        });
+        fVm.appendChild(lVm);
+        fVm.appendChild(sVm);
+        customPane.appendChild(fVm);
 
         var acts = el("div", "os-dialog-actions");
         var aiBtn = el("button", "btn-pill pri", "Asistanla Kur ✨");
@@ -949,13 +1482,13 @@
         acts.appendChild(aiBtn);
         acts.appendChild(quickBtn);
         acts.appendChild(cancelBtn);
-        form.appendChild(acts);
+        customPane.appendChild(acts);
 
         function createQuick() {
           var v = titleIn.value.trim();
           if (v.length < 2) return showToast("Uygulama adını en az 2 karakter yaz.");
           aiBtn.disabled = quickBtn.disabled = true;
-          apiReq("POST", "/api/dot-factory/mobile/" + encodeURIComponent(B.agentId) + "/modules", { title: v })
+          apiReq("POST", "/api/dot-factory/mobile/" + encodeURIComponent(B.agentId) + "/modules", { title: v, viewMode: sVm.value })
             .then(function (res) {
               if (res.home) state.data = res.home;
               closeModal();
@@ -969,7 +1502,7 @@
         }
 
         quickBtn.addEventListener("click", createQuick);
-        form.addEventListener("submit", function (e) {
+        customPane.addEventListener("submit", function (e) {
           e.preventDefault();
           var v = titleIn.value.trim();
           if (v.length < 2) return showToast("Uygulama adını en az 2 karakter yaz.");
@@ -978,7 +1511,7 @@
           sendPrompt("Bana " + v + " uygulaması kur", "text");
         });
 
-        bodyEl.appendChild(form);
+        bodyEl.appendChild(customPane);
       });
     }
 

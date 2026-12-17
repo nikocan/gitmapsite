@@ -221,9 +221,16 @@
 
 :root[data-spectrum] .work-shell .view-in .df-wrap :is(button, a.fs-btn, a.acm-btn, summary),
 :root .work-shell .view-in .df-wrap :is(button, a.fs-btn, a.acm-btn, summary),
-.df-wrap :is(.fs-btn, .fs-tab, .am3-btn, .acm-btn, .aps-subnav-btn, .am3-step-pill, .am3-chip, .df-filter-pill, .df-ex-pill, .ae-chip, summary),
+.df-wrap :is(.fs-btn, .fs-tab, .am3-btn, .acm-btn, .aps-subnav-btn, .am3-step-pill, .am3-chip, .df-filter-pill, .df-ex-pill, .ae-chip, .ae-btn, .ae-conn-btn, summary),
 dialog.df-try-dialog :is(.fs-btn, .am3-btn, .df-ex-pill) {
   min-height: 44px;
+}
+
+@media (max-width: 680px) {
+  .df-wrap :is(.ae-input, .ae-select) {
+    min-height: 44px;
+    font-size: 16px;
+  }
 }
 
 /* Horizontally scrollable spacious studio tabs */

@@ -80,6 +80,9 @@
     const APS = window.GitmappAgentPhoneStudio
       ? window.GitmappAgentPhoneStudio({ React, html, Icon, api, toast, go })
       : null;
+    const Eco = window.GitmappAssistantEcosystem
+      ? window.GitmappAssistantEcosystem({ React, html, Icon, api, toast, go })
+      : null;
 
     const readHashParams = () => {
       const h = String(location.hash || "");
@@ -89,14 +92,14 @@
       const kaynak = sp.get("kaynak") || "";
       const agent = sp.get("agent") || "";
       return {
-        tab: ["sahne", "telefon", "sihirbaz", "paketler", "guvenlik", "bulut"].includes(sekme) ? sekme : "",
+        tab: ["sahne", "telefon", "sihirbaz", "paketler", "guvenlik", "bulut", "araclar", "vitrin"].includes(sekme) ? sekme : "",
         standalone: ["pwa", "mobil"].includes(kaynak),
         agent
       };
     };
 
     // ==================== 1) KİŞİSEL AJAN STÜDYOSU & DOT FABRİKASI (#dot-fabrika) ====================
-    function DotFactoryPage({ auth, openAuth }) {
+    function DotFactoryPage({ auth, openAuth, startTemplate, myApps = [], go: navGo }) {
       const [catalog, setCatalog] = useState(null);
       const [state, setState] = useState(null);
       const [tab, setTab] = useState(() => readHashParams().tab || "sahne");
@@ -115,6 +118,7 @@
       const [frontierCat, setFrontierCat] = useState("all");
       const [previewScenario, setPreviewScenario] = useState(null);
       const tryDialogRef = useRef(null);
+      const [showcaseTick, setShowcaseTick] = useState(0);
 
       useEffect(() => {
         const dlg = tryDialogRef.current;
@@ -125,6 +129,17 @@
           dlg.close();
         }
       }, [previewScenario]);
+
+      const changeScope = async (nextScope) => {
+        if (!selectedId) return;
+        try {
+          await api("PATCH", `/api/dot-factory/agents/${encodeURIComponent(selectedId)}`, { scope: nextScope });
+          toast?.("Çalışma kapsamı güncellendi");
+          await load(selectedId);
+        } catch (e) {
+          toast?.(e.message || "Kapsam güncellenemedi.");
+        }
+      };
 
       const loadSuggestions = async (agentId) => {
         if (!auth?.user || !agentId) { setSuggestions([]); return; }
@@ -387,7 +402,7 @@
           return;
         }
         if (act.kind === "open_view" && act.target) {
-          if (["guvenlik", "sahne", "sihirbaz", "paketler", "bulut", "telefon"].includes(act.target)) setTab(act.target);
+          if (["guvenlik", "sahne", "sihirbaz", "paketler", "bulut", "telefon", "araclar", "vitrin"].includes(act.target)) setTab(act.target);
           else go?.(act.target);
         }
       };
@@ -429,11 +444,11 @@
         <header class="df-hero">
           <div>
             <h1>Asistanlarım</h1>
-            <p>Sesle veya yazarak telefonuna mini uygulamalar kuran, işini takip eden kişisel yapay zekâ asistanını üret veya ileri seviye örnekleri dene.</p>
+            <p>Sesle veya yazarak telefonuna mini uygulamalar kuran, 148+ hazır aracı bağlayan ve işini takip eden kişisel yapay zekâ asistanını üret veya örnekleri dene.</p>
             <div class="fs-actions">
               <button type="button" class="fs-btn primary" onClick=${() => setTab("sihirbaz")}><${Icon} n="sparkles" s=${15}/> Adım adım kur</button>
-              <button type="button" class="fs-btn" onClick=${() => setTab("paketler")}><${Icon} n="download" s=${15}/> Keşfet & Örnekler</button>
-              <button type="button" class="fs-btn" onClick=${() => go("ekosistem")}><${Icon} n="globe" s=${15}/> Vitrin</button>
+              <button type="button" class="fs-btn" onClick=${() => setTab("araclar")}><${Icon} n="grid" s=${15}/> 148+ Hazır Araç</button>
+              <button type="button" class="fs-btn" onClick=${() => setTab("paketler")}><${Icon} n="download" s=${15}/> Örnek Asistanlar</button>
             </div>
           </div>
         </header>
@@ -447,8 +462,10 @@
           ${[
             ["sahne", `Asistanlar (${state?.agents?.length || 0})`],
             ["telefon", "Telefon ve görünüm"],
+            ["araclar", "Hazır Araçlar (148+)"],
+            ["vitrin", "Keşfet & Uyarla"],
             ["sihirbaz", "İhtiyaç Sihirbazı"],
-            ["paketler", `Keşfet & Örnekler (${(catalog?.frontierShowcase?.length || 6) + (catalog?.packs?.length || 6)})`],
+            ["paketler", `Örnek Asistanlar (${(catalog?.frontierShowcase?.length || 6) + (catalog?.packs?.length || 6)})`],
             ["guvenlik", `Güvenlik & Bağdaştırıcı (${state?.summary?.pendingApprovals || 0})`],
             ["bulut", "Bulut, Mobil & Beceriler"],
           ].map(([k, l]) => html`<button type="button" role="tab" key=${k} aria-selected=${tab === k} class=${"fs-tab" + (tab === k ? " on" : "")} onClick=${() => setTab(k)}>${l}</button>`)}
@@ -492,7 +509,7 @@
                   </button>`)}
                 </div>
                 <button type="button" class="fs-btn sm primary" onClick=${() => setTab("sihirbaz")}><${Icon} n="plus" s=${14}/> Yeni Ajan Tasarla</button>
-                <button type="button" class="fs-btn sm" onClick=${() => setTab("paketler")}><${Icon} n="download" s=${14}/> Keşfet & Örnekler</button>
+                <button type="button" class="fs-btn sm" onClick=${() => setTab("paketler")}><${Icon} n="download" s=${14}/> Örnek Asistanlar</button>
               </aside>
 
               <section class="am3-phone-shell is-wide" aria-label="Canlı 3B Mobil Ajan Sahnesi">
@@ -599,6 +616,30 @@
                 ].map(([lbl, cmd]) => html`<button type="button" key=${lbl} class="am3-btn" disabled=${busy === "speak"} onClick=${() => speak(cmd)}>${lbl}</button>`)}
               </div>
             </div>
+          </div>`}
+          ${auth?.user && activeAgent && html`<div style=${{ display: "flex", flexDirection: "column", gap: "12px", marginTop: "14px" }}>
+            <div class="ae-card">
+              <div class="ae-head">
+                <div>
+                  <h4>Çalışma Kapsamı: ${activeAgent.name}</h4>
+                  <p class="ae-sub">Asistanının kişisel yaşam, iş ERP/CRM veya hibrit moda odaklanma dengesini seç.</p>
+                </div>
+                <div class="ae-acts">
+                  ${[["kisisel", "Kişisel"], ["is", "İş & ERP"], ["hibrit", "Hibrit"]].map(([sk, sl]) => html`
+                    <button
+                      type="button"
+                      key=${sk}
+                      class=${"ae-chip" + ((activeAgent.scope || "hibrit") === sk ? " is-on" : "")}
+                      onClick=${() => changeScope(sk)}>
+                      ${sl}
+                    </button>
+                  `)}
+                </div>
+              </div>
+            </div>
+            ${Eco && html`<${Eco.ConnectedAccountsStrip} agent=${activeAgent} go=${navGo || go}/>`}
+            ${Eco && html`<${Eco.LinkedStudioAppsPanel} agent=${activeAgent} myApps=${myApps} onChanged=${() => load(activeAgent.id)}/>`}
+            ${Eco && html`<${Eco.AssistantEvaluatePublishCard} agent=${activeAgent} onPublished=${() => setShowcaseTick((x) => x + 1)}/>`}
           </div>`}
         `}
 
@@ -795,6 +836,26 @@
             <p style=${{ color: "var(--muted)", margin: "0 0 14px" }}>Ajanının mobil QR kurulum paketine, rutinlerine ve öğrendiği becerilere ulaşmak için giriş yap.</p>
             <div><button type="button" class="fs-btn primary" onClick=${() => openAuth("Kişisel ajanını buluta ve telefonuna bağlamak için giriş yap.")}>Giriş Yap / Başla</button></div>
           </div>` : CloudUI ? html`<${CloudUI.CloudMobileStudio} agent=${activeAgent} auth=${auth} onReloadAgent=${(id) => load(id)}/>` : html`<div class="fs-panel">Yükleniyor…</div>`}
+        `}
+
+        ${tab === "araclar" && Eco && html`
+          <${Eco.ToolsCatalogExplorer}
+            auth=${auth}
+            openAuth=${openAuth}
+            activeAgentId=${selectedId}
+            agents=${state?.agents || []}
+            startTemplate=${startTemplate}
+            onInstalled=${async (_m, aid) => { await load(aid); setTab("telefon"); }}
+          />
+        `}
+
+        ${tab === "vitrin" && Eco && html`
+          <${Eco.AssistantShowcaseGallery}
+            auth=${auth}
+            openAuth=${openAuth}
+            refreshKey=${showcaseTick}
+            onAdapted=${async (ag) => { await load(ag?.id); setTab("telefon"); }}
+          />
         `}
 
         ${installerPack && M3D && html`<${M3D.AdaptivePackInstaller}
