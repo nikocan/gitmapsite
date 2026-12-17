@@ -203,7 +203,7 @@
       </button>`;
     }
 
-    function DotHost({ renderConnection = null, user = null, isAdmin = undefined, workspaceMode = "musteri", activeView = "ana", chatOpen = false, ttsAvailable = false, onSwitchMode = null, myApps = [], openAuth = null, studio, openCall, onToggleTopMenu = null, onToggleRightPanel = null, onSwitchAppearance = null, onOpenMagicPanel = null, wakeState = null, onToggleWake = null, onLiveStateChange = null }) {
+    function DotHost({ renderConnection = null, user = null, isAdmin = undefined, workspaceMode = "musteri", activeView = "ana", chatOpen = false, ttsAvailable = false, onSwitchMode = null, myApps = [], openDevs = null, openAuth = null, studio, openCall, onToggleTopMenu = null, onToggleRightPanel = null, onSwitchAppearance = null, onOpenMagicPanel = null, wakeState = null, onToggleWake = null, onLiveStateChange = null }) {
       const adminMode = !!((isAdmin !== undefined ? isAdmin : user?.admin) && user?.id);
       const endpoint = !user?.id ? "" : adminMode ? adminEndpoint : "/api/dot";
       const [open, setOpen] = useState(false);
@@ -519,7 +519,7 @@
           if (!G.enabled() || !run || !session || studio.current()?.id !== session) return;
           let policy = "auto"; try { policy = localStorage.getItem("gmDotPolicy") || "auto"; } catch { }
           const choice = window.__gmStudio?.modelChoice || {};
-          const d = G.decide(run, guardian.current.state, { auto: policy === "auto", provider: window.__gmStudio?.provider || "gitmapp", autoModel: !!choice.autoModel });
+          const d = G.decide(run, guardian.current.state, { auto: policy === "auto", provider: window.__gmStudio?.provider || "gitmapp", autoModel: !!choice.autoModel, isAdmin: !!(user?.admin || user?.unlimitedCredits || adminMode) });
           guardian.current.state = d.state;
           if (d.type === "none") return;
           onEvent?.("guardian_" + d.type);
@@ -645,7 +645,7 @@
             voiceBridge.current.sendContext?.(ctx);
           }}
         />`}
-        ${open && html`<${DotPanel} renderConnection=${renderConnection} key=${(user?.id || "guest") + ":" + (adminMode ? "admin" : "user")} endpoint=${endpoint} user=${user} isAdmin=${adminMode} workspaceMode=${workspaceMode} activeView=${activeView} chatOpen=${chatOpen} ttsAvailable=${ttsAvailable} onSwitchMode=${onSwitchMode} myApps=${myApps} openAuth=${openAuth}
+        ${open && html`<${DotPanel} renderConnection=${renderConnection} key=${(user?.id || "guest") + ":" + (adminMode ? "admin" : "user")} endpoint=${endpoint} user=${user} isAdmin=${adminMode} workspaceMode=${workspaceMode} activeView=${activeView} chatOpen=${chatOpen} ttsAvailable=${ttsAvailable} onSwitchMode=${onSwitchMode} myApps=${myApps} openDevs=${openDevs} openAuth=${openAuth}
           launchOpts=${launchOpts} clearLaunchOpts=${() => setLaunchOpts(null)} minimized=${minimized} setMinimized=${setMinimized}
           project=${project} projects=${projects}
           studio=${project ? null : studioSession} liveScreen=${liveScreen} studioBridge=${studio} setProject=${setProject} reminder=${reminder} clearReminder=${() => setReminder("")} close=${dismiss} hostError=${error}
@@ -655,12 +655,13 @@
       `;
     }
 
-    function DotPanel({ renderConnection = null, endpoint = adminEndpoint, user = null, isAdmin = true, workspaceMode = "musteri", activeView = "ana", chatOpen = false, ttsAvailable = false, onSwitchMode = null, myApps = [], openAuth = null, launchOpts = null, clearLaunchOpts = null, minimized = false, setMinimized = null, project, projects, setProject, reminder, clearReminder, close, hostError, studio, liveScreen, studioBridge, openCall, stageApi, templates = [], onToggleTopMenu = null, onToggleRightPanel = null, onSwitchAppearance = null, onOpenMagicPanel = null, wakeState = null, onToggleWake = null, onLiveStateChange = null }) {
+    function DotPanel({ renderConnection = null, endpoint = adminEndpoint, user = null, isAdmin = true, workspaceMode = "musteri", activeView = "ana", chatOpen = false, ttsAvailable = false, onSwitchMode = null, myApps = [], openDevs = null, openAuth = null, launchOpts = null, clearLaunchOpts = null, minimized = false, setMinimized = null, project, projects, setProject, reminder, clearReminder, close, hostError, studio, liveScreen, studioBridge, openCall, stageApi, templates = [], onToggleTopMenu = null, onToggleRightPanel = null, onSwitchAppearance = null, onOpenMagicPanel = null, wakeState = null, onToggleWake = null, onLiveStateChange = null }) {
       const notesEndpoint = isAdmin ? "/api/admin/dot/notes" : endpoint ? endpoint + "/notes" : "";
       const isGit = !!isAdmin;
       const assistantName = "Oti";
       const voiceReconnectRef = useRef(0);
       const [snapshot, setSnapshot] = useState(null), [messages, setMessages] = useState([]);
+      const liveOpenDevs = snapshot?.openDevelopments || openDevs || null;
       const [conversationScope, setConversationScope] = useState(() => window.__gmConversation?.scope || "");
       const [conversationRevision, setConversationRevision] = useState(0);
       const [status, setStatus] = useState("closed"), [muted, setMuted] = useState(false);
@@ -693,6 +694,8 @@
       const [art,setArt] = useState(null);
       const imageTicket = useRef(0);
       const [flowOpen,setFlowOpen] = useState(false);
+      const [flowTab,setFlowTab] = useState("steps");
+      const [gitBusy,setGitBusy] = useState(false);
       const [progress,setProgress] = useState(null);
       useEffect(() => {
         if(!studio?.id || project){ setProgress(null); return; }
@@ -1014,7 +1017,7 @@
       const voiceQuota = snapshot?.voiceQuota;
       const quotaKnown = Number.isFinite(voiceQuota?.remaining) || typeof voiceQuota?.blocked === "boolean";
       const quotaResetPassed = Number.isFinite(Date.parse(voiceQuota?.resetAt)) && Date.parse(voiceQuota.resetAt) <= Date.now();
-      const cloudVoiceBlocked = !quotaResetPassed && (quotaKnown
+      const cloudVoiceBlocked = !voiceQuota?.unlimited && !quotaResetPassed && (quotaKnown
         ? Number.isFinite(voiceQuota.remaining) ? voiceQuota.remaining <= 0 : voiceQuota.blocked
         : voiceIssue?.kind === "quota");
       const canResumeVoice = !!(voicePaused && pausedVoiceIntentRef.current && (!getToken || pausedVoiceIntentRef.current.ownerToken === getToken()));
@@ -1177,6 +1180,7 @@
             voice: false,
             tts: true,
             myApps: Array.isArray(myApps) ? myApps : [],
+            openDevelopments: openDevs || null,
             recommendedSkills: RECOMMENDED_SKILL_CHIPS,
             reminders: []
           };
@@ -1897,6 +1901,32 @@
           });
           void loadBranches(appId);
           return { state: pr.updated ? "guncellendi" : "acildi", number: pr.number, url: pr.url || null, head, base, message: `PR #${pr.number} (${head} → ${base}) ${pr.updated ? "güncellendi" : "açıldı"}. Birleştirme onayı kullanıcıdadır.` };
+        }
+        if (item.name === "commit_hazirla") {
+          const desc = studioBridge.describe ? studioBridge.describe() : {};
+          const appId = String(args?.appId || desc.appId || branchState.appId || "").trim();
+          const branch = String(args?.branch || desc.branch || "main").trim() || "main";
+          const message = String(args?.message || "Geliştirme kaydı").trim().slice(0, 200);
+          setProposal({ id: crypto.randomUUID(), kind: "commit", message, branch, appId });
+          return { state: "onay_bekliyor", message: "Commit onay kartı açıldı; kullanıcı onayladığında kaydedilir." };
+        }
+        if (item.name === "pr_birlestir") {
+          const desc = studioBridge.describe ? studioBridge.describe() : {};
+          const appId = String(args?.appId || desc.appId || branchState.appId || "").trim();
+          const number = Number.isSafeInteger(Number(args?.number)) && Number(args?.number) > 0 ? Number(args.number) : (desc.pr?.number || null);
+          const branch = String(args?.branch || desc.branch || "").trim();
+          const into = String(args?.into || "main").trim() || "main";
+          setProposal({ id: crypto.randomUUID(), kind: "merge_pr", number, branch, into, appId });
+          return { state: "onay_bekliyor", message: "PR birleştirme onay kartı açıldı; temiz önizleme sonrası kullanıcı onayıyla birleştirilir." };
+        }
+        if (item.name === "push_ve_yayinla") {
+          const desc = studioBridge.describe ? studioBridge.describe() : {};
+          const appId = String(args?.appId || desc.appId || branchState.appId || "").trim();
+          const branch = String(args?.branch || desc.branch || "").trim();
+          const domain = String(args?.domain || "").trim();
+          const target = ["github", "live", "both"].includes(args?.target) ? args.target : (domain ? "live" : "github");
+          setProposal({ id: crypto.randomUUID(), kind: "push_publish", target, branch, domain, appId });
+          return { state: "onay_bekliyor", message: "Push ve yayın onay kartı açıldı; son onay sende." };
         }
         if (item.name === "ekran_ac") {
           const view = String(args?.view || "").trim();
@@ -3164,6 +3194,10 @@
       const approveCurrent = pendingItem => {
         if (!pendingItem) return;
         if (pendingItem.kind === "publish") { setNotice("Yayın hazırlığını sohbet kartından incele."); return; }
+        if (pendingItem.kind === "commit" || pendingItem.kind === "merge_pr" || pendingItem.kind === "push_publish") {
+          setNotice("Bu Git/yayın işlemi için ekrandaki onay düğmesine dokun.");
+          return;
+        }
         if (pendingItem.kind === "reminder") approveReminder(pendingItem);
         else if (pendingItem.kind === "note") approveNote();
         else if (pendingItem.kind === "mail_draft") setNotice("E-posta gönderimi için 'Onayla ve Gönder' düğmesine dokun.");
@@ -3210,6 +3244,114 @@
         setCanvasTab("notes");
         setCanvasOpen(true);
         if (stageApi) stageApi.openStage("notlar", { action: "yenile" });
+      });
+      const approveCommit = (pendingItem = proposalRef.current) => action("commit", async () => {
+        if (!pendingItem) return;
+        const desc = studioBridge.describe ? studioBridge.describe() : {};
+        const appList = snapshot?.myApps?.length ? snapshot.myApps : (Array.isArray(myApps) ? myApps : []);
+        const appId = String(pendingItem.appId || desc.appId || branchState.appId || appList[0]?.id || "").trim();
+        const branch = String(pendingItem.branch || desc.branch || "main").trim() || "main";
+        const message = String(pendingItem.message || "").trim().slice(0, 200);
+        if (!appId) { setError("Commit için açık veya kayıtlı bir proje seç."); return; }
+        if (message.length < 2) { setError("Kısa bir commit açıklaması yaz."); return; }
+        setGitBusy(true);
+        try {
+          let html = studioBridge.commitHtml?.() || window.__gmStudio?.getHtml?.() || "";
+          if (!html) {
+            const appRes = await api("GET", "/api/apps/" + encodeURIComponent(appId));
+            html = String(appRes?.app?.html || "");
+          }
+          if (!html) { setError("Commit için geçerli proje dosyası bulunamadı."); return; }
+          const brData = await request("GET", "/apps/" + encodeURIComponent(appId) + "/branches");
+          const src = brData?.source || (desc.repo ? "github" : "gitmapp");
+          const brObj = (brData?.branches || []).find(b => b.name === branch) || (brData?.branches || []).find(b => b.isDefault) || brData?.branches?.[0];
+          const targetBranch = brObj?.name || branch;
+          if (!brObj?.head) { setError("Hedef dalın mevcut commit kimliği okunamadı."); return; }
+          await api("POST", "/api/apps/" + encodeURIComponent(appId) + "/git/commits?source=" + encodeURIComponent(src), {
+            name: targetBranch,
+            head: brObj.head,
+            message,
+            html
+          });
+          setProposal(null);
+          setNotice(`${targetBranch} dalına commit kaydedildi.`);
+          window.dispatchEvent(new Event("gm:open-devs-refresh"));
+          void loadBranches(appId);
+          void load();
+        } finally {
+          setGitBusy(false);
+        }
+      });
+      const approveMergePr = (pendingItem = proposalRef.current) => action("merge-pr", async () => {
+        if (!pendingItem) return;
+        const desc = studioBridge.describe ? studioBridge.describe() : {};
+        const appList = snapshot?.myApps?.length ? snapshot.myApps : (Array.isArray(myApps) ? myApps : []);
+        const appId = String(pendingItem.appId || desc.appId || branchState.appId || liveOpenDevs?.openPulls?.[0]?.appId || appList[0]?.id || "").trim();
+        if (!appId) { setError("Birleştirme için hedef proje seçilemedi."); return; }
+        setGitBusy(true);
+        try {
+          const brData = await request("GET", "/apps/" + encodeURIComponent(appId) + "/branches");
+          const src = brData?.source || (desc.repo ? "github" : "gitmapp");
+          const pulls = brData?.pulls || [];
+          const pull = (pendingItem.number ? pulls.find(p => Number(p.number) === Number(pendingItem.number)) : null)
+            || (pendingItem.branch ? pulls.find(p => p.head === pendingItem.branch && p.state === "open") : null)
+            || pulls.find(p => p.state === "open");
+          const branch = pendingItem.branch || pull?.head || desc.branch || "";
+          const into = pendingItem.into || pull?.base || brData?.defaultBranch || "main";
+          const prNumber = pendingItem.number || pull?.number || null;
+          if (!branch && !prNumber) { setError("Birleştirilecek açık PR veya çalışma dalı bulunamadı."); return; }
+          if (branch && branch !== into) {
+            const mp = await api("GET", "/api/apps/" + encodeURIComponent(appId) + "/git/merge-preview?branches=" + encodeURIComponent(branch) + "&into=" + encodeURIComponent(into) + "&source=" + encodeURIComponent(src));
+            if (mp?.ok === false || (mp?.conflicts || []).length > 0) {
+              setFlowTab("git");
+              setFlowOpen(true);
+              setError("Birleşim çakışması tespit edildi: " + (mp?.conflicts?.join(", ") || branch) + ". Önce dallar sekmesinden incele.");
+              return;
+            }
+          }
+          if (prNumber) {
+            await api("POST", "/api/apps/" + encodeURIComponent(appId) + "/git/pulls/" + encodeURIComponent(prNumber) + "/merge?source=" + encodeURIComponent(src), { head: branch || undefined });
+            setNotice(`PR #${prNumber} temiz önizleme sonrası birleştirildi.`);
+          } else {
+            const brObj = (brData?.branches || []).find(b => b.name === branch);
+            const intoObj = (brData?.branches || []).find(b => b.name === into || b.isDefault);
+            await api("POST", "/api/apps/" + encodeURIComponent(appId) + "/git/merge?source=" + encodeURIComponent(src), {
+              from: branch,
+              into,
+              fromHead: brObj?.head,
+              intoHead: intoObj?.head
+            });
+            setNotice(`${branch} → ${into} birleştirmesi tamamlandı.`);
+          }
+          setProposal(null);
+          window.dispatchEvent(new Event("gm:open-devs-refresh"));
+          void loadBranches(appId);
+          void load();
+        } finally {
+          setGitBusy(false);
+        }
+      });
+      const approvePushPublish = (pendingItem = proposalRef.current) => action("push-publish", async () => {
+        if (!pendingItem) return;
+        const desc = studioBridge.describe ? studioBridge.describe() : {};
+        const appList = snapshot?.myApps?.length ? snapshot.myApps : (Array.isArray(myApps) ? myApps : []);
+        const appId = String(pendingItem.appId || desc.appId || branchState.appId || appList[0]?.id || "").trim();
+        const target = pendingItem.target || (pendingItem.domain ? "live" : "github");
+        setGitBusy(true);
+        try {
+          if ((target === "github" || target === "both") && appId) {
+            await api("POST", "/api/apps/" + encodeURIComponent(appId) + "/github", {});
+          }
+          if (target === "live" || target === "both" || pendingItem.domain) {
+            await window.GitmappDotBridge?.runActions?.([{ type: "open_publish_drawer", label: "Canlıya Al çekmecesi açılıyor" }]);
+          }
+          setProposal(null);
+          setNotice(target === "github" ? "Değişiklikler GitHub deposuna gönderildi." : "Canlı yayın hazırlığı açıldı.");
+          window.dispatchEvent(new Event("gm:open-devs-refresh"));
+          void load();
+        } finally {
+          setGitBusy(false);
+        }
       });
       const launchBlueprint = bp => {
         if (!bp) return;
@@ -3673,7 +3815,8 @@
       const live = bridge?.progress?.();
       const flow = !project && studio?.id && progress?.session===studio.id ? progress : null;
       const workingNow=!!(pending||bridge?.busy||activeWorkCount||webState.loading);
-      const phase=pending==="image"?"Görsel oluşturuluyor":webState.loading?"Web araştırılıyor":studio?.busy?flow?.status||"Stüdyo çalışıyor":live?.status||phaseLabel;
+      const staleFlow = flow?.status && !/^Çalışıyor$/i.test(flow.status) ? flow.status : null;
+      const phase=pending==="image"?"Görsel oluşturuluyor":webState.loading?"Web araştırılıyor":studio?.busy?(flow?.status||"Stüdyo çalışıyor"):(staleFlow||live?.status||phaseLabel);
       const outputAudio = html`<audio key="oti-output" data-oti-output="true" ref=${audio} autoPlay playsInline></audio>`;
       if (minimized) {
         const badgeCount = unread + (proposal ? 1 : 0) + Math.max(activeWorkCount,workingNow?1:0);
@@ -3730,6 +3873,13 @@
           <div class="oti-rail-list">
             ${!filter&&html`<button type="button" aria-current="page" onClick=${()=>{setCanvasOpen(false);fold()}}><${DotMark} size=${23}/>Oti</button>
               ${[...(endpoint?[["bell","Görevlerim"+(unread?" · "+unread:""),()=>{setRail(false);setRemindersOpen(true)}]]:[]),["layers","Çalışmalarım",()=>go("uygulamalarim")],["globe","Haberler",()=>go("gunluk")],["edit","Notlar",()=>{fold();openCanvasSection("notes")}],["mail","Posta",()=>go("posta")],...(stageApi?[["kanban","Sunumlar",()=>{fold();stageApi.openStage("sunum")}]]:[]),["link","Bağlantılar",()=>{fold();showService()}],["sliders","Özelleştir",()=>{fold();setMenu("colors")}]].map(([icon,name,fn])=>html`<button type="button" key=${name} onClick=${fn}><${Icon} n=${icon} s=${20}/>${name}</button>`)}`}
+            ${!filter && ((liveOpenDevs?.summary?.activeCount || 0) > 0 || studio?.busy) && html`<div class="thread-active-group" aria-label="Aktif geliştirmeler">
+              <div class="thread-active-group-title">Aktif geliştirmeler</div>
+              ${studio?.busy && html`<button type="button" onClick=${() => { fold(); setFlowTab("steps"); setFlowOpen(true); }}><span class="gm-live-icon" aria-hidden="true"></span><span>${studio.title || "Stüdyo üretimi sürüyor"}</span></button>`}
+              ${(liveOpenDevs?.activeJobs || []).slice(0, 3).map(j => html`<button type="button" key=${"rj:" + j.id} onClick=${() => { fold(); setFlowTab("steps"); setFlowOpen(true); }}><span class="gm-live-icon" aria-hidden="true"></span><span>${j.label || "Geliştirme sürüyor"}</span></button>`)}
+              ${(liveOpenDevs?.openPulls || []).slice(0, 4).map(pr => html`<button type="button" key=${"rp:" + pr.appId + ":" + pr.number} onClick=${() => { fold(); setFlowTab("git"); setFlowOpen(true); void loadBranches(pr.appId); }}><span class="gm-live-icon is-pr" aria-hidden="true"></span><span>${pr.appTitle || "Proje"} · PR #${pr.number}</span></button>`)}
+              ${(liveOpenDevs?.activeBranches || []).slice(0, 4).map(b => html`<button type="button" key=${"rb:" + b.appId + ":" + b.branch} onClick=${() => { fold(); setFlowTab("git"); setFlowOpen(true); void loadBranches(b.appId); }}><span class="gm-live-icon" aria-hidden="true"></span><span>${b.appTitle || "Proje"} · ${b.branch}</span></button>`)}
+            </div>`}
             <h3>${filter?"Sonuçlar":"Son sohbetler ve projeler"}</h3>
             ${history.length ? history.map(item=>html`<button type="button" key=${item.key} aria-current=${item.active?"true":undefined} onClick=${async()=>{if(await studioBridge.openHistory(item.key)){fold();setFilter("");setMinimized?.(true)}}}>
               <span>${item.name}</span>${item.unread && html`<i aria-label="Okunmadı" role="img"></i>`}</button>`) : html`<p>${filter?"Sonuç bulunamadı.":"İlk sohbetin burada görünecek."}</p>`}
@@ -3751,6 +3901,10 @@
             aria-label=${showFlow?"Stüdyo akışını gizle":"Stüdyo akışını göster"} onClick=${()=>setFlowOpen(v=>!v)}>
             <${Icon} n="layers" s=${16}/><span>${showFlow?"Gizle":"Akış"}</span>
           </button>`}
+          ${ready && html`<button type="button" class=${"gm-dot-ib is-sm gm-dot-mute-btn" + (muted ? " is-muted" : "")} aria-pressed=${muted} aria-label=${muted ? "Mikrofonu aç" : "Mikrofonu kapat"} title=${muted ? "Mikrofonu aç" : "Mikrofonu kapat"} onClick=${toggleMute}>${muted
+            ? html`<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="2" y1="2" x2="22" y2="22"/><path d="M18.89 13.23A7.12 7.12 0 0 0 19 12v-2"/><path d="M5 10v2a7 7 0 0 0 12 5"/><path d="M15 9.34V5a3 3 0 0 0-5.68-1.33"/><path d="M9 9v3a3 3 0 0 0 5.12 2.12"/><line x1="12" y1="19" x2="12" y2="22"/></svg>`
+            : html`<${Icon} n="mic" s=${17}/>`}</button>`}
+          ${!liveMode && !live?.canStop && html`<button type="button" class=${"gm-dot-quick-call" + (callActive ? " is-end" : " is-start")} disabled=${!callActive && (!online || !canStartVoice)} onClick=${handleMicClick} aria-label=${callActive ? "Görüşmeyi bitir" : "Görüşmeyi başlat"} title=${callActive ? "Görüşmeyi bitir" : "Sesli görüşme başlat"}><${CallIcon} kind=${callActive ? "end" : "start"} size=${19}/></button>`}
           <button type="button" class="gm-dot-ib is-sm" aria-label=${`${assistantName} panelini simgeye küçült`} title="Simgeye küçült · Görüşme devam eder" onClick=${() => setMinimized?.(true)}><${Icon} n="minus" s=${18}/></button>
           <div class="gm-dot-menu-wrap">
             <button type="button" class="gm-dot-ib" aria-label="Diğer seçenekler" aria-haspopup="menu" aria-expanded=${menu === "more"} onClick=${() => setMenu(menu === "more" ? null : "more")}><${Icon} n="more" s=${18}/></button>
@@ -3833,7 +3987,7 @@
 
         ${multiVoice && !canvasOpen && html`<div class="gm-dot-voice-options">
           <p role="status" class="gm-dot-provider-status">${voiceProviderStatus}</p>
-          ${Number.isFinite(voiceQuota?.remaining) && html`<small>Bugün ${voiceQuota.remaining} bulut ses hakkı kaldı.${cloudVoiceBlocked && voiceQuota.resetAt && Number.isFinite(Date.parse(voiceQuota.resetAt)) ? " Sınır " + date.format(new Date(voiceQuota.resetAt)) + " yenilenir." : ""}</small>`}
+          ${voiceQuota?.unlimited ? html`<small>Yönetici · Sınırsız bulut ses erişimi</small>` : Number.isFinite(voiceQuota?.remaining) && html`<small>Bugün ${voiceQuota.remaining} bulut ses hakkı kaldı.${cloudVoiceBlocked && voiceQuota.resetAt && Number.isFinite(Date.parse(voiceQuota.resetAt)) ? " Sınır " + date.format(new Date(voiceQuota.resetAt)) + " yenilenir." : ""}</small>`}
         </div>`}
         ${displayedVoiceIssue && html`<div class="gm-dot-voice-issue" role="alert">
           <${Icon} n="mic" s=${17}/><p>${displayedVoiceIssue.message}</p>
@@ -3856,9 +4010,51 @@
           ${showFlow && html`<section class="oti-flow" id="oti-studio-flow" aria-label="Stüdyo akışı" tabindex="0">
             <header><strong>Stüdyo akışı</strong><small role="status">${flow?.status|| (studio?.busy?"Çalışıyor":"")}</small></header>
             ${studio?.title&&html`<p class="oti-flow-title">${studio.title}</p>`}
-            ${flow?.steps?.length ? html`<ol>${flow.steps.map(step=>html`<li key=${step.id} data-state=${step.status}>
-              <small>${statusNames[step.status]||"Adım"}</small><span>${step.text}</span></li>`)}</ol>` :
-              html`<p>${!studio?.id?"Adımları görmek için Stüdyo’da bir çalışma aç.":studio.busy?"İlk işlem kaydı bekleniyor.":flow?.status?"Bu işlem için ayrıntılı adım kaydı yok.":"Bu çalışmada henüz gösterilecek adım yok."}</p>`}
+            ${(() => {
+              const steps = flow?.steps || [];
+              const previewHtml = studioBridge.previewHtml?.() || window.__gmStudio?.getPreviewHtml?.() || "";
+              const pulls = branchState.data?.pulls?.length ? branchState.data.pulls : (liveOpenDevs?.openPulls || []);
+              const branches = liveOpenDevs?.activeBranches || (branchState.data?.branches || []).filter(b => !b.isDefault).map(b => ({ appId: branchState.appId, appTitle: branchState.data?.app?.title || studio?.title || "Proje", branch: b.name }));
+              const activeIdx = steps.findIndex(s => s.status === "running");
+              const doneCount = studio?.hasDocument ? 5 : steps.filter(s => s.status === "done" || s.status === "ok").length;
+              return html`
+                <div class="oti-flow-phases" aria-label="Geliştirme aşamaları">
+                  ${["Anlama", "Plan", "Kodlama", "Doğrulama", "Kayıt"].map((ph, idx) => {
+                    const st = idx < doneCount ? "done" : (studio?.busy && (idx === (activeIdx >= 0 ? activeIdx : Math.min(steps.length, 2)))) ? "running" : "idle";
+                    return html`<span key=${ph} data-state=${st}>${ph}</span>`;
+                  })}
+                </div>
+                <div class="oti-flow-tabs" role="tablist" aria-label="Geliştirici sahne sekmeleri">
+                  <button type="button" role="tab" aria-selected=${flowTab === "steps"} onClick=${() => setFlowTab("steps")}>Akış</button>
+                  <button type="button" role="tab" aria-selected=${flowTab === "preview"} onClick=${() => setFlowTab("preview")}>Önizleme</button>
+                  <button type="button" role="tab" aria-selected=${flowTab === "git"} onClick=${() => { setFlowTab("git"); if (!branchState.data && !branchState.loading) void loadBranches(); }}>Dallar & PR</button>
+                </div>
+                ${flowTab === "steps" && (steps.length ? html`<ol>${steps.map(step=>html`<li key=${step.id} data-state=${step.status}>
+                  <small>${statusNames[step.status]||"Adım"}</small><span>${step.text}</span></li>`)}</ol>` :
+                  html`<p>${!studio?.id?"Adımları görmek için Stüdyo’da bir çalışma aç.":studio.busy?"İlk işlem kaydı bekleniyor.":flow?.status?"Bu işlem için ayrıntılı adım kaydı yok.":"Bu çalışmada henüz gösterilecek adım yok."}</p>`)}
+                ${flowTab === "preview" && (previewHtml
+                  ? html`<div class="oti-side-preview"><iframe sandbox="allow-scripts" title="Canlı geliştirme önizlemesi" srcdoc=${previewHtml}></iframe><button type="button" class="gm-dot-b" onClick=${() => void showLivePreview()}>Stüdyo’da aç</button></div>`
+                  : html`<p>Önizleme belgesi hazır olduğunda burada canlı görünür.</p>`)}
+                ${flowTab === "git" && html`<div class="oti-flow-git">
+                  <div style=${{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
+                    <button type="button" class="gm-dot-b" onClick=${() => void loadBranches()}>Yenile</button>
+                    <button type="button" class="gm-dot-b" onClick=${() => setProposal({ id: crypto.randomUUID(), kind: "commit", branch: studio?.branch || branchState.data?.defaultBranch || "main", message: "Geliştirme kaydı", appId: studio?.appId || branchState.appId || "" })}>Commit Hazırla</button>
+                    <button type="button" class="gm-dot-b" onClick=${() => openCanvasSection("branches")}>Tam Dal Paneli</button>
+                  </div>
+                  ${pulls.map(pr => html`<div class="oti-flow-git-item" key=${"fpr:" + (pr.appId || "") + ":" + pr.number}>
+                    <div><b>${pr.appTitle ? pr.appTitle + " · " : ""}PR #${pr.number}</b><small>${pr.head} → ${pr.base || "main"}</small></div>
+                    <button type="button" class="gm-dot-b is-pri" onClick=${() => setProposal({ id: crypto.randomUUID(), kind: "merge_pr", number: pr.number, branch: pr.head, into: pr.base || "main", title: pr.title || "", appId: pr.appId || branchState.appId || "" })}>PR Birleştir</button>
+                  </div>`)}
+                  ${branches.map(b => html`<div class="oti-flow-git-item" key=${"fbr:" + (b.appId || "") + ":" + b.branch}>
+                    <div><b>${b.appTitle || "Proje"}</b><small>Dal: ${b.branch}</small></div>
+                  </div>`)}
+                  ${(liveOpenDevs?.recentCommits || []).slice(0, 3).map(c => html`<div class="oti-flow-git-item" key=${"fc:" + c.sha}>
+                    <div><b>${c.message}</b><small>${c.appTitle || "Proje"} · ${String(c.sha || "").slice(0, 7)}</small></div>
+                  </div>`)}
+                  ${!pulls.length && !branches.length && !(liveOpenDevs?.recentCommits?.length) && html`<p>Açık çalışma dalı veya PR henüz yok.</p>`}
+                </div>`}
+              `;
+            })()}
           </section>`}
 
           <div class="gm-dot-chat-col" hidden=${canvasOpen}>
@@ -3901,6 +4097,23 @@
                       <small>${g.sub}</small>
                     </button>`)}
                   </div>
+                  ${!selectedGoal && (liveOpenDevs?.summary?.activeCount || 0) > 0 && html`<div class="oti-opendevs" aria-label="Açık geliştirmeler ve PR'lar">
+                    <div class="oti-opendevs-head"><span>Açık geliştirmeler ve PR’lar · ${liveOpenDevs.summary.activeCount}</span><button type="button" class="oti-flow-toggle" onClick=${() => { setFlowTab("git"); setFlowOpen(true); if (!branchState.data) void loadBranches(); }}>Sahneyi aç</button></div>
+                    <div class="oti-opendevs-list">
+                      ${(liveOpenDevs.activeJobs || []).slice(0, 2).map(j => html`<div class="oti-opendev-card" key=${"oj:" + j.id}>
+                        <div class="oti-opendev-meta"><strong><span class="gm-live-icon" aria-hidden="true"></span>${j.label || "Geliştirme çalışıyor"}</strong><small>Aktif üretim · ${j.kind || "app"}</small></div>
+                        <button type="button" onClick=${() => { setFlowTab("steps"); setFlowOpen(true); }}>İzle</button>
+                      </div>`)}
+                      ${(liveOpenDevs.openPulls || []).slice(0, 2).map(pr => html`<div class="oti-opendev-card" key=${"op:" + pr.appId + ":" + pr.number}>
+                        <div class="oti-opendev-meta"><strong><span class="gm-live-icon is-pr" aria-hidden="true"></span>${pr.appTitle || "Proje"} · PR #${pr.number}</strong><small>${pr.head} → ${pr.base}</small></div>
+                        <button type="button" onClick=${() => setProposal({ id: crypto.randomUUID(), kind: "merge_pr", number: pr.number, branch: pr.head, into: pr.base || "main", title: pr.title || "", appId: pr.appId })}>PR Birleştir</button>
+                      </div>`)}
+                      ${(liveOpenDevs.activeBranches || []).slice(0, 2).map(b => html`<div class="oti-opendev-card" key=${"ob:" + b.appId + ":" + b.branch}>
+                        <div class="oti-opendev-meta"><strong><span class="gm-live-icon" aria-hidden="true"></span>${b.appTitle || "Proje"}</strong><small>Dal: ${b.branch}</small></div>
+                        <button type="button" onClick=${() => { setFlowTab("git"); setFlowOpen(true); void loadBranches(b.appId); }}>Dalı Gör</button>
+                      </div>`)}
+                    </div>
+                  </div>`}
                   ${!selectedGoal&&html`<div class="oti-shortcuts">
                     <button type="button" onClick=${()=>chooseIntent("web")}><${Icon} n="globe" s=${18}/>Web’de ara</button>
                     <button type="button" onClick=${()=>chooseIntent("image")}><${Icon} n="image" s=${18}/>Görsel üret</button>
@@ -4098,7 +4311,31 @@
                   <button type="button" class="gm-dot-b" disabled=${pending} onClick=${() => setProposal(null)}>Vazgeç</button>
                 </div>
               </section>`}
-              ${proposal && !["reminder", "mail_draft", "note", "publish"].includes(proposal.kind) && !hideRedundantProposal && html`<section class="gm-dot-work is-ask" aria-label="Görev isteğini onayla">
+              ${proposal?.kind === "commit" && html`<section class="gm-dot-work is-ask" aria-label="Commit onay kartı">
+                <b>Commit Hazır · ${proposal.branch || studio?.branch || "main"}</b>
+                <input class="gm-dot-field" aria-label="Commit mesajı" value=${proposal.message || ""} onInput=${e => setProposal({ ...proposal, message: e.target.value })}/>
+                <div class="gm-dot-ask-actions">
+                  <button type="button" class="gm-dot-b is-pri" disabled=${!!pending || gitBusy} onClick=${() => void approveCommit()}>${gitBusy ? "Kaydediliyor…" : "Onayla ve Commit Et"}</button>
+                  <button type="button" class="gm-dot-b" disabled=${!!pending || gitBusy} onClick=${() => setProposal(null)}>Vazgeç</button>
+                </div>
+              </section>`}
+              ${proposal?.kind === "merge_pr" && html`<section class="gm-dot-work is-ask" aria-label="PR birleştirme onay kartı">
+                <b>${proposal.number ? `PR #${proposal.number}` : "Çalışma Dalı"} Birleştir (${proposal.branch || "dal"} → ${proposal.into || "main"})</b>
+                <small class="gm-dot-muted">${proposal.title ? `${proposal.title} · ` : ""}Birleştirme öncesi otomatik çakışma önizlemesi kontrol edilir.</small>
+                <div class="gm-dot-ask-actions">
+                  <button type="button" class="gm-dot-b is-pri" disabled=${!!pending || gitBusy} onClick=${() => void approveMergePr()}>${gitBusy ? "Kontrol ediliyor…" : "Temizse Onayla ve Birleştir"}</button>
+                  <button type="button" class="gm-dot-b" disabled=${!!pending || gitBusy} onClick=${() => setProposal(null)}>Vazgeç</button>
+                </div>
+              </section>`}
+              ${proposal?.kind === "push_publish" && html`<section class="gm-dot-work is-ask" aria-label="Push ve yayın onay kartı">
+                <b>${proposal.target === "live" ? "Canlıya Yayın" : proposal.target === "both" ? "GitHub Push + Canlı Yayın" : "GitHub Push"} Onayı</b>
+                <small class="gm-dot-muted">${proposal.domain || proposal.branch || "Seçili çalışma"}</small>
+                <div class="gm-dot-ask-actions">
+                  <button type="button" class="gm-dot-b is-pri" disabled=${!!pending || gitBusy} onClick=${() => void approvePushPublish()}>${gitBusy ? "Uygulanıyor…" : "Onayla ve Uygula"}</button>
+                  <button type="button" class="gm-dot-b" disabled=${!!pending || gitBusy} onClick=${() => setProposal(null)}>Vazgeç</button>
+                </div>
+              </section>`}
+              ${proposal && !["reminder", "mail_draft", "note", "publish", "commit", "merge_pr", "push_publish"].includes(proposal.kind) && !hideRedundantProposal && html`<section class="gm-dot-work is-ask" aria-label="Görev isteğini onayla">
                 <b>${proposal.kind === "new_project" ? "Yeni Stüdyo projesi" : `${projectName} · ${!project ? "Stüdyo isteği" : active(current?.status) ? "İşe ek istek" : "Kod isteği"}`}</b>
                 <textarea class="gm-dot-field" aria-label=${project ? "Onaylanacak kod isteği" : "Onaylanacak görev isteği"} rows="2" maxlength="4000" value=${proposal.text}
                   onInput=${event => setProposal({ ...proposal, text: event.target.value, edited: true })}></textarea>
@@ -4141,10 +4378,6 @@
                     </div>`}
                   </div>
                   <span class="gm-dot-spacer" aria-hidden="true"></span>
-                  ${ready && html`<button type="button" class=${"gm-dot-ib gm-dot-mute-btn" + (muted ? " is-muted" : "")} aria-pressed=${muted} aria-label=${muted ? "Mikrofonu aç" : "Mikrofonu kapat"} title=${muted ? "Mikrofonu aç" : "Mikrofonu kapat"} onClick=${toggleMute}>${muted
-                    ? html`<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="2" y1="2" x2="22" y2="22"/><path d="M18.89 13.23A7.12 7.12 0 0 0 19 12v-2"/><path d="M5 10v2a7 7 0 0 0 12 5"/><path d="M15 9.34V5a3 3 0 0 0-5.68-1.33"/><path d="M9 9v3a3 3 0 0 0 5.12 2.12"/><line x1="12" y1="19" x2="12" y2="22"/></svg>`
-                    : html`<${Icon} n="mic" s=${17}/>`}</button>`}
-                  ${!liveMode && !live?.canStop && html`<button type="button" class=${"gm-dot-quick-call" + (callActive ? " is-end" : " is-start")} disabled=${!callActive && (!online || !canStartVoice)} onClick=${handleMicClick} aria-label=${callActive ? "Görüşmeyi bitir" : "Görüşmeyi başlat"}><${CallIcon} kind=${callActive ? "end" : "start"} size=${20}/></button>`}
                   ${live?.canStop ? html`<button type="button" class="oti-stop" aria-label="İşlemi durdur" onClick=${()=>{if(!bridge.stop())setNotice("İşlemin durumu değişti. Akışı kontrol et.")}}><span></span></button>` :
                     html`<button type="submit" class="gm-dot-send" aria-label="Gönder" title="Gönder" disabled=${!!pending || bridge?.busy || status === "connecting" || !draft.trim()}><${Icon} n="arrowUp" s=${20}/></button>`}
                 </div>

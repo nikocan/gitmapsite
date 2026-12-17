@@ -14,7 +14,7 @@ Bu bölüm ve [OpenAI geçiş sözleşmesi](docs/OPENAI-GECISI.md) güncel 9.0 d
 
 # Gitmapsite — Uygulama Dünyası
 
-## Saha Satış Sektör Katmanları, Oto Yedek Parça AI, Keşfet / Görsel / URL Stil Klonlama ve Premium Vitrinler (v9.5.0)
+## Saha Satış Sektör Katmanları, Oto Yedek Parça AI, Keşfet / Görsel / URL Stil Klonlama ve Premium Vitrinler (v9.9.0)
 
 ### Nerede
 
@@ -34,6 +34,21 @@ Bu bölüm ve [OpenAI geçiş sözleşmesi](docs/OPENAI-GECISI.md) güncel 9.0 d
 - `node --no-warnings --test server/field-sales*.test.mjs server/dot-spatial.test.mjs server/qr-svg.test.mjs server/web-reference.test.mjs tools/release-check.test.mjs`
 - `node tools/rules-check.mjs origin/develop HEAD`
 - `python3 tools/acceptance/v950-field-sales-premium.py` (Chromium iPad yatay `1194×834` simülasyonu; fiziksel iPad Safari ayrıca doğrulanmalıdır).
+
+## Kişisel Agent OS, SpringBoard ve Araç Döngüsü (v9.7.0)
+
+### Nerede
+
+`server/agent-os-tools.mjs` kişisel asistan için sınırlı çok adımlı araç döngüsünü (uygulama kurma ve şema evrimi, kayıt ekleme/güncelleme, SSRF korumalı web araştırması, OpenAI görsel üretimi ve onaylı arşivleme) yönetir. `server/dot-factory.mjs`, `server/personal-agent-mobile-app.mjs`, `server/a2ui-catalog.mjs`, `spectrum/agent-os/springboard.js` ve `spectrum/agent-os/springboard.css` Apple SpringBoard ana ekranını, mini uygulamaları, e-posta özetlerini ve Medya galerisini sunar.
+
+### Ne yapar
+
+Kullanıcı QR ile telefonuna indirdiği kişisel asistanından mini uygulama kurmasını, kayıt eklemesini/güncellemesini/silmesini, e-postalarını okumasını, genel web sayfalarını veya gündemi araştırmasını ve görsel üretmesini isteyebilir. Dış web ve e-posta verileri `[DIŞ VERİ]` sınırlarıyla işlenir, yerel/özel ağ adresleri engellenir ve kayıt ya da uygulama silme istekleri kullanıcı açıkça onaylayana dek uygulanmaz. Üretilen görseller `dot_agent_media` tablosunda ajan bazlı saklanır ve `Medya` uygulamasında önizlenip arşivlenebilir.
+
+### Testler
+
+- `node --no-warnings --test server/agent-os-tools.test.mjs server/a2ui-catalog.test.mjs server/dot-factory.test.mjs server/personal-agent-mobile-app.test.mjs`
+- `node --no-warnings --test server/openai-image.test.mjs server/flow-research.test.mjs`
 
 ## Saha Satış Ferah Ekran Tasarımı ve Eksik Giderme (v9.4.0)
 
@@ -1352,3 +1367,14 @@ Konuşma veya sesle sorun anlatıldığında kişisel ajan alanı otomatik tanı
 - **Dağıtım.** `server/studio-delivery.mjs` tek HTML ve içindeki varlıklardan Capacitor 8 kaynak paketi üretir. Ek sunucu, veritabanı veya ayrı varlıkları taşımaz. GitHub'a aktarımda yalnız proje sahibi, bağlı depoda yeni bir dal ve taslak PR oluşturabilir. Ayrı seçimle sabit test iş akışı eklenebilir. Mevcut iş akışı korunur. Test sonucu dal ve commit ile eşleştirilir. Paket içindeki DAGITIM.md ve Fastfile, güvenilir derleme makinesinden yapılacak işlemleri içerir. Apple ve Google anahtarları Gitmapp’e girilmez. Mağaza sonucu konsollardan doğrulanır.
 - **Bağlantılar.** Mevcut OAuth ve API bağlantı paneli kullanılır. MCP araç keşfi kullanıcı isteğiyle sınanır. Web oturumu sağlayıcının kendi sayfasında açılır. Şifre, oturum çerezi ve iki adımlı doğrulama kodu asistana aktarılmaz.
 - **Testler.** `node --test server/studio-delivery.test.mjs` ile paket, yetki ve test eşleştirmesini çalıştır. Sabitlenmiş React, ReactDOM ve htm dosyalarının klasörünü GIT8_CDN_DIR ile, Chromium yolunu GIT8_CHROMIUM ile belirt. `node tools/acceptance/v8100.mjs` ve `GIT8_IPAD_WEBKIT=1 node tools/acceptance/v8100.mjs` arayüzü dört boyutta örnek model yanıtlarıyla sınar. Mağaza, gerçek hesap ve imza işlemleri bu testlerde yapılmaz.
+
+### GitHub Çalışma Paneli ve Yayınlama · Alan Adı · Hosting · Supabase Merkezi · 9.6.0
+
+- **Nerede?**
+  - **GitHub Çalışma Paneli:** `spectrum/github-panel.js`, `spectrum/github-panel.css`, `spectrum/right-web-panel.js`, `index.html` (`GithubEdgeTrigger`, `Ctrl/⌘+Shift+G`), `server/version-control.mjs`, `server/hosting-workspace.mjs`.
+  - **Yayınla, Alan Adı, Hosting & Supabase Merkezi:** `spectrum/publish-center.js`, `spectrum/publish-center.css`, `server/publish-hosting.mjs`, `server/server.mjs` (özel alan adı kök sunumu `serveApp` + `resolveDomainApp`), `server/app-ai.mjs` (`publishedTransport`), `deploy/bin/gitmapp-domain-ssl`.
+- **Ne yapar?**
+  - **GitHub Tam Uyum ve Sağ Kenar Tetikleyici:** Çalışma alanının sağ kenarında özel dallanma simgeli `GithubEdgeTrigger` ve tek tık / otomatik açılıp kapanabilen (`Otomatik` kip) GitHub sekmesi sunar. Kullanıcılar GitHub deposu oluşturma/bağlama, dal oluşturma/değiştirme/silme (`GET/POST/DELETE /api/apps/:id/git/branches` ve `/api/me/github/branches`), Pull Request oluşturma, dosya farkı (diff) + kontrol koşularını inceleme, Merge/Squash/Rebase veya kapatma/yeniden açma ve GitHub Actions iş akışlarını iş/adım ayrıntılarıyla izleme ile `workflow_dispatch` tetikleme işlemlerini yapar.
+  - **Yayınlama, Alan Adı, Hosting & VPS ve Supabase Merkezi (`PublishCenter`):** Tek pencerede 5 sekme (`Yayınla`, `Alan Adları`, `Hosting & VPS`, `Supabase`, `Asistan`) sunar. `server/publish-hosting.mjs`; sızdırılmış gizli anahtar ve `service_role` JWT taraması (`scanPublishSecurity`), SEO meta/sosyal paylaşım kaydı, `app.gitmapp.com/<slug>` yanında doğrulanmış özel alan adlarını doğrudan VPS kök dizininden sunma (`resolveDomainApp` + `deploy/bin/gitmapp-domain-ssl`), canlı DNS doğrulaması, Hostinger DNS Zone'a açık kullanıcı onayıyla (`confirm: true`) A/CNAME/TXT kaydı yazma, Hostinger alan adı uygunluk arama, Hostinger VPS SSE canlı yayın ve GitHub Pages yayını ile Supabase OAuth PKCE veya el ile anon/publishable anahtar bağlayıp `window.GM_SUPABASE` enjeksiyonunu güvenle yönetir (`service_role` her zaman reddedilir).
+- **Testler.** `node --no-warnings --test server/version-control.test.mjs server/hosting-workspace.test.mjs server/publish-hosting.test.mjs server/hostinger-deploy.test.mjs server/dot-supabase.test.mjs server/branch-pr-workflow.test.mjs`, `node --no-warnings --test server/*.test.mjs`, `node --test tools/release-check.test.mjs` ve `node tools/rules-check.mjs origin/develop HEAD`.
+

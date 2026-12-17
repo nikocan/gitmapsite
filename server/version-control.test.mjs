@@ -305,3 +305,100 @@ test("repository picker includes every item on a full page and requests the next
   assert.equal(last.repos[0].full_name, "owner/project-101");
   assert.equal(last.nextPage, null);
 });
+
+test("GitHub panel routes: branches list/delete, PR detail/squash/state, and Actions jobs/rerun/dispatch", async t => {
+  const db = new DatabaseSync(":memory:");
+  t.after(() => db.close());
+  db.exec(`PRAGMA foreign_keys=ON;
+    CREATE TABLE apps(id TEXT PRIMARY KEY, owner_id TEXT, title TEXT, html TEXT, github_repo TEXT);
+    INSERT INTO apps VALUES('a','owner','Katalog','<p>ilk</p>','https://github.com/owner/export');`);
+  const user = { id: "owner", github_token: "fixture", github_login: "owner" };
+  const routeList = [];
+  const need = (cond, status, message) => {
+    if (!conditionOrFalse(cond)) throw Object.assign(new Error(message), { status });
+  };
+  function conditionOrFalse(c) { return !!c; }
+  let deletedRef = "", mergeMethodSeen = "", dispatched = null, rerunFailed = false;
+  const base = "/repos/owner/export";
+  const ok = (data) => ({ ok: true, status: 200, data });
+  registerVersions({
+    db, need, slugify: () => "katalog",
+    ownApp: (_, id) => db.prepare("SELECT * FROM apps WHERE id=?").get(id),
+    route: (method, path, fn) => {
+      const keys = [];
+      const rx = new RegExp("^" + path.replace(/:(\w+)/g, (_, k) => { keys.push(k); return "([^/]+)"; }) + "$");
+      routeList.push({ method, rx, keys, fn });
+    },
+    ghApi: async (_, method, path, body) => {
+      if (method === "GET" && path === base) return ok({ default_branch: "main", html_url: "https://github.com/owner/export" });
+      if (method === "GET" && path === base + "/branches?per_page=60") return ok([{ name: "feat/ui", commit: { sha: "222" } }, { name: "main", protected: true, commit: { sha: "111" } }]);
+      if (method === "DELETE" && path === base + "/git/refs/heads/feat/ui") { deletedRef = path; return ok({}); }
+      if (method === "GET" && path === base + "/pulls/12") {
+        return ok({ number: 12, title: "UI Panel", body: "Detay", state: "open", draft: false, merged: false, mergeable: true, mergeable_state: "clean", head: { ref: "feat/ui", sha: "abc123" }, base: { ref: "main" }, user: { login: "owner" }, labels: [{ name: "enhancement", color: "0e8a16" }], additions: 24, deletions: 4, changed_files: 2, commits: 1, comments: 2, html_url: "https://github.com/owner/export/pull/12" });
+      }
+      if (method === "GET" && path === base + "/pulls/12/files?per_page=50") return ok([{ filename: "index.html", status: "modified", additions: 24, deletions: 4, patch: "+<h1>Hi</h1>" }]);
+      if (method === "GET" && path === base + "/commits/abc123/check-runs?per_page=30") return ok({ check_runs: [{ id: 1, name: "Kural Kapısı", status: "completed", conclusion: "success", html_url: "https://github.com/runs/1" }] });
+      if (method === "PUT" && path === base + "/pulls/12/merge") { mergeMethodSeen = body.merge_method; return ok({ merged: true, sha: "m99" }); }
+      if (method === "PATCH" && path === base + "/pulls/12") return ok({ number: 12, state: body.state, html_url: "https://github.com/owner/export/pull/12" });
+      if (method === "GET" && path.startsWith(base + "/actions/runs?")) {
+        return ok({ workflow_runs: [{ id: 501, name: "CI", display_title: "Testler", run_number: 44, event: "push", head_branch: "feat/ui", head_sha: "abc123", status: "completed", conclusion: "success", actor: { login: "owner" }, html_url: "https://github.com/owner/export/actions/runs/501" }] });
+      }
+      if (method === "GET" && path === base + "/actions/workflows?per_page=20") return ok({ workflows: [{ id: 9, name: "CI", path: ".github/workflows/ci.yml", state: "active" }] });
+      if (method === "GET" && path === base + "/actions/runs/501/jobs?per_page=50") return ok({ jobs: [{ id: 77, name: "test", status: "completed", conclusion: "success", steps: [{ number: 1, name: "Checkout", status: "completed", conclusion: "success" }] }] });
+      if (method === "POST" && path === base + "/actions/runs/501/rerun-failed-jobs") { rerunFailed = true; return ok({}); }
+      if (method === "POST" && path === base + "/actions/runs/501/cancel") return ok({});
+      if (method === "POST" && path === base + "/actions/workflows/9/dispatches") { dispatched = body; return ok({}); }
+      assert.fail("unexpected ghApi: " + method + " " + path);
+    }
+  });
+  const call = (method, rawUrl, body = {}, actor = user) => {
+    const url = new URL("https://example.test" + rawUrl);
+    for (const r of routeList) {
+      if (r.method !== method) continue;
+      const m = r.rx.exec(url.pathname);
+      if (!m) continue;
+      const params = {};
+      r.keys.forEach((k, i) => { params[k] = decodeURIComponent(m[i + 1]); });
+      return r.fn({ params, url, body, user: actor });
+    }
+    throw new Error("no route " + method + " " + url.pathname);
+  };
+
+  await assert.rejects(call("GET", "/api/apps/a/git/branches", {}, null), { status: 401 });
+  await assert.rejects(call("GET", "/api/apps/a/git/branches", {}, { id: "other" }), { status: 403 });
+
+  const localBr = await call("GET", "/api/apps/a/git/branches?source=gitmapp");
+  assert.equal(localBr.branches[0].name, "main");
+  assert.equal(localBr.branches[0].isDefault, true);
+
+  const ghBr = await call("GET", "/api/apps/a/git/branches?source=github");
+  assert.deepEqual(ghBr.branches.map(b => b.name), ["main", "feat/ui"]);
+  await assert.rejects(call("DELETE", "/api/apps/a/git/branches?source=github&name=main"), { status: 400 });
+
+  const prDet = await call("GET", "/api/apps/a/git/pulls/12?source=github");
+  assert.equal(prDet.pull.changedFiles, 2);
+  assert.equal(prDet.checks.passed, 1);
+  assert.equal(prDet.files[0].filename, "index.html");
+
+  const merged = await call("POST", "/api/apps/a/git/pulls/12/merge", { repo: "owner/export", merge_method: "squash", deleteBranch: true, head: "feat/ui" });
+  assert.equal(merged.merged, true);
+  assert.equal(mergeMethodSeen, "squash");
+  assert.equal(merged.deletedBranch, true);
+  assert.ok(deletedRef.endsWith("/feat/ui"));
+
+  const closed = await call("POST", "/api/apps/a/git/pulls/12/state", { repo: "owner/export", state: "closed" });
+  assert.equal(closed.state, "closed");
+
+  const act = await call("GET", "/api/apps/a/git/actions?branch=feat%2Fui");
+  assert.equal(act.runs[0].runNumber, 44);
+  assert.equal(act.workflows[0].name, "CI");
+
+  const jobs = await call("GET", "/api/apps/a/git/actions/501/jobs");
+  assert.equal(jobs.jobs[0].steps[0].name, "Checkout");
+
+  await call("POST", "/api/apps/a/git/actions/501/rerun", { failedOnly: true });
+  assert.equal(rerunFailed, true);
+  await call("POST", "/api/apps/a/git/actions/501/cancel", {});
+  await call("POST", "/api/apps/a/git/workflows/9/dispatch", { ref: "feat/ui" });
+  assert.deepEqual(dispatched, { ref: "feat/ui" });
+});

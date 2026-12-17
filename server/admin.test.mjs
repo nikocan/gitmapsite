@@ -150,21 +150,33 @@ test("yapay zekâ sağlayıcıları panelden yönetilir: yalnızca yönetici, an
   assert.notEqual(reset.fields.find(x=>x.name==="OPENAI_API_KEY").source,"panel");
 });
 
-test("Eski sağlayıcılar yönetime yedek ekleyemez, başka hesapların anahtarlarını kullanamaz",async t=>{
-  const {request,admin,member}=await fixture(t,{AI_BASE:"https://router.hostinger.com/v1",AI_KEY:"old-platform-key",AI_FALLBACKS:"openrouter,anthropic",OPENAI_API_KEY:""});
+test("Çoklu sağlayıcı yönetimi Gemini/OpenAI/OpenRouter kabul eder, eski/desteksiz sağlayıcıları reddeder",async t=>{
+  const http=await import("node:http");
+  const srv=http.createServer((req,res)=>{
+    res.writeHead(200,{"Content-Type":"application/json"});
+    res.end(JSON.stringify({data:[{id:"gemini-2.5-flash"},{id:"google/gemini-2.5-pro"}]}));
+  });
+  srv.listen(0,"127.0.0.1");await once(srv,"listening");
+  t.after(()=>srv.close());
+  const mockBase="http://127.0.0.1:"+srv.address().port+"/v1";
+  const {request,admin,member}=await fixture(t,{AI_BASE:"https://router.hostinger.com/v1",AI_KEY:"old-platform-key",AI_FALLBACKS:"openrouter,anthropic",OPENAI_API_KEY:"",GEMINI_API_KEY:"",OPENROUTER_API_KEY:"",TEST_GEMINI_BASE:mockBase,TEST_OPENROUTER_BASE:mockBase});
   const ai=await request("GET","admin/ai",null,admin);
-  assert.deepEqual(ai.fields.filter(f=>f.secret).map(f=>f.name),["OPENAI_API_KEY"]);
+  assert.deepEqual(ai.fields.filter(f=>f.secret).map(f=>f.name),["GEMINI_API_KEY","OPENAI_API_KEY","OPENROUTER_API_KEY"]);
   assert.deepEqual(ai.fields.filter(f=>f.readOnly).map(f=>f.name),["AI_BASE","AI_FALLBACKS","AI_PROFILE_AUTO"]);
   assert.ok(ai.fields.find(f=>f.name==="HELPER_MODEL" && !f.secret && !f.readOnly));
-  assert.ok(ai.fields.every(f=>!/(?:ANTHROPIC|GEMINI|OPENROUTER|DEEPSEEK|LMSTUDIO|CHATGPT)/.test(f.name)));
-  assert.equal(ai.providerPolicy,"openai-only");
+  assert.ok(ai.fields.every(f=>!/(?:ANTHROPIC|DEEPSEEK|LMSTUDIO|CHATGPT)/.test(f.name)));
+  assert.equal(ai.providerPolicy,"multi-provider");
   assert.equal(ai.apiBillingSeparate,true);
-  assert.deepEqual(ai.fallbacks,[]);
   assert.equal(ai.base,"https://api.openai.com/v1");
-  for(const provider of ["gemini","anthropic","openrouter","deepseek","lmstudio"]){
+  for(const provider of ["anthropic","deepseek","lmstudio"]){
     assert.equal((await request("PUT","keys/"+provider,{key:"test-key-123456789"},member.token)).status,404);
     assert.equal((await request("POST","admin/ai/test",{target:provider},admin)).status,400);
   }
+  assert.equal((await request("PUT","admin/ai",{name:"GEMINI_API_KEY",value:"sk-proj-foreign123456789"},admin)).status,400);
+  assert.equal((await request("PUT","admin/ai",{name:"OPENAI_API_KEY",value:"AIzaSyForeignFixture123456"},admin)).status,400);
+  assert.equal((await request("PUT","admin/ai",{name:"OPENROUTER_API_KEY",value:"sk-proj-foreign123456789"},admin)).status,400);
+  assert.equal((await request("PUT","keys/gemini",{key:"AIzaSyTestFixture123456789"},member.token)).status,200);
+  assert.equal((await request("PUT","keys/openrouter",{key:"sk-or-v1-testfixture123456789"},member.token)).status,200);
   for(const path of ["profile/apply","profile/rollback","openrouter-primary","import-byok"]){
     assert.equal((await request("POST","admin/ai/"+path,{},admin)).status,404);
   }

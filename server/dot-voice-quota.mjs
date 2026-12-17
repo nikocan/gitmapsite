@@ -39,17 +39,19 @@ export function createDotVoiceQuota({ db, need, clock = Date.now }) {
     try { const out = fn(); db.exec("COMMIT"); return out; }
     catch (error) { db.exec("ROLLBACK"); throw error; }
   };
-  const snapshot = (userId, now = clock()) => {
+  const snapshot = (userId, now = clock(), { unlimited = false } = {}) => {
     const day = Math.floor(now / DAY);
     const row = q("SELECT day,count FROM dot_voice_starts WHERE user_id=?").get(userId);
     const allocated = row?.day === day ? Math.max(0, row.count) : 0;
     const reserved = Math.min(allocated, q(`SELECT count(*) AS n FROM dot_voice_sessions
       WHERE user_id=? AND reserved=1 AND reserved_day=?`).get(userId, day).n);
-    const remaining = Math.max(0, LIMIT - allocated);
+    const rawRemaining = Math.max(0, LIMIT - allocated);
+    const remaining = unlimited ? Math.max(1, rawRemaining) : rawRemaining;
+    const blocked = unlimited ? false : rawRemaining === 0;
     const reset = (day + 1) * DAY;
     return { limit: LIMIT, used: allocated - reserved, reserved, remaining,
-      resetAt: new Date(reset).toISOString(), retryAfter: remaining ? 0 : Math.max(1, Math.ceil((reset - now) / 1000)),
-      blocked: remaining === 0 };
+      resetAt: new Date(reset).toISOString(), retryAfter: blocked ? Math.max(1, Math.ceil((reset - now) / 1000)) : 0,
+      blocked, ...(unlimited ? { unlimited: true } : {}) };
   };
   const restoreReservation = row => {
     if (row.reserved) q(`UPDATE dot_voice_starts SET count=MAX(0,count-1)
@@ -67,13 +69,13 @@ export function createDotVoiceQuota({ db, need, clock = Date.now }) {
         WHERE user_id=? AND id=? AND pending_request=?`).run(userId, row.id, row.pending_request);
     }
   };
-  const usage = userId => tx(() => {
+  const usage = (userId, { unlimited = false } = {}) => tx(() => {
     const now = clock();
     expirePending(userId, now);
-    return snapshot(userId, now);
+    return snapshot(userId, now, { unlimited });
   });
-  const makeError = (status, message, { userId, res, code, scope = "voice", retryable = false, retryAfter = 0, quota } = {}) => {
-    const voiceQuota = quota || snapshot(userId);
+  const makeError = (status, message, { userId, res, code, scope = "voice", retryable = false, retryAfter = 0, quota, unlimited = false } = {}) => {
+    const voiceQuota = quota || snapshot(userId, clock(), { unlimited: !!unlimited });
     const seconds = Math.max(0, Math.ceil(Number(retryAfter) || 0));
     let error;
     try { need(false, status, message); }
@@ -90,10 +92,10 @@ export function createDotVoiceQuota({ db, need, clock = Date.now }) {
     if (Array.isArray(value)) return value.map(stable);
     return Object.fromEntries(Object.keys(value).sort().map(key => [key, stable(value[key])]));
   };
-  const reserve = ({ userId, voiceSessionId, renewalId, provider, fingerprint, res }) => tx(() => {
+  const reserve = ({ userId, voiceSessionId, renewalId, provider, fingerprint, res, unlimited = false }) => tx(() => {
     const now = clock();
     expirePending(userId, now);
-    const details = { userId, res, quota: snapshot(userId, now) };
+    const details = { userId, res, unlimited, quota: snapshot(userId, now, { unlimited }) };
     const previous = q(`SELECT * FROM dot_voice_requests
       WHERE user_id=? AND session_id=? AND renewal_id=?`).get(userId, voiceSessionId, renewalId);
     if (previous) {
@@ -107,14 +109,16 @@ export function createDotVoiceQuota({ db, need, clock = Date.now }) {
       fail(409, "Bu görüşmenin bağlantısı hazırlanıyor. Kısa bir süre sonra yeniden dene.",
         { ...details, code: "voice_session_busy", retryable: true, retryAfter: 2 });
     }
-    const window = q(`SELECT count(*) AS n,MIN(created) AS first FROM dot_voice_requests
-      WHERE user_id=? AND created>?`).get(userId, now - WINDOW_MS);
-    if (window.n >= ATTEMPT_LIMIT) {
-      fail(429, "Kısa sürede çok fazla ses bağlantısı denendi. Biraz bekleyip Başlat'a dokun.",
-        { ...details, code: "voice_rate_limited", retryable: true, retryAfter: Math.max(1, Math.ceil((window.first + WINDOW_MS - now) / 1000)) });
+    if (!unlimited) {
+      const window = q(`SELECT count(*) AS n,MIN(created) AS first FROM dot_voice_requests
+        WHERE user_id=? AND created>?`).get(userId, now - WINDOW_MS);
+      if (window.n >= ATTEMPT_LIMIT) {
+        fail(429, "Kısa sürede çok fazla ses bağlantısı denendi. Biraz bekleyip Başlat'a dokun.",
+          { ...details, code: "voice_rate_limited", retryable: true, retryAfter: Math.max(1, Math.ceil((window.first + WINDOW_MS - now) / 1000)) });
+      }
     }
     const rollover = !!session && session.expires <= now;
-    if (!rollover && session?.attempts >= ATTEMPT_LIMIT) {
+    if (!unlimited && !rollover && session?.attempts >= ATTEMPT_LIMIT) {
       fail(429, "Bu görüşmenin bağlantı denemesi sınırına ulaştın. Başlat ile yeni bir görüşme aç.",
         { ...details, code: "voice_session_limit", retryAfter: Math.max(1, Math.ceil((session.expires - now) / 1000)) });
     }
@@ -123,9 +127,13 @@ export function createDotVoiceQuota({ db, need, clock = Date.now }) {
     const needsSlot = rollover || !session?.charged;
     const day = Math.floor(now / DAY);
     if (needsSlot) {
-      const slot = q(`INSERT INTO dot_voice_starts(user_id,day,count) VALUES(?,?,1)
-        ON CONFLICT(user_id) DO UPDATE SET day=excluded.day,count=CASE WHEN day=excluded.day THEN count+1 ELSE 1 END
-        WHERE day!=excluded.day OR count<?`).run(userId, day, LIMIT);
+      const sql = unlimited
+        ? `INSERT INTO dot_voice_starts(user_id,day,count) VALUES(?,?,1)
+           ON CONFLICT(user_id) DO UPDATE SET day=excluded.day,count=CASE WHEN day=excluded.day THEN count+1 ELSE 1 END`
+        : `INSERT INTO dot_voice_starts(user_id,day,count) VALUES(?,?,1)
+           ON CONFLICT(user_id) DO UPDATE SET day=excluded.day,count=CASE WHEN day=excluded.day THEN count+1 ELSE 1 END
+           WHERE day!=excluded.day OR count<?`;
+      const slot = unlimited ? q(sql).run(userId, day) : q(sql).run(userId, day, LIMIT);
       if (!slot.changes) {
         fail(429, "Bugünkü bulut ses hakkı sınırına ulaştın. Hakların yenilendiğinde yeniden başlayabilirsin.",
           { ...details, code: "voice_daily_limit", retryAfter: details.quota.retryAfter });
@@ -170,27 +178,27 @@ export function createDotVoiceQuota({ db, need, clock = Date.now }) {
       if (!item.pending) removeCached(key, item);
     }
   };
-  const run = ({ userId, body, provider, route, res }, operation) => {
+  const run = ({ userId, body, provider, route, res, unlimited = false }, operation) => {
     const voiceSessionId = body.voiceSessionId == null ? randomUUID() : body.voiceSessionId;
     const renewalId = body.renewalId == null ? randomUUID() : body.renewalId;
     if (typeof voiceSessionId !== "string" || !ID.test(voiceSessionId) || typeof renewalId !== "string" || !ID.test(renewalId)) {
-      fail(400, "Ses oturumu kimliği geçersiz. Başlat ile yeniden dene.", { userId, res, code: "voice_request_invalid" });
+      fail(400, "Ses oturumu kimliği geçersiz. Başlat ile yeniden dene.", { userId, res, unlimited, code: "voice_request_invalid" });
     }
     const { voiceSessionId: _session, renewalId: _renewal, ...payload } = body;
     const fingerprint = createHash("sha256").update(JSON.stringify(stable({ route, provider, payload }))).digest("hex");
     const owner = { userId, voiceSessionId, renewalId };
     const key = JSON.stringify([userId, voiceSessionId, renewalId]);
     pruneCache(clock());
-    const reservation = reserve({ ...owner, provider, fingerprint, res });
+    const reservation = reserve({ ...owner, provider, fingerprint, res, unlimited });
     const cached = cache.get(key);
     if (reservation.previous) {
       if (cached && cached.fingerprint === fingerprint) {
-        return cached.promise.then(result => ({ ...result, voiceQuota: usage(userId) }));
+        return cached.promise.then(result => ({ ...result, voiceQuota: usage(userId, { unlimited }) }));
       }
       const pending = reservation.previous.state === "pending";
       fail(409, pending ? "Bu ses isteği hazırlanıyor. Kısa bir süre sonra yeniden dene."
         : "Bu ses denemesi tamamlandı. Yeni bir bağlantı denemesiyle devam et.",
-      { userId, res, code: pending ? "voice_request_pending" : "voice_request_replayed", retryable: true, retryAfter: pending ? 2 : 0 });
+      { userId, res, unlimited, code: pending ? "voice_request_pending" : "voice_request_replayed", retryable: true, retryAfter: pending ? 2 : 0 });
     }
     const item = { fingerprint, pending: true, expires: Infinity, promise: null, cleanup: null };
     cache.set(key, item);
@@ -211,9 +219,9 @@ export function createDotVoiceQuota({ db, need, clock = Date.now }) {
         const result = await Promise.race([operation(controller.signal), timeout]);
         if (!finish(owner, true)) {
           fail(409, "Ses bağlantısı zamanında tamamlanmadı. Başlat ile yeniden dene.",
-            { userId, res, code: "voice_request_expired", retryable: true });
+            { userId, res, unlimited, code: "voice_request_expired", retryable: true });
         }
-        return { ...result, voiceSessionId, renewalId, voiceQuota: usage(userId) };
+        return { ...result, voiceSessionId, renewalId, voiceQuota: usage(userId, { unlimited }) };
       } catch (error) {
         finish(owner, false);
         throw error;

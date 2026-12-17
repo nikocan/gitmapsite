@@ -800,7 +800,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
  const aiBody=(request="",visualReference=false)=>({businessSkillIds:projectSkillIds(),designProfile:st.designProfile||undefined,projectContext:{...proje,...window.GM_DEVELOPMENT_CONTEXT.build(st,request,[auth.user?.instructions,memoryRule(st.memory),runRef.current.instructions])},settings:{level:levelHint([...st.msgs.filter(m=>m.role==="user"&&m.content).slice(-8).map(m=>String(m.content).slice(0,300)),...(LS.get("cpLast",[])||[]).slice(-4)]),...runRef.current,executionPolicy:policyRef.current,visualReference:!st.html&&(visualReference||st.source==="visual-reference")||undefined,instructions:[memoryRule(st.memory),runRef.current.instructions,skillText(projectSkills),...projectSkills.filter(id=>GitmappSkills.bySkill.has(id)).map(id=>GitmappSkills.skillPrompt(GitmappSkills.bySkill.get(id)))].filter(Boolean).join("\n"),skills:serverSkillIds(),skillFocus:SKILL_FOCUS||undefined},integrations:activeIntegrations(auth.user),connExplicit:prefsRef.current.connAuto===false||undefined,kind:prefsRef.current.kind,kindAuto:!st.html&&st.source!=="visual-reference"&&prefsRef.current.autoKind!==false,provider:prefsRef.current.provider,model:selectedModel(),modelLocked:!prefsRef.current.autoModel&&!!prefsRef.current.model});
  const spent=j=>{if(j&&j.credits!=null&&auth.user)auth.patch({credits:j.credits})};
  const secs=busy?Math.floor((Date.now()-t0)/1000):0;
- const failAuth=e=>{if(e.status===429&&!auth.user)openAuth("Ücretsiz hesap oluşturun: hoş geldin kredisiyle güçlü modelleri de kullanabilirsiniz.");if(e.status===403&&!auth.user)openAuth("Bu modeli kullanmak için ücretsiz hesap oluşturun.");if(Number(e.status)===402&&auth.user&&prefsRef.current.provider==="gitmapp")dispatchEvent(new Event("gm:buy"))};
+ const failAuth=e=>{if(e.status===429&&!auth.user)openAuth("Ücretsiz hesap oluşturun: hoş geldin kredisiyle güçlü modelleri de kullanabilirsiniz.");if(e.status===403&&!auth.user)openAuth("Bu modeli kullanmak için ücretsiz hesap oluşturun.");if(Number(e.status)===402&&auth.user&&!auth.user.admin&&!auth.user.unlimitedCredits&&prefsRef.current.provider==="gitmapp")dispatchEvent(new Event("gm:buy"))};
  async function runActivity(kind,userText,execute,onDone,{imgs,images=imgs?.length||0,retry,legacyRetry,finalEvent,task,req,job,commitMessage,agentStep,gitTarget=stRef.current.gitContext}={}){const prevHtmlForOut=st.html||"";
   if(abortRef.current||detachRef.current||renderEpoch!==epoch.current||kind!=="research"&&!ensureModel())return null;
   if(stRef.current.msgs.some(m=>m.log?.pending&&m.log.job)){toast("Önce bağlantısı kesilen işi kontrol et; yeni üretim bekliyor.");return null}
@@ -1055,7 +1055,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   if(it.k==="ask"){if(!API_ON){toast("Soruyu göndermek için sunucuya bağlanmayı bekle.");return}updateDraft("");return askStudio(text,images())}
   if(it.k==="chat"&&!atts.length&&!activeFlow.length){updateDraft("");setSt(s=>({...s,msgs:[...s.msgs,{role:"user",content:text},{role:"assistant",anim:true,content:chatReply(text,!!st.html)}]}));return}
   if(!API_ON)return fromQueue?false:waitForStudioConnection(text,mode,target);
-  if(auth.user&&prefs.provider==="gitmapp"&&auth.user.credits===0){
+  if(auth.user&&!auth.user.admin&&!auth.user.unlimitedCredits&&prefs.provider==="gitmapp"&&auth.user.credits===0){
    dispatchEvent(new Event("gm:buy"));return false;
   }
   if(!fromQueue&&!escOk.current&&!prefs.autoModel&&prefs.provider==="gitmapp"&&weakModel(curModel,curInfo)&&(!st.html||prefs.mode==="ajan"||text.length>140)){const best=pickModel(primaryModels,"guclu");if(best&&best.id!==curModel){setEsc({text,best:best.id,credits:best.credits});return {ok:true,status:"waiting_approval",message:"Model seçimi Stüdyo'da onayını bekliyor. Üretim henüz başlamadı."}}}
@@ -1439,7 +1439,9 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
  async function applyTheme(){const t=themeById(pendTheme);setPendTheme(null);if(!st.html||busy)return;await build("Uygulamanın görsel tasarımını baştan “"+t.name+"” tasarım diline göre yeniden düzenle. Tüm içerik, veriler ve özellikler aynen kalsın; sadece renkler, yazı tipi, köşeler, boşluklar ve bileşen stilleri değişsin.",null,"“"+t.name+"” tasarımını uygula",true)}
  useEffect(()=>{frameRef.current?.contentWindow?.postMessage({gm:"picker-mode",mode:veMode},"*")},[veMode]);
  useEffect(()=>{const k=e=>{if(e.key==="Escape"&&veMode&&!e.target.closest?.("[role=dialog]")){setVeMode(null);setPicked(null)}
-  if((e.metaKey||e.ctrlKey)&&!e.shiftKey&&!e.altKey&&e.key.toLowerCase()==="o"){e.preventDefault();const i=FLOW_MODES.findIndex(([x])=>x===(GS.flow||"normal"));const n=FLOW_MODES[(i+1)%3];gsSet({flow:n[0]});toast("Akış: "+n[1])}};addEventListener("keydown",k);return()=>removeEventListener("keydown",k)},[veMode]);
+  if((e.metaKey||e.ctrlKey)&&!e.shiftKey&&!e.altKey&&e.key.toLowerCase()==="o"){e.preventDefault();const i=FLOW_MODES.findIndex(([x])=>x===(GS.flow||"normal"));const n=FLOW_MODES[(i+1)%3];gsSet({flow:n[0]});toast("Akış: "+n[1])}};
+  const onHtmlUpd=e=>{const d=e.detail;if(d?.appId&&d.appId===stRef.current?.appId&&typeof d.html==="string"){setSt(s=>s.appId===d.appId?{...s,html:d.html}:s)}};
+  addEventListener("keydown",k);addEventListener("gm:app-html-updated",onHtmlUpd);return()=>{removeEventListener("keydown",k);removeEventListener("gm:app-html-updated",onHtmlUpd)}},[veMode]);
  useEffect(()=>{function receive(e){
    const d=e.data;
    if(!veMode||busy||!frameRef.current||e.source!==frameRef.current.contentWindow||!d)return;
@@ -1502,14 +1504,15 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   const message=state?.msgs?.findLast(m=>m.log&&m.log.kind!=="chat");
   const run=message?.log;
   if(!run)return null;
+  const isRunning=!!run.running&&!run.error&&!run.stopped&&(busy||!!abortRef.current||!!jobRef.current);
   const steps=(Array.isArray(run.activities)?run.activities:[]).filter(item=>item&&showActivity(item)).map(({id,status,text})=>({
-   id,status:status==="running"&&!run.running?"closed":status,
+   id,status:status==="running"&&!isRunning?"closed":status,
    text:conversationTools.withoutCredentials(String(text||"")).slice(0,260)
   }));
-  const status=run.running?"Çalışıyor":studioStatus(run);
-  const summary=run.running?studioProgress(run):studioFacts(run);
+  const status=isRunning?"Çalışıyor":(run.error&&!run.stopped?("Hata: "+(String(message?.content||run.error||"İşlem tamamlanamadı").slice(0,80))):studioStatus(run));
+  const summary=isRunning?studioProgress(run):studioFacts(run);
   if(!steps.length&&summary&&summary!==status)steps.push({
-   id:"summary",status:run.running?"running":run.stopped?"cancelled":run.pending||run.asked?"waiting":studioFailed(run)?"failed":"completed",
+   id:"summary",status:isRunning?"running":run.stopped?"cancelled":run.pending||run.asked?"waiting":(run.error||studioFailed(run))?"failed":"completed",
    text:conversationTools.withoutCredentials(summary).slice(0,260)
   });
   return {id:message.id,status,steps};
@@ -2465,6 +2468,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
    ${waitsFor.map(r=>html`<span class="br-dep" key=${r.key} title=${r.reason}><${Icon} n="clock" s=${12}/> “${scShort(relTitle(r.provider),26)}” çalışmasına bağlı</span>`)}
    ${clashes.slice(0,1).map(c=>html`<span class="br-dep warn" key=${c.a+c.b} title=${c.reason}><${Icon} n="alert" s=${12}/> “${scShort(relTitle(c.a===gc.name?c.b:c.a),22)}” ile olası çakışma</span>`)}
    <span style=${{flex:1}}></span>
+   <button type="button" class="br-btn g" onClick=${()=>dispatchEvent(new CustomEvent("gm:magic-panel",{detail:{tab:"github",repo:gc?.repo||"",branch:gc?.name||""}}))} title="Sağdaki GitHub panelini aç (PR, Dallar, Actions)">GitHub Paneli</button>
    ${!newBrOpen?html`<button type="button" class="br-btn g" disabled=${busy||!!brBusy} onClick=${()=>setNewBrOpen(true)} title="Bu dal üzerinden yeni çalışma dalı aç">+ Yeni dal</button>`
     :html`<form class="br-new-form" onSubmit=${submitNewBranch}><input type="text" class="br-new-in" aria-label="Yeni dal adı" placeholder="dal-adi" value=${newBrName} onInput=${e=>setNewBrName(e.target.value)}/><button type="submit" class="br-btn">Aç</button><button type="button" class="br-btn g" onClick=${()=>{setNewBrOpen(false);setNewBrName("")}}>Vazgeç</button></form>`}
    ${rel&&rel.works.length>1&&html`<button type="button" class=${"br-btn"+(waitsFor.length?" hi":" g")} onClick=${()=>setTogether(true)} title="Bu çalışmayı diğer açık çalışmalarla birlikte geçici olarak önizle">Birlikte dene</button>`}

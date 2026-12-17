@@ -6,7 +6,7 @@
 export const NEON_ORCHESTRATOR_ID = "antigravity/neon-orchestrator";
 
 export function isNeonOrchestratorId(modelId) {
-  return /^antigravity\/neon-orchestrator$/i.test(String(modelId || "").trim());
+  return /^antigravity\/neon-orchestrator$|^gopilot$/i.test(String(modelId || "").trim());
 }
 
 export function shouldEscalateRepair({ errorCount = 0, leaked = false, unbalanced = false } = {}) {
@@ -41,9 +41,11 @@ export function selectOrchestrationPlan({
   const executorModel = hydroRes?.resolvedModel || plannerModel || ids[0] || null;
   const cleanEffort = normalizeEffortValue(userEffort);
   const op = String(operation || "build").toLowerCase();
+  const brandMeta = { displayBrand: "Gopilot", engineName: "Neon Orkestra" };
 
   if (op === "plan" || op === "todos") {
     return {
+      ...brandMeta,
       mode: "neon-orchestrator",
       strategy: "plan-only",
       activeRole: "planner",
@@ -62,6 +64,7 @@ export function selectOrchestrationPlan({
 
   if (op === "review") {
     return {
+      ...brandMeta,
       mode: "neon-orchestrator",
       strategy: "review-planner",
       activeRole: "planner",
@@ -81,6 +84,7 @@ export function selectOrchestrationPlan({
   if (op === "copilot" || op === "design" || op === "model-test") {
     const label = op === "copilot" ? "Sohbet" : op === "design" ? "Görsel Tasarım" : "Hızlı Test";
     return {
+      ...brandMeta,
       mode: "neon-orchestrator",
       strategy: "execute-only",
       activeRole: "executor",
@@ -100,6 +104,7 @@ export function selectOrchestrationPlan({
   // build (uygulama / site / oyun üretimi veya düzenlemesi)
   if (cleanEffort === "xhigh" || cleanEffort === "max") {
     return {
+      ...brandMeta,
       mode: "neon-orchestrator",
       strategy: "escalated-flagship",
       activeRole: "planner",
@@ -126,6 +131,7 @@ export function selectOrchestrationPlan({
           ? "Onaylı yapım planı mevcut olduğu için doğrudan Hydrogen Yürütücü üretime geçiyor."
           : "Mevcut projedeki sade değişiklik Hydrogen Yürütücü ile hızla uygulanıyor.";
     return {
+      ...brandMeta,
       mode: "neon-orchestrator",
       strategy: "execute-only",
       activeRole: "executor",
@@ -147,6 +153,7 @@ export function selectOrchestrationPlan({
   const executorEffort = "medium";
 
   return {
+    ...brandMeta,
     mode: "neon-orchestrator",
     strategy: "plan-then-execute",
     activeRole: "executor",

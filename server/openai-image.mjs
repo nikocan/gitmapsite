@@ -111,7 +111,7 @@ export function extractOpenAIImages(json, format = "png") {
   }
   return { images, layers };
 }
-export function registerOpenAIImageRoutes({ route, need, str, q, decKey, getPlatformKey, useAi, fetchImpl = fetch, getModels }) {
+export function registerOpenAIImageRoutes({ route, need, str, q, decKey, getPlatformKey, useAi, fetchImpl = fetch, getModels, isAdmin = () => false }) {
   q("CREATE TABLE IF NOT EXISTS generated_media(id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,mime_type TEXT NOT NULL,body BLOB NOT NULL,model TEXT,created TEXT DEFAULT (datetime('now')))").run();
   const catalogueCache = new Map(), activeUsers = new Set();
   const ownedAsset = (user, id) => {
@@ -190,9 +190,10 @@ export function registerOpenAIImageRoutes({ route, need, str, q, decKey, getPlat
       need(model, 412, "İstenen OpenAI görsel modeli bu hesapta kullanılamıyor. Kullanılabilir modellerden birini seç.");
       need(task !== "SVG_LAYERING" || model.capabilities.svgLayering, 400, "SVG oluşturmak için erişimi olan bir GPT Image 2.6 modeli seç.");
       need(resolution !== "4K" || model.capabilities.maxResolution === "4K", 400, "4K çıktı için erişimi olan bir GPT Image 2.6 modeli seç.");
-      const credits = credentials.source === "platform" ? (resolution === "4K" ? Math.max(4, model.credits) : model.credits) : 0;
+      const admin = !!isAdmin?.(user);
+      const credits = !admin && credentials.source === "platform" ? (resolution === "4K" ? Math.max(4, model.credits) : model.credits) : 0;
       if (credits) { const balance = Number(q("SELECT credits FROM users WHERE id=?").get(user.id)?.credits || 0); need(balance >= credits, 402, `Görsel için ${credits} kredi gerekiyor; hesabında ${balance} kredi var.`); }
-      useAi?.((credentials.source === "byok" ? "k:" : "u:") + user.id, credentials.source === "byok" ? 500 : 300, false);
+      if (!admin) useAi?.((credentials.source === "byok" ? "k:" : "u:") + user.id, credentials.source === "byok" ? 500 : 300, false);
       const payload = buildOpenAIImagePayload({ ...body, prompt, model, task, resolution });
       let requestBody = JSON.stringify(payload), path = "/images/generations";
       const headers = { Authorization: "Bearer " + credentials.key };
@@ -229,5 +230,5 @@ export function registerOpenAIImageRoutes({ route, need, str, q, decKey, getPlat
     route("GET", path + "/models", getCatalogue); route("POST", path, generate);
   }
   route("POST", "/api/media/higgsfield", generate);
-  return { ownedAsset };
+  return { ownedAsset, generate };
 }

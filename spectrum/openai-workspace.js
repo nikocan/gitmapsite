@@ -3,24 +3,37 @@
   "use strict";
   const AUTO = Object.freeze({provider:"gitmapp",model:"",autoModel:true});
   const VIDEO_UNAVAILABLE = "Bu sürümde video üretimi kullanılamıyor; mevcut videonu yükleyip düzenleyebilirsin.";
-  const isTextModel = model => /^gpt-/i.test(String(model?.id || model || "")) && !/image|realtime|audio|transcri|tts|embedding|moderation/i.test(String(model?.id || model || ""));
+  const BYOK_LIST = ["gemini","openai","openrouter"];
+  const UNUSABLE = /image|imagen|veo|realtime|audio|native-audio|transcri|tts|whisper|dall|embedding|moderation|lyria|banana|nano-banana|:batch\b/i;
+  const isTextModel = model => {
+    const id = String(model?.id || model || "").trim();
+    if (!id || UNUSABLE.test(id)) return false;
+    return /^(?:gpt-|o\d+(?:[-.]|$)|(?:google\/|models\/)?gemini-|antigravity\/|gopilot$|[a-z0-9-]+\/[a-z0-9._:-]+$)/i.test(id);
+  };
   function catalog(data = {}) {
-    return {...data,platform:(data.platform || []).filter(isTextModel),antigravityModels:[],chatgptEnabled:false,
-      byok:(data.byok || []).filter(account => account.provider === "openai")};
+    return {
+      ...data,
+      platform:(data.platform || []).filter(isTextModel),
+      antigravityModels:Array.isArray(data.antigravityModels) ? data.antigravityModels : [],
+      chatgptEnabled:false,
+      byok:(data.byok || []).filter(account => BYOK_LIST.includes(account.provider)),
+    };
   }
   function normalizeChoice(choice) {
-    if (!choice || !["gitmapp","openai","pending","choose"].includes(choice.provider)) return {...AUTO};
+    if (!choice || !["gitmapp","gemini","openai","openrouter","pending","choose"].includes(choice.provider)) return {...AUTO};
     if (["pending","choose"].includes(choice.provider)) return choice;
-    if (choice.model && !isTextModel(choice.model)) return {...AUTO};
+    if (choice.model && (/^(?:antigravity\/|gopilot$)/i.test(choice.model) || !isTextModel(choice.model))) {
+      return choice.provider === "gitmapp" ? {...AUTO} : {...choice,model:"",autoModel:true};
+    }
     return {...choice,model:choice.model || "",autoModel:!choice.model || !!choice.autoModel};
   }
   function modes(models, provider = "gitmapp") {
     const list = (models || []).filter(isTextModel);
-    if (!list.length) return [];
-    const fast = list.find(m => m.tier === "hizli" || /luna|mini|nano/.test(m.id));
-    const deep = list.find(m => m.tier === "guclu" || /astra|pro/.test(m.id));
+    if (!list.length && provider !== "gitmapp") return [];
+    const fast = list.find(m => m.tier === "hizli" || /flash|luna|mini|nano|haiku/i.test(m.id));
+    const deep = list.find(m => m.tier === "guclu" || /gemini-.*pro|neon|astra|pro|sonnet|gpt-5\.5/i.test(m.id));
     return [
-      ...(provider === "gitmapp" ? [{id:"",label:"Otomatik",description:"İşe uygun, erişilebilir GPT modelini seçer."}] : []),
+      ...(provider === "gitmapp" ? [{id:"",label:"Gopilot (Neon Orkestra)",description:"Varsayılan · Uygulama, web sitesi ve oyun geliştirici."}] : []),
       ...(fast ? [{id:fast.id,label:"Hızlı",description:fast.label || fast.name || fast.id}] : []),
       ...(deep && deep.id !== fast?.id ? [{id:deep.id,label:"Ayrıntılı",description:deep.label || deep.name || deep.id}] : [])
     ];
