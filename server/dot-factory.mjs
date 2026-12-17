@@ -13,9 +13,12 @@ import {
   READY_AGENT_PACKS,
   MOBILE_COLOR_PALETTES,
   MOBILE_UI_TEMPLATES,
+  AGENT_FRONTIER_SHOWCASE,
+  AGENT_PROGRESSION_TRACKS,
   normalizeA2UISurface,
   buildDiscoveryPlan,
   findReadyPack,
+  buildFrontierAgentPayload,
   normalizeAtmosphere,
   normalizeMobileUi,
   recommendMobileUiTemplate,
@@ -798,6 +801,8 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
     blueprints: DOT_BLUEPRINTS,
     atmospheres: AGENT_ATMOSPHERES,
     packs: READY_AGENT_PACKS,
+    frontierShowcase: AGENT_FRONTIER_SHOWCASE,
+    progressionTracks: AGENT_PROGRESSION_TRACKS,
     mobileUiTemplates: MOBILE_UI_TEMPLATES,
     mobileColorPalettes: MOBILE_COLOR_PALETTES,
     a2uiTypes: A2UI_CARD_TYPES,
@@ -838,40 +843,41 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
     const totalRecords = q("SELECT COUNT(*) n FROM dot_records WHERE owner_id=? AND archived=0").get(user.id).n;
     const totalVolumeKurus = q("SELECT COALESCE(SUM(amount_kurus),0) n FROM dot_records WHERE owner_id=? AND archived=0").get(user.id).n;
     return {
-      agents, approvals, audits, blueprints: DOT_BLUEPRINTS, atmospheres: AGENT_ATMOSPHERES, packs: READY_AGENT_PACKS, mobileUiTemplates: MOBILE_UI_TEMPLATES, mobileColorPalettes: MOBILE_COLOR_PALETTES,
+      agents, approvals, audits, blueprints: DOT_BLUEPRINTS, atmospheres: AGENT_ATMOSPHERES, packs: READY_AGENT_PACKS, frontierShowcase: AGENT_FRONTIER_SHOWCASE, progressionTracks: AGENT_PROGRESSION_TRACKS, mobileUiTemplates: MOBILE_UI_TEMPLATES, mobileColorPalettes: MOBILE_COLOR_PALETTES,
       summary: { agents: agents.length, modules: totalModules, records: totalRecords, volumeKurus: totalVolumeKurus, pendingApprovals: approvals.length },
     };
   });
 
   route("POST", "/api/dot-factory/agents", ({ user, body }) => {
     need(user, 401, "Yeni Dot üretmek için giriş yapın.");
-    const pack = body?.packId ? findReadyPack(body.packId) : null;
-    const bp = body?.blueprintId ? DOT_BLUEPRINTS.find((b) => b.id === body.blueprintId) : null;
-    const source = pack || bp;
+    const frontier = body?.frontierId ? buildFrontierAgentPayload(body.frontierId) : null;
+    const pack = !frontier && body?.packId ? findReadyPack(body.packId) : null;
+    const bp = !frontier && body?.blueprintId ? DOT_BLUEPRINTS.find((b) => b.id === body.blueprintId) : null;
+    const source = frontier || pack || bp;
     const name = clip(body?.name || source?.name, 80);
     need(name.length >= 2, 400, "Dot adı en az 2 karakter olmalı.");
     const id = "DA" + rid(8).toUpperCase();
     const roleTitle = clip(body?.roleTitle || source?.roleTitle || "Kişisel Yapay Zekâ Asistanı", 120);
-    const persona = clip(body?.persona || pack?.tagline || bp?.summary || "Konuşarak kayıt tutan, özet çıkaran ve anlık modül kuran güvenli asistan.", 600);
+    const persona = clip(body?.persona || frontier?.persona || pack?.tagline || bp?.summary || "Konuşarak kayıt tutan, özet çıkaran ve anlık modül kuran güvenli asistan.", 600);
     const category = clip(body?.category || source?.category || "ozel", 30);
     const scope = cleanScope(body?.scope || source?.scope || (category === "kisisel" ? "kisisel" : ["crm", "erp", "saha"].includes(category) ? "is" : "hibrit"));
     const icon = clip(body?.icon || bp?.icon || "sparkles", 30);
-    const atmosphere = normalizeAtmosphere(body?.atmosphere || pack?.atmosphere || "aurora");
+    const atmosphere = normalizeAtmosphere(body?.atmosphere || source?.atmosphere || "aurora");
     const atmoDef = AGENT_ATMOSPHERES.find((x) => x.id === atmosphere);
     const accent = /^#[0-9a-f]{3,6}$/i.test(String(body?.accent || source?.accent || "")) ? String(body?.accent || source.accent) : (atmoDef?.accent || "#2563eb");
-    const voiceStyle = clip(body?.voiceStyle || pack?.voiceStyle || "kurumsal", 32);
+    const voiceStyle = clip(body?.voiceStyle || source?.voiceStyle || "kurumsal", 32);
     const avatarUrl = cleanAvatarUrl(body?.avatarUrl || "");
-    const stylePreset = clip(body?.stylePreset || pack?.stylePreset || "mascot3d", 32);
-    const connectors = cleanConnectors(body?.connectors || pack?.connectors || {});
+    const stylePreset = clip(body?.stylePreset || source?.stylePreset || "mascot3d", 32);
+    const connectors = cleanConnectors(body?.connectors || source?.connectors || {});
     const onboardingDone = body?.onboardingDone ? 1 : 0;
     const proactiveOn = body?.proactiveOn === false ? 0 : 1;
     const perms = normalizePerms(body?.permissions || {});
-    const uiMeta = { packId: pack?.id || "", category, name, goal: persona };
+    const uiMeta = { packId: source?.packId || pack?.id || "", category, name, goal: persona, atmosphere };
     const defaultTpl = recommendMobileUiTemplate(uiMeta);
     const mobileUi = normalizeMobileUi(
       body?.mobileUi && typeof body.mobileUi === "object"
         ? body.mobileUi
-        : (body?.uiTemplateId ? { templateId: body.uiTemplateId } : { templateId: defaultTpl.id }),
+        : (frontier?.mobileUi || (body?.uiTemplateId ? { templateId: body.uiTemplateId } : { templateId: defaultTpl.id })),
       uiMeta
     );
 

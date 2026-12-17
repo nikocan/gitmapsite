@@ -683,7 +683,7 @@ ${icon192Url ? `<link rel="icon" type="image/png" href="${escHtml(icon192Url)}">
   }
   .seg button{
     border:0;background:transparent;color:var(--mut);
-    font:650 12.5px/1 inherit;padding:8px 8px;min-height:38px;
+    font:650 12.5px/1 inherit;padding:10px 8px;min-height:44px;
     border-radius:13px;cursor:pointer;
     display:inline-flex;align-items:center;justify-content:center;gap:5px;
     transition:background .22s var(--gem-ease),color .22s var(--gem-ease),box-shadow .22s var(--gem-ease);
@@ -865,15 +865,16 @@ ${icon192Url ? `<link rel="icon" type="image/png" href="${escHtml(icon192Url)}">
   .gm-subj{font-size:13.5px;font-weight:550;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .gm-row.is-unread .gm-subj{font-weight:750}
   .gm-snip{font-size:12.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .gm-star{width:40px;height:40px;border-radius:12px;border:0;background:transparent;color:var(--mut2);display:grid;place-items:center;cursor:pointer;flex:none;font-size:18px}
+  .gm-star{width:44px;height:44px;border-radius:12px;border:0;background:transparent;color:var(--mut2);display:grid;place-items:center;cursor:pointer;flex:none;font-size:18px}
   .gm-star.on{color:var(--amber)}
 
   .card-foot{display:flex;gap:8px;flex-wrap:wrap}
   .btn-pill{
-    min-height:42px;padding:10px 16px;border-radius:999px;border:1px solid var(--line);
+    min-height:44px;padding:10px 16px;border-radius:999px;border:1px solid var(--line);
     background:var(--surf2);color:var(--ink);font:650 13.5px/1 inherit;
     cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;
-    transition:transform .16s var(--gem-ease),background .2s,box-shadow .2s;
+    transition:transform .22s cubic-bezier(0.22,1,0.36,1),background .2s,box-shadow .2s;
+    transition:transform .34s linear(0, 0.45 12%, 0.92 32%, 1.06 54%, 0.99 78%, 1),background .2s,box-shadow .2s;
   }
   .btn-pill:active{transform:scale(0.97)}
   .btn-pill.pri{background:var(--pri-grad);color:var(--pri-grad-ink);border-color:transparent;box-shadow:0 8px 20px -8px var(--glow-a)}
@@ -883,7 +884,7 @@ ${icon192Url ? `<link rel="icon" type="image/png" href="${escHtml(icon192Url)}">
   .filters{display:flex;gap:8px;flex-wrap:wrap}
   .flt{
     border:1px solid var(--line);background:var(--surf);color:var(--mut);
-    padding:8px 14px;min-height:40px;border-radius:999px;font:650 13px/1 inherit;cursor:pointer;
+    padding:9px 15px;min-height:44px;border-radius:999px;font:650 13px/1 inherit;cursor:pointer;
     transition:background .18s,color .18s;
   }
   .flt.on{background:var(--pri-grad);color:var(--pri-grad-ink);border-color:transparent;box-shadow:0 6px 16px -6px var(--glow-a)}
@@ -920,11 +921,12 @@ ${icon192Url ? `<link rel="icon" type="image/png" href="${escHtml(icon192Url)}">
     box-shadow:var(--shadow);
   }
   .pill-composer:focus-within{border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-tint),var(--shadow)}
-  .pill-composer input{
+  .pill-composer :is(input,textarea){
     flex:1;min-width:0;border:0;background:transparent;color:var(--ink);
-    font:450 16px/1.3 inherit;padding:8px 4px;outline:none;min-height:44px;
+    font:450 16px/1.35 inherit;padding:10px 6px;outline:none;min-height:44px;max-height:110px;
+    resize:none;box-sizing:border-box;
   }
-  .pill-composer input::placeholder{color:var(--mut2)}
+  .pill-composer :is(input,textarea)::placeholder{color:var(--mut2)}
   .c-btn{
     width:44px;height:44px;border-radius:999px;border:0;
     background:transparent;color:var(--mut);
@@ -1106,8 +1108,8 @@ ${springboardCss}
       <div class="live-bar" id="liveBar" role="status">
         <div class="wave" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
         <div class="live-txt" id="liveStatusText">Dinliyorum…</div>
-        <button type="button" class="btn-pill" id="liveMuteBtn" style="min-height:36px;padding:6px 12px">Sustur</button>
-        <button type="button" class="btn-pill pri" id="liveStopBtn" style="min-height:36px;padding:6px 12px">Bitir</button>
+        <button type="button" class="btn-pill" id="liveMuteBtn" style="padding:8px 14px">Sustur</button>
+        <button type="button" class="btn-pill pri" id="liveStopBtn" style="padding:8px 14px">Bitir</button>
       </div>
       <form class="pill-composer" id="composerForm">
         <button type="button" class="c-btn" id="plusBtn" aria-label="Hızlı işlemler">
@@ -1875,7 +1877,7 @@ ${springboardCss}
   var sendBtn = document.getElementById("sendBtn");
   function fitInput(){
     inp.style.height = "auto";
-    if (inp.scrollHeight > 0) inp.style.height = inp.scrollHeight + "px";
+    if (inp.scrollHeight > 0) inp.style.height = Math.max(44, inp.scrollHeight) + "px";
     sendBtn.disabled = !!state.pending;
     sendBtn.style.display = inp.value.trim() ? "grid" : "none";
     document.getElementById("liveVoiceBtn").hidden = !!inp.value.trim() || state.liveActive;

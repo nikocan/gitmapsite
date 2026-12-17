@@ -85,13 +85,13 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-height: 40px;
-  padding: 8px 13px;
+  min-height: 44px;
+  padding: 9px 14px;
   border-radius: 10px;
   border: 1px solid var(--ag-hairline, var(--line, rgba(148, 163, 184, 0.28)));
   background: var(--ag-surface, rgba(15, 23, 42, 0.45));
   color: var(--spectrum-text, var(--txt, #f8fafc));
-  font: 600 13px/1.2 inherit;
+  font: 600 13.5px/1.2 inherit;
   cursor: pointer;
   text-decoration: none;
 }
@@ -232,6 +232,14 @@
   }
   .acm-form-row {
     grid-template-columns: 1fr;
+  }
+  .acm-card :is(input, select, textarea) {
+    min-height: 44px;
+    font-size: 16px;
+  }
+  .acm-pill {
+    min-height: 36px;
+    padding: 6px 11px;
   }
   .acm-qr-frame {
     margin: 0 auto;

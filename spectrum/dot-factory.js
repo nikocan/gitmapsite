@@ -115,7 +115,20 @@
       const [busy, setBusy] = useState("");
       const [voiceReplyOn, setVoiceReplyOn] = useState(false);
       const [installerPack, setInstallerPack] = useState(null);
+      const [frontierCat, setFrontierCat] = useState("all");
+      const [previewScenario, setPreviewScenario] = useState(null);
+      const tryDialogRef = useRef(null);
       const [showcaseTick, setShowcaseTick] = useState(0);
+
+      useEffect(() => {
+        const dlg = tryDialogRef.current;
+        if (!dlg) return;
+        if (previewScenario) {
+          if (!dlg.open && typeof dlg.showModal === "function") dlg.showModal();
+        } else if (dlg.open && typeof dlg.close === "function") {
+          dlg.close();
+        }
+      }, [previewScenario]);
 
       const changeScope = async (nextScope) => {
         if (!selectedId) return;
@@ -240,6 +253,31 @@
           await load(r.agent.id);
         } catch (e) { toast(e.message); }
         finally { setBusy(""); }
+      };
+
+      const spawnFromFrontier = async (item) => {
+        if (!auth?.user) { openAuth("Bu akıllı asistanı kurmak ve telefonuna indirmek için giriş yap."); return; }
+        setBusy(item.id);
+        try {
+          const r = await api("POST", "/api/dot-factory/agents", { frontierId: item.id });
+          setPreviewScenario(null);
+          toast(`${r.agent.name} özel telefon uygulaması ve mini modülleriyle kuruldu`);
+          setTab("telefon");
+          await load(r.agent.id);
+        } catch (e) { toast(e.message); }
+        finally { setBusy(""); }
+      };
+
+      const sendPromptFromTrack = (promptText) => {
+        if (!auth?.user || !activeAgent) {
+          const sample = (catalog?.frontierShowcase || [])[0];
+          if (sample) setPreviewScenario(sample);
+          else setTab("sihirbaz");
+          return;
+        }
+        setDraft(promptText);
+        setTab("sahne");
+        toast("Örnek komut sahneye aktarıldı; Gönder'e dokunabilirsin.");
       };
 
       const speak = async (msgText = null, channel = "text", fromTool = false) => {
@@ -406,11 +444,11 @@
         <header class="df-hero">
           <div>
             <h1>Asistanlarım</h1>
-            <p>Kişisel, iş ERP/CRM, hesap bağlantıları ve hazır oyun/web araçlarıyla kendi akıllı asistan ekosistemini kur veya Keşfet’ten uyarla.</p>
+            <p>Sesle veya yazarak telefonuna mini uygulamalar kuran, 148+ hazır aracı bağlayan ve işini takip eden kişisel yapay zekâ asistanını üret veya örnekleri dene.</p>
             <div class="fs-actions">
               <button type="button" class="fs-btn primary" onClick=${() => setTab("sihirbaz")}><${Icon} n="sparkles" s=${15}/> Adım adım kur</button>
               <button type="button" class="fs-btn" onClick=${() => setTab("araclar")}><${Icon} n="grid" s=${15}/> 148+ Hazır Araç</button>
-              <button type="button" class="fs-btn" onClick=${() => setTab("vitrin")}><${Icon} n="globe" s=${15}/> Keşfet & Uyarla</button>
+              <button type="button" class="fs-btn" onClick=${() => setTab("paketler")}><${Icon} n="download" s=${15}/> Örnek Asistanlar</button>
             </div>
           </div>
         </header>
@@ -420,14 +458,14 @@
           await load(ag.id);
         }}/>`}
 
-        <nav class="fs-tabs" role="tablist" aria-label="Kişisel Ajan görünümleri">
+        <nav class="fs-tabs df-nav-pills" role="tablist" aria-label="Kişisel Ajan görünümleri">
           ${[
             ["sahne", `Asistanlar (${state?.agents?.length || 0})`],
             ["telefon", "Telefon ve görünüm"],
             ["araclar", "Hazır Araçlar (148+)"],
             ["vitrin", "Keşfet & Uyarla"],
             ["sihirbaz", "İhtiyaç Sihirbazı"],
-            ["paketler", `Hazır Paketler (${catalog?.packs?.length || 6})`],
+            ["paketler", `Örnek Asistanlar (${(catalog?.frontierShowcase?.length || 6) + (catalog?.packs?.length || 6)})`],
             ["guvenlik", `Güvenlik & Bağdaştırıcı (${state?.summary?.pendingApprovals || 0})`],
             ["bulut", "Bulut, Mobil & Beceriler"],
           ].map(([k, l]) => html`<button type="button" role="tab" key=${k} aria-selected=${tab === k} class=${"fs-tab" + (tab === k ? " on" : "")} onClick=${() => setTab(k)}>${l}</button>`)}
@@ -444,115 +482,140 @@
           </div>` : !state?.agents?.length ? html`<div style=${{ display: "flex", flexDirection: "column", gap: "16px" }}>
             ${M3D ? html`<${M3D.AgentDiscoveryWizard} catalog=${catalog} auth=${auth} openAuth=${openAuth} onCreated=${async (ag) => { setTab("sahne"); await load(ag.id); }}/>`
               : html`<div class="fs-panel"><b>İlk Ajanını Üret</b></div>`}
-          </div>` : html`<div class="df-stage-layout">
-            <aside class="fs-panel" aria-label="Kişisel Ajanlarım">
-              <b>Ajan Ekibim (${state.agents.length})</b>
-              <div class="fs-deal-list">
-                ${state.agents.map((a) => html`<button type="button" key=${a.id}
-                  class=${"fs-deal-card" + (a.id === selectedId ? " on" : "")}
-                  onClick=${() => {
-                    setSelectedId(a.id);
-                    const rev = [...(a.turns || [])].reverse();
-                    setSurface(rev.find((t) => t.surface)?.surface || null);
-                    setLatestA2ui(rev.find((t) => t.a2ui)?.a2ui || null);
-                    setDeckIndex(0);
-                    loadSuggestions(a.id);
-                  }}>
-                  <div style=${{ display: "flex", alignItems: "center", gap: "10px" }}>
-                    <span class="df-agent-thumb" style=${{ background: a.accent || "#2563eb" }}>
-                      ${a.avatarUrl ? html`<img src=${a.avatarUrl} alt=""/>` : html`<${Icon} n="sparkles" s=${16}/>`}
+          </div>` : html`<div style=${{ display: "flex", flexDirection: "column", gap: "16px" }}>
+            <div class="df-stage-layout">
+              <aside class="fs-panel" aria-label="Kişisel Ajanlarım">
+                <b>Ajan Ekibim (${state.agents.length})</b>
+                <div class="fs-deal-list">
+                  ${state.agents.map((a) => html`<button type="button" key=${a.id}
+                    class=${"fs-deal-card" + (a.id === selectedId ? " on" : "")}
+                    onClick=${() => {
+                      setSelectedId(a.id);
+                      const rev = [...(a.turns || [])].reverse();
+                      setSurface(rev.find((t) => t.surface)?.surface || null);
+                      setLatestA2ui(rev.find((t) => t.a2ui)?.a2ui || null);
+                      setDeckIndex(0);
+                      loadSuggestions(a.id);
+                    }}>
+                    <div style=${{ display: "flex", alignItems: "center", gap: "10px" }}>
+                      <span class="df-agent-thumb" style=${{ background: a.accent || "#2563eb" }}>
+                        ${a.avatarUrl ? html`<img src=${a.avatarUrl} alt=""/>` : html`<${Icon} n="sparkles" s=${16}/>`}
+                      </span>
+                      <div style=${{ flex: 1, minWidth: 0 }}>
+                        <b><span style=${{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>${a.name}</span><span class="fs-badge">v${a.version}</span></b>
+                        <small>${a.atmosphere?.toUpperCase?.() || "AURORA"} · ${a.modules.length} modül</small>
+                      </div>
+                    </div>
+                  </button>`)}
+                </div>
+                <button type="button" class="fs-btn sm primary" onClick=${() => setTab("sihirbaz")}><${Icon} n="plus" s=${14}/> Yeni Ajan Tasarla</button>
+                <button type="button" class="fs-btn sm" onClick=${() => setTab("paketler")}><${Icon} n="download" s=${14}/> Örnek Asistanlar</button>
+              </aside>
+
+              <section class="am3-phone-shell is-wide" aria-label="Canlı 3B Mobil Ajan Sahnesi">
+                <div class="am3-stage" data-atmosphere=${activeAgent?.atmosphere || "aurora"}>
+                  <div class="am3-top-row">
+                    <span class="am3-top-pill">
+                      <span class=${"am3-live-dot " + (listening ? "is-listening" : busy === "speak" ? "is-thinking" : "")}></span>
+                      ${activeAgent?.name} · ${activeAgent?.connectors?.google ? "Google Bağlı" : "Bulut Aktif"}
                     </span>
-                    <div style=${{ flex: 1, minWidth: 0 }}>
-                      <b><span style=${{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>${a.name}</span><span class="fs-badge">v${a.version}</span></b>
-                      <small>${a.atmosphere?.toUpperCase?.() || "AURORA"} · ${a.modules.length} modül</small>
+                    <div class="df-stage-actions">
+                      <button type="button" class=${"am3-btn " + (voiceReplyOn ? "primary" : "ghost-dark")} aria-label="Yapay zekâ sesini aç veya kapat" aria-pressed=${voiceReplyOn} onClick=${() => setVoiceReplyOn((v) => !v)}>
+                        <${Icon} n=${voiceReplyOn ? "volume" : "volumeX"} s=${14}/> ${voiceReplyOn ? "Ses Açık" : "Ses Kapalı"}
+                      </button>
+                      <details class="df-atmo-menu">
+                        <summary aria-label="Atmosfer seç">Atmosfer</summary>
+                        <div class="df-atmo-popover" role="group" aria-label="Sahne atmosferi">
+                          ${(catalog?.atmospheres || []).map((at) => html`
+                            <button type="button" key=${at.id} class=${"am3-btn " + (activeAgent?.atmosphere === at.id ? "primary" : "ghost-dark")} onClick=${(e) => {
+                              e.currentTarget.closest("details")?.removeAttribute("open");
+                              void changeAtmosphere(at.id);
+                            }}>${at.name}</button>
+                          `)}
+                        </div>
+                      </details>
+                      <button type="button" class="am3-btn ghost-dark" onClick=${() => setTab("bulut")}><${Icon} n="phone" s=${14}/> Telefona Kur</button>
                     </div>
                   </div>
-                </button>`)}
-              </div>
-              <button type="button" class="fs-btn sm primary" onClick=${() => setTab("sihirbaz")}><${Icon} n="plus" s=${14}/> Yeni Ajan Tasarla</button>
-              <button type="button" class="fs-btn sm" onClick=${() => setTab("paketler")}><${Icon} n="download" s=${14}/> Hazır Paket Kur</button>
-            </aside>
 
-            <section class="am3-phone-shell is-wide" aria-label="Canlı 3B Mobil Ajan Sahnesi">
-              <div class="am3-stage" data-atmosphere=${activeAgent?.atmosphere || "aurora"}>
-                <div class="am3-top-row">
-                  <span class="am3-top-pill">
-                    <span class=${"am3-live-dot " + (listening ? "is-listening" : busy === "speak" ? "is-thinking" : "")}></span>
-                    ${activeAgent?.name} · ${activeAgent?.connectors?.google ? "Google Bağlı" : "Bulut Aktif"}
-                  </span>
-                  <div style=${{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
-                    ${(catalog?.atmospheres || []).map((at) => html`
-                      <button type="button" key=${at.id} class=${"am3-btn " + (activeAgent?.atmosphere === at.id ? "primary" : "ghost-dark")} aria-label=${at.name + " atmosferini seç"} onClick=${() => changeAtmosphere(at.id)}>${at.name}</button>
-                    `)}
-                    <button type="button" class=${"am3-btn " + (voiceReplyOn ? "primary" : "ghost-dark")} aria-label="Yapay zekâ sesini aç veya kapat" aria-pressed=${voiceReplyOn} onClick=${() => setVoiceReplyOn((v) => !v)}>
-                      <${Icon} n=${voiceReplyOn ? "volume" : "volumeX"} s=${14}/> ${voiceReplyOn ? "Yapay zekâ sesi açık" : "Yapay zekâ sesi kapalı"}
-                    </button>
-                    <button type="button" class="am3-btn ghost-dark" onClick=${() => setTab("bulut")}><${Icon} n="phone" s=${14}/> Telefonuna Kur</button>
-                  </div>
-                </div>
+                  ${suggestions.length > 0 && html`<button type="button" class="am3-proactive-pill" onClick=${() => {
+                    const sIdx = deckCards.findIndex((c) => c.type === "suggestion");
+                    if (sIdx >= 0) setDeckIndex(sIdx);
+                    setDeckOpen(true);
+                  }}>
+                    <span><${Icon} n="sparkles" s=${13}/> ${suggestions.length} proaktif öneri: ${suggestions[0].title}</span>
+                    <span>İncele</span>
+                  </button>`}
 
-                ${suggestions.length > 0 && html`<button type="button" class="am3-proactive-pill" onClick=${() => {
-                  const sIdx = deckCards.findIndex((c) => c.type === "suggestion");
-                  if (sIdx >= 0) setDeckIndex(sIdx);
-                  setDeckOpen(true);
-                }}>
-                  <span><${Icon} n="sparkles" s=${13}/> ${suggestions.length} proaktif öneri: ${suggestions[0].title}</span>
-                  <span>İncele</span>
-                </button>`}
+                  ${M3D && html`<${M3D.LivingOrbCanvas}
+                    atmosphere=${activeAgent?.atmosphere || "aurora"}
+                    mode=${listening ? "listening" : busy === "speak" ? "thinking" : "idle"}
+                    connectors=${activeAgent?.connectors || {}}
+                    compact=${deckOpen && deckCards.length > 0}
+                    avatarUrl=${activeAgent?.avatarUrl || ""}/>`}
 
-                ${M3D && html`<${M3D.LivingOrbCanvas}
-                  atmosphere=${activeAgent?.atmosphere || "aurora"}
-                  mode=${listening ? "listening" : busy === "speak" ? "thinking" : "idle"}
-                  connectors=${activeAgent?.connectors || {}}
-                  compact=${deckOpen && deckCards.length > 0}
-                  avatarUrl=${activeAgent?.avatarUrl || ""}/>`}
-
-                ${M3D && deckOpen && deckCards.length > 0 ? html`
-                  <${M3D.A2UICardDeck}
-                    cards=${deckCards}
-                    activeIndex=${deckIndex}
-                    onSelect=${setDeckIndex}
-                    onDismissToOrb=${() => setDeckOpen(false)}
-                    onAction=${handleCardAction}
-                    onApprove=${(card) => decideApproval(card?.meta?.approvalId, true)}
-                    onReject=${(card) => decideApproval(card?.meta?.approvalId, false)}
-                    onToggleRecord=${toggleRecordStatus}/>
-                ` : html`<div style=${{ textAlign: "center" }}>
-                  <button type="button" class="am3-btn ghost-dark" onClick=${() => setDeckOpen(true)}><${Icon} n="layers" s=${14}/> Kart Destesini Aç (${deckCards.length})</button>
-                </div>`}
-
-                <div style=${{ display: "flex", flexDirection: "column", gap: "8px", zIndex: 3 }}>
-                  ${(activeAgent?.turns || []).length > 0 && html`<div class="fs-dot-feed" role="log" aria-label="Son konuşmalar" style=${{ maxHeight: "150px", minHeight: "80px", background: "rgba(9,13,24,0.68)", borderColor: "rgba(255,255,255,0.12)" }}>
-                    ${(activeAgent?.turns || []).slice(-6).map((t) => html`<div key=${t.id} class=${"fs-msg " + (t.role === "dot" ? "dot" : "rep")} style=${t.role === "dot" ? { background: "rgba(30,41,59,0.8)", color: "#f8fafc", borderColor: "rgba(255,255,255,0.14)" } : {}}>
-                      <small>${t.role === "dot" ? activeAgent.name : (t.channel === "voice" ? "Sen (Sesli)" : "Sen")}</small>
-                      <div>${t.text}</div>
-                    </div>`)}
+                  ${M3D && deckOpen && deckCards.length > 0 ? html`
+                    <${M3D.A2UICardDeck}
+                      cards=${deckCards}
+                      activeIndex=${deckIndex}
+                      onSelect=${setDeckIndex}
+                      onDismissToOrb=${() => setDeckOpen(false)}
+                      onAction=${handleCardAction}
+                      onApprove=${(card) => decideApproval(card?.meta?.approvalId, true)}
+                      onReject=${(card) => decideApproval(card?.meta?.approvalId, false)}
+                      onToggleRecord=${toggleRecordStatus}/>
+                  ` : html`<div style=${{ textAlign: "center" }}>
+                    <button type="button" class="am3-btn ghost-dark" onClick=${() => setDeckOpen(true)}><${Icon} n="layers" s=${14}/> Kart Destesini Aç (${deckCards.length})</button>
                   </div>`}
 
-                  <div class="am3-chip-row">
-                    ${[
-                      ["Sorun Çözücü", "Müşteri takibi ve stok gecikmesi sorunu yaşıyorum, otomatik çözüm kur"],
-                      ["Mailleri Özetle", "Bugünkü mailleri özetle"],
-                      ["KPI Ölç", "Durumu ölç ve KPI özetini ekrana getir"],
-                      ["Modülü Büyüt", "Modülü geliştir: öncelik ve termin tarihi alanı ekle"],
-                      ["Teklif Web Sayfası", "Müşterilerim için mobil teklif web sayfası yap"]
-                    ].map(([lbl, cmd]) => html`<button type="button" key=${lbl} class="am3-btn ghost-dark" disabled=${busy === "speak"} onClick=${() => speak(cmd)}>${lbl}</button>`)}
+                  <div style=${{ display: "flex", flexDirection: "column", gap: "8px", zIndex: 3 }}>
+                    ${(activeAgent?.turns || []).length > 0 && html`<div class="fs-dot-feed" role="log" aria-label="Son konuşmalar" style=${{ maxHeight: "150px", minHeight: "80px", background: "rgba(9,13,24,0.68)", borderColor: "rgba(255,255,255,0.12)" }}>
+                      ${(activeAgent?.turns || []).slice(-6).map((t) => html`<div key=${t.id} class=${"fs-msg " + (t.role === "dot" ? "dot" : "rep")} style=${t.role === "dot" ? { background: "rgba(30,41,59,0.8)", color: "#f8fafc", borderColor: "rgba(255,255,255,0.14)" } : {}}>
+                        <small>${t.role === "dot" ? activeAgent.name : (t.channel === "voice" ? "Sen (Sesli)" : "Sen")}</small>
+                        <div>${t.text}</div>
+                      </div>`)}
+                    </div>`}
+
+                    <div class="df-cmd-strip" aria-label="Hızlı sesli komutlar">
+                      ${[
+                        ["Sorun Çözücü", "Müşteri takibi ve stok gecikmesi sorunu yaşıyorum, otomatik çözüm kur"],
+                        ["Mailleri Özetle", "Bugünkü mailleri özetle"],
+                        ["KPI Ölç", "Durumu ölç ve KPI özetini ekrana getir"],
+                        ["Modülü Büyüt", "Modülü geliştir: öncelik ve termin tarihi alanı ekle"],
+                        ["Teklif Web Sayfası", "Müşterilerim için mobil teklif web sayfası yap"]
+                      ].map(([lbl, cmd]) => html`<button type="button" key=${lbl} class="am3-btn ghost-dark" disabled=${busy === "speak"} onClick=${() => speak(cmd)}>${lbl}</button>`)}
+                    </div>
+
+                    <form class="df-chat-form" onSubmit=${(e) => { e.preventDefault(); speak(); }}>
+                      <input aria-label="Kişisel ajanına komut veya not yaz" value=${draft} onInput=${(e) => setDraft(e.target.value)} placeholder="Konuş veya yaz: “18.500 TL gider kaydet” / “Web teklif sayfası yap”…"/>
+                      <button type="button" class=${"am3-orb-btn" + (listening ? " is-live" : "")} aria-label="Sesli konuş" onClick=${startVoice}><${Icon} n="mic" s=${20}/></button>
+                      <button type="submit" class="am3-btn primary" disabled=${busy === "speak" || !draft.trim()}>Gönder</button>
+                    </form>
+
+                    ${activeAgent?.modules?.length > 0 && html`<div class="df-mod-grid" aria-label="Ajan modülleri">
+                      ${activeAgent.modules.map((m) => html`<button type="button" key=${m.id} class="df-mod-card" onClick=${() => openModuleOnDeck(m)}>
+                        <b>${m.title}</b>
+                        <small>v${m.version} · ${m.recordCount} kayıt</small>
+                      </button>`)}
+                    </div>`}
                   </div>
-
-                  <form class="df-chat-form" onSubmit=${(e) => { e.preventDefault(); speak(); }}>
-                    <input aria-label="Kişisel ajanına komut veya not yaz" value=${draft} onInput=${(e) => setDraft(e.target.value)} placeholder="Konuş veya yaz: “18.500 TL gider kaydet” / “Web teklif sayfası yap”…"/>
-                    <button type="button" class=${"am3-orb-btn" + (listening ? " is-live" : "")} aria-label="Sesli konuş" onClick=${startVoice}><${Icon} n="mic" s=${20}/></button>
-                    <button type="submit" class="am3-btn primary" disabled=${busy === "speak" || !draft.trim()}>Gönder</button>
-                  </form>
-
-                  ${activeAgent?.modules?.length > 0 && html`<div class="am3-chip-row" aria-label="Ajan modülleri">
-                    ${activeAgent.modules.map((m) => html`<button type="button" key=${m.id} class="am3-btn ghost-dark" onClick=${() => openModuleOnDeck(m)}>
-                      ${m.title} (v${m.version} · ${m.recordCount})
-                    </button>`)}
-                  </div>`}
                 </div>
+              </section>
+            </div>
+
+            <div class="df-nextstep-card" aria-label="Sonraki Adım Rehberi">
+              <div style=${{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px", flexWrap: "wrap" }}>
+                <b>Sonraki Adım · Asistanını İleri Taşı</b>
+                <button type="button" class="fs-btn sm" onClick=${() => setTab("paketler")}>Tüm İleri Örnekler ›</button>
               </div>
-            </section>
+              <div class="df-cmd-strip">
+                ${[
+                  ["+ Yeni Alan Ekle", `${activeAgent?.modules?.[0]?.title || "Ana"} modülüme 'Öncelik' ve 'Sorumlu' sütunu ekle`],
+                  ["Web + Görsel Üret", "Sektör gündemini web'den araştır, özet notu ve konsept kapak görseli üret"],
+                  ["08:30 Brifing Taslağı", "Her sabah 08:30 bekleyen işler ve öncelikli e-posta brifingi taslağı hazırla"]
+                ].map(([lbl, cmd]) => html`<button type="button" key=${lbl} class="am3-btn" disabled=${busy === "speak"} onClick=${() => speak(cmd)}>${lbl}</button>`)}
+              </div>
+            </div>
           </div>`}
           ${auth?.user && activeAgent && html`<div style=${{ display: "flex", flexDirection: "column", gap: "12px", marginTop: "14px" }}>
             <div class="ae-card">
@@ -584,45 +647,126 @@
           ${M3D && html`<${M3D.AgentDiscoveryWizard} catalog=${catalog} auth=${auth} openAuth=${openAuth} onCreated=${async (ag) => { setTab("sahne"); await load(ag.id); }}/>`}
         `}
 
-        ${tab === "paketler" && html`<div style=${{ display: "flex", flexDirection: "column", gap: "16px" }}>
-          <div class="am3-panel">
-            <b>Hazır Kişisel Ajan Paketleri · İndir & Kurulumda Şekillendir</b>
-            <p style=${{ margin: 0, color: "var(--muted)", fontSize: "13.5px" }}>Bir paket seçtiğinde 3 adımlı kurulum başlar: 3B atmosferini belirle, Google / CRM / ERP / Web bağdaştırıcılarını tek dokunuşla aç, Nano Banana ile karakterini üret ve hemen kullan.</p>
-          </div>
-          <div class="am3-pack-grid">
-            ${(catalog?.packs || []).map((pack) => html`<article key=${pack.id} class="am3-pack-card">
-              <div style=${{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px" }}>
-                <h3 style=${{ margin: 0, fontSize: "16px" }}>${pack.name}</h3>
-                <span class="fs-badge info">${pack.atmosphere.toUpperCase()}</span>
-              </div>
-              <p style=${{ margin: 0, color: "var(--muted)", fontSize: "13px", lineHeight: 1.5 }}>${pack.tagline}</p>
-              <div class="am3-chip-row">
-                ${pack.connectors?.google && html`<span class="fs-badge ok">Google</span>`}
-                ${pack.connectors?.crm && html`<span class="fs-badge info">CRM</span>`}
-                ${pack.connectors?.erp && html`<span class="fs-badge info">ERP</span>`}
-                ${pack.connectors?.webPublish && html`<span class="fs-badge ok">Web Yayın</span>`}
-              </div>
-              <div class="df-examples">
-                ${(pack.voiceExamples || []).slice(0, 2).map((ex, i) => html`<div key=${i} class="df-ex-pill">“${ex}”</div>`)}
-              </div>
-              <button type="button" class="am3-btn primary" onClick=${() => setInstallerPack(pack)}><${Icon} n="download" s=${15}/> İndir & Şekillendir</button>
-            </article>`)}
-          </div>
-
-          <details class="am3-panel">
-            <summary style=${{ cursor: "pointer", fontWeight: 700 }}>Klasik 1-Tık Oti Şablonları (${catalog?.blueprints?.length || 6})</summary>
-            <div class="df-grid3" style=${{ marginTop: "12px" }}>
-              ${(catalog?.blueprints || []).map((bp) => html`<article key=${bp.id} class="df-card">
-                <div style=${{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                  <h3>${bp.name}</h3>
-                  <span class="fs-badge info">${bp.category.toUpperCase()}</span>
+        ${tab === "paketler" && (() => {
+          const allFrontier = catalog?.frontierShowcase || [];
+          const catMap = new Map();
+          allFrontier.forEach((f) => { if (!catMap.has(f.category)) catMap.set(f.category, f.categoryLabel || f.category); });
+          const visibleFrontier = frontierCat === "all" ? allFrontier : allFrontier.filter((f) => f.category === frontierCat);
+          const tracks = catalog?.progressionTracks || [];
+          return html`<div style=${{ display: "flex", flexDirection: "column", gap: "18px" }}>
+            <div class="am3-panel">
+              <div style=${{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "10px", flexWrap: "wrap" }}>
+                <div>
+                  <b>Sınırları Zorla · Gelişmiş Mobil Asistan Örnekleri</b>
+                  <p style=${{ margin: "4px 0 0", color: "var(--muted)", fontSize: "13.5px" }}>Her örnek telefon ana ekranında çalışan mini uygulamalarla gelir; giriş yapmadan interaktif dene ya da tek dokunuşla kendi hesabına kur.</p>
                 </div>
-                <p>${bp.summary}</p>
-                <button type="button" class="fs-btn primary sm" disabled=${busy === bp.id} onClick=${() => spawnFromBlueprint(bp)}>Bu ajanı oluştur</button>
+                <span class="fs-badge info">${allFrontier.length} İleri Vitrin</span>
+              </div>
+              <div class="df-filter-pills" role="group" aria-label="Sektör ve beceri süzgeci">
+                <button type="button" class=${"df-filter-pill" + (frontierCat === "all" ? " is-active" : "")} aria-pressed=${frontierCat === "all"} onClick=${() => setFrontierCat("all")}>Tümü (${allFrontier.length})</button>
+                ${Array.from(catMap.entries()).map(([cid, clabel]) => html`
+                  <button type="button" key=${cid} class=${"df-filter-pill" + (frontierCat === cid ? " is-active" : "")} aria-pressed=${frontierCat === cid} onClick=${() => setFrontierCat(cid)}>${clabel}</button>
+                `)}
+              </div>
+            </div>
+
+            <div class="df-frontier-grid">
+              ${visibleFrontier.map((item) => html`<article key=${item.id} class="df-frontier-card">
+                <div class="df-frontier-top">
+                  <div>
+                    <span class="fs-badge ok">${item.badge}</span>
+                    <h3 class="df-frontier-title">${item.name}</h3>
+                    <small style=${{ color: "var(--muted)", fontSize: "12px" }}>${item.roleTitle}</small>
+                  </div>
+                  <span class="fs-badge info">${item.metric}</span>
+                </div>
+                <p class="df-frontier-tagline">${item.tagline}</p>
+
+                <div class="df-mini-sb" aria-label="Ana ekran mini uygulamaları önizlemesi">
+                  ${(item.springboardApps || []).slice(0, 4).map((app) => html`
+                    <div key=${app.id} class="df-mini-sb-item">
+                      <span class="df-mini-sb-ico" style=${{ background: app.color }}>${app.title.slice(0, 1)}</span>
+                      <span>${app.title}</span>
+                    </div>
+                  `)}
+                </div>
+
+                <details class="df-chain-details">
+                  <summary>3 Adımlı Otonom Akış & Güvenlik Sınırı</summary>
+                  <div class="df-chain-list">
+                    ${(item.chainDemo || []).map((st) => html`<div key=${st.step} class="df-chain-step">
+                      <b>${st.step}. ${st.title}:</b> ${st.detail}
+                    </div>`)}
+                    <div class="df-chain-step"><b>İnsan Onayı Sınırı:</b> ${item.boundaryNote}</div>
+                  </div>
+                </details>
+
+                <div class="df-frontier-actions">
+                  <button type="button" class="am3-btn" onClick=${() => setPreviewScenario(item)}>
+                    <${Icon} n="phone" s=${15}/> Canlı Dene
+                  </button>
+                  <button type="button" class="am3-btn primary" disabled=${busy === item.id} onClick=${() => spawnFromFrontier(item)}>
+                    <${Icon} n="sparkles" s=${15}/> ${busy === item.id ? "Kuruluyor…" : "Bu Asistanı Kur"}
+                  </button>
+                </div>
               </article>`)}
             </div>
-          </details>
-        </div>`}
+
+            ${tracks.length > 0 && html`<div class="am3-panel">
+              <b>4 Aşamada Sınırları Zorla · Asistanını Adım Adım Güçlendir</b>
+              <p style=${{ margin: "2px 0 8px", color: "var(--muted)", fontSize: "13px" }}>Tek bir mini uygulamadan başlayıp çoklu araç zinciri ve 7/24 onaylı otonomiye geç.</p>
+              <div class="df-track-grid">
+                ${tracks.map((tr) => html`<article key=${tr.id} class="df-track-card">
+                  <div style=${{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px" }}>
+                    <span class="fs-badge info">Aşama ${tr.step}</span>
+                    <span class="fs-badge ok">${tr.badge}</span>
+                  </div>
+                  <h4>${tr.title}</h4>
+                  <p>${tr.summary}</p>
+                  <button type="button" class="df-ex-pill" onClick=${() => sendPromptFromTrack(tr.examplePrompt)}>Dene: “${tr.examplePrompt}”</button>
+                </article>`)}
+              </div>
+            </div>`}
+
+            <div class="am3-panel">
+              <b>Hazır Kişisel Ajan Paketleri · İndir & Kurulumda Şekillendir</b>
+              <p style=${{ margin: 0, color: "var(--muted)", fontSize: "13.5px" }}>Bir paket seçtiğinde 3 adımlı kurulum başlar: 3B atmosferini belirle, bağdaştırıcıları tek dokunuşla aç, OpenAI kimliğini üret ve hemen kullan.</p>
+            </div>
+            <div class="am3-pack-grid">
+              ${(catalog?.packs || []).map((pack) => html`<article key=${pack.id} class="am3-pack-card">
+                <div style=${{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px" }}>
+                  <h3 style=${{ margin: 0, fontSize: "16px" }}>${pack.name}</h3>
+                  <span class="fs-badge info">${pack.atmosphere.toUpperCase()}</span>
+                </div>
+                <p style=${{ margin: 0, color: "var(--muted)", fontSize: "13px", lineHeight: 1.5 }}>${pack.tagline}</p>
+                <div class="am3-chip-row">
+                  ${pack.connectors?.google && html`<span class="fs-badge ok">Google</span>`}
+                  ${pack.connectors?.crm && html`<span class="fs-badge info">CRM</span>`}
+                  ${pack.connectors?.erp && html`<span class="fs-badge info">ERP</span>`}
+                  ${pack.connectors?.webPublish && html`<span class="fs-badge ok">Web Yayın</span>`}
+                </div>
+                <div class="df-examples">
+                  ${(pack.voiceExamples || []).slice(0, 2).map((ex, i) => html`<div key=${i} class="df-ex-pill">“${ex}”</div>`)}
+                </div>
+                <button type="button" class="am3-btn primary" onClick=${() => setInstallerPack(pack)}><${Icon} n="download" s=${15}/> İndir & Şekillendir</button>
+              </article>`)}
+            </div>
+
+            <details class="am3-panel">
+              <summary style=${{ cursor: "pointer", fontWeight: 700, minHeight: "44px", display: "flex", alignItems: "center" }}>Klasik 1-Tık Oti Şablonları (${catalog?.blueprints?.length || 6})</summary>
+              <div class="df-grid3" style=${{ marginTop: "12px" }}>
+                ${(catalog?.blueprints || []).map((bp) => html`<article key=${bp.id} class="df-card">
+                  <div style=${{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                    <h3>${bp.name}</h3>
+                    <span class="fs-badge info">${bp.category.toUpperCase()}</span>
+                  </div>
+                  <p>${bp.summary}</p>
+                  <button type="button" class="fs-btn primary sm" disabled=${busy === bp.id} onClick=${() => spawnFromBlueprint(bp)}>Bu ajanı oluştur</button>
+                </article>`)}
+              </div>
+            </details>
+          </div>`;
+        })()}
 
         ${tab === "guvenlik" && html`<div class="fs-grid2">
           <div class="am3-panel">
@@ -725,6 +869,48 @@
             setTab("sahne");
             await load(ag.id);
           }}/>`}
+
+        <dialog
+          ref=${tryDialogRef}
+          class="df-try-dialog"
+          closedby="any"
+          aria-label=${previewScenario ? `${previewScenario.name} canlı telefon denemesi` : "Canlı Telefon Önizlemesi"}
+          onClose=${() => setPreviewScenario(null)}>
+          ${previewScenario && html`<div style=${{ display: "flex", flexDirection: "column", gap: "14px" }}>
+            <div style=${{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "10px", flexWrap: "wrap" }}>
+              <div>
+                <span class="fs-badge ok">${previewScenario.badge}</span>
+                <h2 style=${{ margin: "4px 0 0", fontSize: "20px" }}>${previewScenario.name}</h2>
+              </div>
+              <button type="button" class="fs-btn" onClick=${() => tryDialogRef.current?.close?.()}>Kapat</button>
+            </div>
+            <div class="df-try-body">
+              <div class="df-try-info">
+                <p style=${{ margin: 0, color: "var(--muted)", fontSize: "14px", lineHeight: 1.5 }}>${previewScenario.tagline}</p>
+                <div class="df-chain-list">
+                  ${(previewScenario.chainDemo || []).map((st) => html`<div key=${st.step} class="df-chain-step">
+                    <b>${st.step}. ${st.title}:</b> ${st.detail}
+                  </div>`)}
+                </div>
+                <div style=${{ display: "flex", flexDirection: "column", gap: "6px" }}>
+                  <b style=${{ fontSize: "13px" }}>Bu asistanla sınırları zorlayacak ileri komutlar:</b>
+                  ${(previewScenario.progressionPrompts || []).map((pr) => html`
+                    <div key=${pr} class="df-ex-pill">“${pr}”</div>
+                  `)}
+                </div>
+                <small style=${{ color: "var(--muted)" }}>${previewScenario.boundaryNote}</small>
+                <button type="button" class="am3-btn primary" disabled=${busy === previewScenario.id} onClick=${() => spawnFromFrontier(previewScenario)}>
+                  <${Icon} n="sparkles" s=${15}/> ${busy === previewScenario.id ? "Kuruluyor…" : "Bu Asistanı Hesabıma Kur"}
+                </button>
+              </div>
+              ${APS && html`<${APS.MobilePhonePreview}
+                key=${"try-" + previewScenario.id}
+                demoScenario=${previewScenario}
+                initialView="home"
+                catalog=${catalog}/>`}
+            </div>
+          </div>`}
+        </dialog>
       </section>`;
     }
 

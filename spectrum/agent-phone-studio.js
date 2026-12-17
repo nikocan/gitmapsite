@@ -142,6 +142,73 @@
       };
     }
 
+    function PreviewSquircleGlyph({ kind = "layers" }) {
+      const sw = 1.9;
+      if (kind === "users" || kind === "crm") {
+        return html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=${sw} stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`;
+      }
+      if (kind === "calendar") {
+        return html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=${sw} stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>`;
+      }
+      if (kind === "shield") {
+        return html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=${sw} stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>`;
+      }
+      if (kind === "bell") {
+        return html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=${sw} stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>`;
+      }
+      if (kind === "box" || kind === "stock") {
+        return html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=${sw} stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5M12 22V12"/></svg>`;
+      }
+      if (kind === "chart" || kind === "finance") {
+        return html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=${sw} stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>`;
+      }
+      if (kind === "mail") {
+        return html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=${sw} stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>`;
+      }
+      if (kind === "globe") {
+        return html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=${sw} stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>`;
+      }
+      if (kind === "check" || kind === "tasks") {
+        return html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=${sw} stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>`;
+      }
+      if (kind === "sparkles") {
+        return html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=${sw} stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3L12 3Z"/></svg>`;
+      }
+      return html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=${sw} stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>`;
+    }
+
+    const PREVIEW_TILE_COLORS = ["#2563EB", "#059669", "#D97706", "#7C3AED", "#0284C7", "#E11D48"];
+
+    function resolvePreviewApps(agent, demoScenario) {
+      if (Array.isArray(demoScenario?.springboardApps) && demoScenario.springboardApps.length) {
+        return demoScenario.springboardApps.map((app, i) => ({
+          id: app.id || "sb-" + i,
+          title: app.title,
+          icon: app.icon || "grid",
+          color: app.color || PREVIEW_TILE_COLORS[i % PREVIEW_TILE_COLORS.length],
+          badge: app.badge || 0,
+          mod: (demoScenario.starterModules || [])[i] || (demoScenario.starterModules || [])[0] || null
+        }));
+      }
+      const mods = Array.isArray(agent?.modules) ? agent.modules : [];
+      if (mods.length) {
+        return mods.slice(0, 6).map((m, i) => ({
+          id: m.id || "mod-" + i,
+          title: m.title,
+          icon: m.kind || "grid",
+          color: PREVIEW_TILE_COLORS[i % PREVIEW_TILE_COLORS.length],
+          badge: m.openCount || 0,
+          mod: m
+        }));
+      }
+      return [
+        { id: "st-crm", title: "Müşteri CRM", icon: "users", color: "#2563EB", badge: 2 },
+        { id: "st-task", title: "Görevler", icon: "check", color: "#059669", badge: 3 },
+        { id: "st-cash", title: "Kasa & Nakit", icon: "chart", color: "#7C3AED" },
+        { id: "st-media", title: "Medya", icon: "sparkles", color: "#D97706" }
+      ];
+    }
+
     function AgentLogoSvg({ emblem = "orb", palette, uid = "p" }) {
       const a1 = palette?.accent || "#06b6d4";
       const a2 = palette?.accent2 || "#2563eb";
@@ -304,35 +371,82 @@
       </div>`;
     }
 
-    function MobilePhonePreview({ agent, catalog, standalone = false, onSpeak }) {
-      const ui = useMemo(() => normalizeUiClient(agent, catalog), [agent, catalog]);
+    function MobilePhonePreview({ agent, catalog, standalone = false, onSpeak, demoScenario = null, initialView }) {
+      const effectiveAgent = useMemo(() => {
+        if (!demoScenario) return agent;
+        return {
+          ...(agent || {}),
+          name: agent?.name || demoScenario.name,
+          roleTitle: agent?.roleTitle || demoScenario.roleTitle,
+          category: agent?.category || demoScenario.category,
+          atmosphere: agent?.atmosphere || demoScenario.atmosphere,
+          accent: agent?.accent || demoScenario.accent,
+          cloudActive: true,
+          mobileUi: agent?.mobileUi || {
+            templateId: demoScenario.templateId,
+            colorPalette: demoScenario.colorPalette,
+            surfaceTheme: "dark",
+            greeting: demoScenario.tagline,
+            quickActions: (demoScenario.voiceExamples || []).map((ex) => ({ label: ex.slice(0, 28), command: ex }))
+          },
+          modules: agent?.modules?.length ? agent.modules : (demoScenario.starterModules || []).map((m, i) => ({
+            id: m.slug || "dm-" + i,
+            title: m.title,
+            kind: m.kind,
+            description: m.description,
+            recordCount: 5 + i * 3,
+            openCount: 2 + i
+          }))
+        };
+      }, [agent, demoScenario]);
+
+      const ui = useMemo(() => normalizeUiClient(effectiveAgent, catalog), [effectiveAgent, catalog]);
+      const previewApps = useMemo(() => resolvePreviewApps(effectiveAgent, demoScenario), [effectiveAgent, demoScenario]);
+      const [screenMode, setScreenMode] = useState(() => initialView || (demoScenario ? "home" : "app"));
       const [viewIdx, setViewIdx] = useState(0); // 0: Asistan, 1: Posta, 2: Akış
       const [mailFilter, setMailFilter] = useState("all");
       const [homeData, setHomeData] = useState(null);
+      const [demoTurns, setDemoTurns] = useState([]);
+      const [demoCards, setDemoCards] = useState(() => demoScenario?.demoCards || []);
+      const [activeMiniApp, setActiveMiniApp] = useState(null);
+      const [spotQuery, setSpotQuery] = useState("");
       const [draft, setDraft] = useState("");
       const [liveActive, setLiveActive] = useState(false);
       const [liveStatus, setLiveStatus] = useState("Dinliyorum…");
-      const [pending,setPending] = useState("");
+      const [pending, setPending] = useState("");
       const sending = useRef(false);
-      const liveSessionRef = useRef(null), voiceAgentRef = useRef(agent?.id);
-      voiceAgentRef.current = agent?.id;
+      const liveSessionRef = useRef(null), voiceAgentRef = useRef(effectiveAgent?.id);
+      voiceAgentRef.current = effectiveAgent?.id;
       const thread = useRef(null);
       const input = useRef(null);
       const stick = useRef(true);
-      const turns = homeData?.turns || agent?.turns || [];
-      const firstQuestion = turns.findIndex(t => t.role === "user");
-      const started = firstQuestion >= 0;
+
+      useEffect(() => {
+        if (!demoScenario) return;
+        setScreenMode(initialView || "home");
+        setActiveMiniApp(null);
+        setViewIdx(0);
+        setDemoTurns([
+          { id: "d-init", role: "dot", text: `${demoScenario.name} hazır. ${demoScenario.tagline}` }
+        ]);
+        setDemoCards(demoScenario.demoCards || []);
+      }, [demoScenario?.id, initialView]);
+
+      const turns = demoScenario && !effectiveAgent?.id ? demoTurns : (homeData?.turns || effectiveAgent?.turns || []);
+      const firstQuestion = demoScenario && !effectiveAgent?.id ? 0 : turns.findIndex((t) => t.role === "user");
+      const started = firstQuestion >= 0 && turns.length > 0;
+
       useEffect(() => {
         if (stick.current && thread.current) thread.current.scrollTop = thread.current.scrollHeight;
-      }, [turns.length,turns.at(-1)?.id,pending]);
+      }, [turns.length, turns.at(-1)?.id, pending]);
       useEffect(() => {
         const box = input.current;
         if (box) { box.style.height = "auto"; box.style.height = box.scrollHeight + "px"; }
-      },[draft]);
-      useEffect(() => { stopVoice(); return releaseVoice; }, [agent?.id]);
+      }, [draft]);
+      useEffect(() => { stopVoice(); return releaseVoice; }, [effectiveAgent?.id]);
       useEffect(() => {
         const hidden = () => { if (document.hidden) stopVoice(); };
-        const stopOther = event => { if (event.detail?.source !== "agentPhone") stopVoice(); };
+        const stopOther = (event) => { if (event.detail?.source !== "agentPhone") stopVoice(); };
         addEventListener("pagehide", stopVoice); document.addEventListener("visibilitychange", hidden); addEventListener("gm:voice-stop-all", stopOther);
         return () => { removeEventListener("pagehide", stopVoice); document.removeEventListener("visibilitychange", hidden); removeEventListener("gm:voice-stop-all", stopOther); };
       }, []);
@@ -342,44 +456,76 @@
       const revision = useRef(0);
       const loadHome = async () => {
         const current = ++revision.current;
-        if (!agent?.id) { setHomeData(null); return; }
+        if (!effectiveAgent?.id) { setHomeData(null); return; }
         try {
-          const res = await api("GET", `/api/dot-factory/mobile/${encodeURIComponent(agent.id)}/home`);
+          const res = await api("GET", `/api/dot-factory/mobile/${encodeURIComponent(effectiveAgent.id)}/home`);
           if (res && current === revision.current) setHomeData(res);
         } catch {}
       };
 
       useEffect(() => {
         loadHome();
-      }, [agent?.id, agent?.updated]);
+      }, [effectiveAgent?.id, effectiveAgent?.updated]);
 
       const derivedTurnsCards = useMemo(() => {
+        if (demoScenario && !effectiveAgent?.id) return demoCards;
         if (homeData?.cards?.length) return homeData.cards;
-        const turns = [...(agent?.turns || [])].reverse().filter((t) => t.role === "dot");
-        if (!turns.length) {
+        const revTurns = [...(effectiveAgent?.turns || [])].reverse().filter((t) => t.role === "dot");
+        if (!revTurns.length) {
           return [{
             id: "welcome",
             badge: "Sesli Asistan",
-            title: `${agent?.name || "Kişisel Asistan"} Hazır`,
+            title: `${effectiveAgent?.name || "Kişisel Asistan"} Hazır`,
             subtitle: ui.greeting,
             kpis: [
               { label: "Okunmamış", value: String(homeData?.mail?.unreadCount || 0) },
               { label: "Bekleyen Onay", value: String(homeData?.approvals?.length || 0) },
-              { label: "Bulut 7/24", value: agent?.cloudActive === false ? "Pasif" : "Aktif" }
+              { label: "Bulut 7/24", value: effectiveAgent?.cloudActive === false ? "Pasif" : "Aktif" }
             ]
           }];
         }
-        return turns.slice(0, 4).map((t) => ({
+        return revTurns.slice(0, 4).map((t) => ({
           id: "turn-" + t.id,
           badge: t.a2ui?.badge || "Yanıt",
-          title: t.a2ui?.title || agent?.name || "Yanıt",
+          title: t.a2ui?.title || effectiveAgent?.name || "Yanıt",
           subtitle: t.a2ui?.subtitle || t.text,
           kpis: t.a2ui?.kpis || [],
           items: t.a2ui?.items || []
         }));
-      }, [homeData, agent?.turns, agent?.name, agent?.cloudActive, ui.greeting]);
+      }, [homeData, effectiveAgent?.turns, effectiveAgent?.name, effectiveAgent?.cloudActive, ui.greeting, demoScenario, effectiveAgent?.id, demoCards]);
 
-      const mails = homeData?.mail?.items || [];
+      const mails = useMemo(() => {
+        if (homeData?.mail?.items?.length) return homeData.mail.items;
+        if (demoScenario && !effectiveAgent?.id) {
+          return [
+            {
+              id: "dm-1",
+              fromInitial: (demoScenario.name || "A").slice(0, 1),
+              avatarColor: demoScenario.accent || "#2563EB",
+              fromDisplay: demoScenario.categoryLabel || "Örnek Akış",
+              timeLabel: "09:15",
+              subject: `${demoScenario.badge || "Asistan"} · Günlük Özet Hazır`,
+              snippet: demoScenario.voiceExamples?.[0] || demoScenario.tagline,
+              unread: true,
+              starred: true,
+              priority: 2
+            },
+            {
+              id: "dm-2",
+              fromInitial: "O",
+              avatarColor: "#06B6D4",
+              fromDisplay: "Oti Güvenlik Kalkanı",
+              timeLabel: "Dün",
+              subject: "Dış Gönderim İçin Tek Dokunuş Onayı",
+              snippet: demoScenario.boundaryNote,
+              unread: false,
+              starred: false,
+              priority: 1
+            }
+          ];
+        }
+        return [];
+      }, [homeData?.mail?.items, demoScenario, effectiveAgent?.id]);
       const unreadCount = homeData?.mail?.unreadCount ?? mails.filter((m) => m.unread).length;
       const filteredMails = mails.filter((m) => {
         if (mailFilter === "unread") return m.unread;
@@ -395,28 +541,45 @@
           toast?.("Ses bağlantısı hazırlanıyor."); return { error: "Ses bağlantısı hazırlanıyor." };
         }
         if (sending.current) return { error: "Önceki yanıtı bekle." };
-        const owner = agent?.id, operation = {};
+        const owner = effectiveAgent?.id, operation = {};
         sending.current = operation; ++revision.current;
         const typed = channel === "text" && text === draft.trim();
         if (typed) setDraft("");
-        setSheet(null); stick.current = true; setViewIdx(0); setPending(text);
+        setSheet(null); setActiveMiniApp(null); setScreenMode("app"); stick.current = true; setViewIdx(0); setPending(text);
         try {
+          if (!owner && demoScenario) {
+            const chainLine = (demoScenario.chainDemo || []).map((c) => `${c.step}. ${c.title}`).join(" → ");
+            const simReply = /mail|posta/i.test(text)
+              ? `${unreadCount} okunmamış öncelikli iletin var. İlk yanıt taslağı onay kutuna hazırlandı (${demoScenario.boundaryNote}).`
+              : /ekle|sütun|alan|büyüt|uygulama/i.test(text)
+                ? `Harika: “${text}” isteği şemaya eklemeli olarak işlendi (${previewApps[0]?.title || "Ana Modül"} güncellendi, mevcut verilerin korundu).`
+                : `Anlaşıldı · ${chainLine || demoScenario.tagline}. ${demoScenario.boundaryNote}`;
+            setDemoTurns((prev) => [
+              ...prev,
+              { id: "u-" + Date.now(), role: "user", text },
+              { id: "d-" + (Date.now() + 1), role: "dot", text: simReply }
+            ]);
+            return { ok: true, simulated: true };
+          }
           if (!owner) return await onSpeak?.(text);
           const res = await api("POST", `/api/dot-factory/mobile/${encodeURIComponent(owner)}/speak`, { message: text, channel, audio: false });
           if (voiceAgentRef.current === owner) {
             ++revision.current; if (res?.home) setHomeData(res.home); else await loadHome();
           }
           return res;
-        } catch(error) {
-          if (voiceAgentRef.current === owner) { if (typed) setDraft(value => value || text); toast?.(error.message || "Mesaj gönderilemedi."); }
+        } catch (error) {
+          if (voiceAgentRef.current === owner) { if (typed) setDraft((value) => value || text); toast?.(error.message || "Mesaj gönderilemedi."); }
           return { error: error.message || "İşlem tamamlanamadı." };
         } finally { if (sending.current === operation) { sending.current = false; setPending(""); } }
       };
 
       const runMailAction = async (msg, action) => {
-        if (!agent?.id || !msg?.id) return;
+        if (!effectiveAgent?.id || !msg?.id) {
+          if (demoScenario) toast?.(action === "archive" ? "Örnek ileti arşivlendi" : "Örnek yanıt taslağı Akış'a hazırlandı");
+          return;
+        }
         try {
-          const res = await api("POST", `/api/dot-factory/mobile/${encodeURIComponent(agent.id)}/mail/${encodeURIComponent(msg.id)}/action`, { action });
+          const res = await api("POST", `/api/dot-factory/mobile/${encodeURIComponent(effectiveAgent.id)}/mail/${encodeURIComponent(msg.id)}/action`, { action });
           if (res?.home) setHomeData(res.home);
           if (action === "archive") toast?.("E-posta arşivlendi");
           else if (action === "summarize" || action === "draft_reply") {
@@ -433,16 +596,16 @@
       };
 
       const openMailSheet = (msg) => {
-        if (msg.unread) void runMailAction(msg, "read");
+        if (msg.unread && effectiveAgent?.id) void runMailAction(msg, "read");
         setSheet({
           title: msg.subject,
           meta: `${msg.fromDisplay}${msg.timeLabel ? " · " + msg.timeLabel : ""}`,
-          body: msg.body || msg.summary || msg.snippet,
+          body: msg.body || msg.summary || msg.snippet || demoScenario?.tagline,
           msg
         });
       };
 
-      function releaseVoice(){
+      function releaseVoice() {
         const session = liveSessionRef.current; liveSessionRef.current = null;
         session?.close();
         window.dispatchEvent(new CustomEvent("gm:dot-voice-busy", { detail: { source: "agentPhone", busy: false } }));
@@ -451,24 +614,24 @@
       const toggleVoice = () => {
         if (liveSessionRef.current) { stopVoice(); return; }
         if (sending.current) return toast?.("Önceki yanıtı bekle.");
-        if (!agent?.id || !window.GitmappOpenAIRealtime) return toast?.("Önce asistanını kaydet. Sesli görüşme OpenAI ile çalışır.");
-        const owner = agent.id, voiceSessionId = crypto.randomUUID(), renewalId = crypto.randomUUID();
+        if (!effectiveAgent?.id || !window.GitmappOpenAIRealtime) return toast?.("Önce asistanını kaydet. Sesli görüşme OpenAI ile çalışır.");
+        const owner = effectiveAgent.id, voiceSessionId = crypto.randomUUID(), renewalId = crypto.randomUUID();
         window.dispatchEvent(new CustomEvent("gm:voice-stop-all", { detail: { source: "agentPhone" } }));
         window.GitmappDotAudio?.stopSpeaking?.();
         window.dispatchEvent(new CustomEvent("gm:dot-voice-busy", { detail: { source: "agentPhone", busy: true } }));
         setLiveActive(true); setLiveStatus("OpenAI ses bağlantısı hazırlanıyor…");
         const session = window.GitmappOpenAIRealtime.createSession({
           connect: ({ sdp, signal }) => api("POST", `/api/dot-factory/mobile/${encodeURIComponent(owner)}/voice`, { sdp, voiceSessionId, renewalId, provider: "gitmapp" }, signal),
-          history: turns.map(turn => ({ role: turn.role === "user" ? "user" : "assistant", text: turn.text })),
+          history: turns.map((turn) => ({ role: turn.role === "user" ? "user" : "assistant", text: turn.text })),
           toolResponse: { tools: [], tool_choice: "none" },
-          onState: state => { if (liveSessionRef.current === session) setLiveStatus(state === "connecting" ? "Bağlanıyor…" : state === "speaking" ? "Yanıt veriyorum…" : "Dinliyorum…"); },
-          onInputTranscriptFinal: text => { if (liveSessionRef.current === session) setLiveStatus("Sen: " + text); },
-          onOutputTranscript: text => { if (liveSessionRef.current === session) setLiveStatus(text); },
-          onToolCall: call => {
+          onState: (state) => { if (liveSessionRef.current === session) setLiveStatus(state === "connecting" ? "Bağlanıyor…" : state === "speaking" ? "Yanıt veriyorum…" : "Dinliyorum…"); },
+          onInputTranscriptFinal: (text) => { if (liveSessionRef.current === session) setLiveStatus("Sen: " + text); },
+          onOutputTranscript: (text) => { if (liveSessionRef.current === session) setLiveStatus(text); },
+          onToolCall: (call) => {
             if (liveSessionRef.current !== session || voiceAgentRef.current !== owner || call.name !== "agent_command") return { error: "Ses oturumu veya asistan değişti." };
             return sendCommand(call.args?.message, "voice", true);
           },
-          onError: error => { if (liveSessionRef.current === session) toast?.(error.message || "OpenAI ses bağlantısı kapandı."); },
+          onError: (error) => { if (liveSessionRef.current === session) toast?.(error.message || "OpenAI ses bağlantısı kapandı."); },
           onClose: () => { if (liveSessionRef.current === session) stopVoice(); }
         });
         liveSessionRef.current = session;
@@ -476,11 +639,12 @@
       };
 
       const quickPrompts = (ui.quickActions || []).slice(0, 4);
-
+      const featuredApp = previewApps[0] || { id: "feat", title: "Mini Uygulama", icon: "grid", color: "#2563EB", badge: 2 };
 
       const screenContent = html`<div
         class="gm-mob-screen" data-oti-chat="phone" data-density=${ui.density}
         data-spectrum-owned="1"
+        data-screen-mode=${screenMode}
         data-ui-template=${ui.templateId}
         data-surface-theme=${ui.surfaceTheme}
         data-color-palette=${ui.colorPalette}>
@@ -488,166 +652,280 @@
           <div class="gm-mob-toprow">
             <div class="gm-mob-brand">
               <span class="gm-mob-spark" aria-hidden="true">
-                ${agent?.avatarUrl ? html`<img alt="" src=${agent.avatarUrl}/>` : html`<${AgentLogoSvg} emblem=${ui.emblem} palette=${ui.paletteObj} uid=${agent?.id || "prev"}/>`}
+                ${effectiveAgent?.avatarUrl ? html`<img alt="" src=${effectiveAgent.avatarUrl}/>` : html`<${AgentLogoSvg} emblem=${ui.emblem} palette=${ui.paletteObj} uid=${effectiveAgent?.id || demoScenario?.id || "prev"}/>`}
               </span>
               <div class="gm-mob-title">
                 <div class="gm-mob-title-row">
-                  <b>${agent?.name || "Kişisel Asistan"}</b>
-
+                  <b>${effectiveAgent?.name || "Kişisel Asistan"}</b>
                 </div>
-                <small class="gm-mob-sub">${agent?.roleTitle || "Sesli Kişisel Yapay Zekâ Asistanı"}</small>
+                <small class="gm-mob-sub">${effectiveAgent?.roleTitle || "Sesli Kişisel Yapay Zekâ Asistanı"}</small>
               </div>
             </div>
+            <button
+              type="button"
+              class=${"gm-mob-mode-pill" + (screenMode === "home" ? " is-active" : "")}
+              aria-pressed=${screenMode === "home"}
+              onClick=${() => { setActiveMiniApp(null); setScreenMode((m) => (m === "home" ? "app" : "home")); }}>
+              ${screenMode === "home" ? "Asistana Geç" : "Ana Ekran"}
+            </button>
           </div>
-          <nav class="gm-mob-seg" role="tablist" aria-label="Asistan görünümleri">
+          ${screenMode === "app" && html`<nav class="gm-mob-seg" role="tablist" aria-label="Asistan görünümleri">
             <button type="button" role="tab" aria-selected=${viewIdx === 0} class=${"gm-mob-seg-btn" + (viewIdx === 0 ? " is-active" : "")} onClick=${() => setViewIdx(0)}>Asistan</button>
             <button type="button" role="tab" aria-selected=${viewIdx === 1} class=${"gm-mob-seg-btn" + (viewIdx === 1 ? " is-active" : "")} onClick=${() => setViewIdx(1)}>
               Posta ${unreadCount > 0 && html`<span class="gm-mob-badge">${unreadCount}</span>`}
             </button>
             <button type="button" role="tab" aria-selected=${viewIdx === 2} class=${"gm-mob-seg-btn" + (viewIdx === 2 ? " is-active" : "")} onClick=${() => setViewIdx(2)}>Akış</button>
-          </nav>
+          </nav>`}
         </header>
 
-        <div class="gm-mob-pager"
-          onPointerDown=${(e) => {
-            if (e.target.closest(".gm-mail-swipe") || e.target.closest(".gm-mob-chips")) {
-              pagerSwipeRef.current.active = false;
-              return;
-            }
-            pagerSwipeRef.current = { active: true, sx: e.clientX, sy: e.clientY };
-          }}
-          onPointerUp=${(e) => {
-            const st = pagerSwipeRef.current;
-            if (!st.active) return;
-            st.active = false;
-            const dx = e.clientX - st.sx;
-            const dy = e.clientY - st.sy;
-            if (Math.abs(dx) > 54 && Math.abs(dx) > Math.abs(dy) * 1.4) {
-              setViewIdx((cur) => Math.max(0, Math.min(2, cur + (dx < 0 ? 1 : -1))));
-            }
-          }}>
-          <div class="gm-mob-track" style=${{ transform: `translate3d(-${viewIdx * 33.3333}%, 0, 0)` }}>
-            <section class="gm-mob-pane" aria-label="Asistan" inert=${viewIdx===0?undefined:""} ref=${thread} onScroll=${e=>{const n=e.currentTarget;stick.current=n.scrollHeight-n.scrollTop-n.clientHeight<64;}}>
-              ${!started && !pending && html`<div class="oti-welcome">
-              <h2>${ui.greeting}</h2>
-              <div class="gm-mob-chips" aria-label="Hızlı sesli komutlar">
-                ${quickPrompts.map((qa, idx) => html`<button type="button" key=${qa.label} class="gm-mob-chip" data-tone=${idx % 3 === 1 ? "warm" : idx % 3 === 2 ? "good" : "pri"} onClick=${() => sendCommand(qa.command, "text")}>
-                  <span class="gm-mob-chip-dot" aria-hidden="true"></span>
-                  <span>${qa.label}</span>
-                </button>`)}
+        ${screenMode === "home" ? html`
+          <div class="gm-sb-wrap" aria-label="Telefon Ana Ekran Önizlemesi">
+            <div class="gm-sb-scroll">
+              <div class="gm-sb-widgets">
+                <div class="gm-sb-widget">
+                  <span class="gm-sb-wkicker">7/24 Akıllı Özet</span>
+                  <div class="gm-sb-wstats">
+                    <div><small>Uygulama</small><strong>${previewApps.length}</strong></div>
+                    <div><small>Posta</small><strong>${unreadCount}</strong></div>
+                  </div>
+                </div>
+                <button type="button" class="gm-sb-widget is-tap" onClick=${() => setActiveMiniApp(featuredApp)}>
+                  <span class="gm-sb-wkicker">Öne Çıkan Modül</span>
+                  <strong class="gm-sb-wtitle">${featuredApp.title}</strong>
+                  <small class="gm-sb-wmeta">Açmak için dokun ›</small>
+                </button>
               </div>
 
-              </div>`}
-              <div class="oti-thread" role="log" aria-label="Sohbet">
-                ${started && turns.slice(turns.length < 30 ? firstQuestion : 0).map(t=>html`<div key=${t.id} class=${"oti-line "+(t.role==="user"?"user":"assistant")} aria-label=${t.role==="user"?"Sen":agent.name}>${t.text}</div>`)}
-                ${pending && html`<div class="oti-line user">${pending}</div><div class="oti-line assistant">Yanıt hazırlanıyor…</div>`}
-              </div>
-              ${(homeData?.approvals || []).map((ap) => html`<article key=${ap.id} class="gm-mob-card">
-                <div class="gm-mob-card-head">
-                  <b>${ap.summary}</b>
-                  <span class="gm-mob-tag">İnsan Onayı</span>
-                </div>
-                <p class="gm-mob-prose">Açık onayın olmadan işlem yürütülmez.</p>
-                <div class="gm-mob-btn-row">
-                  <button type="button" class="gm-mob-pill-btn good" onClick=${async () => {
-                    await api("POST", `/api/dot-factory/mobile/${encodeURIComponent(agent.id)}/approvals/${encodeURIComponent(ap.id)}/decide`, { approve: true });
-                    toast?.("Onaylandı");
-                    await loadHome();
-                  }}>Onayla</button>
-                  <button type="button" class="gm-mob-pill-btn" onClick=${async () => {
-                    await api("POST", `/api/dot-factory/mobile/${encodeURIComponent(agent.id)}/approvals/${encodeURIComponent(ap.id)}/decide`, { approve: false });
-                    toast?.("İptal edildi");
-                    await loadHome();
-                  }}>Reddet</button>
-                </div>
-              </article>`)}
-
-            </section>
-
-            <section class="gm-mob-pane" aria-label="Posta" inert=${viewIdx===1?undefined:""}>
-              <div class="gm-mail-filters" role="group" aria-label="Posta süzgeci">
-                ${[["all", "Tümü"], ["unread", "Okunmamış"], ["priority", "Öncelikli"]].map(([k, lbl]) => html`
-                  <button type="button" key=${k} class=${"gm-mail-flt" + (mailFilter === k ? " is-on" : "")} onClick=${() => setMailFilter(k)}>${lbl}</button>
+              <div class="gm-sb-grid" role="list" aria-label="Ana ekran mini uygulamaları">
+                ${previewApps.slice(0, 7).map((app) => html`
+                  <button type="button" key=${app.id} class="gm-sb-tile" onClick=${() => setActiveMiniApp(app)}>
+                    <span class="gm-sb-squircle" style=${{ background: app.color }}>
+                      <${PreviewSquircleGlyph} kind=${app.icon}/>
+                      ${app.badge > 0 && html`<span class="gm-sb-badge">${app.badge}</span>`}
+                    </span>
+                    <span class="gm-sb-label">${app.title}</span>
+                  </button>
                 `)}
+                <button type="button" class="gm-sb-tile" onClick=${() => sendCommand("Bana yeni bir mini uygulama kur", "text")}>
+                  <span class="gm-sb-squircle is-add">
+                    <${Icon} n="plus" s=${20}/>
+                  </span>
+                  <span class="gm-sb-label">Yeni Ekle</span>
+                </button>
               </div>
-              ${filteredMails.length ? html`<div class="gm-mail-list">
-                ${filteredMails.map((m) => html`<${GmailPreviewRow}
-                  key=${m.id}
-                  msg=${m}
-                  onOpen=${openMailSheet}
-                  onArchive=${(msg) => runMailAction(msg, "archive")}
-                  onSummarize=${(msg) => runMailAction(msg, "summarize")}
-                  onStar=${(msg) => runMailAction(msg, "star")}/>`)}
-              </div>` : html`<article class="gm-mob-card">
-                <div class="gm-mob-card-head"><b>Gelen Kutusu Temiz</b><span class="gm-mob-tag">Posta</span></div>
-                <p class="gm-mob-prose">Asistana “Maillerimi özetle” diyerek ya da Gmail / IMAP bağlayarak postalarını burada Gmail düzeninde yönetebilirsin.</p>
-              </article>`}
-            </section>
+            </div>
 
-            <section class="gm-mob-pane" aria-label="Akış" inert=${viewIdx===2?undefined:""}>
-              ${derivedTurnsCards.map((c) => html`<article key=${c.id} class="gm-mob-card">
-                <div class="gm-mob-card-head">
-                  <b>${c.title}</b>
-                  ${c.badge && html`<span class="gm-mob-tag">${c.badge}</span>`}
-                </div>
-                ${c.subtitle && html`<p class="gm-mob-prose">${c.subtitle}</p>`}
-                ${Array.isArray(c.kpis) && c.kpis.length > 0 && html`<div class="gm-mob-kpis">
-                  ${c.kpis.slice(0, 3).map((k, idx) => html`<div key=${idx} class="gm-mob-kpi"><small>${k.label}</small><strong>${k.value}</strong></div>`)}
-                </div>`}
-                ${Array.isArray(c.items) && c.items.length > 0 && html`<div class="gm-mob-items">
-                  ${c.items.slice(0, 4).map((it, idx) => html`<div key=${idx} class="gm-mob-item">
-                    <div><b>${it.title}</b>${it.subtitle && html`<small>${it.subtitle}</small>`}</div>
-                    ${it.badge && html`<span class="gm-mob-tag good">${it.badge}</span>`}
-                  </div>`)}
-                </div>`}
-              </article>`)}
+            <div class="gm-sb-bottom">
+              <form class="gm-sb-spotlight" onSubmit=${(e) => {
+                e.preventDefault();
+                if (!spotQuery.trim()) return;
+                const qText = spotQuery.trim();
+                setSpotQuery("");
+                void sendCommand(qText, "text");
+              }}>
+                <input
+                  aria-label="Ana ekranda ara veya asistana söyle"
+                  value=${spotQuery}
+                  onInput=${(e) => setSpotQuery(e.target.value)}
+                  placeholder="Spotlight veya komut yaz…"/>
+                <button type="submit" class="gm-sb-spot-btn" aria-label="Çalıştır"><${Icon} n="arrowUp" s=${15}/></button>
+              </form>
 
-              <article class="gm-mob-card">
-                <div class="gm-mob-card-head">
-                  <b>Arka Plan Otomasyonu</b>
-                  <span class="gm-mob-tag good">${agent?.cloudActive === false ? "Duraklatıldı" : "7/24 Aktif"}</span>
-                </div>
-                <p class="gm-mob-prose">Uygulama kapalıyken bile acil e-postalar, günlük brifingler ve hatırlatmalar arka planda hazırlanır.</p>
-                <div class="gm-mob-kpis">
-                  <div class="gm-mob-kpi"><small>Okunmamış</small><strong>${unreadCount}</strong></div>
-                  <div class="gm-mob-kpi"><small>Onay</small><strong>${homeData?.approvals?.length || 0}</strong></div>
-                  <div class="gm-mob-kpi"><small>Akış</small><strong>${(homeData?.feed || []).length}</strong></div>
-                </div>
-                ${(homeData?.feed || []).length > 0 && html`<div class="gm-mob-items">
-                  ${homeData.feed.slice(0, 5).map((ev, i) => html`<div key=${i} class="gm-mob-item">
-                    <div><b>${ev.title}</b><small>${ev.subtitle}</small></div>
-                    <span class="gm-mob-tag">${ev.badge}</span>
-                  </div>`)}
-                </div>`}
-              </article>
-            </section>
+              <nav class="gm-sb-dock" aria-label="Hızlı alt çubuk">
+                <button type="button" class="gm-sb-tile" onClick=${() => { setScreenMode("app"); setViewIdx(0); }}>
+                  <span class="gm-sb-squircle" style=${{ background: "linear-gradient(135deg,#06B6D4,#2563EB)" }}><${Icon} n="sparkles" s=${19}/></span>
+                  <span class="gm-sb-label">Asistan</span>
+                </button>
+                <button type="button" class="gm-sb-tile" onClick=${() => { setScreenMode("app"); setViewIdx(1); }}>
+                  <span class="gm-sb-squircle" style=${{ background: "linear-gradient(135deg,#3B82F6,#4F46E5)" }}>
+                    <${PreviewSquircleGlyph} kind="mail"/>
+                    ${unreadCount > 0 && html`<span class="gm-sb-badge">${unreadCount}</span>`}
+                  </span>
+                  <span class="gm-sb-label">Posta</span>
+                </button>
+                <button type="button" class="gm-sb-tile" onClick=${() => { setScreenMode("app"); setViewIdx(2); }}>
+                  <span class="gm-sb-squircle" style=${{ background: "linear-gradient(135deg,#10B981,#0D9488)" }}><${PreviewSquircleGlyph} kind="chart"/></span>
+                  <span class="gm-sb-label">Akış</span>
+                </button>
+                <button type="button" class="gm-sb-tile" onClick=${() => setActiveMiniApp(featuredApp)}>
+                  <span class="gm-sb-squircle" style=${{ background: featuredApp.color }}><${PreviewSquircleGlyph} kind=${featuredApp.icon}/></span>
+                  <span class="gm-sb-label">${featuredApp.title}</span>
+                </button>
+              </nav>
+            </div>
           </div>
-        </div>
+        ` : html`
+          <div class="gm-mob-pager"
+            onPointerDown=${(e) => {
+              if (e.target.closest(".gm-mail-swipe") || e.target.closest(".gm-mob-chips")) {
+                pagerSwipeRef.current.active = false;
+                return;
+              }
+              pagerSwipeRef.current = { active: true, sx: e.clientX, sy: e.clientY };
+            }}
+            onPointerUp=${(e) => {
+              const st = pagerSwipeRef.current;
+              if (!st.active) return;
+              st.active = false;
+              const dx = e.clientX - st.sx;
+              const dy = e.clientY - st.sy;
+              if (Math.abs(dx) > 54 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+                setViewIdx((cur) => Math.max(0, Math.min(2, cur + (dx < 0 ? 1 : -1))));
+              }
+            }}>
+            <div class="gm-mob-track" style=${{ transform: `translate3d(-${viewIdx * 33.3333}%, 0, 0)` }}>
+              <section class="gm-mob-pane" aria-label="Asistan" inert=${viewIdx===0?undefined:""} ref=${thread} onScroll=${(e)=>{const n=e.currentTarget;stick.current=n.scrollHeight-n.scrollTop-n.clientHeight<64;}}>
+                ${!started && !pending && html`<div class="oti-welcome">
+                <h2>${ui.greeting}</h2>
+                <div class="gm-mob-chips" aria-label="Hızlı sesli komutlar">
+                  ${quickPrompts.map((qa, idx) => html`<button type="button" key=${qa.label} class="gm-mob-chip" data-tone=${idx % 3 === 1 ? "warm" : idx % 3 === 2 ? "good" : "pri"} onClick=${() => sendCommand(qa.command, "text")}>
+                    <span class="gm-mob-chip-dot" aria-hidden="true"></span>
+                    <span>${qa.label}</span>
+                  </button>`)}
+                </div>
+                </div>`}
+                <div class="oti-thread" role="log" aria-label="Sohbet">
+                  ${started && turns.slice(turns.length < 30 ? firstQuestion : 0).map((t)=>html`<div key=${t.id} class=${"oti-line "+(t.role==="user"?"user":"assistant")} aria-label=${t.role==="user"?"Sen":effectiveAgent.name}>${t.text}</div>`)}
+                  ${pending && html`<div class="oti-line user">${pending}</div><div class="oti-line assistant">Yanıt hazırlanıyor…</div>`}
+                </div>
+                ${(homeData?.approvals || []).map((ap) => html`<article key=${ap.id} class="gm-mob-card">
+                  <div class="gm-mob-card-head">
+                    <b>${ap.summary}</b>
+                    <span class="gm-mob-tag">İnsan Onayı</span>
+                  </div>
+                  <p class="gm-mob-prose">Açık onayın olmadan işlem yürütülmez.</p>
+                  <div class="gm-mob-btn-row">
+                    <button type="button" class="gm-mob-pill-btn good" onClick=${async () => {
+                      await api("POST", `/api/dot-factory/mobile/${encodeURIComponent(effectiveAgent.id)}/approvals/${encodeURIComponent(ap.id)}/decide`, { approve: true });
+                      toast?.("Onaylandı");
+                      await loadHome();
+                    }}>Onayla</button>
+                    <button type="button" class="gm-mob-pill-btn" onClick=${async () => {
+                      await api("POST", `/api/dot-factory/mobile/${encodeURIComponent(effectiveAgent.id)}/approvals/${encodeURIComponent(ap.id)}/decide`, { approve: false });
+                      toast?.("İptal edildi");
+                      await loadHome();
+                    }}>Reddet</button>
+                  </div>
+                </article>`)}
+              </section>
 
-        <footer class="gm-mob-dock">
-          ${liveActive && html`<div class="gm-live-wave-bar" role="status">
-            <div class="gm-wave-bars" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
-            <span style=${{ flex: 1, minWidth: 0, fontSize: "12px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>${liveStatus}</span>
-            <button type="button" class="gm-mob-pill-btn pri" style=${{ minHeight: "36px", padding: "6px 12px", fontSize: "11px" }} onClick=${stopVoice}>Bitir</button>
-          </div>`}
-          <form class="gm-mob-composer" onSubmit=${(e) => { e.preventDefault(); void sendCommand(draft, "text"); }}>
-            <button type="button" class="gm-mob-ico" aria-label="Hızlı işlemler" onClick=${() => setSheet({
-              title: "Hızlı Komutlar",
-              meta: agent?.name || "Kişisel Asistan",
-              body: "Tek dokunuşla çalıştırmak istediğin işlemi seç:",
-              isQuickMenu: true
-            })}>
-              <${Icon} n="plus" s=${17}/>
-            </button>
-            <textarea ref=${input} rows="1" maxlength="3000" aria-label="Asistana yaz" value=${draft}
-              onInput=${e=>setDraft(e.target.value)} placeholder="Bir şey sor veya görev ver…"
-              onKeyDown=${e=>{if(e.key==="Enter" && !e.shiftKey && !e.nativeEvent.isComposing && !matchMedia("(pointer:coarse)").matches){e.preventDefault();e.currentTarget.form.requestSubmit();}}}></textarea>
-            ${draft.trim() && html`<button type="submit" disabled=${!!pending} class="gm-mob-ico is-send" aria-label="Gönder"><${Icon} n="arrowUp" s=${16}/></button>`}
-            <button type="button" hidden=${!!draft.trim()||liveActive} class=${"gm-mob-ico is-live" + (liveActive ? " on" : "")} aria-label="Canlı sesli konuşmayı başlat" aria-pressed=${liveActive} onClick=${toggleVoice}>
-              <${Icon} n="mic" s=${16}/>
-            </button>
-          </form>
-        </footer>
+              <section class="gm-mob-pane" aria-label="Posta" inert=${viewIdx===1?undefined:""}>
+                <div class="gm-mail-filters" role="group" aria-label="Posta süzgeci">
+                  ${[["all", "Tümü"], ["unread", "Okunmamış"], ["priority", "Öncelikli"]].map(([k, lbl]) => html`
+                    <button type="button" key=${k} class=${"gm-mail-flt" + (mailFilter === k ? " is-on" : "")} onClick=${() => setMailFilter(k)}>${lbl}</button>
+                  `)}
+                </div>
+                ${filteredMails.length ? html`<div class="gm-mail-list">
+                  ${filteredMails.map((m) => html`<${GmailPreviewRow}
+                    key=${m.id}
+                    msg=${m}
+                    onOpen=${openMailSheet}
+                    onArchive=${(msg) => runMailAction(msg, "archive")}
+                    onSummarize=${(msg) => runMailAction(msg, "summarize")}
+                    onStar=${(msg) => runMailAction(msg, "star")}/>`)}
+                </div>` : html`<article class="gm-mob-card">
+                  <div class="gm-mob-card-head"><b>Gelen Kutusu Temiz</b><span class="gm-mob-tag">Posta</span></div>
+                  <p class="gm-mob-prose">Asistana “Maillerimi özetle” diyerek ya da Gmail / IMAP bağlayarak postalarını burada Gmail düzeninde yönetebilirsin.</p>
+                </article>`}
+              </section>
+
+              <section class="gm-mob-pane" aria-label="Akış" inert=${viewIdx===2?undefined:""}>
+                ${derivedTurnsCards.map((c, cIdx) => html`<article key=${c.id || "dc-" + cIdx} class="gm-mob-card">
+                  <div class="gm-mob-card-head">
+                    <b>${c.title}</b>
+                    ${c.badge && html`<span class="gm-mob-tag">${c.badge}</span>`}
+                  </div>
+                  ${c.subtitle && html`<p class="gm-mob-prose">${c.subtitle}</p>`}
+                  ${Array.isArray(c.kpis) && c.kpis.length > 0 && html`<div class="gm-mob-kpis">
+                    ${c.kpis.slice(0, 3).map((k, idx) => html`<div key=${idx} class="gm-mob-kpi"><small>${k.label}</small><strong>${k.value}</strong></div>`)}
+                  </div>`}
+                  ${Array.isArray(c.items) && c.items.length > 0 && html`<div class="gm-mob-items">
+                    ${c.items.slice(0, 4).map((it, idx) => html`<div key=${idx} class="gm-mob-item">
+                      <div><b>${it.title}</b>${it.subtitle && html`<small>${it.subtitle}</small>`}</div>
+                      ${it.badge && html`<span class="gm-mob-tag good">${it.badge}</span>`}
+                    </div>`)}
+                  </div>`}
+                </article>`)}
+
+                <article class="gm-mob-card">
+                  <div class="gm-mob-card-head">
+                    <b>Arka Plan Otomasyonu</b>
+                    <span class="gm-mob-tag good">${effectiveAgent?.cloudActive === false ? "Duraklatıldı" : "7/24 Aktif"}</span>
+                  </div>
+                  <p class="gm-mob-prose">Uygulama kapalıyken bile acil e-postalar, günlük brifingler ve hatırlatmalar arka planda hazırlanır.</p>
+                  <div class="gm-mob-kpis">
+                    <div class="gm-mob-kpi"><small>Okunmamış</small><strong>${unreadCount}</strong></div>
+                    <div class="gm-mob-kpi"><small>Onay</small><strong>${homeData?.approvals?.length || 0}</strong></div>
+                    <div class="gm-mob-kpi"><small>Akış</small><strong>${(homeData?.feed || []).length || previewApps.length}</strong></div>
+                  </div>
+                  ${(homeData?.feed || []).length > 0 && html`<div class="gm-mob-items">
+                    ${homeData.feed.slice(0, 5).map((ev, i) => html`<div key=${i} class="gm-mob-item">
+                      <div><b>${ev.title}</b><small>${ev.subtitle}</small></div>
+                      <span class="gm-mob-tag">${ev.badge}</span>
+                    </div>`)}
+                  </div>`}
+                </article>
+              </section>
+            </div>
+          </div>
+
+          <footer class="gm-mob-dock">
+            ${liveActive && html`<div class="gm-live-wave-bar" role="status">
+              <div class="gm-wave-bars" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+              <span style=${{ flex: 1, minWidth: 0, fontSize: "12px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>${liveStatus}</span>
+              <button type="button" class="gm-mob-pill-btn pri" style=${{ padding: "8px 14px", fontSize: "12px" }} onClick=${stopVoice}>Bitir</button>
+            </div>`}
+            <form class="gm-mob-composer" onSubmit=${(e) => { e.preventDefault(); void sendCommand(draft, "text"); }}>
+              <button type="button" class="gm-mob-ico" aria-label="Hızlı işlemler" onClick=${() => setSheet({
+                title: "Hızlı Komutlar",
+                meta: effectiveAgent?.name || "Kişisel Asistan",
+                body: "Tek dokunuşla çalıştırmak istediğin işlemi seç:",
+                isQuickMenu: true
+              })}>
+                <${Icon} n="plus" s=${17}/>
+              </button>
+              <textarea ref=${input} rows="1" maxlength="3000" aria-label="Asistana yaz" value=${draft}
+                onInput=${(e)=>setDraft(e.target.value)} placeholder="Bir şey sor veya görev ver…"
+                onKeyDown=${(e)=>{if(e.key==="Enter" && !e.shiftKey && !e.nativeEvent.isComposing && !matchMedia("(pointer:coarse)").matches){e.preventDefault();e.currentTarget.form.requestSubmit();}}}></textarea>
+              ${draft.trim() && html`<button type="submit" disabled=${!!pending} class="gm-mob-ico is-send" aria-label="Gönder"><${Icon} n="arrowUp" s=${16}/></button>`}
+              <button type="button" hidden=${!!draft.trim()||liveActive} class=${"gm-mob-ico is-live" + (liveActive ? " on" : "")} aria-label="Canlı sesli konuşmayı başlat" aria-pressed=${liveActive} onClick=${toggleVoice}>
+                <${Icon} n="mic" s=${16}/>
+              </button>
+            </form>
+          </footer>
+        `}
+
+        <button
+          type="button"
+          class="gm-sb-homebar"
+          aria-label=${screenMode === "home" ? "Asistan sohbetine geç" : "Ana ekrana dön"}
+          onClick=${() => { setActiveMiniApp(null); setScreenMode((m) => (m === "home" ? "app" : "home")); }}>
+          <span></span>
+        </button>
+
+        ${activeMiniApp && html`<div class="gm-mob-sheet-bg" role="dialog" aria-modal="true" onClick=${(e) => { if (e.target === e.currentTarget) setActiveMiniApp(null); }}>
+          <div class="gm-mob-sheet">
+            <div class="gm-mob-grab" aria-hidden="true"></div>
+            <h4>${activeMiniApp.title}</h4>
+            <small>${activeMiniApp.mod?.description || effectiveAgent?.name || "Canlı Mini Uygulama"}</small>
+            <div class="gm-mob-kpis" style=${{ gridTemplateColumns: "repeat(2, minmax(0, 1fr))" }}>
+              <div class="gm-mob-kpi"><small>Kayıt</small><strong>${activeMiniApp.mod?.recordCount ?? 8}</strong></div>
+              <div class="gm-mob-kpi"><small>Öncelik</small><strong>${activeMiniApp.badge || activeMiniApp.mod?.openCount || 2} Açık</strong></div>
+            </div>
+            ${Array.isArray(demoScenario?.chainDemo) && demoScenario.chainDemo.length > 0 && html`
+              <div class="gm-mob-items">
+                ${demoScenario.chainDemo.map((st, idx) => html`<div key=${idx} class="gm-mob-item">
+                  <div><b>${st.step}. ${st.title}</b><small>${st.detail}</small></div>
+                </div>`)}
+              </div>
+            `}
+            <div class="gm-mob-btn-row">
+              <button type="button" class="gm-mob-pill-btn pri" onClick=${() => sendCommand(demoScenario?.progressionPrompts?.[0] || `${activeMiniApp.title} uygulamasına yeni alan ekle`, "text")}>Asistanla Büyüt ✨</button>
+              <button type="button" class="gm-mob-pill-btn" onClick=${() => sendCommand(`${activeMiniApp.title} durumunu özetle`, "text")}>Özeti Gör</button>
+              <button type="button" class="gm-mob-pill-btn" onClick=${() => setActiveMiniApp(null)}>Ana Ekrana Dön</button>
+            </div>
+          </div>
+        </div>`}
 
         ${sheet && html`<div class="gm-mob-sheet-bg" role="dialog" aria-modal="true" onClick=${(e) => { if (e.target === e.currentTarget) setSheet(null); }}>
           <div class="gm-mob-sheet">
@@ -677,12 +955,13 @@
     }
 
     function PhoneAppStudio({ agent, catalog, auth, openAuth, onReloadAgent, onSpeak }) {
-      const [changes,setChanges] = useState({});
-      const [preview,setPreview] = useState(false);
+      const [changes, setChanges] = useState({});
+      const [preview, setPreview] = useState(false);
+      const [editorSection, setEditorSection] = useState("kimlik");
       const grid = useRef(null);
       useEffect(() => {
-        if (preview) grid.current?.scrollIntoView({block:"start"});
-      },[preview]);
+        if (preview) grid.current?.scrollIntoView({ block: "start" });
+      }, [preview]);
       const [bundle, setBundle] = useState(null);
       const [evolveDraft, setEvolveDraft] = useState("");
       const [busy, setBusy] = useState("");
@@ -714,29 +993,29 @@
 
       const tpls = (catalog?.mobileUiTemplates?.length ? catalog.mobileUiTemplates : FALLBACK_MOBILE_TEMPLATES);
       const ui = normalizeUiClient(agent, catalog);
-      const change = (field,value)=>setChanges(prev=>({...prev,[field]:value}));
-      const edited = {...agent, name:changes.name??agent.name, avatarUrl:changes.avatarUrl??agent.avatarUrl,
-        mobileUi:{...agent.mobileUi, greeting:changes.greeting??ui.greeting,quickActions:changes.quickActions??ui.quickActions}};
-      const saveIdentity = async e=>{
+      const change = (field, value) => setChanges((prev) => ({ ...prev, [field]: value }));
+      const edited = { ...agent, name: changes.name ?? agent.name, avatarUrl: changes.avatarUrl ?? agent.avatarUrl,
+        mobileUi: { ...agent.mobileUi, greeting: changes.greeting ?? ui.greeting, quickActions: changes.quickActions ?? ui.quickActions } };
+      const saveIdentity = async (e) => {
         e.preventDefault();
         setBusy("identity");
         try {
-          const {greeting,quickActions,...identity} = changes;
-          await api("PATCH",`/api/dot-factory/agents/${agent.id}`,{...identity,mobileUi:edited.mobileUi});
+          const { greeting, quickActions, ...identity } = changes;
+          await api("PATCH", `/api/dot-factory/agents/${agent.id}`, { ...identity, mobileUi: edited.mobileUi });
           await onReloadAgent?.(agent.id);
           await refreshBundle();
           setChanges({});
           toast?.("Asistan kaydedildi.");
-        }catch(err){toast?.(err.message || "Kaydedilemedi.");} finally{setBusy("");}
+        } catch (err) { toast?.(err.message || "Kaydedilemedi."); } finally { setBusy(""); }
       };
-      const uploadLogo = e=>{
+      const uploadLogo = (e) => {
         const file = e.target.files?.[0];
         if (!file) return;
-        if (!["image/png","image/jpeg","image/webp"].includes(file.type) || file.size>500000) {
-          toast?.("500 KB veya daha küçük bir PNG, JPEG ya da WebP seç.");return;
+        if (!["image/png", "image/jpeg", "image/webp"].includes(file.type) || file.size > 500000) {
+          toast?.("500 KB veya daha küçük bir PNG, JPEG ya da WebP seç."); return;
         }
         const reader = new FileReader();
-        reader.onload=()=>change("avatarUrl",reader.result);
+        reader.onload = () => change("avatarUrl", reader.result);
         reader.readAsDataURL(file);
       };
       const qrUrl = svgToDataUrl(bundle?.qrSvg || "");
@@ -787,21 +1066,28 @@
           <button type="button" aria-pressed=${!preview} onClick=${()=>setPreview(false)}>Düzenle</button>
           <button type="button" aria-pressed=${preview} onClick=${()=>setPreview(true)}>Telefon önizlemesi</button>
         </div>
-        <div class="aps-controls-col">
-          <form class="aps-card aps-personal" onSubmit=${saveIdentity}>
+        <div class="aps-controls-col" data-section=${editorSection}>
+          <nav class="aps-subnav" aria-label="Düzenleyici bölümleri">
+            ${[["kimlik", "Kimlik"], ["gorunum", "Görünüm"], ["kurulum", "Kurulum"]].map(([k, lbl]) => html`
+              <button type="button" key=${k} class=${"aps-subnav-btn" + (editorSection === k ? " is-active" : "")} aria-pressed=${editorSection === k} onClick=${() => setEditorSection(k)}>${lbl}</button>
+            `)}
+          </nav>
+
+          <form class="aps-card aps-personal" data-sec="kimlik" onSubmit=${saveIdentity}>
             <h3>Asistanın kimliği</h3>
-            <label>Adı<input required minlength="2" maxlength="56" value=${edited.name} onInput=${e=>change("name",e.target.value)}/></label>
-            <label>Karşılama mesajı<input required maxlength="120" value=${edited.mobileUi.greeting} onInput=${e=>change("greeting",e.target.value)}/></label>
+            <label>Adı<input required minlength="2" maxlength="56" value=${edited.name} onInput=${(e)=>change("name",e.target.value)}/></label>
+            <label>Karşılama mesajı<input required maxlength="120" value=${edited.mobileUi.greeting} onInput=${(e)=>change("greeting",e.target.value)}/></label>
             <label>Logo · 500 KB’a kadar<input type="file" accept="image/png,image/jpeg,image/webp" onChange=${uploadLogo}/></label>
             ${edited.avatarUrl && html`<button type="button" class="fs-btn" onClick=${()=>change("avatarUrl","")}>Şablon simgesini kullan</button>`}
             <details><summary>Başlangıç kısayolları</summary>
             ${edited.mobileUi.quickActions.map((qa,i)=>html`<div key=${i} class="aps-shortcut">
-              ${["label","command"].map(k=>html`<label key=${k}>${i+1}. ${k==="label"?"Başlık":"Komut"}
-                <input required aria-label=${(i+1)+". "+(k==="label"?"Başlık":"Komut")} maxlength=${k==="label"?36:180} value=${qa[k]} onInput=${e=>change("quickActions",edited.mobileUi.quickActions.map((item,j)=>i===j?{...item,[k]:e.target.value}:item))}/></label>`)}
+              ${["label","command"].map((k)=>html`<label key=${k}>${i+1}. ${k==="label"?"Başlık":"Komut"}
+                <input required aria-label=${(i+1)+". "+(k==="label"?"Başlık":"Komut")} maxlength=${k==="label"?36:180} value=${qa[k]} onInput=${(e)=>change("quickActions",edited.mobileUi.quickActions.map((item,j)=>i===j?{...item,[k]:e.target.value}:item))}/></label>`)}
             </div>`)}</details>
             <button type="submit" class="fs-btn primary" disabled=${!!busy || !Object.keys(changes).length || edited.name.trim().length<2}>Değişiklikleri kaydet</button>
           </form>
-          <div class="aps-card">
+
+          <div class="aps-card" data-sec="gorunum">
             <div class="aps-card-head">
               <h3>Asistan şablonu</h3>
               <span class="fs-badge ok">Aktif: ${ui.templateName}</span>
@@ -826,7 +1112,7 @@
             </div>
           </div>
 
-          <div class="aps-card">
+          <div class="aps-card" data-sec="gorunum">
             <div class="aps-card-head">
               <h3>Renk ve görünüm</h3>
               <span class="fs-badge info">${ui.paletteObj?.name || "Canlı Palet"}</span>
@@ -875,7 +1161,8 @@
               ].map((cmd) => html`<button type="button" key=${cmd} class="aps-chip" onClick=${() => patchMobileUi({ command: cmd }, "chip")}>${cmd}</button>`)}
             </div>
           </div>
-          <div class="aps-card">
+
+          <div class="aps-card" data-sec="kurulum">
             <div class="aps-card-head">
               <h3>Telefona kur</h3>
               <span class="fs-badge info">${agent.cloudActive === false ? "Bulut Duraklatıldı" : "7/24 Bulut Bağlı"}</span>

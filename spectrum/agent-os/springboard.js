@@ -1407,26 +1407,42 @@
         catPane.appendChild(catFooter);
         bodyEl.appendChild(catPane);
 
-        // Tab 2: Özel Modül Formu
-        var presets = [
-          { label: "CRM Müşteri Takip", val: "CRM Müşteri Takip" },
-          { label: "ERP & Kasa", val: "ERP Finans ve Kasa" },
-          { label: "Stok Takibi", val: "Stok Takip" },
-          { label: "Ürün Atama", val: "Ürün Atama ve Sorumluluk" },
-          { label: "Su & Sağlık", val: "Günlük Su ve Sağlık Takibi" }
+        // Tab 2: Özel Modül Formu (Hazır Mobil Tarifler dahil)
+        var recipes = [
+          { label: "CRM & Saha Satış", val: "CRM Müşteri ve Saha Satış Takip", desc: "Fırsat, teklif & takip", grad: "linear-gradient(135deg,#2563EB,#06B6D4)" },
+          { label: "Randevu & Klinik", val: "Randevu ve Hasta Takvim Yönetimi", desc: "Slot, hatırlatma & not", grad: "linear-gradient(135deg,#059669,#14B8A6)" },
+          { label: "Stok & Kritik Alarm", val: "Stok Sayım ve Kritik Uyarı Paneli", desc: "Eşik alarmı & tedarik", grad: "linear-gradient(135deg,#D97706,#F59E0B)" },
+          { label: "Kasa & Nakit Akış", val: "Kasa Tahsilat ve Nakit Akışı", desc: "Gelir, gider & vade", grad: "linear-gradient(135deg,#7C3AED,#EC4899)" },
+          { label: "Görev & Kanban", val: "Ekip Görev ve Haftalık Planlayıcı", desc: "Aşama, öncelik & teslim", grad: "linear-gradient(135deg,#0EA5E9,#6366F1)" },
+          { label: "İçerik & Medya", val: "İçerik Takvimi ve Görsel Stüdyo", desc: "Post, kampanya & görsel", grad: "linear-gradient(135deg,#E11D48,#FB7185)" }
         ];
-        var pRow = el("div", "os-preset-row");
+        var rHead = el("div", "os-recipe-kicker", "Hazır Mobil Tarifler — dokun ve özelleştir");
+        customPane.appendChild(rHead);
+        var pRow = el("div", "os-recipe-grid");
         var titleIn = el("input");
         titleIn.id = "osNewAppTitle";
         titleIn.required = true;
         titleIn.placeholder = "Örn. Emlak Portföy CRM";
 
-        presets.forEach(function (pr) {
-          var pb = el("button", "os-preset-btn", pr.label);
+        recipes.forEach(function (rc) {
+          var pb = el("button", "os-recipe-card");
           pb.type = "button";
+          pb.setAttribute("aria-pressed", "false");
+          var dot = el("span", "os-recipe-dot");
+          dot.style.background = rc.grad;
+          dot.textContent = rc.label.slice(0, 1);
+          var txt = el("span", "os-recipe-copy");
+          txt.appendChild(el("strong", "", rc.label));
+          txt.appendChild(el("small", "", rc.desc));
+          pb.appendChild(dot);
+          pb.appendChild(txt);
           pb.addEventListener("click", function () {
-            titleIn.value = pr.val;
-            pRow.querySelectorAll(".os-preset-btn").forEach(function (x) { x.classList.toggle("on", x === pb); });
+            titleIn.value = rc.val;
+            pRow.querySelectorAll(".os-recipe-card").forEach(function (x) {
+              var active = x === pb;
+              x.classList.toggle("on", active);
+              x.setAttribute("aria-pressed", active ? "true" : "false");
+            });
           });
           pRow.appendChild(pb);
         });
@@ -1982,6 +1998,16 @@
         }
       });
     }
+    var pageScrollRaf = 0;
+    pagesEl.addEventListener("scroll", function () {
+      if (pageScrollRaf) return;
+      pageScrollRaf = requestAnimationFrame(function () {
+        pageScrollRaf = 0;
+        var w = pagesEl.clientWidth || 1;
+        var idx = Math.max(0, Math.round(pagesEl.scrollLeft / w));
+        if (idx !== osState.activePage) setActiveDot(idx);
+      });
+    }, { passive: true });
 
     function scrollToPage(idx) {
       var target = pagesEl.querySelector('.os-page[data-page-idx="' + idx + '"]');
