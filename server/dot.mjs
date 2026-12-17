@@ -616,7 +616,7 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
           summary: `${b.name} dalındaki ${b.ahead} değişikliği önizleyip onayınla ${defaultBranch} dalına birleştirebilirsin.`
         });
       }
-      if ((b.behind || 0) > 0) {
+      if ((b.behind || 0) > 0 && !(b.pr?.state === "merged" && (b.ahead || 0) === 0)) {
         recs.push({
           kind: "sync_branch",
           branch: b.name,
