@@ -429,7 +429,7 @@ test("Oti tarama, poll ve yanıt işlemleri güncel merkez.komut iznine bağlıd
   assert.equal(h.replies(), 0);
 });
 
-test("v9.11.0: Uygulama Ajanı ön ayarları (Order OS Flow CRM · Oti CRM ve EczaB2B · Oti) ayrı ve idempotent çalışır", async () => {
+test("v9.13.0: Uygulama Ajanı ön ayarları (Order OS Flow CRM · Oti CRM ve EczaB2B · Oti) ayrı ve idempotent çalışır", async () => {
   const h = makeBridgeHarness();
   const catalog = h.call("GET", "/api/admin/fleet/presets");
   assert.equal(catalog.ok, true);
@@ -465,7 +465,7 @@ test("v9.11.0: Uygulama Ajanı ön ayarları (Order OS Flow CRM · Oti CRM ve Ec
   );
 });
 
-test("v9.11.0: Özel Uygulama Ajanı SSRF/URL doğrulaması yapar ve rehberi döner", async () => {
+test("v9.13.0: Özel Uygulama Ajanı SSRF/URL doğrulaması yapar ve rehberi döner", async () => {
   const h = makeBridgeHarness({ allowLocal: false });
   await assert.rejects(
     h.call("POST", "/api/admin/fleet/presets/:preset", {
@@ -527,7 +527,7 @@ test("v9.11.0: Özel Uygulama Ajanı SSRF/URL doğrulaması yapar ve rehberi dö
   assert.equal(guideDirect.directEndpoint, "https://depo.example.com/hook");
 });
 
-test("v9.11.0: V2 Ping keşfi ve genelleştirilmiş salt okunur scan tüm Uygulama Ajanlarında çalışır", async t => {
+test("v9.13.0: V2 Ping keşfi ve genelleştirilmiş salt okunur scan tüm Uygulama Ajanlarında çalışır", async t => {
   const seen = [];
   const srv = http.createServer((req, res) => {
     const chunks = [];

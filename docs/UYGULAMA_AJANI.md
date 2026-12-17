@@ -1,4 +1,4 @@
-# Gitmapp Uygulama Ajanı (App Agent) Standardı · v9.11.0
+# Gitmapp Uygulama Ajanı (App Agent) Standardı · v9.13.0
 
 Gitmapp artık üç tamamlayıcı ajan rolüyle çalışır:
 

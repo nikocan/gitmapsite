@@ -22,6 +22,7 @@ import {
   generateAgentIconPng,
 } from "./mobile-packager.mjs";
 import { inferModuleSpec } from "./dot-factory.mjs";
+import { findReadyTool, normalizeModuleRules, evaluateModuleRules } from "./agent-tools-catalog.mjs";
 import { extractWebTarget, persistAgentMedia } from "./agent-os-tools.mjs";
 import { publicUrl } from "./web-reference.mjs";
 
@@ -2078,6 +2079,8 @@ export function registerPersonalAgentMobileApp({
       if (!mcols.has("icon")) db.exec("ALTER TABLE dot_modules ADD COLUMN icon TEXT NOT NULL DEFAULT ''");
       if (!mcols.has("color")) db.exec("ALTER TABLE dot_modules ADD COLUMN color TEXT NOT NULL DEFAULT ''");
       if (!mcols.has("archived")) db.exec("ALTER TABLE dot_modules ADD COLUMN archived INTEGER NOT NULL DEFAULT 0");
+      if (!mcols.has("view_mode")) db.exec("ALTER TABLE dot_modules ADD COLUMN view_mode TEXT NOT NULL DEFAULT 'cards'");
+      if (!mcols.has("rules_json")) db.exec("ALTER TABLE dot_modules ADD COLUMN rules_json TEXT NOT NULL DEFAULT '[]'");
     } catch {}
   };
   const ensureModuleTables = () => {
@@ -2091,6 +2094,8 @@ export function registerPersonalAgentMobileApp({
         kind TEXT NOT NULL DEFAULT 'custom',
         icon TEXT NOT NULL DEFAULT '',
         color TEXT NOT NULL DEFAULT '',
+        view_mode TEXT NOT NULL DEFAULT 'cards',
+        rules_json TEXT NOT NULL DEFAULT '[]',
         description TEXT DEFAULT '',
         schema_json TEXT NOT NULL DEFAULT '[]',
         kpis_json TEXT NOT NULL DEFAULT '[]',
@@ -2260,6 +2265,19 @@ export function registerPersonalAgentMobileApp({
       }
       const fields = jparse(m.schema_json, []);
       const kpisDef = jparse(m.kpis_json, []);
+      const rules = normalizeModuleRules(jparse(m.rules_json, []));
+      const formattedRecords = recs.map((r) => ({
+        id: r.id,
+        moduleId: r.module_id,
+        title: r.title,
+        status: r.status,
+        amountKurus: Number(r.amount_kurus) || 0,
+        data: jparse(r.data_json, {}),
+        source: r.source || "text",
+        created: r.created,
+        updated: r.updated,
+      }));
+      const ruleEval = evaluateModuleRules(rules, formattedRecords);
       const openCount = recs.filter((r) => !["tamamlandi", "kapali", "kazanildi"].includes(r.status)).length;
       const sumKurus = recs.reduce((s, r) => s + (Number(r.amount_kurus) || 0), 0);
       const computedKpis = (kpisDef.length ? kpisDef : [{ label: "Kayıt", op: "count" }, { label: "Açık", op: "open" }]).map((k) => {
@@ -2274,6 +2292,11 @@ export function registerPersonalAgentMobileApp({
         kind: m.kind || "custom",
         icon: m.icon || defaultModuleIcon(m.kind),
         color: m.color || defaultModuleColor(m.kind),
+        viewMode: ["cards", "table", "board"].includes(m.view_mode) ? m.view_mode : "cards",
+        rules,
+        alerts: ruleEval.alerts,
+        ruleBreachCount: ruleEval.breachCount,
+        ruleHits: ruleEval.byRecordId,
         description: m.description || "",
         version: Number(m.version) || 1,
         fields: Array.isArray(fields) ? fields : [],
@@ -2281,24 +2304,45 @@ export function registerPersonalAgentMobileApp({
         recordCount: recs.length,
         openCount,
         sumKurus,
-        records: recs.map((r) => ({
-          id: r.id,
-          moduleId: r.module_id,
-          title: r.title,
-          status: r.status,
-          amountKurus: Number(r.amount_kurus) || 0,
-          data: jparse(r.data_json, {}),
-          source: r.source || "text",
-          created: r.created,
-          updated: r.updated,
-        })),
+        records: formattedRecords,
       };
     });
   }
 
-  function loadSpringboardLayout(agentId, modules = []) {
+  function loadAgentLinkedApps(agent) {
+    if (!agent || !hasTableName("dot_agent_linked_apps") || !hasTableName("apps")) return [];
+    try {
+      const rows = q(`
+        SELECT l.id, l.agent_id, l.app_id, l.label, l.icon, l.color, l.created,
+               a.title AS app_title, a.slug, a.category, a.emoji, a.color AS app_color, a.status, a.description
+        FROM dot_agent_linked_apps l
+        JOIN apps a ON a.id = l.app_id
+        WHERE l.agent_id = ? AND a.owner_id = ?
+        ORDER BY l.created DESC
+      `).all(agent.id, agent.owner_id);
+      return rows.map((r) => ({
+        id: r.id,
+        key: "app:" + r.app_id,
+        appId: r.app_id,
+        title: r.label || r.app_title,
+        appTitle: r.app_title,
+        icon: r.icon || "grid",
+        color: /^#[0-9a-f]{6}$/i.test(r.color || "") ? r.color : (/^#[0-9a-f]{6}$/i.test(r.app_color || "") ? r.app_color : "#2563eb"),
+        category: r.category || "is",
+        emoji: r.emoji || "✨",
+        status: r.status || "draft",
+        slug: r.slug || "",
+        description: clipPlainText(r.description, 120),
+      }));
+    } catch {
+      return [];
+    }
+  }
+
+  function loadSpringboardLayout(agentId, modules = [], linkedApps = []) {
     const modKeys = modules.map((m) => "mod:" + m.id);
-    const valid = new Set([...SYSTEM_APP_KEYS, ...modKeys]);
+    const appKeys = linkedApps.map((x) => x.key);
+    const valid = new Set([...SYSTEM_APP_KEYS, ...modKeys, ...appKeys]);
     let raw = {};
     try {
       const row = q("SELECT layout_json FROM dot_agent_springboard WHERE agent_id=?").get(agentId);
@@ -2312,7 +2356,7 @@ export function registerPersonalAgentMobileApp({
         order.push(k);
       }
     }
-    for (const k of [...SYSTEM_APP_KEYS, ...modKeys]) {
+    for (const k of [...SYSTEM_APP_KEYS, ...modKeys, ...appKeys]) {
       if (!seenOrder.has(k)) {
         seenOrder.add(k);
         order.push(k);
@@ -2405,7 +2449,8 @@ export function registerPersonalAgentMobileApp({
     const mailItems = await loadUserMailRows(a.owner_id);
     const unreadCount = mailItems.filter((m) => m.unread).length;
     const modules = loadAgentModules(a.id);
-    const springboard = loadSpringboardLayout(a.id, modules);
+    const linkedApps = loadAgentLinkedApps(a);
+    const springboard = loadSpringboardLayout(a.id, modules, linkedApps);
     const urls = buildPackageUrls(a);
     const media = loadAgentMedia(a, urls.tok);
 
@@ -2470,6 +2515,7 @@ export function registerPersonalAgentMobileApp({
         id: a.id,
         name: a.name,
         roleTitle: a.role_title,
+        scope: a.scope || "hibrit",
         cloudActive: !!a.cloud_active,
         surfaceTheme: mobileUi.surfaceTheme,
       },
@@ -2481,6 +2527,7 @@ export function registerPersonalAgentMobileApp({
       capabilities: (jparse(a.permissions_json, {}) && Object.entries(jparse(a.permissions_json, {})).filter(([, v]) => !!v).map(([k]) => k)) || [],
       feed,
       modules,
+      linkedApps,
       media,
       springboard,
       iosShortcutBase: urls.packages.ios.downloadUrl,
@@ -2934,6 +2981,7 @@ export function registerPersonalAgentMobileApp({
     const perms = jparse(a.permissions_json, {});
     need(perms.create_modules !== false, 403, "Bu asistan için yeni uygulama kurma yetkisi kapalı.");
     ensureModuleTables();
+    ensureModuleColumns();
 
     const rawTitle = clipPlainText(body?.title || body?.goal || "", 90);
     need(rawTitle.length >= 2, 400, "Uygulama adı en az 2 karakter olmalı.");
@@ -2941,6 +2989,8 @@ export function registerPersonalAgentMobileApp({
     const kind = ["crm", "erp", "calendar", "task", "mail", "custom"].includes(body?.kind) ? body.kind : inferred.kind;
     const icon = String(body?.icon || "").replace(/[^a-z0-9-]/gi, "").slice(0, 24) || inferred.icon || defaultModuleIcon(kind);
     const color = /^#[0-9a-f]{3,6}$/i.test(String(body?.color || "").trim()) ? String(body.color).trim() : (inferred.color || defaultModuleColor(kind));
+    const viewMode = ["cards", "table", "board"].includes(body?.viewMode) ? body.viewMode : (inferred.viewMode || "cards");
+    const rules = normalizeModuleRules(Array.isArray(body?.rules) ? body.rules : (inferred.rules || []));
     const fields = Array.isArray(body?.fields) && body.fields.length
       ? body.fields.slice(0, 16).map((f, i) => ({
           key: slugifyMod(f?.key || f?.label || `alan_${i + 1}`).replace(/-/g, "_"),
@@ -2956,9 +3006,9 @@ export function registerPersonalAgentMobileApp({
     const modId = "DM" + rid(8).toUpperCase();
     const slug = slugifyMod(rawTitle);
     const desc = clipPlainText(body?.description || `${rawTitle} mini uygulaması`, 240);
-    q(`INSERT INTO dot_modules(id, owner_id, agent_id, slug, title, kind, icon, color, description, schema_json, kpis_json, version, archived, created, updated)
-       VALUES(?,?,?,?,?,?,?,?,?,?,?,1,0,datetime('now'),datetime('now'))`)
-      .run(modId, ownerUser.id, a.id, slug, rawTitle, kind, icon, color, desc, JSON.stringify(fields), JSON.stringify(kpis));
+    q(`INSERT INTO dot_modules(id, owner_id, agent_id, slug, title, kind, icon, color, view_mode, rules_json, description, schema_json, kpis_json, version, archived, created, updated)
+       VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,1,0,datetime('now'),datetime('now'))`)
+      .run(modId, ownerUser.id, a.id, slug, rawTitle, kind, icon, color, viewMode, JSON.stringify(rules), desc, JSON.stringify(fields), JSON.stringify(kpis));
 
     try {
       q("UPDATE dot_agents SET version=COALESCE(version,1)+1, updated=datetime('now') WHERE id=?").run(a.id);
@@ -2985,10 +3035,12 @@ export function registerPersonalAgentMobileApp({
     need(title.length >= 2, 400, "Uygulama adı en az 2 karakter olmalı.");
     const icon = body?.icon !== undefined ? (String(body.icon || "").replace(/[^a-z0-9-]/gi, "").slice(0, 24) || m.icon) : m.icon;
     const color = body?.color !== undefined && /^#[0-9a-f]{3,6}$/i.test(String(body.color).trim()) ? String(body.color).trim() : m.color;
+    const viewMode = body?.viewMode !== undefined && ["cards", "table", "board"].includes(body.viewMode) ? body.viewMode : (m.view_mode || "cards");
+    const rulesJson = body?.rules !== undefined ? JSON.stringify(normalizeModuleRules(body.rules)) : (m.rules_json || "[]");
     const archived = body?.archived !== undefined ? (body.archived ? 1 : 0) : (Number(m.archived) || 0);
 
-    q("UPDATE dot_modules SET title=?, slug=?, icon=?, color=?, archived=?, updated=datetime('now') WHERE id=? AND agent_id=? AND owner_id=?")
-      .run(title, slugifyMod(title), icon, color, archived, m.id, a.id, ownerUser.id);
+    q("UPDATE dot_modules SET title=?, slug=?, icon=?, color=?, view_mode=?, rules_json=?, archived=?, updated=datetime('now') WHERE id=? AND agent_id=? AND owner_id=?")
+      .run(title, slugifyMod(title), icon, color, viewMode, rulesJson, archived, m.id, a.id, ownerUser.id);
 
     if (archived && hasTableName("dot_factory_audit")) {
       try {
@@ -3063,8 +3115,9 @@ export function registerPersonalAgentMobileApp({
   route("PATCH", "/api/dot-factory/mobile/:id/layout", async ({ req, user, params, url, body }) => {
     const { agent: a, ownerUser } = resolveAuthorizedAgent(params.id, { req, user, url });
     const modules = loadAgentModules(a.id);
-    const valid = new Set([...SYSTEM_APP_KEYS, ...modules.map((m) => "mod:" + m.id)]);
-    const current = loadSpringboardLayout(a.id, modules);
+    const linkedApps = loadAgentLinkedApps(a);
+    const valid = new Set([...SYSTEM_APP_KEYS, ...modules.map((m) => "mod:" + m.id), ...linkedApps.map((x) => x.key)]);
+    const current = loadSpringboardLayout(a.id, modules, linkedApps);
 
     let nextOrder = current.order;
     if (Array.isArray(body?.order)) {
@@ -3111,9 +3164,86 @@ export function registerPersonalAgentMobileApp({
        ON CONFLICT(agent_id) DO UPDATE SET layout_json=excluded.layout_json, updated=datetime('now')`)
       .run(a.id, ownerUser.id, JSON.stringify(nextLayout));
 
-    const springboard = loadSpringboardLayout(a.id, modules);
+    const springboard = loadSpringboardLayout(a.id, modules, linkedApps);
     const home = await buildHomePayload(a);
     return { ok: true, springboard, home };
+  });
+
+  route("POST", "/api/dot-factory/mobile/:id/install-tool", async ({ req, user, params, url, body }) => {
+    const { agent: a, ownerUser } = resolveAuthorizedAgent(params.id, { req, user, url });
+    const perms = jparse(a.permissions_json, {});
+    need(perms.create_modules !== false, 403, "Bu asistan için yeni uygulama kurma yetkisi kapalı.");
+    const tool = findReadyTool(body?.toolId || body?.id || body?.query || "");
+    need(tool, 404, "Hazır araç bulunamadı.");
+
+    ensureModuleTables();
+    ensureModuleColumns();
+    const spec = tool.moduleSpec || {};
+    const title = clipPlainText(body?.title || tool.title, 90) || tool.title;
+    const kind = ["crm", "erp", "calendar", "task", "mail", "custom"].includes(spec.kind) ? spec.kind : "custom";
+    const icon = String(tool.icon || "grid").replace(/[^a-z0-9-]/gi, "").slice(0, 24) || "grid";
+    const color = /^#[0-9a-f]{3,6}$/i.test(String(tool.color || "")) ? tool.color : "#2563eb";
+    const viewMode = ["cards", "table", "board"].includes(spec.viewMode || tool.viewMode) ? (spec.viewMode || tool.viewMode) : "cards";
+    const rules = normalizeModuleRules(spec.rules || []);
+    const fields = Array.isArray(spec.fields) ? spec.fields : [];
+    const kpis = Array.isArray(spec.kpis) ? spec.kpis : [];
+    const modId = "DM" + rid(8).toUpperCase();
+    const slug = slugifyMod(title);
+    const desc = clipPlainText(tool.summary || `${title} aracı`, 240);
+
+    q(`INSERT INTO dot_modules(id, owner_id, agent_id, slug, title, kind, icon, color, view_mode, rules_json, description, schema_json, kpis_json, version, archived, created, updated)
+       VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,1,0,datetime('now'),datetime('now'))`)
+      .run(modId, ownerUser.id, a.id, slug, title, kind, icon, color, viewMode, JSON.stringify(rules), desc, JSON.stringify(fields), JSON.stringify(kpis));
+
+    try {
+      q("UPDATE dot_agents SET version=COALESCE(version,1)+1, updated=datetime('now') WHERE id=?").run(a.id);
+      if (hasTableName("dot_factory_audit")) {
+        q("INSERT INTO dot_factory_audit(owner_id, agent_id, kind, summary) VALUES(?,?,?,?)")
+          .run(ownerUser.id, a.id, "module_created", clip(`Hazır araç kuruldu: ${title}`, 240));
+      }
+    } catch {}
+
+    const home = await buildHomePayload(a);
+    const module = home.modules.find((m) => m.id === modId) || null;
+    return { ok: true, tool, module, home };
+  });
+
+  route("GET", "/api/dot-factory/mobile/:id/linked-apps/:appId/render", async ({ req, res, user, params, url }) => {
+    const { agent: a, ownerUser } = resolveAuthorizedAgent(params.id, { req, user, url });
+    need(hasTableName("dot_agent_linked_apps") && hasTableName("apps"), 404, "Bağlı proje bulunamadı.");
+    const appId = String(params.appId || "").trim();
+    need(appId, 400, "Proje kimliği gerekli.");
+
+    const appRow = q(`
+      SELECT a.id, a.title, a.status, a.html, l.label
+      FROM dot_agent_linked_apps l
+      JOIN apps a ON a.id = l.app_id
+      WHERE l.agent_id = ? AND l.app_id = ? AND a.owner_id = ?
+    `).get(a.id, appId, ownerUser.id);
+    need(appRow, 404, "Bağlı proje bulunamadı.");
+
+    let html = String(appRow.html || "");
+    if (!html && hasTableName("app_releases")) {
+      try {
+        const rel = q("SELECT html FROM app_releases WHERE app_id=? ORDER BY id DESC LIMIT 1").get(appRow.id);
+        if (rel?.html) html = String(rel.html);
+      } catch {}
+    }
+    if (!html) {
+      html = `<!doctype html><meta charset="utf-8"><body style="font-family:system-ui,sans-serif;padding:24px;color:#0f172a;background:#f8fafc"><h2>${clipPlainText(appRow.label || appRow.title, 60)}</h2><p>Bu proje henüz HTML çıktısı üretmedi.</p></body>`;
+    }
+
+    if (url.searchParams.get("format") === "json") {
+      return { ok: true, appId: appRow.id, title: appRow.label || appRow.title, status: appRow.status || "draft", html };
+    }
+    res.writeHead(200, {
+      "Content-Type": "text/html; charset=utf-8",
+      "X-Content-Type-Options": "nosniff",
+      "Referrer-Policy": "no-referrer",
+      "Cache-Control": "no-store",
+    });
+    res.end(html);
+    return null;
   });
 
   route("GET", "/api/dot-factory/mobile/:id/media/:assetId", ({ req, res, user, params, url, cors }) => {

@@ -1,4 +1,4 @@
-// v9.11.0 — Federe Uygulama Ajanı Köprüsü (EczaB2B · Oti, Order OS Flow CRM · Oti CRM, Özel Uygulama Ajanları) + Yönetim Komuta Çıktı Motoru
+// v9.13.0 — Federe Uygulama Ajanı Köprüsü (EczaB2B · Oti, Order OS Flow CRM · Oti CRM, Özel Uygulama Ajanları) + Yönetim Komuta Çıktı Motoru
 // Güvenlik:
 // - SSRF koruması: uzak köprü URL'si yalnızca HTTPS (yerel test/geliştirme izni hariç); özel/loopback/metadata IP'leri engellenir.
 // - İmzalı iletişim: doğrudan HTTPS köprüsüne giden her istek HMAC-SHA256 V2 ile imzalanır. Eski V1 imza tek başına geçersizdir.
