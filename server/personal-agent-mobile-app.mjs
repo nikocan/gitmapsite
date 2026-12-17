@@ -5,7 +5,7 @@ const realtimeClientSource = readFileSync(new URL("../spectrum/openai-realtime.j
 const assistantChatCss = readFileSync(new URL("../spectrum/assistant-chat.css", import.meta.url), "utf8");
 const springboardCss = readFileSync(new URL("../spectrum/agent-os/springboard.css", import.meta.url), "utf8");
 const springboardJs = readFileSync(new URL("../spectrum/agent-os/springboard.js", import.meta.url), "utf8");
-import { createHash, createHmac, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, scryptSync, timingSafeEqual } from "node:crypto";
 import {
   MOBILE_COLOR_PALETTES,
   MOBILE_WALLPAPERS,
@@ -213,6 +213,279 @@ function renderAgentLogoSvg({ emblem = "orb", accent = "#06B6D4", accent2 = "#25
   </svg>`;
 }
 
+export function renderPersonalAgentLoginHtml({
+  agentId = "",
+  apiBase = "",
+  siteUrl = "https://gitmapp.com",
+  googleEnabled = false,
+  statusMsg = "",
+  errorMsg = "",
+}) {
+  const cleanApi = String(apiBase || "").replace(/\/$/, "");
+  const cleanSite = String(siteUrl || "https://gitmapp.com").replace(/\/$/, "");
+  const encId = encodeURIComponent(String(agentId || ""));
+  const appPath = `${cleanApi}/api/dot-factory/agents/${encId}/app`;
+  const googleHref = `/api/auth/oauth/google/start?agent=${encId}`;
+  const loginBoot = safeJsonForHtml({
+    agentId: String(agentId || ""),
+    apiBase: cleanApi,
+    siteUrl: cleanSite,
+    appUrl: appPath,
+    googleEnabled: Boolean(googleEnabled),
+  });
+
+  return `<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Asistan Girişi · Gitmapp</title>
+<style>
+  :root{
+    color-scheme:light dark;
+    --app-h:100vh;
+    --bg:#090d16;
+    --panel:#111726;
+    --raised:#182034;
+    --ink:#f4f7ff;
+    --mut:#9fb0cc;
+    --line:rgba(255,255,255,0.12);
+    --focus:#60a5fa;
+    --pri:#2563eb;
+    --pri-ink:#ffffff;
+    --err-bg:rgba(244,63,94,0.14);
+    --err-ink:#fda4af;
+    --err-line:rgba(244,63,94,0.34);
+    --ok-bg:rgba(56,189,248,0.12);
+    --ok-ink:#bae6fd;
+    --ok-line:rgba(56,189,248,0.28);
+  }
+  @media (prefers-color-scheme:light){
+    :root{
+      --bg:#f8fafc;
+      --panel:#ffffff;
+      --raised:#f1f5f9;
+      --ink:#0f172a;
+      --mut:#475569;
+      --line:rgba(15,23,42,0.12);
+      --focus:#2563eb;
+      --pri:#1d4ed8;
+      --pri-ink:#ffffff;
+      --err-bg:#fff1f2;
+      --err-ink:#be123c;
+      --err-line:#fecdd3;
+      --ok-bg:#eff6ff;
+      --ok-ink:#1e40af;
+      --ok-line:#bfdbfe;
+    }
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;min-height:var(--app-h);background:var(--bg);color:var(--ink);font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-wrap:break-word}
+  .ag-login-shell{
+    min-height:var(--app-h);
+    display:grid;
+    place-items:center;
+    padding:max(20px,env(safe-area-inset-top)) 16px max(24px,env(safe-area-inset-bottom));
+    background:
+      radial-gradient(64% 48% at 50% 0%,rgba(37,99,235,0.14),transparent 72%),
+      var(--bg);
+  }
+  .ag-login-card{
+    width:min(100%,410px);
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:22px;
+    padding:26px 22px 22px;
+    display:flex;
+    flex-direction:column;
+    gap:16px;
+    box-shadow:0 20px 50px -24px rgba(2,8,24,0.45);
+  }
+  .ag-login-head{display:flex;flex-direction:column;gap:6px;text-align:center}
+  .ag-login-mark{
+    width:42px;height:42px;margin:0 auto 4px;border-radius:13px;
+    display:grid;place-items:center;
+    background:linear-gradient(135deg,#2563eb,#06b6d4);color:#fff;
+  }
+  .ag-login-head h1{margin:0;font-size:22px;font-weight:650;letter-spacing:-0.03em;line-height:1.2}
+  .ag-login-head p{margin:0;font-size:14px;line-height:1.45;color:var(--mut)}
+  .ag-msg{padding:11px 13px;border-radius:12px;font-size:13.5px;line-height:1.4;border:1px solid transparent}
+  .ag-msg.err{background:var(--err-bg);color:var(--err-ink);border-color:var(--err-line)}
+  .ag-msg.ok{background:var(--ok-bg);color:var(--ok-ink);border-color:var(--ok-line)}
+  .ag-msg[hidden]{display:none}
+  .ag-google-btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:10px;
+    width:100%;min-height:46px;padding:10px 14px;border-radius:12px;
+    border:1px solid var(--line);background:var(--raised);color:var(--ink);
+    font:600 14.5px/1.2 inherit;text-decoration:none;cursor:pointer;
+    transition:border-color .16s ease,background-color .16s ease;
+  }
+  .ag-google-btn:hover{border-color:var(--focus)}
+  .ag-sep{
+    display:flex;align-items:center;gap:10px;color:var(--mut);font-size:12.5px;
+  }
+  .ag-sep::before,.ag-sep::after{content:"";flex:1;height:1px;background:var(--line)}
+  .ag-form{display:flex;flex-direction:column;gap:12px}
+  .ag-field{display:flex;flex-direction:column;gap:6px}
+  .ag-field label{font-size:13px;font-weight:600;color:var(--ink)}
+  .ag-field input{
+    width:100%;min-height:46px;padding:10px 13px;border-radius:12px;
+    border:1px solid var(--line);background:var(--raised);color:var(--ink);
+    font:400 16px/1.35 inherit;outline:none;
+  }
+  .ag-field input:focus{border-color:var(--focus);box-shadow:0 0 0 3px rgba(37,99,235,0.18)}
+  .ag-pw-wrap{position:relative;display:flex;align-items:center}
+  .ag-pw-wrap input{padding-inline-end:76px}
+  .ag-pw-toggle{
+    position:absolute;right:6px;min-height:36px;padding:0 10px;border:0;border-radius:8px;
+    background:transparent;color:var(--mut);font:600 12.5px/1 inherit;cursor:pointer;
+  }
+  .ag-pw-toggle:hover{color:var(--ink)}
+  .ag-submit{
+    width:100%;min-height:48px;border:0;border-radius:12px;
+    background:var(--pri);color:var(--pri-ink);font:650 15px/1.2 inherit;
+    cursor:pointer;margin-top:2px;
+  }
+  .ag-submit:disabled{opacity:0.55;cursor:default}
+  .ag-foot{text-align:center;font-size:13px;color:var(--mut)}
+  .ag-foot a{color:var(--focus);text-decoration:none;font-weight:500;display:inline-flex;align-items:center;min-height:36px}
+  .ag-foot a:hover{text-decoration:underline}
+  :focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main class="ag-login-shell">
+  <section class="ag-login-card" aria-labelledby="agLoginTitle">
+    <div class="ag-login-head">
+      <span class="ag-login-mark" aria-hidden="true">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.6L19.5 10.5l-5.6 1.9L12 18l-1.9-5.6L4.5 10.5l5.6-1.9z"/></svg>
+      </span>
+      <h1 id="agLoginTitle">Asistanına giriş yap</h1>
+      <p>Gitmapp şifren, kullanıcı kimliğin veya Google hesabınla devam et.</p>
+    </div>
+
+    <div class="ag-msg ok" id="agStatusMsg" role="status" ${statusMsg ? "" : "hidden"}>${escHtml(statusMsg)}</div>
+    <div class="ag-msg err" id="agErrorMsg" role="alert" ${errorMsg ? "" : "hidden"}>${escHtml(errorMsg)}</div>
+
+    ${googleEnabled
+      ? `<a class="ag-google-btn" href="${escHtml(googleHref)}">
+          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="#4285F4" d="M22.6 12.3c0-.8-.1-1.5-.2-2.3H12v4.3h5.9a5 5 0 0 1-2.2 3.3v2.7h3.6c2.1-1.9 3.3-4.8 3.3-8z"/>
+            <path fill="#34A853" d="M12 23c3 0 5.5-1 7.3-2.7l-3.6-2.7c-1 .7-2.2 1-3.7 1-2.9 0-5.3-1.9-6.2-4.5H2.1v2.8A11 11 0 0 0 12 23z"/>
+            <path fill="#FBBC05" d="M5.8 14.1a6.6 6.6 0 0 1 0-4.2V7.1H2.1a11 11 0 0 0 0 9.8z"/>
+            <path fill="#EA4335" d="M12 5.4c1.6 0 3.1.6 4.2 1.7l3.2-3.2A11 11 0 0 0 2.1 7.1l3.7 2.8C6.7 7.3 9.1 5.4 12 5.4z"/>
+          </svg>
+          <span>Google ile devam et</span>
+        </a>`
+      : `<button type="button" class="ag-google-btn" id="agGoogleInfoBtn">
+          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="#4285F4" d="M22.6 12.3c0-.8-.1-1.5-.2-2.3H12v4.3h5.9a5 5 0 0 1-2.2 3.3v2.7h3.6c2.1-1.9 3.3-4.8 3.3-8z"/>
+            <path fill="#34A853" d="M12 23c3 0 5.5-1 7.3-2.7l-3.6-2.7c-1 .7-2.2 1-3.7 1-2.9 0-5.3-1.9-6.2-4.5H2.1v2.8A11 11 0 0 0 12 23z"/>
+            <path fill="#FBBC05" d="M5.8 14.1a6.6 6.6 0 0 1 0-4.2V7.1H2.1a11 11 0 0 0 0 9.8z"/>
+            <path fill="#EA4335" d="M12 5.4c1.6 0 3.1.6 4.2 1.7l3.2-3.2A11 11 0 0 0 2.1 7.1l3.7 2.8C6.7 7.3 9.1 5.4 12 5.4z"/>
+          </svg>
+          <span>Google ile devam et</span>
+        </button>`}
+
+    <div class="ag-sep">veya kimlik ve şifre ile</div>
+
+    <form class="ag-form" id="agLoginForm">
+      <div class="ag-field">
+        <label for="agLoginId">E-posta veya kullanıcı kimliği</label>
+        <input id="agLoginId" name="identifier" type="text" inputmode="email" autocomplete="username" spellcheck="false" autocapitalize="none" autocorrect="off" enterkeyhint="next" placeholder="ornek@posta.com veya kullanıcı kimliğin" required autofocus>
+      </div>
+      <div class="ag-field">
+        <label for="agLoginPw">Gitmapp şifren</label>
+        <div class="ag-pw-wrap">
+          <input id="agLoginPw" name="password" type="password" autocomplete="current-password" enterkeyhint="done" placeholder="Gitmapp şifren" required>
+          <button type="button" class="ag-pw-toggle" id="agPwToggle" aria-pressed="false" aria-label="Şifreyi göster">Göster</button>
+        </div>
+      </div>
+      <button type="submit" class="ag-submit" id="agLoginBtn">Asistana giriş yap</button>
+    </form>
+
+    <div class="ag-foot">
+      <a href="${escHtml(cleanSite)}/#ana" target="_blank" rel="noopener noreferrer">Şifreni mi unuttun? Gitmapp'ten sıfırla</a>
+    </div>
+  </section>
+</main>
+<script>
+(function(){
+  "use strict";
+  var B = ${loginBoot};
+  function measureH(){
+    var h = (window.visualViewport && window.visualViewport.height) ? Math.round(window.visualViewport.height) : window.innerHeight;
+    document.documentElement.style.setProperty("--app-h", h + "px");
+  }
+  measureH();
+  window.addEventListener("resize", measureH);
+  if (window.visualViewport) window.visualViewport.addEventListener("resize", measureH);
+
+  var errEl = document.getElementById("agErrorMsg");
+  var stEl = document.getElementById("agStatusMsg");
+  var form = document.getElementById("agLoginForm");
+  var idInp = document.getElementById("agLoginId");
+  var pwInp = document.getElementById("agLoginPw");
+  var btn = document.getElementById("agLoginBtn");
+  var toggle = document.getElementById("agPwToggle");
+  var gInfo = document.getElementById("agGoogleInfoBtn");
+
+  if (toggle) {
+    toggle.addEventListener("click", function(){
+      var next = pwInp.type === "password";
+      pwInp.type = next ? "text" : "password";
+      toggle.setAttribute("aria-pressed", next ? "true" : "false");
+      toggle.setAttribute("aria-label", next ? "Şifreyi gizle" : "Şifreyi göster");
+      toggle.textContent = next ? "Gizle" : "Göster";
+    });
+  }
+  if (gInfo) {
+    gInfo.addEventListener("click", function(){
+      errEl.hidden = true;
+      stEl.textContent = "Google girişi bu sunucuda henüz yapılandırılmadı; yukarıdaki Gitmapp e-posta/kimlik ve şifrenle giriş yapabilirsin.";
+      stEl.hidden = false;
+    });
+  }
+  form.addEventListener("submit", function(e){
+    e.preventDefault();
+    if (btn.disabled) return;
+    errEl.hidden = true;
+    btn.disabled = true;
+    btn.textContent = "Giriş yapılıyor…";
+    var isHttp = window.location.protocol === "http:" || window.location.protocol === "https:";
+    var apiRoot = isHttp ? window.location.origin : (B.apiBase || "").replace(/\\/$/, "");
+    var url = apiRoot + "/api/dot-factory/mobile/" + encodeURIComponent(B.agentId) + "/login";
+    fetch(url, {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ identifier: idInp.value.trim(), password: pwInp.value })
+    }).then(function(r){
+      return r.json().catch(function(){ return {}; }).then(function(j){
+        if (!r.ok || !j.ok) throw new Error(j.error || "Giriş yapılamadı.");
+        var nextUrl = j.appUrl || B.appUrl;
+        if (isHttp && nextUrl) {
+          try { nextUrl = window.location.origin + new URL(nextUrl, window.location.origin).pathname; } catch {}
+        }
+        window.location.replace(nextUrl);
+      });
+    }).catch(function(err){
+      errEl.textContent = err && err.message ? err.message : "Giriş yapılamadı.";
+      errEl.hidden = false;
+      btn.disabled = false;
+      btn.textContent = "Asistana giriş yap";
+    });
+  });
+})();
+</script>
+</body>
+</html>`;
+}
+
 export function renderPersonalAgentMobileAppHtml({
   agent,
   apiBase = "",
@@ -226,6 +499,9 @@ export function renderPersonalAgentMobileAppHtml({
   mobileUi = null,
   initialData = null,
   initialApp = "",
+  ownerInfo = null,
+  siteUrl = "https://gitmapp.com",
+  googleEnabled = false,
 }) {
   const ui = normalizeMobileUi(mobileUi || {}, {
     category: agent?.category,
@@ -266,6 +542,8 @@ export function renderPersonalAgentMobileAppHtml({
       });
 
   const initialAssistantTheme = ASSISTANT_THEMES.some((t) => t.id === agent?.assistant_theme) ? agent.assistant_theme : "aurora";
+  const cleanApi = String(apiBase || "").replace(/\/$/, "");
+  const cleanAppUrl = String(appUrl || "").split("?")[0] || `${cleanApi}/api/dot-factory/agents/${encodeURIComponent(String(agent?.id || ""))}/app`;
   const bootstrap = safeJsonForHtml({
     agentId: String(agent?.id || ""),
     agentName: clipPlainText(agent?.name || "Kişisel Asistan", 56),
@@ -280,7 +558,13 @@ export function renderPersonalAgentMobileAppHtml({
     emblem: ui.emblem || "orb",
     showOrb: ui.showOrb !== false,
     greeting: ui.greeting || `${clipPlainText(agent?.name || "Asistan", 36)} dinliyor. Nasıl yardımcı olayım?`,
-    apiBase: String(apiBase || "").replace(/\/$/, ""),
+    apiBase: cleanApi,
+    cleanAppUrl,
+    siteUrl: String(siteUrl || "https://gitmapp.com").replace(/\/$/, ""),
+    googleEnabled: Boolean(googleEnabled),
+    ownerId: clipPlainText(ownerInfo?.id || "", 80),
+    ownerEmail: clipPlainText(ownerInfo?.email || "", 120),
+    ownerName: clipPlainText(ownerInfo?.name || "", 80),
     scopedToken: String(scopedToken || ""),
     deviceToken: String(deviceToken || ""),
     swUrl: String(swUrl || ""),
@@ -1080,6 +1364,9 @@ ${springboardCss}
         <button type="button" class="ico-btn" id="themeBtn" aria-label="Temayı değiştir" title="Açık / koyu tema">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
         </button>
+        <button type="button" class="ico-btn" id="accountBtn" aria-label="Hesap ve çıkış" title="Hesap ve çıkış">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        </button>
       </div>
     </header>
 
@@ -1518,7 +1805,8 @@ ${springboardCss}
   }
 
   function apiReq(method, path, body, signal){
-    var base = (B.apiBase || window.location.origin).replace(/\\/$/, "");
+    var isHttpPage = typeof window !== "undefined" && (window.location.protocol === "http:" || window.location.protocol === "https:") && window.location.pathname.indexOf("/api/dot-factory/agents/") === 0;
+    var base = (isHttpPage ? window.location.origin : (B.apiBase || window.location.origin)).replace(/\\/$/, "");
     var sep = path.indexOf("?") >= 0 ? "&" : "?";
     var url = base + path + (B.scopedToken ? sep + "t=" + encodeURIComponent(B.scopedToken) : "");
     var hdrs = { "Content-Type": "application/json" };
@@ -2206,6 +2494,115 @@ ${springboardCss}
       }
     });
   }
+  try {
+    var curUrl = new URL(window.location.href);
+    if (curUrl.searchParams.has("t")) {
+      curUrl.searchParams.delete("t");
+      var nextSearch = curUrl.searchParams.toString();
+      window.history.replaceState(null, "", curUrl.pathname + (nextSearch ? "?" + nextSearch : "") + curUrl.hash);
+    }
+  } catch {}
+
+  function doAssistantLogout(allDevices){
+    stopLiveVoice();
+    var sameHost = window.location.protocol.indexOf("http") === 0 && window.location.pathname.indexOf("/api/dot-factory/agents/") === 0;
+    var targetLogin = (sameHost ? (window.location.origin + window.location.pathname) : (B.cleanAppUrl || (window.location.origin + window.location.pathname))) + "?cikis=1";
+    apiReq("POST", "/api/dot-factory/mobile/" + encodeURIComponent(B.agentId) + "/logout", { all: Boolean(allDevices) })
+      .then(function(res){
+        B.scopedToken = "";
+        B.deviceToken = "";
+        var nextLogin = (res && res.loginUrl) ? res.loginUrl : targetLogin;
+        if (sameHost) nextLogin = targetLogin;
+        window.location.replace(nextLogin);
+      })
+      .catch(function(){
+        B.scopedToken = "";
+        B.deviceToken = "";
+        window.location.replace(targetLogin);
+      });
+  }
+
+  var accountBtn = document.getElementById("accountBtn");
+  if (accountBtn) {
+    accountBtn.addEventListener("click", function(){
+      var modal = document.getElementById("osModal");
+      var modalTitle = document.getElementById("osModalTitle");
+      var modalBody = document.getElementById("osModalBody");
+      if (modal && modalTitle && modalBody && typeof modal.showModal === "function") {
+        modalTitle.textContent = "Hesap ve Oturum";
+        modalBody.replaceChildren();
+        var wrap = el("div", "os-form");
+
+        if (B.ownerName || B.ownerEmail) {
+          var who = el("div", "os-field");
+          who.appendChild(el("label", "", "Gitmapp Hesabı"));
+          who.appendChild(el("div", "", [B.ownerName, B.ownerEmail].filter(Boolean).join(" · ")));
+          wrap.appendChild(who);
+        }
+
+        if (B.ownerId) {
+          var uidBox = el("div", "os-field");
+          uidBox.appendChild(el("label", "", "Kullanıcı Kimliği"));
+          var uidRow = el("div", "os-dialog-actions");
+          var uidCode = el("code", "", B.ownerId);
+          uidCode.style.padding = "8px 10px";
+          uidCode.style.borderRadius = "10px";
+          uidCode.style.background = "var(--surf2)";
+          uidCode.style.border = "1px solid var(--line)";
+          uidCode.style.fontSize = "13px";
+          var copyBtn = el("button", "btn-pill", "Kimliği Kopyala");
+          copyBtn.type = "button";
+          copyBtn.addEventListener("click", function(){
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(B.ownerId).then(function(){ showToast("Kullanıcı kimliği kopyalandı"); }).catch(function(){ showToast(B.ownerId); });
+            } else {
+              showToast(B.ownerId);
+            }
+          });
+          uidRow.appendChild(uidCode);
+          uidRow.appendChild(copyBtn);
+          uidBox.appendChild(uidRow);
+          wrap.appendChild(uidBox);
+        }
+
+        var infoNote = el("p", "", "Asistan şifren Gitmapp hesabındaki şifrenle aynıdır. Çıkış yaptığında kullanıcı kimliğin, e-postan ve şifrenle ya da Google ile kolayca tekrar bağlanabilirsin.");
+        infoNote.style.margin = "0";
+        infoNote.style.fontSize = "13px";
+        infoNote.style.lineHeight = "1.45";
+        infoNote.style.color = "var(--mut)";
+        wrap.appendChild(infoNote);
+
+        var acts = el("div", "os-dialog-actions");
+        var outBtn = el("button", "btn-pill pri", "Çıkış Yap");
+        outBtn.type = "button";
+        outBtn.addEventListener("click", function(){
+          outBtn.disabled = true;
+          outBtn.textContent = "Çıkış yapılıyor…";
+          if (modal.open) modal.close("");
+          doAssistantLogout(false);
+        });
+        var outAllBtn = el("button", "btn-pill os-danger-btn", "Tüm Cihazlardan Çık");
+        outAllBtn.type = "button";
+        outAllBtn.addEventListener("click", function(){
+          outAllBtn.disabled = true;
+          if (modal.open) modal.close("");
+          doAssistantLogout(true);
+        });
+        acts.appendChild(outBtn);
+        acts.appendChild(outAllBtn);
+        wrap.appendChild(acts);
+        modalBody.appendChild(wrap);
+        if (!modal.open) modal.showModal();
+        return;
+      }
+      openSheet("Hesap ve Oturum", B.ownerEmail || B.agentName || "Gitmapp", "Asistan şifren Gitmapp şifrenle aynıdır. Kimlik: " + (B.ownerId || "-"), [
+        { label: "Çıkış Yap", tone: "pri", onClick: function(){ closeSheet(); doAssistantLogout(false); } },
+        { label: "Tüm Cihazlardan Çık", onClick: function(){ closeSheet(); doAssistantLogout(true); } },
+        { label: "Kapat", onClick: closeSheet }
+      ]);
+    });
+  }
+
   switchView(0, true);
   renderAll();
   if (!B.home) refreshHome();
@@ -2247,11 +2644,14 @@ export function registerPersonalAgentMobileApp({
   decideApprovalForAgent = null,
   replyAudio = null,
   mp3Ready = () => true,
+  checkPw = null,
+  googleOAuthConfigured = () => false,
   openaiKeys = () => [], realtimeModel = () => undefined, fetchImpl = fetch,
 }) {
   const q = (sql) => db.prepare(sql);
   const voiceQuota = createDotVoiceQuota({ db, need });
   const ttsWindows = new Map();
+  const loginAttempts = new Map();
   const voiceProvider = value => {
     const provider = value ?? "gitmapp";
     need(["gitmapp", "openai"].includes(provider), 400, "Sesli görüşme yalnız OpenAI hesabıyla açılır.");
@@ -2320,6 +2720,13 @@ export function registerPersonalAgentMobileApp({
     );
     CREATE INDEX IF NOT EXISTS idx_dot_agent_media_agent ON dot_agent_media(agent_id, archived, created);
   `);
+
+  try {
+    const dtokCols = db.prepare("PRAGMA table_info(dot_agent_device_tokens)").all();
+    if (!dtokCols.some((c) => c.name === "user_session_version")) {
+      db.exec("ALTER TABLE dot_agent_device_tokens ADD COLUMN user_session_version INTEGER");
+    }
+  } catch {}
 
   const hasTableName = (name) => !!q("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(name);
   const ensureModuleColumns = () => {
@@ -2401,6 +2808,88 @@ export function registerPersonalAgentMobileApp({
     }
   } catch {}
 
+  let cachedOwnerCols = null;
+  function loadOwnerRow(ownerId) {
+    try {
+      if (!cachedOwnerCols) {
+        const cols = new Set(db.prepare("PRAGMA table_info(users)").all().map((c) => c.name));
+        const wanted = ["id", "email", "name", "pass", "session_version", "google_sub"].filter((c) => cols.has(c));
+        cachedOwnerCols = wanted.length ? wanted.join(",") : "id";
+      }
+      const row = q(`SELECT ${cachedOwnerCols} FROM users WHERE id=?`).get(ownerId);
+      return row || { id: ownerId, email: "", name: "" };
+    } catch {
+      return { id: ownerId, email: "", name: "" };
+    }
+  }
+
+  const verifyPassword = (pw, h) => {
+    if (typeof checkPw === "function") return Boolean(checkPw(pw, h));
+    if (!h || typeof h !== "string" || !h.includes(":")) return false;
+    const [salt, hex] = h.split(":");
+    if (!salt || !hex) return false;
+    try {
+      const a = scryptSync(String(pw || ""), salt, 64);
+      const b = Buffer.from(hex, "hex");
+      return a.length === b.length && timingSafeEqual(a, b);
+    } catch {
+      return false;
+    }
+  };
+
+  const agentCookieName = (agentId) => "gm_as_" + String(agentId || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 32);
+
+  function parseCookies(req) {
+    const raw = String(req?.headers?.cookie || "");
+    const out = Object.create(null);
+    if (!raw) return out;
+    for (const part of raw.split(";")) {
+      const idx = part.indexOf("=");
+      if (idx <= 0) continue;
+      const k = part.slice(0, idx).trim();
+      const v = part.slice(idx + 1).trim();
+      if (!k) continue;
+      try { out[k] = decodeURIComponent(v); } catch { out[k] = v; }
+    }
+    return out;
+  }
+
+  const isSecureRequest = (req) =>
+    String(apiBase || "").startsWith("https://") ||
+    String(req?.headers?.["x-forwarded-proto"] || "").toLowerCase().includes("https");
+
+  function buildAgentCookieHeader(agentId, value, { req = null, clear = false } = {}) {
+    const name = agentCookieName(agentId);
+    const val = clear ? "" : encodeURIComponent(String(value || ""));
+    const maxAge = clear ? 0 : 2592000;
+    return `${name}=${val}; Path=/api/dot-factory; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${isSecureRequest(req) ? "; Secure" : ""}`;
+  }
+
+  const clientIpOf = (req) =>
+    String(req?.headers?.["x-real-ip"] || req?.headers?.["x-forwarded-for"] || req?.socket?.remoteAddress || "local")
+      .split(",")[0]
+      .trim() || "local";
+
+  function checkLoginRateLimit(agentId, req) {
+    const key = `${clientIpOf(req)}:${agentId}`;
+    const nowMs = Date.now();
+    const cur = loginAttempts.get(key);
+    if (cur && nowMs - cur.at < 15 * 60 * 1000 && cur.count >= 10) {
+      need(false, 429, "Çok fazla başarısız giriş denemesi. Lütfen 15 dakika sonra tekrar dene.");
+    }
+    return {
+      fail() {
+        const latest = loginAttempts.get(key);
+        const next = latest && nowMs - latest.at < 15 * 60 * 1000 ? { at: latest.at, count: latest.count + 1 } : { at: nowMs, count: 1 };
+        loginAttempts.set(key, next);
+        if (loginAttempts.size > 1024) loginAttempts.delete(loginAttempts.keys().next().value);
+      },
+      clear() {
+        loginAttempts.delete(key);
+      },
+    };
+  }
+
   const signAppToken = (agent) => {
     const ver = Number(agent?.mobile_token_ver) || 1;
     return createHmac("sha256", tokenSecret)
@@ -2423,39 +2912,59 @@ export function registerPersonalAgentMobileApp({
 
   const hashToken = (tok) => createHash("sha256").update(String(tok || "")).digest("hex");
 
-  function issueDeviceToken(agent, label = "Android APK") {
+  function issueDeviceToken(agent, label = "Android APK", userSessionVersion = null) {
     const rawTok = "gma_" + rid(24).replace(/[^a-zA-Z0-9]/g, "") + hashToken(agent.id + Date.now() + rid(8)).slice(0, 16);
     const id = "DT" + rid(8).toUpperCase();
-    q("INSERT INTO dot_agent_device_tokens(id, agent_id, owner_id, token_hash, label) VALUES(?,?,?,?,?)")
-      .run(id, agent.id, agent.owner_id, hashToken(rawTok), clip(label, 60));
+    const ver = userSessionVersion != null && Number.isFinite(Number(userSessionVersion)) ? Number(userSessionVersion) : null;
+    q("INSERT INTO dot_agent_device_tokens(id, agent_id, owner_id, token_hash, label, user_session_version) VALUES(?,?,?,?,?,?)")
+      .run(id, agent.id, agent.owner_id, hashToken(rawTok), clip(label, 60), ver);
     return rawTok;
   }
 
-  function extractReqToken(req, url) {
+  function issueSessionCookieForAgent(agent, { req = null, label = "Web Oturumu" } = {}) {
+    const ownerRow = loadOwnerRow(agent.owner_id);
+    const ver = ownerRow && ownerRow.session_version !== undefined ? (Number(ownerRow.session_version) || 0) : null;
+    const rawTok = issueDeviceToken(agent, label, ver);
+    const cookieHeader = buildAgentCookieHeader(agent.id, rawTok, { req, clear: false });
+    return { rawTok, cookieHeader };
+  }
+
+  function extractReqToken(req, url, agentId = "") {
     const authHdr = String(req?.headers?.authorization || "");
     const bearer = authHdr.startsWith("Bearer ") ? authHdr.slice(7).trim() : "";
     const devHdr = String(req?.headers?.["x-agent-device-token"] || "").trim();
     const qTok = String(url?.searchParams?.get("t") || "").trim();
-    return { bearer, devHdr, qTok };
+    const cookies = parseCookies(req);
+    const cookieTok = agentId ? String(cookies[agentCookieName(agentId)] || "").trim() : "";
+    return { bearer, devHdr, qTok, cookieTok };
   }
 
   function resolveAuthorizedAgent(agentId, { req, user, url }) {
     const a = q("SELECT * FROM dot_agents WHERE id=?").get(String(agentId || ""));
     need(a, 404, "Kişisel ajan bulunamadı.");
+    const ownerRow = loadOwnerRow(a.owner_id);
     if (user && user.id === a.owner_id) {
-      return { agent: a, ownerUser: user, scopedToken: signAppToken(a) };
+      return { agent: a, ownerUser: { ...ownerRow, ...user }, scopedToken: signAppToken(a), authMethod: "user" };
     }
-    const { bearer, devHdr, qTok } = extractReqToken(req, url);
+    const { bearer, devHdr, qTok, cookieTok } = extractReqToken(req, url, a.id);
     if (verifyAppToken(a, qTok) || verifyAppToken(a, devHdr) || verifyAppToken(a, bearer)) {
-      const ownerRow = q("SELECT id, email, name FROM users WHERE id=?").get(a.owner_id) || { id: a.owner_id, email: "" };
-      return { agent: a, ownerUser: ownerRow, scopedToken: qTok || devHdr || bearer };
+      return { agent: a, ownerUser: ownerRow, scopedToken: qTok || devHdr || bearer, authMethod: "app_token" };
     }
-    for (const candidate of [devHdr, bearer].filter((x) => x.startsWith("gma_"))) {
+    const ownerVer = ownerRow && ownerRow.session_version !== undefined ? (Number(ownerRow.session_version) || 0) : null;
+    for (const candidate of [devHdr, bearer, cookieTok].filter((x) => x && x.startsWith("gma_"))) {
       const tokRow = q("SELECT * FROM dot_agent_device_tokens WHERE agent_id=? AND token_hash=? AND revoked=0").get(a.id, hashToken(candidate));
       if (tokRow) {
+        if (tokRow.user_session_version != null && ownerVer != null && Number(tokRow.user_session_version) !== ownerVer) {
+          continue;
+        }
         try { q("UPDATE dot_agent_device_tokens SET last_used=datetime('now') WHERE id=?").run(tokRow.id); } catch {}
-        const ownerRow = q("SELECT id, email, name FROM users WHERE id=?").get(a.owner_id) || { id: a.owner_id, email: "" };
-        return { agent: a, ownerUser: ownerRow, scopedToken: signAppToken(a) };
+        return {
+          agent: a,
+          ownerUser: ownerRow,
+          scopedToken: signAppToken(a),
+          deviceTokenId: tokRow.id,
+          authMethod: candidate === cookieTok ? "cookie" : "device_token",
+        };
       }
     }
     need(false, 403, "Bu kişisel ajana erişim yetkiniz yok veya cihaz oturumu iptal edilmiş.");
@@ -2864,13 +3373,73 @@ export function registerPersonalAgentMobileApp({
   // ==================== Standalone Mobile App, Icons, SW & Packages ====================
 
   route("GET", "/api/dot-factory/agents/:id/app", async ({ req, res, user, params, url, cors }) => {
-    const { agent: a, scopedToken } = resolveAuthorizedAgent(params.id, { req, user, url });
-    const urls = buildPackageUrls(a);
-    const mobileUi = normalizeMobileUi(jparse(a.mobile_ui_json, {}), { category: a.category, name: a.name, goal: a.persona });
-    const initialData = await buildHomePayload(a);
+    const a = q("SELECT * FROM dot_agents WHERE id=?").get(String(params.id || ""));
+    need(a, 404, "Kişisel ajan bulunamadı.");
+    if (user && user.id !== a.owner_id) {
+      need(false, 403, "Bu kişisel ajana erişim yetkiniz yok veya cihaz oturumu iptal edilmiş.");
+    }
+    let resolved = null;
+    try {
+      resolved = resolveAuthorizedAgent(params.id, { req, user, url });
+    } catch (err) {
+      const { bearer, devHdr, qTok } = extractReqToken(req, url, a.id);
+      if (!res || bearer || devHdr) throw err;
+      const errCode = String(url?.searchParams?.get("err") || "");
+      const loggedOut = url?.searchParams?.get("cikis") === "1";
+      const errorMsg = errCode === "yetkisiz"
+        ? "Bu Google hesabı bu asistanın sahibi değil. Asistanı oluşturduğun Gitmapp hesabıyla giriş yap."
+        : errCode === "google_kapali"
+          ? "Google girişi bu sunucuda henüz yapılandırılmadı. Gitmapp e-postan/kullanıcı kimliğin ve şifrenle giriş yapabilirsin."
+          : errCode === "auth_hata"
+            ? "Google girişi tamamlanamadı, lütfen tekrar dene."
+            : qTok
+              ? "Oturumun sona erdi veya bağlantı geçersiz. Tekrar giriş yap."
+              : "";
+      const statusMsg = loggedOut ? "Çıkış yapıldı. Devam etmek için tekrar giriş yap." : "";
+      const loginHtml = renderPersonalAgentLoginHtml({
+        agentId: a.id,
+        apiBase: String(apiBase || siteUrl || "").replace(/\/$/, ""),
+        siteUrl,
+        googleEnabled: Boolean(googleOAuthConfigured?.()),
+        statusMsg,
+        errorMsg,
+      });
+      res.writeHead(qTok ? 401 : 200, {
+        ...(cors || {}),
+        "Content-Type": "text/html; charset=utf-8",
+        "Cache-Control": "no-store",
+        "Referrer-Policy": "no-referrer",
+        "X-Content-Type-Options": "nosniff",
+      });
+      res.end(loginHtml);
+      return null;
+    }
+
+    const { agent: authorizedAgent, ownerUser, scopedToken, authMethod } = resolved;
+    const urls = buildPackageUrls(authorizedAgent);
+    const mobileUi = normalizeMobileUi(jparse(authorizedAgent.mobile_ui_json, {}), {
+      category: authorizedAgent.category,
+      name: authorizedAgent.name,
+      goal: authorizedAgent.persona,
+    });
+    const initialData = await buildHomePayload(authorizedAgent);
     const initialApp = clip(url?.searchParams?.get("app") || "", 64);
+    const headers = {
+      ...(cors || {}),
+      "Content-Type": "text/html; charset=utf-8",
+      "Cache-Control": "no-store",
+      "Referrer-Policy": "no-referrer",
+      "X-Content-Type-Options": "nosniff",
+    };
+    if (res && authMethod !== "cookie") {
+      const { cookieHeader } = issueSessionCookieForAgent(authorizedAgent, {
+        req,
+        label: authMethod === "app_token" ? "QR / Web Oturumu" : "Gitmapp Web",
+      });
+      headers["Set-Cookie"] = cookieHeader;
+    }
     const html = renderPersonalAgentMobileAppHtml({
-      agent: a,
+      agent: authorizedAgent,
       apiBase: String(apiBase || siteUrl || "").replace(/\/$/, ""),
       appUrl: urls.standaloneAppUrl,
       manifestUrl: urls.manifestUrl,
@@ -2881,14 +3450,15 @@ export function registerPersonalAgentMobileApp({
       mobileUi,
       initialData,
       initialApp,
+      ownerInfo: {
+        id: ownerUser?.id || authorizedAgent.owner_id,
+        email: ownerUser?.email || "",
+        name: ownerUser?.name || "",
+      },
+      siteUrl,
+      googleEnabled: Boolean(googleOAuthConfigured?.()),
     });
-    res.writeHead(200, {
-      ...(cors || {}),
-      "Content-Type": "text/html; charset=utf-8",
-      "Cache-Control": "no-store",
-      "Referrer-Policy": "no-referrer",
-      "X-Content-Type-Options": "nosniff",
-    });
+    res.writeHead(200, headers);
     res.end(html);
     return null;
   });
@@ -3083,6 +3653,79 @@ export function registerPersonalAgentMobileApp({
   });
 
   // ==================== Scoped Mobile Runtime API ====================
+
+  route("POST", "/api/dot-factory/mobile/:id/login", ({ req, res, params, body, cors }) => {
+    const a = q("SELECT * FROM dot_agents WHERE id=?").get(String(params.id || ""));
+    need(a, 404, "Kişisel ajan bulunamadı.");
+    const limiter = checkLoginRateLimit(a.id, req);
+    const ident = String(body?.identifier || body?.email || "").trim();
+    const pw = String(body?.password || "");
+    need(ident && pw, 400, "E-posta/kullanıcı kimliği ve şifre gerekli.");
+
+    const owner = loadOwnerRow(a.owner_id);
+    const idOk = Boolean(
+      owner &&
+      ((owner.email && owner.email.toLowerCase() === ident.toLowerCase()) || (owner.id && owner.id === ident))
+    );
+    const pwOk = Boolean(idOk && owner.pass && verifyPassword(pw, owner.pass));
+    if (!pwOk) {
+      limiter.fail();
+      need(false, 401, "E-posta/kullanıcı kimliği veya şifre hatalı. Google ile kayıt olduysan aşağıdaki Google girişini kullanabilirsin.");
+    }
+    limiter.clear();
+
+    const { cookieHeader } = issueSessionCookieForAgent(a, { req, label: "Şifre ile Web Girişi" });
+    const cleanApi = String(apiBase || siteUrl || "").replace(/\/$/, "");
+    const cleanAppUrl = `${cleanApi}/api/dot-factory/agents/${encodeURIComponent(a.id)}/app`;
+    const payload = { ok: true, agentId: a.id, appUrl: cleanAppUrl };
+    if (res) {
+      res.writeHead(200, {
+        ...(cors || {}),
+        "Content-Type": "application/json; charset=utf-8",
+        "X-Content-Type-Options": "nosniff",
+        "Cache-Control": "no-store",
+        "Set-Cookie": cookieHeader,
+      });
+      res.end(JSON.stringify(payload));
+      return null;
+    }
+    return { ...payload, setCookie: cookieHeader };
+  });
+
+  route("POST", "/api/dot-factory/mobile/:id/logout", ({ req, res, user, params, url, body, cors }) => {
+    const a = q("SELECT * FROM dot_agents WHERE id=?").get(String(params.id || ""));
+    need(a, 404, "Kişisel ajan bulunamadı.");
+    const clearCookie = buildAgentCookieHeader(a.id, "", { req, clear: true });
+    const { bearer, devHdr, cookieTok } = extractReqToken(req, url, a.id);
+
+    for (const tok of [cookieTok, devHdr, bearer].filter((x) => x && x.startsWith("gma_"))) {
+      try {
+        q("UPDATE dot_agent_device_tokens SET revoked=1 WHERE agent_id=? AND token_hash=?").run(a.id, hashToken(tok));
+      } catch {}
+    }
+
+    if (body?.all === true) {
+      resolveAuthorizedAgent(a.id, { req, user, url });
+      q("UPDATE dot_agent_device_tokens SET revoked=1 WHERE agent_id=?").run(a.id);
+      q("UPDATE dot_agents SET mobile_token_ver=COALESCE(mobile_token_ver,1)+1 WHERE id=?").run(a.id);
+    }
+
+    const cleanApi = String(apiBase || siteUrl || "").replace(/\/$/, "");
+    const loginUrl = `${cleanApi}/api/dot-factory/agents/${encodeURIComponent(a.id)}/app?cikis=1`;
+    const payload = { ok: true, loginUrl };
+    if (res) {
+      res.writeHead(200, {
+        ...(cors || {}),
+        "Content-Type": "application/json; charset=utf-8",
+        "X-Content-Type-Options": "nosniff",
+        "Cache-Control": "no-store",
+        "Set-Cookie": clearCookie,
+      });
+      res.end(JSON.stringify(payload));
+      return null;
+    }
+    return { ...payload, setCookie: clearCookie };
+  });
 
   route("GET", "/api/dot-factory/mobile/:id/home", async ({ req, user, params, url }) => {
     const { agent: a } = resolveAuthorizedAgent(params.id, { req, user, url });
@@ -3778,5 +4421,7 @@ export function registerPersonalAgentMobileApp({
     signAppToken,
     buildPackageUrls,
     buildHomePayload,
+    issueSessionCookieForAgent,
+    agentCookieName,
   };
 }

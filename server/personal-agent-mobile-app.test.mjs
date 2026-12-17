@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { randomBytes, randomUUID } from "node:crypto";
+import { randomBytes, randomUUID, scryptSync, timingSafeEqual } from "node:crypto";
 import vm from "node:vm";
 import { DatabaseSync } from "node:sqlite";
 
@@ -722,4 +722,286 @@ test("personal-agent-mobile-app Faz 2: Medya galerisi, görsel üretim/arşivlem
 
   db.close();
 });
+
+test("bağımsız asistan Gitmapp şifresi, kullanıcı kimliği, cookie oturumu, çıkış ve session_version iptalini doğrular", async () => {
+  const db = new DatabaseSync(":memory:");
+  db.exec(`
+    CREATE TABLE users(
+      id TEXT PRIMARY KEY,
+      email TEXT,
+      name TEXT,
+      pass TEXT,
+      google_sub TEXT,
+      session_version INTEGER DEFAULT 1
+    );
+    CREATE TABLE dot_agents(
+      id TEXT PRIMARY KEY,
+      owner_id TEXT NOT NULL,
+      name TEXT NOT NULL,
+      role_title TEXT DEFAULT '',
+      persona TEXT DEFAULT '',
+      category TEXT DEFAULT 'ozel',
+      connectors_json TEXT DEFAULT '{}',
+      mobile_ui_json TEXT DEFAULT '{}',
+      hub_enabled INTEGER DEFAULT 0,
+      hub_interval TEXT DEFAULT 'gunluk',
+      hub_time TEXT DEFAULT '09:00',
+      hub_tz TEXT DEFAULT 'Europe/Istanbul',
+      mobile_token_ver INTEGER DEFAULT 1,
+      active INTEGER DEFAULT 1,
+      updated TEXT
+    );
+    CREATE TABLE dot_modules(
+      id TEXT PRIMARY KEY,
+      owner_id TEXT,
+      agent_id TEXT,
+      slug TEXT,
+      title TEXT,
+      kind TEXT,
+      description TEXT,
+      schema_json TEXT,
+      kpis_json TEXT,
+      version INTEGER DEFAULT 1,
+      created TEXT,
+      updated TEXT
+    );
+    CREATE TABLE dot_records(
+      id TEXT PRIMARY KEY,
+      owner_id TEXT,
+      module_id TEXT,
+      agent_id TEXT,
+      title TEXT,
+      status TEXT,
+      amount_kurus INTEGER DEFAULT 0,
+      data_json TEXT,
+      source TEXT,
+      archived INTEGER DEFAULT 0,
+      created TEXT,
+      updated TEXT
+    );
+    CREATE TABLE dot_factory_turns(
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      owner_id TEXT,
+      agent_id TEXT,
+      role TEXT,
+      channel TEXT,
+      text TEXT,
+      surface_json TEXT,
+      a2ui_json TEXT,
+      created TEXT DEFAULT (datetime('now'))
+    );
+    CREATE TABLE dot_factory_approvals(
+      id TEXT PRIMARY KEY,
+      owner_id TEXT,
+      agent_id TEXT,
+      kind TEXT,
+      summary TEXT,
+      payload_json TEXT,
+      status TEXT,
+      decided_at TEXT,
+      created TEXT
+    );
+  `);
+
+  const hashPw = (pw) => {
+    const s = randomBytes(16).toString("hex");
+    return `${s}:${scryptSync(pw, s, 64).toString("hex")}`;
+  };
+  const checkPw = (pw, h) => {
+    const [s, d] = String(h || "").split(":");
+    return Boolean(s && d && timingSafeEqual(scryptSync(pw, s, 64), Buffer.from(d, "hex")));
+  };
+  const makeTestRes = () => {
+    const state = { status: 200, headers: {}, body: Buffer.alloc(0) };
+    return {
+      state,
+      writeHead(code, headers = {}) {
+        state.status = code;
+        state.headers = { ...headers };
+      },
+      end(chunk = "") {
+        state.body = Buffer.isBuffer(chunk) ? chunk : Buffer.from(String(chunk || ""), "utf8");
+      },
+    };
+  };
+
+  db.prepare("INSERT INTO users(id, email, name, pass, session_version) VALUES(?,?,?,?,?)")
+    .run("U_OWN", "sahip@gitmapp.test", "Ayşe Sahip", hashPw("GizliSifre!99"), 1);
+  db.prepare("INSERT INTO users(id, email, name, pass, session_version) VALUES(?,?,?,?,?)")
+    .run("U_OTHER", "baska@gitmapp.test", "Diğer Kişi", hashPw("BaskaSifre!88"), 1);
+  db.prepare("INSERT INTO dot_agents(id, owner_id, name, role_title, persona, category) VALUES(?,?,?,?,?,?)")
+    .run("DA_AUTH1", "U_OWN", "ÖzelGizliAsistanAdi", "Gizli Unvan", "Gizli Persona", "ozel");
+  db.prepare("INSERT INTO dot_modules(id, owner_id, agent_id, slug, title, kind, schema_json, kpis_json) VALUES(?,?,?,?,?,?,?,?)")
+    .run("DM_A1", "U_OWN", "DA_AUTH1", "gizli-modul", "GizliModülBaşlığı", "task", "[]", "[]");
+
+  const routes = new Map();
+  const appApi = registerPersonalAgentMobileApp({
+    db,
+    route: (m, p, fn) => routes.set(`${m} ${p}`, fn),
+    need: (cond, code, msg) => { if (!cond) throw Object.assign(new Error(msg), { code, status: code }); },
+    rid: (n = 8) => randomBytes(n).toString("hex").slice(0, n),
+    secret: "test-auth-secret-32chars-minimum!",
+    siteUrl: "https://gitmapp.com",
+    apiBase: "https://api.gitmapp.com",
+    checkPw,
+    googleOAuthConfigured: () => true,
+  });
+
+  const urls = appApi.buildPackageUrls({ id: "DA_AUTH1", owner_id: "U_OWN", name: "ÖzelGizliAsistanAdi", mobile_token_ver: 1 });
+  const appRoute = routes.get("GET /api/dot-factory/agents/:id/app");
+  const loginRoute = routes.get("POST /api/dot-factory/mobile/:id/login");
+  const logoutRoute = routes.get("POST /api/dot-factory/mobile/:id/logout");
+  const homeRoute = routes.get("GET /api/dot-factory/mobile/:id/home");
+
+  // 1) Giriş yapmamış ziyaretçide login ekranı döner ve gizli ajan verisi sızmaz
+  const anonRes = makeTestRes();
+  await appRoute({
+    req: { headers: {} },
+    res: anonRes,
+    user: null,
+    params: { id: "DA_AUTH1" },
+    url: new URL("https://api.gitmapp.com/api/dot-factory/agents/DA_AUTH1/app"),
+  });
+  assert.equal(anonRes.state.status, 200);
+  const anonHtml = anonRes.state.body.toString("utf8");
+  assert.ok(anonHtml.includes("Asistan Girişi"));
+  assert.ok(anonHtml.includes("E-posta veya kullanıcı kimliği"));
+  assert.ok(anonHtml.includes("Google ile devam et"));
+  assert.doesNotMatch(anonHtml, /ÖzelGizliAsistanAdi|GizliModülBaşlığı|Gizli Persona/);
+
+  // 2) Başka kullanıcı oturumuyla 403
+  await assert.rejects(() => appRoute({
+    req: { headers: {} },
+    res: makeTestRes(),
+    user: { id: "U_OTHER" },
+    params: { id: "DA_AUTH1" },
+    url: new URL("https://api.gitmapp.com/api/dot-factory/agents/DA_AUTH1/app"),
+  }), (err) => err.code === 403);
+
+  // 3) QR/Paylaşım bağlantısındaki ?t= ile açılışta HttpOnly cookie yazılır, history.replaceState ve #accountBtn gömülür
+  const qrRes = makeTestRes();
+  await appRoute({
+    req: { headers: { "x-forwarded-proto": "https" } },
+    res: qrRes,
+    user: null,
+    params: { id: "DA_AUTH1" },
+    url: new URL(urls.standaloneAppUrl),
+  });
+  assert.equal(qrRes.state.status, 200);
+  const setCookie = qrRes.state.headers["Set-Cookie"] || "";
+  assert.ok(setCookie.startsWith("gm_as_DA_AUTH1="));
+  assert.ok(setCookie.includes("HttpOnly"));
+  assert.ok(setCookie.includes("SameSite=Lax"));
+  assert.ok(setCookie.includes("Path=/api/dot-factory"));
+  const appHtml = qrRes.state.body.toString("utf8");
+  assert.ok(appHtml.includes("history.replaceState"));
+  assert.ok(appHtml.includes('id="accountBtn"'));
+  assert.ok(appHtml.includes("U_OWN"));
+  for (const [i, match] of [...appHtml.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].entries()) {
+    new vm.Script(match[1], { filename: "auth-app-inline-" + i });
+  }
+
+  const cookiePair = setCookie.split(";")[0];
+
+  // 4) Cookie ile ?t= olmadan /app ve /home çalışır
+  const cookieAppRes = makeTestRes();
+  await appRoute({
+    req: { headers: { cookie: cookiePair } },
+    res: cookieAppRes,
+    user: null,
+    params: { id: "DA_AUTH1" },
+    url: new URL("https://api.gitmapp.com/api/dot-factory/agents/DA_AUTH1/app"),
+  });
+  assert.equal(cookieAppRes.state.status, 200);
+  assert.ok(cookieAppRes.state.body.toString("utf8").includes("ÖzelGizliAsistanAdi"));
+
+  const homeWithCookie = await homeRoute({
+    req: { headers: { cookie: cookiePair } },
+    user: null,
+    params: { id: "DA_AUTH1" },
+    url: new URL("https://api.gitmapp.com/api/dot-factory/mobile/DA_AUTH1/home"),
+  });
+  assert.equal(homeWithCookie.agent.id, "DA_AUTH1");
+
+  // 5) Çıkış yapılınca cookie temizlenir ve cihaz token'ı iptal olur
+  const outRes = makeTestRes();
+  await logoutRoute({
+    req: { headers: { cookie: cookiePair } },
+    res: outRes,
+    user: null,
+    params: { id: "DA_AUTH1" },
+    url: new URL("https://api.gitmapp.com/api/dot-factory/mobile/DA_AUTH1/logout"),
+    body: { all: false },
+  });
+  assert.equal(outRes.state.status, 200);
+  assert.ok((outRes.state.headers["Set-Cookie"] || "").includes("Max-Age=0"));
+
+  const afterOutRes = makeTestRes();
+  await appRoute({
+    req: { headers: { cookie: cookiePair } },
+    res: afterOutRes,
+    user: null,
+    params: { id: "DA_AUTH1" },
+    url: new URL("https://api.gitmapp.com/api/dot-factory/agents/DA_AUTH1/app"),
+  });
+  assert.ok(afterOutRes.state.body.toString("utf8").includes("Asistan Girişi"));
+
+  // 6) Kullanıcı kimliği + Gitmapp şifresi VE e-posta + şifre ile yeniden bağlanma
+  const idLoginRes = makeTestRes();
+  await loginRoute({
+    req: { headers: {}, socket: { remoteAddress: "10.0.0.5" } },
+    res: idLoginRes,
+    params: { id: "DA_AUTH1" },
+    body: { identifier: "U_OWN", password: "GizliSifre!99" },
+  });
+  assert.equal(idLoginRes.state.status, 200);
+  const newCookiePair = (idLoginRes.state.headers["Set-Cookie"] || "").split(";")[0];
+  assert.ok(newCookiePair.startsWith("gm_as_DA_AUTH1="));
+
+  const homeAfterRelogin = await homeRoute({
+    req: { headers: { cookie: newCookiePair } },
+    user: null,
+    params: { id: "DA_AUTH1" },
+    url: new URL("https://api.gitmapp.com/api/dot-factory/mobile/DA_AUTH1/home"),
+  });
+  assert.equal(homeAfterRelogin.agent.name, "ÖzelGizliAsistanAdi");
+
+  const emailLoginRes = makeTestRes();
+  await loginRoute({
+    req: { headers: {}, socket: { remoteAddress: "10.0.0.6" } },
+    res: emailLoginRes,
+    params: { id: "DA_AUTH1" },
+    body: { identifier: "SAHIP@GITMAPP.TEST", password: "GizliSifre!99" },
+  });
+  assert.equal(emailLoginRes.state.status, 200);
+  const sessionVerCookie = (emailLoginRes.state.headers["Set-Cookie"] || "").split(";")[0];
+
+  // 7) session_version artınca mevcut asistan cookie oturumu geçersizleşir
+  db.prepare("UPDATE users SET session_version=session_version+1 WHERE id='U_OWN'").run();
+  await assert.rejects(() => homeRoute({
+    req: { headers: { cookie: sessionVerCookie } },
+    user: null,
+    params: { id: "DA_AUTH1" },
+    url: new URL("https://api.gitmapp.com/api/dot-factory/mobile/DA_AUTH1/home"),
+  }), (err) => err.code === 403);
+
+  // 8) Hatalı şifre 401 verir ve 10 denemeden sonra 429 hız limiti uygular
+  for (let i = 0; i < 10; i++) {
+    assert.throws(() => loginRoute({
+      req: { headers: {}, socket: { remoteAddress: "10.0.0.77" } },
+      res: makeTestRes(),
+      params: { id: "DA_AUTH1" },
+      body: { identifier: "U_OWN", password: "YanlisSifre!" },
+    }), (err) => err.code === 401);
+  }
+  assert.throws(() => loginRoute({
+    req: { headers: {}, socket: { remoteAddress: "10.0.0.77" } },
+    res: makeTestRes(),
+    params: { id: "DA_AUTH1" },
+    body: { identifier: "U_OWN", password: "GizliSifre!99" },
+  }), (err) => err.code === 429);
+
+  db.close();
+});
+
 

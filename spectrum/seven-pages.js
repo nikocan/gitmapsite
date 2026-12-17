@@ -94,9 +94,7 @@ function HomePage(props){
   <section class="home-reference-hero" data-still=${String(still)} data-spectrum-owned aria-labelledby="home-reference-title">
    <div class="gm-home-light" aria-hidden="true"><i></i></div>
    <div class="home-reference-intro">
-    <div class="ag-welcome-eyebrow"><${Icon} n="shield" s=${13}/><span>Oti · Onaylı çalışma alanı</span></div>
     <h1 id="home-reference-title">${auth.user?html`Bugün ne <em>geliştirelim?</em>`:html`Bir fikirle <em>başla.</em>`}</h1>
-    <p class="ag-welcome-sub">${auth.user?"Oti ve ajanların hazır. Onaylı adımlarla tasarla, doğrula ve güvenle yayınla.":"Siteni veya uygulamanı anlat. Tasarla, test et ve her adımı görerek yayınla."}</p>
    </div>
    <div class="gm-composer-shell">
     <form class=${"home-reference-composer"+(homeFlowDrop?" gm-flow-drop-active":"")} onSubmit=${launch} onDragOver=${e=>{if([...(e.dataTransfer?.types||[])].includes(FLOW_MIME)){e.preventDefault();e.dataTransfer.dropEffect="copy";setHomeFlowDrop(true)}}} onDragLeave=${e=>{if(!e.currentTarget.contains(e.relatedTarget))setHomeFlowDrop(false)}} onDrop=${e=>{const fc=parseFlowTransfer(e.dataTransfer);if(fc){e.preventDefault();setHomeFlowDrop(false);addHomeFlowRef(fc,"drop")}}}>
@@ -123,7 +121,12 @@ function HomePage(props){
      </div>
     </form>
    </div>
-   <${HomeQuickDock} go=${go}/>
+   <${HomeQuickDock} go=${go} onCreateAssistant=${props.onCreateAssistant}/>
+   ${anchor&&html`<${ModelPicker} models=${models} auth=${auth} sel=${choice} setSel=${next=>modelPreference.set(next)} anchor=${anchor} close=${()=>setAnchor(null)} go=${go}/>`}
+  </section>
+  ${typeof HomeAssistantStarterBar!=="undefined"&&html`<${HomeAssistantStarterBar} auth=${auth} onCreate=${props.onCreateAssistant||(()=>go("dot-fabrika"))} onManage=${()=>go("dot-fabrika")}/>`}
+  <${SevenGallery} account=${auth.user?.id} open=${props.onOpenExample} toast=${props.toast} go=${go}/>
+  <details class="sv-more"><summary>Tüm araçlar, koleksiyonlar ve son projeler</summary>
    <div class="gm8-intro-tools">
     <${HomeTour}/>
     <button class="gm-light-switch" type="button" onClick=${()=>{LS.set("homeStill",!still);setStill(!still)}}>
@@ -131,12 +134,8 @@ function HomePage(props){
      ${still?"Işığı hareketlendir":"Işığı sabitle"}
     </button>
    </div>
-   ${anchor&&html`<${ModelPicker} models=${models} auth=${auth} sel=${choice} setSel=${next=>modelPreference.set(next)} anchor=${anchor} close=${()=>setAnchor(null)} go=${go}/>`}
-  </section>
-  <${SevenGallery} account=${auth.user?.id} open=${props.onOpenExample} toast=${props.toast} go=${go}/>
-  <${HomeFeatures} go=${go} onAssistant=${onAssistant} begin=${()=>{focusInput();input.current?.scrollIntoView({block:"center"})}}/>
-  ${typeof HomeBriefingStrip!=="undefined"&&html`<${HomeBriefingStrip} auth=${auth} go=${go}/>`}
-  <details class="sv-more"><summary>Tüm araçlar, koleksiyonlar ve son projeler</summary>
+   <${HomeFeatures} go=${go} onAssistant=${onAssistant} begin=${()=>{focusInput();input.current?.scrollIntoView({block:"center"})}}/>
+   ${typeof HomeBriefingStrip!=="undefined"&&html`<${HomeBriefingStrip} auth=${auth} go=${go}/>`}
   <${AppUiUxDiscoveryHub}
    variant="home"
    onOpenExampleInStudio=${props.onOpenExample}
@@ -1536,6 +1535,11 @@ function ModelBrowser({models,auth,choice,onChoose,platformOnly=false}){
   async function buy(c,p){try{const id="GM-"+Date.now().toString(36).toUpperCase();await api("POST","/api/orders",{id,name:auth.user.name||auth.user.email,email:auth.user.email,brand:"Kredi paketi",tier:"site",mobile:"yok",hosting:"biz",ai:[],bakim:false,idea:c+" kredi satın alma talebi ("+p+" ₺)",type:"kredi",total:p,monthly:0});toast("Talebiniz alındı ("+id+"). Ödeme bağlantısı size iletilecek.")}catch(e){toast(e.message)}}
   const KL={build:"Üretim",plan:"Plan",review:"Kontrol"};
   return html`<div><h1>Hesabım</h1><p class="sub">${auth.user.email}</p>
+  <div class="gm-uid-row" style=${{display:"inline-flex",alignItems:"center",gap:8,flexWrap:"wrap",margin:"0 0 14px",fontSize:13,color:"var(--mut)"}}>
+   <span>Kullanıcı kimliği:</span>
+   <code style=${{padding:"3px 8px",borderRadius:8,background:"var(--card)",border:"1px solid var(--line)",color:"var(--txt)",userSelect:"all"}}>${auth.user.id}</code>
+   <button type="button" class="btn g s" onClick=${()=>copyText(auth.user.id,toast,"Kullanıcı kimliği kopyalandı")}><${Icon} n="copy" s=${13}/> Kopyala</button>
+  </div>
    <div class="grid" style=${{gridTemplateColumns:"repeat(auto-fill,minmax(min(100%,300px),1fr))"}}>
     <div class="box" style=${{margin:0}}><div style=${{color:"var(--mut)",fontSize:13}}>${isAdminUser?"Yönetici erişimi":"Gitmapp krediniz"}</div><div style=${{fontSize:isAdminUser?28:40,fontWeight:800}}><${Icon} n="gem" s=${16}/> ${isAdminUser?"Yönetici · Sınırsız":(u?u.credits:auth.user.credits)}</div>
      <div style=${{display:"flex",gap:8,flexWrap:"wrap",marginTop:10}}>${!isAdminUser&&html`<button class="btn s" onClick=${()=>dispatchEvent(new Event("gm:buy"))}><${Icon} n="plus" s=${14}/> Kredi yükle</button>`}<button class="btn g s" onClick=${()=>dispatchEvent(new Event("gm:cr"))}><${Icon} n="chart" s=${14}/> Kullanım</button></div>

@@ -387,6 +387,8 @@
  .home-reference-cards {grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(max-width:820px) {
+ .app.work-shell.home-reference-shell .main.is-home > .work-bar {min-height:52px}
+ .home-reference-shell .main.is-home > .work-bar :is(.sv-repo,.ag-top-fb-btn,.ag-right-trigger,.gm-top-menu-btn) {display:none!important}
  .home-reference-intro {padding-inline:4px}
  .home-reference.spectrum-home {padding-inline:14px}
  .home-reference-environment {grid-template-columns:1fr}

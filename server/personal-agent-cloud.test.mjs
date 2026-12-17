@@ -419,12 +419,18 @@ test("v7.7.0: POST /api/dot-factory/autopilot tek adımla ajan + mobil arayüz +
   await assert.rejects(() => autopilotRoute({ user: null, body: { goal: "Yardımcı ajan" } }), /401|giriş/i);
 
   const res = await autopilotRoute({
-    user: { id: "U_AUTO" },
-    body: { goal: "Saha satış QR teklif ve müşteri takibi yapan kişisel ajan kur", name: "Saha Yıldızı" },
+    user: { id: "U_AUTO", email: "acemi@gitmapp.test" },
+    body: { goal: "Saha satış QR teklif ve müşteri takibi yapan kişisel ajan kur", name: "Saha Yıldızı", wallpaper: "kuzey-isigi", platformStyle: "android" },
   });
   assert.equal(res.ok, true);
   assert.equal(res.agent.name, "Saha Yıldızı");
   assert.equal(res.agent.mobileUi.templateId, "saha-hizli");
+  assert.equal(res.agent.mobileUi.wallpaper, "kuzey-isigi");
+  assert.equal(res.agent.mobileUi.platformStyle, "android");
+  assert.equal(res.ownerHint?.userId, "U_AUTO");
+  assert.equal(res.ownerHint?.email, "acemi@gitmapp.test");
+  assert.ok(String(res.bundle?.qrSvg || "").includes("<svg"));
+  assert.ok(String(res.bundle?.standaloneAppUrl || "").includes("/api/dot-factory/agents/"));
   assert.ok(Array.isArray(res.modules) && res.modules.length >= 1);
   assert.equal(res.routines.length, 2);
   assert.equal(res.stepsSummary.length, 5);

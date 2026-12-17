@@ -93,7 +93,7 @@
 <link rel="stylesheet" href="spectrum/tokens.css?v=9.0.2">
 <link rel="stylesheet" href="spectrum/components.css?v=6.63.0">
 <link rel="stylesheet" href="spectrum/discovery.css?v=6.63.0">
-<link rel="stylesheet" href="spectrum/home.css?v=9.0.2">
+<link rel="stylesheet" href="spectrum/home.css?v=9.18.0">
 <link rel="stylesheet" href="spectrum/sidebar.css?v=6.110.0">
 <link rel="stylesheet" href="spectrum/workspace.css?v=8.3.3">
 <link rel="stylesheet" href="catalog/prompt-composer.css?v=9.16.0">
@@ -181,7 +181,7 @@
 <link rel="stylesheet" href="spectrum/google-workspace.css?v=7.9.0">
 <link rel="stylesheet" href="spectrum/mail-inbox.css?v=7.9.0">
 <link rel="stylesheet" href="spectrum/daily-briefing.css?v=9.0.2">
-<link rel="stylesheet" href="spectrum/studio-eight.css?v=9.0.2">
+<link rel="stylesheet" href="spectrum/studio-eight.css?v=9.18.0">
 <link rel="stylesheet" href="spectrum/night-stage.css?v=9.0.2">
 <script src="spectrum/studio-eight.js?v=9.0.2"></script>
 <script src="spectrum/night-projects.js?v=8.3.0"></script>
@@ -195,13 +195,13 @@
 <link rel="stylesheet" href="spectrum/studio-delivery.css?v=8.16.0">
 <script src="spectrum/studio-arcade.js?v=8.16.0"></script>
 <script src="spectrum/studio-seven.js?v=8.16.0"></script>
-<script src="spectrum/home-3d.js?v=8.4.0"></script>
+<script src="spectrum/home-3d.js?v=9.18.0"></script>
 <script src="spectrum/google-workspace.js?v=7.9.0"></script>
 <script src="spectrum/mail-inbox.js?v=7.9.0"></script>
 <script src="spectrum/daily-briefing.js?v=9.0.2"></script>
 <script src="spectrum/daily-ideas.js?v=8.2.0"></script>
 <script src="spectrum/magic-prompt.js?v=6.94.2"></script>
-<script src="spectrum/welcome-auth.js?v=9.0.0"></script>
+<script src="spectrum/welcome-auth.js?v=9.18.0"></script>
 <script src="spectrum/envato-showcase.js?v=6.71.0"></script>
 <script src="spectrum/studio-flow-stage.js?v=6.94.2"></script>
 <script src="spectrum/antigravity-workbench.js?v=9.17.0"></script>
@@ -219,6 +219,8 @@
 <link rel="stylesheet" href="spectrum/studio-stage.css?v=9.17.0">
 <link rel="stylesheet" href="spectrum/dot-aurora.css?v=8.8.1">
 <link rel="stylesheet" href="spectrum/antigravity-craft.css?v=9.17.0">
+<link rel="stylesheet" href="spectrum/assistant-creator.css?v=9.18.0">
+<script src="spectrum/assistant-creator.js?v=9.18.0"></script>
 <script>
 const {useState,useEffect,useMemo,useCallback,useRef}=React;
 document.addEventListener("pointerdown",()=>{document.documentElement.dataset.pointerFocus=""},true);
@@ -233,6 +235,7 @@ window.__gmStudioGoogleDrawer=StudioGoogleDrawer;
 const {MailInboxPage}=window.GitmappMailInbox({React,html,Icon:p=>React.createElement(Icon,p),api:(...a)=>api(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m})),go:v=>{location.hash="#"+v}});
 const {DailyBriefingPage,HomeBriefingStrip}=window.GitmappDailyBriefing({React,html,Icon:p=>React.createElement(Icon,p),api:(...a)=>api(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m})),go:v=>{location.hash="#"+v}});
 const {HomeQuickDock}=window.GitmappHomeLight({html,Icon:p=>React.createElement(Icon,p)});
+const {AssistantCreatorModal,HomeAssistantStarterBar}=window.GitmappAssistantCreator({React,html,Icon:p=>React.createElement(Icon,p),api:(...a)=>api(...a),copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m})),go:v=>{location.hash="#"+v}});
 const {FormOutput}=window.GitmappSpectrumWorkspace({React,html,Icon:props=>React.createElement(Icon,props)});
 const {CodeWorkspace}=window.GitmappCodeWorkspace({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m}))});
 const {DotCall}=window.GitmappDotCall({React,html,Icon:props=>React.createElement(Icon,props),api:(...args)=>api(...args)});
@@ -264,8 +267,13 @@ const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:pro
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.17.0";
+const VERSION="9.18.0";
 const CHANGELOG=[
+ {v:"9.18.0",date:"2026-12-17",items:[
+  "Başlangıç ekranı hem masaüstünde hem mobilde sade Antigravity düzenine alındı: gereksiz üst rozetler, uzun alt yazılar ve kalabalık üst menü düğmeleri temizlendi; Keşfet alanı sade bir vitrine taşındı.",
+  "Alt bölümün başına 'Asistan Oluştur' çubuğu ve kolay tam ekran asistan kurulum sihirbazı eklendi: oluşturulan asistan masaüstünde QR kod ile sunuluyor, cep telefonunda ise otomatik olarak yeni sayfada açılıyor.",
+  "Bağımsız asistanlar Gitmapp şifresiyle birleştirildi: asistan içinden güvenli çıkış, çıkış yapılınca E-posta veya Kullanıcı kimliği + Gitmapp şifresi ya da Google ile tek dokunuşta geri bağlanma desteği eklendi."
+ ]},
  {v:"9.17.0",date:"2026-12-17",items:[
   "Sohbet ve Stüdyo deneyimi Antigravity düzeniyle sadeleştirildi: sohbet düğmesi çevresindeki mavi halo ve üst üste binen katmanlar kaldırıldı, sohbet rengi çalışma biçimine göre dinamik değişecek şekilde güncellendi.",
   "Dağınık sağ paneller ile dal/PR karmaşası kaldırılarak tüm teknik araçlar tek açılır kapanır 'Teknik Alan' altında toplandı; iPad/iPhone klavye boşluğu, kırpılan dosya başlıkları ve önizleme hizalama sorunları giderildi.",
@@ -1800,7 +1808,7 @@ function deployProfile(repo,pkg){
 <script src="spectrum/studio-delivery.js?v=9.17.0"></script>
 <script src="spectrum/seven-studio.js?v=9.17.0"></script>
 <script src="spectrum/seven-catalog.js?v=9.17.0"></script>
-<script src="spectrum/seven-pages.js?v=9.17.0"></script>
+<script src="spectrum/seven-pages.js?v=9.18.0"></script>
 <script src="spectrum/publish-center.js?v=9.6.0"></script>
 <script>
 const {PublishCenter}=window.GitmappPublishCenter({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m})),API,getToken:()=>TOK.get(),getBusiness,STORE_CATS2,slugify2,ONB,GS,AppIcon,GuideLink,Assistant,RadarReview,UiDialog});
@@ -1841,6 +1849,12 @@ function App(){
  },[]);
  const [savedCompact,setCompact]=useState(()=>LS.get("sidebarClosed",window.innerWidth<1200));
  const [topMenuOpen,setTopMenuOpen]=useState(false);
+ const [assistantCreatorOpen,setAssistantCreatorOpen]=useState(false);
+ useEffect(()=>{
+  const openCreator=()=>setAssistantCreatorOpen(true);
+  addEventListener("gm:open-assistant-creator",openCreator);
+  return()=>removeEventListener("gm:open-assistant-creator",openCreator);
+ },[]);
  const foreground=window.GitmappNight.front;
  React.useLayoutEffect(()=>{if(topMenuOpen)foreground("menu")},[topMenuOpen]);
  const [view,setViewS]=useState(hv());const [mode,setMode]=useState(ADMIN.includes(hv())?"admin":"musteri");
@@ -1936,7 +1950,7 @@ function App(){
    if(v==="tasarim-sahnesi"){setView("studio");return}
    if((!v||ALL.includes(v)||v.startsWith("app/"))&&!canLeaveStudio(v||"ana")){history.replaceState(null,"","#studio");return}
    if(v==="magaza")setSq(storeRoute(location.hash));
-   if(v.startsWith("auth=")){TOK.set(v.slice(5));auth.refresh();toast("Giriş yapıldı 👋");const dest=LS.get("afterAuth","studio");LS.set("afterAuth","");LS.set("afterAuthChatgpt","");if(dest.startsWith("app/")){setAppSlug(decodeURIComponent(dest.slice(4)));setViewS("detay");history.replaceState(null,"","#"+dest)}else setView(ALL.includes(dest)?dest:"studio");return}
+   if(v.startsWith("auth=")){TOK.set(v.slice(5));auth.refresh();toast("Giriş yapıldı 👋");const dest=LS.get("afterAuth","ana");LS.set("afterAuth","");LS.set("afterAuthChatgpt","");if(dest.startsWith("app/")){setAppSlug(decodeURIComponent(dest.slice(4)));setViewS("detay");history.replaceState(null,"","#"+dest)}else setView(ALL.includes(dest)?dest:"ana");return}
    if(v==="chatgpt-link"){
     sessionStorage.removeItem("gm:chatgpt-state");history.replaceState(null,"","#hesabim");setViewS("hesabim");
     toast("ChatGPT aboneliği API kullanımını kapsamaz. Hesabım ekranından OpenAI API anahtarını bağlayabilirsin.");return;
@@ -1954,7 +1968,7 @@ function App(){
    if(v==="sifre-sifirla"){const t=new URLSearchParams(location.hash.split("?")[1]||"").get("t");history.replaceState(null,"","#ana");setViewS("ana");if(t)setResetTok(t);return}
    if(v==="canva-baglandi"){auth.refresh();toast("Canva hesabın bağlandı");const d=LS.get("afterLink","");if(!["studio-canva","chat-canva"].includes(d))LS.del("afterLink");setView(d==="baglantilar"?"baglantilar":"studio");return}
    if(v==="google-baska-hesap"){toast("Bu Google hesabı başka bir Gitmapp hesabına bağlı. Farklı bir hesapla yeniden dene.");const d=LS.get("afterLink","");if(["studio","baglantilar"].includes(d))setView(d);LS.set("afterLink","");return}
-   if(v==="auth-hata"||v==="auth-eposta-yok"){toast(v==="auth-hata"?"Giriş tamamlanamadı, tekrar deneyin":"Hesabınızda doğrulanmış e-posta bulunamadı");const dest=LS.get("afterAuth","studio");LS.set("afterAuth","");setView(ALL.includes(dest)?dest:"studio");return}
+   if(v==="auth-hata"||v==="auth-eposta-yok"){toast(v==="auth-hata"?"Giriş tamamlanamadı, tekrar deneyin":"Hesabınızda doğrulanmış e-posta bulunamadı");const dest=LS.get("afterAuth","ana");LS.set("afterAuth","");setView(ALL.includes(dest)?dest:"ana");return}
    if(v.startsWith("app/")){setAppSlug(decodeURIComponent(v.slice(4)));setViewS("detay");setMode("musteri");return}
    if(v==="admin"){setView("yonetim");return}
    if(!v||ALL.includes(v)){setViewS(v||"ana");if(ADMIN.includes(v))setMode("admin");if(!v||CUST.includes(v))setMode("musteri")}};
@@ -3389,7 +3403,7 @@ function App(){
    ${["kullanicilar","yonetim-projeler"].includes(view)&&html`<${AdminDirectory} key=${view} kind=${view==="kullanicilar"?"users":"projects"} status=${projectStatus} onStatus=${setProjectStatus} toast=${toast}/>`}
    ${!workspaceReady&&["ana","studio"].includes(view)&&html`<div class="blank" role="status">${auth.phase==="error"?"Oturum doğrulanamadı; bağlantı yeniden denendiğinde devam edilecek.":"Oturum hazırlanıyor…"}</div>`}
    ${view==="studio"&&workspaceReady&&html`<${Studio} key=${auth.user?.id||"guest"} accountTools=${accountTools} myApps=${myApps} modelPreference=${modelPreference} modeRequest=${modeRequest} workspaceActive=${!cp} onTpl=${useTemplate} setSidebarClosed=${toggleSidebar} sidebarClosed=${compact} mobileMenuOpen=${more} openMobileMenu=${openMobileMenu} mobileOpenSwipe=${mobileOpenSwipe} resumeVersions=${resumeVersions} clearResumeVersions=${()=>setResumeVersions(false)} seed=${seed} clearSeed=${()=>setSeed(null)} auth=${auth} openAuth=${openAuth} toast=${toast} openPublish=${setPubApp} openPublishDrawer=${setPubDrawerApp} incoming=${incoming} clearIncoming=${()=>setIncoming(null)} health=${health} healthError=${healthError} retry=${()=>retry(x=>x+1)} models=${models} go=${setView}/>`}
-   ${view==="ana"&&workspaceReady&&html`<${HomePage} key=${sessAcct} myApps=${myApps} startEnv=${startEnv} setStartEnv=${setStartEnv} startSession=${startSession} models=${models} modelPreference=${modelPreference} onAssistant=${()=>chooseWorkspaceMode("assistant")} onEnvironment=${(tab,text)=>setNs({kind:"depo",tab,text})} openDraft=${openDraft} newProject=${newProject} auth=${auth} openAuth=${openAuth} toast=${toast} openInStudio=${openInStudio} openPublish=${setPubApp} health=${health} go=${navGo} onTpl=${useTemplate} startTemplate=${startTemplate} onOpenExample=${ex=>{const ticket=beginProjectChange();if(ticket===null)return;if(ex.seven&&innerWidth>=1100)setCompact(true);setCur(null);setCp(false);setIncoming({openWorkspace:true,html:ex.html,title:ex.title||"Ödüllü Web Tasarımı",emoji:"✦",color:"#e5c07b",kind:ex.kind||"site",theme:ex.theme,promptSkills:ex.promptSkills,templatePrompt:ex.templatePrompt||"",previewDevice:ex.previewDevice,msgs:ex.seven?[{role:"assistant",content:ex.title+" taslağı hazır. Önizlemede deneyebilir veya değişiklik isteyebilirsin."}]:[],...(startEnv?.repo?{gitContext:{source:"github",repo:startEnv.repo,name:startEnv.branch||startEnv.defaultBranch||"main",base:startEnv.defaultBranch||"main"}}:{})});setView("studio");toast((ex.title||"Örnek")+" Stüdyo'da açıldı · düzenleyebilir veya /juri ile puanlayabilirsin")}}/>`}
+   ${view==="ana"&&workspaceReady&&html`<${HomePage} key=${sessAcct} myApps=${myApps} startEnv=${startEnv} setStartEnv=${setStartEnv} startSession=${startSession} models=${models} modelPreference=${modelPreference} onAssistant=${()=>chooseWorkspaceMode("assistant")} onCreateAssistant=${()=>setAssistantCreatorOpen(true)} onEnvironment=${(tab,text)=>setNs({kind:"depo",tab,text})} openDraft=${openDraft} newProject=${newProject} auth=${auth} openAuth=${openAuth} toast=${toast} openInStudio=${openInStudio} openPublish=${setPubApp} health=${health} go=${navGo} onTpl=${useTemplate} startTemplate=${startTemplate} onOpenExample=${ex=>{const ticket=beginProjectChange();if(ticket===null)return;if(ex.seven&&innerWidth>=1100)setCompact(true);setCur(null);setCp(false);setIncoming({openWorkspace:true,html:ex.html,title:ex.title||"Ödüllü Web Tasarımı",emoji:"✦",color:"#e5c07b",kind:ex.kind||"site",theme:ex.theme,promptSkills:ex.promptSkills,templatePrompt:ex.templatePrompt||"",previewDevice:ex.previewDevice,msgs:ex.seven?[{role:"assistant",content:ex.title+" taslağı hazır. Önizlemede deneyebilir veya değişiklik isteyebilirsin."}]:[],...(startEnv?.repo?{gitContext:{source:"github",repo:startEnv.repo,name:startEnv.branch||startEnv.defaultBranch||"main",base:startEnv.defaultBranch||"main"}}:{})});setView("studio");toast((ex.title||"Örnek")+" Stüdyo'da açıldı · düzenleyebilir veya /juri ile puanlayabilirsin")}}/>`}
    ${KAT_VIEWS.some(x=>x[0]===view)&&html`<${CatalogWorkspaceNav} page=${view} go=${navGo}/>`}
    ${view==="araclar"&&html`<${WorkspaceTools} go=${navGo}/>`}
    ${view==="raporlar"&&html`<${ReportsPage} key=${auth.user?.id||"guest"} go=${navGo} toast=${toast} auth=${auth}/>`}
@@ -3495,6 +3509,7 @@ function App(){
   ${newBuild&&view==="guncel"&&html`<section class="upd-bar" role="status"><${Icon} n="download" s=${15}/><span>Yeni sürüm hazır: <b>v${newBuild}</b></span><button type="button" class="btn s" onClick=${doUpdate}>Şimdi yenile</button><button type="button" class="ib" aria-label="Güncelleme bilgisini kapat" onClick=${()=>setNewBuild(null)}><${Icon} n="x" s=${14}/></button></section>`}
   ${stOpen&&html`<${SettingsPanel} tab0=${stOpen} auth=${auth} toast=${toast} go=${navGo} health=${health} myApps=${myApps} onOpenFeedback=${()=>{setStOpen(null);setFbOpen(true)}} close=${()=>setStOpen(null)}/>`}
   <${FeedbackDialog} open=${fbOpen} contextView=${cp?"chat":view} appTitle=${chats?.project?.title||startEnv?.repo||""} sessionId=${SID} onClose=${()=>setFbOpen(false)}/>
+  <${AssistantCreatorModal} open=${assistantCreatorOpen} onClose=${()=>setAssistantCreatorOpen(false)} auth=${auth} openAuth=${openAuth} toast=${toast} go=${navGo}/>
   ${crOpen&&auth.user&&html`<${CreditPanel} auth=${auth} close=${()=>setCrOpen(false)} go=${navGo} flash=${crFlash}/>`}
   ${buyOpen&&auth.user&&html`<${BuyCredits} toast=${toast} focus=${buyOpen.focus} close=${()=>setBuyOpen(null)}/>`}
   ${msg&&html`<div class="toast" role="status" key=${msg}>${msg}</div>`}

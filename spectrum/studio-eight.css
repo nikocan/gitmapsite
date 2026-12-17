@@ -12,8 +12,8 @@
  display:flex!important;flex-direction:column;justify-content:center;align-items:center!important;
  isolation:isolate;position:relative;box-sizing:border-box;height:auto!important;gap:0!important;
  overflow:visible!important;background:none!important;border:0!important;border-radius:0!important;
- --head-space:clamp(96px,calc(var(--app-h,800px) * .185),210px);
- padding:var(--head-space) 0 clamp(52px,8cqi,104px)!important;
+ --head-space:clamp(68px,calc(var(--app-h,800px) * .13),140px);
+ padding:var(--head-space) 0 clamp(26px,4cqi,52px)!important;
 }
 :root[data-spectrum=light] .app.work-shell[data-screen] .gm8-home.home-reference .home-reference-hero[data-still]{
  --sky:#f6faff;--mist:#8ac4ff54;--violet:#b3adff40;--beam:#649cff;--ice:#ffffff;
@@ -64,7 +64,7 @@
 }
 @media(forced-colors:active){.gm-home-light{display:none}}
 :root[data-spectrum] .app.work-shell[data-screen] .gm8-home .home-reference-intro{
- position:relative;max-width:100%;padding:0 0 clamp(22px,3.5cqi,34px)!important;text-align:center!important;
+ position:relative;max-width:100%;padding:0 0 clamp(14px,2.4cqi,22px)!important;text-align:center!important;
 }
 :root[data-spectrum] .app.work-shell[data-screen] .gm8-home #home-reference-title{
  font:600 clamp(26px,4.65cqi,48px)/1.16 Inter,system-ui,sans-serif!important;
@@ -113,10 +113,11 @@
 /* Keep the first gallery preview in view on short phones. */
 @container gm8 (max-width:540px){
  :root[data-spectrum] .app.work-shell[data-screen] .gm8-home.home-reference .home-reference-hero{
-  --head-space:clamp(46px,calc(var(--app-h,740px) * .25 - 128px),118px);
-  padding-bottom:20px!important;
+  --head-space:clamp(18px,calc(var(--app-h,740px) * .09 - 22px),54px);
+  padding-bottom:12px!important;
  }
- .gm8-home .gm-home-links{margin-top:10px}
+ .gm8-home .gm-home-links{margin-top:8px}
+ .gm8-home .gm-home-links button{min-height:38px;padding:5px 6px}
 }
 @media(max-height:550px){
  :root[data-spectrum] .app.work-shell[data-screen] .gm8-home.home-reference .home-reference-hero{--head-space:46px;padding-bottom:24px!important}

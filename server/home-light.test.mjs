@@ -13,13 +13,19 @@ test("Home has one centered composer and no scene or personal image renderer",()
  assert.match(home,/class="gm-home-light" aria-hidden="true"/);
  assert.match(css,/data-spectrum=light[^{}]+home-reference-hero/);
 });
-test("Quick links route to existing pages without requesting any images",()=>{
+test("Quick links route to existing pages and trigger assistant creator without requesting any images",()=>{
  const window={};runInNewContext(dock,{window});
  const {HomeQuickDock}=window.GitmappHomeLight({html:(_, ...args)=>args});
  const routes=[];
  const [buttons]=HomeQuickDock({go:target=>routes.push(target)});
  for (const button of buttons) button.find(x=>typeof x==="function")();
- assert.deepEqual(routes,["posta","gunluk","baglantilar","studio"]);
+ assert.deepEqual(routes,["dot-fabrika","magaza","studio","uygulamalarim"]);
+ const created=[];
+ const routes2=[];
+ const [buttons2]=HomeQuickDock({go:target=>routes2.push(target),onCreateAssistant:()=>created.push("open")});
+ for (const button of buttons2) button.find(x=>typeof x==="function")();
+ assert.deepEqual(created,["open"]);
+ assert.deepEqual(routes2,["magaza","studio","uygulamalarim"]);
 });
 test("Home light respects pause, text focus and motion preferences",()=>{
  assert.match(css,/prefers-reduced-motion:no-preference[^{}]*\{[^{}]*\.gm-home-light::before\{\s*animation:gm-light-air/);
