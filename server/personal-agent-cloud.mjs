@@ -1143,10 +1143,14 @@ export function registerPersonalAgentCloud({
     const voiceStyle = clip(rec.voiceStyle || "kurumsal", 32);
     const stylePreset = clip(rec.stylePreset || "mascot3d", 32);
     const requestedSurface = body?.surfaceTheme === "light" || body?.surfaceTheme === "dark" ? body.surfaceTheme : "";
+    const requestedWallpaper = String(body?.wallpaper || "").trim().toLowerCase();
+    const requestedPlatform = body?.platformStyle === "android" ? "android" : body?.platformStyle === "apple" ? "apple" : "";
     const mobileUi = normalizeMobileUi(
       {
         ...(requestedTpl ? { templateId: requestedTpl } : rec.mobileUi),
         ...(requestedSurface ? { surfaceTheme: requestedSurface } : {}),
+        ...(requestedWallpaper ? { wallpaper: requestedWallpaper } : {}),
+        ...(requestedPlatform ? { platformStyle: requestedPlatform } : {}),
       },
       { packId: rec.packId, category, name, goal }
     );
@@ -1274,6 +1278,10 @@ export function registerPersonalAgentCloud({
       hubSync,
       bundle,
       mobileBundle: bundle,
+      ownerHint: {
+        email: user.email || "",
+        userId: user.id || "",
+      },
       stepsSummary: [
         "Hedefe göre kişisel ajan tasarlandı",
         `Telefon arayüzü seçildi (${mobileUi.templateName})`,

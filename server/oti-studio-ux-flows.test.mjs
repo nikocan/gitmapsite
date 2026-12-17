@@ -321,6 +321,7 @@ test("Oti z-index, Send button, Stüdyo akışı, mobile Studio, plan badges, an
     "spectrum/antigravity-craft.css", "spectrum/seven-tools.js", "spectrum/seven-studio.js",
     "spectrum/seven-pages.js"
   ]) {
-    assert.match(indexHtml, new RegExp(`${asset.replace(".", "\\.")}\\?v=9\\.(?:1[6-9]|[2-9]\\d)\\.\\d+`), `${asset} must use ?v>=9.16.0 in index.html`);
+    const escaped = asset.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    assert.match(indexHtml, new RegExp(`${escaped}\\?v=9\\.(?:1[6-9]|[2-9]\\d)\\.\\d+`), `${asset} must use ?v>=9.16.0 in index.html`);
   }
 });

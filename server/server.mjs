@@ -1794,26 +1794,38 @@ route("POST", "/api/auth/link", ({ user }) => { need(user, 401, "Giriş yapın")
 const authBack = (res, h) => { res.writeHead(302, { Location: CFG.site + "/#" + h }); res.end(); return null; };
 route("GET", "/api/auth/oauth/:prov/start", ({ params, url, res }) => {
   const prov = params.prov; const link = url.searchParams.get("link"); let uid = null, version = null;
+  const rawAgent = prov === "google" ? String(url.searchParams.get("agent") || "").trim() : "";
+  const agentId = rawAgent && /^[A-Za-z0-9_-]{4,40}$/.test(rawAgent) ? rawAgent : "";
+  if (rawAgent && (!agentId || !q("SELECT 1 FROM dot_agents WHERE id=?").get(agentId))) return authBack(res, "auth-hata");
   if (!["github", "google"].includes(prov)) return authBack(res, "baglanti-kapali?p=" + encodeURIComponent(String(prov).slice(0, 20)));
   if (prov === "github" && !(CFG.gh.id && CFG.gh.secret)) return authBack(res, link ? "github-anahtar" : "baglanti-kapali?p=github");
-  if (prov === "google" && !(CFG.google.id && CFG.google.secret)) return authBack(res, "baglanti-kapali?p=google");
+  if (prov === "google" && !(CFG.google.id && CFG.google.secret)) {
+    if (agentId) { res.writeHead(302, { Location: CFG.api + "/api/dot-factory/agents/" + encodeURIComponent(agentId) + "/app?err=google_kapali" }); res.end(); return null; }
+    return authBack(res, "baglanti-kapali?p=google");
+  }
   if (link) {
     const t = verify(link);
     const account = t?.purpose === "link" && q("SELECT session_version FROM users WHERE id=?").get(t.uid);
     if (!(account && account.session_version === (t.version ?? 0))) return authBack(res, "oturum-sona-erdi");
     uid = t.uid; version = account.session_version;
   }
-  const state = sign({ prov, uid, version, versions: prov === "github" && !!uid && url.searchParams.get("return_to") === "versions", n: rid(6) }, 600);
+  const state = sign({ prov, uid, version, ...(agentId ? { agentId } : {}), versions: prov === "github" && !!uid && url.searchParams.get("return_to") === "versions", n: rid(6) }, 600);
   let loc;
   if (prov === "github") { need(CFG.gh.id, 503, "GitHub girişi henüz yapılandırılmadı"); loc = `https://github.com/login/oauth/authorize?client_id=${CFG.gh.id}&scope=${encodeURIComponent(url.searchParams.get("scope") === "private" ? "read:user user:email repo" : "read:user user:email public_repo")}&state=${state}&redirect_uri=${encodeURIComponent(CFG.api + "/api/auth/oauth/github/callback")}`; }
   else if (prov === "google") { need(CFG.google.id, 503, "Google girişi henüz yapılandırılmadı"); loc = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${CFG.google.id}&response_type=code&scope=${encodeURIComponent("openid email profile")}&state=${state}&redirect_uri=${encodeURIComponent(CFG.api + "/api/auth/oauth/google/callback")}&prompt=select_account`; }
   else throw new HttpErr(404, "Bilinmeyen sağlayıcı");
   res.writeHead(302, { Location: loc }); res.end(); return null;
 });
-route("GET", "/api/auth/oauth/:prov/callback", async ({ params, url, res }) => {
+route("GET", "/api/auth/oauth/:prov/callback", async ({ req, params, url, res }) => {
   const back = (h) => { res.writeHead(302, { Location: CFG.site + "/#" + h }); res.end(); return null; };
   const st = verify(url.searchParams.get("state")); const code = url.searchParams.get("code");
-  if (!st || st.prov !== params.prov || !code) return back("auth-hata");
+  if (!st || st.prov !== params.prov) return back("auth-hata");
+  const agentBack = (qs = "") => {
+    res.writeHead(302, { Location: CFG.api + "/api/dot-factory/agents/" + encodeURIComponent(st.agentId) + "/app" + (qs ? "?" + qs : "") });
+    res.end();
+    return null;
+  };
+  if (!code) return st.agentId ? agentBack("err=auth_hata") : back("auth-hata");
   try {
     let u;
     if (params.prov === "github") {
@@ -1825,15 +1837,37 @@ route("GET", "/api/auth/oauth/:prov/callback", async ({ params, url, res }) => {
       if (!primary) return back("auth-eposta-yok");
       u = upsertOAuthUser({ email: primary.email, name: me.data.name || me.data.login, github_login: me.data.login, github_token: tok });
     } else {
-      const tr = await fetch("https://oauth2.googleapis.com/token", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ client_id: CFG.google.id, client_secret: CFG.google.secret, code, grant_type: "authorization_code", redirect_uri: CFG.api + "/api/auth/oauth/google/callback" }) });
-      const tok = (await tr.json()).access_token; if (!tok) return back("auth-hata");
-      const info = await (await fetch("https://openidconnect.googleapis.com/v1/userinfo", { headers: { Authorization: "Bearer " + tok } })).json();
-      if (!info.email || !info.email_verified) return back("auth-eposta-yok");
+      const tr = await fetch(E.TEST_GOOGLE_OAUTH || "https://oauth2.googleapis.com/token", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ client_id: CFG.google.id, client_secret: CFG.google.secret, code, grant_type: "authorization_code", redirect_uri: CFG.api + "/api/auth/oauth/google/callback" }) });
+      const tok = (await tr.json()).access_token; if (!tok) return st.agentId ? agentBack("err=auth_hata") : back("auth-hata");
+      const info = await (await fetch(E.TEST_GOOGLE_USERINFO || "https://openidconnect.googleapis.com/v1/userinfo", { headers: { Authorization: "Bearer " + tok } })).json();
+      if (!info.email || !info.email_verified) return st.agentId ? agentBack("err=auth_hata") : back("auth-eposta-yok");
+      if (st.agentId) {
+        const ag = q("SELECT * FROM dot_agents WHERE id=?").get(st.agentId);
+        const owner = ag && q("SELECT * FROM users WHERE id=?").get(ag.owner_id);
+        const subMatches = Boolean(owner?.google_sub && info.sub && owner.google_sub === info.sub);
+        const emailMatches = Boolean(owner && !owner.google_sub && owner.email.toLowerCase() === info.email.toLowerCase());
+        if (!ag || !owner || (!subMatches && !emailMatches)) return agentBack("err=yetkisiz");
+        if (emailMatches && info.sub) {
+          const other = q("SELECT id FROM users WHERE google_sub=? AND id<>?").get(info.sub, owner.id);
+          if (other) return agentBack("err=yetkisiz");
+          q("UPDATE users SET google_sub=?, email_verified=1 WHERE id=?").run(info.sub, owner.id);
+          workspaceConnectors.invalidate(owner.id);
+        }
+        const issued = personalAgentMobileApp?.issueSessionCookieForAgent?.(ag, { req, label: "Google ile Giriş" });
+        if (!issued?.cookieHeader) return agentBack("err=auth_hata");
+        res.writeHead(302, {
+          Location: CFG.api + "/api/dot-factory/agents/" + encodeURIComponent(ag.id) + "/app",
+          "Set-Cookie": issued.cookieHeader,
+          "Cache-Control": "no-store",
+        });
+        res.end();
+        return null;
+      }
       if (st.uid) { if (!q("SELECT 1 FROM users WHERE id=? AND session_version=?").get(st.uid, st.version ?? 0)) return back("auth-hata"); const other = q("SELECT id FROM users WHERE google_sub=? AND id<>?").get(info.sub, st.uid); if (other) return back("google-baska-hesap"); q("UPDATE users SET google_sub=? WHERE id=?").run(info.sub, st.uid); workspaceConnectors.invalidate(st.uid); return back("google-baglandi"); }
       u = upsertOAuthUser({ email: info.email, name: info.name, google_sub: info.sub });
     }
     return back("auth=" + sign({ uid: u.id, version:u.session_version }));
-  } catch (e) { console.error(e); return back("auth-hata"); }
+  } catch (e) { console.error(e); return st.agentId ? agentBack("err=auth_hata") : back("auth-hata"); }
 });
 
 // Yapay zekâ
@@ -3599,6 +3633,8 @@ const personalAgentMobileApp = registerPersonalAgentMobileApp({
   decKey,
   siteUrl: CFG.site,
   apiBase: CFG.api,
+  checkPw,
+  googleOAuthConfigured: () => !!(CFG.google.id && CFG.google.secret),
   getMailSnapshot: getUserMailSnapshot,
   webSearch: agentWebSearch,
   generateImage: agentGenerateImage,
@@ -4028,7 +4064,7 @@ const server = http.createServer(async (req, res) => {
     if (customApp) { try { return serveApp(req, res, url, customApp); } catch (e) { console.error(e); res.writeHead(500); return res.end(); } }
   }
   const origin = req.headers.origin;
-  const cors = origin && CFG.cors.includes(origin) ? { "Access-Control-Allow-Origin": origin, Vary: "Origin", "Access-Control-Allow-Headers": "Authorization, Content-Type, X-Agent-Device-Token", "Access-Control-Allow-Methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS", "Access-Control-Max-Age": "600" } : {};
+  const cors = origin && CFG.cors.includes(origin) ? { "Access-Control-Allow-Origin": origin, "Access-Control-Allow-Credentials": "true", Vary: "Origin", "Access-Control-Allow-Headers": "Authorization, Content-Type, X-Agent-Device-Token", "Access-Control-Allow-Methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS", "Access-Control-Max-Age": "600" } : {};
   if (req.method === "OPTIONS") { res.writeHead(204, cors); return res.end(); }
   const send = (code, obj) => { if (res.headersSent) return; res.writeHead(code, { "Content-Type": "application/json; charset=utf-8", "X-Content-Type-Options": "nosniff", ...cors }); res.end(JSON.stringify(obj)); };
   try {

@@ -37,7 +37,7 @@ window.GitmappWelcomeGate = function ({ React, html, Icon, api, API, LS }) {
         setNotice(auth?.user?.admin ? "google-admin" : "Google girişi bu sunucuda henüz yapılandırılmadı; hemen aşağıdaki e-posta formuyla giriş yapabilirsin.");
         return;
       }
-      LS.set("afterAuth", location.hash.slice(1) || "studio");
+      LS.set("afterAuth", location.hash.slice(1) || "ana");
     }
 
     function startGithub(e) {
@@ -46,7 +46,7 @@ window.GitmappWelcomeGate = function ({ React, html, Icon, api, API, LS }) {
         setNotice("GitHub girişi bu sunucuda henüz yapılandırılmadı.");
         return;
       }
-      LS.set("afterAuth", location.hash.slice(1) || "studio");
+      LS.set("afterAuth", location.hash.slice(1) || "ana");
     }
 
     async function submitEmail(e) {

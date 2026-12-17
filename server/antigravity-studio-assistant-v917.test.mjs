@@ -136,11 +136,12 @@ test("v9.17.0 statik sözleşmeler: haloesız Sohbet, Dinamik/mod renkleri, tek 
   const galleryCss = read("catalog/gallery.css");
   const springCss = read("spectrum/agent-os/springboard.css");
 
-  // 1) Sürüm 9.17.0 + CHANGELOG + tüm 20 değiştirilen varlık ?v=9.17.0
-  assert.match(indexHtml, /const VERSION="9\.17\.0";/);
+  // 1) Sürüm 9.17.0+ + CHANGELOG + tüm değiştirilen varlıklar ?v>=9.17.0
+  assert.match(indexHtml, /const VERSION="9\.(?:1[7-9]|[2-9]\d)\.\d+";/);
   assert.match(indexHtml, /\{v:"9\.17\.0",date:"2026-12-17",items:\[/);
   for (const asset of MODIFIED_ASSETS) {
-    assert.ok(indexHtml.includes(`${asset}?v=9.17.0`), `${asset} için ?v=9.17.0 bulunmalı`);
+    const escaped = asset.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    assert.match(indexHtml, new RegExp(`${escaped}\\?v=9\\.(?:1[7-9]|[2-9]\\d)\\.\\d+`), `${asset} için ?v>=9.17.0 bulunmalı`);
   }
 
   // 2) Sohbet düğmesi çevresinde mavi/cyan halo kaldırıldı + Dinamik ve çalışma modu renkleri tanımlı
