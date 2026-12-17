@@ -96,21 +96,21 @@
 <link rel="stylesheet" href="spectrum/home.css?v=9.0.2">
 <link rel="stylesheet" href="spectrum/sidebar.css?v=6.110.0">
 <link rel="stylesheet" href="spectrum/workspace.css?v=8.3.3">
-<link rel="stylesheet" href="catalog/prompt-composer.css?v=6.89.0">
+<link rel="stylesheet" href="catalog/prompt-composer.css?v=9.16.0">
 <link rel="stylesheet" href="spectrum/opening-field.css?v=6.63.0">
 <script src="spectrum/opening-field.js?v=6.61.0"></script>
 <link rel="stylesheet" href="next-design/studio.css?v=6.62.0">
 <script src="next-design/tokens.js?v=6.62.0"></script>
 <script src="next-design/studio.js?v=6.62.0"></script>
-<link rel="stylesheet" href="spectrum/mobile-workspace.css?v=6.94.0">
+<link rel="stylesheet" href="spectrum/mobile-workspace.css?v=9.16.0">
 <link rel="stylesheet" href="spectrum/right-web-panel.css?v=9.6.0">
-<link rel="stylesheet" href="spectrum/github-panel.css?v=9.6.0">
+<link rel="stylesheet" href="spectrum/github-panel.css?v=9.16.0">
 <link rel="stylesheet" href="spectrum/publish-center.css?v=9.6.0">
 <link rel="stylesheet" href="spectrum/work-panel.css?v=7.4.0">
 <link rel="stylesheet" href="spectrum/connect-pane.css?v=6.106.0">
 <link rel="stylesheet" href="spectrum/workspace-context-bar.css?v=6.89.0">
-<link rel="stylesheet" href="spectrum/dot.css?v=9.13.1">
-<link rel="stylesheet" href="spectrum/antigravity-dna.css?v=9.0.2">
+<link rel="stylesheet" href="spectrum/dot.css?v=9.16.0">
+<link rel="stylesheet" href="spectrum/antigravity-dna.css?v=9.16.0">
 <link rel="stylesheet" href="spectrum/magic-prompt.css?v=6.71.0">
 <link rel="stylesheet" href="spectrum/welcome-auth.css?v=8.3.1">
 <link rel="stylesheet" href="spectrum/envato-showcase.css?v=6.94.0">
@@ -159,7 +159,7 @@
 <script src="spectrum/night-stage.js?v=8.4.0"></script>
 <script src="spectrum/dot-bridge.js?v=9.4.1"></script>
 <script src="spectrum/dot-guardian.js?v=9.5.0"></script>
-<script src="spectrum/dot.js?v=9.13.1"></script>
+<script src="spectrum/dot.js?v=9.16.0"></script>
 <script src="spectrum/field-sales.js?v=9.9.0"></script>
 <script src="spectrum/agent-mobile-3d.js?v=9.14.0"></script>
 <script src="spectrum/agent-cloud-mobile.js?v=7.11.0"></script>
@@ -176,7 +176,7 @@
 <link rel="stylesheet" href="spectrum/search-fields.css?v=6.110.0">
 <link rel="stylesheet" href="spectrum/gemini-purity.css?v=8.4.1">
 <link rel="stylesheet" href="spectrum/studio-seven.css?v=9.0.2">
-<link rel="stylesheet" href="spectrum/studio-craft.css?v=8.7.0">
+<link rel="stylesheet" href="spectrum/studio-craft.css?v=9.16.0">
 <link rel="stylesheet" href="spectrum/home-3d.css?v=8.4.0">
 <link rel="stylesheet" href="spectrum/google-workspace.css?v=7.9.0">
 <link rel="stylesheet" href="spectrum/mail-inbox.css?v=7.9.0">
@@ -188,7 +188,7 @@
 <script src="spectrum/discovery-demos.js?v=8.1.0"></script>
 <link rel="stylesheet" href="spectrum/creator-gallery.css?v=9.0.2">
 <link rel="stylesheet" href="spectrum/assistant-chat.css?v=9.14.0">
-<link rel="stylesheet" href="spectrum/oti.css?v=9.13.1">
+<link rel="stylesheet" href="spectrum/oti.css?v=9.16.0">
 <script src="spectrum/editions.js?v=8.5.0"></script>
 <script src="spectrum/commerce-tools.js?v=8.6.0"></script>
 <script src="spectrum/style-packs.js?v=8.9.0"></script>
@@ -216,9 +216,9 @@
 <script src="skills/engineering.js?v=575"></script>
 <link rel="stylesheet" href="spectrum/discovery-refresh.css?v=8.9.0">
 <link rel="stylesheet" href="catalog/template-showcase.css?v=8.1.0">
-<link rel="stylesheet" href="spectrum/studio-stage.css?v=9.0.0">
+<link rel="stylesheet" href="spectrum/studio-stage.css?v=9.16.0">
 <link rel="stylesheet" href="spectrum/dot-aurora.css?v=8.8.1">
-<link rel="stylesheet" href="spectrum/antigravity-craft.css?v=9.10.0">
+<link rel="stylesheet" href="spectrum/antigravity-craft.css?v=9.16.0">
 <script>
 const {useState,useEffect,useMemo,useCallback,useRef}=React;
 document.addEventListener("pointerdown",()=>{document.documentElement.dataset.pointerFocus=""},true);
@@ -264,8 +264,13 @@ const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:pro
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.15.0";
+const VERSION="9.16.0";
 const CHANGELOG=[
+ {v:"9.16.0",date:"2026-12-17",items:[
+  "Oti sohbet ekranı ve Stüdyo mobil arayüzü baştan sona düzenlendi: menü katman çakışmaları, gereksiz yüzen simgeler, boş karşılama alanı ve sıkışan Stüdyo akışı sekmeleri giderildi; yazma çubuğu ve gönder düğmesi net kontrastla tek satır araç düzenine alındı.",
+  "Oyun, web sitesi ve uygulama üretimi iyileştirildi: doğal Türkçe onayların planı doğrudan başlatması sağlandı, durum soruları mevcut planı bozmadan yanıtlandı ve plan adımları genel etiketler yerine anlamlı numaralı başlıklarla sunuldu.",
+  "Planlama ve Oti sohbet yanıtları kesintisiz canlı bağlantı ve otomatik yedek kurtarma ile daha kararlı hâle getirildi; kart ve sıra tabanlı Türkçe oyun türleri de otomatik ürün tanıma ve doğrulama kapsamına alındı."
+ ]},
  {v:"9.15.0",date:"2026-12-17",items:[
   "Sağa/sola kaydırılabilir Gece Mavisi & Sıcak Turuncu amiral gemisi duvar kağıdıyla birlikte 7 katmanlı ipek duvar kağıdı, parmak hareketine duyarlı paralaks, sol kenardan kaydırarak geri dönüş ve tek dokunuşlu Apple iOS / Android Material 3 görünüm stili eklendi.",
   "148 hazır araç, Örnek Asistanlar vitrin kartları ve üretilen asistan ana ekranı için 30+ amaca uygun vektör ikon ile Apple Health/Takvim seramik beyaz karo tasarımı devreye alındı.",
@@ -1786,11 +1791,11 @@ function deployProfile(repo,pkg){
 /* ================= BİLEŞENLER ================= */
 </script>
 <script src="spectrum/seven-workspace.js?v=9.5.0"></script>
-<script src="spectrum/seven-tools.js?v=9.4.1"></script>
+<script src="spectrum/seven-tools.js?v=9.16.0"></script>
 <script src="spectrum/studio-delivery.js?v=9.3.4"></script>
-<script src="spectrum/seven-studio.js?v=9.11.0"></script>
+<script src="spectrum/seven-studio.js?v=9.16.0"></script>
 <script src="spectrum/seven-catalog.js?v=9.12.0"></script>
-<script src="spectrum/seven-pages.js?v=9.11.0"></script>
+<script src="spectrum/seven-pages.js?v=9.16.0"></script>
 <script src="spectrum/publish-center.js?v=9.6.0"></script>
 <script>
 const {PublishCenter}=window.GitmappPublishCenter({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m})),API,getToken:()=>TOK.get(),getBusiness,STORE_CATS2,slugify2,ONB,GS,AppIcon,GuideLink,Assistant,RadarReview,UiDialog});

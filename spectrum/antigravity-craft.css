@@ -55,9 +55,25 @@ html[data-appearance="light"] {
   z-index: 0;
 }
 
-.oti-conversation > :is(.gm-dot-head, .gm-dot-body, .gm-dot-realtime-footer, .gm-dot-canvas-pane) {
+.oti-conversation > .gm-dot-head {
+  position: relative;
+  z-index: 30;
+  overflow: visible;
+}
+
+.oti-conversation > .gm-dot-context {
+  position: relative;
+  z-index: 20;
+}
+
+.oti-conversation > :is(.gm-dot-workspace, .gm-dot-body, .gm-dot-realtime-footer, .gm-dot-canvas-pane) {
   position: relative;
   z-index: 1;
+}
+
+.oti-conversation > .gm-dot-workspace:has(.gm-dot-menu),
+.oti-conversation > .gm-dot-realtime-footer:has(.gm-dot-menu) {
+  z-index: 25;
 }
 
 .oti-night-veil.is-active {

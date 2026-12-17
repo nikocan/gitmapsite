@@ -92,17 +92,9 @@
   opacity: 0.92;
 }
 
-@media (max-width: 720px) {
+@media (max-width: 820px) {
   .gm-gh-edge-trigger {
-    top: auto;
-    bottom: calc(86px + var(--safe-b, 0px));
-    transform: none;
-    width: 38px;
-    min-height: 46px;
-    border-radius: 12px 0 0 12px;
-  }
-  .gm-gh-edge-trigger.is-hidden {
-    transform: scale(0.92);
+    display: none !important;
   }
 }
 

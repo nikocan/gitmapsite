@@ -110,8 +110,13 @@
 }
 .prompt-submit:not(:disabled):hover::before {background:var(--prompt-send-hover,#d4e4ff)}
 .prompt-submit:not(:disabled):active::before {transform:scale(.9)}
-.prompt-editor .prompt-submit:disabled {opacity:.55!important;cursor:default}
-.prompt-submit:disabled::before {background:var(--prompt-send-idle,#b5c9ee)}
+.prompt-editor .prompt-submit:disabled,
+.app.work-shell .gbox.prompt-shell .prompt-editor .prompt-editor-actions .prompt-submit:disabled {
+ opacity:1!important;cursor:default;
+ background:color-mix(in srgb,var(--clean-text,#0f172a) 11%,var(--spectrum-panel,#f1f5f9))!important;
+ color:var(--clean-muted,#64748b)!important;
+}
+.prompt-submit:disabled::before {display:none!important}
 .prompt-submit[data-send-state="busy"]::before {background:var(--prompt-send-busy,#d0def8)}
 .prompt-send-ring {
  position:absolute;inset:1px;border:1px solid var(--spectrum-line);

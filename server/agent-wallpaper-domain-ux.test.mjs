@@ -161,7 +161,7 @@ test("v9.15.0 CSS rules keep zero >=2px start/left borders and expose all new UI
   const dfCss = read("spectrum/dot-factory.css");
   const indexHtml = read("index.html");
 
-  assert.match(indexHtml, /const VERSION="9\.15\.0";/);
+  assert.match(indexHtml, /const VERSION="9\.(?:1[5-9]|[2-9]\d)\.\d+";/);
   assert.match(indexHtml, /\{v:"9\.15\.0",date:"2026-12-17",/);
 
   for (const [name, css] of [["springboard.css", sbCss], ["agent-phone-studio.css", apsCss], ["dot-factory.css", dfCss]]) {

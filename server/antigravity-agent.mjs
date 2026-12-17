@@ -533,12 +533,12 @@ function inferProductKind(explicitKind, normText, contextFlags) {
   if (contextFlags.includes("app")) return "app";
   if (explicitKind === "game" || explicitKind === "site") return explicitKind;
 
-  const gameSignals = /\b(oyun|oyunu|game|arcade|platformer|tower defense|kule savunma|bulmaca|puzzle|2048|tetris|satranc|sudoku|roguelike|roguelite|zindan|nisanci|shooter|sonsuz kosu|bilgi yarismasi)\b/.test(normText);
+  const gameSignals = /\b(oyun|oyunu|game|arcade|platformer|tower defense|kule savunma|bulmaca|puzzle|2048|tetris|satranc|sudoku|roguelike|roguelite|zindan|nisanci|shooter|sonsuz kosu|bilgi yarismasi|yarisma|duello|quiz|trivia|kelime oyunu|hafiza oyunu|yilan oyunu|snake|kart oyunu|refleks oyunu|labirent|mayin tarlasi|blackjack|okey|tavla|breakout|flappy|pong|xox|tic tac toe|skor tablosu)\b/.test(normText);
   if (gameSignals && !/\b(oyun magazasi|oyun haber|oyun forumu|e ticaret|randevu|fatura|muhasebe)\b/.test(normText)) {
     return "game";
   }
-  const siteSignals = /\b(web sitesi|website|landing page|tanitim sitesi|kurumsal site|portfolyo sitesi|blog sitesi|etkinlik sitesi|acilis sayfasi)\b/.test(normText);
-  if (siteSignals && !/\b(yonetim paneli|crm|erp|pos|adisyon|on muhasebe)\b/.test(normText)) {
+  const siteSignals = /\b(web sitesi|web sayfasi|internet sitesi|website|landing page|tanitim sitesi|tanitim sayfasi|kurumsal site|kurumsal sayfa|portfolyo|portfolyo sitesi|portfoy|portfoy sitesi|blog sitesi|etkinlik sitesi|acilis sayfasi|vitrin sitesi|anasayfa)\b/.test(normText);
+  if (siteSignals && !/\b(yonetim paneli|crm|erp|pos|adisyon|on muhasebe|randevu takip|stok takip)\b/.test(normText)) {
     return "site";
   }
   return explicitKind === "app" ? "app" : "app";
@@ -847,14 +847,15 @@ export function auditArtifactWithSupervisors(rawHtml, { kind = "app", blueprint 
   let domainOk = true;
   let domainDetail = "Hedef ürün bileşenleri mevcut.";
   if (kind === "game") {
-    const hasCanvasOrLoop = /<canvas\b|requestAnimationFrame|setInterval/i.test(cleanHtml);
-    const hasControls = /keydown|keyup|pointerdown|touchstart|click/i.test(cleanHtml);
+    const hasCanvasOrLoop = /<canvas\b|requestAnimationFrame|setInterval|setTimeout/i.test(cleanHtml);
+    const hasDomTurnGame = /(?:skor|score|puan|tur\b|round|hamle|kazan|kaybet|düello|soru|cevap|seçenek|tahmin|kart|oyuncu|yeniden\s+oyna|play\s*again)/i.test(cleanHtml) && /(?:addEventListener|onclick|function\s+[a-zA-Z_$])/i.test(cleanHtml);
+    const hasControls = /keydown|keyup|pointerdown|touchstart|click|onchange/i.test(cleanHtml);
     const unwantedCorp = /wa\.me\/|bize\s+ulaşın|bülten\s+aboneliği/i.test(cleanHtml);
-    domainOk = hasCanvasOrLoop && hasControls && !unwantedCorp;
+    domainOk = (hasCanvasOrLoop || hasDomTurnGame) && hasControls && !unwantedCorp;
     domainDetail = domainOk
-      ? "Oyun döngüsü, oyuncu kontrolleri ve saf oyun kapsamı doğrulandı."
-      : !hasCanvasOrLoop
-        ? "Oyun sahnesi veya döngüsü (Canvas / requestAnimationFrame) eksik."
+      ? "Oyun mekanikleri, oyuncu kontrolleri ve saf oyun kapsamı doğrulandı."
+      : !(hasCanvasOrLoop || hasDomTurnGame)
+        ? "Oyun sahnesi, tur mantığı veya oyun döngüsü eksik."
         : !hasControls
           ? "Klavye veya dokunmatik oyuncu kontrol dinleyicisi bulunamadı."
           : "Oyunda istenmeyen kurumsal iletişim öğeleri bulundu.";

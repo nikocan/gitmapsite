@@ -73,7 +73,7 @@ textarea.gm-dot-field{resize:vertical}
 .gm-dot-muted{margin:0;color:var(--d-mut);font-size:13px}
 
 /* Başlık */
-.gm-dot-head{position:relative;z-index:12;display:flex;align-items:center;gap:6px;flex:none;background:var(--d-bg);padding:12px 10px 8px 14px;min-width:0}
+.gm-dot-head{position:relative;z-index:30;overflow:visible;display:flex;align-items:center;gap:6px;flex:none;background:var(--d-bg);padding:10px 10px 8px 14px;min-width:0}
 .gm-dot-mark{display:grid;place-items:center;flex:none;width:36px;height:36px;background:none;border:0}
 .gm-dot-heading{flex:1;min-width:0;margin-inline-start:4px}
 .gm-dot-title-row{display:flex;align-items:center;gap:7px}
@@ -93,11 +93,11 @@ textarea.gm-dot-field{resize:vertical}
 
 /* Özel bağlam seçici ve 5 aşama çubuğu */
 .gm-dot-context{
- position:relative;z-index:11;flex:none;display:grid;gap:9px;padding:2px 14px 10px;border-bottom:1px solid var(--d-line-soft);background:var(--d-bg)
+ position:relative;z-index:20;flex:none;display:grid;gap:8px;padding:2px 14px 8px;border-bottom:1px solid var(--d-line-soft);background:var(--d-bg)
 }
 .gm-dot-ctx-wrap{position:relative;min-width:0}
 .gm-dot-ctx-btn{
- width:100%;min-height:38px;display:flex;align-items:center;gap:8px;padding:0 11px;border-radius:11px;
+ width:100%;min-height:36px;display:flex;align-items:center;gap:8px;padding:0 11px;border-radius:11px;
  border:1px solid var(--d-line);background:var(--d-surface);color:var(--d-txt);text-align:start;
  transition:background-color .15s ease,border-color .15s ease
 }
@@ -115,7 +115,7 @@ textarea.gm-dot-field{resize:vertical}
 .gm-dot-ctx-btn[aria-expanded="true"] .gm-dot-ctx-chev{transform:rotate(180deg)}
 
 .gm-dot-ctx-pop{
- position:absolute;z-index:20;top:calc(100% + 6px);inset-inline:0;max-height:min(340px,48vh);overflow-y:auto;
+ position:absolute;z-index:45;top:calc(100% + 6px);inset-inline:0;max-height:min(340px,48vh);overflow-y:auto;
  padding:6px;border-radius:14px;background:var(--d-surface);border:1px solid var(--d-line);
  box-shadow:0 18px 44px rgba(4,7,15,.48);display:grid;gap:2px;animation:gmDotIn .14s ease both;
  scrollbar-width:thin;scrollbar-color:var(--d-line) transparent
@@ -350,16 +350,17 @@ textarea.gm-dot-field{resize:vertical}
  border:0;background:var(--d-acc-strong);color:var(--d-on-acc);transition:transform .12s ease,opacity .15s ease,filter .15s ease
 }
 .gm-dot-send:hover:not(:disabled){transform:scale(1.04);filter:brightness(1.06)}
-.gm-dot .gm-dot-send:disabled{opacity:1;background:var(--d-raised);color:var(--d-faint)}
+.gm-dot .gm-dot-send:disabled{opacity:1;border:0;box-shadow:none;background:color-mix(in srgb,var(--d-ink) 10%,var(--d-surface));color:color-mix(in srgb,var(--d-ink) 46%,transparent)}
+.gm-dot .gm-dot-send:disabled::before{display:none}
 
 /* Açılır menüler */
 .gm-dot-menu-wrap{position:relative;flex:none}
 .gm-dot-menu{
- position:absolute;z-index:22;min-width:254px;max-width:min(308px,calc(100vw - 36px));padding:6px;border-radius:14px;
- background:var(--d-surface);border:1px solid var(--d-line);box-shadow:0 18px 44px rgba(4,7,15,.46);
+ position:absolute;z-index:50;min-width:254px;max-width:min(308px,calc(100vw - 36px));padding:6px;border-radius:14px;
+ background:var(--d-surface,#121826);border:1px solid var(--d-line);box-shadow:0 18px 44px rgba(4,7,15,.46);
  display:grid;gap:1px;animation:gmDotIn .14s ease both
 }
-:root[data-spectrum="light"] .gm-dot-menu{background:#ffffff;box-shadow:0 16px 38px rgba(15,28,56,.16)}
+:root[data-spectrum="light"] .gm-dot-menu{background:#ffffff;border-color:rgba(15,28,56,.12);box-shadow:0 16px 38px rgba(15,28,56,.18)}
 .gm-dot-menu.is-top{top:calc(100% + 6px);inset-inline-end:0}
 .gm-dot-menu.is-up{bottom:calc(100% + 8px);inset-inline-start:0}
 .gm-dot-menu hr{border:0;border-top:1px solid var(--d-line-soft);margin:4px 6px}

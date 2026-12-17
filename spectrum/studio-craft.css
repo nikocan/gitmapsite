@@ -558,3 +558,127 @@
   transform: none !important;
  }
 }
+
+/* Stüdyo plan kartı ve numaralı adım düzeni (yan vurgu çizgisi yok) */
+.work-shell .studio-plan{
+ display:grid;
+ gap:8px;
+ padding:14px 16px;
+ border-radius:16px;
+ border:1px solid var(--line,color-mix(in srgb,var(--txt) 12%,transparent));
+ background:var(--card,var(--bg2));
+ color:var(--txt);
+ box-shadow:none;
+}
+.work-shell .studio-plan > header,
+.work-shell .studio-plan-head{
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ gap:8px;
+ flex-wrap:wrap;
+ margin:0;
+}
+.work-shell .studio-plan-review{
+ display:grid;
+ gap:6px;
+ margin:0;
+}
+.work-shell .studio-plan-review summary,
+.work-shell .studio-plan-steps > summary{
+ padding:4px 0;
+ min-height:34px;
+}
+.work-shell .studio-plan-busy{
+ display:inline-flex;
+ align-items:center;
+ gap:6px;
+ padding:4px 10px;
+ border-radius:999px;
+ font:600 12px/1.2 var(--font-ui,system-ui);
+ background:color-mix(in srgb,var(--acc,#2563eb) 14%,transparent);
+ color:var(--acc,#2563eb);
+}
+.work-shell .studio-plan-items,
+.work-shell .studio-plan-list{
+ display:grid;
+ gap:8px;
+ margin:6px 0 0;
+ padding:0;
+ list-style:none;
+}
+.work-shell .studio-plan-item{
+ display:flex!important;
+ align-items:flex-start;
+ gap:10px;
+ width:100%;
+ padding:9px 11px;
+ border-radius:12px;
+ border:1px solid var(--line,color-mix(in srgb,var(--txt) 10%,transparent));
+ background:var(--bg);
+}
+.work-shell .studio-plan-num{
+ flex:none;
+ width:22px;
+ height:22px;
+ display:inline-grid;
+ place-items:center;
+ border-radius:999px;
+ font:600 12px/1 var(--font-ui,system-ui);
+ background:color-mix(in srgb,var(--txt) 9%,transparent);
+ color:var(--txt);
+}
+.work-shell .studio-plan-copy{
+ flex:1 1 0;
+ min-width:0;
+ display:grid;
+ gap:2px;
+ overflow-wrap:anywhere;
+}
+.work-shell .studio-plan-copy :is(b,strong){
+ font:600 13.5px/1.35 var(--font-ui,system-ui);
+ color:var(--txt);
+}
+.work-shell .studio-plan-copy :is(small,span){
+ font:400 12.5px/1.45 var(--font-ui,system-ui);
+ color:var(--label2,var(--muted));
+ margin-top:0;
+}
+.work-shell .studio-plan-actions{
+ display:flex;
+ align-items:center;
+ flex-wrap:wrap;
+ gap:6px;
+ margin-top:2px;
+ padding-top:2px;
+}
+@media(max-width:600px){
+ .work-shell .studio-plan{padding:12px;gap:6px}
+ .work-shell .studio-plan-item{padding:8px 10px;gap:8px}
+ .work-shell .studio-plan-actions{display:flex;flex-wrap:wrap;gap:6px}
+ .work-shell .studio-plan-actions .btn:first-child{flex:1 1 100%;min-height:40px;justify-content:center}
+ .work-shell .studio-plan-actions .btn:not(:first-child){flex:1 1 calc(50% - 3px);min-height:38px;justify-content:center}
+}
+
+/* Açık temada Studio hızlı öneri çipleri okunur kontrast */
+:root:is([data-appearance="light"],[data-spectrum="light"]) .work-shell .nx-chip{
+ background:var(--spectrum-panel,#f1f5f9);
+ border-color:var(--spectrum-line,rgba(15,23,42,.14));
+ color:var(--spectrum-text,#0f172a);
+}
+:root:is([data-appearance="light"],[data-spectrum="light"]) .work-shell .nx-chip:hover{
+ background:color-mix(in srgb,var(--spectrum-text,#0f172a) 7%,var(--spectrum-panel,#f1f5f9));
+ border-color:color-mix(in srgb,var(--spectrum-text,#0f172a) 24%,transparent);
+ color:var(--spectrum-text,#0f172a);
+}
+:root:is([data-appearance="light"],[data-spectrum="light"]) .work-shell .nx-chip svg{
+ color:var(--spectrum-muted,#475569);
+}
+:root:is([data-appearance="light"],[data-spectrum="light"]) .work-shell .nx-chip.hot{
+ background:color-mix(in srgb,#2563eb 11%,#ffffff);
+ border-color:color-mix(in srgb,#2563eb 36%,transparent);
+ color:#1d4ed8;
+}
+:root:is([data-appearance="light"],[data-spectrum="light"]) .work-shell .nx-chip.hot svg{
+ color:#2563eb;
+}

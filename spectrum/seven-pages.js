@@ -817,7 +817,7 @@ function GitmappDock({auth,go,toast}){
  const popSide=clampedFree?(clampedFree.x>innerWidth/2?"right":"left"):(corner[1]==="r"?"right":"left");
  const popV=clampedFree?(clampedFree.y<innerHeight/2?"down":"up"):(corner[0]==="t"?"down":"up");
  return ReactDOM.createPortal(html`<${React.Fragment}>
- <div ref=${host} class=${"gmdock"+(anchor?" anchored":"")+(drag?" drag":"")} style=${anchor?undefined:style} role="toolbar" aria-label="Gitmapp araçları" onPointerDown=${anchor?undefined:onDown} onDoubleClick=${e=>{if(e.target===host.current){setFreePos(null);LS.del("dockPosFree");setCorner("tr");LS.set("dockCorner","tr")}}}>
+ <div ref=${host} class=${"gmdock"+(anchor?" anchored":"")+(drag?" drag":"")+(open||menu||find?" has-open":"")} style=${anchor?undefined:style} role="toolbar" aria-label="Gitmapp araçları" onPointerDown=${anchor?undefined:onDown} onDoubleClick=${e=>{if(e.target===host.current){setFreePos(null);LS.del("dockPosFree");setCorner("tr");LS.set("dockCorner","tr")}}}>
   ${ind&&html`<span class="gmdock-ind" aria-hidden="true" style=${{transform:`translateX(${ind.x}px)`,width:ind.w+"px"}}></span>`}
   <button ref=${el=>btns.current.kullanim=el} type="button" class=${"gmdock-b"+(open==="kullanim"?" on":"")} aria-pressed=${open==="kullanim"} aria-label="Kullanım" title="Kullanım (⌘1)" onClick=${guard(()=>setPanel(open==="kullanim"?null:"kullanim"))}><${Icon} n="gem" s=${19}/>${daysLeft!==null&&daysLeft<3?html`<span class="gmdock-dot warn" aria-hidden="true"></span>`:""}</button>
   <button ref=${el=>btns.current.etkinlik=el} type="button" class=${"gmdock-b"+(open==="etkinlik"?" on":"")} aria-pressed=${open==="etkinlik"} aria-label=${"Etkinlik"+(ctx.badge?" · "+ctx.badge:"")} title="Etkinlik (⌘2)" onClick=${guard(()=>setPanel(open==="etkinlik"?null:"etkinlik"))}><${Icon} n="copy" s=${19}/>${ctx.badge?html`<span class="gmdock-badge">${ctx.badge}</span>`:ctx.live?html`<span class="gmdock-dot" aria-hidden="true"></span>`:""}</button>
@@ -1428,7 +1428,7 @@ function ModelChoiceButton({choice,catalog,open,disabled=false,compact=false,exp
  const model=choice.autoModel?(choice.provider==="gitmapp"?"Gopilot":"Otomatik"):choice.model?compactModelName(choice.model):"Gopilot";
  const name=account+" · "+model+(choice.autoModel?" · Neon Orkestra":"");
  return html`<button type="button" class=${"model-choice-button"+(compact?" compact-model-choice":"")+(className?" "+className:"")} title=${compact?"Dil modeli seç · "+name:"Dil modeli seç"} aria-label=${"Dil modeli seç · "+name} aria-haspopup="dialog" aria-expanded=${!!expanded} onClick=${open} disabled=${disabled}>
-  <span><strong>${model}</strong></span><${Icon} n="chevDown" s=${13}/>
+  <span class="ag-spark-ic" aria-hidden="true"><${Icon} n="sparkles" s=${13}/></span><span><strong>${model}</strong></span><${Icon} n="chevDown" s=${13}/>
  </button>`;
 }
 function ModelBrowser({models,auth,choice,onChoose,platformOnly=false}){
