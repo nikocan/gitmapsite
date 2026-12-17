@@ -2653,46 +2653,103 @@
       };
 
 
-      const loadBranches = async (appIdOverride = "", sourceOverride = "") => {
+      const formatMergeConflicts = (mp, fallbackBranch = "") => {
+        const conflictBranch = String(mp?.conflict || fallbackBranch || "").trim();
+        const raw = Array.isArray(mp?.conflicts) ? mp.conflicts : [];
+        const items = raw.map((c, idx) => {
+          if (typeof c === "string") {
+            return { id: "c-" + idx, label: c, line: null, ours: "", theirs: "", reason: "" };
+          }
+          if (c && typeof c === "object") {
+            const lineNum = Number(c.line);
+            const hasLine = Number.isFinite(lineNum) && lineNum > 0;
+            const label = hasLine
+              ? `Satır ${lineNum}`
+              : String(c.path || c.file || c.branch || c.reason || `Bölge ${idx + 1}`).trim();
+            return {
+              id: "c-" + idx,
+              label,
+              line: hasLine ? lineNum : null,
+              ours: String(c.ours || "").trim(),
+              theirs: String(c.theirs || "").trim(),
+              reason: String(c.reason || "").trim()
+            };
+          }
+          return { id: "c-" + idx, label: `Bölge ${idx + 1}`, line: null, ours: "", theirs: "", reason: "" };
+        });
+        const count = items.length;
+        const lineLabels = items.map(i => i.label).filter(Boolean).slice(0, 5).join(", ");
+        const summary = count > 0
+          ? `${conflictBranch ? `${conflictBranch} dalında ` : ""}${count} bölgede çakışma var${lineLabels ? ` (${lineLabels})` : ""}`
+          : `${conflictBranch || "Seçili dal"} ile hedef dal arasında çakışma var`;
+        return { conflictBranch, items, count, lineLabels, summary };
+      };
+
+      const loadBranches = async (appIdOverride = "", sourceOverride = "", opts = {}) => {
         const appList = snapshot?.myApps?.length ? snapshot.myApps : (Array.isArray(myApps) ? myApps : []);
-        const targetId = appIdOverride || branchState.appId || appList[0]?.id || "";
+        const targetId = appIdOverride || branchState.appId || studio?.appId || appList[0]?.id || "";
         const src = sourceOverride || branchState.source || "auto";
+        const keepPreview = !!opts?.keepPreview && targetId === branchState.appId;
+        const selectBranch = typeof opts?.selectBranch === "string" ? opts.selectBranch.trim() : "";
         if (!endpoint) {
-          setBranchState(s => ({ ...s, loading: false, data: null, error: "Proje dallarını görmek için giriş yap." }));
+          setBranchState(s => ({ ...s, loading: false, data: null, mergePreview: null, confirmMerge: false, error: "Proje dallarını görmek için giriş yap." }));
           return;
         }
         if (!targetId) {
-          setBranchState(s => ({ ...s, loading: false, data: null, error: "Henüz kayıtlı uygulama yok. Önce Stüdyo’da bir çalışma oluştur." }));
+          setBranchState(s => ({ ...s, loading: false, data: null, mergePreview: null, confirmMerge: false, error: "Henüz kayıtlı uygulama yok. Önce Stüdyo’da bir çalışma oluştur." }));
           return;
         }
-        setBranchState(s => ({ ...s, appId: targetId, source: src, loading: true, error: "", success: "", confirmMerge: false }));
+        setBranchState(s => ({
+          ...s,
+          appId: targetId,
+          source: src,
+          loading: true,
+          error: "",
+          success: "",
+          ...(keepPreview ? {} : { mergePreview: null, confirmMerge: false })
+        }));
         try {
           const qs = src !== "auto" ? "?source=" + encodeURIComponent(src) : "";
           const data = await request("GET", "/apps/" + encodeURIComponent(targetId) + "/branches" + qs);
-          const preselect = (data?.branches || []).filter(b => !b.isDefault && (b.ahead || 0) > 0).slice(0, 3).map(b => b.name);
-          setBranchState(s => ({
-            ...s,
-            appId: targetId,
-            loading: false,
-            data,
-            selected: preselect.length ? preselect : s.selected.filter(n => (data?.branches || []).some(b => b.name === n)),
-            prTitle: preselect.length ? "Oti önerisi: " + preselect.join(" + ") : "",
-            prBody: preselect.length ? "Oti üzerinden incelenip seçilen çalışma dallarının birleşim isteği." : ""
-          }));
+          const available = data?.branches || [];
+          const hasSelectBranch = !!selectBranch && available.some(b => b.name === selectBranch);
+          const aheadPreselect = available.filter(b => !b.isDefault && (b.ahead || 0) > 0).slice(0, 3).map(b => b.name);
+          setBranchState(s => {
+            const keptSelected = keepPreview ? s.selected.filter(n => available.some(b => b.name === n)) : [];
+            const nextSelected = hasSelectBranch
+              ? [selectBranch]
+              : keptSelected.length
+                ? keptSelected
+                : (aheadPreselect.length ? aheadPreselect : s.selected.filter(n => available.some(b => b.name === n)));
+            return {
+              ...s,
+              appId: targetId,
+              loading: false,
+              data,
+              selected: nextSelected,
+              prTitle: nextSelected.length ? "Oti önerisi: " + nextSelected.join(" + ") : "",
+              prBody: nextSelected.length ? "Oti üzerinden incelenip seçilen çalışma dallarının birleşim isteği." : ""
+            };
+          });
         } catch (err) {
           setBranchState(s => ({ ...s, loading: false, error: err?.message || "Dallar okunamadı." }));
         }
       };
 
-      const previewBranchesMerge = async (namesOverride = null) => {
+      const previewBranchesMerge = async (namesOverride = null, intoOverride = null) => {
         const data = branchState.data;
         const appId = branchState.appId || data?.app?.id;
         const sel = Array.isArray(namesOverride) ? namesOverride : branchState.selected;
         if (!appId || !data || !sel.length) return;
+        const defaultBranch = data.defaultBranch || "main";
+        const targetInto = intoOverride || defaultBranch;
+        const isSync = targetInto !== defaultBranch;
+        const src = data.source || "gitmapp";
+        const repoQs = src === "github" && data.app?.githubRepo ? "&repo=" + encodeURIComponent(data.app.githubRepo) : "";
         setBranchState(s => ({ ...s, busy: "preview", error: "", success: "" }));
         try {
-          const mp = await api("GET", "/api/apps/" + encodeURIComponent(appId) + "/git/merge-preview?branches=" + encodeURIComponent(sel.join(",")) + "&into=" + encodeURIComponent(data.defaultBranch || "main") + "&source=" + encodeURIComponent(data.source || "gitmapp"));
-          setBranchState(s => ({ ...s, busy: "", mergePreview: mp, confirmMerge: false }));
+          const mp = await api("GET", "/api/apps/" + encodeURIComponent(appId) + "/git/merge-preview?branches=" + encodeURIComponent(sel.join(",")) + "&into=" + encodeURIComponent(targetInto) + "&source=" + encodeURIComponent(src) + repoQs);
+          setBranchState(s => ({ ...s, busy: "", mergePreview: { ...mp, fromBranches: sel, into: targetInto, isSync }, confirmMerge: false }));
           window.GitmappDotAudio?.cue?.("preview");
         } catch (err) {
           setBranchState(s => ({ ...s, busy: "", error: err?.message || "Birleşim önizlemesi alınamadı." }));
@@ -2717,7 +2774,10 @@
               body: branchState.prBody || "Oti üzerinden açılan çekme isteği."
             });
           } else {
-            const heads = Object.fromEntries((branchState.mergePreview?.branches || []).map(b => [b.name, b.head]));
+            const heads = { ...(branchState.mergePreview?.heads || {}) };
+            for (const b of data.branches || []) {
+              if (b?.name && b?.head && !heads[b.name]) heads[b.name] = b.head;
+            }
             if (!heads[data.defaultBranch || "main"]) {
               const mainB = (data.branches || []).find(b => b.isDefault);
               if (mainB?.head) heads[data.defaultBranch || "main"] = mainB.head;
@@ -2740,33 +2800,62 @@
       const confirmBranchMerge = async () => {
         const data = branchState.data;
         const appId = branchState.appId || data?.app?.id;
-        const targetBranch = branchState.selected[0];
+        const mp = branchState.mergePreview;
+        const defaultBranch = data?.defaultBranch || "main";
+        const isSync = !!mp?.isSync;
+        const targetBranch = isSync ? (mp?.into || branchState.selected[0]) : branchState.selected[0];
         if (!appId || !data || !targetBranch) return;
+        if (mp?.ok === false || (mp?.conflicts || []).length > 0) {
+          setBranchState(s => ({ ...s, confirmMerge: false, error: "Çakışma çözülmeden birleştirme yapılamaz." }));
+          return;
+        }
         setBranchState(s => ({ ...s, merging: true, error: "", success: "" }));
         try {
+          if (isSync) {
+            if (data.source !== "gitmapp") {
+              throw new Error("GitHub dalını güncellemek için GitHub üzerinden senkronize et veya Oti’den yardım iste.");
+            }
+            const mainObj = (data.branches || []).find(b => b.isDefault || b.name === defaultBranch);
+            const targetObj = (data.branches || []).find(b => b.name === targetBranch);
+            await api("POST", "/api/apps/" + encodeURIComponent(appId) + "/git/merge?source=gitmapp", {
+              from: defaultBranch,
+              into: targetBranch,
+              head: mainObj?.head,
+              intoHead: targetObj?.head
+            });
+            setBranchState(s => ({ ...s, merging: false, confirmMerge: false, mergePreview: null, success: `${targetBranch} dalı ${defaultBranch} ile güncellendi.` }));
+            window.dispatchEvent(new Event("gm:open-devs-refresh"));
+            await loadBranches(appId);
+            void load();
+            return;
+          }
           if (data.source === "gitmapp") {
             const openPr = (data.pulls || []).find(p => p.head === targetBranch && p.state === "open");
             if (openPr) {
               await api("POST", "/api/apps/" + encodeURIComponent(appId) + "/git/pulls/" + openPr.number + "/merge?source=gitmapp", {});
-              setBranchState(s => ({ ...s, merging: false, confirmMerge: false, mergePreview: null, success: `PR #${openPr.number} (${targetBranch} → ${data.defaultBranch || "main"}) onaylı olarak birleştirildi.` }));
+              setBranchState(s => ({ ...s, merging: false, confirmMerge: false, mergePreview: null, success: `PR #${openPr.number} (${targetBranch} → ${defaultBranch}) onaylı olarak birleştirildi.` }));
             } else {
               const brObj = (data.branches || []).find(b => b.name === targetBranch);
               const mainObj = (data.branches || []).find(b => b.isDefault);
               await api("POST", "/api/apps/" + encodeURIComponent(appId) + "/git/merge?source=gitmapp", {
                 from: targetBranch,
-                into: data.defaultBranch || "main",
+                into: defaultBranch,
                 head: brObj?.head,
                 intoHead: mainObj?.head
               });
-              setBranchState(s => ({ ...s, merging: false, confirmMerge: false, mergePreview: null, success: `${targetBranch} onaylı olarak ${data.defaultBranch || "main"} dalına birleştirildi.` }));
+              setBranchState(s => ({ ...s, merging: false, confirmMerge: false, mergePreview: null, success: `${targetBranch} onaylı olarak ${defaultBranch} dalına birleştirildi.` }));
             }
+            window.dispatchEvent(new Event("gm:open-devs-refresh"));
             await loadBranches(appId);
+            void load();
           } else {
             const openPr = (data.pulls || []).find(p => p.head === targetBranch && p.state === "open");
             if (!openPr) throw new Error("GitHub dalları önce PR açılarak birleştirilir.");
             await api("POST", "/api/apps/" + encodeURIComponent(appId) + "/git/pulls/" + openPr.number + "/merge?source=github", { repo: data.app?.githubRepo });
             setBranchState(s => ({ ...s, merging: false, confirmMerge: false, mergePreview: null, success: `PR #${openPr.number} onaylı olarak birleştirildi.` }));
+            window.dispatchEvent(new Event("gm:open-devs-refresh"));
             await loadBranches(appId);
+            void load();
           }
         } catch (err) {
           setBranchState(s => ({ ...s, merging: false, confirmMerge: false, error: err?.message || "Birleştirme tamamlanamadı." }));
@@ -3270,6 +3359,7 @@
           const targetBranch = brObj?.name || branch;
           if (!brObj?.head) { setError("Hedef dalın mevcut commit kimliği okunamadı."); return; }
           await api("POST", "/api/apps/" + encodeURIComponent(appId) + "/git/commits?source=" + encodeURIComponent(src), {
+            repo: src === "github" ? (brData?.app?.githubRepo || undefined) : undefined,
             name: targetBranch,
             head: brObj.head,
             message,
@@ -3294,6 +3384,7 @@
         try {
           const brData = await request("GET", "/apps/" + encodeURIComponent(appId) + "/branches");
           const src = brData?.source || (desc.repo ? "github" : "gitmapp");
+          const repoQs = src === "github" && brData?.app?.githubRepo ? "&repo=" + encodeURIComponent(brData.app.githubRepo) : "";
           const pulls = brData?.pulls || [];
           const pull = (pendingItem.number ? pulls.find(p => Number(p.number) === Number(pendingItem.number)) : null)
             || (pendingItem.branch ? pulls.find(p => p.head === pendingItem.branch && p.state === "open") : null)
@@ -3303,16 +3394,30 @@
           const prNumber = pendingItem.number || pull?.number || null;
           if (!branch && !prNumber) { setError("Birleştirilecek açık PR veya çalışma dalı bulunamadı."); return; }
           if (branch && branch !== into) {
-            const mp = await api("GET", "/api/apps/" + encodeURIComponent(appId) + "/git/merge-preview?branches=" + encodeURIComponent(branch) + "&into=" + encodeURIComponent(into) + "&source=" + encodeURIComponent(src));
+            const mp = await api("GET", "/api/apps/" + encodeURIComponent(appId) + "/git/merge-preview?branches=" + encodeURIComponent(branch) + "&into=" + encodeURIComponent(into) + "&source=" + encodeURIComponent(src) + repoQs);
             if (mp?.ok === false || (mp?.conflicts || []).length > 0) {
+              const info = formatMergeConflicts(mp, branch);
+              setBranchState(s => ({
+                ...s,
+                appId,
+                data: brData,
+                selected: [branch],
+                mergePreview: { ...mp, fromBranches: [branch], into, isSync: false },
+                confirmMerge: false,
+                error: "",
+                success: ""
+              }));
               setFlowTab("git");
               setFlowOpen(true);
-              setError("Birleşim çakışması tespit edildi: " + (mp?.conflicts?.join(", ") || branch) + ". Önce dallar sekmesinden incele.");
+              setError("Birleşim çakışması tespit edildi: " + info.summary + ". Önce Tam Dal Paneli’nden incele.");
               return;
             }
           }
           if (prNumber) {
-            await api("POST", "/api/apps/" + encodeURIComponent(appId) + "/git/pulls/" + encodeURIComponent(prNumber) + "/merge?source=" + encodeURIComponent(src), { head: branch || undefined });
+            await api("POST", "/api/apps/" + encodeURIComponent(appId) + "/git/pulls/" + encodeURIComponent(prNumber) + "/merge?source=" + encodeURIComponent(src), {
+              repo: src === "github" ? (brData?.app?.githubRepo || undefined) : undefined,
+              head: branch || undefined
+            });
             setNotice(`PR #${prNumber} temiz önizleme sonrası birleştirildi.`);
           } else {
             const brObj = (brData?.branches || []).find(b => b.name === branch);
@@ -3320,7 +3425,7 @@
             await api("POST", "/api/apps/" + encodeURIComponent(appId) + "/git/merge?source=" + encodeURIComponent(src), {
               from: branch,
               into,
-              fromHead: brObj?.head,
+              head: brObj?.head,
               intoHead: intoObj?.head
             });
             setNotice(`${branch} → ${into} birleştirmesi tamamlandı.`);
@@ -3807,12 +3912,17 @@
       const briefPrompt = [activeBlueprint.title, activeBlueprint.prompt || activeBlueprint.summary,
         activeBlueprint.modules?.length ? "Modüller: " + activeBlueprint.modules.join(", ") : ""]
         .filter(Boolean).join("\n").trim();
-      const openCanvasSection = tab => {
+      const openCanvasSection = (tab, opts = null) => {
         setCanvasTab(tab);
         setCanvasOpen(true);
         setMobilePane("canvas");
         window.GitmappDotAudio?.cue?.("preview");
-        if (tab === "branches") void loadBranches();
+        if (tab === "branches") {
+          void loadBranches(opts?.appId || "", opts?.source || "", {
+            selectBranch: opts?.branch || "",
+            keepPreview: !!opts?.keepPreview
+          });
+        }
         if (tab === "notes") void loadNotes();
       };
 
@@ -4020,8 +4130,43 @@
             ${(() => {
               const steps = flow?.steps || [];
               const previewHtml = studioBridge.previewHtml?.() || window.__gmStudio?.getPreviewHtml?.() || "";
-              const pulls = branchState.data?.pulls?.length ? branchState.data.pulls : (liveOpenDevs?.openPulls || []);
-              const branches = liveOpenDevs?.activeBranches || (branchState.data?.branches || []).filter(b => !b.isDefault).map(b => ({ appId: branchState.appId, appTitle: branchState.data?.app?.title || studio?.title || "Proje", branch: b.name }));
+              const branchAppId = branchState.appId || branchState.data?.app?.id || studio?.appId || "";
+              const branchAppTitle = branchState.data?.app?.title || studio?.title || "Proje";
+              const closedOrMergedPrKeys = new Set(
+                (branchState.data?.pulls || [])
+                  .filter(p => p.state && p.state !== "open")
+                  .map(p => `${branchAppId}:${p.number}`)
+              );
+              const openPrMap = new Map();
+              for (const pr of branchState.data?.pulls || []) {
+                if (pr.state && pr.state !== "open") continue;
+                const key = `${branchAppId}:${pr.number}`;
+                openPrMap.set(key, { ...pr, appId: branchAppId, appTitle: branchAppTitle });
+              }
+              for (const pr of liveOpenDevs?.openPulls || []) {
+                const key = `${pr.appId || ""}:${pr.number}`;
+                if (closedOrMergedPrKeys.has(key) || openPrMap.has(key)) continue;
+                openPrMap.set(key, pr);
+              }
+              const pulls = [...openPrMap.values()];
+              const mergedBranchKeys = new Set(
+                (branchState.data?.branches || [])
+                  .filter(b => !b.isDefault && (b.ahead || 0) === 0 && b.pr?.state === "merged")
+                  .map(b => `${branchAppId}:${b.name}`)
+              );
+              const branchMap = new Map();
+              for (const b of liveOpenDevs?.activeBranches || []) {
+                const key = `${b.appId || ""}:${b.branch}`;
+                if (mergedBranchKeys.has(key)) continue;
+                branchMap.set(key, b);
+              }
+              for (const b of branchState.data?.branches || []) {
+                if (b.isDefault) continue;
+                const key = `${branchAppId}:${b.name}`;
+                if (mergedBranchKeys.has(key) || branchMap.has(key)) continue;
+                branchMap.set(key, { appId: branchAppId, appTitle: branchAppTitle, branch: b.name });
+              }
+              const branches = [...branchMap.values()];
               const activeIdx = steps.findIndex(s => s.status === "running");
               const doneCount = studio?.hasDocument ? 5 : steps.filter(s => s.status === "done" || s.status === "ok").length;
               return html`
@@ -4044,9 +4189,9 @@
                   : html`<p>Önizleme belgesi hazır olduğunda burada canlı görünür.</p>`)}
                 ${flowTab === "git" && html`<div class="oti-flow-git">
                   <div style=${{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
-                    <button type="button" class="gm-dot-b" onClick=${() => void loadBranches()}>Yenile</button>
+                    <button type="button" class="gm-dot-b" onClick=${() => { window.dispatchEvent(new Event("gm:open-devs-refresh")); void loadBranches(); }}>Yenile</button>
                     <button type="button" class="gm-dot-b" onClick=${() => setProposal({ id: crypto.randomUUID(), kind: "commit", branch: studio?.branch || branchState.data?.defaultBranch || "main", message: "Geliştirme kaydı", appId: studio?.appId || branchState.appId || "" })}>Commit Hazırla</button>
-                    <button type="button" class="gm-dot-b" onClick=${() => openCanvasSection("branches")}>Tam Dal Paneli</button>
+                    <button type="button" class="gm-dot-b" onClick=${() => openCanvasSection("branches", { keepPreview: !!branchState.mergePreview })}>Tam Dal Paneli</button>
                   </div>
                   ${pulls.map(pr => html`<div class="oti-flow-git-item" key=${"fpr:" + (pr.appId || "") + ":" + pr.number}>
                     <div><b>${pr.appTitle ? pr.appTitle + " · " : ""}PR #${pr.number}</b><small>${pr.head} → ${pr.base || "main"}</small></div>
@@ -4054,6 +4199,7 @@
                   </div>`)}
                   ${branches.map(b => html`<div class="oti-flow-git-item" key=${"fbr:" + (b.appId || "") + ":" + b.branch}>
                     <div><b>${b.appTitle || "Proje"}</b><small>Dal: ${b.branch}</small></div>
+                    <button type="button" class="gm-dot-b" onClick=${() => openCanvasSection("branches", { appId: b.appId, branch: b.branch })}>İncele</button>
                   </div>`)}
                   ${(liveOpenDevs?.recentCommits || []).slice(0, 3).map(c => html`<div class="oti-flow-git-item" key=${"fc:" + c.sha}>
                     <div><b>${c.message}</b><small>${c.appTitle || "Proje"} · ${String(c.sha || "").slice(0, 7)}</small></div>
@@ -4325,7 +4471,7 @@
               ${proposal?.kind === "commit" && html`<section class="gm-dot-work is-ask" aria-label="Commit onay kartı">
                 <b>Commit Hazır · ${proposal.branch || studio?.branch || "main"}</b>
                 <input class="gm-dot-field" aria-label="Commit mesajı" value=${proposal.message || ""} onInput=${e => setProposal({ ...proposal, message: e.target.value })}/>
-                <div class="gm-dot-ask-actions">
+                <div class="gm-dot-actions">
                   <button type="button" class="gm-dot-b is-pri" disabled=${!!pending || gitBusy} onClick=${() => void approveCommit()}>${gitBusy ? "Kaydediliyor…" : "Onayla ve Commit Et"}</button>
                   <button type="button" class="gm-dot-b" disabled=${!!pending || gitBusy} onClick=${() => setProposal(null)}>Vazgeç</button>
                 </div>
@@ -4333,7 +4479,7 @@
               ${proposal?.kind === "merge_pr" && html`<section class="gm-dot-work is-ask" aria-label="PR birleştirme onay kartı">
                 <b>${proposal.number ? `PR #${proposal.number}` : "Çalışma Dalı"} Birleştir (${proposal.branch || "dal"} → ${proposal.into || "main"})</b>
                 <small class="gm-dot-muted">${proposal.title ? `${proposal.title} · ` : ""}Birleştirme öncesi otomatik çakışma önizlemesi kontrol edilir.</small>
-                <div class="gm-dot-ask-actions">
+                <div class="gm-dot-actions">
                   <button type="button" class="gm-dot-b is-pri" disabled=${!!pending || gitBusy} onClick=${() => void approveMergePr()}>${gitBusy ? "Kontrol ediliyor…" : "Temizse Onayla ve Birleştir"}</button>
                   <button type="button" class="gm-dot-b" disabled=${!!pending || gitBusy} onClick=${() => setProposal(null)}>Vazgeç</button>
                 </div>
@@ -4341,7 +4487,7 @@
               ${proposal?.kind === "push_publish" && html`<section class="gm-dot-work is-ask" aria-label="Push ve yayın onay kartı">
                 <b>${proposal.target === "live" ? "Canlıya Yayın" : proposal.target === "both" ? "GitHub Push + Canlı Yayın" : "GitHub Push"} Onayı</b>
                 <small class="gm-dot-muted">${proposal.domain || proposal.branch || "Seçili çalışma"}</small>
-                <div class="gm-dot-ask-actions">
+                <div class="gm-dot-actions">
                   <button type="button" class="gm-dot-b is-pri" disabled=${!!pending || gitBusy} onClick=${() => void approvePushPublish()}>${gitBusy ? "Uygulanıyor…" : "Onayla ve Uygula"}</button>
                   <button type="button" class="gm-dot-b" disabled=${!!pending || gitBusy} onClick=${() => setProposal(null)}>Vazgeç</button>
                 </div>
@@ -4513,7 +4659,9 @@
                   ${branchState.data?.recommendations?.length > 0 && html`<div class="gm-dot-card">
                     <b>Oti Dal & Birleşim Önerileri</b>
                     ${branchState.data.recommendations.map((rec, rIdx) => {
-                      const brs = rec.kind === "no_changes" ? [] : (rec.branches || (rec.branch ? [rec.branch] : []));
+                      const isSyncRec = rec.kind === "sync_branch" && !!rec.branch;
+                      const defBranch = branchState.data.defaultBranch || "main";
+                      const brs = rec.kind === "no_changes" ? [] : (isSyncRec ? [rec.branch] : (rec.branches || (rec.branch ? [rec.branch] : [])));
                       return html`<div key=${rIdx} class="gm-dot-branch-item">
                         <div class="gm-dot-branch-meta">
                           <b>${rec.label}</b>
@@ -4521,8 +4669,9 @@
                         </div>
                         ${brs.length > 0 && html`<button type="button" class="gm-dot-b" onClick=${() => {
                           setBranchState(s => ({ ...s, selected: brs, prTitle: rec.label, prBody: rec.summary }));
-                          void previewBranchesMerge(brs);
-                        }}>Önizle</button>`}
+                          if (isSyncRec) void previewBranchesMerge([defBranch], rec.branch);
+                          else void previewBranchesMerge(brs, rec.into || defBranch);
+                        }}>${isSyncRec ? "Güncellemeyi Önizle" : "Önizle"}</button>`}
                       </div>`;
                     })}
                   </div>`}
@@ -4577,49 +4726,100 @@
                     </div>
                     ${branchState.data.branches.map((b, bIdx) => {
                       const checked = branchState.selected.includes(b.name);
-                      const emptyBranch = !b.isDefault && (b.ahead || 0) === 0 && (b.behind || 0) === 0;
-                      const liveBranch = !b.isDefault && ((b.ahead || 0) > 0 || !!b.pr);
+                      const isMergedClean = !b.isDefault && (b.ahead || 0) === 0 && b.pr?.state === "merged";
+                      const emptyBranch = !b.isDefault && !isMergedClean && (b.ahead || 0) === 0 && (b.behind || 0) === 0;
+                      const liveBranch = !b.isDefault && !isMergedClean && ((b.ahead || 0) > 0 || (!!b.pr && b.pr.state === "open"));
                       const brChkId = "gm-dot-br-" + bIdx;
+                      const statusParts = [];
+                      if ((b.ahead || 0) > 0) statusParts.push(`+${b.ahead} ileride`);
+                      if ((b.behind || 0) > 0) statusParts.push(`${b.behind} geride`);
+                      const branchStatusText = b.isDefault
+                        ? "Hedef ana dal"
+                        : isMergedClean
+                          ? ((b.behind || 0) > 0 ? "Birleştirildi" : "Birleştirildi · ana dalla güncel")
+                          : emptyBranch
+                            ? "main ile aynı · henüz yeni değişiklik yok"
+                            : (statusParts.length ? statusParts.join(" · ") : "Ana dalla güncel");
+                      const prStateText = b.pr?.state === "merged" ? "Birleştirildi" : b.pr?.state === "closed" ? "Kapalı" : "Açık";
+                      const prPillClass = "gm-dot-pill is-pr" + (b.pr?.state === "merged" ? " is-merged" : (!b.pr?.state || b.pr?.state === "open") ? " is-open" : "");
+                      const isLocalOpenPr = b.pr && !b.pr.url && (!b.pr.state || b.pr.state === "open");
                       return html`<div key=${b.name} class=${"gm-dot-branch-item" + (emptyBranch ? " is-empty" : "")}>
-                        ${!b.isDefault && html`<input id=${brChkId} type="checkbox" aria-label=${"Dal seç · " + b.name} checked=${checked} disabled=${emptyBranch}
-                          title=${emptyBranch ? "Bu dal main ile aynı, henüz yeni değişiklik yok" : undefined}
+                        ${!b.isDefault && html`<input id=${brChkId} type="checkbox" aria-label=${"Dal seç · " + b.name} checked=${checked} disabled=${emptyBranch || isMergedClean}
+                          title=${emptyBranch ? "Bu dal main ile aynı, henüz yeni değişiklik yok" : isMergedClean ? "Bu dal zaten birleştirilmiş" : undefined}
                           onChange=${e => setBranchState(s => ({
                             ...s,
                             selected: e.target.checked ? [...new Set([...s.selected, b.name])].slice(0, 5) : s.selected.filter(x => x !== b.name),
+                            mergePreview: null,
                             confirmMerge: false
                           }))}/>`}
                         <label class="gm-dot-branch-meta" for=${!b.isDefault ? brChkId : undefined}>
                           <b class=${liveBranch ? (b.pr ? "gm-live-text is-pr" : "gm-live-text is-running") : undefined}>${b.name}${b.isDefault ? " (Ana dal)" : ""}</b>
-                          <small>${b.isDefault ? "Hedef ana dal" : emptyBranch ? "main ile aynı · henüz yeni değişiklik yok" : `+${b.ahead || 0} ileride · -${b.behind || 0} geride`}${!emptyBranch && b.lastCommit?.message ? " · " + b.lastCommit.message : ""}</small>
+                          <small>${branchStatusText}${!emptyBranch && b.lastCommit?.message ? " · " + b.lastCommit.message : ""}</small>
                         </label>
                         ${b.pr && (b.pr.url
-                          ? html`<a href=${b.pr.url} target="_blank" rel="noopener noreferrer" class="gm-dot-pill is-pr">PR #${b.pr.number}</a>`
-                          : html`<button type="button" class="gm-dot-pill is-pr" onClick=${() => {
-                              setBranchState(s => ({ ...s, selected: [b.name], confirmMerge: false }));
-                              void previewBranchesMerge([b.name]);
-                            }}>PR #${b.pr.number}</button>`)}
+                          ? html`<a href=${b.pr.url} target="_blank" rel="noopener noreferrer" onClick=${e => e.stopPropagation()} class=${prPillClass}>PR #${b.pr.number} · ${prStateText}</a>`
+                          : isLocalOpenPr
+                            ? html`<button type="button" class=${prPillClass} onClick=${() => {
+                                setBranchState(s => ({ ...s, selected: [b.name], confirmMerge: false }));
+                                void previewBranchesMerge([b.name]);
+                              }}>PR #${b.pr.number} · ${prStateText}</button>`
+                            : html`<span class=${prPillClass}>PR #${b.pr.number} · ${prStateText}</span>`)}
                       </div>`;
                     })}
                   </div>`}
                   ${branchState.mergePreview && (() => {
-                    const selBranch = (branchState.data?.branches || []).find(x => x.name === branchState.selected[0]);
-                    const selHasChanges = branchState.selected.length === 1 && !!selBranch && ((selBranch.ahead || 0) > 0);
+                    const mp = branchState.mergePreview;
+                    const defBranch = branchState.data.defaultBranch || "main";
+                    const fromLabel = (mp.fromBranches?.length ? mp.fromBranches : branchState.selected).join(" + ") || "dal";
+                    const intoLabel = mp.into || defBranch;
+                    const hasConflict = mp.ok === false || (mp.conflicts?.length || 0) > 0;
+                    const conflictInfo = hasConflict ? formatMergeConflicts(mp, branchState.selected[0] || "") : null;
+                    const selBranch = !mp.isSync && branchState.selected.length === 1
+                      ? (branchState.data?.branches || []).find(x => x.name === branchState.selected[0])
+                      : null;
+                    const selHasChanges = mp.isSync || (branchState.selected.length === 1 && !!selBranch && ((selBranch.ahead || 0) > 0));
+                    const nothingToMerge = !hasConflict && !mp.isSync && !!selBranch && (selBranch.ahead || 0) === 0;
+                    const appTitle = branchState.data?.app?.title || studio?.title || "Proje";
+                    const conflictPrompt = conflictInfo
+                      ? `${appTitle} projesindeki ${conflictInfo.conflictBranch || fromLabel} dalını ${intoLabel} ile birleştirirken çakışma çıktı (${conflictInfo.lineLabels || "aynı satırlar"}). Çakışan değişiklikleri inceleyip güvenli birleşim için düzenle.`
+                      : "";
                     return html`<div class="gm-dot-card">
                       <div class="gm-dot-card-hd">
-                        <b>Birleşim Önizlemesi ${branchState.mergePreview.ok === false ? "· Çakışma var" : "· Temiz"}</b>
-                        ${branchState.mergePreview.html && html`<button type="button" class="gm-dot-b" aria-pressed=${previewTall}
+                        <b>Birleşim Önizlemesi (${fromLabel} → ${intoLabel}) ${hasConflict ? "· Çakışma var" : "· Temiz"}</b>
+                        ${mp.html && html`<button type="button" class="gm-dot-b" aria-pressed=${previewTall}
                           onClick=${() => setPreviewTall(v => !v)}>${previewTall ? "Normal boy" : "Tam boy"}</button>`}
                       </div>
-                      ${branchState.mergePreview.conflicts?.length > 0 && html`<small class="gm-dot-muted">Çakışan çalışma: ${branchState.mergePreview.conflicts.join(", ")}</small>`}
-                      ${branchState.mergePreview.html && html`<iframe class=${"gm-dot-preview-frame" + (previewTall ? " is-tall" : "")} sandbox="allow-scripts" title="Dal birleşim önizlemesi" srcdoc=${branchState.mergePreview.html}></iframe>`}
-                      ${branchState.selected.length === 1 && !selHasChanges && html`<small class="gm-dot-muted">Birleştirmeden önce bu dalda yeni değişiklik oluşturmalısın.</small>`}
-                      ${!branchState.confirmMerge
-                        ? html`<button type="button" class="gm-dot-b is-pri" disabled=${!selHasChanges || branchState.merging}
-                            onClick=${() => setBranchState(s => ({ ...s, confirmMerge: true }))}>Birleştirme İste (İnsan Onayı)</button>`
-                        : html`<div class="gm-dot-actions">
-                            <button type="button" class="gm-dot-b is-pri" disabled=${!selHasChanges || branchState.merging} onClick=${() => void confirmBranchMerge()}>Birleşimi Onayla</button>
-                            <button type="button" class="gm-dot-b" onClick=${() => setBranchState(s => ({ ...s, confirmMerge: false }))}>Vazgeç</button>
-                          </div>`}
+                      ${hasConflict && html`<div class="gm-dot-conflict-box" role="alert">
+                        <small>${conflictInfo.summary}</small>
+                        ${conflictInfo.items.length > 0 && html`<div class="gm-dot-conflict-list">
+                          ${conflictInfo.items.map(c => html`<details key=${c.id} class="gm-dot-conflict-item">
+                            <summary>${c.label}${c.reason ? " · " + c.reason : ""}</summary>
+                            ${(c.ours || c.theirs) && html`<div class="gm-dot-conflict-diff">
+                              ${c.ours && html`<div><small class="gm-dot-muted">Hedef (${intoLabel})</small><pre>${c.ours}</pre></div>`}
+                              ${c.theirs && html`<div><small class="gm-dot-muted">Dal (${conflictInfo.conflictBranch || fromLabel})</small><pre>${c.theirs}</pre></div>`}
+                            </div>`}
+                          </details>`)}
+                        </div>`}
+                        <small class="gm-dot-muted">Çakışma çözülmeden birleştirme yapılamaz. Çakışan satırları incele veya Oti ile çöz.</small>
+                        <div class="gm-dot-actions">
+                          <button type="button" class="gm-dot-b is-pri" onClick=${() => { continueFromTool(); useSuggestion(conflictPrompt); }}>Oti ile çakışmayı çöz</button>
+                          <button type="button" class="gm-dot-b" disabled=${branchState.busy === "preview"} onClick=${() => void previewBranchesMerge(mp.fromBranches, mp.into)}>Önizlemeyi Yenile</button>
+                        </div>
+                      </div>`}
+                      ${mp.html && html`<iframe class=${"gm-dot-preview-frame" + (previewTall ? " is-tall" : "")} sandbox="allow-scripts" title="Dal birleşim önizlemesi" srcdoc=${mp.html}></iframe>`}
+                      ${!hasConflict && (
+                        nothingToMerge
+                          ? html`<small class="gm-dot-muted">Birleştirmeden önce bu dalda yeni değişiklik oluşturmalısın.</small>`
+                          : (mp.isSync && branchState.data.source === "github")
+                            ? html`<small class="gm-dot-muted">GitHub dalını güncellemek için GitHub üzerinden senkronize et veya Oti’den yardım iste.</small>`
+                            : !branchState.confirmMerge
+                              ? html`<button type="button" class="gm-dot-b is-pri" disabled=${!selHasChanges || branchState.merging}
+                                  onClick=${() => setBranchState(s => ({ ...s, confirmMerge: true }))}>${mp.isSync ? "Güncellemeyi İste (İnsan Onayı)" : "Birleştirme İste (İnsan Onayı)"}</button>`
+                              : html`<div class="gm-dot-actions">
+                                  <button type="button" class="gm-dot-b is-pri" disabled=${!selHasChanges || branchState.merging} onClick=${() => void confirmBranchMerge()}>${mp.isSync ? "Güncellemeyi Onayla" : "Birleşimi Onayla"}</button>
+                                  <button type="button" class="gm-dot-b" onClick=${() => setBranchState(s => ({ ...s, confirmMerge: false }))}>Vazgeç</button>
+                                </div>`
+                      )}
                     </div>`;
                   })()}
                   ${branchState.data?.source === "github" && branchState.selected.length > 0 && html`<div class="gm-dot-card">

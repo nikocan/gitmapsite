@@ -922,8 +922,18 @@ export function registerVersions({ db, route, ownApp, need, ghApi, slugify, conf
       need(!body.head || body.head === fh, 409, changed);
       // v5.86 — inceleme sonrası hedef dal ilerlediyse eski önizleme/test geçersizdir
       need(!body.intoHead || body.intoHead === ih, 409, "“" + into + "” dalı sen incelerken ilerledi. Birleşimi yeniden önizle ve kontrol et.");
-      need(!ancestors(app.id, ih).has(fh), 409, "Bu dal zaten birleştirilmiş.");
+      const syncingDefault = (from === "main" || from === "master") && into !== "main" && into !== "master";
+      need(!ancestors(app.id, ih).has(fh), 409, syncingDefault ? "Bu dal zaten ana dalla güncel." : "Bu dal zaten birleştirilmiş.");
       const html = mergedHtml(app.id, fh, ih);
+      if (syncingDefault) {
+        // Tek ebeveynli geçmişte dalı ana dalın ucuna taşır: main dokunulmaz, behind 0 olur.
+        const next = ancestors(app.id, fh).has(ih)
+          ? fh
+          : insertCommit(app.id, fh, "Güncelle: " + into + " ← " + from, html);
+        sql("UPDATE project_branches SET head=? WHERE app_id=? AND name=?").run(next, app.id, into);
+        sql("UPDATE project_pulls SET head_sha=?, updated=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE app_id=? AND head=? AND base=? AND state='open'").run(next, app.id, into, from);
+        return { head: next, into, from, synced: true };
+      }
       const next = insertCommit(app.id, ih, "Birleştir: " + from + " → " + into, html);
       sql("UPDATE project_branches SET head=? WHERE app_id=? AND name=?").run(next, app.id, into);
       // Birleştirilen dalın başı da birleştirme commit'ini gösterir: dal "birleştirildi" olarak görünür, üzerinde devam edilebilir

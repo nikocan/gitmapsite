@@ -402,3 +402,45 @@ test("GitHub panel routes: branches list/delete, PR detail/squash/state, and Act
   await call("POST", "/api/apps/a/git/workflows/9/dispatch", { ref: "feat/ui" });
   assert.deepEqual(dispatched, { ref: "feat/ui" });
 });
+
+test("syncing main into a behind feature branch updates only the feature branch and resets behind to 0", async t => {
+  const { db, run } = fixture(t);
+  const m0 = await run("GET", "/branch?name=main");
+  await run("POST", "/branches", { name: "feat", base: "main", head: m0.head });
+  const f1 = await run("POST", "/commits", { name: "feat", head: m0.head, message: "Dal özelliği", html: "<p>ana</p>\n<p>dal</p>" });
+  const m1 = await run("POST", "/commits", { name: "main", head: m0.head, message: "Ana değişiklik", html: "<p>ana-guncel</p>\n<p>baslik</p>" });
+  // Ortak tabana göre temiz 3 yollu birleşim hazırla
+  const m0Html = "<h1>Baslik</h1>\n<p>Govde</p>\n<footer>Alt</footer>";
+  const f1Html = "<h1>Baslik</h1>\n<p>Govde</p>\n<footer>Dal Alt</footer>";
+  const m1Html = "<h1>Ana Guncel</h1>\n<p>Govde</p>\n<footer>Alt</footer>";
+  const appId = db.prepare("SELECT id FROM apps").get().id;
+  db.prepare("UPDATE apps SET html=? WHERE id=?").run(m1Html, appId);
+  const baseCommit = await run("POST", "/commits", { name: "main", head: m1.head, message: "Ortak taban", html: m0Html });
+  await run("POST", "/branches", { name: "feat2", base: "main", head: baseCommit.head });
+  const fc = await run("POST", "/commits", { name: "feat2", head: baseCommit.head, message: "Feat2 ekle", html: f1Html });
+  const mc = await run("POST", "/commits", { name: "main", head: baseCommit.head, message: "Main guncelle", html: m1Html });
+  db.prepare("UPDATE apps SET html=? WHERE id=?").run(m1Html, appId);
+  void f1; void m1;
+
+  const before = await run("GET", "/compare?from=feat2&into=main");
+  assert.deepEqual([before.ahead, before.behind, before.merged], [1, 1, false]);
+
+  const synced = await run("POST", "/merge", { from: "main", into: "feat2", head: mc.head, intoHead: fc.head });
+  assert.equal(synced.synced, true);
+  const mainAfter = await run("GET", "/branch?name=main");
+  assert.equal(mainAfter.head, mc.head, "main dalı sync sırasında değişmemeli");
+  assert.equal(db.prepare("SELECT html FROM apps WHERE id=?").get(appId).html, m1Html, "apps.html sync sırasında değişmemeli");
+
+  const featAfter = await run("GET", "/branch?name=feat2");
+  assert.ok(featAfter.html.includes("<h1>Ana Guncel</h1>"));
+  assert.ok(featAfter.html.includes("<footer>Dal Alt</footer>"));
+
+  const afterCmp = await run("GET", "/compare?from=feat2&into=main");
+  assert.deepEqual([afterCmp.ahead, afterCmp.behind, afterCmp.merged], [1, 0, false]);
+
+  await assert.rejects(run("POST", "/merge", { from: "main", into: "feat2" }), { status: 409 });
+
+  const merged = await run("POST", "/merge", { from: "feat2", into: "main", head: featAfter.head, intoHead: mc.head });
+  assert.ok(merged.head);
+  assert.equal(db.prepare("SELECT html FROM apps WHERE id=?").get(appId).html, featAfter.html);
+});

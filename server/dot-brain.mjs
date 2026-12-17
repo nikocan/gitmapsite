@@ -402,7 +402,23 @@ export function listOpenDevelopments(db, user, { adminMode = false } = {}) {
     updated: p.updated || null
   }));
   const activeBranches = safeAll(
-    "SELECT b.app_id, a.title AS appTitle, a.github_repo AS repo, b.name, b.head FROM project_branches b JOIN apps a ON a.id=b.app_id WHERE a.owner_id=? AND b.name NOT IN ('main','master') ORDER BY a.updated DESC, b.name ASC LIMIT 24",
+    `SELECT b.app_id, a.title AS appTitle, a.github_repo AS repo, b.name, b.head
+     FROM project_branches b
+     JOIN apps a ON a.id=b.app_id
+     LEFT JOIN project_branches m ON m.app_id=b.app_id AND m.name='main'
+     WHERE a.owner_id=? AND b.name NOT IN ('main','master')
+       AND NOT (
+         NOT EXISTS (SELECT 1 FROM project_pulls op WHERE op.app_id=b.app_id AND op.head=b.name AND op.state='open')
+         AND (
+           (m.head IS NOT NULL AND b.head = m.head AND EXISTS (SELECT 1 FROM project_pulls mp WHERE mp.app_id=b.app_id AND mp.head=b.name AND mp.state='merged'))
+           OR EXISTS (
+             SELECT 1 FROM project_commits mc
+             WHERE mc.app_id=b.app_id AND mc.sha=b.head
+               AND (mc.message LIKE 'Birleştir: ' || b.name || ' → %' OR mc.message LIKE 'PR #% birleştir: ' || b.name || ' → %')
+           )
+         )
+       )
+     ORDER BY a.updated DESC, b.name ASC LIMIT 24`,
     user.id
   ).map((b) => ({
     appId: clip(b.app_id, 64),
