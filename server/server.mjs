@@ -62,6 +62,8 @@ import { registerHostingWorkspace } from "./hosting-workspace.mjs";
 import { registerHostingerDeploy } from "./hostinger-deploy.mjs";
 import { registerFieldSales } from "./field-sales.mjs";
 import { registerDotFactory } from "./dot-factory.mjs";
+import { registerToolsCatalog } from "./agent-tools-catalog.mjs";
+import { registerAssistantShowcase } from "./assistant-showcase.mjs";
 import { registerPersonalAgentCloud } from "./personal-agent-cloud.mjs";
 import { registerPersonalAgentMobileApp } from "./personal-agent-mobile-app.mjs";
 import { speechReady, speechVoice, synthesizeSpeech } from "./openai-speech.mjs";
@@ -3494,6 +3496,40 @@ const personalAgentMobileApp = registerPersonalAgentMobileApp({
   // The selected account remains fixed for the authorized assistant's response.
   mp3Ready: speechReady,
   replyAudio: (owner, text, {provider = "gitmapp", voice, res, wav} = {}) => openAiSpeech({text, voice}, owner, null, ttsKeyFor(owner, provider), res, wav),
+});
+registerToolsCatalog({ route, need });
+const getUserConnectors = (user) => {
+  const uid = user?.id;
+  const hasKey = (p) => uid ? !!q("SELECT 1 FROM user_keys WHERE user_id=? AND provider=?").get(uid, p) : false;
+  let mailCount = 0;
+  try {
+    mailCount = uid ? (q("SELECT COUNT(*) n FROM dot_mail_accounts WHERE user_id=?").get(uid)?.n || 0) : 0;
+  } catch {}
+  const googleConnected = hasKey("google_workspace") || hasKey("google");
+  const githubConnected = Boolean(user?.github_token || user?.gh_token || hasKey("github"));
+  const canvaConnected = hasKey("canva");
+  const hostingerConnected = hasKey("hostinger");
+  return [
+    { id: "google", label: "Google Workspace", connected: googleConnected, detail: googleConnected ? "Bağlı" : "Bağlı değil", actionView: "baglantilar" },
+    { id: "github", label: "GitHub", connected: githubConnected, detail: githubConnected ? "Bağlı" : "Bağlı değil", actionView: "baglantilar" },
+    { id: "mail", label: "E-posta Hesabı", connected: mailCount > 0, detail: mailCount > 0 ? `${mailCount} hesap bağlı` : "Bağlı değil", actionView: "posta" },
+    { id: "canva", label: "Canva", connected: canvaConnected, detail: canvaConnected ? "Bağlı" : "Bağlı değil", actionView: "baglantilar" },
+    { id: "hostinger", label: "Hostinger", connected: hostingerConnected, detail: hostingerConnected ? "Bağlı" : "Bağlı değil", actionView: "baglantilar" },
+  ];
+};
+registerAssistantShowcase({
+  db,
+  route,
+  need,
+  rid,
+  isAdmin,
+  ownAgent: dotFactoryApi.ownAgent,
+  ownApp,
+  createModuleInternal: dotFactoryApi.createModuleInternal,
+  agentView: dotFactoryApi.agentView,
+  moduleView: dotFactoryApi.moduleView,
+  audit: dotFactoryApi.audit,
+  getUserConnectors,
 });
 registerRepoPipeline({ db, route, need, ghInspect, pubInspect, rateGh, ownApp });
 registerTasks({ db, route, need, isAdmin, jobs: () => JOBS });

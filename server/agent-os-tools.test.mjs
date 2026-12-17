@@ -19,7 +19,8 @@ function makeTestEnv() {
     );
     CREATE TABLE dot_modules(
       id TEXT PRIMARY KEY, owner_id TEXT, agent_id TEXT, slug TEXT, title TEXT,
-      kind TEXT, icon TEXT, color TEXT, description TEXT, schema_json TEXT,
+      kind TEXT, icon TEXT, color TEXT, view_mode TEXT DEFAULT 'cards', rules_json TEXT DEFAULT '[]',
+      description TEXT, schema_json TEXT,
       kpis_json TEXT, version INT DEFAULT 1, archived INT DEFAULT 0, created TEXT, updated TEXT
     );
     CREATE TABLE dot_records(
@@ -53,12 +54,13 @@ function makeTestEnv() {
   };
   const createModuleInternal = (ownerId, agentId, spec) => {
     const id = "DM" + rid(6).toUpperCase();
-    q(`INSERT INTO dot_modules(id, owner_id, agent_id, slug, title, kind, icon, color, description, schema_json, kpis_json, version, archived, created, updated)
-       VALUES(?,?,?,?,?,?,?,?,?,?,?,1,0,?,?)`)
+    q(`INSERT INTO dot_modules(id, owner_id, agent_id, slug, title, kind, icon, color, view_mode, rules_json, description, schema_json, kpis_json, version, archived, created, updated)
+       VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,1,0,?,?)`)
       .run(
         id, ownerId, agentId,
         String(spec.title || "modul").toLowerCase().replace(/[^a-z0-9]+/g, "-"),
         spec.title, spec.kind || "custom", spec.icon || "grid", spec.color || "#2563eb",
+        spec.viewMode || "cards", JSON.stringify(spec.rules || []),
         spec.description || "", JSON.stringify(spec.fields || []), JSON.stringify(spec.kpis || []),
         nowSql(), nowSql()
       );
@@ -71,6 +73,8 @@ function makeTestEnv() {
       title: m.title,
       slug: m.slug,
       kind: m.kind,
+      viewMode: m.view_mode || "cards",
+      rules: JSON.parse(m.rules_json || "[]"),
       fields: JSON.parse(m.schema_json || "[]"),
       recordCount: recs.length,
       openCount: recs.filter((r) => r.status !== "tamamlandi").length,
@@ -90,7 +94,7 @@ function makeTestEnv() {
 }
 
 test("parseAgentToolDirective doğrudan JSON, markdown kod bloğu ve düz metin fallback ayrıştırır", () => {
-  assert.equal(AGENT_OS_TOOLS.length, 11);
+  assert.equal(AGENT_OS_TOOLS.length, 14);
 
   const direct = parseAgentToolDirective('{"tool":"list_apps","args":{"limit":5}}');
   assert.equal(direct.tool, "list_apps");
@@ -270,5 +274,37 @@ test("yetkisi kapalı araçlar çalıştırılmaz ve yan etki üretmez", async (
   assert.ok(out.toolTrace.every((t) => t.ok === false));
   assert.equal(env.q("SELECT COUNT(*) n FROM dot_records").get().n, 0);
   assert.equal(env.q("SELECT COUNT(*) n FROM dot_agent_media").get().n, 0);
+  env.db.close();
+});
+
+test("install_tool, add_rule ve list_linked_apps çok adımlı döngüde çalışır", async () => {
+  const env = makeTestEnv();
+  const calls = [
+    '{"tool":"install_tool","args":{"toolId":"urun-atama-zimmet"}}',
+    '{"tool":"add_rule","args":{"ruleText":"miktar 3 altına düşerse uyar"}}',
+    '{"tool":"list_linked_apps","args":{}}',
+    '{"final":"Ürün Atama & Zimmet aracı sınır kuralıyla kuruldu."}',
+  ];
+  let idx = 0;
+
+  const out = await runAgentOsLoop({
+    q: env.q, rid: env.rid, nowSql: env.nowSql, audit: env.audit,
+    user: env.user, agent: env.agent, perms: env.fullPerms,
+    userMessage: "Ürün atama aracını kur, miktar 3 altına düşerse uyar ve bağlı uygulamaları listele",
+    aiReady: () => true,
+    chat: async () => ({ text: calls[idx++] }),
+    createModuleInternal: env.createModuleInternal,
+    moduleView: env.moduleView,
+    inferModuleSpec: env.inferModuleSpec,
+  });
+
+  assert.equal(out.toolTrace.length, 3);
+  assert.ok(out.toolTrace.every((t) => t.ok === true));
+  assert.ok(out.createdModuleId);
+  const modRow = env.q("SELECT * FROM dot_modules WHERE id=?").get(out.createdModuleId);
+  assert.equal(modRow.title, "Ürün Atama & Zimmet Takibi");
+  assert.equal(modRow.view_mode, "table");
+  const rules = JSON.parse(modRow.rules_json || "[]");
+  assert.ok(rules.some((r) => r.field === "miktar" && r.op === "lte" && r.value === 3));
   env.db.close();
 });

@@ -1084,6 +1084,271 @@ dialog.os-dialog::backdrop {
   background: var(--surf2);
 }
 
+/* ==================== v9.11.0: Segmented View, Responsive Table, Kanban, Alerts & Linked Apps ==================== */
+.os-seg-view {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--surf2) 90%, transparent);
+  border: 1px solid var(--line);
+}
+.os-seg-btn {
+  border: 0;
+  background: transparent;
+  color: var(--mut);
+  font: 600 12px/1.2 inherit;
+  padding: 7px 12px;
+  min-height: 36px;
+  border-radius: 9px;
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease;
+}
+.os-seg-btn[aria-selected="true"] {
+  background: var(--surf-solid);
+  color: var(--ink);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.14);
+}
+
+.os-alert-strip {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.os-alert-pill {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, #f59e0b 45%, var(--line));
+  background: color-mix(in srgb, #f59e0b 12%, var(--surf-solid));
+  color: var(--ink);
+  font-size: 12.5px;
+}
+.os-alert-pill.is-danger {
+  border-color: color-mix(in srgb, #ef4444 48%, var(--line));
+  background: color-mix(in srgb, #ef4444 12%, var(--surf-solid));
+}
+.os-alert-pill small {
+  font-weight: 700;
+  color: inherit;
+  white-space: nowrap;
+}
+
+.os-table-wrap {
+  container: ostable / inline-size;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surf-solid);
+  box-shadow: var(--card-shadow);
+}
+.os-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  text-align: left;
+}
+.os-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: color-mix(in srgb, var(--surf2) 95%, var(--surf-solid));
+  color: var(--mut);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+.os-table tbody tr {
+  border-bottom: 1px solid var(--line);
+  transition: background 0.14s ease;
+}
+.os-table tbody tr:last-child {
+  border-bottom: 0;
+}
+.os-table tbody tr.is-breach {
+  background: color-mix(in srgb, #ef4444 6%, transparent);
+}
+.os-table tbody tr:hover {
+  background: color-mix(in srgb, var(--surf2) 70%, transparent);
+}
+.os-table td {
+  padding: 10px 12px;
+  color: var(--ink);
+  vertical-align: middle;
+}
+.os-table td.is-num {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  font-weight: 600;
+}
+.os-breach-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  border: 1px solid color-mix(in srgb, #ef4444 45%, var(--line));
+  background: color-mix(in srgb, #ef4444 14%, transparent);
+  color: #dc2626;
+  margin-left: 6px;
+}
+html[data-theme="dark"] .os-breach-tag {
+  color: #fca5a5;
+}
+
+@container ostable (max-width: 480px) {
+  .os-table thead {
+    display: none;
+  }
+  .os-table,
+  .os-table tbody,
+  .os-table tr,
+  .os-table td {
+    display: block;
+    width: 100%;
+  }
+  .os-table tr {
+    padding: 8px 12px;
+  }
+  .os-table td {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 5px 0;
+    border: 0;
+  }
+  .os-table td[data-label]::before {
+    content: attr(data-label);
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--mut);
+    flex: none;
+  }
+}
+
+.os-board {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(210px, 1fr));
+  gap: 10px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+.os-board-col {
+  background: color-mix(in srgb, var(--surf2) 82%, transparent);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.os-board-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink);
+  padding: 0 2px;
+}
+.os-board-card {
+  background: var(--surf-solid);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  box-shadow: var(--card-shadow);
+}
+.os-board-card.is-breach {
+  border-color: color-mix(in srgb, #ef4444 45%, var(--line));
+}
+.os-board-card h4 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--ink);
+}
+.os-board-acts {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.os-linked-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  height: 100%;
+  min-height: 380px;
+}
+.os-linked-frame {
+  width: 100%;
+  flex: 1 1 auto;
+  min-height: 360px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: #ffffff;
+}
+
+.os-rule-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.os-rule-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--surf2) 80%, transparent);
+  font-size: 12.5px;
+}
+.os-catalog-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 320px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+.os-catalog-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--surf2) 70%, transparent);
+}
+.os-catalog-item strong {
+  display: block;
+  font-size: 13px;
+  color: var(--ink);
+}
+.os-catalog-item small {
+  display: block;
+  font-size: 11.5px;
+  color: var(--mut);
+}
+
 /* ==================== View Transitions & Motion Safety ==================== */
 ::view-transition-group(os-app-morph),
 ::view-transition-group(os-stage-shell) {
@@ -1121,7 +1386,8 @@ dialog.os-dialog::backdrop {
   .os-dialog-close,
   .os-preset-btn,
   .os-rec-open-btn,
-  .os-rec-status {
+  .os-rec-status,
+  .os-seg-btn {
     min-block-size: var(--target-size, 44px);
   }
 }

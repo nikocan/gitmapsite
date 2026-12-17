@@ -2,12 +2,17 @@
 // Ajanın oluşturduğu uygulamalar, kayıtlar, e-posta özeti, web araştırma ve görsel üretim araçlarını
 // yetki denetimi, güvenilmez veri izolasyonu ve insan onay kalkanıyla yönetir.
 
+import { findReadyTool, normalizeModuleRules, parseNaturalRule } from "./agent-tools-catalog.mjs";
+
 export const AGENT_OS_TOOLS = Object.freeze([
   { name: "list_apps", label: "Uygulamaları Listele", perm: "read_records", risk: 0, guarded: false, description: "Ajanın aktif mini uygulamalarını, alan şemalarını ve KPI sayılarını listeler." },
+  { name: "list_linked_apps", label: "Bağlı Stüdyo Uygulamaları", perm: "read_records", risk: 0, guarded: false, description: "Bu asistana bağlanmış Gitmapp Stüdyo web uygulama, ERP, CRM ve oyun projelerini listeler." },
   { name: "search_records", label: "Kayıt Ara", perm: "read_records", risk: 0, guarded: false, description: "Seçili veya tüm uygulamalardaki kayıtları başlık, durum ya da içerikle arar." },
   { name: "read_mail", label: "Posta Oku", perm: "summarize_mail", risk: 0, guarded: false, description: "Bağlı gelen kutusunun son özetini ve okunmamış iletileri okur." },
   { name: "create_app", label: "Uygulama Kur", perm: "create_modules", risk: 1, guarded: false, description: "Doğal isteğe göre yeni veritabanı şemalı mini uygulama kurar." },
+  { name: "install_tool", label: "Hazır Araç Kur (148+)", perm: "create_modules", risk: 1, guarded: false, description: "148+ hazır araç kataloğundan (sağlık, spor, CRM, ERP, ürün atama, oyun vb.) hazır şemalı ve sınır kurallı uygulama kurar." },
   { name: "evolve_app", label: "Uygulamayı Geliştir", perm: "evolve_schema", risk: 1, guarded: false, description: "Mevcut uygulamaya geçmiş kayıtları bozmadan yeni alan ekler." },
+  { name: "add_rule", label: "Sınır Kuralı Ekle", perm: "evolve_schema", risk: 1, guarded: false, description: "Mevcut bir modüle stok eşiği, bütçe limiti, durum veya termin gecikme kuralı ekler." },
   { name: "add_record", label: "Kayıt Ekle", perm: "write_records", risk: 1, guarded: false, description: "Hedef uygulamaya yeni kayıt ekler." },
   { name: "update_record", label: "Kayıt Güncelle", perm: "write_records", risk: 1, guarded: false, description: "Mevcut bir kaydın başlık, durum, tutar veya veri alanlarını günceller." },
   { name: "delete_record", label: "Kayıt Sil (Onaylı)", perm: "require_approval_archive", risk: 3, guarded: true, description: "Kaydı doğrudan silmez; insan onayı kartı oluşturur." },
@@ -378,16 +383,60 @@ export async function runAgentOsLoop({
         kind: ["crm", "erp", "calendar", "task", "mail", "custom"].includes(args.kind) ? args.kind : spec.kind,
         icon: clip(args.icon || spec.icon, 24),
         color: /^#[0-9a-f]{3,6}$/i.test(String(args.color || "")) ? args.color : spec.color,
+        viewMode: ["cards", "table", "board"].includes(args.viewMode) ? args.viewMode : (spec.viewMode || "cards"),
         description: clip(args.description || `${rawTitle} mini uygulaması`, 180),
         fields,
         kpis: Array.isArray(args.kpis) && args.kpis.length ? args.kpis.slice(0, 4) : spec.kpis,
+        rules: Array.isArray(args.rules) ? args.rules : (spec.rules || []),
       });
       createdModuleId = created.id;
       touchedModuleId = created.id;
       q("UPDATE dot_agents SET version=COALESCE(version,1)+1, updated=? WHERE id=?").run(nowSql(), agent.id);
       audit(user.id, agent.id, "module_created", `Ajan aracı uygulama kurdu: ${created.title}`);
       const mv = moduleView(created);
-      return { ok: true, moduleId: mv.id, title: mv.title, kind: mv.kind, fields: mv.fields };
+      return { ok: true, moduleId: mv.id, title: mv.title, kind: mv.kind, viewMode: mv.viewMode, fields: mv.fields };
+    }
+
+    if (name === "install_tool") {
+      const tool = findReadyTool(args.toolId || args.query || args.title || "");
+      if (!tool) return { ok: false, error: "Katalogda eşleşen hazır araç bulunamadı." };
+      const created = createModuleInternal(user.id, agent.id, {
+        title: clip(args.title || tool.title, 90) || tool.title,
+        kind: tool.moduleSpec.kind,
+        icon: tool.icon,
+        color: tool.color,
+        viewMode: tool.viewMode,
+        description: tool.summary,
+        fields: tool.moduleSpec.fields,
+        kpis: tool.moduleSpec.kpis,
+        rules: tool.moduleSpec.rules,
+      });
+      createdModuleId = created.id;
+      touchedModuleId = created.id;
+      q("UPDATE dot_agents SET version=COALESCE(version,1)+1, updated=? WHERE id=?").run(nowSql(), agent.id);
+      audit(user.id, agent.id, "tool_installed", clip(`Hazır araç kuruldu: ${tool.title}`, 220));
+      const mv = moduleView(created);
+      return { ok: true, toolId: tool.id, moduleId: mv.id, title: mv.title, viewMode: mv.viewMode, rulesCount: (mv.rules || []).length };
+    }
+
+    if (name === "add_rule") {
+      const mods = activeMods();
+      const target = findMatchingModule(mods, { moduleId: args.moduleId || activeModuleId, appTitle: args.appTitle }) || mods[0];
+      if (!target) return { ok: false, error: "Sınır kuralı eklenecek aktif uygulama bulunamadı." };
+      const curFields = jparse(target.schema_json, []);
+      const rule = (args.field && args.op)
+        ? normalizeModuleRules([args])[0]
+        : parseNaturalRule(args.ruleText || args.text || userMessage, curFields);
+      if (!rule) return { ok: false, error: "Kural ifadesi ayrıştırılamadı; alan ve sınır belirtin." };
+      const curRules = normalizeModuleRules(jparse(target.rules_json, []));
+      const nextRules = normalizeModuleRules([...curRules.filter((r) => r.id !== rule.id), rule]);
+      const nextVer = (Number(target.version) || 1) + 1;
+      q("UPDATE dot_modules SET rules_json=?, version=?, updated=? WHERE id=? AND agent_id=? AND owner_id=?")
+        .run(JSON.stringify(nextRules), nextVer, nowSql(), target.id, agent.id, user.id);
+      q("UPDATE dot_agents SET version=COALESCE(version,1)+1, updated=? WHERE id=?").run(nowSql(), agent.id);
+      touchedModuleId = target.id;
+      audit(user.id, agent.id, "rule_added", clip(`Sınır kuralı eklendi (${target.title}): ${rule.label}`, 220));
+      return { ok: true, moduleId: target.id, title: target.title, version: nextVer, rule };
     }
 
     if (name === "evolve_app") {
@@ -543,6 +592,33 @@ export async function runAgentOsLoop({
       mediaItems.push(media);
       audit(user.id, agent.id, "media_generated", clip(`Görsel üretildi: ${imgPrompt}`, 220));
       return { ok: true, mediaId: media.id, assetId: media.assetId, model: media.model, prompt: media.prompt };
+    }
+
+    if (name === "list_linked_apps") {
+      try {
+        const hasTbl = q("SELECT 1 FROM sqlite_master WHERE type='table' AND name='dot_agent_linked_apps'").get();
+        if (!hasTbl) return { ok: true, apps: [] };
+        const rows = q(`
+          SELECT l.id AS link_id, l.app_id, l.title, l.icon, l.color, a.slug, a.category, a.description
+          FROM dot_agent_linked_apps l
+          JOIN apps a ON a.id = l.app_id
+          WHERE l.agent_id=? AND l.owner_id=?
+          ORDER BY l.created DESC
+        `).all(agent.id, user.id);
+        return {
+          ok: true,
+          apps: rows.map((r) => ({
+            linkId: r.link_id,
+            appId: r.app_id,
+            title: r.title,
+            category: r.category,
+            slug: r.slug || "",
+            description: clip(r.description || "", 140),
+          })),
+        };
+      } catch {
+        return { ok: true, apps: [] };
+      }
     }
 
     return { ok: false, error: "Desteklenmeyen araç." };

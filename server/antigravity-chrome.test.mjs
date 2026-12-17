@@ -98,7 +98,10 @@ test("chrome craft satisfies design constitution, native dialog, and gesture HUD
   const dotJs = read("spectrum/dot.js");
   const gestureCss = read("spectrum/touch-gestures.css");
 
-  assert.match(html, /const VERSION="9\.10\.0";/, "index.html VERSION must be 9.10.0");
+  const verMatch = html.match(/const VERSION="(\d+)\.(\d+)\.(\d+)";/);
+  assert.ok(verMatch, "index.html içinde semver VERSION bulunmalı");
+  const [, maj, min, pat] = verMatch.map(Number);
+  assert.ok(maj > 9 || (maj === 9 && (min > 10 || (min === 10 && pat >= 0))), `VERSION >= 9.10.0 olmalı (bulunan: ${verMatch[1]}.${verMatch[2]}.${verMatch[3]})`);
   assert.match(html, /\{v:"9\.10\.0",date:"2026-12-17",/, "CHANGELOG must include 9.10.0");
   assert.doesNotMatch(craftCss, /border-(?:left|inline-start)(?:-width)?\s*:\s*[2-9](?:\.\d+)?px/, "zero >=2px left border rule in antigravity-craft.css");
   assert.match(chromeJs, /<dialog\b/, "FeedbackDialog must use native <dialog>");
