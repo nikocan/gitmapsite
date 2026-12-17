@@ -109,7 +109,7 @@
 <link rel="stylesheet" href="spectrum/work-panel.css?v=7.4.0">
 <link rel="stylesheet" href="spectrum/connect-pane.css?v=6.106.0">
 <link rel="stylesheet" href="spectrum/workspace-context-bar.css?v=6.89.0">
-<link rel="stylesheet" href="spectrum/dot.css?v=9.12.1">
+<link rel="stylesheet" href="spectrum/dot.css?v=9.13.1">
 <link rel="stylesheet" href="spectrum/antigravity-dna.css?v=9.0.2">
 <link rel="stylesheet" href="spectrum/magic-prompt.css?v=6.71.0">
 <link rel="stylesheet" href="spectrum/welcome-auth.css?v=8.3.1">
@@ -159,14 +159,14 @@
 <script src="spectrum/night-stage.js?v=8.4.0"></script>
 <script src="spectrum/dot-bridge.js?v=9.4.1"></script>
 <script src="spectrum/dot-guardian.js?v=9.5.0"></script>
-<script src="spectrum/dot.js?v=9.12.1"></script>
+<script src="spectrum/dot.js?v=9.13.1"></script>
 <script src="spectrum/field-sales.js?v=9.9.0"></script>
 <script src="spectrum/agent-mobile-3d.js?v=9.0.0"></script>
 <script src="spectrum/agent-cloud-mobile.js?v=7.11.0"></script>
 <script src="spectrum/agent-phone-studio.js?v=9.0.0"></script>
 <script src="spectrum/assistant-ecosystem.js?v=9.12.0"></script>
 <script src="spectrum/dot-factory.js?v=9.12.0"></script>
-<script src="spectrum/admin-command-studio.js?v=8.6.2"></script>
+<script src="spectrum/admin-command-studio.js?v=9.13.0"></script>
 <script src="spectrum/repo-pipeline.js?v=6.102.0"></script>
 <script src="spectrum/code-workspace.js?v=6.74.0"></script>
 <script src="spectrum/server-workspace.js?v=6.74.0"></script>
@@ -188,7 +188,7 @@
 <script src="spectrum/discovery-demos.js?v=8.1.0"></script>
 <link rel="stylesheet" href="spectrum/creator-gallery.css?v=9.0.2">
 <link rel="stylesheet" href="spectrum/assistant-chat.css?v=9.11.0">
-<link rel="stylesheet" href="spectrum/oti.css?v=9.12.1">
+<link rel="stylesheet" href="spectrum/oti.css?v=9.13.1">
 <script src="spectrum/editions.js?v=8.5.0"></script>
 <script src="spectrum/commerce-tools.js?v=8.6.0"></script>
 <script src="spectrum/style-packs.js?v=8.9.0"></script>
@@ -264,12 +264,17 @@ const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:pro
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.12.1";
+const VERSION="9.13.1";
 const CHANGELOG=[
- {v:"9.12.1",date:"2026-12-17",items:[
+ {v:"9.13.1",date:"2026-12-17",items:[
   "Stüdyo akışı ve Geliştirici sahnesi sekme düğmelerindeki beyaz üstüne beyaz görünmez metin sorunu CSS katman sırası düzeltilerek giderildi.",
   "Dallar ve değişiklikler ile PR birleştirme uyarılarındaki “[object Object]” çakışma yazısı düzeltildi: artık çakışan satırlar ve hedef/dal fark önizlemeleri okunur gösterilir, çakışma varken yanlışlıkla birleştirme engellenir ve tek tıkla Oti ile çözme başlatılır.",
   "Stüdyo akışı › Dallar & PR listesinde birleştirilmiş eski PR’ların ve dalların tekrar aktif görünmesi giderildi; ana dal ilerlediğinde bile birleşmiş dallar temiz kalır ve dal güncelleme önerileri ana dalı bozmadan yalnız ilgili çalışma dalını günceller."
+ ]},
+ {v:"9.13.0",date:"2026-12-17",items:[
+  "Gitmapp Uygulama Ajanı (App Agent) standardı tanıtıldı: EczaB2B · Oti’nin yanında Order OS Flow CRM (Oti CRM) tek tıkla kurulabilir ve özel HTTPS V2 uygulamaları yeni sihirbazla eklenebilir.",
+  "Yönetim Komuta & Uygulama Ajanları Stüdyosu çoklu uygulamaya genelleştirildi: V2 Ping sırasında protokol, çalışma ortamı (Supabase Edge / Node VPS) ve ajan yetenekleri otomatik keşfedilip kaydedilir.",
+  "Hızlı güvenli tarama (scan) ve V2 köprü akışı tüm kayıtlı Uygulama Ajanları için merkez.komut ve izle.sinyal izin kapılarıyla birleştirildi."
  ]},
  {v:"9.12.0",date:"2026-12-17",items:[
   "10 kategoride 148 hazır araç kataloğu (sağlık, spor, iş ERP/stok eşiği/ürün atama, CRM, görev, not, iletişim, finans, eğitim/ev ve oyun tasarımı) eklendi; tek tıkla kişisel veya iş asistanına modül olarak kurulabilir ya da Gitmapp Stüdyo'da web/oyun uygulamasına dönüştürülebilir.",

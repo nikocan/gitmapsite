@@ -15,6 +15,8 @@ import { DatabaseSync } from "node:sqlite";
 import { registerCoreAgent } from "./core-agent.mjs";
 import { registerFleet } from "./fleet.mjs";
 import {
+  APP_AGENT_PRESETS,
+  buildAppConnectorGuide,
   validateBridgeUrl,
   assertSafeBridgeTarget,
   signBridgePayload,
@@ -426,3 +428,184 @@ test("Oti tarama, poll ve yanıt işlemleri güncel merkez.komut iznine bağlıd
   assert.throws(() => h.reply(o.id, "tamam"), { status: 403 });
   assert.equal(h.replies(), 0);
 });
+
+test("v9.13.0: Uygulama Ajanı ön ayarları (Order OS Flow CRM · Oti CRM ve EczaB2B · Oti) ayrı ve idempotent çalışır", async () => {
+  const h = makeBridgeHarness();
+  const catalog = h.call("GET", "/api/admin/fleet/presets");
+  assert.equal(catalog.ok, true);
+  assert.deepEqual(catalog.presets.map(p => p.id), ["eczab2b", "order-os-flow", "custom"]);
+  assert.equal(APP_AGENT_PRESETS["order-os-flow"].assistantName, "Oti CRM");
+
+  const crm1 = await h.call("POST", "/api/admin/fleet/presets/:preset", { params: { preset: "order-os-flow" } });
+  assert.equal(crm1.ok, true);
+  assert.equal(crm1.created, true);
+  assert.equal(crm1.agent.name, "Order OS Flow CRM");
+  assert.equal(crm1.agent.assistantName, "Oti CRM");
+  assert.equal(crm1.agent.bridgeRuntime, "supabase-edge");
+  assert.equal(crm1.agent.bridgeProtocol, "gitmapp-bridge/v2");
+  assert.equal(crm1.connectorGuide.directEndpoint, "https://xwgifzvpyjsxhkmalenr.supabase.co/functions/v1/gitmapp-bridge");
+  assert.match(crm1.connectorGuide.snippet, /Supabase Edge/);
+
+  const crm2 = await h.call("POST", "/api/admin/fleet/presets/:preset", { params: { preset: "order-os-flow" } });
+  assert.equal(crm2.created, false);
+  assert.equal(crm2.agent.id, crm1.agent.id);
+
+  // EczaB2B · Oti ayrıca kurulur ve Oti CRM ile çakışmaz
+  const ecza = h.call("POST", "/api/admin/fleet/presets/eczab2b");
+  assert.equal(ecza.created, true);
+  assert.notEqual(ecza.agent.id, crm1.agent.id);
+
+  const ov = h.call("GET", "/api/admin/command-center/overview");
+  assert.equal(ov.eczaAgentId, ecza.agent.id);
+  assert.equal(ov.crmAgentId, crm1.agent.id);
+  assert.equal(ov.presets.length, 3);
+  await assert.rejects(
+    () => h.call("POST", "/api/admin/fleet/presets/:preset", { params: { preset: "bilinmeyen" } }),
+    { status: 404 }
+  );
+});
+
+test("v9.13.0: Özel Uygulama Ajanı SSRF/URL doğrulaması yapar ve rehberi döner", async () => {
+  const h = makeBridgeHarness({ allowLocal: false });
+  await assert.rejects(
+    h.call("POST", "/api/admin/fleet/presets/:preset", {
+      params: { preset: "custom" },
+      body: { name: "X" }
+    }),
+    { status: 400 }
+  );
+  await assert.rejects(
+    h.call("POST", "/api/admin/fleet/presets/:preset", {
+      params: { preset: "custom" },
+      body: {
+        name: "İç Portal",
+        assistantName: "Portal Ajanı",
+        siteUrl: "https://portal.example.com",
+        bridgeUrl: "https://127.0.0.1/gitmapp-bridge"
+      }
+    }),
+    { status: 400 }
+  );
+  await assert.rejects(
+    h.call("POST", "/api/admin/fleet/presets/:preset", {
+      params: { preset: "custom" },
+      body: {
+        name: "İç Portal",
+        siteUrl: "http://10.0.0.5"
+      }
+    }),
+    { status: 400 }
+  );
+
+  const hl = makeBridgeHarness({ allowLocal: true });
+  const customRes = await hl.call("POST", "/api/admin/fleet/presets/:preset", {
+    params: { preset: "custom" },
+    body: {
+      name: "B2B Depo Portalı",
+      assistantName: "Depo Ajanı",
+      runtime: "custom-https",
+      env: "canli",
+      siteUrl: "http://127.0.0.1:4100",
+      bridgeUrl: "http://127.0.0.1:4100/api/gitmapp-bridge"
+    }
+  });
+  assert.equal(customRes.ok, true);
+  assert.equal(customRes.created, true);
+  assert.equal(customRes.agent.name, "B2B Depo Portalı");
+  assert.equal(customRes.agent.assistantName, "Depo Ajanı");
+  assert.equal(customRes.agent.bridgeRuntime, "custom-https");
+  assert.equal(customRes.agent.isAppAgent, true);
+  assert.match(customRes.token, /^gfa_/);
+  assert.equal(customRes.connectorGuide.runtime, "custom-https");
+  assert.equal(customRes.connectorGuide.protocol, "gitmapp-bridge/v2");
+  const guideDirect = buildAppConnectorGuide({
+    agentName: "B2B Depo Portalı",
+    assistantName: "Depo Ajanı",
+    bridgeUrl: "https://depo.example.com/hook",
+    runtime: "custom-https"
+  });
+  assert.equal(guideDirect.directEndpoint, "https://depo.example.com/hook");
+});
+
+test("v9.13.0: V2 Ping keşfi ve genelleştirilmiş salt okunur scan tüm Uygulama Ajanlarında çalışır", async t => {
+  const seen = [];
+  const srv = http.createServer((req, res) => {
+    const chunks = [];
+    req.on("data", c => chunks.push(c));
+    req.on("end", () => {
+      const rawBody = Buffer.concat(chunks).toString("utf8");
+      const body = JSON.parse(rawBody);
+      seen.push({ headers: req.headers, rawBody, body });
+      res.setHeader("Content-Type", "application/json");
+      if (body.type === "ping") {
+        res.end(JSON.stringify({
+          ok: true,
+          protocol: "gitmapp-bridge/v2",
+          runtime: "supabase-edge",
+          assistant: "Oti CRM",
+          caps: ["ping", "chat", "scan", "crm_daily_brief"]
+        }));
+        return;
+      }
+      if (body.type === "order" && body.op === "scan") {
+        res.end(JSON.stringify({ ok: true, status: "tamam", reply: "Oti CRM salt okunur tanı: Edge Function sağlıklı." }));
+        return;
+      }
+      res.statusCode = 422;
+      res.end(JSON.stringify({ error: "Desteklenmeyen eylem" }));
+    });
+  });
+  await new Promise(resolve => srv.listen(0, "127.0.0.1", resolve));
+  t.after(() => srv.close());
+  const port = srv.address().port;
+  const localBridgeUrl = `http://127.0.0.1:${port}/functions/v1/gitmapp-bridge`;
+
+  const h = makeBridgeHarness({ allowLocal: true });
+  const crm = await h.call("POST", "/api/admin/fleet/presets/:preset", { params: { preset: "order-os-flow" } });
+  await h.call("PUT", "/api/admin/fleet/agents/:id/bridge", {
+    params: { id: crm.agent.id },
+    body: { bridgeUrl: localBridgeUrl, bridgeMode: "direct" }
+  });
+
+  const ping = await h.call("POST", "/api/admin/fleet/agents/:id/bridge/test", {
+    params: { id: crm.agent.id }
+  });
+  assert.equal(ping.ok, true);
+  assert.equal(ping.agent.bridgeProtocol, "gitmapp-bridge/v2");
+  assert.equal(ping.agent.bridgeRuntime, "supabase-edge");
+  assert.deepEqual(ping.agent.bridgeCaps, ["ping", "chat", "scan", "crm_daily_brief"]);
+
+  const scanRes = await h.call("POST", "/api/admin/fleet/agents/:id/orders", {
+    params: { id: crm.agent.id },
+    body: { op: "scan", title: "Güvenli sistem taraması (scan)" }
+  });
+  assert.equal(scanRes.order.kind, "oti_scan");
+  assert.equal(scanRes.order.status, "tamam");
+  assert.match(scanRes.order.result_text, /Oti CRM salt okunur tanı/);
+  assert.equal(h.db.prepare("SELECT count(*) n FROM fleet_cmds WHERE agent_id=?").get(crm.agent.id).n, 0);
+
+  // Özel Uygulama Ajanı da op=scan için doğrudan V2 köprüsüne yönlenir
+  const custom = await h.call("POST", "/api/admin/fleet/presets/:preset", {
+    params: { preset: "custom" },
+    body: { name: "Özel CRM Köprüsü", assistantName: "Portal Asistanı", bridgeUrl: localBridgeUrl, bridgeMode: "direct" }
+  });
+  const customScan = await h.call("POST", "/api/admin/fleet/agents/:id/orders", {
+    params: { id: custom.agent.id },
+    body: { op: "scan", title: "Güvenli sistem taraması" }
+  });
+  assert.equal(customScan.order.kind, "oti_scan");
+  assert.equal(customScan.order.status, "tamam");
+  assert.equal(h.db.prepare("SELECT count(*) n FROM fleet_cmds WHERE agent_id=?").get(custom.agent.id).n, 0);
+  assert.ok(seen.every(s => !!s.headers["x-gitmapp-signature-v2"] && !!s.headers["x-gitmapp-timestamp"]));
+
+  // merkez.komut iptal edilirse tarama 403 ile reddedilir
+  h.db.prepare("DELETE FROM fleet_grants WHERE agent_id=? AND cap='merkez.komut'").run(custom.agent.id);
+  await assert.rejects(
+    h.call("POST", "/api/admin/fleet/agents/:id/orders", {
+      params: { id: custom.agent.id },
+      body: { op: "scan" }
+    }),
+    { status: 403 }
+  );
+});
+
