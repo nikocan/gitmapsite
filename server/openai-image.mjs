@@ -230,5 +230,5 @@ export function registerOpenAIImageRoutes({ route, need, str, q, decKey, getPlat
     route("GET", path + "/models", getCatalogue); route("POST", path, generate);
   }
   route("POST", "/api/media/higgsfield", generate);
-  return { ownedAsset };
+  return { ownedAsset, generate };
 }

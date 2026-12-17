@@ -123,3 +123,42 @@ test("v8.10.0: 6 canlı mobil renk paleti, şablon renk eşleştirmesi ve sesli 
   assert.equal(palEvolved.mobileUi.colorPalette, "mercan");
   assert.ok(palEvolved.changes.some((c) => /Mercan/i.test(c)));
 });
+
+test("v9.5.0: mobil medya adresleri, güvenli harici kaynak URL'leri, open_app ve araç meta alanları korunur", () => {
+  const mediaAsset = "img_12345678-1234-4321-8765-1234567890ab";
+  assert.equal(
+    sanitizeVisualUrl(`/api/dot-factory/mobile/DA1/media/${mediaAsset}?t=tok_123`),
+    `/api/dot-factory/mobile/DA1/media/${mediaAsset}?t=tok_123`
+  );
+  assert.equal(sanitizeVisualUrl(`/api/media/assets/${mediaAsset}`), `/api/media/assets/${mediaAsset}`);
+  assert.equal(sanitizeVisualUrl(`/api/dot-factory/mobile/DA1/media/../secret/${mediaAsset}`), "");
+  assert.equal(sanitizeVisualUrl("javascript:alert(1)"), "");
+
+  const card = normalizeA2UISurface({
+    type: "briefing",
+    badge: "Web Araştırma",
+    title: "Araştırma & Görsel",
+    subtitle: "İki kaynak bulundu",
+    visual: { url: `/api/dot-factory/mobile/DA1/media/${mediaAsset}?t=tok`, alt: "Ürün görseli" },
+    items: [
+      { title: "Güvenli Kaynak", subtitle: "Detay", url: "https://example.org/haber", badge: "Web" },
+      { title: "Zararlı Kaynak", url: "javascript:evil()", badge: "X" },
+    ],
+    actions: [
+      { id: "open1", label: "CRM Aç", kind: "open_app", target: "DM123", tone: "primary" },
+    ],
+    meta: {
+      assetId: mediaAsset,
+      tools: ["Web Araştırma", "Görsel Üret"],
+    },
+  });
+
+  assert.equal(card.visual?.url, `/api/dot-factory/mobile/DA1/media/${mediaAsset}?t=tok`);
+  assert.equal(card.items[0].url, "https://example.org/haber");
+  assert.equal(card.items[1].url, undefined);
+  assert.equal(card.actions[0].kind, "open_app");
+  assert.equal(card.actions[0].target, "DM123");
+  assert.equal(card.meta.assetId, mediaAsset);
+  assert.deepEqual(card.meta.tools, ["Web Araştırma", "Görsel Üret"]);
+});
+
