@@ -3867,6 +3867,7 @@
           if (canvasOpen) { setCanvasOpen(false); composer.current?.focus({preventScroll:true}); return; }
           setMinimized?.(true);
         }}>
+        ${window.__gmChrome?.OtiNightVeil && html`<${window.__gmChrome.OtiNightVeil} active=${true} mood=${mood || (workingNow ? "working" : "idle")} scope="oti" enabled=${typeof GS === "undefined" || GS.otiNightVeil !== false}/>`}
         ${rail && html`<nav class="oti-rail" aria-label="Oti menüsü">
           <div class="oti-brand"><strong>Gitmapp</strong><button type="button" aria-label="Menüyü gizle" onClick=${()=>setRail(false)}><${Icon} n="chevLeft" s=${20}/></button></div>
           <label><${Icon} n="search" s=${18}/><input type="search" aria-label="Sohbet ve proje ara" placeholder="Ara" value=${filter} onInput=${e=>setFilter(e.target.value)}/></label>
@@ -4085,6 +4086,7 @@
                     <span class="gm-dot-empty-mark" aria-hidden="true"><${Orb} state=${mood} level=${orbLevel} size=${78}/></span>
                     <div>
                       <h3>${isGit ? "Yönetimde neyi koordine edelim?" : "Ne üzerinde çalışalım?"}</h3>
+                      <p class="ag-welcome-sub">${isGit ? "Onay kuyruğu, sunucular ve projeler tek merkezde. Her kritik işlem senin onayında." : "Sesle veya yazarak anlat; planlayayım, Stüdyo’da doğrulayayım ve kontrolünle ilerleyeyim."}</p>
                     </div>
                   </div>
                   <div class="gm-dot-goals" role="group" aria-label="Üretim hedefleri">
@@ -4348,6 +4350,7 @@
             <footer class="gm-dot-realtime-footer">
               ${away&&html`<button class="oti-down" type="button" aria-label="Son mesaja git" onClick=${()=>{followLog.current=true;setAway(false);log.current.scrollTop=log.current.scrollHeight}}><${Icon} n="arrowUp" s=${18}/></button>`}
               ${intent&&html`<button type="button" class="oti-intent" aria-label="Araç seçimini kaldır" onClick=${()=>setIntent("")}><${Icon} n=${intent==="web"?"globe":"image"} s=${16}/>${intent==="web"?"Web’de ara":"Görsel üret · "+(context.provider==="openai"?"Kişisel hesap":"Gitmapp kredisi")}<${Icon} n="x" s=${15}/></button>`}
+              ${(callActive || ready) && window.__gmChrome?.LiveVoiceDock && html`<${window.__gmChrome.LiveVoiceDock} active=${true} state=${mood || status || "idle"} level=${orbLevel} speakerName=${assistantName || "Oti"} muted=${muted} onToggleMute=${ready ? toggleMute : undefined} onEnd=${handleMicClick}/>`}
               <form class="gm-dot-composer" data-long=${draft.includes("\n")||draft.length>34} onSubmit=${sendText}>
                 <textarea ref=${composer} rows="1" aria-label="Oti’ye mesaj" placeholder=${intent==="image"?"Görseli tarif et":intent==="web"?"Ne arayalım?":messages.length?"Sohbete devam et":"Oti’ye mesaj gönder"} maxlength="4000" value=${draft}
                   onInput=${event => { setDraft(event.target.value); fitComposer(event.target); }}

@@ -7,6 +7,9 @@ function HomePage(props){
  const [draft,setDraft]=useState(()=>LS.get(draftKey,"")||""),[kind,setKind]=useState("app");
  const [files,setFiles]=useState([]),[anchor,setAnchor]=useState(null),[designDemo,setDesignDemo]=useState(null);
  const [homeFlowRefs,setHomeFlowRefs]=useState([]),[homeFlowDrop,setHomeFlowDrop]=useState(false);
+ const [policy,setPolicy]=useState(()=>LS.get("gm:executionPolicy","auto")||"auto");
+ useEffect(()=>{const h=e=>{const v=e?.detail;if(["approved","auto","turbo"].includes(v))setPolicy(v)};addEventListener("gm:execution-policy",h);return()=>removeEventListener("gm:execution-policy",h)},[]);
+ const changePolicy=v=>{setPolicy(v);LS.set("gm:executionPolicy",v);dispatchEvent(new CustomEvent("gm:execution-policy",{detail:v}))};
  const input=useRef(null),attachment=useRef(null);
  const [workMode,setWorkMode]=useState(()=>{const prefs=LS.get("studioPrefs",{})||{};return prefs.autoMode?"oto":prefs.mode||"hizli"});
  const choice=modelChoice(models,auth,modelPreference?.choice);
@@ -91,9 +94,9 @@ function HomePage(props){
   <section class="home-reference-hero" data-still=${String(still)} data-spectrum-owned aria-labelledby="home-reference-title">
    <div class="gm-home-light" aria-hidden="true"><i></i></div>
    <div class="home-reference-intro">
-    <h1 id="home-reference-title">${auth.user?html`Bugün ne <span>geliştirelim?</span>`:html`Bir fikirle <span>başla.</span>`}</h1>
-    ${!auth.user&&html`<p class="gm8-sub">Siteni veya uygulamanı anlat. Tasarla, test et ve yayınla.</p>`}
-
+    <div class="ag-welcome-eyebrow"><${Icon} n="shield" s=${13}/><span>Oti · Onaylı çalışma alanı</span></div>
+    <h1 id="home-reference-title">${auth.user?html`Bugün ne <em>geliştirelim?</em>`:html`Bir fikirle <em>başla.</em>`}</h1>
+    <p class="ag-welcome-sub">${auth.user?"Oti ve ajanların hazır. Onaylı adımlarla tasarla, doğrula ve güvenle yayınla.":"Siteni veya uygulamanı anlat. Tasarla, test et ve her adımı görerek yayınla."}</p>
    </div>
    <div class="gm-composer-shell">
     <form class=${"home-reference-composer"+(homeFlowDrop?" gm-flow-drop-active":"")} onSubmit=${launch} onDragOver=${e=>{if([...(e.dataTransfer?.types||[])].includes(FLOW_MIME)){e.preventDefault();e.dataTransfer.dropEffect="copy";setHomeFlowDrop(true)}}} onDragLeave=${e=>{if(!e.currentTarget.contains(e.relatedTarget))setHomeFlowDrop(false)}} onDrop=${e=>{const fc=parseFlowTransfer(e.dataTransfer);if(fc){e.preventDefault();setHomeFlowDrop(false);addHomeFlowRef(fc,"drop")}}}>
@@ -115,7 +118,7 @@ function HomePage(props){
        <button type="button" class="home-reference-model" aria-haspopup="dialog" aria-expanded=${!!anchor} aria-label=${"Dil modeli seç · "+selectedModel} onClick=${openModel}><span>${selectedModel}</span><${Icon} n="chevDown" s=${12}/></button>
       </div>
       <div class="home-reference-submit">
-       <${PromptControls} mic=${mic} listening=${listening} disabled=${!draft.trim()&&!files.length&&!homeFlowRefs.length} sendLabel="Başlat" buttonClass="home-reference-send"/>
+       <${PromptControls} policy=${typeof ExecutionPolicyPill!=="undefined"&&html`<${ExecutionPolicyPill} policy=${policy} onChange=${changePolicy}/>`} mic=${mic} listening=${listening} disabled=${!draft.trim()&&!files.length&&!homeFlowRefs.length} sendLabel="Başlat" buttonClass="home-reference-send"/>
       </div>
      </div>
     </form>
@@ -379,7 +382,7 @@ function Narrator({go,view}){
   if(!msg)return;const r=el.getBoundingClientRect();setTip({x:r.left,y:r.top,w:r.width,h:r.height,t:raw.slice(0,40)||"Bilgi",s:msg,k:Date.now()});nrSpeak(msg,voice);track("help_click",{query:(v?"menü:"+v:raw).slice(0,80),category:viewRef.current})};
   document.addEventListener("click",h,true);return()=>document.removeEventListener("click",h,true)},[explain,voice]);
  useEffect(()=>{if(!tip)return;const t=setTimeout(()=>setTip(null),5200);return()=>clearTimeout(t)},[tip]);
- const report=async()=>{setMenu(false);const t=prompt("Ne ters gitti ya da ne kafanı karıştırdı? Kısaca yaz; geliştiriciye iletilir.","");if(!t||!t.trim())return;try{await api("POST","/api/events",{session_id:SID,type:"feedback",query:t.trim().slice(0,200),category:viewRef.current,meta:{w:innerWidth,ua:navigator.userAgent.slice(0,80)}});window.__gmToast&&window.__gmToast("Teşekkürler, geliştiriciye iletildi")}catch(e){window.__gmToast&&window.__gmToast(e.message)}};
+ const report=()=>{setMenu(false);dispatchEvent(new Event("gm:feedback-open"))};
  const bubble=(p,title,text,extra)=>{const mob=innerWidth<640;let style;if(mob||!p||p.c){style={left:"50%",bottom:mob?84:28,transform:"translateX(-50%)"}}else{const below=p.y+p.h+14,w=360;const top=below+190<innerHeight?below:Math.max(12,p.y-14-190);style={left:Math.max(12,Math.min(innerWidth-w-12,p.x+p.w/2-w/2)),top}}
   return html`<div class="nr-ui nr-bub" style=${style} role="dialog" aria-live="polite" aria-label=${title}><b>${title}</b><p>${text}</p>${extra}</div>`};
  const tipNow=view==="studio"?DESIGN_TIPS[Math.floor(Date.now()/86400000)%DESIGN_TIPS.length]:null;
@@ -1834,6 +1837,15 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,canonicalActi
  const [busy,setBusy]=useState(false);const [live,setLive]=useState("");const [liveActivities,setLiveActivities]=useState([]);
  const [auto,setAuto]=useState(()=>LS.get("cpAuto",false)===true);
  const [voice,setVoice]=useState(false);const [listen,setListen]=useState(false);const [interim,setInterim]=useState("");const [talking,setTalking]=useState(false);const [voicePreparing,setVoicePreparing]=useState(false);const voicePlay=useRef(0);const [asking,setAsking]=useState(null);
+ const [policy,setPolicy]=useState(()=>LS.get("gm:executionPolicy","auto")||"auto");
+ useEffect(()=>{const h=e=>{const v=e?.detail;if(["approved","auto","turbo"].includes(v))setPolicy(v)};addEventListener("gm:execution-policy",h);return()=>removeEventListener("gm:execution-policy",h)},[]);
+ const changePolicy=v=>{setPolicy(v);LS.set("gm:executionPolicy",v);dispatchEvent(new CustomEvent("gm:execution-policy",{detail:v}))};
+ useEffect(()=>{
+  const active=Boolean(voice||listen||talking||voicePreparing);
+  const st=listen?"listening":talking?"speaking":voicePreparing?"connecting":busy?"working":active?"idle":"closed";
+  dispatchEvent(new CustomEvent("gm:chat-voice-state",{detail:{active,state:st}}));
+  return()=>{if(active)dispatchEvent(new CustomEvent("gm:chat-voice-state",{detail:{active:false,state:"closed"}}))};
+ },[voice,listen,talking,voicePreparing,busy]);
  const [quote,setQuote]=useState("");
  useEffect(()=>{
   if(selectionRequest?.scope!==scope||!visible)return;
@@ -2309,7 +2321,7 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,canonicalActi
    <${ConversationTimeline} messages=${msgs} scrollRef=${chatScrollRef} running=${busy} visible=${visible} isPending=${isToolPending}/>
    ${archive.length>0&&html`<details><summary>Önceki cihaz geçmişi · proje bilinmiyor</summary>${archive.map((m,i)=>html`<p key=${i}>${m.content}</p>`)}</details>`}
    ${assistantOpen&&visible&&!msgs.length&&html`<${ProjectBrief} project=${assistantProject?.scope===scope?assistantProject:null} busy=${busy} onDraft=${prompt=>{setT(previous=>[previous.trim(),prompt].filter(Boolean).join("\n\n"));taRef.current?.focus();track("navigation_menu",{query:"assistant-draft"})}} onView=${workspaceAction}/>`}
-   ${!assistantOpen&&!msgs.length&&html`<div class="cp-hello"><h1>Sana nasıl yardımcı olabilirim?</h1>
+   ${!assistantOpen&&!msgs.length&&html`<div class="cp-hello"><div class="ag-welcome-eyebrow"><${Icon} n="sparkles" s=${13}/><span>Oti · Yardımcı & Kontrol</span></div><h1>Sana nasıl <em>yardımcı olayım?</em></h1><p class="ag-welcome-sub">Sorularını yanıtlar, projelerini tarar ve istediğin değişikliği kontrolünle başlatır.</p>
     ${openDevCount>0&&html`<div class="cp-opendevs" aria-label="Açık geliştirmeler ve PR'lar">
      <div class="cp-opendevs-head"><span>Açık geliştirmeler · ${openDevCount}</span><button type="button" class="cp-stage-toggle" onClick=${()=>{setDevStageTab("live");setDevStageOpen(true)}}><${Icon} n="layers" s=${14}/><span>Geliştiriciyi gör</span></button></div>
      <div class="cp-opendevs-list">
@@ -2330,7 +2342,7 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,canonicalActi
    </div>`}
    ${msgs.map((m,mi)=>m.role==="user"?html`${m.pj&&m.pj!==(msgs.slice(0,mi).findLast(x=>x.role==="user")||{}).pj&&mi>0?html`<div class="cp-div" key=${"d"+mi}><span>${m.pjAd?"Proje: "+m.pjAd:"Yeni konu"}</span></div>`:""}<div class="cp-u" key=${mi} tabindex="-1" data-conversation-turn=${mi}>${m.quote&&html`<blockquote aria-label="Seçilen metin">${m.quote}</blockquote>`}${(m.imgs?.length||m.files?.length)?html`<div class="cp-ua">${(m.imgs||[]).map((u,j)=>html`<img key=${j} src=${u} alt=${"Eklenen görsel "+(j+1)}/>`)}${(m.files||[]).map(f=>html`<span key=${f}><${Icon} n="file" s=${13}/>${f}</span>`)}</div>`:""}${m.voice&&html`<${Icon} n="mic" s=${12}/>`}${m.content}</div>`:m.tool?html`<div class="cp-m gm-tool-response" key=${mi}>${renderTool(m)}</div>`:html`<div class="cp-m" key=${mi}>${!m.research&&html`<${ReplyHeader} model=${m.model} label=${replyFlowLabel(m)} tools=${m.tools}/>`}
    ${(m.research||m.secs!==undefined||m.activities?.length||m.stopped||m.err)&&html`<${CpReasoningInline} entries=${(m.activities||[]).filter(showActivity)} run=${{id:"cp:"+(m.run||m.at||mi),source:"Sohbet",conversationScope:scope,title:clTopic(msgs.slice(0,mi).findLast(x=>x.role==="user")?.content||"")||"Sohbet yanıtı",running:false,stopped:!!m.stopped,failed:!!m.err,elapsed:m.secs,label:m.research?"Kaynak araması tamamlandı":m.stopped?"İstek durduruldu":m.err?"İstek tamamlanamadı":"Yanıt hazır",result:m.err?"":plainResult(m.content),startedAt:m.run||undefined}}/>`}
-   ${m.research&&html`<${ResearchSources} result=${m.research} saved=${flowSources} onSave=${saveSource}/>`}${m.partial&&html`<div class="cp-t"><${CopilotReply} text=${m.partial}/></div>`}<div class=${"cp-t"+(m.err?" err":"")+(m.err&&!(m.at>=PAGE_T0)?" stale":"")}>${m.err?html`${!(m.at>=PAGE_T0)&&html`<small class="cp-stale">Önceki oturumdan · artık geçerli olmayabilir</small>`}${/AI_MODELS|model.{0,140}(bulunamadı|not found)/i.test(m.content)?"Asistan şu anda yanıt veremiyor. Biraz sonra tekrar dene.":String(m.content).replace(/[:\s]*\{"error"[\s\S]*$/,"").trim()}
+   ${m.research&&html`<${ResearchSources} result=${m.research} saved=${flowSources} onSave=${saveSource}/>`}${m.partial&&html`<div class="cp-t"><${CopilotReply} text=${m.partial}/></div>`}<div class=${"cp-t"+(m.err?" err":"")+(m.err&&!(m.at>=PAGE_T0)?" stale":"")}>${m.err?html`${!(m.at>=PAGE_T0)&&html`<small class="cp-stale">Önceki oturumdan · artık geçerli olmayabilir</small>`}${/AI_MODELS|model.{0,140}(bulunamadı|not found)/i.test(m.content)?"Asistan şu anda yanıt veremiyor. Biraz sonra tekrar dene.":(window.__gmChrome?.normalizeErrorCopy?window.__gmChrome.normalizeErrorCopy(String(m.content).replace(/[:\s]*\{"error"[\s\S]*$/,"").trim()):String(m.content).replace(/[:\s]*\{"error"[\s\S]*$/,"").replace(/([^.])\.\.(?!\.)/g,"$1.").trim())}
    ${m.provider&&m.provider!=="gitmapp"&&mi===msgs.length-1&&!busy&&msgs[mi-1]?.role==="user"&&html`<button type="button" class="btn s" onClick=${()=>{billingRef.current=DEFAULT_MODEL_CHOICE;chooseModel(DEFAULT_MODEL_CHOICE);toast("OpenAI (Gitmapp kredisi) seçildi");setTimeout(()=>active()&&send(msgs[mi-1].content,false,null,msgs[mi-1].quote,true),80)}}>OpenAI (Gitmapp kredisi) ile tekrar dene</button>`}
    ${mi===msgs.length-1&&!busy&&!t.trim()&&!quote&&!cpAtt.length&&msgs[mi-1]?.role==="user"&&!msgs[mi-1].imgs?.length&&!msgs[mi-1].files?.length&&html`<button type="button" class="btn g s" onClick=${()=>{setT(msgs[mi-1].content);setQuote(msgs[mi-1].quote||"");taRef.current?.focus()}}>Mesajı yeniden düzenle</button>`}`:html`<${CopilotReply} text=${m.content}/>`}</div><${ConversationVerification} verification=${m.verification}/>${m.acts&&actCard(m,mi)}${!m.acts&&mi===msgs.length-1&&canDevelop&&msgs.some(x=>x.role==="user"&&String(x.content||"").trim().length>=8)&&html`<div class="cp-next-build" style=${{display:"flex",gap:"8px",marginTop:"8px",flexWrap:"wrap"}}><button type="button" class="btn s" onClick=${()=>{const ask=msgs.slice(0,mi).findLast(x=>x.role==="user"&&String(x.content||"").trim())?.content||"";if(!ask)return;void R.current.run({t:"yap",metin:ask},()=>!controller.signal.aborted,billingRef.current)}}><${Icon} n="codeXml" s=${14}/> Stüdyo’da geliştir</button></div>`}</div>`)}
    ${busy&&html`<div class="cp-m cp-reply-live">
@@ -2345,7 +2357,7 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,canonicalActi
    ${modelPicker&&html`<${ModelPicker} anchor=${modelPicker?.anchor} models=${models} auth=${auth} sel=${billing} setSel=${chooseModel} close=${()=>setModelPicker(false)} go=${openTools}/>`}
 
    ${driveDialog}
-   ${!dot&&(voice||listen||talking||voicePreparing)&&html`<div class=${"cp-live"+(listen?" on":"")} role="status" data-state=${listen?"listening":talking?"speaking":voicePreparing?"preparing":busy?"working":"idle"}>${(listen||busy||talking||voicePreparing)&&html`<i class="work-pulse" aria-hidden="true"></i>`}<${Icon} n=${listen?"mic":talking||voicePreparing?"volume":"chat"} s=${14}/><span class="cp-li">${interim||(listen?"Dinliyorum… konuşabilirsin":talking?"Konuşuyorum… araya girmek için mikrofona dokun":voicePreparing?"Ses hazırlanıyor…":busy?"Düşünüyorum…":asking?"“Evet” ya da “Atla” diyebilirsin":"Sesli sohbet açık")}</span>${voice&&html`<button class="cp-stop" onClick=${toggleVoice} title="Sesli sohbeti bitir"><${Icon} n="stop" s=${12}/></button>`}</div>`}
+   ${!dot&&(voice||listen||talking||voicePreparing)&&(window.__gmChrome?.LiveVoiceDock?html`<${window.__gmChrome.LiveVoiceDock} active=${true} state=${listen?"listening":talking?"speaking":voicePreparing?"connecting":busy?"working":"idle"} interim=${interim} speakerName="Oti" onEnd=${toggleVoice}/>`:html`<div class=${"cp-live"+(listen?" on":"")} role="status" data-state=${listen?"listening":talking?"speaking":voicePreparing?"preparing":busy?"working":"idle"}>${(listen||busy||talking||voicePreparing)&&html`<i class="work-pulse" aria-hidden="true"></i>`}<${Icon} n=${listen?"mic":talking||voicePreparing?"volume":"chat"} s=${14}/><span class="cp-li">${interim||(listen?"Dinliyorum… konuşabilirsin":talking?"Konuşuyorum… araya girmek için mikrofona dokun":voicePreparing?"Ses hazırlanıyor…":busy?"Düşünüyorum…":asking?"“Evet” ya da “Atla” diyebilirsin":"Sesli sohbet açık")}</span>${voice&&html`<button class="cp-stop" onClick=${toggleVoice} title="Sesli sohbeti bitir"><${Icon} n="stop" s=${12}/></button>`}</div>`)}
    ${sourceSpace&&html`<${UiDialog} label="Kaydedilen kaynaklar" width="570px" close=${()=>setSourceSpace(false)}>
     <div class="gm-flow-tools">${flowSources.length?html`<${ResearchSources} result=${{sources:flowSources}} heading="Kaydedilen kaynaklar" onRemove=${removeSource}/>`:html`<p>Bir web araştırmasında Kaydet’e dokunduğunda kaynak burada görünür.</p>`}<${ToolGuide} entries=${["search","folder"]}/></div>
    <//>`}
@@ -2370,6 +2382,7 @@ ${cpQueue.length>0&&html`<${QueuedMessagesDock} items=${cpQueue} busy=${busy} pa
     }}/>
     <textarea ref=${taRef} aria-label="Asistana mesaj" class="prompt-multiline" rows="1" wrap="soft" enterKeyHint="send" onPaste=${e=>{const f=[...(e.clipboardData&&e.clipboardData.files||[])];if(f.length){e.preventDefault();addCpFiles(f)}}} value=${t} placeholder=${voice?"Konuş ya da yaz…":msgs.length?"Sohbete devam et…":"Bir şey sor ya da yapmamı iste…"} onInput=${e=>setT(e.target.value)} onKeyDown=${key}></textarea>
     <${PromptControls}
+     policy=${typeof ExecutionPolicyPill!=="undefined"&&html`<${ExecutionPolicyPill} policy=${policy} onChange=${changePolicy} disabled=${busy}/>`}
      model=${html`<${ModelChoiceButton} choice=${billing} catalog=${models.data} compact=${true} expanded=${!!modelPicker?.anchor} open=${event=>setModelPicker(current=>current?false:{anchor:event.currentTarget})} disabled=${busy||!!studio.calisiyor}/>`} mic=${()=>{stopAll();window.GitmappDotAudio?.unlock?.();dispatchEvent(new CustomEvent("gm:dot-open",{detail:{autoVoice:true}}))}} listening=${false} voiceLabel="Oti ile konuş" liveDot=${false} buttonClass="cp-send"
      busy=${busy} dockStop=${!voice} disabled=${!t.trim()&&!cpAtt.length&&!quote} onSend=${send} onStop=${stopReply} stopLabel="Yanıtı durdur"/>
    </div>

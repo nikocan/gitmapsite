@@ -1,0 +1,589 @@
+/* Gitmapp Antigravity Chrome (v9.10.0)
+ * Left sidebar organization, Oti midnight sapphire veil, live voice dock,
+ * and native modal feedback dialog shared across Home, Chat, Studio, and Oti.
+ */
+(function (root) {
+  "use strict";
+
+  const SECOND = 1000;
+  const MINUTE = 60 * SECOND;
+  const HOUR = 60 * MINUTE;
+  const DAY = 24 * HOUR;
+  const WEEK = 7 * DAY;
+  const MONTH = 30 * DAY;
+
+  function relativeTimeShort(ts, now = Date.now()) {
+    const t = Number(ts);
+    if (!Number.isFinite(t) || t <= 0) return "";
+    const diff = now - t;
+    if (diff < MINUTE) return "şimdi";
+    if (diff < HOUR) return Math.floor(diff / MINUTE) + " dk";
+    if (diff < DAY) return Math.floor(diff / HOUR) + " sa";
+    if (diff < WEEK) return Math.floor(diff / DAY) + " g";
+    if (diff < MONTH) return Math.floor(diff / WEEK) + " hf";
+    try {
+      return new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "short" }).format(t);
+    } catch {
+      return Math.floor(diff / MONTH) + " ay";
+    }
+  }
+
+  function normalizeErrorCopy(text) {
+    if (text == null) return "";
+    return String(text).replace(/([^.])\.\.(?!\.)/g, "$1.");
+  }
+
+  function projectGroupLabel(r) {
+    if (!r || typeof r !== "object") return "Çalışma Alanı";
+    const explicit = r.repo || r.appName || r.projectName || r.project;
+    if (explicit && String(explicit).trim()) return String(explicit).trim();
+    if (r.isChat || r.kind === "chat" || r.mode === "chat") return "Hızlı Sohbet";
+    return "Çalışma Alanı";
+  }
+
+  function compareThreads(sortBy, orderMap) {
+    return function (a, b) {
+      if (sortBy === "name") {
+        const na = String(a?.title || a?.name || "").trim();
+        const nb = String(b?.title || b?.name || "").trim();
+        const cmp = na.localeCompare(nb, "tr", { sensitivity: "base" });
+        if (cmp !== 0) return cmp;
+      } else if (sortBy === "created") {
+        const ca = Number(a?.createdAt || a?.t0 || a?.at || a?.u || 0);
+        const cb = Number(b?.createdAt || b?.t0 || b?.at || b?.u || 0);
+        if (cb !== ca) return cb - ca;
+      } else {
+        const ua = Number(a?.u || a?.at || a?.updatedAt || 0);
+        const ub = Number(b?.u || b?.at || b?.updatedAt || 0);
+        if (ub !== ua) return ub - ua;
+      }
+      return (orderMap.get(a) ?? 0) - (orderMap.get(b) ?? 0);
+    };
+  }
+
+  function organizeThreads(sessions, options = {}) {
+    const list = Array.isArray(sessions) ? sessions.filter(Boolean) : [];
+    const pinnedSet = new Set(Array.isArray(options.pinnedKeys) ? options.pinnedKeys : []);
+    const archivedSet = new Set(Array.isArray(options.archivedKeys) ? options.archivedKeys : []);
+    const groupBy = options.groupBy === "project" ? "project" : "flat";
+    const sortBy = ["recent", "created", "name"].includes(options.sortBy) ? options.sortBy : "recent";
+    const show = ["all", "unread", "running", "archived"].includes(options.show) ? options.show : "all";
+
+    const orderMap = new Map();
+    list.forEach((item, idx) => orderMap.set(item, idx));
+    const cmp = compareThreads(sortBy, orderMap);
+
+    let unreadCount = 0;
+    let runningCount = 0;
+    let archivedCount = 0;
+    const activeItems = [];
+    const archivedItems = [];
+
+    for (const item of list) {
+      if (item.unread) unreadCount += 1;
+      if (item.status === "running") runningCount += 1;
+      if (archivedSet.has(item.key)) {
+        archivedCount += 1;
+        archivedItems.push(item);
+      } else {
+        activeItems.push(item);
+      }
+    }
+
+    if (show === "archived") {
+      const sortedArchived = [...archivedItems].sort(cmp);
+      return {
+        pinned: [],
+        groups: sortedArchived.length ? [{ key: "archived", label: "Arşivlenenler", items: sortedArchived }] : [],
+        counts: { total: activeItems.length, pinned: 0, unread: unreadCount, running: runningCount, archived: archivedCount }
+      };
+    }
+
+    const filtered = activeItems.filter((item) => {
+      if (show === "unread") return !!item.unread;
+      if (show === "running") return item.status === "running";
+      return true;
+    });
+
+    const pinned = [];
+    const rest = [];
+    for (const item of filtered) {
+      if (pinnedSet.has(item.key)) pinned.push(item);
+      else rest.push(item);
+    }
+
+    pinned.sort(cmp);
+
+    let groups = [];
+    if (groupBy === "project") {
+      const map = new Map();
+      for (const item of rest) {
+        const label = projectGroupLabel(item);
+        const key = label.toLocaleLowerCase("tr");
+        if (!map.has(key)) map.set(key, { key, label, items: [], latest: 0 });
+        const bucket = map.get(key);
+        bucket.items.push(item);
+        const t = Number(item.u || item.at || 0);
+        if (t > bucket.latest) bucket.latest = t;
+      }
+      groups = Array.from(map.values()).map((bucket) => ({
+        key: bucket.key,
+        label: bucket.label,
+        items: bucket.items.sort(cmp),
+        latest: bucket.latest
+      }));
+      groups.sort((a, b) => b.latest - a.latest || a.label.localeCompare(b.label, "tr"));
+    } else {
+      const sortedRest = sortBy === "recent" && pinned.length === 0 && show === "all" && archivedCount === 0
+        ? rest
+        : [...rest].sort(cmp);
+      if (sortedRest.length) {
+        groups = [{ key: "all", label: "", items: sortedRest }];
+      }
+    }
+
+    return {
+      pinned,
+      groups,
+      counts: {
+        total: activeItems.length,
+        pinned: pinned.length,
+        unread: unreadCount,
+        running: runningCount,
+        archived: archivedCount
+      }
+    };
+  }
+
+  const FEEDBACK_CATEGORIES = [
+    { id: "bug", label: "Sorun bildir", hint: "Hata, donma veya beklenmeyen davranış" },
+    { id: "idea", label: "İyileştirme öner", hint: "Yeni özellik veya akış önerisi" },
+    { id: "trust", label: "Güven ve gizlilik", hint: "Yetki, onay veya veri güvenliği notu" },
+    { id: "design", label: "Görsel ve düzen", hint: "Hizalama, tipografi veya okunabilirlik" }
+  ];
+
+  function buildFeedbackPayload(input = {}) {
+    const category = FEEDBACK_CATEGORIES.some((c) => c.id === input.category) ? input.category : "bug";
+    const catMeta = FEEDBACK_CATEGORIES.find((c) => c.id === category) || FEEDBACK_CATEGORIES[0];
+    const message = String(input.message || "").replace(/\s+/g, " ").trim();
+    if (!message) return null;
+    const view = String(input.view || "ana").slice(0, 48);
+    const appTitle = input.appTitle ? String(input.appTitle).slice(0, 80) : undefined;
+    const sessionId = String(input.sessionId || "").slice(0, 80) || undefined;
+    return {
+      session_id: sessionId,
+      type: "feedback",
+      query: ("[" + catMeta.label + "] " + message).slice(0, 200),
+      category: view,
+      meta: {
+        fbType: category,
+        appTitle,
+        w: typeof input.width === "number" ? input.width : undefined
+      }
+    };
+  }
+
+  function formatVoiceTimer(sec) {
+    const s = Math.max(0, Math.floor(Number(sec) || 0));
+    const m = Math.floor(s / 60);
+    const rem = s % 60;
+    return String(m).padStart(2, "0") + ":" + String(rem).padStart(2, "0");
+  }
+
+  function create({ React, html, Icon, api, toast }) {
+    const { useState, useEffect, useRef } = React;
+
+    function OtiNightVeil({ active, mood = "idle", scope = "shell", enabled = true }) {
+      if (!enabled) return null;
+      return html`
+        <div
+          class=${"oti-night-veil" + (active ? " is-active" : "")}
+          data-scope=${scope}
+          data-mood=${mood || "idle"}
+          aria-hidden="true"
+        >
+          <span class="oti-veil-glow"></span>
+          <span class="oti-veil-stream"></span>
+          <span class="oti-veil-mist"></span>
+        </div>
+      `;
+    }
+
+    function LiveVoiceDock({
+      active,
+      state = "idle",
+      level = 0,
+      interim = "",
+      elapsed = 0,
+      speakerName = "Oti",
+      muted = false,
+      onToggleMute,
+      onEnd,
+      onOpenPanel
+    }) {
+      if (!active) return null;
+      const clamped = Math.max(0, Math.min(1, Number(level) || 0));
+      const labelMap = {
+        listening: "Dinliyorum… konuşabilirsin",
+        speaking: speakerName + " konuşuyor…",
+        thinking: speakerName + " düşünüyor…",
+        working: speakerName + " çalışıyor…",
+        connecting: "Ses bağlantısı kuruluyor…",
+        paused: "Ses bekletildi",
+        idle: "Sesli oturum açık"
+      };
+      const statusText = interim && String(interim).trim()
+        ? String(interim).trim()
+        : (labelMap[state] || labelMap.idle);
+
+      return html`
+        <div
+          class="ag-voice-dock"
+          data-voice-state=${state || "idle"}
+          role="status"
+          aria-live="polite"
+          style=${{ "--voice-level": clamped.toFixed(3) }}
+        >
+          <span class="ag-voice-waves" aria-hidden="true">
+            <i></i><i></i><i></i><i></i>
+          </span>
+          <span class="ag-voice-copy">
+            <strong>${speakerName} canlı</strong>
+            <span>${statusText}</span>
+          </span>
+          ${elapsed > 0 && html`<time class="ag-voice-timer" aria-label="Süre">${formatVoiceTimer(elapsed)}</time>`}
+          ${onOpenPanel && html`
+            <button
+              type="button"
+              class="ag-voice-act"
+              onClick=${onOpenPanel}
+              aria-label="Oti panelini aç"
+              title="Oti panelini aç"
+            >
+              <${Icon} n="chat" s=${14}/>
+            </button>
+          `}
+          ${onToggleMute && html`
+            <button
+              type="button"
+              class=${"ag-voice-act" + (muted ? " is-muted" : "")}
+              onClick=${onToggleMute}
+              aria-pressed=${muted}
+              aria-label=${muted ? "Mikrofonu aç" : "Mikrofonu sessize al"}
+              title=${muted ? "Mikrofonu aç" : "Mikrofonu sessize al"}
+            >
+              <${Icon} n="mic" s=${14}/>
+            </button>
+          `}
+          ${onEnd && html`
+            <button
+              type="button"
+              class="ag-voice-end"
+              onClick=${onEnd}
+              aria-label="Sesli görüşmeyi bitir"
+              title="Sesli görüşmeyi bitir"
+            >
+              <${Icon} n="stop" s=${12}/>
+              <span>Bitir</span>
+            </button>
+          `}
+        </div>
+      `;
+    }
+
+    function SidebarFilterMenu({
+      groupBy = "flat",
+      sortBy = "recent",
+      show = "all",
+      autoPin = false,
+      archivedCount = 0,
+      unreadCount = 0,
+      onGroupBy,
+      onSortBy,
+      onShow,
+      onToggleAutoPin,
+      onMarkAllRead
+    }) {
+      const [open, setOpen] = useState(false);
+      const wrapRef = useRef(null);
+      const triggerRef = useRef(null);
+      const hasCustom = groupBy !== "flat" || sortBy !== "recent" || show !== "all";
+
+      useEffect(() => {
+        if (!open) return;
+        const onDocDown = (e) => {
+          if (wrapRef.current && !wrapRef.current.contains(e.target)) setOpen(false);
+        };
+        const onKey = (e) => {
+          if (e.key === "Escape") {
+            e.stopPropagation();
+            setOpen(false);
+            triggerRef.current?.focus();
+          }
+        };
+        document.addEventListener("pointerdown", onDocDown);
+        document.addEventListener("keydown", onKey);
+        return () => {
+          document.removeEventListener("pointerdown", onDocDown);
+          document.removeEventListener("keydown", onKey);
+        };
+      }, [open]);
+
+      return html`
+        <div class="ag-filter-wrap" ref=${wrapRef}>
+          <button
+            ref=${triggerRef}
+            type="button"
+            class=${"ag-side-filter-btn" + (hasCustom ? " is-active" : "")}
+            aria-haspopup="menu"
+            aria-expanded=${open}
+            aria-label="Sohbet ve akışları filtrele"
+            title="Görünüm, sıralama ve filtre"
+            onClick=${() => setOpen((v) => !v)}
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <line x1="4" y1="6" x2="20" y2="6"></line>
+              <line x1="7" y1="12" x2="17" y2="12"></line>
+              <line x1="10" y1="18" x2="14" y2="18"></line>
+            </svg>
+          </button>
+          ${open && html`
+            <div class="ag-filter-menu" role="menu" aria-label="Sohbet listesi görünümü">
+              <div class="ag-fm-group">
+                <div class="ag-fm-label">Grupla</div>
+                <button type="button" role="menuitemradio" aria-checked=${groupBy === "flat"} class=${groupBy === "flat" ? "is-on" : ""} onClick=${() => { onGroupBy?.("flat"); setOpen(false); }}>
+                  <span>Düz liste</span>
+                  ${groupBy === "flat" && html`<${Icon} n="check" s=${13}/>`}
+                </button>
+                <button type="button" role="menuitemradio" aria-checked=${groupBy === "project"} class=${groupBy === "project" ? "is-on" : ""} onClick=${() => { onGroupBy?.("project"); setOpen(false); }}>
+                  <span>Proje / depo</span>
+                  ${groupBy === "project" && html`<${Icon} n="check" s=${13}/>`}
+                </button>
+              </div>
+              <hr class="ag-fm-sep"/>
+              <div class="ag-fm-group">
+                <div class="ag-fm-label">Sırala</div>
+                <button type="button" role="menuitemradio" aria-checked=${sortBy === "recent"} class=${sortBy === "recent" ? "is-on" : ""} onClick=${() => { onSortBy?.("recent"); setOpen(false); }}>
+                  <span>Son güncelleme</span>
+                  ${sortBy === "recent" && html`<${Icon} n="check" s=${13}/>`}
+                </button>
+                <button type="button" role="menuitemradio" aria-checked=${sortBy === "created"} class=${sortBy === "created" ? "is-on" : ""} onClick=${() => { onSortBy?.("created"); setOpen(false); }}>
+                  <span>Oluşturulma</span>
+                  ${sortBy === "created" && html`<${Icon} n="check" s=${13}/>`}
+                </button>
+                <button type="button" role="menuitemradio" aria-checked=${sortBy === "name"} class=${sortBy === "name" ? "is-on" : ""} onClick=${() => { onSortBy?.("name"); setOpen(false); }}>
+                  <span>Ada göre</span>
+                  ${sortBy === "name" && html`<${Icon} n="check" s=${13}/>`}
+                </button>
+              </div>
+              <hr class="ag-fm-sep"/>
+              <div class="ag-fm-group">
+                <div class="ag-fm-label">Göster</div>
+                <button type="button" role="menuitemradio" aria-checked=${show === "all"} class=${show === "all" ? "is-on" : ""} onClick=${() => { onShow?.("all"); setOpen(false); }}>
+                  <span>Tümü</span>
+                  ${show === "all" && html`<${Icon} n="check" s=${13}/>`}
+                </button>
+                <button type="button" role="menuitemradio" aria-checked=${show === "unread"} class=${show === "unread" ? "is-on" : ""} onClick=${() => { onShow?.("unread"); setOpen(false); }}>
+                  <span>Okunmamış</span>
+                  ${unreadCount > 0 && html`<span class="ag-fm-count">${unreadCount}</span>`}
+                </button>
+                <button type="button" role="menuitemradio" aria-checked=${show === "running"} class=${show === "running" ? "is-on" : ""} onClick=${() => { onShow?.("running"); setOpen(false); }}>
+                  <span>Çalışanlar</span>
+                  ${show === "running" && html`<${Icon} n="check" s=${13}/>`}
+                </button>
+                <button type="button" role="menuitemradio" aria-checked=${show === "archived"} class=${show === "archived" ? "is-on" : ""} onClick=${() => { onShow?.("archived"); setOpen(false); }}>
+                  <span>Arşiv</span>
+                  ${archivedCount > 0 && html`<span class="ag-fm-count">${archivedCount}</span>`}
+                </button>
+              </div>
+              <hr class="ag-fm-sep"/>
+              <div class="ag-fm-group">
+                <button type="button" role="menuitemcheckbox" aria-checked=${!!autoPin} class=${autoPin ? "is-on" : ""} onClick=${() => { onToggleAutoPin?.(); }}>
+                  <${Icon} n="pin" s=${13}/>
+                  <span>Çalışanı sabitle</span>
+                  ${autoPin && html`<${Icon} n="check" s=${13}/>`}
+                </button>
+                ${unreadCount > 0 && onMarkAllRead && html`
+                  <button type="button" role="menuitem" onClick=${() => { onMarkAllRead(); setOpen(false); }}>
+                    <${Icon} n="checkCircle" s=${13}/>
+                    <span>Tümünü okundu say</span>
+                  </button>
+                `}
+              </div>
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    function FeedbackDialog({ open, contextView = "ana", appTitle = "", sessionId = "", onClose, onSubmitted }) {
+      const dlgRef = useRef(null);
+      const openerRef = useRef(null);
+      const inputRef = useRef(null);
+      const [category, setCategory] = useState("bug");
+      const [message, setMessage] = useState("");
+      const [sending, setSending] = useState(false);
+
+      useEffect(() => {
+        const el = dlgRef.current;
+        if (!el) return;
+        if (open) {
+          openerRef.current = document.activeElement;
+          if (!el.open && typeof el.showModal === "function") {
+            try { el.showModal(); } catch {}
+          }
+          requestAnimationFrame(() => inputRef.current?.focus());
+        } else {
+          if (el.open && typeof el.close === "function") {
+            try { el.close(); } catch {}
+          }
+          if (openerRef.current && typeof openerRef.current.focus === "function") {
+            try { openerRef.current.focus(); } catch {}
+          }
+        }
+      }, [open]);
+
+      async function handleSubmit(e) {
+        e.preventDefault();
+        if (sending) return;
+        const payload = buildFeedbackPayload({
+          category,
+          message,
+          view: contextView,
+          appTitle,
+          sessionId,
+          width: typeof window !== "undefined" ? window.innerWidth : undefined
+        });
+        if (!payload) {
+          toast?.("Kısaca düşünceni veya karşılaştığın durumu yaz.");
+          inputRef.current?.focus();
+          return;
+        }
+        setSending(true);
+        try {
+          if (api) await api("POST", "/api/events", payload);
+          setMessage("");
+          onSubmitted?.();
+          toast?.("Teşekkürler, geri bildirimin geliştirme ekibine ulaştı.");
+          onClose?.();
+        } catch (err) {
+          toast?.(err?.message || "Geri bildirim gönderilemedi.");
+        } finally {
+          setSending(false);
+        }
+      }
+
+      function onBackdropClick(e) {
+        const el = dlgRef.current;
+        if (!el || e.target !== el) return;
+        const rect = el.getBoundingClientRect();
+        const outside =
+          e.clientX < rect.left ||
+          e.clientX > rect.right ||
+          e.clientY < rect.top ||
+          e.clientY > rect.bottom;
+        if (outside) onClose?.();
+      }
+
+      if (!open) return null;
+
+      const selectedCat = FEEDBACK_CATEGORIES.find((c) => c.id === category) || FEEDBACK_CATEGORIES[0];
+
+      return html`
+        <dialog
+          ref=${dlgRef}
+          class="ag-feedback-dialog"
+          closedby="any"
+          aria-labelledby="ag-fb-title"
+          aria-describedby="ag-fb-desc"
+          onCancel=${(e) => { e.preventDefault(); onClose?.(); }}
+          onClick=${onBackdropClick}
+        >
+          <div class="ag-fb-panel">
+            <header class="ag-fb-head">
+              <div>
+                <h2 id="ag-fb-title">Geri bildirim gönder</h2>
+                <p id="ag-fb-desc">Ne ters gitti, ne eksik kaldı ya da neyi sevdin? Kısa notun doğrudan ekibe ulaşır.</p>
+              </div>
+              <button
+                type="button"
+                class="ag-fb-close"
+                aria-label="Kapat"
+                title="Kapat"
+                onClick=${onClose}
+              >
+                <${Icon} n="x" s=${16}/>
+              </button>
+            </header>
+
+            <form class="ag-fb-form" onSubmit=${handleSubmit}>
+              <div class="ag-fb-cats" role="radiogroup" aria-label="Geri bildirim türü">
+                ${FEEDBACK_CATEGORIES.map((item) => html`
+                  <button
+                    key=${item.id}
+                    type="button"
+                    role="radio"
+                    aria-checked=${category === item.id}
+                    class=${"ag-fb-cat" + (category === item.id ? " is-on" : "")}
+                    onClick=${() => setCategory(item.id)}
+                  >
+                    ${item.label}
+                  </button>
+                `)}
+              </div>
+
+              <label class="ag-fb-field" htmlFor="ag-fb-msg">
+                <span>Açıklama <small>${selectedCat.hint}</small></span>
+                <textarea
+                  ref=${inputRef}
+                  id="ag-fb-msg"
+                  aria-label="Geri bildirim açıklaması"
+                  rows="4"
+                  maxLength="600"
+                  placeholder="Örn. Soldaki akış başlıkları uzun olunca..."
+                  value=${message}
+                  onInput=${(e) => setMessage(e.target.value)}
+                ></textarea>
+              </label>
+
+              <div class="ag-fb-meta">
+                <span class="ag-fb-context">
+                  <${Icon} n="shield" s=${13}/>
+                  Bağlam: ${appTitle ? appTitle + " · " : ""}${contextView}
+                </span>
+                <span class="ag-fb-count">${message.trim().length}/600</span>
+              </div>
+
+              <footer class="ag-fb-foot">
+                <button type="button" class="ag-fb-cancel" onClick=${onClose}>Vazgeç</button>
+                <button type="submit" class="ag-fb-send" disabled=${sending || !message.trim()}>
+                  ${sending ? "Gönderiliyor…" : "Gönder"}
+                </button>
+              </footer>
+            </form>
+          </div>
+        </dialog>
+      `;
+    }
+
+    return {
+      OtiNightVeil,
+      LiveVoiceDock,
+      SidebarFilterMenu,
+      FeedbackDialog,
+      relativeTimeShort,
+      organizeThreads,
+      buildFeedbackPayload,
+      normalizeErrorCopy
+    };
+  }
+
+  root.GitmappAntigravityChrome = {
+    relativeTimeShort,
+    organizeThreads,
+    buildFeedbackPayload,
+    normalizeErrorCopy,
+    FEEDBACK_CATEGORIES,
+    create
+  };
+})(typeof window !== "undefined" ? window : globalThis);
