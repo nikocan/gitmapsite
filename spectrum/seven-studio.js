@@ -1623,6 +1623,11 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   if(atts.some(a=>a.loading))return;
   const text=input.trim()||(atts.length&&chatMode?"Ekli görseli incele.":"");
   if(!text&&!atts.length&&!flowRefs.length)return;
+  const wb=window.GitmappAntigravityWorkbench;
+  if(wb?.detectAutoSkillsForPrompt&&wb?.noteAutoSkillUsage){
+   const matched=wb.detectAutoSkillsForPrompt(text,3).filter(s=>s.reason==="istem").map(s=>s.id);
+   if(matched.length)wb.noteAutoSkillUsage(matched);
+  }
   if(focused){setFocusChatOpen(true);setFocusUnread(false)}
   if(!atts.length&&!flowRefs.length&&window.GM_CONVERSATION_TOOLS?.openInlineRequest?.(text)){setInput("");return}
   const control=!atts.length&&!flowRefs.length&&window.GitmappStudioControls?.parse(text);
@@ -1754,7 +1759,25 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   const detectedGh=ghFind(input)&&!input.startsWith("/")?ghFind(input):null;
   const hasInHead=flowDropOver||flowRefs.length>0||!!detectedGh||atts.length>0;
   const policyLabels={approved:"Onaylı",auto:"Otomatik",turbo:"Turbo"};
+  const wb=window.GitmappAntigravityWorkbench||{};
+  const readyCmds=Array.isArray(wb.READY_PROMPT_COMMANDS)?wb.READY_PROMPT_COMMANDS:[];
+  const autoSkills=typeof wb.detectAutoSkillsForPrompt==="function"?wb.detectAutoSkillsForPrompt(input,3):[];
   return html`<form onSubmit=${send} class=${"gbox prompt-shell"+(focused?" canvas-composer":"")+(busy?" busy":"")+(flash?" sent":"")+(drag?" drag":"")+(flowDropOver?" gm-flow-drop-active":"")+(input.trim()||flowRefs.length?" typing":"")} onDragOver=${e=>{e.preventDefault();const hasFlow=[...(e.dataTransfer?.types||[])].includes(FLOW_MIME);if(hasFlow){e.dataTransfer.dropEffect="copy";setFlowDropOver(true)}else setDrag(true)}} onDragLeave=${e=>{if(!e.currentTarget.contains(e.relatedTarget)){setDrag(false);setFlowDropOver(false)}}} onDrop=${e=>{e.preventDefault();setDrag(false);setFlowDropOver(false);const fc=parseFlowTransfer(e.dataTransfer);if(fc){addFlowRef(fc,"drop");return}addFiles(e.dataTransfer.files)}}>
+    ${!focused&&(readyCmds.length>0||autoSkills.length>0)&&html`<div class="ag-ready-strip" role="region" aria-label="Hazır komutlar ve otomatik beceriler">
+     ${readyCmds.map(cmd=>html`<button key=${cmd.id} type="button" class="ag-ready-cmd" disabled=${busy} title=${cmd.prompt} onClick=${()=>{
+      if(cmd.mode==="plan")chooseRequestMode("plan");
+      else if(cmd.mode==="build"||cmd.mode==="verify")chooseRequestMode("build");
+      setInput(prev=>{const cur=String(prev||"").trim();return cur?cur+"\n\n"+cmd.prompt:cmd.prompt});
+      requestAnimationFrame(()=>document.querySelector("textarea.gta")?.focus({preventScroll:true}));
+     }}><${Icon} n=${cmd.icon||"sparkles"} s=${13}/><span>${cmd.label}</span></button>`)}
+     ${autoSkills.map(sk=>{
+      const on=projectSkills.includes(sk.id);
+      return html`<button key=${"as:"+sk.id} type="button" class=${"ag-auto-skill-chip"+(on?" is-active":"")} aria-pressed=${on} title=${sk.reason==="istem"?"Yazdığına göre önerilen otomatik beceri":"Kullanım geçmişine göre otomatik beceri"} onClick=${()=>{
+       if(!on&&projectSkills.length>=6){toast("En fazla 6 beceri seçilebilir.");return}
+       changeSkill(sk.id);wb.noteAutoSkillUsage?.(sk.id);
+      }}><${Icon} n=${sk.icon||"sparkles"} s=${12}/><span>${sk.label}</span></button>`;
+     })}
+    </div>`}
     ${skillDialog&&html`<${PromptSkillPicker} anchor=${skillDialog?.anchor} index=${skillIndex} selected=${projectSkills} toggle=${changeSkill} useExample=${recipe=>{
      if(!projectSkills.includes(recipe.id)){
       if(projectSkills.length>=6){toast("Önce bir beceriyi kaldır.");return}
@@ -2652,9 +2675,9 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   <div ref=${measureLayout} style=${{"--studio-pane-width":paneValue+"%"}} class=${"ws-grid studio-grid studio-inline"+(paneOpen?" with-output":"")+(busy||todo||plan||st.msgs.at(-1)?.tool?" with-task":"")+(sessOpen?" sp-on":"")}>
    <div class="ws-chat" onKeyDown=${e=>{if(focused&&focusChatOpen&&e.key==="Escape"){e.preventDefault();e.stopPropagation();setFocusChatOpen(false);document.getElementById("focus-history-toggle")?.focus()}}}>
     <div class="ws-msgs" id="studio-chat-history" hidden=${focused&&!focusChatOpen} ref=${chatRef} onScroll=${chatScrolled} role="region" aria-label="Stüdyo konuşması">
-     <${ConversationTimeline} key=${sceneKey+":"+st.chatId} messages=${st.msgs} scrollRef=${chatRef} running=${busy} isPending=${isToolPending} visible=${workspaceActive&&(!focused||focusChatOpen)}/>${focused&&html`<header class="focus-chat-head"><strong>Sohbet</strong><button type="button" class="ib" aria-label="Sohbet geçmişini kapat" onClick=${()=>{setFocusChatOpen(false);document.getElementById("focus-history-toggle")?.focus()}}><${Icon} n="x" s=${17}/></button></header>`}${flowHead()}${!(paneOpen&&code)&&branchBar()}${!paneOpen&&st.html&&!st.msgs.some(m=>m.log?.out)&&html`<button type="button" class="studio-resume" aria-label=${(st.title||"Çalışman")+" · Çalışmayı aç"} onClick=${resumeOutput}><${Icon} n="layout" s=${18}/><span><strong>${st.title||"Çalışman"}</strong><small>Önizleme ve tasarım</small></span><b>Çalışmayı aç</b><${Icon} n="arrowRight" s=${15}/></button>`}${!st.msgs.length&&!busy&&!st.html&&!todo&&!plan&&emptyStageGuide(false)}${!st.msgs.length&&!busy&&st.html&&html`${(()=>{const g=st.gitContext,prev=LS.get("nwPrev",null),canPrev=g&&prev&&prev.appId===st.appId&&prev.branch!==g.name&&g.from!==prev.branch;
+     <${ConversationTimeline} key=${sceneKey+":"+st.chatId} messages=${st.msgs} scrollRef=${chatRef} running=${busy} isPending=${isToolPending} visible=${workspaceActive&&(!focused||focusChatOpen)}/>${focused&&html`<header class="focus-chat-head"><strong>Sohbet</strong><button type="button" class="ib" aria-label="Sohbet geçmişini kapat" onClick=${()=>{setFocusChatOpen(false);document.getElementById("focus-history-toggle")?.focus()}}><${Icon} n="x" s=${17}/></button></header>`}${flowHead()}${!paneOpen&&st.html&&!st.msgs.some(m=>m.log?.out)&&html`<button type="button" class="studio-resume" aria-label=${(st.title||"Çalışman")+" · Çalışmayı aç"} onClick=${resumeOutput}><${Icon} n="layout" s=${18}/><span><strong>${st.title||"Çalışman"}</strong><small>Önizleme ve tasarım</small></span><b>Çalışmayı aç</b><${Icon} n="arrowRight" s=${15}/></button>`}${!st.msgs.length&&!busy&&!st.html&&!todo&&!plan&&emptyStageGuide(false)}${!st.msgs.length&&!busy&&st.html&&html`${(()=>{const g=st.gitContext,prev=LS.get("nwPrev",null),canPrev=g&&prev&&prev.appId===st.appId&&prev.branch!==g.name&&g.from!==prev.branch;
      return html`<div class="chat-fresh nw" role="status"><b>Yeni çalışma · ${st.title||"bu proje"}</b>
-      <p class="nw-base"><${Icon} n="branch" s=${14}/><span>${g?.name?html`Başlangıç: <strong>${g.from?"“"+scShort(g.fromTitle||g.from,40)+"” çalışmasının üzerinden":g.base===g.name?"“"+g.name+"” sürümü":"ana sürüm ("+(g.base||"main")+")"}</strong>${g.head?" · "+g.head.slice(0,7):""}. Değişiklikler “${g.name}” dalına kaydedilir; ${g.base||"ana sürüm"} sen birleştirene kadar değişmez.`:"Dosyalar ve sürümler aynı; sohbet tertemiz başladı."}</span></p>
+      <p class="nw-base"><${Icon} n="sparkles" s=${14}/><span>Temiz başlangıç hazır. Ne eklemek veya değiştirmek istediğini yazabilirsin.</span></p>
       <div class="nw-acts">${canPrev&&html`<button type="button" class="lnk" onClick=${()=>studioAct({t:"oturumDal",ad:sessBranchName(st.title),base:prev.branch,into:g.base||"main",fromTitle:prev.title})}>“${scShort(prev.title,34)}” çalışmasının üzerinden başla</button>`}
        <button type="button" class="lnk" onClick=${()=>{if(!chooseWorkMode("planli"))return;setInput("Bu proje için sıradaki adımların planını çıkar: eksikleri, iyileştirmeleri ve öncelik sırasını yaz.");requestAnimationFrame(()=>document.querySelector("textarea.gta")?.focus())}}>Plan çıkar</button>
        ${chatList.length>0&&html`<button type="button" class="lnk" onClick=${()=>openChat(chatList[0].id)}>Önceki sohbete dön</button>`}

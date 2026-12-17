@@ -92,31 +92,31 @@ function DeliveryDesk({section,choose,doc,docKey,plan,approve,chat,policy,change
     <small>STÜDYO / DAĞITIM</small><h2>${st.title||"Yeni proje"}</h2>
     <p>Otomatik kipte asistan planı hazırlayıp geliştirmeye geçer. Modelle planlama ve üretim ayrı kredi kullanabilir. Açık soru, hesap izni veya yayın kararı varsa bekler.</p>
     <label>İlerleme biçimi<select value=${policy} onChange=${e=>changePolicy(e.target.value)}><option value="auto">Otomatik</option><option value="approved">Önce planı sor</option><option value="turbo">Turbo</option></select></label>
-    <h3>01　Önizleme ve bağlantılar</h3>
+    <h3>01　Kontrol ve bağlantılar</h3>
     <div class="gm-desk-actions"><button disabled=${busy||!source} onClick=${check}>Kontrol et ve düzelt</button>
     <button onClick=${()=>{select("github");choose("connect")}}>GitHub · ${auth.user?.github?"Bağlı":"Bağla"}</button>
     <button onClick=${()=>{select("hostinger");choose("connect")}}>Hostinger · ${auth.user?.hostinger?"Bağlı":"Bağla"}</button>
-    <button onClick=${connect}>MCP yönetimi</button></div>
-    ${mcp===null&&html`<p>MCP listesi alınamadı. Bağlantıları kontrol et.</p>`}
+    <button onClick=${connect}>Bağlantılar</button></div>
+    ${mcp===null&&html`<p>Bağlantı listesi şu an alınamadı.</p>`}
     ${mcp?.filter(x=>x.enabled).map(x=>html`<button key=${x.id} disabled=${working} onClick=${()=>run(async()=>{
       const j=await api("POST","/api/me/mcp-servers/"+encodeURIComponent(x.id)+"/test",{});
-      return j.probe?.ok?"MCP bağlantısı doğrulandı · "+(j.probe.tools||[]).length+" araç.":"MCP bağlantısı doğrulanamadı. Sunucu adresini ve izinleri kontrol et.";
+      return j.probe?.ok?"Bağlantı doğrulandı · "+(j.probe.tools||[]).length+" araç.":"Bağlantı doğrulanamadı.";
     })}>${x.name} · Test et</button>`)}
-    <h3>02　Web, Android ve iOS</h3>
-    <p>Kaynak kodu, tarayıcı testleri, GitHub Actions şablonu ve mağaza gönderim komutları ZIP’e girer. İmzalı AAB ve IPA için cihaz testleri ve geliştirici hesabı gerekir.</p>
+    <h3>02　Paket ve indirme</h3>
+    <p>Kaynak kodun ve gerekli dosyalar tek ZIP paketinde hazırlanır.</p>
     <label>Paket kimliği<input value=${pkg} autoCapitalize="off" spellCheck="false" maxLength="150" placeholder="com.firma.proje" onInput=${e=>{setPkg(e.target.value);LS.set(saved,e.target.value)}}/></label>
     ${pkg&&!valid&&html`<p>En az üç bölüm yaz. Her bölüme küçük İngilizce harfle başla ve yalnız harf veya sayı kullan.</p>`}
     ${!source&&html`<p>Önce Stüdyo’da bir proje oluştur.</p>`}
-    ${info?.repo&&html`<label class="gm-ci"><input type="checkbox" disabled=${working} checked=${install} onChange=${e=>setInstall(e.target.checked)}/>GitHub Actions testlerini PR’a ekle. İş akışı yazma izni gerekir ve kullanım ücretli olabilir.</label>`}
-    <div class="gm-desk-actions"><button class="gm-main" disabled=${!ready} onClick=${()=>run(download)}>Kaynak paketini indir</button>
-    <button disabled=${!source||busy} onClick=${git}>${st.appId?"Depo ve dal seç":"Hesaba kaydet"}</button>
-    ${info?.repo&&html`<button disabled=${!ready} onClick=${()=>run(submit)}>${info.repo} · Taslak PR aç</button>`}</div>
-    ${!info?.repo&&html`<p>PR açmak için projeyi hesabına kaydet ve yazma iznin olan bir GitHub deposu bağla.</p>`}
-    ${pr&&pr.repo===info?.repo&&html`<div class="gm-desk-actions"><a href=${"https://github.com/"+pr.repo+"/pull/"+pr.number} target="_blank" rel="noopener noreferrer">PR #${pr.number} · ${pr.sha.slice(0,8)}</a><button disabled=${working} onClick=${()=>run(checks)}>Testleri sorgula</button></div>`}
+    ${info?.repo&&html`<label class="gm-ci"><input type="checkbox" disabled=${working} checked=${install} onChange=${e=>setInstall(e.target.checked)}/>Otomatik testleri ekle.</label>`}
+    <div class="gm-desk-actions"><button class="gm-main" disabled=${!ready} onClick=${()=>run(download)}>Paketi indir</button>
+    <button disabled=${!source||busy} onClick=${git}>${st.appId?"Depo seç":"Hesaba kaydet"}</button>
+    ${info?.repo&&html`<button disabled=${!ready} onClick=${()=>run(submit)}>${info.repo} · PR aç</button>`}</div>
+    ${!info?.repo&&html`<p>İstersen projeyi hesabına kaydedip GitHub bağlayabilirsin.</p>`}
+    ${pr&&pr.repo===info?.repo&&html`<div class="gm-desk-actions"><a href=${"https://github.com/"+pr.repo+"/pull/"+pr.number} target="_blank" rel="noopener noreferrer">PR #${pr.number} · ${pr.sha.slice(0,8)}</a><button disabled=${working} onClick=${()=>run(checks)}>Testleri kontrol et</button></div>`}
     <div role="status">${working?"İşlem sürüyor…":error||status}</div>
-    <h3>03　Hedef ve yayın onayı</h3>
-    <p>Önce dahili test veya TestFlight ile doğrula. Sürüm numarasını, gizlilik beyanlarını, simgeleri ve mağaza metinlerini kontrol et. Gönderim adımları DAGITIM.md içinde.</p>
-    <div class="gm-desk-actions"><button onClick=${host}>Hostinger yönetimi</button><button disabled=${!source||busy||!!st.gitContext} onClick=${publish}>Web yayın ayarları</button>
+    <h3>03　Canlıya alma ve yayın</h3>
+    <p>Hazır olduğunda Web yayınına alabilir ya da mağaza paketini kullanabilirsin.</p>
+    <div class="gm-desk-actions"><button onClick=${host}>Sunucu ayarları</button><button disabled=${!source||busy||!!st.gitContext} onClick=${publish}>Web’de yayınla</button>
     <a href="https://play.google.com/console/" target="_blank" rel="noopener noreferrer">Play Console ↗</a><a href="https://appstoreconnect.apple.com/" target="_blank" rel="noopener noreferrer">App Store Connect ↗</a></div>
    </article>`}
  </div>`;

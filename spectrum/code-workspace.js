@@ -589,6 +589,10 @@ window.GitmappCodeWorkspace = function ({ React, html, Icon, api, copyText, toas
           <!-- Aktif Dosya Başlığı ve Hiyerarşi Breadcrumb ("hangi dosya neyin içinde") -->
           <div class="gm-cw-filehead">
             <div class="gm-cw-crumb">
+              <button type="button" class="gm-cw-origin gm-cw-origin-inline" data-src=${activeFile?.source || "local"} title="Dosyanın bulunduğu konum · kaynak değiştirmek için tıkla" onClick=${() => { setRailOpen(true); setRailTab("folders"); }}>
+                <${Icon} n=${originIcon} s=${13}/>
+                <span>${activeFile?.sourceLabel || "Yerel Depo"}</span>
+              </button>
               <span class=${"gm-cw-ftype " + badge.cls} aria-hidden="true">${badge.txt}</span>
               <span class="gm-cw-path-parts" title=${`${activeFile?.sourceLabel || "Yerel"} › ${activeFile?.path || ""}`}>
                 <span class="gm-cw-path-dir">${activeSource === "github" ? ghRepo : activeSource === "server" ? (servers.find((s) => s.id === selectedServerId)?.name || "Sunucu") : projectTitle}</span>

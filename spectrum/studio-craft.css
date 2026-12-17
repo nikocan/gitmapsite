@@ -680,5 +680,21 @@
  color:#1d4ed8;
 }
 :root:is([data-appearance="light"],[data-spectrum="light"]) .work-shell .nx-chip.hot svg{
- color:#2563eb;
+ color:var(--gm-chat-accent,#2563eb);
+}
+
+/* Uniform Antigravity Studio controls & icon buttons */
+.work-shell :is(.studio-icon-bar,.studio-context-bar) .ib,
+.work-shell .studio-context-bar > .direct-tool{
+ min-width:36px;min-height:36px;
+}
+.work-shell .studio-icon-bar svg,
+.work-shell .studio-context-bar svg{
+ flex:none;
+}
+@media(max-width:820px){
+ .work-shell :is(.studio-icon-bar,.studio-context-bar) .ib,
+ .work-shell .studio-context-bar > .direct-tool{
+  min-width:44px;min-height:44px;
+ }
 }

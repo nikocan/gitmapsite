@@ -443,10 +443,10 @@ html:not(.rm) .work-shell .thread-nav .thread-row-wrap .thread-link > span.gm-li
  .oti-flow :is(p,ol){margin:0;padding:0}
  .oti-flow p,.oti-flow small{color:var(--oti-muted);font-size:13px}
  .oti-flow .oti-flow-title{margin:0;font-weight:600;font-size:13.5px}
- .oti-flow-phases{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
- .oti-flow-phases span{display:flex;align-items:center;justify-content:center;min-height:24px;padding:0 4px;border-radius:999px;border:1px solid var(--oti-line);font:600 11px/1 var(--type,system-ui);color:var(--oti-muted);text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
- .oti-flow-phases span[data-state=done]{color:var(--oti-ink);background:color-mix(in srgb,var(--oti-blue,#2563eb) 16%,transparent);border-color:color-mix(in srgb,var(--oti-blue,#2563eb) 42%,transparent)}
- .oti-flow-phases span[data-state=running]{color:var(--oti-ink);border-color:var(--oti-ink)}
+ .oti-flow-phases{display:flex;flex-wrap:wrap;gap:6px}
+ .oti-flow-phases span{display:inline-flex;align-items:center;justify-content:center;min-height:26px;padding:0 10px;border-radius:999px;border:1px solid var(--oti-line);font:600 11.5px/1 var(--type,system-ui);color:var(--oti-muted);white-space:nowrap;flex:0 1 auto}
+ .oti-flow-phases span[data-state=done]{color:#fff;background:var(--gm-chat-accent,var(--oti-blue));border-color:transparent}
+ .oti-flow-phases span[data-state=running]{color:var(--oti-ink);border-color:var(--gm-chat-accent,var(--oti-ink))}
  .oti-flow li{list-style:none;padding:10px 0;border-top:1px solid var(--oti-line)}
  .oti-flow li small{display:block;margin-bottom:3px;font-weight:600}
  .oti-flow li[data-state=running] small{color:var(--oti-ink)}
@@ -648,14 +648,16 @@ html:not(.rm) .work-shell .thread-nav .thread-row-wrap .thread-link > span.gm-li
  .thread-nav .thread-empty {color:var(--oti-muted);padding:0 10px;font-size:15px;line-height:1.6}
  .thread-nav .thread-work {padding:0 10px!important;justify-content:start;width:100%}
  .thread-nav .thread-foot {
-  justify-content:space-between;padding-block:12px calc(14px + var(--safe-b,0px))!important;
+  justify-content:space-between;padding:10px 14px calc(12px + var(--safe-b,0px))!important;
+  background:transparent!important;box-shadow:none!important;
  }
  .thread-nav .thread-foot .thread-create {
-  padding:0 21px!important;height:46px!important;font-weight:600;font-size:16px;gap:10px;
-  color:#fff!important;background:var(--oti-blue)!important;
+  padding:0 20px!important;height:44px!important;font-weight:600;font-size:15px;gap:10px;
+  color:#fff!important;background:var(--gm-chat-accent,var(--oti-blue))!important;
+  border:0!important;box-shadow:none!important;
  }
- .thread-nav .thread-foot .thread-tools {width:46px;height:46px;color:var(--oti-ink)!important}
- .thread-nav .thread-foot .thread-tools[aria-pressed=true]{background:var(--oti-blue)!important;color:white!important}
+ .thread-nav .thread-foot .thread-tools {width:44px;height:44px;color:var(--oti-ink)!important;box-shadow:none!important}
+ .thread-nav .thread-foot .thread-tools[aria-pressed=true]{background:var(--gm-chat-accent,var(--oti-blue))!important;color:#fff!important}
  .thread-nav .thread-head button:hover,.thread-nav .thread-work:hover {
   background:color-mix(in srgb,var(--oti-ink) 8%,transparent)!important;
  }
@@ -766,58 +768,56 @@ html:not(.rm) .work-shell .thread-nav .thread-row-wrap .thread-link > span.gm-li
  .thread-nav .thread-scroll .thread-list {padding-bottom:8px}
  .work-shell .thread-nav .thread-foot .thread-create{font-weight:600!important}
  .work-shell .thread-nav{position:relative!important}
- .work-shell .thread-nav .thread-scroll{padding-bottom:calc(84px + var(--safe-b,0px))!important}
- .work-shell .thread-nav .thread-scroll .thread-list{padding-bottom:14px}
+ .work-shell .thread-nav .thread-scroll{padding-bottom:12px!important}
+ .work-shell .thread-nav .thread-scroll .thread-list{padding-bottom:12px}
  .work-shell .thread-nav .thread-foot{
-  position:absolute!important;inset:auto 0 0 0!important;z-index:6;pointer-events:none;
-  padding-top:26px!important;
-  background:linear-gradient(to top,color-mix(in srgb,var(--oti-side,#f7f7f8) 72%,transparent) 0%,color-mix(in srgb,var(--oti-side,#f7f7f8) 32%,transparent) 62%,transparent 100%)!important;
-  transition:background .28s ease,box-shadow .28s ease
+  position:relative!important;inset:auto!important;flex-shrink:0;z-index:2;pointer-events:auto;
+  padding:10px 14px calc(12px + var(--safe-b,0px))!important;
+  background:transparent!important;box-shadow:none!important;
+  border-top:1px solid color-mix(in srgb,var(--oti-ink) 8%,transparent);
+  transition:border-color .28s ease
  }
  .work-shell .thread-nav[data-scrolled="true"] .thread-foot{
-  background:linear-gradient(to top,color-mix(in srgb,var(--oti-side,#f7f7f8) 80%,transparent) 0%,color-mix(in srgb,var(--oti-side,#f7f7f8) 40%,transparent) 64%,transparent 100%)!important;
-  box-shadow:0 -10px 28px -18px color-mix(in srgb,var(--oti-blue) 42%,transparent)
+  background:transparent!important;box-shadow:none!important;
  }
  .work-shell .thread-nav .thread-foot>*{pointer-events:auto}
  .work-shell .thread-nav .thread-foot .thread-create{
   position:relative;overflow:hidden;
   color:#fff!important;
-  background:color-mix(in srgb,color-mix(in srgb,var(--oti-blue) 84%,#081224) 76%,transparent)!important;
-  backdrop-filter:blur(16px) saturate(185%);-webkit-backdrop-filter:blur(16px) saturate(185%);
-  border:1px solid color-mix(in srgb,#fff 38%,var(--oti-blue))!important;
-  box-shadow:0 8px 22px -8px color-mix(in srgb,var(--oti-blue) 42%,transparent),inset 0 1px 0 rgba(255,255,255,.46)!important;
-  transition:box-shadow .28s ease,background-color .28s ease,border-color .28s ease,transform .18s ease
+  background:var(--gm-chat-accent,var(--oti-blue))!important;
+  backdrop-filter:none;-webkit-backdrop-filter:none;
+  border:0!important;
+  box-shadow:none!important;
+  transition:background-color .28s ease,transform .18s ease
  }
  .work-shell .thread-nav .thread-foot .thread-create::after{
-  content:"";position:absolute;inset:-40% -60%;pointer-events:none;opacity:0;
-  background:linear-gradient(115deg,transparent 32%,rgba(255,255,255,.34) 50%,transparent 68%);
-  transform:translateX(-65%);transition:opacity .3s ease
+  display:none!important;content:none!important
  }
  .work-shell .thread-nav[data-scrolled="true"] .thread-foot .thread-create{
-  background:color-mix(in srgb,color-mix(in srgb,var(--oti-blue) 86%,#06132b) 80%,transparent)!important;
-  border-color:color-mix(in srgb,#bae6fd 58%,var(--oti-blue))!important;
-  box-shadow:0 10px 28px -6px color-mix(in srgb,var(--oti-blue) 58%,transparent),0 0 22px -2px color-mix(in srgb,#67e8f9 44%,transparent),inset 0 1px 0 rgba(255,255,255,.68),inset 0 -1px 0 rgba(125,211,252,.36)!important
+  background:var(--gm-chat-accent,var(--oti-blue))!important;
+  border:0!important;
+  box-shadow:none!important
  }
  .work-shell .thread-nav .thread-foot .thread-tools{
-  backdrop-filter:blur(16px) saturate(175%);-webkit-backdrop-filter:blur(16px) saturate(175%);
-  background:color-mix(in srgb,var(--oti-side,#f7f7f8) 64%,transparent)!important;
-  border:1px solid color-mix(in srgb,var(--oti-ink) 14%,transparent);
-  box-shadow:0 6px 18px -10px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.42);
-  transition:box-shadow .28s ease,border-color .28s ease
+  backdrop-filter:none;-webkit-backdrop-filter:none;
+  background:color-mix(in srgb,var(--oti-ink) 6%,transparent)!important;
+  border:1px solid color-mix(in srgb,var(--oti-ink) 12%,transparent);
+  box-shadow:none!important;
+  transition:background-color .28s ease,border-color .28s ease
  }
  .work-shell .thread-nav[data-scrolled="true"] .thread-foot .thread-tools{
-  border-color:color-mix(in srgb,var(--oti-blue) 32%,var(--oti-ink) 16%);
-  box-shadow:0 8px 20px -10px color-mix(in srgb,var(--oti-blue) 36%,transparent),inset 0 1px 0 rgba(255,255,255,.55)
+  border-color:color-mix(in srgb,var(--oti-ink) 18%,transparent);
+  box-shadow:none!important
  }
  .work-shell .thread-nav:has(.ag-side-env-foot) .ag-side-env-foot{
-  position:relative;z-index:7;flex:none;
+  position:relative;z-index:2;flex:none;
   background:color-mix(in srgb,var(--oti-side,#f7f7f8) 88%,transparent)
  }
  .work-shell .thread-nav:has(.ag-side-env-foot) .thread-foot{
-  bottom:56px!important;padding-bottom:8px!important
+  bottom:auto!important;padding-bottom:calc(12px + var(--safe-b,0px))!important
  }
  .work-shell .thread-nav:has(.ag-side-env-foot) .thread-scroll{
-  padding-bottom:84px!important
+  padding-bottom:12px!important
  }
  .work-shell .gm-dot .gm-dot-canvas-pane .gm-dot-canvas-nav{
   display:flex!important;align-items:center!important;justify-content:space-between!important;gap:10px!important;
@@ -878,13 +878,42 @@ html:not(.rm) .work-shell .thread-nav .thread-row-wrap .thread-link > span.gm-li
 }
 
 /* Oti workspace */
+:is(.app.work-shell,.oti-conversation[data-oti-chat]){
+ --gm-chat-accent:#4f46e5;
+ --gm-chat-accent-2:#0f766e;
+ transition:--gm-chat-accent .35s ease,background-color .28s ease;
+}
+:is(.app.work-shell,.oti-conversation[data-oti-chat])[data-chat-mode="chat"]{--gm-chat-accent:#4f46e5;--gm-chat-accent-2:#0f766e}
+:is(.app.work-shell,.oti-conversation[data-oti-chat])[data-chat-mode="plan"]{--gm-chat-accent:#0f766e;--gm-chat-accent-2:#0e7490}
+:is(.app.work-shell,.oti-conversation[data-oti-chat])[data-chat-mode="build"]{--gm-chat-accent:#6d28d9;--gm-chat-accent-2:#4f46e5}
+:is(.app.work-shell,.oti-conversation[data-oti-chat])[data-chat-mode="turbo"]{--gm-chat-accent:#b45309;--gm-chat-accent-2:#be185d}
+:is(.app.work-shell,.oti-conversation[data-oti-chat])[data-chat-mode="voice"]{--gm-chat-accent:#be185d;--gm-chat-accent-2:#7c3aed}
+:is(.app.work-shell,.oti-conversation[data-oti-chat])[data-chat-mode="verify"]{--gm-chat-accent:#047857;--gm-chat-accent-2:#0f766e}
+@property --gm-chat-accent{syntax:"<color>";inherits:true;initial-value:#4f46e5}
+@keyframes gmDynamicChatHue{
+ 0%,100%{--gm-chat-accent:#4f46e5;--gm-chat-accent-2:#0f766e}
+ 25%{--gm-chat-accent:#0f766e;--gm-chat-accent-2:#0284c7}
+ 50%{--gm-chat-accent:#6d28d9;--gm-chat-accent-2:#a21caf}
+ 75%{--gm-chat-accent:#a21caf;--gm-chat-accent-2:#0f766e}
+}
+@media(prefers-reduced-motion:no-preference){
+ :is(.app.work-shell,.oti-conversation[data-oti-chat])[data-look="Dinamik"][data-chat-mode="chat"]{
+  animation:gmDynamicChatHue 18s ease-in-out infinite;
+ }
+}
+:is(.app.work-shell,.oti-conversation[data-oti-chat])[data-look="Okyanus"]{--gm-chat-accent:#0284c7;--gm-chat-accent-2:#0f766e}
+:is(.app.work-shell,.oti-conversation[data-oti-chat])[data-look="Zümrüt"]{--gm-chat-accent:#047857;--gm-chat-accent-2:#0f766e}
+:is(.app.work-shell,.oti-conversation[data-oti-chat])[data-look="Mor"]{--gm-chat-accent:#6d28d9;--gm-chat-accent-2:#9333ea}
+:is(.app.work-shell,.oti-conversation[data-oti-chat])[data-look="Mercan"]{--gm-chat-accent:#be123c;--gm-chat-accent-2:#c2410c}
+:is(.app.work-shell,.oti-conversation[data-oti-chat])[data-look="Kehribar"]{--gm-chat-accent:#b45309;--gm-chat-accent-2:#a16207}
+:is(.app.work-shell,.oti-conversation[data-oti-chat])[data-look="Lavanta"]{--gm-chat-accent:#6d28d9;--gm-chat-accent-2:#a21caf}
+:is(.app.work-shell,.oti-conversation[data-oti-chat])[data-look="Sade"]{--gm-chat-accent:#334155;--gm-chat-accent-2:#475569}
 .oti-conversation[data-oti-chat] {
- --pulse:var(--chat-accent);--rail:clamp(265px,26vw,338px);--oti-max:790px;
+ --pulse:var(--gm-chat-accent,#4f46e5);--rail:clamp(265px,26vw,338px);--oti-max:790px;
  --soft:color-mix(in srgb,var(--oti-ink) 7%,var(--oti-bg));
  --type:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Arial,sans-serif;
  font-family:var(--type);isolation:isolate;
 }
-.oti-conversation[data-look="Sistem"]{--pulse:#448fff}
 [data-appearance=dark] .oti-conversation[data-oti-chat]{--oti-bg:#080a0e;--oti-side:#15191f;--oti-panel:#1d2128;--oti-ink:#f3f5fa;--oti-muted:#adb6c5;--oti-line:#30353c}
 [data-appearance=light] .oti-conversation[data-oti-chat]{--oti-bg:#fcfdff;--oti-side:#f0f3f8;--oti-ink:#142134;--oti-muted:#505d70;--oti-panel:#edf1f7;--oti-line:#dce2ea}
 .oti-conversation .oti-rail {
@@ -904,54 +933,42 @@ html:not(.rm) .work-shell .thread-nav .thread-row-wrap .thread-link > span.gm-li
 .oti-rail input::placeholder{color:var(--oti-muted)}
 .oti-brand{display:flex;align-items:center;justify-content:space-between;padding-inline-start:12px;font-size:23px;letter-spacing:-.6px}
 .oti-brand button{border-radius:50%;background:var(--soft)}
-.oti-rail-list{flex:1 1 0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding-bottom:calc(82px + var(--safe-b,0px))}
+.oti-rail-list{flex:1 1 0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding-bottom:12px}
 .oti-rail-list button{width:100%;min-height:46px}
 .oti-rail-list span:not(.gm-aurora-orb){overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.oti-rail-list i[role=img]{margin-left:auto;flex:none;width:8px;height:8px;background:#409bff;border-radius:50%}
+.oti-rail-list i[role=img]{margin-left:auto;flex:none;width:8px;height:8px;background:var(--gm-chat-accent,var(--pulse));border-radius:50%}
 .oti-rail-list h3,.oti-rail-list p{font:500 13px/1.5 var(--type);color:var(--oti-muted);margin:20px 12px 4px}
 .oti-rail-list h3{padding-top:18px;border-top:1px solid var(--oti-line)}
 .oti-rail-foot{
- position:absolute;inset:auto 0 0 0;z-index:6;pointer-events:none;
+ position:relative;inset:auto;flex-shrink:0;z-index:2;pointer-events:auto;
  display:flex;align-items:center;
- padding:24px 14px calc(14px + var(--safe-b,0px)) calc(14px + env(safe-area-inset-left));
- background:linear-gradient(to top,color-mix(in srgb,var(--oti-side,#f7f7f8) 74%,transparent) 0%,color-mix(in srgb,var(--oti-side,#f7f7f8) 32%,transparent) 62%,transparent 100%);
- transition:background .28s ease,box-shadow .28s ease
+ padding:10px 0 calc(6px + var(--safe-b,0px));
+ background:transparent;box-shadow:none;
+ border-top:1px solid color-mix(in srgb,var(--oti-ink) 8%,transparent);
+ transition:border-color .28s ease
 }
 .oti-rail[data-scrolled="true"] .oti-rail-foot{
- background:linear-gradient(to top,color-mix(in srgb,var(--oti-side,#f7f7f8) 82%,transparent) 0%,color-mix(in srgb,var(--oti-side,#f7f7f8) 40%,transparent) 64%,transparent 100%);
- box-shadow:0 -10px 28px -18px color-mix(in srgb,var(--oti-blue) 42%,transparent)
+ background:transparent;box-shadow:none;
 }
 .oti-rail-foot>*{pointer-events:auto}
-.oti-stop{align-self:flex-start;background:var(--oti-blue);color:white;border-radius:28px;padding:8px 19px;font-weight:600}
+.oti-stop{align-self:flex-start;background:var(--gm-chat-accent,var(--pulse));color:#fff;border-radius:28px;padding:8px 19px;font-weight:600}
 .oti-rail button.oti-create{
  position:relative;overflow:hidden;align-self:flex-start;
- background:color-mix(in srgb,color-mix(in srgb,var(--oti-blue) 84%,#081224) 76%,transparent);
- backdrop-filter:blur(16px) saturate(185%);-webkit-backdrop-filter:blur(16px) saturate(185%);
- border:1px solid color-mix(in srgb,#fff 38%,var(--oti-blue));
- box-shadow:0 8px 22px -8px color-mix(in srgb,var(--oti-blue) 42%,transparent),inset 0 1px 0 rgba(255,255,255,.46);
- color:white;border-radius:28px;padding:9px 20px;font-weight:600;min-height:44px;
- transition:box-shadow .28s ease,background-color .28s ease,border-color .28s ease,transform .18s ease
+ background:var(--gm-chat-accent,var(--pulse));
+ backdrop-filter:none;-webkit-backdrop-filter:none;
+ border:0;
+ box-shadow:none;
+ color:#fff;border-radius:28px;padding:9px 20px;font-weight:600;min-height:44px;
+ transition:background-color .28s ease,transform .18s ease
 }
-.oti-rail button.oti-create::after{
- content:"";position:absolute;inset:-40% -60%;pointer-events:none;opacity:0;
- background:linear-gradient(115deg,transparent 32%,rgba(255,255,255,.34) 50%,transparent 68%);
- transform:translateX(-65%);transition:opacity .3s ease
-}
+.oti-rail button.oti-create::after{display:none;content:none}
 .oti-rail[data-scrolled="true"] button.oti-create{
- background:color-mix(in srgb,color-mix(in srgb,var(--oti-blue) 86%,#06132b) 80%,transparent);
- border-color:color-mix(in srgb,#bae6fd 58%,var(--oti-blue));
- box-shadow:0 10px 28px -6px color-mix(in srgb,var(--oti-blue) 58%,transparent),0 0 22px -2px color-mix(in srgb,#67e8f9 44%,transparent),inset 0 1px 0 rgba(255,255,255,.68),inset 0 -1px 0 rgba(125,211,252,.36)
-}
-@media(prefers-reduced-motion:no-preference){
- :is(.thread-nav[data-scrolled="true"] .thread-create,.oti-rail[data-scrolled="true"] button.oti-create)::after{
-  opacity:1;animation:gmGlassSheen 3.2s ease-in-out infinite
- }
- @keyframes gmGlassSheen{
-  0%,25%{transform:translateX(-68%)}
-  62%,100%{transform:translateX(72%)}
- }
+ background:var(--gm-chat-accent,var(--pulse));
+ border:0;
+ box-shadow:none
 }
 @media(prefers-reduced-motion:reduce){
+ :is(.app.work-shell,.oti-conversation[data-oti-chat])[data-look="Dinamik"]{animation:none!important}
  :is(.thread-nav .thread-create,.oti-rail button.oti-create)::after{animation:none!important;opacity:0!important}
 }
 .oti-shade{display:none}
@@ -1009,7 +1026,7 @@ html:not(.rm) .work-shell .thread-nav .thread-row-wrap .thread-link > span.gm-li
  .oti-conversation .gm-dot-composer:is(:focus-within,[data-long=true]) .gm-dot-composer-bar > .gm-dot-spacer{display:block!important;flex:1!important}
  .oti-conversation[data-oti-chat] .gm-dot-composer {border:1px solid var(--oti-line)!important;background:color-mix(in srgb,var(--soft) 80%,transparent)!important;backdrop-filter:blur(18px)!important}
  .oti-conversation[data-oti-chat] .gm-dot-composer:focus-within{border-color:color-mix(in srgb,var(--pulse) 50%,var(--oti-line))!important}
- .oti-conversation[data-oti-chat] .gm-dot-composer .gm-dot-send:not(.stop):not(:disabled) {background:#1668db!important;color:white!important}
+ .oti-conversation[data-oti-chat] .gm-dot-composer .gm-dot-send:not(.stop):not(:disabled) {background:var(--gm-chat-accent,var(--pulse))!important;color:#fff!important}
  .oti-conversation[data-oti-chat] .gm-dot-composer .gm-dot-send:not(.stop):disabled {opacity:1!important;background:color-mix(in srgb,var(--oti-ink) 11%,var(--oti-bg))!important;color:color-mix(in srgb,var(--oti-ink) 48%,transparent)!important;border:1px solid color-mix(in srgb,var(--oti-ink) 12%,transparent)!important}
  .oti-conversation[data-oti-chat] .gm-dot-composer :is(.gm-dot-quick-call.is-start,.gm-dot-ib){background:transparent!important;color:var(--oti-ink)!important}
  .oti-conversation[data-oti-chat] .gm-dot-empty .gm-dot-empty-mark{display:grid!important;place-items:center;margin:0 auto 16px;width:84px!important;height:84px!important;background:none!important}

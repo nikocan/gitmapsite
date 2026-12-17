@@ -1062,6 +1062,148 @@ html[data-theme="dark"] .os-tile-label {
   border-color: var(--blue);
 }
 
+/* ==================== Mini-App Studio Actions, Themes & Motion Effects ==================== */
+.os-studio-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 10px;
+}
+.os-studio-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 13px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surf2);
+  color: var(--ink);
+  font: 600 12.5px/1 inherit;
+  cursor: pointer;
+}
+.os-studio-btn.is-pri {
+  background: var(--pri-grad);
+  color: var(--pri-grad-ink);
+  border-color: transparent;
+}
+.os-studio-btn.is-ok {
+  background: var(--green-tint);
+  color: var(--green);
+  border-color: transparent;
+}
+.os-theme-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(136px, 1fr));
+  gap: 8px;
+}
+.os-theme-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 10px 12px;
+  min-height: 64px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: var(--surf2);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+.os-theme-card[aria-pressed="true"] {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 2px var(--blue-tint);
+}
+.os-theme-swatches {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+}
+.os-theme-swatch {
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255,255,255,0.22);
+}
+
+/* 7 Per-App Themes inside #osModPane */
+.os-mod-pane[data-app-theme="aurora"] {
+  --bg: #0f172a; --surf: rgba(23,33,54,0.92); --surf-solid: #172136; --surf2: #1e2b45;
+  --ink: #f8fafc; --mut: #cbd5e1; --blue: #6366f1; --blue-tint: rgba(99,102,241,0.18);
+  --line: rgba(99,102,241,0.24); --pri-grad: linear-gradient(135deg,#4f46e5 0%,#0284c7 100%); --pri-grad-ink: #ffffff;
+}
+.os-mod-pane[data-app-theme="editorial"] {
+  --bg: #faf8f5; --surf: rgba(255,255,255,0.96); --surf-solid: #ffffff; --surf2: #f5f1ea;
+  --ink: #18181b; --mut: #52525b; --blue: #b45309; --blue-tint: rgba(180,83,9,0.12);
+  --line: rgba(24,24,27,0.12); --pri-grad: linear-gradient(135deg,#b45309 0%,#0f766e 100%); --pri-grad-ink: #ffffff;
+}
+.os-mod-pane[data-app-theme="emerald"] {
+  --bg: #071a14; --surf: rgba(13,41,32,0.92); --surf-solid: #0d2920; --surf2: #133a2e;
+  --ink: #ecfdf5; --mut: #a7f3d0; --blue: #10b981; --blue-tint: rgba(16,185,129,0.16);
+  --line: rgba(16,185,129,0.26); --pri-grad: linear-gradient(135deg,#059669 0%,#0891b2 100%); --pri-grad-ink: #ffffff;
+}
+.os-mod-pane[data-app-theme="coral"] {
+  --bg: #fff8f6; --surf: rgba(255,255,255,0.96); --surf-solid: #ffffff; --surf2: #fff1ed;
+  --ink: #1c1917; --mut: #57534e; --blue: #e11d48; --blue-tint: rgba(225,29,72,0.11);
+  --line: rgba(225,29,72,0.14); --pri-grad: linear-gradient(135deg,#e11d48 0%,#ea580c 100%); --pri-grad-ink: #ffffff;
+}
+.os-mod-pane[data-app-theme="obsidian"] {
+  --bg: #09090b; --surf: rgba(20,20,24,0.94); --surf-solid: #141418; --surf2: #1d1d24;
+  --ink: #fafafa; --mut: #a1a1aa; --blue: #8b5cf6; --blue-tint: rgba(139,92,246,0.18);
+  --line: rgba(255,255,255,0.14); --pri-grad: linear-gradient(135deg,#7c3aed 0%,#2563eb 100%); --pri-grad-ink: #ffffff;
+}
+.os-mod-pane[data-app-theme="minimal"] {
+  --bg: #f8fafc; --surf: rgba(255,255,255,0.98); --surf-solid: #ffffff; --surf2: #f1f5f9;
+  --ink: #0f172a; --mut: #475569; --blue: #0f766e; --blue-tint: rgba(15,118,110,0.11);
+  --line: rgba(15,23,42,0.12); --pri-grad: linear-gradient(135deg,#0f766e 0%,#2563eb 100%); --pri-grad-ink: #ffffff;
+}
+.os-mod-pane[data-app-theme="sunset"] {
+  --bg: #1c1118; --surf: rgba(40,24,34,0.94); --surf-solid: #281822; --surf2: #36212f;
+  --ink: #fff7ed; --mut: #fed7aa; --blue: #f59e0b; --blue-tint: rgba(245,158,11,0.18);
+  --line: rgba(245,158,11,0.24); --pri-grad: linear-gradient(135deg,#d97706 0%,#db2777 100%); --pri-grad-ink: #ffffff;
+}
+
+/* 5 App Motion Presets */
+@keyframes gmOsSpringIn {
+  0% { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.96); }
+  70% { opacity: 1; transform: translate3d(0, -2px, 0) scale(1.01); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+@keyframes gmOsFloatBreath {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -3px, 0); }
+}
+@keyframes gmOsPulseRing {
+  0%, 100% { box-shadow: 0 0 0 0 var(--blue-tint); }
+  50% { box-shadow: 0 0 0 6px var(--blue-tint); }
+}
+.os-mod-pane[data-app-motion="spring"] .os-rec-card,
+.os-mod-pane[data-app-motion="spring"] .kpi {
+  animation: gmOsSpringIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.os-mod-pane[data-app-motion="float"] .os-rec-card {
+  animation: gmOsFloatBreath 4.2s ease-in-out infinite;
+}
+.os-mod-pane[data-app-motion="glass"] .os-rec-card,
+.os-mod-pane[data-app-motion="glass"] .kpi {
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.22), 0 12px 26px -14px rgba(0,0,0,0.45);
+}
+.os-mod-pane[data-app-motion="pulse"] .os-studio-btn.is-ok,
+.os-mod-pane[data-app-motion="pulse"] .os-rec-status {
+  animation: gmOsPulseRing 2.8s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .os-mod-pane[data-app-motion] .os-rec-card,
+  .os-mod-pane[data-app-motion] .kpi,
+  .os-mod-pane[data-app-motion] .os-studio-btn,
+  .os-mod-pane[data-app-motion] .os-rec-status {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
 /* Home Indicator Bar */
 .os-home-ind {
   flex: none;

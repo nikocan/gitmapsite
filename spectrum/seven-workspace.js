@@ -1523,8 +1523,8 @@ addEventListener("appinstalled",()=>{GMD.installEvt=null;GMD.installed=true;disp
  root.classList.toggle("ios",GMD.ios);root.classList.toggle("android",GMD.android);root.classList.toggle("standalone",GMD.standalone());
  // Klavye açıkken alt menü ve yüzen düğmeler gizlenir; görünen yükseklik --vvh ile verilir
  const vv=window.visualViewport;const typing=()=>{const a=document.activeElement;return !!a&&(/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&!/^(checkbox|radio|range|button|submit)$/.test(a.type||"")||a.isContentEditable)};
- const sync=()=>{const h=vv?vv.height:innerHeight;root.style.setProperty("--vvh",h+"px");root.classList.toggle("kb-open",GMD.touch()&&typing()&&(!vv||screen.height-h>150||innerHeight-h>120))};
- vv&&vv.addEventListener("resize",sync);addEventListener("focusin",()=>setTimeout(sync,250));addEventListener("focusout",()=>setTimeout(sync,250));sync();
+ const sync=()=>{const h=vv?vv.height:innerHeight;const top=vv?Math.max(0,Math.round(vv.offsetTop||0)):0;const kb=GMD.touch()&&typing()&&(!vv||screen.height-h>150||innerHeight-h>120);root.style.setProperty("--vvh",h+"px");root.style.setProperty("--vv-top",top+"px");root.classList.toggle("kb-open",kb);if(kb&&window.scrollY>0)requestAnimationFrame(()=>{try{window.scrollTo(0,0)}catch{}})};
+ vv&&(vv.addEventListener("resize",sync),vv.addEventListener("scroll",sync));addEventListener("focusin",()=>setTimeout(sync,250));addEventListener("focusout",()=>setTimeout(sync,250));sync();
  document.addEventListener("visibilitychange",()=>{if(!document.hidden){GMD.badge(0);if(GMD.wantAwake)GMD.keepAwake(true)}});
 })();
 // Telefonda tek seferlik yardımcı: ana ekrana ekleme ve bildirim izni (kullanıcı istemeden açılmaz, 14 gün susar)

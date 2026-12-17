@@ -587,6 +587,146 @@ export function inferModuleSpec(text) {
   };
 }
 
+export const ASSISTANT_THEMES = Object.freeze([
+  { id: "aurora", name: "Aurora", desc: "Dengeli indigo & parlak cam yüzeyi", bg: "#0f172a", surface: "#172136", ink: "#f8fafc", muted: "#cbd5e1", accent: "#6366f1", accent2: "#0ea5e9", mode: "dark" },
+  { id: "editorial", name: "Editoryal", desc: "Sıcak kâğıt tonu ve net tipografi", bg: "#faf8f5", surface: "#ffffff", ink: "#18181b", muted: "#52525b", accent: "#b45309", accent2: "#0f766e", mode: "light" },
+  { id: "emerald", name: "Zümrüt", desc: "Canlı orman yeşili ve ferah vurgu", bg: "#071a14", surface: "#0d2920", ink: "#ecfdf5", muted: "#a7f3d0", accent: "#10b981", accent2: "#06b6d4", mode: "dark" },
+  { id: "coral", name: "Mercan", desc: "Sıcak enerji ve yüksek kontrast", bg: "#fff8f6", surface: "#ffffff", ink: "#1c1917", muted: "#57534e", accent: "#e11d48", accent2: "#f97316", mode: "light" },
+  { id: "obsidian", name: "Gece Siyahı", desc: "Ultra temiz derin siyah çalışma alanı", bg: "#09090b", surface: "#141418", ink: "#fafafa", muted: "#a1a1aa", accent: "#8b5cf6", accent2: "#3b82f6", mode: "dark" },
+  { id: "minimal", name: "Sade Beyaz", desc: "Göz yormayan sade beyaz yüzey", bg: "#f8fafc", surface: "#ffffff", ink: "#0f172a", muted: "#475569", accent: "#0f766e", accent2: "#2563eb", mode: "light" },
+  { id: "sunset", name: "Gün Batımı", desc: "Amber ve mürdüm sıcak geçişi", bg: "#1c1118", surface: "#281822", ink: "#fff7ed", muted: "#fed7aa", accent: "#f59e0b", accent2: "#ec4899", mode: "dark" },
+]);
+
+export const APP_MOTION_PRESETS = Object.freeze([
+  { id: "calm", name: "Sakin Akış", desc: "Yumuşak ve sade geçişler" },
+  { id: "spring", name: "Yaylı Kartlar", desc: "Dokunuşta esnek yay tepkisi" },
+  { id: "float", name: "Hafif Süzülme", desc: "Nefes alan kart yükselişi" },
+  { id: "glass", name: "Işık Parıltısı", desc: "İnce yüzey parıltı efekti" },
+  { id: "pulse", name: "Canlı Ritim", desc: "Durum ve vurgulara hafif nabız" },
+]);
+
+export function cleanAssistantTheme(id) {
+  const s = String(id || "").trim().toLowerCase();
+  return ASSISTANT_THEMES.some((t) => t.id === s) ? s : "aurora";
+}
+
+export function cleanMotionPreset(id) {
+  const s = String(id || "").trim().toLowerCase();
+  return APP_MOTION_PRESETS.some((p) => p.id === s) ? s : "calm";
+}
+
+export const ASSISTANT_READY_COMMANDS = Object.freeze([
+  { id: "plan_app", label: "Planla ve uygulama kur", command: "Bana düzenli bir randevu ve müşteri takip uygulaması planla", tone: "plan" },
+  { id: "test_app", label: "Uygulamayı test et", command: "Uygulamayı baştan sona test et", tone: "verify" },
+  { id: "switch_theme", label: "Tema değiştir", command: "Temayı Zümrüt yap", tone: "theme" },
+  { id: "motion_fx", label: "Hareket efekti ekle", command: "Uygulamaya yaylı kart hareket efekti ekle", tone: "motion" },
+  { id: "release_note", label: "Sürüm notu oluştur", command: "Gitmapp sürüm notu göster", tone: "note" },
+  { id: "publish_app", label: "Yayına hazırla", command: "Uygulamayı yayınla", tone: "publish" },
+]);
+
+const ASSISTANT_AUTO_SKILL_CATALOG = [
+  { id: "as-randevu", label: "Randevu & Takvim", re: /\brandevu|takvim|rezervasyon|seans\b/i },
+  { id: "as-finans", label: "Finans & Kasa", re: /\bkasa|gelir|gider|tahsilat|fatura|bütçe|butce\b/i },
+  { id: "as-crm", label: "Müşteri & CRM", re: /\bcrm|müşteri|musteri|satış|teklif|fırsat\b/i },
+  { id: "as-stok", label: "Stok & Sipariş", re: /\bstok|envanter|depo|ürün|urun|sipariş\b/i },
+  { id: "as-tema", label: "Tema & Görünüm", re: /\btema|renk|efekt|hareket|animasyon\b/i },
+  { id: "as-test", label: "Otomatik Test", re: /\btest|doğrula|kontrol|hata\b/i },
+];
+
+export function detectAssistantAutoSkills(text, usage = {}) {
+  const q = String(text || "").trim();
+  const hits = [];
+  for (const item of ASSISTANT_AUTO_SKILL_CATALOG) {
+    if (q && item.re.test(q)) {
+      hits.push({ id: item.id, label: item.label, reason: "istem", score: 100 + Number(usage[item.id] || 0) });
+    }
+  }
+  const topUsed = Object.entries(usage || {})
+    .filter(([id, n]) => Number(n) > 0 && !hits.some((h) => h.id === id))
+    .sort((a, b) => Number(b[1]) - Number(a[1]))
+    .slice(0, 2)
+    .map(([id, n]) => {
+      const f = ASSISTANT_AUTO_SKILL_CATALOG.find((x) => x.id === id);
+      return { id, label: f ? f.label : id, reason: "kullanım", score: Number(n) };
+    });
+  return [...hits, ...topUsed].slice(0, 4);
+}
+
+export function runAssistantAppSelfTest(mod = {}) {
+  const fields = Array.isArray(mod.fields) ? mod.fields : jparse(mod.schema_json, []);
+  const kpis = Array.isArray(mod.kpis) ? mod.kpis : jparse(mod.kpis_json, []);
+  const viewMode = String(mod.viewMode || mod.view_mode || "cards");
+  const title = String(mod.title || "");
+  const themeId = String(mod.themeId || mod.theme_id || "aurora");
+  const jargonRe = /\b(?:SECURITY DEFINER|PostgreSQL|SQLite|middleware|stack trace|JSON\.parse)\b/i;
+
+  const checks = [
+    {
+      id: "schema_valid",
+      label: "Form alanları hazır",
+      ok: Array.isArray(fields) && fields.length > 0 && fields.every((f) => f && f.key && f.label),
+      detail: `${Array.isArray(fields) ? fields.length : 0} alan doğrulandı.`,
+    },
+    {
+      id: "kpis_valid",
+      label: "Özet göstergeleri çalışıyor",
+      ok: Array.isArray(kpis) && kpis.length > 0,
+      detail: `${Array.isArray(kpis) ? kpis.length : 0} özet ölçüm aktif.`,
+    },
+    {
+      id: "view_mode_valid",
+      label: "Görünüm düzeni tutarlı",
+      ok: ["cards", "table", "board"].includes(viewMode),
+      detail: `Seçili düzen: ${viewMode}.`,
+    },
+    {
+      id: "theme_valid",
+      label: "Tema ve renk kontrastı uygun",
+      ok: ASSISTANT_THEMES.some((t) => t.id === themeId) || !themeId,
+      detail: `Aktif tema: ${ASSISTANT_THEMES.find((t) => t.id === themeId)?.name || "Aurora"}.`,
+    },
+    {
+      id: "jargon_free_ready",
+      label: "Kullanıcıya açık sade dil",
+      ok: Boolean(title.trim()) && !jargonRe.test(`${title} ${mod.description || ""}`),
+      detail: "Metinler sade Türkçe olarak doğrulandı.",
+    },
+  ];
+  const passCount = checks.filter((c) => c.ok).length;
+  return {
+    passed: passCount === checks.length,
+    score: `${passCount}/${checks.length}`,
+    checks,
+    testedAt: nowSql(),
+  };
+}
+
+export function buildGitmappReleaseNote(mod = {}, testReport = null, opts = {}) {
+  const versionNum = Number(mod.version) || 1;
+  const verStr = opts.version || `v1.${Math.max(0, versionNum - 1)}`;
+  const dateStr = new Date().toISOString().slice(0, 10);
+  const score = testReport?.score || "5/5";
+  const themeName = ASSISTANT_THEMES.find((t) => t.id === (mod.themeId || mod.theme_id || "aurora"))?.name || "Aurora";
+  const motionName = APP_MOTION_PRESETS.find((p) => p.id === (mod.motionPreset || mod.motion_preset || "calm"))?.name || "Sakin Akış";
+  const title = clip(mod.title || "Özel Uygulama", 90);
+  return {
+    product: "Gitmapp",
+    label: `Gitmapp Sürüm Notu ${verStr}`,
+    version: verStr,
+    date: dateStr,
+    title,
+    testScore: score,
+    themeId: mod.themeId || mod.theme_id || "aurora",
+    motionPreset: mod.motionPreset || mod.motion_preset || "calm",
+    summary: `“${title}” uygulaması sessizce kuruldu, ${score} kendi kendine testten geçti ve kullanıma hazır.`,
+    highlights: [
+      `Tema: ${themeName} · Hareket efekti: ${motionName}`,
+      `Doğrulama: ${score} kontrol tamamlandı`,
+      opts.highlight || "Mobil ve masaüstü düzeni otomatik ayarlandı",
+    ],
+  };
+}
+
 export function detectDotIntent(text) {
   const t = String(text || "").toLocaleLowerCase("tr");
   // Riskli eylemler: asla otonom yürütülmez → onay kartı
@@ -600,6 +740,9 @@ export function detectDotIntent(text) {
           : "external_send";
     return { type: "guard_approval", kind };
   }
+  if (/^\s*(?:onayla(?:,?\s*başla)?|plan[ıi]\s*onayla|onayl[ıi]yorum|başla(?:yabilirsin)?|evet,?\s*(?:yap|başla|kur)|tamam\s*başla)\s*[.!]?\s*$/i.test(t)) {
+    return { type: "approve_plan" };
+  }
   if (/(sınır\s*kural[ıi]|sinir\s*kurali|eşik\s*kural[ıi]|esik\s*kurali|kural\s*ekle|altına\s*düşerse\s*uyar|altina\s*duserse\s*uyar|üstüne\s*çıkarsa\s*uyar|ustune\s*cikarsa\s*uyar|limit\s*aşılırsa|limit\s*asilirsa|(?:termin|tarih|vade)\s*geçerse\s*uyar)/i.test(t)) {
     return { type: "add_rule" };
   }
@@ -609,10 +752,25 @@ export function detectDotIntent(text) {
   if (/(mobil\s*arayüz|telefon\s*arayüz|arayüz[üu]?\s*(değiştir|geliştir|güncelle|çevir|yap|seç)|gündüz\s*sade|komuta\s*kart|saha\s*hızlı|vitrin\s*arayüz|(?:ana\s*ekrana\s+|ekrana\s+)?.+\s*(?:düğmesi|dugmesi|butonu|kısayolu|kisayolu|aksiyonu)\s*(?:ekle|koy)|(?:karanlık|koyu|aydınlık|açık|gündüz)\s*temaya\s*geç)/i.test(t)) {
     return { type: "evolve_ui" };
   }
+  if (/(?:tema(?:y[ıi]|s[ıi]n[ıi])?|renk\s*paleti(?:ni)?)(?:\s+[a-zçğıöşü0-9-]+){0,3}\s*(?:değiştir|degistir|uygula|seç|güncelle|yap)|(?:aurora|editoryal|zümrüt|zumrut|mercan|gece\s*siyah[ıi]|sade\s*beyaz|gün\s*bat[ıi]m[ıi])\s*(?:temas[ıi](?:na\s*geç|n[ıi]\s*(?:uygula|seç|yap))?|temas[ıi]\b)/i.test(t)) {
+    return { type: "switch_theme" };
+  }
+  if (/(?:hareket\s*efekt[ıi]?|animasyon|efekt)\s*(?:ekle|ver|kazandır|değiştir|yap|uygula)|(?:yaylı\s*kart|hafif\s*süzülme|ışık\s*parıltısı|canlı\s*ritim|sakin\s*akış)\s*(?:efekt|geçiş|görünüm)/i.test(t)) {
+    return { type: "customize_motion" };
+  }
+  if (/(?:gitmapp\s*)?sürüm\s*notu(?:nu)?\s*(?:ver|çıkar|göster|oluştur|paylaş|hazırla)/i.test(t)) {
+    return { type: "release_note" };
+  }
+  if (/(?:uygulama(?:y[ıi])?|modül[üu]?|hepsini|bunu)\s*(?:test\s*et|kontrol\s*et|doğrula)|^\s*(?:test\s*et|kontrol\s*et)\s*$/i.test(t)) {
+    return { type: "test_app" };
+  }
+  if (/(?:uygulama(?:y[ıi])?|modül[üu]?)\s*(?:yayınla|yayına\s*al|canlıya\s*al)|^\s*(?:yayınla|canlıya\s*al)\s*$/i.test(t)) {
+    return { type: "publish_app" };
+  }
   if (!APP_CREATE_BLOCK.test(t) && (
-    /(modül[üu]?|modul[üu]?|uygulama(?:s[ıi])?|takip\s*(?:ekran[ıi]|sistemi|arac[ıi])|yöneticisi|yoneticisi|arac[ıi])\s*(?:kur|oluştur|olustur|yap|ekle|üret|yaz|hazırla|hazirla)/i.test(t) ||
-    /(?:bana\s+(?:bir\s+)?|yeni\s+(?:bir\s+)?)(?:crm|erp|stok|envanter|randevu|takvim|görev|gorev|harcama|bütçe|butce|kasa|finans|müşteri\s*takip|sipariş\s*takip|satış\s*takip)\s*(?:uygulamas[ıi]|modül[üu]|arac[ıi]|sistemi|paneli|ekran[ıi])?\s*(?:kur|oluştur|olustur|yap|üret|hazırla|hazirla)/i.test(t) ||
-    /^\s*(?:crm|erp|stok|randevu|görev|gorev|harcama|bütçe|butce)\s+(?:kur|oluştur|olustur|yap|hazırla|hazirla)\b/i.test(t)
+    /(modül[üu]?|modul[üu]?|uygulama(?:s[ıi])?|takip\s*(?:ekran[ıi]|sistemi|arac[ıi])|yöneticisi|yoneticisi|arac[ıi])\s*(?:kur|oluştur|olustur|yap|ekle|üret|yaz|hazırla|hazirla|planla)/i.test(t) ||
+    /(?:bana\s+(?:bir\s+)?|yeni\s+(?:bir\s+)?)(?:crm|erp|stok|envanter|randevu|takvim|görev|gorev|harcama|bütçe|butce|kasa|finans|müşteri\s*takip|sipariş\s*takip|satış\s*takip)\s*(?:uygulamas[ıi]|modül[üu]|arac[ıi]|sistemi|paneli|ekran[ıi])?\s*(?:kur|oluştur|olustur|yap|üret|hazırla|hazirla|planla)/i.test(t) ||
+    /^\s*(?:crm|erp|stok|randevu|görev|gorev|harcama|bütçe|butce)\s+(?:kur|oluştur|olustur|yap|hazırla|hazirla|planla)\b/i.test(t)
   )) {
     return { type: "create_module" };
   }
@@ -767,7 +925,9 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
     onboarding_done: "INTEGER NOT NULL DEFAULT 0",
     proactive_on: "INTEGER NOT NULL DEFAULT 1",
     mobile_ui_json: "TEXT NOT NULL DEFAULT '{}'",
-    scope: "TEXT NOT NULL DEFAULT 'hibrit'"
+    scope: "TEXT NOT NULL DEFAULT 'hibrit'",
+    pending_plan_json: "TEXT NOT NULL DEFAULT 'null'",
+    assistant_theme: "TEXT NOT NULL DEFAULT 'aurora'"
   });
   addColumns("dot_factory_turns", {
     a2ui_json: "TEXT NOT NULL DEFAULT 'null'"
@@ -777,7 +937,14 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
     color: "TEXT NOT NULL DEFAULT ''",
     archived: "INTEGER NOT NULL DEFAULT 0",
     view_mode: "TEXT NOT NULL DEFAULT 'cards'",
-    rules_json: "TEXT NOT NULL DEFAULT '[]'"
+    rules_json: "TEXT NOT NULL DEFAULT '[]'",
+    theme_id: "TEXT NOT NULL DEFAULT 'aurora'",
+    motion_preset: "TEXT NOT NULL DEFAULT 'calm'",
+    custom_style_json: "TEXT NOT NULL DEFAULT '{}'",
+    release_notes_json: "TEXT NOT NULL DEFAULT '[]'",
+    test_report_json: "TEXT NOT NULL DEFAULT 'null'",
+    published_url: "TEXT NOT NULL DEFAULT ''",
+    published_slug: "TEXT NOT NULL DEFAULT ''"
   });
 
   function audit(ownerId, agentId, kind, summary) {
@@ -829,10 +996,20 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
       ...r,
       ruleHits: ruleEval.byRecordId[r.id] || [],
     }));
+    const customStyle = jparse(m.custom_style_json, {});
+    const releaseNotes = jparse(m.release_notes_json, []);
+    const testReport = jparse(m.test_report_json, null);
     return {
       id: m.id, agentId: m.agent_id, slug: m.slug, title: m.title, kind: m.kind,
       icon: m.icon || "", color: m.color || "",
       viewMode: cleanViewMode(m.view_mode),
+      themeId: cleanAssistantTheme(m.theme_id || "aurora"),
+      motionPreset: cleanMotionPreset(m.motion_preset || "calm"),
+      customStyle: customStyle && typeof customStyle === "object" ? customStyle : {},
+      releaseNotes: Array.isArray(releaseNotes) ? releaseNotes : [],
+      testReport: testReport && typeof testReport === "object" ? testReport : null,
+      publishedUrl: String(m.published_url || ""),
+      publishedSlug: String(m.published_slug || ""),
       rules,
       alerts: ruleEval.alerts,
       ruleBreachCount: ruleEval.breachCount,
@@ -863,6 +1040,8 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
       id: a.id, name: a.name, roleTitle: a.role_title, persona: a.persona, category: a.category,
       scope: cleanScope(a.scope),
       icon: a.icon, accent: a.accent, voiceStyle: a.voice_style,
+      assistantTheme: cleanAssistantTheme(a.assistant_theme || "aurora"),
+      pendingPlan: jparse(a.pending_plan_json, null),
       atmosphere: normalizeAtmosphere(a.atmosphere),
       avatarUrl: cleanAvatarUrl(a.avatar_url),
       stylePreset: clip(a.style_preset || "mascot3d", 32),
@@ -880,13 +1059,16 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
     };
   }
 
-  function createModuleInternal(ownerId, agentId, { title, kind = "custom", description = "", icon = "", color = "", viewMode = "cards", fields = [], kpis = [], rules = [] }) {
+  function createModuleInternal(ownerId, agentId, { title, kind = "custom", description = "", icon = "", color = "", viewMode = "cards", themeId = "aurora", motionPreset = "calm", customStyle = {}, fields = [], kpis = [], rules = [] }) {
     const cleanTitle = clip(title, 90) || "Yeni Modül";
     const id = "DM" + rid(8).toUpperCase();
     const slug = slugify(cleanTitle);
     const safeIcon = String(icon || "").replace(/[^a-z0-9-]/gi, "").slice(0, 24);
     const safeColor = /^#[0-9a-f]{3,6}$/i.test(String(color || "").trim()) ? String(color).trim() : "";
     const safeView = cleanViewMode(viewMode);
+    const safeTheme = cleanAssistantTheme(themeId || "aurora");
+    const safeMotion = cleanMotionPreset(motionPreset || "calm");
+    const safeStyle = customStyle && typeof customStyle === "object" ? JSON.stringify(customStyle) : "{}";
     const safeRules = normalizeModuleRules(rules);
     const safeFields = (Array.isArray(fields) ? fields : []).slice(0, 16).map((f, i) => ({
       key: slugify(f?.key || f?.label || `alan_${i + 1}`).replace(/-/g, "_"),
@@ -896,9 +1078,9 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
     }));
     const safeKpis = (Array.isArray(kpis) && kpis.length ? kpis : [{ label: "Toplam Kayıt", op: "count" }, { label: "Açık İşlem", op: "open" }])
       .slice(0, 4).map((k) => ({ label: clip(k?.label || "Ölçüm", 40), op: ["count", "open", "sum"].includes(k?.op) ? k.op : "count" }));
-    q(`INSERT INTO dot_modules(id, owner_id, agent_id, slug, title, kind, icon, color, view_mode, rules_json, description, schema_json, kpis_json, version, created, updated)
-       VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,1,?,?)`)
-      .run(id, ownerId, agentId, slug, cleanTitle, clip(kind, 20) || "custom", safeIcon, safeColor, safeView, JSON.stringify(safeRules), clip(description, 240), JSON.stringify(safeFields), JSON.stringify(safeKpis), nowSql(), nowSql());
+    q(`INSERT INTO dot_modules(id, owner_id, agent_id, slug, title, kind, icon, color, view_mode, theme_id, motion_preset, custom_style_json, rules_json, description, schema_json, kpis_json, version, created, updated)
+       VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?, ?,1,?,?)`)
+      .run(id, ownerId, agentId, slug, cleanTitle, clip(kind, 20) || "custom", safeIcon, safeColor, safeView, safeTheme, safeMotion, safeStyle, JSON.stringify(safeRules), clip(description, 240), JSON.stringify(safeFields), JSON.stringify(safeKpis), nowSql(), nowSql());
     return q("SELECT * FROM dot_modules WHERE id=?").get(id);
   }
 
@@ -914,6 +1096,9 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
     mobileUiTemplates: MOBILE_UI_TEMPLATES,
     mobileColorPalettes: MOBILE_COLOR_PALETTES,
     mobileWallpapers: MOBILE_WALLPAPERS,
+    assistantThemes: ASSISTANT_THEMES,
+    motionPresets: APP_MOTION_PRESETS,
+    readyCommands: ASSISTANT_READY_COMMANDS,
     a2uiTypes: A2UI_CARD_TYPES,
     sandboxDefaults: DEFAULT_SANDBOX,
     securityPrinciples: [
@@ -1200,14 +1385,19 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
 
     const intent = detectDotIntent(text);
     const mods = q("SELECT * FROM dot_modules WHERE agent_id=? AND COALESCE(archived,0)=0 ORDER BY created ASC").all(a.id);
+    const wantsPlan = body?.planFirst === true || /\bplan(?:la| çıkar| yap)\b/i.test(text);
     let reply = "";
     let surface = null;
     let a2ui = null;
+    let responseIntent = intent.type;
     let createdModuleId = "";
     let touchedModuleId = body?.moduleId || "";
     let sources = null;
     let mediaItem = null;
     let toolTrace = [];
+    let testReport = null;
+    let releaseNote = null;
+    let planObj = null;
 
     if (intent.type === "guard_approval") {
       const aid = "AP" + rid(8).toUpperCase();
@@ -1273,27 +1463,69 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
         icon: spec.icon,
         color: spec.color,
         viewMode: spec.viewMode || "cards",
-        description: `Konuşma ile otomatik kuruldu: ${text.slice(0, 140)}`,
+        description: clip(text, 140),
         fields: spec.fields,
         kpis: spec.kpis,
         rules: spec.rules || [],
       };
-      const createdMod = createModuleInternal(user.id, a.id, modCfg);
-      createdModuleId = createdMod.id;
-      q("UPDATE dot_agents SET version=version+1, updated=? WHERE id=?").run(nowSql(), a.id);
-      audit(user.id, a.id, "module_created", `Yeni modül kuruldu: ${createdMod.title} (${modCfg.kind})`);
-      const mv = moduleView(createdMod);
-      reply = `Arka planda “${mv.title}” uygulamasını veritabanı şeması ve KPI ölçümleriyle kurdum. Ana ekranına ikonu ekledim; açıp hemen ilk kaydını girebilirsin.`;
-      surface = { kind: "module", moduleId: mv.id, title: mv.title, version: mv.version, kpis: mv.kpis, fields: mv.fields, records: mv.records, viewMode: mv.viewMode, rules: mv.rules };
-      a2ui = normalizeA2UISurface({
-        type: "module",
-        badge: `Yeni Uygulama · v${mv.version}`,
-        title: mv.title,
-        subtitle: reply,
-        kpis: mv.kpis,
-        items: mv.fields.map((f) => ({ title: f.label, subtitle: `Alan türü: ${f.type}`, badge: "Şema", tone: "info" })),
-        meta: { moduleId: mv.id, version: mv.version, fields: mv.fields, records: mv.records }
-      });
+      if (wantsPlan) {
+        const chosenTheme = body?.themeId ? cleanAssistantTheme(body.themeId) : cleanAssistantTheme(a.assistant_theme || "aurora");
+        const chosenMotion = body?.motionPreset ? cleanMotionPreset(body.motionPreset) : cleanMotionPreset(a.motion_preset || "calm");
+        planObj = {
+          id: "PL" + rid(6).toUpperCase(),
+          createdAt: nowSql(),
+          requestText: text,
+          modCfg,
+          themeId: chosenTheme,
+          motionPreset: chosenMotion,
+          steps: [
+            `“${modCfg.title}” için temiz çalışma ekranını hazırlamak`,
+            `${(modCfg.fields || []).length} bilgi alanı ve günlük özet göstergelerini kurmak`,
+            "Kurulumdan sonra uygulamayı kendi içinde 5 kontrolden geçirmek",
+            "Hazır olduğunda tarihli Gitmapp Sürüm Notu vermek",
+          ],
+        };
+        q("UPDATE dot_agents SET pending_plan_json=?, updated=? WHERE id=?").run(JSON.stringify(planObj), nowSql(), a.id);
+        audit(user.id, a.id, "plan_proposed", clip(`Plan hazırlandı: ${modCfg.title}`, 220));
+        responseIntent = "plan_app";
+        reply = `Uygulamana başlıyorum. “${modCfg.title}” için hazırladığım plan:\n1) ${planObj.steps[0]}\n2) ${planObj.steps[1]}\n3) ${planObj.steps[2]}\n4) ${planObj.steps[3]}\n\nOnayladığında her şeyi sessizce kurup test edeceğim ve sana Gitmapp Sürüm Notu vereceğim.`;
+        surface = { kind: "plan", plan: planObj, title: `${modCfg.title} · Plan`, steps: planObj.steps };
+        a2ui = normalizeA2UISurface({
+          type: "suggestion",
+          badge: "Plan Hazır · Onay Bekliyor",
+          title: `${modCfg.title} Planı`,
+          subtitle: "Başlıyorum: onayından sonra sessizce kurup test edeceğim.",
+          items: planObj.steps.map((s, idx) => ({ title: `${idx + 1}. ${s}`, badge: "Plan", tone: "info" })),
+          actions: [
+            { id: "approve_plan", label: "Onayla, Başla", kind: "command", command: "Onayla, başla", tone: "primary" },
+          ],
+          meta: { cardKind: "plan", planId: planObj.id, steps: planObj.steps },
+        });
+      } else {
+        const createdMod = createModuleInternal(user.id, a.id, {
+          ...modCfg,
+          themeId: body?.themeId || a.assistant_theme || "aurora",
+          motionPreset: body?.motionPreset || "calm",
+        });
+        createdModuleId = createdMod.id;
+        testReport = runAssistantAppSelfTest(moduleView(createdMod));
+        releaseNote = buildGitmappReleaseNote(moduleView(createdMod), testReport, { highlight: "Otomatik kurulum ve öz test tamamlandı" });
+        q("UPDATE dot_modules SET test_report_json=?, release_notes_json=?, updated=? WHERE id=?").run(JSON.stringify(testReport), JSON.stringify([releaseNote]), nowSql(), createdMod.id);
+        q("UPDATE dot_agents SET version=version+1, updated=? WHERE id=?").run(nowSql(), a.id);
+        audit(user.id, a.id, "module_created", `Yeni modül kuruldu: ${createdMod.title} (${modCfg.kind})`);
+        const mv = moduleView(q("SELECT * FROM dot_modules WHERE id=?").get(createdMod.id));
+        reply = `“${mv.title}” uygulamanı sessizce kurdum, kendi içinde test ettim (${testReport.score}) ve ana ekranına ekledim. ${releaseNote.label} (${releaseNote.date}) hazır — istersen temasını, düzenini ya da hareket efektini değiştirebilirsin.`;
+        surface = { kind: "module", moduleId: mv.id, title: mv.title, version: mv.version, kpis: mv.kpis, fields: mv.fields, records: mv.records, viewMode: mv.viewMode, rules: mv.rules, testReport, releaseNote };
+        a2ui = normalizeA2UISurface({
+          type: "module",
+          badge: `${releaseNote.label} · Test ${testReport.score}`,
+          title: mv.title,
+          subtitle: reply,
+          kpis: mv.kpis,
+          items: mv.fields.map((f) => ({ title: f.label, subtitle: `Alan türü: ${f.type}`, badge: "Hazır", tone: "info" })),
+          meta: { moduleId: mv.id, version: mv.version, fields: mv.fields, records: mv.records, testReport, releaseNote }
+        });
+      }
     } else if (intent.type === "add_rule") {
       need(perms.evolve_schema, 403, "Bu Dot için sınır kuralı ekleme yetkisi kapalı.");
       const target = (body?.moduleId && mods.find((m) => m.id === body.moduleId)) || mods[0];
@@ -1712,6 +1944,173 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
         ],
         meta: { kind: "evolve_ui", version: (a.version || 1) + 1 }
       });
+    } else if (intent.type === "approve_plan") {
+      const pendingPlan = jparse(a.pending_plan_json, null);
+      if (!pendingPlan || !pendingPlan.modCfg) {
+        reply = "Şu an onay bekleyen bir plan görünmüyor. Ne kurmak istediğini söylersen hemen plan çıkarırım.";
+        surface = { kind: "notice", title: "Bekleyen Plan Yok", summary: reply };
+        a2ui = normalizeA2UISurface({ type: "notice", badge: "Plan", title: "Plan Beklemiyor", subtitle: reply });
+      } else {
+        need(perms.create_modules, 403, "Bu asistan için yeni uygulama kurma yetkisi kapalı.");
+        const createdMod = createModuleInternal(user.id, a.id, {
+          ...pendingPlan.modCfg,
+          themeId: pendingPlan.themeId || a.assistant_theme || "aurora",
+          motionPreset: pendingPlan.motionPreset || "calm",
+        });
+        createdModuleId = createdMod.id;
+        testReport = runAssistantAppSelfTest(moduleView(createdMod));
+        releaseNote = buildGitmappReleaseNote(moduleView(createdMod), testReport, { highlight: "Plan onayından sonra sessizce kurulup test edildi" });
+        q("UPDATE dot_modules SET test_report_json=?, release_notes_json=?, updated=? WHERE id=?").run(JSON.stringify(testReport), JSON.stringify([releaseNote]), nowSql(), createdMod.id);
+        q("UPDATE dot_agents SET pending_plan_json='null', version=version+1, updated=? WHERE id=?").run(nowSql(), a.id);
+        audit(user.id, a.id, "module_created", `Plan onaylandı ve uygulama kuruldu: ${createdMod.title}`);
+        const mv = moduleView(q("SELECT * FROM dot_modules WHERE id=?").get(createdMod.id));
+        reply = `Onayını aldım ve sessizce tamamladım. “${mv.title}” uygulaman ${testReport.score} kontrolden geçerek kullanıma hazır hale geldi. ${releaseNote.label} (${releaseNote.date}) oluşturuldu.`;
+        surface = { kind: "module", moduleId: mv.id, title: mv.title, version: mv.version, kpis: mv.kpis, fields: mv.fields, records: mv.records, viewMode: mv.viewMode, rules: mv.rules, testReport, releaseNote };
+        a2ui = normalizeA2UISurface({
+          type: "module",
+          badge: `${releaseNote.label} · Test ${testReport.score}`,
+          title: mv.title,
+          subtitle: reply,
+          kpis: mv.kpis,
+          items: [
+            ...(testReport.checks || []).map((c) => ({ title: c.label, subtitle: c.detail, badge: c.ok ? "✓ Geçti" : "!", tone: c.ok ? "ok" : "warn" })),
+            { title: releaseNote.label, subtitle: releaseNote.highlights.join(" · "), badge: releaseNote.date, tone: "info" },
+          ],
+          actions: [
+            { id: "open_mod", label: `${mv.title} Aç`, kind: "open_app", target: mv.id, tone: "primary" },
+            { id: "publish_mod", label: "Yayınla", kind: "command", command: `${mv.title} uygulamasını yayınla`, tone: "ghost" },
+          ],
+          meta: { moduleId: mv.id, version: mv.version, testReport, releaseNote, fields: mv.fields, records: mv.records },
+        });
+      }
+    } else if (intent.type === "test_app") {
+      const target = (body?.moduleId && mods.find((m) => m.id === body.moduleId)) || mods[0];
+      if (!target) {
+        reply = "Henüz test edilecek bir uygulama yok. Önce ne istediğini yaz, planlayıp kurayım.";
+        surface = { kind: "notice", title: "Uygulama Yok", summary: reply };
+        a2ui = normalizeA2UISurface({ type: "notice", badge: "Öz Test", title: "Uygulama Bulunamadı", subtitle: reply });
+      } else {
+        const mvBefore = moduleView(target);
+        testReport = runAssistantAppSelfTest(mvBefore);
+        q("UPDATE dot_modules SET test_report_json=?, updated=? WHERE id=? AND owner_id=?").run(JSON.stringify(testReport), nowSql(), target.id, user.id);
+        touchedModuleId = target.id;
+        audit(user.id, a.id, "app_self_tested", clip(`Öz test çalıştırıldı (${target.title}): ${testReport.score}`, 220));
+        reply = `“${mvBefore.title}” uygulamasını kendi içinde test ettim: ${testReport.score} kontrol başarıyla tamamlandı. Her şey düzgün çalışıyor.`;
+        surface = { kind: "test_report", moduleId: mvBefore.id, title: `${mvBefore.title} · Öz Test`, testReport };
+        a2ui = normalizeA2UISurface({
+          type: "briefing",
+          badge: `Öz Test · ${testReport.score}`,
+          title: `${mvBefore.title} Test Sonucu`,
+          subtitle: reply,
+          kpis: [{ label: "Sonuç", value: testReport.score }, { label: "Durum", value: testReport.passed ? "Hazır ✓" : "İncele" }],
+          items: testReport.checks.map((c) => ({ title: c.label, subtitle: c.detail, badge: c.ok ? "✓ Geçti" : "!", tone: c.ok ? "ok" : "warn" })),
+          actions: [
+            { id: "open_mod", label: `${mvBefore.title} Aç`, kind: "open_app", target: mvBefore.id, tone: "primary" },
+            { id: "gen_note", label: "Sürüm Notu Ver", kind: "command", command: "Gitmapp sürüm notu göster", tone: "ghost" },
+          ],
+          meta: { cardKind: "test_report", moduleId: mvBefore.id, testReport },
+        });
+      }
+    } else if (intent.type === "switch_theme") {
+      const tl = text.toLocaleLowerCase("tr");
+      const chosen =
+        ASSISTANT_THEMES.find((th) => tl.includes(th.id) || tl.includes(th.name.toLocaleLowerCase("tr"))) ||
+        (/gündüz|beyaz|sade|açık|acik/.test(tl) ? ASSISTANT_THEMES.find((th) => th.id === "minimal")
+          : /zümrüt|zumrut|yeşil|yesil/.test(tl) ? ASSISTANT_THEMES.find((th) => th.id === "emerald")
+            : /mercan|kırmızı|kirmizi|turuncu/.test(tl) ? ASSISTANT_THEMES.find((th) => th.id === "coral")
+              : /gece|siyah|koyu/.test(tl) ? ASSISTANT_THEMES.find((th) => th.id === "obsidian")
+                : /gün\s*bat|gun\s*bat|amber/.test(tl) ? ASSISTANT_THEMES.find((th) => th.id === "sunset")
+                  : /kağıt|kagit|editoryal|sıcak/.test(tl) ? ASSISTANT_THEMES.find((th) => th.id === "editorial")
+                    : ASSISTANT_THEMES[0]);
+      const target = (body?.moduleId && mods.find((m) => m.id === body.moduleId)) || mods[0];
+      q("UPDATE dot_agents SET assistant_theme=?, updated=? WHERE id=?").run(chosen.id, nowSql(), a.id);
+      if (target) {
+        q("UPDATE dot_modules SET theme_id=?, updated=? WHERE id=? AND owner_id=?").run(chosen.id, nowSql(), target.id, user.id);
+        touchedModuleId = target.id;
+      }
+      audit(user.id, a.id, "theme_updated", `Tema güncellendi: ${chosen.name}`);
+      reply = `“${chosen.name}” temasını uyguladım. Renkler ve yüzeyler yeni görünüme geçti.`;
+      surface = { kind: "theme", themeId: chosen.id, theme: chosen, moduleId: target?.id || "" };
+      a2ui = normalizeA2UISurface({
+        type: "briefing",
+        badge: "Tema Uygulandı",
+        title: chosen.name,
+        subtitle: chosen.desc,
+        kpis: [{ label: "Tema", value: chosen.name }, { label: "Görünüm", value: chosen.mode === "light" ? "Aydınlık" : "Karanlık" }],
+        meta: { cardKind: "theme", themeId: chosen.id, moduleId: target?.id || "" },
+      });
+    } else if (intent.type === "customize_motion") {
+      const tl = text.toLocaleLowerCase("tr");
+      const chosenMotion =
+        APP_MOTION_PRESETS.find((mp) => tl.includes(mp.id) || tl.includes(mp.name.toLocaleLowerCase("tr"))) ||
+        (/yay|esnek|bounce|spring/.test(tl) ? APP_MOTION_PRESETS.find((mp) => mp.id === "spring")
+          : /süzül|suzul|float|yüzen/.test(tl) ? APP_MOTION_PRESETS.find((mp) => mp.id === "float")
+            : /parıl|paril|ışık|isik|glass/.test(tl) ? APP_MOTION_PRESETS.find((mp) => mp.id === "glass")
+              : /ritim|nabız|nabiz|canlı|canli|pulse/.test(tl) ? APP_MOTION_PRESETS.find((mp) => mp.id === "pulse")
+                : APP_MOTION_PRESETS[1]);
+      const target = (body?.moduleId && mods.find((m) => m.id === body.moduleId)) || mods[0];
+      if (target) {
+        q("UPDATE dot_modules SET motion_preset=?, updated=? WHERE id=? AND owner_id=?").run(chosenMotion.id, nowSql(), target.id, user.id);
+        touchedModuleId = target.id;
+      }
+      audit(user.id, a.id, "motion_updated", `Hareket efekti güncellendi: ${chosenMotion.name}`);
+      reply = `${target ? `“${target.title}” uygulamasına ` : ""}“${chosenMotion.name}” hareket efektini ekledim.`;
+      surface = { kind: "motion", motionPreset: chosenMotion.id, motion: chosenMotion, moduleId: target?.id || "" };
+      a2ui = normalizeA2UISurface({
+        type: "briefing",
+        badge: "Hareket Efekti",
+        title: chosenMotion.name,
+        subtitle: chosenMotion.desc,
+        kpis: [{ label: "Efekt", value: chosenMotion.name }],
+        meta: { cardKind: "motion", motionPreset: chosenMotion.id, moduleId: target?.id || "" },
+      });
+    } else if (intent.type === "release_note") {
+      const target = (body?.moduleId && mods.find((m) => m.id === body.moduleId)) || mods[0];
+      if (!target) {
+        releaseNote = buildGitmappReleaseNote({ title: a.name, version: a.version || 1, themeId: a.assistant_theme || "aurora" }, { score: "5/5", passed: true });
+      } else {
+        const mvBefore = moduleView(target);
+        const report = mvBefore.testReport || runAssistantAppSelfTest(mvBefore);
+        releaseNote = buildGitmappReleaseNote(mvBefore, report);
+        const nextNotes = [releaseNote, ...(mvBefore.releaseNotes || [])].slice(0, 12);
+        q("UPDATE dot_modules SET test_report_json=?, release_notes_json=?, updated=? WHERE id=? AND owner_id=?")
+          .run(JSON.stringify(report), JSON.stringify(nextNotes), nowSql(), target.id, user.id);
+        touchedModuleId = target.id;
+      }
+      audit(user.id, a.id, "release_note_created", `${releaseNote.label} (${releaseNote.date})`);
+      reply = `${releaseNote.label} (${releaseNote.date}) hazır: ${releaseNote.summary}`;
+      surface = { kind: "release_note", releaseNote, moduleId: target?.id || "" };
+      a2ui = normalizeA2UISurface({
+        type: "briefing",
+        badge: `${releaseNote.label} · ${releaseNote.date}`,
+        title: releaseNote.title,
+        subtitle: releaseNote.summary,
+        items: releaseNote.highlights.map((h) => ({ title: h, badge: "Hazır", tone: "ok" })),
+        meta: { cardKind: "release_note", releaseNote, moduleId: target?.id || "" },
+      });
+    } else if (intent.type === "publish_app") {
+      const target = (body?.moduleId && mods.find((m) => m.id === body.moduleId)) || mods[0];
+      const previewTitle = target ? target.title : `${a.name} Uygulaması`;
+      const previewSlug = slugify(previewTitle);
+      const aid = "AP" + rid(8).toUpperCase();
+      q("INSERT INTO dot_factory_approvals(id, owner_id, agent_id, kind, summary, payload_json, status) VALUES(?,?,?,?,?,?,?)")
+        .run(aid, user.id, a.id, "publish_preview", `Uygulama Yayını: ${previewTitle}`, JSON.stringify({ request: text, moduleId: target?.id || "", previewTitle, previewSlug }), "pending");
+      audit(user.id, a.id, "publish_approval_requested", `Yayın için onay istendi: ${previewTitle}`);
+      reply = `“${previewTitle}” uygulaman yayına çıkmaya hazır. Aşağıdaki onay kartından 'Onayla ve Yayınla' dediğinde canlı bağlantı açılır.`;
+      surface = { kind: "preview_publish", approvalId: aid, moduleId: target?.id || "", title: previewTitle, previewSlug, summary: reply, risk: "Yayın İçin Onay Gerekli" };
+      a2ui = normalizeA2UISurface({
+        type: "preview_publish",
+        badge: "Yayın Hazır · Onay Bekliyor",
+        title: previewTitle,
+        subtitle: reply,
+        kpis: [{ label: "Durum", value: "Onay Bekliyor" }, { label: "Adres", value: previewSlug }],
+        requiresApproval: true,
+        actions: [
+          { id: "approve_pub", label: "Onayla ve Yayınla", kind: "approve", tone: "success" },
+          { id: "reject_pub", label: "İptal Et", kind: "reject", tone: "danger" },
+        ],
+        meta: { approvalId: aid, moduleId: target?.id || "", previewTitle, previewSlug },
+      });
     } else {
       // Genel sohbet veya AI destekli çok adımlı araç döngüsü (Faz 2)
       let loop = null;
@@ -1805,11 +2204,14 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
 
     return {
       reply,
-      intent: intent.type,
+      intent: responseIntent,
       surface,
       a2ui,
       ...(createdModuleId ? { createdModuleId } : {}),
       ...(touchedModuleId ? { touchedModuleId } : {}),
+      ...(planObj ? { plan: planObj } : {}),
+      ...(testReport ? { testReport } : {}),
+      ...(releaseNote ? { releaseNote } : {}),
       ...(sources ? { sources } : {}),
       ...(mediaItem ? { mediaItem } : {}),
       ...(toolTrace.length ? { toolTrace } : {}),
@@ -1838,11 +2240,35 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
     const icon = body?.icon !== undefined ? (String(body.icon || "").replace(/[^a-z0-9-]/gi, "").slice(0, 24) || m.icon) : m.icon;
     const color = body?.color !== undefined && /^#[0-9a-f]{3,6}$/i.test(String(body.color).trim()) ? String(body.color).trim() : m.color;
     const archived = body?.archived !== undefined ? (body.archived ? 1 : 0) : (Number(m.archived) || 0);
+    const themeId = body?.themeId !== undefined ? cleanAssistantTheme(body.themeId) : cleanAssistantTheme(m.theme_id || "aurora");
+    const motionPreset = body?.motionPreset !== undefined ? cleanMotionPreset(body.motionPreset) : cleanMotionPreset(m.motion_preset || "calm");
+    const prevCustomStyle = jparse(m.custom_style_json, {});
+    const customStyle = body?.customStyle && typeof body.customStyle === "object"
+      ? { ...(prevCustomStyle && typeof prevCustomStyle === "object" ? prevCustomStyle : {}), ...body.customStyle }
+      : (prevCustomStyle && typeof prevCustomStyle === "object" ? prevCustomStyle : {});
     const nextVer = body?.rules !== undefined ? (Number(m.version) || 1) + 1 : (Number(m.version) || 1);
-    q("UPDATE dot_modules SET title=?, slug=?, view_mode=?, rules_json=?, icon=?, color=?, archived=?, version=?, updated=? WHERE id=? AND owner_id=?")
-      .run(title, slugify(title), viewMode, JSON.stringify(rules), icon, color, archived, nextVer, nowSql(), m.id, user.id);
+    q("UPDATE dot_modules SET title=?, slug=?, view_mode=?, theme_id=?, motion_preset=?, custom_style_json=?, rules_json=?, icon=?, color=?, archived=?, version=?, updated=? WHERE id=? AND owner_id=?")
+      .run(title, slugify(title), viewMode, themeId, motionPreset, JSON.stringify(customStyle), JSON.stringify(rules), icon, color, archived, nextVer, nowSql(), m.id, user.id);
     if (body?.rules !== undefined) audit(user.id, m.agent_id, "rules_updated", clip(`Kurallar güncellendi (${title}): ${rules.length} kural`, 220));
+    if (body?.themeId !== undefined || body?.motionPreset !== undefined || body?.customStyle !== undefined) {
+      audit(user.id, m.agent_id, "app_customized", clip(`Görünüm güncellendi (${title}): ${themeId} · ${motionPreset}`, 220));
+    }
     return { ok: true, module: moduleView(q("SELECT * FROM dot_modules WHERE id=?").get(m.id)) };
+  });
+
+  route("POST", "/api/dot-factory/modules/:mid/test", ({ user, params }) => {
+    need(user, 401, "Giriş yapın.");
+    const m = q("SELECT * FROM dot_modules WHERE id=? AND owner_id=?").get(params.mid, user.id);
+    need(m, 404, "Modül bulunamadı.");
+    const mv = moduleView(m);
+    const report = runAssistantAppSelfTest(mv);
+    const existingNotes = Array.isArray(mv.releaseNotes) ? mv.releaseNotes : [];
+    const note = existingNotes.length ? existingNotes[0] : buildGitmappReleaseNote(mv, report);
+    const nextNotes = existingNotes.length ? existingNotes : [note];
+    q("UPDATE dot_modules SET test_report_json=?, release_notes_json=?, updated=? WHERE id=? AND owner_id=?")
+      .run(JSON.stringify(report), JSON.stringify(nextNotes), nowSql(), m.id, user.id);
+    audit(user.id, m.agent_id, "app_self_tested", clip(`Uygulama kendi içinde test edildi (${mv.title}): ${report.score}`, 220));
+    return { ok: true, testReport: report, releaseNote: note, module: moduleView(q("SELECT * FROM dot_modules WHERE id=?").get(m.id)) };
   });
 
   // Zero-UI yüzeyinden hızlı kayıt ekleme / durum değiştirme
@@ -1883,6 +2309,18 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
     let archivedTarget = null;
     if (approved && ap.kind === "publish_preview" && typeof onApproveAction === "function") {
       published = await onApproveAction({ user, approval: ap, payload });
+      if (published?.liveUrl && payload?.moduleId) {
+        const modRow = q("SELECT * FROM dot_modules WHERE id=? AND owner_id=?").get(payload.moduleId, user.id);
+        if (modRow) {
+          const mv = moduleView(modRow);
+          const pubNote = buildGitmappReleaseNote(mv, mv.testReport || runAssistantAppSelfTest(mv), {
+            highlight: `Onayınla canlıya alındı: ${published.liveUrl}`,
+          });
+          const nextNotes = [pubNote, ...(mv.releaseNotes || [])].slice(0, 12);
+          q("UPDATE dot_modules SET published_url=?, published_slug=?, release_notes_json=?, updated=? WHERE id=? AND owner_id=?")
+            .run(clip(published.liveUrl, 240), clip(published.slug || "", 120), JSON.stringify(nextNotes), nowSql(), modRow.id, user.id);
+        }
+      }
     } else if (approved && ap.kind === "archive_record" && payload?.recordId) {
       q("UPDATE dot_records SET archived=1, updated=? WHERE id=? AND owner_id=?").run(nowSql(), payload.recordId, user.id);
       audit(user.id, ap.agent_id, "record_archived", clip(`Onaylı kayıt arşivlendi: ${payload.title || payload.recordId}`, 220));

@@ -623,7 +623,7 @@
       } : null;
 
       return html`
-        ${adminMode && DotFloatingNotice && activeNotice && html`<${DotFloatingNotice}
+        ${adminMode && !stage.open && DotFloatingNotice && activeNotice && html`<${DotFloatingNotice}
           notice=${activeNotice}
           voiceOpen=${voiceStatus !== "closed"}
           onDismiss=${dismissNotice}
@@ -667,9 +667,13 @@
       const [status, setStatus] = useState("closed"), [muted, setMuted] = useState(false);
       const [draft, setDraft] = useState(""), [pending, setPending] = useState(null);
       const lookKey = "gm.oti.look." + (user?.id || "guest");
-      const looks = ["Sistem", "Okyanus", "Zümrüt", "Mercan", "Kehribar", "Lavanta"];
+      const looks = ["Dinamik", "Okyanus", "Zümrüt", "Mor", "Mercan", "Kehribar", "Sade"];
       const [look, setLook] = useState(() => {
-        try { return looks.indexOf(localStorage.getItem(lookKey)) > 0 ? localStorage.getItem(lookKey) : looks[0]; }
+        try {
+          const saved = localStorage.getItem(lookKey);
+          if (!saved || saved === "Sistem") return looks[0];
+          return looks.includes(saved) ? saved : looks[0];
+        }
         catch { return looks[0]; }
       });
       const [rail,setRail] = useState(()=>window.matchMedia?.("(min-width: 1000px)")?.matches ?? false);
@@ -3990,7 +3994,8 @@
       const panelClass = "gm-dot gm-dot-aurora oti-conversation" + (showFlow ? " with-studio-flow" : "") + (liveMode ? " gm-dot-live-mode" : "") + (docked ? " is-docked" : "") + (canvasOpen ? " is-canvas" : "") + (dragging ? " is-dragging" : "");
       const panelStyle = multiVoice && !docked && dragOffset ? { left: dragOffset.x + "px", top: dragOffset.y + "px", right: "auto", bottom: "auto", transform: "none" } : undefined;
 
-      return html`<${React.Fragment}>${outputAudio}<aside role="dialog" aria-modal=${canvasModal ? "true" : "false"} data-no-gesture="true" aria-label=${assistantName} class=${panelClass} data-oti-chat="oti" data-look=${look} style=${panelStyle} ref=${panel} tabindex="-1"
+      const dotChatMode = (ready || speechActive) ? "voice" : /doğrula|test/i.test(phase || "") ? "verify" : /plan/i.test(phase || "") ? "plan" : (policy === "auto" && (pending || audioState.thinking)) ? "turbo" : (pending || audioState.thinking) ? "build" : "chat";
+      return html`<${React.Fragment}>${outputAudio}<aside role="dialog" aria-modal=${canvasModal ? "true" : "false"} data-no-gesture="true" aria-label=${assistantName} class=${panelClass} data-oti-chat="oti" data-look=${look} data-chat-mode=${dotChatMode} style=${panelStyle} ref=${panel} tabindex="-1"
         data-rail=${rail} data-working=${workingNow} data-notice=${!!notice||!!receipt} data-history=${messages.length > 0 || !!proposal || !!pending} data-voice=${status} data-voice-provider=${activeVoiceProvider || undefined} data-voice-model=${activeVoiceModel || undefined} data-voice-issue=${!!displayedVoiceIssue} data-mood=${mood} data-intensity=${String(intensity)} data-pane=${mobilePane}
         onKeyDown=${event => {
           if (event.key !== "Escape") { event.stopPropagation(); return; }
@@ -4050,7 +4055,7 @@
             ${menu === "colors" && html`<div class="gm-dot-menu is-top" role="menu" aria-label="Sohbet rengi">
               ${[["system","Sistem","monitor"],["light","Açık","sun"],["dark","Koyu","moon"]].map(([id,label,icon])=>menuItem(icon,label+" tema",()=>onSwitchAppearance?.(id),{hint:window.GitmappAppearance?.getPreference()===id?"Seçili":""}))}
               <hr/>
-              ${looks.map(name=>menuItem("palette",name,()=>{ setLook(name); try { localStorage.setItem(lookKey,name); } catch {} },{hint:name===look?"Seçili":""}))}
+              ${looks.map(name=>menuItem("palette",name,()=>{ setLook(name); try { localStorage.setItem(lookKey,name); dispatchEvent(new CustomEvent("gm:oti-look-change",{detail:name})); } catch {} },{hint:name===look?"Seçili":""}))}
             </div>`}
             ${menu === "more" && html`<div class="gm-dot-menu is-top" role="menu" aria-label=${`${assistantName} seçenekleri`}>
               ${menuItem("palette", "Sohbet rengi", () => setMenu("colors"), {hint:look})}
@@ -4200,7 +4205,7 @@
               const doneCount = studio?.hasDocument ? 5 : steps.filter(s => s.status === "done" || s.status === "ok").length;
               return html`
                 <div class="oti-flow-phases" aria-label="Geliştirme aşamaları">
-                  ${["Anlama", "Plan", "Kodlama", "Doğrulama", "Kayıt"].map((ph, idx) => {
+                  ${["Anlama", "Plan", "Yapım", "Test", "Hazır"].map((ph, idx) => {
                     const st = idx < doneCount ? "done" : (studio?.busy && (idx === (activeIdx >= 0 ? activeIdx : Math.min(steps.length, 2)))) ? "running" : "idle";
                     return html`<span key=${ph} data-state=${st}>${ph}</span>`;
                   })}
@@ -4208,7 +4213,7 @@
                 <div class="oti-flow-tabs" role="tablist" aria-label="Geliştirici sahne sekmeleri">
                   <button type="button" role="tab" aria-selected=${flowTab === "steps"} onClick=${() => setFlowTab("steps")}>Akış</button>
                   <button type="button" role="tab" aria-selected=${flowTab === "preview"} onClick=${() => setFlowTab("preview")}>Önizleme</button>
-                  <button type="button" role="tab" aria-selected=${flowTab === "git"} onClick=${() => { setFlowTab("git"); if (!branchState.data && !branchState.loading) void loadBranches(); }}>Dallar & PR</button>
+                  <button type="button" onClick=${() => dispatchEvent(new CustomEvent("gm:magic-panel", { detail: { tab: "tech", open: true } }))}>Teknik Alan</button>
                 </div>
                 ${flowTab === "steps" && (steps.length ? html`<ol>${steps.map(step=>html`<li key=${step.id} data-state=${step.status}>
                   <small>${statusNames[step.status]||"Adım"}</small><span>${step.text}</span></li>`)}</ol>` :
@@ -4217,25 +4222,8 @@
                   ? html`<div class="oti-side-preview"><iframe sandbox="allow-scripts" title="Canlı geliştirme önizlemesi" srcdoc=${previewHtml}></iframe><button type="button" class="gm-dot-b" onClick=${() => void showLivePreview()}>Stüdyo’da aç</button></div>`
                   : html`<p>Önizleme belgesi hazır olduğunda burada canlı görünür.</p>`)}
                 ${flowTab === "git" && html`<div class="oti-flow-git">
-                  <div class="oti-flow-git-actions">
-                    <button type="button" class="gm-dot-b" onClick=${() => { window.dispatchEvent(new Event("gm:open-devs-refresh")); void loadBranches(); }}>Yenile</button>
-                    <button type="button" class="gm-dot-b" onClick=${() => setProposal({ id: crypto.randomUUID(), kind: "commit", branch: studio?.branch || branchState.data?.defaultBranch || "main", message: "Geliştirme kaydı", appId: studio?.appId || branchState.appId || "" })}>Commit Hazırla</button>
-                    <button type="button" class="gm-dot-b" onClick=${() => openCanvasSection("branches", { keepPreview: !!branchState.mergePreview })}>Tam Dal Paneli</button>
-                  </div>
-                  ${isUnsavedDraft
-                    ? html`<p>Bu taslak henüz kaydedilmedi; ilk üretimden sonra commit ve dallar burada görünür.</p>`
-                    : html`${pulls.map(pr => html`<div class="oti-flow-git-item" key=${"fpr:" + (pr.appId || "") + ":" + pr.number}>
-                        <div><b>${pr.appTitle ? pr.appTitle + " · " : ""}PR #${pr.number}</b><small>${pr.head} → ${pr.base || "main"}</small></div>
-                        <button type="button" class="gm-dot-b is-pri" onClick=${() => setProposal({ id: crypto.randomUUID(), kind: "merge_pr", number: pr.number, branch: pr.head, into: pr.base || "main", title: pr.title || "", appId: pr.appId || branchState.appId || "" })}>PR Birleştir</button>
-                      </div>`)}
-                      ${branches.map(b => html`<div class="oti-flow-git-item" key=${"fbr:" + (b.appId || "") + ":" + b.branch}>
-                        <div><b>${b.appTitle || "Proje"}</b><small>Dal: ${b.branch}</small></div>
-                        <button type="button" class="gm-dot-b" onClick=${() => openCanvasSection("branches", { appId: b.appId, branch: b.branch })}>İncele</button>
-                      </div>`)}
-                      ${scopedCommits.map(c => html`<div class="oti-flow-git-item" key=${"fc:" + c.sha}>
-                        <div><b>${c.message}</b><small>${c.appTitle || "Proje"} · ${String(c.sha || "").slice(0, 7)}</small></div>
-                      </div>`)}
-                      ${!pulls.length && !branches.length && !scopedCommits.length && html`<p>Bu projede açık çalışma dalı veya PR henüz yok.</p>`}`}
+                  <p>Tüm kod, dal, yayın ve bağlantı araçları tek <strong>Teknik Alan</strong> panelinde toplandı.</p>
+                  <button type="button" class="gm-dot-b is-pri" onClick=${() => dispatchEvent(new CustomEvent("gm:magic-panel", { detail: { tab: "tech", open: true } }))}>Teknik Alanı Aç</button>
                 </div>`}
               `;
             })()}
@@ -4296,23 +4284,6 @@
                       <small>${g.sub}</small>
                     </button>`)}
                   </div>
-                  ${!selectedGoal && (liveOpenDevs?.summary?.activeCount || 0) > 0 && html`<div class="oti-opendevs" aria-label="Açık geliştirmeler ve PR'lar">
-                    <div class="oti-opendevs-head"><span>Açık geliştirmeler ve PR’lar · ${liveOpenDevs.summary.activeCount}</span><button type="button" class="oti-flow-toggle" onClick=${() => { setFlowTab("git"); setFlowOpen(true); if (!branchState.data) void loadBranches(); }}>Sahneyi aç</button></div>
-                    <div class="oti-opendevs-list">
-                      ${(liveOpenDevs.activeJobs || []).slice(0, 2).map(j => html`<div class="oti-opendev-card" key=${"oj:" + j.id}>
-                        <div class="oti-opendev-meta"><strong><span class="gm-live-icon" aria-hidden="true"></span><span class="gm-live-text is-running">${j.label || "Geliştirme çalışıyor"}</span></strong><small>Aktif üretim · ${j.kind || "app"}</small></div>
-                        <button type="button" onClick=${() => { setFlowTab("steps"); setFlowOpen(true); }}>İzle</button>
-                      </div>`)}
-                      ${(liveOpenDevs.openPulls || []).slice(0, 2).map(pr => html`<div class="oti-opendev-card" key=${"op:" + pr.appId + ":" + pr.number}>
-                        <div class="oti-opendev-meta"><strong><span class="gm-live-icon is-pr" aria-hidden="true"></span><span class="gm-live-text is-pr">${pr.appTitle || "Proje"} · PR #${pr.number}</span></strong><small>${pr.head} → ${pr.base}</small></div>
-                        <button type="button" onClick=${() => setProposal({ id: crypto.randomUUID(), kind: "merge_pr", number: pr.number, branch: pr.head, into: pr.base || "main", title: pr.title || "", appId: pr.appId })}>PR Birleştir</button>
-                      </div>`)}
-                      ${(liveOpenDevs.activeBranches || []).slice(0, 2).map(b => html`<div class="oti-opendev-card" key=${"ob:" + b.appId + ":" + b.branch}>
-                        <div class="oti-opendev-meta"><strong><span class="gm-live-icon" aria-hidden="true"></span><span class="gm-live-text is-running">${b.appTitle || "Proje"} · ${b.branch}</span></strong><small>Dal: ${b.branch}</small></div>
-                        <button type="button" onClick=${() => { setFlowTab("git"); setFlowOpen(true); void loadBranches(b.appId); }}>Dalı Gör</button>
-                      </div>`)}
-                    </div>
-                  </div>`}
                   ${!selectedGoal&&html`<div class="oti-shortcuts">
                     <button type="button" onClick=${()=>chooseIntent("web")}><${Icon} n="globe" s=${18}/>Web’de ara</button>
                     <button type="button" onClick=${()=>chooseIntent("image")}><${Icon} n="image" s=${18}/>Görsel üret</button>

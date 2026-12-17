@@ -809,9 +809,72 @@
     },
   ]);
 
+  const READY_PROMPT_COMMANDS = Object.freeze([
+    { id: "planla", label: "Plan çıkar", icon: "compass", mode: "plan", prompt: "İsteğim için sade, adım adım uygulanabilir bir plan çıkar ve onayımdan sonra başla." },
+    { id: "uygula", label: "Sayfa & Uygulama kur", icon: "sparkles", mode: "build", prompt: "Anlattığım uygulamayı adım adım kur, kendi içinde test et ve sonuç notunu paylaş." },
+    { id: "tasarim", label: "Tema & Görünüm", icon: "palette", mode: "build", prompt: "Tasarım temasını, renk dengesini ve yumuşak hareket efektlerini modernleştir." },
+    { id: "test", label: "Test et & Düzelt", icon: "shield", mode: "verify", prompt: "Tüm düğmeleri, akışları ve mobil uyumu test et; bulunan hataları sessizce düzelt." },
+    { id: "ozet", label: "Özet & Grafik ekle", icon: "chart", mode: "build", prompt: "Üste anlaşılır özet rakamlar ve okunaklı bir grafik alanı ekle." },
+    { id: "yayin", label: "Yayına hazırla", icon: "globe", mode: "verify", prompt: "Sürüm notunu hazırla, son kontrolleri doğrula ve yayın önizlemesini aç." },
+  ]);
+
+  const AUTO_SKILL_RULES = Object.freeze([
+    { id: "plan-randevu", label: "Randevu & Takvim", icon: "clock", re: /\brandevu|takvim|rezervasyon|klinik|seans\b/i },
+    { id: "plan-on-muhasebe", label: "Finans & Kasa", icon: "wallet", re: /\bfatura|kasa|gelir|gider|cari|tahsilat|bütçe|muhasebe\b/i },
+    { id: "plan-crm", label: "Müşteri & Satış", icon: "users", re: /\bcrm|müşteri|satış|teklif|fırsat|takip\b/i },
+    { id: "plan-stok", label: "Stok & Sipariş", icon: "package", re: /\bstok|depo|ürün|katalog|sipariş|sepet|vitrin\b/i },
+    { id: "tasarim-kinetik-hareket", label: "Tema & Efektler", icon: "palette", re: /\btema|renk|efekt|hareket|animasyon|görünüm|tasarım\b/i },
+    { id: "kalite-pstack-poteto", label: "Otomatik Test", icon: "shield", re: /\btest|doğrula|kontrol|hata|düzelt|mobil\b/i },
+    { id: "tasarim-awwwards-estetik", label: "Editoryal Vitrin", icon: "sparkles", re: /\bsite|vitrin|landing|kurumsal|portfolyo\b/i },
+  ]);
+
+  function readAutoSkillUsage() {
+    try {
+      const raw = global.localStorage?.getItem("gm:autoSkillUsage");
+      const parsed = raw ? JSON.parse(raw) : {};
+      return parsed && typeof parsed === "object" ? parsed : {};
+    } catch { return {}; }
+  }
+
+  function noteAutoSkillUsage(skillIds = []) {
+    const ids = Array.isArray(skillIds) ? skillIds : [skillIds];
+    const valid = ids.map((s) => String(s || "").trim()).filter(Boolean);
+    if (!valid.length) return {};
+    const next = { ...readAutoSkillUsage() };
+    for (const id of valid) {
+      next[id] = Number(next[id] || 0) + 1;
+    }
+    try { global.localStorage?.setItem("gm:autoSkillUsage", JSON.stringify(next)); } catch {}
+    return next;
+  }
+
+  function detectAutoSkillsForPrompt(text, limit = 4) {
+    const q = String(text || "").trim();
+    const usage = readAutoSkillUsage();
+    const matched = [];
+    for (const rule of AUTO_SKILL_RULES) {
+      if (q && rule.re.test(q)) {
+        matched.push({ ...rule, reason: "istem", score: 100 + Number(usage[rule.id] || 0) });
+      }
+    }
+    const topFrequent = Object.entries(usage)
+      .filter(([id, count]) => Number(count) > 0 && !matched.some((m) => m.id === id))
+      .sort((a, b) => Number(b[1]) - Number(a[1]))
+      .map(([id, count]) => {
+        const meta = AUTO_SKILL_RULES.find((r) => r.id === id);
+        return meta ? { ...meta, reason: "sık kullanım", score: Number(count) } : { id, label: id.replace(/^plan-/, ""), icon: "sparkles", reason: "sık kullanım", score: Number(count) };
+      });
+    return [...matched, ...topFrequent].slice(0, Math.max(1, limit));
+  }
+
   GitmappAntigravityWorkbench.ANTIGRAVITY_PRESETS = ANTIGRAVITY_PRESETS;
   GitmappAntigravityWorkbench.ORCHESTRATOR_MODE_GUIDE = ORCHESTRATOR_MODE_GUIDE;
   GitmappAntigravityWorkbench.FRAMELESS_PREMIUM_STARTERS = FRAMELESS_PREMIUM_STARTERS;
+  GitmappAntigravityWorkbench.READY_PROMPT_COMMANDS = READY_PROMPT_COMMANDS;
+  GitmappAntigravityWorkbench.AUTO_SKILL_RULES = AUTO_SKILL_RULES;
+  GitmappAntigravityWorkbench.readAutoSkillUsage = readAutoSkillUsage;
+  GitmappAntigravityWorkbench.noteAutoSkillUsage = noteAutoSkillUsage;
+  GitmappAntigravityWorkbench.detectAutoSkillsForPrompt = detectAutoSkillsForPrompt;
   GitmappAntigravityWorkbench.SHELL_ACCENTS = SHELL_ACCENTS;
   GitmappAntigravityWorkbench.getShellAccent = getShellAccent;
   GitmappAntigravityWorkbench.setShellAccent = setShellAccent;

@@ -1264,11 +1264,12 @@ function TemplateViewport({device,children,z=1,fixedDevices=false,projectFrame=f
   measure();
   return()=>observer.disconnect();
  },[]);
- const width=device==="auto"?size?.w:size&&device==="phone"&&!fixedDevices?Math.min(TPL_WIDTHS.phone,size.w):TPL_WIDTHS[device];
+ const width=device==="auto"?size?.w:size&&device==="phone"&&!fixedDevices?Math.max(260,Math.min(TPL_WIDTHS.phone,size.w)):TPL_WIDTHS[device];
  const fit=size&&width?Math.min(1,size.w/width):1;
  const scale=fit*z;
+ const areaW=size?Math.min(size.w,Math.round(width*scale)):0;
  return html`<div class="template-viewport" data-project=${projectFrame?"":undefined} ref=${root}>
-  ${size&&html`<div class="template-viewport-area" style=${{width:width*scale,height:size.h}}>
+  ${size&&html`<div class="template-viewport-area" style=${{width:areaW||width*scale,height:size.h}}>
    <div class="template-viewport-frame" style=${{width,height:size.h/scale,transform:"scale("+scale+")"}}>${children}</div>
   </div>`}
  </div>`;

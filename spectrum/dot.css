@@ -670,6 +670,9 @@ textarea.gm-dot-field{resize:vertical}
  position:fixed;z-index:430;width:76px;height:76px;min-width:76px;min-height:76px;padding:0;border:0;border-radius:50%;
  display:grid;place-items:center;cursor:pointer;background:transparent;color:var(--spectrum-text,#eef3ff);touch-action:none
 }
+@media(max-width:820px){
+ body:has(.studio-pane:not([hidden]),.ag-right-panel.open) .gm-dot-mini-orb{display:none!important}
+}
 /* After a workshop import, leave the notification prompt and its close button reachable. */
 .mh-card ~ .gm-dot-orb-wrap .gm-dot-mini-orb{z-index:57}
 @media(min-width:821px){
