@@ -13,6 +13,7 @@ import {
   READY_AGENT_PACKS,
   MOBILE_AI_MODELS,
   MOBILE_COLOR_PALETTES,
+  MOBILE_RADAR_TOPICS,
   MOBILE_UI_TEMPLATES,
   normalizeA2UISurface,
   buildDiscoveryPlan,
@@ -22,6 +23,7 @@ import {
   recommendMobileUiTemplate,
   resolveMobileAiModel,
   resolveMobileColorPalette,
+  resolveMobileRadarTopics,
   evolveMobileUiFromCommand,
   sanitizeVisualUrl
 } from "./a2ui-catalog.mjs";
@@ -494,6 +496,7 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
     mobileUiTemplates: MOBILE_UI_TEMPLATES,
     mobileColorPalettes: MOBILE_COLOR_PALETTES,
     mobileAiModels: MOBILE_AI_MODELS,
+    mobileRadarTopics: MOBILE_RADAR_TOPICS,
     a2uiTypes: A2UI_CARD_TYPES,
     sandboxDefaults: DEFAULT_SANDBOX,
     securityPrinciples: [
@@ -532,7 +535,7 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
     const totalRecords = q("SELECT COUNT(*) n FROM dot_records WHERE owner_id=? AND archived=0").get(user.id).n;
     const totalVolumeKurus = q("SELECT COALESCE(SUM(amount_kurus),0) n FROM dot_records WHERE owner_id=? AND archived=0").get(user.id).n;
     return {
-      agents, approvals, audits, blueprints: DOT_BLUEPRINTS, atmospheres: AGENT_ATMOSPHERES, packs: READY_AGENT_PACKS, mobileUiTemplates: MOBILE_UI_TEMPLATES, mobileColorPalettes: MOBILE_COLOR_PALETTES, mobileAiModels: MOBILE_AI_MODELS,
+      agents, approvals, audits, blueprints: DOT_BLUEPRINTS, atmospheres: AGENT_ATMOSPHERES, packs: READY_AGENT_PACKS, mobileUiTemplates: MOBILE_UI_TEMPLATES, mobileColorPalettes: MOBILE_COLOR_PALETTES, mobileAiModels: MOBILE_AI_MODELS, mobileRadarTopics: MOBILE_RADAR_TOPICS,
       summary: { agents: agents.length, modules: totalModules, records: totalRecords, volumeKurus: totalVolumeKurus, pendingApprovals: approvals.length },
     };
   });
@@ -660,6 +663,10 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
       const m = resolveMobileAiModel(body.aiModel);
       nextRaw.aiModel = m.id;
       summary = `Yapay zekâ modeli seçildi: “${m.name}”`;
+    }
+    if (Array.isArray(body?.radarTopics)) {
+      nextRaw.radarTopics = resolveMobileRadarTopics(body.radarTopics, a);
+      summary = `Sektör radarı başlıkları güncellendi`;
     }
     if (body?.density !== undefined) nextRaw.density = body.density;
     if (body?.greeting !== undefined) nextRaw.greeting = body.greeting;

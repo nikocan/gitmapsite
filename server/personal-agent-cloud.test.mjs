@@ -311,7 +311,8 @@ test("7/24 bulut zamanlayıcısı (tick) vadesi gelen rutini bir kez çalıştı
               VALUES('RT_1', 'U1', 'DA_1', 'proaktif_tarama', 'Sabah Tarama', 'gunluk', '09:00', 'Europe/Istanbul', 1, 1, ?)`)
     .run(dueIso);
 
-  assert.equal(ROUTINE_KINDS.length, 5);
+  assert.equal(ROUTINE_KINDS.length, 6);
+  assert.ok(ROUTINE_KINDS.some((r) => r.id === "sektor_radari"));
   cloud.tick();
   cloud.tick(); // İkinci çağrıda çift tetikleme olmamalı
 
@@ -323,6 +324,43 @@ test("7/24 bulut zamanlayıcısı (tick) vadesi gelen rutini bir kez çalıştı
   const rt = db.prepare("SELECT next_run, last_status FROM dot_agent_routines WHERE id='RT_1'").get();
   assert.equal(rt.last_status, "tamamlandi");
   assert.ok(rt.next_run > new Date(fakeNow).toISOString());
+  cloud.close();
+  db.close();
+});
+
+test("7/24 bulut sektor_radari rutini canlı RSS haberlerini tarayıp A2UI brifing kartı üretir", async () => {
+  const db = new DatabaseSync(":memory:");
+  db.exec(`
+    CREATE TABLE dot_agents(id TEXT PRIMARY KEY, owner_id TEXT NOT NULL, name TEXT NOT NULL, role_title TEXT DEFAULT '', persona TEXT DEFAULT '', category TEXT DEFAULT 'ozel', connectors_json TEXT DEFAULT '{}', active INTEGER DEFAULT 1, updated TEXT);
+    CREATE TABLE dot_modules(id TEXT PRIMARY KEY, owner_id TEXT, agent_id TEXT, slug TEXT, title TEXT, kind TEXT, description TEXT, schema_json TEXT, kpis_json TEXT, version INTEGER DEFAULT 1, created TEXT, updated TEXT);
+    CREATE TABLE dot_records(id TEXT PRIMARY KEY, owner_id TEXT, module_id TEXT, agent_id TEXT, title TEXT, status TEXT, amount_kurus INTEGER DEFAULT 0, data_json TEXT, source TEXT, archived INTEGER DEFAULT 0, created TEXT, updated TEXT);
+    CREATE TABLE dot_factory_turns(id INTEGER PRIMARY KEY AUTOINCREMENT, owner_id TEXT, agent_id TEXT, role TEXT, channel TEXT, text TEXT, surface_json TEXT, a2ui_json TEXT, created TEXT DEFAULT (datetime('now')));
+    CREATE TABLE dot_factory_approvals(id TEXT PRIMARY KEY, owner_id TEXT, agent_id TEXT, kind TEXT, summary TEXT, payload_json TEXT, status TEXT, decided_at TEXT, created TEXT);
+  `);
+  db.prepare("INSERT INTO dot_agents(id, owner_id, name, role_title, active) VALUES('DA_RD', 'U1', 'Saha Radar Ajanı', 'Saha Satış', 1)").run();
+
+  const routes = new Map();
+  const cloud = registerPersonalAgentCloud({
+    db,
+    route: (m, p, fn) => routes.set(`${m} ${p}`, fn),
+    need: (cond, code, msg) => { if (!cond) throw new Error(`${code}:${msg}`); },
+    rid: (n = 8) => randomBytes(n).toString("hex").slice(0, n),
+    isAdmin: () => false,
+    interval: 0,
+    radarFetch: async () => new Response(
+      `<rss><channel><item><title>Yeni Mobil Satış Yapay Zekâ Standardı - Sektör Haber</title><link>https://example.com/radar1</link><source>Sektör Haber</source></item></channel></rss>`,
+      { status: 200 }
+    ),
+  });
+
+  const out = await routes.get("POST /api/dot-factory/agents/:id/cloud/run")({
+    user: { id: "U1" },
+    params: { id: "DA_RD" },
+    body: { kind: "sektor_radari" },
+  });
+  assert.equal(out.run.kind, "sektor_radari");
+  assert.match(out.run.summary, /güncel haber taradı/i);
+  assert.equal(out.run.a2ui.items[0].title, "Yeni Mobil Satış Yapay Zekâ Standardı");
   cloud.close();
   db.close();
 });

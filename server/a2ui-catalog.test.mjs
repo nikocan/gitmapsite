@@ -6,6 +6,7 @@ import {
   READY_AGENT_PACKS,
   MOBILE_COLOR_PALETTES,
   MOBILE_AI_MODELS,
+  MOBILE_RADAR_TOPICS,
   MOBILE_UI_TEMPLATES,
   normalizeA2UISurface,
   buildDiscoveryPlan,
@@ -13,6 +14,9 @@ import {
   recommendMobileUiTemplate,
   resolveMobileColorPalette,
   resolveMobileAiModel,
+  resolveMobileRadarTopics,
+  parseNewsRssXml,
+  fetchSectorRadarDigest,
   evolveMobileUiFromCommand
 } from "./a2ui-catalog.mjs";
 
@@ -143,4 +147,53 @@ test("v8.10.0: çoklu yapay zekâ modeli kataloğu ve sesli model geçişi çal�
 
   const m3 = evolveMobileUiFromCommand(m2.mobileUi, "Otomatik model yönlendirme aç", { name: "Saha Ajanım" });
   assert.equal(m3.mobileUi.aiModel, "auto");
+});
+
+test("v8.10.0: Sektör & Haber Radarı RSS ayrıştırıcı, güvenli bağlantı süzgeci ve sesli radar komutu çalışır", async () => {
+  assert.equal(MOBILE_RADAR_TOPICS.length, 5);
+  assert.deepEqual(resolveMobileRadarTopics(null, { roleTitle: "Dijital Eczane Asistanı" }), ["saglik-eczane", "yapay-zeka"]);
+  assert.deepEqual(resolveMobileRadarTopics(["finans-kobi", "gecersiz", "yapay-zeka"]), ["finans-kobi", "yapay-zeka"]);
+
+  const sampleXml = `<?xml version="1.0" encoding="UTF-8"?><rss><channel>
+    <item>
+      <title><![CDATA[Yapay Zekâ Ajanları Mobilde Yaygınlaşıyor - Teknoloji Gündemi]]></title>
+      <link>https://example.com/haber/ai-ajan</link>
+      <source url="https://example.com">Teknoloji Gündemi</source>
+      <pubDate>Thu, 17 Dec 2026 07:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>&lt;script&gt;x&lt;/script&gt;KOBİ &amp; Ödeme Trendleri</title>
+      <link>javascript:alert(1)</link>
+      <source>Finans Haber</source>
+    </item>
+  </channel></rss>`;
+
+  const parsed = parseNewsRssXml(sampleXml, 4);
+  assert.equal(parsed.length, 2);
+  assert.equal(parsed[0].title, "Yapay Zekâ Ajanları Mobilde Yaygınlaşıyor");
+  assert.equal(parsed[0].source, "Teknoloji Gündemi");
+  assert.equal(parsed[0].link, "https://example.com/haber/ai-ajan");
+  assert.ok(!parsed[1].title.includes("<script>"));
+  assert.equal(parsed[1].link, "", "javascript: bağlantısı temizlenmeli");
+
+  const liveDigest = await fetchSectorRadarDigest({
+    topics: ["yapay-zeka", "finans-kobi"],
+    agentName: "Saha Ajanım",
+    fetchImpl: async () => new Response(sampleXml, { status: 200 }),
+  });
+  assert.equal(liveDigest.mode, "canli");
+  assert.equal(liveDigest.items.length, 2);
+  assert.equal(liveDigest.items[0].badge, "Canlı Haber");
+
+  const fallbackDigest = await fetchSectorRadarDigest({
+    topics: ["yapay-zeka"],
+    agentName: "Saha Ajanım",
+    fetchImpl: async () => { throw new Error("offline"); },
+  });
+  assert.equal(fallbackDigest.mode, "rehber");
+  assert.equal(fallbackDigest.items[0].badge, "Radar Önerisi");
+
+  const rEvolved = evolveMobileUiFromCommand({ templateId: "saha-hizli" }, "Finans haberlerini de radara ekle", { name: "Saha Ajanım" });
+  assert.ok(rEvolved.mobileUi.radarTopics.includes("finans-kobi"));
+  assert.ok(rEvolved.changes.some((c) => /Finans/i.test(c)));
 });

@@ -2,10 +2,14 @@ import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import {
   MOBILE_AI_MODELS,
   MOBILE_COLOR_PALETTES,
+  MOBILE_RADAR_TOPICS,
+  buildSectorRadarDigest,
   clipPlainText,
+  fetchSectorRadarDigest,
   normalizeMobileUi,
   resolveMobileAiModel,
   resolveMobileColorPalette,
+  resolveMobileRadarTopics,
   sanitizeVisualUrl,
 } from "./a2ui-catalog.mjs";
 import { mintGeminiLiveToken } from "./gemini-live.mjs";
@@ -246,6 +250,8 @@ export function renderPersonalAgentMobileAppHtml({
       badge: m.badge,
       summary: m.tagline || m.summary || "",
     })),
+    radarTopics: resolveMobileRadarTopics(ui.radarTopics, agent),
+    radarTopicsCatalog: MOBILE_RADAR_TOPICS.map((t) => ({ id: t.id, label: t.label })),
     quickPrompts: (ui.quickActions || []).slice(0, 4).map((qa) => ({
       label: clipPlainText(qa.label, 28),
       command: clipPlainText(qa.command, 160),
@@ -1004,6 +1010,38 @@ ${icon192Url ? `<link rel="icon" type="image/png" href="${escHtml(icon192Url)}">
   }
   .model-btn.on .model-tag{background:var(--pri-grad);color:var(--pri-grad-ink)}
 
+  /* Günlük Haber & Sektör Radarı */
+  .card.radar-card{
+    background:radial-gradient(125% 90% at 100% 0%,var(--blue-tint),transparent 58%),var(--surf-solid);
+  }
+  .radar-topics{display:flex;flex-wrap:wrap;gap:6px}
+  .radar-pill{
+    display:inline-flex;align-items:center;gap:5px;min-height:36px;
+    padding:6px 11px;border-radius:999px;border:1px solid var(--line);
+    background:var(--surf2);color:var(--mut);font:650 12px/1.2 inherit;
+    cursor:pointer;transition:background .18s,color .18s,border-color .18s,transform .14s var(--gem-ease);
+  }
+  .radar-pill:active{transform:scale(0.96)}
+  .radar-pill.on{
+    border-color:var(--blue);
+    background:var(--pri-grad);color:var(--pri-grad-ink);
+  }
+  .radar-list{display:flex;flex-direction:column;gap:8px}
+  .radar-item{
+    display:flex;flex-direction:column;gap:5px;
+    padding:11px 12px;border-radius:14px;
+    background:var(--surf2);border:1px solid var(--line);
+  }
+  .radar-item-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+  .radar-item b{font-size:13px;font-weight:650;line-height:1.35;color:var(--ink);text-wrap:pretty}
+  .radar-item small{font-size:11.5px;line-height:1.4;color:var(--mut)}
+  .radar-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+  .radar-link{
+    display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:650;
+    color:var(--blue);text-decoration:none;min-height:32px;padding:4px 2px;
+  }
+  .radar-link:hover{text-decoration:underline}
+
   @media (max-width:360px){
     .topbar{padding-left:11px;padding-right:11px}
     .pane{padding-left:11px;padding-right:11px}
@@ -1021,8 +1059,8 @@ ${icon192Url ? `<link rel="icon" type="image/png" href="${escHtml(icon192Url)}">
   @keyframes orbPulse{0%,100%{box-shadow:0 0 0 0 var(--blue-tint),0 12px 26px -8px var(--glow-a)}50%{box-shadow:0 0 0 10px transparent,0 14px 30px -6px var(--glow-b)}}
   @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
   @media (forced-colors:active){
-    .card,.hero,.pill-composer,.live-bar,.seg,.chip,.ico-btn,.btn-pill,.perm-row,.model-btn,.lock-pill{border:1px solid CanvasText!important;background:Canvas!important;color:CanvasText!important}
-    .seg button.on,.btn-pill.pri,.c-btn.live,.flt.on,.model-btn.on{background:Highlight!important;color:HighlightText!important}
+    .card,.hero,.pill-composer,.live-bar,.seg,.chip,.ico-btn,.btn-pill,.perm-row,.model-btn,.lock-pill,.radar-pill,.radar-item{border:1px solid CanvasText!important;background:Canvas!important;color:CanvasText!important}
+    .seg button.on,.btn-pill.pri,.c-btn.live,.flt.on,.model-btn.on,.radar-pill.on{background:Highlight!important;color:HighlightText!important}
   }
 </style>
 </head>
@@ -1182,6 +1220,14 @@ ${icon192Url ? `<link rel="icon" type="image/png" href="${escHtml(icon192Url)}">
     { id:"claude-sonnet-5-5", name:"Claude Sonnet 5.5", shortName:"Sonnet 5.5", provider:"Anthropic", badge:"Yazım & Kod", summary:"Doğal Türkçe metin, e-posta taslağı ve özenli denetim." }
   ];
 
+  var RADAR_TOPICS = Array.isArray(B.radarTopicsCatalog) && B.radarTopicsCatalog.length ? B.radarTopicsCatalog : [
+    { id:"yapay-zeka", label:"Yapay Zekâ" },
+    { id:"satis-ticaret", label:"Satış & Ticaret" },
+    { id:"finans-kobi", label:"Finans & KOBİ" },
+    { id:"urun-tasarim", label:"Ürün & Tasarım" },
+    { id:"saglik-eczane", label:"Sağlık & Eczane" }
+  ];
+
   var savedPal = "";
   try { savedPal = localStorage.getItem("gm_mob_pal_" + B.agentId) || ""; } catch {}
 
@@ -1194,6 +1240,7 @@ ${icon192Url ? `<link rel="icon" type="image/png" href="${escHtml(icon192Url)}">
     liveWs: null,
     speechRec: null,
     passportBusy: false,
+    radarBusy: false,
     localTheme: B.surfaceTheme || "dark",
     localPalette: (PALETTES.some(function(p){ return p.id === savedPal; }) ? savedPal : (B.colorPalette || "okyanus"))
   };
@@ -1618,6 +1665,24 @@ ${icon192Url ? `<link rel="icon" type="image/png" href="${escHtml(icon192Url)}">
       });
   }
 
+  function refreshRadar(){
+    if (state.radarBusy) return;
+    state.radarBusy = true;
+    renderAll();
+    apiReq("POST", "/api/dot-factory/mobile/" + encodeURIComponent(B.agentId) + "/radar/refresh", {})
+      .then(function(res){
+        state.radarBusy = false;
+        if (res.home) state.data = res.home;
+        renderAll();
+        showToast(res.summary || "Güncel sektör haberleri tarandı");
+      })
+      .catch(function(err){
+        state.radarBusy = false;
+        renderAll();
+        showToast(err.message || "Haber taraması tamamlanamadı");
+      });
+  }
+
   function makeLockSvg(){
     var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     svg.setAttribute("viewBox", "0 0 24 24");
@@ -1847,7 +1912,81 @@ ${icon192Url ? `<link rel="icon" type="image/png" href="${escHtml(icon192Url)}">
     modCard.appendChild(mGrid);
     fc.appendChild(modCard);
 
-    // 3. Arka Plan Otomasyonu & Denetim İzi
+    // 3. Günlük Haber & Sektör Radarı
+    var rd = d.radar || {};
+    var activeTopics = Array.isArray(rd.topics) && rd.topics.length ? rd.topics : (Array.isArray(B.radarTopics) && B.radarTopics.length ? B.radarTopics : ["yapay-zeka", "satis-ticaret"]);
+    var radarItems = Array.isArray(rd.items) ? rd.items : [];
+    var rdCard = el("article", "card radar-card");
+    rdCard.setAttribute("data-sector-radar", "true");
+    var rHead = el("div", "card-head");
+    rHead.appendChild(el("h3", "", "Haber & Sektör Radarı"));
+    var scanBtn = el("button", "btn-pill pri", state.radarBusy ? "Taranıyor…" : "Şimdi Tara");
+    scanBtn.type = "button";
+    scanBtn.id = "radarRefreshBtn";
+    scanBtn.style.cssText = "min-height:36px;padding:6px 12px;font-size:12px";
+    scanBtn.disabled = !!state.radarBusy;
+    scanBtn.addEventListener("click", refreshRadar);
+    rHead.appendChild(scanBtn);
+    rdCard.appendChild(rHead);
+    rdCard.appendChild(el("p", "prose", rd.summary || "Seçtiğin sektör başlıklarındaki güncel gelişmeleri tarayıp uygulanabilir öneriler hazırlar."));
+
+    var topicWrap = el("div", "radar-topics");
+    topicWrap.setAttribute("role", "group");
+    topicWrap.setAttribute("aria-label", "Takip edilen sektör başlıkları");
+    RADAR_TOPICS.forEach(function(tpItem){
+      var isOn = activeTopics.indexOf(tpItem.id) >= 0;
+      var pb = el("button", "radar-pill" + (isOn ? " on" : ""), tpItem.label);
+      pb.type = "button";
+      pb.setAttribute("aria-pressed", isOn ? "true" : "false");
+      pb.setAttribute("data-radar-topic", tpItem.id);
+      pb.addEventListener("click", function(){
+        var next = activeTopics.slice();
+        var idx = next.indexOf(tpItem.id);
+        if (idx >= 0) {
+          if (next.length <= 1) { showToast("En az 1 sektör başlığı seçili olmalı"); return; }
+          next.splice(idx, 1);
+        } else {
+          if (next.length >= 3) next.shift();
+          next.push(tpItem.id);
+        }
+        updatePassport({ radarTopics: next });
+      });
+      topicWrap.appendChild(pb);
+    });
+    rdCard.appendChild(topicWrap);
+
+    if (radarItems.length) {
+      var rList = el("div", "radar-list");
+      radarItems.slice(0, 4).forEach(function(it){
+        var ri = el("div", "radar-item");
+        var rTop = el("div", "radar-item-top");
+        rTop.appendChild(el("b", "", it.title || "Sektör Sinyali"));
+        if (it.badge) rTop.appendChild(el("span", "tag " + (rd.mode === "canli" ? "green" : "blue"), it.badge));
+        ri.appendChild(rTop);
+        if (it.subtitle) ri.appendChild(el("small", "", it.subtitle));
+        var rFoot = el("div", "radar-foot");
+        if (it.link && String(it.link).slice(0, 8).toLowerCase() === "https://") {
+          var aLink = el("a", "radar-link", "Haberi Aç ↗");
+          aLink.href = String(it.link);
+          aLink.target = "_blank";
+          aLink.rel = "noopener noreferrer";
+          rFoot.appendChild(aLink);
+        }
+        var askBtn = el("button", "btn-pill", "Öneri İste");
+        askBtn.type = "button";
+        askBtn.style.cssText = "min-height:34px;padding:5px 11px;font-size:11.5px";
+        askBtn.addEventListener("click", function(){
+          sendPrompt("Şu gelişmeyi işime göre yorumla ve 3 somut aksiyon öner: " + (it.title || ""), "text");
+        });
+        rFoot.appendChild(askBtn);
+        ri.appendChild(rFoot);
+        rList.appendChild(ri);
+      });
+      rdCard.appendChild(rList);
+    }
+    fc.appendChild(rdCard);
+
+    // 4. Arka Plan Otomasyonu & Denetim İzi
     fc.appendChild(renderCard({
       badge: ag.cloudActive === false ? "Duraklatıldı" : "7/24 Aktif",
       tone: ag.cloudActive === false ? "blue" : "green",
@@ -2235,6 +2374,7 @@ export function registerPersonalAgentMobileApp({
         if (k === "approval_granted") return "Onaylandı";
         if (k === "approval_rejected") return "Reddedildi";
         if (k === "passport_updated") return "Pasaport";
+        if (k === "radar_refreshed") return "Radar";
         if (k === "self_evolve" || k === "ui_evolved") return "Gelişti";
         return "İşlem";
       };
@@ -2248,6 +2388,32 @@ export function registerPersonalAgentMobileApp({
       blockedCount = Number(q("SELECT COUNT(*) n FROM dot_factory_audit WHERE agent_id=? AND owner_id=? AND kind='guard_blocked'").get(a.id, a.owner_id)?.n || 0);
       approvedCount = Number(q("SELECT COUNT(*) n FROM dot_factory_approvals WHERE agent_id=? AND owner_id=? AND status='approved'").get(a.id, a.owner_id)?.n || 0);
     } catch {}
+
+    const activeRadarTopics = resolveMobileRadarTopics(mobileUi.radarTopics, a);
+    let radar = null;
+    try {
+      const lastRadar = q("SELECT a2ui_json, created FROM dot_factory_turns WHERE agent_id=? AND owner_id=? AND channel='radar' ORDER BY id DESC LIMIT 1")
+        .get(a.id, a.owner_id);
+      const parsed = jparse(lastRadar?.a2ui_json, null);
+      if (parsed && Array.isArray(parsed.items) && parsed.items.length) {
+        const sameTopics = Array.isArray(parsed.topics) && parsed.topics.join(",") === activeRadarTopics.join(",");
+        if (sameTopics) {
+          radar = {
+            ...parsed,
+            topics: activeRadarTopics,
+            availableTopics: MOBILE_RADAR_TOPICS.map((t) => ({ id: t.id, label: t.label })),
+            updatedAt: parsed.updatedAt || lastRadar.created || "",
+          };
+        }
+      }
+    } catch {}
+    if (!radar) {
+      const fallbackDigest = buildSectorRadarDigest({ topics: activeRadarTopics, agentName: a.name });
+      radar = {
+        ...fallbackDigest,
+        availableTopics: MOBILE_RADAR_TOPICS.map((t) => ({ id: t.id, label: t.label })),
+      };
+    }
 
     const trustPassport = {
       shieldScore: "%100 Korumalı",
@@ -2287,12 +2453,14 @@ export function registerPersonalAgentMobileApp({
         surfaceTheme: mobileUi.surfaceTheme,
         colorPalette: mobileUi.colorPalette,
         aiModel: activeModel.id,
+        radarTopics: activeRadarTopics,
       },
       mail: { unreadCount, items: mailItems },
       approvals,
       cards,
       capabilities: Object.entries(safePerms).filter(([, v]) => !!v).map(([k]) => k),
       trustPassport,
+      radar,
       feed,
     };
   }
@@ -2684,6 +2852,13 @@ export function registerPersonalAgentMobileApp({
         changes.push(`model=${resolved.name}`);
       }
     }
+    if (Array.isArray(body?.radarTopics)) {
+      const resolvedTopics = resolveMobileRadarTopics(body.radarTopics, a);
+      if (resolvedTopics.join(",") !== (curUi.radarTopics || []).join(",")) {
+        nextUi.radarTopics = resolvedTopics;
+        changes.push(`radar=${resolvedTopics.join("+")}`);
+      }
+    }
 
     const stamp = new Date().toISOString().replace("T", " ").slice(0, 19);
     q("UPDATE dot_agents SET permissions_json=?, mobile_ui_json=?, version=COALESCE(version,1)+1, updated=? WHERE id=?")
@@ -2702,6 +2877,51 @@ export function registerPersonalAgentMobileApp({
       ok: true,
       summary: changes.length ? `Güven pasaportu güncellendi (${changes.join(" · ")})` : "Güven pasaportu güncel.",
       trustPassport: home.trustPassport,
+      radar: home.radar,
+      home,
+    };
+  });
+
+  route("POST", "/api/dot-factory/mobile/:id/radar/refresh", async ({ req, user, params, url, body }) => {
+    const { agent: a, ownerUser } = resolveAuthorizedAgent(params.id, { req, user, url });
+    const curUi = normalizeMobileUi(jparse(a.mobile_ui_json, {}), {
+      category: a.category,
+      atmosphere: a.atmosphere,
+      name: a.name,
+      goal: a.persona,
+    });
+    const activeTopics = Array.isArray(body?.radarTopics)
+      ? resolveMobileRadarTopics(body.radarTopics, a)
+      : resolveMobileRadarTopics(curUi.radarTopics, a);
+
+    if (Array.isArray(body?.radarTopics) && activeTopics.join(",") !== (curUi.radarTopics || []).join(",")) {
+      const stamp = new Date().toISOString().replace("T", " ").slice(0, 19);
+      const nextUi = { ...curUi, radarTopics: activeTopics };
+      q("UPDATE dot_agents SET mobile_ui_json=?, version=COALESCE(version,1)+1, updated=? WHERE id=?")
+        .run(JSON.stringify(nextUi), stamp, a.id);
+    }
+
+    const digest = await fetchSectorRadarDigest({
+      topics: activeTopics,
+      agentName: a.name,
+      fetchImpl,
+    });
+
+    try {
+      q("INSERT INTO dot_factory_turns(owner_id, agent_id, role, channel, text, surface_json, a2ui_json) VALUES(?,?,?,?,?,?,?)")
+        .run(ownerUser.id, a.id, "dot", "radar", digest.summary, JSON.stringify({ kind: "sector_radar" }), JSON.stringify(digest));
+    } catch {}
+    try {
+      q("INSERT INTO dot_factory_audit(owner_id, agent_id, kind, summary) VALUES(?,?,?,?)")
+        .run(ownerUser.id, a.id, "radar_refreshed", clip(digest.summary, 240));
+    } catch {}
+
+    const updatedAgent = q("SELECT * FROM dot_agents WHERE id=?").get(a.id) || a;
+    const home = await buildHomePayload(updatedAgent);
+    return {
+      ok: true,
+      summary: digest.summary,
+      radar: home.radar,
       home,
     };
   });

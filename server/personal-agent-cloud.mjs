@@ -9,12 +9,14 @@ import {
   MOBILE_UI_TEMPLATES,
   buildDiscoveryPlan,
   clipPlainText,
+  fetchSectorRadarDigest,
   findReadyPack,
   normalizeA2UISurface,
   normalizeAtmosphere,
   normalizeMobileUi,
   recommendMobileUiTemplate,
   resolveMobileColorPalette,
+  resolveMobileRadarTopics,
 } from "./a2ui-catalog.mjs";
 import T from "../skills/agent-templates.js";
 import business from "../skills/business.js";
@@ -32,6 +34,7 @@ const SKILL_IDS = new Set((business?.businessSkills || []).map((s) => s.id));
 
 export const ROUTINE_KINDS = Object.freeze([
   Object.freeze({ id: "sabah_brifingi", title: "Sabah Brifingi & Özet", desc: "Tüm modülleri ve açık işleri sabah özetler.", defaultSchedule: "gunluk", defaultAt: "09:00" }),
+  Object.freeze({ id: "sektor_radari", title: "Günlük Haber & Sektör Radarı", desc: "Seçili sektör başlıklarındaki güncel gelişmeleri ve aksiyon önerilerini özetler.", defaultSchedule: "gunluk", defaultAt: "08:30" }),
   Object.freeze({ id: "mail_tarama", title: "Öncelikli E-Posta Taraması", desc: "Acil gelen postaları ve onay bekleyenleri öne çıkarır.", defaultSchedule: "gunluk", defaultAt: "09:30" }),
   Object.freeze({ id: "kpi_kontrol", title: "KPI & Açık İş Kontrolü", desc: "Gün sonu tahsilat, gider ve açık kayıt dengesini ölçer.", defaultSchedule: "gunluk", defaultAt: "18:00" }),
   Object.freeze({ id: "proaktif_tarama", title: "Proaktif Fırsat & Risk Sinyali", desc: "Tekrarlayan kalıplardan modül ve aksiyon önerir.", defaultSchedule: "gunluk", defaultAt: "13:00" }),
@@ -227,6 +230,7 @@ export function registerPersonalAgentCloud({
   decKey = (v) => v,
   getMailSnapshot = null,
   pushFetch = fetch,
+  radarFetch = fetch,
   siteUrl = "https://gitmapp.com",
   apiBase = "",
   appHost = "app.gitmapp.com",
@@ -609,6 +613,33 @@ export function registerPersonalAgentCloud({
         ],
         items: mailItems,
         ...(!snap?.summary?.connected ? { actions: [{ id: "open_bag", label: "Posta Bağlantısını Aç", kind: "open_view", target: "baglantilar", tone: "primary" }] } : {}),
+      });
+    } else if (def.id === "sektor_radari") {
+      const uiCfg = jparse(agent.mobile_ui_json, {}) || {};
+      const radarTopics = resolveMobileRadarTopics(uiCfg.radarTopics, agent);
+      const digest = await fetchSectorRadarDigest({
+        topics: radarTopics,
+        agentName: agent.name,
+        fetchImpl: radarFetch,
+      });
+      summary = digest.summary;
+      card = normalizeA2UISurface({
+        type: "briefing",
+        badge: digest.mode === "canli" ? "7/24 Radar · Canlı Haber" : "7/24 Radar · Sektör Özeti",
+        title: `${agent.name} · Günlük Haber & Sektör Radarı`,
+        subtitle: digest.summary,
+        kpis: [
+          { label: "Başlık", value: String(digest.topicLabels.length) },
+          { label: "Sinyal", value: String(digest.items.length) },
+          { label: "Kaynak", value: digest.mode === "canli" ? "Canlı RSS" : "Rehber" },
+        ],
+        items: digest.items.map((it) => ({
+          title: it.title,
+          subtitle: it.subtitle,
+          badge: it.badge,
+          tone: digest.mode === "canli" ? "ok" : "info",
+        })),
+        actions: [{ id: "open_bulut", label: "Radar Geçmişini Aç", kind: "open_view", target: "bulut", tone: "ghost" }],
       });
     } else {
       summary = `${agent.name} bulut taraması tamamlandı: ${mods.length} modül, ${openRecords} açık kayıt, toplam ${tl(totalSumKurus)} hacim, ${pendingApprovals} bekleyen onay.`;

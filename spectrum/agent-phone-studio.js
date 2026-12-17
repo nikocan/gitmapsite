@@ -28,6 +28,14 @@
     { id: "claude-sonnet-5-5", name: "Claude Sonnet 5.5", shortName: "Sonnet 5.5", provider: "Anthropic", badge: "Yazım & Kod", summary: "Doğal Türkçe metin, e-posta taslağı ve özenli denetim." }
   ];
 
+  const FALLBACK_RADAR_TOPICS = [
+    { id: "yapay-zeka", label: "Yapay Zekâ" },
+    { id: "satis-ticaret", label: "Satış & Ticaret" },
+    { id: "finans-kobi", label: "Finans & KOBİ" },
+    { id: "urun-tasarim", label: "Ürün & Tasarım" },
+    { id: "saglik-eczane", label: "Sağlık & Eczane" }
+  ];
+
   const FALLBACK_MOBILE_TEMPLATES = [
     {
       id: "orb-ses",
@@ -328,6 +336,7 @@
       const [liveStatus, setLiveStatus] = useState("Gemini Live dinliyor… Konuş veya yaz");
       const [sheet, setSheet] = useState(null);
       const [passportBusy, setPassportBusy] = useState(false);
+      const [radarBusy, setRadarBusy] = useState(false);
       const pagerSwipeRef = useRef({ active: false, sx: 0, sy: 0 });
       const speechRecRef = useRef(null);
 
@@ -350,6 +359,20 @@
           toast?.(err.message || "Pasaport güncellenemedi");
         } finally {
           setPassportBusy(false);
+        }
+      };
+
+      const refreshRadar = async () => {
+        if (!agent?.id || radarBusy) return;
+        setRadarBusy(true);
+        try {
+          const res = await api("POST", `/api/dot-factory/mobile/${encodeURIComponent(agent.id)}/radar/refresh`, {});
+          if (res?.home) setHomeData(res.home);
+          toast?.(res?.summary || "Güncel sektör haberleri tarandı");
+        } catch (err) {
+          toast?.(err.message || "Haber taraması tamamlanamadı");
+        } finally {
+          setRadarBusy(false);
         }
       };
 
@@ -725,6 +748,49 @@
                     </button>`;
                   })}
                 </div>
+              </article>
+
+              <article class="gm-mob-card is-radar" data-sector-radar="true">
+                <div class="gm-mob-card-head">
+                  <b>Haber & Sektör Radarı</b>
+                  <button type="button" class="gm-mob-pill-btn pri" style=${{ minHeight: "32px", padding: "4px 10px", fontSize: "11px" }} disabled=${radarBusy || !agent?.id} onClick=${refreshRadar}>
+                    ${radarBusy ? "Taranıyor…" : "Şimdi Tara"}
+                  </button>
+                </div>
+                <p class="gm-mob-prose">${homeData?.radar?.summary || "Seçtiğin sektör başlıklarındaki güncel gelişmeleri tarayıp öneriler hazırlar."}</p>
+                <div class="gm-radar-topics" role="group" aria-label="Takip edilen sektör başlıkları">
+                  ${(homeData?.radar?.availableTopics?.length ? homeData.radar.availableTopics : (catalog?.mobileRadarTopics?.length ? catalog.mobileRadarTopics : FALLBACK_RADAR_TOPICS)).map((tp) => {
+                    const activeTopics = Array.isArray(homeData?.radar?.topics) && homeData.radar.topics.length ? homeData.radar.topics : ["yapay-zeka", "satis-ticaret"];
+                    const isOn = activeTopics.includes(tp.id);
+                    return html`<button
+                      type="button"
+                      key=${tp.id}
+                      class=${"gm-radar-pill" + (isOn ? " is-on" : "")}
+                      aria-pressed=${isOn}
+                      disabled=${passportBusy || !agent?.id}
+                      onClick=${() => {
+                        const next = [...activeTopics];
+                        const idx = next.indexOf(tp.id);
+                        if (idx >= 0) {
+                          if (next.length <= 1) { toast?.("En az 1 başlık seçili olmalı"); return; }
+                          next.splice(idx, 1);
+                        } else {
+                          if (next.length >= 3) next.shift();
+                          next.push(tp.id);
+                        }
+                        void updatePassport({ radarTopics: next });
+                      }}>${tp.label}</button>`;
+                  })}
+                </div>
+                ${(homeData?.radar?.items || []).length > 0 && html`<div class="gm-radar-list">
+                  ${homeData.radar.items.slice(0, 3).map((it, idx) => html`<div key=${idx} class="gm-radar-item">
+                    <div class="gm-radar-item-top">
+                      <b>${it.title}</b>
+                      ${it.badge && html`<span class=${"gm-mob-tag" + (homeData?.radar?.mode === "canli" ? " good" : "")}>${it.badge}</span>`}
+                    </div>
+                    ${it.subtitle && html`<small>${it.subtitle}</small>`}
+                  </div>`)}
+                </div>`}
               </article>
 
               <article class="gm-mob-card">

@@ -763,6 +763,197 @@ export function resolveMobileAiModel(modelId = "") {
   return MOBILE_AI_MODEL_MAP.get(key) || MOBILE_AI_MODELS[0];
 }
 
+export const MOBILE_RADAR_TOPICS = Object.freeze([
+  Object.freeze({
+    id: "yapay-zeka",
+    label: "Yapay Zekâ",
+    query: "yapay zeka ajan modelleri",
+    actionHint: "Yeni model ve ajan akışlarını Güven Pasaportu sekmesinden test et.",
+    fallbackTitle: "Çoklu model yönlendirme ve sesli kişisel ajan akışları öne çıkıyor",
+    fallbackNote: "Sesli brifing + onaylı aksiyon zinciriyle günlük işlerde hız kazanabilirsin."
+  }),
+  Object.freeze({
+    id: "satis-ticaret",
+    label: "Satış & Ticaret",
+    query: "e-ticaret satış crm teknoloji",
+    actionHint: "Hızlı mobil teklif ve ziyaret notlarıyla müşteri dönüş süresini kısalt.",
+    fallbackTitle: "Saha satış ve e-ticarette tek ekranlı mobil teklif hızı belirleyici oluyor",
+    fallbackNote: "Bugünkü açık fırsatlara sesle kısa takip notu ekleyip önceliklendir."
+  }),
+  Object.freeze({
+    id: "finans-kobi",
+    label: "Finans & KOBİ",
+    query: "kobi finans ödeme teknolojileri",
+    actionHint: "Geciken tahsilat ve nakit akışı özetini sabah brifingine sabitle.",
+    fallbackTitle: "KOBİ finans yönetiminde otomatik tahsilat takibi ve nakit uyarısı yaygınlaşıyor",
+    fallbackNote: "Onay kalkanı açıkken vadesi yaklaşan alacakları düzenli tarat."
+  }),
+  Object.freeze({
+    id: "urun-tasarim",
+    label: "Ürün & Tasarım",
+    query: "mobil uygulama tasarım kullanıcı deneyimi",
+    actionHint: "Canlı renk paletleri ve 320px+ mobil yerleşimle marka karakterini güçlendir.",
+    fallbackTitle: "Mobil uygulamalarda yüksek kontrastlı atmosferik arayüz ve sesli geçişler yükseliyor",
+    fallbackNote: "Stüdyo önizlemesinde farklı paletleri karşılaştırıp tek dokunuşla uygula."
+  }),
+  Object.freeze({
+    id: "saglik-eczane",
+    label: "Sağlık & Eczane",
+    query: "sağlık teknolojileri dijital eczane",
+    actionHint: "Stok, tedarik ve hasta bilgilendirme notlarını düzenli özetlet.",
+    fallbackTitle: "Sağlık ve eczacılıkta dijital tedarik ve hızlı stok takibi hız kazanıyor",
+    fallbackNote: "Kritik stok ve tedarikçi e-postalarını acil etiketiyle öne çıkar."
+  })
+]);
+
+const MOBILE_RADAR_TOPIC_MAP = new Map(MOBILE_RADAR_TOPICS.map((t) => [t.id, t]));
+
+export function resolveMobileRadarTopics(rawTopics, fallbackMeta = {}) {
+  if (Array.isArray(rawTopics)) {
+    const clean = [];
+    for (const id of rawTopics) {
+      const k = String(id || "").trim().toLowerCase();
+      if (MOBILE_RADAR_TOPIC_MAP.has(k) && !clean.includes(k)) clean.push(k);
+      if (clean.length >= 3) break;
+    }
+    if (clean.length) return clean;
+  }
+  const hay = `${fallbackMeta?.roleTitle || ""} ${fallbackMeta?.role_title || ""} ${fallbackMeta?.name || ""} ${fallbackMeta?.category || ""} ${fallbackMeta?.goal || ""}`.toLocaleLowerCase("tr");
+  if (/(ecza|sağlık|saglik|klinik|ilaç|ilac|medikal)/i.test(hay)) return ["saglik-eczane", "yapay-zeka"];
+  if (/(finans|muhasebe|nakit|tahsilat|fatura|kobi)/i.test(hay)) return ["finans-kobi", "yapay-zeka"];
+  if (/(tasarım|tasarim|kreatör|kreator|vitrin|ui|ux|web)/i.test(hay)) return ["urun-tasarim", "yapay-zeka"];
+  return ["yapay-zeka", "satis-ticaret"];
+}
+
+function decodeXmlEntities(str) {
+  return String(str || "")
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/&#(\d+);/g, (_, n) => {
+      const code = Number(n);
+      return Number.isFinite(code) && code >= 32 && code <= 0x10ffff ? String.fromCodePoint(code) : "";
+    });
+}
+
+function safeHttpsNewsUrl(raw) {
+  const s = String(raw || "").trim();
+  if (!s) return "";
+  try {
+    const u = new URL(s);
+    if (u.protocol !== "https:") return "";
+    return u.toString().slice(0, 420);
+  } catch {
+    return "";
+  }
+}
+
+export function parseNewsRssXml(xmlText = "", limit = 5) {
+  const xml = String(xmlText || "");
+  if (!xml || xml.length > 2_000_000) return [];
+  const items = [];
+  const itemRe = /<item\b[^>]*>([\s\S]*?)<\/item>/gi;
+  let m;
+  while ((m = itemRe.exec(xml)) !== null && items.length < Math.max(1, Math.min(10, Number(limit) || 5))) {
+    const block = m[1] || "";
+    const tag = (name) => {
+      const r = new RegExp(`<${name}\\b[^>]*>([\\s\\S]*?)<\\/${name}>`, "i").exec(block);
+      return r ? decodeXmlEntities(r[1]) : "";
+    };
+    const rawTitle = clipPlainText(tag("title"), 150);
+    if (!rawTitle) continue;
+    const rawSource = clipPlainText(tag("source"), 56);
+    // Google News RSS titles often end with " - Source Name"; strip duplicate suffix cleanly
+    const cleanTitle = rawSource && rawTitle.endsWith(` - ${rawSource}`)
+      ? rawTitle.slice(0, -(` - ${rawSource}`).length).trim()
+      : rawTitle;
+    const link = safeHttpsNewsUrl(tag("link"));
+    const pubDate = clipPlainText(tag("pubDate"), 48);
+    items.push({
+      title: cleanTitle || rawTitle,
+      source: rawSource || "Güncel Haber",
+      link,
+      pubDate
+    });
+  }
+  return items;
+}
+
+export function buildSectorRadarDigest({ topics = [], liveItems = [], agentName = "Kişisel Asistan", updatedAt = "" } = {}) {
+  const activeIds = resolveMobileRadarTopics(topics);
+  const topicObjs = activeIds.map((id) => MOBILE_RADAR_TOPIC_MAP.get(id)).filter(Boolean);
+  const safeLive = Array.isArray(liveItems) ? liveItems.filter((it) => it && it.title).slice(0, 4) : [];
+  const mode = safeLive.length ? "canli" : "rehber";
+
+  const items = safeLive.length
+    ? safeLive.map((it, idx) => {
+        const refTopic = topicObjs[idx % Math.max(1, topicObjs.length)] || MOBILE_RADAR_TOPICS[0];
+        return {
+          title: clipPlainText(it.title, 130),
+          subtitle: clipPlainText(`${it.source || "Güncel Haber"} · Öneri: ${refTopic.actionHint}`, 190),
+          badge: "Canlı Haber",
+          source: clipPlainText(it.source || "Güncel Haber", 48),
+          topicId: refTopic.id,
+          link: safeHttpsNewsUrl(it.link)
+        };
+      })
+    : topicObjs.map((t) => ({
+        title: t.fallbackTitle,
+        subtitle: clipPlainText(`${t.label} · ${t.fallbackNote}`, 190),
+        badge: "Radar Önerisi",
+        source: "Gitmapp Radar",
+        topicId: t.id,
+        link: ""
+      }));
+
+  const topicNames = topicObjs.map((t) => t.label).join(", ");
+  const summary = mode === "canli"
+    ? `${clipPlainText(agentName, 40)} ${topicNames} başlıklarında ${items.length} güncel haber taradı ve aksiyon önerilerini hazırladı.`
+    : `${clipPlainText(agentName, 40)} ${topicNames} başlıkları için günlük sektör önerilerini hazırladı.`;
+
+  return {
+    mode,
+    topics: activeIds,
+    topicLabels: topicObjs.map((t) => t.label),
+    updatedAt: updatedAt || new Date().toISOString().replace("T", " ").slice(0, 16),
+    summary,
+    items
+  };
+}
+
+export async function fetchSectorRadarDigest({ topics = [], agentName = "Kişisel Asistan", fetchImpl = fetch, timeoutMs = 4200 } = {}) {
+  const activeIds = resolveMobileRadarTopics(topics);
+  const topicObjs = activeIds.map((id) => MOBILE_RADAR_TOPIC_MAP.get(id)).filter(Boolean);
+  const query = topicObjs.map((t) => t.query).join(" OR ");
+  const rssUrl = `https://news.google.com/rss/search?q=${encodeURIComponent(query)}&hl=tr&gl=TR&ceid=TR:tr`;
+
+  let liveItems = [];
+  if (typeof fetchImpl === "function") {
+    const controller = typeof AbortController === "function" ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => { try { controller.abort(); } catch {} }, timeoutMs) : null;
+    try {
+      const resp = await fetchImpl(rssUrl, {
+        method: "GET",
+        headers: { "Accept": "application/rss+xml, application/xml, text/xml;q=0.9", "User-Agent": "GitmappSectorRadar/1.0" },
+        ...(controller ? { signal: controller.signal } : {})
+      });
+      if (resp && resp.ok) {
+        const xml = await resp.text();
+        liveItems = parseNewsRssXml(xml, 4);
+      }
+    } catch {
+      liveItems = [];
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  }
+
+  return buildSectorRadarDigest({ topics: activeIds, liveItems, agentName });
+}
+
 export function normalizeMobileUi(raw = {}, fallbackMeta = {}) {
   const src = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
   const recommended = recommendMobileUiTemplate(fallbackMeta);
@@ -775,6 +966,7 @@ export function normalizeMobileUi(raw = {}, fallbackMeta = {}) {
     category: fallbackMeta?.category
   });
   const modelObj = resolveMobileAiModel(src.aiModel);
+  const radarTopics = resolveMobileRadarTopics(src.radarTopics, fallbackMeta);
   const density = ["ferah", "kompakt"].includes(src.density) ? src.density : tpl.density;
   const fallbackName = clipPlainText(fallbackMeta?.name || "Kişisel Ajanım", 42) || "Kişisel Ajanım";
   const greeting = clipPlainText(src.greeting || `${fallbackName} hazır. Dokun veya konuş.`, 120);
@@ -801,6 +993,7 @@ export function normalizeMobileUi(raw = {}, fallbackMeta = {}) {
     surfaceTheme,
     colorPalette: paletteObj.id,
     aiModel: modelObj.id,
+    radarTopics,
     emblem: tpl.emblem || "orb",
     density,
     greeting,
@@ -816,6 +1009,7 @@ export function evolveMobileUiFromCommand(currentUi = {}, commandText = "", agen
   const next = {
     ...current,
     tabs: [...current.tabs],
+    radarTopics: [...(current.radarTopics || [])],
     quickActions: current.quickActions.map((a) => ({ ...a }))
   };
   const changes = [];
@@ -852,6 +1046,21 @@ export function evolveMobileUiFromCommand(currentUi = {}, commandText = "", agen
   } else if (/(otomatik\s*model|akıllı\s*model)/i.test(t)) {
     next.aiModel = "auto";
     changes.push("Yapay zekâ modeli Otomatik (Akıllı) olarak ayarlandı");
+  }
+
+  if (/(haber|radar|gündem|gundem|yenilik|sektör|sektor)/i.test(t)) {
+    const addTopic = (id, label) => {
+      if (!next.radarTopics.includes(id)) {
+        if (next.radarTopics.length >= 3) next.radarTopics.pop();
+        next.radarTopics.push(id);
+        changes.push(`Sektör radarına “${label}” eklendi`);
+      }
+    };
+    if (/(finans|kobi|ekonomi|ödeme|odeme)/i.test(t)) addTopic("finans-kobi", "Finans & KOBİ");
+    if (/(sağlık|saglik|eczane|ilaç|ilac)/i.test(t)) addTopic("saglik-eczane", "Sağlık & Eczane");
+    if (/(tasarım|tasarim|ürün|urun|mobil)/i.test(t)) addTopic("urun-tasarim", "Ürün & Tasarım");
+    if (/(satış|satis|ticaret|crm)/i.test(t)) addTopic("satis-ticaret", "Satış & Ticaret");
+    if (/(yapay\s*zek|ai\b|ajan)/i.test(t)) addTopic("yapay-zeka", "Yapay Zekâ");
   }
 
   if (/(mercan|gün\s*batımı|kırmızı|pembe)/i.test(t)) {
