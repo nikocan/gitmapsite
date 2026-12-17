@@ -44,6 +44,7 @@ import { registerSkillImport } from "./skill-import.mjs";
 import { registerAppAi, gmaiLib, publishedTransport } from "./app-ai.mjs";
 import { registerAutomations } from "./automations.mjs";
 import { registerIdeaDiscovery } from "./idea-discovery.mjs";
+import { registerIdeaFactory } from "./idea-factory.mjs";
 import { registerUx, UX_EVENTS } from "./ux.mjs";
 import { registerCoreAgent } from "./core-agent.mjs";
 import { registerFleet } from "./fleet.mjs";
@@ -3558,6 +3559,7 @@ GMAI = registerAppAi({ db, route, need, chatWith, clientIp, isAdmin, aiRoute: as
 registerUx({ db, route });
 const automations = registerAutomations({ db, route, need, str, rid });
 registerIdeaDiscovery({ db, route, need });
+registerIdeaFactory({ db, route, need, chat, aiReady: hasPlatformAi });
 // v6.16.1 — Sağlayıcı bakiye sağlığı: son 6 saatteki 401/402 hataları ve OpenRouter bakiyesi (Core agent “ai_balance” kuralı okur)
 const aiHealth = () => ({
   fails: [...PROVIDER_FAIL].filter(([, f]) => Date.now() - f.at < 6 * 3600e3)
@@ -3640,6 +3642,9 @@ const personalAgentMobileApp = registerPersonalAgentMobileApp({
   generateImage: agentGenerateImage,
   speakForAgent: dotFactoryApi.speakForAgent,
   decideApprovalForAgent: dotFactoryApi.decideApprovalForAgent,
+  createModuleInternal: dotFactoryApi.createModuleInternal,
+  moduleView: dotFactoryApi.moduleView,
+  audit: dotFactoryApi.audit,
   openaiKeys: dotOpenAIKeys,
   realtimeModel: () => E.DOT_REALTIME_MODEL,
   // The selected account remains fixed for the authorized assistant's response.

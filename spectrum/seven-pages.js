@@ -185,6 +185,20 @@ function HomePage(props){
    ${designDemo&&html`<${TplDemo} t=${designDemo} close=${()=>setDesignDemo(null)} onUse=${template=>{setDesignDemo(null);props.onTpl(template)}}/>`}
   </section>
   <div class="spectrum-projects"><${ProjectsPage} ...${props}/></div></details>
+  ${window.GitmappIdeaFactoryCoach&&html`<${window.GitmappIdeaFactoryCoach}
+    variant="floating-idle"
+    autoWatchIdle=${true}
+    idleMs=${14000}
+    onDeliverIdea=${idea=>{
+      if(typeof startTemplate==="function"){startTemplate({kind:"app",prompt:idea.studioPrompt||idea.buildCommand});return}
+      dispatchEvent(new CustomEvent("gm:open-assistant-creator"));
+    }}
+    onCustomizeIdea=${idea=>{
+      updateDraft(idea.studioPrompt||idea.title);
+      focusInput();
+      window.scrollTo({top:0,behavior:"smooth"});
+    }}
+  />`}
  </div>`;
 }
 function AuthScreen({auth,health,toast,reason,close}){

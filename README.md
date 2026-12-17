@@ -14,6 +14,25 @@ Bu bölüm ve [OpenAI geçiş sözleşmesi](docs/OPENAI-GECISI.md) güncel 9.0 d
 
 # Gitmapsite — Uygulama Dünyası
 
+## Fikir Fabrikası, Bekleme Koçu, Öğrenen Asistan ve Parıldayan Final Kutlaması (v9.19.0)
+
+### Nerede
+
+`server/idea-factory.mjs`, `server/dot-factory.mjs`, `server/agent-os-tools.mjs`, `server/personal-agent-mobile-app.mjs`, `server/server.mjs`, `spectrum/celebration-fx.css`, `spectrum/celebration-fx.js`, `spectrum/idea-factory-coach.css`, `spectrum/idea-factory-coach.js`, `spectrum/agent-os/springboard.js`, `spectrum/agent-os/springboard.css`, `spectrum/assistant-creator.js`, `spectrum/assistant-creator.css`, `spectrum/dot.js`, `spectrum/dot-factory.js`, `spectrum/seven-studio.js`, `spectrum/seven-pages.js`, `index.html` ve `server/idea-factory.test.mjs`.
+
+### Ne yapar
+
+- **Proaktif Bekleme Koçu & Fikir Fabrikası (18+ Alan + Tek Cümle Motoru):** Ne geliştireceğini bilmeyen veya bir süre bekleyen kullanıcılar için Ana Sayfa, Stüdyo, Oti sohbeti, Asistan Oluşturucu ve Kişisel Asistan mobil uygulamasında (`İş & Meslek`, `Günlük Hayat`, `Gelir & Yan Proje`, `Sürpriz Öner` alanlarıyla) otomatik öneriler ve tek cümleden çalışan modül fikirleri (`/api/idea-factory/brainstorm`, `/api/dot-factory/mobile/:id/ideas`) sunar.
+- **Teknik Bilgi Gerektirmeyen Uçtan Uca Arka Planlı Modül Teslimi:** Seçilen her fikir veya paket (`deliverIdeaModule`, `deliverIdeaSuite`, `/api/dot-factory/mobile/:id/deliver`, `/speak` `instantBuild`) tek hamlede veritabanı tablosunu, gerçekçi başlangıç kayıtlarını, akıllı eşik kurallarını, 5/5 öz testini ve Gitmapp Sürüm Notunu kurarak modülü anında çalışır teslim eder; SpringBoard modüllerinde `● Arka Plan Aktif` rozeti ve kurulum sırasında 4 adımlı canlı ilerleme göstergesi sunar.
+- **Öğrenen Asistan Profili & Başarı Rozetleri:** Kullanıcıların çalışma alanı, ilgi etiketleri ve açılan başarı kilometre taşları PII temizliğiyle (`stripPiiShort`) `dot_agent_learning` / `user_learning_profiles` tablolarında saklanır, sesli görüşme yönergelerine eklenir ve `DELETE /api/dot-factory/mobile/:id/learning` ile sıfırlanabilir.
+- **Ekran Ortası Parıldayan Final Kutlaması & Mikro Animasyonlar:** Modül, paket veya Stüdyo uygulaması tamamlandığında native `<dialog>` katmanlarının bile üzerinde (`popover="manual"`) ekran ortasında ışık halkaları ve parçacıklı final kutlama animasyonu (`window.GitmappCelebration.celebrate`), görev tamamlama ve 5/5 test geçişlerinde ise hedefli mikro kıvılcımlar (`sparkleAt` / `milestoneToast`, `prefers-reduced-motion` korumalı) çalışır.
+
+### Testler
+
+- `node --test server/idea-factory.test.mjs server/dot-factory.test.mjs server/personal-agent-mobile-app.test.mjs server/home-antigravity-assistant.test.mjs server/antigravity-studio-assistant-v917.test.mjs server/agent-os-tools.test.mjs`
+- `node --test server/*.test.mjs`
+- `node tools/rules-check.mjs origin/main HEAD`
+
 ## Gece Mavisi & Turuncu Duvar Kağıtları, İkon Sistemi ve Sağlık / Alan Deneyimi (v9.15.0)
 
 ### Nerede
