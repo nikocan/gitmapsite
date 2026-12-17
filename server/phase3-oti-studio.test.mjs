@@ -288,11 +288,14 @@ test("v9.11.0: ön yüz sözleşmeleri, ilham görselleri disk doğrulaması, Li
   const otiCss = readFileSync(join(rootDir, "spectrum/oti.css"), "utf8");
   const dotCss = readFileSync(join(rootDir, "spectrum/dot.css"), "utf8");
 
-  // Sürüm, changelog ve ?v=9.11.0 önbellek kırıcıları
-  assert.ok(indexHtml.includes('const VERSION="9.11.0";'));
+  // Sürüm (>= 9.11.0), changelog ve >= 9.11.0 önbellek kırıcıları
+  const verMatch = indexHtml.match(/const VERSION="(\d+)\.(\d+)\.(\d+)";/);
+  assert.ok(verMatch, "index.html içinde semver VERSION bulunmalı");
+  const [, maj, min] = verMatch.map(Number);
+  assert.ok(maj > 9 || (maj === 9 && min >= 11), `VERSION >= 9.11.0 olmalı (bulunan: ${verMatch[1]}.${verMatch[2]}.${verMatch[3]})`);
   assert.match(indexHtml, /\{v:"9\.11\.0",date:"2026-12-17",items:\[/);
   for (const asset of ["dot.css", "dot-stage.css", "dot.js", "assistant-chat.css", "oti.css", "seven-studio.js", "seven-catalog.js", "seven-pages.js"]) {
-    assert.ok(indexHtml.includes(`${asset}?v=9.11.0`), `${asset}?v=9.11.0 index.html içinde bulunmalı`);
+    assert.match(indexHtml, new RegExp(`${asset.replace(".", "\\.")}\\?v=(?:9\\.(?:1[1-9]|[2-9]\\d)|[1-9]\\d+\\.\\d+)\\.\\d+`), `${asset} ?v>=9.11.0 index.html içinde bulunmalı`);
   }
 
   // Sol menü Liquid Glass + scroll glow + canlı metin
@@ -604,4 +607,3 @@ test("v9.11.0 Chrome E2E: Stüdyo/Oti ilham görselleri, Liquid Glass kaydırma 
 
   assert.deepEqual(pageErrors, [], "Tarayıcıda çalışma hatası olmamalı");
 });
-

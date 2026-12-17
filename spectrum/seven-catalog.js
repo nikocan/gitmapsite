@@ -646,8 +646,30 @@ function Store(props){
   ${tdemo&&html`<${TplDemo} t=${tdemo} close=${()=>setTdemo(null)} onUse=${t=>{setTdemo(null);onTpl(t)}}/>`}
   </div>`;
 
+ const Eco = window.__gmAssistantEcosystem;
+
  return html`<div class="explore gallery-page">
   <${SevenGallery} account=${props.account} open=${props.onOpenExample} toast=${props.toast} go=${go}/>
+  ${Eco && html`<section class="sv-assistant-eco" aria-label="Asistan Vitrini ve Hazır Araçlar">
+   <${Eco.AssistantShowcaseGallery}
+    variant="discover"
+    auth=${props.auth}
+    openAuth=${props.openAuth}
+    onAdapted=${ag=>go(ag?.id?"dot-fabrika?sekme=telefon&agent="+encodeURIComponent(ag.id):"dot-fabrika")}
+   />
+   <details class="sv-more" style=${{marginTop:14}}>
+    <summary>148+ Hazır Araç & Uygulama Kataloğu (Sağlık, Spor, ERP, CRM, Oyun)</summary>
+    <div style=${{marginTop:12}}>
+     <${Eco.ToolsCatalogExplorer}
+      variant="discover"
+      auth=${props.auth}
+      openAuth=${props.openAuth}
+      startTemplate=${startTemplate}
+      onInstalled=${(_m,aid)=>go(aid?"dot-fabrika?sekme=telefon&agent="+encodeURIComponent(aid):"dot-fabrika")}
+     />
+    </div>
+   </details>
+  </section>`}
   <details class="sv-more" open=${!!(q||cat||full)}><summary>Mağaza, oyunlar ve diğer koleksiyonlar</summary>${filtersBar}
   <${AppUiUxDiscoveryHub}
    variant="store"
