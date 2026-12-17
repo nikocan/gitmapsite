@@ -1813,9 +1813,11 @@ function ReplyHeader({model,label,working=false,elapsed,tools=[]}){
   ${Array.isArray(tools)&&tools.length>0&&html`<details class="reply-tools"><summary>Araçlar · ${tools.length}</summary><ul>${tools.map((tool,i)=>html`<li key=${i}>${tool.title} · ${tool.ok?"Tamamlandı":"Başarısız"}</li>`)}</ul></details>`}
  </div>`;
 }
-function CopilotThread({modelPreference,health,scope,scopeOverride,canonicalActive=true,assistantOpen,assistantProject,visible=true,selectionRequest,consumeSelection,close,run,ctx,auth,models,openAuth,toast,skillDraft,consumeSkillDraft,openTools,workspaceAction,accountTools,dot,dotProject,closeDot}){const phone=usePhoneLayout();const [,setSb]=useState(0);useEffect(()=>{const h=()=>setSb(x=>x+1);addEventListener("gm:studio",h);return()=>removeEventListener("gm:studio",h)},[]);
+function CopilotThread({modelPreference,health,scope,scopeOverride,canonicalActive=true,assistantOpen,assistantProject,visible=true,selectionRequest,consumeSelection,close,run,ctx,auth,models,openAuth,toast,skillDraft,consumeSkillDraft,openTools,workspaceAction,accountTools,dot,dotProject,closeDot,openDevs=null,onRefreshOpenDevs=null}){const phone=usePhoneLayout();const [,setSb]=useState(0);useEffect(()=>{const h=()=>setSb(x=>x+1);addEventListener("gm:studio",h);return()=>removeEventListener("gm:studio",h)},[]);
  const {saved:flowSources,saveSource,removeSource}=useFlowSources(scope,toast);
  const [sourceSpace,setSourceSpace]=useState(false);
+ const [devStageOpen,setDevStageOpen]=useState(false);
+ const [devStageTab,setDevStageTab]=useState("live");
  const [savedRoute,setSavedRoute]=useState(()=>LS.get("cpModel:"+scope,null));
  const [modelPicker,setModelPicker]=useState(false);
  const studio=ctx().studyo;
@@ -2281,8 +2283,11 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,canonicalActi
    wakeEnabled=${!!dot.wakeEnabled} wakeSupported=${!!dot.wakeSupported} onToggleWake=${dot.onToggleWake}/>`;
   if(!dot.mini||!dot.chatVisible)return html`${driveDialog}${dotView}`;
  }
+ const openDevCount=openDevs?.summary?.activeCount||0;
+ const hasOpenDevs=openDevCount>0||!!studio?.calisiyor||!!studio?.acikUygulama;
+ const canPreviewStage=!!studio?.acikUygulama&&typeof window.__gmStudio?.getPreviewHtml==="function";
  const opening=visible&&!assistantOpen&&!msgs.length&&!busy;
- return html`${dotView}<aside class=${"cp glass"+(opening?" opening-scene":"")} hidden=${!visible} inert=${!visible?"":undefined} role="complementary" aria-label="Oti">
+ return html`${dotView}<aside class=${"cp glass"+(opening?" opening-scene":"")+(devStageOpen?" has-dev-stage":"")} hidden=${!visible} inert=${!visible?"":undefined} role="complementary" aria-label="Oti">
 
   <${StudioHeader} kind="chat" hidden=${!visible}>
    <${ComposerActions} top=${true} label="Sohbet seçenekleri" actions=${[
@@ -2296,12 +2301,33 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,canonicalActi
     ...(msgs.length?[["trash","Sohbeti temizle",()=>{if(!confirm("Bu sohbet temizlensin mi?"))return;stopAll();waitRef.current?.r(false);setMsgs([])},busy||actionRunning]]:[]),
     ["x","Sohbeti kapat",()=>{stopAll();waitRef.current?.r(false);close()}]
    ]}/>
+   ${(hasOpenDevs||busy||msgs.length>0)&&html`<button type="button" class="cp-stage-toggle" aria-expanded=${devStageOpen} aria-controls="cp-dev-stage" onClick=${()=>setDevStageOpen(v=>!v)}>
+    <${Icon} n="layers" s=${15}/><span>${devStageOpen?"Sahneyi gizle":"Geliştiriciyi gör"}</span>
+   </button>`}
   </${StudioHeader}>
   <div class="cp-msgs" ref=${chatScrollRef} onScroll=${replyScrolled}>
    <${ConversationTimeline} messages=${msgs} scrollRef=${chatScrollRef} running=${busy} visible=${visible} isPending=${isToolPending}/>
    ${archive.length>0&&html`<details><summary>Önceki cihaz geçmişi · proje bilinmiyor</summary>${archive.map((m,i)=>html`<p key=${i}>${m.content}</p>`)}</details>`}
    ${assistantOpen&&visible&&!msgs.length&&html`<${ProjectBrief} project=${assistantProject?.scope===scope?assistantProject:null} busy=${busy} onDraft=${prompt=>{setT(previous=>[previous.trim(),prompt].filter(Boolean).join("\n\n"));taRef.current?.focus();track("navigation_menu",{query:"assistant-draft"})}} onView=${workspaceAction}/>`}
-   ${!assistantOpen&&!msgs.length&&html`<div class="cp-hello"><h1>Sana nasıl yardımcı olabilirim?</h1></div>`}
+   ${!assistantOpen&&!msgs.length&&html`<div class="cp-hello"><h1>Sana nasıl yardımcı olabilirim?</h1>
+    ${openDevCount>0&&html`<div class="cp-opendevs" aria-label="Açık geliştirmeler ve PR'lar">
+     <div class="cp-opendevs-head"><span>Açık geliştirmeler · ${openDevCount}</span><button type="button" class="cp-stage-toggle" onClick=${()=>{setDevStageTab("live");setDevStageOpen(true)}}><${Icon} n="layers" s=${14}/><span>Geliştiriciyi gör</span></button></div>
+     <div class="cp-opendevs-list">
+      ${(openDevs.activeJobs||[]).slice(0,2).map(j=>html`<div class="cp-opendev-card" key=${"job:"+j.id}>
+       <div class="oti-opendev-meta"><strong><span class="gm-live-icon" aria-hidden="true"></span>${j.label||"Geliştirme çalışıyor"}</strong><small>Aktif üretim · ${j.kind||"app"}</small></div>
+       <button type="button" onClick=${()=>{setDevStageTab("live");setDevStageOpen(true)}}>İzle</button>
+      </div>`)}
+      ${(openDevs.openPulls||[]).slice(0,2).map(pr=>html`<div class="cp-opendev-card" key=${"pr:"+pr.appId+":"+pr.number}>
+       <div class="oti-opendev-meta"><strong><span class="gm-live-icon is-pr" aria-hidden="true"></span>${pr.appTitle||"Proje"} · PR #${pr.number}</strong><small>${pr.head} → ${pr.base} · ${pr.title||"Açık çekme isteği"}</small></div>
+       <button type="button" onClick=${()=>{setDevStageTab("prs");setDevStageOpen(true);setT(`${pr.appTitle} projesi için #${pr.number} numaralı (${pr.head} → ${pr.base}) PR'ı incele ve birleştirme için önizle.`);taRef.current?.focus()}}>İncele</button>
+      </div>`)}
+      ${(openDevs.activeBranches||[]).slice(0,2).map(b=>html`<div class="cp-opendev-card" key=${"br:"+b.appId+":"+b.branch}>
+       <div class="oti-opendev-meta"><strong><span class="gm-live-icon" aria-hidden="true"></span>${b.appTitle||"Proje"}</strong><small>Dal: ${b.branch}</small></div>
+       <button type="button" onClick=${()=>{setDevStageTab("prs");setDevStageOpen(true);setT(`${b.appTitle} projesindeki ${b.branch} çalışma dalını özetle ve sıradaki adımı hazırla.`);taRef.current?.focus()}}>Devam et</button>
+      </div>`)}
+     </div>
+    </div>`}
+   </div>`}
    ${msgs.map((m,mi)=>m.role==="user"?html`${m.pj&&m.pj!==(msgs.slice(0,mi).findLast(x=>x.role==="user")||{}).pj&&mi>0?html`<div class="cp-div" key=${"d"+mi}><span>${m.pjAd?"Proje: "+m.pjAd:"Yeni konu"}</span></div>`:""}<div class="cp-u" key=${mi} tabindex="-1" data-conversation-turn=${mi}>${m.quote&&html`<blockquote aria-label="Seçilen metin">${m.quote}</blockquote>`}${(m.imgs?.length||m.files?.length)?html`<div class="cp-ua">${(m.imgs||[]).map((u,j)=>html`<img key=${j} src=${u} alt=${"Eklenen görsel "+(j+1)}/>`)}${(m.files||[]).map(f=>html`<span key=${f}><${Icon} n="file" s=${13}/>${f}</span>`)}</div>`:""}${m.voice&&html`<${Icon} n="mic" s=${12}/>`}${m.content}</div>`:m.tool?html`<div class="cp-m gm-tool-response" key=${mi}>${renderTool(m)}</div>`:html`<div class="cp-m" key=${mi}>${!m.research&&html`<${ReplyHeader} model=${m.model} label=${replyFlowLabel(m)} tools=${m.tools}/>`}
    ${(m.research||m.secs!==undefined||m.activities?.length||m.stopped||m.err)&&html`<${CpReasoningInline} entries=${(m.activities||[]).filter(showActivity)} run=${{id:"cp:"+(m.run||m.at||mi),source:"Sohbet",conversationScope:scope,title:clTopic(msgs.slice(0,mi).findLast(x=>x.role==="user")?.content||"")||"Sohbet yanıtı",running:false,stopped:!!m.stopped,failed:!!m.err,elapsed:m.secs,label:m.research?"Kaynak araması tamamlandı":m.stopped?"İstek durduruldu":m.err?"İstek tamamlanamadı":"Yanıt hazır",result:m.err?"":plainResult(m.content),startedAt:m.run||undefined}}/>`}
    ${m.research&&html`<${ResearchSources} result=${m.research} saved=${flowSources} onSave=${saveSource}/>`}${m.partial&&html`<div class="cp-t"><${CopilotReply} text=${m.partial}/></div>`}<div class=${"cp-t"+(m.err?" err":"")+(m.err&&!(m.at>=PAGE_T0)?" stale":"")}>${m.err?html`${!(m.at>=PAGE_T0)&&html`<small class="cp-stale">Önceki oturumdan · artık geçerli olmayabilir</small>`}${/AI_MODELS|model.{0,140}(bulunamadı|not found)/i.test(m.content)?"Asistan şu anda yanıt veremiyor. Biraz sonra tekrar dene.":String(m.content).replace(/[:\s]*\{"error"[\s\S]*$/,"").trim()}
@@ -2348,6 +2374,44 @@ ${cpQueue.length>0&&html`<${QueuedMessagesDock} items=${cpQueue} busy=${busy} pa
      busy=${busy} dockStop=${!voice} disabled=${!t.trim()&&!cpAtt.length&&!quote} onSend=${send} onStop=${stopReply} stopLabel="Yanıtı durdur"/>
    </div>
   </div>
+  ${devStageOpen&&html`<section id="cp-dev-stage" class="cp-dev-stage" aria-label="Canlı geliştirici sahnesi">
+   <header class="cp-dev-stage-head">
+    <div><strong>Geliştirici sahnesi</strong>${studio?.baslik&&html`<p class="oti-flow-title">${studio.baslik}</p>`}</div>
+    <button type="button" class="ib sm" aria-label="Geliştirici sahnesini kapat" onClick=${()=>setDevStageOpen(false)}><${Icon} n="x" s=${16}/></button>
+   </header>
+   <div class="cp-stage-tabs" role="tablist" aria-label="Geliştirici görünümleri">
+    ${[["live","Canlı Akış"],["preview","Önizleme"],["prs","PR & Dallar"]].map(([k,l])=>html`<button key=${k} type="button" role="tab" aria-selected=${devStageTab===k} onClick=${()=>setDevStageTab(k)}>${l}</button>`)}
+   </div>
+   <div class="cp-dev-stage-body">
+    ${devStageTab==="live"&&html`
+     ${busy&&run0&&html`<${CpReasoningInline} entries=${liveActivities.filter(showActivity)} run=${{id:"cp-stage:"+run0.t0,source:"Sohbet",conversationScope:scope,title:run0.ttl||"Sohbet yanıtı",running:true,label:livePhase,startedAt:run0.t0}}/>`}
+     ${(openDevs?.activeJobs||[]).map(j=>html`<div class="oti-flow-git-item" key=${"stj:"+j.id}><div><b>${j.label||"Geliştirme çalışıyor"}</b><small>Durum: ${j.status} · ${j.kind||"app"}</small></div><span class="gm-live-badge"><span class="gm-live-icon" aria-hidden="true"></span>Aktif</span></div>`)}
+     ${!busy&&!(openDevs?.activeJobs?.length)&&html`<p class="oti-flow-title">${studio?.acik?(studio.calisiyor?"Stüdyo üretimi şu anda sürüyor.":"Stüdyo açık; sohbetten gönderdiğin kararlar burada güncellenir."):"Aktif arka plan geliştirme işi yok. Stüdyo’da veya sohbetten yeni geliştirme başlatabilirsin."}</p><button type="button" class="btn s" onClick=${()=>openTools("studio")}>Stüdyo’ya geç</button>`}
+    `}
+    ${devStageTab==="preview"&&(canPreviewStage
+     ?html`<div class="oti-side-preview"><iframe sandbox="allow-scripts" title="Canlı geliştirme önizlemesi" srcdoc=${window.__gmStudio.getPreviewHtml()}></iframe><button type="button" class="btn s" onClick=${()=>workspaceAction?.("preview")}>Stüdyo önizlemesini aç</button></div>`
+     :html`<div class="oti-flow-git-item"><div><b>Önizleme hazır değil</b><small>Bir proje üretildikten veya Stüdyo açıldıktan sonra çıktı burada canlı görünür.</small></div><button type="button" class="btn s" onClick=${()=>openTools("studio")}>Stüdyo’yu aç</button></div>`)}
+    ${devStageTab==="prs"&&html`<div class="oti-flow-git">
+     <div style=${{display:"flex",justifyContent:"space-between",alignItems:"center",gap:"8px"}}>
+      <small>Açık dallar ve çekme istekleri</small>
+      ${onRefreshOpenDevs&&html`<button type="button" class="btn g s" onClick=${()=>void onRefreshOpenDevs()}>Yenile</button>`}
+     </div>
+     ${(openDevs?.openPulls||[]).map(pr=>html`<div class="oti-flow-git-item" key=${"spr:"+pr.appId+":"+pr.number}>
+      <div><b>${pr.appTitle} · PR #${pr.number}</b><small>${pr.head} → ${pr.base} · ${pr.title||"Açık PR"}</small></div>
+      <button type="button" class="btn s" onClick=${()=>{setT(`${pr.appTitle} projesi için #${pr.number} numaralı PR'ı incele ve temizse birleştirme onayı hazırla.`);taRef.current?.focus()}}>Hazırla</button>
+     </div>`)}
+     ${(openDevs?.activeBranches||[]).map(b=>html`<div class="oti-flow-git-item" key=${"sbr:"+b.appId+":"+b.branch}>
+      <div><b>${b.appTitle}</b><small>Dal: ${b.branch}</small></div>
+      <button type="button" class="btn g s" onClick=${()=>{setT(`${b.appTitle} projesindeki ${b.branch} dalını commit / PR için değerlendir.`);taRef.current?.focus()}}>Seç</button>
+     </div>`)}
+     ${(openDevs?.agentSessions||[]).map(s=>html`<div class="oti-flow-git-item" key=${"sas:"+s.id}>
+      <div><b>${s.projectTitle||"Kod Ajanı"}</b><small>${s.branch||s.title}${s.prNumber?" · PR #"+s.prNumber:""}</small></div>
+      <button type="button" class="btn g s" onClick=${()=>openTools("kod-ajani")}>Kod Ajanı</button>
+     </div>`)}
+     ${!(openDevs?.openPulls?.length)&&!(openDevs?.activeBranches?.length)&&!(openDevs?.agentSessions?.length)&&html`<p>Açık çalışma dalı veya bekleyen PR bulunmuyor.</p>`}
+    </div>`}
+   </div>
+  </section>`}
  </aside>`;
 }
 
@@ -3012,7 +3076,7 @@ function orbSpread(oy){const near=Math.min(oy,innerHeight-oy);return near<190?1.
 const angDiff=(a,b)=>{let d=Math.abs(a-b)%(2*Math.PI);return d>Math.PI?2*Math.PI-d:d};
 
 function MagicOrb({items,ctxLabel,run,ctx,toast,openCopilot,hidden}){
- const [pos,setPos]=useState(()=>{const p=LS.get("orbPos",null);return p&&(Number.isFinite(p.x)||p.side==="l"||p.side==="r")?p:{side:"r",y:.58}});
+ const [pos,setPos]=useState(()=>{const p=LS.get("orbPos",null);return p&&(Number.isFinite(p.x)||p.side==="l"||p.side==="r")?p:{side:"r",y:.84}});
  const [phase,setPhase]=useState("idle");// idle | open | swipe | fly | done
  const [levels,setLevels]=useState([]);const [sel,setSel]=useState(-1);const [ask,setAsk]=useState(false);
  const [rest,setRest]=useState(false);const [busy,setBusy]=useState(false);const [ctxState,setCtxState]=useState(null);const [,reflow]=useState(0);

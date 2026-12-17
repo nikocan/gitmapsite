@@ -6,6 +6,7 @@ import {
   DOT_GROUNDING_RULES,
   buildDotSystemContext,
   buildDotSovereignPrompt,
+  listOpenDevelopments,
   parseSovereignReply,
   runDotChatWithFailover,
   verifyLiveUrl,
@@ -224,6 +225,23 @@ function realtimeDot({ project, studio = false, orchestrate = false, policy = "a
           branch: string("PR açılacak çalışma dalı adı"),
           title: string("Kısa PR başlığı"),
           body: string("PR açıklaması"),
+          appId: string("İsteğe bağlı proje kimliği")
+        }, []),
+        optTool("commit_hazirla", "Mevcut çalışma dalındaki değişiklikleri commit etmek için tek tık kullanıcı onay kartı hazırlar.", {
+          message: string("Kısa commit açıklaması"),
+          branch: string("Hedef dal adı"),
+          appId: string("İsteğe bağlı proje kimliği")
+        }, ["message"]),
+        optTool("pr_birlestir", "Açık PR'ı birleştirme önizlemesinden geçirip tek tık kullanıcı onayı ister. Asla onaysız birleştirmez.", {
+          number: string("Birleştirilecek PR numarası"),
+          branch: string("PR başlangıç dalı adı"),
+          into: string("Hedef dal adı (varsayılan main)"),
+          appId: string("İsteğe bağlı proje kimliği")
+        }, []),
+        optTool("push_ve_yayinla", "GitHub'a push veya canlıya yayın için tek tık kullanıcı onay kartı açar.", {
+          target: string("github, live veya both"),
+          branch: string("Hedef dal adı"),
+          domain: string("Varsa yayın alan adı"),
           appId: string("İsteğe bağlı proje kimliği")
         }, []),
         optTool("baglantilari_goster", "Sohbette bağlantı kartını açar. Parola veya anahtar isteme.", {
@@ -699,6 +717,7 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
         voiceQuota: voiceQuota.usage(user.id, { unlimited: !!isAdmin?.(user) }),
         tts: typeof ttsAvailable === "function" ? !!ttsAvailable(user, provider) : hasOpenaiVoice,
         myApps: listMyApps(user.id),
+        openDevelopments: listOpenDevelopments(db, user, { adminMode: !!isAdmin?.(user) }),
         recommendedSkills: searchDotSkills(queryText, 4),
         reminders: q(`SELECT r.id,r.project_id AS project,r.title,r.due,r.state,p.title AS projectTitle
           FROM dot_reminders r LEFT JOIN agent_projects p ON p.id=r.project_id WHERE r.user_id=? AND r.state!='cancelled'
