@@ -3,6 +3,7 @@ import {
   MOBILE_AI_MODELS,
   MOBILE_COLOR_PALETTES,
   MOBILE_RADAR_TOPICS,
+  MOBILE_VOICE_STYLES,
   buildSectorRadarDigest,
   clipPlainText,
   fetchSectorRadarDigest,
@@ -10,6 +11,7 @@ import {
   resolveMobileAiModel,
   resolveMobileColorPalette,
   resolveMobileRadarTopics,
+  resolveMobileVoiceStyle,
   sanitizeVisualUrl,
 } from "./a2ui-catalog.mjs";
 import { mintGeminiLiveToken } from "./gemini-live.mjs";
@@ -252,6 +254,8 @@ export function renderPersonalAgentMobileAppHtml({
     })),
     radarTopics: resolveMobileRadarTopics(ui.radarTopics, agent),
     radarTopicsCatalog: MOBILE_RADAR_TOPICS.map((t) => ({ id: t.id, label: t.label })),
+    voiceStyle: resolveMobileVoiceStyle(ui.voiceStyle || agent?.voiceStyle || agent?.voice_style).id,
+    voiceStyles: MOBILE_VOICE_STYLES.map((v) => ({ id: v.id, label: v.label, voiceName: v.voiceName, desc: v.desc })),
     quickPrompts: (ui.quickActions || []).slice(0, 4).map((qa) => ({
       label: clipPlainText(qa.label, 28),
       command: clipPlainText(qa.command, 160),
@@ -1042,6 +1046,96 @@ ${icon192Url ? `<link rel="icon" type="image/png" href="${escHtml(icon192Url)}">
   }
   .radar-link:hover{text-decoration:underline}
 
+  /* Tam Ekran Canlı Sesli Asistan Sahnesi */
+  .voice-stage{
+    position:fixed;inset:0;z-index:60;display:none;flex-direction:column;
+    height:var(--app-h);background:var(--bg);color:var(--ink);
+    isolation:isolate;overflow:hidden;
+    padding:max(14px,var(--safe-t)) 16px max(18px,var(--safe-b));
+  }
+  .voice-stage::before{
+    content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
+    background:
+      radial-gradient(100% 60% at 50% 24%,var(--glow-a) 0%,transparent 62%),
+      radial-gradient(85% 55% at 15% 78%,var(--glow-b) 0%,transparent 58%),
+      radial-gradient(85% 55% at 88% 72%,var(--glow-c) 0%,transparent 58%);
+  }
+  .voice-stage > *{position:relative;z-index:1;width:100%;max-width:520px;margin-left:auto;margin-right:auto}
+  .voice-stage.on{display:flex;animation:gemEnter .26s var(--gem-ease) both}
+  .vs-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex:none}
+  .vs-id{display:flex;align-items:center;gap:10px;min-width:0}
+  .vs-id-txt{min-width:0}
+  .vs-id-txt b{display:block;font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .vs-id-txt small{display:block;font-size:11.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .vs-orb-zone{
+    flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    padding:16px 0 10px;gap:12px;
+  }
+  .vs-orb-wrap{position:relative;width:136px;height:136px;display:grid;place-items:center}
+  .vs-ring{
+    position:absolute;inset:0;border-radius:50%;
+    border:1.5px solid color-mix(in oklab,var(--blue) 42%,transparent);
+    opacity:0.65;animation:vsRipple 2.8s var(--gem-ease) infinite;
+  }
+  .vs-ring.r2{inset:10px;border-color:color-mix(in oklab,var(--accent3) 40%,transparent);animation-delay:1.1s}
+  .vs-orb{
+    position:relative;width:96px;height:96px;border-radius:50%;border:0;
+    background:linear-gradient(135deg,var(--blue2) 0%,var(--blue) 52%,var(--accent3) 100%);
+    color:var(--pri-grad-ink);display:grid;place-items:center;cursor:pointer;
+    box-shadow:0 0 0 10px var(--blue-tint),0 18px 42px -8px var(--glow-a);
+    transition:transform .2s var(--gem-ease),filter .2s;
+  }
+  .vs-orb:active{transform:scale(0.95)}
+  .voice-stage.is-muted .vs-orb{filter:saturate(0.35) brightness(0.82)}
+  .voice-stage.is-muted .vs-ring{animation:none;opacity:0.25}
+  .vs-waves{display:flex;align-items:center;gap:5px;height:30px}
+  .vs-waves span{width:4.5px;border-radius:99px;background:var(--pri-grad-ink);animation:waveDance 1s ease-in-out infinite}
+  .vs-waves span:nth-child(1){height:14px}
+  .vs-waves span:nth-child(2){height:26px;animation-delay:.12s}
+  .vs-waves span:nth-child(3){height:30px;animation-delay:.24s}
+  .vs-waves span:nth-child(4){height:22px;animation-delay:.36s}
+  .vs-waves span:nth-child(5){height:13px;animation-delay:.48s}
+  .voice-stage.is-muted .vs-waves span{animation:none;height:8px}
+  .vs-state{font-size:13.5px;font-weight:650;color:var(--ink);text-align:center;max-width:92%;text-wrap:balance}
+  .vs-voices{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;flex:none;margin-bottom:8px}
+  .vs-vpill{
+    display:inline-flex;align-items:center;gap:5px;min-height:36px;padding:6px 11px;
+    border-radius:999px;border:1px solid var(--line);background:var(--surf2);color:var(--mut);
+    font:650 11.5px/1.2 inherit;cursor:pointer;transition:background .18s,color .18s,border-color .18s;
+  }
+  .vs-vpill.on{border-color:var(--blue);background:var(--pri-grad);color:var(--pri-grad-ink)}
+  .vs-transcript{
+    flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;
+    display:flex;flex-direction:column;gap:8px;padding:8px 2px;
+  }
+  .vs-msg{
+    max-width:88%;padding:10px 13px;border-radius:16px;font-size:13.5px;line-height:1.45;
+    border:1px solid var(--line);background:var(--surf-solid);color:var(--ink);
+  }
+  .vs-msg.is-user{
+    align-self:flex-end;background:color-mix(in oklab,var(--surf-solid) 76%,var(--blue) 24%);
+    border-color:color-mix(in oklab,var(--blue) 40%,transparent);
+  }
+  .vs-msg small{display:block;font-size:10.5px;color:var(--mut);margin-bottom:3px;font-weight:650}
+  .vs-prompts{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;padding:6px 0;flex:none}
+  .vs-prompts::-webkit-scrollbar{display:none}
+  .vs-pbtn{
+    flex:none;min-height:38px;padding:7px 12px;border-radius:999px;
+    border:1px solid var(--line-strong);background:var(--surf2);color:var(--ink);
+    font:600 12px/1.2 inherit;cursor:pointer;white-space:nowrap;
+  }
+  .vs-controls{
+    flex:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;
+    padding-top:8px;
+  }
+  .vs-ctrl{
+    min-height:48px;border-radius:999px;border:1px solid var(--line-strong);
+    background:var(--surf-solid);color:var(--ink);font:650 13px/1 inherit;
+    display:inline-flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;
+  }
+  .vs-ctrl.is-pri{background:var(--pri-grad);color:var(--pri-grad-ink);border-color:transparent}
+  .vs-ctrl.is-stop{background:#ef4444;color:#ffffff;border-color:transparent}
+
   @media (max-width:360px){
     .topbar{padding-left:11px;padding-right:11px}
     .pane{padding-left:11px;padding-right:11px}
@@ -1051,16 +1145,20 @@ ${icon192Url ? `<link rel="icon" type="image/png" href="${escHtml(icon192Url)}">
     .pulse-stat{padding:7px 8px}
     .model-grid{gap:6px}
     .model-btn{padding:9px 10px}
+    .vs-orb-wrap{width:116px;height:116px}
+    .vs-orb{width:84px;height:84px}
+    .vs-ctrl{font-size:12px;padding:0 8px}
   }
 
   @keyframes gemEnter{from{opacity:0;transform:translateY(10px) scale(0.99)}to{opacity:1;transform:none}}
   @keyframes sheetUp{from{transform:translateY(32px);opacity:0}to{transform:none;opacity:1}}
   @keyframes waveDance{0%,100%{transform:scaleY(0.55)}50%{transform:scaleY(1.18)}}
+  @keyframes vsRipple{0%{transform:scale(0.86);opacity:0.75}70%{transform:scale(1.12);opacity:0.12}100%{transform:scale(1.18);opacity:0}}
   @keyframes orbPulse{0%,100%{box-shadow:0 0 0 0 var(--blue-tint),0 12px 26px -8px var(--glow-a)}50%{box-shadow:0 0 0 10px transparent,0 14px 30px -6px var(--glow-b)}}
   @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
   @media (forced-colors:active){
-    .card,.hero,.pill-composer,.live-bar,.seg,.chip,.ico-btn,.btn-pill,.perm-row,.model-btn,.lock-pill,.radar-pill,.radar-item{border:1px solid CanvasText!important;background:Canvas!important;color:CanvasText!important}
-    .seg button.on,.btn-pill.pri,.c-btn.live,.flt.on,.model-btn.on,.radar-pill.on{background:Highlight!important;color:HighlightText!important}
+    .card,.hero,.pill-composer,.live-bar,.seg,.chip,.ico-btn,.btn-pill,.perm-row,.model-btn,.lock-pill,.radar-pill,.radar-item,.vs-vpill,.vs-msg,.vs-ctrl,.vs-pbtn{border:1px solid CanvasText!important;background:Canvas!important;color:CanvasText!important}
+    .seg button.on,.btn-pill.pri,.c-btn.live,.flt.on,.model-btn.on,.radar-pill.on,.vs-vpill.on,.vs-ctrl.is-pri{background:Highlight!important;color:HighlightText!important}
   }
 </style>
 </head>
@@ -1157,8 +1255,9 @@ ${icon192Url ? `<link rel="icon" type="image/png" href="${escHtml(icon192Url)}">
     <div class="live-bar" id="liveBar" role="status">
       <div class="wave" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
       <div class="live-txt" id="liveStatusText">Gemini Live dinliyor… Konuşabilir veya yazabilirsin.</div>
-      <button type="button" class="btn-pill" id="liveMuteBtn" style="min-height:36px;padding:6px 12px">Sustur</button>
-      <button type="button" class="btn-pill pri" id="liveStopBtn" style="min-height:36px;padding:6px 12px">Bitir</button>
+      <button type="button" class="btn-pill" id="liveExpandBtn" style="min-height:36px;padding:6px 11px" aria-label="Tam ekran sesli sahneyi aç">Sahne</button>
+      <button type="button" class="btn-pill" id="liveMuteBtn" style="min-height:36px;padding:6px 11px">Sustur</button>
+      <button type="button" class="btn-pill pri" id="liveStopBtn" style="min-height:36px;padding:6px 11px">Bitir</button>
     </div>
     <form class="pill-composer" id="composerForm">
       <button type="button" class="c-btn" id="plusBtn" aria-label="Hızlı işlemler">
@@ -1184,6 +1283,37 @@ ${icon192Url ? `<link rel="icon" type="image/png" href="${escHtml(icon192Url)}">
     <div class="card-foot" id="sheetActions"></div>
   </div>
 </div>
+
+<section class="voice-stage" id="voiceStage" role="dialog" aria-modal="true" aria-label="Canlı Sesli Asistan Sahnesi">
+  <div class="vs-head">
+    <div class="vs-id">
+      <span class="spark" aria-hidden="true">${logoHtml}</span>
+      <div class="vs-id-txt">
+        <b id="vsAgentName">${safeName}</b>
+        <small id="vsMeta">Canlı Sesli Sahne · ${escHtml(activeAiModel.shortName)}</small>
+      </div>
+    </div>
+    <button type="button" class="btn-pill" id="vsMinBtn" style="min-height:38px;padding:6px 13px" aria-label="Sesli sahneyi küçült">Küçült</button>
+  </div>
+  <div class="vs-orb-zone">
+    <div class="vs-orb-wrap">
+      <span class="vs-ring" aria-hidden="true"></span>
+      <span class="vs-ring r2" aria-hidden="true"></span>
+      <button type="button" class="vs-orb" id="vsOrbBtn" aria-label="Sesli dinlemeyi yenile">
+        <span class="vs-waves" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></span>
+      </button>
+    </div>
+    <div class="vs-state" id="vsStatusText">Gemini 4 Live dinliyor… Konuş veya hızlı komut seç.</div>
+  </div>
+  <div class="vs-voices" id="vsVoices" role="group" aria-label="Ses karakteri seçimi"></div>
+  <div class="vs-transcript" id="vsTranscript" aria-live="polite"></div>
+  <div class="vs-prompts" id="vsPrompts" aria-label="Hızlı sesli istekler"></div>
+  <div class="vs-controls">
+    <button type="button" class="vs-ctrl" id="vsMuteBtn" aria-pressed="false">Sustur</button>
+    <button type="button" class="vs-ctrl is-pri" id="vsListenBtn">Dinle</button>
+    <button type="button" class="vs-ctrl is-stop" id="vsStopBtn">Bitir</button>
+  </div>
+</section>
 
 <div class="toast" id="toastEl" role="status"></div>
 
@@ -1228,6 +1358,13 @@ ${icon192Url ? `<link rel="icon" type="image/png" href="${escHtml(icon192Url)}">
     { id:"saglik-eczane", label:"Sağlık & Eczane" }
   ];
 
+  var VOICE_STYLES = Array.isArray(B.voiceStyles) && B.voiceStyles.length ? B.voiceStyles : [
+    { id:"samimi", label:"Samimi", voiceName:"Zephyr", desc:"Sıcak ve akıcı sohbet" },
+    { id:"kurumsal", label:"Yönetici", voiceName:"Aoede", desc:"Net iş brifingi" },
+    { id:"enerjik", label:"Enerjik", voiceName:"Puck", desc:"Dinamik saha tonu" },
+    { id:"sakin", label:"Sakin", voiceName:"Kore", desc:"Yumuşak rehber tonu" }
+  ];
+
   var savedPal = "";
   try { savedPal = localStorage.getItem("gm_mob_pal_" + B.agentId) || ""; } catch {}
 
@@ -1237,6 +1374,8 @@ ${icon192Url ? `<link rel="icon" type="image/png" href="${escHtml(icon192Url)}">
     data: B.home || { agent:{}, cards:[], mail:{ unreadCount:0, items:[] }, approvals:[], capabilities:[], feed:[] },
     liveActive: false,
     liveMuted: false,
+    voiceStageOpen: false,
+    voiceLog: [],
     liveWs: null,
     speechRec: null,
     passportBusy: false,
@@ -1622,7 +1761,10 @@ ${icon192Url ? `<link rel="icon" type="image/png" href="${escHtml(icon192Url)}">
     var inp = document.getElementById("promptInput");
     inp.value = "";
     document.getElementById("sendBtn").style.display = "none";
-    document.getElementById("liveStatusText").textContent = "Yanıt hazırlanıyor…";
+    state.voiceLog.push({ role: "user", text: msg });
+    if (state.voiceLog.length > 16) state.voiceLog = state.voiceLog.slice(-16);
+    setLiveStatus("Yanıt hazırlanıyor…");
+    renderVoiceStage();
     apiReq("POST", "/api/dot-factory/mobile/" + encodeURIComponent(B.agentId) + "/speak", {
       message: msg,
       channel: channel === "voice" ? "voice" : "text"
@@ -1635,9 +1777,12 @@ ${icon192Url ? `<link rel="icon" type="image/png" href="${escHtml(icon192Url)}">
         state.data.cards = [res.card].concat(state.data.cards || []).slice(0, 8);
       }
       renderAll();
-      switchView(0);
+      if (!state.voiceStageOpen) switchView(0);
       if (res.reply) {
-        document.getElementById("liveStatusText").textContent = res.reply;
+        state.voiceLog.push({ role: "agent", text: res.reply });
+        if (state.voiceLog.length > 16) state.voiceLog = state.voiceLog.slice(-16);
+        setLiveStatus(res.reply);
+        renderVoiceStage();
         if (channel === "voice" || state.liveActive) speakTextAloud(res.reply);
       }
     }).catch(function(err){ showToast(err.message); });
@@ -1999,6 +2144,7 @@ ${icon192Url ? `<link rel="icon" type="image/png" href="${escHtml(icon192Url)}">
       ],
       items: (d.feed || []).slice(0, 6)
     }));
+    if (typeof renderVoiceStage === "function") renderVoiceStage();
   }
 
   document.querySelectorAll(".flt").forEach(function(b){
@@ -2029,8 +2175,109 @@ ${icon192Url ? `<link rel="icon" type="image/png" href="${escHtml(icon192Url)}">
     ]);
   });
 
+  function setLiveStatus(txt){
+    var msg = String(txt || "");
+    var lb = document.getElementById("liveStatusText");
+    if (lb) lb.textContent = msg;
+    var vs = document.getElementById("vsStatusText");
+    if (vs) vs.textContent = msg;
+  }
+
+  function currentVoiceStyleId(){
+    var d = state.data || {};
+    return (d.agent && d.agent.voiceStyle) || B.voiceStyle || "samimi";
+  }
+
+  function renderVoiceStage(){
+    var stEl = document.getElementById("voiceStage");
+    if (!stEl) return;
+    stEl.classList.toggle("on", !!state.voiceStageOpen);
+    stEl.classList.toggle("is-muted", !!state.liveMuted);
+    var d = state.data || {};
+    var activeVoiceId = currentVoiceStyleId();
+    var activeVoice = VOICE_STYLES.find(function(v){ return v.id === activeVoiceId; }) || VOICE_STYLES[0];
+    var tp = d.trustPassport || {};
+    var activeModelName = (tp.aiModel && tp.aiModel.shortName) || "Otomatik";
+    var vm = document.getElementById("vsMeta");
+    if (vm) vm.textContent = "Canlı Sesli Sahne · " + activeVoice.label + " (" + activeVoice.voiceName + ") · " + activeModelName;
+
+    var vv = document.getElementById("vsVoices");
+    if (vv) {
+      vv.innerHTML = "";
+      VOICE_STYLES.forEach(function(v){
+        var isOn = v.id === activeVoiceId;
+        var b = el("button", "vs-vpill" + (isOn ? " on" : ""), v.label + " · " + v.voiceName);
+        b.type = "button";
+        b.setAttribute("aria-pressed", isOn ? "true" : "false");
+        b.setAttribute("data-voice-style", v.id);
+        b.addEventListener("click", function(){
+          if (v.id === activeVoiceId) return;
+          updatePassport({ voiceStyle: v.id });
+        });
+        vv.appendChild(b);
+      });
+    }
+
+    var tr = document.getElementById("vsTranscript");
+    if (tr) {
+      tr.innerHTML = "";
+      var logs = state.voiceLog.length ? state.voiceLog : [
+        { role: "agent", text: B.greeting || ((B.agentName || "Asistan") + " dinliyor. Nasıl yardımcı olayım?") }
+      ];
+      logs.slice(-8).forEach(function(item){
+        var row = el("div", "vs-msg" + (item.role === "user" ? " is-user" : ""));
+        row.appendChild(el("small", "", item.role === "user" ? "Sen" : (B.agentName || "Asistan")));
+        row.appendChild(el("div", "", item.text));
+        tr.appendChild(row);
+      });
+      tr.scrollTop = tr.scrollHeight;
+    }
+
+    var vp = document.getElementById("vsPrompts");
+    if (vp) {
+      vp.innerHTML = "";
+      var quickList = (B.quickPrompts && B.quickPrompts.length ? B.quickPrompts.slice(0, 3) : [
+        { label: "Günü Özetle", command: "Bugünkü durumu ve öncelikleri özetle" },
+        { label: "Acil Mailler", command: "Bugünkü mailleri özetle" },
+        { label: "Sektör Radarı", command: "Sektördeki güncel yeniliklere göre bugün ne yapmalıyım?" }
+      ]);
+      quickList.forEach(function(qItem){
+        var qb = el("button", "vs-pbtn", qItem.label);
+        qb.type = "button";
+        qb.addEventListener("click", function(){ sendPrompt(qItem.command, "voice"); });
+        vp.appendChild(qb);
+      });
+    }
+
+    var vmBtn = document.getElementById("vsMuteBtn");
+    if (vmBtn) {
+      vmBtn.textContent = state.liveMuted ? "Sesi Aç" : "Sustur";
+      vmBtn.setAttribute("aria-pressed", state.liveMuted ? "true" : "false");
+    }
+  }
+
+  function openVoiceStage(){
+    state.voiceStageOpen = true;
+    renderVoiceStage();
+    if (!state.liveActive) startLiveVoice(true);
+  }
+
+  function minimizeVoiceStage(){
+    state.voiceStageOpen = false;
+    renderVoiceStage();
+  }
+
+  function toggleMute(){
+    state.liveMuted = !state.liveMuted;
+    var lm = document.getElementById("liveMuteBtn");
+    if (lm) lm.textContent = state.liveMuted ? "Sesi Aç" : "Sustur";
+    if (state.liveMuted && "speechSynthesis" in window) { try { window.speechSynthesis.cancel(); } catch {} }
+    renderVoiceStage();
+  }
+
   function stopLiveVoice(){
     state.liveActive = false;
+    state.voiceStageOpen = false;
     document.getElementById("appRoot").classList.remove("is-live");
     document.getElementById("liveBar").classList.remove("on");
     var vb = document.getElementById("liveVoiceBtn");
@@ -2042,14 +2289,17 @@ ${icon192Url ? `<link rel="icon" type="image/png" href="${escHtml(icon192Url)}">
     state.speechRec = null;
     try { state.liveWs?.close?.(); } catch {}
     state.liveWs = null;
+    if ("speechSynthesis" in window) { try { window.speechSynthesis.cancel(); } catch {} }
+    renderVoiceStage();
   }
 
   function startSpeechRecLoop(){
     var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR) {
-      document.getElementById("liveStatusText").textContent = "Gemini Live hazır · Yazarak konuşmaya devam edebilirsin.";
+      setLiveStatus("Gemini Live hazır · Konuşmak için hızlı komut seç veya yaz.");
       return;
     }
+    try { state.speechRec?.abort?.(); } catch {}
     var rec = new SR();
     rec.lang = "tr-TR";
     rec.interimResults = true;
@@ -2061,17 +2311,26 @@ ${icon192Url ? `<link rel="icon" type="image/png" href="${escHtml(icon192Url)}">
         if (r.isFinal) fin += r[0].transcript + " ";
         else interim += r[0].transcript;
       }
-      if (interim.trim()) document.getElementById("liveStatusText").textContent = "Duyuyorum: " + interim.trim();
+      if (interim.trim()) setLiveStatus("Duyuyorum: " + interim.trim());
       if (fin.trim()) sendPrompt(fin.trim(), "voice");
     };
-    rec.onerror = function(){ document.getElementById("liveStatusText").textContent = "Sesli bağlantı hazır · İstediğini yaz veya konuş."; };
+    rec.onerror = function(){ setLiveStatus("Sesli bağlantı hazır · İstediğini yaz veya konuş."); };
     state.speechRec = rec;
     try { rec.start(); } catch {}
   }
 
-  function startLiveVoice(){
-    if (state.liveActive) { stopLiveVoice(); return; }
+  function startLiveVoice(openFullStage){
+    if (state.liveActive) {
+      if (openFullStage && !state.voiceStageOpen) {
+        state.voiceStageOpen = true;
+        renderVoiceStage();
+        return;
+      }
+      stopLiveVoice();
+      return;
+    }
     state.liveActive = true;
+    if (openFullStage) state.voiceStageOpen = true;
     document.getElementById("appRoot").classList.add("is-live");
     document.getElementById("liveBar").classList.add("on");
     var vb = document.getElementById("liveVoiceBtn");
@@ -2079,33 +2338,38 @@ ${icon192Url ? `<link rel="icon" type="image/png" href="${escHtml(icon192Url)}">
     vb.setAttribute("aria-pressed", "true");
     var orb = document.getElementById("heroVoiceBtn");
     if (orb) orb.classList.add("speaking");
-    document.getElementById("liveStatusText").textContent = "Gemini 4 Live bağlanıyor…";
+    setLiveStatus("Gemini 4 Live bağlanıyor…");
+    renderVoiceStage();
 
-    apiReq("POST", "/api/dot-factory/mobile/" + encodeURIComponent(B.agentId) + "/live-token", {})
+    apiReq("POST", "/api/dot-factory/mobile/" + encodeURIComponent(B.agentId) + "/live-token", { voiceStyle: currentVoiceStyleId() })
       .then(function(tok){
         if (!state.liveActive) return;
-        document.getElementById("liveStatusText").textContent = "Gemini 4 Live aktif · Konuş veya yaz";
+        setLiveStatus("Gemini 4 Live aktif · Konuş veya yaz");
         startSpeechRecLoop();
         if (tok && tok.token && tok.wsUrl) {
           showToast("Gemini Live ses bağlantısı hazır");
         }
       }).catch(function(){
         if (!state.liveActive) return;
-        document.getElementById("liveStatusText").textContent = "Sesli mod hazır · Konuş veya yaz";
+        setLiveStatus("Sesli mod hazır · Konuş veya yaz");
         startSpeechRecLoop();
       });
   }
 
-  document.getElementById("liveVoiceBtn").addEventListener("click", startLiveVoice);
-  document.getElementById("heroVoiceBtn").addEventListener("click", startLiveVoice);
+  document.getElementById("liveVoiceBtn").addEventListener("click", function(){ startLiveVoice(false); });
+  document.getElementById("heroVoiceBtn").addEventListener("click", function(){ startLiveVoice(true); });
+  document.getElementById("liveExpandBtn").addEventListener("click", openVoiceStage);
   document.getElementById("liveStopBtn").addEventListener("click", stopLiveVoice);
-  document.getElementById("liveMuteBtn").addEventListener("click", function(){
-    state.liveMuted = !state.liveMuted;
-    this.textContent = state.liveMuted ? "Sesi Aç" : "Sustur";
-    if (state.liveMuted && "speechSynthesis" in window) { try { window.speechSynthesis.cancel(); } catch {} }
-  });
+  document.getElementById("liveMuteBtn").addEventListener("click", toggleMute);
+  document.getElementById("vsMinBtn").addEventListener("click", minimizeVoiceStage);
+  document.getElementById("vsMuteBtn").addEventListener("click", toggleMute);
+  document.getElementById("vsStopBtn").addEventListener("click", stopLiveVoice);
+  document.getElementById("vsListenBtn").addEventListener("click", function(){ setLiveStatus("Seni dinliyorum…"); startSpeechRecLoop(); });
+  document.getElementById("vsOrbBtn").addEventListener("click", function(){ setLiveStatus("Seni dinliyorum…"); startSpeechRecLoop(); });
+  document.addEventListener("keydown", function(e){ if (e.key === "Escape" && state.voiceStageOpen) minimizeVoiceStage(); });
 
   renderAll();
+  renderVoiceStage();
   if (!B.home) refreshHome();
 })();
 </script>
@@ -2444,6 +2708,8 @@ export function registerPersonalAgentMobileApp({
       },
     };
 
+    const activeVoice = resolveMobileVoiceStyle(mobileUi.voiceStyle || a.voice_style);
+
     return {
       agent: {
         id: a.id,
@@ -2453,6 +2719,8 @@ export function registerPersonalAgentMobileApp({
         surfaceTheme: mobileUi.surfaceTheme,
         colorPalette: mobileUi.colorPalette,
         aiModel: activeModel.id,
+        voiceStyle: activeVoice.id,
+        voiceName: activeVoice.voiceName,
         radarTopics: activeRadarTopics,
       },
       mail: { unreadCount, items: mailItems },
@@ -2741,16 +3009,19 @@ export function registerPersonalAgentMobileApp({
       "Yalnızca Türkçe, kısa, net ve doğal konuş. Tasarım veya yönetim aracı anlatma; kullanıcının e-postalarını, notlarını ve günlük işlerini sade kartlarla özetle.",
     ].filter(Boolean).join("\n");
 
+    const uiCfg = jparse(a.mobile_ui_json, {}) || {};
+    const voiceObj = resolveMobileVoiceStyle(body?.voiceStyle || uiCfg.voiceStyle || a.voice_style);
+
     const tok = await mintGeminiLiveToken({
       apiKeys: keys,
       baseUrl: typeof geminiBaseUrl === "function" ? geminiBaseUrl() : "https://generativelanguage.googleapis.com",
       model: typeof geminiLiveModel === "function" ? geminiLiveModel() : "",
       systemInstruction: sysText,
-      voiceName: a.voice_style === "samimi" ? "Zephyr" : "Aoede",
+      voiceName: voiceObj.voiceName,
       resumptionHandle: String(body?.resumptionHandle || ""),
       fetchImpl,
     });
-    return tok;
+    return { ...tok, voiceStyle: voiceObj.id, voiceName: voiceObj.voiceName };
   });
 
   route("POST", "/api/dot-factory/mobile/:id/mail/:msgId/action", async ({ req, user, params, url, body }) => {
@@ -2852,6 +3123,15 @@ export function registerPersonalAgentMobileApp({
         changes.push(`model=${resolved.name}`);
       }
     }
+    let nextVoiceStyle = curUi.voiceStyle || resolveMobileVoiceStyle(a.voice_style).id;
+    if (typeof body?.voiceStyle === "string" && body.voiceStyle.trim()) {
+      const resolvedVoice = resolveMobileVoiceStyle(body.voiceStyle);
+      if (resolvedVoice.id !== nextVoiceStyle) {
+        nextVoiceStyle = resolvedVoice.id;
+        nextUi.voiceStyle = resolvedVoice.id;
+        changes.push(`ses=${resolvedVoice.label}`);
+      }
+    }
     if (Array.isArray(body?.radarTopics)) {
       const resolvedTopics = resolveMobileRadarTopics(body.radarTopics, a);
       if (resolvedTopics.join(",") !== (curUi.radarTopics || []).join(",")) {
@@ -2861,8 +3141,8 @@ export function registerPersonalAgentMobileApp({
     }
 
     const stamp = new Date().toISOString().replace("T", " ").slice(0, 19);
-    q("UPDATE dot_agents SET permissions_json=?, mobile_ui_json=?, version=COALESCE(version,1)+1, updated=? WHERE id=?")
-      .run(JSON.stringify(nextPerms), JSON.stringify(nextUi), stamp, a.id);
+    q("UPDATE dot_agents SET permissions_json=?, mobile_ui_json=?, voice_style=?, version=COALESCE(version,1)+1, updated=? WHERE id=?")
+      .run(JSON.stringify(nextPerms), JSON.stringify(nextUi), nextVoiceStyle, stamp, a.id);
 
     if (changes.length) {
       try {

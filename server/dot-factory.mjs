@@ -14,6 +14,7 @@ import {
   MOBILE_AI_MODELS,
   MOBILE_COLOR_PALETTES,
   MOBILE_RADAR_TOPICS,
+  MOBILE_VOICE_STYLES,
   MOBILE_UI_TEMPLATES,
   normalizeA2UISurface,
   buildDiscoveryPlan,
@@ -497,6 +498,7 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
     mobileColorPalettes: MOBILE_COLOR_PALETTES,
     mobileAiModels: MOBILE_AI_MODELS,
     mobileRadarTopics: MOBILE_RADAR_TOPICS,
+    mobileVoiceStyles: MOBILE_VOICE_STYLES,
     a2uiTypes: A2UI_CARD_TYPES,
     sandboxDefaults: DEFAULT_SANDBOX,
     securityPrinciples: [
@@ -535,7 +537,7 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
     const totalRecords = q("SELECT COUNT(*) n FROM dot_records WHERE owner_id=? AND archived=0").get(user.id).n;
     const totalVolumeKurus = q("SELECT COALESCE(SUM(amount_kurus),0) n FROM dot_records WHERE owner_id=? AND archived=0").get(user.id).n;
     return {
-      agents, approvals, audits, blueprints: DOT_BLUEPRINTS, atmospheres: AGENT_ATMOSPHERES, packs: READY_AGENT_PACKS, mobileUiTemplates: MOBILE_UI_TEMPLATES, mobileColorPalettes: MOBILE_COLOR_PALETTES, mobileAiModels: MOBILE_AI_MODELS, mobileRadarTopics: MOBILE_RADAR_TOPICS,
+      agents, approvals, audits, blueprints: DOT_BLUEPRINTS, atmospheres: AGENT_ATMOSPHERES, packs: READY_AGENT_PACKS, mobileUiTemplates: MOBILE_UI_TEMPLATES, mobileColorPalettes: MOBILE_COLOR_PALETTES, mobileAiModels: MOBILE_AI_MODELS, mobileRadarTopics: MOBILE_RADAR_TOPICS, mobileVoiceStyles: MOBILE_VOICE_STYLES,
       summary: { agents: agents.length, modules: totalModules, records: totalRecords, volumeKurus: totalVolumeKurus, pendingApprovals: approvals.length },
     };
   });

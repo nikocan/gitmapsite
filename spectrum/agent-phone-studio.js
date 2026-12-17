@@ -36,6 +36,13 @@
     { id: "saglik-eczane", label: "Sağlık & Eczane" }
   ];
 
+  const FALLBACK_VOICE_STYLES = [
+    { id: "samimi", label: "Samimi", voiceName: "Zephyr" },
+    { id: "kurumsal", label: "Yönetici", voiceName: "Aoede" },
+    { id: "enerjik", label: "Enerjik", voiceName: "Puck" },
+    { id: "sakin", label: "Sakin", voiceName: "Kore" }
+  ];
+
   const FALLBACK_MOBILE_TEMPLATES = [
     {
       id: "orb-ses",
@@ -334,6 +341,9 @@
       const [draft, setDraft] = useState("");
       const [liveActive, setLiveActive] = useState(false);
       const [liveStatus, setLiveStatus] = useState("Gemini Live dinliyor… Konuş veya yaz");
+      const [voiceStageOpen, setVoiceStageOpen] = useState(false);
+      const [voiceMuted, setVoiceMuted] = useState(false);
+      const [voiceLog, setVoiceLog] = useState([]);
       const [sheet, setSheet] = useState(null);
       const [passportBusy, setPassportBusy] = useState(false);
       const [radarBusy, setRadarBusy] = useState(false);
@@ -466,16 +476,23 @@
 
       const stopVoice = () => {
         setLiveActive(false);
+        setVoiceStageOpen(false);
         try { speechRecRef.current?.abort?.(); } catch {}
         speechRecRef.current = null;
       };
 
-      const toggleVoice = async () => {
-        if (liveActive) { stopVoice(); return; }
+      const toggleVoice = async (openFullStage = false) => {
+        if (liveActive) {
+          if (openFullStage && !voiceStageOpen) { setVoiceStageOpen(true); return; }
+          stopVoice();
+          return;
+        }
         setLiveActive(true);
+        if (openFullStage) setVoiceStageOpen(true);
         setLiveStatus("Gemini 4 Live bağlanıyor…");
+        const activeVoiceStyle = homeData?.agent?.voiceStyle || agent?.voiceStyle || "samimi";
         if (agent?.id) {
-          api("POST", `/api/dot-factory/mobile/${encodeURIComponent(agent.id)}/live-token`, {}).then(() => {
+          api("POST", `/api/dot-factory/mobile/${encodeURIComponent(agent.id)}/live-token`, { voiceStyle: activeVoiceStyle }).then(() => {
             setLiveStatus("Gemini 4 Live aktif · Konuş veya yaz");
           }).catch(() => {
             setLiveStatus("Sesli mod hazır · Konuş veya yaz");
@@ -496,7 +513,10 @@
                 else interim += ev.results[i][0].transcript;
               }
               if (interim.trim()) setLiveStatus("Duyuyorum: " + interim.trim());
-              if (fin.trim()) void sendCommand(fin.trim(), "voice");
+              if (fin.trim()) {
+                setVoiceLog((prev) => [...prev.slice(-10), { role: "user", text: fin.trim() }]);
+                void sendCommand(fin.trim(), "voice");
+              }
             };
             speechRecRef.current = rec;
             rec.start();
@@ -586,7 +606,7 @@
                     <h4>${ui.greeting}</h4>
                     <p>Sesle veya tek dokunuşla günlük işlerini ve postalarını yönet.</p>
                   </div>
-                  <button type="button" class=${"gm-mob-orb" + (liveActive ? " is-speaking" : "")} aria-label="Sesli konuşmayı başlat" onClick=${toggleVoice}>
+                  <button type="button" class=${"gm-mob-orb" + (liveActive ? " is-speaking" : "")} aria-label="Sesli konuşmayı başlat" onClick=${() => toggleVoice(true)}>
                     <${Icon} n="mic" s=${18}/>
                   </button>
                 </div>
@@ -819,7 +839,8 @@
           ${liveActive && html`<div class="gm-live-wave-bar" role="status">
             <div class="gm-wave-bars" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
             <span style=${{ flex: 1, minWidth: 0, fontSize: "12px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>${liveStatus}</span>
-            <button type="button" class="gm-mob-pill-btn pri" style=${{ minHeight: "36px", padding: "6px 12px", fontSize: "11px" }} onClick=${stopVoice}>Bitir</button>
+            <button type="button" class="gm-mob-pill-btn" style=${{ minHeight: "34px", padding: "5px 10px", fontSize: "11px" }} onClick=${() => setVoiceStageOpen(true)}>Sahne</button>
+            <button type="button" class="gm-mob-pill-btn pri" style=${{ minHeight: "34px", padding: "5px 10px", fontSize: "11px" }} onClick=${stopVoice}>Bitir</button>
           </div>`}
           <form class="gm-mob-composer" onSubmit=${(e) => { e.preventDefault(); void sendCommand(draft, "text"); }}>
             <button type="button" class="gm-mob-ico" aria-label="Hızlı işlemler" onClick=${() => setSheet({
@@ -832,11 +853,61 @@
             </button>
             <input aria-label="Asistana yaz" value=${draft} onInput=${(e) => setDraft(e.target.value)} placeholder="Konuş veya bir şey iste…"/>
             ${draft.trim() && html`<button type="submit" class="gm-mob-ico is-send" aria-label="Gönder"><${Icon} n="arrowUp" s=${16}/></button>`}
-            <button type="button" class=${"gm-mob-ico is-live" + (liveActive ? " on" : "")} aria-label="Canlı sesli konuşmayı başlat" aria-pressed=${liveActive} onClick=${toggleVoice}>
+            <button type="button" class=${"gm-mob-ico is-live" + (liveActive ? " on" : "")} aria-label="Canlı sesli konuşmayı başlat" aria-pressed=${liveActive} onClick=${() => toggleVoice(false)}>
               <${Icon} n="mic" s=${16}/>
             </button>
           </form>
         </footer>
+
+        ${voiceStageOpen && html`<section class=${"gm-voice-stage" + (voiceMuted ? " is-muted" : "")} role="dialog" aria-modal="true" aria-label="Canlı Sesli Asistan Sahnesi">
+          <div class="gm-vs-head">
+            <div class="gm-mob-brand">
+              <span class="gm-mob-spark" aria-hidden="true">
+                <${AgentLogoSvg} emblem=${ui.emblem} palette=${ui.paletteObj} uid=${(agent?.id || "prev") + "_vs"}/>
+              </span>
+              <div class="gm-mob-title">
+                <b>${agent?.name || "Kişisel Asistan"}</b>
+                <small class="gm-mob-sub">Canlı Sesli Sahne · ${activeModel?.shortName || "Otomatik"}</small>
+              </div>
+            </div>
+            <button type="button" class="gm-mob-pill-btn" style=${{ minHeight: "34px", padding: "5px 11px", fontSize: "11px" }} onClick=${() => setVoiceStageOpen(false)}>Küçült</button>
+          </div>
+          <div class="gm-vs-orb-zone">
+            <button type="button" class="gm-vs-orb" aria-label="Sesli dinlemeyi yenile" onClick=${() => setLiveStatus("Seni dinliyorum…")}>
+              <${Icon} n="mic" s=${26}/>
+            </button>
+            <div class="gm-vs-state">${liveStatus}</div>
+          </div>
+          <div class="gm-vs-voices" role="group" aria-label="Ses karakteri seçimi">
+            ${(catalog?.mobileVoiceStyles?.length ? catalog.mobileVoiceStyles : FALLBACK_VOICE_STYLES).map((v) => {
+              const curVoice = homeData?.agent?.voiceStyle || agent?.voiceStyle || "samimi";
+              const isOn = curVoice === v.id;
+              return html`<button
+                type="button"
+                key=${v.id}
+                class=${"gm-radar-pill" + (isOn ? " is-on" : "")}
+                aria-pressed=${isOn}
+                disabled=${passportBusy || !agent?.id}
+                onClick=${() => { if (!isOn) void updatePassport({ voiceStyle: v.id }); }}>
+                ${v.label} · ${v.voiceName}
+              </button>`;
+            })}
+          </div>
+          <div class="gm-vs-log" aria-live="polite">
+            ${(voiceLog.length ? voiceLog : [{ role: "agent", text: ui.greeting }]).slice(-6).map((m, idx) => html`
+              <div key=${idx} class=${"gm-vs-msg" + (m.role === "user" ? " is-user" : "")}>${m.text}</div>
+            `)}
+          </div>
+          <div class="gm-vs-controls">
+            <button type="button" class="gm-vs-ctrl" aria-pressed=${voiceMuted} onClick=${() => setVoiceMuted((v) => !v)}>${voiceMuted ? "Sesi Aç" : "Sustur"}</button>
+            <button type="button" class="gm-vs-ctrl is-pri" onClick=${() => {
+              const qCmd = quickPrompts[0]?.command || "Bugünkü durumu özetle";
+              setVoiceLog((prev) => [...prev.slice(-10), { role: "user", text: qCmd }]);
+              void sendCommand(qCmd, "voice");
+            }}>Özet İste</button>
+            <button type="button" class="gm-vs-ctrl is-stop" onClick=${stopVoice}>Bitir</button>
+          </div>
+        </section>`}
 
         ${sheet && html`<div class="gm-mob-sheet-bg" role="dialog" aria-modal="true" onClick=${(e) => { if (e.target === e.currentTarget) setSheet(null); }}>
           <div class="gm-mob-sheet">

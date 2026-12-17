@@ -118,6 +118,7 @@ test("personal-agent-mobile-app: bağımsız Gemini uygulaması, imzalı APK/iOS
   assert.ok(html.includes('id="heroPulse"'));
   assert.ok(html.includes("Güven & Yetki Pasaportu"));
   assert.ok(html.includes("Haber & Sektör Radarı"));
+  assert.ok(html.includes('id="voiceStage"'));
   assert.ok(html.includes("gpt-6.3-astra"));
   assert.ok(html.includes("<linearGradient"), "Renkli degradeli SVG logo olmalı");
   assert.ok(!html.includes("StudioFlowStage"), "Gitmapp stüdyo bileşenleri olmamalı");
@@ -190,6 +191,7 @@ test("personal-agent-mobile-app: bağımsız Gemini uygulaması, imzalı APK/iOS
     url: new URL("https://api.gitmapp.com/api/dot-factory/mobile/DA_MOB1/passport"),
     body: {
       aiModel: "gpt-6.3-astra",
+      voiceStyle: "enerjik",
       radarTopics: ["yapay-zeka", "finans-kobi"],
       permissions: {
         create_modules: false,
@@ -201,6 +203,8 @@ test("personal-agent-mobile-app: bağımsız Gemini uygulaması, imzalı APK/iOS
   });
   assert.equal(passRes.ok, true);
   assert.equal(passRes.trustPassport.aiModel.id, "gpt-6.3-astra");
+  assert.equal(passRes.home.agent.voiceStyle, "enerjik");
+  assert.equal(passRes.home.agent.voiceName, "Puck");
   assert.deepEqual(passRes.radar.topics, ["yapay-zeka", "finans-kobi"]);
   assert.equal(passRes.trustPassport.permissions.find((p) => p.key === "create_modules").enabled, false);
   assert.ok(passRes.trustPassport.guards.every((g) => g.locked === true));
@@ -234,6 +238,8 @@ test("personal-agent-mobile-app: bağımsız Gemini uygulaması, imzalı APK/iOS
     req: apkReqHdrs, user: null, params: { id: "DA_MOB1" }, url: new URL("https://api.gitmapp.com/api/dot-factory/mobile/DA_MOB1/live-token"), body: {},
   });
   assert.equal(liveTok.token, "auth_tokens/mob-live-1");
+  assert.equal(liveTok.voiceStyle, "enerjik");
+  assert.equal(liveTok.voiceName, "Puck");
 
   const spoken = await routes.get("POST /api/dot-factory/mobile/:id/speak")({
     req: apkReqHdrs, user: null, params: { id: "DA_MOB1" }, url: new URL("https://api.gitmapp.com/api/dot-factory/mobile/DA_MOB1/speak"),

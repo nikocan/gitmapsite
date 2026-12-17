@@ -7,6 +7,7 @@ import {
   MOBILE_COLOR_PALETTES,
   MOBILE_AI_MODELS,
   MOBILE_RADAR_TOPICS,
+  MOBILE_VOICE_STYLES,
   MOBILE_UI_TEMPLATES,
   normalizeA2UISurface,
   buildDiscoveryPlan,
@@ -15,6 +16,7 @@ import {
   resolveMobileColorPalette,
   resolveMobileAiModel,
   resolveMobileRadarTopics,
+  resolveMobileVoiceStyle,
   parseNewsRssXml,
   fetchSectorRadarDigest,
   evolveMobileUiFromCommand
@@ -196,4 +198,12 @@ test("v8.10.0: Sektör & Haber Radarı RSS ayrıştırıcı, güvenli bağlantı
   const rEvolved = evolveMobileUiFromCommand({ templateId: "saha-hizli" }, "Finans haberlerini de radara ekle", { name: "Saha Ajanım" });
   assert.ok(rEvolved.mobileUi.radarTopics.includes("finans-kobi"));
   assert.ok(rEvolved.changes.some((c) => /Finans/i.test(c)));
+});
+
+test("v8.10.0: 4 canlı ses karakteri kataloğu ve eşleştirmesi doğru çalışır", () => {
+  assert.equal(MOBILE_VOICE_STYLES.length, 4);
+  assert.deepEqual(MOBILE_VOICE_STYLES.map((v) => v.voiceName), ["Zephyr", "Aoede", "Puck", "Kore"]);
+  assert.equal(resolveMobileVoiceStyle("enerjik").voiceName, "Puck");
+  assert.equal(resolveMobileVoiceStyle("yonetici").voiceName, "Aoede");
+  assert.equal(resolveMobileVoiceStyle("gecersiz").voiceName, "Zephyr");
 });

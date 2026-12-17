@@ -1771,6 +1771,125 @@
   color: var(--gm-mut);
 }
 
+/* Canlı Sesli Asistan Sahnesi (Telefon Önizleme İçi) */
+.gm-voice-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 35;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 13px calc(14px + var(--safe-b, 0px));
+  background:
+    radial-gradient(100% 60% at 50% 22%, var(--gm-glow-a) 0%, transparent 62%),
+    radial-gradient(85% 55% at 15% 80%, var(--gm-glow-b) 0%, transparent 58%),
+    var(--gm-bg);
+  color: var(--gm-ink);
+}
+
+.gm-vs-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.gm-vs-orb-zone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0 4px;
+  flex-shrink: 0;
+}
+
+.gm-vs-orb {
+  width: 78px;
+  height: 78px;
+  border-radius: 50%;
+  border: 0;
+  background: linear-gradient(135deg, var(--gm-blue2) 0%, var(--gm-blue) 52%, var(--gm-accent3) 100%);
+  color: var(--gm-pri-ink);
+  display: grid;
+  place-items: center;
+  box-shadow: 0 0 0 8px var(--gm-blue-tint), 0 14px 32px -8px var(--gm-glow-a);
+  cursor: pointer;
+}
+
+.gm-voice-stage.is-muted .gm-vs-orb {
+  filter: saturate(0.35) brightness(0.8);
+}
+
+.gm-vs-state {
+  font-size: 12px;
+  font-weight: 650;
+  text-align: center;
+  color: var(--gm-ink);
+}
+
+.gm-vs-voices {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.gm-vs-log {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.gm-vs-msg {
+  max-width: 88%;
+  padding: 8px 10px;
+  border-radius: 13px;
+  font-size: 12px;
+  line-height: 1.4;
+  border: 1px solid var(--gm-line);
+  background: var(--gm-surf-solid);
+  color: var(--gm-ink);
+}
+
+.gm-vs-msg.is-user {
+  align-self: flex-end;
+  background: color-mix(in oklab, var(--gm-surf-solid) 76%, var(--gm-blue) 24%);
+}
+
+.gm-vs-controls {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+  flex-shrink: 0;
+}
+
+.gm-vs-ctrl {
+  min-height: 40px;
+  border-radius: 999px;
+  border: 1px solid var(--gm-line-strong);
+  background: var(--gm-surf-solid);
+  color: var(--gm-ink);
+  font: 650 11.5px/1 inherit;
+  cursor: pointer;
+}
+
+.gm-vs-ctrl.is-pri {
+  background: var(--gm-pri-grad);
+  color: var(--gm-pri-ink);
+  border-color: transparent;
+}
+
+.gm-vs-ctrl.is-stop {
+  background: #ef4444;
+  color: #ffffff;
+  border-color: transparent;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .gm-wave-bars span,
   .gm-mob-track,

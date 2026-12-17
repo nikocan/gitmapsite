@@ -954,6 +954,42 @@ export async function fetchSectorRadarDigest({ topics = [], agentName = "Kişise
   return buildSectorRadarDigest({ topics: activeIds, liveItems, agentName });
 }
 
+export const MOBILE_VOICE_STYLES = Object.freeze([
+  Object.freeze({
+    id: "samimi",
+    label: "Samimi",
+    voiceName: "Zephyr",
+    desc: "Sıcak, akıcı ve doğal günlük sohbet tonu"
+  }),
+  Object.freeze({
+    id: "kurumsal",
+    label: "Yönetici",
+    voiceName: "Aoede",
+    desc: "Net, dengeli ve profesyonel iş brifingi tonu"
+  }),
+  Object.freeze({
+    id: "enerjik",
+    label: "Enerjik",
+    voiceName: "Puck",
+    desc: "Dinamik, hızlı ve motive edici saha tonu"
+  }),
+  Object.freeze({
+    id: "sakin",
+    label: "Sakin",
+    voiceName: "Kore",
+    desc: "Yumuşak, odaklanmış ve rehberlik eden ton"
+  })
+]);
+
+const MOBILE_VOICE_STYLE_MAP = new Map(MOBILE_VOICE_STYLES.map((v) => [v.id, v]));
+
+export function resolveMobileVoiceStyle(styleId = "") {
+  const key = String(styleId || "").trim().toLowerCase();
+  if (MOBILE_VOICE_STYLE_MAP.has(key)) return MOBILE_VOICE_STYLE_MAP.get(key);
+  if (key === "yonetici" || key === "yönetici") return MOBILE_VOICE_STYLE_MAP.get("kurumsal");
+  return MOBILE_VOICE_STYLES[0];
+}
+
 export function normalizeMobileUi(raw = {}, fallbackMeta = {}) {
   const src = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
   const recommended = recommendMobileUiTemplate(fallbackMeta);
@@ -966,6 +1002,7 @@ export function normalizeMobileUi(raw = {}, fallbackMeta = {}) {
     category: fallbackMeta?.category
   });
   const modelObj = resolveMobileAiModel(src.aiModel);
+  const voiceObj = resolveMobileVoiceStyle(src.voiceStyle || fallbackMeta?.voiceStyle || fallbackMeta?.voice_style);
   const radarTopics = resolveMobileRadarTopics(src.radarTopics, fallbackMeta);
   const density = ["ferah", "kompakt"].includes(src.density) ? src.density : tpl.density;
   const fallbackName = clipPlainText(fallbackMeta?.name || "Kişisel Ajanım", 42) || "Kişisel Ajanım";
@@ -993,6 +1030,7 @@ export function normalizeMobileUi(raw = {}, fallbackMeta = {}) {
     surfaceTheme,
     colorPalette: paletteObj.id,
     aiModel: modelObj.id,
+    voiceStyle: voiceObj.id,
     radarTopics,
     emblem: tpl.emblem || "orb",
     density,
