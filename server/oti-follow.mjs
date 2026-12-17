@@ -91,6 +91,16 @@ export function registerOtiFollow({ db, route, need, clock, encKey, decKey, push
     return { items:recent(user,100), running:running(user), memo:memory(user.id), enabled:enabled(user.id),
       daily:prefs?.daily ?? null, due:prefs?.due ?? null };
   });
+  const savePreference = (uid, memo) => {
+    if (!uid || typeof memo !== "string") return { ok: false, error: "Geçersiz tercih." };
+    const raw = memo.trim();
+    if (raw.length > 400 || /(?:sk-[\w-]{10,}|bearer\s+\S+|(?:password|api[_ -]?key|şifre|parola)\s*[:=])/iu.test(raw)) {
+      return { ok: false, error: "Özel anahtar veya parola içermeyen kısa bir tercih yaz." };
+    }
+    q("INSERT OR IGNORE INTO oti_preferences(uid) VALUES(?)").run(uid);
+    q("UPDATE oti_preferences SET memo=? WHERE uid=?").run(raw ? encKey(raw) : null, uid);
+    return { ok: true, memo: raw };
+  };
   route("PUT","/api/oti/follow",({ user,body }) => {
     auth(user);
     const uid=user.id;
@@ -104,8 +114,9 @@ export function registerOtiFollow({ db, route, need, clock, encKey, decKey, push
       need(minute===null || Number.isInteger(minute) && minute>=0 && minute<1440,400,"Saat geçersiz");
       q("UPDATE oti_preferences SET daily=?,due=? WHERE uid=?").run(minute,minute===null?null:nextTime(clock(),minute),uid);
     } else {
-      need(typeof body.memo==="string" && body.memo.length<=400 && !/(?:sk-[\w-]{10,}|bearer\s+\S+|(?:password|api[_ -]?key|şifre|parola)\s*[:=])/iu.test(body.memo),400,"Özel anahtar veya parola içermeyen kısa bir tercih yaz.");
-      q("UPDATE oti_preferences SET memo=? WHERE uid=?").run(body.memo.trim()?encKey(body.memo.trim()):null,uid);
+      need(typeof body.memo==="string",400,"Özel anahtar veya parola içermeyen kısa bir tercih yaz.");
+      const saved = savePreference(uid, body.memo);
+      need(saved.ok, 400, saved.error);
     }
     return {ok:true};
   });
@@ -155,6 +166,6 @@ export function registerOtiFollow({ db, route, need, clock, encKey, decKey, push
       else q("UPDATE oti_delivery SET next=? WHERE event=? AND device=?").run(now+60000*2**item.attempts,...args);
     }));
   }
-  return {tick,context:user=>({ preference:memory(user.id), active:running(user).length,
+  return {tick,savePreference,context:user=>({ preference:memory(user.id), active:running(user).length,
     updates:enabled(user.id)?recent(user,5).map(({source,status,at,summary})=>({source,status,at,summary})):[] })};
 }

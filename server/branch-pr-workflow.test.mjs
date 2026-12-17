@@ -190,3 +190,92 @@ test("dot-brain supports create_branch/switch_branch/open_pr and prohibits leaki
   assert.equal(parsed.uiActions[0].type, "create_branch");
   assert.equal(parsed.uiActions[1].type, "open_pr");
 });
+
+test("v9.8.1: /api/dot/apps/:appId/branches returns PR relations and POST /api/dot/chat honors persisted user promise across turns", async t => {
+  const { DatabaseSync } = await import("node:sqlite");
+  const { registerDot } = await import("./dot.mjs");
+  const db = new DatabaseSync(":memory:");
+  t.after(() => db.close());
+  db.exec(`
+    PRAGMA foreign_keys=ON;
+    CREATE TABLE users(id TEXT PRIMARY KEY, email TEXT, email_verified INT);
+    CREATE TABLE server_settings(k TEXT PRIMARY KEY, v TEXT);
+    CREATE TABLE agent_projects(id TEXT PRIMARY KEY, title TEXT, repo TEXT);
+    CREATE TABLE apps(id TEXT PRIMARY KEY, owner_id TEXT, title TEXT, status TEXT, updated INT, url TEXT, github_repo TEXT);
+    CREATE TABLE project_commits(app_id TEXT, sha TEXT, parent TEXT, message TEXT, html TEXT, created INT);
+    CREATE TABLE project_branches(app_id TEXT, name TEXT, head TEXT);
+    CREATE TABLE project_pulls(app_id TEXT, number INT, head TEXT, base TEXT, title TEXT, body TEXT, state TEXT, created INT, updated INT, merged_at INT);
+    CREATE TABLE job_commits(app_id TEXT, branch TEXT, review_branch TEXT, status TEXT);
+    INSERT INTO users VALUES('u1', 'patron@example.test', 1);
+    INSERT INTO apps VALUES('app-rel', 'u1', 'Patron App', 'draft', 100, NULL, NULL);
+    INSERT INTO project_commits VALUES
+      ('app-rel', 'c0', NULL, 'Ana sürüm', '<div>Ana</div>', 10),
+      ('app-rel', 'c1', 'c0', 'Modül', '<div>Ana\nfunction mod(){return 1}</div>', 20),
+      ('app-rel', 'c2', 'c1', 'Ekran', '<div>Ana\nfunction mod(){return 1}\nmod();</div>', 30);
+    INSERT INTO project_branches VALUES('app-rel', 'main', 'c0'), ('app-rel', 'feat/mod', 'c1'), ('app-rel', 'feat/ui', 'c2');
+    INSERT INTO project_pulls VALUES
+      ('app-rel', 1, 'feat/mod', 'main', 'Modül', '', 'open', 20, 20, NULL),
+      ('app-rel', 2, 'feat/ui', 'feat/mod', 'Ekran', '', 'open', 30, 30, NULL);
+    INSERT INTO job_commits VALUES('app-rel', 'feat/ui', NULL, 'running');
+  `);
+
+  const routes = new Map();
+  const capturedSystems = [];
+  const need = (ok, code, msg) => { if (!ok) throw Object.assign(new Error(msg), { code }); };
+  const encKey = v => "enc:" + v;
+  const decKey = v => String(v).startsWith("enc:") ? v.slice(4) : v;
+
+  registerDot({
+    db,
+    need,
+    route: (method, path, fn) => routes.set(method + " " + path, fn),
+    userPrefix: "/api/dot",
+    keys: () => ["k1"],
+    model: () => "gpt-realtime",
+    interval: 0,
+    clock: () => Date.parse("2026-12-17T10:00:00Z"),
+    isAdmin: () => false,
+    encKey,
+    decKey,
+    chatDot: (_, history) => {
+      capturedSystems.push(String(history.find(m => m.role === "system")?.content || ""));
+      return Promise.resolve(JSON.stringify({ reply: "Anlaşıldı patron.", uiActions: [] }));
+    },
+    fetchImpl: async () => new Response(null, { status: 200 })
+  });
+
+  const branchesHandler = routes.get("GET /api/dot/apps/:appId/branches");
+  assert.ok(branchesHandler);
+  const res = await branchesHandler({
+    user: { id: "u1", email: "patron@example.test", email_verified: 1 },
+    params: { appId: "app-rel" },
+    url: new URL("http://localhost/api/dot/apps/app-rel/branches")
+  });
+  assert.equal(res.defaultBranch, "main");
+  assert.ok(res.relations.some(r => r.kind === "stacked_base" && r.fromBranch === "feat/mod" && r.toBranch === "feat/ui"));
+  assert.deepEqual(res.mergeOrder.map(m => m.branch), ["feat/mod", "feat/ui"]);
+  assert.equal(res.branches.find(b => b.name === "feat/ui")?.live, true);
+  assert.ok(res.recommendations.some(r => r.kind === "merge_order"));
+  assert.ok(res.recommendations.some(r => r.kind === "confirm_merge"));
+
+  const chatHandler = routes.get("POST /api/dot/chat");
+  assert.ok(chatHandler);
+  await chatHandler({
+    user: { id: "u1", email: "patron@example.test", email_verified: 1 },
+    body: { id: "msg-turn-001", text: "Bundan sonra kısa kes ve gerektiğinde sus." },
+    params: {},
+    url: new URL("http://localhost/api/dot/chat")
+  });
+  await chatHandler({
+    user: { id: "u1", email: "patron@example.test", email_verified: 1 },
+    body: { id: "msg-turn-002", text: "Dalları ne durumda?" },
+    params: {},
+    url: new URL("http://localhost/api/dot/chat")
+  });
+
+  assert.equal(capturedSystems.length, 2);
+  assert.match(capturedSystems[0], /AKTİF KULLANICI SÖZÜ/);
+  assert.match(capturedSystems[1], /AKTİF KULLANICI SÖZÜ.*Susmayı bil/);
+  assert.match(capturedSystems[1], /stacked_base/);
+});
+

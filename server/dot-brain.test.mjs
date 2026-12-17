@@ -480,3 +480,84 @@ test("v7.10.0: Yönetim Komuta görünümü, sunucu/EczaB2B Oti katalog araçlar
   const userParsed = parseSovereignReply(rawReply, { adminMode: false });
   assert.equal(userParsed.uiActions.length, 0, "Normal kullanıcıya yönetim eylemleri sızmamalı");
 });
+
+test("v9.8.1: OTI_LEADERSHIP_ETHOS, üslup sözü çıkarımı, susma kuralı ve branchRelations bağlamı", async () => {
+  const { DatabaseSync } = await import("node:sqlite");
+  const {
+    OTI_LEADERSHIP_ETHOS,
+    DOT_GROUNDING_RULES: grounding,
+    extractStylePreference,
+    isQuietTurn
+  } = await import("./dot-brain.mjs");
+
+  assert.ok(Array.isArray(OTI_LEADERSHIP_ETHOS) && OTI_LEADERSHIP_ETHOS.length >= 4);
+  assert.equal(isQuietTurn("Sus ve sadece sonucu ver", ""), true);
+  assert.equal(isQuietTurn("Detaylı anlat lütfen", "[Üslup] Kısa ve öz konuş: yanıtları en fazla 1-2 cümlede tut."), false);
+
+  const p1 = extractStylePreference("Nedenini inceden anlat ve kısa kes", "");
+  assert.match(p1, /\[Öğretme\]/);
+  assert.match(p1, /Kısa ve öz konuş/);
+
+  const p2 = extractStylePreference("Tamam şimdi sus, sadece uygula", p1);
+  assert.match(p2, /Susmayı bil/);
+  assert.match(p2, /\[Öğretme\]/);
+  assert.equal(isQuietTurn("Devam et", p2), true);
+
+  assert.equal(extractStylePreference("Tercihleri sıfırla", p2), "");
+  assert.equal(extractStylePreference("Bana şunu anlat password=123", ""), null);
+
+  const db = new DatabaseSync(":memory:");
+  try {
+    db.exec(`
+      CREATE TABLE apps(id TEXT PRIMARY KEY, owner_id TEXT, title TEXT, status TEXT, updated INT, url TEXT, github_repo TEXT);
+      CREATE TABLE project_commits(app_id TEXT, sha TEXT, parent TEXT, message TEXT, html TEXT, created INT);
+      CREATE TABLE project_branches(app_id TEXT, name TEXT, head TEXT);
+      CREATE TABLE project_pulls(app_id TEXT, number INT, head TEXT, base TEXT, title TEXT, body TEXT, state TEXT, created INT, updated INT, merged_at INT);
+      CREATE TABLE job_commits(app_id TEXT, branch TEXT, review_branch TEXT, status TEXT);
+      INSERT INTO apps VALUES('app-1', 'u1', 'Kargo Takip', 'draft', 100, NULL, NULL);
+      INSERT INTO project_commits VALUES
+        ('app-1', 'c0', NULL, 'İlk sürüm', '<div>Ana</div>', 10),
+        ('app-1', 'c1', 'c0', 'Alt yapı', '<div>Ana\nfunction apiKur(){return 1}</div>', 20),
+        ('app-1', 'c2', 'c1', 'Üst ekran', '<div>Ana\nfunction apiKur(){return 1}\napiKur();</div>', 30);
+      INSERT INTO project_branches VALUES('app-1', 'main', 'c0'), ('app-1', 'feat/altyapi', 'c1'), ('app-1', 'feat/arayuz', 'c2');
+      INSERT INTO project_pulls VALUES
+        ('app-1', 1, 'feat/altyapi', 'main', 'Alt yapı', '', 'open', 20, 20, NULL),
+        ('app-1', 2, 'feat/arayuz', 'feat/altyapi', 'Arayüz', '', 'open', 30, 30, NULL);
+      INSERT INTO job_commits VALUES('app-1', 'feat/arayuz', NULL, 'running');
+    `);
+
+    const ctx = buildDotSystemContext({ db, user: { id: "u1" }, query: "dalların sırası ne" });
+    assert.equal(ctx.capabilities.activeAppId, "app-1");
+    assert.ok(ctx.capabilities.branchRelations);
+    assert.equal(ctx.capabilities.branchRelations.relations[0].kind, "stacked_base");
+    assert.deepEqual(ctx.capabilities.branchRelations.mergeOrder.map(m => m.branch), ["feat/altyapi", "feat/arayuz"]);
+    assert.equal(ctx.capabilities.activeBranches.find(b => b.name === "feat/arayuz")?.live, true);
+
+    ctx.otiFollow = { preference: p2 };
+    const textPrompt = buildDotSovereignPrompt({ channel: "text", timing: "17 Aralık 2026", context: ctx, policy: "auto" });
+    const voicePrompt = buildDotSovereignPrompt({ channel: "voice", timing: "17 Aralık 2026", context: ctx, policy: "auto" });
+    for (const prompt of [textPrompt, voicePrompt]) {
+      assert.match(prompt, /AKTİF KULLANICI SÖZÜ/);
+      assert.match(prompt, /branchRelations/);
+      for (const rule of grounding) assert.ok(prompt.includes(rule), "Grounding kuralı korunmalı: " + rule.slice(0, 40));
+      for (const eth of OTI_LEADERSHIP_ETHOS) assert.ok(prompt.includes(eth), "Ethos kuralı bulunmalı");
+    }
+  } finally {
+    db.close();
+  }
+
+  const parsedPref = parseSovereignReply(JSON.stringify({
+    reply: "Kısaca tamam.",
+    stylePreference: "Kısa ve net cevap ver",
+    uiActions: []
+  }), {});
+  assert.equal(parsedPref.stylePreference, "Kısa ve net cevap ver");
+
+  const strippedSecret = parseSovereignReply(JSON.stringify({
+    reply: "Tamam.",
+    stylePreference: "token=abc123",
+    uiActions: []
+  }), {});
+  assert.equal(strippedSecret.stylePreference, undefined);
+});
+

@@ -86,7 +86,7 @@
  [data-oti-chat=phone] :is(.pill-composer,.gm-mob-composer) textarea{order:0;flex:1 1 0}
 }
 @layer assistant {
- [data-oti-chat] .gm-dot-empty {width:100%!important;max-width:460px;margin:auto!important;padding:14px 0!important}
+ [data-oti-chat] .gm-dot-empty {width:100%!important;max-width:460px;margin:0 auto!important;justify-content:safe center;padding:14px 0!important}
  [data-oti-chat] .gm-dot-empty-mark{display:none!important}
  [data-oti-chat] .gm-dot-empty-head{display:block!important;text-align:center!important}
  [data-oti-chat] .gm-dot-goal{flex-direction:row!important;justify-content:flex-start!important;min-height:46px!important;height:auto!important}

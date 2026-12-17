@@ -31,8 +31,18 @@
     if (run.status !== "error" || run.cancelled || run.code === 499) return { type: "none", state: st };
     if (st.task && run.task && st.task !== run.task) Object.assign(st, { attempts: 0, switched: false });
     st.task = run.task || st.task;
-    const reason = (run.error || "neden bildirilmedi") + (run.code ? " (" + run.code + ")" : "");
-    if (needsHuman(run, ctx) || run.canRetry === false) return { type: "ask", note: "İş durdu: " + reason + ". Bu kredi, anahtar veya yetki kararı; senin onayın gerekiyor.", state: st };
+    const stripDot = s => String(s || "").trim().replace(/\.+$/, "");
+    const reason = stripDot(run.error || "neden bildirilmedi") + (run.code ? " (" + run.code + ")" : "");
+    if (needsHuman(run, ctx)) return { type: "ask", note: "İş durdu: " + reason + ". Bu kredi, anahtar veya yetki kararı; senin onayın gerekiyor.", state: st };
+    if (run.canRetry === false) {
+      const canSwitch = !st.switched && (run.code === 404 || modelFault(run)) && ctx.provider === "gitmapp" && !ctx.autoModel;
+      if (canSwitch && ctx.auto) {
+        st.switched = true;
+        st.attempts++;
+        return { type: "switch_retry", note: "Seçili model yanıt vermedi (" + reason + "). Oti Koruyucu Gopilot'a (Neon Orkestra) geçip yeniden deniyor.", state: st };
+      }
+      return { type: "ask", note: "İş durdu: " + reason + ". Bu adım otomatik yenilenemiyor; doğrudan Stüdyo’da tekrar çalıştırabilirsin.", state: st };
+    }
     if (!ctx.auto) return { type: "ask", note: "İş hata verdi: " + reason + ". Onaylı kiptesin; “yeniden dene” dersen hemen başlatırım.", state: st };
     if (st.attempts >= MAX_TRIES) return { type: "exhausted", note: MAX_TRIES + " deneme de olmadı (model değişimi dahil): " + reason + ".", state: st };
     st.attempts++;
