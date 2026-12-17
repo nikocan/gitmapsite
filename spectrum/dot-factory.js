@@ -3,6 +3,36 @@
 
   const tl = (k) => ((Number(k) || 0) / 100).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " ₺";
 
+  const MINI_SB_PATHS = {
+    heart: ["M12 21s-7-4.5-9.2-9A5.4 5.4 0 0 1 12 6.2 5.4 5.4 0 0 1 21.2 12C19 16.5 12 21 12 21z"],
+    droplet: ["M12 2.7l5.3 6.2a7 7 0 1 1-10.6 0L12 2.7z"],
+    pill: ["M10.5 20.5 19 12a4.95 4.95 0 1 0-7-7L3.5 13.5a4.95 4.95 0 1 0 7 7z", "M8.5 8.5l7 7"],
+    pulse: ["M3 12h4l2.2-5.5L13 18l2.5-6H21"],
+    moon: ["M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"],
+    nutrition: ["M12 20c4.5 0 7-3.4 7-7.5 0-3.2-2-5.5-4.5-5.5-1.1 0-1.9.4-2.5 1-.6-.6-1.4-1-2.5-1C7 7 5 9.3 5 12.5 5 16.6 7.5 20 12 20z"],
+    stethoscope: ["M4 4v5a4 4 0 0 0 8 0V4", "M8 13v3a5 5 0 0 0 10 0v-2"],
+    dumbbell: ["M6 7v10", "M18 7v10", "M3 9v6", "M21 9v6", "M6 12h12"],
+    runner: ["M6 17l3-4 4 1 3-4", "M10 10l4-1 3 3", "M9 21l2-5"],
+    users: ["M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2", "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"],
+    chart: ["M4 19h16", "M7 15v-4", "M12 15V7", "M17 15v-6"],
+    box: ["M21 8l-9-5-9 5v8l9 5 9-5z", "M12 13v8.5"],
+    calendar: ["M4 6h16v14H4z", "M8 3v4", "M16 3v4", "M4 10h16"],
+    check: ["M9 11l3 3L22 4", "M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"],
+    wallet: ["M3 7h16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z", "M16 13h5"],
+    receipt: ["M6 3h12v18l-3-2-3 2-3-2-3 2V3z", "M9 8h6"],
+    coins: ["M11 10a6 3 0 1 0 0-6 6 3 0 0 0 0 6z", "M5 7v8c0 1.66 2.69 3 6 3s6-1.34 6-3V7"],
+    truck: ["M3 6h11v9H3z", "M14 9h4l3 3v3h-7z"],
+    sparkles: ["M12 3l1.9 5.6L19.5 10.5l-5.6 1.9L12 18l-1.9-5.6L4.5 10.5l5.6-1.9z"],
+    globe: ["M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z", "M2 12h20"],
+    camera: ["M4 8h3l2-3h6l2 3h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2z"],
+    mail: ["M3 6h18v12H3z", "M3 7l9 6 9-6"],
+    bell: ["M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"],
+    shield: ["M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"],
+    briefcase: ["M4 7h16v12H4z", "M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2", "M4 12h16"]
+  };
+  const MINI_CERAMIC_ICONS = new Set(["heart", "pulse", "stethoscope", "pill", "droplet", "nutrition", "calendar"]);
+
+
   function fallbackA2UIFromSurface(surface, activeAgent) {
     if (!surface) return null;
     if (surface.kind === "approval") {
@@ -683,12 +713,18 @@
                 <p class="df-frontier-tagline">${item.tagline}</p>
 
                 <div class="df-mini-sb" aria-label="Ana ekran mini uygulamaları önizlemesi">
-                  ${(item.springboardApps || []).slice(0, 4).map((app) => html`
-                    <div key=${app.id} class="df-mini-sb-item">
-                      <span class="df-mini-sb-ico" style=${{ background: app.color }}>${app.title.slice(0, 1)}</span>
+                  ${(item.springboardApps || []).slice(0, 4).map((app) => {
+                    const iconPaths = MINI_SB_PATHS[app.icon] || MINI_SB_PATHS.sparkles;
+                    const isCeramic = MINI_CERAMIC_ICONS.has(app.icon);
+                    return html`<div key=${app.id} class="df-mini-sb-item">
+                      <span class=${"df-mini-sb-ico" + (isCeramic ? " is-ceramic" : "")} style=${isCeramic ? { color: app.color || "#FF2D55" } : { background: app.color }}>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          ${iconPaths.map((d, idx) => html`<path key=${idx} d=${d}/>`)}
+                        </svg>
+                      </span>
                       <span>${app.title}</span>
-                    </div>
-                  `)}
+                    </div>`;
+                  })}
                 </div>
 
                 <details class="df-chain-details">

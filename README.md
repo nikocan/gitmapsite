@@ -14,6 +14,23 @@ Bu bölüm ve [OpenAI geçiş sözleşmesi](docs/OPENAI-GECISI.md) güncel 9.0 d
 
 # Gitmapsite — Uygulama Dünyası
 
+## Gece Mavisi & Turuncu Duvar Kağıtları, İkon Sistemi ve Sağlık / Alan Deneyimi (v9.15.0)
+
+### Nerede
+
+`server/a2ui-catalog.mjs`, `server/dot-factory.mjs`, `server/agent-tools-catalog.mjs`, `server/personal-agent-mobile-app.mjs`, `spectrum/agent-os/springboard.css`, `spectrum/agent-os/springboard.js`, `spectrum/agent-phone-studio.js`, `spectrum/agent-phone-studio.css`, `spectrum/dot-factory.js`, `spectrum/dot-factory.css`, `server/agent-wallpaper-domain-ux.test.mjs` ve `index.html`.
+
+### Ne yapar
+
+- **7 Katmanlı İpek Duvar Kağıdı & Apple iOS / Android Material 3 Stili:** Amiral gemisi **Gece Mavisi & Sıcak Turuncu** (`gece-turuncu`) ile birlikte 7 küratörlü duvar kağıdı (`apple-gece`, `sicak-gunbatimi`, `kuzey-isigi`, `saglik-yasam`, `titanyum-gunduz`, `gece-zumrut`), yatay parmak hareketini takip eden GPU `--sb-pan` paralaks katmanı, `scrollsnapchanging` destekli canlı kaydırmalı Duvar Kağıdı Seçici ve tek dokunuşlu Apple iOS / Android Material 3 geçişi eklendi.
+- **Amaca Uyumlu 30+ Vektör İkon & Optik Seramik Karolar:** 148 hazır araç ve mini modüller (`su`, `ilaç`, `uyku`, `tansiyon`, `beslenme`, `klinik`, `koşu`, `antrenman`, `kasa`, `fatura`, `lojistik`, `crm`) için amaç odaklı ikonlar ile sağlık/takvim uygulamalarında Apple seramik beyaz karo stili devreye alındı.
+- **Apple Health / Material 3 Sağlık & Vital Panosu:** Su, ilaç, uyku, tansiyon, beslenme, klinik ve spor modüllerinde semantik `<progress class="os-ring">` aktivite halkası, 7 günlük aktivite çubukları, vital özet kutuları ve tek dokunuşla gerçek kayıt ekleyen hızlı günlük hapları (`+250 ml Bardak`, `✓ Doz Alındı`, `♡ 120/80 Normal`, `+30 dk Antrenman`) eklendi; uygulama içi sol kenardan kaydırarak geri dönme ve Spotlight aşağı çekme hareketleri bağlandı.
+
+### Testler
+
+- `node --no-warnings --test server/agent-wallpaper-domain-ux.test.mjs server/*.test.mjs tools/release-check.test.mjs`
+- `node tools/rules-check.mjs origin/develop HEAD`
+
 ## Mobil Asistan UX/UI, Canlı SpringBoard Önizleme ve Sınırları Zorlayan Örnekler (v9.14.0)
 
 ### Nerede

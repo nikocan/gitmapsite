@@ -63,12 +63,70 @@ const CAT_MAP = Object.fromEntries(TOOL_CATEGORIES.map((c) => [c.id, c]));
 const VALID_RULE_OPS = new Set(["lt", "lte", "gt", "gte", "eq", "neq", "overdue"]);
 const VALID_SEVERITIES = new Set(["warn", "danger", "ok"]);
 
+export function inferToolVisual(id = "", title = "", catId = "", fallbackIcon = "grid", fallbackColor = "#2563eb") {
+  const hay = `${id} ${title}`.toLocaleLowerCase("tr");
+  if (catId === "saglik" || /(sağlık|saglik|su-tuket|hidrasyon|ilac|vitamin|uyku|tansiyon|nabiz|seker|ogun|beslenme|ruh-hali|stres|kafein|doktor|tahlil|alerji|semptom|nefes|meditasyon|kilo|vucut|ekran-sure|dis-bakimi|regl|dongu)/.test(hay)) {
+    if (/(su-|hidrasyon)/.test(hay)) return { icon: "droplet", color: "#0EA5E9" };
+    if (/(ilac|vitamin|takviye)/.test(hay)) return { icon: "pill", color: "#8B5CF6" };
+    if (/(uyku|dinlen)/.test(hay)) return { icon: "moon", color: "#4F46E5" };
+    if (/(tansiyon|nabiz|kalp|seker|glukoz)/.test(hay)) return { icon: "pulse", color: "#FF2D55" };
+    if (/(ogun|beslenme|kalori|makro|protein|diyet|kafein)/.test(hay)) return { icon: "nutrition", color: "#F97316" };
+    if (/(ruh-hali|stres|nefes|meditasyon|psikoloji|detoks|ekran)/.test(hay)) return { icon: "mind", color: "#6366F1" };
+    if (/(doktor|randevu|tahlil|alerji|semptom|klinik|dis-)/.test(hay)) return { icon: "stethoscope", color: "#0D9488" };
+    if (/(adim|yuru)/.test(hay)) return { icon: "runner", color: "#22C55E" };
+    return { icon: "heart", color: "#FF2D55" };
+  }
+  if (catId === "spor") {
+    if (/(kosu|adim|maraton|bisiklet|yuzme)/.test(hay)) return { icon: "runner", color: "#22C55E" };
+    if (/(kalori|makro|hiit|tabata|yag)/.test(hay)) return { icon: "flame", color: "#F97316" };
+    if (/(protein|beslenme|su)/.test(hay)) return { icon: "nutrition", color: "#EA580C" };
+    if (/(mac|tenis|padel|skor|turnuva)/.test(hay)) return { icon: "gamepad", color: "#0EA5E9" };
+    return { icon: "dumbbell", color: "#10B981" };
+  }
+  if (catId === "finans") {
+    if (/(fatura|makbuz|abonelik|taksit|vergi)/.test(hay)) return { icon: "receipt", color: "#059669" };
+    if (/(birikim|yatirim|altin|doviz|kripto)/.test(hay)) return { icon: "coins", color: "#D97706" };
+    return { icon: "wallet", color: "#059669" };
+  }
+  if (catId === "is") {
+    if (/(kargo|sevkiyat|filo|teslimat|rota)/.test(hay)) return { icon: "truck", color: "#0284C7" };
+    if (/(kasa|fatura|tahsilat|butce|maliyet)/.test(hay)) return { icon: "wallet", color: "#7C3AED" };
+    if (/(zimmet|atama|ekip|vardiya|personel)/.test(hay)) return { icon: "briefcase", color: "#4F46E5" };
+    return { icon: "box", color: "#7C3AED" };
+  }
+  if (catId === "crm") {
+    if (/(randevu|ziyaret|takvim|toplanti)/.test(hay)) return { icon: "calendar", color: "#0EA5E9" };
+    if (/(teklif|satis|hunisi|kota|hedef)/.test(hay)) return { icon: "chart", color: "#2563EB" };
+    return { icon: "users", color: "#0EA5E9" };
+  }
+  if (catId === "gorev") {
+    if (/(takvim|plan|saat|zaman)/.test(hay)) return { icon: "calendar", color: "#F59E0B" };
+    return { icon: "check", color: "#F59E0B" };
+  }
+  if (catId === "not") {
+    if (/(kitap|ozet|okuma)/.test(hay)) return { icon: "book", color: "#D97706" };
+    return { icon: "note", color: "#EAB308" };
+  }
+  if (catId === "iletisim") {
+    if (/(web|site|vitrin|sosyal|gorsel|icerik)/.test(hay)) return { icon: "globe", color: "#2563EB" };
+    return { icon: "mail", color: "#0EA5E9" };
+  }
+  if (catId === "egitim") {
+    if (/(emlak|ev|bina|kira|bakim|arac)/.test(hay)) return { icon: "building", color: "#0891B2" };
+    if (/(takvim|aile|ders|sinav)/.test(hay)) return { icon: "calendar", color: "#06B6D4" };
+    return { icon: "book", color: "#06B6D4" };
+  }
+  if (catId === "oyun") return { icon: "gamepad", color: "#EC4899" };
+  return { icon: fallbackIcon || "grid", color: fallbackColor || "#2563EB" };
+}
+
 // Kompakt tanım üretici: [id, title, scope, outputKind, viewMode, summary, fields, kpis, rules, tags]
 function buildToolsFromCompact(catId, rows) {
   const cat = CAT_MAP[catId];
   return rows.map((row) => {
     const [id, title, scope, outputKind, viewMode, summary, fields, kpis, rules = [], tags = []] = row;
     const modKind = catId === "crm" ? "crm" : catId === "is" || catId === "finans" ? "erp" : catId === "gorev" ? "task" : catId === "iletisim" ? "mail" : "custom";
+    const visual = inferToolVisual(id, title, catId, cat.icon, cat.color);
     const studioVerb = outputKind === "game"
       ? `${title} için oynanabilir, skor tablolu ve mobil uyumlu bir HTML5 oyunu tasarla ve kur.`
       : outputKind === "site"
@@ -81,8 +139,8 @@ function buildToolsFromCompact(catId, rows) {
       categoryLabel: cat.label,
       scope,
       outputKind,
-      icon: cat.icon,
-      color: cat.color,
+      icon: visual.icon,
+      color: visual.color,
       summary,
       tags: Object.freeze([...new Set([catId, cat.label.toLowerCase("tr"), ...tags])]),
       viewMode: viewMode || "cards",
