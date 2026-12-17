@@ -14,6 +14,23 @@ Bu bölüm ve [OpenAI geçiş sözleşmesi](docs/OPENAI-GECISI.md) güncel 9.0 d
 
 # Gitmapsite — Uygulama Dünyası
 
+## Mobil Asistan UX/UI, Canlı SpringBoard Önizleme ve Sınırları Zorlayan Örnekler (v9.11.0)
+
+### Nerede
+
+`server/personal-agent-mobile-app.mjs`, `server/a2ui-catalog.mjs`, `server/dot-factory.mjs`, `spectrum/agent-os/springboard.css`, `spectrum/agent-os/springboard.js`, `spectrum/agent-phone-studio.js`, `spectrum/agent-phone-studio.css`, `spectrum/dot-factory.js`, `spectrum/dot-factory.css`, `spectrum/agent-mobile-3d.css`, `spectrum/agent-cloud-mobile.css` ve `server/agent-mobile-ux-frontier.test.mjs`.
+
+### Ne yapar
+
+- **Üretilen Telefon Uygulaması & Liquid Glass Ergonomisi:** `SpringBoard` ve asistan aşamasındaki tüm düğme, sekme ve `<textarea>` mesaj kutuları en az `44px` parmak hedefine yükseltildi; `320px–390px` mobil ekranlarda yatay/dikey taşma giderildi, GPU dostu ortam parıltısı (`prefers-reduced-motion` korumalı), specular simge parıltısı, `@starting-style` + `allow-discrete` alt sayfa geçişi ve `+ Yeni Mini Uygulama` içinde 6 tek dokunuşluk Hazır Mobil Tarif eklendi.
+- **Etkileşimli Ana Ekranlı Canlı Telefon Önizlemesi:** `MobilePhonePreview` artık `Asistan / Posta / Akış` yanında etkileşimli Apple tarzı Ana Ekran başlatıcısını (`Ana Ekran ↔ Asistana Geç`), mini uygulama pencerelerini, Spotlight aramasını ve `demoScenario` ile girişsiz canlı simülasyonu destekler; mobilde `PhoneAppStudio` temiz 3 sekmeli (`Kimlik / Görünüm / Kurulum`) alt menüye ayrıldı.
+- **Keşfet & Örnekler — Sınırları Zorla:** `AGENT_FRONTIER_SHOWCASE` (6 gelişmiş saha/klinik/stok/kasa/emlak/medya asistanı) ve `AGENT_PROGRESSION_TRACKS` (4 aşamalı güçlendirme rehberi) kataloğa, `/api/dot-factory/catalog` ve `/api/dot-factory/agents` (`frontierId`) uçlarına ve sadeleştirilmiş `#dot-fabrika` stüdyosuna (`Canlı Dene` modalıyla) eklendi.
+
+### Testler
+
+- `node --no-warnings --test server/a2ui-catalog.test.mjs server/agent-mobile-ux-frontier.test.mjs server/dot-factory*.test.mjs server/personal-agent-mobile-app.test.mjs server/agent-os*.test.mjs server/antigravity-chrome.test.mjs tools/release-check.test.mjs`
+- `node tools/rules-check.mjs origin/develop HEAD`
+
 ## Saha Satış Sektör Katmanları, Oto Yedek Parça AI, Keşfet / Görsel / URL Stil Klonlama ve Premium Vitrinler (v9.9.0)
 
 ### Nerede

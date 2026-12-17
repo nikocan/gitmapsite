@@ -993,3 +993,456 @@ export function buildDiscoveryPlan(goalText = "", answers = {}) {
     }
   };
 }
+
+export const AGENT_FRONTIER_SHOWCASE = Object.freeze([
+  Object.freeze({
+    id: "frontier-crm-saha",
+    packId: "saha-satis",
+    category: "satis",
+    categoryLabel: "Satış & CRM",
+    name: "Saha Satış & CRM Şefi",
+    roleTitle: "Sesli Müşteri Kartı, Teklif & Takip Kaptanı",
+    badge: "Saha · Sesli CRM",
+    metric: "Tek komut → 3 adım",
+    atmosphere: "aurora",
+    colorPalette: "okyanus",
+    templateId: "saha-hizli",
+    accent: "#2563EB",
+    voiceStyle: "hizli",
+    stylePreset: "mascot3d",
+    tagline: "Toplantı kapısından çıkarken konuş: müşteriyi kaydeder, teklifi fiyatlar ve hatırlatmayı kurar.",
+    connectors: Object.freeze({ mail: true, web: true, calendar: true, media: false }),
+    voiceExamples: Object.freeze([
+      "Anadolu Dental'i 45 bin TL teklif aşamasına ekle, Cuma 14:00 takip kur",
+      "Bu hafta kapanmaya yakın fırsatları listele",
+      "Müşteri kartlarına Vergi No ve Yetkili Tel alanı ekle"
+    ]),
+    springboardApps: Object.freeze([
+      Object.freeze({ id: "crm-musteri", title: "Müşteri CRM", icon: "users", color: "#2563EB", badge: 4 }),
+      Object.freeze({ id: "crm-teklif", title: "Teklifler", icon: "layers", color: "#06B6D4", badge: 2 }),
+      Object.freeze({ id: "crm-rota", title: "Saha Rota", icon: "calendar", color: "#10B981" }),
+      Object.freeze({ id: "crm-onay", title: "Onay Kutusu", icon: "shield", color: "#F59E0B", badge: 1 })
+    ]),
+    starterModules: Object.freeze([
+      Object.freeze({
+        slug: "crm-musteriler",
+        title: "Müşteri CRM",
+        kind: "crm",
+        description: "Sesli saha notlarıyla güncellenen aktif müşteri ve fırsat havuzu",
+        fields: [
+          { key: "firma", label: "Firma / Kişi", type: "text" },
+          { key: "tutar", label: "Teklif Tutarı (TL)", type: "number" },
+          { key: "takip", label: "Takip Tarihi", type: "text" }
+        ],
+        kpis: [{ label: "Aktif Fırsat", op: "count" }, { label: "Takip Bekleyen", op: "open" }]
+      }),
+      Object.freeze({
+        slug: "teklif-hatirlatici",
+        title: "Saha Ziyaret & Teklif",
+        kind: "tasks",
+        description: "Görüşme sonrası teklif taslakları ve takip görevleri",
+        fields: [{ key: "ozet", label: "Görüşme Özeti", type: "text" }],
+        kpis: [{ label: "Toplam", op: "count" }, { label: "Açık", op: "open" }]
+      })
+    ]),
+    chainDemo: Object.freeze([
+      Object.freeze({ step: "1", title: "Sesle Toplantı Notu Alır", detail: "\"Anadolu Dental 45 bin TL yıllık paket istedi, Cuma ara\" dediğinde kaydı ayıklar." }),
+      Object.freeze({ step: "2", title: "CRM & Teklif Kartını Doldurur", detail: "Tutar, sektör, durum ve takip alarmını ilgili mini uygulamalara işler." }),
+      Object.freeze({ step: "3", title: "Nazik Takip Taslağı Hazırlar", detail: "Müşteriye gidecek özet mail taslağını gönderimden önce tek dokunuş onayına sunar." })
+    ]),
+    progressionPrompts: Object.freeze([
+      "Müşteri kartına Karar Verici ve Rakip Durumu sütunu ekle",
+      "50 bin TL üstü teklifleri ayrı öncelik vitrininde topla",
+      "Haftalık kapanma oranını özetleyen mini rapor çıkar"
+    ]),
+    demoCards: Object.freeze([
+      Object.freeze({ type: "kpi", badge: "Saha Nabzı", title: "Bu Hafta Teklif Hacmi", kpis: [{ label: "Açık Fırsat", value: "12" }, { label: "Toplam Tutar", value: "₺284.500" }, { label: "Bekleyen Onay", value: "2 Taslak" }] }),
+      Object.freeze({ type: "approval", badge: "İnsan Onayı", title: "Anadolu Dental — Teklif Taslağı Hazır", subtitle: "Cuma 14:00 takip öncesi gönderime hazır. Onaylarsan e-posta çıkacak.", tone: "warn" })
+    ]),
+    boundaryNote: "Müşteriye dış e-posta gönderimi ve fiyat indirimi hiçbir zaman kendiliğinden yapılmaz; önce senin dokunuşunu bekler."
+  }),
+  Object.freeze({
+    id: "frontier-klinik-randevu",
+    packId: "saha-satis",
+    category: "saglik",
+    categoryLabel: "Klinik & Randevu",
+    name: "Klinik & Randevu Koordinatörü",
+    roleTitle: "Randevu Akışı, Danışan Kartı & Kontrol Takipçisi",
+    badge: "Klinik · Takvim",
+    metric: "Boşlukları anında doldur",
+    atmosphere: "minimal",
+    colorPalette: "zumrut",
+    templateId: "gunduz-sade",
+    accent: "#10B981",
+    voiceStyle: "samimi",
+    stylePreset: "sphere",
+    tagline: "Bugünkü boş saatleri görür, iptal edilen slota yedek hastayı eşler ve nazik kontrol hatırlatması taslaklar.",
+    connectors: Object.freeze({ mail: true, web: false, calendar: true, media: false }),
+    voiceExamples: Object.freeze([
+      "Yarın 15:30 slotuna Elif Yılmaz için kontrol randevusu aç",
+      "Bugün boş kalan randevu saatlerini göster",
+      "Danışan kartına Alerji / Not alanı ekle"
+    ]),
+    springboardApps: Object.freeze([
+      Object.freeze({ id: "kl-randevu", title: "Randevular", icon: "calendar", color: "#059669", badge: 5 }),
+      Object.freeze({ id: "kl-danisan", title: "Danışanlar", icon: "users", color: "#14B8A6" }),
+      Object.freeze({ id: "kl-kontrol", title: "Kontroller", icon: "bell", color: "#F59E0B", badge: 2 }),
+      Object.freeze({ id: "kl-oda", title: "Oda Doluluk", icon: "grid", color: "#0284C7" })
+    ]),
+    starterModules: Object.freeze([
+      Object.freeze({
+        slug: "klinik-randevular",
+        title: "Randevu Takvimi",
+        kind: "tasks",
+        description: "Saatlik randevular, durum etiketleri ve yedek liste",
+        fields: [
+          { key: "danisan", label: "Danışan", type: "text" },
+          { key: "saat", label: "Tarih / Saat", type: "text" },
+          { key: "islem", label: "İşlem", type: "text" }
+        ],
+        kpis: [{ label: "Bugün", op: "count" }, { label: "Onay Bekleyen", op: "open" }]
+      }),
+      Object.freeze({
+        slug: "danisan-kartlari",
+        title: "Danışan Kartları",
+        kind: "crm",
+        description: "Görüşme geçmişi ve sonraki kontrol tarihleri",
+        fields: [{ key: "not", label: "Kontrol Notu", type: "text" }],
+        kpis: [{ label: "Toplam", op: "count" }, { label: "Kontrol Zamanı", op: "open" }]
+      })
+    ]),
+    chainDemo: Object.freeze([
+      Object.freeze({ step: "1", title: "İptali Anında Yakalar", detail: "\"14:00 randevusu iptal\" dediğinde bekleyen yedek listesini tarar." }),
+      Object.freeze({ step: "2", title: "Yedek Slot Eşleşmesi", detail: "Uygun 2 danışanı öncelik ve mesafe notuyla ekrana getirir." }),
+      Object.freeze({ step: "3", title: "Onaylı Hatırlatma", detail: "Gönderilecek kısa davet metnini senin onayına sunar." })
+    ]),
+    progressionPrompts: Object.freeze([
+      "Randevulara 'Tedavi Oda No' ve 'Ücret Durumu' alanı ekle",
+      "6 aydır kontrole gelmeyen danışanları listele",
+      "Her sabah 08:15 günün randevu brifingini hazırla"
+    ]),
+    demoCards: Object.freeze([
+      Object.freeze({ type: "briefing", badge: "Günlük Akış", title: "Bugün 11 Randevu · 1 Boş Slot", subtitle: "14:00 saati boşaldı. Bekleme listesinden 2 danışan uyumlu görünüyor." })
+    ]),
+    boundaryNote: "Danışan verileri sadece senin kişisel alanında kalır; dış bilgilendirme mesajları onay olmadan çıkmaz."
+  }),
+  Object.freeze({
+    id: "frontier-eticaret-stok",
+    packId: "eticaret-siparis",
+    category: "operasyon",
+    categoryLabel: "Stok & Sipariş",
+    name: "E-Ticaret & Kritik Stok Kaptanı",
+    roleTitle: "Kritik Stok Radarı, Sipariş & Tedarik Asistanı",
+    badge: "Stok · Alarm",
+    metric: "Kritik eşik → 1 tık talep",
+    atmosphere: "safir",
+    colorPalette: "kuzey",
+    templateId: "saha-hizli",
+    accent: "#0284C7",
+    voiceStyle: "hizli",
+    stylePreset: "voxel",
+    tagline: "Sayımı sesle veya listeyle girer; kritik seviyenin altına düşen ürünleri kırmızı alarmda toplar ve tedarik talebi taslaklar.",
+    connectors: Object.freeze({ mail: true, web: true, calendar: false, media: false }),
+    voiceExamples: Object.freeze([
+      "Kutu Ambalaj M stokunu 180 adet düş, kritik sınırı 200 yap",
+      "Kritik seviyenin altındaki tüm kalemleri göster",
+      "Stok uygulamasına Tedarikçi Mail ve Raf Kodu alanı ekle"
+    ]),
+    springboardApps: Object.freeze([
+      Object.freeze({ id: "st-kritik", title: "Kritik Stok", icon: "box", color: "#EA580C", badge: 3 }),
+      Object.freeze({ id: "st-siparis", title: "Siparişler", icon: "layers", color: "#0284C7", badge: 9 }),
+      Object.freeze({ id: "st-tedarik", title: "Tedarikçi", icon: "mail", color: "#0D9488" }),
+      Object.freeze({ id: "st-sayim", title: "Hızlı Sayım", icon: "check", color: "#2563EB" })
+    ]),
+    starterModules: Object.freeze([
+      Object.freeze({
+        slug: "kritik-stoklar",
+        title: "Stok & Kritik Alarm",
+        kind: "stock",
+        description: "Eşik bazlı stok takibi ve hızlı sayım güncelleme",
+        fields: [
+          { key: "urun", label: "Ürün Adı", type: "text" },
+          { key: "adet", label: "Mevcut Adet", type: "number" },
+          { key: "esik", label: "Kritik Eşik", type: "number" }
+        ],
+        kpis: [{ label: "Kalem", op: "count" }, { label: "Kritik", op: "open" }]
+      }),
+      Object.freeze({
+        slug: "siparis-kuyrugu",
+        title: "Sipariş Hazırlık",
+        kind: "tasks",
+        description: "Bekleyen ve kargoya hazır siparişler",
+        fields: [{ key: "kargo", label: "Kargo / Müşteri", type: "text" }],
+        kpis: [{ label: "Sipariş", op: "count" }, { label: "Hazırlanacak", op: "open" }]
+      })
+    ]),
+    chainDemo: Object.freeze([
+      Object.freeze({ step: "1", title: "Sayımı Anlık İşler", detail: "\"Cam şişe 50ml 42 adet kaldı\" dediğin anda sayacı günceller." }),
+      Object.freeze({ step: "2", title: "Kritik Eşiği Yakalar", detail: "Alt sınırın (100) altına düştüğünü görünce kırmızı kritik listeye alır." }),
+      Object.freeze({ step: "3", title: "Tedarik Sipariş Taslağı", detail: "Geçmiş birim maliyete göre yeniden sipariş mail taslağını açar." })
+    ]),
+    progressionPrompts: Object.freeze([
+      "Stok kartına Son Alım Birim Fiyatı ve Raf Konumu ekle",
+      "En hızlı tükenen ilk 5 kalem için haftalık tahmin çıkar",
+      "Tedarikçi maili geldiğinde siparişle eşleştirip özetle"
+    ]),
+    demoCards: Object.freeze([
+      Object.freeze({ type: "kpi", badge: "Depo Radarı", title: "3 Ürün Kritik Sınırın Altında", kpis: [{ label: "Kritik Kalem", value: "3" }, { label: "Kargoda", value: "14" }, { label: "Onay Taslağı", value: "1" }] })
+    ]),
+    boundaryNote: "Tedarikçi sipariş onayı ve ödeme tutarları her zaman insan onay kartıyla doğrulanır."
+  }),
+  Object.freeze({
+    id: "frontier-kasa-cfo",
+    packId: "kobi-crm-erp",
+    category: "finans",
+    categoryLabel: "Kasa & Finans",
+    name: "Cep CFO & Kasa Kaptanı",
+    roleTitle: "Tahsilat, Vade Takibi & Nakit Akış Asistanı",
+    badge: "Finans · Anlık",
+    metric: "Vade & Kasa Neti",
+    atmosphere: "safir",
+    colorPalette: "zumrut",
+    templateId: "komuta-kart",
+    accent: "#7C3AED",
+    voiceStyle: "resmi",
+    stylePreset: "aurora",
+    tagline: "Gelir-gider hareketlerini fişten veya sesten işler; yaklaşan vadeleri ve ay sonu kasa projeksiyonunu telefona özetler.",
+    connectors: Object.freeze({ mail: true, web: false, calendar: true, media: false }),
+    voiceExamples: Object.freeze([
+      "Bugün 18.400 TL tahsilat, 4.200 TL kargo gideri kaydet",
+      "Vadesi 7 gün içinde dolacak faturaları sırala",
+      "Kasa uygulamasına KDV Oranı ve Banka Hesabı ekle"
+    ]),
+    springboardApps: Object.freeze([
+      Object.freeze({ id: "cf-kasa", title: "Kasa Defteri", icon: "chart", color: "#7C3AED", badge: 2 }),
+      Object.freeze({ id: "cf-vade", title: "Vadeler", icon: "calendar", color: "#EC4899", badge: 3 }),
+      Object.freeze({ id: "cf-ozet", title: "CFO Özeti", icon: "sparkles", color: "#4F46E5" }),
+      Object.freeze({ id: "cf-onay", title: "Tahsilat Onay", icon: "shield", color: "#F59E0B" })
+    ]),
+    starterModules: Object.freeze([
+      Object.freeze({
+        slug: "kasa-hareketleri",
+        title: "Kasa & Nakit Akış",
+        kind: "finance",
+        description: "Günlük tahsilat, gider ve net bakiye kaydı",
+        fields: [
+          { key: "aciklama", label: "Açıklama", type: "text" },
+          { key: "tutar", label: "Tutar (TL)", type: "number" },
+          { key: "tip", label: "Gelir / Gider", type: "text" }
+        ],
+        kpis: [{ label: "İşlem", op: "count" }, { label: "Bekleyen Vade", op: "open" }]
+      })
+    ]),
+    chainDemo: Object.freeze([
+      Object.freeze({ step: "1", title: "Tahsilat & Gider Ayrıştırır", detail: "Söylediğin kalemi gelir/gider türü ve tutarıyla kasa modülüne işler." }),
+      Object.freeze({ step: "2", title: "Vade Çakışmasını Hesaplar", detail: "Önümüzdeki 7 gün ödeme-tahsilat farkını tek kartta netleştirir." }),
+      Object.freeze({ step: "3", title: "Nazik Hatırlatma Taslağı", detail: "Geciken alacaklar için kibar tahsilat hatırlatma maili hazırlar." })
+    ]),
+    progressionPrompts: Object.freeze([
+      "Kasa hareketlerine Proje Kodu ve Vergi Kategori sütunu ekle",
+      "Aylık sabit giderleri düşüp net serbest nakti hesapla",
+      "Cuma günleri haftalık finans kapanış raporu hazırla"
+    ]),
+    demoCards: Object.freeze([
+      Object.freeze({ type: "kpi", badge: "Nakit Nabzı", title: "7 Günlük Vade Dengesi", kpis: [{ label: "Beklenen Giriş", value: "₺94.000" }, { label: "Planlı Çıkış", value: "₺38.200" }, { label: "Net Fark", value: "+₺55.800" }] })
+    ]),
+    boundaryNote: "Para transferi, fatura iptali veya ödeme emri hiçbir zaman otonom çalışmaz; sadece hesaplar ve onay ister."
+  }),
+  Object.freeze({
+    id: "frontier-emlak-vitrin",
+    packId: "saha-satis",
+    category: "satis",
+    categoryLabel: "Emlak & Portföy",
+    name: "Emlak Portföy & Eşleştirici",
+    roleTitle: "Portföy, Alıcı Eşleştirme & Sunum Asistanı",
+    badge: "Portföy · Eşleşme",
+    metric: "İlan → Alıcı 1 sn",
+    atmosphere: "amber",
+    colorPalette: "mercan",
+    templateId: "vitrin-kreator",
+    accent: "#F43F5E",
+    voiceStyle: "enerjik",
+    stylePreset: "crystal",
+    tagline: "Yeni portföy geldiğinde fiyat, m² ve konuma uyan kayıtlı alıcıları otomatik eşleştirir, sunum ve yer gösterim planı kurar.",
+    connectors: Object.freeze({ mail: true, web: true, calendar: true, media: true }),
+    voiceExamples: Object.freeze([
+      "Caddebostan 3+1 145m2 12.5M TL portföy ekle ve alıcı eşleştir",
+      "Yarın saat 16:00 yer gösterme randevusu oluştur",
+      "Portföy kartına Krediye Uygunluk ve Tapu Tipi ekle"
+    ]),
+    springboardApps: Object.freeze([
+      Object.freeze({ id: "em-portfoy", title: "Portföy", icon: "grid", color: "#E11D48", badge: 6 }),
+      Object.freeze({ id: "em-alici", title: "Alıcı Havuzu", icon: "users", color: "#F97316", badge: 3 }),
+      Object.freeze({ id: "em-sunum", title: "Görsel Sunum", icon: "sparkles", color: "#8B5CF6" }),
+      Object.freeze({ id: "em-gosterim", title: "Gösterimler", icon: "calendar", color: "#10B981" })
+    ]),
+    starterModules: Object.freeze([
+      Object.freeze({
+        slug: "emlak-portfoy",
+        title: "Portföy İlanları",
+        kind: "crm",
+        description: "Aktif daire/ticari portföy ve fiyat geçmişi",
+        fields: [
+          { key: "baslik", label: "Konum / Tip", type: "text" },
+          { key: "fiyat", label: "Fiyat (TL)", type: "number" },
+          { key: "m2", label: "Net m²", type: "number" }
+        ],
+        kpis: [{ label: "Aktif İlan", op: "count" }, { label: "Eşleşen Alıcı", op: "open" }]
+      })
+    ]),
+    chainDemo: Object.freeze([
+      Object.freeze({ step: "1", title: "Portföyü Kaydeder", detail: "Semt, m², oda ve fiyat bilgisiyle yeni portföy kartı açar." }),
+      Object.freeze({ step: "2", title: "Bütçe Uyumu Taraması", detail: "Mevcut alıcı talepleri arasında bütçe ve bölge uyuşanları sıralar." }),
+      Object.freeze({ step: "3", title: "Vitrin Görseli + Davet", detail: "Modern ilan kapak görseli ve yer gösterim mesaj taslağı hazırlar." })
+    ]),
+    progressionPrompts: Object.freeze([
+      "Portföy modülüne Aidat ve Cephe bilgisi ekle",
+      "Fiyatı düşen ilanları öne çıkaran özet akışı kur",
+      "Sosyal medya için kare portföy kapak görseli üret"
+    ]),
+    demoCards: Object.freeze([
+      Object.freeze({ type: "briefing", badge: "Alıcı Eşleşmesi", title: "Yeni 3+1 İlanına 4 Uygun Alıcı", subtitle: "Bütçe aralığı %95 uyumlu 4 kayıtlı müşteri bulundu. Sunum taslağı hazır." })
+    ]),
+    boundaryNote: "Müşteriye ilan bağlantısı veya sözleşme gönderimi öncesinde mutlaka onay kartı açılır."
+  }),
+  Object.freeze({
+    id: "frontier-kreator-medya",
+    packId: "kobi-crm-erp",
+    category: "medya",
+    categoryLabel: "Kreatör & Web",
+    name: "Kreatör Web & Medya Yönetmeni",
+    roleTitle: "Web Araştırma, Görsel Üretimi & İçerik Asistanı",
+    badge: "Kreatif · Medya",
+    metric: "Araştır + Üret + Planla",
+    atmosphere: "amber",
+    colorPalette: "gunes",
+    templateId: "orb-ses",
+    accent: "#D97706",
+    voiceStyle: "enerjik",
+    stylePreset: "mascot3d",
+    tagline: "Web'den güncel gündemi okur, içerik takvimine seri fikri ekler, aynı anda marka renginde konsept kapak görseli üretir.",
+    connectors: Object.freeze({ mail: true, web: true, calendar: true, media: true }),
+    voiceExamples: Object.freeze([
+      "Bu haftaki yapay zekâ trendlerini araştır, 3 içerik fikri ve kapak görseli üret",
+      "Cuma yayınlanacak gönderi için başlık alternatifleri yaz",
+      "İçerik takvimine Platform ve Performans Puanı ekle"
+    ]),
+    springboardApps: Object.freeze([
+      Object.freeze({ id: "kr-takvim", title: "İçerik Akışı", icon: "calendar", color: "#D97706", badge: 4 }),
+      Object.freeze({ id: "kr-medya", title: "Görsel Stüdyo", icon: "sparkles", color: "#EA580C", badge: 2 }),
+      Object.freeze({ id: "kr-web", title: "Web Kaynak", icon: "globe", color: "#0284C7" }),
+      Object.freeze({ id: "kr-fikir", title: "Fikir Havuzu", icon: "layers", color: "#059669" })
+    ]),
+    starterModules: Object.freeze([
+      Object.freeze({
+        slug: "icerik-takvimi",
+        title: "İçerik Takvimi",
+        kind: "tasks",
+        description: "Araştırma kaynaklı içerik serileri ve yayın tarihleri",
+        fields: [
+          { key: "konu", label: "Konu Başlığı", type: "text" },
+          { key: "kanal", label: "Platform", type: "text" },
+          { key: "tarih", label: "Yayın Günü", type: "text" }
+        ],
+        kpis: [{ label: "Planlı", op: "count" }, { label: "Taslak", op: "open" }]
+      })
+    ]),
+    chainDemo: Object.freeze([
+      Object.freeze({ step: "1", title: "Web'i Tarayıp Kaynak Toplar", detail: "Doğrulanmış güncel makalelerden 3 ana içgörü çıkarır." }),
+      Object.freeze({ step: "2", title: "Takvim & Metin Kartı Açar", detail: "Kanca cümlesi ve yayın günüyle içerik modülüne işler." }),
+      Object.freeze({ step: "3", title: "Konsept Görsel Üretir", detail: "Marka tonunda kapak görselini oluşturup galeri uygulamana kaydeder." })
+    ]),
+    progressionPrompts: Object.freeze([
+      "İçerik modülüne Okunma Süresi ve CTA Notu sütunu ekle",
+      "Üretilen kapak görselini dikey hikaye oranına uyarla",
+      "Bülten taslağını onay kutuma hazırla"
+    ]),
+    demoCards: Object.freeze([
+      Object.freeze({ type: "briefing", badge: "Araştırma + Görsel", title: "3 Trend Konu & Konsept Görsel Hazır", subtitle: "Web kaynak özetlendi, 2 kare kapak görseli stüdyo galerisine kaydedildi." })
+    ]),
+    boundaryNote: "Telif ve yayın yetkisi her zaman sende; doğrudan yayın veya bülten çıkışı yapmadan onayına sunar."
+  })
+]);
+
+export const AGENT_PROGRESSION_TRACKS = Object.freeze([
+  Object.freeze({
+    id: "stage-1-app",
+    step: "1",
+    badge: "30 Saniye",
+    title: "Mini Uygulama Kur",
+    summary: "QR okuttuğun ekranda + simgesine dokun ya da asistanına \"Bana CRM kur\" de; telefon ana ekranına özel ikonuyla yerleşsin.",
+    examplePrompt: "Bana sade bir CRM müşteri takip ve teklif uygulaması kur",
+    tip: "Hazır Mobil Tarifler tek dokunuşla başlar, ardından her ekranı kendine göre adlandırabilirsin."
+  }),
+  Object.freeze({
+    id: "stage-2-evolve",
+    step: "2",
+    badge: "Sıfır Kod Evrim",
+    title: "Konuşarak Uygulamayı Büyüt",
+    summary: "İşin büyüdükçe asistanından mevcut uygulamana yeni alan, KPI kartı, renk veya kategori eklemesini iste.",
+    examplePrompt: "Müşteri CRM uygulamama 'Vade Tarihi' ve 'Öncelik' alanı ekle",
+    tip: "Şema evrimi eklemeli çalışır; eski kayıtların silinmez ve bozulmaz."
+  }),
+  Object.freeze({
+    id: "stage-3-chain",
+    step: "3",
+    badge: "Çoklu Araç",
+    title: "Web, Medya & E-Postayı Zincirle",
+    summary: "Tek cümleyle web'den araştırma yaptır, elde ettiği bulgudan görsel ürettir, sonuçları ilgili mini uygulamana yazdır.",
+    examplePrompt: "Sektör trendini araştır, özet kartı aç ve kapak görseli üret",
+    tip: "Elde edilen her çıktı mini uygulamalarındaki ilgili karta ve galeriye otomatik bağlanır."
+  }),
+  Object.freeze({
+    id: "stage-4-autopilot",
+    step: "4",
+    badge: "Güvenli Otonomi",
+    title: "7/24 Brifing & Tek Dokunuş Onay",
+    summary: "Asistanın sabah brifingini ve kritik uyarıları kendiliğinden hazırlasın; dış mail, silme ve ödeme her zaman senin onayından geçsin.",
+    examplePrompt: "Her sabah 08:30 için bekleyen işler ve kritik stok özeti taslağı hazırla",
+    tip: "Denetim günlüğünde hangi kararın neden alındığını her an şeffafça inceleyebilirsin."
+  })
+]);
+
+export function findFrontierAgent(frontierId) {
+  return AGENT_FRONTIER_SHOWCASE.find((item) => item.id === frontierId) || null;
+}
+
+export function buildFrontierAgentPayload(frontierId) {
+  const item = findFrontierAgent(frontierId);
+  if (!item) return null;
+  const mobileUi = normalizeMobileUi({
+    templateId: item.templateId,
+    colorPalette: item.colorPalette,
+    surfaceTheme: "dark",
+    greeting: item.tagline,
+    quickActions: item.voiceExamples.map((ex) => ({
+      label: clipPlainText(ex, 32),
+      command: ex
+    }))
+  }, { packId: item.packId, category: item.category, name: item.name, goal: item.tagline, atmosphere: item.atmosphere });
+  return {
+    frontierId: item.id,
+    packId: item.packId,
+    name: item.name,
+    roleTitle: item.roleTitle,
+    persona: clipPlainText(`${item.tagline} ${item.boundaryNote}`, 580),
+    category: item.category,
+    atmosphere: item.atmosphere,
+    stylePreset: item.stylePreset,
+    accent: item.accent,
+    voiceStyle: item.voiceStyle,
+    connectors: { ...item.connectors },
+    starterModules: item.starterModules.map((m) => ({
+      slug: m.slug,
+      title: m.title,
+      kind: m.kind,
+      description: m.description,
+      fields: Array.isArray(m.fields) ? [...m.fields] : [],
+      kpis: Array.isArray(m.kpis) ? [...m.kpis] : []
+    })),
+    voiceExamples: [...item.voiceExamples],
+    mobileUiTemplateId: mobileUi.templateId,
+    mobileUi
+  };
+}
+

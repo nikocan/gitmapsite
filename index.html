@@ -133,10 +133,10 @@
 <link rel="stylesheet" href="spectrum/dot-spatial.css?v=7.4.0">
 <link rel="stylesheet" href="spectrum/dot-stage.css?v=9.8.0">
 <link rel="stylesheet" href="spectrum/field-sales.css?v=9.9.0">
-<link rel="stylesheet" href="spectrum/agent-mobile-3d.css?v=7.6.0">
-<link rel="stylesheet" href="spectrum/agent-cloud-mobile.css?v=7.6.0">
-<link rel="stylesheet" href="spectrum/agent-phone-studio.css?v=8.15.0">
-<link rel="stylesheet" href="spectrum/dot-factory.css?v=7.7.0">
+<link rel="stylesheet" href="spectrum/agent-mobile-3d.css?v=9.11.0">
+<link rel="stylesheet" href="spectrum/agent-cloud-mobile.css?v=9.11.0">
+<link rel="stylesheet" href="spectrum/agent-phone-studio.css?v=9.11.0">
+<link rel="stylesheet" href="spectrum/dot-factory.css?v=9.11.0">
 <link rel="stylesheet" href="spectrum/admin-command-studio.css?v=7.10.0">
 <link rel="stylesheet" href="spectrum/repo-pipeline.css?v=6.102.0">
 <script src="spectrum/dot-aurora.js?v=8.7.0"></script>
@@ -160,10 +160,10 @@
 <script src="spectrum/dot-guardian.js?v=9.5.0"></script>
 <script src="spectrum/dot.js?v=9.8.0"></script>
 <script src="spectrum/field-sales.js?v=9.9.0"></script>
-<script src="spectrum/agent-mobile-3d.js?v=9.0.0"></script>
+<script src="spectrum/agent-mobile-3d.js?v=9.11.0"></script>
 <script src="spectrum/agent-cloud-mobile.js?v=7.11.0"></script>
-<script src="spectrum/agent-phone-studio.js?v=9.0.0"></script>
-<script src="spectrum/dot-factory.js?v=9.0.5"></script>
+<script src="spectrum/agent-phone-studio.js?v=9.11.0"></script>
+<script src="spectrum/dot-factory.js?v=9.11.0"></script>
 <script src="spectrum/admin-command-studio.js?v=8.6.2"></script>
 <script src="spectrum/repo-pipeline.js?v=6.102.0"></script>
 <script src="spectrum/code-workspace.js?v=6.74.0"></script>
@@ -261,8 +261,13 @@ const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:pro
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.10.0";
+const VERSION="9.11.0";
 const CHANGELOG=[
+ {v:"9.11.0",date:"2026-12-17",items:[
+  "Üretilen kişisel asistan telefon uygulaması (SpringBoard PWA) ve canlı telefon önizlemesi baştan sona mobil ergonomiyle yenilendi: tüm düğmeler ve yazma alanları en az 44px parmak hedefiyle güncellendi, 320px dahil sıfır yatay taşma ve pürüzsüz dikey yerleşim sağlandı, Liquid Glass simge parıltısı ve yaylı dokunuş geçişleri eklendi.",
+  "Artı (+ Yeni Mini Uygulama) penceresine tek dokunuşluk 6 Hazır Mobil Tarif (CRM, Randevu, Kritik Stok, Kasa, Görev Kanban, Medya) eklendi; Canlı Telefon Önizlemesi artık etkileşimli Apple tarzı Ana Ekran başlatıcısı (SpringBoard), akıllı widget, Spotlight ve girişsiz canlı simülasyon içeriyor.",
+  "Asistan Üretim Stüdyosu (#dot-fabrika) mobilde sadeleştirildi ve 'Keşfet & Örnekler — Sınırları Zorla' bölümü eklendi: 6 gelişmiş mobil asistan vitrini, girişsiz Canlı Dene penceresi, tek dokunuşla kurulum ve 4 aşamalı ilerleme rehberi."
+ ]},
  {v:"9.10.0",date:"2026-12-17",items:[
   "Sol panel yenilendi: aktif, çalışan ve üzerine gelinen sohbet satırlarında Oti camgöbeği neon ışık akışı, 4 noktalı canlı çalışma göstergesi, sabitlenenler bölümü, filtreleme/sıralama/gruplama menüsü ve göreceli zaman damgaları eklendi.",
   "Oti konuşurken, dinlerken veya arka planda üretirken alt bölümden yumuşakça yükselen Oti mavisi gece süzmesi (OtiNightVeil) ve yüzen canlı ses çubuğu eklendi; başlangıç başlıkları zarif serif tipografi ve güven veren alt metinlerle güncellendi.",

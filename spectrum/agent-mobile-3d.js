@@ -330,7 +330,7 @@
       return html`<div class="am3-nb-box" aria-label="OpenAI Kimlik Stüdyosu">
         <div style=${{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
           <b><${Icon} n="sparkles" s=${14}/> OpenAI Kimlik & İkon Stüdyosu</b>
-          <select class="fs-select" style=${{ width: "auto", minHeight: "36px" }} aria-label="OpenAI görsel modeli" value=${model} onChange=${(e) => setModel(e.target.value)}>
+          <select class="fs-select" style=${{ width: "auto", minHeight: "44px" }} aria-label="OpenAI görsel modeli" value=${model} onChange=${(e) => setModel(e.target.value)}>
             <option value="auto">Otomatik OpenAI modeli</option>
             ${(catalogue?.models || []).map(item => html`<option key=${item.id} value=${item.id}>${item.label || item.id}${Number.isFinite(item.credits) ? " · " + item.credits + " kredi" : ""}</option>`)}
           </select>
