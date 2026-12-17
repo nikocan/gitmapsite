@@ -86,6 +86,17 @@ test("selectOrchestrationPlan plan, todos, review, copilot, yama ve xhigh duruml
   assert.equal(copilotOp.activeModel, "google/gemini-2.5-flash");
   assert.equal(copilotOp.creditTier, "hizli");
 
+  const copilotDeepOp = selectOrchestrationPlan({
+    availableIds: MULTI_CATALOG,
+    operation: "copilot",
+    userEffort: "xhigh",
+    resolveProfile: resolveAntigravityModel,
+  });
+  assert.equal(copilotDeepOp.strategy, "escalated-flagship");
+  assert.equal(copilotDeepOp.activeRole, "planner");
+  assert.equal(copilotDeepOp.activeModel, "google/gemini-2.5-pro");
+  assert.equal(copilotDeepOp.activeEffort, "xhigh");
+
   const patchOp = selectOrchestrationPlan({
     availableIds: MULTI_CATALOG,
     operation: "build",
@@ -120,6 +131,19 @@ test("selectOrchestrationPlan plan, todos, review, copilot, yama ve xhigh duruml
   assert.equal(xhighOp.activeModel, "google/gemini-2.5-pro");
   assert.equal(xhighOp.activeEffort, "xhigh");
   assert.equal(xhighOp.creditTier, "guclu");
+
+  const lowOp = selectOrchestrationPlan({
+    availableIds: MULTI_CATALOG,
+    operation: "build",
+    userEffort: "low",
+    resolveProfile: resolveAntigravityModel,
+  });
+  assert.equal(lowOp.strategy, "execute-only");
+  assert.equal(lowOp.activeRole, "executor");
+  assert.equal(lowOp.activeModel, "google/gemini-2.5-flash");
+  assert.equal(lowOp.activeEffort, "low");
+  assert.equal(lowOp.creditTier, "hizli");
+  assert.equal(lowOp.runPlanPhase, false);
 });
 
 test("tek-model katalogda runPlanPhase false olur ve planlama mesajları ile onarım yükseltme doğru çalışır", () => {
