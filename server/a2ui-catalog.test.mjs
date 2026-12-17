@@ -5,12 +5,14 @@ import {
   AGENT_ATMOSPHERES,
   READY_AGENT_PACKS,
   MOBILE_COLOR_PALETTES,
+  MOBILE_AI_MODELS,
   MOBILE_UI_TEMPLATES,
   normalizeA2UISurface,
   buildDiscoveryPlan,
   sanitizeVisualUrl,
   recommendMobileUiTemplate,
   resolveMobileColorPalette,
+  resolveMobileAiModel,
   evolveMobileUiFromCommand
 } from "./a2ui-catalog.mjs";
 
@@ -122,4 +124,23 @@ test("v8.10.0: 6 canlı mobil renk paleti, şablon renk eşleştirmesi ve sesli 
   );
   assert.equal(palEvolved.mobileUi.colorPalette, "mercan");
   assert.ok(palEvolved.changes.some((c) => /Mercan/i.test(c)));
+});
+
+test("v8.10.0: çoklu yapay zekâ modeli kataloğu ve sesli model geçişi çalışır", () => {
+  assert.equal(MOBILE_AI_MODELS.length, 4);
+  assert.deepEqual(MOBILE_AI_MODELS.map((m) => m.id), [
+    "auto", "gemini-4-neon", "gpt-6.3-astra", "claude-sonnet-5-5"
+  ]);
+  assert.equal(resolveMobileAiModel("gpt-6.3-astra").shortName, "GPT-6.3");
+  assert.equal(resolveMobileAiModel("gecersiz-model").id, "auto");
+
+  const m1 = evolveMobileUiFromCommand({ templateId: "saha-hizli" }, "GPT-6.3 Astra kullan", { name: "Saha Ajanım" });
+  assert.equal(m1.mobileUi.aiModel, "gpt-6.3-astra");
+  assert.ok(m1.changes.some((c) => /GPT-6\.3 Astra/i.test(c)));
+
+  const m2 = evolveMobileUiFromCommand(m1.mobileUi, "Claude Sonnet 5.5 modeline geç", { name: "Saha Ajanım" });
+  assert.equal(m2.mobileUi.aiModel, "claude-sonnet-5-5");
+
+  const m3 = evolveMobileUiFromCommand(m2.mobileUi, "Otomatik model yönlendirme aç", { name: "Saha Ajanım" });
+  assert.equal(m3.mobileUi.aiModel, "auto");
 });

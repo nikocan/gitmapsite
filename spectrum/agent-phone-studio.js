@@ -21,6 +21,13 @@
     { id: "gunduz", name: "Ferah Gündüz", accent: "#0284c7", accent2: "#059669", accent3: "#ea580c", swatches: ["#0284c7", "#059669", "#ea580c"] }
   ];
 
+  const FALLBACK_AI_MODELS = [
+    { id: "auto", name: "Otomatik (Akıllı Yönlendirme)", shortName: "Otomatik", provider: "Gitmapp Router", badge: "Önerilen", summary: "Göreve göre en hızlı ve en doğru modeli seçer." },
+    { id: "gemini-4-neon", name: "Gemini 4 Neon", shortName: "Gemini 4", provider: "Google", badge: "Canlı Ses", summary: "Düşük gecikmeli canlı sesli sohbet ve çoklu ortam." },
+    { id: "gpt-6.3-astra", name: "GPT-6.3 Astra", shortName: "GPT-6.3", provider: "OpenAI", badge: "Derin Analiz", summary: "Karmaşık planlama, strateji ve tablo yorumlama." },
+    { id: "claude-sonnet-5-5", name: "Claude Sonnet 5.5", shortName: "Sonnet 5.5", provider: "Anthropic", badge: "Yazım & Kod", summary: "Doğal Türkçe metin, e-posta taslağı ve özenli denetim." }
+  ];
+
   const FALLBACK_MOBILE_TEMPLATES = [
     {
       id: "orb-ses",
@@ -121,17 +128,25 @@
       return list.find((p) => p.id === palId) || list.find((p) => p.id === tpl?.colorPalette) || list[0];
     }
 
+    function resolveAiModelClient(modelId, catalog) {
+      const list = (catalog?.mobileAiModels?.length ? catalog.mobileAiModels : FALLBACK_AI_MODELS);
+      return list.find((m) => m.id === modelId) || list[0];
+    }
+
     function normalizeUiClient(agent, catalog) {
       const tpls = (catalog?.mobileUiTemplates?.length ? catalog.mobileUiTemplates : FALLBACK_MOBILE_TEMPLATES);
       const raw = agent?.mobileUi || {};
       const tpl = tpls.find((t) => t.id === raw.templateId) || tpls[0];
       const pal = resolvePaletteClient(raw.colorPalette, tpl, catalog);
+      const aiModelObj = resolveAiModelClient(raw.aiModel, catalog);
       return {
         templateId: tpl.id,
         templateName: raw.templateName || tpl.name,
         surfaceTheme: raw.surfaceTheme === "light" || raw.surfaceTheme === "dark" ? raw.surfaceTheme : tpl.surfaceTheme,
         colorPalette: pal.id,
         paletteObj: pal,
+        aiModel: aiModelObj.id,
+        aiModelObj,
         emblem: raw.emblem || tpl.emblem || "orb",
         density: raw.density === "kompakt" || raw.density === "ferah" ? raw.density : tpl.density,
         greeting: raw.greeting || `${agent?.name || "Kişisel Asistanım"} hazır.`,
@@ -312,6 +327,7 @@
       const [liveActive, setLiveActive] = useState(false);
       const [liveStatus, setLiveStatus] = useState("Gemini Live dinliyor… Konuş veya yaz");
       const [sheet, setSheet] = useState(null);
+      const [passportBusy, setPassportBusy] = useState(false);
       const pagerSwipeRef = useRef({ active: false, sx: 0, sy: 0 });
       const speechRecRef = useRef(null);
 
@@ -321,6 +337,20 @@
           const res = await api("GET", `/api/dot-factory/mobile/${encodeURIComponent(agent.id)}/home`);
           if (res) setHomeData(res);
         } catch {}
+      };
+
+      const updatePassport = async (payload) => {
+        if (!agent?.id || passportBusy) return;
+        setPassportBusy(true);
+        try {
+          const res = await api("POST", `/api/dot-factory/mobile/${encodeURIComponent(agent.id)}/passport`, payload);
+          if (res?.home) setHomeData(res.home);
+          toast?.(res?.summary || "Güven pasaportu güncellendi");
+        } catch (err) {
+          toast?.(err.message || "Pasaport güncellenemedi");
+        } finally {
+          setPassportBusy(false);
+        }
       };
 
       useEffect(() => {
@@ -453,6 +483,28 @@
 
       const quickPrompts = (ui.quickActions || []).slice(0, 4);
       const approvalCount = (homeData?.approvals || []).length;
+      const aiModelsList = (catalog?.mobileAiModels?.length ? catalog.mobileAiModels : FALLBACK_AI_MODELS);
+      const trustPassport = homeData?.trustPassport || {};
+      const activeModelId = trustPassport?.aiModel?.id || homeData?.agent?.aiModel || ui.aiModel || "auto";
+      const activeModel = trustPassport?.aiModel?.shortName
+        ? trustPassport.aiModel
+        : resolveAiModelClient(activeModelId, catalog);
+      const passportGuards = Array.isArray(trustPassport?.guards) && trustPassport.guards.length
+        ? trustPassport.guards
+        : [
+            { id: "require_approval_external", label: "Dış Mesaj & E-Posta", locked: true },
+            { id: "require_approval_money", label: "Ödeme & Para Hareketi", locked: true },
+            { id: "require_approval_archive", label: "Kayıt Silme / Arşiv", locked: true }
+          ];
+      const passportPerms = Array.isArray(trustPassport?.permissions) && trustPassport.permissions.length
+        ? trustPassport.permissions
+        : [
+            { key: "read_records", label: "Kayıt Okuma", desc: "Kendi modüllerindeki verileri özetler", enabled: true },
+            { key: "write_records", label: "Kayıt Yazma", desc: "Sesle veya yazıyla yeni not/kayıt ekler", enabled: true },
+            { key: "summarize_mail", label: "Posta Özetleme", desc: "Gelen kutusundan acil maddeleri ayırır", enabled: true },
+            { key: "create_modules", label: "Modül Kurma", desc: "İhtiyaca göre yeni takip ekranı oluşturur", enabled: true },
+            { key: "evolve_schema", label: "Şema Geliştirme", desc: "Mevcut modüllere veri silmeden alan ekler", enabled: true }
+          ];
 
       const screenContent = html`<div
         class="gm-mob-screen"
@@ -507,7 +559,7 @@
               <div class="gm-mob-hero">
                 <div class="gm-mob-hero-top">
                   <div class="gm-mob-hero-copy">
-                    <span class="gm-mob-eyebrow">${ui.templateName}</span>
+                    <span class="gm-mob-eyebrow">${ui.templateName}${activeModel?.shortName ? ` · ${activeModel.shortName}` : ""}</span>
                     <h4>${ui.greeting}</h4>
                     <p>Sesle veya tek dokunuşla günlük işlerini ve postalarını yönet.</p>
                   </div>
@@ -613,12 +665,74 @@
             </section>
 
             <section class="gm-mob-pane" aria-label="Akış">
+              <article class="gm-mob-card is-passport" data-passport="true">
+                <div class="gm-mob-card-head">
+                  <b>Güven & Yetki Pasaportu</b>
+                  <span class="gm-mob-tag good">${trustPassport.shieldScore || "%100 Korumalı"}</span>
+                </div>
+                <p class="gm-mob-prose">Dış mesaj, para hareketi ve kayıt silme adımları sunucuda kilitlidir; yalnız senin onayınla çalışır.</p>
+                <div class="gm-mob-kpis">
+                  <div class="gm-mob-kpi"><small>Kalkan Engeli</small><strong>${trustPassport?.stats?.blockedCount || 0}</strong></div>
+                  <div class="gm-mob-kpi"><small>İnsan Onayı</small><strong>${trustPassport?.stats?.approvedCount || 0}</strong></div>
+                  <div class="gm-mob-kpi"><small>Denetim İzi</small><strong>${trustPassport?.stats?.totalAudits ?? (homeData?.feed || []).length}</strong></div>
+                </div>
+                <div class="gm-lock-strip" aria-label="Sunucu kilitli güvenlik kalkanları">
+                  ${passportGuards.map((g) => html`<span key=${g.id} class="gm-lock-pill">
+                    <${Icon} n="shield" s=${11}/> ${g.label}
+                  </span>`)}
+                </div>
+                <div class="gm-perm-list">
+                  ${passportPerms.map((pm) => html`<div key=${pm.key} class="gm-perm-row">
+                    <div class="gm-perm-copy">
+                      <b>${pm.label}</b>
+                      ${pm.desc && html`<small>${pm.desc}</small>`}
+                    </div>
+                    <button
+                      type="button"
+                      class="gm-sw-btn"
+                      role="switch"
+                      aria-checked=${pm.enabled ? "true" : "false"}
+                      aria-label=${`${pm.label} yetkisi`}
+                      disabled=${passportBusy || !agent?.id}
+                      onClick=${() => updatePassport({ permissions: { [pm.key]: !pm.enabled } })}>
+                      <span class="gm-sw-track"><span class="gm-sw-thumb"></span></span>
+                    </button>
+                  </div>`)}
+                </div>
+              </article>
+
+              <article class="gm-mob-card" data-model-picker="true">
+                <div class="gm-mob-card-head">
+                  <b>Yapay Zekâ Modeli</b>
+                  <span class="gm-mob-tag">${activeModel?.shortName || "Otomatik"}</span>
+                </div>
+                <p class="gm-mob-prose">Göreve göre hızlı sesli yanıt veya derin analiz için aktif modeli değiştir.</p>
+                <div class="gm-model-grid">
+                  ${aiModelsList.map((m) => {
+                    const isOn = m.id === activeModelId;
+                    return html`<button
+                      type="button"
+                      key=${m.id}
+                      class=${"gm-model-btn" + (isOn ? " is-on" : "")}
+                      aria-pressed=${isOn}
+                      disabled=${passportBusy || !agent?.id}
+                      onClick=${() => { if (!isOn) void updatePassport({ aiModel: m.id }); }}>
+                      <div class="gm-model-top">
+                        <b>${m.shortName || m.name}</b>
+                        ${m.badge && html`<span class="gm-model-tag">${m.badge}</span>`}
+                      </div>
+                      <small>${m.provider}${(m.tagline || m.summary) ? ` · ${m.tagline || m.summary}` : ""}</small>
+                    </button>`;
+                  })}
+                </div>
+              </article>
+
               <article class="gm-mob-card">
                 <div class="gm-mob-card-head">
-                  <b>Arka Plan Otomasyonu</b>
+                  <b>Arka Plan Otomasyonu & Denetim İzi</b>
                   <span class="gm-mob-tag good">${agent?.cloudActive === false ? "Duraklatıldı" : "7/24 Aktif"}</span>
                 </div>
-                <p class="gm-mob-prose">Uygulama kapalıyken bile acil e-postalar, günlük brifingler ve hatırlatmalar arka planda hazırlanır.</p>
+                <p class="gm-mob-prose">Uygulama kapalıyken bile acil e-postalar, günlük brifingler ve güvenlik kayıtları eksiksiz işlenir.</p>
                 <div class="gm-mob-kpis">
                   <div class="gm-mob-kpi"><small>Okunmamış</small><strong>${unreadCount}</strong></div>
                   <div class="gm-mob-kpi"><small>Onay</small><strong>${homeData?.approvals?.length || 0}</strong></div>
@@ -843,8 +957,8 @@
 
           <div class="aps-card">
             <div class="aps-card-head">
-              <h3>3. Renk Karakteri, Tema & Sesli Özelleştirme</h3>
-              <span class="fs-badge info">${ui.paletteObj?.name || "Canlı Palet"}</span>
+              <h3>3. Renk Karakteri, Yapay Zekâ Modeli & Sesli Özelleştirme</h3>
+              <span class="fs-badge info">${ui.paletteObj?.name || "Canlı Palet"} · ${ui.aiModelObj?.shortName || "Otomatik"}</span>
             </div>
 
             <div class="aps-palette-grid" role="group" aria-label="Canlı renk paletleri">
@@ -865,6 +979,25 @@
               })}
             </div>
 
+            <div class="aps-model-grid" role="group" aria-label="Yapay zekâ modeli seçimi">
+              ${(catalog?.mobileAiModels?.length ? catalog.mobileAiModels : FALLBACK_AI_MODELS).map((m) => {
+                const isOn = ui.aiModel === m.id;
+                return html`<button
+                  type="button"
+                  key=${m.id}
+                  class=${"aps-model-btn" + (isOn ? " is-active" : "")}
+                  aria-pressed=${isOn}
+                  disabled=${!!busy}
+                  onClick=${() => patchMobileUi({ aiModel: m.id }, "model-" + m.id)}>
+                  <div class="aps-model-top">
+                    <b>${m.shortName || m.name}</b>
+                    ${m.badge && html`<span class=${"fs-badge " + (isOn ? "ok" : "info")}>${m.badge}</span>`}
+                  </div>
+                  <small>${m.provider}${(m.tagline || m.summary) ? ` · ${m.tagline || m.summary}` : ""}</small>
+                </button>`;
+              })}
+            </div>
+
             <div class="aps-toggle-grid">
               <div class="aps-seg" role="group" aria-label="Yüzey teması">
                 <button type="button" class=${"aps-seg-btn" + (ui.surfaceTheme === "dark" ? " is-active" : "")} onClick=${() => patchMobileUi({ surfaceTheme: "dark" })}>Gece (Koyu)</button>
@@ -877,13 +1010,14 @@
             </div>
 
             <form class="aps-evolve-form" onSubmit=${submitEvolve}>
-              <input aria-label="Telefon arayüzünü doğal dille geliştir" value=${evolveDraft} onInput=${(e) => setEvolveDraft(e.target.value)} placeholder="Örn: Mercan renk paletine geç veya Hızlı Teklif düğmesi ekle…"/>
+              <input aria-label="Telefon arayüzünü doğal dille geliştir" value=${evolveDraft} onInput=${(e) => setEvolveDraft(e.target.value)} placeholder="Örn: Mercan renk paletine geç veya GPT-6.3 Astra modelini kullan…"/>
               <button type="submit" class="fs-btn primary" disabled=${busy === "evolve" || !evolveDraft.trim()}>Uygula</button>
             </form>
 
             <div class="aps-chip-row" aria-label="Hazır sesli tercihler">
               ${[
                 "Mercan renk paleti yap",
+                "GPT-6.3 Astra kullan",
                 "Gündüz sade yap",
                 "Hızlı Tahsilat düğmesi ekle",
                 "Komuta kartına geç ve zümrüt yap"

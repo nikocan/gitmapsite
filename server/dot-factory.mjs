@@ -11,6 +11,7 @@ import {
   A2UI_CARD_TYPES,
   AGENT_ATMOSPHERES,
   READY_AGENT_PACKS,
+  MOBILE_AI_MODELS,
   MOBILE_COLOR_PALETTES,
   MOBILE_UI_TEMPLATES,
   normalizeA2UISurface,
@@ -19,6 +20,7 @@ import {
   normalizeAtmosphere,
   normalizeMobileUi,
   recommendMobileUiTemplate,
+  resolveMobileAiModel,
   resolveMobileColorPalette,
   evolveMobileUiFromCommand,
   sanitizeVisualUrl
@@ -491,6 +493,7 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
     packs: READY_AGENT_PACKS,
     mobileUiTemplates: MOBILE_UI_TEMPLATES,
     mobileColorPalettes: MOBILE_COLOR_PALETTES,
+    mobileAiModels: MOBILE_AI_MODELS,
     a2uiTypes: A2UI_CARD_TYPES,
     sandboxDefaults: DEFAULT_SANDBOX,
     securityPrinciples: [
@@ -529,7 +532,7 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
     const totalRecords = q("SELECT COUNT(*) n FROM dot_records WHERE owner_id=? AND archived=0").get(user.id).n;
     const totalVolumeKurus = q("SELECT COALESCE(SUM(amount_kurus),0) n FROM dot_records WHERE owner_id=? AND archived=0").get(user.id).n;
     return {
-      agents, approvals, audits, blueprints: DOT_BLUEPRINTS, atmospheres: AGENT_ATMOSPHERES, packs: READY_AGENT_PACKS, mobileUiTemplates: MOBILE_UI_TEMPLATES, mobileColorPalettes: MOBILE_COLOR_PALETTES,
+      agents, approvals, audits, blueprints: DOT_BLUEPRINTS, atmospheres: AGENT_ATMOSPHERES, packs: READY_AGENT_PACKS, mobileUiTemplates: MOBILE_UI_TEMPLATES, mobileColorPalettes: MOBILE_COLOR_PALETTES, mobileAiModels: MOBILE_AI_MODELS,
       summary: { agents: agents.length, modules: totalModules, records: totalRecords, volumeKurus: totalVolumeKurus, pendingApprovals: approvals.length },
     };
   });
@@ -652,6 +655,11 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
       nextRaw.colorPalette = body.colorPalette;
       const pal = resolveMobileColorPalette({ colorPalette: body.colorPalette, templateId: nextRaw.templateId, category: a.category });
       summary = `Renk paleti seçildi: “${pal.name}”`;
+    }
+    if (body?.aiModel !== undefined) {
+      const m = resolveMobileAiModel(body.aiModel);
+      nextRaw.aiModel = m.id;
+      summary = `Yapay zekâ modeli seçildi: “${m.name}”`;
     }
     if (body?.density !== undefined) nextRaw.density = body.density;
     if (body?.greeting !== undefined) nextRaw.greeting = body.greeting;

@@ -1,8 +1,10 @@
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import {
+  MOBILE_AI_MODELS,
   MOBILE_COLOR_PALETTES,
   clipPlainText,
   normalizeMobileUi,
+  resolveMobileAiModel,
   resolveMobileColorPalette,
   sanitizeVisualUrl,
 } from "./a2ui-catalog.mjs";
@@ -212,12 +214,14 @@ export function renderPersonalAgentMobileAppHtml({
         uid: "aglogo",
       });
 
+  const activeAiModel = resolveMobileAiModel(ui.aiModel);
   const bootstrap = safeJsonForHtml({
     agentId: String(agent?.id || ""),
     agentName: clipPlainText(agent?.name || "Kişisel Asistan", 56),
     roleTitle: clipPlainText(agent?.roleTitle || agent?.role_title || "", 90),
     surfaceTheme: initialTheme,
     colorPalette: initialPalette,
+    aiModel: activeAiModel.id,
     templateId: ui.templateId,
     templateName: ui.templateName,
     emblem: ui.emblem || "orb",
@@ -233,6 +237,14 @@ export function renderPersonalAgentMobileAppHtml({
       darkBg: p.darkBg,
       lightBg: p.lightBg,
       swatches: p.swatches,
+    })),
+    aiModels: MOBILE_AI_MODELS.map((m) => ({
+      id: m.id,
+      name: m.name,
+      shortName: m.shortName,
+      provider: m.provider,
+      badge: m.badge,
+      summary: m.tagline || m.summary || "",
     })),
     quickPrompts: (ui.quickActions || []).slice(0, 4).map((qa) => ({
       label: clipPlainText(qa.label, 28),
@@ -926,6 +938,72 @@ ${icon192Url ? `<link rel="icon" type="image/png" href="${escHtml(icon192Url)}">
   }
   .toast.on{display:block;animation:gemEnter .22s var(--gem-ease) both}
 
+  /* Güven & Yetki Pasaportu + Çoklu Model Seçici */
+  .card.passport-card{
+    background:radial-gradient(130% 95% at 100% 0%,var(--green-tint),transparent 58%),var(--surf-solid);
+  }
+  .card.passport-card .kpi-row{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .card.passport-card .kpi{padding:10px 9px}
+  .card.passport-card .kpi small{font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .card.passport-card .kpi strong{font-size:19px}
+  .lock-strip{display:flex;flex-wrap:wrap;gap:6px}
+  .lock-pill{
+    display:inline-flex;align-items:center;gap:5px;
+    padding:5px 10px;border-radius:999px;
+    background:var(--green-tint);color:var(--green);
+    border:1px solid color-mix(in oklab,var(--green) 28%,transparent);
+    font-size:11.5px;font-weight:650;line-height:1.25;
+  }
+  .lock-pill svg{width:12px;height:12px;flex:none}
+  .perm-list{display:flex;flex-direction:column;gap:8px}
+  .perm-row{
+    display:flex;align-items:center;justify-content:space-between;gap:10px;
+    padding:10px 12px;border-radius:14px;
+    background:var(--surf2);border:1px solid var(--line);
+  }
+  .perm-copy{min-width:0;flex:1}
+  .perm-copy b{display:block;font-size:13px;font-weight:650;color:var(--ink);line-height:1.3}
+  .perm-copy small{display:block;font-size:11.5px;color:var(--mut);line-height:1.35;margin-top:2px}
+  .sw-btn{
+    min-width:48px;min-height:44px;padding:0;border:0;background:transparent;
+    display:inline-flex;align-items:center;justify-content:flex-end;cursor:pointer;flex:none;
+  }
+  .sw-btn:focus-visible .sw-track{outline:2px solid var(--blue);outline-offset:2px}
+  .sw-track{
+    width:44px;height:26px;border-radius:999px;position:relative;display:block;
+    background:var(--surf3);border:1px solid var(--line-strong);
+    transition:background .2s var(--gem-ease),border-color .2s;
+  }
+  .sw-thumb{
+    position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;
+    background:var(--mut);box-shadow:0 2px 6px rgba(0,0,0,0.28);
+    transition:transform .2s var(--gem-ease),background .2s;
+  }
+  .sw-btn[aria-checked="true"] .sw-track{background:var(--pri-grad);border-color:transparent}
+  .sw-btn[aria-checked="true"] .sw-thumb{transform:translateX(18px);background:var(--pri-grad-ink)}
+  .model-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .model-btn{
+    display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;
+    padding:11px 12px;min-height:44px;border-radius:15px;
+    border:1px solid var(--line);background:var(--surf2);color:var(--ink);
+    cursor:pointer;font:inherit;
+    transition:border-color .18s,background .18s,transform .14s var(--gem-ease),box-shadow .2s;
+  }
+  .model-btn:active{transform:scale(0.98)}
+  .model-btn.on{
+    border-color:var(--blue);
+    background:color-mix(in oklab,var(--surf2) 76%,var(--blue) 24%);
+    box-shadow:0 8px 20px -10px var(--glow-a);
+  }
+  .model-btn-top{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:5px;width:100%}
+  .model-btn b{font-size:12.5px;font-weight:700;line-height:1.25;color:var(--ink);white-space:nowrap}
+  .model-btn small{font-size:11px;color:var(--mut);line-height:1.35}
+  .model-tag{
+    font-size:10px;font-weight:700;padding:2px 7px;border-radius:999px;
+    background:var(--surf3);color:var(--mut);white-space:nowrap;flex:none;
+  }
+  .model-btn.on .model-tag{background:var(--pri-grad);color:var(--pri-grad-ink)}
+
   @media (max-width:360px){
     .topbar{padding-left:11px;padding-right:11px}
     .pane{padding-left:11px;padding-right:11px}
@@ -933,6 +1011,8 @@ ${icon192Url ? `<link rel="icon" type="image/png" href="${escHtml(icon192Url)}">
     .hero-orb{width:48px;height:48px}
     .seg button{font-size:12px;padding:7px 5px}
     .pulse-stat{padding:7px 8px}
+    .model-grid{gap:6px}
+    .model-btn{padding:9px 10px}
   }
 
   @keyframes gemEnter{from{opacity:0;transform:translateY(10px) scale(0.99)}to{opacity:1;transform:none}}
@@ -941,8 +1021,8 @@ ${icon192Url ? `<link rel="icon" type="image/png" href="${escHtml(icon192Url)}">
   @keyframes orbPulse{0%,100%{box-shadow:0 0 0 0 var(--blue-tint),0 12px 26px -8px var(--glow-a)}50%{box-shadow:0 0 0 10px transparent,0 14px 30px -6px var(--glow-b)}}
   @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
   @media (forced-colors:active){
-    .card,.hero,.pill-composer,.live-bar,.seg,.chip,.ico-btn,.btn-pill{border:1px solid CanvasText!important;background:Canvas!important;color:CanvasText!important}
-    .seg button.on,.btn-pill.pri,.c-btn.live,.flt.on{background:Highlight!important;color:HighlightText!important}
+    .card,.hero,.pill-composer,.live-bar,.seg,.chip,.ico-btn,.btn-pill,.perm-row,.model-btn,.lock-pill{border:1px solid CanvasText!important;background:Canvas!important;color:CanvasText!important}
+    .seg button.on,.btn-pill.pri,.c-btn.live,.flt.on,.model-btn.on{background:Highlight!important;color:HighlightText!important}
   }
 </style>
 </head>
@@ -993,7 +1073,7 @@ ${icon192Url ? `<link rel="icon" type="image/png" href="${escHtml(icon192Url)}">
         <div class="hero">
           <div class="hero-top">
             <div class="hero-copy">
-              <div class="hero-eyebrow" id="heroEyebrow">${escHtml(ui.templateName || "Canlı Asistan")}</div>
+              <div class="hero-eyebrow" id="heroEyebrow">${escHtml(ui.templateName || "Canlı Asistan")} · ${escHtml(activeAiModel.shortName)}</div>
               <h2 id="heroGreeting">Merhaba</h2>
               <p id="heroSub">Konuşarak veya yazarak günlük işlerini, postalarını ve notlarını yönet.</p>
             </div>
@@ -1095,6 +1175,13 @@ ${icon192Url ? `<link rel="icon" type="image/png" href="${escHtml(icon192Url)}">
     { id:"gunduz", name:"Ferah Gündüz", darkBg:"#091526", lightBg:"#f4f9ff", swatches:["#0284c7","#059669","#ea580c"] }
   ];
 
+  var AI_MODELS = Array.isArray(B.aiModels) && B.aiModels.length ? B.aiModels : [
+    { id:"auto", name:"Otomatik (Akıllı Yönlendirme)", shortName:"Otomatik", provider:"Gitmapp Router", badge:"Önerilen", summary:"Göreve göre en hızlı ve en doğru modeli seçer." },
+    { id:"gemini-4-neon", name:"Gemini 4 Neon", shortName:"Gemini 4", provider:"Google", badge:"Canlı Ses", summary:"Düşük gecikmeli canlı sesli sohbet ve çoklu ortam." },
+    { id:"gpt-6.3-astra", name:"GPT-6.3 Astra", shortName:"GPT-6.3", provider:"OpenAI", badge:"Derin Analiz", summary:"Karmaşık planlama, strateji ve tablo yorumlama." },
+    { id:"claude-sonnet-5-5", name:"Claude Sonnet 5.5", shortName:"Sonnet 5.5", provider:"Anthropic", badge:"Yazım & Kod", summary:"Doğal Türkçe metin, e-posta taslağı ve özenli denetim." }
+  ];
+
   var savedPal = "";
   try { savedPal = localStorage.getItem("gm_mob_pal_" + B.agentId) || ""; } catch {}
 
@@ -1106,6 +1193,7 @@ ${icon192Url ? `<link rel="icon" type="image/png" href="${escHtml(icon192Url)}">
     liveMuted: false,
     liveWs: null,
     speechRec: null,
+    passportBusy: false,
     localTheme: B.surfaceTheme || "dark",
     localPalette: (PALETTES.some(function(p){ return p.id === savedPal; }) ? savedPal : (B.colorPalette || "okyanus"))
   };
@@ -1514,9 +1602,55 @@ ${icon192Url ? `<link rel="icon" type="image/png" href="${escHtml(icon192Url)}">
       .catch(function(){});
   }
 
+  function updatePassport(payload){
+    if (state.passportBusy) return;
+    state.passportBusy = true;
+    apiReq("POST", "/api/dot-factory/mobile/" + encodeURIComponent(B.agentId) + "/passport", payload)
+      .then(function(res){
+        state.passportBusy = false;
+        if (res.home) state.data = res.home;
+        renderAll();
+        showToast(res.summary || "Güven pasaportu güncellendi");
+      })
+      .catch(function(err){
+        state.passportBusy = false;
+        showToast(err.message || "Pasaport güncellenemedi");
+      });
+  }
+
+  function makeLockSvg(){
+    var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("fill", "none");
+    svg.setAttribute("stroke", "currentColor");
+    svg.setAttribute("stroke-width", "2.2");
+    svg.setAttribute("stroke-linecap", "round");
+    svg.setAttribute("stroke-linejoin", "round");
+    svg.setAttribute("aria-hidden", "true");
+    var r = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+    r.setAttribute("x", "5");
+    r.setAttribute("y", "11");
+    r.setAttribute("width", "14");
+    r.setAttribute("height", "10");
+    r.setAttribute("rx", "2");
+    var p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    p.setAttribute("d", "M8 11V7a4 4 0 0 1 8 0v4");
+    svg.appendChild(r);
+    svg.appendChild(p);
+    return svg;
+  }
+
   function renderAll(){
     var d = state.data || {};
     var ag = d.agent || {};
+    var tp = d.trustPassport || {};
+    var activeModelId = (tp.aiModel && tp.aiModel.id) || ag.aiModel || B.aiModel || "auto";
+    var activeModel = (tp.aiModel && tp.aiModel.shortName)
+      ? tp.aiModel
+      : (AI_MODELS.find(function(m){ return m.id === activeModelId; }) || AI_MODELS[0]);
+
+    var eb = document.getElementById("heroEyebrow");
+    if (eb) eb.textContent = (B.templateName || "Canlı Asistan") + (activeModel && activeModel.shortName ? " · " + activeModel.shortName : "");
     document.getElementById("heroGreeting").textContent = B.greeting || ((ag.name || B.agentName || "Asistan") + " hazır");
     var unread = Number(d.mail?.unreadCount || 0);
     var approvalCount = Number((d.approvals || []).length);
@@ -1607,16 +1741,120 @@ ${icon192Url ? `<link rel="icon" type="image/png" href="${escHtml(icon192Url)}">
       filtered.forEach(function(m){ ml.appendChild(buildGmailRow(m)); });
     }
 
-    // Feed / Capabilities view
+    // Feed / Trust Passport / Multi-Model / Capabilities view
     var fc = document.getElementById("feedCards");
     fc.innerHTML = "";
+
+    // 1. Güven & Yetki Pasaportu
+    var passCard = el("article", "card passport-card");
+    passCard.setAttribute("data-passport", "true");
+    var pHead = el("div", "card-head");
+    pHead.appendChild(el("h3", "", "Güven & Yetki Pasaportu"));
+    pHead.appendChild(el("span", "tag green", tp.shieldScore || "%100 Korumalı"));
+    passCard.appendChild(pHead);
+    passCard.appendChild(el("p", "prose", "Dış mesaj, para hareketi ve kayıt silme adımları sunucuda kilitlidir; yalnız senin onayınla çalışır."));
+
+    var pStats = tp.stats || {};
+    var pKpis = el("div", "kpi-row");
+    [
+      { label: "Kalkan Engeli", value: String(pStats.blockedCount || 0), cls: "kpi is-accent" },
+      { label: "İnsan Onayı", value: String(pStats.approvedCount || 0), cls: "kpi" },
+      { label: "Denetim İzi", value: String(pStats.totalAudits || (d.feed || []).length), cls: "kpi" }
+    ].forEach(function(k){
+      var kEl = el("div", k.cls);
+      kEl.appendChild(el("small", "", k.label));
+      kEl.appendChild(el("strong", "", k.value));
+      pKpis.appendChild(kEl);
+    });
+    passCard.appendChild(pKpis);
+
+    var guards = Array.isArray(tp.guards) && tp.guards.length ? tp.guards : [
+      { id: "require_approval_external", label: "Dış Mesaj & E-Posta", locked: true },
+      { id: "require_approval_money", label: "Ödeme & Para Hareketi", locked: true },
+      { id: "require_approval_archive", label: "Kayıt Silme / Arşiv", locked: true }
+    ];
+    var lockStrip = el("div", "lock-strip");
+    lockStrip.setAttribute("aria-label", "Sunucu kilitli güvenlik kalkanları");
+    guards.forEach(function(g){
+      var lp = el("span", "lock-pill");
+      lp.appendChild(makeLockSvg());
+      lp.appendChild(el("span", "", g.label || "Kilitli Kalkan"));
+      lockStrip.appendChild(lp);
+    });
+    passCard.appendChild(lockStrip);
+
+    var perms = Array.isArray(tp.permissions) && tp.permissions.length ? tp.permissions : [
+      { key: "read_records", label: "Kayıt Okuma", desc: "Kendi modüllerindeki verileri özetler", enabled: true },
+      { key: "write_records", label: "Kayıt Yazma", desc: "Sesle veya yazıyla yeni not/kayıt ekler", enabled: true },
+      { key: "summarize_mail", label: "Posta Özetleme", desc: "Gelen kutusundan acil maddeleri ayırır", enabled: true },
+      { key: "create_modules", label: "Modül Kurma", desc: "İhtiyaca göre yeni takip ekranı oluşturur", enabled: true },
+      { key: "evolve_schema", label: "Şema Geliştirme", desc: "Mevcut modüllere veri silmeden alan ekler", enabled: true }
+    ];
+    var permList = el("div", "perm-list");
+    perms.forEach(function(pm){
+      var row = el("div", "perm-row");
+      var copy = el("div", "perm-copy");
+      copy.appendChild(el("b", "", pm.label || pm.key));
+      if (pm.desc) copy.appendChild(el("small", "", pm.desc));
+      row.appendChild(copy);
+
+      var sw = el("button", "sw-btn");
+      sw.type = "button";
+      sw.setAttribute("role", "switch");
+      sw.setAttribute("aria-checked", pm.enabled ? "true" : "false");
+      sw.setAttribute("aria-label", (pm.label || pm.key) + " yetkisi");
+      sw.setAttribute("data-perm-key", pm.key);
+      var track = el("span", "sw-track");
+      track.appendChild(el("span", "sw-thumb"));
+      sw.appendChild(track);
+      sw.addEventListener("click", function(){
+        var next = {};
+        next[pm.key] = !pm.enabled;
+        updatePassport({ permissions: next });
+      });
+      row.appendChild(sw);
+      permList.appendChild(row);
+    });
+    passCard.appendChild(permList);
+    fc.appendChild(passCard);
+
+    // 2. Çoklu Yapay Zekâ Modeli Seçici
+    var modCard = el("article", "card");
+    modCard.setAttribute("data-model-picker", "true");
+    var mHead = el("div", "card-head");
+    mHead.appendChild(el("h3", "", "Yapay Zekâ Modeli"));
+    mHead.appendChild(el("span", "tag blue", (activeModel && activeModel.shortName) || "Otomatik"));
+    modCard.appendChild(mHead);
+    modCard.appendChild(el("p", "prose", "Hızlı sesli yanıt veya derin analiz için aktif modeli tek dokunuşla değiştirebilirsin."));
+    var mGrid = el("div", "model-grid");
+    AI_MODELS.forEach(function(m){
+      var isOn = m.id === activeModelId;
+      var mbEl = el("button", "model-btn" + (isOn ? " on" : ""));
+      mbEl.type = "button";
+      mbEl.setAttribute("data-model-id", m.id);
+      mbEl.setAttribute("aria-pressed", isOn ? "true" : "false");
+      var mTop = el("div", "model-btn-top");
+      mTop.appendChild(el("b", "", m.shortName || m.name));
+      if (m.badge) mTop.appendChild(el("span", "model-tag", m.badge));
+      mbEl.appendChild(mTop);
+      mbEl.appendChild(el("small", "", m.provider + " · " + (m.summary || "")));
+      mbEl.addEventListener("click", function(){
+        if (m.id === activeModelId) return;
+        updatePassport({ aiModel: m.id });
+      });
+      mGrid.appendChild(mbEl);
+    });
+    modCard.appendChild(mGrid);
+    fc.appendChild(modCard);
+
+    // 3. Arka Plan Otomasyonu & Denetim İzi
     fc.appendChild(renderCard({
       badge: ag.cloudActive === false ? "Duraklatıldı" : "7/24 Aktif",
       tone: ag.cloudActive === false ? "blue" : "green",
-      title: "Arka Plan Otomasyonu & Hafıza",
-      subtitle: "Uygulama kapalıyken bile sabah brifingleri, acil e-posta taraması ve hatırlatmalar otomatik hazırlanır.",
+      title: "Arka Plan Otomasyonu & Denetim İzi",
+      subtitle: "Uygulama kapalıyken bile sabah brifingleri, acil e-posta taraması ve güvenlik kayıtları eksiksiz işlenir.",
       kpis: [
-        { label: "Aktif İşler", value: String((d.capabilities || []).length) },
+        { label: "Aktif Yetki", value: String((d.capabilities || []).length) },
         { label: "Okunmamış", value: String(unread) },
         { label: "Onay Bekleyen", value: String(approvalCount) }
       ],
@@ -1972,16 +2210,73 @@ export function registerPersonalAgentMobileApp({
       });
     }
 
+    const rawPerms = jparse(a.permissions_json, {}) || {};
+    const safePerms = {
+      read_records: rawPerms.read_records !== false,
+      write_records: rawPerms.write_records !== false,
+      create_modules: rawPerms.create_modules !== false,
+      evolve_schema: rawPerms.evolve_schema !== false,
+      summarize_mail: rawPerms.summarize_mail !== false,
+      require_approval_external: true,
+      require_approval_money: true,
+      require_approval_archive: true,
+    };
+    const activeModel = resolveMobileAiModel(mobileUi.aiModel);
+
     let feed = [];
+    let totalAudits = 0;
+    let blockedCount = 0;
+    let approvedCount = 0;
     try {
-      const audits = q("SELECT id, kind, summary, created FROM dot_factory_audit WHERE agent_id=? AND owner_id=? ORDER BY id DESC LIMIT 8")
+      const audits = q("SELECT id, kind, summary, created FROM dot_factory_audit WHERE agent_id=? AND owner_id=? ORDER BY id DESC LIMIT 10")
         .all(a.id, a.owner_id);
+      const badgeForKind = (k) => {
+        if (k === "guard_blocked") return "Kalkan";
+        if (k === "approval_granted") return "Onaylandı";
+        if (k === "approval_rejected") return "Reddedildi";
+        if (k === "passport_updated") return "Pasaport";
+        if (k === "self_evolve" || k === "ui_evolved") return "Gelişti";
+        return "İşlem";
+      };
       feed = audits.map((ev) => ({
         title: clipPlainText(ev.summary, 90),
         subtitle: ev.created,
-        badge: ev.kind === "self_evolve" ? "Gelişti" : "İşlem",
+        kind: ev.kind,
+        badge: badgeForKind(ev.kind),
       }));
+      totalAudits = Number(q("SELECT COUNT(*) n FROM dot_factory_audit WHERE agent_id=? AND owner_id=?").get(a.id, a.owner_id)?.n || feed.length);
+      blockedCount = Number(q("SELECT COUNT(*) n FROM dot_factory_audit WHERE agent_id=? AND owner_id=? AND kind='guard_blocked'").get(a.id, a.owner_id)?.n || 0);
+      approvedCount = Number(q("SELECT COUNT(*) n FROM dot_factory_approvals WHERE agent_id=? AND owner_id=? AND status='approved'").get(a.id, a.owner_id)?.n || 0);
     } catch {}
+
+    const trustPassport = {
+      shieldScore: "%100 Korumalı",
+      aiModel: {
+        id: activeModel.id,
+        name: activeModel.name,
+        shortName: activeModel.shortName,
+        provider: activeModel.provider,
+        badge: activeModel.badge,
+      },
+      guards: [
+        { id: "require_approval_external", label: "Dış Mesaj & E-Posta", locked: true },
+        { id: "require_approval_money", label: "Ödeme & Para Hareketi", locked: true },
+        { id: "require_approval_archive", label: "Kayıt Silme / Arşiv", locked: true },
+      ],
+      permissions: [
+        { key: "read_records", label: "Kayıt Okuma", desc: "Kendi modüllerindeki verileri özetler", enabled: safePerms.read_records },
+        { key: "write_records", label: "Kayıt Yazma", desc: "Sesle veya yazıyla yeni not/kayıt ekler", enabled: safePerms.write_records },
+        { key: "summarize_mail", label: "Posta Özetleme", desc: "Gelen kutusundan acil maddeleri ayırır", enabled: safePerms.summarize_mail },
+        { key: "create_modules", label: "Modül Kurma", desc: "İhtiyaca göre yeni takip ekranı oluşturur", enabled: safePerms.create_modules },
+        { key: "evolve_schema", label: "Şema Geliştirme", desc: "Mevcut modüllere veri silmeden alan ekler", enabled: safePerms.evolve_schema },
+      ],
+      stats: {
+        totalAudits,
+        blockedCount,
+        approvedCount,
+        pendingCount: approvals.length,
+      },
+    };
 
     return {
       agent: {
@@ -1990,11 +2285,14 @@ export function registerPersonalAgentMobileApp({
         roleTitle: a.role_title,
         cloudActive: !!a.cloud_active,
         surfaceTheme: mobileUi.surfaceTheme,
+        colorPalette: mobileUi.colorPalette,
+        aiModel: activeModel.id,
       },
       mail: { unreadCount, items: mailItems },
       approvals,
       cards,
-      capabilities: (jparse(a.permissions_json, {}) && Object.entries(jparse(a.permissions_json, {})).filter(([, v]) => !!v).map(([k]) => k)) || [],
+      capabilities: Object.entries(safePerms).filter(([, v]) => !!v).map(([k]) => k),
+      trustPassport,
       feed,
     };
   }
@@ -2345,6 +2643,67 @@ export function registerPersonalAgentMobileApp({
     const res = await decideApprovalForAgent({ user: ownerUser, approvalId: params.aid, body: body || {} });
     const home = await buildHomePayload(a);
     return { ...res, home };
+  });
+
+  route("POST", "/api/dot-factory/mobile/:id/passport", async ({ req, user, params, url, body }) => {
+    const { agent: a, ownerUser } = resolveAuthorizedAgent(params.id, { req, user, url });
+    const curPerms = jparse(a.permissions_json, {}) || {};
+    const nextPerms = {
+      read_records: curPerms.read_records !== false,
+      write_records: curPerms.write_records !== false,
+      create_modules: curPerms.create_modules !== false,
+      evolve_schema: curPerms.evolve_schema !== false,
+      summarize_mail: curPerms.summarize_mail !== false,
+      require_approval_external: true,
+      require_approval_money: true,
+      require_approval_archive: true,
+    };
+    const SAFE_KEYS = ["read_records", "write_records", "create_modules", "evolve_schema", "summarize_mail"];
+    const changes = [];
+
+    if (body?.permissions && typeof body.permissions === "object") {
+      for (const k of SAFE_KEYS) {
+        if (typeof body.permissions[k] === "boolean" && body.permissions[k] !== nextPerms[k]) {
+          nextPerms[k] = body.permissions[k];
+          changes.push(`${k}=${nextPerms[k] ? "açık" : "kapalı"}`);
+        }
+      }
+    }
+
+    const curUi = normalizeMobileUi(jparse(a.mobile_ui_json, {}), {
+      category: a.category,
+      atmosphere: a.atmosphere,
+      name: a.name,
+      goal: a.persona,
+    });
+    const nextUi = { ...curUi };
+    if (typeof body?.aiModel === "string" && body.aiModel.trim()) {
+      const resolved = resolveMobileAiModel(body.aiModel);
+      if (resolved.id !== curUi.aiModel) {
+        nextUi.aiModel = resolved.id;
+        changes.push(`model=${resolved.name}`);
+      }
+    }
+
+    const stamp = new Date().toISOString().replace("T", " ").slice(0, 19);
+    q("UPDATE dot_agents SET permissions_json=?, mobile_ui_json=?, version=COALESCE(version,1)+1, updated=? WHERE id=?")
+      .run(JSON.stringify(nextPerms), JSON.stringify(nextUi), stamp, a.id);
+
+    if (changes.length) {
+      try {
+        q("INSERT INTO dot_factory_audit(owner_id, agent_id, kind, summary) VALUES(?,?,?,?)")
+          .run(ownerUser.id, a.id, "passport_updated", clip(`Güven Pasaportu güncellendi: ${changes.join(", ")}`, 240));
+      } catch {}
+    }
+
+    const updatedAgent = q("SELECT * FROM dot_agents WHERE id=?").get(a.id) || a;
+    const home = await buildHomePayload(updatedAgent);
+    return {
+      ok: true,
+      summary: changes.length ? `Güven pasaportu güncellendi (${changes.join(" · ")})` : "Güven pasaportu güncel.",
+      trustPassport: home.trustPassport,
+      home,
+    };
   });
 
   return {

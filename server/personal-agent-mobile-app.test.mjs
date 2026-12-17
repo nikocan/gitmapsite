@@ -108,6 +108,8 @@ test("personal-agent-mobile-app: bağımsız Gemini uygulaması, imzalı APK/iOS
   assert.ok(html.includes('data-template="orb-ses"'));
   assert.ok(html.includes('id="paletteBtn"'));
   assert.ok(html.includes('id="heroPulse"'));
+  assert.ok(html.includes("Güven & Yetki Pasaportu"));
+  assert.ok(html.includes("gpt-6.3-astra"));
   assert.ok(html.includes("<linearGradient"), "Renkli degradeli SVG logo olmalı");
   assert.ok(!html.includes("StudioFlowStage"), "Gitmapp stüdyo bileşenleri olmamalı");
   assert.ok(!html.includes("seven-pages.js"), "Gitmapp betikleri yüklenmemeli");
@@ -148,7 +150,7 @@ test("personal-agent-mobile-app: bağımsız Gemini uygulaması, imzalı APK/iOS
   assert.equal(resCap.state.headers["content-type"], "application/zip");
   assert.ok(unpackZip(resCap.state.body).some((e) => e.name === "capacitor.config.json"));
 
-  // 4) APK cihaz belirteci (/mobile/:id/home, /speak, /live-token, Gmail eylem) ile çalışır
+  // 4) APK cihaz belirteci (/mobile/:id/home, /speak, /live-token, /passport, Gmail eylem) ile çalışır
   const apkReqHdrs = { headers: { authorization: "Bearer " + apkConfig.deviceToken } };
   const home = await routes.get("GET /api/dot-factory/mobile/:id/home")({
     req: apkReqHdrs, user: null, params: { id: "DA_MOB1" }, url: new URL("https://api.gitmapp.com/api/dot-factory/mobile/DA_MOB1/home"),
@@ -157,6 +159,42 @@ test("personal-agent-mobile-app: bağımsız Gemini uygulaması, imzalı APK/iOS
   assert.equal(home.mail.items[0].fromInitial, "A");
   assert.equal(home.mail.items[0].subject, "Q4 Sözleşme Onayı Acil");
   assert.equal(home.approvals.length, 1);
+  assert.equal(home.trustPassport.shieldScore, "%100 Korumalı");
+  assert.equal(home.trustPassport.guards.length, 3);
+  assert.equal(home.trustPassport.permissions.length, 5);
+  assert.equal(home.trustPassport.aiModel.id, "auto");
+
+  // Güven & Yetki Pasaportu: yetkisiz çağrı reddedilir; yetkili çağrıda kilitli kalkanlar kapatılamaz
+  await assert.rejects(() => routes.get("POST /api/dot-factory/mobile/:id/passport")({
+    req: { headers: {} }, user: { id: "U2" }, params: { id: "DA_MOB1" },
+    url: new URL("https://api.gitmapp.com/api/dot-factory/mobile/DA_MOB1/passport"),
+    body: { aiModel: "gpt-6.3-astra" },
+  }), /403|yetki/);
+
+  const passRes = await routes.get("POST /api/dot-factory/mobile/:id/passport")({
+    req: apkReqHdrs, user: null, params: { id: "DA_MOB1" },
+    url: new URL("https://api.gitmapp.com/api/dot-factory/mobile/DA_MOB1/passport"),
+    body: {
+      aiModel: "gpt-6.3-astra",
+      permissions: {
+        create_modules: false,
+        require_approval_money: false,
+        require_approval_external: false,
+        require_approval_archive: false,
+      },
+    },
+  });
+  assert.equal(passRes.ok, true);
+  assert.equal(passRes.trustPassport.aiModel.id, "gpt-6.3-astra");
+  assert.equal(passRes.trustPassport.permissions.find((p) => p.key === "create_modules").enabled, false);
+  assert.ok(passRes.trustPassport.guards.every((g) => g.locked === true));
+  const savedPerms = JSON.parse(db.prepare("SELECT permissions_json FROM dot_agents WHERE id='DA_MOB1'").get().permissions_json);
+  assert.equal(savedPerms.create_modules, false);
+  assert.equal(savedPerms.require_approval_money, true, "Para kalkanı sunucuda kilitli kalmalı");
+  assert.equal(savedPerms.require_approval_external, true, "Dış mesaj kalkanı sunucuda kilitli kalmalı");
+  assert.equal(savedPerms.require_approval_archive, true, "Arşiv/silme kalkanı sunucuda kilitli kalmalı");
+  assert.ok(passRes.home.feed.some((ev) => ev.kind === "passport_updated" && ev.badge === "Pasaport"));
+  assert.ok(passRes.trustPassport.stats.totalAudits >= 1);
 
   const liveTok = await routes.get("POST /api/dot-factory/mobile/:id/live-token")({
     req: apkReqHdrs, user: null, params: { id: "DA_MOB1" }, url: new URL("https://api.gitmapp.com/api/dot-factory/mobile/DA_MOB1/live-token"), body: {},
@@ -207,6 +245,11 @@ test("personal-agent-mobile-app: bağımsız Gemini uygulaması, imzalı APK/iOS
 
   await assert.rejects(() => routes.get("GET /api/dot-factory/mobile/:id/home")({
     req: apkReqHdrs, user: null, params: { id: "DA_MOB1" }, url: new URL("https://api.gitmapp.com/api/dot-factory/mobile/DA_MOB1/home"),
+  }), /403|yetki|iptal/);
+
+  await assert.rejects(() => routes.get("POST /api/dot-factory/mobile/:id/passport")({
+    req: apkReqHdrs, user: null, params: { id: "DA_MOB1" }, url: new URL("https://api.gitmapp.com/api/dot-factory/mobile/DA_MOB1/passport"),
+    body: { aiModel: "auto" },
   }), /403|yetki|iptal/);
 
   await assert.rejects(() => routes.get("GET /api/dot-factory/mobile/:id/home")({

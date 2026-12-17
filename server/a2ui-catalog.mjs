@@ -721,6 +721,48 @@ export function recommendMobileUiTemplate({ packId = "", category = "", goal = "
   return MOBILE_UI_MAP.get("orb-ses");
 }
 
+export const MOBILE_AI_MODELS = Object.freeze([
+  Object.freeze({
+    id: "auto",
+    name: "Otomatik (Akıllı)",
+    shortName: "Otomatik",
+    provider: "Çoklu Sağlayıcı",
+    badge: "Önerilen",
+    tagline: "Göreve göre en hızlı ve verimli modeli otomatik seçer"
+  }),
+  Object.freeze({
+    id: "gemini-4-neon",
+    name: "Gemini 4 Neon",
+    shortName: "Gemini 4",
+    provider: "Google",
+    badge: "Ultra Hızlı",
+    tagline: "Düşük gecikmeli canlı sesli yanıtlar ve anlık günlük özetler"
+  }),
+  Object.freeze({
+    id: "gpt-6.3-astra",
+    name: "GPT-6.3 Astra",
+    shortName: "GPT-6.3",
+    provider: "OpenAI",
+    badge: "Tasarım & Kod",
+    tagline: "Yüksek hassasiyetli teklif, tablo, görsel tasarım ve web üretimi"
+  }),
+  Object.freeze({
+    id: "claude-sonnet-5-5",
+    name: "Claude Sonnet 5.5",
+    shortName: "Claude 5.5",
+    provider: "Anthropic",
+    badge: "Derin Analiz",
+    tagline: "Yönetici yazışmaları, uzun belge özeti ve stratejik karar desteği"
+  })
+]);
+
+const MOBILE_AI_MODEL_MAP = new Map(MOBILE_AI_MODELS.map((m) => [m.id, m]));
+
+export function resolveMobileAiModel(modelId = "") {
+  const key = String(modelId || "").trim().toLowerCase();
+  return MOBILE_AI_MODEL_MAP.get(key) || MOBILE_AI_MODELS[0];
+}
+
 export function normalizeMobileUi(raw = {}, fallbackMeta = {}) {
   const src = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
   const recommended = recommendMobileUiTemplate(fallbackMeta);
@@ -732,6 +774,7 @@ export function normalizeMobileUi(raw = {}, fallbackMeta = {}) {
     atmosphere: fallbackMeta?.atmosphere,
     category: fallbackMeta?.category
   });
+  const modelObj = resolveMobileAiModel(src.aiModel);
   const density = ["ferah", "kompakt"].includes(src.density) ? src.density : tpl.density;
   const fallbackName = clipPlainText(fallbackMeta?.name || "Kişisel Ajanım", 42) || "Kişisel Ajanım";
   const greeting = clipPlainText(src.greeting || `${fallbackName} hazır. Dokun veya konuş.`, 120);
@@ -757,6 +800,7 @@ export function normalizeMobileUi(raw = {}, fallbackMeta = {}) {
     templateName: tpl.name,
     surfaceTheme,
     colorPalette: paletteObj.id,
+    aiModel: modelObj.id,
     emblem: tpl.emblem || "orb",
     density,
     greeting,
@@ -794,6 +838,20 @@ export function evolveMobileUiFromCommand(currentUi = {}, commandText = "", agen
     next.showKpis = nextTpl.showKpis;
     next.tabs = [...nextTpl.tabs];
     changes.push(`Şablon “${nextTpl.name}” olarak değiştirildi`);
+  }
+
+  if (/(gpt[\s-]*6\.?3|astra)/i.test(t)) {
+    next.aiModel = "gpt-6.3-astra";
+    changes.push("Yapay zekâ modeli GPT-6.3 Astra olarak ayarlandı");
+  } else if (/(claude|sonnet)/i.test(t)) {
+    next.aiModel = "claude-sonnet-5-5";
+    changes.push("Yapay zekâ modeli Claude Sonnet 5.5 olarak ayarlandı");
+  } else if (/(gemini\s*4|neon)/i.test(t)) {
+    next.aiModel = "gemini-4-neon";
+    changes.push("Yapay zekâ modeli Gemini 4 Neon olarak ayarlandı");
+  } else if (/(otomatik\s*model|akıllı\s*model)/i.test(t)) {
+    next.aiModel = "auto";
+    changes.push("Yapay zekâ modeli Otomatik (Akıllı) olarak ayarlandı");
   }
 
   if (/(mercan|gün\s*batımı|kırmızı|pembe)/i.test(t)) {

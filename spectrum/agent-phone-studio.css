@@ -1479,10 +1479,239 @@
   white-space: pre-wrap;
 }
 
+/* Güven & Yetki Pasaportu + Çoklu Model Seçici (Stüdyo & Önizleme) */
+.aps-model-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+@media (max-width: 560px) {
+  .aps-model-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.aps-model-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  text-align: left;
+  padding: 10px 12px;
+  min-height: 44px;
+  border-radius: 14px;
+  border: 1px solid var(--ag-hairline, rgba(148, 163, 184, 0.24));
+  background: rgba(148, 163, 184, 0.06);
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  transition: border-color 0.16s, background 0.16s, transform 0.14s;
+}
+
+.aps-model-btn:hover {
+  border-color: rgba(56, 189, 248, 0.55);
+}
+
+.aps-model-btn.is-active {
+  border-color: #38bdf8;
+  background: rgba(56, 189, 248, 0.14);
+}
+
+.aps-model-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  width: 100%;
+}
+
+.aps-model-top b {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.aps-model-btn small {
+  font-size: 11.5px;
+  color: var(--muted, #94a3b8);
+  line-height: 1.35;
+}
+
+.gm-mob-card.is-passport {
+  background: radial-gradient(125% 95% at 100% 0%, var(--gm-green-tint), transparent 58%), var(--gm-surf-solid);
+}
+
+.gm-lock-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.gm-lock-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: var(--gm-green-tint);
+  color: var(--gm-green);
+  border: 1px solid color-mix(in oklab, var(--gm-green) 28%, transparent);
+  font-size: 10.5px;
+  font-weight: 650;
+}
+
+.gm-perm-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.gm-perm-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: var(--gm-surf2);
+  border: 1px solid var(--gm-line);
+}
+
+.gm-perm-copy {
+  min-width: 0;
+  flex: 1;
+}
+
+.gm-perm-copy b {
+  display: block;
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--gm-ink);
+}
+
+.gm-perm-copy small {
+  display: block;
+  font-size: 10.5px;
+  color: var(--gm-mut);
+  line-height: 1.3;
+  margin-top: 1px;
+}
+
+.gm-sw-btn {
+  min-width: 44px;
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  cursor: pointer;
+  flex: none;
+}
+
+.gm-sw-track {
+  width: 38px;
+  height: 22px;
+  border-radius: 999px;
+  position: relative;
+  display: block;
+  background: var(--gm-surf3);
+  border: 1px solid var(--gm-line-strong);
+  transition: background 0.18s, border-color 0.18s;
+}
+
+.gm-sw-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--gm-mut);
+  transition: transform 0.18s, background 0.18s;
+}
+
+.gm-sw-btn[aria-checked="true"] .gm-sw-track {
+  background: var(--gm-pri-grad);
+  border-color: transparent;
+}
+
+.gm-sw-btn[aria-checked="true"] .gm-sw-thumb {
+  transform: translateX(16px);
+  background: var(--gm-pri-ink);
+}
+
+.gm-model-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.gm-model-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  text-align: left;
+  padding: 9px 10px;
+  min-height: 44px;
+  border-radius: 13px;
+  border: 1px solid var(--gm-line);
+  background: var(--gm-surf2);
+  color: var(--gm-ink);
+  cursor: pointer;
+  font: inherit;
+  transition: border-color 0.16s, background 0.16s;
+}
+
+.gm-model-btn.is-on {
+  border-color: var(--gm-blue);
+  background: color-mix(in oklab, var(--gm-surf2) 76%, var(--gm-blue) 24%);
+}
+
+.gm-model-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px;
+  width: 100%;
+}
+
+.gm-model-top b {
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.gm-model-btn small {
+  font-size: 10px;
+  color: var(--gm-mut);
+  line-height: 1.25;
+}
+
+.gm-model-tag {
+  font-size: 9.5px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: var(--gm-surf3);
+  color: var(--gm-mut);
+  white-space: nowrap;
+}
+
+.gm-model-btn.is-on .gm-model-tag {
+  background: var(--gm-pri-grad);
+  color: var(--gm-pri-ink);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .gm-wave-bars span,
   .gm-mob-track,
-  .gm-mail-row {
+  .gm-mail-row,
+  .gm-sw-track,
+  .gm-sw-thumb {
     animation: none !important;
     transition: none !important;
   }
