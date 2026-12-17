@@ -109,7 +109,7 @@
 <link rel="stylesheet" href="spectrum/work-panel.css?v=7.4.0">
 <link rel="stylesheet" href="spectrum/connect-pane.css?v=6.106.0">
 <link rel="stylesheet" href="spectrum/workspace-context-bar.css?v=6.89.0">
-<link rel="stylesheet" href="spectrum/dot.css?v=9.8.0">
+<link rel="stylesheet" href="spectrum/dot.css?v=9.10.1">
 <link rel="stylesheet" href="spectrum/antigravity-dna.css?v=9.0.2">
 <link rel="stylesheet" href="spectrum/magic-prompt.css?v=6.71.0">
 <link rel="stylesheet" href="spectrum/welcome-auth.css?v=8.3.1">
@@ -131,7 +131,7 @@
 <script src="catalog/premium-mobile-50.js?v=6.65.0"></script>
 <link rel="stylesheet" href="spectrum/dot-call.css?v=7.4.0">
 <link rel="stylesheet" href="spectrum/dot-spatial.css?v=7.4.0">
-<link rel="stylesheet" href="spectrum/dot-stage.css?v=9.8.0">
+<link rel="stylesheet" href="spectrum/dot-stage.css?v=9.10.1">
 <link rel="stylesheet" href="spectrum/field-sales.css?v=9.9.0">
 <link rel="stylesheet" href="spectrum/agent-mobile-3d.css?v=7.6.0">
 <link rel="stylesheet" href="spectrum/agent-cloud-mobile.css?v=7.6.0">
@@ -157,8 +157,8 @@
 <script src="spectrum/studio-controls.js?v=8.5.1"></script>
 <script src="spectrum/night-stage.js?v=8.4.0"></script>
 <script src="spectrum/dot-bridge.js?v=9.4.1"></script>
-<script src="spectrum/dot-guardian.js?v=9.5.0"></script>
-<script src="spectrum/dot.js?v=9.8.0"></script>
+<script src="spectrum/dot-guardian.js?v=9.10.1"></script>
+<script src="spectrum/dot.js?v=9.10.1"></script>
 <script src="spectrum/field-sales.js?v=9.9.0"></script>
 <script src="spectrum/agent-mobile-3d.js?v=9.0.0"></script>
 <script src="spectrum/agent-cloud-mobile.js?v=7.11.0"></script>
@@ -185,8 +185,8 @@
 <script src="spectrum/night-projects.js?v=8.3.0"></script>
 <script src="spectrum/discovery-demos.js?v=8.1.0"></script>
 <link rel="stylesheet" href="spectrum/creator-gallery.css?v=9.0.2">
-<link rel="stylesheet" href="spectrum/assistant-chat.css?v=9.8.0">
-<link rel="stylesheet" href="spectrum/oti.css?v=9.8.0">
+<link rel="stylesheet" href="spectrum/assistant-chat.css?v=9.10.1">
+<link rel="stylesheet" href="spectrum/oti.css?v=9.10.1">
 <script src="spectrum/editions.js?v=8.5.0"></script>
 <script src="spectrum/commerce-tools.js?v=8.6.0"></script>
 <script src="spectrum/style-packs.js?v=8.9.0"></script>
@@ -261,8 +261,13 @@ const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:pro
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.10.0";
+const VERSION="9.10.1";
 const CHANGELOG=[
+ {v:"9.10.1",date:"2026-12-17",items:[
+  "Sol menüdeki Sohbet ve + Yeni sohbet düğmeleri kaydırılan başlıkları arkasından gösteren buzlu cam efektine ve aşağı kaydırıldıkça parlayan yumuşak ışık kenarına kavuştu; canlı çalışan dal ve projeler akıcı renk geçişli ışıkla vurgulanır.",
+  "Oti artık dallar ve açık PR’lar arasındaki üst üste kurulu zincirleri, sembol bağımlılıklarını, 3 yönlü çakışmaları ve önerilen birleştirme sırasını tanıyıp Dallar ve değişiklikler ekranı ile sohbet/sesli akışta anlatır; neyi neden yaptığını inceden öğretip kullanıcının üslup sözünü tutar ve gerektiğinde susar.",
+  "Görsel ve Stüdyo sorunları giderildi: Oyun hızlı başlangıcına Arcade oyun şablonları eklendi, mavi düğme hover kararması kaldırıldı, hata sonrası takılan Çalışıyor durumu ve çift noktalama temizlendi, Oti orb kırpılması ile üst bildirim çakışması ve kırpılan dal önizleme penceresi düzeltildi."
+ ]},
  {v:"9.10.0",date:"2026-12-17",items:[
   "Sol panel yenilendi: aktif, çalışan ve üzerine gelinen sohbet satırlarında Oti camgöbeği neon ışık akışı, 4 noktalı canlı çalışma göstergesi, sabitlenenler bölümü, filtreleme/sıralama/gruplama menüsü ve göreceli zaman damgaları eklendi.",
   "Oti konuşurken, dinlerken veya arka planda üretirken alt bölümden yumuşakça yükselen Oti mavisi gece süzmesi (OtiNightVeil) ve yüzen canlı ses çubuğu eklendi; başlangıç başlıkları zarif serif tipografi ve güven veren alt metinlerle güncellendi.",
@@ -1752,7 +1757,7 @@ function deployProfile(repo,pkg){
 <script src="spectrum/seven-workspace.js?v=9.5.0"></script>
 <script src="spectrum/seven-tools.js?v=9.4.1"></script>
 <script src="spectrum/studio-delivery.js?v=9.3.4"></script>
-<script src="spectrum/seven-studio.js?v=9.6.0"></script>
+<script src="spectrum/seven-studio.js?v=9.10.1"></script>
 <script src="spectrum/seven-catalog.js?v=9.6.0"></script>
 <script src="spectrum/seven-pages.js?v=9.8.0"></script>
 <script src="spectrum/publish-center.js?v=9.6.0"></script>
@@ -2618,7 +2623,7 @@ function App(){
     return html`<div key=${r.key} class=${"nav rec sess hrow"+(on?" on":"")+(st?" st-"+st:"")} data-status=${st||"idle"} data-kind=${r.kind||"dev"}>
      <button type="button" class="rec-open" aria-current=${on?"true":undefined} title=${name+" · "+sessWhere(r)} onClick=${()=>{setHMenu(null);openSession(r)}}>
       <span class="h-ic" aria-hidden="true"><${Icon} n=${r.kind==="chat"?"msgSpark":r.kind==="kreator"?"video":"codeXml"} s=${15}/></span>
-      <span class="sess-t"><b>${name}</b><small><${Icon} n=${sessWhereIc(r)} s=${11}/><span>${[sessWhere(r),r.git?.name&&r.git.name!=="main"?r.git.name:"",r.merged?"birleştirildi":r.pr?"PR #"+r.pr:"",r.save==="review"?"inceleme gerekiyor":r.save==="failed"?"kaydedilemedi":st==="err"?(r.note||"hata"):st==="done"?(r.save==="saved"?"bitti · kaydedildi":"bitti"):r.save==="saved"?"kaydedildi":"",nsAgo(r.at)].filter(Boolean).join(" · ")}</span></small></span>
+      <span class="sess-t"><b class=${st==="run"?"oti-live-text":undefined}>${name}</b><small><${Icon} n=${sessWhereIc(r)} s=${11}/><span>${[sessWhere(r),r.git?.name&&r.git.name!=="main"?r.git.name:"",r.merged?"birleştirildi":r.pr?"PR #"+r.pr:"",r.save==="review"?"inceleme gerekiyor":r.save==="failed"?"kaydedilemedi":st==="err"?(r.note||"hata"):st==="done"?(r.save==="saved"?"bitti · kaydedildi":"bitti"):r.save==="saved"?"kaydedildi":"",nsAgo(r.at)].filter(Boolean).join(" · ")}</span></small></span>
       <span class=${"h-st "+st} role=${st&&st!=="wait"?"img":undefined} aria-label=${st==="run"?"Sürüyor":st==="done"?(r.unread?"Bitti, görülmedi":"Bitti"):st==="err"?"Hata":undefined}>${st==="wait"?html`<span class="gm-recent-wait">Girdi gerekiyor</span>`:st==="run"?html`<span class="gm8-run" role="img" aria-label="Çalışıyor"></span>`:st==="done"?html`<i class="sess-dot"></i>`:st==="err"?html`<${Icon} n="alert" s=${13}/>`:""}</span></button>
      <button type="button" class="rec-pin h-more" aria-haspopup="menu" aria-expanded=${hMenu===r.key} aria-label=${name+" seçenekleri"} onClick=${e=>{e.stopPropagation();setHMenu(hMenu===r.key?null:r.key)}}><${Icon} n="more" s=${14}/></button>
      ${hMenu===r.key&&html`<div class="h-menu" role="menu">
@@ -2647,7 +2652,7 @@ function App(){
  const navList=(mobile=false,items=NAV)=>{
   const render=(it,i)=>it===null?null:it==="$hist"?histEl(mobile):it==="$recent"?(myApps.length>0&&(()=>{const pins=gs.pins||[];const pinned=pins.map(id=>myApps.find(a=>a.id===id)).filter(Boolean);const rest=myApps.filter(a=>!pins.includes(a.id)).slice(0,5);
    const appSt=a=>{const ss=sessions.filter(r=>r.ws?.id==="app:"+a.id||r.appId===a.id);return {ss,st:ss.some(r=>r.status==="running")?"run":ss.some(r=>r.unread&&r.status==="error")?"err":ss.some(r=>r.unread)?"done":""}};
-   const row=(a,on)=>{const {ss,st:ast}=appSt(a);return html`<div key=${a.id} class="ag-proj-tree-node"><div class=${"nav rec"+(ast?" st-"+ast:"")} data-status=${ast||"idle"}><button type="button" class="rec-open" title=${ast==="run"?"İş sürüyor":ast==="done"?"Yeni sonuç hazır":ast==="err"?"İş tamamlanamadı":a.title} onClick=${async()=>{ss.forEach(r=>r.unread&&sessPatch(sessAcct,r.key,{unread:false}));try{const j=await api("GET","/api/apps/"+a.id);openInStudio(j.app)}catch(e){toast(e.message)}}}><span class="rec-l">${(a.title||"?")[0].toUpperCase()}</span><span>${a.title}</span></button>${ast?html`<span class=${"rec-st live "+ast} aria-label=${ast==="run"?"Sürüyor":ast==="done"?"Bitti, görülmedi":"Hata"}>${ast==="run"?html`<i class="sess-spin"></i>`:ast==="done"?html`<i class="sess-dot"></i>`:html`<${Icon} n="alert" s=${13}/>`}</span>`:!mobile&&html`<span class="rec-st" title=${a.url?"Yayında":a.github_repo?"GitHub deposuna bağlı":"Hesabında kayıtlı"}><${Icon} n=${a.url?"globe":a.github_repo?"github":"cloud"} s=${15}/></span>`}<button type="button" class="ag-proj-new-thread" title="Bu projede yeni konuşma başlat" aria-label=${a.title+" projesinde yeni konuşma"} onClick=${async e=>{e.stopPropagation();try{const j=await api("GET","/api/apps/"+a.id);openInStudio({...j.app,prompt_log:[]});toast(a.title+" · Yeni konuşma")}catch(err){toast(err.message)}}}><${Icon} n="plus" s=${13}/></button><button type="button" class=${"rec-pin"+(on?" on":"")} title=${on?"Sabitlemeyi kaldır":"Sabitle"} aria-label=${a.title+(on?" sabitlemesini kaldır":" projesini sabitle")} aria-pressed=${on} onClick=${e=>{e.stopPropagation();togglePin(a.id)}}><${Icon} n="pin" s=${13}/></button></div>${!mobile&&secOff.$sess&&ss.length>0&&html`<div class="ag-proj-tree-children" role="group" aria-label=${a.title+" konuşmaları"}>${ss.slice(0,3).map(r=>{const st2=sessSt(r),nm=sessName(r);return html`<button type="button" key=${r.key} class=${"ag-proj-thread"+(r.key===(view==="studio"?chats?.scope:null)?" on":"")} title=${nm} onClick=${()=>openSession(r)}><span class="ag-pt-tx">${nm}</span>${st2==="run"?html`<span class="gm8-run" role="img" aria-label="Çalışıyor"></span>`:st2==="done"&&r.unread?html`<i class="sess-dot" aria-hidden="true"></i>`:""}</button>`})}</div>`}</div>`};
+   const row=(a,on)=>{const {ss,st:ast}=appSt(a);return html`<div key=${a.id} class="ag-proj-tree-node"><div class=${"nav rec"+(ast?" st-"+ast:"")} data-status=${ast||"idle"}><button type="button" class="rec-open" title=${ast==="run"?"İş sürüyor":ast==="done"?"Yeni sonuç hazır":ast==="err"?"İş tamamlanamadı":a.title} onClick=${async()=>{ss.forEach(r=>r.unread&&sessPatch(sessAcct,r.key,{unread:false}));try{const j=await api("GET","/api/apps/"+a.id);openInStudio(j.app)}catch(e){toast(e.message)}}}><span class="rec-l">${(a.title||"?")[0].toUpperCase()}</span><span class=${ast==="run"?"oti-live-text":undefined}>${a.title}</span></button>${ast?html`<span class=${"rec-st live "+ast} aria-label=${ast==="run"?"Sürüyor":ast==="done"?"Bitti, görülmedi":"Hata"}>${ast==="run"?html`<i class="sess-spin"></i>`:ast==="done"?html`<i class="sess-dot"></i>`:html`<${Icon} n="alert" s=${13}/>`}</span>`:!mobile&&html`<span class="rec-st" title=${a.url?"Yayında":a.github_repo?"GitHub deposuna bağlı":"Hesabında kayıtlı"}><${Icon} n=${a.url?"globe":a.github_repo?"github":"cloud"} s=${15}/></span>`}<button type="button" class="ag-proj-new-thread" title="Bu projede yeni konuşma başlat" aria-label=${a.title+" projesinde yeni konuşma"} onClick=${async e=>{e.stopPropagation();try{const j=await api("GET","/api/apps/"+a.id);openInStudio({...j.app,prompt_log:[]});toast(a.title+" · Yeni konuşma")}catch(err){toast(err.message)}}}><${Icon} n="plus" s=${13}/></button><button type="button" class=${"rec-pin"+(on?" on":"")} title=${on?"Sabitlemeyi kaldır":"Sabitle"} aria-label=${a.title+(on?" sabitlemesini kaldır":" projesini sabitle")} aria-pressed=${on} onClick=${e=>{e.stopPropagation();togglePin(a.id)}}><${Icon} n="pin" s=${13}/></button></div>${!mobile&&secOff.$sess&&ss.length>0&&html`<div class="ag-proj-tree-children" role="group" aria-label=${a.title+" konuşmaları"}>${ss.slice(0,3).map(r=>{const st2=sessSt(r),nm=sessName(r);return html`<button type="button" key=${r.key} class=${"ag-proj-thread"+(r.key===(view==="studio"?chats?.scope:null)?" on":"")} title=${nm} onClick=${()=>openSession(r)}><span class=${"ag-pt-tx"+(st2==="run"?" oti-live-text":"")}>${nm}</span>${st2==="run"?html`<span class="gm8-run" role="img" aria-label="Çalışıyor"></span>`:st2==="done"&&r.unread?html`<i class="sess-dot" aria-hidden="true"></i>`:""}</button>`})}</div>`}</div>`};
    const hd=(k,l)=>navSectionHeader(k,l,mobile);
    const restN=rest.slice(0,Math.max(0,6-pinned.length));return html`<div key="rec">${hd("$rec","Çalışma alanları")}<div class="nav-group-content" id=${navSectionId("$rec",mobile)} hidden=${!!secOff.$rec} role="group" aria-label="Projelerin">${pinned.map(a=>row(a,true))}${restN.map(a=>row(a,false))}</div></div>`})()):it==="$more"?html`<div key="more"><button type="button" class=${"nav more"+(!moreOpen&&activeMore?" nav-contains-current":"")} aria-label=${!moreOpen&&activeMore?"Daha fazla · Açık sayfa "+activeMore[1]:undefined} aria-expanded=${moreOpen} aria-controls=${mobile?"mobile-more-links":"side-more-links"} onClick=${()=>{LS.set("moreOpen",!moreOpen);setMoreOpen(!moreOpen)}}><${Tile} k="$more" s=${28}/><span>Daha fazla</span><${Icon} n=${moreOpen?"chevDown":"chevRight"} s=${14} style=${{marginLeft:"auto"}}/></button><div id=${mobile?"mobile-more-links":"side-more-links"} hidden=${!moreOpen}>${moreOpen&&navList(mobile,MORE_NAV)}</div></div>`:typeof it==="string"?(it?(mobile?html`<div class="nav-sec" key=${"s"+i}>${it}</div>`:html`<button type="button" class="nav-sec cc-sec" key=${"s"+i} aria-expanded=${!secOff[it]} onClick=${()=>togSec(it)}>${it}<${Icon} n="chevDown" s=${13}/></button>`):html`<div class="nav-gap" key=${"g"+i}></div>`):html`<button key=${it[0]} data-v=${it[0]} class=${"nav"+(navOn(it[0])||it[0]==="$asistan"&&cp?" on":"")} aria-current=${navOn(it[0])&&it[0]!=="oyunlar"?"page":undefined} aria-label=${it[1]} onClick=${()=>navGo(it[0])}>${false?null:html`<${Tile} k=${it[0]==="kategoriler"?"kategoriler":it[0]==="oyunlar"?"oyunlar":it[0]} s=${28}/>`}<span>${it[1]}</span>${it[0]==="studio"&&stBusy&&view!=="studio"?html`<span class="nav-dot" title="Kod yazılıyor"></span>`:it[0]==="$beceri"&&skillsOn().length?html`<b>${skillsOn().length}</b>`:it[2]?html`<b>${it[2]}</b>`:it[3]?html`<kbd class="kbd">${it[3]}</kbd>`:""}</button>`;
   const result=[];let section=null,rows=[];
@@ -2702,7 +2707,7 @@ function App(){
  const studioNavigation=useRef(0);
  const dotStudio={
   openJob:id=>{const record=orderedSessions.find(rec=>rec.job===id);return record?openSession(record):false},
-  history:()=>orderedSessions.map(rec=>({name:sessName(rec),key:rec.key,active:rec.key===currentSession,unread:rec.unread,kind:rec.kind})),
+  history:()=>orderedSessions.map(rec=>({name:sessName(rec),key:rec.key,active:rec.key===currentSession,unread:rec.unread,kind:rec.kind,running:sessSt(rec)==="run"})),
   openHistory:key=>{const record=orderedSessions.find(rec=>rec.key===key);return record?openSession(record):false},
   newChat:startBlankChat,go:navGo,
   importWebImage:async(file,signal)=>{
@@ -2722,8 +2727,9 @@ function App(){
   createBranch:(name,from)=>window.__gmStudio?.createBranch?.(name,from)||Promise.resolve(false),
   switchBranch:name=>window.__gmStudio?.switchBranch?.(name)||Promise.resolve(false),
   openPr:()=>window.__gmStudio?.openPr?.()||Promise.resolve(null),
-  startNew:({prompt="",kind="app",template=""})=>{const clean=String(prompt||"").trim();if(!clean&&!template)return {error:"Proje fikri veya şablon seç."};
+  startNew:({prompt="",kind="app",template="",arcadeIndex})=>{const clean=String(prompt||"").trim();if(!clean&&!template&&!Number.isInteger(arcadeIndex))return {error:"Proje fikri veya şablon seç."};
    const k=["app","site","game"].includes(kind)?kind:"app";
+   if(Number.isInteger(arcadeIndex)&&window.GMArcade?.project){const ex=window.GMArcade.project(arcadeIndex);if(ex){if(beginProjectChange()===null)return false;setCur(null);setCp(false);setIncoming({openWorkspace:true,html:ex.html,title:ex.title,emoji:"🎮",color:"#59f3ed",kind:"game",templatePrompt:ex.templatePrompt||"",previewDevice:ex.previewDevice||"mobile",msgs:[{role:"assistant",content:ex.title+" oyunu hazır. Önizlemede deneyebilir veya değişiklik isteyebilirsin."}]});setView("studio");return {ok:true,status:"started",message:`“${ex.title}” oyunu Stüdyo’da açıldı.`}}}
    if(template){const q=String(template).toLowerCase();const tp=(typeof TEMPLATE_LIB!=="undefined"?TEMPLATE_LIB:[]).find(x=>x.id===template||x.id.toLowerCase()===q||x.name.toLowerCase().includes(q));if(tp){setCp(false);useTemplate(clean?{...tp,projectPrompt:clean}:tp);return {ok:true,status:"started",message:`“${tp.name}” şablonu Stüdyo’da açıldı.`}}}
    if(!clean)return {error:"Proje fikri boş olamaz."};
    setCp(false);
@@ -2862,12 +2868,13 @@ function App(){
 `;
  const simpleNav=mode==="musteri";
  const [railPage,setRailPage]=useState("history");
+ const [threadScrolled,setThreadScrolled]=useState(false);
  const railSearch=railPage==="search",railTools=railPage==="tools";
- const resetRail=()=>{setRailPage("history");setNavQuery("");setHMenu(null)};
+ const resetRail=()=>{setRailPage("history");setThreadScrolled(false);setNavQuery("");setHMenu(null)};
  useEffect(()=>{resetRail()},[sessAcct,mode,usesDrawer]);
  useEffect(()=>{if(usesDrawer&&!more&&!drawerMounted)resetRail()},[more,drawerMounted,usesDrawer]);
  function changeRail(next){
-  setNavQuery("");setHMenu(null);setRailPage(next);
+  setNavQuery("");setHMenu(null);setThreadScrolled(false);setRailPage(next);
   track("navigation_menu",{query:"sidebar:"+next});
   requestAnimationFrame(()=>{
    const panel=document.getElementById(usesDrawer?"mobile-navigation":"workspace-navigation");
@@ -2883,7 +2890,7 @@ function App(){
   return html`<div key=${r.key} class="thread-row-wrap" data-status=${st==="run"?"running":st}>
    <button type="button" class="thread-link" title=${name} aria-current=${r.key===currentSession?"true":undefined}
     onClick=${async()=>{if(await openSession(r))resetRail()}}>
-    <span>${name}</span>
+    <span class=${st==="run"?"oti-live-text":undefined}>${name}</span>
     ${st==="run"&&html`<span class="ag-run-dots" aria-hidden="true"><i></i><i></i><i></i><i></i></span>`}
     ${timeTxt&&html`<time class="thread-time">${timeTxt}</time>`}
     ${attention?html`<i role="img" class="thread-alert" title=${label} aria-label=${label}><${Icon} n="alert" s=${15}/></i>`:
@@ -2895,7 +2902,7 @@ function App(){
    </div>
   </div>`;
  };
- const threadNav=mobile=>html`<div class="thread-nav" onKeyDown=${e=>{
+ const threadNav=mobile=>html`<div class="thread-nav" data-scrolled=${threadScrolled?"true":undefined} onKeyDown=${e=>{
   if(e.key==="Escape"&&hMenu){e.preventDefault();e.stopPropagation();setHMenu(null);return}
   if(e.key==="Escape"&&railPage!=="history"){e.preventDefault();e.stopPropagation();changeRail("history")}
  }}>
@@ -2905,7 +2912,7 @@ function App(){
    ${!railSearch&&html`<button class="thread-search" type="button" aria-label="Sohbet, proje ve sayfa ara" title="Ara" onClick=${()=>changeRail("search")}><${Icon} n="search" s=${22}/></button>`}
    ${mobile?html`<button class="thread-close" type="button" aria-label="Menüyü kapat" onClick=${closeMobileMenu}><${Icon} n="x" s=${19}/></button>`:!compact&&sidebarToggle}
   </div>
-  <div key=${railPage} class="thread-scroll">
+  <div key=${railPage} class="thread-scroll" onScroll=${e=>{const sc=e.currentTarget.scrollTop>8;setThreadScrolled(v=>v===sc?v:sc)}}>
    ${railSearch&&sidebarSearch()}
    ${railTools?html`<div class=${mobile?"sheet-grid":"navs"} aria-label="Çalışma alanı">
      <button class="thread-work" type="button" onClick=${()=>{setMore(false);newWork()}}><${Icon} n="plus" s=${19}/>Yeni çalışma</button>
@@ -2927,11 +2934,11 @@ function App(){
     <nav class="thread-list" aria-label="Sohbet ve çalışma geçmişi">
      ${((openDevs?.summary?.activeCount||0)>0||window.__gmStudio?.calisiyor)&&html`<div class="thread-active-group" aria-label="Aktif geliştirmeler">
       <div class="thread-active-group-title">Aktif geliştirmeler</div>
-      ${window.__gmStudio?.calisiyor&&html`<button type="button" class="thread-link" onClick=${()=>{resetRail();navGo("studio")}}><span class="gm-live-icon" aria-hidden="true"></span><span>${window.__gmStudio?.baslik||"Stüdyo üretimi"}</span><span class="gm-live-badge">Canlı</span></button>`}
-      ${(openDevs?.activeJobs||[]).slice(0,3).map(j=>html`<button type="button" key=${"job:"+j.id} class="thread-link" onClick=${()=>{resetRail();navGo("studio")}}><span class="gm-live-icon" aria-hidden="true"></span><span>${j.label||"Üretim sürüyor"}</span><span class="gm-live-badge">Aktif</span></button>`)}
-      ${(openDevs?.openPulls||[]).slice(0,4).map(pr=>html`<button type="button" key=${"pr:"+pr.appId+":"+pr.number} class="thread-link" onClick=${()=>{resetRail();navGo("uygulamalarim")}}><span class="gm-live-icon is-pr" aria-hidden="true"></span><span>${pr.appTitle||"Proje"}</span><span class="gm-live-badge">PR #${pr.number}</span></button>`)}
-      ${(openDevs?.activeBranches||[]).slice(0,4).map(b=>html`<button type="button" key=${"br:"+b.appId+":"+b.branch} class="thread-link" onClick=${()=>{resetRail();navGo("uygulamalarim")}}><span class="gm-live-icon" aria-hidden="true"></span><span>${b.appTitle||"Proje"} · ${b.branch}</span></button>`)}
-      ${(openDevs?.agentSessions||[]).slice(0,3).map(s=>html`<button type="button" key=${"as:"+s.id} class="thread-link" onClick=${()=>{resetRail();navGo("kod-ajani")}}><span class="gm-live-icon is-pr" aria-hidden="true"></span><span>${s.projectTitle||"Kod Ajanı"}${s.prNumber?" · #"+s.prNumber:""}</span></button>`)}
+      ${window.__gmStudio?.calisiyor&&html`<button type="button" class="thread-link" onClick=${()=>{resetRail();navGo("studio")}}><span class="gm-live-icon" aria-hidden="true"></span><span class="oti-live-text">${window.__gmStudio?.baslik||"Stüdyo üretimi"}</span><span class="gm-live-badge oti-live-text">Canlı</span></button>`}
+      ${(openDevs?.activeJobs||[]).slice(0,3).map(j=>html`<button type="button" key=${"job:"+j.id} class="thread-link" onClick=${()=>{resetRail();navGo("studio")}}><span class="gm-live-icon" aria-hidden="true"></span><span class="oti-live-text">${j.label||"Üretim sürüyor"}</span><span class="gm-live-badge oti-live-text">Aktif</span></button>`)}
+      ${(openDevs?.openPulls||[]).slice(0,4).map(pr=>html`<button type="button" key=${"pr:"+pr.appId+":"+pr.number} class="thread-link" onClick=${()=>{resetRail();navGo("uygulamalarim")}}><span class="gm-live-icon is-pr" aria-hidden="true"></span><span class="oti-live-text">${pr.appTitle||"Proje"}</span><span class="gm-live-badge">PR #${pr.number}</span></button>`)}
+      ${(openDevs?.activeBranches||[]).slice(0,4).map(b=>html`<button type="button" key=${"br:"+b.appId+":"+b.branch} class="thread-link" onClick=${()=>{resetRail();navGo("uygulamalarim")}}><span class="gm-live-icon" aria-hidden="true"></span><span class="oti-live-text">${b.appTitle||"Proje"} · ${b.branch}</span></button>`)}
+      ${(openDevs?.agentSessions||[]).slice(0,3).map(s=>html`<button type="button" key=${"as:"+s.id} class="thread-link" onClick=${()=>{resetRail();navGo("kod-ajani")}}><span class="gm-live-icon is-pr" aria-hidden="true"></span><span class="oti-live-text">${s.projectTitle||"Kod Ajanı"}${s.prNumber?" · #"+s.prNumber:""}</span></button>`)}
      </div>`}
      ${organized.groups.length?organized.groups.map(g=>html`<${React.Fragment} key=${g.key}>
       ${g.label&&html`<div class="ag-side-sec-head"><span><${Icon} n="folder" s=${12}/> ${g.label}</span></div>`}

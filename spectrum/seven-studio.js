@@ -828,9 +828,15 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   // v6.103.0 — Her işin sonucu (hata mesajı ve kodu dahil) Dot'a bildirilir; Dot tahmin yürütmez, gerçek durumu görür.
   const reportRun=run=>{lastRunRef.current={kind,task:String(task||userText||req?.text||"").slice(0,160),at:Date.now(),...run};dispatchEvent(new CustomEvent("gm:studio-run",{detail:{session:window.__gmStudio?.dotSession||null,run:lastRunRef.current}}))};
   reportRun({status:"running"});
-  const finish=(patch,content,err)=>{setSt(s=>({...s,msgs:s.msgs.map(m=>m.id===id?{...m,log:{...log,...patch,speed:log.speed,workspace:log.workspace,running:false,cancelling:false,secs:Math.floor((Date.now()-start)/1000)},content,err,...(patch.research?{research:patch.research}:{})}:m)}));
+  const finish=(patch,content,err)=>{
+   if(typeof abortRef!=="undefined"&&typeof controller!=="undefined"&&abortRef.current===controller)abortRef.current=null;
+   if(typeof streamClock!=="undefined"&&streamClock.current?.id===id)streamClock.current=null;
+   if(patch.error||patch.stopped){if(typeof setBusy==="function")setBusy(false);if(typeof jobRef!=="undefined"&&jobRef.current&&jobRef.current===log.job)jobRef.current=null}
+   setSt(s=>({...s,msgs:s.msgs.map(m=>m.id===id?{...m,log:{...log,...patch,speed:log.speed,workspace:log.workspace,running:false,cancelling:false,secs:Math.floor((Date.now()-start)/1000)},content,err,...(patch.research?{research:patch.research}:{})}:m)}));
    const retry=lastRetry.current?.id===id?lastRetry.current:null;
-   reportRun({status:patch.error?"error":patch.stopped?"stopped":patch.pending?"pending":patch.asked?"asked":"ok",error:patch.error?String(content||"").slice(0,300):null,code:Number.isInteger(patch.code)?patch.code:null,retryable:!!retry?.retryable,canRetry:!!retry?.run})};
+   reportRun({status:patch.error?"error":patch.stopped?"stopped":patch.pending?"pending":patch.asked?"asked":"ok",error:patch.error?String(content||"").slice(0,300):null,code:Number.isInteger(patch.code)?patch.code:null,retryable:!!retry?.retryable,canRetry:!!retry?.run});
+   if(typeof dispatchEvent==="function"&&typeof CustomEvent==="function"&&typeof queueMicrotask==="function")queueMicrotask(()=>dispatchEvent(new CustomEvent("gm:studio-progress",{detail:{id:typeof window!=="undefined"?window.__gmStudio?.dotSession||null:null,busy:false,status:patch.error?"Hata":patch.stopped?"Durduruldu":patch.pending?"Bekliyor":"Tamamlandı"}})));
+  };
   const record=(key)=>{
    log.last=Date.now();streamClock.current.last=log.last;
    log.cancelling=!!controller.cancelRequested;
@@ -1322,7 +1328,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
  async function addFiles(files,role){const list=[...(files||[])].slice(0,3-atts.length);if(!list.length){toast("En fazla 3 görsel ekleyebilirsin");return}
   for(const f of list){const tmp="ld"+Math.random().toString(36).slice(2);setAtts(x=>[...x,{id:tmp,loading:true,name:f.name}].slice(0,3));try{const a=await prepImage(f);await wait(180);if(detachRef.current||renderEpoch!==epoch.current)return;if(role)a.role=role;setAtts(x=>x.map(y=>y.id===tmp?a:y));if(a.role==="style")setPrefs(p=>({...p,theme:"gorsel"}))}catch(e){setAtts(x=>x.filter(y=>y.id!==tmp));toast(e.message)}}}
  async function review(){if(!st.html||busy)return false;const prev=st.html;
-  const result=await runStream("review","Kontrol et ve düzelt","/api/ai/review",{html:prev,...aiBody()},j=>{const g=htmlGuard(j.html,prev,"");if(!g.ok){j.rejected=true;setRejected({html:g.html||j.html,why:g.why,prev});return "⚠️ Kontrol sonucu uygulanmadı: "+g.why+". Çalışan sürümün korundu."}setVersions(v=>[...v.slice(-9),prev]);setSt(s=>({...s,html:g.html}));return j.summary});return result&&!result.rejected&&result.outcome!=="needs_attention"&&result.verification?.status!=="failed"?result:false}
+  const result=await runStream("review","Kontrol et ve düzelt","/api/ai/review",{html:prev,...aiBody()},j=>{const g=htmlGuard(j.html,prev,"");if(!g.ok){j.rejected=true;setRejected({html:g.html||j.html,why:g.why,prev});return "⚠️ Kontrol sonucu uygulanmadı: "+g.why+". Çalışan sürümün korundu."}setVersions(v=>[...v.slice(-9),prev]);setSt(s=>({...s,html:g.html}));return j.summary},{},()=>review());return result&&!result.rejected&&result.outcome!=="needs_attention"&&result.verification?.status!=="failed"?result:false}
  async function save(opt){const silent=opt&&opt.silent===true;
   if(st.gitContext){if(silent)return null;setGitOpen(true);return null}
   if(!auth.user){if(silent)return null;LS.set("claimDraft",st.draftId);openAuth("Uygulamanızı kaydetmek ve yayınlamak için ücretsiz hesap oluşturun. Çalışmanız kaybolmaz.");return null}
@@ -1505,7 +1511,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   const message=state?.msgs?.findLast(m=>m.log&&m.log.kind!=="chat");
   const run=message?.log;
   if(!run)return null;
-  const isRunning=!!run.running&&!run.error&&!run.stopped&&(busy||!!abortRef.current||!!jobRef.current);
+  const isRunning=!!run.running&&!run.error&&!run.stopped&&!run.pending&&!run.asked&&(busy||!!abortRef.current);
   const steps=(Array.isArray(run.activities)?run.activities:[]).filter(item=>item&&showActivity(item)).map(({id,status,text})=>({
    id,status:status==="running"&&!isRunning?"closed":status,
    text:conversationTools.withoutCredentials(String(text||"")).slice(0,260)

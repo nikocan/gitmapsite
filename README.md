@@ -14,6 +14,25 @@ Bu bölüm ve [OpenAI geçiş sözleşmesi](docs/OPENAI-GECISI.md) güncel 9.0 d
 
 # Gitmapsite — Uygulama Dünyası
 
+## Cam Sol Menü, Canlı Dal Işığı, PR İlişkileri ve Oti Üslubu (v9.10.1)
+
+### Nerede
+
+`server/branch-relations.mjs`, `server/dot-brain.mjs`, `server/dot.mjs`, `server/oti-follow.mjs`, `spectrum/oti.css`, `spectrum/assistant-chat.css`, `spectrum/dot.css`, `spectrum/dot-stage.css`, `spectrum/dot-guardian.js`, `spectrum/seven-studio.js`, `spectrum/dot.js` ve `index.html`.
+
+### Ne yapar
+
+- **Buzlu cam sol menü ve kaydırma parlaması:** `.thread-nav` ve `.oti-rail` altındaki **Sohbet** / **+ Yeni sohbet** düğmeleri kaydırılan başlıkları arkasından gösteren buzlu cam efektiyle yüzer; liste aşağı kaydırıldığında (`[data-scrolled="true"]`) üst kenar ve cam düğme üzerinde hafif ışık parlaması yanar.
+- **Canlı çalışan dal ve proje ışığı:** Aktif çalışan dal, PR veya Stüdyo işi adları `.oti-live-text` ile açık ve koyu temaya uyumlu akıcı renk geçişli ışıkla gösterilir (`prefers-reduced-motion` destekli).
+- **Dal ve PR ilişkileri:** `analyzeLocalBranchRelations` ve `analyzeRemotePullRelations` üst üste kurulu PR zincirlerini (`stacked_base`), sembol bağımlılıklarını (`symbol_dep`), 3 yönlü çakışmaları (`conflict`), geride kalan dalları (`stale_base`), canlılık bilgisini ve önerilen birleştirme sırasını (`mergeOrder`) hesaplar; Oti metin/ses bağlamı ve `Dallar ve değişiklikler` ekranında sunar.
+- **Patron odaklı nazik/güçlü üslup ve sözünü tutma:** `OTI_LEADERSHIP_ETHOS`, `extractStylePreference` ve `isQuietTurn` Oti’nin neyi neden yaptığını inceden öğretip kullanıcının üslup/susma kurallarını `oti_preferences` içinde kalıcı saklamasını ve sonraki turlarda sözünü tutmasını sağlar; kritik onay sınırları korunur.
+- **Ekran ve akış düzeltmeleri:** `Oyun · Hızlı başlangıç` için `GMArcade` şablonları bağlandı, mavi birincil düğme hover kararması, `404` / hata sonrası takılı kalan `Çalışıyor` durumu, çift noktalama (`..`), Oti orb üstten kırpılması, yüzer bildirimin üst çubuğu örtmesi ve dar dal birleşim önizlemesi giderildi.
+
+### Testler
+
+- `node --no-warnings --test server/branch-relations.test.mjs server/dot-brain.test.mjs server/dot-recovery.test.mjs server/branch-pr-workflow.test.mjs server/dot.test.mjs server/dot-live-panel.test.mjs server/oti-follow.test.mjs`
+- `PR_BODY=$'## Kural değerlendirmesi\nAmaç: Cam sol menü, canlı dal ışığı, PR ilişkileri, Oti üslubu ve ekran düzeltmeleri (v9.10.1)' node tools/rules-check.mjs origin/develop HEAD`
+
 ## Saha Satış Sektör Katmanları, Oto Yedek Parça AI, Keşfet / Görsel / URL Stil Klonlama ve Premium Vitrinler (v9.9.0)
 
 ### Nerede

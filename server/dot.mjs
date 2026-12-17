@@ -6,6 +6,7 @@ import {
   DOT_GROUNDING_RULES,
   buildDotSystemContext,
   buildDotSovereignPrompt,
+  extractStylePreference,
   listOpenDevelopments,
   parseSovereignReply,
   runDotChatWithFailover,
@@ -15,6 +16,7 @@ import {
   USER_NAVIGATION_VIEWS,
   ADMIN_NAVIGATION_VIEWS
 } from "./dot-brain.mjs";
+import { analyzeLocalBranchRelations, analyzeRemotePullRelations } from "./branch-relations.mjs";
 import { createOpenAIRealtimeCall, openAIRealtimeVoice, OPENAI_TRANSCRIPTION_MODEL } from "./openai-realtime.mjs";
 import { createDotVoiceQuota } from "./dot-voice-quota.mjs";
 
@@ -209,7 +211,7 @@ function realtimeDot({ project, studio = false, orchestrate = false, policy = "a
         optTool("studyo_ayar", "Stüdyo'da önizleme/tasarım/kod paneli açar, kontrol eder, kaydeder veya Canlıya Al çekmecesini hazırlar.", {
           action: { type: "string", enum: ["onizleme_ac", "tasarim_ac", "kod_ac", "kontrol_et", "kaydet", "yayin_hazirla"], description: "Uygulanacak Stüdyo eylemi" }
         }, ["action"]),
-        optTool("dal_durumu", "Aktif veya seçili projenin dallarını, main farklarını ve açık çekme isteklerini (PR) listeler.", {
+        optTool("dal_durumu", "Aktif veya seçili projenin dallarını, main farklarını, açık PR'larını, dallar arası bağımlılık/çakışma ilişkilerini, canlılık durumunu ve önerilen birleştirme sırasını listeler.", {
           appId: string("İsteğe bağlı proje kimliği")
         }, []),
         optTool("dal_ac", "Projede yeni bir çalışma dalı açar ve Geliştir ekranında bu dalda devam edilmesini sağlar.", {
@@ -555,11 +557,37 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
     return next.id;
   }
 
-  function buildBranchRecommendations(branches, pulls, defaultBranch, source) {
+  function buildBranchRecommendations(branches, pulls, defaultBranch, source, relations = [], conflicts = [], mergeOrder = []) {
     const recs = [];
+    const seenPairs = new Set();
+    for (const c of conflicts || []) {
+      const pair = [c.fromBranch, c.toBranch].filter(Boolean);
+      if (pair.length === 2) {
+        seenPairs.add(pair.slice().sort().join("<>"));
+        recs.push({
+          kind: "merge_preview",
+          branches: pair,
+          into: defaultBranch,
+          label: "Çakışma önizlemesi aç",
+          summary: c.reason
+        });
+      }
+    }
+    const hasDeps = (relations || []).some(r => r.kind === "stacked_base" || r.kind === "symbol_dep");
+    if (hasDeps && (mergeOrder || []).length >= 2) {
+      const chain = mergeOrder.map(m => (m.prNumber ? `#${m.prNumber} (${m.branch})` : m.branch)).join(" → ");
+      const dep = (relations || []).find(r => r.kind === "stacked_base" || r.kind === "symbol_dep");
+      recs.push({
+        kind: "merge_order",
+        branches: mergeOrder.map(m => m.branch),
+        into: defaultBranch,
+        label: "Bağımlılık sırasıyla birleştir",
+        summary: `${dep ? dep.reason + " " : ""}Önerilen sıra: ${chain}.`
+      });
+    }
     const openPrHeads = new Set((pulls || []).filter(p => p.state === "open").map(p => p.head));
-    const aheadBranches = (branches || []).filter(b => !b.isDefault && (b.ahead || 0) > 0);
-    if (aheadBranches.length >= 2) {
+    const aheadBranches = (branches || []).filter(b => !b.isDefault && ((b.ahead || 0) > 0 || openPrHeads.has(b.name)));
+    if (aheadBranches.length >= 2 && !seenPairs.size) {
       const pick = aheadBranches.slice(0, 4).map(b => b.name);
       recs.push({
         kind: "merge_preview",
@@ -569,8 +597,11 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
         summary: `${pick.join(", ")} dallarında bekleyen değişiklikler var; birleştirmeden önce çakışma kontrolü yap.`
       });
     }
-    for (const b of aheadBranches.slice(0, 4)) {
-      if (!openPrHeads.has(b.name)) {
+    const orderedCandidates = mergeOrder?.length
+      ? mergeOrder.map(m => aheadBranches.find(b => b.name === m.branch)).filter(Boolean)
+      : aheadBranches;
+    for (const b of (orderedCandidates.length ? orderedCandidates : aheadBranches).slice(0, 4)) {
+      if (!openPrHeads.has(b.name) && (b.ahead || 0) > 0) {
         recs.push({
           kind: "open_pr",
           branch: b.name,
@@ -579,12 +610,16 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
           summary: `${b.name} dalı ${defaultBranch} dalından ${b.ahead} adım ileride ve henüz açık PR yok.`
         });
       } else if (source === "gitmapp" || openPrHeads.has(b.name)) {
+        const orderItem = (mergeOrder || []).find(m => m.branch === b.name);
+        const blockerNote = orderItem?.blockedBy?.length
+          ? ` Önce ${orderItem.blockedBy.join(", ")} birleştirilmeli.`
+          : "";
         recs.push({
           kind: "confirm_merge",
           branches: [b.name],
           into: defaultBranch,
           label: `${b.name} → ${defaultBranch} birleşimini incele`,
-          summary: `${b.name} dalındaki ${b.ahead} değişikliği önizleyip onayınla ${defaultBranch} dalına birleştirebilirsin.`
+          summary: `${b.name} dalındaki ${b.ahead || 0} değişikliği önizleyip onayınla ${defaultBranch} dalına birleştirebilirsin.${blockerNote}`
         });
       }
       if ((b.behind || 0) > 0) {
@@ -597,55 +632,11 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
         });
       }
     }
-    return recs.slice(0, 6);
+    return recs.slice(0, 8);
   }
 
   function localBranchOverview(appId) {
-    const rows = safeAll("SELECT name,head FROM project_branches WHERE app_id=? ORDER BY (name='main') DESC, name ASC", appId);
-    if (!rows.length) {
-      return { defaultBranch: "main", branches: [], pulls: [] };
-    }
-    const pullRows = safeAll("SELECT number,head,base,title,body,state,created,updated,merged_at FROM project_pulls WHERE app_id=? ORDER BY (state='open') DESC, number DESC LIMIT 40", appId);
-    const pulls = pullRows.map(p => ({
-      number: p.number, title: p.title, body: p.body || "", state: p.state,
-      head: p.head, base: p.base || "main", url: null, source: "gitmapp"
-    }));
-    const pullMap = new Map();
-    for (const p of pulls) if (!pullMap.has(p.head)) pullMap.set(p.head, p);
-    const readCommit = sha => safeGet("SELECT sha,parent,message,created FROM project_commits WHERE app_id=? AND sha=?", appId, sha);
-    const chain = head => {
-      const out = [];
-      let sha = head;
-      while (sha && out.length < 400) {
-        const c = readCommit(sha);
-        if (!c) break;
-        out.push(c);
-        sha = c.parent;
-      }
-      return out;
-    };
-    const mainHead = rows.find(r => r.name === "main")?.head || rows[0]?.head || null;
-    const mainChain = chain(mainHead);
-    const mainSet = new Set(mainChain.map(c => c.sha));
-    const branches = rows.map(({ name, head }) => {
-      const own = chain(head);
-      const isDefault = name === "main";
-      const forkAt = own.findIndex(c => mainSet.has(c.sha));
-      const ahead = isDefault ? 0 : (forkAt < 0 ? own.length : forkAt);
-      const base = isDefault || forkAt < 0 ? null : own[forkAt].sha;
-      const behind = isDefault ? 0 : (base ? mainChain.findIndex(c => c.sha === base) : mainChain.length);
-      const last = own[0] || null;
-      return {
-        name,
-        head,
-        isDefault,
-        ahead,
-        behind: behind >= 0 ? behind : 0,
-        lastCommit: last ? { sha: last.sha, message: String(last.message || "").slice(0, 180), date: last.created || null } : null,
-        pr: isDefault ? null : (pullMap.get(name) || null)
-      };
-    });
-    return { defaultBranch: "main", branches, pulls };
+    return analyzeLocalBranchRelations(db, appId);
   }
 
   function mountCoreRoutes(basePrefix, requireUserAuth = false) {
@@ -813,6 +804,11 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
           };
         }
         const timing = dotTime(zoneOf(body.zone), clock());
+        const curPref = follow && typeof follow.context === "function" ? (follow.context(user)?.preference || "") : "";
+        const autoPref = extractStylePreference(text, curPref);
+        if (follow && typeof follow.savePreference === "function" && autoPref !== null) {
+          try { follow.savePreference(user.id, autoPref); } catch { }
+        }
         if (follow) sysContext.otiFollow = follow.context(user);
         const systemPrompt = buildDotSovereignPrompt({
           channel: "text",
@@ -838,6 +834,9 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
           adminMode: adminRoute,
           userQuery: text
         });
+        if (follow && typeof follow.savePreference === "function" && autoPref === null && answer.stylePreference !== undefined) {
+          try { follow.savePreference(user.id, answer.stylePreference); } catch { }
+        }
         const stage = allowWorkspace ? answer.stage : null;
         const proposal = !allowWorkspace && answer.proposal?.kind === "mail_draft" ? null : answer.proposal;
         const extra = {
@@ -848,7 +847,8 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
           ...(answer.suggestions?.length ? { suggestions: answer.suggestions } : {}),
           ...(stage ? { stage } : {}),
           ...(answer.webSearch ? { webSearch: answer.webSearch } : {}),
-          ...(answer.branchAction ? { branchAction: answer.branchAction } : {})
+          ...(answer.branchAction ? { branchAction: answer.branchAction } : {}),
+          ...(answer.stylePreference !== undefined ? { stylePreference: answer.stylePreference } : {})
         };
         return tx(() => {
           const message = putMessage(user.id, pid, replyId, "assistant", "text", answer.text.slice(0, 4000));
@@ -1041,6 +1041,10 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
       let defaultBranch = local.defaultBranch;
       let branches = local.branches;
       let pulls = local.pulls;
+      let relations = local.relations || [];
+      let conflicts = local.conflicts || [];
+      let mergeOrder = local.mergeOrder || [];
+      let summary = local.summary || "";
 
       if (reqSource !== "gitmapp" && repoFullName && typeof ghApi === "function" && user.github_token && (reqSource === "github" || !branches.length)) {
         const base = "/repos/" + repoFullName;
@@ -1088,6 +1092,13 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
               };
             })
           ];
+          const liveSet = new Set((local.branches || []).filter(b => b.live).map(b => b.name));
+          branches = branches.map(b => ({ ...b, live: liveSet.has(b.name) }));
+          const remoteRel = analyzeRemotePullRelations(branches, pulls, defaultBranch);
+          relations = remoteRel.relations;
+          conflicts = remoteRel.conflicts;
+          mergeOrder = remoteRel.mergeOrder;
+          summary = remoteRel.summary;
         }
       }
 
@@ -1098,6 +1109,7 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
           isDefault: true,
           ahead: 0,
           behind: 0,
+          live: false,
           lastCommit: { sha: null, message: "Henüz ayrı çalışma dalı açılmadı", date: app.updated || null },
           pr: null
         }];
@@ -1109,7 +1121,11 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
         defaultBranch,
         branches,
         pulls,
-        recommendations: buildBranchRecommendations(branches, pulls, defaultBranch, source)
+        relations,
+        conflicts,
+        mergeOrder,
+        summary,
+        recommendations: buildBranchRecommendations(branches, pulls, defaultBranch, source, relations, conflicts, mergeOrder)
       };
     }));
 
