@@ -252,7 +252,8 @@ const GREET=/^(merhaba|selam(lar)?|hey|hi|hello|günaydın|iyi (akşamlar|günle
 const Q_RE=/(\?\s*$|\b(bakar m[ıi]s[ıi]n|bak(abilir) m[ıi]s[ıi]n|ne düşün|ne dusun|değerlendir|degerlendir|yorumla|yorumun|nas[ıi]l (olmuş|olmus|duruyor|görünüyor|gorunuyor)|sence|fikrin|neden|niye|niçin|ne demek|anlat(ır|ir) m[ıi]s[ıi]n|açıkla|acikla|ne i[şs]e yarar|nedir|ne demek|nas[ıi]l [çc]al[ıi][şs][ıi]r|nas[ıi]l kullan[ıi]l[ıi]r|ne fark|hangisi)\b)/i;
 const DO_RE=/(?:^|[^\p{L}\p{N}_])(?:yap|yapın|uygula|ekle|değiştir|degistir|dönüştür|donustur|çevir|cevir|tasarla|oluştur|olustur|benzet|düzelt|duzelt|kaldır|kaldir|sil|güncelle|guncelle|yaz|koy|getir|taşı|tasi|büyüt|küçült|düzenle|duzenle|iyileştir|geliştir|hazırla|tamamla|sürdür|(?:yapar|yapabilir|ekler|ekleyebilir|değiştirir|değiştirebilir|oluşturur|oluşturabilir|düzeltebilir|düzeltir|yazar|yazabilir|tasarlar|tasarlayabilir)\s+m[ıi]s[ıi]n(?:[ıi]z)?)(?=$|[^\p{L}\p{N}_])/iu;
 const isQuestion=t=>{t=String(t||"").trim();return t.length>2&&(Q_RE.test(t)||/(?:^|\s)(?:neler|anlat)(?=$|\s|[.!?])/iu.test(t))&&!DO_RE.test(t)};
-const PLAN_APPROVAL=/^(?:planı onayla(?:dım)?|onayla|onaylıyorum|geliştirmeyi başlat|başla|uygula)$/u;
+const PLAN_APPROVAL=/^(?:(?:tamam|evet|olur|peki|harika|süper|super|hadi|haydi)\s+)?(?:planı onayla(?:dım|dim)?|planı (?:başlat|baslat|uygula)|onayla|onaylıyorum|onayliyorum|onay|onayladım|onayladim|geliştirmeyi (?:başlat|baslat)|geliştirmeye (?:başla|basla)|başla|basla|başlat|baslat|başlayalım|baslayalim|uygula|yap|yapalım|yapalim|devam(?:\s+et)?|tamam\s+(?:yap|yapalım|yapalim|başla|basla|başlat|baslat|uygula|onayla|devam(?:\s+et)?)|evet\s+(?:yap|yapalım|yapalim|başla|basla|başlat|baslat|uygula|onayla)|olur\s+(?:yap|başla|basla|uygula))$/u;
+const STATUS_Q_RE=/^(?:ne durumday[ıi]z|durum ne|ne oldu|neredeyiz|bitti mi|haz[ıi]r m[ıi]|devam ediyor mu|ne a[şs]amaday[ıi]z|plan ne durumda|şu an ne oluyor|su an ne oluyor)[?\s!.]*$/iu;
 const PLAN_REQUEST=/(?:^|\s)(?:planla|önce (?:tasarımı|planı) (?:konuşalım|tartışalım|çıkar)|(?:plan|planı|planını) (?:yaz|çıkar|hazırla|oluştur)|tasarım seçeneklerini (?:göster|karşılaştır|incele))(?=$|[\s.!?,])/iu;
 function promptIntent(text,ctx){const t=String(text||"").trim();ctx=ctx||{};if(!t)return {k:"idle"};
  if(t.startsWith("/"))return {k:"cmd",ic:"slash",l:"Komut çalıştırılacak"};
@@ -262,6 +263,7 @@ function promptIntent(text,ctx){const t=String(text||"").trim();ctx=ctx||{};if(!
  if(ctx.conversation)return {k:"ask",ic:"chat",l:"Sohbette yanıtlanacak"};
  if(ctx.plan){
   if(PLAN_APPROVAL.test(normalized))return ctx.planQuestion?{k:"question",ic:"compass",l:"Yanıt bekleniyor · geliştirme başlamaz"}:{k:"approve",ic:"check",l:"Onay · plan uygulanacak"};
+  if(!ctx.planQuestion&&(STATUS_Q_RE.test(t)||(isQuestion(t)&&!DO_RE.test(t))))return {k:"ask",ic:"chat",l:"Sohbette yanıtlanacak · plan korunur"};
   if(ctx.planQuestion||!ack)return {k:"refine",ic:"compass",l:"Planı birlikte gözden geçir · kod değişmez"};
   return {k:"chat",ic:"chat",l:"Plan onay bekliyor · kod değişmez"};
  }
@@ -1144,12 +1146,30 @@ function SketchScene({onStart,compact}){
 // Plan yanıtı düz metin; her bölümün içeriği ayrı düzenlenir.
 function splitStudioPlan(source){
  const parts=[];
+ const genericTitle=v=>/^(?:adım|adim|step|aşama|asama)(?:\s+\d+)?$/iu.test(String(v||"").trim());
+ const shortTitle=txt=>{
+  const c=txt.indexOf(":");
+  if(c>0&&c<96){const head=txt.slice(0,c).trim(),rest=txt.slice(c+1).trim();if(!genericTitle(head))return [head,rest]}
+  const d=txt.match(/^([^.!?]{4,64}?)(?:\s+[—–-]\s+|[,;]\s+)(.+)$/);
+  if(d&&!genericTitle(d[1]))return [d[1].trim(),d[2].trim()];
+  if(txt.length<=54)return [txt,""];
+  const cut=txt.slice(0,52).replace(/\s+\S*$/,"").trim()||txt.slice(0,48).trim();
+  return [cut,txt.slice(cut.length).replace(/^[,;:\s—–-]+/,"").trim()];
+ };
  for(const line of String(source||"").trim().split("\n")){
   const raw=/^\s{0,2}(?:#{1,6}\s+|[-*•]\s+|\d+[.)]\s+)(.*)$/.exec(line)?.[1];
   if(raw!==undefined||!parts.length){
-   const text=(raw??line).trim().replace(/\*\*/g,"");if(!text)continue;
+   let text=(raw??line).trim().replace(/\*\*/g,"");
+   text=text.replace(/^(?:adım|adim|step)\s*(?:\d+\s*)?[:.—–-]\s*/iu,"").trim();
+   if(!text)continue;
    const colon=text.indexOf(":");
-   parts.push({id:String(parts.length),title:colon>0&&colon<130?text.slice(0,colon).trim():text,detail:colon>0&&colon<130?text.slice(colon+1).trim():""});
+   if(colon>0&&colon<130&&!genericTitle(text.slice(0,colon))){
+    parts.push({id:String(parts.length),title:text.slice(0,colon).trim(),detail:text.slice(colon+1).trim()});
+   }else{
+    const rest=(colon>0&&genericTitle(text.slice(0,colon)))?text.slice(colon+1).trim():text;
+    const [title,detail]=shortTitle(rest||text);
+    parts.push({id:String(parts.length),title:title||text,detail});
+   }
   }else if(line.trim()){const item=parts.at(-1);item.detail+=(item.detail?"\n":"")+line.trim()}
  }
  return parts;

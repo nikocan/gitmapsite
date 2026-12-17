@@ -877,7 +877,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
     }
     if(String(phase).startsWith("job:")){const jid=phase.slice(4);log.job=jid;jobRef.current=jid;LS.set("bgJob",{id:jid,account,scope,label:String(task||userText||STUDIO_ACTIVITY[kind]?.waiting||"Üretim").slice(0,60),start});setTimeout(()=>dispatchEvent(new Event("gm:tasks")),1500);setSt(s=>({...s,msgs:s.msgs.map(m=>m.id===id?{...m,log:{...log}}:m)}));return}
     if(phase==="reconnecting"){liveRef.current="";setLive("");record(phase);return}
-    if(["connected","processing","continuing","rescue","saving"].includes(phase))record(phase);
+    if(["planning","connected","processing","continuing","rescue","saving"].includes(phase))record(phase);
    });
    if(!valid())return null;
    if(controller.signal.aborted)throw new DOMException("Aborted","AbortError");
@@ -916,8 +916,8 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
     const usedProvider=prefsRef.current.provider;
     const statusNum=Number(error.status);
     const statuses=(error.execution||log.execution)?.attempts?.map(a=>Number(a.status))||[];
-    const temporary=prefs.provider==="gitmapp"?[408,429,500,503,504]:[408,500,503,504];
-    if(lastRetry.current?.id===id)lastRetry.current.retryable=temporary.includes(statusNum)||temporary.includes(statuses.at(-1));
+    const temporary=prefs.provider==="gitmapp"?[408,429,500,502,503,504]:[408,500,502,503,504];
+    if(lastRetry.current?.id===id)lastRetry.current.retryable=Boolean(error.net)||temporary.includes(statusNum)||temporary.includes(statuses.at(-1));
     const asked=String(message).match(/^Model kod yerine şunu yazdı: «([\s\S]*?)»/);
     if(asked){finish({asked:true,provider:usedProvider,execution:error.execution||log.execution,res:{summary:asked[1].slice(0,600)}},asked[1]+"\n\nYanıtını yaz, isteğinle birlikte modele geri göndereyim.",false);return null}
     finish({error:true,code:statusNum||null,provider:usedProvider,execution:error.execution||log.execution,res:{error:String(message).slice(0,400),tail:liveRef.current.slice(-500)}},message,true);
@@ -1127,7 +1127,8 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   },j=>j.reply,{imgs:im.thumbs,images:im.send?.length||0,retry:()=>askStudio(text,im,true,selected)});
  }
  function requestPlan(text,im={},retrying=false,{draft,feedback,target=draft?.target,automatic=false}={}){
-  return runActivity("plan",retrying?"":feedback||text,signal=>api("POST","/api/ai/plan",{prompt:text,collaborative:true,automatic:!!automatic,draft:draft?.text,draftReview:draft?.review,feedback,pendingQuestion:draft?.review?.question?.text,planTarget:target,html:st.html?stripInternal(st.html):undefined,history:st.html?recentAsks(text):undefined,...aiBody(text,im.visualReference),design:im.visualReference?undefined:designPayload(im.custom||effRef.current,prefsRef.current.kind,sector),images:im.send},signal),result=>{
+  return runActivity("plan",retrying?"":feedback||text,(signal,onDelta,onPhase)=>apiStream("/api/ai/plan",{prompt:text,collaborative:true,automatic:!!automatic,draft:draft?.text,draftReview:draft?.review,feedback,pendingQuestion:draft?.review?.question?.text,planTarget:target,html:st.html?stripInternal(st.html):undefined,history:st.html?recentAsks(text):undefined,...aiBody(text,im.visualReference),design:im.visualReference?undefined:designPayload(im.custom||effRef.current,prefsRef.current.kind,sector),images:im.send},onDelta,signal,onPhase),result=>{
+   if(result.kind&&prefsRef.current.autoKind!==false&&!stRef.current.html&&["app","site","game"].includes(result.kind)&&result.kind!==prefsRef.current.kind){setPrefs(p=>({...p,kind:result.kind}));prefsRef.current={...prefsRef.current,kind:result.kind}}
    if(!result.plan&&!result.review?.question)return result.review?.reply;
    const items=result.plan?splitStudioPlan(result.plan):draft?.items||[];
    const proposal={prompt:text,text:studioPlanText(items),items,im:{...im,thumbs:undefined},target,review:result.review,design:result.expertise?.designPlan,docId:draft?.docId||crypto.randomUUID()};
@@ -1169,7 +1170,8 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
  // Ajan modu: amaç odaklı yapılacaklar listesi → onay → adım adım anlatımlı üretim
  function agent(text,im=takeImages(),retrying=false){
   const repo=stRef.current.gitContext?.repo||stRef.current.githubRepo||"";
-  return runActivity("agent",retrying?"":text,signal=>api("POST","/api/ai/todos",{prompt:text,has_html:!!st.html,purpose:todo?.purpose||"auto",repo:repo||undefined,deliveryTarget:todo?.deliveryTarget||undefined,...aiBody(text),images:im.send},signal),result=>{
+  return runActivity("agent",retrying?"":text,(signal,onDelta,onPhase)=>apiStream("/api/ai/todos",{prompt:text,has_html:!!st.html,purpose:todo?.purpose||"auto",repo:repo||undefined,deliveryTarget:todo?.deliveryTarget||undefined,...aiBody(text),images:im.send},onDelta,signal,onPhase),result=>{
+   if(result.kind&&prefsRef.current.autoKind!==false&&!stRef.current.html&&["app","site","game"].includes(result.kind)&&result.kind!==prefsRef.current.kind){setPrefs(p=>({...p,kind:result.kind}));prefsRef.current={...prefsRef.current,kind:result.kind}}
    saveTodo({prompt:text,im,per:result.per,repo,branch:stRef.current.gitContext?.name||"main",purpose:result.purpose||todo?.purpose||"full_delivery",awaiting:true,running:false,items:result.todos.map(t=>({...t,state:"wait"}))});
   },{imgs:im.thumbs,images:im.send?.length||0,retry:()=>agent(text,im,true),finalEvent:"agent"});
  }
@@ -2106,11 +2108,12 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   <section><div class="sp-mh"><h3>Güncellemeler</h3><button type="button" class="sp-link" onClick=${openActivity}>Tümü</button></div><${ProjectUpdates} msgs=${st.msgs} limit=${3} compact=${true}/></section>
  </aside>`};
  const planCard=()=>{
+  const planBusy=busy&&(latestWork?.log?.kind==="plan"||abortRef?.current?.studioKind==="plan");
   if(!plan||approvedRunning)return null;
   const review=plan.review||{},question=review.question;
   const suggestAnswer=choice=>{chooseRequestMode("plan");setInput(choice);requestAnimationFrame(()=>document.querySelector("textarea.gta")?.focus())};
   return html`<section class="studio-plan" aria-label="Yapım planı">
-   <header><h2>Yapım planı</h2></header>
+   <header><h2>Yapım planı</h2>${planBusy&&html`<span class="studio-plan-busy" role="status">Plan güncelleniyor…</span>`}</header>
    <div class="studio-plan-review">
     ${review.summary&&html`<p>${review.summary}</p>`}
     ${plan.target?.label&&html`<p><b>Seçili öğe</b> · ${plan.target.label}</p>`}
@@ -2124,7 +2127,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
      <p>Yanıtını sohbete yaz veya bir seçenek seçip gönder.</p></div>`}
    </div>
    <details class="studio-plan-steps"><summary>${plan.items.length} adım · İncele ve düzenle</summary>
-   ${plan.items.length?html`<ol class="studio-plan-items">${plan.items.map((item,i)=>html`<li key=${item.id}><button type="button" class="studio-plan-item" disabled=${busy} onClick=${e=>editItem("plan",i,e.currentTarget)}><b>${item.title}</b>${item.detail&&html`<small>${item.detail}</small>`}</button></li>`)}</ol>`:!question&&html`<p>Planda uygulanacak adım kalmadı. Yeni kapsamı sohbete yazabilirsin.</p>`}
+   ${plan.items.length?html`<ol class="studio-plan-items">${plan.items.map((item,i)=>html`<li key=${item.id}><button type="button" class="studio-plan-item" disabled=${busy} onClick=${e=>editItem("plan",i,e.currentTarget)}><span class="studio-plan-num" aria-hidden="true">${i+1}</span><span class="studio-plan-copy"><b>${item.title}</b>${item.detail&&html`<small>${item.detail}</small>`}</span></button></li>`)}</ol>`:!question&&html`<p>Planda uygulanacak adım kalmadı. Yeni kapsamı sohbete yazabilirsin.</p>`}
    ${!question&&plan.items.length>0&&html`<p>Bir adımı düzenle veya değişiklik isteğini sohbete yaz.</p>`}
    </details>
    ${plan.text.length>STUDIO_PLAN_LIMIT&&html`<p role="status">Devam etmek için planı ${plan.text.length-STUDIO_PLAN_LIMIT} karakter kısalt.</p>`}
@@ -2137,12 +2140,15 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
  const pendingWork=st.msgs.findLast(m=>m.log?.pending&&m.log.job);
  const interruptedTodo=todo&&!todo.running&&!todo.awaiting&&todo.items.some(item=>item.state!=="done");
  function workspaceFlow(){
+  const planBusy=busy&&(latestWork?.log?.kind==="plan"||abortRef?.current?.studioKind==="plan");
   const status=(editing&&listening&&["running","mic","Dinliyorum…"])
    ||(editing&&sceneWorking&&["running","palette","Tasarım hazırlanıyor…"])
+   ||(planBusy&&["running","compass","Plan güncelleniyor…"])
+   ||(busy&&["running","sparkles","Geliştirme sürüyor…"])
    ||(pendingWork&&["waiting","refresh","Bağlantı kesildi · bulut işi kayıtlı"])
-   ||(plan?.review?.question&&["plan","chat","Plan için yanıt bekleniyor"])
-   ||((plan&&!approvedRunning||todo?.awaiting)&&["plan","check","Onay bekleniyor"])
-   ||(interruptedTodo&&["waiting","list","Ajanın kalan adımları var"]);
+   ||(!busy&&plan?.review?.question&&["plan","chat","Plan için yanıt bekleniyor"])
+   ||(!busy&&(plan&&!approvedRunning||todo?.awaiting)&&["plan","check","Onay bekleniyor"])
+   ||(!busy&&interruptedTodo&&["waiting","list","Ajanın kalan adımları var"]);
   if(!status)return null;
   const showDecision=!busy&&(!!plan||todo?.awaiting||interruptedTodo);
   return html`<div class="studio-flow">

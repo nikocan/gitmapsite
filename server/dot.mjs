@@ -864,11 +864,27 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
           adminMode: adminRoute,
           workspaceMode
         }) + (allowWorkspace ? "\n" + workspaceTextInstructions : "");
+        let usedPrimaryModel = typeof body.model === "string" ? body.model : "";
+        const activePrimary = (adminRoute && adminChatDot) || chatDot;
+        const activeFallback = (adminRoute && adminFallbackChatDot) || fallbackChatDot;
         const { raw: result, failoverNote } = await runDotChatWithFailover({
           user,
           messages: [{ role: "system", content: systemPrompt }, ...history, { role: "user", content: text }],
-          primaryChat: (owner, history) => ((adminRoute && adminChatDot) || chatDot)(owner, history, { provider, model: typeof body.model === "string" ? body.model : undefined }),
-          fallbackChat: (adminRoute && adminFallbackChatDot) || fallbackChatDot
+          primaryChat: (owner, msgList) => activePrimary(owner, msgList, {
+            provider,
+            model: typeof body.model === "string" ? body.model : undefined,
+            admin: adminRoute,
+            onRoute: r => { if (r?.model) usedPrimaryModel = r.model; }
+          }),
+          fallbackChat: typeof activeFallback === "function"
+            ? (owner, msgList, meta) => activeFallback(owner, msgList, {
+                ...(meta || {}),
+                provider,
+                model: typeof body.model === "string" ? body.model : undefined,
+                failedModel: usedPrimaryModel || undefined,
+                admin: adminRoute
+              })
+            : null
         });
         const answer = parseSovereignReply(result, {
           canWork: !!(project || body.studio),

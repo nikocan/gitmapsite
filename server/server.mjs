@@ -1108,6 +1108,28 @@ async function aiStream({ res, cors }, rt, messages, finish, filterDelta) {
   } finally { clearInterval(hb); res.end(); }
   return null;
 }
+async function runSseJsonTask({ res, cors }, rt, runFn) {
+  const signal = responseSignal(res);
+  if (rt) rt.signal = signal;
+  res.writeHead(200, { "Content-Type": "text/event-stream; charset=utf-8", "Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no", Connection: "keep-alive", ...cors });
+  const ev = (o) => { if (!res.destroyed && !res.writableEnded) res.write("data: " + JSON.stringify(o) + "\n\n"); };
+  const hb = setInterval(() => { if (!res.writableEnded) res.write(": ping\n\n"); }, 12000);
+  try {
+    const result = await runFn(ev, signal);
+    signal.throwIfAborted();
+    if (result) ev({ t: "done", ...result });
+  } catch (e) {
+    const error = e instanceof HttpErr ? e.message : e.name === "TimeoutError" ? "Yapay zekâ yanıtı gecikti, tekrar deneyin." : "İstek tamamlanamadı, tekrar deneyin.";
+    if (!signal.aborted) {
+      if (!(e instanceof HttpErr)) console.error(new Date().toISOString(), "sse-json", e);
+      ev({ t: "error", error, status: e.code || 500, ...(rt?.observation ? { execution: studioExecution(rt) } : {}) });
+    }
+  } finally {
+    clearInterval(hb);
+    if (!res.writableEnded) res.end();
+  }
+  return null;
+}
 function charge(user, rt, kind, usage) {
   if (!user) return null;
   // v6.19.1 — Yedek zincir daha ucuz bir modele geçtiyse kullanıcı seçtiği pahalı modelin değil, çalışan modelin fiyatını öder
@@ -2010,8 +2032,9 @@ route("POST", "/api/ai/design", async ({ body, user, req }) => {
   return { values, skill:matched?.name || "", model:rt.model, recipe:typeof raw.recipe==="string"?raw.recipe.trim().slice(0,600):matched?.instruction,
     credits: charge(user, rt, "design", usage), spent: rt.credits };
 });
-route("POST", "/api/ai/plan", async ({ body, user, req, res }) => {
-  const prompt = str(body.prompt, 4000, "İstek", true); const kind = kindOf(body.kind);
+route("POST", "/api/ai/plan", async (ctx) => {
+  const { body, user, req, res } = ctx;
+  const prompt = str(body.prompt, 4000, "İstek", true);
   const cur = str(body.html, MAX_PROJECT_HTML, "HTML");
   const collaborative = body.collaborative === true;
   const automatic = collaborative && body.automatic === true;
@@ -2020,6 +2043,16 @@ route("POST", "/api/ai/plan", async ({ body, user, req, res }) => {
   const question = collaborative ? str(body.pendingQuestion, 300, "Plan sorusu") : "";
   const draftReview = collaborative ? studioPlanReview(body.draftReview) : null;
   const refConversion = Boolean(cur) && isWebReferenceConversion(feedback || prompt, cur, body);
+  const agIntent = analyzePromptIntent({
+    prompt: feedback || prompt,
+    goal: body.projectContext?.goal,
+    kind: body.kind,
+    existing: Boolean(cur && !refConversion),
+    explicitSkills: body.settings?.skills,
+    executionPolicy: body.settings?.executionPolicy,
+    visualReference: body.settings?.visualReference === true && !cur,
+  });
+  const kind = (!body.kind || body.kindAuto === true) && !cur ? agIntent.kind : kindOf(body.kind);
   const target = collaborative && cur && !refConversion ? studioPlanTarget(body.planTarget) : null;
   const history = Array.isArray(body.history) ? body.history.filter((x) => typeof x === "string" && x.trim()).slice(-4).map((x) => chatText(x).replace(/[<>`]/g, "").slice(0, 300)).filter(Boolean) : [];
   const rt = await resolveRoute(user, body, req, "plan", { helper: !imageParts(body).parts.length, orchestrationContext: { hasExistingHtml: Boolean(cur && !refConversion), kind } }); const img = imageParts(body);
@@ -2027,7 +2060,6 @@ route("POST", "/api/ai/plan", async ({ body, user, req, res }) => {
   const refContext = refConversion ? extractCapturedReferenceContext(cur) : "";
   observeStudio(rt, body.model, "plan");
   const expertise = projectExpertise(feedback ? { ...body, prompt: prompt.slice(0, Math.max(0, 3999 - feedback.length)) + "\n" + feedback } : body, kind, !refConversion && Boolean(cur));
-  const signal = responseSignal(res);
   const design = designRule(body.design, kind) + designProfileRule(body.designProfile, kind);
   const currentScope = refConversion
     ? "\nYakalanan referans sitenin şablon yapısı, banner yerleşimi, renk ve gradyanları, font ağırlıkları, ikon/kart dili ve hareket özellikleri yeni ürün için tasarım şablonudur; referans sitenin kendi marka adını veya ilgisiz içeriğini taşıma, kullanıcının istediği yeni ürünü bu görsel mimariyle planla. Kod yazma."
@@ -2040,14 +2072,37 @@ route("POST", "/api/ai/plan", async ({ body, user, req, res }) => {
   else if (prepared) messages.push({ role: "user", content: "Mevcut dosya (yalnızca planlama bağlamı):\n" + prepared.html });
   const revision = draft || question || feedback || target || draftReview ? "\n\nGüncel planlama bağlamı (kullanıcı verisi):\n" + JSON.stringify({ draft, draftReview, question, feedback, target }) : "";
   messages.push({ role: "user", content: withImages((expertise.text || "") + projectBrief(body) + (!refConversion && history.length ? "Bu projede daha önce istenenler (yalnızca bağlam; yeniden uygulama):\n- " + history.join("\n- ") + "\n\n" : "") + (cur && !refConversion ? "Planlanacak değişiklik: " : "Fikir: ") + prompt + revision, img) });
-  const webResearch = await addStudioWebContext(rt, messages, { prompt: feedback || prompt, user, req, signal });
-  const { text, usage } = await chatWith(rt, messages, collaborative ? 4000 : 1800, signal).catch(error => { throw studioError(error, rt); });
-  if (signal.aborted || res.destroyed) return null;
-  const result = collaborative ? parseStudioPlan(text) : { plan: text.trim() };
-  need(result, 502, "Planlama yanıtı okunamadı. İsteği yeniden deneyebilirsin.");
-  const credits = charge(user, rt, "plan", usage);
-  completeModel(rt);
-  return { ...result, expertise: expertise.receipt, model: rt.model, spent: rt.credits, credits, execution: studioExecution(rt), ...(webResearch ? { webResearch } : {}) };
+  const runPlan = async (ev, signal) => {
+    ev?.({ t: "phase", phase: "planning" });
+    const webResearch = await addStudioWebContext(rt, messages, { prompt: feedback || prompt, user, req, signal });
+    const out1 = await chatWith(rt, messages, collaborative ? 4000 : 1800, signal).catch(error => { throw studioError(error, rt); });
+    if (signal.aborted || res.destroyed) return null;
+    let text = out1.text;
+    let usage = out1.usage;
+    let result = collaborative ? parseStudioPlan(text) : (String(text || "").trim() ? { plan: text.trim() } : null);
+    if (!result && !signal.aborted && !res.destroyed) {
+      rt.reasoningEffort = undefined;
+      const rescueMessages = String(text || "").trim()
+        ? [...messages, { role: "assistant", content: String(text || "").slice(0, 4000) }, { role: "user", content: 'Önceki plan yanıtı okunamadı. Açıklama eklemeden SADECE şu biçimde geçerli JSON döndür: {"summary":"Kısa hedef","plan":"1. Kısa Başlık: Somut ayrıntı\\n2. Kısa Başlık: Somut ayrıntı"}' }]
+        : messages;
+      const out2 = await chatWith(rt, rescueMessages, collaborative ? 3600 : 1800, signal).catch(() => null);
+      if (out2?.text) {
+        const retried = collaborative ? parseStudioPlan(out2.text) : { plan: out2.text.trim() };
+        if (retried) {
+          result = retried;
+          if (out2.usage && usage) usage = { ...usage, total_tokens: (usage.total_tokens || 0) + (out2.usage.total_tokens || 0) };
+          else usage = out2.usage || usage;
+        }
+      }
+    }
+    need(result, 502, "Planlama yanıtı okunamadı. İsteği yeniden deneyebilirsin.");
+    ev?.({ t: "phase", phase: "processing" });
+    const credits = charge(user, rt, "plan", usage);
+    completeModel(rt);
+    return { ...result, kind, expertise: expertise.receipt, model: rt.model, spent: rt.credits, credits, execution: studioExecution(rt), ...(webResearch ? { webResearch } : {}) };
+  };
+  if (body.stream === true) return runSseJsonTask(ctx, rt, runPlan);
+  return runPlan(null, responseSignal(res));
 });
 route("POST", "/api/ai/review", async (ctx) => {
   const { body, user, req } = ctx;
@@ -2074,8 +2129,9 @@ route("POST", "/api/ai/review", async (ctx) => {
   return { ...(await fin(out)), execution: studioExecution(rt) };
 });
 // Ajan modu: işi Claude Code gibi amaç odaklı yapılacaklar listesine böler
-route("POST", "/api/ai/todos", async ({ body, user, req, res }) => {
-  const prompt = str(body.prompt, 4000, "İstek", true); const kind = kindOf(body.kind);
+route("POST", "/api/ai/todos", async (ctx) => {
+  const { body, user, req, res } = ctx;
+  const prompt = str(body.prompt, 4000, "İstek", true);
   const purpose = ["design", "development", "full_delivery"].includes(body.purpose) ? body.purpose : "auto";
   const repoHint = typeof body.repo === "string" && body.repo.trim() ? body.repo.trim().slice(0, 140) : "";
   const deliveryTarget = ["web_cloud", "vps_domain", "desktop_app", "pwa_local"].includes(body.deliveryTarget) ? body.deliveryTarget : "";
@@ -2089,22 +2145,39 @@ route("POST", "/api/ai/todos", async ({ body, user, req, res }) => {
   const ctxRule = (repoHint ? ` AKTİF DEPO: ${repoHint}.` : "") + (deliveryTarget ? ` TESLİM HEDEFİ: ${deliveryTarget}.` : "");
   const refConversion = Boolean(body.designProfile) && isWebReferenceConversion(prompt, "data-gm-dna-tokens=\"1\"", body);
   const cur = !!body.has_html && !refConversion;
+  const agIntent = analyzePromptIntent({
+    prompt,
+    goal: body.projectContext?.goal,
+    kind: body.kind,
+    existing: cur,
+    explicitSkills: body.settings?.skills,
+    executionPolicy: body.settings?.executionPolicy,
+    visualReference: body.settings?.visualReference === true && !cur,
+  });
+  const kind = (!body.kind || body.kindAuto === true) && !cur ? agIntent.kind : kindOf(body.kind);
   const rt = await resolveRoute(user, body, req, "plan", { helper: !imageParts(body).parts.length, orchestrationContext: { hasExistingHtml: cur, kind } }); const img = imageParts(body);
   observeStudio(rt, body.model, "tasks");
   const expertise = projectExpertise(body, kind, cur);
-  const signal = responseSignal(res);
   const system = DESIGN_POLICY + designProfileRule(body.designProfile, kind) + "\n" + userRule(user, true, kind).trim() + businessSkillInstructions(body.businessSkillIds) + "\n\n" + (img.parts.length ? "Kullanıcı görsel ekledi:" + img.text + "\n" : "") + `Sen bir yazılım ajanısın. Kullanıcının isteğini tek dosyalık bir HTML ${kind === "game" ? "oyunu" : kind === "site" ? "web sitesi" : "uygulaması"} için ${cur ? "mevcut dosya üzerinde yapılacak" : "sıfırdan yapılacak"} 2-6 adımlık bir YAPILACAKLAR LİSTESİNE böl.${purposeRule}${ctxRule} İlk adım ${cur ? "en önemli değişiklik" : "ana ekranları, veri modelini ve temel özellikleri eksiksiz kuran, tek başına kullanılabilir kapsamlı bir ilk sürüm (boş iskelet DEĞİL)"} olsun; sonraki her adım öncekine tek bir anlamlı özellik eklesin. Tasarım isteniyorsa ilgili adımda hedef bileşeni, küçük ekran davranışını ve gözlenebilir kabul ölçütünü belirt. Kullanıcının istemediği WhatsApp, iletişim formu, sosyal medya gibi adımlar ekleme${kind === "game" ? "; bu bir oyun, adımlar yalnızca oynanışla ilgili olsun" : ""}. SADECE JSON döndür: [{"baslik":"kısa Türkçe başlık (en fazla 8 kelime)","detay":"modelin uygulayacağı net talimat (1-2 cümle)","alan":"design|development|connector|delivery","faz":"inspect|design|develop|connect|verify|deliver","anlatim":"akışta kullanıcıya gösterilecek tek cümlelik şimdiki zaman açıklama","kabul":"gözlenebilir bitiş ölçütü"}]` + extraInstructionRule(body.settings?.instructions);
   const messages = [{ role: "system", content: system }, { role: "user", content: withImages((expertise.text || "") + projectBrief(body) + prompt, img) }];
-  const { text, usage } = await chatWith(rt, messages, 2200, signal).catch(error => { throw studioError(error, rt); });
-  if (signal.aborted || res.destroyed) return null;
-  // v6.103.0 — Plan okunamazsa üretimi durdurma: bir kez onar, olmazsa tek adımlı plana düş (ek ücret yok)
-  const { todos, recovery } = await agentTodosWithRecovery(text, async () =>
-    (await chatWith(rt, [...messages, { role: "assistant", content: String(text || "").slice(0, 6000) }, { role: "user", content: AGENT_TODOS_REPAIR }], 1200, signal)).text);
-  if (signal.aborted || res.destroyed) return null;
-  if (recovery) console.warn("Ajan planı toparlandı:", recovery, rt.model);
-  const credits = charge(user, rt, "plan", usage);
-  completeModel(rt);
-  return { todos, recovery, purpose: purpose === "auto" ? (todos.every(t => t.track === "design") ? "design" : "development") : purpose, expertise: expertise.receipt, model: rt.model, spent: rt.credits, credits, per: rt.provider === "gitmapp" ? TIER_CREDITS[rt.orchestrator?.creditTier || tierOf(rt.model)] || 0 : 0, execution: studioExecution(rt) };
+  const runTodos = async (ev, signal) => {
+    ev?.({ t: "phase", phase: "planning" });
+    const { text, usage } = await chatWith(rt, messages, 2400, signal).catch(error => { throw studioError(error, rt); });
+    if (signal.aborted || res.destroyed) return null;
+    // v6.103.0 — Plan okunamazsa üretimi durdurma: bir kez onar, olmazsa tek adımlı plana düş (ek ücret yok)
+    const { todos, recovery } = await agentTodosWithRecovery(text, async () => {
+      rt.reasoningEffort = undefined;
+      return (await chatWith(rt, [...messages, { role: "assistant", content: String(text || "").slice(0, 6000) }, { role: "user", content: AGENT_TODOS_REPAIR }], 1400, signal)).text;
+    });
+    if (signal.aborted || res.destroyed) return null;
+    if (recovery) console.warn("Ajan planı toparlandı:", recovery, rt.model);
+    ev?.({ t: "phase", phase: "processing" });
+    const credits = charge(user, rt, "plan", usage);
+    completeModel(rt);
+    return { todos, kind, recovery, purpose: purpose === "auto" ? (todos.every(t => t.track === "design") ? "design" : "development") : purpose, expertise: expertise.receipt, model: rt.model, spent: rt.credits, credits, per: rt.provider === "gitmapp" ? TIER_CREDITS[rt.orchestrator?.creditTier || tierOf(rt.model)] || 0 : 0, execution: studioExecution(rt) };
+  };
+  if (body.stream === true) return runSseJsonTask(ctx, rt, runTodos);
+  return runTodos(null, responseSignal(res));
 });
 // Model kataloğu: Gitmapp'te hazır modeller + kullanıcının bağlı anahtarları
 route("GET", "/api/ai/models", async ({ user }) => {
@@ -3368,7 +3441,39 @@ async function otiChat(user, messages, options = {}) {
   const picked = options?.model || (provider === "gitmapp" ? (otiModel(options?.admin && isAdmin(user)) || NEON_ORCHESTRATOR_ID) : null);
   const rt = await gptRoute(user, { provider, model: picked }, "copilot");
   rt.kind = "dot";
-  const out = await chatWith(rt, messages, 1400);
+  if (!rt.reasoningEffort) rt.reasoningEffort = "low";
+  if (typeof options?.onRoute === "function") options.onRoute(rt);
+  const out = await chatWith(rt, messages, 3200);
+  return out.text.trim();
+}
+async function otiFallbackChat(user, messages, options = {}) {
+  if (!hasPlatformAi()) return "";
+  const catalog = await listPlatformCatalog().catch(() => []);
+  if (!catalog.length) return "";
+  const ordered = orderedPlatformEntries(catalog);
+  const healthy = ordered.filter(m => !(PROVIDER_BREAK.get(m.upstream) > Date.now()));
+  const pool = healthy.length ? healthy : ordered;
+  const failed = String(options?.failedModel || options?.model || "").trim();
+  const alt = pool.filter(m => !failed || normId(m.id) !== normId(failed));
+  const pickedEntry = choosePlatformEntry(alt.length ? alt : pool, "copilot", "app") || alt[0] || pool[0];
+  if (!pickedEntry) return "";
+  const rt = {
+    kind: "dot",
+    projectKind: "app",
+    provider: "gitmapp",
+    upstream: pickedEntry.upstream,
+    servedBy: pickedEntry.upstream,
+    key: pickedEntry.key,
+    base: pickedEntry.base,
+    model: pickedEntry.id,
+    uid: user?.id || null,
+    requested: null,
+    picked: false,
+    noFailover: false,
+    noFallback: false,
+    reasoningEffort: undefined,
+  };
+  const out = await chatWith(rt, messages, 2800);
   return out.text.trim();
 }
 const otiService = registerDot({ db, route, need, codeAgent, isAdmin, encKey, decKey,
@@ -3378,7 +3483,9 @@ const otiService = registerDot({ db, route, need, codeAgent, isAdmin, encKey, de
   getFleetAgentSummary: (id) => fleetBridgeRef?.getAgentContext?.(id) || null,
   listFleetAgents: () => fleetRef?.list?.()?.agents || [],
   chatDot: otiChat,
+  fallbackChatDot: otiFallbackChat,
   adminChatDot: gitAdminChatFn,
+  adminFallbackChatDot: otiFallbackChat,
   adminEngine: resolveGitAdminEngine,
   capabilities: { workspace: true, mail: true },
   getInventorySummary: user => dotWorkspace.buildInventory(user, "all").counts,

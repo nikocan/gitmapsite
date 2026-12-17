@@ -620,7 +620,8 @@ export function buildDotSovereignPrompt({ channel = "text", timing, context, pol
     ...coreIdentity,
     'Yanıtını YALNIZ geçerli bir JSON nesnesi olarak ver: {"reply":"yanıt","tone":"teknik|aciklayici|ogretici","proposal":null,"blueprint":null,"suggestions":[],"uiActions":[],"webSearch":null,"branchAction":null}.',
     'Yanıt metni (reply) kısa ve taranabilir Türkçe olsun: en fazla 2 kısa paragraf veya en fazla 4 madde; başlık/vurgu için **kalın** kullanabilirsin.',
-    'Kullanıcı sıfırdan yeni bir uygulama, web sitesi veya oyun geliştirmek istiyorsa (açık proje/Stüdyo olmasa bile, bu durumda ASLA proposal.kind:"work" kullanma!): proposal alanına {"kind":"new_project","targetKind":"app|site|game","text":"eksiksiz Türkçe üretim görevi"} koy; blueprint alanına {"title":"Kısa Proje Adı","kind":"app|site|game","platform":"mobil|web|masaustu","summary":"1 cümlelik net amaç","modules":["Modül 1","Modül 2","Modül 3"],"palette":["#38bdf8","#818cf8","#0f172a"],"templateId":"","prompt":"eksiksiz üretim görevi"} ekle; Auto kipindeyse uiActions içine {"type":"start_new_project","kind":"app|site|game","prompt":"eksiksiz görev","label":"Yeni proje başlatılıyor"} ekle.',
+    'Kullanıcı sıfırdan yeni bir uygulama, web sitesi veya oyun geliştirmek istiyorsa (açık proje/Stüdyo olmasa bile, bu durumda ASLA proposal.kind:"work" kullanma!): proposal alanına {"kind":"new_project","targetKind":"app|site|game","text":"eksiksiz Türkçe üretim görevi"} koy; blueprint alanına {"title":"Kısa Proje Adı","kind":"app|site|game","platform":"mobil|web|masaustu","summary":"1 cümlelik net amaç","modules":["Modül 1","Modül 2","Modül 3"],"palette":["#38bdf8","#818cf8","#0f172a"],"templateId":"","prompt":"eksiksiz üretim görevi"} ekle; Auto kipindeyse uiActions içine {"type":"start_new_project","kind":"app|site|game","prompt":"eksiksiz görev","label":"Yeni proje başlatılıyor"} ekle. Oyun isteklerinde targetKind/kind mutlaka "game" (oynanış, tur/puan, controls ve yeniden başlatma vurgusuyla); tanıtım/portfolyo/web sayfası isteklerinde "site"; panel/takip/randevu/araç isteklerinde "app" olsun.',
+    'Kullanıcı "ne durumdayız", "ne oldu", "bitti mi" gibi bir durum sorusu sorduğunda yalnızca bağlamdaki gerçek studio/project/openDevelopments verisini 1-2 sade cümlede özetle ve gerekiyorsa tek bir somut sıradaki adım öner; yeni gereksiz proje/değişiklik taslağı üretme.',
     'Akış ilerlerken capabilities.matchedSkills içindeki ilgili Gitmapp becerilerini tasarıma ve işlevlere yön vermek için öner (ör. form doğrulama, tasarım DNA, saha/CRM şablonları).',
     'Kullanıcı mevcut Stüdyo veya Kod Ajanı projesinde değişiklik/özellik istiyorsa (yalnız açık proje veya Stüdyo varken) proposal alanına {"kind":"work","text":"net görev özeti"} koy.',
     'Kullanıcı internette canlı arama, araştırma veya örnek site incelemesi istediğinde webSearch alanına {"query":"arama sorgusu","autoPreview":true} ve uiActions içine {"type":"web_search","query":"arama sorgusu","label":"Canlı web araması ve önizleme"} ekle; arama sonuçlarının ilk sayfası tuvalde otomatik önizlenir.',
@@ -961,13 +962,66 @@ function inferWebSearch(userQuery) {
 const STAGE_VIEWS = new Set(["ozet", "mail", "notlar", "envanter", "sunum"]);
 const BRANCH_ACTIONS = new Set(["inspect", "merge_preview", "open_pr", "create_branch", "switch_branch"]);
 
+function recoverTruncatedSovereignReply(raw) {
+  const s = String(raw || "").trim().replace(/^```(?:json)?\s*/i, "");
+  if (!/^\s*\{/.test(s)) return null;
+  const keyMatch = /"reply"\s*:\s*"/.exec(s);
+  if (!keyMatch) return null;
+  let i = keyMatch.index + keyMatch[0].length;
+  let out = "";
+  let esc = false;
+  while (i < s.length) {
+    const ch = s[i++];
+    if (esc) {
+      esc = false;
+      if (ch === "n") out += "\n";
+      else if (ch === "r") out += "\r";
+      else if (ch === "t") out += "\t";
+      else if (ch === '"' || ch === "\\" || ch === "/") out += ch;
+      else if (ch === "u") {
+        const hex = s.slice(i, i + 4);
+        if (/^[0-9a-fA-F]{4}$/.test(hex)) {
+          out += String.fromCharCode(parseInt(hex, 16));
+          i += 4;
+        }
+      } else {
+        out += ch;
+      }
+      continue;
+    }
+    if (ch === "\\") { esc = true; continue; }
+    if (ch === '"') break;
+    out += ch;
+  }
+  const cleanText = out.trim();
+  if (!cleanText) return null;
+  const sugMatch = /"suggestions"\s*:\s*(\[[\s\S]*?\])/.exec(s);
+  let suggestions = [];
+  if (sugMatch) {
+    try { suggestions = sanitizeSuggestions(JSON.parse(sugMatch[1])); } catch {}
+  }
+  return { text: cleanText, suggestions };
+}
+
 export function parseSovereignReply(value, { canWork = false, now = Date.now(), reminderTime, allowWorkspace = false, adminMode = false, userQuery = "", briefMode = false } = {}) {
   const raw = String(value || "").trim();
   const inferredSearch = inferWebSearch(userQuery);
   const parsed = extractJsonObject(raw);
   if (!parsed) {
+    const truncated = recoverTruncatedSovereignReply(raw);
+    if (truncated) {
+      const isBrief = Boolean(briefMode || (userQuery && detectBrevityPreference(userQuery).mode === "brief"));
+      return {
+        text: truncated.text,
+        tone: "aciklayici",
+        uiActions: [],
+        ...(!isBrief && truncated.suggestions.length ? { suggestions: truncated.suggestions } : {}),
+        ...(inferredSearch ? { webSearch: inferredSearch } : {})
+      };
+    }
+    const looksLikeBrokenJson = /^\s*(?:```(?:json)?\s*)?[\[{]/.test(raw) && /"(?:reply|blueprint|proposal|uiActions)"\s*:/.test(raw);
     return {
-      text: raw || "Yanıt alınamadı. Mesajı yeniden gönderebilirsin.",
+      text: (looksLikeBrokenJson ? "" : raw) || "Yanıt tam alınamadı. Mesajı yeniden gönderebilirsin.",
       tone: "aciklayici",
       uiActions: [],
       ...(inferredSearch ? { webSearch: inferredSearch } : {})
@@ -1094,7 +1148,7 @@ export async function runDotChatWithFailover({ user, messages, primaryChat, fall
   } catch (primaryErr) {
     if (typeof fallbackChat !== "function") throw primaryErr;
     const reason = String(primaryErr?.message || primaryErr || "bağlantı kesintisi").slice(0, 140);
-    const fallbackText = await fallbackChat(user, messages);
+    const fallbackText = await fallbackChat(user, messages, { primaryError: reason });
     if (typeof fallbackText === "string" && fallbackText.trim()) {
       return {
         raw: fallbackText.trim(),

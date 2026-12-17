@@ -1044,19 +1044,43 @@
 }
 @container promptbox (max-width: 380px) {
  .app.work-shell :is(.design-composer,.ws-in,.studio-start) form.gbox.prompt-shell > .gin.prompt-editor {
-  grid-template-columns:minmax(0,1fr)!important;
+  grid-template-columns:auto minmax(0,1fr)!important;
+  column-gap:6px!important;
+  row-gap:6px!important;
+  align-items:center!important;
  }
  .app.work-shell :is(.design-composer,.ws-in,.studio-start) form.gbox.prompt-shell > .gin.prompt-editor > .studio-composer-tools {
-  grid-column:1 / -1!important;
+  grid-column:1!important;
+  grid-row:2!important;
   justify-content:flex-start;
+  flex-wrap:nowrap!important;
+  gap:4px!important;
  }
  .app.work-shell :is(.design-composer,.ws-in,.studio-start) form.gbox.prompt-shell > .gin.prompt-editor > .prompt-editor-actions {
-  grid-column:1 / -1!important;
-  grid-row:3!important;
+  grid-column:2!important;
+  grid-row:2!important;
   justify-content:flex-end;
+  flex-wrap:nowrap!important;
+  gap:4px!important;
+  min-width:0;
  }
- .app.work-shell :is(.design-composer,.ws-in,.studio-start) form.gbox.prompt-shell > .gin.prompt-editor:has(> .prompt-in-head) > .prompt-editor-actions {
-  grid-row:4!important;
+ .app.work-shell :is(.design-composer,.ws-in,.studio-start) form.gbox.prompt-shell > .gin.prompt-editor:has(> .prompt-in-head) > :is(.studio-composer-tools,.prompt-editor-actions) {
+  grid-row:3!important;
+ }
+ .app.work-shell :is(.design-composer,.ws-in,.studio-start) .studio-composer-tools .prompt-mode-pill > details.composer-value-pill > summary,
+ .app.work-shell :is(.design-composer,.ws-in,.studio-start) .studio-composer-tools .prompt-mode-static {
+  min-width:34px!important;
+  padding:0 6px!important;
+  justify-content:center!important;
+ }
+ .app.work-shell :is(.design-composer,.ws-in,.studio-start) .studio-composer-tools .prompt-mode-pill :is(summary,.prompt-mode-static) > span {
+  display:none!important;
+ }
+ .app.work-shell :is(.design-composer,.ws-in,.studio-start) .prompt-editor-actions .ag-policy-pill,
+ .app.work-shell :is(.design-composer,.ws-in,.studio-start) .prompt-editor-actions .prompt-model button {
+  max-width:118px!important;
+  min-height:36px!important;
+  padding-inline:8px!important;
  }
 }
 

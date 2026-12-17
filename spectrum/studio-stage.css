@@ -57,16 +57,33 @@
  }
 }
 .app.work-shell[data-screen=studio] :is(.spectrum-studio,.spectrum-studio-start) button.model-choice-button.compact-model-choice {
- width:44px!important;
- min-width:44px!important;
- max-width:44px!important;
- flex:0 0 44px!important;
- padding-inline:3px!important;
- gap:3px!important;
+ width:auto!important;
+ min-width:40px!important;
+ max-width:138px!important;
+ flex:0 1 auto!important;
+ padding-inline:9px!important;
+ gap:5px!important;
  justify-content:center;
 }
+.app.work-shell[data-screen=studio] :is(.spectrum-studio,.spectrum-studio-start) button.model-choice-button.compact-model-choice>span.ag-spark-ic {
+ display:inline-flex!important;
+ flex:none;
+}
 .app.work-shell[data-screen=studio] :is(.spectrum-studio,.spectrum-studio-start) button.model-choice-button.compact-model-choice>span:not(.ag-spark-ic) {
- display:none!important;
+ display:inline-block!important;
+ overflow:hidden;
+ text-overflow:ellipsis;
+ white-space:nowrap;
+ max-width:86px;
+}
+@media(max-width:340px){
+ .app.work-shell[data-screen=studio] :is(.spectrum-studio,.spectrum-studio-start) button.model-choice-button.compact-model-choice {
+  padding-inline:7px!important;
+  gap:4px!important;
+ }
+ .app.work-shell[data-screen=studio] :is(.spectrum-studio,.spectrum-studio-start) button.model-choice-button.compact-model-choice>span:not(.ag-spark-ic) {
+  display:none!important;
+ }
 }
 .app.work-shell .studio-plan details>summary {
  cursor:pointer;
