@@ -42,11 +42,11 @@
 .work-shell :is(.gm-home-light,.gm-light-switch),
 .work-shell .gm-composer-shell::before,.work-shell .gm-composer-shell::after,
 .work-shell .cp-hello::after,.work-shell .cp-hello::before,.work-shell .home-reference-hero::after,.work-shell .home-reference-hero::before,
-.work-shell .gm8-intro-tools,.work-shell .studio-room-welcome> :not(h1){display:none!important}
+.work-shell .gm8-intro-tools{display:none!important}
 .work-shell :is(.home-reference-intro,.studio-room-welcome,.cp-hello) h1 {
- font:560 clamp(25px,3.3vw,35px)/1.22 system-ui,sans-serif!important;
- color:var(--oti-ink)!important;letter-spacing:-.035em!important;
- background:none!important;-webkit-text-fill-color:currentColor!important;text-shadow:none!important;
+ font:500 clamp(26px,3.4vw,38px)/1.16 "Newsreader","Source Serif 4",Georgia,serif;
+ color:var(--oti-ink);letter-spacing:-.025em;
+ background:none;-webkit-text-fill-color:currentColor;text-shadow:none;
 }
 .work-shell :is(.home-reference-composer,form.gbox.prompt-shell,.cp-box.prompt-editor,.gm-dot-composer) {
  background:var(--oti-panel)!important;border:1px solid var(--oti-line)!important;
@@ -382,12 +382,19 @@
   flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
   font-size:20px;letter-spacing:-.035em;font-weight:630;text-align:left;
  }
- .thread-nav :is(.thread-head button,.thread-foot button,.thread-link,.thread-work) {
+ .thread-nav :is(.thread-head button,.thread-foot button,.thread-work) {
   display:flex!important;align-items:center!important;justify-content:center;gap:10px;
   font:inherit;color:inherit;cursor:pointer;min-width:40px;min-height:42px;
   background:none!important;border:0!important;box-shadow:none!important;border-radius:24px!important;
   padding:0!important;margin:0!important;touch-action:manipulation;
   transition:background-color 160ms,color 160ms,transform 160ms var(--oti-ease)!important;
+ }
+ .thread-nav .thread-link {
+  display:flex;align-items:center;justify-content:flex-start;gap:8px;
+  font:inherit;color:inherit;cursor:pointer;min-width:40px;min-height:36px;
+  background:none;border:1px solid transparent;box-shadow:none;border-radius:10px;
+  margin:0;touch-action:manipulation;
+  transition:background-color 160ms,color 160ms,border-color 160ms,transform 160ms var(--oti-ease);
  }
  .thread-nav .thread-head :is(.thread-search,.thread-close,.sidebar-toggle,.thread-back) {
   width:42px!important;height:42px!important;flex:none;justify-content:center!important;
@@ -406,10 +413,10 @@
  }
  .thread-scroll .thread-list {display:flex;flex-direction:column;gap:2px}
  .thread-scroll .thread-list .thread-link {
-  width:100%;min-width:0;min-height:44px;justify-content:space-between;text-align:left;
-  padding:0 10px!important;border-radius:13px!important;letter-spacing:-.015em;
+  width:100%;min-width:0;min-height:38px;justify-content:space-between;text-align:left;
+  padding:6px 10px;border-radius:10px;letter-spacing:-.015em;
  }
- #mobile-navigation .thread-list .thread-link {min-height:47px}
+ #mobile-navigation .thread-list .thread-link {min-height:44px}
  .thread-link>span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
  .thread-nav .thread-link .thread-unread {width:9px;height:9px;flex:none;border-radius:50%;background:var(--oti-dot)}
  .thread-nav .thread-link .thread-alert {display:flex;color:var(--oti-ink)}
@@ -424,11 +431,14 @@
  }
  .thread-nav .thread-foot .thread-tools {width:46px;height:46px;color:var(--oti-ink)!important}
  .thread-nav .thread-foot .thread-tools[aria-pressed=true]{background:var(--oti-blue)!important;color:white!important}
- .thread-nav .thread-link[aria-current=true],.thread-nav .thread-head button:hover,.thread-nav .thread-work:hover {
+ .thread-nav .thread-head button:hover,.thread-nav .thread-work:hover {
   background:color-mix(in srgb,var(--oti-ink) 8%,transparent)!important;
  }
+ .thread-nav .thread-link[aria-current=true] {
+  background:color-mix(in srgb,var(--oti-ink) 8%,transparent);
+ }
  @media(hover:hover){
-  .thread-nav .thread-link:hover{background:color-mix(in srgb,var(--oti-ink) 6%,transparent)!important}
+  .thread-nav .thread-link:hover{background:color-mix(in srgb,var(--oti-ink) 6%,transparent)}
   .thread-nav .thread-foot button:hover{filter:brightness(1.1)}
  }
  .thread-nav button:focus-visible{outline:2px solid var(--oti-ink)!important;outline-offset:-3px!important}
@@ -459,8 +469,7 @@
   border-color:color-mix(in srgb,var(--oti-blue) 52%,var(--oti-line))!important;
   box-shadow:0 0 0 3px color-mix(in srgb,var(--oti-blue) 10%,transparent)!important;
  }
- .work-shell :is(.cp-hello,.studio-room-welcome,.home-reference-intro) h1 {text-wrap:balance;letter-spacing:-.035em!important;font-weight:540!important}
- .work-shell :is(.cp-hello,.studio-room-welcome,.home-reference-intro) h1 * {color:inherit!important;-webkit-text-fill-color:currentColor!important}
+ .work-shell :is(.cp-hello,.studio-room-welcome,.home-reference-intro) h1 {text-wrap:balance;letter-spacing:-.025em}
  .work-shell .gm-trail .gm-trail-btn {min-height:36px!important;color:var(--oti-muted)!important;background:transparent!important;border:0!important;box-shadow:none!important;gap:6px!important;padding:0 6px!important}
  .work-shell .gm-trail .gm-trail-txt {font:500 14px/1.4 system-ui!important}
  .work-shell .gm-trail .gm-trail-btn:hover{background:var(--oti-panel)!important}
@@ -663,6 +672,9 @@
   .oti-conversation .gm-dot-voice-issue button{max-width:110px}
   .oti-conversation .gm-dot-heading{margin:0}
  }
+ .app.work-shell[data-oti-active="true"] :is(.main,.cp.glass,.cp-msgs,.cp-in,.ws-chat,.ws-msgs,.ws-in,.studio-start,.gm8-home,.home-reference-hero,.home-reference.spectrum-home,.home-reference-intro,.studio-room-start,.studio-room,.studio-grid,.view-in) {
+  background:transparent!important;
+ }
 }
 @layer assistant {
  .oti-conversation[data-oti-chat] .gm-dot-composer:is(:focus-within,[data-long=true]){flex-wrap:wrap!important;border-radius:25px!important;padding:6px 8px!important}
@@ -673,7 +685,7 @@
  .oti-conversation[data-oti-chat] .gm-dot-composer .gm-dot-send {background:#1668db!important;color:white!important}
  .oti-conversation[data-oti-chat] .gm-dot-composer :is(.gm-dot-quick-call.is-start,.gm-dot-ib){background:transparent!important;color:var(--oti-ink)!important}
  .oti-conversation[data-oti-chat] .gm-dot-empty .gm-dot-empty-mark{display:grid!important;place-items:center;margin:0 auto 16px;width:84px!important;height:84px!important;background:none!important}
- .oti-conversation[data-oti-chat] .gm-dot-empty-head h3{font:600 clamp(23px,2.4vw,31px)/1.28 var(--type)!important;letter-spacing:-.8px!important;margin:0 0 22px!important}
+ .oti-conversation[data-oti-chat] .gm-dot-empty-head h3{font:500 clamp(24px,2.6vw,34px)/1.18 "Newsreader","Source Serif 4",Georgia,serif!important;letter-spacing:-.02em!important;margin:0 0 8px!important}
  .oti-conversation[data-oti-chat] .gm-dot-goals{display:flex!important;flex-wrap:wrap!important;width:100%!important;justify-content:center!important;gap:8px!important}
  .oti-conversation[data-oti-chat] .gm-dot-goals .gm-dot-goal{border-radius:24px!important;padding:8px 14px!important;gap:8px!important;min-height:44px!important;width:auto!important;flex:0 0 auto!important}
  .oti-conversation[data-oti-chat] .gm-dot-goal .gm-dot-goal-ic{color:var(--pulse)!important}

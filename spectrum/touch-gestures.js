@@ -150,6 +150,12 @@
       }, 1500);
     }
 
+    function hideHud() {
+      clearTimeout(hudTimer);
+      hud.dataset.on = "0";
+      hud.setAttribute("aria-hidden", "true");
+    }
+
     function hideEdges() {
       edgeLeft.dataset.on = "0";
       edgeRight.dataset.on = "0";
@@ -430,6 +436,18 @@
       one = null;
       two = null;
       hideEdges();
+      hideHud();
+    }
+
+    function onWindowBlur() {
+      one = null;
+      two = null;
+      hideEdges();
+      hideHud();
+    }
+
+    function onVisibilityChange() {
+      if (doc.hidden) onWindowBlur();
     }
 
     // Keyboard equivalent for page switching & panel controls
@@ -451,6 +469,8 @@
     doc.addEventListener("touchend", onTouchEnd, { passive: false, capture: true });
     doc.addEventListener("touchcancel", onTouchCancel, { passive: true, capture: true });
     root.addEventListener("keydown", onKeyDown);
+    root.addEventListener("blur", onWindowBlur);
+    doc.addEventListener("visibilitychange", onVisibilityChange);
 
     return function detach() {
       clearTimeout(hudTimer);
@@ -459,6 +479,8 @@
       doc.removeEventListener("touchend", onTouchEnd, true);
       doc.removeEventListener("touchcancel", onTouchCancel, true);
       root.removeEventListener("keydown", onKeyDown);
+      root.removeEventListener("blur", onWindowBlur);
+      doc.removeEventListener("visibilitychange", onVisibilityChange);
       hud.remove();
       edgeLeft.remove();
       edgeRight.remove();

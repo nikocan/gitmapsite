@@ -203,6 +203,7 @@
 <script src="spectrum/envato-showcase.js?v=6.71.0"></script>
 <script src="spectrum/studio-flow-stage.js?v=6.94.2"></script>
 <script src="spectrum/antigravity-workbench.js?v=6.112.0"></script>
+<script src="spectrum/antigravity-chrome.js?v=9.10.0"></script>
 <script src="spectrum/top-menu-drawer.js?v=8.6.3"></script>
 <script src="spectrum/antigravity-award-showcase.js?v=6.92.0"></script>
 <script src="spectrum/antigravity-discovery-hub.js?v=6.92.0"></script>
@@ -215,6 +216,7 @@
 <link rel="stylesheet" href="catalog/template-showcase.css?v=8.1.0">
 <link rel="stylesheet" href="spectrum/studio-stage.css?v=9.0.0">
 <link rel="stylesheet" href="spectrum/dot-aurora.css?v=8.8.1">
+<link rel="stylesheet" href="spectrum/antigravity-craft.css?v=9.10.0">
 <script>
 const {useState,useEffect,useMemo,useCallback,useRef}=React;
 document.addEventListener("pointerdown",()=>{document.documentElement.dataset.pointerFocus=""},true);
@@ -239,6 +241,7 @@ const {EnhancedTodoBoard,RepoPipelineWorkbench}=window.GitmappRepoPipeline({Reac
 const {ServerWorkspace}=window.GitmappServerWorkspace({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m}))});
 const {AntigravityFlowFeed,RunningTaskDock,QueuedMessagesDock,FlowStageTelemetry,supportsReasoningModel,reasoningEffortsFor,REASONING_EFFORT_LABELS,normalizeQueueList,serializeQueueForStorage,enqueueItem,updateQueueItem,removeQueueItem,reorderQueueItem}=window.GitmappAntigravityFlow({React,html,Icon:props=>React.createElement(Icon,props)});
 const {ExecutionPolicyPill,AntigravityMentionMenu,PromptBlueprintBar,SupervisorScorecard,AwwwardsJuryCard,WorkspaceOriginStrip,ShellAccentPicker,AntigravitySidebarQuickNav}=window.GitmappAntigravityWorkbench({React,html,Icon:props=>React.createElement(Icon,props)});
+const {OtiNightVeil,LiveVoiceDock,SidebarFilterMenu,FeedbackDialog,relativeTimeShort,organizeThreads,normalizeErrorCopy}=window.__gmChrome=window.GitmappAntigravityChrome.create({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),toast:m=>window.__gmToast?.(m)});
 const {TopWorkspaceDrawer}=window.GitmappTopMenuDrawer({React,html,Icon:props=>React.createElement(Icon,props)});
 const {AwardWebShowcase}=window.GitmappAwardShowcase({React,html,Icon:props=>React.createElement(Icon,props)});
 const {AppUiUxDiscoveryHub}=window.GitmappDiscoveryHub({React,html,Icon:props=>React.createElement(Icon,props)});
@@ -258,8 +261,13 @@ const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:pro
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.9.0";
+const VERSION="9.10.0";
 const CHANGELOG=[
+ {v:"9.10.0",date:"2026-12-17",items:[
+  "Sol panel yenilendi: aktif, çalışan ve üzerine gelinen sohbet satırlarında Oti camgöbeği neon ışık akışı, 4 noktalı canlı çalışma göstergesi, sabitlenenler bölümü, filtreleme/sıralama/gruplama menüsü ve göreceli zaman damgaları eklendi.",
+  "Oti konuşurken, dinlerken veya arka planda üretirken alt bölümden yumuşakça yükselen Oti mavisi gece süzmesi (OtiNightVeil) ve yüzen canlı ses çubuğu eklendi; başlangıç başlıkları zarif serif tipografi ve güven veren alt metinlerle güncellendi.",
+  "2 sütunlu Antigravity Ayarlar penceresi, yerel Geri Bildirim penceresi, eşzamanlı Onaylı/Otomatik/Turbo denetmen kilidi eklendi; Ödeme hesabı seçicisi, dokunma gezinme çubuğu konumu, Stüdyo sohbet kaydırma boşluğu ve G durum rozeti düzeltildi."
+ ]},
  {v:"9.9.0",date:"2026-12-17",items:["Saha Satış Stüdyosu’na 8 sektör için 4 katmanlı uygulama kullanım analizi, acı noktaları ve keşif soruları ile 6 ajans seviyesi Premium Vitrin (Oto Yedek Parça AI, Editoryal Restoran, Klinik, Sanayi B2B, Emlak, E-Ticaret) eklendi.","Sanayi bölgesi oto parçacıları için marka/model/OEM/Şasi eşleştiren canlı Yapay Zekâ Parça Asistanı, 3 kalite-fiyat katmanı, Usta/Bayi iskonto teklif sepeti ve 45 dk moto-kurye siparişli amiral gemisi uygulaması hazırlandı.","Saha temsilcileri artık Gitmapp Keşfet’teki herhangi bir açık uygulamayı 0 ₺ ile müşteri taslağına içeri alabilir, müşterinin yüklediği örnek görselden canlı uygulama üretebilir veya yazılan web sitesi adresinin gerçek renk, font ve bölüm stiliyle birebir uyarlanmış demo oluşturabilir.","Oti’nin canlı AI demo üretimine GitHub ve üretim seviyesi 5 premium tasarım ilkesi gömüldü."]},
  {v:"9.8.0",date:"2026-12-17",items:[
   "Oti’nin sesli görüşme ve sessizleştirme düğmesi sohbetin üst başlığına taşındı; alt yazma çubuğu sadeleştirildi ve her ekranda aktif açık geliştirme göstergesi korundu.",
@@ -1921,6 +1929,41 @@ function App(){
  useEffect(()=>{if(sessAcct==="guest")return;sessPull(sessAcct);const f=()=>sessPush(sessAcct);addEventListener("gm:sessions",f);const v=()=>{if(!document.hidden)sessPull(sessAcct)};addEventListener("visibilitychange",v);return()=>{removeEventListener("gm:sessions",f);removeEventListener("visibilitychange",v)}},[sessAcct]);const [sessAll,setSessAll]=useState(false);const [hMenu,setHMenu]=useState(null);
  useEffect(()=>{if(!hMenu)return;const h=e=>{if(!e.target.closest(".h-menu,.h-more"))setHMenu(null)};document.addEventListener("pointerdown",h);return()=>document.removeEventListener("pointerdown",h)},[hMenu]);
  useEffect(()=>{const r=()=>setSessions(sessList(sessAcct));r();addEventListener("gm:sessions",r);return()=>removeEventListener("gm:sessions",r)},[sessAcct]);
+ const [sideGroup,setSideGroup]=useState(()=>LS.get("gm:sbGroup","flat")==="project"?"project":"flat");
+ const [sideSort,setSideSort]=useState(()=>LS.get("gm:sbSort","recent")||"recent");
+ const [sideShow,setSideShow]=useState(()=>LS.get("gm:sbShow","all")||"all");
+ const [sidePinned,setSidePinned]=useState(()=>Array.isArray(LS.get("gm:sbPinned",[]))?LS.get("gm:sbPinned",[]):[]);
+ const [sideArchived,setSideArchived]=useState(()=>Array.isArray(LS.get("gm:sbArchived",[]))?LS.get("gm:sbArchived",[]):[]);
+ const [sideAutoPin,setSideAutoPin]=useState(()=>!!LS.get("gm:sbAutoPin",false));
+ const [pinnedOpen,setPinnedOpen]=useState(()=>LS.get("gm:sbPinsOpen",true)!==false);
+ const [fbOpen,setFbOpen]=useState(false);
+ const [chatVoiceState,setChatVoiceState]=useState({active:false,state:"idle"});
+ const [executionPolicy,setExecutionPolicyState]=useState(()=>LS.get("gm:executionPolicy","auto")||"auto");
+ const changeSideGroup=v=>{const next=v==="project"?"project":"flat";setSideGroup(next);LS.set("gm:sbGroup",next)};
+ const changeSideSort=v=>{const next=["recent","created","name"].includes(v)?v:"recent";setSideSort(next);LS.set("gm:sbSort",next)};
+ const changeSideShow=v=>{const next=["all","unread","running","archived"].includes(v)?v:"all";setSideShow(next);LS.set("gm:sbShow",next)};
+ const toggleSideAutoPin=()=>setSideAutoPin(v=>{const n=!v;LS.set("gm:sbAutoPin",n);return n});
+ const togglePinnedOpen=()=>setPinnedOpen(v=>{const n=!v;LS.set("gm:sbPinsOpen",n);return n});
+ const togglePinKey=key=>setSidePinned(prev=>{const has=prev.includes(key);const next=has?prev.filter(x=>x!==key):[key,...prev];LS.set("gm:sbPinned",next);return next});
+ const toggleArchiveKey=key=>setSideArchived(prev=>{const has=prev.includes(key);const next=has?prev.filter(x=>x!==key):[key,...prev];LS.set("gm:sbArchived",next);return next});
+ const markAllThreadsRead=()=>{sessions.forEach(r=>{if(r.unread)sessPatch(sessAcct,r.key,{unread:false})});window.__gmToast?.("Tüm bildirimler okundu sayıldı")};
+ useEffect(()=>{
+  if(!sideAutoPin)return;
+  const runningKeys=sessions.filter(r=>r.status==="running").map(r=>r.key);
+  if(!runningKeys.length)return;
+  setSidePinned(prev=>{const add=runningKeys.filter(k=>!prev.includes(k));if(!add.length)return prev;const next=[...add,...prev];LS.set("gm:sbPinned",next);return next});
+ },[sideAutoPin,sessions]);
+ useEffect(()=>{
+  const onFb=()=>setFbOpen(true);
+  const onCv=e=>setChatVoiceState(e?.detail||{active:false,state:"idle"});
+  const onPol=e=>{const next=e?.detail;if(["approved","auto","turbo"].includes(next)){setExecutionPolicyState(next);LS.set("gm:executionPolicy",next)}};
+  const onLay=e=>{const next=e?.detail;if(!usesDrawer&&(next==="compact"||next==="sidebar"))toggleSidebar(next==="compact")};
+  addEventListener("gm:feedback-open",onFb);
+  addEventListener("gm:chat-voice-state",onCv);
+  addEventListener("gm:execution-policy",onPol);
+  addEventListener("gm:ui-layout",onLay);
+  return()=>{removeEventListener("gm:feedback-open",onFb);removeEventListener("gm:chat-voice-state",onCv);removeEventListener("gm:execution-policy",onPol);removeEventListener("gm:ui-layout",onLay)};
+ },[]);
  // Arka planda süren oturum işleri: sunucu işini yokla, bitince "bitti" (okunmamış) ya da "hata" işaretle
  useEffect(()=>{if(!auth.user||!apiOn)return;let alive=true;const tick=async()=>{const cur=window.__gmChats?.scope;
    for(const r of sessList(sessAcct).filter(x=>x.status==="running"&&x.key!==cur)){
@@ -2799,7 +2842,7 @@ function App(){
  };
  const taskState=useTasks();
  const lastResult=sessions.filter(r=>r.unread).sort((x,y)=>(y.at||0)-(x.at||0))[0];
- const workspaceState=taskState.data?.running?.length||bg?.status==="running"||sessions.some(r=>r.status==="running")?"running":bg?.status==="error"||lastResult?.status==="error"?"error":bg?.status==="done"||lastResult?"done":"";
+ const workspaceState=taskState.data?.running?.length||bg?.status==="running"||sessions.some(r=>r.status==="running")?"running":bg?.status==="error"||lastResult?.status==="error"?"error":bg?.status==="done"||(lastResult&&lastResult.status!=="error")?"done":"";
  const recentSuccess=sessions.some(r=>r.status==="done"&&(r.u||r.at)>=Date.now()-3000);
  const workspaceLight=workspaceState==="running"?"running":recentSuccess?"done":undefined;
  const stateName={running:"Çalışma sürüyor",done:"Yeni sonuç hazır",error:"Çalışma tamamlanamadı"}[workspaceState];
@@ -2831,6 +2874,27 @@ function App(){
    panel?.querySelector(next==="search"?"input[type=search]":next==="tools"?".thread-back":".thread-search")?.focus({preventScroll:true});
   });
  }
+ const organized=organizeThreads(orderedSessions,{pinnedKeys:sidePinned,archivedKeys:sideArchived,groupBy:sideGroup,sortBy:sideSort,show:sideShow});
+ const renderThreadRow=r=>{
+  const st=sessSt(r),attention=st==="err"||st==="wait"||r.save==="failed"||r.save==="review";
+  const label=st==="wait"?"Girdi gerekiyor":r.save==="review"?"İnceleme gerekiyor":r.save==="failed"?"Kaydedilemedi":"Hata";
+  const name=sessName(r),isPinned=sidePinned.includes(r.key),isArchived=sideArchived.includes(r.key);
+  const timeTxt=relativeTimeShort(r.u||r.at);
+  return html`<div key=${r.key} class="thread-row-wrap" data-status=${st==="run"?"running":st}>
+   <button type="button" class="thread-link" title=${name} aria-current=${r.key===currentSession?"true":undefined}
+    onClick=${async()=>{if(await openSession(r))resetRail()}}>
+    <span>${name}</span>
+    ${st==="run"&&html`<span class="ag-run-dots" aria-hidden="true"><i></i><i></i><i></i><i></i></span>`}
+    ${timeTxt&&html`<time class="thread-time">${timeTxt}</time>`}
+    ${attention?html`<i role="img" class="thread-alert" title=${label} aria-label=${label}><${Icon} n="alert" s=${15}/></i>`:
+     r.unread&&html`<i role="img" class="thread-unread" aria-label="Okunmadı"></i>`}
+   </button>
+   <div class="thread-row-acts">
+    <button type="button" class=${"thread-row-act"+(isPinned?" is-pinned":"")} aria-label=${isPinned?"Sabitlemeyi kaldır":"Sabitle"} title=${isPinned?"Sabitlemeyi kaldır":"Sabitle"} onClick=${e=>{e.stopPropagation();togglePinKey(r.key)}}><${Icon} n="pin" s=${13}/></button>
+    <button type="button" class="thread-row-act" aria-label=${isArchived?"Arşivden çıkar":"Arşivle"} title=${isArchived?"Arşivden çıkar":"Arşivle"} onClick=${e=>{e.stopPropagation();toggleArchiveKey(r.key)}}><${Icon} n="archive" s=${13}/></button>
+   </div>
+  </div>`;
+ };
  const threadNav=mobile=>html`<div class="thread-nav" onKeyDown=${e=>{
   if(e.key==="Escape"&&hMenu){e.preventDefault();e.stopPropagation();setHMenu(null);return}
   if(e.key==="Escape"&&railPage!=="history"){e.preventDefault();e.stopPropagation();changeRail("history")}
@@ -2849,28 +2913,39 @@ function App(){
      <button class="thread-work" type="button" onClick=${()=>{setMore(false);window.GitmappWorkPanel.store.open()}}><${Icon} n="list" s=${19}/>İşlem adımları</button>
      ${navList(mobile)}
      ${mobile&&mobileExtras()}
-    </div>`:!navQuery.trim()&&html`<nav class="thread-list" aria-label="Sohbet ve çalışma geçmişi">
-    ${((openDevs?.summary?.activeCount||0)>0||window.__gmStudio?.calisiyor)&&html`<div class="thread-active-group" aria-label="Aktif geliştirmeler">
-     <div class="thread-active-group-title">Aktif geliştirmeler</div>
-     ${window.__gmStudio?.calisiyor&&html`<button type="button" class="thread-link" onClick=${()=>{resetRail();navGo("studio")}}><span class="gm-live-icon" aria-hidden="true"></span><span>${window.__gmStudio?.baslik||"Stüdyo üretimi"}</span><span class="gm-live-badge">Canlı</span></button>`}
-     ${(openDevs?.activeJobs||[]).slice(0,3).map(j=>html`<button type="button" key=${"job:"+j.id} class="thread-link" onClick=${()=>{resetRail();navGo("studio")}}><span class="gm-live-icon" aria-hidden="true"></span><span>${j.label||"Üretim sürüyor"}</span><span class="gm-live-badge">Aktif</span></button>`)}
-     ${(openDevs?.openPulls||[]).slice(0,4).map(pr=>html`<button type="button" key=${"pr:"+pr.appId+":"+pr.number} class="thread-link" onClick=${()=>{resetRail();navGo("uygulamalarim")}}><span class="gm-live-icon is-pr" aria-hidden="true"></span><span>${pr.appTitle||"Proje"}</span><span class="gm-live-badge">PR #${pr.number}</span></button>`)}
-     ${(openDevs?.activeBranches||[]).slice(0,4).map(b=>html`<button type="button" key=${"br:"+b.appId+":"+b.branch} class="thread-link" onClick=${()=>{resetRail();navGo("uygulamalarim")}}><span class="gm-live-icon" aria-hidden="true"></span><span>${b.appTitle||"Proje"} · ${b.branch}</span></button>`)}
-     ${(openDevs?.agentSessions||[]).slice(0,3).map(s=>html`<button type="button" key=${"as:"+s.id} class="thread-link" onClick=${()=>{resetRail();navGo("kod-ajani")}}><span class="gm-live-icon is-pr" aria-hidden="true"></span><span>${s.projectTitle||"Kod Ajanı"}${s.prNumber?" · #"+s.prNumber:""}</span></button>`)}
-    </div>`}
-    ${orderedSessions.length?orderedSessions.map(r=>{
-     const st=sessSt(r),attention=st==="err"||st==="wait"||r.save==="failed"||r.save==="review";
-     const label=st==="wait"?"Girdi gerekiyor":r.save==="review"?"İnceleme gerekiyor":r.save==="failed"?"Kaydedilemedi":"Hata";
-     const name=sessName(r);
-     return html`<button type="button" key=${r.key} class="thread-link" title=${name} aria-current=${r.key===currentSession?"true":undefined}
-      onClick=${async()=>{if(await openSession(r))resetRail()}}>
-      <span>${name}</span>
-      ${attention?html`<i role="img" class="thread-alert" title=${label} aria-label=${label}><${Icon} n="alert" s=${16}/></i>`:
-       r.unread&&html`<i role="img" class="thread-unread" aria-label="Okunmadı"></i>`}
-     </button>`;
-    }):html`<p class="thread-empty">Sohbetlerin ve çalışmaların burada görünecek.</p>`}
-   </nav>`}
+    </div>`:!navQuery.trim()&&html`<div class="ag-side-top-acts">
+     <button type="button" class="ag-side-new-chat" onClick=${()=>{resetRail();setMore(false);startBlankChat()}}><${Icon} n="edit" s=${15}/><span>Yeni sohbet</span></button>
+     <${SidebarFilterMenu} groupBy=${sideGroup} sortBy=${sideSort} show=${sideShow} autoPin=${sideAutoPin} archivedCount=${organized.counts.archived} unreadCount=${organized.counts.unread} onGroupBy=${changeSideGroup} onSortBy=${changeSideSort} onShow=${changeSideShow} onToggleAutoPin=${toggleSideAutoPin} onMarkAllRead=${markAllThreadsRead}/>
+    </div>
+    <${AntigravitySidebarQuickNav} activeView=${view} runningCount=${organized.counts.running} onAutomations=${()=>{resetRail();setMore(false);navGo("otomasyon")}} onCustomizations=${()=>{resetRail();setMore(false);navGo("baglantilar")}} onRemoteControl=${()=>{resetRail();setMore(false);navGo("ajanlar")}}/>
+    ${organized.pinned.length>0&&html`<div class="ag-side-sec-head"><button type="button" class="ag-side-sec-toggle" aria-expanded=${pinnedOpen} onClick=${togglePinnedOpen}><${Icon} n=${pinnedOpen?"chevDown":"chevRight"} s=${12}/><span>Sabitlenenler (${organized.pinned.length})</span></button></div>
+    ${pinnedOpen&&html`<div class="thread-list ag-pinned-list" role="region" aria-label="Sabitlenen sohbetler">${organized.pinned.map(renderThreadRow)}</div>`}`}
+    <div class="ag-side-sec-head">
+     <span>${sideShow==="archived"?"Arşivlenenler":sideShow==="unread"?"Okunmamışlar":sideShow==="running"?"Çalışanlar":sideGroup==="project"?"Projeler":"Sohbetler"}</span>
+     <button type="button" class="ag-side-sec-add" aria-label="Yeni çalışma başlat" title="Yeni çalışma başlat" onClick=${()=>{resetRail();setMore(false);newWork()}}><${Icon} n="plus" s=${14}/></button>
+    </div>
+    <nav class="thread-list" aria-label="Sohbet ve çalışma geçmişi">
+     ${((openDevs?.summary?.activeCount||0)>0||window.__gmStudio?.calisiyor)&&html`<div class="thread-active-group" aria-label="Aktif geliştirmeler">
+      <div class="thread-active-group-title">Aktif geliştirmeler</div>
+      ${window.__gmStudio?.calisiyor&&html`<button type="button" class="thread-link" onClick=${()=>{resetRail();navGo("studio")}}><span class="gm-live-icon" aria-hidden="true"></span><span>${window.__gmStudio?.baslik||"Stüdyo üretimi"}</span><span class="gm-live-badge">Canlı</span></button>`}
+      ${(openDevs?.activeJobs||[]).slice(0,3).map(j=>html`<button type="button" key=${"job:"+j.id} class="thread-link" onClick=${()=>{resetRail();navGo("studio")}}><span class="gm-live-icon" aria-hidden="true"></span><span>${j.label||"Üretim sürüyor"}</span><span class="gm-live-badge">Aktif</span></button>`)}
+      ${(openDevs?.openPulls||[]).slice(0,4).map(pr=>html`<button type="button" key=${"pr:"+pr.appId+":"+pr.number} class="thread-link" onClick=${()=>{resetRail();navGo("uygulamalarim")}}><span class="gm-live-icon is-pr" aria-hidden="true"></span><span>${pr.appTitle||"Proje"}</span><span class="gm-live-badge">PR #${pr.number}</span></button>`)}
+      ${(openDevs?.activeBranches||[]).slice(0,4).map(b=>html`<button type="button" key=${"br:"+b.appId+":"+b.branch} class="thread-link" onClick=${()=>{resetRail();navGo("uygulamalarim")}}><span class="gm-live-icon" aria-hidden="true"></span><span>${b.appTitle||"Proje"} · ${b.branch}</span></button>`)}
+      ${(openDevs?.agentSessions||[]).slice(0,3).map(s=>html`<button type="button" key=${"as:"+s.id} class="thread-link" onClick=${()=>{resetRail();navGo("kod-ajani")}}><span class="gm-live-icon is-pr" aria-hidden="true"></span><span>${s.projectTitle||"Kod Ajanı"}${s.prNumber?" · #"+s.prNumber:""}</span></button>`)}
+     </div>`}
+     ${organized.groups.length?organized.groups.map(g=>html`<${React.Fragment} key=${g.key}>
+      ${g.label&&html`<div class="ag-side-sec-head"><span><${Icon} n="folder" s=${12}/> ${g.label}</span></div>`}
+      ${g.items.map(renderThreadRow)}
+     </${React.Fragment}>`):html`<p class="thread-empty">${sideShow!=="all"?"Bu filtrede eşleşen sohbet yok.":"Sohbetlerin ve çalışmaların burada görünecek."}</p>`}
+    </nav>`}
   </div>
+  ${!mobile&&!compact&&!railTools&&html`<div class="ag-side-env-foot" aria-label="Çalışma ortamı">
+   <span class="ag-side-env-pill"><i aria-hidden="true"></i><span>${startEnv?.repo?startEnv.repo.split("/").pop():"Gitmapp Bulut · Hazır"}</span></span>
+   <div class="ag-side-env-btns">
+    <button type="button" class="ag-side-env-btn" aria-label="Geri bildirim gönder" title="Geri bildirim gönder" onClick=${()=>setFbOpen(true)}><${Icon} n="messageSquare" s=${14}/></button>
+    <button type="button" class="ag-side-env-btn" aria-label="Ayarlar" title="Ayarlar (⌘,)" onClick=${()=>openSettings("genel")}><${Icon} n="cog" s=${14}/></button>
+   </div>
+  </div>`}
   <div class="thread-foot">
    <button class="thread-create" type="button" aria-label="Yeni sohbet" onClick=${()=>{resetRail();startBlankChat()}}>
     <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4H7Q3 4 3 8v9q0 4 4 4h9q4 0 4-4v-4M10 11l8-8a2.1 2.1 0 0 1 3 3l-8 8-4 1z"/></svg>Sohbet
@@ -2964,7 +3039,10 @@ function App(){
    track:(...a)=>gestureApiRef.current.track?.(...a)
   });
  },[]);
- return html`<div class=${"app work-shell"+(referenceHome?" home-reference-shell":"")+(mode==="admin"?" management-shell":"")+(view==="studio"?" studio-shell":"")+(compact?" nav-compact":"")+(cp&&workspaceReady?" cp-on":"")+(cp&&workspaceReady?" chat-workspace":"")+(IS_DEV_ENV?" env-test":"")} data-screen=${cp?"chat":view} data-workspace-mode=${activeWorkspaceMode} data-workspace-state=${workspaceLight}>
+ const otiActive=Boolean(liveAssistant?.ready||liveAssistant?.working||(liveAssistant?.auroraState&&liveAssistant.auroraState!=="idle")||chatVoiceState?.active||taskState.data?.running?.length||bg?.status==="running"||sessions.some(r=>r.status==="running"));
+ const otiMood=chatVoiceState?.state||liveAssistant?.auroraState||(otiActive?"working":"idle");
+ return html`<div class=${"app work-shell"+(referenceHome?" home-reference-shell":"")+(mode==="admin"?" management-shell":"")+(view==="studio"?" studio-shell":"")+(compact?" nav-compact":"")+(cp&&workspaceReady?" cp-on":"")+(cp&&workspaceReady?" chat-workspace":"")+(IS_DEV_ENV?" env-test":"")} data-screen=${cp?"chat":view} data-workspace-mode=${activeWorkspaceMode} data-workspace-state=${workspaceLight} data-oti-active=${otiActive?"true":"false"} data-oti-mood=${otiMood} data-ui-layout=${gs.uiLayout||"sidebar"}>
+  <${OtiNightVeil} active=${otiActive} mood=${otiMood} scope="shell" enabled=${gs.otiNightVeil!==false}/>
   <div class=${"ambient"+(view==="studio"?" calm":"")} aria-hidden="true"><i></i><i></i><i></i><i></i></div>
   ${compact&&html`<div class="desktop-nav-rail noprint" aria-label="Hızlı gezinme çubuğu"><button type="button" class="cc-tg gm-rail-brand" aria-label="Sol menüyü aç" title="Sol menüyü aç" onClick=${()=>toggleSidebar(false)}>${workspaceMark(true)}</button>${sidebarToggle}<span class="ag-rail-sep" aria-hidden="true"></span>
    ${mode==="musteri"?html`<button type="button" class="cc-tg" title="Ana sayfa" aria-label="Ana sayfa" onClick=${()=>navGo("ana")}><${Icon} n="home" s=${18}/></button><button type="button" class="cc-tg" title="Yeni çalışma (⌘/Ctrl+Shift+O)" aria-label=${cp?"Yeni sohbet":"Yeni çalışma"} onClick=${newThread}><${Icon} n="edit" s=${18}/></button>
@@ -3105,7 +3183,9 @@ function App(){
    <nav class="gm-top-tabs" role="tablist" aria-label="Ana görünüm">${barTabs.map(tab=>html`<button key=${tab.id} type="button" role="tab" data-mode=${tab.id} aria-label=${tab.label} title=${tab.label} aria-selected=${tab.active} class=${"gm-top-tab"+(tab.active?" is-active":"")} onClick=${tab.onClick}>${tab.icon&&html`<${Icon} n=${tab.icon} s=${18}/>`}<span>${tab.label}</span></button>`)}</nav>
    <div class="gm-wb-right">
     ${referenceHome&&html`<button class="sv-repo" title="Depo ve çalışma alanı" onClick=${()=>setTopMenuOpen(true)}><${Icon} n="github" s=${18}/>${startEnv.repo?.split("/").pop()||"GitHub"}${startEnv.repo&&html`<${Icon} n="branch" s=${15}/>${startEnv.branch||startEnv.defaultBranch}`}<${Icon} n="chevDown" s=${12}/></button>`}
+    ${!adminBar&&!referenceHome&&html`<span class="ag-top-crumb" title="Aktif çalışma bağlamı"><b>${cp?"Sohbet":chats?.project?.title||startEnv?.repo?.split("/").pop()||TITLES[view]||"Stüdyo"}</b>${chats?.project?.branch&&html`<span class="ag-top-crumb-sep">/</span><span>${chats.project.branch}</span>`}</span>`}
     ${adminBar&&html`<${SevenTheme} appearance=${appearance}/>`}
+    <button type="button" class="ag-top-fb-btn" aria-label="Geri bildirim gönder" title="Geri bildirim gönder" onClick=${()=>setFbOpen(true)}><${Icon} n="messageSquare" s=${16}/></button>
     <div id="dot-controls" class="gm-live-assistant-bar" role="group" aria-label="Oti">
      <button type="button" class=${"gm-live-trigger gm-dot-trigger"+(liveAssistant.ready?" is-live":liveAssistant.open&&!liveAssistant.minimized?" is-open":"")} data-role=${mode==="admin"&&isAdm?"admin":"user"} aria-expanded=${liveAssistant.open&&!liveAssistant.minimized} aria-label="Oti’yi aç veya kapat" title="Oti (Alt+D)" onClick=${()=>{window.GitmappDotAudio?.unlock?.();openDot("call",null,{toggle:true})}}>
       <${DotAuroraOrb} state=${liveAssistant.auroraState||"idle"} level=${liveAssistant.level||0} size=${28} compact=${true}/>
@@ -3347,7 +3427,8 @@ function App(){
 
   ${gh&&html`<${GhImport} key=${gh.n} url=${gh.url} auto=${gh.auto} review=${gh.review} close=${()=>setGh(null)} auth=${auth} openAuth=${openAuth} toast=${toast} models=${models} go=${navGo} onStudio=${o=>{if(gh.projectIntent!=null&&!projectActive(gh.projectIntent))return;if(beginProjectChange()===null)return;setCur(null);setCp(false);setIncoming(o);setView("studio")}}/>`}
   ${newBuild&&view==="guncel"&&html`<section class="upd-bar" role="status"><${Icon} n="download" s=${15}/><span>Yeni sürüm hazır: <b>v${newBuild}</b></span><button type="button" class="btn s" onClick=${doUpdate}>Şimdi yenile</button><button type="button" class="ib" aria-label="Güncelleme bilgisini kapat" onClick=${()=>setNewBuild(null)}><${Icon} n="x" s=${14}/></button></section>`}
-  ${stOpen&&html`<${SettingsPanel} tab0=${stOpen} auth=${auth} toast=${toast} go=${navGo} health=${health} close=${()=>setStOpen(null)}/>`}
+  ${stOpen&&html`<${SettingsPanel} tab0=${stOpen} auth=${auth} toast=${toast} go=${navGo} health=${health} myApps=${myApps} onOpenFeedback=${()=>{setStOpen(null);setFbOpen(true)}} close=${()=>setStOpen(null)}/>`}
+  <${FeedbackDialog} open=${fbOpen} contextView=${cp?"chat":view} appTitle=${chats?.project?.title||startEnv?.repo||""} sessionId=${SID} onClose=${()=>setFbOpen(false)}/>
   ${crOpen&&auth.user&&html`<${CreditPanel} auth=${auth} close=${()=>setCrOpen(false)} go=${navGo} flash=${crFlash}/>`}
   ${buyOpen&&auth.user&&html`<${BuyCredits} toast=${toast} focus=${buyOpen.focus} close=${()=>setBuyOpen(null)}/>`}
   ${msg&&html`<div class="toast" role="status" key=${msg}>${msg}</div>`}

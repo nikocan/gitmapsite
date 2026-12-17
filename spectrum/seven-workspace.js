@@ -1470,18 +1470,18 @@ async function api(method,path,body,signal){
 }
 function crEvent(j){if(!j||typeof j!=="object")return;const balance=j.remainingCredits??j.credits;if(balance!=null&&isFinite(+balance))dispatchEvent(new CustomEvent("gm:credits",{detail:{credits:+balance,spent:+(j.spent||(j.remainingCredits!=null?j.credits:0)||0)}}))}
 // ---------- v5.11 — Ayarlar: cihazda anında uygulanır, giriş yapılmışsa hesaba da kaydedilir ----------
-const GS_DEF={notify:false,haptics:true,wake:true,level:"auto",reduceMotion:false,sendKey:"enter",voice:true,guide:false,engine:true,listed:true,analytics:true,ghost:false,flow:"normal",pins:[]};
+const GS_DEF={notify:false,haptics:true,wake:true,level:"auto",reduceMotion:false,sendKey:"enter",voice:true,guide:false,engine:true,listed:true,analytics:true,ghost:false,flow:"normal",pins:[],uiLayout:"sidebar",otiNightVeil:true};
 let GS={...GS_DEF,...(LS.get("gmSettings",null)||{})};
 if(!LS.get("gsV591",false)){GS={...GS,ghost:false,guide:false};LS.set("gmSettings",GS);LS.set("gsV591",true)}
-function applyGS(){try{document.documentElement.classList.toggle("rm",!!GS.reduceMotion)}catch(e){}}
+function applyGS(){try{const root=document.documentElement;root.classList.toggle("rm",!!GS.reduceMotion);root.dataset.otiVeil=GS.otiNightVeil===false?"off":"on";root.dataset.uiLayout=GS.uiLayout||"sidebar"}catch(e){}}
 applyGS();
 function gsSet(p,sync=true){GS={...GS,...p};LS.set("gmSettings",GS);applyGS();dispatchEvent(new Event("gm:settings"));if(sync&&API_ON&&TOK.get())api("PATCH","/api/me/profile",{prefs:p}).catch(()=>{})}
 function gsFromUser(u){if(!u||!u.prefs||!Object.keys(u.prefs).length)return;GS={...GS_DEF,...GS,...u.prefs};LS.set("gmSettings",GS);applyGS();dispatchEvent(new Event("gm:settings"))}
 function useGS(){const [,f]=useState(0);useEffect(()=>{const h=()=>f(x=>x+1);addEventListener("gm:settings",h);return()=>removeEventListener("gm:settings",h)},[]);return GS}
 const openSettings=(tab)=>dispatchEvent(new CustomEvent("gm:settings-open",{detail:{tab:tab||"genel"}}));
 const PROFILE_ROLES=["Restoran ve kafe","Sağlık ve klinik","Eğitim","E-ticaret ve mağaza","Emlak","Hizmet işletmesi","Pazarlama ve ajans","Yazılım ve teknoloji","Finans","Öğrenci","Diğer"];
-const ST_TABS=[["genel","Genel","sliders"],["profil","Profil","user"],["gizlilik","Gizlilik","lock"],["telefon","Telefon","phone"],["fatura","Faturalandırma","card"],["kullanim","Kullanım","chart"],["yetenekler","Yetenekler","sparkles"],["baglantilar","Bağlantılar","plug"]];
-const ST_INTRO={genel:"Uygulamanın bu cihazda nasıl davrandığı. Değişiklikler hemen uygulanır.",profil:"Gitmapp'in seni tanıması için. Buradaki bilgiler Stüdyo ve Asistan'ın her yanıtına eklenir; böylece her seferinde kendini anlatmana gerek kalmaz.",gizlilik:"Yaptıklarının kimlere görüneceği ve hangi verilerin tutulacağı.",fatura:"Kredi bakiyen ve kredi yükleme. Kredi yalnızca bir üretim başarıyla bittiğinde düşer; durdurulan ya da yarıda kalan işler ücretsizdir.",kullanim:"Son 30 günde neye ne kadar kredi harcadığın.",yetenekler:"Gitmapp'in yardımcı özelliklerini aç ya da kapat. Kapattığın özellik arka planda da çalışmaz.",baglantilar:"Gitmapp'in bağlandığı hesaplar ve kendi yapay zekâ anahtarların."};
+const ST_TABS=[["genel","Genel","sliders"],["gorunum","Görünüm","palette"],["kisayollar","Kısayollar","command"],["modeller","Modeller","cpu"],["profil","Profil","user"],["gizlilik","Gizlilik","lock"],["telefon","Telefon","phone"],["fatura","Faturalandırma","card"],["kullanim","Kullanım","chart"],["yetenekler","Yetenekler","sparkles"],["baglantilar","Bağlantılar","plug"]];
+const ST_INTRO={genel:"Çalışma düzeni, güvenlik ilkeleri ve temel davranış ayarları. Değişiklikler anında uygulanır.",gorunum:"Oti gece süzmesi, kabuk vurgu tonu ve hareket tercihlerin.",kisayollar:"Tüm çalışma alanında geçerli hızlı klavye kısayolları.",modeller:"Yapay zekâ model yönlendirmesi ve kredi politikası.",profil:"Gitmapp'in seni tanıması için. Buradaki bilgiler Stüdyo ve Asistan'ın her yanıtına eklenir; böylece her seferinde kendini anlatmana gerek kalmaz.",gizlilik:"Yaptıklarının kimlere görüneceği ve hangi verilerin tutulacağı.",fatura:"Kredi bakiyen ve kredi yükleme. Kredi yalnızca bir üretim başarıyla bittiğinde düşer; durdurulan ya da yarıda kalan işler ücretsizdir.",kullanim:"Son 30 günde neye ne kadar kredi harcadığın.",yetenekler:"Gitmapp'in yardımcı özelliklerini aç ya da kapat. Kapattığın özellik arka planda da çalışmaz.",baglantilar:"Gitmapp'in bağlandığı hesaplar ve kendi yapay zekâ anahtarların."};
 const KL_USE={build:"Üretim",plan:"Plan",review:"Kontrol",todos:"Ajan listesi",design:"Tasarım",convert:"GitHub dönüştürme",proto:"Prototip"};
 function StRow({t,d,children,col}){return html`<div class=${"st-row"+(col?" col":"")}><div class="st-l"><b>${t}</b>${d&&html`<small>${d}</small>`}</div><div class="st-c">${children}</div></div>`}
 function StSw({on,set,label}){return html`<button type="button" role="switch" aria-checked=${!!on} aria-label=${label} class=${"st-sw"+(on?" on":"")} onClick=${()=>set(!on)}><i></i></button>`}
@@ -1557,8 +1557,12 @@ function PhoneSettings({toast}){
   <${StRow} t="Üretim sürerken ekranı açık tut" d=${"wakeLock" in navigator?"Kod yazılırken telefon kilitlenmez; iş bitince normale döner.":"Bu tarayıcı desteklemiyor."}>${"wakeLock" in navigator&&html`<${StSw} on=${gs.wake!==false} set=${v=>gsSet({wake:v})} label="Ekranı açık tut"/>`}<//>
   <${StRow} t="Bu cihazda" d=${(GMD.ios?"iPhone / iPad":GMD.android?"Android":"Masaüstü")+" · "+(GMD.standalone()?"ana ekran uygulaması":"tarayıcı")} col=${true}><div class="st-caps">${GMD.caps().map(([k,v])=>html`<div key=${k}><span>${k}</span><b class=${/^(Var|Açık|Yüklü|Hazır)$/.test(v)?"ok":""}>${v}</b></div>`)}</div><//>`;
 }
-function SettingsPanel({tab0,auth,toast,go,close,health}){
- const gs=useGS();const [tab,setTab]=useState(tab0||"genel");const u=auth.user;
+function SettingsPanel({tab0,auth,toast,go,close,health,myApps=[],onOpenFeedback}){
+ const gs=useGS();const [tab,setTab]=useState(tab0||"genel");const [stQuery,setStQuery]=useState("");const u=auth.user;
+ const [stPolicy,setStPolicy]=useState(()=>LS.get("gm:executionPolicy","auto")||"auto");
+ useEffect(()=>{const h=e=>{const v=e?.detail;if(["approved","auto","turbo"].includes(v))setStPolicy(v)};addEventListener("gm:execution-policy",h);return()=>removeEventListener("gm:execution-policy",h)},[]);
+ const pickPolicy=v=>{setStPolicy(v);LS.set("gm:executionPolicy",v);dispatchEvent(new CustomEvent("gm:execution-policy",{detail:v}));toast("Denetmen kipi: "+(v==="approved"?"Onaylı":v==="turbo"?"Turbo":"Otomatik"))};
+ const pickLayout=v=>{gsSet({uiLayout:v});dispatchEvent(new CustomEvent("gm:ui-layout",{detail:v}));toast(v==="compact"?"Kompakt şerit düzenine geçildi":"Geniş kenar çubuğu düzenine geçildi")};
  const [f,setF]=useState(()=>u?{name:u.name||"",nickname:u.nickname||"",role:u.role||"",instructions:u.instructions||""}:null);const [saving,setSaving]=useState(false);const [use,setUse]=useState(null);const fileRef=useRef(null);const [profileStatus,setProfileStatus]=useState(null);
  useEffect(()=>{if(u)setF({name:u.name||"",nickname:u.nickname||"",role:u.role||"",instructions:u.instructions||""})},[u&&u.id]);
  useEffect(()=>{if(tab==="kullanim"&&u&&!use)api("GET","/api/me/usage").then(j=>{setUse(j);auth.patch({credits:j.credits})}).catch(e=>toast(e.message))},[tab]);
@@ -1569,13 +1573,48 @@ function SettingsPanel({tab0,auth,toast,go,close,health}){
  function exportData(){const d={dışaAktarım:new Date().toISOString(),profil:u?{ad:u.name,eposta:u.email,hitap:u.nickname,isAlani:u.role,talimatlar:u.instructions,uyelik:u.created}:null,ayarlar:GS,taslak:LS.get("studio:"+(u?.id||"guest"),null)};
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(d,null,2)],{type:"application/json"}));a.download="gitmapp-verilerim.json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
  const needLogin=html`<div class="st-login"><p>Bu bölüm hesabına bağlı. Giriş yaptığında ayarların tüm cihazlarında aynı olur.</p><${AuthBox} auth=${auth} health=${health||{}} toast=${toast} reason=""/></div>`;
+ const ql=stQuery.trim().toLocaleLowerCase("tr");
+ const visibleTabs=ql?ST_TABS.filter(([k,l])=>l.toLocaleLowerCase("tr").includes(ql)||(ST_INTRO[k]||"").toLocaleLowerCase("tr").includes(ql)):ST_TABS;
+ useEffect(()=>{if(ql&&visibleTabs.length&&!visibleTabs.some(([k])=>k===tab))setTab(visibleTabs[0][0])},[ql]);
  const body=()=>{switch(tab){
   case "genel":return html`
-   <${StRow} t="Anlatım düzeyi" d="Yapay zekânın seninle nasıl konuşacağı. Otomatik: yazışından anlar; teknik terimler kullanıyorsan kısa ve teknik, yeni başlıyorsan sade ve adım adım anlatır."><div class="st-seg">${[["auto","Otomatik"],["yeni","Yeni başlıyorum"],["deneyimli","Deneyimliyim"]].map(([k,l])=>html`<button key=${k} class=${(gs.level||"auto")===k?"on":""} onClick=${()=>gsSet({level:k})}>${l}</button>`)}</div><//>
-   <${StRow} t="Gönderme tuşu" d="Uzun istekler yazarken yanlışlıkla göndermemek için ⌘/Ctrl+Enter'ı seçebilirsin. Shift+Enter her zaman yeni satır açar."><div class="st-seg">${[["enter","Enter"],["mod","⌘/Ctrl + Enter"]].map(([k,l])=>html`<button key=${k} class=${gs.sendKey===k?"on":""} onClick=${()=>gsSet({sendKey:k})}>${l}</button>`)}</div><//>
-   <${StRow} t="Hareketleri azalt" d="Uçan sincap, dönen yıldız, renk dalgası ve sayaç animasyonları durur. Baş dönmesi ya da yavaş cihazlar için."><${StSw} on=${gs.reduceMotion} set=${v=>gsSet({reduceMotion:v})} label="Hareketleri azalt"/><//>
-   <${StRow} t="Klavye kısayolları" d="Her sayfada çalışır." col=${true}><div class="st-keys">${[["⌘K","Ara ve komutlar"],["⌘J","Asistan panelini aç/kapat"],["⌘,","Ayarlar"],["⌘U","Görsel ya da dosya ekle"],["Esc","Kod yazımını durdur"],["/","Stüdyo komutları"]].map(([k,l])=>html`<span key=${k}><kbd>${k}</kbd>${l}</span>`)}</div><//>
-   <${StRow} t="Dil" d="Arayüz ve yapay zekâ yanıtları Türkçe. İstersen Profil > Talimatlar'a “yanıtları İngilizce ver” yazabilirsin."><span class="st-val">Türkçe</span><//>`;
+   <${StRow} t="Arayüz düzeni" d="Çalışma alanındaki sol gezinme panelinin masaüstü yerleşimi." col=${true}>
+    <div class="ag-layout-cards" role="group" aria-label="Arayüz düzeni">
+     <button type="button" class=${"ag-layout-card"+((gs.uiLayout||"sidebar")==="sidebar"?" is-on":"")} aria-pressed=${(gs.uiLayout||"sidebar")==="sidebar"} onClick=${()=>pickLayout("sidebar")}>
+      <div class="ag-layout-preview" aria-hidden="true"><span></span><span></span></div>
+      <b>Kenar çubuğu</b>
+      <small>Sabitlenenler, neon akışlar ve klasörler her an elinin altında.</small>
+     </button>
+     <button type="button" class=${"ag-layout-card"+(gs.uiLayout==="compact"?" is-on":"")} aria-pressed=${gs.uiLayout==="compact"} onClick=${()=>pickLayout("compact")}>
+      <div class="ag-layout-preview is-compact" aria-hidden="true"><span></span><span></span></div>
+      <b>Kompakt şerit</b>
+      <small>Üretim ve kod okuma için maksimum yatay çalışma alanı açar.</small>
+     </button>
+    </div>
+   <//>
+   <${StRow} t="Küresel güvenlik ve izinler" d="Tüm yazar ve Oti işlemlerinde geçerli varsayılan denetmen kilidi." col=${true}>
+    <div class="ag-trust-grid" role="group" aria-label="Küresel denetmen kipi">
+     ${[["approved","shield","Onaylı","Her kritik adımdan ve dosya yazımından önce onay ister."],["auto","sliders","Otomatik","Güvenli adımları uygular; riskli değişiklikte sorar."],["turbo","zap","Turbo","Onayladığın görevleri kesintisiz uçtan uca tamamlar."]].map(([k,ic,title,desc])=>html`
+      <button key=${k} type="button" class=${"ag-trust-card"+(stPolicy===k?" is-on":"")} aria-pressed=${stPolicy===k} onClick=${()=>pickPolicy(k)}>
+       <b><${Icon} n=${ic} s=${14}/>${title}</b>
+       <small>${desc}</small>
+      </button>
+     `)}
+    </div>
+   <//>
+   <${StRow} t="Anlatım düzeyi" d="Yapay zekânın seninle nasıl konuşacağı. Otomatik: yazışından anlar."><div class="st-seg">${[["auto","Otomatik"],["yeni","Yeni başlıyorum"],["deneyimli","Deneyimliyim"]].map(([k,l])=>html`<button key=${k} type="button" class=${(gs.level||"auto")===k?"on":""} onClick=${()=>gsSet({level:k})}>${l}</button>`)}</div><//>
+   <${StRow} t="Gönderme tuşu" d="Uzun isteklerde Shift+Enter her zaman yeni satır açar."><div class="st-seg">${[["enter","Enter"],["mod","⌘/Ctrl + Enter"]].map(([k,l])=>html`<button key=${k} type="button" class=${gs.sendKey===k?"on":""} onClick=${()=>gsSet({sendKey:k})}>${l}</button>`)}</div><//>
+   ${myApps.length>0&&html`<${StRow} t="Bağlı projeler" d=${myApps.length+" kayıtlı proje çalışma alanına bağlı."} col=${true}><div class="st-keys">${myApps.slice(0,6).map(a=>html`<span key=${a.id}><${Icon} n="folder" s=${13}/>${String(a.title||"Proje").slice(0,28)}</span>`)}</div><//>`}
+   <${StRow} t="Dil" d="Arayüz Türkçe. İstersen Profil > Talimatlar üzerinden yanıt dilini belirleyebilirsin."><span class="st-val">Türkçe</span><//>`;
+  case "gorunum":return html`
+   <${StRow} t="Oti gece süzmesi" d="Oti konuşurken, dinlerken veya arka planda çalışırken alt bölümden derin safir-camgöbeği gece ışığı yükselir."><${StSw} on=${gs.otiNightVeil!==false} set=${v=>gsSet({otiNightVeil:v})} label="Oti gece süzmesi"/><//>
+   <${StRow} t="Hareketleri azalt" d="Neon akış, dönen yıldız, dalga ve geçiş animasyonlarını durdurur."><${StSw} on=${gs.reduceMotion} set=${v=>gsSet({reduceMotion:v})} label="Hareketleri azalt"/><//>
+   ${typeof ShellAccentPicker!=="undefined"&&html`<${StRow} t="Kabuk vurgu tonu" d="Sol panel ışığı ve aktif denetimlerin renk vurgusu." col=${true}><${ShellAccentPicker}/><//>`}`;
+  case "kisayollar":return html`
+   <${StRow} t="Klavye kısayolları" d="Tüm çalışma alanında anında çalışır." col=${true}><div class="st-keys">${[["⌘K","Hızlı arama ve komutlar"],["⇧⌘O","Yeni sohbet veya çalışma"],["⌘,","Ayarları aç / kapat"],["⌘J","Asistan panelini aç / kapat"],["Alt+D","Oti sesli/metin paneli"],["Alt+M","Depo ve çalışma araçları"],["Alt+Shift+←/→","Sayfalar arası geçiş"],["Esc","Akışı veya pencereyi kapat"],["/","Stüdyo eğik çizgi komutları"]].map(([k,l])=>html`<span key=${k}><kbd>${k}</kbd>${l}</span>`)}</div><//>`;
+  case "modeller":return html`
+   <${StRow} t="Akıllı model seçimi" d="Otomatik yönlendirme her görevde hız, doğrulama derinliği ve maliyet dengesini ayarlar."><button type="button" class="btn g s" onClick=${()=>{close();go("modeller")}}><${Icon} n="cpu" s=${14}/>Model kataloğunu aç</button><//>
+   <${StRow} t="Kişisel API ve kredi kullanımı" d="Kendi OpenAI / Anthropic / Gemini anahtarların bağlandığında Gitmapp kredisi harcanmaz."><button type="button" class="btn g s" onClick=${()=>{close();go("hesabim")}}><${Icon} n="key" s=${14}/>Sağlayıcı ve anahtarlar</button><//>`;
   case "profil":if(!u)return needLogin;return html`
    <${StRow} t="Profil fotoğrafı" d="PNG, JPEG ya da WebP, en fazla 10 MB. Kare olarak kırpılır."><div class="st-ph"><${UserAvatar} u=${u} s=${52}/><button class="btn g s" disabled=${saving} onClick=${()=>fileRef.current.click()}>Yükle</button>${u.avatar&&html`<button class="btn g s" disabled=${saving} onClick=${()=>saveProfile({avatar:""})}>Kaldır</button>`}<input aria-label="Profil görseli" ref=${fileRef} type="file" accept="image/png,image/jpeg,image/webp" hidden onChange=${pickPhoto}/></div><//>
    <${StRow} t="Ad soyad" d="Yayınladığın uygulamalarda geliştirici adı olarak görünür."><input class="st-in" aria-label="Ad soyad" value=${f.name} maxlength="80" onInput=${e=>setF({...f,name:e.target.value})}/><//>
@@ -1610,15 +1649,25 @@ function SettingsPanel({tab0,auth,toast,go,close,health}){
    <${StRow} t="Kendi yapay zekâ anahtarların" d="OpenAI anahtarını bağlarsan üretimlerde Gitmapp kredisi düşmez. Anahtarlar şifreli saklanır, bir daha gösterilmez."><button class="btn g s" onClick=${()=>{close();go("hesabim")}}><${Icon} n="key" s=${14}/> Anahtarları yönet</button><//>
    <${StRow} t="Uygulama bağlantıları" d="Ödeme, WhatsApp, harita, bulut kayıt gibi uygulamalarına eklenebilen hizmetler."><button class="btn g s" onClick=${()=>{close();go("baglantilar")}}><${Icon} n="plug" s=${14}/> Bağlantılar</button><//>`;
  }};
- return html`<${UiDialog} label="Ayarlar" width="760px" close=${close}><div class="st">
+ return html`<${UiDialog} label="Ayarlar" width="920px" close=${close}><div class="st ag-settings">
   <header><button class="ib st-x" onClick=${close} aria-label="Kapat"><${Icon} n="x" s=${18}/></button><h2>Ayarlar</h2><${GuideLink} topic="ayarlar-paneli"/></header>
-  <div class="st-tabs" role="tablist" aria-label="Ayarlar bölümleri" onKeyDown=${e=>{
-   const i=ST_TABS.findIndex(([key])=>key===tab);
-   const next={ArrowLeft:(i-1+ST_TABS.length)%ST_TABS.length,ArrowRight:(i+1)%ST_TABS.length,Home:0,End:ST_TABS.length-1}[e.key];
-   if(next===undefined)return;
-   e.preventDefault();setTab(ST_TABS[next][0]);e.currentTarget.children[next].focus();
-  }}>${ST_TABS.map(([k,l])=>html`<button key=${k} id=${"settings-"+k} role="tab" aria-controls="settings-body" tabindex=${tab===k?0:-1} aria-selected=${tab===k} class=${tab===k?"on":""} onClick=${()=>setTab(k)}>${l}</button>`)}</div>
-  <div id="settings-body" class="st-body" role="tabpanel" aria-labelledby=${"settings-"+tab}><p class="st-intro">${ST_INTRO[tab]}</p>${body()}${tab==="profil"&&profileStatus&&html`<p class="st-profile-status" role=${profileStatus.error?"alert":"status"}>${profileStatus.text}</p>`}</div></div></${UiDialog}>`;
+  <div class="ag-st-shell">
+   <aside class="ag-st-rail">
+    <label class="ag-st-search"><${Icon} n="search" s=${14}/><input type="search" aria-label="Ayarlarda ara" placeholder="Ayarlarda ara…" value=${stQuery} onInput=${e=>setStQuery(e.target.value)}/></label>
+    <div class="ag-st-nav" role="tablist" aria-orientation="vertical" aria-label="Ayarlar bölümleri" onKeyDown=${e=>{
+     if(!visibleTabs.length)return;
+     const i=visibleTabs.findIndex(([key])=>key===tab);
+     const next={ArrowUp:(i-1+visibleTabs.length)%visibleTabs.length,ArrowDown:(i+1)%visibleTabs.length,Home:0,End:visibleTabs.length-1}[e.key];
+     if(next===undefined)return;
+     e.preventDefault();setTab(visibleTabs[next][0]);e.currentTarget.children[next]?.focus();
+    }}>${visibleTabs.map(([k,l,ic])=>html`<button key=${k} id=${"settings-"+k} type="button" role="tab" aria-controls="settings-body" tabindex=${tab===k?0:-1} aria-selected=${tab===k} class=${tab===k?"on":""} onClick=${()=>setTab(k)}><${Icon} n=${ic||"sliders"} s=${15}/><span>${l}</span></button>`)}</div>
+    <div class="ag-st-rail-foot">
+     <button type="button" class="ag-st-fb-link" onClick=${()=>{if(onOpenFeedback)onOpenFeedback();else{close();dispatchEvent(new Event("gm:feedback-open"))}}}><${Icon} n="messageSquare" s=${14}/><span>Geri bildirim gönder</span></button>
+    </div>
+   </aside>
+   <div id="settings-body" class="ag-st-main st-body" role="tabpanel" aria-labelledby=${"settings-"+tab}><p class="st-intro">${ST_INTRO[tab]}</p>${body()}${tab==="profil"&&profileStatus&&html`<p class="st-profile-status" role=${profileStatus.error?"alert":"status"}>${profileStatus.text}</p>`}</div>
+  </div>
+ </div></${UiDialog}>`;
 }
 
 function track(type,o){if(!API_ON||!GS.analytics)return;o=o||{};api("POST","/api/events",{session_id:SID,type,query:o.query?String(o.query).slice(0,200):null,category:o.category||null,repo:o.repo||null,meta:o.meta||null}).catch(()=>{})}
@@ -1723,6 +1772,8 @@ const ImageWorkspace=window.GM_IMAGE_WORKSPACE({React,Icon});
 ICON_SVG.drive='<path d="M8.5 3.5h7L22 15l-3.5 6h-13L2 15zM8.5 3.5 15 15h7M5.5 21l6.5-11.5"/>';
 ICON_SVG.graduation='<path d="M2 10 12 5l10 5-10 5-10-5Zm4 2v5c3 3 9 3 12 0v-5m4-2v7"/>';
 ICON_SVG.arrowDown='<path d="M12 5v14m0 0 6-6m-6 6-6-6"/>';
+ICON_SVG.archive='<rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/>';
+ICON_SVG.messageSquare='<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>';
 // Connector dependencies are defined by the tools and catalog scripts.
 let connectorComponent;
 function ConnectorsPage(props){

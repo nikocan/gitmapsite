@@ -52,7 +52,8 @@ html.gm-dragging {
 .gm-gesture-hud {
  position:fixed;
  left:50%;
- top:calc(54px + var(--safe-t,0px));
+ top:auto;
+ bottom:calc(20px + var(--safe-b,0px));
  z-index:115;
  pointer-events:none;
  display:inline-flex;
@@ -67,7 +68,7 @@ html.gm-dragging {
  box-shadow:0 16px 40px -12px rgba(0,0,0,.68);
  backdrop-filter:blur(18px);
  -webkit-backdrop-filter:blur(18px);
- transform:translate(-50%,-8px) scale(.96);
+ transform:translate(-50%,8px) scale(.96);
  opacity:0;
  transition:opacity 160ms var(--spectrum-ease,ease),transform 160ms var(--spectrum-ease,ease);
 }

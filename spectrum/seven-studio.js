@@ -574,6 +574,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
  const curInfo=prefs.provider==="gitmapp"?(md.platform.find(m=>m.id===curModel)||(md.antigravityModels||window.GitmappAntigravityWorkbench?.ANTIGRAVITY_PRESETS||[]).find(m=>m.id===curModel)):null;
  const [executionPolicy,setExecutionPolicy]=useState(()=>LS.get("gm:executionPolicy","auto")||"auto");
  const policyRef=useRef(executionPolicy);policyRef.current=executionPolicy;
+ useEffect(()=>{const h=e=>{const v=e?.detail;if(["approved","auto","turbo"].includes(v))setExecutionPolicy(v)};addEventListener("gm:execution-policy",h);return()=>removeEventListener("gm:execution-policy",h)},[]);
  const [desk,setDesk]=useState({section:"doc"});
  const autoProposal=useRef(null);
  const deskMessage=st.msgs.findLast(m=>m.log?.document);
@@ -1825,6 +1826,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
      </div>
     <${GhostTA} className="gta prompt-one-line" aria-label=${chatMode?"Sohbet mesajı":requestMode==="plan"?"Plan isteği":st.html?"Değişiklik isteği":"Proje fikri"} rows="1" wrap="soft" enterKeyHint="send" placeholder=${chatMode?"Projeyle ilgili bir soru sor veya fikrini tartış…":requestMode==="plan"?"Bir hedef yaz veya tasarım seçeneklerini karşılaştır…":editing?"Seçtiğin öğe nasıl değişsin?":busy?"Sıradaki isteğini yaz…":st.html?"Bir değişiklik iste, @ ile bağlam ekle, / ile komut çalıştır…":prefs.kind==="game"?"Nasıl bir oyun yapalım?":prefs.kind==="site"?"Web siteni anlat…":"Uygulama fikrini anlat…"} value=${input} set=${setInput} onKeyDown=${key} kind=${prefs.kind} edit=${!!st.html}/>
      <${PromptControls}
+      policy=${typeof ExecutionPolicyPill!=="undefined"&&html`<${ExecutionPolicyPill} policy=${executionPolicy} onChange=${v=>{setExecutionPolicy(v);LS.set("gm:executionPolicy",v);dispatchEvent(new CustomEvent("gm:execution-policy",{detail:v}))}} disabled=${busy||!!todo?.running}/>`}
       model=${html`<${ModelChoiceButton} choice=${routeChoice} catalog=${models.data} effort=${runSet?.reasoningEffort} compact=${true} expanded=${!!picker&&picker!=="perf"} open=${event=>openStudioModelPicker(event.currentTarget)} disabled=${busy||!!todo?.running||sceneWorking}/>`}
       mic=${mic} listening=${listening} micDisabled=${busy} buttonClass="gsend"
       busy=${busy} disabled=${!input.trim()&&!atts.length&&!flowRefs.length} onStop=${stopGen}/>
@@ -2208,7 +2210,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
  </article>`:m.tool?html`<article class="studio-response gm-tool-response" key=${m.id||i}><${ConversationTool} tool=${m.tool} auth=${auth} models=${models} health=${health} accountTools=${accountTools} openAuth=${openAuth} onDrive=${()=>setDriveOpen(true)}/></article>`:html`<article class="studio-response" key=${m.id||i}>
   ${m.log&&html`<${WorkLog} log=${m.log} labelSkill=${skillLabel} live=${(!!m.id&&streamClock.current?.id===m.id)?liveRef.current:""} flowId=${flowId(m)} chooseModel=${m===latestWork?()=>setPicker(curInfo?.family==="gpt"?"gpt":true):null} hasReply=${!!(m.content||m.research)} isOpen=${!!flowOpen[flowId(m)]} onToggle=${()=>toggleFlow(m)} retry=${!busy&&!todo?.running&&m===latestWork&&(m.log?.pending&&m.log.job||((!!m.id&&lastRetry.current?.id===m.id)&&lastRetry.current.run||m.retry&&(m.retry.text||m.retry.kind==="review")))?()=>retryMsg(m):null}/>`}
   ${m.log?.document&&html`<button class="gm-doc-link" type="button" onClick=${()=>openDesk("doc",m.log.document.id===plan?.docId?null:m.log.document)}><${Icon} n="file" s=${16}/>${m.log.document.name||"PLAN.md"} · Aç ↗</button>`}
-  ${m.content&&(()=>{const stale=m.err&&(m.log?(m.log.start<PAGE_T0-60000||m!==latestWork):true);const txt=m.err?String(m.content).replace(/[:\s]*\{"error"[\s\S]*$/,"").trim():m.content;
+  ${m.content&&(()=>{const stale=m.err&&(m.log?(m.log.start<PAGE_T0-60000||m!==latestWork):true);const rawTxt=m.err?String(m.content).replace(/[:\s]*\{"error"[\s\S]*$/,"").trim():m.content;const txt=m.err?(window.__gmChrome?.normalizeErrorCopy?window.__gmChrome.normalizeErrorCopy(rawTxt):rawTxt.replace(/([^.])\.\.(?!\.)/g,"$1.")):rawTxt;
    if(!m.err&&m.log?.document?.name&&txt.length>=800)return html`<p>${plainResult(txt)}…</p>`;
    const out=!m.err&&m.log&&m.log.out;
    if(m.log?.kind==="chat"&&!m.err)return html`<div class="studio-message-text"><${CopilotReply} text=${txt}/></div>`;
@@ -2529,7 +2531,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
  if(!hasWork){
   return html`<div class="hero studio-start sx spectrum-studio-start">${gtPanel}${memEl()}${driveDialog()}${pickerEl()}${galEl()}${runEl()}${awardModal()}
   <section class="studio-room-start" aria-label="Yeni çalışma">
-   <div class="studio-room-welcome"><${BrandMark} s=${40}/><h1>${chatMode?"Ne konuşalım?":modeRequest?.mode==="design"?"Ne tasarlayalım?":"Bugün ne geliştirelim?"}</h1></div>
+   <div class="studio-room-welcome"><${BrandMark} s=${40}/><div class="ag-welcome-eyebrow"><${Icon} n="shield" s=${13}/><span>Dal ve önizleme güvencesi</span></div><h1>${chatMode?html`Ne <em>konuşalım?</em>`:modeRequest?.mode==="design"?html`Ne <em>tasarlayalım?</em>`:html`Bugün ne <em>geliştirelim?</em>`}</h1><p class="ag-welcome-sub">Her değişiklik dalda ve önizlemede doğrulanır; canlıya alma daima senin onayında.</p></div>
    <div class="gm-composer-shell studio-start-shell">
     <div class="gm-start-clean-prompt">
      ${prompt(true)}
