@@ -2326,15 +2326,15 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,canonicalActi
      <div class="cp-opendevs-head"><span>Açık geliştirmeler · ${openDevCount}</span><button type="button" class="cp-stage-toggle" onClick=${()=>{setDevStageTab("live");setDevStageOpen(true)}}><${Icon} n="layers" s=${14}/><span>Geliştiriciyi gör</span></button></div>
      <div class="cp-opendevs-list">
       ${(openDevs.activeJobs||[]).slice(0,2).map(j=>html`<div class="cp-opendev-card" key=${"job:"+j.id}>
-       <div class="oti-opendev-meta"><strong><span class="gm-live-icon" aria-hidden="true"></span>${j.label||"Geliştirme çalışıyor"}</strong><small>Aktif üretim · ${j.kind||"app"}</small></div>
+       <div class="oti-opendev-meta"><strong><span class="gm-live-icon" aria-hidden="true"></span><span class="gm-live-text is-running">${j.label||"Geliştirme çalışıyor"}</span></strong><small>Aktif üretim · ${j.kind||"app"}</small></div>
        <button type="button" onClick=${()=>{setDevStageTab("live");setDevStageOpen(true)}}>İzle</button>
       </div>`)}
       ${(openDevs.openPulls||[]).slice(0,2).map(pr=>html`<div class="cp-opendev-card" key=${"pr:"+pr.appId+":"+pr.number}>
-       <div class="oti-opendev-meta"><strong><span class="gm-live-icon is-pr" aria-hidden="true"></span>${pr.appTitle||"Proje"} · PR #${pr.number}</strong><small>${pr.head} → ${pr.base} · ${pr.title||"Açık çekme isteği"}</small></div>
+       <div class="oti-opendev-meta"><strong><span class="gm-live-icon is-pr" aria-hidden="true"></span><span class="gm-live-text is-pr">${pr.appTitle||"Proje"} · PR #${pr.number}</span></strong><small>${pr.head} → ${pr.base} · ${pr.title||"Açık çekme isteği"}</small></div>
        <button type="button" onClick=${()=>{setDevStageTab("prs");setDevStageOpen(true);setT(`${pr.appTitle} projesi için #${pr.number} numaralı (${pr.head} → ${pr.base}) PR'ı incele ve birleştirme için önizle.`);taRef.current?.focus()}}>İncele</button>
       </div>`)}
       ${(openDevs.activeBranches||[]).slice(0,2).map(b=>html`<div class="cp-opendev-card" key=${"br:"+b.appId+":"+b.branch}>
-       <div class="oti-opendev-meta"><strong><span class="gm-live-icon" aria-hidden="true"></span>${b.appTitle||"Proje"}</strong><small>Dal: ${b.branch}</small></div>
+       <div class="oti-opendev-meta"><strong><span class="gm-live-icon" aria-hidden="true"></span><span class="gm-live-text is-running">${b.appTitle||"Proje"} · ${b.branch}</span></strong><small>Dal: ${b.branch}</small></div>
        <button type="button" onClick=${()=>{setDevStageTab("prs");setDevStageOpen(true);setT(`${b.appTitle} projesindeki ${b.branch} çalışma dalını özetle ve sıradaki adımı hazırla.`);taRef.current?.focus()}}>Devam et</button>
       </div>`)}
      </div>
@@ -2398,7 +2398,7 @@ ${cpQueue.length>0&&html`<${QueuedMessagesDock} items=${cpQueue} busy=${busy} pa
    <div class="cp-dev-stage-body">
     ${devStageTab==="live"&&html`
      ${busy&&run0&&html`<${CpReasoningInline} entries=${liveActivities.filter(showActivity)} run=${{id:"cp-stage:"+run0.t0,source:"Sohbet",conversationScope:scope,title:run0.ttl||"Sohbet yanıtı",running:true,label:livePhase,startedAt:run0.t0}}/>`}
-     ${(openDevs?.activeJobs||[]).map(j=>html`<div class="oti-flow-git-item" key=${"stj:"+j.id}><div><b>${j.label||"Geliştirme çalışıyor"}</b><small>Durum: ${j.status} · ${j.kind||"app"}</small></div><span class="gm-live-badge"><span class="gm-live-icon" aria-hidden="true"></span>Aktif</span></div>`)}
+     ${(openDevs?.activeJobs||[]).map(j=>html`<div class="oti-flow-git-item" key=${"stj:"+j.id}><div><b class="gm-live-text is-running">${j.label||"Geliştirme çalışıyor"}</b><small>Durum: ${j.status} · ${j.kind||"app"}</small></div><span class="gm-live-badge"><span class="gm-live-icon" aria-hidden="true"></span>Aktif</span></div>`)}
      ${!busy&&!(openDevs?.activeJobs?.length)&&html`<p class="oti-flow-title">${studio?.acik?(studio.calisiyor?"Stüdyo üretimi şu anda sürüyor.":"Stüdyo açık; sohbetten gönderdiğin kararlar burada güncellenir."):"Aktif arka plan geliştirme işi yok. Stüdyo’da veya sohbetten yeni geliştirme başlatabilirsin."}</p><button type="button" class="btn s" onClick=${()=>openTools("studio")}>Stüdyo’ya geç</button>`}
     `}
     ${devStageTab==="preview"&&(canPreviewStage
@@ -2410,15 +2410,15 @@ ${cpQueue.length>0&&html`<${QueuedMessagesDock} items=${cpQueue} busy=${busy} pa
       ${onRefreshOpenDevs&&html`<button type="button" class="btn g s" onClick=${()=>void onRefreshOpenDevs()}>Yenile</button>`}
      </div>
      ${(openDevs?.openPulls||[]).map(pr=>html`<div class="oti-flow-git-item" key=${"spr:"+pr.appId+":"+pr.number}>
-      <div><b>${pr.appTitle} · PR #${pr.number}</b><small>${pr.head} → ${pr.base} · ${pr.title||"Açık PR"}</small></div>
+      <div><b class="gm-live-text is-pr">${pr.appTitle} · PR #${pr.number}</b><small>${pr.head} → ${pr.base} · ${pr.title||"Açık PR"}</small></div>
       <button type="button" class="btn s" onClick=${()=>{setT(`${pr.appTitle} projesi için #${pr.number} numaralı PR'ı incele ve temizse birleştirme onayı hazırla.`);taRef.current?.focus()}}>Hazırla</button>
      </div>`)}
      ${(openDevs?.activeBranches||[]).map(b=>html`<div class="oti-flow-git-item" key=${"sbr:"+b.appId+":"+b.branch}>
-      <div><b>${b.appTitle}</b><small>Dal: ${b.branch}</small></div>
+      <div><b class="gm-live-text is-running">${b.appTitle} · ${b.branch}</b><small>Dal: ${b.branch}</small></div>
       <button type="button" class="btn g s" onClick=${()=>{setT(`${b.appTitle} projesindeki ${b.branch} dalını commit / PR için değerlendir.`);taRef.current?.focus()}}>Seç</button>
      </div>`)}
      ${(openDevs?.agentSessions||[]).map(s=>html`<div class="oti-flow-git-item" key=${"sas:"+s.id}>
-      <div><b>${s.projectTitle||"Kod Ajanı"}</b><small>${s.branch||s.title}${s.prNumber?" · PR #"+s.prNumber:""}</small></div>
+      <div><b class="gm-live-text is-pr">${s.projectTitle||"Kod Ajanı"}</b><small>${s.branch||s.title}${s.prNumber?" · PR #"+s.prNumber:""}</small></div>
       <button type="button" class="btn g s" onClick=${()=>openTools("kod-ajani")}>Kod Ajanı</button>
      </div>`)}
      ${!(openDevs?.openPulls?.length)&&!(openDevs?.activeBranches?.length)&&!(openDevs?.agentSessions?.length)&&html`<p>Açık çalışma dalı veya bekleyen PR bulunmuyor.</p>`}

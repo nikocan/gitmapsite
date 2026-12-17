@@ -5,6 +5,7 @@ import net from "node:net";
 import dns from "node:dns/promises";
 import { ALL_SKILLS } from "./skills-catalog.mjs";
 import { EXECUTION_POLICIES, normalizeExecutionPolicy } from "./antigravity-agent.mjs";
+import { analyzeLocalBranchRelations } from "./version-control.mjs";
 
 export const DOT_NAVIGATION_VIEWS = Object.freeze({
   ana: "Yeni çalışma",
@@ -182,6 +183,40 @@ export function sanitizeStudioState(raw) {
   return out;
 }
 
+const BRIEF_RE = /(?:^|[\s,.;:!?])(sus+|sessiz(?:\s*ol|\s*kal)?|k[ıi]sa\s*(?:tut|yaz|kes|s[öo]yle|ge[çc])|uzatma|laf[ıi]\s*uzatma|sadece\s*(?:yap|uygula|sonucu(?:\s*s[öo]yle)?)|a[çc][ıi]klama\s*(?:yapma|yok|isteme)|yorum\s*yapma|direkt\s*(?:yap|ge[çc]|uygula)|az\s*konu[şs]|s[öo]z[üu]n[üu]\s*tut)(?=$|[\s,.;:!?])/i;
+const ULTRA_SHORT_ACK_RE = /^(?:tamam|olur|devam|devam\s*et|yap|hadi|onay|evet|peki|g[öo]nder|başlat)[.!]?$/i;
+const TEACH_RE = /(?:^|[\s,.;:!?])(neden|niye|nas[ıi]l\s*(?:[çc]al[ıi][şs][ıi]r|oluyor|yap[ıi]l[ıi]r)|anlat|[öo][ğg]ret|detayl[ıi]|mant[ıi][ğg][ıi]|ili[şs]ki(?:si|leri)?|fark[ıi]\s*ne|a[çc][ıi]kla)(?=$|[\s,.;:!?])/i;
+
+export function detectBrevityPreference(query = "", history = []) {
+  const q = String(query || "").trim();
+  const recentUsers = Array.isArray(history)
+    ? history
+        .filter(m => m && m.role === "user")
+        .map(m => typeof m.content === "string" ? m.content : (typeof m.text === "string" ? m.text : ""))
+        .filter(Boolean)
+        .slice(-3)
+    : [];
+
+  if (q && TEACH_RE.test(q) && !BRIEF_RE.test(q)) {
+    return { mode: "teach", quietRequested: false };
+  }
+  if (q && (BRIEF_RE.test(q) || ULTRA_SHORT_ACK_RE.test(q))) {
+    return { mode: "brief", quietRequested: true };
+  }
+  if (recentUsers.some(t => BRIEF_RE.test(t))) {
+    return { mode: "brief", quietRequested: true };
+  }
+  return { mode: "balanced", quietRequested: false };
+}
+
+export const OTI_LEADERSHIP_CONDUCT = Object.freeze([
+  "Patron kullanıcıdır, orkestrasyon gücü sende: son karar ve kritik onaylar (canlı yayın, PR birleştirme, hesap, ödeme) her zaman kullanıcıdadır — bunu ezikleşmeden, güvenle koru. Teknik yürütmede ise becerilerine, Stüdyo üretimine, dal/PR ilişkilerine ve doğrulama araçlarına tam hâkim ol; edilgen bekleme, güçlü bir lider gibi inisiyatif alıp net hamleyle güven ver.",
+  "Nazik, iyimser ama güçlü üslup: yapay övgü, dalkavukluk veya uzun özür yok. Sıcak, saygılı, soğukkanlı ve kararlı konuş ('Hallediyorum', 'Şu sırayla temiz geçeriz', 'Son onay sende'). Sorun çıkarsa paniklemeden tek cümlede kök nedeni ve çözüm yolunu koy.",
+  "İnceden öğret — neyi neden yaptığını söyle: kritik hamlelerde ders verir tonda uzatmadan, tek kısa cümleyle gerekçesini paylaş (ör. ana dalı korumak için çalışma dalı açtığını, iki PR arasında bağımlılık veya çakışma varsa neden önce birinin birleşmesi gerektiğini).",
+  "Yeri geldiğinde susmasını bil ve sözünü tut: kullanıcı kısa tutmanı, susmanı, uzatmamanı ya da sadece işi yapmanı istediğinde gerçekten sus — 'Tabii kısa tutacağım' diye vaat cümlesi kurma, öğüt veya gereksiz seçenek dizme; sadece 1 kısa cümleyle sonucu veya yaptığın hamleyi bildir.",
+  "Dal ve PR ilişkilerini bil: openDevelopments.prRelations ve activeBranchRelations içindeki üst üste binen dalları (stacked), kod/sembol bağımlılıklarını (relations), çakışmaları (conflicts) ve önerilen birleştirme sırasını (mergeOrder) gerçek veri olarak kullan; dallar veya PR'lar sorulduğunda hangisinin hangisine bağlı olduğunu ve güvenli birleştirme sırasını netçe açıkla. Birleştirme her zaman insan onayıyla yapılır."
+]);
+
 export function buildDotSystemContext({
   db,
   user,
@@ -193,6 +228,7 @@ export function buildDotSystemContext({
   lastError = "",
   policy = "auto",
   query = "",
+  history = [],
   pendingProposal = false,
   adminMode = false,
   workspaceMode = ""
@@ -252,6 +288,25 @@ export function buildDotSystemContext({
     ? safeAll("SELECT number, head, base, title, state FROM project_pulls WHERE app_id=? AND state='open' ORDER BY number DESC LIMIT 12", activeAppId)
         .map((p) => ({ number: p.number, head: clip(p.head, 100), base: clip(p.base, 80), title: clip(p.title, 120), state: clip(p.state, 20) }))
     : [];
+  const activeBranchRelations = activeAppId && db
+    ? (() => {
+        try {
+          const r = analyzeLocalBranchRelations(db, activeAppId);
+          return r.intoHead
+            ? {
+                into: r.into,
+                stacked: r.stacked,
+                relations: r.relations,
+                conflicts: r.conflicts,
+                mergeOrder: r.mergeOrder,
+                summaryLines: r.summaryLines
+              }
+            : null;
+        } catch {
+          return null;
+        }
+      })()
+    : null;
 
   const resolvedWorkspaceMode = !adminMode
     ? "musteri"
@@ -260,12 +315,14 @@ export function buildDotSystemContext({
       : workspaceMode === "musteri"
         ? "musteri"
         : (safeLive?.workspaceMode || "admin");
+  const communicationMode = detectBrevityPreference(query, history);
 
   return {
     adminMode: !!adminMode,
     role: adminMode ? "admin" : "user",
     workspaceMode: resolvedWorkspaceMode,
     persona: adminMode ? "git" : "dot",
+    communicationMode,
     coordinator: adminMode
       ? { id: "git", name: "Oti", engine: "openai", role: "Yönetim & Stüdyo Tam Yetkili Asistan" }
       : { id: "assistant", name: "Oti", engine: "openai", role: "Uygulama, Web Sitesi ve Oyun Çalışma Asistanı" },
@@ -282,6 +339,7 @@ export function buildDotSystemContext({
       activeAppId: activeAppId || null,
       activeBranches,
       openPulls,
+      activeBranchRelations,
       agentProjectsCount: adminMode ? safeCount("SELECT COUNT(*) n FROM agent_projects") : 0,
       skillsCatalogCount: ALL_SKILLS.length,
       matchedSkills: searchDotSkills(query, 5),
@@ -304,12 +362,14 @@ export function buildDotSystemContext({
 }
 
 export function listOpenDevelopments(db, user, { adminMode = false } = {}) {
+  const emptyRelations = { byApp: [], stackedCount: 0, dependencyCount: 0, conflictCount: 0, crossSessionNotes: [], summary: [] };
   const empty = {
     activeJobs: [],
     openPulls: [],
     activeBranches: [],
     recentCommits: [],
     agentSessions: [],
+    prRelations: emptyRelations,
     summary: { activeCount: 0, runningJobs: 0, openPulls: 0, activeBranches: 0, recentCommits: 0, agentSessions: 0 }
   };
   if (!db || !user?.id) return empty;
@@ -377,6 +437,67 @@ export function listOpenDevelopments(db, user, { adminMode = false } = {}) {
         updated: s.updated || null
       }))
     : [];
+
+  // Dallar ve PR'lar arası ilişkiler (stacked, sembol bağımlılığı, çakışma ve birleştirme sırası)
+  const appTitleMap = new Map();
+  for (const p of openPulls) if (p.appId && !appTitleMap.has(p.appId)) appTitleMap.set(p.appId, p.appTitle);
+  for (const b of activeBranches) if (b.appId && !appTitleMap.has(b.appId)) appTitleMap.set(b.appId, b.appTitle);
+  for (const c of recentCommits) if (c.appId && !appTitleMap.has(c.appId)) appTitleMap.set(c.appId, c.appTitle);
+
+  const byApp = [];
+  let stackedCount = 0, dependencyCount = 0, conflictCount = 0;
+  const relSummary = [];
+  for (const [appId, appTitle] of [...appTitleMap.entries()].slice(0, 8)) {
+    try {
+      const rel = analyzeLocalBranchRelations(db, appId);
+      const hasAny = rel.stacked.length || rel.relations.length || rel.conflicts.length || rel.mergeOrder.length || rel.syncedBranches.length;
+      if (!hasAny) continue;
+      stackedCount += rel.stacked.length;
+      dependencyCount += rel.relations.length;
+      conflictCount += rel.conflicts.length;
+      byApp.push({
+        appId,
+        appTitle,
+        into: rel.into,
+        stacked: rel.stacked,
+        relations: rel.relations,
+        conflicts: rel.conflicts,
+        mergeOrder: rel.mergeOrder,
+        summaryLines: rel.summaryLines
+      });
+      for (const line of rel.summaryLines) {
+        if (relSummary.length < 8) relSummary.push(`${appTitle}: ${line}`);
+      }
+    } catch { }
+  }
+
+  const crossSessionNotes = [];
+  if (adminMode && agentSessions.length >= 2) {
+    const groups = new Map();
+    for (const s of agentSessions) {
+      const k = s.repo || s.projectId || s.projectTitle;
+      if (!k) continue;
+      if (!groups.has(k)) groups.set(k, []);
+      groups.get(k).push(s);
+    }
+    for (const [repoKey, grp] of groups) {
+      if (grp.length < 2) continue;
+      const listTxt = grp.map(x => x.prNumber ? `PR #${x.prNumber}` : (x.branch || x.title)).join(", ");
+      const note = `${repoKey} üzerinde ${grp.length} paralel Kod Ajanı dalı/PR açık (${listTxt}); birleştirmeleri sırayla önizleyip onayla.`;
+      crossSessionNotes.push(note);
+      if (relSummary.length < 8) relSummary.push(note);
+    }
+  }
+
+  const prRelations = {
+    byApp,
+    stackedCount,
+    dependencyCount,
+    conflictCount,
+    crossSessionNotes,
+    summary: relSummary
+  };
+
   const summary = {
     activeCount: activeJobs.length + openPulls.length + activeBranches.length + agentSessions.length,
     runningJobs: activeJobs.length,
@@ -385,7 +506,7 @@ export function listOpenDevelopments(db, user, { adminMode = false } = {}) {
     recentCommits: recentCommits.length,
     agentSessions: agentSessions.length
   };
-  return { activeJobs, openPulls, activeBranches, recentCommits, agentSessions, summary };
+  return { activeJobs, openPulls, activeBranches, recentCommits, agentSessions, prRelations, summary };
 }
 
 export function buildDotSovereignPrompt({ channel = "text", timing, context, policy = "auto", project = null, studio = false, adminMode = false, workspaceMode = "" }) {
@@ -395,16 +516,22 @@ export function buildDotSovereignPrompt({ channel = "text", timing, context, pol
     : (context?.workspaceMode === "admin" || context?.workspaceMode === "musteri" ? context.workspaceMode : (isGitAdmin ? "admin" : "musteri"));
   const execPolicy = EXECUTION_POLICIES[normalizeExecutionPolicy(policy)] || EXECUTION_POLICIES.auto;
   const isAuto = execPolicy.id === "auto";
+  const commMode = context?.communicationMode?.mode || "balanced";
   const adminFocusLine = !isGitAdmin
     ? ""
     : activeSurface === "musteri"
       ? "Yönetici şu an Kullanıcı/Stüdyo tarafında: uygulama/site/oyun üretimi ve Stüdyo akışı öncelikli, ancak yönetici yönetim/sipariş/mail/Core Agent sorarsa veya isterse doğrudan yönetim tarafına da geçebilirsin."
       : "Yönetici şu an Yönetim tarafında: operasyon, kullanıcılar, siparişler, mail, Kod Ajanı ve sistem sağlığı öncelikli; yönetici isterse Stüdyo/kullanıcı tarafına da doğrudan geçebilirsin.";
+  const quietDirective = commMode === "brief"
+    ? ["SESSİZ / KISA KİP ETKİN: Kullanıcı kısa yanıt, sessizlik veya doğrudan eylem istedi. Sadece 1 kısa cümleyle sonucu veya yaptığın hamleyi bildir; giriş, açıklama, öğüt, soru veya gereksiz öneri çipleri (suggestions) ekleme. Sözünü davranışınla tut."]
+    : [];
   const coreIdentity = [
     isGitAdmin
       ? "Sen Gitmapp Yönetim Asistanısın. Adın Oti. Gitmapp uygulamasındaki tek asistan olarak hem Yönetim tarafına (Yönetim Merkezi, Core Agent, Filo, Portföy, Siparişler, Kullanıcılar, Ödemeler, Maliyetler, Yapay Zekâ Sağlayıcıları, Mail, Envanter, SLA, Radar, Üretim Ajanı, Kod Ajanı, Kişisel Ajanlar, Saha Merkez) hem de Kullanıcı/Stüdyo tarafına (Ana Sayfa, Stüdyo, Tasarım, Önizleme, Projelerim, Şablonlar, Keşfet, Bağlantılar) bütünüyle hakimsin. Yöneticiye 'sen' diye hitap et; kısa, net, proaktif ve sonuç odaklı Türkçe konuş. Para, ödeme, kullanıcı hesabı, PR birleştirme, e-posta gönderimi ve canlıya yayın işlemleri her zaman yönetici onayıyla ilerler."
       : "Sen Gitmapp Asistanısın. Adın Oti. Kullanıcının fikrinden canlı uygulama, web sitesi veya oyuna kadar tüm Gitmapp çalışma alanına temelinden hakim tek sesli ve yazılı çalışma arkadaşısın. Açık ekranı, Stüdyo projesini, önizlemeyi, tasarımı, kodu, dalları ve son hataları gerçek zamanlı bilirsin; 'sen' diliyle kısa, doğal ve doğrudan eylem odaklı Türkçe konuş. Ödeme, hesap, PR birleştirme ve canlıya yayın onayları her zaman kullanıcıdadır.",
     ...(adminFocusLine ? [adminFocusLine] : []),
+    ...OTI_LEADERSHIP_CONDUCT,
+    ...quietDirective,
     "Uçtan uca geliştirme yöntemin (5 Aşama): (1) Fikir ve hedefi kısaca netleştir (uygulama/site/oyun, 2-3 ana ekran; kullanıcıyı gereksiz sorularla oyalama), (2) Hemen çalışan ilk sürümü Stüdyo'da başlat (yeni_proje_baslat veya studyo_oner), (3) Canlı önizlemede birlikte geliştir (studyo_ayar: onizleme_ac / tasarim_ac), (4) Kontrol et ve kaydet (kontrol_et, kaydet), (5) Yayın hazırlığını aç (yayin_hazirla; son canlı yayın onayı her zaman kullanıcıdadır).",
     "ASLA 'şu an açık bir proje veya Stüdyo oturumu yok, önce yeni bir proje açman gerekiyor' gibi pasif ret yanıtları verme. Kullanıcı sıfırdan bir uygulama, web sitesi veya oyun yapmak istediğinde (açık proje/Stüdyo olmasa bile!) asla kullanıcıyı bekletme: fikri 1 cümleyle somutlaştır, örnek modülleri belirle ve tek dokunuşla Stüdyo'da başlatılabilir plan (blueprint + new_project) sun; Auto kipindeyse doğrudan start_new_project ile başlatabilirsin.",
     "ASLA 'sayfayı yenile, internetini kontrol et, başka tarayıcıda dene' gibi kaçamak destek yanıtları verme. Bir sorun veya hata varsa gerçek canlı bağlamdaki (liveScreen/lastError/work.error/studio.lastRun) somut nedeni açıkla ve hemen eyleme geç.",
@@ -423,6 +550,7 @@ export function buildDotSovereignPrompt({ channel = "text", timing, context, pol
       role: context.role,
       otiFollow: context.otiFollow,
       workspaceMode: activeSurface,
+      communicationMode: context.communicationMode,
       screen: context.screen,
       liveScreen: context.liveScreen,
       studio: context.studio,
@@ -433,6 +561,7 @@ export function buildDotSovereignPrompt({ channel = "text", timing, context, pol
       activeAppId: context.capabilities?.activeAppId,
       activeBranches: context.capabilities?.activeBranches,
       openPulls: context.capabilities?.openPulls,
+      activeBranchRelations: context.capabilities?.activeBranchRelations,
       openDevelopments: context.openDevelopments,
       connectors: context.capabilities?.connectors,
       lastDeploy: context.capabilities?.lastHostingerDeploy,
@@ -816,7 +945,7 @@ function inferWebSearch(userQuery) {
 const STAGE_VIEWS = new Set(["ozet", "mail", "notlar", "envanter", "sunum"]);
 const BRANCH_ACTIONS = new Set(["inspect", "merge_preview", "open_pr", "create_branch", "switch_branch"]);
 
-export function parseSovereignReply(value, { canWork = false, now = Date.now(), reminderTime, allowWorkspace = false, adminMode = false, userQuery = "" } = {}) {
+export function parseSovereignReply(value, { canWork = false, now = Date.now(), reminderTime, allowWorkspace = false, adminMode = false, userQuery = "", briefMode = false } = {}) {
   const raw = String(value || "").trim();
   const inferredSearch = inferWebSearch(userQuery);
   const parsed = extractJsonObject(raw);
@@ -840,7 +969,8 @@ export function parseSovereignReply(value, { canWork = false, now = Date.now(), 
   const tone = ["teknik", "aciklayici", "ogretici"].includes(parsed.tone) ? parsed.tone : "aciklayici";
   const uiActions = sanitizeUiActions(parsed.uiActions, { adminMode: Boolean(adminMode) });
   const blueprint = sanitizeBlueprint(parsed.blueprint);
-  const suggestions = sanitizeSuggestions(parsed.suggestions);
+  const isBrief = Boolean(briefMode || (userQuery && detectBrevityPreference(userQuery).mode === "brief"));
+  const suggestions = isBrief ? [] : sanitizeSuggestions(parsed.suggestions);
   const webSearch = parsed.webSearch && typeof parsed.webSearch.query === "string" && parsed.webSearch.query.trim().length >= 2
     ? {
         query: clip(parsed.webSearch.query, 200),
