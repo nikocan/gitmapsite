@@ -292,9 +292,13 @@ test("Faz 2 ön yüz sözleşmeleri ve yerleşim/erişilebilirlik düzeltmeleri 
   assert.ok(otiCss.includes("@media(prefers-reduced-motion:reduce){.gm-live-icon{animation:none!important}}"));
   assert.ok(otiCss.includes(".oti-conversation .gm-dot-log:has(> .gm-dot-empty)::before"));
 
-  // index.html version & cache busters
-  assert.ok(indexHtml.includes('const VERSION="9.8.0";'));
+  // index.html version (>= 9.8.0) & Faz 2 cache busters
+  const verMatch = indexHtml.match(/const VERSION="(\d+)\.(\d+)\.(\d+)";/);
+  assert.ok(verMatch, "index.html içinde semver VERSION bulunmalı");
+  const [, maj, min, pat] = verMatch.map(Number);
+  assert.ok(maj > 9 || (maj === 9 && (min > 8 || (min === 8 && pat >= 0))), `VERSION >= 9.8.0 olmalı (bulunan: ${verMatch[1]}.${verMatch[2]}.${verMatch[3]})`);
+  assert.ok(indexHtml.includes('{v:"9.8.0"'), "9.8.0 sürüm notu CHANGELOG içinde korunmalı");
   for (const asset of ["dot.css", "dot-stage.css", "dot.js", "assistant-chat.css", "oti.css", "seven-pages.js"]) {
-    assert.ok(indexHtml.includes(`${asset}?v=9.8.0`), `${asset} ?v=9.8.0 olmalı`);
+    assert.match(indexHtml, new RegExp(`${asset.replace(".", "\\.")}\\?v=9\\.(?:[89]|\\d{2,})\\.\\d+`), `${asset} ?v>=9.8.0 olmalı`);
   }
 });
