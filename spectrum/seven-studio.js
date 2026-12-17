@@ -2543,6 +2543,14 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
     <button type="button" data-k="game" class=${!chatMode&&prefs.kind==="game"?"on":""} aria-pressed=${!chatMode&&prefs.kind==="game"} onClick=${()=>{setPrefs(p=>{const n={...p,kind:"game"};LS.set("studioPrefs",n);return n});prefsRef.current={...prefsRef.current,kind:"game"};setSt(s=>({...s,composerMode:"build"}));document.querySelector(".studio-room-start textarea.gta")?.focus()}}><${Icon} n="sparkles" s=${14}/><span>Oyun</span></button>
     <button type="button" data-k="chat" class=${chatMode?"on":""} aria-pressed=${chatMode} onClick=${()=>{setSt(s=>({...s,composerMode:chatMode?"build":"chat"}));document.querySelector(".studio-room-start textarea.gta")?.focus()}}><${Icon} n="chat" s=${14}/><span>Sohbet</span></button>
    </div>
+   ${!chatMode&&["app","site","game"].includes(prefs.kind)&&window.GitmappInspiration?.InspirationCarousel&&html`<${window.GitmappInspiration.InspirationCarousel} kind=${prefs.kind} onPick=${card=>{
+    setPrefs(p=>{const n={...p,kind:card.kind||prefs.kind};LS.set("studioPrefs",n);return n});
+    prefsRef.current={...prefsRef.current,kind:card.kind||prefs.kind};
+    setSt(s=>({...s,composerMode:"build"}));
+    setInput(card.prompt);
+    toast?.("İlham fikri eklendi — düzenleyip hemen üretebilirsin");
+    requestAnimationFrame(()=>document.querySelector(".studio-room-start textarea.gta")?.focus());
+   }}/>`}
    ${!API_ON&&html`<div class="sx-status" role="status">${healthError?html`<span class="ccspin"></span> <span>Bağlantı yenileniyor. İsteğin bağlanınca gönderilecek.</span> <button type="button" onClick=${retry}>Şimdi dene</button>`:"Stüdyo sunucusuna bağlanılıyor…"}</div>`}
   </section>
  </div>`}

@@ -1084,7 +1084,7 @@ dialog.os-dialog::backdrop {
   background: var(--surf2);
 }
 
-/* ==================== v9.11.0: Segmented View, Responsive Table, Kanban, Alerts & Linked Apps ==================== */
+/* ==================== v9.12.0: Segmented View, Responsive Table, Kanban, Alerts & Linked Apps ==================== */
 .os-seg-view {
   display: inline-flex;
   align-items: center;

@@ -1,4 +1,4 @@
-// Gitmapp — Asistan Değerlendirme, Keşfet Vitrini, Tek Tıkla Uyarlama, Bağlı Projeler & Araç Kurulumu (v9.11.0)
+// Gitmapp — Asistan Değerlendirme, Keşfet Vitrini, Tek Tıkla Uyarlama, Bağlı Projeler & Araç Kurulumu (v9.12.0)
 import { anonymizeSkillPattern } from "./personal-agent-cloud.mjs";
 import { TOOL_CATEGORIES, findReadyTool, normalizeModuleRules } from "./agent-tools-catalog.mjs";
 

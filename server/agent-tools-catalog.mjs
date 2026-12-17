@@ -1,4 +1,4 @@
-// Gitmapp Hazır Araç Kataloğu (148+ Araç) & Sınır/Eşik Kural Motoru (v9.11.0)
+// Gitmapp Hazır Araç Kataloğu (148+ Araç) & Sınır/Eşik Kural Motoru (v9.12.0)
 // Kişisel yaşam, sağlık, spor, CRM, ERP, ürün atama, görev, not, iletişim, finans,
 // eğitim ve oyun tasarımı için tek tıkla kurulabilir modül + stüdyo şablonları.
 

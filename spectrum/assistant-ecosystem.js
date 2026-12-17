@@ -1,4 +1,4 @@
-/* Gitmapp v9.11.0 — Hazır Araçlar (148+), Asistan Keşfet/Uyarla, Bağlı Projeler & Değerlendirme */
+/* Gitmapp v9.12.0 — Hazır Araçlar (148+), Asistan Keşfet/Uyarla, Bağlı Projeler & Değerlendirme */
 (function () {
   "use strict";
 
