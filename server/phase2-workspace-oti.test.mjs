@@ -292,7 +292,7 @@ test("Faz 2 ön yüz sözleşmeleri ve yerleşim/erişilebilirlik düzeltmeleri 
   assert.ok(otiCss.includes("@media(prefers-reduced-motion:reduce){.gm-live-icon{animation:none!important}}"));
   assert.ok(otiCss.includes(".oti-conversation .gm-dot-log:has(> .gm-dot-empty)::before"));
 
-  // index.html version (>= 9.8.0) & Faz 2 cache busters
+  // index.html version (>= 9.8.0) & Faz 2/3 cache busters
   const verMatch = indexHtml.match(/const VERSION="(\d+)\.(\d+)\.(\d+)";/);
   assert.ok(verMatch, "index.html içinde semver VERSION bulunmalı");
   const [, maj, min, pat] = verMatch.map(Number);

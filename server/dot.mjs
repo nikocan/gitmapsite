@@ -17,6 +17,7 @@ import {
 } from "./dot-brain.mjs";
 import { createOpenAIRealtimeCall, openAIRealtimeVoice, OPENAI_TRANSCRIPTION_MODEL } from "./openai-realtime.mjs";
 import { createDotVoiceQuota } from "./dot-voice-quota.mjs";
+import { analyzeLocalBranchRelations } from "./version-control.mjs";
 
 const prefix = "/api/admin/dot";
 const liveStates = ["calisiyor", "soru"];
@@ -555,10 +556,38 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
     return next.id;
   }
 
-  function buildBranchRecommendations(branches, pulls, defaultBranch, source) {
+  function buildBranchRecommendations(branches, pulls, defaultBranch, source, relAnalysis = null) {
     const recs = [];
     const openPrHeads = new Set((pulls || []).filter(p => p.state === "open").map(p => p.head));
     const aheadBranches = (branches || []).filter(b => !b.isDefault && (b.ahead || 0) > 0);
+    const syncedBranches = (branches || []).filter(b => !b.isDefault && (b.ahead || 0) === 0);
+    for (const c of (relAnalysis?.conflicts || []).slice(0, 2)) {
+      recs.push({
+        kind: "conflict_warning",
+        branches: [c.a, c.b],
+        into: defaultBranch,
+        label: `Çakışma uyarısı: ${c.a} ↔ ${c.b}`,
+        summary: c.reason || `${c.a} ve ${c.b} aynı satırları değiştiriyor; birleştirme öncesi birlikte önizle.`
+      });
+    }
+    for (const s of (relAnalysis?.stacked || []).slice(0, 2)) {
+      recs.push({
+        kind: "merge_order",
+        branches: [s.baseBranch, s.childBranch],
+        into: defaultBranch,
+        label: `Birleştirme sırası: önce ${s.basePr ? `PR #${s.basePr}` : s.baseBranch}`,
+        summary: s.reason
+      });
+    }
+    for (const rel of (relAnalysis?.relations || []).slice(0, 2)) {
+      recs.push({
+        kind: "merge_order",
+        branches: [rel.provider, rel.user],
+        into: defaultBranch,
+        label: `Bağımlılık: önce ${rel.providerPr ? `PR #${rel.providerPr}` : rel.provider}`,
+        summary: rel.reason
+      });
+    }
     if (aheadBranches.length >= 2) {
       const pick = aheadBranches.slice(0, 4).map(b => b.name);
       recs.push({
@@ -596,6 +625,16 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
           summary: `${defaultBranch} dalı ${b.behind} commit ileride; çakışma riskini düşürmek için güncel tut.`
         });
       }
+    }
+    if (!aheadBranches.length && syncedBranches.length) {
+      const sb = syncedBranches[0];
+      recs.push({
+        kind: "no_changes",
+        branch: sb.name,
+        into: defaultBranch,
+        label: `${sb.name} · Değişiklik yok`,
+        summary: `${sb.name} dalı için henüz ${defaultBranch}'den yeni değişiklik yok.`
+      });
     }
     return recs.slice(0, 6);
   }
@@ -776,6 +815,7 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
           lastError: String(body.lastError || ""),
           policy: String(body.policy || "auto"),
           query: text,
+          history,
           pendingProposal: body.pendingProposal === true,
           adminMode: adminRoute,
           workspaceMode
@@ -836,7 +876,8 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
           reminderTime,
           allowWorkspace: allowWorkspace || requireUserAuth,
           adminMode: adminRoute,
-          userQuery: text
+          userQuery: text,
+          briefMode: sysContext.communicationMode?.mode === "brief"
         });
         const stage = allowWorkspace ? answer.stage : null;
         const proposal = !allowWorkspace && answer.proposal?.kind === "mail_draft" ? null : answer.proposal;
@@ -915,6 +956,8 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
         workspaceMode
       };
       const work = project ? workView(user.id, project) : null;
+      const pid = threadKey(project, body.studio, body.conversation);
+      const voiceHistory = messages(user.id, pid).slice(-10).map(m => ({ role: m.role, content: m.text }));
       const sysContext = buildDotSystemContext({
         db,
         user,
@@ -926,6 +969,7 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
         lastError: String(body.lastError || ""),
         policy: context.policy,
         query: String(body.query || ""),
+        history: voiceHistory,
         pendingProposal: body.pendingProposal === true,
         adminMode: adminRoute,
         workspaceMode
@@ -946,7 +990,6 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
           } catch { }
         }
       }
-      const pid = threadKey(project, body.studio, body.conversation);
       if (follow) sysContext.otiFollow = follow.context(user);
       const session = realtimeDot({ ...context, sysContext });
       session.audio.output.voice = openAIRealtimeVoice(body.voice || session.audio.output.voice);
@@ -1103,13 +1146,54 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
         }];
       }
 
+      let relAnalysis = { stacked: [], relations: [], conflicts: [], mergeOrder: [], summaryLines: [] };
+      if (source === "gitmapp") {
+        try { relAnalysis = analyzeLocalBranchRelations(db, app.id, { into: defaultBranch }); } catch { }
+      } else {
+        const branchNames = new Set(branches.filter(b => !b.isDefault).map(b => b.name));
+        const pullByHead = new Map((pulls || []).map(p => [p.head, p]));
+        const stacked = [];
+        for (const p of pulls || []) {
+          if (p.base && p.base !== defaultBranch && branchNames.has(p.base)) {
+            const basePr = pullByHead.get(p.base);
+            stacked.push({
+              key: `${p.base}>${p.head}`,
+              baseBranch: p.base,
+              basePr: basePr?.number || null,
+              childBranch: p.head,
+              childPr: p.number,
+              reason: `PR #${p.number} (${p.head}), ${basePr ? `PR #${basePr.number} (${p.base})` : p.base} üzerine kurulu; önce taban dal birleşmeli.`
+            });
+          }
+        }
+        const blockedByMap = new Map(branches.filter(b => !b.isDefault && (b.ahead || 0) > 0).map(b => [b.name, new Set()]));
+        for (const s of stacked) blockedByMap.get(s.childBranch)?.add(s.baseBranch);
+        const mergeOrder = branches
+          .filter(b => !b.isDefault && (b.ahead || 0) > 0)
+          .sort((a, b) => (blockedByMap.get(a.name)?.size || 0) - (blockedByMap.get(b.name)?.size || 0) || (a.pr?.number || 99999) - (b.pr?.number || 99999))
+          .map(b => {
+            const blockedBy = [...(blockedByMap.get(b.name) || [])];
+            return { branch: b.name, prNumber: b.pr?.number || null, prState: b.pr?.state || null, ahead: b.ahead || 0, behind: b.behind || 0, blockedBy, conflictsWith: [], ready: blockedBy.length === 0 };
+          });
+        const summaryLines = stacked.map(s => s.reason);
+        if (mergeOrder.length >= 2) {
+          summaryLines.push("Önerilen birleştirme sırası: " + mergeOrder.map(m => m.prNumber ? `PR #${m.prNumber} (${m.branch})` : m.branch).join(" → ") + ".");
+        }
+        relAnalysis = { stacked, relations: [], conflicts: [], mergeOrder, summaryLines: summaryLines.slice(0, 8) };
+      }
+
       return {
         app: { id: app.id, title: app.title || "Proje", status: app.status || "draft", githubRepo: repoFullName || null },
         source,
         defaultBranch,
         branches,
         pulls,
-        recommendations: buildBranchRecommendations(branches, pulls, defaultBranch, source)
+        relations: relAnalysis.relations,
+        stacked: relAnalysis.stacked,
+        conflicts: relAnalysis.conflicts,
+        mergeOrder: relAnalysis.mergeOrder,
+        relationSummary: relAnalysis.summaryLines,
+        recommendations: buildBranchRecommendations(branches, pulls, defaultBranch, source, relAnalysis)
       };
     }));
 

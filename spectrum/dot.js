@@ -673,6 +673,8 @@
         catch { return looks[0]; }
       });
       const [rail,setRail] = useState(()=>window.matchMedia?.("(min-width: 1000px)")?.matches ?? false);
+      const [railScrolled,setRailScrolled] = useState(false);
+      const [previewTall,setPreviewTall] = useState(false);
       React.useLayoutEffect(()=>{
         const media=window.matchMedia?.("(max-width: 999px)");
         if(!media)return;
@@ -3373,7 +3375,7 @@
         setProposal(null);
         setCountdown(0);
         if (typeof studioBridge.startNew === "function") {
-          const res = studioBridge.startNew({ prompt: tpl.desc || tpl.name, kind: tpl.kind || "app", template: tpl.id });
+          const res = studioBridge.startNew({ prompt: tpl.prompt || tpl.desc || tpl.name, kind: tpl.kind || "app", template: tpl.id });
           if (res?.error) { setError(res.error); return; }
           setNotice(res?.message || `“${tpl.name}” şablonu Stüdyo’da açıldı.`);
           setMinimized?.(true);
@@ -3748,7 +3750,10 @@
         project ? "Açık projeyi geliştirelim" : "Emlakçı mobil uygulaması",
         "Yarın 10:00’da bana hatırlat"
       ];
-      const allTemplates = Array.isArray(templates) ? templates : [];
+      const gameStarters = (window.GitmappInspiration?.STUDIO_INSPIRATION_CARDS?.game || [])
+        .map(g => ({ ...g, name: g.name || g.title, desc: g.desc || g.sub }));
+      const baseTemplates = Array.isArray(templates) ? templates : [];
+      const allTemplates = [...baseTemplates, ...gameStarters.filter(g => !baseTemplates.some(t => t.id === g.id))];
       const goalTemplates = selectedGoal
         ? allTemplates.filter(t => (t.kind || "app") === selectedGoal).slice(0, 3)
         : [];
@@ -3868,24 +3873,26 @@
           setMinimized?.(true);
         }}>
         ${window.__gmChrome?.OtiNightVeil && html`<${window.__gmChrome.OtiNightVeil} active=${true} mood=${mood || (workingNow ? "working" : "idle")} scope="oti" enabled=${typeof GS === "undefined" || GS.otiNightVeil !== false}/>`}
-        ${rail && html`<nav class="oti-rail" aria-label="Oti menüsü">
+        ${rail && html`<nav class="oti-rail" aria-label="Oti menüsü" data-scrolled=${railScrolled ? "true" : "false"}>
           <div class="oti-brand"><strong>Gitmapp</strong><button type="button" aria-label="Menüyü gizle" onClick=${()=>setRail(false)}><${Icon} n="chevLeft" s=${20}/></button></div>
           <label><${Icon} n="search" s=${18}/><input type="search" aria-label="Sohbet ve proje ara" placeholder="Ara" value=${filter} onInput=${e=>setFilter(e.target.value)}/></label>
-          <div class="oti-rail-list">
+          <div class="oti-rail-list" onScroll=${e => { const on = e.currentTarget.scrollTop > 10; if (on !== railScrolled) setRailScrolled(on); }}>
             ${!filter&&html`<button type="button" aria-current="page" onClick=${()=>{setCanvasOpen(false);fold()}}><${DotMark} size=${23}/>Oti</button>
               ${[...(endpoint?[["bell","Görevlerim"+(unread?" · "+unread:""),()=>{setRail(false);setRemindersOpen(true)}]]:[]),["layers","Çalışmalarım",()=>go("uygulamalarim")],["globe","Haberler",()=>go("gunluk")],["edit","Notlar",()=>{fold();openCanvasSection("notes")}],["mail","Posta",()=>go("posta")],...(stageApi?[["kanban","Sunumlar",()=>{fold();stageApi.openStage("sunum")}]]:[]),["link","Bağlantılar",()=>{fold();showService()}],["sliders","Özelleştir",()=>{fold();setMenu("colors")}]].map(([icon,name,fn])=>html`<button type="button" key=${name} onClick=${fn}><${Icon} n=${icon} s=${20}/>${name}</button>`)}`}
             ${!filter && ((liveOpenDevs?.summary?.activeCount || 0) > 0 || studio?.busy) && html`<div class="thread-active-group" aria-label="Aktif geliştirmeler">
               <div class="thread-active-group-title">Aktif geliştirmeler</div>
-              ${studio?.busy && html`<button type="button" onClick=${() => { fold(); setFlowTab("steps"); setFlowOpen(true); }}><span class="gm-live-icon" aria-hidden="true"></span><span>${studio.title || "Stüdyo üretimi sürüyor"}</span></button>`}
-              ${(liveOpenDevs?.activeJobs || []).slice(0, 3).map(j => html`<button type="button" key=${"rj:" + j.id} onClick=${() => { fold(); setFlowTab("steps"); setFlowOpen(true); }}><span class="gm-live-icon" aria-hidden="true"></span><span>${j.label || "Geliştirme sürüyor"}</span></button>`)}
-              ${(liveOpenDevs?.openPulls || []).slice(0, 4).map(pr => html`<button type="button" key=${"rp:" + pr.appId + ":" + pr.number} onClick=${() => { fold(); setFlowTab("git"); setFlowOpen(true); void loadBranches(pr.appId); }}><span class="gm-live-icon is-pr" aria-hidden="true"></span><span>${pr.appTitle || "Proje"} · PR #${pr.number}</span></button>`)}
-              ${(liveOpenDevs?.activeBranches || []).slice(0, 4).map(b => html`<button type="button" key=${"rb:" + b.appId + ":" + b.branch} onClick=${() => { fold(); setFlowTab("git"); setFlowOpen(true); void loadBranches(b.appId); }}><span class="gm-live-icon" aria-hidden="true"></span><span>${b.appTitle || "Proje"} · ${b.branch}</span></button>`)}
+              ${studio?.busy && html`<button type="button" onClick=${() => { fold(); setFlowTab("steps"); setFlowOpen(true); }}><span class="gm-live-icon" aria-hidden="true"></span><span class="gm-live-text is-running">${studio.title || "Stüdyo üretimi sürüyor"}</span></button>`}
+              ${(liveOpenDevs?.activeJobs || []).slice(0, 3).map(j => html`<button type="button" key=${"rj:" + j.id} onClick=${() => { fold(); setFlowTab("steps"); setFlowOpen(true); }}><span class="gm-live-icon" aria-hidden="true"></span><span class="gm-live-text is-running">${j.label || "Geliştirme sürüyor"}</span></button>`)}
+              ${(liveOpenDevs?.openPulls || []).slice(0, 4).map(pr => html`<button type="button" key=${"rp:" + pr.appId + ":" + pr.number} onClick=${() => { fold(); setFlowTab("git"); setFlowOpen(true); void loadBranches(pr.appId); }}><span class="gm-live-icon is-pr" aria-hidden="true"></span><span class="gm-live-text is-pr">${pr.appTitle || "Proje"} · PR #${pr.number}</span></button>`)}
+              ${(liveOpenDevs?.activeBranches || []).slice(0, 4).map(b => html`<button type="button" key=${"rb:" + b.appId + ":" + b.branch} onClick=${() => { fold(); setFlowTab("git"); setFlowOpen(true); void loadBranches(b.appId); }}><span class="gm-live-icon" aria-hidden="true"></span><span class="gm-live-text is-running">${b.appTitle || "Proje"} · ${b.branch}</span></button>`)}
             </div>`}
             <h3>${filter?"Sonuçlar":"Son sohbetler ve projeler"}</h3>
             ${history.length ? history.map(item=>html`<button type="button" key=${item.key} aria-current=${item.active?"true":undefined} onClick=${async()=>{if(await studioBridge.openHistory(item.key)){fold();setFilter("");setMinimized?.(true)}}}>
-              <span>${item.name}</span>${item.unread && html`<i aria-label="Okunmadı" role="img"></i>`}</button>`) : html`<p>${filter?"Sonuç bulunamadı.":"İlk sohbetin burada görünecek."}</p>`}
+              <span class=${item.live ? ("gm-live-text is-" + item.live) : undefined}>${item.name}</span>${item.unread && html`<i aria-label="Okunmadı" role="img"></i>`}</button>`) : html`<p>${filter?"Sonuç bulunamadı.":"İlk sohbetin burada görünecek."}</p>`}
           </div>
-          <button class="oti-create" type="button" disabled=${!!pending} onClick=${()=>{fold();studioBridge.newChat?.()}}><${Icon} n="plus" s=${19}/>Yeni sohbet</button>
+          <div class="oti-rail-foot">
+            <button class="oti-create" type="button" disabled=${!!pending} onClick=${()=>{fold();studioBridge.newChat?.()}}><${Icon} n="plus" s=${19}/>Yeni sohbet</button>
+          </div>
         </nav>`}
         ${rail&&html`<button type="button" class="oti-shade" aria-label="Menüyü kapat" onClick=${()=>setRail(false)}></button>`}
         <span class="gm-dot-grabber" hidden aria-hidden="true"></span>
@@ -4006,7 +4013,6 @@
           </div>
           <button type="button" class="gm-aurora-mode" onClick=${() => setLiveMode(false)}>Sohbeti göster</button>
         </section>`}
-        ${canvasOpen && html`<button type="button" class="oti-back" onClick=${continueFromTool}><${Icon} n="chevLeft" s=${16}/> Sohbete dön</button>`}
         <div class="gm-dot-workspace">
           ${showFlow && html`<section class="oti-flow" id="oti-studio-flow" aria-label="Stüdyo akışı" tabindex="0">
             <header><strong>Stüdyo akışı</strong><small role="status">${flow?.status|| (studio?.busy?"Çalışıyor":"")}</small></header>
@@ -4103,15 +4109,15 @@
                     <div class="oti-opendevs-head"><span>Açık geliştirmeler ve PR’lar · ${liveOpenDevs.summary.activeCount}</span><button type="button" class="oti-flow-toggle" onClick=${() => { setFlowTab("git"); setFlowOpen(true); if (!branchState.data) void loadBranches(); }}>Sahneyi aç</button></div>
                     <div class="oti-opendevs-list">
                       ${(liveOpenDevs.activeJobs || []).slice(0, 2).map(j => html`<div class="oti-opendev-card" key=${"oj:" + j.id}>
-                        <div class="oti-opendev-meta"><strong><span class="gm-live-icon" aria-hidden="true"></span>${j.label || "Geliştirme çalışıyor"}</strong><small>Aktif üretim · ${j.kind || "app"}</small></div>
+                        <div class="oti-opendev-meta"><strong><span class="gm-live-icon" aria-hidden="true"></span><span class="gm-live-text is-running">${j.label || "Geliştirme çalışıyor"}</span></strong><small>Aktif üretim · ${j.kind || "app"}</small></div>
                         <button type="button" onClick=${() => { setFlowTab("steps"); setFlowOpen(true); }}>İzle</button>
                       </div>`)}
                       ${(liveOpenDevs.openPulls || []).slice(0, 2).map(pr => html`<div class="oti-opendev-card" key=${"op:" + pr.appId + ":" + pr.number}>
-                        <div class="oti-opendev-meta"><strong><span class="gm-live-icon is-pr" aria-hidden="true"></span>${pr.appTitle || "Proje"} · PR #${pr.number}</strong><small>${pr.head} → ${pr.base}</small></div>
+                        <div class="oti-opendev-meta"><strong><span class="gm-live-icon is-pr" aria-hidden="true"></span><span class="gm-live-text is-pr">${pr.appTitle || "Proje"} · PR #${pr.number}</span></strong><small>${pr.head} → ${pr.base}</small></div>
                         <button type="button" onClick=${() => setProposal({ id: crypto.randomUUID(), kind: "merge_pr", number: pr.number, branch: pr.head, into: pr.base || "main", title: pr.title || "", appId: pr.appId })}>PR Birleştir</button>
                       </div>`)}
                       ${(liveOpenDevs.activeBranches || []).slice(0, 2).map(b => html`<div class="oti-opendev-card" key=${"ob:" + b.appId + ":" + b.branch}>
-                        <div class="oti-opendev-meta"><strong><span class="gm-live-icon" aria-hidden="true"></span>${b.appTitle || "Proje"}</strong><small>Dal: ${b.branch}</small></div>
+                        <div class="oti-opendev-meta"><strong><span class="gm-live-icon" aria-hidden="true"></span><span class="gm-live-text is-running">${b.appTitle || "Proje"} · ${b.branch}</span></strong><small>Dal: ${b.branch}</small></div>
                         <button type="button" onClick=${() => { setFlowTab("git"); setFlowOpen(true); void loadBranches(b.appId); }}>Dalı Gör</button>
                       </div>`)}
                     </div>
@@ -4122,18 +4128,21 @@
                   </div>`}
                   ${selectedGoal && (() => {
                     const goal = GOAL_CARDS.find(g => g.kind === selectedGoal);
+                    const hasCarousel = !!window.GitmappInspiration?.InspirationCarousel && ["app", "site", "game"].includes(selectedGoal);
                     return html`<div class="gm-dot-goal-panel" role="region" aria-label=${goal.title + " başlangıç seçenekleri"}>
                       <div class="gm-dot-goal-panel-hd">
                         <b>${goal.title} · Hızlı başlangıç</b>
                         <button type="button" class="gm-dot-goal-all" onClick=${() => { setTplKind(selectedGoal); setTemplatesOpen(true); }}>Tüm şablonlar →</button>
                       </div>
-                      ${goalTemplates.length > 0 && html`<div class="gm-dot-goal-tpls">
-                        ${goalTemplates.map(t => html`<button type="button" key=${t.id} class="gm-dot-goal-tpl" onClick=${() => launchTemplate(t)}>
-                          <i class="gm-dot-tpl-swatch" style=${{ background: t.pr || "var(--d-acc)" }} aria-hidden="true"></i>
-                          <span><b>${t.name}</b><small>${t.sector || t.desc}</small></span>
-                          <em>Başlat</em>
-                        </button>`)}
-                      </div>`}
+                      ${hasCarousel
+                        ? html`<${window.GitmappInspiration.InspirationCarousel} kind=${selectedGoal} compact=${true} heading=${goal.title + " ilhamları"} onPick=${card => useSuggestion(card.prompt)}/>`
+                        : (goalTemplates.length > 0 && html`<div class="gm-dot-goal-tpls">
+                          ${goalTemplates.map(t => html`<button type="button" key=${t.id} class="gm-dot-goal-tpl" onClick=${() => launchTemplate(t)}>
+                            <i class="gm-dot-tpl-swatch" style=${{ background: t.pr || "var(--d-acc)" }} aria-hidden="true"></i>
+                            <span><b>${t.name}</b><small>${t.sector || t.desc}</small></span>
+                            <em>Başlat</em>
+                          </button>`)}
+                        </div>`)}
                       <div class="gm-dot-inline-row">
                         <button type="button" class="gm-dot-b is-pri" onClick=${() => useSuggestion(goal.starter)}>
                           <${Icon} n="sparkles" s=${14}/> Örnek ${goal.title.toLowerCase()} fikri yaz
@@ -4389,6 +4398,7 @@
           </div>
           ${canvasOpen && html`<section class="gm-dot-canvas-pane" aria-label="Oti çalışma alanı">
             <header class="gm-dot-canvas-nav">
+              <button type="button" class="oti-back" onClick=${continueFromTool}><${Icon} n="chevLeft" s=${16}/> Sohbete dön</button>
               <select class="oti-view" aria-label="Oti aracı" value=${canvasTab} onChange=${e=>openCanvasSection(e.target.value)}>
                 <option value="design">Proje taslağı</option>
                 <option value="web">Web araştırması</option>
@@ -4502,58 +4512,121 @@
                   ${branchState.success && html`<div class="gm-dot-toast" role="status"><span>${branchState.success}</span></div>`}
                   ${branchState.data?.recommendations?.length > 0 && html`<div class="gm-dot-card">
                     <b>Oti Dal & Birleşim Önerileri</b>
-                    ${branchState.data.recommendations.map((rec, rIdx) => html`<div key=${rIdx} class="gm-dot-branch-item">
-                      <div class="gm-dot-branch-meta">
-                        <b>${rec.label}</b>
-                        <small>${rec.summary}</small>
-                      </div>
-                      <button type="button" class="gm-dot-b" onClick=${() => {
-                        const brs = rec.branches || (rec.branch ? [rec.branch] : []);
-                        setBranchState(s => ({ ...s, selected: brs, prTitle: rec.label, prBody: rec.summary }));
-                        void previewBranchesMerge(brs);
-                      }}>Önizle</button>
-                    </div>`)}
+                    ${branchState.data.recommendations.map((rec, rIdx) => {
+                      const brs = rec.kind === "no_changes" ? [] : (rec.branches || (rec.branch ? [rec.branch] : []));
+                      return html`<div key=${rIdx} class="gm-dot-branch-item">
+                        <div class="gm-dot-branch-meta">
+                          <b>${rec.label}</b>
+                          <small>${rec.summary}</small>
+                        </div>
+                        ${brs.length > 0 && html`<button type="button" class="gm-dot-b" onClick=${() => {
+                          setBranchState(s => ({ ...s, selected: brs, prTitle: rec.label, prBody: rec.summary }));
+                          void previewBranchesMerge(brs);
+                        }}>Önizle</button>`}
+                      </div>`;
+                    })}
                   </div>`}
+                  ${(branchState.data?.stacked?.length || branchState.data?.relations?.length || branchState.data?.conflicts?.length || branchState.data?.mergeOrder?.length) > 0 && (() => {
+                    const orderBranches = (branchState.data?.mergeOrder || []).map(m => m.branch).filter(Boolean).slice(0, 5);
+                    return html`<div class="gm-dot-card">
+                      <div class="gm-dot-card-hd">
+                        <b>PR & Dal İlişkileri</b>
+                        ${orderBranches.length >= 2 && html`<button type="button" class="gm-dot-b" disabled=${branchState.busy === "preview"}
+                          onClick=${() => { setBranchState(s => ({ ...s, selected: orderBranches, confirmMerge: false })); void previewBranchesMerge(orderBranches); }}>Sırayla Birlikte Önizle</button>`}
+                      </div>
+                      <div class="gm-dot-rel-list">
+                        ${(branchState.data?.conflicts || []).map((c, idx) => html`<div key=${"cf:" + idx} class="gm-dot-rel-item">
+                          <div class="gm-dot-rel-item-body">
+                            <span class="gm-dot-rel-badge is-conflict">Çakışma</span>
+                            <b>${c.a} ↔ ${c.b}</b>
+                            <small>${c.reason || "Aynı bölümde olası çakışma"}</small>
+                          </div>
+                        </div>`)}
+                        ${(branchState.data?.stacked || []).map((st, idx) => {
+                          const childLbl = st.childPr ? `PR #${st.childPr} (${st.childBranch || st.head})` : (st.childBranch || st.head || "");
+                          const baseLbl = st.basePr ? `PR #${st.basePr} (${st.baseBranch || st.base})` : (st.baseBranch || st.base || "");
+                          return html`<div key=${"st:" + idx} class="gm-dot-rel-item">
+                            <div class="gm-dot-rel-item-body">
+                              <span class="gm-dot-rel-badge is-stack">Üst üste dal</span>
+                              <b>${childLbl} → ${baseLbl}</b>
+                              <small>${st.reason || "Taban daldaki değişikliklerin üstüne kurulu"}</small>
+                            </div>
+                          </div>`;
+                        })}
+                        ${(branchState.data?.relations || []).map((rl, idx) => html`<div key=${"rl:" + idx} class="gm-dot-rel-item">
+                          <div class="gm-dot-rel-item-body">
+                            <span class="gm-dot-rel-badge is-dep">Bağımlılık</span>
+                            <b>${rl.user} ← ${rl.provider}</b>
+                            <small>${rl.reason || "Sağlayıcı daldaki sembolü kullanıyor"}</small>
+                          </div>
+                        </div>`)}
+                        ${orderBranches.length > 0 && html`<div key="ord" class="gm-dot-rel-item">
+                          <div class="gm-dot-rel-item-body">
+                            <span class="gm-dot-rel-badge is-order">Önerilen birleştirme sırası</span>
+                            <b>${branchState.data.mergeOrder.map(m => m.prNumber ? `PR #${m.prNumber} (${m.branch})` : m.branch).join(" → ")}</b>
+                          </div>
+                        </div>`}
+                      </div>
+                    </div>`;
+                  })()}
                   ${branchState.data?.branches?.length > 0 && html`<div class="gm-dot-card">
                     <div class="gm-dot-card-hd">
                       <b>Dallar (${branchState.data.source === "github" ? "GitHub" : "Gitmapp"} · Hedef: ${branchState.data.defaultBranch})</b>
                       <button type="button" class="gm-dot-b is-pri" disabled=${!branchState.selected.length || branchState.busy === "preview"}
                         onClick=${() => void previewBranchesMerge()}>Birleşimi Önizle</button>
                     </div>
-                    ${branchState.data.branches.map(b => {
+                    ${branchState.data.branches.map((b, bIdx) => {
                       const checked = branchState.selected.includes(b.name);
-                      return html`<label key=${b.name} class="gm-dot-branch-item">
-                        ${!b.isDefault && html`<input type="checkbox" aria-label=${"Dal seç · " + b.name} checked=${checked}
+                      const emptyBranch = !b.isDefault && (b.ahead || 0) === 0 && (b.behind || 0) === 0;
+                      const liveBranch = !b.isDefault && ((b.ahead || 0) > 0 || !!b.pr);
+                      const brChkId = "gm-dot-br-" + bIdx;
+                      return html`<div key=${b.name} class=${"gm-dot-branch-item" + (emptyBranch ? " is-empty" : "")}>
+                        ${!b.isDefault && html`<input id=${brChkId} type="checkbox" aria-label=${"Dal seç · " + b.name} checked=${checked} disabled=${emptyBranch}
+                          title=${emptyBranch ? "Bu dal main ile aynı, henüz yeni değişiklik yok" : undefined}
                           onChange=${e => setBranchState(s => ({
                             ...s,
                             selected: e.target.checked ? [...new Set([...s.selected, b.name])].slice(0, 5) : s.selected.filter(x => x !== b.name),
                             confirmMerge: false
                           }))}/>`}
-                        <div class="gm-dot-branch-meta">
-                          <b>${b.name}${b.isDefault ? " (Ana dal)" : ""}</b>
-                          <small>${b.isDefault ? "Hedef ana dal" : `+${b.ahead || 0} ileride · -${b.behind || 0} geride`}${b.lastCommit?.message ? " · " + b.lastCommit.message : ""}</small>
-                        </div>
-                        ${b.pr && html`<a href=${b.pr.url} target="_blank" rel="noopener noreferrer" class="gm-dot-pill">PR #${b.pr.number}</a>`}
-                      </label>`;
+                        <label class="gm-dot-branch-meta" for=${!b.isDefault ? brChkId : undefined}>
+                          <b class=${liveBranch ? (b.pr ? "gm-live-text is-pr" : "gm-live-text is-running") : undefined}>${b.name}${b.isDefault ? " (Ana dal)" : ""}</b>
+                          <small>${b.isDefault ? "Hedef ana dal" : emptyBranch ? "main ile aynı · henüz yeni değişiklik yok" : `+${b.ahead || 0} ileride · -${b.behind || 0} geride`}${!emptyBranch && b.lastCommit?.message ? " · " + b.lastCommit.message : ""}</small>
+                        </label>
+                        ${b.pr && (b.pr.url
+                          ? html`<a href=${b.pr.url} target="_blank" rel="noopener noreferrer" class="gm-dot-pill is-pr">PR #${b.pr.number}</a>`
+                          : html`<button type="button" class="gm-dot-pill is-pr" onClick=${() => {
+                              setBranchState(s => ({ ...s, selected: [b.name], confirmMerge: false }));
+                              void previewBranchesMerge([b.name]);
+                            }}>PR #${b.pr.number}</button>`)}
+                      </div>`;
                     })}
-                    ${branchState.mergePreview && html`<div class="gm-dot-card">
-                      <b>Birleşim Önizlemesi ${branchState.mergePreview.ok === false ? "· Çakışma var" : "· Temiz"}</b>
+                  </div>`}
+                  ${branchState.mergePreview && (() => {
+                    const selBranch = (branchState.data?.branches || []).find(x => x.name === branchState.selected[0]);
+                    const selHasChanges = branchState.selected.length === 1 && !!selBranch && ((selBranch.ahead || 0) > 0);
+                    return html`<div class="gm-dot-card">
+                      <div class="gm-dot-card-hd">
+                        <b>Birleşim Önizlemesi ${branchState.mergePreview.ok === false ? "· Çakışma var" : "· Temiz"}</b>
+                        ${branchState.mergePreview.html && html`<button type="button" class="gm-dot-b" aria-pressed=${previewTall}
+                          onClick=${() => setPreviewTall(v => !v)}>${previewTall ? "Normal boy" : "Tam boy"}</button>`}
+                      </div>
                       ${branchState.mergePreview.conflicts?.length > 0 && html`<small class="gm-dot-muted">Çakışan çalışma: ${branchState.mergePreview.conflicts.join(", ")}</small>`}
-                      ${branchState.mergePreview.html && html`<iframe class="gm-dot-preview-frame" sandbox="allow-scripts" title="Dal birleşim önizlemesi" srcdoc=${branchState.mergePreview.html}></iframe>`}
+                      ${branchState.mergePreview.html && html`<iframe class=${"gm-dot-preview-frame" + (previewTall ? " is-tall" : "")} sandbox="allow-scripts" title="Dal birleşim önizlemesi" srcdoc=${branchState.mergePreview.html}></iframe>`}
+                      ${branchState.selected.length === 1 && !selHasChanges && html`<small class="gm-dot-muted">Birleştirmeden önce bu dalda yeni değişiklik oluşturmalısın.</small>`}
                       ${!branchState.confirmMerge
-                        ? html`<button type="button" class="gm-dot-b is-pri" disabled=${branchState.selected.length !== 1 || branchState.merging}
+                        ? html`<button type="button" class="gm-dot-b is-pri" disabled=${!selHasChanges || branchState.merging}
                             onClick=${() => setBranchState(s => ({ ...s, confirmMerge: true }))}>Birleştirme İste (İnsan Onayı)</button>`
                         : html`<div class="gm-dot-actions">
-                            <button type="button" class="gm-dot-b is-pri" disabled=${branchState.merging} onClick=${() => void confirmBranchMerge()}>Birleşimi Onayla</button>
+                            <button type="button" class="gm-dot-b is-pri" disabled=${!selHasChanges || branchState.merging} onClick=${() => void confirmBranchMerge()}>Birleşimi Onayla</button>
                             <button type="button" class="gm-dot-b" onClick=${() => setBranchState(s => ({ ...s, confirmMerge: false }))}>Vazgeç</button>
                           </div>`}
-                    </div>`}
-                    ${branchState.data.source === "github" && branchState.selected.length > 0 && html`<div class="gm-dot-card">
-                      <b>PR Aç (${branchState.selected.join(" + ")} → ${branchState.data.defaultBranch})</b>
-                      <input class="gm-dot-field" aria-label="PR başlığı" placeholder="Pull Request başlığı" value=${branchState.prTitle} onInput=${e => setBranchState(s => ({ ...s, prTitle: e.target.value }))}/>
-                      <textarea class="gm-dot-field" aria-label="PR açıklaması" rows="2" placeholder="PR açıklaması" value=${branchState.prBody} onInput=${e => setBranchState(s => ({ ...s, prBody: e.target.value }))}></textarea>
-                      <button type="button" class="gm-dot-b is-pri" disabled=${branchState.prCreating} onClick=${() => void createBranchPr()}>${branchState.prCreating ? "Açılıyor…" : "PR Aç"}</button>
-                    </div>`}
+                    </div>`;
+                  })()}
+                  ${branchState.data?.source === "github" && branchState.selected.length > 0 && html`<div class="gm-dot-card">
+                    <b>PR Aç (${branchState.selected.join(" + ")} → ${branchState.data.defaultBranch})</b>
+                    <input class="gm-dot-field" aria-label="PR başlığı" placeholder="Pull Request başlığı" value=${branchState.prTitle} onInput=${e => setBranchState(s => ({ ...s, prTitle: e.target.value }))}/>
+                    <textarea class="gm-dot-field" aria-label="PR açıklaması" rows="2" placeholder="PR açıklaması" value=${branchState.prBody} onInput=${e => setBranchState(s => ({ ...s, prBody: e.target.value }))}></textarea>
+                    <button type="button" class="gm-dot-b is-pri" disabled=${branchState.prCreating} onClick=${() => void createBranchPr()}>${branchState.prCreating ? "Açılıyor…" : "PR Aç"}</button>
                   </div>`}
                 `}
               `}
