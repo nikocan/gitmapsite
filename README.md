@@ -14,6 +14,22 @@ Bu bölüm ve [OpenAI geçiş sözleşmesi](docs/OPENAI-GECISI.md) güncel 9.0 d
 
 # Gitmapsite — Uygulama Dünyası
 
+## Uygulama Ajanı ve Çoklu Uygulama Komutası (v9.11.0)
+
+### Nerede
+
+`server/fleet-bridge.mjs` (`APP_AGENT_PRESETS`, `buildAppConnectorGuide`, `GET/POST /api/admin/fleet/presets*`, keşif destekli `POST /api/admin/fleet/agents/:id/bridge/test` ve genelleştirilmiş `appAgentScan` yönlendirmesi), `spectrum/admin-command-studio.js` (EczaB2B · Oti ve Order OS Flow CRM · Oti CRM tek tık ön ayarları, özel Uygulama Ajanı ekleme formu ve V2 çalışma ortamı/protokol/yetenek rozetleri), [Uygulama Ajanı Standardı](docs/UYGULAMA_AJANI.md) ve `index.html` (`VERSION="9.11.0"`).
+
+### Ne yapar
+
+Gitmapp'in Kod Ajanı ve Ajan Filosu yapısını üçüncü ayak olan **Uygulama Ajanı** standardıyla tamamlar. EczaB2B · Oti yanında `crm.eczabirlik.com` (**Order OS Flow CRM · Oti CRM**, Supabase Edge köprüsü) ve özel HTTPS V2 uygulamaları aynı komuta merkezinden kurulup yönetilir. `ping` yanıtlarından `protocol`, `runtime` ve `caps` bilgileri otomatik öğrenilir; hızlı güvenli tarama (`scan`) ve giden kuyruk akışı tüm Uygulama Ajanları için `merkez.komut` ve `izle.sinyal` hub izin kapılarına bağlı çalışır.
+
+### Testler
+
+- `node --test server/fleet-bridge.test.mjs server/oti-connector-guide.test.mjs server/fleet.test.mjs server/fleet-perms.test.mjs`
+- `node --test server/*.test.mjs`
+- `node tools/rules-check.mjs origin/main HEAD`
+
 ## Saha Satış Sektör Katmanları, Oto Yedek Parça AI, Keşfet / Görsel / URL Stil Klonlama ve Premium Vitrinler (v9.9.0)
 
 ### Nerede

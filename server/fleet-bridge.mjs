@@ -1,7 +1,7 @@
-// v7.8.0 — Federe Sunucu Ajanı Köprüsü (EczaB2B · Oti & Şirket Sunucuları) + Yönetim Komuta Çıktı Motoru
+// v9.11.0 — Federe Uygulama Ajanı Köprüsü (EczaB2B · Oti, Order OS Flow CRM · Oti CRM, Özel Uygulama Ajanları) + Yönetim Komuta Çıktı Motoru
 // Güvenlik:
 // - SSRF koruması: uzak köprü URL'si yalnızca HTTPS (yerel test/geliştirme izni hariç); özel/loopback/metadata IP'leri engellenir.
-// - İmzalı iletişim: doğrudan HTTPS köprüsüne giden her istek HMAC-SHA256 V2 ile imzalanır. Oti için eski imza tek başına geçersizdir.
+// - İmzalı iletişim: doğrudan HTTPS köprüsüne giden her istek HMAC-SHA256 V2 ile imzalanır. Eski V1 imza tek başına geçersizdir.
 // - Dış ajandan merkeze gelen çağrılar mevcut gfa_<id>_<secret> taşıyıcı anahtarının sha256 timingSafeEqual doğrulamasıyla çalışır.
 // - Emir/aksiyonlarda risk >= 2 özel işletme komutları her zaman "onay_bekliyor" olarak açılır; insan onayı olmadan karşı sunucuya gitmez.
 // - E-posta adresleri maskelenir; gizli anahtarlar encKey ile şifreli saklanır ve istemciye asla dönülmez.
@@ -128,6 +128,139 @@ export function buildOtiConnectorGuide({ agentId = "", agentName = "EczaB2B", as
   };
 }
 
+export const APP_AGENT_PRESETS = Object.freeze({
+  eczab2b: Object.freeze({
+    id: "eczab2b",
+    label: "EczaB2B · Oti",
+    description: "B2B eczane ticaret platformu — VPS Node köprüsü",
+    name: "EczaB2B",
+    assistantName: "Oti",
+    env: "canli",
+    siteUrl: "https://eczab2b.com",
+    bridgeUrl: "https://eczab2b.com/api/public/gitmapp-bridge",
+    runtime: "node-vps",
+    protocol: "gitmapp-bridge/v2",
+    repoPattern: "nikocan/eczab2b",
+    stack: "TanStack Start · Drizzle · PostgreSQL",
+    caps: Object.freeze(["rapor_ozet", "siparis_durum", "stok_kritik", "finans_ozet", "sistem_saglik", "emir_calistir"]),
+    features: Object.freeze([
+      Object.freeze({ name: "Oti Yönetim", desc: "EczaB2B içi yapay zekâ yönetim asistanı" }),
+      Object.freeze({ name: "Geliştirme Modu", desc: "Gitmapp Kod Ajanı dal + PR akışı" }),
+    ]),
+  }),
+  "order-os-flow": Object.freeze({
+    id: "order-os-flow",
+    label: "Order OS Flow CRM · Oti CRM",
+    description: "Saha, sipariş ve stok CRM (crm.eczabirlik.com) — Supabase Edge köprüsü",
+    name: "Order OS Flow CRM",
+    assistantName: "Oti CRM",
+    env: "canli",
+    siteUrl: "https://crm.eczabirlik.com",
+    bridgeUrl: "https://xwgifzvpyjsxhkmalenr.supabase.co/functions/v1/gitmapp-bridge",
+    runtime: "supabase-edge",
+    protocol: "gitmapp-bridge/v2",
+    repoPattern: "nikocan/order-os-flow",
+    stack: "React · Vite · Supabase Edge",
+    caps: Object.freeze(["rapor_ozet", "siparis_durum", "stok_kritik", "sistem_saglik", "emir_calistir"]),
+    features: Object.freeze([
+      Object.freeze({ name: "Oti CRM Live", desc: "Gemini 4 Live sesli CRM ve kayıt arama" }),
+      Object.freeze({ name: "Geliştirme Modu", desc: "Ayarlar › Geliştirme Gitmapp Kod Ajanı akışı" }),
+    ]),
+  }),
+  custom: Object.freeze({
+    id: "custom",
+    label: "Özel Uygulama Ajanı",
+    description: "Kendi HTTPS V2 köprüsü ve gfa_ anahtarıyla çalışan özel uygulama",
+    name: "",
+    assistantName: "Uygulama Ajanı",
+    env: "canli",
+    siteUrl: "",
+    bridgeUrl: "",
+    runtime: "custom-https",
+    protocol: "gitmapp-bridge/v2",
+    repoPattern: "",
+    stack: "HTTPS · Gitmapp Bridge V2",
+    caps: Object.freeze(["rapor_ozet", "sistem_saglik", "emir_calistir"]),
+    features: Object.freeze([
+      Object.freeze({ name: "Uygulama Ajanı", desc: "Gitmapp V2 köprüsü ve merkez emir akışı" }),
+    ]),
+  }),
+});
+
+export function buildAppConnectorGuide({
+  agentId = "",
+  agentName = "Uygulama",
+  assistantName = "Uygulama Ajanı",
+  hubOrigin = "https://api.gitmapp.com",
+  siteUrl = "",
+  bridgeUrl = "",
+  runtime = "",
+  protocol = "gitmapp-bridge/v2",
+} = {}) {
+  const cleanHub = String(hubOrigin || "https://api.gitmapp.com").replace(/\/$/, "");
+  const cleanSite = String(siteUrl || "").replace(/\/$/, "");
+  const cleanBridge = String(bridgeUrl || "").trim().replace(/\/$/, "");
+  const cleanProto = protocol || "gitmapp-bridge/v2";
+  const isEcza = /eczab2b/i.test(String(agentName || "")) || /^oti$/i.test(String(assistantName || "").trim());
+  if (isEcza && (!cleanBridge || /eczab2b\.com/i.test(cleanBridge))) {
+    const base = buildOtiConnectorGuide({
+      agentId,
+      agentName: agentName || "EczaB2B",
+      assistantName: assistantName || "Oti",
+      hubOrigin: cleanHub,
+      siteUrl: cleanSite || "https://eczab2b.com",
+    });
+    return {
+      ...base,
+      directEndpoint: cleanBridge || base.directEndpoint,
+      runtime: runtime || "node-vps",
+      protocol: cleanProto,
+    };
+  }
+  const directEndpoint = cleanBridge || (cleanSite ? `${cleanSite}/api/public/gitmapp-bridge` : "");
+  const effRuntime = runtime || (/supabase\.co\/functions\/v1/i.test(directEndpoint) ? "supabase-edge" : "custom-https");
+  const asst = assistantName || "Uygulama Ajanı";
+  const runtimeHint = effRuntime === "supabase-edge"
+    ? "Çalışma ortamı: Supabase Edge (gitmapp-bridge + Ayarlar › Geliştirme · verify_jwt = false)."
+    : "Çalışma ortamı: HTTPS V2 Uygulama Köprüsü.";
+  const snippet = [
+    `${agentName || "Uygulama"} · ${asst} | Gitmapp Uygulama Ajanı (${cleanProto})`,
+    runtimeHint,
+    `GITMAPP_AGENT_URL=${cleanHub}`,
+    "GITMAPP_FLEET_TOKEN (veya GITMAPP_AGENT_KEY) sunucu ortam sırlarında saklanır. Anahtarı bu metne eklemeyin.",
+    "",
+    "Doğrudan V2 köprüsü",
+    `Köprü ucu: ${directEndpoint || "(Köprü Ayarlarından HTTPS V2 uç noktasını tanımlayın)"}`,
+    "X-Gitmapp-Agent-Id = gfa_<id>_<gizli> içindeki id. Her istekte gönderin.",
+    "X-Gitmapp-Timestamp = Unix saniyesi (T). Kabul edilen sapma ±300 saniye.",
+    "X-Gitmapp-Signature-V2 = HMAC-SHA256(K, T + '.' + ham UTF-8 JSON) → hex.",
+    "İmzalanan gövdeyi tekrar serileştirmeyin. X-Gitmapp-Signature tek başına geçersizdir.",
+    "H = SHA256(filo anahtarı) → hex. K = HMAC-SHA256(H, 'gitmapp-bridge-v1') → hex.",
+    "Özel GITMAPP_BRIDGE_SECRET tanımlıysa merkez onu kullanır; aksi hâlde türetilmiş K doğrulanır.",
+    "ping imzayı, protokolü ve çalışma ortamını doğrular. chat ve scan için merkez.komut=on gerekir.",
+    "Yalnız salt okunur tarama (scan) desteklenir; değişiklik isteyen emirler HTTP 422 alır.",
+    "",
+    "Kuyruk ve telemetri",
+    "POST /api/fleet/report (izle.sinyal=on, sıfır müşteri/KVKV verisi)",
+    "GET /api/fleet/bridge/poll → en çok 10 bekleyen mesaj ve 10 onaylı emir",
+    "POST /api/fleet/bridge/reply → {messageId} veya {orderId, status: 'tamam' | 'hata', reply, output?}",
+    "Yanıtta HTTP 2xx ve ok=true teslimi doğrular.",
+  ].join("\n");
+  return {
+    agentId,
+    agentName: agentName || "Uygulama",
+    assistantName: asst,
+    siteUrl: cleanSite,
+    directEndpoint,
+    pollEndpoint: `${cleanHub}/api/fleet/bridge/poll`,
+    replyEndpoint: `${cleanHub}/api/fleet/bridge/reply`,
+    webhookSpec: "HTTPS POST JSON · X-Gitmapp-Agent-Id · X-Gitmapp-Timestamp · X-Gitmapp-Signature-V2 (HMAC-SHA256)",
+    runtime: effRuntime,
+    protocol: cleanProto,
+    snippet,
+  };
+}
+
 export function registerFleetBridge({
   db,
   route,
@@ -158,6 +291,8 @@ export function registerFleetBridge({
     ["bridge_caps", "TEXT DEFAULT '[]'"],
     ["bridge_last_ok", "TEXT"],
     ["bridge_last_err", "TEXT"],
+    ["bridge_protocol", "TEXT DEFAULT ''"],
+    ["bridge_runtime", "TEXT DEFAULT ''"],
   ];
   for (const [col, def] of addCols) {
     if (!existingCols.has(col)) db.exec(`ALTER TABLE fleet_agents ADD COLUMN ${col} ${def}`);
@@ -224,20 +359,29 @@ export function registerFleetBridge({
     return a;
   }
 
+  const isEczaAgent = (a) => /eczab2b/i.test(String(a?.name || "")) || /^oti$/i.test(String(a?.assistantName ?? a?.assistant_name ?? "").trim());
+  const isCrmAgent = (a) => /order\s*os\s*flow/i.test(String(a?.name || "")) || /^oti\s+crm$/i.test(String(a?.assistantName ?? a?.assistant_name ?? "").trim()) || /crm\.eczabirlik\.com/i.test(String(a?.siteUrl ?? a?.site_url ?? ""));
+
   function sanitizeBridgeView(row, det = null) {
     const app = jparse(row.app, null);
     const caps = jparse(row.bridge_caps, []);
+    const bridgeUrl = row.bridge_url || "";
+    const bridgeProtocol = row.bridge_protocol || (bridgeUrl ? "gitmapp-bridge/v2" : "");
+    const bridgeRuntime = row.bridge_runtime || app?.runtime || (/supabase\.co\/functions\/v1/i.test(bridgeUrl) ? "supabase-edge" : "");
     return {
       id: row.id,
       name: row.name,
       assistantName: row.assistant_name || app?.assistant || (row.id === "yerel" ? "Git / Core" : "Ajan"),
       env: row.env || "canli",
       siteUrl: row.site_url || app?.url || "",
-      bridgeUrl: row.bridge_url || "",
-      hasBridgeUrl: !!row.bridge_url,
+      bridgeUrl,
+      hasBridgeUrl: !!bridgeUrl,
       hasBridgeSecret: !!row.bridge_secret_enc,
       bridgeMode: row.bridge_mode || "hybrid",
       bridgeCaps: Array.isArray(caps) ? caps : [],
+      bridgeProtocol,
+      bridgeRuntime,
+      isAppAgent: row.id !== "yerel" && !!(row.assistant_name || bridgeUrl || row.bridge_protocol || app?.assistant),
       bridgeLastOk: row.bridge_last_ok || null,
       bridgeLastErr: row.bridge_last_err || null,
       online: det?.agent ? !!det.agent.online : !!(row.last_seen && !row.revoked),
@@ -540,7 +684,7 @@ export function registerFleetBridge({
     }
   }
 
-  // ==================== YÖNETİCİ KOMUTA MERKEZİ & ECZAB2B·OTİ UÇLARI ====================
+  // ==================== YÖNETİCİ KOMUTA MERKEZİ & UYGULAMA AJANLARI UÇLARI ====================
 
   route("GET", "/api/admin/command-center/overview", () => {
     const fl = fleet.list();
@@ -548,7 +692,8 @@ export function registerFleetBridge({
       const match = fl.agents.find((x) => x.id === row.id);
       return { ...sanitizeBridgeView(row, match ? { agent: match } : null), online: match ? match.online : false };
     });
-    const ecza = agents.find((a) => /eczab2b/i.test(a.name) || /oti/i.test(a.assistantName));
+    const ecza = agents.find(isEczaAgent);
+    const crm = agents.find(isCrmAgent);
     return {
       stats: {
         users: safeCount("SELECT COUNT(*) n FROM users"),
@@ -561,6 +706,8 @@ export function registerFleetBridge({
       fleetAgents: agents,
       defaultOutput: buildExecutiveOutput({ kind: "report" }),
       eczaAgentId: ecza?.id || "",
+      crmAgentId: crm?.id || "",
+      presets: Object.values(APP_AGENT_PRESETS),
     };
   });
 
@@ -571,47 +718,7 @@ export function registerFleetBridge({
     return { ok: true, output: buildExecutiveOutput({ kind, fleetAgentId, topic }) };
   });
 
-  // 1-Tık EczaB2B · Oti Hazır Sunucu Ajanı Kurulumu (idempotent)
-  route("POST", "/api/admin/fleet/presets/eczab2b", ({ user }) => {
-    const eczaDevProj = dev?.projects?.().find((p) => /nikocan\/eczab2b/i.test(String(p.repo || "")))?.id || null;
-    const defaultBridgeUrl = "https://eczab2b.com/api/public/gitmapp-bridge";
-    const existing = q("SELECT * FROM fleet_agents WHERE LOWER(name) LIKE '%eczab2b%' OR LOWER(assistant_name)='oti' ORDER BY created DESC LIMIT 1").get();
-    if (existing) {
-      q(`UPDATE fleet_agents
-         SET assistant_name=COALESCE(NULLIF(assistant_name,''),'Oti'),
-             site_url=COALESCE(NULLIF(site_url,''),'https://eczab2b.com'),
-             bridge_url=COALESCE(NULLIF(bridge_url,''),?),
-             dev_project=COALESCE(NULLIF(dev_project,''),?)
-         WHERE id=?`)
-        .run(defaultBridgeUrl, eczaDevProj, existing.id);
-      const fresh = agentRowOr404(existing.id);
-      const bv = sanitizeBridgeView(fresh);
-      return {
-        ok: true,
-        created: false,
-        agent: bv,
-        connectorGuide: buildOtiConnectorGuide({ agentId: fresh.id, agentName: fresh.name, assistantName: bv.assistantName, hubOrigin: hubOrigin(), siteUrl: bv.siteUrl }),
-      };
-    }
-
-    const id = crypto.randomBytes(6).toString("hex");
-    const token = `gfa_${id}_${crypto.randomBytes(24).toString("base64url")}`;
-    const appMeta = {
-      name: "EczaB2B",
-      url: "https://eczab2b.com",
-      assistant: "Oti",
-      stack: "TanStack Start · Drizzle · PostgreSQL",
-      version: "canli",
-      features: [
-        { name: "Oti Yönetim", desc: "EczaB2B içi yapay zekâ yönetim asistanı" },
-        { name: "Geliştirme Modu", desc: "Gitmapp Kod Ajanı dal + PR akışı" },
-      ],
-    };
-    const caps = ["rapor_ozet", "siparis_durum", "stok_kritik", "finans_ozet", "sistem_saglik", "emir_calistir"];
-    q(`INSERT INTO fleet_agents(id,name,env,token_hash,site_url,assistant_name,bridge_url,bridge_mode,bridge_caps,dev_project,app,note)
-       VALUES(?,?,?,?,?,?,?,?,?,?,?,?)`)
-      .run(id, "EczaB2B", "canli", sha(token), "https://eczab2b.com", "Oti", defaultBridgeUrl, "hybrid", JSON.stringify(caps), eczaDevProj, JSON.stringify(appMeta), `Hazır kurulum (${byOf(user)})`);
-    // Yetkiler: izle.sinyal, izle.ekran, merkez.komut, gelistir.oturum açık
+  function grantDefaultAppPermissions(agentId, actorName) {
     for (const [cap, mode, lim] of [
       ["izle.sinyal", "on", null],
       ["izle.ekran", "on", null],
@@ -623,21 +730,214 @@ export function registerFleetBridge({
     ]) {
       try {
         q("INSERT OR IGNORE INTO fleet_grants(agent_id,cap,mode,lim,by) VALUES(?,?,?,?,?)")
-          .run(id, cap, mode, lim, byOf(user));
+          .run(agentId, cap, mode, lim, actorName);
       } catch {}
     }
-    logFleet(id, "ayar", `EczaB2B · Oti sunucu köprüsü hazırlandı — ${byOf(user)}`);
+  }
+
+  function setupBuiltinPreset(presetKey, user) {
+    const preset = APP_AGENT_PRESETS[presetKey];
+    need(preset && preset.id !== "custom", 404, "Bilinmeyen Uygulama Ajanı ön ayarı.");
+    const devProj = preset.repoPattern
+      ? (dev?.projects?.().find((p) => String(p.repo || "").toLowerCase().includes(preset.repoPattern))?.id || null)
+      : null;
+    const existing = presetKey === "eczab2b"
+      ? q("SELECT * FROM fleet_agents WHERE LOWER(name) LIKE '%eczab2b%' OR LOWER(TRIM(assistant_name))='oti' ORDER BY created DESC LIMIT 1").get()
+      : q("SELECT * FROM fleet_agents WHERE LOWER(name) LIKE '%order os flow%' OR LOWER(TRIM(assistant_name))='oti crm' OR LOWER(site_url) LIKE '%crm.eczabirlik.com%' ORDER BY created DESC LIMIT 1").get();
+
+    if (existing) {
+      q(`UPDATE fleet_agents
+         SET assistant_name=COALESCE(NULLIF(assistant_name,''),?),
+             site_url=COALESCE(NULLIF(site_url,''),?),
+             bridge_url=COALESCE(NULLIF(bridge_url,''),?),
+             bridge_protocol=COALESCE(NULLIF(bridge_protocol,''),?),
+             bridge_runtime=COALESCE(NULLIF(bridge_runtime,''),?),
+             bridge_caps=CASE WHEN COALESCE(bridge_caps,'') IN ('','[]') THEN ? ELSE bridge_caps END,
+             dev_project=COALESCE(NULLIF(dev_project,''),?)
+         WHERE id=?`)
+        .run(
+          preset.assistantName,
+          preset.siteUrl,
+          preset.bridgeUrl,
+          preset.protocol,
+          preset.runtime,
+          JSON.stringify(preset.caps),
+          devProj,
+          existing.id,
+        );
+      const fresh = agentRowOr404(existing.id);
+      const bv = sanitizeBridgeView(fresh);
+      return {
+        ok: true,
+        created: false,
+        preset: presetKey,
+        agent: bv,
+        connectorGuide: buildAppConnectorGuide({
+          agentId: fresh.id,
+          agentName: fresh.name,
+          assistantName: bv.assistantName,
+          hubOrigin: hubOrigin(),
+          siteUrl: bv.siteUrl,
+          bridgeUrl: bv.bridgeUrl,
+          runtime: bv.bridgeRuntime,
+          protocol: bv.bridgeProtocol,
+        }),
+      };
+    }
+
+    const id = crypto.randomBytes(6).toString("hex");
+    const token = `gfa_${id}_${crypto.randomBytes(24).toString("base64url")}`;
+    const appMeta = {
+      name: preset.name,
+      url: preset.siteUrl,
+      assistant: preset.assistantName,
+      runtime: preset.runtime,
+      stack: preset.stack,
+      version: preset.env,
+      features: preset.features,
+    };
+    q(`INSERT INTO fleet_agents(id,name,env,token_hash,site_url,assistant_name,bridge_url,bridge_mode,bridge_caps,bridge_protocol,bridge_runtime,dev_project,app,note)
+       VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
+      .run(
+        id,
+        preset.name,
+        preset.env,
+        sha(token),
+        preset.siteUrl,
+        preset.assistantName,
+        preset.bridgeUrl,
+        "hybrid",
+        JSON.stringify(preset.caps),
+        preset.protocol,
+        preset.runtime,
+        devProj,
+        JSON.stringify(appMeta),
+        `Hazır kurulum (${byOf(user)})`,
+      );
+    grantDefaultAppPermissions(id, byOf(user));
+    logFleet(id, "ayar", `${preset.label} uygulama ajanı köprüsü hazırlandı — ${byOf(user)}`);
     const row = agentRowOr404(id);
     const bv = sanitizeBridgeView(row);
-    const encodePayload = Buffer.from(JSON.stringify({ hub: hubOrigin(), token, name: "EczaB2B" })).toString("base64url");
+    const encodePayload = Buffer.from(JSON.stringify({ hub: hubOrigin(), token, name: preset.name })).toString("base64url");
     return {
       ok: true,
       created: true,
+      preset: presetKey,
       agent: bv,
       token,
       code: encodePayload,
       hub: hubOrigin(),
-      connectorGuide: buildOtiConnectorGuide({ agentId: id, agentName: "EczaB2B", assistantName: "Oti", hubOrigin: hubOrigin(), siteUrl: "https://eczab2b.com" }),
+      connectorGuide: buildAppConnectorGuide({
+        agentId: id,
+        agentName: preset.name,
+        assistantName: preset.assistantName,
+        hubOrigin: hubOrigin(),
+        siteUrl: preset.siteUrl,
+        bridgeUrl: preset.bridgeUrl,
+        runtime: preset.runtime,
+        protocol: preset.protocol,
+      }),
+    };
+  }
+
+  route("GET", "/api/admin/fleet/presets", () => ({
+    ok: true,
+    presets: Object.values(APP_AGENT_PRESETS),
+  }));
+
+  // 1-Tık EczaB2B · Oti Hazır Uygulama Ajanı Kurulumu (idempotent, senkron test uyumlu)
+  route("POST", "/api/admin/fleet/presets/eczab2b", ({ user }) => setupBuiltinPreset("eczab2b", user));
+
+  route("POST", "/api/admin/fleet/presets/:preset", async ({ params, body, user }) => {
+    const presetKey = String(params.preset || "").trim().toLowerCase();
+    if (presetKey === "eczab2b" || presetKey === "order-os-flow") {
+      return setupBuiltinPreset(presetKey, user);
+    }
+    need(presetKey === "custom", 404, "Bilinmeyen Uygulama Ajanı ön ayarı.");
+
+    const name = clip(body?.name || "", 80);
+    need(name.length >= 2, 400, "Uygulama veya sunucu adı en az 2 karakter olmalı.");
+    const assistantName = clip(body?.assistantName || APP_AGENT_PRESETS.custom.assistantName, 48) || APP_AGENT_PRESETS.custom.assistantName;
+    const env = ["canli", "musteri", "test"].includes(body?.env) ? body.env : "canli";
+    const runtime = ["node-vps", "supabase-edge", "custom-https"].includes(body?.runtime)
+      ? body.runtime
+      : (clip(body?.runtime || "custom-https", 40) || "custom-https");
+    const rawSiteUrl = String(body?.siteUrl || "").trim();
+    let siteUrlVal = "";
+    if (rawSiteUrl) {
+      const siteCheck = validateBridgeUrl(rawSiteUrl, { allowLocal });
+      need(siteCheck.ok, 400, siteCheck.error);
+      siteUrlVal = siteCheck.url;
+    }
+    let bridgeUrlVal = "";
+    if (String(body?.bridgeUrl || "").trim()) {
+      const resUrl = await assertSafeBridgeTarget(body.bridgeUrl, { allowLocal });
+      need(resUrl.ok, 400, resUrl.error);
+      bridgeUrlVal = resUrl.url;
+    }
+    const bridgeMode = ["direct", "poll", "hybrid"].includes(body?.bridgeMode) ? body.bridgeMode : "hybrid";
+    const bridgeProtocol = clip(body?.bridgeProtocol || "gitmapp-bridge/v2", 40) || "gitmapp-bridge/v2";
+    const caps = Array.isArray(body?.bridgeCaps) && body.bridgeCaps.length
+      ? body.bridgeCaps.slice(0, 20).map((c) => clip(c, 40)).filter(Boolean)
+      : [...APP_AGENT_PRESETS.custom.caps];
+    const secretEnc = typeof body?.bridgeSecret === "string" && body.bridgeSecret.trim()
+      ? encKey(body.bridgeSecret.trim().slice(0, 256))
+      : "";
+    const devProj = body?.devProject ? clip(body.devProject, 80) : null;
+
+    const id = crypto.randomBytes(6).toString("hex");
+    const token = `gfa_${id}_${crypto.randomBytes(24).toString("base64url")}`;
+    const appMeta = {
+      name,
+      url: siteUrlVal,
+      assistant: assistantName,
+      runtime,
+      stack: clip(body?.stack || (runtime === "supabase-edge" ? "Supabase Edge · V2" : "HTTPS · Gitmapp Bridge V2"), 80),
+      version: env,
+      features: APP_AGENT_PRESETS.custom.features,
+    };
+    q(`INSERT INTO fleet_agents(id,name,env,token_hash,site_url,assistant_name,bridge_url,bridge_secret_enc,bridge_mode,bridge_caps,bridge_protocol,bridge_runtime,dev_project,app,note)
+       VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
+      .run(
+        id,
+        name,
+        env,
+        sha(token),
+        siteUrlVal || null,
+        assistantName,
+        bridgeUrlVal,
+        secretEnc,
+        bridgeMode,
+        JSON.stringify(caps),
+        bridgeProtocol,
+        runtime,
+        devProj,
+        JSON.stringify(appMeta),
+        `Özel uygulama ajanı (${byOf(user)})`,
+      );
+    grantDefaultAppPermissions(id, byOf(user));
+    logFleet(id, "ayar", `${name} · ${assistantName} uygulama ajanı eklendi — ${byOf(user)}`);
+    const row = agentRowOr404(id);
+    const bv = sanitizeBridgeView(row);
+    const encodePayload = Buffer.from(JSON.stringify({ hub: hubOrigin(), token, name })).toString("base64url");
+    return {
+      ok: true,
+      created: true,
+      preset: "custom",
+      agent: bv,
+      token,
+      code: encodePayload,
+      hub: hubOrigin(),
+      connectorGuide: buildAppConnectorGuide({
+        agentId: id,
+        agentName: name,
+        assistantName,
+        hubOrigin: hubOrigin(),
+        siteUrl: siteUrlVal,
+        bridgeUrl: bridgeUrlVal,
+        runtime,
+        protocol: bridgeProtocol,
+      }),
     };
   });
 
@@ -659,21 +959,33 @@ export function registerFleetBridge({
     const bridgeCaps = Array.isArray(body?.bridgeCaps)
       ? body.bridgeCaps.slice(0, 20).map((c) => clip(c, 40)).filter(Boolean)
       : jparse(a.bridge_caps, []);
+    const bridgeRuntime = body?.bridgeRuntime !== undefined ? clip(body.bridgeRuntime, 40) : (a.bridge_runtime || "");
+    const bridgeProtocol = body?.bridgeProtocol !== undefined ? clip(body.bridgeProtocol, 40) : (a.bridge_protocol || (bridgeUrlVal ? "gitmapp-bridge/v2" : ""));
     let secretEnc = a.bridge_secret_enc || "";
     if (body?.clearSecret === true) secretEnc = "";
     else if (typeof body?.bridgeSecret === "string" && body.bridgeSecret.trim()) {
       secretEnc = encKey(body.bridgeSecret.trim().slice(0, 256));
     }
 
-    q(`UPDATE fleet_agents SET assistant_name=?, site_url=?, bridge_url=?, bridge_secret_enc=?, bridge_mode=?, bridge_caps=? WHERE id=?`)
-      .run(assistantName, siteUrlVal || null, bridgeUrlVal, secretEnc, bridgeMode, JSON.stringify(bridgeCaps), a.id);
+    q(`UPDATE fleet_agents SET assistant_name=?, site_url=?, bridge_url=?, bridge_secret_enc=?, bridge_mode=?, bridge_caps=?, bridge_runtime=?, bridge_protocol=? WHERE id=?`)
+      .run(assistantName, siteUrlVal || null, bridgeUrlVal, secretEnc, bridgeMode, JSON.stringify(bridgeCaps), bridgeRuntime, bridgeProtocol, a.id);
     logFleet(a.id, "ayar", `Köprü ayarları güncellendi (${bridgeMode}${bridgeUrlVal ? " · doğrudan uç tanımlı" : ""}) — ${byOf(user)}`);
 
     const fresh = agentRowOr404(a.id);
+    const bv = sanitizeBridgeView(fresh);
     return {
       ok: true,
-      agent: sanitizeBridgeView(fresh),
-      connectorGuide: buildOtiConnectorGuide({ agentId: fresh.id, agentName: fresh.name, assistantName: fresh.assistant_name || "Oti", hubOrigin: hubOrigin(), siteUrl: fresh.site_url || "" }),
+      agent: bv,
+      connectorGuide: buildAppConnectorGuide({
+        agentId: fresh.id,
+        agentName: fresh.name,
+        assistantName: bv.assistantName,
+        hubOrigin: hubOrigin(),
+        siteUrl: bv.siteUrl,
+        bridgeUrl: bv.bridgeUrl,
+        runtime: bv.bridgeRuntime,
+        protocol: bv.bridgeProtocol,
+      }),
     };
   });
 
@@ -683,10 +995,26 @@ export function registerFleetBridge({
     const pingRes = await callDirectBridge(a, {
       type: "ping",
       agentId: a.id,
-      assistantName: a.assistant_name || "Oti",
+      assistantName: a.assistant_name || "Uygulama Ajanı",
       hub: hubOrigin(),
       at: new Date().toISOString(),
     });
+    if (pingRes.ok && pingRes.data && typeof pingRes.data === "object") {
+      const d = pingRes.data;
+      const proto = clip(d.protocol || "", 40);
+      const rt = clip(d.runtime || "", 40);
+      const asst = clip(d.assistant || d.assistantName || "", 48);
+      const caps = Array.isArray(d.caps) ? d.caps.slice(0, 20).map((c) => clip(c, 40)).filter(Boolean) : null;
+      if (proto || rt || asst || caps) {
+        q(`UPDATE fleet_agents
+           SET bridge_protocol=COALESCE(NULLIF(?,''), bridge_protocol),
+               bridge_runtime=COALESCE(NULLIF(?,''), bridge_runtime),
+               assistant_name=COALESCE(NULLIF(assistant_name,''), ?),
+               bridge_caps=COALESCE(?, bridge_caps)
+           WHERE id=?`)
+          .run(proto, rt, asst, caps ? JSON.stringify(caps) : null, a.id);
+      }
+    }
     const fresh = agentRowOr404(a.id);
     return { ...pingRes, agent: sanitizeBridgeView(fresh) };
   });
@@ -707,7 +1035,16 @@ export function registerFleetBridge({
       detail: det,
       messages,
       orders,
-      connectorGuide: buildOtiConnectorGuide({ agentId: a.id, agentName: a.name, assistantName: bv.assistantName, hubOrigin: hubOrigin(), siteUrl: bv.siteUrl }),
+      connectorGuide: buildAppConnectorGuide({
+        agentId: a.id,
+        agentName: a.name,
+        assistantName: bv.assistantName,
+        hubOrigin: hubOrigin(),
+        siteUrl: bv.siteUrl,
+        bridgeUrl: bv.bridgeUrl,
+        runtime: bv.bridgeRuntime,
+        protocol: bv.bridgeProtocol,
+      }),
       latestOutput: buildExecutiveOutput({ kind: "report", fleetAgentId: a.id }),
     };
   });
@@ -739,7 +1076,7 @@ export function registerFleetBridge({
         type: "chat",
         messageId: msgId,
         agentId: a.id,
-        assistantName: a.assistant_name || "Oti",
+        assistantName: a.assistant_name || "Uygulama Ajanı",
         message: text,
         channel,
         requestedOutput: outKind || "chat",
@@ -812,19 +1149,25 @@ export function registerFleetBridge({
     const oid = "FO" + rid(8);
     const stamp = iso(now());
 
-    // Oti sinyal yanıtındaki fleet_cmds listesini işlemez. Bu taramanın tek kaydı
-    // köprü emridir. Aynı işi hem /report hem /bridge/poll üzerinden göndermeyin.
-    const otiScan = op === "scan" && a.id !== "yerel" &&
-      (/^eczab2b$/i.test(a.name) || /^oti$/i.test(a.assistant_name));
-    if (otiScan) {
+    // Uygulama Ajanları (EczaB2B · Oti, Order OS Flow · Oti CRM ve V2 köprülü özel ajanlar)
+    // sinyal yanıtındaki fleet_cmds listesini işlemez; bu taramanın tek kaydı köprü emridir.
+    const asstTrim = String(a.assistant_name || "").trim();
+    const appAgentScan = op === "scan" && a.id !== "yerel" && (
+      /^eczab2b$/i.test(a.name) ||
+      /^oti(?:\s|$)/i.test(asstTrim) ||
+      a.bridge_protocol === "gitmapp-bridge/v2" ||
+      !!a.bridge_url
+    );
+    if (appAgentScan) {
       fleet.requireBridgeCommand(a.id);
       const mode = a.bridge_mode || "hybrid";
-      // Eski düğmenin parantezli etiketi Oti'nin tanı sözlüğünde bulunmuyor.
+      const asstLabel = asstTrim || "Uygulama Ajanı";
+      // Eski düğmenin parantezli etiketi ajan tanı sözlüğünde bulunmuyor.
       const scanTitle = title === "Güvenli sistem taraması (scan)" ? "Güvenli sistem taraması" : title;
       let status = "onaylandi_kuyrukta";
-      let result = "Salt okunur tarama Oti yanıtını bekliyor.";
+      let result = `Salt okunur tarama ${asstLabel} yanıtını bekliyor.`;
       if (mode === "direct" && !a.bridge_url) {
-        need(false, 400, "Doğrudan tarama için önce Oti köprü adresini kaydedin.");
+        need(false, 400, `Doğrudan tarama için önce ${asstLabel} köprü adresini kaydedin.`);
       }
       if (mode !== "poll" && a.bridge_url) {
         const direct = await callDirectBridge(a, {
@@ -837,13 +1180,13 @@ export function registerFleetBridge({
           result = clip(direct.data.reply || "Salt okunur tarama tamamlandı.", 600);
         } else if (mode !== "hybrid" || !retryable) {
           status = "hata";
-          result = direct.error || "Oti taramanın tamamlandığını doğrulamadı.";
+          result = direct.error || `${asstLabel} taramanın tamamlandığını doğrulamadı.`;
         }
       }
       q(`INSERT INTO fleet_agent_orders(id,agent_id,kind,title,command_text,risk,status,requires_approval,payload_json,result_text,by,created,updated)
          VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)`)
         .run(oid, a.id, "oti_scan", scanTitle, commandText, 1, status, 0, JSON.stringify({ op }), result, by, stamp, iso(now()));
-      logFleet(a.id, "karar", `Salt okunur Oti taraması ${oid} · ${status}`);
+      logFleet(a.id, "karar", `Salt okunur ${asstLabel} taraması (${a.name}) ${oid} · ${status}`);
       return { ok: true, order: q("SELECT * FROM fleet_agent_orders WHERE id=?").get(oid) };
     }
 
@@ -928,7 +1271,7 @@ export function registerFleetBridge({
     q("UPDATE fleet_agents SET bridge_last_ok=?, last_seen=COALESCE(last_seen,?) WHERE id=?").run(stamp, stamp, a.id);
     const prompts = q("SELECT id, kind, text, by, created FROM fleet_agent_messages WHERE agent_id=? AND role='user' AND status='ajan_bekliyor' ORDER BY rowid ASC LIMIT 10").all(a.id);
     const orders = q("SELECT id, kind, title, command_text, approved_by, created FROM fleet_agent_orders WHERE agent_id=? AND status='onaylandi_kuyrukta' ORDER BY rowid ASC LIMIT 10").all(a.id);
-    return { ok: true, agentId: a.id, assistantName: a.assistant_name || "Oti", prompts, orders };
+    return { ok: true, agentId: a.id, assistantName: a.assistant_name || "Uygulama Ajanı", prompts, orders };
   });
 
   route("POST", "/api/fleet/bridge/reply", ({ req, body }) => {
