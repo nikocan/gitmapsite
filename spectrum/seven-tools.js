@@ -171,9 +171,8 @@ function WorkLog({log,hasReply,retry,onToggle,live,isOpen,flowId,chooseModel,lab
   <div class="studio-narrative rs-head">
    <span class="rs-status" role="status" aria-atomic="true">${log.running&&html`<i aria-hidden="true"></i>`}${note||studioStatus(log)}</span>
    <span class="rs-meta">
-    ${branchLabel&&html`<span class="rs-branch" title="Çalışılan dal"><${Icon} n="branch" s=${12}/> ${branchLabel}</span>`}
-    ${(elapsed>0||log.running)&&html`<time class="rs-elapsed" title="Geçen süre">${clTime(elapsed)}</time>`}
-    ${log.kind!=="research"&&html`<button type="button" class="studio-details cc-sum" aria-expanded=${!!isOpen} aria-controls=${flowId} onClick=${onToggle}>${isOpen?"Adımları gizle":"İşlem adımları"} <${Icon} n=${isOpen?"chevUp":"chevDown"} s=${14}/></button>`}
+    ${(elapsed>0||log.running)&&html`<time class="rs-elapsed" title="Geçen süre">${elapsed>0?`${clTime(elapsed)} çalışıldı`:clTime(elapsed)}</time>`}
+    ${log.kind!=="research"&&html`<button type="button" class="studio-details cc-sum" aria-expanded=${!!isOpen} aria-controls=${flowId} onClick=${onToggle}>${isOpen?"Adımları gizle":"Adımlar"} <${Icon} n=${isOpen?"chevUp":"chevDown"} s=${14}/></button>`}
    </span>
   </div>
   ${log.kind!=="research"&&(log.running||details)&&html`<div class="rs-stages" aria-label="İlerleme aşamaları">

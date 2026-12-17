@@ -44,6 +44,9 @@
   font-size:11px;padding:3px 7px;border-radius:8px;background:var(--fill1);
   border:1px solid var(--line);color:var(--label2,var(--txt));flex:none;
 }
+@media(pointer:coarse),(max-width:720px){
+  .gm-dot-float-kbd{display:none!important}
+}
 .gm-dot-float-summary{margin:0;font-size:13.5px;line-height:1.45;color:var(--txt);overflow-wrap:anywhere}
 .gm-dot-float-ask{
   margin:0;font-size:12.5px;color:var(--label2,var(--txt));display:flex;align-items:center;gap:6px;

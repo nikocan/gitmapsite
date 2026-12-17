@@ -1965,6 +1965,7 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
     go
   }) {
     const [tab, setTab] = useState("output");
+    const [techSection, setTechSection] = useState("code");
     const [ghSubTab, setGhSubTab] = useState("branches");
     const autoCloseTimer = useRef(null);
     useEffect(() => () => clearTimeout(autoCloseTimer.current), []);
@@ -2045,12 +2046,21 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
     const canDock = viewportW >= 1240;
     // Çalışma sekmesi sohbetin yanında sabit durur (Claude tarzı); kullanıcı iğne ile üzerine açmaya geçebilir.
     const [workFloat, setWorkFloat] = useState(false);
-    const wantDock = tab === "work" ? !workFloat : dockMode === "docked";
+    const wantDock = dockMode === "docked";
     const isDocked = !!(open && wantDock && canDock && !fullscreen);
 
     useEffect(() => {
       if (!panelIntent || !panelIntent.nonce) return;
-      if (panelIntent.tab && ["work", "output", "web", "code", "github", "server", "connect"].includes(panelIntent.tab)) setTab(panelIntent.tab);
+      const t = panelIntent.tab;
+      if (t === "output" || t === "preview") setTab("output");
+      else if (t === "web") setTab("web");
+      else if (t === "tech" || ["work", "flow", "code", "github", "delivery", "server", "connect"].includes(t)) {
+        setTab("tech");
+        const nextSec = panelIntent.techSection || panelIntent.subTab || (t === "work" ? "flow" : t !== "tech" ? t : "");
+        if (nextSec && ["code", "github", "delivery", "server", "connect", "flow"].includes(nextSec)) {
+          setTechSection(nextSec);
+        }
+      }
       if (panelIntent.githubTab) setGhSubTab(panelIntent.githubTab);
       if (panelIntent.provider) setConnectProvider(panelIntent.provider);
       if (panelIntent.outMode) setOutMode(panelIntent.outMode);
@@ -2362,17 +2372,13 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
         <div class="ag-resize-handle" onPointerDown=${startResize} onDoubleClick=${() => setWide((v) => !v)} title="Sürükleyerek genişlet veya daralt" aria-hidden="true"></div>
 
         <header class="ag-rp-head" onPointerDown=${onHeadPointerDown}>
-          <label class="oti-panel-choice">
-            <select aria-label="Çalışma görünümü" value=${tab} onChange=${e=>setTab(e.target.value)}>
-              ${WorkPanel && html`<option value="work">${workBusy ? "Çalışıyor…" : "İşlem adımları"}</option>`}
-              <option value="output">Önizleme</option>
-              <option value="web">Web</option>
-              <option value="code">Kod</option>
-              ${GithubWorkspacePanel && html`<option value="github">GitHub (PR · Dal · Actions)</option>`}
-              ${ServerWorkspace && html`<option value="server">Sunucu ve yayın</option>`}
-              ${ConnectPane && html`<option value="connect">Bağlantılar</option>`}
-            </select>
-          </label>
+          <div class="ag-rp-tabs" role="tablist" aria-label="Çalışma paneli görünümleri">
+            ${[["output", "eye", "Önizleme"], ["tech", "layers", workBusy ? "Teknik Alan · Aktif" : "Teknik Alan"], ["web", "globe", "Web"]].map(([k, ic, lbl]) => html`
+              <button key=${k} type="button" role="tab" aria-selected=${tab === k} aria-label=${lbl} title=${lbl} onClick=${() => setTab(k)}>
+                <${Icon} n=${ic} s=${14}/><span class="ag-rp-tab-lbl">${lbl}</span>
+              </button>
+            `)}
+          </div>
           <div class="ag-rp-acts">
             <button type="button" class=${"ag-rp-ib" + (isDocked ? " on" : "")} aria-pressed=${isDocked} title=${isDocked ? "Yan yana sabit (Üzerinde Aç'a geç)" : "Paneli yan yana sabitle"} aria-label=${isDocked ? "Üzerinde aç moduna geç" : "Paneli yan yana sabitle"} onClick=${toggleDockMode}>
               <${Icon} n="pin" s=${15}/>
@@ -2380,14 +2386,13 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
             <button type="button" class="ag-rp-ib" title=${fullscreen ? "Tam ekrandan çık" : "Tam ekran önizleme"} aria-label=${fullscreen ? "Tam ekrandan çık" : "Tam ekran önizleme"} onClick=${() => setFullscreen((v) => !v)}>
               <${Icon} n="scan" s=${15}/>
             </button>
-            <button type="button" class="ag-rp-ib" title="Kapat (Esc)" aria-label="Önizleme panelini kapat" onClick=${() => { setFullscreen(false); onClose?.(); }}>
+            <button type="button" class="ag-rp-ib" title="Kapat (Esc)" aria-label="Sağ paneli kapat" onClick=${() => { setFullscreen(false); onClose?.(); }}>
               <${Icon} n="x" s=${16}/>
             </button>
           </div>
         </header>
 
         <div class="ag-rp-body">
-          ${tab === "work" && WorkPanel && html`<${WorkPanel.WorkPanelView} onOpenTab=${(t) => { if (["output", "web", "code", "github", "server", "connect"].includes(t)) setTab(t); else onOpenStudioTab?.(t); }}/>`}
           ${tab === "output" && html`
             <div class="ag-out-wrap">
               ${hasAnyPreview && html`
@@ -2496,116 +2501,169 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
             />
           </div>
 
-          ${tab === "code" && html`
-            <div class="ag-code-wrap">
-              <div class="ag-web-subbar">
-                <div class="ag-web-bookmarks" role="group" aria-label="Kod kaynağı">
-                  <button type="button" class="ag-web-chip" aria-pressed=${codeSource === "project"} onClick=${() => setCodeSource("project")}>
-                    <${Icon} n="layout" s=${12}/> Aktif Proje
+          ${tab === "tech" && html`
+            <div class="ag-tech-wrap" aria-label="Teknik Alan">
+              <div class="ag-tech-pills" role="tablist" aria-label="Teknik bölüm seçimi">
+                ${[
+                  ["code", "Kod"],
+                  GithubWorkspacePanel && ["github", "Dallar & PR"],
+                  ["delivery", "Dağıtım"],
+                  ServerWorkspace && ["server", "Sunucu"],
+                  ConnectPane && ["connect", "Bağlantılar"],
+                  WorkPanel && ["flow", workBusy ? "Akış · Aktif" : "Akış"]
+                ].filter(Boolean).map(([k, lbl]) => html`
+                  <button key=${k} type="button" role="tab" class="ag-tech-pill" aria-selected=${techSection === k} onClick=${() => setTechSection(k)}>
+                    ${lbl}
                   </button>
-                  <button type="button" class="ag-web-chip" aria-pressed=${codeSource === "github"} onClick=${() => setCodeSource("github")}>
-                    <${Icon} n="github" s=${12}/> GitHub Deposu
-                  </button>
-                </div>
-                <div class="ag-web-bookmarks">
-                  ${rawSourceHtml && html`
-                    <button type="button" class="ag-web-chip" onClick=${() => { onClose?.(); onOpenStudioTab?.("code"); }}>
-                      <${Icon} n="expand" s=${12}/> Stüdyo Kod Alanı
-                    </button>
-                  `}
-                </div>
+                `)}
               </div>
 
-              ${codeSource === "github" && html`
-                <form class="ag-code-repo-bar" onSubmit=${(e) => { e.preventDefault(); loadGithubTree(ghRepo, ghBranch); }}>
-                  <input type="text" aria-label="GitHub deposu" placeholder="sahip/depo" value=${ghRepo} onInput=${(e) => setGhRepo(e.target.value)}/>
-                  <input type="text" class="branch" aria-label="Dal adı" placeholder="main" value=${ghBranch} onInput=${(e) => setGhBranch(e.target.value)}/>
-                  <button type="submit" class="btn s" disabled=${ghTreeBusy || !ghRepo.trim()}>${ghTreeBusy ? "…" : "Yükle"}</button>
-                </form>
-              `}
-
-              <div class="ag-code-split">
-                <div class="ag-code-tree">
-                  ${codeSource === "github" && html`
-                    <input type="search" class="ag-code-filter" aria-label="Dosya ara" placeholder="Dosya ara…" value=${ghFileQuery} onInput=${(e) => setGhFileQuery(e.target.value)}/>
-                  `}
-                  ${codeSource === "project" ? (
-                    projectVirtualFiles.length ? projectVirtualFiles.map((f) => html`
-                      <button key=${f.path} type="button" class=${"ag-code-fbtn" + (visibleCodeFile?.path === f.path ? " on" : "")} onClick=${() => setActiveCodeFile({ path: f.path, content: f.content, source: "project", size: f.size })}>
-                        <${Icon} n="file" s=${13}/><span>${f.path}</span>
-                      </button>
-                    `) : html`<p class="ag-code-empty">Aktif projede henüz kod yok.</p>`
-                  ) : (
-                    ghTreeBusy ? html`<p class="ag-code-empty">Depo dosyaları okunuyor…</p>`
-                    : ghTreeErr ? html`<p class="ag-code-empty">${ghTreeErr}</p>`
-                    : !filteredGhFiles.length ? html`<p class="ag-code-empty">${ghRepo ? "Dosya bulunamadı." : "Üstten bir GitHub deposu seç."}</p>`
-                    : filteredGhFiles.map((f) => html`
-                      <button key=${f.path} type="button" class=${"ag-code-fbtn" + (visibleCodeFile?.path === f.path ? " on" : "")} onClick=${() => openGithubFile(f.path)}>
-                        <${Icon} n="file" s=${13}/><span title=${f.path}>${f.path}</span>
-                      </button>
-                    `)
-                  )}
-                </div>
-
-                <div class="ag-code-view">
-                  ${ghFileBusy ? html`<p class="ag-code-empty">Dosya açılıyor…</p>` : visibleCodeFile ? html`
-                    <div class="ag-code-vhead">
-                      <code title=${visibleCodeFile.path}>${visibleCodeFile.path}</code>
-                      <button type="button" class="ag-web-chip" onClick=${() => doCopy(visibleCodeFile.content || "", "Kod kopyalandı")}>
-                        <${Icon} n="copy" s=${11}/> Kopyala
-                      </button>
+              <div class="ag-tech-pane">
+                ${techSection === "code" && html`
+                  <div class="ag-code-wrap">
+                    <div class="ag-web-subbar">
+                      <div class="ag-web-bookmarks" role="group" aria-label="Kod kaynağı">
+                        <button type="button" class="ag-web-chip" aria-pressed=${codeSource === "project"} onClick=${() => setCodeSource("project")}>
+                          <${Icon} n="layout" s=${12}/> Aktif Proje
+                        </button>
+                        <button type="button" class="ag-web-chip" aria-pressed=${codeSource === "github"} onClick=${() => setCodeSource("github")}>
+                          <${Icon} n="github" s=${12}/> GitHub Deposu
+                        </button>
+                      </div>
+                      <div class="ag-web-bookmarks">
+                        ${rawSourceHtml && html`
+                          <button type="button" class="ag-web-chip" onClick=${() => { onClose?.(); onOpenStudioTab?.("code"); }}>
+                            <${Icon} n="expand" s=${12}/> Stüdyo Kod Alanı
+                          </button>
+                        `}
+                      </div>
                     </div>
-                    <pre class="ag-code-pre"><code>${String(visibleCodeFile.content || "").slice(0, 60000)}</code></pre>
-                  ` : html`
-                    <p class="ag-code-empty">İncelemek için soldan bir dosya seç.</p>
-                  `}
-                </div>
+
+                    ${codeSource === "github" && html`
+                      <form class="ag-code-repo-bar" onSubmit=${(e) => { e.preventDefault(); loadGithubTree(ghRepo, ghBranch); }}>
+                        <input type="text" aria-label="GitHub deposu" placeholder="sahip/depo" value=${ghRepo} onInput=${(e) => setGhRepo(e.target.value)}/>
+                        <input type="text" class="branch" aria-label="Dal adı" placeholder="main" value=${ghBranch} onInput=${(e) => setGhBranch(e.target.value)}/>
+                        <button type="submit" class="btn s" disabled=${ghTreeBusy || !ghRepo.trim()}>${ghTreeBusy ? "…" : "Yükle"}</button>
+                      </form>
+                    `}
+
+                    <div class="ag-code-split">
+                      <div class="ag-code-tree">
+                        ${codeSource === "github" && html`
+                          <input type="search" class="ag-code-filter" aria-label="Dosya ara" placeholder="Dosya ara…" value=${ghFileQuery} onInput=${(e) => setGhFileQuery(e.target.value)}/>
+                        `}
+                        ${codeSource === "project" ? (
+                          projectVirtualFiles.length ? projectVirtualFiles.map((f) => html`
+                            <button key=${f.path} type="button" class=${"ag-code-fbtn" + (visibleCodeFile?.path === f.path ? " on" : "")} onClick=${() => setActiveCodeFile({ path: f.path, content: f.content, source: "project", size: f.size })}>
+                              <${Icon} n="file" s=${13}/><span>${f.path}</span>
+                            </button>
+                          `) : html`<p class="ag-code-empty">Aktif projede henüz kod yok.</p>`
+                        ) : (
+                          ghTreeBusy ? html`<p class="ag-code-empty">Depo dosyaları okunuyor…</p>`
+                          : ghTreeErr ? html`<p class="ag-code-empty">${ghTreeErr}</p>`
+                          : !filteredGhFiles.length ? html`<p class="ag-code-empty">${ghRepo ? "Dosya bulunamadı." : "Üstten bir GitHub deposu seç."}</p>`
+                          : filteredGhFiles.map((f) => html`
+                            <button key=${f.path} type="button" class=${"ag-code-fbtn" + (visibleCodeFile?.path === f.path ? " on" : "")} onClick=${() => openGithubFile(f.path)}>
+                              <${Icon} n="file" s=${13}/><span title=${f.path}>${f.path}</span>
+                            </button>
+                          `)
+                        )}
+                      </div>
+
+                      <div class="ag-code-view">
+                        ${ghFileBusy ? html`<p class="ag-code-empty">Dosya açılıyor…</p>` : visibleCodeFile ? html`
+                          <div class="ag-code-vhead">
+                            <code title=${visibleCodeFile.path}>${visibleCodeFile.path}</code>
+                            <button type="button" class="ag-web-chip" onClick=${() => doCopy(visibleCodeFile.content || "", "Kod kopyalandı")}>
+                              <${Icon} n="copy" s=${11}/> Kopyala
+                            </button>
+                          </div>
+                          <pre class="ag-code-pre"><code>${String(visibleCodeFile.content || "").slice(0, 60000)}</code></pre>
+                        ` : html`
+                          <p class="ag-code-empty">İncelemek için soldan bir dosya seç.</p>
+                        `}
+                      </div>
+                    </div>
+                  </div>
+                `}
+
+                ${techSection === "github" && GithubWorkspacePanel && html`
+                  <${GithubWorkspacePanel}
+                    open=${open}
+                    context=${context}
+                    auth=${auth}
+                    openAuth=${openAuth}
+                    onConnectGithub=${onConnectGithub}
+                    onBranchChange=${onBranchChange}
+                    initialSubTab=${ghSubTab}
+                    autoPanel=${ghAutoPanel}
+                    onToggleAutoPanel=${onToggleGhAutoPanel}
+                    onSummaryChange=${onGhSummary}
+                    currentHtml=${rawSourceHtml}
+                    onOpenCodeTab=${(r, b) => {
+                      if (r) setGhRepo(r);
+                      if (b) setGhBranch(b);
+                      setCodeSource("github");
+                      setTechSection("code");
+                    }}
+                  />
+                `}
+
+                ${techSection === "delivery" && html`
+                  <div class="ag-rp-scroll">
+                    <div class="ag-reader-card">
+                      <h3>Dağıtım ve Yayın</h3>
+                      <p>Hazır olan uygulamanı web yayınına al, paketini indir veya sunucu/depo ayarlarını buradan yönet.</p>
+                      <div class="ag-reader-actions">
+                        <button type="button" class="btn s" onClick=${() => { onClose?.(); dispatchEvent(new CustomEvent("gm:open-publish-drawer")); }}>
+                          <${Icon} n="globe" s=${14}/> Canlıya Al / Yayınla
+                        </button>
+                        ${GithubWorkspacePanel && html`
+                          <button type="button" class="btn g s" onClick=${() => setTechSection("github")}>
+                            <${Icon} n="github" s=${14}/> Dallar & PR
+                          </button>
+                        `}
+                        ${ServerWorkspace && html`
+                          <button type="button" class="btn g s" onClick=${() => setTechSection("server")}>
+                            <${Icon} n="server" s=${14}/> Sunucu
+                          </button>
+                        `}
+                      </div>
+                    </div>
+                  </div>
+                `}
+
+                ${techSection === "server" && ServerWorkspace && html`
+                  <div style=${{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column", overflow: "hidden" }}>
+                    <${ServerWorkspace}
+                      auth=${auth}
+                      openAuth=${openAuth}
+                      projectTitle=${context?.title || "Aktif Çalışma"}
+                      projectHtml=${rawSourceHtml || ""}
+                      initialTab=${serverSubTab}
+                      onSendToStudio=${(text) => { onSendPrompt?.(text); onClose?.(); }}
+                    />
+                  </div>
+                `}
+
+                ${techSection === "connect" && ConnectPane && html`
+                  <${ConnectPane} key=${JSON.stringify([auth?.user?.id, connectProvider])}
+                    provider=${connectProvider}
+                    auth=${auth}
+                    openAuth=${openAuth}
+                    onProviderChange=${setConnectProvider}
+                    onOpenConnectors=${go ? () => { go("baglantilar"); onClose?.(); } : null}
+                  />
+                `}
+
+                ${techSection === "flow" && WorkPanel && html`
+                  <${WorkPanel.WorkPanelView} onOpenTab=${(t) => {
+                    if (t === "output" || t === "web") setTab(t);
+                    else if (["code", "github", "delivery", "server", "connect"].includes(t)) setTechSection(t);
+                    else onOpenStudioTab?.(t);
+                  }}/>
+                `}
               </div>
-            </div>
-          `}
-
-          ${tab === "connect" && ConnectPane && html`
-            <${ConnectPane} key=${JSON.stringify([auth?.user?.id, connectProvider])}
-              provider=${connectProvider}
-              auth=${auth}
-              openAuth=${openAuth}
-              onProviderChange=${setConnectProvider}
-              onOpenConnectors=${go ? () => { go("baglantilar"); onClose?.(); } : null}
-            />
-          `}
-
-          ${tab === "github" && GithubWorkspacePanel && html`
-            <${GithubWorkspacePanel}
-              open=${open}
-              context=${context}
-              auth=${auth}
-              openAuth=${openAuth}
-              onConnectGithub=${onConnectGithub}
-              onBranchChange=${onBranchChange}
-              initialSubTab=${ghSubTab}
-              autoPanel=${ghAutoPanel}
-              onToggleAutoPanel=${onToggleGhAutoPanel}
-              onSummaryChange=${onGhSummary}
-              currentHtml=${rawSourceHtml}
-              onOpenCodeTab=${(r, b) => {
-                if (r) setGhRepo(r);
-                if (b) setGhBranch(b);
-                setCodeSource("github");
-                setTab("code");
-              }}
-            />
-          `}
-
-          ${tab === "server" && ServerWorkspace && html`
-            <div style=${{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column", overflow: "hidden" }}>
-              <${ServerWorkspace}
-                auth=${auth}
-                openAuth=${openAuth}
-                projectTitle=${context?.title || "Aktif Çalışma"}
-                projectHtml=${rawSourceHtml || ""}
-                initialTab=${serverSubTab}
-                onSendToStudio=${(text) => { onSendPrompt?.(text); onClose?.(); }}
-              />
             </div>
           `}
         </div>

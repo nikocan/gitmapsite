@@ -23,7 +23,14 @@ import {
   ensureApkSigningMaterial,
   generateAgentIconPng,
 } from "./mobile-packager.mjs";
-import { inferModuleSpec } from "./dot-factory.mjs";
+import {
+  inferModuleSpec,
+  ASSISTANT_THEMES,
+  APP_MOTION_PRESETS,
+  ASSISTANT_READY_COMMANDS,
+  runAssistantAppSelfTest,
+  buildGitmappReleaseNote,
+} from "./dot-factory.mjs";
 import { findReadyTool, normalizeModuleRules, evaluateModuleRules } from "./agent-tools-catalog.mjs";
 import { extractWebTarget, persistAgentMedia } from "./agent-os-tools.mjs";
 import { publicUrl } from "./web-reference.mjs";
@@ -258,11 +265,13 @@ export function renderPersonalAgentMobileAppHtml({
         uid: "aglogo",
       });
 
+  const initialAssistantTheme = ASSISTANT_THEMES.some((t) => t.id === agent?.assistant_theme) ? agent.assistant_theme : "aurora";
   const bootstrap = safeJsonForHtml({
     agentId: String(agent?.id || ""),
     agentName: clipPlainText(agent?.name || "Kişisel Asistan", 56),
     roleTitle: clipPlainText(agent?.roleTitle || agent?.role_title || "", 90),
     surfaceTheme: initialTheme,
+    assistantTheme: initialAssistantTheme,
     colorPalette: initialPalette,
     wallpaper: initialWallpaper,
     platformStyle: initialPlatform,
@@ -295,6 +304,9 @@ export function renderPersonalAgentMobileAppHtml({
       previewBg: w.previewBg || w.previewGrad || "",
       lightPreviewBg: w.lightPreviewBg || w.previewGrad || "",
     })),
+    assistantThemes: ASSISTANT_THEMES,
+    motionPresets: APP_MOTION_PRESETS,
+    readyCommands: ASSISTANT_READY_COMMANDS,
     quickPrompts: (ui.quickActions || []).slice(0, 4).map((qa) => ({
       label: clipPlainText(qa.label, 28),
       command: clipPlainText(qa.command, 160),
@@ -304,7 +316,7 @@ export function renderPersonalAgentMobileAppHtml({
   });
 
   return `<!DOCTYPE html>
-<html lang="tr" data-theme="${initialTheme}" data-palette="${escHtml(initialPalette)}" data-wallpaper="${escHtml(initialWallpaper)}" data-platform-style="${escHtml(initialPlatform)}" data-template="${escHtml(ui.templateId)}">
+<html lang="tr" data-theme="${initialTheme}" data-assistant-theme="${escHtml(initialAssistantTheme)}" data-palette="${escHtml(initialPalette)}" data-wallpaper="${escHtml(initialWallpaper)}" data-platform-style="${escHtml(initialPlatform)}" data-template="${escHtml(ui.templateId)}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -621,6 +633,29 @@ ${icon192Url ? `<link rel="icon" type="image/png" href="${escHtml(icon192Url)}">
     --pri-grad:linear-gradient(135deg,#0284C7 0%,#059669 100%);
   }
 
+  /* 7 Built-in Assistant & Mini-App Themes */
+  html[data-assistant-theme="aurora"][data-assistant-themed="1"]{
+    color-scheme:dark;--bg:#0f172a;--bg-deep:#080e1c;--surf:rgba(23,33,54,0.88);--surf-solid:#172136;--surf2:#1e2b45;--surf3:#273759;--ink:#f8fafc;--mut:#cbd5e1;--mut2:#94a3b8;--line:rgba(99,102,241,0.22);--line-strong:rgba(99,102,241,0.42);--blue:#6366f1;--blue2:#0ea5e9;--accent3:#38bdf8;--blue-tint:rgba(99,102,241,0.18);--pri-grad:linear-gradient(135deg,#4f46e5 0%,#0284c7 100%);--pri-grad-ink:#ffffff;
+  }
+  html[data-assistant-theme="editorial"]{
+    color-scheme:light;--bg:#faf8f5;--bg-deep:#f3efe8;--surf:rgba(255,255,255,0.94);--surf-solid:#ffffff;--surf2:#f5f1ea;--surf3:#ebe4d8;--ink:#18181b;--mut:#52525b;--mut2:#71717a;--line:rgba(24,24,27,0.10);--line-strong:rgba(180,83,9,0.28);--blue:#b45309;--blue2:#0f766e;--accent3:#0f766e;--blue-tint:rgba(180,83,9,0.11);--pri-grad:linear-gradient(135deg,#b45309 0%,#0f766e 100%);--pri-grad-ink:#ffffff;
+  }
+  html[data-assistant-theme="emerald"]{
+    color-scheme:dark;--bg:#071a14;--bg-deep:#04110d;--surf:rgba(13,41,32,0.88);--surf-solid:#0d2920;--surf2:#133a2e;--surf3:#1a4b3c;--ink:#ecfdf5;--mut:#a7f3d0;--mut2:#6ee7b7;--line:rgba(16,185,129,0.22);--line-strong:rgba(16,185,129,0.42);--blue:#10b981;--blue2:#06b6d4;--accent3:#34d399;--blue-tint:rgba(16,185,129,0.16);--pri-grad:linear-gradient(135deg,#059669 0%,#0891b2 100%);--pri-grad-ink:#ffffff;
+  }
+  html[data-assistant-theme="coral"]{
+    color-scheme:light;--bg:#fff8f6;--bg-deep:#ffeae4;--surf:rgba(255,255,255,0.94);--surf-solid:#ffffff;--surf2:#fff1ed;--surf3:#ffe2d9;--ink:#1c1917;--mut:#57534e;--mut2:#78716c;--line:rgba(225,29,72,0.12);--line-strong:rgba(225,29,72,0.32);--blue:#e11d48;--blue2:#f97316;--accent3:#ea580c;--blue-tint:rgba(225,29,72,0.10);--pri-grad:linear-gradient(135deg,#e11d48 0%,#ea580c 100%);--pri-grad-ink:#ffffff;
+  }
+  html[data-assistant-theme="obsidian"]{
+    color-scheme:dark;--bg:#09090b;--bg-deep:#050507;--surf:rgba(20,20,24,0.90);--surf-solid:#141418;--surf2:#1d1d24;--surf3:#272730;--ink:#fafafa;--mut:#a1a1aa;--mut2:#71717a;--line:rgba(255,255,255,0.12);--line-strong:rgba(139,92,246,0.36);--blue:#8b5cf6;--blue2:#3b82f6;--accent3:#a78bfa;--blue-tint:rgba(139,92,246,0.18);--pri-grad:linear-gradient(135deg,#7c3aed 0%,#2563eb 100%);--pri-grad-ink:#ffffff;
+  }
+  html[data-assistant-theme="minimal"]{
+    color-scheme:light;--bg:#f8fafc;--bg-deep:#eef2f6;--surf:rgba(255,255,255,0.96);--surf-solid:#ffffff;--surf2:#f1f5f9;--surf3:#e2e8f0;--ink:#0f172a;--mut:#475569;--mut2:#64748b;--line:rgba(15,23,42,0.10);--line-strong:rgba(15,118,110,0.28);--blue:#0f766e;--blue2:#2563eb;--accent3:#0f766e;--blue-tint:rgba(15,118,110,0.10);--pri-grad:linear-gradient(135deg,#0f766e 0%,#2563eb 100%);--pri-grad-ink:#ffffff;
+  }
+  html[data-assistant-theme="sunset"]{
+    color-scheme:dark;--bg:#1c1118;--bg-deep:#120a0f;--surf:rgba(40,24,34,0.90);--surf-solid:#281822;--surf2:#36212f;--surf3:#472b3d;--ink:#fff7ed;--mut:#fed7aa;--mut2:#fdba74;--line:rgba(245,158,11,0.22);--line-strong:rgba(236,72,153,0.40);--blue:#f59e0b;--blue2:#ec4899;--accent3:#fb923c;--blue-tint:rgba(245,158,11,0.18);--pri-grad:linear-gradient(135deg,#d97706 0%,#db2777 100%);--pri-grad-ink:#ffffff;
+  }
+
   @media (pointer:coarse), (max-width:560px){
     :root{--target-size:44px}
   }
@@ -929,6 +964,16 @@ ${icon192Url ? `<link rel="icon" type="image/png" href="${escHtml(icon192Url)}">
     background:linear-gradient(180deg,transparent 0%,var(--bg) 34%);
     z-index:30;display:flex;flex-direction:column;gap:8px;
   }
+  .ready-strip{
+    display:flex;gap:6px;overflow-x:auto;padding:2px 2px 0;scrollbar-width:none;align-items:center;
+  }
+  .ready-strip::-webkit-scrollbar{display:none}
+  .ready-pill{
+    flex:none;display:inline-flex;align-items:center;gap:5px;min-height:36px;padding:6px 11px;
+    border-radius:999px;border:1px solid var(--line);background:var(--surf2);color:var(--ink);
+    font:600 12px/1 inherit;cursor:pointer;white-space:nowrap;
+  }
+  .ready-pill.is-skill{background:var(--blue-tint);color:var(--blue);border-color:transparent}
   .live-bar{
     display:none;align-items:center;justify-content:space-between;gap:10px;
     padding:10px 12px;border-radius:20px;
@@ -1139,6 +1184,7 @@ ${springboardCss}
         <button type="button" class="btn-pill" id="liveMuteBtn" style="padding:8px 14px">Sustur</button>
         <button type="button" class="btn-pill pri" id="liveStopBtn" style="padding:8px 14px">Bitir</button>
       </div>
+      <div class="ready-strip" id="readyCommandStrip" aria-label="Hazır komutlar ve otomatik beceriler"></div>
       <form class="pill-composer" id="composerForm">
         <button type="button" class="c-btn" id="plusBtn" aria-label="Hızlı işlemler">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
@@ -1230,11 +1276,22 @@ ${springboardCss}
   var savedPal = "";
   var savedWp = "";
   var savedPlat = "";
+  var savedAst = "";
   try {
     savedPal = localStorage.getItem("gm_mob_pal_" + B.agentId) || "";
     savedWp = localStorage.getItem("gm_mob_wp_" + B.agentId) || "";
     savedPlat = localStorage.getItem("gm_mob_plat_" + B.agentId) || "";
+    savedAst = localStorage.getItem("gm_mob_ast_theme_" + B.agentId) || "";
   } catch {}
+  var AST_THEMES = Array.isArray(B.assistantThemes) && B.assistantThemes.length ? B.assistantThemes : [
+    { id:"aurora", name:"Aurora", mode:"dark" },
+    { id:"editorial", name:"Editoryal", mode:"light" },
+    { id:"emerald", name:"Zümrüt", mode:"dark" },
+    { id:"coral", name:"Mercan", mode:"light" },
+    { id:"obsidian", name:"Gece Siyahı", mode:"dark" },
+    { id:"minimal", name:"Sade Beyaz", mode:"light" },
+    { id:"sunset", name:"Gün Batımı", mode:"dark" }
+  ];
 
   var agentOs = null;
   var state = {
@@ -1248,6 +1305,7 @@ ${springboardCss}
     liveSession: null,
     audioRequest: null,
     localTheme: B.surfaceTheme || "dark",
+    localAssistantTheme: (AST_THEMES.some(function(t){ return t.id === savedAst; }) ? savedAst : (B.assistantTheme || "aurora")),
     localPalette: (PALETTES.some(function(p){ return p.id === savedPal; }) ? savedPal : (B.colorPalette || "okyanus")),
     localWallpaper: (WALLPAPERS.some(function(w){ return w.id === savedWp; }) ? savedWp : (B.wallpaper || "gece-turuncu")),
     localPlatform: ((savedPlat === "android" || savedPlat === "apple") ? savedPlat : (B.platformStyle === "android" ? "android" : "apple"))
@@ -1339,9 +1397,82 @@ ${springboardCss}
     return next;
   }
 
+  function applyAssistantTheme(themeId, persistRemote){
+    var next = AST_THEMES.find(function(t){ return t.id === themeId; }) || AST_THEMES[0];
+    state.localAssistantTheme = next.id;
+    root.setAttribute("data-assistant-theme", next.id);
+    if (persistRemote || savedAst || next.id !== "aurora") {
+      root.setAttribute("data-assistant-themed", "1");
+      if (next.mode === "light" || next.mode === "dark") applyTheme(next.mode, false);
+    }
+    try { localStorage.setItem("gm_mob_ast_theme_" + B.agentId, next.id); } catch {}
+    if (persistRemote) {
+      apiReq("PATCH", "/api/dot-factory/mobile/" + encodeURIComponent(B.agentId) + "/layout", {
+        assistantTheme: next.id
+      }).catch(function(){});
+    }
+    return next;
+  }
+
+  var MOB_AUTO_SKILLS = [
+    { id:"as-randevu", label:"Randevu & Takvim", re:/\brandevu|takvim|rezervasyon|seans\b/i, cmd:"Randevu takip listesini kontrol et" },
+    { id:"as-finans", label:"Finans & Kasa", re:/\bkasa|gelir|gider|tahsilat|fatura|bütçe|butce\b/i, cmd:"Bugünkü gelir ve gider durumunu özetle" },
+    { id:"as-crm", label:"Müşteri & CRM", re:/\bcrm|müşteri|musteri|satış|teklif|fırsat\b/i, cmd:"Açık müşteri taleplerini listele" },
+    { id:"as-stok", label:"Stok & Sipariş", re:/\bstok|envanter|depo|ürün|urun|sipariş\b/i, cmd:"Kritik stok seviyesini kontrol et" },
+    { id:"as-tema", label:"Tema & Görünüm", re:/\btema|renk|efekt|hareket|animasyon\b/i, cmd:"Temayı Zümrüt yap" },
+    { id:"as-test", label:"Otomatik Test", re:/\btest|doğrula|kontrol|hata\b/i, cmd:"Uygulamayı baştan sona test et" }
+  ];
+  function readMobSkillUsage(){
+    try { return JSON.parse(localStorage.getItem("gm_mob_skills_" + B.agentId) || "{}") || {}; } catch { return {}; }
+  }
+  function noteMobSkillUsage(text){
+    var q = String(text || "");
+    if (!q) return;
+    var usage = readMobSkillUsage();
+    var changed = false;
+    MOB_AUTO_SKILLS.forEach(function(sk){
+      if (sk.re.test(q)) { usage[sk.id] = (Number(usage[sk.id]) || 0) + 1; changed = true; }
+    });
+    if (changed) try { localStorage.setItem("gm_mob_skills_" + B.agentId, JSON.stringify(usage)); } catch {}
+  }
+  function detectMobAutoSkills(text){
+    var q = String(text || "").trim();
+    var usage = readMobSkillUsage();
+    var hits = [];
+    MOB_AUTO_SKILLS.forEach(function(sk){ if (q && sk.re.test(q)) hits.push(sk); });
+    Object.keys(usage).sort(function(a, b){ return (Number(usage[b]) || 0) - (Number(usage[a]) || 0); }).forEach(function(id){
+      if (hits.length >= 3) return;
+      var found = MOB_AUTO_SKILLS.find(function(x){ return x.id === id; });
+      if (found && !hits.some(function(h){ return h.id === found.id; })) hits.push(found);
+    });
+    return hits.slice(0, 3);
+  }
+  function renderReadyStrip(){
+    var strip = document.getElementById("readyCommandStrip");
+    if (!strip) return;
+    strip.replaceChildren();
+    var inpEl = document.getElementById("promptInput");
+    var skills = detectMobAutoSkills(inpEl ? inpEl.value : "");
+    skills.forEach(function(sk){
+      var sb = el("button", "ready-pill is-skill", "✦ " + sk.label);
+      sb.type = "button";
+      sb.setAttribute("aria-label", sk.label + " otomatik becerisi");
+      sb.addEventListener("click", function(){ sendPrompt(sk.cmd, "text"); });
+      strip.appendChild(sb);
+    });
+    (Array.isArray(B.readyCommands) ? B.readyCommands : []).forEach(function(rc){
+      var rb = el("button", "ready-pill", rc.label);
+      rb.type = "button";
+      rb.setAttribute("aria-label", rc.label);
+      rb.addEventListener("click", function(){ sendPrompt(rc.command, "text"); });
+      strip.appendChild(rb);
+    });
+  }
+
   try { state.localTheme = localStorage.getItem("gm_mob_theme_"+B.agentId) || state.localTheme; } catch {}
   applyTheme(state.localTheme, false);
   applyPalette(state.localPalette, false);
+  if (savedAst || (B.assistantTheme && B.assistantTheme !== "aurora")) applyAssistantTheme(state.localAssistantTheme, false);
   applyWallpaper(state.localWallpaper, false);
   applyPlatformStyle(state.localPlatform, false);
 
@@ -1802,15 +1933,20 @@ ${springboardCss}
     state.pending = msg;
     var sourceApp = agentOs ? agentOs.activeAppKey() : "asistan";
     var targetModId = moduleId || (sourceApp && sourceApp.indexOf("mod:") === 0 ? sourceApp.slice(4) : "");
+    noteMobSkillUsage(msg);
+    renderReadyStrip();
     var fromBox = channel === "text" && msg === inp.value.trim();
     if (fromBox) inp.value = "";
     fitInput();
     if (!agentOs || sourceApp === "asistan") { switchView(0, true); renderThread(true); }
     else { showToast("Asistan hazırlıyor…"); }
     document.getElementById("liveStatusText").textContent = "Yanıt hazırlanıyor…";
-    return apiReq("POST", "/api/dot-factory/mobile/" + encodeURIComponent(B.agentId) + "/speak", { message: msg, channel: channel === "voice" ? "voice" : "text", audio: false, moduleId: targetModId }).then(function(res){
+    return apiReq("POST", "/api/dot-factory/mobile/" + encodeURIComponent(B.agentId) + "/speak", { message: msg, channel: channel === "voice" ? "voice" : "text", audio: false, moduleId: targetModId, planFirst: true }).then(function(res){
       state.pending = "";
       if (res.home) state.data = res.home;
+      if (res.intent === "switch_theme" && (res.themeId || res.home?.agent?.assistantTheme)) {
+        applyAssistantTheme(res.themeId || res.home?.agent?.assistantTheme, false);
+      }
       var hasSameCard = res.card && Array.isArray(state.data.cards) && state.data.cards.some(function(c){ return c.id === res.card.id || (String(c.subtitle || "").trim() && String(c.subtitle || "").trim() === String(res.card.subtitle || "").trim()); });
       if (res.card && !hasSameCard) state.data.cards = [res.card].concat(state.data.cards || []).slice(0, 8);
       renderAll(); fitInput();
@@ -1910,12 +2046,20 @@ ${springboardCss}
       }));
     });
     var topCard = Array.isArray(d.cards) && d.cards[0] ? d.cards[0] : null;
-    if (topCard && ((topCard.visual && topCard.visual.url) || (Array.isArray(topCard.items) && topCard.items.some(function(it){ return !!it.url; })) || (Array.isArray(topCard.tools) && topCard.tools.length))) {
+    var showTopCard = topCard && (
+      ["plan", "test_report", "release_note", "module", "preview_publish", "theme", "motion"].indexOf(topCard.type) >= 0 ||
+      (Array.isArray(topCard.actions) && topCard.actions.length) ||
+      (topCard.visual && topCard.visual.url) ||
+      (Array.isArray(topCard.items) && topCard.items.some(function(it){ return !!it.url; })) ||
+      (Array.isArray(topCard.tools) && topCard.tools.length)
+    );
+    if (showTopCard) {
       hc.appendChild(renderCard(topCard));
     }
 
     var mails = (d.mail?.items || []);
     renderThread();
+    renderReadyStrip();
 
     // Full Gmail Inbox view
     var ml = document.getElementById("mailList");
@@ -1972,7 +2116,7 @@ ${springboardCss}
     sendBtn.style.display = inp.value.trim() ? "grid" : "none";
     document.getElementById("liveVoiceBtn").hidden = !!inp.value.trim() || state.liveActive;
   }
-  inp.addEventListener("input", fitInput);
+  inp.addEventListener("input", function(){ fitInput(); renderReadyStrip(); });
   inp.addEventListener("keydown", function(e){
     if (e.key === "Enter" && !e.shiftKey && !e.isComposing && !matchMedia("(pointer:coarse)").matches) {
       e.preventDefault(); inp.form.requestSubmit();
@@ -2048,11 +2192,13 @@ ${springboardCss}
       switchView: switchView, refreshHome: refreshHome, renderAll: renderAll,
       wallpapers: WALLPAPERS,
       applyWallpaper: applyWallpaper,
+      applyAssistantTheme: applyAssistantTheme,
       applyPlatformStyle: applyPlatformStyle,
       applyTheme: applyTheme,
       getAppearanceState: function(){
         return {
           wallpaper: state.localWallpaper,
+          assistantTheme: state.localAssistantTheme,
           platformStyle: state.localPlatform,
           theme: state.localTheme,
           palette: state.localPalette
@@ -2177,6 +2323,11 @@ export function registerPersonalAgentMobileApp({
 
   const hasTableName = (name) => !!q("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(name);
   const ensureModuleColumns = () => {
+    try {
+      const acols = new Set(db.prepare("PRAGMA table_info(dot_agents)").all().map((c) => c.name));
+      if (!acols.has("pending_plan_json")) db.exec("ALTER TABLE dot_agents ADD COLUMN pending_plan_json TEXT NOT NULL DEFAULT 'null'");
+      if (!acols.has("assistant_theme")) db.exec("ALTER TABLE dot_agents ADD COLUMN assistant_theme TEXT NOT NULL DEFAULT 'aurora'");
+    } catch {}
     if (!hasTableName("dot_modules")) return;
     try {
       const mcols = new Set(db.prepare("PRAGMA table_info(dot_modules)").all().map((c) => c.name));
@@ -2185,6 +2336,13 @@ export function registerPersonalAgentMobileApp({
       if (!mcols.has("archived")) db.exec("ALTER TABLE dot_modules ADD COLUMN archived INTEGER NOT NULL DEFAULT 0");
       if (!mcols.has("view_mode")) db.exec("ALTER TABLE dot_modules ADD COLUMN view_mode TEXT NOT NULL DEFAULT 'cards'");
       if (!mcols.has("rules_json")) db.exec("ALTER TABLE dot_modules ADD COLUMN rules_json TEXT NOT NULL DEFAULT '[]'");
+      if (!mcols.has("theme_id")) db.exec("ALTER TABLE dot_modules ADD COLUMN theme_id TEXT NOT NULL DEFAULT 'aurora'");
+      if (!mcols.has("motion_preset")) db.exec("ALTER TABLE dot_modules ADD COLUMN motion_preset TEXT NOT NULL DEFAULT 'calm'");
+      if (!mcols.has("custom_style_json")) db.exec("ALTER TABLE dot_modules ADD COLUMN custom_style_json TEXT NOT NULL DEFAULT '{}'");
+      if (!mcols.has("release_notes_json")) db.exec("ALTER TABLE dot_modules ADD COLUMN release_notes_json TEXT NOT NULL DEFAULT '[]'");
+      if (!mcols.has("test_report_json")) db.exec("ALTER TABLE dot_modules ADD COLUMN test_report_json TEXT NOT NULL DEFAULT 'null'");
+      if (!mcols.has("published_url")) db.exec("ALTER TABLE dot_modules ADD COLUMN published_url TEXT NOT NULL DEFAULT ''");
+      if (!mcols.has("published_slug")) db.exec("ALTER TABLE dot_modules ADD COLUMN published_slug TEXT NOT NULL DEFAULT ''");
     } catch {}
   };
   const ensureModuleTables = () => {
@@ -2200,6 +2358,13 @@ export function registerPersonalAgentMobileApp({
         color TEXT NOT NULL DEFAULT '',
         view_mode TEXT NOT NULL DEFAULT 'cards',
         rules_json TEXT NOT NULL DEFAULT '[]',
+        theme_id TEXT NOT NULL DEFAULT 'aurora',
+        motion_preset TEXT NOT NULL DEFAULT 'calm',
+        custom_style_json TEXT NOT NULL DEFAULT '{}',
+        release_notes_json TEXT NOT NULL DEFAULT '[]',
+        test_report_json TEXT NOT NULL DEFAULT 'null',
+        published_url TEXT NOT NULL DEFAULT '',
+        published_slug TEXT NOT NULL DEFAULT '',
         description TEXT DEFAULT '',
         schema_json TEXT NOT NULL DEFAULT '[]',
         kpis_json TEXT NOT NULL DEFAULT '[]',
@@ -2401,6 +2566,13 @@ export function registerPersonalAgentMobileApp({
         alerts: ruleEval.alerts,
         ruleBreachCount: ruleEval.breachCount,
         ruleHits: ruleEval.byRecordId,
+        themeId: ASSISTANT_THEMES.some((t) => t.id === m.theme_id) ? m.theme_id : "aurora",
+        motionPreset: APP_MOTION_PRESETS.some((p) => p.id === m.motion_preset) ? m.motion_preset : "calm",
+        customStyle: jparse(m.custom_style_json, {}),
+        releaseNotes: Array.isArray(jparse(m.release_notes_json, [])) ? jparse(m.release_notes_json, []) : [],
+        testReport: jparse(m.test_report_json, null),
+        publishedUrl: String(m.published_url || ""),
+        publishedSlug: String(m.published_slug || ""),
         description: m.description || "",
         version: Number(m.version) || 1,
         fields: Array.isArray(fields) ? fields : [],
@@ -2515,6 +2687,7 @@ export function registerPersonalAgentMobileApp({
       : (a2.visual || null);
     return {
       id: id || "live-" + Date.now().toString(36),
+      type: a2.meta?.cardKind || a2.type || "briefing",
       badge: a2.badge || "Yanıt",
       tone: a2.requiresApproval ? "blue" : "green",
       title: a2.title || a.name,
@@ -2622,6 +2795,7 @@ export function registerPersonalAgentMobileApp({
         scope: a.scope || "hibrit",
         cloudActive: !!a.cloud_active,
         surfaceTheme: mobileUi.surfaceTheme,
+        assistantTheme: ASSISTANT_THEMES.some((t) => t.id === a.assistant_theme) ? a.assistant_theme : "aurora",
         wallpaper: mobileUi.wallpaper,
         platformStyle: mobileUi.platformStyle,
       },
@@ -2921,9 +3095,9 @@ export function registerPersonalAgentMobileApp({
     const provider = voiceProvider(body?.provider);
     const session = openAIRealtimeSession({ voice: "marin", instructions: [
       `Sen ${a.name}, ${a.role_title || "kişisel çalışma asistanısın"}. ${String(a.persona || "").slice(0, 2000)}`,
-      "Kısa ve doğal Türkçe konuş. Kullanıcının her yeni isteğini, özgün anlamını ve gerekli bağlamı koruyarak agent_command aracına bir kez ilet.",
-      "Bu araç aynı metin sohbetinin kayıtlarını, araçlarını ve izinlerini kullanır. Araç çalışmadan görev yaptığını, kayıt okuduğunu veya değişiklik tamamladığını söyleme.",
-      "Araç sonucunu kısa biçimde seslendir. Aynı isteği tekrar araçla yürütme. Onay gereken işlem için mevcut onay kartını göster; para, yayın veya ileti gönderimini sesli onay varsayarak yapma."
+      "Kısa, sade ve teknik jargondan arındırılmış Türkçe konuş. Kullanıcının her yeni isteğini, özgün anlamını ve bağlamını koruyarak agent_command aracına bir kez ilet.",
+      "Yeni uygulama istendiğinde önce başladığını açıkça söyle, kısa numaralı planı özetle ve onay iste; 'Onayla, başla' denince sessizce kur, kendi testinden geçir ve tarihli Gitmapp Sürüm Notu paylaş.",
+      "Araç çalışmadan görev yaptığını veya değişiklik tamamladığını söyleme. Onay gereken işlemler için mevcut onay kartını göster; yayın, ödeme veya ileti gönderimini sesli onay varsayarak asla yürütme."
     ].join("\n"), tools: [{ type: "function", name: "agent_command", description: "Kullanıcının isteğini aynı kişisel asistan sohbetinde mevcut izin ve onay kontrolleriyle yürütür.",
       parameters: { type: "object", properties: { message: { type: "string", description: "Kullanıcının isteği ve gerekli sohbet bağlamı." } }, required: ["message"], additionalProperties: false } }] });
     session.tool_choice = "required";
@@ -2955,9 +3129,10 @@ export function registerPersonalAgentMobileApp({
       ...(body?.moduleId ? { moduleId: clip(body.moduleId, 64) } : {}),
     };
     const res = await speakForAgent({ user: ownerUser, agentId: a.id, body: reqBody });
-    const tok = signAppToken(a);
-    const home = await buildHomePayload(a);
-    const card = formatMobileCard(res?.a2ui, a, tok, { fallbackSubtitle: res?.reply || "" });
+    const freshAgent = q("SELECT * FROM dot_agents WHERE id=?").get(a.id) || a;
+    const tok = signAppToken(freshAgent);
+    const home = await buildHomePayload(freshAgent);
+    const card = formatMobileCard(res?.a2ui, freshAgent, tok, { fallbackSubtitle: res?.reply || "" });
     const createdModuleId = res?.createdModuleId || (res?.intent === "create_module" ? (res?.surface?.moduleId || "") : "");
     const touchedModuleId = res?.touchedModuleId || createdModuleId || "";
     const mediaItem = res?.mediaItem?.assetId
@@ -2969,6 +3144,10 @@ export function registerPersonalAgentMobileApp({
       intent: res?.intent || "",
       ...(createdModuleId ? { createdModuleId } : {}),
       ...(touchedModuleId ? { touchedModuleId } : {}),
+      ...(res?.plan ? { plan: res.plan } : {}),
+      ...(res?.testReport ? { testReport: res.testReport } : {}),
+      ...(res?.releaseNote ? { releaseNote: res.releaseNote } : {}),
+      ...(res?.surface?.themeId ? { themeId: res.surface.themeId } : {}),
       ...(Array.isArray(res?.sources) && res.sources.length ? { sources: res.sources } : {}),
       ...(mediaItem ? { mediaItem } : {}),
       ...(Array.isArray(res?.toolTrace) && res.toolTrace.length ? { toolTrace: res.toolTrace } : {}),
@@ -3142,11 +3321,21 @@ export function registerPersonalAgentMobileApp({
     const icon = body?.icon !== undefined ? (String(body.icon || "").replace(/[^a-z0-9-]/gi, "").slice(0, 24) || m.icon) : m.icon;
     const color = body?.color !== undefined && /^#[0-9a-f]{3,6}$/i.test(String(body.color).trim()) ? String(body.color).trim() : m.color;
     const viewMode = body?.viewMode !== undefined && ["cards", "table", "board"].includes(body.viewMode) ? body.viewMode : (m.view_mode || "cards");
+    const themeId = body?.themeId !== undefined
+      ? (ASSISTANT_THEMES.some((t) => t.id === body.themeId) ? body.themeId : (m.theme_id || "aurora"))
+      : (m.theme_id || "aurora");
+    const motionPreset = body?.motionPreset !== undefined
+      ? (APP_MOTION_PRESETS.some((p) => p.id === body.motionPreset) ? body.motionPreset : (m.motion_preset || "calm"))
+      : (m.motion_preset || "calm");
+    const prevStyle = jparse(m.custom_style_json, {});
+    const customStyle = body?.customStyle && typeof body.customStyle === "object"
+      ? { ...(prevStyle && typeof prevStyle === "object" ? prevStyle : {}), ...body.customStyle }
+      : (prevStyle && typeof prevStyle === "object" ? prevStyle : {});
     const rulesJson = body?.rules !== undefined ? JSON.stringify(normalizeModuleRules(body.rules)) : (m.rules_json || "[]");
     const archived = body?.archived !== undefined ? (body.archived ? 1 : 0) : (Number(m.archived) || 0);
 
-    q("UPDATE dot_modules SET title=?, slug=?, icon=?, color=?, view_mode=?, rules_json=?, archived=?, updated=datetime('now') WHERE id=? AND agent_id=? AND owner_id=?")
-      .run(title, slugifyMod(title), icon, color, viewMode, rulesJson, archived, m.id, a.id, ownerUser.id);
+    q("UPDATE dot_modules SET title=?, slug=?, icon=?, color=?, view_mode=?, theme_id=?, motion_preset=?, custom_style_json=?, rules_json=?, archived=?, updated=datetime('now') WHERE id=? AND agent_id=? AND owner_id=?")
+      .run(title, slugifyMod(title), icon, color, viewMode, themeId, motionPreset, JSON.stringify(customStyle), rulesJson, archived, m.id, a.id, ownerUser.id);
 
     if (archived && hasTableName("dot_factory_audit")) {
       try {
@@ -3157,6 +3346,69 @@ export function registerPersonalAgentMobileApp({
 
     const home = await buildHomePayload(a);
     return { ok: true, home };
+  });
+
+  route("POST", "/api/dot-factory/mobile/:id/modules/:mid/test", async ({ req, user, params, url }) => {
+    const { agent: a, ownerUser } = resolveAuthorizedAgent(params.id, { req, user, url });
+    need(hasTableName("dot_modules"), 404, "Uygulama bulunamadı.");
+    ensureModuleColumns();
+    const mid = String(params.mid || "");
+    const m = q("SELECT * FROM dot_modules WHERE id=? AND agent_id=? AND owner_id=? AND COALESCE(archived,0)=0").get(mid, a.id, ownerUser.id);
+    need(m, 404, "Uygulama bulunamadı.");
+
+    const modList = loadAgentModules(a);
+    const modObj = modList.find((x) => x.id === m.id) || {
+      id: m.id,
+      title: m.title,
+      description: m.description,
+      viewMode: m.view_mode || "cards",
+      themeId: m.theme_id || "aurora",
+      motionPreset: m.motion_preset || "calm",
+      version: Number(m.version) || 1,
+      fields: jparse(m.schema_json, []),
+      kpis: jparse(m.kpis_json, []),
+    };
+    const testReport = runAssistantAppSelfTest(modObj);
+    const prevNotes = Array.isArray(jparse(m.release_notes_json, [])) ? jparse(m.release_notes_json, []) : [];
+    const releaseNote = prevNotes.length ? prevNotes[0] : buildGitmappReleaseNote(modObj, testReport);
+    const nextNotes = prevNotes.length ? prevNotes : [releaseNote];
+    q("UPDATE dot_modules SET test_report_json=?, release_notes_json=?, updated=datetime('now') WHERE id=? AND agent_id=? AND owner_id=?")
+      .run(JSON.stringify(testReport), JSON.stringify(nextNotes), m.id, a.id, ownerUser.id);
+
+    if (hasTableName("dot_factory_audit")) {
+      try {
+        q("INSERT INTO dot_factory_audit(owner_id, agent_id, kind, summary) VALUES(?,?,?,?)")
+          .run(ownerUser.id, a.id, "app_self_tested", clip(`Uygulama test edildi (${m.title}): ${testReport.score}`, 240));
+      } catch {}
+    }
+
+    const home = await buildHomePayload(a);
+    return { ok: true, testReport, releaseNote, home };
+  });
+
+  route("POST", "/api/dot-factory/mobile/:id/modules/:mid/publish", async ({ req, user, params, url }) => {
+    const { agent: a, ownerUser } = resolveAuthorizedAgent(params.id, { req, user, url });
+    need(hasTableName("dot_modules"), 404, "Uygulama bulunamadı.");
+    ensureModuleColumns();
+    const mid = String(params.mid || "");
+    const m = q("SELECT * FROM dot_modules WHERE id=? AND agent_id=? AND owner_id=? AND COALESCE(archived,0)=0").get(mid, a.id, ownerUser.id);
+    need(m, 404, "Uygulama bulunamadı.");
+    need(hasTableName("dot_factory_approvals"), 409, "Yayın onay servisi şu an kullanılamıyor.");
+
+    const approvalId = "AP" + rid(8).toUpperCase();
+    const payloadObj = { moduleId: m.id, previewTitle: m.title, previewSlug: m.slug || slugifyMod(m.title) };
+    q("INSERT INTO dot_factory_approvals(id, owner_id, agent_id, kind, summary, payload_json, status) VALUES(?,?,?,?,?,?,?)")
+      .run(approvalId, ownerUser.id, a.id, "publish_preview", clip(`Uygulama Yayını: ${m.title}`, 180), JSON.stringify(payloadObj), "pending");
+
+    if (hasTableName("dot_factory_audit")) {
+      try {
+        q("INSERT INTO dot_factory_audit(owner_id, agent_id, kind, summary) VALUES(?,?,?,?)")
+          .run(ownerUser.id, a.id, "publish_approval_requested", clip(`Yayın için onay istendi: ${m.title}`, 240));
+      } catch {}
+    }
+
+    const home = await buildHomePayload(a);
+    return { ok: true, requiresApproval: true, approvalId, home };
   });
 
   route("POST", "/api/dot-factory/mobile/:id/modules/:mid/records", async ({ req, user, params, url, body }) => {
@@ -3271,7 +3523,8 @@ export function registerPersonalAgentMobileApp({
       .run(a.id, ownerUser.id, JSON.stringify(nextLayout));
 
     let agentForHome = a;
-    if (body?.wallpaper !== undefined || body?.platformStyle !== undefined || body?.surfaceTheme !== undefined) {
+    if (body?.wallpaper !== undefined || body?.platformStyle !== undefined || body?.surfaceTheme !== undefined || body?.assistantTheme !== undefined) {
+      ensureModuleColumns();
       const prevUi = jparse(a.mobile_ui_json, {});
       const mergedUi = normalizeMobileUi({
         ...prevUi,
@@ -3279,12 +3532,15 @@ export function registerPersonalAgentMobileApp({
         ...(body?.platformStyle !== undefined ? { platformStyle: body.platformStyle === "android" ? "android" : "apple" } : {}),
         ...(body?.surfaceTheme !== undefined ? { surfaceTheme: body.surfaceTheme === "light" ? "light" : "dark" } : {}),
       }, { category: a.category, atmosphere: a.atmosphere, name: a.name, goal: a.persona });
+      const nextAstTheme = body?.assistantTheme !== undefined
+        ? (ASSISTANT_THEMES.some((t) => t.id === body.assistantTheme) ? body.assistantTheme : (a.assistant_theme || "aurora"))
+        : (a.assistant_theme || "aurora");
       try {
-        q("UPDATE dot_agents SET mobile_ui_json=?, updated=datetime('now') WHERE id=? AND owner_id=?")
-          .run(JSON.stringify(mergedUi), a.id, ownerUser.id);
-        agentForHome = q("SELECT * FROM dot_agents WHERE id=?").get(a.id) || { ...a, mobile_ui_json: JSON.stringify(mergedUi) };
+        q("UPDATE dot_agents SET mobile_ui_json=?, assistant_theme=?, updated=datetime('now') WHERE id=? AND owner_id=?")
+          .run(JSON.stringify(mergedUi), nextAstTheme, a.id, ownerUser.id);
+        agentForHome = q("SELECT * FROM dot_agents WHERE id=?").get(a.id) || { ...a, mobile_ui_json: JSON.stringify(mergedUi), assistant_theme: nextAstTheme };
       } catch {
-        agentForHome = { ...a, mobile_ui_json: JSON.stringify(mergedUi) };
+        agentForHome = { ...a, mobile_ui_json: JSON.stringify(mergedUi), assistant_theme: nextAstTheme };
       }
     }
 

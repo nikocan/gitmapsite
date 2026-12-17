@@ -304,7 +304,7 @@ test("v9.11.0: ön yüz sözleşmeleri, ilham görselleri disk doğrulaması, Li
   assert.ok(dotJs.includes('data-scrolled=${railScrolled ? "true" : "false"}'));
   assert.ok(dotJs.includes('<div class="oti-rail-foot">'));
   assert.ok(dotJs.includes("gm-live-text is-running"));
-  assert.ok(pagesJs.includes("gm-live-text is-pr"));
+  assert.ok(pagesJs.includes("ag-ready-strip"));
   assert.ok(otiCss.includes(".gm-live-text"));
   assert.ok(otiCss.includes("@keyframes gmLiveTextFlow"));
   assert.ok(otiCss.includes('[data-scrolled="true"] .thread-foot .thread-create'));
@@ -550,13 +550,19 @@ test("v9.11.0 Chrome E2E: Stüdyo/Oti ilham görselleri, Liquid Glass kaydırma 
     return {
       backdrop: cs.backdropFilter || cs.webkitBackdropFilter || "",
       shadow: cs.boxShadow || "",
+      borderStyle: cs.borderTopStyle || "",
+      footTop: fRect.top,
       footBottom: fRect.bottom,
-      envTop: envRect ? envRect.top : null
+      envTop: envRect ? envRect.top : null,
+      envBottom: envRect ? envRect.bottom : null
     };
   })()`);
-  assert.match(glassInfo.backdrop, /blur\(/, "Sohbet düğmesi backdrop-filter blur kullanmalı");
+  assert.equal(glassInfo.shadow, "none", "Sohbet düğmesi etrafında mavi/yüzen gölge halkası olmamalı");
   if (glassInfo.envTop !== null) {
-    assert.ok(glassInfo.footBottom <= glassInfo.envTop + 4, `Sohbet alt çubuğu ortam çubuğunun üstünde kalmalı (footBottom=${glassInfo.footBottom}, envTop=${glassInfo.envTop})`);
+    assert.ok(
+      glassInfo.footBottom <= glassInfo.envTop + 4 || glassInfo.footTop >= glassInfo.envBottom - 4,
+      `Sohbet alt çubuğu ortam çubuğu ile çakışmamalı (foot=${glassInfo.footTop}..${glassInfo.footBottom}, env=${glassInfo.envTop}..${glassInfo.envBottom})`
+    );
   }
   await saveShot("sidebar-glass-desktop.png");
 

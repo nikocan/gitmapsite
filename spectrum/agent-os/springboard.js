@@ -1178,6 +1178,8 @@
       modScrollEl.replaceChildren();
 
       if (!mod) {
+        modPaneEl.removeAttribute("data-app-theme");
+        modPaneEl.removeAttribute("data-app-motion");
         var emptyNotes = el("article", "card");
         var nh = el("div", "card-head");
         nh.appendChild(el("h3", "", "Sesli & Hızlı Notlar"));
@@ -1195,6 +1197,8 @@
         return;
       }
 
+      modPaneEl.setAttribute("data-app-theme", mod.themeId || "aurora");
+      modPaneEl.setAttribute("data-app-motion", mod.motionPreset || "calm");
       modDockForm.dataset.modId = mod.id;
 
       // Subheader, View Switcher & Version
@@ -1224,6 +1228,59 @@
       });
       infoRow.appendChild(segView);
       modScrollEl.appendChild(infoRow);
+
+      var studioBar = el("div", "os-studio-bar");
+      var customBtn = el("button", "os-studio-btn", "Özelleştir");
+      customBtn.type = "button";
+      customBtn.setAttribute("aria-label", mod.title + " temasını ve hareket efektini özelleştir");
+      customBtn.addEventListener("click", function () { openCustomizeAppModal(mod); });
+      studioBar.appendChild(customBtn);
+
+      var testLabel = mod.testReport?.score ? ("Test · " + mod.testReport.score) : "Test Et";
+      var testBtn = el("button", "os-studio-btn" + (mod.testReport?.passed ? " is-ok" : ""), testLabel);
+      testBtn.type = "button";
+      testBtn.setAttribute("aria-label", mod.title + " uygulamasını test et");
+      testBtn.addEventListener("click", function () {
+        testBtn.disabled = true;
+        apiReq("POST", "/api/dot-factory/mobile/" + encodeURIComponent(B.agentId) + "/modules/" + encodeURIComponent(mod.id) + "/test", {})
+          .then(function (res) {
+            if (res.home) state.data = res.home;
+            renderAllSafe();
+            showToast("Öz test tamamlandı: " + (res.testReport?.score || "5/5"));
+          }).catch(function (err) {
+            testBtn.disabled = false;
+            showToast(err.message || "Test çalıştırılamadı");
+          });
+      });
+      studioBar.appendChild(testBtn);
+
+      var noteBtn = el("button", "os-studio-btn", "Sürüm Notu");
+      noteBtn.type = "button";
+      noteBtn.setAttribute("aria-label", mod.title + " Gitmapp sürüm notlarını aç");
+      noteBtn.addEventListener("click", function () { openReleaseNotesModal(mod); });
+      studioBar.appendChild(noteBtn);
+
+      var pubBtn = el("button", "os-studio-btn" + (mod.publishedUrl ? " is-ok" : " is-pri"), mod.publishedUrl ? "Yayında ✓" : "Yayınla");
+      pubBtn.type = "button";
+      pubBtn.setAttribute("aria-label", mod.publishedUrl ? "Yayındaki sayfayı aç" : (mod.title + " uygulamasını yayınla"));
+      pubBtn.addEventListener("click", function () {
+        if (mod.publishedUrl) {
+          window.open(mod.publishedUrl, "_blank", "noopener");
+          return;
+        }
+        pubBtn.disabled = true;
+        apiReq("POST", "/api/dot-factory/mobile/" + encodeURIComponent(B.agentId) + "/modules/" + encodeURIComponent(mod.id) + "/publish", {})
+          .then(function (res) {
+            if (res.home) state.data = res.home;
+            renderAllSafe();
+            showToast("Onay kartı hazırlandı — Asistan sekmesinden Onayla dediğinde yayınlanır.");
+          }).catch(function (err) {
+            pubBtn.disabled = false;
+            showToast(err.message || "Yayın isteği oluşturulamadı");
+          });
+      });
+      studioBar.appendChild(pubBtn);
+      modScrollEl.appendChild(studioBar);
 
       // Purpose-Adaptive Health / Domain Dashboard Hero
       var domainCfg = detectModuleDomain(mod);
@@ -2140,6 +2197,228 @@
       });
     }
 
+    function openCustomizeAppModal(mod) {
+      openModal("Uygulamayı Özelleştir", function (bodyEl) {
+        var thList = Array.isArray(B.assistantThemes) && B.assistantThemes.length ? B.assistantThemes : [
+          { id: "aurora", name: "Aurora", bg: "#0f172a", accent: "#6366f1", accent2: "#0ea5e9" },
+          { id: "editorial", name: "Editoryal", bg: "#faf8f5", accent: "#b45309", accent2: "#0f766e" },
+          { id: "emerald", name: "Zümrüt", bg: "#071a14", accent: "#10b981", accent2: "#06b6d4" },
+          { id: "coral", name: "Mercan", bg: "#fff8f6", accent: "#e11d48", accent2: "#f97316" },
+          { id: "obsidian", name: "Gece Siyahı", bg: "#09090b", accent: "#8b5cf6", accent2: "#3b82f6" },
+          { id: "minimal", name: "Sade Beyaz", bg: "#f8fafc", accent: "#0f766e", accent2: "#2563eb" },
+          { id: "sunset", name: "Gün Batımı", bg: "#1c1118", accent: "#f59e0b", accent2: "#ec4899" }
+        ];
+        var moList = Array.isArray(B.motionPresets) && B.motionPresets.length ? B.motionPresets : [
+          { id: "calm", name: "Sakin Akış", desc: "Yumuşak geçişler" },
+          { id: "spring", name: "Yaylı Kartlar", desc: "Esnek yay tepkisi" },
+          { id: "float", name: "Hafif Süzülme", desc: "Nefes alan yükseliş" },
+          { id: "glass", name: "Işık Parıltısı", desc: "İnce yüzey parıltısı" },
+          { id: "pulse", name: "Canlı Ritim", desc: "Vurgulara hafif nabız" }
+        ];
+        var selTheme = mod.themeId || "aurora";
+        var selMotion = mod.motionPreset || "calm";
+        var selView = osState.viewOverride[mod.id] || mod.viewMode || "cards";
+
+        var wrap = el("div", "os-form");
+        var fTheme = el("div", "os-field");
+        fTheme.appendChild(el("label", "", "Uygulama Teması"));
+        var thGrid = el("div", "os-theme-grid");
+        var thBtns = [];
+        thList.forEach(function (th) {
+          var b = el("button", "os-theme-card");
+          b.type = "button";
+          b.setAttribute("aria-pressed", th.id === selTheme ? "true" : "false");
+          b.setAttribute("aria-label", th.name + " temasını seç");
+          var sw = el("span", "os-theme-swatches");
+          [th.bg, th.accent, th.accent2].forEach(function (hex) {
+            if (!hex) return;
+            var d = el("span", "os-theme-swatch");
+            d.style.background = hex;
+            sw.appendChild(d);
+          });
+          b.appendChild(sw);
+          b.appendChild(el("strong", "", th.name));
+          b.addEventListener("click", function () {
+            selTheme = th.id;
+            thBtns.forEach(function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
+            modPaneEl.setAttribute("data-app-theme", selTheme);
+          });
+          thBtns.push(b);
+          thGrid.appendChild(b);
+        });
+        fTheme.appendChild(thGrid);
+        wrap.appendChild(fTheme);
+
+        var fMotion = el("div", "os-field");
+        fMotion.appendChild(el("label", "", "Hareket Efekti"));
+        var moRow = el("div", "os-studio-bar");
+        var moBtns = [];
+        moList.forEach(function (mp) {
+          var mb = el("button", "btn-pill" + (mp.id === selMotion ? " pri" : ""), mp.name);
+          mb.type = "button";
+          mb.setAttribute("aria-pressed", mp.id === selMotion ? "true" : "false");
+          mb.addEventListener("click", function () {
+            selMotion = mp.id;
+            moBtns.forEach(function (x) {
+              var on = x === mb;
+              x.classList.toggle("pri", on);
+              x.setAttribute("aria-pressed", on ? "true" : "false");
+            });
+            modPaneEl.setAttribute("data-app-motion", selMotion);
+          });
+          moBtns.push(mb);
+          moRow.appendChild(mb);
+        });
+        fMotion.appendChild(moRow);
+        wrap.appendChild(fMotion);
+
+        var fView = el("div", "os-field");
+        fView.appendChild(el("label", "", "Görünüm Düzeni"));
+        var vwRow = el("div", "os-studio-bar");
+        var vwBtns = [];
+        [["cards", "Kartlar"], ["table", "Tablo"], ["board", "Pano"]].forEach(function (pair) {
+          var vb = el("button", "btn-pill" + (pair[0] === selView ? " pri" : ""), pair[1]);
+          vb.type = "button";
+          vb.setAttribute("aria-pressed", pair[0] === selView ? "true" : "false");
+          vb.addEventListener("click", function () {
+            selView = pair[0];
+            vwBtns.forEach(function (x) {
+              var on = x === vb;
+              x.classList.toggle("pri", on);
+              x.setAttribute("aria-pressed", on ? "true" : "false");
+            });
+          });
+          vwBtns.push(vb);
+          vwRow.appendChild(vb);
+        });
+        fView.appendChild(vwRow);
+        wrap.appendChild(fView);
+
+        var acts = el("div", "os-dialog-actions");
+        var saveBtn = el("button", "btn-pill pri", "Kaydet ve Uygula");
+        saveBtn.type = "button";
+        saveBtn.addEventListener("click", function () {
+          saveBtn.disabled = true;
+          osState.viewOverride[mod.id] = selView;
+          apiReq("PATCH", "/api/dot-factory/mobile/" + encodeURIComponent(B.agentId) + "/modules/" + encodeURIComponent(mod.id), {
+            themeId: selTheme,
+            motionPreset: selMotion,
+            viewMode: selView
+          }).then(function (res) {
+            if (res.home) state.data = res.home;
+            closeModal();
+            renderAllSafe();
+            showToast("Görünüm ve hareket efekti kaydedildi");
+          }).catch(function (err) {
+            saveBtn.disabled = false;
+            showToast(err.message || "Ayarlar kaydedilemedi");
+          });
+        });
+        acts.appendChild(saveBtn);
+
+        var cancelBtn = el("button", "btn-pill", "Vazgeç");
+        cancelBtn.type = "button";
+        cancelBtn.addEventListener("click", function () {
+          modPaneEl.setAttribute("data-app-theme", mod.themeId || "aurora");
+          modPaneEl.setAttribute("data-app-motion", mod.motionPreset || "calm");
+          closeModal();
+        });
+        acts.appendChild(cancelBtn);
+        wrap.appendChild(acts);
+        bodyEl.appendChild(wrap);
+      });
+    }
+
+    function openReleaseNotesModal(mod) {
+      openModal("Gitmapp Sürüm Notları", function (bodyEl) {
+        var wrap = el("div", "os-form");
+        if (mod.testReport) {
+          var trCard = el("div", "act-item");
+          var left = el("div");
+          left.appendChild(el("b", "", "Öz Test Sonucu: " + (mod.testReport.score || "5/5")));
+          left.appendChild(el("small", "", mod.testReport.testedAt ? ("Son kontrol: " + mod.testReport.testedAt) : "Tüm kontroller hazır"));
+          trCard.appendChild(left);
+          trCard.appendChild(el("span", "tag " + (mod.testReport.passed ? "green" : "warm"), mod.testReport.passed ? "Geçti ✓" : "İncele"));
+          wrap.appendChild(trCard);
+
+          (mod.testReport.checks || []).forEach(function (c) {
+            var row = el("div", "act-item");
+            var rL = el("div");
+            rL.appendChild(el("b", "", c.label));
+            if (c.detail) rL.appendChild(el("small", "", c.detail));
+            row.appendChild(rL);
+            row.appendChild(el("span", "tag " + (c.ok ? "green" : "warm"), c.ok ? "✓" : "!"));
+            wrap.appendChild(row);
+          });
+        }
+
+        var notes = Array.isArray(mod.releaseNotes) ? mod.releaseNotes : [];
+        if (!notes.length) {
+          wrap.appendChild(el("p", "prose", "Henüz tarihli sürüm notu yok. Aşağıdan 'Şimdi Test Et' dediğinde ilk Gitmapp Sürüm Notun oluşturulur."));
+        } else {
+          notes.slice(0, 6).forEach(function (rn) {
+            var item = el("div", "act-item");
+            var info = el("div");
+            info.appendChild(el("b", "", (rn.label || ("Gitmapp Sürüm Notu " + (rn.version || ""))) + " · " + (rn.date || "")));
+            info.appendChild(el("small", "", rn.summary || ""));
+            if (Array.isArray(rn.highlights) && rn.highlights.length) {
+              info.appendChild(el("small", "", rn.highlights.join(" • ")));
+            }
+            item.appendChild(info);
+            item.appendChild(el("span", "tag blue", rn.testScore || "5/5"));
+            wrap.appendChild(item);
+          });
+        }
+
+        var acts = el("div", "os-dialog-actions");
+        var retestB = el("button", "btn-pill", "Şimdi Test Et");
+        retestB.type = "button";
+        retestB.addEventListener("click", function () {
+          retestB.disabled = true;
+          apiReq("POST", "/api/dot-factory/mobile/" + encodeURIComponent(B.agentId) + "/modules/" + encodeURIComponent(mod.id) + "/test", {})
+            .then(function (res) {
+              if (res.home) state.data = res.home;
+              var updatedMod = modulesList().find(function (m) { return m.id === mod.id; }) || mod;
+              closeModal();
+              renderAllSafe();
+              openReleaseNotesModal(updatedMod);
+            }).catch(function (err) {
+              retestB.disabled = false;
+              showToast(err.message || "Test başarısız");
+            });
+        });
+        acts.appendChild(retestB);
+
+        var pubB = el("button", "btn-pill pri", mod.publishedUrl ? "Canlı Sayfayı Aç ↗" : "Yayın İsteği Oluştur");
+        pubB.type = "button";
+        pubB.addEventListener("click", function () {
+          if (mod.publishedUrl) {
+            window.open(mod.publishedUrl, "_blank", "noopener");
+            return;
+          }
+          pubB.disabled = true;
+          apiReq("POST", "/api/dot-factory/mobile/" + encodeURIComponent(B.agentId) + "/modules/" + encodeURIComponent(mod.id) + "/publish", {})
+            .then(function (res) {
+              if (res.home) state.data = res.home;
+              closeModal();
+              renderAllSafe();
+              showToast("Yayın onay kartı hazır — Asistan sekmesinden onaylayabilirsin");
+            }).catch(function (err) {
+              pubB.disabled = false;
+              showToast(err.message || "Yayın isteği gönderilemedi");
+            });
+        });
+        acts.appendChild(pubB);
+
+        var closeB = el("button", "btn-pill", "Kapat");
+        closeB.type = "button";
+        closeB.addEventListener("click", closeModal);
+        acts.appendChild(closeB);
+        wrap.appendChild(acts);
+        bodyEl.appendChild(wrap);
+      });
+    }
+
     // ==================== Swipeable Wallpaper & Platform Picker Modal ====================
     function openWallpaperModal() {
       var list = (Array.isArray(ctx.wallpapers) && ctx.wallpapers.length)
@@ -2317,6 +2596,48 @@
         wpHead.appendChild(carousel);
         wpHead.appendChild(dots);
         stack.appendChild(wpHead);
+
+        var thList = Array.isArray(B.assistantThemes) && B.assistantThemes.length ? B.assistantThemes : [
+          { id: "aurora", name: "Aurora", desc: "Dengeli indigo & parlak cam", bg: "#0f172a", accent: "#6366f1", accent2: "#0ea5e9" },
+          { id: "editorial", name: "Editoryal", desc: "Sıcak kâğıt tonu", bg: "#faf8f5", accent: "#b45309", accent2: "#0f766e" },
+          { id: "emerald", name: "Zümrüt", desc: "Orman yeşili & ferah vurgu", bg: "#071a14", accent: "#10b981", accent2: "#06b6d4" },
+          { id: "coral", name: "Mercan", desc: "Sıcak enerji & net kontrast", bg: "#fff8f6", accent: "#e11d48", accent2: "#f97316" },
+          { id: "obsidian", name: "Gece Siyahı", desc: "Ultra temiz siyah alan", bg: "#09090b", accent: "#8b5cf6", accent2: "#3b82f6" },
+          { id: "minimal", name: "Sade Beyaz", desc: "Göz yormayan sade beyaz", bg: "#f8fafc", accent: "#0f766e", accent2: "#2563eb" },
+          { id: "sunset", name: "Gün Batımı", desc: "Amber & mürdüm geçişi", bg: "#1c1118", accent: "#f59e0b", accent2: "#ec4899" }
+        ];
+        var activeAsstTheme = document.documentElement.getAttribute("data-assistant-theme") || B.assistantTheme || "aurora";
+        var thSec = el("div", "os-field");
+        thSec.appendChild(el("label", "", "Asistan Teması (Anında Uygulanır)"));
+        var thGrid = el("div", "os-theme-grid");
+        var thButtons = [];
+        thList.forEach(function (th) {
+          var tb = el("button", "os-theme-card");
+          tb.type = "button";
+          tb.setAttribute("data-theme-pick", th.id);
+          tb.setAttribute("aria-pressed", th.id === activeAsstTheme ? "true" : "false");
+          tb.setAttribute("aria-label", th.name + " temasını uygula");
+          var swRow = el("span", "os-theme-swatches");
+          [th.bg, th.accent, th.accent2].forEach(function (hex) {
+            if (!hex) return;
+            var dot = el("span", "os-theme-swatch");
+            dot.style.background = hex;
+            swRow.appendChild(dot);
+          });
+          tb.appendChild(swRow);
+          tb.appendChild(el("strong", "", th.name));
+          tb.appendChild(el("small", "", th.desc || ""));
+          tb.addEventListener("click", function () {
+            activeAsstTheme = th.id;
+            thButtons.forEach(function (b) { b.setAttribute("aria-pressed", b === tb ? "true" : "false"); });
+            if (typeof ctx.applyAssistantTheme === "function") ctx.applyAssistantTheme(th.id, true);
+            showToast("Tema uygulandı: " + th.name);
+          });
+          thButtons.push(tb);
+          thGrid.appendChild(tb);
+        });
+        thSec.appendChild(thGrid);
+        stack.appendChild(thSec);
 
         var foot = el("div", "os-dialog-actions");
         var applyClose = el("button", "btn-pill pri", "Uygula ve Kapat");

@@ -269,8 +269,9 @@ test("Faz 2 ön yüz sözleşmeleri ve yerleşim/erişilebilirlik düzeltmeleri 
 
   // MagicOrb repositioned to avoid centered composer overlap
   assert.match(sevenPages, /orbPos.*\{side:"r",y:\.84\}/);
-  assert.ok(sevenPages.includes('id="cp-dev-stage"'));
-  assert.ok(sevenPages.includes('class="cp-opendevs"'));
+  assert.ok(!sevenPages.includes('id="cp-dev-stage"'));
+  assert.ok(!sevenPages.includes('class="cp-opendevs"'));
+  assert.ok(sevenPages.includes("ag-ready-strip"));
 
   // Quick call button lives inside .gm-dot-head (before .gm-dot-workspace) and only once in composer bar check
   const headIdx = dotJs.indexOf('<header class="gm-dot-head">');
@@ -282,7 +283,8 @@ test("Faz 2 ön yüz sözleşmeleri ve yerleşim/erişilebilirlik düzeltmeleri 
 
   // Clean merge-preview check before merge
   assert.ok(dotJs.includes("/git/merge-preview?branches="));
-  assert.ok(dotJs.includes("oti-opendevs"));
+  assert.ok(!dotJs.includes("oti-opendevs"));
+  assert.ok(dotJs.includes("Teknik Alan"));
 
   // Layout fixes
   assert.ok(dotStageCss.includes("--work-bar-h"));

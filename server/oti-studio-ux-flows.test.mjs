@@ -310,7 +310,7 @@ test("Oti z-index, Send button, Stüdyo akışı, mobile Studio, plan badges, an
   assert.match(studioJs, /studio-plan-num/);
   assert.match(studioJs, /!busy\s*&&[\s\S]{0,200}Onay bekleniyor/);
   assert.match(dotJs, /oti-context-welcome/);
-  assert.match(dotJs, /oti-flow-git-actions/);
+  assert.match(dotJs, /Teknik Alan/);
 
   assert.match(indexHtml, /const VERSION="9\.(?:1[6-9]|[2-9]\d)\.\d+";/);
   assert.match(indexHtml, /\{v:"9\.16\.0",date:"2026-12-17",/);
@@ -321,6 +321,6 @@ test("Oti z-index, Send button, Stüdyo akışı, mobile Studio, plan badges, an
     "spectrum/antigravity-craft.css", "spectrum/seven-tools.js", "spectrum/seven-studio.js",
     "spectrum/seven-pages.js"
   ]) {
-    assert.ok(indexHtml.includes(`${asset}?v=9.16.0`), `${asset} must use ?v=9.16.0 in index.html`);
+    assert.match(indexHtml, new RegExp(`${asset.replace(".", "\\.")}\\?v=9\\.(?:1[6-9]|[2-9]\\d)\\.\\d+`), `${asset} must use ?v>=9.16.0 in index.html`);
   }
 });

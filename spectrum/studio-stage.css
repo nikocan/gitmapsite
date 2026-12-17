@@ -108,11 +108,11 @@
 }
 /* Keep the three modes centred whenever the larger action group allows it.
    The header occupies its own row, outside the scrolling/fading content. */
-:root[data-spectrum] .app.work-shell[data-screen] .main>.work-bar[data-navigation=workspace] {
+ :root[data-spectrum] .app.work-shell[data-screen] .main>.work-bar[data-navigation=workspace] {
  --bar-surface:var(--spectrum-raised);
  --bar-selected:var(--spectrum-bg);
  --bar-shadow:inset 0 0 0 1px #ffffff17,0 2px 6px #0002;
- grid-template-columns:minmax(max-content,1fr) max-content minmax(max-content,1fr)!important;
+ grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)!important;
  gap:6px!important;
  padding:5px max(10px,env(safe-area-inset-right)) 5px max(10px,env(safe-area-inset-left))!important;
  padding-top:calc(5px + var(--safe-t,0px))!important;
@@ -151,9 +151,16 @@
 .work-bar[data-navigation=workspace] .gm-top-tab:not([data-mode=tasarim]) svg,
 .work-bar[data-navigation=workspace] .gm-top-tab[data-mode=tasarim] span {display:none!important}
 :root[data-spectrum] .app.work-shell[data-screen] .work-bar .gm-top-tab[data-mode=tasarim] {padding:0!important}
+.app.work-shell[data-screen] .work-bar[data-navigation=workspace] .gm-wb-left {
+ min-width:0;
+ overflow:hidden;
+}
 .app.work-shell[data-screen] .work-bar[data-navigation=workspace] .gm-wb-right {
  justify-self:end;
- width:max-content;
+ min-width:0;
+ max-width:100%;
+ overflow:hidden;
+ flex-wrap:nowrap;
 }
 .app.work-shell[data-screen] .work-bar[data-navigation=workspace] :is(.gm-wb-left,.gm-wb-right) {
  gap:4px;
