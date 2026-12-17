@@ -14,6 +14,21 @@ Bu bölüm ve [OpenAI geçiş sözleşmesi](docs/OPENAI-GECISI.md) güncel 9.0 d
 
 # Gitmapsite — Uygulama Dünyası
 
+## Kişisel Agent OS, SpringBoard ve Araç Döngüsü (v9.7.0)
+
+### Nerede
+
+`server/agent-os-tools.mjs` kişisel asistan için sınırlı çok adımlı araç döngüsünü (uygulama kurma ve şema evrimi, kayıt ekleme/güncelleme, SSRF korumalı web araştırması, OpenAI görsel üretimi ve onaylı arşivleme) yönetir. `server/dot-factory.mjs`, `server/personal-agent-mobile-app.mjs`, `server/a2ui-catalog.mjs`, `spectrum/agent-os/springboard.js` ve `spectrum/agent-os/springboard.css` Apple SpringBoard ana ekranını, mini uygulamaları, e-posta özetlerini ve Medya galerisini sunar.
+
+### Ne yapar
+
+Kullanıcı QR ile telefonuna indirdiği kişisel asistanından mini uygulama kurmasını, kayıt eklemesini/güncellemesini/silmesini, e-postalarını okumasını, genel web sayfalarını veya gündemi araştırmasını ve görsel üretmesini isteyebilir. Dış web ve e-posta verileri `[DIŞ VERİ]` sınırlarıyla işlenir, yerel/özel ağ adresleri engellenir ve kayıt ya da uygulama silme istekleri kullanıcı açıkça onaylayana dek uygulanmaz. Üretilen görseller `dot_agent_media` tablosunda ajan bazlı saklanır ve `Medya` uygulamasında önizlenip arşivlenebilir.
+
+### Testler
+
+- `node --no-warnings --test server/agent-os-tools.test.mjs server/a2ui-catalog.test.mjs server/dot-factory.test.mjs server/personal-agent-mobile-app.test.mjs`
+- `node --no-warnings --test server/openai-image.test.mjs server/flow-research.test.mjs`
+
 ## Saha Satış Ferah Ekran Tasarımı ve Eksik Giderme (v9.4.0)
 
 ### Nerede

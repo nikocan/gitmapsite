@@ -109,7 +109,7 @@
 <link rel="stylesheet" href="spectrum/work-panel.css?v=7.4.0">
 <link rel="stylesheet" href="spectrum/connect-pane.css?v=6.106.0">
 <link rel="stylesheet" href="spectrum/workspace-context-bar.css?v=6.89.0">
-<link rel="stylesheet" href="spectrum/dot.css?v=9.7.0">
+<link rel="stylesheet" href="spectrum/dot.css?v=9.8.0">
 <link rel="stylesheet" href="spectrum/antigravity-dna.css?v=9.0.2">
 <link rel="stylesheet" href="spectrum/magic-prompt.css?v=6.71.0">
 <link rel="stylesheet" href="spectrum/welcome-auth.css?v=8.3.1">
@@ -131,7 +131,7 @@
 <script src="catalog/premium-mobile-50.js?v=6.65.0"></script>
 <link rel="stylesheet" href="spectrum/dot-call.css?v=7.4.0">
 <link rel="stylesheet" href="spectrum/dot-spatial.css?v=7.4.0">
-<link rel="stylesheet" href="spectrum/dot-stage.css?v=9.7.0">
+<link rel="stylesheet" href="spectrum/dot-stage.css?v=9.8.0">
 <link rel="stylesheet" href="spectrum/field-sales.css?v=9.4.0">
 <link rel="stylesheet" href="spectrum/agent-mobile-3d.css?v=7.6.0">
 <link rel="stylesheet" href="spectrum/agent-cloud-mobile.css?v=7.6.0">
@@ -158,7 +158,7 @@
 <script src="spectrum/night-stage.js?v=8.4.0"></script>
 <script src="spectrum/dot-bridge.js?v=9.4.1"></script>
 <script src="spectrum/dot-guardian.js?v=9.5.0"></script>
-<script src="spectrum/dot.js?v=9.7.0"></script>
+<script src="spectrum/dot.js?v=9.8.0"></script>
 <script src="spectrum/field-sales.js?v=9.4.0"></script>
 <script src="spectrum/agent-mobile-3d.js?v=9.0.0"></script>
 <script src="spectrum/agent-cloud-mobile.js?v=7.11.0"></script>
@@ -185,8 +185,8 @@
 <script src="spectrum/night-projects.js?v=8.3.0"></script>
 <script src="spectrum/discovery-demos.js?v=8.1.0"></script>
 <link rel="stylesheet" href="spectrum/creator-gallery.css?v=9.0.2">
-<link rel="stylesheet" href="spectrum/assistant-chat.css?v=9.7.0">
-<link rel="stylesheet" href="spectrum/oti.css?v=9.7.0">
+<link rel="stylesheet" href="spectrum/assistant-chat.css?v=9.8.0">
+<link rel="stylesheet" href="spectrum/oti.css?v=9.8.0">
 <script src="spectrum/editions.js?v=8.5.0"></script>
 <script src="spectrum/commerce-tools.js?v=8.6.0"></script>
 <script src="spectrum/style-packs.js?v=8.9.0"></script>
@@ -258,14 +258,15 @@ const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:pro
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.7.0";
+const VERSION="9.8.0";
 const CHANGELOG=[
- {v:"9.7.0",date:"2026-12-17",items:[
+ {v:"9.8.0",date:"2026-12-17",items:[
   "Oti’nin sesli görüşme ve sessizleştirme düğmesi sohbetin üst başlığına taşındı; alt yazma çubuğu sadeleştirildi ve her ekranda aktif açık geliştirme göstergesi korundu.",
   "Yeni sohbetler ve Oti açılışı artık kullanıcının açık geliştirmelerini, çalışma dallarını, son commit’lerini ve açık PR’larını otomatik görür; tek tıkla commit, temiz önizlemeli PR birleştirme ve GitHub/canlı yayın onay kartları açılır.",
   "Hem Sohbet ekranında (Geliştiriciyi gör) hem Oti yan panelinde (Akış, Önizleme, Dallar & PR) açılıp kapanabilir canlı yan geliştirici sahnesi ve sol menüde animasyonlu aktif geliştirme işaretleri eklendi.",
   "Görsel yerleşim hataları giderildi: ana sayfa sihirli küre konumu aşağı çekildi, Oti karşılama orb’unun üstten kesilmesi ve açılır sayfaların sol menü altında kalması düzeltildi, uyarı bandı üst çubuk altına hizalandı."
  ]},
+ {v:"9.7.0",date:"2026-12-16",items:["Kişisel asistan QR uygulaması Apple tarzı kaydırılabilir ana ekran (SpringBoard), akıllı özet widget’ları, Spotlight çubuğu ve cam alt dock ile yenilendi; doğal komutla CRM/ERP/Randevu mini uygulamaları kurup iPhone ana ekranına kısayol (.mobileconfig?app=) eklenir.","Çok adımlı Agent OS araç döngüsü eklendi: asistan mini uygulamalarını, kayıtlarını, e-postalarını, SSRF korumalı web araştırmasını ve OpenAI görsel üretimini birleştirip tek kartta sunar; kayıtları doğal dille günceller ve silme/arşivleme isteklerini insan onayına sunar.","Yeni Medya uygulaması Apple Fotoğraflar düzeninde üretilen görselleri listeler, tam boy önizler, arşivler ve tek dokunuşla yeni görsel üretir."]},
  {v:"9.6.0",date:"2026-12-16",items:[
   "Sağ kenara özel tasarım GitHub ikonu ve isteğe bağlı otomatik aç/kapa modu eklendi; Dallar, Pull Requests (Merge/Squash/Rebase, kontrol ve dosya farkı), GitHub Actions çalıştırma/adım izleme ve Commit akışı GitHub düzeninde çalışma alanının hemen yanında açılır.",
   "Yayın, Özel Alan Adı, Hosting ve Supabase Merkezi yenilendi: tek ekrandan tek tıkla yayınlama, yayın öncesi gizli anahtar ve kalite taraması, canlı DNS doğrulamalı özel alan adı bağlama (ve doğrudan kök alan adından sunma), Hostinger DNS/VPS + Caddy SSL ile Supabase OAuth / GM_SUPABASE enjeksiyonu."
@@ -1744,7 +1745,7 @@ function deployProfile(repo,pkg){
 <script src="spectrum/studio-delivery.js?v=9.3.4"></script>
 <script src="spectrum/seven-studio.js?v=9.6.0"></script>
 <script src="spectrum/seven-catalog.js?v=9.6.0"></script>
-<script src="spectrum/seven-pages.js?v=9.7.0"></script>
+<script src="spectrum/seven-pages.js?v=9.8.0"></script>
 <script src="spectrum/publish-center.js?v=9.6.0"></script>
 <script>
 const {PublishCenter}=window.GitmappPublishCenter({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m})),API,getToken:()=>TOK.get(),getBusiness,STORE_CATS2,slugify2,ONB,GS,AppIcon,GuideLink,Assistant,RadarReview,UiDialog});

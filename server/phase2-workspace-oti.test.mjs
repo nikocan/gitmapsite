@@ -293,8 +293,8 @@ test("Faz 2 ön yüz sözleşmeleri ve yerleşim/erişilebilirlik düzeltmeleri 
   assert.ok(otiCss.includes(".oti-conversation .gm-dot-log:has(> .gm-dot-empty)::before"));
 
   // index.html version & cache busters
-  assert.ok(indexHtml.includes('const VERSION="9.7.0";'));
+  assert.ok(indexHtml.includes('const VERSION="9.8.0";'));
   for (const asset of ["dot.css", "dot-stage.css", "dot.js", "assistant-chat.css", "oti.css", "seven-pages.js"]) {
-    assert.ok(indexHtml.includes(`${asset}?v=9.7.0`), `${asset} ?v=9.7.0 olmalı`);
+    assert.ok(indexHtml.includes(`${asset}?v=9.8.0`), `${asset} ?v=9.8.0 olmalı`);
   }
 });
