@@ -216,6 +216,8 @@
 }
 
 .gm-acs-col {
+  position: relative;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -224,6 +226,11 @@
   border: 1px solid var(--acs-line);
   background: var(--acs-panel);
   padding: 14px;
+}
+
+.gm-acs-col > *:not(.oti-night-veil) {
+  position: relative;
+  z-index: 1;
 }
 
 .gm-acs-col-head {
@@ -243,6 +250,52 @@
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+.gm-acs-head-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.gm-acs-palettes {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 6px;
+  border-radius: 999px;
+  border: 1px solid var(--acs-line);
+  background: var(--acs-raised);
+}
+
+.gm-acs-swatch {
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.25);
+  background: var(--swatch, #2d7eff);
+  cursor: pointer;
+  flex: none;
+  transition: transform 140ms ease, box-shadow 140ms ease;
+}
+
+.gm-acs-swatch[aria-pressed="true"] {
+  border-color: #ffffff;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--swatch, #2d7eff) 65%, transparent);
+  transform: scale(1.12);
+}
+
+.gm-acs-swatch:focus-visible {
+  outline: 2px solid var(--acs-acc);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gm-acs-swatch {
+    transition: none;
+  }
 }
 
 .gm-acs-badge {

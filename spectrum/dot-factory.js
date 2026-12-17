@@ -71,6 +71,10 @@
 
   window.GitmappDotFactory = function ({ React, html, Icon, api, toast, go }) {
     const { useState, useEffect, useMemo, useRef } = React;
+    const Aurora = window.GitmappDotAurora ? window.GitmappDotAurora({ React, html }) : null;
+    const Chrome = typeof window.GitmappAntigravityChrome?.create === "function"
+      ? window.GitmappAntigravityChrome.create({ React, html, Icon, api, toast })
+      : (window.__gmChrome || null);
     const M3D = window.GitmappAgentMobile3D
       ? window.GitmappAgentMobile3D({ React, html, Icon, api, toast, go })
       : null;
@@ -459,8 +463,12 @@
                     loadSuggestions(a.id);
                   }}>
                   <div style=${{ display: "flex", alignItems: "center", gap: "10px" }}>
-                    <span class="df-agent-thumb" style=${{ background: a.accent || "#2563eb" }}>
-                      ${a.avatarUrl ? html`<img src=${a.avatarUrl} alt=""/>` : html`<${Icon} n="sparkles" s=${16}/>`}
+                    <span class=${"df-agent-thumb" + (!a.avatarUrl && Aurora?.AgentIcon ? " is-aurora" : "")} style=${!a.avatarUrl && Aurora?.AgentIcon ? undefined : { background: a.accent || "#2563eb" }}>
+                      ${a.avatarUrl
+                        ? html`<img src=${a.avatarUrl} alt=""/>`
+                        : Aurora?.AgentIcon
+                          ? html`<${Aurora.AgentIcon} name=${a.name} size=${30} palette=${a.atmosphere || "aurora"} accent=${a.accent || ""} state=${a.id === selectedId ? (busy === "speak" ? "thinking" : listening ? "listening" : "idle") : "idle"}/>`
+                          : html`<${Icon} n="sparkles" s=${16}/>`}
                     </span>
                     <div style=${{ flex: 1, minWidth: 0 }}>
                       <b><span style=${{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>${a.name}</span><span class="fs-badge">v${a.version}</span></b>
@@ -475,6 +483,7 @@
 
             <section class="am3-phone-shell is-wide" aria-label="Canlı 3B Mobil Ajan Sahnesi">
               <div class="am3-stage" data-atmosphere=${activeAgent?.atmosphere || "aurora"}>
+                ${Chrome?.OtiNightVeil && html`<${Chrome.OtiNightVeil} active=${true} mood=${listening ? "listening" : busy === "speak" ? "thinking" : "idle"} scope="panel" palette=${activeAgent?.atmosphere || "aurora"} accent=${activeAgent?.accent || ""}/>`}
                 <div class="am3-top-row">
                   <span class="am3-top-pill">
                     <span class=${"am3-live-dot " + (listening ? "is-listening" : busy === "speak" ? "is-thinking" : "")}></span>
