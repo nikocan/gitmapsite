@@ -166,7 +166,7 @@
 <script src="spectrum/agent-phone-studio.js?v=9.0.0"></script>
 <script src="spectrum/assistant-ecosystem.js?v=9.12.0"></script>
 <script src="spectrum/dot-factory.js?v=9.12.0"></script>
-<script src="spectrum/admin-command-studio.js?v=8.6.2"></script>
+<script src="spectrum/admin-command-studio.js?v=9.13.0"></script>
 <script src="spectrum/repo-pipeline.js?v=6.102.0"></script>
 <script src="spectrum/code-workspace.js?v=6.74.0"></script>
 <script src="spectrum/server-workspace.js?v=6.74.0"></script>
@@ -264,8 +264,13 @@ const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:pro
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.12.0";
+const VERSION="9.13.0";
 const CHANGELOG=[
+ {v:"9.13.0",date:"2026-12-17",items:[
+  "Gitmapp Uygulama Ajanı (App Agent) standardı tanıtıldı: EczaB2B · Oti’nin yanında Order OS Flow CRM (Oti CRM) tek tıkla kurulabilir ve özel HTTPS V2 uygulamaları yeni sihirbazla eklenebilir.",
+  "Yönetim Komuta & Uygulama Ajanları Stüdyosu çoklu uygulamaya genelleştirildi: V2 Ping sırasında protokol, çalışma ortamı (Supabase Edge / Node VPS) ve ajan yetenekleri otomatik keşfedilip kaydedilir.",
+  "Hızlı güvenli tarama (scan) ve V2 köprü akışı tüm kayıtlı Uygulama Ajanları için merkez.komut ve izle.sinyal izin kapılarıyla birleştirildi."
+ ]},
  {v:"9.12.0",date:"2026-12-17",items:[
   "10 kategoride 148 hazır araç kataloğu (sağlık, spor, iş ERP/stok eşiği/ürün atama, CRM, görev, not, iletişim, finans, eğitim/ev ve oyun tasarımı) eklendi; tek tıkla kişisel veya iş asistanına modül olarak kurulabilir ya da Gitmapp Stüdyo'da web/oyun uygulamasına dönüştürülebilir.",
   "Apple tarzı asistan çalışma alanı Tablo, Kanban Pano ve Kartlar görünümleriyle yenilendi; stok sınırı, gecikme, bütçe limiti ve ürün atama kuralları doğal dille veya görsel pencereden yönetilir.",
