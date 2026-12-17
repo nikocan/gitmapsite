@@ -46,10 +46,96 @@
     };
   }
 
-  root.GitmappDotAuroraState = Object.freeze({ resolveState, clampLevel, clampPosition, labels: LABELS });
+  const MUTED_STATES = new Set(["paused", "offline", "error"]);
+  const PALETTES = Object.freeze({
+    aurora: Object.freeze({ id: "aurora", label: "Aurora", a: "#74f6ff", b: "#18d0ed", c: "#4688ff", d: "#9d7bff", sapphire: "#1748b8", azure: "#2d7eff", cyan: "#5ce8ff", swatch: "#2d7eff" }),
+    turkuaz: Object.freeze({ id: "turkuaz", label: "Turkuaz", a: "#58fff0", b: "#00b3a6", c: "#15c7d6", d: "#8efcf4", sapphire: "#095f66", azure: "#00a39c", cyan: "#42f5e6", swatch: "#00b3a6" }),
+    bakir: Object.freeze({ id: "bakir", label: "Bakır", a: "#ffd29d", b: "#ea7c38", c: "#f4ad53", d: "#ffe7c7", sapphire: "#7c3415", azure: "#c95d22", cyan: "#ffb56b", swatch: "#ea7c38" }),
+    safir: Object.freeze({ id: "safir", label: "Safir", a: "#90d5ff", b: "#2563eb", c: "#1e40af", d: "#c7e8ff", sapphire: "#133694", azure: "#2563eb", cyan: "#60a5fa", swatch: "#2563eb" }),
+    mor: Object.freeze({ id: "mor", label: "Mor", a: "#dcb8ff", b: "#8a57ff", c: "#c084fc", d: "#f0dbff", sapphire: "#4a1d96", azure: "#7c3aed", cyan: "#c084fc", swatch: "#8a57ff" }),
+    yesil: Object.freeze({ id: "yesil", label: "Yeşil", a: "#86efac", b: "#10b981", c: "#059669", d: "#bbf7d0", sapphire: "#065f46", azure: "#10b981", cyan: "#34d399", swatch: "#10b981" }),
+    inci: Object.freeze({ id: "inci", label: "İnci", a: "#e0f2fe", b: "#94a3b8", c: "#cbd5e1", d: "#f8fafc", sapphire: "#334155", azure: "#64748b", cyan: "#bae6fd", swatch: "#94a3b8" }),
+    spektrum: Object.freeze({ id: "spektrum", label: "Spektrum", a: "#ff9ecd", b: "#5979ff", c: "#22d3ee", d: "#fde047", sapphire: "#3730a3", azure: "#2563eb", cyan: "#22d3ee", swatch: "#5979ff" })
+  });
+  const PALETTE_ALIASES = Object.freeze({
+    tema: "aurora",
+    mavi: "safir",
+    blue: "safir",
+    copper: "bakir",
+    emerald: "yesil",
+    pearl: "inci",
+    purple: "mor",
+    teal: "turkuaz",
+    turquoise: "turkuaz",
+    spectrum: "spektrum"
+  });
+  const HEX_RE = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
+
+  function normalizeHex(value) {
+    if (typeof value !== "string") return "";
+    const trimmed = value.trim();
+    if (!HEX_RE.test(trimmed)) return "";
+    if (trimmed.length === 4) {
+      return ("#" + trimmed[1] + trimmed[1] + trimmed[2] + trimmed[2] + trimmed[3] + trimmed[3]).toLowerCase();
+    }
+    return trimmed.toLowerCase();
+  }
+
+  function mixHex(hex, targetRgb, ratio) {
+    const clean = normalizeHex(hex);
+    if (!clean) return "#2563eb";
+    const r = parseInt(clean.slice(1, 3), 16);
+    const g = parseInt(clean.slice(3, 5), 16);
+    const b = parseInt(clean.slice(5, 7), 16);
+    const mix = (from, to) => Math.max(0, Math.min(255, Math.round(from + (to - from) * ratio)));
+    const rr = mix(r, targetRgb[0]).toString(16).padStart(2, "0");
+    const gg = mix(g, targetRgb[1]).toString(16).padStart(2, "0");
+    const bb = mix(b, targetRgb[2]).toString(16).padStart(2, "0");
+    return "#" + rr + gg + bb;
+  }
+
+  function resolvePalette(palette, accent) {
+    const rawKey = typeof palette === "string" ? palette.trim().toLowerCase() : "";
+    const key = PALETTE_ALIASES[rawKey] || rawKey;
+    const hex = normalizeHex(accent);
+    if (hex && (!key || key === "custom")) {
+      return Object.freeze({
+        id: "custom",
+        label: "Özel",
+        a: mixHex(hex, [255, 255, 255], 0.42),
+        b: hex,
+        c: mixHex(hex, [14, 24, 56], 0.28),
+        d: mixHex(hex, [255, 255, 255], 0.68),
+        sapphire: mixHex(hex, [8, 16, 40], 0.56),
+        azure: hex,
+        cyan: mixHex(hex, [220, 248, 255], 0.45),
+        swatch: hex,
+        isCustom: true
+      });
+    }
+    const base = PALETTES[key] || PALETTES.aurora;
+    if (hex) {
+      return Object.freeze({
+        id: base.id === "aurora" && !PALETTES[key] ? "custom" : base.id,
+        label: PALETTES[key] ? base.label : "Özel",
+        a: mixHex(hex, [255, 255, 255], 0.42),
+        b: hex,
+        c: mixHex(hex, [14, 24, 56], 0.28),
+        d: mixHex(hex, [255, 255, 255], 0.68),
+        sapphire: mixHex(hex, [8, 16, 40], 0.56),
+        azure: hex,
+        cyan: mixHex(hex, [220, 248, 255], 0.45),
+        swatch: hex,
+        isCustom: true
+      });
+    }
+    return Object.freeze({ ...base, isCustom: base.id !== "aurora" });
+  }
+
+  root.GitmappDotAuroraState = Object.freeze({ resolveState, clampLevel, clampPosition, labels: LABELS, PALETTES, resolvePalette });
 
   root.GitmappDotAurora = function ({ React, html }) {
-    function Orb({ state = "idle", level = 0, size = 120, compact = false, className = "" }) {
+    function Orb({ state = "idle", level = 0, size = 120, compact = false, className = "", palette = "", accent = "" }) {
       const id = React.useId().replace(/[^a-z0-9_-]/gi, "");
       const [visible, setVisible] = React.useState(() => !root.document?.hidden);
       React.useEffect(() => {
@@ -60,10 +146,18 @@
       const mood = resolveState(state);
       const energy = ["offline", "paused", "idle", "error"].includes(mood) ? 0 : clampLevel(level);
       const px = Math.max(16, Math.min(360, Number(size) || 120));
+      const pal = resolvePalette(palette, accent);
+      const orbStyle = { "--aurora-size": px + "px", "--aurora-level": energy, "--aurora-scale": 1 + energy * .09 };
+      if (pal.isCustom && !MUTED_STATES.has(mood)) {
+        orbStyle["--aurora-a"] = pal.a;
+        orbStyle["--aurora-b"] = pal.b;
+        orbStyle["--aurora-c"] = pal.c;
+        orbStyle["--aurora-d"] = pal.d;
+      }
       const ref = name => "url(#aurora-" + id + "-" + name + ")";
       return html`<span class=${"gm-aurora-orb" + (compact ? " is-compact" : "") + (className ? " " + className : "")}
-        data-state=${mood} data-visible=${visible ? "true" : "false"} aria-hidden="true"
-        style=${{ "--aurora-size": px + "px", "--aurora-level": energy, "--aurora-scale": 1 + energy * .09 }}>
+        data-state=${mood} data-palette=${pal.id} data-visible=${visible ? "true" : "false"} aria-hidden="true"
+        style=${orbStyle}>
         <svg class="gm-aurora-object" viewBox="0 0 100 100" width=${px} height=${px} focusable="false" aria-hidden="true" fill="none">
           <defs>
             <radialGradient id=${"aurora-" + id + "-glass"} cx="30%" cy="20%" r="85%">
@@ -156,6 +250,18 @@
         stroke-width=${kind === "pause" ? 3.8 : 1.8} stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d=${path}/></svg>`;
     }
 
-    return { Orb, CallIcon };
+    function AgentIcon({ name = "Ajan", state = "idle", size = 28, palette = "", accent = "", status = "", className = "" }) {
+      const px = Math.max(18, Math.min(96, Number(size) || 28));
+      const cleanStatus = ["ok", "warn", "off", "live"].includes(status) ? status : "";
+      return html`<span class=${"gm-agent-icon" + (className ? " " + className : "")}
+        data-agent-icon="aurora" data-status=${cleanStatus || undefined}
+        title=${name || undefined} aria-hidden="true"
+        style=${{ "--agent-icon-size": px + "px" }}>
+        <${Orb} state=${state} size=${px} compact=${px <= 44} palette=${palette} accent=${accent}/>
+        ${cleanStatus && html`<span class=${"gm-agent-status-dot is-" + cleanStatus} aria-hidden="true"></span>`}
+      </span>`;
+    }
+
+    return { Orb, CallIcon, AgentIcon };
   };
 })(typeof window === "undefined" ? globalThis : window);

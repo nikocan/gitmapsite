@@ -101,9 +101,12 @@ test("chrome craft satisfies design constitution, native dialog, and gesture HUD
   const verMatch = html.match(/const VERSION="(\d+)\.(\d+)\.(\d+)";/);
   assert.ok(verMatch, "index.html must define semver VERSION");
   const [, maj, min] = verMatch.map(Number);
-  assert.ok(maj > 9 || (maj === 9 && min >= 10), `index.html VERSION must be >= 9.10.0 (found: ${verMatch[1]}.${verMatch[2]}.${verMatch[3]})`);
+  assert.ok(maj > 9 || (maj === 9 && min >= 14), `index.html VERSION must be >= 9.14.0 (found: ${verMatch[1]}.${verMatch[2]}.${verMatch[3]})`);
+  assert.match(html, /\{v:"9\.14\.0",date:"2026-12-17",/, "CHANGELOG must include 9.14.0");
   assert.match(html, /\{v:"9\.10\.0",date:"2026-12-17",/, "CHANGELOG must include 9.10.0");
   assert.doesNotMatch(craftCss, /border-(?:left|inline-start)(?:-width)?\s*:\s*[2-9](?:\.\d+)?px/, "zero >=2px left border rule in antigravity-craft.css");
+  assert.doesNotMatch(read("spectrum/dot-aurora.css"), /border-(?:left|inline-start)(?:-width)?\s*:\s*[2-9](?:\.\d+)?px/, "zero >=2px left border rule in dot-aurora.css");
+  assert.doesNotMatch(read("spectrum/admin-command-studio.css"), /border-(?:left|inline-start)(?:-width)?\s*:\s*[2-9](?:\.\d+)?px/, "zero >=2px left border rule in admin-command-studio.css");
   assert.match(chromeJs, /<dialog\b/, "FeedbackDialog must use native <dialog>");
   assert.match(chromeJs, /showModal\b/, "FeedbackDialog must invoke showModal()");
   assert.match(chromeJs, /closedby=/, "FeedbackDialog must set closedby attribute");
@@ -111,4 +114,21 @@ test("chrome craft satisfies design constitution, native dialog, and gesture HUD
   assert.match(dotJs, /OtiNightVeil/, "dot.js panel must mount OtiNightVeil");
   assert.match(gestureCss, /\.gm-gesture-hud[\s\S]*bottom:/, "gesture HUD must anchor at bottom");
   assert.doesNotMatch(gestureCss, /\.gm-gesture-hud[\s\S]*top:calc\(54px/, "gesture HUD must not overlap 54px top header");
+});
+
+test("OtiNightVeil and LiveVoiceDock accept customizable palette and hex accent", () => {
+  const ctx = { window: {} };
+  vm.runInNewContext(read("spectrum/dot-aurora.js"), ctx, { filename: "spectrum/dot-aurora.js" });
+  vm.runInNewContext(read("spectrum/antigravity-chrome.js"), ctx, { filename: "spectrum/antigravity-chrome.js" });
+  const h = (strings, ...vals) => ({ strings, vals });
+  const fakeReact = { useState: (i) => [i, () => {}], useEffect: () => {}, useRef: () => ({ current: null }) };
+  const ui = ctx.window.GitmappAntigravityChrome.create({ React: fakeReact, html: h, Icon: () => null, api: async () => ({}) });
+
+  const veil = ui.OtiNightVeil({ active: true, mood: "speaking", scope: "panel", palette: "turkuaz" });
+  const veilStyle = veil.vals.find((v) => v && typeof v === "object" && "--oti-azure" in v);
+  assert.equal(veilStyle["--oti-azure"], "#00a39c");
+
+  const dock = ui.LiveVoiceDock({ active: true, state: "speaking", accent: "#ea7c38" });
+  const dockStyle = dock.vals.find((v) => v && typeof v === "object" && "--voice-accent" in v);
+  assert.equal(dockStyle["--voice-accent"], "#ea7c38");
 });

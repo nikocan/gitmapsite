@@ -180,7 +180,7 @@ html.rm .oti-night-veil * {
   margin: 0 auto 10px;
   padding: 8px 12px 8px 14px;
   border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--oti-cyan) 28%, var(--ag-hairline));
+  border: 1px solid color-mix(in srgb, var(--voice-glow, var(--oti-cyan)) 28%, var(--ag-hairline));
   background: color-mix(in srgb, var(--oti-sapphire) 14%, var(--spectrum-panel, #171920));
   box-shadow: 0 12px 32px -14px rgba(10, 26, 66, 0.72);
   color: var(--oti-ink, #f4f6fb);
@@ -201,7 +201,7 @@ html.rm .oti-night-veil * {
   width: 2.5px;
   height: 14px;
   border-radius: 99px;
-  background: linear-gradient(180deg, var(--oti-cyan), var(--oti-azure));
+  background: linear-gradient(180deg, var(--voice-glow, var(--oti-cyan)), var(--voice-accent, var(--oti-azure)));
   transform-origin: center;
   transform: scaleY(calc(0.32 + var(--voice-level, 0.25) * 0.68));
   opacity: 0.85;

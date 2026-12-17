@@ -122,6 +122,20 @@
   flex-shrink: 0;
 }
 
+.df-agent-thumb.is-aurora {
+  background: transparent;
+  border-color: color-mix(in srgb, var(--ag-hairline, var(--line)) 65%, transparent);
+}
+
+.df-stage-layout .am3-stage {
+  overflow: hidden;
+}
+
+.df-stage-layout .am3-stage > *:not(.oti-night-veil) {
+  position: relative;
+  z-index: 1;
+}
+
 .df-agent-thumb img {
   width: 100%;
   height: 100%;

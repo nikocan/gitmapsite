@@ -137,10 +137,10 @@
 <link rel="stylesheet" href="spectrum/agent-cloud-mobile.css?v=7.6.0">
 <link rel="stylesheet" href="spectrum/agent-phone-studio.css?v=8.15.0">
 <link rel="stylesheet" href="spectrum/assistant-ecosystem.css?v=9.12.0">
-<link rel="stylesheet" href="spectrum/dot-factory.css?v=7.7.0">
-<link rel="stylesheet" href="spectrum/admin-command-studio.css?v=7.10.0">
+<link rel="stylesheet" href="spectrum/dot-factory.css?v=9.14.0">
+<link rel="stylesheet" href="spectrum/admin-command-studio.css?v=9.14.0">
 <link rel="stylesheet" href="spectrum/repo-pipeline.css?v=6.102.0">
-<script src="spectrum/dot-aurora.js?v=8.7.0"></script>
+<script src="spectrum/dot-aurora.js?v=9.14.0"></script>
 <script src="spectrum/dot-session.js?v=8.7.0"></script>
 <script src="spectrum/openai-workspace.js?v=9.5.0"></script>
 <script src="spectrum/openai-realtime.js?v=9.0.0"></script>
@@ -165,8 +165,8 @@
 <script src="spectrum/agent-cloud-mobile.js?v=7.11.0"></script>
 <script src="spectrum/agent-phone-studio.js?v=9.0.0"></script>
 <script src="spectrum/assistant-ecosystem.js?v=9.12.0"></script>
-<script src="spectrum/dot-factory.js?v=9.12.0"></script>
-<script src="spectrum/admin-command-studio.js?v=9.13.0"></script>
+<script src="spectrum/dot-factory.js?v=9.14.0"></script>
+<script src="spectrum/admin-command-studio.js?v=9.14.0"></script>
 <script src="spectrum/repo-pipeline.js?v=6.102.0"></script>
 <script src="spectrum/code-workspace.js?v=6.74.0"></script>
 <script src="spectrum/server-workspace.js?v=6.74.0"></script>
@@ -205,7 +205,7 @@
 <script src="spectrum/envato-showcase.js?v=6.71.0"></script>
 <script src="spectrum/studio-flow-stage.js?v=6.94.2"></script>
 <script src="spectrum/antigravity-workbench.js?v=6.112.0"></script>
-<script src="spectrum/antigravity-chrome.js?v=9.10.0"></script>
+<script src="spectrum/antigravity-chrome.js?v=9.14.0"></script>
 <script src="spectrum/top-menu-drawer.js?v=8.6.3"></script>
 <script src="spectrum/antigravity-award-showcase.js?v=6.92.0"></script>
 <script src="spectrum/antigravity-discovery-hub.js?v=6.92.0"></script>
@@ -217,14 +217,14 @@
 <link rel="stylesheet" href="spectrum/discovery-refresh.css?v=8.9.0">
 <link rel="stylesheet" href="catalog/template-showcase.css?v=8.1.0">
 <link rel="stylesheet" href="spectrum/studio-stage.css?v=9.0.0">
-<link rel="stylesheet" href="spectrum/dot-aurora.css?v=8.8.1">
-<link rel="stylesheet" href="spectrum/antigravity-craft.css?v=9.10.0">
+<link rel="stylesheet" href="spectrum/dot-aurora.css?v=9.14.0">
+<link rel="stylesheet" href="spectrum/antigravity-craft.css?v=9.14.0">
 <script>
 const {useState,useEffect,useMemo,useCallback,useRef}=React;
 document.addEventListener("pointerdown",()=>{document.documentElement.dataset.pointerFocus=""},true);
 document.addEventListener("keydown",event=>{if(event.key==="Tab")delete document.documentElement.dataset.pointerFocus},true);
 const html=htm.bind(React.createElement);
-const {Orb:DotAuroraOrb,CallIcon:DotCallIcon}=window.GitmappDotAurora({React,html});
+const {Orb:DotAuroraOrb,CallIcon:DotCallIcon,AgentIcon:DotAgentIcon}=window.GitmappDotAurora({React,html});
 const DailyIdeaShelf=window.GitmappDailyIdeas({React,html,api:(...args)=>api(...args)});
 const {SevenGallery,SevenTheme,SevenMark,SevenWave}=window.GitmappSeven({React,html,Icon:p=>React.createElement(Icon,p),store:()=>LS,track:(...a)=>track(...a),templates:()=>TEMPLATE_LIB,loadTemplate:id=>loadTemplate(id)});
 const {GoogleWorkspacePanel,StudioGoogleDrawer}=window.GitmappGoogleWorkspace({React,html,Icon:p=>React.createElement(Icon,p),api:(...a)=>api(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m})),go:v=>{location.hash="#"+v}});
@@ -264,8 +264,13 @@ const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:pro
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.13.1";
+const VERSION="9.14.0";
 const CHANGELOG=[
+ {v:"9.14.0",date:"2026-12-17",items:[
+  "Oti Aurora animasyon standardı tüm ajan yüzeylerine yayıldı: 8 standart asistan renk paleti (Aurora, Turkuaz, Bakır, Safir, Mor, Yeşil, İnci, Spektrum) ve özel hex renk desteği tanımlandı.",
+  "Yüklü ajanlar ve sunucular için ortak AgentIcon standardı oluşturuldu; Komuta Stüdyosu, Dot Fabrikası, Kod Ajanı ve Üretim Ajanı ekranları birleşik Aurora küresi, özelleştirilebilir renk seçici ve kapsam içi OtiNightVeil ile güncellendi.",
+  "Dot Fabrikası ve Komuta Stüdyosu içindeki GitmappAntigravityChrome başlatma çağrısı .create() fabrikasına bağlanarak çalışma zamanı hatası giderildi."
+ ]},
  {v:"9.13.1",date:"2026-12-17",items:[
   "Stüdyo akışı ve Geliştirici sahnesi sekme düğmelerindeki beyaz üstüne beyaz görünmez metin sorunu CSS katman sırası düzeltilerek giderildi.",
   "Dallar ve değişiklikler ile PR birleştirme uyarılarındaki “[object Object]” çakışma yazısı düzeltildi: artık çakışan satırlar ve hedef/dal fark önizlemeleri okunur gösterilir, çakışma varken yanlışlıkla birleştirme engellenir ve tek tıkla Oti ile çözme başlatılır.",
@@ -1780,7 +1785,7 @@ function deployProfile(repo,pkg){
 <script src="spectrum/studio-delivery.js?v=9.3.4"></script>
 <script src="spectrum/seven-studio.js?v=9.11.0"></script>
 <script src="spectrum/seven-catalog.js?v=9.12.0"></script>
-<script src="spectrum/seven-pages.js?v=9.11.0"></script>
+<script src="spectrum/seven-pages.js?v=9.14.0"></script>
 <script src="spectrum/publish-center.js?v=9.6.0"></script>
 <script>
 const {PublishCenter}=window.GitmappPublishCenter({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m})),API,getToken:()=>TOK.get(),getBusiness,STORE_CATS2,slugify2,ONB,GS,AppIcon,GuideLink,Assistant,RadarReview,UiDialog});

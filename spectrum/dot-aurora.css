@@ -111,3 +111,22 @@
  .gm-aurora-control>svg,.gm-aurora-control>.gm-aurora-control-icon{transition:none}
 }
 @media(max-width:480px){.gm-aurora-hero{padding:12px 14px 8px}.gm-aurora-status{font-size:18px}.gm-aurora-controls{gap:20px;padding:12px 10px}}
+
+/* Standart Ajan İkonu (.gm-agent-icon) */
+.gm-agent-icon{
+ position:relative;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;
+ width:var(--agent-icon-size,28px);height:var(--agent-icon-size,28px);vertical-align:middle
+}
+.gm-agent-status-dot{
+ position:absolute;right:-1px;bottom:-1px;width:8px;height:8px;border-radius:50%;
+ background:#64748b;box-shadow:0 0 0 1.5px var(--d-bg,#0f172a);pointer-events:none
+}
+.gm-agent-status-dot.is-ok{background:#10b981}
+.gm-agent-status-dot.is-warn{background:#f59e0b}
+.gm-agent-status-dot.is-off{background:#64748b;opacity:.75}
+.gm-agent-status-dot.is-live{background:#22d3ee}
+@media(prefers-reduced-motion:no-preference){
+ .gm-agent-status-dot.is-live{animation:gmAgentPulse 2s ease-in-out infinite}
+}
+@keyframes gmAgentPulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.22);opacity:.78}}
+@media(prefers-reduced-motion:reduce){.gm-agent-status-dot{animation:none!important}}

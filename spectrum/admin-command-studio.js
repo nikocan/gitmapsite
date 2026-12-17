@@ -1,5 +1,47 @@
 window.GitmappAdminCommandStudio = function ({ React, html, Icon, api, copyText, toast, go }) {
   const { useState, useEffect, useCallback, useRef } = React;
+  const Aurora = window.GitmappDotAurora ? window.GitmappDotAurora({ React, html }) : null;
+  const AuroraState = window.GitmappDotAuroraState || null;
+  const Chrome = typeof window.GitmappAntigravityChrome?.create === "function"
+    ? window.GitmappAntigravityChrome.create({ React, html, Icon, api, toast })
+    : (window.__gmChrome || null);
+  const PALETTE_STORE_KEY = "gm_agent_palettes_v1";
+
+  function validPaletteId(raw) {
+    const id = String(raw || "").trim().toLowerCase();
+    return AuroraState?.PALETTES?.[id] ? id : "";
+  }
+
+  function readAgentPalettes() {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(PALETTE_STORE_KEY) || "{}");
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
+      const clean = {};
+      for (const [k, v] of Object.entries(parsed)) {
+        const pal = validPaletteId(v);
+        if (k && pal) clean[String(k).slice(0, 64)] = pal;
+      }
+      return clean;
+    } catch {
+      return {};
+    }
+  }
+
+  function writeAgentPalette(agentKey, paletteId) {
+    const pal = validPaletteId(paletteId);
+    if (!agentKey || !pal) return readAgentPalettes();
+    const next = { ...readAgentPalettes(), [String(agentKey).slice(0, 64)]: pal };
+    try {
+      localStorage.setItem(PALETTE_STORE_KEY, JSON.stringify(next));
+    } catch {}
+    return next;
+  }
+
+  function defaultAgentPalette(agent) {
+    if (!agent) return "aurora";
+    const hay = `${agent.name || ""} ${agent.assistantName || ""}`.toLowerCase();
+    return /eczab2b|oti/.test(hay) ? "turkuaz" : "aurora";
+  }
 
   function hashAgentQuery() {
     try {
@@ -107,12 +149,18 @@ window.GitmappAdminCommandStudio = function ({ React, html, Icon, api, copyText,
     const [orderCmd, setOrderCmd] = useState("");
     const [previewLive, setPreviewLive] = useState(false);
     const [dotLive, setDotLive] = useState(() => window.__gmDotLiveState || null);
+    const [agentPalettes, setAgentPalettes] = useState(() => readAgentPalettes());
     const logRef = useRef(null);
 
     const agents = overview?.fleetAgents || [];
     const eczaAgent = agents.find(a => /eczab2b/i.test(a.name || "") || /^oti$/i.test(String(a.assistantName || "").trim()));
     const crmAgent = agents.find(a => /order\s*os\s*flow/i.test(a.name || "") || /^oti\s+crm$/i.test(String(a.assistantName || "").trim()) || /crm\.eczabirlik\.com/i.test(a.siteUrl || ""));
     const selectedAgent = selectedAgentId ? (agents.find(a => a.id === selectedAgentId) || conv?.agent || null) : null;
+    const paletteOptions = Object.values(AuroraState?.PALETTES || {});
+    const paletteOf = (key, agent) => agentPalettes[key] || defaultAgentPalette(agent);
+    const activeAgentKey = selectedAgentId || "merkez";
+    const activePalette = paletteOf(activeAgentKey, selectedAgent);
+    const pickAgentPalette = (palId) => setAgentPalettes(writeAgentPalette(activeAgentKey, palId));
 
     const selectServer = useCallback((nextId, nextName = "") => {
       const cleanId = String(nextId || "").trim();
@@ -555,18 +603,26 @@ window.GitmappAdminCommandStudio = function ({ React, html, Icon, api, copyText,
 
       <div class="gm-acs-servers" role="group" aria-label="Uygulama ve sunucu ajanı seçici">
         <button type="button" class=${"gm-acs-server-pill" + (!selectedAgentId ? " is-selected" : "")} aria-pressed=${!selectedAgentId} onClick=${() => selectServer("")}>
-          <span class="gm-acs-dot is-ok" aria-hidden="true"></span>
+          ${Aurora?.AgentIcon
+            ? html`<${Aurora.AgentIcon} name="Gitmapp Merkez" size=${24} status="ok" state=${!selectedAgentId ? (busy ? "thinking" : "listening") : "idle"} palette=${paletteOf("merkez", null)}/>`
+            : html`<span class="gm-acs-dot is-ok" aria-hidden="true"></span>`}
           <span>Gitmapp Merkez</span>
           <small>Git · Gemini (${overview?.stats?.fleetAgents || 0} ajan)</small>
         </button>
-        ${agents.map(a => html`<button type="button" key=${a.id}
-          class=${"gm-acs-server-pill" + (selectedAgentId === a.id ? " is-selected" : "")}
-          aria-pressed=${selectedAgentId === a.id}
-          onClick=${() => selectServer(a.id, a.name + (a.assistantName ? " · " + a.assistantName : ""))}>
-          <span class=${"gm-acs-dot " + (a.online || a.bridgeLastOk ? "is-ok" : a.hasBridgeUrl ? "is-warn" : "")} aria-hidden="true"></span>
-          <span>${a.name}</span>
-          <small>${a.assistantName || (a.id === "yerel" ? "Core" : "Ajan")}${a.bridgeRuntime ? ` · ${a.bridgeRuntime}` : (a.hasBridgeUrl ? " · V2 Köprü" : "")}</small>
-        </button>`)}
+        ${agents.map(a => {
+          const st = a.online || a.bridgeLastOk ? "ok" : a.hasBridgeUrl ? "warn" : "off";
+          const palId = paletteOf(a.id, a);
+          return html`<button type="button" key=${a.id}
+            class=${"gm-acs-server-pill" + (selectedAgentId === a.id ? " is-selected" : "")}
+            aria-pressed=${selectedAgentId === a.id}
+            onClick=${() => selectServer(a.id, a.name + (a.assistantName ? " · " + a.assistantName : ""))}>
+            ${Aurora?.AgentIcon
+              ? html`<${Aurora.AgentIcon} name=${a.assistantName || a.name} size=${24} status=${st} state=${selectedAgentId === a.id ? (busy ? "thinking" : "listening") : "idle"} palette=${palId}/>`
+              : html`<span class=${"gm-acs-dot " + (st === "ok" ? "is-ok" : st === "warn" ? "is-warn" : "")} aria-hidden="true"></span>`}
+            <span>${a.name}</span>
+            <small>${a.assistantName || (a.id === "yerel" ? "Core" : "Ajan")}${a.bridgeRuntime ? ` · ${a.bridgeRuntime}` : (a.hasBridgeUrl ? " · V2 Köprü" : "")}</small>
+          </button>`;
+        })}
       </div>
 
       ${presetSecret && html`<div class="gm-acs-banner" role="status">
@@ -612,11 +668,28 @@ window.GitmappAdminCommandStudio = function ({ React, html, Icon, api, copyText,
 
       <div class="gm-acs-grid">
         <div class="gm-acs-col">
+          ${Chrome?.OtiNightVeil && html`<${Chrome.OtiNightVeil} active=${true} mood=${busy ? "thinking" : selectedAgent ? "listening" : "idle"} scope="panel" palette=${activePalette}/>`}
           <div class="gm-acs-col-head">
-            <h2><${Icon} n="chat" s=${17}/> ${selectedAgent ? `${selectedAgent.name} · ${selectedAgent.assistantName || "Ajan"} Sohbeti` : "Yönetim Asistanı Sohbeti"}</h2>
-            <span class=${"gm-acs-badge " + (selectedAgent ? (selectedAgent.bridgeLastOk || selectedAgent.online ? "is-ok" : "is-warn") : "is-ok")}>
-              ${selectedAgent ? (selectedAgent.hasBridgeUrl ? (selectedAgent.bridgeLastOk ? "Canlı Köprü" : "Köprü Ayarlı") : selectedAgent.online ? "Sinyal Çevrimiçi" : "Kuyruk / Telemetri") : "Git · Gemini Aktif"}
-            </span>
+            <h2>
+              ${Aurora?.AgentIcon
+                ? html`<${Aurora.AgentIcon} name=${selectedAgent ? (selectedAgent.assistantName || selectedAgent.name) : "Oti Yönetim"} size=${28} status=${selectedAgent ? (selectedAgent.bridgeLastOk || selectedAgent.online ? "ok" : selectedAgent.hasBridgeUrl ? "warn" : "off") : "ok"} state=${busy ? "thinking" : "idle"} palette=${activePalette}/>`
+                : html`<${Icon} n="chat" s=${17}/>`}
+              ${selectedAgent ? `${selectedAgent.name} · ${selectedAgent.assistantName || "Ajan"} Sohbeti` : "Yönetim Asistanı Sohbeti"}
+            </h2>
+            <div class="gm-acs-head-right">
+              ${paletteOptions.length > 0 && html`<div class="gm-acs-palettes" role="group" aria-label="Asistan rengi">
+                ${paletteOptions.map(p => html`<button type="button" key=${p.id}
+                  class="gm-acs-swatch"
+                  style=${{ "--swatch": p.swatch }}
+                  aria-label=${p.label + " rengi"}
+                  title=${p.label}
+                  aria-pressed=${activePalette === p.id}
+                  onClick=${() => pickAgentPalette(p.id)}></button>`)}
+              </div>`}
+              <span class=${"gm-acs-badge " + (selectedAgent ? (selectedAgent.bridgeLastOk || selectedAgent.online ? "is-ok" : "is-warn") : "is-ok")}>
+                ${selectedAgent ? (selectedAgent.hasBridgeUrl ? (selectedAgent.bridgeLastOk ? "Canlı Köprü" : "Köprü Ayarlı") : selectedAgent.online ? "Sinyal Çevrimiçi" : "Kuyruk / Telemetri") : "Git · Gemini Aktif"}
+              </span>
+            </div>
           </div>
 
           <div class="gm-acs-chips" role="group" aria-label="Konuşma modu">

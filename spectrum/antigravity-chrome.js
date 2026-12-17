@@ -193,13 +193,25 @@
   function create({ React, html, Icon, api, toast }) {
     const { useState, useEffect, useRef } = React;
 
-    function OtiNightVeil({ active, mood = "idle", scope = "shell", enabled = true }) {
+    function resolveChromePalette(palette, accent) {
+      return root.GitmappDotAuroraState?.resolvePalette?.(palette, accent) || null;
+    }
+
+    function OtiNightVeil({ active, mood = "idle", scope = "shell", enabled = true, palette = "", accent = "" }) {
       if (!enabled) return null;
+      const pal = resolveChromePalette(palette, accent);
+      const customStyle = pal?.isCustom ? {
+        "--oti-sapphire": pal.sapphire,
+        "--oti-azure": pal.azure,
+        "--oti-cyan": pal.cyan
+      } : undefined;
       return html`
         <div
           class=${"oti-night-veil" + (active ? " is-active" : "")}
           data-scope=${scope}
           data-mood=${mood || "idle"}
+          data-palette=${pal?.id || undefined}
+          style=${customStyle}
           aria-hidden="true"
         >
           <span class="oti-veil-glow"></span>
@@ -217,12 +229,15 @@
       elapsed = 0,
       speakerName = "Oti",
       muted = false,
+      palette = "",
+      accent = "",
       onToggleMute,
       onEnd,
       onOpenPanel
     }) {
       if (!active) return null;
       const clamped = Math.max(0, Math.min(1, Number(level) || 0));
+      const pal = resolveChromePalette(palette, accent);
       const labelMap = {
         listening: "Dinliyorum… konuşabilirsin",
         speaking: speakerName + " konuşuyor…",
@@ -235,14 +250,23 @@
       const statusText = interim && String(interim).trim()
         ? String(interim).trim()
         : (labelMap[state] || labelMap.idle);
+      const dockStyle = { "--voice-level": clamped.toFixed(3) };
+      if (pal?.isCustom) {
+        dockStyle["--voice-accent"] = pal.azure;
+        dockStyle["--voice-glow"] = pal.cyan;
+        dockStyle["--oti-sapphire"] = pal.sapphire;
+        dockStyle["--oti-azure"] = pal.azure;
+        dockStyle["--oti-cyan"] = pal.cyan;
+      }
 
       return html`
         <div
           class="ag-voice-dock"
           data-voice-state=${state || "idle"}
+          data-palette=${pal?.id || undefined}
           role="status"
           aria-live="polite"
-          style=${{ "--voice-level": clamped.toFixed(3) }}
+          style=${dockStyle}
         >
           <span class="ag-voice-waves" aria-hidden="true">
             <i></i><i></i><i></i><i></i>

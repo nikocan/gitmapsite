@@ -1,4 +1,8 @@
 const {Tour:HomeTour,Features:HomeFeatures}=window.GitmappEight({React,html,Icon:p=>React.createElement(Icon,p)});
+const StandardAgentIcon=({name="Ajan",state="idle",size=28,palette="",accent="",status=""})=>{
+ const ui=window.GitmappDotAurora?window.GitmappDotAurora({React,html}):null;
+ return ui?.AgentIcon?html`<${ui.AgentIcon} name=${name} state=${state} size=${size} palette=${palette} accent=${accent} status=${status}/>`:html`<${Icon} n="bot" s=${size}/>`;
+};
 function HomePage(props){
  const [still,setStill]=useState(()=>LS.get("homeStill",false)===true);
  const {auth,go,startTemplate,startSession,onEnvironment,onAssistant,models,modelPreference,myApps=[],startEnv={},setStartEnv,openAuth}=props;
@@ -939,7 +943,7 @@ function CodeAgent({toast,auth,models,go}){
    ${form.id&&html`<label>Projeye özel GitHub anahtarı (isteğe bağlı)<input class="in s" type="password" autocomplete="off" placeholder="boş: hesabındaki GitHub bağlantısı" onInput=${e=>setForm({...form,token:e.target.value})}/></label>`}
    <label class="ka-check"><input type="checkbox" checked=${form.auto_deploy} onChange=${e=>setForm({...form,auto_deploy:e.target.checked})}/> Testler geçerse kendisi birleştirip yayınlasın</label>
    <div class="ka-row"><button class="btn" disabled=${busy==="save"||(!form.id&&!/^[\w.-]+\/[\w.-]+$/.test(form.repo))} onClick=${saveProject}>Kaydet</button><button class="btn ghost" onClick=${()=>setForm(null)}>Vazgeç</button></div></div>`}
-  ${!d.projects.length?html`<div class="box depo-empty"><${Icon} n="bot" s=${28}/><b>Henüz bağlı proje yok</b><span>Örnek: <code>nikocan/eczab2b</code> · test: <code>verify</code> · yayın: <code>deploy-vps.yml</code></span></div>`:html`
+  ${!d.projects.length?html`<div class="box depo-empty"><${StandardAgentIcon} name="Kod Ajanı" size=${32} palette="safir"/><b>Henüz bağlı proje yok</b><span>Örnek: <code>nikocan/eczab2b</code> · test: <code>verify</code> · yayın: <code>deploy-vps.yml</code></span></div>`:html`
   <div class="ka-grid">
    <div class="ka-main">
     <div class="depo-tabs" role="tablist">${d.projects.map(x=>html`<button key=${x.id} role="tab" aria-selected=${x.id===pid} class=${"chip"+(x.id===pid?" on":"")} disabled=${running||waiting||!!busy} onClick=${()=>{if(x.id!==pid){setModelPicker(false);setPid(x.id);setRun(null);setNewKey("")}}}><${Icon} n="github" s=${14}/> ${x.title}</button>`)}</div>
@@ -1305,7 +1309,7 @@ function RadarAgent({go,openInStudio,toast}){
  const result=data?.report?.produced;
  const list=data?.entries.filter(x=>x.kind===tab)||[];
  return html`<section class="radar-discover">
-  <header class="radar-hero"><div><div class="radar-eyebrow"><${Icon} n="bot" s=${16}/> Yönetim</div><h1>Üretim ajanı</h1><p>GitHub projelerini ve tasarım kaynaklarını toplayın. Özgün Stüdyo taslakları üretip inceleyin.</p></div><button class="btn g s" onClick=${()=>go("kesfet")}>GitHub Radar</button></header>
+  <header class="radar-hero"><div><div class="radar-eyebrow"><${StandardAgentIcon} name="Üretim ajanı" size=${22} palette="mor" state=${data?.running ? "working" : "idle"}/> Yönetim</div><h1>Üretim ajanı</h1><p>GitHub projelerini ve tasarım kaynaklarını toplayın. Özgün Stüdyo taslakları üretip inceleyin.</p></div><button class="btn g s" onClick=${()=>go("kesfet")}>GitHub Radar</button></header>
   ${request.error&&!data&&html`<p class="box" role="alert">${request.error}</p>`}
   ${settings&&html`<div class="box">
    <div class="radar-agent-settings">
