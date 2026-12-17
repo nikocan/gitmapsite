@@ -624,6 +624,136 @@ export function resolveMobileColorPalette({ colorPalette = "", templateId = "", 
   return MOBILE_PALETTE_MAP.get("kuzey");
 }
 
+export const MOBILE_WALLPAPERS = Object.freeze([
+  Object.freeze({
+    id: "gece-turuncu",
+    name: "Gece Mavisi & Sıcak Turuncu",
+    subtitle: "İmza Katmanlı İpek",
+    tagline: "Derin safir gece mavisi üstünde ipek gibi akan sıcak gün batımı turuncu ışık katmanı",
+    badge: "İmza",
+    mood: "İmza · Gece & Ateş",
+    themeHint: "dark",
+    suggestedPalette: "okyanus",
+    darkBg: "#040B1C",
+    lightBg: "#FFF5EE",
+    swatches: Object.freeze(["#061433", "#1D4ED8", "#FF6B2B", "#FF9F43"]),
+    previewGrad: "linear-gradient(138deg, #040B1C 0%, #0E2A66 44%, #D94814 78%, #FF9F43 100%)",
+    previewBg: "radial-gradient(circle at 22% 20%, rgba(37,99,235,0.85), transparent 55%), radial-gradient(circle at 84% 78%, rgba(255,107,43,0.92), transparent 54%), linear-gradient(155deg, #040B1C 0%, #0D2454 100%)",
+    lightPreviewBg: "radial-gradient(circle at 22% 20%, rgba(37,99,235,0.22), transparent 55%), radial-gradient(circle at 84% 78%, rgba(255,107,43,0.34), transparent 54%), linear-gradient(155deg, #FFF7F2 0%, #F2F6FF 100%)"
+  }),
+  Object.freeze({
+    id: "apple-gece",
+    name: "Apple Gece Mavisi",
+    subtitle: "Akışkan Koyu Metalik",
+    tagline: "iOS Pro tarzı derin safir okyanus, kobalt ufuk halkası ve yıldız ışığı katmanı",
+    badge: "Apple Tarzı",
+    mood: "Apple · Derin Safir",
+    themeHint: "dark",
+    suggestedPalette: "okyanus",
+    darkBg: "#050B18",
+    lightBg: "#EEF5FF",
+    swatches: Object.freeze(["#04091A", "#0F2A5E", "#2563EB", "#38BDF8"]),
+    previewGrad: "linear-gradient(142deg, #04091A 0%, #0F2A5E 48%, #2563EB 82%, #38BDF8 100%)",
+    previewBg: "radial-gradient(circle at 24% 18%, rgba(10,132,255,0.84), transparent 56%), radial-gradient(circle at 80% 78%, rgba(94,92,230,0.82), transparent 54%), linear-gradient(160deg, #050B18 0%, #102B5C 100%)",
+    lightPreviewBg: "radial-gradient(circle at 24% 18%, rgba(10,132,255,0.22), transparent 56%), radial-gradient(circle at 80% 78%, rgba(94,92,230,0.20), transparent 54%), linear-gradient(160deg, #EEF5FF 0%, #E7F0FF 100%)"
+  }),
+  Object.freeze({
+    id: "sicak-gunbatimi",
+    name: "Sıcak Turuncu & Amber",
+    subtitle: "Kehribar & Mercan Parıltısı",
+    tagline: "iOS 26 soyut kıvrımlı ateş turuncusu, kehribar altın ve yakut gün batımı katmanı",
+    badge: "Sıcak",
+    mood: "Sıcak · Gün Batımı",
+    themeHint: "dark",
+    suggestedPalette: "gunes",
+    darkBg: "#140A06",
+    lightBg: "#FFF6EE",
+    swatches: Object.freeze(["#1A0904", "#9A3412", "#FF6B2B", "#FBBF24"]),
+    previewGrad: "linear-gradient(140deg, #160704 0%, #8C2D0A 46%, #FF6B2B 78%, #FBBF24 100%)",
+    previewBg: "radial-gradient(circle at 20% 25%, rgba(255,107,43,0.88), transparent 56%), radial-gradient(circle at 80% 76%, rgba(251,113,133,0.72), transparent 55%), linear-gradient(155deg, #140A06 0%, #2B120C 52%, #0D1633 100%)",
+    lightPreviewBg: "radial-gradient(circle at 20% 25%, rgba(255,107,43,0.28), transparent 56%), radial-gradient(circle at 80% 76%, rgba(251,113,133,0.22), transparent 55%), linear-gradient(155deg, #FFF6EE 0%, #FFEFE8 100%)"
+  }),
+  Object.freeze({
+    id: "kuzey-isigi",
+    name: "Kuzey Işığı & İpek",
+    subtitle: "Buzul Cam & Turkuaz",
+    tagline: "Elektrik turkuaz, zümrüt ipek ve çivit gece kubbesi",
+    badge: "Ferah",
+    mood: "Aurora · İpek",
+    themeHint: "dark",
+    suggestedPalette: "kuzey",
+    darkBg: "#061322",
+    lightBg: "#F0F9FF",
+    swatches: Object.freeze(["#05131E", "#0D9488", "#38BDF8", "#6366F1"]),
+    previewGrad: "linear-gradient(140deg, #05131E 0%, #0F3B52 46%, #0D9488 76%, #6366F1 100%)",
+    previewBg: "radial-gradient(circle at 22% 20%, rgba(56,189,248,0.8), transparent 56%), radial-gradient(circle at 82% 76%, rgba(20,184,166,0.75), transparent 55%), linear-gradient(160deg, #061322 0%, #0B334D 100%)",
+    lightPreviewBg: "radial-gradient(circle at 22% 20%, rgba(56,189,248,0.24), transparent 56%), radial-gradient(circle at 82% 76%, rgba(20,184,166,0.2), transparent 55%), linear-gradient(160deg, #F0F9FF 0%, #E8FBF6 100%)"
+  }),
+  Object.freeze({
+    id: "saglik-yasam",
+    name: "Sağlık & Canlılık",
+    subtitle: "Apple Health / Vital",
+    tagline: "Apple Health ve Material 3 ilhamlı kalp mercanı, mint nefesi ve saf gök katmanı",
+    badge: "Sağlık",
+    mood: "Sağlık · Apple/Android",
+    themeHint: "auto",
+    suggestedPalette: "mercan",
+    darkBg: "#08121E",
+    lightBg: "#FFF4F6",
+    swatches: Object.freeze(["#101828", "#FF2D55", "#30D158", "#38BDF8"]),
+    previewGrad: "linear-gradient(140deg, #0D1628 0%, #4C1D42 46%, #FF2D55 78%, #30D158 100%)",
+    previewBg: "radial-gradient(circle at 22% 24%, rgba(255,45,85,0.82), transparent 56%), radial-gradient(circle at 82% 74%, rgba(52,199,89,0.72), transparent 54%), linear-gradient(155deg, #08121E 0%, #16152B 52%, #0B2536 100%)",
+    lightPreviewBg: "radial-gradient(circle at 22% 24%, rgba(255,45,85,0.2), transparent 56%), radial-gradient(circle at 82% 74%, rgba(52,199,89,0.18), transparent 54%), linear-gradient(155deg, #FFF5F7 0%, #F2FCF7 100%)"
+  }),
+  Object.freeze({
+    id: "titanyum-gunduz",
+    name: "Titanyum Gündüz",
+    subtitle: "Temiz Doğal Işık",
+    tagline: "Doğal titanyum porselen, buz mavisi cam yansıması ve sıcak şampanya dokunuşu",
+    badge: "Aydınlık",
+    mood: "Sade · Aydınlık",
+    themeHint: "light",
+    suggestedPalette: "gunduz",
+    darkBg: "#0E1726",
+    lightBg: "#F2F6FC",
+    swatches: Object.freeze(["#F6F8FC", "#DBEAFE", "#FFEDD5", "#0284C7"]),
+    previewGrad: "linear-gradient(138deg, #F8FAFC 0%, #DBEAFE 52%, #FFEDD5 84%, #BAE6FD 100%)",
+    previewBg: "radial-gradient(circle at 24% 20%, rgba(37,99,235,0.68), transparent 55%), radial-gradient(circle at 82% 76%, rgba(249,115,22,0.52), transparent 54%), linear-gradient(155deg, #0E1726 0%, #1F3252 100%)",
+    lightPreviewBg: "radial-gradient(circle at 24% 20%, rgba(37,99,235,0.16), transparent 55%), radial-gradient(circle at 82% 76%, rgba(249,115,22,0.16), transparent 54%), linear-gradient(155deg, #F8FAFC 0%, #EDF3FC 100%)"
+  }),
+  Object.freeze({
+    id: "gece-zumrut",
+    name: "Gece Zümrüt & Altın",
+    subtitle: "Obsidiyen & Altın",
+    tagline: "Obsidiyen koyu yeşim zemini üzerinde zümrüt parlaklığı ve sıcak altın vurgular",
+    badge: "Odak",
+    mood: "Finans · Kurumsal",
+    themeHint: "dark",
+    suggestedPalette: "zumrut",
+    darkBg: "#041311",
+    lightBg: "#EFFCF7",
+    swatches: Object.freeze(["#041410", "#047857", "#10B981", "#F59E0B"]),
+    previewGrad: "linear-gradient(142deg, #041410 0%, #064E3B 50%, #10B981 82%, #F59E0B 100%)",
+    previewBg: "radial-gradient(circle at 22% 20%, rgba(16,185,129,0.82), transparent 56%), radial-gradient(circle at 82% 76%, rgba(14,165,233,0.74), transparent 54%), linear-gradient(158deg, #041311 0%, #0B2D38 100%)",
+    lightPreviewBg: "radial-gradient(circle at 22% 20%, rgba(16,185,129,0.22), transparent 56%), radial-gradient(circle at 82% 76%, rgba(14,165,233,0.18), transparent 54%), linear-gradient(158deg, #EFFCF7 0%, #E9F7FE 100%)"
+  })
+]);
+
+const MOBILE_WALLPAPER_MAP = new Map(MOBILE_WALLPAPERS.map((w) => [w.id, w]));
+
+export function resolveMobileWallpaper({ wallpaper = "", surfaceTheme = "", colorPalette = "", category = "", goal = "" } = {}) {
+  const direct = MOBILE_WALLPAPER_MAP.get(String(wallpaper || "").trim().toLowerCase());
+  if (direct) return direct;
+  const g = `${category || ""} ${goal || ""}`.toLocaleLowerCase("tr");
+  if (/(sağlık|saglik|su\s*tüket|su\s*tuket|ilaç|ilac|uyku|tansiyon|nabız|nabiz|klinik|spor|fitness)/i.test(g)) {
+    return MOBILE_WALLPAPER_MAP.get("saglik-yasam");
+  }
+  if (surfaceTheme === "light" || colorPalette === "gunduz") {
+    return MOBILE_WALLPAPER_MAP.get("titanyum-gunduz");
+  }
+  return MOBILE_WALLPAPER_MAP.get("gece-turuncu");
+}
+
 export const MOBILE_UI_TEMPLATES = Object.freeze([
   Object.freeze({
     id: "orb-ses",
@@ -745,6 +875,14 @@ export function normalizeMobileUi(raw = {}, fallbackMeta = {}) {
     atmosphere: fallbackMeta?.atmosphere,
     category: fallbackMeta?.category
   });
+  const wallpaperObj = resolveMobileWallpaper({
+    wallpaper: src.wallpaper,
+    surfaceTheme,
+    colorPalette: paletteObj.id,
+    category: fallbackMeta?.category,
+    goal: fallbackMeta?.goal
+  });
+  const platformStyle = src.platformStyle === "android" ? "android" : "apple";
   const density = ["ferah", "kompakt"].includes(src.density) ? src.density : tpl.density;
   const fallbackName = clipPlainText(fallbackMeta?.name || "Kişisel Ajanım", 42) || "Kişisel Ajanım";
   const greeting = clipPlainText(src.greeting || `${fallbackName} hazır. Dokun veya konuş.`, 120);
@@ -770,6 +908,8 @@ export function normalizeMobileUi(raw = {}, fallbackMeta = {}) {
     templateName: tpl.name,
     surfaceTheme,
     colorPalette: paletteObj.id,
+    wallpaper: wallpaperObj.id,
+    platformStyle,
     emblem: tpl.emblem || "orb",
     density,
     greeting,
@@ -826,10 +966,47 @@ export function evolveMobileUiFromCommand(currentUi = {}, commandText = "", agen
     changes.push("Kuzey Işığı renk paleti uygulandı");
   }
 
+  if (/(gece\s*mavisi[\w\sçğıöşü&,-]*turuncu|turuncu[\w\sçğıöşü&,-]*gece)/i.test(t)) {
+    next.wallpaper = "gece-turuncu";
+    next.surfaceTheme = "dark";
+    changes.push("Gece Mavisi & Sıcak Turuncu duvar kağıdı uygulandı");
+  } else if (/(apple\s*gece|safir\s*(?:arka\s*plan|duvar)|gece\s*mavisi)/i.test(t)) {
+    next.wallpaper = "apple-gece";
+    next.surfaceTheme = "dark";
+    changes.push("Apple Gece Mavisi duvar kağıdı uygulandı");
+  } else if (/(sıcak\s*turuncu|sicak\s*turuncu|turuncu\s*(?:arka\s*plan|duvar)|gün\s*batımı\s*arka\s*plan)/i.test(t)) {
+    next.wallpaper = "sicak-gunbatimi";
+    next.surfaceTheme = "dark";
+    changes.push("Sıcak Turuncu & Amber duvar kağıdı uygulandı");
+  } else if (/(kuzey\s*ışığı\s*arka\s*plan|aurora\s*(?:arka\s*plan|duvar))/i.test(t)) {
+    next.wallpaper = "kuzey-isigi";
+    next.surfaceTheme = "dark";
+    changes.push("Kuzey Işığı & İpek duvar kağıdı uygulandı");
+  } else if (/(sağlık\s*(?:arka\s*plan|duvar)|saglik\s*(?:arka\s*plan|duvar)|canlılık\s*arka\s*plan)/i.test(t)) {
+    next.wallpaper = "saglik-yasam";
+    changes.push("Sağlık & Canlılık duvar kağıdı uygulandı");
+  } else if (/(titanyum|gündüz\s*(?:arka\s*plan|duvar)|gunduz\s*(?:arka\s*plan|duvar))/i.test(t)) {
+    next.wallpaper = "titanyum-gunduz";
+    next.surfaceTheme = "light";
+    changes.push("Titanyum Gündüz duvar kağıdı uygulandı");
+  } else if (/(zümrüt\s*(?:arka\s*plan|duvar)|zumrut\s*(?:arka\s*plan|duvar))/i.test(t)) {
+    next.wallpaper = "gece-zumrut";
+    next.surfaceTheme = "dark";
+    changes.push("Gece Zümrüt & Altın duvar kağıdı uygulandı");
+  }
+
+  if (/(android|material\s*3|material\s*tasarım)/i.test(t)) {
+    next.platformStyle = "android";
+    changes.push("Android Material 3 tasarım diline geçildi");
+  } else if (/(apple|ios|liquid\s*glass)/i.test(t)) {
+    next.platformStyle = "apple";
+    changes.push("Apple iOS tasarım diline geçildi");
+  }
+
   if (/(aydınlık|açık\s*tema|açık\s*mod|gündüz|beyaz)/i.test(t)) {
     next.surfaceTheme = "light";
     changes.push("Aydınlık gündüz teması açıldı");
-  } else if (/(karanlık|koyu\s*tema|koyu\s*mod|gece)/i.test(t)) {
+  } else if (/(karanlık|koyu\s*tema|koyu\s*mod|gece)/i.test(t) && !/gece\s*mavisi|gece\s*zümrüt/.test(t)) {
     next.surfaceTheme = "dark";
     changes.push("Koyu gece teması açıldı");
   }
@@ -1006,6 +1183,7 @@ export const AGENT_FRONTIER_SHOWCASE = Object.freeze([
     metric: "Tek komut → 3 adım",
     atmosphere: "aurora",
     colorPalette: "okyanus",
+    wallpaper: "gece-turuncu",
     templateId: "saha-hizli",
     accent: "#2563EB",
     voiceStyle: "hizli",
@@ -1019,8 +1197,8 @@ export const AGENT_FRONTIER_SHOWCASE = Object.freeze([
     ]),
     springboardApps: Object.freeze([
       Object.freeze({ id: "crm-musteri", title: "Müşteri CRM", icon: "users", color: "#2563EB", badge: 4 }),
-      Object.freeze({ id: "crm-teklif", title: "Teklifler", icon: "layers", color: "#06B6D4", badge: 2 }),
-      Object.freeze({ id: "crm-rota", title: "Saha Rota", icon: "calendar", color: "#10B981" }),
+      Object.freeze({ id: "crm-teklif", title: "Teklifler", icon: "briefcase", color: "#FF6B2B", badge: 2 }),
+      Object.freeze({ id: "crm-rota", title: "Saha Rota", icon: "calendar", color: "#0D9488" }),
       Object.freeze({ id: "crm-onay", title: "Onay Kutusu", icon: "shield", color: "#F59E0B", badge: 1 })
     ]),
     starterModules: Object.freeze([
@@ -1072,6 +1250,7 @@ export const AGENT_FRONTIER_SHOWCASE = Object.freeze([
     metric: "Boşlukları anında doldur",
     atmosphere: "minimal",
     colorPalette: "zumrut",
+    wallpaper: "saglik-yasam",
     templateId: "gunduz-sade",
     accent: "#10B981",
     voiceStyle: "samimi",
@@ -1084,23 +1263,23 @@ export const AGENT_FRONTIER_SHOWCASE = Object.freeze([
       "Danışan kartına Alerji / Not alanı ekle"
     ]),
     springboardApps: Object.freeze([
-      Object.freeze({ id: "kl-randevu", title: "Randevular", icon: "calendar", color: "#059669", badge: 5 }),
-      Object.freeze({ id: "kl-danisan", title: "Danışanlar", icon: "users", color: "#14B8A6" }),
-      Object.freeze({ id: "kl-kontrol", title: "Kontroller", icon: "bell", color: "#F59E0B", badge: 2 }),
-      Object.freeze({ id: "kl-oda", title: "Oda Doluluk", icon: "grid", color: "#0284C7" })
+      Object.freeze({ id: "kl-saglik", title: "Sağlık Nabzı", icon: "heart", color: "#FF2D55", badge: 5 }),
+      Object.freeze({ id: "kl-randevu", title: "Randevular", icon: "calendar", color: "#059669", badge: 2 }),
+      Object.freeze({ id: "kl-danisan", title: "Klinik Kart", icon: "stethoscope", color: "#0D9488" }),
+      Object.freeze({ id: "kl-ilac", title: "Su & Vitamin", icon: "droplet", color: "#0EA5E9" })
     ]),
     starterModules: Object.freeze([
       Object.freeze({
         slug: "klinik-randevular",
-        title: "Randevu Takvimi",
+        title: "Sağlık & Klinik Takip",
         kind: "tasks",
-        description: "Saatlik randevular, durum etiketleri ve yedek liste",
+        description: "Saatlik randevular, sağlık ölçümleri ve günlük su/takviye durumu",
         fields: [
-          { key: "danisan", label: "Danışan", type: "text" },
+          { key: "danisan", label: "Danışan / Konu", type: "text" },
           { key: "saat", label: "Tarih / Saat", type: "text" },
-          { key: "islem", label: "İşlem", type: "text" }
+          { key: "miktar", label: "Ölçüm / Skor", type: "number" }
         ],
-        kpis: [{ label: "Bugün", op: "count" }, { label: "Onay Bekleyen", op: "open" }]
+        kpis: [{ label: "Bugün", op: "count" }, { label: "Kontrol Bekleyen", op: "open" }]
       }),
       Object.freeze({
         slug: "danisan-kartlari",
@@ -1137,6 +1316,7 @@ export const AGENT_FRONTIER_SHOWCASE = Object.freeze([
     metric: "Kritik eşik → 1 tık talep",
     atmosphere: "safir",
     colorPalette: "kuzey",
+    wallpaper: "apple-gece",
     templateId: "saha-hizli",
     accent: "#0284C7",
     voiceStyle: "hizli",
@@ -1150,7 +1330,7 @@ export const AGENT_FRONTIER_SHOWCASE = Object.freeze([
     ]),
     springboardApps: Object.freeze([
       Object.freeze({ id: "st-kritik", title: "Kritik Stok", icon: "box", color: "#EA580C", badge: 3 }),
-      Object.freeze({ id: "st-siparis", title: "Siparişler", icon: "layers", color: "#0284C7", badge: 9 }),
+      Object.freeze({ id: "st-siparis", title: "Kargolar", icon: "truck", color: "#0284C7", badge: 9 }),
       Object.freeze({ id: "st-tedarik", title: "Tedarikçi", icon: "mail", color: "#0D9488" }),
       Object.freeze({ id: "st-sayim", title: "Hızlı Sayım", icon: "check", color: "#2563EB" })
     ]),
@@ -1202,6 +1382,7 @@ export const AGENT_FRONTIER_SHOWCASE = Object.freeze([
     metric: "Vade & Kasa Neti",
     atmosphere: "safir",
     colorPalette: "zumrut",
+    wallpaper: "gece-zumrut",
     templateId: "komuta-kart",
     accent: "#7C3AED",
     voiceStyle: "resmi",
@@ -1214,10 +1395,10 @@ export const AGENT_FRONTIER_SHOWCASE = Object.freeze([
       "Kasa uygulamasına KDV Oranı ve Banka Hesabı ekle"
     ]),
     springboardApps: Object.freeze([
-      Object.freeze({ id: "cf-kasa", title: "Kasa Defteri", icon: "chart", color: "#7C3AED", badge: 2 }),
-      Object.freeze({ id: "cf-vade", title: "Vadeler", icon: "calendar", color: "#EC4899", badge: 3 }),
-      Object.freeze({ id: "cf-ozet", title: "CFO Özeti", icon: "sparkles", color: "#4F46E5" }),
-      Object.freeze({ id: "cf-onay", title: "Tahsilat Onay", icon: "shield", color: "#F59E0B" })
+      Object.freeze({ id: "cf-kasa", title: "Kasa Defteri", icon: "wallet", color: "#059669", badge: 2 }),
+      Object.freeze({ id: "cf-vade", title: "Vadeler", icon: "receipt", color: "#7C3AED", badge: 3 }),
+      Object.freeze({ id: "cf-ozet", title: "CFO Özeti", icon: "coins", color: "#D97706" }),
+      Object.freeze({ id: "cf-onay", title: "Tahsilat Onay", icon: "shield", color: "#0EA5E9" })
     ]),
     starterModules: Object.freeze([
       Object.freeze({
@@ -1259,6 +1440,7 @@ export const AGENT_FRONTIER_SHOWCASE = Object.freeze([
     metric: "İlan → Alıcı 1 sn",
     atmosphere: "amber",
     colorPalette: "mercan",
+    wallpaper: "sicak-gunbatimi",
     templateId: "vitrin-kreator",
     accent: "#F43F5E",
     voiceStyle: "enerjik",
@@ -1271,9 +1453,9 @@ export const AGENT_FRONTIER_SHOWCASE = Object.freeze([
       "Portföy kartına Krediye Uygunluk ve Tapu Tipi ekle"
     ]),
     springboardApps: Object.freeze([
-      Object.freeze({ id: "em-portfoy", title: "Portföy", icon: "grid", color: "#E11D48", badge: 6 }),
+      Object.freeze({ id: "em-portfoy", title: "Portföy", icon: "building", color: "#E11D48", badge: 6 }),
       Object.freeze({ id: "em-alici", title: "Alıcı Havuzu", icon: "users", color: "#F97316", badge: 3 }),
-      Object.freeze({ id: "em-sunum", title: "Görsel Sunum", icon: "sparkles", color: "#8B5CF6" }),
+      Object.freeze({ id: "em-sunum", title: "Görsel Sunum", icon: "image", color: "#8B5CF6" }),
       Object.freeze({ id: "em-gosterim", title: "Gösterimler", icon: "calendar", color: "#10B981" })
     ]),
     starterModules: Object.freeze([
@@ -1316,6 +1498,7 @@ export const AGENT_FRONTIER_SHOWCASE = Object.freeze([
     metric: "Araştır + Üret + Planla",
     atmosphere: "amber",
     colorPalette: "gunes",
+    wallpaper: "kuzey-isigi",
     templateId: "orb-ses",
     accent: "#D97706",
     voiceStyle: "enerjik",
@@ -1329,9 +1512,9 @@ export const AGENT_FRONTIER_SHOWCASE = Object.freeze([
     ]),
     springboardApps: Object.freeze([
       Object.freeze({ id: "kr-takvim", title: "İçerik Akışı", icon: "calendar", color: "#D97706", badge: 4 }),
-      Object.freeze({ id: "kr-medya", title: "Görsel Stüdyo", icon: "sparkles", color: "#EA580C", badge: 2 }),
+      Object.freeze({ id: "kr-medya", title: "Görsel Stüdyo", icon: "image", color: "#EA580C", badge: 2 }),
       Object.freeze({ id: "kr-web", title: "Web Kaynak", icon: "globe", color: "#0284C7" }),
-      Object.freeze({ id: "kr-fikir", title: "Fikir Havuzu", icon: "layers", color: "#059669" })
+      Object.freeze({ id: "kr-fikir", title: "Fikir Havuzu", icon: "note", color: "#059669" })
     ]),
     starterModules: Object.freeze([
       Object.freeze({
@@ -1413,6 +1596,8 @@ export function buildFrontierAgentPayload(frontierId) {
   const mobileUi = normalizeMobileUi({
     templateId: item.templateId,
     colorPalette: item.colorPalette,
+    wallpaper: item.wallpaper || "",
+    platformStyle: item.platformStyle || "apple",
     surfaceTheme: "dark",
     greeting: item.tagline,
     quickActions: item.voiceExamples.map((ex) => ({

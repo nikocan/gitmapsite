@@ -1,4 +1,4 @@
-/* Gitmapp Agent OS — Apple SpringBoard & Interactive Mini-App Runtime (v9.4.0) */
+/* Gitmapp Agent OS — Apple SpringBoard, Android Material 3 & Domain Runtime (v9.15.0) */
 (function (global) {
   "use strict";
 
@@ -21,11 +21,36 @@
     gamepad: ["M6 11h4", "M8 9v4", "M15 12h.01", "M18 10h.01", "M5 7h14a3 3 0 0 1 3 3l-.8 5.2A3 3 0 0 1 18.2 18c-1.4 0-2.5-.9-3-2H8.8c-.5 1.1-1.6 2-3 2a3 3 0 0 1-3-2.8L2 10a3 3 0 0 1 3-3z"],
     wallet: ["M3 7h16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z", "M16 13h5"],
     book: ["M4 5h6a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H4z", "M20 5h-6a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h7z"],
-    back: ["M15 18l-6-6 6-6"]
+    back: ["M15 18l-6-6 6-6"],
+    droplet: ["M12 2.7l5.3 6.2a7 7 0 1 1-10.6 0L12 2.7z", "M9.5 14.5a3 3 0 0 0 2.5 2.5"],
+    pill: ["M10.5 20.5 19 12a4.95 4.95 0 1 0-7-7L3.5 13.5a4.95 4.95 0 1 0 7 7z", "M8.5 8.5l7 7"],
+    moon: ["M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"],
+    pulse: ["M3 12h4l2.2-5.5L13 18l2.5-6H21", "M12 21s-6.5-4.2-8.5-8.2A4.8 4.8 0 0 1 12 7.2a4.8 4.8 0 0 1 8.5 5.6"],
+    nutrition: ["M12 20c4.5 0 7-3.4 7-7.5 0-3.2-2-5.5-4.5-5.5-1.1 0-1.9.4-2.5 1-.6-.6-1.4-1-2.5-1C7 7 5 9.3 5 12.5 5 16.6 7.5 20 12 20z", "M12 7c0-2.2 1.5-3.8 3.5-4"],
+    stethoscope: ["M4 4v5a4 4 0 0 0 8 0V4", "M8 13v3a5 5 0 0 0 10 0v-2", "M18 11a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"],
+    mind: ["M12 3a6 6 0 0 0-6 6c0 2.6 1.7 4.8 4 5.6V19h4v-4.4c2.3-.8 4-3 4-5.6a6 6 0 0 0-6-6z", "M9.5 9.5a2.5 2.5 0 0 1 5 0"],
+    flame: ["M12 22c4.4 0 7-3 7-6.8 0-2.7-1.4-4.7-3.2-6.4-.5 2-1.9 3-3.2 2.4.7-2.6-.1-5.6-2.4-7.7-.2 3-2 4.8-3.4 6.7C5.6 11.7 5 13.4 5 15.2 5 19 7.6 22 12 22z"],
+    runner: ["M15 5a2 2 0 1 0 0-4 2 2 0 0 0 0 4z", "M6 17l3-4 4 1 3-4", "M10 10l4-1 3 3", "M9 21l2-5", "M17 18l-2-4"],
+    dumbbell: ["M6 7v10", "M18 7v10", "M3 9v6", "M21 9v6", "M6 12h12"],
+    receipt: ["M6 3h12v18l-3-2-3 2-3-2-3 2V3z", "M9 8h6", "M9 12h6", "M9 16h4"],
+    coins: ["M11 10a6 3 0 1 0 0-6 6 3 0 0 0 0 6z", "M5 7v8c0 1.66 2.69 3 6 3s6-1.34 6-3V7", "M5 11c0 1.66 2.69 3 6 3s6-1.34 6-3"],
+    truck: ["M3 6h11v9H3z", "M14 9h4l3 3v3h-7z", "M7 18a2 2 0 1 0 0-4 2 2 0 0 0 0 4z", "M17 18a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"],
+    building: ["M4 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16", "M16 11h4v10", "M2 21h20", "M8 7h2M12 7h2M8 11h2M12 11h2M8 15h2M12 15h2"],
+    camera: ["M4 8h3l2-3h6l2 3h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2z", "M12 17a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z"],
+    music: ["M9 18V6l10-2v12", "M6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6z", "M16 19a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"],
+    palette: ["M12 3a9 9 0 0 0 0 18 1.5 1.5 0 0 0 1.5-1.5c0-.4-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1A1.5 1.5 0 0 1 14.2 16H16a5 5 0 0 0 5-5c0-4.4-4-8-9-8z", "M7.5 11.5h.01", "M10.5 8h.01", "M14.5 8h.01"],
+    shield: ["M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"],
+    bell: ["M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9", "M13.73 21a2 2 0 0 1-3.46 0"],
+    compass: ["M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z", "M16.2 7.8l-2.1 6.3-6.3 2.1 2.1-6.3 6.3-2.1z"],
+    briefcase: ["M4 7h16v12H4z", "M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2", "M4 12h16"]
   };
 
-  var OS_COLORS = ["#0ea5e9", "#2563eb", "#7c3aed", "#10b981", "#f59e0b", "#f43f5e", "#06b6d4", "#ec4899"];
-  var PICKABLE_ICONS = ["users", "chart", "box", "calendar", "check", "grid", "mail", "sparkles", "image", "globe", "heart", "gamepad", "wallet", "book"];
+  var OS_COLORS = ["#0A84FF", "#2563EB", "#FF6B2B", "#FF2D55", "#34C759", "#7C3AED", "#F59E0B", "#0EA5E9", "#14B8A6", "#EC4899"];
+  var PICKABLE_ICONS = [
+    "heart", "droplet", "pill", "pulse", "moon", "nutrition", "stethoscope", "flame", "runner", "dumbbell",
+    "users", "chart", "wallet", "receipt", "box", "calendar", "check", "note", "mail", "sparkles", "image", "globe", "book", "gamepad", "grid"
+  ];
+  var CERAMIC_ICONS = new Set(["heart", "pulse", "stethoscope", "pill", "droplet", "nutrition", "calendar"]);
   var STATUS_LABELS = {
     acik: "Açık",
     tamamlandi: "Tamamlandı",
@@ -33,6 +58,36 @@
     kapali: "Kapalı",
     kazanildi: "Kazanıldı"
   };
+
+  function inferModuleVisual(mod) {
+    var curIcon = String(mod && mod.icon || "").trim();
+    if (curIcon && curIcon !== "grid") {
+      return { icon: curIcon, color: mod.color || "#2563eb" };
+    }
+    var txt = String((mod && mod.title) || "") + " " + String((mod && mod.slug) || "") + " " + String((mod && mod.description) || "");
+    var low = txt.toLocaleLowerCase("tr");
+    if (/(^|\W)(su|hidrasyon|water|bardak)(\W|$)/.test(low)) return { icon: "droplet", color: "#0EA5E9" };
+    if (/(ila[cç]|vitamin|takviye|re[cç]ete|doz)/.test(low)) return { icon: "pill", color: "#FF375F" };
+    if (/(uyku|dinlenme|horlama)/.test(low)) return { icon: "moon", color: "#5E5CE6" };
+    if (/(tansiyon|nab[ıi]z|ekg|[sş]eker|glukoz|kalp|vital)/.test(low)) return { icon: "pulse", color: "#FF2D55" };
+    if (/(kalori|beslenme|diyet|makro|[oö][gğ][uü]n|karbonhidrat)/.test(low)) return { icon: "nutrition", color: "#34C759" };
+    if (/(klinik|doktor|muayene|tahlil|di[sş]|sa[gğ]l[ıi]k|hasta)/.test(low)) return { icon: "stethoscope", color: "#FF2D55" };
+    if (/(meditasyon|nefes|zihin|odak|ruh)/.test(low)) return { icon: "mind", color: "#14B8A6" };
+    if (/(ko[sş]u|ad[ıi]m|y[uü]r[uü]y[uü][sş]|kardiyo)/.test(low)) return { icon: "runner", color: "#30D158" };
+    if (/(antrenman|egzersiz|fitness|salon|kas|yoga|pilates|spor)/.test(low)) return { icon: "dumbbell", color: "#FF6B2B" };
+    if (/(kasa|nakit|gelir|gider|tahsilat|b[uü]t[cç]e|c[uü]zdan)/.test(low)) return { icon: "wallet", color: "#7C3AED" };
+    if (/(fatura|makbuz|fi[sş]|vergi)/.test(low)) return { icon: "receipt", color: "#2563EB" };
+    if (/(stok|envanter|depo|raf|[uü]r[uü]n|barkod)/.test(low)) return { icon: "box", color: "#D97706" };
+    if (/(m[uü][sş]teri|crm|sat[ıi][sş]|f[ıi]rsat|teklif)/.test(low)) return { icon: "users", color: "#0284C7" };
+    if (/(randevu|takvim|toplant[ıi])/.test(low)) return { icon: "calendar", color: "#F43F5E" };
+    return { icon: curIcon || "grid", color: (mod && mod.color) || "#2563eb" };
+  }
+
+  function hapticTap(ms) {
+    if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
+      try { navigator.vibrate(ms || 6); } catch {}
+    }
+  }
 
   function el(tag, cls, txt) {
     var n = document.createElement(tag);
@@ -64,6 +119,24 @@
   function squircleBg(hex) {
     var c = /^#[0-9a-f]{3,6}$/i.test(String(hex || "")) ? hex : "#2563eb";
     return "linear-gradient(155deg, color-mix(in srgb, " + c + " 82%, #ffffff 18%) 0%, " + c + " 58%, color-mix(in srgb, " + c + " 78%, #020617 22%) 100%)";
+  }
+
+  function applySquircleStyle(sqEl, meta) {
+    if (!sqEl || !meta) return;
+    sqEl.classList.remove("is-ceramic", "is-signature");
+    sqEl.style.color = "#ffffff";
+    if (meta.key === "asistan") {
+      sqEl.classList.add("is-signature");
+      sqEl.style.background = "";
+      return;
+    }
+    if (CERAMIC_ICONS.has(meta.icon)) {
+      sqEl.classList.add("is-ceramic");
+      sqEl.style.background = "";
+      sqEl.style.color = meta.color || "#E11D48";
+      return;
+    }
+    sqEl.style.background = squircleBg(meta.color);
   }
 
   function formatKurus(kurus) {
@@ -282,11 +355,12 @@
         var mid = appKey.slice(4);
         var mod = modulesList().find(function (m) { return m.id === mid; });
         if (!mod) return null;
+        var vis = inferModuleVisual(mod);
         return {
           key: appKey,
           title: mod.title || "Uygulama",
-          icon: mod.icon || "grid",
-          color: mod.color || "#2563eb",
+          icon: vis.icon,
+          color: vis.color,
           sysView: null,
           badge: Number(mod.ruleBreachCount || mod.openCount || 0),
           isModule: true,
@@ -372,7 +446,7 @@
       var meta = resolveAppMeta(key);
       if (!meta) return;
       osState.activeApp = key;
-      navIcoEl.style.background = squircleBg(meta.color);
+      applySquircleStyle(navIcoEl, meta);
       navIcoEl.replaceChildren(makeSvg(meta.icon, 14));
       navTitleEl.textContent = meta.title;
       sysSegWrap.hidden = false;
@@ -418,7 +492,7 @@
         applySystemStageChrome(meta.sysView);
         switchView(meta.sysView, true);
       } else {
-        navIcoEl.style.background = squircleBg(meta.color);
+        applySquircleStyle(navIcoEl, meta);
         navIcoEl.replaceChildren(makeSvg(meta.icon, 14));
         navTitleEl.textContent = meta.title;
         navActionsEl.replaceChildren();
@@ -842,6 +916,235 @@
       });
     }
 
+    function detectModuleDomain(mod) {
+      var raw = (
+        String(mod?.title || "") + " " +
+        String(mod?.slug || "") + " " +
+        String(mod?.description || "") + " " +
+        String(mod?.icon || "") + " " +
+        String(mod?.kind || "")
+      ).toLocaleLowerCase("tr");
+      var isAndroid = document.documentElement.getAttribute("data-platform-style") === "android";
+      var healthLabel = isAndroid ? "Material 3 Sağlık" : "Apple Health Tarzı";
+      if (/(droplet|\bsu\b|hidrasyon|bardak|water)/.test(raw)) {
+        return {
+          domain: "health", sub: "hydration", badge: healthLabel, title: "Günlük Su & Hidrasyon",
+          accent: "#0EA5E9", unit: "ml", target: 2500, defaultStep: 250,
+          quickLogs: [
+            { label: "+250 ml Bardak", title: "250 ml Su İçildi", val: 250, status: "tamamlandi" },
+            { label: "+500 ml Şişe", title: "500 ml Su İçildi", val: 500, status: "tamamlandi" }
+          ]
+        };
+      }
+      if (/(pill|ila[cç]|vitamin|takviye|re[cç]ete|doz)/.test(raw)) {
+        return {
+          domain: "health", sub: "medication", badge: healthLabel, title: "İlaç & Takviye Takibi",
+          accent: "#FF375F", unit: "doz", target: 3, defaultStep: 1,
+          quickLogs: [
+            { label: "✓ Doz Alındı", title: "Günlük İlaç Dozu Alındı", val: 1, status: "tamamlandi" },
+            { label: "+ Vitamin", title: "Vitamin / Takviye Alındı", val: 1, status: "tamamlandi" }
+          ]
+        };
+      }
+      if (/(moon|uyku|dinlenme)/.test(raw)) {
+        return {
+          domain: "health", sub: "sleep", badge: healthLabel, title: "Uyku & Toparlanma",
+          accent: "#5E5CE6", unit: "saat", target: 8, defaultStep: 7.5,
+          quickLogs: [
+            { label: "☾ 7.5 sa Uyku", title: "7.5 saat Kaliteli Uyku", val: 7.5, status: "tamamlandi" },
+            { label: "+ Dinç Uyanış", title: "8 saat Dinç Uyanış", val: 8, status: "tamamlandi" }
+          ]
+        };
+      }
+      if (/(pulse|tansiyon|nab[ıi]z|ekg|[sş]eker|glukoz|kalp|vital)/.test(raw)) {
+        return {
+          domain: "health", sub: "vitals", badge: healthLabel, title: "Kalp & Vital Ölçümler",
+          accent: "#FF2D55", unit: "ölçüm", target: 2, defaultStep: 1,
+          quickLogs: [
+            { label: "♡ 120/80 Normal", title: "Tansiyon 120/80 mmHg Normal", val: 1, status: "tamamlandi" },
+            { label: "+ Nabız 72", title: "Dinlenme Nabzı 72 bpm", val: 1, status: "tamamlandi" }
+          ]
+        };
+      }
+      if (/(nutrition|kalori|beslenme|diyet|makro|[oö][gğ][uü]n)/.test(raw)) {
+        return {
+          domain: "health", sub: "nutrition", badge: healthLabel, title: "Beslenme & Makro Dengesi",
+          accent: "#34C759", unit: "öğün", target: 3, defaultStep: 1,
+          quickLogs: [
+            { label: "+ Sağlıklı Öğün", title: "Dengeli Öğün Kaydı", val: 1, status: "tamamlandi" },
+            { label: "+ Ara Öğün", title: "Hafif Protein Ara Öğün", val: 1, status: "tamamlandi" }
+          ]
+        };
+      }
+      if (/(stethoscope|heart|klinik|doktor|muayene|tahlil|hasta|sa[gğ]l[ıi]k)/.test(raw)) {
+        return {
+          domain: "health", sub: "clinic", badge: healthLabel, title: "Sağlık & Vital Özeti",
+          accent: "#FF2D55", unit: "kayıt", target: 4, defaultStep: 1,
+          quickLogs: [
+            { label: "+ Sağlık Kaydı", title: "Günlük Sağlık Kontrolü", val: 1, status: "tamamlandi" },
+            { label: "✓ Tahlil Normal", title: "Tahlil Sonucu Normal", val: 1, status: "tamamlandi" }
+          ]
+        };
+      }
+      if (/(dumbbell|runner|flame|antrenman|egzersiz|fitness|ko[sş]u|ad[ıi]m|spor|pilates|yoga)/.test(raw)) {
+        return {
+          domain: "health", sub: "workout", badge: isAndroid ? "Material 3 Fitness" : "Aktivite Halkası", title: "Günlük Hareket & Egzersiz",
+          accent: "#FF6B2B", unit: "dk", target: 45, defaultStep: 30,
+          quickLogs: [
+            { label: "+30 dk Antrenman", title: "30 dk Antrenman Tamamlandı", val: 30, status: "tamamlandi" },
+            { label: "+2.500 Adım", title: "20 dk Tempolu Yürüyüş", val: 20, status: "tamamlandi" }
+          ]
+        };
+      }
+      if (mod?.kind === "erp" || /(wallet|receipt|coins|kasa|nakit|b[uü]t[cç]e|fatura)/.test(raw)) {
+        return {
+          domain: "finance", sub: "finance", badge: "Nakit & Bilanço", title: "Finansal Akış Özeti",
+          accent: "#7C3AED", unit: "işlem", target: Math.max(4, (mod?.records || []).length), defaultStep: 1,
+          quickLogs: [
+            { label: "+ Tahsilat Notu", title: "Tahsilat Kaydı Eklendi", val: 1, status: "tamamlandi" },
+            { label: "+ Yeni Hareket", openModal: true }
+          ]
+        };
+      }
+      return null;
+    }
+
+    function extractRecordMetric(rec, cfg) {
+      var data = rec?.data || {};
+      var direct = Number(data.miktar ?? data.ml ?? data.sure ?? data.dk ?? data.doz ?? data.deger ?? NaN);
+      if (Number.isFinite(direct) && direct > 0) return direct;
+      var m = String(rec?.title || "").match(/(\d+(?:[.,]\d+)?)\s*(ml|dk|saat|sa|adım|adim|doz|kcal)/i);
+      if (m) {
+        var parsed = Number(String(m[1]).replace(",", "."));
+        if (Number.isFinite(parsed) && parsed > 0) return parsed;
+      }
+      return cfg.defaultStep || 1;
+    }
+
+    function buildDomainHero(mod, cfg) {
+      if (!cfg) return null;
+      var recs = Array.isArray(mod.records) ? mod.records : [];
+      var totalVal = 0;
+      var doneCount = 0;
+      recs.forEach(function (r) {
+        if (isDoneStatus(r.status)) doneCount++;
+        totalVal += extractRecordMetric(r, cfg);
+      });
+      var metricTotal = (cfg.sub === "hydration" || cfg.sub === "workout" || cfg.sub === "sleep")
+        ? Math.round(totalVal * 10) / 10
+        : (recs.length ? doneCount : 0);
+      var denom = Math.max(cfg.target || 1, 1);
+      var pct = Math.min(100, Math.round((metricTotal / denom) * 100));
+      if (recs.length > 0 && pct < 8) pct = 8;
+
+      var hero = el("section", "os-domain-hero");
+      hero.setAttribute("data-domain", cfg.domain);
+      hero.setAttribute("aria-label", cfg.title);
+      hero.style.setProperty("--domain-accent", cfg.accent);
+
+      var head = el("div", "os-domain-head");
+      var hLeft = el("div");
+      hLeft.appendChild(el("span", "os-domain-kicker", cfg.badge));
+      hLeft.appendChild(el("h3", "os-domain-title", cfg.title));
+      hLeft.appendChild(el("p", "os-domain-sub", "Hedef: " + cfg.target + " " + cfg.unit + " · Canlı özet"));
+      head.appendChild(hLeft);
+      head.appendChild(el("span", "tag blue", pct + "%"));
+      hero.appendChild(head);
+
+      var main = el("div", "os-domain-main");
+      var ringWrap = el("div", "os-ring-wrap");
+      var prog = document.createElement("progress");
+      prog.className = "os-ring";
+      prog.value = pct;
+      prog.max = 100;
+      prog.style.setProperty("--ring-val", String(pct));
+      prog.setAttribute("aria-label", cfg.title + " ilerlemesi");
+      prog.setAttribute("aria-valuetext", "%" + pct + " (" + metricTotal + " / " + cfg.target + " " + cfg.unit + ")");
+      var rCenter = el("div", "os-ring-center");
+      rCenter.appendChild(el("strong", "", pct + "%"));
+      rCenter.appendChild(el("small", "", metricTotal + " " + cfg.unit));
+      ringWrap.appendChild(prog);
+      ringWrap.appendChild(rCenter);
+      main.appendChild(ringWrap);
+
+      var vGrid = el("div", "os-vital-grid");
+      var t1 = el("div", "os-vital-tile");
+      t1.appendChild(el("small", "", "Bugünkü Durum"));
+      t1.appendChild(el("strong", "", metricTotal + " / " + cfg.target + " " + cfg.unit));
+      var t2 = el("div", "os-vital-tile");
+      t2.appendChild(el("small", "", "Son Kayıt"));
+      t2.appendChild(el("strong", "", recs[0]?.title ? String(recs[0].title).slice(0, 18) : "Hazır"));
+      var t3 = el("div", "os-vital-tile");
+      t3.appendChild(el("small", "", "Tamamlanan"));
+      t3.appendChild(el("strong", "", doneCount + " / " + recs.length));
+      var t4 = el("div", "os-vital-tile");
+      t4.appendChild(el("small", "", "Kalan Hedef"));
+      t4.appendChild(el("strong", "", Math.max(0, Math.round((cfg.target - metricTotal) * 10) / 10) + " " + cfg.unit));
+      vGrid.appendChild(t1);
+      vGrid.appendChild(t2);
+      vGrid.appendChild(t3);
+      vGrid.appendChild(t4);
+      main.appendChild(vGrid);
+      hero.appendChild(main);
+
+      // 7-day rounded trend bars
+      var dayNames = ["Paz", "Pzt", "Sal", "Çar", "Per", "Cum", "Cmt"];
+      var now = new Date();
+      var dayBuckets = [];
+      for (var dOff = 6; dOff >= 0; dOff--) {
+        var dt = new Date(now.getTime() - dOff * 86400000);
+        var keyIso = dt.toISOString().slice(0, 10);
+        dayBuckets.push({ label: dOff === 0 ? "Bugün" : dayNames[dt.getDay()], key: keyIso, count: 0 });
+      }
+      recs.forEach(function (r) {
+        var rawDate = String(r.updated || r.created || "").slice(0, 10);
+        var hit = dayBuckets.find(function (b) { return b.key === rawDate; }) || dayBuckets[6];
+        if (hit) hit.count += extractRecordMetric(r, cfg);
+      });
+      var maxBar = Math.max.apply(null, dayBuckets.map(function (b) { return b.count; }).concat([1]));
+      var bars = el("div", "os-health-bars");
+      bars.setAttribute("aria-label", "7 günlük aktivite grafiği");
+      dayBuckets.forEach(function (b) {
+        var col = el("div", "os-hbar-col");
+        var track = el("div", "os-hbar-track");
+        var fill = el("div", "os-hbar-fill");
+        var hPct = b.count > 0 ? Math.max(20, Math.round((b.count / maxBar) * 100)) : 12;
+        fill.style.height = hPct + "%";
+        track.appendChild(fill);
+        col.appendChild(track);
+        col.appendChild(el("span", "os-hbar-day", b.label));
+        bars.appendChild(col);
+      });
+      hero.appendChild(bars);
+
+      // 1-Tap Thumb Quick-Log Pills
+      var qRow = el("div", "os-quicklog-row");
+      cfg.quickLogs.forEach(function (ql) {
+        var qb = el("button", "os-quicklog-btn", ql.label);
+        qb.type = "button";
+        qb.addEventListener("click", function () {
+          hapticTap(10);
+          if (ql.openModal) { openRecordModal(mod, null); return; }
+          qb.disabled = true;
+          apiReq("POST", "/api/dot-factory/mobile/" + encodeURIComponent(B.agentId) + "/modules/" + encodeURIComponent(mod.id) + "/records", {
+            title: ql.title,
+            status: ql.status || "tamamlandi",
+            data: { miktar: ql.val, birim: cfg.unit, hizli: true }
+          }).then(function (res) {
+            if (res.home) state.data = res.home;
+            renderAllSafe();
+            showToast(ql.label + " kaydedildi");
+          }).catch(function (err) {
+            qb.disabled = false;
+            showToast(err.message || "Kayıt eklenemedi");
+          });
+        });
+        qRow.appendChild(qb);
+      });
+      hero.appendChild(qRow);
+      return hero;
+    }
+
     function renderModulePane(meta) {
       var mod = meta.mod;
       navActionsEl.replaceChildren();
@@ -922,6 +1225,11 @@
       infoRow.appendChild(segView);
       modScrollEl.appendChild(infoRow);
 
+      // Purpose-Adaptive Health / Domain Dashboard Hero
+      var domainCfg = detectModuleDomain(mod);
+      var domainHero = domainCfg ? buildDomainHero(mod, domainCfg) : null;
+      if (domainHero) modScrollEl.appendChild(domainHero);
+
       // Breached Threshold Alerts
       if (Array.isArray(mod.alerts) && mod.alerts.length) {
         var alertStrip = el("div", "os-alert-strip");
@@ -935,8 +1243,8 @@
         modScrollEl.appendChild(alertStrip);
       }
 
-      // KPI Strip
-      if (Array.isArray(mod.kpis) && mod.kpis.length) {
+      // KPI Strip (skip duplicate KPI strip when Health hero already summarizes)
+      if (!domainHero && Array.isArray(mod.kpis) && mod.kpis.length) {
         var krow = el("div", "kpi-row");
         mod.kpis.slice(0, 3).forEach(function (k, idx) {
           var kEl = el("div", "kpi" + (idx === 0 ? " is-accent" : ""));
@@ -1409,6 +1717,7 @@
 
         // Tab 2: Özel Modül Formu (Hazır Mobil Tarifler dahil)
         var recipes = [
+          { label: "Sağlık & Su / Vital", val: "Günlük Su ve Sağlık Takibi", desc: "Halka grafik & hızlı kayıt", grad: "linear-gradient(135deg,#FF2D55,#34C759)" },
           { label: "CRM & Saha Satış", val: "CRM Müşteri ve Saha Satış Takip", desc: "Fırsat, teklif & takip", grad: "linear-gradient(135deg,#2563EB,#06B6D4)" },
           { label: "Randevu & Klinik", val: "Randevu ve Hasta Takvim Yönetimi", desc: "Slot, hatırlatma & not", grad: "linear-gradient(135deg,#059669,#14B8A6)" },
           { label: "Stok & Kritik Alarm", val: "Stok Sayım ve Kritik Uyarı Paneli", desc: "Eşik alarmı & tedarik", grad: "linear-gradient(135deg,#D97706,#F59E0B)" },
@@ -1831,6 +2140,204 @@
       });
     }
 
+    // ==================== Swipeable Wallpaper & Platform Picker Modal ====================
+    function openWallpaperModal() {
+      var list = (Array.isArray(ctx.wallpapers) && ctx.wallpapers.length)
+        ? ctx.wallpapers
+        : (Array.isArray(B.wallpapers) && B.wallpapers.length ? B.wallpapers : []);
+      var cur = typeof ctx.getAppearanceState === "function"
+        ? ctx.getAppearanceState()
+        : { wallpaper: state.localWallpaper || "gece-turuncu", platformStyle: state.localPlatform || "apple", theme: state.localTheme || "dark" };
+      var chosenWp = cur.wallpaper || (list[0] && list[0].id) || "gece-turuncu";
+      var chosenPlat = cur.platformStyle === "android" ? "android" : "apple";
+      var chosenTheme = cur.theme === "light" ? "light" : "dark";
+
+      openModal("Duvar Kağıdı & Stil", function (bodyEl) {
+        var stack = el("div", "os-wp-modal-stack");
+
+        // 1. Apple iOS vs Android Material 3 toggle
+        var platWrap = el("div", "os-field");
+        platWrap.appendChild(el("label", "", "Telefon Görünüm Tarzı"));
+        var platSeg = el("div", "os-platform-seg");
+        platSeg.setAttribute("role", "group");
+        platSeg.setAttribute("aria-label", "Platform tasarım tarzı");
+        [["apple", "Apple iOS"], ["android", "Android Material 3"]].forEach(function (pair) {
+          var b = el("button", "os-platform-btn", pair[1]);
+          b.type = "button";
+          b.setAttribute("aria-pressed", chosenPlat === pair[0] ? "true" : "false");
+          b.addEventListener("click", function () {
+            hapticTap(6);
+            chosenPlat = pair[0];
+            if (typeof ctx.applyPlatformStyle === "function") ctx.applyPlatformStyle(chosenPlat, true);
+            platSeg.querySelectorAll(".os-platform-btn").forEach(function (x) {
+              x.setAttribute("aria-pressed", x === b ? "true" : "false");
+            });
+            showToast(pair[1] + " tarzı etkin");
+          });
+          platSeg.appendChild(b);
+        });
+        platWrap.appendChild(platSeg);
+        stack.appendChild(platWrap);
+
+        // 2. Dark / Light surface toggle
+        var thWrap = el("div", "os-field");
+        thWrap.appendChild(el("label", "", "Yüzey Aydınlığı"));
+        var thSeg = el("div", "os-platform-seg");
+        thSeg.setAttribute("role", "group");
+        thSeg.setAttribute("aria-label", "Gece veya gündüz görünümü");
+        [["dark", "Gece (Koyu)"], ["light", "Gündüz (Aydınlık)"]].forEach(function (pair) {
+          var b = el("button", "os-platform-btn", pair[1]);
+          b.type = "button";
+          b.setAttribute("aria-pressed", chosenTheme === pair[0] ? "true" : "false");
+          b.addEventListener("click", function () {
+            hapticTap(6);
+            chosenTheme = pair[0];
+            if (typeof ctx.applyTheme === "function") ctx.applyTheme(chosenTheme, true);
+            thSeg.querySelectorAll(".os-platform-btn").forEach(function (x) {
+              x.setAttribute("aria-pressed", x === b ? "true" : "false");
+            });
+            syncPreviewCardsTheme();
+          });
+          thSeg.appendChild(b);
+        });
+        thWrap.appendChild(thSeg);
+        stack.appendChild(thWrap);
+
+        // 3. Swipeable Wallpaper Carousel (Sağa / Sola Kaydırılabilir)
+        var wpHead = el("div", "os-field");
+        wpHead.appendChild(el("label", "", "Arka Plan Duvar Kağıtları · Sağa / Sola Kaydır"));
+        var carousel = el("div", "os-wp-carousel");
+        carousel.setAttribute("role", "listbox");
+        carousel.setAttribute("aria-label", "Duvar kağıdı seçici");
+        var dots = el("div", "os-wp-dots");
+        var slides = [];
+
+        function syncSelectionUi(id, applyNow) {
+          chosenWp = id;
+          var idx = list.findIndex(function (w) { return w.id === id; });
+          slides.forEach(function (sl, i) {
+            var isOn = sl.wp.id === id;
+            sl.card.classList.toggle("is-selected", isOn);
+            sl.pickBtn.setAttribute("aria-pressed", isOn ? "true" : "false");
+            sl.pickBtn.textContent = isOn ? "Seçili" : "Seç";
+            if (dots.children[i]) {
+              if (i === idx) dots.children[i].setAttribute("aria-current", "true");
+              else dots.children[i].removeAttribute("aria-current");
+            }
+          });
+          if (applyNow && typeof ctx.applyWallpaper === "function") {
+            ctx.applyWallpaper(id, false);
+          }
+        }
+
+        function syncPreviewCardsTheme() {
+          slides.forEach(function (sl) {
+            var isLight = chosenTheme === "light";
+            sl.prev.classList.toggle("is-light", isLight);
+            var bg = isLight ? (sl.wp.lightPreviewBg || sl.wp.lightBg) : (sl.wp.previewBg || sl.wp.darkBg);
+            if (bg) sl.prev.style.background = bg;
+          });
+        }
+
+        list.forEach(function (wp, idx) {
+          var card = el("article", "os-wp-slide" + (wp.id === chosenWp ? " is-selected" : ""));
+          card.setAttribute("data-wp-id", wp.id);
+          card.setAttribute("data-wp-idx", String(idx));
+
+          var prev = el("div", "os-wp-preview" + (chosenTheme === "light" ? " is-light" : ""));
+          prev.style.background = chosenTheme === "light" ? (wp.lightPreviewBg || wp.lightBg || "#fff7f2") : (wp.previewBg || wp.darkBg || "#040b1c");
+          prev.appendChild(el("span", "os-wp-preview-badge", wp.badge || "Tema"));
+
+          var sqRow = el("div", "os-wp-mini-squircles");
+          (wp.swatches || ["#0D2454", "#2563EB", "#FF6B2B"]).slice(0, 3).forEach(function (hex) {
+            var dot = el("span");
+            dot.style.background = hex;
+            sqRow.appendChild(dot);
+          });
+          prev.appendChild(sqRow);
+          card.appendChild(prev);
+
+          var metaBox = el("div", "os-wp-slide-meta");
+          metaBox.appendChild(el("strong", "", wp.name));
+          metaBox.appendChild(el("small", "", wp.subtitle || ""));
+          card.appendChild(metaBox);
+
+          var pickBtn = el("button", "os-wp-pick-btn", wp.id === chosenWp ? "Seçili" : "Seç");
+          pickBtn.type = "button";
+          pickBtn.setAttribute("aria-pressed", wp.id === chosenWp ? "true" : "false");
+          pickBtn.addEventListener("click", function () {
+            hapticTap(8);
+            syncSelectionUi(wp.id, true);
+            if (typeof ctx.applyWallpaper === "function") ctx.applyWallpaper(wp.id, true);
+            showToast("Duvar kağıdı: " + wp.name);
+          });
+          card.appendChild(pickBtn);
+
+          carousel.appendChild(card);
+          slides.push({ wp: wp, card: card, prev: prev, pickBtn: pickBtn });
+
+          var dotBtn = el("button", "os-dot-btn");
+          dotBtn.type = "button";
+          dotBtn.setAttribute("aria-label", wp.name);
+          if (wp.id === chosenWp) dotBtn.setAttribute("aria-current", "true");
+          dotBtn.appendChild(el("span"));
+          dotBtn.addEventListener("click", function () {
+            card.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", inline: "center", block: "nearest" });
+            syncSelectionUi(wp.id, true);
+            if (typeof ctx.applyWallpaper === "function") ctx.applyWallpaper(wp.id, true);
+          });
+          dots.appendChild(dotBtn);
+        });
+
+        function detectCenteredSlide() {
+          var rect = carousel.getBoundingClientRect();
+          var cx = rect.left + rect.width / 2;
+          var best = null;
+          var bestDist = Infinity;
+          slides.forEach(function (sl) {
+            var r = sl.card.getBoundingClientRect();
+            var d = Math.abs((r.left + r.width / 2) - cx);
+            if (d < bestDist) { bestDist = d; best = sl; }
+          });
+          if (best && best.wp.id !== chosenWp) syncSelectionUi(best.wp.id, true);
+        }
+
+        if ("onscrollsnapchanging" in HTMLElement.prototype) {
+          carousel.addEventListener("scrollsnapchanging", function (e) {
+            var wid = e.snapTargetInline && e.snapTargetInline.getAttribute("data-wp-id");
+            if (wid) syncSelectionUi(wid, true);
+          });
+        }
+        var wpRaf = 0;
+        carousel.addEventListener("scroll", function () {
+          if (wpRaf) return;
+          wpRaf = requestAnimationFrame(function () { wpRaf = 0; detectCenteredSlide(); });
+        }, { passive: true });
+
+        wpHead.appendChild(carousel);
+        wpHead.appendChild(dots);
+        stack.appendChild(wpHead);
+
+        var foot = el("div", "os-dialog-actions");
+        var applyClose = el("button", "btn-pill pri", "Uygula ve Kapat");
+        applyClose.type = "button";
+        applyClose.addEventListener("click", function () {
+          if (typeof ctx.applyWallpaper === "function") ctx.applyWallpaper(chosenWp, true);
+          closeModal();
+          var selObj = list.find(function (w) { return w.id === chosenWp; });
+          showToast("Duvar kağıdı: " + (selObj ? selObj.name : chosenWp));
+        });
+        foot.appendChild(applyClose);
+        stack.appendChild(foot);
+        bodyEl.appendChild(stack);
+
+        requestAnimationFrame(function () {
+          var curSlide = slides.find(function (s) { return s.wp.id === chosenWp; });
+          if (curSlide) curSlide.card.scrollIntoView({ behavior: "auto", inline: "center", block: "nearest" });
+        });
+      });
+    }
+
     // ==================== SpringBoard Tile Builder ====================
     function buildAppTileCell(appKey, isDock) {
       var meta = resolveAppMeta(appKey);
@@ -1844,7 +2351,7 @@
       if (meta.sysView !== null) btn.setAttribute("data-view", String(meta.sysView));
 
       var sq = el("span", "os-squircle");
-      sq.style.background = squircleBg(meta.color);
+      applySquircleStyle(sq, meta);
       sq.appendChild(makeSvg(meta.icon, isDock ? 25 : 28));
       if (meta.badge > 0) {
         sq.appendChild(el("span", "os-tile-badge", String(meta.badge > 99 ? "99+" : meta.badge)));
@@ -1969,6 +2476,12 @@
       });
     }
 
+    function syncParallaxPan() {
+      var maxScroll = (pagesEl.scrollWidth || 0) - (pagesEl.clientWidth || 0);
+      var pan = maxScroll > 4 ? Math.max(0, Math.min(1, pagesEl.scrollLeft / maxScroll)) : 0.5;
+      springboardEl.style.setProperty("--sb-pan", pan.toFixed(4));
+    }
+
     function bindPageSnapSync() {
       if (osState.snapObserver) {
         osState.snapObserver.disconnect();
@@ -1976,6 +2489,7 @@
       }
       var pageNodes = pagesEl.querySelectorAll(".os-page");
       if (!pageNodes.length) return;
+      syncParallaxPan();
       if (!("onscrollsnapchange" in HTMLElement.prototype) && "IntersectionObserver" in window) {
         var obs = new IntersectionObserver(function (entries) {
           entries.forEach(function (en) {
@@ -1990,6 +2504,14 @@
       }
     }
 
+    if ("onscrollsnapchanging" in HTMLElement.prototype) {
+      pagesEl.addEventListener("scrollsnapchanging", function (e) {
+        if (e.snapTargetInline) {
+          var idx = Number(e.snapTargetInline.getAttribute("data-page-idx") || 0);
+          setActiveDot(idx);
+        }
+      });
+    }
     if ("onscrollsnapchange" in HTMLElement.prototype) {
       pagesEl.addEventListener("scrollsnapchange", function (e) {
         if (e.snapTargetInline) {
@@ -2003,11 +2525,68 @@
       if (pageScrollRaf) return;
       pageScrollRaf = requestAnimationFrame(function () {
         pageScrollRaf = 0;
+        syncParallaxPan();
         var w = pagesEl.clientWidth || 1;
         var idx = Math.max(0, Math.round(pagesEl.scrollLeft / w));
         if (idx !== osState.activePage) setActiveDot(idx);
       });
     }, { passive: true });
+
+    // Interactive left-edge swipe back on active app stage
+    (function bindEdgeSwipeBack() {
+      var edge = { active: false, sx: 0, sy: 0, dx: 0 };
+      stageEl.addEventListener("pointerdown", function (e) {
+        if (!osState.activeApp || e.clientX > 28) { edge.active = false; return; }
+        edge = { active: true, sx: e.clientX, sy: e.clientY, dx: 0 };
+      });
+      stageEl.addEventListener("pointermove", function (e) {
+        if (!edge.active) return;
+        var dx = e.clientX - edge.sx;
+        var dy = e.clientY - edge.sy;
+        if (dx < 8 && Math.abs(dy) > 14) { edge.active = false; stageEl.classList.remove("is-swiping-back"); stageEl.style.transform = ""; return; }
+        if (dx > 8 && dx > Math.abs(dy) * 1.2) {
+          edge.dx = dx;
+          stageEl.classList.add("is-swiping-back");
+          stageEl.style.transform = "translate3d(" + Math.min(dx, 260) + "px, 0, 0)";
+        }
+      });
+      function finishEdge() {
+        if (!edge.active) return;
+        var moved = edge.dx;
+        edge.active = false;
+        stageEl.classList.remove("is-swiping-back");
+        stageEl.style.transform = "";
+        if (moved >= 84) {
+          hapticTap(8);
+          closeApp();
+        }
+      }
+      stageEl.addEventListener("pointerup", finishEdge);
+      stageEl.addEventListener("pointercancel", finishEdge);
+    })();
+
+    // Home pull-down Spotlight focus
+    var homeScrollEl = springboardEl.querySelector(".os-home-scroll");
+    if (homeScrollEl && spotInput) {
+      var pullSt = { active: false, sx: 0, sy: 0 };
+      homeScrollEl.addEventListener("pointerdown", function (e) {
+        if (homeScrollEl.scrollTop <= 2 && !e.target.closest(".os-pages") && !e.target.closest("button")) {
+          pullSt = { active: true, sx: e.clientX, sy: e.clientY };
+        } else {
+          pullSt.active = false;
+        }
+      });
+      homeScrollEl.addEventListener("pointerup", function (e) {
+        if (!pullSt.active) return;
+        pullSt.active = false;
+        var dy = e.clientY - pullSt.sy;
+        var dx = e.clientX - pullSt.sx;
+        if (dy > 68 && dy > Math.abs(dx) * 1.4 && homeScrollEl.scrollTop <= 2) {
+          hapticTap(6);
+          spotInput.focus();
+        }
+      });
+    }
 
     function scrollToPage(idx) {
       var target = pagesEl.querySelector('.os-page[data-page-idx="' + idx + '"]');
@@ -2196,7 +2775,8 @@
       },
       activeAppKey: function () {
         return osState.activeApp;
-      }
+      },
+      openWallpaperModal: openWallpaperModal
     };
   }
 

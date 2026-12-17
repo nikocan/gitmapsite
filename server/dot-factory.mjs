@@ -12,6 +12,7 @@ import {
   AGENT_ATMOSPHERES,
   READY_AGENT_PACKS,
   MOBILE_COLOR_PALETTES,
+  MOBILE_WALLPAPERS,
   MOBILE_UI_TEMPLATES,
   AGENT_FRONTIER_SHOWCASE,
   AGENT_PROGRESSION_TRACKS,
@@ -23,6 +24,7 @@ import {
   normalizeMobileUi,
   recommendMobileUiTemplate,
   resolveMobileColorPalette,
+  resolveMobileWallpaper,
   evolveMobileUiFromCommand,
   sanitizeVisualUrl
 } from "./a2ui-catalog.mjs";
@@ -416,13 +418,104 @@ export function inferModuleSpec(text) {
       ],
     };
   }
-  if (/sağlık|saglik|su\s*tüket|ilaç|ilac|uyku|tansiyon|şeker|seker/i.test(low)) {
+  if (/su\s*tüket|su\s*tuket|hidrasyon|günlük\s*su|gunluk\s*su/i.test(low)) {
+    return {
+      title: titleFrom("Günlük Su Tüketimi"),
+      kind: "custom",
+      viewMode: "cards",
+      icon: "droplet",
+      color: "#0ea5e9",
+      fields: [
+        { key: "miktar_ml", label: "Miktar (ml)", type: "number" },
+        { key: "tarih", label: "Tarih", type: "date" },
+        { key: "durum", label: "Hedef", type: "status", options: ["Eksik", "Hedefte", "Tamamlandı"] },
+      ],
+      kpis: [{ label: "Toplam Kayıt", op: "count" }, { label: "Açık", op: "open" }],
+    };
+  }
+  if (/ilaç|ilac|vitamin|takviye|doz/i.test(low)) {
+    return {
+      title: titleFrom("İlaç & Takviye Takibi"),
+      kind: "custom",
+      viewMode: "cards",
+      icon: "pill",
+      color: "#8b5cf6",
+      fields: [
+        { key: "doz", label: "Doz / Ölçü", type: "text" },
+        { key: "saat", label: "Saat", type: "text" },
+        { key: "durum", label: "Durum", type: "status", options: ["Bekliyor", "Alındı", "Atlandı"] },
+      ],
+      kpis: [{ label: "Toplam Doz", op: "count" }, { label: "Bekleyen", op: "open" }],
+    };
+  }
+  if (/uyku|dinlenme/i.test(low)) {
+    return {
+      title: titleFrom("Uyku & Dinlenme"),
+      kind: "custom",
+      viewMode: "cards",
+      icon: "moon",
+      color: "#4f46e5",
+      fields: [
+        { key: "saat", label: "Süre (saat)", type: "number" },
+        { key: "puan", label: "Kalite (1-10)", type: "number" },
+        { key: "tarih", label: "Tarih", type: "date" },
+      ],
+      kpis: [{ label: "Toplam Gece", op: "count" }, { label: "Açık", op: "open" }],
+    };
+  }
+  if (/tansiyon|nabız|nabiz|kalp|şeker|seker|glukoz/i.test(low)) {
+    return {
+      title: titleFrom("Vital & Ölçüm Defteri"),
+      kind: "custom",
+      viewMode: "cards",
+      icon: "pulse",
+      color: "#ff2d55",
+      fields: [
+        { key: "buyuk", label: "Büyük / Değer", type: "number" },
+        { key: "kucuk", label: "Küçük (mmHg)", type: "number" },
+        { key: "nabiz", label: "Nabız", type: "number" },
+        { key: "tarih", label: "Tarih", type: "date" },
+      ],
+      kpis: [{ label: "Ölçüm", op: "count" }, { label: "Dikkat", op: "open" }],
+    };
+  }
+  if (/öğün|ogun|beslenme|diyet|protein|makro/i.test(low)) {
+    return {
+      title: titleFrom("Öğün & Beslenme"),
+      kind: "custom",
+      viewMode: "cards",
+      icon: "nutrition",
+      color: "#f97316",
+      fields: [
+        { key: "kalori", label: "Kalori (kcal)", type: "number" },
+        { key: "protein", label: "Protein (g)", type: "number" },
+        { key: "tarih", label: "Tarih", type: "date" },
+      ],
+      kpis: [{ label: "Öğün", op: "count" }, { label: "Açık", op: "open" }],
+    };
+  }
+  if (/klinik|doktor|muayene|tahlil|hasta/i.test(low)) {
+    return {
+      title: titleFrom("Klinik & Sağlık Takibi"),
+      kind: "custom",
+      viewMode: "cards",
+      icon: "stethoscope",
+      color: "#0d9488",
+      fields: [
+        { key: "doktor", label: "Doktor / Bölüm", type: "text" },
+        { key: "tarih", label: "Tarih", type: "date" },
+        { key: "durum", label: "Durum", type: "status", options: ["Planlandı", "Kontrol", "Tamamlandı"] },
+      ],
+      kpis: [{ label: "Kayıt", op: "count" }, { label: "Açık", op: "open" }],
+    };
+  }
+  if (/sağlık|saglik/i.test(low)) {
     return {
       title: titleFrom("Sağlık & Günlük Takip"),
       kind: "custom",
-      viewMode: "table",
+      viewMode: "cards",
       icon: "heart",
-      color: "#f43f5e",
+      color: "#ff2d55",
       fields: [
         { key: "miktar", label: "Ölçüm / Miktar", type: "number" },
         { key: "tarih", label: "Tarih", type: "date" },
@@ -431,12 +524,27 @@ export function inferModuleSpec(text) {
       kpis: [{ label: "Toplam Kayıt", op: "count" }, { label: "Açık", op: "open" }],
     };
   }
-  if (/spor|antrenman|koşu|kosu|fitness|ağırlık|agirlik|kalori/i.test(low)) {
+  if (/adım|adim|koşu|kosu|yürüyüş|yuruyus/i.test(low)) {
+    return {
+      title: titleFrom("Adım & Hareket"),
+      kind: "custom",
+      viewMode: "cards",
+      icon: "runner",
+      color: "#22c55e",
+      fields: [
+        { key: "adim", label: "Adım", type: "number" },
+        { key: "sure_dk", label: "Süre (dk)", type: "number" },
+        { key: "tarih", label: "Tarih", type: "date" },
+      ],
+      kpis: [{ label: "Aktivite", op: "count" }, { label: "Planlı", op: "open" }],
+    };
+  }
+  if (/spor|antrenman|fitness|ağırlık|agirlik|kalori/i.test(low)) {
     return {
       title: titleFrom("Spor & Antrenman"),
       kind: "custom",
-      viewMode: "board",
-      icon: "activity",
+      viewMode: "cards",
+      icon: "dumbbell",
       color: "#10b981",
       fields: [
         { key: "bolge", label: "Odak / Branş", type: "text" },
@@ -805,6 +913,7 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
     progressionTracks: AGENT_PROGRESSION_TRACKS,
     mobileUiTemplates: MOBILE_UI_TEMPLATES,
     mobileColorPalettes: MOBILE_COLOR_PALETTES,
+    mobileWallpapers: MOBILE_WALLPAPERS,
     a2uiTypes: A2UI_CARD_TYPES,
     sandboxDefaults: DEFAULT_SANDBOX,
     securityPrinciples: [
@@ -843,7 +952,7 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
     const totalRecords = q("SELECT COUNT(*) n FROM dot_records WHERE owner_id=? AND archived=0").get(user.id).n;
     const totalVolumeKurus = q("SELECT COALESCE(SUM(amount_kurus),0) n FROM dot_records WHERE owner_id=? AND archived=0").get(user.id).n;
     return {
-      agents, approvals, audits, blueprints: DOT_BLUEPRINTS, atmospheres: AGENT_ATMOSPHERES, packs: READY_AGENT_PACKS, frontierShowcase: AGENT_FRONTIER_SHOWCASE, progressionTracks: AGENT_PROGRESSION_TRACKS, mobileUiTemplates: MOBILE_UI_TEMPLATES, mobileColorPalettes: MOBILE_COLOR_PALETTES,
+      agents, approvals, audits, blueprints: DOT_BLUEPRINTS, atmospheres: AGENT_ATMOSPHERES, packs: READY_AGENT_PACKS, frontierShowcase: AGENT_FRONTIER_SHOWCASE, progressionTracks: AGENT_PROGRESSION_TRACKS, mobileUiTemplates: MOBILE_UI_TEMPLATES, mobileColorPalettes: MOBILE_COLOR_PALETTES, mobileWallpapers: MOBILE_WALLPAPERS,
       summary: { agents: agents.length, modules: totalModules, records: totalRecords, volumeKurus: totalVolumeKurus, pendingApprovals: approvals.length },
     };
   });
@@ -969,6 +1078,19 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
       nextRaw.colorPalette = body.colorPalette;
       const pal = resolveMobileColorPalette({ colorPalette: body.colorPalette, templateId: nextRaw.templateId, category: a.category });
       summary = `Renk paleti seçildi: “${pal.name}”`;
+    }
+    if (body?.wallpaper !== undefined) {
+      nextRaw.wallpaper = body.wallpaper;
+      const wp = resolveMobileWallpaper({ wallpaper: body.wallpaper, surfaceTheme: nextRaw.surfaceTheme, colorPalette: nextRaw.colorPalette, category: a.category });
+      nextRaw.wallpaper = wp.id;
+      if (wp.themeHint === "light" || wp.themeHint === "dark") {
+        nextRaw.surfaceTheme = wp.themeHint;
+      }
+      summary = `Duvar kağıdı seçildi: “${wp.name}”`;
+    }
+    if (body?.platformStyle !== undefined) {
+      nextRaw.platformStyle = body.platformStyle === "android" ? "android" : "apple";
+      summary = `Mobil tasarım dili: ${nextRaw.platformStyle === "android" ? "Android Material 3" : "Apple iOS"}`;
     }
     if (body?.density !== undefined) nextRaw.density = body.density;
     if (body?.greeting !== undefined) nextRaw.greeting = body.greeting;

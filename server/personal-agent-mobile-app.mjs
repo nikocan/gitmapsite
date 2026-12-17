@@ -8,9 +8,11 @@ const springboardJs = readFileSync(new URL("../spectrum/agent-os/springboard.js"
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import {
   MOBILE_COLOR_PALETTES,
+  MOBILE_WALLPAPERS,
   clipPlainText,
   normalizeMobileUi,
   resolveMobileColorPalette,
+  resolveMobileWallpaper,
   sanitizeVisualUrl,
 } from "./a2ui-catalog.mjs";
 import {
@@ -230,12 +232,22 @@ export function renderPersonalAgentMobileAppHtml({
     atmosphere: agent?.atmosphere,
     category: agent?.category,
   });
+  const wp = resolveMobileWallpaper({
+    wallpaper: ui.wallpaper,
+    templateId: ui.templateId,
+    atmosphere: agent?.atmosphere,
+    category: agent?.category,
+    name: agent?.name,
+    goal: agent?.roleTitle || agent?.role_title,
+  });
   const safeName = escHtml(clipPlainText(agent?.name || "Kişisel Asistan", 56) || "Kişisel Asistan");
   const safeRole = escHtml(clipPlainText(agent?.roleTitle || agent?.role_title || "Sesli Kişisel Yapay Zekâ Asistanı", 90));
   const initialTheme = ui.surfaceTheme === "light" ? "light" : "dark";
   const initialPalette = pal.id;
+  const initialWallpaper = ui.wallpaper || wp.id;
+  const initialPlatform = ui.platformStyle === "android" ? "android" : "apple";
   const safeAvatarUrl = sanitizeVisualUrl(agent?.avatarUrl || agent?.avatar_url || "");
-  const initialThemeColor = initialTheme === "light" ? pal.lightBg : pal.darkBg;
+  const initialThemeColor = initialTheme === "light" ? (wp.lightBg || pal.lightBg) : (wp.darkBg || pal.darkBg);
   const logoHtml = safeAvatarUrl
     ? `<img src="${escHtml(safeAvatarUrl)}" alt="" class="logo-img">`
     : renderAgentLogoSvg({
@@ -252,6 +264,8 @@ export function renderPersonalAgentMobileAppHtml({
     roleTitle: clipPlainText(agent?.roleTitle || agent?.role_title || "", 90),
     surfaceTheme: initialTheme,
     colorPalette: initialPalette,
+    wallpaper: initialWallpaper,
+    platformStyle: initialPlatform,
     templateId: ui.templateId,
     templateName: ui.templateName,
     emblem: ui.emblem || "orb",
@@ -268,6 +282,19 @@ export function renderPersonalAgentMobileAppHtml({
       lightBg: p.lightBg,
       swatches: p.swatches,
     })),
+    wallpapers: MOBILE_WALLPAPERS.map((w) => ({
+      id: w.id,
+      name: w.name,
+      subtitle: w.subtitle || w.tagline || "",
+      badge: w.badge || w.mood || "",
+      darkBg: w.darkBg || "#040B1C",
+      lightBg: w.lightBg || "#FFF5EE",
+      accent: w.accent || w.swatches?.[1] || "#2563EB",
+      accent2: w.accent2 || w.swatches?.[2] || "#FF6B2B",
+      swatches: w.swatches,
+      previewBg: w.previewBg || w.previewGrad || "",
+      lightPreviewBg: w.lightPreviewBg || w.previewGrad || "",
+    })),
     quickPrompts: (ui.quickActions || []).slice(0, 4).map((qa) => ({
       label: clipPlainText(qa.label, 28),
       command: clipPlainText(qa.command, 160),
@@ -277,7 +304,7 @@ export function renderPersonalAgentMobileAppHtml({
   });
 
   return `<!DOCTYPE html>
-<html lang="tr" data-theme="${initialTheme}" data-palette="${escHtml(initialPalette)}" data-template="${escHtml(ui.templateId)}">
+<html lang="tr" data-theme="${initialTheme}" data-palette="${escHtml(initialPalette)}" data-wallpaper="${escHtml(initialWallpaper)}" data-platform-style="${escHtml(initialPlatform)}" data-template="${escHtml(ui.templateId)}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -594,7 +621,7 @@ ${icon192Url ? `<link rel="icon" type="image/png" href="${escHtml(icon192Url)}">
     --pri-grad:linear-gradient(135deg,#0284C7 0%,#059669 100%);
   }
 
-  @media (pointer:coarse){
+  @media (pointer:coarse), (max-width:560px){
     :root{--target-size:44px}
   }
 
@@ -662,7 +689,7 @@ ${icon192Url ? `<link rel="icon" type="image/png" href="${escHtml(icon192Url)}">
 
   .top-actions{display:flex;align-items:center;gap:6px;flex:none}
   .ico-btn{
-    width:var(--target-size);height:var(--target-size);min-width:38px;min-height:38px;
+    width:var(--target-size);height:var(--target-size);min-width:var(--target-size);min-height:var(--target-size);
     border-radius:13px;border:1px solid var(--line);
     background:var(--surf2);color:var(--ink);
     display:grid;place-items:center;cursor:pointer;flex:none;
@@ -671,8 +698,9 @@ ${icon192Url ? `<link rel="icon" type="image/png" href="${escHtml(icon192Url)}">
   .ico-btn:hover,.ico-btn:focus-visible{border-color:var(--line-strong);outline:none;transform:translateY(-1px)}
   .ico-btn:active{transform:scale(0.95)}
   .pal-dot{
-    width:18px;height:18px;border-radius:999px;display:block;
-    background:var(--pri-grad);box-shadow:0 0 0 2px rgba(255,255,255,0.28);
+    width:20px;height:20px;border-radius:999px;display:block;
+    background:var(--wp-dot,linear-gradient(135deg,#0D2454 0%,#2563EB 44%,#FF6B2B 100%));
+    box-shadow:0 0 0 2px rgba(255,255,255,0.34);
   }
 
   /* Segmented Tab Bar */
@@ -1001,7 +1029,7 @@ ${springboardCss}
       </div>
       <div class="top-actions">
         <button type="button" class="os-edit-pill" id="osEditBtn" aria-pressed="false">Düzenle</button>
-        <button type="button" class="ico-btn" id="paletteBtn" aria-label="Renk paletini değiştir" title="Renk paleti">
+        <button type="button" class="ico-btn" id="paletteBtn" aria-label="Duvar kağıdı ve stil seç" title="Duvar kağıdı ve stil">
           <span class="pal-dot" aria-hidden="true"></span>
         </button>
         <button type="button" class="ico-btn" id="themeBtn" aria-label="Temayı değiştir" title="Açık / koyu tema">
@@ -1189,8 +1217,24 @@ ${springboardCss}
     { id:"gunduz", name:"Ferah Gündüz", darkBg:"#091526", lightBg:"#f4f9ff", swatches:["#0284c7","#059669","#ea580c"] }
   ];
 
+  var WALLPAPERS = Array.isArray(B.wallpapers) && B.wallpapers.length ? B.wallpapers : [
+    { id:"gece-turuncu", name:"Gece Mavisi & Sıcak Turuncu", subtitle:"İmza Katmanlı İpek", badge:"İmza", darkBg:"#040B1C", lightBg:"#FFF5EE", swatches:["#0D2454","#2563EB","#FF6B2B"] },
+    { id:"apple-gece", name:"Apple Gece İpeği", subtitle:"Akışkan Koyu Metalik", badge:"Apple Tarzı", darkBg:"#050B18", lightBg:"#EEF5FF", swatches:["#0A84FF","#38BDF8","#5E5CE6"] },
+    { id:"sicak-gunbatimi", name:"Sıcak Gün Batımı", subtitle:"Kehribar & Mercan Parıltısı", badge:"Sıcak", darkBg:"#140A06", lightBg:"#FFF6EE", swatches:["#FF6B2B","#FF9F43","#FB7185"] },
+    { id:"kuzey-isigi", name:"Kuzey Işığı", subtitle:"Buzul Cam & Turkuaz", badge:"Ferah", darkBg:"#061322", lightBg:"#F0F9FF", swatches:["#38BDF8","#14B8A6","#3B82F6"] },
+    { id:"saglik-yasam", name:"Canlı Sağlık & Dinçlik", subtitle:"Apple Health / Vital", badge:"Sağlık", darkBg:"#08121E", lightBg:"#FFF4F6", swatches:["#FF2D55","#34C759","#38BDF8"] },
+    { id:"titanyum-gunduz", name:"Titanyum Gündüz", subtitle:"Temiz Doğal Işık", badge:"Aydınlık", darkBg:"#0E1726", lightBg:"#F2F6FC", swatches:["#2563EB","#0EA5E9","#F97316"] },
+    { id:"gece-zumrut", name:"Gece Zümrüt & Safir", subtitle:"Odak & Akış", badge:"Odak", darkBg:"#041311", lightBg:"#EFFCF7", swatches:["#10B981","#0EA5E9","#F59E0B"] }
+  ];
+
   var savedPal = "";
-  try { savedPal = localStorage.getItem("gm_mob_pal_" + B.agentId) || ""; } catch {}
+  var savedWp = "";
+  var savedPlat = "";
+  try {
+    savedPal = localStorage.getItem("gm_mob_pal_" + B.agentId) || "";
+    savedWp = localStorage.getItem("gm_mob_wp_" + B.agentId) || "";
+    savedPlat = localStorage.getItem("gm_mob_plat_" + B.agentId) || "";
+  } catch {}
 
   var agentOs = null;
   var state = {
@@ -1204,7 +1248,9 @@ ${springboardCss}
     liveSession: null,
     audioRequest: null,
     localTheme: B.surfaceTheme || "dark",
-    localPalette: (PALETTES.some(function(p){ return p.id === savedPal; }) ? savedPal : (B.colorPalette || "okyanus"))
+    localPalette: (PALETTES.some(function(p){ return p.id === savedPal; }) ? savedPal : (B.colorPalette || "okyanus")),
+    localWallpaper: (WALLPAPERS.some(function(w){ return w.id === savedWp; }) ? savedWp : (B.wallpaper || "gece-turuncu")),
+    localPlatform: ((savedPlat === "android" || savedPlat === "apple") ? savedPlat : (B.platformStyle === "android" ? "android" : "apple"))
   };
 
   function el(tag, cls, txt){
@@ -1224,9 +1270,11 @@ ${springboardCss}
   }
 
   function syncThemeColorMeta(){
+    var wp = WALLPAPERS.find(function(w){ return w.id === state.localWallpaper; });
     var pal = PALETTES.find(function(p){ return p.id === state.localPalette; }) || PALETTES[0];
     var tc = document.querySelector('meta[name="theme-color"]');
-    if (tc) tc.setAttribute("content", state.localTheme === "light" ? (pal.lightBg || "#f2f7ff") : (pal.darkBg || "#061120"));
+    var bg = state.localTheme === "light" ? ((wp && wp.lightBg) || pal.lightBg || "#f2f7ff") : ((wp && wp.darkBg) || pal.darkBg || "#040b1c");
+    if (tc) tc.setAttribute("content", bg);
   }
 
   function syncLogoGradient(pal){
@@ -1239,10 +1287,16 @@ ${springboardCss}
     }
   }
 
-  function applyTheme(t){
+  function applyTheme(t, persistRemote){
     state.localTheme = t === "light" ? "light" : "dark";
     root.setAttribute("data-theme", state.localTheme);
+    try { localStorage.setItem("gm_mob_theme_" + B.agentId, state.localTheme); } catch {}
     syncThemeColorMeta();
+    if (persistRemote) {
+      apiReq("PATCH", "/api/dot-factory/mobile/" + encodeURIComponent(B.agentId) + "/layout", {
+        surfaceTheme: state.localTheme
+      }).catch(function(){});
+    }
   }
 
   function applyPalette(palId, announce){
@@ -1255,18 +1309,54 @@ ${springboardCss}
     if (announce) showToast("Renk paleti: " + pal.name);
   }
 
+  function applyWallpaper(wpId, persistRemote){
+    var wp = WALLPAPERS.find(function(w){ return w.id === wpId; }) || WALLPAPERS[0];
+    state.localWallpaper = wp.id;
+    root.setAttribute("data-wallpaper", wp.id);
+    if (wp.swatches && wp.swatches.length >= 3) {
+      root.style.setProperty("--wp-dot", "linear-gradient(135deg," + wp.swatches[0] + " 0%," + wp.swatches[1] + " 46%," + wp.swatches[2] + " 100%)");
+    }
+    syncThemeColorMeta();
+    try { localStorage.setItem("gm_mob_wp_" + B.agentId, wp.id); } catch {}
+    if (persistRemote) {
+      apiReq("PATCH", "/api/dot-factory/mobile/" + encodeURIComponent(B.agentId) + "/layout", {
+        wallpaper: wp.id
+      }).catch(function(){});
+    }
+    return wp;
+  }
+
+  function applyPlatformStyle(style, persistRemote){
+    var next = style === "android" ? "android" : "apple";
+    state.localPlatform = next;
+    root.setAttribute("data-platform-style", next);
+    try { localStorage.setItem("gm_mob_plat_" + B.agentId, next); } catch {}
+    if (persistRemote) {
+      apiReq("PATCH", "/api/dot-factory/mobile/" + encodeURIComponent(B.agentId) + "/layout", {
+        platformStyle: next
+      }).catch(function(){});
+    }
+    return next;
+  }
+
   try { state.localTheme = localStorage.getItem("gm_mob_theme_"+B.agentId) || state.localTheme; } catch {}
-  applyTheme(state.localTheme);
+  applyTheme(state.localTheme, false);
   applyPalette(state.localPalette, false);
+  applyWallpaper(state.localWallpaper, false);
+  applyPlatformStyle(state.localPlatform, false);
 
   document.getElementById("themeBtn").addEventListener("click", function(){
-    applyTheme(state.localTheme === "light" ? "dark" : "light");
-    try { localStorage.setItem("gm_mob_theme_"+B.agentId,state.localTheme); } catch {}
+    applyTheme(state.localTheme === "light" ? "dark" : "light", true);
   });
   document.getElementById("paletteBtn").addEventListener("click", function(){
-    var idx = PALETTES.findIndex(function(p){ return p.id === state.localPalette; });
-    var next = PALETTES[(idx + 1) % PALETTES.length];
-    applyPalette(next.id, true);
+    if (agentOs && typeof agentOs.openWallpaperModal === "function") {
+      agentOs.openWallpaperModal();
+      return;
+    }
+    var idx = WALLPAPERS.findIndex(function(w){ return w.id === state.localWallpaper; });
+    var next = WALLPAPERS[(idx + 1) % WALLPAPERS.length] || WALLPAPERS[0];
+    applyWallpaper(next.id, true);
+    showToast("Duvar kağıdı: " + next.name);
   });
 
   function chipMetaFor(label){
@@ -1955,7 +2045,19 @@ ${springboardCss}
     agentOs = window.GitmappAgentOS.init({
       B: B, state: state, apiReq: apiReq, showToast: showToast,
       sendPrompt: sendPrompt, startLiveVoice: startLiveVoice,
-      switchView: switchView, refreshHome: refreshHome, renderAll: renderAll
+      switchView: switchView, refreshHome: refreshHome, renderAll: renderAll,
+      wallpapers: WALLPAPERS,
+      applyWallpaper: applyWallpaper,
+      applyPlatformStyle: applyPlatformStyle,
+      applyTheme: applyTheme,
+      getAppearanceState: function(){
+        return {
+          wallpaper: state.localWallpaper,
+          platformStyle: state.localPlatform,
+          theme: state.localTheme,
+          palette: state.localPalette
+        };
+      }
     });
   }
   switchView(0, true);
@@ -2520,6 +2622,8 @@ export function registerPersonalAgentMobileApp({
         scope: a.scope || "hibrit",
         cloudActive: !!a.cloud_active,
         surfaceTheme: mobileUi.surfaceTheme,
+        wallpaper: mobileUi.wallpaper,
+        platformStyle: mobileUi.platformStyle,
       },
       turns: turns.slice().reverse().filter(t => t.role === "user" || t.role === "dot")
         .map(({ id, role, text }) => ({ id, role, text })),
@@ -3166,8 +3270,26 @@ export function registerPersonalAgentMobileApp({
        ON CONFLICT(agent_id) DO UPDATE SET layout_json=excluded.layout_json, updated=datetime('now')`)
       .run(a.id, ownerUser.id, JSON.stringify(nextLayout));
 
-    const springboard = loadSpringboardLayout(a.id, modules, linkedApps);
-    const home = await buildHomePayload(a);
+    let agentForHome = a;
+    if (body?.wallpaper !== undefined || body?.platformStyle !== undefined || body?.surfaceTheme !== undefined) {
+      const prevUi = jparse(a.mobile_ui_json, {});
+      const mergedUi = normalizeMobileUi({
+        ...prevUi,
+        ...(body?.wallpaper !== undefined ? { wallpaper: String(body.wallpaper) } : {}),
+        ...(body?.platformStyle !== undefined ? { platformStyle: body.platformStyle === "android" ? "android" : "apple" } : {}),
+        ...(body?.surfaceTheme !== undefined ? { surfaceTheme: body.surfaceTheme === "light" ? "light" : "dark" } : {}),
+      }, { category: a.category, atmosphere: a.atmosphere, name: a.name, goal: a.persona });
+      try {
+        q("UPDATE dot_agents SET mobile_ui_json=?, updated=datetime('now') WHERE id=? AND owner_id=?")
+          .run(JSON.stringify(mergedUi), a.id, ownerUser.id);
+        agentForHome = q("SELECT * FROM dot_agents WHERE id=?").get(a.id) || { ...a, mobile_ui_json: JSON.stringify(mergedUi) };
+      } catch {
+        agentForHome = { ...a, mobile_ui_json: JSON.stringify(mergedUi) };
+      }
+    }
+
+    const springboard = loadSpringboardLayout(agentForHome.id, modules, linkedApps);
+    const home = await buildHomePayload(agentForHome);
     return { ok: true, springboard, home };
   });
 

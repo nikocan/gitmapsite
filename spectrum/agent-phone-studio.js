@@ -12,6 +12,16 @@
     return "data:image/svg+xml;base64," + btoa(bin);
   }
 
+  const FALLBACK_MOBILE_WALLPAPERS = [
+    { id: "gece-turuncu", name: "Gece Mavisi & Sıcak Turuncu", subtitle: "İmza Katmanlı İpek", badge: "İmza", darkBg: "#040B1C", lightBg: "#FFF5EE", accent: "#2563EB", accent2: "#FF6B2B", swatches: ["#0D2454", "#2563EB", "#FF6B2B"], previewBg: "radial-gradient(circle at 22% 20%, rgba(37,99,235,0.85), transparent 55%), radial-gradient(circle at 84% 78%, rgba(255,107,43,0.92), transparent 54%), linear-gradient(155deg, #040B1C 0%, #0D2454 100%)", lightPreviewBg: "radial-gradient(circle at 22% 20%, rgba(37,99,235,0.22), transparent 55%), radial-gradient(circle at 84% 78%, rgba(255,107,43,0.34), transparent 54%), linear-gradient(155deg, #FFF7F2 0%, #F2F6FF 100%)" },
+    { id: "apple-gece", name: "Apple Gece İpeği", subtitle: "Akışkan Koyu Metalik", badge: "Apple Tarzı", darkBg: "#050B18", lightBg: "#EEF5FF", accent: "#0A84FF", accent2: "#5E5CE6", swatches: ["#0A84FF", "#38BDF8", "#5E5CE6"], previewBg: "radial-gradient(circle at 24% 18%, rgba(10,132,255,0.84), transparent 56%), radial-gradient(circle at 80% 78%, rgba(94,92,230,0.82), transparent 54%), linear-gradient(160deg, #050B18 0%, #102B5C 100%)", lightPreviewBg: "radial-gradient(circle at 24% 18%, rgba(10,132,255,0.22), transparent 56%), radial-gradient(circle at 80% 78%, rgba(94,92,230,0.20), transparent 54%), linear-gradient(160deg, #EEF5FF 0%, #E7F0FF 100%)" },
+    { id: "sicak-gunbatimi", name: "Sıcak Gün Batımı", subtitle: "Kehribar & Mercan Parıltısı", badge: "Sıcak", darkBg: "#140A06", lightBg: "#FFF6EE", accent: "#FF6B2B", accent2: "#FF9F43", swatches: ["#FF6B2B", "#FF9F43", "#FB7185"], previewBg: "radial-gradient(circle at 20% 25%, rgba(255,107,43,0.88), transparent 56%), radial-gradient(circle at 80% 76%, rgba(251,113,133,0.72), transparent 55%), linear-gradient(155deg, #140A06 0%, #2B120C 52%, #0D1633 100%)", lightPreviewBg: "radial-gradient(circle at 20% 25%, rgba(255,107,43,0.28), transparent 56%), radial-gradient(circle at 80% 76%, rgba(251,113,133,0.22), transparent 55%), linear-gradient(155deg, #FFF6EE 0%, #FFEFE8 100%)" },
+    { id: "kuzey-isigi", name: "Kuzey Işığı", subtitle: "Buzul Cam & Turkuaz", badge: "Ferah", darkBg: "#061322", lightBg: "#F0F9FF", accent: "#38BDF8", accent2: "#14B8A6", swatches: ["#38BDF8", "#14B8A6", "#3B82F6"], previewBg: "radial-gradient(circle at 22% 20%, rgba(56,189,248,0.8), transparent 56%), radial-gradient(circle at 82% 76%, rgba(20,184,166,0.75), transparent 55%), linear-gradient(160deg, #061322 0%, #0B334D 100%)", lightPreviewBg: "radial-gradient(circle at 22% 20%, rgba(56,189,248,0.24), transparent 56%), radial-gradient(circle at 82% 76%, rgba(20,184,166,0.2), transparent 55%), linear-gradient(160deg, #F0F9FF 0%, #E8FBF6 100%)" },
+    { id: "saglik-yasam", name: "Canlı Sağlık & Dinçlik", subtitle: "Apple Health / Vital", badge: "Sağlık", darkBg: "#08121E", lightBg: "#FFF4F6", accent: "#FF2D55", accent2: "#34C759", swatches: ["#FF2D55", "#34C759", "#38BDF8"], previewBg: "radial-gradient(circle at 22% 24%, rgba(255,45,85,0.82), transparent 56%), radial-gradient(circle at 82% 74%, rgba(52,199,89,0.72), transparent 54%), linear-gradient(155deg, #08121E 0%, #16152B 52%, #0B2536 100%)", lightPreviewBg: "radial-gradient(circle at 22% 24%, rgba(255,45,85,0.2), transparent 56%), radial-gradient(circle at 82% 74%, rgba(52,199,89,0.18), transparent 54%), linear-gradient(155deg, #FFF5F7 0%, #F2FCF7 100%)" },
+    { id: "titanyum-gunduz", name: "Titanyum Gündüz", subtitle: "Temiz Doğal Işık", badge: "Aydınlık", darkBg: "#0E1726", lightBg: "#F2F6FC", accent: "#2563EB", accent2: "#0EA5E9", swatches: ["#2563EB", "#0EA5E9", "#F97316"], previewBg: "radial-gradient(circle at 24% 20%, rgba(37,99,235,0.68), transparent 55%), radial-gradient(circle at 82% 76%, rgba(249,115,22,0.52), transparent 54%), linear-gradient(155deg, #0E1726 0%, #1F3252 100%)", lightPreviewBg: "radial-gradient(circle at 24% 20%, rgba(37,99,235,0.16), transparent 55%), radial-gradient(circle at 82% 76%, rgba(249,115,22,0.16), transparent 54%), linear-gradient(155deg, #F8FAFC 0%, #EDF3FC 100%)" },
+    { id: "gece-zumrut", name: "Gece Zümrüt & Safir", subtitle: "Odak & Akış", badge: "Odak", darkBg: "#041311", lightBg: "#EFFCF7", accent: "#10B981", accent2: "#0EA5E9", swatches: ["#10B981", "#0EA5E9", "#F59E0B"], previewBg: "radial-gradient(circle at 22% 20%, rgba(16,185,129,0.82), transparent 56%), radial-gradient(circle at 82% 76%, rgba(14,165,233,0.74), transparent 54%), linear-gradient(158deg, #041311 0%, #0B2D38 100%)", lightPreviewBg: "radial-gradient(circle at 22% 20%, rgba(16,185,129,0.22), transparent 56%), radial-gradient(circle at 82% 76%, rgba(14,165,233,0.18), transparent 54%), linear-gradient(158deg, #EFFCF7 0%, #E9F7FE 100%)" }
+  ];
+
   const FALLBACK_COLOR_PALETTES = [
     { id: "okyanus", name: "Okyanus & Mercan", accent: "#06b6d4", accent2: "#2563eb", accent3: "#ff6b4a", swatches: ["#06b6d4", "#2563eb", "#ff6b4a"] },
     { id: "gunes", name: "Güneş & Kehribar", accent: "#f59e0b", accent2: "#f97316", accent3: "#fb7185", swatches: ["#f59e0b", "#f97316", "#fb7185"] },
@@ -121,17 +131,26 @@
       return list.find((p) => p.id === palId) || list.find((p) => p.id === tpl?.colorPalette) || list[0];
     }
 
+    function resolveWallpaperClient(wpId, catalog) {
+      const list = (catalog?.mobileWallpapers?.length ? catalog.mobileWallpapers : FALLBACK_MOBILE_WALLPAPERS);
+      return list.find((w) => w.id === wpId) || list[0];
+    }
+
     function normalizeUiClient(agent, catalog) {
       const tpls = (catalog?.mobileUiTemplates?.length ? catalog.mobileUiTemplates : FALLBACK_MOBILE_TEMPLATES);
       const raw = agent?.mobileUi || {};
       const tpl = tpls.find((t) => t.id === raw.templateId) || tpls[0];
       const pal = resolvePaletteClient(raw.colorPalette, tpl, catalog);
+      const wp = resolveWallpaperClient(raw.wallpaper, catalog);
       return {
         templateId: tpl.id,
         templateName: raw.templateName || tpl.name,
         surfaceTheme: raw.surfaceTheme === "light" || raw.surfaceTheme === "dark" ? raw.surfaceTheme : tpl.surfaceTheme,
         colorPalette: pal.id,
         paletteObj: pal,
+        wallpaper: wp.id,
+        wallpaperObj: wp,
+        platformStyle: raw.platformStyle === "android" ? "android" : "apple",
         emblem: raw.emblem || tpl.emblem || "orb",
         density: raw.density === "kompakt" || raw.density === "ferah" ? raw.density : tpl.density,
         greeting: raw.greeting || `${agent?.name || "Kişisel Asistanım"} hazır.`,
@@ -142,8 +161,33 @@
       };
     }
 
+    const CERAMIC_GLYPHS = new Set(["heart", "pulse", "stethoscope", "pill", "droplet", "nutrition", "calendar"]);
+
     function PreviewSquircleGlyph({ kind = "layers" }) {
       const sw = 1.9;
+      if (kind === "heart") return html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=${sw} stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-4.5-9.2-9A5.4 5.4 0 0 1 12 6.2 5.4 5.4 0 0 1 21.2 12C19 16.5 12 21 12 21z"/></svg>`;
+      if (kind === "droplet") return html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=${sw} stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.7l5.3 6.2a7 7 0 1 1-10.6 0L12 2.7z"/><path d="M9.5 14.5a3 3 0 0 0 2.5 2.5"/></svg>`;
+      if (kind === "pill") return html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=${sw} stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.5 20.5 19 12a4.95 4.95 0 1 0-7-7L3.5 13.5a4.95 4.95 0 1 0 7 7z"/><path d="M8.5 8.5l7 7"/></svg>`;
+      if (kind === "moon") return html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=${sw} stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></svg>`;
+      if (kind === "pulse" || kind === "activity") return html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=${sw} stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l2.2-5.5L13 18l2.5-6H21"/></svg>`;
+      if (kind === "nutrition") return html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=${sw} stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20c4.5 0 7-3.4 7-7.5 0-3.2-2-5.5-4.5-5.5-1.1 0-1.9.4-2.5 1-.6-.6-1.4-1-2.5-1C7 7 5 9.3 5 12.5 5 16.6 7.5 20 12 20z"/><path d="M12 7c0-2.2 1.5-3.8 3.5-4"/></svg>`;
+      if (kind === "stethoscope") return html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=${sw} stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v5a4 4 0 0 0 8 0V4"/><path d="M8 13v3a5 5 0 0 0 10 0v-2"/><circle cx="18" cy="9" r="2"/></svg>`;
+      if (kind === "mind") return html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=${sw} stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0-6 6c0 2.6 1.7 4.8 4 5.6V19h4v-4.4c2.3-.8 4-3 4-5.6a6 6 0 0 0-6-6z"/></svg>`;
+      if (kind === "flame") return html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=${sw} stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22c4.4 0 7-3 7-6.8 0-2.7-1.4-4.7-3.2-6.4-.5 2-1.9 3-3.2 2.4.7-2.6-.1-5.6-2.4-7.7-.2 3-2 4.8-3.4 6.7C5.6 11.7 5 13.4 5 15.2 5 19 7.6 22 12 22z"/></svg>`;
+      if (kind === "runner") return html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=${sw} stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="15" cy="3" r="2"/><path d="M6 17l3-4 4 1 3-4"/><path d="M10 10l4-1 3 3"/><path d="M9 21l2-5"/></svg>`;
+      if (kind === "dumbbell") return html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=${sw} stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 7v10M18 7v10M3 9v6M21 9v6M6 12h12"/></svg>`;
+      if (kind === "wallet") return html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=${sw} stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M16 12h5"/></svg>`;
+      if (kind === "receipt") return html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=${sw} stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3z"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>`;
+      if (kind === "coins") return html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=${sw} stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="5"/><path d="M15 11a5 5 0 1 1 0 10 5 5 0 0 1 0-10z"/></svg>`;
+      if (kind === "truck") return html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=${sw} stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h11v9H3zM14 9h4l3 3v3h-7z"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg>`;
+      if (kind === "building") return html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=${sw} stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16M16 11h4v10M2 21h20"/></svg>`;
+      if (kind === "camera" || kind === "image") return html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=${sw} stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="M21 15l-5-5L5 19"/></svg>`;
+      if (kind === "music") return html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=${sw} stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V6l10-2v12"/><circle cx="6" cy="18" r="3"/><circle cx="16" cy="16" r="3"/></svg>`;
+      if (kind === "palette") return html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=${sw} stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 0 0 0 18 1.5 1.5 0 0 0 1.5-1.5c0-.4-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1A1.5 1.5 0 0 1 14.2 16H16a5 5 0 0 0 5-5c0-4.4-4-8-9-8z"/></svg>`;
+      if (kind === "book" || kind === "note") return html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=${sw} stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h6a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H4z"/><path d="M20 5h-6a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h7z"/></svg>`;
+      if (kind === "gamepad") return html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=${sw} stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 11h4M8 9v4M5 7h14a3 3 0 0 1 3 3l-.8 5.2A3 3 0 0 1 18.2 18c-1.4 0-2.5-.9-3-2H8.8c-.5 1.1-1.6 2-3 2a3 3 0 0 1-3-2.8L2 10a3 3 0 0 1 3-3z"/></svg>`;
+      if (kind === "compass") return html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=${sw} stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M16.2 7.8l-2.1 6.3-6.3 2.1 2.1-6.3 6.3-2.1z"/></svg>`;
+      if (kind === "briefcase") return html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=${sw} stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="7" width="16" height="12" rx="2"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M4 12h16"/></svg>`;
       if (kind === "users" || kind === "crm") {
         return html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=${sw} stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`;
       }
@@ -179,6 +223,24 @@
 
     const PREVIEW_TILE_COLORS = ["#2563EB", "#059669", "#D97706", "#7C3AED", "#0284C7", "#E11D48"];
 
+    function inferPreviewIcon(m) {
+      const explicit = String(m?.icon || "").trim();
+      if (explicit && explicit !== "grid") return { icon: explicit, color: m.color };
+      const low = String((m?.title || "") + " " + (m?.description || "")).toLocaleLowerCase("tr");
+      if (/(^|\W)(su|hidrasyon|bardak)(\W|$)/.test(low)) return { icon: "droplet", color: "#0EA5E9" };
+      if (/(ila[cç]|vitamin|doz)/.test(low)) return { icon: "pill", color: "#FF375F" };
+      if (/(uyku|dinlenme)/.test(low)) return { icon: "moon", color: "#5E5CE6" };
+      if (/(tansiyon|nab[ıi]z|[sş]eker|kalp|vital)/.test(low)) return { icon: "pulse", color: "#FF2D55" };
+      if (/(kalori|beslenme|diyet|[oö][gğ][uü]n)/.test(low)) return { icon: "nutrition", color: "#34C759" };
+      if (/(klinik|hasta|doktor|sa[gğ]l[ıi]k)/.test(low)) return { icon: "stethoscope", color: "#FF2D55" };
+      if (/(antrenman|fitness|spor|ko[sş]u|ad[ıi]m)/.test(low)) return { icon: "dumbbell", color: "#FF6B2B" };
+      if (/(kasa|nakit|gelir|gider|tahsilat)/.test(low)) return { icon: "wallet", color: "#7C3AED" };
+      if (/(m[uü][sş]teri|crm|sat[ıi][sş]|teklif)/.test(low)) return { icon: "users", color: "#0284C7" };
+      if (/(stok|envanter|depo)/.test(low)) return { icon: "box", color: "#D97706" };
+      if (/(randevu|takvim)/.test(low)) return { icon: "calendar", color: "#F43F5E" };
+      return { icon: m?.kind || "grid", color: m?.color };
+    }
+
     function resolvePreviewApps(agent, demoScenario) {
       if (Array.isArray(demoScenario?.springboardApps) && demoScenario.springboardApps.length) {
         return demoScenario.springboardApps.map((app, i) => ({
@@ -186,25 +248,30 @@
           title: app.title,
           icon: app.icon || "grid",
           color: app.color || PREVIEW_TILE_COLORS[i % PREVIEW_TILE_COLORS.length],
+          isCeramic: CERAMIC_GLYPHS.has(app.icon || ""),
           badge: app.badge || 0,
           mod: (demoScenario.starterModules || [])[i] || (demoScenario.starterModules || [])[0] || null
         }));
       }
       const mods = Array.isArray(agent?.modules) ? agent.modules : [];
       if (mods.length) {
-        return mods.slice(0, 6).map((m, i) => ({
-          id: m.id || "mod-" + i,
-          title: m.title,
-          icon: m.kind || "grid",
-          color: PREVIEW_TILE_COLORS[i % PREVIEW_TILE_COLORS.length],
-          badge: m.openCount || 0,
-          mod: m
-        }));
+        return mods.slice(0, 6).map((m, i) => {
+          const inf = inferPreviewIcon(m);
+          return {
+            id: m.id || "mod-" + i,
+            title: m.title,
+            icon: inf.icon,
+            color: inf.color || PREVIEW_TILE_COLORS[i % PREVIEW_TILE_COLORS.length],
+            isCeramic: CERAMIC_GLYPHS.has(inf.icon),
+            badge: m.openCount || 0,
+            mod: m
+          };
+        });
       }
       return [
         { id: "st-crm", title: "Müşteri CRM", icon: "users", color: "#2563EB", badge: 2 },
-        { id: "st-task", title: "Görevler", icon: "check", color: "#059669", badge: 3 },
-        { id: "st-cash", title: "Kasa & Nakit", icon: "chart", color: "#7C3AED" },
+        { id: "st-health", title: "Su & Sağlık", icon: "droplet", color: "#0EA5E9", isCeramic: true, badge: 1 },
+        { id: "st-cash", title: "Kasa & Nakit", icon: "wallet", color: "#7C3AED" },
         { id: "st-media", title: "Medya", icon: "sparkles", color: "#D97706" }
       ];
     }
@@ -402,6 +469,13 @@
 
       const ui = useMemo(() => normalizeUiClient(effectiveAgent, catalog), [effectiveAgent, catalog]);
       const previewApps = useMemo(() => resolvePreviewApps(effectiveAgent, demoScenario), [effectiveAgent, demoScenario]);
+      const previewWallpapers = catalog?.mobileWallpapers?.length ? catalog.mobileWallpapers : FALLBACK_MOBILE_WALLPAPERS;
+      const [localWpOverride, setLocalWpOverride] = useState("");
+      const [localPlatOverride, setLocalPlatOverride] = useState("");
+      const [previewQuickCount, setPreviewQuickCount] = useState(0);
+      const previewWallpaper = localWpOverride || ui.wallpaper || "gece-turuncu";
+      const previewPlatform = localPlatOverride || ui.platformStyle || "apple";
+      useEffect(() => { setLocalWpOverride(""); setLocalPlatOverride(""); }, [effectiveAgent?.id, ui.wallpaper, ui.platformStyle]);
       const [screenMode, setScreenMode] = useState(() => initialView || (demoScenario ? "home" : "app"));
       const [viewIdx, setViewIdx] = useState(0); // 0: Asistan, 1: Posta, 2: Akış
       const [mailFilter, setMailFilter] = useState("all");
@@ -647,7 +721,9 @@
         data-screen-mode=${screenMode}
         data-ui-template=${ui.templateId}
         data-surface-theme=${ui.surfaceTheme}
-        data-color-palette=${ui.colorPalette}>
+        data-color-palette=${ui.colorPalette}
+        data-wallpaper=${previewWallpaper}
+        data-platform-style=${previewPlatform}>
         <header class="gm-mob-head">
           <div class="gm-mob-toprow">
             <div class="gm-mob-brand">
@@ -661,6 +737,19 @@
                 <small class="gm-mob-sub">${effectiveAgent?.roleTitle || "Sesli Kişisel Yapay Zekâ Asistanı"}</small>
               </div>
             </div>
+            ${screenMode === "home" && html`<button
+              type="button"
+              class="gm-sb-wp-dot"
+              title="Duvar kağıdını değiştir"
+              aria-label="Duvar kağıdını değiştir"
+              onClick=${() => {
+                const idx = previewWallpapers.findIndex((w) => w.id === previewWallpaper);
+                const next = previewWallpapers[(idx + 1) % previewWallpapers.length] || previewWallpapers[0];
+                setLocalWpOverride(next.id);
+                toast?.("Önizleme duvar kağıdı: " + next.name);
+              }}>
+              <i style=${{ background: `linear-gradient(135deg, ${ui.wallpaperObj?.swatches?.[0] || "#0D2454"}, ${ui.wallpaperObj?.swatches?.[2] || "#FF6B2B"})` }}></i>
+            </button>`}
             <button
               type="button"
               class=${"gm-mob-mode-pill" + (screenMode === "home" ? " is-active" : "")}
@@ -699,7 +788,7 @@
               <div class="gm-sb-grid" role="list" aria-label="Ana ekran mini uygulamaları">
                 ${previewApps.slice(0, 7).map((app) => html`
                   <button type="button" key=${app.id} class="gm-sb-tile" onClick=${() => setActiveMiniApp(app)}>
-                    <span class="gm-sb-squircle" style=${{ background: app.color }}>
+                    <span class=${"gm-sb-squircle" + (app.isCeramic ? " is-ceramic" : "")} style=${app.isCeramic ? { color: app.color } : { background: app.color }}>
                       <${PreviewSquircleGlyph} kind=${app.icon}/>
                       ${app.badge > 0 && html`<span class="gm-sb-badge">${app.badge}</span>`}
                     </span>
@@ -903,29 +992,44 @@
           <span></span>
         </button>
 
-        ${activeMiniApp && html`<div class="gm-mob-sheet-bg" role="dialog" aria-modal="true" onClick=${(e) => { if (e.target === e.currentTarget) setActiveMiniApp(null); }}>
-          <div class="gm-mob-sheet">
-            <div class="gm-mob-grab" aria-hidden="true"></div>
-            <h4>${activeMiniApp.title}</h4>
-            <small>${activeMiniApp.mod?.description || effectiveAgent?.name || "Canlı Mini Uygulama"}</small>
-            <div class="gm-mob-kpis" style=${{ gridTemplateColumns: "repeat(2, minmax(0, 1fr))" }}>
-              <div class="gm-mob-kpi"><small>Kayıt</small><strong>${activeMiniApp.mod?.recordCount ?? 8}</strong></div>
-              <div class="gm-mob-kpi"><small>Öncelik</small><strong>${activeMiniApp.badge || activeMiniApp.mod?.openCount || 2} Açık</strong></div>
-            </div>
-            ${Array.isArray(demoScenario?.chainDemo) && demoScenario.chainDemo.length > 0 && html`
-              <div class="gm-mob-items">
-                ${demoScenario.chainDemo.map((st, idx) => html`<div key=${idx} class="gm-mob-item">
-                  <div><b>${st.step}. ${st.title}</b><small>${st.detail}</small></div>
-                </div>`)}
+        ${activeMiniApp && (() => {
+          const isHealthApp = CERAMIC_GLYPHS.has(activeMiniApp.icon) || ["dumbbell", "runner", "flame"].includes(activeMiniApp.icon) || /(sa[gğ]l[ıi]k|su|ila[cç]|uyku|tansiyon|nab[ıi]z|spor|fitness|kalori)/i.test(activeMiniApp.title || "");
+          const ringPct = Math.min(100, 62 + previewQuickCount * 12);
+          return html`<div class="gm-mob-sheet-bg" role="dialog" aria-modal="true" onClick=${(e) => { if (e.target === e.currentTarget) setActiveMiniApp(null); }}>
+            <div class="gm-mob-sheet">
+              <div class="gm-mob-grab" aria-hidden="true"></div>
+              <h4>${activeMiniApp.title}</h4>
+              <small>${activeMiniApp.mod?.description || effectiveAgent?.name || "Canlı Mini Uygulama"}</small>
+              ${isHealthApp && html`<div class="gm-health-hero">
+                <div class="gm-health-ring-wrap">
+                  <progress class="gm-health-ring" value=${ringPct} max="100" style=${{ "--gm-ring": String(ringPct) }} aria-label=${activeMiniApp.title + " halkası"}></progress>
+                  <span class="gm-health-ring-val">%${ringPct}</span>
+                </div>
+                <div style=${{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: "6px" }}>
+                  <b style=${{ fontSize: "13px" }}>${previewPlatform === "android" ? "Material 3 Sağlık Kartı" : "Apple Health Halkası"}</b>
+                  <small style=${{ margin: 0 }}>Hedef takibi ve tek dokunuşla kayıt</small>
+                  <button type="button" class="gm-mob-pill-btn pri" onClick=${() => { setPreviewQuickCount((c) => c + 1); toast?.("Sağlık kaydı eklendi"); }}>+ Hızlı Kayıt Ekle</button>
+                </div>
+              </div>`}
+              <div class="gm-mob-kpis" style=${{ gridTemplateColumns: "repeat(2, minmax(0, 1fr))" }}>
+                <div class="gm-mob-kpi"><small>Kayıt</small><strong>${(activeMiniApp.mod?.recordCount ?? 8) + previewQuickCount}</strong></div>
+                <div class="gm-mob-kpi"><small>Öncelik</small><strong>${activeMiniApp.badge || activeMiniApp.mod?.openCount || 2} Açık</strong></div>
               </div>
-            `}
-            <div class="gm-mob-btn-row">
-              <button type="button" class="gm-mob-pill-btn pri" onClick=${() => sendCommand(demoScenario?.progressionPrompts?.[0] || `${activeMiniApp.title} uygulamasına yeni alan ekle`, "text")}>Asistanla Büyüt ✨</button>
-              <button type="button" class="gm-mob-pill-btn" onClick=${() => sendCommand(`${activeMiniApp.title} durumunu özetle`, "text")}>Özeti Gör</button>
-              <button type="button" class="gm-mob-pill-btn" onClick=${() => setActiveMiniApp(null)}>Ana Ekrana Dön</button>
+              ${Array.isArray(demoScenario?.chainDemo) && demoScenario.chainDemo.length > 0 && html`
+                <div class="gm-mob-items">
+                  ${demoScenario.chainDemo.map((st, idx) => html`<div key=${idx} class="gm-mob-item">
+                    <div><b>${st.step}. ${st.title}</b><small>${st.detail}</small></div>
+                  </div>`)}
+                </div>
+              `}
+              <div class="gm-mob-btn-row">
+                <button type="button" class="gm-mob-pill-btn pri" onClick=${() => sendCommand(demoScenario?.progressionPrompts?.[0] || `${activeMiniApp.title} uygulamasına yeni alan ekle`, "text")}>Asistanla Büyüt ✨</button>
+                <button type="button" class="gm-mob-pill-btn" onClick=${() => sendCommand(`${activeMiniApp.title} durumunu özetle`, "text")}>Özeti Gör</button>
+                <button type="button" class="gm-mob-pill-btn" onClick=${() => setActiveMiniApp(null)}>Ana Ekrana Dön</button>
+              </div>
             </div>
-          </div>
-        </div>`}
+          </div>`;
+        })()}
 
         ${sheet && html`<div class="gm-mob-sheet-bg" role="dialog" aria-modal="true" onClick=${(e) => { if (e.target === e.currentTarget) setSheet(null); }}>
           <div class="gm-mob-sheet">
@@ -1114,6 +1218,41 @@
 
           <div class="aps-card" data-sec="gorunum">
             <div class="aps-card-head">
+              <h3>Duvar kağıdı & telefon stili</h3>
+              <span class="fs-badge info">${ui.wallpaperObj?.name || "Gece Mavisi & Sıcak Turuncu"}</span>
+            </div>
+
+            <div class="aps-wp-carousel" role="group" aria-label="Sağa sola kaydırılabilir duvar kağıtları">
+              ${(catalog?.mobileWallpapers?.length ? catalog.mobileWallpapers : FALLBACK_MOBILE_WALLPAPERS).map((wp) => {
+                const isOn = ui.wallpaper === wp.id;
+                const isLight = ui.surfaceTheme === "light";
+                return html`<button
+                  type="button"
+                  key=${wp.id}
+                  class=${"aps-wp-card" + (isOn ? " is-active" : "")}
+                  aria-pressed=${isOn}
+                  disabled=${!!busy}
+                  onClick=${() => patchMobileUi({ wallpaper: wp.id }, "wp-" + wp.id)}>
+                  <div class=${"aps-wp-preview" + (isLight ? " is-light" : "")} style=${{ background: isLight ? (wp.lightPreviewBg || wp.previewGrad || wp.lightBg) : (wp.previewBg || wp.previewGrad || wp.darkBg) }}>
+                    <span class="aps-wp-badge">${wp.badge || wp.mood || "Tema"}</span>
+                    <span class="aps-wp-swatches" aria-hidden="true">
+                      ${(wp.swatches || [wp.accent, wp.accent2]).slice(0, 3).map((hex, i) => html`<i key=${i} style=${{ background: hex }}></i>`)}
+                    </span>
+                  </div>
+                  <b>${wp.name}</b>
+                  <small>${wp.subtitle || wp.tagline || ""}</small>
+                </button>`;
+              })}
+            </div>
+
+            <div class="aps-seg" role="group" aria-label="Telefon arayüz stili">
+              <button type="button" class=${"aps-seg-btn" + (ui.platformStyle !== "android" ? " is-active" : "")} onClick=${() => patchMobileUi({ platformStyle: "apple" })}>Apple iOS</button>
+              <button type="button" class=${"aps-seg-btn" + (ui.platformStyle === "android" ? " is-active" : "")} onClick=${() => patchMobileUi({ platformStyle: "android" })}>Android Material 3</button>
+            </div>
+          </div>
+
+          <div class="aps-card" data-sec="gorunum">
+            <div class="aps-card-head">
               <h3>Renk ve görünüm</h3>
               <span class="fs-badge info">${ui.paletteObj?.name || "Canlı Palet"}</span>
             </div>
@@ -1148,16 +1287,17 @@
             </div>
 
             <form class="aps-evolve-form" onSubmit=${submitEvolve}>
-              <input aria-label="Telefon arayüzünü doğal dille geliştir" value=${evolveDraft} onInput=${(e) => setEvolveDraft(e.target.value)} placeholder="Örn: Mercan renk paletine geç veya Hızlı Teklif düğmesi ekle…"/>
+              <input aria-label="Telefon arayüzünü doğal dille geliştir" value=${evolveDraft} onInput=${(e) => setEvolveDraft(e.target.value)} placeholder="Örn: Gece mavisi ve sıcak turuncu duvar kağıdı yap…"/>
               <button type="submit" class="fs-btn primary" disabled=${busy === "evolve" || !evolveDraft.trim()}>Uygula</button>
             </form>
 
             <div class="aps-chip-row" aria-label="Hazır sesli tercihler">
               ${[
+                "Gece mavisi turuncu duvar kağıdı yap",
+                "Sağlık duvar kağıdı ve Android tarzı yap",
                 "Mercan renk paleti yap",
                 "Gündüz sade yap",
-                "Hızlı Tahsilat düğmesi ekle",
-                "Komuta kartına geç ve zümrüt yap"
+                "Hızlı Tahsilat düğmesi ekle"
               ].map((cmd) => html`<button type="button" key=${cmd} class="aps-chip" onClick=${() => patchMobileUi({ command: cmd }, "chip")}>${cmd}</button>`)}
             </div>
           </div>

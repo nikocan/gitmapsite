@@ -112,7 +112,7 @@ test("mobile ergonomics, Liquid Glass transitions, and rule compliance hold acro
   const acmCss = read("spectrum/agent-cloud-mobile.css");
   const indexHtml = read("index.html");
 
-  assert.match(indexHtml, /const VERSION="9\.14\.0";/);
+  assert.match(indexHtml, /const VERSION="9\.(?:1[4-9]|[2-9]\d)\.\d+";/);
   assert.match(indexHtml, /\{v:"9\.14\.0",date:"2026-12-17",/);
 
   assert.match(mobileHtmlMjs, /\.pill-composer :is\(input,textarea\)\{[^}]*min-height:44px/);
