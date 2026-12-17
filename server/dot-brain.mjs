@@ -82,6 +82,9 @@ export const DOT_TOOL_CATALOG = Object.freeze([
   { name: "onayla_ve_baslat", risk: 2, auto: true, summary: "Ekranda bekleyen görev önerisini sesli veya yazılı onayla hemen başlatır." },
   { name: "kod_oner", risk: 2, auto: true, summary: "Kod Ajanı'na bağlı depoda geliştirme görevi verir." },
   { name: "pr_ac", risk: 2, auto: false, summary: "Seçili veya aktif çalışma dalı için Gitmapp/GitHub çekme isteği (PR) hazırlar; birleştirme her zaman insan onaylıdır." },
+  { name: "commit_hazirla", risk: 2, auto: false, summary: "Aktif çalışma dalında yeni değişiklikleri commit olarak kaydetmek için kullanıcı onay kartı hazırlar." },
+  { name: "pr_birlestir", risk: 2, auto: false, summary: "Açık çekme isteğini (PR) temiz önizleme doğrulamasından sonra birleştirmek için kullanıcı onay kartı hazırlar." },
+  { name: "push_ve_yayinla", risk: 2, auto: false, summary: "Commit veya birleştirme sonrası GitHub push ve canlı yayın onay kartını hazırlar." },
   { name: "hatirlatma_ekle", risk: 2, auto: true, summary: "Zamanlı hatırlatma ve bildirim kaydeder." },
   { name: "gorsel_uret_nb3", risk: 1, auto: true, summary: "OpenAI ile görsel, şeffaf varlık veya desteklenen hesaplarda SVG tasarımı üretir." },
   { name: "uzamsal_duzen", risk: 1, auto: true, summary: "Çalışma sahnesi düzenini günceller." },
@@ -295,8 +298,94 @@ export function buildDotSystemContext({
         ? { domain: lastDeploy.domain, status: lastDeploy.status, liveUrl: lastDeploy.live_url || null, error: lastDeploy.error ? String(lastDeploy.error).slice(0, 120) : null }
         : null,
       views: Object.keys(adminMode ? ADMIN_NAVIGATION_VIEWS : USER_NAVIGATION_VIEWS)
-    }
+    },
+    openDevelopments: user?.id ? listOpenDevelopments(db, user, { adminMode }) : listOpenDevelopments(null, null)
   };
+}
+
+export function listOpenDevelopments(db, user, { adminMode = false } = {}) {
+  const empty = {
+    activeJobs: [],
+    openPulls: [],
+    activeBranches: [],
+    recentCommits: [],
+    agentSessions: [],
+    summary: { activeCount: 0, runningJobs: 0, openPulls: 0, activeBranches: 0, recentCommits: 0, agentSessions: 0 }
+  };
+  if (!db || !user?.id) return empty;
+  const safeAll = (sql, ...args) => {
+    try { return db.prepare(sql).all(...args); } catch { return []; }
+  };
+  const activeJobs = safeAll(
+    "SELECT id, kind, status, label, created FROM ai_jobs WHERE user_id=? AND status='running' ORDER BY created DESC LIMIT 12",
+    user.id
+  ).map((j) => ({
+    id: clip(j.id, 64),
+    kind: clip(j.kind || "app", 30),
+    status: "running",
+    label: clip(j.label || "Geliştirme çalışıyor", 100),
+    created: j.created || null
+  }));
+  const openPulls = safeAll(
+    "SELECT p.app_id, a.title AS appTitle, a.github_repo AS repo, p.number, p.head, p.base, p.title, p.state, p.head_sha, p.updated FROM project_pulls p JOIN apps a ON a.id=p.app_id WHERE a.owner_id=? AND p.state='open' ORDER BY p.updated DESC, p.number DESC LIMIT 20",
+    user.id
+  ).map((p) => ({
+    appId: clip(p.app_id, 64),
+    appTitle: clip(p.appTitle || "Proje", 80),
+    repo: clip(p.repo || "", 120) || null,
+    number: Number(p.number),
+    head: clip(p.head, 100),
+    base: clip(p.base || "main", 80),
+    title: clip(p.title || "", 140),
+    state: clip(p.state || "open", 20),
+    headSha: clip(p.head_sha || "", 40) || null,
+    updated: p.updated || null
+  }));
+  const activeBranches = safeAll(
+    "SELECT b.app_id, a.title AS appTitle, a.github_repo AS repo, b.name, b.head FROM project_branches b JOIN apps a ON a.id=b.app_id WHERE a.owner_id=? AND b.name NOT IN ('main','master') ORDER BY a.updated DESC, b.name ASC LIMIT 24",
+    user.id
+  ).map((b) => ({
+    appId: clip(b.app_id, 64),
+    appTitle: clip(b.appTitle || "Proje", 80),
+    repo: clip(b.repo || "", 120) || null,
+    branch: clip(b.name, 100),
+    head: clip(b.head || "", 40) || null
+  }));
+  const recentCommits = safeAll(
+    "SELECT c.app_id, a.title AS appTitle, c.sha, c.message, c.created FROM project_commits c JOIN apps a ON a.id=c.app_id WHERE a.owner_id=? ORDER BY c.created DESC LIMIT 12",
+    user.id
+  ).map((c) => ({
+    appId: clip(c.app_id, 64),
+    appTitle: clip(c.appTitle || "Proje", 80),
+    sha: clip(c.sha, 40),
+    message: clip(String(c.message || "").split("\n")[0], 140),
+    created: c.created || null
+  }));
+  const agentSessions = adminMode
+    ? safeAll(
+        "SELECT s.id, s.project_id, p.title AS projectTitle, p.repo, s.title, s.branch, s.pr_number, s.pr_url, s.status, s.updated FROM agent_sessions s LEFT JOIN agent_projects p ON p.id=s.project_id WHERE s.status NOT IN ('merged','closed','archived','published','iptal','birlestirildi') ORDER BY s.updated DESC LIMIT 15"
+      ).map((s) => ({
+        id: clip(s.id, 80),
+        projectId: clip(s.project_id || "", 64) || null,
+        projectTitle: clip(s.projectTitle || s.repo || "Kod Ajanı", 80),
+        repo: clip(s.repo || "", 120) || null,
+        title: clip(s.title || "Açık oturum", 120),
+        branch: clip(s.branch || "", 100) || null,
+        prNumber: Number.isSafeInteger(Number(s.pr_number)) && Number(s.pr_number) > 0 ? Number(s.pr_number) : null,
+        prUrl: clip(s.pr_url || "", 240) || null,
+        status: clip(s.status || "acik", 30),
+        updated: s.updated || null
+      }))
+    : [];
+  const summary = {
+    activeCount: activeJobs.length + openPulls.length + activeBranches.length + agentSessions.length,
+    runningJobs: activeJobs.length,
+    openPulls: openPulls.length,
+    activeBranches: activeBranches.length,
+    recentCommits: recentCommits.length,
+    agentSessions: agentSessions.length
+  };
+  return { activeJobs, openPulls, activeBranches, recentCommits, agentSessions, summary };
 }
 
 export function buildDotSovereignPrompt({ channel = "text", timing, context, policy = "auto", project = null, studio = false, adminMode = false, workspaceMode = "" }) {
@@ -344,6 +433,7 @@ export function buildDotSovereignPrompt({ channel = "text", timing, context, pol
       activeAppId: context.capabilities?.activeAppId,
       activeBranches: context.capabilities?.activeBranches,
       openPulls: context.capabilities?.openPulls,
+      openDevelopments: context.openDevelopments,
       connectors: context.capabilities?.connectors,
       lastDeploy: context.capabilities?.lastHostingerDeploy,
       ...(isGitAdmin && context.inventory ? { inventory: context.inventory } : {}),
@@ -390,6 +480,7 @@ export function buildDotSovereignPrompt({ channel = "text", timing, context, pol
     'Kullanıcı mevcut Stüdyo veya Kod Ajanı projesinde değişiklik/özellik istiyorsa (yalnız açık proje veya Stüdyo varken) proposal alanına {"kind":"work","text":"net görev özeti"} koy.',
     'Kullanıcı internette canlı arama, araştırma veya örnek site incelemesi istediğinde webSearch alanına {"query":"arama sorgusu","autoPreview":true} ve uiActions içine {"type":"web_search","query":"arama sorgusu","label":"Canlı web araması ve önizleme"} ekle; arama sonuçlarının ilk sayfası tuvalde otomatik önizlenir.',
     'Kullanıcı proje dallarını incelemek, birleşim önizlemesi görmek, yeni dal açmak, başka dala geçmek veya PR açmak istediğinde branchAction alanına {"action":"inspect|merge_preview|open_pr|create_branch|switch_branch","appId":"","branch":"","base":"main","branches":[],"into":"main","title":""} koy ve uygun uiActions ekle: inceleme için {"type":"branch_inspect","label":"Dallar ve PR durumu açılıyor"}, yeni dal için {"type":"create_branch","name":"ozellik/ad","base":"main","label":"Yeni dal açılıyor"}, dal değişimi için {"type":"switch_branch","name":"dal-adi","label":"Dala geçiliyor"}, PR için {"type":"open_pr","branch":"dal-adi","title":"PR başlığı","label":"PR oluşturuluyor"} (birleştirme her zaman insan onayıyla yapılır).',
+    'Kullanıcı mevcut çalışma dalında commit oluşturmak, açık PR\'ı birleştirmek veya push / canlı yayın başlatmak istediğinde işlemi asla onay almadan yapılmış sayma; tek tık onay kartı göstermek için proposal alanına sırasıyla {"kind":"commit","appId":"","branch":"","message":"kısa commit açıklaması"}, {"kind":"merge_pr","appId":"","number":1,"branch":"","into":"main","title":""} veya {"kind":"push_publish","appId":"","branch":"","domain":"varsa alan adı","target":"github|live|both"} koy.',
     'Yanıtın sonuna kullanıcının tek dokunuşla seçebileceği en fazla 3 kısa devam/seçenek çipi ekle: "suggestions":["Kısa seçenek 1","Kısa seçenek 2"] (her biri en fazla 48 karakter).',
     'Yalnız yerel görev önerisi varsa ve kullanıcı "onay verdim / başlat / gönder" diyorsa uiActions içine {"type":"approve_pending","label":"Bekleyen görev başlatılıyor"} veya ekranda bekleyen öneri (pendingProposal: true) varsa {"type":"approve_proposal","label":"Öneri onaylandı"} ekle.',
     'Stüdyo\'daki son iş hata verdiyse ve yeniden denemek uygunsa uiActions içine {"type":"studio_retry","label":"Son işi yeniden deniyorum"} ekle.',
@@ -805,6 +896,32 @@ export function parseSovereignReply(value, { canWork = false, now = Date.now(), 
     const cleanDomain = p.domain.trim().replace(/^https?:\/\//i, "").replace(/\/.*$/, "").toLowerCase().slice(0, 180);
     if (/^[a-z0-9.-]+\.[a-z]{2,}$/.test(cleanDomain)) {
       proposal = { kind: "publish", domain: cleanDomain };
+    }
+  } else if (p?.kind === "commit") {
+    const message = clip(p.message || p.text || "", 200);
+    const branch = typeof p.branch === "string" && SAFE_BRANCH_NAME.test(p.branch.trim()) ? p.branch.trim() : "";
+    const appId = clip(p.appId || "", 64);
+    if (message.length >= 2) {
+      proposal = { kind: "commit", message, ...(branch ? { branch } : {}), ...(appId ? { appId } : {}) };
+    }
+  } else if (p?.kind === "merge_pr") {
+    const number = Number.isSafeInteger(Number(p.number)) && Number(p.number) > 0 ? Number(p.number) : null;
+    const branch = typeof p.branch === "string" && SAFE_BRANCH_NAME.test(p.branch.trim()) ? p.branch.trim() : "";
+    const into = typeof p.into === "string" && SAFE_BRANCH_NAME.test(p.into.trim()) ? p.into.trim() : "main";
+    const appId = clip(p.appId || "", 64);
+    const title = clip(p.title || "", 200);
+    if (number !== null || branch) {
+      proposal = { kind: "merge_pr", into, ...(number !== null ? { number } : {}), ...(branch ? { branch } : {}), ...(appId ? { appId } : {}), ...(title ? { title } : {}) };
+    }
+  } else if (p?.kind === "push_publish") {
+    const rawDomain = typeof p.domain === "string" ? p.domain.trim().replace(/^https?:\/\//i, "").replace(/\/.*$/, "").toLowerCase().slice(0, 180) : "";
+    const cleanDomain = /^[a-z0-9.-]+\.[a-z]{2,}$/.test(rawDomain) ? rawDomain : "";
+    const branch = typeof p.branch === "string" && SAFE_BRANCH_NAME.test(p.branch.trim()) ? p.branch.trim() : "";
+    const appId = clip(p.appId || "", 64);
+    const hasTarget = ["github", "live", "both"].includes(p.target);
+    if (hasTarget || cleanDomain || branch || appId) {
+      const target = hasTarget ? p.target : (cleanDomain ? "live" : "github");
+      proposal = { kind: "push_publish", target, ...(branch ? { branch } : {}), ...(cleanDomain ? { domain: cleanDomain } : {}), ...(appId ? { appId } : {}) };
     }
   }
 

@@ -1,6 +1,6 @@
 /* Dot 3D Süzülen Bildirimler ve İnteraktif Sunum Sahnesi (v6.94.0) */
 .gm-dot-float-wrap{
-  position:fixed;z-index:460;top:calc(16px + env(safe-area-inset-top,0px));inset-inline:0;
+  position:fixed;z-index:460;top:calc(var(--work-bar-h, 62px) + 10px + env(safe-area-inset-top,0px));inset-inline:0;
   display:flex;justify-content:center;padding:0 16px;pointer-events:none;
   perspective:1200px;
 }
