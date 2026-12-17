@@ -82,6 +82,24 @@ export function selectOrchestrationPlan({
   }
 
   if (op === "copilot" || op === "design" || op === "model-test") {
+    if (op === "copilot" && (cleanEffort === "xhigh" || cleanEffort === "max")) {
+      return {
+        ...brandMeta,
+        mode: "neon-orchestrator",
+        strategy: "escalated-flagship",
+        activeRole: "planner",
+        activeModel: plannerModel,
+        plannerModel,
+        executorModel,
+        activeEffort: cleanEffort,
+        plannerEffort: cleanEffort,
+        executorEffort: "high",
+        creditTier: "dengeli",
+        runPlanPhase: false,
+        badge: "Derin Sohbet: Neon",
+        reason: "Derin mod seçildiği için sohbet yanıtı doğrudan Neon Planlayıcı ile hazırlanıyor.",
+      };
+    }
     const label = op === "copilot" ? "Sohbet" : op === "design" ? "Görsel Tasarım" : "Hızlı Test";
     return {
       ...brandMeta,
@@ -118,6 +136,25 @@ export function selectOrchestrationPlan({
       runPlanPhase: false,
       badge: "Tam Güç: Neon",
       reason: "Yüksek akıl yürütme düzeyi (xhigh/max) seçildiği için tüm üretim doğrudan Neon ile yürütülüyor.",
+    };
+  }
+
+  if (cleanEffort === "low" && !isPatch) {
+    return {
+      ...brandMeta,
+      mode: "neon-orchestrator",
+      strategy: "execute-only",
+      activeRole: "executor",
+      activeModel: executorModel,
+      plannerModel,
+      executorModel,
+      activeEffort: "low",
+      plannerEffort: "low",
+      executorEffort: "low",
+      creditTier: "hizli",
+      runPlanPhase: false,
+      badge: "Hızlı: Hydrogen",
+      reason: "Hızlı mod seçildiği için planlama adımı atlanıp doğrudan hızlı üretim yürütücüsü kullanılıyor.",
     };
   }
 

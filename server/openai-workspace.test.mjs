@@ -23,11 +23,22 @@ test("active model catalog offers Gemini, OpenAI and OpenRouter accounts with Go
  assert.equal(c.normalizeChoice({provider:"chatgpt",model:"gpt-5.4"}).provider,"gitmapp");
  assert.equal(c.normalizeChoice({provider:"gitmapp",model:"unknown-legacy-model"}).autoModel,true);
  assert.deepEqual(json(c.normalizeChoice({provider:"gitmapp",model:"antigravity/neon-orchestrator"})),{provider:"gitmapp",model:"",autoModel:true});
+ assert.deepEqual(json(c.normalizeChoice({provider:"gitmapp",model:"",autoModel:true,speed:"auto"})),{provider:"gitmapp",model:"",autoModel:true});
+ assert.deepEqual(json(c.normalizeChoice({provider:"gitmapp",model:"",autoModel:true,speed:"fast"})),{provider:"gitmapp",model:"",autoModel:true,speed:"fast"});
+ assert.deepEqual(json(c.normalizeChoice({provider:"gitmapp",model:"gpt-5.4",autoModel:false,speed:"deep"})),{provider:"gitmapp",model:"gpt-5.4",autoModel:false});
  assert.equal(c.normalizeChoice({provider:"openai",model:"gpt-5.4"}).provider,"openai");
  assert.equal(c.normalizeChoice({provider:"gemini",model:"gemini-2.5-flash"}).provider,"gemini");
- assert.equal(c.modes([])[0].id,"");
- assert.equal(c.modes([])[0].label,"Gopilot (Neon Orkestra)");
+ assert.equal(c.effortForSpeed("auto"),undefined);
+ assert.equal(c.effortForSpeed("fast"),"low");
+ assert.equal(c.effortForSpeed("deep"),"xhigh");
+ const gmModes=json(c.modes([{id:"gpt-5.4-mini",tier:"hizli"},{id:"gemini-2.5-pro",tier:"guclu"}]));
+ assert.deepEqual(gmModes.map(m=>({id:m.id,speed:m.speed,label:m.label})),[
+  {id:"",speed:"auto",label:"Otomatik (Önerilen)"},
+  {id:"",speed:"fast",label:"Hızlı"},
+  {id:"",speed:"deep",label:"Derin"}
+ ]);
  assert.deepEqual(json(c.modes([],"openai")),[]);
+ assert.deepEqual(json(c.modes([{id:"gpt-5.4"}],"openai")).map(m=>({id:m.id,speed:m.speed,label:m.label})),[{id:"",speed:"auto",label:"Otomatik"}]);
 });
 test("image selection comes from the live catalog and stored aliases normalize",()=>{
  const {contract:c}=fixture(), data=c.imageCatalog({models:[{id:"gpt-image-1"},{id:"nano-banana"}]});

@@ -19,23 +19,43 @@
       byok:(data.byok || []).filter(account => BYOK_LIST.includes(account.provider)),
     };
   }
+  const SPEEDS = Object.freeze(["auto","fast","deep"]);
+  function normalizeSpeed(speed) {
+    return speed === "fast" || speed === "deep" ? speed : "auto";
+  }
+  function effortForSpeed(speed) {
+    if (speed === "fast") return "low";
+    if (speed === "deep") return "xhigh";
+    return undefined;
+  }
   function normalizeChoice(choice) {
     if (!choice || !["gitmapp","gemini","openai","openrouter","pending","choose"].includes(choice.provider)) return {...AUTO};
     if (["pending","choose"].includes(choice.provider)) return choice;
+    const speed = normalizeSpeed(choice.speed);
     if (choice.model && (/^(?:antigravity\/|gopilot$)/i.test(choice.model) || !isTextModel(choice.model))) {
-      return choice.provider === "gitmapp" ? {...AUTO} : {...choice,model:"",autoModel:true};
+      const base = choice.provider === "gitmapp" ? {...AUTO} : {...choice,model:"",autoModel:true};
+      if (base.provider === "gitmapp" && (speed === "fast" || speed === "deep")) return {...base,speed};
+      const clean = {...base}; delete clean.speed; return clean;
     }
-    return {...choice,model:choice.model || "",autoModel:!choice.model || !!choice.autoModel};
+    const model = choice.model || "";
+    const autoModel = !model || !!choice.autoModel;
+    const out = {...choice,model,autoModel};
+    if (out.provider === "gitmapp" && autoModel && (speed === "fast" || speed === "deep")) out.speed = speed;
+    else delete out.speed;
+    return out;
   }
   function modes(models, provider = "gitmapp") {
     const list = (models || []).filter(isTextModel);
-    if (!list.length && provider !== "gitmapp") return [];
-    const fast = list.find(m => m.tier === "hizli" || /flash|luna|mini|nano|haiku/i.test(m.id));
-    const deep = list.find(m => m.tier === "guclu" || /gemini-.*pro|neon|astra|pro|sonnet|gpt-5\.5/i.test(m.id));
+    if (provider === "gitmapp") {
+      return [
+        {id:"",speed:"auto",effort:undefined,label:"Otomatik (Önerilen)",description:"Göreve göre hız ve kaliteyi dengeler, kesintisiz yedekli çalışır."},
+        {id:"",speed:"fast",effort:"low",label:"Hızlı",description:"Kısa yanıtlar, arayüz ince ayarları ve anlık düzenlemeler."},
+        {id:"",speed:"deep",effort:"xhigh",label:"Derin",description:"Çok adımlı uygulamalar, mimari kararlar ve zor hata ayıklama."}
+      ];
+    }
+    if (!list.length) return [];
     return [
-      ...(provider === "gitmapp" ? [{id:"",label:"Gopilot (Neon Orkestra)",description:"Varsayılan · Uygulama, web sitesi ve oyun geliştirici."}] : []),
-      ...(fast ? [{id:fast.id,label:"Hızlı",description:fast.label || fast.name || fast.id}] : []),
-      ...(deep && deep.id !== fast?.id ? [{id:deep.id,label:"Ayrıntılı",description:deep.label || deep.name || deep.id}] : [])
+      {id:"",speed:"auto",effort:undefined,label:"Otomatik",description:"Bu hesaptaki en uygun model"}
     ];
   }
   function imageCatalog(data = {}) {
@@ -95,5 +115,5 @@
       root.dispatchEvent(new CustomEvent("gm:conversation-changed",{detail:{scope:null}}));
     };
   }
-  root.GitmappOpenAIWorkspace = {AUTO,VIDEO_UNAVAILABLE,isTextModel,catalog,normalizeChoice,modes,imageCatalog,imageModel,mediaReference,hydrateMedia,appendTurn,installConversation};
+  root.GitmappOpenAIWorkspace = {AUTO,VIDEO_UNAVAILABLE,isTextModel,catalog,normalizeSpeed,effortForSpeed,normalizeChoice,modes,imageCatalog,imageModel,mediaReference,hydrateMedia,appendTurn,installConversation};
 })(typeof window !== "undefined" ? window : globalThis);

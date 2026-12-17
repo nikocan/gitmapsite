@@ -252,18 +252,35 @@
 }
 
 /* ChatGPT menu and composer. Keep controls reachable in a short viewport. */
-.model-popover:has(.gpt-choices){width:min(360px,calc(100vw - 24px))!important;overflow-y:auto!important;overscroll-behavior:contain;padding:0!important}
+.model-popover:has(.gpt-choices){width:min(368px,calc(100vw - 24px))!important;overflow-y:auto!important;overscroll-behavior:contain;padding:0!important}
 .model-popover .model-dialog-inner:has(.gpt-choices){display:block!important;overflow:visible!important;height:auto!important;padding:10px}
 .model-popover .model-dialog-inner:has(.gpt-choices) header{display:flex!important;align-items:center;justify-content:space-between;padding:0 10px}
-.gpt-choices{display:grid;gap:3px;max-width:540px;min-width:0}
-.gpt-choices label,.gpt-choices p{font-size:14px;padding:8px 12px}
+.gpt-choices{display:grid;gap:4px;max-width:540px;min-width:0}
+.gpt-choices p{font-size:14px;padding:8px 12px}
+.gpt-choices .gpt-mode-list{display:grid;gap:4px}
 .gpt-choices button{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;min-height:44px;padding:10px 12px;color:inherit;border:0;background:transparent;border-radius:14px;font:inherit}
 .gpt-choices button:hover,.gpt-choices button[aria-pressed=true]{background:color-mix(in srgb,currentColor 9%,transparent)}
 .gpt-choices button:focus-visible,.work-shell .prompt-editor button:focus-visible{outline:2px solid currentColor;outline-offset:-2px}
 .gpt-choices strong,.gpt-choices small{display:block;line-height:1.4}
 .gpt-choices strong{font-size:15px;font-weight:550}
 .gpt-choices small{margin-top:2px;font-size:13px;opacity:.82}
-.gpt-choices .gpt-wallet{font-size:14px;font-weight:550}
+.gpt-choices .gpt-override-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;margin:2px 0 4px;border:1px solid color-mix(in srgb,currentColor 16%,transparent);border-radius:14px;background:color-mix(in srgb,currentColor 5%,transparent)}
+.gpt-choices .gpt-override-bar>span{min-width:0}
+.gpt-choices .gpt-override-bar .gpt-override-reset{flex:0 0 auto;min-height:36px;padding:6px 12px;border:1px solid color-mix(in srgb,currentColor 20%,transparent);border-radius:999px;font-size:13px;font-weight:550;background:color-mix(in srgb,currentColor 6%,transparent)}
+.gpt-choices details.gpt-advanced{margin-top:6px;border-top:1px solid color-mix(in srgb,currentColor 12%,transparent);padding-top:6px}
+.gpt-choices details.gpt-advanced>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:8px 12px;border-radius:12px;cursor:pointer;font-size:14px;font-weight:550}
+.gpt-choices details.gpt-advanced>summary::-webkit-details-marker{display:none}
+.gpt-choices details.gpt-advanced>summary:hover,.gpt-choices details.gpt-advanced>summary:focus-visible{background:color-mix(in srgb,currentColor 7%,transparent)}
+.gpt-choices details.gpt-advanced>summary:focus-visible{outline:2px solid currentColor;outline-offset:-2px}
+.gpt-choices details.gpt-advanced>summary .gpt-adv-chev{flex:0 0 auto;opacity:.75;transition:transform .2s}
+.gpt-choices details.gpt-advanced[open]>summary .gpt-adv-chev{transform:rotate(180deg)}
+@media (prefers-reduced-motion:reduce){.gpt-choices details.gpt-advanced>summary .gpt-adv-chev{transition:none}}
+.gpt-choices .gpt-advanced-body{display:grid;gap:4px;padding:4px 0 2px}
+.gpt-choices .gpt-account-field{display:grid;gap:6px;padding:6px 4px 10px;font-size:13px;font-weight:550}
+.gpt-choices .gpt-account-field .in{width:100%;min-height:44px;box-sizing:border-box}
+.gpt-choices .gpt-footer-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;margin-top:4px;border-top:1px solid color-mix(in srgb,currentColor 12%,transparent);font-size:13px;opacity:.88}
+.gpt-choices .gpt-wallet{font-size:14px;font-weight:550;margin-top:2px}
+.model-popover:has(.gpt-choices) .model-picker-settings{margin-top:6px;padding-top:8px;border-top:1px solid color-mix(in srgb,currentColor 12%,transparent)}
 .work-shell .prompt-editor .prompt-editor-actions{gap:4px!important;align-items:center}
 .work-shell .prompt-editor .prompt-model .model-choice-button>span:has(strong),.work-shell .prompt-editor .prompt-model .model-choice-button strong{display:block!important;max-width:clamp(68px,23vw,142px)!important;font-size:14px!important}
 .work-shell .prompt-editor .prompt-model .model-choice-button{width:auto!important;max-width:100%!important;gap:3px!important;min-height:38px;padding-inline:6px!important}

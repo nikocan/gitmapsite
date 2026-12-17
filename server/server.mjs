@@ -492,8 +492,13 @@ async function gptRoute(user, body, kind, opts = {}) {
   need(provider !== "chatgpt", 410, "ChatGPT aboneliği API bakiyesi değildir. Gitmapp hesabını veya kendi API hesabını seç.");
   need(platform || BYOK_PROVIDERS.includes(provider), 400, "Bu hesap artık desteklenmiyor. Gitmapp, Gemini, OpenAI veya OpenRouter hesabını seç.");
   need(body.model == null || typeof body.model === "string", 400, "Model adı geçersiz.");
+  const speed = body.speed === "fast" || body.speed === "deep" ? body.speed : "auto";
   let reasoningEffort;
   try { reasoningEffort = reasoningSetting(body.settings?.reasoningEffort); } catch (error) { need(false, 400, error.message); }
+  if (!reasoningEffort) {
+    if (speed === "fast") reasoningEffort = "low";
+    else if (speed === "deep") reasoningEffort = "xhigh";
+  }
   const rawModel = typeof body.model === "string" ? body.model.trim() : "";
 
   if (!platform) {

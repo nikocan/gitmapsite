@@ -257,6 +257,19 @@ test("Faz 1: Yeni kullanıcılar varsayılan Gopilot (Neon Orkestra) alır, Gemi
   assert.ok(gemini.seen.filter(x => x.body).length >= 2, "Gemini (Neon) öncelikli yönlenmeli");
   assert.equal(openai.seen.filter(x => x.body).length, 0, "Gemini sağlıklı iken OpenAI'a atlamamalı");
 
+  const seenBeforeSpeed = gemini.seen.length;
+  const fastCopilot = await call("POST", "ai/copilot", { messages: [{ role: "user", content: "Kısa özetle" }], speed: "fast", mode: "sohbet" }, reg.token);
+  assert.equal(fastCopilot.status, 200, fastCopilot.error);
+  const fastCall = gemini.seen.slice(seenBeforeSpeed).find(x => x.body);
+  assert.equal(fastCall?.body?.model, "gemini-2.5-flash");
+  assert.equal(fastCall?.body?.reasoning_effort, "low");
+
+  const seenBeforeDeep = gemini.seen.length;
+  await call("POST", "ai/generate", { prompt: "Kapsamlı bir görev panosu üret", speed: "deep" }, reg.token);
+  const deepCall = gemini.seen.slice(seenBeforeDeep).find(x => x.body);
+  assert.equal(deepCall?.body?.model, "gemini-2.5-pro");
+  assert.equal(deepCall?.body?.reasoning_effort, "high");
+
   // Yönetici anahtar doğrulaması
   assert.equal((await call("PUT", "admin/ai", { name: "GEMINI_API_KEY", value: "AIzaSyValidKeyChange123456" }, admin.token)).status, 200);
   assert.equal((await call("PUT", "admin/ai", { name: "OPENAI_API_KEY", value: "sk-proj-validkeychange123456" }, admin.token)).status, 200);

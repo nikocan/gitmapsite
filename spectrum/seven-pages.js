@@ -1370,22 +1370,25 @@ function modelAccountName(provider,catalog){
 function modelChoice(models,auth,saved){
  const data=models?.data;
  if(TOK.get()&&(!auth.user||!data))return {provider:"pending",model:""};
- saved=window.GitmappOpenAIWorkspace.normalizeChoice(saved);
- const choose=reason=>({provider:"choose",model:"",reason});
+ const ws=window.GitmappOpenAIWorkspace;
+ saved=ws.normalizeChoice(saved);
  if(saved.provider==="gitmapp"){
-  if(!saved.model||saved.autoModel||/^antigravity\/|^gopilot$/i.test(saved.model))return AUTO_MODEL_CHOICE;
+  if(!saved.model||saved.autoModel||/^antigravity\/|^gopilot$/i.test(saved.model)){
+   const speed=ws.normalizeSpeed(saved.speed);
+   return speed==="auto"?AUTO_MODEL_CHOICE:{...AUTO_MODEL_CHOICE,speed};
+  }
   if(!data||!data.platform?.length||data.platform.some(m=>m.id===saved.model))return {...saved,autoModel:false};
   return AUTO_MODEL_CHOICE;
  }
  const linked=data?.byok?.some(x=>x.connected&&x.provider===saved.provider);
- if(linked&&["gemini","openai","openrouter"].includes(saved.provider)&&(!saved.model||window.GitmappOpenAIWorkspace.isTextModel(saved.model)))return {...saved,autoModel:!!saved.autoModel||!saved.model};
+ if(linked&&["gemini","openai","openrouter"].includes(saved.provider)&&(!saved.model||ws.isTextModel(saved.model)))return {...saved,autoModel:!!saved.autoModel||!saved.model};
  return AUTO_MODEL_CHOICE;
 }
 function useModelPreference(account){
  const key="studioModelChoice:"+account;
  const [entry,setEntry]=useState(null);
  return {choice:entry?.key===key?entry.choice:LS.get(key,null),set(choice){
-  const selected={...choice,explicit:true};
+  const selected={...window.GitmappOpenAIWorkspace.normalizeChoice(choice),explicit:true};
   LS.set(key,selected);setEntry({key,choice:selected});return selected;
  }};
 }
@@ -1421,14 +1424,18 @@ function compactModelName(id){
  return name.replace(/-\d{4}-\d{2}-\d{2}$|-\d{8}$/,"");
 }
 function ModelChoiceButton({choice,catalog,open,disabled=false,compact=false,expanded,className="",effort}){
+ const ws=window.GitmappOpenAIWorkspace;
  const account=modelAccountName(choice.provider,catalog);
- const model=choice.autoModel?(choice.provider==="gitmapp"?"Gopilot":"Otomatik"):choice.model?compactModelName(choice.model):"Gopilot";
- const name=account+" · "+model+(choice.autoModel?" · Neon Orkestra":"");
- return html`<button type="button" class=${"model-choice-button"+(compact?" compact-model-choice":"")+(className?" "+className:"")} title=${compact?"Dil modeli seç · "+name:"Dil modeli seç"} aria-label=${"Dil modeli seç · "+name} aria-haspopup="dialog" aria-expanded=${!!expanded} onClick=${open} disabled=${disabled}>
+ const speed=choice.provider==="gitmapp"&&choice.autoModel?ws.normalizeSpeed(choice.speed):"auto";
+ const speedLabel=speed==="fast"?"Hızlı":speed==="deep"?"Derin":"";
+ const model=choice.autoModel?(choice.provider==="gitmapp"?(speedLabel?"Gopilot · "+speedLabel:"Gopilot"):"Otomatik"):choice.model?compactModelName(choice.model):"Gopilot";
+ const name=choice.provider==="gitmapp"?(choice.autoModel?model+" · Neon Orkestra":"Gopilot · "+model):(account+" · "+model);
+ return html`<button type="button" class=${"model-choice-button"+(compact?" compact-model-choice":"")+(className?" "+className:"")} title=${compact?"Gopilot modu ve hız seç · "+name:"Gopilot modu ve hız seç"} aria-label=${"Gopilot modu ve hız seç · "+name} aria-haspopup="dialog" aria-expanded=${!!expanded} onClick=${open} disabled=${disabled}>
   <span><strong>${model}</strong></span><${Icon} n="chevDown" s=${13}/>
  </button>`;
 }
-function ModelBrowser({models,auth,choice,onChoose,platformOnly=false}){
+function ModelBrowser({models,auth,choice,onChoose,platformOnly=false,showAdvanced=false}){
+ const ws=window.GitmappOpenAIWorkspace;
  const data=models.data;
  const accounts=(data?.byok||[]).filter(x=>["gemini","openai","openrouter"].includes(x.provider)&&x.connected&&!platformOnly);
  const [provider,setProvider]=useState(()=>accounts.some(x=>x.provider===choice.provider)?choice.provider:"gitmapp");
@@ -1436,33 +1443,60 @@ function ModelBrowser({models,auth,choice,onChoose,platformOnly=false}){
  const [refresh,setRefresh]=useState(0);
  const platform=provider==="gitmapp";
  const isAdminUser=!!(auth.user?.admin||auth.user?.unlimitedCredits);
+ const currentSpeed=ws.normalizeSpeed(choice.speed);
+ const hasManualOverride=!choice.autoModel||choice.provider!=="gitmapp";
+ const [advOpen,setAdvOpen]=useState(()=>!!(showAdvanced||hasManualOverride));
  useEffect(()=>{
   if(platform)return;
   let active=true;
   setPersonal(null);
   api("GET","/api/keys/"+provider+"/models").then(j=>{
-   if(active)setPersonal({provider,models:(j.models||[]).filter(window.GitmappOpenAIWorkspace.isTextModel)});
+   if(active)setPersonal({provider,models:(j.models||[]).filter(ws.isTextModel)});
   }).catch(()=>{if(active)setPersonal({provider,models:[]})});
   return ()=>{active=false};
  },[provider,refresh]);
  const list=platform?data?.platform:personal?.provider===provider?personal.models:null;
- const row=(id,title,detail)=>{
-  const selected=choice.provider===provider&&(id?choice.model===id:choice.autoModel);
-  return html`<button key=${provider+id} type="button" aria-pressed=${!!selected} onClick=${()=>onChoose({provider,model:id,autoModel:!id})}>
-   <span><strong>${title}</strong><small>${detail}</small></span>${selected&&html`<${Icon} n="check" s=${18}/>`}
+ const canSeeAdvanced=!!(showAdvanced||isAdminUser||accounts.length>0||hasManualOverride);
+ const gopilotModes=ws.modes(list,"gitmapp");
+ const modeRow=mode=>{
+  const selected=choice.provider==="gitmapp"&&choice.autoModel&&currentSpeed===mode.speed;
+  const target=mode.speed==="auto"?{provider:"gitmapp",model:"",autoModel:true}:{provider:"gitmapp",model:"",autoModel:true,speed:mode.speed};
+  return html`<button key=${"mode-"+mode.speed} type="button" aria-pressed=${!!selected} onClick=${()=>onChoose(target)}>
+   <span><strong>${mode.label}</strong><small>${mode.description}</small></span>${selected&&html`<${Icon} n="check" s=${18}/>`}
+  </button>`;
+ };
+ const rawRow=(m,detail,autoChoice=false)=>{
+  const selected=autoChoice?(choice.provider===provider&&choice.autoModel):(choice.provider===provider&&!choice.autoModel&&choice.model===m.id);
+  const next=autoChoice?{provider,model:"",autoModel:true}:{provider,model:m.id,autoModel:false};
+  return html`<button key=${(autoChoice?"byok-auto-":"raw-")+provider+"-"+m.id} type="button" aria-pressed=${!!selected} onClick=${()=>onChoose(next)}>
+   <span><strong>${autoChoice?m.label:compactModelName(m.id)}</strong><small>${detail}</small></span>${selected&&html`<${Icon} n="check" s=${18}/>`}
   </button>`;
  };
  return html`<div class="gpt-choices">
-  ${accounts.length>0&&html`<label>Ödeme hesabı<select class="in" aria-label="Ödeme hesabı" value=${provider} onChange=${e=>setProvider(e.target.value)}>
-   <option value="gitmapp">Gopilot (Neon Orkestra)</option>
-   ${accounts.map(a=>html`<option key=${a.provider} value=${a.provider}>${modelAccountName(a.provider,data)}</option>`)}
-  </select></label>`}
+  ${hasManualOverride&&html`<div class="gpt-override-bar" role="status">
+   <span><strong>Özel seçim etkin</strong><small>${choice.provider==="gitmapp"?"Gitmapp":modelAccountName(choice.provider,data)} · ${choice.model?compactModelName(choice.model):"Otomatik"}</small></span>
+   <button type="button" class="gpt-override-reset" onClick=${()=>{setProvider("gitmapp");onChoose({provider:"gitmapp",model:"",autoModel:true})}}>Otomatik’e dön</button>
+  </div>`}
   ${choice.reason&&html`<p role="status">${choice.reason}</p>`}
-  ${!list?html`<p role="status">Modeller yükleniyor…</p>`:!list.length?html`<p role="alert">${platform?data.error||"Kullanılabilir model yok.":"Bu API hesabındaki modeller alınamadı."}</p>
-   <button type="button" onClick=${()=>platform?models.reload():setRefresh(n=>n+1)}>Listeyi yenile</button>`:html`
-   ${window.GitmappOpenAIWorkspace.modes(list,provider).map(mode=>row(mode.id,mode.label,mode.description))}
-   ${list.map(m=>row(m.id,compactModelName(m.id),platform?(isAdminUser?"Sınırsız · Yönetici":((m.providerLabel?m.providerLabel+" · ":"")+"Üretim · "+m.credits+" kredi")):modelAccountName(provider,data)))}
-   ${platform&&auth.user&&(isAdminUser?html`<div class="gpt-wallet" style=${{cursor:"default"}}>Yönetici · Sınırsız kredi</div>`:html`<button type="button" class="gpt-wallet" onClick=${()=>dispatchEvent(new Event("gm:buy"))}>${auth.user.credits??0} kredi · Kredi yükle</button>`) }`}
+  <div class="gpt-mode-list" role="group" aria-label="Gopilot hız ve çalışma modu">
+   ${gopilotModes.map(modeRow)}
+  </div>
+  ${data?.catalogFailed&&data?.error&&html`<p role="alert">${data.error}</p>`}
+  ${canSeeAdvanced&&html`<details class="gpt-advanced" open=${advOpen} onToggle=${e=>setAdvOpen(e.currentTarget.open)}>
+   <summary><span>Gelişmiş · Model ve hesap</span><span class="gpt-adv-chev" aria-hidden="true"><${Icon} n="chevDown" s=${14}/></span></summary>
+   <div class="gpt-advanced-body">
+    ${accounts.length>0&&html`<label class="gpt-account-field">Ödeme hesabı<select class="in" aria-label="Ödeme hesabı" value=${provider} onChange=${e=>setProvider(e.target.value)}>
+     <option value="gitmapp">Gopilot (Neon Orkestra)</option>
+     ${accounts.map(a=>html`<option key=${a.provider} value=${a.provider}>${modelAccountName(a.provider,data)}</option>`)}
+    </select></label>`}
+    ${!list?html`<p role="status">Modeller yükleniyor…</p>`:!list.length?html`<p role="alert">${platform?data.error||"Kullanılabilir model yok.":"Bu API hesabındaki modeller alınamadı."}</p>
+     <button type="button" onClick=${()=>platform?models.reload():setRefresh(n=>n+1)}>Listeyi yenile</button>`:html`
+     ${!platform&&ws.modes(list,provider).map(mode=>rawRow({id:"",label:mode.label},mode.description,true))}
+     ${list.map(m=>rawRow(m,platform?(isAdminUser?(m.providerLabel?m.providerLabel+" · "+m.id:m.id):((m.providerLabel?m.providerLabel+" · ":"")+"Üretim · "+m.credits+" kredi")):modelAccountName(provider,data),false))}
+    `}
+   </div>
+  </details>`}
+  ${auth.user&&(isAdminUser?html`<div class="gpt-footer-row"><span>Yönetici · Sınırsız kredi</span></div>`:html`<button type="button" class="gpt-wallet" onClick=${()=>dispatchEvent(new Event("gm:buy"))}>${auth.user.credits??0} kredi · Kredi yükle</button>`)}
  </div>`;
 }
 
@@ -1486,9 +1520,9 @@ function ModelBrowser({models,auth,choice,onChoose,platformOnly=false}){
     if(restoreFocus.current&&trigger?.isConnected)trigger.focus({preventScroll:true});
    };
   },[anchor]);
-  return ReactDOM.createPortal(html`<div class="model-popover" popover="manual" ref=${ref} role="dialog" aria-label="Dil modeli seç" aria-modal="false"><div class="model-dialog-inner">
-   <header><h2>Gopilot · Dil modelleri</h2><button type="button" class="ib" aria-label="Model seçiciyi kapat" onClick=${close}><${Icon} n="x" s=${17}/></button></header>
-   <${ModelBrowser} models=${models} auth=${auth} choice=${sel} onChoose=${choice=>{if(setSel(choice)!==false)close()}} go=${go&&((dest)=>{restoreFocus.current=false;close();go(dest)})} platformOnly=${platformOnly} setSettings=${setSettings}/>
+  return ReactDOM.createPortal(html`<div class="model-popover" popover="manual" ref=${ref} role="dialog" aria-label="Gopilot modu ve hız seç" aria-modal="false"><div class="model-dialog-inner">
+   <header><h2>Gopilot</h2><button type="button" class="ib" aria-label="Gopilot seçicisini kapat" onClick=${close}><${Icon} n="x" s=${17}/></button></header>
+   <${ModelBrowser} models=${models} auth=${auth} choice=${sel} onChoose=${choice=>{if(setSettings&&choice.provider==="gitmapp"&&choice.autoModel)setSettings(v=>({...v,reasoningEffort:"default"}));if(setSel(choice)!==false)close()}} go=${go&&((dest)=>{restoreFocus.current=false;close();go(dest)})} platformOnly=${platformOnly}/>
    ${settings&&html`<div class="model-picker-settings">
     <label>Yanıt uzunluğu<select class="in" aria-label="Yanıt uzunluğu" value=${settings.detail||"dengeli"} onChange=${e=>setSettings(v=>({...v,detail:e.target.value}))}><option value="kisa">Kısa</option><option value="dengeli">Dengeli</option><option value="ayrintili">Ayrıntılı</option></select></label>
     ${supportsReasoningModel(sel.model)&&html`<label>Akıl yürütme<select class="in" aria-label="Akıl yürütme" value=${settings.reasoningEffort||"default"} onChange=${e=>setSettings(v=>({...v,reasoningEffort:e.target.value}))}>${reasoningEffortsFor(sel.model).map(([value,label])=>html`<option key=${value} value=${value}>${label}</option>`)}</select></label>`}
@@ -1516,8 +1550,8 @@ function ModelBrowser({models,auth,choice,onChoose,platformOnly=false}){
   const data=models.data, choice=modelChoice(models,auth,preference.choice);
   return html`<section class="model-catalog"><h1 class="agent-heading">Gopilot ve dil modelleri</h1>
    <p class="sub">Varsayılan motor <b>Gopilot (Neon Orkestra)</b>; uygulama, web sitesi ve oyun üretimi için tam donanımlıdır ve Gemini öncelikli, OpenAI ile OpenRouter yedekli çalışır.</p>
-   <p class="sub">İstersen belirli bir model seçebilir veya Gemini, OpenAI ve OpenRouter API anahtarlarını kendi hesabına bağlayabilirsin.</p>
-   <${ModelBrowser} models=${models} auth=${auth} choice=${choice} onChoose=${next=>{preference.set(next);window.__gmToast?.("Model seçildi")}}/>
+   <p class="sub">İstersen Gelişmiş bölümden belirli bir model seçebilir veya Gemini, OpenAI ve OpenRouter API anahtarlarını kendi hesabına bağlayabilirsin.</p>
+   <${ModelBrowser} models=${models} auth=${auth} choice=${choice} showAdvanced=${true} onChoose=${next=>{preference.set(next);window.__gmToast?.("Seçim güncellendi")}}/>
   </section>`;
  }
 
@@ -2201,7 +2235,7 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,canonicalActi
     if(dotTurn&&R.current.dot&&R.current.voice)await say(summary);
     relisten();return;
    }
-   const j=await apiStream("/api/ai/copilot",{...(selected?{mode:"sohbet",caps:false}:{}),messages:(()=>{let k=next.length-1;for(let i=next.length-2;i>=0;i--){if(next[i].role!=="user")continue;if(next[i].pj===pj)k=i;else break}return next.slice(k)})().filter(m=>!m.err||m.partial).slice(-16).map(m=>({role:m.role,content:m.err&&m.partial?m.partial+"\n(Önceki yanıt bu noktada kesildi.)":m.stopped?m.content+"\n(Yanıt kullanıcı tarafından durduruldu.)":m.role==="assistant"?(m.raw||m.content):quotedMessage(m)})),context:dotTurn&&gs0.scope===scope?{projeNotu:conversationTools.withoutCredentials(gs0.projectNote?.()||""),...R.current.ctx()}:R.current.ctx(),...(gs0.acik&&gs0.scope===scope?{settings:{skills:gs0.conversationSkillIds,reasoningEffort:gs0.ayarlar?.reasoningEffort}}:{}),...(chosen?{provider:chosen.provider,model:chosen.model,modelLocked:!chosen.autoModel&&!!chosen.model}:{}),voice:!!R.current.voice,images:att.filter(a=>a.kind==="img").map(a=>a.data),files:att.filter(a=>a.kind==="file").map(a=>({name:a.name,text:a.text}))},d=>{if(!active()||request.signal.aborted)return;if(!first){first=Date.now();setRun0(r=>r&&{...r,think:thk()})}acc+=d;setLive(acc)},request.signal,(phase,event)=>{if(!active()||request.signal.aborted)return;
+   const j=await apiStream("/api/ai/copilot",{...(selected?{mode:"sohbet",caps:false}:{}),messages:(()=>{let k=next.length-1;for(let i=next.length-2;i>=0;i--){if(next[i].role!=="user")continue;if(next[i].pj===pj)k=i;else break}return next.slice(k)})().filter(m=>!m.err||m.partial).slice(-16).map(m=>({role:m.role,content:m.err&&m.partial?m.partial+"\n(Önceki yanıt bu noktada kesildi.)":m.stopped?m.content+"\n(Yanıt kullanıcı tarafından durduruldu.)":m.role==="assistant"?(m.raw||m.content):quotedMessage(m)})),context:dotTurn&&gs0.scope===scope?{projeNotu:conversationTools.withoutCredentials(gs0.projectNote?.()||""),...R.current.ctx()}:R.current.ctx(),...(gs0.acik&&gs0.scope===scope?{settings:{skills:gs0.conversationSkillIds,reasoningEffort:gs0.ayarlar?.reasoningEffort}}:{}),...(chosen?{provider:chosen.provider,model:chosen.model,modelLocked:!chosen.autoModel&&!!chosen.model,...(chosen.provider==="gitmapp"&&chosen.autoModel&&chosen.speed?{speed:chosen.speed}:{})}:{}),voice:!!R.current.voice,images:att.filter(a=>a.kind==="img").map(a=>a.data),files:att.filter(a=>a.kind==="file").map(a=>({name:a.name,text:a.text}))},d=>{if(!active()||request.signal.aborted)return;if(!first){first=Date.now();setRun0(r=>r&&{...r,think:thk()})}acc+=d;setLive(acc)},request.signal,(phase,event)=>{if(!active()||request.signal.aborted)return;
     if(phase==="web-research"){presentWebResearch(event);return}
     if(phase==="execution"){
      const confirmed=event?.reportedModel||event?.actual?.model;
