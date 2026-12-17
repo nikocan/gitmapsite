@@ -197,7 +197,7 @@ function realtimeDot({ project, studio = false, orchestrate = false, policy = "a
       },
       tool_choice: "auto",
       tools: [
-        tool("ekran_durumu", "Kullanıcının şu an baktığı ekranı, açık Stüdyo/depo projesini, seçili modeli ve varsa son hatayı canlı okur."),
+        tool("ekran_durumu", "Kullanıcının şu an baktığı ekranı, açık Stüdyo/depo projesini, aktif çalışma dalını ve varsa son hatayı canlı okur."),
         optTool("yeni_proje_baslat", "Sıfırdan yeni bir uygulama, web sitesi veya oyun projesi başlatır ve Stüdyo'da üretimi açar.", {
           text: string("Üretilecek uygulamanın, sitenin veya oyunun net ve kapsamlı Türkçe tarifi"),
           kind: { type: "string", enum: ["app", "site", "game"], description: "Hedef proje türü: app, site veya game" },
@@ -208,6 +208,24 @@ function realtimeDot({ project, studio = false, orchestrate = false, policy = "a
         optTool("studyo_ayar", "Stüdyo'da önizleme/tasarım/kod paneli açar, kontrol eder, kaydeder veya Canlıya Al çekmecesini hazırlar.", {
           action: { type: "string", enum: ["onizleme_ac", "tasarim_ac", "kod_ac", "kontrol_et", "kaydet", "yayin_hazirla"], description: "Uygulanacak Stüdyo eylemi" }
         }, ["action"]),
+        optTool("dal_durumu", "Aktif veya seçili projenin dallarını, main farklarını ve açık çekme isteklerini (PR) listeler.", {
+          appId: string("İsteğe bağlı proje kimliği")
+        }, []),
+        optTool("dal_ac", "Projede yeni bir çalışma dalı açar ve Geliştir ekranında bu dalda devam edilmesini sağlar.", {
+          name: string("Dal adı, ör. ozellik/randevu-ekrani"),
+          base: string("İsteğe bağlı kaynak dal (varsayılan mevcut dal veya main)"),
+          appId: string("İsteğe bağlı proje kimliği")
+        }, ["name"]),
+        optTool("dal_degistir", "Mevcut bir çalışma dalına geçer ve geliştirmeye o dalda devam edilmesini sağlar.", {
+          name: string("Geçilecek dal adı"),
+          appId: string("İsteğe bağlı proje kimliği")
+        }, ["name"]),
+        optTool("pr_ac", "Aktif veya belirtilen çalışma dalı için çekme isteği (PR) oluşturur veya açık PR'ı günceller. Birleştirme kullanıcı onayındadır.", {
+          branch: string("PR açılacak çalışma dalı adı"),
+          title: string("Kısa PR başlığı"),
+          body: string("PR açıklaması"),
+          appId: string("İsteğe bağlı proje kimliği")
+        }, []),
         optTool("baglantilari_goster", "Sohbette bağlantı kartını açar. Parola veya anahtar isteme.", {
           provider: string("github, google, hostinger, canva, openai veya list")
         }, []),
@@ -394,10 +412,10 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
     db.exec("ALTER TABLE dot_messages ADD COLUMN meta TEXT");
   }
   const voiceQuota = createDotVoiceQuota({ db, need, clock });
-  const providerError = (error, provider, userId, res) => {
-    const quota = voiceQuota.usage(userId);
+  const providerError = (error, provider, userId, res, unlimited = false) => {
+    const quota = voiceQuota.usage(userId, { unlimited });
     if (error?.extra?.scope) {
-      return voiceQuota.makeError(error.code, error.message, { ...error.extra, userId, res, quota });
+      return voiceQuota.makeError(error.code, error.message, { ...error.extra, userId, res, unlimited, quota });
     }
     const safe = error?.scope === "provider" && Number.isInteger(error.status);
     const status = safe ? error.status : error?.name === "TimeoutError" ? 504 : 502;
@@ -405,7 +423,7 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
     const retryable = safe ? error.retryable : true;
     const retryAfter = safe ? error.retryAfter : 30;
     const message = safe ? error.message : "OpenAI ses hizmetine ulaşılamadı. Biraz sonra tekrar dene.";
-    return voiceQuota.makeError(status, message, { userId, res, quota, code, scope: "provider", retryable, retryAfter });
+    return voiceQuota.makeError(status, message, { userId, res, unlimited, quota, code, scope: "provider", retryable, retryAfter });
   };
   const follow = userPrefix && registerOtiFollow({ db, route, need, clock, encKey, decKey,
     pushKey:pushKeySync, fetchImpl, isAdmin, reconcileJob });
@@ -534,7 +552,7 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
       });
     }
     for (const b of aheadBranches.slice(0, 4)) {
-      if (source === "github" && !openPrHeads.has(b.name)) {
+      if (!openPrHeads.has(b.name)) {
         recs.push({
           kind: "open_pr",
           branch: b.name,
@@ -542,7 +560,7 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
           label: `${b.name} için PR aç`,
           summary: `${b.name} dalı ${defaultBranch} dalından ${b.ahead} adım ileride ve henüz açık PR yok.`
         });
-      } else if (source === "gitmapp") {
+      } else if (source === "gitmapp" || openPrHeads.has(b.name)) {
         recs.push({
           kind: "confirm_merge",
           branches: [b.name],
@@ -569,6 +587,13 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
     if (!rows.length) {
       return { defaultBranch: "main", branches: [], pulls: [] };
     }
+    const pullRows = safeAll("SELECT number,head,base,title,body,state,created,updated,merged_at FROM project_pulls WHERE app_id=? ORDER BY (state='open') DESC, number DESC LIMIT 40", appId);
+    const pulls = pullRows.map(p => ({
+      number: p.number, title: p.title, body: p.body || "", state: p.state,
+      head: p.head, base: p.base || "main", url: null, source: "gitmapp"
+    }));
+    const pullMap = new Map();
+    for (const p of pulls) if (!pullMap.has(p.head)) pullMap.set(p.head, p);
     const readCommit = sha => safeGet("SELECT sha,parent,message,created FROM project_commits WHERE app_id=? AND sha=?", appId, sha);
     const chain = head => {
       const out = [];
@@ -599,10 +624,10 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
         ahead,
         behind: behind >= 0 ? behind : 0,
         lastCommit: last ? { sha: last.sha, message: String(last.message || "").slice(0, 180), date: last.created || null } : null,
-        pr: null
+        pr: isDefault ? null : (pullMap.get(name) || null)
       };
     });
-    return { defaultBranch: "main", branches, pulls: [] };
+    return { defaultBranch: "main", branches, pulls };
   }
 
   function mountCoreRoutes(basePrefix, requireUserAuth = false) {
@@ -671,7 +696,7 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
         work: workView(user.id, project),
         voice: hasOpenaiVoice,
         voiceProviders: { openaiRealtime: hasOpenaiVoice },
-        voiceQuota: voiceQuota.usage(user.id),
+        voiceQuota: voiceQuota.usage(user.id, { unlimited: !!isAdmin?.(user) }),
         tts: typeof ttsAvailable === "function" ? !!ttsAvailable(user, provider) : hasOpenaiVoice,
         myApps: listMyApps(user.id),
         recommendedSkills: searchDotSkills(queryText, 4),
@@ -907,12 +932,13 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
       const session = realtimeDot({ ...context, sysContext });
       session.audio.output.voice = openAIRealtimeVoice(body.voice || session.audio.output.voice);
       try {
-        const result = await voiceQuota.run({ userId: user.id, body, provider: "openai-realtime", route: basePrefix + "/voice", res }, signal =>
+        const unlimited = !!isAdmin?.(user);
+        const result = await voiceQuota.run({ userId: user.id, body, provider: "openai-realtime", route: basePrefix + "/voice", res, unlimited }, signal =>
           createOpenAIRealtimeCall({ apiKeys: credentials, sdp: body.sdp, model: model(), session, userId: user.id, fetchImpl, signal }));
         res?.setHeader("Cache-Control", "no-store");
         return { ...result, voiceAccount: provider, threadId: pid, conversation: body.conversation || "", history: messages(user.id, pid).slice(-20) };
       } catch (error) {
-        throw providerError(error, "openai-realtime", user.id, res);
+        throw providerError(error, "openai-realtime", user.id, res, !!isAdmin?.(user));
       }
     }));
     route("POST", basePrefix + "/live-token", wrap(() => {

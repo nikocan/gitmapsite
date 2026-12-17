@@ -103,7 +103,9 @@
 <script src="next-design/tokens.js?v=6.62.0"></script>
 <script src="next-design/studio.js?v=6.62.0"></script>
 <link rel="stylesheet" href="spectrum/mobile-workspace.css?v=6.94.0">
-<link rel="stylesheet" href="spectrum/right-web-panel.css?v=8.3.2">
+<link rel="stylesheet" href="spectrum/right-web-panel.css?v=9.6.0">
+<link rel="stylesheet" href="spectrum/github-panel.css?v=9.6.0">
+<link rel="stylesheet" href="spectrum/publish-center.css?v=9.6.0">
 <link rel="stylesheet" href="spectrum/work-panel.css?v=7.4.0">
 <link rel="stylesheet" href="spectrum/connect-pane.css?v=6.106.0">
 <link rel="stylesheet" href="spectrum/workspace-context-bar.css?v=6.89.0">
@@ -130,7 +132,7 @@
 <link rel="stylesheet" href="spectrum/dot-call.css?v=7.4.0">
 <link rel="stylesheet" href="spectrum/dot-spatial.css?v=7.4.0">
 <link rel="stylesheet" href="spectrum/dot-stage.css?v=6.117.0">
-<link rel="stylesheet" href="spectrum/field-sales.css?v=8.10.0">
+<link rel="stylesheet" href="spectrum/field-sales.css?v=9.4.0">
 <link rel="stylesheet" href="spectrum/agent-mobile-3d.css?v=7.6.0">
 <link rel="stylesheet" href="spectrum/agent-cloud-mobile.css?v=7.6.0">
 <link rel="stylesheet" href="spectrum/agent-phone-studio.css?v=8.15.0">
@@ -139,7 +141,7 @@
 <link rel="stylesheet" href="spectrum/repo-pipeline.css?v=6.102.0">
 <script src="spectrum/dot-aurora.js?v=8.7.0"></script>
 <script src="spectrum/dot-session.js?v=8.7.0"></script>
-<script src="spectrum/openai-workspace.js?v=9.2.0"></script>
+<script src="spectrum/openai-workspace.js?v=9.5.0"></script>
 <script src="spectrum/openai-realtime.js?v=9.0.0"></script>
 <script src="spectrum/dot-audio.js?v=9.2.2"></script>
 <script src="spectrum/dot-spatial.js?v=9.0.3"></script>
@@ -149,14 +151,15 @@
 <script src="spectrum/connect-pane.js?v=9.0.0"></script>
 <script src="spectrum/work-panel.js?v=9.0.0"></script>
 <script src="spectrum/studio-web-intent.js?v=9.0.2"></script>
-<script src="spectrum/right-web-panel.js?v=8.16.0"></script>
+<script src="spectrum/github-panel.js?v=9.6.0"></script>
+<script src="spectrum/right-web-panel.js?v=9.6.0"></script>
 <script src="spectrum/workspace-context-bar.js?v=6.85.0"></script>
 <script src="spectrum/studio-controls.js?v=8.5.1"></script>
 <script src="spectrum/night-stage.js?v=8.4.0"></script>
-<script src="spectrum/dot-bridge.js?v=9.0.0"></script>
-<script src="spectrum/dot-guardian.js?v=9.0.3"></script>
-<script src="spectrum/dot.js?v=9.3.4"></script>
-<script src="spectrum/field-sales.js?v=9.0.3"></script>
+<script src="spectrum/dot-bridge.js?v=9.4.1"></script>
+<script src="spectrum/dot-guardian.js?v=9.5.0"></script>
+<script src="spectrum/dot.js?v=9.5.0"></script>
+<script src="spectrum/field-sales.js?v=9.4.0"></script>
 <script src="spectrum/agent-mobile-3d.js?v=9.0.0"></script>
 <script src="spectrum/agent-cloud-mobile.js?v=7.11.0"></script>
 <script src="spectrum/agent-phone-studio.js?v=9.0.0"></script>
@@ -165,7 +168,7 @@
 <script src="spectrum/repo-pipeline.js?v=6.102.0"></script>
 <script src="spectrum/code-workspace.js?v=6.74.0"></script>
 <script src="spectrum/server-workspace.js?v=6.74.0"></script>
-<script src="spectrum/antigravity-flow.js?v=6.117.0"></script>
+<script src="spectrum/antigravity-flow.js?v=9.4.1"></script>
 <script src="spectrum/work-journal.js?v=9.0.2"></script>
 <link rel="stylesheet" href="spectrum/work-journal.css?v=9.0.2">
 <link rel="stylesheet" href="spectrum/search-fields.css?v=6.110.0">
@@ -183,7 +186,7 @@
 <script src="spectrum/discovery-demos.js?v=8.1.0"></script>
 <link rel="stylesheet" href="spectrum/creator-gallery.css?v=9.0.2">
 <link rel="stylesheet" href="spectrum/assistant-chat.css?v=8.15.0">
-<link rel="stylesheet" href="spectrum/oti.css?v=9.3.4">
+<link rel="stylesheet" href="spectrum/oti.css?v=9.4.1">
 <script src="spectrum/editions.js?v=8.5.0"></script>
 <script src="spectrum/commerce-tools.js?v=8.6.0"></script>
 <script src="spectrum/style-packs.js?v=8.9.0"></script>
@@ -239,6 +242,7 @@ const {ExecutionPolicyPill,AntigravityMentionMenu,PromptBlueprintBar,SupervisorS
 const {TopWorkspaceDrawer}=window.GitmappTopMenuDrawer({React,html,Icon:props=>React.createElement(Icon,props)});
 const {AwardWebShowcase}=window.GitmappAwardShowcase({React,html,Icon:props=>React.createElement(Icon,props)});
 const {AppUiUxDiscoveryHub}=window.GitmappDiscoveryHub({React,html,Icon:props=>React.createElement(Icon,props)});
+const {GithubWorkspacePanel,GithubEdgeTrigger}=window.GitmappGithubPanel({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m}))});
 const {RightWebPanel,LiveWebExplorer}=window.GitmappRightWebPanel({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m})),prepareImage:file=>prepImage(file,1536)});
 const {WorkspaceContextBar}=window.GitmappWorkspaceContextBar({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m}))});
 const {MagicPromptHost}=window.GitmappMagicPrompt({React,html,Icon:props=>React.createElement(Icon,props)});
@@ -254,10 +258,20 @@ const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:pro
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.5.0";
+const VERSION="9.7.0";
 const CHANGELOG=[
- {v:"9.5.0",date:"2026-12-16",items:["Kişisel Agent OS çok adımlı araç döngüsü kazandı: asistan mini uygulamalarını, kayıtlarını, e-postalarını, web araştırmasını ve görsel üretimini sırayla birleştirip tek kartta sunar.","Yeni Medya uygulaması Apple Fotoğraflar düzeninde üretilen görselleri listeler, tam boy önizler, arşivler ve tek dokunuşla yeni görsel üretir.","Doğal Türkçe kayıt güncelleme, SSRF korumalı web sayfası inceleme ve insan onaylı güvenli kayıt/uygulama arşivleme eklendi."]},
- {v:"9.4.0",date:"2026-12-16",items:["Kişisel asistan QR uygulaması Apple tarzı kaydırılabilir ana ekran (SpringBoard), akıllı özet widget’ları, Spotlight çubuğu ve cam alt dock ile yenilendi.","Asistana “Bana bir CRM yap” gibi doğal komutlar vererek veya + Yeni Uygulama ile anında yeni mini uygulamalar kur; ikon, renk ve ana ekran düzenini özelleştirip tek dokunuşla kayıt ekle/düzenle.","Her mini uygulama için doğrudan iPhone ana ekranına açılan kısayol profili (.mobileconfig?app=) ve uygulama içi bağlamsal asistan sohbeti eklendi."]},
+ {v:"9.7.0",date:"2026-12-16",items:["Kişisel asistan QR uygulaması Apple tarzı kaydırılabilir ana ekran (SpringBoard), akıllı özet widget’ları, Spotlight çubuğu ve cam alt dock ile yenilendi; doğal komutla CRM/ERP/Randevu mini uygulamaları kurup iPhone ana ekranına kısayol (.mobileconfig?app=) eklenir.","Çok adımlı Agent OS araç döngüsü eklendi: asistan mini uygulamalarını, kayıtlarını, e-postalarını, SSRF korumalı web araştırmasını ve OpenAI görsel üretimini birleştirip tek kartta sunar; kayıtları doğal dille günceller ve silme/arşivleme isteklerini insan onayına sunar.","Yeni Medya uygulaması Apple Fotoğraflar düzeninde üretilen görselleri listeler, tam boy önizler, arşivler ve tek dokunuşla yeni görsel üretir."]},
+ {v:"9.6.0",date:"2026-12-16",items:[
+  "Sağ kenara özel tasarım GitHub ikonu ve isteğe bağlı otomatik aç/kapa modu eklendi; Dallar, Pull Requests (Merge/Squash/Rebase, kontrol ve dosya farkı), GitHub Actions çalıştırma/adım izleme ve Commit akışı GitHub düzeninde çalışma alanının hemen yanında açılır.",
+  "Yayın, Özel Alan Adı, Hosting ve Supabase Merkezi yenilendi: tek ekrandan tek tıkla yayınlama, yayın öncesi gizli anahtar ve kalite taraması, canlı DNS doğrulamalı özel alan adı bağlama (ve doğrudan kök alan adından sunma), Hostinger DNS/VPS + Caddy SSL ile Supabase OAuth / GM_SUPABASE enjeksiyonu."
+ ]},
+ {v:"9.5.0",date:"2026-12-16",items:["Gopilot (Neon Orkestra — Uygulama, Web Sitesi ve Oyun Geliştirici) yeni ve yönetici hesaplarda varsayılan motor olarak etkinleştirildi.","Çoklu sağlayıcı desteği ve kesintisiz otomatik yedekleme açıldı: Gemini (Neon) öncelikli, OpenAI ve OpenRouter yedekli; kişisel API anahtarları ayrı tutulur.","Yönetici hesapları kredi kesintisinden, ses/uygulama kullanım kotalarından ve kredi uyarılarından muaf tutuldu; kullanım ve gerçek maliyet kaydı korunur.","Stüdyo akışında takılı kalan Çalışıyor durumu ve eski model seçimi kaynaklı 404 hataları Gopilot’a otomatik geçişle giderildi."]},
+ {v:"9.4.1",date:"2026-12-16",items:[
+  "Sohbet ve Oti’den ‘Uygula’ ile Geliştir’e geçiş tek atomik adımda birleştirildi; boş Stüdyo ekranı sorunu giderildi ve Oti üzerinden başlatılan işler Geliştir ekranında kesintisiz devam ediyor.",
+  "Sohbet ve Geliştir ilerleme akışı yenilendi: satır içi daraltılabilir Akıl Yürütme Stüdyosu (Anlama, Plan, Kodlama, Doğrulama, Kayıt), ince ilerleme çubuğu ve kalıcı Sohbet markası; ham dil modeli adları kullanıcı akışından kaldırıldı.",
+  "Sohbet sekmesine basıldığında aktif Geliştir çalışmasını bozmadan tertemiz yeni sohbet açılır. Her çalışma dalında otomatik çekme isteği (PR) oluşturulur, güncellenir ve Oti dalları tanıyıp PR açabilir; birleştirme onayı kullanıcıda kalır."
+ ]},
+ {v:"9.4.0",date:"2026-12-16",items:["Saha Satış Stüdyosu daha ferah ve geniş ekrana kavuştu: iPad yatayda Müşteri Sunumu dahil tüm üst kontroller kesilmeden görünür, tek satırlı önizleme şeridi ve 2 satırlı Enter ile anında uygulayan istem alanı eklendi.","10 hazır iş akışı şablonu geniş galeri penceresine taşındı, hazır şablon uygulamasındaki referans hatası giderildi ve Yeni Müşteri açılışında başlangıç demosu 0 ₺ maliyetle hemen hazırlanır.","Müşteri geçişinde eski form değerlerinin kalması giderildi; Görüşme Kartı’na kaydedilen not akışı, Teklif ve Müşteri Sunumu’na Özeti Kopyala ve Yazdır / PDF, Bugün’e arama ve aşama filtresi eklendi.","Saha Kontrol Merkezi’ne tıklanabilir KPI sayaçları, canlı arama, 4 sekmeli düzenli oturum ayrıntısı ve Paket Fiyatları Yönetimi eklendi."]},
  {v:"9.3.4",date:"2026-12-16",items:["Ana sayfa, Sohbet, Oti ve Stüdyo arasındaki uygulama geliştirme geçişleri düzeltildi. Sohbet ve Oti’den başlattığın proje istekleri Stüdyo’ya kesintisiz aktarılır.","Otomatik ve Turbo üretimde plan takılması giderildi; üretim başlarken canlı önizleme açılır ve Sohbet’ten Geliştir’e dönünce açık önizleme korunur.","Telefonda plan soruları sohbet içinde görünür kalır, küçültülen Oti simgesi Gönder düğmesini kapatmaz ve ana sayfa mikrofonu Sohbet ekranına takılmaz."]},
  {v:"9.3.3",date:"2026-12-16",items:["Oti model listesini yenilerken seçili hesabı korur. Yönetici Gitmapp bağlantı hatasının nedenini ve ses modeli sorgusunun sonucunu görebilir."]},
  {v:"9.3.2",date:"2026-12-16",items:["Oti’den başlattığın proje isteği bağlantı gecikse de Stüdyo’da kalır. Geçici bağlantı sorunlarında durum ve model listesi yeniden kontrol edilir."]},
@@ -1720,13 +1734,15 @@ function deployProfile(repo,pkg){
 
 /* ================= BİLEŞENLER ================= */
 </script>
-<script src="spectrum/seven-workspace.js?v=9.3.2"></script>
-<script src="spectrum/seven-tools.js?v=9.0.0"></script>
+<script src="spectrum/seven-workspace.js?v=9.5.0"></script>
+<script src="spectrum/seven-tools.js?v=9.4.1"></script>
 <script src="spectrum/studio-delivery.js?v=9.3.4"></script>
-<script src="spectrum/seven-studio.js?v=9.3.4"></script>
-<script src="spectrum/seven-catalog.js?v=9.3.4"></script>
-<script src="spectrum/seven-pages.js?v=9.3.4"></script>
+<script src="spectrum/seven-studio.js?v=9.6.0"></script>
+<script src="spectrum/seven-catalog.js?v=9.6.0"></script>
+<script src="spectrum/seven-pages.js?v=9.5.0"></script>
+<script src="spectrum/publish-center.js?v=9.6.0"></script>
 <script>
+const {PublishCenter}=window.GitmappPublishCenter({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m})),API,getToken:()=>TOK.get(),getBusiness,STORE_CATS2,slugify2,ONB,GS,AppIcon,GuideLink,Assistant,RadarReview,UiDialog});
 function App(){
  useEffect(()=>watchClipboard(interactionPulse,".prompt-editor,.home-reference-composer,.cp-m,.cp-u,.studio-message,.studio-code-view"),[]);
  const [appearance,setAppearance]=useState(()=>window.GitmappAppearance.getPreference());
@@ -1954,8 +1970,8 @@ function App(){
  const newShortcut=useRef(null);
  const startBlankChat=()=>{
   if(!canLeaveStudio("ana"))return;
-  beginProjectChange(true);track("new_session",{category:"chat"});workspaceSetChat(sessAcct,crypto.randomUUID());setViewS("ana");history.replaceState(null,"","#ana");
-  setChatEpoch(n=>n+1);setMore(false);setCp(true);
+  beginProjectChange(true);track("new_session",{category:"chat"});workspaceSetChat(sessAcct,crypto.randomUUID());setPinnedChatScope(generalChatScope(sessAcct));setViewS("ana");history.replaceState(null,"","#ana");
+  setChatEpoch(n=>n+1);setMore(false);setCp(true,false);
  };
  const newThread=()=>cp?startBlankChat():newWork();
  newShortcut.current=newThread;
@@ -1963,7 +1979,7 @@ function App(){
   if(rec.kind==="chat"){
    if(!canLeaveStudio("ana"))return false;
    try{const [owner,,,,,thread]=JSON.parse(rec.key.slice(5));if(owner!==sessAcct)return false;workspaceSetChat(sessAcct,thread||null)}catch{return false}
-   beginProjectChange(true);setMore(false);setViewS("ana");history.replaceState(null,"","#ana");setChatEpoch(n=>n+1);if(rec.unread)sessPatch(sessAcct,rec.key,{unread:false});setCp(true);return true;
+   beginProjectChange(true);setPinnedChatScope(generalChatScope(sessAcct));setMore(false);setViewS("ana");history.replaceState(null,"","#ana");setChatEpoch(n=>n+1);if(rec.unread)sessPatch(sessAcct,rec.key,{unread:false});setCp(true,false);return true;
   }
   if(rec.kind==="kreator"){if(!canLeaveStudio("kreator"))return false;beginProjectChange(true);setMore(false);setCp(false);if(rec.unread)sessPatch(sessAcct,rec.key,{unread:false});LS.set("crOpen",{topic:rec.topic||"",scene:rec.scene||"",key:rec.key});navGo("kreator");dispatchEvent(new Event("gm:cropen"));return true}
   if(viewRef.current==="studio"&&window.__gmChats?.scope===rec.key){setMore(false);setCp(false);window.__gmStudio?.openWorkspace?.();return true}
@@ -2022,15 +2038,25 @@ function App(){
     (document.activeElement===document.body||panel.contains(document.activeElement)))trigger.focus({preventScroll:true});
   });
  },[setRightWebOpen]);
- const [panelIntent,setPanelIntent]=useState({tab:"output",serverTab:"hosting",repo:"",branch:"",nonce:0});
+ const [panelIntent,setPanelIntent]=useState({tab:"output",serverTab:"hosting",githubTab:"branches",repo:"",branch:"",nonce:0});
  const [startEnv,setStartEnv]=useState({repo:"",defaultBranch:"main",branch:""});
+ const [ghAutoPanel,setGhAutoPanel]=useState(()=>LS.get("gmGhAutoPanel",false)===true);
+ const [ghSummary,setGhSummary]=useState({openPrs:0,runningActions:0,failedActions:0,hasActions:false});
+ const toggleGhAutoPanel=useCallback(()=>{
+  setGhAutoPanel(prev=>{
+   const next=!prev;
+   LS.set("gmGhAutoPanel",next);
+   toast(next?"GitHub sağ paneli otomatik aç/kapa etkin":"GitHub sağ paneli manuel moda alındı");
+   return next;
+  });
+ },[]);
  const openMagicPanel=useCallback((opts={})=>{
   if(opts.open===false){setRightWebOpen(false);return}
   if(opts.auto&&opts.conversationScope&&opts.conversationScope!==window.__gmConversation?.scope)return;
   if(opts.auto&&opts.tab==="work"&&viewRef.current==="studio"&&!cp)return;
   if(opts.auto&&(rightOpenRef.current||window.__gmStudio?.paneOpen||document.querySelector(".gm-dot,.gm-top-drawer,dialog[open],.gm-dot-stage-bg")))return;
   foreground("right");
-  if(viewRef.current==="studio"&&!cp&&window.__gmStudio?.acik&&!opts.repo&&opts.tab!=="connect"&&opts.tab!=="work"){
+  if(viewRef.current==="studio"&&!cp&&window.__gmStudio?.acik&&!opts.repo&&opts.tab!=="connect"&&opts.tab!=="work"&&opts.tab!=="github"){
    setRightWebOpen(false);
    const t=opts.tab||"output";
    if(t==="server")window.__gmStudio.openServer?.(opts.serverTab||"hosting");
@@ -2047,6 +2073,7 @@ function App(){
    url:opts.tab==="web"?(opts.url||opts.research?.url||opts.research?.query||""):"",
    research:opts.tab==="web"?window.GitmappStudioWeb?.normalizeResearch(opts.research):null,
    serverTab:opts.serverTab||prev.serverTab||"hosting",
+   githubTab:opts.githubTab||prev.githubTab||"branches",
    repo:opts.repo!==undefined?opts.repo:prev.repo,
    branch:opts.branch!==undefined?opts.branch:prev.branch,
    provider:opts.provider||"",
@@ -2100,13 +2127,22 @@ function App(){
   const hasPreview=!!(window.__gmStudio?.acikUygulama||window.__gmStudio?.getMedia?.()?.length);
   openMagicPanel(hasPreview?{tab:"output"}:{});
  },[cp,openMagicPanel,closeRightPanel]);
+ const toggleGithubPanel=useCallback((subTab)=>{
+  if(rightOpenRef.current&&panelIntent.tab==="github"){closeRightPanel();return}
+  openMagicPanel({tab:"github",...(subTab?{githubTab:subTab}:{})});
+ },[panelIntent.tab,openMagicPanel,closeRightPanel]);
  useEffect(()=>{
   const onMagic=e=>openMagicPanel(e.detail||{});
-  const onKey=e=>{if((e.metaKey||e.ctrlKey)&&e.shiftKey&&(e.key.toLowerCase()==="b"||e.key==="\\")&&!e.target.closest?.("input,textarea,[contenteditable=true],[role=dialog]")){e.preventDefault();toggleUnifiedRightPanel()}};
+  const onGhAct=()=>{if(ghAutoPanel&&!rightOpenRef.current&&matchMedia("(min-width:1100px)").matches)openMagicPanel({tab:"github",auto:true})};
+  const onKey=e=>{
+   if((e.metaKey||e.ctrlKey)&&e.shiftKey&&(e.key.toLowerCase()==="b"||e.key==="\\")&&!e.target.closest?.("input,textarea,[contenteditable=true],[role=dialog]")){e.preventDefault();toggleUnifiedRightPanel()}
+   else if((e.metaKey||e.ctrlKey)&&e.shiftKey&&e.key.toLowerCase()==="g"&&!e.target.closest?.("input,textarea,[contenteditable=true],[role=dialog]")){e.preventDefault();toggleGithubPanel()}
+  };
   addEventListener("gm:magic-panel",onMagic);
+  addEventListener("gm:github-activity",onGhAct);
   addEventListener("keydown",onKey);
-  return()=>{removeEventListener("gm:magic-panel",onMagic);removeEventListener("keydown",onKey)};
- },[openMagicPanel,toggleUnifiedRightPanel]);
+  return()=>{removeEventListener("gm:magic-panel",onMagic);removeEventListener("gm:github-activity",onGhAct);removeEventListener("keydown",onKey)};
+ },[openMagicPanel,toggleUnifiedRightPanel,toggleGithubPanel,ghAutoPanel]);
  const handleWorkspaceSwitch=useCallback(async d=>{
   if(!d)return;
   if(d.kind==="new"){newWork();return}
@@ -2409,9 +2445,17 @@ function App(){
  function chooseWorkspaceMode(next){
   if(!["chat","code","design","assistant"].includes(next)||!workspaceReady)return;
   foreground("page");
-  if(!pinnedChatScope||next==="assistant"&&view==="studio")setPinnedChatScope(view==="studio"&&window.__gmStudio?.scope?window.__gmStudio.scope:generalChatScope(sessAcct));
   setMore(false);setSMenu(false);
-  if(next==="chat"||next==="assistant"){setCp(true,next==="assistant");track("navigation_menu",{query:"mode:"+next});return}
+  if(next==="assistant"){
+   setPinnedChatScope(view==="studio"&&window.__gmStudio?.scope?window.__gmStudio.scope:generalChatScope(sessAcct));
+   setCp(true,true);track("navigation_menu",{query:"mode:"+next});return;
+  }
+  if(next==="chat"){
+   workspaceSetChat(sessAcct,crypto.randomUUID());
+   setPinnedChatScope(generalChatScope(sessAcct));
+   setChatEpoch(n=>n+1);
+   setCp(true,false);track("navigation_menu",{query:"mode:"+next});return;
+  }
   if(!canLeaveStudio("studio"))return;
   if(next==="code"&&viewRef.current==="ana"&&!preparedDotStudio()){
    const homeDraft=String(LS.get("homePrompt:"+sessAcct,"")||"").trim();
@@ -2561,7 +2605,7 @@ function App(){
   let ok=false,timeout=null,navigation=null;
   const done=result=>{if(ok)return;ok=true;clearTimeout(timeout);clearTimeout(navigation);res(result)};
   const fire=()=>{if(!active()||viewRef.current!=="studio")return done(false);
-   if(billing&&["yap","dotBuild","kontrol"].includes(a.t)){
+   if(billing&&(["yap","dotBuild","kontrol"].includes(a.t)||(a.t==="studioHandoff"&&a.run!==false))){
     const studio=window.__gmStudio;
     if(!studio?.acik||["pending","choose"].includes(billing.provider)||(billing.provider!=="gitmapp"&&!billing.model))return done(false);
     const current=studio.modelChoice||studio;
@@ -2572,18 +2616,22 @@ function App(){
    }
    window.dispatchEvent(new CustomEvent("gm:act",{detail:{a,done,active}}))};
   if(!active())return done(false);
-  timeout=setTimeout(()=>done(false),["yap","dotBuild","kontrol"].includes(a.t)?600000:20000);
+  timeout=setTimeout(()=>done(false),["yap","dotBuild","kontrol","studioHandoff"].includes(a.t)?600000:20000);
   if(viewRef.current!=="studio"){
+   if(!a.stayInChat)setCp(false);
    setView("studio");
    let tries=0;
    const waitStudio=()=>{
     if(ok||!active())return done(false);
     if(viewRef.current==="studio"&&window.__gmStudio?.acik){fire();return}
-    if(++tries>=50){fire();return}
-    navigation=setTimeout(waitStudio,80);
+    if(++tries>=80){fire();return}
+    navigation=setTimeout(waitStudio,50);
    };
-   navigation=setTimeout(waitStudio,80);
-  }else fire();
+   navigation=setTimeout(waitStudio,50);
+  }else{
+   if(!a.stayInChat&&["yap","dotBuild","kontrol","kaydet","yayinla","panel","yeni","prompt","studioHandoff"].includes(a.t))setCp(false);
+   fire();
+  }
  });
  const studioNavigation=useRef(0);
  const dotStudio={
@@ -2602,19 +2650,24 @@ function App(){
    return true;
   },
   current:()=>{const studio=window.__gmStudio;if(viewRef.current!=="studio"||!studio?.acik)return null;
-   return {id:studio.dotSession,title:studio.baslik||"Açık çalışma",kind:studio.tur||"app",mode:studio.mod||"hizli",hasDocument:!!studio.acikUygulama,busy:!!studio.calisiyor,model:studio.model||null,provider:studio.provider||"gitmapp"};},
+   return {id:studio.dotSession,appId:studio.appId||null,title:studio.baslik||"Açık çalışma",kind:studio.tur||"app",mode:studio.mod||"hizli",hasDocument:!!studio.acikUygulama,busy:!!studio.calisiyor,model:studio.model||null,provider:studio.provider||"gitmapp"};},
   describe:()=>{const studio=window.__gmStudio||{};const v=viewRef.current||"ana";const errEl=document.querySelector("main [role='alert'], main .err, .st-err");const visibleErr=errEl?.textContent?.trim()?.slice(0,260)||"";
-   return {view:v,viewTitle:TITLES[v]||"Yeni çalışma",studioOpen:v==="studio"&&!!studio.acik,id:v==="studio"&&studio.acik?studio.dotSession:null,title:v==="studio"&&studio.acik?(studio.baslik||"Yeni proje"):null,kind:studio.tur||"app",mode:studio.mod||"hizli",model:studio.model||null,provider:studio.provider||"gitmapp",repo:studio.proje?.kaynak||studio.repo||startEnv?.repo||"",branch:studio.proje?.dal||startEnv?.branch||"",outputTab:studio.outputTab||"",hasDocument:!!studio.acikUygulama,busy:!!studio.calisiyor,lastRun:studio.lastRun||null,lastError:visibleErr||studio.lastRun?.error||null};},
+   return {view:v,viewTitle:TITLES[v]||"Yeni çalışma",studioOpen:v==="studio"&&!!studio.acik,id:v==="studio"&&studio.acik?studio.dotSession:null,appId:v==="studio"&&studio.acik?(studio.appId||null):null,title:v==="studio"&&studio.acik?(studio.baslik||"Yeni proje"):null,kind:studio.tur||"app",mode:studio.mod||"hizli",model:studio.model||null,provider:studio.provider||"gitmapp",repo:studio.proje?.kaynak||studio.repo||startEnv?.repo||"",branch:studio.proje?.dal||startEnv?.branch||"",pr:studio.proje?.pr||null,ahead:studio.proje?.ahead||0,behind:studio.proje?.behind||0,outputTab:studio.outputTab||"",hasDocument:!!studio.acikUygulama,busy:!!studio.calisiyor,lastRun:studio.lastRun||null,lastError:visibleErr||studio.lastRun?.error||null};},
+  createBranch:(name,from)=>window.__gmStudio?.createBranch?.(name,from)||Promise.resolve(false),
+  switchBranch:name=>window.__gmStudio?.switchBranch?.(name)||Promise.resolve(false),
+  openPr:()=>window.__gmStudio?.openPr?.()||Promise.resolve(null),
   startNew:({prompt="",kind="app",template=""})=>{const clean=String(prompt||"").trim();if(!clean&&!template)return {error:"Proje fikri veya şablon seç."};
    const k=["app","site","game"].includes(kind)?kind:"app";
-   if(template){const q=String(template).toLowerCase();const tp=(typeof TEMPLATE_LIB!=="undefined"?TEMPLATE_LIB:[]).find(x=>x.id===template||x.id.toLowerCase()===q||x.name.toLowerCase().includes(q));if(tp){useTemplate(clean?{...tp,projectPrompt:clean}:tp);return {ok:true,status:"started",message:`“${tp.name}” şablonu Stüdyo’da açıldı.`}}}
+   if(template){const q=String(template).toLowerCase();const tp=(typeof TEMPLATE_LIB!=="undefined"?TEMPLATE_LIB:[]).find(x=>x.id===template||x.id.toLowerCase()===q||x.name.toLowerCase().includes(q));if(tp){setCp(false);useTemplate(clean?{...tp,projectPrompt:clean}:tp);return {ok:true,status:"started",message:`“${tp.name}” şablonu Stüdyo’da açıldı.`}}}
    if(!clean)return {error:"Proje fikri boş olamaz."};
+   setCp(false);
    const ok=startTemplate({prompt:clean,kind:k});
    return ok?{ok:true,status:"started",message:"İsteği Stüdyo’ya ilettim. İşlem adımlarını burada izleyebilirsin."}:{error:"Yeni proje oturumu açılamadı."};},
   // v6.103.0 — Başarısız iş false değil, gerçek hata ayrıntısıyla döner; açık oturum yoksa yeni proje başlatır
   run:(id,text,opts={})=>{const cur=dotStudio.current();
    if(id&&id!==cur?.id)return Promise.resolve({ok:false,status:"session_changed",message:"Açık proje değişti. Hedefi tekrar seç."});
    if(!cur)return Promise.resolve(dotStudio.startNew({prompt:text,kind:opts.kind||"app"}));
+   setCp(false);
    return cpStudio({t:"yap",metin:text},()=>true).then(result=>result||{ok:false,status:"failed",lastRun:window.__gmStudio?.lastRun||null});},
   retry:id=>dotStudio.current()?.id!==id?Promise.resolve({ok:false,status:"session_changed"}):
    (window.__gmStudio?.retryLast?.()||Promise.resolve(false)).then(result=>result||{ok:false,status:"failed",lastRun:window.__gmStudio?.lastRun||null}),
@@ -2697,9 +2750,9 @@ function App(){
   if(a.t==="sablon"){const tp=TEMPLATE_LIB.find(x=>x.id===a.id);if(!tp)throw new Error("Şablon bulunamadı");await useTemplate(tp,active);return wait(500)}
   if(a.t==="panel"&&a.ad==="beceriler")return ghostDo('.side .nav[data-v="$beceri"]',()=>setSkills("sector"));
   if(a.t==="panel"&&a.ad==="ara")return ghostDo('.side .nav[data-v="$ara"]',()=>setCmdk(true));
-  if(["tur","mod","tema","ayar","prompt","yap","dotBuild","kontrol","kaydet","yayinla","panel","yeni"].includes(a.t)){if(["yap","dotBuild","kontrol","kaydet","yayinla","panel","yeni"].includes(a.t))setCp(false);return cpStudio(a,active,billing)}
+  if(["tur","mod","tema","ayar","prompt","yap","dotBuild","kontrol","kaydet","yayinla","panel","yeni","studioHandoff"].includes(a.t)){if(["yap","dotBuild","kontrol","kaydet","yayinla","panel","yeni","prompt","studioHandoff"].includes(a.t))setCp(false);return cpStudio(a,active,billing)}
   throw new Error("Bu adımı tanımıyorum: "+a.t)};
- const cpCtx=()=>({akis:{bagli:!!auth.user?.akis,kayitliProje:viewRef.current==="studio"&&!!window.__gmStudio?.kayitli,projeAdi:viewRef.current==="studio"?window.__gmStudio?.baslik:null},seviye:levelHint([...(LS.get("cpLast",[])||[]),...((window.__gmStudio||{}).sonIstekler||[])].slice(-12)),hesaplar:auth.user?{github:auth.user.github?"@"+auth.user.github:false,google:!!auth.user.google,hostinger:!!auth.user.hostinger}:null,baglantilar:{acik:Object.entries(connState(auth.user)).filter(([,v])=>v&&v.on).map(([k])=>k),katalog:CONN.filter(c=>!c.soon).map(c=>c.id+(c.f.length?"("+c.f.map(x=>x[0]).join(",")+")":"")+": "+c.n)},sayfa:viewRef.current,sayfaAdi:TITLES[viewRef.current]||"Ana sayfa",girisYapti:!!auth.user,kredi:auth.user?(auth.user.credits??0):null,projeSayisi:myApps.length,studyo:viewRef.current==="studio"?(window.__gmStudio||{}):{acik:false},katalog:{sayfalar:CP_VIEWS,temalar:THEMES.map(t=>t.id+": "+t.name+" ("+t.tag+")"),sablonlar:TEMPLATE_LIB.map(t=>t.id+": "+t.name+" — "+t.sector),turler:"app|site|game",modlar:"hizli|planli|ajan"}});
+ const cpCtx=()=>({akis:{bagli:!!auth.user?.akis,kayitliProje:viewRef.current==="studio"&&!!window.__gmStudio?.kayitli,projeAdi:viewRef.current==="studio"?window.__gmStudio?.baslik:null},seviye:levelHint([...(LS.get("cpLast",[])||[]),...((window.__gmStudio||{}).sonIstekler||[])].slice(-12)),hesaplar:auth.user?{github:auth.user.github?"@"+auth.user.github:false,google:!!auth.user.google,hostinger:!!auth.user.hostinger}:null,baglantilar:{acik:Object.entries(connState(auth.user)).filter(([,v])=>v&&v.on).map(([k])=>k),katalog:CONN.filter(c=>!c.soon).map(c=>c.id+(c.f.length?"("+c.f.map(x=>x[0]).join(",")+")":"")+": "+c.n)},sayfa:viewRef.current,sayfaAdi:TITLES[viewRef.current]||"Ana sayfa",girisYapti:!!auth.user,kredi:auth.user?(auth.user.credits??0):null,projeSayisi:myApps.length,studyo:viewRef.current==="studio"?(window.__gmStudio||{}):{acik:false},katalog:{sayfalar:CP_VIEWS,temalar:THEMES.map(t=>t.id+": "+t.name+" ("+t.tag+")"),sablonlar:TEMPLATE_LIB.map(t=>t.id+": "+t.name+" — "+t.sector),turler:"Uygulama, Web sitesi, Oyun",modlar:"Hızlı, Planlı, Ajan"}});
  // Sihirli imleç: bulunduğun ekrana ve kullanım sıklığına göre kısayollar
  const orbItems=()=>{
   const nav=(k,l,ic,hint)=>({id:"v:"+k,label:l,icon:ic,hint,sel:'.side .nav[data-v="'+k+'"]',run:()=>navGo(k)});
@@ -3062,7 +3115,7 @@ function App(){
     onSelectBranch=${info=>{setTopMenuOpen(false);referenceHome?setStartEnv(prev=>({...prev,repo:info.repo||prev?.repo||"",branch:info.branch})):handleWorkspaceSwitch({kind:"branch",...info})}}
     onOpenServerFiles=${srv=>{setTopMenuOpen(false);openMagicPanel({open:true,tab:"server",serverTab:"files",server:srv})}}
     onOpenRepoFiles=${info=>{setTopMenuOpen(false);openMagicPanel({open:true,tab:"code",repo:info.repo,branch:info.branch})}}
-    onOpenBranchPanel=${()=>{setTopMenuOpen(false);navGo("studio");setTimeout(()=>document.querySelector(".wh-branch")?.click(),120)}}
+    onOpenBranchPanel=${()=>{setTopMenuOpen(false);openMagicPanel({tab:"github",githubTab:"branches"})}}
     onConnectGithub=${()=>{setTopMenuOpen(false);setGhTok(true)}}
     onNewWork=${()=>{setTopMenuOpen(false);newWork()}}
     onOpenAuth=${msg=>{setTopMenuOpen(false);openAuth(msg)}}
@@ -3076,7 +3129,7 @@ function App(){
    onSwitchMode=${nextMode=>switchMode(nextMode)}
    onStudioPower=${triggerStudioPower}
   />
-  <${RightWebPanel} open=${rightWebOpen} onClose=${closeRightPanel} panelIntent=${panelIntent} onOpenStudioTab=${studioTab=>{setRightWebOpen(false);if(viewRef.current!=="studio")setView("studio");setTimeout(()=>{if(studioTab==="design")window.__gmStudio?.openDesign?.();else if(studioTab==="web")window.__gmStudio?.openView?.("web");else if(studioTab==="code")window.__gmStudio?.openView?.("code");else window.__gmStudio?.openWorkspace?.()},80)}} go=${navGo} auth=${auth} openAuth=${openAuth} myApps=${myApps} ServerWorkspace=${ServerWorkspace} context=${{view:TITLES[view]||view,title:workspaceContext?.title||chats?.project?.title||"",repo:workspaceContext?.repo||startEnv.repo||"",branch:workspaceContext?.branch||startEnv.branch||"main",appId:workspaceContext?.appId||null,hasDocument:!!workspaceContext?.hasDocument,busy:workspaceState==="running"}} onSendPrompt=${text=>connectorWork(null,text,true)} onImportToStudio=${async payload=>{
+  <${RightWebPanel} open=${rightWebOpen} onClose=${closeRightPanel} panelIntent=${panelIntent} GithubWorkspacePanel=${GithubWorkspacePanel} onConnectGithub=${()=>setGhTok(true)} onBranchChange=${info=>referenceHome?setStartEnv(prev=>({...prev,repo:info.repo||prev?.repo||"",branch:info.branch})):handleWorkspaceSwitch({kind:"branch",...info})} ghAutoPanel=${ghAutoPanel} onToggleGhAutoPanel=${toggleGhAutoPanel} onGhSummary=${setGhSummary} onOpenStudioTab=${studioTab=>{setRightWebOpen(false);if(viewRef.current!=="studio")setView("studio");setTimeout(()=>{if(studioTab==="design")window.__gmStudio?.openDesign?.();else if(studioTab==="web")window.__gmStudio?.openView?.("web");else if(studioTab==="code")window.__gmStudio?.openView?.("code");else window.__gmStudio?.openWorkspace?.()},80)}} go=${navGo} auth=${auth} openAuth=${openAuth} myApps=${myApps} ServerWorkspace=${ServerWorkspace} context=${{view:TITLES[view]||view,title:workspaceContext?.title||chats?.project?.title||"",repo:workspaceContext?.repo||startEnv.repo||"",branch:workspaceContext?.branch||startEnv.branch||"main",appId:workspaceContext?.appId||null,hasDocument:!!workspaceContext?.hasDocument,busy:workspaceState==="running"}} onSendPrompt=${text=>connectorWork(null,text,true)} onImportToStudio=${async payload=>{
    if(payload.workshopImage){
     if(viewRef.current==="studio"){
      if(!await window.__gmStudio?.acceptWorkshopImage?.(payload.workshopImage))return false;
@@ -3125,6 +3178,7 @@ function App(){
    await cpStudio({t:"sayfaEkle",html:pageHtml,baslik:pageTitle},active);
    if(active())toast("“"+pageTitle+"” sayfası “"+(j.app.title||"proje")+"” projesine ekleniyor");
   }}/>
+  <${GithubEdgeTrigger} open=${rightWebOpen&&panelIntent.tab==="github"} hidden=${showLanding||rightWebOpen||!!pubApp||!!pubDrawerApp||!!ghTok||!!cmdk||!!galleryFromMenu||!!(liveAssistant.open&&!liveAssistant.minimized)} onToggle=${()=>toggleGithubPanel()} autoPanel=${ghAutoPanel} onAutoHoverOpen=${()=>openMagicPanel({tab:"github",auto:true})} summary=${ghSummary}/>
   ${workspaceReady&&(cp||view==="studio")&&html`<${WorkspaceToolbox} key=${JSON.stringify([sessAcct,toolboxPreference,cp])}
     preference=${"toolbox:"+sessAcct+":"+toolboxPreference} tools=${toolboxTools} onAction=${toolboxAction}
     embedded=${!cp&&view==="studio"} workspaceOpen=${!!workspaceContext?.paneOpen}
@@ -3134,7 +3188,7 @@ function App(){
      <${MediaStudio} key=${activeChatCanva} projectKey=${"chat:"+activeChatCanva} chat=${true} initialTab="canva" auth=${auth} health=${health} toast=${toast} openAuth=${openAuth}
       context=${view==="studio"?workspaceContext?.title:""} close=${()=>setChatCanva(null)} onAdd=${attachCanvaToChat}/>
     </section>`:null}/>`}
-  ${IS_DEV_ENV&&html`<div class="env-preview noprint" role="status">Dev ortamı</div>`}${view==="hesabim"&&auth.user&&auth.user.verified===false&&!vbarOff&&html`<div class="vbar noprint" role="status"><${Icon} n="mail" s=${16}/><span><b>E-postanı doğrula.</b><span class="vbar-long"> ${auth.user.email} adresine bağlantı gönderdik; doğrulayınca şifreni unutsan da hesabını geri alabilirsin.</span></span><button type="button" class="btn g s" onClick=${async()=>{try{await api("POST","/api/auth/verify/resend");toast("Doğrulama e-postası yeniden gönderildi")}catch(e){toast(e.message)}}}>Yeniden gönder</button><button type="button" class="ib" aria-label="Kapat" onClick=${()=>{LS.set("vbarOff",new Date().toDateString());setVbarOff(true)}}><${Icon} n="x" s=${15}/></button></div>`}${view!=="ana"&&view!=="otomasyon"&&view!=="saha"&&html`<div class="topbar glass noprint"><span>${TITLES[view]||""}</span><span style=${{marginLeft:"auto"}}></span><${TasksChip} variant="top"/>${auth.user&&!["studio","kod-ajani"].includes(view)&&html`<button class="crchip" onClick=${()=>setCrOpen(true)}><${Icon} n="gem" s=${12}/><${CountUp} v=${auth.user.credits??0}/></button>`}</div>`}
+   ${IS_DEV_ENV&&html`<div class="env-preview noprint" role="status">Dev ortamı</div>`}${view==="hesabim"&&auth.user&&auth.user.verified===false&&!vbarOff&&html`<div class="vbar noprint" role="status"><${Icon} n="mail" s=${16}/><span><b>E-postanı doğrula.</b><span class="vbar-long"> ${auth.user.email} adresine bağlantı gönderdik; doğrulayınca şifreni unutsan da hesabını geri alabilirsin.</span></span><button type="button" class="btn g s" onClick=${async()=>{try{await api("POST","/api/auth/verify/resend");toast("Doğrulama e-postası yeniden gönderildi")}catch(e){toast(e.message)}}}>Yeniden gönder</button><button type="button" class="ib" aria-label="Kapat" onClick=${()=>{LS.set("vbarOff",new Date().toDateString());setVbarOff(true)}}><${Icon} n="x" s=${15}/></button></div>`}${view!=="ana"&&view!=="otomasyon"&&view!=="saha"&&html`<div class="topbar glass noprint"><span>${TITLES[view]||""}</span><span style=${{marginLeft:"auto"}}></span><${TasksChip} variant="top"/>${auth.user&&!["studio","kod-ajani"].includes(view)&&html`<button class="crchip" aria-label="Kredi ve kullanım" onClick=${()=>setCrOpen(true)}><${Icon} n="gem" s=${12}/>${auth.user.admin||auth.user.unlimitedCredits?html`<span>Sınırsız</span>`:html`<${CountUp} v=${auth.user.credits??0}/>`}</button>`}</div>`}
    ${needLogin?html`<section class="box adm-gate">
     ${healthError||auth.phase==="error"?html`<h1>Yönetici girişi</h1><p role="alert">Oturum sunucusuna ulaşılamadı.</p><button class="btn" onClick=${()=>apiOn?auth.refresh():retry(x=>x+1)}>Tekrar dene</button>`:
     !apiOn||auth.phase==="checking"?html`<p role="status">Yönetici oturumu kontrol ediliyor…</p>`:
@@ -3241,8 +3295,8 @@ function App(){
   ${resetTok&&html`<${Modal} close=${()=>setResetTok(null)}><${ResetBox} token=${resetTok} auth=${auth} toast=${toast} close=${()=>setResetTok(null)}/><//>`}
   ${showLanding&&html`<${Landing} enter=${enterGuest} signIn=${()=>setAuthModal("")} track=${track}/>`}
   ${(authModal!==null||(!showLanding&&firstGuest&&apiOn&&["ana","studio"].includes(view)))&&html`<${WelcomeGate} auth=${auth} health=${health} toast=${toast} apiBase=${API} initMode=${authModal==="__kayit"?"kayit":"giris"} reason=${authModal&&authModal!=="__kayit"?authModal:""} onDone=${()=>{setAuthModal(null);setGuestDismissed(true)}} onDismiss=${showLanding?()=>setAuthModal(null):undefined} onGuest=${enterGuest}/>`}
-  ${pubApp&&html`<${PublishPanel} app=${pubApp} auth=${auth} health=${health} toast=${toast} openHostinger=${setPubDrawerApp} close=${()=>setPubApp(null)}/>`}
-  ${pubDrawerApp&&html`<${PublishDrawer} app=${pubDrawerApp} auth=${auth} toast=${toast} openAuth=${openAuth} openCloudPublish=${setPubApp} close=${()=>setPubDrawerApp(null)}/>`}
+  ${pubApp&&html`<${PublishCenter} app=${pubApp} initialTab=${pubApp._tab||"publish"} auth=${auth} health=${health} toast=${toast} openAuth=${openAuth} onChange=${u=>setMyApps(prev=>({...prev,items:prev.items.map(x=>x.id===u.id?{...x,...u}:x)}))} onHtmlUpdated=${(id,h)=>setMyApps(prev=>({...prev,items:prev.items.map(x=>x.id===id?{...x,html:h}:x)}))} close=${()=>setPubApp(null)}/>`}
+  ${pubDrawerApp&&html`<${PublishCenter} app=${pubDrawerApp} initialTab=${pubDrawerApp._tab||(pubDrawerApp.suggestedDomain?"hosting":"publish")} auth=${auth} health=${health} toast=${toast} openAuth=${openAuth} onChange=${u=>setMyApps(prev=>({...prev,items:prev.items.map(x=>x.id===u.id?{...x,...u}:x)}))} onHtmlUpdated=${(id,h)=>setMyApps(prev=>({...prev,items:prev.items.map(x=>x.id===id?{...x,html:h}:x)}))} close=${()=>setPubDrawerApp(null)}/>`}
   ${galleryFromMenu&&html`<${UiDialog} label="Stil ve şablon" width="1320px" className="studio-gallery-dialog catalog-page-dialog" close=${()=>setGalleryFromMenu(false)}>
    <div class="catalog-dialog-controls"><button type="button" class="spectrum-action" data-variant="quiet" aria-label="Şablonları kapat" onClick=${()=>setGalleryFromMenu(false)}><${Icon} n="x" s=${18}/></button></div>
    <${TemplatesPage} go=${page=>{setGalleryFromMenu(false);navGo(page)}} onUse=${async template=>{await useTemplate(template);setGalleryFromMenu(false)}} canAdapt=${!!activeTemplateProject(auth.user?.id)?.html}/>

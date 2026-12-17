@@ -12,17 +12,22 @@ function fixture(){
 }
 const json=value=>JSON.parse(JSON.stringify(value));
 
-test("active model catalog offers only supported OpenAI text accounts",()=>{
+test("active model catalog offers Gemini, OpenAI and OpenRouter accounts with Gopilot default",()=>{
  const {contract:c}=fixture();
- const result=c.catalog({platform:[{id:"gpt-5.4"},{id:"gpt-image-1"},{id:"gpt-realtime"},{id:"gemini-4-neon"}],byok:[{provider:"openai"},{provider:"chatgpt"},{provider:"anthropic"}],antigravityModels:[{id:"legacy"}],chatgptEnabled:true});
- assert.deepEqual(json(result.platform),[{id:"gpt-5.4"}]);
- assert.deepEqual(json(result.byok),[{provider:"openai"}]);
- assert.deepEqual(json(result.antigravityModels),[]);
+ const result=c.catalog({platform:[{id:"gpt-5.4"},{id:"gpt-image-1"},{id:"gpt-realtime"},{id:"gemini-4-neon"}],byok:[{provider:"gemini"},{provider:"openai"},{provider:"openrouter"},{provider:"chatgpt"},{provider:"anthropic"}],antigravityModels:[{id:"antigravity/neon-orchestrator",name:"Gopilot",engine:"Neon Orkestra"}],chatgptEnabled:true});
+ assert.deepEqual(json(result.platform),[{id:"gpt-5.4"},{id:"gemini-4-neon"}]);
+ assert.deepEqual(json(result.byok),[{provider:"gemini"},{provider:"openai"},{provider:"openrouter"}]);
+ assert.equal(result.antigravityModels.length,1);
+ assert.equal(result.antigravityModels[0].id,"antigravity/neon-orchestrator");
  assert.equal(result.chatgptEnabled,false);
  assert.equal(c.normalizeChoice({provider:"chatgpt",model:"gpt-5.4"}).provider,"gitmapp");
- assert.equal(c.normalizeChoice({provider:"gitmapp",model:"gemini-4-neon"}).autoModel,true);
+ assert.equal(c.normalizeChoice({provider:"gitmapp",model:"unknown-legacy-model"}).autoModel,true);
+ assert.deepEqual(json(c.normalizeChoice({provider:"gitmapp",model:"antigravity/neon-orchestrator"})),{provider:"gitmapp",model:"",autoModel:true});
  assert.equal(c.normalizeChoice({provider:"openai",model:"gpt-5.4"}).provider,"openai");
- assert.deepEqual(json(c.modes([])),[]);
+ assert.equal(c.normalizeChoice({provider:"gemini",model:"gemini-2.5-flash"}).provider,"gemini");
+ assert.equal(c.modes([])[0].id,"");
+ assert.equal(c.modes([])[0].label,"Gopilot (Neon Orkestra)");
+ assert.deepEqual(json(c.modes([],"openai")),[]);
 });
 test("image selection comes from the live catalog and stored aliases normalize",()=>{
  const {contract:c}=fixture(), data=c.imageCatalog({models:[{id:"gpt-image-1"},{id:"nano-banana"}]});

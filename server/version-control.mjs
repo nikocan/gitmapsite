@@ -35,9 +35,34 @@ export function registerVersions({ db, route, ownApp, need, ghApi, slugify, conf
     CREATE TABLE IF NOT EXISTS project_branches (
       app_id TEXT NOT NULL REFERENCES apps(id) ON DELETE CASCADE, name TEXT NOT NULL, head TEXT NOT NULL,
       PRIMARY KEY(app_id,name), FOREIGN KEY(app_id,head) REFERENCES project_commits(app_id,sha));
+    CREATE TABLE IF NOT EXISTS project_pulls (
+      app_id TEXT NOT NULL REFERENCES apps(id) ON DELETE CASCADE,
+      number INTEGER NOT NULL,
+      head TEXT NOT NULL,
+      base TEXT NOT NULL DEFAULT 'main',
+      title TEXT NOT NULL,
+      body TEXT NOT NULL DEFAULT '',
+      state TEXT NOT NULL DEFAULT 'open',
+      head_sha TEXT,
+      merge_sha TEXT,
+      created TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+      updated TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+      merged_at TEXT,
+      PRIMARY KEY(app_id, number));
   `);
   const sql = statement => db.prepare(statement);
   const localHead = (id, name) => sql("SELECT head FROM project_branches WHERE app_id=? AND name=?").get(id, name)?.head;
+  const formatLocalPull = p => p ? ({
+    number: p.number, title: p.title, body: p.body || "", state: p.state,
+    head: p.head, base: p.base, draft: false, url: null, source: "gitmapp",
+    headSha: p.head_sha || null, mergeSha: p.merge_sha || null,
+    created: p.created, updated: p.updated, mergedAt: p.merged_at || null
+  }) : null;
+  const localPulls = appId => sql("SELECT * FROM project_pulls WHERE app_id=? ORDER BY (state='open') DESC, number DESC LIMIT 40").all(appId).map(formatLocalPull);
+  const localPrForBranch = (appId, head) => {
+    const p = sql("SELECT * FROM project_pulls WHERE app_id=? AND head=? ORDER BY (state='open') DESC, number DESC LIMIT 1").get(appId, head);
+    return p ? formatLocalPull(p) : null;
+  };
   const insertCommit = (id, parent, message, html) => {
     const sha = randomBytes(20).toString("hex");
     sql("INSERT INTO project_commits(app_id,sha,parent,message,html) VALUES(?,?,?,?,?)").run(id, sha, parent, message, html);
@@ -136,12 +161,17 @@ export function registerVersions({ db, route, ownApp, need, ghApi, slugify, conf
     return { ok:true };
   });
   route("POST", root + "/repository", async ctx => {
-    const app = project(ctx);
+    const app = project(ctx), { body } = ctx;
     if (app.github_repo) return { repo: linkedRepo(app, ctx.user, need) };
     const login = ctx.user.github_login;
     need(login && ctx.user.github_token, 412, "GitHub hesabınızı bağlayın.");
+    const requestedName = typeof body?.name === "string" ? body.name.trim() : "";
+    if (requestedName) {
+      need(/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,99}$/.test(requestedName), 400, "Depo adını harf veya rakamla başlat. Nokta, tire ve alt çizgi kullanabilirsin.");
+    }
+    const defaultReserved = requestedName || ("gitmapp-" + slugify(app.title) + "-" + randomBytes(8).toString("hex"));
     // Reserve the generated destination before the API call so a lost response can be retried.
-    sql("INSERT OR IGNORE INTO project_git_names VALUES(?,?,?)").run(app.id, login, "gitmapp-" + slugify(app.title) + "-" + randomBytes(8).toString("hex"));
+    sql("INSERT OR IGNORE INTO project_git_names VALUES(?,?,?)").run(app.id, login, defaultReserved);
     const {name} = sql("SELECT name FROM project_git_names WHERE app_id=? AND login=?").get(app.id, login);
     const path = "/repos/" + login + "/" + name;
     let repo;
@@ -149,9 +179,19 @@ export function registerVersions({ db, route, ownApp, need, ghApi, slugify, conf
     if (existing.ok) repo = existing.data;
     else {
       need(existing.status === 404, existing.status === 401 ? 412 : 502, "Depo bilgisi okunamadı. GitHub bağlantısını kontrol edin.");
-      repo = await github(ctx.user, "POST", "/user/repos", { name, private: false, auto_init: true, description: app.title + " · Gitmapp" });
+      repo = await github(ctx.user, "POST", "/user/repos", { name, private: body?.private === true, auto_init: true, description: app.title + " · Gitmapp" });
     }
     need(repo.full_name?.toLowerCase() === (login + "/" + name).toLowerCase(), 409, "GitHub hesabı ve hedef depo eşleşmiyor.");
+    const initialHtml = typeof body?.initialHtml === "string" && body.initialHtml.length <= MAX_PROJECT_HTML ? body.initialHtml : (body?.pushCurrent === true ? app.html : "");
+    if (initialHtml) {
+      confirmRemoteCommit?.(app, initialHtml);
+      const curFile = await ghApi(ctx.user.github_token, "GET", path + "/contents/index.html");
+      await ghApi(ctx.user.github_token, "PUT", path + "/contents/index.html", {
+        message: "Gitmapp: ilk proje sürümü",
+        content: Buffer.from(initialHtml).toString("base64"),
+        ...(curFile.ok && curFile.data?.sha ? { sha: curFile.data.sha } : {})
+      });
+    }
     sql("UPDATE apps SET github_repo=? WHERE id=? AND github_repo IS NULL").run(repo.html_url, app.id);
     return { repo: linkedRepo(project(ctx), ctx.user, need) };
   });
@@ -171,6 +211,62 @@ export function registerVersions({ db, route, ownApp, need, ghApi, slugify, conf
     need(Number.isSafeInteger(page) && page >= 1, 400, "Geçersiz sayfa.");
     const [info, branches] = await Promise.all([github(ctx.user, "GET", base), github(ctx.user, "GET", base + "/branches?per_page=100&page=" + page)]);
     return { repo, custom:remote.custom, defaultBranch: info.default_branch, branches: branches.map(b => b.name), more: branches.length === 100 };
+  });
+
+  route("GET", root + "/branches", async ctx => {
+    const app = project(ctx);
+    if (source(ctx) === "gitmapp") {
+      localInit(app);
+      const rows = sql(`SELECT b.name, b.head, c.message, c.created
+        FROM project_branches b LEFT JOIN project_commits c ON c.app_id=b.app_id AND c.sha=b.head
+        WHERE b.app_id=? ORDER BY (b.name='main') DESC, b.name`).all(app.id);
+      return {
+        source: "gitmapp",
+        defaultBranch: "main",
+        branches: rows.map(r => ({
+          name: r.name, sha: r.head, isDefault: r.name === "main", protected: r.name === "main",
+          message: r.message || "", updated: r.created || null
+        }))
+      };
+    }
+    if (!ctx.user.github_token) return { setup: "account", source: "github", branches: [] };
+    const remote = binding(app, ctx);
+    if (!remote) return { setup: "repository", source: "github", branches: [] };
+    const reqRepo = ctx.url.searchParams.get("repo");
+    need(!reqRepo || remote.repo === reqRepo, 409, "Bağlı depo değişti. Paneli yenileyin.");
+    const base = "/repos/" + remote.repo;
+    const [info, branches] = await Promise.all([
+      github(ctx.user, "GET", base),
+      github(ctx.user, "GET", base + "/branches?per_page=60")
+    ]);
+    const def = info.default_branch || "main";
+    const list = (Array.isArray(branches) ? branches : []).map(b => ({
+      name: b.name, sha: b.commit?.sha || "", protected: !!b.protected, isDefault: b.name === def
+    })).sort((a, b) => (a.isDefault === b.isDefault ? a.name.localeCompare(b.name) : a.isDefault ? -1 : 1));
+    return { source: "github", repo: remote.repo, defaultBranch: def, branches: list };
+  });
+
+  route("DELETE", root + "/branches", async ctx => {
+    const app = project(ctx);
+    const rawName = ctx.url.searchParams.get("name") || ctx.body?.name;
+    const name = checkBranch(rawName, need);
+    const src = ctx.url.searchParams.get("source") || (ctx.body?.repo ? "github" : "gitmapp");
+    need(["gitmapp", "github"].includes(src), 400, "Sürüm kaynağı geçersiz.");
+    if (src === "gitmapp") {
+      need(name !== "main", 400, "Varsayılan dal silinemez.");
+      localInit(app);
+      const del = sql("DELETE FROM project_branches WHERE app_id=? AND name=?").run(app.id, name);
+      need(del.changes > 0, 404, "Dal bulunamadı.");
+      return { ok: true, deleted: name, source: "gitmapp" };
+    }
+    const remote = binding(app, ctx);
+    const reqRepo = ctx.url.searchParams.get("repo") || ctx.body?.repo;
+    need(remote && (!reqRepo || remote.repo === reqRepo), 409, "Bağlı depo değişti. Paneli yenileyin.");
+    const base = "/repos/" + remote.repo;
+    const info = await github(ctx.user, "GET", base);
+    need(name !== (info.default_branch || "main"), 400, "Varsayılan dal silinemez.");
+    await github(ctx.user, "DELETE", base + "/git/refs/heads/" + name.split("/").map(encode).join("/"));
+    return { ok: true, deleted: name, source: "github", repo: remote.repo };
   });
 
   async function remoteHead(user, base, name) {
@@ -257,10 +353,10 @@ export function registerVersions({ db, route, ownApp, need, ghApi, slugify, conf
         mergeBase: base, additions:diff.additions, deletions:diff.deletions,
         files: changed ? [{ name:"index.html", status:"modified", additions:diff.additions, deletions:diff.deletions }] : [],
         last: last ? { sha:last.sha, message:last.message, date:last.created, author:null } : null,
-        commits: own.slice(0, isDefault ? 8 : Math.min(ahead, 8)).map(c => ({ sha:c.sha, message:c.message, date:c.created, author:null })), pr:null };
+        commits: own.slice(0, isDefault ? 8 : Math.min(ahead, 8)).map(c => ({ sha:c.sha, message:c.message, date:c.created, author:null })), pr: isDefault ? null : localPrForBranch(app.id, name) };
     });
     const live = app.pages_url || (app.status === "published" && app.slug ? "https://" + app.slug + ".app.gitmapp.com" : null);
-    return { source:"gitmapp", repo:null, defaultBranch:"main", branches,
+    return { source:"gitmapp", repo:null, defaultBranch:"main", branches, pulls: localPulls(app.id),
       pipeline:{ commit: branches.find(b => b.isDefault)?.last || null,
         saved: app.updated || null, published: app.published_at || null, status: app.status || "draft", live, runs:[], deployments:[] } };
   }
@@ -386,7 +482,7 @@ export function registerVersions({ db, route, ownApp, need, ghApi, slugify, conf
       need(fh && ih, 404, "Dal bulunamadı.");
       const intoSet = ancestors(app.id, ih), fromSet = ancestors(app.id, fh);
       const ahead = [...fromSet].filter(x => !intoSet.has(x)).length, behind = [...intoSet].filter(x => !fromSet.has(x)).length;
-      return { source:"gitmapp", from, into, ahead, behind, merged: intoSet.has(fh), head: fh, intoHead: ih };
+      return { source:"gitmapp", from, into, ahead, behind, merged: intoSet.has(fh), head: fh, intoHead: ih, pr: localPrForBranch(app.id, from) };
     }
     const remote = binding(app, ctx);
     need(remote && remote.repo === ctx.url.searchParams.get("repo"), 409, "Bağlı depo değişti. Paneli yenileyin.");
@@ -615,6 +711,7 @@ export function registerVersions({ db, route, ownApp, need, ghApi, slugify, conf
       sql("UPDATE project_branches SET head=? WHERE app_id=? AND name=?").run(next, app.id, into);
       // Birleştirilen dalın başı da birleştirme commit'ini gösterir: dal "birleştirildi" olarak görünür, üzerinde devam edilebilir
       sql("UPDATE project_branches SET head=? WHERE app_id=? AND name=?").run(next, app.id, from);
+      sql("UPDATE project_pulls SET state='merged', head_sha=?, merge_sha=?, merged_at=strftime('%Y-%m-%dT%H:%M:%fZ','now'), updated=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE app_id=? AND head=? AND base=? AND state='open'").run(fh, next, app.id, from, into);
       if (into === "main") sql("UPDATE apps SET html=? WHERE id=?").run(html, app.id);
       return { head: next, into, from };
     });
@@ -742,11 +839,118 @@ export function registerVersions({ db, route, ownApp, need, ghApi, slugify, conf
     return saveJob(r.job_id);
   });
 
+  const prSource = ctx => {
+    const explicit = ctx.url.searchParams.get("source");
+    if (explicit) {
+      need(["gitmapp", "github"].includes(explicit), 400, "Sürüm kaynağı geçersiz.");
+      return explicit;
+    }
+    return ctx.body?.repo ? "github" : "gitmapp";
+  };
+  route("GET", root + "/pulls", async ctx => {
+    const app = project(ctx);
+    const src = ctx.url.searchParams.get("source") || "gitmapp";
+    need(["gitmapp", "github"].includes(src), 400, "Sürüm kaynağı geçersiz.");
+    if (src === "gitmapp") {
+      localInit(app);
+      const st = ctx.url.searchParams.get("state") || "all";
+      const all = localPulls(app.id);
+      const filtered = st === "open" ? all.filter(p => p.state === "open") : st === "closed" ? all.filter(p => p.state !== "open") : all;
+      return { source: "gitmapp", pulls: filtered };
+    }
+    const remote = binding(app, ctx);
+    const qRepo = ctx.url.searchParams.get("repo");
+    need(remote && (!qRepo || remote.repo === qRepo), 409, "Bağlı depo değişti. Sürüm panelini yenileyin.");
+    const state = ["open", "closed", "all"].includes(ctx.url.searchParams.get("state")) ? ctx.url.searchParams.get("state") : "open";
+    const list = await github(ctx.user, "GET", "/repos/" + remote.repo + "/pulls?state=" + encode(state) + "&per_page=25");
+    const pulls = (Array.isArray(list) ? list : []).map(p => ({
+      number: p.number, title: p.title, state: p.state, draft: !!p.draft, merged: !!p.merged_at, url: p.html_url,
+      head: p.head?.ref || "", base: p.base?.ref || "", headSha: p.head?.sha || "", source: "github",
+      author: p.user?.login || null,
+      labels: Array.isArray(p.labels) ? p.labels.map(l => ({ name: l.name, color: l.color || "" })) : [],
+      comments: (p.comments || 0) + (p.review_comments || 0),
+      created: p.created_at || null, updated: p.updated_at || null, mergedAt: p.merged_at || null,
+      body: String(p.body || "").slice(0, 1200)
+    }));
+    return { source: "github", repo: remote.repo, pulls };
+  });
+  route("GET", root + "/pulls/:n", async ctx => {
+    const app = project(ctx);
+    const n = Number(ctx.params.n);
+    need(Number.isSafeInteger(n) && n > 0, 400, "Geçersiz çekme isteği.");
+    const src = ctx.url.searchParams.get("source") || "gitmapp";
+    need(["gitmapp", "github"].includes(src), 400, "Sürüm kaynağı geçersiz.");
+    if (src === "gitmapp") {
+      localInit(app);
+      const pr = sql("SELECT * FROM project_pulls WHERE app_id=? AND number=?").get(app.id, n);
+      need(pr, 404, "Çekme isteği bulunamadı.");
+      const fh = localHead(app.id, pr.head), ih = localHead(app.id, pr.base);
+      const diff = fh && ih ? lineDiff(commitHtml(app.id, ih), commitHtml(app.id, fh)) : { additions: 0, deletions: 0 };
+      const changed = diff.additions + diff.deletions;
+      return {
+        source: "gitmapp",
+        pull: { ...formatLocalPull(pr), merged: pr.state === "merged", mergeable: pr.state === "open", additions: diff.additions, deletions: diff.deletions, changedFiles: changed ? 1 : 0 },
+        files: changed ? [{ filename: "index.html", status: "modified", additions: diff.additions, deletions: diff.deletions }] : [],
+        checks: { total: 0, passed: 0, failed: 0, running: 0, items: [] }
+      };
+    }
+    const remote = binding(app, ctx);
+    const qRepo = ctx.url.searchParams.get("repo");
+    need(remote && (!qRepo || remote.repo === qRepo), 409, "Bağlı depo değişti. Sürüm panelini yenileyin.");
+    const base = "/repos/" + remote.repo;
+    const pr = await github(ctx.user, "GET", base + "/pulls/" + n);
+    const soft = async p => { try { const r = await ghApi(ctx.user.github_token, "GET", p); return r.ok ? r.data : null; } catch { return null; } };
+    const [filesData, checksData] = await Promise.all([
+      soft(base + "/pulls/" + n + "/files?per_page=50"),
+      pr.head?.sha ? soft(base + "/commits/" + encode(pr.head.sha) + "/check-runs?per_page=30") : Promise.resolve(null)
+    ]);
+    const rawRuns = Array.isArray(checksData?.check_runs) ? checksData.check_runs : [];
+    const items = rawRuns.map(c => ({
+      id: c.id, name: c.name, status: c.status, conclusion: c.conclusion || null,
+      url: c.html_url || null, startedAt: c.started_at || null, completedAt: c.completed_at || null
+    }));
+    const passed = items.filter(c => ["success", "neutral", "skipped"].includes(c.conclusion)).length;
+    const failed = items.filter(c => ["failure", "timed_out", "action_required", "cancelled"].includes(c.conclusion)).length;
+    const running = items.filter(c => c.status !== "completed").length;
+    return {
+      source: "github", repo: remote.repo,
+      pull: {
+        number: pr.number, title: pr.title, body: String(pr.body || ""), state: pr.state,
+        draft: !!pr.draft, merged: !!pr.merged, mergeable: pr.mergeable ?? null, mergeableState: pr.mergeable_state || "unknown",
+        head: pr.head?.ref || "", base: pr.base?.ref || "", headSha: pr.head?.sha || "",
+        author: pr.user?.login || null,
+        labels: Array.isArray(pr.labels) ? pr.labels.map(l => ({ name: l.name, color: l.color || "" })) : [],
+        additions: pr.additions || 0, deletions: pr.deletions || 0, changedFiles: pr.changed_files || 0,
+        commits: pr.commits || 0, comments: (pr.comments || 0) + (pr.review_comments || 0),
+        url: pr.html_url, created: pr.created_at || null, updated: pr.updated_at || null, mergedAt: pr.merged_at || null
+      },
+      files: (Array.isArray(filesData) ? filesData : []).slice(0, 50).map(f => ({
+        filename: f.filename, status: f.status, additions: f.additions || 0, deletions: f.deletions || 0, patch: String(f.patch || "").slice(0, 3000)
+      })),
+      checks: { total: items.length, passed, failed, running, items }
+    };
+  });
   route("POST", root + "/pulls", async ctx => {
     const app = project(ctx), { body } = ctx;
     const head = checkBranch(body.head, need), baseRef = checkBranch(body.base || "main", need);
+    need(head !== baseRef, 400, "Çekme isteği aynı dalda açılamaz.");
     const title = String(body.title || "").trim().slice(0, 200) || head;
     const text = String(body.body || "").slice(0, 8000);
+    if (prSource(ctx) === "gitmapp") {
+      localInit(app);
+      const fh = localHead(app.id, head), bh = localHead(app.id, baseRef);
+      need(fh && bh, 404, "Dal bulunamadı.");
+      return transaction(() => {
+        const existing = sql("SELECT * FROM project_pulls WHERE app_id=? AND head=? AND base=? AND state='open' ORDER BY number DESC LIMIT 1").get(app.id, head, baseRef);
+        if (existing) {
+          sql("UPDATE project_pulls SET title=?, body=?, head_sha=?, updated=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE app_id=? AND number=?").run(title, text, fh, app.id, existing.number);
+          return { ...formatLocalPull(sql("SELECT * FROM project_pulls WHERE app_id=? AND number=?").get(app.id, existing.number)), updated: true };
+        }
+        const nextNo = Number(sql("SELECT COALESCE(MAX(number),0)+1 AS n FROM project_pulls WHERE app_id=?").get(app.id)?.n || 1);
+        sql("INSERT INTO project_pulls(app_id,number,head,base,title,body,state,head_sha) VALUES(?,?,?,?,?,?,'open',?)").run(app.id, nextNo, head, baseRef, title, text, fh);
+        return { ...formatLocalPull(sql("SELECT * FROM project_pulls WHERE app_id=? AND number=?").get(app.id, nextNo)), updated: false };
+      });
+    }
     const path = target(app, ctx);
     // v5.87 — tekrar tıklama ya da ağ hatası yinelenen PR açmasın: aynı dal için açık PR varsa onu güncelle
     const owner = path.split("/")[2];
@@ -756,16 +960,135 @@ export function registerVersions({ db, route, ownApp, need, ghApi, slugify, conf
       const upd = await github(ctx.user, "PATCH", path + "/pulls/" + found.number, { title, body: text });
       return { number: found.number, url: upd.html_url || found.html_url, state: upd.state || found.state, updated: true };
     }
-    const pr = await github(ctx.user, "POST", path + "/pulls", { title, head, base: baseRef, body: text });
-    return { number: pr.number, url: pr.html_url, state: pr.state };
+    const pr = await github(ctx.user, "POST", path + "/pulls", { title, head, base: baseRef, body: text, ...(body.draft === true ? { draft: true } : {}) });
+    return { number: pr.number, url: pr.html_url, state: pr.state, draft: !!pr.draft };
   });
   route("POST", root + "/pulls/:n/merge", async ctx => {
     const app = project(ctx);
     const n = Number(ctx.params.n);
     need(Number.isSafeInteger(n) && n > 0, 400, "Geçersiz çekme isteği.");
+    if (prSource(ctx) === "gitmapp") {
+      localInit(app);
+      const pr = sql("SELECT * FROM project_pulls WHERE app_id=? AND number=?").get(app.id, n);
+      need(pr, 404, "Çekme isteği bulunamadı.");
+      need(pr.state === "open", 409, "Bu çekme isteği artık açık değil.");
+      return transaction(() => {
+        const fh = localHead(app.id, pr.head), ih = localHead(app.id, pr.base);
+        need(fh && ih, 404, "Dal bulunamadı.");
+        let next = ih;
+        if (!ancestors(app.id, ih).has(fh)) {
+          const html = mergedHtml(app.id, fh, ih);
+          next = insertCommit(app.id, ih, "PR #" + n + " birleştir: " + pr.head + " → " + pr.base, html);
+          sql("UPDATE project_branches SET head=? WHERE app_id=? AND name=?").run(next, app.id, pr.base);
+          sql("UPDATE project_branches SET head=? WHERE app_id=? AND name=?").run(next, app.id, pr.head);
+          if (pr.base === "main") sql("UPDATE apps SET html=? WHERE id=?").run(html, app.id);
+        }
+        sql("UPDATE project_pulls SET state='merged', head_sha=?, merge_sha=?, merged_at=strftime('%Y-%m-%dT%H:%M:%fZ','now'), updated=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE app_id=? AND number=?").run(fh, next, app.id, n);
+        if (ctx.body?.deleteBranch === true && pr.head !== "main") {
+          sql("DELETE FROM project_branches WHERE app_id=? AND name=?").run(app.id, pr.head);
+        }
+        const updatedPr = formatLocalPull(sql("SELECT * FROM project_pulls WHERE app_id=? AND number=?").get(app.id, n));
+        return { merged: true, sha: next, head: next, into: pr.base, from: pr.head, number: n, pull: updatedPr };
+      });
+    }
     const path = target(app, ctx);
-    const r = await github(ctx.user, "PUT", path + "/pulls/" + n + "/merge", { merge_method: "merge" });
-    return { merged: !!r.merged, sha: r.sha || null };
+    const mergeMethod = ["merge", "squash", "rebase"].includes(ctx.body?.merge_method) ? ctx.body.merge_method : "merge";
+    const r = await github(ctx.user, "PUT", path + "/pulls/" + n + "/merge", { merge_method: mergeMethod });
+    let deletedBranch = false;
+    if (r.merged && ctx.body?.deleteBranch === true && typeof ctx.body?.head === "string" && ctx.body.head) {
+      try {
+        const branchName = checkBranch(ctx.body.head, need);
+        const del = await ghApi(ctx.user.github_token, "DELETE", path + "/git/refs/heads/" + branchName.split("/").map(encode).join("/"));
+        deletedBranch = !!del.ok;
+      } catch {}
+    }
+    return { merged: !!r.merged, sha: r.sha || null, mergeMethod, deletedBranch };
+  });
+  route("POST", root + "/pulls/:n/state", async ctx => {
+    const app = project(ctx);
+    const n = Number(ctx.params.n);
+    need(Number.isSafeInteger(n) && n > 0, 400, "Geçersiz çekme isteği.");
+    const nextState = ctx.body?.state;
+    need(["open", "closed"].includes(nextState), 400, "Geçersiz PR durumu.");
+    if (prSource(ctx) === "gitmapp") {
+      localInit(app);
+      const pr = sql("SELECT * FROM project_pulls WHERE app_id=? AND number=?").get(app.id, n);
+      need(pr, 404, "Çekme isteği bulunamadı.");
+      need(pr.state !== "merged", 409, "Birleştirilmiş PR yeniden açılamaz veya kapatılamaz.");
+      sql("UPDATE project_pulls SET state=?, updated=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE app_id=? AND number=?").run(nextState, app.id, n);
+      return { number: n, state: nextState, pull: formatLocalPull(sql("SELECT * FROM project_pulls WHERE app_id=? AND number=?").get(app.id, n)) };
+    }
+    const path = target(app, ctx);
+    const upd = await github(ctx.user, "PATCH", path + "/pulls/" + n, { state: nextState });
+    return { number: upd.number || n, state: upd.state || nextState, url: upd.html_url || null };
+  });
+
+  // GitHub Actions: iş akışları, çalıştırmalar, adımlar ve tetikleme
+  const actionsBase = ctx => {
+    const app = project(ctx);
+    const remote = binding(app, ctx);
+    const reqRepo = ctx.body?.repo || ctx.url.searchParams.get("repo");
+    need(remote && (!reqRepo || remote.repo === reqRepo), 409, "Bağlı depo değişti. Sürüm panelini yenileyin.");
+    return { app, repo: remote.repo, base: "/repos/" + remote.repo };
+  };
+  route("GET", root + "/actions", async ctx => {
+    const { repo, base } = actionsBase(ctx);
+    const branch = String(ctx.url.searchParams.get("branch") || "").trim();
+    const qs = new URLSearchParams({ per_page: "20" });
+    if (branch) qs.set("branch", branch);
+    const soft = async p => { try { const r = await ghApi(ctx.user.github_token, "GET", p); return r.ok ? r.data : null; } catch { return null; } };
+    const [runsData, wfData] = await Promise.all([
+      soft(base + "/actions/runs?" + qs.toString()),
+      soft(base + "/actions/workflows?per_page=20")
+    ]);
+    const runs = (Array.isArray(runsData?.workflow_runs) ? runsData.workflow_runs : []).map(r => ({
+      id: r.id, name: r.name || r.display_title || "İş akışı", displayTitle: r.display_title || r.name || "",
+      runNumber: r.run_number || r.id, event: r.event || "push", branch: r.head_branch || "",
+      sha: r.head_sha || "", status: r.status || "queued", conclusion: r.conclusion || null,
+      actor: r.actor?.login || null, startedAt: r.run_started_at || r.created_at || null,
+      updatedAt: r.updated_at || null, url: r.html_url || null, workflowId: r.workflow_id || null
+    }));
+    const workflows = (Array.isArray(wfData?.workflows) ? wfData.workflows : []).map(w => ({
+      id: w.id, name: w.name, path: w.path, state: w.state, url: w.html_url || null
+    }));
+    return { repo, runs, workflows, enabled: runsData !== null };
+  });
+  route("GET", root + "/actions/:runId/jobs", async ctx => {
+    const { repo, base } = actionsBase(ctx);
+    const runId = Number(ctx.params.runId);
+    need(Number.isSafeInteger(runId) && runId > 0, 400, "Geçersiz çalıştırma numarası.");
+    const data = await github(ctx.user, "GET", base + "/actions/runs/" + runId + "/jobs?per_page=50");
+    const jobs = (Array.isArray(data?.jobs) ? data.jobs : []).map(j => ({
+      id: j.id, name: j.name, status: j.status, conclusion: j.conclusion || null,
+      startedAt: j.started_at || null, completedAt: j.completed_at || null, url: j.html_url || null,
+      steps: (Array.isArray(j.steps) ? j.steps : []).map(s => ({
+        number: s.number, name: s.name, status: s.status, conclusion: s.conclusion || null
+      }))
+    }));
+    return { repo, runId, jobs };
+  });
+  route("POST", root + "/actions/:runId/rerun", async ctx => {
+    const { repo, base } = actionsBase(ctx);
+    const runId = Number(ctx.params.runId);
+    need(Number.isSafeInteger(runId) && runId > 0, 400, "Geçersiz çalıştırma numarası.");
+    const suffix = ctx.body?.failedOnly ? "/rerun-failed-jobs" : "/rerun";
+    await github(ctx.user, "POST", base + "/actions/runs/" + runId + suffix, {});
+    return { ok: true, repo, runId, failedOnly: !!ctx.body?.failedOnly };
+  });
+  route("POST", root + "/actions/:runId/cancel", async ctx => {
+    const { repo, base } = actionsBase(ctx);
+    const runId = Number(ctx.params.runId);
+    need(Number.isSafeInteger(runId) && runId > 0, 400, "Geçersiz çalıştırma numarası.");
+    await github(ctx.user, "POST", base + "/actions/runs/" + runId + "/cancel", {});
+    return { ok: true, repo, runId };
+  });
+  route("POST", root + "/workflows/:wid/dispatch", async ctx => {
+    const { repo, base } = actionsBase(ctx);
+    const wid = String(ctx.params.wid || "").trim();
+    need(/^[a-zA-Z0-9._-]{1,120}$/.test(wid), 400, "Geçersiz iş akışı kimliği.");
+    const ref = checkBranch(ctx.body?.ref || "main", need);
+    await github(ctx.user, "POST", base + "/actions/workflows/" + encode(wid) + "/dispatches", { ref });
+    return { ok: true, repo, workflowId: wid, ref };
   });
   return { jobHooks, saveJob, jobRow };
 }
