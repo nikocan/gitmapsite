@@ -232,7 +232,9 @@ export function buildDotSystemContext({
   recentActivity = null,
   pendingProposal = false,
   adminMode = false,
-  workspaceMode = ""
+  workspaceMode = "",
+  multiRepos = null,
+  repoRouting = null
 }) {
   const safeCount = (sql, ...args) => {
     try { return Number(db?.prepare(sql).get(...args)?.n || 0); } catch { return 0; }
@@ -391,6 +393,31 @@ export function buildDotSystemContext({
         : null,
       views: Object.keys(adminMode ? ADMIN_NAVIGATION_VIEWS : USER_NAVIGATION_VIEWS)
     },
+    workspaceRepos: Array.isArray(multiRepos)
+      ? multiRepos.slice(0, 32).map((r) => ({
+          repo: clip(r?.repo || r?.full_name || "", 120),
+          branch: clip(r?.branch || r?.defaultBranch || "main", 60),
+          title: clip(r?.title || "", 80),
+          isActive: Boolean(r?.isActive || r?.active),
+        })).filter((r) => r.repo)
+      : [],
+    activeRepo: clip(
+      repoRouting?.detectedRepo ||
+      (Array.isArray(multiRepos) ? (multiRepos.find((r) => r?.isActive || r?.active)?.repo || multiRepos[0]?.repo) : "") ||
+      safeLive?.repo ||
+      project?.repo ||
+      "",
+      120
+    ) || null,
+    repoRouting: repoRouting && typeof repoRouting === "object" && repoRouting.detectedRepo
+      ? {
+          detectedRepo: clip(repoRouting.detectedRepo, 120),
+          confidence: Number(repoRouting.confidence) || 0,
+          method: clip(repoRouting.method || "", 32),
+          reason: clip(repoRouting.reason || "", 200),
+          visualSummary: clip(repoRouting.visualSummary || "", 220) || null,
+        }
+      : null,
     openDevelopments: user?.id ? listOpenDevelopments(db, user, { adminMode }) : listOpenDevelopments(null, null)
   };
 }
@@ -616,15 +643,22 @@ export function buildDotSovereignPrompt({ channel = "text", timing, context, pol
       openPulls: context.capabilities?.openPulls,
       activeBranchRelations: context.capabilities?.activeBranchRelations,
       openDevelopments: context.openDevelopments,
+      workspaceRepos: context.workspaceRepos,
+      activeRepo: context.activeRepo,
+      repoRouting: context.repoRouting,
       connectors: context.capabilities?.connectors,
       lastDeploy: context.capabilities?.lastHostingerDeploy,
       ...(isGitAdmin && context.inventory ? { inventory: context.inventory } : {}),
       ...(isGitAdmin && context.activeFleetAgent ? { activeFleetAgent: context.activeFleetAgent } : {}),
       ...(isGitAdmin && Array.isArray(context.fleetAgents) ? { fleetAgents: context.fleetAgents } : {})
     }) : "";
+    const multiRepoVoiceLine = context?.workspaceRepos?.length
+      ? `Çoklu depo seçili (${context.workspaceRepos.length} depo; aktif: ${context.activeRepo || context.workspaceRepos[0]?.repo}). Kullanıcı başka bir seçili depodan söz ederse depo_sec aracını kullan ve yanıtında hangi depoda çalıştığını kısaca söyle.`
+      : "";
     return [
       ...coreIdentity,
       "Sesli görüşmedesin: yanıtların kısa (1-3 cümle), akıcı ve doğrudan eylem odaklı olsun.",
+      ...(multiRepoVoiceLine ? [multiRepoVoiceLine] : []),
       "Kullanıcı 'şu an hangi ekrandayım', 'ekranda ne var', 'ne hata oldu' veya 'durum ne' dediğinde tahmin yürütmeden önce mutlaka ekran_durumu veya studyo_durumu aracını çağırıp güncel canlı bağlamı oku.",
       "Kullanıcı 'dallar neler', 'hangi daldayız', 'PR var mı' dediğinde dal_durumu aracını çağır; 'yeni dal aç / ... dalına geç' dediğinde dal_ac veya dal_degistir çağır; 'PR aç / güncelle' dediğinde pr_ac aracını çağır (birleştirmeyi otomatik yapma).",
       "Kullanıcı 'yeni proje / yeni çalışma / uygulama yap / site kur' dediğinde açık Stüdyo oturumu olmasa bile yeni_proje_baslat aracını kullan.",
@@ -653,8 +687,13 @@ export function buildDotSovereignPrompt({ channel = "text", timing, context, pol
     ].join("\n");
   }
 
+  const multiRepoTextLine = context?.workspaceRepos?.length
+    ? `ÇOKLU DEPO ÇALIŞMA ALANI: Seçili ${context.workspaceRepos.length} depo var (${context.workspaceRepos.map(r => r.repo).join(", ")}). Aktif çalışılan depo: ${context.activeRepo || context.workspaceRepos[0]?.repo}.${context.repoRouting?.visualSummary ? ` Görsel analizi: ${context.repoRouting.visualSummary}.` : ""}${context.repoRouting?.reason ? ` Eşleştirme gerekçesi: ${context.repoRouting.reason}.` : ""} Yanıtında hangi depo üzerinde çalıştığını açıkça belirt.`
+    : "";
+
   return [
     ...coreIdentity,
+    ...(multiRepoTextLine ? [multiRepoTextLine] : []),
     'Yanıtını YALNIZ geçerli bir JSON nesnesi olarak ver: {"reply":"yanıt","tone":"teknik|aciklayici|ogretici","proposal":null,"blueprint":null,"suggestions":[],"uiActions":[],"webSearch":null,"branchAction":null}.',
     'Yanıt metni (reply) kısa ve taranabilir Türkçe olsun: en fazla 2 kısa paragraf veya en fazla 4 madde; başlık/vurgu için **kalın** kullanabilirsin.',
     'Kullanıcı sıfırdan yeni bir uygulama, web sitesi veya oyun geliştirmek istiyorsa (açık proje/Stüdyo olmasa bile, bu durumda ASLA proposal.kind:"work" kullanma!): proposal alanına {"kind":"new_project","targetKind":"app|site|game","text":"eksiksiz Türkçe üretim görevi"} koy; blueprint alanına {"title":"Kısa Proje Adı","kind":"app|site|game","platform":"mobil|web|masaustu","summary":"1 cümlelik net amaç","modules":["Modül 1","Modül 2","Modül 3"],"palette":["#38bdf8","#818cf8","#0f172a"],"templateId":"","prompt":"eksiksiz üretim görevi"} ekle; Auto kipindeyse uiActions içine {"type":"start_new_project","kind":"app|site|game","prompt":"eksiksiz görev","label":"Yeni proje başlatılıyor"} ekle. Oyun isteklerinde targetKind/kind mutlaka "game" (oynanış, tur/puan, controls ve yeniden başlatma vurgusuyla); tanıtım/portfolyo/web sayfası isteklerinde "site"; panel/takip/randevu/araç isteklerinde "app" olsun.',

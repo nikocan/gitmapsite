@@ -65,14 +65,14 @@ test("v9.26.3 statik sözleşme: odak halkası izolasyonu, pencere kilidi, K2b v
   const am3Css = read("spectrum/agent-mobile-3d.css");
   const vgCss = read("spectrum/visual-guide.css");
 
-  assert.match(idx, /const VERSION="9\.(?:26\.[3-9]|26\.\d{2,}|2[7-9]\.\d+|[3-9]\d\.\d+)";/);
-  assert.match(idx, /\{v:"9\.26\.3",date:"2026-12-18",items:\[/);
+  assert.match(idx, /const VERSION="9\.(?:27\.[2-9]|27\.\d{2,}|2[89]\.\d+|[3-9]\d\.\d+)";/);
+  assert.match(idx, /\{v:"9\.27\.2",date:"2026-12-18",items:\[/);
   for (const rel of MODIFIED_ASSETS_V9263) {
     const escaped = rel.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     assert.match(
       idx,
-      new RegExp(`${escaped}\\?v=9\\.(?:26\\.[3-9]|26\\.\\d{2,}|2[7-9]\\.\\d+|[3-9]\\d\\.\\d+)`),
-      `${rel} için ?v>=9.26.3 index.html içinde bulunmalı`
+      new RegExp(`${escaped}\\?v=9\\.(?:27\\.[2-9]|27\\.\\d{2,}|2[89]\\.\\d+|[3-9]\\d\\.\\d+)`),
+      `${rel} için ?v>=9.27.2 index.html içinde bulunmalı`
     );
   }
 

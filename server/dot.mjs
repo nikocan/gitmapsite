@@ -334,6 +334,10 @@ function realtimeDot({ project, studio = false, orchestrate = false, policy = "a
           agentId: string("Kişisel ajan kimliği (boş bırakılırsa son aktif ajan seçilir)"),
           autoDownload: { type: "boolean", description: "True ise tarayıcıya kurulabilir telefon paketi dosyasını otomatik indirir" }
         }, []),
+        tool("depo_sec", "Seçili GitHub depoları veya Gitmapp projeleri arasında çalışılacak aktif depoyu seçer ya da değiştirir.", {
+          repo: string("Seçilecek depo adı (ör. owner/repo) veya proje başlığı"),
+          reason: string("Kısa seçim gerekçesi")
+        }, ["repo"]),
         ...extraTools
       ]
     };
@@ -365,6 +369,10 @@ function realtimeDot({ project, studio = false, orchestrate = false, policy = "a
         title: string("Kullanıcıya gösterilecek kısa hatırlatma metni"),
         at: string("Saat farkını içeren ISO 8601 tarihi, örneğin 2026-12-09T10:00:00+03:00")
       }),
+      tool("depo_sec", "Seçili GitHub depoları veya Gitmapp projeleri arasında çalışılacak aktif depoyu seçer ya da değiştirir.", {
+        repo: string("Seçilecek depo adı (ör. owner/repo) veya proje başlığı"),
+        reason: string("Kısa seçim gerekçesi")
+      }, ["repo"]),
       ...extraTools
     ]
   };
@@ -375,7 +383,7 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
   allowLocal = false, clock = Date.now, fetchImpl = fetch, interval = 10000,
   capabilities = null, onReminderDue = null, getInventorySummary = null, onSlaSweep = null, slaInterval = 15 * 60 * 1000,
   getFleetAgentSummary = null, listFleetAgents = null,
-  userPrefix = "", reconcileJob = null, ownApp = null, ghApi = null, ttsAvailable = null }) {
+  userPrefix = "", reconcileJob = null, ownApp = null, ghApi = null, ttsAvailable = null, multiRepo = null }) {
   const q = sql => db.prepare(sql);
   const safeAll = (sql, ...args) => { try { return q(sql).all(...args); } catch { return []; } };
   const safeGet = (sql, ...args) => { try { return q(sql).get(...args); } catch { return null; } };
@@ -512,7 +520,8 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
         ...(parsed.blueprint && typeof parsed.blueprint === "object" ? { blueprint: parsed.blueprint } : {}),
         ...(Array.isArray(parsed.suggestions) && parsed.suggestions.length ? { suggestions: parsed.suggestions } : {}),
         ...(parsed.webSearch && typeof parsed.webSearch === "object" ? { webSearch: parsed.webSearch } : {}),
-        ...(parsed.branchAction && typeof parsed.branchAction === "object" ? { branchAction: parsed.branchAction } : {})
+        ...(parsed.branchAction && typeof parsed.branchAction === "object" ? { branchAction: parsed.branchAction } : {}),
+        ...(parsed.repoRouting && typeof parsed.repoRouting === "object" ? { repoRouting: parsed.repoRouting } : {})
       };
     } catch {
       return row;
@@ -805,12 +814,18 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
       return { ok: true };
     }));
 
-    route("POST", basePrefix + "/chat", wrap(async ({ user, body }) => {
+    route("POST", basePrefix + "/chat", wrap(async ({ req, user, body }) => {
       const provider = voiceAccount(body.provider);
       const project = projectFor(body.project, false, user);
       const pid = threadKey(project, body.studio, body.conversation);
       const id = idOf(body.id);
-      const text = content(body.text, 1, 4000, "Mesaj 1–4000 karakter olmalı");
+      const imgs = Array.isArray(body.images)
+        ? body.images
+            .map(im => (typeof im === "string" ? im : im?.data || im?.url))
+            .filter(d => typeof d === "string" && d.length < 700000 && /^data:image\/(png|jpeg|webp|gif);base64,/i.test(d))
+            .slice(0, 4)
+        : [];
+      const text = content(imgs.length && !String(body.text || "").trim() ? "Ekran görüntüsünü analiz et" : body.text, 1, 4000, "Mesaj 1–4000 karakter olmalı");
       const entry = putMessage(user.id, pid, id, "user", "text", text, body.at);
       need(entry.role === "user" && entry.channel === "text" && entry.text === text, 409, "Bu mesaj kimliği başka bir mesaj için kullanıldı.");
       const replyId = "reply-" + id;
@@ -827,6 +842,33 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
         const work = project ? workView(user.id, project) : null;
         const allowWorkspace = !requireUserAuth && !!(capabilities?.workspace || capabilities?.mail);
         const workspaceMode = String(body.workspaceMode || "");
+        const clientRepos = Array.isArray(body.workspaceRepos) ? body.workspaceRepos : null;
+        const storedRepos = multiRepo ? multiRepo.listUserRepos(user.id) : [];
+        const candidateRepos = clientRepos && clientRepos.length ? clientRepos : storedRepos;
+        let repoRouting = body.repoRouting && typeof body.repoRouting === "object" ? body.repoRouting : null;
+        if (multiRepo && (imgs.length > 0 || candidateRepos.length >= 2) && !(repoRouting?.detectedRepo && (!imgs.length || repoRouting?.visualSummary))) {
+          try {
+            repoRouting = await multiRepo.resolveTargetRepo({
+              user,
+              req: req || null,
+              text,
+              images: imgs,
+              channel: "text",
+              repos: candidateRepos,
+              activeRepo: String(body.activeRepo || project?.repo || ""),
+              autoSwitch: body.autoSwitchRepo !== false
+            });
+          } catch { }
+        }
+        const dbRepos = multiRepo ? multiRepo.listUserRepos(user.id) : [];
+        const rawRepos = dbRepos.length ? dbRepos : (candidateRepos || []);
+        const resolvedRepo = repoRouting?.detectedRepo || String(body.activeRepo || project?.repo || "");
+        const activeWorkspaceRepos = rawRepos.map(r => {
+          const name = typeof r === "string" ? r : (r?.repo || r?.full_name || "");
+          return typeof r === "string"
+            ? { repo: r, isActive: r === resolvedRepo }
+            : { ...r, repo: name, isActive: resolvedRepo ? name === resolvedRepo : Boolean(r?.isActive || r?.active) };
+        });
         const sysContext = buildDotSystemContext({
           db,
           user,
@@ -842,7 +884,9 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
           recentActivity: Array.isArray(body.recentActivity) ? body.recentActivity.slice(-25) : null,
           pendingProposal: body.pendingProposal === true,
           adminMode: adminRoute,
-          workspaceMode
+          workspaceMode,
+          multiRepos: activeWorkspaceRepos,
+          repoRouting
         });
         if (allowWorkspace && typeof getInventorySummary === "function") {
           try { sysContext.inventory = getInventorySummary(user); } catch { }
@@ -891,9 +935,12 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
         let usedPrimaryModel = typeof body.model === "string" ? body.model : "";
         const activePrimary = (adminRoute && adminChatDot) || chatDot;
         const activeFallback = (adminRoute && adminFallbackChatDot) || fallbackChatDot;
+        const userMessageContent = imgs.length
+          ? [{ type: "text", text }, ...imgs.map(url => ({ type: "image_url", image_url: { url } }))]
+          : text;
         const { raw: result, failoverNote } = await runDotChatWithFailover({
           user,
-          messages: [{ role: "system", content: systemPrompt }, ...history, { role: "user", content: text }],
+          messages: [{ role: "system", content: systemPrompt }, ...history, { role: "user", content: userMessageContent }],
           primaryChat: (owner, msgList) => activePrimary(owner, msgList, {
             provider,
             model: typeof body.model === "string" ? body.model : undefined,
@@ -921,6 +968,16 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
         });
         const stage = allowWorkspace ? answer.stage : null;
         const proposal = !allowWorkspace && answer.proposal?.kind === "mail_draft" ? null : answer.proposal;
+        const cleanRouting = repoRouting?.detectedRepo ? {
+          detectedRepo: repoRouting.detectedRepo,
+          branch: repoRouting.branch || "",
+          confidence: Number(repoRouting.confidence) || 0,
+          method: repoRouting.method || "",
+          engine: repoRouting.engine || "Gemini · Neon Orkestra",
+          reason: repoRouting.reason || "",
+          visualSummary: repoRouting.visualSummary || "",
+          switched: !!repoRouting.switched
+        } : null;
         const extra = {
           tone: answer.tone,
           ...(answer.uiActions?.length ? { uiActions: answer.uiActions } : {}),
@@ -929,7 +986,8 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
           ...(answer.suggestions?.length ? { suggestions: answer.suggestions } : {}),
           ...(stage ? { stage } : {}),
           ...(answer.webSearch ? { webSearch: answer.webSearch } : {}),
-          ...(answer.branchAction ? { branchAction: answer.branchAction } : {})
+          ...(answer.branchAction ? { branchAction: answer.branchAction } : {}),
+          ...(cleanRouting ? { repoRouting: cleanRouting } : {})
         };
         return tx(() => {
           const message = putMessage(user.id, pid, replyId, "assistant", "text", answer.text.slice(0, 4000));
@@ -999,6 +1057,9 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
       const work = project ? workView(user.id, project) : null;
       const pid = threadKey(project, body.studio, body.conversation);
       const voiceHistory = messages(user.id, pid).slice(-10).map(m => ({ role: m.role, content: m.text }));
+      const clientVoiceRepos = Array.isArray(body.workspaceRepos) ? body.workspaceRepos : null;
+      const storedVoiceRepos = multiRepo ? multiRepo.listUserRepos(user.id) : [];
+      const voiceRepos = clientVoiceRepos && clientVoiceRepos.length ? clientVoiceRepos : storedVoiceRepos;
       const sysContext = buildDotSystemContext({
         db,
         user,
@@ -1014,7 +1075,8 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
         recentActivity: Array.isArray(body.recentActivity) ? body.recentActivity.slice(-25) : null,
         pendingProposal: body.pendingProposal === true,
         adminMode: adminRoute,
-        workspaceMode
+        workspaceMode,
+        multiRepos: voiceRepos
       });
       if (allowWorkspace && typeof getInventorySummary === "function") {
         try { sysContext.inventory = getInventorySummary(user); } catch { }
