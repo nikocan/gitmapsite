@@ -1,0 +1,374 @@
+<!doctype html>
+<html lang="tr" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#fafbfc">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0d1321">
+<title>Gitmapp Yasal &amp; Güven Merkezi · Gizlilik, KVKK, Koşullar ve Hesap Silme</title>
+<meta name="description" content="Gitmapp Gizlilik Politikası (GDPR/CCPA), 6698 Sayılı KVKK Aydınlatma Metni, Kullanım Koşulları, Mesafeli Satış ve İade Politikası, EU AI Act Şeffaflığı ve Hesap Silme Rehberi.">
+<link rel="canonical" href="https://gitmapp.com/yasal/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Gitmapp">
+<meta property="og:title" content="Gitmapp Yasal &amp; Güven Merkezi">
+<meta property="og:description" content="Gizlilik Politikası, KVKK, Kullanım Koşulları, Yapay Zekâ Şeffaflığı, İade Koşulları ve Hesap Silme.">
+<meta property="og:url" content="https://gitmapp.com/yasal/">
+<meta property="og:image" content="https://gitmapp.com/brand/og-image.png?v=corp3">
+<link rel="manifest" href="../manifest.webmanifest?v=corp3">
+<link rel="apple-touch-icon" sizes="180x180" href="../pwa/icon-180.png?v=corp3">
+<link rel="icon" type="image/svg+xml" href="../brand/app-icon.svg?v=corp3">
+<link rel="icon" type="image/png" sizes="32x32" href="../pwa/favicon-32.png?v=corp3">
+<style>
+  :root{
+    --bg:#fafbfc;--surf:#ffffff;--surf2:#f1f5f9;--ink:#141923;--muted:#4e5a6d;
+    --line:#d9dfe6;--acc:#1d4ed8;--acc-soft:rgba(29,78,216,.08);--danger:#b91c1c;--radius:14px;
+  }
+  :root[data-theme="dark"]{
+    --bg:#0d1321;--surf:#141c2f;--surf2:#1a243d;--ink:#f8fafc;--muted:#b4c0d3;
+    --line:rgba(148,163,184,.2);--acc:#38bdf8;--acc-soft:rgba(56,189,248,.12);--danger:#fca5a5;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;line-height:1.65;-webkit-font-smoothing:antialiased}
+  a{color:var(--acc);text-decoration:underline;text-underline-offset:3px}
+  header a,.toc a,.foot a,.btn{text-decoration:none}
+  :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+  header.top{position:sticky;top:0;z-index:30;background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+  .top-in{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:66px;flex-wrap:wrap;padding:8px 0}
+  .brand{display:inline-flex;align-items:center;gap:10px;font-weight:800;font-size:18px;color:var(--ink);min-height:44px}
+  .nav-links{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .nav-links a{padding:8px 12px;min-height:44px;display:inline-flex;align-items:center;border-radius:10px;font-size:14px;color:var(--muted)}
+  .nav-links a:hover,.nav-links a[aria-current="page"]{color:var(--ink);background:var(--surf2)}
+  .acts{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .btn{min-height:44px;padding:0 14px;border-radius:11px;border:1px solid var(--line);background:var(--surf);color:var(--ink);font:600 13.5px/1.2 inherit;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+  .btn:hover{border-color:var(--acc)}
+  .btn.pri{background:var(--acc);color:var(--bg);border-color:transparent}
+  .layout{display:grid;grid-template-columns:270px minmax(0,1fr);gap:28px;padding:32px 0 64px;align-items:start}
+  .toc{position:sticky;top:88px;padding:16px;border-radius:var(--radius);border:1px solid var(--line);background:var(--surf);display:flex;flex-direction:column;gap:4px}
+  .toc strong{font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);padding:4px 10px 8px}
+  .toc a{padding:9px 12px;min-height:40px;display:flex;align-items:center;border-radius:9px;font-size:13.5px;color:var(--muted)}
+  .toc a:hover{background:var(--surf2);color:var(--ink)}
+  .doc-head{padding:24px;border-radius:var(--radius);border:1px solid var(--line);background:var(--surf);margin-bottom:20px}
+  .doc-head h1{margin:0 0 8px;font-size:clamp(26px,3.5vw,38px);letter-spacing:-.03em;line-height:1.15}
+  .meta-line{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+  .sec-card{padding:24px;border-radius:var(--radius);border:1px solid var(--line);background:var(--surf);margin-bottom:18px;scroll-margin-top:86px}
+  .sec-card h2{margin:0 0 12px;font-size:21px;letter-spacing:-.02em}
+  .sec-card h3{margin:16px 0 8px;font-size:16px}
+  .sec-card p,.sec-card li{color:var(--muted);font-size:14.5px}
+  .sec-card ul,.sec-card ol{padding-left:20px;margin:8px 0}
+  .note-box{padding:14px 16px;border-radius:12px;border:1px solid var(--line);background:var(--acc-soft);color:var(--ink);font-size:14px;margin:12px 0}
+  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:13.5px}
+  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font-weight:700;color:var(--ink);background:var(--surf2)}
+  td{color:var(--muted)}
+  .lang-en{display:none}
+  :root[data-lang="en"] .lang-tr{display:none}
+  :root[data-lang="en"] .lang-en{display:block}
+  footer{padding:28px 0;border-top:1px solid var(--line);font-size:13.5px;color:var(--muted)}
+  .foot-in{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
+  @media (max-width:900px){.layout{grid-template-columns:1fr}.toc{position:static;flex-direction:row;flex-wrap:wrap}.toc strong{width:100%}.toc a{min-height:44px}}
+  @media print{header.top,.toc,.no-print{display:none!important}.layout{display:block;padding:0}.sec-card,.doc-head{border:1px solid #ccc;break-inside:avoid}}
+</style>
+</head>
+<body>
+<header class="top no-print">
+  <div class="wrap top-in">
+    <a class="brand" href="../"><img src="../brand/app-icon.svg?v=corp3" width="32" height="32" alt=""><span>Gitmapp</span></a>
+    <nav class="nav-links" aria-label="Yasal gezinme">
+      <a href="../" data-tr="Stüdyo" data-en="Studio">Stüdyo</a>
+      <a href="../indir/" data-tr="İndir" data-en="Download">İndir</a>
+      <a href="../kurumsal/" data-tr="Kurumsal" data-en="Enterprise">Kurumsal</a>
+      <a href="./" aria-current="page" data-tr="Yasal" data-en="Legal">Yasal</a>
+    </nav>
+    <div class="acts">
+      <button type="button" class="btn" id="themeBtn" aria-label="Temayı değiştir">🌙 <span data-tr="Koyu tema" data-en="Dark mode">Koyu tema</span></button>
+      <button type="button" class="btn" id="langBtn" aria-label="Switch language">EN</button>
+      <button type="button" class="btn" id="printBtn" data-tr="Yazdır / PDF" data-en="Print / PDF">Yazdır / PDF</button>
+    </div>
+  </div>
+</header>
+
+<div class="wrap layout">
+  <nav class="toc no-print" aria-label="Belgeler">
+    <strong data-tr="Belgeler &amp; Politikalar" data-en="Documents &amp; Policies">Belgeler &amp; Politikalar</strong>
+    <a href="#gizlilik" data-tr="1. Gizlilik Politikası (GDPR/CCPA)" data-en="1. Privacy Policy (GDPR/CCPA)">1. Gizlilik Politikası (GDPR/CCPA)</a>
+    <a href="#kvkk" data-tr="2. KVKK Aydınlatma Metni (6698)" data-en="2. Turkish KVKK Notice (Law 6698)">2. KVKK Aydınlatma Metni (6698)</a>
+    <a href="#kullanim-kosullari" data-tr="3. Kullanım Koşulları &amp; Fikri Haklar" data-en="3. Terms of Service &amp; IP">3. Kullanım Koşulları &amp; Fikri Haklar</a>
+    <a href="#mesafeli-satis" data-tr="4. Mesafeli Satış &amp; İade Politikası" data-en="4. Payments, Sales &amp; Refunds">4. Mesafeli Satış &amp; İade Politikası</a>
+    <a href="#cerez" data-tr="5. Çerez &amp; Depolama Politikası" data-en="5. Cookie &amp; Storage Policy">5. Çerez &amp; Depolama Politikası</a>
+    <a href="#yapay-zeka" data-tr="6. Yapay Zekâ Şeffaflığı (EU AI Act)" data-en="6. AI Transparency (EU AI Act Art. 50)">6. Yapay Zekâ Şeffaflığı (EU AI Act)</a>
+    <a href="#hesap-silme" data-tr="7. Hesap &amp; Veri Silme Talebi" data-en="7. Account &amp; Data Deletion">7. Hesap &amp; Veri Silme Talebi</a>
+    <a href="#kunye" data-tr="8. Kurumsal Künye &amp; İletişim" data-en="8. Corporate Imprint &amp; Contact">8. Kurumsal Künye &amp; İletişim</a>
+    <a href="#guvenlik" data-tr="9. Güvenlik Açığı Bildirimi" data-en="9. Security &amp; Vulnerability Disclosure">9. Güvenlik Açığı Bildirimi</a>
+  </nav>
+
+  <main>
+    <div class="doc-head">
+      <h1 data-tr="Gitmapp Yasal, Gizlilik ve Uyum Merkezi" data-en="Gitmapp Legal, Privacy &amp; Trust Center">Gitmapp Yasal, Gizlilik ve Uyum Merkezi</h1>
+      <div class="meta-line">
+        <span data-tr="Belge Sürümü: 2026-12-18" data-en="Document Version: 2026-12-18">Belge Sürümü: 2026-12-18</span>
+        <span>·</span>
+        <span data-tr="Uygulama Sürümü: v9.21.0" data-en="App Version: v9.21.0">Uygulama Sürümü: v9.21.0</span>
+        <span>·</span>
+        <span>GDPR · KVKK · EU AI Act · App Store · Google Play</span>
+      </div>
+    </div>
+
+    <!-- 1. GİZLİLİK POLİTİKASI -->
+    <section class="sec-card" id="gizlilik">
+      <div class="lang-tr">
+        <h2>1. Gizlilik Politikası (GDPR / CCPA / Mağaza Standartları)</h2>
+        <p>Gitmapp; web uygulaması (<code>gitmapp.com</code>), API hizmetleri (<code>api.gitmapp.com</code>) ve indirilebilir Android, iOS/iPadOS ve masaüstü sürümleri üzerinde kullanıcı gizliliğini en aza indirilmiş veri toplama ilkesiyle korur.</p>
+        <h3>Toplanan Veriler ve Kullanım Amaçları</h3>
+        <ul>
+          <li><b>Hesap Kimlik Bilgileri:</b> Ad, e-posta adresi, parola özeti (scrypt ile tuzlanmış tek yönlü hash) veya seçersen Google / GitHub OAuth kimliği. Yalnız kimlik doğrulama ve oturum yönetimi için kullanılır.</li>
+          <li><b>Üretim ve Proje Verileri:</b> Stüdyo taslakların, yayınlanan uygulamaların, kişisel asistan yapılandırmaların ve isteğe bağlı profil talimatların. Senin açık talebin olmadan başka kullanıcılara gösterilmez (Vitrin/Keşfet listelemesi ayarı açıkça senden alınır).</li>
+          <li><b>Kişisel API Anahtarları (BYOK):</b> Bağladığın OpenAI, Gemini, OpenRouter, Canva, GitHub veya Hostinger anahtarları AES-256-GCM ile şifrelenerek saklanır, istemci yanıtlarına açık metin olarak dönülmez.</li>
+          <li><b>Ödeme Kayıtları:</b> Kredi kartı numaraların Gitmapp sunucularına gelmez; tüm kart işlemleri PCI-DSS Level 1 sertifikalı Stripe sayfasında tamamlanır. Yalnızca işlem kodu, paket tutarı, kredi adedi ve fatura/muhasebe durumu saklanır.</li>
+          <li><b>Kullanım Ölçümü (İsteğe Bağlı):</b> Ayarlar › Gizlilik içinden kapatabileceğin anonim sayfa kullanım metrikleri; yapay zekâ istem metinlerin veya kaynak kodun içerilmez.</li>
+        </ul>
+        <h3>Çocukların Gizliliği ve Veri Aktarımı</h3>
+        <p>Hizmet 16 yaş altındaki bireylere yönelik değildir. Kullanıcı verileri üçüncü taraf reklam ağlarına satılmaz veya reklam hedeflemesi amacıyla paylaşılmaz.</p>
+        <h3>Hakların</h3>
+        <p>Verilerini istediğin an uygulama içinde <b>Ayarlar › Gizlilik › Verilerimi indir</b> (<code>GET /api/me/export</code>) ile taşınabilir JSON formatında alabilir, düzeltebilir veya <b>Hesabımı Sil</b> ile kalıcı olarak kaldırabilirsin.</p>
+      </div>
+      <div class="lang-en">
+        <h2>1. Privacy Policy (GDPR / CCPA / Store Compliance)</h2>
+        <p>Gitmapp operates across <code>gitmapp.com</code>, API endpoints (<code>api.gitmapp.com</code>), and downloadable Android, iOS/iPadOS, and Desktop builds following strict data minimization.</p>
+        <h3>Data Collected &amp; Purposes</h3>
+        <ul>
+          <li><b>Account Identity:</b> Name, email address, salted scrypt password hash, or optional Google/GitHub OAuth identifiers — strictly for authentication and session security.</li>
+          <li><b>Projects &amp; AI Workspaces:</b> Studio drafts, published apps, custom assistant configurations, and optional instructions. Projects remain private unless you explicitly publish them to Discover.</li>
+          <li><b>BYOK Credentials:</b> Connected provider tokens (OpenAI, Gemini, OpenRouter, Canva, GitHub, Hostinger) are encrypted at rest with AES-256-GCM and never exposed back in plaintext.</li>
+          <li><b>Billing Metadata:</b> Card numbers never touch Gitmapp servers (handled by PCI-DSS Level 1 Stripe Checkout). We retain payment IDs, credit counts, amounts, and statutory tax status.</li>
+          <li><b>Analytics (Opt-Out Available):</b> Aggregate feature telemetry without source code or prompt contents; toggleable anytime in Settings › Privacy.</li>
+        </ul>
+        <h3>Children &amp; Non-Sale Commitment</h3>
+        <p>Gitmapp is not intended for users under 16. Personal data is never sold or shared with third-party ad brokers.</p>
+      </div>
+    </section>
+
+    <!-- 2. KVKK -->
+    <section class="sec-card" id="kvkk">
+      <div class="lang-tr">
+        <h2>2. 6698 Sayılı KVKK Aydınlatma Metni</h2>
+        <p>6698 sayılı Kişisel Verilerin Korunması Kanunu (“KVKK”) uyarınca kişisel verilerin, veri sorumlusu sıfatıyla Gitmapp Platform Yönetimi tarafından aşağıda açıklanan çerçevede işlenir:</p>
+        <ul>
+          <li><b>İşleme Amaçları ve Hukuki Sebep (KVKK m.5):</b> Sözleşmenin kurulması ve ifası (hesap açma, kredi/uygulama üretimi), hukuki yükümlülüklerin yerine getirilmesi (vergi/fatura mevzuatı gereği ödeme kayıtlarının saklanması) ve veri sorumlusunun meşru menfaati (hata/saldırı önleme).</li>
+          <li><b>Aktarım:</b> Yapay zekâ model çağrısı yapıldığında gönderdiğin istem ve kod parçaları, seçtiğin model sağlayıcısına (OpenAI, Google Gemini, OpenRouter) aktarılır; kart ödemeleri Stripe üzerinden yürütülür.</li>
+          <li><b>KVKK 11. Madde Hakların:</b> Kişisel verilerinin işlenip işlenmediğini öğrenme, bilgi talep etme, düzeltme, silme/yok etme ve itiraz haklarını <b>Ayarlar › Gizlilik</b> üzerinden veya <a href="mailto:kvkk@gitmapp.com">kvkk@gitmapp.com</a> adresine başvurarak kullanabilirsin.</li>
+        </ul>
+      </div>
+      <div class="lang-en">
+        <h2>2. Turkish Personal Data Protection Notice (Law No. 6698 · KVKK)</h2>
+        <p>Under Turkish Law No. 6698 (KVKK), personal data is processed strictly for contract performance (studio workspaces and billing), statutory accounting compliance, and platform security. Transfers occur only to the AI or payment processor selected for your request. Exercise your Article 11 rights in Settings › Privacy or via <a href="mailto:kvkk@gitmapp.com">kvkk@gitmapp.com</a>.</p>
+      </div>
+    </section>
+
+    <!-- 3. KULLANIM KOŞULLARI -->
+    <section class="sec-card" id="kullanim-kosullari">
+      <div class="lang-tr">
+        <h2>3. Kullanım Koşulları &amp; Kabul Edilebilir Kullanım</h2>
+        <ul>
+          <li><b>Fikri Mülkiyet (Kod Senin):</b> Gitmapp Stüdyo içinde kendi istemlerinle ürettiğin web sayfaları, uygulamalar, oyunlar ve dışa aktarılan kodlar ticari veya kişisel kullanım için tamamen sana aittir. Gitmapp arayüzü, marka adı, logosu ve sunucu altyapısının hakları saklıdır.</li>
+          <li><b>Hesap Güvenliği:</b> Güçlü parola kullanmak ve API anahtarlarını gizli tutmak hesabının sorumluluğundadır.</li>
+          <li><b>Yasaklı Kullanımlar:</b> Kötü amaçlı yazılım üretimi, kimlik avı (phishing), fikri mülkiyet ihlali, kişisel veri sızdırma, otomasyonla hizmet sınırlarını suistimal etme ve zararlı yapay zekâ içeriği dağıtımı kesinlikle yasaktır. İhlal durumunda hesap ve yayın askıya alınabilir.</li>
+          <li><b>Uygunsuz İçerik Bildirimi:</b> Zararlı içerikleri uygulama içi “Uygunsuz içerik bildir” (<code>POST /api/legal/report</code>) veya <a href="mailto:destek@gitmapp.com">destek@gitmapp.com</a> üzerinden bildirebilirsin.</li>
+          <li><b>Hizmet Sürekliliği:</b> Üretilen yapay zekâ kodları canlıya alınmadan önce tarafınca incelenmeli ve test edilmelidir; kritik adım kalkanları (ödeme, mail, yayın) kullanıcı onayı olmadan çalışmaz.</li>
+        </ul>
+      </div>
+      <div class="lang-en">
+        <h2>3. Terms of Service &amp; Acceptable Use</h2>
+        <ul>
+          <li><b>Your Code Ownership:</b> You retain full rights to applications, websites, games, and code generated from your prompts in Gitmapp Studio. Gitmapp branding and platform infrastructure remain proprietary.</li>
+          <li><b>Prohibited Conduct:</b> Malware generation, phishing, IP infringement, spam automation, quota circumvention, or distributing harmful synthetic media are strictly prohibited.</li>
+          <li><b>Content Reporting:</b> Report harmful AI outputs or published storefront items directly inside Settings › Privacy or email <a href="mailto:destek@gitmapp.com">destek@gitmapp.com</a>.</li>
+          <li><b>Review Responsibility:</b> Users must verify generated code and previews prior to production deployment.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 4. MESAFELİ SATIŞ & İADE -->
+    <section class="sec-card" id="mesafeli-satis">
+      <div class="lang-tr">
+        <h2>4. Mesafeli Satış, Ödeme ve İade Politikası</h2>
+        <div class="note-box"><b>Şeffaf Tek Seferlik Ödeme:</b> Gitmapp kredi paketlerinde otomatik yenilenen gizli abonelik yoktur. Paket fiyatları ekranda KDV dahil olarak gösterilir; kredilerin süresi dolmaz.</div>
+        <ul>
+          <li><b>Ödeme Yöntemleri:</b> Kredi/banka kartı (Stripe Checkout üzerinden anında yükleme; uluslararası kartlarda banka kur dönüşümü uygulanabilir) ve Banka Havalesi/EFT (onay sonrası yükleme).</li>
+          <li><b>Cayma Hakkı ve İade:</b> 6502 sayılı Tüketicinin Korunması Hakkında Kanun ve AB Tüketici Hakları Yönergesi uyarınca; satın alınan krediler henüz kullanılmamışsa satın almadan itibaren <b>14 gün içinde</b> iade talep edilebilir. Kullanılmış krediler için harcanan kısım düşülerek kalan bakiye iade edilir veya sağlayıcı hatasından kaynaklanan başarısız üretimlerin kredisi hesabına geri eklenir.</li>
+          <li><b>İade Başvurusu:</b> Ödeme kodun (<code>GM…</code>) ile <a href="mailto:destek@gitmapp.com">destek@gitmapp.com</a> adresine yaz; onaylanan kart iadeleri 5–10 iş günü içinde Stripe üzerinden kartına yansıtılır.</li>
+        </ul>
+      </div>
+      <div class="lang-en">
+        <h2>4. Distance Sales, Billing &amp; Refund Policy</h2>
+        <div class="note-box"><b>No Hidden Subscriptions:</b> Gitmapp credit packs are one-time purchases with no automatic recurring charges. Taxes/VAT are disclosed prior to checkout and credits never expire.</div>
+        <ul>
+          <li><b>Refund Eligibility:</b> Unused credit packs may be refunded in full within <b>14 days</b> of purchase. Failed platform generations caused by upstream errors are credited back automatically.</li>
+          <li><b>Requests:</b> Contact <a href="mailto:destek@gitmapp.com">destek@gitmapp.com</a> with your payment reference (<code>GM…</code>); Stripe card refunds settle in 5–10 business days.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 5. ÇEREZ -->
+    <section class="sec-card" id="cerez">
+      <div class="lang-tr">
+        <h2>5. Çerez ve Yerel Depolama Politikası</h2>
+        <p>Gitmapp üçüncü taraf reklam çerezleri kullanmaz. Tarayıcı yerel depolamasında (<code>localStorage</code> / <code>sessionStorage</code>) yalnızca güvenli oturum jetonun, seçtiğin açık/koyu tema, taslak çalışma alanın ve isteğe bağlı kullanım tercihin tutulur.</p>
+      </div>
+      <div class="lang-en">
+        <h2>5. Cookie &amp; Local Storage Policy</h2>
+        <p>Gitmapp does not use third-party advertising trackers. Browser storage holds only your authentication token, theme/appearance preference, local Studio drafts, and optional analytics opt-out state.</p>
+      </div>
+    </section>
+
+    <!-- 6. EU AI ACT & SUBPROCESSORS -->
+    <section class="sec-card" id="yapay-zeka">
+      <div class="lang-tr">
+        <h2>6. Yapay Zekâ Şeffaflığı (EU AI Act Madde 50) ve Alt İşleyiciler</h2>
+        <p>AB Yapay Zekâ Yasası (EU AI Act) Madde 50 şeffaflık yükümlülükleri kapsamında; Oti, Dot ve Stüdyo tarafından oluşturulan metinler, sesli yanıtlar, görseller ve uygulama kodları yapay zekâ modelleri tarafından üretilir. Finansal işlemler, dış e-posta gönderimi ve canlı yayın asla insan onayı olmadan yürütülmez.</p>
+        <table>
+          <thead><tr><th>Sağlayıcı (Alt İşleyici)</th><th>İşleme Rolü</th><th>Bölge</th></tr></thead>
+          <tbody>
+            <tr><td>OpenAI</td><td>Metin, kod ve ses üretimi dil modelleri</td><td>ABD / Küresel</td></tr>
+            <tr><td>Google Gemini &amp; Workspace</td><td>Çok kipli modeller ve isteğe bağlı Google Drive bağlantısı</td><td>ABD / AB</td></tr>
+            <tr><td>OpenRouter</td><td>Çoklu model yedekleme (yapılandırıldığında)</td><td>ABD / Küresel</td></tr>
+            <tr><td>Stripe</td><td>Kart ödemeleri ve iadeler (PCI-DSS Level 1)</td><td>AB / ABD</td></tr>
+            <tr><td>GitHub</td><td>Depo içe aktarma, dallar ve PR akışları</td><td>ABD / Küresel</td></tr>
+            <tr><td>Hostinger VPS</td><td>API ve canlı uygulama barındırma altyapısı</td><td>AB</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="lang-en">
+        <h2>6. AI Transparency (EU AI Act Article 50) &amp; Subprocessors</h2>
+        <p>In alignment with EU AI Act Article 50, text, code, images, and voice replies generated inside Studio, Oti, or Dot are AI-assisted outputs subject to human review. Payments, external emails, and production launches strictly require explicit human approval.</p>
+        <table>
+          <thead><tr><th>Subprocessor</th><th>Purpose</th><th>Region</th></tr></thead>
+          <tbody>
+            <tr><td>OpenAI</td><td>Code, chat &amp; realtime voice generation</td><td>US / Global</td></tr>
+            <tr><td>Google Gemini &amp; Workspace</td><td>Multimodal inference &amp; optional Workspace integration</td><td>US / EU</td></tr>
+            <tr><td>OpenRouter</td><td>Failover routing when configured</td><td>US / Global</td></tr>
+            <tr><td>Stripe</td><td>PCI-DSS Level 1 payment processing</td><td>EU / US</td></tr>
+            <tr><td>GitHub</td><td>Repository sync, branches &amp; PRs</td><td>US / Global</td></tr>
+            <tr><td>Hostinger VPS</td><td>Hosting &amp; API runtime</td><td>EU</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 7. HESAP SİLME (STORE ZORUNLU WEB URL) -->
+    <section class="sec-card" id="hesap-silme">
+      <div class="lang-tr">
+        <h2>7. Hesap ve Veri Silme (Google Play &amp; App Store Web Yönergesi)</h2>
+        <p>Hesabını ve ilişkili kişisel verilerini dilediğin zaman hem uygulama içinden anında hem de e-posta yoluyla kalıcı olarak silebilirsin:</p>
+        <ol>
+          <li><b>Uygulama İçi Anında Silme:</b> Giriş yaptıktan sonra <b>Ayarlar › Gizlilik › Hesabımı kalıcı olarak sil</b> (veya <a href="../#hesabim">Hesabım</a>) bölümünü aç, şifrenle ya da onay ifadesiyle onayla.</li>
+          <li><b>E-Posta Üzerinden Web Talebi:</b> Uygulamaya erişemiyorsan kayıtlı e-posta adresinden <a href="mailto:kvkk@gitmapp.com?subject=Gitmapp%20Hesap%20Silme%20Talebi">kvkk@gitmapp.com</a> adresine silme talebi gönder; talebin 7 iş günü içinde doğrulanıp tamamlanır.</li>
+        </ol>
+        <table>
+          <thead><tr><th>Veri Türü</th><th>Silme İşlemi Sonrası Durum</th><th>Saklama Gerekçesi</th></tr></thead>
+          <tbody>
+            <tr><td>Profil, şifre, OAuth/API anahtarları</td><td><b>Anında kalıcı silinir</b></td><td>—</td></tr>
+            <tr><td>Projeler, uygulamalar, Dot asistanları, taslaklar</td><td><b>Anında kalıcı silinir</b></td><td>—</td></tr>
+            <tr><td>Kullanım ve kredi hareketi logları</td><td><b>Anında kalıcı silinir</b></td><td>—</td></tr>
+            <tr><td>Gerçekleşmiş ödeme/fatura kayıtları</td><td><b>Anonimleştirilir</b> (<code>user_id = NULL</code>, kişisel ad/e-posta temizlenir)</td><td>VUK &amp; TTK mali saklama zorunluluğu (5–10 yıl)</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="lang-en">
+        <h2>7. Account &amp; Data Deletion Request (App Store &amp; Google Play URL)</h2>
+        <p>You can permanently delete your Gitmapp account and personal data immediately in-app or by submitting a request online:</p>
+        <ol>
+          <li><b>Instant In-App Deletion:</b> Sign in → open <b>Settings › Privacy › Permanently delete my account</b> (or <a href="../#hesabim">My Account</a>) and confirm with your password or confirmation phrase.</li>
+          <li><b>Web / Email Request:</b> If unable to sign in, email <a href="mailto:kvkk@gitmapp.com?subject=Gitmapp%20Account%20Deletion%20Request">kvkk@gitmapp.com</a> from your registered email; completed within 7 business days.</li>
+        </ol>
+        <table>
+          <thead><tr><th>Data Category</th><th>Outcome Upon Deletion</th><th>Retention Basis</th></tr></thead>
+          <tbody>
+            <tr><td>Profile, password hash, OAuth &amp; encrypted API keys</td><td><b>Immediately purged</b></td><td>—</td></tr>
+            <tr><td>Apps, studio drafts, Dot agents, usage logs</td><td><b>Immediately purged</b></td><td>—</td></tr>
+            <tr><td>Completed payment &amp; tax records</td><td><b>Anonymized</b> (<code>user_id = NULL</code>, PII scrubbed)</td><td>Statutory tax compliance (5–10 years)</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 8. KÜNYE -->
+    <section class="sec-card" id="kunye">
+      <div class="lang-tr">
+        <h2>8. Kurumsal Künye &amp; Resmi İletişim</h2>
+        <ul>
+          <li><b>Platform Adı:</b> Gitmapp (<code>https://gitmapp.com</code>)</li>
+          <li><b>Genel Destek &amp; İade:</b> <a href="mailto:destek@gitmapp.com">destek@gitmapp.com</a></li>
+          <li><b>KVKK &amp; Veri Koruma Sorumlusu:</b> <a href="mailto:kvkk@gitmapp.com">kvkk@gitmapp.com</a></li>
+          <li><b>Güvenlik &amp; Sorumlu Bildirim:</b> <a href="mailto:security@gitmapp.com">security@gitmapp.com</a></li>
+        </ul>
+      </div>
+      <div class="lang-en">
+        <h2>8. Corporate Imprint &amp; Contact</h2>
+        <ul>
+          <li><b>Platform:</b> Gitmapp (<code>https://gitmapp.com</code>)</li>
+          <li><b>Support &amp; Billing:</b> <a href="mailto:destek@gitmapp.com">destek@gitmapp.com</a></li>
+          <li><b>Privacy &amp; Data Protection Officer:</b> <a href="mailto:kvkk@gitmapp.com">kvkk@gitmapp.com</a></li>
+          <li><b>Security Advisories:</b> <a href="mailto:security@gitmapp.com">security@gitmapp.com</a></li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 9. GÜVENLİK -->
+    <section class="sec-card" id="guvenlik">
+      <div class="lang-tr">
+        <h2>9. Güvenlik Açığı Bildirimi &amp; Teknik Güvenceler</h2>
+        <p>Güvenlik açıklarını RFC 9116 uyumlu <a href="../.well-known/security.txt"><code>/.well-known/security.txt</code></a> politikamız gereğince doğrudan <a href="mailto:security@gitmapp.com">security@gitmapp.com</a> adresine iletebilirsiniz. Sunucu çekirdeği SSRF doğrulaması, Timing-Safe HMAC oturum imzaları, AES-256-GCM şifreli anahtar kasası ve katı rol izolasyonu ile korunur.</p>
+      </div>
+      <div class="lang-en">
+        <h2>9. Vulnerability Disclosure &amp; Security Controls</h2>
+        <p>Please report security vulnerabilities responsibly per <a href="../.well-known/security.txt"><code>/.well-known/security.txt</code></a> to <a href="mailto:security@gitmapp.com">security@gitmapp.com</a>. All endpoints enforce timing-safe HMAC session governance, AES-256-GCM credential encryption, and SSRF validation.</p>
+      </div>
+    </section>
+  </main>
+</div>
+
+<footer class="no-print">
+  <div class="wrap foot-in">
+    <div><strong>Gitmapp</strong> · 2026</div>
+    <div class="nav-links">
+      <a href="../" data-tr="Stüdyo" data-en="Studio">Stüdyo</a>
+      <a href="../indir/" data-tr="İndir" data-en="Download">İndir</a>
+      <a href="../kurumsal/" data-tr="Kurumsal" data-en="Enterprise">Kurumsal</a>
+      <a href="../kilavuz/" data-tr="Kılavuz" data-en="Docs">Kılavuz</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+let lang = "tr";
+function syncLang() {
+  document.documentElement.lang = lang;
+  document.documentElement.setAttribute("data-lang", lang);
+  document.getElementById("langBtn").textContent = lang === "tr" ? "EN" : "TR";
+  document.title = lang === "tr"
+    ? "Gitmapp Yasal & Güven Merkezi · Gizlilik, KVKK, Koşullar ve Hesap Silme"
+    : "Gitmapp Legal & Trust Center · Privacy, Terms, KVKK & Account Deletion";
+  document.querySelectorAll("[data-" + lang + "]").forEach((el) => {
+    el.textContent = el.getAttribute("data-" + lang);
+  });
+}
+document.getElementById("langBtn").addEventListener("click", () => {
+  lang = lang === "tr" ? "en" : "tr";
+  syncLang();
+});
+document.getElementById("themeBtn").addEventListener("click", () => {
+  const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+  document.documentElement.setAttribute("data-theme", next);
+  const btn = document.getElementById("themeBtn");
+  btn.innerHTML = next === "dark"
+    ? `☀️ <span data-tr="Açık tema" data-en="Light mode">${lang === "tr" ? "Açık tema" : "Light mode"}</span>`
+    : `🌙 <span data-tr="Koyu tema" data-en="Dark mode">${lang === "tr" ? "Koyu tema" : "Dark mode"}</span>`;
+});
+document.getElementById("printBtn").addEventListener("click", () => window.print());
+syncLang();
+</script>
+</body>
+</html>

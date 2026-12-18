@@ -1,0 +1,18 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["TEAMID.com.gitmapp.studio"],
+        "components": [
+          { "/": "/indir/*" },
+          { "/": "/yasal/*" },
+          { "/": "/kurumsal/*" },
+          { "/": "/*" }
+        ]
+      }
+    ]
+  },
+  "webcredentials": {
+    "apps": ["TEAMID.com.gitmapp.studio"]
+  }
+}

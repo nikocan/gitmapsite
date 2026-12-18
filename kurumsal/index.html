@@ -1,14 +1,32 @@
 <!doctype html>
-<html lang="tr">
+<html lang="tr" data-theme="dark">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#fafbfc">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#070b14">
 <title>Gitmapp · Kendini Geliştiren Yapay Zekâ Ekosistemi &amp; Saha Operasyon Platformu</title>
 <meta name="description" content="Gitmapp Dot Ekosistemi: Kendi kendini geliştiren kişisel ve kurumsal yapay zekâ asistanları üretin, konuşarak ERP/CRM modüllerini anında kurun, 10 kişilik iPad saha ekibinizi canlı demo ve yerinde QR ödeme ile merkezden yönetin.">
+<link rel="canonical" href="https://gitmapp.com/kurumsal/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Gitmapp">
+<meta property="og:title" content="Gitmapp Kurumsal · Kendini Geliştiren Yapay Zekâ Ekosistemi">
+<meta property="og:description" content="Zero-UI sesli asistan fabrikası, insan onaylı yapay zekâ güvenlik kalkanı, iPad saha satış &amp; QR tahsilat altyapısı.">
+<meta property="og:url" content="https://gitmapp.com/kurumsal/">
+<meta property="og:image" content="https://gitmapp.com/brand/og-image.png?v=corp3">
+<link rel="manifest" href="../manifest.webmanifest?v=corp3">
+<link rel="apple-touch-icon" sizes="180x180" href="../pwa/icon-180.png?v=corp3">
+<link rel="icon" type="image/svg+xml" href="../brand/app-icon.svg?v=corp3">
+<link rel="icon" type="image/png" sizes="32x32" href="../pwa/favicon-32.png?v=corp3">
 <style>
   :root{
-    --bg:#070b14;--surf:#0e1526;--surf2:#131d33;--ink:#f8fafc;--muted:#94a3b8;--line:rgba(148,163,184,.18);
-    --brand:#3b82f6;--brand2:#10b981;--amber:#f59e0b;--radius:16px;
+    --bg:#070b14;--surf:#0e1526;--surf2:#131d33;--ink:#f8fafc;--muted:#a4b2c7;--line:rgba(148,163,184,.2);
+    --brand:#38bdf8;--brand2:#10b981;--amber:#f59e0b;--pill-ink:#bae6fd;--btn-pri-bg:#2563eb;--radius:16px;
+  }
+  :root[data-theme="light"]{
+    --bg:#fafbfc;--surf:#ffffff;--surf2:#f1f5f9;--ink:#141923;--muted:#4e5a6d;--line:#d9dfe6;
+    --brand:#1d4ed8;--brand2:#047857;--amber:#b45309;--pill-ink:#1d4ed8;--btn-pri-bg:#1d4ed8;
   }
   *{box-sizing:border-box}
   html{scroll-behavior:smooth}
@@ -18,31 +36,33 @@
     line-height:1.6;-webkit-font-smoothing:antialiased;
   }
   a{color:inherit;text-decoration:none}
+  :focus-visible{outline:2px solid var(--brand);outline-offset:2px}
   .wrap{max-width:1180px;margin:0 auto;padding:0 22px}
   header.nav{
-    position:sticky;top:0;z-index:40;background:rgba(7,11,20,.84);backdrop-filter:blur(14px);
+    position:sticky;top:0;z-index:40;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(14px);
     border-bottom:1px solid var(--line);
   }
-  .nav-in{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:68px;flex-wrap:wrap;padding:8px 0}
-  .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;letter-spacing:-.02em}
-  .links{display:flex;gap:18px;font-size:14px;color:var(--muted);flex-wrap:wrap}
-  .links a:hover{color:var(--ink)}
-  .nav-cta{display:flex;align-items:center;gap:8px}
+  .nav-in{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:68px;flex-wrap:wrap;padding:8px 0}
+  .brand{display:inline-flex;align-items:center;gap:10px;font-weight:800;font-size:18px;letter-spacing:-.02em;min-height:44px}
+  .links{display:flex;gap:6px;font-size:14px;color:var(--muted);flex-wrap:wrap}
+  .links a{min-height:44px;padding:0 10px;display:inline-flex;align-items:center;border-radius:10px}
+  .links a:hover{color:var(--ink);background:var(--surf2)}
+  .nav-cta{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
   .btn{
-    min-height:42px;padding:0 18px;border-radius:10px;border:1px solid var(--line);
-    background:var(--surf2);color:var(--ink);font:600 14px/1 inherit;cursor:pointer;
+    min-height:44px;padding:0 16px;border-radius:11px;border:1px solid var(--line);
+    background:var(--surf2);color:var(--ink);font:600 14px/1.2 inherit;cursor:pointer;
     display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:transform .14s,border-color .14s,background .14s;
   }
-  .btn:hover{border-color:rgba(255,255,255,.45);transform:translateY(-1px)}
+  .btn:hover{border-color:var(--brand);transform:translateY(-1px)}
   .btn.pri{background:linear-gradient(135deg,#2563eb,#0d9488);border-color:transparent;color:#fff}
-  .btn.sm{min-height:36px;padding:0 12px;font-size:13px}
+  .btn.sm{min-height:44px;padding:0 14px;font-size:13.5px}
   .pill{
     display:inline-flex;align-items:center;gap:8px;padding:6px 13px;border-radius:999px;
-    border:1px solid rgba(59,130,246,.35);background:rgba(37,99,235,.12);color:#93c5fd;
+    border:1px solid color-mix(in srgb,var(--brand) 38%,transparent);background:color-mix(in srgb,var(--brand) 12%,transparent);color:var(--pill-ink);
     font-size:12.5px;font-weight:700;letter-spacing:.02em;
   }
-  section{padding:72px 0;border-bottom:1px solid var(--line)}
-  .hero{padding:64px 0 72px;background:radial-gradient(900px 420px at 50% -10%,rgba(37,99,235,.22),transparent 70%)}
+  section{padding:68px 0;border-bottom:1px solid var(--line)}
+  .hero{padding:60px 0 68px;background:radial-gradient(900px 420px at 50% -10%,color-mix(in srgb,var(--brand) 18%,transparent),transparent 70%)}
   .hero-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:34px;align-items:center}
   h1{font-size:clamp(30px,4.5vw,50px);line-height:1.08;letter-spacing:-.035em;margin:14px 0 16px}
   h2{font-size:clamp(24px,3.2vw,34px);line-height:1.15;letter-spacing:-.03em;margin:10px 0 12px}
@@ -50,7 +70,7 @@
   .lead{font-size:17px;color:var(--muted);margin:0 0 24px;max-width:60ch}
   .media{
     border-radius:var(--radius);overflow:hidden;border:1px solid var(--line);background:var(--surf);
-    box-shadow:0 24px 64px rgba(0,0,0,.45);
+    box-shadow:0 24px 64px rgba(0,0,0,.35);
   }
   .media img{display:block;width:100%;height:auto}
   .metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:34px}
@@ -61,34 +81,41 @@
   .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:24px}
   .card{padding:22px;border-radius:var(--radius);border:1px solid var(--line);background:var(--surf);display:flex;flex-direction:column;gap:10px}
   .card p{margin:0;color:var(--muted);font-size:14.5px}
-  .step-no{width:30px;height:30px;border-radius:8px;background:rgba(37,99,235,.18);color:#93c5fd;display:grid;place-items:center;font-weight:800;font-size:14px}
+  .step-no{width:30px;height:30px;border-radius:8px;background:color-mix(in srgb,var(--brand) 16%,transparent);color:var(--pill-ink);display:grid;place-items:center;font-weight:800;font-size:14px}
 
   /* Interactive Simulator */
   .sim-box{border:1px solid var(--line);border-radius:18px;background:var(--surf);padding:24px;margin-top:24px}
   .sim-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
-  .sim-tab{min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--surf2);color:var(--muted);font:600 13.5px inherit;cursor:pointer}
+  .sim-tab{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--surf2);color:var(--muted);font:600 13.5px inherit;cursor:pointer}
   .sim-tab.on{background:#2563eb;border-color:#2563eb;color:#fff}
-  .sim-cmd{padding:12px 14px;border-radius:11px;border:1px solid rgba(59,130,246,.35);background:rgba(37,99,235,.1);font-weight:600;margin-bottom:16px}
+  .sim-cmd{padding:12px 14px;border-radius:11px;border:1px solid color-mix(in srgb,var(--brand) 35%,transparent);background:color-mix(in srgb,var(--brand) 10%,transparent);font-weight:600;margin-bottom:16px}
   .sim-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:14px}
   .sim-kpi{padding:14px;border-radius:12px;border:1px solid var(--line);background:var(--bg)}
   .sim-kpi small{color:var(--muted);font-size:12px;display:block}
   .sim-kpi strong{font-size:22px}
   .sim-rows{display:flex;flex-direction:column;gap:8px}
-  .sim-row{padding:11px 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);display:flex;justify-content:space-between;gap:12px;font-size:14px}
-  .tag{padding:3px 9px;border-radius:99px;font-size:11.5px;font-weight:700;background:rgba(16,185,129,.16);color:#34d399;white-space:nowrap}
+  .sim-row{padding:11px 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:14px}
+  .tag{padding:4px 10px;border-radius:99px;font-size:12px;font-weight:700;background:rgba(16,185,129,.16);color:#34d399;white-space:nowrap}
+  :root[data-theme="light"] .tag{color:#047857}
   .tag.warn{background:rgba(245,158,11,.16);color:#fbbf24}
+  :root[data-theme="light"] .tag.warn{color:#92400e}
 
   /* Architecture Layers */
   .arch{display:flex;flex-direction:column;gap:10px;margin-top:22px}
-  .layer{display:grid;grid-template-columns:230px minmax(0,1fr) 150px;gap:16px;align-items:center;padding:16px 18px;border-radius:14px;border:1px solid var(--line);background:var(--surf)}
+  .layer{display:grid;grid-template-columns:240px minmax(0,1fr) 160px;gap:16px;align-items:center;padding:16px 18px;border-radius:14px;border:1px solid var(--line);background:var(--surf)}
   .layer b{font-size:15px}
   .layer span{color:var(--muted);font-size:14px}
 
-  footer{padding:36px 0;color:var(--muted);font-size:13.5px}
-  .foot-in{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+  footer{padding:44px 0;color:var(--muted);font-size:13.5px}
+  .foot-grid{display:grid;grid-template-columns:1.4fr repeat(3,minmax(0,1fr));gap:24px;margin-bottom:24px}
+  .foot-col{display:flex;flex-direction:column;gap:4px}
+  .foot-col strong{color:var(--ink);font-size:13px;letter-spacing:.03em;text-transform:uppercase;margin-bottom:6px}
+  .foot-col a{min-height:44px;display:inline-flex;align-items:center;padding:0 6px;border-radius:8px;width:fit-content}
+  .foot-col a:hover{color:var(--ink);background:var(--surf2)}
+  .foot-bottom{padding-top:20px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 
   @media (max-width:960px){
-    .hero-grid,.grid3,.grid2,.metrics,.sim-kpis,.layer{grid-template-columns:1fr}
+    .hero-grid,.grid3,.grid2,.metrics,.sim-kpis,.layer,.foot-grid{grid-template-columns:1fr}
   }
   @media (prefers-reduced-motion:reduce){
     html{scroll-behavior:auto}.btn{transition:none}
@@ -98,7 +125,7 @@
 <body>
 <header class="nav">
   <div class="wrap nav-in">
-    <a class="brand" href="#top"><img src="../brand/app-icon.svg?v=corp2" alt="" width="34" height="34"><span>Gitmapp <span style="color:#60a5fa">Dot</span></span></a>
+    <a class="brand" href="#top"><img src="../brand/app-icon.svg?v=corp3" alt="" width="34" height="34"><span>Gitmapp <span style="color:var(--brand)">Dot</span></span></a>
     <nav class="links" aria-label="Kurumsal gezinme">
       <a href="#zero-ui" data-i18n="navZero">Zero-UI &amp; Dot Fabrikası</a>
       <a href="#nasil" data-i18n="navHow">Nasıl Yapılır?</a>
@@ -106,9 +133,10 @@
       <a href="#mimari" data-i18n="navArch">Teknik Mimari &amp; Güvenlik</a>
     </nav>
     <div class="nav-cta">
+      <button type="button" class="btn sm" id="themeToggle" aria-pressed="false" aria-label="Temayı değiştir">☀️ <span data-i18n="themeBtn">Açık tema</span></button>
       <button type="button" class="btn sm" id="langToggle" aria-label="Dil değiştir">EN</button>
-      <a class="btn sm" href="../index.html#saha" data-i18n="ctaField">Saha iPad</a>
-      <a class="btn pri sm" href="../index.html#dot-fabrika" data-i18n="ctaLaunch">Dot Fabrikasını Aç</a>
+      <a class="btn sm" href="../indir/" data-i18n="ctaDownload">Uygulamayı İndir</a>
+      <a class="btn pri sm" href="../#dot-fabrika" data-i18n="ctaLaunch">Dot Fabrikasını Aç</a>
     </div>
   </div>
 </header>
@@ -122,8 +150,9 @@
           <h1 data-i18n="heroTitle">Konuşarak Yaşayan Yapay Zekâ Ekosistemi: Kendi Dot’larını Üret, Modüllerini Anında Kur.</h1>
           <p class="lead" data-i18n="heroLead">Gitmapp; karmaşık tasarım ve menüleri ortadan kaldırır. Kendi uzman Dot asistanlarını üret, telefonda veya iPad’de konuşarak ERP/CRM modüllerini kur, e-postaları özetle, 10 kişilik saha ekibini canlı demo ve yerinde QR ödeme ile merkezden yönet.</p>
           <div style="display:flex;gap:10px;flex-wrap:wrap">
-            <a class="btn pri" href="../index.html#dot-fabrika" data-i18n="heroBtn1">Kendi Dot’unu Hemen Üret</a>
-            <a class="btn" href="../index.html#saha-merkez" data-i18n="heroBtn2">Saha Merkez Komuta</a>
+            <a class="btn pri" href="../#dot-fabrika" data-i18n="heroBtn1">Kendi Dot’unu Hemen Üret</a>
+            <a class="btn" href="../indir/" data-i18n="heroBtnDl">Uygulamayı İndir</a>
+            <a class="btn" href="../#saha-merkez" data-i18n="heroBtn2">Saha Merkez Komuta</a>
             <a class="btn" href="#zero-ui" data-i18n="heroBtn3">Canlı Simülatörü Dene</a>
           </div>
         </div>
@@ -136,7 +165,7 @@
         <div class="metric"><strong>Zero-UI</strong><span data-i18n="m1">Sadece istediğin kart, KPI ve form o an ekrana gelir</span></div>
         <div class="metric"><strong>10+ iPad</strong><span data-i18n="m2">İzole saha oturumu, Müşteri Sunum Modu ve canlı Merkez senkronu</span></div>
         <div class="metric"><strong>ISO QR</strong><span data-i18n="m3">Ön ödeme + teslim sonrası sıralı fatura ve yerinde QR tahsilat</span></div>
-        <div class="metric"><strong>%100 Onaylı</strong><span data-i18n="m4">Para, dış mesaj ve veri silmede zorunlu İnsan Onayı kalkanı</span></div>
+        <div class="metric"><strong data-i18n="m4Title">%100 Onaylı</strong><span data-i18n="m4">Para, dış mesaj ve veri silmede zorunlu İnsan Onayı kalkanı</span></div>
       </div>
     </div>
   </section>
@@ -199,9 +228,9 @@
           <h2 data-i18n="fTitle">Sahada iPad ile Canlı Demo, Ön Ödeme, Teslimat, Fatura ve Yerinde QR Tahsilat</h2>
           <p class="lead" data-i18n="fLead">10 saha temsilcinizin her biri kendi izole iPad oturumuyla müşteriye gider; aynı Dot ekranı üzerinden saniyeler içinde canlı uygulama/web sitesi demosu üretir, Müşteri Sunum Modu’yla güvenle gösterir, iki aşamalı QR ödeme ile yerinde tahsilat yapar.</p>
           <div style="display:flex;flex-direction:column;gap:10px;font-size:14.5px;color:var(--muted)">
-            <div><strong style="color:var(--ink)">1. İzole Oturum &amp; Anlık İptal:</strong> Merkez tek tıkla 10 temsilciye hesap açar, bölge ve indirim tavanı tanımlar; gerekirse iPad oturumunu saniyesinde kapatır.</div>
-            <div><strong style="color:var(--ink)">2. Müşteri Sunum Modu:</strong> Tek dokunuşla dahili Merkez notlarını ve komisyonları gizler; müşteriye yalnızca prestijli demo + teklif + QR ödeme ekranını gösterir.</div>
-            <div><strong style="color:var(--ink)">3. Ön Ödeme → Sipariş → Dijital Teslim → Fatura &amp; Bakiye QR:</strong> Ön ödeme onayında sipariş otomatik açılır; teslimde 6 haneli müşteri dijital onayı alınır, sıralı resmi fatura (GMF) kesilir ve kalan bakiye anında QR kodla tahsil edilip Portföye işlenir.</div>
+            <div data-i18n-html="fB1"><strong style="color:var(--ink)">1. İzole Oturum &amp; Anlık İptal:</strong> Merkez tek tıkla 10 temsilciye hesap açar, bölge ve indirim tavanı tanımlar; gerekirse iPad oturumunu saniyesinde kapatır.</div>
+            <div data-i18n-html="fB2"><strong style="color:var(--ink)">2. Müşteri Sunum Modu:</strong> Tek dokunuşla dahili Merkez notlarını ve komisyonları gizler; müşteriye yalnızca prestijli demo + teklif + QR ödeme ekranını gösterir.</div>
+            <div data-i18n-html="fB3"><strong style="color:var(--ink)">3. Ön Ödeme → Sipariş → Dijital Teslim → Fatura &amp; Bakiye QR:</strong> Ön ödeme onayında sipariş otomatik açılır; teslimde 6 haneli müşteri dijital onayı alınır, sıralı resmi fatura (GMF) kesilir ve kalan bakiye anında QR kodla tahsil edilip Portföye işlenir.</div>
           </div>
         </div>
         <div class="media">
@@ -217,23 +246,48 @@
       <h2 data-i18n="aTitle">Global Pazar İçin Sade, Denetlenebilir ve Bağımlılıksız Çekirdek</h2>
       <p class="lead" data-i18n="aLead">Harici şişkin çerçevelere veya kapalı bulut kilitlerine mahkûm olmadan: saf Node.js 22, yerleşik SQLite WAL, çoklu dil modeli kesinti kurtarma (failover) ve kriptografik yetki sınırları.</p>
       <div class="arch">
-        <div class="layer"><b>01 · Ses &amp; Zero-UI Yüzey</b><span>WebRTC Realtime ses + Web Speech Türkçe giriş + iPad/mobil uyumlu dinamik KPI, tablo, mail özeti ve canlı önizleme kartları.</span><span class="tag">Latency &lt; 200ms</span></div>
-        <div class="layer"><b>02 · Dot Orkestratör &amp; Öz-Evrim</b><span>Çoklu yapay zekâ sağlayıcı yedekleme (OpenAI, Claude, Gemini, OpenRouter), dinamik modül şema üretici ve veri kayıpsız sürüm yükseltme.</span><span class="tag">Self-Evolving</span></div>
-        <div class="layer"><b>03 · Güvenlik &amp; Onay Kalkanı</b><span>Rol/hesap izolasyonu, HMAC oturum sürümleme, para/dış mesaj/yayın için kapatılamaz İnsan Onayı kapısı ve PII maskeli değiştirilemez denetim izi.</span><span class="tag warn">Human-in-the-Loop</span></div>
-        <div class="layer"><b>04 · Ticari &amp; Saha Çekirdeği</b><span>Sıfır bağımlılıklı ISO/IEC 18004 QR SVG üretici, Stripe Checkout + FAST/Havale iki aşamalı tahsilat, atomik sıralı UBL-TR hazır faturalandırma.</span><span class="tag">Zero-Dep Core</span></div>
+        <div class="layer"><b data-i18n="a1t">01 · Ses &amp; Zero-UI Yüzey</b><span data-i18n="a1d">WebRTC Realtime ses + Web Speech giriş + iPad/mobil uyumlu dinamik KPI, tablo, mail özeti ve canlı önizleme kartları.</span><span class="tag">Latency &lt; 200ms</span></div>
+        <div class="layer"><b data-i18n="a2t">02 · Dot Orkestratör &amp; Öz-Evrim</b><span data-i18n="a2d">Çoklu yapay zekâ sağlayıcı yedekleme (OpenAI, Gemini, OpenRouter), dinamik modül şema üretici ve veri kayıpsız sürüm yükseltme.</span><span class="tag">Self-Evolving</span></div>
+        <div class="layer"><b data-i18n="a3t">03 · Güvenlik &amp; Onay Kalkanı</b><span data-i18n="a3d">Rol/hesap izolasyonu, HMAC oturum sürümleme, para/dış mesaj/yayın için kapatılamaz İnsan Onayı kapısı ve KVKK/GDPR denetim izi.</span><span class="tag warn">Human-in-the-Loop</span></div>
+        <div class="layer"><b data-i18n="a4t">04 · Ticari &amp; Saha Çekirdeği</b><span data-i18n="a4d">Sıfır bağımlılıklı ISO/IEC 18004 QR SVG üretici, Stripe Checkout + FAST/Havale iki aşamalı tahsilat, atomik sıralı UBL-TR hazır faturalandırma.</span><span class="tag">Zero-Dep Core</span></div>
       </div>
     </div>
   </section>
 </main>
 
 <footer>
-  <div class="wrap foot-in">
-    <div><strong>Gitmapp Dot Ecosystem</strong> · <span data-i18n="footCopy">Kendini geliştiren yapay zekâ asistanları ve saha-merkez operasyon işletim sistemi.</span></div>
-    <div style="display:flex;gap:14px;flex-wrap:wrap">
-      <a href="../index.html#dot-fabrika">Dot Fabrikası</a>
-      <a href="../index.html#saha">Saha iPad Stüdyosu</a>
-      <a href="../index.html#saha-merkez">Merkez Komuta</a>
-      <a href="../index.html#studio">Gitmapp Stüdyo</a>
+  <div class="wrap">
+    <div class="foot-grid">
+      <div>
+        <strong style="color:var(--ink);font-size:16px">Gitmapp Dot Ecosystem</strong>
+        <p style="margin:8px 0 0" data-i18n="footCopy">Kendini geliştiren yapay zekâ asistanları ve saha-merkez operasyon işletim sistemi.</p>
+      </div>
+      <div class="foot-col">
+        <strong data-i18n="footProd">Platform</strong>
+        <a href="../#studio" data-i18n="fStudio">Gitmapp Stüdyo</a>
+        <a href="../#dot-fabrika" data-i18n="fFactory">Dot Fabrikası</a>
+        <a href="../#saha" data-i18n="fField">Saha iPad Stüdyosu</a>
+        <a href="../#saha-merkez" data-i18n="fHq">Merkez Komuta</a>
+      </div>
+      <div class="foot-col">
+        <strong data-i18n="footDist">Dağıtım &amp; Doküman</strong>
+        <a href="../indir/" data-i18n="fDl">Uygulamayı İndir (APK/iOS/PWA)</a>
+        <a href="../kilavuz/" data-i18n="fDocs">Kullanım Kılavuzu</a>
+        <a href="../yasal/#yapay-zeka" data-i18n="fAi">EU AI Act Şeffaflığı</a>
+        <a href="../yasal/#guvenlik" data-i18n="fSec">Güvenlik &amp; security.txt</a>
+      </div>
+      <div class="foot-col">
+        <strong data-i18n="footLegal">Yasal &amp; Gizlilik</strong>
+        <a href="../yasal/#gizlilik" data-i18n="fPriv">Gizlilik Politikası</a>
+        <a href="../yasal/#kvkk" data-i18n="fKvkk">KVKK Aydınlatma (6698)</a>
+        <a href="../yasal/#kullanim-kosullari" data-i18n="fTerms">Kullanım Koşulları</a>
+        <a href="../yasal/#mesafeli-satis" data-i18n="fRefund">Mesafeli Satış &amp; İade</a>
+        <a href="../yasal/#hesap-silme" data-i18n="fDel">Hesap &amp; Veri Silme</a>
+      </div>
+    </div>
+    <div class="foot-bottom">
+      <span>© 2026 Gitmapp · gitmapp.com</span>
+      <span><a href="mailto:destek@gitmapp.com">destek@gitmapp.com</a> · <a href="mailto:kvkk@gitmapp.com">kvkk@gitmapp.com</a></span>
     </div>
   </div>
 </footer>
@@ -241,16 +295,18 @@
 <script>
 const I18N = {
   tr: {
+    pageTitle: "Gitmapp · Kendini Geliştiren Yapay Zekâ Ekosistemi & Saha Operasyon Platformu",
     navZero: "Zero-UI & Dot Fabrikası", navHow: "Nasıl Yapılır?", navField: "Saha & QR İş Modeli", navArch: "Teknik Mimari & Güvenlik",
-    ctaField: "Saha iPad", ctaLaunch: "Dot Fabrikasını Aç",
+    themeBtn: "Açık tema", themeDark: "Koyu tema",
+    ctaDownload: "Uygulamayı İndir", ctaLaunch: "Dot Fabrikasını Aç",
     heroPill: "KENDİNİ GELİŞTİREN YAPAY ZEKÂ İŞLETİM SİSTEMİ",
     heroTitle: "Konuşarak Yaşayan Yapay Zekâ Ekosistemi: Kendi Dot’larını Üret, Modüllerini Anında Kur.",
     heroLead: "Gitmapp; karmaşık tasarım ve menüleri ortadan kaldırır. Kendi uzman Dot asistanlarını üret, telefonda veya iPad’de konuşarak ERP/CRM modüllerini kur, e-postaları özetle, 10 kişilik saha ekibini canlı demo ve yerinde QR ödeme ile merkezden yönet.",
-    heroBtn1: "Kendi Dot’unu Hemen Üret", heroBtn2: "Saha Merkez Komuta", heroBtn3: "Canlı Simülatörü Dene",
+    heroBtn1: "Kendi Dot’unu Hemen Üret", heroBtnDl: "Uygulamayı İndir", heroBtn2: "Saha Merkez Komuta", heroBtn3: "Canlı Simülatörü Dene",
     m1: "Sadece istediğin kart, KPI ve form o an ekrana gelir",
     m2: "İzole saha oturumu, Müşteri Sunum Modu ve canlı Merkez senkronu",
     m3: "Ön ödeme + teslim sonrası sıralı fatura ve yerinde QR tahsilat",
-    m4: "Para, dış mesaj ve veri silmede zorunlu İnsan Onayı kalkanı",
+    m4Title: "%100 Onaylı", m4: "Para, dış mesaj ve veri silmede zorunlu İnsan Onayı kalkanı",
     simPill: "CANLI DENEYİM · TASARIM OLMADAN KONUŞARAK YÖNETİM",
     simTitle: "Konuş → Arka Planda Modül Kurulsun → Yalnızca İstediğin Ekrana Gelsin",
     simLead: "Aşağıdaki gerçek senaryolardan birini seçin; bir kullanıcının tek bir sesli cümlesiyle arka planda veri tabanının nasıl kurulduğunu ve Zero-UI yüzeyin nasıl oluştuğunu inceleyin.",
@@ -265,22 +321,35 @@ const I18N = {
     fPill: "İŞ MODELİ · 10 KİŞİLİK SAHA SATIŞ & CANLI DEMO",
     fTitle: "Sahada iPad ile Canlı Demo, Ön Ödeme, Teslimat, Fatura ve Yerinde QR Tahsilat",
     fLead: "10 saha temsilcinizin her biri kendi izole iPad oturumuyla müşteriye gider; aynı Dot ekranı üzerinden saniyeler içinde canlı uygulama/web sitesi demosu üretir, Müşteri Sunum Modu’yla güvenle gösterir, iki aşamalı QR ödeme ile yerinde tahsilat yapar.",
+    fB1: "<strong style=\"color:var(--ink)\">1. İzole Oturum &amp; Anlık İptal:</strong> Merkez tek tıkla 10 temsilciye hesap açar, bölge ve indirim tavanı tanımlar; gerekirse iPad oturumunu saniyesinde kapatır.",
+    fB2: "<strong style=\"color:var(--ink)\">2. Müşteri Sunum Modu:</strong> Tek dokunuşla dahili Merkez notlarını ve komisyonları gizler; müşteriye yalnızca prestijli demo + teklif + QR ödeme ekranını gösterir.",
+    fB3: "<strong style=\"color:var(--ink)\">3. Ön Ödeme → Sipariş → Dijital Teslim → Fatura &amp; Bakiye QR:</strong> Ön ödeme onayında sipariş otomatik açılır; teslimde 6 haneli müşteri dijital onayı alınır, sıralı resmi fatura (GMF) kesilir ve kalan bakiye anında QR kodla tahsil edilip Portföye işlenir.",
     aPill: "TEKNİK MİMARİ & GÜVENLİK MERKEZİ",
     aTitle: "Global Pazar İçin Sade, Denetlenebilir ve Bağımlılıksız Çekirdek",
     aLead: "Harici şişkin çerçevelere veya kapalı bulut kilitlerine mahkûm olmadan: saf Node.js 22, yerleşik SQLite WAL, çoklu dil modeli kesinti kurtarma (failover) ve kriptografik yetki sınırları.",
-    footCopy: "Kendini geliştiren yapay zekâ asistanları ve saha-merkez operasyon işletim sistemi."
+    a1t: "01 · Ses & Zero-UI Yüzey", a1d: "WebRTC Realtime ses + Web Speech giriş + iPad/mobil uyumlu dinamik KPI, tablo, mail özeti ve canlı önizleme kartları.",
+    a2t: "02 · Dot Orkestratör & Öz-Evrim", a2d: "Çoklu yapay zekâ sağlayıcı yedekleme (OpenAI, Gemini, OpenRouter), dinamik modül şema üretici ve veri kayıpsız sürüm yükseltme.",
+    a3t: "03 · Güvenlik & Onay Kalkanı", a3d: "Rol/hesap izolasyonu, HMAC oturum sürümleme, para/dış mesaj/yayın için kapatılamaz İnsan Onayı kapısı ve KVKK/GDPR denetim izi.",
+    a4t: "04 · Ticari & Saha Çekirdeği", a4d: "Sıfır bağımlılıklı ISO/IEC 18004 QR SVG üretici, Stripe Checkout + FAST/Havale iki aşamalı tahsilat, atomik sıralı UBL-TR hazır faturalandırma.",
+    footCopy: "Kendini geliştiren yapay zekâ asistanları ve saha-merkez operasyon işletim sistemi.",
+    footProd: "Platform", footDist: "Dağıtım & Doküman", footLegal: "Yasal & Gizlilik",
+    fStudio: "Gitmapp Stüdyo", fFactory: "Dot Fabrikası", fField: "Saha iPad Stüdyosu", fHq: "Merkez Komuta",
+    fDl: "Uygulamayı İndir (APK/iOS/PWA)", fDocs: "Kullanım Kılavuzu", fAi: "EU AI Act Şeffaflığı", fSec: "Güvenlik & security.txt",
+    fPriv: "Gizlilik Politikası", fKvkk: "KVKK Aydınlatma (6698)", fTerms: "Kullanım Koşulları", fRefund: "Mesafeli Satış & İade", fDel: "Hesap & Veri Silme"
   },
   en: {
+    pageTitle: "Gitmapp · Self-Evolving AI Ecosystem & Field Operations Operating System",
     navZero: "Zero-UI & Dot Factory", navHow: "How It Works", navField: "Field Sales & QR Model", navArch: "Architecture & Security",
-    ctaField: "Field iPad", ctaLaunch: "Launch Dot Factory",
+    themeBtn: "Light mode", themeDark: "Dark mode",
+    ctaDownload: "Download App", ctaLaunch: "Launch Dot Factory",
     heroPill: "THE SELF-EVOLVING AI OPERATING SYSTEM",
     heroTitle: "Spawn Specialized AI Dots. Materialize ERP & CRM Modules by Voice.",
     heroLead: "Gitmapp eliminates bloated menus and manual UI design. Spawn personal or enterprise Dots, speak on phone or iPad to spin up live ERP/CRM records and email briefings, and orchestrate 10+ field reps with live demos, sequential invoicing, and on-site QR payments.",
-    heroBtn1: "Spawn Your First Dot", heroBtn2: "HQ Command Center", heroBtn3: "Try Live Simulator",
+    heroBtn1: "Spawn Your First Dot", heroBtnDl: "Download App", heroBtn2: "HQ Command Center", heroBtn3: "Try Live Simulator",
     m1: "Only the exact KPI card, table, or action you need appears on screen",
     m2: "Isolated iPad field sessions, Customer Presentation Mode & live HQ sync",
     m3: "Upfront deposit QR + delivery sign-off + sequential invoicing & balance QR",
-    m4: "Mandatory Human-in-the-Loop approval gate for money, mail & deletes",
+    m4Title: "100% Gated", m4: "Mandatory Human-in-the-Loop approval gate for money, mail & deletes",
     simPill: "LIVE EXPERIENCE · VOICE-FIRST ZERO-UI",
     simTitle: "Speak Once → Backend Schema Built → Instant Live Surface",
     simLead: "Select a real-world scenario below to see how one voice instruction builds structured database tables, enforces guardrails, and materializes a clean executive view.",
@@ -295,73 +364,146 @@ const I18N = {
     fPill: "BUSINESS MODEL · 10-REP FIELD SALES & LIVE DEMO",
     fTitle: "iPad Live Demos, Upfront Deposit QR, Digital Delivery & Instant Invoicing",
     fLead: "Each field rep runs an isolated iPad session synchronized live with HQ: co-design working demos with the client in real time, switch to Customer Presentation Mode, collect upfront deposits via QR, and close final invoice balances on site.",
+    fB1: "<strong style=\"color:var(--ink)\">1. Isolated Sessions &amp; Instant Revoke:</strong> HQ provisions 10 reps in one click, defines regional caps &amp; discount floors, and can revoke any iPad session instantaneously.",
+    fB2: "<strong style=\"color:var(--ink)\">2. Customer Presentation Mode:</strong> Hide internal HQ notes and margins with one tap — displaying only the polished live demo, proposal, and QR checkout.",
+    fB3: "<strong style=\"color:var(--ink)\">3. Deposit → Order → Digital Handover → Invoice &amp; Balance QR:</strong> Deposit approval creates the order automatically, captures a 6-digit client handover PIN, issues a sequential invoice (GMF), and settles remaining balance via on-site QR.",
     aPill: "TECHNICAL ARCHITECTURE & TRUST CENTER",
     aTitle: "Lean, Auditable, Zero-Lock-In Core Built for Global Scale",
     aLead: "Zero third-party npm bloat: pure Node.js 22, embedded SQLite WAL, multi-LLM automatic failover, zero-dependency ISO/IEC 18004 QR generation, and cryptographic session governance.",
-    footCopy: "Self-evolving AI assistants and field-to-HQ operational operating system."
+    a1t: "01 · Voice & Zero-UI Surface", a1d: "WebRTC Realtime audio + Web Speech voice input + adaptive iPad/mobile KPI cards, tables, executive mail digests, and live previews.",
+    a2t: "02 · Dot Orchestrator & Self-Evolution", a2d: "Multi-provider LLM failover (OpenAI, Gemini, OpenRouter), dynamic SQL schema builder, and non-destructive version migrations.",
+    a3t: "03 · Security & Approval Shield", a3d: "Role/tenant isolation, HMAC session versioning, non-bypassable Human Approval gates for payments/mail/publishing, and GDPR/KVKK audit trails.",
+    a4t: "04 · Commercial & Field Core", a4d: "Zero-dep ISO/IEC 18004 QR SVG engine, Stripe Checkout + instant wire verification, and atomic sequential invoicing.",
+    footCopy: "Self-evolving AI assistants and field-to-HQ operational operating system.",
+    footProd: "Platform", footDist: "Downloads & Docs", footLegal: "Legal & Compliance",
+    fStudio: "Gitmapp Studio", fFactory: "Dot Factory", fField: "Field iPad Studio", fHq: "HQ Command Center",
+    fDl: "Download App (APK/iOS/PWA)", fDocs: "Documentation", fAi: "EU AI Act Disclosure", fSec: "Security & security.txt",
+    fPriv: "Privacy Policy", fKvkk: "KVKK Privacy Notice", fTerms: "Terms of Service", fRefund: "Sales & Refund Policy", fDel: "Account & Data Deletion"
   }
 };
 
 const SIM_DATA = {
-  mail: {
-    cmd: "🎙️ “Bugünkü mailleri özetle, acil olanları ayır ve yönetici brifingini ekrana getir”",
-    kpis: [["Taranan E-Posta", "18"], ["Acil Aksiyon", "3"], ["Önerilen Yanıt", "Onay Bekliyor"]],
-    rows: [
-      ["Anadolu Diş · Ön ödeme dekontu ve alan adı onayı bekleniyor", "Acil", "warn"],
-      ["Finans · Aylık sunucu faturası son ödeme tarihi yarın", "Acil", "warn"],
-      ["Saha Ekibi · 4 yeni canlı iPad demosu Merkez radarına düştü", "Özetlendi", "ok"]
-    ]
+  tr: {
+    mail: {
+      cmd: "🎙️ “Bugünkü mailleri özetle, acil olanları ayır ve yönetici brifingini ekrana getir”",
+      kpis: [["Taranan E-Posta", "18"], ["Acil Aksiyon", "3"], ["Önerilen Yanıt", "Onay Bekliyor"]],
+      rows: [
+        ["Anadolu Diş · Ön ödeme dekontu ve alan adı onayı bekleniyor", "Acil", "warn"],
+        ["Finans · Aylık sunucu faturası son ödeme tarihi yarın", "Acil", "warn"],
+        ["Saha Ekibi · 4 yeni canlı iPad demosu Merkez radarına düştü", "Özetlendi", "ok"]
+      ]
+    },
+    erp: {
+      cmd: "🎙️ “18.500 TL bulut sunucu gideri kaydet, bu ayki nakit akışı KPI kartını getir”",
+      kpis: [["Aylık Tahsilat", "312.400 ₺"], ["Toplam Gider", "64.900 ₺"], ["Net Nakit", "+247.500 ₺"]],
+      rows: [
+        ["− 18.500 ₺ · Bulut sunucu gideri (Sesli komutla ERP modülüne işlendi)", "Yeni Kayıt", "ok"],
+        ["+ 45.000 ₺ · Saha bakiye QR tahsilatı · GMF-2026-0021", "Tahsil Edildi", "ok"],
+        ["+ 29.900 ₺ · Kurumsal Web + PWA %40 Ön Ödeme", "Onaylandı", "ok"]
+      ]
+    },
+    crm: {
+      cmd: "🎙️ “CRM modülüne ödeme vadesi alanı ekleyerek büyüt ve Anadolu Klinik için 35.000 TL fırsat aç”",
+      kpis: [["Modül Sürümü", "v3 (Öz-Evrim)"], ["Aktif Fırsat", "12"], ["Boru Hattı", "418.000 ₺"]],
+      rows: [
+        ["Şema Evrimi · +odeme_vadesi (date) geçmiş veriler korunarak eklendi", "v2 → v3", "ok"],
+        ["Anadolu Klinik · 35.000 ₺ Web + Randevu PWA Fırsatı", "Demo Aşaması", "ok"],
+        ["Dış e-posta teklifi gönderimi → Güvenlik kalkanı insan onayı bekliyor", "Onay Gerekli", "warn"]
+      ]
+    },
+    saha: {
+      cmd: "🎙️ “Müşteri yanında iPad’de canlı demo oluştur, Müşteri Sunum Modu’nda %40 ön ödeme QR’ı göster”",
+      kpis: [["Canlı Saha Ekibi", "10 / 10"], ["Ön Ödeme QR", "14.352 ₺"], ["Merkez Senkron", "Canlı ✓"]],
+      rows: [
+        ["SAHA-01 · Canlı Demo v2 üretildi (Müşteri Sunum Modu kilitli)", "Canlı Demo", "ok"],
+        ["ISO/IEC 18004 QR · Stripe Kart + FAST/Havale anında taramaya hazır", "QR Hazır", "ok"],
+        ["Teslim sonrası dijital kod + sıralı GMF fatura + bakiye QR otomatik", "Tam Akış", "ok"]
+      ]
+    }
   },
-  erp: {
-    cmd: "🎙️ “18.500 TL bulut sunucu gideri kaydet, bu ayki nakit akışı KPI kartını getir”",
-    kpis: [["Aylık Tahsilat", "312.400 ₺"], ["Toplam Gider", "64.900 ₺"], ["Net Nakit", "+247.500 ₺"]],
-    rows: [
-      ["− 18.500 ₺ · Bulut sunucu gideri (Sesli komutla ERP modülüne işlendi)", "Yeni Kayıt", "ok"],
-      ["+ 45.000 ₺ · Saha bakiye QR tahsilatı · GMF-2026-0021", "Tahsil Edildi", "ok"],
-      ["+ 29.900 ₺ · Kurumsal Web + PWA %40 Ön Ödeme", "Onaylandı", "ok"]
-    ]
-  },
-  crm: {
-    cmd: "🎙️ “CRM modülüne ödeme vadesi alanı ekleyerek büyüt ve Anadolu Klinik için 35.000 TL fırsat aç”",
-    kpis: [["Modül Sürümü", "v3 (Öz-Evrim)"], ["Aktif Fırsat", "12"], ["Boru Hattı", "418.000 ₺"]],
-    rows: [
-      ["Şema Evrimi · +odeme_vadesi (date) geçmiş veriler korunarak eklendi", "v2 → v3", "ok"],
-      ["Anadolu Klinik · 35.000 ₺ Web + Randevu PWA Fırsatı", "Demo Aşaması", "ok"],
-      ["Dış e-posta teklifi gönderimi → Güvenlik kalkanı insan onayı bekliyor", "Onay Gerekli", "warn"]
-    ]
-  },
-  saha: {
-    cmd: "🎙️ “Müşteri yanında iPad’de canlı demo oluştur, Müşteri Sunum Modu’nda %40 ön ödeme QR’ı göster”",
-    kpis: [["Canlı Saha Ekibi", "10 / 10"], ["Ön Ödeme QR", "14.352 ₺"], ["Merkez Senkron", "Canlı ✓"]],
-    rows: [
-      ["SAHA-01 · Canlı Demo v2 üretildi (Müşteri Sunum Modu kilitli)", "Canlı Demo", "ok"],
-      ["ISO/IEC 18004 QR · Stripe Kart + FAST/Havale anında taramaya hazır", "QR Hazır", "ok"],
-      ["Teslim sonrası dijital kod + sıralı GMF fatura + bakiye QR otomatik", "Tam Akış", "ok"]
-    ]
+  en: {
+    mail: {
+      cmd: "🎙️ “Summarize today’s inbox, flag urgent client approvals, and surface an executive brief”",
+      kpis: [["Emails Scanned", "18"], ["Urgent Actions", "3"], ["Drafted Replies", "Needs Approval"]],
+      rows: [
+        ["Northstar Dental · Deposit receipt and custom domain sign-off pending", "Urgent", "warn"],
+        ["Finance · Monthly cloud server invoice due tomorrow", "Urgent", "warn"],
+        ["Field Team · 4 new iPad live demos synced to HQ radar", "Summarized", "ok"]
+      ]
+    },
+    erp: {
+      cmd: "🎙️ “Record $1,250 cloud infrastructure expense and show this month’s net cashflow KPI”",
+      kpis: [["Monthly Collected", "$24,800"], ["Total Expenses", "$4,950"], ["Net Cashflow", "+$19,850"]],
+      rows: [
+        ["− $1,250 · Cloud infrastructure expense (logged to ERP via voice)", "Logged", "ok"],
+        ["+ $3,600 · On-site field balance QR settlement · INV-2026-0021", "Settled", "ok"],
+        ["+ $2,400 · Enterprise Web + PWA 40% Upfront Deposit", "Confirmed", "ok"]
+      ]
+    },
+    crm: {
+      cmd: "🎙️ “Evolve CRM schema with payment_due_date and open a $4,800 deal for Horizon Clinic”",
+      kpis: [["Schema Version", "v3 (Evolved)"], ["Active Deals", "12"], ["Open Pipeline", "$34,500"]],
+      rows: [
+        ["Schema Evolution · Added +payment_due_date (date) with zero data loss", "v2 → v3", "ok"],
+        ["Horizon Clinic · $4,800 Booking PWA + Portal Opportunity", "Demo Stage", "ok"],
+        ["Send external proposal email → Paused for Human Approval gate", "Approval Gate", "warn"]
+      ]
+    },
+    saha: {
+      cmd: "🎙️ “Generate a live demo on client iPad, switch to Presentation Mode & display 40% deposit QR”",
+      kpis: [["Live Field Reps", "10 / 10"], ["Deposit QR", "$1,150"], ["HQ Sync", "Live ✓"]],
+      rows: [
+        ["REP-01 · Live Demo v2 compiled (Presentation Mode locked)", "Live Demo", "ok"],
+        ["ISO/IEC 18004 QR · Stripe Card + Wire settlement ready to scan", "QR Ready", "ok"],
+        ["Client handover PIN + sequential invoice + final balance QR automated", "End-to-End", "ok"]
+      ]
+    }
   }
 };
 
 let lang = "tr";
+let activeSim = "mail";
+
 function renderSim(key) {
-  const d = SIM_DATA[key];
+  activeSim = key;
+  const d = (SIM_DATA[lang] || SIM_DATA.tr)[key];
   document.querySelectorAll(".sim-tab").forEach((b) => b.classList.toggle("on", b.dataset.sim === key));
   document.getElementById("simCmd").textContent = d.cmd;
   document.getElementById("simKpis").innerHTML = d.kpis.map(([l, v]) => `<div class="sim-kpi"><small>${l}</small><strong>${v}</strong></div>`).join("");
   document.getElementById("simRows").innerHTML = d.rows.map(([t, b, cls]) => `<div class="sim-row"><span>${t}</span><span class="tag ${cls === "warn" ? "warn" : ""}">${b}</span></div>`).join("");
 }
-document.querySelectorAll(".sim-tab").forEach((b) => b.addEventListener("click", () => renderSim(b.dataset.sim)));
-renderSim("mail");
 
-document.getElementById("langToggle").addEventListener("click", () => {
-  lang = lang === "tr" ? "en" : "tr";
+function applyAll() {
   document.documentElement.lang = lang;
   document.getElementById("langToggle").textContent = lang === "tr" ? "EN" : "TR";
   const dict = I18N[lang];
+  document.title = dict.pageTitle;
   document.querySelectorAll("[data-i18n]").forEach((el) => {
     const k = el.getAttribute("data-i18n");
     if (dict[k]) el.textContent = dict[k];
   });
+  document.querySelectorAll("[data-i18n-html]").forEach((el) => {
+    const k = el.getAttribute("data-i18n-html");
+    if (dict[k]) el.innerHTML = dict[k];
+  });
+  const isLight = document.documentElement.getAttribute("data-theme") === "light";
+  document.getElementById("themeToggle").innerHTML = (isLight ? "🌙 " : "☀️ ") + (isLight ? dict.themeDark : dict.themeBtn);
+  renderSim(activeSim);
+}
+
+document.querySelectorAll(".sim-tab").forEach((b) => b.addEventListener("click", () => renderSim(b.dataset.sim)));
+document.getElementById("langToggle").addEventListener("click", () => {
+  lang = lang === "tr" ? "en" : "tr";
+  applyAll();
 });
+document.getElementById("themeToggle").addEventListener("click", () => {
+  const next = document.documentElement.getAttribute("data-theme") === "light" ? "dark" : "light";
+  document.documentElement.setAttribute("data-theme", next);
+  document.getElementById("themeToggle").setAttribute("aria-pressed", String(next === "light"));
+  applyAll();
+});
+
+applyAll();
 </script>
 </body>
 </html>

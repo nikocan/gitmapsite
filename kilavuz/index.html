@@ -2,6 +2,9 @@
 <html lang="tr"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Kullanım kılavuzu · Gitmapp</title>
+<link rel="icon" type="image/svg+xml" href="../brand/app-icon.svg?v=corp3">
+<link rel="icon" type="image/png" sizes="32x32" href="../pwa/favicon-32.png?v=corp3">
+<link rel="canonical" href="https://gitmapp.com/kilavuz/">
 <link rel="stylesheet" href="../brand/design-system/tokens.css">
 <link rel="stylesheet" href="kilavuz.css?v=6.94.2">
 <script src="arama.js?v=6.94.2" defer></script>
@@ -10,17 +13,21 @@
  <div class="kv-top-left">
   <a class="kv-back" href="../">← Gitmapp</a>
   <span class="kv-brand-title">Kullanım Kılavuzu</span>
-  <span class="kv-ver">v6.94.2</span>
+  <span class="kv-ver">v9.21.0</span>
  </div>
  <div class="kv-top-right">
+  <a class="kv-btn" href="../indir/">İndir</a>
+  <a class="kv-btn" href="../yasal/">Yasal</a>
   <button type="button" class="kv-btn kv-toc-toggle" id="kv-toc-toggle" aria-controls="konular" aria-expanded="false">İçindekiler</button>
   <button type="button" class="kv-btn" id="kv-theme-btn" aria-pressed="false">Açık tema</button>
  </div>
 </header>
 <div class="kv-shell">
 <nav id="konular" aria-label="İçindekiler"><h2>İçindekiler</h2>
-<div id="arama" hidden><label for="konu-ara">Kılavuzda ara</label><input type="search" id="konu-ara" placeholder="Örneğin: MCP, Canva, model, parmak, dal"><span role="status" id="sonuc"></span></div>
-<h3>Yeni · MCP, Tasarım ve Akış</h3><ul data-cat="mcp">
+<div id="arama" hidden><label for="konu-ara">Kılavuzda ara</label><input type="search" id="konu-ara" placeholder="Örneğin: MCP, İndir, KVKK, Hesap silme"><span role="status" id="sonuc"></span></div>
+<h3>Yeni · İndirme, Yasal Uyum ve Akış</h3><ul data-cat="mcp">
+<li><a href="#indir-dagitim">Uygulamayı İndir (Android APK, iOS &amp; Masaüstü)</a></li>
+<li><a href="#yasal-haklar">Gizlilik, Veri Dışa Aktarma ve Hesap Silme</a></li>
 <li><a href="#mcp-tasarim">MCP Sunucuları, Canva ve Higgsfield Akışı</a></li>
 <li><a href="#calisma-sohbet">Çalışma ↔ Sohbet Eşzamanlılık ve Akıl Yürütme</a></li>
 <li><a href="#parmak-hareketleri">Parmak Hareketleri ve iPhone/iPad Panelleri</a></li>
@@ -138,7 +145,19 @@
  </table>
 </div>
 
-<section data-cat="mcp"><h2>MCP Sunucuları, Tasarım Akışı ve Eşzamanlı Çalışma</h2>
+<section data-cat="mcp"><h2>İndirme, Yasal Uyum, MCP Sunucuları ve Tasarım Akışı</h2>
+<article id="indir-dagitim"><h3>Uygulamayı İndir (Android APK, iOS &amp; Masaüstü) <span class="kv-badge-new">v9.21.0</span></h3><ol>
+<li>Web üzerinden <a href="../indir/">İndirme Merkezi (<code>/indir/</code>)</a> sayfasını ya da uygulama içi sol menüdeki <b>Uygulamayı İndir</b> (<code>#indir</code>) ekranını aç.</li>
+<li>Android kullanıcıları doğrudan APK v2 imzalı <code>gitmapp.apk</code> dosyasını indirip kurabilir; iPhone ve iPad kullanıcıları Apple WebClip profilini yükleyebilir veya Safari’de <b>Paylaş › Ana Ekrana Ekle</b> yolunu seçebilir.</li>
+<li>Masaüstünde (macOS/Windows/Linux) Chrome, Edge, Safari veya Brave üzerinden tek tıkla tam ekran uygulama penceresi olarak kurulur; geliştiriciler Google Play (AAB) ve App Store (IPA) için hazır Capacitor 6 proje paketini indirebilir.</li>
+</ol><h4>Teknik bilgi</h4><p>Tüm dağıtım paketleri <code>com.gitmapp.studio</code> paket kimliğiyle sunucudan üretilir ve SHA-256 doğrulama özetiyle yayınlanır.</p><a href="../#indir">Uygulamada aç</a> · <a href="../indir/">İndirme Merkezi</a> · <a href="#konular">İçindekilere dön</a></article>
+
+<article id="yasal-haklar"><h3>Gizlilik, Veri Dışa Aktarma ve Hesap Silme <span class="kv-badge-new">v9.21.0</span></h3><ol>
+<li>Kişisel verilerini ve proje/ödeme kayıtlarını JSON biçiminde indirmek için <b>Ayarlar › Gizlilik › Verilerimi indir</b> düğmesini kullan (<code>GET /api/me/export</code>).</li>
+<li>Hesabını kalıcı olarak silmek için <b>Ayarlar › Gizlilik › Hesabımı kalıcı olarak sil</b> (veya <a href="../yasal/#hesap-silme">Web Hesap Silme Rehberi</a>) üzerinden şifrenle ya da onay ifadesiyle silmeyi onayla.</li>
+<li>Zararlı yapay zekâ çıktısı veya uygunsuz mağaza içeriğini doğrudan Gizlilik sekmesindeki <b>Uygunsuz içerik bildir</b> seçeneğiyle raporlayabilirsin.</li>
+</ol><h4>Teknik bilgi</h4><p>Silme işleminde profil, anahtarlar ve projeler anında temizlenirken; mevzuat gereği saklanması zorunlu muhasebe kayıtları kişisel kimlikten arındırılarak anonimleştirilir. Tüm politikalar <a href="../yasal/">Yasal &amp; Güven Merkezi</a> sayfasındadır.</p><a href="../yasal/">Yasal Merkezi Aç</a> · <a href="#konular">İçindekilere dön</a></article>
+
 <article id="mcp-tasarim"><h3>MCP Sunucuları, Canva ve Higgsfield Tasarım Akışı <span class="kv-badge-new">v6.94.2</span></h3><ol>
 <li>Sol menüden <b>Bağlantılar</b> ekranını aç. Üstte yer alan <b>MCP Sunucuları ve Tasarım Köprüleri</b> bölümünde Canva MCP, Higgsfield MCP, Figma MCP, GitHub MCP, Supabase MCP veya özel bir HTTPS MCP sunucusu için hazır şablon düğmesine tıkla.</li>
 <li>Sunucu adresini ve gerekiyorsa Bearer / API anahtarını girip <b>Kaydet ve test et</b> de. Anahtar sunucuda şifreli saklanır; Gitmapp gerçek <code>initialize</code> ve <code>tools/list</code> JSON-RPC el sıkışmasını çalıştırıp kullanılabilir araçları listeler.</li>
@@ -457,4 +476,14 @@
 <li>Paket, mobil, bakım, barındırma ve yapay zekâ bedellerini kontrol et. Fiyatları kaydedip Bize Yaptır formunda yeni bir teklifin özetini incele.</li>
 </ol><h4>Teknik bilgi</h4><p>İşletme ve fiyat ayarları sunucuda saklanır. WhatsApp numarası tanımlıysa müşteri talep gönderdiğinde özet hazır mesaj olarak açılabilir.</p><a href="../#ayar">Uygulamada aç</a> · <a href="#konular">İçindekilere dön</a></article>
 </section>
+<footer style="margin-top:32px;padding-top:18px;border-top:1px solid var(--kv-line);display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;font-size:13.5px;color:var(--kv-muted)">
+  <span><strong>Gitmapp</strong> · v9.21.0</span>
+  <div style="display:flex;gap:14px;flex-wrap:wrap">
+    <a href="../indir/">Uygulamayı İndir</a>
+    <a href="../kurumsal/">Kurumsal</a>
+    <a href="../yasal/#gizlilik">Gizlilik</a>
+    <a href="../yasal/#kullanim-kosullari">Kullanım Koşulları</a>
+    <a href="../yasal/#hesap-silme">Hesap Silme</a>
+  </div>
+</footer>
 </main></div></body></html>

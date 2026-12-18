@@ -345,8 +345,8 @@ html.rm .oti-night-veil * {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 34px;
-  height: 34px;
+  width: 36px;
+  height: 36px;
   border-radius: 10px;
   border: 1px solid transparent;
   background: transparent;
@@ -359,6 +359,15 @@ html.rm .oti-night-veil * {
   background: var(--ag-surface-hover);
   border-color: var(--ag-hairline);
   color: var(--oti-ink, #f4f6fb);
+}
+
+@media (max-width: 760px), (pointer: coarse) {
+  .ag-top-fb-btn {
+    min-width: 44px;
+    min-height: 44px;
+    width: 44px;
+    height: 44px;
+  }
 }
 
 @media (max-width: 760px) {

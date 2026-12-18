@@ -1,0 +1,507 @@
+<!doctype html>
+<html lang="tr" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#fafbfc">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0d1321">
+<title>Gitmapp İndir · Android, iPhone/iPad, Masaüstü &amp; Mağaza Paketi</title>
+<meta name="description" content="Gitmapp uygulamasını Android (imzalı APK), iPhone/iPad (WebClip &amp; Safari), macOS/Windows/Linux (PWA) veya Google Play &amp; App Store geliştirici paketi olarak indir.">
+<link rel="canonical" href="https://gitmapp.com/indir/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Gitmapp">
+<meta property="og:title" content="Gitmapp İndir — Tüm Cihazlar İçin Tek Stüdyo">
+<meta property="og:description" content="Android APK, iOS WebClip/PWA, Masaüstü uygulaması ve Google Play/App Store Capacitor paketi.">
+<meta property="og:url" content="https://gitmapp.com/indir/">
+<meta property="og:image" content="https://gitmapp.com/brand/og-image.png?v=corp3">
+<link rel="manifest" href="../manifest.webmanifest?v=corp3">
+<link rel="apple-touch-icon" sizes="180x180" href="../pwa/icon-180.png?v=corp3">
+<link rel="icon" type="image/svg+xml" href="../brand/app-icon.svg?v=corp3">
+<link rel="icon" type="image/png" sizes="32x32" href="../pwa/favicon-32.png?v=corp3">
+<script src="../config.js"></script>
+<style>
+  :root{
+    --bg:#0d1321;--surf:#141c2f;--surf2:#1a243d;--ink:#f8fafc;--muted:#b4c0d3;
+    --line:rgba(148,163,184,.2);--acc:#38bdf8;--acc-ink:#071222;--btn-bg:#f1f5f9;--btn-ink:#0d1321;
+    --ok-bg:rgba(16,185,129,.16);--ok-txt:#6ee7b7;--radius:16px;
+  }
+  :root[data-theme="light"]{
+    --bg:#fafbfc;--surf:#ffffff;--surf2:#f1f5f9;--ink:#141923;--muted:#4e5a6d;
+    --line:#d9dfe6;--acc:#1d4ed8;--acc-ink:#ffffff;--btn-bg:#141923;--btn-ink:#ffffff;
+    --ok-bg:rgba(21,128,61,.1);--ok-txt:#166534;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:inherit;text-decoration:none}
+  :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+  .wrap{max-width:1160px;margin:0 auto;padding:0 20px}
+  header.top{position:sticky;top:0;z-index:30;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+  .top-in{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:68px;flex-wrap:wrap;padding:8px 0}
+  .brand{display:inline-flex;align-items:center;gap:10px;font-weight:800;font-size:18px;letter-spacing:-.02em;min-height:44px}
+  .nav-links{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .nav-links a{padding:8px 12px;min-height:44px;display:inline-flex;align-items:center;border-radius:10px;font-size:14px;color:var(--muted)}
+  .nav-links a:hover,.nav-links a[aria-current="page"]{color:var(--ink);background:var(--surf2)}
+  .acts{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .btn{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--surf2);color:var(--ink);font:600 14px/1.2 inherit;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:transform .14s,border-color .14s}
+  .btn:hover{border-color:var(--acc);transform:translateY(-1px)}
+  .btn.pri{background:var(--btn-bg);color:var(--btn-ink);border-color:transparent}
+  .btn.accent{background:var(--acc);color:var(--acc-ink);border-color:transparent}
+  .hero{padding:48px 0 36px;border-bottom:1px solid var(--line);background:radial-gradient(820px 360px at 50% -10%,color-mix(in srgb,var(--acc) 18%,transparent),transparent 72%)}
+  .pill{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:999px;border:1px solid color-mix(in srgb,var(--acc) 36%,transparent);background:color-mix(in srgb,var(--acc) 12%,transparent);color:var(--acc);font-size:12.5px;font-weight:700;letter-spacing:.03em}
+  .hero-row{display:flex;align-items:center;justify-content:space-between;gap:28px;flex-wrap:wrap;margin-top:14px}
+  .hero-copy{flex:1;min-width:280px}
+  h1{font-size:clamp(30px,4.5vw,46px);line-height:1.1;letter-spacing:-.035em;margin:10px 0 14px}
+  .lead{font-size:16.5px;color:var(--muted);max-width:62ch;margin:0 0 22px}
+  .hero-box{width:min(360px,100%);padding:22px;border-radius:var(--radius);border:1px solid var(--line);background:var(--surf);display:flex;flex-direction:column;gap:12px}
+  .os-row{display:flex;align-items:center;gap:14px}
+  .os-meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .meta-cell{padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--surf2)}
+  .meta-cell small{display:block;font-size:11.5px;color:var(--muted)}
+  .meta-cell strong{font-size:14px}
+  section.sec{padding:44px 0;border-bottom:1px solid var(--line)}
+  h2{font-size:clamp(22px,3vw,30px);letter-spacing:-.025em;margin:0 0 10px}
+  .sub{color:var(--muted);margin:0 0 24px;max-width:66ch}
+  .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+  .card{padding:24px;border-radius:var(--radius);border:1px solid var(--line);background:var(--surf);display:flex;flex-direction:column;gap:12px}
+  .card.rec{border-color:var(--acc);box-shadow:0 0 0 1px color-mix(in srgb,var(--acc) 35%,transparent)}
+  .card-h{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .card h3{margin:0;font-size:19px}
+  .badge{padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;background:var(--surf2);border:1px solid var(--line);color:var(--muted)}
+  .badge.ok{background:var(--ok-bg);color:var(--ok-txt);border-color:transparent}
+  .card p{margin:0;color:var(--muted);font-size:14.5px}
+  .steps{margin:4px 0 0;padding-left:18px;color:var(--muted);font-size:13.5px}
+  .steps li{margin:4px 0}
+  .hash-row{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:var(--surf2);border:1px solid var(--line);font-size:12px}
+  .hash-row code{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+  .card-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;padding-top:6px}
+  .info-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+  .info-box{padding:20px;border-radius:14px;border:1px solid var(--line);background:var(--surf)}
+  .info-box h3{margin:0 0 8px;font-size:16px}
+  .info-box p{margin:0;font-size:14px;color:var(--muted)}
+  footer{padding:36px 0;font-size:13.5px;color:var(--muted)}
+  .foot-in{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+  .foot-links{display:flex;gap:6px;flex-wrap:wrap}
+  .foot-links a{padding:8px 10px;min-height:44px;display:inline-flex;align-items:center;border-radius:8px}
+  .foot-links a:hover{color:var(--ink);background:var(--surf2)}
+  @media (max-width:860px){.grid,.info-grid{grid-template-columns:1fr}}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.btn{transition:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap top-in">
+    <a class="brand" href="../"><img src="../brand/app-icon.svg?v=corp3" width="34" height="34" alt=""><span>Gitmapp</span></a>
+    <nav class="nav-links" aria-label="İndirme ve kurumsal gezinme">
+      <a href="../" data-i18n="navStudio">Stüdyo</a>
+      <a href="./" aria-current="page" data-i18n="navDownload">İndir</a>
+      <a href="../kurumsal/" data-i18n="navCorp">Kurumsal</a>
+      <a href="../kilavuz/" data-i18n="navGuide">Kılavuz</a>
+      <a href="../yasal/" data-i18n="navLegal">Yasal</a>
+    </nav>
+    <div class="acts">
+      <button type="button" class="btn" id="themeBtn" aria-pressed="false" aria-label="Temayı değiştir">☀️ <span data-i18n="themeBtn">Açık tema</span></button>
+      <button type="button" class="btn" id="langBtn" aria-label="Switch language">EN</button>
+      <a class="btn pri" href="../#studio" data-i18n="openApp">Uygulamayı Aç</a>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="wrap">
+      <span class="pill" data-i18n="heroPill">RESMÎ DAĞITIM MERKEZİ · v9.21.0</span>
+      <div class="hero-row">
+        <div class="hero-copy">
+          <h1 data-i18n="heroTitle">Gitmapp’i Tüm Cihazlarına İndir.</h1>
+          <p class="lead" data-i18n="heroLead">İster Android için doğrudan imzalı APK indir, ister iPhone/iPad veya masaüstünde tam ekran uygulama olarak kur, ister kendi Google Play / App Store paketini derle.</p>
+          <div class="acts">
+            <button type="button" class="btn accent" id="primaryActionBtn">Gitmapp’i Kur</button>
+            <a class="btn" href="#kanallar" data-i18n="seeAll">Tüm platformları gör</a>
+          </div>
+        </div>
+        <aside class="hero-box" aria-label="Cihaz ve sürüm özeti">
+          <div class="os-row">
+            <img src="../pwa/icon-192.png?v=corp3" width="52" height="52" alt="Gitmapp uygulama simgesi" style="border-radius:14px">
+            <div>
+              <strong id="detectedOsLabel">Cihaz algılanıyor…</strong>
+              <div style="font-size:13px;color:var(--muted)" id="detectedHint">Önerilen kurulum hazırlanıyor</div>
+            </div>
+          </div>
+          <div class="os-meta">
+            <div class="meta-cell"><small data-i18n="lblVersion">Sürüm</small><strong id="metaVersion">v9.21.0</strong></div>
+            <div class="meta-cell"><small data-i18n="lblPkg">Paket Kimliği</small><strong>com.gitmapp.studio</strong></div>
+            <div class="meta-cell"><small data-i18n="lblDate">Yayın Tarihi</small><strong id="metaDate">2026-12-18</strong></div>
+            <div class="meta-cell"><small data-i18n="lblReq">Gereksinim</small><strong>Android 7+ · iOS 16+</strong></div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="kanallar">
+    <div class="wrap">
+      <h2 data-i18n="secTitle">Kurulum ve Dağıtım Seçenekleri</h2>
+      <p class="sub" data-i18n="secSub">Tüm paketler sunucudan doğrudan üretilir, HTTPS üzerinden sunulur ve SHA-256 doğrulama özetiyle yayınlanır.</p>
+
+      <div class="grid">
+        <article class="card" id="card-android">
+          <div class="card-h">
+            <h3 data-i18n="andTitle">Android Uygulaması (APK)</h3>
+            <span class="badge ok" data-i18n="andBadge">APK v2 İmzalı</span>
+          </div>
+          <p data-i18n="andDesc">Android telefon ve tabletler için yerel WebView kabuğu, mikrofon/ses desteği ve dosya yükleme destekli kurulum paketi.</p>
+          <ol class="steps" data-i18n-list="andSteps">
+            <li>Aşağıdaki düğmeden imzalı <code>.apk</code> dosyasını indir.</li>
+            <li>Tarayıcı veya Dosyalar’dan paketi aç ve gerekirse “Bu kaynaktan uygulamalara izin ver” seçeneğini onayla.</li>
+            <li>Gitmapp ana ekranından tam ekran başlat; güncellemeler aynı imzayla üstüne kurulur.</li>
+          </ol>
+          <div class="hash-row">
+            <span>SHA-256:</span>
+            <code id="apkHash">Sunucudan yükleniyor…</code>
+            <button type="button" class="btn" style="min-height:36px;padding:0 10px;font-size:12px" data-copy="apkHash" aria-label="Android SHA-256 özetini kopyala" data-i18n="copy">Kopyala</button>
+          </div>
+          <div class="card-acts">
+            <a class="btn pri" id="apkDlBtn" href="https://api.gitmapp.com/api/app/download/gitmapp-android.apk" download data-i18n="andBtn">Android APK İndir</a>
+            <span class="badge" id="apkSize">—</span>
+          </div>
+        </article>
+
+        <article class="card" id="card-ios">
+          <div class="card-h">
+            <h3 data-i18n="iosTitle">iPhone &amp; iPad Uygulaması</h3>
+            <span class="badge ok" data-i18n="iosBadge">iOS 16+ · Tam Ekran</span>
+          </div>
+          <p data-i18n="iosDesc">Apple WebClip profili veya Safari Ana Ekrana Ekle ile Safari çubukları olmadan, iOS push bildirimleri destekli kurulum.</p>
+          <ol class="steps" data-i18n-list="iosSteps">
+            <li><b>Yol 1 (WebClip Profili):</b> Profili indir → iPhone <i>Ayarlar › Profil İndirildi › Yükle</i> adımlarını tamamla.</li>
+            <li><b>Yol 2 (Safari Anında):</b> <code>gitmapp.com</code> adresinde Paylaş (⬆) → <i>Ana Ekrana Ekle</i> dokun.</li>
+            <li>iOS 16.4 ve üzerinde ana ekran uygulamasından anlık görev bildirimlerini açabilirsin.</li>
+          </ol>
+          <div class="hash-row">
+            <span>SHA-256:</span>
+            <code id="iosHash">Sunucudan yükleniyor…</code>
+            <button type="button" class="btn" style="min-height:36px;padding:0 10px;font-size:12px" data-copy="iosHash" aria-label="iOS SHA-256 özetini kopyala" data-i18n="copy">Kopyala</button>
+          </div>
+          <div class="card-acts">
+            <a class="btn pri" id="iosDlBtn" href="https://api.gitmapp.com/api/app/download/gitmapp-ios.mobileconfig" download data-i18n="iosBtn">iOS Profili İndir (.mobileconfig)</a>
+            <a class="btn" href="../?kaynak=ios-app" data-i18n="openSafari">Safari’de Aç</a>
+          </div>
+        </article>
+
+        <article class="card" id="card-desktop">
+          <div class="card-h">
+            <h3 data-i18n="deskTitle">Masaüstü Uygulaması (macOS / Windows / Linux)</h3>
+            <span class="badge" data-i18n="deskBadge">PWA · Sıfır Depolama Yükü</span>
+          </div>
+          <p data-i18n="deskDesc">Kendi penceresinde, Dock/Görev Çubuğu simgesi ve klavye kısayollarıyla çalışan masaüstü kurulumu.</p>
+          <ol class="steps" data-i18n-list="deskSteps">
+            <li>Chrome, Edge veya Brave’de adres çubuğundaki <b>Yükle</b> simgesine (⊕) ya da aşağıdaki düğmeye tıkla.</li>
+            <li>macOS Safari 17+ kullanıcıları menüden <i>Dosya › Dock’a Ekle</i> yolunu kullanabilir.</li>
+            <li>Her açılışta çevrimdışı koruma ve otomatik güvenlik güncellemeleriyle başlar.</li>
+          </ol>
+          <div class="card-acts">
+            <button type="button" class="btn pri" id="pwaInstallBtn" data-i18n="deskBtn">Tarayıcıdan Kur (PWA)</button>
+            <a class="btn" href="../?kaynak=pwa" data-i18n="openWeb">Web Stüdyosu</a>
+          </div>
+        </article>
+
+        <article class="card" id="card-store">
+          <div class="card-h">
+            <h3 data-i18n="storeTitle">Mağaza Yayın Paketi (Google Play &amp; App Store)</h3>
+            <span class="badge" data-i18n="storeBadge">Capacitor 6 · AAB / IPA</span>
+          </div>
+          <p data-i18n="storeDesc">Android Studio (Play Console AAB) ve Xcode (App Store Connect IPA) ile imzalı mağaza derlemesi almak isteyen geliştirici ve ekipler için hazır proje ZIP’i.</p>
+          <ol class="steps" data-i18n-list="storeSteps">
+            <li>Paketi açıp <code>npm install &amp;&amp; npx cap add android ios</code> komutlarını çalıştır.</li>
+            <li>Hazır mikrofon izinleri, uygulama simgeleri (192/512/1024 px) ve <code>com.gitmapp.studio</code> yapılandırması pakete dahildir.</li>
+            <li>Mağaza uyumluluğu: Yasal URL’ler (<code>/yasal/</code>), <code>assetlinks.json</code> ve uygulama içi hesap silme uçları hazır gelir.</li>
+          </ol>
+          <div class="hash-row">
+            <span>SHA-256:</span>
+            <code id="zipHash">Sunucudan yükleniyor…</code>
+            <button type="button" class="btn" style="min-height:36px;padding:0 10px;font-size:12px" data-copy="zipHash" aria-label="Mağaza paketi SHA-256 özetini kopyala" data-i18n="copy">Kopyala</button>
+          </div>
+          <div class="card-acts">
+            <a class="btn pri" id="zipDlBtn" href="https://api.gitmapp.com/api/app/download/gitmapp-store-bundle.zip" download data-i18n="storeBtn">Mağaza Paketi İndir (.zip)</a>
+            <span class="badge" id="zipSize">—</span>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="wrap">
+      <h2 data-i18n="trustTitle">Güvenlik, Gizlilik ve Uluslararası Standartlar</h2>
+      <p class="sub" data-i18n="trustSub">Gitmapp; Apple App Store, Google Play, GDPR, 6698 sayılı KVKK ve AB Yapay Zekâ Yasası (EU AI Act) şeffaflık ilkelerine göre yapılandırılmıştır.</p>
+      <div class="info-grid">
+        <div class="info-box">
+          <h3 data-i18n="t1h">Doğrulanabilir İmzalı Dağıtım</h3>
+          <p data-i18n="t1p">Android paketleri APK Signature Scheme v2 ile imzalanır ve her sürüm SHA-256 bütünlük özetiyle sunulur.</p>
+        </div>
+        <div class="info-box">
+          <h3 data-i18n="t2h">Uygulama İçi Veri &amp; Hesap Kontrolü</h3>
+          <p data-i18n="t2p">Kullanıcılar diledikleri an Ayarlar › Gizlilik üzerinden tüm verilerini JSON olarak indirebilir ve hesaplarını tek adımda kalıcı silebilir.</p>
+        </div>
+        <div class="info-box">
+          <h3 data-i18n="t3h">İnsan Onayı Kalkanı</h3>
+          <p data-i18n="t3p">Ödeme, dış e-posta gönderimi, canlı yayın ve silme işlemleri hiçbir zaman otonom çalışmaz; açık onay ister.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap foot-in">
+    <div><strong>Gitmapp</strong> · <span data-i18n="footCopy">Uluslararası Yapay Zekâ Uygulama ve Ajan Stüdyosu</span></div>
+    <nav class="foot-links" aria-label="Alt bağlantılar">
+      <a href="../kurumsal/" data-i18n="navCorp">Kurumsal</a>
+      <a href="../yasal/#gizlilik" data-i18n="fPrivacy">Gizlilik Politikası</a>
+      <a href="../yasal/#kvkk" data-i18n="fKvkk">KVKK</a>
+      <a href="../yasal/#kullanim-kosullari" data-i18n="fTerms">Kullanım Koşulları</a>
+      <a href="../yasal/#hesap-silme" data-i18n="fDelete">Hesap Silme</a>
+      <a href="../yasal/#guvenlik" data-i18n="fSec">Güvenlik</a>
+    </nav>
+  </div>
+</footer>
+
+<script>
+const API_BASE = (new URLSearchParams(location.search).get("api") || window.GMS_CONFIG?.api || "https://api.gitmapp.com").replace(/\/+$/, "");
+let lang = "tr";
+let deferredPrompt = null;
+
+const DICT = {
+  tr: {
+    title: "Gitmapp İndir · Android, iPhone/iPad, Masaüstü & Mağaza Paketi",
+    navStudio: "Stüdyo", navDownload: "İndir", navCorp: "Kurumsal", navGuide: "Kılavuz", navLegal: "Yasal",
+    themeBtn: "Açık tema", themeDark: "Koyu tema", openApp: "Uygulamayı Aç",
+    heroPill: "RESMÎ DAĞITIM MERKEZİ · v9.21.0",
+    heroTitle: "Gitmapp’i Tüm Cihazlarına İndir.",
+    heroLead: "İster Android için doğrudan imzalı APK indir, ister iPhone/iPad veya masaüstünde tam ekran uygulama olarak kur, ister kendi Google Play / App Store paketini derle.",
+    seeAll: "Tüm platformları gör",
+    lblVersion: "Sürüm", lblPkg: "Paket Kimliği", lblDate: "Yayın Tarihi", lblReq: "Gereksinim",
+    secTitle: "Kurulum ve Dağıtım Seçenekleri",
+    secSub: "Tüm paketler sunucudan doğrudan üretilir, HTTPS üzerinden sunulur ve SHA-256 doğrulama özetiyle yayınlanır.",
+    andTitle: "Android Uygulaması (APK)", andBadge: "APK v2 İmzalı",
+    andDesc: "Android telefon ve tabletler için yerel WebView kabuğu, mikrofon/ses desteği ve dosya yükleme destekli kurulum paketi.",
+    andSteps: [
+      "Aşağıdaki düğmeden imzalı <code>.apk</code> dosyasını indir.",
+      "Tarayıcı veya Dosyalar’dan paketi aç ve gerekirse “Bu kaynaktan uygulamalara izin ver” seçeneğini onayla.",
+      "Gitmapp ana ekranından tam ekran başlat; güncellemeler aynı imzayla üstüne kurulur."
+    ],
+    andBtn: "Android APK İndir",
+    iosTitle: "iPhone & iPad Uygulaması", iosBadge: "iOS 16+ · Tam Ekran",
+    iosDesc: "Apple WebClip profili veya Safari Ana Ekrana Ekle ile Safari çubukları olmadan, iOS push bildirimleri destekli kurulum.",
+    iosSteps: [
+      "<b>Yol 1 (WebClip Profili):</b> Profili indir → iPhone <i>Ayarlar › Profil İndirildi › Yükle</i> adımlarını tamamla.",
+      "<b>Yol 2 (Safari Anında):</b> <code>gitmapp.com</code> adresinde Paylaş (⬆) → <i>Ana Ekrana Ekle</i> dokun.",
+      "iOS 16.4 ve üzerinde ana ekran uygulamasından anlık görev bildirimlerini açabilirsin."
+    ],
+    iosBtn: "iOS Profili İndir (.mobileconfig)", openSafari: "Safari’de Aç",
+    deskTitle: "Masaüstü Uygulaması (macOS / Windows / Linux)", deskBadge: "PWA · Sıfır Depolama Yükü",
+    deskDesc: "Kendi penceresinde, Dock/Görev Çubuğu simgesi ve klavye kısayollarıyla çalışan masaüstü kurulumu.",
+    deskSteps: [
+      "Chrome, Edge veya Brave’de adres çubuğundaki <b>Yükle</b> simgesine (⊕) ya da aşağıdaki düğmeye tıkla.",
+      "macOS Safari 17+ kullanıcıları menüden <i>Dosya › Dock’a Ekle</i> yolunu kullanabilir.",
+      "Her açılışta çevrimdışı koruma ve otomatik güvenlik güncellemeleriyle başlar."
+    ],
+    deskBtn: "Tarayıcıdan Kur (PWA)", openWeb: "Web Stüdyosu",
+    storeTitle: "Mağaza Yayın Paketi (Google Play & App Store)", storeBadge: "Capacitor 6 · AAB / IPA",
+    storeDesc: "Android Studio (Play Console AAB) ve Xcode (App Store Connect IPA) ile imzalı mağaza derlemesi almak isteyen geliştirici ve ekipler için hazır proje ZIP’i.",
+    storeSteps: [
+      "Paketi açıp <code>npm install &amp;&amp; npx cap add android ios</code> komutlarını çalıştır.",
+      "Hazır mikrofon izinleri, uygulama simgeleri (192/512/1024 px) ve <code>com.gitmapp.studio</code> yapılandırması pakete dahildir.",
+      "Mağaza uyumluluğu: Yasal URL’ler (<code>/yasal/</code>), <code>assetlinks.json</code> ve uygulama içi hesap silme uçları hazır gelir."
+    ],
+    storeBtn: "Mağaza Paketi İndir (.zip)",
+    copy: "Kopyala", copied: "Kopyalandı",
+    trustTitle: "Güvenlik, Gizlilik ve Uluslararası Standartlar",
+    trustSub: "Gitmapp; Apple App Store, Google Play, GDPR, 6698 sayılı KVKK ve AB Yapay Zekâ Yasası (EU AI Act) şeffaflık ilkelerine göre yapılandırılmıştır.",
+    t1h: "Doğrulanabilir İmzalı Dağıtım", t1p: "Android paketleri APK Signature Scheme v2 ile imzalanır ve her sürüm SHA-256 bütünlük özetiyle sunulur.",
+    t2h: "Uygulama İçi Veri & Hesap Kontrolü", t2p: "Kullanıcılar diledikleri an Ayarlar › Gizlilik üzerinden tüm verilerini JSON olarak indirebilir ve hesaplarını tek adımda kalıcı silebilir.",
+    t3h: "İnsan Onayı Kalkanı", t3p: "Ödeme, dış e-posta gönderimi, canlı yayın ve silme işlemleri hiçbir zaman otonom çalışmaz; açık onay ister.",
+    footCopy: "Uluslararası Yapay Zekâ Uygulama ve Ajan Stüdyosu",
+    fPrivacy: "Gizlilik Politikası", fKvkk: "KVKK", fTerms: "Kullanım Koşulları", fDelete: "Hesap Silme", fSec: "Güvenlik",
+    pwaManual: "Tarayıcı menüsünden “Uygulamayı yükle” / “Ana ekrana ekle” veya Dock’a ekle seçeneğini kullanabilirsin."
+  },
+  en: {
+    title: "Download Gitmapp · Android, iOS/iPadOS, Desktop & Store Bundle",
+    navStudio: "Studio", navDownload: "Download", navCorp: "Enterprise", navGuide: "Docs", navLegal: "Legal",
+    themeBtn: "Light mode", themeDark: "Dark mode", openApp: "Open Studio",
+    heroPill: "OFFICIAL DISTRIBUTION CENTER · v9.21.0",
+    heroTitle: "Download Gitmapp on Every Device.",
+    heroLead: "Install the signed Android APK directly, add Gitmapp as a full-screen iPhone/iPad or Desktop app, or download the Capacitor bundle for Google Play & App Store publishing.",
+    seeAll: "View all platforms",
+    lblVersion: "Version", lblPkg: "Bundle ID", lblDate: "Release Date", lblReq: "Requirements",
+    secTitle: "Installation & Distribution Channels",
+    secSub: "Every installer is built deterministically on our server, served over HTTPS, and verifiable via SHA-256 checksums.",
+    andTitle: "Android App (Signed APK)", andBadge: "APK v2 Signed",
+    andDesc: "Native Android WebView shell with microphone/voice support, file upload support, and seamless in-place updates.",
+    andSteps: [
+      "Download the signed <code>.apk</code> package using the button below.",
+      "Open the file on Android and allow installs from this source when prompted.",
+      "Launch Gitmapp full-screen from your launcher; future releases install directly over updates."
+    ],
+    andBtn: "Download Android APK",
+    iosTitle: "iPhone & iPad App", iosBadge: "iOS 16+ · Full-Screen",
+    iosDesc: "Install via signed-ready Apple WebClip profile or Safari Home Screen for distraction-free full screen and iOS push notifications.",
+    iosSteps: [
+      "<b>Option 1 (WebClip Profile):</b> Download profile → open iPhone <i>Settings › Profile Downloaded › Install</i>.",
+      "<b>Option 2 (Instant Safari):</b> Open <code>gitmapp.com</code> in Safari → Share (⬆) → <i>Add to Home Screen</i>.",
+      "On iOS 16.4+, enable background notifications directly from Settings › Phone."
+    ],
+    iosBtn: "Download iOS Profile (.mobileconfig)", openSafari: "Open in Safari",
+    deskTitle: "Desktop App (macOS / Windows / Linux)", deskBadge: "PWA · Native Window",
+    deskDesc: "Standalone desktop window with Dock/Taskbar icon, offline safeguard, and keyboard shortcuts.",
+    deskSteps: [
+      "Click the Install (⊕) icon in Chrome, Edge, or Brave address bar, or use the button below.",
+      "On macOS Safari 17+, choose <i>File › Add to Dock</i> from the menu bar.",
+      "Always launches with automatic security and version updates."
+    ],
+    deskBtn: "Install from Browser (PWA)", openWeb: "Web Studio",
+    storeTitle: "App Store & Play Store Developer Bundle", storeBadge: "Capacitor 6 · AAB / IPA",
+    storeDesc: "Ready-to-compile Capacitor 6 workspace with Gitmapp icons, privacy permission manifests, and store review compliance checklists.",
+    storeSteps: [
+      "Unzip and run <code>npm install &amp;&amp; npx cap add android ios</code>.",
+      "Includes pre-configured microphone permissions, icons (192/512/1024 px), and <code>com.gitmapp.studio</code> ID.",
+      "Store ready: ships alongside <code>/yasal/</code> legal pages, <code>assetlinks.json</code>, and in-app account deletion endpoints."
+    ],
+    storeBtn: "Download Store Bundle (.zip)",
+    copy: "Copy", copied: "Copied",
+    trustTitle: "Security, Privacy & International Standards",
+    trustSub: "Built for global store compliance: Apple App Store, Google Play User Data Policy, GDPR, KVKK (Law No. 6698), and EU AI Act Article 50 transparency.",
+    t1h: "Cryptographically Verifiable Builds", t1p: "Android builds use APK Signature Scheme v2 with published SHA-256 digests for tamper detection.",
+    t2h: "Full User Data & Account Control", t2p: "Export all personal records as JSON or permanently delete your account inside Settings › Privacy anytime.",
+    t3h: "Human Approval Guardrails", t3p: "Payments, outgoing emails, production publishing, and deletions always require explicit user confirmation.",
+    footCopy: "Global AI Application & Agent Operating Studio",
+    fPrivacy: "Privacy Policy", fKvkk: "KVKK Notice", fTerms: "Terms of Service", fDelete: "Account Deletion", fSec: "Security",
+    pwaManual: "Open your browser menu and select “Install app” / “Add to Dock” or “Add to Home Screen”."
+  }
+};
+
+function detectOs() {
+  const ua = navigator.userAgent || "";
+  if (/android/i.test(ua)) return "android";
+  if (/iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) return "ios";
+  return "desktop";
+}
+
+function updateOsBanner() {
+  const os = detectOs();
+  const labels = {
+    tr: { android: ["Android Cihaz Algılandı", "Önerilen: İmzalı APK veya Chrome Yükle", "Android APK İndir"], ios: ["iPhone / iPad Algılandı", "Önerilen: iOS WebClip Profili veya Safari", "iOS Profili İndir"], desktop: ["Masaüstü Tarayıcı Algılandı", "Önerilen: Tek Tık Masaüstü PWA Kurulumu", "Masaüstü Uygulamasını Kur"] },
+    en: { android: ["Android Device Detected", "Recommended: Signed APK or Chrome Install", "Download Android APK"], ios: ["iPhone / iPad Detected", "Recommended: iOS WebClip Profile or Safari", "Download iOS Profile"], desktop: ["Desktop Browser Detected", "Recommended: One-Click Desktop PWA", "Install Desktop App"] }
+  }[lang][os];
+  document.getElementById("detectedOsLabel").textContent = labels[0];
+  document.getElementById("detectedHint").textContent = labels[1];
+  const priBtn = document.getElementById("primaryActionBtn");
+  priBtn.textContent = labels[2];
+  document.getElementById("card-android").classList.toggle("rec", os === "android");
+  document.getElementById("card-ios").classList.toggle("rec", os === "ios");
+  document.getElementById("card-desktop").classList.toggle("rec", os === "desktop");
+}
+
+function applyLang() {
+  document.documentElement.lang = lang;
+  const d = DICT[lang];
+  document.title = d.title;
+  document.getElementById("langBtn").textContent = lang === "tr" ? "EN" : "TR";
+  document.querySelectorAll("[data-i18n]").forEach((el) => {
+    const k = el.getAttribute("data-i18n");
+    if (d[k]) el.textContent = d[k];
+  });
+  document.querySelectorAll("[data-i18n-list]").forEach((el) => {
+    const k = el.getAttribute("data-i18n-list");
+    if (Array.isArray(d[k])) el.innerHTML = d[k].map((li) => `<li>${li}</li>`).join("");
+  });
+  const isLight = document.documentElement.getAttribute("data-theme") === "light";
+  document.getElementById("themeBtn").innerHTML = (isLight ? "🌙 " : "☀️ ") + (isLight ? d.themeDark : d.themeBtn);
+  updateOsBanner();
+}
+
+window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); deferredPrompt = e; });
+
+async function triggerPwaInstall() {
+  if (deferredPrompt) {
+    const evt = deferredPrompt;
+    deferredPrompt = null;
+    try { await evt.prompt(); await evt.userChoice; return; } catch {}
+  }
+  alert(DICT[lang].pwaManual);
+}
+
+document.getElementById("pwaInstallBtn").addEventListener("click", triggerPwaInstall);
+document.getElementById("primaryActionBtn").addEventListener("click", () => {
+  const os = detectOs();
+  if (os === "android") document.getElementById("apkDlBtn").click();
+  else if (os === "ios") document.getElementById("iosDlBtn").click();
+  else triggerPwaInstall();
+});
+
+document.getElementById("langBtn").addEventListener("click", () => {
+  lang = lang === "tr" ? "en" : "tr";
+  applyLang();
+});
+
+document.getElementById("themeBtn").addEventListener("click", () => {
+  const next = document.documentElement.getAttribute("data-theme") === "light" ? "dark" : "light";
+  document.documentElement.setAttribute("data-theme", next);
+  document.getElementById("themeBtn").setAttribute("aria-pressed", String(next === "light"));
+  applyLang();
+});
+
+document.querySelectorAll("[data-copy]").forEach((btn) => {
+  btn.addEventListener("click", async () => {
+    const target = document.getElementById(btn.getAttribute("data-copy"));
+    const val = target?.textContent?.trim() || "";
+    if (!val || /Sunucudan|Loading/i.test(val)) return;
+    try { await navigator.clipboard.writeText(val); btn.textContent = DICT[lang].copied; setTimeout(() => { btn.textContent = DICT[lang].copy; }, 1600); } catch {}
+  });
+});
+
+function fmtBytes(b) {
+  if (!Number.isFinite(b) || b <= 0) return "—";
+  return b >= 1048576 ? (b / 1048576).toFixed(2) + " MB" : Math.max(1, Math.round(b / 1024)) + " KB";
+}
+
+async function loadMeta() {
+  try {
+    const res = await fetch(API_BASE + "/api/app/download/meta");
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const m = await res.json();
+    if (m.version) document.getElementById("metaVersion").textContent = "v" + m.version;
+    if (m.releaseDate) document.getElementById("metaDate").textContent = m.releaseDate;
+    const apk = m.platforms?.androidApk;
+    const ios = m.platforms?.iosProfile;
+    const zip = m.platforms?.storeBundle;
+    if (apk) {
+      document.getElementById("apkDlBtn").href = apk.url;
+      document.getElementById("apkHash").textContent = apk.sha256;
+      document.getElementById("apkSize").textContent = fmtBytes(apk.bytes);
+    }
+    if (ios) {
+      document.getElementById("iosDlBtn").href = ios.url;
+      document.getElementById("iosHash").textContent = ios.sha256;
+    }
+    if (zip) {
+      document.getElementById("zipDlBtn").href = zip.url;
+      document.getElementById("zipHash").textContent = zip.sha256;
+      document.getElementById("zipSize").textContent = fmtBytes(zip.bytes);
+    }
+  } catch {
+    const fallback = lang === "tr" ? "Doğrudan API indirme hazır" : "Direct API download ready";
+    ["apkHash", "iosHash", "zipHash"].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el && /Sunucudan/.test(el.textContent)) el.textContent = fallback;
+    });
+  }
+}
+
+applyLang();
+loadMeta();
+</script>
+</body>
+</html>

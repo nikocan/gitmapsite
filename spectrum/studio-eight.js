@@ -216,12 +216,12 @@ function Landing({enter,signIn,track}){
   }
   track?.("navigation_section",{query:"intro-"+i});
  }
- const brand=html`<span class="gm8-brand"><img src="brand/app-icon.svg?v=corp2" width="35" height="35" alt=""/>gitmapp</span>`;
+ const brand=html`<span class="gm8-brand"><img src="brand/app-icon.svg?v=corp3" width="35" height="35" alt=""/>gitmapp</span>`;
  const arrow=html`<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 19 19 5M5 5h14v14"/></svg>`;
  return ReactDOM.createPortal(html`<dialog class="gm8-entry" ref=${root} aria-label="Gitmapp tanıtımı" onCancel=${e=>{if(e.target===root.current){e.preventDefault();enter()}}} onKeyDown=${e=>e.stopPropagation()}>
   <div class="gm8-sky">
    <header class="gm8-wrap">${brand}
-    <nav aria-label="Tanıtım"><button type="button" onClick=${()=>jump(features)}>Özellikler</button><button type="button" onClick=${()=>jump(faq)}>Sık sorulanlar</button></nav>
+    <nav aria-label="Tanıtım"><button type="button" onClick=${()=>jump(features)}>Özellikler</button><button type="button" onClick=${()=>jump(faq)}>Sık sorulanlar</button><a href="indir/">İndir</a><a href="kurumsal/">Kurumsal</a></nav>
     <button type="button" class="gm8-login" onClick=${signIn} aria-haspopup="dialog">Giriş yap ${arrow}</button>
    </header>
    <section class="gm8-wrap gm8-hero" aria-labelledby="gm8-heading">
@@ -254,7 +254,7 @@ function Landing({enter,signIn,track}){
     <details><summary>Projem ne zaman yayına girer?</summary><p>Önizlemeyi incele, yayın hedefini seç ve işlemi onayla. Hedefe göre bir hesap, bağlantı veya ek yetki gerekebilir.</p></details>
    </div>
   </section>
-  <footer class="gm8-wrap">${brand}<button type="button" onClick=${()=>{root.current.scrollTo(0,0);root.current.focus({preventScroll:true})}}>Başa dön ↑</button></footer>
+  <footer class="gm8-wrap gm8-footer">${brand}<nav class="gm8-foot-links" aria-label="Kurumsal ve yasal bağlantılar"><a href="indir/">İndir</a><a href="kurumsal/">Kurumsal</a><a href="kilavuz/">Kılavuz</a><a href="yasal/#gizlilik">Gizlilik</a><a href="yasal/#kvkk">KVKK</a><a href="yasal/#kullanim-kosullari">Koşullar</a><a href="yasal/#mesafeli-satis">İade</a><a href="yasal/#hesap-silme">Hesap Silme</a><a href="yasal/#guvenlik">Güvenlik</a></nav><button type="button" onClick=${()=>{root.current.scrollTo(0,0);root.current.focus({preventScroll:true})}}>Başa dön ↑</button></footer>
  </dialog>`,document.body);
 }
 return {Sculpture,Tour,Features,Landing};

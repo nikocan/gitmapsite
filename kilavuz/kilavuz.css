@@ -438,7 +438,9 @@ article p a {
 }
 
 @media (max-width: 600px) {
-  .kv-topbar { padding: 10px 14px; }
+  .kv-topbar { padding: 10px 14px; flex-wrap: wrap; }
+  .kv-top-right { flex-wrap: wrap; }
+  .kv-btn, .kv-back { min-height: 44px; }
   .kv-hero { padding: 18px; }
   article { padding: 16px; }
 }

@@ -72,6 +72,8 @@ import { createOpenAIRealtimeCall, openAIRealtimeModels } from "./openai-realtim
 import { registerRepoPipeline } from "./repo-pipeline.mjs";
 import { registerPublishHosting } from "./publish-hosting.mjs";
 import { registerMagicCut } from "./magic-cut.mjs";
+import { registerAppDistribution } from "./app-distribution.mjs";
+import { registerCompliance, LEGAL_VERSION } from "./compliance.mjs";
 import crypto from "node:crypto";
 import dns from "node:dns/promises";
 import fs from "node:fs";
@@ -139,7 +141,7 @@ try { db.exec("ALTER TABLE usage ADD COLUMN requested TEXT"); } catch { }
 try { db.exec("ALTER TABLE usage ADD COLUMN served TEXT"); } catch { }
 try { db.exec("ALTER TABLE users ADD COLUMN ref_by TEXT"); } catch { }
 // v5.11 — Ayarlar > Profil ve tercihler
-for (const c of ["nickname TEXT", "role TEXT", "instructions TEXT", "avatar TEXT", "prefs TEXT"]) { try { db.exec("ALTER TABLE users ADD COLUMN " + c); } catch { } }
+for (const c of ["nickname TEXT", "role TEXT", "instructions TEXT", "avatar TEXT", "prefs TEXT", "terms_accepted_at TEXT", "terms_version TEXT", "privacy_version TEXT"]) { try { db.exec("ALTER TABLE users ADD COLUMN " + c); } catch { } }
 try { db.exec("ALTER TABLE users ADD COLUMN ref_paid INTEGER DEFAULT 0"); } catch { }
 db.exec("CREATE TABLE IF NOT EXISTS app_data(slug TEXT NOT NULL, k TEXT NOT NULL, v TEXT, updated TEXT DEFAULT (datetime('now')), PRIMARY KEY(slug,k))");
 if (!db.prepare("PRAGMA table_info(users)").all().some(c => c.name === "session_version")) {
@@ -1762,6 +1764,11 @@ route("POST", "/api/auth/register", ({ body }) => {
   need(email !== CFG.admin, 409, "Bu adres için giriş yapın.");
   need(!q("SELECT 1 FROM users WHERE email=?").get(email), 409, "Bu e-posta ile zaten hesap var, giriş yapın");
   const id = rid(); const ref = /^[A-Za-z0-9]{12}$/.test(body.ref || "") && q("SELECT 1 FROM users WHERE id=?").get(body.ref) ? body.ref : null; const welcome = billing.signupCredits(); q("INSERT INTO users(id,email,name,pass,ref_by,credits) VALUES(?,?,?,?,?,?)").run(id, email, str(body.name, 120, "Ad") || "", hashPw(pw), ref, welcome); if (welcome) q("INSERT INTO credit_log(user_id,amount,reason) VALUES(?,?,?)").run(id, welcome, "Hoş geldin kredisi");
+  if (body.termsAccepted || body.termsVersion) {
+    const tv = String(body.termsVersion || LEGAL_VERSION).trim().slice(0, 32) || LEGAL_VERSION;
+    const pv = String(body.privacyVersion || tv).trim().slice(0, 32) || LEGAL_VERSION;
+    q("UPDATE users SET terms_accepted_at=datetime('now'), terms_version=?, privacy_version=? WHERE id=?").run(tv, pv, id);
+  }
   const u = q("SELECT * FROM users WHERE id=?").get(id); sendVerify(u); return { token: sign({ uid: id, version:u.session_version }), user: pubUser(u) };
 });
 route("POST", "/api/auth/login", ({ body }) => {
@@ -3713,6 +3720,8 @@ personalAgentCloud = registerPersonalAgentCloud({
 // Beceri motoru: sektör yazılımı planları, tasarım ve kalite becerileri; beceri avcısı, test ve kendi kendini iyileştirme
 const EXPERTISE = registerExpertise({ db, route, need });
 registerAntigravityAgent({ route, need });
+registerAppDistribution({ db, route, siteUrl: CFG.site, apiBase: CFG.api, buildVersion, encKey, decKey });
+registerCompliance({ db, route, need, rid, isAdmin, checkPw, adminEmail: CFG.admin, siteUrl: CFG.site });
 const SKILL_ENGINE = registerSkills({ db, route, need, HttpErr, chat, scriptErrors, aiReady: hasPlatformAi,
   generate: async (prompt, rule) => { const entries = await listPlatformCatalog(); const chosen = choosePlatformEntry(entries, "build", "app", CFG.aiModel || null) || choosePlatformEntry(entries, "build", "app"); need(chosen, 503, "Platform modeli bulunamadı.");
     const rt = { provider: "gitmapp", upstream: chosen.upstream, servedBy: chosen.upstream, base: chosen.base, key: chosen.key, model: chosen.id, maxTokens: 12000 };
@@ -4071,12 +4080,20 @@ const server = http.createServer(async (req, res) => {
   const origin = req.headers.origin;
   const cors = origin && CFG.cors.includes(origin) ? { "Access-Control-Allow-Origin": origin, "Access-Control-Allow-Credentials": "true", Vary: "Origin", "Access-Control-Allow-Headers": "Authorization, Content-Type, X-Agent-Device-Token", "Access-Control-Allow-Methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS", "Access-Control-Max-Age": "600" } : {};
   if (req.method === "OPTIONS") { res.writeHead(204, cors); return res.end(); }
-  const send = (code, obj) => { if (res.headersSent) return; res.writeHead(code, { "Content-Type": "application/json; charset=utf-8", "X-Content-Type-Options": "nosniff", ...cors }); res.end(JSON.stringify(obj)); };
+  const sensitive = /^\/api\/(?:auth|me|billing|admin)(?:\/|$)/.test(url.pathname);
+  const secHeaders = {
+    "Content-Type": "application/json; charset=utf-8",
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+    "X-Frame-Options": "DENY",
+    ...(sensitive ? { "Cache-Control": "no-store" } : {}),
+  };
+  const send = (code, obj) => { if (res.headersSent) return; res.writeHead(code, { ...secHeaders, ...cors }); res.end(JSON.stringify(obj)); };
   try {
     const r = routes.find((r) => r.m === req.method && r.re.test(url.pathname));
     if (!r) return send(404, { error: "Bulunamadı" });
     const params = url.pathname.match(r.re).groups || {};
-    const body = ["POST", "PUT", "PATCH"].includes(req.method) ? await readBody(req) : {};
+    const body = ["POST", "PUT", "PATCH", "DELETE"].includes(req.method) ? await readBody(req) : {};
     const user = authUser(req);
     if (url.pathname.startsWith("/api/admin/")) {
       need(user, 401, "Yönetici hesabınızla giriş yapın.");

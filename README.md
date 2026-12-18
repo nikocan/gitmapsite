@@ -14,6 +14,23 @@ Bu bölüm ve [OpenAI geçiş sözleşmesi](docs/OPENAI-GECISI.md) güncel 9.0 d
 
 # Gitmapsite — Uygulama Dünyası
 
+## İndirilebilir Platform Dağıtımı, Kurumsal Kimlik ve Uluslararası Yasal Uyum (v9.21.0)
+
+### Nerede
+
+`server/app-distribution.mjs`, `server/compliance.mjs`, `server/mobile-packager.mjs`, `server/server.mjs`, `tools/build_brand.py`, `brand/*`, `pwa/*`, `manifest.webmanifest`, `sw.js`, `indir/index.html`, `yasal/index.html`, `kurumsal/index.html`, `kilavuz/index.html`, `kilavuz/kilavuz.css`, `robots.txt`, `sitemap.xml`, `.well-known/*`, `deploy/setup-vps.sh`, `netlify.toml`, `spectrum/download-legal.css`, `spectrum/download-legal.js`, `spectrum/seven-catalog.js`, `spectrum/seven-pages.js`, `spectrum/seven-workspace.js`, `spectrum/studio-seven.js`, `spectrum/studio-eight.*`, `spectrum/welcome-auth.js`, `spectrum/antigravity-craft.css`, `index.html`, `docs/AUDIT-INTERNATIONAL-DOWNLOAD-v921.md`, `server/app-distribution.test.mjs`, `server/compliance.test.mjs` ve `server/mobile-packager.test.mjs`.
+
+### Ne yapar
+
+- **Gerçek İndirilebilir Dağıtım Merkezi (`/indir/` & `#indir`):** `server/app-distribution.mjs`, platforma özel `com.gitmapp.studio` / `Gitmapp` paketleri üreterek Android APK v2 (`GET /api/app/download/gitmapp-android.apk`, kalıcı `platform_apk_signing_v1` anahtarıyla imzalı), iOS tam ekran WebClip `.mobileconfig` (`GET /api/app/download/gitmapp-ios.mobileconfig`), Masaüstü/Mobil PWA kurulumu, Google Play ve App Store Capacitor 6 proje paketi (`GET /api/app/download/gitmapp-store-bundle.zip`) ve SHA-256 doğrulamalı üst veri (`GET /api/app/download/meta`) sunar.
+- **Kurumsal Marka Kimliği ve Görsel Paket:** `tools/build_brand.py` standart SVG `<clipPath>` ile yüksek kontrastlı optik boşluklu yeni Gitmapp monogramını (`brand/app-icon.svg`, `brand/mark.svg`, `brand/lockup-*.svg`), tüm PWA boyutlarını (`144x144`–`1024x1024`), `brand/og-image.png` (1200×630) ve mağaza ekran görüntülerini üretir.
+- **Uluslararası Yasal Uyum ve Veri Taşınabilirliği (`/yasal/` & `server/compliance.mjs`):** İki dilli (TR/EN) Gizlilik Politikası (GDPR/CCPA), 6698 sayılı KVKK Aydınlatma Metni, Kullanım Koşulları, Mesafeli Satış ve Dijital Teslimat Ön Bilgilendirmesi, EU AI Act Madde 50 şeffaflık/alt işleyiciler tablosu ile uygulama içi rıza kaydı (`POST /api/me/consent`), tek tıkla tam JSON veri dışa aktarma (`GET /api/me/export`), kademeli kalıcı hesap silme (`DELETE /api/me` + `POST /api/me/delete`) ve mağaza/yapay zekâ ihlal bildirimi (`POST /api/legal/report` + yönetici yönetimi `/api/admin/compliance/reports*`) sağlar.
+- **Ödeme, Kurumsal Tanıtım ve Güvenlik Sertleştirmesi:** `BuyCredits` penceresine mesafeli satış ve KDV/uluslararası kart bilgilendirme onayı, `BillingHistory` içine yazdırılabilir makbuz, kayıt formlarına (`WelcomeGate`, `AuthBox`) rıza onayı, `/kurumsal/` sayfasına %100 İngilizce çeviri + 44px dokunma hedefi, `deploy/setup-vps.sh` ve `netlify.toml` dosyalarına `.well-known/*` açılışı ile `/server`, `/tools`, `/deploy`, `/docs` dizin engellemeleri eklendi.
+
+### Testler
+
+`node --no-warnings --test server/app-distribution.test.mjs server/compliance.test.mjs server/mobile-packager.test.mjs server/antigravity-mobile-ux-v920.test.mjs` ve `node --no-warnings --test server/*.test.mjs`.
+
 ## Fikir Fabrikası, Bekleme Koçu, Öğrenen Asistan ve Parıldayan Final Kutlaması (v9.19.0)
 
 ### Nerede
