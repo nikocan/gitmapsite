@@ -206,3 +206,8 @@
 #root .app.work-shell .pr-nav .ag-sq-btn[aria-current=page]{background:linear-gradient(110deg,#205ce6,#3543ce)!important;box-shadow:0 5px 16px #082da440}
 #root .app.work-shell .pr-nav .ag-sq-btn :is(svg,span){color:inherit!important}
 @media(pointer:coarse){#root .app.work-shell .pr-nav .ag-sq-btn{min-height:44px}}
+/* A narrow editor may also be mounted without the desktop workspace container. */
+@media(max-width:760px){
+ #root .app.work-shell .git8-map button:not(:last-child):after{left:calc(50% - 7px);top:100%;content:"↓"}
+ #root .app.work-shell .git8-map button{width:100%;grid-template-columns:minmax(0,1fr)}
+}

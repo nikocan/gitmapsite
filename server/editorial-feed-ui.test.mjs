@@ -257,7 +257,7 @@ test("editorial feed and chat preserve responsive source cards, calm themes and 
       document.querySelector("#root").appendChild(host);
       const root=ReactDOM.createRoot(host), h=React.createElement;
       const q=s=>host.querySelector(s);
-      const show=(component,props)=>ReactDOM.flushSync(()=>root.render(h("div",{className:"app work-shell",style:{display:"block"}},h(component,props))));
+      const show=(component,props)=>ReactDOM.flushSync(()=>root.render(h("div",{className:"app work-shell",style:{display:"block"}},component===Git8Editor?h("div",{className:"git8-workspace editing"},h(component,props)):h(component,props))));
       const result={};
       try{
         show(Git8Editor,{editor:{draft:{...emptyGit8Rule,message:"Kontrol"}},connected:true});
