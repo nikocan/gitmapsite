@@ -401,6 +401,13 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
     const [projGoal, setProjGoal] = useState("");
     const [targetAppId, setTargetAppId] = useState("");
     const [savingStudio, setSavingStudio] = useState(false);
+    const [dnaSaving, setDnaSaving] = useState(false);
+    const [savedDnaTpl, setSavedDnaTpl] = useState(null);
+    const [shotBusy, setShotBusy] = useState(false);
+    const [capScreenshots, setCapScreenshots] = useState([]);
+    const [capImages, setCapImages] = useState([]);
+    const replaceFileRef = useRef(null);
+    const [replaceTarget, setReplaceTarget] = useState(null);
 
     const abortRef = useRef(null);
     const liveFrameRef = useRef(null);
@@ -1155,6 +1162,147 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
       setProjTitle((extra.title || cap.title || dna.host || "Web Tasarımı").slice(0, 72));
       setProjGoal("");
       setTargetAppId(myApps[0]?.id || "");
+      setSavedDnaTpl(null);
+      setCapScreenshots(Array.isArray(cap.screenshots) ? cap.screenshots : []);
+      setCapImages(Array.isArray(cap.localizedImages) ? cap.localizedImages : []);
+    }
+
+    async function createDnaSampleTemplate({ openNow = false, targetDna = null, targetTitle = "", targetUrl = "" } = {}) {
+      if (!auth?.user) {
+        openAuth?.("DNA şablonu oluşturmak için giriş yapın.");
+        return null;
+      }
+      const cap = captureModal?.capture;
+      const dna = targetDna || cap?.dna;
+      if (!dna || dnaSaving) return null;
+      setDnaSaving(true);
+      try {
+        const res = await api("POST", "/api/explorer/dna-template", {
+          dna,
+          title: targetTitle || projTitle || cap?.title || dna.host || "Web DNA Şablonu",
+          sourceUrl: targetUrl || cap?.url || activeUrl || "",
+          host: dna.host || "",
+          kind: "site",
+          colorOverrides: Object.keys(capColors || {}).length ? capColors : null,
+          screenshots: capScreenshots,
+          images: capImages,
+          saveToTemplates: true,
+        });
+        if (res?.template) setSavedDnaTpl(res.template);
+        window.dispatchEvent(new CustomEvent("gm:custom-templates-changed"));
+        track("dna_template_save", { category: "web", query: dna.host || "" });
+        toast?.("Aynı renklerle örnek HTML oluşturuldu ve Şablonlar’a eklendi.");
+        if (openNow && res?.html) {
+          await onImportToStudio?.({
+            html: res.html,
+            title: res.template?.name || targetTitle || "Web DNA Şablonu",
+            kind: "site",
+            color: res.template?.pr || "#4f8cff",
+            previewDevice: capDevice === "mobile" ? "phone" : "desktop",
+            designProfile: toDesignProfile(dna, capColors),
+            source: dna.host ? "web:" + dna.host : "web-dna",
+            saveToAccount: !!auth?.user,
+          });
+          setCaptureModal(null);
+          onAfterImport?.();
+        }
+        return res;
+      } catch (err) {
+        toast?.(err?.message || "DNA şablonu oluşturulamadı.");
+        return null;
+      } finally {
+        setDnaSaving(false);
+      }
+    }
+
+    async function captureScreenshots() {
+      if (!auth?.user) {
+        openAuth?.("Ekran görüntüsü almak için giriş yapın.");
+        return;
+      }
+      const targetUrl = captureModal?.capture?.url || activeUrl || normalizeUrl(typedUrl);
+      if (!targetUrl || shotBusy) return;
+      setShotBusy(true);
+      try {
+        const res = await api("POST", "/api/explorer/screenshots", { url: targetUrl });
+        const list = Array.isArray(res?.screenshots) ? res.screenshots : [];
+        if (list.length) {
+          setCapScreenshots(list);
+          track("screenshot_capture", { category: "web", query: res?.host || "" });
+          toast?.(list.length + " ekran görüntüsü yakalandı.");
+        } else {
+          toast?.(res?.note || "Bu sayfadan ekran görüntüsü alınamadı.");
+        }
+      } catch (err) {
+        toast?.(err?.message || "Ekran görüntüsü alınamadı.");
+      } finally {
+        setShotBusy(false);
+      }
+    }
+
+    function replaceCapturedImage(imgItem, file) {
+      if (!file) return;
+      if (file.size > 4 * 1024 * 1024) {
+        toast?.("Görsel en fazla 4 MB olabilir.");
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        const dataUrl = String(reader.result || "");
+        if (!dataUrl) return;
+        const swap = (list) => list.map((it) => (it === imgItem || (it.id && it.id === imgItem.id))
+          ? { ...it, publicUrl: dataUrl, thumb: dataUrl, file: file.name, label: file.name.replace(/\.[^.]+$/, ""), name: file.name }
+          : it);
+        setCapImages((prev) => swap(prev));
+        setCapScreenshots((prev) => swap(prev));
+        setCaptureModal((prev) => {
+          if (!prev?.capture?.html) return prev;
+          let html = prev.capture.html;
+          for (const candidate of [imgItem.publicUrl, imgItem.originalUrl].filter(Boolean)) {
+            const re = new RegExp(candidate.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "g");
+            html = html.replace(re, () => dataUrl);
+          }
+          return { ...prev, capture: { ...prev.capture, html } };
+        });
+        track("image_replace", { category: "web" });
+        toast?.("Görsel yenisiyle değiştirildi.");
+      };
+      reader.readAsDataURL(file);
+    }
+
+    async function runMediaWorkflow(item, action) {
+      const url = item?.publicUrl || item?.url || "";
+      const name = item?.label || item?.name || item?.file || "Web Görseli";
+      if (!url) return;
+      if (action === "improve") {
+        const dnaHint = captureModal?.capture?.dna ? toDesignProfile(captureModal.capture.dna, capColors) : null;
+        if (dnaHint && captureModal?.capture?.html) {
+          await onImportToStudio?.({
+            html: previewHtml || captureModal.capture.html,
+            title: projTitle || captureModal.capture.title || name,
+            kind: "site",
+            designProfile: dnaHint,
+            templatePrompt: `Yakalanan “${name}” ekran görüntüsünü ve çıkarılan tasarım DNA’sını referans alarak modern, mobil uyumlu ve eksiksiz bir sayfa tasarımı geliştir.`,
+            autoRunPrompt: true,
+            saveToAccount: !!auth?.user,
+          });
+        } else {
+          onSendPrompt?.(`Yakalanan “${name}” ekran görüntüsünü referans alarak tasarımı geliştir, hizalamaları ve renk kontrastını iyileştir. Görsel: ${url}`);
+        }
+        setCaptureModal(null);
+        onAfterImport?.();
+      } else if (action === "background") {
+        await onImportToStudio?.({
+          webMedia: { full: url, thumb: url, name }
+        });
+        setCaptureModal(null);
+        toast?.("Görsel arka plan/yerleştirme için Stüdyo önizlemesine gönderildi.");
+      } else if (action === "workshop") {
+        await onImportToStudio?.({
+          workshopImage: { full: url, thumb: url, name }
+        });
+        setCaptureModal(null);
+      }
     }
 
     async function magicCapture({ addToQueueOnly = false } = {}) {
@@ -1432,15 +1580,16 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
                 data-active=${capturing}
                 disabled=${showResults || busy || capturing || referencePicking || !activeUrl}
                 aria-busy=${capturing}
-                aria-label="Sihirli Yakala ile sayfayı Tasarım Alanı ve Stüdyo'ya al"
-                title="Sayfayı baştan sona tüm bölümleri ve stilleriyle yakala"
+                aria-label="Sihirli Yakala ve DNA ile sayfayı Stüdyo'ya al"
+                title="Sayfanın tüm tasarım DNA’sını, bölümlerini ve stillerini yakala"
                 onPointerEnter=${() => setMagicHover(true)}
                 onPointerLeave=${() => setMagicHover(false)}
                 onClick=${() => magicCapture({ addToQueueOnly: false })}
               >
-                <${Icon} n="sparkles" s=${14}/>
-                <span>${capturing ? "Yakalanıyor…" : "Sihirli Yakala"}</span>
+                <${Icon} n="dna" s=${14}/>
+                <span>${capturing ? "Yakalanıyor…" : "DNA & Yakala"}</span>
               </button>
+              ${window.GitmappInfoHelp?.render?.("web",{compact:true})}
             </div>
           </form>
 
@@ -1628,10 +1777,39 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
               ${(livePage.gradients || []).length > 0 && html`<span class="ag-dna-tag">Gradyan</span>`}
               ${(livePage.effects?.interactions || []).length > 0 && html`<span class="ag-dna-tag">${livePage.effects.interactions.length} hareket/efekt</span>`}
             </div>
-            <button type="button" class="btn s ag-live-use-btn" disabled=${busy || capturing || referencePicking} onClick=${() => magicCapture({ addToQueueOnly: false })}>
-              <${Icon} n="sparkles" s=${13}/>
-              <span>${capturing ? "İnceleniyor…" : "Bu Sitenin Özellikleriyle Tasarla"}</span>
-            </button>
+            <div style=${{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+              <button type="button" class="btn g s" disabled=${dnaSaving} onClick=${() => createDnaSampleTemplate({
+                openNow: false,
+                targetDna: {
+                  url: activeUrl,
+                  host: livePage.host || "",
+                  title: livePage.title || "",
+                  palette: {
+                    colors: (livePage.colors || []).map((hex) => ({ hex })),
+                    gradients: livePage.gradients || [],
+                    roles: {
+                      primary: (livePage.colors || [])[0] || "#4f8cff",
+                      accent: (livePage.colors || [])[1] || (livePage.colors || [])[0] || "#22c55e"
+                    }
+                  },
+                  typography: {
+                    fonts: (livePage.fonts || []).map((name) => ({ name })),
+                    weights: livePage.weights || []
+                  },
+                  layout: livePage.layout || {},
+                  effects: livePage.effects || {}
+                },
+                targetTitle: livePage.title || "",
+                targetUrl: activeUrl
+              })}>
+                <${Icon} n="dna" s=${13}/>
+                <span>${dnaSaving ? "Oluşturuluyor…" : "DNA → Örnek HTML"}</span>
+              </button>
+              <button type="button" class="btn s ag-live-use-btn" disabled=${busy || capturing || referencePicking} onClick=${() => magicCapture({ addToQueueOnly: false })}>
+                <${Icon} n="dna" s=${13}/>
+                <span>${capturing ? "İnceleniyor…" : "Bu Sitenin Özellikleriyle Tasarla"}</span>
+              </button>
+            </div>
           </div>
         `}
 
@@ -1852,6 +2030,29 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
                       </label>
 
                       <div class="ag-cap-action-stack">
+                        <button type="button" class="btn s" disabled=${dnaSaving || savingStudio} onClick=${() => createDnaSampleTemplate({ openNow: false })}>
+                          <${Icon} n="dna" s=${15}/>
+                          <span>${dnaSaving ? "Örnek HTML hazırlanıyor…" : "DNA ile Örnek HTML Oluştur & Şablonlara Ekle"}</span>
+                        </button>
+                        ${savedDnaTpl && html`
+                          <button type="button" class="btn g s" disabled=${savingStudio} onClick=${() => {
+                            onImportToStudio?.({
+                              html: savedDnaTpl.customHtml,
+                              title: savedDnaTpl.name,
+                              kind: savedDnaTpl.kind || "site",
+                              color: savedDnaTpl.pr || "#4f8cff",
+                              previewDevice: capDevice === "mobile" ? "phone" : "desktop",
+                              designProfile: capDna ? toDesignProfile(capDna, capColors) : null,
+                              source: savedDnaTpl.host ? "web:" + savedDnaTpl.host : "web-dna",
+                              saveToAccount: !!auth?.user,
+                            });
+                            setCaptureModal(null);
+                            onAfterImport?.();
+                          }}>
+                            <${Icon} n="sparkles" s=${14}/>
+                            <span>Oluşturulan DNA Şablonunu Stüdyo’da Aç</span>
+                          </button>
+                        `}
                         <button type="button" class="btn ag-cap-primary-cta" style=${{ marginTop: 0 }} disabled=${savingStudio} onClick=${() => deliverCapture("convert-site")}>
                           <${Icon} n="globe" s=${15}/>
                           <span>Web Sayfasına Çevir / Uyarla (Stüdyo Ajanı)</span>
@@ -1865,6 +2066,57 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
                           <span>Stüdyo Önizlemede Aç (Sohbetle Çalış)</span>
                         </button>
                       </div>
+                    </div>
+
+                    <div class="ag-dna-card">
+                      <h4>
+                        <span style=${{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                          <${Icon} n="camera" s=${14}/> Ekran Görüntüleri & Sayfa Görselleri
+                        </span>
+                        ${window.GitmappInfoHelp?.render?.("screenshots", { compact: true })}
+                      </h4>
+                      <p class="ag-dna-sub">Masaüstü, mobil ve tam sayfa ekran görüntülerini farklı isimlerle yakala; dilersen değiştir, arka planda kullan veya Stüdyo’da geliştir.</p>
+                      <input
+                        ref=${replaceFileRef}
+                        type="file"
+                        hidden
+                        accept="image/png,image/jpeg,image/webp,image/gif"
+                        aria-label="Görseli değiştir"
+                        onChange=${(e) => {
+                          const file = e.target.files?.[0];
+                          e.target.value = "";
+                          if (file && replaceTarget) replaceCapturedImage(replaceTarget, file);
+                          setReplaceTarget(null);
+                        }}
+                      />
+                      <button type="button" class="btn g s" style=${{ width: "100%", justifyContent: "center" }} disabled=${shotBusy || savingStudio} onClick=${captureScreenshots}>
+                        <${Icon} n="camera" s=${14}/>
+                        <span>${shotBusy ? "Ekran görüntüleri alınıyor…" : "Ekran Görüntüsü Al (Masaüstü · Mobil · Tam Sayfa)"}</span>
+                      </button>
+                      ${(capScreenshots.length > 0 || capImages.length > 0) && html`
+                        <div class="gm-shot-grid">
+                          ${[...capScreenshots, ...capImages].slice(0, 12).map((item, idx) => {
+                            const titleTxt = item.label || item.name || item.file || ("Görsel " + (idx + 1));
+                            const subTxt = item.width ? `${item.width}×${item.height}` : (item.file || "Sayfa görseli");
+                            return html`
+                              <article key=${(item.id || item.publicUrl || "") + "-" + idx} class="gm-shot-card">
+                                <img src=${item.publicUrl} alt=${titleTxt} loading="lazy"/>
+                                <div class="gm-shot-meta">
+                                  <b title=${item.file || titleTxt}>${titleTxt}</b>
+                                  <small>${subTxt}</small>
+                                </div>
+                                <div class="gm-shot-acts">
+                                  <button type="button" disabled=${savingStudio} onClick=${() => runMediaWorkflow(item, "improve")} title="Bu görselle tasarımı geliştir"><${Icon} n="sparkles" s=${12}/> Tasarımı geliştir</button>
+                                  <button type="button" disabled=${savingStudio} onClick=${() => runMediaWorkflow(item, "background")} title="Arka plan veya bölüm görseli yap"><${Icon} n="image" s=${12}/> Arka planda kullan</button>
+                                  <button type="button" disabled=${savingStudio} onClick=${() => { setReplaceTarget(item); replaceFileRef.current?.click(); }} title="Farklı bir görselle değiştir"><${Icon} n="upload" s=${12}/> Görseli değiştir</button>
+                                  <button type="button" disabled=${savingStudio} onClick=${() => runMediaWorkflow(item, "workshop")} title="Görsel Atölyesi’nde aç"><${Icon} n="studioImage" s=${12}/> Atölyede aç</button>
+                                  <a href=${item.publicUrl} download=${item.file || (titleTxt.replace(/\s+/g, "-").toLowerCase() + ".png")} title="Görseli indir"><${Icon} n="download" s=${12}/> İndir</a>
+                                </div>
+                              </article>
+                            `;
+                          })}
+                        </div>
+                      `}
                     </div>
 
                     <div class="ag-dna-card">

@@ -479,6 +479,7 @@
               <button type="button" class="fs-btn primary" onClick=${() => setTab("sihirbaz")}><${Icon} n="sparkles" s=${15}/> Adım adım kur</button>
               <button type="button" class="fs-btn" onClick=${() => setTab("araclar")}><${Icon} n="grid" s=${15}/> 148+ Hazır Araç</button>
               <button type="button" class="fs-btn" onClick=${() => setTab("paketler")}><${Icon} n="download" s=${15}/> Örnek Asistanlar</button>
+              ${window.GitmappInfoHelp?.render?.("dot-fabrika")}
             </div>
           </div>
         </header>

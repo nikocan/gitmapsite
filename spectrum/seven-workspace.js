@@ -628,12 +628,12 @@ function AiGuide(){
   <div class="grid">${AI_ADDONS.map(a=>html`<div class="box" style=${{margin:0}}><div style=${{fontSize:26}}>${symbolIcon(a.ic,26)}</div><b>${a.name}</b><p style=${{color:"var(--mut)",fontSize:13,lineHeight:1.5}}>${a.desc}</p><b>${tl(getPrices().ai*a.mult)}</b><span style=${{color:"var(--mut)"}}> / ay'dan</span></div>`)}</div>
   <h2>Hangi işe hangi model?</h2>
   <table><thead><tr><th>İş</th><th>Model sınıfı</th><th>Neden</th></tr></thead><tbody>
-   <tr><td>SSS yanıtlama, sınıflandırma, kısa metin</td><td>Erişilebilir hızlı GPT modelleri</td><td>En ucuz ve en hızlı; günlük binlerce mesajda maliyet düşük kalır</td></tr>
-   <tr><td>Ürün açıklaması, blog, e-posta</td><td>Erişilebilir dengeli GPT modelleri</td><td>Türkçe yazım kalitesi ve marka tonu için dengeli</td></tr>
-   <tr><td>Belge okuma, uzun rapor, karmaşık analiz</td><td>Erişilebilir güçlü GPT modelleri</td><td>Az ama kritik işlerde doğruluk öncelikli</td></tr>
-   <tr><td>Görsel üretimi</td><td>Görsel modelleri</td><td>Kampanya ve ürün görselleri</td></tr>
+   <tr><td>SSS yanıtlama, sınıflandırma, kısa metin</td><td>Hızlı akış katmanı</td><td>En ekonomik ve en hızlı; günlük binlerce mesajda maliyet düşük kalır</td></tr>
+   <tr><td>Ürün açıklaması, blog, e-posta</td><td>Dengeli akış katmanı</td><td>Türkçe yazım kalitesi ve marka tonu için dengeli</td></tr>
+   <tr><td>Belge okuma, uzun rapor, karmaşık analiz</td><td>Derin analiz katmanı</td><td>Az ama kritik işlerde doğruluk öncelikli</td></tr>
+   <tr><td>Görsel üretimi</td><td>Görsel stüdyosu</td><td>Kampanya ve ürün görselleri</td></tr>
   </tbody></table>
-  <div class="box" style=${{marginTop:14,lineHeight:1.7}}><b>Yapay zekâ altyapısı: OpenAI API</b><br/>Modeller hesabındaki erişim listesine göre gösterilir. Gitmapp kredisi veya kişisel OpenAI API hesabınla çalışırsın. ChatGPT aboneliği API kullanımını kapsamaz; seçtiğin hesap kullanılamazsa başka hesaba ücret aktarılmaz.</div>
+  <div class="box" style=${{marginTop:14,lineHeight:1.7}}><b>Yapay zekâ altyapısı: Antigravity · Neon Orkestra</b><br/>Tüm uygulamalarınız için doğru motor arka planda otomatik seçilir. Hız, maliyet dengesi ve doğrulama derinliği yönetici tarafından belirlenir.</div>
   <div class="box" style=${{lineHeight:1.7}}><b>Maliyet kontrolü</b><ul style=${{margin:"6px 0",paddingLeft:18}}><li>Her müşteriye aylık kullanım limiti ve limit aşımında uyarı</li><li>Sık tekrar eden istemlerde önbellek (cache) kullanımı</li><li>Basit işi küçük modele, zor işi büyük modele yönlendirme</li></ul>
   <b>KVKK ve mağaza kuralları</b><ul style=${{margin:"6px 0",paddingLeft:18}}><li>Kullanıcı verisinin yapay zekâ sağlayıcısına gönderildiği gizlilik politikasında açıkça yazılmalı</li><li>Mobil uygulamalarda üçüncü taraf yapay zekâya veri paylaşımı kullanıcıya bildirilmeli; aksi hâlde mağaza reddi riski var</li></ul></div>
  </div>`;
@@ -808,7 +808,7 @@ function CoreAgent({go,toast}){
  </section>`;
 }
 function AdminHome({go,request,toast}){
- return html`<section><div class="fl-dhead" style=${{justifyContent:"space-between",marginBottom:"6px"}}><h1>Yönetim merkezi</h1><button type="button" class="btn s" onClick=${()=>go("yonetim-komuta","")}>Yönetim Komuta & EczaB2B Oti</button></div><p class="sub">Core agent sistemi senin yerine izler; siparişler, kullanıcılar ve projeler bir bakışta.</p>
+ return html`<section><div class="fl-dhead" style=${{justifyContent:"space-between",marginBottom:"6px"}}><h1>Yönetim merkezi ${window.GitmappInfoHelp?.render?.("yonetim",{compact:true})}</h1><button type="button" class="btn s" onClick=${()=>go("yonetim-komuta","")}>Yönetim Komuta & EczaB2B Oti</button></div><p class="sub">Core agent sistemi senin yerine izler; siparişler, kullanıcılar ve projeler bir bakışta.</p>
  ${request.data?html`<div class="adm-stats">${[["pending","Bekleyen siparişler","siparisler","receipt"],["users","Kullanıcılar","kullanicilar","users"],["projects","Projeler","yonetim-projeler","folder"],["published","Yayındaki projeler","yonetim-projeler","globe"]].map(([k,label,page,icon])=>html`<button key=${k} class="box" onClick=${()=>go(page,k==="published"?"published":"")}><${Icon} n=${icon}/><strong>${request.data.stats[k]}</strong><span>${label}</span></button>`)}</div>`:html`<${LoadState} request=${request}/>`}<${CoreAgent} go=${p=>go(p,"")} toast=${toast}/></section>`;
 }
 // ---------- v6.14 Ajan filosu: Core agent'ın kurulu olduğu her sunucu tek merkezden izlenir ve yönetilir ----------
@@ -1115,6 +1115,57 @@ function AiLivePanel({compact=false}){
   ${S&&!compact&&S.byModel.length>0&&html`<div class="ail-bm"><small>Bu ay model bazında</small>${S.byModel.map(m=>html`<div key=${m.model+m.served}><span title=${m.model}>${shortModel(m.model)}${m.served&&m.served!=="ana"?html`<em> · ${SERVED[m.served]||m.served}</em>`:""}</span><i><u style=${{width:Math.max(3,m.cost/Math.max(...S.byModel.map(x=>x.cost||0),0.000001)*100)+"%"}}></u></i><b>${usdF(m.cost)}</b><small>${m.calls} istek</small></div>`)}</div>`}
  </div>`;
 }
+const ADMIN_ROLE_MODELS=[
+ ["AI_MODEL","Ana Üretim Motoru (Stüdyo)","Varsayılan: antigravity/neon-orchestrator"],
+ ["HELPER_MODEL","Plan, Yapılacaklar & Taslak Motoru","Örn. hızlı/ekonomik model veya 'off'"],
+ ["COPILOT_MODEL","Sohbet ve Stüdyo Asistan Motoru","Boş bırakılırsa Ana Üretim Motoru kullanılır"],
+ ["VISION_MODEL","Görsel ve Ekran İnceleme Motoru","Önizleme ve görsel analizi"],
+ ["AGENT_MODEL","Ajan Merkezi ve Otomasyon Motoru","Zamanlanmış ve arka plan ajan görevleri"],
+ ["DOT_TEXT_MODEL","Oti Asistan Metin Motoru","Oti metin ve özet akışı"],
+ ["GIT_ADMIN_MODEL","Yönetim ve Core Agent Motoru","Sunucu, GitHub ve yönetim taramaları"]
+];
+function AdminRoleModels({state,onUpdate,setMessage}){
+ const [drafts,setDrafts]=useState({});
+ const [busyKey,setBusyKey]=useState("");
+ const catalog=Array.isArray(state?.models)?state.models:[];
+ const applyRole=async(name,value)=>{
+  setBusyKey(name);
+  try{
+   const next=await api("PUT","/api/admin/ai",{name,value});
+   onUpdate(next);
+   setDrafts(d=>{const c={...d};delete c[name];return c});
+   setMessage?.(`${name} güncellendi: ${value||"Neon Orkestra (Otomatik)"}`);
+  }catch(e){setMessage?.(e.message||"Rol modeli güncellenemedi")}
+  finally{setBusyKey("")}
+ };
+ return html`<div style=${{borderTop:"1px solid var(--bd)",paddingTop:14,marginTop:14}}>
+  <div style=${{display:"flex",alignItems:"center",justifyContent:"space-between",gap:8,flexWrap:"wrap",marginBottom:8}}>
+   <div>
+    <b>Antigravity · Neon Orkestra & Arka Plan Rol Modelleri (Yalnız Yönetici)</b>
+    <div style=${{color:"var(--mut)",fontSize:12.5}}>Kullanıcılar uygulama genelinde yalnız otomatik motoru görür; hangi görevin hangi arka plan modeline yönleneceğini buradan belirlersin.</div>
+   </div>
+   <button type="button" class="btn g s" disabled=${!!busyKey} onClick=${()=>applyRole("AI_MODEL","antigravity/neon-orchestrator")}>Ana Motoru Neon Orkestra Yap</button>
+  </div>
+  ${ADMIN_ROLE_MODELS.map(([name,label,hint])=>{
+   const info=state?.fields?.find(f=>f.name===name);
+   const current=info?.value||"";
+   const val=Object.hasOwn(drafts,name)?drafts[name]:current;
+   return html`<div key=${name} style=${{display:"flex",alignItems:"center",gap:8,flexWrap:"wrap",padding:"8px 0",borderTop:"1px solid var(--bd)"}}>
+    <div style=${{minWidth:220,flex:"1 1 220px"}}>
+     <b style=${{fontSize:13}}>${label}</b>
+     <div style=${{color:"var(--mut)",fontSize:12}}>${name} · ${current?html`<code>${current}</code>`:"Neon Orkestra (Otomatik)"} · ${hint}</div>
+    </div>
+    <input class="in" list="gm-admin-role-models" style=${{flex:"1 1 200px",maxWidth:280}} aria-label=${label} value=${val} placeholder="antigravity/neon-orchestrator" onInput=${e=>setDrafts(d=>({...d,[name]:e.target.value}))}/>
+    <button type="button" class="btn s" disabled=${busyKey===name} onClick=${()=>applyRole(name,String(val||"").trim())}>${busyKey===name?"…":"Kaydet"}</button>
+    ${current&&html`<button type="button" class="btn g s" disabled=${busyKey===name} onClick=${()=>applyRole(name,"")}>Sıfırla</button>`}
+   </div>`;
+  })}
+  <datalist id="gm-admin-role-models">
+   <option value="antigravity/neon-orchestrator">Antigravity · Neon Orkestra (Otomatik)</option>
+   ${catalog.map(m=>html`<option key=${m.id||m} value=${m.id||m}/>`)}
+  </datalist>
+ </div>`;
+}
 function AdminAI({toast}){
  const [state,setState]=useState(null),[vals,setVals]=useState({}),[busy,setBusy]=useState(""),[message,setMessage]=useState("");
  useEffect(()=>{api("GET","/api/admin/ai").then(setState).catch(e=>setMessage(e.message))},[]);
@@ -1140,7 +1191,7 @@ function AdminAI({toast}){
    setMessage(r.ok?(r.label||r.provider||target)+" · yanıt alındı · "+r.model+" · "+r.ms+" ms":r.message||"Bağlantı kurulamadı.");
   }catch(e){setMessage(e.message)}finally{setBusy("")}
  }
- return html`<section class="box ai-card"><h1>Yapay zekâ sağlayıcıları · Gopilot (Neon Orkestra)</h1>
+ return html`<section class="box ai-card"><h1>Yapay zekâ sağlayıcıları · Gopilot (Neon Orkestra) ${window.GitmappInfoHelp?.render?.("yapay-zeka",{compact:true})}</h1>
   <p>${state?.note||""}</p>
   <p>Etkin sıra: <b>${state?.activeProviders?.length?state.activeProviders.join(" → "):"Henüz tanımlı değil"}</b> · Birincil test:</p>
   <div style=${{display:"flex",gap:8,flexWrap:"wrap",marginBottom:12}}>
@@ -1164,6 +1215,7 @@ function AdminAI({toast}){
     </div>
    </div>`;
   })}
+  <${AdminRoleModels} state=${state} onUpdate=${setState} setMessage=${setMessage}/>
   <p role="status" style=${{marginTop:12}}>${message}</p><${AiLivePanel}/></section>`;
 }
 function AdminCosts({toast}){
@@ -1462,6 +1514,7 @@ async function api(method,path,body,signal){
  }
  let j={};try{j=await r.json()}catch(e){}
  if(!r.ok){
+  if(!path.startsWith("/api/events")&&typeof window!=="undefined")window.__gmActivityLog?.push?.({kind:"api_error",level:"error",label:method+" "+path.split("?")[0]+" ("+r.status+")",detail:String(j.error||r.status).slice(0,140)});
   if(path.startsWith("/api/admin/") && (r.status===401||r.status===403) && t && t===TOK.get())
    dispatchEvent(new CustomEvent("gm:admin-session",{detail:r.status}));
   const e=new Error(j.error||("Sunucu hatası ("+r.status+")"));e.status=r.status;if(j.reason)e.reason=j.reason;e.execution=j.execution;
@@ -1515,7 +1568,7 @@ const GMD={
   ["Ekranı açık tutma","wakeLock" in navigator?"Var":"Yok"],
   ["Paylaşma menüsü",navigator.share?"Var":"Kopyalama ile"],
   ["Uygulama rozeti","setAppBadge" in navigator?"Var":"Yok"],
-  ["OpenAI sesli sohbet",!!navigator.mediaDevices?.getUserMedia&&typeof RTCPeerConnection==="function"?"Destekleniyor":"Desteklenmiyor"]]}
+  ["Canlı sesli sohbet",!!navigator.mediaDevices?.getUserMedia&&typeof RTCPeerConnection==="function"?"Destekleniyor":"Desteklenmiyor"]]}
 };
 addEventListener("beforeinstallprompt",e=>{e.preventDefault();GMD.installEvt=e;dispatchEvent(new Event("gm:device"))});
 addEventListener("appinstalled",()=>{GMD.installEvt=null;GMD.installed=true;dispatchEvent(new Event("gm:device"))});
@@ -1574,7 +1627,7 @@ function SettingsPanel({tab0,auth,toast,go,close,health,myApps=[],onOpenFeedback
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(d,null,2)],{type:"application/json"}));a.download="gitmapp-verilerim.json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
  const needLogin=html`<div class="st-login"><p>Bu bölüm hesabına bağlı. Giriş yaptığında ayarların tüm cihazlarında aynı olur.</p><${AuthBox} auth=${auth} health=${health||{}} toast=${toast} reason=""/></div>`;
  const ql=stQuery.trim().toLocaleLowerCase("tr");
- const visibleTabs=ql?ST_TABS.filter(([k,l])=>l.toLocaleLowerCase("tr").includes(ql)||(ST_INTRO[k]||"").toLocaleLowerCase("tr").includes(ql)):ST_TABS;
+ const visibleTabs=(u?.admin?ST_TABS:ST_TABS.filter(([k])=>k!=="modeller")).filter(([k,l])=>!ql||(l.toLocaleLowerCase("tr").includes(ql)||(ST_INTRO[k]||"").toLocaleLowerCase("tr").includes(ql)));
  useEffect(()=>{if(ql&&visibleTabs.length&&!visibleTabs.some(([k])=>k===tab))setTab(visibleTabs[0][0])},[ql]);
  const body=()=>{switch(tab){
   case "genel":return html`
@@ -1612,9 +1665,9 @@ function SettingsPanel({tab0,auth,toast,go,close,health,myApps=[],onOpenFeedback
    ${typeof ShellAccentPicker!=="undefined"&&html`<${StRow} t="Kabuk vurgu tonu" d="Sol panel ışığı ve aktif denetimlerin renk vurgusu." col=${true}><${ShellAccentPicker}/><//>`}`;
   case "kisayollar":return html`
    <${StRow} t="Klavye kısayolları" d="Tüm çalışma alanında anında çalışır." col=${true}><div class="st-keys">${[["⌘K","Hızlı arama ve komutlar"],["⇧⌘O","Yeni sohbet veya çalışma"],["⌘,","Ayarları aç / kapat"],["⌘J","Asistan panelini aç / kapat"],["Alt+D","Oti sesli/metin paneli"],["Alt+M","Depo ve çalışma araçları"],["Alt+Shift+←/→","Sayfalar arası geçiş"],["Esc","Akışı veya pencereyi kapat"],["/","Stüdyo eğik çizgi komutları"]].map(([k,l])=>html`<span key=${k}><kbd>${k}</kbd>${l}</span>`)}</div><//>`;
-  case "modeller":return html`
+  case "modeller":return u?.admin?html`
    <${StRow} t="Akıllı model seçimi" d="Otomatik yönlendirme her görevde hız, doğrulama derinliği ve maliyet dengesini ayarlar."><button type="button" class="btn g s" onClick=${()=>{close();go("modeller")}}><${Icon} n="cpu" s=${14}/>Model kataloğunu aç</button><//>
-   <${StRow} t="Kişisel API ve kredi kullanımı" d="Kendi OpenAI / Anthropic / Gemini anahtarların bağlandığında Gitmapp kredisi harcanmaz."><button type="button" class="btn g s" onClick=${()=>{close();go("hesabim")}}><${Icon} n="key" s=${14}/>Sağlayıcı ve anahtarlar</button><//>`;
+   <${StRow} t="Kişisel API ve kredi kullanımı" d="Kendi OpenAI / Anthropic / Gemini anahtarların bağlandığında Gitmapp kredisi harcanmaz."><button type="button" class="btn g s" onClick=${()=>{close();go("hesabim")}}><${Icon} n="key" s=${14}/>Sağlayıcı ve anahtarlar</button><//>`:html`<${StRow} t="Antigravity · Neon Orkestra" d="Gitmapp tüm adımları arka planda otomatik motoruyla yönetir."><span class="chip">Otomatik</span><//>`;
   case "profil":if(!u)return needLogin;return html`
    <${StRow} t="Profil fotoğrafı" d="PNG, JPEG ya da WebP, en fazla 10 MB. Kare olarak kırpılır."><div class="st-ph"><${UserAvatar} u=${u} s=${52}/><button class="btn g s" disabled=${saving} onClick=${()=>fileRef.current.click()}>Yükle</button>${u.avatar&&html`<button class="btn g s" disabled=${saving} onClick=${()=>saveProfile({avatar:""})}>Kaldır</button>`}<input aria-label="Profil görseli" ref=${fileRef} type="file" accept="image/png,image/jpeg,image/webp" hidden onChange=${pickPhoto}/></div><//>
    <${StRow} t="Ad soyad" d="Yayınladığın uygulamalarda geliştirici adı olarak görünür."><input class="st-in" aria-label="Ad soyad" value=${f.name} maxlength="80" onInput=${e=>setF({...f,name:e.target.value})}/><//>
@@ -1630,23 +1683,23 @@ function SettingsPanel({tab0,auth,toast,go,close,health,myApps=[],onOpenFeedback
    <${StRow} t="Verilerimi indir" d="Profilin, ayarların ve bu cihazdaki Stüdyo taslağın tek bir JSON dosyası olarak iner."><button class="btn g s" onClick=${exportData}><${Icon} n="download" s=${14}/> İndir</button><//>
    <${StRow} t="Bu cihazdaki taslağı temizle" d="Stüdyo'daki kaydedilmemiş sohbet ve önizleme silinir. Projelerine kaydettiklerin etkilenmez. Geri alınamaz."><button class="btn g s danger" onClick=${()=>{if(confirm("Bu cihazdaki Stüdyo taslağı silinsin mi? Bu geri alınamaz.")){LS.set("studio",null);toast("Taslak temizlendi");setTimeout(()=>location.reload(),500)}}}><${Icon} n="trash" s=${14}/> Temizle</button><//>`;
   case "fatura":if(!u)return needLogin;return html`
-   <${StRow} t="Kredi bakiyen" d=${u.admin||u.unlimitedCredits?"Yönetici hesabın kredi ve kullanım kotalarından muaftır. Gerçek API kullanımı maliyet panelinde kaydedilir.":"Hızlı modeller 1, dengeli 3, güçlü modeller 8 kredi harcar. Kendi API anahtarınla yaptığın üretimlerde Gitmapp kredisi düşmez."}><span class="st-big"><${Icon} n="gem" s=${16}/> ${u.admin||u.unlimitedCredits?"Yönetici · Sınırsız":html`<${CountUp} v=${u.credits??0}/>`}</span><//>
+   <${StRow} t="Kredi bakiyen" d=${u.admin||u.unlimitedCredits?"Yönetici hesabın kredi ve kullanım kotalarından muaftır. Gerçek API kullanımı maliyet panelinde kaydedilir.":"Kredi, yalnızca bir üretim veya tasarım işlemi başarıyla tamamlandığında düşer. Antigravity · Neon Orkestra her adımı otomatik yönetir."}><span class="st-big"><${Icon} n="gem" s=${16}/> ${u.admin||u.unlimitedCredits?"Yönetici · Sınırsız":html`<${CountUp} v=${u.credits??0}/>`}</span><//>
    ${!(u.admin||u.unlimitedCredits)&&html`<${StRow} t="Kredi yükle" d="Kart ile anında ya da Havale/EFT ile. Krediler süresizdir."><button class="btn s" onClick=${()=>{close();dispatchEvent(new Event("gm:buy"))}}><${Icon} n="plus" s=${14}/> Kredi yükle</button><//>`}
    <${StRow} t="Arkadaşını davet et" d="Davet ettiğin kişi ilk uygulamasını yayınlayınca 50 kredi kazanırsın."><button class="btn g s" onClick=${async()=>{const l=location.origin+location.pathname+"?ref="+u.id;try{await navigator.clipboard.writeText(l);toast("Davet bağlantın kopyalandı")}catch(e){prompt("Davet bağlantın:",l)}}}><${Icon} n="gift" s=${14}/> Bağlantıyı kopyala</button><//>`;
   case "kullanim":if(!u)return needLogin;{const sm=use&&use.summary;return html`
    ${!use?html`<p class="st-mut">Yükleniyor…</p>`:html`<div class="st-stats">${[["Bugün",sm.today],["7 gün",sm.week],["30 gün",sm.month]].map(([l,x])=>html`<div key=${l}><small>${l}</small><b>${x.s}</b><span>${x.n} işlem</span></div>`)}</div>
     ${sm.byKind.length>0&&html`<${StRow} t="Türe göre (30 gün)" col=${true}><div class="st-bars">${sm.byKind.map(k=>html`<div key=${k.kind}><span>${KL_USE[k.kind]||k.kind}</span><i style=${{"--w":Math.max(4,Math.round(k.s/Math.max(1,sm.month.s)*100))+"%"}}></i><b>${k.s}</b></div>`)}</div><//>`}
-    <${StRow} t="Son işlemler" col=${true}>${use.usage.length?html`<div class="st-log">${use.usage.slice(0,8).map((x,i)=>html`<div key=${i}><span>${KL_USE[x.kind]||x.kind}</span><span>${shortModel(x.model||"")}</span><span>${new Date(x.created.replace(" ","T")+"Z").toLocaleString("tr-TR",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}</span><b>−${x.credits}</b></div>`)}</div>`:html`<p class="st-mut">Henüz işlem yok.</p>`}<//>
+    <${StRow} t="Son işlemler" col=${true}>${use.usage.length?html`<div class="st-log">${use.usage.slice(0,8).map((x,i)=>html`<div key=${i}><span>${KL_USE[x.kind]||x.kind}</span><span>${u?.admin?shortModel(x.model||""):"Antigravity · Neon Orkestra"}</span><span>${new Date(x.created.replace(" ","T")+"Z").toLocaleString("tr-TR",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}</span><b>−${x.credits}</b></div>`)}</div>`:html`<p class="st-mut">Henüz işlem yok.</p>`}<//>
     <div class="st-save"><span style=${{flex:1}}></span><button class="btn g s" onClick=${()=>{close();dispatchEvent(new Event("gm:cr"))}}><${Icon} n="chart" s=${14}/> Canlı kredi paneli</button></div>`}`}
   case "yetenekler":return html`
    <${StRow} t="Asistan rehberi" d="“Benim için yap” bir şey başlatamazsa Oti açılır ve konuşarak ya da yazarak fikrini netleştirir ve hazır komut yazar."><${StSw} on=${gs.guide} set=${v=>gsSet({guide:v})} label="Asistan rehberi"/><//>
    <${StRow} t="Prompt motoru" d="Yazarken “Okuyor”, durunca gönderince ne olacağını ve kaç kredi harcanacağını gösterir. “tamam” gibi kısa mesajlar kod yazmayı başlatmaz."><${StSw} on=${gs.engine} set=${v=>gsSet({engine:v})} label="Prompt motoru"/><//>
-   <${StRow} t="Akış ayrıntısı" d="Özet sonucu, Normal ilerlemeyi ve sonucu, Ayrıntılı ayrıca kontrol listesini gösterir. Model ve kredi bilgilerini İşlem adımlarından açabilirsin. Stüdyo’da ⌘/Ctrl+O ile değiştirilir."><div class="seg mini fl-seg">${FLOW_MODES.map(([k,l])=>html`<button type="button" key=${k} class=${(gs.flow||"normal")===k?"on":""} aria-pressed=${(gs.flow||"normal")===k} onClick=${()=>gsSet({flow:k})}>${l}</button>`)}</div><//>
+   <${StRow} t="Akış ayrıntısı" d="Özet sonucu, Normal ilerlemeyi ve sonucu, Ayrıntılı ayrıca kontrol listesini gösterir. Çalışma özetini işlem adımlarından açabilirsin. Stüdyo’da ⌘/Ctrl+O ile değiştirilir."><div class="seg mini fl-seg">${FLOW_MODES.map(([k,l])=>html`<button type="button" key=${k} class=${(gs.flow||"normal")===k?"on":""} aria-pressed=${(gs.flow||"normal")===k} onClick=${()=>gsSet({flow:k})}>${l}</button>`)}</div><//>
    <${StRow} t="“Benim için yap” imleci" d="Hayalet imleç ekranda gezip adımları senin gözünün önünde tıklar. Kapalıysa aynı adımlar anında yapılır."><${StSw} on=${gs.ghost} set=${v=>gsSet({ghost:v})} label="Hayalet imleç"/><//>
    <${StRow} t="Oti" d="Yazış veya sesli görüşme başlat."><button class="btn g s" onClick=${()=>{close();setTimeout(()=>dispatchEvent(new CustomEvent("gm:dot-open")),200)}}>Oti’yi aç</button><//>`;
   case "baglantilar":return html`
    <${StRow} t="GitHub" d="Depolarını içe aktarmak ve projeleri GitHub'a göndermek için."><span class="st-val">${u&&u.github?html`<span class="ok">@${u.github}</span>`:"Bağlı değil"}</span><//>
-   <${StRow} t="Kendi yapay zekâ anahtarların" d="OpenAI anahtarını bağlarsan üretimlerde Gitmapp kredisi düşmez. Anahtarlar şifreli saklanır, bir daha gösterilmez."><button class="btn g s" onClick=${()=>{close();go("hesabim")}}><${Icon} n="key" s=${14}/> Anahtarları yönet</button><//>
+   ${!!u?.admin&&html`<${StRow} t="Kendi yapay zekâ anahtarların" d="Kendi API anahtarını bağlarsan üretimlerde Gitmapp kredisi düşmez. Anahtarlar şifreli saklanır, bir daha gösterilmez."><button class="btn g s" onClick=${()=>{close();go("hesabim")}}><${Icon} n="key" s=${14}/> Anahtarları yönet</button><//>`}
    <${StRow} t="Uygulama bağlantıları" d="Ödeme, WhatsApp, harita, bulut kayıt gibi uygulamalarına eklenebilen hizmetler."><button class="btn g s" onClick=${()=>{close();go("baglantilar")}}><${Icon} n="plug" s=${14}/> Bağlantılar</button><//>`;
  }};
  return html`<${UiDialog} label="Ayarlar" width="920px" close=${close}><div class="st ag-settings">
@@ -1764,7 +1817,11 @@ Object.assign(ICON_SVG,{
  studioMenu:'<rect x="2.5" y="4" width="19" height="16" rx="3"/><path d="M9 4v16M5.5 8h.5m-.5 4h.5"/>',
  studioChat:'<path d="M4 17c-1-1-2-3-2-6 0-5 4-8 10-8s10 3 10 8-4 9-10 9c-2 0-4 0-5-1l-4 2z"/><path d="M7 9h10M7 13h6"/>',
  studioSplit:'<rect x="2" y="4" width="20" height="16" rx="3"/><path d="M10 4v16"/><path d="M5 8h2m-2 4h2"/>',
- studioBack:'<path d="m10 5-7 7 7 7M4 12h12a4 4 0 0 0 4-4V5"/>'
+ studioBack:'<path d="m10 5-7 7 7 7M4 12h12a4 4 0 0 0 4-4V5"/>',
+ studioEditDesign:'<rect x="3" y="3" width="13" height="13" rx="2.5"/><path d="M7 8h5M7 12h3"/><path d="M13.5 20.5 21 13a1.6 1.6 0 0 0-2.3-2.3L11 18.2l-.7 3z"/>',
+ studioOpenWeb:'<rect x="2.5" y="4" width="19" height="16" rx="3"/><path d="M2.5 9h19"/><circle cx="12" cy="14.5" r="3.5"/><path d="M8.5 14.5h7M12 11a5.5 5.5 0 0 0 0 7"/>',
+ studioPlanDeploy:'<path d="M13 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h6"/><path d="M8 8h4M8 12h3"/><path d="M17 20V9m0 0-3 3m3-3 3 3"/>',
+ dna:'<path d="m10 16 1.5 1.5"/><path d="m14 8-1.5-1.5"/><path d="M15 2c-1.798 1.998-2.518 3.995-2.807 5.993"/><path d="m16.5 10.5 1 1"/><path d="m17 6-2.891-2.891"/><path d="M2 15c6.667-6 13.333 0 20-6"/><path d="m20 9 .891.891"/><path d="M3.109 14.109 4 15"/><path d="m6.5 12.5 1 1"/><path d="m7 18 2.891 2.891"/><path d="M9 22c1.798-1.998 2.518-3.995 2.807-5.993"/>'
 });
 ICON_SVG.agentOutline='<path d="M7 9C4 5 3 7 4 10c.4 1.4 1.3 2.3 3 2.7M17 9c3-4 4-2 3 1-.4 1.4-1.3 2.3-3 2.7M9 6 7 3m8 3 2-3"/><path d="M17 12a5 5 0 0 0-10 0v2a5 5 0 0 0 10 0zM7.5 14h9M9 17h6M12 19v2"/>';
 const Icon=({n,s=18,c,w,style})=>n==="gitmappAgent"?html`<img class="gm-agent-icon" aria-hidden="true" alt="" src="brand/app-icon.svg?v=corp2" width=${s} height=${s} style=${style}/>`:html`<svg class="gm-icon" aria-hidden="true" focusable="false" width=${s} height=${s} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=${w||(s<=14?2:s>=28?1.5:1.75)} stroke-linecap="round" stroke-linejoin="round" style=${{color:c,flexShrink:0,display:"inline-block",verticalAlign:"middle",...style}} dangerouslySetInnerHTML=${{__html:ICON_SVG[n]||ICON_SVG.apps}}></svg>`;

@@ -21,7 +21,7 @@
 
   const STATE = {
     running: ["Çalışıyor", "sparkles"],
-    waiting: ["Yanıtın bekleniyor", "clock"],
+    waiting: ["Onayın veya yönlendirmen bekleniyor", "clock"],
     done: ["Tamamlandı", "check"],
     stopped: ["Durduruldu", "stop"],
     failed: ["Sorun oluştu", "alert"],

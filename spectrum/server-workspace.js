@@ -413,9 +413,12 @@ window.GitmappServerWorkspace = function ({ React, html, Icon, api, copyText, to
                 <h2>Sunucu & Barındırma Merkezi</h2>
                 <p>Hostinger hesabını veya kendi VPS / SSH / cPanel sunucunu bağla; alandan ayrılmadan planları, alan adlarını, DNS kayıtlarını ve dosyaları yönet.</p>
               </div>
-              <button type="button" class="gm-sw-btn primary" onClick=${() => setShowSrvForm((v) => !v)}>
-                <${Icon} n="plus" s=${14}/><span>${showSrvForm ? "Formu Kapat" : "Yeni Sunucu Ekle"}</span>
-              </button>
+              <div style=${{display:"flex",alignItems:"center",gap:"8px"}}>
+                ${window.GitmappInfoHelp?.render?.("server")}
+                <button type="button" class="gm-sw-btn primary" onClick=${() => setShowSrvForm((v) => !v)}>
+                  <${Icon} n="plus" s=${14}/><span>${showSrvForm ? "Formu Kapat" : "Yeni Sunucu Ekle"}</span>
+                </button>
+              </div>
             </div>
 
             ${showSrvForm && html`<section class="gm-sw-card" aria-label="Yeni sunucu profili">

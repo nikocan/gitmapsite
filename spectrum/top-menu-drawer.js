@@ -64,7 +64,7 @@ window.GitmappTopMenuDrawer = function ({ React, html, Icon }) {
       { id: "sablonlar", label: "Şablonlar", icon: "layout", active: view === "sablonlar" && !cp },
       { id: "temalar", label: "Temalar", icon: "palette", active: view === "temalar" && !cp },
       { id: "baglantilar", label: "Bağlantılar & MCP", icon: "plug", active: view === "baglantilar" && !cp },
-      { id: "modeller", label: "Dil Modelleri", icon: "cpu", active: view === "modeller" && !cp },
+      ...(isAdm ? [{ id: "modeller", label: "Dil Modelleri", icon: "cpu", active: view === "modeller" && !cp }] : []),
       { id: "otomasyon", label: "Otomasyon (Git8)", icon: "automation", active: view === "otomasyon" && !cp },
       { id: "eylem", label: "Eylem Merkezi", icon: "clock", active: view === "eylem" && !cp },
       { id: "araclar", label: "Araç Takımı", icon: "wrench", active: view === "araclar" && !cp }

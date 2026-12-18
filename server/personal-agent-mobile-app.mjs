@@ -1989,7 +1989,6 @@ ${springboardCss}
             renderAll();
           }
           if (res.reply) {
-            speakTextAloud(res.reply);
             openSheet(action === "draft_reply" ? "Yanıt Taslağı Hazır" : msg.subject, msg.fromDisplay, res.reply, [
               { label: "Sesli Dinle", tone: "pri", onClick: function(){ speakTextAloud(res.reply); } },
               { label: "Kapat", onClick: closeSheet }

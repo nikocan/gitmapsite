@@ -682,10 +682,10 @@
         accent: "#f59e0b",
         tabs: ["Tüm SOP Adımları", "Lider Planlayıcı", "Araştırmacı Ajan", "Kodlayıcı & Denetmen", "Model Yönlendirme"],
         rowsSeed: [
-          { tab: "Lider Planlayıcı", title: "SOP #1 · Müşteri İstemini Mimari Alt Görevlere Böl", meta: "Gemini 4 Carbon · Kabul ölçütü tanımlandı", state: "✓ Doğrulandı" },
-          { tab: "Araştırmacı Ajan", title: "SOP #2 · Şema ve Yetki Sınırlarını Tara", meta: "Gemini 4 Pro · 0 güvenlik çakışması", state: "✓ Doğrulandı" },
-          { tab: "Kodlayıcı & Denetmen", title: "SOP #3 · UI/UX Ekranlarını ve Self-Testleri Üret", meta: "Claude Code Sonnet · 3 Denetmen Onayı", state: "Çalışıyor" },
-          { tab: "Model Yönlendirme", title: "Kural · Hızlı Cila İsteklerini Hydrogen (~150 tok/sn) Modeline Yönlendir", meta: "Otomatik gecikme optimizasyonu", state: "Aktif" }
+          { tab: "Lider Planlayıcı", title: "SOP #1 · Müşteri İstemini Mimari Alt Görevlere Böl", meta: "Antigravity · Neon Orkestra · Kabul ölçütü tanımlandı", state: "✓ Doğrulandı" },
+          { tab: "Araştırmacı Ajan", title: "SOP #2 · Şema ve Yetki Sınırlarını Tara", meta: "Antigravity · Neon Orkestra · 0 güvenlik çakışması", state: "✓ Doğrulandı" },
+          { tab: "Kodlayıcı & Denetmen", title: "SOP #3 · UI/UX Ekranlarını ve Self-Testleri Üret", meta: "Antigravity · Neon Orkestra · 3 Denetmen Onayı", state: "Çalışıyor" },
+          { tab: "Model Yönlendirme", title: "Kural · Hızlı Cila İsteklerini Otomatik Hız Katmanına Yönlendir", meta: "Otomatik gecikme optimizasyonu", state: "Aktif" }
         ],
         actionLabel: "+ SOP Görevi Başlat"
       })

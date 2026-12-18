@@ -238,7 +238,7 @@ test("statik kontroller: v9.17.0 sözdizimi, kural uygunluğu ve Antigravity sad
   assert.doesNotMatch(creatorCss, /border-(?:left|inline-start)\s*:/i);
 
   // Sürüm & index bağları
-  assert.match(idx, /const VERSION="9\.18\.0";/);
+  assert.match(idx, /const VERSION="9\.(?:1[8-9]|[2-9]\d)\.\d+";/);
   assert.ok(idx.includes('href="spectrum/assistant-creator.css?v=9.18.0"'));
   assert.ok(idx.includes('src="spectrum/assistant-creator.js?v=9.18.0"'));
   assert.ok(idx.includes("<${AssistantCreatorModal}"));

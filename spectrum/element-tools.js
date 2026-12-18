@@ -329,7 +329,7 @@ window.GitmappElementTools.createPanel = function ({ React, html, Icon, validTar
   const tabs = [["style", "Stil", "palette"], ["motion", "Hareket", "play"], ["effect", "Efekt", "sparkles"]];
   const speeds = [[180, "Hızlı"], [420, "Dengeli"], [720, "Yavaş"], [1000, "Çok yavaş"]];
 
-  function Panel({ frame, tools, saved, onApply, onDetails, onRequest, onImage }) {
+  function Panel({ frame, tools, saved, onApply, onDetails, onRequest, onImage, onReplaceImage }) {
     const { target, keyboard } = tools.selection;
     const [type, icon] = kinds[target.kind];
     const kind = target.kind;
@@ -353,10 +353,11 @@ window.GitmappElementTools.createPanel = function ({ React, html, Icon, validTar
     const [timing, setTiming] = useState(null);
     const [gesture, setGesture] = useState("");
     const [snap, setSnap] = useState(false);
-    const panelRef = useRef(null), grip = useRef(null), action = useRef(null), sample = useRef(null), timers = useRef({});
+    const panelRef = useRef(null), grip = useRef(null), action = useRef(null), sample = useRef(null), timers = useRef({}), replaceIn = useRef(null);
     const current = { ...target.current, ...saved, ...values };
     const speed = timing ?? saved?.motionMs ?? 420;
-    const image = typeof target.image === "string" && /^(https?:\/\/|data:image\/(?:jpeg|png|webp|gif);base64,)/i.test(target.image) ? target.image : "";
+    const image = typeof target.image === "string" && /^(https?:\/\/|data:image\/(?:jpeg|png|webp|gif|svg\+xml);base64,|\/api\/)/i.test(target.image) ? target.image : "";
+    const showImageTools = isMedia || !!image;
     const thumbnail = image.startsWith("data:image/") || image.startsWith(location.origin + "/templates/art/") ? image : "";
 
     function save(patch) {
@@ -632,6 +633,21 @@ window.GitmappElementTools.createPanel = function ({ React, html, Icon, validTar
           </form>`}
           <div class="et-foot-row">
             ${onDetails && html`<button type="button" class="et-link" onClick=${() => { if (onDetails(target) !== false) tools.dismiss(); }}><${Icon} n="sliders" s=${14}/> Tüm özellikler</button>`}
+            ${onReplaceImage && showImageTools && html`<input ref=${replaceIn} type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml" hidden aria-label="Yeni görsel dosyası seç" onChange=${event => {
+              const file = event.target.files?.[0];
+              event.target.value = "";
+              if (!file) return;
+              if (file.size > 4 * 1024 * 1024) { setNotice("Görsel en fazla 4 MB olabilir"); return; }
+              const reader = new FileReader();
+              reader.onload = () => {
+                const dataUrl = String(reader.result || "");
+                if (!dataUrl) return;
+                onReplaceImage({ target, url: image || "", file, dataUrl, name: file.name || target.label });
+                setNotice("Görsel değiştirildi");
+                tools.dismiss();
+              };
+              reader.readAsDataURL(file);
+            }}/><button type="button" class="et-link" onClick=${() => replaceIn.current?.click()}><${Icon} n="upload" s=${14}/> Görseli değiştir</button>`}
             ${onImage && image && html`<button type="button" class="et-link" onClick=${() => { onImage({ url: image, name: target.label }); tools.dismiss(); }}><${Icon} n="image" s=${14}/> Görseli düzenle</button>`}
             <span class="et-status" role="status" aria-live="polite">${notice}</span>
           </div>

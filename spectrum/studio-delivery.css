@@ -39,3 +39,10 @@
 
 .gm-paper label.gm-ci{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
 .gm-paper .gm-ci input{flex:none;width:20px;height:20px;margin:0;padding:0;accent-color:var(--spectrum-accent)}
+.gm-plan-callout{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin:10px 0 4px;padding:12px 14px;border-radius:16px;border:1px solid color-mix(in srgb,var(--spectrum-accent) 26%,var(--spectrum-line));background:color-mix(in srgb,var(--spectrum-accent) 7%,var(--spectrum-raised))}
+.gm-plan-callout-copy{flex:1 1 220px;min-width:0;display:grid;gap:3px}
+.gm-plan-callout-kicker{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;color:var(--spectrum-accent);letter-spacing:.03em;text-transform:uppercase}
+.gm-plan-callout-copy b{font-size:13.5px;color:var(--spectrum-text)}
+.gm-plan-callout-copy p{margin:0;font-size:12.5px;line-height:1.45;color:var(--spectrum-muted)}
+.gm-plan-callout-actions{display:flex;align-items:center;gap:8px;flex:none}
+

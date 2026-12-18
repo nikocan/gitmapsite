@@ -802,7 +802,44 @@ export function healArtifactMarkup(rawHtml, { kind = "app" } = {}) {
     healed.push("Mobil duyarlılık için eksik viewport etiketi eklendi");
   }
 
-  // 2. Kırık göreli veya 404 verebilen harici <img> kaynaklarına güvenli SVG yedek ve eksik alt metni ekle
+  // 2. Eksik <title> etiketini ekle
+  if (/<head\b[^>]*>/i.test(html) && !/<title\b[^>]*>[\s\S]*?\S[\s\S]*?<\/title>/i.test(html)) {
+    html = html.replace(/<head\b([^>]*)>/i, `<head$1>\n<title>Gitmapp Uygulaması</title>`);
+    healed.push("Eksik sayfa başlığı (<title>) eklendi");
+  }
+
+  // 3. Yatay taşmayı önleyen güvenli CSS koruması ekle (rapora yalnız geniş sabit boyut riski varsa yaz)
+  if (/<\/head>/i.test(html) && !/data-gm-heal-overflow/i.test(html)) {
+    const hasWideFixedRule = /(?:min-)?width\s*:\s*(?:[6-9]\d{2}|\d{4,})px/i.test(html);
+    const overflowCss = `<style data-gm-heal-overflow="1">html,body{max-width:100%;overflow-x:clip}img,svg,video,canvas{max-width:100%}</style>`;
+    html = html.replace(/<\/head>/i, overflowCss + "\n</head>");
+    if (hasWideFixedRule) healed.push("Taşma koruması (overflow-x: clip) uygulandı");
+  }
+
+  // 4. Sadece ikon veya boş metinli düğmelere erişilebilirlik etiketi ekle
+  let fixedBtns = 0;
+  html = html.replace(/<button\b([^>]*)>([\s\S]*?)<\/button>/gi, (full, attrs, inner) => {
+    if (/\b(?:aria-label|aria-labelledby|title)\s*=/i.test(attrs)) return full;
+    const textOnly = String(inner || "").replace(/<[^>]+>/g, "").trim();
+    if (textOnly.length >= 2) return full;
+    fixedBtns++;
+    return `<button${attrs} aria-label="Eylem">${inner}</button>`;
+  });
+  if (fixedBtns > 0) {
+    healed.push(`${fixedBtns} düğmeye erişilebilirlik etiketi (aria-label) eklendi`);
+  }
+
+  // 5. Boş/tehlikeli javascript: bağlantılarını güvenli yer tutucuya çevir
+  let fixedLinks = 0;
+  html = html.replace(/<a\b([^>]*)\bhref\s*=\s*["']\s*javascript:[^"']*["']([^>]*)>/gi, (full, before, after) => {
+    fixedLinks++;
+    return `<a${before} href="#icerik"${after}>`;
+  });
+  if (fixedLinks > 0) {
+    healed.push(`${fixedLinks} kırık bağlantı onarıldı`);
+  }
+
+  // 6. Kırık göreli veya 404 verebilen harici <img> kaynaklarına güvenli SVG yedek ve eksik alt metni ekle
   let fixedImgs = 0;
   html = html.replace(/<img\b([^>]*)>/gi, (full, attrs) => {
     const srcMatch = attrs.match(/\bsrc\s*=\s*["']([^"']+)["']/i);

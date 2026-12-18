@@ -723,6 +723,37 @@
       const [docked, setDocked] = useState(() => { if (!multiVoice) return false; try { const saved = localStorage.getItem("gmDotDocked"); return saved !== null ? saved === "1" : false; } catch { return false; } });
       const [policy, setPolicy] = useState(() => { try { return localStorage.getItem("gmDotPolicy") || "auto"; } catch { return "auto"; } });
       const [guard, setGuard] = useState(() => window.GitmappDotGuardian?.enabled() ?? false);
+      const [proactiveVoice, setProactiveVoice] = useState(() => { try { return localStorage.getItem("gmDotProactiveVoice") === "1"; } catch { return false; } });
+      const toggleProactiveVoice = () => {
+        const next = !proactiveVoice;
+        setProactiveVoice(next);
+        try { localStorage.setItem("gmDotProactiveVoice", next ? "1" : "0"); } catch {}
+        setNotice(next ? "Arka plan sesli duyuruları açıldı." : "Arka plan sessiz kipi açık: Oti yalnız sen sorunca konuşur.");
+      };
+      const [diagOpen, setDiagOpen] = useState(false);
+      const [diagData, setDiagData] = useState(null);
+      const [diagBusy, setDiagBusy] = useState(false);
+      const [localActivity, setLocalActivity] = useState(() => window.__gmActivityLog?.list?.(30) || []);
+      const loadDiag = async () => {
+        setLocalActivity(window.__gmActivityLog?.list?.(30) || []);
+        if (!endpoint) return;
+        setDiagBusy(true);
+        try {
+          const d = await api("GET", "/api/me/activity-diagnostics", undefined, lifetime.current?.signal);
+          setDiagData(d || null);
+        } catch {}
+        setDiagBusy(false);
+      };
+      useEffect(() => {
+        const onAct = () => setLocalActivity(window.__gmActivityLog?.list?.(30) || []);
+        addEventListener("gm:activity-log", onAct);
+        return () => removeEventListener("gm:activity-log", onAct);
+      }, []);
+      useEffect(() => { if (diagOpen) void loadDiag(); }, [diagOpen]);
+      const proactiveVoiceRef = useRef(proactiveVoice); proactiveVoiceRef.current = proactiveVoice;
+      const minimizedRef = useRef(minimized); minimizedRef.current = minimized;
+      const mutedRef = useRef(muted); mutedRef.current = muted;
+      const statusRef = useRef(status); statusRef.current = status;
       const [sysCtx, setSysCtx] = useState(null);
       const [audioState, setAudioState] = useState(() => window.GitmappDotAudio?.getState?.() || { muted: false, speaking: false, thinking: false, listening: false });
       const [speechActive, setSpeechActive] = useState(false);
@@ -907,7 +938,7 @@
       useEffect(() => {
         if (!draft.trim() || pending === "chat" || status !== "closed" || speechActive) { setTypingPaused(false); return; }
         setTypingPaused(false);
-        const t = setTimeout(() => { setTypingPaused(true); window.GitmappDotAudio?.cue?.("pause"); }, 1800);
+        const t = setTimeout(() => { setTypingPaused(true); }, 1800);
         return () => clearTimeout(t);
       }, [draft, pending, status, speechActive]);
       const [liveCheck, setLiveCheck] = useState(null);
@@ -1381,7 +1412,7 @@
         }
       }
       function announce(text) {
-        if (!text) return;
+        if (!text || !proactiveVoiceRef.current || minimizedRef.current || mutedRef.current || !["ready", "listening", "speaking"].includes(statusRef.current)) return;
         if (liveSessionRef.current?.announce) {
           liveSessionRef.current.announce("Şu durum bilgisini kısa ve doğal Türkçeyle ilet: " + text);
           return;
@@ -1399,7 +1430,7 @@
         } })) connection.announcement = null;
       }
       function announceNotice(item) {
-        if (!item) return;
+        if (!item || !proactiveVoiceRef.current || minimizedRef.current || mutedRef.current || !["ready", "listening", "speaking"].includes(statusRef.current)) return;
         const noteText = `[Bildirim · id=${item.id} · tur=${item.kind} · oncelik=${item.priority}] Başlık: ${item.title}. Özet: ${item.summary}`;
         if (liveSessionRef.current?.announce) {
           liveSessionRef.current.sendContext?.(noteText);
@@ -1418,7 +1449,7 @@
         flushAnnouncement(connection);
       }
       function sendScreenContext(ctx) {
-        if (!ctx) return;
+        if (!ctx || minimizedRef.current || mutedRef.current || !["ready", "listening", "speaking"].includes(statusRef.current)) return;
         const msg = `[Ekran bağlamı güncellendi] Görünüm: ${ctx.view}${ctx.title ? " · Başlık: " + ctx.title : ""}${ctx.selectedId ? " · Seçili öğe: " + ctx.selectedId : ""}${ctx.slideIndex != null ? " · Slayt #" + (ctx.slideIndex + 1) + (ctx.slideTitle ? " (" + ctx.slideTitle + ")" : "") : ""}`;
         if (liveSessionRef.current?.sendContext) {
           liveSessionRef.current.sendContext(msg);
@@ -1447,8 +1478,7 @@
         if (!item) return;
         if (item.preset) setDraft(item.preset);
         else setNotice("Aktif bildirim: " + item.title + " — sesle veya yazarak ne yapmak istediğini söyle.");
-        if (liveSessionRef.current || voice.current?.channel?.readyState === "open") announceNotice(item);
-        else if (status === "closed") handleMicClick();
+        if (proactiveVoiceRef.current && (liveSessionRef.current || voice.current?.channel?.readyState === "open")) announceNotice(item);
         stageApi.clearTalkNotice?.();
       }, [stageApi?.talkNotice?.id, snapshot?.voice, snapshot?.voiceProviders?.openaiRealtime]);
       function stopVoice(message = "", paused = false) {
@@ -1574,9 +1604,10 @@
         const key = JSON.stringify(payload);
         liveStateRef.current.payload = payload;
         liveStateRef.current.key = key;
-        const conn = voice.current;
+        const activeVoice = !minimized && !muted && ["ready", "listening", "speaking"].includes(status);
+        const conn = activeVoice ? voice.current : null;
         const hasRtc = !!(conn && conn.channel?.readyState === "open");
-        const live = liveSessionRef.current;
+        const live = activeVoice ? liveSessionRef.current : null;
         if (live && key !== liveStateRef.current.sentKey &&
             live.sendContext?.("[Sistem ekran güncellemesi — yanıt vermeden bağlam olarak tut] " + key)) {
           liveStateRef.current.sentKey = key;
@@ -1592,7 +1623,7 @@
             }
           });
         }
-      }, [liveScreen, status, activeView, studio?.id, project, chatOpen, isAdmin, workspaceMode]);
+      }, [liveScreen, status, minimized, muted, activeView, studio?.id, project, chatOpen, isAdmin, workspaceMode]);
 
       const runStudioTaskNow = (text, kind = "app", forceNew = false, template = "") => {
         const clean = String(text || "").trim();
@@ -2447,6 +2478,7 @@
             liveScreen: shared.liveScreen || desc, studioState: shared.studioState || studioBridge.live?.(studioRef.current?.id),
             workspaceMode: isAdmin ? workspaceMode : "musteri", pendingProposal: !!proposalRef.current,
             lastError: desc?.lastError || "", fleetAgentId: isGit ? activeFleetAgentRef.current : undefined,
+            recentActivity: window.__gmActivityLog?.list?.(20) || [],
             sdp: peer.localDescription?.sdp || offer.sdp,
             zone: Intl.DateTimeFormat().resolvedOptions().timeZone
           }, connection.abort.signal);
@@ -3100,6 +3132,7 @@
               ...entry, ...context, zone, policy, workspaceMode: isAdmin ? workspaceMode : "musteri", screen, liveScreen: desc, studioState,
               pendingProposal: !!proposalRef.current, lastError: desc?.lastError || error || "",
               fleetAgentId: isGit ? (activeFleetAgentRef.current || undefined) : undefined,
+              recentActivity: window.__gmActivityLog?.list?.(20) || [],
               stageContext: stageApi?.stageContextRef?.current || undefined,
               activeNotice: stageApi?.activeNotice || undefined
             }, turnSignal);
@@ -3536,7 +3569,9 @@
         const row=document.getElementById("oti-task-"+focusTask);
         if(row){row.scrollIntoView({block:"nearest"});row.focus({preventScroll:true});setFocusTask("")}
       },[remindersOpen,focusTask,follow]);
-      const unread=follow?.items?.filter(item=>!item.seen).length||0;
+      const actionableItems=(follow?.items||[]).filter(item=>!item.seen&&item.source!=="digest"&&!["completed","done","ok"].includes(String(item.state||item.status||"").toLowerCase()));
+      const unread=actionableItems.length;
+      const anyUnseen=(follow?.items||[]).some(item=>!item.seen);
       const saveFollow=(value,msg)=>action("follow",async()=>{
         if(value.memo && window.GM_CONVERSATION_TOOLS?.hasCredentials(value.memo))throw new Error("Tercih alanına parola veya anahtar yazma.");
         await api("PUT","/api/oti/follow",value,lifetime.current?.signal);
@@ -3547,6 +3582,11 @@
       const readUpdate=item=>action("follow",async()=>{
         await api("POST","/api/oti/follow/"+encodeURIComponent(item.id)+"/seen",{},lifetime.current?.signal);
         await refreshFollow();
+      });
+      const markAllFollowSeen=()=>action("follow",async()=>{
+        await api("POST","/api/oti/follow/seen-all",{},lifetime.current?.signal);
+        await refreshFollow();
+        setNotice("Tüm görev bildirimleri okundu işaretlendi.");
       });
       const showJob=async item=>{
         if(await studioBridge.openJob?.(item.ref || item.id)){setRemindersOpen(false);setMinimized?.(true)}
@@ -3884,7 +3924,7 @@
       const baseTemplates = Array.isArray(templates) ? templates : [];
       const allTemplates = [...baseTemplates, ...gameStarters.filter(g => !baseTemplates.some(t => t.id === g.id))];
       const goalTemplates = selectedGoal
-        ? allTemplates.filter(t => (t.kind || "app") === selectedGoal).slice(0, 3)
+        ? allTemplates.filter(t => (t.kind || "app") === selectedGoal).slice(0, 12)
         : [];
       const filteredTemplates = allTemplates.filter(t => {
         if (tplKind !== "all" && (t.kind || "app") !== tplKind) return false;
@@ -3958,7 +3998,7 @@
       const phase=pending==="image"?"Görsel oluşturuluyor":webState.loading?"Web araştırılıyor":studio?.busy?(flow?.status||"Stüdyo çalışıyor"):(staleFlow||live?.status||phaseLabel);
       const outputAudio = html`<audio key="oti-output" data-oti-output="true" ref=${audio} autoPlay playsInline></audio>`;
       if (minimized) {
-        const badgeCount = unread + (proposal ? 1 : 0) + Math.max(activeWorkCount,workingNow?1:0);
+        const badgeCount = unread + (proposal ? 1 : 0) + (workingNow ? 1 : 0);
         const isNarrowMob = typeof window !== "undefined" && !!window.matchMedia?.("(max-width: 820px)")?.matches;
         return html`<${React.Fragment}>${outputAudio}<div class="gm-dot-orb-wrap gm-aurora-orb-wrap" data-oti-working=${workingNow}>
           <button type="button" class="gm-dot-mini-orb gm-aurora-mini" data-mood=${mood} aria-label=${`${assistantName} asistanı büyüt · ${phaseLabel}${callActive && !muted ? " · Mikrofon açık" : ""}`} title=${`${assistantName} · ${phaseLabel}`}
@@ -4003,6 +4043,7 @@
           if (rail && narrow()) {setRail(false);return}
           if (menu) { const wasCtx = menu === "context"; setMenu(null); if (wasCtx) ctxBtnRef.current?.focus(); return; }
           if (verifyOpen) { setVerifyOpen(false); return; }
+          if (diagOpen) { setDiagOpen(false); return; }
           if (templatesOpen) { setTemplatesOpen(false); return; }
           if (remindersOpen) { setRemindersOpen(false); return; }
           if (canvasOpen) { setCanvasOpen(false); composer.current?.focus({preventScroll:true}); return; }
@@ -4014,7 +4055,7 @@
           <label><${Icon} n="search" s=${18}/><input type="search" aria-label="Sohbet ve proje ara" placeholder="Ara" value=${filter} onInput=${e=>setFilter(e.target.value)}/></label>
           <div class="oti-rail-list" onScroll=${e => { const on = e.currentTarget.scrollTop > 10; if (on !== railScrolled) setRailScrolled(on); }}>
             ${!filter&&html`<button type="button" aria-current="page" onClick=${()=>{setCanvasOpen(false);fold()}}><${DotMark} size=${23}/>Oti</button>
-              ${[...(endpoint?[["bell","Görevlerim"+(unread?" · "+unread:""),()=>{setRail(false);setRemindersOpen(true)}]]:[]),["layers","Çalışmalarım",()=>go("uygulamalarim")],["globe","Haberler",()=>go("gunluk")],["edit","Notlar",()=>{fold();openCanvasSection("notes")}],["mail","Posta",()=>go("posta")],...(stageApi?[["kanban","Sunumlar",()=>{fold();stageApi.openStage("sunum")}]]:[]),["link","Bağlantılar",()=>{fold();showService()}],["sliders","Özelleştir",()=>{fold();setMenu("colors")}]].map(([icon,name,fn])=>html`<button type="button" key=${name} onClick=${fn}><${Icon} n=${icon} s=${20}/>${name}</button>`)}`}
+              ${[...(endpoint?[["bell","Görevlerim"+(unread?" · "+unread:""),()=>{setRail(false);setRemindersOpen(true)}]]:[]),["radar","Arka Plan Takibi"+(localActivity.some(x=>x.level==="error")?" · !":""),()=>{setRail(false);setDiagOpen(true)}],["layers","Çalışmalarım",()=>go("uygulamalarim")],["globe","Haberler",()=>go("gunluk")],["edit","Notlar",()=>{fold();openCanvasSection("notes")}],["mail","Posta",()=>go("posta")],...(stageApi?[["kanban","Sunumlar",()=>{fold();stageApi.openStage("sunum")}]]:[]),["link","Bağlantılar",()=>{fold();showService()}],["sliders","Özelleştir",()=>{fold();setMenu("colors")}]].map(([icon,name,fn])=>html`<button type="button" key=${name} onClick=${fn}><${Icon} n=${icon} s=${20}/>${name}</button>`)}`}
             ${!filter && ((liveOpenDevs?.summary?.activeCount || 0) > 0 || studio?.busy) && html`<div class="thread-active-group" aria-label="Aktif geliştirmeler">
               <div class="thread-active-group-title">Aktif geliştirmeler</div>
               ${studio?.busy && html`<button type="button" onClick=${() => { fold(); setFlowTab("steps"); setFlowOpen(true); }}><span class="gm-live-icon" aria-hidden="true"></span><span class="gm-live-text is-running">${studio.title || "Stüdyo üretimi sürüyor"}</span></button>`}
@@ -4038,7 +4079,7 @@
             <${Orb} state=${mood} level=${orbLevel} size=${36} compact=${true}/>
           </span>
           <div class="gm-dot-heading">
-            <div class="gm-dot-title-row"><h2>Oti</h2>${isAdmin && html`<span class="gm-dot-engine-badge">${workspaceMode === "admin" ? "Yönetim" : "Yönetici"}</span>`}${isAdmin && activeFleetAgent && html`<span class="gm-dot-engine-badge is-fleet">${activeFleetAgentName || activeFleetAgent}</span>`}</div>
+            <div class="gm-dot-title-row"><h2>Oti</h2>${window.GitmappInfoHelp?.render?.("oti",{compact:true})}${isAdmin && html`<span class="gm-dot-engine-badge">${workspaceMode === "admin" ? "Yönetim" : "Yönetici"}</span>`}${isAdmin && activeFleetAgent && html`<span class="gm-dot-engine-badge is-fleet">${activeFleetAgentName || activeFleetAgent}</span>`}</div>
             <p role="status" class=${ready || speechActive ? "is-live" : pending === "chat" ? "is-thinking" : ""}>${connectingVoiceProvider ? "Bağlanıyor…" : phase}</p>
           </div>
           ${!canvasOpen && !liveMode && html`<button type="button" class="oti-flow-toggle" aria-expanded=${showFlow} aria-controls="oti-studio-flow"
@@ -4066,6 +4107,8 @@
               ${menuItem("radar", "Canlı siteyi kontrol et", runLiveVerify, { disabled: !!pending })}
               <hr/>
               ${menuItem("zap", policy === "auto" ? "Çalışma kipi: Otomatik" : "Çalışma kipi: Onaylı", togglePolicy, { hint: policy === "auto" ? "Açık" : "Onaylı" })}
+              ${menuItem("bell", proactiveVoice ? "Arka plan sessiz kipi: Kapalı" : "Arka plan sessiz kipi", toggleProactiveVoice, { hint: proactiveVoice ? "Kapalı" : "Açık" })}
+              ${menuItem("radar", "Arka plan takibi & hatalar", () => setDiagOpen(true), { hint: localActivity.some(x => x.level === "error") ? "!" : "" })}
               ${menuItem("shield", guard ? "Koruyucu: Açık" : "Koruyucu: Kapalı", () => { const next = !guard; window.GitmappDotGuardian?.setEnabled(next); setGuard(next); setNotice(next ? "Koruyucu açık: hatalarda otomatik yeniden denerim." : "Koruyucu kapalı: hatalarda yalnız bilgi veririm."); }, { hint: guard ? "Açık" : "Kapalı" })}
               ${wakeState?.supported && onToggleWake && menuItem("mic", wakeState.enabled ? "Sesli uyandırma: Açık" : "Sesli uyandırma: Kapalı", () => onToggleWake(), { hint: wakeState.enabled ? "Aktif" : "Kapalı" })}
               ${sysCtx && html`<div class="gm-dot-menu-ctx" role="none">
@@ -4867,7 +4910,7 @@
             </div>
           </section>`}
         </div>
-        ${(remindersOpen || templatesOpen) && html`<div class="gm-dot-scrim" aria-hidden="true" onClick=${() => { setRemindersOpen(false); setTemplatesOpen(false); }}></div>`}
+        ${(remindersOpen || templatesOpen || diagOpen) && html`<div class="gm-dot-scrim" aria-hidden="true" onClick=${() => { setRemindersOpen(false); setTemplatesOpen(false); setDiagOpen(false); }}></div>`}
         ${templatesOpen && html`<section class="gm-dot-sheet" aria-label="Şablonlar">
           <header><b>Şablon Galerisi</b><span class="gm-dot-pill">${filteredTemplates.length} şablon</span><button type="button" class="gm-dot-ib is-sm" aria-label="Şablonları kapat" onClick=${() => setTemplatesOpen(false)}><${Icon} n="x" s=${16}/></button></header>
           <div class="gm-dot-tpl-search">
@@ -4895,6 +4938,7 @@
         ${remindersOpen && html`<section class="gm-dot-sheet oti-follow" aria-label="Görevlerim">
           <header><b>Görevlerim</b><button type="button" class="gm-dot-ib is-sm" aria-label="Görevlerimi kapat" onClick=${() => setRemindersOpen(false)}><${Icon} n="x" s=${16}/></button></header>
           <div class="gm-dot-actions">
+            ${anyUnseen && html`<button type="button" class="gm-dot-b" disabled=${pending} onClick=${markAllFollowSeen}><${Icon} n="check" s=${14}/> Tümünü okundu işaretle</button>`}
             <button type="button" class=${"gm-dot-b" + (manual ? " is-on" : "")} onClick=${() => setManual(!manual)} aria-expanded=${manual}><${Icon} n="plus" s=${14}/> Hatırlatma ekle</button>
             <button type="button" class="gm-dot-b" disabled=${pending || pushAvailable && !pushSetup} onClick=${pushSetup?.subscribed ? unsubscribe : subscribe}>
               <${Icon} n="bell" s=${14}/> ${pushSetup?.subscribed ? "Telefon bildirimlerini kapat" : pushAvailable && !pushSetup ? "Bildirim hazırlanıyor…" : "Telefon bildirimlerini aç"}
@@ -4940,6 +4984,67 @@
             <button type="button" class="gm-dot-ib is-sm" disabled=${pending} aria-label=${"Hatırlatmayı kaldır · " + item.title} onClick=${() => removeReminder(item)}><${Icon} n="trash" s=${15}/></button>
           </li>`)}</ul>` : html`<p class="gm-dot-muted">Henüz hatırlatma yok.</p>`}
         </section>`}
+        ${diagOpen && (() => {
+          const errs = [];
+          const seenErr = new Set();
+          for (const x of [...localActivity.filter(a => a.level === "error" || /error|hata/i.test(String(a.kind || ""))), ...(diagData?.errors || [])]) {
+            const msg = String(x.message || x.detail || x.label || x.target || "Hata").trim();
+            const k = String(x.kind || "hata");
+            const src = String(x.source || x.view || x.target || "");
+            const key = k + "|" + msg;
+            if (!msg || seenErr.has(key)) continue;
+            seenErr.add(key);
+            errs.push({ id: x.id || key, kind: k, message: msg, source: src, at: x.at || x.ts || null });
+          }
+          const acts = [
+            ...localActivity.filter(a => a.level !== "error").map((a, i) => ({
+              id: a.id || ("loc-" + i + "-" + (a.at || a.ts || i)),
+              title: a.kind || "etkinlik",
+              detail: [a.label || a.target, a.detail, a.view].filter(Boolean).join(" · "),
+              at: a.at || a.ts || null
+            })),
+            ...(diagData?.activities || []).map(a => ({
+              id: "srv-" + a.id,
+              title: a.type || "etkinlik",
+              detail: [a.category, a.repo, a.query].filter(Boolean).join(" · "),
+              at: a.created || null
+            }))
+          ].slice(0, 15);
+          const askOtiFixAll = () => {
+            setDiagOpen(false);
+            const prompt = errs.length
+              ? "Gitmapp arka plan takibinde görülen şu son hataları incele ve çözüm öner/uygula:\n" + errs.slice(0, 5).map(e => `- [${e.kind}] ${e.source ? e.source + ": " : ""}${e.message}`).join("\n")
+              : "Gitmapp arka planda yaptığım son etkinlikleri özetle ve varsa dikkat etmem gereken hata veya yarım işi belirt.";
+            void sendTextContent(prompt);
+          };
+          return html`<section class="gm-dot-sheet oti-diag" aria-label="Arka Plan Takibi ve Hatalar">
+            <header><b>Arka Plan Takibi & Hatalar</b>${window.GitmappInfoHelp?.render?.("oti", { compact: true })}<button type="button" class="gm-dot-ib is-sm" aria-label="Arka plan takibini kapat" onClick=${() => setDiagOpen(false)}><${Icon} n="x" s=${16}/></button></header>
+            <div class="gm-dot-actions">
+              <button type="button" class="gm-dot-b" disabled=${diagBusy} onClick=${loadDiag}><${Icon} n="radar" s=${14}/> ${diagBusy ? "Yükleniyor…" : "Yenile"}</button>
+              <button type="button" class="gm-dot-b is-pri" disabled=${!!pending} onClick=${askOtiFixAll}><${Icon} n="sparkles" s=${14}/> Hataları Oti ile analiz et</button>
+              <button type="button" class="gm-dot-b" onClick=${() => { window.__gmActivityLog?.clear?.(); setLocalActivity([]); }}><${Icon} n="trash" s=${14}/> Kayıtları temizle</button>
+            </div>
+            <h3>Son Hatalar</h3>
+            ${errs.length ? html`<div class="gm-dot-rel-list">${errs.slice(0, 12).map(e => html`<article class="gm-dot-rel-item" key=${e.id}>
+              <div class="gm-dot-rel-item-body">
+                <span class="gm-dot-rel-badge is-conflict">${e.kind}</span>
+                <b>${e.message}</b>
+                <small>${[e.source, e.at ? date.format(e.at) : ""].filter(Boolean).join(" · ")}</small>
+              </div>
+              <button type="button" class="gm-dot-b is-sm" disabled=${!!pending} onClick=${() => {
+                setDiagOpen(false);
+                void sendTextContent(`Şu hatayı incele ve çöz: [${e.kind}] ${e.source ? e.source + " — " : ""}${e.message}`);
+              }}>Oti ile çöz</button>
+            </article>`)}</div>` : html`<p class="gm-dot-muted">Son çalışmalarda yakalanan hata yok.</p>`}
+            <h3>Son Gitmapp Etkinlikleri</h3>
+            ${acts.length ? html`<div class="gm-dot-rel-list">${acts.map(a => html`<article class="gm-dot-rel-item" key=${a.id}>
+              <div class="gm-dot-rel-item-body">
+                <b>${a.title}</b>
+                <small>${[a.detail, a.at ? date.format(a.at) : ""].filter(Boolean).join(" · ") || "Etkinlik kaydedildi"}</small>
+              </div>
+            </article>`)}</div>` : html`<p class="gm-dot-muted">Henüz kaydedilen arka plan etkinliği yok.</p>`}
+          </section>`;
+        })()}
       </aside><//>`;
     }
     return { DotHost, DotButton };
