@@ -106,7 +106,9 @@ textarea.gm-dot-field{resize:vertical}
 }
 .gm-dot-ctx-btn:focus-visible{outline:2px solid var(--d-focus);outline-offset:2px}
 .gm-dot-ctx-ico{display:grid;place-items:center;flex:none;color:var(--d-acc)}
-.gm-dot-ctx-title{flex:1;min-width:0;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gm-dot-ctx-title{display:flex;align-items:baseline;gap:6px;flex:1;min-width:0;font-size:13px;font-weight:600;overflow:hidden}
+.gm-dot-ctx-title>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:0 1 auto}
+.gm-dot-ctx-repo{font-size:11.5px;font-weight:500;color:var(--d-mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:0 1 auto}
 .gm-dot-ctx-badge{
  flex:none;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:580;
  background:var(--d-acc-soft);color:var(--d-acc);border:1px solid var(--d-acc-border);max-width:112px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap
@@ -122,6 +124,20 @@ textarea.gm-dot-field{resize:vertical}
 }
 :root[data-spectrum="light"] .gm-dot-ctx-pop{background:#ffffff;box-shadow:0 16px 38px rgba(15,28,56,.16)}
 .gm-dot-ctx-grp{padding:6px 10px 4px;font-size:11px;font-weight:650;letter-spacing:.04em;text-transform:uppercase;color:var(--d-faint)}
+.gm-dot-ctx-row{display:flex;align-items:center;gap:4px;min-width:0}
+.gm-dot-ctx-row>.gm-dot-ctx-opt{flex:1;min-width:0}
+.gm-dot-ctx-del{
+ flex:none;display:inline-flex;align-items:center;justify-content:center;min-width:36px;min-height:36px;padding:0 8px;
+ border-radius:9px;border:1px solid transparent;background:transparent;color:var(--d-mut);font-size:12px;font-weight:600;
+ transition:background-color .14s ease,color .14s ease,border-color .14s ease
+}
+.gm-dot-ctx-del:hover:not(:disabled){background:var(--d-hover);color:var(--d-bad)}
+.gm-dot-ctx-del.is-confirm{
+ background:color-mix(in srgb,var(--d-bad) 16%,var(--d-bg));
+ border-color:color-mix(in srgb,var(--d-bad) 42%,var(--d-line));
+ color:var(--d-bad)
+}
+.gm-dot-ctx-del.is-confirm:hover:not(:disabled){background:color-mix(in srgb,var(--d-bad) 24%,var(--d-bg))}
 .gm-dot-ctx-opt{
  display:flex;align-items:center;gap:10px;width:100%;min-height:42px;padding:7px 10px;border-radius:10px;
  border:0;background:transparent;color:var(--d-txt);text-align:start;transition:background-color .12s ease
@@ -308,6 +324,8 @@ textarea.gm-dot-field{resize:vertical}
 .gm-dot-work.is-ok{border-color:color-mix(in srgb,var(--d-ok) 45%,var(--d-line))}
 .gm-dot-work header,.gm-dot-actions,.gm-dot-queue{display:flex;align-items:center;gap:8px;min-width:0}
 .gm-dot-work header>b,.gm-dot-queue>small{flex:1;min-width:0}
+.gm-dot-work header>b:has(+ .gm-dot-work-repo){flex:none}
+.gm-dot-work-repo{flex:1;min-width:0;font-size:11.5px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--d-mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .gm-dot-work b{font-weight:650}
 .gm-dot-work p{margin:0;white-space:pre-wrap;color:var(--d-txt)}
 .gm-dot-work small,.gm-dot-work time{font-size:12px;color:var(--d-mut)}

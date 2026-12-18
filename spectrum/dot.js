@@ -496,14 +496,33 @@
       }, [open, studio]);
       useEffect(() => {
         if (!open || !adminMode) { setProjects([]); return; }
-        const request = new AbortController();
-        api("GET", "/api/agent/projects", undefined, request.signal).then(result => {
-          setProjects(result.projects);
-          setProject(id => result.projects.some(p => p.id === id) ? id : "");
-          setError("");
-        }).catch(error => { if (!request.signal.aborted) setError(error.message); });
-        return () => request.abort();
+        let ctrl = null;
+        const loadProjects = () => {
+          ctrl?.abort();
+          const request = new AbortController();
+          ctrl = request;
+          api("GET", "/api/agent/projects", undefined, request.signal).then(result => {
+            if (request.signal.aborted) return;
+            setProjects(result.projects);
+            setProject(id => result.projects.some(p => p.id === id) ? id : "");
+            setError("");
+          }).catch(error => { if (!request.signal.aborted) setError(error.message); });
+        };
+        loadProjects();
+        addEventListener("gm:agent-projects-refresh", loadProjects);
+        return () => {
+          removeEventListener("gm:agent-projects-refresh", loadProjects);
+          ctrl?.abort();
+        };
       }, [open, adminMode]);
+      const removeProject = async item => {
+        if (!adminMode || !item?.id) return false;
+        await api("DELETE", "/api/agent/projects/" + encodeURIComponent(item.id));
+        setProjects(prev => (prev || []).filter(p => p.id !== item.id));
+        setProject(cur => (cur === item.id ? "" : cur));
+        dispatchEvent(new CustomEvent("gm:agent-projects-refresh"));
+        return true;
+      };
       // v6.116.0 — Oti Koruyucu: panel kapalıyken de Stüdyo işlerini izler. Hata olunca kendisi yeniden dener, gerekirse
       // modeli Neon Orkestratör'e (otomatik) çevirir; kredi/anahtar/yetki gibi insan kararı isteyen durumda Oti'u açıp sorar.
       const guardian = useRef({ state: {}, timer: null });
@@ -647,7 +666,7 @@
         />`}
         ${open && html`<${DotPanel} renderConnection=${renderConnection} key=${(user?.id || "guest") + ":" + (adminMode ? "admin" : "user")} endpoint=${endpoint} user=${user} isAdmin=${adminMode} workspaceMode=${workspaceMode} activeView=${activeView} chatOpen=${chatOpen} ttsAvailable=${ttsAvailable} onSwitchMode=${onSwitchMode} myApps=${myApps} multiRepoState=${multiRepoState} openDevs=${openDevs} openAuth=${openAuth}
           launchOpts=${launchOpts} clearLaunchOpts=${() => setLaunchOpts(null)} minimized=${minimized} setMinimized=${setMinimized}
-          project=${project} projects=${projects}
+          project=${project} projects=${projects} onRemoveProject=${adminMode ? removeProject : null}
           studio=${project ? null : studioSession} liveScreen=${liveScreen} studioBridge=${studio} setProject=${setProject} reminder=${reminder} clearReminder=${() => setReminder("")} close=${dismiss} hostError=${error}
           stageApi=${stageApi} templates=${templates} openCall=${() => { setMinimized(true); openCall(); }}
           onToggleTopMenu=${onToggleTopMenu} onToggleRightPanel=${onToggleRightPanel} onSwitchAppearance=${onSwitchAppearance} onOpenMagicPanel=${onOpenMagicPanel}
@@ -655,7 +674,7 @@
       `;
     }
 
-    function DotPanel({ renderConnection = null, endpoint = adminEndpoint, user = null, isAdmin = true, workspaceMode = "musteri", activeView = "ana", chatOpen = false, ttsAvailable = false, onSwitchMode = null, myApps = [], multiRepoState: mrProp = null, openDevs = null, openAuth = null, launchOpts = null, clearLaunchOpts = null, minimized = false, setMinimized = null, project, projects, setProject, reminder, clearReminder, close, hostError, studio, liveScreen, studioBridge, openCall, stageApi, templates = [], onToggleTopMenu = null, onToggleRightPanel = null, onSwitchAppearance = null, onOpenMagicPanel = null, wakeState = null, onToggleWake = null, onLiveStateChange = null }) {
+    function DotPanel({ renderConnection = null, endpoint = adminEndpoint, user = null, isAdmin = true, workspaceMode = "musteri", activeView = "ana", chatOpen = false, ttsAvailable = false, onSwitchMode = null, myApps = [], multiRepoState: mrProp = null, openDevs = null, openAuth = null, launchOpts = null, clearLaunchOpts = null, minimized = false, setMinimized = null, project, projects, onRemoveProject = null, setProject, reminder, clearReminder, close, hostError, studio, liveScreen, studioBridge, openCall, stageApi, templates = [], onToggleTopMenu = null, onToggleRightPanel = null, onSwitchAppearance = null, onOpenMagicPanel = null, wakeState = null, onToggleWake = null, onLiveStateChange = null }) {
       const mrState = mrProp || window.GitmappMultiRepo?.store?.getState?.() || { repos: [], activeRepo: "", routing: null, analyzing: false };
       const DotRepoRoutingPill = useMemo(() => window.GitmappMultiRepo?.components?.(React, html, p => React.createElement(Icon, p))?.RepoRoutingPill || null, []);
       const notesEndpoint = isAdmin ? "/api/admin/dot/notes" : endpoint ? endpoint + "/notes" : "";
@@ -1042,6 +1061,8 @@
       const proposalRef = useRef(null), policyRef = useRef(policy), recovery = useRef({ attempts: 0, timer: null });
       const [countdown, setCountdown] = useState(0);
       const [menu, setMenu] = useState(null);
+      const [confirmDeleteId, setConfirmDeleteId] = useState("");
+      const [removingProjectId, setRemovingProjectId] = useState("");
       const composer = useRef(null), ctxBtnRef = useRef(null), ctxListRef = useRef(null);
       useEffect(() => {
         if (!menu) return;
@@ -1050,7 +1071,7 @@
         return () => document.removeEventListener("pointerdown", onDown);
       }, [menu]);
       useEffect(() => {
-        if (menu !== "context") return;
+        if (menu !== "context") { setConfirmDeleteId(""); return; }
         requestAnimationFrame(() => {
           const selected = ctxListRef.current?.querySelector('[aria-selected="true"]');
           selected?.focus({ preventScroll: true });
@@ -3808,6 +3829,8 @@
       const activeCtxLabel = activeProject
         ? (activeProject.title || activeProject.repo || "Proje")
         : studio ? (studio.title || "Açık çalışma") : "Yeni proje";
+      const activeCtxRepo = activeProject && activeProject.repo && activeProject.repo !== activeCtxLabel
+        ? activeProject.repo : "";
       const activeCtxBadge = activeProject
         ? (activeProject.branch || "main")
         : "Stüdyo";
@@ -4180,11 +4203,12 @@
           <div class="gm-dot-ctx-wrap">
             <button type="button" ref=${ctxBtnRef} role="combobox" aria-label="Kod projesi" aria-haspopup="listbox"
               aria-expanded=${menu === "context"} aria-controls="gm-dot-ctx-list" class="gm-dot-ctx-btn"
+              title=${activeProject ? [activeProject.title, activeProject.repo, activeProject.branch].filter(Boolean).join(" · ") : undefined}
               disabled=${!!pending}
               onClick=${() => setMenu(menu === "context" ? null : "context")}
               onKeyDown=${onContextTriggerKeyDown}>
               <span class="gm-dot-ctx-ico" aria-hidden="true"><${Icon} n=${activeProject ? "code" : mrState?.activeRepo ? "github" : "sparkles"} s=${15}/></span>
-              <span class="gm-dot-ctx-title">${mrState?.activeRepo || activeCtxLabel}</span>
+              <span class="gm-dot-ctx-title"><span>${mrState?.activeRepo || activeCtxLabel}</span>${activeCtxRepo && activeCtxRepo !== (mrState?.activeRepo || activeCtxLabel) && html`<small class="gm-dot-ctx-repo">${activeCtxRepo}</small>`}</span>
               <span class="gm-dot-ctx-badge">${mrState?.repos?.length > 1 ? mrState.repos.length + " depo" : activeCtxBadge}</span>
               <span class="gm-dot-ctx-chev" aria-hidden="true"><${Icon} n="chevDown" s=${14}/></span>
             </button>
@@ -4219,15 +4243,42 @@
                 ${projectOptions.map(item => {
                   const duplicate = projectOptions.some(other => other.id !== item.id && other.title === item.title && other.repo === item.repo && other.branch === item.branch);
                   const subText = [item.repo, duplicate ? "#" + item.id.slice(-6) : ""].filter(Boolean).join(" · ") || "Bağlı depo";
-                  return html`<button type="button" key=${item.id} role="option" aria-selected=${project === item.id} class="gm-dot-ctx-opt"
-                    onClick=${() => selectContextOption(item.id)}>
-                    <span class="gm-dot-ctx-opt-ico" aria-hidden="true"><${Icon} n="folder" s=${15}/></span>
-                    <span class="gm-dot-ctx-opt-body">
-                      <span class="gm-dot-ctx-opt-top"><b>${item.title || item.repo || "Proje"}</b>${item.branch && html`<span class="gm-dot-ctx-opt-tag">${item.branch}</span>`}</span>
-                      <span class="gm-dot-ctx-opt-sub">${subText}</span>
-                    </span>
-                    ${project === item.id && html`<span class="gm-dot-ctx-opt-chk" aria-hidden="true"><${Icon} n="check" s=${15}/></span>`}
-                  </button>`;
+                  const confirming = confirmDeleteId === item.id;
+                  const removing = removingProjectId === item.id;
+                  return html`<div key=${item.id} class="gm-dot-ctx-row">
+                    <button type="button" role="option" aria-selected=${project === item.id} class="gm-dot-ctx-opt"
+                      onClick=${() => selectContextOption(item.id)}>
+                      <span class="gm-dot-ctx-opt-ico" aria-hidden="true"><${Icon} n="folder" s=${15}/></span>
+                      <span class="gm-dot-ctx-opt-body">
+                        <span class="gm-dot-ctx-opt-top"><b>${item.title || item.repo || "Proje"}</b>${item.branch && html`<span class="gm-dot-ctx-opt-tag">${item.branch}</span>`}</span>
+                        <span class="gm-dot-ctx-opt-sub">${subText}</span>
+                      </span>
+                      ${project === item.id && html`<span class="gm-dot-ctx-opt-chk" aria-hidden="true"><${Icon} n="check" s=${15}/></span>`}
+                    </button>
+                    ${isAdmin && onRemoveProject && (confirming ? html`
+                      <button type="button" class="gm-dot-ctx-del is-confirm" disabled=${removing}
+                        aria-label=${(item.repo || item.title) + " kaldırmayı onayla"}
+                        onClick=${async e => {
+                          e.stopPropagation();
+                          setRemovingProjectId(item.id);
+                          try {
+                            await onRemoveProject(item);
+                            setConfirmDeleteId("");
+                            setNotice((item.repo || item.title) + " kaldırıldı.");
+                          } catch (err) {
+                            setError(err?.message || "Proje kaldırılamadı.");
+                          } finally {
+                            setRemovingProjectId("");
+                          }
+                        }}>${removing ? "…" : "Kaldır"}</button>
+                      <button type="button" class="gm-dot-ctx-del" disabled=${removing} aria-label="Kaldırmaktan vazgeç"
+                        onClick=${e => { e.stopPropagation(); setConfirmDeleteId(""); }}>İptal</button>
+                    ` : html`
+                      <button type="button" class="gm-dot-ctx-del" disabled=${removing}
+                        aria-label=${(item.repo || item.title || "Proje") + " bağlantısını kaldır"} title="Bağlı depoyu kaldır"
+                        onClick=${e => { e.stopPropagation(); setConfirmDeleteId(item.id); }}><${Icon} n="trash" s=${14}/></button>
+                    `)}
+                  </div>`;
                 })}`}
             </div>`}
           </div>
@@ -4554,8 +4605,8 @@
                 <p>${liveCheck.summary || liveCheck.error}</p>
                 ${liveCheck.url && html`<a href=${liveCheck.url} target="_blank" rel="noopener noreferrer">${liveCheck.url}</a>`}
               </section>`}
-              ${current?.status && html`<section class=${"gm-dot-work" + (current.error ? " is-warn" : "")} aria-label="Kod işi">
-                <header><span class="gm-dot-state" data-state=${current.status}></span><b>${labels[current.status]}</b>${active(current.status) && html`<button type="button" class="gm-dot-b" disabled=${pending || current.cancelRequested} onClick=${() => action("stop", async () => setWork(await request("POST", "/work/stop", { project, run: current.runId })))}><${Icon} n="stop" s=${13}/> Durdur</button>`}</header>
+              ${current?.status && html`<section class=${"gm-dot-work" + (current.error || current.status === "sorun" || current.status === "yayin_hatasi" ? " is-warn" : "")} aria-label="Kod işi">
+                <header><span class="gm-dot-state" data-state=${current.status}></span><b>${labels[current.status] || current.status}</b>${(current.repo || activeProject?.repo) && html`<span class="gm-dot-work-repo">${current.repo || activeProject?.repo}</span>`}${active(current.status) ? html`<button type="button" class="gm-dot-b" disabled=${pending || current.cancelRequested} onClick=${() => action("stop", async () => setWork(await request("POST", "/work/stop", { project, run: current.runId })))}><${Icon} n="stop" s=${13}/> Durdur</button>` : current.status !== "yayinlaniyor" && html`<button type="button" class="gm-dot-ib is-sm" disabled=${!!pending} aria-label="Kod işi kartını kapat" title="Kartı kapat" onClick=${() => action("dismiss", async () => setWork(await request("POST", "/work/dismiss", { project })))}><${Icon} n="x" s=${14}/></button>`}</header>
                 <p>${current.title}</p>${current.step && html`<small>${current.step}</small>`}
                 ${current.error && html`<div class="gm-dot-work-err" role="alert">Neden: ${current.error}</div>`}
                 ${current.pr && html`<a href=${current.pr.url} target="_blank" rel="noopener noreferrer">PR #${current.pr.number} · Değişiklikleri incele</a>`}
