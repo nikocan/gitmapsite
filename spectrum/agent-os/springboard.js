@@ -42,7 +42,17 @@
     shield: ["M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"],
     bell: ["M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9", "M13.73 21a2 2 0 0 1-3.46 0"],
     compass: ["M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z", "M16.2 7.8l-2.1 6.3-6.3 2.1 2.1-6.3 6.3-2.1z"],
-    briefcase: ["M4 7h16v12H4z", "M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2", "M4 12h16"]
+    briefcase: ["M4 7h16v12H4z", "M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2", "M4 12h16"],
+    search: ["M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16z", "M21 21l-4.35-4.35"],
+    edit: ["M12 20h9", "M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"],
+    sliders: ["M4 21v-7", "M4 10V3", "M12 21v-9", "M12 8V3", "M20 21v-5", "M20 12V3", "M2 14h4", "M10 8h4", "M18 16h4"],
+    table: ["M3 5h18v14H3z", "M3 10h18", "M9 10v9", "M15 10v9"],
+    columns: ["M3 5h5v14H3z", "M10 5h4v10h-4z", "M16 5h5v12h-5z"],
+    clock: ["M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z", "M12 6v6l4 2"],
+    rocket: ["M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z", "M12 15l-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z", "M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0", "M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"],
+    checkCircle: ["M22 11.08V12a10 10 0 1 1-5.93-9.14", "M22 4L12 14.01l-3-3"],
+    fileText: ["M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z", "M14 2v6h6", "M16 13H8", "M16 17H8", "M10 9H8"],
+    inbox: ["M22 12h-6l-2 3h-4l-2-3H2", "M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"]
   };
 
   var OS_COLORS = ["#0A84FF", "#2563EB", "#FF6B2B", "#FF2D55", "#34C759", "#7C3AED", "#F59E0B", "#0EA5E9", "#14B8A6", "#EC4899"];
@@ -104,7 +114,7 @@
     svg.setAttribute("viewBox", "0 0 24 24");
     svg.setAttribute("fill", "none");
     svg.setAttribute("stroke", "currentColor");
-    svg.setAttribute("stroke-width", "2.1");
+    svg.setAttribute("stroke-width", "2.05");
     svg.setAttribute("stroke-linecap", "round");
     svg.setAttribute("stroke-linejoin", "round");
     svg.setAttribute("aria-hidden", "true");
@@ -147,6 +157,18 @@
     } catch {
       return (num / 100).toFixed(2) + " ₺";
     }
+  }
+
+  function formatRecordDate(raw) {
+    var s = String(raw || "").trim();
+    if (!s) return "";
+    var iso = s.indexOf("T") >= 0 ? s : s.replace(" ", "T");
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return s.slice(0, 16);
+    var months = ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"];
+    var hh = String(d.getHours()).padStart(2, "0");
+    var mm = String(d.getMinutes()).padStart(2, "0");
+    return d.getDate() + " " + months[d.getMonth()] + " · " + hh + ":" + mm;
   }
 
   function isDoneStatus(st) {
@@ -230,6 +252,7 @@
     }
     modalEl.addEventListener("close", function () {
       modalEl.returnValue = "";
+      modalEl.removeAttribute("data-app-theme");
     });
     if (modalCloseBtn) {
       modalCloseBtn.addEventListener("click", function () {
@@ -238,6 +261,9 @@
     }
 
     function openModal(title, buildFn) {
+      var activeTheme = stageEl && stageEl.classList.contains("on") ? stageEl.getAttribute("data-app-theme") : "";
+      if (activeTheme) modalEl.setAttribute("data-app-theme", activeTheme);
+      else modalEl.removeAttribute("data-app-theme");
       modalTitleEl.textContent = title || "Detay";
       modalBodyEl.replaceChildren();
       if (typeof buildFn === "function") buildFn(modalBodyEl);
@@ -453,10 +479,13 @@
       pagerEl.hidden = false;
       if (chatDockEl) chatDockEl.hidden = viewIdx !== 0;
       modPaneEl.hidden = true;
+      stageEl.removeAttribute("data-app-theme");
       navActionsEl.replaceChildren();
       if (viewIdx === 0) {
-        var newAppBtn = el("button", "os-nav-btn", "+ Uygulama");
+        var newAppBtn = el("button", "os-nav-btn pri");
         newAppBtn.type = "button";
+        newAppBtn.appendChild(makeSvg("plus", 15));
+        newAppBtn.appendChild(el("span", "", "Uygulama"));
         newAppBtn.addEventListener("click", openNewAppModal);
         navActionsEl.appendChild(newAppBtn);
       } else {
@@ -471,6 +500,7 @@
       var activeKey = osState.activeApp;
       if (!activeKey) {
         stageEl.classList.remove("on");
+        stageEl.removeAttribute("data-app-theme");
         stageEl.inert = true;
         springboardEl.hidden = false;
         springboardEl.inert = false;
@@ -493,16 +523,22 @@
         switchView(meta.sysView, true);
       } else {
         applySquircleStyle(navIcoEl, meta);
-        navIcoEl.replaceChildren(makeSvg(meta.icon, 14));
+        navIcoEl.replaceChildren(makeSvg(meta.icon, 15));
         navTitleEl.textContent = meta.title;
         navActionsEl.replaceChildren();
         sysSegWrap.hidden = true;
         pagerEl.hidden = true;
         if (chatDockEl) chatDockEl.hidden = true;
         modPaneEl.hidden = false;
-        if (meta.key === "medya") renderMediaPane();
-        else if (meta.isLinkedApp) renderLinkedAppPane(meta);
-        else renderModulePane(meta);
+        if (meta.key === "medya") {
+          stageEl.removeAttribute("data-app-theme");
+          renderMediaPane();
+        } else if (meta.isLinkedApp) {
+          stageEl.removeAttribute("data-app-theme");
+          renderLinkedAppPane(meta);
+        } else {
+          renderModulePane(meta);
+        }
       }
     }
 
@@ -510,6 +546,9 @@
       var meta = resolveAppMeta(appKey);
       if (!meta) return;
       if (osState.jiggle) { toggleJiggle(false); }
+      if (osState.activeApp !== appKey && modAskInput) {
+        modAskInput.value = "";
+      }
       osState.activeApp = appKey;
       osState.modSearch = "";
       osState.modStatusFilter = "all";
@@ -1043,15 +1082,15 @@
       hero.style.setProperty("--domain-accent", cfg.accent);
 
       var head = el("div", "os-domain-head");
-      var hLeft = el("div");
+      var hLeft = el("div", "os-domain-head-copy");
       hLeft.appendChild(el("span", "os-domain-kicker", cfg.badge));
       hLeft.appendChild(el("h3", "os-domain-title", cfg.title));
       hLeft.appendChild(el("p", "os-domain-sub", "Hedef: " + cfg.target + " " + cfg.unit + " · Canlı özet"));
       head.appendChild(hLeft);
       head.appendChild(el("span", "tag blue", pct + "%"));
-      hero.appendChild(head);
 
       var main = el("div", "os-domain-main");
+      var sumRow = el("div", "os-domain-summary-row");
       var ringWrap = el("div", "os-ring-wrap");
       var prog = document.createElement("progress");
       prog.className = "os-ring";
@@ -1065,7 +1104,9 @@
       rCenter.appendChild(el("small", "", metricTotal + " " + cfg.unit));
       ringWrap.appendChild(prog);
       ringWrap.appendChild(rCenter);
-      main.appendChild(ringWrap);
+      sumRow.appendChild(ringWrap);
+      sumRow.appendChild(head);
+      main.appendChild(sumRow);
 
       var vGrid = el("div", "os-vital-grid");
       var t1 = el("div", "os-vital-tile");
@@ -1073,7 +1114,7 @@
       t1.appendChild(el("strong", "", metricTotal + " / " + cfg.target + " " + cfg.unit));
       var t2 = el("div", "os-vital-tile");
       t2.appendChild(el("small", "", "Son Kayıt"));
-      t2.appendChild(el("strong", "", recs[0]?.title ? String(recs[0].title).slice(0, 18) : "Hazır"));
+      t2.appendChild(el("strong", "", recs[0]?.title ? String(recs[0].title) : "Hazır"));
       var t3 = el("div", "os-vital-tile");
       t3.appendChild(el("small", "", "Tamamlanan"));
       t3.appendChild(el("strong", "", doneCount + " / " + recs.length));
@@ -1150,27 +1191,37 @@
       navActionsEl.replaceChildren();
 
       if (mod) {
-        var addRecBtn = el("button", "os-nav-btn pri", "+ Ekle");
+        var addRecBtn = el("button", "os-nav-btn pri");
         addRecBtn.type = "button";
         addRecBtn.setAttribute("aria-label", "Yeni kayıt ekle");
+        addRecBtn.appendChild(makeSvg("plus", 15));
+        addRecBtn.appendChild(el("span", "", "Ekle"));
         addRecBtn.addEventListener("click", function () { openRecordModal(mod, null); });
         navActionsEl.appendChild(addRecBtn);
 
-        var ruleBtn = el("button", "os-nav-btn", "Kurallar" + (mod.ruleBreachCount ? " (" + mod.ruleBreachCount + ")" : ""));
+        var ruleBtn = el("button", "os-nav-btn is-icon");
         ruleBtn.type = "button";
-        ruleBtn.setAttribute("aria-label", "Sınır kurallarını yönet");
+        ruleBtn.setAttribute("aria-label", "Sınır kurallarını yönet" + (mod.ruleBreachCount ? " (" + mod.ruleBreachCount + " uyarı)" : ""));
+        ruleBtn.title = "Kurallar";
+        ruleBtn.appendChild(makeSvg("sliders", 17));
+        if (mod.ruleBreachCount) {
+          ruleBtn.appendChild(el("span", "os-nav-dot", String(mod.ruleBreachCount > 9 ? "9+" : mod.ruleBreachCount)));
+        }
         ruleBtn.addEventListener("click", function () { openRulesModal(mod); });
         navActionsEl.appendChild(ruleBtn);
 
-        var setBtn = el("button", "os-nav-btn");
+        var setBtn = el("button", "os-nav-btn is-icon");
         setBtn.type = "button";
         setBtn.setAttribute("aria-label", "Uygulama ayarları");
-        setBtn.appendChild(makeSvg("settings", 16));
+        setBtn.title = "Uygulama ayarları";
+        setBtn.appendChild(makeSvg("settings", 17));
         setBtn.addEventListener("click", function () { openAppSettingsModal(mod); });
         navActionsEl.appendChild(setBtn);
       } else if (meta.key === "notlar") {
-        var addNoteBtn = el("button", "os-nav-btn pri", "+ Not");
+        var addNoteBtn = el("button", "os-nav-btn pri");
         addNoteBtn.type = "button";
+        addNoteBtn.appendChild(makeSvg("plus", 15));
+        addNoteBtn.appendChild(el("span", "", "Not"));
         addNoteBtn.addEventListener("click", function () { createQuickNoteFlow(); });
         navActionsEl.appendChild(addNoteBtn);
       }
@@ -1178,17 +1229,24 @@
       modScrollEl.replaceChildren();
 
       if (!mod) {
+        stageEl.removeAttribute("data-app-theme");
         modPaneEl.removeAttribute("data-app-theme");
         modPaneEl.removeAttribute("data-app-motion");
-        var emptyNotes = el("article", "card");
+        var emptyNotes = el("article", "card os-empty-card");
+        var icoBox = el("span", "os-empty-ico");
+        icoBox.appendChild(makeSvg("note", 22));
+        emptyNotes.appendChild(icoBox);
         var nh = el("div", "card-head");
+        nh.style.width = "100%";
         nh.appendChild(el("h3", "", "Sesli & Hızlı Notlar"));
         nh.appendChild(el("span", "tag blue", "Hazır"));
         emptyNotes.appendChild(nh);
         emptyNotes.appendChild(el("p", "prose", "Henüz bir not defteri modülü kurulmadı. Tek dokunuşla ilk notunu ekle; asistan arka planda Notlar uygulamanı kurup tüm kayıtları burada saklasın."));
         var nFoot = el("div", "card-foot");
-        var nBtn = el("button", "btn-pill pri", "+ İlk Notu Ekle");
+        var nBtn = el("button", "btn-pill pri");
         nBtn.type = "button";
+        nBtn.appendChild(makeSvg("plus", 16));
+        nBtn.appendChild(el("span", "", "İlk Notu Ekle"));
         nBtn.addEventListener("click", createQuickNoteFlow);
         nFoot.appendChild(nBtn);
         emptyNotes.appendChild(nFoot);
@@ -1197,58 +1255,68 @@
         return;
       }
 
-      modPaneEl.setAttribute("data-app-theme", mod.themeId || "aurora");
+      var appTheme = mod.themeId || "aurora";
+      stageEl.setAttribute("data-app-theme", appTheme);
+      modPaneEl.setAttribute("data-app-theme", appTheme);
       modPaneEl.setAttribute("data-app-motion", mod.motionPreset || "calm");
       modDockForm.dataset.modId = mod.id;
 
-      // Subheader, View Switcher & Version
+      // Clean App Header + Full Title + Segmented View Switcher
       var activeViewMode = osState.viewOverride[mod.id] || mod.viewMode || "cards";
-      var infoRow = el("div", "card-head");
-      var infoLeft = el("div", "");
-      infoLeft.style.display = "flex";
-      infoLeft.style.alignItems = "center";
-      infoLeft.style.flexWrap = "wrap";
-      infoLeft.style.gap = "8px";
-      infoLeft.appendChild(el("p", "os-mod-sub", mod.description || (mod.title + " mini uygulaması")));
+      var appHead = el("section", "os-app-head");
+      var appHeadTop = el("div", "os-app-head-top");
+      var headCopy = el("div", "os-app-head-copy");
+      headCopy.appendChild(el("h3", "os-app-full-title", mod.title));
+      if (mod.description) {
+        headCopy.appendChild(el("p", "os-mod-sub", mod.description));
+      }
+      appHeadTop.appendChild(headCopy);
       var bgBadge = el("span", "os-backend-pill", "● Arka Plan Aktif");
       bgBadge.title = "Veritabanı ve kurallar bu modül için otomatik çalışıyor";
-      infoLeft.appendChild(bgBadge);
-      infoRow.appendChild(infoLeft);
+      appHeadTop.appendChild(bgBadge);
+      appHead.appendChild(appHeadTop);
 
       var segView = el("div", "os-seg-view");
       segView.setAttribute("role", "tablist");
       segView.setAttribute("aria-label", "Görünüm modu");
-      [["cards", "Kartlar"], ["table", "Tablo"], ["board", "Pano"]].forEach(function (pair) {
-        var sb = el("button", "os-seg-btn", pair[1]);
+      [["cards", "Kartlar", "grid"], ["table", "Tablo", "table"], ["board", "Pano", "columns"]].forEach(function (item) {
+        var sb = el("button", "os-seg-btn");
         sb.type = "button";
         sb.setAttribute("role", "tab");
-        sb.setAttribute("aria-selected", activeViewMode === pair[0] ? "true" : "false");
+        sb.setAttribute("aria-selected", activeViewMode === item[0] ? "true" : "false");
+        sb.appendChild(makeSvg(item[2], 15));
+        sb.appendChild(el("span", "", item[1]));
         sb.addEventListener("click", function () {
-          osState.viewOverride[mod.id] = pair[0];
+          osState.viewOverride[mod.id] = item[0];
           segView.querySelectorAll(".os-seg-btn").forEach(function (x) {
             x.setAttribute("aria-selected", x === sb ? "true" : "false");
           });
-          renderRecordsArea(mod, listEl, pair[0]);
+          renderRecordsArea(mod, listEl, item[0]);
           apiReq("PATCH", "/api/dot-factory/mobile/" + encodeURIComponent(B.agentId) + "/modules/" + encodeURIComponent(mod.id), {
-            viewMode: pair[0]
+            viewMode: item[0]
           }).then(function (res) { if (res.home) state.data = res.home; }).catch(function () {});
         });
         segView.appendChild(sb);
       });
-      infoRow.appendChild(segView);
-      modScrollEl.appendChild(infoRow);
+      appHead.appendChild(segView);
+      modScrollEl.appendChild(appHead);
 
+      // Single-Row Horizontal Scrollable Studio Action Strip with Crisp Icons
       var studioBar = el("div", "os-studio-bar");
-      var customBtn = el("button", "os-studio-btn", "Özelleştir");
+      var customBtn = el("button", "os-studio-btn");
       customBtn.type = "button";
       customBtn.setAttribute("aria-label", mod.title + " temasını ve hareket efektini özelleştir");
+      customBtn.appendChild(makeSvg("palette", 15));
+      customBtn.appendChild(el("span", "", "Özelleştir"));
       customBtn.addEventListener("click", function () { openCustomizeAppModal(mod); });
       studioBar.appendChild(customBtn);
 
       var testLabel = mod.testReport?.score ? ("Test · " + mod.testReport.score) : "Test Et";
-      var testBtn = el("button", "os-studio-btn" + (mod.testReport?.passed ? " is-ok" : ""), testLabel);
+      var testBtn = el("button", "os-studio-btn" + (mod.testReport?.passed ? " is-ok" : ""));
       testBtn.type = "button";
       testBtn.setAttribute("aria-label", mod.title + " uygulamasını test et");
+      testBtn.appendChild(makeSvg("checkCircle", 15));
+      testBtn.appendChild(el("span", "", testLabel));
       testBtn.addEventListener("click", function () {
         testBtn.disabled = true;
         apiReq("POST", "/api/dot-factory/mobile/" + encodeURIComponent(B.agentId) + "/modules/" + encodeURIComponent(mod.id) + "/test", {})
@@ -1269,15 +1337,19 @@
       });
       studioBar.appendChild(testBtn);
 
-      var noteBtn = el("button", "os-studio-btn", "Sürüm Notu");
+      var noteBtn = el("button", "os-studio-btn");
       noteBtn.type = "button";
       noteBtn.setAttribute("aria-label", mod.title + " Gitmapp sürüm notlarını aç");
+      noteBtn.appendChild(makeSvg("fileText", 15));
+      noteBtn.appendChild(el("span", "", "Sürüm Notu"));
       noteBtn.addEventListener("click", function () { openReleaseNotesModal(mod); });
       studioBar.appendChild(noteBtn);
 
-      var pubBtn = el("button", "os-studio-btn" + (mod.publishedUrl ? " is-ok" : " is-pri"), mod.publishedUrl ? "Yayında ✓" : "Yayınla");
+      var pubBtn = el("button", "os-studio-btn" + (mod.publishedUrl ? " is-ok" : " is-pri"));
       pubBtn.type = "button";
       pubBtn.setAttribute("aria-label", mod.publishedUrl ? "Yayındaki sayfayı aç" : (mod.title + " uygulamasını yayınla"));
+      pubBtn.appendChild(makeSvg(mod.publishedUrl ? "globe" : "rocket", 15));
+      pubBtn.appendChild(el("span", "", mod.publishedUrl ? "Yayında ✓" : "Yayınla"));
       pubBtn.addEventListener("click", function () {
         if (mod.publishedUrl) {
           window.open(mod.publishedUrl, "_blank", "noopener");
@@ -1344,6 +1416,10 @@
 
       // Search & Status Filter Toolbar
       var toolbar = el("div", "os-mod-toolbar");
+      var searchWrap = el("div", "os-search-wrap");
+      var searchIco = el("span", "os-search-ico");
+      searchIco.appendChild(makeSvg("search", 16));
+      searchWrap.appendChild(searchIco);
       var searchIn = el("input", "os-search-in");
       searchIn.type = "search";
       searchIn.value = osState.modSearch;
@@ -1353,7 +1429,8 @@
         osState.modSearch = searchIn.value;
         renderRecordsArea(mod, listEl, osState.viewOverride[mod.id] || mod.viewMode || "cards");
       });
-      toolbar.appendChild(searchIn);
+      searchWrap.appendChild(searchIn);
+      toolbar.appendChild(searchWrap);
 
       var filterValues = ["all", "acik", "tamamlandi"];
       (mod.fields || []).forEach(function (f) {
@@ -1412,16 +1489,23 @@
     }
 
     function renderEmptyRecords(mod, listEl) {
-      var emp = el("article", "card");
+      var emp = el("article", "card os-empty-card");
+      var icoBox = el("span", "os-empty-ico");
+      icoBox.appendChild(makeSvg("inbox", 22));
+      emp.appendChild(icoBox);
       emp.appendChild(el("h3", "", (mod.records || []).length ? "Eşleşen kayıt yok" : "Henüz kayıt yok"));
-      emp.appendChild(el("p", "prose", "Üstten + Ekle düğmesiyle form açabilir veya alttaki çubuktan asistana söyleyerek kayıt ekleyebilirsin."));
+      emp.appendChild(el("p", "prose", "Üstten + Ekle düğmesiyle yeni kayıt oluşturabilir veya alttaki çubuktan asistana söyleyerek anında ekleyebilirsin."));
       var eFoot = el("div", "card-foot");
-      var addB = el("button", "btn-pill pri", "+ İlk Kaydı Ekle");
+      var addB = el("button", "btn-pill pri");
       addB.type = "button";
+      addB.appendChild(makeSvg("plus", 16));
+      addB.appendChild(el("span", "", "İlk Kaydı Ekle"));
       addB.addEventListener("click", function () { openRecordModal(mod, null); });
       eFoot.appendChild(addB);
-      var askEx = el("button", "btn-pill", "Asistanla Sütun Ekle");
+      var askEx = el("button", "btn-pill");
       askEx.type = "button";
+      askEx.appendChild(makeSvg("sparkles", 15));
+      askEx.appendChild(el("span", "", "Asistanla Sütun Ekle"));
       askEx.addEventListener("click", function () {
         modAskInput.value = "Modülü geliştir: öncelik alanı ekle";
         modAskInput.focus();
@@ -1506,8 +1590,10 @@
 
         var tdAct = document.createElement("td");
         tdAct.setAttribute("data-label", "İşlem");
-        var edB = el("button", "os-rec-open-btn", "Düzenle");
+        var edB = el("button", "os-rec-open-btn");
         edB.type = "button";
+        edB.appendChild(makeSvg("edit", 14));
+        edB.appendChild(el("span", "", "Düzenle"));
         edB.addEventListener("click", function () { openRecordModal(mod, rec); });
         tdAct.appendChild(edB);
         tr.appendChild(tdAct);
@@ -1550,8 +1636,10 @@
           moveB.type = "button";
           moveB.setAttribute("aria-label", rec.title + " durumunu ilerlet");
           moveB.addEventListener("click", function () { patchRecordStatus(rec, lane.next, moveB); });
-          var edB = el("button", "os-rec-open-btn", "Düzenle");
+          var edB = el("button", "os-rec-open-btn");
           edB.type = "button";
+          edB.appendChild(makeSvg("edit", 14));
+          edB.appendChild(el("span", "", "Düzenle"));
           edB.addEventListener("click", function () { openRecordModal(mod, rec); });
           acts.appendChild(moveB);
           acts.appendChild(edB);
@@ -1594,15 +1682,25 @@
         (mod.fields || []).forEach(function (f) {
           var v = rec.data?.[f.key];
           if (v !== undefined && v !== null && String(v).trim() !== "") {
-            metaRow.appendChild(el("span", "os-rec-chip", (f.label || f.key) + ": " + String(v)));
+            var chip = el("span", "os-rec-chip");
+            chip.appendChild(el("span", "os-rec-chip-k", (f.label || f.key) + ":"));
+            chip.appendChild(el("span", "", String(v)));
+            metaRow.appendChild(chip);
           }
         });
         card.appendChild(metaRow);
 
         var foot = el("div", "os-rec-foot");
-        foot.appendChild(el("small", "sheet-meta", rec.created || ""));
-        var openB = el("button", "os-rec-open-btn", "Düzenle");
+        var dateEl = el("span", "os-rec-date");
+        if (rec.created) {
+          dateEl.appendChild(makeSvg("clock", 14));
+          dateEl.appendChild(el("span", "", formatRecordDate(rec.created)));
+        }
+        foot.appendChild(dateEl);
+        var openB = el("button", "os-rec-open-btn");
         openB.type = "button";
+        openB.appendChild(makeSvg("edit", 14));
+        openB.appendChild(el("span", "", "Düzenle"));
         openB.addEventListener("click", function () { openRecordModal(mod, rec); });
         foot.appendChild(openB);
         card.appendChild(foot);
@@ -2042,6 +2140,7 @@
         iTitle.required = true;
         iTitle.value = rec?.title || "";
         iTitle.placeholder = "Örn. Anadolu Dental teklif";
+        iTitle.setAttribute("enterkeyhint", "next");
         iTitle.autofocus = true;
         fTitle.appendChild(lTitle);
         fTitle.appendChild(iTitle);
@@ -2066,6 +2165,34 @@
         var hasCurrencyField = false;
         (mod.fields || []).forEach(function (f, idx) {
           if (f.type === "currency") hasCurrencyField = true;
+          var keyLow = String(f.key || "").toLocaleLowerCase("tr").trim();
+          var lblLow = String(f.label || "").toLocaleLowerCase("tr").trim();
+          var isDupStatus = (keyLow === "durum" || keyLow === "status" || lblLow === "durum") && f.type === "status";
+          if (isDupStatus) {
+            var curStage = rec?.data?.[f.key];
+            if (Array.isArray(f.options) && f.options.length) {
+              var wrapStage = el("div", "os-field");
+              var stageId = "osRecField_" + idx;
+              var stageLbl = el("label", "", "İşlem Aşaması");
+              stageLbl.setAttribute("for", stageId);
+              var stageSel = el("select");
+              stageSel.id = stageId;
+              var emptyStage = el("option", "", "Seçin…");
+              emptyStage.value = "";
+              stageSel.appendChild(emptyStage);
+              f.options.forEach(function (op) {
+                var o = el("option", "", op);
+                o.value = op;
+                if (String(curStage || "") === op) o.selected = true;
+                stageSel.appendChild(o);
+              });
+              fieldInputs[f.key] = { def: f, ctrl: stageSel };
+              wrapStage.appendChild(stageLbl);
+              wrapStage.appendChild(stageSel);
+              form.appendChild(wrapStage);
+            }
+            return;
+          }
           var wrap = el("div", "os-field");
           var fid = "osRecField_" + idx;
           var lbl = el("label", "", f.label || f.key);
@@ -2089,7 +2216,16 @@
           } else {
             ctrl = el("input");
             ctrl.type = f.type === "number" || f.type === "currency" ? "number" : f.type === "date" ? "date" : "text";
-            if (f.type === "currency") ctrl.step = "any";
+            if (f.type === "currency" || f.type === "number") {
+              ctrl.step = "any";
+              ctrl.setAttribute("inputmode", "decimal");
+            }
+            if (keyLow.indexOf("tel") >= 0 || lblLow.indexOf("telefon") >= 0) {
+              ctrl.type = "tel";
+              ctrl.setAttribute("inputmode", "tel");
+              ctrl.setAttribute("autocomplete", "tel");
+            }
+            ctrl.setAttribute("enterkeyhint", "next");
             ctrl.value = curVal != null ? String(curVal) : "";
           }
           ctrl.id = fid;
@@ -2108,6 +2244,8 @@
           amtIn.id = "osRecAmtIn";
           amtIn.type = "number";
           amtIn.step = "any";
+          amtIn.setAttribute("inputmode", "decimal");
+          amtIn.setAttribute("enterkeyhint", "done");
           amtIn.value = rec?.amountKurus ? String(rec.amountKurus / 100) : "";
           fAmt.appendChild(lAmt);
           fAmt.appendChild(amtIn);
@@ -2390,7 +2528,9 @@
           b.addEventListener("click", function () {
             selTheme = th.id;
             thBtns.forEach(function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
+            stageEl.setAttribute("data-app-theme", selTheme);
             modPaneEl.setAttribute("data-app-theme", selTheme);
+            modalEl.setAttribute("data-app-theme", selTheme);
           });
           thBtns.push(b);
           thGrid.appendChild(b);
@@ -2400,7 +2540,7 @@
 
         var fMotion = el("div", "os-field");
         fMotion.appendChild(el("label", "", "Hareket Efekti"));
-        var moRow = el("div", "os-studio-bar");
+        var moRow = el("div", "os-studio-bar is-wrap");
         var moBtns = [];
         moList.forEach(function (mp) {
           var mb = el("button", "btn-pill" + (mp.id === selMotion ? " pri" : ""), mp.name);
@@ -2423,7 +2563,7 @@
 
         var fView = el("div", "os-field");
         fView.appendChild(el("label", "", "Görünüm Düzeni"));
-        var vwRow = el("div", "os-studio-bar");
+        var vwRow = el("div", "os-studio-bar is-wrap");
         var vwBtns = [];
         [["cards", "Kartlar"], ["table", "Tablo"], ["board", "Pano"]].forEach(function (pair) {
           var vb = el("button", "btn-pill" + (pair[0] === selView ? " pri" : ""), pair[1]);
@@ -2444,6 +2584,15 @@
         wrap.appendChild(fView);
 
         var acts = el("div", "os-dialog-actions");
+        var saved = false;
+        modalEl.addEventListener("close", function () {
+          if (!saved) {
+            var prevTheme = mod.themeId || "aurora";
+            stageEl.setAttribute("data-app-theme", prevTheme);
+            modPaneEl.setAttribute("data-app-theme", prevTheme);
+            modPaneEl.setAttribute("data-app-motion", mod.motionPreset || "calm");
+          }
+        }, { once: true });
         var saveBtn = el("button", "btn-pill pri", "Kaydet ve Uygula");
         saveBtn.type = "button";
         saveBtn.addEventListener("click", function () {
@@ -2454,6 +2603,7 @@
             motionPreset: selMotion,
             viewMode: selView
           }).then(function (res) {
+            saved = true;
             if (res.home) state.data = res.home;
             closeModal();
             renderAllSafe();
@@ -2468,8 +2618,6 @@
         var cancelBtn = el("button", "btn-pill", "Vazgeç");
         cancelBtn.type = "button";
         cancelBtn.addEventListener("click", function () {
-          modPaneEl.setAttribute("data-app-theme", mod.themeId || "aurora");
-          modPaneEl.setAttribute("data-app-motion", mod.motionPreset || "calm");
           closeModal();
         });
         acts.appendChild(cancelBtn);
