@@ -14,7 +14,7 @@
 .et-panel *{box-sizing:border-box}
 .et-panel :is(button,input,select,textarea){font:inherit;color:inherit}
 .et-panel button{cursor:pointer}
-.et-panel :is(button,input,select,textarea,[role=tab]):focus-visible{outline:2px solid var(--et-ring);outline-offset:1px}
+.et-panel :is(button,select,textarea,[role=tab]):focus-visible,.et-panel input:not(.et-ask input):focus-visible{outline:2px solid var(--et-ring);outline-offset:1px}
 .et-panel[data-gesture]:not([data-gesture=""]){transition:none;user-select:none}
 .et-panel[data-gesture="move"]{box-shadow:0 28px 70px -14px rgb(0 0 0 / .6),0 0 0 1px var(--et-ring)}
 .et-panel[data-snap="true"]{border-color:var(--et-ring);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 30%,transparent),0 20px 50px -12px rgb(0 0 0 / .45)}
@@ -85,7 +85,7 @@
 /* Alt bölüm: istek kutusu */
 .et-foot{flex:none;display:grid;gap:4px;padding:8px 8px 6px;border-top:1px solid var(--et-line)}
 .et-ask{display:flex;align-items:center;gap:4px;padding:3px 3px 3px 10px;border:1px solid var(--et-line);border-radius:10px;background:color-mix(in srgb,var(--bg) 70%,transparent)}
-.et-ask:focus-within{border-color:var(--et-ring)}
+.et-ask:focus-within{border-color:var(--et-ring);box-shadow:0 0 0 2px color-mix(in srgb,var(--et-ring) 32%,transparent)}
 .et-ask input{flex:1;min-width:0;min-height:28px;border:0;background:transparent;outline:none!important}
 .et-send{display:grid;place-items:center;width:28px;height:28px;border:0;border-radius:7px;background:var(--acc);color:#14140f}
 .et-send:disabled{background:var(--et-soft);color:var(--mut);cursor:default}

@@ -44,6 +44,9 @@
 
 .am3-stage {
   position: relative;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
   min-height: min(600px, calc(var(--app-h, 760px) - 180px));
   padding: 14px 14px calc(14px + var(--safe-b, 0px));
   display: flex;
@@ -483,6 +486,8 @@
   gap: 14px;
   color: var(--spectrum-text, var(--txt));
   min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 .am3-step-pills {
@@ -538,12 +543,15 @@
 
 .am3-chip {
   min-height: 44px;
+  max-width: 100%;
   padding: 9px 14px;
   border-radius: 999px;
   border: 1px solid var(--ag-hairline, var(--spectrum-line));
   background: var(--ag-surface, var(--spectrum-raised));
   color: var(--spectrum-text, var(--txt));
   font: 600 13px/1.3 inherit;
+  white-space: normal;
+  overflow-wrap: anywhere;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -597,7 +605,7 @@
 
 .am3-pack-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(265px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 265px), 1fr));
   gap: 14px;
 }
 
@@ -624,6 +632,9 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
   padding: 11px 12px;
   border-radius: 12px;
   border: 1px solid var(--ag-hairline, var(--spectrum-line));
@@ -681,6 +692,9 @@
   grid-template-columns: minmax(0, 1.05fr) minmax(300px, 430px);
   gap: 18px;
   align-items: center;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
   padding: 18px;
   border-radius: 18px;
   border: 1px solid var(--ag-hairline, var(--spectrum-line));
@@ -765,7 +779,7 @@
 @media (max-width: 1040px) {
   .am3-wizard,
   .am3-promo {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -786,6 +800,7 @@
   .am3-wizard .am3-chip-row {
     flex-wrap: nowrap;
     overflow-x: auto;
+    overscroll-behavior-x: contain;
     scroll-snap-type: x proximity;
     scrollbar-width: none;
     padding-bottom: 4px;
@@ -793,7 +808,7 @@
   .am3-wizard .am3-chip-row::-webkit-scrollbar {
     display: none;
   }
-  .am3-chip {
+  .am3-wizard .am3-chip-row .am3-chip {
     flex: 0 0 auto;
     min-height: 44px;
     scroll-snap-align: start;
@@ -817,7 +832,7 @@
 
 @media (max-width: 380px) {
   .am3-step-pills {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .am3-dock {
     padding: 6px 8px;

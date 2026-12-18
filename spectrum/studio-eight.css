@@ -254,7 +254,9 @@ summary.gm-studio-inspire-toggle:hover,
 .ag-right-panel .ag-rp-tabs{min-width:0;overflow-x:auto;overscroll-behavior:contain}
 .ag-right-panel .ag-rp-tabs [role=tab]{flex:none;min-height:36px;border-radius:10px}
 .gm8-find{color:inherit;background:var(--spectrum-panel);border:1px solid var(--spectrum-line-strong);padding:0 12px;border-radius:14px}
+.gm8-find:focus-within{border-color:var(--spectrum-focus);box-shadow:0 0 0 2px color-mix(in srgb,var(--spectrum-focus) 30%,transparent)}
 .gm8-find input{width:100%;min-width:0;background:none;color:inherit;font:inherit;border:none;min-height:42px}
+.gm8-find input:is(:focus,:focus-visible){outline:0;box-shadow:none}
 .gm8-note,.gm8-guide{font-size:14px;line-height:1.5;overflow-wrap:anywhere}
 .gm-cp .gm-cp-providers{display:flex;flex-wrap:wrap;gap:6px}
 .gm-cp .gm-cp-chip{min-height:38px}
@@ -263,7 +265,7 @@ summary.gm-studio-inspire-toggle:hover,
 .ds-panel-body .ds-fields .wide{grid-column:1/-1}
 .ds-panel-body .ds-section{border-block-start:1px solid var(--spectrum-line-strong);padding-block:5px}
 .ds-panel-body .ds-dom-actions,.ds-panel-body .ds-surface-actions{flex-wrap:wrap}
-:is(.gm8-home,.gm8-log,.gm8-branches,.gm8-guide,.gm8-find) :focus-visible{outline:2px solid var(--spectrum-focus);outline-offset:2px}
+:is(.gm8-home,.gm8-log,.gm8-branches,.gm8-guide,.gm8-find) :is(button,a,select,summary,[tabindex]):focus-visible{outline:2px solid var(--spectrum-focus);outline-offset:2px}
 @media(pointer:coarse){
  .gm8-intro-tools button,.gm8-controls button,.gm8-log summary,.gm8-branches summary,.gm-cp .gm-cp-chip,.app .nav-section-toggle[aria-expanded]{min-height:44px!important}
 }

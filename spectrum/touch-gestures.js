@@ -93,8 +93,7 @@
       }
       const style = root.getComputedStyle?.(el);
       if (style && /(auto|scroll)/.test(style.overflowX) && el.scrollWidth > el.clientWidth + 4) {
-        if (dx > 0 && el.scrollLeft > 2) return true;
-        if (dx < 0 && el.scrollLeft < el.scrollWidth - el.clientWidth - 2) return true;
+        return true;
       }
       el = el.parentElement;
     }
@@ -229,7 +228,6 @@
       if (inInput || root.getSelection?.()?.isCollapsed === false) { one = null; return; }
 
       const tabBar = target?.closest?.(".gm-top-tabs, .studio-workspace-bar");
-      const surface = target?.closest?.(".ws-msgs, .cp-msgs, .view-in");
       const interactive = target?.closest?.("button,a,summary,label,pre,code,[draggable=true],[role=button],[role=tab]");
       let mode = null;
       if (inMobileNav || (inDesktopSide && !callbacks.isLeftClosed?.())) {
@@ -249,10 +247,6 @@
         mode = "bar-page-swipe";
       } else if (!interactive && target?.closest?.("#studio-workspace-pane")) {
         if (target.closest(".studio-pane") && callbacks.isRightOpen?.()) mode = "close-right";
-      } else if (surface && !interactive && !callbacks.isRightOpen?.()) {
-        mode = "bar-page-swipe";
-      } else if (!interactive && target?.closest?.(".ws-msgs") && callbacks.isRightOpen?.()) {
-        mode = "bar-page-swipe";
       }
       if (!mode) { one = null; return; }
 
