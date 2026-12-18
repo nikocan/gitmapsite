@@ -34,7 +34,7 @@ test("MCP URL doğrulaması SSRF ve yerel ağ adreslerini engeller", () => {
   assert.equal(MCP_PRESETS.some(p => p.id === "higgsfield"), false);
 });
 
-test("OpenAI dışı model MCP kayıtları yeni, yeniden adlandırılmış ve eski çağrılarda ağdan önce durur", async () => {
+test("Kaldırılan yapay zekâ model MCP kayıtları yeni, yeniden adlandırılmış ve eski çağrılarda ağdan önce durur", async () => {
   let requests = 0;
   const { db, call, api } = makeHarness({ fetchImpl: async () => { requests++; throw new Error("must not reach provider"); } });
   const user = { id: "u1" };
@@ -42,7 +42,8 @@ test("OpenAI dışı model MCP kayıtları yeni, yeniden adlandırılmış ve es
     { preset: "higgsfield", name: "Eski görsel" },
     { preset: "custom", name: "Özel model", url: "https://mcp.higgsfield.ai/mcp" },
     { preset: "custom", name: "Özel model", url: "https://api.anthropic.com/mcp" },
-    { preset: "custom", name: "Özel model", url: "https://openrouter.ai./mcp" }
+    { preset: "custom", name: "Özel model", url: "https://api.openai.com/mcp" },
+    { preset: "custom", name: "Özel model", url: "https://chatgpt.com/mcp" }
   ]) await assert.rejects(() => call("POST", "/api/me/mcp-servers", { user, body }), e => e.status === 409);
   db.prepare("INSERT INTO user_mcp_servers(id,user_id,preset,name,url,enc_token,enabled,tools_json) VALUES(?,?,?,?,?,?,1,?)")
     .run("legacy", user.id, "higgsfield", "Önceki model", "https://mcp.higgsfield.ai/mcp", "enc:preserved", '[{"name":"generate_video"}]');

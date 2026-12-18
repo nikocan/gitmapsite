@@ -183,7 +183,7 @@ test("HTTP + SQLite: sınırsız çoklu depo CRUD, kredi harcamadan Gemini görs
     multiRepo,
     userPrefix: "/api/dot",
     keys: () => ["test-key"],
-    model: () => "gpt-realtime-2.1",
+    model: () => "gemini-2.5-flash-native-audio-preview-12-2025",
     interval: 0,
     isAdmin: () => false,
     encKey: (v) => "enc:" + v,

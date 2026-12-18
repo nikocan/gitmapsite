@@ -832,13 +832,13 @@ function AiCheck({toast}){
  const [r,setR]=useState(null);const [busy,setBusy]=useState(false);
  const run=async()=>{setBusy(true);try{setR(await api("GET","/api/admin/ai-check"))}catch(e){toast(e.message)}setBusy(false)};
  const pill=(ok,t)=>html`<span class=${"aic-p "+(ok?"ok":"bad")}><${Icon} n=${ok?"check":"x"} s=${12} w=${2.4}/> ${t}</span>`;
- return html`<div class="box" style=${{marginBottom:16}}><div style=${{display:"flex",alignItems:"center",gap:10,flexWrap:"wrap"}}><${Tile} n="cpu" g="#a855f7,#a3e635" s=${32}/><div style=${{flex:1}}><b>Yapay zekâ bağlantı testi</b><div style=${{color:"var(--mut)",fontSize:12.5}}>OpenAI API anahtarını, erişilebilir model listesini ve örnek yanıtı dener.</div></div><button class="btn s" disabled=${busy} onClick=${run}>${busy?"Test ediliyor…":"Testi çalıştır"}</button></div>
+ return html`<div class="box" style=${{marginBottom:16}}><div style=${{display:"flex",alignItems:"center",gap:10,flexWrap:"wrap"}}><${Tile} n="cpu" g="#a855f7,#a3e635" s=${32}/><div style=${{flex:1}}><b>Yapay zekâ bağlantı testi</b><div style=${{color:"var(--mut)",fontSize:12.5}}>Antigravity platform motorunu, Google Gemini / OpenRouter erişimini ve örnek yanıtı dener.</div></div><button class="btn s" disabled=${busy} onClick=${run}>${busy?"Test ediliyor…":"Testi çalıştır"}</button></div>
   ${r&&html`<div class="aic">
    <div><span>Adres</span><b class="mono">${r.base}</b></div><div><span>Anahtar</span><b class="mono">${r.key||"tanımlı değil"}</b></div>
    <div><span>Model listesi</span>${r.models?pill(r.models.ok,r.models.ok?"çalışıyor":"uç nokta yok ("+(r.models.status||r.models.error)+") · sabit liste kullanılıyor"):"—"}</div>
    <div><span>Modeller</span><b style=${{fontSize:12}}>${(r.list||[]).join(", ")||"—"}</b></div>
    <div><span>Örnek üretim</span>${r.chat?pill(r.chat.ok,r.chat.ok?"çalışıyor · "+r.chat.model+" → “"+r.chat.reply+"”":(r.chat.status||"")+" "+(r.chat.reply||r.chat.error||"")):"—"}</div>
-   ${r.chat&&!r.chat.ok&&html`<div class="aic-help"><b>OpenAI bağlantısını kontrol et.</b> Yönetim › OpenAI bağlantısı ekranında anahtarı doğrula. Kota veya ödeme hatasında OpenAI API hesabının kullanım ve faturalandırma sayfasını kontrol et. Model adını erişilebilir model listesinden seç; ChatGPT aboneliği API kullanımını kapsamaz.</div>`}
+   ${r.chat&&!r.chat.ok&&html`<div class="aic-help"><b>Yapay zekâ bağlantısını kontrol et.</b> Yönetim › Yapay zekâ sağlayıcıları ekranında Google Gemini veya OpenRouter anahtarını doğrula ve test et.</div>`}
 
   </div>`}</div>`;
 }
@@ -1841,12 +1841,11 @@ function CrKurgu({scene,out,media,setMedia,toast,auth,need,go,provider="gitmapp"
  </div>`;
 }
 function KreatorPage({auth,toast,openAuth,go,active,models,modelPreference}){
- const [anchor,setAnchor]=useState(null),[instruction,revise]=useState(""),[versions,remember]=useState([]),[stage,showStage]=useState(false);
- const choice=modelChoice(models,auth,modelPreference.choice);
- const route={provider:choice.provider,model:choice.autoModel?"":choice.model};
- const ready=!["pending","choose"].includes(choice.provider);
+ const [instruction,revise]=useState(""),[versions,remember]=useState([]),[stage,showStage]=useState(false);
+ const route={provider:"gitmapp",model:""};
+ const ready=true;
  const input=useRef(null),generation=useRef(0);
- const imageCatalog=useOpenAIImageCatalog(route.provider,ready&&!!auth.user),[imageModel,setImageModel]=useState("auto");
+ const imageCatalog=useAiImageCatalog("gitmapp",!!auth.user),[imageModel,setImageModel]=useState("auto");
  const resetDraft=()=>{generation.current++;remember([]);revise("");setOut(null);setMedia([]);setEditId(null);setWhen("");setDesign(null);setMt("yaz");showStage(false);krKey.current=null;setErr("");setBusy("");setJob(null)};
  const examples=[
   ["product","Ürün tanıtımı","templates/art/forma-lamp.webp","Yeni koleksiyonumuzdaki masa lambasını sıcak bir ev ortamında tanıtan Instagram gönderisi hazırla."],
@@ -1899,18 +1898,18 @@ function KreatorPage({auth,toast,openAuth,go,active,models,modelPreference}){
  const poll=async(fn,done,ms=2500,max=240)=>{for(let k=0;k<max&&alive.current;k++){const j=await fn();if(done(j))return j;await wait(ms)}throw new Error("İşlem çok uzun sürdü, sonra tekrar dene")};
  const genMedia=async type=>{
   if(!need()||busy||!ready)return;
-  if(type!=="image"){setTab("kurgu");setErr(window.GitmappOpenAIWorkspace.VIDEO_UNAVAILABLE);return}
+  if(type!=="image"){setTab("kurgu");setErr(window.GitmappAiWorkspace.VIDEO_UNAVAILABLE);return}
   if(!imageCatalog.data?.available){setErr(imageCatalog.data?.error||"Görsel model listesinin yüklenmesini bekle.");return}
   const ticket=++generation.current;setErr("");setBusy("media");
   try{
-   const generated=await api("POST","/api/media/openai-image",{provider:route.provider,model:window.GitmappOpenAIWorkspace.imageModel(imageModel,imageCatalog.data),prompt:out?.gorsel_istem||topic,aspect:scene.ar});
+   const generated=await api("POST","/api/media/gemini-image",{provider:"gitmapp",model:window.GitmappAiWorkspace.imageModel(imageModel,imageCatalog.data),prompt:out?.gorsel_istem||topic,aspect:scene.ar});
    if(!alive.current)return;
    if(generated.remainingCredits!=null)auth.patch({credits:generated.remainingCredits});
    if(ticket!==generation.current)return;
    const images=(generated.images||[]).filter(image=>image.data&&image.assetId);
    if(!images.length)throw new Error("Görsel kaydedilemedi. Yeniden deneyebilirsin.");
-   setMedia(current=>[...current,...images.map(image=>({url:image.data,assetId:image.assetId,type:"image",src:"openai"}))]);
-   toast("OpenAI görseli sahneye eklendi");if(innerWidth<=980)setMt("sahne");
+   setMedia(current=>[...current,...images.map(image=>({url:image.data,assetId:image.assetId,type:"image",src:"gemini"}))]);
+   toast("Antigravity görseli sahneye eklendi");if(innerWidth<=980)setMt("sahne");
   }catch(error){if(alive.current&&ticket===generation.current)setErr(error.message)}
   finally{if(alive.current&&ticket===generation.current){setBusy("");setJob(null)}}
  };
@@ -1921,12 +1920,12 @@ function KreatorPage({auth,toast,openAuth,go,active,models,modelPreference}){
  const copy=t=>{navigator.clipboard?.writeText(t).then(()=>toast("Kopyalandı"),()=>toast("Kopyalanamadı"))};
  const share=async p=>{const text=capOf(p),url=media[0]?.url||"";const link=crShare(p,text,url);if(["instagram","tiktok","youtube"].includes(p)){copy(text);if(navigator.canShare&&media[0]){try{const b=await (await fetch(media[0].url)).blob();const f=new File([b],"gitmapp."+(media[0].type==="video"?"mp4":"png"),{type:b.type});if(navigator.canShare({files:[f]})){await navigator.share({files:[f],text});return}}catch{}}toast("Metin kopyalandı · "+CR_PL.find(x=>x[0]===p)[1]+" açılıyor, medyayı yükle ve yapıştır")}
   if(link)window.open(link,"_blank","noopener");else{copy(text);toast("Bu platform bağlantı ister; metin kopyalandı")}};
- const savePost=async(schedule)=>{if(!need()||!out)return;setBusy("save");setErr("");try{const body={title:out.baslik||topic.slice(0,60),platforms:pl,caption:out.kanca||"",captions:Object.fromEntries(pl.map(p=>[p,capOf(p)])),hashtags:out.etiketler||[],media:media.map(window.GitmappOpenAIWorkspace.mediaReference).filter(Boolean),scheduled_at:schedule&&when?new Date(when).toISOString():null};
+ const savePost=async(schedule)=>{if(!need()||!out)return;setBusy("save");setErr("");try{const body={title:out.baslik||topic.slice(0,60),platforms:pl,caption:out.kanca||"",captions:Object.fromEntries(pl.map(p=>[p,capOf(p)])),hashtags:out.etiketler||[],media:media.map(window.GitmappAiWorkspace.mediaReference).filter(Boolean),scheduled_at:schedule&&when?new Date(when).toISOString():null};
   const j=editId?await api("PUT","/api/creator/posts/"+editId,body):await api("POST","/api/creator/posts",body);setEditId(j.post.id);toast(j.post.status==="planlandi"?"Planlandı · "+new Date(j.post.scheduled_at).toLocaleString("tr-TR",{dateStyle:"medium",timeStyle:"short"}):"Taslak kaydedildi");load()}catch(e){setErr(e.message)}setBusy("")};
  const openPost=async p=>{
   if(busy)return;resetDraft();const ticket=++generation.current;setBusy("load");
   try{
-   const restored=await Promise.all((p.media||[]).map(item=>window.GitmappOpenAIWorkspace.hydrateMedia(item,api)));
+   const restored=await Promise.all((p.media||[]).map(item=>window.GitmappAiWorkspace.hydrateMedia(item,api)));
    if(!alive.current||ticket!==generation.current)return;
    setTopic(p.title||p.caption||"Gönderi");setOut({baslik:p.title,kanca:p.caption,metinler:p.captions,etiketler:p.hashtags,video_senaryo:[],fikirler:[]});setPl(p.platforms);setMedia(restored);setEditId(p.id);setWhen(p.scheduled_at?new Date(new Date(p.scheduled_at).getTime()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,16):"");setTab("icerik");
   }catch(error){if(alive.current&&ticket===generation.current)setErr(error.message)}
@@ -1986,13 +1985,10 @@ function KreatorPage({auth,toast,openAuth,go,active,models,modelPreference}){
       <select aria-label="Anlatım tonu" disabled=${!!busy} value=${tone} onChange=${e=>setTone(e.target.value)}><option value="">Ton</option>${CR_TONES.map(t=>html`<option key=${t}>${t}</option>`)}</select>
      </div>
      <div class="creator-controls">
-      ${!!auth?.user?.admin&&html`<${ModelChoiceButton} choice=${choice} catalog=${models.data} compact=${true} expanded=${!!anchor} open=${e=>setAnchor(e.currentTarget)} disabled=${!!busy}/>`}
-      ${!!auth?.user?.admin&&anchor&&html`<${ModelPicker} models=${models} auth=${auth} sel=${choice} setSel=${next=>modelPreference.set(next)} anchor=${anchor} close=${()=>setAnchor(null)} go=${go}/>`}
-      <button class="creator-send" disabled=${!!busy||!ready||topic.trim().length<3||!pl.length} onClick=${compose}>${busy==="compose"?"Yazıyor…":out?instruction.trim()?"Düzenle":"Yeniden üret":"Oluştur"} <${Icon} n="arrowUp" s=${18}/></button>
+      <button class="creator-send" disabled=${!!busy||topic.trim().length<3||!pl.length} onClick=${compose}>${busy==="compose"?"Yazıyor…":out?instruction.trim()?"Düzenle":"Yeniden üret":"Oluştur"} <${Icon} n="arrowUp" s=${18}/></button>
      </div>
     </div>
     ${!pl.length&&html`<p role="alert">En az bir kanal seç.</p>`}
-    ${!ready&&!!auth?.user?.admin&&html`<p role="status">${choice.reason||"Model seçimini kontrol et."}</p>`}
     ${out&&html`<div class="creator-quick">${["Daha kısa yaz","Girişi güçlendir","Üç alternatif öner"].map(t=>html`<button key=${t} disabled=${!!busy} onClick=${()=>{revise(t);input.current?.focus()}}>${t}</button>`)}</div>`}
     ${!expanded&&html`<div class="creator-ideas"><div><b>Bir örnekle başla</b><button onClick=${()=>{showStage(true);setMt("sahne")}}>Sahneyi aç ↗</button></div>
       <div>${examples.map(([id,name,img,text])=>html`<button key=${id} disabled=${!!busy} onClick=${()=>{pick(CR_SCENES.find(s=>s.id===id));setTopic(text);input.current?.focus()}}><img alt="" src=${img}/><span>${name} ↗</span></button>`)}</div></div>`}
@@ -2014,7 +2010,6 @@ function KreatorPage({auth,toast,openAuth,go,active,models,modelPreference}){
      ${lay.pv&&pl.includes(lay.pv)?html`<${PlatformPreview} p=${lay.pv} brand=${brand} text=${out?capOf(lay.pv):topic} media=${media} ar=${scene.ar} onOpen=${()=>media.length&&openViewer(media,media.length-1,{app:media[media.length-1].src||"gitmapp",title:scene.n})}/>`:html`<div class=${"cr-monitor"+(media.length?" has":"")} style=${{aspectRatio:scene.ar.replace(":","/")}} onClick=${e=>{if(media.length&&!e.target.closest("video"))openViewer(media,media.length-1,{app:media[media.length-1].src||"gitmapp",title:scene.n})}}>${lay.guide==="guvenli"&&html`<div class="cr-safe" aria-hidden="true"><i class="t"></i><i class="b"></i>${scene.ar==="9:16"&&html`<i class="r"></i>`}<em>Platform arayüzü bu alanları kaplar</em></div>`}${lay.guide==="izgara"&&html`<div class="cr-grid3" aria-hidden="true"></div>`}${media.length?(media[media.length-1].type==="video"?html`<video src=${media[media.length-1].url} controls playsinline muted loop></video>`:html`<img src=${media[media.length-1].url} alt="Üretilen görsel"/>`):job?html`<div class="cr-gen"><span class="cr-spin"></span><b>${job.type==="video"?"Video":"Görsel"} üretiliyor</b><small>${secs} sn · ${job.status||"sırada"}</small></div>`:html`<div class="creator-poster"><small>${brand.ad||scene.n}</small><strong>${out?.kanca||topic||"Fikrini yaz, sahnede gör."}</strong><small>Metin önizlemesi</small></div>`}<span class="cr-ar">${scene.ar}</span></div>`}
      ${media.length>1&&html`<div class="cr-thumbs">${media.map((m,i)=>html`<button type="button" key=${i} onClick=${()=>setMedia(x=>[...x.filter((_,k)=>k!==i),x[i]])}>${m.type==="video"?html`<${Icon} n="video" s=${16}/>`:html`<img src=${m.url} alt=""/>`}</button>`)}</div>`}
      ${out?.gorsel_istem&&html`<details class="cr-prompt"><summary>Görsel istemi</summary><textarea aria-label="Görsel istemi" class="in" rows="3" value=${out.gorsel_istem} onInput=${e=>setOut(o=>({...o,gorsel_istem:e.target.value}))}></textarea></details>`}
-     ${!!auth?.user?.admin&&html`<${OpenAIImageChoice} catalog=${imageCatalog} model=${imageModel} setModel=${setImageModel} disabled=${!!busy}/>`}
      <div class="cr-actions"><button type="button" class="btn s" disabled=${!!busy||!imageCatalog.data?.available||!(out?.gorsel_istem||topic.trim())} onClick=${()=>genMedia("image")}><${Icon} n="image" s=${14}/>Görsel</button><button type="button" class="btn s" disabled=${!!busy} onClick=${()=>setTab("kurgu")}><${Icon} n="video" s=${14}/>Video yükle ve düzenle</button>
       ${design?html`<button type="button" class="btn g s" disabled=${busy==="canva"} onClick=${canvaIn}>${busy==="canva"?"Alınıyor…":"Canva'dan al"}</button>`:html`<button type="button" class="btn g s" onClick=${canva}><${Icon} n="palette" s=${14}/>Canva</button>`}</div>
      ${media.length>0&&html`<button type="button" class="cr-link" onClick=${()=>setMedia(m=>m.slice(0,-1))}>Son medyayı kaldır</button>`}
@@ -2026,7 +2021,7 @@ function KreatorPage({auth,toast,openAuth,go,active,models,modelPreference}){
      <p class="cr-note">${hook?html`Zamanı gelince <b>${hook}</b> otomasyonuna iletilir. Paylaşım sonucunu otomasyon ve sosyal hesabından doğrula.`:html`Otomatik paylaşım için <button type="button" class="cr-link" onClick=${()=>setTab("otomasyon")}>Otomasyon'u bağla</button>; bağlamazsan takvimde hatırlatıcı olarak durur.`}</p>
     </section>`}
    </aside></div>`}
-  ${tab==="kurgu"&&html`<p class="cr-note" role="status">${window.GitmappOpenAIWorkspace.VIDEO_UNAVAILABLE}</p><${CrKurgu} provider=${route.provider} scene=${scene} out=${out} media=${media} setMedia=${setMedia} toast=${toast} auth=${auth} need=${need} go=${go}/>`}
+  ${tab==="kurgu"&&html`<p class="cr-note" role="status">${window.GitmappAiWorkspace.VIDEO_UNAVAILABLE}</p><${CrKurgu} provider=${route.provider} scene=${scene} out=${out} media=${media} setMedia=${setMedia} toast=${toast} auth=${auth} need=${need} go=${go}/>`}
   ${tab==="takvim"&&html`<section class="cr-card"><h3><${Icon} n="calendar" s=${15}/>İçerik takvimi<span class="cr-wk"><button type="button" class="ib" aria-label="Önceki hafta" onClick=${()=>setWeek(w=>w-1)}><${Icon} n="chevLeft" s=${16}/></button><button type="button" class="cr-link" onClick=${()=>setWeek(0)}>Bu hafta</button><button type="button" class="ib" aria-label="Sonraki hafta" onClick=${()=>setWeek(w=>w+1)}><${Icon} n="chevRight" s=${16}/></button></span></h3>
     <div class="cr-week">${days.map(d=>{const ps=(posts||[]).filter(p=>p.scheduled_at&&new Date(p.scheduled_at).toDateString()===d.toDateString());const today=d.toDateString()===new Date().toDateString();return html`<div key=${d.toISOString()} class=${"cr-day"+(today?" today":"")}><small>${d.toLocaleDateString("tr-TR",{weekday:"short"})}</small><b>${d.getDate()}</b>${ps.map(p=>html`<button type="button" key=${p.id} class="cr-chip" style=${{"--c":CR_ST[p.status]?.[1]}} onClick=${()=>openPost(p)} title=${p.title}><i></i>${new Date(p.scheduled_at).toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"})} ${p.title}</button>`)}</div>`})}</div>
     <div class="cr-list">${!u?html`<p class="cr-note">Takvimi görmek için giriş yap.</p>`:posts===null?html`<p class="cr-note">Yükleniyor…</p>`:!posts.length?html`<p class="cr-note">Henüz gönderi yok. Sahneler'den başla.</p>`:posts.map(p=>html`<div class="cr-post" key=${p.id}><span class="cr-st" style=${{"--c":CR_ST[p.status]?.[1]}}>${CR_ST[p.status]?.[0]||p.status}</span>
@@ -2408,7 +2403,7 @@ function AutomationWishes({toast}){const [w,setW]=useState(()=>LS.get("autoWish"
 function CommandPalette({close,go,openInStudio,onTpl,auth,sessions=[],openSession,sessName=r=>r.title||""}){
  const [q,setQ]=useState("");const [i,setI]=useState(0);const [apps,setApps]=useState([]);const [store,setStore]=useState([]);const ref=useRef(null),listRef=useRef(null);
  useEffect(()=>{ref.current&&ref.current.focus();if(API_ON){if(auth.user)api("GET","/api/apps").then(j=>setApps(j.apps)).catch(()=>{});api("GET","/api/store").then(j=>setStore(j.apps)).catch(()=>{})}},[]);
- const P=[["pro","gem","Gitmapp Pro · $199","Ömür boyu lisans ve Store sürümü"],["indir","download","Uygulamayı İndir","Android APK, iOS ve masaüstü PWA"],["ajanlar","gitmappAgent","Ajan Merkezi","Hizmet başına uzman ajanlar"],...(auth?.user?.admin?[["raporlar","file","Raporlar ve çıktılar","Ajan işleri, modeller, müdahaleler"]]:[["raporlar","file","Raporlar ve çıktılar","Ajan işleri ve özetler"]]),["core","shield","Core Agent · Siteler","Canlı site ve sunucu yönetimi"],["muhendis","code","Oracle ve SAP","Geliştirici atölyesi"],["bagdastiricilar","plug","Bağdaştırıcılar","Hesaplar ve API"],["studio","hammer","Yeni proje","Geliştir"],["uygulamalarim","folder","Projeler",""],["sablonlar","layers","Şablonlar",""],["temalar","palette","Temalar",""],["ui-kitler","grid","UI Kitler",""],["depo","box","Depo","Site görsellerini indir ve ayrıştır"],["beceriler","brain","Beceri Kütüphanesi","Sektörüne göre hazır uygulama becerileri"],["akademi","bookOpen","Akademi","Dersler, komutlar ve anlatımlı turlar"],["baglantilar","plug","Bağlantılar",""],["magaza","star","Keşfet",""],["eylem","bell","Eylem merkezi",""],["otomasyon","automation","Git8","Otomasyon kuralları"],...(auth?.user?.admin?[["modeller","cpu","Dil modelleri",""]]:[]),["hesabim","user","Hesabım",""],["guncel","download","Güncellemeler",""]];
+ const P=[["pro","gem","Gitmapp Pro · $199","Ömür boyu lisans ve Store sürümü"],["indir","download","Uygulamayı İndir","Android APK, iOS ve masaüstü PWA"],["ajanlar","gitmappAgent","Ajan Merkezi","Hizmet başına uzman ajanlar"],["raporlar","file","Raporlar ve çıktılar","Ajan işleri ve özetler"],["core","shield","Core Agent · Siteler","Canlı site ve sunucu yönetimi"],["muhendis","code","Oracle ve SAP","Geliştirici atölyesi"],["bagdastiricilar","plug","Bağdaştırıcılar","Hesaplar ve API"],["studio","hammer","Yeni proje","Geliştir"],["uygulamalarim","folder","Projeler",""],["sablonlar","layers","Şablonlar",""],["temalar","palette","Temalar",""],["ui-kitler","grid","UI Kitler",""],["depo","box","Depo","Site görsellerini indir ve ayrıştır"],["beceriler","brain","Beceri Kütüphanesi","Sektörüne göre hazır uygulama becerileri"],["akademi","bookOpen","Akademi","Dersler, komutlar ve anlatımlı turlar"],["baglantilar","plug","Bağlantılar",""],["magaza","star","Keşfet",""],["eylem","bell","Eylem merkezi",""],["otomasyon","automation","Git8","Otomasyon kuralları"],["hesabim","user","Hesabım",""],["guncel","download","Güncellemeler",""]];
  const SAHNE_CMDS=[["developer","code","Gitmapp Sahne: Geliştirici","Antigravity Plan → Kod → Denetmen akışı"],["assistant","bot","Gitmapp Sahne: Asistan Oluşturucu","Hazır AI asistan kurulum sihirbazı"],["playful","sparkles","Gitmapp Sahne: Eğlenceli Gitmapp","Oyunlar ve yaratıcı sahneler"]];
  const ql=q.toLocaleLowerCase("tr");const m=s=>!ql||String(s).toLocaleLowerCase("tr").includes(ql);
  const res=[...(openSession?[...sessions].sort((x,y)=>(y.at||0)-(x.at||0)).filter(r=>m(sessName(r)+" "+(r.prompt||"")+" "+(r.ws?.label||""))).slice(0,ql?8:5).map(r=>({g:"Geçmiş",ic:r.kind==="chat"?"msgSpark":"codeXml",t:sessName(r),s:[r.ws?.label||"Taslak",r.status==="running"?"sürüyor":"",nsAgo(r.at)].filter(Boolean).join(" · "),run:()=>openSession(r)})):[]),...SAHNE_CMDS.filter(x=>m(x[2]+" "+x[3])).map(x=>({g:"Gitmapp Sahne",ic:x[1],t:x[2],s:x[3],run:()=>{window.GitmappSahne?.setSahne?.(x[0],{sync:true,adoptAccent:true});go("ana")}})),...[...P,["__tasks","list","Arka plan görevleri","Çalışan ve biten işler"]].filter(p=>m(p[2])).map(p=>({g:"Sayfalar",ic:p[1],t:p[2],s:p[3],run:()=>p[0]==="__tasks"?tasksOpen():go(p[0])})),...apps.filter(a=>m(a.title)).slice(0,6).map(a=>({g:"Projelerin",ic:"folder",t:a.title,s:a.status==="published"?"Yayında":"Taslak",run:async()=>{const j=await api("GET","/api/apps/"+a.id);openInStudio(j.app)}})),...TEMPLATE_LIB.filter(t=>m(t.name+" "+t.sector)).map(t=>({g:"Şablonlar",ic:"layers",t:t.name,s:t.sector,run:()=>onTpl(t)})),...store.filter(a=>ql&&m(a.title)).slice(0,6).map(a=>({g:"Mağaza",ic:"apps",t:a.title,s:a.author,run:()=>go("app/"+a.slug)})),...(ghFind(q)?[{g:"GitHub",ic:"github",t:"Önizle: "+ghShort(ghFind(q)),s:"Geliştir ve Tasarım'a al",run:()=>dispatchEvent(new CustomEvent("gm:gh",{detail:{url:ghFind(q),auto:false}}))},{g:"GitHub",ic:"rocket",t:"Projeyi devral: "+ghShort(ghFind(q)),s:"Kontrol et ve canlıya al",run:()=>dispatchEvent(new CustomEvent("gm:gh",{detail:{url:ghFind(q),auto:true}}))}]:[]),...(ql?[{g:"Yapay zekâ",ic:"sparkles",t:"“"+q+"” için uygulama yap",s:"Geliştir'de başlat",run:()=>go("studio",{prompt:q})}]:[])];

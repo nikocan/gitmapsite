@@ -1,4 +1,4 @@
-/* Gitmapp v6.77.0 — Antigravity × Codex Bağlam Geçiş Çubuğu (Başlangıç Prompt Şeridi + Üst Çalışma Penceresi) */
+/* Gitmapp v6.77.0 — Antigravity Bağlam Geçiş Çubuğu (Başlangıç Prompt Şeridi + Üst Çalışma Penceresi) */
 window.GitmappWorkspaceContextBar = function ({ React, html, Icon, api, toast }) {
   const { useState, useEffect, useRef, useMemo } = React;
 
@@ -533,7 +533,7 @@ window.GitmappWorkspaceContextBar = function ({ React, html, Icon, api, toast })
       `;
     }
 
-    // variant === "header" — Antigravity / Codex tarzı üst pencere çalışma çubuğu
+    // variant === "header" — Antigravity üst pencere çalışma çubuğu
     return html`
       <div class="ag-ctx-strip gm-wcb gm-wcb-header" ref=${rootRef} role="region" aria-label="Aktif depo, proje, dal ve sunucu geçişi">
         <button

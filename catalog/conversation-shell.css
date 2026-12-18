@@ -125,7 +125,7 @@
 }
 @media(prefers-reduced-motion:reduce){.work-shell *, .work-shell *::before,.work-shell *::after{scroll-behavior:auto;animation-duration:.001ms!important;transition-duration:.001ms!important}}
 
-/* v6.27.7 — the supplied ChatGPT screen: one navigation, one conversation, one composer. */
+/* v6.27.7 — unified shell: one navigation, one conversation, one composer. */
 :root[data-appearance="light"]{
  --workspace-bg:var(--workspace-light-bg);--workspace-sidebar:var(--workspace-light-sidebar);--workspace-composer:var(--workspace-light-composer);
  --workspace-line:var(--workspace-light-line);--workspace-text:var(--workspace-light-text);--workspace-muted:var(--workspace-light-muted);

@@ -12,7 +12,7 @@ test("Copilot forwards each browser project and branch to the model", async t =>
   const contexts = JSON.parse(await readFile(new URL("../validation/asistan-tarayıcı.json", import.meta.url)));
   const received = [];
   const router = createServer(async (req, res) => {
-    if (req.url.endsWith("/models")) { res.writeHead(200, { "Content-Type": "application/json" }); return res.end(JSON.stringify({ data: [{ id: "gpt-5.4" }] })); }
+    if (req.url.endsWith("/models")) { res.writeHead(200, { "Content-Type": "application/json" }); return res.end(JSON.stringify({ data: [{ id: "gemini-2.5-pro" }] })); }
     let raw = "";
     for await (const chunk of req) raw += chunk;
     received.push(JSON.parse(raw).messages);
@@ -24,8 +24,8 @@ test("Copilot forwards each browser project and branch to the model", async t =>
   t.after(() => router.close());
   const dir = await mkdtemp(join(tmpdir(), "gitmapp-context-"));
   const server = spawn(process.execPath, [fileURLToPath(new URL("server.mjs", import.meta.url))], {
-    env: { ...process.env, DB_PATH: join(dir, "db"), PORT: "0", COPILOT_MODEL: "test",
-      AI_KEY: "local-test", AI_BASE: "http://127.0.0.1:" + router.address().port },
+    env: { ...process.env, DB_PATH: join(dir, "db"), PORT: "0", COPILOT_MODEL: "gemini-2.5-pro",
+      TEST_GEMINI_BASE: "http://127.0.0.1:" + router.address().port, GEMINI_API_KEY: "AIzaSyTestFixture123456789", AI_BASE: "", AI_KEY: "" },
     stdio: ["ignore", "pipe", "inherit"],
   });
   t.after(async () => {
@@ -48,7 +48,7 @@ test("Copilot forwards each browser project and branch to the model", async t =>
     assert.equal((await response.json()).reply, "Test yanıtı");
     const [system, guide, question] = received.at(-1);
     assert.equal(guide.role, "user");
-    assert.match(guide.content, /ChatGPT tarzı çalışma/);
+    assert.match(guide.content, /Antigravity çalışma kılavuzu/);
     assert.ok(system.content.includes(JSON.stringify(proje)));
     assert.deepEqual(question, messages[0]);
   }

@@ -145,7 +145,7 @@ test("POST /api/ai/plan, POST /api/ai/todos SSE streaming + kindAuto and POST /a
   const mockAi = createServer(async (req, res) => {
     const json = (s, b) => { res.writeHead(s, { "Content-Type": "application/json" }); res.end(JSON.stringify(b)); };
     if (new URL(req.url, "http://127.0.0.1").pathname.endsWith("/models")) {
-      return json(200, { data: [{ id: "gpt-5.4" }, { id: "gpt-5.4-mini" }] });
+      return json(200, { data: [{ id: "gemini-2.5-pro" }, { id: "gemini-2.5-flash" }] });
     }
     let raw = "";
     for await (const c of req) raw += c;
@@ -203,9 +203,9 @@ test("POST /api/ai/plan, POST /api/ai/todos SSE streaming + kindAuto and POST /a
   const child = spawn(process.execPath, [serverFile], {
     env: {
       ...process.env, NODE_ENV: "test", PORT: "0", DB_PATH: path.join(dir, "db"), SECRET: randomBytes(32).toString("hex"),
-      AI_BASE: `http://127.0.0.1:${mockAi.address().port}/v1`, AI_KEY: "test-key", AI_MODEL: "gpt-5.4", HELPER_MODEL: "gpt-5.4-mini",
-      AI_PROFILE_AUTO: "0", AI_FALLBACKS: "", SIGNUP_CREDITS: "100",
-      OPENROUTER_API_KEY: "", ANTHROPIC_API_KEY: "", OPENAI_API_KEY: "", GEMINI_API_KEY: "", DEEPSEEK_API_KEY: "", HOSTINGER_AI_KEY: ""
+      TEST_GEMINI_BASE: `http://127.0.0.1:${mockAi.address().port}/v1`, GEMINI_API_KEY: "AIzaSyTestFixture123456789", AI_MODEL: "gemini-2.5-pro", HELPER_MODEL: "gemini-2.5-flash",
+      AI_BASE: "", AI_KEY: "", AI_PROFILE_AUTO: "0", AI_FALLBACKS: "", SIGNUP_CREDITS: "100",
+      OPENROUTER_API_KEY: "", ANTHROPIC_API_KEY: "", OPENAI_API_KEY: "", DEEPSEEK_API_KEY: "", HOSTINGER_AI_KEY: ""
     },
     stdio: ["ignore", "pipe", "pipe"]
   });

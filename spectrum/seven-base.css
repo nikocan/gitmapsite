@@ -68,7 +68,7 @@ table{width:100%;border-collapse:collapse}td,th{padding:9px 8px;border-bottom:1p
 .spin{width:42px;height:42px;border:4px solid #393937;border-top-color:var(--acc);border-radius:50%;animation:sp 1s linear infinite;margin:0 auto}@keyframes sp{to{transform:rotate(360deg)}}
 @media(max-width:820px){.studio-grid{grid-template-columns:1fr!important}.app{flex-direction:column}.side{width:100%;height:auto;position:static;flex-direction:row;overflow:auto;padding:8px}.logo{padding:4px 8px}.nav{width:auto;white-space:nowrap}.main{padding:16px}.slide{padding:22px}.slide h2{font-size:22px}.slide p{font-size:14px}.big{font-size:48px}}
 
-/* v3.2 Stüdyo — Claude Code / Codex / Gemini tarzı */
+/* v3.2 Stüdyo — Antigravity / Gemini tarzı */
 @property --a{syntax:"<angle>";initial-value:0deg;inherits:false}
 .mono{font-family:"JetBrains Mono",ui-monospace,monospace}
 .spark.on{animation:spk 3.2s linear infinite,spp 1.6s ease-in-out infinite;transform-origin:50% 50%}@keyframes spk{to{transform:rotate(360deg)}}@keyframes spp{50%{opacity:.55}}
@@ -3179,7 +3179,7 @@ html.rm .ambient i{animation:none}
 .tpl-m.ok{background:rgba(81,197,146,.16);color:#8fe0b8}.tpl-m.mid{background:rgba(255,179,71,.16);color:#ffcf8a}.tpl-m.bad{background:rgba(255,107,107,.18);color:#ff9a9a}
 @media(max-width:760px){.tpl-cost-top{grid-template-columns:1fr 1fr}}
 
-/* ===== v5.77 — Yeni sohbet, sohbetler, sık kullanılanlar (Claude Code / Codex düzeni) ===== */
+/* ===== v5.77 — Yeni sohbet, sohbetler, sık kullanılanlar (Antigravity düzeni) ===== */
 .cc-newchat{display:flex;align-items:center;gap:10px;width:calc(100% - 4px);margin:0 2px 8px;height:40px;padding:0 10px 0 6px;border:1px solid #3a3a37;border-radius:11px;background:linear-gradient(180deg,#2f2f2d,#292927);color:#faf9f5;font:inherit;font-size:15px;font-weight:500;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.05);transition:background .15s,border-color .15s}
 .cc-newchat:hover{background:#363633;border-color:#4a4a45}.cc-newchat:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .cc-nc-ic{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:var(--acc);color:#101211;flex:none;box-shadow:0 0 0 1px rgba(0,0,0,.25),0 6px 14px -6px color-mix(in srgb,var(--spectrum-accent,var(--acc)) 55%,transparent)}
@@ -3391,7 +3391,7 @@ html.rm .ambient i{animation:none}
 @media(pointer:coarse){.fh-next button{height:38px}.fh-list button{min-height:44px}}
 
 /* ================= v5.83 — sol menü iş durumları, beceri seçimi, istek açıklaması ================= */
-/* bitti, görülmedi: Codex gibi mavi nokta */
+/* bitti, görülmedi: mavi durum noktası */
 .sess-dot{display:block;width:8px;height:8px;border-radius:50%;background:#3b82f6;box-shadow:0 0 0 3px rgba(59,130,246,.2)}
 .sess-ic.done{background:none!important}
 @media(prefers-reduced-motion:no-preference){.sess-dot{animation:dotIn .4s cubic-bezier(.34,1.56,.64,1)}}

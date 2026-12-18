@@ -196,7 +196,7 @@
  box-shadow: none !important;
 }
 
-/* Codex mod anahtarı ve sessiz ikon düğmeleri (44x44 hedef korunur) */
+/* Çalışma modu anahtarı ve sessiz ikon düğmeleri (44x44 hedef korunur) */
 .work-shell .workspace-mode-segments {
  background: var(--clean-panel) !important;
  border: 1px solid transparent !important;
@@ -444,7 +444,7 @@ a:not(.btn):not(.chip):not(.getbtn):not(.env-menu-link):not(.br-st):not(.direct-
  margin: 0;
 }
 
-/* 5. Açılır pencereler ve Dil modeli seçimi (ChatGPT / Codex Pencere Sistemi) */
+/* 5. Açılır pencereler ve diyalog yüzeyi */
 :root[data-appearance] :is(dialog.ui-dialog, dialog.vc-dialog, dialog.connector-dialog, dialog.studio-plan-edit) {
  border: 1px solid var(--reference-edge) !important;
  border-radius: var(--r-l) !important;

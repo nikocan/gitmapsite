@@ -12,8 +12,7 @@ const DAY = 86400000;
 const actor = { id: "quota-admin", email: "quota-admin@example.test", email_verified: 1 };
 const other = { id: "quota-other", email: "quota-other@example.test", email_verified: 1 };
 const superAdmin = { id: "quota-super-admin", email: "super-admin@example.test", email_verified: 1 };
-const SDP = "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111";
-const ANSWER = "v=0\r\nm=audio 443 UDP/TLS/RTP/SAVPF 111";
+const TOKEN_PREFIX = "auth_tokens/fixture-";
 const ids = () => ({ voiceSessionId: randomUUID(), renewalId: randomUUID() });
 const renewed = identity => ({ ...identity, renewalId: randomUUID() });
 const tick = () => new Promise(resolve => setImmediate(resolve));
@@ -44,23 +43,24 @@ function fixture(t, { now = START, database = ":memory:", legacyCount = null } =
   for (const user of [actor, other, superAdmin]) db.prepare("INSERT OR IGNORE INTO users VALUES(?,?,?)").run(user.id, user.email, 1);
   if (legacyCount !== null) db.prepare("INSERT OR REPLACE INTO dot_voice_starts VALUES(?,?,?)").run(actor.id, Math.floor(now / DAY), legacyCount);
   const routes = new Map(), requests = [];
-  let clock = now, answerSequence = 0;
-  let handler = () => new Response(ANSWER + "\r\na=x-fixture:" + ++answerSequence, { status: 201 });
+  let clock = now, tokenSequence = 0;
+  let handler = () => Response.json({ name: TOKEN_PREFIX + ++tokenSequence, expireTime: "2026-12-13T11:30:00Z" });
   const need = (condition, status, message) => { if (!condition) throw new FixtureHttpError(status, message); };
   registerDot({
     db, need, route: (method, path, action) => routes.set(method + " " + path, action),
-    keys: () => ["quota-openai-fixture"],
-    model: () => "gpt-realtime-2.1", userPrefix: "/api/dot", interval: 0,
+    keys: () => ["AIzaSyQuotaTestKey123456789"],
+    model: () => "gemini-4-live", userPrefix: "/api/dot", interval: 0,
     clock: () => clock, isAdmin: user => user?.id === superAdmin.id,
     encKey: value => "fixture:" + value, decKey: value => value.slice(8),
     chatDot: async () => "ok",
     codeAgent: { project: () => null, sessions: { create() {}, view() { return null; }, message() {}, answer() {}, stop() {} } },
     fetchImpl: async (url, options) => {
-      assert.equal(url, "https://api.openai.com/v1/realtime/calls");
-      const provider = options.body.get("sdp").includes("x-alternate") ? "alternate" : "openai";
-      const request = { provider, url: String(url), options };
+      assert.ok(String(url).endsWith("/v1beta/auth_tokens"));
+      assert.equal(options.headers?.["x-goog-api-key"], "AIzaSyQuotaTestKey123456789");
+      const setup = JSON.parse(options.body)?.bidiGenerateContentSetup || {};
+      const request = { seq: requests.length + 1, url: String(url), options, setup };
       requests.push(request);
-      return handler(provider, request);
+      return handler(requests.length, request);
     }
   });
   const call = (method, path, { user = actor, body = {}, admin = false, res } = {}) => {
@@ -74,8 +74,8 @@ function fixture(t, { now = START, database = ":memory:", legacyCount = null } =
     setHandler: fn => { handler = fn; },
     advance: ms => { clock += ms; },
     state: user => call("GET", "/state", { user: user || actor }),
-    voice: (body = ids(), opts = {}) => call("POST", "/voice", { ...opts, body: { sdp: SDP, ...body } }),
-    alternate: (body = ids(), opts = {}) => call("POST", "/voice", { ...opts, body: { sdp: SDP + "\r\na=x-alternate:1", ...body } }),
+    voice: (body = ids(), opts = {}) => call("POST", "/voice", { ...opts, body: { ...body } }),
+    alternate: (body = ids(), opts = {}) => call("POST", "/voice", { ...opts, body: { query: "alternate", ...body } }),
     count: user => db.prepare("SELECT day,count FROM dot_voice_starts WHERE user_id=?").get((user || actor).id)?.count || 0
   };
 }
@@ -132,20 +132,22 @@ test("Ses kotası: eski dolu sayaç korunur, iki ses isteği da upstream olmadan
   assert.equal(headers.get("retry-after"), "48600");
 });
 
-test("Ses kotası: OpenAI bağlantısı ve yenilemeler aynı logical session için bir kez sayılır", async t => {
+test("Ses kotası: Gemini Live bağlantısı ve yenilemeler aynı logical session için bir kez sayılır", async t => {
   const f = fixture(t), identity = ids();
   const first = await f.alternate(identity);
   assert.equal(first.voiceSessionId, identity.voiceSessionId);
   assert.equal(first.renewalId, identity.renewalId);
-  assert.equal(first.provider, "openai-realtime");
-  assert.equal(first.model, "gpt-realtime-2.1");
+  assert.equal(first.provider, "gemini-live");
+  assert.equal(first.model, "gemini-4-live");
+  assert.match(first.token, /^auth_tokens\//);
   expectQuota(first.voiceQuota, { used: 1, reserved: 0, remaining: 39 });
   const fallbackIdentity = renewed(identity);
   const fallback = await f.voice(fallbackIdentity);
   assert.equal(fallback.voiceSessionId, identity.voiceSessionId);
   assert.equal(fallback.renewalId, fallbackIdentity.renewalId);
-  assert.equal(fallback.provider, "openai-realtime");
-  assert.equal(fallback.model, "gpt-realtime-2.1");
+  assert.equal(fallback.provider, "gemini-live");
+  assert.equal(fallback.model, "gemini-4-live");
+  assert.match(fallback.token, /^auth_tokens\//);
   expectQuota(fallback.voiceQuota, { used: 1, reserved: 0, remaining: 39 });
   await f.alternate({ ...renewed(identity), screen: "continued" });
   assert.equal(f.count(), 1);
@@ -155,9 +157,9 @@ test("Ses kotası: OpenAI bağlantısı ve yenilemeler aynı logical session iç
 
 test("Ses kotası: son slot iki eşzamanlı bağlantı arasında atomik rezerve edilir", async t => {
   const f = fixture(t, { legacyCount: 39 }), gate = deferred();
-  f.setHandler(async provider => {
+  f.setHandler(async seq => {
     await gate.promise;
-    return provider === "openai" ? new Response(ANSWER, { status: 201 }) : new Response(ANSWER, { status: 201 });
+    return Response.json({ name: TOKEN_PREFIX + "slot-" + seq, expireTime: "2026-12-13T11:30:00Z" });
   });
   const first = f.voice(ids());
   const settledFirst = first.then(value => ({ value }), error => ({ error }));
@@ -180,7 +182,7 @@ test("Ses kotası: son slot iki eşzamanlı bağlantı arasında atomik rezerve 
 
 test("Ses kotası: aynı renewal eşzamanlı ve sonradan tekrarlanırken sağlayıcı bir kez çağrılır", async t => {
   const f = fixture(t), gate = deferred(), identity = ids();
-  f.setHandler(async () => { await gate.promise; return new Response(ANSWER, { status: 201 }); });
+  f.setHandler(async () => { await gate.promise; return Response.json({ name: TOKEN_PREFIX + "dedupe", expireTime: "2026-12-13T11:30:00Z" }); });
   const first = f.alternate(identity), second = f.alternate({ ...identity });
   const resultPromise = Promise.allSettled([first, second]);
   await tick();
@@ -190,14 +192,14 @@ test("Ses kotası: aynı renewal eşzamanlı ve sonradan tekrarlanırken sağlay
   assert.equal(countDuring, 1);
   assert.equal(results[0].status, "fulfilled");
   assert.equal(results[1].status, "fulfilled");
-  assert.equal(results[0].value.sdp, results[1].value.sdp);
+  assert.equal(results[0].value.token, results[1].value.token);
   const replay = await f.alternate({ ...identity });
-  assert.equal(replay.sdp, results[0].value.sdp);
+  assert.equal(replay.token, results[0].value.token);
   assert.equal(f.requests.length, 1);
   assert.equal(f.count(), 1);
 });
 
-test("Ses kotası: renewal kimliği farklı payload veya SDP için kullanılamaz", async t => {
+test("Ses kotası: renewal kimliği farklı payload için kullanılamaz", async t => {
   const f = fixture(t), identity = ids();
   await f.alternate({ ...identity, screen: "ana" });
   await assert.rejects(f.alternate({ ...identity, screen: "magaza" }), quotaFailure(409, "voice_request_conflict"));
@@ -208,20 +210,20 @@ test("Ses kotası: renewal kimliği farklı payload veya SDP için kullanılamaz
 
 test("Ses kotası: başarısız upstream, model, timeout ve bozuk yanıt rezervasyonu geri verir", async t => {
   const failures = [
-    ["OpenAI bağlantı hatası", "openai", () => { throw new TypeError("private network fixture"); }],
-    ["OpenAI timeout", "openai", () => { throw new DOMException("private timeout fixture", "TimeoutError"); }],
-    ["OpenAI servis hatası", "openai", () => Response.json({ error: { message: "private upstream fixture" } }, { status: 503 })],
-    ["OpenAI model erişimi", "openai", () => Response.json({ error: { code: "model_not_found", message: "private upstream fixture" } }, { status: 404 })],
-    ["OpenAI bozuk SDP", "openai", () => new Response("private invalid SDP", { status: 200 })],
-    ["OpenAI anahtar reddi", "openai", () => Response.json({ error: { message: "private key" } }, { status: 401 })],
-    ["OpenAI sağlayıcı kotası", "openai", () => Response.json({ error: { code: "insufficient_quota", message: "private provider quota" } }, { status: 429 })],
-    ["OpenAI istek sınırı", "openai", () => Response.json({ error: { message: "private rate limit" } }, { status: 429 })],
-    ["OpenAI bozuk JSON yanıtı", "openai", () => Response.json({ unrelated: "private malformed answer" })]
+    ["Gemini Live bağlantı hatası", "gemini", () => { throw new TypeError("private network fixture"); }],
+    ["Gemini Live timeout", "gemini", () => { throw new DOMException("private timeout fixture", "TimeoutError"); }],
+    ["Gemini Live servis hatası", "gemini", () => Response.json({ error: { message: "private upstream fixture" } }, { status: 503 })],
+    ["Gemini Live model erişimi", "gemini", () => Response.json({ error: { code: "model_not_found", message: "private upstream fixture" } }, { status: 404 })],
+    ["Gemini Live bozuk yanıt JSON", "gemini", () => new Response("private invalid JSON", { status: 200 })],
+    ["Gemini Live anahtar reddi", "gemini", () => Response.json({ error: { message: "private key" } }, { status: 401 })],
+    ["Gemini Live sağlayıcı kotası", "gemini", () => Response.json({ error: { code: "insufficient_quota", message: "private provider quota" } }, { status: 429 })],
+    ["Gemini Live istek sınırı", "gemini", () => Response.json({ error: { message: "private rate limit" } }, { status: 429 })],
+    ["Gemini Live eksik token", "gemini", () => Response.json({ unrelated: "private missing token" })]
   ];
-  for (const [name, provider, fail] of failures) await t.test(name, async sub => {
+  for (const [name, channel, fail] of failures) await t.test(name, async sub => {
     const f = fixture(sub), identity = ids();
     f.setHandler(fail);
-    await assert.rejects(provider === "openai" ? f.voice(identity) : f.alternate(identity), error => {
+    await assert.rejects(channel === "gemini" ? f.voice(identity) : f.alternate(identity), error => {
       assert.ok(error instanceof FixtureHttpError);
       assert.equal(error.extra?.scope, "provider");
       assert.equal(typeof error.extra?.code, "string");
@@ -233,20 +235,20 @@ test("Ses kotası: başarısız upstream, model, timeout ve bozuk yanıt rezerva
     assert.ok(f.requests.length >= 1);
     assert.equal(f.count(), 0);
     expectQuota(f.state().voiceQuota, { used: 0, reserved: 0, remaining: 40 });
-    f.setHandler(() => new Response(ANSWER, { status: 201 }));
+    f.setHandler(() => Response.json({ name: TOKEN_PREFIX + "recovered", expireTime: "2026-12-13T11:30:00Z" }));
     await f.voice(renewed(identity));
     assert.equal(f.count(), 1, "the failed session must remain usable with a fresh request identity");
   });
 });
 
-test("Ses kotası: başarılı SDP sonrası yenileme hatası önceki tüketimi iade etmez", async t => {
+test("Ses kotası: başarılı oturum sonrası yenileme hatası önceki tüketimi iade etmez", async t => {
   const f = fixture(t), identity = ids();
   await f.alternate(identity);
   f.setHandler(() => Response.json({ error: { message: "private provider failure" } }, { status: 503 }));
   await assert.rejects(f.voice(renewed(identity)), error => error.extra?.scope === "provider");
   assert.equal(f.count(), 1);
   expectQuota(f.state().voiceQuota, { used: 1, reserved: 0, remaining: 39 });
-  f.setHandler(() => new Response(ANSWER, { status: 201 }));
+  f.setHandler(() => Response.json({ name: TOKEN_PREFIX + "renewed", expireTime: "2026-12-13T11:30:00Z" }));
   await f.alternate(renewed(identity));
   assert.equal(f.count(), 1);
 });
@@ -255,7 +257,7 @@ test("Ses kotası: aynı kimlikler hesaplar arasında sonuç veya kota paylaşma
   const f = fixture(t), identity = ids();
   const first = await f.alternate(identity);
   const second = await f.alternate(identity, { user: other });
-  assert.notEqual(first.sdp, second.sdp);
+  assert.notEqual(first.token, second.token);
   assert.equal(f.requests.length, 2);
   assert.equal(f.count(actor), 1);
   assert.equal(f.count(other), 1);
@@ -272,9 +274,9 @@ test("Ses kotası: aynı hesabın yönetici ve kullanıcı yolları ortak logica
 
 test("Ses kotası: gece yarısından sonra gelen eski hata yeni günün sayacını azaltmaz", async t => {
   const f = fixture(t, { now: Date.parse("2026-12-13T23:59:59Z") }), gate = deferred();
-  f.setHandler(provider => provider === "openai"
+  f.setHandler(seq => seq === 1
     ? gate.promise
-    : Promise.resolve(new Response(ANSWER, { status: 201 })));
+    : Promise.resolve(Response.json({ name: TOKEN_PREFIX + "newday", expireTime: "2026-12-14T00:30:00Z" })));
   const oldRequest = f.voice(ids());
   const oldSettled = oldRequest.then(value => ({ value }), error => ({ error }));
   await tick();
@@ -304,7 +306,7 @@ test("Ses kotası: günlük başarısız slotlar iade edilirken kısa süreli k�
   assert.ok(Number(headers.get("retry-after")) > 0);
   expectQuota(f.state().voiceQuota, { used: 0, reserved: 0, remaining: 40 });
   f.advance(60001);
-  f.setHandler(() => new Response(ANSWER, { status: 201 }));
+  f.setHandler(() => Response.json({ name: TOKEN_PREFIX + "reset", expireTime: "2026-12-13T11:30:00Z" }));
   await f.voice(ids());
   assert.equal(f.count(), 1);
   assert.equal(f.requests.length, 9);
@@ -404,7 +406,7 @@ test("Ses kotası: yeni muhasebe penceresinin başarısız ilk isteği yalnız y
   await assert.rejects(f.voice(renewed(identity)), error => error.extra?.scope === "provider");
   assert.equal(f.count(), 1);
   expectQuota(f.state().voiceQuota, { used: 1, reserved: 0, remaining: 39 });
-  f.setHandler(() => new Response(ANSWER, { status: 201 }));
+  f.setHandler(() => Response.json({ name: TOKEN_PREFIX + "rollover", expireTime: "2026-12-13T12:00:00Z" }));
   await f.voice(renewed(identity));
   await f.voice(renewed(identity));
   assert.equal(f.count(), 2);
@@ -419,7 +421,7 @@ test("Ses kotası: süresi dolmuş pending isteğin geç sonucu yeni sahibin slo
   ];
   for (const scenario of cases) await t.test(scenario.name, async sub => {
     const f = fixture(sub), identity = ids(), oldGate = deferred(), newGate = deferred();
-    f.setHandler(provider => provider === "openai" ? oldGate.promise : newGate.promise);
+    f.setHandler(seq => seq === 1 ? oldGate.promise : newGate.promise);
     const oldRequest = f.voice(identity);
     const oldSettled = oldRequest.then(value => ({ value }), error => ({ error }));
     await tick();
@@ -430,15 +432,15 @@ test("Ses kotası: süresi dolmuş pending isteğin geç sonucu yeni sahibin slo
     const newlyReserved = f.state().voiceQuota;
     let newResult;
     if (scenario.completeNewFirst) {
-      newGate.resolve(new Response(ANSWER, { status: 201 }));
+      newGate.resolve(Response.json({ name: TOKEN_PREFIX + "new-first", expireTime: "2026-12-13T11:30:00Z" }));
       newResult = await newSettled;
     }
-    if (scenario.oldSuccess) oldGate.resolve(new Response(ANSWER, { status: 201 }));
+    if (scenario.oldSuccess) oldGate.resolve(Response.json({ name: TOKEN_PREFIX + "old-ok", expireTime: "2026-12-13T11:30:00Z" }));
     else oldGate.reject(new TypeError("private stale provider failure"));
     const oldResult = await oldSettled;
     const afterOld = f.state().voiceQuota;
     if (!scenario.completeNewFirst) {
-      newGate.resolve(new Response(ANSWER, { status: 201 }));
+      newGate.resolve(Response.json({ name: TOKEN_PREFIX + "new-second", expireTime: "2026-12-13T11:30:00Z" }));
       newResult = await newSettled;
     }
     expectQuota(newlyReserved, { used: 0, reserved: 1, remaining: 39 });
@@ -457,25 +459,26 @@ test("Ses kotası: süresi dolmuş pending isteğin geç sonucu yeni sahibin slo
   });
 });
 
-test("Ses kotası: eski istemciye üretilen kimlikler döner ve geçersiz SDP kota ayırmaz", async t => {
+test("Ses kotası: eski istemciye üretilen kimlikler döner ve geçersiz oturum kimliği veya engelli sağlayıcı kota ayırmaz", async t => {
   const f = fixture(t);
-  await assert.rejects(f.voice({ ...ids(), sdp: "invalid" }), { code: 400 });
+  await assert.rejects(f.voice({ voiceSessionId: "bad" }), { code: 400 });
+  await assert.rejects(f.voice({ ...ids(), provider: "openai" }), { code: 410 });
   assert.equal(f.requests.length, 0);
   assert.equal(f.count(), 0);
   const reply = await f.voice({});
   assert.match(reply.voiceSessionId, /^[A-Za-z0-9_-]{8,128}$/);
   assert.match(reply.renewalId, /^[A-Za-z0-9_-]{8,128}$/);
-  assert.equal(reply.provider, "openai-realtime");
+  assert.equal(reply.provider, "gemini-live");
   assert.equal(f.count(), 1);
 });
 
-test("Ses kotası: yeniden başlatma sonrası eski renewal yeniden SDP üretmez ve sırlar DB'ye yazılmaz", async t => {
+test("Ses kotası: yeniden başlatma sonrası eski renewal yeniden token üretmez ve sırlar DB'ye yazılmaz", async t => {
   const folder = mkdtempSync(join(tmpdir(), "gitmapp-voice-quota-"));
   t.after(() => rmSync(folder, { recursive: true, force: true }));
   const database = join(folder, "quota.sqlite"), identity = ids();
   const first = fixture(t, { database });
-  const secret = "sdp-memory-only-" + randomUUID();
-  first.setHandler(() => new Response(ANSWER + "\r\na=x-session:" + secret, { status: 201 }));
+  const secret = "token-memory-only-" + randomUUID();
+  first.setHandler(() => Response.json({ name: "auth_tokens/" + secret, expireTime: "2026-12-13T11:30:00Z" }));
   await first.alternate(identity);
   first.close();
   assert.ok(!readFileSync(database).includes(Buffer.from(secret)));

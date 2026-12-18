@@ -44,9 +44,9 @@ mkdir -p "$DATA/outbox"
 id gitmapp >/dev/null 2>&1 || useradd --system --no-create-home --shell /usr/sbin/nologin gitmapp
 if [ ! -f "$ENVF" ]; then
   umask 077
-  # Açık OPENAI_API_KEY varsa dev hesabı aynı kaynağı kullanır; eski yönlendirici anahtarı taşınmaz.
+  # Canlı ortamdaki GEMINI_API_KEY dev hesabına aktarılır; eski yönlendirici anahtarı taşınmaz.
   # Ödeme, e-posta ve OAuth sırları KOPYALANMAZ; mevcut ayar dosyasına dokunulmaz.
-  grep -vE '^(PORT|NODE_ENV|DB_PATH|SECRET|SITE_URL|API_URL|APP_HOST|CORS_EXTRA|MAIL_OUTBOX_DIR|OUTREACH_TICK_MS|DEPO_DIR|FIGMA_DIR|AI_BASE|AI_KEY|AI_FALLBACKS|AI_PROFILE_AUTO|ANTHROPIC_API_KEY|GEMINI_API_KEY|GOOGLE_API_KEY|OPENROUTER_API_KEY|DEEPSEEK_API_KEY|HOSTINGER_AI_KEY|TTS_API_KEY|TTS_BASE|STRIPE_[A-Z_]*|SMTP_[A-Z_]*|RESEND_API_KEY|MAIL_FROM|GITHUB_CLIENT_[A-Z]*|GOOGLE_CLIENT_[A-Z]*|CANVA_CLIENT_[A-Z]*|CHATGPT_PLAN_[A-Z_]*)=' "$PROD_ENV" > "$ENVF" || true
+  grep -vE '^(PORT|NODE_ENV|DB_PATH|SECRET|SITE_URL|API_URL|APP_HOST|CORS_EXTRA|MAIL_OUTBOX_DIR|OUTREACH_TICK_MS|DEPO_DIR|FIGMA_DIR|AI_BASE|AI_KEY|AI_FALLBACKS|AI_PROFILE_AUTO|ANTHROPIC_API_KEY|GEMINI_API_KEY|GOOGLE_API_KEY|OPENROUTER_API_KEY|DEEPSEEK_API_KEY|HOSTINGER_AI_KEY|TTS_API_KEY|TTS_BASE|STRIPE_[A-Z_]*|SMTP_[A-Z_]*|RESEND_API_KEY|MAIL_FROM|GITHUB_CLIENT_[A-Z]*|GOOGLE_CLIENT_[A-Z]*|CANVA_CLIENT_[A-Z]*)=' "$PROD_ENV" > "$ENVF" || true
   cat >> "$ENVF" <<EOF
 # --- TEST ORTAMI ---
 PORT=$PORT
@@ -59,10 +59,8 @@ APP_HOST=app-dev.gitmapp.com
 CORS_EXTRA=https://dev.gitmapp.com
 MAIL_OUTBOX_DIR=$DATA/outbox
 OUTREACH_TICK_MS=2147483647
-AI_BASE=https://api.openai.com/v1
 AI_FALLBACKS=
 AI_PROFILE_AUTO=0
-TTS_BASE=https://api.openai.com/v1
 EOF
   chmod 600 "$ENVF"; echo "Test ayarları oluşturuldu (e-postalar gönderilmez, $DATA/outbox klasörüne yazılır)."
 else echo "Mevcut test ayarları korunuyor."; fi

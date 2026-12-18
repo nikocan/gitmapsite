@@ -60,15 +60,15 @@ async function fakeAnthropic(t, { broke = false } = {}) {
   s.listen(0, "127.0.0.1"); await once(s, "listening"); t.after(() => s.close());
   return { base: "http://127.0.0.1:" + s.address().port + "/v1", seen };
 }
-async function fakeOpenAI(t) {
+async function fakeGemini(t) {
   const seen = [];
   const s = http.createServer(async (req, res) => {
     let b = ""; for await (const c of req) b += c; seen.push({ url: req.url, body: b ? JSON.parse(b) : null }); res.writeHead(200, { "Content-Type": "application/json" });
-    if (req.url.endsWith("/models")) return res.end(JSON.stringify({ data: [{ id: "anthropic/claude-sonnet-5.5" }, { id: "anthropic/claude-haiku-5.5" }, { id: "gpt-5.4-mini" }] }));
+    if (req.url.endsWith("/models")) return res.end(JSON.stringify({ data: [{ id: "gemini-2.5-flash" }, { id: "gemini-2.5-pro" }] }));
     res.end(JSON.stringify({ choices: [{ message: { content: HTML }, finish_reason: "stop" }], usage: { prompt_tokens: 10, completion_tokens: 10, total_tokens: 20 } }));
   });
   s.listen(0, "127.0.0.1"); await once(s, "listening"); t.after(() => s.close());
-  return { base: "http://127.0.0.1:" + s.address().port, seen };
+  return { base: "http://127.0.0.1:" + s.address().port + "/v1", seen };
 }
 async function fakeRates(t) {
   const s = http.createServer((req, res) => { res.writeHead(200, { "Content-Type": "application/json" }); res.end(JSON.stringify({ data: [
@@ -90,19 +90,21 @@ async function start(t, env) {
 }
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-test("Eski Anthropic profili başlangıçta devreye girmez, metin OpenAI bağlantısında kalır",async t=>{
-  const ant=await fakeAnthropic(t),ai=await fakeOpenAI(t);
-  const {req,user,admin}=await start(t,{AI_BASE:ai.base,AI_KEY:"local-platform-test",ANTHROPIC_API_KEY:"test-key",ANTHROPIC_BASE:ant.base,AI_PROFILE_DELAY_MS:"50"});
+test("Eski Anthropic profili başlangıçta devreye girmez, metin Google Gemini bağlantısında kalır",async t=>{
+  const ant=await fakeAnthropic(t),ai=await fakeGemini(t);
+  const {req,user,admin}=await start(t,{GEMINI_API_KEY:"AIzaSyTestFixture123456789",TEST_GEMINI_BASE:ai.base,ANTHROPIC_API_KEY:"test-key",ANTHROPIC_BASE:ant.base,AI_PROFILE_DELAY_MS:"50"});
   await wait(100);
   const profile=await req("GET","admin/ai/profile",null,admin);
-  assert.equal(profile.primary,"OpenAI");
-  const old=await req("POST","ai/generate",{prompt:"Kuaför sitesi",model:"claude-sonnet-5-5"},user);
+  assert.equal(profile.primary,"Google Gemini");
+  const old=await req("POST","ai/generate",{prompt:"Kuaför sitesi",model:"claude-sonnet-5-5"},admin);
   assert.equal(old.status,404);
+  const blocked=await req("POST","ai/generate",{prompt:"Kuaför sitesi",model:"gpt-5.4"},admin);
+  assert.equal(blocked.status,410);
   const gen=await req("POST","ai/generate",{prompt:"Kuaför sitesi",kind:"site"},user);
   assert.equal(gen.status,200,gen.error);
-  assert.equal(gen.model,"gpt-5.4-mini");
+  assert.equal(gen.model,"gemini-2.5-flash");
   assert.ok(ant.seen.length===0);
   const live=await req("GET","me/ai-live",null,admin);
-  assert.equal(live.routing.primary,"OpenAI");
+  assert.equal(live.routing.primary,"Google Gemini");
   assert.deepEqual(live.routing.fallbacks,[]);
 });

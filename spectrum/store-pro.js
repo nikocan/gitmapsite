@@ -414,7 +414,7 @@
           ${(pro?.features || [
             { title: "3 Gitmapp Sahne Modu", desc: "Geliştirici, Asistan Oluşturucu ve Eğlenceli Gitmapp arasında anında geçiş." },
             { title: "Antigravity 3'lü Denetmen", desc: "Plan → Kod → 3'lü Denetmen → Yayın akışıyla hatasız çıktı." },
-            { title: "Kendi API'n (BYOK)", desc: "OpenAI / Gemini / Anthropic anahtarınla ek kredi harcamadan çalış." },
+            { title: "Antigravity · Neon Orkestra", desc: "Otomatik akıllı yönlendirme ile hızlı ve kesintisiz üretim." },
             { title: "Store & Capacitor Paketleyici", desc: "Web, Google Play AAB ve iOS App Store metadata + ZIP çıktısı." }
           ]).map((f) => html`<div key=${f.title} class="gm-pro-card">
             <h4><${Icon} n="checkCircle" s=${14}/> ${f.title}</h4>

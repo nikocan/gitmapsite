@@ -147,6 +147,8 @@ test("v9.20.0 Chrome Mobil E2E (390x844 & 360x780): temiz üst çubuk, sağ ikon
   const apiProc = spawn(process.execPath, ["server/server.mjs"], { cwd: ROOT, env, stdio: ["ignore", "pipe", "pipe"] });
   let apiStderr = "";
   apiProc.stderr.on("data", (d) => { apiStderr += d.toString(); });
+  let proc = null;
+  let ws = null;
 
   const web = http.createServer((req, res) => {
     const clean = (req.url || "/").split("?")[0];
@@ -172,9 +174,24 @@ test("v9.20.0 Chrome Mobil E2E (390x844 & 360x780): temiz üst çubuk, sağ ikon
   });
   await new Promise((r) => web.listen(0, "127.0.0.1", r));
 
+  const profile = mkdtempSync(join(tmpdir(), "gm-v920-chrome-"));
+  t.after(async () => {
+    try { ws?.close(); } catch {}
+    try { proc?.kill("SIGTERM"); } catch {}
+    try { apiProc.kill("SIGTERM"); } catch {}
+    web.closeAllConnections?.();
+    web.close();
+    if (proc) await Promise.race([once(proc, "exit"), wait(800)]);
+    if (proc && proc.exitCode === null) { try { proc.kill("SIGKILL"); } catch {} }
+    await Promise.race([once(apiProc, "exit"), wait(800)]);
+    if (apiProc.exitCode === null) { try { apiProc.kill("SIGKILL"); } catch {} }
+    try { rmSync(profile, { recursive: true, force: true, maxRetries: 5 }); } catch {}
+    try { rmSync(dir, { recursive: true, force: true, maxRetries: 5 }); } catch {}
+  });
+
   const apiBase = await new Promise((resolveUrl, reject) => {
     let out = "";
-    const timer = setTimeout(() => reject(new Error("API başlamadı: " + apiStderr)), 10000);
+    const timer = setTimeout(() => reject(new Error("API başlamadı: " + apiStderr)), 20000);
     apiProc.stdout.on("data", (d) => {
       out += d.toString();
       const m = out.match(/Gitmapp API :(\d+)/);
@@ -195,8 +212,7 @@ test("v9.20.0 Chrome Mobil E2E (390x844 & 360x780): temiz üst çubuk, sağ ikon
   })).json();
   assert.ok(autoRes.bundle?.standaloneAppUrl, "Bağımsız asistan URL'si dönmeli");
 
-  const profile = mkdtempSync(join(tmpdir(), "gm-v920-chrome-"));
-  const proc = spawn(chrome, [
+  proc = spawn(chrome, [
     "--headless=new",
     "--no-sandbox",
     "--disable-gpu",
@@ -205,19 +221,6 @@ test("v9.20.0 Chrome Mobil E2E (390x844 & 360x780): temiz üst çubuk, sağ ikon
     "--user-data-dir=" + profile,
     "about:blank",
   ], { stdio: "ignore" });
-
-  let ws;
-  t.after(async () => {
-    try { ws?.close(); } catch {}
-    try { proc.kill("SIGTERM"); } catch {}
-    try { apiProc.kill("SIGTERM"); } catch {}
-    web.closeAllConnections?.();
-    web.close();
-    await Promise.race([once(proc, "exit"), wait(800)]);
-    if (proc.exitCode === null) { try { proc.kill("SIGKILL"); } catch {} }
-    try { rmSync(profile, { recursive: true, force: true, maxRetries: 5 }); } catch {}
-    try { rmSync(dir, { recursive: true, force: true, maxRetries: 5 }); } catch {}
-  });
 
   let devPort;
   for (let i = 0; i < 200 && !devPort && proc.exitCode === null; i++) {

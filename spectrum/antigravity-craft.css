@@ -1337,25 +1337,7 @@ dialog.ag-feedback-dialog::backdrop {
   cursor: not-allowed;
 }
 
-/* ---------- Audit Fixes: ModelBrowser, Studio Split Chat, br-bar, CmdK ---------- */
-/* IMG_1751: Prevent Ödeme hesabı label/select cramping inside ModelBrowser */
-.gpt-choices label {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 12px;
-  min-width: 0;
-  line-height: 1.4;
-}
-
-.gpt-choices label select {
-  flex: 1 1 210px;
-  min-width: 0;
-  max-width: 100%;
-  min-height: 36px;
-}
-
+/* ---------- Audit Fixes: Studio Split Chat, br-bar, CmdK ---------- */
 /* IMG_1756 & IMG_1757: Studio split-pane text clipping & composer overlap prevention */
 .ws-chat {
   min-width: 0;

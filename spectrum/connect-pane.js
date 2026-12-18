@@ -67,16 +67,9 @@
         "Onaydan sonra pencere kapanır, bağlantı burada görünür."
       ],
       done: "Projen için Canva'da tasarım oluşturup PNG olarak geri alabilirsin."
-    }),
-    openai: Object.freeze({
-      id: "openai", name: "OpenAI API", monogram: "O", icon: "cpu",
-      url: "https://platform.openai.com/api-keys", place: "OpenAI Platform › API keys",
-      endpoint: "/api/keys/openai", field: "key", min: 16, placeholder: "OpenAI API anahtarı",
-      steps: ["OpenAI Platform hesabında API anahtarı oluştur.", "ChatGPT aboneliği API ücretlerini kapsamaz; API faturalandırmanı kontrol et.", "Anahtarı aşağıdaki gizli alana yapıştır. Anahtar sunucuda şifreli saklanır."],
-      done: "Kişisel OpenAI API hesabın hazır. Model menüsünden bu ödeme hesabını seçebilirsin."
     })
   });
-  const ORDER = ["openai", "hostinger", "github", "google", "canva"];
+  const ORDER = ["hostinger", "github", "google", "canva"];
   const CHANNEL = "gm-connect", MARKER = "gm_side_oauth";
 
   // Pencereyi ekranın sağ kenarına yerleştir. Dar ekranda (telefon) normal sekme açılır.
@@ -155,10 +148,9 @@
         const owner = account.current;
         setChecking(true);
         try {
-          const res = await api("GET", id === "openai" ? "/api/ai/models" : "/api/me/connectors?provider=" + id + (fresh ? "&fresh=1" : ""));
+          const res = await api("GET", "/api/me/connectors?provider=" + id + (fresh ? "&fresh=1" : ""));
           if (!alive.current || ticket !== request.current || owner !== account.current) return;
-          const openaiAccount = id === "openai" ? res.byok?.find(x => x.provider === "openai") : null;
-          setItem(id === "openai" ? {id,status:openaiAccount?.connected?"connected":"disconnected",connected:!!openaiAccount?.connected,account:openaiAccount?.last4?"••••"+openaiAccount.last4:null} : (res.items || []).find(x => x.id === id) || null);
+          setItem((res.items || []).find(x => x.id === id) || null);
         } catch {
           if (alive.current && ticket === request.current) { setItem(null); setUnavailable(true); }
         } finally { if (alive.current && ticket === request.current) setChecking(false); }
@@ -235,8 +227,7 @@
           const res = await api("PUT", guide.endpoint, { [guide.field]: clean });
           if (!alive.current || owner !== account.current) return;
           setValue("");
-          if(id !== "openai")auth.patch?.(id === "github" ? { github: res.login } : { [id]: res.last4 });
-          if(id === "openai")dispatchEvent(new Event("gm:models"));
+          auth.patch?.(id === "github" ? { github: res.login } : { [id]: res.last4 });
           setJustLinked(id === "github" ? (res.login || "") : (res.last4 ? "••••" + res.last4 : ""));
           dispatchEvent(new CustomEvent("gm:connectors-changed", { detail: { provider: id } }));
           signal("connect_pane", { query: "linked:" + id });

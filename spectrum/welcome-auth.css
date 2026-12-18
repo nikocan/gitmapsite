@@ -86,7 +86,7 @@ dialog.gm-welcome-gate {
  color:var(--spectrum-muted);
 }
 
-/* Social / Provider Sign-in Stack (Google, ChatGPT, GitHub) */
+/* Social / Provider Sign-in Stack (Google, GitHub) */
 .gm-wa-providers {
  display:grid;
  gap:9px;
@@ -119,12 +119,6 @@ dialog.gm-welcome-gate {
  border-color:#d5dfee;
 }
 .gm-wa-prov.google:hover {background:#f0f4f9}
-.gm-wa-prov.chatgpt {
- background:color-mix(in srgb,var(--spectrum-emerald) 14%,var(--spectrum-raised));
- border-color:color-mix(in srgb,var(--spectrum-emerald) 38%,var(--spectrum-line));
- color:var(--spectrum-text);
-}
-.gm-wa-prov.chatgpt:hover {border-color:var(--spectrum-emerald);background:color-mix(in srgb,var(--spectrum-emerald) 22%,var(--spectrum-raised))}
 
 .gm-wa-note {
  margin:8px 0 0;

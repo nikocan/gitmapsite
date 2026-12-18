@@ -6,6 +6,7 @@ import { readFileSync } from "node:fs";
 import { ALL_SKILLS, HUNT_TERMS, ANTIGRAVITY_FLOW_ID } from "./skills-catalog.mjs";
 import { detectLeakedCode, inspectScripts, scriptErrors } from "./quality.mjs";
 import { hasDesignIntent } from "./design-intelligence.mjs";
+import { isBlockedOpenAIModel } from "./ai-providers.mjs";
 
 export const normalizeTr = (value) =>
   String(value ?? "")
@@ -112,8 +113,6 @@ export const ANTIGRAVITY_PROFILES = Object.freeze([
       /gemini-[234].*flash/i,
       /claude-sonnet-4\.[56]|claude-sonnet-5/i,
       /claude-opus/i,
-      /gpt-5\.5|gpt-5\.4/i,
-      /gpt-5|gpt-4\.1/i,
     ],
     behavior: `ANTIGRAVITY NEON ORKESTRATÖR DİSİPLİNİ (PLANLA → UYGULA → DOĞRULA):
 - Çerçevesiz Modern Arayüz & Tipografi: Ağır kutu-içinde-kutu çerçeveler ve kalın yan çizgiler yerine temiz tonal yüzey katmanları, ince 1px ayırıcılar, karakterli Google Fonts başlık/gövde eşleşmesi, akışkan clamp() tipografi ve sayılarda tabular-nums kullan.
@@ -136,9 +135,7 @@ export const ANTIGRAVITY_PROFILES = Object.freeze([
       /gemini-[34].*pro/i,
       /gemini-2\.5-pro/i,
       /claude-opus/i,
-      /gpt-6\.2-sol/i,
       /claude-sonnet/i,
-      /gpt-5/i,
     ],
     behavior: `ANTIGRAVITY GEMINI 4 CARBON DAVRANIŞ DİSİPLİNİ:
 - Derin Mimari Sentez: Kodu yazmadan önce veri şemasını, ekranlar arası durum makinesini (state machine), etkileşim akışlarını ve boş/hata/doğrulama uç durumlarını eksiksiz kurgula.
@@ -163,10 +160,6 @@ export const ANTIGRAVITY_PROFILES = Object.freeze([
       /gemini-2\.5-flash/i,
       /claude-sonnet-4\.[56]|claude-sonnet-5/i,
       /claude-opus/i,
-      /gpt-5\.5/i,
-      /gpt-5\.4(?!-mini)/i,
-      /gpt-5(?!-mini)/i,
-      /gpt-4\.1(?!-mini)/i,
     ],
     behavior: `ANTIGRAVITY GEMINI 4 NEON ÖDÜLLÜ TASARIM DİSİPLİNİ:
 - Anti-AI-Slop & DESIGN.md: Sıradan mor gradyanları ve tekdüze 3 kart şablonunu asla kullanma; :root altında özgün 60-30-10 HSL tasarım tokenları ve clamp() editoryal tipografi ölçeği kur.
@@ -189,7 +182,6 @@ export const ANTIGRAVITY_PROFILES = Object.freeze([
       /gemini-[34](?!.*flash)/i,
       /gemini-2\.5-pro/i,
       /claude-sonnet/i,
-      /gpt-5(?!.*(mini|nano))/i,
     ],
     behavior: `ANTIGRAVITY GEMINI 4 PRO DAVRANIŞ DİSİPLİNİ:
 - Çoklu Ortam ve Sektör Uyumu: İstemdeki sektör iş kurallarını, veri doğrulamalarını ve varsa referans görsel/eskiz oranlarını tutarlı bir tasarım sistemiyle birleştir.
@@ -211,7 +203,6 @@ export const ANTIGRAVITY_PROFILES = Object.freeze([
       /gemini-[34].*flash/i,
       /gemini-2\.5-flash/i,
       /claude-haiku/i,
-      /gpt-5-mini/i,
       /deepseek-chat/i,
     ],
     behavior: `ANTIGRAVITY GEMINI 4 FLASH DAVRANIŞ DİSİPLİNİ:
@@ -233,9 +224,6 @@ export const ANTIGRAVITY_PROFILES = Object.freeze([
       /gemini-[34].*flash/i,
       /gemini-2\.5-flash/i,
       /claude-haiku/i,
-      /gpt-5\.4-mini/i,
-      /gpt-4\.1-mini/i,
-      /gpt-5-mini/i,
     ],
     behavior: `ANTIGRAVITY GEMINI 4 HYDROGEN ULTRA HIZLI CİLALAMA DİSİPLİNİ:
 - Seçili Bölüm Mükemmelleştirme (Impeccable): Mevcut tasarım dilini (TASTE) bozmadan yalnızca hedef bölümün tipografisini, hizalamasını, kontrastını ve mikro-hareketini anında parlat.`,
@@ -255,7 +243,6 @@ export const ANTIGRAVITY_PROFILES = Object.freeze([
       /claude-sonnet-4\.[56]|claude-sonnet-5/i,
       /claude-sonnet/i,
       /claude/i,
-      /gpt-5/i,
       /gemini-2\.5-pro/i,
     ],
     behavior: `CLAUDE CODE MÜHENDİSLİK DİSİPLİNİ:
@@ -279,12 +266,14 @@ export function resolveAntigravityModel(requestedId, availableIds = [], envOverr
   if (!isAntigravityProfileId(raw)) return null;
   const profile = getAntigravityProfile(raw);
   if (!profile) return { unknownProfile: true, requestedProfile: raw };
-  const ids = Array.isArray(availableIds) ? availableIds.filter(Boolean) : [];
+  const ids = Array.isArray(availableIds) ? availableIds.filter((id) => id && !isBlockedOpenAIModel(id)) : [];
   if (!ids.length) return { profile, resolvedModel: null, defaultEffort: profile.defaultEffort };
 
   const envKey = "ANTIGRAVITY_" + profile.id.split("/")[1].replace(/[^a-z0-9]/gi, "_").toUpperCase() + "_MODEL";
   const override = envOverrides[envKey];
-  let resolved = override ? ids.find((id) => id === override || id.toLowerCase().endsWith("/" + String(override).toLowerCase())) : null;
+  let resolved = override && !isBlockedOpenAIModel(override)
+    ? ids.find((id) => id === override || id.toLowerCase().endsWith("/" + String(override).toLowerCase()))
+    : null;
 
   if (!resolved) {
     resolved = ids.find((id) => id.toLowerCase() === profile.id.toLowerCase()) || null;

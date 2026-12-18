@@ -92,7 +92,7 @@ export const RULES = {
     },
   },
   ai_balance: {
-    area: "Yapay zekâ", watch: "Yapay zekâ sağlayıcılarının (ana sağlayıcı, OpenAI, OpenRouter …) son 6 saatte verdiği bakiye ve anahtar hataları (401, 402) ile OpenRouter hesap bakiyesi. Bakiye bitmeden uyarır; kullanıcı “Başarısız adım” görmeden yüklemen için.", source: "Sağlayıcı yanıtları ve OpenRouter bakiyesi (30 dakikada bir)",
+    area: "Yapay zekâ", watch: "Yapay zekâ sağlayıcılarının (Antigravity Gemini, OpenRouter …) son 6 saatte verdiği bakiye ve anahtar hataları (401, 402) ile OpenRouter hesap bakiyesi. Bakiye bitmeden uyarır; kullanıcı “Başarısız adım” görmeden yüklemen için.", source: "Sağlayıcı yanıtları ve OpenRouter bakiyesi (30 dakikada bir)",
     name: "Yapay zekâ sağlayıcı bakiyesi", level: "yuksek", risk: "link",
     check: ({ aiHealth }) => {
       const h = aiHealth?.() || {}; const out = [];

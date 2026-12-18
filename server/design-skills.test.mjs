@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
+import { spawn, execFileSync } from "node:child_process";
 import { once } from "node:events";
 import { createServer } from "node:http";
 import { mkdtemp, rm } from "node:fs/promises";
@@ -10,11 +10,11 @@ import { fileURLToPath } from "node:url";
 
 test("Design skills select a model, keep manual choices and save reusable instructions per account", async t => {
   const calls = [];
-  const model = "gpt-5.4";
+  const model = "gemini-2.5-pro", mini = "gemini-2.5-flash";
   const recipe = "Menü aralıklarını dar ekran için azalt.";
   const router = createServer(async (req,res)=>{
     res.setHeader("Content-Type","application/json");
-    if(req.url.endsWith("/models"))return res.end(JSON.stringify({data:[{id:model},{id:"gpt-5.4-mini"}]}));
+    if(req.url.endsWith("/models"))return res.end(JSON.stringify({data:[{id:model},{id:mini}]}));
     let body="";
     for await(const chunk of req)body+=chunk;
     calls.push(JSON.parse(body));
@@ -24,9 +24,15 @@ test("Design skills select a model, keep manual choices and save reusable instru
   await once(router, "listening");
   t.after(() => router.close());
   const dir = await mkdtemp(join(tmpdir(), "gitmapp-context-"));
-  const server = spawn(process.execPath, [fileURLToPath(new URL("server.mjs", import.meta.url))], {
-    env: { ...process.env, DB_PATH: join(dir, "db"), PORT: "0", SKILL_MODEL: model, AI_MODELS:model+",gpt-5.4-mini",
-      AI_KEY: "local-test", AI_BASE: "http://127.0.0.1:" + router.address().port },
+  const serverPath = fileURLToPath(new URL("server.mjs", import.meta.url));
+  const env = {
+    ...process.env, DB_PATH: join(dir, "db"), PORT: "0", ADMIN_EMAIL: "adm@gitmapp.test",
+    SKILL_MODEL: model, AI_MODELS: model + "," + mini, AI_KEY: "", AI_BASE: "",
+    GEMINI_API_KEY: "AIzaSyTestFixture123456789", TEST_GEMINI_BASE: "http://127.0.0.1:" + router.address().port
+  };
+  const adminPw = execFileSync(process.execPath, [serverPath, "create-admin"], { env, encoding: "utf8" }).match(/Şifre: (\S+)/)[1];
+  const server = spawn(process.execPath, [serverPath], {
+    env,
     stdio: ["ignore", "pipe", "inherit"],
   });
   t.after(async () => {
@@ -47,7 +53,9 @@ test("Design skills select a model, keep manual choices and save reusable instru
     assert.equal(response.status,200);
     return (await response.json()).token;
   }
-  const owner=await register("owner@example.test"),other=await register("other@example.test");
+  const loginRes = await call("auth/login", { email: env.ADMIN_EMAIL, password: adminPw });
+  assert.equal(loginRes.status, 200);
+  const owner = (await loginRes.json()).token, other = await register("other@example.test");
   const task={prompt:"Menü çok geniş",tag:"nav",autoModel:true};
   const first=await call("ai/design",task,owner);
   assert.equal(first.status,200);
@@ -71,14 +79,14 @@ test("Design skills select a model, keep manual choices and save reusable instru
     const {skills}=await (await call("design-skills",null,token)).json();
     assert.equal(skills.filter(s=>s.name===saved.name).length,count);
   }
-  const second=await call("ai/design",{...task,skill:saved.name,autoModel:false,model:"gpt-5.4-mini"},owner);
+  const second=await call("ai/design",{...task,skill:saved.name,autoModel:false,model:mini},owner);
   assert.equal(second.status,200);
-  assert.equal((await second.json()).model,"gpt-5.4-mini");
+  assert.equal((await second.json()).model,mini);
   assert.equal(calls.length,2);
   assert.ok(calls[1].messages[1].content.includes(recipe));
-  const locked=await call("ai/design",{...task,model:"gpt-5.4-mini",modelLocked:true},owner);
+  const locked=await call("ai/design",{...task,model:mini,modelLocked:true},owner);
   assert.equal(locked.status,200);
-  assert.equal((await locked.json()).model,"gpt-5.4-mini","manual model lock wins over a stale autoModel flag and the skill default");
+  assert.equal((await locked.json()).model,mini,"manual model lock wins over a stale autoModel flag and the skill default");
 
   // Saved aesthetics remain editable and removable, with account ownership
   // checked on every mutation (including names encoded in the URL).
@@ -101,7 +109,7 @@ test("Design skills select a model, keep manual choices and save reusable instru
   assert.equal((await call("design-skills",saved,owner)).status,200);
   assert.equal((await call(changedUrl,{...replacement,name:saved.name},owner,"PUT")).status,409);
   assert.equal((await call("design-skills",replacement,other)).status,200,"each account owns its own instruction namespace");
-  const noSelection=await call("ai/design",{...task,autoModel:false,model:"gpt-5.4-mini"},owner);
+  const noSelection=await call("ai/design",{...task,autoModel:false,model:mini},owner);
   assert.equal(noSelection.status,200);
   assert.equal((await noSelection.json()).skill,"");
   assert.ok(!calls.at(-1).messages[1].content.includes(replacement.instruction),"saved preferences are not silently injected without selection");

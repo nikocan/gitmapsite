@@ -19,7 +19,7 @@
 @media(prefers-reduced-motion:reduce){.gm-live-frame.streaming{animation:none}}
 .rm .gm-live-frame.streaming{animation:none}
 
-/* v6.37 — çerçevesiz akış çıktısı: sohbet içi önizleme ve sonuç satırı ChatGPT gibi sade; arkası hafif cam, hazırlanırken yumuşak parıltı */
+/* v6.37 — çerçevesiz akış çıktısı: sohbet içi önizleme ve sonuç satırı sade; arkası hafif cam, hazırlanırken yumuşak parıltı */
 .work-shell .gm-live-artifact{background:transparent;border-radius:0;margin:var(--space-12) 0;position:relative;isolation:isolate}
 .work-shell .gm-live-head{padding:var(--space-4) 0;justify-content:space-between}
 .work-shell .gm-live-head b{font-size:13px;font-weight:600}

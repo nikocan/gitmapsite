@@ -42,13 +42,10 @@ mkdir -p "$DATA" /etc/gitmapp && chown gitmapp:gitmapp "$DATA" && chmod 700 "$DA
 say "4/8 Ayarlar ($ENVF)"
 if [ ! -f "$ENVF" ]; then
   echo "Birkaç bilgi gerekiyor (sonradan $ENVF dosyasından değiştirebilirsiniz):"
-  echo "Yapay zekâ doğrudan OpenAI API kullanır. ChatGPT aboneliği API kullanım ücretini içermez."
+  echo "Yapay zekâ Antigravity motoru (Google Gemini öncelikli, OpenRouter yedekli) üzerinden çalışır."
   ADMIN_EMAIL=$(ask "  Yönetici e-posta adresiniz: ")
-  OPENAI_KEY=$(asks "  OpenAI API anahtarı (sk-…, ekranda görünmez; şimdilik boş bırakabilirsiniz): ")
-  case "${OPENAI_KEY,,}" in
-    sk-hstgr-*|sk-ant-*|sk-or-*|sk-lms-*|lms-*|lms_*|aiza*|gsk_*) fail "Bu anahtar başka bir hizmete ait. OpenAI Platform'dan bir API anahtarı oluşturun." ;;
-  esac
-  [[ -z "$OPENAI_KEY" || ( ${#OPENAI_KEY} -ge 16 && "$OPENAI_KEY" =~ ^sk-[A-Za-z0-9_-]+$ ) ]] || fail "OpenAI API anahtarı biçimi geçersiz. Anahtarı boş bırakarak da kurulumu tamamlayabilirsiniz."
+  GEMINI_KEY=$(asks "  Google Gemini API anahtarı (AIza…, ekranda görünmez; şimdilik boş bırakabilirsiniz): ")
+  [[ -z "$GEMINI_KEY" || "$GEMINI_KEY" =~ ^AIza[A-Za-z0-9_-]{16,}$ ]] || fail "Google Gemini API anahtarı biçimi geçersiz. Anahtarı boş bırakarak da kurulumu tamamlayabilirsiniz."
   HTOKEN=$(asks "  Hostinger yönetim API anahtarı (yalnız alan adı sorgusu için, isteğe bağlı): ")
   umask 077
   cat > "$ENVF" <<EOF
@@ -60,15 +57,15 @@ ADMIN_EMAIL=$ADMIN_EMAIL
 SITE_URL=https://gitmapp.com
 API_URL=https://api.gitmapp.com
 APP_HOST=app.gitmapp.com
-OPENAI_API_KEY=$OPENAI_KEY
-AI_BASE=https://api.openai.com/v1
-AI_MODEL=
+GEMINI_API_KEY=$GEMINI_KEY
+OPENROUTER_API_KEY=
+AI_MODEL=antigravity/neon-orchestrator
 AI_MODELS=
 AI_FALLBACKS=
 AI_PROFILE_AUTO=0
-DOT_REALTIME_MODEL=gpt-realtime-2.1
-TTS_MODEL=gpt-4o-mini-tts
-TTS_VOICE=nova
+DOT_REALTIME_MODEL=gemini-2.5-flash-native-audio-preview-12-2025
+TTS_MODEL=gemini-2.5-flash-preview-tts
+TTS_VOICE=Aoede
 HOSTINGER_API_TOKEN=$HTOKEN
 GITHUB_CLIENT_ID=
 GITHUB_CLIENT_SECRET=
@@ -80,7 +77,7 @@ AI_DAILY_ANON=3
 AI_DAILY_USER=40
 EOF
   chmod 600 "$ENVF"; echo "Ayarlar kaydedildi."
-else echo "Mevcut ayar dosyası korunuyor. OpenAI bağlantısını Yönetim → Yapay zekâ bölümünden kontrol edin."; fi
+else echo "Mevcut ayar dosyası korunuyor. Antigravity (Gemini / OpenRouter) bağlantısını Yönetim → Yapay zekâ bölümünden kontrol edin."; fi
 
 say "5/8 Sistem servisi (gitmapp-api)"
 cat > /etc/systemd/system/gitmapp-api.service <<EOF
@@ -155,4 +152,4 @@ if [ -n "${ADMIN_EMAIL:-}" ]; then sudo -u gitmapp -E "$OPT/node/bin/node" --no-
 
 say "TAMAM ✓"
 curl -s -o /dev/null -w "https://api.gitmapp.com/api/health → %{http_code}\n" https://api.gitmapp.com/api/health || true
-echo "OpenAI API anahtarını Yönetim → Yapay zekâ bölümünden ekleyebilirsiniz. Dosyadan ayarlamak için: nano $ENVF  →  OPENAI_API_KEY=…  →  systemctl restart gitmapp-api"
+echo "Google Gemini (Antigravity) API anahtarını Yönetim → Yapay zekâ bölümünden ekleyebilirsiniz. Dosyadan ayarlamak için: nano $ENVF  →  GEMINI_API_KEY=…  →  systemctl restart gitmapp-api"

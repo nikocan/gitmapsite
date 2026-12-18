@@ -351,7 +351,7 @@
               <span class="gm-dot-mark" aria-hidden="true"><${Icon} n="sparkles" s=${18}/></span>
               <div>
                 <h2>${isGitStage ? "Oti Yönetim Sahnesi" : "Oti Sahnesi"}</h2>
-                <small>${voiceStatus === "listening" ? `${personaName} seni dinliyor · ekrandakini sesle yönetebilirsin` : voiceStatus === "speaking" ? `${personaName} konuşuyor` : voiceStatus === "ready" ? "Sesli kontrol açık" : isGitStage ? "OpenAI yönetim koordinasyonu, mail kutusu, notlar ve canlı envanter" : "İnteraktif sunum, mail kutusu, notlar ve canlı uygulama envanteri"}</small>
+                <small>${voiceStatus === "listening" ? `${personaName} seni dinliyor · ekrandakini sesle yönetebilirsin` : voiceStatus === "speaking" ? `${personaName} konuşuyor` : voiceStatus === "ready" ? "Sesli kontrol açık" : isGitStage ? "Antigravity yönetim koordinasyonu, mail kutusu, notlar ve canlı envanter" : "İnteraktif sunum, mail kutusu, notlar ve canlı uygulama envanteri"}</small>
               </div>
             </div>
             <div class="gm-dot-stage-head-acts">

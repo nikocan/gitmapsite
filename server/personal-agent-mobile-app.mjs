@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
-import { createOpenAIRealtimeCall, openAIRealtimeSession } from "./openai-realtime.mjs";
+import { mintGeminiLiveToken, resolveGeminiVoice } from "./gemini-live.mjs";
 import { createDotVoiceQuota } from "./dot-voice-quota.mjs";
-const realtimeClientSource = readFileSync(new URL("../spectrum/openai-realtime.js", import.meta.url), "utf8");
+const realtimeClientSource = readFileSync(new URL("../spectrum/gemini-live-client.js", import.meta.url), "utf8");
 const assistantChatCss = readFileSync(new URL("../spectrum/assistant-chat.css", import.meta.url), "utf8");
 const springboardCss = readFileSync(new URL("../spectrum/agent-os/springboard.css", import.meta.url), "utf8");
 const springboardJs = readFileSync(new URL("../spectrum/agent-os/springboard.js", import.meta.url), "utf8");
@@ -2090,7 +2090,7 @@ ${celebrationCss}
   // Scope the preference to this installation and assistant. Never store credentials.
   function narrationAccount(){
     var value = localStorage.getItem("gm_narration_" + B.agentId) ?? "gitmapp";
-    if (value !== "gitmapp" && value !== "openai") throw new Error("Metin seslendirme hesabını yeniden seç.");
+    if (value !== "gitmapp" && value !== "gemini") value = "gitmapp";
     return value;
   }
   function chooseNarrationAccount(){
@@ -2099,15 +2099,14 @@ ${celebrationCss}
         localStorage.setItem("gm_narration_" + B.agentId, value);
         if (state.audioRequest || state.output) stopLiveVoice();
         closeSheet();
-        showToast(value === "openai" ? "Asistan sahibinin OpenAI hesabı seçildi." : "Gitmapp hesabı seçildi.");
+        showToast(value === "gemini" ? "Asistan sahibinin Google Gemini hesabı seçildi." : "Gitmapp hesabı seçildi.");
       } catch { showToast("Ses hesabı kaydedilemedi."); }
     }
-    var selected;
-    try { selected = narrationAccount(); } catch {}
+    var selected = narrationAccount();
     openSheet("Metin seslendirme", B.agentName,
       "Bu cihazda yapay zekâ sesinin ücretini seçtiğin hesap karşılar. Canlı görüşme ayarı değişmez.", [
         { label: "Gitmapp" + (selected === "gitmapp" ? " ✓" : ""), onClick: function(){ choose("gitmapp"); } },
-        { label: "Asistan sahibinin OpenAI API hesabı" + (selected === "openai" ? " ✓" : ""), onClick: function(){ choose("openai"); } },
+        { label: "Asistan sahibinin Google Gemini hesabı" + (selected === "gemini" ? " ✓" : ""), onClick: function(){ choose("gemini"); } },
         { label: "Kapat", onClick: closeSheet }
       ]);
   }
@@ -2806,10 +2805,10 @@ ${celebrationCss}
     document.getElementById("liveMuteBtn").textContent = "Mikrofonu kapat";
     document.getElementById("appRoot").classList.add("is-live"); document.getElementById("liveBar").classList.add("on");
     var vb = document.getElementById("liveVoiceBtn"); vb.classList.add("on"); vb.setAttribute("aria-pressed", "true");
-    document.getElementById("liveStatusText").textContent = "OpenAI ses bağlantısı hazırlanıyor…";
+    document.getElementById("liveStatusText").textContent = "Antigravity ses bağlantısı hazırlanıyor…";
     var voiceSessionId = crypto.randomUUID(), renewalId = crypto.randomUUID();
-    var session = window.GitmappOpenAIRealtime.createSession({
-      connect: function(input){ return apiReq("POST", "/api/dot-factory/mobile/" + encodeURIComponent(B.agentId) + "/voice", { sdp: input.sdp, voiceSessionId: voiceSessionId, renewalId: renewalId, provider: "gitmapp" }, input.signal); },
+    var session = window.GitmappLiveVoice.createSession({
+      connect: function(input){ return apiReq("POST", "/api/dot-factory/mobile/" + encodeURIComponent(B.agentId) + "/voice", { voiceSessionId: voiceSessionId, renewalId: renewalId, provider: "gitmapp" }, input.signal); },
       history: function(){ return (state.data.turns || []).map(function(t){ return { role: t.role === "user" ? "user" : "assistant", text: t.text }; }); },
       toolResponse: { tools: [], tool_choice: "none" },
       onState: function(st){ if (state.liveSession === session) document.getElementById("liveStatusText").textContent = st === "connecting" ? "Bağlanıyor…" : st === "speaking" ? "Yanıt veriyorum…" : "Dinliyorum…"; },
@@ -2819,7 +2818,7 @@ ${celebrationCss}
         if (state.liveSession !== session || call.name !== "agent_command") return { error: "Bu ses oturumu kapandı veya araç kullanılamıyor." };
         return sendPrompt(call.args?.message || "", "voice", true);
       },
-      onError: function(error){ if (state.liveSession === session) showToast(error.message || "OpenAI ses bağlantısı kapandı."); },
+      onError: function(error){ if (state.liveSession === session) showToast(error.message || "Antigravity ses bağlantısı kapandı."); },
       onClose: function(){ if (state.liveSession === session) stopLiveVoice(); }
     });
     state.liveSession = session;
@@ -3182,7 +3181,7 @@ ${celebrationCss}
     var micB = el("button", "mob-sphere-btn", "🎤");
     micB.type = "button";
     micB.setAttribute("aria-label", "Canlı sesle anlat");
-    micB.title = "OpenAI Canlı Ses ile anlat";
+    micB.title = "Antigravity Canlı Ses ile anlat";
     micB.addEventListener("click", function(){
       if (agentOs && typeof agentOs.openAppKey === "function") agentOs.openAppKey("asistan");
       if (typeof startLiveVoice === "function") startLiveVoice();
@@ -3392,7 +3391,7 @@ export function registerPersonalAgentMobileApp({
   mp3Ready = () => true,
   checkPw = null,
   googleOAuthConfigured = () => false,
-  openaiKeys = () => [], realtimeModel = () => undefined, fetchImpl = fetch,
+  geminiKeys = () => [], geminiOrigin = () => "https://generativelanguage.googleapis.com", realtimeModel = () => undefined, fetchImpl = fetch,
 }) {
   ensureIdeaFactoryTables(db);
   const q = (sql) => db.prepare(sql);
@@ -3401,13 +3400,14 @@ export function registerPersonalAgentMobileApp({
   const loginAttempts = new Map();
   const voiceProvider = value => {
     const provider = value ?? "gitmapp";
-    need(["gitmapp", "openai"].includes(provider), 400, "Sesli görüşme yalnız OpenAI hesabıyla açılır.");
+    need(provider !== "openai" && provider !== "chatgpt", 410, "Bu ses sağlayıcısı kaldırıldı. Antigravity ses bağlantısını kullan.");
+    need(["gitmapp", "gemini"].includes(provider), 400, "Sesli görüşme yalnız Gitmapp veya Google Gemini hesabıyla açılır.");
     return provider;
   };
   const audioForOwner = async (owner, text, provider, voice, res, wav = false) => {
     const clean = String(text || "").trim();
     need(clean.length > 0 && clean.length <= 6000, 400, "Seslendirilecek metin 1–6000 karakter olmalı.");
-    need(typeof replyAudio === "function", 503, "OpenAI seslendirme bağlantısı hazır değil.");
+    need(typeof replyAudio === "function", 503, "Google Gemini seslendirme bağlantısı hazır değil.");
     const now = Date.now(), previous = ttsWindows.get(owner.id);
     const window = previous && now - previous.at < 60000 ? previous : { at: now, count: 0 };
     need(window.count < 12, 429, "Seslendirme sınırına ulaştın. Bir dakika sonra tekrar dene.");
@@ -3418,9 +3418,9 @@ export function registerPersonalAgentMobileApp({
       audio = await replyAudio(owner, clean, { provider, ...(wav ? { wav } : {}), ...(voice ? { voice } : {}), ...(res ? { res } : {}) });
     } catch (error) {
       const status = [429, 503, 504].includes(error?.code) ? error.code : 502;
-      need(false, status, "OpenAI seslendirmesi tamamlanamadı. Metni sohbette okuyabilirsin.");
+      need(false, status, "Seslendirme tamamlanamadı. Metni sohbette okuyabilirsin.");
     }
-    need(audio?.length > 0 && audio.length <= (wav ? 8_640_044 : 5_000_000), 502, "OpenAI geçerli bir ses yanıtı döndürmedi.");
+    need(audio?.length > 0 && audio.length <= (wav ? 8_640_044 : 5_000_000), 502, "Ses servisi geçerli bir yanıt döndürmedi.");
     return Buffer.from(audio);
   };
   const tokenSecret = String(secret || "gitmapp-mobile-app-secret");
@@ -4493,20 +4493,34 @@ export function registerPersonalAgentMobileApp({
       Array.isArray(learned?.interests) && learned.interests.length ? `İlgi/modüller: ${learned.interests.join(", ")}` : "",
       learned?.builtCount ? `Şimdiye kadar kurulan modül: ${learned.builtCount}` : "",
     ].filter(Boolean);
-    const session = openAIRealtimeSession({ voice: "marin", instructions: [
+    const systemInstruction = [
       `Sen ${a.name}, ${a.role_title || "kişisel çalışma asistanısın"}. ${String(a.persona || "").slice(0, 2000)}`,
       learnedBits.length ? `Kullanıcı hakkında öğrendiklerin -> ${learnedBits.join(" · ")}.` : "",
       "Kısa, sade ve teknik jargondan arındırılmış Türkçe konuş. Kullanıcının her yeni isteğini, özgün anlamını ve bağlamını koruyarak agent_command aracına bir kez ilet.",
       "Kullanıcı ne kuracağını bilmediğini söylerse veya yaptığı işi tek cümleyle anlatırsa Fikir Fabrikası’ndan ona uygun 2-3 çalışan modül fikri öner ve birini seçtiğinde agent_command ile hemen kur.",
       "Yeni uygulama istendiğinde önce başladığını açıkça söyle, kısa numaralı planı özetle ve onay iste; 'Onayla, başla' denince sessizce kur, kendi testinden geçir ve tarihli Gitmapp Sürüm Notu paylaş.",
       "Araç çalışmadan görev yaptığını veya değişiklik tamamladığını söyleme. Onay gereken işlemler için mevcut onay kartını göster; yayın, ödeme veya ileti gönderimini sesli onay varsayarak asla yürütme."
-    ].filter(Boolean).join("\n"), tools: [{ type: "function", name: "agent_command", description: "Kullanıcının isteğini aynı kişisel asistan sohbetinde mevcut izin ve onay kontrolleriyle yürütür.",
-      parameters: { type: "object", properties: { message: { type: "string", description: "Kullanıcının isteği ve gerekli sohbet bağlamı." } }, required: ["message"], additionalProperties: false } }] });
-    session.tool_choice = "required";
+    ].filter(Boolean).join("\n");
+    const tools = [{
+      type: "function",
+      name: "agent_command",
+      description: "Kullanıcının isteğini aynı kişisel asistan sohbetinde mevcut izin ve onay kontrolleriyle yürütür.",
+      parameters: { type: "object", properties: { message: { type: "string", description: "Kullanıcının isteği ve gerekli sohbet bağlamı." } }, required: ["message"], additionalProperties: false }
+    }];
     let result;
     try {
-      result = await voiceQuota.run({ userId: ownerUser.id, body, provider: "openai-realtime", route: "/api/dot-factory/mobile/" + a.id + "/voice", res }, signal =>
-        createOpenAIRealtimeCall({ apiKeys: openaiKeys(ownerUser, provider), sdp: body?.sdp, model: realtimeModel(), session, userId: ownerUser.id, fetchImpl, signal }));
+      result = await voiceQuota.run({ userId: ownerUser.id, body, provider: "gemini-live", route: "/api/dot-factory/mobile/" + a.id + "/voice", res }, signal =>
+        mintGeminiLiveToken({
+          apiKeys: geminiKeys(ownerUser, provider),
+          baseUrl: geminiOrigin(),
+          model: realtimeModel(),
+          systemInstruction,
+          voiceName: resolveGeminiVoice(body?.voice),
+          tools,
+          resumptionHandle: body?.resumptionHandle,
+          fetchImpl,
+          signal
+        }));
     } catch (error) {
       if (error?.scope === "provider" && Number.isInteger(error.status)) throw voiceQuota.makeError(error.status, error.message, { userId: ownerUser.id, res, code: error.code, scope: "provider", retryable: error.retryable, retryAfter: error.retryAfter });
       throw error;
@@ -4520,7 +4534,7 @@ export function registerPersonalAgentMobileApp({
     const wav = body?.acceptWav === true && !mp3Ready();
     const audio = await audioForOwner(ownerUser, body?.text, voiceProvider(body?.provider), body?.voice, res, wav);
     res?.setHeader?.("Cache-Control", "no-store");
-    return { audio: audio.toString("base64"), mimeType: wav ? "audio/wav" : "audio/mpeg", provider: "openai" };
+    return { audio: audio.toString("base64"), mimeType: wav ? "audio/wav" : "audio/mpeg", provider: "gemini" };
   });
 
   route("POST", "/api/dot-factory/mobile/:id/speak", async ({ req, user, params, url, body, res: response }) => {

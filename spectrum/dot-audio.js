@@ -392,10 +392,8 @@
       activeFetchTimer = fetchTimer;
       try {
         const apiOrigin = String((win.GMS_CONFIG && win.GMS_CONFIG.api) || "").replace(/\/+$/, "");
-        const provider = opts.provider ?? win.__gmConversation?.getContext?.()?.provider ?? "gitmapp";
-        if (provider !== "gitmapp" && provider !== "openai") return false;
+        const provider = "gitmapp";
         const tok = readAuthToken(opts);
-        if (provider === "openai" && !tok) return false;
         const headers = { "Content-Type": "application/json" };
         if (tok) headers.Authorization = "Bearer " + tok;
         const res = await win.fetch(apiOrigin + "/api/ai/tts", {
@@ -520,10 +518,10 @@
     }
 
     // Legacy callers receive an explicit unavailable result; only the shared
-    // OpenAI Realtime transport may acquire speech for a new conversation.
+    // Antigravity Live Voice transport may acquire speech for a new conversation.
     function createRecognizer({ onError } = {}) {
       return { supported: false, active: false, starting: false,
-        start() { onError?.("Ses girişi için OpenAI sesli görüşmesini başlat."); return false; },
+        start() { onError?.("Ses girişi için Antigravity sesli görüşmesini başlat."); return false; },
         stop() {}, abort() {} };
     }
 

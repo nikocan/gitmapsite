@@ -4,7 +4,7 @@ import { DatabaseSync } from "node:sqlite";
 import { registerDailyBriefing, todayIstanbul } from "./daily-briefing.mjs";
 import { createFeedMedia } from "./feed-media.mjs";
 
-function makeBriefingHarness({ chatgptEnabled = false, gptAccess = null, planCompletion = null, fetcherImpl = null, ghReadImpl = null, mediaGet = null, mediaResolverImpl = null } = {}) {
+function makeBriefingHarness({ geminiKeysEnabled = false, chatWith = null, fetcherImpl = null, ghReadImpl = null, mediaGet = null, mediaResolverImpl = null } = {}) {
   const db = new DatabaseSync(":memory:");
   db.exec(`
     CREATE TABLE users (
@@ -90,8 +90,8 @@ function makeBriefingHarness({ chatgptEnabled = false, gptAccess = null, planCom
     route,
     need,
     ghRead,
-    chatgpt: chatgptEnabled ? { enabled: true, access: gptAccess } : null,
-    planCompletion,
+    dotGeminiKeys: geminiKeysEnabled ? (() => ["AIzaSyTestFixture123456789"]) : null,
+    chatWith,
     fetcher,
     mediaResolver: mediaResolverImpl || createFeedMedia({
       get: mediaGet || (async url => ({ url, status: 404, type: "text/html", buf: Buffer.from("") })),
@@ -137,25 +137,20 @@ test("Herkese açık gündem önbelleklenir ve kısmi feed hatalarını tolere e
   assert.ok(pub.items.some(i => i.source === "MDN Web Docs"));
 });
 
-test("Kullanıcı brifingi 401 kapısını korur, ChatGPT Plan ile üretir ve credits döndürmez", async () => {
+test("Kullanıcı brifingi 401 kapısını korur, Google Gemini ile üretir ve credits döndürmez", async () => {
   const planCalls = [];
   const h = makeBriefingHarness({
-    chatgptEnabled: true,
-    gptAccess: async () => "gpt-plan-tok",
-    planCompletion: async (_base, init) => {
-      planCalls.push(JSON.parse(init.body));
+    geminiKeysEnabled: true,
+    chatWith: async (rt, messages) => {
+      planCalls.push({ rt, messages });
       return {
-        choices: [{
-          message: {
-            content: JSON.stringify({
-              executiveSummary: "ChatGPT Özet: alidev/kafe-crm deposu aktif ve WebGPU trendi öne çıkıyor.",
-              githubHighlights: [{ title: "alidev/kafe-crm", detail: "2 yeni commit, 3 açık issue", repo: "alidev/kafe-crm" }],
-              techTrends: [{ title: "WebGPU 3D Shaders", source: "Hacker News", url: "https://example.com/webgpu", impact: "3D arayüz performansı artıyor", category: "design" }],
-              productIdeas: [{ title: "3B Müşteri Akışı", whyNow: "WebGPU ile etkileşim artışı", effort: "Düşük", impact: "Yüksek", studioPrompt: "Kafe CRM için 3B KPI kartları ekle" }],
-              todayChecklist: ["alidev/kafe-crm açık issue listesini incele"]
-            })
-          }
-        }]
+        text: JSON.stringify({
+          executiveSummary: "Antigravity Özet: alidev/kafe-crm deposu aktif ve WebGPU trendi öne çıkıyor.",
+          githubHighlights: [{ title: "alidev/kafe-crm", detail: "2 yeni commit, 3 açık issue", repo: "alidev/kafe-crm" }],
+          techTrends: [{ title: "WebGPU 3D Shaders", source: "Hacker News", url: "https://example.com/webgpu", impact: "3D arayüz performansı artıyor", category: "design" }],
+          productIdeas: [{ title: "3B Müşteri Akışı", whyNow: "WebGPU ile etkileşim artışı", effort: "Düşük", impact: "Yüksek", studioPrompt: "Kafe CRM için 3B KPI kartları ekle" }],
+          todayChecklist: ["alidev/kafe-crm açık issue listesini incele"]
+        })
       };
     }
   });
@@ -164,12 +159,12 @@ test("Kullanıcı brifingi 401 kapısını korur, ChatGPT Plan ile üretir ve cr
 
   const first = await h.call("GET", "/api/me/daily-briefing", { user: h.user1() });
   assert.equal("credits" in first, false);
-  assert.equal(first.briefing.engine, "chatgpt_plan");
+  assert.equal(first.briefing.engine, "gemini_key");
   assert.equal(planCalls.length, 1);
   assert.equal(first.briefing.github.stats.repoCount, 1);
   assert.equal(first.briefing.github.apps.length, 1);
 
-  // Aynı gün tekrar çağrıda önbellekten gelir (ChatGPT Plan yeniden çağrılmaz)
+  // Aynı gün tekrar çağrıda önbellekten gelir (model yeniden çağrılmaz)
   const second = await h.call("GET", "/api/me/daily-briefing", { user: h.user1() });
   assert.equal(planCalls.length, 1);
   assert.equal(second.briefing.productIdeas[0].studioPrompt, "Kafe CRM için 3B KPI kartları ekle");
@@ -236,17 +231,17 @@ test("yayıncı önizlemeyi engellese de RSS görseli ve gerçek yayın tarihi k
 
 test("kayıtlı eski brifing model çağrısı yapmadan gerçek medya ile zenginleşir", async () => {
   let calls = 0;
-  const h = makeBriefingHarness({ chatgptEnabled: true, gptAccess: async () => "mock",
-    planCompletion: async () => { calls++; throw new Error("yeniden üretmemeli"); },
+  const h = makeBriefingHarness({ geminiKeysEnabled: true,
+    chatWith: async () => { calls++; throw new Error("yeniden üretmemeli"); },
     mediaGet: async url => articleMedia(url),
   });
   const source = { title: "Saved article", url: "https://example.com/saved", source: "Hacker News", category: "web", summary: "3 yorum", discussionUrl: "https://news.ycombinator.com/item?id=9" };
-  const stored = { generatedAt: 17, day: "2026-12-12", engine: "chatgpt_plan", techTrends: [{ ...source, impact: "Kaydedilmiş öneri" }], digestItems: [source] };
+  const stored = { generatedAt: 17, day: "2026-12-12", engine: "gemini_key", techTrends: [{ ...source, impact: "Kaydedilmiş öneri" }], digestItems: [source] };
   h.db.prepare("INSERT INTO daily_user_briefings(user_id,day,generated_at,engine,briefing_json) VALUES(?,?,?,?,?)")
     .run("u1", stored.day, stored.generatedAt, stored.engine, JSON.stringify(stored));
   const current = await h.call("GET", "/api/me/daily-briefing", { user: h.user1() });
   assert.equal(current.briefing.generatedAt, 17);
-  assert.equal(current.briefing.engine, "chatgpt_plan");
+  assert.equal(current.briefing.engine, "gemini_key");
   assert.equal(current.briefing.techTrends[0].imageUrl, "https://example.com/photos/source.jpg");
   assert.equal(current.briefing.techTrends[0].impact, "Kaydedilmiş öneri");
   assert.equal(current.briefing.techTrends[0].discussionUrl, source.discussionUrl);
@@ -256,11 +251,11 @@ test("kayıtlı eski brifing model çağrısı yapmadan gerçek medya ile zengin
 
 test("modelin eklediği haber, yayıncı ve URL doğrulanmış gündem kaynağının yerine geçmez", async () => {
   const urls = [];
-  const h = makeBriefingHarness({ chatgptEnabled: true, gptAccess: async () => "mock",
-    planCompletion: async () => ({ choices: [{ message: { content: JSON.stringify({ techTrends: [
+  const h = makeBriefingHarness({ geminiKeysEnabled: true,
+    chatWith: async () => ({ text: JSON.stringify({ techTrends: [
       { title: "Invented headline", url: "https://unknown.example/invented", source: "Invented Publisher", impact: "Invented story" },
       { title: "Changed source title", url: "https://example.com/ai-browser", source: "Fake Publisher", impact: "Oti önerisi" },
-    ] }) } }] }),
+    ] }) }),
     mediaGet: async url => { urls.push(url); return articleMedia(url); },
   });
   const result = await h.call("GET", "/api/me/daily-briefing", { user: h.user1() });
@@ -324,12 +319,12 @@ test("eski görünürlük kanıtı olmayan genel önbellek anonim yanıt öncesi
 
 test("eski kişisel keşif kaydından doğrulanmamış depo ve ona bağlı metinler model çağrısı olmadan çıkarılır", async () => {
   let aiCalls = 0;
-  const h = makeBriefingHarness({ chatgptEnabled: true, gptAccess: async () => "mock",
-    planCompletion: async () => { aiCalls++; throw new Error("çağrılmamalı"); },
+  const h = makeBriefingHarness({ geminiKeysEnabled: true,
+    chatWith: async () => { aiCalls++; throw new Error("çağrılmamalı"); },
   });
   const news = { id: "hn-1", title: "Public news", source: "Hacker News", url: "https://example.com/public", category: "web" };
   const secret = { id: "gh-team/secret-project", title: "Secret project", source: "GitHub Trending", url: "https://github.com/team/secret-project" };
-  const briefing = { day: "2026-12-12", generatedAt: 17, engine: "chatgpt_plan", executiveSummary: "Secret project özeti",
+  const briefing = { day: "2026-12-12", generatedAt: 17, engine: "gemini_key", executiveSummary: "Secret project özeti",
     techTrends: [{ ...news, impact: "Secret project için kullan" }, secret], digestItems: [news, secret],
     productIdeas: [{ title: "Secret project önerisi" }], todayChecklist: ["Secret project incele"],
     github: { linked: true, connected: true, repos: [], apps: [], stats: { pushed24h: 0, openIssues: 0 } },

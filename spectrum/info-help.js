@@ -213,7 +213,7 @@
       subtitle: "Yalnız yönetici görür · Kullanıcılarda her zaman otomatiktir",
       what: "Gitmapp genelinde tüm kullanıcılar Antigravity Neon Orkestra motorunu otomatik kullanır ve dil modeli seçimi görmez. Sağlayıcı anahtarlarını ve arka plan rol modellerini yalnız buradan yönetirsin.",
       steps: [
-        "Gemini, OpenAI ve OpenRouter anahtarlarını tanımlayıp test et.",
+        "Google Gemini ve OpenRouter anahtarlarını tanımlayıp test et.",
         "Neon Orkestra yönlendirme sırasını ve görev bazlı arka plan modellerini ihtiyacına göre ayarla.",
         "Canlı trafik ve maliyet tablosundan aktif sağlayıcıyı anlık takip et."
       ],

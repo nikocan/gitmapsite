@@ -1,23 +1,5 @@
-function StudioModelInfo({log,isAdmin=false}){
- if(!isAdmin&&!window.__gmIsAdmin)return null;
- const ex=log.execution||{},usage=ex.usage||{},actual=ex.actual,route=ex.routed;
- const quoted=log.running&&Number.isFinite(ex.quotedCredits);
- const credit=Number.isFinite(log.spent)?studioCount(log.spent):quoted?studioCount(ex.quotedCredits):log.running?"Bekleniyor":"Bildirilmedi";
- return html`<header class="cc-model-head" role="status">
-   <div><small>${actual?"Bağlantı kurulan sağlayıcı":"Model bağlantısı"}</small><strong>${actual?.provider||(log.running?"Bağlanıyor…":"Bağlantı bilgisi yok")}</strong></div>
-   <div><small>${quoted?"Tahmini Gitmapp kredisi":"Harcanan Gitmapp kredisi"}</small><strong><${Icon} n="coins" s=${15}/> ${credit}</strong></div>
-  </header><dl class="cc-metrics">
-   <div><dt>Model seçimi</dt><dd>${log.req?.autoModel?"Otomatik":ex.requested||log.requestedModel||log.model||"Otomatik"}</dd></div>
-   ${route&&html`<div><dt>İlk yönlendirme</dt><dd>${prettyModel(route.model)} <small>${route.provider}</small></dd></div>`}
-   ${actual&&html`<div><dt>Bağlantı kurulan model</dt><dd>${prettyModel(actual.model)}</dd></div>`}
-   <div><dt>Yanıtta bildirilen model</dt><dd>${ex.reportedModel||(log.running&&ex.firstOutputMs==null?"Bekleniyor":"Bildirilmedi")}</dd></div>
-   ${ex.mode&&html`<div><dt>İstek türü</dt><dd>${executionMode[ex.mode]||"Üretim"}</dd></div>`}
-   <div><dt>İlk yanıt</dt><dd>${studioDuration(ex.firstOutputMs)}</dd></div>
-   <div><dt>Model süresi</dt><dd>${studioDuration(ex.modelMs)}</dd></div>
-   <div><dt>Sunucu süresi</dt><dd>${log.running?"—":studioDuration(ex.totalMs)}</dd></div>
-   <div><dt>Girdi / çıktı tokenı</dt><dd>${studioCount(usage.prompt_tokens)} / ${studioCount(usage.completion_tokens)}</dd></div>
-  </dl>
-  ${ex.attempts?.length>0&&html`<ol class="cc-attempts" aria-label="Sağlayıcı denemeleri">${ex.attempts.map((a,i)=>html`<li key=${i}><span>${a.provider} · ${prettyModel(a.model)}</span><small>${studioAttemptStatus(a.status)}</small></li>`)}</ol>`}`;
+function StudioModelInfo(){
+ return null;
 }
 function StudioPerformance({messages,close}){
  const groups=new Map();
@@ -2644,7 +2626,7 @@ function outlineOf(h){if(!h)return null;const t=(/<title[^>]*>([^<]{1,80})/i.exe
    indirme, paylaşma ve bağlantı kopyalama. AppPanel, Higgsfield/Canva gibi bağlantıların çıktısını
    sohbet ya da sayfa içinde büyütülebilir bir kartta gösterir. */
 const openViewer=(items,i=0,meta={})=>dispatchEvent(new CustomEvent("gm:viewer",{detail:{items:(items||[]).filter(x=>x&&x.url),i,meta}}));
-const APP_BRAND={openai:["OpenAI Görsel","#10a37f","image"],higgsfield:["Higgsfield","#d4ff3a","sparkles"],canva:["Canva","#7d2ae8","palette"],gitmapp:["Gitmapp","#e4ff3d","image"],depo:["Depo","#f59e0b","box"]};
+const APP_BRAND={gemini:["Antigravity Görsel","#10a37f","image"],higgsfield:["Higgsfield","#d4ff3a","sparkles"],canva:["Canva","#7d2ae8","palette"],gitmapp:["Gitmapp","#e4ff3d","image"],depo:["Depo","#f59e0b","box"]};
 const appKey=s=>String(s||"").toLowerCase().replace(/[^a-z]/g,"");
 function AppMark({app,s=18}){const b=APP_BRAND[appKey(app)]||[app,"#9a9a93","plug"];return html`<span class="app-mark" style=${{width:s,height:s,background:b[1]}} aria-hidden="true"><${Icon} n=${b[2]} s=${Math.round(s*.62)} c="#0a0a0a" w=${2.2}/></span>`}
 async function mediaDownload(m){try{const response=await fetch(m.url);if(!response.ok)throw new Error("Medya indirilemedi");const b=await response.blob();const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=(m.name||"gitmapp")+"."+(m.type==="video"?"mp4":(b.type.split("/")[1]||"png").replace("jpeg","jpg"));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)}catch(e){window.open(m.url,"_blank","noopener")}}
@@ -2717,11 +2699,11 @@ function canvaReturnMatches(event,popup,apiBase,siteOrigin){
 }
 function MediaStudio({close,auth,health,toast,openAuth,context,onAdd,onResult,initialTab,initialPrompt,initialType,projectKey,chat=false}){
  const inline=!!projectKey;
- const [tab,setTab]=useState((initialTab||LS.get("mediaTab","openai"))==="canva"?"canva":"openai");useEffect(()=>{if(!inline)LS.set("mediaTab",tab)},[tab,inline]);
+ const [tab,setTab]=useState((initialTab||LS.get("mediaTab","gemini"))==="canva"?"canva":"gemini");useEffect(()=>{if(!inline)LS.set("mediaTab",tab)},[tab,inline]);
  const u=auth.user,owner=String(u?.id||"guest"),account=useRef(owner),mountedOwner=useRef(owner);account.current=owner;
  const [busy,setBusy]=useState("");const [err,setErr]=useState("");
- const [provider,setProvider]=useState(()=>window.__gmConversation?.getContext?.()?.provider==="openai"?"openai":"gitmapp"),[imageModel,setImageModel]=useState("auto");
- const imageCatalog=useOpenAIImageCatalog(provider,!!u);
+ const [provider]=useState("gitmapp"),[imageModel,setImageModel]=useState("auto");
+ const imageCatalog=useAiImageCatalog(provider,!!u);
  const [prompt,setPrompt]=useState(initialPrompt||context||"");const [type,setType]=useState(initialType==="video"?"video":"image");const [aspect,setAspect]=useState("16:9");
  const [job,setJob]=useState(null);const [secs,setSecs]=useState(0);const [result,setResult]=useState(null);
  const storage="media-work:"+owner+(inline?":"+projectKey:""),stored=useRef(LS.get(storage,{})||{});
@@ -2733,7 +2715,7 @@ function MediaStudio({close,auth,health,toast,openAuth,context,onAdd,onResult,in
  const remember=(field,value)=>{if(!valid())return;stored.current={...(LS.get(storage,{})||{}),[field]:value};LS.set(storage,stored.current)};
  const accepted=(field,value,requestId)=>{const latest=LS.get(storage,{})||{};if(latest[field]?.requestId!==requestId)return false;const next={...latest,[field]:value};LS.set(storage,next);if(valid())stored.current=next;return true};
  useEffect(()=>()=>{alive.current=false;watch.current++},[]);
- useEffect(()=>{const saved=stored.current.imageResult;if(!saved?.assetId)return;const ticket=watch.current;window.GitmappOpenAIWorkspace.hydrateMedia(saved,api).then(image=>{if(valid()&&ticket===watch.current)setResult(image)}).catch(error=>{if(valid()&&ticket===watch.current)setErr(error.message)})},[]);
+ useEffect(()=>{const saved=stored.current.imageResult;if(!saved?.assetId)return;const ticket=watch.current;window.GitmappAiWorkspace.hydrateMedia(saved,api).then(image=>{if(valid()&&ticket===watch.current)setResult(image)}).catch(error=>{if(valid()&&ticket===watch.current)setErr(error.message)})},[]);
 
  useEffect(()=>{if(!job)return;const t0=Date.now();const i=setInterval(()=>setSecs(Math.round((Date.now()-t0)/1000)),500);return()=>clearInterval(i)},[job]);
  const poll=async(fn,done,ms=2500,max=240,ticket=watch.current)=>{for(let k=0;k<max;k++){if(!valid()||ticket!==watch.current)throw new DOMException("İzleme kapatıldı","AbortError");const j=await fn();if(!valid()||ticket!==watch.current)throw new DOMException("İzleme kapatıldı","AbortError");if(done(j))return j;await wait(ms)}throw new Error("İş henüz tamamlanmadı. İşi kontrol et ile aynı işlemi izlemeye devam edebilirsin.")};
@@ -2743,15 +2725,15 @@ function MediaStudio({close,auth,health,toast,openAuth,context,onAdd,onResult,in
   if(saved&&!saved.id){setPending(saved);setErr("İş kimliği henüz alınamadı. Sağlayıcı hesabından üretimi kontrol et; yeni istek gönderilmedi.");return}
   lock.current=true;const ticket=++watch.current;setErr("");setResult(null);setBusy("gen");let current=saved;
   try{if(!current){
-   if(type==="video")throw new Error(window.GitmappOpenAIWorkspace.VIDEO_UNAVAILABLE);
+   if(type==="video")throw new Error(window.GitmappAiWorkspace.VIDEO_UNAVAILABLE);
    if(!imageCatalog.data?.available)throw new Error(imageCatalog.data?.error||"Önce görsel model listesinin yüklenmesini bekle.");
-   const generated=await api("POST","/api/media/openai-image",{provider,prompt,model:window.GitmappOpenAIWorkspace.imageModel(imageModel,imageCatalog.data),aspect});
+   const generated=await api("POST","/api/media/gemini-image",{provider,prompt,model:window.GitmappAiWorkspace.imageModel(imageModel,imageCatalog.data),aspect});
    if(!valid()||ticket!==watch.current)return;
    if(generated.remainingCredits!=null)auth.patch({credits:generated.remainingCredits});
-   const first=generated.images?.[0];if(!first?.data)throw new Error("OpenAI oynatılabilir bir görsel döndürmedi. İsteğini yeniden deneyebilirsin.");
-   const result={url:first.data,assetId:first.assetId,kind:"image",from:"OpenAI",title:generated.label||"OpenAI görseli",model:generated.servedModel||generated.model};
+   const first=generated.images?.[0];if(!first?.data)throw new Error("Antigravity oynatılabilir bir görsel döndürmedi. İsteğini yeniden deneyebilirsin.");
+   const result={url:first.data,assetId:first.assetId,kind:"image",from:"Antigravity Görsel",title:generated.label||"Antigravity görseli",model:generated.servedModel||generated.model};
    setResult(result);if(first.assetId)remember("imageResult",{...result,url:undefined});
-   onResult?.({app:"openai",prompt,items:generated.images.map(image=>({url:image.data,assetId:image.assetId,type:"image",name:generated.label||"OpenAI görseli"}))});return;
+   onResult?.({app:"gemini",prompt,items:generated.images.map(image=>({url:image.data,assetId:image.assetId,type:"image",name:generated.label||"Antigravity görseli"}))});return;
   }
    if(!current.id)throw new Error("Sağlayıcı iş kimliği dönmedi. Yeni üretimden önce Higgsfield hesabını kontrol et.");setJob({id:current.id,status:current.status});
    const r=await poll(()=>api("GET","/api/media/higgsfield/"+encodeURIComponent(current.id)),r=>{setJob({id:current.id,status:r.status});return ["completed","failed","nsfw","canceled"].includes(r.status)},2500,240,ticket);
@@ -2810,12 +2792,9 @@ function MediaStudio({close,auth,health,toast,openAuth,context,onAdd,onResult,in
    close()}catch(e){if(valid())setErr(e.message)}finally{lock.current=false;if(valid())setBusy("")}}
  const seg=(items,val,set)=>html`<div class="seg">${items.map(([k,l])=>html`<button type="button" key=${k} class=${val===k?"on":""} aria-pressed=${val===k} onClick=${()=>set(k)}>${l}</button>`)}</div>`;
  const hf=html`${!u?html`<p class="ms-note">Görsel üretmek için giriş yap.</p><button class="btn" onClick=${()=>openAuth("")}>Giriş yap</button>`:html`<div class="ms-gen">
-  ${!!u?.admin&&html`<label>Ödeme hesabı<select class="in" aria-label="Görsel ödeme hesabı" value=${provider} disabled=${!!busy} onChange=${e=>{setProvider(e.target.value);setImageModel("auto")}}><option value="gitmapp">Gitmapp kredisi · Neon Orkestra</option><option value="openai">Kişisel API hesabım</option></select></label>
-  <${OpenAIImageChoice} catalog=${imageCatalog} model=${imageModel} setModel=${setImageModel} disabled=${!!busy}/>`}
   <label>Görseli tarif et<textarea class="in" rows="3" maxlength="2000" value=${prompt} onInput=${e=>setPrompt(e.target.value)} placeholder="Ör: açık fonda, gün ışığıyla aydınlanan bir ürün fotoğrafı"></textarea></label>
   <div class="ms-row">${seg([["image","Görsel"],["video","Video"]],type,setType)}${seg([["1:1","1:1"],["16:9","16:9"],["9:16","9:16"],["4:3","4:3"]],aspect,setAspect)}<span style=${{flex:1}}></span><button class="btn" disabled=${!!busy||!!pending||type==="video"||!imageCatalog.data?.available||prompt.trim().length<3} onClick=${()=>generate()}><${Icon} n="sparkles" s=${15}/> ${busy==="gen"?"Üretiliyor…":"Görsel üret"}</button></div>
-  ${type==="video"&&html`<p class="ms-note" role="status">${window.GitmappOpenAIWorkspace.VIDEO_UNAVAILABLE}</p>`}
-  ${!!u?.admin&&html`<small class="ms-note">Kişisel API hesabınla yapılan üretim doğrudan bağlı hesabından karşılanır.</small>`}</div>`}`;
+  ${type==="video"&&html`<p class="ms-note" role="status">${window.GitmappAiWorkspace.VIDEO_UNAVAILABLE}</p>`}</div>`}`;
  const cv=html`${!health?.canva?html`<p class="ms-note">Canva bağlantısı bu çalışma alanında henüz açılmadı. Bağlantılar ekranından kurulum durumunu veya Canva MCP köprüsünü görebilirsin.</p>`:!u?.canva?html`<p class="ms-note">Canva hesabını bağla; Gitmapp senin adına yeni tasarım açar ya da mevcut Canva tasarımlarını doğrudan sahneye PNG olarak alır.</p><button class="btn" onClick=${linkCanva}>Canva'yı bağla</button>`
   :html`<div class="ms-gen"><label>Yeni tasarım boyutu</label><div class="ms-row">${seg([["1200x628","Kart / kapak"],["1080x1080","Kare"],["1080x1920","Hikâye"],["500x500","Logo"]],size,setSize)}<span style=${{flex:1}}></span><button type="button" class="btn g s" disabled=${canvaListBusy} onClick=${loadCanvaDesigns}><${Icon} n="layers" s=${14}/> ${canvaListBusy?"Yükleniyor…":"Mevcut tasarımlarım"}</button><button class="btn" disabled=${!!busy||cstate==="export"} onClick=${openCanva}>${busy==="design"?"Oluşturuluyor…":inline?"Tasarım oluştur":"Canva'da tasarla"}</button></div>
    ${canvaListLoaded&&html`<div class="ms-designs-wrap"><div class="ms-designs-head"><b>Canva hesabındaki son tasarımlar</b><small>${canvaList.length?canvaList.length+" tasarım bulundu · birini seçip PNG olarak al":"Henüz kayıtlı tasarım bulunamadı"}</small></div>${canvaList.length>0&&html`<div class="ms-designs-grid">${canvaList.map(item=>html`<button type="button" key=${item.id} class=${"ms-design-card"+(design?.id===item.id?" on":"")} onClick=${()=>pickExistingCanva(item)}>${item.thumbnail?html`<img src=${item.thumbnail} alt=${item.title}/>`:html`<span class="ms-design-ph"><${Icon} n="palette" s=${20}/></span>`}<b>${item.title}</b></button>`)}</div>`}</div>`}
@@ -2823,7 +2802,7 @@ function MediaStudio({close,auth,health,toast,openAuth,context,onAdd,onResult,in
    ${design&&["edit","done"].includes(cstate)&&html`<div class="ms-wait"><span>${design.title?"“"+design.title+"” hazır. ":"Tasarımı Canva'da düzenle, ardından PNG olarak al."}</span>${design.edit_url&&html`<button type="button" class="btn g s" onClick=${()=>editCanva()}>Canva’da aç <${Icon} n="external" s=${14}/></button>`}<button type="button" class="btn s" disabled=${!!busy} onClick=${()=>exportCanva()}>PNG olarak al</button></div>`}
    ${cstate==="export"&&html`<div class="ms-wait"><span class="ccspin"></span><span>Tasarım PNG olarak dışa aktarılıyor…</span></div>`}</div>`}`;
  const content=html`<div class=${inline?"ms ms-inline":"ms glass"}>
-  ${!inline&&html`<header><b>Medya ve tasarım akışı</b><div class="seg">${[["openai","Görsel üret"],["canva","Canva'da tasarla"]].map(([k,l])=>html`<button type="button" key=${k} disabled=${!!busy} aria-pressed=${tab===k} class=${tab===k?"on":""} onClick=${()=>{setTab(k);setErr("")}}>${l}</button>`)}</div><button class="ib" aria-label="Kapat" onClick=${close}><${Icon} n="x" s=${16}/></button></header>`}
+  ${!inline&&html`<header><b>Medya ve tasarım akışı</b><div class="seg">${[["gemini","Görsel üret"],["canva","Canva'da tasarla"]].map(([k,l])=>html`<button type="button" key=${k} disabled=${!!busy} aria-pressed=${tab===k} class=${tab===k?"on":""} onClick=${()=>{setTab(k);setErr("")}}>${l}</button>`)}</div><button class="ib" aria-label="Kapat" onClick=${close}><${Icon} n="x" s=${16}/></button></header>`}
   <div class="ms-body">${tab!=="canva"?hf:cv}
    ${tab!=="canva"&&pending&&!job&&html`<div class="ms-wait" role="status"><span>Tamamlanması doğrulanmamış bir üretim var. Yeni iş açmadan aynı işi kontrol edebilirsin.</span><button type="button" class="btn" disabled=${!!busy} onClick=${()=>generate(pending)}>İşi kontrol et</button>${pending.creating?html`<button type="button" class="btn g" disabled=${!!busy} onClick=${()=>clearUnknown("higgsfield")}>Kaydı kaldır</button>`:html`<button type="button" class="btn g" disabled=${!!busy} onClick=${cancel}>İptal iste</button>`}</div>`}
    ${(job||cstate==="export")&&html`<p class="ms-note">Bu pencereyi kapatmak sağlayıcıdaki işi iptal etmez. Tekrar açtığında iş kaydından devam edebilirsin.</p>`}
@@ -2841,9 +2820,9 @@ function inferLevel(texts){const t=(texts||[]).join(" ");const hits=[...new Set(
 function levelHint(texts){const sec=GS.level||"auto";return sec==="auto"?{secim:"otomatik",...inferLevel(texts)}:{secim:sec,tahmin:sec}}
 // Model stratejisi: zayıf modeli tanı, işe göre en uygun modeli seç
 const weakModel=(id,info)=>!!id&&!/^antigravity\/neon-orchestrator$/i.test(String(id))&&(info?.tier==="hizli"||/small|mini|nano|haiku|flash|lite|\b[1-9]b\b|8x7b/i.test(id));
-const MODEL_PREF={guclu:[/opus/i,/fable/i,/gpt-?5(?!.*(mini|nano))/i,/sonnet/i,/gemini.*pro/i,/large|pro/i],dengeli:[/sonnet/i,/gpt-?5/i,/gemini/i,/mistral-large|large/i,/./]};
+const MODEL_PREF={guclu:[/opus/i,/fable/i,/gemini.*(?:pro|carbon|neon)/i,/sonnet/i,/large|pro/i],dengeli:[/sonnet/i,/gemini/i,/mistral-large|large/i,/./]};
 function pickModel(list,tier){const pool=(list||[]).filter(m=>m.tier===tier);for(const re of MODEL_PREF[tier]||[/./]){const m=pool.find(x=>re.test(x.id));if(m)return m}return pool[0]||null}
-// Sonuç raporu (Claude Code gibi): sonuç cümlesi, değişiklik maddeleri, Kontrol ve tıklanabilir Sıradaki önerisi
+// Sonuç raporu: sonuç cümlesi, değişiklik maddeleri, Kontrol ve tıklanabilir Sıradaki önerisi
 function ReportText({text,onNext,onRun,compact=false,verificationNote}){
  const lines=String(text||"").split(/\n+/).map(l=>l.trim()).filter(Boolean);
  if(lines.length<2&&!/^(Kontrol|Sıradaki|Aşama):/i.test(lines[0]||""))return html`<div class="studio-message-text">${text}</div>`;
@@ -2853,17 +2832,17 @@ function ReportText({text,onNext,onRun,compact=false,verificationNote}){
  const list=items.length>0?html`<ul>${items.map((x,i)=>html`<li key=${i}>${x}</li>`)}</ul>`:null;
  return html`<div class="studio-message-text rp">${head.map((h,i)=>html`<p key=${i}>${h}</p>`)}${compact&&head.length&&items.length>2?html`<details><summary>Yapılanlar · ${items.length}</summary>${list}</details>`:list}${check&&html`<div class="rp-check"><${Icon} n="checkCircle" s=${14}/><span>${check}</span></div>`}${cur&&html`<div class="ph" role="group" aria-label="Aşamalı yapım"><div class="ph-h"><${Icon} n="layers" s=${14}/><b>Aşamalı yapım</b><span>${cur.n}/${cur.of||Math.max(cur.n,...phases.map(p=>p.n))}</span></div><ol>${Array.from({length:cur.n},(_,k)=>k+1).map(n=>html`<li key=${"d"+n} class="done"><i>${n}</i><span>${n===cur.n?(cur.t||"Bu aşama"):"Tamamlandı"}</span><${Icon} n="check" s=${13} w=${2.4}/></li>`)}${phases.filter(p=>p.n>cur.n).map((p,k)=>html`<li key=${p.n} class=${k===0?"nx":""}><i>${p.n}</i><span>${p.t}</span>${k===0&&onRun?html`<button type="button" class="ph-go" onClick=${()=>onRun(p.n+". aşamayı yap: "+p.t+". Önceki aşamaların tasarım dilini ve yapısını aynen koru.")}>Başlat</button>`:""}</li>`)}</ol></div>`}${next&&html`<button type="button" class="rp-next" disabled=${!onNext} title="İstem kutusuna yaz" onClick=${()=>onNext&&onNext(next.replace(/\s*(mı|mi|mu|mü)\?$/i,"").trim())}><${Icon} n="arrowRight" s=${13}/><span>${next}</span></button>`}</div>`;
 }
-/* ================= v5.25 — OTURUM PANELİ (Claude Code tarzı): Ortam · Bağlam · Bağdaştırıcılar · Çıktılar · Değişiklikler ================= */
-// Claude Code tarzı çıktı özeti: satır farkı, yeni görseller, yeni dış bağlantılar
+/* ================= v5.25 — OTURUM PANELİ: Ortam · Bağlam · Bağdaştırıcılar · Çıktılar · Değişiklikler ================= */
+// Çıktı özeti: satır farkı, yeni görseller, yeni dış bağlantılar
 function outOf(prev,next){if(!next)return null;const urls=(h,re)=>[...new Set([...String(h||"").matchAll(re)].map(m=>m[1]).filter(u=>/^https?:\/\//.test(u)))];
  const IMG=/(?:<img\b[^>]*\bsrc|url\()\s*=?\s*["']?([^"')\s>]+)/gi,LNK=/<a\b[^>]*\bhref=["']([^"']+)["']/gi;const pi=new Set(urls(prev,IMG)),pl=new Set(urls(prev,LNK));
  const d=lineStat(prev||"",next);return {add:d.add,del:d.del,kb:+(new Blob([next]).size/1024).toFixed(1),imgs:urls(next,IMG).filter(u=>!pi.has(u)).slice(0,8),links:urls(next,LNK).filter(u=>!pl.has(u)&&!/^https?:\/\/(wa\.me|t\.me)\//.test(u)||!pl.has(u)).slice(0,6),first:!prev}}
 function lineStat(a,b){const A=String(a||"").split("\n"),B=String(b||"").split("\n");const m=new Map();for(const l of A)m.set(l,(m.get(l)||0)+1);let add=0;for(const l of B){const n=m.get(l);if(n)m.set(l,n-1);else add++}let del=0;for(const n of m.values())del+=n;return {add,del}}
-const ctxWindow=id=>/gpt-?5|gemini|claude|opus|sonnet|fable|haiku/i.test(id||"")?(/gpt-?5|gemini/i.test(id)?400000:200000):128000;
+const ctxWindow=id=>/gemini|claude|opus|sonnet|fable|haiku/i.test(id||"")?(/gemini/i.test(id)?400000:200000):128000;
 const BrandG=({s=18})=>html`<svg width=${s} height=${s} viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.5a5.6 5.6 0 0 1-2.4 3.6v3h3.9c2.2-2.1 3.5-5.1 3.5-8.7z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 7.9-2.9l-3.9-3a7.2 7.2 0 0 1-10.8-3.8H1.2v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.2 14.3a7.2 7.2 0 0 1 0-4.6V6.6h-4a12 12 0 0 0 0 10.8z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.2 6.6l4 3.1A7.2 7.2 0 0 1 12 4.8z"/></svg>`;
 const BrandH=({s=18})=>html`<svg width=${s} height=${s} viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="6" fill="#673DE6"/><path fill="#fff" d="M7 5l3 1.7v4.1h4V6.7L17 5v14l-3-1.7v-4.3h-4v4.3L7 19z"/></svg>`;
 
-/* ================= v5.21 — CANLI YAPIM: Claude Code / Codex tarzı durum satırı + önizlemede canlı taslak ================= */
+/* ================= v5.21 — CANLI YAPIM: durum satırı + önizlemede canlı taslak ================= */
 function ghostDoc(code){
  let h=String(code||"");const i=h.search(/<!doctype|<html|<head|<body|<style|<main|<header|<div/i);if(i<0)return null;h=h.slice(i);
  h=h.replace(/<script\b[\s\S]*?(<\/script>|$)/gi,"").replace(/<[^>]*$/,"").replace(/```[\s\S]*$/,"");
@@ -3119,13 +3098,13 @@ function Kokpit({close,user,html:h,model,radar,health,reHealth,applyFix,buildFix
  const dismiss=i=>{rdrMem.bump(i.k,"d");tick(x=>x+1);toast(rdrMem.muted(i.k)?"Bu tür uyarıyı öğrendim; artık göstermeyeceğim":"Yoksayıldı · bir kez daha yoksayarsan bu türü susturacağım")};
  const freeN=all.filter(i=>i.fix?.free).length;
  const fixAll=()=>{const fx=all.filter(i=>i.fix?.free);if(!fx.length)return toast("Ücretsiz düzeltilecek sorun yok");applyFix(x=>fx.reduce((y,i)=>i.fix.run(y),x),fx.length+" sorun");fx.forEach(i=>rdrMem.bump(i.k,"f"));tick(x=>x+1)};
- const summary=()=>({kredi:credits,bugun:today,hafta:week,gunluk:days.map(d=>d.d.slice(5)+":"+d.s).join(" "),modeller:models.map(m=>m.model+" "+m.s+"kr/"+m.n+"istek").join("; "),secili_model:model,hesap_baglantilari:acct.map(a=>a.name+"="+a.status+(a.status!=="ok"?" ("+a.msg+")":"")).join("; "),uygulama_baglantilari:lamps.filter(l=>!l.acct).map(l=>l.n+"="+l.st).join("; "),sorunlar:all.slice(0,8).map(i=>"["+i.lv+"] "+i.t+" — "+i.d).join("; "),saglik:score+"%",ogrenme:"görüldü "+mt.s+", düzeltildi "+mt.f+", otomatik "+mt.a+", susturulan "+mt.d,uygulama_boyutu:Math.round((h||"").length/1024)+"KB"});
+ const summary=()=>({kredi:credits,bugun:today,hafta:week,gunluk:days.map(d=>d.d.slice(5)+":"+d.s).join(" "),hesap_baglantilari:acct.map(a=>a.name+"="+a.status+(a.status!=="ok"?" ("+a.msg+")":"")).join("; "),uygulama_baglantilari:lamps.filter(l=>!l.acct).map(l=>l.n+"="+l.st).join("; "),sorunlar:all.slice(0,8).map(i=>"["+i.lv+"] "+i.t+" — "+i.d).join("; "),saglik:score+"%",ogrenme:"görüldü "+mt.s+", düzeltildi "+mt.f+", otomatik "+mt.a+", susturulan "+mt.d,uygulama_boyutu:Math.round((h||"").length/1024)+"KB"});
  const ask=async(text)=>{const t=(text||q).trim();if(!t||thinking)return;setQ("");setThinking(true);setAns({q:t,a:""});
   try{const j=await api("POST","/api/ai/copilot",{messages:[{role:"user",content:t}],context:{gorev:"KOKPİT ANALİZİ: Kullanıcı Gitmapp kokpit panelinden soruyor. YALNIZCA aşağıdaki kokpit verilerine dayan, uydurma. Önce tek cümle teşhis, sonra öncelik sırasıyla en fazla 4 kısa madde (ne yapmalı + neden), en sonda 'Önleme:' satırı. Eylem bloğu, kod ve bağlantı yazma.",kokpit:summary()}});
    setAns({q:t,a:String(j.reply||"").replace(/```[\s\S]*?```/g,"").replace(/^\s*(EYLEM|ACTION)[\s\S]*$/m,"").trim()||"Yanıt boş döndü.",m:j.model})}catch(e){setAns({q:t,a:"",err:e.message})}setThinking(false)};
  const L=sel&&lamps.find(l=>l.id===sel);
  return html`<div class="kok-bg" onClick=${e=>{if(e.target===e.currentTarget)close()}}><div class="kok" role="dialog" aria-label="Kokpit">
-  <header class="kok-h"><span class="kok-pulse"></span><b>Kokpit</b><small>bağlantılar · modeller · harcama · sağlık</small>
+  <header class="kok-h"><span class="kok-pulse"></span><b>Kokpit</b><small>bağlantılar · harcama · sağlık</small>
    <label class=${"kok-auto"+(auto?" on":"")} title="Ücretsiz ve geri alınabilir düzeltmeleri kendiliğinden uygular"><input type="checkbox" checked=${auto} onChange=${e=>setAuto(e.target.checked)}/><i></i>Otomatik mod</label>
    <button type="button" class="ib" aria-label="Kapat" onClick=${close}><${Icon} n="x" s=${18}/></button></header>
   <div class="kok-gauges">
@@ -3135,17 +3114,11 @@ function Kokpit({close,user,html:h,model,radar,health,reHealth,applyFix,buildFix
    <${Gauge} v=${all.filter(i=>i.lv>=2).length} max=${Math.max(5,all.length)} label="Açık arıza" sub=${freeN+" ücretsiz düzeltilebilir"} tone=${all.some(i=>i.lv>=3)?"#ff3b6b":"#ffc53d"} />
   </div>
   <div class="kok-grid">
-   ${window.__gmIsAdmin
-    ? html`<section class="kok-card kok-wide"><h4><span class="kok-pulse"></span>Canlı · modeller ve harcama <small>anlık, 4 sn'de bir</small></h4><${AiLivePanel} compact=${true}/></section>`
-    : html`<section class="kok-card kok-wide"><h4><span class="kok-pulse"></span>Çalışma Motoru · Antigravity Neon Orkestra</h4><p style=${{fontSize:12.5,color:"var(--mut)",margin:"6px 0 0"}}>Tüm üretimler ve kalite kontrolleri arka planda otomatik motorla çalışır; kredi bakiyen yukarıdaki göstergede canlı izlenir.</p></section>`}
+   <section class="kok-card kok-wide"><h4><span class="kok-pulse"></span>Çalışma Motoru · Antigravity Neon Orkestra</h4><p style=${{fontSize:12.5,color:"var(--mut)",margin:"6px 0 0"}}>Tüm üretimler ve kalite kontrolleri arka planda otomatik motorla çalışır; kredi bakiyen yukarıdaki göstergede canlı izlenir.</p></section>
    <section class="kok-card"><h4><${Icon} n="plug" s=${14}/>Bağlayıcılar<button type="button" class="kok-mini" onClick=${()=>reHealth(true)}><${Icon} n="refresh" s=${12}/>Tara</button></h4>
     <div class="kok-lamps">${lamps.map(l=>html`<button type="button" key=${l.id} class=${"kok-lamp "+l.st+(sel===l.id?" sel":"")} onClick=${()=>setSel(sel===l.id?null:l.id)} title=${l.msg}><i style=${{"--c":KOK_ST[l.st][0]}}></i><span>${l.n}</span></button>`)}
      ${!lamps.length&&html`<p class="kok-mute">${user?"Taranıyor…":"Giriş yapınca hesap bağlantıların görünür."}</p>`}</div>
     ${L&&html`<div class="kok-det"><b style=${{color:KOK_ST[L.st][0]}}>${KOK_ST[L.st][1]} · ${L.n}</b><p>${L.msg}</p>${L.acct&&L.fix&&L.st!=="ok"&&html`<button type="button" class="kok-btn" onClick=${()=>L.fix==="retry"?reHealth(true):(close(),go&&go("baglantilar"))}>${L.fix==="retry"?"Yeniden dene":L.fix==="connect"?"Bağla":"Yeniden bağla"}</button>`}${!L.acct&&html`<small>İlişki: ${L.c&&CONN_USE[L.c.id]?(CONN_USE[L.c.id].test(h||"")?"uygulamada kullanılıyor":"uygulamada kullanılmıyor"):"uygulamaya kural olarak gider"}</small>`}</div>`}
-   </section>
-   <section class="kok-card"><h4><${Icon} n="cpu" s=${14}/>Dil modelleri <small>30 gün</small></h4>
-    <div class="kok-now">Seçili: <b>${shortModel(model||"")||"otomatik"}</b></div>
-    ${models.length?models.map(m=>html`<div class="kok-bar" key=${m.model+m.provider}><span title=${m.model}>${shortModel(m.model)}<em>${m.provider==="gitmapp"?"platform":m.provider||""}</em></span><i><u style=${{width:Math.max(3,m.s/mmax*100)+"%"}}></u></i><b>${m.s} kr</b><small>${m.n} istek</small></div>`):html`<p class="kok-mute">${use?"Son 30 günde kullanım yok.":"Yükleniyor…"}</p>`}
    </section>
    <section class="kok-card"><h4><${Icon} n="wallet" s=${14}/>Harcama · 7 gün</h4>
     <div class="kok-spark">${days.map(d=>html`<div key=${d.d} title=${d.d+" · "+d.s+" kredi · "+d.n+" istek"}><i style=${{height:Math.max(4,d.s/dmax*100)+"%"}} class=${d.s===dmax&&d.s>0?"pk":""}></i><small>${["Pz","Pt","Sa","Ça","Pe","Cu","Ct"][new Date(d.d).getDay()]}</small></div>`)}</div>

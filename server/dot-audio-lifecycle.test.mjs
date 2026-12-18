@@ -116,7 +116,7 @@ function sandbox(options = {}) {
   };
 }
 
-test("Eski browserOnly tercihi dahi yalnız OpenAI bulut sesini kullanır", async () => {
+test("Eski browserOnly tercihi dahi yalnız Antigravity bulut sesini kullanır", async () => {
   const s = sandbox({ bufferAutoEnd: true, synthAutoEnd: true });
   const result = await s.audio.speak("Aynı asistanın yanıtı.", { browserOnly: true });
   assert.equal(result.ok, true);
@@ -140,13 +140,13 @@ test("İptal edilen bulut sesinin geç bitişi sonraki konuşmayı durduramaz", 
   assert.equal(s.timers.size, 0);
 });
 
-test("Eski dikte API'si tarayıcı tanıyıcısı oluşturmaz; görünür OpenAI yönlendirmesi döner", () => {
+test("Eski dikte API'si tarayıcı tanıyıcısı oluşturmaz; görünür Antigravity yönlendirmesi döner", () => {
   const s = sandbox(), errors = [];
   const recognition = s.audio.createRecognizer({ onError: value => errors.push(value) });
   assert.equal(recognition.supported, false);
   assert.equal(recognition.start(), false);
   assert.equal(s.recognizers.length, 0);
-  assert.match(String(errors[0]), /OpenAI/);
+  assert.match(String(errors[0]), /Antigravity/);
   assert.equal(s.audio.getState().speechSupported, false);
 });
 
@@ -213,15 +213,16 @@ test("Sistem ses kesintisi açık bulut kaynağını durdurur", async () => {
   assert.equal(s.timers.size, 0);
 });
 
-test("Oti preserves the selected account, refusing missing credentials or an unknown provider", async () => {
+test("Oti always routes cloud TTS through Antigravity gitmapp, ignoring legacy openai or unknown provider hints", async () => {
   const s = sandbox({ bufferAutoEnd: true });
   s.win.__gmConversation = { getContext: () => ({provider:"openai"}) };
-  assert.equal((await s.audio.speak("Özel yanıt")).ok, false);
-  assert.equal((await s.audio.speak("Merhaba",{provider:"unknown"})).ok, false);
-  assert.equal(s.requests.length,0);
+  assert.equal((await s.audio.speak("Özel yanıt")).ok, true);
+  assert.equal((await s.audio.speak("Merhaba",{provider:"unknown"})).ok, true);
   assert.equal((await s.audio.speak("Özel yanıt",{token:"local-user",voice:"coral"})).ok,true);
-  assert.equal(s.requests[0].init.headers.Authorization,"Bearer local-user");
-  assert.deepEqual(JSON.parse(s.requests[0].init.body),{text:"Özel yanıt",provider:"openai",acceptWav:true,voice:"coral"});
-  await s.audio.speak("Platform",{provider:"gitmapp"});
-  assert.equal(JSON.parse(s.requests[1].init.body).provider,"gitmapp");
+  assert.equal(s.requests.length,3);
+  assert.equal(s.requests[0].init.headers.Authorization, undefined);
+  assert.deepEqual(JSON.parse(s.requests[0].init.body),{text:"Özel yanıt",provider:"gitmapp",acceptWav:true});
+  assert.deepEqual(JSON.parse(s.requests[1].init.body),{text:"Merhaba",provider:"gitmapp",acceptWav:true});
+  assert.equal(s.requests[2].init.headers.Authorization,"Bearer local-user");
+  assert.deepEqual(JSON.parse(s.requests[2].init.body),{text:"Özel yanıt",provider:"gitmapp",acceptWav:true,voice:"coral"});
 });

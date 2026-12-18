@@ -1,5 +1,5 @@
 /* Gitmapp v7.2.0 — Mobil 3B Reaktif Sahne, A2UI 3B Kart Destesi, İhtiyaç Sihirbazı,
- * Kurulumda Şekillenen Hazır Paketler ve OpenAI Kimlik Stüdyosu.
+ * Kurulumda Şekillenen Hazır Paketler ve Antigravity Kimlik Stüdyosu.
  * Sıfır harici bağımlılık: React 18 + htm ile çalışır.
  */
 (function (root) {
@@ -276,14 +276,14 @@
       </section>`;
     }
 
-    // 4) OpenAI Karakter & İkon Stüdyosu
+    // 4) Antigravity Karakter & İkon Stüdyosu
     function AgentImageStudio({ prompt, setPrompt, stylePreset, setStylePreset, avatarUrl, onGenerated, auth, openAuth, agentName = "Ajanım", atmosphere = "aurora" }) {
       const [model, setModel] = useState("auto");
       const [catalogue, setCatalogue] = useState(null);
       useEffect(() => {
         const controller = new AbortController(); setCatalogue(null); setModel("auto");
-        if (auth?.user) api("GET", "/api/media/openai-image/models?provider=gitmapp", undefined, controller.signal)
-          .then(result => { if (!controller.signal.aborted) setCatalogue(window.GitmappOpenAIWorkspace.imageCatalog(result)); })
+        if (auth?.user) api("GET", "/api/media/gemini-image/models?provider=gitmapp", undefined, controller.signal)
+          .then(result => { if (!controller.signal.aborted) setCatalogue(window.GitmappAiWorkspace.imageCatalog(result)); })
           .catch(error => { if (!controller.signal.aborted) setCatalogue({ available: false, models: [], error: error.message }); });
         return () => controller.abort();
       }, [auth?.user?.id]);
@@ -297,12 +297,12 @@
       ];
 
       const generateRemote = async () => {
-        if (!auth?.user) { openAuth?.("OpenAI ile karakter görseli üretmek için giriş yap."); return; }
+        if (!auth?.user) { openAuth?.("Karakter görseli üretmek için giriş yap."); return; }
         const text = String(prompt || "").trim();
         if (text.length < 3) { toast?.("Görseli en az 3 karakterle tarif et."); return; }
         setBusy(true);
         try {
-          const r = await api("POST", "/api/media/openai-image", {
+          const r = await api("POST", "/api/media/gemini-image", {
             prompt: text, provider: "gitmapp",
             model,
             aspect: "1:1",
@@ -312,7 +312,7 @@
           if (img) {
             onGenerated?.(img, stylePreset);
             if (Number.isFinite(r.remainingCredits)) dispatchEvent(new CustomEvent("gm:credits", { detail: { credits: r.remainingCredits, spent: r.credits } }));
-            toast?.(`${r.label || "OpenAI"} görseli hazır!`);
+            toast?.(`${r.label || "Antigravity"} görseli hazır!`);
           }
         } catch (err) {
           toast?.(err.message || "Görsel üretilemedi; ücretsiz stilize maskot seçeneğini kullanabilirsin.");
@@ -327,13 +327,9 @@
         toast?.("Özel 3B maskot simgesi oluşturuldu");
       };
 
-      return html`<div class="am3-nb-box" aria-label="OpenAI Kimlik Stüdyosu">
+      return html`<div class="am3-nb-box" aria-label="Antigravity Kimlik Stüdyosu">
         <div style=${{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
-          <b><${Icon} n="sparkles" s=${14}/> OpenAI Kimlik & İkon Stüdyosu</b>
-          <select class="fs-select" style=${{ width: "auto", minHeight: "44px" }} aria-label="OpenAI görsel modeli" value=${model} onChange=${(e) => setModel(e.target.value)}>
-            <option value="auto">Otomatik OpenAI modeli</option>
-            ${(catalogue?.models || []).map(item => html`<option key=${item.id} value=${item.id}>${item.label || item.id}${Number.isFinite(item.credits) ? " · " + item.credits + " kredi" : ""}</option>`)}
-          </select>
+          <b><${Icon} n="sparkles" s=${14}/> Antigravity Kimlik & İkon Stüdyosu</b>
         </div>
 
         ${catalogue?.error && html`<p role="status">${catalogue.error}</p>`}

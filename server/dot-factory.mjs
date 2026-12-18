@@ -1891,7 +1891,7 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
       need(perms.generate_media, 403, "Bu Dot için görsel üretim yetkisi kapalı.");
       const spec = extractImagePrompt(text);
       if (typeof generateImage !== "function") {
-        reply = "Görsel üretim servisi bu ortamda henüz yapılandırılmadı. OpenAI anahtarı bağlandığında buradan doğrudan görsel üretebilirim.";
+        reply = "Görsel üretim servisi bu ortamda henüz yapılandırılmadı. Antigravity görsel motoru bağlandığında buradan doğrudan görsel üretebilirim.";
         surface = { kind: "notice", title: "Görsel Üretim Servisi", summary: reply };
         a2ui = normalizeA2UISurface({ type: "notice", badge: "Görsel", title: "Görsel Üretim Hazır Değil", subtitle: reply });
       } else {
@@ -1914,13 +1914,13 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
             type: "visual",
             badge: "Görsel Üretildi",
             title: clip(spec.prompt, 72),
-            subtitle: `${spec.aspect} · ${mediaItem.model || "OpenAI Image"}`,
+            subtitle: `${spec.aspect} · ${mediaItem.model || "Antigravity Görsel"}`,
             visual: { url: `/api/media/assets/${mediaItem.assetId}`, alt: mediaItem.prompt, caption: reply },
             meta: { assetId: mediaItem.assetId, tools: ["Görsel Üret"] },
           });
         } catch (err) {
           toolTrace.push({ name: "generate_image", label: "Görsel Üret", ok: false });
-          reply = clip(err?.message || "Görsel şu anda üretilemedi. OpenAI bağlantısını veya kredini kontrol edip tekrar dene.", 300);
+          reply = clip(err?.message || "Görsel şu anda üretilemedi. Görsel bağlantısını veya kredini kontrol edip tekrar dene.", 300);
           surface = { kind: "notice", title: "Görsel Üretilemedi", summary: reply };
           a2ui = normalizeA2UISurface({ type: "notice", badge: "Görsel Hatası", title: "Görsel Üretilemedi", subtitle: reply, meta: { tools: ["Görsel Üret"] } });
         }

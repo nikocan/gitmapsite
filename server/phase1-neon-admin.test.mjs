@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
-import { registerOpenAIImageRoutes, OPENAI_IMAGE_MODELS } from "./openai-image.mjs";
+import { registerGeminiImageRoutes, GEMINI_IMAGE_MODELS } from "./gemini-image.mjs";
 
 const serverPath = fileURLToPath(new URL("server.mjs", import.meta.url));
 const PNG_1X1 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
@@ -138,12 +138,12 @@ async function startServer(t, extra = {}, { drainAdminCredits = false } = {}) {
 
 test("Faz 1: Yönetici 0 krediyle bile yapay zekâ ve uygulama içi AI uçlarında asla kesilmez", async t => {
   const gemini = await mockProvider(t, ["gemini-2.5-flash", "gemini-2.5-pro"]);
-  const openai = await mockProvider(t, ["gpt-5.4-mini", "gpt-5.4"]);
+  const openrouter = await mockProvider(t, ["google/gemini-2.5-pro", "anthropic/claude-sonnet-4.5"]);
   const { call, appCall, admin } = await startServer(t, {
     GEMINI_API_KEY: "AIzaSyTestFixture123456789",
-    OPENAI_API_KEY: "sk-proj-testfixture123456789",
+    OPENROUTER_API_KEY: "sk-or-v1-testfixture123456789",
     TEST_GEMINI_BASE: gemini.base,
-    TEST_OPENAI_BASE: openai.base
+    TEST_OPENROUTER_BASE: openrouter.base
   }, { drainAdminCredits: true });
 
   const me = await call("GET", "auth/me", null, admin.token);
@@ -188,7 +188,7 @@ test("Faz 1: Yönetici 0 krediyle bile yapay zekâ ve uygulama içi AI uçların
   assert.ok(usage1.usage.every(u => u.credits === 0));
 });
 
-test("Faz 1: Görsel üretimi 0 krediyle normal üyede 402 verirken yöneticide sınırsız çalışır", async t => {
+test("Faz 1: Görsel üretimi 0 krediyle normal üyede 402 verirken yöneticide sınırsız çalışır, eski uç 410 döner", async t => {
   const db = new DatabaseSync(":memory:");
   t.after(() => db.close());
   db.exec(`CREATE TABLE users(id TEXT PRIMARY KEY,credits INTEGER);
@@ -197,21 +197,32 @@ test("Faz 1: Görsel üretimi 0 krediyle normal üyede 402 verirken yöneticide 
     CREATE TABLE usage(user_id TEXT,kind TEXT,provider TEXT,model TEXT,tokens INTEGER,credits INTEGER,requested TEXT,served TEXT);
     INSERT INTO users VALUES('admin-1',0),('member-1',0);`);
   const routes = new Map();
-  registerOpenAIImageRoutes({
+  registerGeminiImageRoutes({
     route: (method, path, handler) => routes.set(method + " " + path, handler),
     need: (cond, status, msg) => { if (!cond) throw Object.assign(new Error(msg), { status }); },
-    str: v => typeof v === "string" ? v.slice(0, 2000) : "",
+    str: (v, max, name, req) => {
+      if (v == null || v === "") {
+        if (req) throw Object.assign(new Error(name + " gerekli"), { status: 400 });
+        return null;
+      }
+      return String(v).slice(0, max);
+    },
     q: sql => db.prepare(sql),
     decKey: v => v,
-    getPlatformKey: () => "sk-proj-testfixture123456789",
+    getPlatformKey: () => "AIzaSyTestGeminiImageKey123456789",
+    getBaseUrl: () => "https://mock-gemini.example",
     isAdmin: u => u?.id === "admin-1",
     fetchImpl: async url => {
-      if (url.endsWith("/models")) return new Response(JSON.stringify({ data: OPENAI_IMAGE_MODELS.map(({ id }) => ({ id })) }), { status: 200 });
-      return new Response(JSON.stringify({ data: [{ b64_json: PNG_1X1 }], usage: { total_tokens: 42 } }), { status: 200 });
+      if (String(url).endsWith("/models")) return new Response(JSON.stringify({ data: GEMINI_IMAGE_MODELS.map(({ id }) => ({ id })) }), { status: 200 });
+      return new Response(JSON.stringify({
+        candidates: [{ content: { parts: [{ inlineData: { mimeType: "image/png", data: PNG_1X1 } }] } }],
+        usageMetadata: { totalTokenCount: 42 }
+      }), { status: 200 });
     }
   });
-  const callImg = (user, body) => routes.get("POST /api/media/openai-image")({ user, body, params: {} });
+  const callImg = (user, body) => routes.get("POST /api/media/gemini-image")({ user, body, params: {} });
   await assert.rejects(callImg({ id: "member-1" }, { prompt: "Logo" }), { status: 402 });
+  await assert.rejects(routes.get("POST /api/media/openai-image")({ user: { id: "admin-1" }, body: { prompt: "Logo" }, params: {} }), { status: 410 });
   const res = await callImg({ id: "admin-1" }, { prompt: "Logo" });
   assert.equal(res.credits, 0);
   assert.equal(res.images.length, 1);
@@ -219,14 +230,14 @@ test("Faz 1: Görsel üretimi 0 krediyle normal üyede 402 verirken yöneticide 
   assert.equal(db.prepare("SELECT credits FROM usage WHERE user_id='admin-1'").get().credits, 0);
 });
 
-test("Faz 1: Yeni kullanıcılar varsayılan Gopilot (Neon Orkestra) alır, Gemini öncelikli yönlenir ve admin anahtar doğrulaması çalışır", async t => {
+test("Faz 1: Normal üyeye model listesi kapalıdır, Gemini öncelikli yönlenir ve admin anahtar doğrulaması çalışır", async t => {
   const gemini = await mockProvider(t, ["gemini-2.5-flash", "gemini-2.5-pro"]);
-  const openai = await mockProvider(t, ["gpt-5.4-mini", "gpt-5.4"]);
+  const openrouter = await mockProvider(t, ["google/gemini-2.5-pro", "anthropic/claude-sonnet-4.5"]);
   const { call, admin } = await startServer(t, {
     GEMINI_API_KEY: "AIzaSyTestFixture123456789",
-    OPENAI_API_KEY: "sk-proj-testfixture123456789",
+    OPENROUTER_API_KEY: "sk-or-v1-testfixture123456789",
     TEST_GEMINI_BASE: gemini.base,
-    TEST_OPENAI_BASE: openai.base
+    TEST_OPENROUTER_BASE: openrouter.base
   });
 
   const reg = await call("POST", "auth/register", {
@@ -237,15 +248,24 @@ test("Faz 1: Yeni kullanıcılar varsayılan Gopilot (Neon Orkestra) alır, Gemi
   assert.equal(reg.status, 200);
   assert.equal(reg.user.unlimitedCredits, false);
 
-  const catalog = await call("GET", "ai/models", null, reg.token);
-  assert.equal(catalog.status, 200);
-  assert.equal(catalog.providerPolicy, "multi-provider");
-  assert.equal(catalog.displayBrand, "Gopilot");
-  assert.equal(catalog.engineName, "Neon Orkestra");
-  assert.equal(catalog.antigravityModels[0].id, "antigravity/neon-orchestrator");
-  assert.equal(catalog.antigravityModels[0].name, "Gopilot");
-  assert.equal(catalog.antigravityModels[0].engine, "Neon Orkestra");
-  const caps = catalog.antigravityModels[0].capabilities.join(" ");
+  const memberCatalog = await call("GET", "ai/models", null, reg.token);
+  assert.equal(memberCatalog.status, 200);
+  assert.equal(memberCatalog.managed, true);
+  assert.equal(memberCatalog.admin, false);
+  assert.equal(memberCatalog.engineName, "Neon Orkestra");
+  assert.deepEqual(memberCatalog.platform, []);
+  assert.deepEqual(memberCatalog.antigravityModels, []);
+  assert.deepEqual(memberCatalog.byok, []);
+
+  const adminCatalog = await call("GET", "ai/models", null, admin.token);
+  assert.equal(adminCatalog.status, 200);
+  assert.equal(adminCatalog.providerPolicy, "multi-provider");
+  assert.equal(adminCatalog.displayBrand, "Gopilot");
+  assert.equal(adminCatalog.engineName, "Neon Orkestra");
+  assert.equal(adminCatalog.antigravityModels[0].id, "antigravity/neon-orchestrator");
+  assert.equal(adminCatalog.antigravityModels[0].name, "Gopilot");
+  assert.equal(adminCatalog.antigravityModels[0].engine, "Neon Orkestra");
+  const caps = adminCatalog.antigravityModels[0].capabilities.join(" ");
   assert.match(caps, /Uygulama/i);
   assert.match(caps, /Web/i);
   assert.match(caps, /Oyun/i);
@@ -255,13 +275,12 @@ test("Faz 1: Yeni kullanıcılar varsayılan Gopilot (Neon Orkestra) alır, Gemi
   const copilot = await call("POST", "ai/copilot", { messages: [{ role: "user", content: "Başlayalım mı?" }], title: "Oyun", mode: "sohbet" }, reg.token);
   assert.equal(copilot.status, 200, copilot.error);
   assert.ok(gemini.seen.filter(x => x.body).length >= 2, "Gemini (Neon) öncelikli yönlenmeli");
-  assert.equal(openai.seen.filter(x => x.body).length, 0, "Gemini sağlıklı iken OpenAI'a atlamamalı");
+  assert.equal(openrouter.seen.filter(x => x.body).length, 0, "Gemini sağlıklı iken OpenRouter yedeğine atlamamalı");
 
   // Yönetici anahtar doğrulaması
   assert.equal((await call("PUT", "admin/ai", { name: "GEMINI_API_KEY", value: "AIzaSyValidKeyChange123456" }, admin.token)).status, 200);
-  assert.equal((await call("PUT", "admin/ai", { name: "OPENAI_API_KEY", value: "sk-proj-validkeychange123456" }, admin.token)).status, 200);
+  assert.equal((await call("PUT", "admin/ai", { name: "OPENAI_API_KEY", value: "sk-proj-validkeychange123456" }, admin.token)).status, 410);
   assert.equal((await call("PUT", "admin/ai", { name: "OPENROUTER_API_KEY", value: "sk-or-v1-validkeychange123456" }, admin.token)).status, 200);
   assert.equal((await call("PUT", "admin/ai", { name: "GEMINI_API_KEY", value: "sk-proj-wrongprefix123456" }, admin.token)).status, 400);
-  assert.equal((await call("PUT", "admin/ai", { name: "OPENAI_API_KEY", value: "AIzaSyWrongPrefix123456789" }, admin.token)).status, 400);
   assert.equal((await call("PUT", "admin/ai", { name: "OPENROUTER_API_KEY", value: "sk-proj-wrongprefix123456" }, admin.token)).status, 400);
 });

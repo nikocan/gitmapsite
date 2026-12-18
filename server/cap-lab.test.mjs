@@ -73,7 +73,7 @@ test("API: ZIP'ten yetenek üret → dene → anahtar gir → etkinleştir → M
   const ai = http.createServer(async (req, res) => {
     let b = ""; for await (const c of req) b += c;
     const json = (o) => { res.writeHead(200, { "Content-Type": "application/json" }); res.end(JSON.stringify(o)); };
-    if (req.url.endsWith("/models")) return json({ data: [{ id: "gpt-5.4" }] });
+    if (req.url.endsWith("/models")) return json({ data: [{ id: "gemini-2.5-flash" }, { id: "gemini-2.5-pro" }] });
     const j = JSON.parse(b); seen.push(j); const sys = String(j.messages[0].content?.[0]?.text ?? j.messages[0].content);
     const say = (content) => json({ choices: [{ message: { content }, finish_reason: "stop" }], usage: { total_tokens: 50 } });
     if (sys.includes("Yetenek Atölyesi")) return say("```json\n" + JSON.stringify(MANIFEST) + "\n```");
@@ -84,7 +84,7 @@ test("API: ZIP'ten yetenek üret → dene → anahtar gir → etkinleştir → M
   ai.listen(0, "127.0.0.1"); await once(ai, "listening"); t.after(() => ai.close());
 
   const dir = mkdtempSync(join(tmpdir(), "gitmapp-caps-"));
-  const env = { ...process.env, PORT: "0", DB_PATH: join(dir, "db"), SECRET: randomBytes(32).toString("hex"), ADMIN_EMAIL: "y@gitmapp.test", GITHUB_CLIENT_ID: "", GOOGLE_CLIENT_ID: "", AI_BASE: "http://127.0.0.1:" + ai.address().port + "/v1", AI_KEY: "k-test-123456789012", AI_MODEL: "gpt-5.4", SIGNUP_CREDITS: "200" };
+  const env = { ...process.env, PORT: "0", DB_PATH: join(dir, "db"), SECRET: randomBytes(32).toString("hex"), ADMIN_EMAIL: "y@gitmapp.test", GITHUB_CLIENT_ID: "", GOOGLE_CLIENT_ID: "", TEST_GEMINI_BASE: "http://127.0.0.1:" + ai.address().port + "/v1", GEMINI_API_KEY: "AIzaSyTestFixture123456789", AI_MODEL: "gemini-2.5-pro", SIGNUP_CREDITS: "200" };
   const pw = execFileSync(process.execPath, [server, "create-admin"], { env, encoding: "utf8" }).match(/Şifre: (\S+)/)[1];
   const child = spawn(process.execPath, [server], { env, stdio: ["ignore", "pipe", "inherit"] });
   t.after(async () => { if (child.exitCode === null) { const end = once(child, "exit"); child.kill(); await end; } rmSync(dir, { recursive: true, force: true }); });
@@ -137,7 +137,7 @@ test("API: ZIP'ten yetenek üret → dene → anahtar gir → etkinleştir → M
 
   // Stüdyo ajanı: istekle ilgili aracı çalıştırıp sonucu üretim istemine ekler
   const before = seen.length;
-  const g = await call("POST", "ai/generate", { prompt: "İzmir'in hava durumunu gösteren bir kart yap", kind: "app" }, adm);
+  const g = await call("POST", "ai/generate", { prompt: "İzmir'in hava durumunu gösteren bir kart yap", kind: "app", model: "gemini-2.5-pro", modelLocked: true }, adm);
   assert.equal(g.status, 200, g.error);
   assert.deepEqual(g.capTools.map((x) => [x.tool, x.ok]), [["hava_durumu__get_weather", true]]);
   const final = JSON.stringify(seen.at(-1).messages); assert.ok(final.includes("GİTMAPP YETENEK SONUÇLARI") && final.includes("güneşli"), "araç sonucu istemde");
@@ -155,7 +155,7 @@ test("API: ZIP'ten yetenek üret → dene → anahtar gir → etkinleştir → M
 
   // Yönetici olmayan kullanıcının üretiminde seçici çağrılmaz
   const n0 = seen.length; await call("POST", "ai/generate", { prompt: "hava durumu kartı", kind: "app" }, usr);
-  assert.equal(seen.length - n0, 1, "kullanıcı isteğinde yetenek seçicisi yok");
+  assert.ok(!seen.slice(n0).some((j) => String(j.messages?.[0]?.content?.[0]?.text ?? j.messages?.[0]?.content).includes("araç seçicisi")), "kullanıcı isteğinde yetenek seçicisi yok");
 
   const st = await call("GET", "caps", null, adm);
   assert.equal(st.mcp.key.last4, key.slice(-4)); assert.equal(st.mcp.tools, 2); assert.ok(st.runs.some((r) => r.via === "mcp") && st.runs.some((r) => r.via === "ajan"));

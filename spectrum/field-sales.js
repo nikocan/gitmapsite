@@ -773,7 +773,7 @@
       const [budgetPrompt, setBudgetPrompt] = useState(false);
       const [exceptionReason, setExceptionReason] = useState("");
 
-      // OpenAI Realtime canlı ses, mevcut saha görüşmesi kapsamında.
+      // Antigravity (Gemini Live) canlı ses, mevcut saha görüşmesi kapsamında.
       const [listening, setListening] = useState(false);
       const [liveVoiceMode, setLiveVoiceMode] = useState("idle"); // idle | connecting | live | dictation
       const [liveVoiceMuted, setLiveVoiceMuted] = useState(false);
@@ -1497,17 +1497,17 @@
         if (!current) return;
         if (liveSessionRef.current || speechRecRef.current) { stopAllVoice(); return; }
         if (current.voiceConsent !== "granted") { toast("Canlı sesli görüşme için müşterinin açık ses onayını kaydet."); return; }
-        if (effectiveOffline || !me?.openaiRealtimeReady || !window.GitmappOpenAIRealtime) {
+        if (effectiveOffline || !(me?.geminiLiveReady || me?.liveVoiceReady) || !window.GitmappLiveVoice) {
           if (!effectiveOffline && SpeechRecCtor) { toggleVoiceDictation(); return; }
-          toast("OpenAI ses bağlantısı hazır değil. Yazarak devam edebilirsin.");
+          toast("Antigravity ses bağlantısı hazır değil. Yazarak devam edebilirsin.");
           return;
         }
-        setLiveVoiceMode("connecting"); setLiveTranscript("OpenAI ses bağlantısı hazırlanıyor…");
+        setLiveVoiceMode("connecting"); setLiveTranscript("Antigravity ses bağlantısı hazırlanıyor…");
         window.dispatchEvent(new CustomEvent("gm:voice-stop-all", { detail: { source: "field-sales" } }));
         window.dispatchEvent(new CustomEvent("gm:dot-voice-busy", { detail: { busy: true, source: "field-sales" } }));
         const voiceSessionId = crypto.randomUUID(), renewalId = crypto.randomUUID();
-        const session = window.GitmappOpenAIRealtime.createSession({
-          connect: ({ sdp, signal }) => api("POST", `/api/field/deals/${current.id}/voice`, { sdp, voiceSessionId, renewalId, provider: "gitmapp" }, signal),
+        const session = window.GitmappLiveVoice.createSession({
+          connect: ({ signal }) => api("POST", `/api/field/deals/${current.id}/voice`, { voiceSessionId, renewalId, provider: "gitmapp" }, signal),
           history: customerVoiceHistory(current.messages),
           toolResponse: { tools: [], tool_choice: "none" },
           onState: state => { if (liveSessionRef.current !== session) return; setLiveVoiceMode(state === "connecting" ? "connecting" : "live"); setListening(state !== "connecting"); },
@@ -1523,7 +1523,7 @@
             const result = await sendDot(true, instruction, { source: "voice" });
             return result?.demoUpdated ? { ok: true, demoVersion: result.demoVersion, reply: result.reply } : { error: result?.reply || "Taslak güncellenemedi." };
           },
-          onError: error => { if (liveSessionRef.current === session) toast(error?.message || "OpenAI ses bağlantısı kapandı."); },
+          onError: error => { if (liveSessionRef.current === session) toast(error?.message || "Antigravity ses bağlantısı kapandı."); },
           onClose: () => { if (liveSessionRef.current === session) stopAllVoice(); }
         });
         liveSessionRef.current = session;
@@ -2002,7 +2002,7 @@
           <!-- FERAH GENİŞ CANLI STÜDYO (SOL DARALTILABİLİR SES/SOHBET + SAĞDA DEV CANLI TUVAL) -->
           <section class=${"fs-live-studio" + (dockOpen ? "" : " dock-collapsed")} aria-label="Canlı Sesli Oti ve İnteraktif Uygulama Tuvali">
             ${dockOpen && html`<aside class="fs-voice-dock" aria-label="Canlı konuşma ve tasarım kontrolü">
-              <!-- Açık ses onayı + OpenAI canlı görüşme / dikte -->
+              <!-- Açık ses onayı + Antigravity canlı görüşme / dikte -->
               <div class=${"fs-voice-card" + (liveVoiceMode === "live" || liveVoiceMode === "dictation" ? " is-live" : "")}>
                 <div style=${{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "6px", flexWrap: "wrap" }}>
                   <b style=${{ fontSize: "13px", display: "inline-flex", alignItems: "center", gap: "6px" }}><${Icon} n="mic" s=${14}/> Canlı Sesli Tasarım (Oti)</b>
@@ -2016,7 +2016,7 @@
                 </div>` : html`<div class="fs-actions">
                   <button type="button" class=${"fs-btn xs " + (liveVoiceMode !== "idle" ? "danger" : "primary")} onClick=${toggleLiveVoice}>
                     <${Icon} n="mic" s=${14}/>
-                    ${liveVoiceMode === "connecting" ? "Bağlanıyor…" : liveVoiceMode === "live" ? "Canlı Görüşmeyi Bitir" : liveVoiceMode === "dictation" ? "Dikteyi Durdur" : (me.openaiRealtimeReady ? "Oti ile Canlı Konuş" : "Mikrofonla Dikte Et")}
+                    ${liveVoiceMode === "connecting" ? "Bağlanıyor…" : liveVoiceMode === "live" ? "Canlı Görüşmeyi Bitir" : liveVoiceMode === "dictation" ? "Dikteyi Durdur" : ((me.geminiLiveReady || me.liveVoiceReady) ? "Oti ile Canlı Konuş" : "Mikrofonla Dikte Et")}
                   </button>
                   ${liveVoiceMode === "live" && html`<button type="button" class="fs-btn xs" onClick=${() => {
                     const next = !liveVoiceMuted;

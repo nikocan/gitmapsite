@@ -11,7 +11,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const server = fileURLToPath(new URL("server.mjs", import.meta.url));
-const MODEL = "gpt-5.4";
+const MODEL = "gemini-2.5-pro";
 async function fakeAi(t, replies) {
   const seen = [];
   const s = http.createServer(async (req, res) => {
@@ -26,7 +26,7 @@ async function fakeAi(t, replies) {
 }
 async function start(t, ai) {
   const dir = mkdtempSync(join(tmpdir(), "gitmapp-patch-"));
-  const env = { ...process.env, PORT: "0", DB_PATH: join(dir, "db"), SECRET: randomBytes(32).toString("hex"), GITHUB_CLIENT_ID: "", GOOGLE_CLIENT_ID: "", AI_BASE: ai.base, AI_KEY: "k-test-123456789012", AI_MODEL: MODEL, AI_MODELS: MODEL, AI_FALLBACKS: "", OPENROUTER_API_KEY: "", ANTHROPIC_API_KEY: "", HELPER_MODEL: "off", AI_PROFILE_AUTO: "0", SIGNUP_CREDITS: "200" };
+  const env = { ...process.env, PORT: "0", DB_PATH: join(dir, "db"), SECRET: randomBytes(32).toString("hex"), GITHUB_CLIENT_ID: "", GOOGLE_CLIENT_ID: "", TEST_GEMINI_BASE: ai.base, GEMINI_API_KEY: "AIzaSyTestFixture123456789", AI_BASE: "", AI_KEY: "", AI_MODEL: MODEL, AI_MODELS: MODEL, AI_FALLBACKS: "", OPENROUTER_API_KEY: "", ANTHROPIC_API_KEY: "", HELPER_MODEL: "off", AI_PROFILE_AUTO: "0", SIGNUP_CREDITS: "200" };
   const child = spawn(process.execPath, [server], { env, stdio: ["ignore", "pipe", "inherit"] });
   t.after(async () => { if (child.exitCode === null) { const end = once(child, "exit"); child.kill(); await end; } rmSync(dir, { recursive: true, force: true }); });
   const base = "http://127.0.0.1:" + (await once(child.stdout, "data"))[0].toString().match(/API :(\d+)/)[1];

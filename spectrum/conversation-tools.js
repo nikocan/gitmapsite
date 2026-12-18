@@ -3,16 +3,15 @@
   "use strict";
 
   const providers = {
-    openai: { name: "OpenAI API", icon: "cpu", match: /\bopen\s?ai\b/, keyUrl: "https://platform.openai.com/api-keys", keyMin: 16 },
     github: { name: "GitHub", icon: "github", match: /\bgithub\b/, keyMin: 20 },
     canva: { name: "Canva", icon: "palette", match: /\bcanva\b/ },
     hostinger: { name: "Hostinger", icon: "server", match: /\bhostinger\b/, keyMin: 20 },
     google: { name: "Google", icon: "user", match: /\bgoogle\b/ },
     drive: { name: "Google Drive", icon: "drive", match: /\b(?:google\s+drive|drive)\b/ }
   };
-  const keyPaths = { openai: "/api/keys/openai", hostinger: "/api/connect/hostinger" };
+  const keyPaths = { hostinger: "/api/connect/hostinger" };
   const oauthPaths = { github: "/api/auth/oauth/github/start", google: "/api/auth/oauth/google/start", canva: "/api/auth/canva/start" };
-  const providerSites = { openai: "https://openai.com", github: "https://github.com", canva: "https://www.canva.com", higgsfield: "https://higgsfield.ai", hostinger: "https://www.hostinger.com", google: "https://www.google.com", drive: "https://drive.google.com" };
+  const providerSites = { github: "https://github.com", canva: "https://www.canva.com", higgsfield: "https://higgsfield.ai", hostinger: "https://www.hostinger.com", google: "https://www.google.com", drive: "https://drive.google.com" };
   const fold = text => text.toLocaleLowerCase("tr").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ı/g, "i");
   const compact = text => String(text || "").replace(/\s+/g, " ").trim();
   const secret = /\b(?:sk-(?:proj-)?[\w-]{16,}|ghp_[\w-]{20,}|github_pat_[\w-]{20,})(?=$|[^\w-])/g;
@@ -69,10 +68,6 @@
 
   function readService(tool, connectionState, models) {
     if (tool?.kind !== "service" || !Object.hasOwn(providers, tool.id)) return null;
-    if (tool.id === "openai") {
-      const account = models?.byok?.find(item => item.provider === "openai");
-      return account ? { status: account.connected ? "saved" : "disconnected", setup: true, method: "api_key" } : null;
-    }
     const connector = connectionState?.items?.find(item => item.id === tool.id);
     const action = connector?.actions?.find(item => ["connect", "reconnect"].includes(item.id) && item.enabled);
     return connector ? { status: connector.status, message: connector.message, setup: !!action, method: action?.kind } : null;
@@ -195,7 +190,7 @@
       const id = tool.id, provider = providers[id], signedIn = !!auth.user;
       const drive = id === "drive";
       const service = readService(tool, services, models?.data);
-      const loadError = id === "openai" ? models?.data?.catalogFailed : services?.error;
+      const loadError = services?.error;
       const awaiting = pending(tool, services, models?.data, signedIn);
       const hasAccount = ["connected", "linked", "saved"].includes(service?.status);
       const canUse = id === "github" || id === "canva";
@@ -224,7 +219,7 @@
         }
       }
       function saved(result) {
-        if (id !== "openai" && result?.last4) auth.patch({ [id]: result.last4 });
+        if (result?.last4) auth.patch({ [id]: result.last4 });
         onEvent("credential_saved", id);
         refresh(id);
       }
@@ -239,7 +234,7 @@
         <div class="gm-tool-body">
           <p>${drive ? health?.drivePicker ? "Bir Drive dosyası seç ve bu sohbete ekle." : "Google Drive dosya seçici bu ortamda yapılandırılmamış."
             : !signedIn ? "Bu bağlantıyı yönetmek için Gitmapp hesabına giriş yap."
-            : service?.message || (service ? id === "openai" ? "OpenAI hesabındaki API anahtarıyla GPT modellerini kullanabilirsin." : "" : loadError ? "Bağlantı durumunu yeniden kontrol edebilirsin." : "Hesap bilgileri alınıyor.")}</p>
+            : service?.message || (service ? "" : loadError ? "Bağlantı durumunu yeniden kontrol edebilirsin." : "Hesap bilgileri alınıyor.")}</p>
           ${drive ? health?.drivePicker && html`<button type="button" class="btn s" onClick=${onDrive}>Drive’dan dosya seç</button>`
             : !signedIn ? html`<button type="button" class="btn s" onClick=${() => openAuth("Bağlantılarını yönetmek için giriş yap.")}>Giriş yap</button>`
             : awaiting && service?.method === "api_key" && id === "github" ? html`<${GhTokenForm} auth=${auth} onDone=${saved}/>`
@@ -247,7 +242,7 @@
             : html`<div class="gm-tool-actions">
               ${awaiting && service?.method === "oauth" && html`<button type="button" class="btn s" disabled=${busy} onClick=${authorize}>${busy ? "Hazırlanıyor…" : provider.name + " ile yetkilendir"} <${Icon} n="external" s=${14}/></button>`}
               ${hasAccount && canUse && html`<button type="button" class="btn s" onClick=${() => onUse(id)}>Stüdyo’da aç</button>`}
-              ${(service || loadError) && !awaiting && html`<button type="button" class="btn g s" onClick=${() => onManage(id)}>${inline ? "Durumu yenile" : id === "openai" ? "API anahtarlarım" : "Bağlantıyı yönet"}</button>`}
+              ${(service || loadError) && !awaiting && html`<button type="button" class="btn g s" onClick=${() => onManage(id)}>${inline ? "Durumu yenile" : "Bağlantıyı yönet"}</button>`}
               ${(loadError || service && ["error", "unknown", "rate_limited"].includes(service.status)) && html`<button type="button" class="btn g s" disabled=${services?.loading} onClick=${() => refresh(id, true)}>Yeniden kontrol et</button>`}
             </div>`}
           ${error && html`<p role="alert">${error}</p>`}

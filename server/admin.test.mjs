@@ -130,50 +130,56 @@ test("manager cost ledger validates tariffs and updates an integration without d
 });
 
 test("yapay zekâ sağlayıcıları panelden yönetilir: yalnızca yönetici, anahtar gizli kalır, anında geçerli, sıfırlanabilir", async t => {
-  const {request,admin,member}=await fixture(t,{GEMINI_API_KEY:"",GOOGLE_API_KEY:"",OPENAI_API_KEY:"",ANTHROPIC_API_KEY:"",DEEPSEEK_API_KEY:"",OPENAI_API_KEY:"",AI_FALLBACKS:""});
+  const {request,admin,member}=await fixture(t,{GEMINI_API_KEY:"",GOOGLE_API_KEY:"",OPENAI_API_KEY:"",ANTHROPIC_API_KEY:"",DEEPSEEK_API_KEY:"",OPENROUTER_API_KEY:"",AI_FALLBACKS:""});
   assert.equal((await request("GET","admin/ai",null,member.token)).status,403);
   const st=await request("GET","admin/ai",null,admin);
   assert.equal(st.status,200);
-  assert.ok(st.fields.find(f=>f.name==="OPENAI_API_KEY"));
-  const key="sk-proj-"+randomBytes(16).toString("hex");
-  const saved=await request("PUT","admin/ai",{name:"OPENAI_API_KEY",value:key},admin);
-  const f=saved.fields.find(x=>x.name==="OPENAI_API_KEY");
+  assert.ok(st.fields.find(f=>f.name==="GEMINI_API_KEY"));
+  assert.ok(!st.fields.find(f=>f.name==="OPENAI_API_KEY"));
+  assert.equal((await request("PUT","admin/ai",{name:"OPENAI_API_KEY",value:"sk-proj-"+randomBytes(16).toString("hex")},admin)).status,410);
+  const key="AIzaSy"+randomBytes(12).toString("base64url");
+  const saved=await request("PUT","admin/ai",{name:"GEMINI_API_KEY",value:key},admin);
+  const f=saved.fields.find(x=>x.name==="GEMINI_API_KEY");
   assert.equal(f.source,"panel"); assert.equal(f.value,null); assert.equal(f.last4,key.slice(-4));
-  assert.doesNotMatch(JSON.stringify(saved),new RegExp(key));
   assert.deepEqual(saved.fallbacks,[]);
+  assert.doesNotMatch(JSON.stringify(saved),new RegExp(key));
   const health=await request("GET","health");
   assert.deepEqual(health.aiFallbacks,[]);
-  assert.equal((await request("PUT","admin/ai",{name:"OPENAI_API_KEY",value:"bozuk anahtar"},admin)).status,400);
+  assert.equal((await request("PUT","admin/ai",{name:"GEMINI_API_KEY",value:"bozuk anahtar"},admin)).status,400);
   assert.equal((await request("PUT","admin/ai",{name:"AI_BASE",value:"http://insecure"},admin)).status,400);
   assert.equal((await request("PUT","admin/ai",{name:"BASKA",value:"x"},admin)).status,400);
-  const reset=await request("PUT","admin/ai",{name:"OPENAI_API_KEY",value:""},admin);
-  assert.notEqual(reset.fields.find(x=>x.name==="OPENAI_API_KEY").source,"panel");
+  const reset=await request("PUT","admin/ai",{name:"GEMINI_API_KEY",value:""},admin);
+  assert.notEqual(reset.fields.find(x=>x.name==="GEMINI_API_KEY").source,"panel");
 });
 
-test("Çoklu sağlayıcı yönetimi Gemini/OpenAI/OpenRouter kabul eder, eski/desteksiz sağlayıcıları reddeder",async t=>{
+test("Çoklu sağlayıcı yönetimi yalnız Gemini ve OpenRouter kabul eder, kaldırılan sağlayıcıları reddeder",async t=>{
   const http=await import("node:http");
   const srv=http.createServer((req,res)=>{
     res.writeHead(200,{"Content-Type":"application/json"});
-    res.end(JSON.stringify({data:[{id:"gemini-2.5-flash"},{id:"google/gemini-2.5-pro"}]}));
+    res.end(JSON.stringify({data:[{id:"gemini-2.5-flash"},{id:"google/gemini-2.5-pro"},{id:"openai/gpt-5.4"}]}));
   });
   srv.listen(0,"127.0.0.1");await once(srv,"listening");
   t.after(()=>srv.close());
   const mockBase="http://127.0.0.1:"+srv.address().port+"/v1";
   const {request,admin,member}=await fixture(t,{AI_BASE:"https://router.hostinger.com/v1",AI_KEY:"old-platform-key",AI_FALLBACKS:"openrouter,anthropic",OPENAI_API_KEY:"",GEMINI_API_KEY:"",OPENROUTER_API_KEY:"",TEST_GEMINI_BASE:mockBase,TEST_OPENROUTER_BASE:mockBase});
   const ai=await request("GET","admin/ai",null,admin);
-  assert.deepEqual(ai.fields.filter(f=>f.secret).map(f=>f.name),["GEMINI_API_KEY","OPENAI_API_KEY","OPENROUTER_API_KEY"]);
+  assert.deepEqual(ai.fields.filter(f=>f.secret).map(f=>f.name),["GEMINI_API_KEY","OPENROUTER_API_KEY"]);
   assert.deepEqual(ai.fields.filter(f=>f.readOnly).map(f=>f.name),["AI_BASE","AI_FALLBACKS","AI_PROFILE_AUTO"]);
   assert.ok(ai.fields.find(f=>f.name==="HELPER_MODEL" && !f.secret && !f.readOnly));
-  assert.ok(ai.fields.every(f=>!/(?:ANTHROPIC|DEEPSEEK|LMSTUDIO|CHATGPT)/.test(f.name)));
+  assert.ok(ai.fields.every(f=>!/(?:ANTHROPIC|DEEPSEEK|LMSTUDIO|CHATGPT|OPENAI)/.test(f.name)));
   assert.equal(ai.providerPolicy,"multi-provider");
   assert.equal(ai.apiBillingSeparate,true);
-  assert.equal(ai.base,"https://api.openai.com/v1");
+  assert.equal(ai.base,mockBase);
+  for(const retired of ["openai","chatgpt"]){
+    assert.equal((await request("PUT","keys/"+retired,{key:"sk-proj-test123456789012345"},member.token)).status,410);
+    assert.equal((await request("POST","admin/ai/test",{target:retired},admin)).status,400);
+  }
   for(const provider of ["anthropic","deepseek","lmstudio"]){
     assert.equal((await request("PUT","keys/"+provider,{key:"test-key-123456789"},member.token)).status,404);
     assert.equal((await request("POST","admin/ai/test",{target:provider},admin)).status,400);
   }
   assert.equal((await request("PUT","admin/ai",{name:"GEMINI_API_KEY",value:"sk-proj-foreign123456789"},admin)).status,400);
-  assert.equal((await request("PUT","admin/ai",{name:"OPENAI_API_KEY",value:"AIzaSyForeignFixture123456"},admin)).status,400);
+  assert.equal((await request("PUT","admin/ai",{name:"OPENAI_API_KEY",value:"AIzaSyForeignFixture123456"},admin)).status,410);
   assert.equal((await request("PUT","admin/ai",{name:"OPENROUTER_API_KEY",value:"sk-proj-foreign123456789"},admin)).status,400);
   assert.equal((await request("PUT","keys/gemini",{key:"AIzaSyTestFixture123456789"},member.token)).status,200);
   assert.equal((await request("PUT","keys/openrouter",{key:"sk-or-v1-testfixture123456789"},member.token)).status,200);

@@ -281,7 +281,7 @@ test("10 paralel oturum, ekip izolasyonu, ziyaret kilidi, ses izni, demo bütçe
   }
 });
 
-test("v8.10.0: ücretsiz demo aşamasında gerçek AI etkinse gpt-5.4-mini çağrılır ve 2. revizyonda mevcut HTML bağlam olarak verilir", async () => {
+test("v8.10.0: ücretsiz demo aşamasında gerçek AI etkinse Antigravity modeli çağrılır ve 2. revizyonda mevcut HTML bağlam olarak verilir", async () => {
   const { registerFieldSales } = await import("./field-sales.mjs");
   const db = new DatabaseSync(":memory:");
   db.exec(`
@@ -303,7 +303,7 @@ test("v8.10.0: ücretsiz demo aşamasında gerçek AI etkinse gpt-5.4-mini çağ
     chat: async () => ({ text: "" }),
     aiReady: () => true,
     realtimeReady: () => true,
-    createRealtimeCall: async input => { voiceCalls.push(input); return { provider: "openai-realtime", model: "gpt-realtime-2.1", sdp: "v=0\r\nm=audio 443 UDP/TLS/RTP/SAVPF 111" }; },
+    createRealtimeCall: async input => { voiceCalls.push(input); return { provider: "gemini-live", model: "gemini-4-live", token: "auth_tokens/field-live", wsUrl: "wss://generativelanguage.googleapis.com/ws/fixture" }; },
     chatForModel: async (messages, opts) => {
       calls.push({ model: opts.model, prompt: messages[0].content });
       const n = calls.length;
@@ -317,29 +317,30 @@ test("v8.10.0: ücretsiz demo aşamasında gerçek AI etkinse gpt-5.4-mini çağ
   const user = { id: "u-rep", email: "rep@test.local", name: "Merve" };
   const created = await routes.get("POST /api/field/deals")({ user, body: { customerName: "Pera Diş Kliniği", sector: "saglik" } });
   const r1 = await routes.get("POST /api/field/deals/:id/dot")({ user, params: { id: created.deal.id }, body: { message: "Online randevu sitesi yap", generateDemo: true } });
-  assert.equal(r1.modelUsed, "gpt-5.4-mini");
+  assert.equal(r1.modelUsed, "antigravity/gemini-4-flash");
   assert.match(r1.deal.demoHtml, /Klinik v1/);
   const r2 = await routes.get("POST /api/field/deals/:id/dot")({ user, params: { id: created.deal.id }, body: { message: "Üste WhatsApp randevu butonu ekle", generateDemo: true } });
-  assert.equal(r2.modelUsed, "gpt-5.4-mini");
+  assert.equal(r2.modelUsed, "antigravity/gemini-4-flash");
   assert.equal(r2.demoVersion, 2);
   assert.match(calls[1].prompt, /Klinik v1/, "2. revizyonda mevcut HTML taslağı modele verilerek artımlı güncelleme yapılmalı");
-  const voiceBody = { sdp: "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111", voiceSessionId: "field-session-test", renewalId: "field-renewal-test", provider: "openai" };
+  const voiceBody = { voiceSessionId: "field-session-test", renewalId: "field-renewal-test", provider: "gemini" };
   const voice = (body = voiceBody, actor = user) => routes.get("POST /api/field/deals/:id/voice")({ user: actor, params: { id: created.deal.id }, body });
   await assert.rejects(voice(), error => error.code === 403);
   assert.equal(voiceCalls.length, 0);
   await routes.get("POST /api/field/deals/:id/voice-consent")({ user, params: { id: created.deal.id }, body: { status: "granted" } });
-  await assert.rejects(voice({ ...voiceBody, provider: "gemini" }), error => error.code === 400);
+  await assert.rejects(voice({ ...voiceBody, provider: "openai" }), error => error.code === 410);
+  await assert.rejects(voice({ ...voiceBody, provider: "anthropic" }), error => error.code === 400);
   const live = await voice();
   const repeated = await voice();
-  assert.equal(live.provider, "openai-realtime"); assert.equal(live.voiceQuota.used, 1);
-  assert.equal(repeated.sdp, live.sdp); assert.equal(voiceCalls.length, 1);
-  assert.equal(voiceCalls[0].user.id, user.id); assert.equal(voiceCalls[0].provider, "openai");
+  assert.equal(live.provider, "gemini-live"); assert.equal(live.voiceQuota.used, 1);
+  assert.equal(repeated.token, live.token); assert.equal(voiceCalls.length, 1);
+  assert.equal(voiceCalls[0].user.id, user.id); assert.equal(voiceCalls[0].provider, "gemini");
   assert.ok(voiceCalls[0].signal instanceof AbortSignal);
   assert.deepEqual(voiceCalls[0].tools.map(item => item.name), ["saha_taslak_guncelle"]);
   assert.match(voiceCalls[0].instructions, /şirket içi maliyet/);
   await routes.get("POST /api/field/deals/:id/voice-consent")({ user, params: { id: created.deal.id }, body: { status: "denied" } });
   await assert.rejects(voice(), error => error.code === 403);
-  assert.equal(voiceCalls.length, 1, "revoked customer consent is checked before even replaying a cached SDP");
+  assert.equal(voiceCalls.length, 1, "revoked customer consent is checked before even replaying a cached session");
 
   db.close();
 });

@@ -11,7 +11,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const server = fileURLToPath(new URL("server.mjs", import.meta.url));
-const FULL = "gpt-5.4", MINI = "gpt-5.4-mini";
+const FULL = "gemini-2.5-pro", MINI = "gemini-2.5-flash";
 async function fakeAi(t) {
   const seen = [];
   const s = http.createServer(async (req, res) => {
@@ -27,7 +27,7 @@ async function fakeAi(t) {
 }
 async function start(t, env) {
   const dir = mkdtempSync(join(tmpdir(), "gitmapp-cost-"));
-  const child = spawn(process.execPath, [server], { env: { ...process.env, PORT: "0", DB_PATH: join(dir, "db"), SECRET: randomBytes(32).toString("hex"), GITHUB_CLIENT_ID: "", GOOGLE_CLIENT_ID: "", AI_FALLBACKS: "", OPENROUTER_API_KEY: "", ANTHROPIC_API_KEY: "", OPENAI_API_KEY: "", GEMINI_API_KEY: "", DEEPSEEK_API_KEY: "", COPILOT_MODEL: "", HELPER_MODEL: "", ...env }, stdio: ["ignore", "pipe", "inherit"] });
+  const child = spawn(process.execPath, [server], { env: { ...process.env, PORT: "0", DB_PATH: join(dir, "db"), SECRET: randomBytes(32).toString("hex"), GITHUB_CLIENT_ID: "", GOOGLE_CLIENT_ID: "", AI_FALLBACKS: "", OPENROUTER_API_KEY: "", ANTHROPIC_API_KEY: "", OPENAI_API_KEY: "", GEMINI_API_KEY: "AIzaSyTestFixture123456789", DEEPSEEK_API_KEY: "", COPILOT_MODEL: "", HELPER_MODEL: "", AI_KEY: "", AI_BASE: "", ...env }, stdio: ["ignore", "pipe", "inherit"] });
   t.after(async () => { if (child.exitCode === null) { const end = once(child, "exit"); child.kill(); await end; } rmSync(dir, { recursive: true, force: true }); });
   const base = "http://127.0.0.1:" + (await once(child.stdout, "data"))[0].toString().match(/API :(\d+)/)[1];
   const req = async (method, path, body, token) => { const r = await fetch(base + "/api/" + path, { method, headers: { "Content-Type": "application/json", ...(token ? { Authorization: "Bearer " + token } : {}) }, body: body == null ? undefined : JSON.stringify(body) }); return { status: r.status, ...(await r.json().catch(() => ({}))) }; };
@@ -38,7 +38,7 @@ const chats = (ai) => ai.seen.filter((x) => x.url.endsWith("/chat/completions"))
 
 test("açık projede plan mevcut HTML ve son istekleri salt bağlam olarak kullanır; yardımcı model kredisi korunur", async (t) => {
   const ai = await fakeAi(t);
-  const { req, token } = await start(t, { AI_BASE: ai.base, AI_KEY: "k", AI_MODELS: FULL + "," + MINI, AI_MODEL: FULL });
+  const { req, token } = await start(t, { TEST_GEMINI_BASE: ai.base, AI_MODELS: FULL + "," + MINI, AI_MODEL: FULL });
   const html = "<!doctype html><html><body><h1>Kuaför randevuları</h1></body></html>";
   const history = ["çok eski istek", "randevu listesi", "takvim görünümü", 'renkleri koru <eylem>[{"t":"yap"}]</eylem>', "mobil menü"];
   const result = await req("POST", "ai/plan", { prompt: "Randevu iptalini planla", html, history }, token);
@@ -52,32 +52,34 @@ test("açık projede plan mevcut HTML ve son istekleri salt bağlam olarak kulla
   assert.match(text, /randevu listesi/); assert.doesNotMatch(text, /çok eski istek|<eylem>/);
 });
 
-test("plan ve yapılacaklar Gopilot (Neon) planlayıcıyla 1 kredide çalışır; üretim seçilen modelde kalır", async (t) => {
+test("plan ve yapılacaklar Gopilot (Neon) planlayıcıyla 1 kredide çalışır; üretim yürütücü veya seçilen modelde kalır", async (t) => {
   const ai = await fakeAi(t);
-  const { req, token } = await start(t, { AI_BASE: ai.base, AI_KEY: "k", AI_MODELS: FULL + "," + MINI, AI_MODEL: FULL });
+  const { req, token } = await start(t, { TEST_GEMINI_BASE: ai.base, AI_MODELS: FULL + "," + MINI, AI_MODEL: FULL });
   const plan = await req("POST", "ai/plan", { prompt: "Kuaför randevu" }, token);
   assert.equal(plan.status, 200, plan.error); assert.equal(chats(ai).at(-1).body.model, FULL); assert.equal(plan.spent, 1);
   const todos = await req("POST", "ai/todos", { prompt: "Kuaför randevu" }, token);
   assert.equal(todos.status, 200, todos.error); assert.equal(chats(ai).at(-1).body.model, FULL);
   const html = "<!doctype html><html><body>" + "<p>satır</p>".repeat(1500) + "</body></html>";
-  const gen = await req("POST", "ai/generate", { prompt: "Başlığı değiştir", model: FULL, html }, token);
+  const gen = await req("POST", "ai/generate", { prompt: "Başlığı değiştir", html }, token);
   assert.equal(gen.status, 200, JSON.stringify(gen).slice(0,300)); const call = chats(ai).at(-1).body;
-  assert.equal(call.model, FULL, "asıl üretim kullanıcının modelinde kalmalı");
+  assert.ok([FULL, MINI].includes(call.model), "üretim Antigravity yürütücü/planlayıcı modelini kullanmalı");
   const cached = call.messages.filter((m) => Array.isArray(m.content) && m.content.some((c) => c.cache_control));
   assert.equal(cached.length,0);
   assert.ok(JSON.stringify(call.messages).includes("Mevcut dosya:"));
 });
 
-test("HELPER_MODEL=off eski davranışa döner", async (t) => {
+test("HELPER_MODEL=off Neon planlayıcı davranışına döner ve engellenen GPT modeli 410 verir", async (t) => {
   const ai = await fakeAi(t);
-  const { req, token } = await start(t, { AI_BASE: ai.base, AI_KEY: "k", AI_MODELS: FULL + "," + MINI, AI_MODEL: FULL, HELPER_MODEL: "off" });
-  const plan = await req("POST", "ai/plan", { prompt: "Kuaför randevu", model: FULL }, token);
+  const { req, token } = await start(t, { TEST_GEMINI_BASE: ai.base, AI_MODELS: FULL + "," + MINI, AI_MODEL: FULL, HELPER_MODEL: "off" });
+  const blocked = await req("POST", "ai/plan", { prompt: "Kuaför randevu", model: "gpt-5.4" }, token);
+  assert.equal(blocked.status, 410);
+  const plan = await req("POST", "ai/plan", { prompt: "Kuaför randevu" }, token);
   assert.equal(plan.status, 200, plan.error); assert.equal(chats(ai).at(-1).body.model, FULL);
 });
 
 test("açık HELPER_MODEL ayarı plan ve yapılacakları hızlı modele yönlendirir", async (t) => {
   const ai = await fakeAi(t);
-  const { req, token } = await start(t, { AI_BASE: ai.base, AI_KEY: "k", AI_MODELS: FULL + "," + MINI, AI_MODEL: FULL, HELPER_MODEL: MINI });
+  const { req, token } = await start(t, { TEST_GEMINI_BASE: ai.base, AI_MODELS: FULL + "," + MINI, AI_MODEL: FULL, HELPER_MODEL: MINI });
   const plan = await req("POST", "ai/plan", { prompt: "Kuaför randevu" }, token);
   assert.equal(plan.status, 200, plan.error); assert.equal(chats(ai).at(-1).body.model, MINI); assert.equal(plan.spent, 1);
   const todos = await req("POST", "ai/todos", { prompt: "Kuaför randevu" }, token);

@@ -38,7 +38,7 @@ test("buildDotSystemContext canlı sistem özetini sır sızdırmadan üretir", 
   assert.equal(ctx.capabilities.appsCount, 2);
   assert.equal(ctx.capabilities.connectors.github, true);
   assert.equal(ctx.capabilities.connectors.hostinger, true);
-  assert.deepEqual(ctx.capabilities.connectors.customProviders, ["openai"]);
+  assert.deepEqual(ctx.capabilities.connectors.customProviders, []);
   assert.equal(ctx.capabilities.lastHostingerDeploy.liveUrl, "https://kafem.com");
   assert.ok(ctx.capabilities.skillsCatalogCount > 10);
   assert.ok(!JSON.stringify(ctx).includes("ENC:secret"));
@@ -253,7 +253,7 @@ test("v6.118.0: Siri tuval varyantları, webSearch, branchAction, beceri arama v
   );
 });
 
-test("Yönetim görünümleri, iş bağlantıları ve OpenAI koordinatör istemi eski model kayıtlarını etkin saymaz", () => {
+test("Yönetim görünümleri, iş bağlantıları ve Gemini koordinatör istemi eski model kayıtlarını etkin saymaz", () => {
   for (const view of ["filo", "portfoy", "siparisler", "odemeler", "eposta", "kullanicilar", "core", "radar", "kesfet"]) {
     assert.ok(DOT_NAVIGATION_VIEWS[view], "Yönetim ekranı eksik: " + view);
   }
@@ -276,12 +276,12 @@ test("Yönetim görünümleri, iş bağlantıları ve OpenAI koordinatör istemi
   assert.equal(gitCtx.adminMode, true);
   assert.equal(gitCtx.persona, "git");
   assert.equal(gitCtx.coordinator.id, "git");
-  assert.equal(gitCtx.coordinator.engine, "openai");
+  assert.equal(gitCtx.coordinator.engine, "gemini-live");
   assert.equal(gitCtx.capabilities.connectors.google, true);
   assert.equal(gitCtx.capabilities.connectors.github, true);
   assert.equal(gitCtx.capabilities.connectors.hostinger, true);
-  assert.equal(gitCtx.capabilities.connectors.openai, true);
-  assert.equal(gitCtx.capabilities.connectors.gemini, undefined);
+  assert.equal(gitCtx.capabilities.connectors.openai, undefined);
+  assert.equal(gitCtx.capabilities.connectors.gemini, true);
   assert.equal(gitCtx.capabilities.connectors.canva, true);
   assert.equal(gitCtx.capabilities.connectors.higgsfield, undefined);
   assert.equal(gitCtx.capabilities.connectors.mcpServersCount, 2);
