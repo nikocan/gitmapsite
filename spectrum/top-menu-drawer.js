@@ -61,6 +61,7 @@ window.GitmappTopMenuDrawer = function ({ React, html, Icon }) {
 
     const customerExplore = [
       { id: "magaza", label: "Keşfet", icon: "compass", active: view === "magaza" && !cp },
+      { id: "pro", label: "Gitmapp Pro · $199", icon: "gem", active: view === "pro" && !cp },
       { id: "sablonlar", label: "Şablonlar", icon: "layout", active: view === "sablonlar" && !cp },
       { id: "temalar", label: "Temalar", icon: "palette", active: view === "temalar" && !cp },
       { id: "baglantilar", label: "Bağlantılar & MCP", icon: "plug", active: view === "baglantilar" && !cp },
@@ -229,6 +230,25 @@ window.GitmappTopMenuDrawer = function ({ React, html, Icon }) {
                 </button>
               `)}
             </div>
+            ${global.GitmappSahne && html`<div class="gm-td-appearance" role="group" aria-label="Gitmapp Sahne">
+              ${global.GitmappSahne.SAHNE_MODES.map((m) => {
+                const isOn = global.GitmappSahne.getSahne() === m.id;
+                return html`<button
+                  key=${m.id}
+                  type="button"
+                  class=${isOn ? "is-active" : ""}
+                  aria-pressed=${isOn}
+                  title=${m.name + " — " + m.badge}
+                  onClick=${() => {
+                    global.GitmappSahne.setSahne(m.id, { sync: true, adoptAccent: true });
+                    onClose?.();
+                  }}
+                >
+                  <${Icon} n=${m.icon} s=${13}/>
+                  <span>${m.shortLabel}</span>
+                </button>`;
+              })}
+            </div>`}
             ${onStudioTheme && html`<button type="button" class="btn g s gm-drawer-theme" onClick=${onStudioTheme}>
               <${Icon} n="palette" s=${16}/> Renk teması
             </button>`}

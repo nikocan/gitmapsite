@@ -1,5 +1,5 @@
-// Kredi paketleri, ödemeler (Stripe Checkout + Havale/EFT) ve kredi kuralları.
-// Bir ödeme yalnızca bir kez krediye dönüşür: durum "pending" → "paid" geçişi tek SQL koşuluyla yapılır.
+// Kredi paketleri, Gitmapp Pro ($199) lisansı, ödemeler (Stripe Checkout + Havale/EFT) ve fatura profilleri.
+// Bir ödeme yalnızca bir kez krediye/lisansa dönüşür: durum "pending" → "paid" geçişi tek SQL koşuluyla yapılır.
 import crypto from "node:crypto";
 
 const DEFAULT_PACKS = [
@@ -9,22 +9,53 @@ const DEFAULT_PACKS = [
 ];
 const STATUS = ["pending", "paid", "cancelled", "refunded", "failed"];
 
+const PRO_FEATURES = [
+  { title: "Tüm Gitmapp Sahne Modları", desc: "Geliştirici, Hazır Asistan Oluşturucu ve Eğlenceli Gitmapp temaları ile tam akış erişimi." },
+  { title: "Store & Mobil Paketleme", desc: "Web, PWA, Android APK/AAB ve iOS/Capacitor Store yayın kontrol listesi ve release ZIP." },
+  { title: "2.000 Pro Başlangıç Kredisi", desc: "Lisans aktivasyonuyla hesaba anında tanımlanan yüksek kapasiteli üretim kredisi." },
+  { title: "Ticari Kullanım & Ömür Boyu Güncelleme", desc: "Ürettiğin uygulamaları sınırsız sat, müşterine devret ve tüm v9.x+ güncellemelerini al." }
+];
+
 export function registerPayments({ db, route, need, HttpErr, encKey, decKey, cfg, tiers, isAdmin }) {
   db.exec(`
     CREATE TABLE IF NOT EXISTS credit_packs(id TEXT PRIMARY KEY, credits INTEGER NOT NULL, bonus INTEGER DEFAULT 0, price INTEGER NOT NULL,
       label TEXT, popular INTEGER DEFAULT 0, active INTEGER DEFAULT 1, sort INTEGER DEFAULT 0);
     CREATE TABLE IF NOT EXISTS payments(id TEXT PRIMARY KEY, user_id TEXT REFERENCES users(id) ON DELETE SET NULL, pack_id TEXT, credits INTEGER NOT NULL,
       amount INTEGER NOT NULL, currency TEXT DEFAULT 'try', method TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending',
-      created TEXT DEFAULT (datetime('now')), paid TEXT, notified TEXT, reference TEXT, session TEXT, intent TEXT, note TEXT);
+      created TEXT DEFAULT (datetime('now')), paid TEXT, notified TEXT, reference TEXT, session TEXT, intent TEXT, note TEXT,
+      product_type TEXT DEFAULT 'credits', product_code TEXT, billing_snapshot TEXT);
     CREATE INDEX IF NOT EXISTS payments_user ON payments(user_id, created);
     CREATE INDEX IF NOT EXISTS payments_status ON payments(status, created);
+    CREATE TABLE IF NOT EXISTS user_licenses(id TEXT PRIMARY KEY, user_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+      plan TEXT NOT NULL DEFAULT 'pro', license_key TEXT UNIQUE NOT NULL, status TEXT NOT NULL DEFAULT 'active',
+      payment_id TEXT, seats INTEGER DEFAULT 1, price_cents INTEGER NOT NULL DEFAULT 19900, currency TEXT NOT NULL DEFAULT 'usd',
+      activated_at TEXT DEFAULT (datetime('now')), expires_at TEXT, revoked_at TEXT, note TEXT);
+    CREATE INDEX IF NOT EXISTS user_licenses_user ON user_licenses(user_id, status);
+    CREATE TABLE IF NOT EXISTS billing_profiles(user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+      full_name TEXT DEFAULT '', company_name TEXT DEFAULT '', tax_office TEXT DEFAULT '', tax_id TEXT DEFAULT '',
+      country TEXT DEFAULT 'TR', city TEXT DEFAULT '', address TEXT DEFAULT '', email TEXT DEFAULT '', phone TEXT DEFAULT '',
+      updated TEXT DEFAULT (datetime('now')));
   `);
   const q = (sql) => db.prepare(sql);
+  // Mevcut veritabanları için geriye dönük sütun ekleme (eklemeli şema kuralı)
+  const payCols = new Set(q("PRAGMA table_info(payments)").all().map((c) => c.name));
+  if (!payCols.has("product_type")) db.exec("ALTER TABLE payments ADD COLUMN product_type TEXT DEFAULT 'credits'");
+  if (!payCols.has("product_code")) db.exec("ALTER TABLE payments ADD COLUMN product_code TEXT");
+  if (!payCols.has("billing_snapshot")) db.exec("ALTER TABLE payments ADD COLUMN billing_snapshot TEXT");
+
   if (!q("SELECT COUNT(*) n FROM credit_packs").get().n) for (const p of DEFAULT_PACKS)
     q("INSERT INTO credit_packs(id,credits,bonus,price,label,popular,sort) VALUES(?,?,?,?,?,?,?)").run(p.id, p.credits, p.bonus, p.price, p.label, p.popular, p.sort);
 
   // ---------- Ayarlar (server_settings: billing) ----------
-  const DEF = { iban: "", accountName: "", bank: "", card: true, havale: true, signupCredits: +(process.env.SIGNUP_CREDITS || 5), refCredits: +(process.env.REF_CREDITS || 50), tiers: null, stripeSecret: "", stripeWebhook: "" };
+  const DEF = {
+    iban: "", accountName: "", bank: "", usdIban: "", swiftCode: "",
+    card: true, havale: true, signupCredits: +(process.env.SIGNUP_CREDITS || 5), refCredits: +(process.env.REF_CREDITS || 50),
+    tiers: null, stripeSecret: "", stripeWebhook: "",
+    proEnabled: true, proTitle: "Gitmapp Pro",
+    proSubtitle: "Ömür boyu stüdyo lisansı, Store yayın paketi ve 2.000 başlangıç kredisi",
+    proPriceUsdCents: 19900, proCredits: 2000, usdTryRate: 35.5,
+    supportEmail: "destek@gitmapp.com", companyLegalName: "Gitmapp Teknoloji", companyTaxId: "", companyAddress: "İstanbul, Türkiye"
+  };
   const readS = () => { const r = q("SELECT v FROM server_settings WHERE k='billing'").get(); let v = {}; try { v = r ? JSON.parse(r.v) : {}; } catch { } return { ...DEF, ...v }; };
   const writeS = (v) => q("INSERT INTO server_settings(k,v) VALUES('billing',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").run(JSON.stringify(v));
   const secret = (s, k) => { const env = k === "stripeSecret" ? process.env.STRIPE_SECRET_KEY : process.env.STRIPE_WEBHOOK_SECRET; if (env) return env; try { return s[k] ? decKey(s[k]) : ""; } catch { return ""; } };
@@ -32,23 +63,89 @@ export function registerPayments({ db, route, need, HttpErr, encKey, decKey, cfg
   applyTiers();
   const stripeKey = () => secret(readS(), "stripeSecret");
   const cardOn = () => { const s = readS(); return s.card !== false && !!stripeKey(); };
-  const havaleOn = () => { const s = readS(); return s.havale !== false && !!s.iban; };
+  const havaleOn = () => { const s = readS(); return s.havale !== false && !!(s.iban || s.usdIban); };
 
   // ---------- Yardımcılar ----------
   const packs = (all = false) => q("SELECT * FROM credit_packs " + (all ? "" : "WHERE active=1 ") + "ORDER BY sort,price").all()
     .map((p) => ({ id: p.id, credits: p.credits, bonus: p.bonus || 0, price: p.price, label: p.label || "", popular: !!p.popular, active: !!p.active, sort: p.sort }));
-  const pubPay = (p) => p && { id: p.id, credits: p.credits, amount: p.amount, currency: p.currency, method: p.method, status: p.status, created: p.created, paid: p.paid, notified: p.notified, reference: p.method === "havale" ? p.reference : undefined };
+  const pubPay = (p) => p && {
+    id: p.id, credits: p.credits, amount: p.amount, currency: p.currency, method: p.method, status: p.status,
+    created: p.created, paid: p.paid, notified: p.notified,
+    productType: p.product_type || "credits", productCode: p.product_code || p.pack_id || null,
+    reference: p.method === "havale" ? p.reference : undefined
+  };
+  const pubLicense = (l) => l && ({
+    id: l.id, plan: l.plan, licenseKey: l.license_key, status: l.status, paymentId: l.payment_id || null,
+    seats: l.seats || 1, priceCents: l.price_cents, currency: l.currency, activatedAt: l.activated_at, revokedAt: l.revoked_at || null, note: l.note || ""
+  });
+  const pubProfile = (r, user) => ({
+    fullName: r?.full_name || user?.name || "",
+    companyName: r?.company_name || "",
+    taxOffice: r?.tax_office || "",
+    taxId: r?.tax_id || "",
+    country: r?.country || "TR",
+    city: r?.city || "",
+    address: r?.address || "",
+    email: r?.email || user?.email || "",
+    phone: r?.phone || "",
+    updated: r?.updated || null
+  });
+  const cleanStr = (v, max = 140) => String(v == null ? "" : v).trim().slice(0, max);
+  function saveProfile(userId, body, user) {
+    const cur = q("SELECT * FROM billing_profiles WHERE user_id=?").get(userId);
+    const next = {
+      full_name: body.fullName !== undefined ? cleanStr(body.fullName, 120) : (cur?.full_name ?? user?.name ?? ""),
+      company_name: body.companyName !== undefined ? cleanStr(body.companyName, 140) : (cur?.company_name ?? ""),
+      tax_office: body.taxOffice !== undefined ? cleanStr(body.taxOffice, 80) : (cur?.tax_office ?? ""),
+      tax_id: body.taxId !== undefined ? cleanStr(body.taxId, 40) : (cur?.tax_id ?? ""),
+      country: body.country !== undefined ? cleanStr(body.country, 40).toUpperCase() || "TR" : (cur?.country ?? "TR"),
+      city: body.city !== undefined ? cleanStr(body.city, 80) : (cur?.city ?? ""),
+      address: body.address !== undefined ? cleanStr(body.address, 300) : (cur?.address ?? ""),
+      email: body.email !== undefined ? cleanStr(body.email, 140) : (cur?.email ?? user?.email ?? ""),
+      phone: body.phone !== undefined ? cleanStr(body.phone, 40) : (cur?.phone ?? "")
+    };
+    if (next.email) need(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(next.email), 400, "Fatura e-posta adresi geçersiz.");
+    q(`INSERT INTO billing_profiles(user_id,full_name,company_name,tax_office,tax_id,country,city,address,email,phone,updated)
+       VALUES(?,?,?,?,?,?,?,?,?,?,datetime('now'))
+       ON CONFLICT(user_id) DO UPDATE SET
+         full_name=excluded.full_name, company_name=excluded.company_name, tax_office=excluded.tax_office,
+         tax_id=excluded.tax_id, country=excluded.country, city=excluded.city, address=excluded.address,
+         email=excluded.email, phone=excluded.phone, updated=datetime('now')`)
+      .run(userId, next.full_name, next.company_name, next.tax_office, next.tax_id, next.country, next.city, next.address, next.email, next.phone);
+    return pubProfile(q("SELECT * FROM billing_profiles WHERE user_id=?").get(userId), user);
+  }
+
   const newId = () => "GM" + Date.now().toString(36).toUpperCase().slice(-6) + crypto.randomBytes(2).toString("hex").toUpperCase();
+  const newLicId = () => "LIC" + crypto.randomBytes(6).toString("hex").toUpperCase();
+  const newLicenseKey = () => "GM-PRO-" + crypto.randomBytes(2).toString("hex").toUpperCase() + "-" + crypto.randomBytes(2).toString("hex").toUpperCase() + "-" + crypto.randomBytes(2).toString("hex").toUpperCase();
   const log = (uid, amount, reason) => q("INSERT INTO credit_log(user_id,amount,reason) VALUES(?,?,?)").run(uid, amount, reason);
 
-  // Ödemeyi tamamla: krediyi yükle (tek sefer)
+  function userProSummary(userId) {
+    if (!userId) return { active: false, plan: null, licenseKey: null };
+    const row = q("SELECT * FROM user_licenses WHERE user_id=? AND plan='pro' ORDER BY CASE WHEN status='active' THEN 0 ELSE 1 END, activated_at DESC LIMIT 1").get(userId);
+    if (!row) return { active: false, plan: null, licenseKey: null };
+    return { active: row.status === "active", plan: row.plan, licenseKey: row.license_key, status: row.status, activatedAt: row.activated_at };
+  }
+
+  // Ödemeyi tamamla: krediyi ve gerekiyorsa Pro lisansını yükle (tek sefer)
   function finalize(id, reference, extra = {}) {
     db.exec("BEGIN IMMEDIATE");
     try {
       const p = q("SELECT * FROM payments WHERE id=?").get(id);
       if (!p || p.status !== "pending") { db.exec("COMMIT"); return { done: false, payment: p }; }
       q("UPDATE payments SET status='paid', paid=datetime('now'), reference=COALESCE(?,reference), intent=COALESCE(?,intent) WHERE id=? AND status='pending'").run(reference || null, extra.intent || null, id);
-      if (p.user_id) { q("UPDATE users SET credits=COALESCE(credits,0)+? WHERE id=?").run(p.credits, p.user_id); log(p.user_id, p.credits, "Kredi satın alma · " + p.id + (p.method === "stripe" ? " · kart" : " · havale")); }
+      const isPro = p.product_type === "pro_license";
+      if (p.user_id && p.credits > 0) {
+        q("UPDATE users SET credits=COALESCE(credits,0)+? WHERE id=?").run(p.credits, p.user_id);
+        log(p.user_id, p.credits, (isPro ? "Gitmapp Pro lisansı · " : "Kredi satın alma · ") + p.id + (p.method === "stripe" ? " · kart" : " · havale"));
+      }
+      if (isPro) {
+        const already = q("SELECT id FROM user_licenses WHERE payment_id=?").get(p.id);
+        if (!already) {
+          q("INSERT INTO user_licenses(id,user_id,plan,license_key,status,payment_id,price_cents,currency,note) VALUES(?,?,?,?,?,?,?,?,?)")
+            .run(newLicId(), p.user_id || null, "pro", newLicenseKey(), "active", p.id, p.amount, p.currency || "usd", p.method === "stripe" ? "Stripe Checkout" : "Havale/EFT");
+        }
+      }
       db.exec("COMMIT"); return { done: true, payment: q("SELECT * FROM payments WHERE id=?").get(id) };
     } catch (e) { db.exec("ROLLBACK"); throw e; }
   }
@@ -79,17 +176,156 @@ export function registerPayments({ db, route, need, HttpErr, encKey, decKey, cfg
     return p;
   }
 
+  const proProductInfo = (s) => {
+    const usdCents = Math.max(100, Math.round(+s.proPriceUsdCents || 19900));
+    const rate = Math.max(1, +s.usdTryRate || 35.5);
+    return {
+      id: "gitmapp-pro",
+      title: s.proTitle || DEF.proTitle,
+      subtitle: s.proSubtitle || DEF.proSubtitle,
+      priceUsdCents: usdCents,
+      usdTryRate: rate,
+      priceTryKurus: Math.round((usdCents / 100) * rate * 100),
+      credits: Math.max(0, Math.round(+s.proCredits ?? DEF.proCredits)),
+      enabled: s.proEnabled !== false
+    };
+  };
+
   // ---------- Herkese açık / kullanıcı ----------
   route("GET", "/api/billing", ({ user }) => {
     const s = readS();
-    const out = { packs: packs(), methods: { card: cardOn(), havale: havaleOn() ? { iban: s.iban, name: s.accountName, bank: s.bank } : null }, tiers: { ...tiers }, signupCredits: s.signupCredits };
+    const out = {
+      packs: packs(),
+      pro: proProductInfo(s),
+      methods: { card: cardOn(), havale: havaleOn() ? { iban: s.iban, usdIban: s.usdIban, swiftCode: s.swiftCode, name: s.accountName, bank: s.bank } : null },
+      tiers: { ...tiers },
+      signupCredits: s.signupCredits
+    };
     if (user) {
       out.balance = q("SELECT credits FROM users WHERE id=?").get(user.id)?.credits ?? 0;
       out.payments = q("SELECT * FROM payments WHERE user_id=? ORDER BY created DESC LIMIT 20").all(user.id).map(pubPay);
       out.log = q("SELECT created,amount,reason FROM credit_log WHERE user_id=? ORDER BY id DESC LIMIT 40").all(user.id);
       out.month = q("SELECT COALESCE(-SUM(amount),0) n FROM credit_log WHERE user_id=? AND amount<0 AND created>=datetime('now','start of month')").get(user.id).n;
+      out.license = pubLicense(q("SELECT * FROM user_licenses WHERE user_id=? AND plan='pro' ORDER BY CASE WHEN status='active' THEN 0 ELSE 1 END, activated_at DESC LIMIT 1").get(user.id));
     }
     return out;
+  });
+
+  route("GET", "/api/pro", ({ user }) => {
+    const s = readS();
+    const out = {
+      product: proProductInfo(s),
+      features: PRO_FEATURES,
+      methods: {
+        card: cardOn(),
+        havale: havaleOn() ? { iban: s.iban, usdIban: s.usdIban, swiftCode: s.swiftCode, name: s.accountName, bank: s.bank } : null
+      },
+      seller: {
+        legalName: s.companyLegalName,
+        taxId: s.companyTaxId,
+        address: s.companyAddress,
+        supportEmail: s.supportEmail
+      }
+    };
+    if (user) {
+      out.license = pubLicense(q("SELECT * FROM user_licenses WHERE user_id=? AND plan='pro' ORDER BY CASE WHEN status='active' THEN 0 ELSE 1 END, activated_at DESC LIMIT 1").get(user.id));
+      out.billingProfile = pubProfile(q("SELECT * FROM billing_profiles WHERE user_id=?").get(user.id), user);
+      out.payments = q("SELECT * FROM payments WHERE user_id=? AND product_type='pro_license' ORDER BY created DESC LIMIT 10").all(user.id).map(pubPay);
+      out.balance = q("SELECT credits FROM users WHERE id=?").get(user.id)?.credits ?? 0;
+    }
+    return out;
+  });
+
+  route("GET", "/api/me/billing-profile", ({ user }) => {
+    need(user, 401, "Giriş yapın.");
+    return { profile: pubProfile(q("SELECT * FROM billing_profiles WHERE user_id=?").get(user.id), user) };
+  });
+
+  route("PUT", "/api/me/billing-profile", ({ user, body }) => {
+    need(user, 401, "Giriş yapın.");
+    return { profile: saveProfile(user.id, body || {}, user) };
+  });
+
+  route("POST", "/api/billing/pro-checkout", async ({ user, body }) => {
+    need(user, 401, "Gitmapp Pro satın almak için giriş yapın.");
+    const s = readS();
+    const prod = proProductInfo(s);
+    need(prod.enabled, 403, "Gitmapp Pro satışı şu an kapalı.");
+    need(["card", "havale"].includes(body.method), 400, "Ödeme yöntemini seç.");
+    const method = body.method === "havale" ? "havale" : "stripe";
+    need(method === "havale" ? havaleOn() : cardOn(), 400, method === "havale" ? "Havale/EFT şu an kullanılamıyor." : "Kart ile ödeme şu an kullanılamıyor.");
+
+    let snapshot = null;
+    if (body.billingProfile && typeof body.billingProfile === "object") {
+      snapshot = saveProfile(user.id, body.billingProfile, user);
+    } else {
+      snapshot = pubProfile(q("SELECT * FROM billing_profiles WHERE user_id=?").get(user.id), user);
+    }
+
+    const currency = method === "stripe"
+      ? "usd"
+      : (body.currency === "usd" && s.usdIban ? "usd" : (s.iban ? "try" : "usd"));
+    const amount = currency === "usd" ? prod.priceUsdCents : prod.priceTryKurus;
+    if (body.quote) {
+      need(body.quote.amount === amount && body.quote.currency === currency, 409, "Güncel fiyat değişti. Sayfayı yenileyip tekrar dene.");
+    }
+
+    const open = q("SELECT COUNT(*) n FROM payments WHERE user_id=? AND status='pending' AND created>datetime('now','-1 day')").get(user.id).n;
+    need(open < 5, 429, "Bekleyen çok fazla ödeme talebin var. Önce onları tamamla ya da iptal et.");
+
+    const id = newId();
+    q("INSERT INTO payments(id,user_id,pack_id,credits,amount,currency,method,reference,product_type,product_code,billing_snapshot) VALUES(?,?,?,?,?,?,?,?,?,?,?)")
+      .run(id, user.id, null, prod.credits, amount, currency, method, method === "havale" ? id : null, "pro_license", "gitmapp-pro", JSON.stringify(snapshot));
+
+    if (method === "havale") {
+      const iban = currency === "usd" && s.usdIban ? s.usdIban : (s.iban || s.usdIban);
+      return {
+        payment: pubPay(q("SELECT * FROM payments WHERE id=?").get(id)),
+        havale: { iban, swiftCode: s.swiftCode, name: s.accountName, bank: s.bank, currency }
+      };
+    }
+
+    const anchor = body.returnHash === "#hesabim" ? "#hesabim" : "#pro";
+    const back = safeReturn(body.returnUrl) + anchor;
+    try {
+      const ses = await stripe("POST", "/checkout/sessions", {
+        mode: "payment", client_reference_id: id, customer_email: snapshot.email || user.email,
+        "metadata[payment_id]": id, "metadata[product_type]": "pro_license", "payment_intent_data[metadata][payment_id]": id,
+        "line_items[0][quantity]": "1",
+        "line_items[0][price_data][currency]": "usd",
+        "line_items[0][price_data][unit_amount]": String(amount),
+        "line_items[0][price_data][product_data][name]": prod.title + " — Ömür Boyu Lisans (" + prod.credits + " kredi dahil)",
+        success_url: back + "?odeme=" + id + "&urun=pro",
+        cancel_url: back + "?odeme=" + id + "&urun=pro&iptal=1",
+        locale: "tr",
+      });
+      q("UPDATE payments SET session=? WHERE id=?").run(ses.id, id);
+      return { payment: pubPay(q("SELECT * FROM payments WHERE id=?").get(id)), url: ses.url };
+    } catch (e) {
+      q("UPDATE payments SET status='failed', note=? WHERE id=?").run(String(e.message).slice(0, 200), id);
+      throw e;
+    }
+  });
+
+  route("POST", "/api/billing/pro-activate", ({ user, body }) => {
+    need(user, 401, "Lisans etkinleştirmek için giriş yapın.");
+    const key = String(body.licenseKey || "").trim().toUpperCase();
+    need(/^GM-PRO-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(key), 400, "Lisans anahtarı biçimi geçersiz (GM-PRO-XXXX-XXXX-XXXX).");
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      const row = q("SELECT * FROM user_licenses WHERE license_key=?").get(key);
+      if (!row) { db.exec("COMMIT"); throw new HttpErr(404, "Lisans anahtarı bulunamadı."); }
+      if (row.status !== "active") { db.exec("COMMIT"); throw new HttpErr(400, "Bu lisans anahtarı iptal edilmiş veya pasif."); }
+      if (row.user_id && row.user_id !== user.id) { db.exec("COMMIT"); throw new HttpErr(409, "Bu lisans anahtarı başka bir hesaba tanımlı."); }
+      if (!row.user_id) {
+        q("UPDATE user_licenses SET user_id=?, activated_at=datetime('now') WHERE id=? AND user_id IS NULL").run(user.id, row.id);
+      }
+      db.exec("COMMIT");
+      return { ok: true, alreadyActive: row.user_id === user.id, license: pubLicense(q("SELECT * FROM user_licenses WHERE id=?").get(row.id)) };
+    } catch (e) {
+      try { db.exec("ROLLBACK"); } catch {}
+      throw e;
+    }
   });
 
   route("POST", "/api/billing/checkout", async ({ user, body }) => {
@@ -103,7 +339,7 @@ export function registerPayments({ db, route, need, HttpErr, encKey, decKey, cfg
     const open = q("SELECT COUNT(*) n FROM payments WHERE user_id=? AND status='pending' AND created>datetime('now','-1 day')").get(user.id).n;
     need(open < 5, 429, "Bekleyen çok fazla ödeme talebin var. Önce onları tamamla ya da iptal et.");
     const id = newId(); const credits = pack.credits + (pack.bonus || 0);
-    q("INSERT INTO payments(id,user_id,pack_id,credits,amount,method,reference) VALUES(?,?,?,?,?,?,?)").run(id, user.id, pack.id, credits, pack.price, method, method === "havale" ? id : null);
+    q("INSERT INTO payments(id,user_id,pack_id,credits,amount,method,reference,product_type,product_code) VALUES(?,?,?,?,?,?,?,?,?)").run(id, user.id, pack.id, credits, pack.price, method, method === "havale" ? id : null, "credits", pack.id);
     if (method === "havale") { const s = readS(); return { payment: pubPay(q("SELECT * FROM payments WHERE id=?").get(id)), havale: { iban: s.iban, name: s.accountName, bank: s.bank } }; }
     const back = safeReturn(body.returnUrl) + (body.resumeStudio === true ? "#studio" : "#hesabim");
     try {
@@ -119,7 +355,14 @@ export function registerPayments({ db, route, need, HttpErr, encKey, decKey, cfg
   });
 
   const mine = (user, id) => { need(user, 401, "Giriş yapın."); const p = q("SELECT * FROM payments WHERE id=?").get(id); need(p && (p.user_id === user.id || isAdmin(user)), 404, "Ödeme bulunamadı."); return p; };
-  route("POST", "/api/billing/payments/:id/verify", async ({ user, params }) => ({ payment: pubPay(await verifyStripe(mine(user, params.id))) }));
+  route("POST", "/api/billing/payments/:id/verify", async ({ user, params }) => {
+    const payment = await verifyStripe(mine(user, params.id));
+    const out = { payment: pubPay(payment) };
+    if (payment?.product_type === "pro_license" && payment?.status === "paid") {
+      out.license = pubLicense(q("SELECT * FROM user_licenses WHERE payment_id=?").get(payment.id));
+    }
+    return out;
+  });
   route("POST", "/api/billing/payments/:id/notify", ({ user, params }) => {
     const p = mine(user, params.id); need(p.method === "havale" && p.status === "pending", 400, "Bu ödeme için bildirim yapılamaz.");
     q("UPDATE payments SET notified=datetime('now') WHERE id=?").run(p.id); return { payment: pubPay(q("SELECT * FROM payments WHERE id=?").get(p.id)) };
@@ -156,22 +399,59 @@ export function registerPayments({ db, route, need, HttpErr, encKey, decKey, cfg
     const rows = q("SELECT p.*, u.email, u.name FROM payments p LEFT JOIN users u ON u.id=p.user_id " + (where.length ? "WHERE " + where.join(" AND ") : "") + " ORDER BY (p.status='pending' AND p.notified IS NOT NULL) DESC, p.created DESC LIMIT 200").all(...args);
     const sum = (w) => q("SELECT COUNT(*) n, COALESCE(SUM(amount),0) a, COALESCE(SUM(credits),0) c FROM payments WHERE " + w).get();
     const used = (w) => q("SELECT COALESCE(-SUM(amount),0) n FROM credit_log WHERE amount<0 AND " + w).get().n;
+    const licenses = q("SELECT l.*, u.email, u.name FROM user_licenses l LEFT JOIN users u ON u.id=l.user_id ORDER BY l.activated_at DESC LIMIT 100").all()
+      .map((l) => ({ ...pubLicense(l), email: l.email || null, name: l.name || null }));
     return {
       rows: rows.map((r) => ({ ...pubPay(r), reference: r.reference, email: r.email, name: r.name, note: r.note, session: r.session ? "…" + r.session.slice(-6) : null })),
-      stats: { month: sum("status='paid' AND paid>=datetime('now','start of month')"), all: sum("status='paid'"), pending: sum("status='pending'"), notified: q("SELECT COUNT(*) n FROM payments WHERE status='pending' AND notified IS NOT NULL").get().n,
-        usedMonth: used("created>=datetime('now','start of month')"), balance: q("SELECT COALESCE(SUM(credits),0) n FROM users").get().n },
+      stats: {
+        month: sum("status='paid' AND paid>=datetime('now','start of month')"),
+        all: sum("status='paid'"),
+        pending: sum("status='pending'"),
+        notified: q("SELECT COUNT(*) n FROM payments WHERE status='pending' AND notified IS NOT NULL").get().n,
+        usedMonth: used("created>=datetime('now','start of month')"),
+        balance: q("SELECT COALESCE(SUM(credits),0) n FROM users").get().n,
+        proActive: q("SELECT COUNT(*) n FROM user_licenses WHERE plan='pro' AND status='active'").get().n,
+        proRevenueUsdCents: q("SELECT COALESCE(SUM(amount),0) a FROM payments WHERE product_type='pro_license' AND currency='usd' AND status='paid'").get().a
+      },
       packs: packs(true),
-      settings: { iban: s.iban, accountName: s.accountName, bank: s.bank, card: s.card !== false, havale: s.havale !== false, signupCredits: s.signupCredits, refCredits: s.refCredits, tiers: { ...tiers },
-        stripe: { secret: !!stripeKey(), secretFromEnv: !!process.env.STRIPE_SECRET_KEY, mode: stripeKey().startsWith("sk_live") ? "live" : stripeKey() ? "test" : null, last4: stripeKey() ? stripeKey().slice(-4) : null,
-          webhook: !!secret(s, "stripeWebhook"), webhookUrl: cfg.api + "/api/payments/stripe/webhook" } },
+      licenses,
+      settings: {
+        iban: s.iban, usdIban: s.usdIban, swiftCode: s.swiftCode, accountName: s.accountName, bank: s.bank,
+        card: s.card !== false, havale: s.havale !== false, signupCredits: s.signupCredits, refCredits: s.refCredits, tiers: { ...tiers },
+        proEnabled: s.proEnabled !== false, proTitle: s.proTitle, proSubtitle: s.proSubtitle,
+        proPriceUsdCents: s.proPriceUsdCents, proCredits: s.proCredits, usdTryRate: s.usdTryRate,
+        supportEmail: s.supportEmail, companyLegalName: s.companyLegalName, companyTaxId: s.companyTaxId, companyAddress: s.companyAddress,
+        stripe: {
+          secret: !!stripeKey(), secretFromEnv: !!process.env.STRIPE_SECRET_KEY, mode: stripeKey().startsWith("sk_live") ? "live" : stripeKey() ? "test" : null, last4: stripeKey() ? stripeKey().slice(-4) : null,
+          webhook: !!secret(s, "stripeWebhook"), webhookUrl: cfg.api + "/api/payments/stripe/webhook"
+        }
+      },
     };
   });
   route("POST", "/api/admin/billing/settings", ({ body }) => {
     const s = readS(); const n = { ...s };
-    for (const k of ["iban", "accountName", "bank"]) if (typeof body[k] === "string") n[k] = body[k].trim().slice(0, 120);
+    for (const k of ["iban", "usdIban", "accountName", "bank", "proTitle", "proSubtitle", "supportEmail", "companyLegalName", "companyTaxId", "companyAddress"]) {
+      if (typeof body[k] === "string") n[k] = body[k].trim().slice(0, 160);
+    }
     if (n.iban) { n.iban = n.iban.replace(/\s+/g, "").toUpperCase(); need(/^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/.test(n.iban), 400, "IBAN geçersiz görünüyor."); n.iban = n.iban.replace(/(.{4})/g, "$1 ").trim(); }
-    for (const k of ["card", "havale"]) if (typeof body[k] === "boolean") n[k] = body[k];
-    for (const k of ["signupCredits", "refCredits"]) if (body[k] != null) { const v = Math.floor(+body[k]); need(Number.isFinite(v) && v >= 0 && v <= 100000, 400, "Kredi miktarı 0–100000 olmalı."); n[k] = v; }
+    if (n.usdIban) { n.usdIban = n.usdIban.replace(/\s+/g, "").toUpperCase(); need(/^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/.test(n.usdIban), 400, "USD IBAN geçersiz görünüyor."); n.usdIban = n.usdIban.replace(/(.{4})/g, "$1 ").trim(); }
+    if (typeof body.swiftCode === "string") {
+      const sc = body.swiftCode.replace(/\s+/g, "").toUpperCase().slice(0, 16);
+      need(!sc || /^[A-Z0-9]{8,11}$/.test(sc), 400, "SWIFT / BIC kodu 8–11 karakter olmalı.");
+      n.swiftCode = sc;
+    }
+    for (const k of ["card", "havale", "proEnabled"]) if (typeof body[k] === "boolean") n[k] = body[k];
+    for (const k of ["signupCredits", "refCredits", "proCredits"]) if (body[k] != null) { const v = Math.floor(+body[k]); need(Number.isFinite(v) && v >= 0 && v <= 100000, 400, "Kredi miktarı 0–100000 olmalı."); n[k] = v; }
+    if (body.proPriceUsdCents != null) {
+      const v = Math.round(+body.proPriceUsdCents);
+      need(Number.isFinite(v) && v >= 100 && v <= 10000000, 400, "Pro fiyatı 1–100000 USD arasında olmalı.");
+      n.proPriceUsdCents = v;
+    }
+    if (body.usdTryRate != null) {
+      const v = +body.usdTryRate;
+      need(Number.isFinite(v) && v >= 1 && v <= 500, 400, "USD/TRY kuru 1–500 arasında olmalı.");
+      n.usdTryRate = Math.round(v * 100) / 100;
+    }
     if (body.tiers && typeof body.tiers === "object") { const t = {}; for (const k of ["hizli", "dengeli", "guclu"]) { const v = Math.floor(+body.tiers[k]); need(Number.isFinite(v) && v >= 0 && v <= 1000, 400, "İşlem kredisi 0–1000 olmalı."); t[k] = v; } n.tiers = t; }
     if (typeof body.stripeSecret === "string") { const v = body.stripeSecret.trim(); need(!v || /^(sk|rk)_(test|live)_[A-Za-z0-9]{10,}$/.test(v), 400, "Stripe gizli anahtarı sk_test_… ya da sk_live_… ile başlamalı."); n.stripeSecret = v ? encKey(v) : ""; }
     if (typeof body.stripeWebhook === "string") { const v = body.stripeWebhook.trim(); need(!v || /^whsec_[A-Za-z0-9]{10,}$/.test(v), 400, "Webhook imza anahtarı whsec_… ile başlamalı."); n.stripeWebhook = v ? encKey(v) : ""; }
@@ -199,6 +479,40 @@ export function registerPayments({ db, route, need, HttpErr, encKey, decKey, cfg
     } catch (e) { db.exec("ROLLBACK"); throw e; }
     return { packs: packs(true) };
   });
+  route("POST", "/api/admin/billing/licenses/grant", ({ body }) => {
+    const email = String(body.email || "").trim().toLowerCase();
+    const userIdParam = String(body.userId || "").trim();
+    const unassigned = body.unassigned === true;
+    const credits = Math.max(0, Math.min(100000, Math.floor(+(body.credits ?? 0))));
+    const note = cleanStr(body.note || "Yönetici lisansı", 120);
+    let targetUser = null;
+    if (userIdParam) targetUser = q("SELECT id, email, name FROM users WHERE id=?").get(userIdParam);
+    else if (email) targetUser = q("SELECT id, email, name FROM users WHERE LOWER(email)=?").get(email);
+    if (!unassigned) need(targetUser, 404, "Kullanıcı bulunamadı. Boş anahtar üretmek için atanmamış seçeneğini kullan.");
+    const licId = newLicId();
+    const key = newLicenseKey();
+    const s = readS();
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      q("INSERT INTO user_licenses(id,user_id,plan,license_key,status,price_cents,currency,note) VALUES(?,?,?,?,?,?,?,?)")
+        .run(licId, targetUser?.id || null, "pro", key, "active", s.proPriceUsdCents, "usd", note);
+      if (targetUser && credits > 0) {
+        q("UPDATE users SET credits=COALESCE(credits,0)+? WHERE id=?").run(credits, targetUser.id);
+        log(targetUser.id, credits, "Gitmapp Pro yönetici tanımlaması · " + key);
+      }
+      db.exec("COMMIT");
+    } catch (e) { db.exec("ROLLBACK"); throw e; }
+    return { license: pubLicense(q("SELECT * FROM user_licenses WHERE id=?").get(licId)), email: targetUser?.email || null };
+  });
+  route("POST", "/api/admin/billing/licenses/:id/revoke", ({ params, body }) => {
+    const row = q("SELECT * FROM user_licenses WHERE id=?").get(params.id);
+    need(row, 404, "Lisans bulunamadı.");
+    need(row.status === "active", 400, "Yalnızca aktif lisans iptal edilebilir.");
+    const note = cleanStr(body?.note || "Yönetici iptali", 120);
+    q("UPDATE user_licenses SET status='revoked', revoked_at=datetime('now'), note=? WHERE id=? AND status='active'").run(note, row.id);
+    return { license: pubLicense(q("SELECT * FROM user_licenses WHERE id=?").get(row.id)) };
+  });
+
   const adminPay = (id) => { const p = q("SELECT * FROM payments WHERE id=?").get(id); need(p, 404, "Ödeme bulunamadı."); return p; };
   route("POST", "/api/admin/billing/payments/:id/confirm", ({ params, body }) => {
     const p = adminPay(params.id); need(p.status === "pending", 400, "Yalnızca bekleyen ödeme onaylanabilir.");
@@ -216,13 +530,29 @@ export function registerPayments({ db, route, need, HttpErr, encKey, decKey, cfg
     db.exec("BEGIN IMMEDIATE");
     try {
       if (!q("UPDATE payments SET status='refunded', note=? WHERE id=? AND status='paid'").run("İade · " + String(body.note || "").slice(0, 100), p.id).changes) { db.exec("COMMIT"); return { ok: false }; }
-      if (p.user_id) { const bal = q("SELECT COALESCE(credits,0) c FROM users WHERE id=?").get(p.user_id)?.c || 0; const take = Math.min(bal, p.credits);
-        if (take) { q("UPDATE users SET credits=credits-? WHERE id=?").run(take, p.user_id); log(p.user_id, -take, "İade · " + p.id); } }
+      if (p.user_id && p.credits > 0) {
+        const bal = q("SELECT COALESCE(credits,0) c FROM users WHERE id=?").get(p.user_id)?.c || 0;
+        const take = Math.min(bal, p.credits);
+        if (take) { q("UPDATE users SET credits=credits-? WHERE id=?").run(take, p.user_id); log(p.user_id, -take, "İade · " + p.id); }
+      }
+      if (p.product_type === "pro_license") {
+        q("UPDATE user_licenses SET status='revoked', revoked_at=datetime('now'), note=? WHERE payment_id=? AND status='active'")
+          .run("Ödeme iadesi · " + p.id, p.id);
+      }
       db.exec("COMMIT");
     } catch (e) { db.exec("ROLLBACK"); throw e; }
     return { ok: true };
   });
 
-  // Müşteri Avı modülü kendi teklif ödemeleri için aynı Stripe hesabını ve havale bilgisini kullanır
-  return { signupCredits: () => readS().signupCredits, refCredits: () => readS().refCredits, stripe, cardOn, havale: () => { const s = readS(); return havaleOn() ? { iban: s.iban, name: s.accountName, bank: s.bank } : null; } };
+  // Müşteri Avı modülü ve Store Launch modülü aynı billing yapısını kullanır
+  return {
+    signupCredits: () => readS().signupCredits,
+    refCredits: () => readS().refCredits,
+    stripe,
+    cardOn,
+    havale: () => { const s = readS(); return havaleOn() ? { iban: s.iban, usdIban: s.usdIban, swiftCode: s.swiftCode, name: s.accountName, bank: s.bank } : null; },
+    userProSummary,
+    proProductInfo: () => proProductInfo(readS()),
+    readSettings: readS
+  };
 }

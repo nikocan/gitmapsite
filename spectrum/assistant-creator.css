@@ -307,6 +307,30 @@
   background: color-mix(in srgb, var(--spectrum-blue, #2563eb) 14%, var(--spectrum-panel));
 }
 
+.gm-ac-coach-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.gm-ac-coach-toggle {
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px dashed var(--spectrum-line);
+  background: var(--spectrum-panel);
+  color: var(--spectrum-text);
+  font: 600 13px/1.3 Inter, system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.gm-ac-coach-toggle:hover,
+.gm-ac-coach-toggle:focus-visible {
+  border-color: var(--spectrum-focus, #3b82f6);
+  outline: none;
+}
+
 .gm-ac-field {
   display: flex;
   flex-direction: column;

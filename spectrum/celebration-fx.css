@@ -1,0 +1,512 @@
+/* Gitmapp v9.19.0 — Parıltılı Final Kutlama, Mikro Başarı Kıvılcımı ve Canlı Kurulum Adımları */
+/* K2b uyumlu: yan vurgu çizgisi yok. Modern Web Guidance: @starting-style + ayrı transition-behavior: allow-discrete + reduced-motion koruması. */
+
+.gm-cel-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.gm-cel-overlay {
+  box-sizing: border-box;
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: var(--app-h, 100vh);
+  max-width: 100vw;
+  max-height: var(--app-h, 100vh);
+  margin: 0;
+  padding: 20px 16px max(24px, var(--safe-b, 0px));
+  border: 0;
+  background: rgba(4, 10, 24, 0.56);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  z-index: 99990;
+  display: none;
+  place-items: center;
+  overflow-y: auto;
+  opacity: 0;
+  color: inherit;
+  transition:
+    opacity 0.28s ease,
+    display 0.34s,
+    overlay 0.34s;
+  transition-behavior: allow-discrete;
+}
+
+.gm-cel-overlay::backdrop {
+  background: transparent;
+}
+
+.gm-cel-overlay.is-open {
+  display: grid;
+  opacity: 1;
+}
+
+@starting-style {
+  .gm-cel-overlay.is-open {
+    opacity: 0;
+  }
+  .gm-cel-overlay.is-open .gm-cel-card {
+    opacity: 0;
+    transform: translate3d(0, 22px, 0) scale(0.92);
+  }
+}
+
+.gm-cel-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.gm-cel-core-burst {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  width: 24px;
+  height: 24px;
+  margin-left: -12px;
+  margin-top: -12px;
+  border-radius: 999px;
+  pointer-events: none;
+  z-index: 0;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.92) 0%, rgba(56, 189, 248, 0.65) 38%, rgba(99, 102, 241, 0.22) 70%, transparent 100%);
+  opacity: 0;
+}
+
+.gm-cel-overlay.is-open .gm-cel-core-burst {
+  animation: gmCelCoreRadiate 0.95s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.gm-cel-ring {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  width: 160px;
+  height: 160px;
+  margin-left: -80px;
+  margin-top: -80px;
+  border-radius: 999px;
+  pointer-events: none;
+  z-index: 0;
+  border: 2px solid rgba(56, 189, 248, 0.55);
+  box-shadow: 0 0 38px rgba(56, 189, 248, 0.35), inset 0 0 24px rgba(251, 191, 36, 0.25);
+  opacity: 0;
+}
+
+.gm-cel-overlay.is-open .gm-cel-ring.is-r1 {
+  animation: gmCelRingExpand 1.05s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.gm-cel-overlay.is-open .gm-cel-ring.is-r2 {
+  border-color: rgba(251, 191, 36, 0.45);
+  animation: gmCelRingExpand 1.25s cubic-bezier(0.16, 1, 0.3, 1) 0.1s forwards;
+}
+
+@keyframes gmCelCoreRadiate {
+  0% { opacity: 0.95; transform: scale(0.4); }
+  45% { opacity: 0.85; transform: scale(14); }
+  100% { opacity: 0; transform: scale(26); }
+}
+
+@keyframes gmCelRingExpand {
+  0% { opacity: 0.88; transform: scale(0.25); }
+  100% { opacity: 0; transform: scale(6.2); }
+}
+
+.gm-cel-card {
+  position: relative;
+  z-index: 1;
+  box-sizing: border-box;
+  width: min(100%, 440px);
+  padding: 26px 22px 22px;
+  border-radius: 26px;
+  border: 1px solid rgba(148, 205, 255, 0.32);
+  background: linear-gradient(155deg, rgba(16, 27, 50, 0.96) 0%, rgba(10, 17, 34, 0.98) 100%);
+  color: #f4f8ff;
+  box-shadow:
+    0 28px 64px -18px rgba(2, 6, 23, 0.72),
+    0 0 0 1px rgba(255, 255, 255, 0.08) inset,
+    0 0 42px -10px rgba(56, 189, 248, 0.28);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 14px;
+  font-family: Inter, system-ui, -apple-system, sans-serif;
+  transform: translate3d(0, 0, 0) scale(1);
+  opacity: 1;
+  transition:
+    transform 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.28s ease;
+}
+
+.gm-cel-close-x {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.08);
+  color: #f4f8ff;
+  font: 600 16px/1 inherit;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+
+.gm-cel-close-x:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.gm-cel-crest {
+  width: 68px;
+  height: 68px;
+  border-radius: 22px;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, #38bdf8 0%, #6366f1 52%, #10b981 100%);
+  color: #ffffff;
+  box-shadow: 0 12px 28px -8px rgba(56, 189, 248, 0.55);
+  animation: gmCelCrestPop 0.56s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes gmCelCrestPop {
+  0% { transform: scale(0.55) rotate(-8deg); opacity: 0; }
+  70% { transform: scale(1.06) rotate(2deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0deg); opacity: 1; }
+}
+
+.gm-cel-headline {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(52, 211, 153, 0.16);
+  border: 1px solid rgba(52, 211, 153, 0.36);
+  color: #6ee7b7;
+  font: 650 12.5px/1.2 inherit;
+  letter-spacing: 0.01em;
+}
+
+.gm-cel-title {
+  margin: 0;
+  font: 700 clamp(20px, 4.4vw, 25px)/1.22 inherit;
+  letter-spacing: -0.025em;
+  color: #ffffff;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.gm-cel-sub {
+  margin: 0;
+  font: 400 14px/1.5 inherit;
+  color: #cbd5e1;
+  max-width: 36ch;
+  text-wrap: pretty;
+}
+
+.gm-cel-badges {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 7px;
+}
+
+.gm-cel-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 205, 255, 0.22);
+  background: rgba(255, 255, 255, 0.07);
+  color: #e2e8f0;
+  font: 600 12px/1.2 inherit;
+}
+
+.gm-cel-milestones {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  border: 1px solid rgba(251, 191, 36, 0.32);
+  background: rgba(251, 191, 36, 0.1);
+  text-align: left;
+}
+
+.gm-cel-ms-kicker {
+  font: 700 11.5px/1.2 inherit;
+  color: #fde68a;
+  letter-spacing: 0.02em;
+}
+
+.gm-cel-ms-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font: 500 13px/1.35 inherit;
+  color: #fffbeb;
+}
+
+.gm-cel-ms-item small {
+  color: #fde68a;
+  font-size: 11.5px;
+  flex: none;
+}
+
+.gm-cel-actions {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin-top: 4px;
+}
+
+.gm-cel-btn-pri,
+.gm-cel-btn-sec {
+  flex: 1 1 140px;
+  min-height: 46px;
+  padding: 0 16px;
+  border-radius: 999px;
+  font: 650 14.5px/1.1 inherit;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  transition: transform 0.16s ease, filter 0.16s ease;
+}
+
+.gm-cel-btn-pri {
+  border: 0;
+  background: linear-gradient(135deg, #06b6d4 0%, #2563eb 100%);
+  color: #ffffff;
+  box-shadow: 0 10px 24px -8px rgba(37, 99, 235, 0.6);
+}
+
+.gm-cel-btn-pri:hover {
+  filter: brightness(1.07);
+  transform: translateY(-1px);
+}
+
+.gm-cel-btn-sec {
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.08);
+  color: #f8fafc;
+}
+
+.gm-cel-btn-sec:hover {
+  background: rgba(255, 255, 255, 0.15);
+}
+
+.gm-cel-overlay :focus-visible {
+  outline: 2px solid #93c5fd;
+  outline-offset: 2px;
+}
+
+/* ==================== Mikro Başarı Kıvılcımları ==================== */
+.gm-micro-spark-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 99985;
+  overflow: hidden;
+}
+
+.gm-micro-spark {
+  position: fixed;
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  pointer-events: none;
+  transform: translate3d(0, 0, 0) scale(1);
+  opacity: 1;
+  animation: gmMicroSparkFly 0.68s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes gmMicroSparkFly {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(0.7);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--tx, 24px), var(--ty, -36px), 0) scale(0.15);
+  }
+}
+
+/* ==================== Başarı Bildirim Çubuğu ==================== */
+.gm-milestone-banner {
+  position: fixed;
+  top: max(14px, var(--safe-t, 0px));
+  left: 50%;
+  transform: translate3d(-50%, 0, 0);
+  width: min(calc(100vw - 24px), 420px);
+  padding: 11px 14px;
+  border-radius: 18px;
+  border: 1px solid rgba(251, 191, 36, 0.42);
+  background: rgba(15, 23, 42, 0.96);
+  color: #fffbeb;
+  box-shadow: 0 18px 40px -12px rgba(2, 6, 23, 0.62);
+  z-index: 99988;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-family: Inter, system-ui, sans-serif;
+  opacity: 1;
+  transition: opacity 0.25s ease, transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@starting-style {
+  .gm-milestone-banner {
+    opacity: 0;
+    transform: translate3d(-50%, -14px, 0);
+  }
+}
+
+.gm-milestone-banner-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.gm-milestone-banner-copy strong {
+  font-size: 13.5px;
+  color: #fde68a;
+}
+
+.gm-milestone-banner-copy span {
+  font-size: 12.5px;
+  color: #e2e8f0;
+  overflow-wrap: anywhere;
+}
+
+.gm-milestone-close {
+  min-width: 38px;
+  min-height: 38px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+  cursor: pointer;
+  flex: none;
+}
+
+/* ==================== Canlı 4 Adımlı Kurulum Göstergesi ==================== */
+.gm-build-stepper {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 14px;
+  border-radius: 18px;
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  background: rgba(15, 23, 42, 0.88);
+  color: #f8fafc;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-family: Inter, system-ui, sans-serif;
+}
+
+.gm-build-stepper-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.gm-build-stepper-head strong {
+  font-size: 14px;
+  color: #ffffff;
+}
+
+.gm-build-stepper-badge {
+  font-size: 11.5px;
+  font-weight: 650;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.18);
+  color: #7dd3fc;
+}
+
+.gm-build-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.gm-build-step {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 13px;
+  color: #94a3b8;
+  transition: color 0.2s ease;
+}
+
+.gm-build-step.is-active {
+  color: #f8fafc;
+  font-weight: 600;
+}
+
+.gm-build-step.is-done {
+  color: #6ee7b7;
+}
+
+.gm-build-dot {
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 163, 184, 0.4);
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  flex: none;
+}
+
+.gm-build-step.is-active .gm-build-dot {
+  border-color: #38bdf8;
+  background: rgba(56, 189, 248, 0.22);
+  color: #7dd3fc;
+}
+
+.gm-build-step.is-done .gm-build-dot {
+  border-color: #10b981;
+  background: rgba(16, 185, 129, 0.24);
+  color: #6ee7b7;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gm-cel-overlay,
+  .gm-cel-card,
+  .gm-milestone-banner {
+    transition-duration: 0.14s;
+    transform: none !important;
+  }
+  .gm-cel-core-burst,
+  .gm-cel-ring,
+  .gm-cel-crest,
+  .gm-micro-spark {
+    animation: none !important;
+  }
+}

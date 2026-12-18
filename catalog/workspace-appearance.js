@@ -28,9 +28,28 @@
   // Gece mavisi yeni başlangıç görünümüdür. V2 ile açıkça seçilmiş
   // Sistem/Açık/Koyu korunur; eski işaretsiz varsayılan kayıt Koyu olur.
   if (!migrated) { preference = "dark"; persist(); }
+  const SAHNE_VALUES = ["developer", "assistant", "playful"];
+  const BG_VALUES = ["sade", "canli", "enerjik", "izgara", "eglenceli"];
+  const ACCENT_VALUES = ["sapphire", "emerald", "amber", "terracotta", "indigo"];
+  const normalizeSahne = v => SAHNE_VALUES.includes(v) ? v : "developer";
+  const normalizeBg = v => BG_VALUES.includes(v) ? v : "canli";
+  const normalizeAccent = v => ACCENT_VALUES.includes(v) ? v : "sapphire";
+  let sahne = "developer", shellBg = "canli", shellAccent = "sapphire";
+  try {
+    const storage = root.localStorage;
+    sahne = normalizeSahne(decode(storage.getItem("gm:sahne")));
+    shellBg = normalizeBg(decode(storage.getItem("gm:shellBg")));
+    shellAccent = normalizeAccent(decode(storage.getItem("gm:shellAccent")));
+  } catch (_) {}
   const listeners = new Set();
   let resolved, publishedPreference, destroyed = false;
   const snapshot = () => ({ preference, resolved });
+  function applyShellSurface() {
+    if (destroyed) return;
+    element.setAttribute("data-gitmapp-sahne", sahne);
+    element.setAttribute("data-shell-bg", shellBg);
+    element.setAttribute("data-shell-accent", shellAccent);
+  }
   function refresh() {
     if (destroyed) return;
     const next = resolve(preference), changed = next !== resolved || preference !== publishedPreference;
@@ -48,11 +67,23 @@
   }
   function onSystemChange() { if (preference === "system") refresh(); }
   function onStorage(event) {
+    if (event.key === "gm:sahne" || event.key === "gm:shellBg" || event.key === "gm:shellAccent") {
+      try { if (event.storageArea && event.storageArea !== root.localStorage) return; } catch (_) { return; }
+      if (event.key === "gm:sahne") sahne = normalizeSahne(decode(event.newValue));
+      if (event.key === "gm:shellBg") shellBg = normalizeBg(decode(event.newValue));
+      if (event.key === "gm:shellAccent") shellAccent = normalizeAccent(decode(event.newValue));
+      applyShellSurface();
+      return;
+    }
     if (event.key !== key && event.key !== explicitKey && event.key !== null) return;
     try { if (event.storageArea && event.storageArea !== root.localStorage) return; } catch (_) { return; }
     if (event.key !== explicitKey) preference = event.key === null ? "dark" : normalize(decode(event.newValue));
     if (event.key === explicitKey) explicit = event.newValue !== "false";
-    else if (event.key === null) explicit = false;
+    else if (event.key === null) {
+      explicit = false;
+      sahne = "developer"; shellBg = "canli"; shellAccent = "sapphire";
+      applyShellSurface();
+    }
     refresh();
   }
   const modern = typeof media?.addEventListener === "function";
@@ -83,5 +114,6 @@
     }
   };
   root.GitmappAppearance = api;
+  applyShellSurface();
   refresh();
 })(typeof window === "undefined" ? globalThis : window);

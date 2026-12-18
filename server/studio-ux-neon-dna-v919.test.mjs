@@ -419,6 +419,6 @@ test("v9.19.0: İstemci UX, sessiz mod, HTML şablon kapasitesi ve yardım sözl
   for (const topic of ["studio", "preview", "web", "screenshots", "oti", "yapay-zeka", "sablonlar", "activity", "design"]) {
     assert.match(infoHelpJs, new RegExp(`["']?${topic}["']?\\s*:`));
   }
-  assert.match(indexHtml, /const VERSION="9\.(?:19|[2-9]\d)\.\d+";/);
-  assert.match(indexHtml, /v:"9\.19\.0",date:"2026-12-18"/);
+  assert.match(indexHtml, /const VERSION="9\.(?:2[2-9]|[3-9]\d)\.\d+";/);
+  assert.match(indexHtml, /v:"9\.22\.1",date:"2026-12-18"/);
 });

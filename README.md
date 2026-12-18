@@ -14,6 +14,25 @@ Bu bölüm ve [OpenAI geçiş sözleşmesi](docs/OPENAI-GECISI.md) güncel 9.0 d
 
 # Gitmapsite — Uygulama Dünyası
 
+## Fikir Fabrikası, Bekleme Koçu, Öğrenen Asistan ve Parıldayan Final Kutlaması (v9.19.0)
+
+### Nerede
+
+`server/idea-factory.mjs`, `server/dot-factory.mjs`, `server/agent-os-tools.mjs`, `server/personal-agent-mobile-app.mjs`, `server/server.mjs`, `spectrum/celebration-fx.css`, `spectrum/celebration-fx.js`, `spectrum/idea-factory-coach.css`, `spectrum/idea-factory-coach.js`, `spectrum/agent-os/springboard.js`, `spectrum/agent-os/springboard.css`, `spectrum/assistant-creator.js`, `spectrum/assistant-creator.css`, `spectrum/dot.js`, `spectrum/dot-factory.js`, `spectrum/seven-studio.js`, `spectrum/seven-pages.js`, `index.html` ve `server/idea-factory.test.mjs`.
+
+### Ne yapar
+
+- **Proaktif Bekleme Koçu & Fikir Fabrikası (18+ Alan + Tek Cümle Motoru):** Ne geliştireceğini bilmeyen veya bir süre bekleyen kullanıcılar için Ana Sayfa, Stüdyo, Oti sohbeti, Asistan Oluşturucu ve Kişisel Asistan mobil uygulamasında (`İş & Meslek`, `Günlük Hayat`, `Gelir & Yan Proje`, `Sürpriz Öner` alanlarıyla) otomatik öneriler ve tek cümleden çalışan modül fikirleri (`/api/idea-factory/brainstorm`, `/api/dot-factory/mobile/:id/ideas`) sunar.
+- **Teknik Bilgi Gerektirmeyen Uçtan Uca Arka Planlı Modül Teslimi:** Seçilen her fikir veya paket (`deliverIdeaModule`, `deliverIdeaSuite`, `/api/dot-factory/mobile/:id/deliver`, `/speak` `instantBuild`) tek hamlede veritabanı tablosunu, gerçekçi başlangıç kayıtlarını, akıllı eşik kurallarını, 5/5 öz testini ve Gitmapp Sürüm Notunu kurarak modülü anında çalışır teslim eder; SpringBoard modüllerinde `● Arka Plan Aktif` rozeti ve kurulum sırasında 4 adımlı canlı ilerleme göstergesi sunar.
+- **Öğrenen Asistan Profili & Başarı Rozetleri:** Kullanıcıların çalışma alanı, ilgi etiketleri ve açılan başarı kilometre taşları PII temizliğiyle (`stripPiiShort`) `dot_agent_learning` / `user_learning_profiles` tablolarında saklanır, sesli görüşme yönergelerine eklenir ve `DELETE /api/dot-factory/mobile/:id/learning` ile sıfırlanabilir.
+- **Ekran Ortası Parıldayan Final Kutlaması & Mikro Animasyonlar:** Modül, paket veya Stüdyo uygulaması tamamlandığında native `<dialog>` katmanlarının bile üzerinde (`popover="manual"`) ekran ortasında ışık halkaları ve parçacıklı final kutlama animasyonu (`window.GitmappCelebration.celebrate`), görev tamamlama ve 5/5 test geçişlerinde ise hedefli mikro kıvılcımlar (`sparkleAt` / `milestoneToast`, `prefers-reduced-motion` korumalı) çalışır.
+
+### Testler
+
+- `node --test server/idea-factory.test.mjs server/dot-factory.test.mjs server/personal-agent-mobile-app.test.mjs server/home-antigravity-assistant.test.mjs server/antigravity-studio-assistant-v917.test.mjs server/agent-os-tools.test.mjs`
+- `node --test server/*.test.mjs`
+- `node tools/rules-check.mjs origin/main HEAD`
+
 ## Gece Mavisi & Turuncu Duvar Kağıtları, İkon Sistemi ve Sağlık / Alan Deneyimi (v9.15.0)
 
 ### Nerede
@@ -62,6 +81,23 @@ Gitmapp'in Kod Ajanı ve Ajan Filosu yapısını üçüncü ayak olan **Uygulama
 
 - `node --test server/fleet-bridge.test.mjs server/oti-connector-guide.test.mjs server/fleet.test.mjs server/fleet-perms.test.mjs`
 - `node --test server/*.test.mjs`
+- `node tools/rules-check.mjs origin/main HEAD`
+
+## Gitmapp Sahne, $199 Pro Lisansı ve Store Yayını (v9.21.0)
+
+### Nerede
+
+`server/store-launch.mjs`, `server/payments.mjs`, `spectrum/gitmapp-sahne.js`, `spectrum/gitmapp-sahne.css`, `spectrum/store-pro.js`, `kurumsal/{gizlilik,kullanim-kosullari,hesap-silme,destek}.html` ve `docs/PAZAR-VE-STORE-SATIS-PLANI.md`.
+
+### Ne yapar
+
+- **Gitmapp Sahne & Dinamik Arka Planlar:** `Geliştirici`, `Asistan Oluşturucu` ve `Eğlenceli Gitmapp` çalışma temalarını 5 arka plan moduyla (`Sade`, `Canlı`, `Enerjik` mod rezonanslı, `Izgara`, `Eğlenceli`) sunar; kabuk tercihleri `PATCH /api/me/profile` ile hesaba kaydedilir. Kompakt vurgu rengi seçici tek satır yatay noktalar hâlinde çalışır.
+- **$199 Gitmapp Pro & Hesap/Fatura Ayarları:** `POST /api/billing/pro-checkout` (Stripe USD $199 + TRY/USD Havale/EFT), `GET/PUT /api/me/billing-profile`, `POST /api/billing/pro-activate` (`GM-PRO-…` lisans anahtarı etkinleştirme) ve yönetici lisans verme/iptal araçlarını sağlar.
+- **Store Yayını (`server/store-launch.mjs`):** `GET /api/store-launch/public`, `GET/POST /api/admin/store-launch` ve `POST /api/admin/store-launch/package` uçlarıyla Web / Google Play / App Store hazırlık skorunu, $199 birim ekonomisini ve `capacitor.config.json` + mağaza metadata dosyalarını içeren ZIP paketini üretir.
+
+### Testler
+
+- `node --test server/payments.test.mjs server/store-launch.test.mjs server/gitmapp-sahne-pro-v921.test.mjs server/antigravity-mobile-ux-v920.test.mjs`
 - `node tools/rules-check.mjs origin/main HEAD`
 
 ## Saha Satış Sektör Katmanları, Oto Yedek Parça AI, Keşfet / Görsel / URL Stil Klonlama ve Premium Vitrinler (v9.9.0)

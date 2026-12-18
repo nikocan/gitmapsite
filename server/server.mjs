@@ -19,6 +19,7 @@ import { sendMail, layout } from "./mail.mjs";
 import { registerRadar } from "./radar.mjs";
 import { registerStoreSales } from "./store-sales.mjs";
 import { registerPayments } from "./payments.mjs";
+import { registerStoreLaunch } from "./store-launch.mjs";
 import { registerOutreach } from "./outreach.mjs";
 import { announceDesignPlan, describeExpertise, registerExpertise } from "./expertise.mjs";
 import { registerSkills } from "./skills.mjs";
@@ -44,6 +45,7 @@ import { registerSkillImport } from "./skill-import.mjs";
 import { registerAppAi, gmaiLib, publishedTransport } from "./app-ai.mjs";
 import { registerAutomations } from "./automations.mjs";
 import { registerIdeaDiscovery } from "./idea-discovery.mjs";
+import { registerIdeaFactory } from "./idea-factory.mjs";
 import { registerUx, UX_EVENTS } from "./ux.mjs";
 import { registerCoreAgent } from "./core-agent.mjs";
 import { registerFleet } from "./fleet.mjs";
@@ -175,7 +177,8 @@ const jsonObj = (t) => { try { const v = JSON.parse(t || "{}"); return v && type
 const keyLast4 = (id, prov) => { try { return q("SELECT last4 FROM user_keys WHERE user_id=? AND provider=?").get(id, prov)?.last4 || null; } catch { return null; } };
 const hostingerLast4 = (id) => { try { return q("SELECT last4 FROM user_keys WHERE user_id=? AND provider='hostinger'").get(id)?.last4 || null; } catch { return null; } };
 let fieldSales = null;
-const pubUser = (u) => u && ({ id: u.id, akis: !!u.akis_on, email: u.email, name: u.name, verified: !!u.email_verified, github: u.github_login || null, google: !!u.google_sub, hostinger: hostingerLast4(u.id), higgsfield: keyLast4(u.id, "higgsfield"), canva: !!keyLast4(u.id, "canva"), admin: isAdmin(u), unlimitedCredits: isAdmin(u), fieldRep: fieldSales?.repInfo ? fieldSales.repInfo(u) : null, credits: u.credits ?? 0, nickname: u.nickname || "", role: u.role || "", instructions: u.instructions || "", avatar: u.avatar || "", prefs: jsonObj(u.prefs), created: u.created });
+let billing = null;
+const pubUser = (u) => u && ({ id: u.id, akis: !!u.akis_on, email: u.email, name: u.name, verified: !!u.email_verified, github: u.github_login || null, google: !!u.google_sub, hostinger: hostingerLast4(u.id), higgsfield: keyLast4(u.id, "higgsfield"), canva: !!keyLast4(u.id, "canva"), admin: isAdmin(u), unlimitedCredits: isAdmin(u), fieldRep: fieldSales?.repInfo ? fieldSales.repInfo(u) : null, pro: billing?.userProSummary ? billing.userProSummary(u.id) : null, credits: u.credits ?? 0, nickname: u.nickname || "", role: u.role || "", instructions: u.instructions || "", avatar: u.avatar || "", prefs: jsonObj(u.prefs), created: u.created });
 // Kullanıcının Ayarlar > Profil'de yazdıkları: her yapay zekâ isteğine veri olarak eklenir; güvenlik kurallarını değiştiremez
 const PROFILE_ROLES = ["Restoran ve kafe", "Sağlık ve klinik", "Eğitim", "E-ticaret ve mağaza", "Emlak", "Hizmet işletmesi", "Pazarlama ve ajans", "Yazılım ve teknoloji", "Finans", "Öğrenci", "Diğer"];
 function userRule(user, before = false, kind = null) {
@@ -1789,7 +1792,7 @@ route("POST", "/api/auth/login", ({ body }) => {
   return { token: sign({ uid: u.id, version:u.session_version }), user: pubUser(u) };
 });
 route("GET", "/api/auth/me", ({ user }) => ({ user: pubUser(user) }));
-const PREF_KEYS = { reduceMotion: "b", sendKey: ["enter", "mod"], voice: "b", guide: "b", engine: "b", listed: "b", analytics: "b", ghost: "b", pins: "a" };
+const PREF_KEYS = { reduceMotion: "b", sendKey: ["enter", "mod"], voice: "b", guide: "b", engine: "b", listed: "b", analytics: "b", ghost: "b", pins: "a", sahne: ["developer", "assistant", "playful"], shellBg: ["sade", "canli", "enerjik", "izgara", "eglenceli"], shellAccent: ["sapphire", "emerald", "amber", "terracotta", "indigo"] };
 route("PATCH", "/api/me/profile", ({ user, body }) => {
   need(user, 401, "Giriş yapın");
   const set = {};
@@ -3419,7 +3422,8 @@ publishHosting = registerPublishHosting({
 
 // Mağaza
 const ownsSale = registerStoreSales({ db, route, need });
-const billing = registerPayments({ db, route, need, HttpErr, encKey, decKey, cfg: CFG, tiers: TIER_CREDITS, isAdmin });
+billing = registerPayments({ db, route, need, HttpErr, encKey, decKey, cfg: CFG, tiers: TIER_CREDITS, isAdmin });
+registerStoreLaunch({ db, route, need, billing, cfg: CFG });
 registerDepo({ db, route, need, dir: E.DEPO_DIR || path.join(path.dirname(path.resolve(CFG.db)), "depo"), allowLocal: E.DEPO_ALLOW_LOCAL === "1", publicBase: CFG.api });
 registerWebReference({ route, need });
 registerWebExplorer({ db, route, need, dir: E.EXPLORER_DIR || path.join(path.dirname(path.resolve(CFG.db)), "explorer"), allowLocal: E.EXPLORER_ALLOW_LOCAL === "1" || E.DEPO_ALLOW_LOCAL === "1", publicBase: CFG.api });
@@ -3588,6 +3592,7 @@ GMAI = registerAppAi({ db, route, need, chatWith, clientIp, isAdmin, aiRoute: as
 registerUx({ db, route });
 const automations = registerAutomations({ db, route, need, str, rid });
 registerIdeaDiscovery({ db, route, need });
+registerIdeaFactory({ db, route, need, chat, aiReady: hasPlatformAi });
 // v6.16.1 — Sağlayıcı bakiye sağlığı: son 6 saatteki 401/402 hataları ve OpenRouter bakiyesi (Core agent “ai_balance” kuralı okur)
 const aiHealth = () => ({
   fails: [...PROVIDER_FAIL].filter(([, f]) => Date.now() - f.at < 6 * 3600e3)
@@ -3670,6 +3675,9 @@ const personalAgentMobileApp = registerPersonalAgentMobileApp({
   generateImage: agentGenerateImage,
   speakForAgent: dotFactoryApi.speakForAgent,
   decideApprovalForAgent: dotFactoryApi.decideApprovalForAgent,
+  createModuleInternal: dotFactoryApi.createModuleInternal,
+  moduleView: dotFactoryApi.moduleView,
+  audit: dotFactoryApi.audit,
   openaiKeys: dotOpenAIKeys,
   realtimeModel: () => E.DOT_REALTIME_MODEL,
   // The selected account remains fixed for the authorized assistant's response.

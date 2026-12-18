@@ -2333,6 +2333,46 @@ progress.os-ring::-moz-progress-bar {
   }
 }
 
+.os-backend-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(16, 185, 129, 0.38);
+  background: rgba(16, 185, 129, 0.14);
+  color: var(--green, #34d399);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.os-idea-modal-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.os-idea-modal-card {
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--surf2);
+  padding: 11px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.os-idea-modal-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.os-idea-modal-card p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--mut);
+}
+
 @media (pointer: coarse), (max-width: 560px) {
   .os-edit-pill,
   .os-back-btn,

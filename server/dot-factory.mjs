@@ -8,6 +8,14 @@
 // - Denetim günlüğüne (dot_factory_audit) kişisel veri / sır yazılmaz.
 import crypto from "node:crypto";
 import {
+  ensureIdeaFactoryTables,
+  generateIdeasFromSentence,
+  deliverIdeaModule,
+  getAgentLearning,
+  updateAgentLearning,
+  buildCelebrationPayload,
+} from "./idea-factory.mjs";
+import {
   A2UI_CARD_TYPES,
   AGENT_ATMOSPHERES,
   READY_AGENT_PACKS,
@@ -746,6 +754,9 @@ export function detectDotIntent(text) {
   if (/(sınır\s*kural[ıi]|sinir\s*kurali|eşik\s*kural[ıi]|esik\s*kurali|kural\s*ekle|altına\s*düşerse\s*uyar|altina\s*duserse\s*uyar|üstüne\s*çıkarsa\s*uyar|ustune\s*cikarsa\s*uyar|limit\s*aşılırsa|limit\s*asilirsa|(?:termin|tarih|vade)\s*geçerse\s*uyar)/i.test(t)) {
     return { type: "add_rule" };
   }
+  if (/(?:kendin[iu]\s*nasıl\s*geliştir|seni\s*nasıl\s*geliştir|asistan[ıi]\s*nasıl\s*geliştir|nasıl\s*geliş(?:ir|tir)|gelişim\s*rehberi|öz\s*gelişim|kendini\s*geliştirme\s*rehberi)/i.test(t)) {
+    return { type: "self_improve_guide" };
+  }
   if (/(alan\s*ekle|alanı\s*ekle|kolon\s*ekle|sütun\s*ekle|modülü\s*geliştir|modulu\s*gelistir|modülü\s*büyüt|kendini\s*geliştir)/i.test(t)) {
     return { type: "evolve_module" };
   }
@@ -796,6 +807,9 @@ export function detectDotIntent(text) {
   if (/(toplant[ıi]\s*notu|sesli\s*not\s*(al|kaydet)|notlara\s*(ekle|kaydet))/i.test(t)) {
     return { type: "take_note" };
   }
+  if (/(?:ne\s+(?:geliştirece[ğg]imi|gelistirecegimi|yapaca[ğg][ıi]m[ıi]|kuraca[ğg][ıi]m[ıi]|ekleyece[ğg]imi)\s*bilmiyorum|fikir\s*(?:ver|öner|oner|fabrikas[ıi]|üret|uret|bul|oluştur|olustur)|ne\s*(?:kurabilirim|yapabilirim|geliştirebilirim|gelistirebilirim)|ilham\s*ver)/i.test(t)) {
+    return { type: "idea_factory", sentence: t };
+  }
   if (/(sorun|problem|aks[ıi]yor|kar[ıi][şs][ıi]yor|yetişemiyor|yetisemiyor|gecikiyor|çözüm\s*üret|cozum\s*uret|nasıl\s*çöz|nasil\s*coz|unutuyorum)/i.test(t)) {
     return { type: "solve_problem" };
   }
@@ -808,10 +822,14 @@ export function detectDotIntent(text) {
   if (/(özet|ozet|ölç|olc|rapor|kpi|durum|göster|ekrana\s*getir|listele|kaç)/i.test(t)) {
     return { type: "measure_summary" };
   }
+  if (/(?:işletiyorum|isletiyorum|çalışıyorum|calisiyorum|veriyorum|sahibiyim|ilgileniyorum|uğraşıyorum|ugrasiyorum|dükkan[ıi]m|dukkanim|ofisim|klini[ğg]im|salonum|atölyem|ma[ğg]azam)/i.test(t)) {
+    return { type: "idea_factory", sentence: t };
+  }
   return { type: "assist" };
 }
 
 export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiReady = () => false, onApproveAction = null, getMailSnapshot = null, webSearch = null, generateImage = null }) {
+  ensureIdeaFactoryTables(db);
   db.exec(`
     CREATE TABLE IF NOT EXISTS dot_agents (
       id TEXT PRIMARY KEY,
@@ -1054,6 +1072,7 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
       mobileUi: normalizeMobileUi(jparse(a.mobile_ui_json, {}), { category: a.category, name: a.name, goal: a.persona }),
       permissions: normalizePerms(jparse(a.permissions_json, {})),
       active: !!a.active, version: a.version, modules: modViews, pendingApprovals,
+      learning: getAgentLearning(db, a.id, a.owner_id),
       ...(turns !== undefined ? { turns } : {}),
       created: a.created, updated: a.updated,
     };
@@ -1385,7 +1404,7 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
 
     const intent = detectDotIntent(text);
     const mods = q("SELECT * FROM dot_modules WHERE agent_id=? AND COALESCE(archived,0)=0 ORDER BY created ASC").all(a.id);
-    const wantsPlan = body?.planFirst === true || /\bplan(?:la| çıkar| yap)\b/i.test(text);
+    const wantsPlan = body?.instantBuild === true ? false : (body?.planFirst === true || /\bplan(?:la| çıkar| yap)\b/i.test(text));
     let reply = "";
     let surface = null;
     let a2ui = null;
@@ -1398,6 +1417,9 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
     let testReport = null;
     let releaseNote = null;
     let planObj = null;
+    let celebration = null;
+    let ideasData = null;
+    let learningData = null;
 
     if (intent.type === "guard_approval") {
       const aid = "AP" + rid(8).toUpperCase();
@@ -1442,6 +1464,136 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
           { id: "reject", label: "Reddet", kind: "reject", tone: "danger" }
         ],
         meta: { approvalId: aid, kind: intent.kind, ...(payloadObj.moduleId ? { moduleId: payloadObj.moduleId } : {}) }
+      });
+    } else if (intent.type === "self_improve_guide") {
+      const uiNow = jparse(a.ui_json, {});
+      const themeObj = ASSISTANT_THEMES.find((t) => t.id === (uiNow.assistantTheme || "aurora")) || ASSISTANT_THEMES[0];
+      const latestMod = mods[0] || null;
+      const latestMotion = (latestMod?.ui_config && jparse(latestMod.ui_config, {}).motionEffect) || "spring";
+      const motionObj = APP_MOTION_PRESETS.find((m) => m.id === latestMotion) || APP_MOTION_PRESETS[0];
+      const steps = [
+        {
+          id: "evo-module",
+          title: "1. Yeni Modül & Arka Plan Ekle",
+          subtitle: mods.length
+            ? `Şu an ${mods.length} aktif modülün var. Yeni bir iş akışı söyleyerek anında veritabanlı yeni ekran ekleyebilirsin.`
+            : "Henüz özel modülün yok. İşini 1 cümleyle anlat; arka plan veritabanlı ilk modülünü hemen kurayım.",
+          badge: "Modül",
+          tone: "info",
+          command: "Bana düzenli bir randevu ve müşteri takip uygulaması planla",
+        },
+        {
+          id: "evo-motion",
+          title: "2. Tema & Animasyon Efekti Uygula",
+          subtitle: `Aktif tema: ${themeObj.name}, hareket: ${motionObj.name}. 7 tema ve 5 animasyon efekti arasında anında geçiş yapabilirsin.`,
+          badge: "Efekt",
+          tone: "info",
+          command: "Uygulamaya ışık parıltısı hareket efekti ekle",
+        },
+        {
+          id: "evo-rule",
+          title: "3. Akıllı Kural & Otomasyon Öğret",
+          subtitle: "Kritik eşikler, sabah özetleri veya hatırlatma kuralları ekleyerek arka planda 7/24 çalışmamı sağla.",
+          badge: "Kural",
+          tone: "good",
+          command: "Kritik eşik 5 altına düşerse uyar kuralı ekle",
+        },
+        {
+          id: "evo-test",
+          title: "4. 5/5 Öz-Test & Sürüm Notu Çalıştır",
+          subtitle: "Tüm ekranları, verileri ve kuralları otomatik kontrol edip tarihli Gitmapp Sürüm Notu üreteyim.",
+          badge: "5/5 Test",
+          tone: "good",
+          command: "Uygulamayı baştan sona test et",
+        },
+      ];
+      audit(user.id, a.id, "self_improve_guide", "Asistan öz-gelişim rehberi gösterildi");
+      reply = `Kendimi 4 yolla adım adım geliştirebilirim: (1) Tek cümleyle yeni arka planlı modül kurabilirim (${mods.length} aktif modül), (2) 7 tema ve 5 animasyon efektiyle görünümümü yenileyebilirim (${themeObj.name} · ${motionObj.name}), (3) akıllı takip kuralları öğrenebilirim ve (4) her değişiklikten sonra 5/5 öz-test yapıp sürüm notu çıkarabilirim. Aşağıdaki yönlendirmelerden birine dokun ya da en alttaki alana istediğini yaz!`;
+      surface = {
+        kind: "evolution_guide",
+        title: "Asistan Öz-Gelişim Rehberi",
+        moduleCount: mods.length,
+        theme: themeObj.name,
+        motion: motionObj.name,
+        steps,
+      };
+      a2ui = normalizeA2UISurface({
+        type: "suggestion",
+        badge: "✦ Öz-Gelişim Rehberi",
+        title: "Kendimi Nasıl Geliştirebilirim?",
+        subtitle: "Aşağıdaki adımlardan birine dokun; canlı animasyon ve yönlendirmeyle hemen uygulayayım.",
+        kpis: [
+          { label: "Aktif Modül", value: String(mods.length) },
+          { label: "Tema", value: themeObj.name },
+          { label: "Hareket", value: motionObj.name },
+        ],
+        items: steps.map((s) => ({
+          title: s.title,
+          subtitle: s.subtitle,
+          badge: s.badge,
+          tone: s.tone,
+        })),
+        actions: [
+          { id: "evo_act_ideas", label: "✦ Fikir & Modül Öner", kind: "command", command: "Bana ne geliştirebileceğim için fikir ver", tone: "primary" },
+          { id: "evo_act_motion", label: "Işık Parıltısı Efekti", kind: "command", command: "Uygulamaya ışık parıltısı hareket efekti ekle", tone: "ghost" },
+          { id: "evo_act_theme", label: "Zümrüt Teması", kind: "command", command: "Temayı Zümrüt yap", tone: "ghost" },
+          { id: "evo_act_test", label: "5/5 Öz-Test", kind: "command", command: "Uygulamayı baştan sona test et", tone: "ghost" },
+        ],
+        meta: {
+          cardKind: "evolution_guide",
+          steps,
+        },
+      });
+    } else if (intent.type === "idea_factory") {
+      const currentLearning = getAgentLearning(db, a.id, user.id);
+      const gen = generateIdeasFromSentence({
+        sentence: text,
+        mood: body?.mood || "",
+        existingTitles: mods.map((m) => m.title),
+        learningProfile: currentLearning,
+      });
+      const updatedL = updateAgentLearning(db, a.id, user.id, {
+        ...gen.learningSuggestion,
+        addIdeas: 1,
+        unlockMilestones: text.length >= 4 ? ["first_idea", "assistant_learned"] : ["first_idea"],
+      });
+      ideasData = gen;
+      learningData = updatedL.learning;
+      audit(user.id, a.id, "idea_brainstorm", clip(`Fikir önerisi üretildi: ${gen.detectedDomain.label}`, 220));
+      reply = `${gen.understood} Senin için hemen kurulup çalışabilecek ${gen.ideas.length} modül önerdim: ${gen.ideas.map((i) => i.title).join(", ")}. Birine dokunursan arka planı ve örnek verileriyle anında kurarım.${gen.followUpQuestion ? ` ${gen.followUpQuestion}` : ""}`;
+      surface = {
+        kind: "ideas",
+        title: gen.suiteTitle,
+        understood: gen.understood,
+        followUpQuestion: gen.followUpQuestion,
+        ideas: gen.ideas,
+        learning: learningData,
+      };
+      a2ui = normalizeA2UISurface({
+        type: "suggestion",
+        badge: "✦ Fikir Fabrikası · Anında Çalışır",
+        title: gen.suiteTitle,
+        subtitle: gen.understood,
+        items: gen.ideas.map((i) => ({
+          title: i.title,
+          subtitle: i.tagline,
+          badge: `${i.backendSummary?.starterRecordCount || 1} hazır kayıt`,
+          tone: "info",
+        })),
+        actions: gen.ideas.slice(0, 3).map((i, idx) => ({
+          id: "deliver_idea_" + (idx + 1),
+          label: `${i.title} Kur`,
+          kind: "deliver_idea",
+          idea: i,
+          command: i.buildCommand,
+          tone: idx === 0 ? "primary" : "ghost",
+        })),
+        meta: {
+          cardKind: "ideas",
+          understood: gen.understood,
+          followUpQuestion: gen.followUpQuestion,
+          ideas: gen.ideas,
+        },
       });
     } else if (intent.type === "create_module") {
       need(perms.create_modules, 403, "Bu Dot için yeni modül kurma yetkisi kapalı. Güvenlik kalkanından açabilirsiniz.");
@@ -1501,6 +1653,60 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
           ],
           meta: { cardKind: "plan", planId: planObj.id, steps: planObj.steps },
         });
+      } else if (body?.instantBuild === true || body?.idea) {
+        const genMatch = generateIdeasFromSentence({ sentence: text });
+        const fallbackStarters = genMatch?.ideas?.[0]?.starterRecords || [
+          { title: `${modCfg.title} — Örnek Kayıt`, status: "acik", amountKurus: 120000, data: {} },
+        ];
+        const ideaInput = body?.idea && typeof body.idea === "object"
+          ? {
+              ...modCfg,
+              ...body.idea,
+              fields: Array.isArray(body.idea.fields) && body.idea.fields.length ? body.idea.fields : modCfg.fields,
+              kpis: Array.isArray(body.idea.kpis) && body.idea.kpis.length ? body.idea.kpis : modCfg.kpis,
+              rules: Array.isArray(body.idea.rules) && body.idea.rules.length ? body.idea.rules : modCfg.rules,
+              starterRecords: Array.isArray(body.idea.starterRecords) && body.idea.starterRecords.length ? body.idea.starterRecords : fallbackStarters,
+            }
+          : {
+              ...modCfg,
+              domainLabel: spec.kind,
+              starterRecords: fallbackStarters,
+            };
+        const delivered = deliverIdeaModule({
+          db,
+          rid,
+          nowSql,
+          ownerId: user.id,
+          agentId: a.id,
+          idea: ideaInput,
+          sentence: text,
+          createModuleInternal,
+          moduleView,
+          audit,
+          runSelfTest: runAssistantAppSelfTest,
+          buildReleaseNote: buildGitmappReleaseNote,
+          seedRecords: true,
+        });
+        const mv = delivered.module;
+        createdModuleId = mv.id;
+        testReport = delivered.testReport;
+        releaseNote = delivered.releaseNote;
+        celebration = delivered.celebration;
+        learningData = delivered.learning;
+        reply = `“${mv.title}” modülünü arka plan veritabanı, ${delivered.seededCount} hazır kayıt ve ${testReport.score} otomatik testiyle hemen çalışır hale getirdim.`;
+        surface = { kind: "module", moduleId: mv.id, title: mv.title, version: mv.version, kpis: mv.kpis, fields: mv.fields, records: mv.records, viewMode: mv.viewMode, rules: mv.rules, testReport, releaseNote, celebration };
+        a2ui = normalizeA2UISurface({
+          type: "module",
+          badge: `${releaseNote.label} · Test ${testReport.score}`,
+          title: mv.title,
+          subtitle: reply,
+          kpis: mv.kpis,
+          items: mv.fields.map((f) => ({ title: f.label, subtitle: `Alan türü: ${f.type}`, badge: "Hazır", tone: "info" })),
+          actions: [
+            { id: "open_mod", label: `${mv.title} Aç`, kind: "open_app", target: mv.id, tone: "primary" },
+          ],
+          meta: { moduleId: mv.id, version: mv.version, fields: mv.fields, records: mv.records, testReport, releaseNote, celebration },
+        });
       } else {
         const createdMod = createModuleInternal(user.id, a.id, {
           ...modCfg,
@@ -1514,8 +1720,23 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
         q("UPDATE dot_agents SET version=version+1, updated=? WHERE id=?").run(nowSql(), a.id);
         audit(user.id, a.id, "module_created", `Yeni modül kuruldu: ${createdMod.title} (${modCfg.kind})`);
         const mv = moduleView(q("SELECT * FROM dot_modules WHERE id=?").get(createdMod.id));
+        const learned = updateAgentLearning(db, a.id, user.id, {
+          domainLabel: spec.kind,
+          interestTag: mv.title,
+          addBuilt: 1,
+          unlockMilestones: ["first_module", ...(testReport?.passed ? ["self_test_5_5"] : [])],
+        });
+        learningData = learned.learning;
+        celebration = buildCelebrationPayload({
+          headline: "Modülün Hazır ve Çalışıyor!",
+          title: mv.title,
+          subtitle: `${mv.title} arka plan veritabanı ve ${testReport.score} testiyle kullanıma hazır.`,
+          moduleId: mv.id,
+          badges: ["Arka Plan Aktif", `${testReport.score} Test Geçti`, releaseNote.label],
+          unlockedMilestones: learned.newlyUnlocked,
+        });
         reply = `“${mv.title}” uygulamanı sessizce kurdum, kendi içinde test ettim (${testReport.score}) ve ana ekranına ekledim. ${releaseNote.label} (${releaseNote.date}) hazır — istersen temasını, düzenini ya da hareket efektini değiştirebilirsin.`;
-        surface = { kind: "module", moduleId: mv.id, title: mv.title, version: mv.version, kpis: mv.kpis, fields: mv.fields, records: mv.records, viewMode: mv.viewMode, rules: mv.rules, testReport, releaseNote };
+        surface = { kind: "module", moduleId: mv.id, title: mv.title, version: mv.version, kpis: mv.kpis, fields: mv.fields, records: mv.records, viewMode: mv.viewMode, rules: mv.rules, testReport, releaseNote, celebration };
         a2ui = normalizeA2UISurface({
           type: "module",
           badge: `${releaseNote.label} · Test ${testReport.score}`,
@@ -1523,7 +1744,7 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
           subtitle: reply,
           kpis: mv.kpis,
           items: mv.fields.map((f) => ({ title: f.label, subtitle: `Alan türü: ${f.type}`, badge: "Hazır", tone: "info" })),
-          meta: { moduleId: mv.id, version: mv.version, fields: mv.fields, records: mv.records, testReport, releaseNote }
+          meta: { moduleId: mv.id, version: mv.version, fields: mv.fields, records: mv.records, testReport, releaseNote, celebration }
         });
       }
     } else if (intent.type === "add_rule") {
@@ -1964,8 +2185,23 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
         q("UPDATE dot_agents SET pending_plan_json='null', version=version+1, updated=? WHERE id=?").run(nowSql(), a.id);
         audit(user.id, a.id, "module_created", `Plan onaylandı ve uygulama kuruldu: ${createdMod.title}`);
         const mv = moduleView(q("SELECT * FROM dot_modules WHERE id=?").get(createdMod.id));
+        const learned = updateAgentLearning(db, a.id, user.id, {
+          domainLabel: pendingPlan.modCfg?.kind || "",
+          interestTag: mv.title,
+          addBuilt: 1,
+          unlockMilestones: ["first_module", ...(testReport?.passed ? ["self_test_5_5"] : [])],
+        });
+        learningData = learned.learning;
+        celebration = buildCelebrationPayload({
+          headline: "Plan Onaylandı — Modülün Hazır!",
+          title: mv.title,
+          subtitle: `${mv.title} uygulaman ${testReport.score} testi geçerek arka planıyla birlikte kuruldu.`,
+          moduleId: mv.id,
+          badges: ["Arka Plan Aktif", `${testReport.score} Test Geçti`, releaseNote.label],
+          unlockedMilestones: learned.newlyUnlocked,
+        });
         reply = `Onayını aldım ve sessizce tamamladım. “${mv.title}” uygulaman ${testReport.score} kontrolden geçerek kullanıma hazır hale geldi. ${releaseNote.label} (${releaseNote.date}) oluşturuldu.`;
-        surface = { kind: "module", moduleId: mv.id, title: mv.title, version: mv.version, kpis: mv.kpis, fields: mv.fields, records: mv.records, viewMode: mv.viewMode, rules: mv.rules, testReport, releaseNote };
+        surface = { kind: "module", moduleId: mv.id, title: mv.title, version: mv.version, kpis: mv.kpis, fields: mv.fields, records: mv.records, viewMode: mv.viewMode, rules: mv.rules, testReport, releaseNote, celebration };
         a2ui = normalizeA2UISurface({
           type: "module",
           badge: `${releaseNote.label} · Test ${testReport.score}`,
@@ -1980,7 +2216,7 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
             { id: "open_mod", label: `${mv.title} Aç`, kind: "open_app", target: mv.id, tone: "primary" },
             { id: "publish_mod", label: "Yayınla", kind: "command", command: `${mv.title} uygulamasını yayınla`, tone: "ghost" },
           ],
-          meta: { moduleId: mv.id, version: mv.version, testReport, releaseNote, fields: mv.fields, records: mv.records },
+          meta: { moduleId: mv.id, version: mv.version, testReport, releaseNote, celebration, fields: mv.fields, records: mv.records },
         });
       }
     } else if (intent.type === "test_app") {
@@ -2212,6 +2448,9 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
       ...(planObj ? { plan: planObj } : {}),
       ...(testReport ? { testReport } : {}),
       ...(releaseNote ? { releaseNote } : {}),
+      ...(celebration ? { celebration } : {}),
+      ...(ideasData ? { ideas: ideasData.ideas, ideaFactory: ideasData } : {}),
+      ...(learningData ? { learning: learningData } : {}),
       ...(sources ? { sources } : {}),
       ...(mediaItem ? { mediaItem } : {}),
       ...(toolTrace.length ? { toolTrace } : {}),
