@@ -2,6 +2,7 @@
 :root[data-spectrum] .app.work-shell[data-screen] .main>.work-bar {
  position:relative!important;
  top:0!important;
+ z-index:42;
  flex-shrink:0;
  isolation:isolate;
  opacity:1!important;
@@ -19,18 +20,69 @@
  -webkit-mask-image:none!important;
  mask-image:none!important;
 }
+/* WebKit iOS/iPadOS 26-27 FixedColorExtensionView guard:
+   Satisfies LocalFrameView::fixedContainerEdges() (>10px tall, 100% wide, top:0) with computed solid bg
+   and zero painted pixels (background-clip:text on an empty element) so system scroll-edge blur turns off. */
+.gm-ios-top-guard {
+ display:none;
+ --gm-guard-bg:#080f20;
+}
+:root[data-spectrum=light] .gm-ios-top-guard {
+ --gm-guard-bg:#f2f6fb;
+}
+:root.ios[data-spectrum] > body > .gm-ios-top-guard {
+ display:block;
+ position:fixed;
+ top:0;
+ left:0;
+ right:0;
+ width:100%;
+ height:12px;
+ z-index:2147483647;
+ pointer-events:none;
+ background-color:var(--gm-guard-bg,#080f20);
+ -webkit-background-clip:text;
+ background-clip:text;
+}
+@supports (-webkit-touch-callout: none) {
+ :root[data-spectrum] > body > .gm-ios-top-guard {
+  display:block;
+  position:fixed;
+  top:0;
+  left:0;
+  right:0;
+  width:100%;
+  height:12px;
+  z-index:2147483647;
+  pointer-events:none;
+  background-color:var(--gm-guard-bg,#080f20);
+  -webkit-background-clip:text;
+  background-clip:text;
+ }
+}
+@media (display-mode: standalone) {
+ :root[data-spectrum] > body > .gm-ios-top-guard {
+  display:block;
+  position:fixed;
+  top:0;
+  left:0;
+  right:0;
+  width:100%;
+  height:12px;
+  z-index:2147483647;
+  pointer-events:none;
+  background-color:var(--gm-guard-bg,#080f20);
+  -webkit-background-clip:text;
+  background-clip:text;
+ }
+}
+@media (forced-colors: active) {
+ .gm-ios-top-guard { display:none!important; }
+}
 /* Use the reported inset once, including in standalone and split views. */
 @media (min-width:600px) {
  :root.ios[data-spectrum] {
-  --ipad-top:var(--safe-t,0px);
- }
- :root.ios[data-spectrum] .app.work-shell[data-screen] .main>.work-bar {
-  padding-top:calc(var(--ipad-top) + 6px)!important;
-  position:relative!important;
-  flex-shrink:0;
- }
- :root.ios[data-spectrum] .app.work-shell[data-screen] :is(#workspace-navigation,.desktop-nav-rail,#mobile-navigation) {
-  padding-top:calc(var(--ipad-top) + 6px)!important;
+  --ipad-top:max(12px,var(--safe-t,0px));
  }
  :root.ios[data-spectrum] .gm-top-drawer-backdrop {
   padding-top:var(--ipad-top);
@@ -116,12 +168,33 @@
  gap:6px!important;
  padding:5px max(10px,env(safe-area-inset-right)) 5px max(10px,env(safe-area-inset-left))!important;
  padding-top:calc(5px + var(--safe-t,0px))!important;
- z-index:40;
+ z-index:42;
 }
 :root[data-spectrum=light] .app.work-shell[data-screen] .main>.work-bar[data-navigation=workspace] {
  --bar-surface:var(--spectrum-shell);
  --bar-selected:var(--spectrum-panel);
  --bar-shadow:inset 0 0 0 1px #1519210d,0 2px 6px #1519210d;
+}
+/* iPad & desktop iOS header alignment: placed AFTER base work-bar[data-navigation=workspace] with #root specificity so both columns align. */
+@media (min-width:600px) {
+ :root.ios[data-spectrum] #root .app.work-shell[data-screen] .main>.work-bar,
+ :root.ios[data-spectrum] #root .app.work-shell[data-screen] .main>.work-bar[data-navigation=workspace] {
+  padding-top:calc(var(--safe-t,0px) + 12px)!important;
+  padding-bottom:6px!important;
+  position:relative!important;
+  flex-shrink:0;
+  z-index:42!important;
+  filter:none!important;
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+  opacity:1!important;
+ }
+ :root.ios[data-spectrum] #root .app.work-shell[data-screen] :is(#workspace-navigation,#mobile-navigation) {
+  padding-top:var(--safe-t,0px)!important;
+ }
+ :root.ios[data-spectrum] #root .app.work-shell[data-screen] .desktop-nav-rail {
+  padding-top:calc(var(--safe-t,0px) + 12px)!important;
+ }
 }
 .app.work-shell[data-screen] .work-bar[data-navigation=workspace] .gm-top-tabs {
  container-type:normal;
