@@ -118,7 +118,8 @@ function HomePage(props){
   dispatchEvent(new CustomEvent("gm:dot-open",{detail:{autoVoice:true}}));
  }
  const tools=[
-  ...[["app","layout","Uygulama"],["site","compass","Web sitesi"],["game","sparkles","Oyun"]].map(([id,icon,label])=>[icon,label,()=>{setKind(id);focusInput()},false,kind===id]),
+  ...[["app","layout","Uygulama"],["site","compass","Web Tasarım"],["game","sparkles","Oyun"]].map(([id,icon,label])=>[icon,label,()=>{setKind(id);focusInput()},false,kind===id]),
+  ["bot","Asistan Oluştur",()=>props.onCreateAssistant?props.onCreateAssistant():dispatchEvent(new CustomEvent("gm:open-assistant-creator",{detail:{}}))],
   ["chat","Sohbet",onAssistant],
   ...(phone&&auth?.user?.admin?[
    ["sparkles","Dil modeli seç",trigger=>setAnchor(trigger)]
@@ -127,11 +128,11 @@ function HomePage(props){
   ["image","Görsel ekle",()=>attachment.current?.click()],
   ["compass","Şablonlara göz at",()=>go("sablonlar")],
   ["plug","Bağlantılar ve MCP",()=>go("baglantilar")],
-  ["shield","Denetmen: "+(policy==="approved"?"Onaylı":policy==="turbo"?"Turbo":"Otomatik"),()=>changePolicy(policy==="auto"?"approved":policy==="approved"?"turbo":"auto")],
+  ...[["approved","Denetmen: Onaylı"],["auto","Denetmen: Otomatik"],["turbo","Denetmen: Turbo"]].map(([id,lbl])=>["shield",lbl,()=>changePolicy(id),false,policy===id]),
   ...CC_MODES.map(([id,icon,label])=>[icon,label,()=>{LS.set("studioPrefs",{...(LS.get("studioPrefs",{})||{}),autoMode:id==="oto",...(id!=="oto"?{mode:id}:{})});setWorkMode(id)},false,workMode===id])
  ];
- const homeHeading=activeSahne==="assistant"?html`Hazır <span>asistanını kur.</span>`:activeSahne==="playful"?html`Oyun &amp; sahne <span>yarat.</span>`:(auth.user?html`Bugün ne <span>geliştirelim?</span>`:html`Bir fikirle <span>başla.</span>`);
- const homePlaceholder=phone?"Fikrini yaz…":activeSahne==="playful"?"Oyun veya sahne fikrini yaz…":activeSahne==="assistant"?"Asistan fikrini yaz…":(kind==="site"?"Web sitesi fikrini yaz…":kind==="game"?"Oyun fikrini yaz…":"Fikrini yaz…");
+ const homeHeading=activeSahne==="assistant"?"Hazır asistanını kur":activeSahne==="playful"?"Oyun ve sahne yarat":(auth.user?"Bugün ne geliştirelim?":"Bir fikirle başla");
+ const homePlaceholder=phone?"Fikrini yaz…":activeSahne==="playful"?"Nasıl bir oyun veya interaktif sahne hayal ediyorsun?":activeSahne==="assistant"?"Nasıl bir yapay zekâ asistanı kurmak istiyorsun?":(kind==="site"?"Nasıl bir web sitesi geliştirmek istiyorsun?":kind==="game"?"Nasıl bir oyun geliştirmek istiyorsun?":"Fikrini yaz veya bir tasarım ekle…");
  return html`<div class="spectrum-home home-reference gm8-home">
   <section class="home-reference-hero" data-still=${String(still)} data-spectrum-owned aria-labelledby="home-reference-title">
    <div class="gm-home-light" aria-hidden="true"><i></i></div>
@@ -162,11 +163,19 @@ function HomePage(props){
      </div>
     </form>
    </div>
-   <${HomeQuickDock} go=${go} onCreateAssistant=${props.onCreateAssistant}/>
+   <div class="gm-start-mode-pills gm-home-starter-pills" role="group" aria-label="Proje türü seçimi">
+    <button type="button" data-k="app" class=${kind==="app"?"on":""} aria-pressed=${kind==="app"} onClick=${()=>{setKind("app");focusInput()}}><${Icon} n="layout" s=${14}/><span>Uygulama</span></button>
+    <button type="button" data-k="site" class=${kind==="site"?"on":""} aria-pressed=${kind==="site"} onClick=${()=>{setKind("site");focusInput()}}><${Icon} n="compass" s=${14}/><span>Web Tasarım</span></button>
+    <button type="button" data-k="game" class=${kind==="game"?"on":""} aria-pressed=${kind==="game"} onClick=${()=>{setKind("game");focusInput()}}><${Icon} n="sparkles" s=${14}/><span>Oyun</span></button>
+    <button type="button" data-k="assistant" onClick=${()=>props.onCreateAssistant?props.onCreateAssistant():dispatchEvent(new CustomEvent("gm:open-assistant-creator",{detail:{}}))}><${Icon} n="bot" s=${14}/><span>Asistan Oluştur</span></button>
+   </div>
    ${!!auth?.user?.admin&&anchor&&html`<${ModelPicker} models=${models} auth=${auth} sel=${choice} setSel=${next=>modelPreference.set(next)} anchor=${anchor} close=${()=>setAnchor(null)} go=${go}/>`}
   </section>
-  <${SevenGallery} account=${auth.user?.id} open=${props.onOpenExample} toast=${props.toast} go=${go}/>
+  <div class="gm-home-gallery-sheet">
+   <${SevenGallery} account=${auth.user?.id} open=${props.onOpenExample} toast=${props.toast} go=${go}/>
+  </div>
   <details class="sv-more"><summary>Tüm araçlar, koleksiyonlar ve son projeler</summary>
+   <${HomeQuickDock} go=${go} onCreateAssistant=${props.onCreateAssistant}/>
    <div class="gm8-intro-tools">
     <button class="gm-light-switch" type="button" onClick=${()=>{LS.set("homeStill",!still);setStill(!still)}}>
      <svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16"><path fill="currentColor" d=${still?"M4 2 14 8 4 14Z":"M3 2h3v12H3zM10 2h3v12h-3z"}/></svg>
@@ -2435,17 +2444,7 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,canonicalActi
    ${archive.length>0&&html`<details><summary>Önceki cihaz geçmişi · proje bilinmiyor</summary>${archive.map((m,i)=>html`<p key=${i}>${m.content}</p>`)}</details>`}
    ${assistantOpen&&visible&&!msgs.length&&html`<${ProjectBrief} project=${assistantProject?.scope===scope?assistantProject:null} busy=${busy} onDraft=${prompt=>{setT(previous=>[previous.trim(),prompt].filter(Boolean).join("\n\n"));taRef.current?.focus();track("navigation_menu",{query:"assistant-draft"})}} onView=${workspaceAction}/>`}
    ${!assistantOpen&&!msgs.length&&html`<div class="cp-hello">
-    <h1>Sana nasıl <span>yardımcı olayım?</span></h1>
-    <div class="gm-oti-visual-cards gm-chat-quick-guides" role="group" aria-label="Oti ile neler yapabilirsin?">
-     ${[
-      ["build","#60a5fa","Yeni uygulama planla","Fikrini anlat; planı çıkarıp Stüdyo’da canlı önizlemeyle hazırlayayım.","Bana düzenli, mobil uyumlu bir uygulama fikri planla ve Stüdyo’da hazırlayalım: "],
-      ["auto","#a78bfa","Ajan veya otomasyon kur","Kişisel asistanını geliştir, Git8 kuralı ya da uzman ajan kur.","Kişisel asistanımı animasyon, tema ve yeni modüllerle nasıl geliştirebilir veya Git8 otomasyon kuralı kurabilirim?"],
-      ["review","#34d399","Projelerimi incele & araştır","Açık projelerini ve Keşfet örneklerini tarayıp 3 adımlı yol haritası sunayım.","Mevcut projelerimi ve Keşfet’teki sektör örneklerini inceleyip öncelikli geliştirme adımlarını listeler misin?"]
-     ].map(([glyph,color,title,desc,promptText])=>html`<button type="button" key=${title} class="gm-oti-vcard gm-chat-guide-pill" style=${{"--card-c":color}} disabled=${busy} onClick=${()=>{setT(promptText);requestAnimationFrame(()=>taRef.current?.focus({preventScroll:true}))}}>
-      <span class="gm-oti-vcard-art"><${VisualMiniGlyph} kind=${glyph} color=${color}/></span>
-      <span><strong>${title}</strong><small>${desc}</small></span>
-     </button>`)}
-    </div>
+    <h1>Sana nasıl yardımcı olayım?</h1>
    </div>`}
    ${msgs.map((m,mi)=>m.role==="user"?html`${m.pj&&m.pj!==(msgs.slice(0,mi).findLast(x=>x.role==="user")||{}).pj&&mi>0?html`<div class="cp-div" key=${"d"+mi}><span>${m.pjAd?"Proje: "+m.pjAd:"Yeni konu"}</span></div>`:""}<div class="cp-u" key=${mi} tabindex="-1" data-conversation-turn=${mi}>${m.quote&&html`<blockquote aria-label="Seçilen metin">${m.quote}</blockquote>`}${(m.imgs?.length||m.files?.length)?html`<div class="cp-ua">${(m.imgs||[]).map((u,j)=>html`<img key=${j} src=${u} alt=${"Eklenen görsel "+(j+1)}/>`)}${(m.files||[]).map(f=>html`<span key=${f}><${Icon} n="file" s=${13}/>${f}</span>`)}</div>`:""}${m.voice&&html`<${Icon} n="mic" s=${12}/>`}${m.content}</div>`:m.tool?html`<div class="cp-m gm-tool-response" key=${mi}>${renderTool(m)}</div>`:html`<div class="cp-m" key=${mi}>${!m.research&&html`<${ReplyHeader} model=${m.model} label=${replyFlowLabel(m)} tools=${m.tools} repoContext=${m.repoContext}/>`}
    ${(m.research||m.secs!==undefined||m.activities?.length||m.stopped||m.err)&&html`<${CpReasoningInline} entries=${(m.activities||[]).filter(showActivity)} run=${{id:"cp:"+(m.run||m.at||mi),source:"Sohbet",conversationScope:scope,title:clTopic(msgs.slice(0,mi).findLast(x=>x.role==="user")?.content||"")||"Sohbet yanıtı",running:false,stopped:!!m.stopped,failed:!!m.err,elapsed:m.secs,label:m.research?"Kaynak araması tamamlandı":m.stopped?"İstek durduruldu":m.err?"İstek tamamlanamadı":"Yanıt hazır",result:m.err?"":plainResult(m.content),startedAt:m.run||undefined}}/>`}
@@ -2481,12 +2480,15 @@ ${cpQueue.length>0&&html`<${QueuedMessagesDock} items=${cpQueue} busy=${busy} pa
       ["Ekler",[["camera","Kamera",()=>cpCamera.current.click(),cpAtt.length>=4],["image","Fotoğraflar",()=>cpPhoto.current.click(),cpAtt.length>=4],["file","Dosya ekle",()=>cpFile.current.click(),cpAtt.length>=4]]],
       ["Çalışma",[
        ...(auth?.user?.admin?[["sparkles","Dil modeli seç",anchor=>setModelPicker({anchor}),busy||!!studio.calisiyor]]:[]),
-       ["shield","Denetmen: "+(policy==="approved"?"Onaylı":policy==="turbo"?"Turbo":"Otomatik"),()=>changePolicy(policy==="auto"?"approved":policy==="approved"?"turbo":"auto"),busy],
+       ["shield","Denetmen kipi",null,busy,undefined,"Denetmen"],
        ["search","Web araştırması",()=>{setT(text=>"/araştır "+(researchQuery(text)??text.trim()));requestAnimationFrame(()=>taRef.current?.focus())},busy],
        ["plug","Bağdaştırıcılar ve MCP",null,false,undefined,"Bağdaştırıcılar"],["layers","Beceriler",()=>openTools("$beceri")],["wrench","Gitmapp araçları",()=>openTools("araclar")]
       ]]
      ],
-     pages:{"Bağdaştırıcılar":[["drive","Drive’dan dosya ekle",()=>setDriveOpen(true),cpAtt.length>=4],["plug","Bağlantılar ve MCP yönet",()=>openTools("baglantilar")]]}
+     pages:{
+      "Bağdaştırıcılar":[["drive","Drive’dan dosya ekle",()=>setDriveOpen(true),cpAtt.length>=4],["plug","Bağlantılar ve MCP yönet",()=>openTools("baglantilar")]],
+      "Denetmen":[["shield","Onaylı",()=>changePolicy("approved"),busy,policy==="approved"],["shield","Otomatik",()=>changePolicy("auto"),busy,policy==="auto"],["shield","Turbo",()=>changePolicy("turbo"),busy,policy==="turbo"]]
+     }
     }}/>
     <textarea ref=${taRef} aria-label="Asistana mesaj" class="prompt-multiline" rows="1" wrap="soft" enterKeyHint="send" onPaste=${e=>{const imgs=window.GitmappMultiRepo?.extractPastedImages?window.GitmappMultiRepo.extractPastedImages(e.clipboardData):[];const raw=[...(e.clipboardData?.files||[])];const merged=[...imgs];for(const f of raw){if(!merged.some(m=>m.name===f.name&&m.size===f.size&&m.type===f.type))merged.push(f)}if(merged.length){e.preventDefault();addCpFiles(merged)}}} value=${t} placeholder=${voice?"Konuş ya da yaz…":msgs.length?"Devam et…":"Bir şey sor…"} onInput=${e=>setT(e.target.value)} onKeyDown=${key}></textarea>
     <${PromptControls}

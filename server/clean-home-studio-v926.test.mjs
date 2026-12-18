@@ -310,7 +310,9 @@ test("v9.26.0 Chrome E2E: sade Giriş, Stüdyo, Sohbet, tertemiz prompt, non-ita
       const span = title?.querySelector('span, em');
       const light = document.querySelector('.home-reference-hero .gm-home-light');
       const lightStyle = light ? getComputedStyle(light) : null;
-      const lightRect = light ? light.getBoundingClientRect() : { left: 0, right: 0, width: 0, height: 0 };
+      const veilGlow = document.querySelector('.oti-night-veil.is-active .oti-veil-glow');
+      const glowStyle = veilGlow ? getComputedStyle(veilGlow) : null;
+      const lightRect = veilGlow ? veilGlow.getBoundingClientRect() : { left: 0, right: 0, width: 0, height: 0 };
       const comp = document.querySelector('.home-reference-composer');
       return {
         viewportWidth: window.innerWidth,
@@ -319,7 +321,7 @@ test("v9.26.0 Chrome E2E: sade Giriş, Stüdyo, Sohbet, tertemiz prompt, non-ita
         lightRight: Math.round(lightRect.right),
         lightHeight: Math.round(lightRect.height),
         lightWidth: Math.round(lightRect.width),
-        lightBg: lightStyle?.backgroundImage || '',
+        lightBg: glowStyle?.backgroundImage || '',
         titleStyle: title ? getComputedStyle(title).fontStyle : '',
         titleFont: title ? getComputedStyle(title).fontFamily : '',
         spanStyle: span ? getComputedStyle(span).fontStyle : 'normal',
@@ -331,7 +333,7 @@ test("v9.26.0 Chrome E2E: sade Giriş, Stüdyo, Sohbet, tertemiz prompt, non-ita
         overflow: document.documentElement.scrollWidth > window.innerWidth + 1,
       };
     })()`);
-    assert.notEqual(info.lightDisplay, "none", `${label}: ışık süzmesi görünür olmalı`);
+    assert.notEqual(info.lightDisplay, "none", `${label}: .gm-home-light DOM'da ve display!==none olmalı`);
     assert.ok(info.lightHeight > 100 && info.lightWidth > 200, `${label}: ışık süzmesi alanı anlamlı olmalı (${info.lightWidth}x${info.lightHeight})`);
     if (mobile) {
       assert.ok(info.lightLeft <= 1 && info.lightRight >= info.viewportWidth - 1, `${label}: mobilde ışık süzmesi kenarsız tam genişlikte olmalı (${info.lightLeft}..${info.lightRight}/${info.viewportWidth})`);
@@ -369,15 +371,17 @@ test("v9.26.0 Chrome E2E: sade Giriş, Stüdyo, Sohbet, tertemiz prompt, non-ita
       const span = h1?.querySelector('span, em');
       const light = document.querySelector('.studio-room-start .gm-home-light');
       const lightStyle = light ? getComputedStyle(light) : null;
-      const lightRect = light ? light.getBoundingClientRect() : { width: 0, height: 0 };
+      const veilGlow = document.querySelector('.oti-night-veil.is-active .oti-veil-glow');
+      const glowStyle = veilGlow ? getComputedStyle(veilGlow) : null;
+      const lightRect = veilGlow ? veilGlow.getBoundingClientRect() : { width: 0, height: 0 };
       const form = document.querySelector('.studio-room-start form.gbox.prompt-shell');
-      const fold = document.querySelector('.gm-studio-inspire-fold');
+      const foldCount = document.querySelectorAll('.gm-studio-inspire-fold').length;
       const modelBtn = document.querySelector('.studio-room-start .model-choice-button');
       return {
         lightDisplay: lightStyle?.display || 'none',
         lightHeight: Math.round(lightRect.height),
         lightWidth: Math.round(lightRect.width),
-        lightBg: lightStyle?.backgroundImage || '',
+        lightBg: glowStyle?.backgroundImage || '',
         h1Style: h1 ? getComputedStyle(h1).fontStyle : '',
         h1Font: h1 ? getComputedStyle(h1).fontFamily : '',
         spanStyle: span ? getComputedStyle(span).fontStyle : 'normal',
@@ -386,13 +390,13 @@ test("v9.26.0 Chrome E2E: sade Giriş, Stüdyo, Sohbet, tertemiz prompt, non-ita
         flowGuideCount: document.querySelectorAll('.studio-room-start .gm-studio-flow-guide').length,
         readyStripCount: document.querySelectorAll('.ag-ready-strip').length,
         policyInForm: form ? form.querySelectorAll('.ag-policy-pill').length : -1,
-        foldOpen: fold ? fold.open : null,
+        foldCount,
         hasModelBtn: Boolean(modelBtn),
         modelWidth: modelBtn ? Math.round(modelBtn.getBoundingClientRect().width) : 0,
         overflow: document.documentElement.scrollWidth > window.innerWidth + 1,
       };
     })()`);
-    assert.notEqual(info.lightDisplay, "none", `${label}: Stüdyo ışık süzmesi görünür olmalı`);
+    assert.notEqual(info.lightDisplay, "none", `${label}: Stüdyo .gm-home-light DOM'da ve display!==none olmalı`);
     assert.ok(info.lightHeight > 100 && info.lightWidth > 200, `${label}: Stüdyo ışık süzmesi alanı (${info.lightWidth}x${info.lightHeight})`);
     assert.match(info.lightBg, /radial-gradient/, `${label}: Stüdyo arka plan parıltısı olmalı`);
     assert.equal(info.h1Style, "normal", `${label}: Stüdyo başlığı italik olmamalı`);
@@ -403,7 +407,7 @@ test("v9.26.0 Chrome E2E: sade Giriş, Stüdyo, Sohbet, tertemiz prompt, non-ita
     assert.equal(info.flowGuideCount, 0, `${label}: .gm-studio-flow-guide başlangıçta olmamalı`);
     assert.equal(info.readyStripCount, 0, `${label}: .ag-ready-strip olmamalı`);
     assert.equal(info.policyInForm, 0, `${label}: Stüdyo promptunda .ag-policy-pill olmamalı`);
-    assert.equal(info.foldOpen, false, `${label}: ilham galerisi başlangıçta katlı olmalı`);
+    assert.equal(info.foldCount, 0, `${label}: ilham galerisi sade başlangıçta olmamalı`);
     if (mobile && info.hasModelBtn) {
       assert.ok(info.modelWidth >= 48, `${label}: model seçici ezilmemeli (width=${info.modelWidth})`);
     }
@@ -416,13 +420,6 @@ test("v9.26.0 Chrome E2E: sade Giriş, Stüdyo, Sohbet, tertemiz prompt, non-ita
   await checkStudio("Studio light 1440");
   await js("window.GitmappAppearance?.setPreference?.('dark')");
   await wait(120);
-
-  // Katlı ilham galerisinin açıldığını doğrula
-  await js("document.querySelector('.gm-studio-inspire-toggle').click()");
-  await until("document.querySelector('.gm-studio-inspire-fold')?.open === true && document.querySelectorAll('.gm-inspire-card').length === 6");
-  // Kapatıp sade hâline döndür
-  await js("document.querySelector('.gm-studio-inspire-toggle').click()");
-  await wait(80);
 
   // 3) Sohbet (#chat @ 1440x900)
   await js("document.querySelector('.gm-top-tabs button[data-mode=\"sohbet\"]').click()");
@@ -448,7 +445,7 @@ test("v9.26.0 Chrome E2E: sade Giriş, Stüdyo, Sohbet, tertemiz prompt, non-ita
   assert.equal(chatDesktop.subCount, 0, "Sohbette .ag-welcome-sub olmamalı");
   assert.equal(chatDesktop.readyStripCount, 0, "Sohbette .ag-ready-strip olmamalı");
   assert.equal(chatDesktop.policyInBox, 0, "Sohbet promptunda .ag-policy-pill olmamalı");
-  assert.equal(chatDesktop.guidePills, 3, "Sohbet hızlı rehber düğmeleri korunmalı");
+  assert.equal(chatDesktop.guidePills, 0, "Sohbet tertemiz olmalı (rehber kartı olmamalı)");
   assert.equal(chatDesktop.overflow, false, "Sohbet 1440px yatay taşma olmamalı");
 
   // 3b) Masaüstü (1440x900) 4 kare Üst Menü düğmesi açılıp kapanmalı, sıfır çalışma hatası

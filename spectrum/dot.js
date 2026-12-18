@@ -755,7 +755,6 @@
       const [proposal, setProposal] = useState(null), [remindersOpen, renderReminders] = useState(!!reminder);
       const [templatesOpen, renderTemplates] = useState(false), [tplKind, setTplKind] = useState("all"), [tplQuery, setTplQuery] = useState("");
       const [selectedGoal, setSelectedGoal] = useState(null);
-      const [ideaCoachOpen, setIdeaCoachOpen] = useState(false);
       const [manual, setManual] = useState(false), [title, setTitle] = useState(""), [when, setWhen] = useState("");
       const [notice, setNotice] = useState(""), [error, setError] = useState(""), [unlockAudio, setUnlockAudio] = useState(false);
       const [pushSetup, setPushSetup] = useState(null);
@@ -4129,7 +4128,7 @@
           if (canvasOpen) { setCanvasOpen(false); composer.current?.focus({preventScroll:true}); return; }
           setMinimized?.(true);
         }}>
-        ${window.__gmChrome?.OtiNightVeil && html`<${window.__gmChrome.OtiNightVeil} active=${true} mood=${mood || (workingNow ? "working" : "idle")} scope="oti" enabled=${typeof GS === "undefined" || GS.otiNightVeil !== false}/>`}
+        ${window.__gmChrome?.OtiNightVeil && html`<${window.__gmChrome.OtiNightVeil} active=${true} ambient=${true} otiLive=${true} mood=${mood || (workingNow ? "working" : "idle")} scope="oti" enabled=${typeof GS === "undefined" || GS.otiNightVeil !== false}/>`}
         ${rail && html`<nav class="oti-rail" aria-label="Oti menüsü" data-scrolled=${railScrolled ? "true" : "false"}>
           <div class="oti-brand"><strong>Gitmapp</strong><button type="button" aria-label="Menüyü gizle" onClick=${()=>setRail(false)}><${Icon} n="chevLeft" s=${20}/></button></div>
           <label><${Icon} n="search" s=${18}/><input type="search" aria-label="Sohbet ve proje ara" placeholder="Ara" value=${filter} onInput=${e=>setFilter(e.target.value)}/></label>
@@ -4449,14 +4448,7 @@
                   ${!selectedGoal&&html`<div class="oti-shortcuts">
                     <button type="button" onClick=${()=>chooseIntent("web")}><${Icon} n="globe" s=${18}/>Web’de ara</button>
                     <button type="button" onClick=${()=>chooseIntent("image")}><${Icon} n="image" s=${18}/>Görsel üret</button>
-                    <button type="button" onClick=${()=>setIdeaCoachOpen(v=>!v)}><${Icon} n="sparkles" s=${18}/>Fikir Fabrikası</button>
                   </div>`}
-                  ${ideaCoachOpen && window.GitmappIdeaFactoryCoach && html`<${window.GitmappIdeaFactoryCoach}
-                    variant="oti"
-                    onClose=${()=>setIdeaCoachOpen(false)}
-                    onDeliverIdea=${idea=>{setIdeaCoachOpen(false);void sendTextContent(idea.studioPrompt||idea.buildCommand)}}
-                    onCustomizeIdea=${idea=>{setIdeaCoachOpen(false);useSuggestion(idea.studioPrompt||idea.title)}}
-                  />`}
                   ${selectedGoal && (() => {
                     const goal = GOAL_CARDS.find(g => g.kind === selectedGoal);
                     const hasCarousel = !!window.GitmappInspiration?.InspirationCarousel && ["app", "site", "game"].includes(selectedGoal);

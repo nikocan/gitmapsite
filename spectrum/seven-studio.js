@@ -2555,76 +2555,35 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
  const gtPanel=html`<${GitmappGT} openEngineering=${()=>go("muhendis")} key=${scope} request=${gtRequest} onAlerts=${setGtAlerts} appId=${st.appId} aiBody=${aiBody} source=${st.html?resolve(st.html):""} errors=${currentQa?.errors||[]} busy=${busy} buildGT=${brief=>build(brief,null,"GT geliştirmesi")}/>`;
  const awardModal=()=>awardOpen&&html`<div class="ag-award-modal-bg" role="dialog" aria-modal="true" aria-label="Ödüllü Web Tasarımı ve Canlı Örnekler" onClick=${()=>setAwardOpen(false)}><div class="ag-award-modal is-showcase" onClick=${e=>e.stopPropagation()}><${AwardWebShowcase} variant="modal" activeRepo=${st.gitContext?.repo||st.githubRepo||""} activeBranch=${st.gitContext?.name||""} activeProjectTitle=${st.title||""} ShellAccentPicker=${ShellAccentPicker} onClose=${()=>setAwardOpen(false)} onSelectRepo=${()=>{setAwardOpen(false);dispatchEvent(new CustomEvent("gm:newsess",{detail:{kind:"depo"}}))}} onOpenExampleInStudio=${ex=>{setAwardOpen(false);if(st.html)setVersions(v=>[...v.slice(-9),st.html]);setPrefs(p=>({...p,kind:"site",theme:ex.theme||p.theme}));prefsRef.current={...prefsRef.current,kind:"site"};setSt(s=>({...s,html:ex.html,title:ex.title,promptSkills:ex.promptSkills||s.promptSkills,composerMode:"build"}));revealOutput("preview");toast(ex.title+" Stüdyo'ya yüklendi · düzenleyebilir veya /juri ile puanlayabilirsin")}} onUsePrompt=${(p,k,sk)=>{setAwardOpen(false);setPrefs(pr=>({...pr,kind:k||"site"}));prefsRef.current={...prefsRef.current,kind:k||"site"};if(Array.isArray(sk)&&sk.length)setSt(s=>({...s,promptSkills:[...new Set([...(s.promptSkills||[]),...sk])].slice(0,6),composerMode:"build"}));setInput(p);requestAnimationFrame(()=>document.querySelector("textarea.gta")?.focus())}}/></div></div>`;
  const emptyStageGuide=(compact=false)=>{
-  const activeKind=START_CHIPS[prefs.kind]?prefs.kind:"app";
-  const goals=[
-   ["app","appWindow","Uygulama","Randevu, CRM, pano, müşteri portalı veya dahili araç"],
-   ["site","globe","Web Sitesi","Kurumsal vitrin, tanıtım, portfolyo veya satış sayfası"],
-   ["game","gamepad","Oyun","Arcade, bilgi yarışması, bulmaca veya platform oyunu"]
-  ];
-  const starters=(START_CHIPS[activeKind]||START_CHIPS.app).slice(0,3);
-  const framelessStarters=window.GitmappAntigravityWorkbench?.FRAMELESS_PREMIUM_STARTERS||[];
-  const pickGoal=k=>{setPrefs(p=>({...p,kind:k}));prefsRef.current={...prefsRef.current,kind:k}};
-  const pickStarter=p=>{setInput(p);requestAnimationFrame(()=>document.querySelector("textarea.gta")?.focus())};
-  const pickFrameless=tpl=>{
-   const nextKind=tpl.kind||"app";
-   setPrefs(p=>({...p,kind:nextKind}));prefsRef.current={...prefsRef.current,kind:nextKind};
-   if(Array.isArray(tpl.skills)&&tpl.skills.length)setSt(s=>({...s,promptSkills:[...new Set([...(s.promptSkills||[]),...tpl.skills])].slice(0,6),composerMode:"build"}));
-   setInput(tpl.prompt);
-   toast(tpl.title+" şablon istemi hazır · düzenleyip gönderebilirsin");
-   requestAnimationFrame(()=>document.querySelector("textarea.gta")?.focus());
-  };
-  return html`<div class="gm-ws-empty-stage" aria-label="Hızlı başlangıç ve proje akışı">
-   ${!compact&&html`<div class="gm-ws-empty-head">
-    <h2>${chatMode?"Ne konuşalım?":modeRequest?.mode==="design"?"Ne tasarlayalım?":"Ne geliştirelim?"}</h2>
-    <p class="sub" style=${{margin:"4px 0 0"}}>Bir proje türü seç; aşağıdaki görsel kartlardan hazır bir akış başlat ya da fikrini tek cümleyle yaz.</p>
-   </div>`}
-   <div class="gm-ws-goal-grid" role="group" aria-label="Proje türü seçimi">
-    ${goals.map(([k,ic,title,desc])=>html`<button type="button" key=${k} class="gm-ws-goal-card is-visual" style=${{"--card-c":k==="site"?"#34d399":k==="game"?"#fb7185":"#60a5fa"}} aria-pressed=${activeKind===k?"true":"false"} onClick=${()=>pickGoal(k)}>
-     ${typeof CardVisual!=="undefined"&&html`<${CardVisual} kind=${k} tag=${title}/>`}
-     <strong><${Icon} n=${ic} s=${15}/>${title}</strong>
-     <small>${desc}</small>
-    </button>`)}
+  const heading=chatMode?"Ne konuşalım?":modeRequest?.mode==="design"?"Ne tasarlayalım?":"Bugün ne geliştirelim?";
+  return html`<div class=${"gm-ws-empty-stage is-serene"+(compact?" is-compact":"")} aria-label="Çalışma başlangıcı">
+   <div class="gm-ws-empty-head">
+    <h2>${heading}</h2>
    </div>
-   <div class="gm-ws-starters" role="group" aria-label="Hızlı başlangıç örnekleri">
-    ${starters.map(([ic,lbl,promptText])=>html`<button type="button" key=${lbl} class="gm-ws-starter-btn" onClick=${()=>pickStarter(promptText)}><${Icon} n=${ic} s=${13}/><span>${lbl}</span></button>`)}
-   </div>
-   ${!paneOpen&&framelessStarters.length>0&&html`<div class="gm-frameless-starters" role="group" aria-label="Çerçevesiz premium başlangıç şablonları">
-    ${framelessStarters.map(tpl=>html`<button type="button" key=${tpl.id} class="gm-fs-card" aria-label=${tpl.title+" · "+tpl.fontPair} onClick=${()=>pickFrameless(tpl)}>
-     <span class="gm-fs-eyebrow">${tpl.eyebrow}</span>
-     <span class="gm-fs-title">${tpl.title}</span>
-     <span class="gm-fs-typo">${tpl.fontPair}</span>
-     <small>${tpl.desc}</small>
-     <span class="gm-fs-swatches" aria-hidden="true">${(tpl.palette||[]).map(hex=>html`<i key=${hex} style=${{background:hex}}></i>`)}</span>
-    </button>`)}
-   </div>`}
-  </div>`};
+  </div>`;
+ };
  const hasWork=todo||paneOpen||st.html||busy||plan||st.msgs.length||mediaOpen||imageOpen||gitOpen||sessOpen||panels.length||tray.length;
  if(!hasWork){
   const startStill=LS.get("homeStill",false)===true;
   return html`<div class="hero studio-start sx spectrum-studio-start">${gtPanel}${memEl()}${driveDialog()}${pickerEl()}${galEl()}${runEl()}${awardModal()}
-  <section class="studio-room-start" data-still=${String(startStill)} aria-label="Yeni çalışma">
+  <section class=${"studio-room-start"+(chatMode?" is-chat-clean":"")} data-still=${String(startStill)} aria-label=${chatMode?"Yeni sohbet":"Yeni çalışma"}>
    <div class="gm-home-light" aria-hidden="true"><i></i></div>
-   <div class="studio-room-welcome"><${BrandMark} s=${40}/><h1>${chatMode?html`Ne <span>konuşalım?</span>`:modeRequest?.mode==="design"?html`Ne <span>tasarlayalım?</span>`:html`Bugün ne <span>geliştirelim?</span>`}</h1></div>
-   <div class="gm-composer-shell studio-start-shell">
-    <div class="gm-start-clean-prompt">
-     ${prompt(true)}
+   <div class="studio-room-welcome"><h1>${chatMode?"Ne konuşalım?":modeRequest?.mode==="design"?"Ne tasarlayalım?":"Bugün ne geliştirelim?"}</h1></div>
+   <div class="gm-start-dock">
+    ${!chatMode&&html`<div class="gm-start-mode-pills" role="group" aria-label="Başlangıç kipi">
+     <button type="button" data-k="app" class=${prefs.kind==="app"?"on":""} aria-pressed=${prefs.kind==="app"} onClick=${()=>{setPrefs(p=>{const n={...p,kind:"app"};LS.set("studioPrefs",n);return n});prefsRef.current={...prefsRef.current,kind:"app"};setSt(s=>({...s,composerMode:"build"}));document.querySelector(".studio-room-start textarea.gta")?.focus()}}><${Icon} n="layout" s=${14}/><span>Uygulama</span></button>
+     <button type="button" data-k="site" class=${prefs.kind==="site"?"on":""} aria-pressed=${prefs.kind==="site"} onClick=${()=>{setPrefs(p=>{const n={...p,kind:"site"};LS.set("studioPrefs",n);return n});prefsRef.current={...prefsRef.current,kind:"site"};setSt(s=>({...s,composerMode:"build"}));document.querySelector(".studio-room-start textarea.gta")?.focus()}}><${Icon} n="compass" s=${14}/><span>Web Tasarım</span></button>
+     <button type="button" data-k="game" class=${prefs.kind==="game"?"on":""} aria-pressed=${prefs.kind==="game"} onClick=${()=>{setPrefs(p=>{const n={...p,kind:"game"};LS.set("studioPrefs",n);return n});prefsRef.current={...prefsRef.current,kind:"game"};setSt(s=>({...s,composerMode:"build"}));document.querySelector(".studio-room-start textarea.gta")?.focus()}}><${Icon} n="sparkles" s=${14}/><span>Oyun</span></button>
+     <button type="button" data-k="assistant" onClick=${()=>dispatchEvent(new CustomEvent("gm:open-assistant-creator",{detail:{}}))}><${Icon} n="bot" s=${14}/><span>Asistan Oluştur</span></button>
+    </div>`}
+    <div class="gm-composer-shell studio-start-shell">
+     <div class="gm-start-clean-prompt">
+      ${prompt(true)}
+     </div>
     </div>
+    ${!chatMode&&html`<p class="gm-serene-footnote">Değişiklikler dalda ve önizlemede doğrulanır · yayın senin onayında</p>`}
+    ${!API_ON&&html`<div class="sx-status" role="status">${healthError?html`<span class="ccspin"></span> <span>Bağlantı yenileniyor. İsteğin bağlanınca gönderilecek.</span> <button type="button" onClick=${retry}>Şimdi dene</button>`:"Stüdyo sunucusuna bağlanılıyor…"}</div>`}
    </div>
-   <div class="gm-start-mode-pills" role="group" aria-label="Başlangıç kipi">
-    <button type="button" data-k="app" class=${!chatMode&&prefs.kind==="app"?"on":""} aria-pressed=${!chatMode&&prefs.kind==="app"} onClick=${()=>{setPrefs(p=>{const n={...p,kind:"app"};LS.set("studioPrefs",n);return n});prefsRef.current={...prefsRef.current,kind:"app"};setSt(s=>({...s,composerMode:"build"}));document.querySelector(".studio-room-start textarea.gta")?.focus()}}><${Icon} n="layout" s=${14}/><span>Uygulama</span></button>
-    <button type="button" data-k="site" class=${!chatMode&&prefs.kind==="site"?"on":""} aria-pressed=${!chatMode&&prefs.kind==="site"} onClick=${()=>{setPrefs(p=>{const n={...p,kind:"site"};LS.set("studioPrefs",n);return n});prefsRef.current={...prefsRef.current,kind:"site"};setSt(s=>({...s,composerMode:"build"}));document.querySelector(".studio-room-start textarea.gta")?.focus()}}><${Icon} n="compass" s=${14}/><span>Web Sitesi</span></button>
-    <button type="button" data-k="game" class=${!chatMode&&prefs.kind==="game"?"on":""} aria-pressed=${!chatMode&&prefs.kind==="game"} onClick=${()=>{setPrefs(p=>{const n={...p,kind:"game"};LS.set("studioPrefs",n);return n});prefsRef.current={...prefsRef.current,kind:"game"};setSt(s=>({...s,composerMode:"build"}));document.querySelector(".studio-room-start textarea.gta")?.focus()}}><${Icon} n="sparkles" s=${14}/><span>Oyun</span></button>
-    <button type="button" data-k="chat" class=${chatMode?"on":""} aria-pressed=${chatMode} onClick=${()=>{setSt(s=>({...s,composerMode:chatMode?"build":"chat"}));document.querySelector(".studio-room-start textarea.gta")?.focus()}}><${Icon} n="chat" s=${14}/><span>Sohbet</span></button>
-   </div>
-   ${!chatMode&&["app","site","game"].includes(prefs.kind)&&window.GitmappInspiration?.InspirationCarousel&&html`<details class="gm-studio-inspire-fold"><summary class="gm-studio-inspire-toggle"><${Icon} n="sparkles" s=${14}/><span>İlham galerisi</span><${Icon} n="chevDown" s=${14}/></summary><${window.GitmappInspiration.InspirationCarousel} kind=${prefs.kind} onPick=${card=>{
-    setPrefs(p=>{const n={...p,kind:card.kind||prefs.kind};LS.set("studioPrefs",n);return n});
-    prefsRef.current={...prefsRef.current,kind:card.kind||prefs.kind};
-    setSt(s=>({...s,composerMode:"build"}));
-    setInput(card.prompt);
-    toast?.("İlham fikri eklendi — düzenleyip hemen üretebilirsin");
-    requestAnimationFrame(()=>document.querySelector(".studio-room-start textarea.gta")?.focus());
-   }}/></details>`}
-   ${!API_ON&&html`<div class="sx-status" role="status">${healthError?html`<span class="ccspin"></span> <span>Bağlantı yenileniyor. İsteğin bağlanınca gönderilecek.</span> <button type="button" onClick=${retry}>Şimdi dene</button>`:"Stüdyo sunucusuna bağlanılıyor…"}</div>`}
   </section>
  </div>`}
 
@@ -2718,7 +2677,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   <//>
   <div ref=${measureLayout} style=${{"--studio-pane-width":paneValue+"%"}} class=${"ws-grid studio-grid studio-inline"+(paneOpen?" with-output":"")+(busy||todo||plan||st.msgs.at(-1)?.tool?" with-task":"")+(sessOpen?" sp-on":"")}>
    <div class="ws-chat" onKeyDown=${e=>{if(focused&&focusChatOpen&&e.key==="Escape"){e.preventDefault();e.stopPropagation();setFocusChatOpen(false);document.getElementById("focus-history-toggle")?.focus()}}}>
-    ${(!focused||focusChatOpen)&&(st.msgs.length>0||busy||todo||plan||st.designProfile||autoHealedNote)&&(()=>{
+    ${(!focused||focusChatOpen)&&(busy||todo?.running||plan||autoHealedNote)&&(()=>{
      const todoItems=todo?.items?.filter(x=>!x.skipped&&x.state!=="skip")||[];
      const todoDone=todoItems.filter(x=>x.state==="done").length;
      const planDoc=latestWork?.log?.document||(plan?.docId?{id:plan.docId,name:"PLAN.md"}:null);
@@ -2744,8 +2703,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
     })()}
     <div class="ws-msgs" id="studio-chat-history" hidden=${focused&&!focusChatOpen} ref=${chatRef} onScroll=${chatScrolled} role="region" aria-label="Stüdyo konuşması">
      <${ConversationTimeline} key=${sceneKey+":"+st.chatId} messages=${st.msgs} scrollRef=${chatRef} running=${busy} isPending=${isToolPending} visible=${workspaceActive&&(!focused||focusChatOpen)}/>${focused&&html`<header class="focus-chat-head"><strong>Sohbet</strong><button type="button" class="ib" aria-label="Sohbet geçmişini kapat" onClick=${()=>{setFocusChatOpen(false);document.getElementById("focus-history-toggle")?.focus()}}><${Icon} n="x" s=${17}/></button></header>`}${flowHead()}${!paneOpen&&st.html&&!st.msgs.some(m=>m.log?.out)&&html`<button type="button" class="studio-resume" aria-label=${(st.title||"Çalışman")+" · Çalışmayı aç"} onClick=${resumeOutput}><${Icon} n="layout" s=${18}/><span><strong>${st.title||"Çalışman"}</strong><small>Önizleme ve tasarım</small></span><b>Çalışmayı aç</b><${Icon} n="arrowRight" s=${15}/></button>`}${!st.msgs.length&&!busy&&!st.html&&!todo&&!plan&&emptyStageGuide(false)}${!st.msgs.length&&!busy&&st.html&&html`${(()=>{const g=st.gitContext,prev=LS.get("nwPrev",null),canPrev=g&&prev&&prev.appId===st.appId&&prev.branch!==g.name&&g.from!==prev.branch;
-     return html`<div class="chat-fresh nw" role="status"><b>Yeni çalışma · ${st.title||"bu proje"}</b>
-      <p class="nw-base"><${Icon} n="sparkles" s=${14}/><span>Temiz başlangıç hazır. Ne eklemek veya değiştirmek istediğini yazabilirsin.</span></p>
+     return html`<div class="chat-fresh nw is-serene" role="status"><span class="nw-title">Yeni çalışma · ${st.title||"bu proje"}</span>
       <div class="nw-acts">${canPrev&&html`<button type="button" class="lnk" onClick=${()=>studioAct({t:"oturumDal",ad:sessBranchName(st.title),base:prev.branch,into:g.base||"main",fromTitle:prev.title})}>“${scShort(prev.title,34)}” çalışmasının üzerinden başla</button>`}
        <button type="button" class="lnk" onClick=${()=>{if(!chooseWorkMode("planli"))return;setInput("Bu proje için sıradaki adımların planını çıkar: eksikleri, iyileştirmeleri ve öncelik sırasını yaz.");requestAnimationFrame(()=>document.querySelector("textarea.gta")?.focus())}}>Plan çıkar</button>
        ${chatList.length>0&&html`<button type="button" class="lnk" onClick=${()=>openChat(chatList[0].id)}>Önceki sohbete dön</button>`}

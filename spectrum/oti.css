@@ -192,9 +192,8 @@ html:not(.rm) .work-shell .thread-nav .thread-row-wrap .thread-link > span.gm-li
 .work-shell .gm-composer-shell::before,.work-shell .gm-composer-shell::after,
 .work-shell .cp-hello::after,.work-shell .cp-hello::before,.work-shell .home-reference-hero::after,.work-shell .home-reference-hero::before{display:none!important}
 .work-shell :is(.home-reference-intro,.studio-room-welcome,.cp-hello) h1 {
- font:600 clamp(28px,3.6vw,44px)/1.14 Inter,system-ui,sans-serif;
- font-style:normal;
- color:var(--oti-ink);letter-spacing:-.035em;
+ font:600 clamp(26px,3.4vw,38px)/1.16 var(--f,"Inter",ui-sans-serif,system-ui,sans-serif);font-style:normal;
+ color:var(--oti-ink);letter-spacing:-.025em;
  background:none;-webkit-text-fill-color:currentColor;text-shadow:none;
  text-wrap:balance;
 }
@@ -1066,7 +1065,7 @@ html:not(.rm) .work-shell .thread-nav .thread-row-wrap .thread-link > span.gm-li
  .oti-conversation[data-oti-chat] .gm-dot-composer .gm-dot-send:not(.stop):disabled {opacity:1!important;background:color-mix(in srgb,var(--oti-ink) 11%,var(--oti-bg))!important;color:color-mix(in srgb,var(--oti-ink) 48%,transparent)!important;border:1px solid color-mix(in srgb,var(--oti-ink) 12%,transparent)!important}
  .oti-conversation[data-oti-chat] .gm-dot-composer :is(.gm-dot-quick-call.is-start,.gm-dot-ib){background:transparent!important;color:var(--oti-ink)!important}
  .oti-conversation[data-oti-chat] .gm-dot-empty .gm-dot-empty-mark{display:grid!important;place-items:center;margin:0 auto 16px;width:84px!important;height:84px!important;background:none!important}
- .oti-conversation[data-oti-chat] .gm-dot-empty-head h3{font:600 clamp(24px,2.6vw,34px)/1.18 Inter,system-ui,sans-serif!important;font-style:normal!important;letter-spacing:-.03em!important;margin:0 0 8px!important}
+ .oti-conversation[data-oti-chat] .gm-dot-empty-head h3{font:600 clamp(24px,2.6vw,34px)/1.18 var(--f,"Inter",ui-sans-serif,system-ui,sans-serif)!important;font-style:normal!important;letter-spacing:-.02em!important;margin:0 0 8px!important}
  .oti-conversation[data-oti-chat] .gm-dot-goals{display:flex!important;flex-wrap:wrap!important;width:100%!important;justify-content:center!important;gap:8px!important}
  .oti-conversation[data-oti-chat] .gm-dot-goals .gm-dot-goal{border-radius:24px!important;padding:8px 14px!important;gap:8px!important;min-height:44px!important;width:auto!important;flex:0 0 auto!important}
  .oti-conversation[data-oti-chat] .gm-dot-goal .gm-dot-goal-ic{color:var(--pulse)!important}

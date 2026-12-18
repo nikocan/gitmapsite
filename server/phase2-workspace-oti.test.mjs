@@ -272,6 +272,7 @@ test("Faz 2 ön yüz sözleşmeleri ve yerleşim/erişilebilirlik düzeltmeleri 
   assert.ok(!sevenPages.includes('id="cp-dev-stage"'));
   assert.ok(!sevenPages.includes('class="cp-opendevs"'));
   assert.ok(!sevenPages.includes("ag-ready-strip"));
+  assert.ok(sevenPages.includes("gm-home-starter-pills"));
 
   // Quick call button lives inside .gm-dot-head (before .gm-dot-workspace) and only once in composer bar check
   const headIdx = dotJs.indexOf('<header class="gm-dot-head">');

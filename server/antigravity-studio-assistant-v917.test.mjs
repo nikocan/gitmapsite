@@ -174,6 +174,7 @@ test("v9.17.0 statik sözleşmeler: haloesız Sohbet, Dinamik/mod renkleri, tek 
   assert.match(dotCss, /\.gm-dot-mini-orb/);
   assert.ok(!pagesJs.includes("ag-ready-strip"));
   assert.ok(!studioJs.includes("ag-ready-strip"));
+  assert.ok(studioJs.includes("gm-start-mode-pills"));
 
   // 5) K2b kuralı: hiçbir değiştirilen CSS dosyasında border-left / border-inline-start >= 2px olmamalı
   for (const [name, src] of [
@@ -538,11 +539,10 @@ test("v9.17.0 Chrome E2E: Masaüstü 1280x800, iPad 820x1180, iPhone 390x844 ve 
   assert.equal(desktopCheck.threadShadow, "none", "Sohbet düğmesinde gölge halkası olmamalı");
   assert.ok(desktopCheck.look, "data-look ayarlı olmalı");
 
-  // Studio modunda tertemiz prompt kutusu (ag-ready-strip yok) & RightWebPanel 3 sekme + Teknik Alan
+  // Studio modunda sade başlangıç, istem yazma & RightWebPanel 3 sekme + Teknik Alan
   await js("document.querySelector('.gm-top-tabs button[data-mode=\"studio\"]').click()");
   await until("document.querySelector('.studio-room-start textarea.gta, .cp-box.prompt-editor textarea')");
-  const hasReadyStrip = await js("Boolean(document.querySelector('.ag-ready-strip'))");
-  assert.equal(hasReadyStrip, false, "Stüdyo prompt kutusu içinde ag-ready-strip kalabalığı olmamalı");
+  assert.equal(await js("document.querySelectorAll('.ag-ready-strip, .ag-ready-cmd').length"), 0, "Sade Stüdyoda hazır komut şeridi olmamalı");
   await js(`(() => {
     const ta = document.querySelector('.studio-room-start textarea.gta, .cp-box.prompt-editor textarea');
     const desc = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value');
