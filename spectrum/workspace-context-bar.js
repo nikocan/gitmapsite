@@ -15,6 +15,9 @@ window.GitmappWorkspaceContextBar = function ({ React, html, Icon, api, toast })
     activeAppId = null,
     activeServerName = "",
     busy = false,
+    selectedRepos = [],
+    onToggleRepo = null,
+    onSetActiveRepo = null,
     onSelectRepo,       // ({ full_name, default_branch, branch }) => void
     onSelectProject,    // (app) => void
     onSelectBranch,     // ({ repo, branch, isNew }) => void
@@ -25,6 +28,11 @@ window.GitmappWorkspaceContextBar = function ({ React, html, Icon, api, toast })
     onNewWork,          // () => void
     onOpenAuth          // (reason) => void
   }) {
+    const selectedSet = useMemo(() => new Set(
+      (Array.isArray(selectedRepos) ? selectedRepos : [])
+        .map((r) => String(typeof r === "string" ? r : r?.repo || "").toLowerCase())
+        .filter(Boolean)
+    ), [selectedRepos]);
     const [openMenu, setOpenMenu] = useState(null); // "source" | "branch" | "project" | null
     const [sourceTab, setSourceTab] = useState("all"); // "all" | "github" | "projects" | "servers"
     const [query, setQuery] = useState("");
@@ -228,6 +236,24 @@ window.GitmappWorkspaceContextBar = function ({ React, html, Icon, api, toast })
         </div>
 
         <div class="gm-wcb-list">
+          ${Array.isArray(selectedRepos) && selectedRepos.length > 1 && html`
+            <div class="gm-wcb-group">
+              <div class="gm-wcb-group-title">
+                <span><${Icon} n="layers" s=${12}/> Seçili Depolar (${selectedRepos.length})</span>
+              </div>
+              <div style=${{ display: "flex", flexWrap: "wrap", gap: "6px", padding: "2px 4px 8px" }}>
+                ${selectedRepos.map((item) => {
+                  const rName = typeof item === "string" ? item : item?.repo || "";
+                  if (!rName) return null;
+                  const isAct = activeRepo === rName || Boolean(item?.isActive);
+                  return html`<button key=${rName} type="button" class="gm-wcb-link" aria-label=${"Aktif depoya geç: " + rName} style=${{ padding: "4px 8px", borderRadius: "999px", border: "1px solid var(--spectrum-line)", fontWeight: isAct ? 700 : 500 }} onClick=${() => {
+                    onSetActiveRepo?.(rName, item?.branch);
+                    setOpenMenu(null);
+                  }}>${rName}${isAct ? " · aktif" : ""}</button>`;
+                })}
+              </div>
+            </div>
+          `}
           ${!userId && html`
             <div class="gm-wcb-empty">
               <p>GitHub repolarına, kayıtlı projelerine ve sunucu dosyalarına tek tıkla geçmek için giriş yap.</p>
@@ -255,8 +281,9 @@ window.GitmappWorkspaceContextBar = function ({ React, html, Icon, api, toast })
                 </div>
               ` : !filteredRepos.length ? html`
                 <p class="gm-wcb-hint">${query.trim() ? "Aramanla eşleşen GitHub deposu bulunamadı." : "Yazılabilir GitHub deposu bulunamadı."}</p>
-              ` : filteredRepos.slice(0, sourceTab === "all" ? 6 : 30).map((r) => html`
-                <div key=${r.full_name} class=${"gm-wcb-row-wrap" + (activeRepo === r.full_name ? " active" : "")}>
+              ` : filteredRepos.slice(0, sourceTab === "all" ? 6 : 30).map((r) => {
+                const inMulti = selectedSet.has(String(r.full_name || "").toLowerCase());
+                return html`<div key=${r.full_name} class=${"gm-wcb-row-wrap" + (activeRepo === r.full_name ? " active" : "")}>
                   <button
                     type="button"
                     class="gm-wcb-row"
@@ -268,10 +295,21 @@ window.GitmappWorkspaceContextBar = function ({ React, html, Icon, api, toast })
                     <${Icon} n="github" s=${14}/>
                     <span>
                       <b>${r.full_name}</b>
-                      <small>${r.default_branch || "main"}${r.private ? " · Özel" : " · Açık"}</small>
+                      <small>${r.default_branch || "main"}${r.private ? " · Özel" : " · Açık"}${inMulti ? " · Çoklu çalışmada" : ""}</small>
                     </span>
                     ${activeRepo === r.full_name && html`<${Icon} n="check" s=${14}/>`}
                   </button>
+                  ${onToggleRepo && html`
+                    <button
+                      type="button"
+                      class="gm-wcb-row-act"
+                      aria-label=${inMulti ? (r.full_name + " çoklu çalışmadan çıkar") : (r.full_name + " çoklu çalışmaya ekle")}
+                      title=${inMulti ? "Çoklu çalışmadan çıkar" : "Çoklu çalışmaya ekle"}
+                      onClick=${() => onToggleRepo({ repo: r.full_name, kind: "github", branch: r.default_branch || "main", defaultBranch: r.default_branch || "main", description: r.description || "", private: !!r.private })}
+                    >
+                      <${Icon} n=${inMulti ? "check" : "plus"} s=${13}/>
+                    </button>
+                  `}
                   <button
                     type="button"
                     class="gm-wcb-row-act"
@@ -284,8 +322,8 @@ window.GitmappWorkspaceContextBar = function ({ React, html, Icon, api, toast })
                   >
                     <${Icon} n="folder" s=${13}/>
                   </button>
-                </div>
-              `)}
+                </div>`;
+              })}
             </div>
           `}
 

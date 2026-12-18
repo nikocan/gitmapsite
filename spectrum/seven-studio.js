@@ -1,5 +1,11 @@
-function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,setSidebarClosed,sidebarClosed=false,mobileMenuOpen,openMobileMenu,mobileOpenSwipe,auth,openAuth,toast,openPublish,openPublishDrawer,incoming,clearIncoming,health,healthError,retry,models,go,seed,clearSeed,resumeVersions,clearResumeVersions,accountTools,myApps=[]}){
+function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,setSidebarClosed,sidebarClosed=false,mobileMenuOpen,openMobileMenu,mobileOpenSwipe,auth,openAuth,toast,openPublish,openPublishDrawer,incoming,clearIncoming,health,healthError,retry,models,go,seed,clearSeed,resumeVersions,clearResumeVersions,accountTools,myApps=[],multiRepoState:mrProp=null,api:apiProp=null}){
  useGS();
+ const mrState=mrProp||window.GitmappMultiRepo?.store?.getState?.()||{repos:[],activeRepo:"",routing:null,analyzing:false};
+ const mrApi=apiProp||(typeof api==="function"?api:null);
+ const repoRoutingRef=useRef(null);
+ const mrComps=useMemo(()=>window.GitmappMultiRepo?.components?.(React,html,p=>React.createElement(Icon,p))||{},{});
+ const StudioRepoRoutingPill=mrComps.RepoRoutingPill||null;
+ const StudioFlowStrip=mrComps.StudioFlowRepoStrip||null;
  const phone=usePhoneLayout();
  const account=auth.user?.id||"guest", store="studio:"+account;
  const blank={html:"",title:"",emoji:"✨",color:"#5e5ce6",msgs:[],appId:null,gitContext:null};
@@ -804,7 +810,12 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   if(current.provider!=="gitmapp")return current.model||"antigravity/neon-orchestrator";
   return current.model||"antigravity/neon-orchestrator";
  };
- const aiBody=(request="",visualReference=false)=>({businessSkillIds:projectSkillIds(),designProfile:st.designProfile||undefined,projectContext:{...proje,...window.GM_DEVELOPMENT_CONTEXT.build(st,request,[auth.user?.instructions,memoryRule(st.memory),runRef.current.instructions])},settings:{level:levelHint([...st.msgs.filter(m=>m.role==="user"&&m.content).slice(-8).map(m=>String(m.content).slice(0,300)),...(LS.get("cpLast",[])||[]).slice(-4)]),...runRef.current,executionPolicy:policyRef.current,visualReference:!st.html&&(visualReference||st.source==="visual-reference")||undefined,instructions:[memoryRule(st.memory),runRef.current.instructions,skillText(projectSkills),...projectSkills.filter(id=>GitmappSkills.bySkill.has(id)).map(id=>GitmappSkills.skillPrompt(GitmappSkills.bySkill.get(id)))].filter(Boolean).join("\n"),skills:serverSkillIds(),skillFocus:SKILL_FOCUS||undefined},integrations:activeIntegrations(auth.user),connExplicit:prefsRef.current.connAuto===false||undefined,kind:prefsRef.current.kind,kindAuto:!st.html&&st.source!=="visual-reference"&&prefsRef.current.autoKind!==false,provider:isAdmin?(prefsRef.current.provider||"gitmapp"):"gitmapp",model:selectedModel(),autoModel:!isAdmin||prefsRef.current.autoModel!==false,modelLocked:isAdmin&&!prefsRef.current.autoModel&&!!prefsRef.current.model});
+ const aiBody=(request="",visualReference=false)=>{
+  const mr=window.GitmappMultiRepo?.store?.getState?.()||mrState;
+  const routing=repoRoutingRef.current||mr?.routing||null;
+  const activeRepoNow=routing?.detectedRepo||st.gitContext?.repo||mr?.activeRepo||"";
+  return {businessSkillIds:projectSkillIds(),designProfile:st.designProfile||undefined,workspaceRepos:mr?.repos||[],activeRepo:activeRepoNow,repoRouting:routing||undefined,projectContext:{...proje,activeRepo:activeRepoNow||undefined,workspaceRepos:(mr?.repos||[]).map(r=>r.repo),...window.GM_DEVELOPMENT_CONTEXT.build(st,request,[auth.user?.instructions,memoryRule(st.memory),runRef.current.instructions])},settings:{level:levelHint([...st.msgs.filter(m=>m.role==="user"&&m.content).slice(-8).map(m=>String(m.content).slice(0,300)),...(LS.get("cpLast",[])||[]).slice(-4)]),...runRef.current,executionPolicy:policyRef.current,visualReference:!st.html&&(visualReference||st.source==="visual-reference")||undefined,instructions:[memoryRule(st.memory),runRef.current.instructions,skillText(projectSkills),...projectSkills.filter(id=>GitmappSkills.bySkill.has(id)).map(id=>GitmappSkills.skillPrompt(GitmappSkills.bySkill.get(id)))].filter(Boolean).join("\n"),skills:serverSkillIds(),skillFocus:SKILL_FOCUS||undefined},integrations:activeIntegrations(auth.user),connExplicit:prefsRef.current.connAuto===false||undefined,kind:prefsRef.current.kind,kindAuto:!st.html&&st.source!=="visual-reference"&&prefsRef.current.autoKind!==false,provider:isAdmin?(prefsRef.current.provider||"gitmapp"):"gitmapp",model:selectedModel(),autoModel:!isAdmin||prefsRef.current.autoModel!==false,modelLocked:isAdmin&&!prefsRef.current.autoModel&&!!prefsRef.current.model};
+ };
  const spent=j=>{if(j&&j.credits!=null&&auth.user)auth.patch({credits:j.credits})};
  const secs=busy?Math.floor((Date.now()-t0)/1000):0;
  const failAuth=e=>{if(e.status===429&&!auth.user)openAuth("Ücretsiz hesap oluşturun: hoş geldin kredisiyle Antigravity · Neon Orkestra tam kapasitesiyle çalışır.");if(e.status===403&&!auth.user)openAuth("Devam etmek için ücretsiz hesap oluşturun.");if(Number(e.status)===402&&auth.user&&!auth.user.admin&&!auth.user.unlimitedCredits&&prefsRef.current.provider==="gitmapp")dispatchEvent(new Event("gm:buy"))};
@@ -819,12 +830,14 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   abortRef.current=controller;
   lastRetry.current={id,run:retry,retryable:false};
   followChat.current=true;
-  const activeRepoName=gitTarget?.repo||st.githubRepo||"";
-  const targetLabel=gitTarget?[gitTarget.repo?"GitHub · "+gitTarget.repo:"Gitmapp",gitTarget.name,gitTarget.head?.slice(0,7)].filter(Boolean).join(" · "):st.appId?"Gitmapp proje taslağı":"Yerel taslak";
+  const mrLive=window.GitmappMultiRepo?.store?.getState?.()||mrState;
+  const activeRepoName=gitTarget?.repo||st.githubRepo||mrLive?.activeRepo||"";
+  const activeRepoEntry=(mrLive?.repos||[]).find(r=>r.repo===activeRepoName);
+  const targetLabel=gitTarget?[gitTarget.repo?"GitHub · "+gitTarget.repo:"Gitmapp",gitTarget.name,gitTarget.head?.slice(0,7)].filter(Boolean).join(" · "):activeRepoName?"GitHub · "+activeRepoName:st.appId?"Gitmapp proje taslağı":"Yerel taslak";
   const activePurpose=todo?.purpose||"";
   const activeTodoItems=(todo?.items||[]).filter(x=>!x.skipped&&x.state!=="skip");
   const todoProgress=agentStep&&activeTodoItems.length?{done:activeTodoItems.filter(x=>x.state==="done").length,total:activeTodoItems.length}:null;
-  const log={kind,running:true,start,last:start,events:[],activities:[],images,model:selectedModel(),requestedModel:selectedModel(),provider:prefsRef.current.provider,task,agentStep,purpose:activePurpose,todoProgress,job:job||undefined,workspace:{repo:activeRepoName,branch:gitTarget?.name||(activeRepoName?"main":""),purpose:activePurpose,isCloud:!!st.appId,title:st.title||""},speed:{chars:0,ttftMs:null,streamMs:0},req:{skills:projectSkills.map(id=>({id,name:skillLabel(id)})),focus:SKILL_FOCUS?{name:SKILL_NAMES[SKILL_FOCUS.skill]||"",module:SKILL_FOCUS.module}:null,text:String(req?.text??userText??"").slice(0,1500),plan:req?.plan,size:req?.size||0,design:req?.design||"",tur:prefs.kind,mod:prefs.mode,autoModel:!!prefs.autoModel,target:targetLabel,profil:auth.user?[auth.user.role&&"iş alanı: "+auth.user.role,auth.user.instructions&&"talimat: “"+String(auth.user.instructions).slice(0,90)+(String(auth.user.instructions).length>90?"…":"")+"”"].filter(Boolean).join(" · "):""}};
+  const log={kind,running:true,start,last:start,events:[],activities:[],images,model:selectedModel(),requestedModel:selectedModel(),provider:prefsRef.current.provider,task,agentStep,purpose:activePurpose,todoProgress,job:job||undefined,workspace:{repo:activeRepoName,branch:gitTarget?.name||activeRepoEntry?.branch||(activeRepoName?"main":""),selectedRepos:(mrLive?.repos||[]).map(r=>r.repo),repoCount:(mrLive?.repos||[]).length,repoRouting:repoRoutingRef.current||mrLive?.routing||null,orchestrationEngine:"Gemini · Neon Orkestra",purpose:activePurpose,isCloud:!!st.appId,title:st.title||""},speed:{chars:0,ttftMs:null,streamMs:0},req:{skills:projectSkills.map(id=>({id,name:skillLabel(id)})),focus:SKILL_FOCUS?{name:SKILL_NAMES[SKILL_FOCUS.skill]||"",module:SKILL_FOCUS.module}:null,text:String(req?.text??userText??"").slice(0,1500),plan:req?.plan,size:req?.size||0,design:req?.design||"",tur:prefs.kind,mod:prefs.mode,autoModel:!!prefs.autoModel,target:targetLabel,profil:auth.user?[auth.user.role&&"iş alanı: "+auth.user.role,auth.user.instructions&&"talimat: “"+String(auth.user.instructions).slice(0,90)+(String(auth.user.instructions).length>90?"…":"")+"”"].filter(Boolean).join(" · "):""}};
   let lastSpeedFlush=0;
   streamClock.current={id,last:start};
   const requestScope=promptScope(userText||req?.text||task||"",st.html||"",st.title,prefs.kind);log.scope=requestScope;
@@ -893,6 +906,10 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
     return result;
    }
    if(result.webResearch)acceptWebResearch(result.webResearch);
+   if(result.repoContext?.activeRepo){
+    log.workspace={...log.workspace,repo:result.repoContext.activeRepo,branch:result.repoContext.branch||log.workspace.branch,selectedRepos:result.repoContext.selectedRepos||log.workspace.selectedRepos,repoCount:(result.repoContext.selectedRepos||log.workspace.selectedRepos||[]).length,repoRouting:result.repoContext};
+    repoRoutingRef.current=result.repoContext;
+   }
    const message=onDone(result);
    if(kind==="plan"&&result.proposal){
     log.document={body:studioDocument(result.proposal),id:result.proposal.docId};
@@ -1042,6 +1059,16 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   const rawPrompt=(text||input).trim();
   text=activeFlow.length?composePromptWithFlowRefs(rawPrompt,activeFlow):rawPrompt;
   if(!text&&atts.length)text=atts.some(a=>a.role==="layout")?"Bu çizimdeki yerleşimi çalışan bir uygulamaya çevir.":"Bu görsellere uygun bir uygulama tasarla.";if(!text)return;
+  if(window.GitmappMultiRepo?.store){
+   const mrNow=window.GitmappMultiRepo.store.getState?.()||mrState;
+   const attsImgs=atts.map(a=>a.small||a.data).filter(Boolean);
+   if(mrNow?.autoDetect!==false&&((mrNow?.repos?.length||0)>=2||attsImgs.length>0)){
+    try{
+     const routed=await window.GitmappMultiRepo.store.analyzeAndRoute({text,images:attsImgs,channel:"text",api:mrApi,user:auth?.user,autoSwitch:true});
+     if(routed)repoRoutingRef.current=routed;
+    }catch{}
+   }
+  }
   followChat.current=true;setChatAway(false);
   if(text.startsWith("/")){updateDraft("");return slash(text)}
   if((st.designProfile||/^web:/i.test(st.source||""))&&isWholeProjectBuildAsk(text)){const inferred=inferCapturedTargetKind(text);if(inferred&&inferred!==prefsRef.current.kind){setPrefs(p=>({...p,kind:inferred}));prefsRef.current={...prefsRef.current,kind:inferred}}}
@@ -1338,7 +1365,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   if(c==="/yeni"){if(switchProject(blank)===false)return;setInput("");setAtts([]);setPrefs(p=>({...p,theme:"auto",sector:"auto"}));setVersions([]);setPlan(null);setTodo(null);return}
   const own=userCmds();say("Komutlar:\n"+SLASH.map(([k,,d])=>k+" — "+d).join("\n")+(own.length?"\n\nKomutların:\n"+own.map(x=>"/"+x.name+" — "+x.prompt.slice(0,60)).join("\n"):"\n\nKendi komutunu /komut ile kaydedebilirsin."))}
  async function addFiles(files,role){const list=[...(files||[])].slice(0,3-atts.length);if(!list.length){toast("En fazla 3 görsel ekleyebilirsin");return}
-  for(const f of list){const tmp="ld"+Math.random().toString(36).slice(2);setAtts(x=>[...x,{id:tmp,loading:true,name:f.name}].slice(0,3));try{const a=await prepImage(f);await wait(180);if(detachRef.current||renderEpoch!==epoch.current)return;if(role)a.role=role;setAtts(x=>x.map(y=>y.id===tmp?a:y));if(a.role==="style")setPrefs(p=>({...p,theme:"gorsel"}))}catch(e){setAtts(x=>x.filter(y=>y.id!==tmp));toast(e.message)}}}
+  for(const f of list){const tmp="ld"+Math.random().toString(36).slice(2);setAtts(x=>[...x,{id:tmp,loading:true,name:f.name}].slice(0,3));try{const a=await prepImage(f);await wait(180);if(detachRef.current||renderEpoch!==epoch.current)return;if(role)a.role=role;setAtts(x=>x.map(y=>y.id===tmp?a:y));if(a.role==="style")setPrefs(p=>({...p,theme:"gorsel"}));const imgData=a.small||a.data;if(imgData&&window.GitmappMultiRepo?.store){window.GitmappMultiRepo.store.analyzeAndRoute({text:inputRef.current||"",images:[imgData],channel:"text",api:mrApi,user:auth?.user,autoSwitch:true}).then(r=>{if(r)repoRoutingRef.current=r}).catch(()=>{})}}catch(e){setAtts(x=>x.filter(y=>y.id!==tmp));toast(e.message)}}}
  async function review(){if(!st.html||busy)return false;const prev=st.html;
   const result=await runStream("review","Kontrol et ve düzelt","/api/ai/review",{html:prev,...aiBody()},j=>{const g=htmlGuard(j.html,prev,"");if(!g.ok){j.rejected=true;setRejected({html:g.html||j.html,why:g.why,prev});return "⚠️ Kontrol sonucu uygulanmadı: "+g.why+". Çalışan sürümün korundu."}setVersions(v=>[...v.slice(-9),prev]);setSt(s=>({...s,html:g.html}));return j.summary});return result&&!result.rejected&&result.outcome!=="needs_attention"&&result.verification?.status!=="failed"?result:false}
  async function save(opt){const silent=opt&&opt.silent===true;
@@ -1771,7 +1798,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   const hasMem=!!String(st.memory||"").trim();
   const memCount=hasMem?memoryLines(st.memory):0;
   const detectedGh=ghFind(input)&&!input.startsWith("/")?ghFind(input):null;
-  const hasInHead=flowDropOver||flowRefs.length>0||!!detectedGh||atts.length>0;
+  const hasInHead=flowDropOver||flowRefs.length>0||!!detectedGh||atts.length>0||!!mrState?.analyzing;
   const policyLabels={approved:"Onaylı",auto:"Otomatik",turbo:"Turbo"};
   return html`<form onSubmit=${send} class=${"gbox prompt-shell"+(focused?" canvas-composer":"")+(busy?" busy":"")+(flash?" sent":"")+(drag?" drag":"")+(flowDropOver?" gm-flow-drop-active":"")+(input.trim()||flowRefs.length?" typing":"")} onDragOver=${e=>{e.preventDefault();const hasFlow=[...(e.dataTransfer?.types||[])].includes(FLOW_MIME);if(hasFlow){e.dataTransfer.dropEffect="copy";setFlowDropOver(true)}else setDrag(true)}} onDragLeave=${e=>{if(!e.currentTarget.contains(e.relatedTarget)){setDrag(false);setFlowDropOver(false)}}} onDrop=${e=>{e.preventDefault();setDrag(false);setFlowDropOver(false);const fc=parseFlowTransfer(e.dataTransfer);if(fc){addFlowRef(fc,"drop");return}addFiles(e.dataTransfer.files)}}>
     ${skillDialog&&html`<${PromptSkillPicker} anchor=${skillDialog?.anchor} index=${skillIndex} selected=${projectSkills} toggle=${changeSkill} useExample=${recipe=>{
@@ -1784,12 +1811,13 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
     }} close=${closeSkills}/>`}
     ${slashOpts.length>0&&html`<${ComposerMenu} commands=${true}>${slashOpts.map(([k,ic,d])=>html`<button type="button" key=${k} onClick=${()=>{if(k==="/dagitim"||k==="/plan.md"){setInput("");openDesk(k==="/dagitim"?"release":"doc");return}if(k==="/hat"){setInput("");setPipelineModal({tab:"repo",repo:st.gitContext?.repo||st.githubRepo||""});return}if(k==="/baglantilar"||k==="/masaustu"){setInput("");setPipelineModal({tab:"delivery",repo:st.gitContext?.repo||st.githubRepo||""});return}if(k==="/beceri"){setInput("");setSkillDialog(true);return}if(k==="/hafiza"||k==="/komut"){setInput("");setMemOpen(k==="/hafiza"?"memory":"cmds");return}if(k==="/vitrin"){setInput("");setAwardOpen(true);return}if(k==="/juri"){setInput("");runJury();return}setInput(k+" ");document.querySelector(".gta")?.focus()}}><${Icon} n=${ic} s=${15}/><b>${k}</b><span>${d}</span></button>`)}<//>`}
     <${AntigravityMentionMenu} input=${input} skillIndex=${skillIndex} onSelect=${(opt,act)=>{const next=window.GitmappAntigravityWorkbench.applyMentionSelection(input,act,opt);setInput(next);if(opt.action==="memory")setMemOpen("memory");if(opt.setKind){setPrefs(p=>({...p,kind:opt.setKind}));prefsRef.current={...prefsRef.current,kind:opt.setKind}}if(opt.skillId&&!projectSkills.includes(opt.skillId)&&projectSkills.length<6)changeSkill(opt.skillId);track("antigravity_mention",{category:"studio",query:opt.tag});requestAnimationFrame(()=>document.querySelector("textarea.gta")?.focus())}}/>
-    <div class="gin prompt-editor" onPaste=${e=>{const f=[...(e.clipboardData&&e.clipboardData.files||[])];if(f.length){e.preventDefault();addFiles(f)}}}>
+    <div class="gin prompt-editor" onPaste=${e=>{const imgs=window.GitmappMultiRepo?.extractPastedImages?window.GitmappMultiRepo.extractPastedImages(e.clipboardData):[];const raw=[...(e.clipboardData&&e.clipboardData.files||[])];const merged=[...imgs];for(const f of raw){if(!merged.some(m=>m.name===f.name&&m.size===f.size&&m.type===f.type))merged.push(f)}if(merged.length){e.preventDefault();addFiles(merged)}}}>
      ${hasInHead&&html`<div class="prompt-in-head">
       ${flowDropOver&&html`<div class="gm-flow-drop-banner" role="status"><${Icon} n="sparkles" s=${14}/><span>Bırak · Seçilen şablon / görsel isteme eklensin</span></div>`}
       <${FlowRefTray} refs=${flowRefs} onRemove=${id=>setFlowRefs(x=>x.filter(y=>y.id!==id))} onClear=${()=>setFlowRefs([])}/>
       ${detectedGh&&html`<div class="gh-detect"><${Icon} n="github" s=${15}/><span style=${{flex:1,minWidth:0,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>GitHub deposu: <b>${ghShort(detectedGh)}</b></span><button type="button" class="btn g s" onClick=${()=>{setInput("");setPipelineModal({tab:"repo",repo:detectedGh})}}><${Icon} n="compass" s=${13}/> Planla & Önizle</button><button type="button" class="btn s" onClick=${()=>{setInput("");dispatchEvent(new CustomEvent("gm:gh",{detail:{url:detectedGh,auto:true}}))}}><${Icon} n="rocket" s=${13}/> Devral</button></div>`}
       ${atts.length>0&&html`<div class="tray">${atts.map(a=>a.loading?html`<div class="att ld" key=${a.id} aria-label=${a.name+" yükleniyor"}><span class="att-sk"></span><span class="att-ldt">Görsel hazırlanıyor…</span></div>`:html`<div class="att" key=${a.id}><img src=${a.thumb} alt=${a.name}/><div class="att-b"><div class="att-roles">${Object.entries(ROLES).map(([k,[ic,l,d]])=>html`<button type="button" key=${k} title=${l+" — "+d} class=${a.role===k?"on":""} onClick=${()=>{setAtts(x=>x.map(y=>y.id===a.id?{...y,role:k}:y));if(k==="style")setPrefs(p=>({...p,theme:"gorsel"}))}}><${Icon} n=${ic} s=${13}/></button>`)}</div><span class="att-l">${ROLES[a.role][1]}</span><span class="sw">${a.pal.slice(0,5).map(c=>html`<i key=${c} style=${{width:9,height:9,background:c}}></i>`)}</span></div><button type="button" class="att-x" onClick=${()=>setAtts(x=>x.filter(y=>y.id!==a.id))} title="Kaldır"><${Icon} n="x" s=${11} w=${2.4}/></button></div>`)}</div>`}
+      ${StudioRepoRoutingPill&&(atts.length>0||mrState?.analyzing)&&html`<${StudioRepoRoutingPill} compact=${true} routing=${mrState?.routing} analyzing=${!!mrState?.analyzing} repos=${mrState?.repos||[]} activeRepo=${st.gitContext?.repo||mrState?.activeRepo||""} onSwitchRepo=${(repo,branch)=>window.GitmappMultiRepo?.store?.setActiveRepo?.(repo,{branch,api:mrApi,user:auth?.user})}/>`}
      </div>`}
       <div class="studio-composer-tools">
       <${ComposerActions} icon="plus" label="Ekler ve araçlar" disabled=${busy||!!todo?.running} sections=${{
@@ -2704,6 +2732,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
         ${chatAway&&html`<button type="button" class="gm-dock-chip" onClick=${scrollChatBottom} title="Son yanıta in"><${Icon} n="arrowDown" s=${13}/><span>En sona git</span></button>`}
        </span>
       </div>
+      ${StudioFlowStrip&&(mrState?.repos?.length>0||st.gitContext?.repo)&&html`<${StudioFlowStrip} activeRepo=${st.gitContext?.repo||mrState?.activeRepo||""} branch=${st.gitContext?.name||(mrState?.repos||[]).find(r=>r.repo===mrState?.activeRepo)?.branch||"main"} repos=${mrState?.repos||[]} routing=${mrState?.routing} analyzing=${!!mrState?.analyzing} onOpenPicker=${()=>document.querySelector(".gm-repo-crumb")?.click()}/>`}
       <span class="gm-dock-help">${window.GitmappInfoHelp?.render?.("studio",{compact:true})}</span>
      </div>`;
     })()}

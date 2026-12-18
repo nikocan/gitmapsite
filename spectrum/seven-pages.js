@@ -1,7 +1,10 @@
 const {Tour:HomeTour,Features:HomeFeatures}=window.GitmappEight({React,html,Icon:p=>React.createElement(Icon,p)});
 function HomePage(props){
  const [still,setStill]=useState(()=>LS.get("homeStill",false)===true);
- const {auth,go,startTemplate,startSession,onEnvironment,onAssistant,models,modelPreference,myApps=[],startEnv={},setStartEnv,openAuth}=props;
+ const {auth,go,startTemplate,startSession,onEnvironment,onAssistant,models,modelPreference,myApps=[],startEnv={},setStartEnv,openAuth,multiRepoState:mrProp=null,api:apiProp=null}=props;
+ const mrState=mrProp||window.GitmappMultiRepo?.store?.getState?.()||{repos:[],activeRepo:"",routing:null,analyzing:false};
+ const mrApi=apiProp||(typeof api==="function"?api:null);
+ const HomeRepoRoutingPill=useMemo(()=>window.GitmappMultiRepo?.components?.(React,html,p=>React.createElement(Icon,p))?.RepoRoutingPill||null,[]);
  const sahneState=window.GitmappSahne?.useSahneState?window.GitmappSahne.useSahneState():{sahne:"developer",shellBg:"canli"};
  const activeSahne=sahneState?.sahne||"developer";
  const phone=usePhoneLayout();
@@ -16,6 +19,19 @@ function HomePage(props){
  const [workMode,setWorkMode]=useState(()=>{const prefs=LS.get("studioPrefs",{})||{};return prefs.autoMode?"oto":prefs.mode||"hizli"});
  const choice=AUTO_MODEL_CHOICE;
  function updateDraft(text){LS.set(draftKey,text);setDraft(text)}
+ function addHomeImages(addedList){
+  const added=[...(addedList||[])].filter(file=>file&&(String(file.type||"").startsWith("image/")||/\.(png|jpe?g|webp|gif)$/i.test(file.name||"")));
+  if(!added.length)return;
+  setFiles(current=>[...current,...added].slice(0,3));
+  if(window.GitmappMultiRepo?.store&&window.GitmappMultiRepo?.fileToCompactDataUrl){
+   Promise.all(added.slice(0,2).map(f=>window.GitmappMultiRepo.fileToCompactDataUrl(f)))
+    .then(urls=>{
+     const valid=urls.filter(Boolean);
+     if(valid.length)return window.GitmappMultiRepo.store.analyzeAndRoute({text:draft,images:valid,channel:"text",api:mrApi,user:auth?.user,autoSwitch:true});
+    })
+    .catch(()=>{});
+  }
+ }
  function focusInput(){input.current?.querySelector("textarea")?.focus()}
  function addHomeFlowRef(card,source){
   if(!card||!card.id)return;
@@ -40,7 +56,7 @@ function HomePage(props){
   updateDraft("");
   startTemplate({kind:nextKind,prompt:composed});
  }
- function launch(event){
+ async function launch(event){
   event.preventDefault();
   const basePrompt=draft.trim();
   const prompt=homeFlowRefs.length?composePromptWithFlowRefs(basePrompt,homeFlowRefs):basePrompt;
@@ -49,14 +65,35 @@ function HomePage(props){
    dispatchEvent(new Event("gm:buy"));return;
   }
   ONB.mark("yaz");
-  if(startEnv?.repo&&startSession&&!files.length){
-   const base=startEnv.defaultBranch||"main";
-   const targetBranch=startEnv.branch&&startEnv.branch!==base?startEnv.branch:null;
+  let targetRepo=startEnv?.repo||mrState?.activeRepo||"";
+  let targetDefault=startEnv?.defaultBranch||"main";
+  let targetBranch=startEnv?.branch||"";
+  if(window.GitmappMultiRepo?.store&&mrState?.autoDetect!==false&&((mrState?.repos?.length||0)>=2||files.length>0)){
+   try{
+    const freshRouting=mrState?.routing&&mrState.routing.detectedRepo&&(Date.now()-(mrState.routing.at||0)<25000)&&!prompt;
+    let routed=freshRouting?mrState.routing:null;
+    if(!routed){
+     const compactImgs=files.length&&window.GitmappMultiRepo?.fileToCompactDataUrl
+      ?(await Promise.all(files.slice(0,2).map(f=>window.GitmappMultiRepo.fileToCompactDataUrl(f)))).filter(Boolean)
+      :[];
+     routed=await window.GitmappMultiRepo.store.analyzeAndRoute({text:prompt,images:compactImgs,channel:"text",api:mrApi,user:auth?.user,autoSwitch:true});
+    }
+    if(routed?.detectedRepo){
+     targetRepo=routed.detectedRepo;
+     targetBranch=routed.branch||targetBranch||"main";
+     targetDefault=routed.branch||targetDefault||"main";
+     setStartEnv&&setStartEnv({repo:targetRepo,defaultBranch:targetDefault,branch:targetBranch});
+    }
+   }catch{}
+  }
+  if(targetRepo&&startSession&&!files.length){
+   const base=targetDefault||"main";
+   const branch=targetBranch&&targetBranch!==base?targetBranch:null;
    updateDraft("");setHomeFlowRefs([]);
-   startSession({kind:"depo",env:{type:"github",full_name:startEnv.repo,default_branch:base},branch:targetBranch,mode:workMode==="oto"?"hizli":workMode,text:prompt});
+   startSession({kind:"depo",env:{type:"github",full_name:targetRepo,default_branch:base},branch,mode:workMode==="oto"?"hizli":workMode,text:prompt});
    return;
   }
-  if(startTemplate(files.length?{kind,draft:prompt,files}:{kind,prompt})!==false){updateDraft("");setFiles([]);setHomeFlowRefs([])}
+  if(startTemplate(files.length?{kind,draft:prompt,files,repo:targetRepo||undefined}:{kind,prompt,repo:targetRepo||undefined})!==false){updateDraft("");setFiles([]);setHomeFlowRefs([])}
  }
  const categories=[
   ["mobile","Mobil uygulama","app"],["web","Web sitesi","site"],["game","Oyun","game"],
@@ -93,10 +130,10 @@ function HomePage(props){
     <h1 id="home-reference-title">${homeHeading}</h1>
    </div>
    <div class="gm-composer-shell">
-    <form class=${"home-reference-composer"+(homeFlowDrop?" gm-flow-drop-active":"")} onSubmit=${launch} onDragOver=${e=>{if([...(e.dataTransfer?.types||[])].includes(FLOW_MIME)){e.preventDefault();e.dataTransfer.dropEffect="copy";setHomeFlowDrop(true)}}} onDragLeave=${e=>{if(!e.currentTarget.contains(e.relatedTarget))setHomeFlowDrop(false)}} onDrop=${e=>{const fc=parseFlowTransfer(e.dataTransfer);if(fc){e.preventDefault();setHomeFlowDrop(false);addHomeFlowRef(fc,"drop")}}}>
+    <form class=${"home-reference-composer"+(homeFlowDrop?" gm-flow-drop-active":"")} onPaste=${e=>{const imgs=window.GitmappMultiRepo?.extractPastedImages?window.GitmappMultiRepo.extractPastedImages(e.clipboardData):[...(e.clipboardData?.files||[])].filter(f=>String(f.type||"").startsWith("image/"));if(imgs.length){e.preventDefault();addHomeImages(imgs)}}} onSubmit=${launch} onDragOver=${e=>{if([...(e.dataTransfer?.types||[])].includes(FLOW_MIME)){e.preventDefault();e.dataTransfer.dropEffect="copy";setHomeFlowDrop(true)}}} onDragLeave=${e=>{if(!e.currentTarget.contains(e.relatedTarget))setHomeFlowDrop(false)}} onDrop=${e=>{const fc=parseFlowTransfer(e.dataTransfer);if(fc){e.preventDefault();setHomeFlowDrop(false);addHomeFlowRef(fc,"drop")}}}>
      ${homeFlowDrop&&html`<div class="gm-flow-drop-banner" role="status"><${Icon} n="sparkles" s=${14}/><span>Bırak · Seçilen şablon / görsel isteme eklensin</span></div>`}
      <${FlowRefTray} refs=${homeFlowRefs} onRemove=${id=>setHomeFlowRefs(x=>x.filter(y=>y.id!==id))} onClear=${()=>setHomeFlowRefs([])}/>
-     ${files.length>0&&html`<div class="home-reference-files" aria-label="Ekli görseller">${files.map((file,index)=>html`<button type="button" key=${file.name+index} aria-label=${file.name+" görselini kaldır"} onClick=${()=>setFiles(current=>current.filter((_,i)=>i!==index))}>${file.name}<${Icon} n="x" s=${14}/></button>`)}</div>`}
+     ${(files.length>0||mrState?.analyzing)&&html`<div class="home-reference-files" aria-label="Ekli görseller ve depo eşleşmesi">${files.map((file,index)=>html`<button type="button" key=${file.name+index} aria-label=${file.name+" görselini kaldır"} onClick=${()=>setFiles(current=>current.filter((_,i)=>i!==index))}>${file.name}<${Icon} n="x" s=${14}/></button>`)}${HomeRepoRoutingPill&&html`<${HomeRepoRoutingPill} compact=${true} routing=${mrState?.routing} analyzing=${!!mrState?.analyzing} repos=${mrState?.repos||[]} activeRepo=${mrState?.activeRepo||startEnv?.repo||""} onSwitchRepo=${(repo,branch)=>{window.GitmappMultiRepo?.store?.setActiveRepo?.(repo,{branch,api:mrApi,user:auth?.user});setStartEnv&&setStartEnv({repo,defaultBranch:branch||"main",branch:branch||"main"})}}/>`}</div>`}
      <div class="home-reference-field" ref=${input}><${GhostTA} className="spectrum-home-input hta prompt-one-line" aria-label="Yeni proje fikri" rows="1" wrap="soft" enterKeyHint="send" value=${draft} set=${updateDraft} kind=${kind} onKeyDown=${event=>{
       if(event.key!=="Enter"||event.shiftKey||event.nativeEvent?.isComposing||event.keyCode===229)return;
       if(GS.sendKey==="mod"&&!(event.metaKey||event.ctrlKey))return;
@@ -106,8 +143,7 @@ function HomePage(props){
       <div class="home-reference-tools">
        <${ComposerActions} label="Proje araçları" icon="plus" actions=${tools}/>
        <input type="file" multiple accept="image/*" ref=${attachment} hidden aria-label="Ana sayfaya görsel ekle" onChange=${event=>{
-        const added=[...event.currentTarget.files].filter(file=>file.type.startsWith("image/"));
-        setFiles(current=>[...current,...added].slice(0,3));event.currentTarget.value="";
+        addHomeImages(event.currentTarget.files);event.currentTarget.value="";
        }}/>
       </div>
       <div class="home-reference-submit">
@@ -1719,15 +1755,19 @@ function CpReasoningInline({run,entries=[]}){
   </div>
  </details>`;
 }
-function ReplyHeader({model,label,working=false,elapsed,tools=[]}){
+function ReplyHeader({model,label,working=false,elapsed,tools=[],repoContext=null}){
  return html`<div class="reply-author"><${Icon} n="gitmappAgent" s=${22}/>
   <b class="reply-brand">Gitmapp</b>
   <span role=${working?"status":undefined} class="reply-phase">${working&&html`<span class="gm-glyph" aria-hidden="true"></span>`}<span key=${label} class=${working?"reply-phase-active shimmer":""}>${label}</span></span>
+  ${repoContext?.activeRepo&&html`<span class="gm-route-meta" title=${[repoContext.engine,repoContext.reason].filter(Boolean).join(" · ")||"Gemini · Neon Orkestra"}>${repoContext.activeRepo}${repoContext.branch?" · "+repoContext.branch:""} · ${repoContext.engine||"Gemini · Neon Orkestra"}</span>`}
   ${working&&Number.isFinite(elapsed)&&html`<time class="reply-elapsed" title="Geçen süre">${clTime(elapsed)}</time>`}
   ${Array.isArray(tools)&&tools.length>0&&html`<details class="reply-tools"><summary>Araçlar · ${tools.length}</summary><ul>${tools.map((tool,i)=>html`<li key=${i}>${tool.title} · ${tool.ok?"Tamamlandı":"Başarısız"}</li>`)}</ul></details>`}
  </div>`;
 }
-function CopilotThread({modelPreference,health,scope,scopeOverride,canonicalActive=true,assistantOpen,assistantProject,visible=true,selectionRequest,consumeSelection,close,run,ctx,auth,models,openAuth,toast,skillDraft,consumeSkillDraft,openTools,workspaceAction,accountTools,dot,dotProject,closeDot,openDevs=null,onRefreshOpenDevs=null}){const phone=usePhoneLayout();const [,setSb]=useState(0);useEffect(()=>{const h=()=>setSb(x=>x+1);addEventListener("gm:studio",h);return()=>removeEventListener("gm:studio",h)},[]);
+function CopilotThread({modelPreference,health,scope,scopeOverride,canonicalActive=true,assistantOpen,assistantProject,visible=true,selectionRequest,consumeSelection,close,run,ctx,auth,models,openAuth,toast,skillDraft,consumeSkillDraft,openTools,workspaceAction,accountTools,dot,dotProject,closeDot,openDevs=null,onRefreshOpenDevs=null,multiRepoState:mrProp=null,api:apiProp=null}){const phone=usePhoneLayout();const [,setSb]=useState(0);useEffect(()=>{const h=()=>setSb(x=>x+1);addEventListener("gm:studio",h);return()=>removeEventListener("gm:studio",h)},[]);
+ const mrState=mrProp||window.GitmappMultiRepo?.store?.getState?.()||{repos:[],activeRepo:"",routing:null,analyzing:false};
+ const mrApi=apiProp||(typeof api==="function"?api:null);
+ const CpRepoRoutingPill=useMemo(()=>window.GitmappMultiRepo?.components?.(React,html,p=>React.createElement(Icon,p))?.RepoRoutingPill||null,[]);
  const {saved:flowSources,saveSource,removeSource}=useFlowSources(scope,toast);
  const [sourceSpace,setSourceSpace]=useState(false);
  const [devStageOpen,setDevStageOpen]=useState(false);
@@ -2010,7 +2050,7 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,canonicalActi
  function okAct(mi,ai,opts){const w=waitRef.current;if(w&&w.mi===mi&&w.ai===ai){w.r(true);return}if(w){toast("Önce bekleyen adımı onayla ya da atla");return}exec(mi,ai,opts)}
  function skipAct(mi,ai){const w=waitRef.current;if(w&&w.mi===mi&&w.ai===ai){w.r(false);return}setAct(mi,ai,"skip")}
  // --- gönder ---
- async function addCpFiles(list){const ph=[...(list||[])].slice(0,4-cpAtt.length).map(f=>({id:"ld"+Math.random().toString(36).slice(2),loading:true,name:f.name,kind:/^image\//.test(f.type)?"img":"file"}));setCpAtt(x=>[...x,...ph]);const out=[];for(const f of [...(list||[])].slice(0,4-cpAtt.length)){try{if(/^image\//.test(f.type)){const a=await prepImage(f);out.push({id:a.id,kind:"img",name:f.name,thumb:a.thumb,data:a.small})}else if(/^text\/|json|csv|javascript|xml|html|markdown/.test(f.type)||/\.(txt|md|csv|json|html?|css|js|ts|xml)$/i.test(f.name)){if(f.size>200000)throw new Error(f.name+": dosya çok büyük (en fazla 200 KB)");out.push({id:Math.random().toString(36).slice(2),kind:"file",name:f.name,text:(await f.text()).slice(0,20000)})}else throw new Error(f.name+": desteklenmeyen dosya (görsel ya da metin dosyası ekle)")}catch(e){toast(e.message)}}await wait(160);setCpAtt(x=>[...x.filter(y=>!ph.some(p=>p.id===y.id)),...out].slice(0,4));if(cpAtt.length+out.length>=4&&list.length>out.length)toast("En fazla 4 ek");return out.length>0}
+ async function addCpFiles(list){const ph=[...(list||[])].slice(0,4-cpAtt.length).map(f=>({id:"ld"+Math.random().toString(36).slice(2),loading:true,name:f.name,kind:/^image\//.test(f.type)?"img":"file"}));setCpAtt(x=>[...x,...ph]);const out=[];for(const f of [...(list||[])].slice(0,4-cpAtt.length)){try{if(/^image\//.test(f.type)){const a=await prepImage(f);out.push({id:a.id,kind:"img",name:f.name,thumb:a.thumb,data:a.small})}else if(/^text\/|json|csv|javascript|xml|html|markdown/.test(f.type)||/\.(txt|md|csv|json|html?|css|js|ts|xml)$/i.test(f.name)){if(f.size>200000)throw new Error(f.name+": dosya çok büyük (en fazla 200 KB)");out.push({id:Math.random().toString(36).slice(2),kind:"file",name:f.name,text:(await f.text()).slice(0,20000)})}else throw new Error(f.name+": desteklenmeyen dosya (görsel ya da metin dosyası ekle)")}catch(e){toast(e.message)}}await wait(160);setCpAtt(x=>[...x.filter(y=>!ph.some(p=>p.id===y.id)),...out].slice(0,4));if(cpAtt.length+out.length>=4&&list.length>out.length)toast("En fazla 4 ek");const imgUrls=out.filter(a=>a.kind==="img").map(a=>a.data).filter(Boolean);if(imgUrls.length&&window.GitmappMultiRepo?.store){window.GitmappMultiRepo.store.analyzeAndRoute({text:t,images:imgUrls,channel:"text",api:mrApi,user:auth?.user,autoSwitch:true}).catch(()=>{})}return out.length>0}
  useEffect(()=>{
   const attach=event=>{
    const detail=event.detail;if(!visible||detail.scope!==scope)return;
@@ -2118,7 +2158,17 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,canonicalActi
     if(dotTurn&&R.current.dot&&R.current.voice)await say(summary);
     relisten();return;
    }
-   const j=await apiStream("/api/ai/copilot",{...(selected?{mode:"sohbet",caps:false}:{}),messages:(()=>{let k=next.length-1;for(let i=next.length-2;i>=0;i--){if(next[i].role!=="user")continue;if(next[i].pj===pj)k=i;else break}return next.slice(k)})().filter(m=>!m.err||m.partial).slice(-16).map(m=>({role:m.role,content:m.err&&m.partial?m.partial+"\n(Önceki yanıt bu noktada kesildi.)":m.stopped?m.content+"\n(Yanıt kullanıcı tarafından durduruldu.)":m.role==="assistant"?(m.raw||m.content):quotedMessage(m)})),context:dotTurn&&gs0.scope===scope?{projeNotu:conversationTools.withoutCredentials(gs0.projectNote?.()||""),...R.current.ctx()}:R.current.ctx(),...(gs0.acik&&gs0.scope===scope?{settings:{skills:gs0.conversationSkillIds,reasoningEffort:gs0.ayarlar?.reasoningEffort}}:{}),...(chosen?{provider:chosen.provider,model:chosen.model,modelLocked:!chosen.autoModel&&!!chosen.model}:{}),voice:!!R.current.voice,images:att.filter(a=>a.kind==="img").map(a=>a.data),files:att.filter(a=>a.kind==="file").map(a=>({name:a.name,text:a.text}))},d=>{if(!active()||request.signal.aborted)return;if(!first){first=Date.now();setRun0(r=>r&&{...r,think:thk()})}acc+=d;setLive(acc)},request.signal,(phase,event)=>{if(!active()||request.signal.aborted)return;
+   const imgsForRoute=att.filter(a=>a.kind==="img").map(a=>a.data).filter(Boolean);
+   const liveMr=window.GitmappMultiRepo?.store?.getState?.()||mrState;
+   let detectedRouting=null;
+   if(query===null&&window.GitmappMultiRepo?.store&&liveMr?.autoDetect!==false&&((liveMr?.repos?.length||0)>=2||imgsForRoute.length>0)){
+    try{
+     detectedRouting=await window.GitmappMultiRepo.store.analyzeAndRoute({text,images:imgsForRoute,channel:(fromVoice||R.current.voice)?"voice":"text",api:mrApi,user:auth?.user,autoSwitch:true});
+    }catch{}
+   }
+   const mrLatest=window.GitmappMultiRepo?.store?.getState?.()||liveMr;
+   const routedActive=detectedRouting?.detectedRepo||mrLatest?.activeRepo||"";
+   const j=await apiStream("/api/ai/copilot",{...(selected?{mode:"sohbet",caps:false}:{}),messages:(()=>{let k=next.length-1;for(let i=next.length-2;i>=0;i--){if(next[i].role!=="user")continue;if(next[i].pj===pj)k=i;else break}return next.slice(k)})().filter(m=>!m.err||m.partial).slice(-16).map(m=>({role:m.role,content:m.err&&m.partial?m.partial+"\n(Önceki yanıt bu noktada kesildi.)":m.stopped?m.content+"\n(Yanıt kullanıcı tarafından durduruldu.)":m.role==="assistant"?(m.raw||m.content):quotedMessage(m)})),context:dotTurn&&gs0.scope===scope?{projeNotu:conversationTools.withoutCredentials(gs0.projectNote?.()||""),...R.current.ctx()}:R.current.ctx(),workspaceRepos:mrLatest?.repos||[],activeRepo:routedActive,repoRouting:detectedRouting||mrLatest?.routing||null,...(gs0.acik&&gs0.scope===scope?{settings:{skills:gs0.conversationSkillIds,reasoningEffort:gs0.ayarlar?.reasoningEffort}}:{}),...(chosen?{provider:chosen.provider,model:chosen.model,modelLocked:!chosen.autoModel&&!!chosen.model}:{}),voice:!!R.current.voice,images:att.filter(a=>a.kind==="img").map(a=>a.data),files:att.filter(a=>a.kind==="file").map(a=>({name:a.name,text:a.text}))},d=>{if(!active()||request.signal.aborted)return;if(!first){first=Date.now();setRun0(r=>r&&{...r,think:thk()})}acc+=d;setLive(acc)},request.signal,(phase,event)=>{if(!active()||request.signal.aborted)return;
     if(phase==="web-research"){presentWebResearch(event);return}
     if(phase==="execution"){
      const confirmed=event?.reportedModel||event?.actual?.model;
@@ -2126,7 +2176,7 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,canonicalActi
     }else if(phase==="activity"){activities=upsertActivity(activities,event);setLiveActivities(activities)}
     else if(phase==="processing")setRun0(r=>r&&{...r,processing:true});
    });
-   if(!active())return;if(request.signal.aborted)throw new DOMException("Yanıt durduruldu","AbortError");const raw=(j&&j.reply)||acc;const p=cpParse(raw);if(selected)p.acts=[];const msg={role:"assistant",content:p.body||(p.acts.length?"Önerilen adımlar hazır.":"Yanıt boş geldi. Yeniden deneyebilirsin."),err:!p.body&&!p.acts.length,raw,activities:Array.isArray(j?.activities)?j.activities.reduce(upsertActivity,activities):activities,verification:activityVerification(j?.verification),run:t0,acts:p.acts.length?p.acts:undefined,st:p.acts.length?p.acts.map(()=>"wait"):undefined,think:first?thk():null,model:j?.execution?.reportedModel||j?.execution?.actual?.model||replyModel||j?.model,tools:j?.capTools||[],ttl};
+   if(!active())return;if(request.signal.aborted)throw new DOMException("Yanıt durduruldu","AbortError");const raw=(j&&j.reply)||acc;const p=cpParse(raw);if(selected)p.acts=[];const msgRepoCtx=j?.repoContext||(detectedRouting?.detectedRepo?{activeRepo:detectedRouting.detectedRepo,branch:detectedRouting.branch||"main",engine:detectedRouting.engine||"Gemini · Neon Orkestra",reason:detectedRouting.reason||""}:null);const msg={role:"assistant",content:p.body||(p.acts.length?"Önerilen adımlar hazır.":"Yanıt boş geldi. Yeniden deneyebilirsin."),err:!p.body&&!p.acts.length,raw,activities:Array.isArray(j?.activities)?j.activities.reduce(upsertActivity,activities):activities,verification:activityVerification(j?.verification),run:t0,acts:p.acts.length?p.acts:undefined,st:p.acts.length?p.acts.map(()=>"wait"):undefined,think:first?thk():null,model:j?.execution?.reportedModel||j?.execution?.actual?.model||replyModel||j?.model,tools:j?.capTools||[],repoContext:msgRepoCtx||undefined,ttl};
    if(j?.webResearch){msg.research=j.webResearch;presentWebResearch(j.webResearch)}
    msg.secs=Math.floor((Date.now()-t0)/1000);
    const all=[...R.current.msgs,msg];const mi=all.length-1;setMsgs(all);R.current.msgs=all;setLive("");setLiveActivities([]);setRun0(null);setBusy(false);R.current.busy=false;
@@ -2234,7 +2284,7 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,canonicalActi
      </button>`)}
     </div>
    </div>`}
-   ${msgs.map((m,mi)=>m.role==="user"?html`${m.pj&&m.pj!==(msgs.slice(0,mi).findLast(x=>x.role==="user")||{}).pj&&mi>0?html`<div class="cp-div" key=${"d"+mi}><span>${m.pjAd?"Proje: "+m.pjAd:"Yeni konu"}</span></div>`:""}<div class="cp-u" key=${mi} tabindex="-1" data-conversation-turn=${mi}>${m.quote&&html`<blockquote aria-label="Seçilen metin">${m.quote}</blockquote>`}${(m.imgs?.length||m.files?.length)?html`<div class="cp-ua">${(m.imgs||[]).map((u,j)=>html`<img key=${j} src=${u} alt=${"Eklenen görsel "+(j+1)}/>`)}${(m.files||[]).map(f=>html`<span key=${f}><${Icon} n="file" s=${13}/>${f}</span>`)}</div>`:""}${m.voice&&html`<${Icon} n="mic" s=${12}/>`}${m.content}</div>`:m.tool?html`<div class="cp-m gm-tool-response" key=${mi}>${renderTool(m)}</div>`:html`<div class="cp-m" key=${mi}>${!m.research&&html`<${ReplyHeader} model=${m.model} label=${replyFlowLabel(m)} tools=${m.tools}/>`}
+   ${msgs.map((m,mi)=>m.role==="user"?html`${m.pj&&m.pj!==(msgs.slice(0,mi).findLast(x=>x.role==="user")||{}).pj&&mi>0?html`<div class="cp-div" key=${"d"+mi}><span>${m.pjAd?"Proje: "+m.pjAd:"Yeni konu"}</span></div>`:""}<div class="cp-u" key=${mi} tabindex="-1" data-conversation-turn=${mi}>${m.quote&&html`<blockquote aria-label="Seçilen metin">${m.quote}</blockquote>`}${(m.imgs?.length||m.files?.length)?html`<div class="cp-ua">${(m.imgs||[]).map((u,j)=>html`<img key=${j} src=${u} alt=${"Eklenen görsel "+(j+1)}/>`)}${(m.files||[]).map(f=>html`<span key=${f}><${Icon} n="file" s=${13}/>${f}</span>`)}</div>`:""}${m.voice&&html`<${Icon} n="mic" s=${12}/>`}${m.content}</div>`:m.tool?html`<div class="cp-m gm-tool-response" key=${mi}>${renderTool(m)}</div>`:html`<div class="cp-m" key=${mi}>${!m.research&&html`<${ReplyHeader} model=${m.model} label=${replyFlowLabel(m)} tools=${m.tools} repoContext=${m.repoContext}/>`}
    ${(m.research||m.secs!==undefined||m.activities?.length||m.stopped||m.err)&&html`<${CpReasoningInline} entries=${(m.activities||[]).filter(showActivity)} run=${{id:"cp:"+(m.run||m.at||mi),source:"Sohbet",conversationScope:scope,title:clTopic(msgs.slice(0,mi).findLast(x=>x.role==="user")?.content||"")||"Sohbet yanıtı",running:false,stopped:!!m.stopped,failed:!!m.err,elapsed:m.secs,label:m.research?"Kaynak araması tamamlandı":m.stopped?"İstek durduruldu":m.err?"İstek tamamlanamadı":"Yanıt hazır",result:m.err?"":plainResult(m.content),startedAt:m.run||undefined}}/>`}
    ${m.research&&html`<${ResearchSources} result=${m.research} saved=${flowSources} onSave=${saveSource}/>`}${m.partial&&html`<div class="cp-t"><${CopilotReply} text=${m.partial}/></div>`}<div class=${"cp-t"+(m.err?" err":"")+(m.err&&!(m.at>=PAGE_T0)?" stale":"")}>${m.err?html`${!(m.at>=PAGE_T0)&&html`<small class="cp-stale">Önceki oturumdan · artık geçerli olmayabilir</small>`}${/AI_MODELS|model.{0,140}(bulunamadı|not found)/i.test(m.content)?"Asistan şu anda yanıt veremiyor. Biraz sonra tekrar dene.":(window.__gmChrome?.normalizeErrorCopy?window.__gmChrome.normalizeErrorCopy(String(m.content).replace(/[:\s]*\{"error"[\s\S]*$/,"").trim()):String(m.content).replace(/[:\s]*\{"error"[\s\S]*$/,"").replace(/([^.])\.\.(?!\.)/g,"$1.").trim())}
    ${m.provider&&m.provider!=="gitmapp"&&mi===msgs.length-1&&!busy&&msgs[mi-1]?.role==="user"&&html`<button type="button" class="btn s" onClick=${()=>{billingRef.current=DEFAULT_MODEL_CHOICE;chooseModel(DEFAULT_MODEL_CHOICE);setTimeout(()=>active()&&send(msgs[mi-1].content,false,null,msgs[mi-1].quote,true),80)}}>Tekrar dene</button>`}
@@ -2258,7 +2308,7 @@ ${quote&&html`<div class="selection-quote"><blockquote aria-label="Seçilen meti
  </div>`}<button type="button" class="ib" aria-label="Alıntıyı kaldır" onClick=${()=>{setQuote("");taRef.current?.focus()}}><${Icon} n="x" s=${15}/></button></div>`}
 ${cpQueue.length>0&&html`<${QueuedMessagesDock} items=${cpQueue} busy=${busy} paused=${cpQueuePaused} hint=${busy?"Yanıt bitince sıradan gönderilir":"Birazdan otomatik gönderiliyor"} onTogglePause=${()=>setCpQueuePaused(p=>!p)} onEdit=${(id,txt)=>setCpQueue(x=>updateQueueItem(x,id,{text:txt}))} onMove=${(id,d)=>setCpQueue(x=>reorderQueueItem(x,id,d))} onRemove=${id=>setCpQueue(x=>removeQueueItem(x,id))} onClear=${()=>setCpQueue([])} onLoadToComposer=${item=>{setCpQueue(x=>removeQueueItem(x,item.id));setT(item.text||"");if(item.quote)setQuote(item.quote);if(item.attachments?.length)setCpAtt(item.attachments);taRef.current?.focus()}} onSendNow=${sendQueuedCpNow}/>`}
 <input type="file" hidden aria-label="Sohbet eki" ref=${cpFile} multiple accept="image/*,.txt,.md,.csv,.json,.html,.css,.js" onChange=${e=>{addCpFiles(e.target.files);e.target.value=""}}/><div class=${"cp-box prompt-editor"+(cpDrag?" drag":"")} onDragOver=${e=>{e.preventDefault();setCpDrag(true)}} onDragLeave=${()=>setCpDrag(false)} onDrop=${e=>{e.preventDefault();setCpDrag(false);addCpFiles(e.dataTransfer.files)}}>
-    ${cpAtt.length>0&&html`<div class="cp-att prompt-in-head">${cpAtt.map(a=>a.loading?html`<span class="cp-ac ld" key=${a.id} title=${a.name}><span class="att-sk"></span></span>`:html`<span class="cp-ac" key=${a.id} title=${a.name}>${a.kind==="img"?html`<img src=${a.thumb} alt=${a.name}/>`:html`<${Icon} n="file" s=${15}/><b>${a.name}</b>`}<button type="button" aria-label=${a.name+" kaldır"} onClick=${()=>setCpAtt(x=>x.filter(y=>y.id!==a.id))}><${Icon} n="x" s=${10} w=${2.6}/></button></span>`)}</div>`}
+    ${(cpAtt.length>0||mrState?.analyzing)&&html`<div class="cp-att prompt-in-head">${cpAtt.map(a=>a.loading?html`<span class="cp-ac ld" key=${a.id} title=${a.name}><span class="att-sk"></span></span>`:html`<span class="cp-ac" key=${a.id} title=${a.name}>${a.kind==="img"?html`<img src=${a.thumb} alt=${a.name}/>`:html`<${Icon} n="file" s=${15}/><b>${a.name}</b>`}<button type="button" aria-label=${a.name+" kaldır"} onClick=${()=>setCpAtt(x=>x.filter(y=>y.id!==a.id))}><${Icon} n="x" s=${10} w=${2.6}/></button></span>`)}${CpRepoRoutingPill&&html`<${CpRepoRoutingPill} compact=${true} routing=${mrState?.routing} analyzing=${!!mrState?.analyzing} repos=${mrState?.repos||[]} activeRepo=${mrState?.activeRepo||""} onSwitchRepo=${(repo,branch)=>window.GitmappMultiRepo?.store?.setActiveRepo?.(repo,{branch,api:mrApi,user:auth?.user})}/>`}</div>`}
     <input type="file" hidden accept="image/*" multiple aria-label="Sohbete fotoğraf ekle" ref=${cpPhoto} onChange=${e=>{addCpFiles(e.target.files);e.target.value=""}}/>
     <input type="file" hidden accept="image/*" capture="environment" aria-label="Sohbete kameradan görsel ekle" ref=${cpCamera} onChange=${e=>{addCpFiles(e.target.files);e.target.value=""}}/>
     <${ComposerActions} icon="plus" label="Ekler ve araçlar" sections=${{
@@ -2272,7 +2322,7 @@ ${cpQueue.length>0&&html`<${QueuedMessagesDock} items=${cpQueue} busy=${busy} pa
      ],
      pages:{"Bağdaştırıcılar":[["drive","Drive’dan dosya ekle",()=>setDriveOpen(true),cpAtt.length>=4],["plug","Bağlantılar ve MCP yönet",()=>openTools("baglantilar")]]}
     }}/>
-    <textarea ref=${taRef} aria-label="Asistana mesaj" class="prompt-multiline" rows="1" wrap="soft" enterKeyHint="send" onPaste=${e=>{const f=[...(e.clipboardData&&e.clipboardData.files||[])];if(f.length){e.preventDefault();addCpFiles(f)}}} value=${t} placeholder=${voice?"Konuş ya da yaz…":msgs.length?"Devam et…":"Bir şey sor…"} onInput=${e=>setT(e.target.value)} onKeyDown=${key}></textarea>
+    <textarea ref=${taRef} aria-label="Asistana mesaj" class="prompt-multiline" rows="1" wrap="soft" enterKeyHint="send" onPaste=${e=>{const imgs=window.GitmappMultiRepo?.extractPastedImages?window.GitmappMultiRepo.extractPastedImages(e.clipboardData):[];const raw=[...(e.clipboardData?.files||[])];const merged=[...imgs];for(const f of raw){if(!merged.some(m=>m.name===f.name&&m.size===f.size&&m.type===f.type))merged.push(f)}if(merged.length){e.preventDefault();addCpFiles(merged)}}} value=${t} placeholder=${voice?"Konuş ya da yaz…":msgs.length?"Devam et…":"Bir şey sor…"} onInput=${e=>setT(e.target.value)} onKeyDown=${key}></textarea>
     <${PromptControls}
      model=${null} mic=${()=>{stopAll();window.GitmappDotAudio?.unlock?.();dispatchEvent(new CustomEvent("gm:dot-open",{detail:{autoVoice:true}}))}} listening=${false} voiceLabel="Oti ile konuş" liveDot=${false} buttonClass="cp-send"
      busy=${busy} dockStop=${!voice} disabled=${!t.trim()&&!cpAtt.length&&!quote} onSend=${send} onStop=${stopReply} stopLabel="Yanıtı durdur"/>

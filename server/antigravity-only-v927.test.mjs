@@ -77,7 +77,7 @@ function findChrome() {
 test("v9.27.0 statik sözleşme: ChatGPT/OpenAI/GPT kalıntısı yok, sürüm 9.27.0 ve JS sözdizimi sağlam", () => {
   const idx = readFileSync(join(ROOT, "index.html"), "utf8");
   assert.match(idx, /const VERSION="9\.(?:2[7-9]|[3-9]\d)\.\d+";/);
-  assert.match(idx, /\{v:"9\.27\.0",date:"2026-12-18",items:\[\s*"[^"]{20,}"/);
+  assert.match(idx, /\{v:"9\.28\.0",date:"2026-12-18",items:\[\s*"[^"]{20,}"/);
 
   for (const rel of MODIFIED_SPECTRUM_JS) {
     const full = join(ROOT, rel);

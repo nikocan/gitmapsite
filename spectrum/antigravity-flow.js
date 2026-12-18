@@ -503,14 +503,22 @@
       const wsRepo = workspace?.repo || "";
       const wsBranch = workspace?.branch || (wsRepo ? "main" : "");
       const wsTitle = workspace?.title || "";
+      const repoExtra = Math.max(0, Number(workspace?.repoCount || workspace?.selectedRepos?.length || 0) - 1);
       const wsLabel = wsRepo
-        ? `GitHub · ${wsRepo}${wsBranch ? " · " + wsBranch : ""}`
+        ? `GitHub · ${wsRepo}${wsBranch ? " · " + wsBranch : ""}${repoExtra > 0 ? " (+" + repoExtra + " depo)" : ""}`
         : workspace?.isCloud
           ? `Gitmapp Bulut · ${wsTitle || "Proje"}`
           : wsTitle
             ? `Yerel Taslak · ${wsTitle}`
             : "Yerel Stüdyo Taslağı";
       const wsIcon = wsRepo ? "github" : workspace?.isCloud ? "cloud" : "folder";
+      const routeInfo = workspace?.repoRouting || null;
+      const routeMethodLabel = routeInfo?.method === "gemini-vision"
+        ? "Görsel algılama · "
+        : routeInfo?.method === "gemini-voice"
+          ? "Sesli algılama · "
+          : "";
+      const orchLabel = workspace?.orchestrationEngine || (routeInfo?.detectedRepo ? "Gemini · Neon Orkestra" : "");
 
       const agentDuty = mode === "patch"
         ? `Cerrahi Yama${skillCount ? " · " + skillCount + " beceri" : ""}`
@@ -526,6 +534,12 @@
           <span class=${"ag-tele-chip is-repo" + (wsRepo ? " has-gh" : "")} title=${"Çalışılan ortam: " + wsLabel}>
             <${Icon} n=${wsIcon} s=${12}/>
             <span>${wsLabel}</span>
+          </span>
+        `}
+        ${orchLabel && html`
+          <span class="ag-tele-chip" title=${routeInfo?.reason || orchLabel}>
+            <${Icon} n="sparkles" s=${11}/>
+            <span>${routeMethodLabel}${orchLabel}</span>
           </span>
         `}
         ${showModel && modelName && html`

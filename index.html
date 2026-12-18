@@ -40,6 +40,7 @@
 <link rel="stylesheet" href="catalog/studio-icon-bar.css?v=6.62.0">
 <link rel="stylesheet" href="catalog/studio-bag.css?v=6.33.3">
 <link rel="stylesheet" href="catalog/workspace-focus.css?v=6.84.0">
+<link rel="stylesheet" href="spectrum/multi-repo.css?v=9.27.0">
 </head>
 <body>
 <div class="gm-ios-top-guard" aria-hidden="true"></div>
@@ -156,11 +157,12 @@
 <script src="spectrum/github-panel.js?v=9.6.0"></script>
 <script src="spectrum/right-web-panel.js?v=9.24.0"></script>
 <script src="spectrum/workspace-context-bar.js?v=9.27.0"></script>
+<script src="spectrum/multi-repo.js?v=9.27.0"></script>
 <script src="spectrum/studio-controls.js?v=8.5.1"></script>
 <script src="spectrum/night-stage.js?v=9.26.0"></script>
 <script src="spectrum/dot-bridge.js?v=9.4.1"></script>
 <script src="spectrum/dot-guardian.js?v=9.5.0"></script>
-<script src="spectrum/dot.js?v=9.27.0"></script>
+<script src="spectrum/dot.js?v=9.28.0"></script>
 <script src="spectrum/field-sales.js?v=9.27.0"></script>
 <script src="spectrum/agent-mobile-3d.js?v=9.27.0"></script>
 <script src="spectrum/agent-cloud-mobile.js?v=7.11.0"></script>
@@ -263,6 +265,7 @@ const {AdminCommandStudio}=window.GitmappAdminCommandStudio({React,html,Icon:pro
 const {EnhancedTodoBoard,RepoPipelineWorkbench}=window.GitmappRepoPipeline({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),apiStream:(...a)=>apiStream(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m})),withStoreShim:h=>withStoreShim(h)});
 const {ServerWorkspace}=window.GitmappServerWorkspace({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m}))});
 const {AntigravityFlowFeed,RunningTaskDock,QueuedMessagesDock,FlowStageTelemetry,supportsReasoningModel,reasoningEffortsFor,REASONING_EFFORT_LABELS,normalizeQueueList,serializeQueueForStorage,enqueueItem,updateQueueItem,removeQueueItem,reorderQueueItem}=window.GitmappAntigravityFlow({React,html,Icon:props=>React.createElement(Icon,props)});
+const {MultiRepoTopBarPill,RepoRoutingPill,StudioFlowRepoStrip}=window.GitmappMultiRepo.components(React,html,props=>React.createElement(Icon,props));
 const {ExecutionPolicyPill,AntigravityMentionMenu,PromptBlueprintBar,SupervisorScorecard,AwwwardsJuryCard,WorkspaceOriginStrip,ShellAccentPicker,AntigravitySidebarQuickNav}=window.GitmappAntigravityWorkbench({React,html,Icon:props=>React.createElement(Icon,props)});
 const {CompactAppearancePanel,SahneHeaderSwitcher,HomeSahneBar,SahneSettingsSection}=window.GitmappSahneUI=window.GitmappSahneCreateUI({React,html,Icon:props=>React.createElement(Icon,props),ShellAccentPicker});
 const {GitmappProPage,ProCheckoutModal,AccountBillingSection,AdminStoreLaunchPanel}=window.GitmappStorePro({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m})),copyText:(...a)=>copyText(...a),go:v=>{location.hash="#"+v},openAuth:m=>dispatchEvent(new CustomEvent("gm:open-auth",{detail:m||""}))});
@@ -335,6 +338,11 @@ const CHANGELOG=[
   "Gitmapp tüm sohbet, Stüdyo, Kod Ajanı, canlı ses ve görsel üretim akışlarında yalnızca Antigravity · Neon Orkestra motorlarıyla (Google Gemini birincil ve OpenRouter yedek) çalışacak biçimde birleştirildi.",
   "Tüm uygulama ekranlarından dil modeli seçicileri, model adları ve kişisel anahtar formları kaldırıldı; model ve sağlayıcı yapılandırması yalnızca Yönetim paneli (#yapay-zeka) içine alındı.",
   "Canlı ses ve metin okuma (Gemini Live ve Aoede TTS) ile görsel üretimi doğrudan Antigravity / Gemini uç noktalarına bağlandı."
+ ]},
+ {v:"9.27.0",date:"2026-12-18",items:[
+  "Sınırsız çoklu depo seçimi eklendi: istediğin kadar GitHub deposu ve Gitmapp projesini aynı anda seçebilir, Antigravity tarzı üst çubukta (nikocan/gitmapsite+nikocan/eczab2b +N) aktif çalışılan depoyu görebilir ve tek tıkla geçebilirsin.",
+  "Gemini · Neon Orkestra arka plan analizi eklendi: Ana Sayfa, Stüdyo, Sohbet ve Oti'de yazı yazdığında, sesli konuştuğunda veya ekran görüntüsü yapıştırdığında (Ctrl/Cmd+V) çalışmanın hangi depoya ait olduğunu kredi harcamadan otomatik algılar ve o depoya geçer.",
+  "Antigravity akış göstergeleri, WorkLog ve Oti sesli depo geçişi sade tasarımla yenilendi."
  ]},
  {v:"9.26.3",date:"2026-12-18",items:[
   "Kişisel asistan mobil uygulaması ve mini-uygulama ekranları Figma standartlarında yenilendi: 7 temanın tamamı üst bar, gövde, alt giriş çubuğu ve modallarda bütünleşik çalışır.",
@@ -2281,6 +2289,11 @@ function App(){
  },[setRightWebOpen]);
  const [panelIntent,setPanelIntent]=useState({tab:"output",serverTab:"hosting",githubTab:"branches",repo:"",branch:"",nonce:0});
  const [startEnv,setStartEnv]=useState({repo:"",defaultBranch:"main",branch:""});
+ const [multiRepoState,setMultiRepoState]=useState(()=>window.GitmappMultiRepo.store.getState());
+ useEffect(()=>window.GitmappMultiRepo.store.subscribe(setMultiRepoState),[]);
+ useEffect(()=>{window.GitmappMultiRepo.store.hydrate({api,user:auth.user,fallbackRepo:startEnv?.repo||"",fallbackBranch:startEnv?.branch||startEnv?.defaultBranch||"main",myApps})},[auth.user?.id,apiOn,myApps.length]);
+ useEffect(()=>{if(workspaceContext?.repo||workspaceContext?.appId)window.GitmappMultiRepo.store.syncFromWorkspace({repo:workspaceContext.repo||"",branch:workspaceContext.branch||"main",title:workspaceContext.title||"",appId:workspaceContext.appId||null})},[workspaceContext?.repo,workspaceContext?.branch,workspaceContext?.appId,workspaceContext?.title]);
+ useEffect(()=>{const onAutoSwitch=e=>{const d=e?.detail||{};if(!d.repo)return;setStartEnv(prev=>({repo:d.repo,defaultBranch:d.branch||prev?.defaultBranch||"main",branch:d.branch||prev?.branch||"main"}));toast("Çalışılan depo: "+d.repo+" · Gemini · Neon Orkestra")};window.addEventListener("gm:repo-auto-switched",onAutoSwitch);return()=>window.removeEventListener("gm:repo-auto-switched",onAutoSwitch)},[]);
  const [ghAutoPanel,setGhAutoPanel]=useState(()=>LS.get("gmGhAutoPanel",false)===true);
  const [ghSummary,setGhSummary]=useState({openPrs:0,runningActions:0,failedActions:0,hasActions:false});
  const toggleGhAutoPanel=useCallback(()=>{
@@ -3031,7 +3044,7 @@ function App(){
   if(a.t==="panel"&&a.ad==="ara")return ghostDo('.side .nav[data-v="$ara"]',()=>setCmdk(true));
   if(["tur","mod","tema","ayar","prompt","yap","dotBuild","kontrol","kaydet","yayinla","panel","yeni","studioHandoff"].includes(a.t)){if(["yap","dotBuild","kontrol","kaydet","yayinla","panel","yeni","prompt","studioHandoff"].includes(a.t))setCp(false);return cpStudio(a,active,billing)}
   throw new Error("Bu adımı tanımıyorum: "+a.t)};
- const cpCtx=()=>({akis:{bagli:!!auth.user?.akis,kayitliProje:viewRef.current==="studio"&&!!window.__gmStudio?.kayitli,projeAdi:viewRef.current==="studio"?window.__gmStudio?.baslik:null},seviye:levelHint([...(LS.get("cpLast",[])||[]),...((window.__gmStudio||{}).sonIstekler||[])].slice(-12)),hesaplar:auth.user?{github:auth.user.github?"@"+auth.user.github:false,google:!!auth.user.google,hostinger:!!auth.user.hostinger}:null,baglantilar:{acik:Object.entries(connState(auth.user)).filter(([,v])=>v&&v.on).map(([k])=>k),katalog:CONN.filter(c=>!c.soon).map(c=>c.id+(c.f.length?"("+c.f.map(x=>x[0]).join(",")+")":"")+": "+c.n)},sayfa:viewRef.current,sayfaAdi:TITLES[viewRef.current]||"Ana sayfa",girisYapti:!!auth.user,kredi:auth.user?(auth.user.credits??0):null,projeSayisi:myApps.length,studyo:viewRef.current==="studio"?(window.__gmStudio||{}):{acik:false},katalog:{sayfalar:CP_VIEWS,temalar:THEMES.map(t=>t.id+": "+t.name+" ("+t.tag+")"),sablonlar:TEMPLATE_LIB.map(t=>t.id+": "+t.name+" — "+t.sector),turler:"Uygulama, Web sitesi, Oyun",modlar:"Hızlı, Planlı, Ajan"}});
+  const cpCtx=()=>({akis:{bagli:!!auth.user?.akis,kayitliProje:viewRef.current==="studio"&&!!window.__gmStudio?.kayitli,projeAdi:viewRef.current==="studio"?window.__gmStudio?.baslik:null},seviye:levelHint([...(LS.get("cpLast",[])||[]),...((window.__gmStudio||{}).sonIstekler||[])].slice(-12)),seciliDepolar:(multiRepoState.repos||[]).map(r=>r.repo),aktifDepo:multiRepoState.activeRepo||startEnv.repo||"",hesaplar:auth.user?{github:auth.user.github?"@"+auth.user.github:false,google:!!auth.user.google,hostinger:!!auth.user.hostinger}:null,baglantilar:{acik:Object.entries(connState(auth.user)).filter(([,v])=>v&&v.on).map(([k])=>k),katalog:CONN.filter(c=>!c.soon).map(c=>c.id+(c.f.length?"("+c.f.map(x=>x[0]).join(",")+")":"")+": "+c.n)},sayfa:viewRef.current,sayfaAdi:TITLES[viewRef.current]||"Ana sayfa",girisYapti:!!auth.user,kredi:auth.user?(auth.user.credits??0):null,projeSayisi:myApps.length,studyo:viewRef.current==="studio"?(window.__gmStudio||{}):{acik:false},katalog:{sayfalar:CP_VIEWS,temalar:THEMES.map(t=>t.id+": "+t.name+" ("+t.tag+")"),sablonlar:TEMPLATE_LIB.map(t=>t.id+": "+t.name+" — "+t.sector),turler:"Uygulama, Web sitesi, Oyun",modlar:"Hızlı, Planlı, Ajan"}});
  // Sihirli imleç: bulunduğun ekrana ve kullanım sıklığına göre kısayollar
  const orbItems=()=>{
   const nav=(k,l,ic,hint)=>({id:"v:"+k,label:l,icon:ic,hint,sel:'.side .nav[data-v="'+k+'"]',run:()=>navGo(k)});
@@ -3404,11 +3417,11 @@ function App(){
     <button type="button" class="ib work-mobile" aria-label=${drawerNavigation.matches?"Ana menüyü aç":compact?"Sol menüyü aç":"Sol menüyü kapat"} title="Dokun veya sağa kaydır" aria-expanded=${drawerNavigation.matches?more:!compact} aria-controls=${drawerNavigation.matches?"mobile-navigation":"workspace-navigation"} ...${mobileOpenSwipe} onClick=${e=>drawerNavigation.matches?openMobileMenu(e):toggleSidebar(!compact)}><${Icon} n="menu" s=${20}/></button>
     ${!adminBar&&html`<span class="gm-mobile-brand-pill" aria-hidden="true">${cp?"Oti":view==="magaza"?"Keşfet":"gitmapp"}</span>`}
     <button type="button" class=${"gm-top-menu-btn"+(topMenuOpen?" is-open":"")} aria-expanded=${topMenuOpen} aria-controls="gm-top-drawer" aria-label="Üst menüyü aç veya kapat" title="Üst Menü · Çalışma alanı, depo ve araçlar (Alt+M)" onClick=${()=>setTopMenuOpen(v=>!v)}><svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><rect x="1" y="1" width="7" height="7" rx="2"/><rect x="10" y="1" width="7" height="7" rx="2"/><rect x="1" y="10" width="7" height="7" rx="2"/><rect x="10" y="10" width="7" height="7" rx="2"/></svg></button>
+    ${!adminBar&&html`<${MultiRepoTopBarPill} auth=${auth} myApps=${myApps} api=${api} multiRepoState=${multiRepoState} activeWorkTitle=${referenceHome?(startEnv.repo?"":"Yeni çalışma"):(workspaceContext?.title||chats?.project?.title||"")} onSelectActiveRepo=${info=>{setStartEnv({repo:info.repo||info.full_name||"",defaultBranch:info.defaultBranch||info.default_branch||"main",branch:info.branch||info.defaultBranch||"main"})}} onConnectGithub=${()=>setGhTok(true)}/>`}
     ${!adminBar&&view==="ana"&&!cp&&html`<${SevenTheme} appearance=${appearance}/>`}
    </div>
    <nav class="gm-top-tabs" role="tablist" aria-label="Ana görünüm">${barTabs.map(tab=>html`<button key=${tab.id} type="button" role="tab" data-mode=${tab.id} aria-label=${tab.label} title=${tab.label} aria-selected=${tab.active} class=${"gm-top-tab"+(tab.active?" is-active":"")} onClick=${tab.onClick}>${tab.icon&&html`<${Icon} n=${tab.icon} s=${18}/>`}<span>${tab.label}</span></button>`)}</nav>
    <div class="gm-wb-right">
-    ${referenceHome&&html`<button class="sv-repo" title="Depo ve çalışma alanı" onClick=${()=>setTopMenuOpen(true)}><${Icon} n="github" s=${18}/>${startEnv.repo?.split("/").pop()||"GitHub"}${startEnv.repo&&html`<${Icon} n="branch" s=${15}/>${startEnv.branch||startEnv.defaultBranch}`}<${Icon} n="chevDown" s=${12}/></button>`}
     ${adminBar&&html`<${SevenTheme} appearance=${appearance}/>`}
     ${(()=>{const activeHelpTopic=cp?"oti":view==="studio"?(workspaceContext?.outputTab==="design"?"design":workspaceContext?.outputTab==="web"?"web":workspaceContext?.outputTab==="desk"?"desk":workspaceContext?.outputTab==="image"?"image":workspaceContext?.outputTab==="code"||workspaceContext?.outputTab==="diff"?"code":workspaceContext?.outputTab==="server"?"server":workspaceContext?.outputTab==="form"?"form":workspaceContext?.outputTab==="activity"?"activity":workspaceContext?.outputTab==="tools"||workspaceContext?.outputTab==="canva"?"tools":workspaceContext?.paneOpen?"preview":"studio"):(window.GitmappInfoHelp?.TOPICS?.[view]?view:"ana");return html`<${InfoHelp} topic=${activeHelpTopic} compact=${true}/>`})()}
     ${!adminBar&&html`<${SahneHeaderSwitcher} appearance=${appearance} onSetAppearance=${next=>{window.GitmappAppearance.setPreference(next);track("navigation_menu",{query:"appearance:"+next})}} openSettings=${tab=>openSettings(tab)}/>`}
@@ -3445,12 +3458,15 @@ function App(){
     variant="header"
     auth=${auth}
     myApps=${myApps}
-    activeRepo=${workspaceContext?.repo||startEnv.repo||""}
+    activeRepo=${multiRepoState.activeRepo||workspaceContext?.repo||startEnv.repo||""}
     activeBranch=${workspaceContext?.branch||startEnv.branch||"main"}
     activeProjectTitle=${referenceHome?(startEnv.repo?"Depo çalışması":"Yeni çalışma"):(workspaceContext?.title||chats?.project?.title||TITLES[view]||"Yeni çalışma")}
     activeAppId=${workspaceContext?.appId||null}
     busy=${!!(bg?.status==="running"||workspaceContext?.busy)}
-    onSelectRepo=${info=>{setTopMenuOpen(false);referenceHome?setStartEnv({repo:info.full_name,defaultBranch:info.default_branch||"main",branch:info.branch||info.default_branch||"main"}):handleWorkspaceSwitch({kind:"repo",...info})}}
+    selectedRepos=${multiRepoState.repos}
+    onToggleRepo=${item=>window.GitmappMultiRepo.store.toggleRepo(item,{api,user:auth?.user})}
+    onSetActiveRepo=${(repo,branch)=>{setTopMenuOpen(false);window.GitmappMultiRepo.store.setActiveRepo(repo,{branch,api,user:auth?.user});if(referenceHome)setStartEnv(prev=>({repo,defaultBranch:branch||prev?.defaultBranch||"main",branch:branch||prev?.branch||"main"}))}}
+    onSelectRepo=${info=>{setTopMenuOpen(false);window.GitmappMultiRepo.store.setActiveRepo(info.full_name,{branch:info.branch||info.default_branch||"main",api,user:auth?.user,entry:{repo:info.full_name,branch:info.branch||info.default_branch||"main"}});referenceHome?setStartEnv({repo:info.full_name,defaultBranch:info.default_branch||"main",branch:info.branch||info.default_branch||"main"}):handleWorkspaceSwitch({kind:"repo",...info})}}
     onSelectProject=${app=>{setTopMenuOpen(false);handleWorkspaceSwitch({kind:"project",app})}}
     onSelectBranch=${info=>{setTopMenuOpen(false);referenceHome?setStartEnv(prev=>({...prev,repo:info.repo||prev?.repo||"",branch:info.branch})):handleWorkspaceSwitch({kind:"branch",...info})}}
     onOpenServerFiles=${srv=>{setTopMenuOpen(false);openMagicPanel({open:true,tab:"tech",subTab:"server",serverTab:"files",server:srv})}}
@@ -3544,8 +3560,8 @@ function App(){
    ${view==="yonetim-komuta"&&html`<${AdminCommandStudio} user=${auth.user} toast=${toast}/>`}
    ${["kullanicilar","yonetim-projeler"].includes(view)&&html`<${AdminDirectory} key=${view} kind=${view==="kullanicilar"?"users":"projects"} status=${projectStatus} onStatus=${setProjectStatus} toast=${toast}/>`}
    ${!workspaceReady&&["ana","studio"].includes(view)&&html`<div class="blank" role="status">${auth.phase==="error"?"Oturum doğrulanamadı; bağlantı yeniden denendiğinde devam edilecek.":"Oturum hazırlanıyor…"}</div>`}
-   ${view==="studio"&&workspaceReady&&html`<${Studio} key=${auth.user?.id||"guest"} accountTools=${accountTools} myApps=${myApps} modelPreference=${modelPreference} modeRequest=${modeRequest} workspaceActive=${!cp} onTpl=${useTemplate} setSidebarClosed=${toggleSidebar} sidebarClosed=${compact} mobileMenuOpen=${more} openMobileMenu=${openMobileMenu} mobileOpenSwipe=${mobileOpenSwipe} resumeVersions=${resumeVersions} clearResumeVersions=${()=>setResumeVersions(false)} seed=${seed} clearSeed=${()=>setSeed(null)} auth=${auth} openAuth=${openAuth} toast=${toast} openPublish=${setPubApp} openPublishDrawer=${setPubDrawerApp} incoming=${incoming} clearIncoming=${()=>setIncoming(null)} health=${health} healthError=${healthError} retry=${()=>retry(x=>x+1)} models=${models} go=${setView}/>`}
-   ${view==="ana"&&workspaceReady&&html`<${HomePage} key=${sessAcct} myApps=${myApps} startEnv=${startEnv} setStartEnv=${setStartEnv} startSession=${startSession} models=${models} modelPreference=${modelPreference} onAssistant=${()=>chooseWorkspaceMode("assistant")} onCreateAssistant=${seed=>{setAssistantCreatorSeed(seed&&typeof seed==="object"?seed:null);setAssistantCreatorOpen(true)}} onEnvironment=${(tab,text)=>setNs({kind:"depo",tab,text})} openDraft=${openDraft} newProject=${newProject} auth=${auth} openAuth=${openAuth} toast=${toast} openInStudio=${openInStudio} openPublish=${setPubApp} health=${health} go=${navGo} onTpl=${useTemplate} startTemplate=${startTemplate} onOpenExample=${ex=>{const ticket=beginProjectChange();if(ticket===null)return;if(ex.seven&&innerWidth>=1100)setCompact(true);setCur(null);setCp(false);setIncoming({openWorkspace:true,html:ex.html,title:ex.title||"Ödüllü Web Tasarımı",emoji:"✦",color:"#e5c07b",kind:ex.kind||"site",theme:ex.theme,promptSkills:ex.promptSkills,templatePrompt:ex.templatePrompt||"",previewDevice:ex.previewDevice,msgs:ex.seven?[{role:"assistant",content:ex.title+" taslağı hazır. Önizlemede deneyebilir veya değişiklik isteyebilirsin."}]:[],...(startEnv?.repo?{gitContext:{source:"github",repo:startEnv.repo,name:startEnv.branch||startEnv.defaultBranch||"main",base:startEnv.defaultBranch||"main"}}:{})});setView("studio");toast((ex.title||"Örnek")+" Stüdyo'da açıldı · düzenleyebilir veya /juri ile puanlayabilirsin")}}/>`}
+   ${view==="studio"&&workspaceReady&&html`<${Studio} key=${auth.user?.id||"guest"} accountTools=${accountTools} myApps=${myApps} multiRepoState=${multiRepoState} api=${api} modelPreference=${modelPreference} modeRequest=${modeRequest} workspaceActive=${!cp} onTpl=${useTemplate} setSidebarClosed=${toggleSidebar} sidebarClosed=${compact} mobileMenuOpen=${more} openMobileMenu=${openMobileMenu} mobileOpenSwipe=${mobileOpenSwipe} resumeVersions=${resumeVersions} clearResumeVersions=${()=>setResumeVersions(false)} seed=${seed} clearSeed=${()=>setSeed(null)} auth=${auth} openAuth=${openAuth} toast=${toast} openPublish=${setPubApp} openPublishDrawer=${setPubDrawerApp} incoming=${incoming} clearIncoming=${()=>setIncoming(null)} health=${health} healthError=${healthError} retry=${()=>retry(x=>x+1)} models=${models} go=${setView}/>`}
+   ${view==="ana"&&workspaceReady&&html`<${HomePage} key=${sessAcct} myApps=${myApps} startEnv=${startEnv} setStartEnv=${setStartEnv} multiRepoState=${multiRepoState} api=${api} startSession=${startSession} models=${models} modelPreference=${modelPreference} onAssistant=${()=>chooseWorkspaceMode("assistant")} onCreateAssistant=${seed=>{setAssistantCreatorSeed(seed&&typeof seed==="object"?seed:null);setAssistantCreatorOpen(true)}} onEnvironment=${(tab,text)=>setNs({kind:"depo",tab,text})} openDraft=${openDraft} newProject=${newProject} auth=${auth} openAuth=${openAuth} toast=${toast} openInStudio=${openInStudio} openPublish=${setPubApp} health=${health} go=${navGo} onTpl=${useTemplate} startTemplate=${startTemplate} onOpenExample=${ex=>{const ticket=beginProjectChange();if(ticket===null)return;if(ex.seven&&innerWidth>=1100)setCompact(true);setCur(null);setCp(false);setIncoming({openWorkspace:true,html:ex.html,title:ex.title||"Ödüllü Web Tasarımı",emoji:"✦",color:"#e5c07b",kind:ex.kind||"site",theme:ex.theme,promptSkills:ex.promptSkills,templatePrompt:ex.templatePrompt||"",previewDevice:ex.previewDevice,msgs:ex.seven?[{role:"assistant",content:ex.title+" taslağı hazır. Önizlemede deneyebilir veya değişiklik isteyebilirsin."}]:[],...(startEnv?.repo?{gitContext:{source:"github",repo:startEnv.repo,name:startEnv.branch||startEnv.defaultBranch||"main",base:startEnv.defaultBranch||"main"}}:{})});setView("studio");toast((ex.title||"Örnek")+" Stüdyo'da açıldı · düzenleyebilir veya /juri ile puanlayabilirsin")}}/>`}
    ${KAT_VIEWS.some(x=>x[0]===view)&&html`<${CatalogWorkspaceNav} page=${view} go=${navGo}/>`}
    ${view==="araclar"&&html`<${WorkspaceTools} go=${navGo}/>`}
    ${view==="raporlar"&&html`<${ReportsPage} key=${auth.user?.id||"guest"} go=${navGo} toast=${toast} auth=${auth}/>`}
@@ -3597,7 +3613,7 @@ function App(){
    setPinnedChatScope(scope);setSelectionRequest({text,scope});setCp(true,cp&&assistantOpen);
    track("navigation_menu",{query:"selection-ask"});
   }}/>`}
-  ${workspaceReady?html`<${Copilot} openDevs=${openDevs} onRefreshOpenDevs=${refreshOpenDevs} accountTools=${accountTools} modelPreference=${modelPreference} selectionRequest=${selectionRequest} consumeSelection=${()=>setSelectionRequest(null)} health=${health} models=${models} key=${sessAcct+":"+chatEpoch} canonicalActive=${cp||view!=="studio"} visible=${cp||!!dot} dot=${dot&&{...dot,mobile:dotMobile,chatVisible:cp,
+  ${workspaceReady?html`<${Copilot} openDevs=${openDevs} multiRepoState=${multiRepoState} api=${api} onRefreshOpenDevs=${refreshOpenDevs} accountTools=${accountTools} modelPreference=${modelPreference} selectionRequest=${selectionRequest} consumeSelection=${()=>setSelectionRequest(null)} health=${health} models=${models} key=${sessAcct+":"+chatEpoch} canonicalActive=${cp||view!=="studio"} visible=${cp||!!dot} dot=${dot&&{...dot,mobile:dotMobile,chatVisible:cp,
      consumeLaunch:()=>setDot(d=>d&&{...d,autoVoice:false,initialCommand:""}),
      consumeNb3:()=>setDot(d=>d&&{...d,nb3:null}),
      collapse:()=>setDot(d=>d&&{...d,mini:true}),expand:()=>setDot(d=>d&&{...d,mini:false}),
@@ -3623,7 +3639,7 @@ function App(){
   <${DotHost} renderConnection=${id=>html`<${ConversationToolCard} key=${id} tool=${{kind:"service",id,mode:"setup"}} auth=${auth} models=${models} health=${health}
     services=${accountTools.services} refresh=${accountTools.refresh} openAuth=${openAuth}
     onOAuth=${(provider,path)=>accountTools.authorize(provider,path,null,false,"oti")}
-    onManage=${provider=>accountTools.refresh(provider,true)} onUse=${accountTools.use} inline=${true}/>`} key=${auth.user?.id||"guest"} user=${auth.user||null} isAdmin=${!!auth.user?.admin} workspaceMode=${mode} activeView=${view} chatOpen=${cp} ttsAvailable=${!!(health?.tts || health?.ttsWav)} onSwitchMode=${switchMode} myApps=${myApps} openDevs=${openDevs} openAuth=${openAuth} studio=${dotStudio} openCall=${()=>openDot()} onToggleTopMenu=${v=>setTopMenuOpen(Boolean(v))} onToggleRightPanel=${v=>{if(v===false){closeRightPanel();window.__gmStudio?.closePane?.()}else if(v===true)openMagicPanel({});else toggleUnifiedRightPanel()}} onSwitchAppearance=${next=>window.GitmappAppearance.setPreference(next)} onOpenMagicPanel=${openMagicPanel} onLiveStateChange=${setLiveAssistant}/>
+    onManage=${provider=>accountTools.refresh(provider,true)} onUse=${accountTools.use} inline=${true}/>`} key=${auth.user?.id||"guest"} user=${auth.user||null} isAdmin=${!!auth.user?.admin} workspaceMode=${mode} activeView=${view} chatOpen=${cp} ttsAvailable=${!!(health?.tts || health?.ttsWav)} onSwitchMode=${switchMode} myApps=${myApps} multiRepoState=${multiRepoState} openDevs=${openDevs} openAuth=${openAuth} studio=${dotStudio} openCall=${()=>openDot()} onToggleTopMenu=${v=>setTopMenuOpen(Boolean(v))} onToggleRightPanel=${v=>{if(v===false){closeRightPanel();window.__gmStudio?.closePane?.()}else if(v===true)openMagicPanel({});else toggleUnifiedRightPanel()}} onSwitchAppearance=${next=>window.GitmappAppearance.setPreference(next)} onOpenMagicPanel=${openMagicPanel} onLiveStateChange=${setLiveAssistant}/>
   <${Narrator} go=${navGo} view=${view}/>
   ${cur&&html`<${Detail} key=${cur.full_name} repo=${cur} initialTab=${radarTab} close=${()=>{setCur(null);setRadarTab("genel")}} sec=${mode==="admin"?radarScan(cur,secs[cur.full_name]):secs[cur.full_name]} setSec=${setSec} saved=${!!saved[cur.full_name]} toggleSave=${toggleSave} builds=${builds} addBuild=${addBuild} toast=${toast} present=${r=>{setDeck(r)}} onWant=${mode==="musteri"?(r=>{setCur(null);goWizard(r)}):null}/>`}
   ${deck&&html`<${Deck} repos=${deck} secs=${secs} close=${()=>setDeck(null)}/>`}

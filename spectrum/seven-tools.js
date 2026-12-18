@@ -144,16 +144,17 @@ function WorkLog({log,hasReply,retry,onToggle,live,isOpen,flowId,chooseModel,lab
    id:"st:"+(log.start||flowId),source:"Stüdyo",title:log.task||"Stüdyo çalışması",entries,
    running:!!log.running,stopped:!!log.stopped,failed:!!(failed&&!log.pending&&!log.stopped),waiting:!log.running&&(state==="waiting"||state==="plan"),
    elapsed:log.running?undefined:elapsed,startedAt:log.start,
-   context:[log.workspace?.repo,branchLabel,log.todoProgress&&(`${log.todoProgress.done}/${log.todoProgress.total} adım`)].filter(Boolean).join(" · "),
+   context:[log.workspace?.repo?(log.workspace.repo+(log.workspace.repoCount>1?" +"+(log.workspace.repoCount-1):"")):"",branchLabel,log.todoProgress&&(`${log.todoProgress.done}/${log.todoProgress.total} adım`)].filter(Boolean).join(" · "),
    label:progress||facts||studioStatus(log),result:log.running?"":facts||studioStatus(log),
    links:preview?[{label:"Önizlemeyi aç",tab:"output",icon:"eye"},{label:"Kodu incele",tab:"code",icon:"code"}]:[]
   });
- },[log.start,flowId,log.running,log.stopped,failed,log.pending,state,elapsed,branchLabel,progress,facts,preview,entries.length]);
+ },[log.start,flowId,log.running,log.stopped,failed,log.pending,state,elapsed,branchLabel,progress,facts,preview,entries.length,log.workspace?.repo,log.workspace?.repoCount]);
  return html`<section class="studio-activity cc reasoning-studio" data-work-state=${state}>
   ${details&&log.task&&html`<h3 class="cc-task">${log.task}</h3>`}
   <div class="studio-narrative rs-head">
    <span class="rs-status" role="status" aria-atomic="true">${log.running&&html`<i aria-hidden="true"></i>`}${note||studioStatus(log)}</span>
    <span class="rs-meta">
+    ${log.workspace?.repo&&html`<span class="gm-route-meta" title=${log.workspace?.repoRouting?.reason||"Gemini · Neon Orkestra"}>${log.workspace.repo}${log.workspace.repoCount>1?" +"+(log.workspace.repoCount-1):""}</span>`}
     ${(elapsed>0||log.running)&&html`<time class="rs-elapsed" title="Geçen süre">${elapsed>0?`${clTime(elapsed)} çalışıldı`:clTime(elapsed)}</time>`}
     ${log.kind!=="research"&&html`<button type="button" class="studio-details cc-sum" aria-expanded=${!!isOpen} aria-controls=${flowId} onClick=${onToggle}>${isOpen?"Adımları gizle":"Adımlar"} <${Icon} n=${isOpen?"chevUp":"chevDown"} s=${14}/></button>`}
    </span>
