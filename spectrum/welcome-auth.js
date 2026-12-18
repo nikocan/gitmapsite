@@ -16,6 +16,7 @@ window.GitmappWelcomeGate = function ({ React, html, Icon, api, API, LS }) {
     const [email, setEmail] = useState("");
     const [pw, setPw] = useState("");
     const [name, setName] = useState("");
+    const [consent, setConsent] = useState(false);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");
     const [notice, setNotice] = useState("");
@@ -52,6 +53,10 @@ window.GitmappWelcomeGate = function ({ React, html, Icon, api, API, LS }) {
     async function submitEmail(e) {
       e.preventDefault();
       if (busy) return;
+      if (mode === "kayit" && !consent) {
+        setError("Devam etmek için Kullanım Koşulları ve Gizlilik / KVKK metinlerini onaylamalısın.");
+        return;
+      }
       setBusy(true);
       setError("");
       try {
@@ -59,7 +64,8 @@ window.GitmappWelcomeGate = function ({ React, html, Icon, api, API, LS }) {
           email,
           password: pw,
           name,
-          ref: LS.get("ref", "") || undefined
+          ref: LS.get("ref", "") || undefined,
+          ...(mode === "kayit" ? { termsAccepted: true, termsVersion: "2026-12-18", privacyVersion: "2026-12-18" } : {})
         });
         auth.login(j.token, j.user);
         toast("Hoş geldiniz!");
@@ -153,8 +159,14 @@ window.GitmappWelcomeGate = function ({ React, html, Icon, api, API, LS }) {
                 `}
                 <input type="email" autocomplete="username" aria-label="E-posta adresi" required placeholder="E-posta adresin" value=${email} onInput=${(e) => setEmail(e.target.value)}/>
                 <input type="password" autocomplete=${mode === "kayit" ? "new-password" : "current-password"} aria-label="Şifre" required minLength=${mode === "kayit" ? 8 : 1} placeholder=${mode === "kayit" ? "Şifre (en az 8 karakter)" : "Şifre"} value=${pw} onInput=${(e) => setPw(e.target.value)}/>
+                ${mode === "kayit" && html`
+                  <label class="gm-consent-row">
+                    <input type="checkbox" aria-label="Kullanım Koşulları, Gizlilik ve KVKK onayı" checked=${consent} onChange=${(e) => setConsent(e.target.checked)}/>
+                    <span><a href="yasal/#kullanim-kosullari" target="_blank" rel="noopener">Kullanım Koşulları</a>, <a href="yasal/#gizlilik" target="_blank" rel="noopener">Gizlilik Politikası</a> ve <a href="yasal/#kvkk" target="_blank" rel="noopener">KVKK Aydınlatma Metni</a>’ni okudum, kabul ediyorum.</span>
+                  </label>
+                `}
                 ${error && html`<p class="gm-wa-err" role="alert">${error}</p>`}
-                <button type="submit" class="gm-wa-submit" disabled=${busy}>
+                <button type="submit" class="gm-wa-submit" disabled=${busy || (mode === "kayit" && !consent)}>
                   ${busy ? "Bekleyin…" : mode === "kayit" ? "Hesap oluştur ve başla" : "E-posta ile giriş yap"}
                 </button>
               </form>

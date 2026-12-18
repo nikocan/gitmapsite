@@ -44,13 +44,18 @@ server {
     server_name $DOMAIN www.$DOMAIN;
     root $ROOT;
     index index.html;
-    location / { try_files \$uri \$uri/ /index.html; }
+    location ^~ /.well-known/ { allow all; default_type application/json; try_files \$uri =404; }
+    location = /.well-known/security.txt { default_type text/plain; }
+    location ~* ^/(server|tools|android|validation|docs|deploy|scripts)/ { deny all; return 404; }
+    location ~* ^/(CLAUDE|AGENTS|ACIK-KONULAR|README)\.md$ { deny all; return 404; }
     location ~ /\.(git|github) { deny all; return 404; }
-    location /deploy/ { deny all; return 404; }
+    location / { try_files \$uri \$uri/ /index.html; }
+    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+    add_header Permissions-Policy "camera=(), geolocation=(), payment=(self), microphone=(self)" always;
     add_header X-Content-Type-Options nosniff always;
     add_header Referrer-Policy strict-origin-when-cross-origin always;
     add_header X-Frame-Options SAMEORIGIN always;
-    gzip on; gzip_types text/html text/css application/javascript application/json;
+    gzip on; gzip_types text/html text/css application/javascript application/json image/svg+xml;
 }
 NGINX
 ln -sf "$CONF" "/etc/nginx/sites-enabled/$DOMAIN"

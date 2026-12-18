@@ -18,7 +18,7 @@ async function fakeStripe() {
   const s = http.createServer(async (req, res) => {
     let body = ""; for await (const c of req) body += c; const f = Object.fromEntries(new URLSearchParams(body));
     const send = (o, code = 200) => { res.writeHead(code, { "Content-Type": "application/json" }); res.end(JSON.stringify(o)); };
-    if (req.method === "POST" && req.url === "/v1/checkout/sessions") { const id = "cs_test_" + crypto.randomBytes(4).toString("hex"); sessions.set(id, { id, amount_total: +f["line_items[0][price_data][unit_amount]"], payment_status: "unpaid", status: "open", mode:f.mode,currency:f["line_items[0][price_data][currency]"],metadata:{payment_id:f["metadata[payment_id]"]},client_reference_id:f.client_reference_id }); return send({ id, url: "https://checkout.stripe.test/" + id }); }
+    if (req.method === "POST" && req.url === "/v1/checkout/sessions") { const id = "cs_test_" + crypto.randomBytes(4).toString("hex"); sessions.set(id, { id, amount_total: +f["line_items[0][price_data][unit_amount]"], payment_status: "unpaid", status: "open", mode:f.mode,currency:f["line_items[0][price_data][currency]"],locale:f.locale,metadata:{payment_id:f["metadata[payment_id]"]},client_reference_id:f.client_reference_id }); return send({ id, url: "https://checkout.stripe.test/" + id }); }
     const m = req.url.match(/^\/v1\/checkout\/sessions\/(.+)$/); if (m) { const x = sessions.get(decodeURIComponent(m[1])); return x ? send({ ...x, payment_intent: "pi_" + x.id }) : send({ error: { message: "yok" } }, 404); }
     if (req.url === "/v1/refunds") { refunds.push(f); return send({ id: "re_1", status: "succeeded" }); }
     if (req.url === "/v1/balance") return send({ available: [{ currency: "try", amount: 0 }] });
@@ -125,4 +125,26 @@ test("paket düzenleme: fiyat alt sınırı, gizlenen paket satın alınamaz", a
   const pub = await req("GET", "billing"); assert.deepEqual(pub.packs.map((p) => p.id), ["mini", "p300"]); assert.equal(pub.packs[0].price, 7990);
   await req("POST", "admin/billing/settings", { iban: "TR33 0006 1005 1978 6457 8413 26" }, admin);
   assert.equal((await req("POST", "billing/checkout", { pack: "p100", method: "havale" }, user.token)).status, 404);
+});
+
+test("mesafeli satış onayı (consentAt/consentVersion) ve uluslararası Stripe Checkout locale kaydedilir", async (t) => {
+  const fs = await fakeStripe(); t.after(() => fs.close());
+  const { req, admin, user } = await fixture(t, { STRIPE_API_BASE: fs.base });
+  assert.equal((await req("POST", "admin/billing/settings", { stripeSecret: "sk_test_" + "x".repeat(20), stripeWebhook: WHSEC }, admin)).status, 200);
+  const c = await req("POST", "billing/checkout", {
+    pack: "p100",
+    method: "card",
+    termsAccepted: true,
+    termsVersion: "2026-12-18",
+    locale: "auto",
+  }, user.token);
+  assert.equal(c.status, 200);
+  assert.equal(c.payment.consentVersion, "2026-12-18");
+  assert.ok(c.payment.consentAt);
+  const ses = [...fs.sessions.values()].at(-1);
+  assert.equal(ses.locale, "auto");
+  const adm = await req("GET", "admin/billing", null, admin);
+  const row = adm.rows.find((r) => r.id === c.payment.id);
+  assert.equal(row.consentVersion, "2026-12-18");
+  assert.ok(row.consentAt);
 });

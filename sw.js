@@ -10,7 +10,7 @@ self.addEventListener("fetch", event => {
   const scope = new URL(self.registration.scope);
   if (url.origin !== scope.origin || ![scope.pathname, scope.pathname + "index.html"].includes(url.pathname)) return;
   event.respondWith(fetch(request, { cache: "no-cache" }).catch(() => new Response(
-    '<!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Gitmapp · Çevrimdışı</title><body style="background:#101111;color:#eee;font:1rem system-ui;padding:12vw"><h1>Bağlantı bekleniyor</h1><p>Stüdyoya dönmek için internet bağlantınızı kontrol edin.</p><a style="color:#e4ff3d" href="">Yeniden dene</a></body></html>',
+    '<!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Gitmapp · Çevrimdışı</title><body style="margin:0;background:#0d1321;color:#f8fafc;font:1rem/1.6 Inter,-apple-system,sans-serif;padding:12vw"><h1>Bağlantı bekleniyor</h1><p style="color:#cbd5e1">Stüdyoya dönmek için internet bağlantınızı kontrol edin.</p><a style="display:inline-block;margin-top:12px;padding:10px 18px;border-radius:10px;background:#38bdf8;color:#0d1321;font-weight:700;text-decoration:none" href="">Yeniden dene</a></body></html>',
     {status:503,headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store"}}
   )));
 });
@@ -24,7 +24,7 @@ self.addEventListener("push", event => {
     const body = String(message.body || "Bulut özeti hazır.").slice(0, 160);
     event.waitUntil(self.registration.showNotification(title, {
       body, tag: "pagent-" + message.agentId,
-      icon: new URL("pwa/icon-192.png?v=corp2", scope).href, badge: new URL("pwa/icon-maskable-192.png?v=corp2", scope).href,
+      icon: new URL("pwa/icon-192.png?v=corp3", scope).href, badge: new URL("pwa/icon-maskable-192.png?v=corp3", scope).href,
       data: { url: new URL("#dot-fabrika?agent=" + encodeURIComponent(message.agentId), scope).href }
     }));
     return;
@@ -36,7 +36,7 @@ self.addEventListener("push", event => {
       ["waiting","blocked","failed","error","interrupted","needs_attention","deploy_failed","gave_up"].includes(state)
         ? "Bir çalışma ilgini bekliyor." : "Görev durumun değişti.";
     event.waitUntil(self.registration.showNotification("Oti · Gitmapp", {
-      body, tag:"oti-" + message.id, icon:new URL("pwa/icon-192.png?v=corp2",scope).href,
+      body, tag:"oti-" + message.id, icon:new URL("pwa/icon-192.png?v=corp3",scope).href,
       data:{url:new URL("#ana?otiTask="+message.id,scope).href}
     }));
     return;
@@ -44,7 +44,7 @@ self.addEventListener("push", event => {
   if (message?.type !== "dot-reminder" || !/^[A-Za-z0-9_-]{8,128}$/.test(message.id)) return;
   event.waitUntil(self.registration.showNotification("Oti hatırlatması", {
     body: "Bir hatırlatmanın zamanı geldi.", tag: "dot-" + message.id,
-    icon: new URL("pwa/icon-192.png?v=corp2", scope).href, badge: new URL("pwa/icon-maskable-192.png?v=corp2", scope).href,
+    icon: new URL("pwa/icon-192.png?v=corp3", scope).href, badge: new URL("pwa/icon-maskable-192.png?v=corp3", scope).href,
     data: { url: new URL("#ana?dot=" + encodeURIComponent(message.id), scope).href }
   }));
 });

@@ -208,12 +208,12 @@ export function agentAndroidPackageId(agentId) {
   return `com.gitmapp.agent.${prefix}`;
 }
 
-export function buildIosMobileConfig({ agent, appUrl, iconPng, organization = "Gitmapp" }) {
+export function buildIosMobileConfig({ agent, appUrl, iconPng, organization = "Gitmapp", packageId = "" }) {
   const safeName = String(agent?.name || "Kişisel Ajan").trim().slice(0, 42) || "Kişisel Ajan";
   const safeRole = String(agent?.roleTitle || "Sesli Kişisel Yapay Zekâ Asistanı").trim().slice(0, 120);
   const safeOrg = String(organization || "Gitmapp").trim().slice(0, 60) || "Gitmapp";
   const cleanId = String(agent?.id || "default").replace(/[^a-zA-Z0-9_-]/g, "") || "default";
-  const pkgBase = agentAndroidPackageId(cleanId);
+  const pkgBase = packageId && /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/.test(packageId) ? packageId : agentAndroidPackageId(cleanId);
   const clipUuid = deterministicUuid(`webclip:${cleanId}:${appUrl}`);
   const rootUuid = deterministicUuid(`profile:${cleanId}:${appUrl}`);
 
@@ -537,10 +537,11 @@ export function createSelfSignedSigningMaterial(cn = "Gitmapp Agent") {
   };
 }
 
-export function ensureApkSigningMaterial(db, encKey, decKey) {
+export function ensureApkSigningMaterial(db, encKey, decKey, settingKey = "apk_signing_key", commonName = "Gitmapp Personal Agent") {
+  const safeKey = /^[a-z0-9_.-]{3,64}$/i.test(String(settingKey || "")) ? String(settingKey) : "apk_signing_key";
   if (db) {
     try {
-      const row = db.prepare("SELECT v FROM server_settings WHERE k='apk_signing_key'").get();
+      const row = db.prepare("SELECT v FROM server_settings WHERE k=?").get(safeKey);
       if (row?.v) {
         const raw = typeof decKey === "function" ? decKey(row.v) : row.v;
         const parsed = JSON.parse(raw);
@@ -551,12 +552,12 @@ export function ensureApkSigningMaterial(db, encKey, decKey) {
     } catch {}
   }
 
-  const mat = createSelfSignedSigningMaterial("Gitmapp Personal Agent");
+  const mat = createSelfSignedSigningMaterial(commonName);
   if (db) {
     try {
       const payload = JSON.stringify(mat);
       const stored = typeof encKey === "function" ? encKey(payload) : payload;
-      db.prepare("INSERT INTO server_settings(k,v) VALUES('apk_signing_key',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").run(stored);
+      db.prepare("INSERT INTO server_settings(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").run(safeKey, stored);
     } catch {}
   }
   return mat;
@@ -771,13 +772,15 @@ export function buildSignedAndroidApk({
   themeColor = "#8AB4F8",
   bgColor = "#131314",
   iconPng192 = null,
+  iconPng144 = null,
+  packageId = "",
   signingMaterial,
   templateApkBuf = null,
 }) {
   const baseBuf = templateApkBuf || loadDefaultTemplateApk();
   const rawEntries = unpackZip(baseBuf);
 
-  const pkgId = agentAndroidPackageId(agent?.id);
+  const pkgId = packageId && /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/.test(packageId) ? packageId : agentAndroidPackageId(agent?.id);
   const appLabel = String(agent?.name || "Kişisel Ajan").trim().slice(0, 48) || "Kişisel Ajan";
   const isLight = surfaceTheme === "light";
   const resolvedBg = isLight ? "#FFFFFF" : (bgColor || "#131314");
@@ -785,7 +788,11 @@ export function buildSignedAndroidApk({
   const customIcon192 = Buffer.isBuffer(iconPng192)
     ? iconPng192
     : generateAgentIconPng({ size: 192, bgHex: resolvedBg, accentHex: themeColor || "#4285F4", light: isLight });
-  const customIcon144 = generateAgentIconPng({ size: 144, bgHex: resolvedBg, accentHex: themeColor || "#4285F4", light: isLight });
+  const customIcon144 = Buffer.isBuffer(iconPng144)
+    ? iconPng144
+    : (Buffer.isBuffer(iconPng192)
+        ? iconPng192
+        : generateAgentIconPng({ size: 144, bgHex: resolvedBg, accentHex: themeColor || "#4285F4", light: isLight }));
 
   const configJson = Buffer.from(JSON.stringify({
     agentId: agent?.id || "",
@@ -839,12 +846,18 @@ export function buildCapacitorMobileZip({
   iconPng192,
   iconPng512,
   standaloneAppHtml,
+  packageId = "",
+  bgColor = "#131314",
+  themeColor = "#8AB4F8",
 }) {
   const cleanName = String(agent?.name || "Kişisel Ajan").trim().slice(0, 60) || "Kişisel Ajan";
-  const pkgId = agentAndroidPackageId(agent?.id);
+  const pkgId = packageId && /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/.test(packageId) ? packageId : agentAndroidPackageId(agent?.id);
   const slug = cleanName.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "kisisel-ajan";
   const png192 = Buffer.isBuffer(iconPng192) ? iconPng192 : generateAgentIconPng({ size: 192 });
   const png512 = Buffer.isBuffer(iconPng512) ? iconPng512 : generateAgentIconPng({ size: 512 });
+  const appHost = new URL(appUrl).hostname;
+  const rootHost = appHost.replace(/^www\./i, "");
+  const allowNav = [...new Set([appHost, ...(rootHost.includes(".") ? [`*.${rootHost}`] : [])])];
 
   const capConfig = {
     appId: pkgId,
@@ -853,7 +866,7 @@ export function buildCapacitorMobileZip({
     server: {
       url: appUrl,
       cleartext: false,
-      allowNavigation: [new URL(appUrl).hostname],
+      allowNavigation: allowNav,
     },
     ios: {
       contentInset: "automatic",
@@ -892,6 +905,10 @@ export function buildCapacitorMobileZip({
   <string>${xmlEsc(cleanName)} asistanıyla sesli konuşmak için mikrofon izni gerekir.</string>
   <key>NSSpeechRecognitionUsageDescription</key>
   <string>Sesli komutlarınızı metne çevirmek için konuşma tanıma izni gerekir.</string>
+  <key>NSCameraUsageDescription</key>
+  <string>${xmlEsc(cleanName)} içinde görsel veya belge yüklemek için kamera izni gerekir.</string>
+  <key>NSPhotoLibraryUsageDescription</key>
+  <string>${xmlEsc(cleanName)} projelerine görsel eklemek için fotoğraf arşivi izni gerekir.</string>
 </dict>
 </plist>
 `;
@@ -909,8 +926,8 @@ export function buildCapacitorMobileZip({
     short_name: cleanName.slice(0, 12),
     start_url: appUrl,
     display: "standalone",
-    background_color: "#131314",
-    theme_color: "#8AB4F8",
+    background_color: bgColor,
+    theme_color: themeColor,
     icons: [
       { src: "icon-192.png", sizes: "192x192", type: "image/png" },
       { src: "icon-512.png", sizes: "512x512", type: "image/png" },

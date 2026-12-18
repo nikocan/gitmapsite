@@ -93,7 +93,7 @@ if(root.document)try{applyTheme(JSON.parse(localStorage.getItem("gms_studioSeven
 root.GitmappSeven=function({React,html,Icon,store,track,templates,loadTemplate}){
  const {useState,useEffect,useMemo,useRef}=React;
  const icon=(n,s=18)=>html`<${Icon} n=${n} s=${s}/>`;
- function SevenMark(){return html`<img class="sv-logo" src="brand/app-icon.svg?v=corp2" alt="Gitmapp" width="34" height="34"/>`}
+ function SevenMark(){return html`<img class="sv-logo" src="brand/app-icon.svg?v=corp3" alt="Gitmapp" width="34" height="34"/>`}
  function SevenWave(){
   const ref=useRef(null);
   useEffect(()=>{
@@ -343,7 +343,7 @@ root.GitmappSeven=function({React,html,Icon,store,track,templates,loadTemplate})
    <div class="sv-filters"><div>${tabs.map(tab=>html`<button key=${tab} aria-pressed=${type===tab} onClick=${()=>{setType(tab);setSector("")}}>${tab==="Ödüllüler"&&icon("trophy",16)}${({Mobil:"Mobil uygulama",Web:"Web sitesi"})[tab]||tab}</button>`)}</div>
    <select aria-label="Sektörler" value=${sector} onChange=${e=>setSector(e.target.value)}><option value="">Sektörler</option>${sectors.map(s=>html`<option key=${s}>${s}</option>`)}</select></div>
    ${!curatedOnly&&!only&&!sector&&!query.trim()&&(type==="Oyun"||type==="Öne çıkanlar"&&root.location.hash.startsWith("#magaza"))&&root.GMArcade&&html`<section class="gm-arcade" aria-label="Oynanabilir başlangıçlar">
-    <h3>Oyun atölyesi</h3><p>Popüler oyun mekaniklerinden özgün başlangıçlar · <a href="https://sensortower.com/blog/top-10-worldwide-mobile-games-by-revenue-and-downloads-in-may-2025" target="_blank" rel="noopener noreferrer">İndirme eğilimleri ↗</a></p>
+    <h3>Oyun atölyesi</h3><p>Popüler oyun mekaniklerinden özgün başlangıçlar · <a href="https://sensortower.com/blog/top-10-worldwide-mobile-games-by-revenue-and-downloads-in-may-2025" target="_blank" rel="noopener noreferrer" style=${{display:"inline-flex",alignItems:"center",minHeight:"36px",paddingInline:"4px"}}>İndirme eğilimleri ↗</a></p>
     <div>${root.GMArcade.games.map(([title,genre,ref],i)=>html`<button key=${title} type="button" onClick=${()=>{track("studio_game_open",{query:title});open(root.GMArcade.project(i))}} aria-label=${title+" oyununu Stüdyo’da aç"}>
       <canvas width="400" height="480" aria-hidden="true" ref=${el=>root.GMArcade.cover(el,i)}></canvas>
       <strong>${title} ↗</strong><span>${genre}</span><small>${i<3?ref+" türünde":"Özgün oyun"}</small>
