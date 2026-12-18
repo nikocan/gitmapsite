@@ -346,9 +346,9 @@
             ${avatarUrl ? html`<img src=${avatarUrl} alt="Üretilen ajan kimliği"/>` : html`<${Icon} n="sparkles" s=${26}/>`}
           </div>
           <div style=${{ flex: 1, minWidth: "180px", display: "flex", flexDirection: "column", gap: "8px" }}>
-            <input class="fs-input" aria-label="OpenAI görsel tarifi" value=${prompt} onInput=${(e) => setPrompt?.(e.target.value)} placeholder="Örn. camgöbeği 3B küre maskot..."/>
+            <input class="fs-input" aria-label="Görsel tarifi" value=${prompt} onInput=${(e) => setPrompt?.(e.target.value)} placeholder="Örn. camgöbeği 3B küre maskot..."/>
             <div class="am3-chip-row">
-              <button type="button" class="am3-btn primary" disabled=${busy || !catalogue?.available} onClick=${generateRemote}><${Icon} n="image" s=${14}/> ${busy ? "Üretiliyor…" : "OpenAI ile Üret"}</button>
+              <button type="button" class="am3-btn primary" disabled=${busy || !catalogue?.available} onClick=${generateRemote}><${Icon} n="image" s=${14}/> ${busy ? "Üretiliyor…" : "Görsel Üret"}</button>
               <button type="button" class="am3-btn" onClick=${generateLocalMascot}><${Icon} n="bolt" s=${14}/> Hızlı Stilize Maskot (Ücretsiz)</button>
             </div>
           </div>
@@ -377,7 +377,7 @@
         "Sipariş, stok ve günlük kâr özeti",
         "Yönetici e-posta özeti ve toplantı notları",
         "Kişisel odak planı ve günlük sesli koç",
-        "OpenAI görselleri ve hızlı web sayfası"
+        "Stüdyo görselleri ve hızlı web sayfası"
       ];
 
       const runDiscover = async (nextGoal = goal, nextAnswers = answers) => {
@@ -488,7 +488,7 @@
               </div>`)}
             </div>`}
             <div style=${{ display: "flex", justifyContent: "flex-end" }}>
-              <button type="button" class="am3-btn primary" onClick=${() => setStep(2)}>Devam Et: Karakter & OpenAI →</button>
+              <button type="button" class="am3-btn primary" onClick=${() => setStep(2)}>Devam Et: Karakter & Görsel →</button>
             </div>
           `}
 
@@ -689,14 +689,14 @@
           ]
         },
         {
-          cmd: "Yeni ürünüm için OpenAI görseli ve teklif sayfası hazırla",
+          cmd: "Yeni ürünüm için stüdyo görseli ve teklif sayfası hazırla",
           packId: "kreator-web",
           connectors: { google: true, crm: true, erp: false, webPublish: true },
           cards: [
             {
-              id: "pr-2", type: "preview_publish", badge: "OpenAI × Anlık Web", title: "Yeni Ürün Lansman & Teklif Sayfası",
+              id: "pr-2", type: "preview_publish", badge: "Stüdyo Görseli × Anlık Web", title: "Yeni Ürün Lansman & Teklif Sayfası",
               subtitle: "Görsel üretildi, mobil uyumlu sayfa ve talep formu bağlandı.",
-              visual: { url: "brand/ecosystem/dot-ecosystem-hero.jpg", alt: "OpenAI Örnek Ürün Görseli", caption: "OpenAI görseli otomatik yerleştirildi" },
+              visual: { url: "brand/ecosystem/dot-ecosystem-hero.jpg", alt: "Stüdyo Örnek Ürün Görseli", caption: "Ürün görseli otomatik yerleştirildi" },
               kpis: [{ label: "Mobil Uyum", value: "100%" }, { label: "Yayın", value: "Onay Bekliyor" }],
               requiresApproval: true
             }

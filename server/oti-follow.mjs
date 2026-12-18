@@ -109,6 +109,12 @@ export function registerOtiFollow({ db, route, need, clock, encKey, decKey, push
     }
     return {ok:true};
   });
+  route("POST","/api/oti/follow/seen-all",({ user }) => {
+    auth(user);
+    const info=q("UPDATE oti_events SET seen=1 WHERE uid=? AND seen=0").run(user.id);
+    q("DELETE FROM oti_delivery WHERE event IN (SELECT id FROM oti_events WHERE uid=?)").run(user.id);
+    return {ok:true,updated:Number(info.changes||0)};
+  });
   route("POST","/api/oti/follow/:id/seen",({ user,params }) => {
     auth(user);
     need(q("UPDATE oti_events SET seen=1 WHERE uid=? AND id=?").run(user.id,params.id).changes,404,"Bildirim bulunamadı");

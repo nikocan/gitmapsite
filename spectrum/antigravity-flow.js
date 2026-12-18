@@ -531,9 +531,9 @@
           </span>
         `}
         ${showModel && modelName && html`
-          <span class=${"ag-tele-chip is-model" + (running ? " is-streaming" : "")} title="Üretimi gerçekleştiren dil modeli ve canlı akış hızı">
+          <span class=${"ag-tele-chip is-model" + (running ? " is-streaming" : "")} title="Üretimi gerçekleştiren motor ve canlı akış hızı">
             <${Icon} n="sparkles" s=${12}/>
-            <b>Dil Modeli:</b>
+            <b>Üretim Motoru:</b>
             <span>${modelName}${effortLabel ? " · " + effortLabel : ""}</span>
             ${vel.tokPerSec > 0 && html`<em class=${"ag-speed-pill tier-" + vel.tier}>⚡ ${vel.tokPerSec} tok/sn${vel.ttftSec !== null ? ` · ${vel.ttftSec} sn` : ""}</em>`}
           </span>

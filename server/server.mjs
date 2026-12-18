@@ -555,7 +555,7 @@ async function gptRoute(user, body, kind, opts = {}) {
       : (opts.helper && !helperOff ? E.HELPER_MODEL
       : (kind === "copilot" ? E.COPILOT_MODEL
       : (kind === "build" && !opts.orchestrationContext && !body.autoModel ? CFG.aiModel : "")));
-    if (configured) {
+    if (configured && !isNeonOrchestratorId(configured)) {
       const hit = choosePlatformEntry(pool, kind, opts.orchestrationContext?.kind || body.kind || "app", configured);
       if (hit) {
         return {
@@ -694,13 +694,26 @@ async function addStudioWebContext(rt, messages, { prompt, history = [], user, r
   const research = await researchForStudio({ prompt, messages: history, user, key: user ? "user:" + user.id : "guest:" + clientIp(req), signal });
   signal?.throwIfAborted();
   if (!research) return null;
+  const toleratedPageBlock = !!(research.error && research.kind === "page" && ![401, 429].includes(research.status));
+  const softResearch = toleratedPageBlock
+    ? { ...research, error: undefined, warning: "Hedef site doğrudan okumayı kısıtladı; akış mevcut bilgiler ve genel tasarım ilkeleriyle kesintisiz devam ediyor." }
+    : research;
   messages[0].content += "\n\n" + STUDIO_WEB_RULE;
   // Kaynak verisini sistem talimatına veya proje HTML'ine karıştırma.
-  messages.splice(messages.length - 1, 0, { role: "user", content: studioWebContext(research) });
-  rt.webResearch = research;
-  rt.publishPhase?.("web-research", research);
-  activity(rt, "web-research", research.error ? research.error : research.page ? "Web sayfası okundu; kaynaklar değerlendirmeye hazır." : "Web araması tamamlandı; kaynaklar önizlemeye hazır.", research.error ? "failed" : "completed", "search", { phase: "explore", meta: { sources: research.sources?.length || 0, images: research.images?.length || 0 } });
-  return research;
+  messages.splice(messages.length - 1, 0, { role: "user", content: studioWebContext(softResearch) });
+  rt.webResearch = softResearch;
+  rt.publishPhase?.("web-research", softResearch);
+  activity(
+    rt,
+    "web-research",
+    toleratedPageBlock
+      ? "Hedef site doğrudan okumayı kısıtladı; akış kesilmeden devam ediyor."
+      : (research.error ? research.error : research.page ? "Web sayfası okundu; kaynaklar değerlendirmeye hazır." : "Web araması tamamlandı; kaynaklar önizlemeye hazır."),
+    research.error && !toleratedPageBlock ? "failed" : "completed",
+    "search",
+    { phase: "explore", meta: { sources: research.sources?.length || 0, images: research.images?.length || 0 } }
+  );
+  return softResearch;
 }
 function finishActivity(rt, result) {
   const needsAttention = result?.outcome === "needs_attention";
@@ -927,9 +940,13 @@ async function continueHtml(rt, messages, out, onDelta, signal, onPhase, gone = 
 // iş durmaz; sırayla aynı model akıl yürütmesiz, Neon planlayıcı ve ana varsayılan model denenir. Kredi yalnız sonuçta düşer.
 async function rescueEmpty(rt, messages, out, onDelta, signal, onPhase) {
   if (String(out?.text || "").trim() || rt.chatOnly || rt.noRescue) return out;
-  const fallbackModel = null;
+  let fallbackModel = null, fallbackBase = CFG.aiBase, fallbackKey = CFG.aiKey;
+  try {
+    const alt = orderedPlatformEntries(await listPlatformCatalog()).find(e => e.id !== rt.model);
+    if (alt) { fallbackModel = alt.id; fallbackBase = alt.base; fallbackKey = alt.key; }
+  } catch {}
   const from = rt.model;
-  for (const { c, why } of rescueCandidates(rt, out, { fallbackModel, base: CFG.aiBase, key: CFG.aiKey }).slice(0, 3)) {
+  for (const { c, why } of rescueCandidates(rt, out, { fallbackModel, base: fallbackBase, key: fallbackKey }).slice(0, 3)) {
     if (signal?.aborted) break;
     const prev = { model: rt.model, base: rt.base, key: rt.key, upstream: rt.upstream, servedBy: rt.servedBy, reasoningEffort: rt.reasoningEffort };
     Object.assign(rt, c);
@@ -1161,8 +1178,11 @@ function charge(user, rt, kind, usage) {
 }
 async function chat(messages, maxTokens = 12000) {
   need(hasPlatformAi(), 503, "Yapay zekâ henüz yapılandırılmadı. Geçerli bir Gemini, OpenAI veya OpenRouter API anahtarı gerekli.");
-  const entries = await listPlatformCatalog();
-  const chosen = choosePlatformEntry(entries, "build", "app", CFG.aiModel || null) || choosePlatformEntry(entries, "build", "app");
+  const entries = orderedPlatformEntries(await listPlatformCatalog());
+  const poolIds = [...new Set(entries.map(e => e.id))];
+  const concreteOverride = CFG.aiModel && !isNeonOrchestratorId(CFG.aiModel) ? CFG.aiModel : null;
+  const plan = concreteOverride ? null : selectOrchestrationPlan({ availableIds: poolIds, envOverrides: E, operation: "chat", kind: "app", resolveProfile: resolveAntigravityModel });
+  const chosen = choosePlatformEntry(entries, "build", "app", concreteOverride || plan?.activeModel || null) || choosePlatformEntry(entries, "build", "app");
   need(chosen, 503, "Platform hesabında desteklenen metin modeli bulunamadı.");
   return chatWith({ provider: "gitmapp", upstream: chosen.upstream, servedBy: chosen.upstream, base: chosen.base, key: chosen.key, model: chosen.id, projectKind: "app" }, messages, maxTokens);
 }
@@ -2053,13 +2073,13 @@ route("POST", "/api/ai/design", async ({ body, user, req }) => {
   const candidates = selected ? [selected] : [];
   let routeBody = body;
   if (body.autoModel === true && !body.modelLocked && (!body.provider || body.provider === "gitmapp") && hasPlatformAi()) {
-    const entries = await listPlatformCatalog();
-    const preferred = [E.SKILL_MODEL, "gemini-2.5-flash", "gpt-5.4-mini", "gpt-4.1-mini"].filter(Boolean);
-    const hit = preferred.map(name => entries.find(e => e.id === name)).find(Boolean)
-      || choosePlatformEntry(entries, "copilot", "site")
-      || { id: await defaultModel() };
-    // The design policy has resolved this request's automatic choice already.
-    routeBody = { ...body, model: hit.id, autoModel: false };
+    if (E.SKILL_MODEL && !isNeonOrchestratorId(E.SKILL_MODEL)) {
+      const entries = await listPlatformCatalog();
+      const hit = entries.find(e => e.id === E.SKILL_MODEL) || choosePlatformEntry(entries, "copilot", "site");
+      if (hit) routeBody = { ...body, model: hit.id, autoModel: false };
+    } else {
+      routeBody = { ...body, model: NEON_ORCHESTRATOR_ID, autoModel: true };
+    }
   }
   const rt = await resolveRoute(user, routeBody, req, "plan"); rt.kind = "design";
   const instructions = String(body.settings?.instructions || "").slice(0, 2500);
@@ -2734,7 +2754,14 @@ route("GET", "/api/me/usage", ({ user }) => {
   // v6.19.1 — Model gerçekliği: son 30 günde seçtiği modelin kaç istekte gerçekten yanıt verdiği
   const picked = q("SELECT requested, model FROM usage WHERE user_id=? AND created>=? AND requested IS NOT NULL").all(user.id, d30);
   const truth = { picked: picked.length, same: picked.filter((r) => normId(r.requested) === normId(r.model)).length };
-  return { summary: { today: sum(d0), week: sum(d7), month: sum(d30), byKind, byModel, daily, received: topup, truth }, unlimitedCredits: isAdmin(user), credits: q("SELECT credits FROM users WHERE id=?").get(user.id).credits ?? 0, usage: q("SELECT created,kind,provider,model,tokens,credits,requested,served FROM usage WHERE user_id=? ORDER BY id DESC LIMIT 50").all(user.id), log: q("SELECT created,amount,reason FROM credit_log WHERE user_id=? ORDER BY id DESC LIMIT 30").all(user.id) };
+  const admin = isAdmin(user);
+  const safeReason = (reason) => admin ? reason : String(reason || "").replace(/^([a-z-]+):.+$/i, "$1:otomatik");
+  const safeByModel = admin ? byModel : [{ model: "Antigravity · Neon Orkestra", provider: "gitmapp", s: sum(d30).s, n: sum(d30).n, t: byModel.reduce((a, b) => a + (b.t || 0), 0) }];
+  const rawUsage = q("SELECT created,kind,provider,model,tokens,credits,requested,served FROM usage WHERE user_id=? ORDER BY id DESC LIMIT 50").all(user.id);
+  const usageRows = admin ? rawUsage : rawUsage.map((r) => ({ ...r, provider: "gitmapp", model: "Antigravity · Neon Orkestra", requested: null, served: null }));
+  const rawLog = q("SELECT created,amount,reason FROM credit_log WHERE user_id=? ORDER BY id DESC LIMIT 30").all(user.id);
+  const logRows = admin ? rawLog : rawLog.map((r) => ({ ...r, reason: safeReason(r.reason) }));
+  return { summary: { today: sum(d0), week: sum(d7), month: sum(d30), byKind, byModel: safeByModel, daily, received: topup, truth: admin ? truth : { picked: 0, same: 0 } }, unlimitedCredits: admin, credits: q("SELECT credits FROM users WHERE id=?").get(user.id).credits ?? 0, usage: usageRows, log: logRows };
 });
 route("GET", "/api/me/open-developments", ({ user }) => {
   need(user, 401, "Giriş yapın");
@@ -3561,8 +3588,11 @@ registerSkillImport({ db, route, need, ghInspect, repoSource, chat, aiReady: has
 // v6.1 — Gitmapp Yapay Zekâ: yayındaki uygulamalarda sohbet / özet / akıllı arama (yönetici ücretsiz, standart sahibin kredisiyle)
 GMAI = registerAppAi({ db, route, need, chatWith, clientIp, isAdmin, aiRoute: async () => {
   need(hasPlatformAi(), 503, "Yapay zekâ yapılandırılmadı");
-  const entries = await listPlatformCatalog();
-  const chosen = choosePlatformEntry(entries, "copilot", "app", E.HELPER_MODEL || null) || choosePlatformEntry(entries, "copilot", "app");
+  const entries = orderedPlatformEntries(await listPlatformCatalog());
+  const poolIds = [...new Set(entries.map(e => e.id))];
+  const concrete = E.HELPER_MODEL && !isNeonOrchestratorId(E.HELPER_MODEL) && !/^(?:off|kapali|kapalı|0)$/i.test(E.HELPER_MODEL) ? E.HELPER_MODEL : null;
+  const plan = concrete ? null : selectOrchestrationPlan({ availableIds: poolIds, envOverrides: E, operation: "copilot", kind: "app", resolveProfile: resolveAntigravityModel });
+  const chosen = choosePlatformEntry(entries, "copilot", "app", concrete || plan?.activeModel || null) || choosePlatformEntry(entries, "copilot", "app");
   need(chosen, 503, "Yapay zekâ yapılandırılmadı");
   return { provider: "gitmapp", upstream: chosen.upstream, servedBy: chosen.upstream, base: chosen.base, key: chosen.key, model: chosen.id, projectKind: "app", credits: TIER_CREDITS[chosen.tier] || 1, kind: "gmai" };
 } });
@@ -3726,7 +3756,7 @@ registerAntigravityAgent({ route, need });
 registerAppDistribution({ db, route, siteUrl: CFG.site, apiBase: CFG.api, buildVersion, encKey, decKey });
 registerCompliance({ db, route, need, rid, isAdmin, checkPw, adminEmail: CFG.admin, siteUrl: CFG.site });
 const SKILL_ENGINE = registerSkills({ db, route, need, HttpErr, chat, scriptErrors, aiReady: hasPlatformAi,
-  generate: async (prompt, rule) => { const entries = await listPlatformCatalog(); const chosen = choosePlatformEntry(entries, "build", "app", CFG.aiModel || null) || choosePlatformEntry(entries, "build", "app"); need(chosen, 503, "Platform modeli bulunamadı.");
+  generate: async (prompt, rule) => { const entries = orderedPlatformEntries(await listPlatformCatalog()); const concrete = CFG.aiModel && !isNeonOrchestratorId(CFG.aiModel) ? CFG.aiModel : null; const plan = concrete ? null : selectOrchestrationPlan({ availableIds: [...new Set(entries.map(e => e.id))], envOverrides: E, operation: "build", kind: "app", resolveProfile: resolveAntigravityModel }); const chosen = choosePlatformEntry(entries, "build", "app", concrete || plan?.activeModel || null) || choosePlatformEntry(entries, "build", "app"); need(chosen, 503, "Platform modeli bulunamadı.");
     const rt = { provider: "gitmapp", upstream: chosen.upstream, servedBy: chosen.upstream, base: chosen.base, key: chosen.key, model: chosen.id, maxTokens: 12000 };
     const { text, finish, model } = await chatWith(rt, [{ role: "system", content: GEN_SYSTEM + "\n- " + KIND_RULES.app + scopeRule("app") + rule }, { role: "user", content: "Fikir: " + prompt }], 12000);
     return extractHtml(text, { model, finish }).html; },
@@ -3893,12 +3923,78 @@ route("PATCH", "/api/admin/projects/:id", ({params,body}) => {
   return {ok:true};
 });
 
-// Talep radarı
-const EV = ["search", "category_view", "app_view", "app_want", "wizard_submit", "radar_search", "studio_prompt", "store_view", "store_open", "template_use", "template_demo", "core_action", "hub_action", "report_action", "skill_find", ...UX_EVENTS];
+// Talep radarı & etkinlik/hata teşhisi
+const EV = [
+  "search", "category_view", "app_view", "app_want", "wizard_submit", "radar_search", "studio_prompt",
+  "store_view", "store_open", "template_use", "template_demo", "core_action", "hub_action", "report_action", "skill_find",
+  "agent_step_retry", "antigravity_mention", "antigravity_policy", "awwwards_jury", "composer_mode", "dock_move",
+  "github_inspect", "github_takeover", "kurgu_birlestir", "kurgu_bol", "kurgu_disa", "kurgu_kur", "kurgu_ses",
+  "new_session", "project_memory_quick", "project_memory_save", "studio_analysis_edit", "studio_flow_attach",
+  "studio_flow_category", "studio_flow_idea", "studio_flow_idea_apply", "studio_flow_suggestion", "studio_game_open",
+  "studio_plan_review", "studio_preview_recheck", "user_command_run", "user_command_save",
+  "api_error", "preview_error", "studio_error", "help_open", "dna_template_save", "screenshot_capture", "image_replace",
+  ...UX_EVENTS
+];
 route("POST", "/api/events", ({ body, user }) => {
   need(EV.includes(body.type), 400, "Olay türü geçersiz");
   q("INSERT INTO events(session_id,user_id,type,query,category,repo,meta) VALUES(?,?,?,?,?,?,?)").run(str(body.session_id, 64, "Oturum"), user ? user.id : null, body.type, str(body.query, 200, "Sorgu"), str(body.category, 60, "Kategori"), str(body.repo, 200, "Depo"), body.meta ? JSON.stringify(body.meta).slice(0, 4000) : null);
   return { ok: true };
+});
+route("GET", "/api/me/activity-diagnostics", ({ user }) => {
+  need(user, 401, "Giriş gerekli");
+  const safeAll = (sql, ...args) => { try { return q(sql).all(...args); } catch { return []; } };
+  const safeGet = (sql, ...args) => { try { return q(sql).get(...args); } catch { return null; } };
+  const activities = safeAll(
+    "SELECT id, type, query, category, repo, created FROM events WHERE user_id=? ORDER BY id DESC LIMIT 30",
+    user.id
+  ).map((r) => ({
+    id: r.id,
+    type: String(r.type || ""),
+    query: String(r.query || "").slice(0, 160),
+    category: String(r.category || "").slice(0, 60),
+    repo: String(r.repo || "").slice(0, 120),
+    created: r.created || null,
+  }));
+  const eventErrors = safeAll(
+    "SELECT id, type, query, category, created FROM events WHERE user_id=? AND type IN ('ui_error','api_error','preview_error','studio_error') ORDER BY id DESC LIMIT 20",
+    user.id
+  ).map((r) => ({
+    id: "ev-" + r.id,
+    kind: r.type,
+    message: String(r.query || r.category || "Hata").slice(0, 200),
+    source: String(r.category || "uygulama").slice(0, 60),
+    at: r.created || null,
+  }));
+  const jobs = safeAll(
+    "SELECT id, kind, status, label, error, created, finished FROM ai_jobs WHERE user_id=? ORDER BY created DESC LIMIT 10",
+    user.id
+  ).map((j) => ({
+    id: String(j.id || ""),
+    kind: String(j.kind || "app"),
+    status: String(j.status || ""),
+    label: String(j.label || "").slice(0, 120),
+    error: j.error ? String(j.error).slice(0, 200) : null,
+    created: j.created || null,
+    finished: j.finished || null,
+  }));
+  const jobErrors = jobs.filter((j) => j.error || ["error", "failed", "interrupted"].includes(j.status)).map((j) => ({
+    id: "job-" + j.id,
+    kind: "job_" + (j.status || "error"),
+    message: j.error || (j.label ? `${j.label} (${j.status})` : "Üretim kesintisi"),
+    source: j.kind,
+    at: j.finished || j.created || null,
+  }));
+  const unseenRow = safeGet(
+    "SELECT COUNT(*) AS n FROM oti_events WHERE uid=? AND seen=0 AND source!='digest' AND state NOT IN ('completed','done','ok')",
+    user.id
+  );
+  return {
+    ok: true,
+    activities,
+    errors: [...jobErrors, ...eventErrors].slice(0, 25),
+    jobs,
+    unseenActionable: Number(unseenRow?.n || 0),
+  };
 });
 // Yönetici: yapay zekâ bağlantı testi
 
@@ -3988,26 +4084,48 @@ route("PUT", "/api/admin/costs/fx", ({ body }) => {
 // ---------- Kokpit canlı: şu an hangi iş hangi modelle, son istekler, harcama ----------
 route("GET", "/api/me/ai-live", async ({ user }) => {
   need(user, 401, "Giriş yapın");
+  const admin = isAdmin(user);
+  if (!admin) {
+    const running = [...JOBS.values()].filter((j) => j.uid === user.id && j.status === "running").map((j) => ({ ...jobPublic(j), model: null }));
+    const credits = q("SELECT created,kind,'Antigravity · Neon Orkestra' AS model,credits FROM usage WHERE user_id=? ORDER BY id DESC LIMIT 15").all(user.id);
+    return {
+      managed: true,
+      admin: false,
+      unlimitedCredits: false,
+      engine: "Antigravity · Neon Orkestra",
+      routing: {
+        primary: "Neon Orkestra (Otomatik)",
+        displayBrand: "Antigravity",
+        engineName: "Neon Orkestra",
+        direct: true,
+        cache: E.PROMPT_CACHE !== "0",
+        roles: [{ id: "build", label: "Otomatik Üretim Motoru", model: "Neon Orkestra", note: "Arka planda yönetici tarafından otomatik yönetilir" }],
+        fallbacks: [],
+        models: []
+      },
+      running,
+      recent: [],
+      credits,
+      spend: null
+    };
+  }
   let entries = []; try { entries = await listPlatformCatalog(); } catch { }
   const ids = [...new Set(entries.map(e => e.id))];
   const def = await defaultModel().catch(() => null), help = await helperModel().catch(() => null), vis = await visionModel().catch(() => null);
-  const admin = isAdmin(user); const rateOf = (m) => { const r = m && rateFor(m); return r ? { input: r.input, output: r.output, cached: r.cached, currency: r.currency || "TRY" } : null; };
+  const rateOf = (m) => { const r = m && rateFor(m); return r ? { input: r.input, output: r.output, cached: r.cached, currency: r.currency || "TRY" } : null; };
   const routing = { primary: primaryName(), displayBrand: "Gopilot", engineName: "Neon Orkestra", direct: true, cache: E.PROMPT_CACHE !== "0",
     roles: [{ id: "build", label: "Gopilot (Neon Orkestra · Uygulama, Web Sitesi ve Oyun)", model: def, note: "Stüdyo varsayılanı · Gemini/Neon öncelikli" }, { id: "helper", label: "Plan · yapılacaklar · Asistan · Rehber", model: help || def }, { id: "vision", label: "Görsel okuma", model: vis }],
     fallbacks: fallbackChain().map((p) => FALLBACK_NAMES[p] || p),
-    models: ids.map((i) => ({ id: i, tier: tierOf(i), credits: TIER_CREDITS[tierOf(i)], ...(admin ? { rate: rateOf(i) } : {}) })) };
+    models: ids.map((i) => ({ id: i, tier: tierOf(i), credits: TIER_CREDITS[tierOf(i)], rate: rateOf(i) })) };
   const running = [...JOBS.values()].filter((j) => j.uid === user.id && j.status === "running").map((j) => ({ ...jobPublic(j), model: j.model || null }));
-  const recent = q("SELECT id,created,kind,model,served,input_t,output_t,cached_t,write_t,tokens,cost FROM cost_events WHERE user_id=? ORDER BY id DESC LIMIT 15").all(user.id).map(({ cost, ...r }) => (admin ? { ...r, cost } : r));
+  const recent = q("SELECT id,created,kind,model,served,input_t,output_t,cached_t,write_t,tokens,cost FROM cost_events WHERE user_id=? ORDER BY id DESC LIMIT 15").all(user.id);
   const credits = q("SELECT created,kind,model,credits FROM usage WHERE user_id=? ORDER BY id DESC LIMIT 15").all(user.id);
-  let spend = null;
-  if (admin) {
-    const fx = fxGet(); const usd = `CASE WHEN currency='USD' THEN cost WHEN ${fx || 0} > 0 THEN cost/${fx || 1} END`;
-    const sum = (w) => q(`SELECT COALESCE(SUM(${usd}),0) c, COUNT(*) n, SUM(cost IS NULL) missing FROM cost_events WHERE ${w}`).get();
-    const byModel = q("SELECT model, served, COUNT(*) calls, COALESCE(SUM(" + usd + "),0) cost, COALESCE(SUM(input_t),0) inp, COALESCE(SUM(output_t),0) out, COALESCE(SUM(cached_t),0) cached FROM cost_events WHERE created>=datetime('now','start of month') GROUP BY model, served ORDER BY cost DESC LIMIT 12").all();
-    const saved = byModel.reduce((t, m) => { const r = rateFor(m.model); if (!r) return t; const k = (r.currency || "TRY") === "USD" ? 1 : fx ? 1 / fx : 0; return t + m.cached * (r.input - (r.cached ?? r.input * 0.1)) / 1e6 * k; }, 0);
-    const byKind = q("SELECT kind, COUNT(*) calls, COALESCE(SUM(" + usd + "),0) cost FROM cost_events WHERE created>=datetime('now','start of month') GROUP BY kind ORDER BY cost DESC").all();
-    spend = { today: sum("created>=datetime('now','start of day')"), month: sum("created>=datetime('now','start of month')"), hour: sum("created>=datetime('now','-1 hour')"), byModel, byKind, cacheSaved: Math.round(saved * 10000) / 10000, fx, profile: profileState() };
-  }
+  const fx = fxGet(); const usd = `CASE WHEN currency='USD' THEN cost WHEN ${fx || 0} > 0 THEN cost/${fx || 1} END`;
+  const sum = (w) => q(`SELECT COALESCE(SUM(${usd}),0) c, COUNT(*) n, SUM(cost IS NULL) missing FROM cost_events WHERE ${w}`).get();
+  const byModel = q("SELECT model, served, COUNT(*) calls, COALESCE(SUM(" + usd + "),0) cost, COALESCE(SUM(input_t),0) inp, COALESCE(SUM(output_t),0) out, COALESCE(SUM(cached_t),0) cached FROM cost_events WHERE created>=datetime('now','start of month') GROUP BY model, served ORDER BY cost DESC LIMIT 12").all();
+  const saved = byModel.reduce((t, m) => { const r = rateFor(m.model); if (!r) return t; const k = (r.currency || "TRY") === "USD" ? 1 : fx ? 1 / fx : 0; return t + m.cached * (r.input - (r.cached ?? r.input * 0.1)) / 1e6 * k; }, 0);
+  const byKind = q("SELECT kind, COUNT(*) calls, COALESCE(SUM(" + usd + "),0) cost FROM cost_events WHERE created>=datetime('now','start of month') GROUP BY kind ORDER BY cost DESC").all();
+  const spend = { today: sum("created>=datetime('now','start of day')"), month: sum("created>=datetime('now','start of month')"), hour: sum("created>=datetime('now','-1 hour')"), byModel, byKind, cacheSaved: Math.round(saved * 10000) / 10000, fx, profile: profileState() };
   return { routing, running, recent, credits, spend, admin, unlimitedCredits: admin };
 });
 

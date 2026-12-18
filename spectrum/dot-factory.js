@@ -510,6 +510,7 @@
               <button type="button" class="fs-btn" onClick=${() => setIdeaCoachOpen(v => !v)}><${Icon} n="compass" s=${15}/> ${ideaCoachOpen ? "Fikir Fabrikasını Gizle" : "Fikir Fabrikası"}</button>
               <button type="button" class="fs-btn" onClick=${() => setTab("araclar")}><${Icon} n="grid" s=${15}/> 148+ Hazır Araç</button>
               <button type="button" class="fs-btn" onClick=${() => setTab("paketler")}><${Icon} n="download" s=${15}/> Örnek Asistanlar</button>
+              ${window.GitmappInfoHelp?.render?.("dot-fabrika")}
             </div>
           </div>
         </header>

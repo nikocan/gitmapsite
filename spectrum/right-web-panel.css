@@ -1392,3 +1392,19 @@ body.ag-mc-dragging,body.ag-mc-dragging * {cursor:grabbing!important;user-select
  .ag-chrome-nav .ag-magic-btn {width:38px;justify-content:center}
  .ag-chrome-omnibox .ag-omni-sec {display:none}
 }
+.gm-shot-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin-top:10px}
+.gm-shot-card{display:grid;gap:8px;padding:10px;border-radius:14px;border:1px solid var(--spectrum-line);background:var(--spectrum-raised)}
+.gm-shot-card img{width:100%;height:124px;object-fit:cover;object-position:top center;border-radius:10px;background:var(--spectrum-panel)}
+.gm-shot-meta{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:12px}
+.gm-shot-meta b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--spectrum-text)}
+.gm-shot-meta small{color:var(--spectrum-muted);flex:none}
+.gm-shot-acts{display:flex;flex-wrap:wrap;gap:5px}
+.gm-shot-acts :is(button,a){display:inline-flex;align-items:center;gap:4px;min-height:28px;padding:3px 8px;border-radius:8px;border:1px solid var(--spectrum-line);background:var(--spectrum-panel);color:var(--spectrum-text);font-size:11.5px;text-decoration:none;cursor:pointer}
+.gm-shot-acts :is(button,a):hover{background:var(--spectrum-hover);border-color:color-mix(in srgb,var(--spectrum-accent) 45%,var(--spectrum-line))}
+.gm-custom-tpl-card{display:grid;gap:8px;padding:14px;border-radius:16px;border:1px solid var(--spectrum-line);background:var(--spectrum-raised)}
+.gm-custom-tpl-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.gm-custom-tpl-swatches{display:inline-flex;align-items:center;gap:4px}
+.gm-custom-tpl-swatches i{width:14px;height:14px;border-radius:5px;border:1px solid rgba(255,255,255,.15);display:inline-block}
+.gm-custom-tpl-acts{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.gm-custom-tpl-cover{width:100%;aspect-ratio:1.36;border-radius:16px;background:linear-gradient(135deg,var(--c1,#4f8cff),var(--c2,#22c55e));display:grid;place-items:center;color:#fff;font-weight:700;font-size:14px;padding:12px;text-align:center}
+

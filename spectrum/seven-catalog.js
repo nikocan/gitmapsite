@@ -1295,10 +1295,10 @@ function TemplateViewport({device,children,z=1,fixedDevices=false,projectFrame=f
 }
 function TplDemo({t,close,onUse,canAdapt=false}){
  const [dev,setDev]=useState(t.previewDevice||(matchMedia("(max-width:700px)").matches?"phone":"desktop")),[details,setDetails]=useState(!!t.showDetails),dialog=useRef(null);
- const [source,setSource]=useState(""),[failure,setFailure]=useState(""),[appearance,setAppearance]=useState(t.appearance||"");
+ const [source,setSource]=useState(()=>t.customHtml||""),[failure,setFailure]=useState(""),[appearance,setAppearance]=useState(t.appearance||"");
  const frame=useRef(null),[mode,setMode]=useState(t.previewMode||"light");
  const liveVisible=!details||!!appearance;
- const compiled=useMemo(()=>source?frameDoc(withStoreShim(templateDocument(source,t.appearance,t.previewMode||"light",true)),CLIPBOARD_FEEDBACK_SCRIPT):"",[source,t.appearance,t.previewMode]);
+ const compiled=useMemo(()=>t.customHtml||(source?frameDoc(withStoreShim(templateDocument(source,t.appearance,t.previewMode||"light",true)),CLIPBOARD_FEEDBACK_SCRIPT):""),[t.customHtml,source,t.appearance,t.previewMode]);
  const useCurrent=options=>onUse({...t,appearance,previewMode:mode,previewDevice:dev,templateSource:source,...options});
  useEffect(()=>{TASTE.note({type:"demo",id:t.id,title:t.name,text:[t.sector,t.desc].join(" "),colors:[t.pr,t.ac,...(CATALOG_THEMES[t.appearance]?.colors||[]).slice(1)],kind:t.kind==="site"?"site":t.kind==="game"?"game":"app",w:1.5})},[t.id]);
  useEffect(()=>{if(appearance&&appearance!==t.appearance&&CATALOG_THEMES[appearance])TASTE.note({type:"theme",colors:CATALOG_THEMES[appearance].colors,w:1.2})},[appearance]);
@@ -1308,20 +1308,20 @@ function TplDemo({t,close,onUse,canAdapt=false}){
   target?.postMessage({type:"gitmapp-template-mode",mode},"*");
  };
  useEffect(applyAppearance,[appearance,mode]);
- const quote=tplQuote(t),[usage,adapt]=t.use||TEMPLATE_USE_CASES[t.id];
+ const quote=tplQuote(t),[usage,adapt]=t.use||TEMPLATE_USE_CASES[t.id]||["Web DNA tasarımı doğrudan kullanılabilir.","Stüdyo sohbetiyle özelleştirilebilir."];
  useEffect(()=>{
   const el=dialog.current,trigger=document.activeElement;
   el.showModal();
   return ()=>{el.close();if(trigger?.isConnected)trigger.focus({preventScroll:true})};
  },[]);
  useEffect(()=>{
-  if(!liveVisible||source||failure)return;
+  if(!liveVisible||source||failure||t.customHtml)return;
   const controller=new AbortController();
   loadTemplate(t.id,controller.signal)
    .then(h=>{if(!controller.signal.aborted)setSource(h)})
    .catch(e=>{if(!controller.signal.aborted)setFailure(e.message)});
   return()=>controller.abort();
- },[liveVisible,t.id,source,failure]);
+ },[liveVisible,t.id,source,failure,t.customHtml]);
  return ReactDOM.createPortal(html`<dialog class=${"tpl-dialog"+(details?" gallery-detail":"")} ref=${dialog} onClick=${e=>{if(e.target===dialog.current)close()}} aria-label=${t.name+" · Şablon"} onCancel=${e=>{e.preventDefault();close()}}>
   <header class="product-intro" style=${{"--brand":t.pr,"--accent":t.ac}}>
    <div class="product-heading"><${ProductMark} t=${t}/><div><small>${t.sector} · ${TPL_TYPES[t.type]}</small><h1>${t.name}</h1></div>
@@ -1464,13 +1464,40 @@ function MobileReferences({close,initialSector=""}){
  </dialog>`,document.body);
 }
 
+function useCustomTemplates(){
+ const [items,setItems]=useState([]);
+ const load=React.useCallback(async()=>{
+  if(typeof TOK==="undefined"||!TOK.get?.()||typeof api!=="function"){setItems([]);return}
+  try{
+   const res=await api("GET","/api/templates/custom");
+   setItems(Array.isArray(res?.templates)?res.templates:[]);
+  }catch{setItems([])}
+ },[]);
+ useEffect(()=>{
+  load();
+  const h=()=>load();
+  addEventListener("gm:custom-templates-changed",h);
+  addEventListener("focus",h);
+  return()=>{removeEventListener("gm:custom-templates-changed",h);removeEventListener("focus",h)};
+ },[load]);
+ const remove=async id=>{
+  try{
+   await api("DELETE","/api/templates/custom/"+encodeURIComponent(id));
+   setItems(prev=>prev.filter(x=>x.id!==id));
+   dispatchEvent(new CustomEvent("gm:custom-templates-changed"));
+  }catch(e){if(typeof toast==="function")toast(e?.message||"Şablon silinemedi")}
+ };
+ return {items,reload:load,remove};
+}
 function TemplatesPage({onUse,canAdapt,go}){
  const [type,setType]=useState(""),[sector,setSector]=useState(""),[demo,setDemo]=useState(null),[appearance,setAppearance]=useState("");
  const [premiumOnly,setPremiumOnly]=useState(false),[search,setSearch]=useState(""),[filtersOpen,setFiltersOpen]=useState(false),[references,setReferences]=useState(false);
+ const customTpls=useCustomTemplates();
  const query=search.trim().toLocaleLowerCase("tr");
- const sectors=[...new Set(TEMPLATE_LIB.map(t=>t.sector))].sort((a,b)=>a.localeCompare(b,"tr"));
+ const sectors=[...new Set([...(customTpls.items.length?["Web DNA"]:[]),...TEMPLATE_LIB.map(t=>t.sector)])].sort((a,b)=>a.localeCompare(b,"tr"));
  const ordered=[...featuredTemplates.map(catalogTemplate).filter(Boolean),...TEMPLATE_LIB.filter(t=>!featuredTemplates.includes(t.id))];
  const matches=ordered.filter(t=>(!sector||t.sector===sector)&&(!type||t.type===type)&&(!premiumOnly||t.premium)&&[t.name,t.sector,t.desc,...t.feat].join(" ").toLocaleLowerCase("tr").includes(query));
+ const customMatches=customTpls.items.filter(t=>(!sector||t.sector===sector)&&(!type||t.type===type)&&(!query||[t.name,t.sector,t.host,t.desc].filter(Boolean).join(" ").toLocaleLowerCase("tr").includes(query)));
  const themed=t=>({...t,appearance:catalogTemplateAppearance(t,appearance)});
  return html`<div class="explore tpl-catalog gallery-page">
   <${CollectionNav} page="sablonlar" go=${go}/>
@@ -1481,14 +1508,31 @@ function TemplatesPage({onUse,canAdapt,go}){
   <div class="tp-filter gallery-filters">
    <input type="search" class="in" aria-label="Şablon ara" placeholder="Şablon ara" value=${search} onInput=${e=>setSearch(e.target.value)}/>
    <button type="button" class="chip filter-toggle" aria-expanded=${filtersOpen} aria-controls="template-filter-options" onClick=${()=>setFiltersOpen(!filtersOpen)}><${Icon} n="sliders" s=${15}/> Filtreler${[type,sector,premiumOnly,appearance].filter(Boolean).length||""}</button>
+   ${window.GitmappInfoHelp?.render?.("sablonlar",{compact:true})}
    <div id="template-filter-options" class=${"gallery-filter-options"+(filtersOpen?" show":"")}><div class="seg" role="group" aria-label="Şablon türü">${[["","grid","Tümü"],["panel","apps","Paneller"],["site","globe","Web siteleri"]].map(([k,ic,l])=>html`<button key=${k} aria-pressed=${type===k} class=${type===k?"on":""} onClick=${()=>setType(k)}><${Icon} n=${ic} s=${14}/>${l}</button>`)}</div>
    <button class=${"chip"+(premiumOnly?" on":"")} aria-pressed=${premiumOnly} onClick=${()=>setPremiumOnly(!premiumOnly)}>Premium koleksiyon</button>
    <label class="tpl-theme-label">Tema <select aria-label="Katalog teması" class="in" value=${appearance} onChange=${e=>setAppearance(e.target.value)}><option value="recommended">Önerilen</option>${templateThemeOptions()}</select></label>
    <label class="tpl-sector">Kategori <select class="in" aria-label="Kategori" value=${sector} onChange=${e=>setSector(e.target.value)}><option value="">Tüm kategoriler</option>${sectors.map(s=>html`<option key=${s} value=${s}>${s}</option>`)}</select></label>
    <a class="chip" href=${"templates/sectors/index.html"+(sector?"#"+templateSectorSlug(sector):"")}>Sektör HTML dosyaları</a>
   </div></div>
+  ${customMatches.length>0&&html`<section class="tpl-group" aria-label="Tasarlanan ve Web DNA Şablonlarım">
+   <div class="gallery-heading"><h2>Tasarlanan & DNA Şablonlarım</h2><small role="status">${customMatches.length} özel şablon</small></div>
+   <div class="spectrum-gallery-grid tp-grid">${customMatches.map(t=>html`<article key=${t.id} class="tp-card gm-custom-tpl-card">
+    <div class="gm-custom-tpl-head">
+     <span class="gm-custom-tpl-swatches">${(t.colors?.length?t.colors:[t.pr,t.ac]).filter(Boolean).slice(0,5).map(c=>html`<i key=${c} style=${{background:c}} title=${c}></i>`)}</span>
+     <small>${t.host||t.sector}</small>
+    </div>
+    <h3>${t.name}</h3>
+    <p>${t.desc}</p>
+    <div class="gm-custom-tpl-acts">
+     <button type="button" class="btn s" onClick=${()=>onUse(t)}><${Icon} n="sparkles" s=${14}/> Stüdyo’da Aç</button>
+     <button type="button" class="btn g s" onClick=${()=>setDemo(t)}><${Icon} n="eye" s=${14}/> Önizle</button>
+     <button type="button" class="ib sm" aria-label=${t.name+" şablonunu sil"} title="Sil" onClick=${()=>customTpls.remove(t.id)}><${Icon} n="x" s=${14}/></button>
+    </div>
+   </article>`)}</div>
+  </section>`}
   <section class="tpl-group"><div class="gallery-heading"><h2>${sector||"Şablon koleksiyonu"}</h2><small role="status">${matches.length} şablon</small></div><div class="spectrum-gallery-grid tp-grid">${matches.map(t=>html`<${TplCard} key=${t.id} t=${themed(t)} onDemo=${setDemo}/>`)}</div></section>
-  ${!matches.length&&html`<div class="tpl-empty" role="status"><h3>Bu filtrelere uygun şablon yok</h3><button class="btn g" onClick=${()=>{setType("");setSector("");setPremiumOnly(false);setSearch("")}}>Filtreleri temizle</button></div>`}
+  ${!matches.length&&!customMatches.length&&html`<div class="tpl-empty" role="status"><h3>Bu filtrelere uygun şablon yok</h3><button class="btn g" onClick=${()=>{setType("");setSector("");setPremiumOnly(false);setSearch("")}}>Filtreleri temizle</button></div>`}
   ${demo&&html`<${TplDemo} t=${demo} canAdapt=${canAdapt} close=${()=>setDemo(null)} onUse=${t=>{setDemo(null);onUse(t)}}/>`}
  </div>`;
 }
@@ -1513,16 +1557,20 @@ const CATALOG_CONTEXT=[
  ["Portföy & Emlak",/emlak|kiralık|konut|mimarlık|portföy|fotoğraf|prodüksiyon/i,["mimari","emlak","fotostudyo"]],
  ["Eğitim",/ödev|öğrenci|eğitim|ders|kurs|okul/i,["derslik","yoklama"]],
 ];
-function CatalogStarter({kind,text="",onDemo,go,showcase=false,onKind}){
+function CatalogStarter({kind,text="",onDemo,onTpl,go,showcase=false,onKind}){
  const [topic,setTopic]=useState(null);
+ const customTpls=useCustomTemplates();
  const topics=CATALOG_CONTEXT.filter(([, ,ids])=>ids.some(id=>catalogTemplate(id)?.kind===kind));
  const selected=topic===null?topics.find(([,pattern])=>pattern.test(text)):topics.find(([name])=>name===topic);
  if(kind==="game")return null;
- const defaults=kind==="site"?["mimari","forma","sofra"]:["akisoperasyon","molaseans","crm"];
- const choices=(selected?.[2]||defaults).map(catalogTemplate)
-  .filter(t=>t?.kind===kind).slice(0,3);
+ const pickedIds=selected?.[2]||[];
+ const fallbackIds=TEMPLATE_LIB.filter(t=>t?.kind===kind).map(t=>t.id);
+ const orderedIds=[...pickedIds,...fallbackIds.filter(id=>!pickedIds.includes(id))];
+ const builtInChoices=orderedIds.map(catalogTemplate).filter(t=>t?.kind===kind).slice(0,12);
+ const customChoices=customTpls.items.filter(t=>(t.kind||"site")===kind);
+ const choices=[...customChoices,...builtInChoices];
  return html`<section class=${"catalog-starter"+(showcase?" starter-showcase":"")} aria-label="Çalışan şablonlar">
-  <div class="catalog-starter-head"><div><h2>${showcase?"Şablonları keşfet":kind==="site"?"Web sitesi örnekleri":"Uygulama örnekleri"}</h2>
+  <div class="catalog-starter-head"><div><h2>${showcase?"Şablonları keşfet":kind==="site"?"Web sitesi örnekleri":"Uygulama örnekleri"} ${window.GitmappInfoHelp?.render?.("sablonlar",{compact:true})}</h2>
    <p>${showcase?"Bir tasarımı seç, ekranlarını incele ve kendi projen olarak aç.":"Canlı demoyu inceleyip Stüdyo’da aç."}</p></div>
    <div class="showcase-controls">
     ${onKind&&html`<div class="showcase-kinds" role="group" aria-label="Şablon türü">${[["app","Uygulama"],["site","Web sitesi"]].map(([id,label])=>html`<button key=${id} type="button" aria-pressed=${id===kind} onClick=${()=>onKind(id)}>${label}</button>`)}</div>`}
@@ -1532,10 +1580,13 @@ function CatalogStarter({kind,text="",onDemo,go,showcase=false,onKind}){
   </div>
   <div class="catalog-starter-grid">${choices.map(t=>{
    const mobile=t.kind==="app"&&t.type!=="panel";
+   const isCustom=!!t.isCustom||!!t.customHtml;
    return html`<button type="button" key=${t.id} class="showcase-card"
-    aria-label=${t.name+" şablonunu önizle"} onClick=${()=>onDemo({...t,showDetails:true,previewDevice:mobile?"phone":"desktop"})}>
-    <${TemplateCover} t=${t} eager=${showcase}/>
-    <span class="showcase-caption"><span><strong>${t.name}</strong><small>${t.sector}</small></span><span class="showcase-arrow">Önizle <${Icon} n="arrowRight" s=${17}/></span></span>
+    aria-label=${t.name+" şablonunu önizle"} onClick=${()=>isCustom&&onTpl?onTpl(t):onDemo({...t,showDetails:true,previewDevice:mobile?"phone":"desktop"})}>
+    ${isCustom
+      ? html`<div class="gm-custom-tpl-cover" style=${{"--c1":t.pr||"#4f8cff","--c2":t.ac||"#22c55e"}}><span>${t.host||"Web DNA"}</span></div>`
+      : html`<${TemplateCover} t=${t} eager=${showcase}/>`}
+    <span class="showcase-caption"><span><strong>${t.name}</strong><small>${t.sector}</small></span><span class="showcase-arrow">${isCustom?"Aç":"Önizle"} <${Icon} n="arrowRight" s=${17}/></span></span>
    </button>`;
   })}</div>
  </section>`;
@@ -1935,13 +1986,13 @@ function KreatorPage({auth,toast,openAuth,go,active,models,modelPreference}){
       <select aria-label="Anlatım tonu" disabled=${!!busy} value=${tone} onChange=${e=>setTone(e.target.value)}><option value="">Ton</option>${CR_TONES.map(t=>html`<option key=${t}>${t}</option>`)}</select>
      </div>
      <div class="creator-controls">
-      <${ModelChoiceButton} choice=${choice} catalog=${models.data} compact=${true} expanded=${!!anchor} open=${e=>setAnchor(e.currentTarget)} disabled=${!!busy}/>
-      ${anchor&&html`<${ModelPicker} models=${models} auth=${auth} sel=${choice} setSel=${next=>modelPreference.set(next)} anchor=${anchor} close=${()=>setAnchor(null)} go=${go}/>`}
+      ${!!auth?.user?.admin&&html`<${ModelChoiceButton} choice=${choice} catalog=${models.data} compact=${true} expanded=${!!anchor} open=${e=>setAnchor(e.currentTarget)} disabled=${!!busy}/>`}
+      ${!!auth?.user?.admin&&anchor&&html`<${ModelPicker} models=${models} auth=${auth} sel=${choice} setSel=${next=>modelPreference.set(next)} anchor=${anchor} close=${()=>setAnchor(null)} go=${go}/>`}
       <button class="creator-send" disabled=${!!busy||!ready||topic.trim().length<3||!pl.length} onClick=${compose}>${busy==="compose"?"Yazıyor…":out?instruction.trim()?"Düzenle":"Yeniden üret":"Oluştur"} <${Icon} n="arrowUp" s=${18}/></button>
      </div>
     </div>
     ${!pl.length&&html`<p role="alert">En az bir kanal seç.</p>`}
-    ${!ready&&html`<p role="status">${choice.reason||"Model seçimini kontrol et."}</p>`}
+    ${!ready&&!!auth?.user?.admin&&html`<p role="status">${choice.reason||"Model seçimini kontrol et."}</p>`}
     ${out&&html`<div class="creator-quick">${["Daha kısa yaz","Girişi güçlendir","Üç alternatif öner"].map(t=>html`<button key=${t} disabled=${!!busy} onClick=${()=>{revise(t);input.current?.focus()}}>${t}</button>`)}</div>`}
     ${!expanded&&html`<div class="creator-ideas"><div><b>Bir örnekle başla</b><button onClick=${()=>{showStage(true);setMt("sahne")}}>Sahneyi aç ↗</button></div>
       <div>${examples.map(([id,name,img,text])=>html`<button key=${id} disabled=${!!busy} onClick=${()=>{pick(CR_SCENES.find(s=>s.id===id));setTopic(text);input.current?.focus()}}><img alt="" src=${img}/><span>${name} ↗</span></button>`)}</div></div>`}
@@ -1963,7 +2014,7 @@ function KreatorPage({auth,toast,openAuth,go,active,models,modelPreference}){
      ${lay.pv&&pl.includes(lay.pv)?html`<${PlatformPreview} p=${lay.pv} brand=${brand} text=${out?capOf(lay.pv):topic} media=${media} ar=${scene.ar} onOpen=${()=>media.length&&openViewer(media,media.length-1,{app:media[media.length-1].src||"gitmapp",title:scene.n})}/>`:html`<div class=${"cr-monitor"+(media.length?" has":"")} style=${{aspectRatio:scene.ar.replace(":","/")}} onClick=${e=>{if(media.length&&!e.target.closest("video"))openViewer(media,media.length-1,{app:media[media.length-1].src||"gitmapp",title:scene.n})}}>${lay.guide==="guvenli"&&html`<div class="cr-safe" aria-hidden="true"><i class="t"></i><i class="b"></i>${scene.ar==="9:16"&&html`<i class="r"></i>`}<em>Platform arayüzü bu alanları kaplar</em></div>`}${lay.guide==="izgara"&&html`<div class="cr-grid3" aria-hidden="true"></div>`}${media.length?(media[media.length-1].type==="video"?html`<video src=${media[media.length-1].url} controls playsinline muted loop></video>`:html`<img src=${media[media.length-1].url} alt="Üretilen görsel"/>`):job?html`<div class="cr-gen"><span class="cr-spin"></span><b>${job.type==="video"?"Video":"Görsel"} üretiliyor</b><small>${secs} sn · ${job.status||"sırada"}</small></div>`:html`<div class="creator-poster"><small>${brand.ad||scene.n}</small><strong>${out?.kanca||topic||"Fikrini yaz, sahnede gör."}</strong><small>Metin önizlemesi</small></div>`}<span class="cr-ar">${scene.ar}</span></div>`}
      ${media.length>1&&html`<div class="cr-thumbs">${media.map((m,i)=>html`<button type="button" key=${i} onClick=${()=>setMedia(x=>[...x.filter((_,k)=>k!==i),x[i]])}>${m.type==="video"?html`<${Icon} n="video" s=${16}/>`:html`<img src=${m.url} alt=""/>`}</button>`)}</div>`}
      ${out?.gorsel_istem&&html`<details class="cr-prompt"><summary>Görsel istemi</summary><textarea aria-label="Görsel istemi" class="in" rows="3" value=${out.gorsel_istem} onInput=${e=>setOut(o=>({...o,gorsel_istem:e.target.value}))}></textarea></details>`}
-     <${OpenAIImageChoice} catalog=${imageCatalog} model=${imageModel} setModel=${setImageModel} disabled=${!!busy}/>
+     ${!!auth?.user?.admin&&html`<${OpenAIImageChoice} catalog=${imageCatalog} model=${imageModel} setModel=${setImageModel} disabled=${!!busy}/>`}
      <div class="cr-actions"><button type="button" class="btn s" disabled=${!!busy||!imageCatalog.data?.available||!(out?.gorsel_istem||topic.trim())} onClick=${()=>genMedia("image")}><${Icon} n="image" s=${14}/>Görsel</button><button type="button" class="btn s" disabled=${!!busy} onClick=${()=>setTab("kurgu")}><${Icon} n="video" s=${14}/>Video yükle ve düzenle</button>
       ${design?html`<button type="button" class="btn g s" disabled=${busy==="canva"} onClick=${canvaIn}>${busy==="canva"?"Alınıyor…":"Canva'dan al"}</button>`:html`<button type="button" class="btn g s" onClick=${canva}><${Icon} n="palette" s=${14}/>Canva</button>`}</div>
      ${media.length>0&&html`<button type="button" class="cr-link" onClick=${()=>setMedia(m=>m.slice(0,-1))}>Son medyayı kaldır</button>`}
@@ -1995,7 +2046,7 @@ function KreatorPage({auth,toast,openAuth,go,active,models,modelPreference}){
     ${secret&&html`<div class="cr-secret"><small>İmza anahtarı (yalnızca şimdi gösteriliyor). İsteklerin Gitmapp'ten geldiğini <code>X-Gitmapp-Signature</code> başlığıyla doğrulamak için sakla:</small><code>${secret}</code><button type="button" class="cr-mini" onClick=${()=>copy(secret)}>Kopyala</button></div>`}
     <p class="cr-note">Üretilen görsel bağlantısı bir saat geçerlidir; otomasyon bu süre içinde indirmelidir. Webhook yanıtı sosyal platformda yayımlandığını doğrulamaz.</p><p class="cr-note">Instagram ve TikTok doğrudan paylaşım için uygulama onayı ister; Gitmapp bu yüzden onaylı otomasyon araçlarını köprü olarak kullanır. Webhook adresi yalnızca herkese açık https olabilir.</p></section>
    <section class="cr-card"><h3><${Icon} n="code" s=${15}/>Gönderilen veri</h3><pre class="cr-pre">${JSON.stringify({event:"gitmapp.post",id:"…",title:"Yeni latte tarifi",platforms:["instagram","tiktok"],caption:"kanca",captions:{instagram:"…",tiktok:"…"},hashtags:["#kahve"],media:[{url:"https://…",type:"video"}],scheduled_at:"2026-12-01T16:30:00.000Z"},null,2)}</pre>
-    <h3 style=${{marginTop:"14px"}}><${Icon} n="plug" s=${15}/>Bağlı araçlar</h3><div class="cr-tools">${[["OpenAI","metin ve görsel",imageCatalog.data?.available],["Canva","tasarım",u?.canva],["Webhook","otomatik paylaşım",hook]].map(([n,d,on])=>html`<span key=${n} class=${on?"on":""}><i></i><b>${n}</b><small>${on?"bağlı":"bağlı değil"} · ${d}</small></span>`)}</div></section></div>`}
+    <h3 style=${{marginTop:"14px"}}><${Icon} n="plug" s=${15}/>Bağlı araçlar</h3><div class="cr-tools">${[["Görsel Motoru","metin ve görsel",imageCatalog.data?.available],["Canva","tasarım",u?.canva],["Webhook","otomatik paylaşım",hook]].map(([n,d,on])=>html`<span key=${n} class=${on?"on":""}><i></i><b>${n}</b><small>${on?"bağlı":"bağlı değil"} · ${d}</small></span>`)}</div></section></div>`}
  </div>`}
 function AppIntegrationsPage({toast,go,auth}){
  const [local,setSt]=useState(connState);const st={...local,akis:{on:!!auth.user?.akis}};const [tab,setTab]=useState("home");const [q,setQ]=useState("");const [sel,setSel]=useState(null);const [add,setAdd]=useState(false);const [custom,setCustom]=useState(null);
@@ -2277,7 +2328,7 @@ function AutomationWishes({toast}){const [w,setW]=useState(()=>LS.get("autoWish"
 function CommandPalette({close,go,openInStudio,onTpl,auth,sessions=[],openSession,sessName=r=>r.title||""}){
  const [q,setQ]=useState("");const [i,setI]=useState(0);const [apps,setApps]=useState([]);const [store,setStore]=useState([]);const ref=useRef(null),listRef=useRef(null);
  useEffect(()=>{ref.current&&ref.current.focus();if(API_ON){if(auth.user)api("GET","/api/apps").then(j=>setApps(j.apps)).catch(()=>{});api("GET","/api/store").then(j=>setStore(j.apps)).catch(()=>{})}},[]);
- const P=[["pro","gem","Gitmapp Pro · $199","Ömür boyu lisans ve Store sürümü"],["indir","download","Uygulamayı İndir","Android APK, iOS ve masaüstü PWA"],["ajanlar","gitmappAgent","Ajan Merkezi","Hizmet başına uzman ajanlar"],["raporlar","file","Raporlar ve çıktılar","Ajan işleri, modeller, müdahaleler"],["core","shield","Core Agent · Siteler","Canlı site ve sunucu yönetimi"],["muhendis","code","Oracle ve SAP","Geliştirici atölyesi"],["bagdastiricilar","plug","Bağdaştırıcılar","Hesaplar ve API"],["studio","hammer","Yeni proje","Geliştir"],["uygulamalarim","folder","Projeler",""],["sablonlar","layers","Şablonlar",""],["temalar","palette","Temalar",""],["ui-kitler","grid","UI Kitler",""],["depo","box","Depo","Site görsellerini indir ve ayrıştır"],["beceriler","brain","Beceri Kütüphanesi","Sektörüne göre hazır uygulama becerileri"],["akademi","bookOpen","Akademi","Dersler, komutlar ve anlatımlı turlar"],["baglantilar","plug","Bağlantılar",""],["magaza","star","Keşfet",""],["eylem","bell","Eylem merkezi",""],["otomasyon","automation","Git8","Otomasyon kuralları"],["modeller","cpu","Dil modelleri",""],["hesabim","user","Hesabım",""],["guncel","download","Güncellemeler",""]];
+ const P=[["pro","gem","Gitmapp Pro · $199","Ömür boyu lisans ve Store sürümü"],["indir","download","Uygulamayı İndir","Android APK, iOS ve masaüstü PWA"],["ajanlar","gitmappAgent","Ajan Merkezi","Hizmet başına uzman ajanlar"],...(auth?.user?.admin?[["raporlar","file","Raporlar ve çıktılar","Ajan işleri, modeller, müdahaleler"]]:[["raporlar","file","Raporlar ve çıktılar","Ajan işleri ve özetler"]]),["core","shield","Core Agent · Siteler","Canlı site ve sunucu yönetimi"],["muhendis","code","Oracle ve SAP","Geliştirici atölyesi"],["bagdastiricilar","plug","Bağdaştırıcılar","Hesaplar ve API"],["studio","hammer","Yeni proje","Geliştir"],["uygulamalarim","folder","Projeler",""],["sablonlar","layers","Şablonlar",""],["temalar","palette","Temalar",""],["ui-kitler","grid","UI Kitler",""],["depo","box","Depo","Site görsellerini indir ve ayrıştır"],["beceriler","brain","Beceri Kütüphanesi","Sektörüne göre hazır uygulama becerileri"],["akademi","bookOpen","Akademi","Dersler, komutlar ve anlatımlı turlar"],["baglantilar","plug","Bağlantılar",""],["magaza","star","Keşfet",""],["eylem","bell","Eylem merkezi",""],["otomasyon","automation","Git8","Otomasyon kuralları"],...(auth?.user?.admin?[["modeller","cpu","Dil modelleri",""]]:[]),["hesabim","user","Hesabım",""],["guncel","download","Güncellemeler",""]];
  const SAHNE_CMDS=[["developer","code","Gitmapp Sahne: Geliştirici","Antigravity Plan → Kod → Denetmen akışı"],["assistant","bot","Gitmapp Sahne: Asistan Oluşturucu","Hazır AI asistan kurulum sihirbazı"],["playful","sparkles","Gitmapp Sahne: Eğlenceli Gitmapp","Oyunlar ve yaratıcı sahneler"]];
  const ql=q.toLocaleLowerCase("tr");const m=s=>!ql||String(s).toLocaleLowerCase("tr").includes(ql);
  const res=[...(openSession?[...sessions].sort((x,y)=>(y.at||0)-(x.at||0)).filter(r=>m(sessName(r)+" "+(r.prompt||"")+" "+(r.ws?.label||""))).slice(0,ql?8:5).map(r=>({g:"Geçmiş",ic:r.kind==="chat"?"msgSpark":"codeXml",t:sessName(r),s:[r.ws?.label||"Taslak",r.status==="running"?"sürüyor":"",nsAgo(r.at)].filter(Boolean).join(" · "),run:()=>openSession(r)})):[]),...SAHNE_CMDS.filter(x=>m(x[2]+" "+x[3])).map(x=>({g:"Gitmapp Sahne",ic:x[1],t:x[2],s:x[3],run:()=>{window.GitmappSahne?.setSahne?.(x[0],{sync:true,adoptAccent:true});go("ana")}})),...[...P,["__tasks","list","Arka plan görevleri","Çalışan ve biten işler"]].filter(p=>m(p[2])).map(p=>({g:"Sayfalar",ic:p[1],t:p[2],s:p[3],run:()=>p[0]==="__tasks"?tasksOpen():go(p[0])})),...apps.filter(a=>m(a.title)).slice(0,6).map(a=>({g:"Projelerin",ic:"folder",t:a.title,s:a.status==="published"?"Yayında":"Taslak",run:async()=>{const j=await api("GET","/api/apps/"+a.id);openInStudio(j.app)}})),...TEMPLATE_LIB.filter(t=>m(t.name+" "+t.sector)).map(t=>({g:"Şablonlar",ic:"layers",t:t.name,s:t.sector,run:()=>onTpl(t)})),...store.filter(a=>ql&&m(a.title)).slice(0,6).map(a=>({g:"Mağaza",ic:"apps",t:a.title,s:a.author,run:()=>go("app/"+a.slug)})),...(ghFind(q)?[{g:"GitHub",ic:"github",t:"Önizle: "+ghShort(ghFind(q)),s:"Geliştir ve Tasarım'a al",run:()=>dispatchEvent(new CustomEvent("gm:gh",{detail:{url:ghFind(q),auto:false}}))},{g:"GitHub",ic:"rocket",t:"Projeyi devral: "+ghShort(ghFind(q)),s:"Kontrol et ve canlıya al",run:()=>dispatchEvent(new CustomEvent("gm:gh",{detail:{url:ghFind(q),auto:true}}))}]:[]),...(ql?[{g:"Yapay zekâ",ic:"sparkles",t:"“"+q+"” için uygulama yap",s:"Geliştir'de başlat",run:()=>go("studio",{prompt:q})}]:[])];
@@ -2359,17 +2410,25 @@ function stageDrop(){
  let over=null,place=false,label=null,undo=[];
  const st=document.createElement("style");st.textContent="[data-gm-drop]{outline:3px solid #d97757!important;outline-offset:-3px!important;box-shadow:0 0 0 9999px rgba(10,10,12,.28) inset;transition:outline-color .15s}.gm-drop-l{position:fixed;z-index:2147483647;pointer-events:none;padding:5px 10px;border-radius:99px;background:#d97757;color:#fff;font:600 12px/1.2 system-ui;box-shadow:0 6px 18px rgba(0,0,0,.35)}@keyframes gmPop{0%{transform:scale(.96);filter:brightness(1.25)}100%{transform:none;filter:none}}.gm-placed{animation:gmPop .45s cubic-bezier(.2,.8,.2,1)}";document.head.append(st);
  const bgOf=el=>{const m=/url\(["']?([^"')]+)["']?\)/.exec(getComputedStyle(el).backgroundImage||"");return m?m[1]:null};
+ const isImageDrag=e=>{const types=[...(e?.dataTransfer?.types||[])];if(types.includes("text/gm-asset")||types.includes("application/x-gm-media"))return true;if(types.includes("Files")){const items=[...(e?.dataTransfer?.items||[])];return !items.length||items.some(i=>!i.type||/^image\//i.test(i.type))}return false};
+ const cleanAlt=raw=>{const t=String(raw||"").replace(/\s+/g," ").trim();if(!t||/^(?:image|img|photo|picture|resim|g[öo]rsel|foto|banner|thumbnail|thumb|unnamed)$/i.test(t))return "";return t.slice(0,30)};
  function targetAt(x,y){let el=document.elementFromPoint(x,y);for(let i=0;el&&i<6;i++,el=el.parentElement){if(el.tagName==="IMG"||bgOf(el))return el;const im=el.querySelector&&el.querySelector("img");if(im&&el.getBoundingClientRect().height<480)return im}return document.elementFromPoint(x,y)}
- function show(el,x,y){if(over!==el){over?.removeAttribute("data-gm-drop");over=el;el?.setAttribute("data-gm-drop","")}if(!label){label=document.createElement("div");label.className="gm-drop-l";document.body.append(label)}const kind=el?.tagName==="IMG"?"Görseli değiştir":el&&bgOf(el)?"Arka planı değiştir":"Görsel olarak ekle";label.textContent=kind+(el?.alt?" · "+el.alt.slice(0,30):"");label.style.left=Math.min(innerWidth-180,x+14)+"px";label.style.top=Math.max(6,y-34)+"px"}
+ function show(el,x,y){if(!el){hide();return}if(over!==el){over?.removeAttribute("data-gm-drop");over=el;el?.setAttribute("data-gm-drop","")}if(!label){label=document.createElement("div");label.className="gm-drop-l";document.body.append(label)}const kind=el?.tagName==="IMG"?"Görseli değiştir":el&&bgOf(el)?"Arka planı değiştir":"Görsel olarak ekle";const altTxt=cleanAlt(el?.alt||el?.getAttribute?.("aria-label"));label.textContent=kind+(altTxt?" · "+altTxt:"");label.style.left=Math.min(Math.max(12,innerWidth-190),Math.max(12,x+14))+"px";label.style.top=Math.min(Math.max(12,innerHeight-88),Math.max(12,y-34))+"px"}
  function hide(){over?.removeAttribute("data-gm-drop");over=null;label?.remove();label=null}
- function info(el){const imgs=[...document.images];const src=el.tagName==="IMG"?el.getAttribute("src"):null;const bg=!src&&bgOf(el);const same=src?imgs.filter(i=>i.getAttribute("src")===src):[];return {tag:el.tagName.toLowerCase(),src,bg:bg||null,idx:src?same.indexOf(el):0,alt:(el.alt||el.getAttribute("aria-label")||el.textContent||"").trim().slice(0,60)}}
+ function cancelPlace(){hide();if(place){place=false;try{parent.postMessage({gm:"stage-place-cancel"},"*")}catch{}}}
+ function info(el){const imgs=[...document.images];const src=el.tagName==="IMG"?el.getAttribute("src"):null;const bg=!src&&bgOf(el);const same=src?imgs.filter(i=>i.getAttribute("src")===src):[];return {tag:el.tagName.toLowerCase(),src,bg:bg||null,idx:src?same.indexOf(el):0,alt:cleanAlt(el.alt||el.getAttribute("aria-label")||el.textContent||"")}}
  function apply(el,url){undo.push({el,src:el.tagName==="IMG"?el.getAttribute("src"):null,bg:el.style.backgroundImage});if(el.tagName==="IMG"){el.removeAttribute("srcset");el.src=url;el.style.objectFit=el.style.objectFit||"cover"}else if(bgOf(el)){el.style.backgroundImage="url("+url+")";el.style.backgroundSize="cover"}else{const im=document.createElement("img");im.src=url;im.alt="";im.style.cssText="display:block;width:100%;max-height:320px;object-fit:cover;border-radius:12px;margin:8px 0";el.prepend(im);undo[undo.length-1].added=im}el.classList.remove("gm-placed");void el.offsetWidth;el.classList.add("gm-placed")}
  let pending=null;
- addEventListener("dragover",e=>{e.preventDefault();e.dataTransfer.dropEffect="copy";show(targetAt(e.clientX,e.clientY),e.clientX,e.clientY)},true);
+ addEventListener("dragover",e=>{if(!isImageDrag(e))return;e.preventDefault();e.dataTransfer.dropEffect="copy";show(targetAt(e.clientX,e.clientY),e.clientX,e.clientY)},true);
  addEventListener("dragleave",e=>{if(!e.relatedTarget)hide()},true);
- addEventListener("drop",e=>{e.preventDefault();const el=targetAt(e.clientX,e.clientY);hide();if(!el)return;pending=el;const f=e.dataTransfer.files&&e.dataTransfer.files[0];parent.postMessage({gm:"stage-drop",asset:e.dataTransfer.getData("text/gm-asset")||null,file:f||null,target:info(el)},"*")},true);
+ addEventListener("dragend",()=>hide(),true);
+ addEventListener("mouseleave",()=>{if(!place)hide()},true);
+ addEventListener("blur",()=>cancelPlace(),true);
+ document.addEventListener("visibilitychange",()=>{if(document.hidden)cancelPlace()});
+ addEventListener("keydown",e=>{if(e.key==="Escape")cancelPlace()},true);
+ addEventListener("drop",e=>{if(!isImageDrag(e))return;e.preventDefault();const el=targetAt(e.clientX,e.clientY);hide();if(!el)return;pending=el;const f=e.dataTransfer.files&&e.dataTransfer.files[0];parent.postMessage({gm:"stage-drop",asset:e.dataTransfer.getData("text/gm-asset")||null,file:f||null,target:info(el)},"*")},true);
  addEventListener("pointermove",e=>{if(place)show(targetAt(e.clientX,e.clientY),e.clientX,e.clientY)},true);
- addEventListener("click",e=>{if(!place)return;e.preventDefault();e.stopPropagation();const el=targetAt(e.clientX,e.clientY);hide();place=false;pending=el;parent.postMessage({gm:"stage-drop",asset:"__place__",target:info(el)},"*")},true);
+ addEventListener("click",e=>{if(!place)return;e.preventDefault();e.stopPropagation();const el=targetAt(e.clientX,e.clientY);hide();place=false;if(!el)return;pending=el;parent.postMessage({gm:"stage-drop",asset:"__place__",target:info(el)},"*")},true);
  addEventListener("message",e=>{if(e.source!==parent||!e.data)return;const d=e.data;if(d.gm==="stage-place"){place=!!d.on;if(!place)hide()}if(d.gm==="stage-apply"&&pending){apply(pending,d.url);pending=null}if(d.gm==="stage-undo"){const u=undo.pop();if(u){if(u.added)u.added.remove();else if(u.src!=null)u.el.setAttribute("src",u.src);else u.el.style.backgroundImage=u.bg}}});
 }
 const DROP_SCRIPT='<script>('+stageDrop.toString()+')();<\/script>';
@@ -2491,8 +2550,7 @@ const WORK_TOOLS=[
   ["eylem","Eylem merkezi","list","Bekleyen işleri incele"]]],
  ["Kurumsal Ekosistem",[
   ["beceriler?gorunum=ekosistem","Kod · GitHub · Görsel","sparkles","18 uzman ekosistem becerisini incele ve uygula"],
-  ["ajanlar","Ajan Merkezi","gitmappAgent","Otonom ve planlı ajan akışlarını yönet"],
-  ["modeller","Dil Modelleri","brain","OpenAI modellerini ve API hesabını yapılandır"]]]
+  ["ajanlar","Ajan Merkezi","gitmappAgent","Otonom ve planlı ajan akışlarını yönet"]]]
 ];
 function ToolButton({icon,label,action,pressed,disabled=false,caption=false,current}){
  return html`<button type="button" class="direct-tool" aria-label=${label} title=${label}
