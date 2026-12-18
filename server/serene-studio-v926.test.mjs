@@ -35,9 +35,9 @@ test("v9.26.0 Serene Antigravity + Lovable statik sözleşme ve K2b kuralları",
   const dotFactoryJs = read("spectrum/dot-factory.js");
   const dotJs = read("spectrum/dot.js");
 
-  assert.match(indexHtml, /const VERSION="9\.26\.0";/);
-  assert.match(indexHtml, /\{v:"9\.26\.0",date:"2026-12-18",items:\[/);
-  assert.match(indexHtml, /spectrum\/serene-studio\.css\?v=9\.26\.0/);
+  assert.match(indexHtml, /const VERSION="9\.26\.3";/);
+  assert.match(indexHtml, /\{v:"9\.26\.3",date:"2026-12-18",items:\[/);
+  assert.match(indexHtml, /spectrum\/serene-studio\.css\?v=9\.26\.3/);
   assert.ok(indexHtml.indexOf("spectrum/visual-guide.css") < indexHtml.indexOf("spectrum/serene-studio.css"), "serene-studio.css en son yüklenmeli");
   assert.ok(indexHtml.includes("ambient=${showLuminousField}"), "OtiNightVeil ambient bağlantısı bulunmalı");
   assert.ok(indexHtml.includes("otiLive=${otiActive}"), "OtiNightVeil canlı Oti bağlantısı bulunmalı");

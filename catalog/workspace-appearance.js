@@ -62,8 +62,11 @@
     // Spectrum dinleyicisi önce data-spectrum değerini günceller. Aksi halde Safari önceki temanın rengini alır.
     if (changed) listeners.forEach(listener => listener(snapshot()));
     // Renk kopyalanmaz: CSS hazır olduğunda etkin tasarım sistemi token'ı kullanılır.
-    const color = root.getComputedStyle?.(element).getPropertyValue("--workspace-bg").trim();
-    if (color) document.querySelector('meta[name="theme-color"]')?.setAttribute("content", color);
+    const color = root.getComputedStyle?.(element).getPropertyValue("--workspace-bg").trim() || (resolved === "light" ? "#f2f6fb" : "#080f20");
+    if (color) {
+      const metas = document.querySelectorAll ? document.querySelectorAll('meta[name="theme-color"]') : [document.querySelector('meta[name="theme-color"]')].filter(Boolean);
+      metas.forEach(meta => meta.setAttribute("content", color));
+    }
   }
   function onSystemChange() { if (preference === "system") refresh(); }
   function onStorage(event) {

@@ -1850,15 +1850,15 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
       }}/>
       <${RequestMode} inline=${true} mode=${requestMode} choose=${chooseRequestMode} editing=${editing} disabled=${busy||!!todo?.running||sceneWorking}/>
      </div>
-    <${GhostTA} className="gta prompt-one-line" aria-label=${chatMode?"Sohbet mesajı":requestMode==="plan"?"Plan isteği":st.html?"Değişiklik isteği":"Proje fikri"} rows="1" wrap="soft" enterKeyHint="send" placeholder=${chatMode?"Projeyle ilgili bir soru sor veya fikrini tartış…":requestMode==="plan"?"Bir hedef yaz veya tasarım seçeneklerini karşılaştır…":editing?"Seçtiğin öğe nasıl değişsin?":busy?"Sıradaki isteğini yaz…":st.html?"Bir değişiklik iste, @ ile bağlam ekle, / ile komut çalıştır…":prefs.kind==="game"?"Nasıl bir oyun yapalım?":prefs.kind==="site"?"Web siteni anlat…":"Uygulama fikrini anlat…"} value=${input} set=${setInput} onKeyDown=${key} kind=${prefs.kind} edit=${!!st.html}/>
+    <${GhostTA} className="gta prompt-one-line" aria-label=${chatMode?"Sohbet mesajı":requestMode==="plan"?"Plan isteği":st.html?"Değişiklik isteği":"Proje fikri"} rows="1" wrap="soft" enterKeyHint="send" placeholder=${chatMode?"Bir soru sor veya fikrini yaz…":requestMode==="plan"?"Hedefini yaz…":editing?"Seçtiğin öğe nasıl değişsin?":busy?"Sıradaki isteğini yaz…":st.html?"Bir değişiklik iste…":prefs.kind==="game"?"Oyun fikrini yaz…":prefs.kind==="site"?"Web sitesi fikrini yaz…":"Uygulama fikrini yaz…"} value=${input} set=${setInput} onKeyDown=${key} kind=${prefs.kind} edit=${!!st.html}/>
      <${PromptControls}
       model=${isAdmin?html`<${ModelChoiceButton} choice=${routeChoice} catalog=${models.data} effort=${runSet?.reasoningEffort} compact=${true} expanded=${!!picker&&picker!=="perf"} open=${event=>openStudioModelPicker(event.currentTarget)} disabled=${busy||!!todo?.running||sceneWorking}/>`:null}
       mic=${mic} listening=${listening} micDisabled=${busy} buttonClass="gsend"
       busy=${busy} disabled=${!input.trim()&&!atts.length&&!flowRefs.length} onStop=${stopGen}/>
-    </div>
-    <input type="file" accept="image/*" multiple hidden aria-label="Stüdyo görsel eki" ref=${fileRef} onCancel=${()=>{roleRef.current=null}} onChange=${e=>{addFiles(e.target.files,roleRef.current);roleRef.current=null;e.target.value=""}}/>
-    <input type="file" accept="image/*" capture="environment" hidden aria-label="Kameradan görsel ekle" ref=${captureFile} onChange=${e=>{addFiles(e.target.files);e.target.value=""}}/>
-    <input type="file" accept=".txt,.md,.csv,.json,.html,.htm,.css,.js,.ts,.xml" hidden aria-label="Stüdyoya metin dosyası ekle" ref=${textFile} onChange=${addStudioText}/>
+   </div>
+   <input type="file" accept="image/*" multiple hidden aria-label="Stüdyo görsel eki" ref=${fileRef} onCancel=${()=>{roleRef.current=null}} onChange=${e=>{addFiles(e.target.files,roleRef.current);roleRef.current=null;e.target.value=""}}/>
+   <input type="file" accept="image/*" capture="environment" hidden aria-label="Kameradan görsel ekle" ref=${captureFile} onChange=${e=>{addFiles(e.target.files);e.target.value=""}}/>
+   <input type="file" accept=".txt,.md,.csv,.json,.html,.htm,.css,.js,.ts,.xml" hidden aria-label="Stüdyoya metin dosyası ekle" ref=${textFile} onChange=${addStudioText}/>
   </form>`};
  const studioSettings=()=>null;
  const escCard=()=>isAdmin&&esc&&!busy&&html`<div class="esc" role="alertdialog" aria-label="Geliştirme gücü önerisi"><div class="esc-h"><${Icon} n="zap" s=${15}/><b>Bu iş için daha kapsamlı mod önerilir</b></div>
@@ -2536,8 +2536,10 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
  };
  const hasWork=todo||paneOpen||st.html||busy||plan||st.msgs.length||mediaOpen||imageOpen||gitOpen||sessOpen||panels.length||tray.length;
  if(!hasWork){
+  const startStill=LS.get("homeStill",false)===true;
   return html`<div class="hero studio-start sx spectrum-studio-start">${gtPanel}${memEl()}${driveDialog()}${pickerEl()}${galEl()}${runEl()}${awardModal()}
-  <section class=${"studio-room-start"+(chatMode?" is-chat-clean":"")} aria-label=${chatMode?"Yeni sohbet":"Yeni çalışma"}>
+  <section class=${"studio-room-start"+(chatMode?" is-chat-clean":"")} data-still=${String(startStill)} aria-label=${chatMode?"Yeni sohbet":"Yeni çalışma"}>
+   <div class="gm-home-light" aria-hidden="true"><i></i></div>
    <div class="studio-room-welcome"><h1>${chatMode?"Ne konuşalım?":modeRequest?.mode==="design"?"Ne tasarlayalım?":"Bugün ne geliştirelim?"}</h1></div>
    <div class="gm-start-dock">
     ${!chatMode&&html`<div class="gm-start-mode-pills" role="group" aria-label="Başlangıç kipi">

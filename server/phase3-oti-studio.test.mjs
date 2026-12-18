@@ -498,12 +498,13 @@ test("v9.11.0 Chrome E2E: Stüdyo/Oti ilham görselleri, Liquid Glass kaydırma 
   await cdp("Runtime.enable");
   await cdp("Page.enable");
 
-  // 1) Masaüstü 1280x800: Stüdyo Web / Oyun / Uygulama görsel ilham galerisi + sol menü Liquid Glass & canlı metin + Oti & Dallar
+  // 1) Masaüstü 1280x800: Stüdyo Web / Oyun / Uygulama görsel ilham galerisi (katlanabilir) + sol menü Liquid Glass & canlı metin + Oti & Dallar
   await cdp("Emulation.setDeviceMetricsOverride", { width: 1280, height: 800, mobile: false, deviceScaleFactor: 1 });
   await cdp("Page.navigate", { url: "http://127.0.0.1:" + web.address().port + "/#ana" });
   await until("document.querySelector('.gm-top-tabs button[data-mode=\"studio\"]') && (document.querySelector('.sv-card') || document.querySelector('.home-reference-hero'))", "Ana çalışma alanı hazır olmalı");
   await js("document.querySelector('.gm-top-tabs button[data-mode=\"studio\"]').click()");
   await until("document.querySelectorAll('.gm-start-mode-pills button[data-k]').length >= 3", "Studio mod düğmeleri");
+  assert.equal(await js("document.querySelectorAll('.gm-studio-inspire-fold').length"), 0, "Sade Stüdyoda ilham galerisi açılır kutusu olmamalı");
 
   for (const kind of ["app", "site", "game"]) {
     await js(`document.querySelector('.gm-start-mode-pills button[data-k="${kind}"]').click()`);

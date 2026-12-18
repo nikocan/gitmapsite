@@ -843,7 +843,7 @@ html.light .thread-row-wrap[data-status="running"] .thread-link > span:first-of-
   color: var(--oti-ink, #f4f6fb);
 }
 
-/* ---------- Elegant Editorial Welcome Typography ---------- */
+/* ---------- Clean Modern Welcome Typography ---------- */
 :root[data-spectrum] .app.work-shell[data-screen] .gm8-home .home-reference-intro,
 .work-shell :is(.home-reference-intro, .studio-room-welcome, .cp-hello) {
   display: flex !important;
@@ -865,6 +865,7 @@ html.light .thread-row-wrap[data-status="running"] .thread-link > span:first-of-
   letter-spacing: -0.025em !important;
   line-height: 1.15 !important;
   color: var(--oti-ink, var(--tx, #0f172a));
+  text-wrap: balance;
 }
 
 :root[data-spectrum] .app.work-shell[data-screen] .gm8-home #home-reference-title :is(span, em),
@@ -1188,9 +1189,9 @@ dialog.ag-feedback-dialog::backdrop {
 
 .ag-fb-head h2 {
   margin: 0;
-  font-family: var(--ag-serif);
+  font-family: "Inter", system-ui, sans-serif;
   font-size: 22px;
-  font-weight: 500;
+  font-weight: 600;
 }
 
 .ag-fb-head p {

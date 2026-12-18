@@ -1,6 +1,20 @@
 /* Application chrome only. Documents rendered inside project frames retain their theme. */
-:root[data-spectrum] #root .app.work-shell {
- --paper:#121b2d; --wash:#0b1323; --ink:#f5f7fc; --quiet:#b4c3da; --rule:#30415b;
+ :root[data-spectrum] {
+ --workspace-bg:#080f20;
+ background:#080f20!important;background-color:#080f20!important;background-image:none!important;
+}
+:root[data-spectrum=light] {
+ --workspace-bg:#f2f6fb;
+ background:#f2f6fb!important;background-color:#f2f6fb!important;background-image:none!important;
+}
+:root[data-spectrum] body {
+ background:#080f20!important;background-color:#080f20!important;background-image:none!important;
+}
+:root[data-spectrum=light] body {
+ background:#f2f6fb!important;background-color:#f2f6fb!important;background-image:none!important;
+}
+ :root[data-spectrum] #root .app.work-shell {
+ --paper:#101b30; --wash:#080f20; --ink:#f5f7fc; --quiet:#b4c3da; --rule:#2b3f5e;
  --action:#aec1e7; --tint:#1b3050; --solid:#214fd9;
  --bg:var(--wash); --bg2:var(--paper); --txt:var(--ink); --mut:var(--quiet); --line:var(--rule);
  --spectrum-bg:var(--wash); --spectrum-shell:var(--paper); --spectrum-panel:var(--paper);
@@ -12,8 +26,8 @@
  color:var(--ink);background:var(--wash);font-variant-numeric:tabular-nums;
 }
 :root[data-spectrum=light] #root .app.work-shell {
- --paper:#fff; --wash:#f6f8fd; --ink:#101d36; --quiet:#52627b; --rule:#dde5f1;
- --action:#194bc9; --tint:#eff3fa;
+ --paper:#fff; --wash:#f2f6fb; --ink:#0f1f3c; --quiet:#4a5e7c; --rule:#d4e0f2;
+ --action:#194bc9; --tint:#eaf1fc;
 }
 #root .app.work-shell .main{min-width:0;background:var(--wash)}
 #root .app.work-shell :is(.work-bar,.gm-top-tabs,.fs-topbar,.fs-studio-bar){
@@ -43,7 +57,7 @@
 #root .app.work-shell :is(.adm-table,.fs-table) :is(td,th){padding:13px 12px;border-color:var(--rule);text-align:start}
 #root .app.work-shell :is(.adm-table,.fs-table) th{background:var(--wash);color:var(--quiet);font-weight:600}
 #root .app.work-shell :is(.adm-table,.fs-table) tbody tr:hover{background:var(--tint)}
-#root .app.work-shell :is(.gm-composer-shell,.fs-composer,.gm-acs-composer,.home-reference-composer){
+#root .app.work-shell :is(.fs-composer,.gm-acs-composer){
  background:var(--paper);border:1px solid var(--rule);border-radius:20px;box-shadow:0 6px 22px #0924550c
 }
 #root .app.work-shell :is(.gm-top-tabs,.fs-tabs,.gm-acs-tabs,.git8-nav){display:flex;overflow-x:auto;gap:6px;max-width:100%;scrollbar-width:thin}

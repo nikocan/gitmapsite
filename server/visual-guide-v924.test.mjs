@@ -74,7 +74,7 @@ test("v9.24.0 statik sözleşmeler: sürüm, önbellek sürümleri, K2b ve eriş
   assert.match(hubCss, /\.hub-card-info\s*\{/);
   assert.match(hubCss, /\.hub-av\{[^}]*flex:0 0 auto/);
 
-  // Tüm hedef ekranlarda görsel rehber ve kart bileşenleri entegre
+  // Tüm hedef ekranlarda görsel rehber ve kart bileşenleri entegre (Studio başlangıcı sade kalır)
   assert.ok(vgJs.includes("VisualPageHero") && vgJs.includes("CardVisual") && vgJs.includes("StudioFlowGuide"));
   assert.ok(ideasJs.includes("gm-idea-dialog") && ideasJs.includes("gm-idea-card") && ideasJs.includes("VisualPageHero"));
   assert.ok(catalogJs.includes("gm-git8-flow-strip") && catalogJs.includes("gm-wish-card") && catalogJs.includes('scene="git8-flow"'));
@@ -307,7 +307,9 @@ test("v9.24.0 Headless Chrome E2E: Git8, Günlük Fikirler, Ajan Merkezi, Eylem 
           return { w: Math.round(r.width), h: Math.round(r.height) };
         }),
         ideaDialogOpen: !!document.querySelector("dialog.gm-idea-dialog[open]"),
+        studioLight: document.querySelectorAll(".studio-room-start .gm-home-light").length,
         studioGuide: document.querySelectorAll(".gm-studio-flow-guide").length,
+        studioPrompt: !!document.querySelector(".studio-room-start textarea.gta"),
         otiCards: document.querySelectorAll(".gm-oti-vcard").length
       })`);
       assert.ok(metrics.overflow <= 2, `${name} (${vp.w}px) yatay taşma olmamalı: ${metrics.overflow}px`);
@@ -357,6 +359,7 @@ test("v9.24.0 Headless Chrome E2E: Git8, Günlük Fikirler, Ajan Merkezi, Eylem 
     const stMob = await checkRoute("studio-start", "#studio", mobile);
     assert.equal(stMob.studioGuide, 0, "Stüdyo başlangıcında StudioFlowGuide kaldırılmış olmalı");
     assert.equal(stMob.otiCards, 0, "Stüdyo başlangıcında görsel rehber kartı olmamalı");
+    assert.ok(stMob.studioLight >= 1 && stMob.studioPrompt, "Stüdyo başlangıcı temiz ışık süzmesi ve prompt ile görünmeli");
     await checkRoute("studio-start-desk", "#studio", desktop);
 
     // 4) Eylem Merkezi (Desktop)

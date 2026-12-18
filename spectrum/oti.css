@@ -154,8 +154,11 @@ html:not(.rm) .work-shell .thread-nav .thread-row-wrap .thread-link > span.gm-li
  :root[data-theme="dark"]:not(.rm) .work-shell .thread-nav .thread-row-wrap .thread-link > span.gm-live-text.is-pr{color:#93c5fd!important}
 }
 @layer oti {
-.app.work-shell:is([data-screen=ana],[data-screen=chat],[data-screen=studio]) :is(.main,.work-bar,.cp.glass,.cp-msgs,.cp-in,.ws-chat,.ws-msgs,.ws-in,.studio-start,.gm8-home,.home-reference-hero,.studio-room-start,.studio-pane,.studio-workspace-bar,.studio-stage) {
+.app.work-shell:is([data-screen=ana],[data-screen=chat],[data-screen=studio]) :is(.main,.work-bar,.cp.glass,.cp-msgs,.cp-in,.ws-chat,.ws-msgs,.ws-in,.studio-pane,.studio-workspace-bar,.studio-stage) {
  background:var(--oti-bg)!important;box-shadow:none!important;backdrop-filter:none!important;
+}
+.app.work-shell:is([data-screen=ana],[data-screen=studio]) :is(.studio-start,.gm8-home,.home-reference-hero,.studio-room-start) {
+ background:transparent!important;box-shadow:none!important;backdrop-filter:none!important;
 }
 .oti-conversation :is(.gm-dot-head,.gm-dot-body,.gm-dot-realtime-footer,.gm-dot-log,.gm-dot-workspace,.gm-dot-canvas-pane,.gm-dot-context,.gm-dot-canvas-nav) {
  background:transparent!important;box-shadow:none!important;backdrop-filter:none!important;
@@ -186,25 +189,44 @@ html:not(.rm) .work-shell .thread-nav .thread-row-wrap .thread-link > span.gm-li
 }
 .work-bar .gm-live-label {display:inline!important;font:600 15px/1.2 system-ui!important}
 .work-bar .gm-live-label::before,.work-bar .gm-live-trigger::after,.work-bar .gm-live-trigger::before,
-.work-shell :is(.gm-home-light,.gm-light-switch),
 .work-shell .gm-composer-shell::before,.work-shell .gm-composer-shell::after,
-.work-shell .cp-hello::after,.work-shell .cp-hello::before,.work-shell .home-reference-hero::after,.work-shell .home-reference-hero::before,
-.work-shell .gm8-intro-tools{display:none!important}
+.work-shell .cp-hello::after,.work-shell .cp-hello::before,.work-shell .home-reference-hero::after,.work-shell .home-reference-hero::before{display:none!important}
 .work-shell :is(.home-reference-intro,.studio-room-welcome,.cp-hello) h1 {
  font:600 clamp(26px,3.4vw,38px)/1.16 var(--f,"Inter",ui-sans-serif,system-ui,sans-serif);font-style:normal;
  color:var(--oti-ink);letter-spacing:-.025em;
  background:none;-webkit-text-fill-color:currentColor;text-shadow:none;
+ text-wrap:balance;
 }
-.work-shell :is(.home-reference-composer,form.gbox.prompt-shell,.cp-box.prompt-editor,.gm-dot-composer) {
+.work-shell :is(.cp-box.prompt-editor,.gm-dot-composer),
+.work-shell .studio-grid form.gbox.prompt-shell {
  background:var(--oti-panel)!important;border:1px solid var(--oti-line)!important;
  border-radius:25px!important;box-shadow:none!important;animation:none!important;
  color:var(--oti-ink)!important;
 }
+.work-shell form.gbox.prompt-shell {
+ padding:0!important;border-radius:25px!important;animation:none!important;
+}
+.work-shell form.gbox.prompt-shell > .gin.prompt-editor {
+ background:transparent!important;border:0!important;box-shadow:none!important;
+}
+.work-shell :is(.home-reference-composer,.studio-room-start form.gbox.prompt-shell) {
+ background:var(--plate,var(--oti-panel))!important;
+ border:1px solid var(--edge,var(--oti-line))!important;
+ border-radius:25px!important;
+ box-shadow:0 12px 44px -18px var(--shine,#4386ff38),0 8px 26px #03143318!important;
+ animation:none!important;
+ color:var(--title,var(--oti-ink))!important;
+}
 .work-shell :is(.gm-composer-shell,.gm-start-clean-prompt,.prompt-editor-actions,.studio-start-shell) {
  background:transparent!important;box-shadow:none!important;filter:none!important;
 }
-.work-shell :is(.home-reference-composer,form.gbox.prompt-shell,.cp-box.prompt-editor,.gm-dot-composer):focus-within {
+.work-shell :is(.cp-box.prompt-editor,.gm-dot-composer):focus-within,
+.work-shell .studio-grid form.gbox.prompt-shell:focus-within {
  border-color:var(--oti-muted)!important;box-shadow:0 0 0 1px var(--oti-line)!important;
+}
+.work-shell :is(.home-reference-composer,.studio-room-start form.gbox.prompt-shell):focus-within {
+ border-color:var(--focus,var(--oti-muted))!important;
+ box-shadow:0 0 0 3px var(--shine,#4386ff38),0 10px 36px -16px var(--shine,#4386ff38)!important;
 }
 .work-shell :is(.home-reference-composer,form.gbox.prompt-shell,.cp-box.prompt-editor,.gm-dot-composer) textarea {
  font-size:16px!important;color:var(--oti-ink)!important;caret-color:currentColor!important;
@@ -678,8 +700,11 @@ html:not(.rm) .work-shell .thread-nav .thread-row-wrap .thread-link > span.gm-li
  .thread-scroll .hrow .h-more{opacity:1!important;width:36px!important;height:36px!important}
  .thread-scroll .hrow:has(.h-menu){flex-wrap:wrap!important}
  .thread-scroll .hrow .h-menu{position:static!important;flex-basis:100%;width:100%!important;max-width:100%!important}
- .work-shell:is([data-screen=chat],[data-screen=studio],[data-screen=ana]) :is(.view-in,.home-reference.spectrum-home,.studio-grid,.studio-room,.home-reference-intro) {
+ .work-shell:is([data-screen=chat],[data-screen=studio]) :is(.studio-grid,.studio-room) {
   background:var(--oti-bg)!important;
+ }
+ .work-shell[data-screen=ana] .home-reference-intro {
+  background:transparent!important;
  }
  .work-shell .work-bar[data-navigation=workspace] :is(.ib.work-mobile,.ag-right-trigger,.tb-toggle,.gm-top-menu-btn,.gm-top-tab:not(.is-active)) {
   background:transparent!important;box-shadow:none!important;border:0!important;color:var(--oti-ink)!important;
@@ -689,22 +714,27 @@ html:not(.rm) .work-shell .thread-nav .thread-row-wrap .thread-link > span.gm-li
  .work-shell .work-bar[data-navigation=workspace] .gm-top-tab.is-active {border-radius:40px!important}
  .work-shell .work-bar[data-navigation=workspace] button:hover {background:var(--oti-panel)!important}
  .work-shell .work-bar[data-navigation=workspace] .ag-right-trigger .gm-sp-div {color:var(--oti-ink)!important}
- .work-shell :is(.cp-box.prompt-editor,.home-reference-composer,form.gbox.prompt-shell,.gm-dot-composer) {
+ .work-shell :is(.cp-box.prompt-editor,.gm-dot-composer),
+ .work-shell .studio-grid form.gbox.prompt-shell {
   transition:border-color 180ms,box-shadow 180ms,background-color 180ms!important;
   box-shadow:0 4px 18px #00000008!important;
  }
- .work-shell :is(.cp-box.prompt-editor,.home-reference-composer,form.gbox.prompt-shell,.gm-dot-composer):focus-within {
+ .work-shell :is(.home-reference-composer,.studio-room-start form.gbox.prompt-shell) {
+  transition:border-color 180ms,box-shadow 180ms,background-color 180ms!important;
+ }
+ .work-shell :is(.cp-box.prompt-editor,.gm-dot-composer):focus-within,
+ .work-shell .studio-grid form.gbox.prompt-shell:focus-within {
   border-color:color-mix(in srgb,var(--oti-blue) 52%,var(--oti-line))!important;
   box-shadow:0 0 0 3px color-mix(in srgb,var(--oti-blue) 10%,transparent)!important;
  }
- .work-shell :is(.cp-hello,.studio-room-welcome,.home-reference-intro) h1 {text-wrap:balance;letter-spacing:-.025em}
+ .work-shell :is(.cp-hello,.studio-room-welcome,.home-reference-intro) h1 {text-wrap:balance;letter-spacing:-.035em}
  .work-shell .gm-trail .gm-trail-btn {min-height:36px!important;color:var(--oti-muted)!important;background:transparent!important;border:0!important;box-shadow:none!important;gap:6px!important;padding:0 6px!important}
  .work-shell .gm-trail .gm-trail-txt {font:500 14px/1.4 system-ui!important}
  .work-shell .gm-trail .gm-trail-btn:hover{background:var(--oti-panel)!important}
  .work-shell .ag-right-panel:is(.fullscreen,.wide){border-radius:0!important}
  @media(max-width:660px){
   .work-shell .cp:has(.cp-hello) .cp-msgs {padding-inline:22px!important;padding-bottom:8px!important}
-  .work-shell .cp .cp-hello h1 {font-size:clamp(23px,6.6vw,29px)!important;line-height:1.22!important}
+  .work-shell .cp .cp-hello h1 {font-size:clamp(24px,6.6vw,32px)!important;line-height:1.18!important}
   .work-shell .ag-right-panel {border-radius:0!important}
  }
  @media(prefers-reduced-motion:no-preference){
@@ -757,9 +787,13 @@ html:not(.rm) .work-shell .thread-nav .thread-row-wrap .thread-link > span.gm-li
  .work-shell .ag-right-panel .ag-reader-actions .btn:not(.g) {background:var(--oti-blue)!important;color:white!important}
  .work-shell .studio-room-start .gm-start-mode-pills button {
   border:0!important;background:transparent!important;box-shadow:none!important;
-  color:var(--oti-muted)!important;border-radius:24px!important;min-height:40px!important;
+  color:var(--hint,var(--oti-muted))!important;border-radius:24px!important;min-height:40px!important;
  }
- .work-shell .studio-room-start .gm-start-mode-pills button:is([aria-pressed=true],:hover) {background:var(--oti-panel)!important;color:var(--oti-ink)!important}
+ .work-shell .studio-room-start .gm-start-mode-pills button:is([aria-pressed=true],:hover) {
+  background:color-mix(in srgb,var(--plate,var(--oti-panel)) 86%,transparent)!important;
+  color:var(--title,var(--oti-ink))!important;
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--edge,var(--oti-line)) 65%,transparent)!important;
+ }
  .work-shell .studio-room-start :is(.prompt-mode-pill,.sx-status) svg {color:var(--oti-ink)!important}
  .work-shell .studio-room-start .sx-status button {color:var(--oti-ink)!important;text-decoration:underline;min-height:36px}
  .thread-nav .thread-scroll .thread-work {justify-content:flex-start!important;gap:12px!important;min-height:44px!important}
@@ -848,7 +882,7 @@ html:not(.rm) .work-shell .thread-nav .thread-row-wrap .thread-link > span.gm-li
  }
  @media(max-width:365px){
   .work-shell .studio-room-start .gm-start-mode-pills button{padding-inline:6px!important;font-size:13px!important}
-  .work-shell .studio-room-start form.gbox.prompt-shell{padding-inline:8px!important}
+  .work-shell .studio-room-start form.gbox.prompt-shell > .gin.prompt-editor{padding-inline:10px!important}
   .work-shell .studio-room-start .gin .model-choice-button>svg{display:none!important}
   .work-shell .work-bar[data-navigation=workspace] .gm-top-tabs {gap:0!important}
   .work-shell .work-bar[data-navigation=workspace] .gm-top-tab {width:36px!important;padding:0!important}
