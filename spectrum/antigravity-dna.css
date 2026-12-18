@@ -1743,7 +1743,7 @@
   transition:none!important;
  }
  .app.work-shell > .main {
-  contain:layout style;
+  contain:style;
  }
  .app.work-shell.nav-compact > .desktop-nav-rail {
   width:var(--workspace-rail-width,56px)!important;

@@ -9,7 +9,7 @@
  width:100%;max-width:none!important;min-width:0;color:var(--ink);gap:16px!important;padding-bottom:calc(32px + var(--safe-b,0px));container:creator / inline-size
 }
 .creator :is(button,summary,select){cursor:pointer;min-height:38px}
-.creator :is(button,summary,textarea,select):focus-visible{outline:2px solid var(--spectrum-focus);outline-offset:2px}
+.creator :is(button,summary,select):focus-visible,.creator textarea:not(.creator-input textarea):focus-visible{outline:2px solid var(--spectrum-focus);outline-offset:2px}
 .creator button:disabled{opacity:.55;cursor:default}
 .creator :is(.creator-nav,.creator-controls,.creator-result,.creator-history>div,.creator-quick,.creator-ideas>div,.creator-keys){display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .creator :is(.creator-nav,.creator-controls,.creator-quick,.creator-ideas,.creator-history,.creator-keys,.creator-result) :is(button,summary,select),.creator .creator-collapse{
@@ -41,7 +41,7 @@
 .creator-lead svg{color:#87abff}
 .creator-lead h2{letter-spacing:-.052em;font-size:clamp(30px,5.2cqw,54px);font-weight:570;line-height:1.1;margin:12px 0 0;color:inherit}
 .creator .creator-input{border:1px solid var(--edge);background:var(--paper);padding:16px;border-radius:26px;box-shadow:0 16px 60px #0001}
-.creator .creator-input:focus-within{border-color:#7c9af7}
+.creator .creator-input:focus-within{border-color:#7c9af7;box-shadow:0 0 0 2px rgba(124,154,247,.28)}
 :root[data-spectrum] .app[data-screen] .view-in .creator .creator-input textarea{width:100%;height:auto;min-height:96px;max-height:270px;field-sizing:content;padding:6px 6px 12px;background:none!important;border:none!important;color:var(--ink);box-shadow:none!important;outline:none;font-size:18px;line-height:1.55;resize:vertical}
 .creator .creator-input textarea::placeholder{color:var(--mut)}
 .creator .creator-controls:last-child{margin-top:12px;padding-top:10px;border-top:1px solid var(--edge)}

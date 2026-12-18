@@ -2,7 +2,7 @@
    Host UI only: these selectors never enter a generated application document. */
 :root[data-appearance="light"]{--workspace-action:var(--ink)}
 .work-shell .sx-chip{background:var(--workspace-soft);color:var(--workspace-text);border:1px solid var(--workspace-line);box-shadow:none}
-.work-shell .view-in{scroll-padding-block:var(--space-24);overscroll-behavior:contain}
+.work-shell .view-in{scroll-padding-block:var(--space-24);overscroll-behavior:none}
 .work-shell:not(.studio-shell) .view-in{padding-bottom:calc(var(--space-32) + var(--safe-b))}
 .work-shell:not(.studio-shell) .view-in>:is(section,.explore,.tool-library,.kodajan){width:100%;max-width:1240px;margin-inline:auto;min-width:0}
 .work-shell:not(.studio-shell) .view-in :is(.grid,.gallery-grid,.hub-grid,.erp-grid,.cs-grid,.fl-grid,.pj-grid)>*{min-width:0}
