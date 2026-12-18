@@ -169,6 +169,7 @@
       const { accountKey, signedIn = false, refreshKey, onSignIn, onOpenIntegrations, onManageCustom } = props;
       const scope = signedIn && accountKey != null ? String(accountKey) : "";
       const [snapshot, setSnapshot] = useState(() => emptySnapshot(scope));
+      const [inspected,inspect]=useState(""),[pane,setPane]=useState("general");
       const [query, setQuery] = useState(""), [filter, setFilter] = useState("all");
       const [selection, setSelection] = useState(null), [actionState, setActionState] = useState(null);
       const callbacks = useRef(props), currentScope = useRef(scope), resource = useRef(null), actionTicket = useRef(0), pendingAction = useRef(null);
@@ -182,6 +183,7 @@
       const selected = selection?.scope === scope ? items.find(item => item.id === selection.id) : null;
       const currentAction = actionState?.scope === scope ? actionState : null;
       const filtered = items.filter(item => matches(item, query, filter));
+      const active=filtered.find(x=>x.id===inspected)||filtered[0];
       const connectedCount = items.filter(item => item.status === "connected").length;
       const emit = (name, metadata = {}) => { try { callbacks.current.onEvent?.(name, metadata); } catch { /* Analytics must not break a connection flow. */ } };
 
@@ -303,7 +305,10 @@
       }
       function card(item) {
         const preview = item.capabilities.filter(capability => capability.available).slice(0, 2);
-        return h("li", { key: item.id }, h("button", { type: "button", className: "gcc-card", "data-category": item.category, onClick: event => openDetails(item, event), "aria-label": item.name + " bağlantısını incele", "aria-describedby": uid + "-" + item.id + "-status" },
+        return h("li", { key: item.id }, h("button", { type: "button", className: "gcc-card", "data-brand":item.id, "aria-pressed":active?.id===item.id, "data-category": item.category, onClick: event => {
+          if(!window.matchMedia?.("(min-width: 1000px)").matches || active?.id===item.id) openDetails(item,event);
+          else {inspect(item.id);setPane("general")}
+        }, "aria-label": item.name + " bağlantısını incele", "aria-describedby": uid + "-" + item.id + "-status" },
           h("span", { className: "gcc-card-top" }, brand(item), h("span", { className: "gcc-card-title" }, h("strong", null, item.name), h("span", null, ({ development: "Kod ve yayın", creative: "Tasarım ve medya", productivity: "Hesap ve üretkenlik" })[item.category] || "Bağlantı")), icon("chevRight", 18)),
           h("span", { className: "gcc-card-description" }, item.description),
           h("span", { className: "gcc-card-capabilities" }, preview.length ? preview.map(capability => h("span", { key: capability.id }, icon(EFFECTS[capability.kind].icon, 13), capability.label)) : h("span", null, hasData ? item.status === "linked" ? "Yalnız hesap girişi" : "Erişim ve kurulumu incele" : "Bağlantı ayrıntıları")),
@@ -333,7 +338,17 @@
           h("div", { className: "gcc-filters", role: "group", "aria-label": "Bağlantı filtresi" }, FILTERS.map(([id, label]) => h("button", { key: id, type: "button", "aria-pressed": filter === id, onClick: () => { setFilter(id); emit("connector_directory_filtered", { filter: id }); } }, label, id === "connected" && hasData && h("span", { className: "gcc-filter-count" }, connectedCount))))
         ),
         h("div", { className: "gcc-directory-meta", role: "status" }, query || filter !== "all" ? filtered.length + " bağlantı bulundu" : "Hesaplar ve araçlar"),
+        h("div",{className:"pr-split pr-connect"},
         h("ul", { id: uid + "-directory", className: "gcc-directory", "aria-busy": state.loading }, filtered.map(card)),
+        active&&h("aside",{className:"pr-side","data-brand":active.id,"aria-label":"Bağlantı özeti"},
+          h("div",{className:"pr-line"},brand(active,true),h("strong",null,active.name),statusBadge(active,!hasData&&state.loading)),
+          h("div",{className:"pr-tabs"},[["general","Genel"],["access","İzinler"],["use","Kullanım"]].map(([k,t])=>h("button",{type:"button",key:k,"aria-pressed":pane===k,onClick:()=>setPane(k)},t))),
+          pane==="general"?h("p",null,active.message||active.description):pane==="access"?h("div",null,
+            h("h3",null,active.scopes.verified?"Doğrulanan izinler":"İstenen izinler"),
+            (active.scopes.verified?active.scopes.granted:active.scopes.requested)?.length?
+            h("ul",null,(active.scopes.verified?active.scopes.granted:active.scopes.requested).map(x=>h("li",{key:x},x))):h("p",null,"İzin bilgisi yok.")):
+            active.capabilities.length?active.capabilities.map(c=>h("p",{key:c.id},c.label||c.name||c.id," · ",c.available?"Kullanılabilir":"Erişim gerekli")):h("p",null,"Kullanım bilgisi yok."),
+          h("button",{type:"button",className:"pr-primary",onClick:e=>openDetails(active,e)},"Bağlantıyı yönet →"))),
         !filtered.length && h("div", { className: "gcc-empty" }, icon(filter === "connected" ? "plug" : "search", 28), h("h2", null, filter === "connected" && !query ? "Henüz doğrulanmış bağlantın yok" : "Bu aramayla bir bağlantı bulunamadı"), h("p", null, filter === "connected" && !query ? "Tüm araçları açıp kullanmak istediğin hizmetin erişimini inceleyebilirsin." : "Araç adıyla tekrar ara veya farklı bir filtre seç."), button("Tümünü göster", () => { setQuery(""); setFilter("all"); }, { quiet: true })),
         (onOpenIntegrations || onManageCustom) && h("section", { className: "gcc-integrations", "aria-labelledby": uid + "-integrations" }, h("span", { className: "gcc-integrations-icon", "aria-hidden": true }, icon("puzzle", 24)), h("div", null, h("h2", { id: uid + "-integrations" }, "Uygulamana daha fazlasını ekle"), h("p", null, "Ödeme, randevu, mesajlaşma ve veri servislerini uygulama eklentilerinde bul.")), h("div", { className: "gcc-integrations-actions" }, onOpenIntegrations && button("Eklentileri aç", onOpenIntegrations, { symbol: "arrowRight" }), onManageCustom && button("Özel bağlantılar", onManageCustom, { quiet: true }))),
         h("p", { className: "gcc-footnote" }, icon("info", 15), "Bağlantı açıldığında yalnız izin verdiğin işler kullanılabilir. Her aracın erişimini ayrıntılarından inceleyebilirsin."),

@@ -248,5 +248,42 @@ test("editorial feed and chat preserve responsive source cards, calm themes and 
   await open(390, "dark", "empty"); await until("document.querySelector('.brief-empty')");
   assert.equal(await js("document.querySelectorAll('.brief-news .gm-source-card').length"), 0);
   check(await record("empty-feed-390-dark"), "empty feed");
+  // Standalone component checks in the same Chromium session. No external accounts.
+  for (const width of [390, 1440]) {
+    await call("Emulation.setDeviceMetricsOverride",{width,height:900,deviceScaleFactor:1,mobile:width<800});
+    const output = await js(`(async()=>{
+      const host=document.createElement("div");
+      host.style.width="100%";
+      document.querySelector("#root").appendChild(host);
+      const root=ReactDOM.createRoot(host), h=React.createElement;
+      const q=s=>host.querySelector(s);
+      const show=(component,props)=>ReactDOM.flushSync(()=>root.render(h("div",{className:"app work-shell",style:{display:"block"}},h(component,props))));
+      const result={};
+      try{
+        show(Git8Editor,{editor:{draft:{...emptyGit8Rule,message:"Kontrol"}},connected:true});
+        q('[data-target="flow-message"]').click();
+        result.focus=document.activeElement===q("#flow-message");
+        result.icons=q(".git8-map").querySelectorAll("svg").length;
+        result.mapFits=q(".git8-map").scrollWidth<=q(".git8-map").clientWidth+1;
+        show(GM_CONNECTOR_CENTER({React,Icon}),{});
+        result.cards=host.querySelectorAll(".gcc-card").length;
+        result.panel=getComputedStyle(q(".pr-connect .pr-side")).display!=="none";
+        show(GitmappAssistantCreator({React,html,Icon}).AssistantCreatorModal,{open:true,onClose(){}});
+        result.steps=host.querySelectorAll(".pr-steps button").length;
+        result.preview=!!q(".pr-preview");
+        result.noMotion=getComputedStyle(q(".pr-orb")).animationName==="none";
+        return result;
+      }finally{root.unmount();host.remove()}
+    })()`);
+    t.diagnostic(JSON.stringify({width,...output}));
+    assert.equal(output.focus,true);
+    assert.equal(output.icons,3);
+    assert.equal(output.mapFits,true);
+    assert.ok(output.cards>=4);
+    assert.equal(output.panel,width>=1000);
+    assert.equal(output.steps,2);
+    assert.equal(output.preview,true);
+    assert.equal(output.noMotion,true);
+  }
   assert.deepEqual(errors, [], "frontend runtime exceptions");
 });

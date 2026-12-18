@@ -59,7 +59,7 @@
 <script src="skills/core-panel.js?v=6279"></script>
 <script src="skills/agent-templates.js?v=6279"></script>
 <script src="skills/reports-panel.js?v=650"></script>
-<script src="skills/agent-hub.js?v=7.2.0"></script>
+<script src="skills/agent-hub.js?v=9.22.0"></script>
 <script src="skills/gt-context.js"></script>
 <script src="skills/gt-studio.js"></script>
 <script src="catalog/gallery.js?v=8.1.0"></script>
@@ -70,7 +70,7 @@
 <script src="spectrum/workspace.js?v=1"></script>
 <script src="spectrum/element-tools.js?v=6.111.0"></script>
 <script src="catalog/drive-import.js?v=6.29.8"></script>
-<script src="catalog/connector-center.js?v=9.0.0"></script>
+<script src="catalog/connector-center.js?v=9.22.0"></script>
 <script src="catalog/connector-host.js?v=7.9.0"></script>
 <script src="catalog/workspace-navigation.js?v=6.33.18"></script>
 <script src="catalog/workspace-toolbox.js?v=8.5.0"></script>
@@ -204,7 +204,7 @@
 <script src="spectrum/welcome-auth.js?v=9.18.0"></script>
 <script src="spectrum/envato-showcase.js?v=6.71.0"></script>
 <script src="spectrum/studio-flow-stage.js?v=6.94.2"></script>
-<script src="spectrum/antigravity-workbench.js?v=9.17.0"></script>
+<script src="spectrum/antigravity-workbench.js?v=9.22.0"></script>
 <script src="spectrum/antigravity-chrome.js?v=9.10.0"></script>
 <script src="spectrum/top-menu-drawer.js?v=8.6.3"></script>
 <script src="spectrum/antigravity-award-showcase.js?v=6.92.0"></script>
@@ -220,13 +220,13 @@
 <link rel="stylesheet" href="spectrum/dot-aurora.css?v=8.8.1">
 <link rel="stylesheet" href="spectrum/antigravity-craft.css?v=9.17.0">
 <link rel="stylesheet" href="spectrum/assistant-creator.css?v=9.19.0">
-<script src="spectrum/assistant-creator.js?v=9.19.0"></script>
+<script src="spectrum/assistant-creator.js?v=9.22.0"></script>
 <link rel="stylesheet" href="spectrum/celebration-fx.css?v=9.19.0">
 <script src="spectrum/celebration-fx.js?v=9.19.0"></script>
 <link rel="stylesheet" href="spectrum/idea-factory-coach.css?v=9.19.0">
 <script src="spectrum/idea-factory-coach.js?v=9.19.0"></script>
 <link rel="stylesheet" href="spectrum/antigravity-mobile-clean.css?v=9.20.0">
-<link rel="stylesheet" href="spectrum/unified.css?v=9.21.1">
+<link rel="stylesheet" href="spectrum/unified.css?v=9.22.0">
 <script>
 const {useState,useEffect,useMemo,useCallback,useRef}=React;
 document.addEventListener("pointerdown",()=>{document.documentElement.dataset.pointerFocus=""},true);
@@ -273,8 +273,12 @@ const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:pro
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.21.1";
+const VERSION="9.22.0";
 const CHANGELOG=[
+ {v:"9.22.0",date:"2026-12-18",items:[
+ "Ajan ara, seç ve son çalışmalarını listeden ayrılmadan incele. Bağlantılarda erişim ve izinleri yan yana karşılaştır.",
+ "Asistan kurulumunda canlı taslak, Git8’de renkli akış tuvali ve düzenleme paneli eklendi. Arka plan hareketi cihazın hareket tercihine uyar."
+ ]},
  {v:"9.21.1",date:"2026-12-18",items:[
   "Çalışma alanında lacivert menü, açık ve koyu yüzeyler, daha belirgin sekmeler ve sade mesaj alanları kullanılıyor.",
   "Yönetim raporu geniş ekranda solda, sohbet sağda. Git8 kural özetinden tetikleyici, filtre ve bildirim alanlarına geçebilirsin."
@@ -1827,7 +1831,7 @@ function deployProfile(repo,pkg){
 <script src="spectrum/seven-tools.js?v=9.17.0"></script>
 <script src="spectrum/studio-delivery.js?v=9.17.0"></script>
 <script src="spectrum/seven-studio.js?v=9.19.0"></script>
-<script src="spectrum/seven-catalog.js?v=9.21.1"></script>
+<script src="spectrum/seven-catalog.js?v=9.22.0"></script>
 <script src="spectrum/seven-pages.js?v=9.20.0"></script>
 <script src="spectrum/publish-center.js?v=9.6.0"></script>
 <script>
@@ -3020,7 +3024,7 @@ function App(){
      <button type="button" class="ag-side-new-chat" onClick=${()=>{resetRail();setMore(false);startBlankChat()}}><${Icon} n="edit" s=${15}/><span>Yeni sohbet</span></button>
      <${SidebarFilterMenu} groupBy=${sideGroup} sortBy=${sideSort} show=${sideShow} autoPin=${sideAutoPin} archivedCount=${organized.counts.archived} unreadCount=${organized.counts.unread} onGroupBy=${changeSideGroup} onSortBy=${changeSideSort} onShow=${changeSideShow} onToggleAutoPin=${toggleSideAutoPin} onMarkAllRead=${markAllThreadsRead}/>
     </div>
-    <${AntigravitySidebarQuickNav} activeView=${view} runningCount=${organized.counts.running} onAutomations=${()=>{resetRail();setMore(false);navGo("otomasyon")}} onCustomizations=${()=>{resetRail();setMore(false);navGo("baglantilar")}} onRemoteControl=${()=>{resetRail();setMore(false);navGo("ajanlar")}}/>
+    <${AntigravitySidebarQuickNav} activeView=${cp?"chat":view} navigate=${key=>{resetRail();setMore(false);navGo(key)}} runningCount=${organized.counts.running} onAutomations=${()=>{resetRail();setMore(false);navGo("otomasyon")}} onCustomizations=${()=>{resetRail();setMore(false);navGo("baglantilar")}} onRemoteControl=${()=>{resetRail();setMore(false);navGo("ajanlar")}}/>
     ${organized.pinned.length>0&&html`<div class="ag-side-sec-head"><button type="button" class="ag-side-sec-toggle" aria-expanded=${pinnedOpen} onClick=${togglePinnedOpen}><${Icon} n=${pinnedOpen?"chevDown":"chevRight"} s=${12}/><span>Sabitlenenler (${organized.pinned.length})</span></button></div>
     ${pinnedOpen&&html`<div class="thread-list ag-pinned-list" role="region" aria-label="Sabitlenen sohbetler">${organized.pinned.map(renderThreadRow)}</div>`}`}
     <div class="ag-side-sec-head">
