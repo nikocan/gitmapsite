@@ -23,7 +23,8 @@ export function registerPayments({ db, route, need, HttpErr, encKey, decKey, cfg
     CREATE TABLE IF NOT EXISTS payments(id TEXT PRIMARY KEY, user_id TEXT REFERENCES users(id) ON DELETE SET NULL, pack_id TEXT, credits INTEGER NOT NULL,
       amount INTEGER NOT NULL, currency TEXT DEFAULT 'try', method TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending',
       created TEXT DEFAULT (datetime('now')), paid TEXT, notified TEXT, reference TEXT, session TEXT, intent TEXT, note TEXT,
-      product_type TEXT DEFAULT 'credits', product_code TEXT, billing_snapshot TEXT);
+      product_type TEXT DEFAULT 'credits', product_code TEXT, billing_snapshot TEXT,
+      consent_at TEXT, consent_version TEXT);
     CREATE INDEX IF NOT EXISTS payments_user ON payments(user_id, created);
     CREATE INDEX IF NOT EXISTS payments_status ON payments(status, created);
     CREATE TABLE IF NOT EXISTS user_licenses(id TEXT PRIMARY KEY, user_id TEXT REFERENCES users(id) ON DELETE SET NULL,
@@ -42,6 +43,8 @@ export function registerPayments({ db, route, need, HttpErr, encKey, decKey, cfg
   if (!payCols.has("product_type")) db.exec("ALTER TABLE payments ADD COLUMN product_type TEXT DEFAULT 'credits'");
   if (!payCols.has("product_code")) db.exec("ALTER TABLE payments ADD COLUMN product_code TEXT");
   if (!payCols.has("billing_snapshot")) db.exec("ALTER TABLE payments ADD COLUMN billing_snapshot TEXT");
+  if (!payCols.has("consent_at")) db.exec("ALTER TABLE payments ADD COLUMN consent_at TEXT");
+  if (!payCols.has("consent_version")) db.exec("ALTER TABLE payments ADD COLUMN consent_version TEXT");
 
   if (!q("SELECT COUNT(*) n FROM credit_packs").get().n) for (const p of DEFAULT_PACKS)
     q("INSERT INTO credit_packs(id,credits,bonus,price,label,popular,sort) VALUES(?,?,?,?,?,?,?)").run(p.id, p.credits, p.bonus, p.price, p.label, p.popular, p.sort);
@@ -66,13 +69,16 @@ export function registerPayments({ db, route, need, HttpErr, encKey, decKey, cfg
   const havaleOn = () => { const s = readS(); return s.havale !== false && !!(s.iban || s.usdIban); };
 
   // ---------- Yardımcılar ----------
+  const ALLOWED_CHECKOUT_LOCALES = ["auto", "tr", "en", "de", "fr", "es", "nl", "it", "pt"];
   const packs = (all = false) => q("SELECT * FROM credit_packs " + (all ? "" : "WHERE active=1 ") + "ORDER BY sort,price").all()
     .map((p) => ({ id: p.id, credits: p.credits, bonus: p.bonus || 0, price: p.price, label: p.label || "", popular: !!p.popular, active: !!p.active, sort: p.sort }));
   const pubPay = (p) => p && {
     id: p.id, credits: p.credits, amount: p.amount, currency: p.currency, method: p.method, status: p.status,
     created: p.created, paid: p.paid, notified: p.notified,
     productType: p.product_type || "credits", productCode: p.product_code || p.pack_id || null,
-    reference: p.method === "havale" ? p.reference : undefined
+    reference: p.method === "havale" ? p.reference : undefined,
+    ...(p.consent_at ? { consentAt: p.consent_at } : {}),
+    ...(p.consent_version ? { consentVersion: p.consent_version } : {})
   };
   const pubLicense = (l) => l && ({
     id: l.id, plan: l.plan, licenseKey: l.license_key, status: l.status, paymentId: l.payment_id || null,
@@ -114,7 +120,6 @@ export function registerPayments({ db, route, need, HttpErr, encKey, decKey, cfg
       .run(userId, next.full_name, next.company_name, next.tax_office, next.tax_id, next.country, next.city, next.address, next.email, next.phone);
     return pubProfile(q("SELECT * FROM billing_profiles WHERE user_id=?").get(userId), user);
   }
-
   const newId = () => "GM" + Date.now().toString(36).toUpperCase().slice(-6) + crypto.randomBytes(2).toString("hex").toUpperCase();
   const newLicId = () => "LIC" + crypto.randomBytes(6).toString("hex").toUpperCase();
   const newLicenseKey = () => "GM-PRO-" + crypto.randomBytes(2).toString("hex").toUpperCase() + "-" + crypto.randomBytes(2).toString("hex").toUpperCase() + "-" + crypto.randomBytes(2).toString("hex").toUpperCase();
@@ -274,8 +279,10 @@ export function registerPayments({ db, route, need, HttpErr, encKey, decKey, cfg
     need(open < 5, 429, "Bekleyen çok fazla ödeme talebin var. Önce onları tamamla ya da iptal et.");
 
     const id = newId();
-    q("INSERT INTO payments(id,user_id,pack_id,credits,amount,currency,method,reference,product_type,product_code,billing_snapshot) VALUES(?,?,?,?,?,?,?,?,?,?,?)")
-      .run(id, user.id, null, prod.credits, amount, currency, method, method === "havale" ? id : null, "pro_license", "gitmapp-pro", JSON.stringify(snapshot));
+    const consentAt = body.termsAccepted === true ? new Date().toISOString() : null;
+    const consentVersion = body.termsAccepted === true ? String(body.termsVersion || "2026-12-18").slice(0, 40) : null;
+    q("INSERT INTO payments(id,user_id,pack_id,credits,amount,currency,method,reference,product_type,product_code,billing_snapshot,consent_at,consent_version) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)")
+      .run(id, user.id, null, prod.credits, amount, currency, method, method === "havale" ? id : null, "pro_license", "gitmapp-pro", JSON.stringify(snapshot), consentAt, consentVersion);
 
     if (method === "havale") {
       const iban = currency === "usd" && s.usdIban ? s.usdIban : (s.iban || s.usdIban);
@@ -287,6 +294,8 @@ export function registerPayments({ db, route, need, HttpErr, encKey, decKey, cfg
 
     const anchor = body.returnHash === "#hesabim" ? "#hesabim" : "#pro";
     const back = safeReturn(body.returnUrl) + anchor;
+    const reqLocale = String(body.locale || "").trim().toLowerCase();
+    const checkoutLocale = ALLOWED_CHECKOUT_LOCALES.includes(reqLocale) ? reqLocale : "tr";
     try {
       const ses = await stripe("POST", "/checkout/sessions", {
         mode: "payment", client_reference_id: id, customer_email: snapshot.email || user.email,
@@ -297,7 +306,7 @@ export function registerPayments({ db, route, need, HttpErr, encKey, decKey, cfg
         "line_items[0][price_data][product_data][name]": prod.title + " — Ömür Boyu Lisans (" + prod.credits + " kredi dahil)",
         success_url: back + "?odeme=" + id + "&urun=pro",
         cancel_url: back + "?odeme=" + id + "&urun=pro&iptal=1",
-        locale: "tr",
+        locale: checkoutLocale,
       });
       q("UPDATE payments SET session=? WHERE id=?").run(ses.id, id);
       return { payment: pubPay(q("SELECT * FROM payments WHERE id=?").get(id)), url: ses.url };
@@ -339,15 +348,19 @@ export function registerPayments({ db, route, need, HttpErr, encKey, decKey, cfg
     const open = q("SELECT COUNT(*) n FROM payments WHERE user_id=? AND status='pending' AND created>datetime('now','-1 day')").get(user.id).n;
     need(open < 5, 429, "Bekleyen çok fazla ödeme talebin var. Önce onları tamamla ya da iptal et.");
     const id = newId(); const credits = pack.credits + (pack.bonus || 0);
-    q("INSERT INTO payments(id,user_id,pack_id,credits,amount,method,reference,product_type,product_code) VALUES(?,?,?,?,?,?,?,?,?)").run(id, user.id, pack.id, credits, pack.price, method, method === "havale" ? id : null, "credits", pack.id);
+    const consentAt = body.termsAccepted === true ? new Date().toISOString() : null;
+    const consentVersion = body.termsAccepted === true ? String(body.termsVersion || "2026-12-18").slice(0, 40) : null;
+    q("INSERT INTO payments(id,user_id,pack_id,credits,amount,method,reference,product_type,product_code,consent_at,consent_version) VALUES(?,?,?,?,?,?,?,?,?,?,?)").run(id, user.id, pack.id, credits, pack.price, method, method === "havale" ? id : null, "credits", pack.id, consentAt, consentVersion);
     if (method === "havale") { const s = readS(); return { payment: pubPay(q("SELECT * FROM payments WHERE id=?").get(id)), havale: { iban: s.iban, name: s.accountName, bank: s.bank } }; }
     const back = safeReturn(body.returnUrl) + (body.resumeStudio === true ? "#studio" : "#hesabim");
+    const reqLocale = String(body.locale || "").trim().toLowerCase();
+    const checkoutLocale = ALLOWED_CHECKOUT_LOCALES.includes(reqLocale) ? reqLocale : "tr";
     try {
       const ses = await stripe("POST", "/checkout/sessions", {
         mode: "payment", client_reference_id: id, customer_email: user.email, "metadata[payment_id]": id, "payment_intent_data[metadata][payment_id]": id,
         "line_items[0][quantity]": "1", "line_items[0][price_data][currency]": "try", "line_items[0][price_data][unit_amount]": String(pack.price),
         "line_items[0][price_data][product_data][name]": "Gitmapp " + credits + " kredi" + (pack.bonus ? " (" + pack.bonus + " bonus dahil)" : ""),
-        success_url: back + "?odeme=" + id, cancel_url: back + "?odeme=" + id + "&iptal=1", locale: "tr",
+        success_url: back + "?odeme=" + id, cancel_url: back + "?odeme=" + id + "&iptal=1", locale: checkoutLocale,
       });
       q("UPDATE payments SET session=? WHERE id=?").run(ses.id, id);
       return { payment: pubPay(q("SELECT * FROM payments WHERE id=?").get(id)), url: ses.url };

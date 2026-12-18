@@ -1,0 +1,13 @@
+User-agent: *
+Allow: /
+Allow: /indir/
+Allow: /kurumsal/
+Allow: /yasal/
+Allow: /kilavuz/
+Disallow: /server/
+Disallow: /tools/
+Disallow: /android/
+Disallow: /validation/
+Disallow: /deploy/
+
+Sitemap: https://gitmapp.com/sitemap.xml

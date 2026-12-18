@@ -14,6 +14,23 @@ Bu bölüm ve [OpenAI geçiş sözleşmesi](docs/OPENAI-GECISI.md) güncel 9.0 d
 
 # Gitmapsite — Uygulama Dünyası
 
+## İndirilebilir Platform Dağıtımı, Kurumsal Kimlik ve Uluslararası Yasal Uyum (v9.23.0)
+
+### Nerede
+
+`android/agent-shell/src/com/gitmapp/agent/shell/MainActivity.java`, `server/assets/agent-shell-template.apk`, `server/app-distribution.mjs`, `server/compliance.mjs`, `server/core-agent.mjs`, `server/payments.mjs`, `server/mobile-packager.mjs`, `server/server.mjs`, `tools/build_brand.py`, `brand/*`, `pwa/*`, `manifest.webmanifest`, `sw.js`, `indir/index.html`, `yasal/index.html`, `kurumsal/index.html`, `kilavuz/index.html`, `kilavuz/kilavuz.css`, `robots.txt`, `sitemap.xml`, `.well-known/*`, `deploy/setup-vps.sh`, `netlify.toml`, `spectrum/download-legal.css`, `spectrum/download-legal.js`, `spectrum/field-sales.js`, `spectrum/seven-base.css`, `spectrum/seven-catalog.js`, `spectrum/seven-pages.js`, `spectrum/seven-workspace.js`, `spectrum/studio-seven.js`, `spectrum/studio-eight.*`, `spectrum/welcome-auth.js`, `spectrum/antigravity-craft.css`, `spectrum/antigravity-dna.css`, `index.html`, `docs/AUDIT-INTERNATIONAL-DOWNLOAD-v921.md`, `server/app-distribution.test.mjs`, `server/compliance.test.mjs`, `server/payments.test.mjs` ve `server/mobile-packager.test.mjs`.
+
+### Ne yapar
+
+- **Gerçek İndirilebilir Dağıtım Merkezi (`/indir/` & `#indir`) ve Yerel Android APK Kabuğu:** `server/app-distribution.mjs`, platforma özel `com.gitmapp.studio` / `Gitmapp` paketleri üreterek Android APK v2 (`GET /api/app/download/gitmapp-android.apk`), iOS tam ekran WebClip `.mobileconfig`, PWA kurulumu ve Google Play / App Store Capacitor 6 proje paketi (`GET /api/app/download/gitmapp-store-bundle.zip`) sunar (`CommandPalette` üzerinden de `#indir` ile erişilir). `android/agent-shell/.../MainActivity.java` dosya yükleme (`onShowFileChooser`), `DownloadManager` indirme dinleyicisi, 3. taraf çerez desteği, `onNewIntent` derin bağlantılar ve alt alan adı izniyle yeniden derlenmiştir; Capacitor paketine kamera ve fotoğraf kütüphanesi iOS izinleri eklenmiştir.
+- **Kurumsal Marka Kimliği ve Görsel Paket:** `tools/build_brand.py` standart SVG `<clipPath>` ile yüksek kontrastlı optik boşluklu yeni Gitmapp monogramını (`brand/app-icon.svg`, `brand/mark.svg`, `brand/lockup-*.svg`), tüm PWA boyutlarını (`144x144`–`1024x1024`), `brand/og-image.png` (1200×630) ve mağaza ekran görüntülerini üretir; tüm uygulama içi ikon referansları `?v=corp3` sürümüne hizalanmıştır.
+- **Uluslararası Yasal Uyum, Core Agent Kuralı & Moderasyon (`/yasal/`, `server/compliance.mjs`, `AdminComplianceReports`):** İki dilli (TR/EN) Gizlilik Politikası (GDPR/CCPA), 6698 sayılı KVKK Aydınlatma Metni, Kullanım Koşulları, Mesafeli Satış Ön Bilgilendirmesi, EU AI Act Madde 50 şeffaflığı, fatura profili ve Pro lisansları dahil tek tıkla JSON veri dışa aktarma (`GET /api/me/export`), fatura anlık görüntüsünü (`billing_snapshot`) temizleyerek kalıcı hesap silme (`DELETE /api/me`), içerik ihlal bildirimi (`POST /api/legal/report`), Core Agent `compliance_reports` kuralı ve Yönetim merkezi moderasyon paneli (`GET/PATCH /api/admin/compliance/reports*`) sağlar.
+- **Ödeme Onayı İzi, Saha Yetki Koruması ve Mobil Dokunma Ergonomisi:** `BuyCredits`, `POST /api/billing/checkout` ve `POST /api/billing/pro-checkout` mesafeli satış rıza zaman damgası (`consent_at`, `consent_version`) ile tarayıcı diline duyarlı Stripe Checkout `locale` (`tr`/`auto`) kaydeder; `BillingHistory` TRY/USD Pro dahil HTML kaçışlı yazdırılabilir makbuz üretir; `#saha` yetkisiz kullanıcılar için 403 hatası yerine temiz bilgi kartı gösterir ve mobilde küçük kalan dokunma hedefleri en az 38–44px’e çıkarılmıştır.
+
+### Testler
+
+`node --no-warnings --test server/app-distribution.test.mjs server/compliance.test.mjs server/payments.test.mjs server/mobile-packager.test.mjs server/antigravity-mobile-ux-v920.test.mjs` ve `node --no-warnings --test server/*.test.mjs`.
+
 ## Fikir Fabrikası, Bekleme Koçu, Öğrenen Asistan ve Parıldayan Final Kutlaması (v9.19.0)
 
 ### Nerede

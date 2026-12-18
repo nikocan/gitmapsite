@@ -1,0 +1,6 @@
+Contact: mailto:security@gitmapp.com
+Expires: 2027-12-18T00:00:00.000Z
+Preferred-Languages: tr, en
+Canonical: https://gitmapp.com/.well-known/security.txt
+Policy: https://gitmapp.com/yasal/#guvenlik
+Hiring: https://gitmapp.com/kurumsal/
