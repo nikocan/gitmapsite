@@ -2,6 +2,9 @@ const {Tour:HomeTour,Features:HomeFeatures}=window.GitmappEight({React,html,Icon
 function HomePage(props){
  const [still,setStill]=useState(()=>LS.get("homeStill",false)===true);
  const {auth,go,startTemplate,startSession,onEnvironment,onAssistant,models,modelPreference,myApps=[],startEnv={},setStartEnv,openAuth}=props;
+ const sahneState=window.GitmappSahne?.useSahneState?window.GitmappSahne.useSahneState():{sahne:"developer",shellBg:"canli",meta:{homeSubtitle:"",placeholder:""}};
+ const activeSahne=sahneState?.sahne||"developer";
+ const activeMeta=sahneState?.meta||{};
  const phone=usePhoneLayout();
  const draftKey="homePrompt:"+(auth.user?.id||"guest");
  const [draft,setDraft]=useState(()=>LS.get(draftKey,"")||""),[kind,setKind]=useState("app");
@@ -90,12 +93,15 @@ function HomePage(props){
   ["plug","Bağlantılar ve MCP",()=>go("baglantilar")],
   ...CC_MODES.map(([id,icon,label])=>[icon,label,()=>{LS.set("studioPrefs",{...(LS.get("studioPrefs",{})||{}),autoMode:id==="oto",...(id!=="oto"?{mode:id}:{})});setWorkMode(id)},false,workMode===id])
  ];
+ const homeHeading=activeSahne==="assistant"?html`Hazır <em>asistanını kur.</em>`:activeSahne==="playful"?html`Oyun &amp; sahne <em>yarat.</em>`:(auth.user?html`Bugün ne <em>geliştirelim?</em>`:html`Bir fikirle <em>başla.</em>`);
+ const homeHint=activeSahne==="developer"?"Fikrini aşağıya yaz, hazır bir örnek seç ya da kendi kişisel asistanını kur.":(activeMeta.homeSubtitle||"Fikrini aşağıya yaz, hazır bir örnek seç ya da kendi kişisel asistanını kur.");
+ const homePlaceholder=phone?"Fikrini yaz…":activeSahne==="playful"?"Nasıl bir oyun veya interaktif sahne hayal ediyorsun?":activeSahne==="assistant"?"Nasıl bir yapay zekâ asistanı kurmak istiyorsun?":(kind==="site"?"Nasıl bir web sitesi geliştirmek istiyorsun?":kind==="game"?"Nasıl bir oyun geliştirmek istiyorsun?":"Fikrini yaz veya bir tasarım ekle…");
  return html`<div class="spectrum-home home-reference gm8-home">
   <section class="home-reference-hero" data-still=${String(still)} data-spectrum-owned aria-labelledby="home-reference-title">
    <div class="gm-home-light" aria-hidden="true"><i></i></div>
    <div class="home-reference-intro">
-    <h1 id="home-reference-title">${auth.user?html`Bugün ne <em>geliştirelim?</em>`:html`Bir fikirle <em>başla.</em>`}</h1>
-    <p class="gm-home-guide-hint">Fikrini aşağıya yaz, hazır bir örnek seç ya da kendi kişisel asistanını kur.</p>
+    <h1 id="home-reference-title">${homeHeading}</h1>
+    <p class="gm-home-guide-hint">${homeHint}</p>
    </div>
    <div class="gm-composer-shell">
     <form class=${"home-reference-composer"+(homeFlowDrop?" gm-flow-drop-active":"")} onSubmit=${launch} onDragOver=${e=>{if([...(e.dataTransfer?.types||[])].includes(FLOW_MIME)){e.preventDefault();e.dataTransfer.dropEffect="copy";setHomeFlowDrop(true)}}} onDragLeave=${e=>{if(!e.currentTarget.contains(e.relatedTarget))setHomeFlowDrop(false)}} onDrop=${e=>{const fc=parseFlowTransfer(e.dataTransfer);if(fc){e.preventDefault();setHomeFlowDrop(false);addHomeFlowRef(fc,"drop")}}}>
@@ -106,7 +112,7 @@ function HomePage(props){
       if(event.key!=="Enter"||event.shiftKey||event.nativeEvent?.isComposing||event.keyCode===229)return;
       if(GS.sendKey==="mod"&&!(event.metaKey||event.ctrlKey))return;
       launch(event);
-     }} placeholder=${phone?"Fikrini yaz…":kind==="site"?"Nasıl bir web sitesi geliştirmek istiyorsun?":kind==="game"?"Nasıl bir oyun geliştirmek istiyorsun?":"Fikrini yaz veya bir tasarım ekle…"}/></div>
+     }} placeholder=${homePlaceholder}/></div>
      <div class="home-reference-composer-bar">
       <div class="home-reference-tools">
        <${ComposerActions} label="Proje araçları" icon="plus" actions=${tools}/>
@@ -125,6 +131,16 @@ function HomePage(props){
    <${HomeQuickDock} go=${go} onCreateAssistant=${props.onCreateAssistant}/>
    ${anchor&&html`<${ModelPicker} models=${models} auth=${auth} sel=${choice} setSel=${next=>modelPreference.set(next)} anchor=${anchor} close=${()=>setAnchor(null)} go=${go}/>`}
   </section>
+  ${window.GitmappSahneUI?.HomeSahneBar&&html`<${window.GitmappSahneUI.HomeSahneBar}
+    onPickStarter=${starter=>{
+      if(activeSahne==="playful")setKind("game");
+      else if(activeSahne==="developer")setKind("app");
+      updateDraft(starter.prompt||"");
+      focusInput();
+    }}
+    onOpenAssistantCreator=${seed=>props.onCreateAssistant?props.onCreateAssistant(seed):dispatchEvent(new CustomEvent("gm:open-assistant-creator",{detail:seed||{}}))}
+    onOpenPro=${()=>go("pro")}
+  />`}
   ${typeof HomeAssistantStarterBar!=="undefined"&&html`<${HomeAssistantStarterBar} auth=${auth} onCreate=${props.onCreateAssistant||(()=>go("dot-fabrika"))} onManage=${()=>go("dot-fabrika")}/>`}
   <${SevenGallery} account=${auth.user?.id} open=${props.onOpenExample} toast=${props.toast} go=${go}/>
   <details class="sv-more"><summary>Tüm araçlar, koleksiyonlar ve son projeler</summary>
@@ -1564,6 +1580,7 @@ function ModelBrowser({models,auth,choice,onChoose,platformOnly=false}){
      <tr><td><${Icon} n="palette" s=${16}/> Canva (tasarım & MCP)</td><td>${auth.user.canva?html`<span style=${{color:"var(--ok)"}}>Bağlı</span>`:html`<button type="button" class="btn g s" onClick=${()=>go("baglantilar")}>Bağla</button>`}</td></tr>
      </tbody></table></div></div>
   <p class="sub">Varsayılan motor Gopilot (Neon Orkestra). İstersen Gemini, OpenAI veya OpenRouter API anahtarını bağlayarak doğrudan kendi hesabından da çalıştırabilirsin; kişisel hesaplar birbirinden bağımsızdır.</p>
+  ${window.__gmAccountBillingSection&&html`<${window.__gmAccountBillingSection} auth=${auth} go=${go} openPro=${()=>dispatchEvent(new Event("gm:buy-pro"))}/>`}
   ${!isAdminUser&&html`<${BillingHistory} toast=${toast}/>`}
   <h2><${Icon} n="key" s=${16}/> Kişisel API bağlantılarım</h2><p class="sub" style=${{marginTop:-4}}>Bağladığınız anahtarla yapılan üretimlerde Gitmapp kredisi düşmez; ücret doğrudan sağlayıcıya ödenir. Anahtarlar sunucuda şifreli tutulur ve bir daha gösterilmez.</p>
   <div class="grid" style=${{gridTemplateColumns:"repeat(auto-fill,minmax(min(100%,300px),1fr))"}}>${d.byok.map(b=>html`<div key=${b.provider} class="box" style=${{margin:0,display:"flex",flexDirection:"column",gap:8}}><div style=${{display:"flex",alignItems:"center",gap:8}}><b style=${{flex:1}}>${b.label}</b>${b.connected?html`<span class="tag" style=${{background:"#14532d",borderColor:"#166534",color:"#dcfce7"}}>Bağlı ••••${b.last4}</span>`:""}</div>
@@ -1587,7 +1604,7 @@ function CreditAdmin({selected="",done,close,toast}){
 /* ================= UYGULAMA ================= */
 // ---------- Oti: yan sohbet, sesli konuşma, oto pilot ----------
 
-const CP_VIEWS={elementler:"Elementler",figma:"Figma Kütüphanesi",akademi:"Akademi",beceriler:"Beceri Kütüphanesi",depo:"Depo",ana:"Ana sayfa",studio:"Geliştir",posta:"Posta",gunluk:"Günlük Brifing",saha:"Saha Stüdyosu","dot-fabrika":"Kişisel Ajanlar",ekosistem:"Kurumsal Ekosistem",magaza:"Keşfet",uygulamalarim:"Projeler",sablonlar:"Şablonlar","tasarim-kutuphanesi":"Tasarım kütüphanesi",efektler:"Efektler",temalar:"Temalar","ui-kitler":"UI Kitler",baglantilar:"Bağlantılar",eylem:"Eylem merkezi",otomasyon:"Git8",modeller:"Dil modelleri",hesabim:"Hesabım",guncel:"Güncellemeler",paketler:"Paketler",olustur:"Bize yaptır","ai-destek":"Yapay zekâ rehberi"};
+const CP_VIEWS={elementler:"Elementler",figma:"Figma Kütüphanesi",akademi:"Akademi",beceriler:"Beceri Kütüphanesi",depo:"Depo",ana:"Ana sayfa",studio:"Geliştir",posta:"Posta",gunluk:"Günlük Brifing",saha:"Saha Stüdyosu","dot-fabrika":"Kişisel Ajanlar",ekosistem:"Kurumsal Ekosistem",magaza:"Keşfet",uygulamalarim:"Projeler",sablonlar:"Şablonlar","tasarim-kutuphanesi":"Tasarım kütüphanesi",efektler:"Efektler",temalar:"Temalar","ui-kitler":"UI Kitler",baglantilar:"Bağlantılar",eylem:"Eylem merkezi",otomasyon:"Git8",modeller:"Dil modelleri",hesabim:"Hesabım",pro:"Gitmapp Pro · $199",guncel:"Güncellemeler",paketler:"Paketler",olustur:"Bize yaptır","ai-destek":"Yapay zekâ rehberi"};
 const CP_CONFIRM={yap:1,kontrol:1,kaydet:1,yayinla:1,sablon:1,yeni:1,github:1,baglan:1,akis_kural:1,hesap:1};
 const CHAT_DISCOVERY=[
  {action:"skills",title:"Bir uzmanlık seç",detail:"Araştırma, kod ve tasarım",image:"brand/home/assistant.webp"},
@@ -2493,6 +2510,7 @@ const KIND_TR={creator:"Kreatör Stüdyosu",build:"Geliştirme",plan:"Plan",revi
 function CountUp({v}){const [n,setN]=useState(v);const ref=useRef(v);useEffect(()=>{const from=ref.current,to=v;ref.current=v;if(from===to)return;const t0=performance.now();let raf;const step=t=>{const k=Math.min(1,(t-t0)/600);setN(Math.round(from+(to-from)*(1-Math.pow(1-k,3))));if(k<1)raf=requestAnimationFrame(step)};raf=requestAnimationFrame(step);return()=>cancelAnimationFrame(raf)},[v]);return n}
 /* ================= v5.58 — KREDİ VE ÖDEME (Stripe + Havale/EFT) ================= */
 const tlK=k=>((+k||0)/100).toLocaleString("tr-TR",{style:"currency",currency:"TRY",minimumFractionDigits:0,maximumFractionDigits:2});
+const fmtMoney=(k,cur="try")=>String(cur||"try").toLowerCase()==="usd"?"$"+((+k||0)/100).toLocaleString("en-US",{minimumFractionDigits:((+k||0)/100)%1===0?0:2,maximumFractionDigits:2}):tlK(k);
 const PAY_ST={pending:["Bekliyor","w"],paid:["Ödendi","ok"],cancelled:["İptal","n"],refunded:["İade edildi","n"],failed:["Başarısız","bad"]};
 const payChip=p=>html`<span class=${"bc-st "+PAY_ST[p.status][1]}>${PAY_ST[p.status][0]}${p.status==="pending"&&p.notified?" · ödendi bildirildi":""}</span>`;
 const copyTxt=(t,toast)=>{try{t=String(t);navigator.clipboard.writeText(/^[A-Z]{2}\d{2}[\sA-Z0-9]+$/.test(t)?t.replace(/\s/g,""):t);toast&&toast("Kopyalandı")}catch(e){}};
@@ -2540,16 +2558,17 @@ function BuyCredits({close,toast,focus}){
 function BillingHistory({toast}){
  const [b,setB]=useState(null),[tab,setTab]=useState("pay");
  const load=()=>api("GET","/api/billing").then(setB).catch(()=>setB({payments:[],log:[]}));
- useEffect(()=>{load();const h=()=>load();addEventListener("gm:credits",h);return()=>removeEventListener("gm:credits",h)},[]);
+ useEffect(()=>{load();const h=()=>load();addEventListener("gm:credits",h);addEventListener("gm:pro-updated",h);return()=>{removeEventListener("gm:credits",h);removeEventListener("gm:pro-updated",h)}},[]);
  if(!b)return null;
- return html`<div class="box bc-hist"><div class="bc-ht"><b>Kredi geçmişi</b><div class="seg" role="tablist"><button class=${tab==="pay"?"on":""} onClick=${()=>setTab("pay")}>Ödemelerim</button><button class=${tab==="log"?"on":""} onClick=${()=>setTab("log")}>Kredi hareketleri</button></div></div>
-  ${tab==="pay"?(b.payments.length?html`<div class="adm-table"><table><thead><tr><th>Kod</th><th>Tarih</th><th>Kredi</th><th>Tutar</th><th>Yöntem</th><th>Durum</th><th></th></tr></thead><tbody>${b.payments.map(p=>html`<tr key=${p.id}><td><code>${p.id}</code></td><td>${trDate(p.created)}</td><td>${p.credits}</td><td>${tlK(p.amount)}</td><td>${p.method==="stripe"?"Kart":"Havale"}</td><td>${payChip(p)}</td>
+ return html`<div class="box bc-hist"><div class="bc-ht"><b>Kredi ve Pro ödeme geçmişi</b><div class="seg" role="tablist"><button class=${tab==="pay"?"on":""} onClick=${()=>setTab("pay")}>Ödemelerim</button><button class=${tab==="log"?"on":""} onClick=${()=>setTab("log")}>Kredi hareketleri</button></div></div>
+  ${tab==="pay"?(b.payments.length?html`<div class="adm-table"><table><thead><tr><th>Kod</th><th>Tarih</th><th>Ürün / Kredi</th><th>Tutar</th><th>Yöntem</th><th>Durum</th><th></th></tr></thead><tbody>${b.payments.map(p=>html`<tr key=${p.id}><td><code>${p.id}</code></td><td>${trDate(p.created)}</td><td>${p.productType==="pro_license"?"Gitmapp Pro · ":""}${p.credits} kredi</td><td>${fmtMoney(p.amount,p.currency)}</td><td>${p.method==="stripe"?"Kart":"Havale"}</td><td>${payChip(p)}</td>
     <td>${p.status==="pending"&&html`<button class="btn g s" onClick=${async()=>{try{await api("POST","/api/billing/payments/"+p.id+"/"+(p.method==="stripe"?"verify":"cancel"));load();creditsSync()}catch(e){toast(e.message)}}}>${p.method==="stripe"?"Kontrol et":"İptal"}</button>`}</td></tr>`)}</tbody></table></div>`:html`<p class="bc-empty">Henüz ödeme yok.</p>`)
   :html`<div class="adm-table"><table><thead><tr><th>Tarih</th><th>Açıklama</th><th style=${{textAlign:"right"}}>Kredi</th></tr></thead><tbody>${b.log.map((l,i)=>html`<tr key=${i}><td>${trDate(l.created)}</td><td>${creditReason(l.reason)}</td><td class=${"bc-amt "+(l.amount<0?"neg":"pos")}>${l.amount>0?"+":""}${l.amount}</td></tr>`)}</tbody></table></div>`}</div>`;
 }
 const trDate=s=>{try{return new Date(String(s).replace(" ","T")+"Z").toLocaleString("tr-TR",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"})}catch(e){return s}};
 const creditReason=r=>{r=String(r||"");const m=r.match(/^(build|update|plan|review|todos|design|copilot|rehber|proto|convert)[:]?(.*)$/);if(m)return ({build:"Uygulama üretimi",update:"Düzenleme",plan:"Plan",review:"Kontrol",todos:"Ajan listesi",design:"Tasarım",copilot:"Asistan",rehber:"Rehber",proto:"Prototip",convert:"GitHub dönüştürme"}[m[1]]||m[1])+(m[2]?" · "+m[2].replace(/^:/,""):"");return r};
 function AdminBilling({toast}){
+ const [admTab,setAdmTab]=useState("pay");
  const [st,setSt]=useState(""),[term,setTerm]=useState("");const request=useRemoteData("/api/admin/billing?status="+st+"&q="+encodeURIComponent(term));const d=request.data;
  const [packs,setPacks]=useState(null),[busy,setBusy]=useState("");
  useEffect(()=>{if(d&&!packs)setPacks(d.packs.filter(p=>p.active).map(p=>({...p,price:p.price/100})))},[d]);
@@ -2564,13 +2583,19 @@ function AdminBilling({toast}){
   if(e.currentTarget.dataset.toggles){body.card=!!f.card;body.havale=!!f.havale}
   call("s",()=>api("POST","/api/admin/billing/settings",body).then(()=>{e.target.querySelectorAll('input[type=password]').forEach(i=>i.value="")}),"Kaydedildi")};
  const setP=(i,k,v)=>setPacks(ps=>ps.map((p,j)=>j===i?{...p,[k]:v}:k==="popular"&&v?{...p,popular:false}:p));
- const confirm1=p=>{const ref=prompt(p.id+" · "+tlK(p.amount)+" havalesini onayla.\nDekont/banka referansı (isteğe bağlı):","");if(ref===null)return;call(p.id,()=>api("POST","/api/admin/billing/payments/"+p.id+"/confirm",{reference:ref}),p.credits+" kredi yüklendi")};
+ const confirm1=p=>{const ref=prompt(p.id+" · "+fmtMoney(p.amount,p.currency)+" havalesini onayla.\nDekont/banka referansı (isteğe bağlı):","");if(ref===null)return;call(p.id,()=>api("POST","/api/admin/billing/payments/"+p.id+"/confirm",{reference:ref}),p.credits+" kredi yüklendi")};
  const refund=p=>{if(!confirm(p.id+" iade edilsin mi? Kullanıcının bakiyesinden "+p.credits+" kredi geri alınır"+(p.method==="stripe"?" ve tutar Stripe üzerinden kartına iade edilir.":".")))return;call(p.id,()=>api("POST","/api/admin/billing/payments/"+p.id+"/refund",{}),"İade edildi")};
  const box=(l,v,s)=>html`<div class="box" key=${l}><span>${l}</span><strong>${v}</strong>${s&&html`<small>${s}</small>`}</div>`;
- return html`<section class="cost-panel bc-adm"><div class="adm-row"><h1>Kredi ve ödemeler</h1></div>
+ return html`<section class="cost-panel bc-adm"><div class="adm-row" style=${{gap:10,flexWrap:"wrap"}}><h1>Kredi ve ödemeler</h1>
+   <div class="seg" role="tablist" aria-label="Ödeme yönetimi sekmeleri">
+    <button type="button" role="tab" aria-selected=${admTab==="pay"} class=${admTab==="pay"?"on":""} onClick=${()=>setAdmTab("pay")}>Kredi ve Ödemeler</button>
+    <button type="button" role="tab" aria-selected=${admTab==="pro"} class=${admTab==="pro"?"on":""} onClick=${()=>setAdmTab("pro")}>$199 Pro ve Mağaza Yayını</button>
+   </div>
+  </div>
+  ${admTab==="pro"?(window.__gmAdminStoreLaunchPanel?html`<${window.__gmAdminStoreLaunchPanel} billingData=${d} onRefreshBilling=${request.refresh}/>`:html`<p>Store yönetim paneli yüklenemedi.</p>`):html`
   <div class="adm-stats">${box("Bu ay gelir",tlK(X.month.a),X.month.n+" ödeme · "+X.month.c+" kredi")}${box("Toplam gelir",tlK(X.all.a),X.all.n+" ödeme")}${box("Bekleyen",X.pending.n,X.notified?X.notified+" kişi ödedim dedi":"")}${box("Bu ay harcanan kredi",X.usedMonth.toLocaleString("tr-TR"),"kullanıcılarda "+X.balance.toLocaleString("tr-TR")+" kredi")}</div>
   <div class="box"><div class="bc-ht"><h3>Ödemeler</h3><div class="seg">${[["","Tümü"],["pending","Bekleyen"],["paid","Ödendi"],["refunded","İade"],["cancelled","İptal"]].map(([k,l])=>html`<button key=${k} class=${st===k?"on":""} onClick=${()=>setSt(k)}>${l}</button>`)}</div><input class="in" aria-label="Ödemelerde ara" placeholder="E-posta ya da kod ara" value=${term} onInput=${e=>setTerm(e.target.value)} style=${{maxWidth:220}}/></div>
-   ${d.rows.length?html`<div class="adm-table"><table><thead><tr>${["Kod","Kullanıcı","Kredi","Tutar","Yöntem","Durum","Tarih",""].map(x=>html`<th key=${x}>${x}</th>`)}</tr></thead><tbody>${d.rows.map(p=>html`<tr key=${p.id} class=${p.status==="pending"&&p.notified?"bc-hot":""}><td><code>${p.id}</code>${p.reference&&p.reference!==p.id&&html`<small class="bc-ref">${p.reference}</small>`}</td><td>${p.name||""}<small>${p.email||"silinmiş hesap"}</small></td><td>${p.credits}</td><td>${tlK(p.amount)}</td><td>${p.method==="stripe"?"Kart":"Havale"}</td><td>${payChip(p)}</td><td>${trDate(p.created)}</td>
+   ${d.rows.length?html`<div class="adm-table"><table><thead><tr>${["Kod","Kullanıcı","Ürün / Kredi","Tutar","Yöntem","Durum","Tarih",""].map(x=>html`<th key=${x}>${x}</th>`)}</tr></thead><tbody>${d.rows.map(p=>html`<tr key=${p.id} class=${p.status==="pending"&&p.notified?"bc-hot":""}><td><code>${p.id}</code>${p.reference&&p.reference!==p.id&&html`<small class="bc-ref">${p.reference}</small>`}</td><td>${p.name||""}<small>${p.email||"silinmiş hesap"}</small></td><td>${p.productType==="pro_license"?"Gitmapp Pro · ":""}${p.credits}</td><td>${fmtMoney(p.amount,p.currency)}</td><td>${p.method==="stripe"?"Kart":"Havale"}</td><td>${payChip(p)}</td><td>${trDate(p.created)}</td>
     <td class="bc-ta">${p.status==="pending"&&p.method==="havale"&&html`<button class="btn s" disabled=${busy===p.id} onClick=${()=>confirm1(p)}>Onayla</button>`}${p.status==="pending"&&p.method==="stripe"&&html`<button class="btn g s" disabled=${busy===p.id} onClick=${()=>call(p.id,()=>api("POST","/api/admin/billing/payments/"+p.id+"/verify"),"Stripe'tan kontrol edildi")}>Doğrula</button>`}${p.status==="pending"&&html`<button class="btn g s" disabled=${busy===p.id} onClick=${()=>call(p.id,()=>api("POST","/api/admin/billing/payments/"+p.id+"/cancel"),"İptal edildi")}>İptal</button>`}${p.status==="paid"&&html`<button class="btn g s" disabled=${busy===p.id} onClick=${()=>refund(p)}>İade</button>`}</td></tr>`)}</tbody></table></div>`:html`<p>Kayıt yok.</p>`}</div>
   <div class="box"><h3>Kredi paketleri</h3><p>Fiyatlar TL; bonus kredi pakete eklenir. Kaldırılan paket eski ödemeler için gizlenir, silinmez.</p>
    ${packs&&html`<div class="bc-pe">${packs.map((p,i)=>html`<div class="bc-pr" key=${i}><label>Ad<input class="in" value=${p.label} onInput=${e=>setP(i,"label",e.target.value)}/></label><label>Kredi<input class="in" type="number" min="1" value=${p.credits} onInput=${e=>setP(i,"credits",e.target.value)}/></label><label>Bonus<input class="in" type="number" min="0" value=${p.bonus} onInput=${e=>setP(i,"bonus",e.target.value)}/></label><label>Fiyat (₺)<input class="in" type="number" min="10" step="0.01" value=${p.price} onInput=${e=>setP(i,"price",e.target.value)}/></label><label class="bc-ck"><input type="checkbox" checked=${!!p.popular} onChange=${e=>setP(i,"popular",e.target.checked)}/> Öne çıkar</label><button class="ib" title="Kaldır" disabled=${packs.length<2} onClick=${()=>setPacks(ps=>ps.filter((_,j)=>j!==i))}><${Icon} n="trash" s=${15}/></button></div>`)}</div>
@@ -2586,7 +2611,7 @@ function AdminBilling({toast}){
    <ol class="bc-steps"><li>dashboard.stripe.com › Developers › API keys sayfasından <b>Secret key</b>'i kopyala (önce test anahtarıyla dene: sk_test_…).</li><li>Developers › Webhooks › Add endpoint: adres <code>${S.stripe.webhookUrl}</code> <button type="button" class="ib sm" title="Kopyala" onClick=${()=>copyTxt(S.stripe.webhookUrl,toast)}><${Icon} n="copy" s=${13}/></button>, olaylar <code>checkout.session.completed</code>, <code>checkout.session.async_payment_succeeded</code>, <code>checkout.session.expired</code>.</li><li>Webhook'un <b>Signing secret</b>'ını (whsec_…) aşağıya gir. Webhook olmasa da ödeme, kullanıcı geri döndüğünde doğrulanır.</li></ol>
    <div class="bc-grid"><label class="w2">Secret key${S.stripe.secretFromEnv?" (sunucu ortamından)":""}<input class="in" type="password" name="stripeSecret" autocomplete="off" placeholder=${S.stripe.secret?"kayıtlı · değiştirmek için yaz":"sk_test_…"}/></label><label class="w2">Webhook signing secret<input class="in" type="password" name="stripeWebhook" autocomplete="off" placeholder=${S.stripe.webhook?"kayıtlı · değiştirmek için yaz":"whsec_…"}/></label>
     <label class="bc-ck"><input type="checkbox" name="card" defaultChecked=${S.card}/> Kart ile ödeme açık</label><label class="bc-ck"><input type="checkbox" name="havale" defaultChecked=${S.havale}/> Havale/EFT açık</label></div>
-   <div class="bc-acts"><button type="button" class="btn g s" disabled=${!S.stripe.secret||busy==="t"} onClick=${()=>call("t",()=>api("POST","/api/admin/billing/stripe-test").then(j=>toast("Stripe bağlantısı çalışıyor ("+(j.mode==="live"?"canlı":"test")+")")))}>Bağlantıyı test et</button><span style=${{flex:1}}></span><button class="btn s" disabled=${busy==="s"}>Kaydet</button></div></form>
+   <div class="bc-acts"><button type="button" class="btn g s" disabled=${!S.stripe.secret||busy==="t"} onClick=${()=>call("t",()=>api("POST","/api/admin/billing/stripe-test").then(j=>toast("Stripe bağlantısı çalışıyor ("+(j.mode==="live"?"canlı":"test")+")")))}>Bağlantıyı test et</button><span style=${{flex:1}}></span><button class="btn s" disabled=${busy==="s"}>Kaydet</button></div></form>`}
  </section>`;
 }
 /* ================= v5.60 — MÜŞTERİ AVI: Haritalar → analiz → teklif dizisi → yanıt → ödeme → teslim ================= */

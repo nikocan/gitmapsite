@@ -640,36 +640,44 @@
       </div>`;
     }
 
-    function ShellAccentPicker({ compact = false }) {
+    function ShellAccentPicker({ compact = false, showLabels = false }) {
       const [active, setActive] = useState(() => getShellAccent());
 
       useEffect(() => {
         const sync = () => setActive(getShellAccent());
         global.addEventListener?.("gm:shell-accent", sync);
-        return () => global.removeEventListener?.("gm:shell-accent", sync);
+        global.addEventListener?.("gm:settings", sync);
+        return () => {
+          global.removeEventListener?.("gm:shell-accent", sync);
+          global.removeEventListener?.("gm:settings", sync);
+        };
       }, []);
 
       function choose(id) {
         const next = setShellAccent(id);
         setActive(next);
+        if (typeof global.gsSet === "function") {
+          global.gsSet({ shellAccent: next });
+        }
         global.dispatchEvent?.(new CustomEvent("gm:shell-accent", { detail: next }));
       }
 
-      return html`<div class=${"ag-accent-picker" + (compact ? " is-compact" : "")} role="group" aria-label="Uygulama vurgu rengi">
-        ${!compact && html`<span class="ag-accent-lbl">Vurgu Rengi</span>`}
+      const activeItem = SHELL_ACCENTS.find((a) => a.id === active) || SHELL_ACCENTS[0];
+      return html`<div class=${"ag-accent-picker" + (compact ? " is-compact" : "") + (showLabels ? " has-labels" : "")} role="group" aria-label="Uygulama vurgu rengi">
+        ${!compact && html`<span class="ag-accent-lbl">Vurgu${!showLabels ? " · " + activeItem.label : ""}</span>`}
         <div class="ag-accent-swatches">
           ${SHELL_ACCENTS.map((item) => html`
             <button
               key=${item.id}
               type="button"
-              class=${"ag-accent-dot" + (active === item.id ? " on" : "")}
+              class=${"ag-accent-dot" + (active === item.id ? " on" : "") + (!showLabels ? " is-swatch" : "")}
               aria-label=${"Vurgu rengi: " + item.label}
               aria-pressed=${active === item.id}
               title=${item.label + " — " + item.desc}
               onClick=${() => choose(item.id)}
             >
-              <i style=${{ background: item.swatch }} aria-hidden="true"></i>
-              ${!compact && html`<span>${item.label}</span>`}
+              <i style=${{ background: item.swatch }} aria-hidden="true">${active === item.id ? html`<${Icon} n="check" s=${10}/>` : null}</i>
+              ${showLabels && html`<span>${item.label}</span>`}
             </button>
           `)}
         </div>

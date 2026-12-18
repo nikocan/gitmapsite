@@ -117,8 +117,8 @@
 /* Three explicit choices; the system preference is the default. */
 .work-shell :is(#side-options,#mobile-navigation) .appearance-picker{padding:var(--space-8) var(--space-10);border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-block:var(--space-4)}
 .work-shell :is(#side-options,#mobile-navigation) .appearance-picker>span{display:block;font-size:12px;color:var(--label2);padding-bottom:var(--space-8)}
-.work-shell :is(#side-options,#mobile-navigation) .appearance-picker>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-4)}
-.work-shell :is(#side-options,#mobile-navigation) .appearance-picker button{display:flex;align-items:center;justify-content:center;gap:var(--space-4);min-height:36px;width:auto;padding:var(--space-6) var(--space-4);border:0;border-radius:var(--r-s);font-size:12px;color:var(--txt);background:var(--workspace-soft)}
-.work-shell :is(#side-options,#mobile-navigation) .appearance-picker button[aria-pressed=true]{background:var(--workspace-user)!important;color:var(--workspace-user-text)!important}
-.work-shell :is(#side-options,#mobile-navigation) .appearance-picker button:hover{background:var(--workspace-hover)}
+.work-shell :is(#side-options,#mobile-navigation) .appearance-picker>.gm-ap-modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-4)}
+.work-shell :is(#side-options,#mobile-navigation) .appearance-picker>.gm-ap-modes button{display:flex;align-items:center;justify-content:center;gap:var(--space-4);min-height:36px;width:auto;padding:var(--space-6) var(--space-4);border:0;border-radius:var(--r-s);font-size:12px;color:var(--txt);background:var(--workspace-soft)}
+.work-shell :is(#side-options,#mobile-navigation) .appearance-picker>.gm-ap-modes button[aria-pressed=true]{background:var(--workspace-user)!important;color:var(--workspace-user-text)!important}
+.work-shell :is(#side-options,#mobile-navigation) .appearance-picker>.gm-ap-modes button:hover{background:var(--workspace-hover)}
 @media(prefers-reduced-motion:reduce){.work-shell .studio-focus *{scroll-behavior:auto}}
