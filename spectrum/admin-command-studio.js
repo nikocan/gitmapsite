@@ -530,12 +530,12 @@ window.GitmappAdminCommandStudio = function ({ React, html, Icon, api, copyText,
     return html`<section class="gm-acs-wrap" aria-label="Yönetim Komuta ve Uygulama Ajanları Stüdyosu">
       <header class="gm-acs-hero">
         <div class="gm-acs-hero-title">
-          <h1><${Icon} n="shield" s=${21}/> Yönetim Komuta & Uygulama Ajanları
+          <h1><${Icon} n="shield" s=${21}/> Operasyon özeti
             ${selectedAgent
               ? html`<span class="gm-acs-badge is-ok">${selectedAgent.name} · ${selectedAgent.assistantName || "Ajan"}</span>`
               : html`<span class="gm-acs-badge">Gitmapp Merkez (Git · Gemini)</span>`}
           </h1>
-          <p>Yönetim ekibine özel canlı sesli ve yazılı komuta merkezi: rapor, sunum, gösterim üretin ve bağlı uygulama ajanlarıyla (${selectedAgent?.assistantName || "EczaB2B · Oti, Order OS Flow · Oti CRM"}) doğrudan konuşun.</p>
+          <p>Bir uygulama seç, ajanıyla konuş veya rapor hazırla.</p>
         </div>
         <div class="gm-acs-hero-actions">
           <button type="button" class="gm-acs-pill-btn is-primary" disabled=${busy === "preset-eczab2b"} onClick=${() => setupPreset("eczab2b", "EczaB2B · Oti")}>
@@ -613,7 +613,7 @@ window.GitmappAdminCommandStudio = function ({ React, html, Icon, api, copyText,
       <div class="gm-acs-grid">
         <div class="gm-acs-col">
           <div class="gm-acs-col-head">
-            <h2><${Icon} n="chat" s=${17}/> ${selectedAgent ? `${selectedAgent.name} · ${selectedAgent.assistantName || "Ajan"} Sohbeti` : "Yönetim Asistanı Sohbeti"}</h2>
+            <h2><${Icon} n="chat" s=${17}/> ${selectedAgent ? `${selectedAgent.name} · ${selectedAgent.assistantName || "Ajan"} Sohbeti` : "Yönetim sohbeti"}</h2>
             <span class=${"gm-acs-badge " + (selectedAgent ? (selectedAgent.bridgeLastOk || selectedAgent.online ? "is-ok" : "is-warn") : "is-ok")}>
               ${selectedAgent ? (selectedAgent.hasBridgeUrl ? (selectedAgent.bridgeLastOk ? "Canlı Köprü" : "Köprü Ayarlı") : selectedAgent.online ? "Sinyal Çevrimiçi" : "Kuyruk / Telemetri") : "Git · Gemini Aktif"}
             </span>
@@ -681,9 +681,9 @@ window.GitmappAdminCommandStudio = function ({ React, html, Icon, api, copyText,
 
         <div class="gm-acs-col">
           <div class="gm-acs-col-head">
-            <h2><${Icon} n="layers" s=${17}/> Çıktı & Operasyon Sahnesi</h2>
+            <h2><${Icon} n="layers" s=${17}/> Raporlar ve işlemler</h2>
             <div style=${{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
-              <button type="button" class="gm-acs-chip" disabled=${!!busy} onClick=${() => generateOutput(stageTab === "presentation" || stageTab === "showcase" ? stageTab : "report")}>Sahneyi Tazele</button>
+              <button type="button" class="gm-acs-chip" disabled=${!!busy} onClick=${() => generateOutput(stageTab === "presentation" || stageTab === "showcase" ? stageTab : "report")}>Yenile</button>
             </div>
           </div>
 

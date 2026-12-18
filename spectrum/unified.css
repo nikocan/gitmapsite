@@ -1,0 +1,98 @@
+/* Application chrome only. Documents rendered inside project frames retain their theme. */
+:root[data-spectrum] #root .app.work-shell {
+ --paper:#121b2d; --wash:#0b1323; --ink:#f5f7fc; --quiet:#b4c3da; --rule:#30415b;
+ --action:#aec1e7; --tint:#1b3050; --solid:#214fd9;
+ --bg:var(--wash); --bg2:var(--paper); --txt:var(--ink); --mut:var(--quiet); --line:var(--rule);
+ --spectrum-bg:var(--wash); --spectrum-shell:var(--paper); --spectrum-panel:var(--paper);
+ --spectrum-raised:var(--paper); --spectrum-text:var(--ink); --spectrum-ink:var(--ink);
+ --spectrum-line:var(--rule); --spectrum-muted:var(--quiet); --spectrum-accent:var(--action);
+ --spectrum-hover:var(--tint); --spectrum-active:var(--tint);
+ --oti-panel:var(--paper); --oti-bg:var(--wash); --oti-ink:var(--ink); --oti-muted:var(--quiet);
+ --oti-blue:var(--action); --oti-line:var(--rule);
+ color:var(--ink);background:var(--wash);font-variant-numeric:tabular-nums;
+}
+:root[data-spectrum=light] #root .app.work-shell {
+ --paper:#fff; --wash:#f6f8fd; --ink:#101d36; --quiet:#52627b; --rule:#dde5f1;
+ --action:#194bc9; --tint:#eff3fa;
+}
+#root .app.work-shell .main{min-width:0;background:var(--wash)}
+#root .app.work-shell :is(.work-bar,.gm-top-tabs,.fs-topbar,.fs-studio-bar){
+ background:var(--paper);color:var(--ink);border-color:var(--rule);box-shadow:none
+}
+#root .app.work-shell :is(#workspace-navigation,#mobile-navigation){
+ --bg:#0b162b;--bg2:#101e36;--txt:#f8f9fd;--mut:#bfcde4;--line:#30405a;
+ --spectrum-shell:#0b162b;--spectrum-panel:#101e36;--spectrum-bg:#0b162b;--spectrum-raised:#1b2b45;
+ --spectrum-text:#f8f9fd;--spectrum-muted:#bfcee9;--spectrum-hover:#20355a;--spectrum-active:#234ed5;
+ --oti-side:#0b162b;--oti-ink:#fff;--oti-muted:#bfcee9;--oti-line:#30405a;
+ background:#0b162b!important;color:#f8f9fd!important;border-color:#20304c!important;
+}
+#root .app.work-shell :is(#workspace-navigation,#mobile-navigation) :is(.thread-nav,.thread-head,.thread-scroll,.thread-foot,.side-top,.side-foot,.navs,.thread-list){
+ background:#0b162b!important;color:#f8f9fd!important
+}
+#root .app.work-shell :is(#workspace-navigation,#mobile-navigation) :is(.nav,.thread-work,.thread-link,.thread-create,.thread-tools,.thread-search,.thread-close,.thread-back,.thread-row,.logo,.thread-empty,.nav-section summary){
+ background:transparent!important;color:#e7ecf8!important;border-radius:10px!important
+}
+#root .app.work-shell :is(#workspace-navigation,#mobile-navigation) :is(.nav,.thread-work,.thread-link,.thread-row):hover{background:#21375c!important}
+#root .app.work-shell :is(#workspace-navigation,#mobile-navigation) :is(.nav.on,.nav.active,.thread-create,[aria-current=page]){
+ background:var(--solid)!important;color:white!important
+}
+#root .app.work-shell :is(.box,.df-card,.df-mod-card,.fs-panel,.fs-session-card,.fs-deal-card,.git8-rule,.git8-editor,.oti-opendev-card,.ag-reader-card){
+ background:var(--paper);color:var(--ink);border:1px solid var(--rule);border-radius:16px;box-shadow:0 3px 14px #071d4206;min-width:0
+}
+#root .app.work-shell :is(.main,.fs-wrap,.git8-workspace) h1{font-size:clamp(22px,2vw,31px);line-height:1.22;letter-spacing:-.035em;text-wrap:balance}
+#root .app.work-shell :is(.adm-table,.fs-table) :is(td,th){padding:13px 12px;border-color:var(--rule);text-align:start}
+#root .app.work-shell :is(.adm-table,.fs-table) th{background:var(--wash);color:var(--quiet);font-weight:600}
+#root .app.work-shell :is(.adm-table,.fs-table) tbody tr:hover{background:var(--tint)}
+#root .app.work-shell :is(.gm-composer-shell,.fs-composer,.gm-acs-composer,.home-reference-composer){
+ background:var(--paper);border:1px solid var(--rule);border-radius:20px;box-shadow:0 6px 22px #0924550c
+}
+#root .app.work-shell :is(.gm-top-tabs,.fs-tabs,.gm-acs-tabs,.git8-nav){display:flex;overflow-x:auto;gap:6px;max-width:100%;scrollbar-width:thin}
+#root .app.work-shell :is(.gm-top-tabs,.fs-tabs,.gm-acs-tabs,.git8-nav) button{flex:none;min-height:38px;border-radius:9px}
+#root .app.work-shell :is(.gm-top-tabs,.fs-tabs,.gm-acs-tabs,.git8-nav) :is([aria-selected=true],.on,.is-active,[aria-pressed=true]){
+ background:var(--tint)!important;color:var(--action)!important;border-color:transparent!important
+}
+#root .app.work-shell :is(.git8-primary,.gm-acs-composer button[type=submit],.fs-btn.primary,.prompt-submit):not(:disabled){background:var(--solid)!important;color:white!important}
+#root .app.work-shell :is(.fs-wrap,.git8-workspace,.gm-acs-wrap){gap:20px;min-width:0;overflow-wrap:anywhere}
+#root .app.work-shell :is(.fs-session-grid,.fs-prospect-grid,.df-mod-grid){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:16px}
+#root .app.work-shell .fs-table-wrap{overflow:auto}
+#root .app.work-shell .fs-studio-bar{flex-wrap:wrap;gap:12px}
+#root .app.work-shell .fs-preview-stage{background:var(--wash);border-radius:14px}
+#root .app.work-shell .git8-rule{padding:16px;margin-block:8px}
+#root .app.work-shell .git8-map{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;padding:18px;margin:12px 0;background:radial-gradient(var(--rule) 1px,transparent 1px) 0 0/14px 14px var(--wash);border-radius:14px}
+#root .git8-map button{display:grid;gap:6px;align-content:start;text-align:start;color:var(--ink);background:var(--paper);padding:14px;border:1px solid var(--rule);border-radius:12px;overflow-wrap:anywhere;cursor:pointer}
+#root .git8-map b{color:var(--action);font-size:13px}
+#root .git8-map button:hover{border-color:var(--action)}
+#root .app.work-shell .gm-acs-wrap{--acs-panel:var(--paper);--acs-raised:var(--wash);--acs-line:var(--rule);--acs-ink:var(--ink);--acs-mut:var(--quiet);--acs-acc:var(--action);container-type:inline-size}
+#root .gm-acs-wrap :is(.gm-acs-hero,.gm-acs-servers,.gm-acs-section-card,.gm-acs-kpi,.gm-acs-item-row){background:transparent;border:0;box-shadow:none;padding:10px 0}
+#root .gm-acs-wrap .gm-acs-item-row{border-bottom:1px solid var(--rule);border-radius:0}
+#root .gm-acs-wrap .gm-acs-hero{flex-wrap:wrap}
+#root .gm-acs-wrap .gm-acs-hero-title p{color:var(--quiet);max-width:62ch}
+#root .gm-acs-wrap .gm-acs-grid{grid-template-columns:minmax(0,1fr);gap:20px}
+#root .gm-acs-wrap .gm-acs-col{padding:clamp(12px,2cqi,24px);background:var(--paper);border-color:var(--rule)}
+#root .gm-acs-wrap .gm-acs-col:first-child{background:linear-gradient(160deg,var(--tint),var(--paper) 65%)}
+#root .gm-acs-wrap .gm-acs-msg:not(.is-user){background:transparent;border:0;padding-inline:0}
+#root .gm-acs-wrap .gm-acs-msg.is-user{background:var(--tint);color:var(--ink)}
+#root .gm-acs-wrap :is(.gm-acs-chip,.gm-acs-tab,.gm-acs-pill-btn,.gm-acs-server-pill){border-radius:9px;min-height:38px;white-space:normal}
+#root .gm-acs-wrap .gm-acs-kpis{grid-template-columns:repeat(auto-fit,minmax(min(100%,125px),1fr))}
+@container (min-width:940px){
+ #root .gm-acs-wrap .gm-acs-grid{grid-template-columns:minmax(0,1fr) clamp(310px,32cqi,410px)}
+ #root .gm-acs-grid .gm-acs-col:first-child{grid-column:2;grid-row:1}
+ #root .gm-acs-grid .gm-acs-col:last-child{grid-column:1;grid-row:1}
+}
+@media(max-width:760px){
+ #root .app.work-shell :is(.fs-wrap,.git8-workspace,.gm-acs-wrap){padding-inline:10px;gap:12px}
+ #root .app.work-shell :is(.git8-map,.git8-fields,.fs-grid){grid-template-columns:minmax(0,1fr)}
+ #root .app.work-shell .git8-map{padding:10px;gap:8px}
+ #root .app.work-shell .git8-map button{padding:10px}
+ #root .app.work-shell :is(.fs-studio-bar-left,.fs-studio-bar-right,.gm-acs-hero-actions,.gm-acs-col-head,.git8-panel-head){min-width:0;flex-wrap:wrap}
+ #root .app.work-shell :is(.fs-wrap,.gm-acs-wrap,.git8-workspace) button{min-height:42px}
+}
+#root .app.work-shell :is(button,a,input,textarea,select):focus-visible{outline:2px solid #7b9ad9!important;outline-offset:2px}
+@media(prefers-reduced-motion:no-preference){
+ #root .app.work-shell :is(.nav,.thread-work,.git8-map button,.fs-tab,.gm-acs-tab){transition:background-color .18s ease,color .18s ease,border-color .18s ease}
+}
+/* Light-mode thread animation defaults assume a pale rail. */
+#root .app.work-shell :is(#workspace-navigation,#mobile-navigation) .thread-link[aria-current=true]{background:#214fd9!important;color:white!important}
+#root .app.work-shell :is(#workspace-navigation,#mobile-navigation) .thread-link > span:first-of-type{color:inherit!important}
+#root .app.work-shell :is(#workspace-navigation,#mobile-navigation) .thread-row-wrap[data-status=running] .thread-link:not([aria-current=true]) > span:first-of-type{color:#acd9e7!important}
+#root .app.work-shell :is(#workspace-navigation,#mobile-navigation) :is(.ag-side-new-chat,.ag-side-filter-btn,.ag-side-sec-toggle,.ag-side-sec-add,.thread-row-act){color:#e9edf8!important;background:#142540!important}
