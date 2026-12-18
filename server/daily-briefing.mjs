@@ -76,7 +76,7 @@ function decodeEntities(raw) {
 
 function classifyTechTopic(text) {
   const t = String(text || "").toLowerCase();
-  if (/\b(ai|llm|gpt|claude|gemini|model|agent|inference|neural|openai|anthropic|diffusion)\b/.test(t)) return "ai";
+  if (/\b(ai|llm|gemini|claude|antigravity|model|agent|inference|neural|anthropic|diffusion)\b/.test(t)) return "ai";
   if (/\b(css|design|ui|ux|figma|3d|webgl|canvas|animation|typography|tailwind)\b/.test(t)) return "design";
   if (/\b(product|startup|launch|growth|saas|pricing|retention|analytics|user|revenue)\b/.test(t)) return "product";
   return "web";
@@ -125,9 +125,8 @@ function parseRssItems(xml, sourceName, maxItems = 6) {
 export function registerDailyBriefing({
   db, route, need,
   ghRead = null, githubToken = "",
-  chatgpt = null, planCompletion = null,
-  dotOpenAIKeys = null, chatWith = null, chat = null,
-  hasPlatformAi = () => false, openaiBase = () => "https://api.openai.com/v1",
+  dotGeminiKeys = null, chatWith = null, chat = null,
+  hasPlatformAi = () => false, geminiBase = () => "https://generativelanguage.googleapis.com/v1beta/openai",
   fetcher = fetch, clock = Date.now, allowLocal = false,
   sourcesConfig = null, mediaResolver = null
 }) {
@@ -617,36 +616,19 @@ export function registerDailyBriefing({
       return JSON.parse(cleaned);
     };
 
-    // 1. Kullanıcının bağlı ChatGPT Planı
-    if (chatgpt?.enabled && typeof chatgpt.access === "function" && typeof planCompletion === "function") {
+    // 1. Kullanıcının kişisel Google Gemini anahtarı
+    if (typeof dotGeminiKeys === "function" && typeof chatWith === "function") {
       try {
-        const token = await chatgpt.access(user.id);
-        if (token) {
-          const out = await planCompletion(openaiBase(), {
-            method: "POST",
-            headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
-            body: JSON.stringify({ model: "gpt-5.2-codex", messages, stream: false })
-          }, fetcher);
-          const content = out?.choices?.[0]?.message?.content;
-          const parsed = parseJson(content);
-          return { engine: "chatgpt_plan", content: normalizeSynthesized(parsed, fallback, globalDigest.items || []) };
-        }
-      } catch { }
-    }
-
-    // 2. Kullanıcının kişisel OpenAI anahtarı
-    if (typeof dotOpenAIKeys === "function" && typeof chatWith === "function") {
-      try {
-        const key = dotOpenAIKeys(user)?.[0];
+        const key = dotGeminiKeys(user)?.[0];
         if (key) {
-          const out = await chatWith({ provider: "openai", base: openaiBase(), key, model: "gpt-4.1-mini" }, messages, 1600);
+          const out = await chatWith({ provider: "gemini", base: geminiBase(), key, model: "gemini-2.5-flash" }, messages, 1600);
           const parsed = parseJson(out?.text);
-          return { engine: "openai_key", content: normalizeSynthesized(parsed, fallback, globalDigest.items || []) };
+          return { engine: "gemini_key", content: normalizeSynthesized(parsed, fallback, globalDigest.items || []) };
         }
       } catch { }
     }
 
-    // 3. Gitmapp Platform AI yedeği
+    // 2. Gitmapp Platform AI yedeği
     if (hasPlatformAi() && typeof chat === "function") {
       try {
         const out = await chat(messages, 1600);
@@ -655,7 +637,7 @@ export function registerDailyBriefing({
       } catch { }
     }
 
-    // 4. Belirlenimci yerel özet
+    // 3. Belirlenimci yerel özet
     return { engine: "heuristic", content: fallback };
   }
 
@@ -751,8 +733,7 @@ export function registerDailyBriefing({
       briefing,
       prefs: readPrefs(user.id),
       historyDays: historyDaysFor(user.id),
-      nextRefreshAt: nextIstanbulMidnightMs(clock()),
-      chatgptConnected: !!chatgpt?.enabled
+      nextRefreshAt: nextIstanbulMidnightMs(clock())
     };
   });
 
@@ -775,8 +756,7 @@ export function registerDailyBriefing({
       briefing,
       prefs: readPrefs(user.id),
       historyDays: historyDaysFor(user.id),
-      nextRefreshAt: nextIstanbulMidnightMs(nowMs),
-      chatgptConnected: !!chatgpt?.enabled
+      nextRefreshAt: nextIstanbulMidnightMs(nowMs)
     };
   });
 
@@ -809,8 +789,7 @@ export function registerDailyBriefing({
       briefing,
       prefs: readPrefs(user.id),
       historyDays: historyDaysFor(user.id),
-      nextRefreshAt: nextIstanbulMidnightMs(clock()),
-      chatgptConnected: !!chatgpt?.enabled
+      nextRefreshAt: nextIstanbulMidnightMs(clock())
     };
   });
 

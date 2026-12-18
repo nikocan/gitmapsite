@@ -66,35 +66,35 @@ export const DEFAULT_MODEL_POLICY = Object.freeze({
   free_demo: {
     tierLabel: "Ücretsiz Demo (Düşük Maliyet)",
     defaultModel: "dot-local-template",
-    aiModel: "gpt-5.4-mini",
-    allowedModels: ["dot-local-template", "gpt-5.4-mini", "gpt-4.1-mini"],
+    aiModel: "antigravity/gemini-4-flash",
+    allowedModels: ["dot-local-template", "antigravity/gemini-4-flash", "antigravity/gemini-4-hydrogen"],
     allowedTools: ["template_renderer", "visual_library", "menu_merge", "ai_incremental_html"],
     allowedRepos: [],
     estCostKurus: 350,
     maxCostKurus: 1500,
-    rationale: "Ücretsiz demo aşamasında ekonomik hızlı model (veya çevrimdışı/limit durumunda 0 ₺ yerel şablon) seçilir.",
+    rationale: "Ücretsiz demo aşamasında ekonomik hızlı Antigravity modeli (veya çevrimdışı/limit durumunda 0 ₺ yerel şablon) seçilir.",
   },
   exception_demo: {
     tierLabel: "Onaylı Demo İstisnası",
-    defaultModel: "gpt-5.4",
-    aiModel: "gpt-5.4",
-    allowedModels: ["dot-local-template", "gpt-5.4", "gpt-5.4-mini"],
+    defaultModel: "antigravity/gemini-4-pro",
+    aiModel: "antigravity/gemini-4-pro",
+    allowedModels: ["dot-local-template", "antigravity/gemini-4-pro", "antigravity/gemini-4-flash"],
     allowedTools: ["template_renderer", "visual_library", "menu_merge", "ai_custom_html", "ai_incremental_html"],
     allowedRepos: [],
     estCostKurus: 900,
     maxCostKurus: 4000,
-    rationale: "Merkez onaylı demo istisnası ile orta kademe model sınırlı bütçeyle açılır.",
+    rationale: "Merkez onaylı demo istisnası ile dengeli Antigravity modeli sınırlı bütçeyle açılır.",
   },
   paid_dev: {
     tierLabel: "Ön Ödemeli Üretim (Onaylı Bütçe)",
-    defaultModel: "gpt-5.5",
-    aiModel: "gpt-5.5",
-    allowedModels: ["gpt-5.5", "gpt-5.4", "dot-local-template"],
+    defaultModel: "antigravity/gemini-4-carbon",
+    aiModel: "antigravity/gemini-4-carbon",
+    allowedModels: ["antigravity/gemini-4-carbon", "antigravity/neon-orchestrator", "antigravity/gemini-4-pro", "dot-local-template"],
     allowedTools: ["template_renderer", "visual_library", "ai_custom_html", "ai_incremental_html", "studio_handoff"],
     allowedRepos: ["gitmapp-studio-templates"],
     estCostKurus: 2500,
     maxCostKurus: 15000,
-    rationale: "Ön ödeme doğrulandığı için onaylı bütçe içinde güçlü üretim modeli yetkilendirilir.",
+    rationale: "Ön ödeme doğrulandığı için onaylı bütçe içinde tam yetkili Antigravity üretim modeli yetkilendirilir.",
   },
 });
 
@@ -1095,7 +1095,8 @@ export function registerFieldSales({
       },
       devMode: quoteReviewOn,
       aiLiveBuilderReady: !!aiReady(),
-      openaiRealtimeReady: !!realtimeReady(user, "gitmapp"),
+      geminiLiveReady: !!realtimeReady(user, "gitmapp"),
+      liveVoiceReady: !!realtimeReady(user, "gitmapp"),
       havale: billing?.havale ? billing.havale() : null,
       cardOn: billing?.cardOn ? billing.cardOn() : false,
     };
@@ -1872,18 +1873,19 @@ export function registerFieldSales({
     return { deal: dealDetail(q("SELECT * FROM field_deals WHERE id=?").get(d.id)), demoVersion: nextVersion, revisionId: newRevId };
   }));
 
-  // OpenAI canlı ses; müşteri ses onayı ve temsilci yetkisi her bağlantıda denetlenir.
+  // Antigravity / Gemini canlı ses; müşteri ses onayı ve temsilci yetkisi her bağlantıda denetlenir.
   route("POST", "/api/field/deals/:id/voice", async ({ user, params, body, res }) => {
     requireFieldAccess(user);
     const d = ownDeal(user, params.id);
     need(d.voice_consent === "granted", 403, "Canlı sesli görüşme için önce müşterinin açık ses onayını kaydedin.");
     const provider = body?.provider || "gitmapp";
-    need(["gitmapp", "openai"].includes(provider), 400, "Sesli görüşme yalnız OpenAI hesabıyla açılır.");
-    need(typeof createRealtimeCall === "function" && realtimeReady(user, provider), 503, "OpenAI sesli görüşmesi hazır değil. Yazarak devam edebilirsin.");
+    need(provider !== "openai" && provider !== "chatgpt", 410, "Bu ses sağlayıcısı kaldırıldı. Antigravity ses bağlantısını kullan.");
+    need(["gitmapp", "gemini"].includes(provider), 400, "Sesli görüşme yalnız Gitmapp veya Google Gemini hesabıyla açılır.");
+    need(typeof createRealtimeCall === "function" && realtimeReady(user, provider), 503, "Canlı sesli görüşme hazır değil. Yazarak devam edebilirsin.");
     const sectorLabel = SECTORS.find((s) => s.id === d.sector)?.ad || d.sector;
     const kindLabel = TARGET_KINDS[d.target_kind] || d.target_kind;
     const systemInstruction = [
-      `Sen Dot'sun — Gitmapp'in saha satış görüşmelerindeki canlı sesli tasarım asistanısın.`,
+      `Sen Oti'sin — Gitmapp'in saha satış görüşmelerindeki canlı sesli tasarım asistanısın.`,
       `Şu an saha temsilcisi ile birlikte müşteri (${d.customer_name} · ${sectorLabel} · ${kindLabel}) yanındasın.`,
       `Mevcut taslak: ${d.draft_id || d.id} (sürüm v${d.demo_version || 0}). Kapsam: ${d.scope_text || d.brief || "Belirleniyor"}.`,
       `Kurallar:`,
@@ -1905,19 +1907,19 @@ export function registerFieldSales({
     }];
     let result;
     try {
-      result = await voiceQuota.run({ userId: user.id, body, provider: "openai-realtime", route: "/api/field/deals/" + d.id + "/voice", res }, signal =>
-        createRealtimeCall({ user, provider, sdp: body?.sdp, instructions: systemInstruction, tools, voice: "marin", signal }));
+      result = await voiceQuota.run({ userId: user.id, body, provider: "gemini-live", route: "/api/field/deals/" + d.id + "/voice", res }, signal =>
+        createRealtimeCall({ user, provider, instructions: systemInstruction, tools, voice: "Puck", signal }));
     } catch (error) {
       if (error?.scope === "provider" && Number.isInteger(error.status)) throw voiceQuota.makeError(error.status, error.message, { userId: user.id, res, code: error.code, scope: "provider", retryable: error.retryable, retryAfter: error.retryAfter });
       throw error;
     }
     res?.setHeader?.("Cache-Control", "no-store");
-    addEvent(d.id, d.rep_id, user, "voice_live_started", "OpenAI canlı sesli görüşmesi başlatıldı.");
+    addEvent(d.id, d.rep_id, user, "voice_live_started", "Canlı sesli görüşme başlatıldı.");
     return result;
   });
   route("POST", "/api/field/deals/:id/live-token", ({ user, params }) => {
     requireFieldAccess(user); ownDeal(user, params.id);
-    need(false, 410, "Bu ses bağlantısı kaldırıldı. Sayfayı yenileyip OpenAI sesli görüşmesini başlat.");
+    need(false, 410, "Bu uç nokta güncellendi. Sayfayı yenileyip Antigravity canlı sesini başlat.");
   });
 
   // Pahalı demo istisnası talebi (müşteri akışını durdurmadan merkeze iletilir)

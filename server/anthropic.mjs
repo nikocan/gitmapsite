@@ -13,7 +13,7 @@ function part(p) {
 }
 const blocks = (c) => (Array.isArray(c) ? c : [c]).map(part).filter((b) => b.type !== "text" || b.text.trim());
 
-// OpenAI istek gövdesi → Anthropic Messages gövdesi
+// Uyumlu sohbet istek gövdesi → Anthropic Messages gövdesi
 export function toAnthropic(body) {
   const system = [], messages = [];
   for (const m of body.messages || []) {
@@ -35,7 +35,7 @@ export function toAnthropic(body) {
   return out;
 }
 const finishOf = (r) => r === "max_tokens" ? "length" : r === "tool_use" ? "tool_calls" : "stop";
-// Anthropic kullanım bilgisi → OpenAI biçimi (+ önbellek ayrıntısı). prompt_tokens önbellekten okunan ve yazılanı da içerir.
+// Anthropic kullanım bilgisi → Standart kullanım biçimi (+ önbellek ayrıntısı). prompt_tokens önbellekten okunan ve yazılanı da içerir.
 export function usageOf(u = {}) {
   const input = (u.input_tokens || 0) + (u.cache_read_input_tokens || 0) + (u.cache_creation_input_tokens || 0), output = u.output_tokens || 0;
   return { prompt_tokens: input, completion_tokens: output, total_tokens: input + output, prompt_tokens_details: { cached_tokens: u.cache_read_input_tokens || 0, cache_write_tokens: u.cache_creation_input_tokens || 0 } };
@@ -46,7 +46,7 @@ export function fromAnthropic(j) {
 }
 // Fail closed for stale integrations without reading or forwarding their keys.
 export async function anthropicFetch() {
-  return new Response(JSON.stringify({error:{message:"Bu sağlayıcı kaldırıldı. OpenAI API hesabını seç."}}), {
+  return new Response(JSON.stringify({error:{message:"Bu sağlayıcı kaldırıldı. Antigravity · Neon Orkestra kullanılır."}}), {
     status:410,headers:{"Content-Type":"application/json"},
   });
 }

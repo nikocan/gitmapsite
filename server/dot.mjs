@@ -15,7 +15,7 @@ import {
   USER_NAVIGATION_VIEWS,
   ADMIN_NAVIGATION_VIEWS
 } from "./dot-brain.mjs";
-import { createOpenAIRealtimeCall, openAIRealtimeVoice, OPENAI_TRANSCRIPTION_MODEL } from "./openai-realtime.mjs";
+import { mintGeminiLiveToken, resolveGeminiVoice } from "./gemini-live.mjs";
 import { createDotVoiceQuota } from "./dot-voice-quota.mjs";
 import { analyzeLocalBranchRelations } from "./version-control.mjs";
 
@@ -129,7 +129,7 @@ const optTool = (name, description, properties = {}, required = []) => ({
   parameters: { type: "object", properties, required, additionalProperties: false }
 });
 
-function realtimeDot({ project, studio = false, orchestrate = false, policy = "auto", screen = "ana", zone, now = Date.now(), model = "gpt-realtime-2.1", workspace = false, mail = false, adminMode = false, workspaceMode = "", sysContext = null }) {
+function realtimeDot({ project, studio = false, orchestrate = false, policy = "auto", screen = "ana", zone, now = Date.now(), model = "gemini-live-2.5-flash", workspace = false, mail = false, adminMode = false, workspaceMode = "", sysContext = null }) {
   const timing = dotTime(zone, now);
   const extraTools = [];
   if (mail && adminMode) {
@@ -192,10 +192,8 @@ function realtimeDot({ project, studio = false, orchestrate = false, policy = "a
         (adminMode ? "\nYetki: Yönetici Modu (Yönetim + Stüdyo tam yetkili)." : "") +
         "\nAktif ekran: " + String(screen || "ana") + ".",
       audio: {
-        input: { transcription: { model: OPENAI_TRANSCRIPTION_MODEL, language: "tr" },
-          noise_reduction: { type: "near_field" },
-          turn_detection: { type: "semantic_vad", eagerness: "auto", create_response: true, interrupt_response: true } },
-        output: { voice: "marin" }
+        input: { transcription: { language: "tr" } },
+        output: { voice: "Puck" }
       },
       tool_choice: "auto",
       tools: [
@@ -246,7 +244,7 @@ function realtimeDot({ project, studio = false, orchestrate = false, policy = "a
           appId: string("İsteğe bağlı proje kimliği")
         }, []),
         optTool("baglantilari_goster", "Sohbette bağlantı kartını açar. Parola veya anahtar isteme.", {
-          provider: string("github, google, hostinger, canva, openai veya list")
+          provider: string("github, google, hostinger, canva veya list")
         }, []),
         tool("onaylari_goster", "Bekleyen gerçek onayları ve izinleri bu sohbette gösterir. Karar vermez."),
         tool("onayla_ve_baslat", "Kullanıcı sesli olarak 'onay verdim / başlat / gönder / uygula' dediğinde ekranda bekleyen görevi hemen çalıştırır."),
@@ -345,10 +343,8 @@ function realtimeDot({ project, studio = false, orchestrate = false, policy = "a
         : studio ? "Kullanıcı Stüdyo oturumunda. Bir uygulama, site veya oyun üretmek ya da düzenlemek istediğinde studyo_oner aracını kullan. Stüdyo durumunu studyo_durumu ile öğren."
         : "Kod işi için kullanıcı önce ekrandan proje seçmeli."),
     audio: {
-      input: { transcription: { model: OPENAI_TRANSCRIPTION_MODEL, language: "tr" },
-        noise_reduction: { type: "near_field" },
-        turn_detection: { type: "semantic_vad", eagerness: "auto", create_response: true, interrupt_response: true } },
-      output: { voice: "marin" }
+      input: { transcription: { language: "tr" } },
+      output: { voice: "Puck" }
     },
     tool_choice: "auto",
     tools: [
@@ -370,7 +366,7 @@ function realtimeDot({ project, studio = false, orchestrate = false, policy = "a
   };
 }
 
-export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, encKey, decKey,
+export function registerDot({ db, route, need, codeAgent, keys, geminiOrigin = () => "https://generativelanguage.googleapis.com", model, isAdmin, encKey, decKey,
   chatDot, fallbackChatDot, adminChatDot = null, adminFallbackChatDot = null, adminEngine = null,
   allowLocal = false, clock = Date.now, fetchImpl = fetch, interval = 10000,
   capabilities = null, onReminderDue = null, getInventorySummary = null, onSlaSweep = null, slaInterval = 15 * 60 * 1000,
@@ -441,7 +437,7 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
     const code = safe ? error.code : "voice_provider_unavailable";
     const retryable = safe ? error.retryable : true;
     const retryAfter = safe ? error.retryAfter : 30;
-    const message = safe ? error.message : "OpenAI ses hizmetine ulaşılamadı. Biraz sonra tekrar dene.";
+    const message = safe ? error.message : "Antigravity ses hizmetine ulaşılamadı. Biraz sonra tekrar dene.";
     return voiceQuota.makeError(status, message, { userId, res, unlimited, quota, code, scope: "provider", retryable, retryAfter });
   };
   const follow = userPrefix && registerOtiFollow({ db, route, need, clock, encKey, decKey,
@@ -476,7 +472,8 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
   }));
   const voiceAccount = value => {
     const provider = value || "gitmapp";
-    need(["gitmapp", "openai"].includes(provider), 400, "Sesli görüşme yalnız OpenAI hesabıyla açılır.");
+    need(provider !== "openai" && provider !== "chatgpt", 410, "Bu ses sağlayıcısı kaldırıldı. Antigravity ses bağlantısını kullan.");
+    need(["gitmapp", "gemini"].includes(provider), 400, "Sesli görüşme yalnız Gitmapp veya Google Gemini hesabıyla açılır.");
     return provider;
   };
   const threadKey = (project, studio, conversation) => {
@@ -691,8 +688,8 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
     const adminRoute = !requireUserAuth;
     const persona = adminRoute ? "git" : "dot";
     const resolveEngine = user => adminRoute
-      ? (typeof adminEngine === "function" ? adminEngine(user) : { persona: "git", provider: "openai", label: "OpenAI" })
-      : { persona: "dot", provider: "openai", label: "Oti" };
+      ? (typeof adminEngine === "function" ? adminEngine(user) : { persona: "git", provider: "gemini", label: "Antigravity" })
+      : { persona: "dot", provider: "gemini", label: "Oti" };
     const wrap = fn => ctx => {
       if (requireUserAuth) need(ctx.user, 401, "Oti’yi kullanmak için giriş yapman gerekiyor.");
       return fn(ctx);
@@ -743,18 +740,18 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
       const focused = url.searchParams.get("reminder") || "";
       const queryText = url.searchParams.get("q") || project?.title || "";
       const provider = voiceAccount(url.searchParams.get("provider"));
-      const hasOpenaiVoice = keys(user, provider).length > 0;
+      const hasLiveVoice = keys(user, provider).length > 0;
       return {
         persona,
         engine: resolveEngine(user),
-        voiceEngine: hasOpenaiVoice ? "openai-realtime" : null,
+        voiceEngine: hasLiveVoice ? "gemini-live" : null,
         voiceAccount: provider, threadId: pid, conversation: url.searchParams.get("conversation") || "",
         messages: messages(user.id, pid),
         work: workView(user.id, project),
-        voice: hasOpenaiVoice,
-        voiceProviders: { openaiRealtime: hasOpenaiVoice },
+        voice: hasLiveVoice,
+        voiceProviders: { geminiLive: hasLiveVoice },
         voiceQuota: voiceQuota.usage(user.id, { unlimited: !!isAdmin?.(user) }),
-        tts: typeof ttsAvailable === "function" ? !!ttsAvailable(user, provider) : hasOpenaiVoice,
+        tts: typeof ttsAvailable === "function" ? !!ttsAvailable(user, provider) : hasLiveVoice,
         myApps: listMyApps(user.id),
         openDevelopments: listOpenDevelopments(db, user, { adminMode: !!isAdmin?.(user) }),
         recommendedSkills: searchDotSkills(queryText, 4),
@@ -1011,19 +1008,29 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
       }
       if (follow) sysContext.otiFollow = follow.context(user);
       const session = realtimeDot({ ...context, sysContext });
-      session.audio.output.voice = openAIRealtimeVoice(body.voice || session.audio.output.voice);
+      const resolvedVoice = resolveGeminiVoice(body.voice || session.audio?.output?.voice);
       try {
         const unlimited = !!isAdmin?.(user);
-        const result = await voiceQuota.run({ userId: user.id, body, provider: "openai-realtime", route: basePrefix + "/voice", res, unlimited }, signal =>
-          createOpenAIRealtimeCall({ apiKeys: credentials, sdp: body.sdp, model: model(), session, userId: user.id, fetchImpl, signal }));
+        const result = await voiceQuota.run({ userId: user.id, body, provider: "gemini-live", route: basePrefix + "/voice", res, unlimited }, signal =>
+          mintGeminiLiveToken({
+            apiKeys: credentials,
+            baseUrl: geminiOrigin(),
+            model: model(),
+            systemInstruction: session.instructions,
+            voiceName: resolvedVoice,
+            tools: session.tools,
+            resumptionHandle: body.resumptionHandle,
+            fetchImpl,
+            signal
+          }));
         res?.setHeader("Cache-Control", "no-store");
         return { ...result, voiceAccount: provider, threadId: pid, conversation: body.conversation || "", history: messages(user.id, pid).slice(-20) };
       } catch (error) {
-        throw providerError(error, "openai-realtime", user.id, res, !!isAdmin?.(user));
+        throw providerError(error, "gemini-live", user.id, res, !!isAdmin?.(user));
       }
     }));
     route("POST", basePrefix + "/live-token", wrap(() => {
-      need(false, 410, "Bu ses bağlantısı kaldırıldı. Sayfayı yenileyip OpenAI sesli görüşmesini başlat.");
+      need(false, 410, "Bu uç nokta güncellendi. Sayfayı yenileyip Antigravity canlı sesini başlat.");
     }));
 
     route("POST", basePrefix + "/reminders", wrap(({ user, body }) => {

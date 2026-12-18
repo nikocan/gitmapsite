@@ -31,7 +31,7 @@
             task: isSvg ? "SVG_LAYERING" : "GENERATE",
             style: "spatial"
           },
-          message: "OpenAI geniş sahnede görseli hazırlıyor."
+          message: "Antigravity geniş sahnede görseli hazırlıyor."
         };
       }
     }
@@ -64,10 +64,10 @@
     }
 
     // Safe connector routing (opens Connections panel without touching keys)
-    const connector = /^(github|supabase|hostinger|canva|openai)(?:'(?:[ıiuaü]|n[ıi]|y[ıiuü]))?\s+(?:bağla|bağlantısını aç|bağlantısını kontrol et|ayarlarını aç|yönet|kontrol et)$/.exec(key);
+    const connector = /^(github|supabase|hostinger|canva)(?:'(?:[ıiuaü]|n[ıi]|y[ıiuü]))?\s+(?:bağla|bağlantısını aç|bağlantısını kontrol et|ayarlarını aç|yönet|kontrol et)$/.exec(key);
     if (connector) {
       const provider = connector[1];
-      const names = { github: "GitHub", supabase: "Supabase", hostinger: "Hostinger", canva: "Canva", openai: "OpenAI" };
+      const names = { github: "GitHub", supabase: "Supabase", hostinger: "Hostinger", canva: "Canva" };
       return {
         spatial: true,
         layout: "wide",

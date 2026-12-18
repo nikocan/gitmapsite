@@ -14,10 +14,7 @@ function HomePage(props){
  const changePolicy=v=>{setPolicy(v);LS.set("gm:executionPolicy",v);dispatchEvent(new CustomEvent("gm:execution-policy",{detail:v}))};
  const input=useRef(null),attachment=useRef(null);
  const [workMode,setWorkMode]=useState(()=>{const prefs=LS.get("studioPrefs",{})||{};return prefs.autoMode?"oto":prefs.mode||"hizli"});
- const choice=modelChoice(models,auth,modelPreference?.choice);
- const openModel=event=>{const button=event.currentTarget;setAnchor(previous=>previous?null:button)};
- const accountName=modelAccountName(choice.provider,models?.data);
- const selectedModel=choice.autoModel?"Otomatik":choice.model?compactModelName(choice.model):accountName;
+ const choice=AUTO_MODEL_CHOICE;
  function updateDraft(text){LS.set(draftKey,text);setDraft(text)}
  function focusInput(){input.current?.querySelector("textarea")?.focus()}
  function addHomeFlowRef(card,source){
@@ -48,9 +45,6 @@ function HomePage(props){
   const basePrompt=draft.trim();
   const prompt=homeFlowRefs.length?composePromptWithFlowRefs(basePrompt,homeFlowRefs):basePrompt;
   if(!prompt&&!files.length)return;
-  if(choice.provider==="choose"||choice.provider==="pending"||choice.provider==="gitmapp"&&models?.data?.error){
-   setAnchor(event.currentTarget.querySelector(".home-reference-model"));return;
-  }
   if(auth.user&&!auth.user.admin&&!auth.user.unlimitedCredits&&choice.provider==="gitmapp"&&auth.user.credits===0){
    dispatchEvent(new Event("gm:buy"));return;
   }
@@ -83,9 +77,6 @@ function HomePage(props){
  const tools=[
   ...[["app","layout","Uygulama"],["site","compass","Web sitesi"],["game","sparkles","Oyun"]].map(([id,icon,label])=>[icon,label,()=>{setKind(id);focusInput()},false,kind===id]),
   ["chat","Sohbet",onAssistant],
-  ...(phone&&auth?.user?.admin?[
-   ["sparkles","Dil modeli seç",trigger=>setAnchor(trigger)]
-  ]:[]),
   ["wand","İsteği ayrıntılandır",()=>{updateDraft(enhancePrompt(draft,kind));focusInput()},draft.trim().length<6],
   ["image","Görsel ekle",()=>attachment.current?.click()],
   ["compass","Şablonlara göz at",()=>go("sablonlar")],
@@ -118,7 +109,6 @@ function HomePage(props){
         const added=[...event.currentTarget.files].filter(file=>file.type.startsWith("image/"));
         setFiles(current=>[...current,...added].slice(0,3));event.currentTarget.value="";
        }}/>
-       ${!!auth?.user?.admin&&html`<button type="button" class="home-reference-model" aria-haspopup="dialog" aria-expanded=${!!anchor} aria-label=${"Dil modeli seç · "+selectedModel} onClick=${openModel}><span>${selectedModel}</span><${Icon} n="chevDown" s=${12}/></button>`}
       </div>
       <div class="home-reference-submit">
        <${PromptControls} mic=${mic} listening=${listening} disabled=${!draft.trim()&&!files.length&&!homeFlowRefs.length} sendLabel="Başlat" buttonClass="home-reference-send"/>
@@ -127,7 +117,6 @@ function HomePage(props){
     </form>
    </div>
    <${HomeQuickDock} go=${go} onCreateAssistant=${props.onCreateAssistant}/>
-   ${!!auth?.user?.admin&&anchor&&html`<${ModelPicker} models=${models} auth=${auth} sel=${choice} setSel=${next=>modelPreference.set(next)} anchor=${anchor} close=${()=>setAnchor(null)} go=${go}/>`}
   </section>
   <${SevenGallery} account=${auth.user?.id} open=${props.onOpenExample} toast=${props.toast} go=${go}/>
   <details class="sv-more"><summary>Tüm araçlar, koleksiyonlar ve son projeler</summary>
@@ -207,7 +196,7 @@ const BRANDS={"claude":{"p":"m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h
 const lumHex=h=>{const n=parseInt(h.slice(1),16);return (0.2126*(n>>16&255)+0.7152*(n>>8&255)+0.0722*(n&255))/255};
 const BrandLogo=({b,s=40,tile=true})=>{const x=BRANDS[b];if(!x)return null;const c=lumHex(x.c)<.22?"#f4f4ef":x.c;const svg=html`<svg width=${s*.56} height=${s*.56} viewBox="0 0 24 24" fill=${c} aria-label=${x.t}><path d=${x.p}/></svg>`;return tile?html`<span class="blogo" style=${{width:s,height:s,borderRadius:s*.28,["--bc"]:c}} title=${x.t}>${svg}</span>`:svg};
 const FAM_BRAND={claude:"claude",gemini:"gemini",deepseek:"deepseek",mistral:"mistral",llama:"llama",qwen:"qwen",kimi:"kimi",grok:"x"};
-const FamLogo=({f,s=40})=>FAM_BRAND[f]&&BRANDS[FAM_BRAND[f]]?html`<${BrandLogo} b=${FAM_BRAND[f]} s=${s}/>`:f==="gpt"?html`<span class="blogo txt" style=${{width:s,height:s,borderRadius:s*.28,fontSize:s*.3}} title="OpenAI GPT">GPT</span>`:html`<span class="blogo" style=${{width:s,height:s,borderRadius:s*.28,["--bc"]:"#a78bfa"}}><${Icon} n="sparkles" s=${s*.5} c="#c4b5fd"/></span>`;
+const FamLogo=({f,s=40})=>FAM_BRAND[f]&&BRANDS[FAM_BRAND[f]]?html`<${BrandLogo} b=${FAM_BRAND[f]} s=${s}/>`:html`<span class="blogo" style=${{width:s,height:s,borderRadius:s*.28,["--bc"]:"#a78bfa"}}><${Icon} n="sparkles" s=${s*.5} c="#c4b5fd"/></span>`;
 
 /* ================= v4.4 — BECERİLER, ŞABLON PANELİ, SADE YERLEŞİM ================= */
 const studioRecipes = [
@@ -249,15 +238,15 @@ const tplsForSkill=id=>TEMPLATE_LIB.filter(t=>(TPL_SKILL[t.id]||[]).includes(id)
 const SECTOR_CONN={
  "yeme-icme":[["WhatsApp","Sipariş ve rezervasyon onayını müşteriye hazır mesajla gönder."],["Google","Google ile giriş ve Haritalar konumu."]],
  saglik:[["Google","Google Takvim ile randevuları eşitle."],["WhatsApp","Randevu hatırlatma mesajı."]],
- guzellik:[["WhatsApp","Randevu hatırlatma."],["OpenAI","Hizmet tanıtım görseli üret."]],
+ guzellik:[["WhatsApp","Randevu hatırlatma."],["Antigravity","Hizmet tanıtım görseli üret."]],
  spor:[["WhatsApp","Ders ve üyelik bitiş hatırlatması."],["Canva","Ders programı afişi."]],
  egitim:[["Google","Google ile giriş, Drive'dan ders dosyası."],["WhatsApp","Veli bilgilendirme."]],
- perakende:[["Ödeme (Stripe)","Kartla ödeme için ödeme sağlayıcısı."],["OpenAI","Ürün tanıtım görseli."]],
+ perakende:[["Ödeme (Stripe)","Kartla ödeme için ödeme sağlayıcısı."],["Antigravity","Ürün tanıtım görseli."]],
  turizm:[["Google","Haritalar ve takvim."],["Ödeme (Stripe)","Kapora tahsilatı."]],
- "insaat-emlak":[["OpenAI","İlan görselleri."],["WhatsApp","İlan paylaşımı ve randevu."]],
+ "insaat-emlak":[["Antigravity","İlan görselleri."],["WhatsApp","İlan paylaşımı ve randevu."]],
  uretim:[["GitHub","Kodun sürüm geçmişiyle saklanır; ekip birlikte çalışır."],["Google","E-tablolardan veri aktarımı."]],
  lojistik:[["Google","Haritalar ve adres."],["WhatsApp","Teslim bilgisi."]],
- otomotiv:[["WhatsApp","Araç hazır bildirimi ve fiyat onayı."],["OpenAI","İlan görselleri."]],
+ otomotiv:[["WhatsApp","Araç hazır bildirimi ve fiyat onayı."],["Antigravity","İlan görselleri."]],
  "finans-hukuk":[["Google","Takvim ile son tarih ve duruşma hatırlatma."],["GitHub","Kayıt ve sürüm geçmişi."]],
  "kamu-stk":[["Google","Form ve takvim."],["GitHub","Açık ve denetlenebilir kod."]],
  tarim:[["WhatsApp","Ekip ve alıcı iletişimi."],["Google","Hava ve harita."]],
@@ -319,7 +308,7 @@ const TOURS={
   {v:"sablonlar",sel:".tsh",t:"Şablonun önerilen becerisi",s:"Her şablonun altında ona uygun sektör becerisi yazar. Artı işaretine basınca beceri yüklenir; Stüdyo'da bu şablonu geliştirirken yapay zekâ o sektörün kurallarını uygular."},
   {v:"beceriler",sel:".skl-tile",t:"Becerinin uygun şablonları",s:"Bir sektöre girip beceri kartında Nasıl kullanılır dersen, uygun şablonlar, hazır istemler, önerilen bağlantılar ve yayın adımları sırayla çıkar."}]},
 };
-const PAGE_HELP={figma:"Figma dosyası bağlantısı yapıştırınca tasarımın tüm ekranlarını 2x PNG olarak çeker ve sektörüne göre (Finans, E-ticaret, Sağlık…) kategorilere ayırır; ZIP olarak indirir ya da Stüdyo’da referans olarak kullanırsın. Community listelerinden kapak toplamak için yer imi de hâlâ var.",ana:"Yeni proje başlattığın açılış ekranı. Fikrini yaz, dil modelini seç ya da bir hazır şablonla başla.",studio:"Stüdyo: sohbetle uygulamanı geliştirir, Tasarım Sahnesi ve Önizleme'de düzenler, kaydeder ve yayınlarsın.",kreator:"Kreatör Stüdyosu: sosyal medya metin ve görsellerini üretir, yüklediğin videoları düzenler ve gönderilerini planlarsın.",uygulamalarim:"Projelerin: kaydettiğin tüm uygulamalar, yerel taslaklar ve GitHub içe aktarımları.",sablonlar:"Şablonlar: hazır uygulama ve site başlangıçları. Önizle, tek tıkla Stüdyo'da kullan.",temalar:"Temalar: renk, tipografi ve yüzey takımları; açık/koyu karşılaştır ve projene uygula.","ui-kitler":"UI Kitler: birbiriyle uyumlu hazır arayüz parçaları ve ekran akışları.",elementler:"Elementler: düğme, kart, tablo ve form gibi tekil bileşenleri kopyala veya doğrudan projene ekle.",efektler:"Efektler: hareket, geçiş ve mikro etkileşim örneklerini dene ve tasarımına uygula.","tasarim-kutuphanesi":"Tasarım Kütüphanesi: tipografi, kart ve renk sistemlerini incele, Stüdyo'da referans olarak kullan.",magaza:"Keşfet: topluluğun yayınladığı uygulamalar, 10 açık kaynak mimari vitrini ve canlı örnekler.",depo:"Depo: bir sitenin görsellerini, temasını ve bölümlerini indirip ayrıştırır.",beceriler:"Beceri Kütüphanesi: sektörüne göre test edilmiş uygulama becerileri ve kurulum planları.",araclar:"Araçlar ve beceriler: tasarım, bağlantı, MCP ve üretim araçlarını tek çatı altında arayıp açtığın merkez.",baglantilar:"Bağlantılar ve MCP Merkezi: GitHub, Google, Hostinger ve Canva hesaplarını ve özel MCP sunucularını tek tıkla bağla, test et ve Stüdyo akışında kullan.",bagdastiricilar:"Bağdaştırıcılar: harici hesapların ve özel API/MCP köprülerinin bağlantı kurulum alanı.","dot-fabrika":"Kişisel Ajanlar: ihtiyaç sihirbazı, 3B sese tepkili sahne, A2UI kart destesi, hazır paketler ve OpenAI görsel kimliğiyle kendi kişisel ajanını kur.",ajanlar:"Ajan Merkezi: sitelerin ve iş süreçlerin için özel yapay zekâ ajanları oluştur, sına ve zamanla.",core:"Core Agent · Siteler: yayındaki sitelerini tarar, güvenlik ve değişiklik onaylarını yönetir.",raporlar:"Raporlar ve çıktılar: ajan çalıştırmalarını, bulguları ve onay kayıtlarını PDF/JSON olarak dışa aktar.",muhendis:"Geliştirici atölyesi: Oracle ve SAP kod dosyalarını incele, hata günlüğüyle karşılaştır ve düzelt.",akademi:"Akademi: yapay zekâ, MCP, bağlantılar, GitHub, alan adı, hosting ve tasarım dersleri.",guncel:"Güncellemeler: sürüm notları ve yeni özellikler.",eylem:"Eylem merkezi: bekleyen onaylar, görevler ve Git8 bildirimleri.",otomasyon:"Git8, proje yayınlarını ve seçtiğin Bulut Kayıt değişikliklerini Eylem merkezinde bildirir.",modeller:"Dil modelleri: erişilebilir OpenAI modellerini gör; Otomatik, Hızlı veya Ayrıntılı seçeneğini kullan.",hesabim:"Hesabım: profil, kredi, kullanım geçmişi ve kendi API anahtarların.",paketler:"Paketler: hazır hizmet paketleri ve fiyatlar.",olustur:"Bize yaptır: uygulamanı ekibimize sipariş et.","ai-destek":"Yapay zekâ rehberi: hangi işe hangi modelin uygun olduğu.",siparislerim:"Taleplerim: verdiğin siparişlerin durumu.",dunya:"Hazır kodlar: açık kaynak projelerden uygulamalar."};
+const PAGE_HELP={figma:"Figma dosyası bağlantısı yapıştırınca tasarımın tüm ekranlarını 2x PNG olarak çeker ve sektörüne göre (Finans, E-ticaret, Sağlık…) kategorilere ayırır; ZIP olarak indirir ya da Stüdyo’da referans olarak kullanırsın. Community listelerinden kapak toplamak için yer imi de hâlâ var.",ana:"Yeni proje başlattığın açılış ekranı. Fikrini yaz ya da bir hazır şablonla başla.",studio:"Stüdyo: sohbetle uygulamanı geliştirir, Tasarım Sahnesi ve Önizleme'de düzenler, kaydeder ve yayınlarsın.",kreator:"Kreatör Stüdyosu: sosyal medya metin ve görsellerini üretir, yüklediğin videoları düzenler ve gönderilerini planlarsın.",uygulamalarim:"Projelerin: kaydettiğin tüm uygulamalar, yerel taslaklar ve GitHub içe aktarımları.",sablonlar:"Şablonlar: hazır uygulama ve site başlangıçları. Önizle, tek tıkla Stüdyo'da kullan.",temalar:"Temalar: renk, tipografi ve yüzey takımları; açık/koyu karşılaştır ve projene uygula.","ui-kitler":"UI Kitler: birbiriyle uyumlu hazır arayüz parçaları ve ekran akışları.",elementler:"Elementler: düğme, kart, tablo ve form gibi tekil bileşenleri kopyala veya doğrudan projene ekle.",efektler:"Efektler: hareket, geçiş ve mikro etkileşim örneklerini dene ve tasarımına uygula.","tasarim-kutuphanesi":"Tasarım Kütüphanesi: tipografi, kart ve renk sistemlerini incele, Stüdyo'da referans olarak kullan.",magaza:"Keşfet: topluluğun yayınladığı uygulamalar, 10 açık kaynak mimari vitrini ve canlı örnekler.",depo:"Depo: bir sitenin görsellerini, temasını ve bölümlerini indirip ayrıştırır.",beceriler:"Beceri Kütüphanesi: sektörüne göre test edilmiş uygulama becerileri ve kurulum planları.",araclar:"Araçlar ve beceriler: tasarım, bağlantı, MCP ve üretim araçlarını tek çatı altında arayıp açtığın merkez.",baglantilar:"Bağlantılar ve MCP Merkezi: GitHub, Google, Hostinger ve Canva hesaplarını ve özel MCP sunucularını tek tıkla bağla, test et ve Stüdyo akışında kullan.",bagdastiricilar:"Bağdaştırıcılar: harici hesapların ve özel API/MCP köprülerinin bağlantı kurulum alanı.","dot-fabrika":"Kişisel Ajanlar: ihtiyaç sihirbazı, 3B sese tepkili sahne, A2UI kart destesi, hazır paketler ve Antigravity görsel kimliğiyle kendi kişisel ajanını kur.",ajanlar:"Ajan Merkezi: sitelerin ve iş süreçlerin için özel yapay zekâ ajanları oluştur, sına ve zamanla.",core:"Core Agent · Siteler: yayındaki sitelerini tarar, güvenlik ve değişiklik onaylarını yönetir.",raporlar:"Raporlar ve çıktılar: ajan çalıştırmalarını, bulguları ve onay kayıtlarını PDF/JSON olarak dışa aktar.",muhendis:"Geliştirici atölyesi: Oracle ve SAP kod dosyalarını incele, hata günlüğüyle karşılaştır ve düzelt.",akademi:"Akademi: yapay zekâ, MCP, bağlantılar, GitHub, alan adı, hosting ve tasarım dersleri.",guncel:"Güncellemeler: sürüm notları ve yeni özellikler.",eylem:"Eylem merkezi: bekleyen onaylar, görevler ve Git8 bildirimleri.",otomasyon:"Git8, proje yayınlarını ve seçtiğin Bulut Kayıt değişikliklerini Eylem merkezinde bildirir.",hesabim:"Hesabım: profil, kredi ve kullanım geçmişi.",paketler:"Paketler: hazır hizmet paketleri ve fiyatlar.",olustur:"Bize yaptır: uygulamanı ekibimize sipariş et.","ai-destek":"Yapay zekâ rehberi: Antigravity ve Neon Orkestra kullanım rehberi.",siparislerim:"Taleplerim: verdiğin siparişlerin durumu.",dunya:"Hazır kodlar: açık kaynak projelerden uygulamalar."};
 // Anlatıcı modu sözlüğü: düğme yazısı → anlamı
 const HELP_TXT={"yayınla":"Uygulamanı canlı bir internet adresine çıkarır. Sonraki yayınlar yeni sürümü yayına alır.","önizleme":"Uygulamanı gerçek kullanıcı gibi denediğin canlı görünüm.","tasarım":"Sayfadaki öğeleri seçip doğrudan düzenlediğin görsel mod.","kod":"Uygulamanın HTML kodu. Bilmen gerekmez; meraklıysan buradan bakarsın.","değişiklikler":"Son istekte nelerin değiştiğini satır satır gösterir.","kaydet":"Projeni hesabına kaydeder; başka cihazdan da açabilirsin.","dallar":"Aynı projenin farklı denemelerini ayrı tutar; beğenmezsen ana sürüm bozulmaz.","commit":"Bu andaki sürümü bir notla geçmişe kaydeder (GitHub dilinde commit).","bağla":"Hesabını Gitmapp'e bağlar; şifren Gitmapp'e gelmez, izin verilen işlemler yapılır.","yükle":"Beceriyi açar; Stüdyo'daki üretimlerde yapay zekâ bu bilgiyi kullanır.","kaldır":"Beceriyi kapatır.","bununla uygulama yap":"Bu beceriyi yükleyip Stüdyo'da örnek verili bir uygulama üretimini başlatır.","stüdyo’da kullan":"Şablonu bir proje olarak Stüdyo'da açar; sonra sohbetle kendine uyarlarsın.","stüdyo'da kullan":"Şablonu bir proje olarak Stüdyo'da açar; sonra sohbetle kendine uyarlarsın.","canlı önizleme":"Şablonu açmadan önce gerçek haliyle dener.","telefon":"Telefon ekranı boyutunda gösterir.","masaüstü":"Bilgisayar ekranı boyutunda gösterir.","detaylar":"Şablonun içerdiği özellikleri ve kimler için uygun olduğunu gösterir.","sıraya ekle":"Yapay zekâ çalışırken yeni isteğini sıraya koyar; bitince o da yapılır.","model seç":"Hangi yapay zekâ modeliyle üretileceğini seçer. Hızlı ucuzdur, güçlü daha özenlidir.","tara ve ayrıştır":"Siteyi tarar, görselleri indirip logo, banner, ürün gibi gruplara ayırır.","tümünü indir (zip)":"Depodaki her şeyi tek dosya olarak indirir.","şablon oluştur":"Depodaki logo, görsel ve renklerle hazır bir başlangıç sayfası üretir.","nasıl kullanılır":"Bu becerinin adım adım kullanım yolunu açar.","ayrıntı":"Becerinin ekranlarını, iş kurallarını ve veri modelini gösterir.","kredi yükle":"Yapay zekâ üretimleri için kredi satın alırsın.","giriş yap":"Hesabına girersin; projelerin kaydedilir.","durdur":"Süren işi durdurur."};
 const TOUR_NAMES=Object.fromEntries(Object.entries(TOURS).map(([k,v])=>[k,v.name]));
@@ -418,7 +407,7 @@ const AK=[
  {id:"model",g:"ai",t:"Model ve mod seçimi",sum:"Hızlı mod küçük değişikliklerde ucuz ve çabuktur; güçlü modeller büyük ve karmaşık uygulamalarda daha özenlidir.",steps:["Taslak ve küçük düzeltmeler: Hızlı.","Yeni modül, karmaşık kural: Dengeli ya da Güçlü.","Kod hatası kalırsa 'Hataları otomatik düzelt' açık kalsın."]},
  {id:"beceri",g:"ai",t:"Beceriler nasıl çalışır",sum:"Yüklediğin beceri her üretimde yapay zekâya uzmanlık olarak eklenir; sonuçlar otomatik ölçülür, 👍/👎 oyunla beceri iyileşir.",steps:["Beceriler sayfasında sektörünü aç.","Yükle ya da Bununla uygulama yap.","Üretimden sonra çıkan 'işe yaradı mı?' sorusunu oyla."]},
  {id:"connector",g:"baglanti",t:"Bağlantı (connector) nedir?",sum:"Gitmapp'in senin adına başka bir hizmette iş yapabilmesi için verdiğin izindir. Şifren Gitmapp'e gelmez; izni istediğin an geri alırsın.",steps:["Bağlantılar sayfasında hizmeti seç ve Bağla'ya bas.","Açılan hizmet sayfasında izin ver.","Geri dönünce durum 'Bağlı' olur; artık o işlemler Stüdyo'dan yapılabilir."],view:"baglantilar"},
- {id:"conn-list",g:"baglanti",t:"Hangi bağlantı ne işe yarar",sum:"GitHub: kod ve sürüm geçmişi · Google: giriş ve takvim · Hostinger: alan adı ve barındırma · OpenAI: yapay zekâ metin ve görsel · Canva: tasarım düzenleme.",steps:["Sadece ihtiyacın olanı bağla.","Anahtar isteyen hizmetlerde anahtarı yalnızca ilgili kutuya yaz; sohbete yapıştırma."],view:"baglantilar"},
+ {id:"conn-list",g:"baglanti",t:"Hangi bağlantı ne işe yarar",sum:"GitHub: kod ve sürüm geçmişi · Google: giriş ve takvim · Hostinger: alan adı ve barındırma · Canva: tasarım düzenleme.",steps:["Sadece ihtiyacın olanı bağla.","Anahtar isteyen hizmetlerde anahtarı yalnızca ilgili kutuya yaz; sohbete yapıştırma."],view:"baglantilar"},
  {id:"repo",g:"github",t:"Depo (repo), commit, dal",sum:"Depo projenin kod klasörüdür. Commit bir andaki sürümün notlu kaydıdır. Dal (branch) aynı projenin ayrı bir deneme kopyasıdır.",steps:["Stüdyo'da Dallar menüsünden yeni dal aç.","Değişiklik yap, kısa bir notla commit et.","Beğenince ana dala aktar; beğenmezsen dalı bırak, ana sürüm bozulmaz."],cmds:["git clone https://github.com/kullanici/depo.git","git checkout -b yeni-ozellik","git add -A && git commit -m \"Randevu filtresi eklendi\"","git push -u origin yeni-ozellik"]},
  {id:"pr",g:"github",t:"Pull request (PR) nedir",sum:"Bir dalda yaptığın değişikliği ana dala almadan önce incelemeye açtığın istektir. Ekip yorum yapar, testler çalışır, sonra birleştirilir.",steps:["Dalı GitHub'a gönder.","GitHub'da 'Compare & pull request'.","Açıklama yaz, incelemeyi bekle, birleştir."]},
  {id:"pages",g:"github",t:"GitHub Pages ile ücretsiz yayın",sum:"Tek dosyalık (index.html) uygulamalar GitHub Pages'te ücretsiz yayınlanır.",steps:["Depoda Settings › Pages.","Kaynak: main dalı / kök klasör.","Birkaç dakika sonra kullanici.github.io/depo adresinde yayında."]},
@@ -532,9 +521,9 @@ function EcosystemSkillsView({go,on,tog}){
  const brandLabel=s=>s.group==="ClaudeCode"?"Kod ve kalite":s.group==="Gemini"?"Görsel ve içerik":s.group;
  return html`<div class="eco-hub">
   <div class="eco-banner">
-   <div class="eco-banner-copy"><h2>Kod, GitHub ve Görsel Üretim Becerileri</h2><p>Mühendislik disiplini, dal/PR kabul kapıları ve OpenAI üretim akışlarını projene doğrudan ekle.</p></div>
+   <div class="eco-banner-copy"><h2>Kod, GitHub ve Görsel Üretim Becerileri</h2><p>Mühendislik disiplini, dal/PR kabul kapıları ve Antigravity üretim akışlarını projene doğrudan ekle.</p></div>
    <div class="eco-filters" role="group" aria-label="Ekosistem sağlayıcısı">
-    ${[["","Tümü",null],["ClaudeCode","Kod ve kalite","openai"],["GitHub","GitHub","github"],["Gemini","Görsel ve içerik","openai"]].map(([id,lbl,brand])=>html`<button type="button" key=${id||"all"} class="eco-pill" aria-pressed=${group===id} onClick=${()=>setGroup(id)}>${brand&&html`<${BrandLogo} b=${brand} s=${22} tile=${true}/>`}<span>${lbl}</span><em>${counts[id]}</em></button>`)}
+    ${[["","Tümü",null],["ClaudeCode","Kod ve kalite","gemini"],["GitHub","GitHub","github"],["Gemini","Görsel ve içerik","gemini"]].map(([id,lbl,brand])=>html`<button type="button" key=${id||"all"} class="eco-pill" aria-pressed=${group===id} onClick=${()=>setGroup(id)}>${brand&&html`<${BrandLogo} b=${brand} s=${22} tile=${true}/>`}<span>${lbl}</span><em>${counts[id]}</em></button>`)}
    </div>
   </div>
   <div class="gallery-search skl-hero"><small>${items.length} ekosistem becerisi</small>
@@ -878,13 +867,9 @@ const {DotHost,DotButton}=window.GitmappDot({
 function CodeAgent({toast,auth,models,go}){
  const[d,setD]=useState(null),[pid,setPid]=useState(""),[drafts,setDrafts]=useState({}),[run,setRun]=useState(null),[events,setEvents]=useState([]),[busy,setBusy]=useState(""),[conn,setConn]=useState(null),[lessons,setLessons]=useState([]),[form,setForm]=useState(null),[runs,setRuns]=useState([]),[newKey,setNewKey]=useState("");
  const [autoExpertise,setAutoExpertise]=useState(true);
- const [modelPicker,setModelPicker]=useState(false),[modelOverrides,setModelOverrides]=useState({});
  const task=drafts[pid]||"";
  const setTask=text=>setDrafts(previous=>({...previous,[pid]:text}));
- const modelKey="codeAgentModel:"+auth.user?.id+":"+pid;
- const requestedModel=modelOverrides[modelKey]??LS.get(modelKey,"");
- const modelChoice0=modelChoice(models,auth,{provider:"gitmapp",model:requestedModel,autoModel:!requestedModel});
- function chooseAgentModel(choice){LS.set(modelKey,choice.model);setModelOverrides(previous=>({...previous,[modelKey]:choice.model}))}
+ const modelChoice0=AUTO_MODEL_CHOICE;
  const currentRun=useRef(run);currentRun.current=run;
  useEffect(()=>{
   const follow=event=>{
@@ -915,8 +900,7 @@ function CodeAgent({toast,auth,models,go}){
  useEffect(()=>{if(!run)return;let stop=false,after=0;setEvents([]);const tick=async()=>{if(stop)return;try{const j=await api("GET","/api/agent/runs/"+run.id+"?after="+after);if(stop)return;after=j.total;if(j.events.length)setEvents(x=>[...x,...j.events]);setRun(r=>r&&r.id===j.id?{...r,status:j.status,model:j.model,target:j.target||r.target,questions:j.questions,cancelRequested:["running","waiting"].includes(j.status)&&!!(j.cancelRequested||r.cancelRequested)}:r);if(["done","failed","cancelled","interrupted","waiting_ci"].includes(j.status)){api("GET","/api/agent/projects/"+run.project_id+"/lessons").then(x=>{if(!stop)setLessons(x.lessons)}).catch(()=>{});return}}catch(e){}setTimeout(tick,1800)};tick();return()=>{stop=true}},[run?.id]);
  const act=async(k,fn)=>{if(busy)return;setBusy(k);try{return await fn()}catch(e){toast(e.message)}finally{setBusy("")}};
  const start=()=>{if(run?.status==="running"||run?.status==="waiting")return;
-  if(requestedModel&&!modelChoice0.model){setModelPicker(true);return}
-  return act("run",async()=>{const j=await api("POST","/api/agent/runs",{project_id:pid,task:task.trim(),model:modelChoice0.model||undefined,expertise:autoExpertise?"auto":false});setRun({id:j.id,project_id:pid,task:task.trim(),status:"running",target:{repo:p.repo,branch:p.branch,requestedModel:requestedModel||null}});setTask("")});
+  return act("run",async()=>{const j=await api("POST","/api/agent/runs",{project_id:pid,task:task.trim(),expertise:autoExpertise?"auto":false});setRun({id:j.id,project_id:pid,task:task.trim(),status:"running",target:{repo:p.repo,branch:p.branch,requestedModel:null}});setTask("")});
  };
  const answer=a=>act("ans",()=>api("POST","/api/agent/runs/"+run.id+"/answer",{answers:a}));
  const cancel=()=>{if(!run||run.cancelRequested)return;const id=run.id;return act("cancel",async()=>{const result=await api("POST","/api/agent/runs/"+id+"/cancel");setRun(current=>current?.id===id?{...current,cancelRequested:["running","waiting"].includes(current.status)&&(result.cancelRequested===true||result.status==="cancelling")}:current);if(result.cancelRequested===true||result.status==="cancelling")toast("Durdurma isteği gönderildi. Son durum bekleniyor.");else toast("Çalıştırmanın son durumu alınıyor.")})};
@@ -955,13 +939,12 @@ function CodeAgent({toast,auth,models,go}){
   ${!d.projects.length?html`<div class="box depo-empty"><${Icon} n="bot" s=${28}/><b>Henüz bağlı proje yok</b><span>Örnek: <code>nikocan/eczab2b</code> · test: <code>verify</code> · yayın: <code>deploy-vps.yml</code></span></div>`:html`
   <div class="ka-grid">
    <div class="ka-main">
-    <div class="depo-tabs" role="tablist">${d.projects.map(x=>html`<button key=${x.id} role="tab" aria-selected=${x.id===pid} class=${"chip"+(x.id===pid?" on":"")} disabled=${running||waiting||!!busy} onClick=${()=>{if(x.id!==pid){setModelPicker(false);setPid(x.id);setRun(null);setNewKey("")}}}><${Icon} n="github" s=${14}/> ${x.title}</button>`)}</div>
+    <div class="depo-tabs" role="tablist">${d.projects.map(x=>html`<button key=${x.id} role="tab" aria-selected=${x.id===pid} class=${"chip"+(x.id===pid?" on":"")} disabled=${running||waiting||!!busy} onClick=${()=>{if(x.id!==pid){setPid(x.id);setRun(null);setNewKey("")}}}><${Icon} n="github" s=${14}/> ${x.title}</button>`)}</div>
     ${p&&html`<div class="ka-target-meta sub">${p.auto_deploy?"Testler geçerse canlıya alır":"PR açar, birleştirme sende"} · ${p.repo} · Temel dal: ${p.branch}</div>`}
-    ${modelPicker&&html`<${ModelPicker} anchor=${modelPicker?.anchor||document.querySelector(".ka-prompt .model-choice-button")} models=${models} auth=${auth} sel=${modelChoice0} setSel=${chooseAgentModel} close=${()=>setModelPicker(false)} platformOnly=${true}/>`}
     <label class="ka-expertise"><input type="checkbox" checked=${autoExpertise} onChange=${e=>setAutoExpertise(e.target.checked)}/> Göreve uygun uzmanlıkları seç</label>
     <div class="ka-prompt workspace-prompt"><div class="prompt-editor"><${GhostTA} className="prompt-one-line" complete=${false} rows="1" wrap="soft" aria-label="Görev" placeholder=${"Ne geliştirelim? Örn: Oti vitrin incelemesine ürün fotoğrafı eksik ürünlerin listesini ekle."} value=${task} set=${setTask} onKeyDown=${e=>{if((e.metaKey||e.ctrlKey)&&e.key==="Enter"&&task.trim().length>7)start()}}/>
-     <${PromptControls} model=${html`<${ModelChoiceButton} choice=${modelChoice0} catalog=${models.data} compact=${true} expanded=${!!modelPicker} open=${e=>setModelPicker(current=>current?false:{anchor:e.currentTarget})} disabled=${!!busy||running||waiting}/>`} sendLabel="Görevi başlat" disabled=${task.trim().length<8||busy==="run"||run?.status==="running"||run?.status==="waiting"} onSend=${start}/></div></div>
-    ${run&&html`<div class="ka-run" key=${run.id}><div class="ka-runh"><b>${run.task}</b>${run.target&&html`<span class="sub">Çalışma hedefi · ${run.target.repo} · ${run.target.branch} · İstenen model: ${run.target.requestedModel||"Otomatik"}</span>`}${run.model&&html`<span class="sub" title=${run.model}>Yanıt modeli · ${run.model}</span>`}
+     <${PromptControls} model=${null} sendLabel="Görevi başlat" disabled=${task.trim().length<8||busy==="run"||run?.status==="running"||run?.status==="waiting"} onSend=${start}/></div></div>
+    ${run&&html`<div class="ka-run" key=${run.id}><div class="ka-runh"><b>${run.task}</b>${run.target&&html`<span class="sub">Çalışma hedefi · ${run.target.repo} · ${run.target.branch}</span>`}
      ${(running||waiting)&&html`<button type="button" class="btn g s" disabled=${!!run.cancelRequested||busy==="cancel"} onClick=${cancel}><${Icon} n="stop" s=${14}/> Durdur</button>`}
     </div>
      <${WorkTrail} run=${{id:"ka:"+run.id,source:"Kod Ajanı",title:run.task,context:[run.target?.repo||p?.repo,run.target?.branch].filter(Boolean).join(" · "),
@@ -1376,43 +1359,29 @@ function Radar({toast}){
 const TIER_INFO={hizli:{l:"Hızlı",c:"var(--spectrum-muted)",d:"Basit uygulamalar, hızlı denemeler, küçük değişiklikler"},dengeli:{l:"Dengeli",c:"var(--spectrum-accent)",d:"Çoğu uygulama, site ve oyun için en iyi denge"},guclu:{l:"Güçlü",c:"var(--spectrum-text)",d:"Karmaşık mantık, büyük oyunlar, zor hatalar"}};
 const KINDS=[["app","📱","Uygulama"],["site","🌐","Web sitesi"],["game","🎮","Oyun"]];
 const shortModel=id=>String(id||"").replace(/^[a-z-]+\//,"");
-// v5.95 — model adı okunur: claude-opus-5-5 → Opus 5.5, gemini-3.5-flash → Gemini 3.5 Flash, gpt-5.5 → GPT-5.5
+// v5.95 — model adı okunur: claude-opus-5-5 → Opus 5.5, gemini-4-neon → Gemini 4 Neon
 const prettyModel=id=>{
- if(/^antigravity\/neon-orchestrator$|^gopilot$/i.test(String(id||"")))return "Gopilot (Neon Orkestra)";
+ if(/^antigravity\/neon-orchestrator$|^gopilot$/i.test(String(id||"")))return "Antigravity · Neon Orkestra";
  if(/^antigravity\//i.test(String(id||""))){const f=window.GitmappAntigravityWorkbench?.formatAntigravityModel?.(id);if(f)return f}
  const s=shortModel(id).replace(/:.*$/,"");if(!s)return "";const cap=w=>w?w[0].toUpperCase()+w.slice(1):w;
  let m=s.match(/^claude-(opus|sonnet|haiku|fable|mythos)-(\d+)(?:[-.](\d+))?/i);if(m)return cap(m[1].toLowerCase())+" "+m[2]+(m[3]?"."+m[3]:"");
  m=s.match(/^claude-(\d+)(?:[-.](\d+))?-(opus|sonnet|haiku)/i);if(m)return cap(m[3].toLowerCase())+" "+m[1]+(m[2]?"."+m[2]:"");
- m=s.match(/^gpt-(\d+(?:\.\d+)?)(?:-(.+))?$/i);if(m)return "GPT-"+m[1]+(m[2]?" "+m[2].split("-").map(cap).join(" "):"");
- m=s.match(/^(o\d)(?:-(.+))?$/i);if(m)return m[1]+(m[2]?" "+m[2].split("-").map(cap).join(" "):"");
  return s.split(/[-_]/).map(w=>/^v?\d/.test(w)?w:cap(w)).join(" ")};
 const CREDIT_PACKS=[[100,149],[300,399],[1000,1190]];
 
-const AUTO_MODEL_CHOICE=window.GitmappOpenAIWorkspace.AUTO;
+const AUTO_MODEL_CHOICE=window.GitmappAiWorkspace.AUTO;
 const DEFAULT_MODEL_CHOICE=AUTO_MODEL_CHOICE;
 function modelAccountName(provider,catalog){
- return ({gemini:"Google Gemini API hesabım",openai:"OpenAI API hesabım",openrouter:"OpenRouter API hesabım",gitmapp:"Gopilot · Neon Orkestra",choose:"Hesap seç",pending:"Hesap bilgisi bekleniyor"})[provider]||catalog?.byok?.find(account=>account.provider===provider)?.label||"Kendi API hesabım";
+ return ({gemini:"Google Gemini (Antigravity)",openrouter:"OpenRouter",gitmapp:"Antigravity · Neon Orkestra",choose:"Antigravity",pending:"Hesap bilgisi bekleniyor"})[provider]||catalog?.byok?.find(account=>account.provider===provider)?.label||"Antigravity";
 }
 function modelChoice(models,auth,saved){
- const data=models?.data;
- if(TOK.get()&&(!auth.user||!data))return {provider:"pending",model:""};
- if(!auth?.user?.admin)return AUTO_MODEL_CHOICE;
- saved=window.GitmappOpenAIWorkspace.normalizeChoice(saved);
- const choose=reason=>({provider:"choose",model:"",reason});
- if(saved.provider==="gitmapp"){
-  if(!saved.model||saved.autoModel||/^antigravity\/|^gopilot$/i.test(saved.model))return AUTO_MODEL_CHOICE;
-  if(!data||!data.platform?.length||data.platform.some(m=>m.id===saved.model))return {...saved,autoModel:false};
-  return AUTO_MODEL_CHOICE;
- }
- const linked=data?.byok?.some(x=>x.connected&&x.provider===saved.provider);
- if(linked&&["gemini","openai","openrouter"].includes(saved.provider)&&(!saved.model||window.GitmappOpenAIWorkspace.isTextModel(saved.model)))return {...saved,autoModel:!!saved.autoModel||!saved.model};
  return AUTO_MODEL_CHOICE;
 }
 function useModelPreference(account){
  const key="studioModelChoice:"+account;
  const [entry,setEntry]=useState(null);
- return {choice:entry?.key===key?entry.choice:LS.get(key,null),set(choice){
-  const selected={...choice,explicit:true};
+ return {choice:AUTO_MODEL_CHOICE,set(choice){
+  const selected={...(choice||AUTO_MODEL_CHOICE),provider:"gitmapp",autoModel:true};
   LS.set(key,selected);setEntry({key,choice:selected});return selected;
  }};
 }
@@ -1422,7 +1391,7 @@ function useModels(apiOn,userId){
  const load=()=>{const id=++generation.current;if(!API_ON)return;
   api("GET","/api/ai/models").then(j=>{
    if(generation.current!==id)return;
-   const data=window.GitmappOpenAIWorkspace.catalog(j);
+   const data=window.GitmappAiWorkspace.catalog(j);
    PLATFORM_MODELS=data;setEntry({userId,data});
   }).catch(()=>{
    if(generation.current!==id)return;
@@ -1437,186 +1406,63 @@ function useModels(apiOn,userId){
  return {data:entry?.userId===userId?entry?.data:null,reload:load};
 }
 function compactModelName(id){
- if(/^antigravity\/neon-orchestrator$|^gopilot$/i.test(String(id||"")))return "Gopilot";
+ if(/^antigravity\/neon-orchestrator$|^gopilot$/i.test(String(id||"")))return "Antigravity";
  const name=shortModel(id);
- const gpt=name.match(/^gpt[- ](\d+(?:\.\d+)?)(?:[- ](sol|astra|terra|luna|mini|nano|codex|pro|turbo))?(?:[-.]|$)/i);
- if(gpt)return "GPT-"+gpt[1]+(gpt[2]?" "+gpt[2][0].toUpperCase()+gpt[2].slice(1).toLowerCase():"");
  const claude=name.match(/^claude-(opus|sonnet|haiku)-(\d+)(?:[.-](\d+))?(?:[-.]|$)/i);
  if(claude)return claude[1][0].toUpperCase()+claude[1].slice(1)+" "+claude[2]+(claude[3]?"."+claude[3]:"");
- const gem=name.match(/^gemini-(\d+(?:\.\d+)?)(?:[- ](pro|flash|lite|ultra|neon|hydrogen))?(?:[- ]|$)/i);
+ const gem=name.match(/^gemini-(\d+(?:\.\d+)?)(?:[- ](pro|flash|lite|ultra|neon|hydrogen|carbon))?(?:[- ]|$)/i);
  if(gem)return "Gemini "+gem[1]+(gem[2]?" "+gem[2][0].toUpperCase()+gem[2].slice(1).toLowerCase():"");
  return name.replace(/-\d{4}-\d{2}-\d{2}$|-\d{8}$/,"");
 }
-function ModelChoiceButton({choice,catalog,open,disabled=false,compact=false,expanded,className="",effort}){
- const account=modelAccountName(choice.provider,catalog);
- const model=choice.autoModel?(choice.provider==="gitmapp"?"Gopilot":"Otomatik"):choice.model?compactModelName(choice.model):"Gopilot";
- const name=account+" · "+model+(choice.autoModel?" · Neon Orkestra":"");
- return html`<button type="button" class=${"model-choice-button"+(compact?" compact-model-choice":"")+(className?" "+className:"")} title=${compact?"Dil modeli seç · "+name:"Dil modeli seç"} aria-label=${"Dil modeli seç · "+name} aria-haspopup="dialog" aria-expanded=${!!expanded} onClick=${open} disabled=${disabled}>
-  <span class="ag-spark-ic" aria-hidden="true"><${Icon} n="sparkles" s=${13}/></span><span><strong>${model}</strong></span><${Icon} n="chevDown" s=${13}/>
- </button>`;
+function ModelChoiceButton(){return null}
+function ModelBrowser(){return null}
+function ModelPicker(){return null}
+function useAiImageCatalog(provider="gitmapp",enabled=true){
+ const [entry,setEntry]=useState(null),[attempt,reload]=useState(0);
+ useEffect(()=>{if(!enabled)return;let current=true;
+  api("GET","/api/media/gemini-image/models?provider=gitmapp").then(data=>{if(current)setEntry({provider,attempt,data:window.GitmappAiWorkspace?.imageCatalog?.(data)||{models:[],available:false}})}).catch(error=>{if(current)setEntry({provider,attempt,data:{models:[],available:false,error:error.message||"Antigravity görsel modelleri alınamadı."}})});
+  return()=>{current=false};
+ },[provider,enabled,attempt]);
+ return {data:entry&&entry.provider===provider&&entry.attempt===attempt?entry.data:null,reload:()=>reload(n=>n+1)};
 }
-function ModelBrowser({models,auth,choice,onChoose,platformOnly=false}){
- const data=models.data;
- const accounts=(data?.byok||[]).filter(x=>["gemini","openai","openrouter"].includes(x.provider)&&x.connected&&!platformOnly);
- const [provider,setProvider]=useState(()=>accounts.some(x=>x.provider===choice.provider)?choice.provider:"gitmapp");
- const [personal,setPersonal]=useState(null);
- const [refresh,setRefresh]=useState(0);
- const platform=provider==="gitmapp";
- const isAdminUser=!!(auth.user?.admin||auth.user?.unlimitedCredits);
- useEffect(()=>{
-  if(platform)return;
-  let active=true;
-  setPersonal(null);
-  api("GET","/api/keys/"+provider+"/models").then(j=>{
-   if(active)setPersonal({provider,models:(j.models||[]).filter(window.GitmappOpenAIWorkspace.isTextModel)});
-  }).catch(()=>{if(active)setPersonal({provider,models:[]})});
-  return ()=>{active=false};
- },[provider,refresh]);
- const list=platform?data?.platform:personal?.provider===provider?personal.models:null;
- const row=(id,title,detail)=>{
-  const selected=choice.provider===provider&&(id?choice.model===id:choice.autoModel);
-  return html`<button key=${provider+id} type="button" aria-pressed=${!!selected} onClick=${()=>onChoose({provider,model:id,autoModel:!id})}>
-   <span><strong>${title}</strong><small>${detail}</small></span>${selected&&html`<${Icon} n="check" s=${18}/>`}
-  </button>`;
- };
- return html`<div class="gpt-choices">
-  ${accounts.length>0&&html`<label>Ödeme hesabı<select class="in" aria-label="Ödeme hesabı" value=${provider} onChange=${e=>setProvider(e.target.value)}>
-   <option value="gitmapp">Gopilot (Neon Orkestra)</option>
-   ${accounts.map(a=>html`<option key=${a.provider} value=${a.provider}>${modelAccountName(a.provider,data)}</option>`)}
-  </select></label>`}
-  ${choice.reason&&html`<p role="status">${choice.reason}</p>`}
-  ${!list?html`<p role="status">Modeller yükleniyor…</p>`:!list.length?html`<p role="alert">${platform?data.error||"Kullanılabilir model yok.":"Bu API hesabındaki modeller alınamadı."}</p>
-   <button type="button" onClick=${()=>platform?models.reload():setRefresh(n=>n+1)}>Listeyi yenile</button>`:html`
-   ${window.GitmappOpenAIWorkspace.modes(list,provider).map(mode=>row(mode.id,mode.label,mode.description))}
-   ${list.map(m=>row(m.id,compactModelName(m.id),platform?(isAdminUser?"Sınırsız · Yönetici":((m.providerLabel?m.providerLabel+" · ":"")+"Üretim · "+m.credits+" kredi")):modelAccountName(provider,data)))}
-   ${platform&&auth.user&&(isAdminUser?html`<div class="gpt-wallet" style=${{cursor:"default"}}>Yönetici · Sınırsız kredi</div>`:html`<button type="button" class="gpt-wallet" onClick=${()=>dispatchEvent(new Event("gm:buy"))}>${auth.user.credits??0} kredi · Kredi yükle</button>`) }`}
- </div>`;
-}
+function GeminiImageChoice(){return null}
+function ModelsPage(){return null}
 
- function ModelPicker({models,sel,setSel,close,auth,go,platformOnly=false,onPerformance,anchor,settings,setSettings}){
-  const ref=useRef(null), restoreFocus=useRef(true), closeRef=useRef(close);
-  closeRef.current=close;
-  React.useLayoutEffect(()=>{
-   const panel=ref.current, trigger=anchor||document.activeElement;
-   panel.showPopover();
-   const leave=()=>closeRef.current();addEventListener("gm:buy",leave);
-   const unwatch=trigger instanceof HTMLElement&&trigger.matches("button")?watchComposerPopup(panel,trigger,{limit:560,modal:true}):null;
-   if(!unwatch)Object.assign(panel.style,{left:"50%",top:"16px",transform:"translateX(-50%)"});
-   panel.querySelector('button[aria-pressed="true"],.gpt-choices button')?.focus({preventScroll:true});
-   const outside=event=>{if(panel.contains(event.target)||trigger?.contains(event.target))return;restoreFocus.current=false;closeRef.current()};
-   const escape=event=>{if(event.key==="Escape"&&!event.defaultPrevented){event.preventDefault();event.stopPropagation();closeRef.current()}};
-   document.addEventListener("pointerdown",outside);
-   document.addEventListener("keydown",escape,true);
-   return ()=>{
-    removeEventListener("gm:buy",leave);unwatch?.();document.removeEventListener("pointerdown",outside);document.removeEventListener("keydown",escape,true);
-    if(panel.matches(":popover-open"))panel.hidePopover();
-    if(restoreFocus.current&&trigger?.isConnected)trigger.focus({preventScroll:true});
-   };
-  },[anchor]);
-  return ReactDOM.createPortal(html`<div class="model-popover" popover="manual" ref=${ref} role="dialog" aria-label="Dil modeli seç" aria-modal="false"><div class="model-dialog-inner">
-   <header><h2>Gopilot · Dil modelleri</h2><button type="button" class="ib" aria-label="Model seçiciyi kapat" onClick=${close}><${Icon} n="x" s=${17}/></button></header>
-   <${ModelBrowser} models=${models} auth=${auth} choice=${sel} onChoose=${choice=>{if(setSel(choice)!==false)close()}} go=${go&&((dest)=>{restoreFocus.current=false;close();go(dest)})} platformOnly=${platformOnly} setSettings=${setSettings}/>
-   ${settings&&html`<div class="model-picker-settings">
-    <label>Yanıt uzunluğu<select class="in" aria-label="Yanıt uzunluğu" value=${settings.detail||"dengeli"} onChange=${e=>setSettings(v=>({...v,detail:e.target.value}))}><option value="kisa">Kısa</option><option value="dengeli">Dengeli</option><option value="ayrintili">Ayrıntılı</option></select></label>
-    ${supportsReasoningModel(sel.model)&&html`<label>Akıl yürütme<select class="in" aria-label="Akıl yürütme" value=${settings.reasoningEffort||"default"} onChange=${e=>setSettings(v=>({...v,reasoningEffort:e.target.value}))}>${reasoningEffortsFor(sel.model).map(([value,label])=>html`<option key=${value} value=${value}>${label}</option>`)}</select></label>`}
-   </div>`}
-   ${onPerformance&&html`<button type="button" class="btn g s model-performance-link" onClick=${()=>{restoreFocus.current=false;onPerformance()}}>Model performansı</button>`}
-  </div></div>`,document.body);
- }
-
- function useOpenAIImageCatalog(provider="gitmapp",enabled=true){
-  const [entry,setEntry]=useState(null),[attempt,reload]=useState(0);
-  useEffect(()=>{if(!enabled)return;let current=true;
-   api("GET","/api/media/openai-image/models?provider="+encodeURIComponent(provider)).then(data=>{if(current)setEntry({provider,attempt,data:window.GitmappOpenAIWorkspace.imageCatalog(data)})}).catch(error=>{if(current)setEntry({provider,attempt,data:{models:[],available:false,error:error.message||"OpenAI görsel modelleri alınamadı."}})});
-   return()=>{current=false};
-  },[provider,enabled,attempt]);
-  return {data:entry&&entry.provider===provider&&entry.attempt===attempt?entry.data:null,reload:()=>reload(n=>n+1)};
- }
- function OpenAIImageChoice({catalog,model,setModel,disabled=false}){
-  const data=catalog.data;
-  return html`<div class="ms-image-model"><label>OpenAI görsel modeli<select class="in" aria-label="OpenAI görsel modeli" value=${model} disabled=${disabled||!data?.available} onChange=${e=>setModel(e.target.value)}>
-   <option value="auto">Otomatik</option>${(data?.models||[]).map(item=>html`<option key=${item.id} value=${item.id}>${item.label||item.id}${item.credits!=null?" · "+item.credits+" kredi":""}</option>`)}
-  </select></label>${!data?html`<small role="status">Görsel modelleri yükleniyor…</small>`:!data.available?html`<p class="ms-err" role="alert">${data.error||"Bu hesapta kullanılabilir OpenAI görsel modeli bulunamadı."}<button type="button" class="btn g s" onClick=${catalog.reload}>Yenile</button></p>`:null}</div>`;
- }
-
- function ModelsPage({models,auth,preference,go}){
-  const data=models.data, choice=modelChoice(models,auth,preference.choice);
-  if(!auth?.user?.admin){
-   return html`<section class="model-catalog">
-    <${VisualPageHero}
-     eyebrow="Yapay Zekâ Motoru · Otomatik Orkestra"
-     title="Antigravity · Neon Orkestra"
-     description="Gitmapp çalışma alanında tüm uygulamalar, web siteleri, oyunlar ve Oti akışları Antigravity · Neon Orkestra motoruyla otomatik olarak yönetilir; el ile model seçmen gerekmez."
-     scene="studio-create"
-     actions=${html`<button type="button" class="btn" onClick=${()=>go("studio")}>Stüdyo’ya dön</button>`}
-     steps=${[
-      {title:"Fikrini yaz",desc:"Hız, kod kalitesi ve görsel doğrulama her görev için arka planda otomatik dengelenir."},
-      {title:"Canlı önizlemeyi gör",desc:"Üretilen uygulama, site veya oyun Stüdyo sahnesinde anında açılır."},
-      {title:"Onayla ve yayınla",desc:"Yedekli orkestra sayesinde kesintisiz üretim yapıp onayınla yayına al."}
-     ]}
-    />
-   </section>`;
-  }
-  return html`<section class="model-catalog">
-   <${VisualPageHero}
-    eyebrow="Yapay Zekâ Motoru · Yönetici"
-    title="Gopilot ve Dil Modelleri"
-    description="Varsayılan motor Gopilot (Neon Orkestra); uygulama, web sitesi ve oyun üretimi için Gemini öncelikli, OpenAI ve OpenRouter yedekli çalışır. İstersen kendi API anahtarını da bağlayabilirsin."
-    scene="studio-create"
-    steps=${[
-     {title:"Gopilot ile otomatik başla",desc:"Ek ayar gerekmeden en uygun model otomatik seçilir ve kesintide yedeklenir."},
-     {title:"İstersen özel model seç",desc:"Aşağıdaki kartlardan hız veya derin analiz odaklı belirli bir modeli işaretleyebilirsin."},
-     {title:"Kendi API anahtarını bağla",desc:"Gemini, OpenAI veya OpenRouter hesabını bağlayarak doğrudan kendi kotandan çalıştır."}
-    ]}
-   />
-   <${ModelBrowser} models=${models} auth=${auth} choice=${choice} onChoose=${next=>{preference.set(next);window.__gmToast?.("Model seçildi")}}/>
-  </section>`;
- }
-
- function Account({auth,health,toast,models,go}){
-  const [u,setU]=useState(null);const [keys,setKeys]=useState({});const [busy,setBusy]=useState("");
-  const load=()=>api("GET","/api/me/usage").then(j=>{setU(j);auth.patch({credits:j.credits})}).catch(e=>toast(e.message));
-  useEffect(()=>{if(auth.user)load()},[auth.user&&auth.user.id]);
-  if(!auth.user)return html`<div style=${{maxWidth:440,margin:"30px auto"}} class="box"><${AuthBox} auth=${auth} health=${health} toast=${toast} reason="Hesabınızı, kredinizi ve API anahtarlarınızı görmek için giriş yapın."/></div>`;
-  const d=models.data||{byok:[]};
-  const isAdminUser=!!(auth.user.admin||auth.user.unlimitedCredits||u?.unlimitedCredits);
-  async function saveKey(p){setBusy(p);try{const j=await api("PUT","/api/keys/"+p,{key:(keys[p]||"").trim()});toast("Anahtar bağlandı ✓ ("+j.models+" model)");setKeys(k=>({...k,[p]:""}));models.reload()}catch(e){toast(e.message)}setBusy("")}
-  async function delKey(p){setBusy(p);try{await api("DELETE","/api/keys/"+p);toast("API anahtarı kaldırıldı");models.reload()}catch(e){toast(e.message)}setBusy("")}
-  async function buy(c,p){try{const id="GM-"+Date.now().toString(36).toUpperCase();await api("POST","/api/orders",{id,name:auth.user.name||auth.user.email,email:auth.user.email,brand:"Kredi paketi",tier:"site",mobile:"yok",hosting:"biz",ai:[],bakim:false,idea:c+" kredi satın alma talebi ("+p+" ₺)",type:"kredi",total:p,monthly:0});toast("Talebiniz alındı ("+id+"). Ödeme bağlantısı size iletilecek.")}catch(e){toast(e.message)}}
-  const KL={build:"Üretim",plan:"Plan",review:"Kontrol"};
-  return html`<div><h1>Hesabım</h1><p class="sub">${auth.user.email}</p>
-  <div class="gm-uid-row" style=${{display:"inline-flex",alignItems:"center",gap:8,flexWrap:"wrap",margin:"0 0 14px",fontSize:13,color:"var(--mut)"}}>
-   <span>Kullanıcı kimliği:</span>
-   <code style=${{padding:"3px 8px",borderRadius:8,background:"var(--card)",border:"1px solid var(--line)",color:"var(--txt)",userSelect:"all"}}>${auth.user.id}</code>
-   <button type="button" class="btn g s" onClick=${()=>copyText(auth.user.id,toast,"Kullanıcı kimliği kopyalandı")}><${Icon} n="copy" s=${13}/> Kopyala</button>
+function Account({auth,health,toast,models,go}){
+ const [u,setU]=useState(null);
+ const load=()=>api("GET","/api/me/usage").then(j=>{setU(j);auth.patch({credits:j.credits})}).catch(e=>toast(e.message));
+ useEffect(()=>{if(auth.user)load()},[auth.user&&auth.user.id]);
+ if(!auth.user)return html`<div style=${{maxWidth:440,margin:"30px auto"}} class="box"><${AuthBox} auth=${auth} health=${health} toast=${toast} reason="Hesabınızı ve kredinizi görmek için giriş yapın."/></div>`;
+ const isAdminUser=!!(auth.user.admin||auth.user.unlimitedCredits||u?.unlimitedCredits);
+ const KL={build:"Üretim",plan:"Plan",review:"Kontrol"};
+ return html`<div><h1>Hesabım</h1><p class="sub">${auth.user.email}</p>
+ <div class="gm-uid-row" style=${{display:"inline-flex",alignItems:"center",gap:8,flexWrap:"wrap",margin:"0 0 14px",fontSize:13,color:"var(--mut)"}}>
+  <span>Kullanıcı kimliği:</span>
+  <code style=${{padding:"3px 8px",borderRadius:8,background:"var(--card)",border:"1px solid var(--line)",color:"var(--txt)",userSelect:"all"}}>${auth.user.id}</code>
+  <button type="button" class="btn g s" onClick=${()=>copyText(auth.user.id,toast,"Kullanıcı kimliği kopyalandı")}><${Icon} n="copy" s=${13}/> Kopyala</button>
+ </div>
+  <div class="grid" style=${{gridTemplateColumns:"repeat(auto-fill,minmax(min(100%,300px),1fr))"}}>
+   <div class="box" style=${{margin:0}}><div style=${{color:"var(--mut)",fontSize:13}}>${isAdminUser?"Yönetici erişimi":"Gitmapp krediniz"}</div><div style=${{fontSize:isAdminUser?28:40,fontWeight:800}}><${Icon} n="gem" s=${16}/> ${isAdminUser?"Yönetici · Sınırsız":(u?u.credits:auth.user.credits)}</div>
+    <div style=${{display:"flex",gap:8,flexWrap:"wrap",marginTop:10}}>${!isAdminUser&&html`<button class="btn s" onClick=${()=>dispatchEvent(new Event("gm:buy"))}><${Icon} n="plus" s=${14}/> Kredi yükle</button>`}<button class="btn g s" onClick=${()=>dispatchEvent(new Event("gm:cr"))}><${Icon} n="chart" s=${14}/> Kullanım</button></div>
+    <p style=${{color:"var(--mut)",fontSize:12,marginTop:8}}>${isAdminUser?"Yönetici hesabın kredi ve kullanım limitlerinden muaftır; gerçek maliyet kayıtları sürer.":"Kart ile anında ya da Havale/EFT ile. Krediler süresizdir."}</p></div>
+   <div class="box" style=${{margin:0}}><div style=${{display:"flex",alignItems:"center",justifyContent:"space-between",gap:8}}><b><${Icon} n="link" s=${16}/> Bağlantılar & MCP</b><button type="button" class="btn g s" onClick=${()=>go("baglantilar")}>Tümünü yönet</button></div><table style=${{marginTop:6}}><tbody>
+    <tr><td><${Icon} n="code" s=${16}/> GitHub</td><td>${auth.user.github?html`<span style=${{color:"var(--ok)"}}>@${auth.user.github}</span>`:html`<button type="button" class="btn g s" onClick=${()=>go("baglantilar")}>Bağla</button>`}</td></tr>
+    <tr><td><${Icon} n="palette" s=${16}/> Canva (tasarım & MCP)</td><td>${auth.user.canva?html`<span style=${{color:"var(--ok)"}}>Bağlı</span>`:html`<button type="button" class="btn g s" onClick=${()=>go("baglantilar")}>Bağla</button>`}</td></tr>
+    </tbody></table></div></div>
+ <p class="sub">Çalışma alanın Antigravity · Neon Orkestra motoruyla otomatik çalışır.${isAdminUser?" Model yapılandırması yalnızca Yönetim panelinden yönetilir.":""}</p>
+ <div class="box gm-account-legal-bar" style=${{display:"flex",flexWrap:"wrap",alignItems:"center",justifyContent:"space-between",gap:10,margin:"10px 0 12px"}}>
+  <div style=${{fontSize:13}}><b>Uygulama, Veri &amp; Yasal Haklar</b><div style=${{color:"var(--mut)",fontSize:12}}>GDPR · 6698 KVKK · EU AI Act · Mağaza uyumu</div></div>
+  <div style=${{display:"flex",gap:8,flexWrap:"wrap"}}>
+   <button type="button" class="btn g s" onClick=${()=>go("indir")}><${Icon} n="download" s=${14}/> Uygulamayı İndir</button>
+   <button type="button" class="btn g s" onClick=${async()=>{try{const d=await api("GET","/api/me/export");const bl=new Blob([JSON.stringify(d,null,2)],{type:"application/json;charset=utf-8"});const u=URL.createObjectURL(bl);const a=document.createElement("a");a.href=u;a.download="gitmapp-verilerim-"+(auth.user?.id||"hesap")+".json";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000);toast("Veri dışa aktarımın indirildi")}catch(e){toast(e.message||"Veri indirilemedi")}}}><${Icon} n="download" s=${14}/> Verilerimi indir</button>
+   <a class="btn g s" href="yasal/#gizlilik" target="_blank" rel="noopener">Yasal &amp; Gizlilik</a>
+   ${!isAdminUser&&html`<button type="button" class="btn g s" style=${{color:"var(--err,#f87171)"}} onClick=${()=>dispatchEvent(new Event("gm:delete-account"))}>Hesabımı Sil</button>`}
   </div>
-   <div class="grid" style=${{gridTemplateColumns:"repeat(auto-fill,minmax(min(100%,300px),1fr))"}}>
-    <div class="box" style=${{margin:0}}><div style=${{color:"var(--mut)",fontSize:13}}>${isAdminUser?"Yönetici erişimi":"Gitmapp krediniz"}</div><div style=${{fontSize:isAdminUser?28:40,fontWeight:800}}><${Icon} n="gem" s=${16}/> ${isAdminUser?"Yönetici · Sınırsız":(u?u.credits:auth.user.credits)}</div>
-     <div style=${{display:"flex",gap:8,flexWrap:"wrap",marginTop:10}}>${!isAdminUser&&html`<button class="btn s" onClick=${()=>dispatchEvent(new Event("gm:buy"))}><${Icon} n="plus" s=${14}/> Kredi yükle</button>`}<button class="btn g s" onClick=${()=>dispatchEvent(new Event("gm:cr"))}><${Icon} n="chart" s=${14}/> Kullanım</button></div>
-     <p style=${{color:"var(--mut)",fontSize:12,marginTop:8}}>${isAdminUser?"Yönetici hesabın kredi ve kullanım limitlerinden muaftır; gerçek maliyet kayıtları sürer.":"Kart ile anında ya da Havale/EFT ile. Krediler süresizdir."}</p></div>
-    <div class="box" style=${{margin:0}}><div style=${{display:"flex",alignItems:"center",justifyContent:"space-between",gap:8}}><b><${Icon} n="link" s=${16}/> Bağlantılar & MCP</b><button type="button" class="btn g s" onClick=${()=>go("baglantilar")}>Tümünü yönet</button></div><table style=${{marginTop:6}}><tbody>
-     <tr><td><${Icon} n="code" s=${16}/> GitHub</td><td>${auth.user.github?html`<span style=${{color:"var(--ok)"}}>@${auth.user.github}</span>`:html`<button type="button" class="btn g s" onClick=${()=>go("baglantilar")}>Bağla</button>`}</td></tr>
-     <tr><td><${Icon} n="palette" s=${16}/> Canva (tasarım & MCP)</td><td>${auth.user.canva?html`<span style=${{color:"var(--ok)"}}>Bağlı</span>`:html`<button type="button" class="btn g s" onClick=${()=>go("baglantilar")}>Bağla</button>`}</td></tr>
-     </tbody></table></div></div>
-  <p class="sub">${isAdminUser ? "Varsayılan motor Gopilot (Neon Orkestra). İstersen Gemini, OpenAI veya OpenRouter API anahtarını bağlayarak doğrudan kendi hesabından da çalıştırabilirsin; kişisel hesaplar birbirinden bağımsızdır." : "Çalışma alanın varsayılan olarak Antigravity · Neon Orkestra motoruyla otomatik çalışır."}</p>
-  <div class="box gm-account-legal-bar" style=${{display:"flex",flexWrap:"wrap",alignItems:"center",justifyContent:"space-between",gap:10,margin:"10px 0 12px"}}>
-   <div style=${{fontSize:13}}><b>Uygulama, Veri &amp; Yasal Haklar</b><div style=${{color:"var(--mut)",fontSize:12}}>GDPR · 6698 KVKK · EU AI Act · Mağaza uyumu</div></div>
-   <div style=${{display:"flex",gap:8,flexWrap:"wrap"}}>
-    <button type="button" class="btn g s" onClick=${()=>go("indir")}><${Icon} n="download" s=${14}/> Uygulamayı İndir</button>
-    <button type="button" class="btn g s" onClick=${async()=>{try{const d=await api("GET","/api/me/export");const bl=new Blob([JSON.stringify(d,null,2)],{type:"application/json;charset=utf-8"});const u=URL.createObjectURL(bl);const a=document.createElement("a");a.href=u;a.download="gitmapp-verilerim-"+(auth.user?.id||"hesap")+".json";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000);toast("Veri dışa aktarımın indirildi")}catch(e){toast(e.message||"Veri indirilemedi")}}}><${Icon} n="download" s=${14}/> Verilerimi indir</button>
-    <a class="btn g s" href="yasal/#gizlilik" target="_blank" rel="noopener">Yasal &amp; Gizlilik</a>
-    ${!isAdminUser&&html`<button type="button" class="btn g s" style=${{color:"var(--err,#f87171)"}} onClick=${()=>dispatchEvent(new Event("gm:delete-account"))}>Hesabımı Sil</button>`}
-   </div>
-  </div>
-  ${window.__gmAccountBillingSection&&html`<${window.__gmAccountBillingSection} auth=${auth} go=${go} openPro=${()=>dispatchEvent(new Event("gm:buy-pro"))}/>`}
-  ${!isAdminUser&&html`<${BillingHistory} toast=${toast}/>`}
-  ${isAdminUser&&html`<h2><${Icon} n="key" s=${16}/> Kişisel API bağlantılarım</h2><p class="sub" style=${{marginTop:-4}}>Bağladığınız anahtarla yapılan üretimlerde Gitmapp kredisi düşmez; ücret doğrudan sağlayıcıya ödenir. Anahtarlar sunucuda şifreli tutulur ve bir daha gösterilmez.</p>
-  <div class="grid" style=${{gridTemplateColumns:"repeat(auto-fill,minmax(min(100%,300px),1fr))"}}>${d.byok.map(b=>html`<div key=${b.provider} class="box" style=${{margin:0,display:"flex",flexDirection:"column",gap:8}}><div style=${{display:"flex",alignItems:"center",gap:8}}><b style=${{flex:1}}>${b.label}</b>${b.connected?html`<span class="tag" style=${{background:"#14532d",borderColor:"#166534",color:"#dcfce7"}}>Bağlı ••••${b.last4}</span>`:""}</div>
-   ${b.connected?html`<button class="btn g s" disabled=${busy===b.provider} onClick=${()=>delKey(b.provider)}>Anahtarı kaldır</button>`:html`<div style=${{display:"flex",gap:6}}><input class="in" type="password" autocomplete="off" style=${{flex:1}} aria-label=${b.label+" API anahtarı"} placeholder=${b.hint||"API anahtarı"} value=${keys[b.provider]||""} onInput=${e=>setKeys(k=>({...k,[b.provider]:e.target.value}))}/><button class="btn s" disabled=${busy===b.provider||!(keys[b.provider]||"").trim()} onClick=${()=>saveKey(b.provider)}>${busy===b.provider?"…":"Bağla"}</button></div>
-    <a href=${b.keyUrl} target="_blank" rel="noopener noreferrer" style=${{fontSize:12,display:"inline-flex",alignItems:"center",minHeight:36}}>Anahtarı nereden alırım? ↗</a>`}</div>`)}</div>`}
-  <h2><${Icon} n="chart" s=${16}/> Kullanım geçmişi</h2>
-  ${isAdminUser&&u&&u.summary?.truth?.picked>0&&html`<p class="use-truth" role="status"><${Icon} n=${u.summary.truth.same===u.summary.truth.picked?"check":"alert"} s=${15}/> Son 30 günde model seçtiğin ${u.summary.truth.picked} isteğin ${u.summary.truth.same} tanesini seçtiğin model yanıtladı.${u.summary.truth.same<u.summary.truth.picked?" Eski kayıtlarda farklı modeller bulunabilir. Yeni isteklerde açıkça seçtiğin model kullanılamıyorsa modelini değiştirmen istenir.":""}</p>`}
-  ${!u?html`<div class="empty">Yükleniyor…</div>`:!Array.isArray(u.usage)||!u.usage.length?html`<div class="empty">Henüz kullanım yok.</div>`:html`<table><thead><tr><th>Tarih</th><th>İşlem</th><th>${isAdminUser?"Model":"Motor"}</th><th>Kaynak</th><th>Kredi</th></tr></thead><tbody>${u.usage.map(x=>html`<tr><td>${new Date(x.created.replace(" ","T")+"Z").toLocaleString("tr-TR")}</td><td>${KL[x.kind]||x.kind}</td><td style=${{fontSize:12}}>${isAdminUser?html`${shortModel(x.model)}${x.requested&&modelKey(x.requested)!==modelKey(x.model)&&html`<small class="use-off">Seçtiğin ${shortModel(x.requested)} yanıt vermedi, yerine bu model çalıştı</small>`}`:"Antigravity · Neon Orkestra"}</td><td>${iconLabel(x.provider==="gitmapp"?"💎 Gitmapp"+(isAdminUser&&x.served&&x.served!=="ana"?" · "+(PROVIDER_NAMES[x.served]||x.served):""):(isAdminUser?"🔑 "+(PROVIDER_NAMES[x.provider]||x.provider):"💎 Gitmapp"))}</td><td>${x.credits?"−"+x.credits:"0"}</td></tr>`)}</tbody></table>`}
+ </div>
+ ${window.__gmAccountBillingSection&&html`<${window.__gmAccountBillingSection} auth=${auth} go=${go} openPro=${()=>dispatchEvent(new Event("gm:buy-pro"))}/>`}
+ ${!isAdminUser&&html`<${BillingHistory} toast=${toast}/>`}
+ <h2><${Icon} n="chart" s=${16}/> Kullanım geçmişi</h2>
+ ${!u?html`<div class="empty">Yükleniyor…</div>`:!Array.isArray(u.usage)||!u.usage.length?html`<div class="empty">Henüz kullanım yok.</div>`:html`<table><thead><tr><th>Tarih</th><th>İşlem</th><th>Motor</th><th>Kaynak</th><th>Kredi</th></tr></thead><tbody>${u.usage.map(x=>html`<tr><td>${new Date(x.created.replace(" ","T")+"Z").toLocaleString("tr-TR")}</td><td>${KL[x.kind]||x.kind}</td><td style=${{fontSize:12}}>Antigravity · Neon Orkestra</td><td>${iconLabel("💎 Gitmapp")}</td><td>${x.credits?"−"+x.credits:"0"}</td></tr>`)}</tbody></table>`}
  </div>`;
 }
 
@@ -1632,7 +1478,7 @@ function CreditAdmin({selected="",done,close,toast}){
 /* ================= UYGULAMA ================= */
 // ---------- Oti: yan sohbet, sesli konuşma, oto pilot ----------
 
-const CP_VIEWS={elementler:"Elementler",figma:"Figma Kütüphanesi",akademi:"Akademi",beceriler:"Beceri Kütüphanesi",depo:"Depo",ana:"Ana sayfa",studio:"Geliştir",posta:"Posta",gunluk:"Günlük Brifing",saha:"Saha Stüdyosu","dot-fabrika":"Kişisel Ajanlar",ekosistem:"Kurumsal Ekosistem",magaza:"Keşfet",uygulamalarim:"Projeler",sablonlar:"Şablonlar","tasarim-kutuphanesi":"Tasarım kütüphanesi",efektler:"Efektler",temalar:"Temalar","ui-kitler":"UI Kitler",baglantilar:"Bağlantılar",eylem:"Eylem merkezi",otomasyon:"Git8",modeller:"Dil modelleri",hesabim:"Hesabım",pro:"Gitmapp Pro · $199",guncel:"Güncellemeler",paketler:"Paketler",olustur:"Bize yaptır","ai-destek":"Yapay zekâ rehberi"};
+const CP_VIEWS={elementler:"Elementler",figma:"Figma Kütüphanesi",akademi:"Akademi",beceriler:"Beceri Kütüphanesi",depo:"Depo",ana:"Ana sayfa",studio:"Geliştir",posta:"Posta",gunluk:"Günlük Brifing",saha:"Saha Stüdyosu","dot-fabrika":"Kişisel Ajanlar",ekosistem:"Kurumsal Ekosistem",magaza:"Keşfet",uygulamalarim:"Projeler",sablonlar:"Şablonlar","tasarim-kutuphanesi":"Tasarım kütüphanesi",efektler:"Efektler",temalar:"Temalar","ui-kitler":"UI Kitler",baglantilar:"Bağlantılar",eylem:"Eylem merkezi",otomasyon:"Git8",hesabim:"Hesabım",pro:"Gitmapp Pro · $199",guncel:"Güncellemeler",paketler:"Paketler",olustur:"Bize yaptır","ai-destek":"Yapay zekâ rehberi"};
 const CP_CONFIRM={yap:1,kontrol:1,kaydet:1,yayinla:1,sablon:1,yeni:1,github:1,baglan:1,akis_kural:1,hesap:1};
 const CHAT_DISCOVERY=[
  {action:"skills",title:"Bir uzmanlık seç",detail:"Araştırma, kod ve tasarım",image:"brand/home/assistant.webp"},
@@ -1655,8 +1501,8 @@ function cpLabel(a){const th=a.deger&&lookupDesign(a.deger);const K={app:"Uygula
   case "hesap":return [a.ad==="github"?"github":"user",({github:"GitHub",google:"Google",hostinger:"Hostinger"}[a.ad]||a.ad)+" hesabını bağla",a.ad==="hostinger"?"oturum panelinde API anahtarı":"giriş sayfasına gider"];
   case "yeni":return ["plus","Yeni proje başlat","açık çalışma kapanır"];case "github":return ["github",(a.devral?"Projeyi devral: ":"GitHub önizleme: ")+ghShort(a.url||""),a.devral?"kontrol edilir ve canlıya alınır":"Geliştir ve Tasarım'a alınabilir"];default:return ["dot",a.t]}}
 function cpSpeakText(t){return String(t||"").replace(/```[\s\S]*?```/g," ").replace(/<[^>]+>/g," ").replace(/\[([^\]]+)\]\(https?:[^)]+\)/g,"$1").replace(/https?:\/\/\S+/g,"bağlantı").replace(/[*_#`>|~]/g,"").replace(/^\s*[-•]\s*/gm,"").replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu,"").replace(/\s+/g," ").trim()}
-/* OpenAI API ses üretimi. Tarayıcı sağlayıcısına otomatik geçiş yapılmaz. */
-const DEFAULT_ASSISTANT_VOICE="sage";
+/* Antigravity (Gemini TTS) ses üretimi. Tarayıcı sağlayıcısına otomatik geçiş yapılmaz. */
+const DEFAULT_ASSISTANT_VOICE="Aoede";
 const VOX={audio:null,ac:null,src:null,el:null,gen:0,controller:null,
  ctx(){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return null;if(!this.ac||this.ac.state==="closed"){try{this.ac=new AC()}catch(e){return null}}if(this.ac.state==="suspended"||this.ac.state==="interrupted")try{this.ac.resume?.().catch(()=>{})}catch(e){}return this.ac},
  unlock(){const ac=this.ctx();if(ac){try{if(typeof ac.createBuffer==="function"&&typeof ac.createBufferSource==="function"){const b=ac.createBuffer(1,1,22050),s=ac.createBufferSource();s.buffer=b;s.connect(ac.destination);s.start(0)}}catch(e){}}if(!this.el){try{const a=document.createElement("audio");a.playsInline=true;a.setAttribute("playsinline","");this.el=a}catch(e){}}return ac},
@@ -1885,15 +1731,10 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,canonicalActi
  const [devStageOpen,setDevStageOpen]=useState(false);
  const [devStageTab,setDevStageTab]=useState("live");
  const [savedRoute,setSavedRoute]=useState(()=>LS.get("cpModel:"+scope,null));
- const [modelPicker,setModelPicker]=useState(false);
  const studio=ctx().studyo;
  const localChoice=choice=>{LS.set("cpModel:"+scope,choice);setSavedRoute(choice)};
- const billing=modelChoice(models,auth,studio.acik?studio.modelChoice||modelPreference.choice:savedRoute||modelPreference.choice);
- const chooseModel=choice=>{
-  if(R.current.busy)return false;
-  if(studio.acik)return studio.chooseRoute(choice);
-  localChoice(modelPreference.set(choice));return true;
- };
+ const billing=AUTO_MODEL_CHOICE;
+ const chooseModel=()=>{return false};
  const billingRef=useRef(null);billingRef.current=billing;
  const [msgs,setMsgs]=useState(()=>(LS.get("cp:"+scope,[])||[]).map(m=>m.st?{...m,st:m.st.map(x=>x==="run"||x==="ask"?"wait":x)}:m));
  const [t,setT]=useState(()=>LS.get("cpDraft:"+scope,""));useEffect(()=>{LS.set("cpDraft:"+scope,conversationTools.withoutCredentials(t))},[scope,t]);
@@ -1921,7 +1762,7 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,canonicalActi
  const conversationRef=useRef({});conversationRef.current={provider:billing.provider,model:billing.model,composerDraft:t,ctx,send,live,liveActivities,run0};
  React.useLayoutEffect(()=>{
   if(!canonicalActive)return;
-  return window.GitmappOpenAIWorkspace.installConversation({scope,
+  return window.GitmappAiWorkspace.installConversation({scope,
    getMessages:()=>R.current.msgs,getBusy:()=>R.current.busy,
    getProgress:()=>{
     const current=conversationRef.current;
@@ -1929,7 +1770,7 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,canonicalActi
      status:current.run0?.research?"Web kaynaklarını arıyorum":current.live?"Yanıtı yazıyorum":"Yanıtı bekliyorum",canStop:!!requestRef.current};
    },
    stop:()=>{if(!requestRef.current)return false;stopReply()},
-   getContext:()=>({...conversationRef.current.ctx(),provider:["gitmapp","openai"].includes(conversationRef.current.provider)?conversationRef.current.provider:"gitmapp",model:conversationRef.current.model,composerDraft:conversationRef.current.composerDraft}),
+   getContext:()=>({...conversationRef.current.ctx(),provider:"gitmapp",model:conversationRef.current.model,composerDraft:conversationRef.current.composerDraft}),
    onTurn:next=>{R.current.msgs=next;setMsgs(next)},sendText:text=>conversationRef.current.send(text,false,[],""),
    focusComposer:()=>{dispatchEvent(new Event("gm:cp-open"));requestAnimationFrame(()=>taRef.current?.focus({preventScroll:true}));return true}
   });
@@ -2026,7 +1867,7 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,canonicalActi
    if(id!==voicePlay.current||!active())return;
    lastAudio.current={text:speech,at:Date.now()};setVoicePreparing(false);setTalking(true)
   }};
-  // A failed OpenAI utterance stays in the text conversation.
+  // A failed Antigravity utterance stays in the text conversation.
   let error;
   try{error=await VOX.say(speech,options)}catch{error="Ses oynatılamadı. Yanıtı ekrandan okuyabilirsin."}
   if(id!==voicePlay.current||!active())return;
@@ -2252,10 +2093,6 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,canonicalActi
    if(conversationTools.hasCredentials(text)){setT("");toast("API anahtarını bağlantı kartındaki gizli alana gir.");return}
   }
   const chosen=billingRef.current;
-  if(query===null&&chosen&&chosen.provider!=="gitmapp"&&!chosen.model){
-   if(chosen.provider==="pending"){models.reload();toast("Hesap bilgisi yükleniyor. Tekrar dene.")}else setModelPicker(true);
-   setT(text);if(dotTurn)pauseMic("Bağlantıyı kontrol edip tekrar dene.");return false
-  }
   if(!API_ON||navigator.onLine===false){
    setT(text);if(extAtt)setCpAtt(extAtt);if(dotTurn)pauseMic("Bağlantı kesildi. İsteğini tekrar gönderebilirsin.");
    dispatchEvent(new Event("gm:api-retry"));toast("Bağlantı bekleniyor. Taslağın hazır, bağlantı gelince gönderebilirsin.");return false
@@ -2398,7 +2235,7 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,canonicalActi
    ${msgs.map((m,mi)=>m.role==="user"?html`${m.pj&&m.pj!==(msgs.slice(0,mi).findLast(x=>x.role==="user")||{}).pj&&mi>0?html`<div class="cp-div" key=${"d"+mi}><span>${m.pjAd?"Proje: "+m.pjAd:"Yeni konu"}</span></div>`:""}<div class="cp-u" key=${mi} tabindex="-1" data-conversation-turn=${mi}>${m.quote&&html`<blockquote aria-label="Seçilen metin">${m.quote}</blockquote>`}${(m.imgs?.length||m.files?.length)?html`<div class="cp-ua">${(m.imgs||[]).map((u,j)=>html`<img key=${j} src=${u} alt=${"Eklenen görsel "+(j+1)}/>`)}${(m.files||[]).map(f=>html`<span key=${f}><${Icon} n="file" s=${13}/>${f}</span>`)}</div>`:""}${m.voice&&html`<${Icon} n="mic" s=${12}/>`}${m.content}</div>`:m.tool?html`<div class="cp-m gm-tool-response" key=${mi}>${renderTool(m)}</div>`:html`<div class="cp-m" key=${mi}>${!m.research&&html`<${ReplyHeader} model=${m.model} label=${replyFlowLabel(m)} tools=${m.tools}/>`}
    ${(m.research||m.secs!==undefined||m.activities?.length||m.stopped||m.err)&&html`<${CpReasoningInline} entries=${(m.activities||[]).filter(showActivity)} run=${{id:"cp:"+(m.run||m.at||mi),source:"Sohbet",conversationScope:scope,title:clTopic(msgs.slice(0,mi).findLast(x=>x.role==="user")?.content||"")||"Sohbet yanıtı",running:false,stopped:!!m.stopped,failed:!!m.err,elapsed:m.secs,label:m.research?"Kaynak araması tamamlandı":m.stopped?"İstek durduruldu":m.err?"İstek tamamlanamadı":"Yanıt hazır",result:m.err?"":plainResult(m.content),startedAt:m.run||undefined}}/>`}
    ${m.research&&html`<${ResearchSources} result=${m.research} saved=${flowSources} onSave=${saveSource}/>`}${m.partial&&html`<div class="cp-t"><${CopilotReply} text=${m.partial}/></div>`}<div class=${"cp-t"+(m.err?" err":"")+(m.err&&!(m.at>=PAGE_T0)?" stale":"")}>${m.err?html`${!(m.at>=PAGE_T0)&&html`<small class="cp-stale">Önceki oturumdan · artık geçerli olmayabilir</small>`}${/AI_MODELS|model.{0,140}(bulunamadı|not found)/i.test(m.content)?"Asistan şu anda yanıt veremiyor. Biraz sonra tekrar dene.":(window.__gmChrome?.normalizeErrorCopy?window.__gmChrome.normalizeErrorCopy(String(m.content).replace(/[:\s]*\{"error"[\s\S]*$/,"").trim()):String(m.content).replace(/[:\s]*\{"error"[\s\S]*$/,"").replace(/([^.])\.\.(?!\.)/g,"$1.").trim())}
-   ${m.provider&&m.provider!=="gitmapp"&&mi===msgs.length-1&&!busy&&msgs[mi-1]?.role==="user"&&html`<button type="button" class="btn s" onClick=${()=>{billingRef.current=DEFAULT_MODEL_CHOICE;chooseModel(DEFAULT_MODEL_CHOICE);toast("OpenAI (Gitmapp kredisi) seçildi");setTimeout(()=>active()&&send(msgs[mi-1].content,false,null,msgs[mi-1].quote,true),80)}}>OpenAI (Gitmapp kredisi) ile tekrar dene</button>`}
+   ${m.provider&&m.provider!=="gitmapp"&&mi===msgs.length-1&&!busy&&msgs[mi-1]?.role==="user"&&html`<button type="button" class="btn s" onClick=${()=>{billingRef.current=DEFAULT_MODEL_CHOICE;chooseModel(DEFAULT_MODEL_CHOICE);setTimeout(()=>active()&&send(msgs[mi-1].content,false,null,msgs[mi-1].quote,true),80)}}>Tekrar dene</button>`}
    ${mi===msgs.length-1&&!busy&&!t.trim()&&!quote&&!cpAtt.length&&msgs[mi-1]?.role==="user"&&!msgs[mi-1].imgs?.length&&!msgs[mi-1].files?.length&&html`<button type="button" class="btn g s" onClick=${()=>{setT(msgs[mi-1].content);setQuote(msgs[mi-1].quote||"");taRef.current?.focus()}}>Mesajı yeniden düzenle</button>`}`:html`<${CopilotReply} text=${m.content}/>`}</div><${ConversationVerification} verification=${m.verification}/>${m.acts&&actCard(m,mi)}${!m.acts&&mi===msgs.length-1&&canDevelop&&msgs.some(x=>x.role==="user"&&String(x.content||"").trim().length>=8)&&html`<div class="cp-next-build" style=${{display:"flex",gap:"8px",marginTop:"8px",flexWrap:"wrap"}}><button type="button" class="btn s" onClick=${()=>{const ask=msgs.slice(0,mi).findLast(x=>x.role==="user"&&String(x.content||"").trim())?.content||"";if(!ask)return;void R.current.run({t:"yap",metin:ask},()=>!controller.signal.aborted,billingRef.current)}}><${Icon} n="codeXml" s=${14}/> Stüdyo’da geliştir</button></div>`}</div>`)}
    ${busy&&html`<div class="cp-m cp-reply-live">
     ${run0&&html`<${CpReasoningInline} entries=${liveActivities.filter(showActivity)} run=${{id:"cp:"+run0.t0,source:"Sohbet",conversationScope:scope,title:run0.ttl||"Sohbet yanıtı",running:true,label:livePhase,startedAt:run0.t0}}/>`}
@@ -2408,8 +2245,6 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,canonicalActi
    <div ref=${endRef}></div></div>
   ${hasNewReply&&html`<button type="button" class="gm-scroll-down conversation-latest" aria-label="En alta in" title="En alta in" onClick=${latestReply}><${Icon} n="arrowDown" s=${16} w=${2}/></button>`}
   <div class="cp-in">
-
-   ${modelPicker&&html`<${ModelPicker} anchor=${modelPicker?.anchor} models=${models} auth=${auth} sel=${billing} setSel=${chooseModel} close=${()=>setModelPicker(false)} go=${openTools}/>`}
 
    ${driveDialog}
    ${!dot&&(voice||listen||talking||voicePreparing)&&(window.__gmChrome?.LiveVoiceDock?html`<${window.__gmChrome.LiveVoiceDock} active=${true} state=${listen?"listening":talking?"speaking":voicePreparing?"connecting":busy?"working":"idle"} interim=${interim} speakerName="Oti" onEnd=${toggleVoice}/>`:html`<div class=${"cp-live"+(listen?" on":"")} role="status" data-state=${listen?"listening":talking?"speaking":voicePreparing?"preparing":busy?"working":"idle"}>${(listen||busy||talking||voicePreparing)&&html`<i class="work-pulse" aria-hidden="true"></i>`}<${Icon} n=${listen?"mic":talking||voicePreparing?"volume":"chat"} s=${14}/><span class="cp-li">${interim||(listen?"Dinliyorum… konuşabilirsin":talking?"Konuşuyorum… araya girmek için mikrofona dokun":voicePreparing?"Ses hazırlanıyor…":busy?"Düşünüyorum…":asking?"“Evet” ya da “Atla” diyebilirsin":"Sesli sohbet açık")}</span>${voice&&html`<button class="cp-stop" onClick=${toggleVoice} title="Sesli sohbeti bitir"><${Icon} n="stop" s=${12}/></button>`}</div>`)}
@@ -2428,7 +2263,6 @@ ${cpQueue.length>0&&html`<${QueuedMessagesDock} items=${cpQueue} busy=${busy} pa
      groups:[
       ["Ekler",[["camera","Kamera",()=>cpCamera.current.click(),cpAtt.length>=4],["image","Fotoğraflar",()=>cpPhoto.current.click(),cpAtt.length>=4],["file","Dosya ekle",()=>cpFile.current.click(),cpAtt.length>=4]]],
       ["Çalışma",[
-       ...(auth?.user?.admin?[["sparkles","Dil modeli seç",anchor=>setModelPicker({anchor}),busy||!!studio.calisiyor]]:[]),
        ["shield","Denetmen: "+(policy==="approved"?"Onaylı":policy==="turbo"?"Turbo":"Otomatik"),()=>changePolicy(policy==="auto"?"approved":policy==="approved"?"turbo":"auto"),busy],
        ["search","Web araştırması",()=>{setT(text=>"/araştır "+(researchQuery(text)??text.trim()));requestAnimationFrame(()=>taRef.current?.focus())},busy],
        ["plug","Bağdaştırıcılar ve MCP",null,false,undefined,"Bağdaştırıcılar"],["layers","Beceriler",()=>openTools("$beceri")],["wrench","Gitmapp araçları",()=>openTools("araclar")]
@@ -2438,7 +2272,7 @@ ${cpQueue.length>0&&html`<${QueuedMessagesDock} items=${cpQueue} busy=${busy} pa
     }}/>
     <textarea ref=${taRef} aria-label="Asistana mesaj" class="prompt-multiline" rows="1" wrap="soft" enterKeyHint="send" onPaste=${e=>{const f=[...(e.clipboardData&&e.clipboardData.files||[])];if(f.length){e.preventDefault();addCpFiles(f)}}} value=${t} placeholder=${voice?"Konuş ya da yaz…":msgs.length?"Devam et…":"Bir şey sor…"} onInput=${e=>setT(e.target.value)} onKeyDown=${key}></textarea>
     <${PromptControls}
-     model=${!!auth?.user?.admin?html`<${ModelChoiceButton} choice=${billing} catalog=${models.data} compact=${true} expanded=${!!modelPicker?.anchor} open=${event=>setModelPicker(current=>current?false:{anchor:event.currentTarget})} disabled=${busy||!!studio.calisiyor}/>`:null} mic=${()=>{stopAll();window.GitmappDotAudio?.unlock?.();dispatchEvent(new CustomEvent("gm:dot-open",{detail:{autoVoice:true}}))}} listening=${false} voiceLabel="Oti ile konuş" liveDot=${false} buttonClass="cp-send"
+     model=${null} mic=${()=>{stopAll();window.GitmappDotAudio?.unlock?.();dispatchEvent(new CustomEvent("gm:dot-open",{detail:{autoVoice:true}}))}} listening=${false} voiceLabel="Oti ile konuş" liveDot=${false} buttonClass="cp-send"
      busy=${busy} dockStop=${!voice} disabled=${!t.trim()&&!cpAtt.length&&!quote} onSend=${send} onStop=${stopReply} stopLabel="Yanıtı durdur"/>
    </div>
   </div>
@@ -2797,8 +2631,8 @@ function CreditPanel({auth,close,go,flash}){const [d,setD]=useState(null);const 
   <div class="crp-grid">${[["Bu oturum",sess.s,sess.n],["Bugün",S&&S.today.s,S&&S.today.n],["7 gün",S&&S.week.s,S&&S.week.n],["30 gün",S&&S.month.s,S&&S.month.n]].map(([l,s,n])=>html`<div key=${l}><small>${l}</small><b>${s==null?"…":s}</b><span>${n==null?"":n+" işlem"}</span></div>`)}</div>
   ${S&&S.byKind.length>0&&html`<div class="crp-sec">Nereye harcandı (30 gün)</div>${S.byKind.map(k=>html`<div class="crp-bar" key=${k.kind}><span>${KIND_TR[k.kind]||k.kind}</span><i><em style=${{width:(k.s/max*100)+"%"}}></em></i><b>${k.s}</b></div>`)}`}
   <div class="crp-sec">Son işlemler</div>
-  <div class="crp-list">${d?d.usage.slice(0,8).map((u,i)=>html`<div key=${i}><span>${KIND_TR[u.kind]||u.kind}<small>${adminUser?shortModel(u.model||""):"Antigravity · Neon Orkestra"} · ${agoTR(u.created)}</small></span><b>${u.credits?"−"+u.credits:adminUser&&u.provider&&u.provider!=="gitmapp"?"kendi anahtar":"0"}</b></div>`):html`<div><span class="shimmer">Yükleniyor…</span></div>`}${d&&!d.usage.length&&html`<div><span>${adminUser?"Henüz kullanım kaydı yok":"Henüz kredi harcanmadı"}</span></div>`}</div>
-  <div class="crp-f">${!adminUser&&html`<button class="btn s" onClick=${()=>{close();dispatchEvent(new Event("gm:buy"))}}><${Icon} n="plus" s=${14}/> Kredi yükle</button>`}<button class="btn g s" onClick=${()=>{close();go("hesabim")}}><${Icon} n="card" s=${14}/> Geçmiş</button>${adminUser&&html`<button class="btn g s" onClick=${()=>{close();go("modeller")}}><${Icon} n="cpu" s=${14}/> Model fiyatları</button>`}</div>
+  <div class="crp-list">${d?d.usage.slice(0,8).map((u,i)=>html`<div key=${i}><span>${KIND_TR[u.kind]||u.kind}<small>Antigravity · Neon Orkestra · ${agoTR(u.created)}</small></span><b>${u.credits?"−"+u.credits:adminUser&&u.provider&&u.provider!=="gitmapp"?"kendi anahtar":"0"}</b></div>`):html`<div><span class="shimmer">Yükleniyor…</span></div>`}${d&&!d.usage.length&&html`<div><span>${adminUser?"Henüz kullanım kaydı yok":"Henüz kredi harcanmadı"}</span></div>`}</div>
+  <div class="crp-f">${!adminUser&&html`<button class="btn s" onClick=${()=>{close();dispatchEvent(new Event("gm:buy"))}}><${Icon} n="plus" s=${14}/> Kredi yükle</button>`}<button class="btn g s" onClick=${()=>{close();go("hesabim")}}><${Icon} n="card" s=${14}/> Geçmiş</button></div>
   <small class="crp-n">${adminUser?"Yönetici hesabında kredi, ses ve geliştirme limitleri uygulanmaz; kullanım kayıtları yalnız gözlem amaçlı tutulur.":"Asistan, önizleme ve GitHub içe aktarma ücretsizdir. Geliştirme, kontrol, plan, tasarım önerisi ve yapay zekâ dönüşümü kredi kullanır."}</small>
  </div></div>`}
 
@@ -2902,9 +2736,9 @@ function SquirrelGuide({run,toast}){
 }
 
 /* ================= v5.76 — YENİ SOHBET, ORTAM (DEPO) SEÇİCİ, PROJEYE EKLE, SIK KULLANILANLAR =================
-   Claude Code (claude.ai/code) ve ChatGPT Codex mantığı: her sohbet bir ortamda (depo + dal) çalışır; aynı projede
+   Ortam odaklı oturum yapısı: her sohbet bir ortamda (depo + dal) çalışır; aynı projede
    yeni sohbet tertemiz başlar ama dosyalar korunur. Ortam seçimi giriş kutusunun altındaki depo seçici gibidir. */
-/* v5.80 — Oturumlar (Claude Code / Codex): her çalışma bir oturumdur; sol menüde çalışma alanına (depo) göre gruplanır,
+/* v5.80 — Oturumlar: her çalışma bir oturumdur; sol menüde çalışma alanına (depo) göre gruplanır,
    en son yapılana göre sıralanır. İş arka planda (sunucu işi) sürer; durum simgesi sürüyor / bitti / hata gösterir. */
 const SESS_MAX=40,SNAP_MAX=10;
 const sessKey=a=>"sessions:"+(a||"guest");

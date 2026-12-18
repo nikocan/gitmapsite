@@ -362,7 +362,7 @@ test("v9.19.0 statik kontroller: JS sözdizimi, K2b sıfır yan vurgu, VERSION 9
   }
 
   const mobSrc = read("server/personal-agent-mobile-app.mjs");
-  assert.doesNotMatch(mobSrc, /SpeechRecognition|webkitSpeechRecognition|speechSynthesis|GeminiLive/);
+  assert.doesNotMatch(mobSrc, /SpeechRecognition|webkitSpeechRecognition|speechSynthesis|GitmappOpenAIRealtime/);
 });
 
 test("v9.19.0 Chrome E2E: Bekleme Koçu -> Tek Cümle -> Canlı Adımlar -> Parıldayan Final Kutlaması -> Çalışan Modül (390px & 1280px)", { skip: !qaChrome, timeout: 120000 }, async (t) => {

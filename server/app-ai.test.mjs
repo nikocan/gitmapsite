@@ -32,13 +32,13 @@ test("doğrulama, yanıt biçimi, istemci kitaplığı ve üretim kuralı", () =
 test("API: kapalıyken çalışmaz; açınca önizleme ve yayındaki uygulama kredisiyle çalışır; sınırlar uygulanır", async (t) => {
   const seen = [];
   const ai = http.createServer(async (req, res) => { let b = ""; for await (const c of req) b += c; const json = (o) => { res.writeHead(200, { "Content-Type": "application/json" }); res.end(JSON.stringify(o)); };
-    if (req.url.endsWith("/models")) return json({ data: [{ id: "gpt-5.4-mini" }, { id: "gpt-5.4" }] });
+    if (req.url.endsWith("/models")) return json({ data: [{ id: "gemini-2.5-flash" }, { id: "gemini-2.5-pro" }] });
     const j = JSON.parse(b); seen.push(j); const sys = String(j.messages[0].content);
     const content = /anlamsal arama/.test(sys) ? '{"results":[2,0]}' : /özetle/.test(sys) ? "Kısa özet." : "Merhaba, nasıl yardımcı olabilirim?";
     json({ choices: [{ message: { content }, finish_reason: "stop" }], usage: { total_tokens: 20 } }); });
   ai.listen(0, "127.0.0.1"); await once(ai, "listening"); t.after(() => ai.close());
   const dir = mkdtempSync(join(tmpdir(), "gitmapp-gmai-"));
-  const env = { ...process.env, PORT: "0", DB_PATH: join(dir, "db"), SECRET: randomBytes(32).toString("hex"), GITHUB_CLIENT_ID: "", GOOGLE_CLIENT_ID: "", APP_HOST: "app.test", SIGNUP_CREDITS: "10", AI_BASE: "http://127.0.0.1:" + ai.address().port + "/v1", AI_KEY: "k-test-123456789012", AI_MODEL: "gpt-5.4" };
+  const env = { ...process.env, PORT: "0", DB_PATH: join(dir, "db"), SECRET: randomBytes(32).toString("hex"), GITHUB_CLIENT_ID: "", GOOGLE_CLIENT_ID: "", APP_HOST: "app.test", SIGNUP_CREDITS: "10", TEST_GEMINI_BASE: "http://127.0.0.1:" + ai.address().port + "/v1", GEMINI_API_KEY: "AIzaSyTestFixture123456789", AI_MODEL: "gemini-2.5-pro" };
   const child = spawn(process.execPath, [server], { env, stdio: ["ignore", "pipe", "inherit"] });
   t.after(async () => { if (child.exitCode === null) { const end = once(child, "exit"); child.kill(); await end; } rmSync(dir, { recursive: true, force: true }); });
   const port = (await once(child.stdout, "data"))[0].toString().match(/API :(\d+)/)[1]; const base = "http://127.0.0.1:" + port;
@@ -58,7 +58,7 @@ test("API: kapalıyken çalışmaz; açınca önizleme ve yayındaki uygulama kr
 
   const p1 = await call("POST", "gmai/preview/chat", { messages: [{ role: "user", content: "selam" }], system: "Kafe asistanı" }, tok);
   assert.equal(p1.status, 200, p1.error); assert.match(p1.reply, /yardımcı/);
-  assert.equal(seen.at(-1).model, "gpt-5.4-mini", "ucuz (hızlı) model kullanılır"); assert.match(seen.at(-1).messages[0].content, /Kafe asistanı/);
+  assert.equal(seen.at(-1).model, "gemini-2.5-flash", "ucuz (hızlı) model kullanılır"); assert.match(seen.at(-1).messages[0].content, /Kafe asistanı/);
   assert.equal(await credits(), c0 - 1, "1 kredi düştü");
 
   // Yayındaki uygulama

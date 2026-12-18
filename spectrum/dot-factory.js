@@ -374,22 +374,22 @@
 
       const startVoice = () => {
         if (voiceRef.current) { stopVoice(); return; }
-        if (!activeAgent || !window.GitmappOpenAIRealtime) { toast("Önce asistanını aç. Sesli görüşme OpenAI ile çalışır."); return; }
+        if (!activeAgent || !window.GitmappLiveVoice) { toast("Önce asistanını aç. Sesli görüşme Antigravity canlı ses bağlantısı ile çalışır."); return; }
         if (speakOwnerRef.current) { toast("Önceki yanıtı bekle."); return; }
         const owner = ownerRef.current, agentId = activeAgent.id, voiceSessionId = crypto.randomUUID(), renewalId = crypto.randomUUID();
         window.dispatchEvent(new CustomEvent("gm:voice-stop-all", { detail: { source: "dotFactory" } }));
         window.GitmappDotAudio?.stopSpeaking?.();
         window.dispatchEvent(new CustomEvent("gm:dot-voice-busy", { detail: { source: "dotFactory", busy: true } }));
         setListening(true);
-        const session = window.GitmappOpenAIRealtime.createSession({
-          connect: ({ sdp, signal }) => api("POST", `/api/dot-factory/mobile/${encodeURIComponent(agentId)}/voice`, { sdp, voiceSessionId, renewalId, provider: "gitmapp" }, signal),
+        const session = window.GitmappLiveVoice.createSession({
+          connect: ({ signal }) => api("POST", `/api/dot-factory/mobile/${encodeURIComponent(agentId)}/voice`, { voiceSessionId, renewalId, provider: "gitmapp" }, signal),
           history: (activeAgent.turns || []).map(turn => ({ role: turn.role === "user" ? "user" : "assistant", text: turn.text })),
           toolResponse: { tools: [], tool_choice: "none" },
           onToolCall: call => {
             if (voiceRef.current !== session || ownerRef.current !== owner || call.name !== "agent_command") return { error: "Ses oturumu veya asistan değişti." };
             return speak(call.args?.message, "voice", true);
           },
-          onError: error => { if (voiceRef.current === session && ownerRef.current === owner) toast(error.message || "OpenAI ses bağlantısı kapandı."); },
+          onError: error => { if (voiceRef.current === session && ownerRef.current === owner) toast(error.message || "Antigravity ses bağlantısı kapandı."); },
           onClose: () => { if (voiceRef.current === session) stopVoice(); }
         });
         voiceRef.current = session;
@@ -842,7 +842,7 @@
 
             <div class="am3-panel">
               <b>Hazır Kişisel Ajan Paketleri · İndir & Kurulumda Şekillendir</b>
-              <p style=${{ margin: 0, color: "var(--muted)", fontSize: "13.5px" }}>Bir paket seçtiğinde 3 adımlı kurulum başlar: 3B atmosferini belirle, bağdaştırıcıları tek dokunuşla aç, OpenAI kimliğini üret ve hemen kullan.</p>
+              <p style=${{ margin: 0, color: "var(--muted)", fontSize: "13.5px" }}>Bir paket seçtiğinde 3 adımlı kurulum başlar: 3B atmosferini belirle, bağdaştırıcıları tek dokunuşla aç, asistan kimliğini üret ve hemen kullan.</p>
             </div>
             <div class="am3-pack-grid">
               ${(catalog?.packs || []).map((pack) => html`<article key=${pack.id} class="am3-pack-card">

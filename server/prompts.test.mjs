@@ -68,7 +68,7 @@ import { buildBudget } from "./prompts.mjs";
 test("yanıt bütçesi kullanıcının kısa ayarıyla yeni oyunu kesmez", () => {
   assert.ok(buildBudget(6000, { strong: true, kind: "game" }) >= 24000);
   assert.ok(buildBudget(12000, { cur: "x".repeat(8000) }) >= 16000);
-  assert.ok(buildBudget(12000, { model: "openai/gpt-5" }) >= 24000);
+  assert.ok(buildBudget(12000, { model: "google/gemini-2.5-pro" }) >= 24000);
   assert.ok(buildBudget(99999, {}) <= 40000);
 });
 test("dönüşüm isteklerinde eski yerleşim zorunlu değil, özet dürüst olmalı", () => {

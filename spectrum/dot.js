@@ -7,8 +7,8 @@
     yayin_hatasi: "Yayın tamamlanamadı", kapali: "Oturum kapalı"
   };
   const active = state => ["calisiyor", "soru"].includes(state);
-  const VOICE_PROVIDERS = { openai: "OpenAI Realtime" };
-  const voicePreferenceOf = () => "openai";
+  const VOICE_PROVIDERS = { gemini: "Antigravity Canlı Ses" };
+  const voicePreferenceOf = () => "gemini";
   function voiceFailure(error) {
     const code = String(error?.code || ""), scope = error?.scope, status = Number(error?.status) || 0;
     const message = String(error?.message || "Ses bağlantısı açılamadı. Yeniden deneyebilir veya yazabilirsin.");
@@ -761,7 +761,7 @@
       const [browserPhase, setBrowserPhase] = useState("closed");
       const [voicePaused, setVoicePaused] = useState(false);
       const [liveMode, setLiveMode] = useState(multiVoice);
-      const voicePreference = "openai";
+      const voicePreference = "gemini";
       const [activeVoiceProvider, setActiveVoiceProvider] = useState("");
       const [activeVoiceModel, setActiveVoiceModel] = useState("");
       const [connectingVoiceProvider, setConnectingVoiceProvider] = useState("");
@@ -876,6 +876,7 @@
       const dragCleanup = useRef(null);
       const navigationTimer = useRef(null);
       const liveSessionRef = useRef(null);
+      const liveFlushRef = useRef(null);
       const resumptionHandleRef = useRef("");
       const pendingAutoVoiceRef = useRef(false);
       const liveStateRef = useRef({ key: "", sentKey: "", payload: null });
@@ -1048,10 +1049,10 @@
       const lastVoiceScreenKey = useRef("");
       if (reminder) reminderTarget.current = reminder;
       const ready = ["ready", "listening", "speaking"].includes(status);
-      const voiceAvailable = !!navigator.mediaDevices?.getUserMedia && typeof RTCPeerConnection === "function";
-      const openaiVoiceEnabled = !!((snapshot?.voiceProviders?.openaiRealtime ?? snapshot?.voice) && voiceAvailable);
+      const voiceAvailable = !!navigator.mediaDevices?.getUserMedia && typeof WebSocket === "function" && !!window.GitmappLiveVoice;
+      const geminiVoiceEnabled = !!((snapshot?.voiceProviders?.geminiLive ?? snapshot?.voice) && voiceAvailable);
       const speechRecAvailable = false;
-      const availableVoiceProviders = { openai: openaiVoiceEnabled };
+      const availableVoiceProviders = { gemini: geminiVoiceEnabled };
       const voiceQuota = snapshot?.voiceQuota;
       const quotaKnown = Number.isFinite(voiceQuota?.remaining) || typeof voiceQuota?.blocked === "boolean";
       const quotaResetPassed = Number.isFinite(Date.parse(voiceQuota?.resetAt)) && Date.parse(voiceQuota.resetAt) <= Date.now();
@@ -1300,6 +1301,9 @@
           // Finalize only text already received from the current Live session.
           // Its bounded history write must survive this panel's abort below.
           liveSessionRef.current?.flushTranscripts?.();
+          const flushLive = liveFlushRef.current;
+          liveFlushRef.current = null;
+          flushLive?.();
           controller.abort();
           chatTurnRef.current?.abort.abort();
           chatTurnRef.current = null;
@@ -1481,7 +1485,7 @@
         else setNotice("Aktif bildirim: " + item.title + " — sesle veya yazarak ne yapmak istediğini söyle.");
         if (proactiveVoiceRef.current && (liveSessionRef.current || voice.current?.channel?.readyState === "open")) announceNotice(item);
         stageApi.clearTalkNotice?.();
-      }, [stageApi?.talkNotice?.id, snapshot?.voice, snapshot?.voiceProviders?.openaiRealtime]);
+      }, [stageApi?.talkNotice?.id, snapshot?.voice, snapshot?.voiceProviders?.geminiLive]);
       function stopVoice(message = "", paused = false) {
         const intent = voiceIntentRef.current;
         pausedVoiceIntentRef.current = paused && intent && (!getToken || intent.ownerToken === getToken())
@@ -1512,6 +1516,9 @@
         closeVoice(connection);
         const liveSession = liveSessionRef.current;
         liveSession?.flushTranscripts?.();
+        const flushLive = liveFlushRef.current;
+        liveFlushRef.current = null;
+        flushLive?.();
         liveSessionRef.current = null;
         setLiveLevel(0);
         try { liveSession?.close?.(); } catch { }
@@ -1824,7 +1831,7 @@
         try { args = JSON.parse(item.arguments || "{}"); } catch { return { error: "İstek okunamadı. Tekrar sor." }; }
         const isAuto = policyRef.current === "auto";
         if (item.name === "baglantilari_goster") {
-          const provider = ["github","google","hostinger","canva","openai"].includes(args.provider) ? args.provider : "list";
+          const provider = ["github","google","hostinger","canva"].includes(args.provider) ? args.provider : "list";
           showService(provider);
           return { state: "sohbette", message:"Bağlantı kartını açtım. Yetkilendirmeyi kullanıcı tamamlar." };
         }
@@ -2366,140 +2373,162 @@
         if (voice.current || liveSessionRef.current || liveConnectingRef.current !== null || browserConversationRef.current?.active || !voiceAvailable) return;
         const ticket = callGate.current.token, intent = voiceIntentRef.current;
         if (!currentVoiceIntent(intent, ticket)) return;
-        setConnectingVoiceProvider("openai");
+        setConnectingVoiceProvider("gemini");
         setActiveVoiceProvider("");
         setActiveVoiceModel("");
         try {
           window.dispatchEvent(new CustomEvent("gm:voice-stop-all", { detail: { source: "dotPanel" } }));
           window.GitmappDotAudio?.stopSpeaking?.();
         } catch { }
-        const connection = { abort: new AbortController(), intent, ticket, output: new Map(), calls: intent.calls, responding: false, pendingResponse: false, listening: false, pendingTools: 0 };
-        connection.flush = () => {
-          for (const [id, text] of connection.output) persistTranscript(connection, "assistant", id, text);
-          connection.output.clear();
-        };
-        voice.current = connection;
-        const failConnection = failure => {
-          if (voice.current !== connection) return;
-          voice.current = null;
-          closeVoice(connection);
-          if (audio.current) audio.current.srcObject = null;
-          failVoiceAttempt("openai", failure, ticket);
-        };
         inputTimes.current.clear();
         setError("");
         setStatus("connecting");
-        try {
-          connection.timeout = setTimeout(() => failConnection(Object.assign(new Error("Mikrofon zamanında açılamadı. İznini kontrol edip Başlat ile yeniden dene."), { name: "MicrophoneTimeoutError", code: "microphone_timeout" })), 18000);
-          const microphone = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
-          if (voice.current !== connection || !currentVoiceIntent(intent, ticket)) {
-            for (const track of microphone.getTracks()) { try { track.stop(); } catch { } }
-            return closeVoice(connection);
-          }
-          connection.stream = microphone;
-          const peer = connection.peer = new RTCPeerConnection();
-          peer.ontrack = event => {
-            if (voice.current !== connection) return;
-            connection.outputStream = event.streams[0] || new MediaStream([event.track]);
-            const output = audio.current;
-            if (!output) return;
-            output.srcObject = connection.outputStream;
-            output.play().catch(() => { if (voice.current === connection) setUnlockAudio(true); });
-          };
-          for (const track of connection.stream.getAudioTracks()) {
-            track.enabled = false;
-            track.onended = () => failConnection(Object.assign(new Error("Mikrofon bağlantısı kesildi. Yeniden başlatabilirsin."), { name: "MicrophoneError" }));
-            peer.addTrack(track, connection.stream);
-          }
-          const channel = connection.channel = peer.createDataChannel("oai-events");
-          channel.onmessage = event => { void onVoiceEvent(connection, event); };
-          const retryRealtimeVoice = fallbackMessage => {
-            if (voice.current !== connection) return;
-            if (voiceReconnectRef.current < 1 && currentVoiceIntent(intent, ticket)) {
-              voiceReconnectRef.current += 1;
-              voice.current = null;
-              closeVoice(connection);
-              if (audio.current) audio.current.srcObject = null;
-              setStatus("connecting");
-              setActiveVoiceProvider("");
-              setActiveVoiceModel("");
-              setConnectingVoiceProvider("openai");
-              setNotice("Ses bağlantısı yenileniyor…");
-              callGate.current.schedule(() => {
-                if (!lifetime.current?.signal.aborted && !voice.current) void startVoice();
-              }, 1200, ticket);
-              return;
+        const liveConn = { intent, ticket, model: "" };
+        const turnBuffers = new Map();
+        let lastInputText = "", lastInputId = "";
+        const flushPendingOutputs = () => {
+          for (const [key, entry] of turnBuffers.entries()) {
+            turnBuffers.delete(key);
+            if (entry?.text?.trim() && !intent.saved.has("assistant:" + entry.id)) {
+              persistTranscript(liveConn, "assistant", entry.id, entry.text);
             }
-            failConnection(new Error(fallbackMessage));
-          };
-          channel.onopen = () => {
-            if (voice.current !== connection || !currentVoiceIntent(intent, ticket)) return;
-            clearTimeout(connection.timeout);
-            for (const { role, text } of (intent.bridge?.scope === intent.scope ? sharedMessages(intent.bridge) : latestMessages.current).filter(message => message.final).slice(-20)) {
-              send(connection, { type: "conversation.item.create", item: {
-                type: "message", role, content: [{ type: role === "assistant" ? "output_text" : "input_text", text }]
-              } });
+          }
+        };
+        liveFlushRef.current = flushPendingOutputs;
+        let readyFired = false;
+        let session;
+        liveConnectingRef.current = ticket;
+        session = window.GitmappLiveVoice.createSession({
+          connect: async ({ signal }) => {
+            const desc = studioBridge.describe ? studioBridge.describe() : null;
+            if (!currentVoiceIntent(intent, ticket)) {
+              throw Object.assign(new Error("İstek iptal edildi."), { name: "AbortError" });
             }
-            connection.stream.getAudioTracks().forEach(track => { track.enabled = !intent.muted; });
-            setMuted(!!intent.muted);
-            setStatus("ready");
-            setVoiceFailed(false);
-            setActiveVoiceProvider("openai");
-            setActiveVoiceModel(connection.model || "");
-            setConnectingVoiceProvider("");
-            setNotice("");
-            setVoiceIssue(null);
-            onEvent?.("connected");
-          };
-          channel.onclose = () => {
-            retryRealtimeVoice("Ses bağlantısı kapandı. Yeniden bağlanabilirsin.");
-          };
-          peer.onconnectionstatechange = () => {
-            if (voice.current !== connection) return;
-            clearTimeout(connection.disconnected);
-            if (peer.connectionState === "failed") retryRealtimeVoice("Ses bağlantısı koptu. Tekrar dene.");
-            else if (peer.connectionState === "disconnected") connection.disconnected = setTimeout(() => retryRealtimeVoice("Ses bağlantısı kesildi. Yeniden başlatabilirsin."), 5000);
-          };
-          clearTimeout(connection.timeout);
-          connection.timeout = setTimeout(() => {
-            failConnection(new Error("Ses bağlantısı zamanında açılamadı. Tekrar dene."));
-          }, 18000);
-          const offer = await peer.createOffer();
-          await peer.setLocalDescription(offer);
-          const desc = studioBridge.describe ? studioBridge.describe() : null;
-          if (!currentVoiceIntent(intent, ticket) || voice.current !== connection) return closeVoice(connection);
-          const shared = intent.bridge?.getContext?.() || {};
-          const result = await request("POST", "/voice", {
-            ...intent.context,
-            voiceSessionId: intent.id,
-            renewalId: crypto.randomUUID(),
-            orchestrate: true,
-            policy: policyRef.current,
-            screen: shared.screen || desc?.view || activeView || "ana",
-            liveScreen: shared.liveScreen || desc, studioState: shared.studioState || studioBridge.live?.(studioRef.current?.id),
-            workspaceMode: isAdmin ? workspaceMode : "musteri", pendingProposal: !!proposalRef.current,
-            lastError: desc?.lastError || "", fleetAgentId: isGit ? activeFleetAgentRef.current : undefined,
-            recentActivity: window.__gmActivityLog?.list?.(20) || [],
-            sdp: peer.localDescription?.sdp || offer.sdp,
-            zone: Intl.DateTimeFormat().resolvedOptions().timeZone
-          }, connection.abort.signal);
-          if (voice.current === connection && currentVoiceIntent(intent, ticket)) {
-            if (result.provider !== "openai-realtime") throw new Error("Geçersiz ses sağlayıcısı yanıtı.");
+            const shared = intent.bridge?.getContext?.() || {};
+            const result = await request("POST", "/voice", {
+              ...intent.context,
+              voiceSessionId: intent.id,
+              renewalId: crypto.randomUUID(),
+              orchestrate: true,
+              policy: policyRef.current,
+              screen: shared.screen || desc?.view || activeView || "ana",
+              liveScreen: shared.liveScreen || desc, studioState: shared.studioState || studioBridge.live?.(studioRef.current?.id),
+              workspaceMode: isAdmin ? workspaceMode : "musteri", pendingProposal: !!proposalRef.current,
+              lastError: desc?.lastError || "", fleetAgentId: isGit ? activeFleetAgentRef.current : undefined,
+              recentActivity: window.__gmActivityLog?.list?.(20) || [],
+              resumptionHandle: resumptionHandleRef.current || undefined,
+              zone: Intl.DateTimeFormat().resolvedOptions().timeZone
+            }, signal);
+            if (!currentVoiceIntent(intent, ticket) || (liveSessionRef.current && liveSessionRef.current !== session)) {
+              throw Object.assign(new Error("İstek iptal edildi."), { name: "AbortError" });
+            }
+            if (!result || result.provider !== "gemini-live" || !result.wsUrl) {
+              throw new Error("Geçersiz ses sağlayıcısı yanıtı.");
+            }
             updateVoiceQuota(result.voiceQuota);
-            connection.intent.model = result.model;
-            if (!intent.bridge?.scope && Array.isArray(result.history)) mergeMessages(result.history.map(message => ({ ...message, final: true })));
-            connection.model = typeof result.model === "string" ? result.model.slice(0, 120) : "";
-            await peer.setRemoteDescription({ type: "answer", sdp: result.sdp });
+            intent.model = result.model;
+            liveConn.model = typeof result.model === "string" ? result.model.slice(0, 120) : "";
+            if (!intent.bridge?.scope && Array.isArray(result.history)) {
+              mergeMessages(result.history.map(message => ({ ...message, final: true })));
+            }
+            return result;
+          },
+          history: () => (intent.bridge?.scope === intent.scope ? sharedMessages(intent.bridge) : latestMessages.current).filter(message => message.final).slice(-20),
+          onState: nextState => {
+            if (liveSessionRef.current !== session || !currentVoiceIntent(intent, ticket)) return;
+            if (nextState === "connecting") { setStatus("connecting"); return; }
+            if (nextState === "speaking") { setStatus("speaking"); return; }
+            if (nextState === "listening") { setStatus("listening"); return; }
+            if (nextState === "ready") {
+              if (!readyFired) {
+                readyFired = true;
+                session.setMuted?.(!!intent.muted);
+                setMuted(!!intent.muted);
+                setVoiceFailed(false);
+                setActiveVoiceProvider("gemini");
+                setActiveVoiceModel(liveConn.model || "");
+                setConnectingVoiceProvider("");
+                setNotice("");
+                setVoiceIssue(null);
+                onEvent?.("connected");
+              }
+              setStatus("ready");
+            }
+          },
+          onLevel: level => { if (liveSessionRef.current === session) setLiveLevel(level); },
+          onInputTranscriptFinal: (text, itemId) => {
+            if (liveSessionRef.current !== session || !currentVoiceIntent(intent, ticket)) return;
+            const clean = String(text || "").trim().slice(0, 4000);
+            if (!clean) return;
+            const id = itemId ? ("live_u_" + String(itemId)) : (lastInputText === clean ? lastInputId : ("live_u_" + crypto.randomUUID()));
+            lastInputText = clean;
+            lastInputId = id;
+            persistTranscript(liveConn, "user", id, clean);
+          },
+          onOutputTranscript: (delta, turn) => {
+            if (liveSessionRef.current !== session || !currentVoiceIntent(intent, ticket)) return;
+            lastInputText = "";
+            const key = Number.isFinite(turn) ? turn : 0;
+            const prev = turnBuffers.get(key) || { id: "live_a_" + crypto.randomUUID(), text: "", at: Date.now() };
+            prev.text = (prev.text + String(delta || "")).slice(0, 4000);
+            turnBuffers.set(key, prev);
+            if (!intent.saved.has("assistant:" + prev.id)) {
+              mergeMessages([{ id: prev.id, role: "assistant", channel: "voice", text: prev.text, at: prev.at, final: false }]);
+            }
+          },
+          onTurnComplete: finished => {
+            if (liveSessionRef.current !== session || !currentVoiceIntent(intent, ticket)) return;
+            lastInputText = "";
+            const key = Number.isFinite(finished?.turn) ? finished.turn : 0;
+            const entry = turnBuffers.get(key);
+            turnBuffers.delete(key);
+            const id = entry?.id || ("live_a_" + crypto.randomUUID());
+            const hasAuthoritative = finished && typeof finished.text === "string";
+            const clean = String(hasAuthoritative ? finished.text : (entry?.text || "")).trim();
+            if (clean) persistTranscript(liveConn, "assistant", id, clean);
+            else { latestMessages.current = latestMessages.current.filter(item => item.id !== id || item.final); setMessages(latestMessages.current); }
+          },
+          onToolCall: async item => {
+            if (liveSessionRef.current !== session || !currentVoiceIntent(intent, ticket)) return { error: "Ses oturumu kapandı." };
+            const callId = item?.call_id || item?.id || "";
+            if (callId && intent.calls.has(callId)) return { ok: true };
+            if (callId) intent.calls.add(callId);
+            try { return await callTool(item); } catch (error) { return { error: error?.message || "İşlem çalıştırılamadı." }; }
+          },
+          onResumptionHandle: handle => {
+            if (liveSessionRef.current === session) resumptionHandleRef.current = String(handle || "");
+          },
+          onGoAway: () => {
+            if (liveSessionRef.current === session) setNotice("Ses bağlantısı yenileniyor…");
+          },
+          onError: error => {
+            if (liveSessionRef.current !== session) return;
+            if (liveConnectingRef.current === ticket) liveConnectingRef.current = null;
+            const errObj = error instanceof Error ? error : new Error(String(error || "Antigravity ses bağlantısı kapandı."));
+            const msg = ["NotAllowedError", "PermissionDeniedError"].includes(errObj.name)
+              ? "Tarayıcıdan mikrofon izni verip tekrar dene."
+              : errObj.name === "NotFoundError" ? "Mikrofon bulunamadı. Mikrofon bağla veya yaz."
+              : errObj.status ? errObj.message : errObj.message || "Ses bağlantısı açılamadı. Tekrar dene veya yaz.";
+            failVoiceAttempt("gemini", Object.assign(new Error(msg), {
+              name: errObj.name, status: errObj.status, code: errObj.code, scope: errObj.scope,
+              retryable: errObj.retryable, voiceQuota: errObj.voiceQuota, retryAfter: errObj.retryAfter
+            }), ticket);
+          },
+          onClose: () => {
+            if (liveConnectingRef.current === ticket) liveConnectingRef.current = null;
+            if (liveSessionRef.current !== session) return;
+            flushPendingOutputs();
+            if (liveFlushRef.current === flushPendingOutputs) liveFlushRef.current = null;
+            stopVoice();
           }
-        } catch (error) {
-          if (voice.current !== connection) return;
-          const message = ["NotAllowedError", "PermissionDeniedError"].includes(error.name)
-            ? "Tarayıcıdan mikrofon izni verip tekrar dene."
-            : error.name === "NotFoundError" ? "Mikrofon bulunamadı. Mikrofon bağla veya yaz."
-            : error.status ? error.message : "Ses bağlantısı açılamadı. Tekrar dene veya yaz.";
-          failConnection(Object.assign(new Error(message), { name: error.name, status: error.status, code: error.code,
-            scope: error.scope, retryable: error.retryable, voiceQuota: error.voiceQuota, retryAfter: error.retryAfter }));
-        }
+        });
+        liveSessionRef.current = session;
+        session.ready.then(() => {
+          if (liveConnectingRef.current === ticket) liveConnectingRef.current = null;
+        }).catch(() => {
+          if (liveConnectingRef.current === ticket) liveConnectingRef.current = null;
+          if (liveSessionRef.current === session) stopVoice();
+        });
       }
       const toggleMute = () => {
         const next = !muted;
@@ -2909,7 +2938,7 @@
         window.GitmappDotAudio?.unlock?.();
         try { window.dispatchEvent(new CustomEvent("gm:wake-pause-now")); } catch { }
         if (callGate.current.active || speechActive || status !== "closed") { stopVoice(); return; }
-        const choice = "openai";
+        const choice = "gemini";
         const pausedIntent = voicePaused && pausedVoiceIntentRef.current;
         const resumeIntent = pausedIntent && pausedIntent.scope === (window.__gmConversation?.scope || "") && pausedIntent.context.provider === contextRef.current.provider && (!getToken || pausedIntent.ownerToken === getToken()) ? pausedIntent : null;
         if (cloudVoiceBlocked && !resumeIntent) {
@@ -2917,9 +2946,9 @@
           stopVoice(message); setVoiceIssue({ kind: "quota", message, voiceQuota });
           return;
         }
-        const providers = openaiVoiceEnabled ? ["openai"] : [];
+        const providers = geminiVoiceEnabled ? ["gemini"] : [];
         if (!providers.length) {
-          const message = "Oti ses bağlantısı hazır değil. OpenAI bağlantını kontrol et veya yazarak devam et.";
+          const message = "Oti ses bağlantısı hazır değil. Yazarak devam edebilirsin.";
           stopVoice(message); setVoiceIssue({ kind: "unavailable", message });
           return;
         }
@@ -2967,10 +2996,9 @@
         if(text.length<3)throw new Error("Görseli biraz daha ayrıntılı tarif et.");
         const ticket=++imageTicket.current;
         const target=window.__gmConversation;
-        const provider=target?.getContext?.().provider||contextRef.current.provider;
-        if(!["gitmapp","openai"].includes(provider))throw new Error("Önce bir hesap seç.");
-        followLog.current=true;
-        const result=await api("POST","/api/media/openai-image",{prompt:text,provider,model:"auto",aspect:"16:9"},lifetime.current?.signal);
+        const provider = "gitmapp";
+        followLog.current = true;
+        const result = await api("POST", "/api/media/gemini-image", { prompt: text, provider, model: "auto", aspect: "16:9" }, lifetime.current?.signal);
         if(ticket!==imageTicket.current || target!==window.__gmConversation || lifetime.current?.signal.aborted)return;
         const images=(result?.images||[]).map(item=>item.data).filter(url=>/^data:image\/(png|jpeg|webp);base64,/i.test(url));
         if(!images.length)throw new Error("Görsel alınamadı. Tarifin yazı alanında duruyor.");
@@ -3690,7 +3718,7 @@
           if (reqTab === "web") void runWebSearch(launchOpts.query, launchOpts.url || "");
           else setDraft(String(launchOpts.query).slice(0, 4000));
         } else if (launchOpts.autoVoice && status === "closed" && !speechActive) {
-          if (openaiVoiceEnabled || !endpoint || snapshot) {
+          if (geminiVoiceEnabled || !endpoint || snapshot) {
             pendingAutoVoiceRef.current = false;
             const ticket = callGate.current.begin();
             Promise.resolve(launchOpts.greeting).finally(() => callGate.current.schedule(() => {
@@ -3711,7 +3739,7 @@
           pendingAutoVoiceRef.current = false;
           return;
         }
-        if (openaiVoiceEnabled || snapshot || !endpoint) {
+        if (geminiVoiceEnabled || snapshot || !endpoint) {
           const waiting = pendingAutoVoiceRef.current;
           pendingAutoVoiceRef.current = false;
           Promise.resolve(waiting.greeting).finally(() => callGate.current.schedule(() => {
@@ -3720,7 +3748,7 @@
             liveActionHandlersRef.current.handleMicClick?.();
           }, 300, waiting.ticket));
         }
-      }, [openaiVoiceEnabled, snapshot, endpoint, status, speechActive]);
+      }, [geminiVoiceEnabled, snapshot, endpoint, status, speechActive]);
 
       const submitLiveVerify = async targetUrl => {
         const clean = String(targetUrl || "").trim();
@@ -3777,8 +3805,8 @@
       const voiceProviderStatus = activeVoiceProvider ? activeVoiceLabel + " · " + phaseLabel
         : connectingVoiceProvider ? VOICE_PROVIDERS[connectingVoiceProvider] + " bağlanıyor…"
         : canResumeVoice ? "Görüşme duraklatıldı. Devam et ile sürdürebilirsin."
-        : openaiVoiceEnabled ? "OpenAI sesli görüşmesi Başlat ile açılır."
-        : "OpenAI ses bağlantısı bu hesap veya cihazda kullanılamıyor.";
+        : geminiVoiceEnabled ? "Antigravity sesli görüşmesi Başlat ile açılır."
+        : "Antigravity ses bağlantısı bu hesap veya cihazda kullanılamıyor.";
       const conn = sysCtx?.capabilities?.connectors;
       const lastLive = sysCtx?.capabilities?.lastHostingerDeploy?.liveUrl;
       const stageIdx = lastLive ? 5 : liveScreen?.hasDocument ? 3 : liveScreen?.busy ? 2 : liveScreen?.studioOpen ? 2 : 1;
@@ -3972,7 +4000,7 @@
       };
 
       const myAppList = snapshot?.myApps?.length ? snapshot.myApps : (Array.isArray(myApps) ? myApps : []);
-      const canAnyMic = openaiVoiceEnabled;
+      const canAnyMic = geminiVoiceEnabled;
       const canStartVoice = canAnyMic && (!cloudVoiceBlocked || canResumeVoice);
       const briefPrompt = [activeBlueprint.title, activeBlueprint.prompt || activeBlueprint.summary,
         activeBlueprint.modules?.length ? "Modüller: " + activeBlueprint.modules.join(", ") : ""]
@@ -4184,7 +4212,7 @@
         ${liveMode && !canvasOpen && html`<section class="gm-aurora-hero" aria-label="Sesli görüşme">
           <${Orb} state=${mood} level=${orbLevel} size=${168}/>
           <h3 class="gm-aurora-status" role="status">${phaseLabel}</h3>
-          <p class="gm-aurora-caption">${displayedVoiceIssue ? "Aynı sohbete yazarak devam edebilirsin." : !online ? "Bağlantı gelince yeniden başlat." : activeWorkCount ? activeWorkCount + " işlem sürüyor" : voicePaused ? "Hazır olduğunda kaldığın yerden devam et." : callActive ? "Konuş; birlikte ilerleyelim." : !canAnyMic ? "OpenAI ses bağlantısı şu anda hazır değil." : "Bir dokunuşla konuşmaya başla."}</p>
+          <p class="gm-aurora-caption">${displayedVoiceIssue ? "Aynı sohbete yazarak devam edebilirsin." : !online ? "Bağlantı gelince yeniden başlat." : activeWorkCount ? activeWorkCount + " işlem sürüyor" : voicePaused ? "Hazır olduğunda kaldığın yerden devam et." : callActive ? "Konuş; birlikte ilerleyelim." : !canAnyMic ? "Antigravity ses bağlantısı şu anda hazır değil." : "Bir dokunuşla konuşmaya başla."}</p>
           <div class="gm-aurora-controls" role="group" aria-label="Arama kontrolleri">
             ${callActive ? html`<button type="button" class=${"gm-aurora-control" + (muted ? " is-selected" : "")} disabled=${status === "connecting" || browserPhase === "starting" || (!!browserConversationRef.current && (pending === "chat" || audioState.speaking))} aria-pressed=${muted} aria-label=${muted ? "Mikrofonu aç" : "Mikrofonu kapat"} onClick=${toggleCallMic}><${CallIcon} kind=${muted ? "mic-off" : "mic"}/><span>Mikrofon</span></button>`
               : html`<button type="button" class=${"gm-aurora-control" + (audioState.muted ? " is-selected" : "")} aria-pressed=${!audioState.muted} aria-label=${audioState.muted ? "Sesli yanıtı aç" : "Sesli yanıtı kapat"} onClick=${toggleAutoSpeak}><span class="gm-aurora-control-icon"><${Icon} n=${audioState.muted ? "volumeX" : "volume"} s=${22}/></span><span>Ses</span></button>`}
@@ -4462,7 +4490,7 @@
                 ${receipt && html`<div class="oti-receipt" role="status">${receipt}</div>`}
                 ${service && renderConnection && html`<section class="oti-inline" aria-label="Bağlantılar">
                   <header><strong>Bağlantılar</strong><button type="button" class="gm-dot-ib" aria-label="Bağlantıları kapat" onClick=${()=>setService("")}><${Icon} n="x" s=${16}/></button></header>
-                  <div class="oti-options">${Object.entries({github:"GitHub",google:"Google",hostinger:"Hostinger",canva:"Canva",openai:"OpenAI"}).map(([id,name])=>html`<button key=${id} type="button" aria-pressed=${service===id} onClick=${()=>setService(id)}>${name}</button>`)}</div>
+                  <div class="oti-options">${Object.entries({github:"GitHub",google:"Google",hostinger:"Hostinger",canva:"Canva"}).map(([id,name])=>html`<button key=${id} type="button" aria-pressed=${service===id} onClick=${()=>setService(id)}>${name}</button>`)}</div>
                   ${service !== "list" && renderConnection(service)}
                 </section>`}
                 ${inboxOpen && html`<section class="oti-inline" aria-label="Onaylar ve izinler">
@@ -4571,7 +4599,7 @@
             </div>
             <footer class="gm-dot-realtime-footer">
               ${away&&html`<button class="oti-down" type="button" aria-label="Son mesaja git" onClick=${()=>{followLog.current=true;setAway(false);log.current.scrollTop=log.current.scrollHeight}}><${Icon} n="arrowUp" s=${18}/></button>`}
-              ${intent&&html`<button type="button" class="oti-intent" aria-label="Araç seçimini kaldır" onClick=${()=>setIntent("")}><${Icon} n=${intent==="web"?"globe":"image"} s=${16}/>${intent==="web"?"Web’de ara":"Görsel üret · "+(context.provider==="openai"?"Kişisel hesap":"Gitmapp kredisi")}<${Icon} n="x" s=${15}/></button>`}
+              ${intent&&html`<button type="button" class="oti-intent" aria-label="Araç seçimini kaldır" onClick=${()=>setIntent("")}><${Icon} n=${intent==="web"?"globe":"image"} s=${16}/>${intent==="web"?"Web’de ara":"Görsel üret · Gitmapp kredisi"}<${Icon} n="x" s=${15}/></button>`}
               <form class="gm-dot-composer" data-long=${draft.includes("\n")||draft.length>34} onSubmit=${sendText}>
                 <textarea ref=${composer} rows="1" aria-label="Oti’ye mesaj" placeholder=${intent==="image"?"Görseli tarif et":intent==="web"?"Ne arayalım?":messages.length?"Sohbete devam et":"Oti’ye mesaj gönder"} maxlength="4000" value=${draft}
                   onInput=${event => { setDraft(event.target.value); fitComposer(event.target); }}

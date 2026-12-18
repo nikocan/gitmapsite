@@ -436,19 +436,7 @@ html:not(.rm) .work-shell .thread-nav .thread-row-wrap .thread-link > span.gm-li
  }
 }
 
-/* ChatGPT menu and composer. Keep controls reachable in a short viewport. */
-.model-popover:has(.gpt-choices){width:min(360px,calc(100vw - 24px))!important;overflow-y:auto!important;overscroll-behavior:contain;padding:0!important}
-.model-popover .model-dialog-inner:has(.gpt-choices){display:block!important;overflow:visible!important;height:auto!important;padding:10px}
-.model-popover .model-dialog-inner:has(.gpt-choices) header{display:flex!important;align-items:center;justify-content:space-between;padding:0 10px}
-.gpt-choices{display:grid;gap:3px;max-width:540px;min-width:0}
-.gpt-choices label,.gpt-choices p{font-size:14px;padding:8px 12px}
-.gpt-choices button{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;min-height:44px;padding:10px 12px;color:inherit;border:0;background:transparent;border-radius:14px;font:inherit}
-.gpt-choices button:hover,.gpt-choices button[aria-pressed=true]{background:color-mix(in srgb,currentColor 9%,transparent)}
-.gpt-choices button:focus-visible,.work-shell .prompt-editor button:focus-visible{outline:2px solid currentColor;outline-offset:-2px}
-.gpt-choices strong,.gpt-choices small{display:block;line-height:1.4}
-.gpt-choices strong{font-size:15px;font-weight:550}
-.gpt-choices small{margin-top:2px;font-size:13px;opacity:.82}
-.gpt-choices .gpt-wallet{font-size:14px;font-weight:550}
+/* Composer action controls. Keep controls reachable in a short viewport. */
 .work-shell .prompt-editor .prompt-editor-actions{gap:4px!important;align-items:center}
 .work-shell .prompt-editor .prompt-model .model-choice-button>span:has(strong),.work-shell .prompt-editor .prompt-model .model-choice-button strong{display:block!important;max-width:clamp(68px,23vw,142px)!important;font-size:14px!important}
 .work-shell .prompt-editor .prompt-model .model-choice-button{width:auto!important;max-width:100%!important;gap:3px!important;min-height:38px;padding-inline:6px!important}

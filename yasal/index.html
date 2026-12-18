@@ -125,7 +125,7 @@
         <ul>
           <li><b>Hesap Kimlik Bilgileri:</b> Ad, e-posta adresi, parola özeti (scrypt ile tuzlanmış tek yönlü hash) veya seçersen Google / GitHub OAuth kimliği. Yalnız kimlik doğrulama ve oturum yönetimi için kullanılır.</li>
           <li><b>Üretim ve Proje Verileri:</b> Stüdyo taslakların, yayınlanan uygulamaların, kişisel asistan yapılandırmaların ve isteğe bağlı profil talimatların. Senin açık talebin olmadan başka kullanıcılara gösterilmez (Vitrin/Keşfet listelemesi ayarı açıkça senden alınır).</li>
-          <li><b>Kişisel API Anahtarları (BYOK):</b> Bağladığın OpenAI, Gemini, OpenRouter, Canva, GitHub veya Hostinger anahtarları AES-256-GCM ile şifrelenerek saklanır, istemci yanıtlarına açık metin olarak dönülmez.</li>
+          <li><b>Platform Sağlayıcı Anahtarları:</b> Antigravity çalışma motoru (Google Gemini ve OpenRouter), Canva, GitHub ve Hostinger bağlantı anahtarları sunucuda AES-256-GCM ile şifrelenerek saklanır, istemci yanıtlarına açık metin olarak dönülmez.</li>
           <li><b>Ödeme Kayıtları:</b> Kredi kartı numaraların Gitmapp sunucularına gelmez; tüm kart işlemleri PCI-DSS Level 1 sertifikalı Stripe sayfasında tamamlanır. Yalnızca işlem kodu, paket tutarı, kredi adedi ve fatura/muhasebe durumu saklanır.</li>
           <li><b>Kullanım Ölçümü (İsteğe Bağlı):</b> Ayarlar › Gizlilik içinden kapatabileceğin anonim sayfa kullanım metrikleri; yapay zekâ istem metinlerin veya kaynak kodun içerilmez.</li>
         </ul>
@@ -141,7 +141,7 @@
         <ul>
           <li><b>Account Identity:</b> Name, email address, salted scrypt password hash, or optional Google/GitHub OAuth identifiers — strictly for authentication and session security.</li>
           <li><b>Projects &amp; AI Workspaces:</b> Studio drafts, published apps, custom assistant configurations, and optional instructions. Projects remain private unless you explicitly publish them to Discover.</li>
-          <li><b>BYOK Credentials:</b> Connected provider tokens (OpenAI, Gemini, OpenRouter, Canva, GitHub, Hostinger) are encrypted at rest with AES-256-GCM and never exposed back in plaintext.</li>
+          <li><b>Platform &amp; Integration Credentials:</b> Antigravity engine (Google Gemini, OpenRouter), Canva, GitHub, and Hostinger tokens are encrypted at rest with AES-256-GCM and never exposed back in plaintext.</li>
           <li><b>Billing Metadata:</b> Card numbers never touch Gitmapp servers (handled by PCI-DSS Level 1 Stripe Checkout). We retain payment IDs, credit counts, amounts, and statutory tax status.</li>
           <li><b>Analytics (Opt-Out Available):</b> Aggregate feature telemetry without source code or prompt contents; toggleable anytime in Settings › Privacy.</li>
         </ul>
@@ -157,7 +157,7 @@
         <p>6698 sayılı Kişisel Verilerin Korunması Kanunu (“KVKK”) uyarınca kişisel verilerin, veri sorumlusu sıfatıyla Gitmapp Platform Yönetimi tarafından aşağıda açıklanan çerçevede işlenir:</p>
         <ul>
           <li><b>İşleme Amaçları ve Hukuki Sebep (KVKK m.5):</b> Sözleşmenin kurulması ve ifası (hesap açma, kredi/uygulama üretimi), hukuki yükümlülüklerin yerine getirilmesi (vergi/fatura mevzuatı gereği ödeme kayıtlarının saklanması) ve veri sorumlusunun meşru menfaati (hata/saldırı önleme).</li>
-          <li><b>Aktarım:</b> Yapay zekâ model çağrısı yapıldığında gönderdiğin istem ve kod parçaları, seçtiğin model sağlayıcısına (OpenAI, Google Gemini, OpenRouter) aktarılır; kart ödemeleri Stripe üzerinden yürütülür.</li>
+          <li><b>Aktarım:</b> Yapay zekâ çağrısı yapıldığında gönderdiğin istem ve kod parçaları Antigravity çalışma motoru sağlayıcılarına (Google Gemini, OpenRouter) aktarılır; kart ödemeleri Stripe üzerinden yürütülür.</li>
           <li><b>KVKK 11. Madde Hakların:</b> Kişisel verilerinin işlenip işlenmediğini öğrenme, bilgi talep etme, düzeltme, silme/yok etme ve itiraz haklarını <b>Ayarlar › Gizlilik</b> üzerinden veya <a href="mailto:kvkk@gitmapp.com">kvkk@gitmapp.com</a> adresine başvurarak kullanabilirsin.</li>
         </ul>
       </div>
@@ -231,7 +231,6 @@
         <table>
           <thead><tr><th>Sağlayıcı (Alt İşleyici)</th><th>İşleme Rolü</th><th>Bölge</th></tr></thead>
           <tbody>
-            <tr><td>OpenAI</td><td>Metin, kod ve ses üretimi dil modelleri</td><td>ABD / Küresel</td></tr>
             <tr><td>Google Gemini &amp; Workspace</td><td>Çok kipli modeller ve isteğe bağlı Google Drive bağlantısı</td><td>ABD / AB</td></tr>
             <tr><td>OpenRouter</td><td>Çoklu model yedekleme (yapılandırıldığında)</td><td>ABD / Küresel</td></tr>
             <tr><td>Stripe</td><td>Kart ödemeleri ve iadeler (PCI-DSS Level 1)</td><td>AB / ABD</td></tr>
@@ -246,7 +245,6 @@
         <table>
           <thead><tr><th>Subprocessor</th><th>Purpose</th><th>Region</th></tr></thead>
           <tbody>
-            <tr><td>OpenAI</td><td>Code, chat &amp; realtime voice generation</td><td>US / Global</td></tr>
             <tr><td>Google Gemini &amp; Workspace</td><td>Multimodal inference &amp; optional Workspace integration</td><td>US / EU</td></tr>
             <tr><td>OpenRouter</td><td>Failover routing when configured</td><td>US / Global</td></tr>
             <tr><td>Stripe</td><td>PCI-DSS Level 1 payment processing</td><td>EU / US</td></tr>

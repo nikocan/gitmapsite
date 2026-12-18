@@ -32,7 +32,7 @@
 }
 .gm-glyph{display:inline-grid;place-items:center;width:1.1em;height:1.1em;flex:none;color:var(--gm-warm);font-size:14px;line-height:1}
 .gm-glyph::before{content:"✻"}
-/* ChatGPT tarzı "araştırıyor" satırları */
+/* Antigravity tarzı "araştırıyor" satırları */
 .gm-think{display:grid;gap:var(--space-4,4px);width:min(240px,100%);margin:var(--space-8,8px) 0}
 .gm-think i{display:block;height:6px;border-radius:var(--radius-sm,6px);background:var(--fill2,rgba(255,255,255,.1))}
 .gm-think i:nth-child(2){width:78%}.gm-think i:nth-child(3){width:52%}

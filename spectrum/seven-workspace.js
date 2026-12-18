@@ -1103,8 +1103,8 @@ function AdminMail({toast,auth}){
 /* ---------- v5.72 Canlı yapay zekâ: şu an hangi iş hangi modelle, son istekler, harcama ---------- */
 const AI_KIND={build:"Üretim",update:"Düzenleme",plan:"Plan / yapılacaklar",review:"Kontrol",copilot:"Asistan",rehber:"Rehber",prototype:"Prototip",github:"GitHub dönüştürme","radar-design":"Radar tasarımı",chat:"Diğer"};
 const modelKey=id=>String(id||"").toLowerCase().replace(/^.*\//,"").replace(/[^a-z0-9]/g,"");
-const PROVIDER_NAMES={lmstudio:"LM Studio Cloud",openai:"OpenAI",openrouter:"OpenRouter",anthropic:"Anthropic",gemini:"Gemini",deepseek:"DeepSeek",hostinger:"Hostinger"};
-const SERVED={ana:"ana",openrouter:"yedek · OpenRouter",anthropic:"yedek · Anthropic",openai:"yedek · OpenAI",gemini:"yedek · Gemini",deepseek:"yedek · DeepSeek",hostinger:"yedek · Hostinger"};
+const PROVIDER_NAMES={openrouter:"OpenRouter",anthropic:"Anthropic",gemini:"Google Gemini",hostinger:"Hostinger"};
+const SERVED={ana:"ana",openrouter:"yedek · OpenRouter",anthropic:"yedek · Anthropic",gemini:"yedek · Google Gemini",hostinger:"yedek · Hostinger",arşiv:"arşiv"};
 const usdF=n=>n==null?"—":"$"+(+n).toLocaleString("tr-TR",{minimumFractionDigits:n&&Math.abs(n)<0.1?4:2,maximumFractionDigits:n&&Math.abs(n)<0.1?4:2});
 const tryF=(n,fx)=>n==null||!fx?"":"≈ "+(n*fx).toLocaleString("tr-TR",{style:"currency",currency:"TRY",maximumFractionDigits:2});
 const kTok=n=>n==null?"–":n>=1000?(n/1000).toFixed(n>=10000?0:1).replace(".",",")+"K":String(n);
@@ -1135,10 +1135,13 @@ const ADMIN_ROLE_MODELS=[
  ["DOT_TEXT_MODEL","Oti Asistan Metin Motoru","Oti metin ve özet akışı"],
  ["GIT_ADMIN_MODEL","Yönetim ve Core Agent Motoru","Sunucu, GitHub ve yönetim taramaları"]
 ];
+const ANTIGRAVITY_ADMIN_MODELS=["antigravity/neon-orchestrator","antigravity/gemini-4-carbon","antigravity/gemini-4-neon","antigravity/gemini-4-pro","antigravity/gemini-4-flash","antigravity/gemini-4-hydrogen","antigravity/claude-code-sonnet"];
 function AdminRoleModels({state,onUpdate,setMessage}){
  const [drafts,setDrafts]=useState({});
  const [busyKey,setBusyKey]=useState("");
- const catalog=Array.isArray(state?.models)?state.models:[];
+ const rawCatalog=Array.isArray(state?.models)?state.models:[];
+ const blocked=window.GitmappAiWorkspace?.isBlockedModel||(x=>false);
+ const catalog=[...new Set([...ANTIGRAVITY_ADMIN_MODELS,...rawCatalog.map(m=>m?.id||m).filter(id=>id&&!blocked(id))])];
  const applyRole=async(name,value)=>{
   setBusyKey(name);
   try{
@@ -1153,7 +1156,7 @@ function AdminRoleModels({state,onUpdate,setMessage}){
   <div style=${{display:"flex",alignItems:"center",justifyContent:"space-between",gap:8,flexWrap:"wrap",marginBottom:8}}>
    <div>
     <b>Antigravity · Neon Orkestra & Arka Plan Rol Modelleri (Yalnız Yönetici)</b>
-    <div style=${{color:"var(--mut)",fontSize:12.5}}>Kullanıcılar uygulama genelinde yalnız otomatik motoru görür; hangi görevin hangi arka plan modeline yönleneceğini buradan belirlersin.</div>
+    <div style=${{color:"var(--mut)",fontSize:12.5}}>Kullanıcılar uygulama genelinde yalnız otomatik motoru görür; hangi görevin hangi Antigravity, Google Gemini veya OpenRouter modeline yönleneceğini buradan belirlersin.</div>
    </div>
    <button type="button" class="btn g s" disabled=${!!busyKey} onClick=${()=>applyRole("AI_MODEL","antigravity/neon-orchestrator")}>Ana Motoru Neon Orkestra Yap</button>
   </div>
@@ -1172,8 +1175,7 @@ function AdminRoleModels({state,onUpdate,setMessage}){
    </div>`;
   })}
   <datalist id="gm-admin-role-models">
-   <option value="antigravity/neon-orchestrator">Antigravity · Neon Orkestra (Otomatik)</option>
-   ${catalog.map(m=>html`<option key=${m.id||m} value=${m.id||m}/>`)}
+   ${catalog.map(id=>html`<option key=${id} value=${id}/>`)}
   </datalist>
  </div>`;
 }
@@ -1181,9 +1183,8 @@ function AdminAI({toast}){
  const [state,setState]=useState(null),[vals,setVals]=useState({}),[busy,setBusy]=useState(""),[message,setMessage]=useState("");
  useEffect(()=>{api("GET","/api/admin/ai").then(setState).catch(e=>setMessage(e.message))},[]);
  const PROVIDERS_META=[
-  ["GEMINI_API_KEY","gemini","Google Gemini API anahtarı (Birincil · Neon Orkestra)","AIza…","https://aistudio.google.com/apikey","Varsayılan Gopilot (Neon Orkestra) uygulama, web sitesi ve oyun üretimi öncelikle Gemini üzerinden çalışır."],
-  ["OPENAI_API_KEY","openai","OpenAI API anahtarı (Yedek + Oti Ses ve Görsel)","sk-…","https://platform.openai.com/api-keys","Gemini yanıt vermezse otomatik devreye girer; ayrıca Oti gerçek zamanlı ses ve görsel stüdyo bu bağlantıyı kullanır."],
-  ["OPENROUTER_API_KEY","openrouter","OpenRouter API anahtarı (İkincil Yedek)","sk-or-…","https://openrouter.ai/keys","Üst sağlayıcılar yoğun veya limitli olduğunda kesintisiz devam etmek için ikincil yedek olarak kullanılır."]
+  ["GEMINI_API_KEY","gemini","Google Gemini API anahtarı (Birincil · Antigravity)","AIza…","https://aistudio.google.com/apikey","Varsayılan Antigravity · Neon Orkestra motoru (metin, canlı ses ve görsel üretim) öncelikle Google Gemini üzerinden çalışır."],
+  ["OPENROUTER_API_KEY","openrouter","OpenRouter API anahtarı (Yedek)","sk-or-…","https://openrouter.ai/keys","Google Gemini yoğun veya limitli olduğunda Antigravity modellerini kesintisiz sürdürmek için yedek olarak kullanılır."]
  ];
  async function save(name,key){
   if(busy)return;
@@ -1320,7 +1321,7 @@ function AdminOrders({toast,onChange}){
 2) Güvenlik testinden geçir, bağımlılıkları güncelle, Türkçeleştir.
 3) Marka: ${o.brand}, slogan "${o.slogan||""}", ana renk ${o.color}, sektör ${o.sector||"-"}.
 4) Müşteri isteği: ${o.idea}${o.note?" | Ek: "+o.note:""}
-5) AI eklentileri: ${o.ai.length?o.ai.map(id=>(AI_ADDONS.find(a=>a.id===id)?.name||id)).join(", ")+" (OpenAI API ile)":"yok"}.
+5) AI eklentileri: ${o.ai.length?o.ai.map(id=>(AI_ADDONS.find(a=>a.id===id)?.name||id)).join(", ")+" (Antigravity API ile)":"yok"}.
 6) Yayın: ${o.domain||"geçici alt alan adı"} · Hostinger ${o.hosting==="biz"?"(bizim ajans hesabımız)":"(müşterinin hesabı)"} · SSL.
 7) Mobil: ${o.mobile==="yok"?"yok":o.mobile==="ikisi"?"Capacitor ile Android + iOS derlemesi":"Capacitor ile Android derlemesi"}.
 Bitince canlı URL'yi ver ve sipariş durumunu güncelle.`;try{await navigator.clipboard.writeText(t);toast("Geliştirme komutu kopyalandı")}catch(e){toast("Kopyalanamadı")}}
@@ -1341,7 +1342,7 @@ Bitince canlı URL'yi ver ve sipariş durumunu güncelle.`;try{await navigator.c
 }
 
 const SOURCES=[
- ["Hostinger Partner Programı","https://www.hostinger.com/partner-program"],["Partner Programı şartları","https://www.hostinger.com/support/hostinger-partner-program/"],["Ajans ortaklarına tekrarlayan komisyon","https://www.hostinger.com/changelog/recurring-commissions-now-available-for-agency-partners"],["Hostinger API","https://developers.hostinger.com/"],["OpenAI API","https://platform.openai.com/docs"],
+ ["Hostinger Partner Programı","https://www.hostinger.com/partner-program"],["Partner Programı şartları","https://www.hostinger.com/support/hostinger-partner-program/"],["Ajans ortaklarına tekrarlayan komisyon","https://www.hostinger.com/changelog/recurring-commissions-now-available-for-agency-partners"],["Hostinger API","https://developers.hostinger.com/"],["Google Gemini API","https://ai.google.dev/gemini-api/docs"],
  ["Apple 4.2.6 tartışması (Apple Forum)","https://developer.apple.com/forums/thread/840982"],["Apple 4.3 spam reddi örneği","https://developer.apple.com/forums/thread/822686"],["Apple düşük kaliteli uygulama kuralı (Haziran 2026)","https://macrumors.com/2026/06/09/app-store-guidelines-low-quality-apps/"],["Google Play ücretleri","https://support.google.com/googleplay/android-developer/answer/112622?hl=en"],
  ["Capacitor ile web→mobil","https://capawesome.io/blog/11-steps-to-get-your-web-app-on-the-app-store/"],["AGPL yükümlülükleri (FOSSA)","https://fossa.com/blog/open-source-software-licenses-101-agpl-license/"],["PayTR / iyzico karşılaştırma","https://quasa.io/tr/media/iyzico-mu-paytr-mi-dusuk-oran-paranin-hesaba-gecisini-geciktirebilir"],["Lovable fiyatları","https://allaboutcookies.org/lovable-pricing"],["Base44 fiyatları","https://allaboutcookies.org/base44-pricing"]
 ];
@@ -1544,8 +1545,8 @@ function gsFromUser(u){if(!u||!u.prefs||!Object.keys(u.prefs).length)return;GS={
 function useGS(){const [,f]=useState(0);useEffect(()=>{const h=()=>f(x=>x+1);addEventListener("gm:settings",h);return()=>removeEventListener("gm:settings",h)},[]);return GS}
 const openSettings=(tab)=>dispatchEvent(new CustomEvent("gm:settings-open",{detail:{tab:tab||"genel"}}));
 const PROFILE_ROLES=["Restoran ve kafe","Sağlık ve klinik","Eğitim","E-ticaret ve mağaza","Emlak","Hizmet işletmesi","Pazarlama ve ajans","Yazılım ve teknoloji","Finans","Öğrenci","Diğer"];
-const ST_TABS=[["genel","Genel","sliders"],["gorunum","Görünüm","palette"],["kisayollar","Kısayollar","command"],["modeller","Modeller","cpu"],["profil","Profil","user"],["gizlilik","Gizlilik","lock"],["telefon","Telefon","phone"],["fatura","Faturalandırma","card"],["kullanim","Kullanım","chart"],["yetenekler","Yetenekler","sparkles"],["baglantilar","Bağlantılar","plug"]];
-const ST_INTRO={genel:"Çalışma düzeni, güvenlik ilkeleri ve temel davranış ayarları. Değişiklikler anında uygulanır.",gorunum:"Oti gece süzmesi, kabuk vurgu tonu ve hareket tercihlerin.",kisayollar:"Tüm çalışma alanında geçerli hızlı klavye kısayolları.",modeller:"Yapay zekâ model yönlendirmesi ve kredi politikası.",profil:"Gitmapp'in seni tanıması için. Buradaki bilgiler Stüdyo ve Asistan'ın her yanıtına eklenir; böylece her seferinde kendini anlatmana gerek kalmaz.",gizlilik:"Yaptıklarının kimlere görüneceği ve hangi verilerin tutulacağı.",fatura:"Kredi bakiyen ve kredi yükleme. Kredi yalnızca bir üretim başarıyla bittiğinde düşer; durdurulan ya da yarıda kalan işler ücretsizdir.",kullanim:"Son 30 günde neye ne kadar kredi harcadığın.",yetenekler:"Gitmapp'in yardımcı özelliklerini aç ya da kapat. Kapattığın özellik arka planda da çalışmaz.",baglantilar:"Gitmapp'in bağlandığı hesaplar ve kendi yapay zekâ anahtarların."};
+const ST_TABS=[["genel","Genel","sliders"],["gorunum","Görünüm","palette"],["kisayollar","Kısayollar","command"],["profil","Profil","user"],["gizlilik","Gizlilik","lock"],["telefon","Telefon","phone"],["fatura","Faturalandırma","card"],["kullanim","Kullanım","chart"],["yetenekler","Yetenekler","sparkles"],["baglantilar","Bağlantılar","plug"]];
+const ST_INTRO={genel:"Çalışma düzeni, güvenlik ilkeleri ve temel davranış ayarları. Değişiklikler anında uygulanır.",gorunum:"Oti gece süzmesi, kabuk vurgu tonu ve hareket tercihlerin.",kisayollar:"Tüm çalışma alanında geçerli hızlı klavye kısayolları.",profil:"Gitmapp'in seni tanıması için. Buradaki bilgiler Stüdyo ve Asistan'ın her yanıtına eklenir; böylece her seferinde kendini anlatmana gerek kalmaz.",gizlilik:"Yaptıklarının kimlere görüneceği ve hangi verilerin tutulacağı.",fatura:"Kredi bakiyen ve kredi yükleme. Kredi yalnızca bir üretim başarıyla bittiğinde düşer; durdurulan ya da yarıda kalan işler ücretsizdir.",kullanim:"Son 30 günde neye ne kadar kredi harcadığın.",yetenekler:"Gitmapp'in yardımcı özelliklerini aç ya da kapat. Kapattığın özellik arka planda da çalışmaz.",baglantilar:"Gitmapp'in bağlandığı harici çalışma alanı hesapları."};
 const KL_USE={build:"Üretim",plan:"Plan",review:"Kontrol",todos:"Ajan listesi",design:"Tasarım",convert:"GitHub dönüştürme",proto:"Prototip"};
 function StRow({t,d,children,col}){return html`<div class=${"st-row"+(col?" col":"")}><div class="st-l"><b>${t}</b>${d&&html`<small>${d}</small>`}</div><div class="st-c">${children}</div></div>`}
 function StSw({on,set,label}){return html`<button type="button" role="switch" aria-checked=${!!on} aria-label=${label} class=${"st-sw"+(on?" on":"")} onClick=${()=>set(!on)}><i></i></button>`}
@@ -1651,7 +1652,7 @@ function SettingsPanel({tab0,auth,toast,go,close,health,myApps=[],onOpenFeedback
  }
  const needLogin=html`<div class="st-login"><p>Bu bölüm hesabına bağlı. Giriş yaptığında ayarların tüm cihazlarında aynı olur.</p><${AuthBox} auth=${auth} health=${health||{}} toast=${toast} reason=""/></div>`;
  const ql=stQuery.trim().toLocaleLowerCase("tr");
- const visibleTabs=(u?.admin?ST_TABS:ST_TABS.filter(([k])=>k!=="modeller")).filter(([k,l])=>!ql||(l.toLocaleLowerCase("tr").includes(ql)||(ST_INTRO[k]||"").toLocaleLowerCase("tr").includes(ql)));
+ const visibleTabs=ST_TABS.filter(([k,l])=>!ql||(l.toLocaleLowerCase("tr").includes(ql)||(ST_INTRO[k]||"").toLocaleLowerCase("tr").includes(ql)));
  useEffect(()=>{if(ql&&visibleTabs.length&&!visibleTabs.some(([k])=>k===tab))setTab(visibleTabs[0][0])},[ql]);
  const body=()=>{switch(tab){
   case "genel":return html`
@@ -1689,9 +1690,6 @@ function SettingsPanel({tab0,auth,toast,go,close,health,myApps=[],onOpenFeedback
    <${StRow} t="Hareketleri azalt" d="Neon akış, dönen yıldız, dalga ve geçiş animasyonlarını durdurur."><${StSw} on=${gs.reduceMotion} set=${v=>gsSet({reduceMotion:v})} label="Hareketleri azalt"/><//>`;
   case "kisayollar":return html`
    <${StRow} t="Klavye kısayolları" d="Tüm çalışma alanında anında çalışır." col=${true}><div class="st-keys">${[["⌘K","Hızlı arama ve komutlar"],["⇧⌘O","Yeni sohbet veya çalışma"],["⌘,","Ayarları aç / kapat"],["⌘J","Asistan panelini aç / kapat"],["Alt+D","Oti sesli/metin paneli"],["Alt+M","Depo ve çalışma araçları"],["Alt+Shift+T","Gitmapp Sahne değiştir"],["Alt+Shift+←/→","Sayfalar arası geçiş"],["Esc","Akışı veya pencereyi kapat"],["/","Stüdyo eğik çizgi komutları"]].map(([k,l])=>html`<span key=${k}><kbd>${k}</kbd>${l}</span>`)}</div><//>`;
-  case "modeller":return u?.admin?html`
-   <${StRow} t="Akıllı model seçimi" d="Otomatik yönlendirme her görevde hız, doğrulama derinliği ve maliyet dengesini ayarlar."><button type="button" class="btn g s" onClick=${()=>{close();go("modeller")}}><${Icon} n="cpu" s=${14}/>Model kataloğunu aç</button><//>
-   <${StRow} t="Kişisel API ve kredi kullanımı" d="Kendi OpenAI / Anthropic / Gemini anahtarların bağlandığında Gitmapp kredisi harcanmaz."><button type="button" class="btn g s" onClick=${()=>{close();go("hesabim")}}><${Icon} n="key" s=${14}/>Sağlayıcı ve anahtarlar</button><//>`:html`<${StRow} t="Antigravity · Neon Orkestra" d="Gitmapp tüm adımları arka planda otomatik motoruyla yönetir."><span class="chip">Otomatik</span><//>`;
   case "profil":if(!u)return needLogin;return html`
    <${StRow} t="Profil fotoğrafı" d="PNG, JPEG ya da WebP, en fazla 10 MB. Kare olarak kırpılır."><div class="st-ph"><${UserAvatar} u=${u} s=${52}/><button class="btn g s" disabled=${saving} onClick=${()=>fileRef.current.click()}>Yükle</button>${u.avatar&&html`<button class="btn g s" disabled=${saving} onClick=${()=>saveProfile({avatar:""})}>Kaldır</button>`}<input aria-label="Profil görseli" ref=${fileRef} type="file" accept="image/png,image/jpeg,image/webp" hidden onChange=${pickPhoto}/></div><//>
    <${StRow} t="Ad soyad" d="Yayınladığın uygulamalarda geliştirici adı olarak görünür."><input class="st-in" aria-label="Ad soyad" value=${f.name} maxlength="80" onInput=${e=>setF({...f,name:e.target.value})}/><//>
@@ -1870,7 +1868,7 @@ const {WorkspaceModePicker,ProjectBrief,toolsByMode,relevantConnectors}=window.G
 // Yavaş dönen, nefes alan yıldız (çalışma göstergesi)
 const Spark=({s=18,on=true})=>html`<svg width=${s} height=${s} viewBox="0 0 24 24" className=${on?"spark on":"spark"} style=${{flexShrink:0}}><defs><linearGradient id="spg" gradientUnits="userSpaceOnUse" x1="3" y1="3" x2="21" y2="21"><stop offset="0" stop-color="#f4ffb3"/><stop offset="1" stop-color="#e4ff3d"/></linearGradient></defs><g stroke="url(#spg)" stroke-width="2.4" stroke-linecap="round">${[0,45,90,135].map(a=>html`<line key=${a} x1="12" y1="3" x2="12" y2="21" transform=${"rotate("+a+" 12 12)"}/>`)}</g></svg>`;
 
-// Codex tarzı yazı efekti
+// Antigravity yazı efekti
 function Typewriter({text,speed=12,onDone}){
  const [n,setN]=useState(0);
  useEffect(()=>{setN(0);if(!text)return;let i=0;const step=Math.max(1,Math.round(text.length/180));const t=setInterval(()=>{i+=step;setN(i);if(i>=text.length){clearInterval(t);onDone&&onDone()}},speed);return()=>clearInterval(t)},[text]);

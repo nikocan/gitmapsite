@@ -12,12 +12,12 @@ import { fileURLToPath } from "node:url";
 import { extractCapturedReferenceContext, isWebReferenceConversion, modelHtmlBudget, prepareHtmlForModel, restoreHtmlPlaceholders } from "./html-context.mjs";
 
 const serverPath = fileURLToPath(new URL("server.mjs", import.meta.url));
-const MODEL = "gpt-5.4";
+const MODEL = "gemini-2.5-pro";
 
 test("modelHtmlBudget model ailesine ve moda göre uygun bağlam bütçesi döndürür", () => {
-  assert.ok(modelHtmlBudget("google/gemini-2.5-pro", "build") > modelHtmlBudget("gpt-5.4", "build"));
-  assert.ok(modelHtmlBudget("gpt-5.4", "build") > modelHtmlBudget("deepseek/deepseek-chat", "build"));
-  assert.ok(modelHtmlBudget("gpt-5.4", "build") > modelHtmlBudget("gpt-5.4", "plan"));
+  assert.ok(modelHtmlBudget("google/gemini-2.5-pro", "build") > modelHtmlBudget("anthropic/claude-sonnet-4.5", "build"));
+  assert.ok(modelHtmlBudget("anthropic/claude-sonnet-4.5", "build") > modelHtmlBudget("deepseek/deepseek-chat", "build"));
+  assert.ok(modelHtmlBudget(MODEL, "build") > modelHtmlBudget(MODEL, "plan"));
   assert.ok(modelHtmlBudget("qwen2.5-coder:7b", "chat") <= 60_000);
 });
 
@@ -96,8 +96,10 @@ test("gerçek sunucu: 520 KB web tasarımı artık 'HTML çok uzun' hatası verm
     SECRET: randomBytes(32).toString("hex"),
     GITHUB_CLIENT_ID: "",
     GOOGLE_CLIENT_ID: "",
-    AI_BASE: aiBase,
-    AI_KEY: "k-test-123456789012",
+    TEST_GEMINI_BASE: aiBase,
+    GEMINI_API_KEY: "AIzaSyTestFixture123456789",
+    AI_BASE: "",
+    AI_KEY: "",
     AI_MODEL: MODEL,
     AI_MODELS: MODEL,
     AI_FALLBACKS: "",

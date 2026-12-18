@@ -1,16 +1,31 @@
-## Gitmapp 9 — OpenAI geçişi
+## Gitmapp 9.27 — Antigravity · Neon Orkestra
 
-Oti ve ortak sohbet/Stüdyo deneyimi korunarak yeni model çağrıları OpenAI API üzerinde birleştirilir. [Geçiş, hesap sınırları ve yayın koşulları](docs/OPENAI-GECISI.md).
+Tüm sohbet, Stüdyo, Kod Ajanı, canlı ses ve görsel üretimi **Antigravity** modelleri (`Google Gemini` birincil ve `OpenRouter` yedek) üzerinde birleştirildi; dil modeli seçimleri ve yönetim araçları yalnızca Yönetim panelinde (`#yapay-zeka`) tutulur.
+
+### Nerede
+
+- `server/ai-providers.mjs`: Gemini + OpenRouter birleşik sağlayıcı yönlendirmesi, yedekleme ve eski yapılandırmaları sessizce engelleme.
+- `server/gemini-image.mjs`: Antigravity / Gemini görsel üretimi (`/api/media/gemini-image`), özel medya kaydı ve kredi işlemi.
+- `server/gemini-live.mjs`, `spectrum/gemini-live-client.js`: Sunucu ve tarayıcı tarafında `Gemini Live` çift yönlü sesli oturum yönetimi (`GitmappLiveVoice`).
+- `server/model-policy.mjs`: Katı model politikası (engelli ailelerin reddi, kullanıcı arayüzünden model gizleme ve HTTP `410` koruma kuralları).
+- `spectrum/ai-workspace.js`: Ortak istemci çalışma alanı yardımcısı (`GitmappAiWorkspace`), görsel/medya taslak köprüsü ve model politikası filtresi.
+
+### Ne yapar
 
 | Nerede | Ne yapar | Testler |
 | --- | --- | --- |
-| `server/oti-follow.mjs`, `spectrum/dot.js`, `sw.js` | Oti → Görevlerim. Sunucuya ulaşan işlerin son 100 durumunu hesap bazında saklar. İsteğe bağlı günlük özet, şifreli sohbet tercihi ve Web Push sağlar. iOS ve iPadOS için Ana Ekran’dan açıp bildirim izni verin. | `node --test server/oti-follow.test.mjs` |
-| `server/openai-speech.mjs` | Metin seslendirmede seçilen hesapla Realtime WebSocket açar ve PCM16 çıktısını FFmpeg (libmp3lame) ile MP3 yapar. [Kurulum ve kabul](docs/OPENAI-GECISI.md#sesli-görüşme-ve-mevcut-metni-seslendirme) | `server/openai-speech.test.mjs`, `server/openai-policy.test.mjs`, `server/personal-agent-mobile-app.test.mjs` |
-| `server/openai-image.mjs` | Hesaba göre OpenAI Image API, özel görsel kaydı ve atomik kredi işlemi | `server/openai-image.test.mjs`, `server/creator.test.mjs` |
-| `server/openai-realtime.mjs`, `spectrum/openai-realtime.js` | Sunucuda OpenAI SDP takası; tarayıcıda tek WebRTC, iptal ve komut tekrarını önleme | `server/openai-realtime.test.mjs`, `server/openai-realtime-client.test.mjs`, `server/dot-voice-quota.test.mjs` |
-| `spectrum/openai-workspace.js` | Ortak sohbet/model hesabı, özel medya taslağı ve sesli geçmiş köprüsü | `server/openai-workspace.test.mjs`, `tools/acceptance/openai-shell.mjs` |
+| `server/oti-follow.mjs`, `spectrum/dot.js`, `sw.js` | Oti → Görevlerim. Sunucuya ulaşan işlerin son 100 durumunu hesap bazında saklar. İsteğe bağlı günlük özet, şifreli sohbet tercihi ve Web Push sağlar. iOS ve iPadOS için Ana Ekran’dan açıp bildirim izni verin. | `node --no-warnings --test server/oti-follow.test.mjs` |
+| `server/ai-providers.mjs`, `server/model-policy.mjs` | Merkezi Antigravity orkestrasyonu (`GEMINI_API_KEY` birincil, `OPENROUTER_API_KEY` yedek) ve politika koruyucusu (`#yapay-zeka` dışından model seçici/anahtar ekleme kapalı) | `server/ai-providers.test.mjs`, `server/model-policy.test.mjs`, `server/antigravity-only-v927.test.mjs` |
+| `server/gemini-image.mjs` | Gemini görsel üretimi (`/api/media/gemini-image`), özel medya kaydı ve atomik kredi işlemi | `server/gemini-image.test.mjs`, `server/creator.test.mjs` |
+| `server/gemini-live.mjs`, `spectrum/gemini-live-client.js` | Gemini Live oturum belirteci/WebSocket akışı ve tarayıcı ses köprüsü (`GitmappLiveVoice`, `Aoede` TTS yedeği) | `server/gemini-live.test.mjs`, `server/gemini-live-client.test.mjs`, `server/dot-voice-quota.test.mjs` |
+| `spectrum/ai-workspace.js` | İstemci tarafı ortak Antigravity çalışma durumu, medya köprüsü ve katı model süzgeci | `server/ai-workspace.test.mjs`, `server/antigravity-only-v927.test.mjs` |
 
-Bu bölüm ve [OpenAI geçiş sözleşmesi](docs/OPENAI-GECISI.md) güncel 9.0 davranışını tanımlar. Aşağıdaki eski sürüm notlarında geçen sağlayıcılar ve kaldırılmış modül adları tarihçe içindir; yeniden etkinleştirme talimatı değildir.
+### Testler
+
+- `node --no-warnings --test server/ai-providers.test.mjs server/gemini-image.test.mjs server/gemini-live.test.mjs server/model-policy.test.mjs server/ai-workspace.test.mjs server/gemini-live-client.test.mjs server/antigravity-only-v927.test.mjs`
+- `node tools/rules-check.mjs origin/main HEAD`
+
+Bu bölüm güncel `9.27.0` davranışını tanımlar; aşağıdaki sürüm notları geçmiş güncellemelerin tarihçesidir.
 
 # Gitmapsite — Uygulama Dünyası
 
@@ -159,7 +174,7 @@ Gitmapp'in Kod Ajanı ve Ajan Filosu yapısını üçüncü ayak olan **Uygulama
 
 ### Nerede
 
-`server/agent-os-tools.mjs` kişisel asistan için sınırlı çok adımlı araç döngüsünü (uygulama kurma ve şema evrimi, kayıt ekleme/güncelleme, SSRF korumalı web araştırması, OpenAI görsel üretimi ve onaylı arşivleme) yönetir. `server/dot-factory.mjs`, `server/personal-agent-mobile-app.mjs`, `server/a2ui-catalog.mjs`, `spectrum/agent-os/springboard.js` ve `spectrum/agent-os/springboard.css` Apple SpringBoard ana ekranını, mini uygulamaları, e-posta özetlerini ve Medya galerisini sunar.
+`server/agent-os-tools.mjs` kişisel asistan için sınırlı çok adımlı araç döngüsünü (uygulama kurma ve şema evrimi, kayıt ekleme/güncelleme, SSRF korumalı web araştırması, Antigravity (Gemini) görsel üretimi ve onaylı arşivleme) yönetir. `server/dot-factory.mjs`, `server/personal-agent-mobile-app.mjs`, `server/a2ui-catalog.mjs`, `spectrum/agent-os/springboard.js` ve `spectrum/agent-os/springboard.css` Apple SpringBoard ana ekranını, mini uygulamaları, e-posta özetlerini ve Medya galerisini sunar.
 
 ### Ne yapar
 
@@ -168,7 +183,7 @@ Kullanıcı QR ile telefonuna indirdiği kişisel asistanından mini uygulama ku
 ### Testler
 
 - `node --no-warnings --test server/agent-os-tools.test.mjs server/a2ui-catalog.test.mjs server/dot-factory.test.mjs server/personal-agent-mobile-app.test.mjs`
-- `node --no-warnings --test server/openai-image.test.mjs server/flow-research.test.mjs`
+- `node --no-warnings --test server/gemini-image.test.mjs server/flow-research.test.mjs`
 
 ## Saha Satış Ferah Ekran Tasarımı ve Eksik Giderme (v9.4.0)
 
@@ -180,7 +195,7 @@ Kullanıcı QR ile telefonuna indirdiği kişisel asistanından mini uygulama ku
 
 - **Saha Stüdyosu ferah iPad/masaüstü tasarımı:** Tek satır üst komuta çubuğu `1194px` iPad yatayda `Müşteri Sunumu` dahil tüm düğmeleri kesilmeden gösterir; Canlı Stüdyo üst şeridi tek satıra indirilmiş, 2 satırlı `Enter` ile anında uygulayan istem alanı ve otomatik alta kayan konuşma akışı eklenmiştir.
 - **Native `<dialog>` galeriler ve otomatik başlangıç demosu:** 10 çevrimdışı hazır iş akışı şablonu Kafe/Restoran ve Sanayi/B2B gruplu geniş galeri penceresine taşınmış; `+ Yeni` görüşme penceresi `autoDemo: true` ile açılışta boş tuval yerine ilk v1 demoyu 0 ₺ maliyetle hemen oluşturur.
-- **Düzeltilen kritik eksikler:** Hazır şablon seçimindeki `applyReadyTemplate` referans hatası (`curDeal`) giderildi; müşteri veya teklif sürümü değiştirildiğinde eski alan değerlerinin kalması (`key`) önlendi; Görüşme Kartı’nda kaydedilen notlar listelenir; Teklif ekranında ve Müşteri Sunumu’nda tek dokunuşla **Özeti Kopyala** ve **Yazdır / PDF** eklendi; Bugün ekranına canlı arama ve aşama filtreleri, katlanabilir eğitim provaları eklendi; OpenAI Realtime anahtarı olmayan ortamlarda izinli mikrofon diktesi yedeği eklendi.
+- **Düzeltilen kritik eksikler:** Hazır şablon seçimindeki `applyReadyTemplate` referans hatası (`curDeal`) giderildi; müşteri veya teklif sürümü değiştirildiğinde eski alan değerlerinin kalması (`key`) önlendi; Görüşme Kartı’nda kaydedilen notlar listelenir; Teklif ekranında ve Müşteri Sunumu’nda tek dokunuşla **Özeti Kopyala** ve **Yazdır / PDF** eklendi; Bugün ekranına canlı arama ve aşama filtreleri, katlanabilir eğitim provaları eklendi; Gemini Live anahtarı olmayan ortamlarda izinli mikrofon diktesi yedeği eklendi.
 - **Saha Kontrol Merkezi yükseltmesi:** Tıklanabilir üst KPI sayaçları, sunucu destekli arama (`?q=`), 4 sekmeli ferah sağ oturum ayrıntısı (`Önizleme & Özet`, `Teklif & Kârlılık`, `Sürüm & AI`, `İzinli Destek & Notlar`) ve `Ekip & Ayarlar` içinde Paket Fiyatları Yönetimi eklendi.
 
 ### Testler
@@ -220,7 +235,7 @@ Kaynak çözümleyici sınırlı süre, eşzamanlılık, gövde boyutu ve önbel
 
 Oti’de Diğer seçenekler menüsünden sohbet rengi seçilir. Kişisel asistanda ad, karşılama, kısayollar, renk ve görünüm telefon önizlemesinde düzenlenir. Oti'nin Akış düğmesi açık Stüdyo projesini gösterir. Kişisel asistanın Akış sekmesi kendi işlemlerine ayrılmıştır.
 
-Telefondaki kişisel asistanda tarayıcı konuşmayı yazıya çevirir. Sesli modda yalnızca asistanın döndürdüğü yanıt mevcut OpenAI ses hizmetine gönderilir. Bu işlem platformun ses kotasını kullanır. Eski Gemini oturum belirteci yolu kaldırıldı. Yazılı yanıtta ses istenmez. Ses çıkışı kullanılamazsa yazılı yanıt korunur. Elle seçilen yerel posta seslendirmesi cihazda kalır. Eski bir özel `TTS_BASE` varsa ses kapalı kalır. Standart adres `https://api.openai.com/v1` olmalı veya bu değişken kaldırılmalı. Tarayıcı ses tanıması ve otomatik oynatma izinleri cihaza göre değişebilir.
+Telefondaki kişisel asistanda tarayıcı konuşmayı yazıya çevirir. Sesli modda yalnızca asistanın döndürdüğü yanıt Antigravity Gemini TTS hizmetine (`Aoede`) gönderilir. Bu işlem platformun ses kotasını kullanır. Yazılı yanıtta ses istenmez. Ses çıkışı kullanılamazsa yazılı yanıt korunur. Elle seçilen yerel posta seslendirmesi cihazda kalır. Tarayıcı ses tanıması ve otomatik oynatma izinleri cihaza göre değişebilir.
 
 ### Testler
 
@@ -228,25 +243,25 @@ Telefondaki kişisel asistanda tarayıcı konuşmayı yazıya çevirir. Sesli mo
 - `python tools/acceptance/v7110-native-mobile-agent.py` yerel Playwright, Chromium ve Android Build Tools kullanır. `CHROMIUM`, `BROWSER_LIB` ve `ANDROID_BUILD_TOOLS` ile yerel yollar verilebilir. Ses ve e-posta örnek verilerle sınanır. Android APK imzası denetlenir. iOS çıktısı ana ekran için WebClip profilidir.
 - Yayın öncesi cihazda ses izni, uygulama içi küçültme, bekleyen yanıtta görüşmeyi bitirme, yenileme sonrası sohbet ve ödeme dönüşü kontrol edilmeli. Sistem arka plana aldığında mikrofonun çalışması garanti edilmez.
 
-## Oti, ChatGPT ve Gitmapp kredileri (v8.14.0)
+## Oti, Antigravity Orkestrasyonu ve Gitmapp kredileri (v9.27.0)
 
 ### Nerede
 
-Model seçimi `server/studio-gpt.mjs` içinde yapılır. `server/server.mjs` yönlendirme ve bakiye düşümünü, `server/payments.mjs` paketleri ve ödeme doğrulamasını yönetir. Oti görünümü `spectrum/dot.js` ve `spectrum/oti.css` içindedir.
+Merkezi sağlayıcı yönlendirmesi `server/ai-providers.mjs` ve model politikası `server/model-policy.mjs` içinde yapılır. `server/server.mjs` yönlendirme ve bakiye düşümünü, `server/payments.mjs` paketleri ve ödeme doğrulamasını yönetir. Oti görünümü `spectrum/dot.js` ve `spectrum/oti.css` içindedir.
 
 ### Ne yapar
 
 Oti’de **Akış** açıkken geçerli çalışmanın işlem adımları sohbetle birlikte görünür. Görüşme sırasında simgeye küçültmek sesi kapatmaz. Kırmızı telefon görüşmeyi, diğer seçeneklerdeki **Oti’yi kapat** asistanı sonlandırır. Tarayıcı veya işletim sistemi arka plan sekmesini askıya alabilir.
 
-Yeni metin istekleri için sunucuda `OPENAI_API_KEY` tanımlanır. Eski `AI_KEY` yalnızca `AI_BASE=https://api.openai.com/v1` ise doğrudan OpenAI için kullanılır. Yerel test sunucuları sahte anahtar kullanır. Eski sağlayıcıların ayarları, kişisel anahtarları ve geçmiş kayıtları silinmez. OpenAI hesabında desteklenen GPT yoksa işlem durur. Fiyat listesini dışarıdan yenilemek için ayrıca `RATES_URL` gerekir.
+Tüm dil modeli seçimleri uygulama arayüzünden kaldırılmıştır; normal kullanıcılara ve uygulama ekranlarına hiçbir model adı veya seçici gösterilmez. Model yapılandırması ve sağlayıcı anahtarları yalnızca **Yönetim › Yapay zekâ sağlayıcıları** (`#yapay-zeka`) üzerinden Antigravity motorları (`GEMINI_API_KEY` birincil, `OPENROUTER_API_KEY` yedek) ile yönetilir.
 
-| Otomatik seçim | Hesapta varsa ilk tercih |
+| Otomatik orkestrasyon | Antigravity profili |
 | --- | --- |
-| Sohbet, planlama ve web sitesi üretimi | GPT-5.4 mini |
-| Uygulama üretimi | GPT-5.4 |
-| Oyun üretimi | GPT-5.5 |
+| Sohbet, planlama ve web sitesi üretimi | Antigravity · Neon / Gemini Flash |
+| Uygulama ve kod üretimi | Antigravity · Pro / Gemini Pro |
+| Oyun üretimi ve derin analiz | Antigravity · Carbon / Neon Orkestra |
 
-Elle seçilen model değiştirilmez. Otomatik seçim erişilebilir GPT modelleriyle sınırlıdır. Bu seçimler başlangıç tercihidir. Hesaba özel kalite, gecikme ve maliyet ölçümü gerekir. Eski sürümlere ait sağlayıcı açıklamaları aşağıda tarihçe olarak yer alır.
+Son kullanıcılar için otomatik seçim yalnızca yönetici yapılandırmasındaki Antigravity profillerini kullanır; erişilebilir olmayan veya politikayla engellenmiş model aileleri sunucu ve istemci politikası (`server/model-policy.mjs`) tarafından reddedilir.
 
 ### Kredi ve ödeme kararı
 
@@ -258,15 +273,15 @@ Aylık abonelik ve otomatik yükleme bu sürümde kapalıdır. Bir abonelik tasa
 
 ### Testler
 
-`node --test server/studio-gpt.test.mjs server/copilot-routing.test.mjs server/payments.test.mjs server/studio-seven.test.mjs`
+`node --no-warnings --test server/ai-providers.test.mjs server/model-policy.test.mjs server/copilot-routing.test.mjs server/payments.test.mjs server/studio-seven.test.mjs`
 
-Yayın öncesinde gerçek iPad Safari ve ana ekrana eklenmiş uygulamada ses, mikrofon izinleri, küçültme ve proje geçişi denenmeli. Ayrı bir test hesabında GPT erişimi, boş çıktı, kota ve kart sağlayıcısının test ortamında ödeme, iptal ve tekrar bildirimleri kontrol edilmeli.
+Yayın öncesinde gerçek iPad Safari ve ana ekrana eklenmiş uygulamada ses, mikrofon izinleri, küçültme ve proje geçişi denenmeli. Ayrı bir test hesabında Gemini erişimi, boş çıktı, kota ve kart sağlayıcısının test ortamında ödeme, iptal ve tekrar bildirimleri kontrol edilmeli.
 
 ## Önceki ses sağlayıcısı seçimi ve kota (v8.8.1)
 
-**Nerede:** `server/dot-voice-quota.mjs`, `server/dot.mjs`, `spectrum/dot.js`, `spectrum/dot-live.js`, `spectrum/dot-aurora.css` ve `spectrum/seven-workspace.js`.
+**Nerede:** `server/dot-voice-quota.mjs`, `server/dot.mjs`, `server/gemini-live.mjs`, `spectrum/dot.js`, `spectrum/dot-live.js`, `spectrum/gemini-live-client.js`, `spectrum/dot-aurora.css` ve `spectrum/seven-workspace.js`.
 
-**Ne yapar:** Otomatik seçim Gemini Live ve OpenAI Realtime arasında sınırlandırılmış geçiş yapar; elle seçilen sağlayıcı kendiliğinden değişmez. Cihazın sesli modu ayrıca seçilir. Gerçek sağlayıcı/model ancak bağlantı hazır olunca gösterilir. Ortak günlük kota, oturum erişimi veya mikrofon hatası geçiş döngüsüne girmez. Arayüz kalan hakkı ve sınırın yenilenme zamanını gösterir; yazıyla devam edilebilir.
+**Ne yapar:** Tek canlı ses sağlayıcısı Gemini Live'dır; cihazın sesli modu ayrıca seçilir. Gerçek bağlantı durumu ancak oturum hazır olunca gösterilir. Ortak günlük kota, oturum erişimi veya mikrofon hatası döngüye girmez. Arayüz kalan hakkı ve sınırın yenilenme zamanını gösterir; yazıyla devam edilebilir.
 
 Günlük 40 hak ve eski sayaçlar korunur. Bağlantı hazırlığı atomik rezervasyon yapar; geçerli token/SDP kesinleştirir, başarısız hazırlık yalnız kendi rezervasyonunu geri bırakır. Aynı görüşmenin 30 dakikalık bağlantı penceresinde yenilenmesi ve sağlayıcı değişimi ikinci hak tüketmez. Sonraki pencerenin ilk hazırlığı normal kotadan yeni hak ayırır; yalnız süre geçti diye devam eden görüşme kesilmez. Tekrarlanan deneme tek sağlayıcı isteğini paylaşır; kimlikler hesaba bağlıdır. Sağlayıcı tokenı ve SDP veritabanına yazılmaz. Gemini `GoAway` normal yenileme olarak ele alınır; sağlayıcının süresi içinde mevcut yanıt/ses tamamlanır ve geçersiz devam anahtarı kullanılmaz.
 
@@ -338,7 +353,7 @@ Kontrol için `node --test server/home-light.test.mjs` komutunu çalıştır. iP
   - **Kullanıcı Posta Kutusu:** `server/dot-mail.mjs` (`registerDotMail`, `/api/me/mail/*` & `/api/admin/dot/mail/*`, `MAIL_PRESETS`, `upsertGmailAccount`, `/test`, `PATCH /messages/:id`), `spectrum/mail-inbox.js|css` (`MailInboxPage`), `spectrum/dot-spatial.js`.
   - **Günlük GitHub & Dünya Teknoloji Brifingi:** `server/daily-briefing.mjs` (`registerDailyBriefing`, `todayIstanbul`, `/api/daily-briefing/public`, `/api/me/daily-briefing/*`, 15 dk zamanlayıcı), `spectrum/daily-briefing.js|css` (`DailyBriefingPage`, `HomeBriefingStrip`).
   - **Nano Banana 3 3B Ana Sayfa & Kabuk Uyumu:** `brand/home/nb3-*.webp`, `spectrum/home-3d.js|css` (`Home3DBackdrop`, `HomeQuickDock`), `spectrum/seven-pages.js`, `spectrum/welcome-auth.css`, `spectrum/top-menu-drawer.js` ve `index.html`.
-- **Ne yapar?** Yöneticinin sunucu yeniden başlatmadan Gmail ile giriş ve Google Workspace OAuth ayarlarını şifreli kaydetmesini sağlar; kullanıcılara aşamalı PKCE ile Drive/Sheets/Takvim/Gmail bağlayıp Stüdyo'da veri aktarma veya dışa aktarma imkânı verir; her kullanıcı için Gmail OAuth ve IMAP/SMTP (Hostinger, Outlook, iCloud, Yandex) destekli şifreli Posta Kutusu (`#posta`) ve İstanbul takvim gününe göre yenilenen GitHub + ChatGPT Özet Brifingi (`#gunluk`) sunar; ana sayfayı Nano Banana 3 uzamsal görselleri, etkileşimli perspektif dalga kafesi ve 3B geçişlerle yeniler.
+- **Ne yapar?** Yöneticinin sunucu yeniden başlatmadan Gmail ile giriş ve Google Workspace OAuth ayarlarını şifreli kaydetmesini sağlar; kullanıcılara aşamalı PKCE ile Drive/Sheets/Takvim/Gmail bağlayıp Stüdyo'da veri aktarma veya dışa aktarma imkânı verir; her kullanıcı için Gmail OAuth ve IMAP/SMTP (Hostinger, Outlook, iCloud, Yandex) destekli şifreli Posta Kutusu (`#posta`) ve İstanbul takvim gününe göre yenilenen GitHub + Antigravity Özet Brifingi (`#gunluk`) sunar; ana sayfayı Nano Banana 3 uzamsal görselleri, etkileşimli perspektif dalga kafesi ve 3B geçişlerle yeniler.
 - **Testler:** `node --test server/*.test.mjs`, `node --test tools/release-check.test.mjs`, `node tools/acceptance/v790.mjs`, `node tools/acceptance/v750.mjs` ve `node tools/rules-check.mjs`.
 
 ## Tek Kalıcı Gitmapp Asistan, Çift Yönlü Rol Bilinci ve Kesintisiz Gemini 4 Live Ses Akışı (v7.8.0)
@@ -362,7 +377,7 @@ Kontrol için `node --test server/home-light.test.mjs` komutunu çalıştır. iP
 ## Gemini Live Sesli Akış, iPad Safari Ses Düzeltmeleri ve Çerçevesiz Tonlu Arayüz (v7.4.0)
 
 - **Nerede?** Sunucuda `server/gemini-live.mjs` (`mintGeminiLiveToken`, `synthesizeGeminiSpeech`, `pcm16ToWav`, `toGeminiFunctionDeclarations`), `server/dot.mjs` (`voiceProviders`, `POST /api/dot/live-token`, `POST /api/admin/dot/live-token`) ve `server/server.mjs` (`POST /api/ai/tts` Gemini TTS yedeği, `GET /api/health` → `geminiLive` & `tts`); istemcide `spectrum/dot-live.js` (`GitmappGeminiLive`, `BidiGenerateContentConstrained` WebSocket + 16 kHz / 24 kHz PCM akışı + barge-in), `spectrum/dot-audio.js`, `spectrum/dot-wake.js`, `spectrum/dot-call.js`, `spectrum/dot-spatial.js`, `spectrum/dot.js` ve `spectrum/seven-pages.js`; tasarım sisteminde `spectrum/tokens.css`, `spectrum/gemini-purity.css`, `spectrum/gemini-harmony.css`, `spectrum/studio-seven.css`, `spectrum/work-panel.css`, `spectrum/right-web-panel.css`, `spectrum/dot-call.css`, `spectrum/dot-spatial.css`, `spectrum/dot.css` ve `index.html`.
-- **Ne yapar?** Gemini API anahtarıyla doğrudan çalışan düşük gecikmeli çift yönlü **Gemini Live** sesli görüşme, OpenAI TTS yoksa **Gemini TTS** doğal ses sentezi, iOS/iPadOS Safari’de eşzamanlı `AudioContext` kilidi açma + uyandırma mikrofonu devri (`gm:wake-pause-now`), tüm kabuk tablolarında kenar çizgisi olmadan yalnızca tonlu satır/hover ayrımı sunan çerçevesiz yüzey sistemi ve iPad üst çubuk sekme koruması sağlar.
+- **Ne yapar?** Gemini API anahtarıyla doğrudan çalışan düşük gecikmeli çift yönlü **Gemini Live** sesli görüşme, **Gemini TTS** doğal ses sentezi, iOS/iPadOS Safari’de eşzamanlı `AudioContext` kilidi açma + uyandırma mikrofonu devri (`gm:wake-pause-now`), tüm kabuk tablolarında kenar çizgisi olmadan yalnızca tonlu satır/hover ayrımı sunan çerçevesiz yüzey sistemi ve iPad üst çubuk sekme koruması sağlar.
 - **Testler:** `node --test server/gemini-live.test.mjs server/dot-turns.test.mjs server/*.test.mjs`, `node --test tools/release-check.test.mjs tools/acceptance/v6116-dot-guardian.test.mjs tools/acceptance/v6118-dot-siri-canvas.test.mjs` ve `node tools/rules-check.mjs origin/develop HEAD`.
 
 ## Nano Banana 3, Çerçevesiz Geniş Sahne ve Sesli Akış (v7.3.0)
@@ -518,7 +533,7 @@ Kontrol için `node --test server/home-light.test.mjs` komutunu çalıştır. iP
 ## Sohbet içi bağlantılar ve gezinti (v6.93.2)
 
 - **Nerede?** Asistan, Stüdyo ve Dot sohbeti. Kartlar ve gezinti `spectrum/conversation-tools.js` ve `spectrum/conversation-tools.css` içinde.
-- **Ne yapar?** “OpenAI API anahtarı ekle”, “Canva’yı bağla” veya “GitHub bağlı mı?” gibi doğrudan istekler ilgili hesap kartını açar. OAuth ile verilen izin sonrasında aynı sohbete dönülür. Kartlarda mevcut anahtarı doğrulama, hesap durumunu yenileme, Drive’dan dosya seçme ve web bağlantısını açma işlemleri bulunur. Sohbet dizini mesaj ve yanıt önizlemesiyle ilgili mesaja gider.
+- **Ne yapar?** “Canva’yı bağla”, “Google bağla” veya “GitHub bağlı mı?” gibi doğrudan istekler ilgili hesap kartını açar. OAuth ile verilen izin sonrasında aynı sohbete dönülür. Kartlarda mevcut anahtarı doğrulama, hesap durumunu yenileme, Drive’dan dosya seçme ve web bağlantısını açma işlemleri bulunur. Sohbet dizini mesaj ve yanıt önizlemesiyle ilgili mesaja gider.
 - **Testler.** `node --test tools/acceptance/v6932-conversation-tools.test.mjs`. Playwright ve yerel React/htm varlıklarıyla `GIT8_CDN_DIR=<varlık klasörü> node tools/acceptance/v6932-conversation-tools.mjs` masaüstü ve telefon akışlarını sınar. `GIT8_CHROMIUM` tarayıcı yolunu, `GIT8_SCREEN_DIR` ekran görüntüsü konumunu ayarlar.
 
 ## Dot görüşmesi
@@ -681,7 +696,7 @@ Mantık kapıları: `node --test server/*.test.mjs`, `node --test tools/acceptan
 - **Ne yapar:** Ortak sol menü, sade üst başlık, geniş sohbet, altta tek prompt, sağda ayarlanabilir çalışma alanı. Sistem yazı tipi, nötr mesaj balonu ve düz prompt yüzeyi aynı düzeni kullanır. Mikrofon gönder düğmesinin yanında; teknik destek Ekle menüsündedir. Tablet genişliklerinde sohbet ve çalışma paneli birlikte kalır.
 - **Düzeltme:** Bekleyen tasarım yanıtı yalnız istekten sonra elle değiştirilmemiş alanlara uygulanır. Metin ve hazır stil seçimleri korunur; tüm öneriler elle geçersiz kılındıysa uygulama yapılmış gibi bildirilmez.
 - **Testler:** `node --test tools/acceptance/v6276-design-race.test.mjs` gerçek işlevlerde gecikmiş yanıt ve elle düzenleme yarışını denetler. `node tools/acceptance/v6274.mjs --state-only` mevcut taslak, hesap ve proje sınırlarını korur. Görsel eşleşme ayrıca çalışan önizleme üzerinde kontrol edilmelidir.
-- **Kural değerlendirmesi:** Kullanıcının ChatGPT/Codex ile aynı yerleşim talebi, çalışma alanındaki önceki serif/renkli mesaj yaklaşımının yerini aldı; tasarım kuralları bu gerekçeyle güncellendi. Marka kimliği Gitmapp olarak kalır.
+- **Kural değerlendirmesi:** Kullanıcının birleşik çalışma alanı talebi, çalışma alanındaki önceki serif/renkli mesaj yaklaşımının yerini aldı; tasarım kuralları bu gerekçeyle güncellendi. Marka kimliği Gitmapp olarak kalır.
 
 ## Sohbet yanında çalışma alanı ve Görsel Atölyesi (v6.27.5)
 
@@ -841,8 +856,8 @@ Mantık kapıları: `node --test server/*.test.mjs`, `node --test tools/acceptan
 ## Dot sesli çalışma asistanı, Mail Kutusu ve Sahne (v6.95.0)
 
 - **Nerede.** Yönetici hesabıyla Dot görüşmesindeki **Canlı ses ve hatırlatmalar** düğmesi, Kod Ajanı/Stüdyo/Git8’deki **Dot ile konuş** düğmesi ve Dot içindeki **Sahne / Mail / Notlar / Sunum** düğmeleri. Arayüz `spectrum/dot.js`, `spectrum/dot.css`, `spectrum/dot-stage.js` ve `spectrum/dot-stage.css`; sunucu `server/dot.mjs`, `server/dot-workspace.mjs`, `server/dot-mail.mjs` ve Web Push `server/dot-push.mjs`.
-- **Ne yapar.** Sesi OpenAI Realtime’a WebRTC ile bağlar ve yazılı sohbeti aynı proje veya Stüdyo oturumunda saklar. **Dot Mail (`server/dot-mail.mjs`)** Gmail OAuth2 REST API veya bağımlılıksız `node:tls` IMAP/SMTP (Hostinger/kurumsal hesaplar ve kayıtlı `user_mail_configs` aktarımı) ile gelen e-postaları şifreli saklar; Özet, Acil ve Önemli bölümlerine ayırır; özetler, yanıt taslağı hazırlar ve kullanıcı onayıyla gönderir. **Dot Çalışma Alanı ve Sahne (`server/dot-workspace.mjs`, `spectrum/dot-stage.js`)** canlı uygulama envanterini (belge, ekran, web sayfası, PR, istatistik, bağlantı/connector, beceri, şablon, sunum), kullanıcı notlarını, interaktif slayt sunumlarını ve SSE üzerinden gelen 3B süzülen bildirimleri (`Space`/`Esc` ile kapanır; ses açıksa Dot algılayıp ne yapılacağını sorar) yönetir.
-- **Kurulum.** Ses için Dot sırasıyla Yönetim → Yapay Zekâ’daki veya sunucudaki mevcut `OPENAI_API_KEY` değerini, ana sağlayıcı doğrudan OpenAI ise mevcut ana sağlayıcı anahtarını ve Hesabım → API anahtarlarım’daki kendi OpenAI anahtarını kullanır. Gmail OAuth için `GOOGLE_CLIENT_ID` ve `GOOGLE_CLIENT_SECRET` (callback: `/api/dot/mail/gmail/callback`) kullanılır; kurumsal posta için IMAP/SMTP bilgileri doğrudan Dot Mail Kutusu’ndan veya mevcut Sunucu Mail ayarından bağlanır. İsteğe bağlı `DOT_REALTIME_MODEL` ve `DOT_TEXT_MODEL` model seçer.
+- **Ne yapar.** Sesi Antigravity Gemini Live (`server/gemini-live.mjs`) üzerinden bağlar ve yazılı sohbeti aynı proje veya Stüdyo oturumunda saklar. **Dot Mail (`server/dot-mail.mjs`)** Gmail OAuth2 REST API veya bağımlılıksız `node:tls` IMAP/SMTP (Hostinger/kurumsal hesaplar ve kayıtlı `user_mail_configs` aktarımı) ile gelen e-postaları şifreli saklar; Özet, Acil ve Önemli bölümlerine ayırır; özetler, yanıt taslağı hazırlar ve kullanıcı onayıyla gönderir. **Dot Çalışma Alanı ve Sahne (`server/dot-workspace.mjs`, `spectrum/dot-stage.js`)** canlı uygulama envanterini (belge, ekran, web sayfası, PR, istatistik, bağlantı/connector, beceri, şablon, sunum), kullanıcı notlarını, interaktif slayt sunumlarını ve SSE üzerinden gelen 3B süzülen bildirimleri (`Space`/`Esc` ile kapanır; ses açıksa Dot algılayıp ne yapılacağını sorar) yönetir.
+- **Kurulum.** Ses için Dot Yönetim → Yapay Zekâ’daki veya sunucudaki mevcut `GEMINI_API_KEY` değerini kullanır. Gmail OAuth için `GOOGLE_CLIENT_ID` ve `GOOGLE_CLIENT_SECRET` (callback: `/api/dot/mail/gmail/callback`) kullanılır; kurumsal posta için IMAP/SMTP bilgileri doğrudan Dot Mail Kutusu’ndan veya mevcut Sunucu Mail ayarından bağlanır. İsteğe bağlı `DOT_REALTIME_MODEL` ve `DOT_TEXT_MODEL` model seçer.
 - **Testler.** `node --test server/dot*.test.mjs` (`server/dot.test.mjs`, `server/dot-workspace.test.mjs`, `server/dot-mail.test.mjs`, `server/dot-push.test.mjs`, `server/dot-supabase.test.mjs`) ve `python3 tools/acceptance/v6860-dot.py`. Testler gerçek hesap veya API kredisi kullanmadan oturum yetkisini (401/403/200), şifreli depolamayı, yerel mock IMAP + Gmail OAuth akışını, onaylı e-posta gönderimini, SSE 3B bildirimleri, canlı envanteri ve slayt sunum üretimini denetler.
 
 ## Core agent (v6.3)
@@ -877,7 +892,7 @@ Mantık kapıları: `node --test server/*.test.mjs`, `node --test tools/acceptan
 
 ## Yeni sohbet, ortam seçici ve sık kullanılanlar (v5.77)
 
-Claude Code (claude.ai/code) ve ChatGPT Codex düzenini izler: her sohbet bir **ortamda** (depo + dal) çalışır.
+Antigravity ortam düzenini izler: her sohbet bir **ortamda** (depo + dal) çalışır.
 
 - **Yeni sohbet** düğmesi sol menünün en üstündedir (⌘/Ctrl+Shift+O). Üç başlangıç: *Bu projede yeni sohbet* (dosyalar, sürümler ve dal korunur; sohbet tertemiz başlar), *Boş sayfa* (yeni proje) ve *Bir depodan*.
 - **Ortam seçici:** Bulut sekmesi kayıtlı Gitmapp projelerini, GitHub sekmesi `GET /api/me/github/repos` ile bağlı hesabın yazabildiği depoları listeler; dal adı girilebilir. Son ortam `localStorage` `nsLast` anahtarında tutulur.
@@ -1105,7 +1120,7 @@ Katalog ve önizleme dosyaları `catalog/sector-studio/` altında bulunur. Taray
 
 ### 6.27.7 · Ortak çalışma görünümü
 - **Nerede:** `catalog/conversation-shell.css`, `index.html`, `brand/design-system/tokens.json`.
-- **Ne yapar:** 1 Aralık 2026 ChatGPT ekran referansına göre açık/koyu ortak kabuk, geniş çerçevesiz sohbet, tek üst başlık ve tek mesaj kutusu; geliştirici/yönetimde düz bölümler. Proje çıktısı yanında açılır.
+- **Ne yapar:** Açık/koyu ortak kabuk, geniş çerçevesiz sohbet, tek üst başlık ve tek mesaj kutusu; geliştirici/yönetimde düz bölümler. Proje çıktısı yanında açılır.
 - **Düzeltmeler:** Gizlenen geçmiş/Radar menüleri görünür popover hostunda kalır; görsel tepsisi aynı URL'yi tekrar göstermez. Eksik kullanım yanıtı tüm ekranı düşürmez; panelde Yenile/Kapat korunur. Kod Ajanı araçları ortak başlık menüsünde açılır.
 - **Doğrulama:** `node --test tools/acceptance/v6276-design-race.test.mjs tools/acceptance/v6277-usage.test.mjs`, `node tools/acceptance/v6274.mjs --state-only`, `node tools/acceptance/v6273.mjs --logic`; masaüstü, iPad ve telefon etkileşim incelemesi.
 
@@ -1126,13 +1141,11 @@ Katalog ve önizleme dosyaları `catalog/sector-studio/` altında bulunur. Taray
 - **Ses yolu:** Mevcut **Sesle yaz** ortak mesaj kutusunu doldurur. Gönderilen tasarım isteği aynı seçili öğe ve imleç akışına girer; bu sürüm yeni bir ses sağlayıcısı veya arka planda sürekli dinleme eklemez.
 - **Testler:** `node --test server/*.test.mjs` (222), `node tools/acceptance/v6284.mjs --logic` (156); 28 yeni imleç testi, önceki elle düzenleme yarışları, masaüstü/tablet/telefon ve CSS geçişli gerçek tarayıcı kabulü. Seçim değiştirme onayında kabul ve vazgeçme yolları gerçek sahne/tuval işleyicileriyle ayrıca doğrulanır. [Kabul kaydı](validation/screens/v6284/README.md).
 
-### Asistan ve Stüdyo için kişisel model hesabı
+### Antigravity model sözleşmesi (9.27.0)
 
-Sohbet ve Stüdyo için Gitmapp'in OpenAI hesabı veya kendi bağladığın OpenAI API hesabı seçilir. Metin, kod, ajan, seslendirme ve görsel üretimi doğrudan OpenAI API kullanır. Kişisel bağlantı hata verirse platform hesabına geçilmez. ChatGPT aboneliği API bakiyesi değildir; eski plan OAuth bağlantı uçları `410` döndürür. Önceki şifreli bağlantılar ve geçmiş kayıtlar korunur.
+Metin, kod, ajan, ses ve görsel üretimi **Antigravity · Neon Orkestra** (`GEMINI_API_KEY` birincil, `OPENROUTER_API_KEY` yedek) üzerinden yürütülür; kaldırılmış üçüncü taraf sağlayıcılar ve uç noktalar HTTP `410` döndürür. Model yapılandırması ve anahtar yönetimi yalnızca Yönetim panelindeki `#yapay-zeka` ekranındadır.
 
-Kurulumda `OPENAI_API_KEY` kullanılır. Sunucunun adresi `https://api.openai.com/v1` olarak sabittir. Eski `AI_KEY`, yalnız `AI_BASE` zaten doğrudan OpenAI adresiyse uyumluluk için okunur; açık ama geçersiz bir `OPENAI_API_KEY` başka anahtara geçiş başlatmaz. `sk-hstgr-`, `sk-ant-`, `sk-or-`, `AIza` ve `lms` gibi başka hizmetlerin anahtarları ağ isteğinden önce reddedilir. `AI_MODEL` boşsa model seçimi gerçek hesap kataloğuna göre yapılır; elle seçilen model sessizce değiştirilmez. Yeni ve mevcut kurulum adımları [ortam kılavuzunda](deploy/ORTAMLAR.md) açıklanır.
-
-Bu sözleşmenin kodu `server/studio-gpt.mjs` ve `server/server.mjs` içindedir. Kontroller: `node --test server/studio-gpt.test.mjs server/openai-policy.test.mjs server/copilot-routing.test.mjs server/admin.test.mjs`. Eski `server/chatgpt-plan.mjs` ve saf Anthropic kayıt dönüştürücüleri üretim girişinde kullanılmaz; abonelik hesabını API anahtarı sayan yeni bir çağrı yolu açmazlar.
+Bu sözleşmenin kodu `server/ai-providers.mjs`, `server/gemini-image.mjs`, `server/gemini-live.mjs`, `server/model-policy.mjs` ve `server/server.mjs` içindedir. Kontroller: `node --test server/ai-providers.test.mjs server/gemini-image.test.mjs server/gemini-live.test.mjs server/model-policy.test.mjs server/copilot-routing.test.mjs server/antigravity-only-v927.test.mjs`.
 
 ### Google Drive dosya seçici
 
@@ -1212,12 +1225,11 @@ Birleşik 6.51.0 adayı: [kaynak/PR denetimi](docs/SPECTRUM-MASTER-DEVELOPMENT.m
 - **Ne yapar:** Spectrum başlangıç ve çıktı gezinmesi; aynı proje ve mesaj kutusunda canlı önizleme, tasarım, kod ve Formlar. Yeni Formlar statik kaynak belgeden alan etiketini/türünü/zorunluluğunu çıkarır; form değerlerini okumaz, kaynak betiklerini çalıştırmaz, veri göndermez. JavaScript ile açılan formlar canlı önizlemede denenir. Tasarım motoru ve önizleme sandbox izinleri korunur.
 - **Testler:** `tools/acceptance/spectrum-workspace.mjs`; mevcut workspace durum testleri. Gerçek dış site tarayıcısı veya ayrı kod çalışma ortamı eklenmedi.
 
-## GPT-6.2 Sol sağlayıcı sözleşmesi (6.47.0)
+## Model yönlendirme ve akıl yürütme sözleşmesi (6.47.0 → 9.27.0)
 
-- **Nerede:** `server/model-policy.mjs`, ortak `resolveRoute`/`postChat`, Stüdyo model menüsü.
-- **Ne yapar:** mevcut sağlayıcı kataloğunda sunulan `gpt-6.2-sol` veya `openai/gpt-6.2-sol` kimliğini tam seçer. `settings.reasoningEffort` için default/low/medium/high/xhigh/max; OpenAI Chat Completions ve ChatGPT Responses ile OpenRouter biçimleri ayrı eşlenir. Yanıt uzunluğu ayrı kalır. Eski model tercihi veya platform varsayılanı değiştirilmez. Model/hesap yoksa sessiz model değişimi yapılmaz.
-- **Testler:** `node --test server/model-policy.test.mjs server/copilot-routing.test.mjs server/chatgpt-plan.test.mjs`; tam sunucu ve kural kapısı. Canlı sağlayıcı testi ayrıca gerekir.
-- **Kaynak:** [OpenAI model belgesi](https://developers.openai.com/api/docs/models/gpt-6.2-sol) ve [reasoning rehberi](https://developers.openai.com/api/docs/guides/reasoning).
+- **Nerede:** `server/model-policy.mjs`, ortak `resolveRoute`/`postChat`, yalnızca Yönetim (`#yapay-zeka`) yapılandırması.
+- **Ne yapar:** Antigravity (`antigravity/neon-orchestrator`, Gemini ve OpenRouter) yönlendirme politikasını ve `settings.reasoningEffort` (default/low/medium/high/xhigh/max) eşlemesini yönetir. İzin verilmeyen üçüncü taraf sağlayıcı ve model kimlikleri `server/model-policy.mjs` engelleme filtresi ile devre dışı bırakılmıştır.
+- **Testler:** `node --test server/model-policy.test.mjs server/ai-providers.test.mjs server/copilot-routing.test.mjs`.
 
 ## Kod Ajanı uzmanlık bağlamı (6.50.0)
 
@@ -1320,7 +1332,7 @@ Sunucu tarafında `server/html-context.mjs` (ve `server/server.mjs` içindeki `/
 
 ### Ne yapar
 
-Web’den yakalanan 400 KB–1,5 MB arası büyük HTML tasarımlarının yapay zekâ uç noktalarında `HTML çok uzun` hatasıyla düşmesini önler: sunucu `MAX_PROJECT_HTML` (1,5 MB) sınırına kadar HTML kabul eder, seçilen dil modelinin bağlam penceresine göre (Gemini, Claude/GPT-5/6+, DeepSeek/diğerleri) büyük base64 veri URI’lerini, gömülü CSS/SVG/JSON/script bloklarını ve dokunulmayan orta gövde dilimlerini kayıpsız yer tutucularla özetler, yama/üretim yanıtından sonra tüm blokları birebir geri doldurur. Önizleme araç çubuğundaki menü/metin çakışmasını giderir; Tasarım DNA kontrollerini `Önizleme işlemleri (⋯)` menüsüne taşır ve iş bittiğinde veya tek tıkla “DNA modunu kapat” eylemiyle kapatılabilir hâle getirir.
+Web’den yakalanan 400 KB–1,5 MB arası büyük HTML tasarımlarının yapay zekâ uç noktalarında `HTML çok uzun` hatasıyla düşmesini önler: sunucu `MAX_PROJECT_HTML` (1,5 MB) sınırına kadar HTML kabul eder, seçilen Antigravity / Gemini / Claude / DeepSeek modelinin bağlam penceresine göre büyük base64 veri URI’lerini, gömülü CSS/SVG/JSON/script bloklarını ve dokunulmayan orta gövde dilimlerini kayıpsız yer tutucularla özetler, yama/üretim yanıtından sonra tüm blokları birebir geri doldurur. Önizleme araç çubuğundaki menü/metin çakışmasını giderir; Tasarım DNA kontrollerini `Önizleme işlemleri (⋯)` menüsüne taşır ve iş bittiğinde veya tek tıkla “DNA modunu kapat” eylemiyle kapatılabilir hâle getirir.
 
 ### Testler
 

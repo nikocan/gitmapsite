@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 
 // Loopback-only test peer for Node's native WebSocket. Only short, masked text
-// messages are expected from this client. No OpenAI calls or real speech.
+// messages are expected from this client. No external API calls or real speech.
 export function mockSpeech(server, seen, failures = new Map()) {
   server.on("upgrade", (req, socket) => {
     const auth = req.headers.authorization;

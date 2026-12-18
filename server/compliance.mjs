@@ -5,9 +5,8 @@ export const REPORT_CATEGORIES = ["ai_harmful", "store_abuse", "copyright", "pri
 export const REPORT_STATUSES = ["acik", "inceleniyor", "cozuldu", "reddedildi"];
 
 const SUBPROCESSORS = [
-  { name: "OpenAI", role: "Metin, kod ve ses üretimi dil modelleri", region: "ABD / Küresel", dpa: "https://openai.com/policies/business-terms" },
-  { name: "Google Gemini", role: "Çok kipli yapay zekâ modelleri ve Workspace bağlantısı", region: "ABD / AB", dpa: "https://cloud.google.com/terms/data-processing-addendum" },
-  { name: "OpenRouter", role: "Çoklu model yönlendirme ve yedekleme (yalnız yapılandırıldığında)", region: "ABD / Küresel", dpa: "https://openrouter.ai/privacy" },
+  { name: "Google Gemini", role: "Antigravity metin, kod, görsel ve ses yapay zekâ modelleri", region: "ABD / AB", dpa: "https://cloud.google.com/terms/data-processing-addendum" },
+  { name: "OpenRouter", role: "Antigravity çoklu model yönlendirme ve yedekleme (yalnız yapılandırıldığında)", region: "ABD / Küresel", dpa: "https://openrouter.ai/privacy" },
   { name: "Stripe", role: "Kart ile kredi ve hizmet ödemeleri (PCI-DSS Level 1)", region: "AB / ABD / Küresel", dpa: "https://stripe.com/privacy" },
   { name: "GitHub", role: "Kod deposu senkronizasyonu, dallar ve PR iş akışları", region: "ABD / Küresel", dpa: "https://docs.github.com/site-policy/privacy-policies" },
   { name: "Hostinger / VPS Altyapısı", role: "Uygulama barındırma, API sunucusu ve yedekleme", region: "AB / Litvanya & Almanya", dpa: "https://www.hostinger.com/privacy-policy" },

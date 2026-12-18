@@ -123,7 +123,7 @@ KURALLAR: sepette stok tekrar kontrol edilir; Mesafeli Sözleşmeler Yönetmeli�
 
   dev("kurumsal-ai-merkezi", "Kurumsal yapay zekâ ve ajan çalışma merkezi", "Kurumsal ürün ve mühendislik ekipleri", `
 MODÜLLER: Model yönlendirme, Ajan görev kuyruğu, Beceri kataloğu (Claude Code / Gemini / GitHub), Onay kapıları, Maliyet ve denetim izi.
-VERİ: ajan{ad,saglayici(claude|gemini|openai),model,rol}, gorev{baslik,mod(planli|hizli|ajan),durum(bekliyor|onay|tamamlandi|hata),adimlar[],maliyetKredi}, beceri{id,grup,aktif}.
+VERİ: ajan{ad,saglayici(antigravity|gemini|claude|openrouter),model,rol}, gorev{baslik,mod(planli|hizli|ajan),durum(bekliyor|onay|tamamlandi|hata),adimlar[],maliyetKredi}, beceri{id,grup,aktif}.
 EKRANLAR: ajan çalışma panosu, model/beceri seçici, insan onay bekleyen adımlar listesi, günlük kredi ve kullanım raporu.
 KURALLAR: yazma ve yayın eylemleri kullanıcı onayı olmadan çalıştırılmaz; başarısız görev nedeni ve yeniden deneme adımıyla saklanır; kredi tüketimi oturum bazlı özetlenir.`, ["model|ajan", "beceri|görev|gorev", "onay", "maliyet|kredi|kullanım"], "tasarim-kurumsal-panel"),
 
@@ -222,7 +222,7 @@ YAŞAM DÖNGÜSÜ VE ERİŞİLEBİLİRLİK: Çalışan pencereler hafif kenar ı
 ];
 
 // Kalite becerileri: her uygulamada "tertemiz" çıktı için yazılım mühendisliği kuralları
-const guideFile = readFileSync(new URL("./builtin-skills/chatgpt-calisma/SKILL.md", import.meta.url), "utf8");
+const guideFile = readFileSync(new URL("./builtin-skills/antigravity-calisma/SKILL.md", import.meta.url), "utf8");
 const guideMeta = frontmatter(guideFile);
 export const CHAT_GUIDE_ID = guideMeta.name;
 const flowFile = readFileSync(new URL("./builtin-skills/antigravity-akis/SKILL.md", import.meta.url), "utf8");
@@ -231,7 +231,7 @@ export const ANTIGRAVITY_FLOW_ID = flowMeta.name;
 export const ANTIGRAVITY_FLOW_BODY = flowFile.replace(/^---[\s\S]*?\r?\n---\r?\n/, "").trim();
 
 export const QUALITY = [
-  { id: CHAT_GUIDE_ID, kind: "kalite", cat: "kalite", name: "ChatGPT tarzı çalışma",
+  { id: CHAT_GUIDE_ID, kind: "kalite", cat: "kalite", name: "Antigravity çalışma disiplini",
     who: guideMeta.description, body: guideFile.replace(/^---[\s\S]*?\r?\n---\r?\n/, "").trim(),
     test: "Klavyeyle kullanılabilen bir kayıt formu yap. Geçersiz girişte hatayı alanın yanında göster.", checks: ["label", "required|geçersiz|hata"] },
   { id: ANTIGRAVITY_FLOW_ID, kind: "kalite", cat: "kalite", name: "Antigravity akış ve akıl yürütme",

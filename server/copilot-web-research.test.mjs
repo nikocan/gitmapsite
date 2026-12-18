@@ -10,7 +10,7 @@ import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const serverFile = fileURLToPath(new URL("server.mjs", import.meta.url));
-const MODEL = "gpt-5.4";
+const MODEL = "gemini-2.5-pro";
 const PAGE_URL = "https://research.example.org/";
 const PAGE = `<!doctype html><html lang="tr"><head><title>Araştırma Atölyesi</title>
 <meta name="description" content="Çevrim içi eğitim ve atölye programları">
@@ -102,10 +102,10 @@ syncBuiltinESMExports();
   const child = spawn(process.execPath, ["--import", pathToFileURL(preload).href, serverFile], {
     env: {
       ...process.env, PORT: "0", DB_PATH: join(dir, "db"), SECRET: randomBytes(32).toString("hex"),
-      GITHUB_CLIENT_ID: "", GOOGLE_CLIENT_ID: "", AI_PROFILE_AUTO: "0", AI_BASE: fixtureBase + "/v1",
-      AI_KEY: "local-platform-key", AI_MODEL: MODEL, AI_MODELS: MODEL, COPILOT_MODEL: MODEL,
+      GITHUB_CLIENT_ID: "", GOOGLE_CLIENT_ID: "", AI_PROFILE_AUTO: "0", TEST_GEMINI_BASE: fixtureBase + "/v1",
+      AI_BASE: "", AI_KEY: "", GEMINI_API_KEY: "AIzaSyTestFixture123456789", AI_MODEL: MODEL, AI_MODELS: MODEL, COPILOT_MODEL: MODEL,
       HELPER_MODEL: "", VISION_MODEL: "", OPENROUTER_API_KEY: "", ANTHROPIC_API_KEY: "", OPENAI_API_KEY: "",
-      GEMINI_API_KEY: "", DEEPSEEK_API_KEY: "", HOSTINGER_AI_KEY: "", AI_FALLBACKS: "", SIGNUP_CREDITS: "0",
+      DEEPSEEK_API_KEY: "", HOSTINGER_AI_KEY: "", AI_FALLBACKS: "", SIGNUP_CREDITS: "0",
       BRAVE_SEARCH_API_KEY: "fixture-search-key", EXPLORER_ALLOW_LOCAL: "0", DEPO_ALLOW_LOCAL: "0"
     }, stdio: ["ignore", "pipe", "pipe"]
   });

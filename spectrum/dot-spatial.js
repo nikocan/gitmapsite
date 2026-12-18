@@ -753,13 +753,13 @@
       const [nbImages, setNbImages] = useState([]);
       const [nbLightbox, setNbLightbox] = useState(null);
       const [nbCatalog,setNbCatalog] = useState(null);
-      const nbProvider = root.__gmConversation?.getContext?.()?.provider === "openai" ? "openai" : "gitmapp";
+      const nbProvider = "gitmapp";
       const nbScope = String(account || "guest") + ":" + String(project?.id || "");
       const nbGeneration = useRef(0),nbScopeRef = useRef(nbScope);nbScopeRef.current = nbScope;
       useEffect(() => {
         let active = true;setNbCatalog(null);
-        if(api && account)api("GET","/api/media/openai-image/models?provider=" + nbProvider).then(data => {
-          if(active)setNbCatalog(root.GitmappOpenAIWorkspace.imageCatalog(data));
+        if(api && account)api("GET","/api/media/gemini-image/models?provider=" + nbProvider).then(data => {
+          if(active)setNbCatalog(root.GitmappAiWorkspace.imageCatalog(data));
         }).catch(error => {if(active)setNbCatalog({models:[],available:false,error:error.message || "Görsel motoru şu anda hazırlanamadı."})});
         return () => {active = false;};
       },[api,account,nbProvider]);
@@ -1038,7 +1038,7 @@
           setNbError("Üretilecek görseli kısaca tarif et.");
           return;
         }
-        const model = root.GitmappOpenAIWorkspace.imageModel(opts.model || nbModel,nbCatalog);
+        const model = root.GitmappAiWorkspace.imageModel(opts.model || nbModel,nbCatalog);
         if(!nbCatalog?.available){setNbError(nbCatalog?.error || "Önce görsel motorunun hazırlanmasını bekle.");return;}
         const aspect = String(opts.aspect || nbAspect || "16:9");
         const style = String(opts.style || nbStyle || "spatial");
@@ -1055,7 +1055,7 @@
         setNbError("");
         setNbStatus("");
         try {
-          const result = await api("POST", "/api/media/openai-image", {
+          const result = await api("POST", "/api/media/gemini-image", {
             provider: nbProvider,
             prompt,
             model,
@@ -2041,7 +2041,7 @@
           </div>`;
         }
 
-        // design window (OpenAI Görsel Interactive Studio)
+        // design window (Antigravity Görsel Interactive Studio)
         return html`<div class="gm-sp-stack">
           ${project?.title && html`<div class="gm-sp-meta-row"><span>Aktif proje</span><strong>${project.title}</strong></div>`}
           ${tel.items.length > 0 ? html`<ul class="gm-sp-feed">
@@ -2115,7 +2115,7 @@
                       4K Yükselt
                     </button>
                     <button type="button" class="gm-sp-mini-btn" onClick=${() => setNbLightbox(img)}>Büyüt</button>
-                    <a class="gm-sp-mini-btn" href=${img.data} download=${"openai-image-" + img.id + (img.mimeType === "image/svg+xml" ? ".svg" : ".png")} aria-label="Üretilen görseli indir">İndir</a>
+                    <a class="gm-sp-mini-btn" href=${img.data} download=${"antigravity-image-" + img.id + (img.mimeType === "image/svg+xml" ? ".svg" : ".png")} aria-label="Üretilen görseli indir">İndir</a>
                   </div>
                 </figcaption>
               </figure>`)}
@@ -2293,7 +2293,7 @@
               <span>${nbLightbox.label} · ${nbLightbox.aspect}${nbLightbox.resolution ? " · " + nbLightbox.resolution : ""}</span>
               <div class="gm-sp-btn-row">
                 <button type="button" class="gm-sp-mini-btn gm-sp-mini-accent" onClick=${() => { transferToCanvas(nbLightbox); setNbLightbox(null); }}>Tuvale Aktar</button>
-                <a class="gm-sp-mini-btn" href=${nbLightbox.data} download=${"openai-image-" + nbLightbox.id + (nbLightbox.mimeType === "image/svg+xml" ? ".svg" : ".png")}>İndir</a>
+                <a class="gm-sp-mini-btn" href=${nbLightbox.data} download=${"antigravity-image-" + nbLightbox.id + (nbLightbox.mimeType === "image/svg+xml" ? ".svg" : ".png")}>İndir</a>
                 <button type="button" class="gm-sp-mini-btn" aria-label="Görsel önizlemeyi kapat" onClick=${() => setNbLightbox(null)}>Kapat</button>
               </div>
             </div>

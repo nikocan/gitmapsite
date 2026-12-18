@@ -123,7 +123,6 @@ TradingView|tradingview.com|Değer Panosu|Deneme değerlerini okuma listesinde i
 Klarna|klarna.com|Ödeme Planı|Örnek alışveriş kayıtlarını gözden geçir.|Kumaş üreticisi~İlk alım;Seramik atölyesi~İkinci teslim;Ahşap ustası~Onarım
 `],
  ["notes","Yapay zekâ ve geliştirici","app","Çalışma alanı","Belge","Notu kaydet","Çalışma notu",["components","story"],`
-ChatGPT|chatgpt.com|Fikir Masası|Bir projeyi araştırma, taslak ve kontrol notlarına ayır.|Araştırma~Sorulacak üç soru;Taslak~İlk içerik düzeni;Kontrol~Teslimden önce doğrula
 Gemini|gemini.google.com|Araştırma Masası|Farklı kaynaklardan alınan notları derle.|Web notları~Bağlantı ve özet;Görsel notları~Kadraj ve renk;Son karar~Uygulanacak değişiklik
 Claude|claude.ai|Belge Atölyesi|Proje belgelerinde kararları ve açıklamaları biriktir.|Amaç~Ürün hangi sorunu çözüyor?;Kapsam~İlk sürüm sınırı;Geri bildirim~Kullanıcı denemesi
 DeepSeek|deepseek.com|Akıl Yürütme Defteri|Bir teknik sorunu üç kontrol notuna ayır.|Belirti~Gözlenen sonuç;Hipotez~Olası neden;Doğrulama~Yeniden deneme
@@ -167,4 +166,4 @@ const groupedExamples = collections.map(([layout,category,kind,browse,subject,ac
    })};
  }));
 
-export const designExamples = groupedExamples[0].flatMap((_,index)=>groupedExamples.map(group=>group[index]));
+export const designExamples = groupedExamples[0].flatMap((_,index)=>groupedExamples.map(group=>group[index])).filter(Boolean);

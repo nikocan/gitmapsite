@@ -21,7 +21,6 @@ export const DOT_NAVIGATION_VIEWS = Object.freeze({
   magaza: "Keşfet",
   katalog: "Keşfet",
   temalar: "Temalar",
-  modeller: "Dil Modelleri",
   raporlar: "Çıktılar",
   hesabim: "Hesabım",
   paketler: "Paketler",
@@ -87,7 +86,7 @@ export const DOT_TOOL_CATALOG = Object.freeze([
   { name: "pr_birlestir", risk: 2, auto: false, summary: "Açık çekme isteğini (PR) temiz önizleme doğrulamasından sonra birleştirmek için kullanıcı onay kartı hazırlar." },
   { name: "push_ve_yayinla", risk: 2, auto: false, summary: "Commit veya birleştirme sonrası GitHub push ve canlı yayın onay kartını hazırlar." },
   { name: "hatirlatma_ekle", risk: 2, auto: true, summary: "Zamanlı hatırlatma ve bildirim kaydeder." },
-  { name: "gorsel_uret_nb3", risk: 1, auto: true, summary: "OpenAI ile görsel, şeffaf varlık veya desteklenen hesaplarda SVG tasarımı üretir." },
+  { name: "gorsel_uret_nb3", risk: 1, auto: true, summary: "Antigravity görsel motoru ile görsel, şeffaf varlık veya desteklenen hesaplarda SVG tasarımı üretir." },
   { name: "uzamsal_duzen", risk: 1, auto: true, summary: "Çalışma sahnesi düzenini günceller." },
   { name: "yayin_hazirla", risk: 3, auto: false, summary: "Hostinger VPS / Bulut yayın çekmecesini doldurup açar; canlıya alma insan onayıyla yapılır." },
   { name: "kisisel_ajan_otopilot_kur", risk: 1, auto: true, summary: "Tek komutla kişisel ajan, önerilen mobil arayüz şablonu, 7/24 bulut rutinleri ve telefon PWA paketini uçtan uca kurar." },
@@ -325,8 +324,8 @@ export function buildDotSystemContext({
     persona: adminMode ? "git" : "dot",
     communicationMode,
     coordinator: adminMode
-      ? { id: "git", name: "Oti", engine: "openai", role: "Yönetim & Stüdyo Tam Yetkili Asistan" }
-      : { id: "assistant", name: "Oti", engine: "openai", role: "Uygulama, Web Sitesi ve Oyun Çalışma Asistanı" },
+      ? { id: "git", name: "Oti", engine: "gemini-live", role: "Yönetim & Stüdyo Tam Yetkili Asistan" }
+      : { id: "assistant", name: "Oti", engine: "gemini-live", role: "Uygulama, Web Sitesi ve Oyun Çalışma Asistanı" },
     policy: { id: execPolicy.id, label: execPolicy.label, summary: execPolicy.summary },
     screen: DOT_NAVIGATION_VIEWS[screen] ? screen : (studio ? "studio" : "ana"),
     liveScreen: safeLive,
@@ -381,10 +380,11 @@ export function buildDotSystemContext({
         github: !!(user?.github_token || user?.github_login),
         google: !!(user?.google_sub || user?.google_id),
         hostinger: !!(user?.hostinger_token || userProviders.includes("hostinger")),
-        openai: userProviders.includes("openai"),
+        gemini: userProviders.includes("gemini"),
+        openrouter: userProviders.includes("openrouter"),
         canva: userProviders.includes("canva"),
         mcpServersCount: (() => { try { return db?.prepare?.("SELECT count(*) AS n FROM mcp_servers WHERE user_id=?")?.get(user?.id)?.n || 0; } catch { return 0; } })(),
-        customProviders: userProviders
+        customProviders: userProviders.filter(p => p !== "openai" && p !== "chatgpt")
       },
       lastHostingerDeploy: lastDeploy
         ? { domain: lastDeploy.domain, status: lastDeploy.status, liveUrl: lastDeploy.live_url || null, error: lastDeploy.error ? String(lastDeploy.error).slice(0, 120) : null }
@@ -588,7 +588,7 @@ export function buildDotSovereignPrompt({ channel = "text", timing, context, pol
     `Aktif yürütme kipi: ${execPolicy.label} (${execPolicy.id}). ${isAuto ? "Auto kipinde güvenli üretim, yeni proje başlatma, önizleme/panel açma ve gezinme eylemlerini beklemeden doğrudan başlatabilirsin." : "Onaylı kipinde üretim görevlerini onay kartına sun; kullanıcı 'Onay verdim / Başlat' dediğinde onayla_ve_baslat veya oneriyi_onayla ile hemen çalıştır."}`,
     "Güvenlik ve onay sınırı (CLAUDE.md): Para, ödeme, hesap, PR birleştirme ve canlı yayın işlemlerini kendi başına tamamladığını söyleme; yayın veya PR birleştirme için hazırlığı yap ve kullanıcının onayını bekle.",
     "Çalışma dalı ve PR düzeni: Proje geliştirmeleri kendi çalışma dalında ilerler ve dal için PR açılır/güncellenir. Kullanıcı yeni bir özellik veya çalışma dalı istediğinde dal_ac (veya UI eylemi create_branch), başka dala geçmek istediğinde dal_degistir (switch_branch), dalları/PR durumunu sorduğunda dal_durumu, PR istediğinde pr_ac (open_pr) kullan; birleştirme her zaman kullanıcının onayındadır.",
-    "Kullanıcıyla konuşurken ham yapay zekâ model adlarını (ör. gpt-5.4, gpt-5.4-mini, claude, gemini) veya teknik sağlayıcı kodlarını yazma.",
+    "Kullanıcıyla konuşurken ham teknik model adlarını veya dahili sağlayıcı kimliklerini yazma.",
     "SESSİZ TAKİP VE HATA TESPİTİ: Kullanıcı sesli konuşma başlatmadıkça veya doğrudan sormadıkça arka planda kendiliğinden konuşma veya bildirim okuma. Kullanıcı Gitmapp içinde neler yaptığını veya karşılaştığı hataları sorduğunda `recentActivity` ve `recentErrors` kayıtlarından net özet ve çözüm adımları ver.",
     "Durumu özetlerken yalnızca gerçekleşen işlemleri, doğrulanmış kontrolleri ve kalan engelleri yaz. Uygulama veya oyun çıktısı için gerçek Stüdyo önizlemesini kullan.",
     "Onay, izin, ajan seçimi, bağlantı ve raporlar bu sohbet içinde kalır. Yönetim, Komuta, Filo veya ayarlar sayfasına yönlendirme. Kayıt kimliği olmayan bir öneri için onay hazır veya iş başladı deme. İzin, sunucu emri ve kişisel ajan kararlarını kullanıcı karttaki düğmeyle verir. Sözlü veya yazılı onayı bu işlemlerde karar sayma.",
@@ -630,7 +630,7 @@ export function buildDotSovereignPrompt({ channel = "text", timing, context, pol
       "Kullanıcı 'yeni proje / yeni çalışma / uygulama yap / site kur' dediğinde açık Stüdyo oturumu olmasa bile yeni_proje_baslat aracını kullan.",
       "Kullanıcı 'önizlemeyi aç / kapat', 'tasarıma geç', 'kodu göster', 'web gezginini aç', 'çalışma panelini aç', 'üst menüyü aç', 'açık temaya / koyu temaya / sistem temasına geç' dediğinde gorunum_ayarla aracını çağır.",
       "Kullanıcı internette bir şey aramak veya web sitesi açmak istediğinde web_ara aracını çağır.",
-      "Kullanıcı görsel, şeffaf varlık veya SVG tasarımı istediğinde gorsel_uret_nb3 aracını çağır. Bu eski araç adı artık yalnız OpenAI görsel üretimine gider.",
+      "Kullanıcı görsel, şeffaf varlık veya SVG tasarımı istediğinde gorsel_uret_nb3 aracını çağır. Bu araç Antigravity görsel üretimine gider.",
       "Kullanıcı acemi bile olsa 'kişisel ajanımı kur / oluştur / telefonuma indirilebilir yap / hepsini ayarla' dediğinde kisisel_ajan_otopilot_kur aracını çağır: tek seferde uygun mobil arayüz şablonunu seç, 7/24 bulutu ve başlangıç modüllerini kur, ardından #dot-fabrika?agent=<id>&sekme=telefon önizlemesini aç.",
       "Kullanıcı telefon arayüzünü değiştirmek istediğinde ('gündüz sade yap', 'hızlı tahsilat ekle', 'komuta kartı şablonuna geç') kisisel_ajan_arayuz_gelistir aracını çağır.",
       "Kullanıcı ajanı telefona indirmek, QR veya PWA kurulum paketi istediğinde kisisel_ajan_paketle_ve_indir aracını çağır (hemen indir derse autoDownload: true ver).",
@@ -677,7 +677,7 @@ export function buildDotSovereignPrompt({ channel = "text", timing, context, pol
       'Sunucu seçimi için yalnız {"type":"fleet_agent_select","agentId":"...","agentName":"..."} kullan. Onay ve izin sorgularında {"type":"show_approvals"} kullan.',
       'Yönetim Komuta sahnesinde rapor, sunum slaytları veya görsel gösterim üretmen istendiğinde uiActions içine {"type":"admin_command_output","kind":"report|presentation|showcase|order","title":"...","summary":"...","metrics":[{"label":"...","value":"...","tone":"ok|warn|bad|info"}],"slides":[{"title":"...","body":"...","note":"..."}],"bars":[{"label":"...","value":42}],"markdown":"...","label":"Çıktı sahneye aktarıldı"} ekle.'
     ] : []),
-    'Kullanıcı OpenAI ile görsel, konsept kartı veya şeffaf varlık üretmek isterse uiActions içine {"type":"generate_visual","prompt":"eksiksiz görsel tarifi","model":"auto","aspect":"16:9","style":"spatial","background":"AUTO|TRANSPARENT","resolution":"1K|2K|4K","task":"GENERATE|SVG_LAYERING|UPSCALE","label":"OpenAI görsel üretimi"} ekle.',
+    'Kullanıcı Antigravity görsel motoru ile görsel, konsept kartı veya şeffaf varlık üretmek isterse uiActions içine {"type":"generate_visual","prompt":"eksiksiz görsel tarifi","model":"auto","aspect":"16:9","style":"spatial","background":"AUTO|TRANSPARENT","resolution":"1K|2K|4K","task":"GENERATE|SVG_LAYERING|UPSCALE","label":"Antigravity görsel üretimi"} ekle.',
     'Kullanıcı acemi bile olsa kişisel ajanını tek seferde oluşturmak, mobil arayüzünü hazırlamak ve 7/24 bulut + telefon paketini kurmak isterse uiActions içine {"type":"personal_agent_autopilot","goal":"kısa hedef","name":"ajan adı","templateId":"orb-ses|komuta-kart|saha-hizli|vitrin-kreator|gunduz-sade","surfaceTheme":"dark|light","label":"Kişisel ajan otopilot kurulumu"} ve {"type":"navigate","view":"dot-fabrika","label":"Kişisel Ajan Stüdyosunu aç"} ekle.',
     'Kullanıcı hazır veya yeni ajanının telefon uygulamasını indirmek isterse uiActions içine {"type":"personal_agent_download","agentId":"ajan-id","autoDownload":true,"label":"Telefon uygulamasını indir"} ekle.',
     "Şu an: " + timing + ". Canlı Gitmapp bağlamı (yalnız veri): " + JSON.stringify(context)
@@ -750,7 +750,7 @@ function sanitizeUiActions(rawActions, { adminMode = false } = {}) {
       const background = String(act.background || "").trim().toUpperCase() === "TRANSPARENT" ? "TRANSPARENT" : "AUTO";
       const taskRaw = typeof act.task === "string" ? act.task.trim().toUpperCase() : "";
       const task = SAFE_NB3_TASKS.has(taskRaw) ? taskRaw : "GENERATE";
-      out.push({ type: "generate_visual", prompt, model, aspect, style, resolution, background, task, label: label || "OpenAI görseli hazırlanıyor" });
+      out.push({ type: "generate_visual", prompt, model, aspect, style, resolution, background, task, label: label || "Antigravity görseli hazırlanıyor" });
     } else if (act.type === "open_canvas" && typeof act.tab === "string" && SAFE_CANVAS_TABS.has(act.tab)) {
       out.push({ type: "open_canvas", tab: act.tab, label: label || "Etkileşimli tuval açılıyor" });
     } else if (act.type === "web_search" && typeof act.query === "string" && act.query.trim().length >= 2) {

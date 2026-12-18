@@ -867,7 +867,7 @@
  box-shadow:0 0 0 3px color-mix(in srgb,var(--spectrum-focus) 14%,transparent),var(--spectrum-surface-shadow);
 }
 
-/* Antigravity / Claude Code / ChatGPT 2-Row Compact Grid: Textarea spans full top row; quiet tools sit on bottom row */
+/* Antigravity 2-Row Compact Grid: Textarea spans full top row; quiet tools sit on bottom row */
 .app.work-shell .design-composer form.gbox.prompt-shell > .gin.prompt-editor,
 .app.work-shell .ws-in form.gbox.prompt-shell > .gin.prompt-editor,
 .app.work-shell .studio-start form.gbox.prompt-shell > .gin.prompt-editor,
@@ -1354,7 +1354,7 @@
 .app.work-shell :is(.studio-activity[data-work-state="running"] .cc-sum,.studio-flow-state[data-work-state="running"]) {
  color:var(--spectrum-state-running);
 }
-/* 5b. ChatGPT-Style User Prompt Bubbles, Top Scroll Fade, Minimal Running Status & Scroll-to-Bottom */
+/* 5b. Compact User Prompt Bubbles, Top Scroll Fade, Minimal Running Status & Scroll-to-Bottom */
 .app.work-shell :is(.ws-msgs,.cp-msgs):not([hidden]) {
  display:flex!important;
  flex-direction:column!important;
@@ -1441,7 +1441,7 @@
  }
 }
 
-/* Minimal ChatGPT-style left-aligned "Çalışıyor" shimmer indicator beneath user prompt */
+/* Minimal left-aligned "Çalışıyor" shimmer indicator beneath user prompt */
 .app.work-shell .conversation-work-status[data-work-state="running"] {
  background:transparent!important;
  border:0!important;
@@ -1463,7 +1463,7 @@
  }
 }
 
-/* Centered circular ChatGPT-style scroll-to-bottom button above composer */
+/* Centered circular scroll-to-bottom button above composer */
 .app.work-shell .gm-scroll-down {
  align-self:center;
  display:grid!important;

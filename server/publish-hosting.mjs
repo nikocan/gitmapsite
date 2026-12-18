@@ -12,7 +12,7 @@ const SAFE_PUBLISHABLE_KEY = /^(sb_publishable_[\w-]{12,240}|eyJ[A-Za-z0-9_-]{20
 
 const SECRET_PREFIXES = [
   { label: "Supabase secret key", test: (h) => /\bsb_secret_[\w-]{12,}/i.test(h) },
-  { label: "OpenAI / Anthropic API anahtarı", test: (h) => /\bsk-(?:ant|proj|live)-[A-Za-z0-9_-]{16,}/.test(h) },
+  { label: "Yapay zekâ API gizli anahtarı", test: (h) => /\bsk-(?:ant|proj|live)-[A-Za-z0-9_-]{16,}/.test(h) },
   { label: "GitHub erişim anahtarı", test: (h) => /\b(?:ghp|gho|ghs|ghu)_[A-Za-z0-9]{20,}/.test(h) },
   { label: "Özel anahtar bloğu (PRIVATE KEY)", test: (h) => /-----BEGIN [A-Z ]*PRIVATE KEY-----/.test(h) }
 ];

@@ -38,7 +38,7 @@ SECRET_PATTERNS = [
     ("GitHub token", re.compile(r"gh[pousr]_[A-Za-z0-9]{30,}")),
     ("Google API anahtarı", re.compile(r"AIza[0-9A-Za-z\-_]{35}")),
     ("Slack token", re.compile(r"xox[baprs]-[0-9A-Za-z-]{10,}")),
-    ("Anthropic/OpenAI anahtarı", re.compile(r"sk-(?:ant-)?[A-Za-z0-9_\-]{32,}")),
+    ("Yapay zekâ/API gizli anahtarı", re.compile(r"sk-(?:ant-)?[A-Za-z0-9_\-]{32,}")),
     ("Koda gömülü şifre", re.compile(r"(?i)(?:password|passwd|pwd|secret|api_?key|token)\s*[:=]\s*['\"][^'\"\s]{6,}['\"]")),
     ("Bağlantı dizesinde şifre", re.compile(r"[a-z]+://[^\s:/@]+:[^\s@/]{4,}@[^\s/]+")),
 ]

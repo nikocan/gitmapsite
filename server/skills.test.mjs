@@ -29,7 +29,7 @@ test("beceri üretime eklenir, sonuç ve oy ölçülür, avcı aday bulur, test 
   const ai = http.createServer(async (req, res) => {
     let b = ""; for await (const c of req) b += c; const j = b ? JSON.parse(b) : {};
     res.writeHead(200, { "Content-Type": "application/json" });
-    if (req.url.endsWith("/models")) return res.end(JSON.stringify({ data: [{ id: "gpt-5.4" }] }));
+    if (req.url.endsWith("/models")) return res.end(JSON.stringify({ data: [{ id: "gemini-2.5-pro" }] }));
     const all = (j.messages || []).map((m) => typeof m.content === "string" ? m.content : JSON.stringify(m.content)).join("\n"); prompts.push(all);
     let text = GOOD;
     if (all.includes("YAPIM PLANI hazırla")) text = "- Ana bölümü, içeriği ve mobil gezinmeyi planla.";
@@ -46,7 +46,7 @@ test("beceri üretime eklenir, sonuç ve oy ölçülür, avcı aday bulur, test 
   });
   for (const s of [ai, gh]) { s.listen(0, "127.0.0.1"); await once(s, "listening"); }
   const dir = mkdtempSync(join(tmpdir(), "gitmapp-sk-"));
-  const env = { ...process.env, SIGNUP_CREDITS:"50", PORT: "0", DB_PATH: join(dir, "db"), ADMIN_EMAIL: "owner@example.test", SECRET: crypto.randomBytes(32).toString("hex"), AI_BASE: "http://127.0.0.1:" + ai.address().port + "/v1", AI_KEY: "k", AI_MODELS: "gpt-5.4", AI_MODEL: "gpt-5.4", TEST_GH_API: "http://127.0.0.1:" + gh.address().port, OPENROUTER_API_KEY: "", ANTHROPIC_API_KEY: "", OPENAI_API_KEY: "", GEMINI_API_KEY: "", DEEPSEEK_API_KEY: "" };
+  const env = { ...process.env, SIGNUP_CREDITS:"50", PORT: "0", DB_PATH: join(dir, "db"), ADMIN_EMAIL: "owner@example.test", SECRET: crypto.randomBytes(32).toString("hex"), TEST_GEMINI_BASE: "http://127.0.0.1:" + ai.address().port + "/v1", GEMINI_API_KEY: "AIzaSyTestFixture123456789", AI_BASE: "", AI_KEY: "", AI_MODELS: "gemini-2.5-pro", AI_MODEL: "gemini-2.5-pro", TEST_GH_API: "http://127.0.0.1:" + gh.address().port, OPENROUTER_API_KEY: "", ANTHROPIC_API_KEY: "", OPENAI_API_KEY: "", DEEPSEEK_API_KEY: "" };
   const pw = execFileSync(process.execPath, [server, "create-admin"], { env, encoding: "utf8" }).match(/Şifre: (\S+)/)[1];
   const child = spawn(process.execPath, [server], { env, stdio: ["ignore", "pipe", "inherit"] });
   t.after(async () => { ai.close(); gh.close(); if (child.exitCode === null) { const end = once(child, "exit"); child.kill(); await end; } rmSync(dir, { recursive: true, force: true }); });
@@ -58,18 +58,18 @@ test("beceri üretime eklenir, sonuç ve oy ölçülür, avcı aday bulur, test 
   const list = await req("GET", "skills"); assert.equal(list.skills.length, ALL_SKILLS.length); assert.equal(list.skills[0].kind, "gelistirme");
   assert.ok(list.sectors.length >= 17); assert.equal(list.skills.find((s) => s.id === "plan-eczane").sector, "saglik"); assert.match(list.skills.find((s) => s.id === "plan-eczane").test, /Eczane/);
   // Yalnız seçilen plan becerisi sistem istemine eklenir
-  const gen = await req("POST", "ai/generate", { prompt: "Satış ekibim için CRM", kind: "app", settings: { skills: ["plan-crm", "chatgpt-calisma", "yok-boyle"] } }, user);
+  const gen = await req("POST", "ai/generate", { prompt: "Satış ekibim için CRM", kind: "app", settings: { skills: ["plan-crm", "antigravity-calisma", "yok-boyle"] } }, user);
   assert.equal(gen.status, 200); assert.ok(gen.skillRun);
   const sys = prompts.at(-1); assert.match(sys, /YÜKLÜ BECERİLER/); assert.match(sys, /CRM · müşteri ve satış takibi/);
-  assert.deepEqual(gen.skills.map((x) => x.id), ["plan-crm", "chatgpt-calisma"], "kullanılan beceriler yanıtta döner");
+  assert.deepEqual(gen.skills.map((x) => x.id), ["plan-crm", "antigravity-calisma"], "kullanılan beceriler yanıtta döner");
   assert.ok(!/ODAK MODÜL/.test(sys));
-  const guide = list.skills.find(s => s.id === "chatgpt-calisma");
+  const guide = list.skills.find(s => s.id === "antigravity-calisma");
   assert.ok(sys.includes(guide.body));
-  const ask = { mode: "sohbet", settings: { skills: ["chatgpt-calisma", "plan-crm", "yok-boyle"] }, messages: [{ role: "user", content: "Fırsat takibini açıkla." }] };
+  const ask = { mode: "sohbet", settings: { skills: ["antigravity-calisma", "plan-crm", "yok-boyle"] }, messages: [{ role: "user", content: "Fırsat takibini açıkla." }] };
   assert.equal((await req("POST", "ai/copilot", ask, user)).status, 200);
   assert.equal(prompts.at(-1).split(guide.body).length, 2);
   assert.ok(prompts.at(-1).includes(list.skills.find(s => s.id === "plan-crm").body));
-  assert.equal((await req("POST", "admin/skills/chatgpt-calisma/toggle", {}, admin)).status, "kapali");
+  assert.equal((await req("POST", "admin/skills/antigravity-calisma/toggle", {}, admin)).status, "kapali");
   assert.equal((await req("POST", "ai/copilot", ask, user)).status, 200);
   assert.ok(!prompts.at(-1).includes(guide.body));
 

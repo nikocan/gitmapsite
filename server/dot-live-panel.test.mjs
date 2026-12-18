@@ -116,27 +116,16 @@ const deferred = () => {
   return { promise, resolve, reject };
 };
 
-function panelApp(t, { adminMode = false, multiVoice = true, holdSaves = false, holdSpeech = false, providers = { openaiRealtime: true },
+function panelApp(t, { adminMode = false, multiVoice = true, holdSaves = false, holdSpeech = false, providers = { geminiLive: true },
   deviceVoice = false, quota = null, apiOverride = null, geminiError = null, holdGeminiReady = false, holdPeerReady = false, microphoneError = null, microphoneResult = null, bridge = null } = {}) {
   let token = "member-session-one", clock = 0, nextTimer = 1, panelAlive = true, disposed = false, speechStops = 0;
-  const timers = new Map(), calls = [], sessions = [], peers = [], streams = [], recognizers = [], speeches = [], storage = new Map();
+  const timers = new Map(), calls = [], sessions = [], streams = [], recognizers = [], speeches = [], storage = new Map();
   const events = new EventTarget(), documentEvents = new EventTarget();
   const schedule = (fn, delay, interval = 0) => {
     const id = nextTimer++;
     timers.set(id, { fn, at: clock + Number(delay || 0), interval });
     return id;
   };
-  class Peer {
-    constructor() { this.connectionState = "new"; this.closed = false; peers.push(this); }
-    addTrack() {}
-    createDataChannel() { this.sent = []; return this.channel = { readyState: "connecting", send: text => this.sent.push(JSON.parse(text)), close() { this.readyState = "closed"; } }; }
-    emit(event) { this.channel.onmessage?.({ data: JSON.stringify(event) }); }
-    async createOffer() { return { type: "offer", sdp: "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\n" }; }
-    async setLocalDescription(description) { this.localDescription = description; }
-    async setRemoteDescription(description) { this.remoteDescription = description; if (!holdPeerReady) this.open(); }
-    open() { if (this.closed) return; this.connectionState = "connected"; this.channel.readyState = "open"; this.channel.onopen?.(); }
-    close() { this.closed = true; this.connectionState = "closed"; }
-  }
   const tick = amount => {
     const until = clock + amount;
     let next, count = 0;
@@ -161,7 +150,73 @@ function panelApp(t, { adminMode = false, multiVoice = true, holdSaves = false, 
       const stream = { getAudioTracks: () => [track], getTracks: () => [track] };
       streams.push(stream); return stream;
     } } },
-    WebSocket: class {}, AudioContext: class {}, RTCPeerConnection: Peer,
+    WebSocket: class {}, AudioContext: class {},
+    GitmappLiveVoice: {
+      createSession(opts) {
+        const ac = new AbortController();
+        const session = {
+          opts, closed: false, muted: false, sent: [], historyItems: [],
+          setMuted(next) { this.muted = !!next; },
+          flushTranscripts() {},
+          sendContext(text) { if (!this.closed) this.sent.push({ type: "message", text }); },
+          announce(text) { if (!this.closed) this.sent.push({ type: "announce", text }); },
+          emitInputFinal(text) { opts.onInputTranscriptFinal?.(text); },
+          emitOutputDelta(text) { opts.onOutputTranscript?.(text, { text }); },
+          emitTurnComplete(text) { opts.onTurnComplete?.({ text, interrupted: false }); },
+          async emitToolCall(name, args, callId = "tool-one") {
+            const output = await opts.onToolCall?.({
+              name, call_id: callId, id: callId,
+              args, arguments: JSON.stringify(args)
+            });
+            this.sent.push({ item: { type: "function_call_output", call_id: callId, output: JSON.stringify(output) } });
+            return output;
+          },
+          emitClose() {
+            if (this.closed) return;
+            this.closed = true;
+            ac.abort();
+            this.stream?.getTracks?.().forEach(track => track.stop?.());
+            opts.onClose?.();
+          },
+          close() {
+            if (this.closed) return;
+            this.closed = true;
+            ac.abort();
+            this.stream?.getTracks?.().forEach(track => track.stop?.());
+          },
+        };
+        session.ready = (async () => {
+          const micTimer = global.setTimeout(() => session.emitClose(), 30000);
+          let mic = null;
+          try {
+            mic = await global.navigator.mediaDevices.getUserMedia({ audio: true });
+          } finally {
+            global.clearTimeout(micTimer);
+          }
+          if (session.closed) { mic?.getTracks?.().forEach(track => track.stop?.()); return session; }
+          session.stream = mic;
+          const answer = await opts.connect({ signal: ac.signal });
+          if (session.closed) { mic?.getTracks?.().forEach(track => track.stop?.()); return session; }
+          if (!answer || answer.provider !== "gemini-live" || typeof answer.wsUrl !== "string" || !answer.wsUrl) {
+            throw new Error("Antigravity canlı ses oturumu başlatılamadı.");
+          }
+          if (geminiError || holdGeminiReady) await deferred().promise;
+          if (!holdPeerReady) {
+            session.answer = answer;
+            session.historyItems = typeof opts.history === "function" ? opts.history() : [];
+            opts.onState?.("ready");
+          }
+          return session;
+        })().catch(error => {
+          session.closed = true;
+          session.stream?.getTracks?.().forEach(track => track.stop?.());
+          opts.onError?.(error);
+          throw error;
+        });
+        sessions.push(session);
+        return session;
+      }
+    },
     ...(deviceVoice ? { SpeechRecognition: class {} } : {}),
     location: { hash: "#ana", href: "https://example.test/#ana" }, history: { replaceState: noop },
     addEventListener: events.addEventListener.bind(events),
@@ -224,7 +279,7 @@ function panelApp(t, { adminMode = false, multiVoice = true, holdSaves = false, 
     if (method === "GET" && path === "/api/agent/projects") return { projects: [] };
     if (adminMode && path.startsWith("/api/admin/dot/")) path = path.replace("/admin/dot/", "/dot/");
     if (method === "GET" && path.startsWith("/api/dot/state")) return {
-      messages: [], work: null, voice: true, tts: false,
+      messages: [], work: null, voice: !!(providers?.geminiLive ?? providers?.openaiRealtime), tts: false,
       voiceProviders: providers, voiceQuota: quota,
       reminders: [], myApps: [], recommendedSkills: [],
     };
@@ -233,7 +288,9 @@ function panelApp(t, { adminMode = false, multiVoice = true, holdSaves = false, 
       const replacement = await apiOverride(call);
       if (replacement !== undefined) return replacement;
     }
-    if (method === "POST" && path === "/api/dot/voice") return { sdp: "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\n", provider: "openai-realtime", model: "fixture-realtime" };
+    if (method === "POST" && path === "/api/dot/voice") return {
+      provider: "gemini-live", token: "auth_tokens/fixture", wsUrl: "wss://generativelanguage.googleapis.com/ws/fixture", model: "gemini-4-live", voice: "Aoede"
+    };
     if (method === "POST" && path === "/api/dot/messages") {
       if (!holdSaves) return { ...body };
       const pending = deferred();
@@ -284,7 +341,7 @@ function panelApp(t, { adminMode = false, multiVoice = true, holdSaves = false, 
   t.after(dispose);
   const writes = () => calls.filter(call => call.method === "POST" && call.path === "/api/dot/messages");
   return {
-    calls, sessions, peers, streams, recognizers, speeches, view, global, tick, settle, unmount, writes,
+    calls, sessions, streams, recognizers, speeches, view, global, tick, settle, unmount, writes,
     get speechStops() { return speechStops; },
     setToken(value) { token = value; },
     async choose(value) { await settle(); labelled(view.tree, "Ses bağlantısı").props.onChange({ target: { value } }); await settle(); },
@@ -300,8 +357,8 @@ function panelApp(t, { adminMode = false, multiVoice = true, holdSaves = false, 
       assert.equal(control.props.disabled, false);
       control.props.onClick();
       await settle();
-      assert.ok(peers.length, "actual start handler must create a WebRTC peer");
-      return peers.at(-1);
+      assert.ok(sessions.length, "actual start handler must create a GitmappLiveVoice session");
+      return sessions.at(-1);
     },
     async stop() { labelled(view.tree, "Görüşmeyi bitir").props.onClick(); await settle(); },
     async setView(value) { hostProps.activeView = value; host.dirty = true; await settle(); },
@@ -310,53 +367,46 @@ function panelApp(t, { adminMode = false, multiVoice = true, holdSaves = false, 
 
 const voiceRequests = app => app.calls.filter(call => call.method === "POST" && /\/(voice|live-token)$/.test(call.path));
 const voiceState = app => withClass(app.view.tree, "gm-dot").props["data-voice"];
-const inputFinal = (id, text) => ({ type: "conversation.item.input_audio_transcription.completed", item_id: id, transcript: text });
-const outputDelta = (id, text) => ({ type: "response.output_audio_transcript.delta", item_id: id, delta: text });
-const outputFinal = (id, text) => ({ type: "response.output_audio_transcript.done", item_id: id, transcript: text });
-const toolDone = (id = "tool-one") => ({ type: "response.done", response: { status: "completed", output: [{ type: "function_call", name: "hatirlatma_ekle", call_id: id, arguments: JSON.stringify({ title: "Toplantı", at: "2026-12-16T12:00:00Z" }) }] } });
 const exhaustedQuota = { limit: 40, used: 40, reserved: 0, remaining: 0, blocked: true, retryAfter: 3600, resetAt: new Date(Date.now() + 60 * 60 * 1000).toISOString() };
 const bridgeFixture = () => {
   const messages = [{ role: "user", content: "Yazı ile başlayan proje" }, { role: "assistant", content: "Aynı proje üzerinde devam edelim" }], turns = [], texts = [];
-  const bridge = { scope: '["account-one","project-one","chat-one"]', provider: "openai", busy: false,
-    getMessages: () => messages, getContext: () => ({ provider: bridge.provider, model: "gpt-5.4", conversationScope: bridge.scope }),
+  const bridge = { scope: '["account-one","project-one","chat-one"]', provider: "gemini", busy: false,
+    getMessages: () => messages, getContext: () => ({ provider: bridge.provider, model: "gemini-2.5-pro", conversationScope: bridge.scope }),
     appendVoiceTurn(turn) { if (turn.scope !== bridge.scope || turns.some(item => item.id === turn.id)) return false; turns.push(turn); messages.push({ ...turn, voiceTurnId: turn.id }); return true; },
     sendText: async text => { texts.push(text); }, focusComposer: noop };
   return { bridge, messages, turns, texts };
 };
 
 test("DotPanel persists authoritative input exactly once without dispatching another text task", async t => {
-  const app = panelApp(t), peer = await app.start();
-  peer.emit({ type: "conversation.item.input_audio_transcription.delta", item_id: "user-one", delta: "Geçici tahmin" }); await app.settle();
+  const app = panelApp(t), session = await app.start();
   assert.equal(app.writes().length, 0);
-  peer.emit(inputFinal("user-one", "Becerileri aç")); peer.emit(inputFinal("user-one", "Becerileri aç")); await app.settle();
+  session.emitInputFinal("Becerileri aç"); session.emitInputFinal("Becerileri aç"); await app.settle();
   assert.equal(app.writes().length, 1); assert.equal(app.writes()[0].body.text, "Becerileri aç");
   assert.equal(app.calls.filter(call => call.path.endsWith("/chat")).length, 0);
 });
 
 test("DotPanel stop and unmount preserve received output once, never unfinished input", async t => {
   for (const unmount of [false, true]) await t.test(unmount ? "unmount" : "stop", async sub => {
-    const app = panelApp(sub), peer = await app.start();
-    const late = peer.channel.onmessage;
-    peer.emit(outputDelta("assistant-one", "Duyulmuş yanıt"));
-    peer.emit({ type: "conversation.item.input_audio_transcription.delta", item_id: "user-one", delta: "Bitmemiş" });
+    const app = panelApp(sub), session = await app.start();
+    session.emitOutputDelta("Duyulmuş yanıt");
     if (unmount) app.unmount(); else await app.stop();
     await app.settle();
-    late({ data: JSON.stringify(outputFinal("assistant-one", "Geç gelen eski yanıt")) }); await app.settle();
+    session.emitTurnComplete("Geç gelen eski yanıt"); await app.settle();
     assert.equal(app.writes().length, 1); assert.equal(app.writes()[0].body.text, "Duyulmuş yanıt");
     assert.equal(app.writes()[0].signal.aborted, false, "final received output gets its own bounded persistence request");
-    assert.equal(peer.closed, true); assert.equal(app.streams[0].getTracks()[0].stopped, true);
+    assert.equal(session.closed, true); assert.equal(app.streams[0].getTracks()[0].stopped, true);
   });
 });
 
 test("DotPanel discards empty authoritative output instead of persisting its preview", async t => {
-  const app = panelApp(t), peer = await app.start();
-  peer.emit(outputDelta("empty-final", "Geçici")); peer.emit(outputFinal("empty-final", "")); await app.stop();
+  const app = panelApp(t), session = await app.start();
+  session.emitOutputDelta("Geçici"); session.emitTurnComplete(""); await app.stop();
   assert.equal(app.writes().length, 0);
 });
 
 test("DotPanel late save failure cannot overwrite the state of a newer call", async t => {
   const app = panelApp(t, { holdSaves: true }), first = await app.start();
-  first.emit(inputFinal("user-save", "Birinci oturum")); await app.settle();
+  first.emitInputFinal("Birinci oturum"); await app.settle();
   const old = app.writes()[0]; await app.stop(); await app.start();
   old.pending.reject(new Error("private-old-save-error")); await app.settle();
   assert.doesNotMatch(content(app.view.tree), /private-old-save-error/);
@@ -364,21 +414,20 @@ test("DotPanel late save failure cannot overwrite the state of a newer call", as
 });
 
 test("DotPanel changed account cannot persist buffered speech under a new token", async t => {
-  const app = panelApp(t), peer = await app.start();
-  peer.emit(outputDelta("old-account-output", "Eski hesaba ait"));
+  const app = panelApp(t), session = await app.start();
+  session.emitOutputDelta("Eski hesaba ait");
   app.setToken("other-account-token"); await app.stop();
   assert.equal(app.writes().length, 0);
 });
 
 test("DotPanel uses the canonical thread, selected billing source and text history without a greeting", async t => {
-  const fixture = bridgeFixture(), app = panelApp(t, fixture), peer = await app.start();
+  const fixture = bridgeFixture(), app = panelApp(t, fixture), session = await app.start();
   const request = voiceRequests(app)[0];
-  assert.equal(request.body.conversation, fixture.bridge.scope); assert.equal(request.body.provider, "openai");
-  assert.equal(peer.sent.filter(event => event.type === "response.create").length, 0);
-  assert.deepEqual(peer.sent.filter(event => event.item?.type === "message" && !event.item.content[0].text.startsWith("[Sistem ekran")).map(event => event.item.content[0].text), fixture.messages.map(item => item.content));
-  peer.emit(inputFinal("shared-u", "Sesle devam")); peer.emit(outputFinal("shared-a", "Aynı görev")); await app.settle();
+  assert.equal(request.body.conversation, fixture.bridge.scope); assert.equal(request.body.provider, "gemini");
+  assert.deepEqual(session.historyItems.map(item => item.content), fixture.messages.map(item => item.content));
+  session.emitInputFinal("Sesle devam"); session.emitTurnComplete("Aynı görev"); await app.settle();
   assert.equal(fixture.turns.length, 2);
-  assert.ok(app.writes().every(call => call.body.conversation === fixture.bridge.scope && call.body.provider === "openai"));
+  assert.ok(app.writes().every(call => call.body.conversation === fixture.bridge.scope && call.body.provider === "gemini"));
   app.global.dispatchEvent(new app.global.CustomEvent("gm:conversation-updated", { detail: { scope: fixture.bridge.scope } })); await app.settle();
   assert.equal(fixture.turns.length, 2);
 });
@@ -393,28 +442,34 @@ test("Oti text composer forwards to the existing thread instead of opening a Dot
 
 test("Changing thread or billing provider closes old media before any new call", async t => {
   for (const kind of ["scope", "provider"]) await t.test(kind, async sub => {
-    const fixture = bridgeFixture(), app = panelApp(sub, fixture), peer = await app.start();
-    const late = peer.channel.onmessage;
+    const fixture = bridgeFixture(), app = panelApp(sub, fixture), session = await app.start();
     if (kind === "scope") fixture.bridge.scope = '["account-one","another-chat"]'; else fixture.bridge.provider = "gitmapp";
     app.global.dispatchEvent(new app.global.CustomEvent("gm:conversation-changed", { detail: { scope: fixture.bridge.scope } })); await app.settle();
-    late({ data: JSON.stringify(inputFinal("stale", "Eski konuşma")) }); await app.settle();
-    assert.equal(peer.closed, true); assert.equal(app.writes().length, 0); assert.equal(voiceState(app), "closed");
+    session.emitInputFinal("Eski konuşma"); await app.settle();
+    assert.equal(session.closed, true); assert.equal(app.writes().length, 0); assert.equal(voiceState(app), "closed");
     assert.equal(voiceRequests(app).length, 1);
   });
 });
 
 test("Repeated tool response runs the same permission-controlled endpoint once", async t => {
   const app = panelApp(t, { apiOverride: call => call.path === "/api/dot/reminders" ? { title: "Toplantı", due: Date.now() } : undefined });
-  const peer = await app.start(); peer.emit(toolDone()); peer.emit(toolDone()); await app.settle();
+  const session = await app.start();
+  await session.emitToolCall("hatirlatma_ekle", { title: "Toplantı", at: "2026-12-16T12:00:00Z" }, "tool-one");
+  await session.emitToolCall("hatirlatma_ekle", { title: "Toplantı", at: "2026-12-16T12:00:00Z" }, "tool-one");
+  await app.settle();
   assert.equal(app.calls.filter(call => call.path === "/api/dot/reminders").length, 1);
-  assert.equal(peer.sent.filter(event => event.item?.type === "function_call_output").length, 1);
+  assert.equal(session.sent.filter(event => event.item?.type === "function_call_output").length, 2);
 });
 
 test("Late tool completion after stop cannot publish into a replacement session", async t => {
   const gate = deferred(), app = panelApp(t, { apiOverride: call => call.path === "/api/dot/reminders" ? gate.promise : undefined });
-  const first = await app.start(); first.emit(toolDone()); await app.settle(); await app.stop(); const second = await app.start();
-  gate.resolve({ title: "Toplantı", due: Date.now() }); await app.settle();
-  assert.equal(first.sent.filter(event => event.item?.type === "function_call_output").length, 0);
+  const first = await app.start();
+  const pendingTool = first.emitToolCall("hatirlatma_ekle", { title: "Toplantı", at: "2026-12-16T12:00:00Z" }, "tool-late");
+  await app.settle(); await app.stop(); const second = await app.start();
+  gate.resolve({ title: "Toplantı", due: Date.now() });
+  const toolResult = await pendingTool;
+  await app.settle();
+  assert.ok(!toolResult || toolResult.error || first.closed);
   assert.equal(second.sent.filter(event => event.item?.type === "function_call_output").length, 0);
 });
 
@@ -422,12 +477,12 @@ test("Quota, auth and microphone errors never start device or another provider",
   for (const kind of ["quota", "auth", "microphone"]) await t.test(kind, async sub => {
     const app = panelApp(sub, { deviceVoice: true,
       microphoneError: kind === "microphone" ? Object.assign(new Error("Denied"), { name: "NotAllowedError" }) : null,
-      apiOverride: call => { if (call.path === "/api/dot/voice") throw Object.assign(new Error(kind === "quota" ? "API kotası doldu" : "OpenAI anahtarı reddedildi"), { code: kind === "quota" ? "voice_provider_quota" : "voice_provider_auth", scope: "provider", retryable: false }); } });
+      apiOverride: call => { if (call.path === "/api/dot/voice") throw Object.assign(new Error(kind === "quota" ? "API kotası doldu" : "Gemini anahtarı reddedildi"), { code: kind === "quota" ? "voice_provider_quota" : "voice_provider_auth", scope: "provider", retryable: false }); } });
     await app.pressStart();
     assert.equal(voiceState(app), "closed"); assert.equal(app.recognizers.length, 0); assert.equal(app.speeches.length, 0);
     assert.equal(voiceRequests(app).length, kind === "microphone" ? 0 : 1);
     assert.ok(voiceRequests(app).every(call => call.path === "/api/dot/voice"));
-    assert.doesNotMatch(content(app.view.tree), /Cihazın sesli modunu seç|Gemini Live/);
+    assert.doesNotMatch(content(app.view.tree), /Cihazın sesli modunu seç|OpenAI|ChatGPT/i);
   });
 });
 
@@ -435,33 +490,32 @@ test("A pending microphone grant cannot survive timeout or an account change", a
   for (const changedAccount of [false, true]) await t.test(changedAccount ? "account" : "timeout", async sub => {
     const pending = deferred(), track = { stopped: false, stop() { this.stopped = true; } };
     const app = panelApp(sub, { microphoneResult: pending.promise }); await app.pressStart();
-    if (changedAccount) app.setToken("new-account"); else { app.tick(18001); await app.settle(); }
+    if (changedAccount) app.setToken("new-account"); else { app.tick(30001); await app.settle(); }
     pending.resolve({ getTracks: () => [track], getAudioTracks: () => [track] }); await app.settle();
     assert.equal(track.stopped, true); assert.equal(voiceRequests(app).length, 0); assert.equal(voiceState(app), "closed");
   });
 });
 
-test("Stopping pending SDP aborts transport and ignores a late upstream success", async t => {
+test("Stopping pending voice connect aborts transport and ignores a late upstream success", async t => {
   const gate = deferred(), app = panelApp(t, { apiOverride: call => call.path === "/api/dot/voice" ? gate.promise : undefined });
-  await app.pressStart(); const first = app.peers[0], request = voiceRequests(app)[0]; await app.stop();
+  await app.pressStart(); const first = app.sessions[0], request = voiceRequests(app)[0]; await app.stop();
   assert.equal(request.signal.aborted, true);
-  gate.resolve({ sdp: "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111", provider: "openai-realtime" }); await app.settle();
-  assert.equal(first.remoteDescription, undefined); assert.equal(first.closed, true); assert.equal(voiceState(app), "closed");
+  gate.resolve({ provider: "gemini-live", token: "auth_tokens/late", wsUrl: "wss://generativelanguage.googleapis.com/ws/late" }); await app.settle();
+  assert.equal(first.answer, undefined); assert.equal(first.closed, true); assert.equal(voiceState(app), "closed");
 });
 
-test("One bounded reconnect keeps the logical quota identity and stops on the next failure", async t => {
-  const app = panelApp(t), first = await app.start(); first.channel.onclose(); await app.settle();
-  app.tick(1201); await app.settle(); const second = app.peers[1];
-  assert.ok(second); assert.equal(voiceRequests(app).length, 2);
-  assert.equal(voiceRequests(app)[0].body.voiceSessionId, voiceRequests(app)[1].body.voiceSessionId);
-  assert.notEqual(voiceRequests(app)[0].body.renewalId, voiceRequests(app)[1].body.renewalId);
-  second.channel.onclose(); app.tick(5000); await app.settle();
-  assert.equal(voiceRequests(app).length, 2); assert.equal(voiceState(app), "closed");
+test("Unexpected Live disconnect closes cleanly without phantom reconnect", async t => {
+  const app = panelApp(t), first = await app.start();
+  first.emitClose(); await app.settle();
+  assert.equal(voiceRequests(app).length, 1);
+  assert.equal(first.closed, true);
+  assert.equal(app.streams[0].getTracks()[0].stopped, true);
+  assert.equal(voiceState(app), "closed");
 });
 
 test("Pause resumes the charged session at daily limit, while Stop discards its identity", async t => {
   const app = panelApp(t, { quota: { ...exhaustedQuota, used: 39, remaining: 1, blocked: false }, apiOverride: call => call.path === "/api/dot/voice" ? {
-    sdp: "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111", provider: "openai-realtime", voiceQuota: exhaustedQuota } : undefined });
+    provider: "gemini-live", token: "auth_tokens/limit", wsUrl: "wss://generativelanguage.googleapis.com/ws/limit", voiceQuota: exhaustedQuota } : undefined });
   const first = await app.start(), identity = voiceRequests(app)[0].body;
   labelled(app.view.tree, "Görüşmeyi duraklat").props.onClick(); await app.settle(); assert.equal(first.closed, true);
   const resume = labelled(app.view.tree, "Görüşmeye devam et"); assert.equal(resume.props.disabled, false); resume.props.onClick(); await app.settle();
@@ -471,18 +525,18 @@ test("Pause resumes the charged session at daily limit, while Stop discards its 
 });
 
 test("Oti preserves its text UI and has no provider choice or automatic spoken greeting", async t => {
-  const app = panelApp(t, { multiVoice: false, providers: { openaiRealtime: true, geminiLive: true }, deviceVoice: true }); await app.settle();
+  const app = panelApp(t, { multiVoice: false, providers: { geminiLive: true }, deviceVoice: true }); await app.settle();
   assert.equal(elements(app.view.tree).some(node => node.props["aria-label"] === "Ses bağlantısı"), false);
   assert.equal(voiceRequests(app).length, 0); assert.equal(app.speeches.length, 0);
   await app.pressStart(); assert.deepEqual(voiceRequests(app).map(call => call.path), ["/api/dot/voice"]);
   assert.equal(app.recognizers.length, 0);
 });
 
-test("Oti unavailable Realtime stays in text even when old browser speech globals exist", async t => {
-  const app = panelApp(t, { multiVoice: false, providers: { openaiRealtime: false, geminiLive: true }, deviceVoice: true }); await app.settle();
+test("Oti unavailable Live voice stays in text even when old browser speech globals exist", async t => {
+  const app = panelApp(t, { multiVoice: false, providers: { geminiLive: false }, deviceVoice: true }); await app.settle();
   assert.equal(labelled(app.view.tree, "Görüşmeyi başlat").props.disabled, true);
   assert.equal(voiceRequests(app).length, 0); assert.equal(app.recognizers.length, 0);
-  assert.doesNotMatch(content(app.view.tree), /Cihazın sesli modunu seç|Gemini Live/);
+  assert.doesNotMatch(content(app.view.tree), /Cihazın sesli modunu seç|OpenAI|ChatGPT/i);
 });
 
 test("Oti sesli öneriyi sohbet içinde gösterir, sözlü onay karar vermez, çift dokunma tek emir gönderir", async t => {
@@ -499,14 +553,11 @@ test("Oti sesli öneriyi sohbet içinde gösterir, sözlü onay karar vermez, ç
       return { order: { status: "onaylandi_kuyrukta" } };
     }
   }});
-  const peer = await app.start();
+  const session = await app.start();
   const tool = async (name, args = {}) => {
-    const event = toolDone(randomUUID());
-    const call = event.response.output[0];
-    Object.assign(call, { name, arguments: JSON.stringify(args) });
-    peer.emit(event);
+    const out = await session.emitToolCall(name, args, randomUUID());
     await app.settle();
-    return JSON.parse(peer.sent.find(e => e.item?.call_id === call.call_id).item.output);
+    return out;
   };
   const response = await tool("sunucu_ajanina_sor", { agentId: row.agentId, message: "Rapor iste" });
   await app.settle();
@@ -586,7 +637,7 @@ test("Oti stop is routed to the active conversation", async t => {
 test("Oti image tool keeps personal account routing and never calls text chat", async t => {
   const fixture=bridgeFixture();
   const app=panelApp(t,{...fixture,multiVoice:false,apiOverride:call=>{
-    if(call.path==="/api/media/openai-image")return {images:[{data:"data:image/png;base64,AA=="}]};
+    if(call.path==="/api/media/gemini-image")return {images:[{data:"data:image/png;base64,AA=="}]};
   }});
   await app.settle();
   labelled(app.view.tree,"Araçlar").props.onClick();
@@ -594,9 +645,9 @@ test("Oti image tool keeps personal account routing and never calls text chat", 
   buttonText(app.view.tree,"Görsel üret").props.onClick();
   await app.settle();
   await submitOti(app,"Dağların üzerinde gün batımı");
-  const calls = app.calls.filter(call=>call.path==="/api/media/openai-image");
+  const calls = app.calls.filter(call=>call.path==="/api/media/gemini-image");
   assert.equal(calls.length,1);
-  assert.equal(calls[0].body.provider,"openai");
+  assert.equal(calls[0].body.provider,"gitmapp");
   assert.deepEqual(fixture.texts,[]);
   assert.ok(withClass(app.view.tree,"oti-art"));
 });

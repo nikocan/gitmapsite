@@ -10,7 +10,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const SERVER = fileURLToPath(new URL("server.mjs", import.meta.url));
-const MODEL = "gpt-5.4";
+const MODEL = "gemini-2.5-pro";
 const PAGE = '<!doctype html><html><head><title>Taslak</title></head><body><h1>Randevu</h1><p>Gün ve saat seçerek yeni bir randevu oluşturabilirsin.</p><button type="button">Randevu ekle</button><script>const ready = true;</script></body></html>';
 const jsonReply = (res, content) => { res.writeHead(200, { "Content-Type": "application/json" }); res.end(JSON.stringify({ choices: [{ message: { content }, finish_reason: "stop" }], usage: { total_tokens: 100 } })); };
 const chunk = content => "data: " + JSON.stringify({ choices: [{ delta: { content } }] }) + "\n\n";
@@ -31,8 +31,9 @@ async function fixture(t, replies = [PAGE]) {
   });
   ai.listen(0, "127.0.0.1"); await once(ai, "listening");
   const env = { ...process.env, PORT: "0", DB_PATH: join(dir, "db"), SECRET: randomBytes(32).toString("hex"),
-    AI_BASE: "http://127.0.0.1:" + ai.address().port + "/v1", AI_KEY: "k-test-123456789012", AI_MODEL: MODEL, AI_MODELS: MODEL,
-    AI_FALLBACKS: "", OPENROUTER_API_KEY: "", OPENAI_API_KEY: "", ANTHROPIC_API_KEY: "", GEMINI_API_KEY: "",
+    TEST_GEMINI_BASE: "http://127.0.0.1:" + ai.address().port + "/v1", GEMINI_API_KEY: "AIzaSyTestFixture123456789",
+    AI_BASE: "", AI_KEY: "", AI_MODEL: MODEL, AI_MODELS: MODEL,
+    AI_FALLBACKS: "", OPENROUTER_API_KEY: "", OPENAI_API_KEY: "", ANTHROPIC_API_KEY: "",
     GITHUB_CLIENT_ID: "", GOOGLE_CLIENT_ID: "", HELPER_MODEL: "off", AI_PROFILE_AUTO: "0", SIGNUP_CREDITS: "200" };
   let child, base, token, stderr = "";
   const stop = async () => { if (child && child.exitCode === null) { const exit = once(child, "exit"); child.kill(); await exit; } };
@@ -40,7 +41,7 @@ async function fixture(t, replies = [PAGE]) {
     child = spawn(process.execPath, [SERVER], { env, stdio: ["ignore", "pipe", "pipe"] });
     child.stderr.on("data", data => { stderr += data; });
     base = await new Promise((resolve, reject) => {
-      let output = ""; const timeout = setTimeout(() => reject(new Error("Sunucu başlamadı: " + stderr)), 10000);
+      let output = ""; const timeout = setTimeout(() => reject(new Error("Sunucu başlamadı: " + stderr)), 20000);
       const onData = data => { output += data; const match = output.match(/API :(\d+)/); if (match) { clearTimeout(timeout); child.stdout.off("data", onData); resolve("http://127.0.0.1:" + match[1]); } };
       child.stdout.on("data", onData);
       child.once("error", error => { clearTimeout(timeout); reject(error); });

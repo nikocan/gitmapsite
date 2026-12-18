@@ -53,7 +53,7 @@ const refs=[
  ["The Renaissance Edition","E-ticaret","Webby · 2026","https://winners.webbyawards.com/2026/websites-and-mobile-sites/features-design/best-home-page/372642/the-renaissance-edition","rota"]
 ].map(([name,sector,source,url,artId])=>({id:"ref-"+artId,name,sector,source,url,type:"Ödüllüler",artId}));
 const charts="https://apps.apple.com/tr/iphone/charts?l=tr";
-for(const [name,sector,artId] of [["ChatGPT","Yapay zekâ","mint"],["Gemini","Yapay zekâ","orbit"],["Claude","Verimlilik","lumera"],["Trendyol Go","Teslimat","run"],["Masterpass","Finans","forma"],["Threads","Sosyal","rota"]]){
+for(const [name,sector,artId] of [["Antigravity","Yapay zekâ","mint"],["Gemini","Yapay zekâ","orbit"],["Claude","Verimlilik","lumera"],["Trendyol Go","Teslimat","run"],["Masterpass","Finans","forma"],["Threads","Sosyal","rota"]]){
  refs.push({id:"tr-"+artId,name,sector,type:"Popüler",source:"Türkiye iPhone · 12 Aralık 2026",url:charts,artId});
 }
 // Cover art is local and inert. Only the selected demo ever creates an iframe.

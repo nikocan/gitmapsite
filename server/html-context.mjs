@@ -9,8 +9,8 @@ export function modelHtmlBudget(model = "", mode = "build") {
   if (/gemini-(?:2\.[5-9]|[3-9])|google\/gemini/i.test(id)) {
     return readOnly ? 140_000 : 320_000;
   }
-  // Claude, GPT-5/6+, o-serisi, Kimi, Grok: geniş bağlamlı (200K–400K+) modeller
-  if (/claude|anthropic|gpt-[5-9]|\bo[134](?:[-.]|$)|kimi|moonshot|grok/i.test(id)) {
+  // Claude, Neon/Antigravity, Kimi, Grok: geniş bağlamlı (200K–400K+) modeller
+  if (/claude|anthropic|neon|carbon|kimi|moonshot|grok/i.test(id)) {
     return readOnly ? 90_000 : 180_000;
   }
   // DeepSeek, Qwen, Mistral, Llama, LM Studio ve diğer modeller (64K–128K)

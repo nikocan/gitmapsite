@@ -688,14 +688,14 @@
       const toggleVoice = () => {
         if (liveSessionRef.current) { stopVoice(); return; }
         if (sending.current) return toast?.("Önceki yanıtı bekle.");
-        if (!effectiveAgent?.id || !window.GitmappOpenAIRealtime) return toast?.("Önce asistanını kaydet. Sesli görüşme OpenAI ile çalışır.");
+        if (!effectiveAgent?.id || !window.GitmappLiveVoice) return toast?.("Önce asistanını kaydet. Sesli görüşme Antigravity canlı ses bağlantısı ile çalışır.");
         const owner = effectiveAgent.id, voiceSessionId = crypto.randomUUID(), renewalId = crypto.randomUUID();
         window.dispatchEvent(new CustomEvent("gm:voice-stop-all", { detail: { source: "agentPhone" } }));
         window.GitmappDotAudio?.stopSpeaking?.();
         window.dispatchEvent(new CustomEvent("gm:dot-voice-busy", { detail: { source: "agentPhone", busy: true } }));
-        setLiveActive(true); setLiveStatus("OpenAI ses bağlantısı hazırlanıyor…");
-        const session = window.GitmappOpenAIRealtime.createSession({
-          connect: ({ sdp, signal }) => api("POST", `/api/dot-factory/mobile/${encodeURIComponent(owner)}/voice`, { sdp, voiceSessionId, renewalId, provider: "gitmapp" }, signal),
+        setLiveActive(true); setLiveStatus("Antigravity ses bağlantısı hazırlanıyor…");
+        const session = window.GitmappLiveVoice.createSession({
+          connect: ({ signal }) => api("POST", `/api/dot-factory/mobile/${encodeURIComponent(owner)}/voice`, { voiceSessionId, renewalId, provider: "gitmapp" }, signal),
           history: turns.map((turn) => ({ role: turn.role === "user" ? "user" : "assistant", text: turn.text })),
           toolResponse: { tools: [], tool_choice: "none" },
           onState: (state) => { if (liveSessionRef.current === session) setLiveStatus(state === "connecting" ? "Bağlanıyor…" : state === "speaking" ? "Yanıt veriyorum…" : "Dinliyorum…"); },
@@ -705,7 +705,7 @@
             if (liveSessionRef.current !== session || voiceAgentRef.current !== owner || call.name !== "agent_command") return { error: "Ses oturumu veya asistan değişti." };
             return sendCommand(call.args?.message, "voice", true);
           },
-          onError: (error) => { if (liveSessionRef.current === session) toast?.(error.message || "OpenAI ses bağlantısı kapandı."); },
+          onError: (error) => { if (liveSessionRef.current === session) toast?.(error.message || "Antigravity ses bağlantısı kapandı."); },
           onClose: () => { if (liveSessionRef.current === session) stopVoice(); }
         });
         liveSessionRef.current = session;

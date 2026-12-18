@@ -17,7 +17,7 @@ test("kreatör: içerik üretimi, yorum yanıtları, takvim ve imzalı webhook i
   let lastInput;
   const ai = await listen(async (req, res) => { let b = ""; for await (const c of req) b += c; const j = b ? JSON.parse(b) : {};
     res.writeHead(200, { "Content-Type": "application/json" });
-    if (req.url.endsWith("/models")) return res.end(JSON.stringify({ data: [{ id: "gpt-5.4" }] }));
+    if (req.url.endsWith("/models")) return res.end(JSON.stringify({ data: [{ id: "gemini-2.5-pro" }] }));
     lastInput = JSON.stringify(j.messages);
     const isReply = JSON.stringify(j.messages).includes("topluluk yöneticisi");
     res.end(JSON.stringify({ choices: [{ message: { content: isReply ? JSON.stringify({ yanitlar: [{ i: 0, tur: "soru", duygu: "nötr", oncelik: 1, yanit: "Hafta içi 9-18 açığız", not: "" }, { i: 9, yanit: "geçersiz" }], ozet: "Saat soruluyor" }) : "İşte: " + JSON.stringify(aiOut) } }], usage: { total_tokens: 100 } })); });
@@ -25,7 +25,7 @@ test("kreatör: içerik üretimi, yorum yanıtları, takvim ve imzalı webhook i
   const hook = await listen(async (req, res) => { let b = ""; for await (const c of req) b += c; hits.push({ body: b, sig: req.headers["x-gitmapp-signature"] }); res.writeHead(200); res.end("ok"); });
   const dir = mkdtempSync(join(tmpdir(), "gitmapp-cr-"));
   const secret = randomBytes(32).toString("hex");
-  const child = spawn(process.execPath, [server], { env: { ...process.env, PORT: "0", DB_PATH: join(dir, "db"), SECRET: secret, API_URL: "https://api.gitmapp.test", GITHUB_CLIENT_ID: "", GOOGLE_CLIENT_ID: "", AI_BASE: ai.base, AI_KEY: "k", AI_MODELS: "gpt-5.4", AI_MODEL: "gpt-5.4", CREATOR_ALLOW_LOCAL: "1", CREATOR_TICK_MS: "300" }, stdio: ["ignore", "pipe", "inherit"] });
+  const child = spawn(process.execPath, [server], { env: { ...process.env, PORT: "0", DB_PATH: join(dir, "db"), SECRET: secret, API_URL: "https://api.gitmapp.test", GITHUB_CLIENT_ID: "", GOOGLE_CLIENT_ID: "", TEST_GEMINI_BASE: ai.base, GEMINI_API_KEY: "AIzaSyTestFixture123456789", AI_MODELS: "gemini-2.5-pro", AI_MODEL: "gemini-2.5-pro", CREATOR_ALLOW_LOCAL: "1", CREATOR_TICK_MS: "300" }, stdio: ["ignore", "pipe", "inherit"] });
   t.after(async () => { ai.close(); hook.close(); if (child.exitCode === null) { const end = once(child, "exit"); child.kill(); await end; } rmSync(dir, { recursive: true, force: true }); });
   const port = (await once(child.stdout, "data"))[0].toString().match(/API :(\d+)/)[1];
   const req = async (m, p, body, tok) => { const r = await fetch("http://127.0.0.1:" + port + "/api/" + p, { method: m, headers: { "Content-Type": "application/json", ...(tok ? { Authorization: "Bearer " + tok } : {}) }, body: body ? JSON.stringify(body) : undefined }); return { status: r.status, headers: r.headers, ...(await r.json()) }; };
@@ -75,7 +75,7 @@ test("kreatör: içerik üretimi, yorum yanıtları, takvim ve imzalı webhook i
   const db = new DatabaseSync(join(dir, "db"));
   const assetId = "img_" + randomUUID(), otherAsset = "img_" + randomUUID();
   const bytes = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=", "base64");
-  try { for (const id of [assetId, otherAsset]) db.prepare("INSERT INTO generated_media(id,user_id,mime_type,body,model) VALUES(?,?,?,?,?)").run(id,u.user.id,"image/png",bytes,"gpt-image-2.6-flare"); } finally { db.close(); }
+  try { for (const id of [assetId, otherAsset]) db.prepare("INSERT INTO generated_media(id,user_id,mime_type,body,model) VALUES(?,?,?,?,?)").run(id,u.user.id,"image/png",bytes,"gemini-image-pro"); } finally { db.close(); }
   assert.equal((await req("GET","media/assets/"+assetId)).status,401);
   assert.equal((await req("GET","media/assets/"+assetId,null,o.token)).status,404);
   const asset = await req("GET","media/assets/"+assetId,null,tok);
@@ -100,7 +100,9 @@ test("kreatör: içerik üretimi, yorum yanıtları, takvim ve imzalı webhook i
   const payload=JSON.parse(Buffer.from(grant.split(".")[0],"base64url").toString()); payload.exp=Math.floor(Date.now()/1000)-1;
   const encoded=Buffer.from(JSON.stringify(payload)).toString("base64url"), expired=new URL(url); expired.searchParams.set("grant",encoded+"."+createHmac("sha256",secret).update(encoded).digest("base64url")); assert.equal((await fetchDelivery(expired)).status,403);
   await req("DELETE","creator/posts/"+imagePost.post.id,null,tok); assert.equal((await fetchDelivery(url)).status,404);
-  // Base64 yükü eski 3.5 MB sınırını aşabilir; giriş ve 6 MB sınırı ayrı denetlenir.
-  assert.equal((await req("POST","media/openai-image",{prompt:"Görsel",referenceImage:"data:image/png;base64,"+"A".repeat(4_600_000)})).status,401);
-  assert.equal((await req("POST","media/openai-image",{prompt:"Görsel",referenceImage:"A".repeat(6_100_000)})).status,413);
+  // Kaldırılan OpenAI görsel yolu 410 döner; Gemini görsel sınırları 6 MB içinde korunur.
+  assert.equal((await req("GET","media/openai-image/models",null,tok)).status,410);
+  assert.equal((await req("POST","media/openai-image",{prompt:"Görsel"},tok)).status,410);
+  assert.equal((await req("POST","media/gemini-image",{prompt:"Görsel",referenceImage:"data:image/png;base64,"+"A".repeat(4_600_000)})).status,401);
+  assert.equal((await req("POST","media/gemini-image",{prompt:"Görsel",referenceImage:"A".repeat(6_100_000)},tok)).status,413);
 });
