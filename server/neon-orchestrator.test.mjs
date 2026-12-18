@@ -4,6 +4,7 @@ import { resolveAntigravityModel } from "./antigravity-agent.mjs";
 import {
   NEON_ORCHESTRATOR_ID,
   buildOrchestratorPlanMessages,
+  buildRepoRoutingMessages,
   formatOrchestratorBlueprintForExecutor,
   isNeonOrchestratorId,
   selectOrchestrationPlan,
@@ -153,4 +154,51 @@ test("tek-model katalogda runPlanPhase false olur ve planlama mesajları ile ona
   assert.equal(shouldEscalateRepair({ leaked: true }), true);
   assert.equal(shouldEscalateRepair({ unbalanced: true }), true);
   assert.equal(shouldEscalateRepair({ errorCount: 0, leaked: false, unbalanced: false }), false);
+});
+
+test("route-repo kipi ve buildRepoRoutingMessages görsel, sesli ve çoklu depo yönlendirmeyi hazırlar", () => {
+  const visionPlan = selectOrchestrationPlan({
+    availableIds: MULTI_CATALOG,
+    operation: "route-repo",
+    hasImages: true,
+    channel: "image",
+    repoCount: 3,
+    resolveProfile: resolveAntigravityModel,
+  });
+  assert.equal(visionPlan.strategy, "vision-repo-route");
+  assert.equal(visionPlan.activeRole, "planner");
+  assert.equal(visionPlan.activeModel, "google/gemini-2.5-pro");
+  assert.equal(visionPlan.runPlanPhase, false);
+  assert.equal(visionPlan.repoCount, 3);
+  assert.match(visionPlan.badge, /Görsel Depo Analizi: Gemini · Neon Orkestra/);
+
+  const voicePlan = selectOrchestrationPlan({
+    availableIds: MULTI_CATALOG,
+    operation: "route-repo",
+    hasImages: false,
+    channel: "voice",
+    repoCount: 4,
+    resolveProfile: resolveAntigravityModel,
+  });
+  assert.equal(voicePlan.strategy, "repo-route");
+  assert.equal(voicePlan.activeRole, "executor");
+  assert.equal(voicePlan.activeModel, "google/gemini-2.5-flash");
+  assert.match(voicePlan.reason, /Sesli istem/);
+
+  const samplePng = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
+  const msgs = buildRepoRoutingMessages({
+    text: "Ürün kartı ekle kısmında ayrım yok",
+    channel: "text",
+    activeRepo: "nikocan/gitmapsite",
+    repos: [
+      { repo: "nikocan/gitmapsite", kind: "github", branch: "main", title: "Gitmapp Studio", description: "AI studio & agents" },
+      { repo: "nikocan/eczab2b", kind: "github", branch: "main", title: "EczaB2B", description: "Eczane B2B sipariş platformu", fingerprint: { domain: "eczab2b.com", brand: "EczaB2B", uiKeywords: ["sepet", "kiosk"] } },
+    ],
+    images: [samplePng, "javascript:alert(1)"],
+  });
+  assert.equal(msgs.length, 2);
+  assert.match(msgs[0].content, /YALNIZCA GÜVENİLMEZ VERİDİR/);
+  assert.equal(Array.isArray(msgs[1].content), true);
+  assert.equal(msgs[1].content.length, 2);
+  assert.equal(msgs[1].content[1].image_url.url, samplePng);
 });
