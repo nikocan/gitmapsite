@@ -172,8 +172,8 @@ test("v9.17.0 statik sözleşmeler: haloesız Sohbet, Dinamik/mod renkleri, tek 
   assert.ok(cwJs.includes("gm-cw-origin-inline"));
   assert.match(cwCss, /\.gm-cw-origin-inline/);
   assert.match(dotCss, /\.gm-dot-mini-orb/);
-  assert.ok(pagesJs.includes("ag-ready-strip"));
-  assert.ok(studioJs.includes("ag-ready-strip"));
+  assert.ok(!pagesJs.includes("ag-ready-strip"));
+  assert.ok(!studioJs.includes("ag-ready-strip"));
 
   // 5) K2b kuralı: hiçbir değiştirilen CSS dosyasında border-left / border-inline-start >= 2px olmamalı
   for (const [name, src] of [
@@ -538,18 +538,18 @@ test("v9.17.0 Chrome E2E: Masaüstü 1280x800, iPad 820x1180, iPhone 390x844 ve 
   assert.equal(desktopCheck.threadShadow, "none", "Sohbet düğmesinde gölge halkası olmamalı");
   assert.ok(desktopCheck.look, "data-look ayarlı olmalı");
 
-  // Studio modunda Hazır Komutlar şeridi, yazarken Otomatik Beceriler & RightWebPanel 3 sekme + Teknik Alan
+  // Studio modunda tertemiz prompt kutusu (ag-ready-strip yok) & RightWebPanel 3 sekme + Teknik Alan
   await js("document.querySelector('.gm-top-tabs button[data-mode=\"studio\"]').click()");
-  await until("document.querySelector('.ag-ready-strip') && document.querySelector('.studio-room-start textarea.gta, .cp-box.prompt-editor textarea')");
-  const hasReadyCmd = await js("document.querySelectorAll('.ag-ready-cmd').length >= 4");
-  assert.equal(hasReadyCmd, true, "Stüdyoda Hazır Komutlar şeridi görünmeli");
+  await until("document.querySelector('.studio-room-start textarea.gta, .cp-box.prompt-editor textarea')");
+  const hasReadyStrip = await js("Boolean(document.querySelector('.ag-ready-strip'))");
+  assert.equal(hasReadyStrip, false, "Stüdyo prompt kutusu içinde ag-ready-strip kalabalığı olmamalı");
   await js(`(() => {
     const ta = document.querySelector('.studio-room-start textarea.gta, .cp-box.prompt-editor textarea');
     const desc = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value');
     desc.set.call(ta, 'randevu ve kasa');
     ta.dispatchEvent(new Event('input', { bubbles: true }));
   })()`);
-  await until("document.querySelectorAll('.ag-auto-skill-chip').length >= 1");
+  assert.equal(await js("document.querySelector('.studio-room-start textarea.gta, .cp-box.prompt-editor textarea').value"), "randevu ve kasa");
 
   await js("dispatchEvent(new CustomEvent('gm:magic-panel', { detail: { tab: 'tech', open: true } }))");
   await until("document.querySelector('.ag-rp-tabs button[role=tab]') && document.querySelector('.ag-tech-pills')");

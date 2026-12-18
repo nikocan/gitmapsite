@@ -2,9 +2,8 @@ const {Tour:HomeTour,Features:HomeFeatures}=window.GitmappEight({React,html,Icon
 function HomePage(props){
  const [still,setStill]=useState(()=>LS.get("homeStill",false)===true);
  const {auth,go,startTemplate,startSession,onEnvironment,onAssistant,models,modelPreference,myApps=[],startEnv={},setStartEnv,openAuth}=props;
- const sahneState=window.GitmappSahne?.useSahneState?window.GitmappSahne.useSahneState():{sahne:"developer",shellBg:"canli",meta:{homeSubtitle:"",placeholder:""}};
+ const sahneState=window.GitmappSahne?.useSahneState?window.GitmappSahne.useSahneState():{sahne:"developer",shellBg:"canli"};
  const activeSahne=sahneState?.sahne||"developer";
- const activeMeta=sahneState?.meta||{};
  const phone=usePhoneLayout();
  const draftKey="homePrompt:"+(auth.user?.id||"guest");
  const [draft,setDraft]=useState(()=>LS.get(draftKey,"")||""),[kind,setKind]=useState("app");
@@ -91,17 +90,16 @@ function HomePage(props){
   ["image","Görsel ekle",()=>attachment.current?.click()],
   ["compass","Şablonlara göz at",()=>go("sablonlar")],
   ["plug","Bağlantılar ve MCP",()=>go("baglantilar")],
+  ["shield","Denetmen: "+(policy==="approved"?"Onaylı":policy==="turbo"?"Turbo":"Otomatik"),()=>changePolicy(policy==="auto"?"approved":policy==="approved"?"turbo":"auto")],
   ...CC_MODES.map(([id,icon,label])=>[icon,label,()=>{LS.set("studioPrefs",{...(LS.get("studioPrefs",{})||{}),autoMode:id==="oto",...(id!=="oto"?{mode:id}:{})});setWorkMode(id)},false,workMode===id])
  ];
- const homeHeading=activeSahne==="assistant"?html`Hazır <em>asistanını kur.</em>`:activeSahne==="playful"?html`Oyun &amp; sahne <em>yarat.</em>`:(auth.user?html`Bugün ne <em>geliştirelim?</em>`:html`Bir fikirle <em>başla.</em>`);
- const homeHint=activeSahne==="developer"?"Fikrini aşağıya yaz, hazır bir örnek seç ya da kendi kişisel asistanını kur.":(activeMeta.homeSubtitle||"Fikrini aşağıya yaz, hazır bir örnek seç ya da kendi kişisel asistanını kur.");
- const homePlaceholder=phone?"Fikrini yaz…":activeSahne==="playful"?"Nasıl bir oyun veya interaktif sahne hayal ediyorsun?":activeSahne==="assistant"?"Nasıl bir yapay zekâ asistanı kurmak istiyorsun?":(kind==="site"?"Nasıl bir web sitesi geliştirmek istiyorsun?":kind==="game"?"Nasıl bir oyun geliştirmek istiyorsun?":"Fikrini yaz veya bir tasarım ekle…");
+ const homeHeading=activeSahne==="assistant"?html`Hazır <span>asistanını kur.</span>`:activeSahne==="playful"?html`Oyun &amp; sahne <span>yarat.</span>`:(auth.user?html`Bugün ne <span>geliştirelim?</span>`:html`Bir fikirle <span>başla.</span>`);
+ const homePlaceholder=phone?"Fikrini yaz…":activeSahne==="playful"?"Oyun veya sahne fikrini yaz…":activeSahne==="assistant"?"Asistan fikrini yaz…":(kind==="site"?"Web sitesi fikrini yaz…":kind==="game"?"Oyun fikrini yaz…":"Fikrini yaz…");
  return html`<div class="spectrum-home home-reference gm8-home">
   <section class="home-reference-hero" data-still=${String(still)} data-spectrum-owned aria-labelledby="home-reference-title">
    <div class="gm-home-light" aria-hidden="true"><i></i></div>
    <div class="home-reference-intro">
     <h1 id="home-reference-title">${homeHeading}</h1>
-    <p class="gm-home-guide-hint">${homeHint}</p>
    </div>
    <div class="gm-composer-shell">
     <form class=${"home-reference-composer"+(homeFlowDrop?" gm-flow-drop-active":"")} onSubmit=${launch} onDragOver=${e=>{if([...(e.dataTransfer?.types||[])].includes(FLOW_MIME)){e.preventDefault();e.dataTransfer.dropEffect="copy";setHomeFlowDrop(true)}}} onDragLeave=${e=>{if(!e.currentTarget.contains(e.relatedTarget))setHomeFlowDrop(false)}} onDrop=${e=>{const fc=parseFlowTransfer(e.dataTransfer);if(fc){e.preventDefault();setHomeFlowDrop(false);addHomeFlowRef(fc,"drop")}}}>
@@ -123,7 +121,7 @@ function HomePage(props){
        ${!!auth?.user?.admin&&html`<button type="button" class="home-reference-model" aria-haspopup="dialog" aria-expanded=${!!anchor} aria-label=${"Dil modeli seç · "+selectedModel} onClick=${openModel}><span>${selectedModel}</span><${Icon} n="chevDown" s=${12}/></button>`}
       </div>
       <div class="home-reference-submit">
-       <${PromptControls} policy=${typeof ExecutionPolicyPill!=="undefined"&&html`<${ExecutionPolicyPill} policy=${policy} onChange=${changePolicy}/>`} mic=${mic} listening=${listening} disabled=${!draft.trim()&&!files.length&&!homeFlowRefs.length} sendLabel="Başlat" buttonClass="home-reference-send"/>
+       <${PromptControls} mic=${mic} listening=${listening} disabled=${!draft.trim()&&!files.length&&!homeFlowRefs.length} sendLabel="Başlat" buttonClass="home-reference-send"/>
       </div>
      </div>
     </form>
@@ -131,21 +129,9 @@ function HomePage(props){
    <${HomeQuickDock} go=${go} onCreateAssistant=${props.onCreateAssistant}/>
    ${!!auth?.user?.admin&&anchor&&html`<${ModelPicker} models=${models} auth=${auth} sel=${choice} setSel=${next=>modelPreference.set(next)} anchor=${anchor} close=${()=>setAnchor(null)} go=${go}/>`}
   </section>
-  ${window.GitmappSahneUI?.HomeSahneBar&&html`<${window.GitmappSahneUI.HomeSahneBar}
-    onPickStarter=${starter=>{
-      if(activeSahne==="playful")setKind("game");
-      else if(activeSahne==="developer")setKind("app");
-      updateDraft(starter.prompt||"");
-      focusInput();
-    }}
-    onOpenAssistantCreator=${seed=>props.onCreateAssistant?props.onCreateAssistant(seed):dispatchEvent(new CustomEvent("gm:open-assistant-creator",{detail:seed||{}}))}
-    onOpenPro=${()=>go("pro")}
-  />`}
-  ${typeof HomeAssistantStarterBar!=="undefined"&&html`<${HomeAssistantStarterBar} auth=${auth} onCreate=${props.onCreateAssistant||(()=>go("dot-fabrika"))} onManage=${()=>go("dot-fabrika")}/>`}
   <${SevenGallery} account=${auth.user?.id} open=${props.onOpenExample} toast=${props.toast} go=${go}/>
   <details class="sv-more"><summary>Tüm araçlar, koleksiyonlar ve son projeler</summary>
    <div class="gm8-intro-tools">
-    <${HomeTour}/>
     <button class="gm-light-switch" type="button" onClick=${()=>{LS.set("homeStill",!still);setStill(!still)}}>
      <svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16"><path fill="currentColor" d=${still?"M4 2 14 8 4 14Z":"M3 2h3v12H3zM10 2h3v12h-3z"}/></svg>
      ${still?"Işığı hareketlendir":"Işığı sabitle"}
@@ -202,20 +188,6 @@ function HomePage(props){
    ${designDemo&&html`<${TplDemo} t=${designDemo} close=${()=>setDesignDemo(null)} onUse=${template=>{setDesignDemo(null);props.onTpl(template)}}/>`}
   </section>
   <div class="spectrum-projects"><${ProjectsPage} ...${props}/></div></details>
-  ${window.GitmappIdeaFactoryCoach&&html`<${window.GitmappIdeaFactoryCoach}
-    variant="floating-idle"
-    autoWatchIdle=${true}
-    idleMs=${14000}
-    onDeliverIdea=${idea=>{
-      if(typeof startTemplate==="function"){startTemplate({kind:"app",prompt:idea.studioPrompt||idea.buildCommand});return}
-      dispatchEvent(new CustomEvent("gm:open-assistant-creator"));
-    }}
-    onCustomizeIdea=${idea=>{
-      updateDraft(idea.studioPrompt||idea.title);
-      focusInput();
-      window.scrollTo({top:0,behavior:"smooth"});
-    }}
-  />`}
  </div>`;
 }
 function AuthScreen({auth,health,toast,reason,close}){
@@ -2411,9 +2383,7 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,canonicalActi
    ${archive.length>0&&html`<details><summary>Önceki cihaz geçmişi · proje bilinmiyor</summary>${archive.map((m,i)=>html`<p key=${i}>${m.content}</p>`)}</details>`}
    ${assistantOpen&&visible&&!msgs.length&&html`<${ProjectBrief} project=${assistantProject?.scope===scope?assistantProject:null} busy=${busy} onDraft=${prompt=>{setT(previous=>[previous.trim(),prompt].filter(Boolean).join("\n\n"));taRef.current?.focus();track("navigation_menu",{query:"assistant-draft"})}} onView=${workspaceAction}/>`}
    ${!assistantOpen&&!msgs.length&&html`<div class="cp-hello">
-    <div class="ag-welcome-eyebrow"><${Icon} n="sparkles" s=${13}/><span>Oti · Kişisel Asistan & Kontrol</span></div>
-    <h1>Sana nasıl <em>yardımcı olayım?</em></h1>
-    <p class="ag-welcome-sub">Aklındakini yaz ya da aşağıdaki görsel kartlardan birine dokun; önce planı paylaşır, ancak onayından sonra işlem başlatırım.</p>
+    <h1>Sana nasıl <span>yardımcı olayım?</span></h1>
     <div class="gm-oti-visual-cards gm-chat-quick-guides" role="group" aria-label="Oti ile neler yapabilirsin?">
      ${[
       ["build","#60a5fa","Yeni uygulama planla","Fikrini anlat; planı çıkarıp Stüdyo’da canlı önizlemeyle hazırlayayım.","Bana düzenli, mobil uyumlu bir uygulama fikri planla ve Stüdyo’da hazırlayalım: "],
@@ -2450,22 +2420,6 @@ ${quote&&html`<div class="selection-quote"><blockquote aria-label="Seçilen meti
  ${SELECTION_SHORTCUTS.map(([label,prompt,icon])=>html`<${ToolButton} key=${label} label=${label} icon=${icon} disabled=${busy} action=${()=>{setT(prompt);taRef.current?.focus({preventScroll:true})}}/>`)}
  </div>`}<button type="button" class="ib" aria-label="Alıntıyı kaldır" onClick=${()=>{setQuote("");taRef.current?.focus()}}><${Icon} n="x" s=${15}/></button></div>`}
 ${cpQueue.length>0&&html`<${QueuedMessagesDock} items=${cpQueue} busy=${busy} paused=${cpQueuePaused} hint=${busy?"Yanıt bitince sıradan gönderilir":"Birazdan otomatik gönderiliyor"} onTogglePause=${()=>setCpQueuePaused(p=>!p)} onEdit=${(id,txt)=>setCpQueue(x=>updateQueueItem(x,id,{text:txt}))} onMove=${(id,d)=>setCpQueue(x=>reorderQueueItem(x,id,d))} onRemove=${id=>setCpQueue(x=>removeQueueItem(x,id))} onClear=${()=>setCpQueue([])} onLoadToComposer=${item=>{setCpQueue(x=>removeQueueItem(x,item.id));setT(item.text||"");if(item.quote)setQuote(item.quote);if(item.attachments?.length)setCpAtt(item.attachments);taRef.current?.focus()}} onSendNow=${sendQueuedCpNow}/>`}
-${(()=>{
- const wb=window.GitmappAntigravityWorkbench||{};
- const readyCmds=Array.isArray(wb.READY_PROMPT_COMMANDS)?wb.READY_PROMPT_COMMANDS.slice(0,5):[];
- const autoSkills=typeof wb.detectAutoSkillsForPrompt==="function"?wb.detectAutoSkillsForPrompt(t,3):[];
- return (readyCmds.length>0||autoSkills.length>0)&&!quote&&html`<div class="ag-ready-strip" role="region" aria-label="Hazır komutlar ve otomatik beceriler">
-  ${readyCmds.map(cmd=>html`<button key=${cmd.id} type="button" class="ag-ready-cmd" disabled=${busy} title=${cmd.prompt} onClick=${()=>{
-   setT(prev=>{const cur=String(prev||"").trim();return cur?cur+"\n\n"+cmd.prompt:cmd.prompt});
-   requestAnimationFrame(()=>taRef.current?.focus({preventScroll:true}));
-  }}><${Icon} n=${cmd.icon||"sparkles"} s=${13}/><span>${cmd.label}</span></button>`)}
-  ${autoSkills.map(sk=>html`<button key=${"cas:"+sk.id} type="button" class="ag-auto-skill-chip" disabled=${busy} title=${sk.reason==="istem"?"Yazdığına göre önerilen otomatik beceri":"Sık kullanılan otomatik beceri"} onClick=${()=>{
-   wb.noteAutoSkillUsage?.(sk.id);
-   setT(prev=>{const tag="@beceri:"+sk.id.replace(/^plan-/,"");const cur=String(prev||"").trim();return cur.includes(tag)?cur:[cur,tag].filter(Boolean).join(" ")+" "});
-   requestAnimationFrame(()=>taRef.current?.focus({preventScroll:true}));
-  }}><${Icon} n=${sk.icon||"sparkles"} s=${12}/><span>${sk.label}</span></button>`)}
- </div>`;
-})()}
 <input type="file" hidden aria-label="Sohbet eki" ref=${cpFile} multiple accept="image/*,.txt,.md,.csv,.json,.html,.css,.js" onChange=${e=>{addCpFiles(e.target.files);e.target.value=""}}/><div class=${"cp-box prompt-editor"+(cpDrag?" drag":"")} onDragOver=${e=>{e.preventDefault();setCpDrag(true)}} onDragLeave=${()=>setCpDrag(false)} onDrop=${e=>{e.preventDefault();setCpDrag(false);addCpFiles(e.dataTransfer.files)}}>
     ${cpAtt.length>0&&html`<div class="cp-att prompt-in-head">${cpAtt.map(a=>a.loading?html`<span class="cp-ac ld" key=${a.id} title=${a.name}><span class="att-sk"></span></span>`:html`<span class="cp-ac" key=${a.id} title=${a.name}>${a.kind==="img"?html`<img src=${a.thumb} alt=${a.name}/>`:html`<${Icon} n="file" s=${15}/><b>${a.name}</b>`}<button type="button" aria-label=${a.name+" kaldır"} onClick=${()=>setCpAtt(x=>x.filter(y=>y.id!==a.id))}><${Icon} n="x" s=${10} w=${2.6}/></button></span>`)}</div>`}
     <input type="file" hidden accept="image/*" multiple aria-label="Sohbete fotoğraf ekle" ref=${cpPhoto} onChange=${e=>{addCpFiles(e.target.files);e.target.value=""}}/>
@@ -2475,15 +2429,15 @@ ${(()=>{
       ["Ekler",[["camera","Kamera",()=>cpCamera.current.click(),cpAtt.length>=4],["image","Fotoğraflar",()=>cpPhoto.current.click(),cpAtt.length>=4],["file","Dosya ekle",()=>cpFile.current.click(),cpAtt.length>=4]]],
       ["Çalışma",[
        ...(auth?.user?.admin?[["sparkles","Dil modeli seç",anchor=>setModelPicker({anchor}),busy||!!studio.calisiyor]]:[]),
+       ["shield","Denetmen: "+(policy==="approved"?"Onaylı":policy==="turbo"?"Turbo":"Otomatik"),()=>changePolicy(policy==="auto"?"approved":policy==="approved"?"turbo":"auto"),busy],
        ["search","Web araştırması",()=>{setT(text=>"/araştır "+(researchQuery(text)??text.trim()));requestAnimationFrame(()=>taRef.current?.focus())},busy],
        ["plug","Bağdaştırıcılar ve MCP",null,false,undefined,"Bağdaştırıcılar"],["layers","Beceriler",()=>openTools("$beceri")],["wrench","Gitmapp araçları",()=>openTools("araclar")]
       ]]
      ],
      pages:{"Bağdaştırıcılar":[["drive","Drive’dan dosya ekle",()=>setDriveOpen(true),cpAtt.length>=4],["plug","Bağlantılar ve MCP yönet",()=>openTools("baglantilar")]]}
     }}/>
-    <textarea ref=${taRef} aria-label="Asistana mesaj" class="prompt-multiline" rows="1" wrap="soft" enterKeyHint="send" onPaste=${e=>{const f=[...(e.clipboardData&&e.clipboardData.files||[])];if(f.length){e.preventDefault();addCpFiles(f)}}} value=${t} placeholder=${voice?"Konuş ya da yaz…":msgs.length?"Sohbete devam et…":"Bir şey sor ya da yapmamı iste…"} onInput=${e=>setT(e.target.value)} onKeyDown=${key}></textarea>
+    <textarea ref=${taRef} aria-label="Asistana mesaj" class="prompt-multiline" rows="1" wrap="soft" enterKeyHint="send" onPaste=${e=>{const f=[...(e.clipboardData&&e.clipboardData.files||[])];if(f.length){e.preventDefault();addCpFiles(f)}}} value=${t} placeholder=${voice?"Konuş ya da yaz…":msgs.length?"Devam et…":"Bir şey sor…"} onInput=${e=>setT(e.target.value)} onKeyDown=${key}></textarea>
     <${PromptControls}
-     policy=${typeof ExecutionPolicyPill!=="undefined"&&html`<${ExecutionPolicyPill} policy=${policy} onChange=${changePolicy} disabled=${busy}/>`}
      model=${!!auth?.user?.admin?html`<${ModelChoiceButton} choice=${billing} catalog=${models.data} compact=${true} expanded=${!!modelPicker?.anchor} open=${event=>setModelPicker(current=>current?false:{anchor:event.currentTarget})} disabled=${busy||!!studio.calisiyor}/>`:null} mic=${()=>{stopAll();window.GitmappDotAudio?.unlock?.();dispatchEvent(new CustomEvent("gm:dot-open",{detail:{autoVoice:true}}))}} listening=${false} voiceLabel="Oti ile konuş" liveDot=${false} buttonClass="cp-send"
      busy=${busy} dockStop=${!voice} disabled=${!t.trim()&&!cpAtt.length&&!quote} onSend=${send} onStop=${stopReply} stopLabel="Yanıtı durdur"/>
    </div>
