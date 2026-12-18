@@ -676,35 +676,20 @@
       </div>`;
     }
 
-    function AntigravitySidebarQuickNav({ activeView, runningCount = 0, onAutomations, onCustomizations, onRemoteControl }) {
-      return html`<div class="ag-side-quick" role="group" aria-label="Antigravity hızlı yüzeyler">
-        <button
-          type="button"
-          class=${"nav ag-sq-btn" + (activeView === "otomasyon" ? " on" : "")}
-          aria-current=${activeView === "otomasyon" ? "page" : undefined}
-          onClick=${onAutomations}
-        >
-          <${Icon} n="clock" s=${16}/>
-          <span>Otomasyonlar</span>
-        </button>
-        <button
-          type="button"
-          class=${"nav ag-sq-btn" + (activeView === "beceriler" ? " on" : "")}
-          onClick=${onCustomizations}
-        >
-          <${Icon} n="sliders" s=${16}/>
-          <span>Özelleştirmeler</span>
-        </button>
-        <button
-          type="button"
-          class="nav ag-sq-btn"
-          onClick=${onRemoteControl}
-        >
-          <${Icon} n="rocket" s=${16}/>
-          <span>Denetmen & Görevler</span>
-          ${runningCount > 0 && html`<b class="ag-sq-badge">${runningCount}</b>`}
-        </button>
-      </div>`;
+    function AntigravitySidebarQuickNav({ activeView, runningCount = 0, navigate, onAutomations, onCustomizations, onRemoteControl }) {
+      const links = [
+        ["ana","home","Genel bakış"],["uygulamalarim","folder","Projeler"],["studio","sparkles","Stüdyo"],
+        ["ajanlar","bot","Ajanlar",onRemoteControl],["baglantilar","plug","Bağlantılar",onCustomizations],
+        ["otomasyon","automation","Git8",onAutomations],["raporlar","file","Raporlar"]
+      ];
+      return html`<nav class="ag-side-quick pr-nav" aria-label="Çalışma alanları">
+        ${links.filter(row=>navigate||row[3]).map(([key,symbol,label,action])=>html`
+          <button type="button" key=${key} class=${"nav ag-sq-btn"+(key===activeView?" on":"")} aria-current=${key===activeView?"page":undefined}
+            onClick=${action||(()=>navigate(key))}>
+            <${Icon} n=${symbol} s=${17}/><span>${label}</span>
+            ${key==="ajanlar"&&runningCount>0&&html`<b class="ag-sq-badge">${runningCount}</b>`}
+          </button>`)}
+      </nav>`;
     }
 
     return {

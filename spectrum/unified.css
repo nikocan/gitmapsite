@@ -96,3 +96,118 @@
 #root .app.work-shell :is(#workspace-navigation,#mobile-navigation) .thread-link > span:first-of-type{color:inherit!important}
 #root .app.work-shell :is(#workspace-navigation,#mobile-navigation) .thread-row-wrap[data-status=running] .thread-link:not([aria-current=true]) > span:first-of-type{color:#acd9e7!important}
 #root .app.work-shell :is(#workspace-navigation,#mobile-navigation) :is(.ag-side-new-chat,.ag-side-filter-btn,.ag-side-sec-toggle,.ag-side-sec-add,.thread-row-act){color:#e9edf8!important;background:#142540!important}
+/* Color and motion stay inside the app, outside generated projects. */
+#root .app.work-shell,.gm-ac-dialog {
+ --pr-blue:#1d56e5;--pr-aqua:#148b85;--pr-purple:#7851da;
+ --pr-pale:color-mix(in srgb,var(--spectrum-panel) 91%,#6488fc);
+ --pr-border:color-mix(in srgb,var(--spectrum-text) 14%,transparent);
+ --pr-haze:radial-gradient(ellipse at 13% 18%,#508aff26,transparent 43%),radial-gradient(ellipse at 88% 24%,#9862f325,transparent 46%),radial-gradient(ellipse at 65% 90%,#2acec51c,transparent 44%);
+}
+#root .app.work-shell .main,.gm-ac-dialog .gm-ac-body{
+ background-image:var(--pr-haze);background-size:150% 155%;background-position:40% 30%
+}
+@keyframes prism-drift{0%{background-position:5% 12%}50%{background-position:95% 42%}100%{background-position:32% 95%}}
+@keyframes prism-glow{to{transform:translateY(-4px) rotate(16deg);box-shadow:0 12px 32px #7254ed42,inset 0 -8px 18px #4531bb55}}
+@media(prefers-reduced-motion:no-preference){
+ html:not(.rm) #root .app.work-shell .main,html:not(.rm) .gm-ac-dialog .gm-ac-body{animation:prism-drift 24s ease-in-out infinite alternate}
+ html:not(.rm) .pr-orb{animation:prism-glow 4s ease-in-out infinite alternate}
+}
+#root .app.work-shell :is(.in,.gcc-search,.fs-composer-input,.git8-fields .in),.gm-ac-dialog :is(.gm-ac-input,.gm-ac-textarea){
+ border:1px solid var(--pr-border);background:var(--spectrum-panel);color:var(--spectrum-text);border-radius:11px
+}
+#root .app.work-shell :is(.in,.gcc-search,.fs-composer-input):focus-within,.gm-ac-dialog :is(.gm-ac-input,.gm-ac-textarea):focus{
+ border-color:#5886e7;box-shadow:0 0 0 4px #4374ee23
+}
+#root .app.work-shell :is(.hub-hero-r>.btn,.pr-primary,.git8-primary),.gm-ac-dialog .gm-ac-primary-btn{
+ color:white;background:linear-gradient(115deg,#245ee2,#3045cf);border:none;border-radius:10px;padding:10px 16px;min-height:44px;font-weight:600;cursor:pointer;box-shadow:0 5px 14px #214dd425
+}
+#root .app .pr-split{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(268px,1fr);gap:20px;align-items:start;margin-block:16px}
+#root .pr-list,.pr-side,.gm-ac-dialog .gm-ac-inner,#root .app .pr-connect .gcc-directory{
+ min-width:0;border:1px solid var(--pr-border);background:var(--spectrum-panel);color:var(--spectrum-text);padding:12px;border-radius:18px;box-shadow:0 8px 28px #0a2f7009
+}
+#root .pr-search,.pr-line{display:flex;align-items:center;gap:12px;min-width:0;flex-wrap:wrap}
+#root .pr-search{padding:10px 14px;border:1px solid var(--rule);border-radius:12px;max-width:420px;background:var(--paper);margin-top:14px}
+.pr-search input{flex:1;min-width:0;color:inherit;background:none;border:0}
+.pr-side{padding:20px;overflow-wrap:anywhere;display:grid;gap:16px}
+.pr-side h3,.pr-side p{margin:0;line-height:1.55}
+.pr-side small,.pr-list small{display:block;color:var(--spectrum-muted);font-size:13px}
+.pr-agent,.pr-run,.pr-tabs button,.pr-steps button{color:inherit;font:inherit;background:transparent;border:1px solid transparent;cursor:pointer;border-radius:12px;min-height:44px;overflow-wrap:anywhere}
+.pr-agent,.pr-run{display:grid;grid-template-columns:44px minmax(0,1fr) auto auto;align-items:center;gap:12px;width:100%;text-align:start;padding:14px 10px}
+.pr-run{grid-template-columns:24px minmax(0,1fr);padding:9px}
+.pr-agent:hover,.pr-run:hover,.pr-tabs{background:var(--pr-pale)}
+#root .pr-agent[aria-pressed=true],#root .app .pr-connect .gcc-card[aria-pressed=true]{background:var(--pr-pale);border:1px solid #557fe5;box-shadow:0 2px 10px #194fc316}
+#root :is(.pr-agent,.pr-line) .hub-av,#root .app .pr-connect .gcc-brand{
+ display:inline-grid;place-items:center;flex:none;color:white;border-radius:13px;background:linear-gradient(145deg,color-mix(in srgb,var(--c,#4a79e9) 70%,white),color-mix(in srgb,var(--c,#355bd2) 76%,#111935));box-shadow:inset 0 1px 2px #ffffff52
+}
+#root .pr-connect [data-brand=github]{--c:#152035}
+#root .pr-connect [data-brand=canva]{--c:#058799}
+#root .pr-connect [data-brand=hostinger]{--c:#763eda}
+#root .pr-connect [data-brand=google]{--c:#265ac9}
+.pr-status{font-size:12px}
+.pr-status:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#8092aa;margin-right:6px}
+.pr-status[data-on=true]:before{background:#12a478;box-shadow:0 0 0 4px #10b98119}
+.pr-tabs{display:flex;gap:3px;border-radius:11px;padding:4px}
+.pr-tabs button{flex:1;font-size:13px;font-weight:600;padding:6px}
+.pr-tabs button[aria-pressed=true]{background:var(--spectrum-panel);color:var(--action);box-shadow:0 1px 5px #13274a19}
+#root .app .pr-connect .gcc-directory{display:grid;grid-template-columns:minmax(0,1fr);margin:0;gap:8px}
+#root .app .pr-connect .gcc-card{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;padding:14px;min-height:0;height:auto;border-radius:13px}
+#root .pr-connect .gcc-card-bottom{grid-area:1/2;align-self:center;margin:0;padding:0;border:0}
+#root .pr-connect :is(.gcc-card-description,.gcc-card-capabilities){grid-column:1/-1}
+.gm-ac-dialog .gm-ac-body:has(.pr-steps){display:grid;grid-template-columns:155px minmax(0,660px) minmax(250px,325px);align-items:start;justify-content:center;gap:22px}
+.gm-ac-dialog .gm-ac-inner{padding:clamp(16px,2vw,32px);box-sizing:border-box}
+.pr-steps{display:grid;gap:12px}
+.pr-steps button{text-align:start;display:flex;align-items:center;gap:9px;padding:8px}
+.pr-steps b{display:grid;place-items:center;width:30px;height:30px;background:var(--pr-pale);border-radius:50%}
+.pr-steps [aria-current] b,.gm-ac-dialog .gm-ac-preset[aria-pressed=true]{background:var(--pr-blue);color:white}
+.pr-preview{text-align:center;background:linear-gradient(155deg,var(--pr-pale),var(--spectrum-panel));min-width:0}
+.pr-preview h2{margin:0}
+.pr-preview p{white-space:pre-wrap;max-height:200px;overflow:auto;text-align:start}
+.pr-orb{margin:12px auto;width:82px;aspect-ratio:1;border-radius:50%;background:radial-gradient(ellipse at 30% 14%,#ffffffbf,transparent 46%),radial-gradient(ellipse at 76% 74%,#9d64f1,transparent 45%),linear-gradient(155deg,#85ddfa,#3274e8 52%,#473ecb 58%,#b5acff);box-shadow:0 8px 24px #6264db30}
+.pr-sample{padding:18px;border-radius:16px;background:white;color:#152447}
+.pr-sample[data-dark=true]{background:#111c36;color:white}
+.pr-sample small{color:inherit;margin-top:6px}
+#root .app.work-shell .git8-workspace.editing{grid-template-columns:minmax(0,1fr)}
+#root .git8-workspace.editing .git8-editor{grid-row:1;container-type:inline-size}
+#root .app.work-shell .git8-map{align-items:center;gap:24px;min-height:235px}
+#root .app.work-shell .git8-map button{position:relative;min-width:0;justify-items:center;text-align:center;padding:16px 10px;background:color-mix(in srgb,var(--paper) 89%,var(--node));border-color:color-mix(in srgb,var(--node) 57%,var(--paper))}
+.git8-map [data-target=flow-trigger]{--node:#1bac7a}
+.git8-map [data-target=flow-filter]{--node:#3979db}
+.git8-map [data-target=flow-message]{--node:#9254de}
+.git8-map button svg{color:var(--node)}
+.git8-map button span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.git8-map button:not(:last-child):after{content:"→";position:absolute;left:calc(100% + 4px);top:40%;color:var(--quiet)}
+#root .git8-editor:has(#flow-trigger:focus) [data-target=flow-trigger],#root .git8-editor:has(#flow-filter:focus) [data-target=flow-filter],#root .git8-editor:has(#flow-message:focus) [data-target=flow-message]{outline:2px solid var(--node);outline-offset:3px}
+@media(min-width:1150px){
+ #root .git8-workspace.editing .git8-editor{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,34%);gap:18px}
+ #root .git8-editor>.git8-map{grid-area:2/1/5/2;margin:0}
+ #root .git8-editor>:is(.git8-fields,.git8-preview,.git8-note){grid-column:2}
+ #root .git8-editor>:is(header,footer){grid-column:1/-1}
+}
+@media(max-width:999px){
+ #root .app .pr-split,.gm-ac-dialog .gm-ac-body:has(.pr-steps){grid-template-columns:minmax(0,1fr)}
+ .pr-steps{display:flex;justify-content:center}
+ #root .pr-connect>.pr-side{display:none}
+ #root .pr-agent{grid-template-columns:44px minmax(0,1fr) auto}
+ #root .pr-agent>small{grid-column:2}
+ .pr-preview{max-width:660px;width:100%;box-sizing:border-box;margin:auto}
+}
+@container(max-width:600px){
+ #root .app.work-shell .git8-map{grid-template-columns:minmax(0,1fr)}
+ .git8-map button:not(:last-child):after{left:48%;top:100%;content:"↓"}
+}
+@media(max-width:760px){
+ #root .app.work-shell .git8-map{gap:24px}
+ #root .app .pr-connect .gcc-card{grid-template-columns:minmax(0,1fr)}
+ #root .pr-connect .gcc-card-bottom{grid-area:auto}
+ .pr-agent{padding-inline:4px;gap:6px}
+ .pr-status{max-width:82px}
+}
+#root .app.work-shell .pr-nav .ag-sq-btn{display:flex;align-items:center;gap:12px;min-height:40px;padding:8px 12px}
+#root .app.work-shell .pr-nav .ag-sq-btn[aria-current=page]{background:linear-gradient(110deg,#205ce6,#3543ce)!important;box-shadow:0 5px 16px #082da440}
+#root .app.work-shell .pr-nav .ag-sq-btn :is(svg,span){color:inherit!important}
+@media(pointer:coarse){#root .app.work-shell .pr-nav .ag-sq-btn{min-height:44px}}
+/* A narrow editor may also be mounted without the desktop workspace container. */
+@media(max-width:760px){
+ #root .app.work-shell .git8-map button:not(:last-child):after{left:calc(50% - 7px);top:100%;content:"↓"}
+ #root .app.work-shell .git8-map button{width:100%;grid-template-columns:minmax(0,1fr)}
+}

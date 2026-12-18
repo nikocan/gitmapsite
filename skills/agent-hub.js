@@ -20,12 +20,8 @@ function HubCreate({meta, close, onDone, toast}) {
   const [busy, setBusy] = useState("");
   const make = async (body, key) => { setBusy(key); track("hub_action", {category:"olustur:" + (body.template || body.service)}); try { const j = await api("POST", "/api/hub/agents", body); toast(j.agent.name + " oluşturuldu"); onDone(j.agent.id); } catch (e) { toast(e.message); } finally { setBusy(""); } };
   return html`<${UiDialog} label="Yeni ajan" width="820px" close=${close}><div class="skill-detail">
-    <div class="eng-head"><div><span class="erp-kicker">Ajan Merkezi</span><h2>Hangi hizmet için ajan?</h2></div><button type="button" class="ib" aria-label="Kapat" onClick=${close}><${Icon} n="x"/></button></div>
-    <p>Hazır talimat, araç ve sınav senaryoları içeren bir şablondan başla; ayarlarını kendi şirketine göre düzenle.</p>
-    <div class="hub-tpls">${meta.templates.map(t => { const svc = hubSvc(meta, t.service); return html`<button type="button" key=${t.id} class="hub-tpl" disabled=${!!busy} onClick=${() => make({template:t.id}, t.id)}>
-      <span class="hub-tpl-top"><${HubAvatar} svc=${svc} s=${36}/><span><b>${t.name}</b><small>${svc.name}</small></span></span><span>${t.tagline}</span>
-      <small>${t.tools.map(x => meta.tools[x].name).join(" · ")}</small><em>${busy === t.id ? "Oluşturuluyor…" : t.evals + " sınav · " + HUB_TIER[t.tier]}</em></button>`; })}</div>
-    <details class="erp-src"><summary>Boş ajan oluştur</summary><div class="adapter-actions">${meta.services.map(s => html`<button type="button" class="chip" key=${s.id} disabled=${!!busy} onClick=${() => make({service:s.id}, "b-" + s.id)}>+ ${s.name}</button>`)}</div></details>
+    <div class="eng-head"><div><h1 class="agent-heading">Ajanlar</h1>
+      <div class="adapter-actions">${meta.services.map(s => html`<button type="button" class="chip" key=${s.id} disabled=${!!busy} onClick=${() => make({service:s.id}, "b-" + s.id)}>+ ${s.name}</button>`)}</div></details>
   </div></${UiDialog}>`;
 }
 
@@ -193,8 +189,26 @@ function HubAgent({id, meta, back, toast, go, models, auth}) {
   </div>`;
 }
 
+function ActivityRail({agent, meta, pick, panel, setPanel, openRun}) {
+ const [data,setData]=useState(null),[failed,setFailed]=useState(false);
+ useEffect(()=>{let live=true;
+  api("GET","/api/hub/agents/"+agent.id).then(result=>{if(live)setData(result)}).catch(()=>{if(live)setFailed(true)});
+  return ()=>{live=false};
+ },[agent.id]);
+ const svc=hubSvc(meta,agent.service);
+ return html`<aside class="pr-side" aria-label="Seçili ajan">
+  <div class="pr-line"><${HubAvatar} svc=${svc} s=${48}/><div><strong>${agent.name}</strong><small>${svc.name}</small></div></div>
+  <div class="pr-tabs">${[["activity","Aktivite"],["info","Ayrıntılar"]].map(([k,t])=>html`<button type="button" key=${k} aria-pressed=${panel===k} onClick=${()=>setPanel(k)}>${t}</button>`)}</div>
+  ${panel==="activity"?html`<h3>Son çalıştırmalar</h3>
+   ${failed?"Etkinlik alınamadı.":!data?"Yükleniyor…":!data.runs?.length?"Henüz çalıştırılmadı.":data.runs.slice(0,6).map(r=>html`<button type="button" key=${r.id} class="pr-run" onClick=${()=>openRun(r.id)}><${Icon} n=${r.status==="hata"?"alert":"history"} s=${18}/><span>${r.site||agent.name}<small>${r.status} · ${hubTime(r.created)}</small></span></button>`)}`:
+   html`<p>${agent.tagline}</p><p>${agent.allowWrite?"Yama önerisi":"Salt okunur analiz"} · v${agent.version}</p>
+   <p>Bugün ${agent.today?.runs??0} / ${agent.dailyRuns??10} çalışma</p><p>${agent.today?.credits??0} / ${agent.dailyCredits??30} kredi</p><${HubMeter} value=${agent.eval??agent.lint} label="Değerlendirme"/><p>${agent.sites} site · ${agent.up} olumlu · ${agent.down} olumsuz</p>`}
+  <button class="pr-primary" type="button" onClick=${()=>pick(agent.id)}>Ajanı yönet →</button>
+ </aside>`;
+}
 function AgentHubPage({go, toast, auth, models}) {
   const [meta, setMeta] = useState(null), [list, setList] = useState(null), [err, setErr] = useState(""), [add, setAdd] = useState(false), [svc, setSvc] = useState(""), [runs, setRuns] = useState(null), [view, setView] = useState("ajanlar"), [open, setOpen] = useState("");
+  const [search,setSearch]=useState(""),[focusId,setFocusId]=useState(""),[panel,setPanel]=useState("activity");
   const [sel, setSel] = useState(() => (location.hash.match(/[?&]ajan=(\w+)/) || [])[1] || "");
   const pick = id => { setSel(id); history.replaceState(null, "", "#ajanlar" + (id ? "?ajan=" + id : "")); window.scrollTo(0, 0); };
   const load = () => api("GET", "/api/hub/agents").then(setList).catch(e => setErr(e.message));
@@ -204,7 +218,8 @@ function AgentHubPage({go, toast, auth, models}) {
   if (err) return html`<section class="explore csite"><p class="cs-err">${err}</p></section>`;
   if (!meta || !list) return html`<section class="explore csite"><p class="sub">Yükleniyor…</p></section>`;
   if (sel) return html`<section class="explore"><${HubAgent} key=${sel} id=${sel} meta=${meta} models=${models} auth=${auth} toast=${toast} go=${go} back=${() => { pick(""); load(); }}/></section>`;
-  const agents = list.agents.filter(a => !svc || a.service === svc);
+  const agents = list.agents.filter(a => (!svc || a.service === svc) && [a.name,a.tagline,hubSvc(meta,a.service).name].join(" ").toLocaleLowerCase("tr").includes(search.trim().toLocaleLowerCase("tr")));
+  const current=agents.find(a=>a.id===focusId)||agents[0];
   return html`<section class="explore csite hub">
     <div class="cs-hero"><div><span class="erp-kicker">Ajan Merkezi</span><h1 class="agent-heading"><${Icon} n="gitmappAgent" s=${32}/>Ajan operasyon merkezi</h1>
       <p>Uzman ajanların rolünü, modelini, araçlarını ve günlük sınırlarını düzenle. Uygulama ve sunucularına saatli görevler ata; sonuçları ve gerçek model kullanımını izle.</p>
@@ -215,13 +230,16 @@ function AgentHubPage({go, toast, auth, models}) {
     ${view === "ajanlar" ? html`
       ${list.agents.length > 0 && html`<div class="erp-seg hub-svcs" role="group" aria-label="Hizmet">${[["", "Tümü"], ...meta.services.map(s => [s.id, s.name])].map(([id, l]) => html`<button type="button" key=${id} aria-pressed=${svc === id} class=${svc === id ? "on" : ""} onClick=${() => setSvc(id)}>${l}</button>`)}</div>`}
       ${!list.agents.length ? html`<div class="hub-empty box"><${Icon} n="bot" s=${28}/><div><b>Henüz ajan yok</b><span>${meta.templates.length} hazır şablondan biriyle başla: güvenlik, performans, geliştirme, bakım, olay müdahale, SEO, ERP.</span></div><button type="button" class="btn s" onClick=${() => setAdd(true)}>Şablonları gör</button></div>` : html`
-      <div class="hub-grid">${agents.map(a => { const s = hubSvc(meta, a.service); return html`<button type="button" key=${a.id} class="hub-card" style=${{"--c":s.color}} onClick=${() => pick(a.id)}>
-        <span class="hub-card-top"><${HubAvatar} svc=${s} s=${42}/><span><b>${a.name}</b><small>${s.name} · v${a.version} · ${a.status === "yayinda" ? "Göreve hazır" : "Duraklatıldı"}</small></span><i class=${"cs-dot" + (a.status === "yayinda" ? " on" : "")} title=${a.status === "yayinda" ? "Göreve hazır" : "Duraklatıldı"}></i></span>
-        <span class="hub-card-d">${a.tagline || "—"}</span>
-        <span class="hub-card-d" style=${{overflowWrap:"anywhere"}}>Model: ${a.model || "Platform varsayılanı"} · ${a.allowWrite ? "Yama önerisi" : "Salt okunur analiz"}</span>
-        <span class="hub-card-m"><span>Değerlendirme <${HubMeter} value=${a.eval ?? a.lint} label="Değerlendirme"/></span></span>
-        <span class="hub-card-d">Bugün ${a.today?.runs ?? "—"}/${a.dailyRuns ?? 10} çalıştırma · ${a.today?.credits ?? "—"}/${a.dailyCredits ?? 30} kredi${a.today?.reserved ? " · " + a.today.reserved + " ayrılmış" : ""}</span>
-        <span class="hub-card-f"><span>${a.runs} çalıştırma</span><span>👍 ${a.up} · 👎 ${a.down}</span><span>${a.sites} site</span><span>${hubTime(a.lastRun)}</span></span></button>`; })}</div>`}`
+      <label class="pr-search"><${Icon} n="search" s=${18}/><input type="search" placeholder="Ajan ara" aria-label="Ajan ara" value=${search} onInput=${e=>setSearch(e.target.value)}/></label>
+      <div class="pr-split"><div class="pr-list">
+      ${!agents.length&&html`<p role="status">Aramana uygun ajan bulunamadı.</p>`}
+      ${agents.map(a=>html`<button type="button" class="pr-agent" key=${a.id} aria-pressed=${current?.id===a.id} onClick=${()=>{setFocusId(a.id);setPanel("activity")}}>
+       <${HubAvatar} svc=${hubSvc(meta,a.service)} s=${44}/>
+       <span><strong>${a.name}</strong><small>${hubSvc(meta,a.service).name}</small></span>
+       <span class="pr-status" data-on=${String(a.status==="yayinda")}>${a.status==="yayinda"?"Göreve hazır":"Duraklatıldı"}</span>
+       <small>${hubTime(a.lastRun)}</small></button>`)}
+      </div>
+      ${current&&html`<${ActivityRail} key=${current.id} agent=${current} meta=${meta} panel=${panel} setPanel=${setPanel} pick=${pick} openRun=${setOpen}/>`}</div>`}`
     : html`<section class="box cs-card">${runs === null ? html`<p class="sub">Yükleniyor…</p>` : !runs.length ? html`<p class="sub">Henüz çalıştırma yok.</p>` : html`<ul class="cs-hist">${runs.map(r => html`<li key=${r.id}><button type="button" class="cs-find-t" onClick=${() => setOpen(r.id)}><span class=${"cs-st st-" + (r.status === "calisiyor" ? "wait" : r.status === "hata" ? "bad" : "ok")}>${r.status === "calisiyor" ? "Çalışıyor" : r.status === "hata" ? "Hata" : "Bitti"}</span><b>${r.agent} → ${r.site}</b><small>${r.trigger === "zamanlama" ? "zamanlanmış · " : ""}${r.score != null ? "puan " + r.score + " · " : ""}${hubTime(r.created)}</small></button></li>`)}</ul>`}</section>`}
     <details class="erp-src"><summary>Ajanlar nasıl yetişir?</summary><ol>
       <li><b>Şablon:</b> hazır talimat, araç seti ve sınav senaryolarını kendi şirketine göre düzenlersin. Bu ayarlar temel dil modelini yeniden eğitmez.</li>

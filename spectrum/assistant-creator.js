@@ -292,6 +292,9 @@ window.GitmappAssistantCreator = function ({ React, html, Icon, api, copyText, t
       </header>
 
       <div class="gm-ac-body">
+        ${["goal","style"].includes(step)&&html`<nav class="pr-steps" aria-label="Kurulum adımları">
+          ${[["goal","Kimlik"],["style","Görünüm"]].map(([k,t],i)=>html`<button key=${k} type="button" aria-current=${step===k?"step":undefined} onClick=${()=>{setStep(k);setError("")}}><b>${i+1}</b> ${t}</button>`)}
+        </nav>`}
         <div class="gm-ac-inner">
           ${step === "goal" && html`
             <div class="gm-ac-head">
@@ -591,6 +594,12 @@ window.GitmappAssistantCreator = function ({ React, html, Icon, api, copyText, t
             </div>
           `}
         </div>
+        ${["goal","style"].includes(step)&&html`<aside class="pr-side pr-preview" aria-label="Asistan önizlemesi">
+          <div class="pr-orb" aria-hidden="true"></div><small>Canlı taslak</small>
+          <h2>${name.trim()||"Yeni asistan"}</h2>
+          <p>${goal.trim()||"Görevini yazdıkça burada göreceksin."}</p>
+          <div class="pr-sample" data-dark=${String(surfaceTheme==="dark")}><${Icon} n="sparkles" s=${20}/> ${name.trim()||"Asistan"}<small>${platformStyle==="apple"?"Apple":"Android"} · ${surfaceTheme==="dark"?"Koyu":"Açık"}</small></div>
+        </aside>`}
       </div>
     </dialog>`;
   }
