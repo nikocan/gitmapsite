@@ -80,7 +80,33 @@ function makeComplianceHarness() {
       created TEXT DEFAULT (datetime('now')),
       paid TEXT,
       reference TEXT,
+      billing_snapshot TEXT,
       note TEXT
+    );
+    CREATE TABLE user_licenses(
+      id TEXT PRIMARY KEY,
+      user_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+      plan TEXT NOT NULL DEFAULT 'pro',
+      license_key TEXT UNIQUE NOT NULL,
+      status TEXT NOT NULL DEFAULT 'active',
+      payment_id TEXT,
+      price_cents INTEGER NOT NULL DEFAULT 19900,
+      currency TEXT NOT NULL DEFAULT 'usd',
+      activated_at TEXT DEFAULT (datetime('now')),
+      revoked_at TEXT
+    );
+    CREATE TABLE billing_profiles(
+      user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+      full_name TEXT DEFAULT '',
+      company_name TEXT DEFAULT '',
+      tax_office TEXT DEFAULT '',
+      tax_id TEXT DEFAULT '',
+      country TEXT DEFAULT 'TR',
+      city TEXT DEFAULT '',
+      address TEXT DEFAULT '',
+      email TEXT DEFAULT '',
+      phone TEXT DEFAULT '',
+      updated TEXT DEFAULT (datetime('now'))
     );
     CREATE TABLE credit_log(
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -121,7 +147,9 @@ function makeComplianceHarness() {
   db.prepare("INSERT INTO user_keys(user_id,provider,enc,last4) VALUES(?,?,?,?)").run("usr_1", "openai", "ENCRYPTED_SECRET_PAYLOAD_NEVER_LEAK", "4242");
   db.prepare("INSERT INTO apps(id,owner_id,title,slug,status) VALUES(?,?,?,?,?)").run("app_1", "usr_1", "Klinik Takvim", "klinik-takvim", "published");
   db.prepare("INSERT INTO orders(id,user_id,status,data,customer_name,email,phone,brand,total) VALUES(?,?,?,?,?,?,?,?,?)").run("ORD1", "usr_1", "Tamamlandı", "{}", "Ayşe Demir", "user@example.test", "+905550001122", "Demir Klinik", 14900);
-  db.prepare("INSERT INTO payments(id,user_id,pack_id,credits,amount,method,status,reference) VALUES(?,?,?,?,?,?,?,?)").run("GM1001", "usr_1", "p100", 100, 14900, "stripe", "paid", "pi_test_123");
+  db.prepare("INSERT INTO payments(id,user_id,pack_id,credits,amount,method,status,reference,billing_snapshot) VALUES(?,?,?,?,?,?,?,?,?)").run("GM1001", "usr_1", "p100", 100, 14900, "stripe", "paid", "pi_test_123", JSON.stringify({ fullName: "Ayşe Demir", taxId: "1234567890" }));
+  db.prepare("INSERT INTO billing_profiles(user_id,full_name,company_name,tax_id,email) VALUES(?,?,?,?,?)").run("usr_1", "Ayşe Demir", "Demir Klinik", "1234567890", "user@example.test");
+  db.prepare("INSERT INTO user_licenses(id,user_id,plan,license_key,status,payment_id) VALUES(?,?,?,?,?,?)").run("LIC1", "usr_1", "pro", "GM-PRO-AAAA-BBBB-CCCC", "active", "GM1001");
   db.prepare("INSERT INTO credit_log(user_id,amount,reason) VALUES(?,?,?)").run("usr_1", 100, "Kredi satın alma");
   db.prepare("INSERT INTO usage(user_id,kind,provider,model,tokens,credits) VALUES(?,?,?,?,?,?)").run("usr_1", "build", "gitmapp", "gpt-5.4", 420, 3);
 
@@ -182,6 +210,9 @@ test("compliance legal meta ve GDPR/KVKK veri dışa aktarma gizli anahtar sızd
   assert.equal(expRes.status, 200);
   const serialized = JSON.stringify(expRes.data);
   assert.equal(expRes.data.profile.email, "user@example.test");
+  assert.equal(expRes.data.billingProfile.tax_id, "1234567890");
+  assert.equal(expRes.data.licenses.length, 1);
+  assert.equal(expRes.data.licenses[0].license_key, "GM-PRO-AAAA-BBBB-CCCC");
   assert.equal(expRes.data.apps.length, 1);
   assert.equal(expRes.data.payments.length, 1);
   assert.equal(expRes.data.connectedKeyProviders[0].last4, "4242");
@@ -224,11 +255,18 @@ test("compliance uygulama içi hesap silme doğrulamaları, admin koruması ve m
   assert.equal(h.db.prepare("SELECT COUNT(*) n FROM apps WHERE owner_id='usr_1'").get().n, 0);
   assert.equal(h.db.prepare("SELECT COUNT(*) n FROM credit_log WHERE user_id='usr_1'").get().n, 0);
   assert.equal(h.db.prepare("SELECT COUNT(*) n FROM user_keys WHERE user_id='usr_1'").get().n, 0);
+  assert.equal(h.db.prepare("SELECT COUNT(*) n FROM billing_profiles WHERE user_id='usr_1'").get().n, 0);
 
-  const payRow = h.db.prepare("SELECT user_id,amount,status FROM payments WHERE id='GM1001'").get();
+  const payRow = h.db.prepare("SELECT user_id,amount,status,billing_snapshot FROM payments WHERE id='GM1001'").get();
   assert.equal(payRow.user_id, null);
   assert.equal(payRow.amount, 14900);
   assert.equal(payRow.status, "paid");
+  assert.equal(payRow.billing_snapshot, null);
+
+  const licRow = h.db.prepare("SELECT user_id,status,license_key FROM user_licenses WHERE id='LIC1'").get();
+  assert.equal(licRow.user_id, null);
+  assert.equal(licRow.status, "active");
+  assert.equal(licRow.license_key, "GM-PRO-AAAA-BBBB-CCCC");
 
   const ordRow = h.db.prepare("SELECT user_id,customer_name,email,phone FROM orders WHERE id='ORD1'").get();
   assert.equal(ordRow.user_id, null);

@@ -1913,26 +1913,26 @@
  z-index:6;
 }
 @container catalog-nav (max-width:740px) {
- .app.work-shell .catalog-tool-nav .catalog-more > summary span {
+ .app.work-shell .view-in > .catalog-tool-nav .catalog-more > summary span {
   display:none;
  }
- .app.work-shell .catalog-tool-nav .catalog-more > summary {
+ .app.work-shell .view-in > .catalog-tool-nav .catalog-more > summary {
   width:40px;
   min-width:40px;
   padding:0!important;
   justify-content:center;
  }
- .app.work-shell .catalog-tool-nav :is(.direct-tool,.catalog-more > summary) {
+ .app.work-shell .view-in > .catalog-tool-nav :is(.direct-tool,.catalog-more > summary) {
   padding:6px 11px;
   font-size:12.5px;
   min-height:40px;
  }
 }
 @media (max-width:780px), (pointer:coarse) {
- .app.work-shell .catalog-tool-nav :is(.direct-tool,.catalog-more > summary) {
+ .app.work-shell .view-in > .catalog-tool-nav :is(.direct-tool,.catalog-more > summary) {
   min-height:44px;
  }
- .app.work-shell .catalog-tool-nav .catalog-more > summary {
+ .app.work-shell .view-in > .catalog-tool-nav .catalog-more > summary {
   min-width:44px;
   width:44px;
  }

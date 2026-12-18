@@ -154,6 +154,8 @@ export function registerCompliance({ db, route, need, rid, isAdmin, checkPw, adm
         privacyVersion: fresh.privacy_version || null,
       },
       connectedKeyProviders: safeAll("user_keys", "SELECT provider,last4,created FROM user_keys WHERE user_id=?", user.id),
+      billingProfile: safeAll("billing_profiles", "SELECT full_name,company_name,tax_office,tax_id,country,city,address,email,phone,updated FROM billing_profiles WHERE user_id=?", user.id)[0] || null,
+      licenses: safeAll("user_licenses", "SELECT id,plan,license_key,status,payment_id,price_cents,currency,activated_at,revoked_at FROM user_licenses WHERE user_id=? ORDER BY activated_at DESC", user.id),
       apps: safeAll("apps", "SELECT id,title,slug,description,category,status,listed,github_repo,pages_url,created,updated,published_at FROM apps WHERE owner_id=? ORDER BY updated DESC", user.id),
       personalAgents: safeAll("dot_agents", "SELECT id,name,role_title,category,active,created,updated FROM dot_agents WHERE owner_id=? ORDER BY updated DESC", user.id),
       orders: safeAll("orders", "SELECT id,created,updated,status,brand,total,monthly,live_url FROM orders WHERE user_id=? ORDER BY created DESC", user.id),
@@ -193,7 +195,8 @@ export function registerCompliance({ db, route, need, rid, isAdmin, checkPw, adm
       if (tables.has("payments")) {
         const payCols = columnsOf("payments");
         if (payCols.has("user_id")) {
-          anonymizedPayments = q("UPDATE payments SET user_id=NULL, note=COALESCE(NULLIF(note,''),'[hesap silindi]') WHERE user_id=?").run(fresh.id).changes;
+          const snapSql = payCols.has("billing_snapshot") ? ", billing_snapshot=NULL" : "";
+          anonymizedPayments = q(`UPDATE payments SET user_id=NULL, note=COALESCE(NULLIF(note,''),'[hesap silindi]')${snapSql} WHERE user_id=?`).run(fresh.id).changes;
         }
       }
       if (tables.has("orders")) {
@@ -211,7 +214,7 @@ export function registerCompliance({ db, route, need, rid, isAdmin, checkPw, adm
       need(deletedUsers > 0, 404, "Hesap silinemedi.");
 
       // 3) FK cascade kapsamı dışındaki kalan tablolarda artık kişisel kayıt kalmadığından emin ol.
-      const preserveTables = new Set(["users", "payments", "orders", "compliance_reports", "account_deletions"]);
+      const preserveTables = new Set(["users", "payments", "orders", "compliance_reports", "account_deletions", "user_licenses"]);
       const cleanResiduals = () => {
         for (const tbl of tables) {
           if (preserveTables.has(tbl)) continue;

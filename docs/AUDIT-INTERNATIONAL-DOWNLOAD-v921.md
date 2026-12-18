@@ -57,12 +57,12 @@ Gitmapp'in uluslararası konumu; **web uygulamasından mobilde gerçek kurulabil
 
 ---
 
-## 5. Faz 2 (v9.22.0) Derin Denetim Bulguları ve Ek İyileştirmeler
+## 5. Faz 2 (v9.23.0) Derin Denetim Bulguları ve Ek İyileştirmeler
 
 1. **Yerel Android APK WebView Kabuğu (`android/agent-shell/MainActivity.java`):** Dosya yükleme (`onShowFileChooser` + çoklu seçim), `DownloadManager` üzerinden doğrudan indirme desteği, `CookieManager` ile 3. taraf çerez uyumu, `singleTask` için `onNewIntent` derin bağlantı yönlendirmesi ve alt alan adı (`www.` / `app.`) izni eklenerek `agent-shell-template.apk` Android SDK 35 + Java 21 ile yeniden derlendi.
 2. **Capacitor Mağaza Paketi (`server/mobile-packager.mjs`):** Apple App Store uyumu için `NSCameraUsageDescription` ve `NSPhotoLibraryUsageDescription` plist girdileri, `*.gitmapp.com` navigasyon izni ve kurumsal koyu palet (`#0d1321` / `#38bdf8`) eklendi.
-3. **Core Agent & Yönetici Moderasyon Paneli:** `server/core-agent.mjs` içine açık `compliance_reports` kayıtlarını tespit eden `compliance_reports` kuralı, `Yönetim merkezi` (`AdminHome`) içine de filtreleme ve notlu durum geçişi (`acik` → `inceleniyor` / `cozuldu` / `reddedildi`) sunan `AdminComplianceReports` paneli eklendi.
-4. **130 Ekran Tam Tarayıcı Denetimi Düzeltmeleri:** Kalan 4 adet `?v=corp2` görseli `?v=corp3` sürümüne yükseltildi; yetkisiz kullanıcıların `#saha` açılışındaki 403 ağ hataları temiz erişim bilgi kartıyla önlendi; `#studio`, `#tasarim-kutuphanesi`, `#kesfet`, `#musteri-avi` ve `#siparislerim` ekranlarındaki küçük dokunma hedefleri >=38–44px'e çıkarıldı; `spectrum/download-legal.css` yeni `unified.css` açık/koyu tema belirteçleriyle hizalandı.
+3. **Core Agent, Yönetici Moderasyonu & Pro/Sahne GDPR Uyumu:** `server/core-agent.mjs` içine açık `compliance_reports` kayıtlarını tespit eden `compliance_reports` kuralı, `Yönetim merkezi` (`AdminHome`) içine `AdminComplianceReports` paneli eklendi; `GET /api/me/export` ve `DELETE /api/me` PR #470 ile gelen `billing_profiles`, `user_licenses` ve `payments.billing_snapshot` alanlarını kapsayacak şekilde genişletildi (`pro-checkout` dahil isteğe bağlı rıza zaman damgası ve checkout `locale`).
+4. **Tam Tarayıcı Denetimi Düzeltmeleri:** Kalan 4 adet `?v=corp2` görseli `?v=corp3` sürümüne yükseltildi; yetkisiz kullanıcıların `#saha` açılışındaki 403 ağ hataları temiz erişim bilgi kartıyla önlendi; `#studio`, `#tasarim-kutuphanesi`, `#kesfet`, `#musteri-avi`, `#siparislerim` ve `#indir` ekranlarındaki küçük dokunma hedefleri >=38–44px'e çıkarıldı; `spectrum/download-legal.css` yeni `unified.css` açık/koyu tema belirteçleriyle hizalandı.
 
 ---
 

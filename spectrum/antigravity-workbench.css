@@ -1132,12 +1132,20 @@ button.ag-tele-chip {
   border: 1px solid var(--ag-role-agent-line);
 }
 
-/* 13. Kabuk Vurgu Rengi Seçici */
+/* 13. Kabuk Vurgu Rengi Seçici (yatay & kompakt) */
 .ag-accent-picker {
   display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: nowrap;
+  gap: 8px;
+  padding: 6px 2px 2px;
+}
+.ag-accent-picker.has-labels {
   flex-direction: column;
-  gap: 5px;
-  padding: 6px 10px;
+  align-items: stretch;
+  padding: 4px 0;
 }
 .ag-accent-picker.is-compact {
   flex-direction: row;
@@ -1145,46 +1153,79 @@ button.ag-tele-chip {
   padding: 0;
 }
 .ag-accent-lbl {
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 600;
   color: var(--spectrum-muted);
+  white-space: nowrap;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .ag-accent-swatches {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 6px;
+}
+.ag-accent-picker.has-labels .ag-accent-swatches {
+  flex-wrap: wrap;
 }
 .ag-accent-dot {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 5px;
   min-height: 28px;
-  padding: 3px 8px;
+  padding: 3px 9px;
   border-radius: 999px;
   border: 1px solid var(--spectrum-line);
   background: var(--spectrum-raised);
   color: var(--spectrum-text);
   font-size: 11.5px;
   cursor: pointer;
+  flex: none;
+  transition: transform .15s ease, border-color .15s ease, box-shadow .15s ease;
 }
+.ag-accent-dot.is-swatch,
 .ag-accent-picker.is-compact .ag-accent-dot {
   width: 26px;
   height: 26px;
   min-height: 26px;
   padding: 0;
-  justify-content: center;
+  background: transparent;
+  border-color: color-mix(in srgb, var(--spectrum-line) 75%, transparent);
+}
+.ag-accent-dot:hover {
+  transform: scale(1.06);
+  border-color: var(--spectrum-text-2);
+}
+.ag-accent-dot:focus-visible {
+  outline: 2px solid var(--spectrum-accent);
+  outline-offset: 2px;
 }
 .ag-accent-dot.on {
   border-color: var(--spectrum-accent);
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--spectrum-accent) 28%, transparent);
 }
 .ag-accent-dot i {
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  color: #ffffff;
+  forced-color-adjust: none;
+}
+.ag-accent-dot.has-labels i,
+.ag-accent-picker.has-labels .ag-accent-dot i {
   width: 12px;
   height: 12px;
-  border-radius: 999px;
-  display: inline-block;
-  flex: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ag-accent-dot { transition: none; }
+  .ag-accent-dot:hover { transform: none; }
 }
 
 /* v6.112.0 — Tek Cüzdan (Kredi + BYOK), Neon Orkestratör ve Çerçevesiz Premium Şablon Stilleri */

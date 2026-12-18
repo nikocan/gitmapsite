@@ -14,7 +14,7 @@ Bu bölüm ve [OpenAI geçiş sözleşmesi](docs/OPENAI-GECISI.md) güncel 9.0 d
 
 # Gitmapsite — Uygulama Dünyası
 
-## İndirilebilir Platform Dağıtımı, Kurumsal Kimlik ve Uluslararası Yasal Uyum (v9.22.0)
+## İndirilebilir Platform Dağıtımı, Kurumsal Kimlik ve Uluslararası Yasal Uyum (v9.23.0)
 
 ### Nerede
 
@@ -22,10 +22,10 @@ Bu bölüm ve [OpenAI geçiş sözleşmesi](docs/OPENAI-GECISI.md) güncel 9.0 d
 
 ### Ne yapar
 
-- **Gerçek İndirilebilir Dağıtım Merkezi (`/indir/` & `#indir`) ve Yerel Android APK Kabuğu:** `server/app-distribution.mjs`, platforma özel `com.gitmapp.studio` / `Gitmapp` paketleri üreterek Android APK v2 (`GET /api/app/download/gitmapp-android.apk`), iOS tam ekran WebClip `.mobileconfig`, PWA kurulumu ve Google Play / App Store Capacitor 6 proje paketi (`GET /api/app/download/gitmapp-store-bundle.zip`) sunar. `android/agent-shell/.../MainActivity.java` dosya yükleme (`onShowFileChooser`), `DownloadManager` indirme dinleyicisi, 3. taraf çerez desteği, `onNewIntent` derin bağlantılar ve alt alan adı izniyle yeniden derlenmiştir; Capacitor paketine kamera ve fotoğraf kütüphanesi iOS izinleri eklenmiştir.
+- **Gerçek İndirilebilir Dağıtım Merkezi (`/indir/` & `#indir`) ve Yerel Android APK Kabuğu:** `server/app-distribution.mjs`, platforma özel `com.gitmapp.studio` / `Gitmapp` paketleri üreterek Android APK v2 (`GET /api/app/download/gitmapp-android.apk`), iOS tam ekran WebClip `.mobileconfig`, PWA kurulumu ve Google Play / App Store Capacitor 6 proje paketi (`GET /api/app/download/gitmapp-store-bundle.zip`) sunar (`CommandPalette` üzerinden de `#indir` ile erişilir). `android/agent-shell/.../MainActivity.java` dosya yükleme (`onShowFileChooser`), `DownloadManager` indirme dinleyicisi, 3. taraf çerez desteği, `onNewIntent` derin bağlantılar ve alt alan adı izniyle yeniden derlenmiştir; Capacitor paketine kamera ve fotoğraf kütüphanesi iOS izinleri eklenmiştir.
 - **Kurumsal Marka Kimliği ve Görsel Paket:** `tools/build_brand.py` standart SVG `<clipPath>` ile yüksek kontrastlı optik boşluklu yeni Gitmapp monogramını (`brand/app-icon.svg`, `brand/mark.svg`, `brand/lockup-*.svg`), tüm PWA boyutlarını (`144x144`–`1024x1024`), `brand/og-image.png` (1200×630) ve mağaza ekran görüntülerini üretir; tüm uygulama içi ikon referansları `?v=corp3` sürümüne hizalanmıştır.
-- **Uluslararası Yasal Uyum, Core Agent Kuralı & Moderasyon (`/yasal/`, `server/compliance.mjs`, `AdminComplianceReports`):** İki dilli (TR/EN) Gizlilik Politikası (GDPR/CCPA), 6698 sayılı KVKK Aydınlatma Metni, Kullanım Koşulları, Mesafeli Satış Ön Bilgilendirmesi, EU AI Act Madde 50 şeffaflığı, tek tıkla JSON veri dışa aktarma (`GET /api/me/export`), kalıcı hesap silme (`DELETE /api/me`), içerik ihlal bildirimi (`POST /api/legal/report`), Core Agent `compliance_reports` kuralı ve Yönetim merkezi moderasyon paneli (`GET/PATCH /api/admin/compliance/reports*`) sağlar.
-- **Ödeme Onayı İzi, Saha Yetki Koruması ve Mobil Dokunma Ergonomisi:** `BuyCredits` + `POST /api/billing/checkout` mesafeli satış rıza zaman damgası (`consent_at`, `consent_version`) ve tarayıcı diline duyarlı Stripe Checkout `locale` (`tr`/`auto`) kaydeder; `BillingHistory` HTML kaçışlı yazdırılabilir makbuz üretir; `#saha` yetkisiz kullanıcılar için 403 hatası yerine temiz bilgi kartı gösterir ve mobilde küçük kalan dokunma hedefleri en az 38–44px’e çıkarılmıştır.
+- **Uluslararası Yasal Uyum, Core Agent Kuralı & Moderasyon (`/yasal/`, `server/compliance.mjs`, `AdminComplianceReports`):** İki dilli (TR/EN) Gizlilik Politikası (GDPR/CCPA), 6698 sayılı KVKK Aydınlatma Metni, Kullanım Koşulları, Mesafeli Satış Ön Bilgilendirmesi, EU AI Act Madde 50 şeffaflığı, fatura profili ve Pro lisansları dahil tek tıkla JSON veri dışa aktarma (`GET /api/me/export`), fatura anlık görüntüsünü (`billing_snapshot`) temizleyerek kalıcı hesap silme (`DELETE /api/me`), içerik ihlal bildirimi (`POST /api/legal/report`), Core Agent `compliance_reports` kuralı ve Yönetim merkezi moderasyon paneli (`GET/PATCH /api/admin/compliance/reports*`) sağlar.
+- **Ödeme Onayı İzi, Saha Yetki Koruması ve Mobil Dokunma Ergonomisi:** `BuyCredits`, `POST /api/billing/checkout` ve `POST /api/billing/pro-checkout` mesafeli satış rıza zaman damgası (`consent_at`, `consent_version`) ile tarayıcı diline duyarlı Stripe Checkout `locale` (`tr`/`auto`) kaydeder; `BillingHistory` TRY/USD Pro dahil HTML kaçışlı yazdırılabilir makbuz üretir; `#saha` yetkisiz kullanıcılar için 403 hatası yerine temiz bilgi kartı gösterir ve mobilde küçük kalan dokunma hedefleri en az 38–44px’e çıkarılmıştır.
 
 ### Testler
 
@@ -98,6 +98,23 @@ Gitmapp'in Kod Ajanı ve Ajan Filosu yapısını üçüncü ayak olan **Uygulama
 
 - `node --test server/fleet-bridge.test.mjs server/oti-connector-guide.test.mjs server/fleet.test.mjs server/fleet-perms.test.mjs`
 - `node --test server/*.test.mjs`
+- `node tools/rules-check.mjs origin/main HEAD`
+
+## Gitmapp Sahne, $199 Pro Lisansı ve Store Yayını (v9.21.0)
+
+### Nerede
+
+`server/store-launch.mjs`, `server/payments.mjs`, `spectrum/gitmapp-sahne.js`, `spectrum/gitmapp-sahne.css`, `spectrum/store-pro.js`, `kurumsal/{gizlilik,kullanim-kosullari,hesap-silme,destek}.html` ve `docs/PAZAR-VE-STORE-SATIS-PLANI.md`.
+
+### Ne yapar
+
+- **Gitmapp Sahne & Dinamik Arka Planlar:** `Geliştirici`, `Asistan Oluşturucu` ve `Eğlenceli Gitmapp` çalışma temalarını 5 arka plan moduyla (`Sade`, `Canlı`, `Enerjik` mod rezonanslı, `Izgara`, `Eğlenceli`) sunar; kabuk tercihleri `PATCH /api/me/profile` ile hesaba kaydedilir. Kompakt vurgu rengi seçici tek satır yatay noktalar hâlinde çalışır.
+- **$199 Gitmapp Pro & Hesap/Fatura Ayarları:** `POST /api/billing/pro-checkout` (Stripe USD $199 + TRY/USD Havale/EFT), `GET/PUT /api/me/billing-profile`, `POST /api/billing/pro-activate` (`GM-PRO-…` lisans anahtarı etkinleştirme) ve yönetici lisans verme/iptal araçlarını sağlar.
+- **Store Yayını (`server/store-launch.mjs`):** `GET /api/store-launch/public`, `GET/POST /api/admin/store-launch` ve `POST /api/admin/store-launch/package` uçlarıyla Web / Google Play / App Store hazırlık skorunu, $199 birim ekonomisini ve `capacitor.config.json` + mağaza metadata dosyalarını içeren ZIP paketini üretir.
+
+### Testler
+
+- `node --test server/payments.test.mjs server/store-launch.test.mjs server/gitmapp-sahne-pro-v921.test.mjs server/antigravity-mobile-ux-v920.test.mjs`
 - `node tools/rules-check.mjs origin/main HEAD`
 
 ## Saha Satış Sektör Katmanları, Oto Yedek Parça AI, Keşfet / Görsel / URL Stil Klonlama ve Premium Vitrinler (v9.9.0)

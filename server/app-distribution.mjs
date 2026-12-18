@@ -85,9 +85,9 @@ export function registerAppDistribution({ db, route, siteUrl = "https://gitmapp.
   function getVersion() {
     try {
       const v = typeof buildVersion === "function" ? buildVersion() : buildVersion;
-      return /^\d+\.\d+\.\d+$/.test(String(v || "")) ? String(v) : "9.22.0";
+      return /^\d+\.\d+\.\d+$/.test(String(v || "")) ? String(v) : "9.23.0";
     } catch {
-      return "9.22.0";
+      return "9.23.0";
     }
   }
 
