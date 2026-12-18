@@ -1991,16 +1991,20 @@ export async function capturePage(targetUrl, {
 
   // İsteğe bağlı görsel yerelleştirme
   const assetUrlMap = new Map();
+  const imgMetaMap = new Map();
   const localizedAssets = [];
-  if (typeof saveAsset === "function" && options.includeImages !== false) {
-    const candidates = new Set();
-    for (const m of raw.matchAll(/<(img|source|video)\b[^>]*>/gi)) {
-      const a = attrs(m[0]);
-      const best = srcsetBest(a.srcset || a["data-srcset"], base);
-      const src = absUrl(a["data-src"] || a["data-lazy-src"] || a["data-original"] || a.src || a.poster || "", base);
-      if (best && !best.startsWith("data:")) candidates.add(best);
-      else if (src && !src.startsWith("data:")) candidates.add(src);
+  for (const m of raw.matchAll(/<(img|source|video)\b[^>]*>/gi)) {
+    const a = attrs(m[0]);
+    const best = srcsetBest(a.srcset || a["data-srcset"], base);
+    const src = absUrl(a["data-src"] || a["data-lazy-src"] || a["data-original"] || a.src || a.poster || "", base);
+    const chosen = (best && !best.startsWith("data:")) ? best : (src && !src.startsWith("data:") ? src : "");
+    if (chosen && !imgMetaMap.has(chosen)) {
+      const cleanAlt = String(a.alt || a["aria-label"] || a.title || "").replace(/\s+/g, " ").trim().slice(0, 80);
+      imgMetaMap.set(chosen, cleanAlt);
     }
+  }
+  if (typeof saveAsset === "function" && options.includeImages !== false) {
+    const candidates = new Set(imgMetaMap.keys());
     for (const m of cssAll.matchAll(/url\(\s*(['"]?)([^'")]+)\1\s*\)/gi)) {
       const u = absUrl(m[2], base);
       if (u && !u.startsWith("data:") && !/\.(woff2?|ttf|otf|eot)(\?|$)/i.test(u)) candidates.add(u);
@@ -2020,7 +2024,7 @@ export async function capturePage(targetUrl, {
           const saved = await saveAsset({ url: u, ...info, bytes: r.buf.length, category: classify({ url: u, ...info }) }, r.buf);
           if (saved?.publicUrl) {
             assetUrlMap.set(u, saved.publicUrl);
-            localizedAssets.push(saved);
+            localizedAssets.push({ ...saved, alt: imgMetaMap.get(u) || "" });
           }
         } catch {}
       }
@@ -2189,6 +2193,39 @@ export async function capturePage(targetUrl, {
     .replace(/<title[\s\S]*?<\/title>/gi, "")
     .replace(/<meta\b[^>]*>/gi, "");
 
+  const localizedImages = [];
+  const seenImgUrls = new Set();
+  for (const a of localizedAssets) {
+    if (!a?.publicUrl || seenImgUrls.has(a.publicUrl)) continue;
+    seenImgUrls.add(a.publicUrl);
+    localizedImages.push({
+      id: a.id || a.file || `img-${localizedImages.length + 1}`,
+      file: a.file || "",
+      originalUrl: a.url || "",
+      publicUrl: a.publicUrl,
+      mime: a.mime || "image/png",
+      alt: a.alt || "",
+      name: a.alt ? a.alt.slice(0, 48) : (a.file || `gorsel-${localizedImages.length + 1}.${a.ext || "png"}`),
+    });
+  }
+  if (localizedImages.length < 16) {
+    for (const [origUrl, altTxt] of imgMetaMap.entries()) {
+      if (localizedImages.length >= 16) break;
+      const resolvedUrl = mapAsset(origUrl);
+      if (!resolvedUrl || seenImgUrls.has(resolvedUrl)) continue;
+      seenImgUrls.add(resolvedUrl);
+      localizedImages.push({
+        id: `ext-${localizedImages.length + 1}`,
+        file: "",
+        originalUrl: origUrl,
+        publicUrl: resolvedUrl,
+        mime: "image/*",
+        alt: altTxt || "",
+        name: altTxt || `Sayfa görseli ${localizedImages.length + 1}`,
+      });
+    }
+  }
+
   return {
     url: finalUrl,
     title: dna.title,
@@ -2198,8 +2235,168 @@ export async function capturePage(targetUrl, {
     sections: sections.map(({ html: _sh, ...meta }) => meta),
     sectionHtmlMap: Object.fromEntries(sections.map((s) => [s.id, s.html])),
     localizedCount: localizedAssets.length,
+    localizedImages,
     bytes: h.length,
   };
+}
+
+// ---------- Web DNA → Düzenlenebilir Örnek HTML Sayfası ----------
+export function buildDnaSampleHtml(dna = {}, {
+  title = "",
+  sourceUrl = "",
+  kind = "site",
+  colorOverrides = null,
+  screenshots = [],
+  images = [],
+  mobileConvert = false,
+} = {}) {
+  const safeHex = (v, fb) => (/^#[0-9a-f]{6}$/i.test(String(v || "").trim()) ? String(v).trim() : fb);
+  const rawRoles = dna?.roles || dna?.palette?.roles || {};
+  const paletteList = Array.isArray(dna?.palette)
+    ? dna.palette.map((c) => (typeof c === "string" ? { hex: c } : c))
+    : (Array.isArray(dna?.palette?.colors) ? dna.palette.colors : []);
+  const roles = { ...rawRoles, ...(colorOverrides || {}) };
+  const primary = safeHex(roles.primary || paletteList[0]?.hex, "#4f8cff");
+  const accent = safeHex(roles.accent || paletteList[1]?.hex, primary);
+  const background = safeHex(roles.background, "#0f172a");
+  const surface = safeHex(roles.surface, "#16213e");
+  const text = safeHex(roles.text, "#f8fafc");
+  const muted = safeHex(roles.muted, "#94a3b8");
+  const isLightHex = (hex) => {
+    const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex);
+    if (!m) return false;
+    const r = parseInt(m[1], 16), g = parseInt(m[2], 16), b = parseInt(m[3], 16);
+    return (0.299 * r + 0.587 * g + 0.114 * b) > 155;
+  };
+  const onPrimary = isLightHex(primary) ? "#0b1120" : "#ffffff";
+  const fontsRaw = Array.isArray(dna?.typography?.fonts)
+    ? dna.typography.fonts.map((f) => (typeof f === "string" ? f : f?.name)).filter(Boolean)
+    : (Array.isArray(dna?.fonts) ? dna.fonts.filter(Boolean) : []);
+  const mainFont = fontsRaw[0] || "Inter";
+  const headFont = fontsRaw[1] || mainFont;
+  const fontLinksList = dna?.typography?.fontLinks || dna?.fontLinks || [];
+  const fontLinks = (Array.isArray(fontLinksList) ? fontLinksList : []).slice(0, 3).map((u) => `<link rel="stylesheet" href="${escHtml(u)}">`).join("\n");
+  const radius = Number.isFinite(dna?.styles?.avgRadius) ? dna.styles.avgRadius : (Number.isFinite(dna?.avgRadius) ? dna.avgRadius : 14);
+  const glassOn = !!(dna?.styles?.glass || dna?.glass);
+  const gradients = (dna?.gradients || dna?.palette?.gradients || []).filter(Boolean);
+  const heroGradient = gradients[0] || `radial-gradient(120% 90% at 85% 15%, color-mix(in srgb, ${accent} 34%, transparent), transparent 60%), linear-gradient(135deg, color-mix(in srgb, ${primary} 22%, ${surface}), ${surface})`;
+  const shadows = (dna?.styles?.shadows || dna?.shadows || []).filter(Boolean);
+  const cardShadow = shadows[0] || "0 18px 40px -18px rgba(0,0,0,0.45)";
+  const pageTitle = escHtml(title || dna?.title || (dna?.host ? `${dna.host} · DNA Şablonu` : "Gitmapp DNA Şablonu"));
+  const hostBadge = escHtml(dna?.host || (() => { try { return sourceUrl ? new URL(sourceUrl).hostname : ""; } catch { return ""; } })() || "Web DNA");
+  const iconsPreview = (dna?.icons || []).slice(0, 8).map((ic) => `<span class="gm-ic" title="${escHtml(ic.label || "")}">${ic.svg || ""}</span>`).join("");
+  const swatchSource = paletteList.length ? paletteList : [{ hex: primary }, { hex: accent }, { hex: background }, { hex: surface }, { hex: text }];
+  const paletteSwatches = swatchSource.slice(0, 12).map((c) => {
+    const hx = typeof c === "string" ? c : c?.hex;
+    return hx ? `<div class="gm-sw"><i style="background:${escHtml(hx)}"></i><code>${escHtml(hx)}</code></div>` : "";
+  }).filter(Boolean).join("");
+  const featTags = (dna?.features || []).slice(0, 6);
+  const interactionTags = (dna?.interactions || dna?.effects?.interactions || dna?.effects || []).slice(0, 6);
+  const heroVisual = (Array.isArray(screenshots) && screenshots.find((s) => s?.publicUrl || s?.url)) || (Array.isArray(images) && images.find((i) => i?.publicUrl || i?.url)) || null;
+  const heroImgSrc = heroVisual ? (heroVisual.publicUrl || heroVisual.url) : "";
+  const heroSplit = (dna?.layout?.heroLayout || "") === "split" || !!heroImgSrc;
+  const defaultFeatures = [
+    ["Çıkarılan Marka Paleti", `Ana (${primary}), vurgu (${accent}) ve yüzey katmanları tek tema altında birebir korundu.`],
+    ["Tipografi & Ritmik Dikey Akış", `${mainFont} / ${headFont} font eşleşmesi, ${radius}px köşe yarıçapı ve dengeli boşluk oranı.`],
+    ["Canlı Düzenlemeye Hazır", kind === "app" ? "Yönetim kartları, filtreli liste görünümü ve hızlı aksiyonlarla üretime hazır panel iskelesi." : "Hero alanı, hizmet kartları ve çalışma içi iletişim formuyla anında özelleştirilebilir."]
+  ];
+  const cards = (dna?.sections?.length ? dna.sections.slice(0, 3).map((s, idx) => [
+    s.name || defaultFeatures[idx]?.[0] || `Bölüm ${idx + 1}`,
+    s.kind ? `${s.kind} düzeni · çıkarılan tasarım DNA'sı ile uyarlandı.` : (defaultFeatures[idx]?.[1] || "")
+  ]) : defaultFeatures);
+
+  return `<!doctype html>
+<html lang="tr" data-gm-dna-template="1">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${pageTitle}</title>
+${fontLinks}
+${mobileConvert ? MOBILE_ADAPT_CSS : ""}
+<style>
+:root{
+  --renk-ana:${primary};--renk-vurgu:${accent};--renk-zemin:${background};--renk-yuzey:${surface};
+  --renk-metin:${text};--renk-soluk:${muted};--on-ana:${onPrimary};--kose:${radius}px;
+  --golge:${cardShadow};--yazi-govde:"${escHtml(mainFont)}",system-ui,sans-serif;--yazi-baslik:"${escHtml(headFont)}",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--renk-zemin);color:var(--renk-metin);font-family:var(--yazi-govde);line-height:1.62;-webkit-font-smoothing:antialiased}
+.w{max-width:1160px;margin:0 auto;padding:0 22px}
+header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--renk-zemin) 86%,transparent);backdrop-filter:blur(14px);border-bottom:1px solid color-mix(in srgb,var(--renk-metin) 12%,transparent)}
+header .w{display:flex;align-items:center;justify-content:space-between;min-height:68px;gap:16px;flex-wrap:wrap}
+.brand{font-family:var(--yazi-baslik);font-weight:750;font-size:19px;display:flex;align-items:center;gap:10px;text-decoration:none;color:inherit}
+.brand i{width:12px;height:12px;border-radius:50%;background:var(--renk-ana);box-shadow:0 0 0 4px color-mix(in srgb,var(--renk-ana) 22%,transparent);display:inline-block}
+nav{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+nav a{color:inherit;text-decoration:none;font-weight:550;font-size:14px;opacity:.85}
+nav a:hover{color:var(--renk-ana);opacity:1}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 22px;border-radius:var(--kose);border:1px solid transparent;background:var(--renk-ana);color:var(--on-ana);font:600 14px/1.2 var(--yazi-govde);cursor:pointer;text-decoration:none;transition:transform 160ms ease,opacity 160ms ease}
+.btn:hover{opacity:.92;transform:translateY(-1px)}
+.btn.sec{background:color-mix(in srgb,var(--renk-yuzey) 84%,transparent);color:var(--renk-metin);border-color:color-mix(in srgb,var(--renk-metin) 20%,transparent)}
+.hero{padding:clamp(42px,8vw,86px) 0;display:grid;gap:28px;align-items:center;grid-template-columns:${heroSplit ? "minmax(0,1.08fr) minmax(0,.92fr)" : "minmax(0,1fr)"};text-align:${heroSplit ? "left" : "center"}}
+.hero-badge{display:inline-flex;align-items:center;gap:7px;padding:5px 12px;border-radius:999px;background:color-mix(in srgb,var(--renk-ana) 14%,var(--renk-yuzey));border:1px solid color-mix(in srgb,var(--renk-ana) 32%,transparent);color:var(--renk-ana);font-size:12px;font-weight:650;margin-bottom:16px}
+.hero h1{font-family:var(--yazi-baslik);font-size:clamp(30px,5.2vw,54px);line-height:1.08;letter-spacing:-.03em;margin:0 0 16px}
+.hero p{max-width:600px;margin:${heroSplit ? "0 0 26px" : "0 auto 26px"};color:var(--renk-soluk);font-size:clamp(15px,2vw,18px)}
+.acts{display:flex;gap:12px;justify-content:${heroSplit ? "flex-start" : "center"};flex-wrap:wrap}
+.hero-visual{border-radius:calc(var(--kose) + 4px);border:1px solid color-mix(in srgb,var(--renk-metin) 14%,transparent);background:${heroGradient};box-shadow:var(--golge);padding:16px;min-height:260px;display:flex;flex-direction:column;justify-content:space-between;gap:12px;overflow:hidden;${glassOn ? "backdrop-filter:blur(16px);" : ""}}
+.hero-visual img{width:100%;height:auto;max-height:360px;object-fit:cover;border-radius:var(--kose);display:block}
+.dna-meta{display:flex;flex-wrap:wrap;gap:8px}
+.dna-chip{padding:4px 10px;border-radius:999px;background:color-mix(in srgb,var(--renk-zemin) 65%,var(--renk-yuzey));border:1px solid color-mix(in srgb,var(--renk-metin) 12%,transparent);font-size:12px;color:var(--renk-metin)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px;padding:12px 0 42px}
+.card{background:var(--renk-yuzey);border:1px solid color-mix(in srgb,var(--renk-metin) 12%,transparent);border-radius:var(--kose);padding:22px;box-shadow:var(--golge);${glassOn ? "backdrop-filter:blur(14px);" : ""}}
+.card h3{margin:0 0 8px;font-family:var(--yazi-baslik);font-size:18px}
+.card p{margin:0;color:var(--renk-soluk);font-size:14px}
+.sw-grid{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.gm-sw{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:10px;border:1px solid color-mix(in srgb,var(--renk-metin) 12%,transparent);font-size:12px;background:color-mix(in srgb,var(--renk-zemin) 45%,var(--renk-yuzey))}
+.gm-sw i{width:18px;height:18px;border-radius:6px;display:inline-block}
+.ic-row{display:flex;flex-wrap:wrap;gap:12px;margin-top:14px}
+.gm-ic{width:38px;height:38px;display:grid;place-items:center;border-radius:10px;border:1px solid color-mix(in srgb,var(--renk-metin) 12%,transparent)}
+.gm-ic svg{width:20px;height:20px}
+.cta-form{display:grid;grid-template-columns:1fr auto;gap:10px;margin-top:14px}
+.cta-form input{min-height:44px;padding:10px 14px;border-radius:var(--kose);border:1px solid color-mix(in srgb,var(--renk-metin) 18%,transparent);background:color-mix(in srgb,var(--renk-zemin) 65%,var(--renk-yuzey));color:var(--renk-metin);font:inherit}
+footer{border-top:1px solid color-mix(in srgb,var(--renk-metin) 12%,transparent);padding:26px 0 42px;color:var(--renk-soluk);font-size:13px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
+@media(max-width:780px){.hero{grid-template-columns:1fr;text-align:left}.cta-form{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.btn{transition:none}}
+</style>
+</head>
+<body>
+<header><div class="w"><a class="brand" href="#basla"><i></i><span>${pageTitle}</span></a><nav><a href="#ozellikler">Bölümler</a><a href="#palet">Tasarım DNA</a><a href="#iletisim">İletişim</a><a class="btn" href="#basla">Başla</a></nav></div></header>
+<main class="w">
+  <section class="hero" id="basla">
+    <div>
+      <span class="hero-badge">${hostBadge} · Tasarım DNA Şablonu</span>
+      <h1>${pageTitle}</h1>
+      <p>${escHtml(dna?.description || "Kaynak sitenin tüm renk rolleri, gradyanları, yazı tipi ölçeği ve bileşen kurallarıyla oluşturulmuş düzenlenebilir örnek HTML şablonu.")}</p>
+      <div class="acts"><a class="btn" href="#ozellikler">Bölümleri İncele</a><a class="btn sec" href="#palet">Renk & Tipografi</a></div>
+    </div>
+    <div class="hero-visual">
+      ${heroImgSrc ? `<img src="${escHtml(heroImgSrc)}" alt="${pageTitle} önizleme görseli"/>` : `<div style="padding:24px 10px"><strong style="display:block;font-size:20px;margin-bottom:8px">${pageTitle}</strong><span style="color:var(--renk-soluk);font-size:14px">${escHtml(mainFont)} · Köşe ~${radius}px</span></div>`}
+      <div class="dna-meta">
+        ${featTags.map((f) => `<span class="dna-chip">${escHtml(f)}</span>`).join("")}
+        ${interactionTags.slice(0, 3).map((e) => `<span class="dna-chip">${escHtml(e)}</span>`).join("")}
+      </div>
+    </div>
+  </section>
+  <section class="grid" id="ozellikler">
+    ${cards.map(([h, d]) => `<article class="card"><h3>${escHtml(h)}</h3><p>${escHtml(d)}</p></article>`).join("\n    ")}
+  </section>
+  <section class="card" id="palet" style="margin-bottom:24px">
+    <h3>Çıkarılan Tasarım Sistemi ve Palet</h3>
+    <div class="sw-grid">${paletteSwatches}</div>
+    ${iconsPreview ? `<div class="ic-row">${iconsPreview}</div>` : ""}
+  </section>
+  <section class="card" id="iletisim" style="margin-bottom:44px">
+    <h3>Hızlı Teklif & Başlangıç Formu</h3>
+    <p>Bu şablon üzerindeki renk, başlık, görsel ve bileşenleri Stüdyo’da doğrudan uyarlayabilirsin.</p>
+    <form class="cta-form" onsubmit="event.preventDefault();document.getElementById('gm-dna-status').textContent='Talebiniz alındı · Stüdyo şablonu kullanıma hazır.';this.reset()">
+      <input type="text" required placeholder="Adınız veya işletme adı"/>
+      <button type="submit" class="btn">Gönder</button>
+    </form>
+    <p id="gm-dna-status" role="status" aria-live="polite" style="margin-top:10px;color:var(--renk-ana)"></p>
+  </section>
+  <footer><span>${pageTitle}</span><span>Kaynak: ${hostBadge} · Gitmapp DNA Şablonu</span></footer>
+</main>
+</body>
+</html>`;
 }
 
 // ---------- Seçici Paketleyici (Tam sayfa / Seçili bölümler / Yalnızca Tasarım Sistemi) ----------
@@ -2212,16 +2409,6 @@ export function assembleSelection(capture, {
 } = {}) {
   const dna = capture.dna;
   const pageTitle = escHtml(title || capture.title || dna?.title || "Gitmapp Tasarım");
-  const roles = { ...(dna?.palette?.roles || {}), ...(colorOverrides || {}) };
-  const primary = /^#[0-9a-f]{6}$/i.test(roles.primary || "") ? roles.primary : "#4f8cff";
-  const accent = /^#[0-9a-f]{6}$/i.test(roles.accent || "") ? roles.accent : primary;
-  const background = /^#[0-9a-f]{6}$/i.test(roles.background || "") ? roles.background : "#ffffff";
-  const surface = /^#[0-9a-f]{6}$/i.test(roles.surface || "") ? roles.surface : background;
-  const text = /^#[0-9a-f]{6}$/i.test(roles.text || "") ? roles.text : "#111111";
-  const muted = /^#[0-9a-f]{6}$/i.test(roles.muted || "") ? roles.muted : "#6b7280";
-  const mainFont = dna?.typography?.fonts?.[0]?.name || "Inter";
-  const headFont = dna?.typography?.fonts?.[1]?.name || mainFont;
-  const radius = Number.isFinite(dna?.styles?.avgRadius) ? dna.styles.avgRadius : 12;
 
   if (mode === "sections" && Array.isArray(sectionIds) && sectionIds.length) {
     const pickedHtml = sectionIds.map((id) => capture.sectionHtmlMap?.[id] || "").filter(Boolean).join("\n");
@@ -2244,73 +2431,13 @@ ${INTERACTIVE_REHYDRATOR}
   }
 
   if (mode === "design-system") {
-    const fontLinks = (dna?.typography?.fontLinks || []).slice(0, 3).map((u) => `<link rel="stylesheet" href="${escHtml(u)}">`).join("\n");
-    const iconsPreview = (dna?.icons || []).slice(0, 8).map((ic) => `<span class="gm-ic" title="${escHtml(ic.label)}">${ic.svg}</span>`).join("");
-    const paletteSwatches = (dna?.palette?.colors || []).slice(0, 10).map((c) => `<div class="gm-sw"><i style="background:${escHtml(c.hex)}"></i><code>${escHtml(c.hex)}</code></div>`).join("");
-    return `<!doctype html>
-<html lang="tr">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${pageTitle}</title>
-${fontLinks}
-<style>
-:root{
-  --renk-ana:${primary};--renk-vurgu:${accent};--renk-zemin:${background};--renk-yuzey:${surface};
-  --renk-metin:${text};--renk-soluk:${muted};--kose:${radius}px;
-  --yazi-govde:"${escHtml(mainFont)}",system-ui,sans-serif;--yazi-baslik:"${escHtml(headFont)}",system-ui,sans-serif;
-}
-*{box-sizing:border-box}
-body{margin:0;background:var(--renk-zemin);color:var(--renk-metin);font-family:var(--yazi-govde);line-height:1.6}
-.w{max-width:1120px;margin:0 auto;padding:0 20px}
-header{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--renk-zemin) 88%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid color-mix(in srgb,var(--renk-metin) 12%,transparent)}
-header .w{display:flex;align-items:center;justify-content:space-between;min-height:68px;gap:16px}
-.brand{font-family:var(--yazi-baslik);font-weight:750;font-size:20px;display:flex;align-items:center;gap:10px}
-.brand i{width:12px;height:12px;border-radius:50%;background:var(--renk-ana);display:inline-block}
-nav{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
-nav a{color:inherit;text-decoration:none;font-weight:550;font-size:14px;opacity:.82}
-nav a:hover{color:var(--renk-ana);opacity:1}
-.btn{display:inline-flex;align-items:center;gap:8px;padding:12px 22px;border-radius:var(--kose);border:1px solid transparent;background:var(--renk-ana);color:#fff;font:600 14px/1 var(--yazi-govde);cursor:pointer;text-decoration:none;transition:transform 160ms ease,opacity 160ms ease}
-.btn:hover{opacity:.92;transform:translateY(-1px)}
-.btn.sec{background:transparent;color:var(--renk-metin);border-color:color-mix(in srgb,var(--renk-metin) 22%,transparent)}
-.hero{padding:clamp(48px,9vw,96px) 0;text-align:center}
-.hero h1{font-family:var(--yazi-baslik);font-size:clamp(32px,6vw,58px);line-height:1.08;letter-spacing:-.03em;margin:0 0 16px}
-.hero p{max-width:620px;margin:0 auto 28px;color:var(--renk-soluk);font-size:clamp(16px,2.2vw,19px)}
-.acts{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px;padding:24px 0 64px}
-.card{background:var(--renk-yuzey);border:1px solid color-mix(in srgb,var(--renk-metin) 12%,transparent);border-radius:var(--kose);padding:22px}
-.card h3{margin:0 0 8px;font-family:var(--yazi-baslik);font-size:18px}
-.card p{margin:0;color:var(--renk-soluk);font-size:14px}
-.sw-grid{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
-.gm-sw{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:10px;border:1px solid color-mix(in srgb,var(--renk-metin) 12%,transparent);font-size:12px}
-.gm-sw i{width:18px;height:18px;border-radius:6px;display:inline-block}
-.ic-row{display:flex;flex-wrap:wrap;gap:12px;margin-top:12px}
-.gm-ic{width:38px;height:38px;display:grid;place-items:center;border-radius:10px;border:1px solid color-mix(in srgb,var(--renk-metin) 12%,transparent)}
-.gm-ic svg{width:20px;height:20px}
-@media(prefers-reduced-motion:reduce){.btn{transition:none}}
-</style>
-</head>
-<body>
-<header><div class="w"><span class="brand"><i></i>${pageTitle}</span><nav><a href="#ozellikler">Özellikler</a><a href="#palet">Tasarım Sistemi</a><a class="btn" href="#basla">Başla</a></nav></div></header>
-<main class="w">
-  <section class="hero" id="basla">
-    <h1>${pageTitle}</h1>
-    <p>${escHtml(dna?.description || "Yakalanan sitenin renk paleti, yazı tipi ve görsel diliyle oluşturulan düzenlenebilir başlangıç sayfası.")}</p>
-    <div class="acts"><a class="btn" href="#ozellikler">Hemen İncele</a><a class="btn sec" href="#palet">Tasarım Detayları</a></div>
-  </section>
-  <section class="grid" id="ozellikler">
-    <article class="card"><h3>Renk & Tipografi</h3><p>${escHtml(mainFont)} yazı tipi, ${radius}px köşe dili ve çıkarılan marka renk rolleri hazır.</p></article>
-    <article class="card"><h3>Esnek Düzen</h3><p>Mobil ve masaüstü ekranlara anında uyum sağlayan temiz bileşen ızgarası.</p></article>
-    <article class="card"><h3>Yapay Zekâya Hazır</h3><p>Stüdyo sohbetinden yeni bölümler, formlar ve etkileşimler ekleyerek geliştirmeye devam et.</p></article>
-  </section>
-  <section class="card" id="palet" style="margin-bottom:56px">
-    <h3>Çıkarılan Tasarım Sistemi</h3>
-    <div class="sw-grid">${paletteSwatches}</div>
-    ${iconsPreview ? `<div class="ic-row">${iconsPreview}</div>` : ""}
-  </section>
-</main>
-</body>
-</html>`;
+    return buildDnaSampleHtml(dna, {
+      title: title || capture.title || dna?.title || "Gitmapp Tasarım",
+      sourceUrl: capture.url || "",
+      colorOverrides,
+      images: capture.localizedImages || [],
+      mobileConvert,
+    });
   }
 
   // Varsayılan: Birebir tam sayfa (gerekirse mobil uyumluluk + renk override eklenmiş hâli)
@@ -2548,6 +2675,151 @@ export async function captureWithChromium(url, { chromiumPath, device = "desktop
   }
 }
 
+export function resolveChromiumBinary(preferred = "") {
+  const candidates = [
+    preferred,
+    process.env.EXPLORER_CHROMIUM,
+    "/usr/bin/google-chrome",
+    "/usr/bin/google-chrome-stable",
+    "/usr/bin/chromium",
+    "/usr/bin/chromium-browser",
+  ].filter((p) => typeof p === "string" && p.trim());
+  for (const bin of candidates) {
+    try {
+      if (fs.existsSync(bin.trim())) return bin.trim();
+    } catch {}
+  }
+  return "";
+}
+
+export async function capturePageScreenshots(url, {
+  chromiumPath = "",
+  capDir,
+  captureId,
+  publicBase = "",
+  db = null,
+  userId = "",
+  host = "",
+  timeoutMs = 20000,
+} = {}) {
+  const bin = resolveChromiumBinary(chromiumPath);
+  if (!bin || !capDir || !captureId || typeof globalThis.WebSocket !== "function") {
+    return { screenshots: [], note: "Headless tarayıcı bu sunucuda mevcut değil." };
+  }
+  fs.mkdirSync(capDir, { recursive: true });
+  const slug = String(host || (() => { try { return new URL(url).hostname; } catch { return "site"; } })())
+    .toLowerCase()
+    .replace(/^www\./, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 28) || "site";
+
+  const port = 9300 + Math.floor(Math.random() * 500);
+  const proc = spawn(bin, [
+    "--headless=new",
+    "--no-sandbox",
+    "--disable-gpu",
+    "--disable-dev-shm-usage",
+    `--remote-debugging-port=${port}`,
+    "--window-size=1440,900",
+    "about:blank",
+  ], { stdio: "ignore" });
+
+  try {
+    let wsUrl = "";
+    const deadline = Date.now() + 6000;
+    while (Date.now() < deadline && !wsUrl) {
+      await new Promise((r) => setTimeout(r, 180));
+      try {
+        const res = await fetch(`http://127.0.0.1:${port}/json/list`, { signal: AbortSignal.timeout(1000) });
+        const list = await res.json();
+        wsUrl = list.find((t) => t.type === "page" && t.webSocketDebuggerUrl)?.webSocketDebuggerUrl || "";
+      } catch {}
+    }
+    if (!wsUrl) return { screenshots: [], note: "Tarayıcı oturumu başlatılamadı." };
+
+    const buffers = await new Promise((resolve, reject) => {
+      const ws = new WebSocket(wsUrl);
+      let seq = 0;
+      const pending = new Map();
+      const timer = setTimeout(() => { try { ws.close(); } catch {} reject(new Error("Ekran görüntüsü zaman aşımı")); }, timeoutMs);
+      const call = (method, params = {}) => new Promise((ok, bad) => {
+        const id = ++seq;
+        pending.set(id, { ok, bad });
+        ws.send(JSON.stringify({ id, method, params }));
+      });
+      ws.onmessage = (ev) => {
+        try {
+          const msg = JSON.parse(String(ev.data));
+          if (msg.id && pending.has(msg.id)) {
+            const p = pending.get(msg.id);
+            pending.delete(msg.id);
+            if (msg.error) p.bad(new Error(msg.error.message || "CDP hatası"));
+            else p.ok(msg.result);
+          }
+        } catch {}
+      };
+      ws.onerror = () => { clearTimeout(timer); reject(new Error("CDP bağlantı hatası")); };
+      ws.onopen = async () => {
+        try {
+          await call("Page.enable");
+          await call("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
+          await call("Network.setUserAgentOverride", { userAgent: DESKTOP_UA });
+          await call("Page.navigate", { url });
+          await new Promise((r) => setTimeout(r, 2200));
+
+          const deskShot = await call("Page.captureScreenshot", { format: "png", captureBeyondViewport: false });
+          const fullShot = await call("Page.captureScreenshot", { format: "png", captureBeyondViewport: true });
+
+          await call("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+          await call("Network.setUserAgentOverride", { userAgent: MOBILE_UA });
+          await new Promise((r) => setTimeout(r, 700));
+          const mobShot = await call("Page.captureScreenshot", { format: "png", captureBeyondViewport: false });
+
+          clearTimeout(timer);
+          ws.close();
+          resolve([
+            { kind: "desktop", suffix: "masaustu", label: "Masaüstü Ekranı", width: 1440, height: 900, data: deskShot?.data },
+            { kind: "mobile", suffix: "mobil", label: "Mobil Ekranı", width: 390, height: 844, data: mobShot?.data },
+            { kind: "fullpage", suffix: "tam-sayfa", label: "Tam Sayfa Görünümü", width: 1440, height: 900, data: fullShot?.data },
+          ]);
+        } catch (err) {
+          clearTimeout(timer);
+          try { ws.close(); } catch {}
+          reject(err);
+        }
+      };
+    });
+
+    const screenshots = [];
+    const ins = db ? db.prepare("INSERT INTO explorer_assets(id,capture_id,user_id,file,mime,bytes) VALUES(?,?,?,?,?,?)") : null;
+    for (const item of (buffers || [])) {
+      if (!item?.data) continue;
+      const buf = Buffer.from(item.data, "base64");
+      if (!buf.length) continue;
+      const aid = crypto.randomBytes(8).toString("base64url").replace(/[-_]/g, "").slice(0, 10) || String(Date.now());
+      const file = `${slug}-${item.suffix}-${aid.slice(0, 6)}.png`;
+      await fs.promises.writeFile(path.join(capDir, file), buf);
+      if (ins) ins.run(aid, captureId, userId, file, "image/png", buf.length);
+      screenshots.push({
+        id: aid,
+        kind: item.kind,
+        label: item.label,
+        file,
+        width: item.width,
+        height: item.height,
+        bytes: buf.length,
+        publicUrl: `${publicBase}/api/explorer/f/${captureId}/${file}`,
+      });
+    }
+    return { screenshots, note: screenshots.length ? "" : "Ekran görüntüsü üretilemedi." };
+  } catch (err) {
+    return { screenshots: [], note: err?.message || "Ekran görüntüsü alınamadı." };
+  } finally {
+    try { proc.kill("SIGKILL"); } catch {}
+  }
+}
+
 // ---------- Sunucu Rota Kaydı ----------
 export function registerWebExplorer({
   db,
@@ -2560,6 +2832,7 @@ export function registerWebExplorer({
   get: customGet = null,
   now = Date.now,
 }) {
+  const resolvedChromium = resolveChromiumBinary(chromiumPath);
   if (db) {
     db.exec(`
       CREATE TABLE IF NOT EXISTS explorer_assets(
@@ -2572,6 +2845,22 @@ export function registerWebExplorer({
         created TEXT DEFAULT (datetime('now'))
       );
       CREATE INDEX IF NOT EXISTS explorer_assets_cap ON explorer_assets(capture_id);
+      CREATE TABLE IF NOT EXISTS user_templates(
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL,
+        name TEXT NOT NULL,
+        sector TEXT DEFAULT 'Web DNA',
+        kind TEXT DEFAULT 'site',
+        source_url TEXT DEFAULT '',
+        host TEXT DEFAULT '',
+        html TEXT NOT NULL,
+        dna_json TEXT DEFAULT '{}',
+        screenshots_json TEXT DEFAULT '[]',
+        colors_json TEXT DEFAULT '[]',
+        created TEXT DEFAULT (datetime('now')),
+        updated TEXT DEFAULT (datetime('now'))
+      );
+      CREATE INDEX IF NOT EXISTS user_templates_user ON user_templates(user_id, updated);
     `);
   }
   const root = dir ? path.resolve(dir) : null;
@@ -2614,25 +2903,44 @@ export function registerWebExplorer({
     need(user, 401, "Canlı web ekranını açmak için giriş yap.");
     const target = normalizeTarget(body?.url);
     const userAgent = body?.device === "mobile" ? MOBILE_UA : DESKTOP_UA;
+    const device = body?.device === "mobile" ? "mobile" : "desktop";
     checkRate(user, 40);
     active++;
     try {
-      let res;
+      let res = null;
+      let fetchErr = null;
       try {
         res = await baseGet(target, { max: LIMITS.html, accept: "text/html,application/xhtml+xml", userAgent, signal: AbortSignal.timeout(12000) });
       } catch (err) {
-        need(false, err.code === "EPRIVATE" ? 400 : 422,
-          err.code === "EPRIVATE"
-            ? "Bu adres iç ağa ait; canlı web panelinde açılamaz."
-            : "Sayfa yüklenemedi. Site erişimi engelliyor olabilir veya adresi kontrol et.");
+        fetchErr = err;
+        if (err.code === "EPRIVATE") {
+          need(false, 400, "Bu adres iç ağa ait; canlı web panelinde açılamaz.");
+        }
       }
-      const source = res.buf.toString("utf8");
-      const verification = [401,403,429].includes(res.status) ||
+      let source = res ? res.buf.toString("utf8") : "";
+      let finalUrl = res?.url || target.href;
+      let resType = res?.type || "text/html";
+      const verification = !res || [401,403,429].includes(res.status) ||
         (source.length < 80000 && /verify that you(?:'|’|&#39;)re not a robot|enable javascript and cookies to continue|<title>just a moment\.{3}<\/title>/i.test(source));
-      need(!verification, 422, "Site erişimi kısıtladı veya doğrulama istiyor. Yeni sekmede açıp ekran görüntüsünü Atölye’ye aktarabilirsin.");
-      need(res.status >= 200 && res.status < 400 && /html|xhtml/.test(res.type || "text/html"), 422, "Bu adreste herkese açık bir HTML sayfası açılamadı.");
-      need(publicUrl(res.url, undefined, allowLocal), 422, "Yönlendirilen adres canlı web panelinde açılamadı.");
-      const live = await buildLiveProxyPage(source, res.url, { get: baseGet, allowLocal });
+      const canBrowserFallback = resolvedChromium && (!allowLocal && !customGet || body?.spa === true);
+      if ((verification || !res || res.status >= 400) && canBrowserFallback) {
+        const rendered = await captureWithChromium(target.href, { chromiumPath: resolvedChromium, device }).catch(() => null);
+        if (rendered?.html && rendered.html.length > 300) {
+          source = rendered.html;
+          finalUrl = rendered.url || target.href;
+          resType = "text/html";
+          res = { status: 200, url: finalUrl, type: resType };
+        }
+      }
+      if (!res) {
+        need(false, 422, fetchErr?.message ? "Sayfa yüklenemedi. Site erişimi engelliyor olabilir veya adresi kontrol et." : "Sayfa yüklenemedi. Site erişimi engelliyor olabilir veya adresi kontrol et.");
+      }
+      const blockedAfter = [401,403,429].includes(res.status) ||
+        (source.length < 80000 && /verify that you(?:'|’|&#39;)re not a robot|enable javascript and cookies to continue|<title>just a moment\.{3}<\/title>/i.test(source));
+      need(!blockedAfter, 422, "Site erişimi kısıtladı veya doğrulama istiyor. Yeni sekmede açıp ekran görüntüsünü Atölye’ye aktarabilirsin.");
+      need(res.status >= 200 && res.status < 400 && /html|xhtml/.test(resType || "text/html"), 422, "Bu adreste herkese açık bir HTML sayfası açılamadı.");
+      need(publicUrl(finalUrl, undefined, allowLocal), 422, "Yönlendirilen adres canlı web panelinde açılamadı.");
+      const live = await buildLiveProxyPage(source, finalUrl, { get: baseGet, allowLocal });
       return { page: live };
     } finally {
       active--;
@@ -2672,14 +2980,14 @@ export function registerWebExplorer({
     need(body?.consent === true, 400, "Bu sayfanın tasarımını veya içeriğini kullanma sorumluluğunu onaylayın.");
     const device = body?.device === "mobile" ? "mobile" : "desktop";
     const options = body?.options && typeof body.options === "object" ? body.options : {};
-    const useSpa = body?.spa === true && chromiumPath;
+    const useSpa = body?.spa === true && !!resolvedChromium;
     checkRate(user, 16);
     active++;
     try {
       const captureId = rid(14);
       let liveSnapshot = body?.liveSnapshot && typeof body.liveSnapshot === "object" ? body.liveSnapshot : null;
       if (!liveSnapshot?.html && useSpa) {
-        const rendered = await captureWithChromium(target.href, { chromiumPath, device });
+        const rendered = await captureWithChromium(target.href, { chromiumPath: resolvedChromium, device });
         if (rendered?.html) liveSnapshot = rendered;
       }
 
@@ -2728,6 +3036,7 @@ export function registerWebExplorer({
           sectionHtmlMap: captured.sectionHtmlMap,
           headCss: captured.headCss,
           localizedCount: captured.localizedCount,
+          localizedImages: captured.localizedImages || [],
           bytes: finalHtml.length,
         },
       };
@@ -2738,6 +3047,189 @@ export function registerWebExplorer({
     } finally {
       active--;
     }
+  });
+
+  // 2b) Farklı Cihaz & Tam Sayfa Ekran Görüntüsü Yakalama (Headless Chrome CDP)
+  route("POST", "/api/explorer/screenshots", async ({ user, body }) => {
+    need(user, 401, "Ekran görüntüsü almak için giriş yap.");
+    const target = normalizeTarget(body?.url);
+    need(root && db, 503, "Depolama alanı hazır değil.");
+    checkRate(user, 12);
+    active++;
+    try {
+      const captureId = rid(14);
+      const capDir = path.join(root, captureId);
+      const result = await capturePageScreenshots(target.href, {
+        chromiumPath: resolvedChromium,
+        capDir,
+        captureId,
+        publicBase,
+        db,
+        userId: user.id,
+        host: target.hostname,
+      });
+      return {
+        captureId,
+        host: target.hostname,
+        screenshots: result.screenshots || [],
+        note: result.note || "",
+      };
+    } finally {
+      active--;
+    }
+  });
+
+  // 2c) Web DNA → Örnek HTML Oluştur & Kullanıcı Şablonlarına Kaydet
+  route("POST", "/api/explorer/dna-template", ({ user, body }) => {
+    need(user, 401, "DNA şablonu oluşturmak için giriş yap.");
+    need(db, 503, "Şablon veritabanı hazır değil.");
+    const dna = body?.dna && typeof body.dna === "object" ? body.dna : {};
+    const kind = ["app", "site"].includes(body?.kind) ? body.kind : "site";
+    const sourceUrl = String(body?.sourceUrl || dna?.url || "").slice(0, 500);
+    const host = String(body?.host || dna?.host || (() => { try { return sourceUrl ? new URL(sourceUrl).hostname : ""; } catch { return ""; } })()).slice(0, 120);
+    const name = String(body?.title || body?.name || dna?.title || (host ? `${host} Tasarım Şablonu` : "Web DNA Şablonu")).trim().slice(0, 100);
+    const sector = String(body?.sector || "Web DNA").trim().slice(0, 60) || "Web DNA";
+    const screenshots = Array.isArray(body?.screenshots) ? body.screenshots.slice(0, 8) : [];
+    const images = Array.isArray(body?.images) ? body.images.slice(0, 12) : [];
+    const html = buildDnaSampleHtml(dna, {
+      title: name,
+      sourceUrl,
+      kind,
+      colorOverrides: body?.colorOverrides && typeof body.colorOverrides === "object" ? body.colorOverrides : null,
+      screenshots,
+      images,
+      mobileConvert: body?.mobileConvert === true,
+    });
+    const colors = [...new Set([
+      ...Object.values(dna?.roles || dna?.palette?.roles || {}),
+      ...((Array.isArray(dna?.palette) ? dna.palette : dna?.palette?.colors || []).map((c) => typeof c === "string" ? c : c?.hex)),
+    ].filter((hx) => /^#[0-9a-f]{6}$/i.test(hx || "")))].slice(0, 8);
+
+    let template = null;
+    if (body?.saveToTemplates !== false) {
+      const id = "dna-" + rid(10);
+      db.prepare(`
+        INSERT INTO user_templates(id,user_id,name,sector,kind,source_url,host,html,dna_json,screenshots_json,colors_json)
+        VALUES(?,?,?,?,?,?,?,?,?,?,?)
+      `).run(
+        id,
+        user.id,
+        name,
+        sector,
+        kind,
+        sourceUrl,
+        host,
+        html,
+        JSON.stringify(dna).slice(0, 50000),
+        JSON.stringify(screenshots).slice(0, 20000),
+        JSON.stringify(colors)
+      );
+      template = {
+        id,
+        name,
+        sector,
+        kind,
+        type: kind === "app" ? "panel" : "site",
+        sourceUrl,
+        host,
+        pr: colors[0] || "#4f8cff",
+        ac: colors[1] || colors[0] || "#22c55e",
+        colors,
+        screenshots,
+        dna,
+        customHtml: html,
+        isCustom: true,
+        feat: ["Web DNA Paleti", "Örnek HTML Sayfası", ...(dna?.features || []).slice(0, 2)],
+        desc: `${host || "Web sitesi"} renkleri ve tasarım DNA'sıyla oluşturulan örnek HTML şablonu.`,
+      };
+    }
+    return { html, template };
+  });
+
+  // 2d) Kullanıcı & Web DNA Şablonları CRUD
+  route("GET", "/api/templates/custom", ({ user }) => {
+    need(user, 401, "Kayıtlı şablonlarını görmek için giriş yap.");
+    if (!db) return { templates: [] };
+    const rows = db.prepare("SELECT * FROM user_templates WHERE user_id=? ORDER BY updated DESC, created DESC LIMIT 100").all(user.id);
+    const templates = rows.map((r) => {
+      let dna = {};
+      let screenshots = [];
+      let colors = [];
+      try { dna = JSON.parse(r.dna_json || "{}"); } catch {}
+      try { screenshots = JSON.parse(r.screenshots_json || "[]"); } catch {}
+      try { colors = JSON.parse(r.colors_json || "[]"); } catch {}
+      const pr = colors[0] || dna?.roles?.primary || dna?.palette?.roles?.primary || "#4f8cff";
+      const ac = colors[1] || dna?.roles?.accent || dna?.palette?.roles?.accent || "#22c55e";
+      return {
+        id: r.id,
+        name: r.name,
+        sector: r.sector || "Web DNA",
+        kind: r.kind || "site",
+        type: r.kind === "app" ? "panel" : "site",
+        sourceUrl: r.source_url || "",
+        host: r.host || "",
+        pr,
+        ac,
+        colors,
+        screenshots,
+        dna,
+        customHtml: r.html,
+        isCustom: true,
+        feat: ["Web DNA Şablonu", ...(dna?.features || []).slice(0, 2)],
+        desc: r.host ? `${r.host} tasarım DNA’sından oluşturuldu.` : "Özel tasarım şablonu.",
+        created: r.created,
+        updated: r.updated,
+      };
+    });
+    return { templates };
+  });
+
+  route("POST", "/api/templates/custom", ({ user, body }) => {
+    need(user, 401, "Şablon kaydetmek için giriş yap.");
+    need(db, 503, "Şablon veritabanı hazır değil.");
+    const html = typeof body?.html === "string" ? body.html.trim() : "";
+    need(html.length >= 40 && html.length <= 2_000_000, 400, "Geçerli bir HTML şablonu gerekli.");
+    const id = "tpl-" + rid(10);
+    const name = String(body?.name || body?.title || "Özel Tasarım Şablonu").trim().slice(0, 100);
+    const sector = String(body?.sector || "Özel Şablon").trim().slice(0, 60) || "Özel Şablon";
+    const kind = ["app", "site"].includes(body?.kind) ? body.kind : "site";
+    const sourceUrl = String(body?.sourceUrl || "").slice(0, 500);
+    const host = String(body?.host || "").slice(0, 120);
+    const colors = Array.isArray(body?.colors) ? body.colors.filter((hx) => /^#[0-9a-f]{6}$/i.test(hx || "")).slice(0, 8) : [];
+    const screenshots = Array.isArray(body?.screenshots) ? body.screenshots.slice(0, 8) : [];
+    const dna = body?.dna && typeof body.dna === "object" ? body.dna : {};
+    db.prepare(`
+      INSERT INTO user_templates(id,user_id,name,sector,kind,source_url,host,html,dna_json,screenshots_json,colors_json)
+      VALUES(?,?,?,?,?,?,?,?,?,?,?)
+    `).run(id, user.id, name, sector, kind, sourceUrl, host, html, JSON.stringify(dna).slice(0, 50000), JSON.stringify(screenshots).slice(0, 20000), JSON.stringify(colors));
+    return {
+      template: {
+        id,
+        name,
+        sector,
+        kind,
+        type: kind === "app" ? "panel" : "site",
+        sourceUrl,
+        host,
+        pr: colors[0] || "#4f8cff",
+        ac: colors[1] || colors[0] || "#22c55e",
+        colors,
+        screenshots,
+        dna,
+        customHtml: html,
+        isCustom: true,
+        feat: ["Özel Şablon", "Düzenlenebilir HTML"],
+        desc: host ? `${host} tasarım DNA’sından kaydedildi.` : "Kaydedilen özel HTML şablonu.",
+      },
+    };
+  });
+
+  route("DELETE", "/api/templates/custom/:id", ({ user, params }) => {
+    need(user, 401, "Giriş gerekli.");
+    need(db, 503, "Veritabanı hazır değil.");
+    const info = db.prepare("DELETE FROM user_templates WHERE id=? AND user_id=?").run(String(params.id || ""), user.id);
+    need(info.changes > 0, 404, "Şablon bulunamadı.");
+    return { ok: true };
   });
 
   // 3) Sıralı Çoklu Sayfa Birleştirici
@@ -2755,7 +3247,7 @@ export function registerWebExplorer({
   // 4) Yerelleştirilmiş Yakalama Varlığı Sunumu (SVG betiksiz + nosniff + sandbox CSP)
   route("GET", "/api/explorer/f/:cid/:file", ({ params, res }) => {
     need(db && root, 404, "Bulunamadı");
-    need(/^[A-Za-z0-9]{8,32}$/.test(params.cid) && /^[A-Za-z0-9]{6,24}\.(png|jpg|gif|webp|avif|ico|svg)$/.test(params.file), 404, "Bulunamadı");
+    need(/^[A-Za-z0-9]{8,32}$/.test(params.cid) && /^[A-Za-z0-9_-]{4,72}\.(png|jpg|jpeg|gif|webp|avif|ico|svg)$/.test(params.file), 404, "Bulunamadı");
     const row = db.prepare("SELECT mime FROM explorer_assets WHERE capture_id=? AND file=?").get(params.cid, params.file);
     need(row, 404, "Bulunamadı");
     const f = path.join(root, params.cid, path.basename(params.file));

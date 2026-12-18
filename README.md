@@ -14,7 +14,7 @@ Bu bölüm ve [OpenAI geçiş sözleşmesi](docs/OPENAI-GECISI.md) güncel 9.0 d
 
 # Gitmapsite — Uygulama Dünyası
 
-## Görsel İletişim ve Rehberli Sunum Kiti (v9.24.0)
+## Görsel İletişim ve Rehberli Sunum Kiti (v9.25.0)
 
 ### Nerede
 

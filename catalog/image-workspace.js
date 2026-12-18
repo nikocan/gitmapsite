@@ -261,6 +261,7 @@
       return h("section", { className: "gm-image-workspace", "aria-label": "Görsel Atölyesi" },
         h("input", { ref: input, type: "file", hidden: true, accept: "image/png,image/jpeg,image/webp,image/gif", "aria-label": "Görsel yükle", onChange: e => { const file = e.target.files[0]; e.target.value = ""; upload(file); } }),
         h("header", { className: "iw-heading" }, h("div", null, h("strong", null, "Görsel Atölyesi"), current && h("span", null, current.w + " × " + current.h + " · " + (dirty ? "Kaydedilmemiş düzenleme" : "Hazır"))),
+          root.GitmappInfoHelp?.render?.("image"),
           current && button("Yükle", () => input.current.click(), { icon: "upload", disabled: !!busy }), onGenerate && button("Yeni görsel", () => { if (canLeave()) onGenerate(); }, { icon: "sparkles", disabled: !!busy })),
         screenEdit && current && h(ScreenEditor, {
           frame:current, region:usableSelection?selection:{x:0,y:0,w:current.w,h:current.h},

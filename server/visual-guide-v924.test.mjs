@@ -38,8 +38,8 @@ test("v9.24.0 statik sözleşmeler: sürüm, önbellek sürümleri, K2b ve eriş
   const studioJs = read("spectrum/seven-studio.js");
   const flowJs = read("spectrum/studio-flow-stage.js");
 
-  assert.match(indexHtml, /const VERSION="9\.24\.0";/);
-  assert.match(indexHtml, /\{v:"9\.24\.0",date:"2026-12-18",items:\[/);
+  assert.match(indexHtml, /const VERSION="9\.25\.0";/);
+  assert.match(indexHtml, /\{v:"9\.25\.0",date:"2026-12-18",items:\[/);
   for (const asset of [
     "skills/agent-hub.css",
     "skills/agent-hub.js",
@@ -54,7 +54,7 @@ test("v9.24.0 statik sözleşmeler: sürüm, önbellek sürümleri, K2b ve eriş
     "spectrum/seven-pages.js"
   ]) {
     const escaped = asset.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    assert.match(indexHtml, new RegExp(`${escaped}\\?v=9\\.24\\.0`), `${asset} için ?v=9.24.0 bulunmalı`);
+    assert.match(indexHtml, new RegExp(`${escaped}\\?v=9\\.25\\.0`), `${asset} için ?v=9.25.0 bulunmalı`);
   }
 
   // K2b: kalın sol vurgu çizgisi yok

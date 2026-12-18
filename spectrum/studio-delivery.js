@@ -77,6 +77,7 @@ function DeliveryDesk({section,choose,doc,docKey,plan,approve,chat,policy,change
    <button type="button" aria-pressed=${section==="doc"} onClick=${()=>choose("doc")}>${file}</button>
    <button type="button" aria-pressed=${section==="release"} onClick=${()=>choose("release")}>Dağıtım</button>
    <button type="button" aria-pressed=${section==="connect"} onClick=${()=>choose("connect")}>Bağlantılar</button>
+   ${window.GitmappInfoHelp?.render?.("desk")}
   </nav>
   ${section==="connect"?html`<${DeliveryConnection} key=${provider} provider=${provider} onProviderChange=${select} auth=${auth} openAuth=${openAuth} onOpenConnectors=${connect}/>`:section==="doc"?html`
    <article class="gm-paper">

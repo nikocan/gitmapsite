@@ -536,6 +536,7 @@ window.GitmappCodeWorkspace = function ({ React, html, Icon, api, copyText, toas
         </div>
 
         <div class="gm-cw-bar-r">
+          ${window.GitmappInfoHelp?.render?.("code")}
           <div class="gm-cw-split" ref=${dropRef}>
             <button type="button" class="gm-cw-commit-main" disabled=${busy || saving || !htmlSource} onClick=${() => (gitContext || vcSource === "github") && onOpenCommit ? onOpenCommit() : onSave?.()}>
               ${saving ? "Kaydediliyor…" : (gitContext || vcSource === "github") ? "Commit" : "Kaydet"}

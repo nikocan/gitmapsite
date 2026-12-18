@@ -43,8 +43,8 @@ function HubRun({id, close, toast, onChange}) {
     ${r && html`<ol class="hub-steps">${r.steps.map((s, i) => html`<li key=${i} class=${"st-" + (HUB_STEP[s.status]?.[1] || "wait")}><span>${HUB_STEP[s.status]?.[0] || s.status}</span><b>${s.name}</b><small>${s.summary || ""}</small></li>`)}
         ${r.status === "calisiyor" && html`<li class="st-wait"><span>…</span><b>Devam ediyor</b><small>Sunucu görevleri bağlayıcıdan bekleniyor</small></li>`}</ol>
       ${r.meta && html`<details class="erp-src" open><summary>Teknik bilgiler ve çalışma biçimi</summary><div class="hub-tech">
-        <div><span>Dil modeli</span><b>${r.meta.model ? r.meta.model.model : "Kullanılmadı (kural tabanlı)"}</b></div>
-        ${r.meta.model && html`<div><span>Sağlayıcı · mod</span><b>${r.meta.model.provider || "—"} · ${r.meta.agent.kind === "build" ? "tam analiz" : "ekonomik"}</b></div>
+        <div><span>Üretim motoru</span><b>${window.__gmIsAdmin ? (r.meta.model ? r.meta.model.model : "Antigravity · Neon Orkestra") : "Antigravity · Neon Orkestra"}</b></div>
+        ${window.__gmIsAdmin && r.meta.model && html`<div><span>Sağlayıcı · mod</span><b>${r.meta.model.provider || "—"} · ${r.meta.agent.kind === "build" ? "tam analiz" : "ekonomik"}</b></div>
           <div><span>Token (girdi / çıktı / toplam)</span><b>${repNum(r.meta.model.tokens?.prompt)} / ${repNum(r.meta.model.tokens?.completion)} / ${repNum(r.meta.model.tokens?.total)}</b></div>
           <div><span>Model süresi · kredi</span><b>${repMs(r.meta.model.ms)} · ${repNum(r.meta.model.credits)}</b></div>
           <div><span>Modele gönderilen veri</span><b>${r.meta.evidenceKb} KB · ${(r.meta.sent || []).join(", ")}</b></div>`}
@@ -77,15 +77,16 @@ function HubTrain({d, meta, reload, toast, models, auth}) {
   return html`<div class="hub-train">
     <section class="box cs-card"><div class="hub-row-h"><h3><${Icon} n="target" s=${17}/> Yapılandırma ve değerlendirme</h3>
       <span class="hub-score-l">Sınav puanı <${HubMeter} value=${a.eval} label="Sınav"/></span><span class="hub-score-l">Yapılandırma <${HubMeter} value=${a.lint} label="Yapılandırma"/></span></div>
-      <p class="sub">Talimat, araç ve beceri ayarları senaryolarla değerlendirilir. Buradaki iyileştirme ajanın talimatını günceller; temel dil modelini yeniden eğitmez.</p>
+      <p class="sub">Talimat, araç ve beceri ayarları senaryolarla değerlendirilir. Buradaki iyileştirme ajanın talimatını günceller; temel çalışma motorunu yeniden eğitmez.</p>
       ${d.lintIssues.length > 0 && html`<ul class="hub-issues">${d.lintIssues.map((x, i) => html`<li key=${i}><b>−${x.pts}</b> ${x.msg}</li>`)}</ul>`}
       <div class="adapter-actions"><button type="button" class="btn s" disabled=${!!busy || dirty} title=${dirty ? "Önce kaydet" : ""} onClick=${() => run("ex", () => api("POST", "/api/hub/agents/" + a.id + "/eval").then(j => (setExam(j), j)), j => "Sınav puanı " + j.score + (j.ai ? "" : " (yalnız yapılandırma; senaryo sınavı için yapay zekâ gerekli)"))}>${busy === "ex" ? "Sınav yapılıyor…" : "Sınavı çalıştır"}</button>
         <button type="button" class="btn g s" disabled=${!!busy || dirty || !meta.ai} title=${meta.ai ? "" : "Platform yapay zekâsı gerekli"} onClick=${() => run("im", () => api("POST", "/api/hub/agents/" + a.id + "/improve"), j => j.kept ? "Yeni talimat sınavı geçti: " + j.before + " → " + j.after : "Yeni talimat geride kaldı (" + j.after + " < " + j.before + "), önceki sürüm geri yüklendi")}>${busy === "im" ? "Talimat iyileştiriliyor…" : "Geri bildirimden iyileştir"}</button></div>
       ${last?.cases?.length > 0 && html`<ul class="hub-cases">${last.cases.map((c, i) => html`<li key=${i}><${HubMeter} value=${c.score} label=${c.name}/><b>${c.name}</b><small>${c.miss.length ? "Eksik: " + c.miss.join(", ") : "Tüm beklenen kavramlar var"}${c.bad.length ? " · Yasaklı: " + c.bad.join(", ") : ""}</small></li>`)}</ul>`}</section>
 
-    <section class="box cs-card hub-policy"><h3><${Icon} n="cpu" s=${17}/> Model ve çalışma sınırları</h3>
-      <div class="hub-lbl"><span>Ajan modeli</span><${ModelChoiceButton} choice=${choice} catalog=${models.data} open=${() => setModelPicker(true)} disabled=${!!busy}/></div>
-      ${modelPicker&&html`<${ModelPicker} models=${models} auth=${auth} sel=${choice} setSel=${choice=>setCfg(current=>({...current,model:choice.model}))} close=${()=>setModelPicker(false)} platformOnly=${true}/>`}
+    <section class="box cs-card hub-policy"><h3><${Icon} n="cpu" s=${17}/> Çalışma motoru ve sınırlar</h3>
+      ${!!auth?.user?.admin ? html`<div class="hub-lbl"><span>Ajan modeli</span><${ModelChoiceButton} choice=${choice} catalog=${models.data} open=${() => setModelPicker(true)} disabled=${!!busy}/></div>`
+        : html`<div class="hub-lbl"><span>Üretim motoru</span><span class="chip">Antigravity · Neon Orkestra (Otomatik)</span></div>`}
+      ${!!auth?.user?.admin&&modelPicker&&html`<${ModelPicker} models=${models} auth=${auth} sel=${choice} setSel=${choice=>setCfg(current=>({...current,model:choice.model}))} close=${()=>setModelPicker(false)} platformOnly=${true}/>`}
       <div class="hub-two"><label>Çalışma düzeyi<select class="in" aria-label="Çalışma düzeyi" value=${cfg.tier} onChange=${e => setCfg({...cfg, tier:e.target.value})}>${Object.entries(HUB_TIER).map(([k, l]) => html`<option key=${k} value=${k}>${l}</option>`)}</select></label>
         <label>Yanıt sınırı (token)<input class="in" aria-label="Yanıt token sınırı" type="number" min="512" max="8000" step="1" value=${cfg.maxTokens} onInput=${e => numeric("maxTokens", e.target.value)}/></label></div>
       <div class="hub-two"><label>Günlük çalıştırma sınırı<input class="in" aria-label="Günlük çalıştırma sınırı" type="number" min="1" max="100" step="1" value=${cfg.dailyRuns} onInput=${e => numeric("dailyRuns", e.target.value)}/></label>
@@ -169,12 +170,12 @@ function HubAgent({id, meta, back, toast, go, models, auth}) {
         <label class="hub-lbl">İstek (isteğe bağlı)<input class="in" placeholder="ör. ödeme sayfası neden yavaş?" maxLength="600" value=${qn} onInput=${e => setQn(e.target.value)}/></label>
         <button type="button" class="btn s" disabled=${a.status !== "yayinda" || !!busy || !site} onClick=${startRun}>${busy === "run" ? "Başlatılıyor…" : a.name + " çalışsın"}</button>
         <p class="sub">Salt okunur çalışır: ${a.tools.map(t => meta.tools[t]?.name).join(", ")}${meta.ai ? " ve yapay zekâ analizi." : ". Yapay zekâ yapılandırılmadığı için kural tabanlı özet üretilir."}</p>`}</section>
-      <section class="box cs-card hub-operation"><h3><${Icon} n="sliders" s=${17}/> Rol, model ve sınırlar</h3>
-        <dl class="fl-info"><div><dt>Uzmanlık</dt><dd>${svc.name}</dd></div><div><dt>Dil modeli</dt><dd style=${{overflowWrap:"anywhere"}}>${a.model || "Platform varsayılanı"}</dd></div>
+      <section class="box cs-card hub-operation"><h3><${Icon} n="sliders" s=${17}/> Rol${!!auth?.user?.admin ? ", model" : ""} ve sınırlar</h3>
+        <dl class="fl-info"><div><dt>Uzmanlık</dt><dd>${svc.name}</dd></div><div><dt>${!!auth?.user?.admin ? "Dil modeli" : "Üretim motoru"}</dt><dd style=${{overflowWrap:"anywhere"}}>${!!auth?.user?.admin ? (a.model || "Platform varsayılanı") : "Antigravity · Neon Orkestra"}</dd></div>
           <div><dt>Çalışma düzeyi</dt><dd>${HUB_TIER[a.tier] || a.tier}</dd></div><div><dt>Öneri yetkisi</dt><dd>Salt okunur${a.allowWrite ? " · raporda yama hazırlayabilir" : " · bulgu ve öneri"}</dd></div>
           <div><dt>Bugünkü çalıştırma</dt><dd>${a.today?.runs ?? "—"} / ${a.dailyRuns ?? 10}</dd></div><div><dt>Bugünkü kredi</dt><dd>${a.today?.credits ?? "—"} / ${a.dailyCredits ?? 30}${a.today?.reserved ? " · " + a.today.reserved + " ayrılmış" : ""}</dd></div>
           <div><dt>Yanıt sınırı</dt><dd>${a.maxTokens ?? 3000} token</dd></div></dl>
-        <button type="button" class="btn g s" onClick=${() => setTab("yetistir")}>Model ve sınırları düzenle</button></section>
+        <button type="button" class="btn g s" onClick=${() => setTab("yetistir")}>${!!auth?.user?.admin ? "Model ve sınırları düzenle" : "Çalışma sınırlarını düzenle"}</button></section>
       <section class="box cs-card"><h3><${Icon} n="chart" s=${17}/> Karne</h3><div class="hub-kpis">
         <div><b>${a.runs}</b><span>çalıştırma</span></div><div><b>${a.up}/${a.down}</b><span>👍 / 👎</span></div><div><b>${a.eval ?? "—"}</b><span>sınav puanı</span></div><div><b>${a.sites}</b><span>görevli site</span></div></div>
         ${a.down > 0 && html`<p class="sub">${a.down} olumsuz geri bildirim var. Yetiştir › Geri bildirimden iyileştir ile bu notlardan yeni talimat hazırlanır ve sınanır.</p>`}</section>
@@ -231,7 +232,7 @@ function AgentHubPage({go, toast, auth, models}) {
   return html`<section class="explore csite hub">
     ${typeof VisualPageHero !== "undefined" ? html`<${VisualPageHero}
       eyebrow="Ajan Merkezi · Uzman Dijital Ekip"
-      title="Ajan Operasyon Merkezi"
+      title=${html`Ajan Operasyon Merkezi ${window.GitmappInfoHelp?.render?.("ajanlar",{compact:true})}`}
       description="Projelerini, sunucularını ve iş süreçlerini senin yerine izleyen uzman ajanları yönet. Her ajan salt okunur analiz ve öneri üretir; değişiklikler daima senin onayında kalır."
       scene="agent-hub"
       actions=${html`<button type="button" class="btn" onClick=${() => setAdd(true)}><${Icon} n="plus" s=${16}/> Yeni uzman ajan</button>
@@ -276,7 +277,7 @@ function AgentHubPage({go, toast, auth, models}) {
         </span>
         <span class="hub-card-d">${a.tagline || "Uzman denetim ve raporlama ajanı."}</span>
         <span class="hub-card-chips">
-          <span class="hub-card-chip">${a.model || "Platform varsayılanı"}</span>
+          <span class="hub-card-chip">${auth?.user?.admin ? (a.model || "Platform varsayılanı") : "Antigravity · Neon Orkestra"}</span>
           <span class="hub-card-chip">${a.allowWrite ? "Yama önerisi açık" : "Salt okunur analiz"}</span>
         </span>
         <span class="hub-card-m">

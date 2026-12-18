@@ -760,7 +760,7 @@
         let active = true;setNbCatalog(null);
         if(api && account)api("GET","/api/media/openai-image/models?provider=" + nbProvider).then(data => {
           if(active)setNbCatalog(root.GitmappOpenAIWorkspace.imageCatalog(data));
-        }).catch(error => {if(active)setNbCatalog({models:[],available:false,error:error.message || "OpenAI görsel modelleri alınamadı."})});
+        }).catch(error => {if(active)setNbCatalog({models:[],available:false,error:error.message || "Görsel motoru şu anda hazırlanamadı."})});
         return () => {active = false;};
       },[api,account,nbProvider]);
       useEffect(() => {nbGeneration.current++;setNbImages([]);setNbLightbox(null);setNbBusy(false);return () => {nbGeneration.current++;};},[nbScope,nbProvider]);
@@ -820,14 +820,14 @@
             ...base.design,
             status: "active",
             progress: 64,
-            summary: "OpenAI Görsel görsel üretiyor…"
+            summary: "Görsel Stüdyosu görsel üretiyor…"
           };
         } else if (nbImages.length && base.design.status === "idle") {
           base.design = {
             ...base.design,
             status: "done",
             progress: 100,
-            summary: nbImages.length + " OpenAI Görsel görseli hazır"
+            summary: nbImages.length + " stüdyo görseli hazır"
           };
         }
         return base;
@@ -1017,11 +1017,11 @@
           url: img.data,
           dataUrl: img.data,
           data: img.data,
-          src: "OpenAI Görsel",
-          name: String(img.prompt || img.label || "OpenAI Görsel").slice(0, 44),
-          title: img.label || "OpenAI Görsel",
-          alt: String(img.prompt || img.label || "OpenAI Görsel").slice(0, 140),
-          label: img.label || "OpenAI Görsel",
+          src: "Görsel Stüdyosu",
+          name: String(img.prompt || img.label || "Görsel Stüdyosu").slice(0, 44),
+          title: img.label || "Görsel Stüdyosu",
+          alt: String(img.prompt || img.label || "Görsel Stüdyosu").slice(0, 140),
+          label: img.label || "Görsel Stüdyosu",
           prompt: img.prompt || "",
           mimeType: img.mimeType || "image/png"
         };
@@ -1039,7 +1039,7 @@
           return;
         }
         const model = root.GitmappOpenAIWorkspace.imageModel(opts.model || nbModel,nbCatalog);
-        if(!nbCatalog?.available){setNbError(nbCatalog?.error || "Önce OpenAI görsel modellerinin yüklenmesini bekle.");return;}
+        if(!nbCatalog?.available){setNbError(nbCatalog?.error || "Önce görsel motorunun hazırlanmasını bekle.");return;}
         const aspect = String(opts.aspect || nbAspect || "16:9");
         const style = String(opts.style || nbStyle || "spatial");
         const background = String(opts.background || nbBackground || "AUTO");
@@ -1073,7 +1073,7 @@
             id: Date.now() + "-" + idx,
             data: img.data,
             mimeType: img.mimeType || "image/png",
-            label: result.label || "OpenAI Görsel",
+            label: result.label || "Görsel Stüdyosu",
             aspect: result.aspect || aspect,
             resolution: result.resolution || resolution,
             background: result.background || background,
@@ -1089,12 +1089,12 @@
             else setNbPrompt(prompt);
             setNbStatus(
               result?.fallbackFrom
-                ? `${result.label || "Yedek model"} ile üretildi.`
+                ? `${result.label || "Görsel Stüdyosu"} ile üretildi.`
                 : `${created[0].label} hazır (${created[0].resolution || "HD"}).`
             );
           }
         } catch (err) {
-          if(ticket === nbGeneration.current && scope === nbScopeRef.current)setNbError(err?.message || "OpenAI görsel üretimi tamamlanamadı.");
+          if(ticket === nbGeneration.current && scope === nbScopeRef.current)setNbError(err?.message || "Görsel üretimi tamamlanamadı.");
         } finally {
           if(ticket === nbGeneration.current && scope === nbScopeRef.current)setNbBusy(false);
         }
@@ -2053,16 +2053,16 @@
           ${api && html`<form class="gm-sp-nb" onSubmit=${generateNanoBanana}>
             <div class="gm-sp-nb-head">
               <${Icon} n="image" s=${14}/>
-              <strong>OpenAI Görsel · Görsel Stüdyosu</strong>
+              <strong>Görsel Stüdyosu</strong>
               <span class="gm-sp-nb-pill">${nbResolution} · ${nbBackground === "TRANSPARENT" ? "Şeffaf" : "Oto Zemin"}</span>
             </div>
-            <input class="gm-sp-nb-input" aria-label="OpenAI Görsel görsel tarifi" value=${nbPrompt}
+            <input class="gm-sp-nb-input" aria-label="Görsel tarifi" value=${nbPrompt}
               onChange=${(e) => setNbPrompt(e.target.value)} placeholder="Örn. şeffaf zeminli 3B cam ürün sahnesi…" maxLength="1000"/>
             <div class="gm-sp-nb-controls">
-              <select class="gm-sp-nb-select" aria-label="OpenAI Görsel modeli" value=${nbModel} onChange=${(e) => setNbModel(e.target.value)}>
+              ${root.__gmIsAdmin && html`<select class="gm-sp-nb-select" aria-label="Görsel motoru seçimi" value=${nbModel} onChange=${(e) => setNbModel(e.target.value)}>
                 <option value="auto">Otomatik</option>
                 ${(nbCatalog?.models || []).map(model => html`<option key=${model.id} value=${model.id}>${model.label || model.id}</option>`)}
-              </select>
+              </select>`}
               <select class="gm-sp-nb-select" aria-label="Görsel en-boy oranı" value=${nbAspect} onChange=${(e) => setNbAspect(e.target.value)}>
                 <option value="16:9">16:9</option>
                 <option value="1:1">1:1</option>
@@ -2191,7 +2191,7 @@
             ${activeSummaryReply && html`<span>${activeSummaryReply.slice(0, 180)}</span>`}
           </div>
           <div class="gm-sp-summary-actions">
-            <button type="button" class="gm-sp-mini-btn gm-sp-mini-accent" onClick=${() => focusWindow("design")}>OpenAI Görsel</button>
+            <button type="button" class="gm-sp-mini-btn gm-sp-mini-accent" onClick=${() => focusWindow("design")}>Görsel Stüdyosu</button>
             <button type="button" class="gm-sp-mini-btn" onClick=${() => applyLayoutMode("split")}>Yan Yana</button>
             <button type="button" class="gm-sp-mini-btn" onClick=${() => focusWindow("mcp")}>Bağlantılar</button>
             <button type="button" class="gm-sp-mini-btn" onClick=${() => {
@@ -2286,9 +2286,9 @@
           })}
         </div>
 
-        ${nbLightbox && html`<div class="gm-sp-lightbox" role="dialog" aria-modal="true" aria-label="OpenAI Görsel görsel önizleme" onClick=${(e) => { if (e.target === e.currentTarget) setNbLightbox(null); }}>
+        ${nbLightbox && html`<div class="gm-sp-lightbox" role="dialog" aria-modal="true" aria-label="Görsel önizleme" onClick=${(e) => { if (e.target === e.currentTarget) setNbLightbox(null); }}>
           <div class="gm-sp-lightbox-panel">
-            <img src=${nbLightbox.data} alt=${nbLightbox.prompt || "OpenAI Görsel görseli"}/>
+            <img src=${nbLightbox.data} alt=${nbLightbox.prompt || "Üretilen stüdyo görseli"}/>
             <div class="gm-sp-lightbox-bar">
               <span>${nbLightbox.label} · ${nbLightbox.aspect}${nbLightbox.resolution ? " · " + nbLightbox.resolution : ""}</span>
               <div class="gm-sp-btn-row">

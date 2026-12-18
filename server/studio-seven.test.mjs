@@ -173,9 +173,10 @@ test("Studio 7 responsive gallery and project handoff",{skip:!chrome&&!process.e
   assert.equal(await js("document.querySelectorAll('.studio-context-bar [aria-label^=Yakınlaştırma]').length"),0);
   // Keep the real split-pane geometry under CI, including the sidebar and a selected body.
   assert.equal(await js("document.querySelectorAll('.stage-tools .stage-devices button').length"),4);
-  await js("document.querySelector('.studio-workspace-actions summary').click()");
-  await until("document.querySelector('.studio-workspace-actions details[open] button')");
-  await js("[...document.querySelectorAll('.studio-workspace-actions details[open] button')].find(b=>b.textContent.includes('Tasarımı düzenle')).click()");
+  assert.ok(await js("[...document.querySelectorAll('.studio-quick-actions button')].some(b=>b.textContent.includes('Tasarımı düzenle'))"));
+  assert.ok(await js("[...document.querySelectorAll('.studio-quick-actions button')].some(b=>b.textContent.includes('Web sayfası aç'))"));
+  assert.ok(await js("[...document.querySelectorAll('.studio-quick-actions button')].some(b=>b.textContent.includes('Plan ve dağıtım'))"));
+  await js("[...document.querySelectorAll('.studio-quick-actions button')].find(b=>b.textContent.includes('Tasarımı düzenle')).click()");
   await until("document.querySelector('.ds-viewport iframe')?.contentWindow && document.querySelector('.ds-board')?.clientWidth>0");
   await js("document.querySelector('[aria-controls=scene-inspector]').click()");
   await until("document.querySelector('.ds-work.inspector-on')");

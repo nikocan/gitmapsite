@@ -48,16 +48,17 @@ function ReportsPage({go, toast, auth}) {
     ]}
   />` : html`<div class="cs-hero"><div><h1>Raporlar ve çıktılar</h1><p>Ajanların sunucularda yaptığı işleri, kullandıkları dil modellerini ve teknik ayrıntıları raporla; yetkililere gönder. Kullanmak için giriş yap.</p></div></div>`}</section>`;
   const act = async (key, fn, ok) => { setBusy(key); track("report_action", {category:key}); try { const j = await fn(); if (ok) toast(typeof ok === "function" ? ok(j) : ok); return j; } catch (e) { toast(e.message); } finally { setBusy(""); } };
-  const tabs = [["raporlar","Raporlar","file"], ["yeni","Yeni rapor","plus"], ["yetkililer","Yetkililer","users"], ["modeller","Dil modelleri ve müdahaleler","cpu"]];
+  const isAdm = !!auth?.user?.admin;
+  const tabs = [["raporlar","Raporlar","file"], ["yeni","Yeni rapor","plus"], ["yetkililer","Yetkililer","users"], ...(isAdm ? [["modeller","Dil modelleri ve müdahaleler","cpu"]] : [])];
   return html`<section class="explore csite rep">
     ${typeof VisualPageHero !== "undefined" ? html`<${VisualPageHero}
       eyebrow="Raporlar ve Çıktılar · Denetim İzi"
       title="Ajanların yaptığı her iş kayıt altında"
-      description="Sunucularda çalışan ajanların hangi dil modelini nasıl kullandığını, ne yaptığını ve kimin hangi değişikliği onayladığını raporla; yazdır, indir ya da onaylı yetkililere gönder."
+      description=${isAdm ? "Sunucularda çalışan ajanların hangi dil modelini nasıl kullandığını, ne yaptığını ve kimin hangi değişikliği onayladığını raporla; yazdır, indir ya da onaylı yetkililere gönder." : "Sunucularda çalışan ajanların ne yaptığını, doğrulama özetlerini ve onay kayıtlarını incele; yazdır, indir ya da onaylı yetkililere gönder."}
       scene="action-center"
       actions=${html`<button type="button" class="btn" onClick=${() => pickTab("yeni")}><${Icon} n="plus" s=${15}/> Yeni rapor oluştur</button>`}
       steps=${[
-        {title:"Hazır raporları incele",desc:"Listeden bir rapora dokunarak bulguları, model bilgisini ve onay izini aç."},
+        {title:"Hazır raporları incele",desc:"Listeden bir rapora dokunarak bulguları, doğrulama özetini ve onay izini aç."},
         {title:"Dönem raporu üret",desc:"Yeni rapor sekmesinden son 7, 30 veya 90 günün özetini tek tıkla çıkar."},
         {title:"Yetkili listesini yönet",desc:"Onaylı yetkililere kritik bulgularda veya düzenli aralıklarla özet gönder."}
       ]}
@@ -101,7 +102,7 @@ function ReportsPage({go, toast, auth}) {
         ${!x.confirmed && html`<button type="button" class="chip" onClick=${() => act("rs", () => api("POST", "/api/reports/recipients/" + x.id + "/resend"), "Onay e-postası yeniden gönderildi")}>Yeniden gönder</button>`}
         <button type="button" class="chip" onClick=${() => confirm(x.email + " yetkililerden çıkarılsın mı?") && act("rd", () => api("DELETE", "/api/reports/recipients/" + x.id).then(loadRecs), "Yetkili çıkarıldı")}>Çıkar</button></li>`)}</ul>`}</section></div>`}
 
-    ${tab === "modeller" && html`<div class="cs-grid">
+    ${isAdm && tab === "modeller" && html`<div class="cs-grid">
       <section class="box cs-card hub-wide"><div class="hub-row-h"><h3><${Icon} n="cpu" s=${17}/> Kullanılan dil modelleri</h3><select class="in rep-days" aria-label="Dönem" value=${days} onChange=${e => setDays(+e.target.value)}>${[7, 30, 90].map(n => html`<option key=${n} value=${n}>Son ${n} gün</option>`)}</select></div>
         ${!usage ? html`<p class="sub">Yükleniyor…</p>` : html`<div class="hub-kpis rep-kpis"><div><b>${usage.totals.runs}</b><span>ajan çalıştırması</span></div><div><b>${repNum(usage.totals.tokens)}</b><span>token</span></div><div><b>${repNum(usage.totals.credits)}</b><span>kredi</span></div><div><b>${usage.totals.tasks}</b><span>sunucu görevi</span></div><div><b>${usage.totals.writes}</b><span>değişiklik</span></div></div>
           ${!usage.models.length ? html`<p class="sub">Bu dönemde dil modeli çağrısı yok; ajanlar kural tabanlı rapor üretti.</p>` : html`<div class="rep-table"><table><thead><tr><th>Model</th><th>Sağlayıcı</th><th>Çağrı</th><th>Token</th><th>Kredi</th><th>Ort. süre</th><th>Kullananlar</th></tr></thead><tbody>${usage.models.map(m => html`<tr key=${m.model + m.provider}><td><code>${m.model}</code></td><td>${m.provider || "—"}</td><td>${m.calls}</td><td>${repNum(m.tokens)}</td><td>${repNum(m.credits)}</td><td>${repMs(m.avgMs)}</td><td>${m.agents.join(", ")}</td></tr>`)}</tbody></table></div>`}`}</section>

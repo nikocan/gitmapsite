@@ -222,14 +222,6 @@
     function startThinking() {
       if (thinking) return;
       thinking = true;
-      if (!muted && !prefersReducedMotion()) playThinkingPulse();
-      if (!thinkingPulseTimer) {
-        thinkingPulseTimer = setInterval(() => {
-          if (thinking && !speaking && !muted && !prefersReducedMotion()) {
-            playThinkingPulse();
-          }
-        }, 2150);
-      }
       if (!levelTimer) {
         levelTimer = setInterval(() => {
           if (!thinking || speaking || listening) return;
