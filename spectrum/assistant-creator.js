@@ -141,6 +141,8 @@ window.GitmappAssistantCreator = function ({ React, html, Icon, api, copyText, t
     const [error, setError] = useState("");
     const [result, setResult] = useState(null);
     const [autoOpened, setAutoOpened] = useState(false);
+    const [ideaCoachOpen, setIdeaCoachOpen] = useState(false);
+    const celebratedRef = useRef(false);
 
     useEffect(() => {
       const dlg = dlgRef.current;
@@ -164,8 +166,35 @@ window.GitmappAssistantCreator = function ({ React, html, Icon, api, copyText, t
         setError("");
         setResult(null);
         setAutoOpened(false);
+        setIdeaCoachOpen(false);
+        celebratedRef.current = false;
       }
     }, [open]);
+
+    useEffect(() => {
+      if (!open || step !== "goal" || ideaCoachOpen || goal.trim()) return;
+      const delay = (typeof window.__gmIdleCoachMs === "number" && window.__gmIdleCoachMs > 0) ? window.__gmIdleCoachMs : 12000;
+      const t = setTimeout(() => { setIdeaCoachOpen(true); }, delay);
+      return () => clearTimeout(t);
+    }, [open, step, ideaCoachOpen, goal]);
+
+    useEffect(() => {
+      if (step !== "ready" || !result || celebratedRef.current) return;
+      celebratedRef.current = true;
+      const bnd = result?.bundle || result?.mobileBundle || {};
+      const liveHref = bnd.standaloneAppUrl || bnd.pwaUrl || "";
+      window.GitmappCelebration?.celebrate?.({
+        headline: "Kişisel Asistanın Hazır!",
+        title: result?.agent?.name || name || "Yeni Asistan",
+        subtitle: "Arka plan hafızası, telefon uygulaması ve çalışma modülleri kuruldu.",
+        badges: ["Arka Plan Aktif", "Ses & Yazı Hazır", "Mobil Uygulama"],
+        primaryLabel: liveHref ? "Asistanı Aç" : "Devam Et",
+        secondaryLabel: "Kapat",
+        onPrimary: () => {
+          if (liveHref) window.open(liveHref, "_blank", "noopener,noreferrer");
+        }
+      });
+    }, [step, result]);
 
     function pickPreset(preset) {
       setSelectedPreset(preset.id);
@@ -292,6 +321,35 @@ window.GitmappAssistantCreator = function ({ React, html, Icon, api, copyText, t
                   <span>${p.label}</span>
                 </button>
               `)}
+            </div>
+
+            <div class="gm-ac-coach-wrap">
+              <button
+                type="button"
+                class="gm-ac-coach-toggle"
+                aria-expanded=${String(ideaCoachOpen)}
+                onClick=${() => setIdeaCoachOpen(v => !v)}
+              >
+                ${ideaCoachOpen ? "✦ Fikir Fabrikasını Gizle" : "✦ Ne kuracağımı bilmiyorum — Fikir Fabrikası"}
+              </button>
+              ${ideaCoachOpen && window.GitmappIdeaFactoryCoach && html`
+                <${window.GitmappIdeaFactoryCoach}
+                  variant="creator"
+                  initialSentence=${goal}
+                  onClose=${() => setIdeaCoachOpen(false)}
+                  onDeliverIdea=${idea => {
+                    setGoal(idea.studioPrompt || idea.title);
+                    if (!name.trim()) setName(String(idea.title || "").slice(0, 42));
+                    setIdeaCoachOpen(false);
+                    notify?.("Fikir asistan amacına eklendi — Devam Et'e dokunabilirsin.");
+                  }}
+                  onCustomizeIdea=${idea => {
+                    setGoal(idea.studioPrompt || idea.title);
+                    setIdeaCoachOpen(false);
+                    goalRef.current?.focus({ preventScroll: true });
+                  }}
+                />
+              `}
             </div>
 
             <div class="gm-ac-field">

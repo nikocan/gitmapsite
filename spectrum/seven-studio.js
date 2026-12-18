@@ -1157,6 +1157,13 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   else if(phone&&paneOpen&&outputTab==="desk")returnToChat();
    const j=await runStream("build",base===undefined?shown:"","/api/ai/generate",{prompt:text,history:prev?recentAsks(text):undefined,tokens:prev?(st.tokens||designTokens(prev))||undefined:undefined,html:prev?stripInternal(prev):undefined,plan:planText||undefined,autoPlan:im.autoPlan===true,planTarget,orchestratorStep:agentStep?{index:agentStep.index,total:agentStep.total,fromTodo:true}:undefined,...aiBody(text,im.visualReference),design:!im.visualReference&&(!prev||withDesign)?designPayload(im.custom||effRef.current,prefsRef.current.kind,sector):undefined,images:im.send},j=>{const g=htmlGuard(j.html,prev,planText||text,Boolean(st.designProfile||/^web:/i.test(st.source||"")));if(!g.ok){j.rejected=true;setRejected({html:g.html||j.html,why:g.why,prev});return "⚠️ Yeni sürüm uygulanmadı: "+g.why+". Çalışan sürümün korundu. Aşağıdaki öneriden “Yarım kalanı sürdür” ile yeniden deneyebilir ya da “Reddedilen sürümü göster” ile yine de açabilirsin."}j.html=g.html;setRejected(null);setDnaOpen(false);proposedTitle.current=String(j.title||"").slice(0,80);if(prev)setVersions(v=>[...v.slice(-9),prev]);setSt(s=>({...s,html:j.html,tokens:withDesign||!s.tokens?designTokens(j.html):s.tokens,title:s.title||j.title||"Yeni uygulama"}));setPreviewSurface("page");if(j.webResearch||outputTab==="desk"||!phone&&!editing&&outputTab!=="preview")revealOutput("preview");dispatchEvent(new CustomEvent("gm:preview-artifact",{detail:{kind:"html",title:j.title||"Önizleme"}}));return j.summary},im,planText||base!==undefined?undefined:()=>build(text,planText,shown,withDesign,im),base!==undefined?shown:undefined,gitTarget,agentStep);
   lastBuildOutcome.current={needsAttention:!!(j&&(j.outcome==="needs_attention"||j.verification?.status==="failed"||j.commit?.status==="review")),commit:j?.commit,html:j&&!j.rejected?j.html:undefined};
+  if(j&&!j.rejected&&!lastBuildOutcome.current.needsAttention&&!agentStep&&window.GitmappCelebration){
+   if(!prev&&typeof window.GitmappCelebration.celebrate==="function"){
+    window.GitmappCelebration.celebrate({headline:"Uygulaman Hazır ve Çalışıyor!",title:j.title||"Yeni Uygulama",subtitle:j.summary||"Önizleme doğrulandı — hemen deneyebilir veya düzenleyebilirsin.",badges:["Önizleme Hazır","Doğrulandı"]});
+   }else if(prev&&typeof window.GitmappCelebration.milestoneToast==="function"){
+    window.GitmappCelebration.milestoneToast("Güncelleme Tamamlandı",j.title||"Önizleme güncellendi");
+   }
+  }
   return j&&!j.rejected&&!lastBuildOutcome.current.needsAttention?j.html:null}
  async function approvePlan(auto=false){
   const p=plan;if(!p||busy||abortRef.current||p.review?.question||!p.text.trim()||p.text.length>STUDIO_PLAN_LIMIT)return false;
@@ -1284,6 +1291,9 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   }
   const finished=items.every(item=>item.state==="done"||item.skipped||item.state==="skip");
   checkpoint(false,!finished);
+  if(finished&&window.GitmappCelebration&&typeof window.GitmappCelebration.celebrate==="function"){
+   window.GitmappCelebration.celebrate({headline:"Tüm Adımlar Tamamlandı!",title:stRef.current.title||"Çalışan Uygulaman",subtitle:"Tüm yapılacak adımları eksiksiz bitti — hemen önizleyebilir veya Yayınla ile teslim edebilirsin.",badges:["Tamamlandı","Önizleme Hazır"]});
+  }
   if(openPublishAfter&&finished&&!stRef.current.gitContext)setTimeout(()=>publish(),350);
   toast(finished?"Tüm yapılacak adımları tamamlandı · şimdi Yayınla veya Masaüstüne Çevir ile teslim edebilirsin":items.some(item=>item.state==="err")?"Bir adım başarısız oldu · kaldığın yerden devam edebilirsin":isSingle?"Seçili adım tamamlandı":"Ajan durduruldu");return finished}
  // Eğik çizgi komutları
@@ -2580,6 +2590,23 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
     toast?.("İlham fikri eklendi — düzenleyip hemen üretebilirsin");
     requestAnimationFrame(()=>document.querySelector(".studio-room-start textarea.gta")?.focus());
    }}/>`}
+   ${!chatMode&&window.GitmappIdeaFactoryCoach&&html`<${window.GitmappIdeaFactoryCoach}
+    variant="studio"
+    autoWatchIdle=${true}
+    idleMs=${13000}
+    lightSurface=${true}
+    onDeliverIdea=${idea=>{
+     setPrefs(p=>{const n={...p,kind:"app"};LS.set("studioPrefs",n);return n});
+     prefsRef.current={...prefsRef.current,kind:"app"};
+     setSt(s=>({...s,composerMode:"build"}));
+     build(idea.studioPrompt||idea.buildCommand,null,idea.title);
+    }}
+    onCustomizeIdea=${idea=>{
+     setSt(s=>({...s,composerMode:"build"}));
+     setInput(idea.studioPrompt||idea.title);
+     requestAnimationFrame(()=>document.querySelector(".studio-room-start textarea.gta")?.focus());
+    }}
+   />`}
    ${!API_ON&&html`<div class="sx-status" role="status">${healthError?html`<span class="ccspin"></span> <span>Bağlantı yenileniyor. İsteğin bağlanınca gönderilecek.</span> <button type="button" onClick=${retry}>Şimdi dene</button>`:"Stüdyo sunucusuna bağlanılıyor…"}</div>`}
   </section>
  </div>`}

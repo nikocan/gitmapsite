@@ -716,6 +716,7 @@
       const [proposal, setProposal] = useState(null), [remindersOpen, renderReminders] = useState(!!reminder);
       const [templatesOpen, renderTemplates] = useState(false), [tplKind, setTplKind] = useState("all"), [tplQuery, setTplQuery] = useState("");
       const [selectedGoal, setSelectedGoal] = useState(null);
+      const [ideaCoachOpen, setIdeaCoachOpen] = useState(false);
       const [manual, setManual] = useState(false), [title, setTitle] = useState(""), [when, setWhen] = useState("");
       const [notice, setNotice] = useState(""), [error, setError] = useState(""), [unlockAudio, setUnlockAudio] = useState(false);
       const [pushSetup, setPushSetup] = useState(null);
@@ -4287,7 +4288,14 @@
                   ${!selectedGoal&&html`<div class="oti-shortcuts">
                     <button type="button" onClick=${()=>chooseIntent("web")}><${Icon} n="globe" s=${18}/>Web’de ara</button>
                     <button type="button" onClick=${()=>chooseIntent("image")}><${Icon} n="image" s=${18}/>Görsel üret</button>
+                    <button type="button" onClick=${()=>setIdeaCoachOpen(v=>!v)}><${Icon} n="sparkles" s=${18}/>Fikir Fabrikası</button>
                   </div>`}
+                  ${ideaCoachOpen && window.GitmappIdeaFactoryCoach && html`<${window.GitmappIdeaFactoryCoach}
+                    variant="oti"
+                    onClose=${()=>setIdeaCoachOpen(false)}
+                    onDeliverIdea=${idea=>{setIdeaCoachOpen(false);void sendTextContent(idea.studioPrompt||idea.buildCommand)}}
+                    onCustomizeIdea=${idea=>{setIdeaCoachOpen(false);useSuggestion(idea.studioPrompt||idea.title)}}
+                  />`}
                   ${selectedGoal && (() => {
                     const goal = GOAL_CARDS.find(g => g.kind === selectedGoal);
                     const hasCarousel = !!window.GitmappInspiration?.InspirationCarousel && ["app", "site", "game"].includes(selectedGoal);

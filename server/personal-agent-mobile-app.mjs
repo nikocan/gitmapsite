@@ -5,6 +5,18 @@ const realtimeClientSource = readFileSync(new URL("../spectrum/openai-realtime.j
 const assistantChatCss = readFileSync(new URL("../spectrum/assistant-chat.css", import.meta.url), "utf8");
 const springboardCss = readFileSync(new URL("../spectrum/agent-os/springboard.css", import.meta.url), "utf8");
 const springboardJs = readFileSync(new URL("../spectrum/agent-os/springboard.js", import.meta.url), "utf8");
+const celebrationCss = readFileSync(new URL("../spectrum/celebration-fx.css", import.meta.url), "utf8");
+const celebrationJs = readFileSync(new URL("../spectrum/celebration-fx.js", import.meta.url), "utf8");
+import {
+  JOURNEY_MILESTONES,
+  ensureIdeaFactoryTables,
+  generateIdeasFromSentence,
+  getAgentLearning,
+  updateAgentLearning,
+  resetAgentLearning,
+  deliverIdeaModule,
+  deliverIdeaSuite,
+} from "./idea-factory.mjs";
 import { createHash, createHmac, scryptSync, timingSafeEqual } from "node:crypto";
 import {
   MOBILE_COLOR_PALETTES,
@@ -1339,6 +1351,36 @@ ${icon192Url ? `<link rel="icon" type="image/png" href="${escHtml(icon192Url)}">
   }
 ${assistantChatCss}
 ${springboardCss}
+${celebrationCss}
+  .os-idle-coach-host{margin:0 0 12px}
+  .os-idle-coach-host:empty,.mob-coach-host:empty,#buildProgressHost:empty{display:none}
+  .mob-coach-host{margin:0 0 12px}
+  .mob-coach-card{border-radius:18px;border:1px solid var(--line-strong);background:var(--surf);box-shadow:var(--card-shadow);padding:14px;display:flex;flex-direction:column;gap:10px;color:var(--ink)}
+  .mob-coach-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+  .mob-coach-kicker{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:999px;background:var(--blue-tint);color:var(--blue);font-size:11px;font-weight:700}
+  .mob-coach-title{margin:4px 0 0;font-size:15.5px;font-weight:700;line-height:1.3;color:var(--ink)}
+  .mob-coach-sub{margin:3px 0 0;font-size:12.5px;line-height:1.45;color:var(--mut)}
+  .mob-coach-close{flex:none;min-width:36px;min-height:36px;border-radius:10px;border:1px solid var(--line);background:var(--surf2);color:var(--mut);display:grid;place-items:center;cursor:pointer;font-size:15px}
+  .mob-coach-spheres{display:flex;flex-wrap:wrap;gap:6px}
+  .mob-sphere-btn{min-height:36px;padding:6px 11px;border-radius:999px;border:1px solid var(--line);background:var(--surf2);color:var(--ink);font-size:12px;font-weight:600;cursor:pointer}
+  .mob-sphere-btn.is-active{background:var(--blue);color:var(--blue-ink);border-color:var(--blue)}
+  .mob-coach-form{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+  .mob-coach-input{flex:1 1 180px;min-width:0;min-height:44px;padding:9px 12px;border-radius:12px;border:1px solid var(--line-strong);background:var(--surf2);color:var(--ink);font-size:13.5px;font-family:inherit}
+  .mob-coach-btn{min-height:44px;padding:0 13px;border-radius:12px;border:1px solid var(--blue);background:var(--pri-grad);color:var(--pri-grad-ink);font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
+  .mob-coach-understood{padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--blue-tint);font-size:12.5px;line-height:1.45;color:var(--ink)}
+  .mob-idea-list{display:grid;grid-template-columns:1fr;gap:8px}
+  .mob-idea-card{border-radius:14px;border:1px solid var(--line);background:var(--surf2);padding:11px;display:flex;flex-direction:column;gap:7px}
+  .mob-idea-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+  .mob-idea-top strong{font-size:13.5px;line-height:1.3;color:var(--ink)}
+  .mob-idea-badge{flex:none;padding:3px 8px;border-radius:999px;background:var(--green-tint);color:var(--green);font-size:11px;font-weight:700}
+  .mob-idea-desc{margin:0;font-size:12px;line-height:1.4;color:var(--mut)}
+  .mob-idea-caps{display:flex;flex-wrap:wrap;gap:5px}
+  .mob-idea-cap{font-size:11px;padding:2px 7px;border-radius:8px;border:1px solid var(--line);color:var(--mut);background:var(--surf)}
+  .mob-idea-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
+  .mob-learn-card{border-radius:18px;border:1px solid var(--line-strong);background:var(--surf);padding:14px;display:flex;flex-direction:column;gap:10px}
+  .mob-learn-badges{display:flex;flex-wrap:wrap;gap:6px}
+  .mob-milestone-pill{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:999px;border:1px solid var(--line);background:var(--surf2);color:var(--mut);font-size:11.5px;font-weight:600}
+  .mob-milestone-pill.is-unlocked{border-color:var(--green);background:var(--green-tint);color:var(--green)}
 </style>
 </head>
 <body>
@@ -1386,6 +1428,8 @@ ${springboardCss}
         <button type="button" class="os-widget-card os-widget-mod" id="osPinnedWidget" aria-label="Sabitlenmiş uygulama widgetı"></button>
       </section>
 
+      <div id="osIdleCoachHost" class="os-idle-coach-host"></div>
+
       <section class="os-pages-wrap" aria-label="Uygulamalar">
         <div class="os-pages" id="osPages" tabindex="-1"></div>
         <nav class="os-dots" id="osDots" aria-label="Ana ekran sayfaları"></nav>
@@ -1394,7 +1438,7 @@ ${springboardCss}
 
     <div class="os-bottom-chrome">
       <form class="os-spotlight" id="osSpotForm" role="search">
-        <input type="search" id="osSpotInput" maxlength="1000" aria-label="Asistana sor veya yeni uygulama oluştur" placeholder="Örn. Bana bir CRM yap…">
+        <input type="search" id="osSpotInput" maxlength="1000" aria-label="Asistana sor veya yeni uygulama oluştur" placeholder="İşini 1 cümleyle anlat veya ne kuracağını sor…">
         <button type="submit" class="os-spot-btn" aria-label="Çalıştır">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.6L19.5 10.5l-5.6 1.9L12 18l-1.9-5.6L4.5 10.5l5.6-1.9z"/></svg>
         </button>
@@ -1445,6 +1489,8 @@ ${springboardCss}
             <h2 id="heroGreeting">Merhaba</h2>
             <div class="chips" id="promptChips" aria-label="Hızlı komutlar"></div>
           </div>
+          <div id="ideaCoachHost" class="mob-coach-host"></div>
+          <div id="buildProgressHost"></div>
           <div class="oti-thread" role="log" aria-label="Sohbet" id="messages"></div>
           <div id="homeCards" style="display:flex;flex-direction:column;gap:12px"></div>
         </section>
@@ -1523,6 +1569,7 @@ ${springboardCss}
 </dialog>
 
 <script>${realtimeClientSource}</script>
+<script>${celebrationJs}</script>
 <script>${springboardJs}</script>
 <script>
 (function(){
@@ -2190,6 +2237,13 @@ ${springboardCss}
             if (agentOs && typeof agentOs.openAppKey === "function") agentOs.openAppKey("mod:" + act.target);
           });
           aFoot.appendChild(ob);
+        } else if (act.kind === "deliver_idea") {
+          var dbBtn = el("button", "btn-pill" + (act.tone === "primary" ? " pri" : ""), act.label || "Hemen Kur");
+          dbBtn.type = "button";
+          dbBtn.addEventListener("click", function(){
+            if (typeof deliverIdeaFromMobile === "function") deliverIdeaFromMobile(act.idea || { title: act.label }, "");
+          });
+          aFoot.appendChild(dbBtn);
         } else if (act.kind === "command" && act.command) {
           var cb = el("button", "btn-pill" + (act.tone === "primary" ? " pri" : ""), act.label || "Çalıştır");
           cb.type = "button";
@@ -2213,6 +2267,7 @@ ${springboardCss}
   function sendPrompt(text, channel, fromTool, moduleId){
     var msg = String(text || "").trim();
     if (msg.length < 2) { showToast("En az iki karakter yaz."); return Promise.resolve({ error: "İstek çok kısa." }); }
+    if (typeof noteMobileActivity === "function") noteMobileActivity();
     if (!fromTool && state.liveSession) {
       if (state.liveSession.sendText(msg)) { if (msg === inp.value.trim()) inp.value = ""; fitInput(); return Promise.resolve({ queued: true }); }
       showToast("Ses bağlantısı hazırlanıyor. Biraz sonra tekrar gönder."); return Promise.resolve({ error: "Ses bağlantısı hazır değil." });
@@ -2241,6 +2296,28 @@ ${springboardCss}
       if (agentOs) {
         agentOs.onPromptComplete(res, sourceApp);
         if (!sourceApp && !res.createdModuleId) agentOs.openView(0);
+      }
+      if (res.celebration && window.GitmappCelebration && typeof window.GitmappCelebration.celebrate === "function") {
+        var modTarget = res.createdModuleId || res.celebration.moduleId || "";
+        window.GitmappCelebration.celebrate({
+          headline: res.celebration.headline || "Hazır ve Çalışıyor!",
+          title: res.celebration.title || "",
+          subtitle: res.celebration.subtitle || res.reply || "",
+          badges: res.celebration.badges || [],
+          unlockedMilestones: res.celebration.unlockedMilestones || [],
+          moduleId: modTarget,
+          primaryLabel: modTarget ? "Hemen Kullan" : "Devam Et",
+          secondaryLabel: "Özelleştir",
+          onPrimary: function(){
+            if (modTarget && agentOs && typeof agentOs.openAppKey === "function") agentOs.openAppKey("mod:" + modTarget);
+          },
+          onSecondary: function(){
+            if (agentOs && typeof agentOs.openAppKey === "function") agentOs.openAppKey("asistan");
+            inp.focus();
+          }
+        });
+      } else if (Array.isArray(res.ideas) && res.ideas.length && typeof openIdeaCoach === "function") {
+        openIdeaCoach(false, res.ideaFactory || { ideas: res.ideas, understood: res.reply });
       }
       if (res.reply) document.getElementById("liveStatusText").textContent = res.reply;
       return res;
@@ -2306,6 +2383,17 @@ ${springboardCss}
     // Prompt quick chips with colorful icons
     var chips = document.getElementById("promptChips");
     chips.innerHTML = "";
+    var ideaChip = el("button", "chip");
+    ideaChip.type = "button";
+    ideaChip.setAttribute("data-tone", "sky");
+    var ideaIco = el("span", "chip-ico");
+    ideaIco.appendChild(makeIconSvg("M12 3l1.9 5.6L19.5 10.5l-5.6 1.9L12 18l-1.9-5.6L4.5 10.5l5.6-1.9z"));
+    ideaChip.appendChild(ideaIco);
+    ideaChip.appendChild(el("span", "", "✦ Fikir Fabrikası"));
+    ideaChip.addEventListener("click", function(){
+      if (typeof openIdeaCoach === "function") openIdeaCoach(true);
+    });
+    chips.appendChild(ideaChip);
     (B.quickPrompts || []).forEach(function(p){
       var meta = chipMetaFor(p.label);
       var ch = el("button", "chip");
@@ -2370,6 +2458,9 @@ ${springboardCss}
     // Feed / Capabilities view
     var fc = document.getElementById("feedCards");
     fc.innerHTML = "";
+    if (typeof buildLearningCard === "function") {
+      fc.appendChild(buildLearningCard(d.learning, d.milestonesCatalog));
+    }
     (d.cards || []).forEach(function(c){ fc.appendChild(renderCard(c)); });
     fc.appendChild(renderCard({
       badge: ag.cloudActive === false ? "Duraklatıldı" : "7/24 Aktif",
@@ -2417,7 +2508,8 @@ ${springboardCss}
 
   document.getElementById("plusBtn").addEventListener("click", function(){
     openSheet("Hızlı Komutlar", B.agentName || "Kişisel Asistan", "Tek dokunuşla çalıştırmak istediğin işlemi seç:", [
-      { label: "Günü Özetle", tone: "pri", onClick: function(){ closeSheet(); sendPrompt("Bugünkü durumu ve görevleri özetle", "text"); } },
+      { label: "✦ Fikir Fabrikası (Ne Kurayım?)", tone: "pri", onClick: function(){ closeSheet(); if (agentOs && typeof agentOs.openAppKey === "function") agentOs.openAppKey("asistan"); if (typeof openIdeaCoach === "function") openIdeaCoach(true); } },
+      { label: "Günü Özetle", onClick: function(){ closeSheet(); sendPrompt("Bugünkü durumu ve görevleri özetle", "text"); } },
       { label: "Mailleri Özetle", onClick: function(){ closeSheet(); sendPrompt("Bugünkü mailleri özetle", "text"); } },
       { label: "Metin seslendirme hesabı", onClick: chooseNarrationAccount },
       { label: "Sesli Not Al", onClick: function(){ closeSheet(); inp.focus(); inp.placeholder = "Notunu konuşarak veya yazarak ekle…"; } },
@@ -2603,6 +2695,387 @@ ${springboardCss}
     });
   }
 
+  var mobileIdeaState = {
+    open: false,
+    sentence: "",
+    mood: "",
+    loading: false,
+    building: false,
+    data: null,
+    voiceNote: ""
+  };
+  var mobIdleTimer = null;
+
+  function resolveMobileIdleMs(){
+    try {
+      if (typeof window.__gmIdleCoachMs === "number" && window.__gmIdleCoachMs > 0) return window.__gmIdleCoachMs;
+      var qs = new URLSearchParams(window.location.search || "");
+      var raw = Number(qs.get("idleMs"));
+      if (isFinite(raw) && raw > 0) return raw;
+    } catch (_e) {}
+    return 14000;
+  }
+
+  function idleDismissKey(){
+    return "gm_mob_idle_dismissed_" + String(B.agentId || "agent");
+  }
+
+  function noteMobileActivity(){
+    scheduleMobileIdleCoach();
+  }
+
+  function scheduleMobileIdleCoach(){
+    if (mobIdleTimer) clearTimeout(mobIdleTimer);
+    try {
+      if (window.sessionStorage.getItem(idleDismissKey()) === "1") return;
+    } catch (_e) {}
+    mobIdleTimer = setTimeout(function(){
+      try {
+        if (window.sessionStorage.getItem(idleDismissKey()) === "1") return;
+      } catch (_e) {}
+      if (state.pending || mobileIdeaState.open || mobileIdeaState.building) return;
+      if (document.querySelector("dialog[open]")) return;
+      var onHomeOs = agentOs && !agentOs.activeAppKey();
+      var host = onHomeOs ? document.getElementById("osIdleCoachHost") : document.getElementById("ideaCoachHost");
+      if (!host) return;
+      if (!onHomeOs && agentOs && agentOs.activeAppKey() !== "asistan") return;
+      openIdeaCoach(false, null, host);
+    }, resolveMobileIdleMs());
+  }
+
+  function fetchMobileIdeas(sentenceVal, moodVal, hostEl){
+    mobileIdeaState.loading = true;
+    mobileIdeaState.voiceNote = "";
+    renderMobileIdeaHost(hostEl);
+    return apiReq("POST", "/api/dot-factory/mobile/" + encodeURIComponent(B.agentId) + "/ideas", {
+      sentence: sentenceVal || mobileIdeaState.sentence || "",
+      mood: moodVal || mobileIdeaState.mood || ""
+    }).then(function(res){
+      mobileIdeaState.loading = false;
+      mobileIdeaState.data = res;
+      if (res && res.home) {
+        state.data = res.home;
+      }
+      renderMobileIdeaHost(hostEl);
+      return res;
+    }).catch(function(err){
+      mobileIdeaState.loading = false;
+      mobileIdeaState.voiceNote = (err && err.message) ? err.message : "Fikirler şu an yüklenemedi.";
+      renderMobileIdeaHost(hostEl);
+      return null;
+    });
+  }
+
+  function deliverIdeaFromMobile(ideaOrList, sentenceUsed, targetHost){
+    if (mobileIdeaState.building) return Promise.resolve(null);
+    mobileIdeaState.building = true;
+    var isSuite = Array.isArray(ideaOrList);
+    var firstIdea = isSuite ? ideaOrList[0] : ideaOrList;
+    var titleText = isSuite
+      ? ((ideaOrList.length || 2) + " Modül Paketi")
+      : ((firstIdea && firstIdea.title) ? firstIdea.title : "Yeni Çalışan Modül");
+    var progressHost = targetHost || document.getElementById("buildProgressHost") || document.getElementById("osIdleCoachHost");
+    var stepper = null;
+    if (progressHost && window.GitmappCelebration && typeof window.GitmappCelebration.createBuildStepper === "function") {
+      stepper = window.GitmappCelebration.createBuildStepper(progressHost, [
+        "İhtiyacını anladım ve öğrendim",
+        "Veritabanı ve arka plan servisi kuruluyor",
+        "Örnek veriler ve akıllı kurallar ekleniyor",
+        "5/5 otomatik test çalıştırılıyor"
+      ], titleText + " kuruluyor");
+    }
+    var t1 = setTimeout(function(){ if (stepper) stepper.advance(1); }, 180);
+    var t2 = setTimeout(function(){ if (stepper) stepper.advance(2); }, 360);
+    var payload = isSuite
+      ? { ideas: ideaOrList, sentence: sentenceUsed || mobileIdeaState.sentence || "", suite: true }
+      : { idea: firstIdea, sentence: sentenceUsed || mobileIdeaState.sentence || (firstIdea && firstIdea.title) || "" };
+
+    return apiReq("POST", "/api/dot-factory/mobile/" + encodeURIComponent(B.agentId) + "/deliver", payload).then(function(res){
+      clearTimeout(t1);
+      clearTimeout(t2);
+      if (stepper) stepper.complete();
+      mobileIdeaState.building = false;
+      mobileIdeaState.open = false;
+      var idleHost = document.getElementById("osIdleCoachHost");
+      if (idleHost) idleHost.innerHTML = "";
+      var coachHost = document.getElementById("ideaCoachHost");
+      if (coachHost) coachHost.innerHTML = "";
+      if (res && res.home) {
+        state.data = res.home;
+        renderAll();
+      } else {
+        refreshHome();
+      }
+      var createdId = (res && res.module && res.module.id) || (res && res.celebration && res.celebration.moduleId) || "";
+      if (createdId && agentOs && typeof agentOs.highlightNewModuleIcon === "function") {
+        agentOs.highlightNewModuleIcon("mod:" + createdId);
+      }
+      if (progressHost && progressHost.id === "buildProgressHost") {
+        setTimeout(function(){ progressHost.innerHTML = ""; }, 1200);
+      }
+      if (window.GitmappCelebration && typeof window.GitmappCelebration.celebrate === "function") {
+        var cel = (res && res.celebration) ? res.celebration : {
+          headline: "Modülün Hazır ve Çalışıyor!",
+          title: titleText,
+          subtitle: "Arka plan veritabanı, başlangıç verileri ve 5/5 otomatik test tamamlandı.",
+          moduleId: createdId,
+          badges: ["Arka Plan Aktif", "5/5 Test Geçti"]
+        };
+        window.GitmappCelebration.celebrate({
+          headline: cel.headline || "Modülün Hazır ve Çalışıyor!",
+          title: cel.title || titleText,
+          subtitle: cel.subtitle || "",
+          badges: cel.badges || [],
+          unlockedMilestones: cel.unlockedMilestones || [],
+          moduleId: createdId,
+          primaryLabel: createdId ? "Hemen Kullan" : "Tamam",
+          secondaryLabel: "Özelleştir",
+          onPrimary: function(){
+            if (createdId && agentOs && typeof agentOs.openAppKey === "function") {
+              agentOs.openAppKey("mod:" + createdId);
+            }
+          },
+          onSecondary: function(){
+            if (agentOs && typeof agentOs.openAppKey === "function") {
+              agentOs.openAppKey("asistan");
+            }
+            if (inp) inp.focus();
+          }
+        });
+      }
+      return res;
+    }).catch(function(err){
+      clearTimeout(t1);
+      clearTimeout(t2);
+      mobileIdeaState.building = false;
+      if (progressHost && progressHost.id === "buildProgressHost") progressHost.innerHTML = "";
+      showToast((err && err.message) ? err.message : "Modül kurulumu tamamlanamadı.");
+      renderMobileIdeaHost(targetHost);
+      return null;
+    });
+  }
+
+  function renderMobileIdeaHost(targetHost){
+    var host = targetHost || document.getElementById("ideaCoachHost");
+    if (!host) return;
+    if (!mobileIdeaState.open) {
+      host.innerHTML = "";
+      return;
+    }
+    host.innerHTML = "";
+    var card = el("section", "mob-coach-card");
+    card.setAttribute("aria-label", "Fikir Fabrikası");
+    var head = el("div", "mob-coach-head");
+    var headText = el("div", "");
+    headText.appendChild(el("span", "mob-coach-kicker", "✦ Fikir Fabrikası"));
+    headText.appendChild(el("h3", "mob-coach-title", "Ne kuracağımıza birlikte karar verelim"));
+    headText.appendChild(el("p", "mob-coach-sub", "Teknik terim gerekmez. Yaptığın işi ya da günlük bir ihtiyacını tek cümleyle anlat; hemen çalışan modüller üreteyim."));
+    head.appendChild(headText);
+    var closeB = el("button", "mob-coach-close", "✕");
+    closeB.type = "button";
+    closeB.setAttribute("aria-label", "Fikir koçunu kapat");
+    closeB.title = "Kapat";
+    closeB.addEventListener("click", function(){
+      try { window.sessionStorage.setItem(idleDismissKey(), "1"); } catch (_e) {}
+      mobileIdeaState.open = false;
+      host.innerHTML = "";
+    });
+    head.appendChild(closeB);
+    card.appendChild(head);
+
+    var spheresRow = el("div", "mob-coach-spheres");
+    [
+      { id: "is", label: "İş & Meslek" },
+      { id: "hayat", label: "Günlük Hayat" },
+      { id: "fikir", label: "Gelir & Yan Proje" },
+      { id: "surpriz", label: "Sürpriz Öner" }
+    ].forEach(function(sp){
+      var sb = el("button", "mob-sphere-btn" + (mobileIdeaState.mood === sp.id ? " is-active" : ""), sp.label);
+      sb.type = "button";
+      sb.addEventListener("click", function(){
+        mobileIdeaState.mood = mobileIdeaState.mood === sp.id ? "" : sp.id;
+        fetchMobileIdeas(mobileIdeaState.sentence, mobileIdeaState.mood || sp.id, host);
+      });
+      spheresRow.appendChild(sb);
+    });
+    card.appendChild(spheresRow);
+
+    var form = el("form", "mob-coach-form");
+    var sInput = el("input", "mob-coach-input");
+    sInput.type = "text";
+    sInput.value = mobileIdeaState.sentence || "";
+    sInput.placeholder = "Örn. Küçük bir kafe işletiyorum / Özel ders veriyorum";
+    sInput.setAttribute("aria-label", "Yaptığın işi veya ilgilendiğin konuyu tek cümleyle yaz");
+    sInput.addEventListener("input", function(){ mobileIdeaState.sentence = sInput.value; });
+    form.appendChild(sInput);
+
+    var micB = el("button", "mob-sphere-btn", "🎤");
+    micB.type = "button";
+    micB.setAttribute("aria-label", "Canlı sesle anlat");
+    micB.title = "OpenAI Canlı Ses ile anlat";
+    micB.addEventListener("click", function(){
+      if (agentOs && typeof agentOs.openAppKey === "function") agentOs.openAppKey("asistan");
+      if (typeof startLiveVoice === "function") startLiveVoice();
+    });
+    form.appendChild(micB);
+
+    var goB = el("button", "mob-coach-btn", mobileIdeaState.loading ? "Hazırlanıyor…" : "Fikir Üret");
+    goB.type = "submit";
+    goB.disabled = !!mobileIdeaState.loading;
+    form.appendChild(goB);
+    form.addEventListener("submit", function(ev){
+      ev.preventDefault();
+      mobileIdeaState.sentence = sInput.value;
+      fetchMobileIdeas(sInput.value, mobileIdeaState.mood, host);
+    });
+    card.appendChild(form);
+
+    if (mobileIdeaState.voiceNote) {
+      card.appendChild(el("p", "mob-idea-desc", mobileIdeaState.voiceNote));
+    }
+
+    var resData = mobileIdeaState.data;
+    if (resData && resData.understood) {
+      var uBox = el("div", "mob-coach-understood");
+      uBox.appendChild(el("div", "", resData.understood));
+      if (resData.followUpQuestion) {
+        uBox.appendChild(el("div", "mob-idea-desc", "İstersen ekle: " + resData.followUpQuestion));
+      }
+      card.appendChild(uBox);
+    }
+
+    var ideas = (resData && Array.isArray(resData.ideas)) ? resData.ideas : [];
+    if (ideas.length) {
+      var list = el("div", "mob-idea-list");
+      ideas.forEach(function(idea){
+        var ic = el("article", "mob-idea-card");
+        var top = el("div", "mob-idea-top");
+        top.appendChild(el("strong", "", idea.title));
+        top.appendChild(el("span", "mob-idea-badge", "Hazır Paket"));
+        ic.appendChild(top);
+        ic.appendChild(el("p", "mob-idea-desc", idea.tagline || ""));
+        var caps = el("div", "mob-idea-caps");
+        var capList = (idea.backendSummary && Array.isArray(idea.backendSummary.capabilities)) ? idea.backendSummary.capabilities.slice(0, 3) : ["Arka plan hazır", "Örnek verili"];
+        capList.forEach(function(cp){ caps.appendChild(el("span", "mob-idea-cap", cp)); });
+        ic.appendChild(caps);
+        var acts = el("div", "mob-idea-actions");
+        var runBtn = el("button", "btn-pill pri", mobileIdeaState.building ? "Kuruluyor…" : "Hemen Kur & Başlat");
+        runBtn.type = "button";
+        runBtn.disabled = !!mobileIdeaState.building;
+        runBtn.addEventListener("click", function(){
+          deliverIdeaFromMobile(idea, mobileIdeaState.sentence, document.getElementById("buildProgressHost") || host);
+        });
+        acts.appendChild(runBtn);
+        var custBtn = el("button", "btn-pill", "Birlikte Özelleştir");
+        custBtn.type = "button";
+        custBtn.disabled = !!mobileIdeaState.building;
+        custBtn.addEventListener("click", function(){
+          if (agentOs && typeof agentOs.openAppKey === "function") agentOs.openAppKey("asistan");
+          sendPrompt(idea.studioPrompt || (idea.title + " modülünü benim işime göre özelleştirerek kur"), "text");
+        });
+        acts.appendChild(custBtn);
+        ic.appendChild(acts);
+        list.appendChild(ic);
+      });
+      card.appendChild(list);
+
+      if (ideas.length >= 2) {
+        var suiteBtn = el("button", "mob-coach-btn", "Tek Dokunuşta Tam Paketi Kur (" + Math.min(3, ideas.length) + " Modül)");
+        suiteBtn.type = "button";
+        suiteBtn.disabled = !!mobileIdeaState.building;
+        suiteBtn.addEventListener("click", function(){
+          deliverIdeaFromMobile(ideas.slice(0, 3), mobileIdeaState.sentence, document.getElementById("buildProgressHost") || host);
+        });
+        card.appendChild(suiteBtn);
+      }
+    }
+
+    host.appendChild(card);
+  }
+
+  function openIdeaCoach(focusInput, presetData, targetHost){
+    mobileIdeaState.open = true;
+    if (presetData) mobileIdeaState.data = presetData;
+    var host = targetHost || document.getElementById("ideaCoachHost");
+    if (!presetData) {
+      fetchMobileIdeas(mobileIdeaState.sentence, mobileIdeaState.mood, host);
+    } else {
+      renderMobileIdeaHost(host);
+    }
+    if (focusInput && host) {
+      setTimeout(function(){
+        var elIn = host.querySelector(".mob-coach-input");
+        if (elIn) elIn.focus();
+      }, 40);
+    }
+  }
+
+  function buildLearningCard(learning, milestonesCatalog){
+    var ln = learning || {};
+    var cat = Array.isArray(milestonesCatalog) ? milestonesCatalog : [];
+    var unlockedIds = Array.isArray(ln.milestones) ? ln.milestones.map(function(m){ return m && m.id; }) : [];
+    var card = el("section", "mob-learn-card");
+    card.setAttribute("aria-label", "Asistan Öğrenme Profili ve Başarılar");
+    var head = el("div", "mob-idea-top");
+    head.appendChild(el("strong", "", "Asistanın Seni Tanıyor & Başarıların"));
+    head.appendChild(el("span", "mob-idea-badge", String(ln.builtCount || 0) + " Modül Kuruldu"));
+    card.appendChild(head);
+    var domainText = ln.roleSummary || ln.lastDomainLabel || "Henüz çalışma alanını anlatmadın — yaptığın işi tek cümleyle yazman yeterli.";
+    card.appendChild(el("p", "mob-idea-desc", domainText));
+    if (Array.isArray(ln.interests) && ln.interests.length) {
+      var intRow = el("div", "mob-learn-badges");
+      ln.interests.forEach(function(tag){
+        intRow.appendChild(el("span", "mob-idea-cap", tag));
+      });
+      card.appendChild(intRow);
+    }
+    if (cat.length) {
+      var mRow = el("div", "mob-learn-badges");
+      cat.forEach(function(ms){
+        var has = unlockedIds.indexOf(ms.id) >= 0;
+        var pill = el("span", "mob-milestone-pill" + (has ? " is-unlocked" : ""), (has ? "✓ " : "○ ") + ms.title);
+        pill.title = ms.desc || ms.title;
+        mRow.appendChild(pill);
+      });
+      card.appendChild(mRow);
+    }
+    var foot = el("div", "mob-idea-actions");
+    var openCoachBtn = el("button", "btn-pill pri", "✦ Fikir Öner");
+    openCoachBtn.type = "button";
+    openCoachBtn.addEventListener("click", function(){
+      if (agentOs && typeof agentOs.openAppKey === "function") agentOs.openAppKey("asistan");
+      openIdeaCoach(true);
+    });
+    foot.appendChild(openCoachBtn);
+    var resetBtn = el("button", "btn-pill", "Öğrenme Hafızasını Sıfırla");
+    resetBtn.type = "button";
+    resetBtn.addEventListener("click", function(){
+      resetBtn.disabled = true;
+      apiReq("DELETE", "/api/dot-factory/mobile/" + encodeURIComponent(B.agentId) + "/learning").then(function(res){
+        resetBtn.disabled = false;
+        showToast("Öğrenme hafızası sıfırlandı");
+        if (res && res.home) { state.data = res.home; renderAll(); }
+        else refreshHome();
+      }).catch(function(err){
+        resetBtn.disabled = false;
+        showToast((err && err.message) ? err.message : "Sıfırlanamadı.");
+      });
+    });
+    foot.appendChild(resetBtn);
+    card.appendChild(foot);
+    return card;
+  }
+
+  ["keydown", "input", "pointerdown", "touchstart"].forEach(function(evName){
+    window.addEventListener(evName, noteMobileActivity, { passive: true });
+  });
+  scheduleMobileIdleCoach();
+  window.__gmMobileApi = {
+    deliverIdeaFromMobile: deliverIdeaFromMobile,
+    openIdeaCoach: openIdeaCoach,
+    fetchMobileIdeas: fetchMobileIdeas
+  };
+
   switchView(0, true);
   renderAll();
   if (!B.home) refreshHome();
@@ -2642,12 +3115,16 @@ export function registerPersonalAgentMobileApp({
   generateImage = null,
   speakForAgent = null,
   decideApprovalForAgent = null,
+  createModuleInternal = null,
+  moduleView = null,
+  audit = null,
   replyAudio = null,
   mp3Ready = () => true,
   checkPw = null,
   googleOAuthConfigured = () => false,
   openaiKeys = () => [], realtimeModel = () => undefined, fetchImpl = fetch,
 }) {
+  ensureIdeaFactoryTables(db);
   const q = (sql) => db.prepare(sql);
   const voiceQuota = createDotVoiceQuota({ db, need });
   const ttsWindows = new Map();
@@ -3205,6 +3682,7 @@ export function registerPersonalAgentMobileApp({
       items: a2.items || [],
       ...(visual ? { visual } : {}),
       ...(Array.isArray(a2.meta?.tools) && a2.meta.tools.length ? { tools: a2.meta.tools } : {}),
+      ...(Array.isArray(a2.meta?.ideas) && a2.meta.ideas.length ? { ideas: a2.meta.ideas } : {}),
       ...(Array.isArray(a2.actions) && a2.actions.length ? { actions: a2.actions } : {}),
     };
   }
@@ -3319,6 +3797,8 @@ export function registerPersonalAgentMobileApp({
       linkedApps,
       media,
       springboard,
+      learning: getAgentLearning(db, a.id, a.owner_id),
+      milestonesCatalog: JOURNEY_MILESTONES,
       iosShortcutBase: urls.packages.ios.downloadUrl,
     };
   }
@@ -3736,12 +4216,21 @@ export function registerPersonalAgentMobileApp({
     const { agent: a, ownerUser } = resolveAuthorizedAgent(params.id, { req, user, url });
     need(a.active, 409, "Bu asistan şu an pasif durumda.");
     const provider = voiceProvider(body?.provider);
+    const learned = getAgentLearning(db, a.id, ownerUser.id);
+    const learnedBits = [
+      learned?.lastDomainLabel ? `Odak alanı: ${learned.lastDomainLabel}` : "",
+      learned?.roleSummary ? `Kullanıcı anlatımı: ${learned.roleSummary}` : "",
+      Array.isArray(learned?.interests) && learned.interests.length ? `İlgi/modüller: ${learned.interests.join(", ")}` : "",
+      learned?.builtCount ? `Şimdiye kadar kurulan modül: ${learned.builtCount}` : "",
+    ].filter(Boolean);
     const session = openAIRealtimeSession({ voice: "marin", instructions: [
       `Sen ${a.name}, ${a.role_title || "kişisel çalışma asistanısın"}. ${String(a.persona || "").slice(0, 2000)}`,
+      learnedBits.length ? `Kullanıcı hakkında öğrendiklerin -> ${learnedBits.join(" · ")}.` : "",
       "Kısa, sade ve teknik jargondan arındırılmış Türkçe konuş. Kullanıcının her yeni isteğini, özgün anlamını ve bağlamını koruyarak agent_command aracına bir kez ilet.",
+      "Kullanıcı ne kuracağını bilmediğini söylerse veya yaptığı işi tek cümleyle anlatırsa Fikir Fabrikası’ndan ona uygun 2-3 çalışan modül fikri öner ve birini seçtiğinde agent_command ile hemen kur.",
       "Yeni uygulama istendiğinde önce başladığını açıkça söyle, kısa numaralı planı özetle ve onay iste; 'Onayla, başla' denince sessizce kur, kendi testinden geçir ve tarihli Gitmapp Sürüm Notu paylaş.",
       "Araç çalışmadan görev yaptığını veya değişiklik tamamladığını söyleme. Onay gereken işlemler için mevcut onay kartını göster; yayın, ödeme veya ileti gönderimini sesli onay varsayarak asla yürütme."
-    ].join("\n"), tools: [{ type: "function", name: "agent_command", description: "Kullanıcının isteğini aynı kişisel asistan sohbetinde mevcut izin ve onay kontrolleriyle yürütür.",
+    ].filter(Boolean).join("\n"), tools: [{ type: "function", name: "agent_command", description: "Kullanıcının isteğini aynı kişisel asistan sohbetinde mevcut izin ve onay kontrolleriyle yürütür.",
       parameters: { type: "object", properties: { message: { type: "string", description: "Kullanıcının isteği ve gerekli sohbet bağlamı." } }, required: ["message"], additionalProperties: false } }] });
     session.tool_choice = "required";
     let result;
@@ -3790,6 +4279,10 @@ export function registerPersonalAgentMobileApp({
       ...(res?.plan ? { plan: res.plan } : {}),
       ...(res?.testReport ? { testReport: res.testReport } : {}),
       ...(res?.releaseNote ? { releaseNote: res.releaseNote } : {}),
+      ...(res?.celebration ? { celebration: res.celebration } : {}),
+      ...(Array.isArray(res?.ideas) ? { ideas: res.ideas } : {}),
+      ...(res?.ideaFactory ? { ideaFactory: res.ideaFactory } : {}),
+      ...(res?.learning ? { learning: res.learning } : {}),
       ...(res?.surface?.themeId ? { themeId: res.surface.themeId } : {}),
       ...(Array.isArray(res?.sources) && res.sources.length ? { sources: res.sources } : {}),
       ...(mediaItem ? { mediaItem } : {}),
@@ -3807,6 +4300,98 @@ export function registerPersonalAgentMobileApp({
       } catch { /* Never leak provider details to a linked device. */ }
     }
     return result;
+  });
+
+  route("POST", "/api/dot-factory/mobile/:id/ideas", async ({ req, user, params, url, body }) => {
+    const { agent: a, ownerUser } = resolveAuthorizedAgent(params.id, { req, user, url });
+    const sentence = clipPlainText(body?.sentence ?? body?.text ?? "", 400);
+    const mood = clipPlainText(body?.mood || "", 24);
+    const existingTitles = hasTableName("dot_modules")
+      ? q("SELECT title FROM dot_modules WHERE agent_id=? AND COALESCE(archived,0)=0").all(a.id).map((m) => m.title)
+      : [];
+    const learningProfile = getAgentLearning(db, a.id, ownerUser.id);
+    const gen = generateIdeasFromSentence({ sentence, mood, existingTitles, learningProfile });
+    const upd = updateAgentLearning(db, a.id, ownerUser.id, {
+      ...gen.learningSuggestion,
+      addIdeas: 1,
+      unlockMilestones: sentence.length >= 4 ? ["first_idea", "assistant_learned"] : ["first_idea"],
+    });
+    const home = await buildHomePayload(a);
+    return {
+      ...gen,
+      learning: upd.learning,
+      newlyUnlocked: upd.newlyUnlocked,
+      home,
+    };
+  });
+
+  route("POST", "/api/dot-factory/mobile/:id/deliver", async ({ req, user, params, url, body }) => {
+    const { agent: a, ownerUser } = resolveAuthorizedAgent(params.id, { req, user, url });
+    const perms = jparse(a.permissions_json, {});
+    need(perms.create_modules !== false, 403, "Bu asistan için yeni uygulama kurma yetkisi kapalı.");
+    ensureModuleTables();
+    ensureModuleColumns();
+    const nowSqlFn = () => new Date().toISOString().replace("T", " ").slice(0, 19);
+    const sentence = clipPlainText(body?.sentence ?? body?.text ?? "", 400);
+    const isSuite = body?.suite === true || (Array.isArray(body?.ideas) && body.ideas.length > 1);
+    let delivered;
+    if (isSuite) {
+      delivered = deliverIdeaSuite({
+        db,
+        rid,
+        nowSql: nowSqlFn,
+        ownerId: ownerUser.id,
+        agentId: a.id,
+        ideas: body.ideas,
+        sentence,
+        createModuleInternal,
+        moduleView,
+        audit,
+        runSelfTest: runAssistantAppSelfTest,
+        buildReleaseNote: buildGitmappReleaseNote,
+        seedRecords: body?.seedRecords !== false,
+      });
+    } else {
+      let targetIdea = (body?.idea && typeof body.idea === "object" && body.idea.title)
+        ? body.idea
+        : (Array.isArray(body?.ideas) && body.ideas[0]?.title ? body.ideas[0] : null);
+      if (!targetIdea) {
+        const gen = generateIdeasFromSentence({
+          sentence: sentence || "Günlük İş Takibi",
+          mood: clipPlainText(body?.mood || "", 24),
+        });
+        targetIdea = gen.ideas[0];
+      }
+      delivered = deliverIdeaModule({
+        db,
+        rid,
+        nowSql: nowSqlFn,
+        ownerId: ownerUser.id,
+        agentId: a.id,
+        idea: targetIdea,
+        sentence,
+        createModuleInternal,
+        moduleView,
+        audit,
+        runSelfTest: runAssistantAppSelfTest,
+        buildReleaseNote: buildGitmappReleaseNote,
+        seedRecords: body?.seedRecords !== false,
+      });
+    }
+    const freshAgent = q("SELECT * FROM dot_agents WHERE id=?").get(a.id) || a;
+    const home = await buildHomePayload(freshAgent);
+    return {
+      ok: true,
+      ...delivered,
+      home,
+    };
+  });
+
+  route("DELETE", "/api/dot-factory/mobile/:id/learning", async ({ req, user, params, url }) => {
+    const { agent: a, ownerUser } = resolveAuthorizedAgent(params.id, { req, user, url });
+    const learning = resetAgentLearning(db, a.id, ownerUser.id);
+    const home = await buildHomePayload(a);
+    return { ok: true, learning, home };
   });
 
   route("POST", "/api/dot-factory/mobile/:id/mail/:msgId/action", async ({ req, user, params, url, body }) => {

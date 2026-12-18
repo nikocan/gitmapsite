@@ -146,6 +146,7 @@
       const [voiceReplyOn, setVoiceReplyOn] = useState(false);
       const [installerPack, setInstallerPack] = useState(null);
       const [frontierCat, setFrontierCat] = useState("all");
+      const [ideaCoachOpen, setIdeaCoachOpen] = useState(false);
       const [previewScenario, setPreviewScenario] = useState(null);
       const tryDialogRef = useRef(null);
       const [showcaseTick, setShowcaseTick] = useState(0);
@@ -281,6 +282,14 @@
           toast(`${r.agent.name} üretildi ve hazır`);
           setTab("sahne");
           await load(r.agent.id);
+          window.GitmappCelebration?.celebrate?.({
+            headline: "Yeni Asistanın Hazır!",
+            title: r.agent.name,
+            subtitle: `${bp.name} şablonuyla arka plan hafızası ve modülleriyle kuruldu.`,
+            badges: ["Arka Plan Aktif", "Hemen Kullanılabilir"],
+            primaryLabel: "Asistanı Aç",
+            onPrimary: () => setTab("telefon")
+          });
         } catch (e) { toast(e.message); }
         finally { setBusy(""); }
       };
@@ -294,6 +303,14 @@
           toast(`${r.agent.name} özel telefon uygulaması ve mini modülleriyle kuruldu`);
           setTab("telefon");
           await load(r.agent.id);
+          window.GitmappCelebration?.celebrate?.({
+            headline: "Kişisel Asistan & Telefon Hazır!",
+            title: r.agent.name,
+            subtitle: "Özel telefon uygulaması, modüller ve başlangıç verileri kuruldu.",
+            badges: ["Arka Plan Aktif", "Telefon Uygulaması", "Hazır Modüller"],
+            primaryLabel: "Telefonda Gör",
+            onPrimary: () => setTab("telefon")
+          });
         } catch (e) { toast(e.message); }
         finally { setBusy(""); }
       };
@@ -332,6 +349,19 @@
             void window.GitmappDotAudio?.speak?.(r.reply, { provider });
           }
           await load(activeAgent.id);
+          if (r.celebration || r.createdModuleId) {
+            const cel = r.celebration || {
+              headline: "Modülün Hazır ve Çalışıyor!",
+              title: r.surface?.title || "Yeni Çalışan Modül",
+              subtitle: r.reply || "Arka planı ve otomatik testi tamamlandı.",
+              badges: ["Arka Plan Aktif", r.testReport?.score ? (r.testReport.score + " Test Geçti") : "Kullanıma Hazır"]
+            };
+            window.GitmappCelebration?.celebrate?.({
+              ...cel,
+              primaryLabel: "Telefonda Aç",
+              onPrimary: () => setTab("telefon")
+            });
+          }
           return r;
         } catch (error) {
           if (ownerRef.current === owner) toast(error.message);
@@ -477,15 +507,60 @@
             <p>Sesle veya yazarak telefonuna mini uygulamalar kuran, 148+ hazır aracı bağlayan ve işini takip eden kişisel yapay zekâ asistanını üret veya örnekleri dene.</p>
             <div class="fs-actions">
               <button type="button" class="fs-btn primary" onClick=${() => setTab("sihirbaz")}><${Icon} n="sparkles" s=${15}/> Adım adım kur</button>
+              <button type="button" class="fs-btn" onClick=${() => setIdeaCoachOpen(v => !v)}><${Icon} n="compass" s=${15}/> ${ideaCoachOpen ? "Fikir Fabrikasını Gizle" : "Fikir Fabrikası"}</button>
               <button type="button" class="fs-btn" onClick=${() => setTab("araclar")}><${Icon} n="grid" s=${15}/> 148+ Hazır Araç</button>
               <button type="button" class="fs-btn" onClick=${() => setTab("paketler")}><${Icon} n="download" s=${15}/> Örnek Asistanlar</button>
             </div>
           </div>
         </header>
 
+        ${ideaCoachOpen && window.GitmappIdeaFactoryCoach && html`<${window.GitmappIdeaFactoryCoach}
+          variant="factory"
+          lightSurface=${true}
+          onClose=${() => setIdeaCoachOpen(false)}
+          onDeliverIdea=${async (idea) => {
+            if (!auth?.user) { openAuth("Modül kurmak için giriş yap."); return; }
+            if (activeAgent) {
+              try {
+                const r = await api("POST", `/api/dot-factory/mobile/${encodeURIComponent(activeAgent.id)}/deliver`, { idea });
+                setIdeaCoachOpen(false);
+                await load(activeAgent.id);
+                if (r?.celebration) {
+                  window.GitmappCelebration?.celebrate?.({
+                    ...r.celebration,
+                    primaryLabel: "Telefonda Aç",
+                    onPrimary: () => setTab("telefon")
+                  });
+                }
+              } catch (e) { toast(e.message || "Kurulum başarısız."); }
+            } else {
+              setIdeaCoachOpen(false);
+              setTab("sihirbaz");
+              toast("İlk asistanını oluşturarak bu modülü hemen ekleyebilirsin.");
+            }
+          }}
+          onCustomizeIdea=${(idea) => {
+            setIdeaCoachOpen(false);
+            if (activeAgent) {
+              setDraft(idea.studioPrompt || idea.buildCommand);
+              setTab("sahne");
+            } else {
+              setTab("sihirbaz");
+            }
+          }}
+        />`}
+
         ${APS && html`<${APS.BeginnerAutopilotBar} auth=${auth} openAuth=${openAuth} onCreated=${async (ag) => {
           setTab("telefon");
           await load(ag.id);
+          window.GitmappCelebration?.celebrate?.({
+            headline: "Kişisel Asistanın Hazır!",
+            title: ag?.name || "Yeni Asistan",
+            subtitle: "Arka plan servisi, telefon uygulaması ve çalışma modülleri kuruldu.",
+            badges: ["Arka Plan Aktif", "Ses & Yazı Hazır", "Mobil Uygulama"],
+            primaryLabel: "Telefonda Aç",
+            onPrimary: () => setTab("telefon")
+          });
         }}/>`}
 
         <nav class="fs-tabs df-nav-pills" role="tablist" aria-label="Kişisel Ajan görünümleri">

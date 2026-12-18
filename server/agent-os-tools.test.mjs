@@ -94,7 +94,8 @@ function makeTestEnv() {
 }
 
 test("parseAgentToolDirective doğrudan JSON, markdown kod bloğu ve düz metin fallback ayrıştırır", () => {
-  assert.equal(AGENT_OS_TOOLS.length, 14);
+  assert.ok(AGENT_OS_TOOLS.length >= 15);
+  assert.ok(AGENT_OS_TOOLS.some((t) => t.name === "brainstorm_ideas"));
 
   const direct = parseAgentToolDirective('{"tool":"list_apps","args":{"limit":5}}');
   assert.equal(direct.tool, "list_apps");

@@ -1204,7 +1204,16 @@
       // Subheader, View Switcher & Version
       var activeViewMode = osState.viewOverride[mod.id] || mod.viewMode || "cards";
       var infoRow = el("div", "card-head");
-      infoRow.appendChild(el("p", "os-mod-sub", mod.description || (mod.title + " mini uygulaması")));
+      var infoLeft = el("div", "");
+      infoLeft.style.display = "flex";
+      infoLeft.style.alignItems = "center";
+      infoLeft.style.flexWrap = "wrap";
+      infoLeft.style.gap = "8px";
+      infoLeft.appendChild(el("p", "os-mod-sub", mod.description || (mod.title + " mini uygulaması")));
+      var bgBadge = el("span", "os-backend-pill", "● Arka Plan Aktif");
+      bgBadge.title = "Veritabanı ve kurallar bu modül için otomatik çalışıyor";
+      infoLeft.appendChild(bgBadge);
+      infoRow.appendChild(infoLeft);
 
       var segView = el("div", "os-seg-view");
       segView.setAttribute("role", "tablist");
@@ -1247,6 +1256,12 @@
             if (res.home) state.data = res.home;
             renderAllSafe();
             showToast("Öz test tamamlandı: " + (res.testReport?.score || "5/5"));
+            if (res.testReport?.passed && window.GitmappCelebration) {
+              if (typeof window.GitmappCelebration.sparkleAt === "function") window.GitmappCelebration.sparkleAt(testBtn);
+              if (typeof window.GitmappCelebration.milestoneToast === "function") {
+                window.GitmappCelebration.milestoneToast("5/5 Kalite Onayı", mod.title + " tüm kontrollerden geçti");
+              }
+            }
           }).catch(function (err) {
             testBtn.disabled = false;
             showToast(err.message || "Test çalıştırılamadı");
@@ -1416,7 +1431,10 @@
       listEl.appendChild(emp);
     }
 
-    function patchRecordStatus(rec, nextStatus) {
+    function patchRecordStatus(rec, nextStatus, anchorEl) {
+      if (isDoneStatus(nextStatus) && anchorEl && window.GitmappCelebration && typeof window.GitmappCelebration.sparkleAt === "function") {
+        window.GitmappCelebration.sparkleAt(anchorEl);
+      }
       apiReq("PATCH", "/api/dot-factory/mobile/" + encodeURIComponent(B.agentId) + "/records/" + encodeURIComponent(rec.id), { status: nextStatus })
         .then(function (res) {
           if (res.home) { state.data = res.home; renderAllSafe(); }
@@ -1470,7 +1488,7 @@
         var stB = el("button", "os-rec-status" + (done ? " is-done" : ""), formatStatusLabel(rec.status));
         stB.type = "button";
         stB.setAttribute("aria-label", "Durumu değiştir: " + rec.title);
-        stB.addEventListener("click", function () { patchRecordStatus(rec, done ? "acik" : "tamamlandi"); });
+        stB.addEventListener("click", function () { patchRecordStatus(rec, done ? "acik" : "tamamlandi", stB); });
         tdSt.appendChild(stB);
         tr.appendChild(tdSt);
 
@@ -1531,7 +1549,7 @@
           var moveB = el("button", "os-rec-status", lane.id === "done" ? "↺ Aç" : "→ İlerlet");
           moveB.type = "button";
           moveB.setAttribute("aria-label", rec.title + " durumunu ilerlet");
-          moveB.addEventListener("click", function () { patchRecordStatus(rec, lane.next); });
+          moveB.addEventListener("click", function () { patchRecordStatus(rec, lane.next, moveB); });
           var edB = el("button", "os-rec-open-btn", "Düzenle");
           edB.type = "button";
           edB.addEventListener("click", function () { openRecordModal(mod, rec); });
@@ -1567,7 +1585,7 @@
         stBtn.type = "button";
         stBtn.setAttribute("aria-label", "Durumu değiştir: " + rec.title);
         stBtn.addEventListener("click", function () {
-          patchRecordStatus(rec, done ? "acik" : "tamamlandi");
+          patchRecordStatus(rec, done ? "acik" : "tamamlandi", stBtn);
         });
         metaRow.appendChild(stBtn);
 
@@ -1657,6 +1675,8 @@
         seg.setAttribute("aria-label", "Kurulum sekmesi");
 
         var catPane = el("div", "os-form");
+        var ideaPane = el("div", "os-form");
+        ideaPane.hidden = true;
         var customPane = el("form", "os-form");
         customPane.hidden = true;
 
@@ -1664,21 +1684,34 @@
         tCat.type = "button";
         tCat.setAttribute("role", "tab");
         tCat.setAttribute("aria-selected", "true");
+        var tIdea = el("button", "os-seg-btn", "✦ Fikir Fabrikası");
+        tIdea.type = "button";
+        tIdea.setAttribute("role", "tab");
+        tIdea.setAttribute("aria-selected", "false");
         var tCus = el("button", "os-seg-btn", "Özel Modül");
         tCus.type = "button";
         tCus.setAttribute("role", "tab");
         tCus.setAttribute("aria-selected", "false");
 
+        var ideasLoadedOnce = false;
         function switchTab(next) {
           mode = next;
           catPane.hidden = mode !== "catalog";
+          ideaPane.hidden = mode !== "ideas";
           customPane.hidden = mode !== "custom";
           tCat.setAttribute("aria-selected", mode === "catalog" ? "true" : "false");
+          tIdea.setAttribute("aria-selected", mode === "ideas" ? "true" : "false");
           tCus.setAttribute("aria-selected", mode === "custom" ? "true" : "false");
+          if (mode === "ideas" && !ideasLoadedOnce) {
+            ideasLoadedOnce = true;
+            loadIdeasModal("", "");
+          }
         }
         tCat.addEventListener("click", function () { switchTab("catalog"); });
+        tIdea.addEventListener("click", function () { switchTab("ideas"); });
         tCus.addEventListener("click", function () { switchTab("custom"); });
         seg.appendChild(tCat);
+        seg.appendChild(tIdea);
         seg.appendChild(tCus);
         bodyEl.appendChild(seg);
 
@@ -1772,7 +1805,123 @@
         catPane.appendChild(catFooter);
         bodyEl.appendChild(catPane);
 
-        // Tab 2: Özel Modül Formu (Hazır Mobil Tarifler dahil)
+        // Tab 2: Fikir Fabrikası (Tek cümle -> çalışan modül)
+        var ideaMood = "";
+        var ideaSphereRow = el("div", "os-preset-row");
+        [
+          { id: "is", label: "İş & Meslek" },
+          { id: "hayat", label: "Günlük Hayat" },
+          { id: "fikir", label: "Gelir & Yan Proje" },
+          { id: "surpriz", label: "Sürpriz Öner" }
+        ].forEach(function (sp) {
+          var sb = el("button", "os-preset-btn", sp.label);
+          sb.type = "button";
+          sb.addEventListener("click", function () {
+            ideaMood = ideaMood === sp.id ? "" : sp.id;
+            ideaSphereRow.querySelectorAll(".os-preset-btn").forEach(function (x) {
+              x.classList.toggle("on", x === sb && ideaMood === sp.id);
+            });
+            loadIdeasModal(ideaIn.value, ideaMood || sp.id);
+          });
+          ideaSphereRow.appendChild(sb);
+        });
+        ideaPane.appendChild(ideaSphereRow);
+
+        var ideaForm = el("div", "os-field");
+        var ideaIn = el("input", "os-search-in");
+        ideaIn.type = "text";
+        ideaIn.placeholder = "Örn. Küçük bir pastane işletiyorum / Müşterilerimi unutuyorum";
+        ideaIn.setAttribute("aria-label", "Yaptığın işi veya ilgilendiğin konuyu tek cümleyle yaz");
+        ideaForm.appendChild(ideaIn);
+        var ideaGoBtn = el("button", "btn-pill pri", "Fikir Üret");
+        ideaGoBtn.type = "button";
+        ideaGoBtn.addEventListener("click", function () { loadIdeasModal(ideaIn.value, ideaMood); });
+        ideaForm.appendChild(ideaGoBtn);
+        ideaPane.appendChild(ideaForm);
+
+        var ideaUnderstoodBox = el("p", "os-mod-sub", "Ne kuracağını bilmiyorsan alan seç veya yaptığın işi tek cümleyle yaz.");
+        ideaPane.appendChild(ideaUnderstoodBox);
+        var ideaStepperBox = el("div", "");
+        ideaPane.appendChild(ideaStepperBox);
+        var ideaResultsList = el("div", "os-idea-modal-list");
+        ideaPane.appendChild(ideaResultsList);
+
+        function deliverIdeaModal(ideaOrList) {
+          if (window.__gmMobileApi && typeof window.__gmMobileApi.deliverIdeaFromMobile === "function") {
+            closeModal();
+            window.__gmMobileApi.deliverIdeaFromMobile(ideaOrList, ideaIn.value);
+            return;
+          }
+          var stepper = window.GitmappCelebration && typeof window.GitmappCelebration.createBuildStepper === "function"
+            ? window.GitmappCelebration.createBuildStepper(ideaStepperBox, [
+                "İhtiyacını anladım ve öğrendim",
+                "Veritabanı ve arka plan servisi kuruluyor",
+                "Örnek kayıtlar ve kurallar ekleniyor",
+                "5/5 otomatik test yapılıyor"
+              ], "Modül hazırlanıyor")
+            : null;
+          var bodyObj = Array.isArray(ideaOrList)
+            ? { ideas: ideaOrList, sentence: ideaIn.value, suite: true }
+            : { idea: ideaOrList, sentence: ideaIn.value };
+          apiReq("POST", "/api/dot-factory/mobile/" + encodeURIComponent(B.agentId) + "/deliver", bodyObj)
+            .then(function (res) {
+              if (stepper) stepper.complete();
+              if (res.home) state.data = res.home;
+              closeModal();
+              if (res.module?.id) highlightNewModuleIcon(res.module.id, res.module.title);
+              else renderAllSafe();
+              if (res.celebration && window.GitmappCelebration && typeof window.GitmappCelebration.celebrate === "function") {
+                window.GitmappCelebration.celebrate({
+                  ...res.celebration,
+                  onPrimary: function () { if (res.module?.id) openApp("mod:" + res.module.id); }
+                });
+              }
+            }).catch(function (err) {
+              showToast(err.message || "Kurulamadı.");
+            });
+        }
+
+        function loadIdeasModal(sent, moodVal) {
+          ideaGoBtn.disabled = true;
+          ideaResultsList.replaceChildren(el("p", "os-mod-sub", "Fikirler hazırlanıyor…"));
+          apiReq("POST", "/api/dot-factory/mobile/" + encodeURIComponent(B.agentId) + "/ideas", {
+            sentence: sent || "",
+            mood: moodVal || ""
+          }).then(function (res) {
+            ideaGoBtn.disabled = false;
+            if (res.home) state.data = res.home;
+            ideaUnderstoodBox.textContent = res.understood || "Hazır modüller:";
+            ideaResultsList.replaceChildren();
+            var list = Array.isArray(res.ideas) ? res.ideas : [];
+            list.forEach(function (idea) {
+              var card = el("article", "os-idea-modal-card");
+              var head = el("div", "os-idea-modal-head");
+              head.appendChild(el("strong", "", idea.title));
+              head.appendChild(el("span", "os-backend-pill", "● Arka Plan Hazır"));
+              card.appendChild(head);
+              card.appendChild(el("p", "", idea.tagline || ""));
+              var row = el("div", "os-dialog-actions");
+              var goB = el("button", "btn-pill pri", "Hemen Kur & Başlat");
+              goB.type = "button";
+              goB.addEventListener("click", function () { deliverIdeaModal(idea); });
+              row.appendChild(goB);
+              card.appendChild(row);
+              ideaResultsList.appendChild(card);
+            });
+            if (list.length >= 2) {
+              var packB = el("button", "btn-pill", "Tek Dokunuşta Tam Paketi Kur (" + Math.min(3, list.length) + " Modül)");
+              packB.type = "button";
+              packB.addEventListener("click", function () { deliverIdeaModal(list.slice(0, 3)); });
+              ideaResultsList.appendChild(packB);
+            }
+          }).catch(function (err) {
+            ideaGoBtn.disabled = false;
+            ideaResultsList.replaceChildren(el("p", "os-mod-sub", err.message || "Fikirler yüklenemedi."));
+          });
+        }
+        bodyEl.appendChild(ideaPane);
+
+        // Tab 3: Özel Modül Formu (Hazır Mobil Tarifler dahil)
         var recipes = [
           { label: "Sağlık & Su / Vital", val: "Günlük Su ve Sağlık Takibi", desc: "Halka grafik & hızlı kayıt", grad: "linear-gradient(135deg,#FF2D55,#34C759)" },
           { label: "CRM & Saha Satış", val: "CRM Müşteri ve Saha Satış Takip", desc: "Fırsat, teklif & takip", grad: "linear-gradient(135deg,#2563EB,#06B6D4)" },
@@ -2382,6 +2531,14 @@
               closeModal();
               renderAllSafe();
               openReleaseNotesModal(updatedMod);
+              if (res?.testReport?.passed && window.GitmappCelebration) {
+                if (typeof window.GitmappCelebration.sparkleAt === "function") {
+                  window.GitmappCelebration.sparkleAt(document.getElementById("osModal") || retestB);
+                }
+                if (typeof window.GitmappCelebration.milestoneToast === "function") {
+                  window.GitmappCelebration.milestoneToast("5/5 Kalite Onayı", (updatedMod.title || mod.title) + " tüm kontrollerden geçti");
+                }
+              }
             }).catch(function (err) {
               retestB.disabled = false;
               showToast(err.message || "Test başarısız");
@@ -2771,7 +2928,7 @@
 
       if (!mod) {
         pinnedWidgetEl.appendChild(el("h3", "os-widget-mod-title", "İlk Uygulamanı Oluştur"));
-        pinnedWidgetEl.appendChild(el("small", "brand-sub", "Örn. “Bana bir CRM yap” de veya dokun."));
+        pinnedWidgetEl.appendChild(el("small", "brand-sub", "Fikir Fabrikası ile ilk çalışan modülünü kur."));
         pinnedWidgetEl.onclick = openNewAppModal;
         return;
       }

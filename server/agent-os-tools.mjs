@@ -3,6 +3,7 @@
 // yetki denetimi, güvenilmez veri izolasyonu ve insan onay kalkanıyla yönetir.
 
 import { findReadyTool, normalizeModuleRules, parseNaturalRule } from "./agent-tools-catalog.mjs";
+import { generateIdeasFromSentence } from "./idea-factory.mjs";
 
 export const AGENT_OS_TOOLS = Object.freeze([
   { name: "list_apps", label: "Uygulamaları Listele", perm: "read_records", risk: 0, guarded: false, description: "Ajanın aktif mini uygulamalarını, alan şemalarını ve KPI sayılarını listeler." },
@@ -11,6 +12,7 @@ export const AGENT_OS_TOOLS = Object.freeze([
   { name: "read_mail", label: "Posta Oku", perm: "summarize_mail", risk: 0, guarded: false, description: "Bağlı gelen kutusunun son özetini ve okunmamış iletileri okur." },
   { name: "create_app", label: "Uygulama Kur", perm: "create_modules", risk: 1, guarded: false, description: "Doğal isteğe göre yeni veritabanı şemalı mini uygulama kurar." },
   { name: "install_tool", label: "Hazır Araç Kur (148+)", perm: "create_modules", risk: 1, guarded: false, description: "148+ hazır araç kataloğundan (sağlık, spor, CRM, ERP, ürün atama, oyun vb.) hazır şemalı ve sınır kurallı uygulama kurar." },
+  { name: "brainstorm_ideas", label: "Fikir Fabrikası Önerisi", perm: "read_records", risk: 0, guarded: false, description: "Ne kuracağını bilmeyen kullanıcıya tek cümleden çalışan modül fikirleri üretir." },
   { name: "evolve_app", label: "Uygulamayı Geliştir", perm: "evolve_schema", risk: 1, guarded: false, description: "Mevcut uygulamaya geçmiş kayıtları bozmadan yeni alan ekler." },
   { name: "add_rule", label: "Sınır Kuralı Ekle", perm: "evolve_schema", risk: 1, guarded: false, description: "Mevcut bir modüle stok eşiği, bütçe limiti, durum veya termin gecikme kuralı ekler." },
   { name: "add_record", label: "Kayıt Ekle", perm: "write_records", risk: 1, guarded: false, description: "Hedef uygulamaya yeni kayıt ekler." },
@@ -619,6 +621,21 @@ export async function runAgentOsLoop({
       } catch {
         return { ok: true, apps: [] };
       }
+    }
+
+    if (name === "brainstorm_ideas") {
+      const sentence = clip(args?.sentence || args?.text || "", 360);
+      const mood = clip(args?.mood || "", 24);
+      const existingTitles = q("SELECT title FROM dot_modules WHERE agent_id=? AND COALESCE(archived,0)=0").all(agent.id).map((m) => m.title);
+      const out = generateIdeasFromSentence({ sentence, mood, existingTitles });
+      audit(user.id, agent.id, "idea_brainstorm", clip(`Fikir önerildi: ${out.detectedDomain.label}`, 220));
+      return {
+        ok: true,
+        understood: out.understood,
+        domain: out.detectedDomain,
+        followUpQuestion: out.followUpQuestion,
+        ideas: out.ideas.map((i) => ({ id: i.id, title: i.title, tagline: i.tagline, kind: i.kind, viewMode: i.viewMode })),
+      };
     }
 
     return { ok: false, error: "Desteklenmeyen araç." };
