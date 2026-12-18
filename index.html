@@ -19,7 +19,7 @@
 <link rel="stylesheet" href="./skills/styles.css?v=6.35.0" />
 <link rel="stylesheet" href="./skills/erp.css?v=6279" />
 <link rel="stylesheet" href="./skills/core.css?v=9.0.2" />
-<link rel="stylesheet" href="./skills/agent-hub.css?v=650" />
+<link rel="stylesheet" href="./skills/agent-hub.css?v=9.25.0" />
 <link rel="stylesheet" href="./skills/reports.css?v=650" />
 <link rel="stylesheet" href="./catalog/conversation-format.css?v=6.109.0" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -56,10 +56,10 @@
 <script src="skills/erp-panel.js?v=6283"></script>
 <script src="skills/core-playbooks.js?v=630"></script>
 <script src="skills/gov-panel.js?v=660"></script>
-<script src="skills/core-panel.js?v=6279"></script>
+<script src="skills/core-panel.js?v=9.25.0"></script>
 <script src="skills/agent-templates.js?v=6279"></script>
-<script src="skills/reports-panel.js?v=9.24.0"></script>
-<script src="skills/agent-hub.js?v=9.24.0"></script>
+<script src="skills/reports-panel.js?v=9.25.0"></script>
+<script src="skills/agent-hub.js?v=9.25.0"></script>
 <script src="skills/gt-context.js"></script>
 <script src="skills/gt-studio.js"></script>
 <script src="catalog/gallery.js?v=8.1.0"></script>
@@ -199,11 +199,11 @@
 <script src="spectrum/google-workspace.js?v=7.9.0"></script>
 <script src="spectrum/mail-inbox.js?v=7.9.0"></script>
 <script src="spectrum/daily-briefing.js?v=9.0.2"></script>
-<script src="spectrum/daily-ideas.js?v=8.2.0"></script>
+<script src="spectrum/daily-ideas.js?v=9.25.0"></script>
 <script src="spectrum/magic-prompt.js?v=6.94.2"></script>
 <script src="spectrum/welcome-auth.js?v=9.18.0"></script>
 <script src="spectrum/envato-showcase.js?v=6.71.0"></script>
-<script src="spectrum/studio-flow-stage.js?v=6.94.2"></script>
+<script src="spectrum/studio-flow-stage.js?v=9.25.0"></script>
 <script src="spectrum/antigravity-workbench.js?v=9.17.0"></script>
 <script src="spectrum/antigravity-chrome.js?v=9.10.0"></script>
 <script src="spectrum/top-menu-drawer.js?v=9.24.0"></script>
@@ -234,11 +234,14 @@
 <script src="spectrum/store-pro.js?v=9.22.0"></script>
 <link rel="stylesheet" href="spectrum/download-legal.css?v=9.23.0">
 <script src="spectrum/download-legal.js?v=9.23.0"></script>
+<link rel="stylesheet" href="spectrum/visual-guide.css?v=9.25.0">
+<script src="spectrum/visual-guide.js?v=9.25.0"></script>
 <script>
 const {useState,useEffect,useMemo,useCallback,useRef}=React;
 document.addEventListener("pointerdown",()=>{document.documentElement.dataset.pointerFocus=""},true);
 document.addEventListener("keydown",event=>{if(event.key==="Tab")delete document.documentElement.dataset.pointerFocus},true);
 const html=htm.bind(React.createElement);
+const {VisualPageHero,HeroScene:VisualHeroScene,CardVisual,MiniGlyph:VisualMiniGlyph,StudioFlowGuide}=window.GitmappVisualGuide({React,html});
 const {Orb:DotAuroraOrb,CallIcon:DotCallIcon}=window.GitmappDotAurora({React,html});
 const DailyIdeaShelf=window.GitmappDailyIdeas({React,html,api:(...args)=>api(...args)});
 const {SevenGallery,SevenTheme,SevenMark,SevenWave}=window.GitmappSeven({React,html,Icon:p=>React.createElement(Icon,p),store:()=>LS,track:(...a)=>track(...a),templates:()=>TEMPLATE_LIB,loadTemplate:id=>loadTemplate(id)});
@@ -325,8 +328,15 @@ const ContentReportDialog=p=>React.createElement(getGmDlLegal().ContentReportDia
 const AdminComplianceReports=p=>React.createElement(getGmDlLegal().AdminComplianceReports,p);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.24.0";
+const VERSION="9.25.0";
 const CHANGELOG=[
+ {v:"9.25.0",date:"2026-12-18",items:[
+  "Görsel iletişim ve rehberli sunum sistemi (VisualPageHero, CardVisual, StudioFlowGuide) eklendi: her ekranda neler yapılabildiğini özetleyen başlık, sade Türkçe açıklama, 3 adımlı görsel kullanım akışı ve vektör illüstrasyonlar yer alır.",
+  "Günlük Fikir Laboratuvarı ve tasarım önizleme penceresi yenilendi: düz metin kartları yerine kategoriye özel mini arayüz görselleri, açık ne işe yarar anlatımı, çerçeveli etkileşimli önizleme ve modern diyalog tasarımı getirildi.",
+  "Git8 Otomasyon Merkezi ve gelecek tarif kartları görsel akış düğümleriyle (Olay → Kural → Eylem Merkezi) güncellendi; Eylem Merkezi ve Projeler ekranlarına özet rehber başlıkları ile taslak kart görselleri eklendi.",
+  "Ajan Operasyon Merkezi'ndeki kart ikon hizalama hatası giderildi; çıplak rakamlar görsel KPI kartlarına, uzman ajan kartları kategori görsellerine ve açık kalite/kota göstergelerine kavuştu.",
+  "Oti sohbet karşılama ekranı ve Stüdyo içi akışlar (başlangıç, tür kartları, canlı önizleme, tasarım alanı ve akış vitrini) tıklanabilir görsel kartlar ve adım adım kullanım rehberleriyle güçlendirildi."
+ ]},
  {v:"9.24.0",date:"2026-12-18",items:[
   "Stüdyo akışı yenilendi: canlı durum, kullanılan uzmanlıklar ve adım kartı artık yazı aktıkça üstte sabit kalıyor; PLAN.md açılmadan önce kısa açıklama kartı gösteriliyor, tasarım denetim uyarıları sessiz otomatik onarımla gideriliyor ve 'Tasarımı düzenle', 'Web sayfası aç', 'Plan ve dağıtım' ile görsel değiştirme araçları doğrudan görünür alana taşındı.",
   "Dil modeli seçimleri normal kullanıcılardan kaldırıldı; Gitmapp genelinde Antigravity · Neon Orkestra otomatik çalışırken model yönetimi yalnız yönetici panelinde kaldı ve tüm bölümlere açıklayıcı 'i' yardım düğmeleri eklendi.",
@@ -1896,9 +1906,9 @@ function deployProfile(repo,pkg){
 <script>const {InfoHelp}=window.GitmappInfoHelp.makeComponent({React,html,Icon});</script>
 <script src="spectrum/seven-tools.js?v=9.24.0"></script>
 <script src="spectrum/studio-delivery.js?v=9.24.0"></script>
-<script src="spectrum/seven-studio.js?v=9.24.0"></script>
-<script src="spectrum/seven-catalog.js?v=9.24.0"></script>
-<script src="spectrum/seven-pages.js?v=9.24.0"></script>
+<script src="spectrum/seven-studio.js?v=9.25.0"></script>
+<script src="spectrum/seven-catalog.js?v=9.25.0"></script>
+<script src="spectrum/seven-pages.js?v=9.25.0"></script>
 <script src="spectrum/publish-center.js?v=9.6.0"></script>
 <script>
 const {PublishCenter}=window.GitmappPublishCenter({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m})),API,getToken:()=>TOK.get(),getBusiness,STORE_CATS2,slugify2,ONB,GS,AppIcon,GuideLink,Assistant,RadarReview,UiDialog});

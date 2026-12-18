@@ -2567,11 +2567,13 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   return html`<div class="gm-ws-empty-stage" aria-label="Hızlı başlangıç ve proje akışı">
    ${!compact&&html`<div class="gm-ws-empty-head">
     <h2>${chatMode?"Ne konuşalım?":modeRequest?.mode==="design"?"Ne tasarlayalım?":"Ne geliştirelim?"}</h2>
+    <p class="sub" style=${{margin:"4px 0 0"}}>Bir proje türü seç; aşağıdaki görsel kartlardan hazır bir akış başlat ya da fikrini tek cümleyle yaz.</p>
    </div>`}
    <div class="gm-ws-goal-grid" role="group" aria-label="Proje türü seçimi">
-    ${goals.map(([k,ic,title,desc])=>html`<button type="button" key=${k} class="gm-ws-goal-card" aria-pressed=${activeKind===k?"true":"false"} onClick=${()=>pickGoal(k)}>
+    ${goals.map(([k,ic,title,desc])=>html`<button type="button" key=${k} class="gm-ws-goal-card is-visual" style=${{"--card-c":k==="site"?"#34d399":k==="game"?"#fb7185":"#60a5fa"}} aria-pressed=${activeKind===k?"true":"false"} onClick=${()=>pickGoal(k)}>
+     ${typeof CardVisual!=="undefined"&&html`<${CardVisual} kind=${k} tag=${title}/>`}
      <strong><${Icon} n=${ic} s=${15}/>${title}</strong>
-
+     <small>${desc}</small>
     </button>`)}
    </div>
    <div class="gm-ws-starters" role="group" aria-label="Hızlı başlangıç örnekleri">
@@ -2603,6 +2605,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
     <button type="button" data-k="game" class=${!chatMode&&prefs.kind==="game"?"on":""} aria-pressed=${!chatMode&&prefs.kind==="game"} onClick=${()=>{setPrefs(p=>{const n={...p,kind:"game"};LS.set("studioPrefs",n);return n});prefsRef.current={...prefsRef.current,kind:"game"};setSt(s=>({...s,composerMode:"build"}));document.querySelector(".studio-room-start textarea.gta")?.focus()}}><${Icon} n="sparkles" s=${14}/><span>Oyun</span></button>
     <button type="button" data-k="chat" class=${chatMode?"on":""} aria-pressed=${chatMode} onClick=${()=>{setSt(s=>({...s,composerMode:chatMode?"build":"chat"}));document.querySelector(".studio-room-start textarea.gta")?.focus()}}><${Icon} n="chat" s=${14}/><span>Sohbet</span></button>
    </div>
+   ${typeof StudioFlowGuide!=="undefined"&&html`<${StudioFlowGuide}/>`}
    ${!chatMode&&["app","site","game"].includes(prefs.kind)&&window.GitmappInspiration?.InspirationCarousel&&html`<${window.GitmappInspiration.InspirationCarousel} kind=${prefs.kind} onPick=${card=>{
     setPrefs(p=>{const n={...p,kind:card.kind||prefs.kind};LS.set("studioPrefs",n);return n});
     prefsRef.current={...prefsRef.current,kind:card.kind||prefs.kind};
@@ -2907,9 +2910,15 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
     </div>`}
     ${showLiveInPreview&&html`<${LiveBuild} code=${live} stage=${stage} phase="Sayfa canlı hazırlanıyor…" resolve=${resolve} base="" baseDoc=""/>`}
     <div class="studio-preview-view" hidden=${code||showMediaInPreview||showLiveInPreview||!st.html}>${st.html&&html`<${StudioPreviewHost} key=${scope} visible=${paneOpen&&outputTab==="preview"&&!showMediaInPreview}>${frameEl(stage,true)}</${StudioPreviewHost}>`}</div>
-    ${!code&&!showMediaInPreview&&!showLiveInPreview&&!st.html&&html`<div class="studio-empty-stage"><div class="studio-empty-card">
-     <h3>Önizleme</h3>
-     <p>İlk çıktı hazır olduğunda burada görünecek.</p>
+    ${!code&&!showMediaInPreview&&!showLiveInPreview&&!st.html&&html`<div class="studio-empty-stage"><div class="studio-empty-card gm-studio-empty-visual">
+     ${typeof VisualHeroScene!=="undefined"&&html`<div class="gm-studio-empty-art"><${VisualHeroScene} scene="studio-preview"/></div>`}
+     <h3>Canlı Önizleme Sahnesi</h3>
+     <p>Soldaki sohbette istediğini yazdığında uygulamanın veya sitenin çalışan önizlemesi burada açılır.</p>
+     <ul class="gm-studio-empty-tips">
+      <li><span aria-hidden="true">✦</span><span><b>Öğe seç & Metin düzenle:</b> Önizleme içindeki herhangi bir başlığa veya karta dokunup doğrudan değiştir.</span></li>
+      <li><span aria-hidden="true">✦</span><span><b>Telefon / Masaüstü geçişi:</b> Üst araç çubuğundan farklı ekran boyutlarını anında test et.</span></li>
+      <li><span aria-hidden="true">✦</span><span><b>Hızlı başla:</b> Aşağıdan mevcut bir web sayfasını yakala, hazır şablon seç ya da görsel üret.</span></li>
+     </ul>
      <div class="studio-empty-actions">
       <button type="button" class="btn s" onClick=${openWebReference}><${Icon} n="globe" s=${15}/><span>Web sayfası aç</span></button>
       <button type="button" class="btn g s" onClick=${()=>setGallery(true)}><${Icon} n="palette" s=${15}/><span>Şablon seç</span></button>
@@ -3013,9 +3022,14 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
    }}/>
 </div>
 <div class="spectrum-form-slot" id="studio-form-output" role="tabpanel" aria-labelledby="studio-tab-form" hidden=${!paneOpen||outputTab!=="form"}>${paneOpen&&outputTab==="form"&&html`<${FormOutput} source=${st.html} preview=${()=>revealOutput("preview")} draft=${value=>{setInput(previous=>[previous,value].filter(Boolean).join("\n\n"));returnToChat()}}/>`}</div>
-${designOpen&&html`<div class="studio-canvas-slot" id="studio-design-output" tabIndex="-1" role="tabpanel" aria-labelledby="studio-tab-design" hidden=${!editing}>${!st.html?html`<div class="studio-empty-stage"><div class="studio-empty-card">
-     <h3>Tasarım Alanı</h3>
-     <p>Düzenlemek için Canlı Web’den bir sayfayı Sihirli Yakala ile içeri al, hazır bir şablon seç ya da soldan yeni tasarım üret. Sayfanın en altındaki altbilgiye kadar tüm bölümleri aynı tasarım üzerinde düzenleyebilirsin.</p>
+${designOpen&&html`<div class="studio-canvas-slot" id="studio-design-output" tabIndex="-1" role="tabpanel" aria-labelledby="studio-tab-design" hidden=${!editing}>${!st.html?html`<div class="studio-empty-stage"><div class="studio-empty-card gm-studio-empty-visual">
+     ${typeof VisualHeroScene!=="undefined"&&html`<div class="gm-studio-empty-art"><${VisualHeroScene} scene="studio-design"/></div>`}
+     <h3>Görsel Tasarım Alanı</h3>
+     <p>Sayfanın en üstündeki başlıktan altbilgiye kadar tüm bölümleri görsel tuvalde renk, yazı tipi ve yerleşim olarak düzenleyebilirsin.</p>
+     <ul class="gm-studio-empty-tips">
+      <li><span aria-hidden="true">✦</span><span><b>Sihirli Yakala:</b> Canlı Web’den beğendiğin bir sayfayı açıp tasarım yapısını içeri al.</span></li>
+      <li><span aria-hidden="true">✦</span><span><b>Şablonla başla:</b> Hazır bir şablon seçip tüm metin ve renkleri kendi markana uyarla.</span></li>
+     </ul>
      <div class="studio-empty-actions">
       <button type="button" class="btn s" onClick=${openWebReference}><${Icon} n="sparkles" s=${15}/><span>Web sayfası aç & Yakala</span></button>
       <button type="button" class="btn g s" onClick=${()=>setGallery(true)}><${Icon} n="palette" s=${15}/><span>Şablon seç</span></button>
@@ -3029,6 +3043,7 @@ ${designOpen&&html`<div class="studio-canvas-slot" id="studio-design-output" tab
    ${imageOpen&&html`<div class="studio-image-slot" id="studio-image-output" tabIndex="-1" role="tabpanel" aria-labelledby="studio-tab-image" hidden=${!paneOpen||outputTab!=="image"}><${ImageWorkspace} key=${sceneKey} projectKey=${sceneKey} images=${tray} initialImage=${initialImage} controllerRef=${imageState} onDesign=${sendWorkshopImage} onSave=${saveWorkspaceImage} onGenerate=${()=>setMediaOpen(true)} loadRemote=${async url=>(await api("POST","/api/media/fetch",{url})).data} toast=${toast}/>${savedImage&&st.html&&html`<div class="studio-image-place"><span>${savedImage.name||"Düzenlenmiş görsel"}</span><button type="button" class="btn g s" onClick=${placeWorkspaceImage}><${Icon} n="image" s=${15}/>Önizlemeye yerleştir</button></div>`}</div>`}
    <section class="studio-activity-pane" id="studio-activity-output" role="tabpanel" aria-labelledby="studio-tab-activity" hidden=${!paneOpen||outputTab!=="activity"}>
     <h2>Proje alanı ${window.GitmappInfoHelp?.render?.("activity",{compact:true})}</h2>
+    <p class="sub" style=${{margin:"0 0 12px"}}>Bu projedeki canlı önizleme, tasarım tuvali, kaynak kod, görseller ve kaydettiğin web kaynakları burada toplanır.</p>
     <${ToolGuide}/>
     ${flowSources.length>0&&html`<${ResearchSources} result=${{sources:flowSources}} heading="Kaydedilen kaynaklar" onRemove=${removeSource}/>`}
     ${st.html&&html`<div class="studio-activity-files">

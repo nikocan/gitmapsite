@@ -36,14 +36,38 @@ function ReportsPage({go, toast, auth}) {
   const loadRecs = () => api("GET", "/api/reports/recipients").then(j => setRecs(j.recipients)).catch(e => toast(e.message));
   useEffect(() => { if (!auth?.user) return; loadList(); loadRecs(); api("GET", "/api/core/sites").then(j => setSites(j.sites)).catch(() => {}); }, [auth?.user?.id]);
   useEffect(() => { if (auth?.user && tab === "modeller") api("GET", "/api/reports/usage?days=" + days).then(setUsage).catch(e => toast(e.message)); }, [tab, days, auth?.user?.id]);
-  if (!auth?.user) return html`<section class="explore csite"><div class="cs-hero"><div><h1>Raporlar ve çıktılar</h1><p>Ajanların sunucularda yaptığı işleri, kullandıkları dil modellerini ve teknik ayrıntıları raporla; yetkililere gönder. Kullanmak için giriş yap.</p></div></div></section>`;
+  if (!auth?.user) return html`<section class="explore csite">${typeof VisualPageHero !== "undefined" ? html`<${VisualPageHero}
+    eyebrow="Raporlar ve Çıktılar · Denetim İzi"
+    title="Ajanların yaptığı her iş kayıt altında"
+    description="Ajanların sunucularda yaptığı denetimleri, kullandıkları dil modellerini, kredi harcamalarını ve onay kayıtlarını tek yerden raporla. Kullanmak için giriş yap."
+    scene="action-center"
+    steps=${[
+      {title:"Rapor türünü seç",desc:"7/30/90 günlük dönem raporu ya da tek çalıştırma raporu oluştur."},
+      {title:"Model ve maliyeti gör",desc:"Hangi ajanın hangi modelle ne kadar token ve kredi kullandığını şeffaf izle."},
+      {title:"Paylaş veya dışa aktar",desc:"Raporu yazdır, indir ya da onaylı yetkililere otomatik gönder."}
+    ]}
+  />` : html`<div class="cs-hero"><div><h1>Raporlar ve çıktılar</h1><p>Ajanların sunucularda yaptığı işleri, kullandıkları dil modellerini ve teknik ayrıntıları raporla; yetkililere gönder. Kullanmak için giriş yap.</p></div></div>`}</section>`;
   const act = async (key, fn, ok) => { setBusy(key); track("report_action", {category:key}); try { const j = await fn(); if (ok) toast(typeof ok === "function" ? ok(j) : ok); return j; } catch (e) { toast(e.message); } finally { setBusy(""); } };
   const isAdm = !!auth?.user?.admin;
   const tabs = [["raporlar","Raporlar","file"], ["yeni","Yeni rapor","plus"], ["yetkililer","Yetkililer","users"], ...(isAdm ? [["modeller","Dil modelleri ve müdahaleler","cpu"]] : [])];
   return html`<section class="explore csite rep">
-    <div class="cs-hero"><div><span class="erp-kicker">Raporlar ve çıktılar</span><h1>Ajanların yaptığı her iş kayıt altında</h1>
-      <p>${isAdm ? "Sunucularda çalışan ajanların hangi dil modelini nasıl kullandığını, ne yaptığını, kimin hangi değişikliği onayladığını raporla; yazdır, indir ya da onaylı yetkililere gönder." : "Sunucularda çalışan ajanların ne yaptığını, doğrulama özetlerini ve onay kayıtlarını incele; yazdır, indir ya da onaylı yetkililere gönder."}</p></div>
-      <div class="hub-kpis"><div><b>${list?.length ?? "—"}</b><span>rapor</span></div><div><b>${recs ? recs.filter(x => x.confirmed).length : "—"}</b><span>onaylı yetkili</span></div><div><b>${recs ? recs.filter(x => !x.confirmed).length : "—"}</b><span>onay bekleyen</span></div></div></div>
+    ${typeof VisualPageHero !== "undefined" ? html`<${VisualPageHero}
+      eyebrow="Raporlar ve Çıktılar · Denetim İzi"
+      title="Ajanların yaptığı her iş kayıt altında"
+      description=${isAdm ? "Sunucularda çalışan ajanların hangi dil modelini nasıl kullandığını, ne yaptığını ve kimin hangi değişikliği onayladığını raporla; yazdır, indir ya da onaylı yetkililere gönder." : "Sunucularda çalışan ajanların ne yaptığını, doğrulama özetlerini ve onay kayıtlarını incele; yazdır, indir ya da onaylı yetkililere gönder."}
+      scene="action-center"
+      actions=${html`<button type="button" class="btn" onClick=${() => pickTab("yeni")}><${Icon} n="plus" s=${15}/> Yeni rapor oluştur</button>`}
+      steps=${[
+        {title:"Hazır raporları incele",desc:"Listeden bir rapora dokunarak bulguları, doğrulama özetini ve onay izini aç."},
+        {title:"Dönem raporu üret",desc:"Yeni rapor sekmesinden son 7, 30 veya 90 günün özetini tek tıkla çıkar."},
+        {title:"Yetkili listesini yönet",desc:"Onaylı yetkililere kritik bulgularda veya düzenli aralıklarla özet gönder."}
+      ]}
+    />` : html`<div class="cs-hero"><div><span class="erp-kicker">Raporlar ve çıktılar</span><h1>Ajanların yaptığı her iş kayıt altında</h1></div></div>`}
+    <div class="gm-vkpi-grid" aria-label="Rapor özeti">
+      <div class="gm-vkpi"><div class="gm-vkpi-top"><b>${list?.length ?? "—"}</b><span class="gm-vkpi-icon" style=${{"--kpi-c":"#60a5fa"}}><${Icon} n="file" s=${16}/></span></div><span>Kayıtlı rapor</span><small>Oluşturulan dönem ve çalıştırma raporları</small></div>
+      <div class="gm-vkpi"><div class="gm-vkpi-top"><b>${recs ? recs.filter(x => x.confirmed).length : "—"}</b><span class="gm-vkpi-icon" style=${{"--kpi-c":"#34d399"}}><${Icon} n="users" s=${16}/></span></div><span>Onaylı yetkili</span><small>Rapor paylaşımına yetkili alıcılar</small></div>
+      <div class="gm-vkpi"><div class="gm-vkpi-top"><b>${recs ? recs.filter(x => !x.confirmed).length : "—"}</b><span class="gm-vkpi-icon" style=${{"--kpi-c":"#fbbf24"}}><${Icon} n="clock" s=${16}/></span></div><span>Onay bekleyen</span><small>Davetini henüz onaylamamış alıcılar</small></div>
+    </div>
     ${!mailOn && html`<p class="cs-note"><${Icon} n="alert" s=${15}/><span>E-posta gönderimi yapılandırılmadı. Raporlar oluşturulur ve bağlantıyla paylaşılabilir; e-postayla göndermek için yöneticinin Yönetim › E-posta ayarını yapması gerekir.</span></p>`}
     <div class="cs-tabs" role="tablist">${tabs.map(([k, l, ic]) => html`<button type="button" role="tab" key=${k} aria-selected=${tab === k} onClick=${() => pickTab(k)}><${Icon} n=${ic} s=${15}/>${l}</button>`)}</div>
 

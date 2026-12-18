@@ -464,7 +464,18 @@ function Akademi({go,toast}){
  const qq=q.trim().toLocaleLowerCase("tr");
  const list=AK.filter(x=>(!g||x.g===g)&&(!qq||(x.t+" "+x.sum+" "+(x.steps||[]).join(" ")+" "+(x.cmds||[]).join(" ")).toLocaleLowerCase("tr").includes(qq)));
  return html`<section class="ak">
-  <h1>Akademi</h1><${GuideLink} label="Kullanım kılavuzu"/><p class="sub">Yapay zekâ, bağlantılar, GitHub, alan adı, hosting ve tasarım hakkında kısa dersler, kopyalanabilir komutlar ve anlatımlı turlar. Hiç bilmiyorsan bir turla başla; imleç seni ekran ekran gezdirir.</p>
+  <${VisualPageHero}
+   eyebrow="Gitmapp Akademi · Rehberli Turlar"
+   title="Adım Adım Öğren ve Uygula"
+   description="Yapay zekâ, bağlantılar, GitHub, alan adı, hosting ve tasarım hakkında kısa dersler, kopyalanabilir hazır komutlar ve ekran üzerinde yol gösteren turlar."
+   scene="studio-create"
+   actions=${html`<${GuideLink} label="Kullanım kılavuzu"/>`}
+   steps=${[
+    {title:"İnteraktif turla başla",desc:"Hiç bilmiyorsan alttaki turlardan birini seç; imleç seni adım adım gezdirir."},
+    {title:"Konunu ara veya filtrele",desc:"Alan adı, SSL, GitHub ya da istem yazımı gibi kısa rehber kartlarını aç."},
+    {title:"Komutu kopyalayıp dene",desc:"Ders içindeki hazır komutları tek dokunuşla kopyalayıp Stüdyo’da uygula."}
+   ]}
+  />
   <div class="ak-tours">${Object.entries(TOURS).map(([k,v])=>html`<button key=${k} class="box ak-tour" onClick=${()=>startTour(k)}><span class="ak-play"><${Icon} n="play" s=${16}/></span><span><b>${v.name}</b><small>${v.desc}</small></span><em>${v.dur}</em></button>`)}</div>
   <div class="ak-bar"><label class="skm-q"><${Icon} n="search" s=${16}/><input aria-label="Akademi'de ara" placeholder="Ara: alan adı, commit, istem, SSL…" value=${q} onInput=${e=>setQ(e.target.value)}/></label>
    <div class="depo-filter"><button class=${"chip"+(!g?" on":"")} onClick=${()=>setG("")}>Tümü</button>${AK_GROUPS.map(([k,l])=>html`<button key=${k} class=${"chip"+(g===k?" on":"")} onClick=${()=>setG(k)}>${l}</button>`)}</div></div>
@@ -1210,7 +1221,17 @@ function DepoPage({auth,openAuth,toast,apiOn}){
  if(!auth.user)return html`<section class="depo"><h1>Depo</h1><p class="sub">Bir sitenin adresini ver; Gitmapp siteyi tarar, görselleri indirip ayrıştırır, menü kategorilerini, renk ve yazı tipi temasını, ekranın kopyasını ve bölüm bileşenlerini çıkarır.</p><button class="btn" onClick=${()=>openAuth("Depoyu kullanmak için giriş yap.")}>Giriş yap</button></section>`;
  if(open)return html`<${DepoSite} key=${open} id=${open} cats=${cats} kinds=${kinds} back=${()=>{go(null);load()}} toast=${toast} rescan=${async(s)=>{try{const j=await api("POST","/api/depo/scan",{url:s.url,maxPages:Math.max(1,s.pages||8),consent:true});go(j.site.id);toast("Yeniden taranıyor")}catch(er){toast(er.message)}}}/>`;
  return html`<section class="depo">
-  <h1>Depo</h1><p class="sub">Site adresini ver: sayfaları tarar, görselleri indirip <b>logo, banner, ürün, galeri, ikon, arka plan</b> diye ayrıştırır; menü kategorilerini, renk ve yazı tipi temasını, ekranın kopyasını ve bölüm bileşenlerini çıkarır. Hepsini şablonlarında ve projelerinde kullanabilirsin.</p>
+  <${VisualPageHero}
+   eyebrow="Görsel & Tasarım Ayrıştırıcı"
+   title="Depo · Site Varlık Merkezi"
+   description="Bir site adresi ver: sayfaları tarar, görselleri logo, banner, ürün, galeri ve ikon olarak ayırır; renk, yazı tipi temasını ve bölüm bileşenlerini projelerinde kullanman için çıkarır."
+   scene="studio-design"
+   steps=${[
+    {title:"Site adresini yapıştır",desc:"Kendi sitenin veya kullanım iznin olan bir sayfanın adresini gir."},
+    {title:"Görseller ve tema ayrışsın",desc:"Logo, ürün, galeri görselleri ve renk paleti otomatik kategorilere bölünür."},
+    {title:"Projende hemen kullan",desc:"Çıkan kartları ve bileşenleri tek tıkla Stüdyo’daki tasarımına aktar."}
+   ]}
+  />
   <form class="box depo-scan" onSubmit=${scan}>
    <div class="depo-row"><input class="in" required aria-label="Site adresi" placeholder="ornek.com ya da https://ornek.com" value=${url} onInput=${e=>setUrl(e.target.value)}/>
     <select class="in" aria-label="Taranacak sayfa sayısı" value=${pages} onChange=${e=>setPages(e.target.value)}>${[1,5,8,15,25].map(n=>html`<option value=${n}>${n===1?"Yalnız ana sayfa":n+" sayfaya kadar"}</option>`)}</select>
@@ -1549,15 +1570,33 @@ function ModelBrowser({models,auth,choice,onChoose,platformOnly=false}){
  function ModelsPage({models,auth,preference,go}){
   const data=models.data, choice=modelChoice(models,auth,preference.choice);
   if(!auth?.user?.admin){
-   return html`<section class="model-catalog"><h1 class="agent-heading">Antigravity · Neon Orkestra</h1>
-    <p class="sub">Gitmapp çalışma alanında tüm uygulamalar, web siteleri, oyunlar ve Oti akışları <b>Antigravity · Neon Orkestra</b> motoruyla otomatik olarak yönetilir.</p>
-    <div class="box"><p style=${{margin:0}}>Hız, kod kalitesi ve görsel doğrulama her görev için arka planda otomatik dengelenir; el ile model seçmen veya harici anahtar bağlaman gerekmez.</p>
-     <div style=${{marginTop:12}}><button type="button" class="btn s" onClick=${()=>go("studio")}>Stüdyo'ya dön</button></div></div>
+   return html`<section class="model-catalog">
+    <${VisualPageHero}
+     eyebrow="Yapay Zekâ Motoru · Otomatik Orkestra"
+     title="Antigravity · Neon Orkestra"
+     description="Gitmapp çalışma alanında tüm uygulamalar, web siteleri, oyunlar ve Oti akışları Antigravity · Neon Orkestra motoruyla otomatik olarak yönetilir; el ile model seçmen gerekmez."
+     scene="studio-create"
+     actions=${html`<button type="button" class="btn" onClick=${()=>go("studio")}>Stüdyo’ya dön</button>`}
+     steps=${[
+      {title:"Fikrini yaz",desc:"Hız, kod kalitesi ve görsel doğrulama her görev için arka planda otomatik dengelenir."},
+      {title:"Canlı önizlemeyi gör",desc:"Üretilen uygulama, site veya oyun Stüdyo sahnesinde anında açılır."},
+      {title:"Onayla ve yayınla",desc:"Yedekli orkestra sayesinde kesintisiz üretim yapıp onayınla yayına al."}
+     ]}
+    />
    </section>`;
   }
-  return html`<section class="model-catalog"><h1 class="agent-heading">Gopilot ve dil modelleri</h1>
-   <p class="sub">Varsayılan motor <b>Gopilot (Neon Orkestra)</b>; uygulama, web sitesi ve oyun üretimi için tam donanımlıdır ve Gemini öncelikli, OpenAI ile OpenRouter yedekli çalışır.</p>
-   <p class="sub">İstersen belirli bir model seçebilir veya Gemini, OpenAI ve OpenRouter API anahtarlarını kendi hesabına bağlayabilirsin.</p>
+  return html`<section class="model-catalog">
+   <${VisualPageHero}
+    eyebrow="Yapay Zekâ Motoru · Yönetici"
+    title="Gopilot ve Dil Modelleri"
+    description="Varsayılan motor Gopilot (Neon Orkestra); uygulama, web sitesi ve oyun üretimi için Gemini öncelikli, OpenAI ve OpenRouter yedekli çalışır. İstersen kendi API anahtarını da bağlayabilirsin."
+    scene="studio-create"
+    steps=${[
+     {title:"Gopilot ile otomatik başla",desc:"Ek ayar gerekmeden en uygun model otomatik seçilir ve kesintide yedeklenir."},
+     {title:"İstersen özel model seç",desc:"Aşağıdaki kartlardan hız veya derin analiz odaklı belirli bir modeli işaretleyebilirsin."},
+     {title:"Kendi API anahtarını bağla",desc:"Gemini, OpenAI veya OpenRouter hesabını bağlayarak doğrudan kendi kotandan çalıştır."}
+    ]}
+   />
    <${ModelBrowser} models=${models} auth=${auth} choice=${choice} onChoose=${next=>{preference.set(next);window.__gmToast?.("Model seçildi")}}/>
   </section>`;
  }
@@ -2371,7 +2410,21 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,canonicalActi
    <${ConversationTimeline} messages=${msgs} scrollRef=${chatScrollRef} running=${busy} visible=${visible} isPending=${isToolPending}/>
    ${archive.length>0&&html`<details><summary>Önceki cihaz geçmişi · proje bilinmiyor</summary>${archive.map((m,i)=>html`<p key=${i}>${m.content}</p>`)}</details>`}
    ${assistantOpen&&visible&&!msgs.length&&html`<${ProjectBrief} project=${assistantProject?.scope===scope?assistantProject:null} busy=${busy} onDraft=${prompt=>{setT(previous=>[previous.trim(),prompt].filter(Boolean).join("\n\n"));taRef.current?.focus();track("navigation_menu",{query:"assistant-draft"})}} onView=${workspaceAction}/>`}
-   ${!assistantOpen&&!msgs.length&&html`<div class="cp-hello"><div class="ag-welcome-eyebrow"><${Icon} n="sparkles" s=${13}/><span>Oti · Kişisel Asistan</span></div><h1>Sana nasıl <em>yardımcı olayım?</em></h1><p class="ag-welcome-sub">Aklındakini aşağıya yaz ya da tek dokunuşla bir yön seç; planı paylaşır, onayından sonra hazırlarım.</p><div class="gm-chat-quick-guides" role="group" aria-label="Hızlı başlangıç önerileri">${[["sparkles","Yeni uygulama planla","Bana düzenli, mobil uyumlu bir uygulama fikri planla."],["wand","Asistanımı geliştir","Kişisel asistanımı animasyon, tema ve yeni modüllerle nasıl geliştirebilirim?"],["compass","Keşfet’ten örnek aç","Keşfet sayfasını aç ve sektörüm için en iyi başlangıç örneklerini göster."]].map(([ic,lbl,promptText])=>html`<button key=${lbl} type="button" class="gm-chat-guide-pill" onClick=${()=>{setT(promptText);requestAnimationFrame(()=>taRef.current?.focus({preventScroll:true}))}}><${Icon} n=${ic} s=${14}/><span>${lbl}</span></button>`)}</div></div>`}
+   ${!assistantOpen&&!msgs.length&&html`<div class="cp-hello">
+    <div class="ag-welcome-eyebrow"><${Icon} n="sparkles" s=${13}/><span>Oti · Kişisel Asistan & Kontrol</span></div>
+    <h1>Sana nasıl <em>yardımcı olayım?</em></h1>
+    <p class="ag-welcome-sub">Aklındakini yaz ya da aşağıdaki görsel kartlardan birine dokun; önce planı paylaşır, ancak onayından sonra işlem başlatırım.</p>
+    <div class="gm-oti-visual-cards gm-chat-quick-guides" role="group" aria-label="Oti ile neler yapabilirsin?">
+     ${[
+      ["build","#60a5fa","Yeni uygulama planla","Fikrini anlat; planı çıkarıp Stüdyo’da canlı önizlemeyle hazırlayayım.","Bana düzenli, mobil uyumlu bir uygulama fikri planla ve Stüdyo’da hazırlayalım: "],
+      ["auto","#a78bfa","Ajan veya otomasyon kur","Kişisel asistanını geliştir, Git8 kuralı ya da uzman ajan kur.","Kişisel asistanımı animasyon, tema ve yeni modüllerle nasıl geliştirebilir veya Git8 otomasyon kuralı kurabilirim?"],
+      ["review","#34d399","Projelerimi incele & araştır","Açık projelerini ve Keşfet örneklerini tarayıp 3 adımlı yol haritası sunayım.","Mevcut projelerimi ve Keşfet’teki sektör örneklerini inceleyip öncelikli geliştirme adımlarını listeler misin?"]
+     ].map(([glyph,color,title,desc,promptText])=>html`<button type="button" key=${title} class="gm-oti-vcard gm-chat-guide-pill" style=${{"--card-c":color}} disabled=${busy} onClick=${()=>{setT(promptText);requestAnimationFrame(()=>taRef.current?.focus({preventScroll:true}))}}>
+      <span class="gm-oti-vcard-art"><${VisualMiniGlyph} kind=${glyph} color=${color}/></span>
+      <span><strong>${title}</strong><small>${desc}</small></span>
+     </button>`)}
+    </div>
+   </div>`}
    ${msgs.map((m,mi)=>m.role==="user"?html`${m.pj&&m.pj!==(msgs.slice(0,mi).findLast(x=>x.role==="user")||{}).pj&&mi>0?html`<div class="cp-div" key=${"d"+mi}><span>${m.pjAd?"Proje: "+m.pjAd:"Yeni konu"}</span></div>`:""}<div class="cp-u" key=${mi} tabindex="-1" data-conversation-turn=${mi}>${m.quote&&html`<blockquote aria-label="Seçilen metin">${m.quote}</blockquote>`}${(m.imgs?.length||m.files?.length)?html`<div class="cp-ua">${(m.imgs||[]).map((u,j)=>html`<img key=${j} src=${u} alt=${"Eklenen görsel "+(j+1)}/>`)}${(m.files||[]).map(f=>html`<span key=${f}><${Icon} n="file" s=${13}/>${f}</span>`)}</div>`:""}${m.voice&&html`<${Icon} n="mic" s=${12}/>`}${m.content}</div>`:m.tool?html`<div class="cp-m gm-tool-response" key=${mi}>${renderTool(m)}</div>`:html`<div class="cp-m" key=${mi}>${!m.research&&html`<${ReplyHeader} model=${m.model} label=${replyFlowLabel(m)} tools=${m.tools}/>`}
    ${(m.research||m.secs!==undefined||m.activities?.length||m.stopped||m.err)&&html`<${CpReasoningInline} entries=${(m.activities||[]).filter(showActivity)} run=${{id:"cp:"+(m.run||m.at||mi),source:"Sohbet",conversationScope:scope,title:clTopic(msgs.slice(0,mi).findLast(x=>x.role==="user")?.content||"")||"Sohbet yanıtı",running:false,stopped:!!m.stopped,failed:!!m.err,elapsed:m.secs,label:m.research?"Kaynak araması tamamlandı":m.stopped?"İstek durduruldu":m.err?"İstek tamamlanamadı":"Yanıt hazır",result:m.err?"":plainResult(m.content),startedAt:m.run||undefined}}/>`}
    ${m.research&&html`<${ResearchSources} result=${m.research} saved=${flowSources} onSave=${saveSource}/>`}${m.partial&&html`<div class="cp-t"><${CopilotReply} text=${m.partial}/></div>`}<div class=${"cp-t"+(m.err?" err":"")+(m.err&&!(m.at>=PAGE_T0)?" stale":"")}>${m.err?html`${!(m.at>=PAGE_T0)&&html`<small class="cp-stale">Önceki oturumdan · artık geçerli olmayabilir</small>`}${/AI_MODELS|model.{0,140}(bulunamadı|not found)/i.test(m.content)?"Asistan şu anda yanıt veremiyor. Biraz sonra tekrar dene.":(window.__gmChrome?.normalizeErrorCopy?window.__gmChrome.normalizeErrorCopy(String(m.content).replace(/[:\s]*\{"error"[\s\S]*$/,"").trim()):String(m.content).replace(/[:\s]*\{"error"[\s\S]*$/,"").replace(/([^.])\.\.(?!\.)/g,"$1.").trim())}
