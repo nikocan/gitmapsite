@@ -649,6 +649,24 @@ function Store(props){
  const Eco = window.__gmAssistantEcosystem;
 
  return html`<div class="explore gallery-page">
+  <section class="gm-discover-guide" aria-label="Keşfet başlangıç rehberi">
+   <div class="gm-discover-guide-top">
+    <div class="gm-discover-guide-copy">
+     <span class="gm-discover-guide-kicker"><${Icon} n="compass" s=${13}/> Keşfet · Mobil Vitrin</span>
+     <h1>Beğendiğin tasarımı seç, canlı dene ve kendine uyarla.</h1>
+     <p>Tüm uygulama, web sitesi, oyun ve kişisel asistan örnekleri telefon ekranına tam uyumludur. Bir karta dokunup hemen önizleyebilirsin.</p>
+    </div>
+    <div class="gm-discover-guide-acts">
+     <button type="button" class="gm-discover-guide-btn is-primary" onClick=${()=>go("studio")}><${Icon} n="sparkles" s=${15}/> Sıfırdan Geliştir</button>
+     <button type="button" class="gm-discover-guide-btn" onClick=${()=>go("dot-fabrika")}><${Icon} n="bot" s=${15}/> Kişisel Asistan Kur</button>
+    </div>
+   </div>
+   <ol class="gm-discover-steps">
+    <li class="gm-discover-step"><span class="gm-discover-step-num" aria-hidden="true">1</span><div><strong>Bir örnek seç</strong><small>Sektörüne veya türüne göre görselleri kaydırıp incele.</small></div></li>
+    <li class="gm-discover-step"><span class="gm-discover-step-num" aria-hidden="true">2</span><div><strong>Canlı dene</strong><small>Kartı açıp telefon, tablet veya masaüstü önizlemesini gör.</small></div></li>
+    <li class="gm-discover-step"><span class="gm-discover-step-num" aria-hidden="true">3</span><div><strong>Tek tıkla özelleştir</strong><small>“Stüdyo’da başla” diyerek renk ve içeriklerini hemen değiştir.</small></div></li>
+   </ol>
+  </section>
   <${SevenGallery} account=${props.account} open=${props.onOpenExample} toast=${props.toast} go=${go}/>
   ${Eco && html`<section class="sv-assistant-eco" aria-label="Asistan Vitrini ve Hazır Araçlar">
    <${Eco.AssistantShowcaseGallery}

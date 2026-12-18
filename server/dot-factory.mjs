@@ -754,6 +754,9 @@ export function detectDotIntent(text) {
   if (/(sınır\s*kural[ıi]|sinir\s*kurali|eşik\s*kural[ıi]|esik\s*kurali|kural\s*ekle|altına\s*düşerse\s*uyar|altina\s*duserse\s*uyar|üstüne\s*çıkarsa\s*uyar|ustune\s*cikarsa\s*uyar|limit\s*aşılırsa|limit\s*asilirsa|(?:termin|tarih|vade)\s*geçerse\s*uyar)/i.test(t)) {
     return { type: "add_rule" };
   }
+  if (/(?:kendin[iu]\s*nasıl\s*geliştir|seni\s*nasıl\s*geliştir|asistan[ıi]\s*nasıl\s*geliştir|nasıl\s*geliş(?:ir|tir)|gelişim\s*rehberi|öz\s*gelişim|kendini\s*geliştirme\s*rehberi)/i.test(t)) {
+    return { type: "self_improve_guide" };
+  }
   if (/(alan\s*ekle|alanı\s*ekle|kolon\s*ekle|sütun\s*ekle|modülü\s*geliştir|modulu\s*gelistir|modülü\s*büyüt|kendini\s*geliştir)/i.test(t)) {
     return { type: "evolve_module" };
   }
@@ -1461,6 +1464,85 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
           { id: "reject", label: "Reddet", kind: "reject", tone: "danger" }
         ],
         meta: { approvalId: aid, kind: intent.kind, ...(payloadObj.moduleId ? { moduleId: payloadObj.moduleId } : {}) }
+      });
+    } else if (intent.type === "self_improve_guide") {
+      const uiNow = jparse(a.ui_json, {});
+      const themeObj = ASSISTANT_THEMES.find((t) => t.id === (uiNow.assistantTheme || "aurora")) || ASSISTANT_THEMES[0];
+      const latestMod = mods[0] || null;
+      const latestMotion = (latestMod?.ui_config && jparse(latestMod.ui_config, {}).motionEffect) || "spring";
+      const motionObj = APP_MOTION_PRESETS.find((m) => m.id === latestMotion) || APP_MOTION_PRESETS[0];
+      const steps = [
+        {
+          id: "evo-module",
+          title: "1. Yeni Modül & Arka Plan Ekle",
+          subtitle: mods.length
+            ? `Şu an ${mods.length} aktif modülün var. Yeni bir iş akışı söyleyerek anında veritabanlı yeni ekran ekleyebilirsin.`
+            : "Henüz özel modülün yok. İşini 1 cümleyle anlat; arka plan veritabanlı ilk modülünü hemen kurayım.",
+          badge: "Modül",
+          tone: "info",
+          command: "Bana düzenli bir randevu ve müşteri takip uygulaması planla",
+        },
+        {
+          id: "evo-motion",
+          title: "2. Tema & Animasyon Efekti Uygula",
+          subtitle: `Aktif tema: ${themeObj.name}, hareket: ${motionObj.name}. 7 tema ve 5 animasyon efekti arasında anında geçiş yapabilirsin.`,
+          badge: "Efekt",
+          tone: "info",
+          command: "Uygulamaya ışık parıltısı hareket efekti ekle",
+        },
+        {
+          id: "evo-rule",
+          title: "3. Akıllı Kural & Otomasyon Öğret",
+          subtitle: "Kritik eşikler, sabah özetleri veya hatırlatma kuralları ekleyerek arka planda 7/24 çalışmamı sağla.",
+          badge: "Kural",
+          tone: "good",
+          command: "Kritik eşik 5 altına düşerse uyar kuralı ekle",
+        },
+        {
+          id: "evo-test",
+          title: "4. 5/5 Öz-Test & Sürüm Notu Çalıştır",
+          subtitle: "Tüm ekranları, verileri ve kuralları otomatik kontrol edip tarihli Gitmapp Sürüm Notu üreteyim.",
+          badge: "5/5 Test",
+          tone: "good",
+          command: "Uygulamayı baştan sona test et",
+        },
+      ];
+      audit(user.id, a.id, "self_improve_guide", "Asistan öz-gelişim rehberi gösterildi");
+      reply = `Kendimi 4 yolla adım adım geliştirebilirim: (1) Tek cümleyle yeni arka planlı modül kurabilirim (${mods.length} aktif modül), (2) 7 tema ve 5 animasyon efektiyle görünümümü yenileyebilirim (${themeObj.name} · ${motionObj.name}), (3) akıllı takip kuralları öğrenebilirim ve (4) her değişiklikten sonra 5/5 öz-test yapıp sürüm notu çıkarabilirim. Aşağıdaki yönlendirmelerden birine dokun ya da en alttaki alana istediğini yaz!`;
+      surface = {
+        kind: "evolution_guide",
+        title: "Asistan Öz-Gelişim Rehberi",
+        moduleCount: mods.length,
+        theme: themeObj.name,
+        motion: motionObj.name,
+        steps,
+      };
+      a2ui = normalizeA2UISurface({
+        type: "suggestion",
+        badge: "✦ Öz-Gelişim Rehberi",
+        title: "Kendimi Nasıl Geliştirebilirim?",
+        subtitle: "Aşağıdaki adımlardan birine dokun; canlı animasyon ve yönlendirmeyle hemen uygulayayım.",
+        kpis: [
+          { label: "Aktif Modül", value: String(mods.length) },
+          { label: "Tema", value: themeObj.name },
+          { label: "Hareket", value: motionObj.name },
+        ],
+        items: steps.map((s) => ({
+          title: s.title,
+          subtitle: s.subtitle,
+          badge: s.badge,
+          tone: s.tone,
+        })),
+        actions: [
+          { id: "evo_act_ideas", label: "✦ Fikir & Modül Öner", kind: "command", command: "Bana ne geliştirebileceğim için fikir ver", tone: "primary" },
+          { id: "evo_act_motion", label: "Işık Parıltısı Efekti", kind: "command", command: "Uygulamaya ışık parıltısı hareket efekti ekle", tone: "ghost" },
+          { id: "evo_act_theme", label: "Zümrüt Teması", kind: "command", command: "Temayı Zümrüt yap", tone: "ghost" },
+          { id: "evo_act_test", label: "5/5 Öz-Test", kind: "command", command: "Uygulamayı baştan sona test et", tone: "ghost" },
+        ],
+        meta: {
+          cardKind: "evolution_guide",
+          steps,
+        },
       });
     } else if (intent.type === "idea_factory") {
       const currentLearning = getAgentLearning(db, a.id, user.id);

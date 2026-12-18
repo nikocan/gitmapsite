@@ -333,7 +333,7 @@ root.GitmappSeven=function({React,html,Icon,store,track,templates,loadTemplate})
   }
   const card=d=>html`<article key=${d.id} data-design=${d.id}>
     ${d.url?html`<a aria-label=${d.name+" · "+d.source+" (yeni sekme)"} href=${d.url} target="_blank" rel="noopener noreferrer"><${Cover} item=${d}/></a>`:html`<button type="button" class="sv-card" aria-haspopup="dialog" aria-label=${d.name+" tasarımını aç"} onClick=${()=>select(d)}><${Cover} item=${d}/></button>`}
-    <footer><span class="sv-caption"><strong>${d.name}</strong><small>${d.sector} · ${d.brief?"Mobil fikir":d.type}</small></span>${d.stylePack&&html`<span class="sv-edition">Stil</span>`}${(d.commerce||d.kare)&&html`<span class="sv-edition">Araç</span>`}${d.demo&&html`<span class="sv-edition">${d.type==="Oyun"?"Oyna":"Demo"}</span>`}<${Bookmark} active=${saved.includes(d.id)} toggle=${()=>toggle(d)}/></footer>
+    <footer><span class="sv-caption"><strong>${d.name}</strong><small>${d.sector} · ${d.brief?"Mobil fikir":d.type}</small></span>${d.stylePack&&html`<span class="sv-edition">Stil</span>`}${(d.commerce||d.kare)&&html`<span class="sv-edition">Araç</span>`}${d.demo?html`<span class="sv-edition">${d.type==="Oyun"?"Oyna":"Demo"}</span>`:!d.url&&html`<span class="sv-card-open-hint" aria-hidden="true">İncele</span>`}<${Bookmark} active=${saved.includes(d.id)} toggle=${()=>toggle(d)}/></footer>
    </article>`;
   const tabs=curatedOnly?["Öne çıkanlar",...new Set(demos.map(d=>d.type))]:["Öne çıkanlar",...topics,"Mobil","Web","Panel","Oyun","Popüler","Ödüllüler","Animasyon","3D","Yapay zekâ"];
   return html`<section class="sv-gallery" data-curated=${curatedOnly?"true":"false"} aria-label=${curatedOnly?"Yeni etkileşimli şablonlar":"Tasarım galerisi"}>

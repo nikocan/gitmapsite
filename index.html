@@ -159,7 +159,7 @@
 <script src="spectrum/night-stage.js?v=8.4.0"></script>
 <script src="spectrum/dot-bridge.js?v=9.4.1"></script>
 <script src="spectrum/dot-guardian.js?v=9.5.0"></script>
-<script src="spectrum/dot.js?v=9.19.0"></script>
+<script src="spectrum/dot.js?v=9.20.0"></script>
 <script src="spectrum/field-sales.js?v=9.9.0"></script>
 <script src="spectrum/agent-mobile-3d.js?v=9.14.0"></script>
 <script src="spectrum/agent-cloud-mobile.js?v=7.11.0"></script>
@@ -188,13 +188,13 @@
 <script src="spectrum/discovery-demos.js?v=8.1.0"></script>
 <link rel="stylesheet" href="spectrum/creator-gallery.css?v=9.0.2">
 <link rel="stylesheet" href="spectrum/assistant-chat.css?v=9.14.0">
-<link rel="stylesheet" href="spectrum/oti.css?v=9.17.0">
+<link rel="stylesheet" href="spectrum/oti.css?v=9.20.0">
 <script src="spectrum/editions.js?v=8.5.0"></script>
 <script src="spectrum/commerce-tools.js?v=8.6.0"></script>
 <script src="spectrum/style-packs.js?v=8.9.0"></script>
 <link rel="stylesheet" href="spectrum/studio-delivery.css?v=8.16.0">
 <script src="spectrum/studio-arcade.js?v=8.16.0"></script>
-<script src="spectrum/studio-seven.js?v=8.16.0"></script>
+<script src="spectrum/studio-seven.js?v=9.20.0"></script>
 <script src="spectrum/home-3d.js?v=9.18.0"></script>
 <script src="spectrum/google-workspace.js?v=7.9.0"></script>
 <script src="spectrum/mail-inbox.js?v=7.9.0"></script>
@@ -225,6 +225,7 @@
 <script src="spectrum/celebration-fx.js?v=9.19.0"></script>
 <link rel="stylesheet" href="spectrum/idea-factory-coach.css?v=9.19.0">
 <script src="spectrum/idea-factory-coach.js?v=9.19.0"></script>
+<link rel="stylesheet" href="spectrum/antigravity-mobile-clean.css?v=9.20.0">
 <script>
 const {useState,useEffect,useMemo,useCallback,useRef}=React;
 document.addEventListener("pointerdown",()=>{document.documentElement.dataset.pointerFocus=""},true);
@@ -271,8 +272,13 @@ const SidebarSearch=window.GitmappSmartSidebar.createSearch({React,html,Icon:pro
 const {EffectsPage}=window.GitmappSpectrumDiscovery({React,html,Icon:props=>React.createElement(Icon,props)});
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.19.0";
+const VERSION="9.20.0";
 const CHANGELOG=[
+ {v:"9.20.0",date:"2026-12-18",items:[
+  "Gitmapp mobil başlangıç ekranları Antigravity düzeninde temizlendi: üst menüdeki kalabalık ikonlar ve sağ kenarda yüzen simgeler başlangıçta gizlendi, ilk girişte ortada sade karşılama ve her zaman en altta sabit prompt çubuğu yerleştirildi.",
+  "Keşfet sayfası mobil uyumlu görsel sunumu ve 3 adımlı başlangıç rehberiyle yenilendi: her kartta net önizleme oranı, yatay kaydırmalı stil paketleri ve ne yapılacağını gösteren açık yönlendirme adımları eklendi.",
+  "Oluşturulan kişisel asistanlarda prompt kutusu her ekranda en alta sabitlendi; ilk girişte ortada sade karşılama ve animasyonlu 'Kendimi Nasıl Geliştiririm?' öz-gelişim rehberi ile alt prompta görsel yönlendirme eklendi."
+ ]},
  {v:"9.19.0",date:"2026-12-17",items:[
   "Fikir Fabrikası ve proaktif bekleme koçu eklendi: ne geliştireceğini bilmeyen ya da teknik terim kullanmayan kullanıcılar bir süre beklediğinde veya işini tek cümleyle anlattığında 18+ sektöre özel arka planlı modül fikirleri önerilir.",
   "Tek dokunuşta uçtan uca çalışan modül teslimi devreye alındı: seçilen her modül kendi veritabanı tablosu, gerçekçi örnek kayıtları, akıllı kuralları, 5/5 öz testi ve Gitmapp Sürüm Notu ile anında kurulur; canlı 4 adımlı kurulum akışı ve 'Arka Plan Aktif' rozeti eklenmiştir.",
@@ -1816,8 +1822,8 @@ function deployProfile(repo,pkg){
 <script src="spectrum/seven-tools.js?v=9.17.0"></script>
 <script src="spectrum/studio-delivery.js?v=9.17.0"></script>
 <script src="spectrum/seven-studio.js?v=9.19.0"></script>
-<script src="spectrum/seven-catalog.js?v=9.17.0"></script>
-<script src="spectrum/seven-pages.js?v=9.19.0"></script>
+<script src="spectrum/seven-catalog.js?v=9.20.0"></script>
+<script src="spectrum/seven-pages.js?v=9.20.0"></script>
 <script src="spectrum/publish-center.js?v=9.6.0"></script>
 <script>
 const {PublishCenter}=window.GitmappPublishCenter({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m})),API,getToken:()=>TOK.get(),getBusiness,STORE_CATS2,slugify2,ONB,GS,AppIcon,GuideLink,Assistant,RadarReview,UiDialog});
@@ -3272,6 +3278,7 @@ function App(){
    return html`<header class="work-bar" data-navigation=${adminBar?"admin":"workspace"} ref=${workBarRef} aria-label="Çalışma alanı seçimi">
    <div class="gm-wb-left">
     <button type="button" class="ib work-mobile" aria-label=${drawerNavigation.matches?"Ana menüyü aç":compact?"Sol menüyü aç":"Sol menüyü kapat"} title="Dokun veya sağa kaydır" aria-expanded=${drawerNavigation.matches?more:!compact} aria-controls=${drawerNavigation.matches?"mobile-navigation":"workspace-navigation"} ...${mobileOpenSwipe} onClick=${e=>drawerNavigation.matches?openMobileMenu(e):toggleSidebar(!compact)}><${Icon} n="menu" s=${20}/></button>
+    ${!adminBar&&html`<span class="gm-mobile-brand-pill" aria-hidden="true">${cp?"Oti":view==="magaza"?"Keşfet":"gitmapp"}</span>`}
     <button type="button" class=${"gm-top-menu-btn"+(topMenuOpen?" is-open":"")} aria-expanded=${topMenuOpen} aria-controls="gm-top-drawer" aria-label="Üst menüyü aç veya kapat" title="Üst Menü · Çalışma alanı, depo ve araçlar (Alt+M)" onClick=${()=>setTopMenuOpen(v=>!v)}><svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><rect x="1" y="1" width="7" height="7" rx="2"/><rect x="10" y="1" width="7" height="7" rx="2"/><rect x="1" y="10" width="7" height="7" rx="2"/><rect x="10" y="10" width="7" height="7" rx="2"/></svg></button>
     ${!adminBar&&view==="ana"&&!cp&&html`<${SevenTheme} appearance=${appearance}/>`}
    </div>
@@ -3406,7 +3413,7 @@ function App(){
    ${view==="beceri-avcisi"&&html`<${AdminSkills} toast=${toast}/>`}
    ${view==="yetenek"&&html`<${CapLab} toast=${toast} auth=${auth}/>`}
    ${view==="kod-ajani"&&html`<${CodeAgent} toast=${toast} auth=${auth} models=${models} go=${navGo}/>`}
-   ${auth.user&&(view==="studio"||view==="kod-ajani")&&html`<${GitmappDock} key=${view} auth=${auth} go=${navGo} toast=${toast}/>`}
+   ${auth.user&&!cp&&(view==="studio"||view==="kod-ajani")&&html`<${GitmappDock} key=${view} auth=${auth} go=${navGo} toast=${toast}/>`}
    ${view==="yonetim"&&html`<${AdminHome} request=${overview} toast=${toast} go=${(page,status)=>{setProjectStatus(status);setView(page)}}/>`}
    ${view==="yonetim-komuta"&&html`<${AdminCommandStudio} user=${auth.user} toast=${toast}/>`}
    ${["kullanicilar","yonetim-projeler"].includes(view)&&html`<${AdminDirectory} key=${view} kind=${view==="kullanicilar"?"users":"projects"} status=${projectStatus} onStatus=${setProjectStatus} toast=${toast}/>`}

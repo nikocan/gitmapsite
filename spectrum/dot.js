@@ -3961,7 +3961,7 @@
       if (minimized) {
         const badgeCount = unread + (proposal ? 1 : 0) + Math.max(activeWorkCount,workingNow?1:0);
         const isNarrowMob = typeof window !== "undefined" && !!window.matchMedia?.("(max-width: 820px)")?.matches;
-        return html`<${React.Fragment}>${outputAudio}<div class="gm-dot-orb-wrap gm-aurora-orb-wrap" data-oti-working=${workingNow}>
+        return html`<${React.Fragment}>${outputAudio}<div class="gm-dot-orb-wrap gm-aurora-orb-wrap" data-oti-working=${workingNow} data-oti-live=${callActive ? "true" : "false"}>
           <button type="button" class="gm-dot-mini-orb gm-aurora-mini" data-mood=${mood} aria-label=${`${assistantName} asistanı büyüt · ${phaseLabel}${callActive && !muted ? " · Mikrofon açık" : ""}`} title=${`${assistantName} · ${phaseLabel}`}
             style=${!isNarrowMob && orbPos?{top:"auto",right:"min("+orbPos.right+"px,calc(100% - 64px))",bottom:"min("+orbPos.bottom+"px,calc(var(--app-h) - 64px))"}:undefined}
             onPointerDown=${onOrbPointerDown}
