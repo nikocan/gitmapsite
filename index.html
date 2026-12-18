@@ -234,8 +234,9 @@
 <script src="spectrum/store-pro.js?v=9.22.0"></script>
 <link rel="stylesheet" href="spectrum/download-legal.css?v=9.23.0">
 <script src="spectrum/download-legal.js?v=9.23.0"></script>
-<link rel="stylesheet" href="spectrum/visual-guide.css?v=9.25.0">
-<script src="spectrum/visual-guide.js?v=9.25.0"></script>
+<link rel="stylesheet" href="spectrum/visual-guide.css?v=9.26.0">
+<script src="spectrum/visual-guide.js?v=9.26.0"></script>
+<link rel="stylesheet" href="spectrum/serene-studio.css?v=9.26.0">
 <script>
 const {useState,useEffect,useMemo,useCallback,useRef}=React;
 document.addEventListener("pointerdown",()=>{document.documentElement.dataset.pointerFocus=""},true);
@@ -328,8 +329,9 @@ const ContentReportDialog=p=>React.createElement(getGmDlLegal().ContentReportDia
 const AdminComplianceReports=p=>React.createElement(getGmDlLegal().AdminComplianceReports,p);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.25.0";
+const VERSION="9.26.0";
 const CHANGELOG=[
+ {v:"9.26.0",date:"2026-12-18",items:["Sade Antigravity + Lovable başlangıç ve çalışma deneyimi: Fikir Fabrikası açılır pencereleri ile üst yönlendirme kartları kaldırıldı, başlıklar tek renkli ve düz Inter tipografisine geçirildi, istem kutusu çalışma ve sohbet ekranlarında alta hizalandı ve Oti konuşması boyunca süren güçlü ışık süzmesi arka planı eklendi."]},
  {v:"9.25.0",date:"2026-12-18",items:[
   "Görsel iletişim ve rehberli sunum sistemi (VisualPageHero, CardVisual, StudioFlowGuide) eklendi: her ekranda neler yapılabildiğini özetleyen başlık, sade Türkçe açıklama, 3 adımlı görsel kullanım akışı ve vektör illüstrasyonlar yer alır.",
   "Günlük Fikir Laboratuvarı ve tasarım önizleme penceresi yenilendi: düz metin kartları yerine kategoriye özel mini arayüz görselleri, açık ne işe yarar anlatımı, çerçeveli etkileşimli önizleme ve modern diyalog tasarımı getirildi.",
@@ -3238,7 +3240,7 @@ function App(){
    track:(...a)=>gestureApiRef.current.track?.(...a)
   });
  },[]);
- const otiActive=Boolean(liveAssistant?.ready||liveAssistant?.working||(liveAssistant?.auroraState&&liveAssistant.auroraState!=="idle")||chatVoiceState?.active||taskState.data?.running?.length||bg?.status==="running"||sessions.some(r=>r.status==="running"));
+ const otiActive=Boolean((liveAssistant?.open&&!liveAssistant?.minimized)||liveAssistant?.speaking||liveAssistant?.ready||liveAssistant?.working||(liveAssistant?.auroraState&&liveAssistant.auroraState!=="idle")||chatVoiceState?.active||taskState.data?.running?.length||bg?.status==="running"||sessions.some(r=>r.status==="running"));
  const otiMood=chatVoiceState?.state||liveAssistant?.auroraState||(otiActive?"working":"idle");
  const [otiLook,setOtiLook]=useState(()=>{try{return localStorage.getItem("gm.oti.look."+(auth?.user?.id||"guest"))||"Dinamik";}catch{return "Dinamik";}});
  useEffect(()=>{
@@ -3247,8 +3249,9 @@ function App(){
   return ()=>removeEventListener("gm:oti-look-change",onLook);
  },[]);
  const chatMode=(chatVoiceState?.active||liveAssistant?.ready)?"voice":(liveAssistant?.auroraState==="verifying"||window.__gmStudio?.verifying)?"verify":(activeWorkspaceMode==="plan"||liveAssistant?.auroraState==="planning"||window.__gmStudio?.phase==="plan")?"plan":activeWorkspaceMode==="turbo"?"turbo":(otiActive||window.__gmStudio?.calisiyor)?"build":view==="studio"?"build":"chat";
+ const showLuminousField=cp||view==="ana"||view==="studio"||otiActive;
  return html`<div class=${"app work-shell"+(referenceHome?" home-reference-shell":"")+(mode==="admin"?" management-shell":"")+(view==="studio"?" studio-shell":"")+(compact?" nav-compact":"")+(cp&&workspaceReady?" cp-on":"")+(cp&&workspaceReady?" chat-workspace":"")+(IS_DEV_ENV?" env-test":"")} data-screen=${cp?"chat":view} data-workspace-mode=${activeWorkspaceMode} data-workspace-state=${workspaceLight} data-oti-active=${otiActive?"true":"false"} data-oti-mood=${otiMood} data-chat-mode=${chatMode} data-look=${otiLook==="Sistem"?"Dinamik":otiLook} data-ui-layout=${gs.uiLayout||"sidebar"} data-gitmapp-sahne=${sahneState.sahne} data-shell-bg=${sahneState.shellBg}>
-  <${OtiNightVeil} active=${otiActive} mood=${otiMood} scope="shell" enabled=${gs.otiNightVeil!==false}/>
+  <${OtiNightVeil} active=${showLuminousField} ambient=${showLuminousField} otiLive=${otiActive} mood=${otiMood} scope="shell" enabled=${gs.otiNightVeil!==false}/>
   <div class=${"ambient"+(view==="studio"?" calm":"")} aria-hidden="true"><i></i><i></i><i></i><i></i></div>
   ${compact&&html`<div class="desktop-nav-rail noprint" aria-label="Hızlı gezinme çubuğu"><button type="button" class="cc-tg gm-rail-brand" aria-label="Sol menüyü aç" title="Sol menüyü aç" onClick=${()=>toggleSidebar(false)}>${workspaceMark(true)}</button>${sidebarToggle}<span class="ag-rail-sep" aria-hidden="true"></span>
    ${mode==="musteri"?html`<button type="button" class="cc-tg" title="Ana sayfa" aria-label="Ana sayfa" onClick=${()=>navGo("ana")}><${Icon} n="home" s=${18}/></button><button type="button" class="cc-tg" title="Yeni çalışma (⌘/Ctrl+Shift+O)" aria-label=${cp?"Yeni sohbet":"Yeni çalışma"} onClick=${newThread}><${Icon} n="edit" s=${18}/></button>

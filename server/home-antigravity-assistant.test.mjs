@@ -246,6 +246,7 @@ test("statik kontroller: v9.17.0 sözdizimi, kural uygunluğu ve Antigravity sad
   // Giriş sayfası sadeleştirmeleri
   const heroPart = pages.slice(0, pages.indexOf("<${SevenGallery}"));
   assert.doesNotMatch(heroPart, /ag-welcome-eyebrow|ag-welcome-sub/);
-  assert.ok(heroPart.includes("HomeAssistantStarterBar"));
+  assert.ok(heroPart.includes("Asistan Oluştur"));
+  assert.doesNotMatch(heroPart, /HomeAssistantStarterBar/);
   assert.ok(pages.includes("Kullanıcı kimliği:"));
 });

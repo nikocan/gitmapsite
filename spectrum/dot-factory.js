@@ -146,7 +146,6 @@
       const [voiceReplyOn, setVoiceReplyOn] = useState(false);
       const [installerPack, setInstallerPack] = useState(null);
       const [frontierCat, setFrontierCat] = useState("all");
-      const [ideaCoachOpen, setIdeaCoachOpen] = useState(false);
       const [previewScenario, setPreviewScenario] = useState(null);
       const tryDialogRef = useRef(null);
       const [showcaseTick, setShowcaseTick] = useState(0);
@@ -507,49 +506,12 @@
             <p>Sesle veya yazarak telefonuna mini uygulamalar kuran, 148+ hazır aracı bağlayan ve işini takip eden kişisel yapay zekâ asistanını üret veya örnekleri dene.</p>
             <div class="fs-actions">
               <button type="button" class="fs-btn primary" onClick=${() => setTab("sihirbaz")}><${Icon} n="sparkles" s=${15}/> Adım adım kur</button>
-              <button type="button" class="fs-btn" onClick=${() => setIdeaCoachOpen(v => !v)}><${Icon} n="compass" s=${15}/> ${ideaCoachOpen ? "Fikir Fabrikasını Gizle" : "Fikir Fabrikası"}</button>
               <button type="button" class="fs-btn" onClick=${() => setTab("araclar")}><${Icon} n="grid" s=${15}/> 148+ Hazır Araç</button>
               <button type="button" class="fs-btn" onClick=${() => setTab("paketler")}><${Icon} n="download" s=${15}/> Örnek Asistanlar</button>
               ${window.GitmappInfoHelp?.render?.("dot-fabrika")}
             </div>
           </div>
         </header>
-
-        ${ideaCoachOpen && window.GitmappIdeaFactoryCoach && html`<${window.GitmappIdeaFactoryCoach}
-          variant="factory"
-          lightSurface=${true}
-          onClose=${() => setIdeaCoachOpen(false)}
-          onDeliverIdea=${async (idea) => {
-            if (!auth?.user) { openAuth("Modül kurmak için giriş yap."); return; }
-            if (activeAgent) {
-              try {
-                const r = await api("POST", `/api/dot-factory/mobile/${encodeURIComponent(activeAgent.id)}/deliver`, { idea });
-                setIdeaCoachOpen(false);
-                await load(activeAgent.id);
-                if (r?.celebration) {
-                  window.GitmappCelebration?.celebrate?.({
-                    ...r.celebration,
-                    primaryLabel: "Telefonda Aç",
-                    onPrimary: () => setTab("telefon")
-                  });
-                }
-              } catch (e) { toast(e.message || "Kurulum başarısız."); }
-            } else {
-              setIdeaCoachOpen(false);
-              setTab("sihirbaz");
-              toast("İlk asistanını oluşturarak bu modülü hemen ekleyebilirsin.");
-            }
-          }}
-          onCustomizeIdea=${(idea) => {
-            setIdeaCoachOpen(false);
-            if (activeAgent) {
-              setDraft(idea.studioPrompt || idea.buildCommand);
-              setTab("sahne");
-            } else {
-              setTab("sihirbaz");
-            }
-          }}
-        />`}
 
         ${APS && html`<${APS.BeginnerAutopilotBar} auth=${auth} openAuth=${openAuth} onCreated=${async (ag) => {
           setTab("telefon");

@@ -75,7 +75,6 @@
 
     var openState = R.useState(function () {
       if (forceOpen) return true;
-      if (!autoWatchIdle) return true;
       return false;
     });
     var isOpen = openState[0];
@@ -158,40 +157,6 @@
     }, [isOpen, fetchIdeas, props.initialSentence, props.initialMood]);
 
     R.useEffect(function () {
-      if (!autoWatchIdle || isOpen) return undefined;
-      if (safeSessionGet(storageKey) === "1" && !forceOpen) return undefined;
-
-      var timer = null;
-      var delay = resolveIdleMs(props.idleMs);
-
-      function schedule() {
-        if (timer) clearTimeout(timer);
-        timer = setTimeout(function () {
-          if (safeSessionGet(storageKey) === "1" && !forceOpen) return;
-          setIsOpen(true);
-        }, delay);
-      }
-
-      function handleActivity(ev) {
-        if (ev && ev.target && ev.target.closest && ev.target.closest(".gm-ifc-root")) return;
-        schedule();
-      }
-
-      schedule();
-      var events = ["keydown", "input", "pointerdown", "touchstart"];
-      events.forEach(function (name) {
-        window.addEventListener(name, handleActivity, { passive: true });
-      });
-
-      return function () {
-        if (timer) clearTimeout(timer);
-        events.forEach(function (name) {
-          window.removeEventListener(name, handleActivity);
-        });
-      };
-    }, [autoWatchIdle, isOpen, forceOpen, storageKey, props.idleMs]);
-
-    R.useEffect(function () {
       return function () {
         if (recognitionRef.current && typeof recognitionRef.current.stop === "function") {
           try { recognitionRef.current.stop(); } catch (_e) {}
@@ -199,7 +164,7 @@
       };
     }, []);
 
-    if (!isOpen) return null;
+    if ((!forceOpen && autoWatchIdle) || !isOpen) return null;
 
     function handleDismiss() {
       safeSessionSet(storageKey, "1");

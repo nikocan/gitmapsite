@@ -859,23 +859,19 @@ html.light .thread-row-wrap[data-status="running"] .thread-link > span:first-of-
 .app.work-shell.chat-workspace .cp-hello h1,
 .work-shell :is(.home-reference-intro, .studio-room-welcome, .cp-hello, .gm-dot-empty-head) h1,
 .work-shell .gm-dot-empty-head h3 {
-  font-family: var(--ag-serif) !important;
-  font-weight: 500 !important;
-  font-optical-sizing: auto;
+  font-family: var(--f, "Inter", ui-sans-serif, system-ui, sans-serif) !important;
+  font-style: normal !important;
+  font-weight: 600 !important;
   letter-spacing: -0.025em !important;
   line-height: 1.15 !important;
-  text-wrap: balance;
+  color: var(--oti-ink, var(--tx, #0f172a));
 }
 
 :root[data-spectrum] .app.work-shell[data-screen] .gm8-home #home-reference-title :is(span, em),
 .work-shell :is(.home-reference-intro, .studio-room-welcome, .cp-hello, .gm-dot-empty-head) :is(h1 span, h1 em, h3 span, h3 em) {
-  font-style: italic;
-  font-weight: 400;
-  color: color-mix(in srgb, var(--oti-cyan) 66%, var(--oti-ink, #f4f6fb));
-}
-
-:is(html.light, html[data-theme="light"], html[data-appearance="light"]) :is(.home-reference-intro, .studio-room-welcome, .cp-hello, .gm-dot-empty-head) :is(h1 span, h1 em, h3 span, h3 em) {
-  color: color-mix(in srgb, var(--oti-sapphire) 82%, #0f172a) !important;
+  font-style: normal !important;
+  font-weight: inherit !important;
+  color: inherit !important;
 }
 
 .ag-welcome-eyebrow {

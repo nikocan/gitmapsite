@@ -193,13 +193,15 @@
   function create({ React, html, Icon, api, toast }) {
     const { useState, useEffect, useRef } = React;
 
-    function OtiNightVeil({ active, mood = "idle", scope = "shell", enabled = true }) {
+    function OtiNightVeil({ active, ambient = false, otiLive = false, mood = "idle", scope = "shell", enabled = true }) {
       if (!enabled) return null;
+      const isLive = Boolean(otiLive || active);
       return html`
         <div
-          class=${"oti-night-veil" + (active ? " is-active" : "")}
+          class=${"oti-night-veil" + (isLive || ambient ? " is-active" : "") + (otiLive ? " is-oti-live" : "")}
           data-scope=${scope}
           data-mood=${mood || "idle"}
+          data-oti-live=${otiLive ? "true" : "false"}
           aria-hidden="true"
         >
           <span class="oti-veil-glow"></span>

@@ -341,7 +341,7 @@ test("v9.20.0 Chrome Mobil E2E (390x844 & 360x780): temiz üst çubuk, sağ ikon
   assert.equal(chatMob.rightOrbVis, false, "Sohbet mobil başlangıçta sağ yüzen ikon gizli olmalı");
   assert.ok(chatMob.cpInBottom >= chatMob.innerH - 20, `Sohbet promptu en altta olmalı (bottom=${chatMob.cpInBottom}, h=${chatMob.innerH})`);
   assert.ok(chatMob.helloTop >= 120, `Sohbet ilk giriş karşılaması ortada olmalı (helloTop=${chatMob.helloTop})`);
-  assert.equal(chatMob.guidePills, 3, "Sohbet başlangıcında 3 yönlendirme önerisi olmalı");
+  assert.equal(chatMob.guidePills, 0, "Sohbet başlangıcı sade olmalı (0 kart)");
   await saveShot("02-gitmapp-chat-mobile.png");
 
   // 3) Keşfet Sayfası (#magaza @ 390x844 & 360x780)

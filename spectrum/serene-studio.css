@@ -1,0 +1,648 @@
+/* Gitmapp v9.26.0 · Serene Antigravity + Lovable Studio & Luminous Light-Beam Backdrop
+   Scope strictly to shell surfaces (.work-shell / .oti-conversation) so user previews remain isolated.
+   Shell overrides live in @layer oti so !important rules cleanly beat earlier @layer oti definitions.
+   K2b compliant: zero left/inline-start accent borders >= 2px. */
+
+/* 1. Shell Stacking Context & Continuous OtiNightVeil Light-Beam Backdrop */
+:root[data-spectrum] #root .app.work-shell {
+  position: relative;
+  isolation: isolate;
+}
+
+:root[data-spectrum] #root .app.work-shell > .oti-night-veil[data-scope="shell"] {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  border-radius: 0;
+}
+
+:root[data-spectrum] #root .app.work-shell > :is(.side, .desktop-nav-rail, .rail, .main, .mnav, .oti-conversation) {
+  position: relative;
+  z-index: 1;
+}
+
+:root[data-spectrum] #root .app.work-shell[data-oti-active="true"] > .ambient,
+:root[data-spectrum] #root .app.work-shell:has(> .oti-night-veil.is-active) > .ambient {
+  opacity: 0 !important;
+  pointer-events: none;
+}
+
+:root[data-spectrum] .oti-night-veil.is-active {
+  opacity: 1 !important;
+  transform: none !important;
+  transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1), filter 0.45s ease;
+}
+
+:root[data-spectrum] .oti-night-veil .oti-veil-glow,
+:root[data-spectrum] .oti-night-veil .oti-veil-stream,
+:root[data-spectrum] .oti-night-veil .oti-veil-mist {
+  position: absolute !important;
+  inset: -12% !important;
+  width: auto !important;
+  height: auto !important;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+/* Dark theme obsidian + luminous radiant aurora beam */
+:root[data-spectrum] .oti-night-veil.is-active {
+  background-color: #060913;
+}
+
+:root[data-spectrum] .oti-night-veil.is-active .oti-veil-glow {
+  opacity: 1 !important;
+  background:
+    radial-gradient(ellipse 90% 66% at 52% 84%, rgba(59, 130, 246, 0.50) 0%, rgba(124, 58, 237, 0.36) 40%, rgba(236, 72, 153, 0.22) 68%, transparent 88%),
+    radial-gradient(ellipse 68% 54% at 16% 70%, rgba(34, 211, 238, 0.34) 0%, transparent 72%),
+    radial-gradient(ellipse 64% 52% at 86% 74%, rgba(244, 114, 182, 0.30) 0%, transparent 72%);
+}
+
+:root[data-spectrum] .oti-night-veil.is-active .oti-veil-stream {
+  opacity: 0.94 !important;
+  transform: rotate(-12deg) translate3d(0, 4%, 0);
+  background:
+    linear-gradient(
+      118deg,
+      transparent 12%,
+      rgba(56, 189, 248, 0.24) 34%,
+      rgba(99, 102, 241, 0.36) 50%,
+      rgba(236, 72, 153, 0.28) 66%,
+      transparent 86%
+    );
+  filter: blur(44px);
+}
+
+:root[data-spectrum] .oti-night-veil.is-active .oti-veil-mist {
+  opacity: 0.85 !important;
+  background:
+    radial-gradient(circle 46vmax at 52% 24%, rgba(37, 99, 235, 0.24) 0%, transparent 66%),
+    radial-gradient(circle 44vmax at 62% 86%, rgba(251, 113, 133, 0.22) 0%, transparent 68%);
+}
+
+/* Light theme crisp Lovable white top + radiant sky-cobalt / violet / rose light beam */
+:is(html.light, html[data-theme="light"], html[data-appearance="light"], :root[data-spectrum="light"]) .oti-night-veil.is-active {
+  background-color: #ffffff;
+}
+
+:is(html.light, html[data-theme="light"], html[data-appearance="light"], :root[data-spectrum="light"]) .oti-night-veil.is-active .oti-veil-glow {
+  opacity: 1 !important;
+  background:
+    radial-gradient(ellipse 96% 68% at 50% 82%, rgba(59, 130, 246, 0.44) 0%, rgba(139, 92, 246, 0.38) 38%, rgba(244, 114, 182, 0.36) 66%, transparent 90%),
+    radial-gradient(ellipse 70% 58% at 16% 72%, rgba(56, 189, 248, 0.40) 0%, transparent 72%),
+    radial-gradient(ellipse 68% 58% at 84% 70%, rgba(244, 114, 182, 0.40) 0%, transparent 72%);
+}
+
+:is(html.light, html[data-theme="light"], html[data-appearance="light"], :root[data-spectrum="light"]) .oti-night-veil.is-active .oti-veil-stream {
+  opacity: 0.92 !important;
+  transform: rotate(-11deg) translate3d(0, 7%, 0);
+  background:
+    linear-gradient(
+      115deg,
+      transparent 10%,
+      rgba(59, 130, 246, 0.30) 32%,
+      rgba(139, 92, 246, 0.34) 50%,
+      rgba(236, 72, 153, 0.30) 68%,
+      transparent 88%
+    );
+  filter: blur(44px);
+}
+
+:is(html.light, html[data-theme="light"], html[data-appearance="light"], :root[data-spectrum="light"]) .oti-night-veil.is-active .oti-veil-mist {
+  opacity: 0.88 !important;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.94) 0%, rgba(255, 255, 255, 0.46) 28%, rgba(255, 255, 255, 0) 56%),
+    radial-gradient(circle 42vmax at 54% 92%, rgba(251, 146, 60, 0.26) 0%, transparent 64%),
+    radial-gradient(circle 44vmax at 36% 78%, rgba(96, 165, 250, 0.26) 0%, transparent 70%);
+}
+
+@supports (background: radial-gradient(in oklab, white, black)) {
+  :root[data-spectrum] .oti-night-veil.is-active .oti-veil-glow {
+    background:
+      radial-gradient(in oklab ellipse 90% 66% at 52% 84%, rgba(59, 130, 246, 0.50) 0%, rgba(124, 58, 237, 0.36) 40%, rgba(236, 72, 153, 0.22) 68%, transparent 88%),
+      radial-gradient(in oklab ellipse 68% 54% at 16% 70%, rgba(34, 211, 238, 0.34) 0%, transparent 72%),
+      radial-gradient(in oklab ellipse 64% 52% at 86% 74%, rgba(244, 114, 182, 0.30) 0%, transparent 72%);
+  }
+  :is(html.light, html[data-theme="light"], html[data-appearance="light"], :root[data-spectrum="light"]) .oti-night-veil.is-active .oti-veil-glow {
+    background:
+      radial-gradient(in oklab ellipse 96% 68% at 50% 82%, rgba(59, 130, 246, 0.44) 0%, rgba(139, 92, 246, 0.38) 38%, rgba(244, 114, 182, 0.36) 66%, transparent 90%),
+      radial-gradient(in oklab ellipse 70% 58% at 16% 72%, rgba(56, 189, 248, 0.40) 0%, transparent 72%),
+      radial-gradient(in oklab ellipse 68% 58% at 84% 70%, rgba(244, 114, 182, 0.40) 0%, transparent 72%);
+  }
+}
+
+:root[data-spectrum] #root .app.work-shell[data-shell-bg="sade"] > .oti-night-veil:not(.is-oti-live) .oti-veil-stream {
+  opacity: 0.72 !important;
+}
+:root[data-spectrum] #root .app.work-shell[data-shell-bg="sade"] > .oti-night-veil:not(.is-oti-live) .oti-veil-glow {
+  opacity: 0.88 !important;
+}
+
+/* Seamless intensified continuity during active Oti conversation / voice */
+:root[data-spectrum] .oti-night-veil.is-oti-live .oti-veil-glow,
+:root[data-spectrum] .app.work-shell[data-oti-active="true"] > .oti-night-veil .oti-veil-glow {
+  opacity: 1 !important;
+  filter: saturate(1.18) brightness(1.06);
+}
+:root[data-spectrum] .oti-night-veil.is-oti-live .oti-veil-stream,
+:root[data-spectrum] .app.work-shell[data-oti-active="true"] > .oti-night-veil .oti-veil-stream {
+  opacity: 0.98 !important;
+}
+:root[data-spectrum] .oti-night-veil:is([data-scope="oti"], [data-scope="dialog"]).is-active {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  opacity: 1 !important;
+  pointer-events: none;
+  overflow: hidden;
+}
+:root[data-spectrum] .oti-conversation > :not(.oti-night-veil) {
+  position: relative;
+  z-index: 1;
+}
+:root[data-spectrum] .oti-conversation :is(.oti-body, .gm-dot-workspace, .gm-dot-stream) {
+  background: transparent !important;
+}
+:root[data-spectrum] .oti-conversation {
+  background: color-mix(in srgb, var(--bg, #0b101d) 54%, transparent) !important;
+  backdrop-filter: blur(18px);
+}
+:is(html.light, html[data-theme="light"], html[data-appearance="light"], :root[data-spectrum="light"]) .oti-conversation {
+  background: rgba(255, 255, 255, 0.62) !important;
+  backdrop-filter: blur(18px);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes gm-serene-beam {
+    0% { transform: rotate(-12deg) translate3d(-2%, 2%, 0) scale(1); }
+    100% { transform: rotate(-8deg) translate3d(2.5%, 5%, 0) scale(1.05); }
+  }
+  @keyframes gm-serene-pulse {
+    0% { opacity: 0.92; transform: scale(1); }
+    100% { opacity: 1; transform: scale(1.04); }
+  }
+  :root[data-spectrum] .oti-night-veil.is-active .oti-veil-stream {
+    animation: gm-serene-beam 18s ease-in-out infinite alternate;
+  }
+  :root[data-spectrum] .oti-night-veil.is-oti-live .oti-veil-glow {
+    animation: gm-serene-pulse 6s ease-in-out infinite alternate;
+  }
+}
+
+/* 2. @layer oti Overrides: clean shell transparency, centering, contrast, & Antigravity/Lovable layout */
+@layer oti {
+  :root[data-spectrum] #root .app.work-shell:is([data-screen="ana"], [data-screen="studio"], [data-screen="chat"]) :is(
+    .main,
+    .view-in,
+    .work-bar,
+    .hero.studio-start,
+    .spectrum-studio-start,
+    .studio-room-start,
+    .studio-workspace-bar,
+    .studio-grid,
+    .studio-room,
+    .opening-scene,
+    .cp.glass,
+    .cp-msgs,
+    .cp-in,
+    .ws-chat,
+    .ws-msgs,
+    .ws-in,
+    .spectrum-home,
+    .gm8-home,
+    .home-reference-hero,
+    .home-reference-intro,
+    .home-reference-hero .gm-home-light,
+    .home-reference-hero .gm-home-light > i
+  ) {
+    background: transparent !important;
+    background-color: transparent !important;
+    background-image: none !important;
+  }
+
+  /* Preview panes and iframes stay strictly opaque and isolated */
+  :root[data-spectrum] #root .app.work-shell .studio-pane,
+  :root[data-spectrum] #root .app.work-shell .studio-pane .pv {
+    background: var(--sf, #ffffff) !important;
+    background-color: var(--sf, #ffffff) !important;
+    isolation: isolate;
+  }
+
+  /* Single-color, non-italic, crisp Inter headings */
+  :root[data-spectrum] #root .app.work-shell :is(
+    #home-reference-title,
+    .studio-room-welcome h1,
+    .cp-hello h1,
+    .gm-ws-empty-head h2,
+    .gm-dot-empty-head h3
+  ) {
+    font-family: var(--f, "Inter", ui-sans-serif, system-ui, sans-serif) !important;
+    font-style: normal !important;
+    font-weight: 600 !important;
+    letter-spacing: -0.028em !important;
+    line-height: 1.16 !important;
+    color: #f8fafc !important;
+    margin: 0 !important;
+    text-align: center !important;
+    white-space: nowrap;
+  }
+
+  :is(html.light, html[data-theme="light"], html[data-appearance="light"], :root[data-spectrum="light"]) #root .app.work-shell :is(
+    #home-reference-title,
+    .studio-room-welcome h1,
+    .cp-hello h1,
+    .gm-ws-empty-head h2,
+    .gm-dot-empty-head h3
+  ) {
+    color: #0f172a !important;
+  }
+
+  :root[data-spectrum] #root .app.work-shell :is(#home-reference-title, .studio-room-welcome h1, .cp-hello h1) {
+    font-size: clamp(1.55rem, 3.1vw, 2.55rem) !important;
+  }
+
+  @media (max-width: 360px) {
+    :root[data-spectrum] #root .app.work-shell :is(#home-reference-title, .studio-room-welcome h1, .cp-hello h1) {
+      white-space: normal;
+    }
+  }
+
+  /* Studio Start (#studio): centered title + bottom-docked composer */
+  :root[data-spectrum] #root .app.work-shell[data-screen="studio"] .spectrum-studio-start {
+    min-height: calc(var(--app-h, 100dvh) - var(--hd-h, 54px));
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+  }
+
+  :root[data-spectrum] #root .app.work-shell[data-screen="studio"] .studio-room-start {
+    flex: 1 1 auto;
+    min-height: calc(var(--app-h, 100dvh) - var(--hd-h, 54px));
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    width: 100%;
+    max-width: 820px;
+    margin: 0 auto !important;
+    padding: 20px 16px max(18px, var(--safe-b, 0px)) !important;
+    gap: 16px !important;
+  }
+
+  :root[data-spectrum] #root .app.work-shell[data-screen="studio"] .studio-room-welcome {
+    margin-block: auto !important;
+    padding-top: clamp(20px, 6vh, 64px);
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+  }
+
+  :root[data-spectrum] #root .app.work-shell[data-screen="studio"] .gm-start-dock {
+    width: 100%;
+    max-width: 760px;
+    margin-top: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+
+  :root[data-spectrum] #root .app.work-shell[data-screen="studio"] .studio-start-shell,
+  :root[data-spectrum] #root .app.work-shell[data-screen="studio"] .gm-start-clean-prompt {
+    width: 100%;
+  }
+
+  /* Main Sohbet (#chat): centered heading + pinned bottom composer */
+  :root[data-spectrum] #root .app.work-shell.chat-workspace[data-screen="chat"] .cp {
+    display: flex !important;
+    flex-direction: column !important;
+    height: 100% !important;
+    min-height: 0 !important;
+  }
+
+  :root[data-spectrum] #root .app.work-shell.chat-workspace[data-screen="chat"] .cp:has(.cp-hello) .cp-msgs {
+    flex: 1 1 0% !important;
+    min-height: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    margin: 0 auto !important;
+    padding: 24px 16px !important;
+  }
+
+  :root[data-spectrum] #root .app.work-shell.chat-workspace[data-screen="chat"] .cp .cp-msgs {
+    flex: 1 1 0% !important;
+    min-height: 0 !important;
+    width: 100% !important;
+    margin-inline: auto !important;
+  }
+
+  :root[data-spectrum] #root .app.work-shell.chat-workspace[data-screen="chat"] .cp-hello {
+    width: 100% !important;
+    max-width: 720px !important;
+    margin: auto !important;
+    padding: 12px 8px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    text-align: center !important;
+    border: 0 !important;
+    box-shadow: none !important;
+  }
+
+  :root[data-spectrum] #root .app.work-shell.chat-workspace[data-screen="chat"] .cp .cp-in {
+    margin-top: auto !important;
+    margin-bottom: max(16px, var(--safe-b, 0px)) !important;
+    margin-inline: auto !important;
+    width: min(760px, calc(100% - 24px)) !important;
+    padding: 0 !important;
+  }
+
+  /* Active Studio stream (.ws-chat): bottom composer during and after work */
+  :root[data-spectrum] #root .app.work-shell[data-screen="studio"] .ws-chat {
+    display: flex !important;
+    flex-direction: column !important;
+    height: 100% !important;
+    min-height: 0 !important;
+  }
+
+  :root[data-spectrum] #root .app.work-shell[data-screen="studio"] .ws-chat .ws-msgs {
+    flex: 1 1 0% !important;
+    min-height: 0 !important;
+  }
+
+  :root[data-spectrum] #root .app.work-shell[data-screen="studio"] .ws-chat .ws-in {
+    margin-top: auto !important;
+    margin-bottom: 0 !important;
+    padding-bottom: max(14px, var(--safe-b, 0px)) !important;
+  }
+
+  :root[data-spectrum] #root .app.work-shell[data-screen="studio"] .gm-ws-empty-stage.is-serene {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 180px;
+    padding: 24px 16px;
+  }
+
+  /* Composer Frosted Surface & Focus Halo (Dark + Light with guaranteed contrast) */
+  :root[data-spectrum] #root .app.work-shell :is(
+    .studio-room-start .gbox.prompt-shell,
+    .ws-in .gbox.prompt-shell,
+    .cp-in :is(.gbox, .cp-box, .prompt-editor),
+    .home-reference-composer
+  ) {
+    background: rgba(15, 22, 36, 0.82) !important;
+    border: 1px solid rgba(255, 255, 255, 0.14) !important;
+    color: #f8fafc !important;
+    border-radius: 22px !important;
+    box-shadow: 0 18px 44px -18px rgba(0, 0, 0, 0.58) !important;
+    backdrop-filter: blur(18px) !important;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  :is(html.light, html[data-theme="light"], html[data-appearance="light"], :root[data-spectrum="light"]) #root .app.work-shell :is(
+    .studio-room-start .gbox.prompt-shell,
+    .ws-in .gbox.prompt-shell,
+    .cp-in :is(.gbox, .cp-box, .prompt-editor),
+    .home-reference-composer
+  ) {
+    background: rgba(255, 255, 255, 0.90) !important;
+    border: 1px solid rgba(15, 23, 42, 0.11) !important;
+    color: #0f172a !important;
+    box-shadow: 0 14px 36px -14px rgba(15, 23, 42, 0.14) !important;
+  }
+
+  :root[data-spectrum] #root .app.work-shell :is(
+    .studio-room-start .gbox.prompt-shell,
+    .ws-in .gbox.prompt-shell,
+    .cp-in :is(.gbox, .cp-box, .prompt-editor),
+    .home-reference-composer
+  ) :is(button, summary, .model-choice-button):not(.gsend):not(.cp-send):not(.home-reference-send):not(.prompt-submit) {
+    color: #e2e8f0 !important;
+  }
+
+  :is(html.light, html[data-theme="light"], html[data-appearance="light"], :root[data-spectrum="light"]) #root .app.work-shell :is(
+    .studio-room-start .gbox.prompt-shell,
+    .ws-in .gbox.prompt-shell,
+    .cp-in :is(.gbox, .cp-box, .prompt-editor),
+    .home-reference-composer
+  ) :is(button, summary, .model-choice-button):not(.gsend):not(.cp-send):not(.home-reference-send):not(.prompt-submit) {
+    color: #0f172a !important;
+  }
+
+  :root[data-spectrum] #root .app.work-shell :is(
+    .studio-room-start .gbox.prompt-shell,
+    .ws-in .gbox.prompt-shell,
+    .cp-in :is(.gbox, .cp-box, .prompt-editor),
+    .home-reference-composer
+  ):focus-within {
+    border-color: rgba(96, 165, 250, 0.58) !important;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.18), 0 18px 44px -18px rgba(0, 0, 0, 0.45) !important;
+  }
+
+  :root[data-spectrum] #root .app.work-shell :is(
+    .gbox.prompt-shell textarea.gta,
+    .cp-in textarea,
+    .home-reference-composer textarea.hta
+  ) {
+    outline: none !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    background: transparent !important;
+    color: #f8fafc !important;
+  }
+
+  :is(html.light, html[data-theme="light"], html[data-appearance="light"], :root[data-spectrum="light"]) #root .app.work-shell :is(
+    .gbox.prompt-shell textarea.gta,
+    .cp-in textarea,
+    .home-reference-composer textarea.hta
+  ) {
+    color: #0f172a !important;
+  }
+
+  :root[data-spectrum] #root .app.work-shell :is(
+    .gbox.prompt-shell textarea.gta,
+    .cp-in textarea,
+    .home-reference-composer textarea.hta
+  ):is(:focus, :focus-visible) {
+    outline: none !important;
+    border: 0 !important;
+    box-shadow: none !important;
+  }
+
+  :root[data-spectrum] #root .app.work-shell :is(
+    .gbox.prompt-shell textarea.gta,
+    .cp-in textarea,
+    .home-reference-composer textarea.hta
+  )::placeholder {
+    color: #94a3b8 !important;
+    opacity: 1 !important;
+  }
+
+  :is(html.light, html[data-theme="light"], html[data-appearance="light"], :root[data-spectrum="light"]) #root .app.work-shell :is(
+    .gbox.prompt-shell textarea.gta,
+    .cp-in textarea,
+    .home-reference-composer textarea.hta
+  )::placeholder {
+    color: #475569 !important;
+    opacity: 1 !important;
+  }
+
+  /* 4-button starter row (Uygulama, Web Tasarım, Oyun, Asistan Oluştur) & quiet footnote */
+  :root[data-spectrum] #root .app.work-shell .gm-start-mode-pills {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 8px !important;
+    margin: 0 auto !important;
+  }
+
+  :root[data-spectrum] #root .app.work-shell .gm-start-mode-pills > button {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 7px !important;
+    min-height: 38px !important;
+    padding: 0 14px !important;
+    border-radius: 999px !important;
+    border: 1px solid rgba(255, 255, 255, 0.16) !important;
+    background: rgba(17, 24, 39, 0.62) !important;
+    color: #e2e8f0 !important;
+    font-size: 0.84rem !important;
+    font-weight: 500 !important;
+    cursor: pointer;
+    backdrop-filter: blur(12px);
+    transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+  }
+
+  :root[data-spectrum] #root .app.work-shell .gm-start-mode-pills > button svg {
+    display: inline-block !important;
+    color: inherit !important;
+  }
+
+  :root[data-spectrum] #root .app.work-shell .gm-start-mode-pills > button.on {
+    background: rgba(59, 130, 246, 0.28) !important;
+    border-color: rgba(96, 165, 250, 0.65) !important;
+    color: #ffffff !important;
+  }
+
+  :is(html.light, html[data-theme="light"], html[data-appearance="light"], :root[data-spectrum="light"]) #root .app.work-shell .gm-start-mode-pills > button {
+    border-color: rgba(15, 23, 42, 0.12) !important;
+    background: rgba(255, 255, 255, 0.88) !important;
+    color: #0f172a !important;
+  }
+
+  :is(html.light, html[data-theme="light"], html[data-appearance="light"], :root[data-spectrum="light"]) #root .app.work-shell .gm-start-mode-pills > button.on {
+    background: rgba(255, 255, 255, 0.98) !important;
+    border-color: rgba(37, 99, 235, 0.55) !important;
+    color: #1d4ed8 !important;
+    box-shadow: 0 2px 10px -4px rgba(37, 99, 235, 0.25) !important;
+  }
+
+  :root[data-spectrum] #root .app.work-shell .gm-serene-footnote {
+    margin: 2px 0 0;
+    text-align: center;
+    font-size: 0.78rem;
+    line-height: 1.4;
+    color: #cbd5e1 !important;
+  }
+
+  :is(html.light, html[data-theme="light"], html[data-appearance="light"], :root[data-spectrum="light"]) #root .app.work-shell .gm-serene-footnote {
+    color: #1e293b !important;
+  }
+
+  /* Active live dock compact floating pill & borderless fresh branch starter */
+  :root[data-spectrum] #root .app.work-shell .gm-studio-live-dock {
+    width: fit-content;
+    max-width: calc(100% - 24px);
+    margin: 8px auto 4px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(15, 23, 42, 0.62);
+    backdrop-filter: blur(14px);
+    box-shadow: 0 6px 20px -10px rgba(0, 0, 0, 0.45);
+  }
+
+  :is(html.light, html[data-theme="light"], html[data-appearance="light"], :root[data-spectrum="light"]) #root .app.work-shell .gm-studio-live-dock {
+    border-color: rgba(15, 23, 42, 0.10);
+    background: rgba(255, 255, 255, 0.80);
+    box-shadow: 0 6px 20px -10px rgba(15, 23, 42, 0.14);
+  }
+
+  :root[data-spectrum] #root .app.work-shell .chat-fresh.nw {
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    padding: 12px 4px !important;
+    text-align: center;
+  }
+
+  /* Home (#ana) Desktop Hero & Lovable Rounded Gallery Sheet */
+  @media (min-width: 821px) {
+    :root[data-spectrum] #root .app.work-shell[data-screen="ana"] .home-reference-hero {
+      min-height: clamp(390px, 64vh, 620px) !important;
+      padding: clamp(36px, 8vh, 84px) 16px clamp(28px, 5vh, 44px) !important;
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: center !important;
+      justify-content: center !important;
+      gap: 18px !important;
+    }
+  }
+
+  :root[data-spectrum] #root .app.work-shell[data-screen="ana"] .home-reference-intro {
+    margin-bottom: 4px !important;
+  }
+
+  :root[data-spectrum] #root .app.work-shell[data-screen="ana"] .gm-composer-shell {
+    width: min(760px, 100%) !important;
+  }
+
+  :root[data-spectrum] #root .app.work-shell[data-screen="ana"] .gm-home-gallery-sheet {
+    width: min(1240px, calc(100% - 24px));
+    margin: 0 auto 24px;
+    padding: clamp(18px, 3vw, 28px);
+    border-radius: 26px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(15, 21, 34, 0.88) !important;
+    color: #f8fafc;
+    backdrop-filter: blur(18px);
+  }
+
+  :is(html.light, html[data-theme="light"], html[data-appearance="light"], :root[data-spectrum="light"]) #root .app.work-shell[data-screen="ana"] .gm-home-gallery-sheet {
+    border-color: rgba(15, 23, 42, 0.08);
+    background: rgba(255, 255, 255, 0.94) !important;
+    color: #0f172a;
+    box-shadow: 0 18px 48px -22px rgba(15, 23, 42, 0.14);
+  }
+
+  /* Mobile touch target enforcement (>=44px) without clipping pills */
+  @media (max-width: 820px) {
+    :root[data-spectrum] #root .app.work-shell .gm-start-mode-pills {
+      display: flex !important;
+      flex-wrap: wrap !important;
+      justify-content: center !important;
+      gap: 8px !important;
+    }
+    :root[data-spectrum] #root .app.work-shell .gm-start-mode-pills > button {
+      min-height: 45px !important;
+      padding: 0 13px !important;
+      font-size: 0.84rem !important;
+      box-sizing: border-box !important;
+    }
+    :root[data-spectrum] #root .app.work-shell[data-screen="ana"] .gm-home-gallery-sheet {
+      width: 100%;
+      border-radius: 24px 24px 0 0;
+      padding: 18px 14px;
+    }
+  }
+}

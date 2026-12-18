@@ -38,7 +38,7 @@ test("v9.24.0 statik sözleşmeler: sürüm, önbellek sürümleri, K2b ve eriş
   const studioJs = read("spectrum/seven-studio.js");
   const flowJs = read("spectrum/studio-flow-stage.js");
 
-  assert.match(indexHtml, /const VERSION="9\.25\.0";/);
+  assert.match(indexHtml, /const VERSION="9\.(?:2[5-9]|[3-9]\d)\.\d+";/);
   assert.match(indexHtml, /\{v:"9\.25\.0",date:"2026-12-18",items:\[/);
   for (const asset of [
     "skills/agent-hub.css",
@@ -54,7 +54,7 @@ test("v9.24.0 statik sözleşmeler: sürüm, önbellek sürümleri, K2b ve eriş
     "spectrum/seven-pages.js"
   ]) {
     const escaped = asset.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    assert.match(indexHtml, new RegExp(`${escaped}\\?v=9\\.25\\.0`), `${asset} için ?v=9.25.0 bulunmalı`);
+    assert.match(indexHtml, new RegExp(`${escaped}\\?v=9\\.(?:2[5-9]|[3-9]\\d)\\.\\d+`), `${asset} için ?v>=9.25.0 bulunmalı`);
   }
 
   // K2b: kalın sol vurgu çizgisi yok
@@ -79,8 +79,8 @@ test("v9.24.0 statik sözleşmeler: sürüm, önbellek sürümleri, K2b ve eriş
   assert.ok(ideasJs.includes("gm-idea-dialog") && ideasJs.includes("gm-idea-card") && ideasJs.includes("VisualPageHero"));
   assert.ok(catalogJs.includes("gm-git8-flow-strip") && catalogJs.includes("gm-wish-card") && catalogJs.includes('scene="git8-flow"'));
   assert.ok(hubJs.includes('scene="agent-hub"') && hubJs.includes("gm-vkpi-grid") && hubJs.includes("gm-hub-tab-guide"));
-  assert.ok(pagesJs.includes("gm-oti-visual-cards") && pagesJs.includes("VisualMiniGlyph"));
-  assert.ok(studioJs.includes("StudioFlowGuide") && studioJs.includes("gm-studio-empty-visual") && studioJs.includes("gm-ws-goal-card is-visual"));
+  assert.ok(!pagesJs.includes("gm-oti-visual-cards"));
+  assert.ok(!studioJs.includes("StudioFlowGuide") && !studioJs.includes("gm-ws-goal-card is-visual"));
   assert.ok(flowJs.includes("gm-sfs-howto"));
 
   // Sözdizimi denetimi (tüm JS dosyaları geçerli JS olmalı)
@@ -355,7 +355,8 @@ test("v9.24.0 Headless Chrome E2E: Git8, Günlük Fikirler, Ajan Merkezi, Eylem 
 
     // 3) Stüdyo başlangıç ekranı (iPhone + Desktop)
     const stMob = await checkRoute("studio-start", "#studio", mobile);
-    assert.ok(stMob.studioGuide >= 1, "Stüdyo başlangıcında StudioFlowGuide görünmeli");
+    assert.equal(stMob.studioGuide, 0, "Stüdyo başlangıcında StudioFlowGuide kaldırılmış olmalı");
+    assert.equal(stMob.otiCards, 0, "Stüdyo başlangıcında görsel rehber kartı olmamalı");
     await checkRoute("studio-start-desk", "#studio", desktop);
 
     // 4) Eylem Merkezi (Desktop)

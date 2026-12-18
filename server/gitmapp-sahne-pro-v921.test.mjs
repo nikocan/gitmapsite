@@ -421,7 +421,8 @@ test("v9.21.0 Chrome E2E: tek satır kompakt renk seçici, 3 Sahne modu, 5 arka 
   assert.equal(await js("document.documentElement.getAttribute('data-shell-bg')"), "canli");
   await js(`document.querySelector('.gm-sahne-popover .gm-sp-close').click()`);
 
-  // Ana sayfa Sahne sekmesinden "Asistan Oluşturucu" ve "Eğlenceli Gitmapp" seç
+  // Ana sayfa Sahne sekmesinden "Asistan Oluşturucu" ve "Eğlenceli Gitmapp" seç (sv-more içinde)
+  await js(`document.querySelector('details.sv-more')?.setAttribute('open', '')`);
   await js(`[...document.querySelectorAll('.gm-home-sahne-bar .gm-hs-tab')][1].click()`);
   await wait(120);
   assert.equal(await js("document.documentElement.getAttribute('data-gitmapp-sahne')"), "assistant");
