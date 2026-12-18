@@ -2154,6 +2154,9 @@ function Git8Editor({editor,connected,busy,onSave,onClose}){
    <h2 id="git8-editor-title">${editor.id?"Otomasyonu düzenle":"Yeni otomasyon"}</h2>
    <button type="button" class="ib" aria-label="Düzenleyiciyi kapat" onClick=${onClose} disabled=${busy}><${Icon} n="x" s=${18}/></button>
   </header>
+  <div class="git8-map" role="group" aria-label="Akış özeti ve alan kısayolları">
+   ${[["flow-trigger","1 · Tetikleyici",GIT8_TRIGGERS[draft.event]?.label||"Olay seç"],["flow-filter","2 · Proje",draft.title_filter?.trim()||"Tüm projeler"],["flow-message","3 · Bildirim",draft.message?.trim()||"Mesaj yaz"]].map(([id,label,value])=>html`<button key=${id} type="button" onClick=${e=>e.currentTarget.form.querySelector("#"+id)?.focus()}><b>${label}</b><span>${value}</span></button>`)}
+  </div>
   <div class="git8-fields">
    <label>Otomasyon adı<input id="git8-rule-name" class="in" required maxlength="80" value=${draft.name} placeholder="Örneğin, yayın sonrası kontrol" onInput=${e=>setField("name",e.target.value)}/></label>
    <label>Açıklama <small>İsteğe bağlı</small><input class="in" maxlength="240" value=${draft.description} placeholder="Bu otomasyonu ne için kullanıyorsun?" onInput=${e=>setField("description",e.target.value)}/></label>
