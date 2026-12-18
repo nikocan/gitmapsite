@@ -333,8 +333,14 @@ const ContentReportDialog=p=>React.createElement(getGmDlLegal().ContentReportDia
 const AdminComplianceReports=p=>React.createElement(getGmDlLegal().AdminComplianceReports,p);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.27.3";
+const VERSION="9.28.0";
 const CHANGELOG=[
+ {v:"9.28.0",date:"2026-12-18",items:[
+  "Keşfet’e “Sağlık ve titreşim” rafı eklendi: Titreşimli nefes koçu, Uyku ve toparlanma koçu, Su ve ilaç hatırlatıcı, Ruh hali ve nabız günlüğü ve telefonu eğerek oynanan “Eğ ve kaç” oyunu tek dokunuşla Stüdyo’da başlar.",
+  "Stüdyo artık titreşim isteyen projelerde telefonu doğru titreştirir: titreşim aç/kapat ayarı, hazır desenler (dokunma, başarı, uyarı, nefes) ve titreşimi desteklemeyen iPhone’larda aynı anı gösteren görsel darbe birlikte gelir.",
+  "Telefonu eğerek oynanan oyunlarda iPhone hareket izni bir düğmeyle istenir, “Ortala” ile kalibre edilir; izin yoksa dokunma ve ok tuşlarıyla oynanır.",
+  "Sağlık uygulamalarında veriler yalnız telefonda kalır; dışa aktar, içe aktar ve tümünü sil düğmeleri, kişinin kendi ortalamasına göre puan ve “tıbbi cihaz değildir” notu kendiliğinden eklenir."
+ ]},
  {v:"9.27.3",date:"2026-12-18",items:[
   "Antigravity ve Lovable sadeliğinde Yeni çalışma, Sohbet ve Giriş akışı: Fikir Fabrikası açılır pencereleri, üst uyarı/rehber şeritleri ve fazladan kartlar kaldırıldı; çalışma ve sohbet istem kutuları alt kenara hizalandı.",
   "Başlıklar tek renkli, italik olmayan tek satır Inter tipografisine geçirildi; Giriş, Stüdyo ve Sohbet ekranlarındaki güçlü ışık süzmesi Oti konuşması boyunca kesintisiz sürecek biçimde güncellendi."
@@ -1941,12 +1947,12 @@ function deployProfile(repo,pkg){
 
 /* ================= BİLEŞENLER ================= */
 </script>
-<script src="spectrum/seven-workspace.js?v=9.24.0"></script>
+<script src="spectrum/seven-workspace.js?v=9.28.0"></script>
 <script>const {InfoHelp}=window.GitmappInfoHelp.makeComponent({React,html,Icon});</script>
 <script src="spectrum/seven-tools.js?v=9.27.0"></script>
 <script src="spectrum/studio-delivery.js?v=9.24.0"></script>
 <script src="spectrum/seven-studio.js?v=9.27.3"></script>
-<script src="spectrum/seven-catalog.js?v=9.25.0"></script>
+<script src="spectrum/seven-catalog.js?v=9.28.0"></script>
 <script src="spectrum/seven-pages.js?v=9.27.3"></script>
 <script src="spectrum/publish-center.js?v=9.6.0"></script>
 <script>
