@@ -1004,4 +1004,48 @@ test("bağımsız asistan Gitmapp şifresi, kullanıcı kimliği, cookie oturumu
   db.close();
 });
 
+test("personal-agent-mobile-app v9.26.2 Figma mobil UI/UX: bütünleşik tema, yatay taşma koruması, ikonlu eylemler ve form düzeni", async () => {
+  const { readFileSync } = await import("node:fs");
+  const sbCss = readFileSync(new URL("../spectrum/agent-os/springboard.css", import.meta.url), "utf8");
+  const sbJs = readFileSync(new URL("../spectrum/agent-os/springboard.js", import.meta.url), "utf8");
+  const mobMjs = readFileSync(new URL("./personal-agent-mobile-app.mjs", import.meta.url), "utf8");
+
+  // 1) Üst bar, gövde ve modal tek bütünleşik tema kapsamını paylaşır
+  for (const theme of ["aurora", "editorial", "emerald", "coral", "obsidian", "minimal", "sunset"]) {
+    assert.ok(
+      sbCss.includes(`:is(.os-stage, .os-mod-pane, dialog.os-dialog)[data-app-theme="${theme}"]`),
+      `${theme} teması stage, pane ve dialog kapsamlarına uygulanmalı`
+    );
+  }
+  assert.ok(sbJs.includes('stageEl.setAttribute("data-app-theme", appTheme)'));
+  assert.ok(sbJs.includes('modalEl.setAttribute("data-app-theme", activeTheme)'));
+
+  // 2) Mobil taşma koruması, geçerli 16px giriş alanları, ezilmeyen eylem şeridi ve iOS klavye toparlaması
+  assert.match(sbCss, /dialog\.os-dialog\s*\{[\s\S]*?max-width:\s*min\(100vw,\s*520px\)[\s\S]*?overflow-x:\s*hidden/);
+  assert.match(sbCss, /\.os-field input,[\s\S]*?font-size:\s*16px/);
+  assert.doesNotMatch(sbCss, /font:\s*[0-9][^;]*\binherit\b/, "springboard.css geçersiz font shorthand + inherit içermemeli");
+  assert.doesNotMatch(mobMjs, /font:\s*[0-9][^;]*\binherit\b/, "personal-agent-mobile-app.mjs geçersiz font shorthand + inherit içermemeli");
+  assert.match(sbCss, /\.os-mod-scroll\s*>\s*\*\s*\{\s*flex:\s*none;/);
+  assert.match(sbCss, /progress\.os-ring::-webkit-progress-bar\s*\{\s*background:\s*transparent;/);
+  assert.match(sbCss, /progress\.os-ring::-moz-progress-bar\s*\{\s*background:\s*transparent;/);
+  assert.ok(sbCss.includes(".os-nav-ico.is-signature"));
+  assert.match(mobMjs, /\.mob-coach-input\{[^}]*font-size:16px/);
+  assert.ok(mobMjs.includes('addEventListener("focusout"'));
+
+  // 3) İkonlu eylem şeridi, sade üst bar, Türkçe tarih, uygulama geçişinde temizlenen input ve tekil Durum ayrımı
+  assert.ok(sbJs.includes("function formatRecordDate("));
+  assert.ok(sbJs.includes('makeSvg("sliders", 17)'));
+  assert.ok(sbJs.includes('makeSvg("palette", 15)'));
+  assert.ok(sbJs.includes('makeSvg("search", 16)'));
+  assert.ok(sbJs.includes('modAskInput.value = ""'));
+  assert.ok(sbJs.includes('"İşlem Aşaması"'));
+
+  // 4) K2b: yan vurgu çizgisi yok
+  assert.doesNotMatch(sbCss, /border-(?:left|inline-start)\s*:/i);
+
+  // 5) Gömülü script sözdizimi temiz
+  new vm.Script(sbJs, { filename: "springboard.js" });
+});
+
+
 
