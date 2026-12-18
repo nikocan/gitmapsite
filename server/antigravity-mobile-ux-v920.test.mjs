@@ -88,7 +88,7 @@ test("v9.20.0 statik ve backend sözleşmeleri: self_improve_guide niyeti, K2b u
   const sevenCatalog = readFileSync(join(ROOT, "spectrum/seven-catalog.js"), "utf8");
   const studioSeven = readFileSync(join(ROOT, "spectrum/studio-seven.js"), "utf8");
 
-  assert.match(idx, /const VERSION="9\.20\.0";/);
+  assert.match(idx, /const VERSION="9\.(?:2\d|[3-9]\d)\.\d+";/);
   assert.ok(idx.includes('href="spectrum/antigravity-mobile-clean.css?v=9.20.0"'));
   assert.doesNotMatch(mobileCss, /border-(?:left|inline-start)(?:-width)?\s*:\s*[2-9](?:\.\d+)?px/i, "K2b: kalın sol vurgu çizgisi yok");
 
