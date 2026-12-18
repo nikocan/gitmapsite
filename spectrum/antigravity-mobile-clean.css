@@ -312,11 +312,21 @@
 
   /* 3c) Ana Sayfa (#ana): ilk girişte ortada sade şık karşılama, prompt her zaman en altta */
   .app.work-shell[data-screen="ana"] .main.is-home {
+    padding-inline: 0 !important;
     scroll-padding-bottom: calc(116px + var(--safe-b, 0px));
+  }
+
+  .app.work-shell[data-screen="ana"] .main.is-home > .view-in {
+    padding: 0 !important;
+  }
+
+  .app.work-shell[data-screen="ana"] .main.is-home > .work-bar[data-navigation="workspace"] {
+    margin-bottom: 0 !important;
   }
 
   .app.work-shell[data-screen="ana"] .gm8-home.home-reference {
     padding-bottom: calc(128px + var(--safe-b, 0px)) !important;
+    box-sizing: border-box !important;
   }
 
   :root[data-spectrum] .app.work-shell[data-screen="ana"] .gm8-home.home-reference .home-reference-hero {
@@ -357,9 +367,9 @@
     min-height: 44px !important;
     padding: 8px 12px !important;
     border-radius: 16px !important;
-    border: 1px solid var(--oti-line, var(--spectrum-line)) !important;
-    background: var(--oti-panel, var(--spectrum-panel)) !important;
-    color: var(--oti-ink, var(--spectrum-text)) !important;
+    border: 1px solid color-mix(in srgb, var(--edge, var(--oti-line)) 70%, transparent) !important;
+    background: color-mix(in srgb, var(--plate, var(--oti-panel)) 84%, transparent) !important;
+    color: var(--title, var(--oti-ink)) !important;
     font-size: 13.5px !important;
     font-weight: 550 !important;
     justify-content: center !important;
@@ -449,16 +459,23 @@
     display: flex !important;
     flex-direction: column !important;
     justify-content: space-between !important;
-    padding-bottom: calc(12px + var(--safe-b, 0px)) !important;
+    padding: 20px 14px calc(12px + var(--safe-b, 0px)) !important;
   }
 
   .app.work-shell[data-screen="studio"] .studio-room-start .studio-room-welcome {
     margin-top: auto !important;
+    margin-bottom: auto !important;
+    padding-block: 16px !important;
   }
 
   .app.work-shell[data-screen="studio"] .studio-room-start .gm-composer-shell {
     margin-top: auto !important;
-    padding-top: 12px !important;
+    padding-top: 8px !important;
+  }
+
+  .app.work-shell[data-screen="studio"] .studio-room-start .gm-studio-inspire-fold {
+    width: 100%;
+    margin-top: 4px;
   }
 }
 }

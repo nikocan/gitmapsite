@@ -304,7 +304,7 @@ test("v9.11.0: ön yüz sözleşmeleri, ilham görselleri disk doğrulaması, Li
   assert.ok(dotJs.includes('data-scrolled=${railScrolled ? "true" : "false"}'));
   assert.ok(dotJs.includes('<div class="oti-rail-foot">'));
   assert.ok(dotJs.includes("gm-live-text is-running"));
-  assert.ok(pagesJs.includes("ag-ready-strip"));
+  assert.ok(!pagesJs.includes("ag-ready-strip"));
   assert.ok(otiCss.includes(".gm-live-text"));
   assert.ok(otiCss.includes("@keyframes gmLiveTextFlow"));
   assert.ok(otiCss.includes('[data-scrolled="true"] .thread-foot .thread-create'));
@@ -499,12 +499,15 @@ test("v9.11.0 Chrome E2E: Stüdyo/Oti ilham görselleri, Liquid Glass kaydırma 
   await cdp("Runtime.enable");
   await cdp("Page.enable");
 
-  // 1) Masaüstü 1280x800: Stüdyo Web / Oyun / Uygulama görsel ilham galerisi + sol menü Liquid Glass & canlı metin + Oti & Dallar
+  // 1) Masaüstü 1280x800: Stüdyo Web / Oyun / Uygulama görsel ilham galerisi (katlanabilir) + sol menü Liquid Glass & canlı metin + Oti & Dallar
   await cdp("Emulation.setDeviceMetricsOverride", { width: 1280, height: 800, mobile: false, deviceScaleFactor: 1 });
   await cdp("Page.navigate", { url: "http://127.0.0.1:" + web.address().port + "/#ana" });
   await until("document.querySelector('.gm-top-tabs button[data-mode=\"studio\"]') && (document.querySelector('.sv-card') || document.querySelector('.home-reference-hero'))", "Ana çalışma alanı hazır olmalı");
   await js("document.querySelector('.gm-top-tabs button[data-mode=\"studio\"]').click()");
   await until("document.querySelectorAll('.gm-start-mode-pills button[data-k]').length >= 3", "Studio mod düğmeleri");
+  assert.equal(await js("document.querySelector('.gm-studio-inspire-fold')?.open"), false, "İlham galerisi başlangıçta katlı ve sade olmalı");
+  await js("document.querySelector('.gm-studio-inspire-toggle').click()");
+  await until("document.querySelector('.gm-studio-inspire-fold')?.open === true", "İlham galerisi açılmalı");
 
   for (const kind of ["app", "site", "game"]) {
     await js(`document.querySelector('.gm-start-mode-pills button[data-k="${kind}"]').click()`);
@@ -607,6 +610,7 @@ test("v9.11.0 Chrome E2E: Stüdyo/Oti ilham görselleri, Liquid Glass kaydırma 
   await js("document.querySelector('.gm-top-tabs button[data-mode=\"studio\"]').click()");
   await until("document.querySelector('.gm-start-mode-pills button[data-k=\"game\"]')", "Mobil Studio düğmeleri");
   await js("document.querySelector('.gm-start-mode-pills button[data-k=\"game\"]').click()");
+  await js("if (!document.querySelector('.gm-studio-inspire-fold')?.open) document.querySelector('.gm-studio-inspire-toggle')?.click()");
   await until("document.querySelectorAll('.gm-inspire-card').length === 6", "Mobil Oyun ilhamları");
   assert.equal(await js("document.documentElement.scrollWidth <= window.innerWidth"), true, "Mobil 390px yatay taşma olmamalı");
   await saveShot("studio-oyun-mobile.png");

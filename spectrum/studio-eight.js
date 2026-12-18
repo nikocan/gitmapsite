@@ -227,11 +227,10 @@ function Landing({enter,signIn,track}){
    <section class="gm8-wrap gm8-hero" aria-labelledby="gm8-heading">
     <div class="gm8-copy">
      <div class="gm8-kicker"><i></i> Gitmapp Studio</div>
-     <h1 id="gm8-heading">Fikrini yaz.<br/><em>Ürüne dönüştür.</em></h1>
+     <h1 id="gm8-heading">Fikrini yaz.<br/><span>Ürüne dönüştür.</span></h1>
      <p>Uygulamanı, web siteni veya oyununu Türkçe anlat. Oti ile birlikte tasarla, kodu incele ve hazır olduğunda yayınla.</p>
      <div class="gm8-actions">
       <button type="button" class="gm8-start" onClick=${enter}>Misafir olarak başla ${arrow}</button>
-      <${Tour}/>
      </div>
     </div>
     <div class="gm8-visual" aria-hidden="true">

@@ -397,7 +397,7 @@ test("v9.21.0 Chrome E2E: tek satır kompakt renk seçici, 3 Sahne modu, 5 arka 
   // 1) Masaüstü (1440x900): Sahne geçişi, tek satır renk seçici, arka plan modları & Settings
   await cdp("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, mobile: false, deviceScaleFactor: 1 });
   await cdp("Page.navigate", { url: `${siteUrl}/#ana` });
-  await until("document.querySelector('.gm-sahne-trigger') && document.querySelector('.gm-home-sahne-bar')");
+  await until("document.querySelector('.gm-sahne-trigger') && document.getElementById('home-reference-title')");
   await js("document.querySelector('dialog.gm8-entry[open] .gm8-start')?.click()");
   await wait(200);
 
@@ -414,24 +414,24 @@ test("v9.21.0 Chrome E2E: tek satır kompakt renk seçici, 3 Sahne modu, 5 arka 
   assert.ok(deskSwatch.spread <= 4, `Renk noktaları tek yatay satırda olmalı (spread=${deskSwatch.spread})`);
   assert.ok(deskSwatch.pickerH <= 56, `Renk seçici yüksekliği kompakt olmalı (h=${deskSwatch.pickerH})`);
 
-  // Arka plan modlarını test et (Enerjik -> Canlı -> Eğlenceli Sahne otomatik eglenceli geçişi)
+  // Arka plan modlarını test et (Enerjik -> Canlı -> Sahne modları)
   await js(`document.querySelector('.gm-sahne-popover .gm-ap-bg-chip[title*="Plan"]').click()`);
   assert.equal(await js("document.documentElement.getAttribute('data-shell-bg')"), "enerjik");
   await js(`document.querySelector('.gm-sahne-popover .gm-ap-bg-chip[title*="uyumlu"]').click()`);
   assert.equal(await js("document.documentElement.getAttribute('data-shell-bg')"), "canli");
-  await js(`document.querySelector('.gm-sahne-popover .gm-sp-close').click()`);
 
-  // Ana sayfa Sahne sekmesinden "Asistan Oluşturucu" ve "Eğlenceli Gitmapp" seç
-  await js(`[...document.querySelectorAll('.gm-home-sahne-bar .gm-hs-tab')][1].click()`);
+  // Üst Sahne açılır penceresinden "Asistan Oluşturucu" ve "Eğlenceli Gitmapp" seç
+  await js(`[...document.querySelectorAll('.gm-sahne-popover .gm-sp-mode-btn')][1].click()`);
   await wait(120);
   assert.equal(await js("document.documentElement.getAttribute('data-gitmapp-sahne')"), "assistant");
   assert.match(await js("document.getElementById('home-reference-title').innerText"), /asistan/i);
 
-  await js(`[...document.querySelectorAll('.gm-home-sahne-bar .gm-hs-tab')][2].click()`);
+  await js(`[...document.querySelectorAll('.gm-sahne-popover .gm-sp-mode-btn')][2].click()`);
   await wait(120);
   assert.equal(await js("document.documentElement.getAttribute('data-gitmapp-sahne')"), "playful");
   assert.equal(await js("document.documentElement.getAttribute('data-shell-bg')"), "eglenceli");
   assert.match(await js("document.getElementById('home-reference-title').innerText"), /sahne|oyun/i);
+  await js(`document.querySelector('.gm-sahne-popover .gm-sp-close').click()`);
 
   // Ayarlar > Görünüm penceresi
   await js(`window.dispatchEvent(new CustomEvent('gm:settings-open', { detail: { tab: 'gorunum' } }))`);
