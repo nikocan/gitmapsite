@@ -897,8 +897,9 @@ function CodeAgent({toast,auth,models,go}){
   return()=>removeEventListener("gm:dot-work",follow);
  },[pid]);
  useEffect(()=>()=>{currentRun.current=null},[]);
- const load=useCallback(()=>api("GET","/api/agent/projects").then(j=>{setD(j);if(!pid&&j.projects[0])setPid(j.projects[0].id)}).catch(e=>{toast(e.message);setD({projects:[]})}),[pid]);
- useEffect(()=>{load()},[]);
+ const load=useCallback(()=>api("GET","/api/agent/projects").then(j=>{setD(j);setPid(cur=>j.projects.some(x=>x.id===cur)?cur:(j.projects[0]?.id||""))}).catch(e=>{toast(e.message);setD({projects:[]})}),[]);
+ useEffect(()=>{load()},[load]);
+ useEffect(()=>{const onRefresh=()=>{load()};addEventListener("gm:agent-projects-refresh",onRefresh);return ()=>removeEventListener("gm:agent-projects-refresh",onRefresh)},[load]);
  const p=d?.projects.find(x=>x.id===pid);
  useEffect(()=>{
   if(!pid)return;
@@ -922,7 +923,8 @@ function CodeAgent({toast,auth,models,go}){
  const cancel=()=>{if(!run||run.cancelRequested)return;const id=run.id;return act("cancel",async()=>{const result=await api("POST","/api/agent/runs/"+id+"/cancel");setRun(current=>current?.id===id?{...current,cancelRequested:["running","waiting"].includes(current.status)&&(result.cancelRequested===true||result.status==="cancelling")}:current);if(result.cancelRequested===true||result.status==="cancelling")toast("Durdurma isteği gönderildi. Son durum bekleniyor.");else toast("Çalıştırmanın son durumu alınıyor.")})};
  const openRun=r=>{if(r.id===run?.id)return;setEvents([]);setRun({id:r.id,project_id:r.project_id,task:r.task,status:r.status,model:r.model,target:r.target})};
  const recheck=()=>{const id=run?.id,sha=events.findLast(e=>e.t==="result")?.pr?.sha;if(!id||!sha)return;return act("recheck",async()=>{const j=await api("POST","/api/agent/runs/"+id+"/recheck",{expectedSha:sha});if(currentRun.current?.id!==id)return;setRun(current=>current?.id===id?{...current,status:j.status,questions:j.questions,cancelRequested:false}:current);setEvents(j.events||[]);toast(j.status==="waiting_ci"?"Kontroller hâlâ bekleniyor":"Kontroller yenilendi")})};
- const saveProject=()=>act("save",async()=>{const b={...form,workflows:String(form.workflowsText||"").split(/[\s,]+/).filter(Boolean)};delete b.workflowsText;const j=form.id?await api("PATCH","/api/agent/projects/"+form.id,b):await api("POST","/api/agent/projects",b);setForm(null);setPid(j.project.id);await load();toast("Proje kaydedildi")});
+ const saveProject=()=>act("save",async()=>{const b={...form,repo:String(form.repo||"").trim(),workflows:String(form.workflowsText||"").split(/[\s,]+/).filter(Boolean)};delete b.workflowsText;const j=form.id?await api("PATCH","/api/agent/projects/"+form.id,b):await api("POST","/api/agent/projects",b);setForm(null);setPid(j.project.id);await load();dispatchEvent(new CustomEvent("gm:agent-projects-refresh"));toast("Proje kaydedildi")});
+ const deleteProject=proj=>act("del",async()=>{if(!proj?.id||!confirm((proj.repo||proj.title||"Bu proje")+" bağlantısı ve oturum geçmişi kaldırılsın mı? GitHub deposu silinmez."))return;await api("DELETE","/api/agent/projects/"+encodeURIComponent(proj.id));setForm(f=>f?.id===proj.id?null:f);if(run?.project_id===proj.id)setRun(null);setNewKey("");await load();dispatchEvent(new CustomEvent("gm:agent-projects-refresh"));toast((proj.repo||proj.title)+" kaldırıldı")});
  const mkKey=()=>act("key",async()=>{if(p.has_key&&!confirm("Yeni anahtar oluşturulursa eskisi çalışmaz. Devam?"))return;const j=await api("POST","/api/agent/projects/"+pid+"/key");setNewKey(j.key);load()});
  const dropLesson=id=>act("l"+id,async()=>{await api("DELETE","/api/agent/lessons/"+id);setLessons(x=>x.filter(l=>l.id!==id))});
  const outputs=(()=>{const files=new Map();let pr=null,deploy=null;for(const e of events){if(e.t==="step"&&e.kind==="write"){const f=String(e.text).replace(/^[^:]+:\s*/,"");files.set(f,e.text.startsWith("Yazıldı")?"yeni/yazıldı":"düzenlendi")}if(e.t==="pr")pr=e;if(e.t==="step"&&e.kind==="deploy"){const m=String(e.text+" "+(e.detail||"")).match(/https:\/\/github\.com\/[^\s)]+\/actions\/runs\/\d+/);if(m)deploy=m[0]}}return{files:[...files.entries()],pr,deploy}})();
@@ -943,7 +945,7 @@ function CodeAgent({toast,auth,models,go}){
   <div class="depo-top"><div class="depo-h"><div><h1 class="agent-heading"><${Icon} n="gitmappAgent" s=${32}/>Kod Ajanı</h1><p class="sub">Ne geliştirmek istediğini anlat. Ajan ayrı dalda değişiklik hazırlar, PR açar ve testleri izler. Uygulama içinden açılan geliştirme oturumlarında yayın, ayrı onay ister.</p></div>
    <div class="ka-row"><${DotButton} project=${pid}/><button class="btn ghost" onClick=${()=>setForm({repo:"",branch:"main",title:"",test_check:"verify",deploy_workflow:"",workflowsText:"",auto_deploy:false})}><${Icon} n="plus" s=${15}/> Proje bağla</button></div></div></div>
   ${form&&html`<div class="box ka-form"><b>${form.id?"Projeyi düzenle":"Proje bağla (Full Connect)"}</b>
-   ${!form.id&&html`<label>GitHub deposu<input class="in" placeholder="nikocan/eczab2b" value=${form.repo} onInput=${e=>setForm({...form,repo:e.target.value.trim()})}/></label>`}
+   <label>GitHub deposu<input class="in" placeholder="nikocan/eczab2b" value=${form.repo} onInput=${e=>setForm({...form,repo:e.target.value.trim()})}/></label>
    <label>Ad<input class="in s" placeholder="Ecza B2B · Oti" value=${form.title} onInput=${e=>setForm({...form,title:e.target.value})}/></label>
    <label>Dal<input class="in s" value=${form.branch} onInput=${e=>setForm({...form,branch:e.target.value})}/></label>
    <label>PR test kontrolünün adı<input class="in s" placeholder="verify" value=${form.test_check} onInput=${e=>setForm({...form,test_check:e.target.value})}/></label>
@@ -951,11 +953,11 @@ function CodeAgent({toast,auth,models,go}){
    <label>Sunucu/DB iş akışları (izin listesi)<input class="in s" placeholder="db-inspect.yml, oti-check.yml" value=${form.workflowsText} onInput=${e=>setForm({...form,workflowsText:e.target.value})}/></label>
    ${form.id&&html`<label>Projeye özel GitHub anahtarı (isteğe bağlı)<input class="in s" type="password" autocomplete="off" placeholder="boş: hesabındaki GitHub bağlantısı" onInput=${e=>setForm({...form,token:e.target.value})}/></label>`}
    <label class="ka-check"><input type="checkbox" checked=${form.auto_deploy} onChange=${e=>setForm({...form,auto_deploy:e.target.checked})}/> Testler geçerse kendisi birleştirip yayınlasın</label>
-   <div class="ka-row"><button class="btn" disabled=${busy==="save"||(!form.id&&!/^[\w.-]+\/[\w.-]+$/.test(form.repo))} onClick=${saveProject}>Kaydet</button><button class="btn ghost" onClick=${()=>setForm(null)}>Vazgeç</button></div></div>`}
+   <div class="ka-row"><button type="button" class="btn" disabled=${busy==="save"||!/^[\w.-]+\/[\w.-]+$/.test(String(form.repo||"").trim())} onClick=${saveProject}>Kaydet</button><button type="button" class="btn ghost" onClick=${()=>setForm(null)}>Vazgeç</button>${form.id&&html`<button type="button" class="btn ghost s" disabled=${running||waiting||busy==="del"} onClick=${()=>deleteProject(form)}><${Icon} n="trash" s=${13}/> Projeyi kaldır</button>`}</div></div>`}
   ${!d.projects.length?html`<div class="box depo-empty"><${Icon} n="bot" s=${28}/><b>Henüz bağlı proje yok</b><span>Örnek: <code>nikocan/eczab2b</code> · test: <code>verify</code> · yayın: <code>deploy-vps.yml</code></span></div>`:html`
   <div class="ka-grid">
    <div class="ka-main">
-    <div class="depo-tabs" role="tablist">${d.projects.map(x=>html`<button key=${x.id} role="tab" aria-selected=${x.id===pid} class=${"chip"+(x.id===pid?" on":"")} disabled=${running||waiting||!!busy} onClick=${()=>{if(x.id!==pid){setModelPicker(false);setPid(x.id);setRun(null);setNewKey("")}}}><${Icon} n="github" s=${14}/> ${x.title}</button>`)}</div>
+    <div class="depo-tabs" role="tablist">${d.projects.map(x=>{const dupTitle=d.projects.some(y=>y.id!==x.id&&y.title===x.title);return html`<button key=${x.id} role="tab" aria-selected=${x.id===pid} class=${"chip"+(x.id===pid?" on":"")} disabled=${running||waiting||!!busy} onClick=${()=>{if(x.id!==pid){setModelPicker(false);setPid(x.id);setRun(null);setNewKey("")}}}><${Icon} n="github" s=${14}/> ${dupTitle&&x.repo?x.title+" ("+x.repo+")":x.title}</button>`})}</div>
     ${p&&html`<div class="ka-target-meta sub">${p.auto_deploy?"Testler geçerse canlıya alır":"PR açar, birleştirme sende"} · ${p.repo} · Temel dal: ${p.branch}</div>`}
     ${modelPicker&&html`<${ModelPicker} anchor=${modelPicker?.anchor||document.querySelector(".ka-prompt .model-choice-button")} models=${models} auth=${auth} sel=${modelChoice0} setSel=${chooseAgentModel} close=${()=>setModelPicker(false)} platformOnly=${true}/>`}
     <label class="ka-expertise"><input type="checkbox" checked=${autoExpertise} onChange=${e=>setAutoExpertise(e.target.checked)}/> Göreve uygun uzmanlıkları seç</label>
@@ -979,7 +981,7 @@ function CodeAgent({toast,auth,models,go}){
     ${runs.length>0&&html`<details class="ka-hist"><summary>Son çalıştırmalar</summary>${runs.slice(0,8).map(r=>html`<button key=${r.id} class="ka-h" disabled=${running||waiting||!!busy} onClick=${()=>openRun(r)}><em class=${"ka-st "+(KA_ST[r.status]?.[1]||"")}>${KA_ST[r.status]?.[0]||r.status}</em><span>${r.task}</span><small>${r.source==="oti"?"Oti · ":""}${r.created}</small></button>`)}</details>`}
    </div>
    <details class="ka-side"><summary>Proje bağlantısı ve öğrenilenler</summary>
-    <div class="box"><div class="ka-row"><b>Full Connect</b><button class="btn ghost s" onClick=${()=>setForm({...p,workflowsText:(p.workflows||[]).join(", ")})}><${Icon} n="sliders" s=${13}/> Ayarlar</button></div>
+    <div class="box"><div class="ka-row"><b>Full Connect</b><div class="ka-row" style=${{marginTop:0}}><button type="button" class="btn ghost s" onClick=${()=>setForm({...p,workflowsText:(p.workflows||[]).join(", ")})}><${Icon} n="sliders" s=${13}/> Ayarlar</button><button type="button" class="btn ghost s" disabled=${running||waiting||busy==="del"} onClick=${()=>deleteProject(p)}><${Icon} n="trash" s=${13}/> Projeyi kaldır</button></div></div>
      ${!conn?html`<p class="sub">Bağlantılar denetleniyor…</p>`:conn.items.map(x=>html`<div key=${x.id} class=${"ka-conn "+x.status}><i></i><span>${x.msg}</span></div>`)}
      <div class="ka-row"><button class="btn ghost s" disabled=${busy==="key"} onClick=${mkKey}><${Icon} n="link" s=${13}/> ${p?.has_key?"Oti anahtarını yenile":"Oti'ye bağla (anahtar)"}</button></div>
      ${newKey&&html`<p class="ka-key"><code>${newKey}</code><br/><small>Bir kez gösterilir. Yalnızca bu projeye gönderim yapan eski proje anahtarıdır (<code>gma_…</code>).</small></p>`}
