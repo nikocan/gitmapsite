@@ -1,4 +1,18 @@
 /* Application chrome only. Documents rendered inside project frames retain their theme. */
+ :root[data-spectrum] {
+ --workspace-bg:#080f20;
+ background:#080f20!important;background-color:#080f20!important;background-image:none!important;
+}
+:root[data-spectrum=light] {
+ --workspace-bg:#f2f6fb;
+ background:#f2f6fb!important;background-color:#f2f6fb!important;background-image:none!important;
+}
+:root[data-spectrum] body {
+ background:#080f20!important;background-color:#080f20!important;background-image:none!important;
+}
+:root[data-spectrum=light] body {
+ background:#f2f6fb!important;background-color:#f2f6fb!important;background-image:none!important;
+}
  :root[data-spectrum] #root .app.work-shell {
  --paper:#101b30; --wash:#080f20; --ink:#f5f7fc; --quiet:#b4c3da; --rule:#2b3f5e;
  --action:#aec1e7; --tint:#1b3050; --solid:#214fd9;
