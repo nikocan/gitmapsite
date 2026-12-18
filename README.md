@@ -407,6 +407,12 @@ Kontrol için `node --test server/home-light.test.mjs` komutunu çalıştır. iP
 - **Ne yapar?** Model boş yanıt dönerse işi durdurmaz: aynı modeli akıl yürütmesiz, sonra Neon planlayıcıyı, sonra ana varsayılan modeli dener (kendi anahtarında yalnız aynı model). Geçiş Çalışma panelinde ve Core agent günlüğünde (`model-rescue`) görünür; Neon Orkestratör ayrıntısında rol ve model birlikte yazılır.
 - **Testler:** `node --test server/model-rescue.test.mjs`.
 
+## Çoklu Depo Çalışma Alanı ve Görsel/Sesli Depo Yönlendirme (v9.27.0)
+
+- **Nerede?** `server/multi-repo.mjs` (`normalizeRepoId`, `normalizeWorkspaceRepo`, `extractFingerprintFromFiles`, `scoreReposHeuristically`, `parseRepoRoutingReply`, `registerMultiRepo` — `/api/me/workspace/repos*` ve `/api/ai/workspace/resolve-repo`), `server/neon-orchestrator.mjs` (`selectOrchestrationPlan` `route-repo` kipi, `buildRepoRoutingMessages`), `server/dot-brain.mjs` (`workspaceRepos` / `repoRouting` bağlamı + `depo_sec`), `server/dot.mjs`, `server/server.mjs`, `spectrum/multi-repo.js|css` (`MultiRepoTopBarPill`, `MultiRepoPopover` Portal, `RepoRoutingPill`, `StudioFlowRepoStrip`), `spectrum/workspace-context-bar.js`, `spectrum/seven-pages.js`, `spectrum/seven-studio.js`, `spectrum/seven-tools.js`, `spectrum/antigravity-flow.js`, `spectrum/dot.js` ve `index.html`.
+- **Ne yapar?** Kullanıcının sınırsız sayıda GitHub deposu ve Gitmapp projesini aynı anda seçmesini, Antigravity tarzı üst çubukta (`nikocan/gitmapsite+nikocan/eczab2b +N`) aktif çalışılan depoyu görmesini ve Ana Sayfa, Stüdyo, Sohbet ile Oti'de yazı, sesli konuşma veya yapıştırılan/eklenen ekran görüntüsüyle (`Ctrl/Cmd+V`) Gemini · Neon Orkestra üzerinden çalışmanın hangi depoya ait olduğunu kredi harcamadan otomatik algılayıp o depoya geçmesini sağlar.
+- **Testler:** `node --test server/multi-repo.test.mjs server/neon-orchestrator.test.mjs server/clean-home-studio-v926.test.mjs` ve `node tools/rules-check.mjs`.
+
 ## Neon Orkestratör, Model Sağlığı ve Çerçevesiz Premium Şablonlar (v6.112.0)
 
 - **Nerede?** `server/neon-orchestrator.mjs` (`selectOrchestrationPlan`, `buildOrchestratorPlanMessages`, `formatOrchestratorBlueprintForExecutor`, `shouldEscalateRepair`), `server/antigravity-agent.mjs`, `server/model-policy.mjs`, `server/server.mjs` (`resolveRoute`, `copilotRoute`, `repairScripts`, `/api/ai/generate|plan|review|todos|models|models/test`), `spectrum/antigravity-workbench.js|css` (`ORCHESTRATOR_MODE_GUIDE`, `FRAMELESS_PREMIUM_STARTERS`), `spectrum/antigravity-flow.js` (`FlowStageTelemetry`) ve `index.html`.

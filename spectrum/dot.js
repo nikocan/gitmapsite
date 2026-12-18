@@ -89,7 +89,7 @@
   };
 
   window.GitmappDot = function ({ multiVoice = false, React, html, Icon, api, Questions, device, onEvent, apiBase = "", getToken, templates = [], onNavigate }) {
-    const { useEffect, useRef, useState } = React;
+    const { useEffect, useMemo, useRef, useState } = React;
     const { SourceCard: WebSourceCard } = window.GitmappSourceCards.create({ React, html, Icon });
     const { Orb, CallIcon } = window.GitmappDotAurora({ React, html });
     const stageMod = window.GitmappDotStage ? window.GitmappDotStage({ React, html, Icon, api, templates, onNavigate }) : null;
@@ -203,7 +203,7 @@
       </button>`;
     }
 
-    function DotHost({ renderConnection = null, user = null, isAdmin = undefined, workspaceMode = "musteri", activeView = "ana", chatOpen = false, ttsAvailable = false, onSwitchMode = null, myApps = [], openDevs = null, openAuth = null, studio, openCall, onToggleTopMenu = null, onToggleRightPanel = null, onSwitchAppearance = null, onOpenMagicPanel = null, wakeState = null, onToggleWake = null, onLiveStateChange = null }) {
+    function DotHost({ renderConnection = null, user = null, isAdmin = undefined, workspaceMode = "musteri", activeView = "ana", chatOpen = false, ttsAvailable = false, onSwitchMode = null, myApps = [], multiRepoState = null, openDevs = null, openAuth = null, studio, openCall, onToggleTopMenu = null, onToggleRightPanel = null, onSwitchAppearance = null, onOpenMagicPanel = null, wakeState = null, onToggleWake = null, onLiveStateChange = null }) {
       const adminMode = !!((isAdmin !== undefined ? isAdmin : user?.admin) && user?.id);
       const endpoint = !user?.id ? "" : adminMode ? adminEndpoint : "/api/dot";
       const [open, setOpen] = useState(false);
@@ -664,7 +664,7 @@
             voiceBridge.current.sendContext?.(ctx);
           }}
         />`}
-        ${open && html`<${DotPanel} renderConnection=${renderConnection} key=${(user?.id || "guest") + ":" + (adminMode ? "admin" : "user")} endpoint=${endpoint} user=${user} isAdmin=${adminMode} workspaceMode=${workspaceMode} activeView=${activeView} chatOpen=${chatOpen} ttsAvailable=${ttsAvailable} onSwitchMode=${onSwitchMode} myApps=${myApps} openDevs=${openDevs} openAuth=${openAuth}
+        ${open && html`<${DotPanel} renderConnection=${renderConnection} key=${(user?.id || "guest") + ":" + (adminMode ? "admin" : "user")} endpoint=${endpoint} user=${user} isAdmin=${adminMode} workspaceMode=${workspaceMode} activeView=${activeView} chatOpen=${chatOpen} ttsAvailable=${ttsAvailable} onSwitchMode=${onSwitchMode} myApps=${myApps} multiRepoState=${multiRepoState} openDevs=${openDevs} openAuth=${openAuth}
           launchOpts=${launchOpts} clearLaunchOpts=${() => setLaunchOpts(null)} minimized=${minimized} setMinimized=${setMinimized}
           project=${project} projects=${projects} onRemoveProject=${adminMode ? removeProject : null}
           studio=${project ? null : studioSession} liveScreen=${liveScreen} studioBridge=${studio} setProject=${setProject} reminder=${reminder} clearReminder=${() => setReminder("")} close=${dismiss} hostError=${error}
@@ -674,7 +674,9 @@
       `;
     }
 
-    function DotPanel({ renderConnection = null, endpoint = adminEndpoint, user = null, isAdmin = true, workspaceMode = "musteri", activeView = "ana", chatOpen = false, ttsAvailable = false, onSwitchMode = null, myApps = [], openDevs = null, openAuth = null, launchOpts = null, clearLaunchOpts = null, minimized = false, setMinimized = null, project, projects, onRemoveProject = null, setProject, reminder, clearReminder, close, hostError, studio, liveScreen, studioBridge, openCall, stageApi, templates = [], onToggleTopMenu = null, onToggleRightPanel = null, onSwitchAppearance = null, onOpenMagicPanel = null, wakeState = null, onToggleWake = null, onLiveStateChange = null }) {
+    function DotPanel({ renderConnection = null, endpoint = adminEndpoint, user = null, isAdmin = true, workspaceMode = "musteri", activeView = "ana", chatOpen = false, ttsAvailable = false, onSwitchMode = null, myApps = [], multiRepoState: mrProp = null, openDevs = null, openAuth = null, launchOpts = null, clearLaunchOpts = null, minimized = false, setMinimized = null, project, projects, onRemoveProject = null, setProject, reminder, clearReminder, close, hostError, studio, liveScreen, studioBridge, openCall, stageApi, templates = [], onToggleTopMenu = null, onToggleRightPanel = null, onSwitchAppearance = null, onOpenMagicPanel = null, wakeState = null, onToggleWake = null, onLiveStateChange = null }) {
+      const mrState = mrProp || window.GitmappMultiRepo?.store?.getState?.() || { repos: [], activeRepo: "", routing: null, analyzing: false };
+      const DotRepoRoutingPill = useMemo(() => window.GitmappMultiRepo?.components?.(React, html, p => React.createElement(Icon, p))?.RepoRoutingPill || null, []);
       const notesEndpoint = isAdmin ? "/api/admin/dot/notes" : endpoint ? endpoint + "/notes" : "";
       const isGit = !!isAdmin;
       const assistantName = "Oti";
@@ -685,6 +687,24 @@
       const [conversationRevision, setConversationRevision] = useState(0);
       const [status, setStatus] = useState("closed"), [muted, setMuted] = useState(false);
       const [draft, setDraft] = useState(""), [pending, setPending] = useState(null);
+      const [dotImages, setDotImages] = useState([]);
+      const dotFileRef = useRef(null);
+      const addDotImages = async (fileList) => {
+        const files = [...(fileList || [])].filter(f => f && (String(f.type || "").startsWith("image/") || /\.(png|jpe?g|webp|gif)$/i.test(f.name || ""))).slice(0, 3 - dotImages.length);
+        if (!files.length) return;
+        const next = [];
+        for (const f of files) {
+          try {
+            const data = window.GitmappMultiRepo?.fileToCompactDataUrl ? await window.GitmappMultiRepo.fileToCompactDataUrl(f) : "";
+            if (data) next.push({ id: crypto.randomUUID(), name: f.name || "ekran.png", data });
+          } catch { }
+        }
+        if (!next.length) return;
+        setDotImages(prev => [...prev, ...next].slice(0, 3));
+        if (window.GitmappMultiRepo?.store) {
+          window.GitmappMultiRepo.store.analyzeAndRoute({ text: draft, images: next.map(i => i.data), channel: "text", api, user, autoSwitch: true }).catch(() => {});
+        }
+      };
       const lookKey = "gm.oti.look." + (user?.id || "guest");
       const looks = ["Dinamik", "Okyanus", "Zümrüt", "Mor", "Mercan", "Kehribar", "Sade"];
       const [look, setLook] = useState(() => {
@@ -2189,6 +2209,16 @@
           }
           return { state: "guncellendi", layout, pencere: winId || null };
         }
+        if (item.name === "depo_sec") {
+          const rawTarget = String(args?.repo || "").trim();
+          const mrCur = window.GitmappMultiRepo?.store?.getState?.() || mrState;
+          const match = (mrCur?.repos || []).find(r => r.repo.toLowerCase() === rawTarget.toLowerCase() || (r.title && r.title.toLowerCase() === rawTarget.toLowerCase()) || r.repo.toLowerCase().endsWith("/" + rawTarget.toLowerCase()));
+          const targetRepo = match?.repo || rawTarget;
+          if (!targetRepo) return { error: "Geçerli bir depo adı belirt." };
+          await window.GitmappMultiRepo?.store?.setActiveRepo?.(targetRepo, { branch: match?.branch || "main", api, user });
+          if (match?.appId) setProject?.(match.appId);
+          return { state: "degistirildi", repo: targetRepo, reason: args?.reason || "", message: `Aktif çalışılan depo ${targetRepo} olarak değiştirildi.` };
+        }
         if (item.name === "sla_tara") {
           const res = await request("POST", "/ops-scan", {});
           if (res?.summary) setNotice(res.summary);
@@ -2497,6 +2527,7 @@
             policy: policyRef.current,
             screen: shared.screen || desc?.view || activeView || "ana",
             liveScreen: shared.liveScreen || desc, studioState: shared.studioState || studioBridge.live?.(studioRef.current?.id),
+            workspaceRepos: (window.GitmappMultiRepo?.store?.getState?.() || mrState)?.repos || [],
             workspaceMode: isAdmin ? workspaceMode : "musteri", pendingProposal: !!proposalRef.current,
             lastError: desc?.lastError || "", fleetAgentId: isGit ? activeFleetAgentRef.current : undefined,
             recentActivity: window.__gmActivityLog?.list?.(20) || [],
@@ -2998,8 +3029,9 @@
         if(Number.isFinite(result.remainingCredits))dispatchEvent(new CustomEvent("gm:credits",{detail:{credits:result.remainingCredits,spent:result.credits||0}}));
       });
       const sendTextContent = async (rawText, fromSpeech = false) => {
-        const text = String(rawText || "").trim();
-        if (!text) return;
+        const pendingDotImgs = !fromSpeech ? dotImages.slice() : [];
+        const text = String(rawText || "").trim() || (pendingDotImgs.length > 0 ? "Ekran görüntüsünü analiz et" : "");
+        if (!text && !pendingDotImgs.length) return;
         if (canvasOpen && canvasTab==="web" && webState.image && /^(?:(?:bu|seçili) )?(?:görseli |resmi )?(?:indir|atölyeye (?:al|aktar|gönder))[.!]?$/u.test(text.toLocaleLowerCase("tr-TR"))) {
           if (draft.trim()===text) setDraft("");
           return downloadToWorkshop();
@@ -3149,8 +3181,28 @@
             const screen = desc?.view || (location.hash || "#ana").replace(/^#/, "").split(/[/?]/)[0] || "ana";
             const curStudio = studioRef.current;
             const studioState = curStudio ? studioBridge.live?.(curStudio.id) || null : null;
-            const { proposal: suggested, uiActions, failoverNote, blueprint, suggestions: replySuggestions, stage: stageDirective, webSearch, branchAction, ...reply } = await request("POST", "/chat", {
+            const mrNow = window.GitmappMultiRepo?.store?.getState?.() || mrState;
+            let routedRepo = mrNow?.routing || null;
+            if (window.GitmappMultiRepo?.store && mrNow?.autoDetect !== false && (pendingDotImgs.length > 0 || (mrNow?.repos?.length || 0) >= 2)) {
+              try {
+                routedRepo = await window.GitmappMultiRepo.store.analyzeAndRoute({
+                  text,
+                  images: pendingDotImgs.map(i => i.data),
+                  channel: fromSpeech ? "voice" : "text",
+                  api,
+                  user,
+                  autoSwitch: true
+                });
+              } catch { }
+            }
+            const mrLatest = window.GitmappMultiRepo?.store?.getState?.() || mrNow;
+            if (pendingDotImgs.length) setDotImages([]);
+            const { proposal: suggested, uiActions, failoverNote, blueprint, suggestions: replySuggestions, stage: stageDirective, webSearch, branchAction, repoRouting: replyRouting, ...reply } = await request("POST", "/chat", {
               ...entry, ...context, zone, policy, workspaceMode: isAdmin ? workspaceMode : "musteri", screen, liveScreen: desc, studioState,
+              images: pendingDotImgs.map(i => i.data),
+              workspaceRepos: mrLatest?.repos || [],
+              activeRepo: routedRepo?.detectedRepo || mrLatest?.activeRepo || "",
+              repoRouting: routedRepo || undefined,
               pendingProposal: !!proposalRef.current, lastError: desc?.lastError || error || "",
               fleetAgentId: isGit ? (activeFleetAgentRef.current || undefined) : undefined,
               recentActivity: window.__gmActivityLog?.list?.(20) || [],
@@ -3158,7 +3210,11 @@
               activeNotice: stageApi?.activeNotice || undefined
             }, turnSignal);
             if (staleTurn()) return;
-            mergeMessages([entry, { ...reply, uiActions, failoverNote, blueprint, suggestions: replySuggestions, webSearch, branchAction, final: true }]);
+            const resolvedRouting = replyRouting || (routedRepo?.detectedRepo ? routedRepo : null);
+            mergeMessages([
+              pendingDotImgs.length ? { ...entry, imgs: pendingDotImgs.map(i => i.data) } : entry,
+              { ...reply, uiActions, failoverNote, blueprint, suggestions: replySuggestions, webSearch, branchAction, ...(resolvedRouting ? { repoRouting: resolvedRouting } : {}), final: true }
+            ]);
             if (failoverNote) setNotice(failoverNote);
             if (stageDirective?.view && stageApi) {
               stageApi.openStage(stageDirective.view, { topic: stageDirective.topic || stageDirective.title || "" });
@@ -4142,7 +4198,7 @@
             </div>`}
           </div>
         </header>
-        <div class="gm-dot-context" hidden=${canvasOpen || (!project && !projectOptions.length && !studio?.hasDocument && !current && !liveScreen?.busy)}>
+        <div class="gm-dot-context" hidden=${canvasOpen || (!project && !projectOptions.length && !studio?.hasDocument && !current && !liveScreen?.busy && !(mrState?.repos?.length > 0))}>
           <div class="gm-dot-ctx-wrap">
             <button type="button" ref=${ctxBtnRef} role="combobox" aria-label="Kod projesi" aria-haspopup="listbox"
               aria-expanded=${menu === "context"} aria-controls="gm-dot-ctx-list" class="gm-dot-ctx-btn"
@@ -4150,9 +4206,9 @@
               disabled=${!!pending}
               onClick=${() => setMenu(menu === "context" ? null : "context")}
               onKeyDown=${onContextTriggerKeyDown}>
-              <span class="gm-dot-ctx-ico" aria-hidden="true"><${Icon} n=${activeProject ? "code" : "sparkles"} s=${15}/></span>
-              <span class="gm-dot-ctx-title"><span>${activeCtxLabel}</span>${activeCtxRepo && html`<small class="gm-dot-ctx-repo">${activeCtxRepo}</small>`}</span>
-              <span class="gm-dot-ctx-badge">${activeCtxBadge}</span>
+              <span class="gm-dot-ctx-ico" aria-hidden="true"><${Icon} n=${activeProject ? "code" : mrState?.activeRepo ? "github" : "sparkles"} s=${15}/></span>
+              <span class="gm-dot-ctx-title"><span>${mrState?.activeRepo || activeCtxLabel}</span>${activeCtxRepo && activeCtxRepo !== (mrState?.activeRepo || activeCtxLabel) && html`<small class="gm-dot-ctx-repo">${activeCtxRepo}</small>`}</span>
+              <span class="gm-dot-ctx-badge">${mrState?.repos?.length > 1 ? mrState.repos.length + " depo" : activeCtxBadge}</span>
               <span class="gm-dot-ctx-chev" aria-hidden="true"><${Icon} n="chevDown" s=${14}/></span>
             </button>
             ${menu === "context" && html`<div id="gm-dot-ctx-list" ref=${ctxListRef} class="gm-dot-ctx-pop" role="listbox"
@@ -4170,6 +4226,17 @@
               <button type="button" class="gm-dot-ctx-tpl" onClick=${() => { setMenu(null); setTemplatesOpen(true); }}>
                 <${Icon} n="plus" s=${14}/><span>Şablonla yeni proje başlat</span>
               </button>
+              ${mrState?.repos?.length > 0 && html`<hr class="gm-dot-ctx-sep"/>
+                <div class="gm-dot-ctx-grp" role="presentation">Seçili Depolar (${mrState.repos.length})</div>
+                ${mrState.repos.map(r => html`<button type="button" key=${"mr-" + r.repo} role="option" aria-selected=${r.repo === mrState.activeRepo} class="gm-dot-ctx-opt"
+                  onClick=${() => { window.GitmappMultiRepo?.store?.setActiveRepo?.(r.repo, { branch: r.branch, api, user }); setMenu(null); }}>
+                  <span class="gm-dot-ctx-opt-ico" aria-hidden="true"><${Icon} n="github" s=${15}/></span>
+                  <span class="gm-dot-ctx-opt-body">
+                    <span class="gm-dot-ctx-opt-top"><b>${r.repo}</b>${r.branch && html`<span class="gm-dot-ctx-opt-tag">${r.branch}</span>`}</span>
+                    <span class="gm-dot-ctx-opt-sub">${r.repo === mrState.activeRepo ? "Aktif çalışılan depo" : "Aktif yapmak için seç"}</span>
+                  </span>
+                  ${r.repo === mrState.activeRepo && html`<span class="gm-dot-ctx-opt-chk" aria-hidden="true"><${Icon} n="check" s=${15}/></span>`}
+                </button>`)}`}
               ${projectOptions.length > 0 && html`<hr class="gm-dot-ctx-sep"/>
                 <div class="gm-dot-ctx-grp" role="presentation">Bağlı Depolar</div>
                 ${projectOptions.map(item => {
@@ -4467,7 +4534,8 @@
                         <button type="button" class="gm-dot-b" disabled=${!!pending} onClick=${() => useSuggestion(sharedBuildPrompt)}>Düzenle</button>
                       </div>
                     </section>`}
-                    ${(item.uiActions?.length > 0 || item.failoverNote) && html`<div class="gm-dot-msg-meta">
+                    ${(item.uiActions?.length > 0 || item.failoverNote || item.repoRouting?.detectedRepo) && html`<div class="gm-dot-msg-meta">
+                      ${item.repoRouting?.detectedRepo && html`<span class="gm-dot-pill" title=${item.repoRouting.reason || "Gemini · Neon Orkestra"}><${Icon} n="github" s=${12}/>${item.repoRouting.detectedRepo} · ${item.repoRouting.engine || "Gemini · Neon Orkestra"}</span>`}
                       ${(item.uiActions || []).map((a, aIdx) => html`<span key=${aIdx} class="gm-dot-pill"><${Icon} n="compass" s=${12}/>${a.label}</span>`)}
                       ${item.failoverNote && html`<span class="gm-dot-pill">Yedek modelle devam edildi</span>`}
                     </div>`}
@@ -4615,13 +4683,27 @@
             <footer class="gm-dot-realtime-footer">
               ${away&&html`<button class="oti-down" type="button" aria-label="Son mesaja git" onClick=${()=>{followLog.current=true;setAway(false);log.current.scrollTop=log.current.scrollHeight}}><${Icon} n="arrowUp" s=${18}/></button>`}
               ${intent&&html`<button type="button" class="oti-intent" aria-label="Araç seçimini kaldır" onClick=${()=>setIntent("")}><${Icon} n=${intent==="web"?"globe":"image"} s=${16}/>${intent==="web"?"Web’de ara":"Görsel üret · "+(context.provider==="openai"?"Kişisel hesap":"Gitmapp kredisi")}<${Icon} n="x" s=${15}/></button>`}
-              <form class="gm-dot-composer" data-long=${draft.includes("\n")||draft.length>34} onSubmit=${sendText}>
-                <textarea ref=${composer} rows="1" aria-label="Oti’ye mesaj" placeholder=${intent==="image"?"Görseli tarif et":intent==="web"?"Ne arayalım?":messages.length?"Sohbete devam et":"Oti’ye mesaj gönder"} maxlength="4000" value=${draft}
+              <form class="gm-dot-composer" data-long=${draft.includes("\n")||draft.length>34||dotImages.length>0} onSubmit=${sendText}>
+                <input ref=${dotFileRef} type="file" accept="image/*" multiple hidden aria-label="Oti sohbetine ekran görüntüsü ekle" onChange=${e => { addDotImages(e.currentTarget.files); e.currentTarget.value = ""; }}/>
+                ${(dotImages.length > 0 || mrState?.analyzing) && html`<div class="gm-dot-img-strip">
+                  ${dotImages.map(im => html`<span key=${im.id} class="gm-dot-img-thumb"><img src=${im.data} alt=${im.name}/><button type="button" class="gm-dot-img-rm" aria-label=${im.name + " görselini kaldır"} title="Görseli kaldır" onClick=${() => setDotImages(prev => prev.filter(x => x.id !== im.id))}><${Icon} n="x" s=${11}/></button></span>`)}
+                  ${DotRepoRoutingPill && html`<${DotRepoRoutingPill} compact=${true} routing=${mrState?.routing} analyzing=${!!mrState?.analyzing} repos=${mrState?.repos||[]} activeRepo=${mrState?.activeRepo||""} onSwitchRepo=${(repo, branch) => window.GitmappMultiRepo?.store?.setActiveRepo?.(repo, { branch, api, user })}/>`}
+                </div>`}
+                <textarea ref=${composer} rows="1" aria-label="Oti’ye mesaj" placeholder=${intent==="image"?"Görseli tarif et":intent==="web"?"Ne arayalım?":messages.length?"Sohbete devam et":"Oti’ye mesaj gönder veya ekran yapıştır"} maxlength="4000" value=${draft}
+                  onPaste=${e => {
+                    const imgs = window.GitmappMultiRepo?.extractPastedImages
+                      ? window.GitmappMultiRepo.extractPastedImages(e.clipboardData)
+                      : [...(e.clipboardData?.files || [])].filter(f => String(f.type || "").startsWith("image/"));
+                    if (imgs.length) {
+                      e.preventDefault();
+                      addDotImages(imgs);
+                    }
+                  }}
                   onInput=${event => { setDraft(event.target.value); fitComposer(event.target); }}
                   onKeyDown=${event => {
                     if (event.key === "Enter" && !event.shiftKey && !event.isComposing && !event.nativeEvent?.isComposing) {
                       event.preventDefault();
-                      if (draft.trim() && !pending && !bridge?.busy) event.currentTarget.form.requestSubmit();
+                      if ((draft.trim() || dotImages.length > 0) && !pending && !bridge?.busy) event.currentTarget.form.requestSubmit();
                     }
                   }}></textarea>
                 <div class="gm-dot-composer-bar">
@@ -4630,6 +4712,7 @@
                     ${menu === "tools" && html`<div class="gm-dot-menu is-up" role="menu" aria-label=${`${assistantName} araçları`}>
                       ${endpoint && menuItem("shield", "Onaylar ve izinler", () => refreshQueue(true), { hint: inbox.length ? String(inbox.length) : "" })}
                       ${renderConnection && menuItem("link", "Bağlantılar", () => showService())}
+                      ${menuItem("image", "Ekran görüntüsü / Görsel ekle", () => { setMenu(null); dotFileRef.current?.click(); }, { disabled: !!pending || dotImages.length >= 3 })}
                       ${menuItem("image","Görsel üret",()=>chooseIntent("image"),{disabled:!!pending})}
                       ${menuItem("globe","Web’de araştır",()=>chooseIntent("web"),{disabled:!!pending})}
                       ${menuItem("sparkles", "Şablonlar", () => setTemplatesOpen(true), { hint: allTemplates.length ? String(allTemplates.length) : "" })}
@@ -4646,7 +4729,7 @@
                   </div>
                   <span class="gm-dot-spacer" aria-hidden="true"></span>
                   ${live?.canStop ? html`<button type="button" class="oti-stop" aria-label="İşlemi durdur" onClick=${()=>{if(!bridge.stop())setNotice("İşlemin durumu değişti. Akışı kontrol et.")}}><span></span></button>` :
-                    html`<button type="submit" class="gm-dot-send" aria-label="Gönder" title="Gönder" disabled=${!!pending || bridge?.busy || status === "connecting" || !draft.trim()}><${Icon} n="arrowUp" s=${20}/></button>`}
+                    html`<button type="submit" class="gm-dot-send" aria-label="Gönder" title="Gönder" disabled=${!!pending || bridge?.busy || status === "connecting" || (!draft.trim() && !dotImages.length)}><${Icon} n="arrowUp" s=${20}/></button>`}
                 </div>
               </form>
             </footer>
