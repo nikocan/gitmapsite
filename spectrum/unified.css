@@ -91,3 +91,8 @@
 @media(prefers-reduced-motion:no-preference){
  #root .app.work-shell :is(.nav,.thread-work,.git8-map button,.fs-tab,.gm-acs-tab){transition:background-color .18s ease,color .18s ease,border-color .18s ease}
 }
+/* Light-mode thread animation defaults assume a pale rail. */
+#root .app.work-shell :is(#workspace-navigation,#mobile-navigation) .thread-link[aria-current=true]{background:#214fd9!important;color:white!important}
+#root .app.work-shell :is(#workspace-navigation,#mobile-navigation) .thread-link > span:first-of-type{color:inherit!important}
+#root .app.work-shell :is(#workspace-navigation,#mobile-navigation) .thread-row-wrap[data-status=running] .thread-link:not([aria-current=true]) > span:first-of-type{color:#94e6ff!important}
+#root .app.work-shell :is(#workspace-navigation,#mobile-navigation) :is(.ag-side-new-chat,.ag-side-filter-btn,.ag-side-sec-toggle,.ag-side-sec-add,.thread-row-act){color:#e2ebff!important;background:#142540!important}
