@@ -534,11 +534,34 @@ export function registerDot({ db, route, need, codeAgent, keys, geminiOrigin = (
     const session = currentWork(uid, project);
     const cur = session?.current;
     const events = cur?.events || [];
+    const res = cur?.result || null;
+    const isFailed = ["sorun", "yayin_hatasi"].includes(session?.status) || ["failed", "interrupted"].includes(cur?.status);
     const activity = events.findLast(e => e.t === "activity" && e.event?.kind !== "thinking")?.event;
-    const errEvent = events.findLast(e => e.t === "error" || e.event?.kind === "error");
-    const errText = cur?.error || errEvent?.text || errEvent?.message || errEvent?.event?.text || "";
+    const resEvent = events.findLast(e => e.t === "result");
+    const errEvent = events.findLast(e => e.t === "error" || e.event?.kind === "error" || (isFailed && e.t === "step" && e.kind === "error"));
+    let errText = cur?.error
+      || res?.error
+      || res?.reason
+      || resEvent?.error
+      || resEvent?.reason
+      || errEvent?.text
+      || errEvent?.message
+      || errEvent?.event?.text
+      || "";
+    if (!errText && isFailed) {
+      if (cur?.status === "interrupted") {
+        errText = "Sunucu yeniden başlatıldığı için çalışma yarıda kesildi. İsteği yeniden gönderebilirsin.";
+      } else if (session?.status === "yayin_hatasi" && session?.deploy) {
+        errText = session.deploy;
+      } else if (res?.status === "deploy_failed") {
+        errText = events.findLast(e => e.t === "step" && e.kind === "deploy")?.text || "Yayın iş akışı başarısız oldu.";
+      } else if (res?.note) {
+        errText = res.note;
+      }
+    }
     return {
-      id: session?.id || null, runId: cur?.id || null, title: cur?.task || session?.title || "", status: session?.status || null,
+      id: session?.id || null, runId: cur?.id || null, repo: project?.repo || "",
+      title: cur?.task || session?.title || "", status: session?.status || null,
       step: activity?.text?.slice(0, 240) || "", error: errText ? String(errText).slice(0, 320) : "",
       pr: session?.pr || null, files: (session?.files || []).slice(0, 20),
       questions: cur?.questions || null, cancelRequested: !!session?.cancelRequested,
@@ -1320,6 +1343,16 @@ export function registerDot({ db, route, need, codeAgent, keys, geminiOrigin = (
       q("UPDATE dot_work_requests SET status='cancelled' WHERE user_id=? AND project_id=? AND status='queued'").run(user.id, project.id);
       codeAgent.sessions.stop(project, session.id);
     });
+    return workView(user.id, project);
+  });
+  route("POST", prefix + "/work/dismiss", ({ user, body }) => {
+    need(user, 401, "Giriş yap");
+    const project = projectFor(body.project, true, user);
+    const session = currentWork(user.id, project);
+    if (session) {
+      need(!liveStates.includes(session.status) && session.status !== "yayinlaniyor", 409, "Çalışan veya yayınlanan kod işi kapatılamaz; önce durdur.");
+    }
+    q("UPDATE dot_threads SET session_id=NULL WHERE user_id=? AND project_id=?").run(user.id, project.id);
     return workView(user.id, project);
   });
 

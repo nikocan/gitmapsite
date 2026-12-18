@@ -915,3 +915,65 @@ test("v7.10.0: activeFleetAgent bağlamı yönetici /chat ve /live-token rotalar
   assert.equal((userChat.uiActions || []).length, 0);
   assert.doesNotMatch(capturedSystem[1].system, /ecza-oti/);
 });
+
+test("workView gerçek başarısızlık nedenlerini gösterir, hazır durumda hata sızdırmaz ve /work/dismiss kartı kapatır", t => {
+  const f = fixture(t);
+  f.call("POST", "/work", { body: { project: project.id, id: "work-err-real-1", text: "Arama filtresi ekle" } });
+  const sess = [...f.sessions.values()][0];
+
+  sess.status = "sorun";
+  sess.current = {
+    id: "run-a", task: "Arama filtresi ekle", status: "failed",
+    result: { status: "failed", error: "GitHub deposu veya dalı bulunamadı (Nikocan/eczab3b · main — 404)" },
+    events: []
+  };
+  let w = f.call("GET", "/work", { search: "?project=" + project.id });
+  assert.equal(w.repo, "demo/vitrin");
+  assert.match(w.error, /Nikocan\/eczab3b/);
+
+  sess.current = {
+    id: "run-b", task: "Arama filtresi ekle", status: "done",
+    result: { status: "gave_up", reason: "Dosya bulunamadı" },
+    events: []
+  };
+  w = f.call("GET", "/work", { search: "?project=" + project.id });
+  assert.equal(w.error, "Dosya bulunamadı");
+
+  sess.current = {
+    id: "run-c", task: "Arama filtresi ekle", status: "failed",
+    result: null,
+    events: [{ t: "step", kind: "error", text: "HATA: İzin reddedildi" }]
+  };
+  w = f.call("GET", "/work", { search: "?project=" + project.id });
+  assert.equal(w.error, "HATA: İzin reddedildi");
+
+  sess.current = {
+    id: "run-d", task: "Arama filtresi ekle", status: "interrupted",
+    result: null, events: []
+  };
+  w = f.call("GET", "/work", { search: "?project=" + project.id });
+  assert.match(w.error, /yarıda kesildi/);
+
+  sess.status = "hazir";
+  sess.current = {
+    id: "run-ok", task: "Arama filtresi ekle", status: "done",
+    result: { status: "pr_ready" },
+    events: [{ t: "step", kind: "error", text: "HATA: geçici sorun" }]
+  };
+  w = f.call("GET", "/work", { search: "?project=" + project.id });
+  assert.equal(w.error, "");
+
+  assert.throws(() => f.call("POST", "/work/dismiss", { user: null, body: { project: project.id } }), { code: 401 });
+  assert.throws(() => f.call("POST", "/work/dismiss", { user: { id: other.id, email_verified: 0 }, body: { project: project.id } }), { code: 403 });
+
+  sess.status = "calisiyor";
+  assert.throws(() => f.call("POST", "/work/dismiss", { body: { project: project.id } }), { code: 409 });
+
+  sess.status = "sorun";
+  const dismissed = f.call("POST", "/work/dismiss", { body: { project: project.id } });
+  assert.equal(dismissed.status, null);
+  assert.equal(dismissed.id, null);
+  assert.equal(dismissed.error, "");
+  assert.equal(f.call("GET", "/work", { search: "?project=" + project.id }).status, null);
+});
+
