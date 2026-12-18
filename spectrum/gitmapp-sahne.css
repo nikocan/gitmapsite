@@ -42,35 +42,44 @@
   --gm-sahne-badge-ink: #b45309;
 }
 
+:root[data-spectrum][data-shell-accent="emerald"] #root .app.work-shell { --action: #4ade9f; --spectrum-accent: #4ade9f; }
+:root[data-spectrum="light"][data-shell-accent="emerald"] #root .app.work-shell { --action: #0d7a58; --spectrum-accent: #0d7a58; }
+:root[data-spectrum][data-shell-accent="amber"] #root .app.work-shell { --action: #f5b942; --spectrum-accent: #f5b942; }
+:root[data-spectrum="light"][data-shell-accent="amber"] #root .app.work-shell { --action: #a85807; --spectrum-accent: #a85807; }
+:root[data-spectrum][data-shell-accent="terracotta"] #root .app.work-shell { --action: #f08a62; --spectrum-accent: #f08a62; }
+:root[data-spectrum="light"][data-shell-accent="terracotta"] #root .app.work-shell { --action: #b8441e; --spectrum-accent: #b8441e; }
+:root[data-spectrum][data-shell-accent="indigo"] #root .app.work-shell { --action: #a799ff; --spectrum-accent: #a799ff; }
+:root[data-spectrum="light"][data-shell-accent="indigo"] #root .app.work-shell { --action: #4c35c7; --spectrum-accent: #4c35c7; }
+
 /* ==================== 2. Çalışma Arka Plan Modları ==================== */
-.app.work-shell[data-shell-bg="sade"] > .main {
+#root .app.work-shell[data-shell-bg="sade"] > .main {
   background-image: none;
 }
 
-.app.work-shell[data-shell-bg="canli"] > .main {
+#root .app.work-shell[data-shell-bg="canli"] > .main {
   background-image:
     radial-gradient(64% 46% at 16% 4%, var(--gm-sahne-glow-a), transparent 70%),
     radial-gradient(52% 40% at 88% 12%, var(--gm-sahne-glow-b), transparent 72%);
 }
 
 /* Enerjik kip: aktif çalışma moduna (Plan / Kod / Üretim / Sohbet) göre canlı renk rezonansı */
-.app.work-shell[data-shell-bg="enerjik"] {
+#root .app.work-shell[data-shell-bg="enerjik"] {
   --gm-resonance-a: rgba(91, 155, 248, 0.20);
   --gm-resonance-b: rgba(16, 185, 129, 0.12);
 }
-.app.work-shell[data-shell-bg="enerjik"][data-chat-mode="plan"] {
+#root .app.work-shell[data-shell-bg="enerjik"][data-chat-mode="plan"] {
   --gm-resonance-a: rgba(139, 124, 248, 0.22);
   --gm-resonance-b: rgba(56, 189, 248, 0.14);
 }
-.app.work-shell[data-shell-bg="enerjik"]:is([data-chat-mode="code"], [data-chat-mode="fast"]) {
+#root .app.work-shell[data-shell-bg="enerjik"]:is([data-chat-mode="code"], [data-chat-mode="fast"]) {
   --gm-resonance-a: rgba(16, 185, 129, 0.20);
   --gm-resonance-b: rgba(245, 158, 11, 0.13);
 }
-.app.work-shell[data-shell-bg="enerjik"][data-chat-mode="build"] {
+#root .app.work-shell[data-shell-bg="enerjik"][data-chat-mode="build"] {
   --gm-resonance-a: rgba(245, 158, 11, 0.20);
   --gm-resonance-b: rgba(236, 72, 153, 0.14);
 }
-.app.work-shell[data-shell-bg="enerjik"] > .main {
+#root .app.work-shell[data-shell-bg="enerjik"] > .main {
   background-image:
     radial-gradient(70% 52% at 22% 0%, var(--gm-resonance-a), transparent 72%),
     radial-gradient(58% 48% at 84% 18%, var(--gm-resonance-b), transparent 72%),
@@ -78,14 +87,14 @@
   transition: background-color 0.25s ease;
 }
 
-.app.work-shell[data-shell-bg="izgara"] > .main {
+#root .app.work-shell[data-shell-bg="izgara"] > .main {
   background-image:
     radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--spectrum-text, #f1f3f5) 9%, transparent) 1px, transparent 0),
     radial-gradient(60% 42% at 80% 4%, var(--gm-sahne-glow-a), transparent 70%);
   background-size: 24px 24px, 100% 100%;
 }
 
-.app.work-shell[data-shell-bg="eglenceli"] > .main {
+#root .app.work-shell[data-shell-bg="eglenceli"] > .main {
   background-image:
     radial-gradient(56% 42% at 15% 8%, var(--gm-sahne-glow-a), transparent 68%),
     radial-gradient(50% 42% at 86% 12%, var(--gm-sahne-glow-b), transparent 68%),
@@ -990,7 +999,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .app.work-shell[data-shell-bg="enerjik"] > .main,
+  #root .app.work-shell[data-shell-bg="enerjik"] > .main,
   .gm-sahne-trigger,
   .gm-ap-pill,
   .gm-hs-tab {
