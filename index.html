@@ -329,12 +329,17 @@ const ContentReportDialog=p=>React.createElement(getGmDlLegal().ContentReportDia
 const AdminComplianceReports=p=>React.createElement(getGmDlLegal().AdminComplianceReports,p);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.26.3";
+const VERSION="9.27.2";
 const CHANGELOG=[
- {v:"9.26.3",date:"2026-12-18",items:[
+ {v:"9.27.2",date:"2026-12-18",items:[
   "Otomatik prompt eklendiğinde ve odaklanıldığında istem kutusu ile tüm birleşik arama alanlarının içinde çıkan keskin odak çerçevesi uygulama genelinde giderildi; odak vurgusu yalnız dış kapsülde ve erişilebilir biçimde korunur.",
   "Pencere içindeki bölümler sabitlendi: 3B geçiş dönüşümünün sabit/yapışkan öğeleri bozması, 2 boyutlu esneme-kayma ve sayfa gövdesinde tek parmakla yanlışlıkla sayfa değişimi kaldırıldı.",
   "İndir (#indir), Asistan Ekosistemi (#ekosistem), Keşfet ve tüm ekranlarda mobil/tablet yatay taşma sorunları giderildi."
+ ]},
+ {v:"9.26.3",date:"2026-12-18",items:[
+  "Kişisel asistan mobil uygulaması ve mini-uygulama ekranları Figma standartlarında yenilendi: 7 temanın tamamı üst bar, gövde, alt giriş çubuğu ve modallarda bütünleşik çalışır.",
+  "Mobil tipografi ve kontrast yükseltildi; geçersiz font kısaltmaları düzeltilerek tüm giriş alanları iOS yakınlaştırmasını önleyen 16px boyutuna getirildi ve yatay taşmalar ile klavye sonrası boşluk kaymaları giderildi.",
+  "Üst navigasyon, ikonlu görünüm sekmeleri, tek satır kaydırılabilir eylem şeridi, halka grafikli Alan Özeti, tekilleştirilmiş Durum/İşlem Aşaması alanları ve Türkçe tarih biçimiyle okunaklı kart düzeni eklendi."
  ]},
  {v:"9.26.2",date:"2026-12-18",items:[
   "Oti Kod Ajanı hata kartında gerçek başarısızlık nedeni artık gizlenmeden (Neden satırında) gösteriliyor ve GitHub deposu/dalı 404 veya erişim hataları açık mesajla bildiriliyor.",
