@@ -602,10 +602,21 @@ function StoreCat({cat,back,onPick,onDetail,secs,toast}){
  </div>`;
 }
 
-function Packages({goWizard}){
+function Packages({goWizard,go}){
  const P=getPrices();
  const rows=[["site","Tek sayfa / kurumsal site, portfolyo, blog",["Hazır tasarım + markanıza uyarlama","Alan adı bağlama + SSL","Mobil uyumlu","İletişim formu, harita, WhatsApp butonu"]],["is","Randevu, CRM, stok, fatura, restoran gibi iş uygulamaları",["Hızlı Site paketindeki her şey","Kullanıcı girişi ve yönetim paneli","Türkçeleştirme ve logo/renk","Veritabanı kurulumu ve yedekleme","Güvenlik testi + bağımlılık güncellemesi"]],["platform","E-ticaret, eğitim platformu, SaaS, çok kullanıcılı sistemler",["İş Uygulaması paketindeki her şey","Ödeme altyapısı (PayTR / iyzico)","Özel geliştirmeler (2 hafta dahil)","Performans ve ölçeklendirme ayarları"]]];
  return html`<div><h1>Paketler ve Fiyatlar</h1><p class="sub">Tek seferlik kurulum ücreti + isteğe bağlı aylık hizmetler. Fiyatlara KDV dahil değildir.</p>
+  <div class="box" style=${{margin:"0 0 16px",borderColor:"var(--acc)",display:"flex",alignItems:"center",justifyContent:"space-between",gap:14,flexWrap:"wrap"}}>
+   <div style=${{flex:"1 1 300px"}}>
+    <span class="tag" style=${{background:"var(--acc)",color:"var(--on-acc)",border:0,marginBottom:6}}>YENİ · STORE &amp; WEB ÖMÜR BOYU LİSANS</span>
+    <div style=${{fontSize:19,fontWeight:800}}>Gitmapp Pro — $199 <small style=${{fontSize:12,fontWeight:500,color:"var(--mut)"}}>tek seferlik · abonelik yok</small></div>
+    <p style=${{margin:"4px 0 0",fontSize:13,color:"var(--mut)"}}>Tüm Gitmapp Sahne modları (Geliştirici, Asistan Oluşturucu, Eğlenceli Gitmapp), 2.000 başlangıç kredisi, BYOK ve Google Play / App Store yayın paketi dahil.</p>
+   </div>
+   <div style=${{display:"flex",gap:8,flexWrap:"wrap"}}>
+    <button type="button" class="btn s" onClick=${()=>dispatchEvent(new Event("gm:buy-pro"))}><${Icon} n="gem" s=${14}/> $199 Pro Satın Al</button>
+    <button type="button" class="btn g s" onClick=${()=>go?go("pro"):(location.hash="#pro")}>Detayları İncele</button>
+   </div>
+  </div>
   <div class="grid">${rows.map(([k,d,f],i)=>html`<div class="box" style=${{display:"flex",flexDirection:"column",gap:8,margin:0,borderColor:i===1?"var(--acc)":"var(--line)"}}>
    ${i===1?html`<span class="tag" style=${{alignSelf:"flex-start",background:"var(--acc)",color:"var(--on-acc)",border:0}}>En çok tercih edilen</span>`:""}
    <div style=${{fontSize:28}}>${symbolIcon(TIERS[k].ic,26)}</div><b style=${{fontSize:18}}>${TIERS[k].name}</b><span style=${{color:"var(--mut)"}}>${d}</span>
@@ -1473,10 +1484,10 @@ function crEvent(j){if(!j||typeof j!=="object")return;const balance=j.remainingC
 const GS_DEF={notify:false,haptics:true,wake:true,level:"auto",reduceMotion:false,sendKey:"enter",voice:true,guide:false,engine:true,listed:true,analytics:true,ghost:false,flow:"normal",pins:[],uiLayout:"sidebar",otiNightVeil:true};
 let GS={...GS_DEF,...(LS.get("gmSettings",null)||{})};
 if(!LS.get("gsV591",false)){GS={...GS,ghost:false,guide:false};LS.set("gmSettings",GS);LS.set("gsV591",true)}
-function applyGS(){try{const root=document.documentElement;root.classList.toggle("rm",!!GS.reduceMotion);root.dataset.otiVeil=GS.otiNightVeil===false?"off":"on";root.dataset.uiLayout=GS.uiLayout||"sidebar"}catch(e){}}
+function applyGS(){try{window.__gmSettings=GS;const root=document.documentElement;root.classList.toggle("rm",!!GS.reduceMotion);root.dataset.otiVeil=GS.otiNightVeil===false?"off":"on";root.dataset.uiLayout=GS.uiLayout||"sidebar"}catch(e){}}
 applyGS();
 function gsSet(p,sync=true){GS={...GS,...p};LS.set("gmSettings",GS);applyGS();dispatchEvent(new Event("gm:settings"));if(sync&&API_ON&&TOK.get())api("PATCH","/api/me/profile",{prefs:p}).catch(()=>{})}
-function gsFromUser(u){if(!u||!u.prefs||!Object.keys(u.prefs).length)return;GS={...GS_DEF,...GS,...u.prefs};LS.set("gmSettings",GS);applyGS();dispatchEvent(new Event("gm:settings"))}
+function gsFromUser(u){if(!u||!u.prefs||!Object.keys(u.prefs).length)return;GS={...GS_DEF,...GS,...u.prefs};LS.set("gmSettings",GS);applyGS();if(u.prefs.sahne)window.GitmappSahne?.setSahne?.(u.prefs.sahne,{sync:false});if(u.prefs.shellBg)window.GitmappSahne?.setShellBg?.(u.prefs.shellBg,{sync:false});if(u.prefs.shellAccent)window.GitmappAntigravityWorkbench?.setShellAccent?.(u.prefs.shellAccent);dispatchEvent(new Event("gm:settings"))}
 function useGS(){const [,f]=useState(0);useEffect(()=>{const h=()=>f(x=>x+1);addEventListener("gm:settings",h);return()=>removeEventListener("gm:settings",h)},[]);return GS}
 const openSettings=(tab)=>dispatchEvent(new CustomEvent("gm:settings-open",{detail:{tab:tab||"genel"}}));
 const PROFILE_ROLES=["Restoran ve kafe","Sağlık ve klinik","Eğitim","E-ticaret ve mağaza","Emlak","Hizmet işletmesi","Pazarlama ve ajans","Yazılım ve teknoloji","Finans","Öğrenci","Diğer"];
@@ -1607,11 +1618,11 @@ function SettingsPanel({tab0,auth,toast,go,close,health,myApps=[],onOpenFeedback
    ${myApps.length>0&&html`<${StRow} t="Bağlı projeler" d=${myApps.length+" kayıtlı proje çalışma alanına bağlı."} col=${true}><div class="st-keys">${myApps.slice(0,6).map(a=>html`<span key=${a.id}><${Icon} n="folder" s=${13}/>${String(a.title||"Proje").slice(0,28)}</span>`)}</div><//>`}
    <${StRow} t="Dil" d="Arayüz Türkçe. İstersen Profil > Talimatlar üzerinden yanıt dilini belirleyebilirsin."><span class="st-val">Türkçe</span><//>`;
   case "gorunum":return html`
+   ${window.GitmappSahneUI?.SahneSettingsSection?html`<${window.GitmappSahneUI.SahneSettingsSection} appearance=${window.GitmappAppearance?.getPreference?.()||"dark"} onSetAppearance=${m=>window.GitmappAppearance?.setPreference?.(m)} openPro=${()=>{close();go("pro")}}/>`:(typeof ShellAccentPicker!=="undefined"&&html`<${StRow} t="Kabuk vurgu tonu" d="Sol panel ışığı ve aktif denetimlerin renk vurgusu." col=${true}><${ShellAccentPicker}/><//>`)}
    <${StRow} t="Oti gece süzmesi" d="Oti konuşurken, dinlerken veya arka planda çalışırken alt bölümden derin safir-camgöbeği gece ışığı yükselir."><${StSw} on=${gs.otiNightVeil!==false} set=${v=>gsSet({otiNightVeil:v})} label="Oti gece süzmesi"/><//>
-   <${StRow} t="Hareketleri azalt" d="Neon akış, dönen yıldız, dalga ve geçiş animasyonlarını durdurur."><${StSw} on=${gs.reduceMotion} set=${v=>gsSet({reduceMotion:v})} label="Hareketleri azalt"/><//>
-   ${typeof ShellAccentPicker!=="undefined"&&html`<${StRow} t="Kabuk vurgu tonu" d="Sol panel ışığı ve aktif denetimlerin renk vurgusu." col=${true}><${ShellAccentPicker}/><//>`}`;
+   <${StRow} t="Hareketleri azalt" d="Neon akış, dönen yıldız, dalga ve geçiş animasyonlarını durdurur."><${StSw} on=${gs.reduceMotion} set=${v=>gsSet({reduceMotion:v})} label="Hareketleri azalt"/><//>`;
   case "kisayollar":return html`
-   <${StRow} t="Klavye kısayolları" d="Tüm çalışma alanında anında çalışır." col=${true}><div class="st-keys">${[["⌘K","Hızlı arama ve komutlar"],["⇧⌘O","Yeni sohbet veya çalışma"],["⌘,","Ayarları aç / kapat"],["⌘J","Asistan panelini aç / kapat"],["Alt+D","Oti sesli/metin paneli"],["Alt+M","Depo ve çalışma araçları"],["Alt+Shift+←/→","Sayfalar arası geçiş"],["Esc","Akışı veya pencereyi kapat"],["/","Stüdyo eğik çizgi komutları"]].map(([k,l])=>html`<span key=${k}><kbd>${k}</kbd>${l}</span>`)}</div><//>`;
+   <${StRow} t="Klavye kısayolları" d="Tüm çalışma alanında anında çalışır." col=${true}><div class="st-keys">${[["⌘K","Hızlı arama ve komutlar"],["⇧⌘O","Yeni sohbet veya çalışma"],["⌘,","Ayarları aç / kapat"],["⌘J","Asistan panelini aç / kapat"],["Alt+D","Oti sesli/metin paneli"],["Alt+M","Depo ve çalışma araçları"],["Alt+Shift+T","Gitmapp Sahne değiştir"],["Alt+Shift+←/→","Sayfalar arası geçiş"],["Esc","Akışı veya pencereyi kapat"],["/","Stüdyo eğik çizgi komutları"]].map(([k,l])=>html`<span key=${k}><kbd>${k}</kbd>${l}</span>`)}</div><//>`;
   case "modeller":return html`
    <${StRow} t="Akıllı model seçimi" d="Otomatik yönlendirme her görevde hız, doğrulama derinliği ve maliyet dengesini ayarlar."><button type="button" class="btn g s" onClick=${()=>{close();go("modeller")}}><${Icon} n="cpu" s=${14}/>Model kataloğunu aç</button><//>
    <${StRow} t="Kişisel API ve kredi kullanımı" d="Kendi OpenAI / Anthropic / Gemini anahtarların bağlandığında Gitmapp kredisi harcanmaz."><button type="button" class="btn g s" onClick=${()=>{close();go("hesabim")}}><${Icon} n="key" s=${14}/>Sağlayıcı ve anahtarlar</button><//>`;
@@ -1632,7 +1643,8 @@ function SettingsPanel({tab0,auth,toast,go,close,health,myApps=[],onOpenFeedback
   case "fatura":if(!u)return needLogin;return html`
    <${StRow} t="Kredi bakiyen" d=${u.admin||u.unlimitedCredits?"Yönetici hesabın kredi ve kullanım kotalarından muaftır. Gerçek API kullanımı maliyet panelinde kaydedilir.":"Hızlı modeller 1, dengeli 3, güçlü modeller 8 kredi harcar. Kendi API anahtarınla yaptığın üretimlerde Gitmapp kredisi düşmez."}><span class="st-big"><${Icon} n="gem" s=${16}/> ${u.admin||u.unlimitedCredits?"Yönetici · Sınırsız":html`<${CountUp} v=${u.credits??0}/>`}</span><//>
    ${!(u.admin||u.unlimitedCredits)&&html`<${StRow} t="Kredi yükle" d="Kart ile anında ya da Havale/EFT ile. Krediler süresizdir."><button class="btn s" onClick=${()=>{close();dispatchEvent(new Event("gm:buy"))}}><${Icon} n="plus" s=${14}/> Kredi yükle</button><//>`}
-   <${StRow} t="Arkadaşını davet et" d="Davet ettiğin kişi ilk uygulamasını yayınlayınca 50 kredi kazanırsın."><button class="btn g s" onClick=${async()=>{const l=location.origin+location.pathname+"?ref="+u.id;try{await navigator.clipboard.writeText(l);toast("Davet bağlantın kopyalandı")}catch(e){prompt("Davet bağlantın:",l)}}}><${Icon} n="gift" s=${14}/> Bağlantıyı kopyala</button><//>`;
+   <${StRow} t="Arkadaşını davet et" d="Davet ettiğin kişi ilk uygulamasını yayınlayınca 50 kredi kazanırsın."><button class="btn g s" onClick=${async()=>{const l=location.origin+location.pathname+"?ref="+u.id;try{await navigator.clipboard.writeText(l);toast("Davet bağlantın kopyalandı")}catch(e){prompt("Davet bağlantın:",l)}}}><${Icon} n="gift" s=${14}/> Bağlantıyı kopyala</button><//>}
+   ${window.__gmAccountBillingSection&&html`<${window.__gmAccountBillingSection} auth=${auth} go=${p=>{close();go(p)}} openPro=${()=>{close();dispatchEvent(new Event("gm:buy-pro"))}}/>`}`;
   case "kullanim":if(!u)return needLogin;{const sm=use&&use.summary;return html`
    ${!use?html`<p class="st-mut">Yükleniyor…</p>`:html`<div class="st-stats">${[["Bugün",sm.today],["7 gün",sm.week],["30 gün",sm.month]].map(([l,x])=>html`<div key=${l}><small>${l}</small><b>${x.s}</b><span>${x.n} işlem</span></div>`)}</div>
     ${sm.byKind.length>0&&html`<${StRow} t="Türe göre (30 gün)" col=${true}><div class="st-bars">${sm.byKind.map(k=>html`<div key=${k.kind}><span>${KL_USE[k.kind]||k.kind}</span><i style=${{"--w":Math.max(4,Math.round(k.s/Math.max(1,sm.month.s)*100))+"%"}}></i><b>${k.s}</b></div>`)}</div><//>`}

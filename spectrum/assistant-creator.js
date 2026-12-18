@@ -125,7 +125,7 @@ window.GitmappAssistantCreator = function ({ React, html, Icon, api, copyText, t
     </section>`;
   }
 
-  function AssistantCreatorModal({ open, onClose, auth, openAuth, toast: toastFn, go: goFn }) {
+  function AssistantCreatorModal({ open, onClose, auth, openAuth, toast: toastFn, go: goFn, initialSeed = null }) {
     const dlgRef = useRef(null);
     const goalRef = useRef(null);
     const notify = toastFn || toast;
@@ -148,6 +148,10 @@ window.GitmappAssistantCreator = function ({ React, html, Icon, api, copyText, t
       const dlg = dlgRef.current;
       if (!dlg) return;
       if (open) {
+        if (initialSeed && typeof initialSeed === "object") {
+          if (initialSeed.goal) setGoal(String(initialSeed.goal));
+          if (initialSeed.name) setName(String(initialSeed.name));
+        }
         if (!dlg.open) {
           try {
             dlg.showModal();
@@ -169,7 +173,7 @@ window.GitmappAssistantCreator = function ({ React, html, Icon, api, copyText, t
         setIdeaCoachOpen(false);
         celebratedRef.current = false;
       }
-    }, [open]);
+    }, [open, initialSeed]);
 
     useEffect(() => {
       if (!open || step !== "goal" || ideaCoachOpen || goal.trim()) return;

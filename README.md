@@ -83,6 +83,23 @@ Gitmapp'in Kod Ajanı ve Ajan Filosu yapısını üçüncü ayak olan **Uygulama
 - `node --test server/*.test.mjs`
 - `node tools/rules-check.mjs origin/main HEAD`
 
+## Gitmapp Sahne, $199 Pro Lisansı ve Store Yayını (v9.21.0)
+
+### Nerede
+
+`server/store-launch.mjs`, `server/payments.mjs`, `spectrum/gitmapp-sahne.js`, `spectrum/gitmapp-sahne.css`, `spectrum/store-pro.js`, `kurumsal/{gizlilik,kullanim-kosullari,hesap-silme,destek}.html` ve `docs/PAZAR-VE-STORE-SATIS-PLANI.md`.
+
+### Ne yapar
+
+- **Gitmapp Sahne & Dinamik Arka Planlar:** `Geliştirici`, `Asistan Oluşturucu` ve `Eğlenceli Gitmapp` çalışma temalarını 5 arka plan moduyla (`Sade`, `Canlı`, `Enerjik` mod rezonanslı, `Izgara`, `Eğlenceli`) sunar; kabuk tercihleri `PATCH /api/me/profile` ile hesaba kaydedilir. Kompakt vurgu rengi seçici tek satır yatay noktalar hâlinde çalışır.
+- **$199 Gitmapp Pro & Hesap/Fatura Ayarları:** `POST /api/billing/pro-checkout` (Stripe USD $199 + TRY/USD Havale/EFT), `GET/PUT /api/me/billing-profile`, `POST /api/billing/pro-activate` (`GM-PRO-…` lisans anahtarı etkinleştirme) ve yönetici lisans verme/iptal araçlarını sağlar.
+- **Store Yayını (`server/store-launch.mjs`):** `GET /api/store-launch/public`, `GET/POST /api/admin/store-launch` ve `POST /api/admin/store-launch/package` uçlarıyla Web / Google Play / App Store hazırlık skorunu, $199 birim ekonomisini ve `capacitor.config.json` + mağaza metadata dosyalarını içeren ZIP paketini üretir.
+
+### Testler
+
+- `node --test server/payments.test.mjs server/store-launch.test.mjs server/gitmapp-sahne-pro-v921.test.mjs server/antigravity-mobile-ux-v920.test.mjs`
+- `node tools/rules-check.mjs origin/main HEAD`
+
 ## Saha Satış Sektör Katmanları, Oto Yedek Parça AI, Keşfet / Görsel / URL Stil Klonlama ve Premium Vitrinler (v9.9.0)
 
 ### Nerede
