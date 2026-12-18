@@ -129,6 +129,59 @@ test("v9.26.0 statik sözleşme: sürüm, önbellek sorguları, ışık süzmele
   );
 });
 
+test("v9.26.1 statik sözleşme: top-menu-drawer hatasızlığı, iPad/iOS üst kenar koruması ve K2b", () => {
+  const read = (rel) => readFileSync(join(ROOT, rel), "utf8");
+  const idx = read("index.html");
+  const drawerJs = read("spectrum/top-menu-drawer.js");
+  const appearanceJs = read("catalog/workspace-appearance.js");
+  const stageCss = read("spectrum/studio-stage.css");
+  const unifiedCss = read("spectrum/unified.css");
+
+  assert.match(idx, /const VERSION="9\.(?:26\.[1-9]|2[7-9]\.\d+|[3-9]\d\.\d+)";/);
+  assert.match(idx, /\{v:"9\.26\.1",date:"2026-12-18",items:\[/);
+  for (const rel of [
+    "catalog/workspace-appearance.js",
+    "spectrum/top-menu-drawer.js",
+    "spectrum/studio-stage.css",
+    "spectrum/unified.css",
+  ]) {
+    const escaped = rel.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    assert.match(
+      idx,
+      new RegExp(`${escaped}\\?v=9\\.(?:26\\.[1-9]|2[7-9]\\.\\d+|[3-9]\\d\\.\\d+)`),
+      `${rel} için ?v>=9.26.1 index.html içinde bulunmalı`
+    );
+  }
+
+  new Function(drawerJs);
+  new Function(appearanceJs);
+  assert.doesNotMatch(drawerJs, /\bglobal\./, "top-menu-drawer.js içinde tanımsız global. referansı kalmamalı");
+
+  assert.ok(
+    idx.includes('<div class="gm-ios-top-guard" aria-hidden="true"></div>'),
+    "index.html gövdesinde .gm-ios-top-guard bulunmalı"
+  );
+  assert.match(
+    idx,
+    /<meta name="apple-mobile-web-app-status-bar-style" content="default"\s*\/>/,
+    "apple-mobile-web-app-status-bar-style default olmalı"
+  );
+
+  assert.match(stageCss, /\.gm-ios-top-guard/);
+  assert.match(stageCss, /:root\.ios\[data-spectrum\]\s*>\s*body\s*>\s*\.gm-ios-top-guard\s*\{[\s\S]*?position:\s*fixed;[\s\S]*?top:\s*0;[\s\S]*?height:\s*12px;[\s\S]*?pointer-events:\s*none;[\s\S]*?background-clip:\s*text;/);
+  const baseIdx = stageCss.indexOf(".work-bar[data-navigation=workspace]");
+  const iosOverrideIdx = stageCss.indexOf(":root.ios[data-spectrum] #root .app.work-shell[data-screen] .main>.work-bar[data-navigation=workspace]");
+  assert.ok(baseIdx >= 0 && iosOverrideIdx > baseIdx, "studio-stage.css içinde :root.ios üst bar kuralı temel work-bar[data-navigation=workspace] kuralından sonra gelmeli");
+  assert.doesNotMatch(
+    stageCss,
+    /border-(?:left|inline-start)(?:-width)?\s*:\s*[2-9](?:\.\d+)?px/i,
+    "studio-stage.css içinde K2b >= 2px sol çizgi olmamalı"
+  );
+
+  assert.match(unifiedCss, /:root\[data-spectrum\]\s+body\s*\{[^}]*#080f20/);
+  assert.match(unifiedCss, /:root\[data-spectrum=light\]\s+body\s*\{[^}]*#f2f6fb/);
+});
+
 const chrome = findChrome();
 test("v9.26.0 Chrome E2E: sade Giriş, Stüdyo, Sohbet, tertemiz prompt, non-italik tipografi ve ışık süzmeleri", { skip: !chrome, timeout: 120000 }, async (t) => {
   const web = http.createServer((req, res) => {
@@ -398,6 +451,19 @@ test("v9.26.0 Chrome E2E: sade Giriş, Stüdyo, Sohbet, tertemiz prompt, non-ita
   assert.equal(chatDesktop.guidePills, 3, "Sohbet hızlı rehber düğmeleri korunmalı");
   assert.equal(chatDesktop.overflow, false, "Sohbet 1440px yatay taşma olmamalı");
 
+  // 3b) Masaüstü (1440x900) 4 kare Üst Menü düğmesi açılıp kapanmalı, sıfır çalışma hatası
+  await js("document.querySelector('.work-bar .gm-top-menu-btn').click()");
+  await until("document.querySelector('#gm-top-drawer [aria-label=\"Gitmapp Sahne\"]')");
+  const desktopDrawerOpen = await js(`(() => {
+    const drawer = document.getElementById('gm-top-drawer');
+    const sahne = drawer?.querySelector('[aria-label="Gitmapp Sahne"]');
+    const rect = drawer?.getBoundingClientRect();
+    return Boolean(drawer && sahne && rect && rect.width > 200 && rect.height > 150);
+  })()`);
+  assert.equal(desktopDrawerOpen, true, "1440px üst menü çekmecesi Sahne düğmeleriyle açılmalı");
+  await js("document.querySelector('#gm-top-drawer button[aria-label=\"Üst menüyü kapat\"]').click()");
+  await until("!document.getElementById('gm-top-drawer')");
+
   // 4) Mobil & Dar Ekranlar (390x844 ve 360x780)
   for (const [w, h] of [[390, 844], [360, 780]]) {
     await cdp("Emulation.setDeviceMetricsOverride", { width: w, height: h, mobile: true, deviceScaleFactor: 2 });
@@ -413,6 +479,76 @@ test("v9.26.0 Chrome E2E: sade Giriş, Stüdyo, Sohbet, tertemiz prompt, non-ita
     await wait(120);
     await checkStudio(`Studio mobile ${w}x${h}`, w === 390);
   }
+
+  // 5) iPad Yatay (1024x768, .ios sınıfı): üst bar bulanıklıksız/en üstte, kök renkler eşit, sol menü başlığıyla hizalı ve 4 kare düğmesi hatasız
+  await cdp("Emulation.setDeviceMetricsOverride", { width: 1024, height: 768, mobile: false, deviceScaleFactor: 2 });
+  await cdp("Page.navigate", { url: `${siteUrl}/#ana` });
+  await until("document.getElementById('home-reference-title')");
+  await js("document.documentElement.classList.add('ios'); window.GitmappAppearance?.setPreference?.('dark'); document.querySelector('.desktop-nav-rail button[aria-label=\"Sol menüyü aç\"]')?.click();");
+  await until("document.querySelector('#workspace-navigation .thread-head button')?.getBoundingClientRect().width > 0");
+  await wait(120);
+
+  const inspectIpad = async (modeLabel, expectedRgb) => {
+    const info = await js(`(() => {
+      const guard = document.querySelector('.gm-ios-top-guard');
+      const gs = guard ? getComputedStyle(guard) : null;
+      const bs = getComputedStyle(document.body);
+      const wb = document.querySelector('.main > .work-bar');
+      const ws = wb ? getComputedStyle(wb) : null;
+      const menuBtn = wb?.querySelector('.gm-top-menu-btn');
+      const sideHeadBtn = document.querySelector('#workspace-navigation .thread-head button');
+      const mRect = menuBtn?.getBoundingClientRect();
+      const sRect = sideHeadBtn?.getBoundingClientRect();
+      return {
+        guardDisplay: gs?.display,
+        guardPos: gs?.position,
+        guardTop: gs?.top,
+        guardHeight: gs?.height,
+        guardPtr: gs?.pointerEvents,
+        guardBg: gs?.backgroundColor,
+        bodyBg: bs.backgroundColor,
+        bodyBgImg: bs.backgroundImage,
+        wbBackdrop: ws?.backdropFilter,
+        wbWebkitBackdrop: ws?.webkitBackdropFilter,
+        wbFilter: ws?.filter,
+        wbOpacity: ws?.opacity,
+        wbZ: Number(ws?.zIndex || 0),
+        wbPadTop: parseFloat(ws?.paddingTop || '0'),
+        menuTop: mRect && mRect.width > 0 ? Math.round(mRect.top) : null,
+        sideTop: sRect && sRect.width > 0 ? Math.round(sRect.top) : null,
+        overflow: document.documentElement.scrollWidth > window.innerWidth + 1,
+      };
+    })()`);
+    assert.equal(info.guardDisplay, "block", `${modeLabel}: .gm-ios-top-guard etkin olmalı`);
+    assert.equal(info.guardPos, "fixed", `${modeLabel}: .gm-ios-top-guard fixed olmalı`);
+    assert.equal(info.guardTop, "0px", `${modeLabel}: .gm-ios-top-guard top 0 olmalı`);
+    assert.equal(info.guardHeight, "12px", `${modeLabel}: .gm-ios-top-guard height 12px olmalı`);
+    assert.equal(info.guardPtr, "none", `${modeLabel}: .gm-ios-top-guard pointer-events none olmalı`);
+    assert.equal(info.guardBg, expectedRgb, `${modeLabel}: .gm-ios-top-guard arka planı uyumlu olmalı`);
+    assert.equal(info.bodyBg, expectedRgb, `${modeLabel}: body arka planı kök renkle eşleşmeli`);
+    assert.equal(info.bodyBgImg, "none", `${modeLabel}: body üzerinde gradyan kalıntısı olmamalı`);
+    assert.equal(info.wbBackdrop, "none", `${modeLabel}: .work-bar backdrop-filter none olmalı`);
+    assert.equal(info.wbFilter, "none", `${modeLabel}: .work-bar filter none olmalı`);
+    assert.equal(info.wbOpacity, "1", `${modeLabel}: .work-bar opacity 1 olmalı`);
+    assert.ok(info.wbZ >= 42, `${modeLabel}: .work-bar z-index >= 42 olmalı (${info.wbZ})`);
+    assert.ok(info.wbPadTop >= 12, `${modeLabel}: .work-bar padding-top >= 12px olmalı (${info.wbPadTop})`);
+    if (info.menuTop !== null && info.sideTop !== null) {
+      assert.ok(Math.abs(info.menuTop - info.sideTop) <= 4, `${modeLabel}: üst bar (${info.menuTop}px) ve sol menü (${info.sideTop}px) dikey hizalı olmalı`);
+    }
+    assert.equal(info.overflow, false, `${modeLabel}: yatay taşma olmamalı`);
+  };
+
+  await inspectIpad("iPad 1024 dark", "rgb(8, 15, 32)");
+  await js("window.GitmappAppearance?.setPreference?.('light')");
+  await wait(120);
+  await inspectIpad("iPad 1024 light", "rgb(242, 246, 251)");
+  await js("window.GitmappAppearance?.setPreference?.('dark')");
+  await wait(100);
+
+  await js("document.querySelector('.work-bar .gm-top-menu-btn').click()");
+  await until("document.querySelector('#gm-top-drawer [aria-label=\"Gitmapp Sahne\"]')");
+  await js("window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))");
+  await until("!document.getElementById('gm-top-drawer')");
 
   assert.deepEqual(pageErrors, [], "Tarayıcıda çalışma hatası olmamalı");
 });

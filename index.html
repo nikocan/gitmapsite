@@ -3,15 +3,15 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
-<meta name="apple-mobile-web-app-capable" content="yes" /><meta name="mobile-web-app-capable" content="yes" /><meta name="apple-mobile-web-app-status-bar-style" content="black" /><meta name="apple-mobile-web-app-title" content="Gitmapp" /><meta name="format-detection" content="telephone=no" /><meta name="color-scheme" content="light dark" />
+<meta name="apple-mobile-web-app-capable" content="yes" /><meta name="mobile-web-app-capable" content="yes" /><meta name="apple-mobile-web-app-status-bar-style" content="default" /><meta name="apple-mobile-web-app-title" content="Gitmapp" /><meta name="format-detection" content="telephone=no" /><meta name="color-scheme" content="light dark" />
 <title>Gitmapp — Yapay zekâ ile uygulama, site ve oyun geliştir</title>
 <meta name="description" content="Fikrini Türkçe anlat. Gitmapp’te Oti ile konuş, tasarımını düzenle ve kod değişikliklerini yayın öncesi incele." />
-<meta name="theme-color" media="(prefers-color-scheme: light)" content="#fafbfc" /><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0d1321" /><meta name="robots" content="index,follow" /><link rel="canonical" href="https://gitmapp.com/" />
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f2f6fb" /><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#080f20" /><meta name="robots" content="index,follow" /><link rel="canonical" href="https://gitmapp.com/" />
 <meta property="og:type" content="website" /><meta property="og:site_name" content="Gitmapp" /><meta property="og:title" content="Gitmapp — Fikrini ürüne dönüştür" />
 <meta property="og:description" content="Fikrini Türkçe anlat. Gitmapp’te Oti ile konuş, tasarımını düzenle ve kod değişikliklerini yayın öncesi incele." /><meta property="og:url" content="https://gitmapp.com/" /><meta property="og:image" content="https://gitmapp.com/brand/og-image.png?v=corp3" /><meta property="og:image:width" content="1200" /><meta property="og:image:height" content="630" /><meta name="twitter:card" content="summary_large_image" /><meta name="twitter:title" content="Gitmapp — Fikrini ürüne dönüştür" /><meta name="twitter:description" content="Uygulama, web sitesi ve oyununu dakikalar içinde geliştir, incele ve tüm cihazlara indir." /><meta name="twitter:image" content="https://gitmapp.com/brand/og-image.png?v=corp3" />
 <link rel="manifest" href="./manifest.webmanifest?v=corp3"><link rel="apple-touch-icon" sizes="180x180" href="./pwa/icon-180.png?v=corp3">
 <link rel="icon" type="image/svg+xml" href="./brand/app-icon.svg?v=corp3" /><link rel="icon" type="image/png" sizes="32x32" href="./pwa/favicon-32.png?v=corp3" />
-<script src="./catalog/workspace-appearance.js?v=8.5.2"></script>
+<script src="./catalog/workspace-appearance.js?v=9.26.1"></script>
 <script src="./spectrum/theme.js?v=1"></script>
 <script src="./spectrum/motion.js?v=1" defer></script>
 <link rel="stylesheet" href="./brand/design-system/tokens.css?v=9.0.2" />
@@ -42,6 +42,7 @@
 <link rel="stylesheet" href="catalog/workspace-focus.css?v=6.84.0">
 </head>
 <body>
+<div class="gm-ios-top-guard" aria-hidden="true"></div>
 <div id="root"></div>
 <script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
 <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
@@ -109,7 +110,7 @@
 <link rel="stylesheet" href="spectrum/work-panel.css?v=7.4.0">
 <link rel="stylesheet" href="spectrum/connect-pane.css?v=6.106.0">
 <link rel="stylesheet" href="spectrum/workspace-context-bar.css?v=6.89.0">
-<link rel="stylesheet" href="spectrum/dot.css?v=9.26.1">
+<link rel="stylesheet" href="spectrum/dot.css?v=9.26.2">
 <link rel="stylesheet" href="spectrum/antigravity-dna.css?v=9.16.0">
 <link rel="stylesheet" href="spectrum/magic-prompt.css?v=6.71.0">
 <link rel="stylesheet" href="spectrum/welcome-auth.css?v=8.3.1">
@@ -159,7 +160,7 @@
 <script src="spectrum/night-stage.js?v=9.26.0"></script>
 <script src="spectrum/dot-bridge.js?v=9.4.1"></script>
 <script src="spectrum/dot-guardian.js?v=9.5.0"></script>
-<script src="spectrum/dot.js?v=9.26.1"></script>
+<script src="spectrum/dot.js?v=9.26.2"></script>
 <script src="spectrum/field-sales.js?v=9.9.0"></script>
 <script src="spectrum/agent-mobile-3d.js?v=9.24.0"></script>
 <script src="spectrum/agent-cloud-mobile.js?v=7.11.0"></script>
@@ -206,7 +207,7 @@
 <script src="spectrum/studio-flow-stage.js?v=9.25.0"></script>
 <script src="spectrum/antigravity-workbench.js?v=9.17.0"></script>
 <script src="spectrum/antigravity-chrome.js?v=9.10.0"></script>
-<script src="spectrum/top-menu-drawer.js?v=9.24.0"></script>
+<script src="spectrum/top-menu-drawer.js?v=9.26.1"></script>
 <script src="spectrum/antigravity-award-showcase.js?v=9.24.0"></script>
 <script src="spectrum/antigravity-discovery-hub.js?v=9.24.0"></script>
 <script src="catalog/topics.js?v=5761"></script>
@@ -216,7 +217,7 @@
 <script src="skills/engineering.js?v=575"></script>
 <link rel="stylesheet" href="spectrum/discovery-refresh.css?v=8.9.0">
 <link rel="stylesheet" href="catalog/template-showcase.css?v=8.1.0">
-<link rel="stylesheet" href="spectrum/studio-stage.css?v=9.24.0">
+<link rel="stylesheet" href="spectrum/studio-stage.css?v=9.26.1">
 <link rel="stylesheet" href="spectrum/dot-aurora.css?v=8.8.1">
 <link rel="stylesheet" href="spectrum/info-help.css?v=9.24.0">
 <script src="spectrum/info-help.js?v=9.24.0"></script>
@@ -228,7 +229,7 @@
 <link rel="stylesheet" href="spectrum/idea-factory-coach.css?v=9.19.0">
 <script src="spectrum/idea-factory-coach.js?v=9.19.0"></script>
 <link rel="stylesheet" href="spectrum/antigravity-mobile-clean.css?v=9.26.0">
-<link rel="stylesheet" href="spectrum/unified.css?v=9.26.0">
+<link rel="stylesheet" href="spectrum/unified.css?v=9.26.1">
 <link rel="stylesheet" href="spectrum/gitmapp-sahne.css?v=9.22.0">
 <script src="spectrum/gitmapp-sahne.js?v=9.22.0"></script>
 <script src="spectrum/store-pro.js?v=9.22.0"></script>
@@ -328,11 +329,15 @@ const ContentReportDialog=p=>React.createElement(getGmDlLegal().ContentReportDia
 const AdminComplianceReports=p=>React.createElement(getGmDlLegal().AdminComplianceReports,p);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.26.1";
+const VERSION="9.26.2";
 const CHANGELOG=[
- {v:"9.26.1",date:"2026-12-18",items:[
+ {v:"9.26.2",date:"2026-12-18",items:[
   "Oti Kod Ajanı hata kartında gerçek başarısızlık nedeni artık gizlenmeden (Neden satırında) gösteriliyor ve GitHub deposu/dalı 404 veya erişim hataları açık mesajla bildiriliyor.",
   "Oti Bağlı Depolar açılır listesinde ve Kod Ajanı ayarlarında bağlı depo kaldırma, depo adını (sahip/depo) düzenleme, aynı başlıklı projeleri depo adıyla ayırma ve tamamlanan/hatalı iş kartını kapatma desteği eklendi."
+ ]},
+ {v:"9.26.1",date:"2026-12-18",items:[
+  "Üst sol 4 kare menü düğmesinin açılırken verdiği çalışma zamanı hatası giderildi.",
+  "iPad/iOS 26–27 üst kenar bulanıklığı giderildi; üst bar en üst katmana alınarak sol menü başlığıyla hizalandı ve kök arka plan renkleri eşitlendi."
  ]},
  {v:"9.26.0",date:"2026-12-18",items:[
   "Giriş sayfası ve Stüdyo başlangıcı sadeleştirildi: prompt içine ve altına sonradan eklenen şeritler, yinelenen rozetler, yönlendirme yazıları, başlangıç rehber kutuları ve otomatik açılan koç kaldırılarak tertemiz bir prompt alanı sunuldu.",
@@ -1917,7 +1922,7 @@ function deployProfile(repo,pkg){
 <script src="spectrum/studio-delivery.js?v=9.24.0"></script>
 <script src="spectrum/seven-studio.js?v=9.26.0"></script>
 <script src="spectrum/seven-catalog.js?v=9.25.0"></script>
-<script src="spectrum/seven-pages.js?v=9.26.1"></script>
+<script src="spectrum/seven-pages.js?v=9.26.2"></script>
 <script src="spectrum/publish-center.js?v=9.6.0"></script>
 <script>
 const {PublishCenter}=window.GitmappPublishCenter({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m})),API,getToken:()=>TOK.get(),getBusiness,STORE_CATS2,slugify2,ONB,GS,AppIcon,GuideLink,Assistant,RadarReview,UiDialog});

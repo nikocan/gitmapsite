@@ -90,6 +90,8 @@ window.GitmappTopMenuDrawer = function ({ React, html, Icon }) {
       { id: "ayar", label: "Yönetici Ayarları", icon: "sliders", active: view === "ayar" }
     ];
 
+    const sahne = typeof window !== "undefined" ? window.GitmappSahne : null;
+
     const renderNavButton = (item) => html`
       <button
         key=${item.id}
@@ -230,9 +232,9 @@ window.GitmappTopMenuDrawer = function ({ React, html, Icon }) {
                 </button>
               `)}
             </div>
-            ${global.GitmappSahne && html`<div class="gm-td-appearance" role="group" aria-label="Gitmapp Sahne">
-              ${global.GitmappSahne.SAHNE_MODES.map((m) => {
-                const isOn = global.GitmappSahne.getSahne() === m.id;
+            ${sahne && Array.isArray(sahne.SAHNE_MODES) && html`<div class="gm-td-appearance" role="group" aria-label="Gitmapp Sahne">
+              ${sahne.SAHNE_MODES.map((m) => {
+                const isOn = sahne.getSahne?.() === m.id;
                 return html`<button
                   key=${m.id}
                   type="button"
@@ -240,7 +242,7 @@ window.GitmappTopMenuDrawer = function ({ React, html, Icon }) {
                   aria-pressed=${isOn}
                   title=${m.name + " — " + m.badge}
                   onClick=${() => {
-                    global.GitmappSahne.setSahne(m.id, { sync: true, adoptAccent: true });
+                    sahne.setSahne?.(m.id, { sync: true, adoptAccent: true });
                     onClose?.();
                   }}
                 >
