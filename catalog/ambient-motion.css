@@ -61,7 +61,7 @@
 @keyframes gm-glyph{0%{content:"·"}20%{content:"✢"}40%{content:"✳"}60%{content:"✶"}80%{content:"✻"}}
 @keyframes gm-think{0%,100%{opacity:.35}50%{opacity:.9}}
 @keyframes gm-burst{0%{opacity:0;transform:scale(.6)}30%{opacity:.9}100%{opacity:0;transform:scale(1.15)}}
-@keyframes gm-open{from{opacity:0;transform:translateY(var(--space-8,8px))}to{opacity:1;transform:none}}
+@keyframes gm-open{from{opacity:0}to{opacity:1}}
 
 @media(prefers-reduced-motion:reduce){
  .activity-icon::after{display:none}

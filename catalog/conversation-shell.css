@@ -3,10 +3,10 @@
  --bg:var(--workspace-bg);--bg2:var(--workspace-sidebar);--card:var(--workspace-composer);
  --line:var(--workspace-line);--txt:var(--workspace-text);--label2:var(--workspace-muted);
  --mut:var(--workspace-muted);--message-user-bg:var(--workspace-composer);--message-user-txt:var(--workspace-text);
- --font-serif:var(--font-ui);height:var(--app-h);min-height:0;overflow:hidden;font-family:var(--font-ui)
+ --font-serif:var(--font-ui);height:var(--app-h);min-height:0;overflow:hidden;overscroll-behavior:none;font-family:var(--font-ui)
 }
-.work-shell .main{display:flex;flex-direction:column;height:var(--app-h);min-height:0;padding:0!important;overflow:hidden}
-.work-shell .main>.view-in{flex:1;min-height:0;width:100%;max-width:none;margin:0;padding:0 var(--space-20);overflow:auto}
+.work-shell .main{display:flex;flex-direction:column;height:var(--app-h);min-height:0;padding:0!important;overflow:hidden;overscroll-behavior:none}
+.work-shell .main>.view-in{flex:1;min-height:0;width:100%;max-width:none;margin:0;padding:0 var(--space-20);overflow-x:hidden;overflow-y:auto;overscroll-behavior:none}
 .work-shell.studio-shell .main>.view-in{overflow:hidden}
 .work-shell .main .ws.ws-inline:not(.studio-focus){height:100%;min-height:0;margin:0;padding-bottom:var(--safe-b)}
 .work-shell:not(.nav-compact)>.cc-side{width:260px;flex:0 0 260px;padding:var(--space-8);background:var(--workspace-sidebar)!important;border:0;box-shadow:none}
@@ -143,7 +143,7 @@
  --workspace-user:var(--workspace-composer);--workspace-user-text:var(--workspace-text);--workspace-action:var(--ink);
  --workspace-float:var(--workspace-sidebar);--workspace-soft:var(--workspace-composer);--workspace-hover:var(--fill2);color-scheme:dark
 }
-html,body{font-family:var(--font-ui);background:var(--workspace-bg);color:var(--workspace-text)}
+html,body{font-family:var(--font-ui);background:var(--workspace-bg);color:var(--workspace-text);overflow:hidden;overscroll-behavior:none}
 .app.work-shell{--message-user-bg:var(--workspace-user);--message-user-txt:var(--workspace-user-text);background:var(--workspace-bg)}
 .work-shell>.ambient{display:none}
 .work-shell .main{position:relative;background:var(--workspace-bg)}
@@ -186,7 +186,7 @@ html,body{font-family:var(--font-ui);background:var(--workspace-bg);color:var(--
 .work-shell .ws-grid.studio-inline{min-height:0;height:100%;gap:0}
 .work-shell .ws:not(.studio-focus) .studio-inline:not(.with-output)>.ws-chat{width:100%;max-width:none;margin-inline:0}
 .work-shell .ws-chat,.work-shell .ws-msgs,.work-shell .ma,.work-shell .ma-t,.work-shell .ma-t>div{background:transparent;border:0;border-radius:0;box-shadow:none}
-.work-shell .ws:not(.studio-focus) .ws-chat>.ws-msgs{padding:var(--space-32) max(var(--space-24),calc((100% - min(80%,960px))/2)) var(--space-32)!important;gap:var(--space-32)!important;scrollbar-gutter:stable;overscroll-behavior:contain}
+.work-shell .ws:not(.studio-focus) .ws-chat>.ws-msgs{padding:var(--space-32) max(var(--space-24),calc((100% - min(80%,960px))/2)) var(--space-32)!important;gap:var(--space-32)!important;scrollbar-gutter:stable;overflow-x:hidden;overflow-y:auto;overscroll-behavior-x:none;overscroll-behavior-y:contain}
 .work-shell .ma,.work-shell .ma-t,.work-shell .ma-t>div,.work-shell .cp-t,.work-shell .studio-message-text{color:var(--txt)!important;font-size:17px;line-height:1.65}
 .work-shell .mu,.work-shell .cp-u,.work-shell .studio-user-message>.studio-message-text{background:var(--workspace-user)!important;color:var(--workspace-user-text)!important;border-radius:var(--r-xl)!important;padding:var(--space-12) var(--space-16)!important;line-height:1.6;font-size:17px;max-width:90%;box-shadow:none}
 .work-shell .ma-a,.work-shell .ma-actions,.work-shell .message-actions{border:0;background:transparent;color:var(--label2)}

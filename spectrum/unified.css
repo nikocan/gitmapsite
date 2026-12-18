@@ -29,6 +29,16 @@
  --paper:#fff; --wash:#f2f6fb; --ink:#0f1f3c; --quiet:#4a5e7c; --rule:#d4e0f2;
  --action:#194bc9; --tint:#eaf1fc;
 }
+html,body{overflow:hidden;overscroll-behavior:none}
+#root,#root .app.work-shell{overflow:hidden;overscroll-behavior:none}
+#root .app.work-shell>.main{min-width:0;background:var(--wash);overflow:hidden;overscroll-behavior:none;contain:style}
+#root .app.work-shell>.main>.view-in{overscroll-behavior:none;transform:none}
+#root .app.work-shell:not(.studio-shell)>.main>.view-in,
+#root .app.work-shell.studio-shell>.main>.view-in:has(.studio-room-start){overflow-x:hidden;overflow-y:auto}
+#root .app.work-shell.studio-shell>.main>.view-in:not(:has(.studio-room-start)){overflow:hidden}
+#root .app.work-shell>.main>.view-in>*{min-width:0;max-width:100%;box-sizing:border-box}
+:is(#root,body) :is(.ws-msgs,.cp-msgs,.thread-scroll,.oti-rail-list,.oti-flow,.cp-dev-stage,.ag-rp-body,.ag-rp-scroll,.gm-dot-log,.gm-dot-canvas-scroll,.el-side,.st-body,.et-body,.ms-body,.skd-body,.navs,.gallery-groups,.pub-drawer-body,.gm-idea-dlg-body,.am3-installer-dialog){overflow-x:hidden;overflow-y:auto;overscroll-behavior-x:none}
+:is(#root,body) :is(.catalog-primary,.catalog-tool-nav,.gm-inspire-track,.night-deck,.sv-pack-row,.ag-media-strip,.gm-top-tabs,.kat-tabs,.skl-views,.cs-tabs,.eng-tabs,.workspace-tabs,.adm-table,.rep-table,.table-wrap,.fs-table-wrap){overscroll-behavior-x:contain}
 #root .app.work-shell .main{min-width:0;background:var(--wash)}
 #root .app.work-shell :is(.work-bar,.gm-top-tabs,.fs-topbar,.fs-studio-bar){
  background:var(--paper);color:var(--ink);border-color:var(--rule);box-shadow:none
@@ -101,7 +111,12 @@
  #root .app.work-shell :is(.fs-studio-bar-left,.fs-studio-bar-right,.gm-acs-hero-actions,.gm-acs-col-head,.git8-panel-head){min-width:0;flex-wrap:wrap}
  #root .app.work-shell :is(.fs-wrap,.gm-acs-wrap,.git8-workspace) button{min-height:42px}
 }
-#root .app.work-shell :is(button,a,input,textarea,select):focus-visible{outline:2px solid #7b9ad9!important;outline-offset:2px}
+#root .app.work-shell :is(button,a,input,textarea,select):focus-visible{outline:2px solid var(--spectrum-focus,#7b9ad9);outline-offset:2px}
+:is(#root,body) :is(.home-reference-composer,.prompt-editor,form.gbox,.gbox.prompt-shell,.home-box,.cp-box,.gm-dot-composer,.gm-dot-input,.gm-dot-tpl-search,.ka-prompt,.ns-compose,.gm-acs-composer,.fs-composer,.creator-input,.et-ask,.ag-web-url,.ag-rp-composer,.ag-st-search,.gm8-find,.gm-wcb-search,.gm-dc-omnibox,.ccpop-q,.cmdk-q,.hk-q,.sqg-in,.plt-new,.oti-rail label,.sbox,.conn-q,.pj-q,.tool-search,.erp-q,.gcc-search,.skm-q,.skl-q,.gm-envato-search,.ag-disc-search,.radar-search-field,.gm-sfs-search,.spectrum-side-search-field,.ks-field) :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]):not([type=submit]):not([type=button]),textarea):is(:focus,:focus-visible){outline:0!important;outline-offset:0!important;box-shadow:none!important}
+:is(#root,body) :is(.gm8-find,.ag-st-search,.ag-rp-composer,.ag-web-url,.ns-compose,.gm-acs-composer,.fs-composer,.creator-input,.et-ask,.gm-wcb-search,.gm-dc-omnibox,.ccpop-q,.cmdk-q,.hk-q,.sqg-in,.plt-new,.oti-rail label,.home-box,.gm-dot-input):focus-within{border-color:var(--spectrum-focus,#7b9ad9);box-shadow:0 0 0 2px color-mix(in srgb,var(--spectrum-focus,#7b9ad9) 32%,transparent)}
+@media(forced-colors:active){
+ :is(#root,body) :is(.home-reference-composer,.prompt-editor,form.gbox,.gbox.prompt-shell,.home-box,.cp-box,.gm-dot-composer,.gm-dot-input,.gm-dot-tpl-search,.ka-prompt,.ns-compose,.gm-acs-composer,.fs-composer,.creator-input,.et-ask,.ag-web-url,.ag-rp-composer,.ag-st-search,.gm8-find,.gm-wcb-search,.gm-dc-omnibox,.ccpop-q,.cmdk-q,.hk-q,.sqg-in,.plt-new,.oti-rail label,.sbox,.conn-q,.pj-q,.tool-search,.erp-q,.gcc-search,.skm-q,.skl-q,.gm-envato-search,.ag-disc-search,.radar-search-field,.gm-sfs-search,.spectrum-side-search-field,.ks-field):focus-within{outline:2px solid Highlight;outline-offset:2px}
+}
 @media(prefers-reduced-motion:no-preference){
  #root .app.work-shell :is(.nav,.thread-work,.git8-map button,.fs-tab,.gm-acs-tab){transition:background-color .18s ease,color .18s ease,border-color .18s ease}
 }
