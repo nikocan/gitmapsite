@@ -1,7 +1,7 @@
 /* Application chrome only. Documents rendered inside project frames retain their theme. */
 :root[data-spectrum] #root .app.work-shell {
- --paper:#121b2d; --wash:#0b1323; --ink:#f2f6ff; --quiet:#b4c3da; --rule:#30415b;
- --action:#96baff; --tint:#1b3050; --solid:#214fd9;
+ --paper:#121b2d; --wash:#0b1323; --ink:#f5f7fc; --quiet:#b4c3da; --rule:#30415b;
+ --action:#aec1e7; --tint:#1b3050; --solid:#214fd9;
  --bg:var(--wash); --bg2:var(--paper); --txt:var(--ink); --mut:var(--quiet); --line:var(--rule);
  --spectrum-bg:var(--wash); --spectrum-shell:var(--paper); --spectrum-panel:var(--paper);
  --spectrum-raised:var(--paper); --spectrum-text:var(--ink); --spectrum-ink:var(--ink);
@@ -13,24 +13,24 @@
 }
 :root[data-spectrum=light] #root .app.work-shell {
  --paper:#fff; --wash:#f6f8fd; --ink:#101d36; --quiet:#52627b; --rule:#dde5f1;
- --action:#194bc9; --tint:#eaf1ff;
+ --action:#194bc9; --tint:#eff3fa;
 }
 #root .app.work-shell .main{min-width:0;background:var(--wash)}
 #root .app.work-shell :is(.work-bar,.gm-top-tabs,.fs-topbar,.fs-studio-bar){
  background:var(--paper);color:var(--ink);border-color:var(--rule);box-shadow:none
 }
 #root .app.work-shell :is(#workspace-navigation,#mobile-navigation){
- --bg:#0b162b;--bg2:#101e36;--txt:#f6f8ff;--mut:#bfcde4;--line:#30405a;
+ --bg:#0b162b;--bg2:#101e36;--txt:#f8f9fd;--mut:#bfcde4;--line:#30405a;
  --spectrum-shell:#0b162b;--spectrum-panel:#101e36;--spectrum-bg:#0b162b;--spectrum-raised:#1b2b45;
- --spectrum-text:#f6f8ff;--spectrum-muted:#bfcee9;--spectrum-hover:#20355a;--spectrum-active:#234ed5;
+ --spectrum-text:#f8f9fd;--spectrum-muted:#bfcee9;--spectrum-hover:#20355a;--spectrum-active:#234ed5;
  --oti-side:#0b162b;--oti-ink:#fff;--oti-muted:#bfcee9;--oti-line:#30405a;
- background:#0b162b!important;color:#f6f8ff!important;border-color:#20304c!important;
+ background:#0b162b!important;color:#f8f9fd!important;border-color:#20304c!important;
 }
 #root .app.work-shell :is(#workspace-navigation,#mobile-navigation) :is(.thread-nav,.thread-head,.thread-scroll,.thread-foot,.side-top,.side-foot,.navs,.thread-list){
- background:#0b162b!important;color:#f6f8ff!important
+ background:#0b162b!important;color:#f8f9fd!important
 }
 #root .app.work-shell :is(#workspace-navigation,#mobile-navigation) :is(.nav,.thread-work,.thread-link,.thread-create,.thread-tools,.thread-search,.thread-close,.thread-back,.thread-row,.logo,.thread-empty,.nav-section summary){
- background:transparent!important;color:#e0eaff!important;border-radius:10px!important
+ background:transparent!important;color:#e7ecf8!important;border-radius:10px!important
 }
 #root .app.work-shell :is(#workspace-navigation,#mobile-navigation) :is(.nav,.thread-work,.thread-link,.thread-row):hover{background:#21375c!important}
 #root .app.work-shell :is(#workspace-navigation,#mobile-navigation) :is(.nav.on,.nav.active,.thread-create,[aria-current=page]){
@@ -87,12 +87,12 @@
  #root .app.work-shell :is(.fs-studio-bar-left,.fs-studio-bar-right,.gm-acs-hero-actions,.gm-acs-col-head,.git8-panel-head){min-width:0;flex-wrap:wrap}
  #root .app.work-shell :is(.fs-wrap,.gm-acs-wrap,.git8-workspace) button{min-height:42px}
 }
-#root .app.work-shell :is(button,a,input,textarea,select):focus-visible{outline:2px solid #558cff!important;outline-offset:2px}
+#root .app.work-shell :is(button,a,input,textarea,select):focus-visible{outline:2px solid #7b9ad9!important;outline-offset:2px}
 @media(prefers-reduced-motion:no-preference){
  #root .app.work-shell :is(.nav,.thread-work,.git8-map button,.fs-tab,.gm-acs-tab){transition:background-color .18s ease,color .18s ease,border-color .18s ease}
 }
 /* Light-mode thread animation defaults assume a pale rail. */
 #root .app.work-shell :is(#workspace-navigation,#mobile-navigation) .thread-link[aria-current=true]{background:#214fd9!important;color:white!important}
 #root .app.work-shell :is(#workspace-navigation,#mobile-navigation) .thread-link > span:first-of-type{color:inherit!important}
-#root .app.work-shell :is(#workspace-navigation,#mobile-navigation) .thread-row-wrap[data-status=running] .thread-link:not([aria-current=true]) > span:first-of-type{color:#94e6ff!important}
-#root .app.work-shell :is(#workspace-navigation,#mobile-navigation) :is(.ag-side-new-chat,.ag-side-filter-btn,.ag-side-sec-toggle,.ag-side-sec-add,.thread-row-act){color:#e2ebff!important;background:#142540!important}
+#root .app.work-shell :is(#workspace-navigation,#mobile-navigation) .thread-row-wrap[data-status=running] .thread-link:not([aria-current=true]) > span:first-of-type{color:#acd9e7!important}
+#root .app.work-shell :is(#workspace-navigation,#mobile-navigation) :is(.ag-side-new-chat,.ag-side-filter-btn,.ag-side-sec-toggle,.ag-side-sec-add,.thread-row-act){color:#e9edf8!important;background:#142540!important}
