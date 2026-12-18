@@ -1,0 +1,1312 @@
+diff --git a/README.md b/README.md
+index 9f63a7a..9864e8c 100644
+--- a/README.md
++++ b/README.md
+@@ -475,3 +475,17 @@ Katalog ve önizleme dosyaları `catalog/sector-studio/` altında bulunur. Taray
+ - **Çalışma düzeni:** 6.27.7–6.28.1 zinciri; tek sohbet ve mesaj kutusu, ayrı geniş tasarım tuvali, Önizleme/Tasarım/Kod kısayolları, bağlantı merkezi ve PR #121 ajan denetimleri birlikte bulunur.
+ - **Testler:** `node --test server/*.test.mjs` (222), `node tools/acceptance/v6282.mjs --logic` (128), kural kapısı ve telefon/iPad/masaüstü tarayıcı kabulü. [Ayrıntılı kabul kaydı](validation/screens/v6282/README.md).
+ - **Kural uyumu:** Kök yönerge tüm izin/yayın/test koşulları korunarak 5000 karakterlik okuma sınırına sığdırıldı. İş akışları ve onay kuralları değiştirilmedi.
++
++### 6.28.3 · Menü ve çalışma alanı hizası
++
++- **Nerede:** Bilgisayar ve iPad’de açık sol menü; genel sohbet ve Stüdyo başlığı.
++- **Ne yapar:** Menü gerçek genişliği kadar yer ayırır. Başlık ve mesaj kutusu menünün altında kalmaz; dar menüde kalan alan genişler. Telefon menüsü ve tam genişlikte tasarım görünümü korunur.
++- **Testler:** 222 sunucu ve 128 arayüz testi; açık/dar menü, telefon açılır menüsü ve tasarım tuvali tarayıcı ölçümleri. [Kabul kaydı](validation/screens/v6283/README.md).
++
++### 6.28.4 · Tasarımda canlı işlem imleci
++
++- **Nerede:** `catalog/design-activity.js` tuval içindeki işlem imlecini; `index.html` içindeki `DesignScene` ve `designRuntime` gerçek isteğin ve öğe değişikliğinin durumunu yönetir.
++- **Ne yapar:** Ortak mesaj kutusundan veya tasarım özelliklerinden gönderilen seçili öğe isteğini hazırlanıyor, uygulanıyor, tamamlandı ve hata durumlarıyla gösterir. İmleç öğenin gerçek konumunu izler; durum etiketi dar ekranda seçili metni örtmez. Başarı yalnız metin ve hesaplanan stiller tuvalde doğrulanınca gösterilir; kısa CSS geçişlerinin bitmesi beklenir.
++- **Yaşam döngüsü:** Onaylanan seçim, oturum, hesap veya sahne değişince eski yanıt bırakılır. Bekleyen düzenlemeyi atma sorusunda vazgeçildiğinde asıl seçim, elle değişiklikler ve devam eden istek korunur. Aynı seçicinin altında başka bir DOM öğesi oluşursa eski değişiklik ona uygulanmaz. Hareket azaltma tercihi korunur; imleç kaydedilen HTML'e veya vektör çıktısına eklenmez.
++- **Ses yolu:** Mevcut **Sesle yaz** ortak mesaj kutusunu doldurur. Gönderilen tasarım isteği aynı seçili öğe ve imleç akışına girer; bu sürüm yeni bir ses sağlayıcısı veya arka planda sürekli dinleme eklemez.
++- **Testler:** `node --test server/*.test.mjs` (222), `node tools/acceptance/v6284.mjs --logic` (156); 28 yeni imleç testi, önceki elle düzenleme yarışları, masaüstü/tablet/telefon ve CSS geçişli gerçek tarayıcı kabulü. Seçim değiştirme onayında kabul ve vazgeçme yolları gerçek sahne/tuval işleyicileriyle ayrıca doğrulanır. [Kabul kaydı](validation/screens/v6284/README.md).
+diff --git a/catalog/clean-workspace.css b/catalog/clean-workspace.css
+index 7366cf1..13f7936 100644
+--- a/catalog/clean-workspace.css
++++ b/catalog/clean-workspace.css
+@@ -39,9 +39,9 @@ html,body{background:var(--clean-bg);color:var(--clean-text)}
+ .work-shell .main>.view-in,.work-shell .ws,.work-shell .ws-grid,.work-shell .ws-chat{background:transparent}
+ .work-shell .main>.view-in{scrollbar-gutter:auto}
+ 
+-/* Navigation is a compact floating surface; it never squeezes the canvas. */
++/* Desktop navigation keeps its compact surface and reserves its visible width. */
+ @media(min-width:821px){
+- .work-shell:not(.nav-compact)>.side.cc-side{position:fixed;inset:var(--space-12) auto var(--space-12) var(--space-12);width:232px;flex-basis:232px;height:calc(var(--app-h) - var(--space-24))!important;max-height:calc(var(--app-h) - var(--space-24));padding:var(--space-8)!important;gap:var(--space-4);border:0;border-radius:var(--r-l);z-index:60;background:var(--clean-panel)!important;box-shadow:var(--clean-shadow);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px)}
++ .work-shell:not(.nav-compact)>.side.cc-side{position:sticky;inset:var(--space-12) auto auto;margin:var(--space-12);width:232px;flex-basis:232px;height:calc(var(--app-h) - var(--space-24))!important;max-height:calc(var(--app-h) - var(--space-24));padding:var(--space-8)!important;gap:var(--space-4);border:0;border-radius:var(--r-l);z-index:60;background:var(--clean-panel)!important;box-shadow:var(--clean-shadow);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px)}
+ }
+ .work-shell .cc-side .side-top{min-height:44px;padding:var(--space-4) var(--space-8)!important;margin:0;gap:var(--space-4)}
+ .work-shell .cc-side .side-top .wordmark{font-size:21px!important}
+diff --git a/catalog/design-activity.js b/catalog/design-activity.js
+new file mode 100644
+index 0000000..a386b53
+--- /dev/null
++++ b/catalog/design-activity.js
+@@ -0,0 +1,127 @@
++// Design-only feedback. The self-contained runtime is serialized into the sandboxed canvas.
++(function(root,factory){
++  const api=factory();
++  if(typeof module==="object"&&module.exports)module.exports=api;
++  else root.GM_DESIGN_ACTIVITY=api;
++})(typeof window!=="undefined"?window:this,function(){
++  function createRuntime({window,document,resolveTarget,onResult,theme={}}){
++    let current=null,newest=0,disposed=false,frame=0,timer=0,verification=0;
++    const host=document.createElement("div");
++    host.setAttribute("data-gms-activity","");host.hidden=true;
++    host.setAttribute("role","status");host.setAttribute("aria-live","polite");host.setAttribute("aria-atomic","true");
++    Object.assign(host.style,{position:"fixed",left:"0",top:"0",width:"1px",height:"1px",pointerEvents:"none",zIndex:"2147483647"});
++    const variables={accent:"Highlight",background:"Canvas",text:"CanvasText",error:"CanvasText",radius:"8px",gap:"6px",pad:"8px"};
++    for(const [key,fallback] of Object.entries(variables))host.style.setProperty("--cursor-"+key,String(theme[key]||fallback));
++    const shadow=host.attachShadow({mode:"open"}),sheet=document.createElement("style");
++    sheet.textContent=`
++      :host{contain:layout style;isolation:isolate}
++      :host([hidden]){display:none!important}
++      .cursor{position:absolute;left:0;top:0;width:24px;height:28px;color:var(--cursor-accent);filter:drop-shadow(0 1px 2px var(--cursor-background));transition:opacity 150ms}
++      .pointer{display:block;width:18px;height:24px;background:currentColor;clip-path:polygon(0 0,100% 65%,58% 70%,78% 100%,57% 100%,37% 74%,0 100%)}
++      .mark{position:absolute;left:14px;top:12px;display:grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--cursor-background);color:var(--cursor-accent);font:700 13px/1 system-ui}
++      .label{position:absolute;left:26px;top:2px;display:block;width:max-content;max-width:var(--cursor-max-label);padding:var(--cursor-gap) var(--cursor-pad);border-radius:var(--cursor-radius);background:var(--cursor-background);color:var(--cursor-text);font:500 14px/1.35 system-ui;overflow-wrap:anywhere;box-shadow:0 2px 8px color-mix(in srgb,var(--cursor-background) 65%,transparent)}
++      :host([data-left]) .label{left:auto;right:8px}
++      :host([data-phase="thinking"]) .mark,:host([data-phase="applying"]) .mark{animation:gm-design-pulse 1100ms ease-in-out infinite}
++      :host([data-phase="error"]) .mark{color:var(--cursor-error)}
++      @keyframes gm-design-pulse{50%{opacity:.45}}
++      @media(prefers-reduced-motion:reduce){.cursor,.mark{animation:none!important;transition:none!important}}
++      :host([data-reduced-motion]) .cursor,:host([data-reduced-motion]) .mark{animation:none!important;transition:none!important}
++    `;
++    const cursor=document.createElement("span"),pointer=document.createElement("span"),mark=document.createElement("span"),label=document.createElement("span");
++    cursor.className="cursor";pointer.className="pointer";mark.className="mark";label.className="label";
++    pointer.setAttribute("aria-hidden","true");mark.setAttribute("aria-hidden","true");
++    cursor.append(pointer,mark);shadow.append(sheet,cursor,label);
++    // Not under body: vector export and application content traversal cannot include this UI.
++    document.documentElement.append(host);
++    const media=window.matchMedia?.("(prefers-reduced-motion: reduce)");
++    const motion=()=>host.toggleAttribute("data-reduced-motion",!!media?.matches);
++    motion();media?.addEventListener?.("change",motion);
++    const key=path=>JSON.stringify(path);
++    const resolve=path=>{try{return resolveTarget(path)}catch{return null}};
++    const clearTimer=()=>{if(timer){window.clearTimeout(timer);timer=0}};
++    const clearVerification=()=>{if(verification){window.clearTimeout(verification);verification=0}};
++    function position(){
++      frame=0;if(disposed||!current)return;
++      const el=resolve(current.path);
++      if(!el||el!==current.element||!el.isConnected){host.hidden=true;return}
++      const r=el.getBoundingClientRect(),w=window.innerWidth,h=window.innerHeight;
++      const style=window.getComputedStyle?.(el);
++      if(!w||!h||r.width<=0||r.height<=0||r.bottom<=0||r.top>=h||r.right<=0||r.left>=w||style?.visibility==="hidden"||style?.display==="none"){
++        host.hidden=true;return;
++      }
++      const x=Math.max(8,Math.min(w-24,r.right-18)),y=Math.max(8,Math.min(h-36,r.top+Math.min(18,r.height/2)));
++      host.style.left=x+"px";host.style.top=y+"px";
++      host.toggleAttribute("data-left",x>w/2);
++      host.style.setProperty("--cursor-max-label",Math.max(72,Math.min(240,x>w/2?x-16:w-x-32))+"px");
++      host.hidden=false;
++      // Keep the readable status beside the selection without covering its text.
++      const labelHeight=label.getBoundingClientRect().height||32;
++      const labelY=r.top>=labelHeight+16?r.top-labelHeight-8:r.bottom+labelHeight+8<h?r.bottom+8:y+32;
++      label.style.top=Math.max(8,Math.min(h-labelHeight-8,labelY))-y+"px";
++    }
++    function schedule(){if(!disposed&&current&&!frame)frame=window.requestAnimationFrame(position)}
++    const resize=window.ResizeObserver?new window.ResizeObserver(schedule):null;
++    const mutation=window.MutationObserver?new window.MutationObserver(schedule):null;
++    mutation?.observe(document.body,{subtree:true,childList:true,attributes:true,characterData:true});
++    window.addEventListener("scroll",schedule,true);window.addEventListener("resize",schedule);
++    function paint(phase,text){
++      current.phase=phase;host.setAttribute("data-phase",phase);
++      mark.textContent={thinking:"…",applying:"↗",applied:"✓",error:"!"}[phase]||"";
++      label.textContent=String(text||{thinking:"Tasarım hazırlanıyor",applying:"Seçime uygulanıyor",applied:"Tuvalde güncellendi · kaydedilmedi",error:"Değişiklik uygulanamadı"}[phase]).slice(0,160);
++      position();
++    }
++    function invalidate(){
++      clearTimer();clearVerification();current=null;host.hidden=true;label.textContent="";host.removeAttribute("data-phase");resize?.disconnect();
++      if(frame){window.cancelAnimationFrame(frame);frame=0}
++    }
++    function update(info){
++      if(disposed||!info)return false;
++      if(info.phase==="idle"){invalidate();return true}
++      const id=info.requestId,path=info.path;
++      if(!Number.isSafeInteger(id)||id<1||!Array.isArray(path)||!path.length||!["thinking","applying","error"].includes(info.phase))return false;
++      if(id<newest||id===newest&&(!current||current.key!==key(path)))return false;
++      if(id>newest){
++        if(info.phase==="error")return false;
++        invalidate();newest=id;
++        const element=resolve(path);if(!element?.isConnected)return false;
++        current={id,path,key:key(path),element,phase:info.phase};resize?.observe(element);
++      }else if(current.phase==="applied"||current.phase==="error"||current.phase==="applying"&&info.phase==="thinking")return false;
++      clearTimer();paint(info.phase,info.label);
++      if(info.phase==="error"){clearVerification();timer=window.setTimeout(invalidate,5000)}
++      return true;
++    }
++    function canApply(info){
++      if(disposed||!current||current.phase!=="applying"||info?.requestId!==current.id||key(info.path)!==current.key)return false;
++      const element=resolve(current.path);return element===current.element&&!!element?.isConnected;
++    }
++    function verify(info,probe){
++      if(!canApply(info)){complete({...info,ok:false});return}
++      clearVerification();let attempts=0;
++      function check(){
++        verification=0;if(!canApply(info)){complete({...info,ok:false});return}
++        let ok=false;try{ok=probe()===true}catch{}
++        if(ok||attempts++>=25){complete({...info,ok});return}
++        // Generated pages may transition their CSS; wait for the real final value.
++        verification=window.setTimeout(check,40);
++      }
++      check();
++    }
++    function complete(info){
++      if(disposed||!current||current.phase!=="applying"||info?.requestId!==current.id||key(info.path)!==current.key)return false;
++      clearVerification();
++      const element=resolve(current.path),ok=!!info.ok&&element===current.element&&!!element?.isConnected;
++      paint(ok?"applied":"error",ok?info.label:info.error||"Öğe değişti. Yeniden seç ve dene.");
++      clearTimer();timer=window.setTimeout(invalidate,ok?2600:5000);
++      onResult?.({requestId:current.id,path:current.path,ok,error:ok?undefined:info.error||"Seçili öğe doğrulanamadı."});
++      return true;
++    }
++    function dispose(){
++      if(disposed)return;invalidate();disposed=true;
++      window.removeEventListener("scroll",schedule,true);window.removeEventListener("resize",schedule);window.removeEventListener("pagehide",dispose);
++      media?.removeEventListener?.("change",motion);mutation?.disconnect();host.remove();
++    }
++    window.addEventListener("pagehide",dispose);
++    return {update,canApply,verify,complete,invalidate,dispose};
++  }
++  return {createRuntime};
++});
+diff --git a/index.html b/index.html
+index 7ba2f76..7ec3661 100644
+--- a/index.html
++++ b/index.html
+@@ -4098,7 +4098,7 @@ body:has(.chat-workspace) .gmdock{display:none}
+ <link rel="stylesheet" href="catalog/canvas-workspace.css?v=6.27.8">
+ <link rel="stylesheet" href="catalog/unified-workspace.css?v=6.28.0">
+ <link rel="stylesheet" href="catalog/connector-center.css?v=6.28.0">
+-<link rel="stylesheet" href="catalog/clean-workspace.css?v=6.28.1">
++<link rel="stylesheet" href="catalog/clean-workspace.css?v=6.28.3">
+ </head>
+ <body>
+ <div id="root"></div>
+@@ -4125,6 +4125,7 @@ body:has(.chat-workspace) .gmdock{display:none}
+ <script src="catalog/connector-center.js?v=6.28.0"></script>
+ <script src="catalog/connector-host.js?v=6.28.0"></script>
+ <script src="catalog/image-workspace.js?v=6.27.5"></script>
++<script src="catalog/design-activity.js?v=6.28.4"></script>
+ <script src="catalog/topics.js?v=5761"></script>
+ <script src="catalog/curated.js?v=5761"></script>
+ <script src="catalog/template-theme.js?v=5772"></script>
+@@ -4135,8 +4136,10 @@ const {useState,useEffect,useMemo,useCallback,useRef}=React;
+ const html=htm.bind(React.createElement);
+ 
+ /* ================= SÜRÜM / GÜNCELLEMELER ================= */
+-const VERSION="6.28.2";
++const VERSION="6.28.4";
+ const CHANGELOG=[
++ {v:"6.28.4",date:"2026-12-01",items:["Tasarım tuvalinde seçili öğeyi izleyen canlı işlem imleci eklendi. Sesle veya yazarak gönderdiğin tasarım isteğinde hazırlanıyor, uygulanıyor ve sonuç durumları gerçek işlemden gelir; kaydırınca ve ekran değişince imleç öğeyi takip eder.","Tuval değişikliği doğrulanmadan başarı gösterilmez. Seçim, hesap veya çalışma alanı değişirse eski yanıt yeni öğeye uygulanmaz; başarısız istek yeniden denenebilir. Azaltılmış hareket tercihi korunur ve işlem imleci kaydedilen tasarıma ya da vektör çıktısına eklenmez."]},
++ {v:"6.28.3",date:"2026-12-01",items:["Bilgisayar ve iPad’de sol menü açıkken çalışma başlığı ve sohbet alanı menünün yanında kalır. Menü daraltıldığında çalışma alanı genişler; telefonda açılır menü düzeni korunur."]},
+  {v:"6.28.2",date:"2026-12-01",items:["Hesap değiştirirken bekleyen sohbet kaydı önceki hesabında kalır; geciken proje ve kredi yanıtları yeni hesabın ekranına taşınmaz.","Üretilen görsel projeye eklenemediğinde medya penceresi açık kalır. Sonucunu kaybetmeden yeniden deneyebilir veya indirebilirsin."]},
+  {v:"6.28.1",date:"2026-12-01",items:["Çalışma alanı gece mavisi, kenar ışıkları ve kompakt cam panellerle sadeleşti. Üst araçlar tek satırda; panel, kart ve bölüm çizgileri kaldırıldı.","Sonuçlar konuşmada kalır. Önizleme, Tasarım ve Kod kısayolları hem çıktıdan hem proje başlığından açılır; yeni çıktı sohbeti kendiliğinden bölmez.","Tasarım ayrı ve geniş tuvalde açılır. Tek araç satırından sohbete dönebilir, özellikleri açabilir veya görünümler arasında geçebilirsin. Tasarım sohbeti açıldığında mesaj geçmişi ve yazı alanı aynı kompakt yan panelde kalır.","Yeni başlangıç görünümü Koyu. Daha önce seçtiğin Sistem, Açık veya Koyu korunur; görünüm ayarı yalnız Gitmapp kabuğunu değiştirir.","Tasarım, önizleme ve kod araçları telefon ve iPad’de tek satıra toplandı; ikincil araçlar menüden erişilir. Tasarım kaydından sonra oluşabilen boş önizleme düzeltildi; taslak ve uygulamanın form durumu görünüm geçişlerinde korunur."]},
+  {v:"6.28.0",date:"2026-12-01",items:["Bağlantılar tek merkezde: GitHub, Google, Canva, Higgsfield ve Hostinger hesapları, gerçek erişim durumu ve kullanılabilir işlemleri aynı ekranda gösterir. Yeniden bağlanma ve bağlantı denetimi buradan yapılır.","Projeler, kataloglar, beceriler, ajanlar ve yönetim ekranları ortak açık/koyu görünüm, sayfa başlığı, form ve tablo düzeni kullanır. Sol menüde bağlantılar ve ajanlar doğrudan açılır; yönetici araçları işlerine göre gruplanır.","Canva ve Higgsfield araçları bağlantı merkezinden mevcut çalışma alanında açılır. Sonuçlar aynı projenin sohbetine ve görsel atölyesine alınır. Canva dönüşü doğrulanır ve yinelenen dışa aktarma önlenir.","Google giriş hesabı ile Drive, Gmail ve Takvim yetkileri birbirinden ayrılır. Uygulama eklentileri ayrı yapılandırma olarak korunur; yerel bir ayar artık doğrulanmış hesap bağlantısı gibi gösterilmez.","Sağlayıcı hataları, eksik yetki, süre aşımı ve denetlenemeyen anahtarlar açık durumlarla gösterilir. Hesap değiştirilince önceki bağlantı sonucu yeni hesaba taşınmaz."]},
+@@ -8058,7 +8061,7 @@ function elementPath(node){
+    }
+    return parts;
+  }
+-function designRuntime(rules, editing, nodePath, vectors) {
++function designRuntime(rules, editing, nodePath, vectors, activityFactory, activityTheme) {
+  const sheet = document.createElement("style");
+  document.head.append(sheet);
+  let active = null, selecting = editing;
+@@ -8112,11 +8115,29 @@ function designRuntime(rules, editing, nodePath, vectors) {
+  render();
+  new MutationObserver(()=>{if(rules.some(r=>typeof r.values.text==="string")) applyText()}).observe(document.body,{subtree:true,childList:true,characterData:true});
+  if(!editing) return;
++  const activity=activityFactory?.({window,document,theme:activityTheme,resolveTarget:path=>document.querySelector(selector(path)),
++    onResult:result=>parent.postMessage({gm:"design-activity-result",...result},"*")});
++  function applied(path,values){
++    const el=document.querySelector(selector(path));if(!el?.isConnected||!values||!Object.keys(values).length)return false;
++    const css=getComputedStyle(el),clean=value=>String(value).replace(/[\s"']/g,"").toLowerCase();
++    return Object.entries(values).every(([name,value])=>{
++      if(name==="text")return labelNode(el)?.data===value;
++      if(name==="icon")return getComputedStyle(el,"::before").content===JSON.stringify(value+" ");
++      if(name==="primary"||name==="accent")return el.localName==="body"&&clean(css.getPropertyValue(name==="primary"?"--pr":"--ac"))===clean(value);
++      if(!["color","backgroundColor","fontSize","borderRadius","padding","textAlign","fontFamily","flexDirection","gap","justifyContent"].includes(name))return false;
++      const actual=css[name];
++      if(["padding","fontSize","borderRadius","gap"].includes(name))return String(actual).split(/\s+/).every(part=>Number.parseFloat(part)===Number(value));
++      if((name==="color"||name==="backgroundColor")&&/^#[a-f0-9]{6}$/i.test(value))return clean(actual)==="rgb("+[1,3,5].map(at=>parseInt(value.slice(at,at+2),16)).join(",")+")";
++      return clean(actual)===clean(value);
++    });
++  }
+  const overlay=document.createElement("style");
+  overlay.textContent="[data-gms-target]{outline:2px solid #775bf5!important;outline-offset:-2px!important}";
+  document.head.append(overlay);
+  function pick(el) {
+    if(!el || !(el instanceof HTMLElement) || el===document.documentElement) return;
++   // Selection is provisional until the parent accepts discarding pending edits.
++   // Its idle message cancels accepted changes; design-restore preserves a declined change.
+    if(active) active.removeAttribute("data-gms-target");
+    active=el; active.setAttribute("data-gms-target","");
+    const s=getComputedStyle(el),label=labelNode(el);
+@@ -8131,8 +8152,9 @@ function designRuntime(rules, editing, nodePath, vectors) {
+  },true);
+  window.addEventListener("message",e=>{
+    if(e.source!==parent || !e.data) return;
+-   if(e.data.gm==="design-clear" && active){active.removeAttribute("data-gms-target");active=null}
+-   if(e.data.gm==="design-mode") {selecting=e.data.selecting;if(!selecting&&active) active.removeAttribute("data-gms-target")}
++    if(e.data.gm==="design-activity"){activity?.update(e.data);return}
++    if(e.data.gm==="design-clear"){activity?.invalidate();if(active){active.removeAttribute("data-gms-target");active=null}}
++    if(e.data.gm==="design-mode") {selecting=e.data.selecting;if(!selecting){activity?.invalidate();if(active)active.removeAttribute("data-gms-target")}}
+    if(e.data.gm==="design-export")parent.postMessage({gm:"design-vectors",snapshot:vectors()},"*");
+    if(e.data.gm==="design-restore"){const el=document.querySelector(selector(e.data.path));if(active)active.removeAttribute("data-gms-target");active=el;el?.setAttribute("data-gms-target","")}
+    if(e.data.gm==="design-page")pick(document.body);
+@@ -8147,7 +8169,13 @@ function designRuntime(rules, editing, nodePath, vectors) {
+      if(el)pick(el);
+    }
+    if(e.data.gm==="design-parent" && active?.isConnected) pick(active.parentElement);
+-   if(e.data.gm==="design-rules"){rules=e.data.rules;render()}
++    if(e.data.gm==="design-rules"){
++      const operation=e.data.activity;
++      if(operation&&!activity?.canApply(operation)){activity?.complete({...operation,ok:false,error:"Seçili öğe değişti. Yeniden seç ve dene."});return}
++      rules=e.data.rules;
++      try{render();if(operation)activity?.verify({...operation,error:"Değişiklik tuvalde doğrulanamadı. Öğeyi yeniden seç ve dene."},()=>applied(operation.path,operation.values))}
++      catch(error){if(operation)activity?.complete({...operation,ok:false,error:"Değişiklik uygulanamadı. Öğeyi yeniden seç ve dene."});else throw error}
++    }
+  });
+ }
+ const designMarker=/\n<!-- gitmapp-design:v1 --><script type="application\/json" data-gms-rules>([^<]*)<\/script><script>[\s\S]*?<\/script><!-- \/gitmapp-design -->/;
+@@ -8365,7 +8393,10 @@ function withStoreShim(h){if(!h||h.includes("data-gm-shim"))return h;const S=STO
+ function designDocument(base,rules,editing=false) {
+  if(!editing&&!rules.length) return base;
+  const data=JSON.stringify(rules).replace(/</g,"\\u003c");
+- const block='\n<!-- gitmapp-design:v1 --><script type="application/json" data-gms-rules>'+data+'<\/script><script>('+designRuntime.toString()+')(JSON.parse(document.currentScript.previousElementSibling.textContent),'+editing+','+elementPath.toString()+(editing?','+sceneVectors.toString():'')+');<\/script><!-- /gitmapp-design -->';
++ const factory=editing&&typeof window!=="undefined"&&window.GM_DESIGN_ACTIVITY?.createRuntime;
++ const tokens=factory?getComputedStyle(document.documentElement):null;
++ const theme=tokens?Object.fromEntries(Object.entries({accent:"--acc",background:"--card",text:"--txt",error:"--warn",radius:"--r-m",gap:"--space-6",pad:"--space-8"}).map(([key,name])=>[key,tokens.getPropertyValue(name).trim()])):{};
++ const block='\n<!-- gitmapp-design:v1 --><script type="application/json" data-gms-rules>'+data+'<\/script><script>('+designRuntime.toString()+')(JSON.parse(document.currentScript.previousElementSibling.textContent),'+editing+','+elementPath.toString()+(editing?','+sceneVectors.toString()+','+(factory?factory.toString():'null')+','+JSON.stringify(theme).replace(/</g,"\\u003c"):'')+');<\/script><!-- /gitmapp-design -->';
+  const closing=/<\/body\s*>\s*(?:<\/html\s*>)?\s*$/i.exec(base);
+  return closing?base.slice(0,closing.index)+block+base.slice(closing.index):base+block;
+ }
+@@ -8424,6 +8455,48 @@ function DesignScene({project,resolve,taskPreview,save,close,aiBody,spent,failAu
+  },[]);
+  const zoom=device==="auto"||!bounds.width?1:Math.min(1,bounds.width/Number(device));
+  const post=msg=>frame.current?.contentWindow?.postMessage(msg,"*");
++  // A completion belongs to one request, selection and signed-in session.
++  const cursor=useRef(null),cursorTimer=useRef(0),alive=useRef(true),identity=useRef(null);
++  const sessionToken=TOK.get();identity.current={account,token:sessionToken};
++  function clearCursor(ticket){
++    if(ticket!==undefined&&cursor.current?.requestId!==ticket)return;
++    clearTimeout(cursorTimer.current);cursorTimer.current=0;cursor.current=null;post({gm:"design-activity",phase:"idle"});if(alive.current)setAsking(false);
++  }
++  function currentCursor(ticket){
++    const c=cursor.current;
++    return alive.current&&request.current===ticket&&c?.requestId===ticket&&c.account===identity.current.account&&c.token===TOK.get();
++  }
++  function beginCursor(ticket,path,phase="thinking",details={}){
++    clearCursor();cursor.current={requestId:ticket,path,key:JSON.stringify(path),account:identity.current.account,token:TOK.get(),awaiting:false,...details};
++    post({gm:"design-activity",phase,requestId:ticket,path});
++  }
++  function queueCursor(ticket,values,details={}){
++    if(!currentCursor(ticket)||!Object.keys(values).length)return false;
++    const c=Object.assign(cursor.current,details,{awaiting:true});
++    c.queued={requestId:ticket,path:c.path,values,label:details.label||"Tuvalde güncellendi · kaydedilmedi"};
++    post({gm:"design-activity",phase:"applying",requestId:ticket,path:c.path});
++    clearTimeout(cursorTimer.current);
++    cursorTimer.current=setTimeout(()=>{
++      if(!currentCursor(ticket)){clearCursor(ticket);return}
++      if(!c.awaiting)return;c.awaiting=false;c.queued=null;setAsking(false);
++      const message="Tuvalden doğrulama alınamadı. Öğeyi yeniden seçip dene; taslağın korunuyor.";
++      setFeedback(message);if(c.fromChat)report("assistant",message);
++      post({gm:"design-activity",phase:"error",requestId:ticket,path:c.path,label:"Tuval doğrulanamadı"});
++    },3000);
++    return true;
++  }
++  function sendRules(next){
++    const c=cursor.current,operation=c&&currentCursor(c.requestId)&&c.queued;
++    if(operation)c.queued=null;
++    post({gm:"design-rules",rules:next,...(operation?{activity:operation}:{})});
++  }
++  function cursorResult(result){
++    const c=cursor.current;
++    if(!currentCursor(result.requestId)||!c.awaiting||JSON.stringify(result.path)!==c.key)return;
++    clearTimeout(cursorTimer.current);cursorTimer.current=0;c.awaiting=false;c.queued=null;setAsking(false);
++    if(result.ok===true){if(c.commitRecipe)setRecipe(r=>r&&({...r,applied:true}));setFeedback(c.feedback||"Seçime uygulandı · taslağa kaydedebilirsin");if(c.fromChat)report("assistant",c.success||"Seçili öğe taslakta güncellendi. Çıktıya aktarmak için Taslağa kaydet’e dokun.")}
++    else{const message="Değişiklik tuvalde doğrulanamadı. Öğeyi yeniden seç ve dene.";setFeedback(message);if(c.fromChat)report("assistant",message)}
++  }
+  const changed=base!==initial.base||JSON.stringify(initial.rules)!==JSON.stringify(rules);
+  const pending=Object.keys(delta).length>0;
+  const id=JSON.stringify(target?.path);
+@@ -8439,13 +8512,18 @@ function DesignScene({project,resolve,taskPreview,save,close,aiBody,spent,failAu
+      secili:target?{etiket:target.tag,metin:String(values.text??target.label).slice(0,200),ozellikler:values,yol:target.path}:null}};
+    return ()=>{stateRef.current=null};
+  });
+- useEffect(()=>{
+-   return ()=>{request.current++};
+- },[]);
++  useEffect(()=>{
++    alive.current=true;return ()=>{alive.current=false;request.current++;clearCursor()};
++  },[]);
++  useEffect(()=>{
++    const c=cursor.current;
++    if(c&&(c.account!==account||c.token!==sessionToken)){clearCursor();request.current++;setRecipe(null)}
++  },[account,sessionToken]);
+  useEffect(()=>{
+    function receive(e){
+      const d=e.data;
+      if(e.source!==frame.current?.contentWindow)return;
++      if(d?.gm==="design-activity-result"){cursorResult(d);return}
+      if(d?.gm==="design-vectors"&&exportRequested.current){
+        exportRequested.current=false;
+        if(Array.isArray(d.snapshot?.layers)&&Number.isFinite(d.snapshot.width)&&Number.isFinite(d.snapshot.height))downloadVectors(d.snapshot,project.title||"gitmapp");
+@@ -8458,7 +8536,7 @@ function DesignScene({project,resolve,taskPreview,save,close,aiBody,spent,failAu
+      if(!selecting||d?.gm!=="design-pick"||!validTarget(d.path)||typeof d.label!=="string"||d.tag!==d.path.at(-1).tag||typeof d.original!=="string"||!d.current||Object.values(d.current).some(v=>v!==null&&typeof v!=="string"&&typeof v!=="number")) return;
+      if(pending&&JSON.stringify(d.path)===id)return;
+      if(pending&&JSON.stringify(d.path)!==id&&!confirm("Bekleyen özellik değişikliklerinden vazgeçilsin mi?")){post({gm:"design-restore",path:target.path});return}
+-     request.current++; setAsking(false);setRecipe(null);setSkill("");setTarget(d);setDelta({});setFeedback("");setPrompt("");
++      request.current++;clearCursor();setAsking(false);setRecipe(null);setSkill("");setTarget(d);setDelta({});setFeedback("");setPrompt("");
+    }
+    window.addEventListener("message",receive);return ()=>window.removeEventListener("message",receive);
+  },[selecting,pending,id,target]);
+@@ -8467,10 +8545,14 @@ function DesignScene({project,resolve,taskPreview,save,close,aiBody,spent,failAu
+    const merged={...existing?.values,...delta};
+    return [...rules.filter(r=>JSON.stringify(r.path)!==id),{path:target.path,original:existing?.original??target.original,values:merged}];
+  }
+- useEffect(()=>{post({gm:"design-rules",rules:pending?nextRules():rules})},[rules,delta]);
+- function showRules(next){setRules(next);post({gm:"design-rules",rules:next});setDelta({})}
++  useEffect(()=>{sendRules(pending?nextRules():rules)},[rules,delta]);
++  function showRules(next){setRules(next);sendRules(next);setDelta({})}
+  function checkpoint(){setHistory(h=>[...h.slice(-19),{base,rules}])}
+- function apply(){checkpoint();showRules(nextRules());setRecipe(r=>r&&({...r,applied:true}));setFeedback("Seçime uygulandı")}
++  function apply(){
++    if(!target||!pending||asking)return;const next=nextRules(),ticket=++request.current;
++    beginCursor(ticket,target.path,"applying");setAsking(true);queueCursor(ticket,next.find(r=>JSON.stringify(r.path)===id).values,{label:"Seçime uygulandı · kaydedilmedi",commitRecipe:true});
++    checkpoint();showRules(next);
++  }
+  function finish(){
+    if(project.html!==openedHtml){setFeedback("Bu sırada çıktı değişti. Güncel çıktıyı korumak için sahneyi kapatıp yeniden aç.");return}
+    const result=designDocument(base,nextRules());
+@@ -8485,16 +8567,18 @@ function DesignScene({project,resolve,taskPreview,save,close,aiBody,spent,failAu
+    const task=(mention?input.slice(mention.name.length+1).trim():input)||item?.instruction;
+    if(!target||!task||asking)return;
+    setRecipe(null);
+-   const ticket=++request.current,manualAtStart={...fieldRevision.current};setAsking(true);setFeedback("");
++    const ticket=++request.current,manualAtStart={...fieldRevision.current};beginCursor(ticket,target.path,"thinking",{fromChat});setAsking(true);setFeedback("");
+    try{
+      const j=await api("POST","/api/ai/design",{...aiBody(),projectContext:{...aiBody().projectContext,cihaz:device,marka:designTokens(project.html),secili:{metin:target.label,etiket:target.tag},bilesen:target.tag},prompt:task,skill:chosen,autoModel,tag:target.tag,label:target.label,leaf:target.leaf,current:{...values,text:target.leaf?values.text:undefined}});
+-     spent(j);if(request.current!==ticket)return;
++      if(!currentCursor(ticket)){clearCursor(ticket);return}spent(j);
+      // A delayed suggestion may update only fields the user has not edited since asking.
+      const proposed=Object.fromEntries(Object.entries(j.values||{}).filter(([key])=>(fieldRevision.current[key]||0)===(manualAtStart[key]||0)));
+      const keptManual=Object.keys(proposed).length<Object.keys(j.values||{}).length;
+-     setDelta(d=>({...d,...proposed}));if(fromChat)report("assistant",Object.keys(proposed).length?"Seçili öğe taslakta güncellendi. Çıktıya aktarmak için Taslağa kaydet’e dokun.":"Bu sırada elle değiştirdiğin alanlar korundu. Yeni bir istek yazabilirsin.");setFeedback([j.skill,j.model,keptManual?"Son elle düzenlemelerin korundu":"Öneri hazır"].filter(Boolean).join(" · "));
++      const feedback=[j.skill,j.model,keptManual?"Son elle düzenlemelerin korundu":"Öneri tuvalde · henüz kaydedilmedi"].filter(Boolean).join(" · ");
++      if(Object.keys(proposed).length){queueCursor(ticket,proposed,{feedback,label:"Öneri tuvalde · kaydedilmedi"});setDelta(d=>({...d,...proposed}))}
++      else{clearCursor(ticket);setFeedback(feedback);if(fromChat)report("assistant","Bu sırada elle değiştirdiğin alanlar korundu. Yeni bir istek yazabilirsin.")}
+      if(j.recipe&&Object.keys(proposed).length)setRecipe({name:(j.skill||"Tasarım")+" tarifim",instruction:j.recipe,applied:false});
+-   }catch(e){if(request.current===ticket){setFeedback(e.message);if(fromChat)report("assistant","Tasarım isteği uygulanamadı: "+e.message);failAuth(e)}}finally{if(request.current===ticket)setAsking(false)}
++    }catch(e){if(currentCursor(ticket)){post({gm:"design-activity",phase:"error",requestId:ticket,path:target.path,label:"İstek uygulanamadı"});setFeedback(e.message);if(fromChat)report("assistant","Tasarım isteği uygulanamadı: "+e.message);failAuth(e)}else clearCursor(ticket)}finally{if(alive.current&&request.current===ticket&&!cursor.current?.awaiting)setAsking(false)}
+  }
+  // Only create trusted DOM nodes: user text and alt labels are never interpreted as markup.
+  function insertContent(kind){
+@@ -8565,7 +8649,7 @@ function DesignScene({project,resolve,taskPreview,save,close,aiBody,spent,failAu
+  function download(){
+    downloadDesign(resolve(designDocument(base,nextRules())),"text/html;charset=utf-8","gitmapp-tasarim.html");
+  }
+- function undoDesign(){if(!history.length)return;request.current++;setAsking(false);setBase(history.at(-1).base);showRules(history.at(-1).rules);setHistory(history.slice(0,-1));setTarget(null);post({gm:"design-clear"});setFeedback("Son değişiklik geri alındı")}
++  function undoDesign(){if(!history.length)return;request.current++;clearCursor();setAsking(false);setBase(history.at(-1).base);showRules(history.at(-1).rules);setHistory(history.slice(0,-1));setTarget(null);post({gm:"design-clear"});setFeedback("Son değişiklik geri alındı")}
+  const mcp={name:"figma",type:"http",url:"https://mcp.figma.com/mcp"};
+  const brief="Ekli gitmapp-tasarim.html dosyasını yerel bir web sunucusunda aç. Figma MCP ile bu ekranı düzenlenebilir bir Figma tasarımına aktar. Hedef dosya ve ekip için benden onay al. Renkleri, tipografiyi, yerleşimi ve bileşen adlarını koru.";
+  return html`<div class="studio-scene" role="region" aria-label="Tasarım sahnesi" ref=${dialog} tabIndex="-1" onKeyDown=${e=>{if(e.key==="Escape"&&!e.defaultPrevented){e.stopPropagation();if(inspector){setInspector(false);toolsToggle.current?.focus()}else if(focusControls.closeHistory?.()){return}else exit()}}}>
+@@ -8573,7 +8657,7 @@ function DesignScene({project,resolve,taskPreview,save,close,aiBody,spent,failAu
+    <div class="ds-tool-group">
+     <button type="button" class="ds-tool ds-return" aria-label="Sohbete dön" title="Sohbete dön · taslak korunur" onClick=${focusControls.minimize}><${Icon} n="panelLeft" s=${17}/></button>
+     <button type="button" class="ds-tool" aria-label="Öğe seç" title="Öğe seç" aria-pressed=${selecting} onClick=${()=>{setSelecting(true);post({gm:"design-mode",selecting:true})}}><${Icon} n="cursor" s=${16}/><span>Seç</span></button>
+-    <button type="button" class="ds-tool" aria-label="Gezin" title="Sayfada gezin" aria-pressed=${!selecting} onClick=${()=>{if(pending&&!confirm("Bekleyen değişikliklerden vazgeçilsin mi?"))return;request.current++;setAsking(false);setSelecting(false);setTarget(null);setDelta({});setFeedback("");post({gm:"design-mode",selecting:false})}}><${Icon} n="move" s=${16}/><span>Gezin</span></button>
++     <button type="button" class="ds-tool" aria-label="Gezin" title="Sayfada gezin" aria-pressed=${!selecting} onClick=${()=>{if(pending&&!confirm("Bekleyen değişikliklerden vazgeçilsin mi?"))return;request.current++;clearCursor();setAsking(false);setSelecting(false);setTarget(null);setDelta({});setFeedback("");post({gm:"design-mode",selecting:false})}}><${Icon} n="move" s=${16}/><span>Gezin</span></button>
+     <details class="ds-page-menu"><summary title="Görünümler, sayfa ve araçlar" aria-label="Sayfa ve bölümler"><${Icon} n="layers" s=${16}/></summary><div>
+      <button type="button" onClick=${e=>{e.currentTarget.closest("details").open=false;focusControls.openView?.("preview")}}>Önizlemeyi aç</button>
+      <button type="button" onClick=${e=>{e.currentTarget.closest("details").open=false;focusControls.openView?.("code")}}>Kodu aç</button>
+diff --git a/tools/acceptance/v6276-design-race.test.mjs b/tools/acceptance/v6276-design-race.test.mjs
+index 1fd19b4..db6a43b 100644
+--- a/tools/acceptance/v6276-design-race.test.mjs
++++ b/tools/acceptance/v6276-design-race.test.mjs
+@@ -15,6 +15,9 @@ const fieldsStart=revisedStart>=0?revisedStart:source.indexOf(" const setField="
+ const fieldsEnd=source.indexOf("\n function canLeave()",fieldsStart);
+ const suggestStart=source.indexOf(" async function suggest(chosen=skill,text=prompt,fromChat=false){",sceneStart);
+ const suggestEnd=source.indexOf(" // Only create trusted DOM nodes:",suggestStart);
++const cursorStart=source.indexOf("  // A completion belongs to one request",sceneStart);
++const cursorEnd=cursorStart>=0?source.indexOf(" const changed=",cursorStart):-1;
++const cursorSource=cursorStart>=0&&cursorEnd>cursorStart?source.slice(cursorStart,cursorEnd):"";
+ assert.ok(sceneStart>=0&&fieldsStart>sceneStart&&fieldsEnd>fieldsStart&&suggestStart>fieldsEnd&&suggestEnd>suggestStart,"Actual DesignScene handler boundaries must be present.");
+ 
+ const plain=value=>JSON.parse(JSON.stringify(value));
+@@ -26,13 +29,25 @@ function harness(){
+   asking:false,request:{current:0},device:"auto",project:{html:"<h1>Original</h1>"},values:{text:"Original",fontSize:28},autoModel:false,
+   useRef:current=>({current}),
+   setRecipe:value=>{recipe=value;},setAsking:value=>{context.asking=value;},setFeedback:value=>{feedback=value;},
+-  setDelta:update=>{delta=typeof update==="function"?update(delta):update;},
++  setDelta:update=>{
++   delta=typeof update==="function"?update(delta):update;
++   // v6.28.4 waits for the frame to acknowledge the accepted DOM changes.
++   // This earlier field-race suite models that successful frame response;
++   // delayed, failed and mismatched acknowledgements have their own suite.
++   context.handlers?.sendRules?.([{path:context.target.path,values:delta}]);
++  },
++  account:"test-account",TOK:{get:()=>"test-session"},
++  setTimeout:()=>1,clearTimeout(){},
++  post:message=>{
++   if(message.gm==="design-rules"&&message.activity)
++    context.handlers.cursorResult({...message.activity,ok:true});
++  },
+   api:(method,url,body)=>new Promise((resolve,reject)=>requests.push({method,url,body:plain(body),resolve,reject})),
+   aiBody:()=>({projectContext:{project:"Forma"}}),designTokens:()=>({}),spent(){},report:(role,content)=>messages.push({role,content}),failAuth(){},
+  };
+  vm.createContext(context);
+- vm.runInContext(source.slice(fieldsStart,fieldsEnd)+source.slice(suggestStart,suggestEnd)+
+-  ";globalThis.handlers={setField,setFields:typeof setFields==='function'?setFields:null,suggest};",context);
++ vm.runInContext(cursorSource+source.slice(fieldsStart,fieldsEnd)+source.slice(suggestStart,suggestEnd)+
++  ";globalThis.handlers={setField,setFields:typeof setFields==='function'?setFields:null,suggest,sendRules:typeof sendRules==='function'?sendRules:null,cursorResult:typeof cursorResult==='function'?cursorResult:null};",context);
+  return {context,requests,messages,...context.handlers,state:()=>plain({delta,feedback,recipe,asking:context.asking})};
+ }
+ 
+diff --git a/tools/acceptance/v6283.mjs b/tools/acceptance/v6283.mjs
+new file mode 100644
+index 0000000..dfc5c82
+--- /dev/null
++++ b/tools/acceptance/v6283.mjs
+@@ -0,0 +1,23 @@
++#!/usr/bin/env node
++// Current source with isolated accounts for the desktop navigation layout check.
++import fs from "node:fs";
++import path from "node:path";
++import {fileURLToPath} from "node:url";
++import {spawnSync} from "node:child_process";
++
++const root=fileURLToPath(new URL("../../",import.meta.url));
++const args=process.argv.slice(2);
++const result=spawnSync(process.execPath,["tools/acceptance/v6282.mjs",...args],{cwd:root,stdio:"inherit"});
++if(result.error)throw result.error;
++if(result.status!==0)process.exit(result.status??1);
++if(args.includes("--logic"))process.exit(0);
++const target=args[args.indexOf("--prepare")+1];
++const fixturePath=path.join(target,"dist/workspace-fixture.js");
++let fixture=fs.readFileSync(fixturePath,"utf8");
++if(!fixture.includes('const version="6.28.2"')||!fixture.includes('id:"qa-verified-workspace-6282"')){
++  throw new Error("Review the upstream fixture before preparing navigation QA");
++}
++fixture=fixture.replace('const version="6.28.2"','const version="6.28.3"')
++  .replaceAll("qa-verified-workspace-6282","qa-navigation-workspace-6283");
++fs.writeFileSync(fixturePath,fixture);
++process.stdout.write("v6.28.3 navigation preview prepared. Verify expanded and compact navigation on desktop/tablet and the phone sheet with the supported browser.\n");
+diff --git a/tools/acceptance/v6284-design-cursor.test.mjs b/tools/acceptance/v6284-design-cursor.test.mjs
+new file mode 100644
+index 0000000..a4dd4cd
+--- /dev/null
++++ b/tools/acceptance/v6284-design-cursor.test.mjs
+@@ -0,0 +1,611 @@
++// Exercise the real iframe activity runtime and delayed design requests without a provider.
++import assert from "node:assert/strict";
++import fs from "node:fs";
++import vm from "node:vm";
++import test from "node:test";
++import {createRequire} from "node:module";
++
++const require=createRequire(import.meta.url);
++const plain=value=>JSON.parse(JSON.stringify(value));
++const titlePath=[{tag:"h1",id:"title"}],otherPath=[{tag:"p",id:"copy"}];
++
++function events(){
++ const listeners=new Map();
++ return {
++  addEventListener(name,fn){if(!listeners.has(name))listeners.set(name,new Set());listeners.get(name).add(fn);},
++  removeEventListener(name,fn){listeners.get(name)?.delete(fn);},
++  dispatch(name,event={}){for(const fn of [...(listeners.get(name)||[])])fn(event);},
++  listenerCount(){return [...listeners.values()].reduce((sum,set)=>sum+set.size,0);}
++ };
++}
++
++function runtimeHarness({reduced=false,serialized=false}={}){
++ const created=[],htmlWrites=[],observers=[],frames=new Map(),timers=new Map(),results=[];
++ let serial=0,now=0;
++ const style=()=>{
++  const values=new Map();
++  return new Proxy({setProperty:(key,value)=>values.set(key,String(value)),getPropertyValue:key=>values.get(key)||"",removeProperty:key=>values.delete(key)}, {
++   set(object,key,value){values.set(key,String(value));object[key]=value;return true;},
++   get(object,key){return key in object?object[key]:values.get(key)||"";}
++  });
++ };
++ class Element {
++  constructor(tag){Object.assign(this,events());this.tagName=tag.toUpperCase();this.localName=tag;this.children=[];this.childNodes=this.children;this.attributes=new Map();this.style=style();this.dataset={};this.hidden=false;this.text="";this.rect={left:0,top:0,right:200,bottom:36,width:200,height:36,x:0,y:0};this.nodeType=1;created.push(this);
++   const classes=new Set();this.classList={add:(...names)=>names.forEach(n=>classes.add(n)),remove:(...names)=>names.forEach(n=>classes.delete(n)),contains:n=>classes.has(n),toggle:(n,on)=>{const add=on??!classes.has(n);add?classes.add(n):classes.delete(n);return add;}};
++  }
++  setAttribute(name,value){this.attributes.set(name,String(value));if(name==="class")this.className=String(value);if(name.startsWith("data-"))this.dataset[name.slice(5).replace(/-([a-z])/g,(_,c)=>c.toUpperCase())]=String(value);}
++  getAttribute(name){return this.attributes.get(name)??null;}
++  removeAttribute(name){this.attributes.delete(name);}
++  toggleAttribute(name,force){const on=force??!this.attributes.has(name);on?this.setAttribute(name,""):this.removeAttribute(name);return on;}
++  append(...nodes){for(let child of nodes){if(typeof child==="string")child={nodeType:3,textContent:child};child.parentElement=this;child.parentNode=this;this.children.push(child);}}
++  appendChild(child){this.append(child);return child;}
++  remove(){if(this.parentElement){this.parentElement.children=this.parentElement.children.filter(x=>x!==this);this.parentElement.childNodes=this.parentElement.children;}this.parentElement=null;this.parentNode=null;}
++  replaceChildren(...nodes){for(const child of [...this.children])child.remove?.();this.children=[];this.childNodes=this.children;this.append(...nodes);}
++  attachShadow(){const shadow=new Element("shadow-root");shadow.host=this;this.shadowRoot=shadow;return shadow;}
++  get isConnected(){return this===document.documentElement||!!(this.host?.isConnected||this.parentElement?.isConnected);}
++  get textContent(){return this.text+this.children.map(x=>x.textContent||"").join("");}
++  set textContent(value){this.text=String(value);this.children=[];this.childNodes=this.children;}
++  set innerHTML(value){htmlWrites.push(String(value));this.text=String(value);}
++  get innerHTML(){return this.text;}
++  getBoundingClientRect(){return {...this.rect};}
++  getClientRects(){return this.isConnected?[this.getBoundingClientRect()]:[];}
++  get offsetWidth(){return this.rect.width;}
++  get offsetHeight(){return this.rect.height;}
++  contains(node){return node===this||this.children.some(child=>child.contains?.(node));}
++ }
++ const document={...events(),visibilityState:"visible",createElement:tag=>new Element(tag),createElementNS:(_ns,tag)=>new Element(tag),createTextNode:text=>({nodeType:3,textContent:String(text)})};
++ document.documentElement=new Element("html");document.documentElement.clientWidth=800;document.documentElement.clientHeight=600;
++ document.head=new Element("head");document.body=new Element("body");document.documentElement.append(document.head,document.body);
++ const target=new Element("h1");target.id="title";target.rect={left:120,top:160,right:420,bottom:208,width:300,height:48,x:120,y:160};document.body.append(target);
++ const other=new Element("p");other.id="copy";other.rect={left:40,top:250,right:340,bottom:290,width:300,height:40,x:40,y:250};document.body.append(other);
++ const targets=new Map([[JSON.stringify(titlePath),target],[JSON.stringify(otherPath),other]]);
++ const media={...events(),matches:reduced};
++ class Observer{
++  constructor(callback){this.callback=callback;this.targets=new Set();this.disconnected=false;observers.push(this);}
++  observe(element){this.disconnected=false;this.targets.add(element);}
++  unobserve(element){this.targets.delete(element);}
++  disconnect(){this.disconnected=true;this.targets.clear();}
++  fire(){if(!this.disconnected)this.callback([...this.targets].map(target=>({target})));}
++ }
++ const window={...events(),document,innerWidth:800,innerHeight:600,
++  matchMedia:query=>{assert.equal(query,"(prefers-reduced-motion: reduce)");return media;},
++  requestAnimationFrame:fn=>{const id=++serial;frames.set(id,fn);return id;},cancelAnimationFrame:id=>frames.delete(id),
++  setTimeout:(fn,delay=0)=>{const id=++serial;timers.set(id,{fn,at:now+delay});return id;},clearTimeout:id=>timers.delete(id),
++  ResizeObserver:Observer,MutationObserver:Observer,
++  getComputedStyle:element=>({display:element.hidden?"none":"block",visibility:"visible",getPropertyValue:()=>"",...element.style}),
++  CSS:{supports:()=>true},HTMLElement:Element
++ };
++ const context=vm.createContext({window,document,ResizeObserver:Observer,MutationObserver:Observer,HTMLElement:Element,
++  requestAnimationFrame:window.requestAnimationFrame,cancelAnimationFrame:window.cancelAnimationFrame,
++  setTimeout:window.setTimeout,clearTimeout:window.clearTimeout,matchMedia:window.matchMedia,
++  getComputedStyle:window.getComputedStyle,performance:{now:()=>now},CSS:window.CSS});
++ const api=require("../../catalog/design-activity.js");
++ const create=serialized?vm.runInContext("("+api.createRuntime.toString()+")",context):api.createRuntime;
++ const runtime=create({window,document,resolveTarget:path=>targets.get(JSON.stringify(path))||null,onResult:value=>results.push(plain(value)),theme:{accent:"rgb(228, 255, 61)",text:"rgb(244, 244, 239)",background:"rgb(21, 21, 21)",error:"rgb(245, 158, 11)",radius:"8px",gap:"6px",pad:"8px"}});
++ const frame=()=>{const pending=[...frames];frames.clear();for(const [,fn]of pending)fn(now);};
++ const advance=ms=>{now+=ms;for(const [id,timer]of [...timers])if(timer.at<=now){timers.delete(id);timer.fn();}frame();};
++ const host=()=>document.documentElement.children.find(el=>el!==document.head&&el!==document.body);
++ return {runtime,document,window,created,htmlWrites,results,observers,frames,timers,media,target,other,targets,host,frame,advance,
++  move(rect){target.rect={...target.rect,...rect};window.dispatch("scroll");frame();},
++  resize(width,height){window.innerWidth=width;window.innerHeight=height;document.documentElement.clientWidth=width;document.documentElement.clientHeight=height;window.dispatch("resize");frame();},
++  reduce(value){media.matches=value;media.dispatch("change",{matches:value});frame();}
++ };
++}
++
++for(const serialized of [false,true])test(`Activity runtime ${serialized?"serialized into an isolated frame":"loaded from its module"} reports success only after the matching application acknowledgement`,()=>{
++ const h=runtimeHarness({serialized}),activity={requestId:1,path:titlePath,label:"Başlık"};
++ h.runtime.update({...activity,phase:"thinking"});h.frame();
++ assert.ok(h.host(),"The activity belongs to the iframe's own document");
++ assert.equal(h.host().parentElement,h.document.documentElement);
++ assert.equal(h.document.body.contains(h.host()),false,"Vector export walks the body and must not capture activity UI");
++ h.runtime.complete({...activity,ok:true});
++ assert.equal(h.results.filter(result=>result.ok).length,0,"Receiving a suggestion is not a completed DOM edit");
++ h.runtime.update({...activity,phase:"applying"});h.frame();
++ h.runtime.complete({...activity,ok:true});h.frame();
++ assert.equal(h.results.filter(result=>result.ok).length,1);
++ assert.equal(h.results.at(-1).requestId,1);
++ h.runtime.complete({...activity,ok:true});
++ assert.equal(h.results.filter(result=>result.ok).length,1,"A repeated acknowledgement must not report completion twice");
++ h.runtime.dispose();
++});
++
++test("A superseded request or a different selected path cannot finish the active edit",()=>{
++ const h=runtimeHarness();
++ h.runtime.update({requestId:7,path:titlePath,phase:"thinking",label:"İlk başlık"});
++ h.runtime.update({requestId:8,path:otherPath,phase:"thinking",label:"Yeni seçim"});
++ h.runtime.update({requestId:8,path:otherPath,phase:"applying",label:"Yeni seçim"});
++ h.runtime.complete({requestId:7,path:titlePath,ok:true});
++ h.runtime.complete({requestId:8,path:titlePath,ok:true});
++ assert.equal(h.results.filter(result=>result.ok).length,0);
++ h.runtime.complete({requestId:8,path:otherPath,ok:true});
++ assert.equal(h.results.filter(result=>result.ok).length,1);
++ assert.equal(h.results.at(-1).requestId,8);
++ h.runtime.dispose();
++});
++
++test("Invalidation cannot be undone by old queued activity messages",()=>{
++ const h=runtimeHarness(),old={requestId:12,path:titlePath,label:"Eski seçim"};
++ h.runtime.update({...old,phase:"thinking"});h.runtime.invalidate();
++ for(const phase of ["thinking","applying"])h.runtime.update({...old,phase});
++ h.runtime.complete({...old,ok:true});
++ assert.equal(h.results.filter(result=>result.ok).length,0,"A cancelled selection must not restart at the same ticket");
++ const next={requestId:13,path:otherPath,label:"Yeni seçim"};
++ h.runtime.update({...next,phase:"thinking"});h.runtime.update({...next,phase:"applying"});h.runtime.complete({...next,ok:true});
++ assert.equal(h.results.filter(result=>result.ok).length,1);
++ h.runtime.dispose();
++});
++
++test("A removed or replaced DOM target cannot receive an applied result",()=>{
++ for(const replace of [false,true]){
++  const h=runtimeHarness(),activity={requestId:2,path:titlePath,label:"Başlık"};
++  h.runtime.update({...activity,phase:"thinking"});h.runtime.update({...activity,phase:"applying"});
++  assert.equal(h.runtime.canApply(activity),true);
++  if(replace)h.targets.set(JSON.stringify(titlePath),h.other);else h.target.remove();
++  assert.equal(h.runtime.canApply(activity),false,"The original target must be checked before applying any DOM edits");
++  h.runtime.complete({...activity,ok:true});h.frame();
++  assert.equal(h.results.filter(result=>result.ok).length,0,replace?"A replacement at the same selector is a different target":"The original target is disconnected");
++  h.runtime.dispose();
++ }
++});
++
++test("Provider failure and user labels are displayed as text and never report success",()=>{
++ const h=runtimeHarness(),unsafe='<img src=x onerror="window.attack=1">';
++ h.runtime.update({requestId:3,path:titlePath,phase:"thinking",label:unsafe});
++ h.runtime.update({requestId:3,path:titlePath,phase:"error",label:unsafe});h.frame();
++ assert.equal(h.results.filter(result=>result.ok).length,0);
++ assert.equal(h.htmlWrites.some(value=>value.includes(unsafe)),false,"Labels must use textContent");
++ assert.equal(h.created.some(element=>element.localName==="img"),false,"A label cannot create executable markup");
++ h.runtime.dispose();
++});
++
++test("Disposal removes the preview-only cursor, pending work and observer subscriptions",()=>{
++ const h=runtimeHarness();
++ h.runtime.update({requestId:5,path:titlePath,phase:"thinking",label:"Başlık"});h.frame();
++ h.runtime.dispose();h.runtime.dispose();
++ assert.equal(h.host(),undefined);
++ assert.equal(h.window.listenerCount(),0);
++ assert.equal(h.document.listenerCount(),0);
++ assert.equal(h.media.listenerCount(),0);
++ assert.equal(h.frames.size,0);
++ assert.equal(h.timers.size,0);
++ assert.ok(h.observers.every(observer=>observer.disconnected));
++ h.runtime.update({requestId:6,path:titlePath,phase:"thinking",label:"Kapalı sahne"});h.frame();
++ assert.equal(h.host(),undefined,"An old scene may not recreate its cursor after unmount");
++ assert.equal(h.results.filter(result=>result.ok).length,0);
++});
++
++test("The cursor follows its actual element on scroll and resize and hides when that element is outside the canvas",()=>{
++ const h=runtimeHarness(),activity={requestId:4,path:titlePath,label:"Başlık"};
++ h.runtime.update({...activity,phase:"thinking"});h.frame();
++ const host=h.host(),left=Number.parseFloat(host.style.left),top=Number.parseFloat(host.style.top);
++ assert.equal(host.hidden,false);
++ assert.ok(left>=h.target.rect.left&&left<=h.target.rect.right,"Cursor starts at the selected element's horizontal edge");
++ assert.ok(top>=h.target.rect.top&&top<=h.target.rect.bottom,"Cursor starts within the selected element's vertical bounds");
++ h.move({top:60,bottom:108});
++ assert.equal(Number.parseFloat(host.style.top),top-100,"Scrolling follows the DOM target rather than a remembered screen coordinate");
++ h.resize(320,240);
++ assert.ok(Number.parseFloat(host.style.left)>=0&&Number.parseFloat(host.style.left)<320,"The cursor remains inside a resized mobile canvas");
++ h.move({top:-80,bottom:-32});
++ assert.equal(host.hidden,true,"An offscreen target does not leave a floating misleading cursor");
++ h.move({left:30,right:230,top:90,bottom:138});
++ assert.equal(host.hidden,false,"Scrolling the same target back into view restores its cursor");
++ h.target.rect={...h.target.rect,top:120,bottom:168};
++ for(const observer of h.observers)observer.fire();h.frame();
++ assert.ok(Number.parseFloat(host.style.top)>=120,"Layout mutations and target resizing also update the anchor");
++ h.runtime.dispose();
++});
++
++test("Reduced-motion preferences update without removing activity status or changing its target",()=>{
++ const h=runtimeHarness({reduced:true});
++ h.runtime.update({requestId:6,path:titlePath,phase:"thinking",label:"Başlık hazırlanıyor"});h.frame();
++ const host=h.host(),position=[host.style.left,host.style.top];
++ assert.equal(host.getAttribute("data-reduced-motion"),"");
++ assert.equal(host.hidden,false);
++ h.reduce(false);assert.equal(host.getAttribute("data-reduced-motion"),null);
++ h.reduce(true);assert.equal(host.getAttribute("data-reduced-motion"),"");
++ assert.deepEqual([host.style.left,host.style.top],position);
++ assert.equal(host.getAttribute("data-phase"),"thinking","Changing accessibility preferences must not complete or reset work");
++ h.runtime.dispose();
++});
++
++test("A previous success timeout cannot hide a newer in-flight edit",()=>{
++ const h=runtimeHarness(),first={requestId:20,path:titlePath,label:"Başlık"};
++ h.runtime.update({...first,phase:"applying"});h.runtime.complete({...first,ok:true});
++ h.runtime.update({requestId:21,path:otherPath,phase:"thinking",label:"Sonraki öğe"});
++ h.advance(6000);
++ assert.equal(h.host().hidden,false);
++ assert.equal(h.host().getAttribute("data-phase"),"thinking");
++ assert.equal(h.results.filter(result=>result.ok).length,1);
++ h.runtime.dispose();
++});
++
++test("An unavailable element never creates a positioned success cursor",()=>{
++ const h=runtimeHarness(),missing={requestId:30,path:[{tag:"section",id:"missing"}],label:"Silinmiş bölüm"};
++ h.runtime.update({...missing,phase:"thinking"});h.runtime.update({...missing,phase:"applying"});
++ h.runtime.complete({...missing,ok:true});h.frame();
++ assert.equal(h.host().hidden,true);
++ assert.equal(h.results.filter(result=>result.ok).length,0);
++ h.runtime.dispose();
++});
++
++test("A style transition is acknowledged only after its computed values settle",()=>{
++ for(const serialized of [false,true]){
++  const h=runtimeHarness({serialized}),operation={requestId:35,path:titlePath,label:"Başlık"};
++  let settled=false,probes=0;
++  h.runtime.update({...operation,phase:"applying"});
++  h.runtime.verify(operation,()=>{probes++;return settled;});
++  assert.equal(probes,1,"The rendered values are checked immediately");
++  assert.deepEqual(h.results,[],"An intermediate transition value is neither success nor terminal failure");
++  h.advance(40);h.advance(40);
++  assert.deepEqual(h.results,[]);
++  assert.equal(h.host().getAttribute("data-phase"),"applying");
++  settled=true;h.advance(40);
++  assert.equal(h.results.length,1);
++  assert.equal(h.results[0].ok,true);
++  const completedProbes=probes;
++  for(let step=0;step<30;step++)h.advance(40);
++  assert.equal(probes,completedProbes,"A successful verification does not continue polling");
++  assert.equal(h.results.length,1);
++  h.runtime.dispose();
++ }
++});
++
++test("Computed values that never settle end in a bounded verification failure",()=>{
++ const h=runtimeHarness(),operation={requestId:36,path:titlePath,label:"Başlık"};
++ let probes=0;
++ h.runtime.update({...operation,phase:"applying"});
++ h.runtime.verify(operation,()=>{probes++;return false;});
++ for(let step=0;step<10;step++)h.advance(40);
++ assert.deepEqual(h.results,[],"Brief transitions have time to settle before failure");
++ for(let step=0;step<20&&h.results.length===0;step++)h.advance(40);
++ assert.equal(h.results.length,1,"A stuck transition must not leave the edit applying forever");
++ assert.equal(h.results[0].ok,false);
++ assert.equal(h.host().getAttribute("data-phase"),"error");
++ assert.ok(probes<=27,"Retries are bounded to approximately one second");
++ const completedProbes=probes;h.advance(40);
++ assert.equal(probes,completedProbes);
++ h.runtime.dispose();
++});
++
++test("Invalidation, a newer request, an explicit error and disposal cancel pending verification probes",()=>{
++ for(const cancel of ["invalidate","new-request","error","dispose"]){
++  const h=runtimeHarness(),operation={requestId:37,path:titlePath,label:"Başlık"};
++  let probes=0,settled=false;
++  h.runtime.update({...operation,phase:"applying"});
++  h.runtime.verify(operation,()=>{probes++;return settled;});h.advance(40);
++  if(cancel==="new-request")h.runtime.update({requestId:38,path:otherPath,phase:"thinking"});
++  else if(cancel==="error")h.runtime.update({...operation,phase:"error"});
++  else h.runtime[cancel]();
++  const cancelledProbes=probes;settled=true;
++  for(let step=0;step<30;step++)h.advance(40);
++  assert.equal(probes,cancelledProbes,cancel+" must cancel its verification timer");
++  assert.deepEqual(h.results,[],cancel+" must not acknowledge stale work after cancellation");
++  if(cancel==="new-request")assert.equal(h.host().getAttribute("data-phase"),"thinking");
++  h.runtime.dispose();
++ }
++});
++
++// Execute the production scene handlers, including its real postMessage source
++// boundary. The fake API and clock let late answers arrive deterministically.
++const source=fs.readFileSync(process.env.GITMAPP_AUDIT_SOURCE||new URL("../../index.html",import.meta.url),"utf8");
++const sceneStart=source.indexOf("function DesignScene(");
++function section(start,end,from=sceneStart){
++ const a=source.indexOf(start,from),b=source.indexOf(end,a);
++ assert.ok(a>=from&&b>a,"Actual production boundary must be present: "+start);
++ return source.slice(a,b);
++}
++const cursorSource=section("  // A completion belongs to one request"," const changed=");
++const fieldsSource=section(" const fieldRevision=useRef({});","\n function canLeave()");
++const suggestSource=section(" async function suggest(chosen=skill,text=prompt,fromChat=false){"," // Only create trusted DOM nodes:");
++const applySource=section("  function apply(){"," function finish()");
++const receiveSource=section(" useEffect(()=>{\n   function receive(e){"," function nextRules()");
++const unmountSource=section("  useEffect(()=>{\n    alive.current=true;"," useEffect(()=>{\n   function receive(e){");
++const validSource=section("function validTarget(path){","function DesignScene(",0);
++
++function sceneHarness({confirm=()=>true}={}){
++ let delta={},feedback="",recipe=null,token="session-a",clock=0,serial=0,effectIndex=0;
++ const requests=[],messages=[],posted=[],timers=new Map(),effects=[],writes=[],spent=[],authFailures=[];
++ const window=events(),frameWindow={};
++ const context={
++  window,frame:{current:{contentWindow:frameWindow}},exportRequested:{current:false},
++  account:"account-a",TOK:{get:()=>token},skill:"",prompt:"",catalog:[],
++  target:{label:"Original",tag:"h1",leaf:true,path:titlePath,original:"Original",current:{text:"Original",fontSize:28}},
++  selecting:true,pending:false,id:JSON.stringify(titlePath),asking:false,request:{current:0},
++  device:"auto",project:{html:"<h1>Original</h1>"},values:{text:"Original",fontSize:28},autoModel:false,
++  useRef:current=>({current}),
++  useEffect:(fn,deps)=>{
++   const at=effectIndex++,previous=effects[at];
++   if(previous&&deps&&previous.deps&&deps.length===previous.deps.length&&deps.every((value,index)=>Object.is(value,previous.deps[index])))return;
++   previous?.cleanup?.();effects[at]={deps,cleanup:fn()};
++  },
++  setRecipe:value=>{writes.push("recipe");recipe=typeof value==="function"?value(recipe):value;},
++  setAsking:value=>{writes.push("asking");context.asking=value;},
++  setFeedback:value=>{writes.push("feedback");feedback=value;},
++  setDelta:update=>{writes.push("delta");delta=typeof update==="function"?update(delta):update;context.pending=Object.keys(delta).length>0;},
++  setSkill:value=>{context.skill=value;},setPrompt:value=>{context.prompt=value;},
++  setTarget:value=>{context.target=value;context.id=JSON.stringify(value?.path);},setSections(){},
++  confirm,downloadVectors(){throw Error("Unexpected export");},
++  api:(method,url,body)=>new Promise((resolve,reject)=>requests.push({method,url,body:plain(body),resolve,reject})),
++  aiBody:()=>({projectContext:{project:"Forma"}}),designTokens:()=>({}),
++  spent:value=>spent.push(plain(value)),report:(role,content)=>messages.push({role,content}),failAuth:error=>authFailures.push(error.message),
++  post:message=>posted.push(plain(message)),
++  nextRules:()=>[{path:context.target.path,original:context.target.original,values:delta}],
++  checkpoint(){},showRules:next=>{context.handlers.sendRules(next);context.setDelta({});},
++  setTimeout:(fn,delay=0)=>{const id=++serial;timers.set(id,{fn,at:clock+delay});return id;},clearTimeout:id=>timers.delete(id),
++ };
++ vm.createContext(context);
++ vm.runInContext(validSource+cursorSource+fieldsSource+suggestSource+applySource+unmountSource+receiveSource+
++  ";globalThis.handlers={setField,setFields,suggest,apply,sendRules,cursorResult,clearCursor,currentCursor,beginCursor,queueCursor,cursor,identity,alive};",context);
++ const handlers=context.handlers;
++ const rerender=()=>{effectIndex=0;vm.runInContext("{const sessionToken=TOK.get();identity.current={account,token:sessionToken};"+unmountSource+receiveSource+"}",context);};
++ const emit=(data,source=frameWindow)=>window.dispatch("message",{data,source});
++ const result=(extra={},sender=frameWindow)=>emit({gm:"design-activity-result",requestId:context.request.current,path:context.target.path,ok:true,...extra},sender);
++ return {context,requests,messages,posted,timers,writes,spent,authFailures,window,frameWindow,...handlers,
++  state:()=>plain({delta,feedback,recipe,asking:context.asking}),
++  emit,result,
++  flushRules(){handlers.sendRules([{path:context.target.path,original:context.target.original,values:delta}]);return posted.at(-1);},
++  advance(ms){clock+=ms;for(const [id,timer]of [...timers])if(timer.at<=clock){timers.delete(id);timer.fn();}},
++  token(value){token=value;rerender();},
++  account(value){context.account=value;rerender();},
++  unmount(){for(const effect of effects.splice(0))effect.cleanup?.();},
++ };
++}
++
++test("A real suggestion stays in progress until the frame confirms the matching DOM edit",async()=>{
++ const h=sceneHarness(),pending=h.suggest("","Make this title clearer",true);
++ assert.equal(h.requests[0].url,"/api/ai/design");
++ assert.equal(h.posted.at(-1).phase,"thinking");
++ h.requests[0].resolve({values:{text:"Clear title",fontSize:32},recipe:"Clearer heading"});await pending;
++ assert.equal(h.state().asking,true);
++ assert.equal(h.posted.at(-1).phase,"applying");
++ assert.deepEqual(h.messages,[],"An API response must not claim the canvas is updated");
++ const operation=h.flushRules().activity;
++ assert.deepEqual(operation.values,{text:"Clear title",fontSize:32});
++ assert.deepEqual(operation.path,titlePath);
++ h.result();
++ assert.equal(h.state().asking,false);
++ assert.match(h.messages.at(-1).content,/taslakta güncellendi/);
++ assert.equal(h.state().recipe.applied,false,"Canvas confirmation must not claim the draft was saved");
++ assert.equal(h.timers.size,0);
++ h.flushRules();assert.equal(h.posted.at(-1).activity,undefined,"An operation is attached to one render only");
++ h.result();assert.equal(h.messages.length,1,"Duplicate frame results do not duplicate chat confirmation");
++ h.unmount();
++});
++
++test("A wrong frame, ticket or selected path cannot acknowledge a scene change",async()=>{
++ const h=sceneHarness(),pending=h.suggest("","Change the title",true);
++ h.requests[0].resolve({values:{text:"New title"}});await pending;h.flushRules();
++ h.result({},{});
++ h.result({requestId:h.context.request.current-1});
++ h.result({path:otherPath});
++ assert.deepEqual(h.messages,[]);
++ assert.equal(h.state().asking,true);
++ h.result();assert.equal(h.state().asking,false);assert.equal(h.messages.length,1);
++ h.unmount();
++});
++
++test("A recipe becomes applied only after manual application receives a successful canvas acknowledgement",async()=>{
++ for(const ok of [false,true]){
++  const h=sceneHarness(),pending=h.suggest("","Change the title",true);
++  h.requests[0].resolve({values:{text:"Suggested title"},recipe:"Clear title recipe"});await pending;h.flushRules();h.result();
++  assert.equal(h.state().recipe.applied,false,"Previewing a suggestion does not commit its recipe");
++  h.apply();
++  assert.equal(h.state().asking,true);
++  assert.equal(h.state().recipe.applied,false,"Starting manual application still needs canvas confirmation");
++  h.result({ok});
++  assert.equal(h.state().recipe.applied,ok,"A failed canvas application must not enable saving an applied recipe");
++  h.unmount();
++ }
++});
++
++test("Missing or failed DOM acknowledgement reports failure without losing the user's draft",async()=>{
++ for(const timeout of [false,true]){
++  const h=sceneHarness(),pending=h.suggest("","Change the title",true);
++  h.requests[0].resolve({values:{text:"Waiting title"}});await pending;h.flushRules();
++  if(timeout)h.advance(3100);else h.result({ok:false});
++  assert.equal(h.state().asking,false);
++  assert.equal(h.state().delta.text,"Waiting title");
++  assert.match(h.messages.at(-1).content,/doğrulama|doğrulanamadı/);
++  assert.equal(h.messages.some(message=>/taslakta güncellendi/.test(message.content)),false);
++  h.result();assert.equal(h.messages.length,1,"A late success after failure must not undo the reported result");
++  h.unmount();
++ }
++});
++
++test("Changing the selection through the real frame receiver cancels the old request",async()=>{
++ const h=sceneHarness(),pending=h.suggest("","Change the title",true);
++ const next={gm:"design-pick",path:otherPath,tag:"p",label:"Paragraph",original:"Paragraph",leaf:true,current:{text:"Paragraph",fontSize:16}};
++ h.emit(next);
++ h.requests[0].resolve({values:{text:"Old title response",fontSize:40}});await pending;
++ assert.deepEqual(h.context.target.path,otherPath);
++ assert.deepEqual(h.state().delta,{});
++ assert.deepEqual(h.messages,[]);
++ assert.equal(h.state().asking,false);
++ assert.equal(h.spent.length,0,"A stale request cannot update the new context's usage state");
++ assert.equal(h.posted.at(-1).phase,"idle");
++ h.unmount();
++});
++
++// Link the production iframe pick/message handlers to the production scene receiver.
++// The scene owns confirmation; the iframe's temporary outline is not an accepted selection.
++function selectionBridge(scene,frame){
++ const runtimeStart=source.indexOf("function designRuntime(");
++ const pickSource=section(" function pick(el) {",' window.addEventListener("click",',runtimeStart);
++ const messageSource=section("   if(e.source!==parent || !e.data) return;","\n });",runtimeStart);
++ const picks=[],rendered=[];
++ const parent={postMessage:message=>picks.push(plain(message))};
++ const document=Object.assign(Object.create(frame.document),{querySelector:path=>frame.targets.get(path)||null});
++ const context={activity:frame.runtime,active:frame.target,selecting:true,document,parent,
++  HTMLElement:frame.window.HTMLElement,original:new Map(),rules:[],
++  selector:path=>JSON.stringify(path),nodePath:el=>el===frame.target?titlePath:otherPath,
++  labelNode:()=>null,vectors:()=>({}),
++  getComputedStyle:()=>({color:"rgb(0, 0, 0)",backgroundColor:"rgb(255, 255, 255)",backgroundImage:"none",
++    paddingTop:"0px",borderTopLeftRadius:"0px",fontSize:"28px",getPropertyValue:()=>""}),
++  render:()=>rendered.push(plain(context.rules)),applied:()=>true,
++ };
++ vm.createContext(context);vm.runInContext(pickSource+"globalThis.pick=pick;globalThis.receive=e=>{"+messageSource+"};",context);
++ let postedAt=0,resultAt=0;
++ return {picks,rendered,context,
++  pick:element=>context.pick(element),
++  deliverPick:()=>scene.emit(picks.shift()),
++  flush(){
++   while(postedAt<scene.posted.length)context.receive({source:parent,data:scene.posted[postedAt++]});
++   while(resultAt<frame.results.length)scene.emit({gm:"design-activity-result",...frame.results[resultAt++]});
++  },
++ };
++}
++
++for(const accept of [false,true])test(`A ${accept?"confirmed":"cancelled"} discard decision ${accept?"invalidates":"preserves"} the real pending cursor request`,async()=>{
++ let confirmations=0;
++ const scene=sceneHarness({confirm:()=>{confirmations++;return accept;}}),frame=runtimeHarness();
++ const bridge=selectionBridge(scene,frame),pending=scene.suggest("","Change the original title",true);
++ bridge.flush();
++ scene.setField("padding",12);
++ assert.equal(scene.state().asking,true);
++ assert.equal(frame.host().getAttribute("data-phase"),"thinking");
++ const ticket=scene.context.request.current;
++
++ bridge.pick(frame.other);
++ assert.equal(frame.host().getAttribute("data-phase"),"thinking","The provisional iframe outline must not cancel before the parent decides");
++ bridge.deliverPick();bridge.flush();
++ assert.equal(confirmations,1,"Pending manual edits require the actual discard decision");
++ if(accept){
++  assert.deepEqual(scene.context.target.path,otherPath);
++  assert.ok(scene.context.request.current>ticket);
++  assert.equal(frame.host().getAttribute("data-phase"),null,"Accepting selection change still invalidates the old frame operation");
++ }else{
++  assert.deepEqual(scene.context.target.path,titlePath);
++  assert.equal(scene.context.request.current,ticket);
++  assert.equal(bridge.context.active,frame.target,"Cancel restores the original highlighted element");
++  assert.equal(scene.state().delta.padding,12,"Cancel preserves manual edits");
++  assert.equal(frame.host().getAttribute("data-phase"),"thinking");
++ }
++
++ scene.requests[0].resolve({values:{text:"Original request completed",fontSize:32}});await pending;
++ bridge.flush();
++ if(accept){
++  assert.deepEqual(scene.state().delta,{});
++  assert.deepEqual(bridge.rendered,[]);
++  assert.deepEqual(scene.messages,[],"The discarded response cannot report completion for the new selection");
++  assert.deepEqual(frame.results,[]);
++ }else{
++  assert.equal(scene.state().asking,true,"A preserved response still waits for real canvas acknowledgement");
++  scene.flushRules();bridge.flush();
++  assert.equal(frame.results.at(-1).ok,true);
++  assert.equal(frame.results.at(-1).requestId,ticket);
++  assert.equal(frame.host().getAttribute("data-phase"),"applied");
++  assert.deepEqual(bridge.rendered.at(-1)[0].values,{padding:12,text:"Original request completed",fontSize:32});
++  assert.equal(scene.state().asking,false);
++  assert.equal(scene.timers.size,0,"Successful continuation removes the acknowledgement timeout");
++  scene.advance(3100);
++  assert.equal(scene.messages.length,1);
++  assert.match(scene.messages[0].content,/taslakta güncellendi/);
++ }
++ scene.unmount();frame.runtime.dispose();
++});
++
++test("A changed account or sign-in token discards an earlier provider response",async()=>{
++ for(const change of [h=>h.account("account-b"),h=>h.token("session-b")]){
++  const h=sceneHarness(),pending=h.suggest("","Change the title",true);
++  change(h);
++  h.requests[0].resolve({values:{text:"Other account's result"},recipe:"Old session recipe"});await pending;
++  assert.deepEqual(h.state().delta,{});
++  assert.equal(h.state().recipe,null);
++  assert.deepEqual(h.messages,[]);
++  assert.equal(h.spent.length,0);
++  assert.equal(h.posted.at(-1).phase,"idle");
++  h.unmount();
++ }
++});
++
++test("A stale failure cannot sign out or notify the current account",async()=>{
++ const h=sceneHarness(),pending=h.suggest("","Change the title",true);
++ h.token("session-b");h.requests[0].reject(new Error("Expired earlier session"));await pending;
++ assert.deepEqual(h.authFailures,[]);
++ assert.deepEqual(h.messages,[]);
++ assert.equal(h.state().feedback,"");
++ assert.equal(h.cursor.current,null,"A discarded provider failure must not leave a perpetual thinking cursor");
++ assert.equal(h.state().asking,false);
++ h.unmount();
++});
++
++test("Changing sessions while the canvas acknowledgement is pending releases the busy scene",async()=>{
++ for(const change of [h=>h.account("account-b"),h=>h.token("session-b")]){
++  const h=sceneHarness(),pending=h.suggest("","Change the title",true);
++  h.requests[0].resolve({values:{text:"Queued old-session title"}});await pending;h.flushRules();
++  assert.equal(h.state().asking,true);
++  change(h);
++  assert.equal(h.cursor.current,null,"The session effect cancels activity as soon as the account or token changes");
++  h.result();h.advance(3100);
++  assert.equal(h.state().asking,false,"A stale acknowledgement cannot leave the new session permanently busy");
++  assert.equal(h.cursor.current,null);
++  assert.equal(h.timers.size,0);
++  assert.deepEqual(h.messages,[]);
++  h.unmount();
++ }
++});
++
++test("Leaving a scene detaches its message receiver and discards both late replies and timers",async()=>{
++ const h=sceneHarness(),pending=h.suggest("","Change the title",true);
++ h.unmount();
++ const writes=h.writes.length,posts=h.posted.length;
++ h.requests[0].resolve({values:{text:"Closed scene result"}});await pending;
++ h.result();h.advance(5000);
++ assert.equal(h.window.listenerCount(),0);
++ assert.equal(h.timers.size,0);
++ assert.equal(h.writes.length,writes,"An unmounted scene must not receive late React state updates");
++ assert.equal(h.posted.length,posts,"An old scene must not post activity into a later frame");
++ assert.deepEqual(h.messages,[]);
++});
++
++test("Leaving after application was queued cancels its pending acknowledgement timeout",async()=>{
++ const h=sceneHarness(),pending=h.suggest("","Change the title",true);
++ h.requests[0].resolve({values:{text:"Queued title"}});await pending;h.flushRules();
++ assert.equal(h.timers.size,1);
++ h.unmount();const writes=h.writes.length;
++ assert.equal(h.timers.size,0);
++ h.result();h.advance(5000);
++ assert.equal(h.writes.length,writes);
++ assert.deepEqual(h.messages,[]);
++});
++
++test("The saved design excludes the preview cursor factory while editing includes its self-contained runtime",()=>{
++ const code=section("function designDocument(base,rules,editing=false) {","const designFields=",0);
++ const api=require("../../catalog/design-activity.js");
++ const context={window:{GM_DESIGN_ACTIVITY:api},document:{documentElement:{}},getComputedStyle:()=>({getPropertyValue:key=>({"--acc":"#ffaa00","--card":"#202020","--txt":"#f1f1f1"}[key]||"")}),
++  designRuntime:function designRuntime(){},elementPath:function elementPath(){},sceneVectors:function sceneVectors(){}};
++ vm.createContext(context);vm.runInContext(code+"globalThis.render=designDocument",context);
++ const base="<!DOCTYPE html><html><head></head><body><h1>Title</h1></body></html>",rules=[{path:titlePath,values:{text:"Changed"},original:"Title"}];
++ assert.equal(context.render(base,[],false),base);
++ const saved=context.render(base,rules,false),preview=context.render(base,rules,true);
++ assert.ok(saved.includes("Changed"),"The actual user change remains in the exported rules");
++ assert.equal(saved.includes("function createRuntime("),false);
++ assert.equal(saved.includes("data-gms-activity"),false);
++ assert.ok(preview.includes("function createRuntime("));
++ assert.ok(preview.includes("data-gms-activity"));
++ assert.ok(preview.includes('"accent":"#ffaa00"'),"Preview styling uses the app's resolved theme tokens");
++});
++
++test("The real frame rule handler rejects a replacement target before changing rules or rendering",()=>{
++ const h=runtimeHarness(),operation={requestId:50,path:titlePath,values:{fontSize:42},label:"Başlık"};
++ const branch=section('    if(e.data.gm==="design-rules"){',"\n });",source.indexOf("function designRuntime("));
++ const originalRules=[{path:otherPath,values:{padding:8}}],nextRules=[{path:titlePath,values:operation.values}];
++ let renders=0,settled=false;
++ const context={activity:h.runtime,rules:originalRules,render:()=>renders++,applied:()=>settled};
++ vm.createContext(context);vm.runInContext("globalThis.receive=e=>{"+branch+"};",context);
++ h.runtime.update({...operation,phase:"applying"});
++ h.targets.set(JSON.stringify(titlePath),h.other);
++ context.receive({data:{gm:"design-rules",rules:nextRules,activity:operation}});
++ assert.equal(renders,0,"A replacement node must never receive the earlier selection's edits");
++ assert.equal(context.rules,originalRules,"Rejected rules cannot be retained for a later render");
++ assert.equal(h.results.at(-1).ok,false);
++ const retry={...operation,requestId:51};
++ h.runtime.update({...retry,phase:"applying"});
++ context.receive({data:{gm:"design-rules",rules:nextRules,activity:retry}});
++ assert.equal(renders,1,"A new selection of the replacement can explicitly accept a new edit");
++ assert.equal(context.rules,nextRules);
++ assert.equal(h.results.length,1,"The accepted edit waits for the real handler's computed-style verification");
++ settled=true;h.advance(40);
++ assert.equal(h.results.at(-1).ok,true);
++ h.runtime.dispose();
++});
+diff --git a/tools/acceptance/v6284-fixture.js b/tools/acceptance/v6284-fixture.js
+new file mode 100644
+index 0000000..cee90e0
+--- /dev/null
++++ b/tools/acceptance/v6284-fixture.js
+@@ -0,0 +1,38 @@
++/* QA-only local design replies. This file is never loaded by the production app. */
++(function(){
++ "use strict";
++ const qa=window.GM_WORKSPACE_QA;
++ if(!qa||qa.version!=="6.28.4")throw new Error("Cursor QA requires the isolated workspace fixture");
++ qa.project.html=qa.project.html.replace("</head>","<style>h1,h2{transition:color 250ms ease,font-size 250ms ease}</style></head>");
++ const baseFetch=window.fetch.bind(window),params=new URLSearchParams(location.search);
++ const design=qa.design={hold:params.get("designHold")==="1",fail:false,pending:[],completed:[]};
++ const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json"}});
++ const release=(failure=false)=>{design.fail=false;for(const item of design.pending.splice(0))item.finish(failure)};
++ window.fetch=async(input,options={})=>{
++   const url=new URL(typeof input==="string"?input:input.url,location.href),method=options.method||input.method||"GET";
++   if(url.pathname!=="/api/ai/design"||method!=="POST")return baseFetch(input,options);
++   const body=JSON.parse(options.body||"{}");qa.requests.push({path:url.pathname,method,tag:body.tag,label:body.label});
++   return new Promise(resolve=>{
++     const item={finish(failure){
++       design.pending=design.pending.filter(entry=>entry!==item);
++       const fail=failure||design.fail||/\bhata\b/i.test(body.prompt||"");design.completed.push({label:body.label,fail});
++       resolve(fail?json({error:"Örnek tasarım servisi yanıt vermedi. Yeniden deneyebilirsin."},503):json({values:{...(body.leaf?{text:"Canlı tasarım hazır"}:{}),color:"#a14e26",fontSize:30},model:"Yerel örnek",credits:100,spent:0,recipe:"Seçili öğeyi sıcak renk ve belirgin yazıyla düzenle."}));
++     }};
++     design.pending.push(item);if(!design.hold)setTimeout(()=>{if(design.pending.includes(item))item.finish(false)},1800);
++   });
++ };
++ addEventListener("DOMContentLoaded",()=>{
++   const panel=document.getElementById("qa-controls");
++   if(!panel)throw new Error("Workspace QA controls are missing");
++   for(const[label,fn]of [
++     ["Yanıtı beklet",()=>{design.hold=true}],
++     ["Tasarım yanıtını tamamla",()=>release(false)],
++     ["Tasarım hatasını göster",()=>release(true)],
++     ["Otomatik örnek yanıt",()=>{design.hold=false;release(false)}]
++   ]){
++     const button=document.createElement("button");button.type="button";button.textContent=label;
++     button.style.cssText="min-height:36px;margin:2px;padding:6px 10px;cursor:pointer";
++     button.onclick=()=>{fn();panel.open=false};panel.append(button);
++   }
++ });
++})();
+diff --git a/tools/acceptance/v6284.mjs b/tools/acceptance/v6284.mjs
+new file mode 100644
+index 0000000..d23a120
+--- /dev/null
++++ b/tools/acceptance/v6284.mjs
+@@ -0,0 +1,31 @@
++#!/usr/bin/env node
++// Real workspace UI with controllable local design replies; no live provider calls.
++import fs from "node:fs";
++import path from "node:path";
++import {fileURLToPath} from "node:url";
++import {spawnSync} from "node:child_process";
++
++const root=fileURLToPath(new URL("../../",import.meta.url)),args=process.argv.slice(2);
++function run(commandArgs){
++  const result=spawnSync(process.execPath,commandArgs,{cwd:root,stdio:"inherit"});
++  if(result.error)throw result.error;
++  if(result.status!==0)process.exit(result.status??1);
++}
++if(args.includes("--logic")){
++  const files=fs.readdirSync(path.join(root,"tools/acceptance"))
++    .filter(name=>/^(?:v627[6789].*|v628[01234]-.*)\.test\.mjs$/.test(name))
++    .sort().map(name=>"tools/acceptance/"+name);
++  if(!files.length)throw new Error("No workspace logic tests found");
++  run(["--test",...files]);process.exit(0);
++}
++run(["tools/acceptance/v6283.mjs",...args]);
++const target=args[args.indexOf("--prepare")+1],dist=path.join(target,"dist"),fixturePath=path.join(dist,"workspace-fixture.js");
++let fixture=fs.readFileSync(fixturePath,"utf8");
++if(!fixture.includes('const version="6.28.3"')||!fixture.includes('id:"qa-navigation-workspace-6283"'))throw new Error("Review the upstream fixture before preparing cursor QA");
++fixture=fixture.replace('const version="6.28.3"','const version="6.28.4"').replaceAll("qa-navigation-workspace-6283","qa-cursor-workspace-6284");
++fs.writeFileSync(fixturePath,fixture);
++fs.copyFileSync(path.join(root,"tools/acceptance/v6284-fixture.js"),path.join(dist,"design-cursor-fixture.js"));
++const pagePath=path.join(dist,"index.html"),page=fs.readFileSync(pagePath,"utf8"),marker='<script src="workspace-fixture.js"></script>';
++if(!page.includes(marker))throw new Error("The workspace fixture loader changed");
++fs.writeFileSync(pagePath,page.replace(marker,marker+'\n<script src="design-cursor-fixture.js"></script>'));
++process.stdout.write("v6.28.4 cursor preview prepared. Use the QA controls to hold/complete/fail the local design reply. No real provider, publication or microphone call occurs.\n");
+diff --git a/validation/screens/v6283/README.md b/validation/screens/v6283/README.md
+new file mode 100644
+index 0000000..ba93e9a
+--- /dev/null
++++ b/validation/screens/v6283/README.md
+@@ -0,0 +1,47 @@
++# Gitmapp 6.28.3 — menü yerleşimi kabul kaydı
++
++Tarih: 1 Aralık 2026. Taban: 6.28.2, `34d2b84a4612f5eb1b8d2157abe383ef3edd3cd3`.
++
++## Bulgu ve düzeltme
++
++6.28.2 canlı doğrulamasında masaüstü sol menüsü açıkken üst başlığın menünün altında kaldığı görüldü. Açık menü `position:fixed` ile flex akışından çıkıyor, ana içerik ekranın tamamını kaplıyordu.
++
++`catalog/clean-workspace.css` içindeki yalnız 821 px ve üzeri açık menü kuralı düzeltildi: menü `position:sticky` ve mevcut tasarım boşluklarıyla akışta yer ayırıyor. Sabit bir içerik ofseti eklenmedi. Dar menü zaten akışta; telefon açılır menüsü ve tasarım odağında navigasyonun gizlenmesi aynı kaldı. CSS sürüm parametresi 6.28.3'e yükseltildi.
++
++## Otomatik kontroller
++
++| Kontrol | Sonuç |
++| --- | --- |
++| `node --test server/*.test.mjs` | 222/222 geçti; başarısız, atlanan veya iptal edilen test yok. |
++| `node tools/acceptance/v6283.mjs --logic` | 128/128 geçti; önceki hesap, medya ve çalışma alanı regresyonları. |
++| Ana uygulama JavaScript sözdizimi | `node --check` geçti. |
++| Fark biçimi | `git diff --check` geçti. |
++
++Bu küçük CSS değişikliği için CSS metnini tekrar eden birim testi eklenmedi; davranış gerçek bileşenler üzerinde tarayıcı ölçümleriyle doğrulandı. GitHub Node 22 ve kural kapısı sonuçları yayın PR'sinde ayrıca kayıtlıdır.
++
++## Tarayıcı ölçümleri
++
++`v6283.mjs --prepare` ile güncel kaynak ve izole örnek hesap hazırlandı. Aşağıdaki ölçümler desteklenen tarayıcı üzerinden okundu.
++
++| Akış / ekran | Sonuç |
++| --- | --- |
++| Masaüstü Stüdyo, 1363 px, açık menü | Menü x=12–244; ana içerik ve başlık x=256–1363. Arada 12 px boşluk, yatay taşma yok. |
++| Masaüstü genel sohbet, açık menü | Aynı 256 px başlangıç; tek görünür mesaj kutusu, menüyle çakışma yok. |
++| Masaüstü dar menü | Menünün genişliği 54 px; başlık ve ana içerik x=54, genişlik 1309 px. |
++| Tablet, 1194 px, açık menü | Ana içerik x=256, genişlik 938 px; 12 px menü boşluğu, yatay taşma yok. |
++| Telefon, 390 × 700 | Ana içerik x=0, genişlik 390 px. Açılır menü açıldı; Geliştir seçimiyle kapanıp çalışma alanına döndü. |
++| Telefon tasarım odağı | Ana içerik ve tasarım genişliği 390 px; yatay taşma yok. |
++| Masaüstü tasarım odağı | Ana içerik ve tasarım x=0, genişlik 1363 px; tek mesaj kutusu. Sohbete dönünce menü ve başlık doğru konumlarına döndü. |
++
++## Yeniden üretme
++
++```sh
++node tools/acceptance/v6283.mjs --logic
++node tools/acceptance/v6283.mjs --prepare /absolute/qa-folder --vendor /absolute/pinned-vendor
++```
++
++Hazırlanan `responsive.html` üzerinden masaüstü/tablet/telefon seçilir. Sol menüde Sohbet ve Geliştir, açık/dar menü, mobil menü ve tasarım odağı kontrol edilir. Gerçek sağlayıcı isteği veya ücretli üretim yapılmaz. Ekran görüntüleri açık depoya eklenmez.
++
++## Canlı yayın kanıtı
++
++Bu kayıt yayın öncesi kabulü belgeler. Birleştirme, GitHub Actions ve gerçek site/API sürüm doğrulaması yayın PR'sine eklenir.
+diff --git a/validation/screens/v6284/README.md b/validation/screens/v6284/README.md
+new file mode 100644
+index 0000000..2301479
+--- /dev/null
++++ b/validation/screens/v6284/README.md
+@@ -0,0 +1,62 @@
++# Gitmapp 6.28.4 — canlı tasarım imleci kabul kaydı
++
++Tarih: 1 Aralık 2026. Taban: 6.28.3, `e9ca7d7df0325c0ca5c842fa5c3eb27ec2be9d11`.
++
++## Davranış ve sınırlar
++
++Tasarım isteği beklerken imleç gerçek seçili DOM öğesine bağlanır. Sunucu önerisi gelince uygulanıyor durumuna geçer; tuval yeni metni ve hesaplanan stilleri doğruladıktan sonra başarı bildirir. Renk/yazı boyutu gibi CSS geçişleri için 40 ms aralıklarla en fazla yaklaşık bir saniye doğrulama yapılır. Tuval yanıtı alınamazsa üç saniye içinde doğrulama hatası gösterilir; taslak korunur.
++
++Öğe değişikliği, onaylanan seçim, hesap/oturum değişimi, sahne kapanışı ve yeni istek eski işlemi geçersiz kılar. Seçim değişikliğinde bekleyen düzenlemeyi atma sorusundan vazgeçilirse asıl seçim, elle değişiklikler ve devam eden istek korunur. Tuvaldeki geçici seçim çerçevesi tek başına isteği iptal etmez; kabul kararında üst sahnenin mevcut iptal mesajı işlemi geçersiz kılar. Aynı seçicide farklı bir DOM öğesi varsa önceki işlem kuralları değiştirmeden reddedilir. Başarı, yalnız öneri yanıtının gelmesine veya zamanlayıcıya bağlanmaz. Beceri tarifi yalnız doğrulanmış uygulamadan sonra kaydedilebilir.
++
++İmleç tuvalin kendi koordinatlarını kullanır; kaydırma, yeniden boyutlandırma ve yerleşim değişikliklerini izler. Durum etiketi 14 px'tir, seçili öğenin dışında yer bulur ve ekran kenarında yön değiştirir. `prefers-reduced-motion` animasyonu kapatır. Shadow DOM içindeki arayüz gövde dışında yaşar; vektör dışa aktarma onu dolaşmaz. Kaydedilen HTML'e imleç fabrikası eklenmez.
++
++Mevcut **Sesle yaz → ortak mesaj kutusu → Tasarım isteği → seçili öğe** yolu korunur. Tarayıcı kabulünde metin girişi kullanıldı; gerçek mikrofon izni, konuşma servisi ve ücretli yapay zekâ çağrısı kullanılmadı. Yeni bir sürekli ses oturumu eklenmedi.
++
++## Otomatik kontroller
++
++| Kontrol | Sonuç |
++| --- | --- |
++| `node --test server/*.test.mjs` | 222/222 geçti. |
++| `node tools/acceptance/v6284.mjs --logic` | 156/156 geçti: önceki 128 arayüz regresyonu ve 28 yeni imleç/tuval testi. |
++| Ana uygulama ve yeni betikler | `node --check` geçti. |
++| Fark biçimi | `git diff --check` geçti. |
++| Kural kapısı | 6.28.3 tabanına karşı sürüm, belgeler, bağımlılık ve erişilebilirlik denetimi geçti. |
++
++Yeni testler gerçek iframe fabrikasını hem modül olarak hem metne dönüştürülmüş haliyle çalıştırır. Eşleşmeyen kaynak/istek/yol, geciken veya eksik onay, yeniden seçilen/değiştirilen DOM öğesi, manuel alan yarışları, oturum iptali, söküm, kaydırma/ölçü değişikliği, azaltılmış hareket, CSS geçişi ve çıktı izolasyonu kapsanır. Önceki yedi elle düzenleme yarış testinin beklentileri değiştirilmedi; test düzeneği yeni tuval onayına uyarlandı.
++
++Son bağımsız incelemede seçim çerçevesinin, düzenlemeleri atma onayından önce isteği iptal ettiği bulundu. İptal parent sahnenin kabul kararına bırakıldı. Eklenen iki regresyon gerçek `pick`, mesaj, geri yükleme ve sahne işleyicilerini birleştirir: vazgeçme yolu bekleyen yanıtı ve elle girilen alanı koruyup tuval onayıyla tamamlanır; kabul yolu eski yanıtı uygulamadan bırakır. Tam 156 testlik arayüz kontrolü bu son kaynakta tekrar geçti. Sunucu dosyaları değişmediği için 222 testlik kayıt aynı sunucu kaynağına aittir. Aşağıdaki görsel ölçümler önceki imleç görünümünü belgeler; bu son olay sırası düzeltmesi için yeni tarayıcı ölçümü yapıldığı iddia edilmez.
++
++## Gerçek tarayıcı kabulü
++
++Güncel kaynak `v6284.mjs --prepare` ile ayrı test hesabı ve yerel tasarım yanıtları kullanılarak hazırlandı. Desteklenen managed preview ve cloud browser üzerinden gerçek arayüzle aşağıdaki kontroller yapıldı.
++
++| Akış | Gözlenen sonuç |
++| --- | --- |
++| Masaüstü 1363 px, seçili h1 | İstek beklerken gerçek h1 yanında hazırlanıyor durumu; imleç x=1321, öğenin sağ kenarı=1339. |
++| Başarılı yanıt | Gerçek metin `Canlı tasarım hazır`, hesaplanan renk `rgb(161, 78, 38)`, yazı boyutu `30px`; imleç `applied`, ardından sohbet başarı bildirimi. |
++| Başarısız sağlayıcı örneği | `error` durumu ve yeniden deneme açıklaması; önceki metin ve taslak korundu. |
++| Telefon 390 × 700 | Tek mesaj kutusu, belge genişliği ve scrollWidth=390; yatay taşma yok. Tuvalin kaydırma çubuğu dışındaki genişliği 375 px. |
++| Telefon durum etiketi | Etiket x=177.19–326, y=86.11–117; seçili h1 y=125–189.78. Etiket 14 px ve başlık metnini örtmüyor. |
++| Kaydırma | Seçili h1 y=-56 ve alt kenarı=8.78 olduğunda imleç tuval üst sınırını izleyerek y=8'e geldi. |
++| Bekleyen istekte seçim değiştirme | h1 isteği beklerken h2 seçildi; imleç temizlendi. Eski yanıt bırakıldı, h1 ve h2 metinleri değişmedi. |
++| Yeni seçili h2 isteği | Yeni istek tamamlandı; h2 gerçek metin/renk/yazı boyutu ve `applied` durumu doğrulandı. |
++| Tablet 1194 px | Tuval genişliği 1179 px; hedef sağ kenarı=507, imleç x=489; durum etiketi x=515–663.81 ve öğenin üstünde kaldı. |
++| 250 ms CSS geçişi | Gerçek `color, font-size` geçişi olan h1 son değerlerine ulaştıktan sonra `applied` onayı alındı; erken hata çıkmadı. |
++| Hata kaydı | Test ekranının uygulama hata kaydı `[]`; calisiyor=false ve bir mesaj kutusu. Tarayıcı eklentisinin metadata mesajları uygulama hatası olarak sayılmadı. |
++
++Durumun geçici olduğu başarı/hata anları DOM'daki gerçek durum niteliği ve hesaplanan stillerle doğrulandı; ekran görüntüsü zamanlaması başarı kanıtı olarak kullanılmadı. Hazırlanıyor durumu ve tamamlanan masaüstü/mobil düzen görsel olarak da incelendi. Ekran görüntüleri açık depoya eklenmez.
++
++## Yeniden üretme
++
++```sh
++node tools/acceptance/v6284.mjs --logic
++node tools/acceptance/v6284.mjs --prepare /absolute/qa-folder --vendor /absolute/pinned-vendor
++```
++
++Managed ortamda `sites-preview start /absolute/qa-folder` komutunun döndürdüğü URL açılır. `?show=forma&designHold=1#studio`, yerel tasarım yanıtını bekletir. **Tasarım alanını aç**, tuvalde bir öğe seç, ortak mesaj kutusundan isteği gönder. **Test verileri → Tasarım yanıtını tamamla** veya **Tasarım hatasını göster** ile sonucu ver. `responsive.html` telefon/tablet/masaüstü çerçevelerini sağlar; buradaki **Yanıtı beklet** düğmesi aynı gecikme denemesini açar. Örnek h1/h2 öğelerinde 250 ms renk ve yazı boyutu geçişi bulunur.
++
++Test verileri canlı hesaptan, sağlayıcıdan, GitHub'dan ve yayından ayrıdır. Önizleme bittiğinde `sites-preview stop` çalıştırılır.
++
++## Yayın kaydı
++
++Bu belge yayın öncesi kabulü kaydeder. GitHub birleştirmesi, CI ve gerçek site/API sürüm doğrulaması yayın PR'sine ayrıca eklenir.
