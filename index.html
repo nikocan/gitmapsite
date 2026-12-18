@@ -227,8 +227,8 @@
 <script src="spectrum/idea-factory-coach.js?v=9.19.0"></script>
 <link rel="stylesheet" href="spectrum/antigravity-mobile-clean.css?v=9.20.0">
 <link rel="stylesheet" href="spectrum/unified.css?v=9.21.1">
-<link rel="stylesheet" href="spectrum/download-legal.css?v=9.21.0">
-<script src="spectrum/download-legal.js?v=9.21.0"></script>
+<link rel="stylesheet" href="spectrum/download-legal.css?v=9.22.0">
+<script src="spectrum/download-legal.js?v=9.22.0"></script>
 <script>
 const {useState,useEffect,useMemo,useCallback,useRef}=React;
 document.addEventListener("pointerdown",()=>{document.documentElement.dataset.pointerFocus=""},true);
@@ -278,10 +278,17 @@ const getGmDlLegal=()=>_gmDlLegal||(_gmDlLegal=window.GitmappDownloadLegal({Reac
 const DownloadCenterPage=p=>React.createElement(getGmDlLegal().DownloadCenterPage,p);
 const AccountDeletionDialog=p=>React.createElement(getGmDlLegal().AccountDeletionDialog,p);
 const ContentReportDialog=p=>React.createElement(getGmDlLegal().ContentReportDialog,p);
+const AdminComplianceReports=p=>React.createElement(getGmDlLegal().AdminComplianceReports,p);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.21.1";
+const VERSION="9.22.0";
 const CHANGELOG=[
+ {v:"9.22.0",date:"2026-12-18",items:[
+  "Android APK kabuğu (MainActivity) yerel dosya yükleme, indirilen dosyaları kaydetme, 3. taraf çerez uyumu, alt alan adı gezintisi ve derin bağlantılarla yenilendi; Google Play / App Store Capacitor paketi kamera ve fotoğraf kütüphanesi izinleriyle güncellendi.",
+  "Yönetim merkezine İçerik ve Yasal Bildirimler moderasyon paneli (AdminComplianceReports) ve Core Agent uyum tarama kuralı eklendi.",
+  "Kredi satın alma işlemlerinde mesafeli satış rıza zaman damgası (consent_at / consent_version) ve uluslararası tarayıcı diline duyarlı Stripe Checkout (tr / auto) desteği devreye alındı.",
+  "Açık/koyu yüzey renkleri unified.css ile hizalandı, #saha yetkisiz kullanıcı 403 hataları giderildi, eski ikon sürümleri ?v=corp3’e eşitlendi ve mobil dokunma hedefleri >=38–44px’e çıkarıldı."
+ ]},
  {v:"9.21.1",date:"2026-12-18",items:[
   "Çalışma alanında lacivert menü, açık ve koyu yüzeyler, daha belirgin sekmeler ve sade mesaj alanları kullanılıyor.",
   "Yönetim raporu geniş ekranda solda, sohbet sağda. Git8 kural özetinden tetikleyici, filtre ve bildirim alanlarına geçebilirsin."
@@ -1967,7 +1974,7 @@ function App(){
  // v6.9 arka plan görevleri: çalışan varken 4 sn, yokken 30 sn'de bir; odağa dönünce ve iş başlatılınca hemen
  useEffect(()=>{if(!apiOn||!auth.user){TASKS.set({data:null,account:null,open:false});return}if(TASKS.account!==auth.user.id)TASKS.set({data:null,account:auth.user.id,open:false,stopping:{}});let t,alive=true;
   const poll=async()=>{clearTimeout(t);try{const j=await api("GET","/api/me/tasks");if(!alive)return;const prev=new Set((TASKS.data?.running||[]).map(x=>x.type+x.id));
-    for(const x of j.done)if(prev.has(x.type+x.id)){const m=x.state==="done"?"Arka plan görevi bitti: ":x.state==="stopped"?"Durduruldu: ":"Görev tamamlanamadı: ";toast(m+x.title);try{if(document.hidden&&"Notification" in window&&Notification.permission==="granted")new Notification("Gitmapp",{body:m+x.title,icon:"brand/app-icon.svg?v=corp2"})}catch(e){}}
+    for(const x of j.done)if(prev.has(x.type+x.id)){const m=x.state==="done"?"Arka plan görevi bitti: ":x.state==="stopped"?"Durduruldu: ":"Görev tamamlanamadı: ";toast(m+x.title);try{if(document.hidden&&"Notification" in window&&Notification.permission==="granted")new Notification("Gitmapp",{body:m+x.title,icon:"brand/app-icon.svg?v=corp3"})}catch(e){}}
     const st={...TASKS.stopping};for(const k of Object.keys(st))if(!j.running.some(x=>x.id===k))delete st[k];TASKS.set({data:j,stopping:st})}catch(e){}
    if(alive)t=setTimeout(poll,(TASKS.data?.count||0)>0?4000:30000)};
   const now=()=>poll();poll();addEventListener("gm:tasks",now);addEventListener("focus",now);

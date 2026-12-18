@@ -31,6 +31,7 @@ h1{font-size:22px;margin:0 0 4px}h2{font-size:16px;margin:22px 0 10px}.sub{color
 .grade{font-weight:800;border-radius:6px;padding:2px 8px;font-size:12px}
 .gA{background:#14532d;color:#86efac}.gB{background:#1e3a2a;color:#a5c7b5}.gC{background:#422006;color:#d3b28b}.gD{background:#450a0a;color:#fca5a5}.gN{background:var(--fill1);color:var(--mut)}
 .empty{text-align:center;color:var(--mut);padding:60px 20px;border:1px dashed var(--line);border-radius:12px}
+.empty a{display:inline-flex;align-items:center;min-height:38px;padding:4px 8px;border-radius:8px}
 .stat{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin-bottom:16px}
 .st{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}.st b{display:block;font-size:22px}.st span{color:var(--mut);font-size:12px}
 .drawer{position:fixed;inset:0;background:rgba(3,6,12,.7);display:flex;justify-content:flex-end;z-index:50}
@@ -2360,7 +2361,7 @@ button.adp-mini{color:inherit;text-align:left}
 .radar-sort select.in{min-height:36px;padding-block:6px}
 .radar-mobile-filter{display:none}
 .radar-view{gap:2px;border:1px solid var(--radar-edge);background:#131512;border-radius:9px;padding:3px}
-.radar-view button,.radar-icon-button{display:inline-grid;place-items:center;background:transparent;border:1px solid transparent;color:var(--radar-muted,#a8afa1);border-radius:7px;width:30px;height:29px;padding:0;cursor:pointer;flex:none}
+.radar-view button,.radar-icon-button{display:inline-grid;place-items:center;background:transparent;border:1px solid transparent;color:var(--radar-muted,#a8afa1);border-radius:7px;min-width:38px;min-height:38px;padding:0 6px;cursor:pointer;flex:none}
 .radar-view button:hover,.radar-icon-button:hover{color:#f4f7e9;background:#292e25}
 .radar-view button[aria-pressed=true],.radar-icon-button[aria-pressed=true]{background:var(--spectrum-button-selected);color:var(--spectrum-button-ink)}
 .radar-catalog .radar-shortcuts{gap:6px;margin:0 0 10px}
@@ -2680,7 +2681,7 @@ button.adp-mini{color:inherit;text-align:left}
 .ma-funnel{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}.ma-fs{display:grid;gap:2px;text-align:left;background:#181817;border:1px solid color-mix(in srgb,var(--c) 32%,#2b2b2a);border-radius:10px;padding:9px 11px;color:inherit;cursor:pointer}.ma-fs b{font-size:20px}.ma-fs span{font-size:12px;color:var(--mut)}
 .ma-chip{display:inline-block;font-size:11.5px;padding:2px 8px;border-radius:99px;background:color-mix(in srgb,var(--c) 18%,transparent);color:var(--c);border:1px solid color-mix(in srgb,var(--c) 40%,transparent);white-space:nowrap}
 .ma-score{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;font-weight:700;font-size:12px;background:conic-gradient(var(--acc) var(--p),#2b2b2a 0);position:relative}.ma-score::before{content:"";position:absolute;inset:3px;border-radius:50%;background:#141413}.ma-score{isolation:isolate}.ma-score::before{z-index:-1}
-.ma-check{list-style:none;padding:0;margin:8px 0;display:grid;gap:6px;font-size:13.5px}.ma-check li{color:#f59e0b;display:flex;gap:6px;align-items:center}.ma-check li.ok{color:#22c55e}.ma-check a{margin-left:auto;font-size:12.5px}
+.ma-check{list-style:none;padding:0;margin:8px 0;display:grid;gap:6px;font-size:13.5px}.ma-check li{color:#f59e0b;display:flex;gap:6px;align-items:center}.ma-check li.ok{color:#22c55e}.ma-check a{margin-left:auto;font-size:12.5px;display:inline-flex;align-items:center;min-height:38px;padding:0 10px;border-radius:8px}
 .ma-flow{margin:6px 0;padding-left:18px;line-height:1.6;font-size:13.5px}.ma-note{color:var(--mut);font-size:13px}.ma-warn{color:#f59e0b;font-size:12.5px}.ma-mut{color:var(--mut);font-size:12.5px}.ma-demo{display:block;font-size:12px}
 .sa-rep{font-size:13px;line-height:1.6;margin-top:10px;color:var(--mut)}.sa-ok{color:#22c55e}.sa-lo{color:#f59e0b}.ma-lh h2 small{font-size:13px;color:var(--mut);font-weight:400}.ma-tr{cursor:pointer}.ma-tr:hover td{background:rgba(255,255,255,.03)}.ma-code{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
 .ma-step{display:grid;gap:6px;border-top:1px solid #2b2b2a;padding:12px 0}.ma-sh{display:flex;align-items:center;gap:10px}.ma-sh label{display:flex!important;align-items:center;gap:6px;font-size:12.5px}.ma-sh .in{width:70px}.ma textarea.in,.ma-lead textarea.in{font:inherit;font-size:13.5px;line-height:1.5;resize:vertical}

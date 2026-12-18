@@ -27,7 +27,7 @@ function makeHarness() {
     route,
     siteUrl: "https://gitmapp.com",
     apiBase: "https://api.gitmapp.com",
-    buildVersion: () => "9.21.0",
+    buildVersion: () => "9.22.0",
     encKey,
     decKey,
   });
@@ -68,7 +68,7 @@ test("app-distribution metadata döner ve tüm platform paketlerini tutarlı SHA
   assert.equal(meta.ok, true);
   assert.equal(meta.appName, "Gitmapp");
   assert.equal(meta.packageId, "com.gitmapp.studio");
-  assert.equal(meta.version, "9.21.0");
+  assert.equal(meta.version, "9.22.0");
   assert.equal(meta.legalUrl, "https://gitmapp.com/yasal/");
   assert.equal(meta.accountDeletionUrl, "https://gitmapp.com/yasal/#hesap-silme");
 
@@ -76,7 +76,7 @@ test("app-distribution metadata döner ve tüm platform paketlerini tutarlı SHA
   const apkRes = await h.callRaw("GET", "/api/app/download/gitmapp-android.apk");
   assert.equal(apkRes.status, 200);
   assert.equal(apkRes.headers["content-type"], "application/vnd.android.package-archive");
-  assert.match(apkRes.headers["content-disposition"], /gitmapp-v9\.21\.0\.apk/);
+  assert.match(apkRes.headers["content-disposition"], /gitmapp-v9\.22\.0\.apk/);
   const apkHash = createHash("sha256").update(apkRes.body).digest("hex");
   assert.equal(apkHash, meta.platforms.androidApk.sha256);
   assert.equal(apkRes.headers["x-content-sha256"], apkHash);
@@ -108,7 +108,7 @@ test("app-distribution metadata döner ve tüm platform paketlerini tutarlı SHA
   const iosRes = await h.callRaw("GET", "/api/app/download/gitmapp-ios.mobileconfig");
   assert.equal(iosRes.status, 200);
   assert.match(iosRes.headers["content-type"], /^application\/x-apple-aspen-config/);
-  assert.match(iosRes.headers["content-disposition"], /gitmapp-v9\.21\.0\.mobileconfig/);
+  assert.match(iosRes.headers["content-disposition"], /gitmapp-v9\.22\.0\.mobileconfig/);
   const iosXml = iosRes.body.toString("utf8");
   assert.match(iosXml, /<key>PayloadType<\/key>\s*<string>com\.apple\.webClip\.managed<\/string>/);
   assert.match(iosXml, /<key>PayloadIdentifier<\/key>\s*<string>com\.gitmapp\.studio\.webclip<\/string>/);
@@ -120,7 +120,7 @@ test("app-distribution metadata döner ve tüm platform paketlerini tutarlı SHA
   const zipRes = await h.callRaw("GET", "/api/app/download/gitmapp-store-bundle.zip");
   assert.equal(zipRes.status, 200);
   assert.equal(zipRes.headers["content-type"], "application/zip");
-  assert.match(zipRes.headers["content-disposition"], /gitmapp-v9\.21\.0-store-bundle\.zip/);
+  assert.match(zipRes.headers["content-disposition"], /gitmapp-v9\.22\.0-store-bundle\.zip/);
   assert.equal(createHash("sha256").update(zipRes.body).digest("hex"), meta.platforms.storeBundle.sha256);
 
   const zipEntries = unpackZip(zipRes.body);
@@ -131,4 +131,11 @@ test("app-distribution metadata döner ve tüm platform paketlerini tutarlı SHA
   const cap = JSON.parse(zipEntries.find((e) => e.name === "capacitor.config.json").data.toString("utf8"));
   assert.equal(cap.appId, "com.gitmapp.studio");
   assert.equal(cap.appName, "Gitmapp");
+  assert.ok(cap.server.allowNavigation.includes("*.gitmapp.com"), "Subdomain navigasyon izni eklenmeli");
+  const plist = zipEntries.find((e) => e.name === "ios/Info-permissions.plist").data.toString("utf8");
+  assert.ok(plist.includes("NSCameraUsageDescription"), "iOS kamera izni bulunmalı");
+  assert.ok(plist.includes("NSPhotoLibraryUsageDescription"), "iOS fotoğraf izni bulunmalı");
+  const webManifest = JSON.parse(zipEntries.find((e) => e.name === "www/manifest.webmanifest").data.toString("utf8"));
+  assert.equal(webManifest.background_color, "#0d1321");
+  assert.equal(webManifest.theme_color, "#38bdf8");
 });

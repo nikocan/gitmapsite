@@ -53,11 +53,20 @@ Gitmapp'in uluslararası konumu; **web uygulamasından mobilde gerçek kurulabil
   - *Universal Links & WebClip:* `.well-known/apple-app-site-association` ve `gitmapp-ios.mobileconfig` hazır.
 - **GDPR (AB) & 6698 Sayılı KVKK (TR):** Madde 15/17/20 erişim, silme, taşınabilirlik, kayıt anı açık rıza versiyonlaması (`terms_accepted_at`, `terms_version`, `privacy_version`) ve alt işleyici tablosu sunuldu.
 - **EU AI Act (Madde 50):** Yapay zekâ üretimi şeffaflık bildirimi ve model/sağlayıcı listesi `/yasal/#yapay-zeka` altında yayımlandı.
-- **Mesafeli Sözleşmeler Yönetmeliği:** `BuyCredits` modalında KDV dahil bedel, cayma/dijital anında ifa bilgilendirmesi ve onay kutusu ödeme öncesinde zorunlu hâle getirildi.
+- **Mesafeli Sözleşmeler Yönetmeliği:** `BuyCredits` modalında KDV dahil bedel, cayma/dijital anında ifa bilgilendirmesi, onay kutusu ve sunucu tarafında `consent_at` / `consent_version` zaman damgası kaydı (`POST /api/billing/checkout`) ile uluslararası tarayıcı diline duyarlı Stripe Checkout (`tr`/`auto`) zorunlu hâle getirildi.
 
 ---
 
-## 5. Kalan Manuel / Operasyonel İşlemler (Depo Dışı)
+## 5. Faz 2 (v9.22.0) Derin Denetim Bulguları ve Ek İyileştirmeler
+
+1. **Yerel Android APK WebView Kabuğu (`android/agent-shell/MainActivity.java`):** Dosya yükleme (`onShowFileChooser` + çoklu seçim), `DownloadManager` üzerinden doğrudan indirme desteği, `CookieManager` ile 3. taraf çerez uyumu, `singleTask` için `onNewIntent` derin bağlantı yönlendirmesi ve alt alan adı (`www.` / `app.`) izni eklenerek `agent-shell-template.apk` Android SDK 35 + Java 21 ile yeniden derlendi.
+2. **Capacitor Mağaza Paketi (`server/mobile-packager.mjs`):** Apple App Store uyumu için `NSCameraUsageDescription` ve `NSPhotoLibraryUsageDescription` plist girdileri, `*.gitmapp.com` navigasyon izni ve kurumsal koyu palet (`#0d1321` / `#38bdf8`) eklendi.
+3. **Core Agent & Yönetici Moderasyon Paneli:** `server/core-agent.mjs` içine açık `compliance_reports` kayıtlarını tespit eden `compliance_reports` kuralı, `Yönetim merkezi` (`AdminHome`) içine de filtreleme ve notlu durum geçişi (`acik` → `inceleniyor` / `cozuldu` / `reddedildi`) sunan `AdminComplianceReports` paneli eklendi.
+4. **130 Ekran Tam Tarayıcı Denetimi Düzeltmeleri:** Kalan 4 adet `?v=corp2` görseli `?v=corp3` sürümüne yükseltildi; yetkisiz kullanıcıların `#saha` açılışındaki 403 ağ hataları temiz erişim bilgi kartıyla önlendi; `#studio`, `#tasarim-kutuphanesi`, `#kesfet`, `#musteri-avi` ve `#siparislerim` ekranlarındaki küçük dokunma hedefleri >=38–44px'e çıkarıldı; `spectrum/download-legal.css` yeni `unified.css` açık/koyu tema belirteçleriyle hizalandı.
+
+---
+
+## 6. Kalan Manuel / Operasyonel İşlemler (Depo Dışı)
 
 Kod tabanı dışında geliştirici/işletmeci tarafından canlı ortama geçerken tamamlanması gereken dış hesap adımları:
 

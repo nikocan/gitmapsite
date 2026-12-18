@@ -288,7 +288,7 @@ export function registerCompliance({ db, route, need, rid, isAdmin, checkPw, adm
     need(row, 404, "Bildirim bulunamadı.");
     const nextStatus = String(body?.status || row.status).trim();
     need(REPORT_STATUSES.includes(nextStatus), 400, "Geçersiz bildirim durumu.");
-    const note = String(body?.resolutionNote || "").trim().slice(0, 500);
+    const note = String(body?.resolutionNote ?? body?.note ?? "").trim().slice(0, 500);
     const resolvedAt = ["cozuldu", "reddedildi"].includes(nextStatus) ? new Date().toISOString().replace("T", " ").slice(0, 19) : row.resolved_at;
     q("UPDATE compliance_reports SET status=?, resolution_note=?, resolved_at=? WHERE id=?")
       .run(nextStatus, note || row.resolution_note, resolvedAt, row.id);

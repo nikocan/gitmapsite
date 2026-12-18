@@ -3,18 +3,24 @@ package com.gitmapp.agent.shell;
 import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.app.DownloadManager;
+import android.content.ClipData;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Environment;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowInsetsController;
+import android.webkit.CookieManager;
 import android.webkit.PermissionRequest;
+import android.webkit.URLUtil;
+import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
@@ -25,22 +31,27 @@ import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 public class MainActivity extends Activity {
     private static final int REQ_RECORD_AUDIO = 4101;
+    private static final int REQ_FILE_CHOOSER = 4102;
 
     private WebView webView;
     private LinearLayout errorBox;
     private TextView errorDetail;
     private PermissionRequest pendingWebPermission;
+    private ValueCallback<Uri[]> filePathCallback;
 
     private String startUrl = "https://gitmapp.com";
     private String allowedHost = "";
@@ -67,6 +78,7 @@ public class MainActivity extends Activity {
         ws.setJavaScriptEnabled(true);
         ws.setDomStorageEnabled(true);
         ws.setDatabaseEnabled(true);
+        ws.setAllowFileAccess(false);
         ws.setMediaPlaybackRequiresUserGesture(false);
         ws.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         ws.setUseWideViewPort(true);
@@ -74,7 +86,11 @@ public class MainActivity extends Activity {
         ws.setSupportZoom(false);
         ws.setBuiltInZoomControls(false);
         ws.setDisplayZoomControls(false);
-        ws.setUserAgentString(ws.getUserAgentString() + " GitmappAgentAndroid/1.0");
+        ws.setUserAgentString(ws.getUserAgentString() + " GitmappAgentAndroid/1.1");
+
+        CookieManager cm = CookieManager.getInstance();
+        cm.setAcceptCookie(true);
+        cm.setAcceptThirdPartyCookies(webView, true);
 
         webView.setWebViewClient(new WebViewClient() {
             @Override
@@ -84,7 +100,7 @@ public class MainActivity extends Activity {
                 String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase();
                 if ("https".equals(scheme) || "http".equals(scheme)) {
                     String host = uri.getHost() == null ? "" : uri.getHost();
-                    if (!allowedHost.isEmpty() && host.equalsIgnoreCase(allowedHost)) {
+                    if (isAllowedHost(host)) {
                         return false;
                     }
                 }
@@ -141,6 +157,78 @@ public class MainActivity extends Activity {
                     }
                 });
             }
+
+            @Override
+            public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
+                if (filePathCallback != null) {
+                    try { filePathCallback.onReceiveValue(null); } catch (Exception ignored) {}
+                    filePathCallback = null;
+                }
+                filePathCallback = callback;
+                try {
+                    Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
+                    intent.addCategory(Intent.CATEGORY_OPENABLE);
+                    String mime = "*/*";
+                    if (params != null && params.getAcceptTypes() != null && params.getAcceptTypes().length > 0) {
+                        List<String> validTypes = new ArrayList<>();
+                        for (String t : params.getAcceptTypes()) {
+                            if (t != null && !t.trim().isEmpty()) {
+                                validTypes.add(t.trim());
+                            }
+                        }
+                        if (validTypes.size() == 1) {
+                            mime = validTypes.get(0);
+                        } else if (validTypes.size() > 1) {
+                            mime = "*/*";
+                            intent.putExtra(Intent.EXTRA_MIME_TYPES, validTypes.toArray(new String[0]));
+                        }
+                    }
+                    intent.setType(mime);
+                    if (params != null && params.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE) {
+                        intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+                    }
+                    Intent chooser = Intent.createChooser(intent, "Dosya Seç");
+                    startActivityForResult(chooser, REQ_FILE_CHOOSER);
+                    return true;
+                } catch (Exception ignored) {
+                    filePathCallback = null;
+                    if (callback != null) {
+                        try { callback.onReceiveValue(null); } catch (Exception ignored2) {}
+                    }
+                    return false;
+                }
+            }
+        });
+
+        webView.setDownloadListener((url, userAgent, contentDisposition, mimeType, contentLength) -> {
+            if (url == null || url.isEmpty()) return;
+            Uri uri = Uri.parse(url);
+            String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase();
+            if ("https".equals(scheme) || "http".equals(scheme)) {
+                try {
+                    DownloadManager dm = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+                    if (dm != null) {
+                        DownloadManager.Request req = new DownloadManager.Request(uri);
+                        String cookie = CookieManager.getInstance().getCookie(url);
+                        if (cookie != null && !cookie.isEmpty()) req.addRequestHeader("Cookie", cookie);
+                        if (userAgent != null && !userAgent.isEmpty()) req.addRequestHeader("User-Agent", userAgent);
+                        String fileName = URLUtil.guessFileName(url, contentDisposition, mimeType);
+                        if (mimeType != null && !mimeType.isEmpty()) req.setMimeType(mimeType);
+                        req.setTitle(fileName);
+                        req.setDescription(appName);
+                        req.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+                        req.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName);
+                        dm.enqueue(req);
+                        Toast.makeText(this, fileName + " indiriliyor…", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                } catch (Exception ignored) {}
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, uri));
+                } catch (Exception ignored) {}
+            } else {
+                Toast.makeText(this, "Dosya indirme tarayıcıda destekleniyor.", Toast.LENGTH_SHORT).show();
+            }
         });
 
         root.addView(webView, new FrameLayout.LayoutParams(
@@ -150,7 +238,37 @@ public class MainActivity extends Activity {
 
         buildErrorOverlay(root);
         setContentView(root);
-        loadStartUrl();
+        String deepUrl = extractAllowedIntentUrl(getIntent());
+        loadUrlWithToken(deepUrl != null ? deepUrl : startUrl);
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        String deepUrl = extractAllowedIntentUrl(intent);
+        if (deepUrl != null && webView != null) {
+            loadUrlWithToken(deepUrl);
+        }
+    }
+
+    private String extractAllowedIntentUrl(Intent intent) {
+        if (intent == null || !Intent.ACTION_VIEW.equals(intent.getAction())) return null;
+        Uri data = intent.getData();
+        if (data == null) return null;
+        String scheme = data.getScheme() == null ? "" : data.getScheme().toLowerCase();
+        if (!"https".equals(scheme)) return null;
+        String host = data.getHost() == null ? "" : data.getHost();
+        return isAllowedHost(host) ? data.toString() : null;
+    }
+
+    private boolean isAllowedHost(String host) {
+        if (allowedHost.isEmpty() || host == null || host.isEmpty()) return false;
+        if (host.equalsIgnoreCase(allowedHost)) return true;
+        String bare = allowedHost.toLowerCase().startsWith("www.") ? allowedHost.substring(4) : allowedHost;
+        return host.equalsIgnoreCase(bare)
+                || host.equalsIgnoreCase("www." + bare)
+                || host.equalsIgnoreCase("app." + bare);
     }
 
     private void buildErrorOverlay(FrameLayout root) {
@@ -207,17 +325,21 @@ public class MainActivity extends Activity {
     }
 
     private void showOfflineCard(String reason) {
-        errorDetail.setText("Asistana şu an ulaşılamıyor (" + reason + "). Bağlantıyı kontrol edip yeniden dene.");
+        errorDetail.setText(appName + " şu an ulaşılamıyor (" + reason + "). Bağlantıyı kontrol edip yeniden dene.");
         webView.setVisibility(View.GONE);
         errorBox.setVisibility(View.VISIBLE);
     }
 
     private void loadStartUrl() {
+        loadUrlWithToken(startUrl);
+    }
+
+    private void loadUrlWithToken(String url) {
         Map<String, String> headers = new HashMap<>();
         if (!deviceToken.isEmpty()) {
             headers.put("X-Agent-Device-Token", deviceToken);
         }
-        webView.loadUrl(startUrl, headers);
+        webView.loadUrl(url, headers);
     }
 
     private void loadAgentConfig() {
@@ -279,6 +401,31 @@ public class MainActivity extends Activity {
 
     private int dp(int v) {
         return Math.round(v * getResources().getDisplayMetrics().density);
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        if (requestCode == REQ_FILE_CHOOSER) {
+            ValueCallback<Uri[]> cb = filePathCallback;
+            filePathCallback = null;
+            if (cb != null) {
+                Uri[] results = null;
+                if (resultCode == RESULT_OK && data != null) {
+                    ClipData clip = data.getClipData();
+                    if (clip != null && clip.getItemCount() > 0) {
+                        results = new Uri[clip.getItemCount()];
+                        for (int i = 0; i < clip.getItemCount(); i++) {
+                            results[i] = clip.getItemAt(i).getUri();
+                        }
+                    } else if (data.getData() != null) {
+                        results = new Uri[]{data.getData()};
+                    }
+                }
+                cb.onReceiveValue(results);
+            }
+            return;
+        }
+        super.onActivityResult(requestCode, resultCode, data);
     }
 
     @Override

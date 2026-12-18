@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { registerCompliance, LEGAL_VERSION } from "./compliance.mjs";
+import { RULES } from "./core-agent.mjs";
 
 function makeComplianceHarness() {
   const db = new DatabaseSync(":memory:");
@@ -354,4 +355,41 @@ test("canlı API sunucusu güvenlik başlıkları, /api/app/download/meta, kayı
   // Deleted user's token must immediately become invalid (401)
   const afterRes = await fetch(base + "/api/me/export", { headers: { Authorization: "Bearer " + reg.token } });
   assert.equal(afterRes.status, 401);
+});
+
+test("Core Agent compliance_reports kuralı açık bildirimleri yakalar ve çözülünce temizler", async (t) => {
+  const h = makeComplianceHarness();
+  t.after(() => h.db.close());
+
+  const q = (sql) => h.db.prepare(sql);
+  assert.deepEqual(RULES.compliance_reports.check({ q }), []);
+
+  const rep = await h.call("POST", "/api/legal/report", {
+    body: {
+      category: "ai_harmful",
+      targetType: "studio",
+      targetId: "proj-42",
+      details: "Otomatik üretilen metinde telif veya politika ihlali tespit edildi.",
+    },
+  });
+  assert.equal(rep.status, 200);
+  assert.equal(rep.data.ok, true);
+
+  const items = RULES.compliance_reports.check({ q });
+  assert.equal(items.length, 1);
+  assert.equal(items[0].key, "compliance_reports");
+  assert.equal(items[0].action.view, "yonetim");
+  assert.equal(items[0].data.count, 1);
+  assert.equal(items[0].data.firstId, rep.data.reportId);
+
+  const upd = await h.call("PATCH", `/api/admin/compliance/reports/${rep.data.reportId}`, {
+    userId: "usr_admin",
+    body: {
+      status: "cozuldu",
+      note: "Yönetim panelinden kapatıldı.",
+    },
+  });
+  assert.equal(upd.status, 200);
+
+  assert.deepEqual(RULES.compliance_reports.check({ q }), []);
 });

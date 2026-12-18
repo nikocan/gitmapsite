@@ -85,9 +85,9 @@ export function registerAppDistribution({ db, route, siteUrl = "https://gitmapp.
   function getVersion() {
     try {
       const v = typeof buildVersion === "function" ? buildVersion() : buildVersion;
-      return /^\d+\.\d+\.\d+$/.test(String(v || "")) ? String(v) : "9.21.0";
+      return /^\d+\.\d+\.\d+$/.test(String(v || "")) ? String(v) : "9.22.0";
     } catch {
-      return "9.21.0";
+      return "9.22.0";
     }
   }
 
@@ -133,6 +133,8 @@ export function registerAppDistribution({ db, route, siteUrl = "https://gitmapp.
       iconPng512: icon512,
       standaloneAppHtml: buildStandaloneStoreAppHtml({ siteUrl: cleanSite, appName: PLATFORM_APP_NAME }),
       packageId: PLATFORM_PACKAGE_ID,
+      bgColor: "#0d1321",
+      themeColor: "#38bdf8",
     });
 
     const entry = {

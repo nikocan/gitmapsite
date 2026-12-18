@@ -968,9 +968,10 @@
         }
       };
 
+      const hasFieldAccess = Boolean(auth?.user && (auth.user.admin || auth.user.fieldRep));
       useEffect(() => {
-        if (auth?.user) loadAll();
-      }, [auth?.user?.id]);
+        if (hasFieldAccess) loadAll();
+      }, [auth?.user?.id, hasFieldAccess]);
 
       useEffect(() => {
         if (me && workspaceView === "bulucu" && !prospectData) loadProspects();
@@ -1618,6 +1619,16 @@
           <h2>Saha Temsilcisi Özel Ekranı</h2>
           <p style=${{ color: "var(--muted)" }}>iPad ve geniş ekranlı saha çalışma alanına girmek için Merkez tarafından tanımlanan temsilci hesabınızla giriş yapın.</p>
           <button type="button" class="fs-btn primary" onClick=${() => openAuth("Saha oturumu için giriş yapın.")}>Giriş Yap</button>
+        </div></section>`;
+      }
+
+      if (!hasFieldAccess) {
+        return html`<section class="fs-wrap"><div class="fs-panel" style=${{ maxWidth: "560px", margin: "40px auto", textAlign: "center" }}>
+          <h2>Saha Temsilcisi Yetkisi Gerekli</h2>
+          <p style=${{ color: "var(--muted)" }}>Saha Satış Stüdyosu yalnızca Merkez tarafından yetkilendirilmiş saha temsilcileri ve yöneticiler içindir.</p>
+          <div class="fs-actions" style=${{ justifyContent: "center" }}>
+            <button type="button" class="fs-btn primary" onClick=${() => go("studio")}>Stüdyoya Dön</button>
+          </div>
         </div></section>`;
       }
 

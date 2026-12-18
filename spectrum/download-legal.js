@@ -298,5 +298,119 @@ window.GitmappDownloadLegal = function ({ React, html, Icon, api, API, toast, co
     </dialog>`;
   }
 
-  return { DownloadCenterPage, AccountDeletionDialog, ContentReportDialog };
+  function AdminComplianceReports({ toast }) {
+    const [reports, setReports] = useState([]);
+    const [statusFilter, setStatusFilter] = useState("");
+    const [loading, setLoading] = useState(true);
+    const [err, setErr] = useState("");
+    const [notes, setNotes] = useState({});
+    const [busyId, setBusyId] = useState("");
+
+    const catLabels = {
+      ai_harmful: "Zararlı / Hatalı AI Çıktısı",
+      store_abuse: "Mağaza İhlali / Kötüye Kullanım",
+      copyright: "Telif / Marka İhlali",
+      privacy: "Gizlilik / KVKK / GDPR",
+      security: "Güvenlik Bildirimi",
+      other: "Diğer",
+    };
+    const stLabels = {
+      acik: "Açık",
+      inceleniyor: "İnceleniyor",
+      cozuldu: "Çözüldü",
+      reddedildi: "Reddedildi",
+    };
+
+    const loadReports = async (filterVal = statusFilter) => {
+      setLoading(true);
+      setErr("");
+      try {
+        const qs = filterVal ? "?status=" + encodeURIComponent(filterVal) : "";
+        const res = await api("GET", "/api/admin/compliance/reports" + qs);
+        setReports(Array.isArray(res.reports) ? res.reports : []);
+      } catch (ex) {
+        setErr(ex.message || "Bildirimler yüklenemedi.");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    useEffect(() => {
+      loadReports(statusFilter);
+    }, [statusFilter]);
+
+    const updateStatus = async (r, nextStatus) => {
+      if (busyId) return;
+      setBusyId(r.id);
+      try {
+        const resolutionNote = (notes[r.id] ?? r.resolution_note ?? "").trim();
+        await api("PATCH", "/api/admin/compliance/reports/" + encodeURIComponent(r.id), {
+          status: nextStatus,
+          resolutionNote,
+        });
+        toast?.(`Bildirim ${stLabels[nextStatus] || nextStatus} olarak güncellendi.`);
+        await loadReports(statusFilter);
+      } catch (ex) {
+        toast?.(ex.message || "Bildirim güncellenemedi.");
+      } finally {
+        setBusyId("");
+      }
+    };
+
+    const openCount = reports.filter((r) => r.status === "acik").length;
+    const reviewingCount = reports.filter((r) => r.status === "inceleniyor").length;
+
+    return html`<section class="box gm-comp-panel" aria-labelledby="gm-comp-title">
+      <div class="gm-comp-head">
+        <div>
+          <h2 id="gm-comp-title">İçerik ve Yasal Bildirimler</h2>
+          <p class="sub">Kullanıcıların bildirdiği zararlı yapay zekâ çıktısı, telif, gizlilik veya mağaza ihlallerini inceleyip karara bağlayın.</p>
+        </div>
+        <div class="gm-comp-stats">
+          <span class="gm-dl-pill">Açık: ${openCount}</span>
+          <span class="gm-dl-pill">İnceleniyor: ${reviewingCount}</span>
+          <span class="gm-dl-pill">Listelenen: ${reports.length}</span>
+          <button type="button" class="btn g s" disabled=${loading} onClick=${() => loadReports(statusFilter)}><${Icon} n="refresh" s=${14}/> Yenile</button>
+        </div>
+      </div>
+
+      <div class="gm-comp-filters" role="group" aria-label="Bildirim durumu süzgeci">
+        ${[["", "Tümü"], ["acik", "Açık"], ["inceleniyor", "İnceleniyor"], ["cozuldu", "Çözüldü"], ["reddedildi", "Reddedildi"]].map(([k, lbl]) =>
+          html`<button key=${k} type="button" class=${"btn s" + (statusFilter === k ? "" : " g")} aria-pressed=${statusFilter === k} onClick=${() => setStatusFilter(k)}>${lbl}</button>`
+        )}
+      </div>
+
+      ${err && html`<p class="gm-legal-err" role="alert">${err}</p>`}
+
+      ${loading && !reports.length
+        ? html`<p class="sub" role="status">Bildirimler yükleniyor…</p>`
+        : !reports.length
+          ? html`<div class="empty">Bu süzgeçte içerik veya yasal bildirim yok.</div>`
+          : html`<div class="gm-comp-list">
+              ${reports.map((r) => html`<article key=${r.id} class="gm-comp-item">
+                <div class="gm-comp-item-top">
+                  <div class="gm-comp-badges">
+                    <span class="tag">${r.id}</span>
+                    <b>${catLabels[r.category] || r.category}</b>
+                    <span class=${"gm-dl-pill" + (r.status === "cozuldu" ? " ok" : "")}>${stLabels[r.status] || r.status}</span>
+                  </div>
+                  <small class="gm-comp-meta">
+                    ${r.target_type ? `${r.target_type}${r.target_id ? " · " + r.target_id : ""} · ` : ""}
+                    ${r.reporter_email || r.user_id || "Anonim"} · ${r.created || ""}
+                  </small>
+                </div>
+                <p class="gm-comp-details">${r.details}</p>
+                ${r.resolution_note && html`<p class="gm-comp-note-saved">Kayıtlı inceleme notu: ${r.resolution_note}</p>`}
+                <div class="gm-comp-actions">
+                  <input class="in" type="text" aria-label=${r.id + " için inceleme notu"} placeholder="İnceleme notu (isteğe bağlı)" value=${notes[r.id] ?? (r.resolution_note || "")} onInput=${(e) => setNotes((prev) => ({ ...prev, [r.id]: e.target.value }))}/>
+                  <button type="button" class="btn g s" disabled=${busyId === r.id} onClick=${() => updateStatus(r, "inceleniyor")}>İnceleniyor</button>
+                  <button type="button" class="btn s" disabled=${busyId === r.id} onClick=${() => updateStatus(r, "cozuldu")}>Çözüldü</button>
+                  <button type="button" class="btn g s" disabled=${busyId === r.id} onClick=${() => updateStatus(r, "reddedildi")}>Reddedildi</button>
+                </div>
+              </article>`)}
+            </div>`}
+    </section>`;
+  }
+
+  return { DownloadCenterPage, AccountDeletionDialog, ContentReportDialog, AdminComplianceReports };
 };

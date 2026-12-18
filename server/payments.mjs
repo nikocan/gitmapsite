@@ -15,10 +15,14 @@ export function registerPayments({ db, route, need, HttpErr, encKey, decKey, cfg
       label TEXT, popular INTEGER DEFAULT 0, active INTEGER DEFAULT 1, sort INTEGER DEFAULT 0);
     CREATE TABLE IF NOT EXISTS payments(id TEXT PRIMARY KEY, user_id TEXT REFERENCES users(id) ON DELETE SET NULL, pack_id TEXT, credits INTEGER NOT NULL,
       amount INTEGER NOT NULL, currency TEXT DEFAULT 'try', method TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending',
-      created TEXT DEFAULT (datetime('now')), paid TEXT, notified TEXT, reference TEXT, session TEXT, intent TEXT, note TEXT);
+      created TEXT DEFAULT (datetime('now')), paid TEXT, notified TEXT, reference TEXT, session TEXT, intent TEXT, note TEXT,
+      consent_at TEXT, consent_version TEXT);
     CREATE INDEX IF NOT EXISTS payments_user ON payments(user_id, created);
     CREATE INDEX IF NOT EXISTS payments_status ON payments(status, created);
   `);
+  for (const col of ["consent_at TEXT", "consent_version TEXT"]) {
+    try { db.exec(`ALTER TABLE payments ADD COLUMN ${col}`); } catch {}
+  }
   const q = (sql) => db.prepare(sql);
   if (!q("SELECT COUNT(*) n FROM credit_packs").get().n) for (const p of DEFAULT_PACKS)
     q("INSERT INTO credit_packs(id,credits,bonus,price,label,popular,sort) VALUES(?,?,?,?,?,?,?)").run(p.id, p.credits, p.bonus, p.price, p.label, p.popular, p.sort);
@@ -35,9 +39,10 @@ export function registerPayments({ db, route, need, HttpErr, encKey, decKey, cfg
   const havaleOn = () => { const s = readS(); return s.havale !== false && !!s.iban; };
 
   // ---------- Yardımcılar ----------
+  const ALLOWED_CHECKOUT_LOCALES = ["auto", "tr", "en", "de", "fr", "es", "nl", "it", "pt"];
   const packs = (all = false) => q("SELECT * FROM credit_packs " + (all ? "" : "WHERE active=1 ") + "ORDER BY sort,price").all()
     .map((p) => ({ id: p.id, credits: p.credits, bonus: p.bonus || 0, price: p.price, label: p.label || "", popular: !!p.popular, active: !!p.active, sort: p.sort }));
-  const pubPay = (p) => p && { id: p.id, credits: p.credits, amount: p.amount, currency: p.currency, method: p.method, status: p.status, created: p.created, paid: p.paid, notified: p.notified, reference: p.method === "havale" ? p.reference : undefined };
+  const pubPay = (p) => p && { id: p.id, credits: p.credits, amount: p.amount, currency: p.currency, method: p.method, status: p.status, created: p.created, paid: p.paid, notified: p.notified, reference: p.method === "havale" ? p.reference : undefined, ...(p.consent_at ? { consentAt: p.consent_at } : {}), ...(p.consent_version ? { consentVersion: p.consent_version } : {}) };
   const newId = () => "GM" + Date.now().toString(36).toUpperCase().slice(-6) + crypto.randomBytes(2).toString("hex").toUpperCase();
   const log = (uid, amount, reason) => q("INSERT INTO credit_log(user_id,amount,reason) VALUES(?,?,?)").run(uid, amount, reason);
 
@@ -103,15 +108,19 @@ export function registerPayments({ db, route, need, HttpErr, encKey, decKey, cfg
     const open = q("SELECT COUNT(*) n FROM payments WHERE user_id=? AND status='pending' AND created>datetime('now','-1 day')").get(user.id).n;
     need(open < 5, 429, "Bekleyen çok fazla ödeme talebin var. Önce onları tamamla ya da iptal et.");
     const id = newId(); const credits = pack.credits + (pack.bonus || 0);
-    q("INSERT INTO payments(id,user_id,pack_id,credits,amount,method,reference) VALUES(?,?,?,?,?,?,?)").run(id, user.id, pack.id, credits, pack.price, method, method === "havale" ? id : null);
+    const consentAt = body.termsAccepted === true ? new Date().toISOString() : null;
+    const consentVersion = body.termsAccepted === true ? String(body.termsVersion || "2026-12-18").slice(0, 40) : null;
+    q("INSERT INTO payments(id,user_id,pack_id,credits,amount,method,reference,consent_at,consent_version) VALUES(?,?,?,?,?,?,?,?,?)").run(id, user.id, pack.id, credits, pack.price, method, method === "havale" ? id : null, consentAt, consentVersion);
     if (method === "havale") { const s = readS(); return { payment: pubPay(q("SELECT * FROM payments WHERE id=?").get(id)), havale: { iban: s.iban, name: s.accountName, bank: s.bank } }; }
     const back = safeReturn(body.returnUrl) + (body.resumeStudio === true ? "#studio" : "#hesabim");
+    const reqLocale = String(body.locale || "").trim().toLowerCase();
+    const checkoutLocale = ALLOWED_CHECKOUT_LOCALES.includes(reqLocale) ? reqLocale : "tr";
     try {
       const ses = await stripe("POST", "/checkout/sessions", {
         mode: "payment", client_reference_id: id, customer_email: user.email, "metadata[payment_id]": id, "payment_intent_data[metadata][payment_id]": id,
         "line_items[0][quantity]": "1", "line_items[0][price_data][currency]": "try", "line_items[0][price_data][unit_amount]": String(pack.price),
         "line_items[0][price_data][product_data][name]": "Gitmapp " + credits + " kredi" + (pack.bonus ? " (" + pack.bonus + " bonus dahil)" : ""),
-        success_url: back + "?odeme=" + id, cancel_url: back + "?odeme=" + id + "&iptal=1", locale: "tr",
+        success_url: back + "?odeme=" + id, cancel_url: back + "?odeme=" + id + "&iptal=1", locale: checkoutLocale,
       });
       q("UPDATE payments SET session=? WHERE id=?").run(ses.id, id);
       return { payment: pubPay(q("SELECT * FROM payments WHERE id=?").get(id)), url: ses.url };

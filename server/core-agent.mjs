@@ -181,6 +181,26 @@ export const RULES = {
       return [{ key: "contract_renewal:" + rows.map((r) => r.company + r.end).join("|").slice(0, 120), title: `${rows.length} sözleşme 30 gün içinde bitiyor`, detail: rows.slice(0, 5).map((r) => `${r.company} · ${r.title} · ${r.end}`).join("; ") + ". Yenileme teklifini zamanında gönder.", action: { kind: "link", view: "portfoy", label: "Portföyü aç" } }];
     },
   },
+  compliance_reports: {
+    area: "Uyumluluk",
+    watch: "Kullanıcıların gönderdiği zararlı yapay zekâ, telif, gizlilik veya mağaza kötüye kullanım bildirimleri. İnsan incelemesi gerektirir.",
+    source: "İçerik ve yasal bildirim kayıtları",
+    name: "Açık içerik ve yasal bildirimler",
+    level: "yuksek",
+    risk: "link",
+    check: ({ q }) => {
+      let rows = [];
+      try { rows = q("SELECT id, category FROM compliance_reports WHERE status='acik' ORDER BY created").all(); } catch { return []; }
+      if (!rows.length) return [];
+      return [{
+        key: "compliance_reports",
+        title: `${rows.length} içerik/yasal bildirim inceleme bekliyor`,
+        detail: `Açık bildirimler Yönetim merkezi › İçerik ve Yasal Bildirimler bölümünden incelenip karara bağlanmalıdır. İlk kayıt: ${rows[0].id}.`,
+        action: { kind: "link", view: "yonetim", label: "Bildirimleri incele" },
+        data: { count: rows.length, firstId: rows[0].id },
+      }];
+    },
+  },
   denetim: { name: "Arayüz denetimi (dış kaynak)", area: "Sistem", watch: "Otomatik arayüz denetiminin (5 cihazda ekran taraması) gönderdiği sorunlar: taşan, kesilen ya da üstü kapanan öğeler.", source: "Arayüz denetimi raporu", level: "orta", risk: "link", check: () => [] },
 };
 

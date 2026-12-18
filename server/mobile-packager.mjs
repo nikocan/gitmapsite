@@ -847,12 +847,17 @@ export function buildCapacitorMobileZip({
   iconPng512,
   standaloneAppHtml,
   packageId = "",
+  bgColor = "#131314",
+  themeColor = "#8AB4F8",
 }) {
   const cleanName = String(agent?.name || "Kişisel Ajan").trim().slice(0, 60) || "Kişisel Ajan";
   const pkgId = packageId && /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/.test(packageId) ? packageId : agentAndroidPackageId(agent?.id);
   const slug = cleanName.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "kisisel-ajan";
   const png192 = Buffer.isBuffer(iconPng192) ? iconPng192 : generateAgentIconPng({ size: 192 });
   const png512 = Buffer.isBuffer(iconPng512) ? iconPng512 : generateAgentIconPng({ size: 512 });
+  const appHost = new URL(appUrl).hostname;
+  const rootHost = appHost.replace(/^www\./i, "");
+  const allowNav = [...new Set([appHost, ...(rootHost.includes(".") ? [`*.${rootHost}`] : [])])];
 
   const capConfig = {
     appId: pkgId,
@@ -861,7 +866,7 @@ export function buildCapacitorMobileZip({
     server: {
       url: appUrl,
       cleartext: false,
-      allowNavigation: [new URL(appUrl).hostname],
+      allowNavigation: allowNav,
     },
     ios: {
       contentInset: "automatic",
@@ -900,6 +905,10 @@ export function buildCapacitorMobileZip({
   <string>${xmlEsc(cleanName)} asistanıyla sesli konuşmak için mikrofon izni gerekir.</string>
   <key>NSSpeechRecognitionUsageDescription</key>
   <string>Sesli komutlarınızı metne çevirmek için konuşma tanıma izni gerekir.</string>
+  <key>NSCameraUsageDescription</key>
+  <string>${xmlEsc(cleanName)} içinde görsel veya belge yüklemek için kamera izni gerekir.</string>
+  <key>NSPhotoLibraryUsageDescription</key>
+  <string>${xmlEsc(cleanName)} projelerine görsel eklemek için fotoğraf arşivi izni gerekir.</string>
 </dict>
 </plist>
 `;
@@ -917,8 +926,8 @@ export function buildCapacitorMobileZip({
     short_name: cleanName.slice(0, 12),
     start_url: appUrl,
     display: "standalone",
-    background_color: "#131314",
-    theme_color: "#8AB4F8",
+    background_color: bgColor,
+    theme_color: themeColor,
     icons: [
       { src: "icon-192.png", sizes: "192x192", type: "image/png" },
       { src: "icon-512.png", sizes: "512x512", type: "image/png" },
