@@ -177,3 +177,77 @@ test("oturumun açık uzmanlık kapatma seçimi devamda korunur; yetkisiz istek 
   assert.equal(receipts.length,2);assert.ok(receipts.every(receipt=>receipt.selection===false&&receipt.skills.length===0));
   db.close();
 });
+
+test("githubPort.tree() 404/403 mesajı döner; PATCH repo günceller; DELETE projeyi ve bağımlı kayıtları siler", async () => {
+  const gh404 = githubPort({ token: "test", repo: "Nikocan/eczab3b", base: "main", fetchImpl: async () => json({ message: "Not Found" }, 404) });
+  await assert.rejects(() => gh404.tree(), /Nikocan\/eczab3b · main — 404/);
+  const gh403 = githubPort({ token: "test", repo: "Nikocan/eczab2b", base: "main", fetchImpl: async () => json({ message: "Forbidden" }, 403) });
+  await assert.rejects(() => gh403.tree(), /erişim reddedildi/);
+
+  const db = new DatabaseSync(":memory:"), routes = new Map();
+  let release;
+  const waiting = new Promise(resolve => { release = resolve; });
+  const api = registerCodeAgent({
+    db, route: (method, p, fn) => routes.set(method + " " + p, fn),
+    need: (ok, status, message) => { if (!ok) throw Object.assign(new Error(message), { status }); },
+    isAdmin: u => !!u?.admin, rid: () => crypto.randomUUID(), encKey: x => x, decKey: x => x,
+    userById: () => ({ github_token: "test" }), pollMs: 0,
+    llmFor: () => async () => waiting,
+    fetchImpl: async () => json({ tree: [] }),
+  });
+  db.exec(`
+    CREATE TABLE dot_threads(user_id TEXT, project_id TEXT, session_id TEXT, PRIMARY KEY(user_id, project_id));
+    CREATE TABLE dot_messages(user_id TEXT, project_id TEXT, id TEXT, role TEXT, channel TEXT, text TEXT, at INTEGER);
+    CREATE TABLE dot_work_requests(user_id TEXT, project_id TEXT, id TEXT, text TEXT, session_id TEXT, status TEXT, error TEXT, at INTEGER);
+    CREATE TABLE dot_reminders(user_id TEXT, project_id TEXT, id TEXT, title TEXT, due INTEGER, state TEXT);
+    CREATE TABLE dot_push_queue(user_id TEXT, project_id TEXT, id TEXT, endpoint TEXT, next INTEGER, attempts INTEGER);
+    CREATE TABLE fleet_agents(id TEXT PRIMARY KEY, dev_project TEXT);
+  `);
+  const user = { id: "owner", admin: true };
+  const call = (method, p, args = {}) => routes.get(method + " " + p)({ user, req: { headers: {} }, params: {}, body: {}, url: new URL("http://test/"), ...args });
+
+  const made = call("POST", "/api/agent/projects", { body: { repo: "Nikocan/eczab3b", title: "Eczab2b_oti" } });
+  const pid = made.project.id;
+
+  assert.throws(() => call("PATCH", "/api/agent/projects/:id", { user: null, params: { id: pid }, body: { repo: "nikocan/eczab2b" } }), { status: 401 });
+  assert.throws(() => call("PATCH", "/api/agent/projects/:id", { user: { id: "m", admin: false }, params: { id: pid }, body: { repo: "nikocan/eczab2b" } }), { status: 403 });
+  assert.throws(() => call("PATCH", "/api/agent/projects/:id", { params: { id: pid }, body: { repo: "bad repo!" } }), { status: 400 });
+  const patched = call("PATCH", "/api/agent/projects/:id", { params: { id: pid }, body: { repo: "nikocan/eczab2b" } });
+  assert.equal(patched.project.repo, "nikocan/eczab2b");
+
+  assert.throws(() => call("DELETE", "/api/agent/projects/:id", { user: null, params: { id: pid } }), { status: 401 });
+  assert.throws(() => call("DELETE", "/api/agent/projects/:id", { user: { id: "m", admin: false }, params: { id: pid } }), { status: 403 });
+  assert.throws(() => call("DELETE", "/api/agent/projects/:id", { params: { id: "missing-id" } }), { status: 404 });
+
+  const activeRun = await call("POST", "/api/agent/runs", { body: { project_id: pid, task: "Aktif çalışma testi" } });
+  assert.throws(() => call("DELETE", "/api/agent/projects/:id", { params: { id: pid } }), { status: 409 });
+  call("POST", "/api/agent/runs/:id/cancel", { params: { id: activeRun.id } });
+  release(JSON.stringify({ action: { type: "give_up", reason: "iptal" } }));
+  for (let i = 0; i < 40 && api.LIVE.get(activeRun.id)?.status === "running"; i++) await new Promise(r => setImmediate(r));
+
+  db.prepare("INSERT INTO agent_lessons(id,project_id,text,source) VALUES('l1',?,'ders','ci')").run(pid);
+  db.prepare("INSERT INTO agent_sessions(id,project_id,title) VALUES('s1',?,'oturum')").run(pid);
+  db.prepare("INSERT INTO agent_session_notes(session_id,author,text) VALUES('s1','merkez','not')").run();
+  db.prepare("INSERT INTO dot_threads(user_id,project_id,session_id) VALUES('owner',?,'s1')").run(pid);
+  db.prepare("INSERT INTO dot_messages(user_id,project_id,id,role,channel,text,at) VALUES('owner',?,'m1','user','text','selam',1)").run(pid);
+  db.prepare("INSERT INTO dot_work_requests(user_id,project_id,id,text,session_id,status,at) VALUES('owner',?,'w1','iş','s1','started',1)").run(pid);
+  db.prepare("INSERT INTO dot_reminders(user_id,project_id,id,title,due,state) VALUES('owner',?,'r1','hatırlat',10,'scheduled')").run(pid);
+  db.prepare("INSERT INTO dot_push_queue(user_id,project_id,id,endpoint,next,attempts) VALUES('owner',?,'r1','ep',10,0)").run(pid);
+  db.prepare("INSERT INTO fleet_agents(id,dev_project) VALUES('fa1',?)").run(pid);
+
+  const del = call("DELETE", "/api/agent/projects/:id", { params: { id: pid } });
+  assert.deepEqual(del, { ok: true, id: pid });
+  assert.equal(db.prepare("SELECT COUNT(*) n FROM agent_projects WHERE id=?").get(pid).n, 0);
+  assert.equal(db.prepare("SELECT COUNT(*) n FROM agent_lessons WHERE project_id=?").get(pid).n, 0);
+  assert.equal(db.prepare("SELECT COUNT(*) n FROM agent_runs WHERE project_id=?").get(pid).n, 0);
+  assert.equal(db.prepare("SELECT COUNT(*) n FROM agent_sessions WHERE project_id=?").get(pid).n, 0);
+  assert.equal(db.prepare("SELECT COUNT(*) n FROM agent_session_notes WHERE session_id='s1'").get().n, 0);
+  assert.equal(db.prepare("SELECT COUNT(*) n FROM dot_threads WHERE project_id=?").get(pid).n, 0);
+  assert.equal(db.prepare("SELECT COUNT(*) n FROM dot_messages WHERE project_id=?").get(pid).n, 0);
+  assert.equal(db.prepare("SELECT COUNT(*) n FROM dot_work_requests WHERE project_id=?").get(pid).n, 0);
+  assert.equal(db.prepare("SELECT COUNT(*) n FROM dot_reminders WHERE project_id=?").get(pid).n, 0);
+  assert.equal(db.prepare("SELECT COUNT(*) n FROM dot_push_queue WHERE project_id=?").get(pid).n, 0);
+  assert.equal(db.prepare("SELECT dev_project FROM fleet_agents WHERE id='fa1'").get().dev_project, null);
+  db.close();
+});
+

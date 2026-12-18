@@ -110,7 +110,7 @@
 <link rel="stylesheet" href="spectrum/work-panel.css?v=7.4.0">
 <link rel="stylesheet" href="spectrum/connect-pane.css?v=6.106.0">
 <link rel="stylesheet" href="spectrum/workspace-context-bar.css?v=6.89.0">
-<link rel="stylesheet" href="spectrum/dot.css?v=9.17.0">
+<link rel="stylesheet" href="spectrum/dot.css?v=9.26.2">
 <link rel="stylesheet" href="spectrum/antigravity-dna.css?v=9.16.0">
 <link rel="stylesheet" href="spectrum/magic-prompt.css?v=6.71.0">
 <link rel="stylesheet" href="spectrum/welcome-auth.css?v=8.3.1">
@@ -160,7 +160,7 @@
 <script src="spectrum/night-stage.js?v=9.26.0"></script>
 <script src="spectrum/dot-bridge.js?v=9.4.1"></script>
 <script src="spectrum/dot-guardian.js?v=9.5.0"></script>
-<script src="spectrum/dot.js?v=9.24.0"></script>
+<script src="spectrum/dot.js?v=9.26.2"></script>
 <script src="spectrum/field-sales.js?v=9.9.0"></script>
 <script src="spectrum/agent-mobile-3d.js?v=9.24.0"></script>
 <script src="spectrum/agent-cloud-mobile.js?v=7.11.0"></script>
@@ -329,8 +329,12 @@ const ContentReportDialog=p=>React.createElement(getGmDlLegal().ContentReportDia
 const AdminComplianceReports=p=>React.createElement(getGmDlLegal().AdminComplianceReports,p);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.26.1";
+const VERSION="9.26.2";
 const CHANGELOG=[
+ {v:"9.26.2",date:"2026-12-18",items:[
+  "Oti Kod Ajanı hata kartında gerçek başarısızlık nedeni artık gizlenmeden (Neden satırında) gösteriliyor ve GitHub deposu/dalı 404 veya erişim hataları açık mesajla bildiriliyor.",
+  "Oti Bağlı Depolar açılır listesinde ve Kod Ajanı ayarlarında bağlı depo kaldırma, depo adını (sahip/depo) düzenleme, aynı başlıklı projeleri depo adıyla ayırma ve tamamlanan/hatalı iş kartını kapatma desteği eklendi."
+ ]},
  {v:"9.26.1",date:"2026-12-18",items:[
   "Üst sol 4 kare menü düğmesinin açılırken verdiği çalışma zamanı hatası giderildi.",
   "iPad/iOS 26–27 üst kenar bulanıklığı giderildi; üst bar en üst katmana alınarak sol menü başlığıyla hizalandı ve kök arka plan renkleri eşitlendi."
@@ -1918,7 +1922,7 @@ function deployProfile(repo,pkg){
 <script src="spectrum/studio-delivery.js?v=9.24.0"></script>
 <script src="spectrum/seven-studio.js?v=9.26.0"></script>
 <script src="spectrum/seven-catalog.js?v=9.25.0"></script>
-<script src="spectrum/seven-pages.js?v=9.26.0"></script>
+<script src="spectrum/seven-pages.js?v=9.26.2"></script>
 <script src="spectrum/publish-center.js?v=9.6.0"></script>
 <script>
 const {PublishCenter}=window.GitmappPublishCenter({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m})),API,getToken:()=>TOK.get(),getBusiness,STORE_CATS2,slugify2,ONB,GS,AppIcon,GuideLink,Assistant,RadarReview,UiDialog});

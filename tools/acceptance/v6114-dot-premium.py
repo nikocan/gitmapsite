@@ -20,7 +20,7 @@ extra_fixture = r"""
     const body = options.body ? JSON.parse(options.body) : {};
     if (url.pathname === "/api/agent/projects") {
       return json({projects: [
-        {id: "ecza-3b", title: "Eczab2b_oti", repo: "Nikocan/eczab3b", branch: "main", workflows: []},
+        {id: "ecza-stg", title: "Eczab2b_oti", repo: "Nikocan/eczab2b-staging", branch: "main", workflows: []},
         {id: "ecza-2b", title: "Eczab2b_oti", repo: "Nikocan/eczab2b", branch: "main", workflows: []}
       ]});
     }
@@ -112,7 +112,7 @@ with sync_playwright() as engine:
         ctx_btn.click()
         listbox = panel.get_by_role("listbox", name="Proje ve çalışma alanı seçimi")
         expect(listbox).to_be_visible()
-        expect(listbox.get_by_text("Nikocan/eczab3b")).to_be_visible()
+        expect(listbox.get_by_text("Nikocan/eczab2b-staging")).to_be_visible()
         expect(listbox.get_by_text("Nikocan/eczab2b")).to_be_visible()
         page.screenshot(path=str(OUT / f"dot-context-{tag}.png"))
         page.keyboard.press("Escape")
