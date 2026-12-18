@@ -2075,10 +2075,21 @@ function ProjectsPage({newProject,openDraft,auth,openAuth,toast,openInStudio,ope
    <div class="pj-m"><span class="avatar" style=${{width:34,height:34,fontSize:12}}>${(own?(auth.user.name||"?"):(a.author||"?")).split(" ").map(w=>w[0]).slice(0,2).join("").toUpperCase()}</span><div style=${{flex:1,minWidth:0}}><b>${a.title}</b><span>${own?"Düzenlendi "+agoTR(a.updated):a.author+" · "+fmt(a.opens||0)+" ziyaret"}</span></div>
    ${own&&html`<span style=${{position:"relative"}}><button type="button" class="ib" aria-label=${a.title+" proje işlemleri"} aria-expanded=${menu===a.id} onClick=${()=>setMenu(menu===a.id?null:a.id)}><${Icon} n="more" s=${16}/></button>${menu===a.id&&html`<div class="pj-menu glass" onMouseLeave=${()=>setMenu(null)}><button onClick=${()=>edit(a)}><${Icon} n="hammer" s=${15}/> Geliştir'de aç</button><button onClick=${()=>edit(a,true)}><${Icon} n="layers" s=${15}/> Tasarımı düzenle</button><button onClick=${()=>openPublish(a)}><${Icon} n="rocket" s=${15}/> Yayınla / ayarlar</button>${a.url&&html`<button onClick=${()=>window.open(a.url,"_blank","noopener")}><${Icon} n="external" s=${15}/> Canlı adresi aç</button>`}${a.url&&html`<button onClick=${async()=>{try{await navigator.clipboard.writeText(a.url);toast("Adres kopyalandı")}catch(e){}}}><${Icon} n="link" s=${15}/> Adresi kopyala</button>`}<button class="dang" onClick=${()=>rm(a)}><${Icon} n="trash" s=${15}/> ${del===a.id?"Emin misin? Tekrar tıkla":"Sil"}</button></div>`}</span>`}</div></div>`;
  return html`<div class=${"explore"+(page?" pj-page":"")}>
-  ${page&&html`<header class="pj-head"><div><h1>Projeler</h1><p>Yaptığın uygulamalar, siteler ve oyunlar. Devam etmek için birine dokun.</p></div><button class="pj-newb" onClick=${newProject}><${Icon} n="plus" s=${16}/> Yeni proje</button></header>`}
+  ${page&&html`<${VisualPageHero}
+   eyebrow="Çalışma Alanım · Projeler"
+   title="Projelerim"
+   description="Oluşturduğun tüm uygulama, web sitesi ve oyunlar burada düzenli kartlar hâlinde durur. Devam etmek için bir projeye dokun veya yeni bir fikir başlat."
+   scene="projects-hub"
+   actions=${html`<button type="button" class="btn" onClick=${newProject}><${Icon} n="plus" s=${16}/> Yeni proje</button><button type="button" class="btn g" onClick=${()=>dispatchEvent(new CustomEvent("gm:gh",{detail:{url:"",auto:false}}))}><${Icon} n="github" s=${16}/> GitHub’dan içe aktar</button>`}
+   steps=${[
+    {title:"Projeyi seç veya başlat",desc:"Kayıtlı projelerini, yerel taslaklarını ya da hazır şablonları üst sekmelerden aç."},
+    {title:"Stüdyo’da geliştir",desc:"Kartın üzerine tıklayınca canlı önizleme ve sohbetle düzenlemeye devam edersin."},
+    {title:"Tek tıkla yayınla",desc:"Hazır olan projeni menüden canlı adrese çıkarıp bağlantıyı paylaş."}
+   ]}
+  />`}
   <div class="pj-shell">
    <div class="pj-bar"><label class="pj-q"><${Icon} n="search" s=${16}/><input type="search" aria-label="Seçili listede ara" placeholder="Bu listede ara" value=${q} onInput=${e=>setQ(e.target.value)}/></label>${[["mine","Projelerim"],["draft","Yerel taslaklar"],["recent","Son görüntülenenler"],["top","Bugün popüler"],["tpl","Gitmapp şablonları"]].map(([k,l])=>html`<button key=${k} class=${"pj-t"+(tab===k?" on":"")} aria-pressed=${tab===k} onClick=${()=>setTab(k)}>${l}</button>`)}<span style=${{flex:1}}></span><a class="pj-all" href="#" onClick=${e=>{e.preventDefault();go(tab==="tpl"?"sablonlar":"magaza")}}>Tümüne göz at <${Icon} n="arrowRight" s=${16}/></a></div>
-   ${tab==="draft"?html`<div class="pj-grid"><button type="button" class="pj pj-new pj-draft-new" onClick=${newProject}><span><${Icon} n="plus" s=${20}/></span><div><b>Yeni proje</b><small>Yeni yerel taslak başlat</small></div></button>${drafts.filter(d=>projectSearchMatch(d,q)).map(d=>html`<button type="button" class="pj pj-draft" key=${d.id} onClick=${()=>resumeDraft(d.id)}><b>${d.title}</b><small>Stüdyo’da aç</small></button>`)}</div>`:tab==="tpl"?html`${!templates.length&&html`<p class="empty" role="status">Bu aramayla şablon bulunamadı. Başka bir ad ya da sektör ara.</p>`}<div class="pj-grid">${templates.map(t=>html`<${TplCard} key=${t.id} t=${t} onDemo=${setTdemo} onUse=${onTpl}/>`)}</div>`
+   ${tab==="draft"?html`<div class="pj-grid"><button type="button" class="pj pj-new pj-draft-new" onClick=${newProject}><span><${Icon} n="plus" s=${20}/></span><div><b>Yeni proje</b><small>Yeni yerel taslak başlat</small></div></button>${drafts.filter(d=>projectSearchMatch(d,q)).map(d=>html`<button type="button" class="pj pj-draft" key=${d.id} onClick=${()=>resumeDraft(d.id)}><${CardVisual} kind="app" tag="Yerel Taslak"/><b>${d.title}</b><small>Stüdyo’da düzenlemeye devam et →</small></button>`)}</div>`:tab==="tpl"?html`${!templates.length&&html`<p class="empty" role="status">Bu aramayla şablon bulunamadı. Başka bir ad ya da sektör ara.</p>`}<div class="pj-grid">${templates.map(t=>html`<${TplCard} key=${t.id} t=${t} onDemo=${setTdemo} onUse=${onTpl}/>`)}</div>`
    :!auth.user&&tab!=="top"?html`<div class="ex-empty"><${BrandMark} s=${56}/><h3>Projelerini görmek için giriş yap</h3><p>Yaptığın uygulamalar, siteler ve oyunlar burada durur.</p><button class="btn" onClick=${()=>openAuth("Projelerinizi görmek için giriş yapın.")}>Giriş yap / Kayıt ol</button></div>`
    :(tab==="top"?top:apps)===null?html`<div class="pj-grid">${[1,2,3].map(i=>html`<div class="pj" key=${i}><div class="pj-img sk-b" style=${{height:230}}></div></div>`)}</div>`
    :!rows.length?html`<div class="ex-empty"><${BrandMark} s=${56}/><h3>${q.trim()?"Bu listede eşleşme bulunamadı":tab==="recent"?"Henüz açtığın proje yok":tab==="top"?"Bugün ziyaret yok":"İlk projeni oluştur"}</h3><p>Bir fikir yaz ya da hazır bir şablonla başla.</p><div style=${{display:"flex",gap:8}}><button class="btn" onClick=${newProject}><${Icon} n="plus" s=${15}/> Yeni proje</button><button class="btn g" onClick=${()=>setTab("tpl")}>Şablonlara bak</button></div></div>`
@@ -2109,7 +2120,19 @@ function ActionCenter({auth,go,toast,orders}){
  if(!Object.values(st).some(v=>v&&v.on))items.push(["plug","Uygulamalarına servis bağla","WhatsApp, harita, ödeme bağlantısı ya da bulut kayıt ekle; yapay zekâ kendisi yerleştirsin.","Bağlantılar",()=>go("baglantilar")]);
  (orders||[]).slice(0,2).forEach(o=>items.push(["inbox",`Talep ${o.id}: ${o.status}`,o.name||"Bize Yaptır talebin","Taleplerim",()=>go("siparislerim")]));
  items.push(["download",`Yeni sürüm: v${CHANGELOG[0].v}`,CHANGELOG[0].items[0].replace(/^\S+\s/,""),"Güncellemeler",()=>go("guncel")]);
- return html`<div class="explore" style=${{maxWidth:860}}><div class="ac-h"><h1>Eylem merkezi</h1><p class="sub">Dikkat etmen gereken her şey tek yerde.</p></div>
+ return html`<div class="explore" style=${{maxWidth:960}}>
+  <${VisualPageHero}
+   eyebrow="Bildirim & Kontrol Kutusu"
+   title="Eylem Merkezi"
+   description="Git8 otomasyon bildirimleri, yayında bekleyen taslakların, kredi durumu ve açık taleplerin tek ekranda öncelik sırasıyla görünür."
+   scene="action-center"
+   actions=${html`<button type="button" class="btn g s" onClick=${()=>go("otomasyon")}><${Icon} n="automation" s=${15}/> Git8 Kurallarını Yönet</button>`}
+   steps=${[
+    {title:"Öncelikli kartı gör",desc:"Yeni Git8 bildirimleri ve dikkat gerektiren proje durumları en üstte yer alır."},
+    {title:"Tek dokunuşla harekete geç",desc:"Kartın sağındaki düğmeyle ilgili projeyi, yayını veya bağlantıyı hemen aç."},
+    {title:"Okundu işaretleyip temizle",desc:"Tamamladığın Git8 bildirimlerini okundu yaparak listenin sade kalmasını sağla."}
+   ]}
+  />
   ${inbox.error&&html`<${LoadState} request=${inbox}/>`}
   ${!!unread.length&&html`<section class="action-flow" aria-labelledby="action-flow-title">
    <div class="flow-row"><h2 id="action-flow-title">Git8 bildirimleri</h2><button type="button" class="btn g s" onClick=${()=>go("otomasyon")}>Git8</button></div>
@@ -2213,11 +2236,26 @@ function Automations({auth,apiOn,healthError,retry,openAuth,go,toast}){
   finally{setSaving(false)}
  };
  return html`<section class="explore project-flow">
-  <header class="git8-head">
-   <div class="git8-identity"><span class="git8-mark"><${Icon} n="automation" s=${24}/></span><div><h1>Git8</h1><p>Proje oluşturma, yayınlama ve Bulut Kayıt olaylarında Eylem merkezine otomatik bildirim gönder.</p></div></div>
-   <${DotButton}/>
-   ${request.data&&html`<button type="button" ref=${createButton} class="btn git8-primary" aria-disabled=${busy} onClick=${()=>{if(busy)return;if(!editor||editor.id){openEditor();return}setSection("rules");requestAnimationFrame(()=>document.querySelector("#git8-rule-name")?.focus())}}><${Icon} n="plus" s=${17}/> Yeni otomasyon</button>`}
-  </header>
+  <${VisualPageHero}
+   eyebrow="Git8 · Otomatik Proje Akışları"
+   title="Git8 Otomasyon Merkezi"
+   description="Projelerinde yeni kayıt, yayın veya veri değişikliği olduğunda senin yerine otomatik izler ve Eylem Merkezi’ne hazır hatırlatma bildirimi bırakır."
+   scene="git8-flow"
+   actions=${html`
+    <${DotButton}/>
+    ${request.data&&html`<button type="button" ref=${createButton} class="btn git8-primary" aria-disabled=${busy} onClick=${()=>{if(busy)return;if(!editor||editor.id){openEditor();return}setSection("rules");requestAnimationFrame(()=>document.querySelector("#git8-rule-name")?.focus())}}><${Icon} n="plus" s=${17}/> Yeni otomasyon</button>`}
+    <button type="button" class="btn g" onClick=${()=>go("eylem")}><${Icon} n="bell" s=${15}/> Eylem Merkezi</button>
+   `}
+   steps=${[
+    {title:"Olayı seç",desc:"İlk proje kaydı, canlı yayın ya da Bulut Kayıt veri değişimi tetikleyicisini belirle."},
+    {title:"Kuralı ve mesajı yaz",desc:"İstersen belirli proje adıyla sınırla, Eylem Merkezi’ne gidecek notu tanımla."},
+    {title:"Deneyip devreye al",desc:"Örnek projeyle eşleşmeyi kontrol et; kural artık arka planda kendiliğinden çalışsın."}
+   ]}
+   legend=${[
+    {label:"Bulut Kayıt",text:"Yayındaki uygulamalarının kaydettiği form veya kayıt verileri.",color:"#60a5fa"},
+    {label:"Eylem Merkezi",text:"Tüm otomasyon bildirimlerinin ve kontrol görevlerinin düştüğü kutu.",color:"#34d399"}
+   ]}
+  />
   ${!apiOn&&(healthError?html`<div class="box" role="alert">Git8 sunucusuna ulaşılamadı. <button type="button" class="btn g s" onClick=${retry}>Tekrar dene</button></div>`:html`<p class="box" role="status">Git8 yükleniyor…</p>`)}
   ${apiOn&&auth.phase==="checking"&&html`<p class="box" role="status">Oturum kontrol ediliyor…</p>`}
   ${apiOn&&auth.phase==="error"&&html`<div class="box" role="alert">Oturum kontrol edilemedi. <button type="button" class="btn g s" onClick=${auth.refresh}>Tekrar dene</button></div>`}
@@ -2226,21 +2264,37 @@ function Automations({auth,apiOn,healthError,retry,openAuth,go,toast}){
   ${error&&html`<p class="box" role="alert">${error}</p>`}
   ${request.data&&html`
    <nav class="git8-nav" aria-label="Git8 görünümleri">
-    <button type="button" aria-pressed=${section==="rules"} onClick=${()=>setSection("rules")}><${Icon} n="list" s=${17}/> Otomasyonlar</button>
-    <button type="button" aria-pressed=${section==="history"} onClick=${()=>setSection("history")}><${Icon} n="clock" s=${17}/> Çalışma geçmişi</button>
+    <button type="button" aria-pressed=${section==="rules"} onClick=${()=>setSection("rules")}><${Icon} n="list" s=${17}/> Otomasyonlar (${rules.length})</button>
+    <button type="button" aria-pressed=${section==="history"} onClick=${()=>setSection("history")}><${Icon} n="clock" s=${17}/> Çalışma geçmişi (${messages.length})</button>
    </nav>
    <div class=${"git8-workspace"+(editor?" editing":"")} hidden=${section!=="rules"}>
     <div class="git8-overview">
-     <section class="git8-setting" aria-labelledby="flow-automatic">
-      <div><h2 id="flow-automatic">Otomatik proje bağlantısı</h2><p>Mevcut ve yeni projelerin yayına geçtiğinde bildirim al. Yayındaki projelerde Bulut Kayıt kurallarını kullan.</p></div>
+     <section class="git8-setting gm-git8-bridge" aria-labelledby="flow-automatic">
+      <div>
+       <div class="gm-git8-flow-strip" aria-hidden="true">
+        <span class="gm-git8-node is-trigger"><${Icon} n="folder" s=${12}/> Projelerin</span>
+        <span class="gm-git8-arrow">→</span>
+        <span class="gm-git8-node"><${Icon} n="automation" s=${12}/> Git8</span>
+        <span class="gm-git8-arrow">→</span>
+        <span class="gm-git8-node is-action"><${Icon} n="bell" s=${12}/> Eylem Merkezi</span>
+       </div>
+       <h2 id="flow-automatic">Otomatik proje bağlantısı</h2>
+       <p>Açık olduğunda mevcut ve yeni projelerin yayına geçtiğinde otomatik bildirim alırsın; Bulut Kayıt tetikleyicisi de aktif olur.</p>
+      </div>
       <button type="button" role="switch" class="git8-switch" aria-label="Otomatik proje bağlantısı" aria-checked=${connected} disabled=${busy} onClick=${toggleConnection}><span>${connected?"Açık":"Kapalı"}</span><i aria-hidden="true"></i></button>
      </section>
      ${rules.length?html`<ul class="git8-list git8-rules" aria-label="Otomasyonlar">${rules.map(rule=>html`<li key=${rule.id} class="git8-rule" data-editing=${editor?.id===rule.id}>
       <div class="git8-rule-main"><span class="git8-rule-icon"><${Icon} n=${GIT8_TRIGGERS[rule.event].icon} s=${19}/></span><div>
        <div class="git8-rule-title"><h2>${git8RuleName(rule)}</h2><span class=${"git8-state"+(rule.enabled&&(rule.event!=="data_saved"||connected)?" active":"")}>${!rule.enabled?"Duraklatıldı":rule.event==="data_saved"&&!connected?"Bağlantı kapalı":"Etkin"}</span></div>
        ${rule.description&&html`<p>${rule.description}</p>`}
-       <div class="git8-rule-meta">${GIT8_TRIGGERS[rule.event].short} · ${rule.title_filter?"Adında “"+rule.title_filter+"” geçen projeler":"Tüm projeler"}</div>
-       <small>${rule.last_run_at?"Son çalışma "+git8FormatDate(rule.last_run_at):"Henüz çalışmadı"}</small>
+       <div class="gm-git8-flow-strip" aria-label="Kural akışı">
+        <span class="gm-git8-node is-trigger"><${Icon} n=${GIT8_TRIGGERS[rule.event].icon} s=${12}/> ${GIT8_TRIGGERS[rule.event].short}</span>
+        <span class="gm-git8-arrow" aria-hidden="true">→</span>
+        <span class="gm-git8-node">${rule.title_filter?"“"+rule.title_filter+"”":"Tüm projeler"}</span>
+        <span class="gm-git8-arrow" aria-hidden="true">→</span>
+        <span class="gm-git8-node is-action"><${Icon} n="bell" s=${12}/> Eylem Merkezi</span>
+       </div>
+       <small>${rule.last_run_at?"Son çalışma "+git8FormatDate(rule.last_run_at):"Henüz çalışmadı · olay gerçekleştiğinde otomatik tetiklenir"}</small>
       </div></div>
       <div class="flow-actions">
        <button type="button" class="btn g s" disabled=${busy} aria-label=${"Düzenle · "+git8RuleName(rule)} onClick=${()=>edit(rule)}>Düzenle</button>
@@ -2255,7 +2309,7 @@ function Automations({auth,apiOn,healthError,retry,openAuth,go,toast}){
     </div>
     ${editor&&html`<${Git8Editor} key=${editor.key} editor=${editor} connected=${connected} busy=${busy} onSave=${submit} onClose=${closeEditor}/>`}
    </div>
-   ${section==="rules"&&!editor&&html`<details class="git8-wishes"><summary>Gelecekte görmek istediğin tarifler</summary><${AutomationWishes} toast=${toast}/></details>`}
+   ${section==="rules"&&!editor&&html`<details class="git8-wishes" open><summary>Gelecekte görmek istediğin tarifler · Öncelik oyla</summary><${AutomationWishes} toast=${toast}/></details>`}
    ${section==="history"&&html`<section class="git8-history" aria-labelledby="git8-history-title">
     <header class="flow-row"><h2 id="git8-history-title">Son çalışmalar</h2><div class="flow-actions"><button type="button" class="btn g s" disabled=${busy} onClick=${request.refresh}>Yenile</button><button type="button" class="btn g s" onClick=${()=>go("eylem")}>Eylem merkezini aç</button></div></header>
     ${messages.length?html`<ol class="git8-list">${messages.map(item=>html`<li key=${item.id} class="git8-history-row">
@@ -2269,9 +2323,35 @@ function Automations({auth,apiOn,healthError,retry,openAuth,go,toast}){
 }
 
 function AutomationWishes({toast}){const [w,setW]=useState(()=>LS.get("autoWish",[])||[]);
- const R=[["calendar","Her sabah 09:00","Bugünkü randevuları WhatsApp'tan bana özetle"],["table","Yeni kayıt geldiğinde","Satırı Google E-Tablolar'a ekle ve e-posta at"],["chart","Her pazartesi","Geçen haftanın ziyaret ve indirme raporunu gönder"],["db","Her gece","Uygulama verilerinin yedeğini al"],["bell","Poliçe/abonelik bitmeden 30 gün önce","Müşteriye hatırlatma mesajı gönder"],["sparkles","Yeni yorum geldiğinde","Yapay zekâ ile kibar bir yanıt taslağı hazırla"]];
- return html`<div><p class="sub">İleride kullanmak istediğin tarifleri bu cihazda işaretleyebilirsin.</p>
-  <div class="cgrid">${R.map(([ic,t,d],i)=>html`<div class="ccard" key=${i} style=${{cursor:"default"}}><${Tile} n=${ic} s=${44}/><div style=${{flex:1}}><b>${t}</b><span>${d}</span></div><button class=${"chip"+(w.includes(i)?" on":"")} aria-pressed=${w.includes(i)} onClick=${()=>{const n=w.includes(i)?w.filter(x=>x!==i):[...w,i];setW(n);LS.set("autoWish",n);toast(w.includes(i)?"İşaret kaldırıldı":"Bu cihazda işaretlendi")}}>${w.includes(i)?"İşaretlendi":"İstiyorum"}</button></div>`)}</div></div>`}
+ const R=[
+  ["calendar","Her sabah 09:00","Bugünkü randevuları WhatsApp’tan bana özetle","Takvim","WhatsApp Özeti","#34d399"],
+  ["table","Yeni kayıt geldiğinde","Satırı Google E-Tablolar’a ekle ve e-posta at","Yeni Kayıt","E-Tablo + Mail","#60a5fa"],
+  ["chart","Her pazartesi","Geçen haftanın ziyaret ve indirme raporunu gönder","Analitik","Haftalık Rapor","#a78bfa"],
+  ["db","Her gece","Uygulama verilerinin otomatik yedeğini al","Veritabanı","Gece Yedeği","#22d3ee"],
+  ["bell","Poliçe/abonelik bitmeden 30 gün önce","Müşteriye nazik yenileme hatırlatma mesajı gönder","Süre Takibi","Hatırlatma","#fbbf24"],
+  ["sparkles","Yeni yorum geldiğinde","Yapay zekâ ile kibar bir yanıt taslağı hazırla","Yeni Yorum","AI Yanıt Taslağı","#fb7185"]
+ ];
+ return html`<div>
+  <p class="sub" style=${{margin:"8px 0 4px"}}>Sıradaki sürümlerde önce hangisinin açılmasını istiyorsan işaretle. Seçimlerin bu cihazda saklanır.</p>
+  <div class="gm-wish-grid">${R.map(([ic,t,d,fromLbl,toLbl,color],i)=>{
+   const picked=w.includes(i);
+   return html`<article class=${"gm-wish-card"+(picked?" is-picked":"")} key=${i} style=${{"--wish-c":color}}>
+    <div class="gm-wish-visual" aria-hidden="true">
+     <span class="gm-wish-pill"><span class="gm-wish-pill-badge"><${Icon} n=${ic} s=${15}/></span><span>${fromLbl}</span></span>
+     <span class="gm-git8-arrow">→</span>
+     <span class="gm-wish-pill"><span>${toLbl}</span></span>
+    </div>
+    <div class="gm-wish-body">
+     <strong>${t}</strong>
+     <p>${d}</p>
+    </div>
+    <footer class="gm-wish-foot">
+     <small>${picked?"Öncelik listene eklendi":"Yakında · oy ver"}</small>
+     <button type="button" class=${"chip"+(picked?" on":"")} aria-pressed=${picked} onClick=${()=>{const n=picked?w.filter(x=>x!==i):[...w,i];setW(n);LS.set("autoWish",n);toast(picked?"İşaret kaldırıldı":"Bu cihazda işaretlendi")}}>${picked?"✓ İşaretlendi":"İstiyorum"}</button>
+    </footer>
+   </article>`;
+  })}</div>
+ </div>`}
 
 // Komut paleti (Ara · Ctrl/⌘+K)
 function CommandPalette({close,go,openInStudio,onTpl,auth,sessions=[],openSession,sessName=r=>r.title||""}){

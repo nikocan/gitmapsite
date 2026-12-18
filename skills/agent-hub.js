@@ -19,13 +19,16 @@ function HubMeter({value, label}) { const v = value ?? 0; const c = v >= 80 ? "#
 function HubCreate({meta, close, onDone, toast}) {
   const [busy, setBusy] = useState("");
   const make = async (body, key) => { setBusy(key); track("hub_action", {category:"olustur:" + (body.template || body.service)}); try { const j = await api("POST", "/api/hub/agents", body); toast(j.agent.name + " oluşturuldu"); onDone(j.agent.id); } catch (e) { toast(e.message); } finally { setBusy(""); } };
-  return html`<${UiDialog} label="Yeni ajan" width="820px" close=${close}><div class="skill-detail">
-    <div class="eng-head"><div><span class="erp-kicker">Ajan Merkezi</span><h2>Hangi hizmet için ajan?</h2></div><button type="button" class="ib" aria-label="Kapat" onClick=${close}><${Icon} n="x"/></button></div>
-    <p>Hazır talimat, araç ve sınav senaryoları içeren bir şablondan başla; ayarlarını kendi şirketine göre düzenle.</p>
+  return html`<${UiDialog} label="Yeni ajan" width="840px" close=${close}><div class="skill-detail">
+    <div class="eng-head"><div><span class="erp-kicker">Ajan Merkezi · Yeni Uzman</span><h2>Hangi iş için ajan oluşturmak istersin?</h2></div><button type="button" class="ib" aria-label="Kapat" onClick=${close}><${Icon} n="x"/></button></div>
+    <p>Hazır talimat, araç seti ve kalite sınavlarıyla gelen bir şablon seç; açıldıktan sonra adını, saatli görevini ve sınırlarını kendi şirketine göre düzenle.</p>
     <div class="hub-tpls">${meta.templates.map(t => { const svc = hubSvc(meta, t.service); return html`<button type="button" key=${t.id} class="hub-tpl" disabled=${!!busy} onClick=${() => make({template:t.id}, t.id)}>
-      <span class="hub-tpl-top"><${HubAvatar} svc=${svc} s=${36}/><span><b>${t.name}</b><small>${svc.name}</small></span></span><span>${t.tagline}</span>
-      <small>${t.tools.map(x => meta.tools[x].name).join(" · ")}</small><em>${busy === t.id ? "Oluşturuluyor…" : t.evals + " sınav · " + HUB_TIER[t.tier]}</em></button>`; })}</div>
-    <details class="erp-src"><summary>Boş ajan oluştur</summary><div class="adapter-actions">${meta.services.map(s => html`<button type="button" class="chip" key=${s.id} disabled=${!!busy} onClick=${() => make({service:s.id}, "b-" + s.id)}>+ ${s.name}</button>`)}</div></details>
+      ${typeof CardVisual !== "undefined" && html`<${CardVisual} kind=${t.service} color=${svc.color} tag=${svc.name}/>`}
+      <span class="hub-tpl-top"><${HubAvatar} svc=${svc} s=${36}/><span class="hub-tpl-info"><b>${t.name}</b><small>${svc.name}</small></span></span>
+      <span class="hub-tpl-desc">${t.tagline}</span>
+      <small>Araçlar: ${t.tools.map(x => meta.tools[x].name).join(" · ")}</small>
+      <em>${busy === t.id ? "Oluşturuluyor…" : t.evals + " kalite sınavı · " + HUB_TIER[t.tier]}</em></button>`; })}</div>
+    <details class="erp-src"><summary>Sıfırdan boş ajan oluştur</summary><div class="adapter-actions">${meta.services.map(s => html`<button type="button" class="chip" key=${s.id} disabled=${!!busy} onClick=${() => make({service:s.id}, "b-" + s.id)}>+ ${s.name}</button>`)}</div></details>
   </div></${UiDialog}>`;
 }
 
@@ -151,6 +154,12 @@ function HubAgent({id, meta, back, toast, go, models, auth}) {
         <button type="button" class="chip" disabled=${!!busy} title="Yeni çalıştırmaları ve zamanlanmış görevleri duraklatır; başlamış işleri iptal etmez." onClick=${() => perform("status", async () => { await api("POST", "/api/hub/agents/" + a.id + "/status", {status:a.status === "yayinda" ? "durduruldu" : "yayinda"}); await load(); })}>${a.status === "yayinda" ? "Duraklat" : "Göreve al"}</button>
         <button type="button" class="chip" disabled=${!!busy} onClick=${() => confirm(a.name + " ve tüm geçmişi silinsin mi?") && perform("delete", async () => { await api("DELETE", "/api/hub/agents/" + a.id); toast("Ajan silindi"); back(); })}>Sil</button></div></div>
     <p class="sub">Göreve hazır durumu yeni iş başlatılabileceğini gösterir. Duraklatma, yeni ve zamanlanmış çalıştırmaları bekletir; başlamış işi iptal etmez.</p>
+    <div class="gm-hub-tab-guide" aria-label="Sekmelerin özeti">
+      <div class="gm-hub-tab-guide-item"><b>Genel</b>Ajanı hemen bir site veya sunucuda çalıştırıp özet karnesini gör.</div>
+      <div class="gm-hub-tab-guide-item"><b>Yetiştir</b>Talimatını, dil modelini, araçlarını ve kalite sınavlarını düzenle.</div>
+      <div class="gm-hub-tab-guide-item"><b>Görevlendirme</b>Günlük veya haftalık saatli kontrol görevleri tanımla.</div>
+      <div class="gm-hub-tab-guide-item"><b>Çalıştırmalar</b>Önceki raporları açıp 👍/👎 geri bildirimiyle ajanı iyileştir.</div>
+    </div>
     <div class="cs-tabs" role="tablist">${[["genel","Genel","home"],["yetistir","Yetiştir","target"],["gorev","Görevlendirme","calendar"],["gecmis","Çalıştırmalar","history"]].map(([k, l, ic]) => html`<button type="button" role="tab" key=${k} aria-selected=${tab === k} onClick=${() => setTab(k)}><${Icon} n=${ic} s=${15}/>${l}</button>`)}</div>
 
     ${tab === "genel" && html`<div class="cs-grid">
@@ -200,30 +209,84 @@ function AgentHubPage({go, toast, auth, models}) {
   const load = () => api("GET", "/api/hub/agents").then(setList).catch(e => setErr(e.message));
   useEffect(() => { api("GET", "/api/hub/meta").then(setMeta).catch(e => setErr(e.message)); if (auth?.user) load(); }, [auth?.user?.id]);
   useEffect(() => { if (view === "calistirmalar") api("GET", "/api/hub/runs").then(j => setRuns(j.runs)).catch(e => toast(e.message)); }, [view]);
-  if (!auth?.user) return html`<section class="explore csite"><div class="cs-hero"><div><h1 class="agent-heading"><${Icon} n="gitmappAgent" s=${32}/>Ajan operasyon merkezi</h1><p>Uzman ajanları, modellerini, çalışma sınırlarını ve uygulama/sunucu görevlerini tek yerden yönet. Kullanmak için giriş yap.</p><div class="adapter-actions"><button type="button" class="btn s" onClick=${() => go("dot-fabrika")}><${Icon} n="sparkles" s=${15}/> Kişisel Ajan Stüdyosu (3B Sesli & Mobil)</button></div></div></div></section>`;
-  if (err) return html`<section class="explore csite"><p class="cs-err">${err}</p></section>`;
-  if (!meta || !list) return html`<section class="explore csite"><p class="sub">Yükleniyor…</p></section>`;
+  if (!auth?.user) return html`<section class="explore csite hub">
+    ${typeof VisualPageHero !== "undefined" ? html`<${VisualPageHero}
+      eyebrow="Ajan Merkezi · Uzman Dijital Ekip"
+      title="Ajan Operasyon Merkezi"
+      description="Güvenlik, performans, ERP, bakım ve SEO gibi alanlarda uzman yapay zekâ ajanları kur; uygulama ve sunucularını düzenli denetleyip raporlasınlar. Başlamak için giriş yap."
+      scene="agent-hub"
+      actions=${html`<button type="button" class="btn" onClick=${() => go("dot-fabrika")}><${Icon} n="sparkles" s=${15}/> Kişisel Ajan Stüdyosu (3B Sesli & Mobil)</button>`}
+      steps=${[
+        {title:"Uzman şablonu seç",desc:"Ofis, satış, güvenlik veya performans uzmanlarından birini saniyeler içinde ekle."},
+        {title:"Saatli görev ata",desc:"Hangi uygulama veya sunucuyu hangi saatte kontrol edeceğini belirle."},
+        {title:"Raporu incele & geliştir",desc:"Salt okunur raporlara 👍/👎 vererek ajanın talimatını otomatik iyileştir."}
+      ]}
+    />` : html`<div class="cs-hero"><div><h1 class="agent-heading"><${Icon} n="gitmappAgent" s=${32}/>Ajan operasyon merkezi</h1><p>Uzman ajanları, modellerini, çalışma sınırlarını ve uygulama/sunucu görevlerini tek yerden yönet. Kullanmak için giriş yap.</p></div></div>`}
+  </section>`;
+  if (err) return html`<section class="explore csite hub"><p class="cs-err">${err}</p></section>`;
+  if (!meta || !list) return html`<section class="explore csite hub"><p class="sub">Yükleniyor…</p></section>`;
   if (sel) return html`<section class="explore"><${HubAgent} key=${sel} id=${sel} meta=${meta} models=${models} auth=${auth} toast=${toast} go=${go} back=${() => { pick(""); load(); }}/></section>`;
   const agents = list.agents.filter(a => !svc || a.service === svc);
+  const readyCount = list.agents.filter(a => a.status === "yayinda").length;
   return html`<section class="explore csite hub">
-    <div class="cs-hero"><div><span class="erp-kicker">Ajan Merkezi</span><h1 class="agent-heading"><${Icon} n="gitmappAgent" s=${32}/>Ajan operasyon merkezi</h1>
-      <p>Uzman ajanların rolünü, modelini, araçlarını ve günlük sınırlarını düzenle. Uygulama ve sunucularına saatli görevler ata; sonuçları ve gerçek model kullanımını izle.</p>
-      <div class="adapter-actions"><button type="button" class="btn g s" onClick=${() => go("dot-fabrika")}><${Icon} n="sparkles" s=${15}/> Kişisel Ajan Stüdyosu (3B Sesli & Mobil)</button></div></div>
-      <div class="hub-hero-r"><div class="hub-kpis"><div><b>${list.agents.length}</b><span>oluşturulan ajan</span></div><div><b>${list.agents.filter(a => a.status === "yayinda").length}</b><span>göreve hazır</span></div><div><b>${list.week.runs}</b><span>bu hafta çalıştırma</span></div><div><b>${list.week.avgScore ?? "—"}</b><span>ort. site puanı</span></div></div>
-        <button type="button" class="btn" onClick=${() => setAdd(true)}><${Icon} n="plus" s=${16}/> Yeni ajan</button></div></div>
-    <div class="cs-tabs" role="tablist"><button type="button" role="tab" aria-selected=${view === "ajanlar"} onClick=${() => setView("ajanlar")}><${Icon} n="bot" s=${15}/>Ajanlar</button><button type="button" role="tab" aria-selected=${view === "calistirmalar"} onClick=${() => setView("calistirmalar")}><${Icon} n="history" s=${15}/>Tüm çalıştırmalar</button></div>
+    ${typeof VisualPageHero !== "undefined" ? html`<${VisualPageHero}
+      eyebrow="Ajan Merkezi · Uzman Dijital Ekip"
+      title="Ajan Operasyon Merkezi"
+      description="Projelerini, sunucularını ve iş süreçlerini senin yerine izleyen uzman ajanları yönet. Her ajan salt okunur analiz ve öneri üretir; değişiklikler daima senin onayında kalır."
+      scene="agent-hub"
+      actions=${html`<button type="button" class="btn" onClick=${() => setAdd(true)}><${Icon} n="plus" s=${16}/> Yeni uzman ajan</button>
+        <button type="button" class="btn g" onClick=${() => go("dot-fabrika")}><${Icon} n="sparkles" s=${15}/> Kişisel Ajan Stüdyosu</button>`}
+      steps=${[
+        {title:"Bir ajan kartına dokun",desc:"Aşağıdaki uzmanlardan birini açarak hemen çalıştırabilir ya da talimatını düzenleyebilirsin."},
+        {title:"Görev ve saat tanımla",desc:"Görevlendirme sekmesinden günlük/haftalık otomatik kontrol planı kur."},
+        {title:"Puanla ve iyileştir",desc:"Kalite puanı 0–100 arası hazırbulunuşluğu gösterir; raporlara 👍/👎 vererek güçlendir."}
+      ]}
+      legend=${[
+        {label:"Salt okunur analiz",text:"Ajan kodunu veya verini izinsiz değiştirmez; yalnız rapor ve yama önerisi sunar.",color:"#34d399"},
+        {label:"Değerlendirme (0–100)",text:"Ajanın talimat ve senaryo sınavından aldığı kalite puanı.",color:"#fbbf24"},
+        {label:"Günlük sınır",text:"Ajanın gün içinde aşamayacağı maksimum çalışma ve kredi kotası.",color:"#60a5fa"}
+      ]}
+    />` : null}
+
+    <div class="gm-vkpi-grid" aria-label="Ajan merkezi özeti">
+      <div class="gm-vkpi"><div class="gm-vkpi-top"><b>${list.agents.length}</b><span class="gm-vkpi-icon" style=${{"--kpi-c":"#a78bfa"}}><${Icon} n="bot" s=${16}/></span></div><span>Oluşturulan ajan</span><small>Hesabındaki toplam uzman sayısı</small></div>
+      <div class="gm-vkpi"><div class="gm-vkpi-top"><b>${readyCount}</b><span class="gm-vkpi-icon" style=${{"--kpi-c":"#34d399"}}><${Icon} n="check" s=${16}/></span></div><span>Göreve hazır</span><small>Yeni iş ve zamanlama alabilenler</small></div>
+      <div class="gm-vkpi"><div class="gm-vkpi-top"><b>${list.week.runs}</b><span class="gm-vkpi-icon" style=${{"--kpi-c":"#60a5fa"}}><${Icon} n="zap" s=${16}/></span></div><span>Bu hafta çalışma</span><small>Tamamlanan analiz ve kontroller</small></div>
+      <div class="gm-vkpi"><div class="gm-vkpi-top"><b>${list.week.avgScore ?? "—"}</b><span class="gm-vkpi-icon" style=${{"--kpi-c":"#fbbf24"}}><${Icon} n="target" s=${16}/></span></div><span>Ort. site puanı</span><small>Haftalık denetimlerin ortalama skoru</small></div>
+    </div>
+
+    <div class="gm-hub-spotlight">
+      <div class="gm-hub-spotlight-copy">
+        <strong>Kişisel Ajan Stüdyosu (3B Sesli & Mobil)</strong>
+        <p>Telefonda kendi uygulaman gibi açılan, sesle konuşabilen ve günlük işlerini takip eden kişisel bir asistan kurmak istiyorsan bu stüdyoyu kullan.</p>
+      </div>
+      <button type="button" class="btn g" onClick=${() => go("dot-fabrika")}><${Icon} n="sparkles" s=${15}/> Kişisel Ajan Stüdyosunu Aç →</button>
+    </div>
+
+    <div class="cs-tabs" role="tablist"><button type="button" role="tab" aria-selected=${view === "ajanlar"} onClick=${() => setView("ajanlar")}><${Icon} n="bot" s=${15}/>Ajanlar (${list.agents.length})</button><button type="button" role="tab" aria-selected=${view === "calistirmalar"} onClick=${() => setView("calistirmalar")}><${Icon} n="history" s=${15}/>Tüm çalıştırmalar</button></div>
     ${view === "ajanlar" ? html`
-      ${list.agents.length > 0 && html`<div class="erp-seg hub-svcs" role="group" aria-label="Hizmet">${[["", "Tümü"], ...meta.services.map(s => [s.id, s.name])].map(([id, l]) => html`<button type="button" key=${id} aria-pressed=${svc === id} class=${svc === id ? "on" : ""} onClick=${() => setSvc(id)}>${l}</button>`)}</div>`}
+      ${list.agents.length > 0 && html`<div class="erp-seg hub-svcs" role="group" aria-label="Hizmet filtresi">${[["", "Tümü"], ...meta.services.map(s => [s.id, s.name])].map(([id, l]) => html`<button type="button" key=${id} aria-pressed=${svc === id} class=${svc === id ? "on" : ""} onClick=${() => setSvc(id)}>${l}</button>`)}</div>`}
       ${!list.agents.length ? html`<div class="hub-empty box"><${Icon} n="bot" s=${28}/><div><b>Henüz ajan yok</b><span>${meta.templates.length} hazır şablondan biriyle başla: güvenlik, performans, geliştirme, bakım, olay müdahale, SEO, ERP.</span></div><button type="button" class="btn s" onClick=${() => setAdd(true)}>Şablonları gör</button></div>` : html`
-      <div class="hub-grid">${agents.map(a => { const s = hubSvc(meta, a.service); return html`<button type="button" key=${a.id} class="hub-card" style=${{"--c":s.color}} onClick=${() => pick(a.id)}>
-        <span class="hub-card-top"><${HubAvatar} svc=${s} s=${42}/><span><b>${a.name}</b><small>${s.name} · v${a.version} · ${a.status === "yayinda" ? "Göreve hazır" : "Duraklatıldı"}</small></span><i class=${"cs-dot" + (a.status === "yayinda" ? " on" : "")} title=${a.status === "yayinda" ? "Göreve hazır" : "Duraklatıldı"}></i></span>
-        <span class="hub-card-d">${a.tagline || "—"}</span>
-        <span class="hub-card-d" style=${{overflowWrap:"anywhere"}}>Model: ${a.model || "Platform varsayılanı"} · ${a.allowWrite ? "Yama önerisi" : "Salt okunur analiz"}</span>
-        <span class="hub-card-m"><span>Değerlendirme <${HubMeter} value=${a.eval ?? a.lint} label="Değerlendirme"/></span></span>
-        <span class="hub-card-d">Bugün ${a.today?.runs ?? "—"}/${a.dailyRuns ?? 10} çalıştırma · ${a.today?.credits ?? "—"}/${a.dailyCredits ?? 30} kredi${a.today?.reserved ? " · " + a.today.reserved + " ayrılmış" : ""}</span>
-        <span class="hub-card-f"><span>${a.runs} çalıştırma</span><span>👍 ${a.up} · 👎 ${a.down}</span><span>${a.sites} site</span><span>${hubTime(a.lastRun)}</span></span></button>`; })}</div>`}`
+      <div class="hub-grid">${agents.map(a => { const s = hubSvc(meta, a.service); const ready = a.status === "yayinda"; return html`<button type="button" key=${a.id} class="hub-card" style=${{"--c":s.color}} onClick=${() => pick(a.id)}>
+        ${typeof CardVisual !== "undefined" && html`<${CardVisual} kind=${a.service} color=${s.color} tag=${s.name}/>`}
+        <span class="hub-card-top">
+          <${HubAvatar} svc=${s} s=${40}/>
+          <span class="hub-card-info"><b>${a.name}</b><small>${s.name} · v${a.version}</small></span>
+          <span class=${"hub-card-status" + (ready ? " on" : "")}><i class=${"cs-dot" + (ready ? " on" : "")} aria-hidden="true"></i>${ready ? "Göreve hazır" : "Duraklatıldı"}</span>
+        </span>
+        <span class="hub-card-d">${a.tagline || "Uzman denetim ve raporlama ajanı."}</span>
+        <span class="hub-card-chips">
+          <span class="hub-card-chip">${a.model || "Platform varsayılanı"}</span>
+          <span class="hub-card-chip">${a.allowWrite ? "Yama önerisi açık" : "Salt okunur analiz"}</span>
+        </span>
+        <span class="hub-card-m">
+          <span>Kalite puanı <${HubMeter} value=${a.eval ?? a.lint} label="Kalite puanı"/></span>
+          <span>Bugün ${a.today?.runs ?? 0}/${a.dailyRuns ?? 10} · ${a.today?.credits ?? 0}/${a.dailyCredits ?? 30} kr</span>
+        </span>
+        <span class="hub-card-f"><span>${a.runs} çalıştırma</span><span>👍 ${a.up} · 👎 ${a.down}</span><span>${a.sites} site</span><span class="hub-card-cta">Detayı aç →</span></span>
+      </button>`; })}</div>`}`
     : html`<section class="box cs-card">${runs === null ? html`<p class="sub">Yükleniyor…</p>` : !runs.length ? html`<p class="sub">Henüz çalıştırma yok.</p>` : html`<ul class="cs-hist">${runs.map(r => html`<li key=${r.id}><button type="button" class="cs-find-t" onClick=${() => setOpen(r.id)}><span class=${"cs-st st-" + (r.status === "calisiyor" ? "wait" : r.status === "hata" ? "bad" : "ok")}>${r.status === "calisiyor" ? "Çalışıyor" : r.status === "hata" ? "Hata" : "Bitti"}</span><b>${r.agent} → ${r.site}</b><small>${r.trigger === "zamanlama" ? "zamanlanmış · " : ""}${r.score != null ? "puan " + r.score + " · " : ""}${hubTime(r.created)}</small></button></li>`)}</ul>`}</section>`}
-    <details class="erp-src"><summary>Ajanlar nasıl yetişir?</summary><ol>
+    <details class="erp-src"><summary>Ajanlar nasıl yetişir ve güvenliği nasıl sağlanır?</summary><ol>
       <li><b>Şablon:</b> hazır talimat, araç seti ve sınav senaryolarını kendi şirketine göre düzenlersin. Bu ayarlar temel dil modelini yeniden eğitmez.</li>
       <li><b>Sürüm:</b> talimat, araç ya da beceri her değiştiğinde yeni sürüm kaydedilir; eski sürüme tek tıkla dönülür.</li>
       <li><b>Sınav:</b> yapılandırma denetimi (talimat, araç, sınav, dal disiplini) her zaman; senaryo sınavı yapay zekâ ile çalışır ve beklenen/yasaklı kavramlarla puanlanır.</li>

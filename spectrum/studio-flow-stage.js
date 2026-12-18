@@ -1336,6 +1336,12 @@
           </div>
         </div>
 
+        ${expanded && html`<div class="gm-sfs-howto" aria-label="Akış vitrini nasıl kullanılır?">
+          <span><b>1. Kartı incele:</b> Her kart gerçek ekran yapısını ve renk dilini özetler.</span>
+          <span><b>2. İsteme ekle:</b> Kartı sürükleyip istem kutusuna bırak ya da tek dokunuşla ekle.</span>
+          <span><b>3. Hemen üret:</b> Başlat düğmesiyle Stüdyo’da kendi markana uyarlayarak aç.</span>
+        </div>`}
+
         <div class="gm-sfs-toolbar">
           <div class="gm-sfs-cats" role="tablist" aria-label="Akış kategorileri" data-no-gesture="true">
             ${FLOW_CATEGORIES.map((cat) => html`<button

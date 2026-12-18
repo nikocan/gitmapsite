@@ -14,6 +14,23 @@ Bu bölüm ve [OpenAI geçiş sözleşmesi](docs/OPENAI-GECISI.md) güncel 9.0 d
 
 # Gitmapsite — Uygulama Dünyası
 
+## Görsel İletişim ve Rehberli Sunum Kiti (v9.24.0)
+
+### Nerede
+
+`spectrum/visual-guide.js`, `spectrum/visual-guide.css`, `spectrum/daily-ideas.js`, `spectrum/seven-catalog.js`, `skills/agent-hub.js`, `skills/agent-hub.css`, `skills/core-panel.js`, `skills/reports-panel.js`, `spectrum/seven-pages.js`, `spectrum/seven-studio.js`, `spectrum/studio-flow-stage.js`, `index.html` ve `server/visual-guide-v924.test.mjs`.
+
+### Ne yapar
+
+- **Yazı + Görsel İletişim Standardı (`VisualPageHero`, `CardVisual`, `StudioFlowGuide`):** Her ekranda, kartta, pencerede ve Stüdyo içi akışta yalnızca düz metin yerine ne yapılabildiğini özetleyen başlık, sade Türkçe "bu bölüm ne işe yarar?" açıklaması, 3 adımlı görsel "Nasıl kullanılır?" akışı, bilgi etiketleri ve açık/koyu temaya uyumlu vektör illüstrasyon sahneleri sunar.
+- **Günlük Fikir Laboratuvarı & Modern Önizleme Diyaloğu:** Düz metin kartları kategoriye özel mini arayüz kartlarına dönüştürülür; tarayıcı varsayılan beyaz kenarlıklı `<dialog>` yerine `overscroll-behavior: contain`, koyu kaydırma çubuğu, "Bu önizleme nedir?" açıklaması ve çerçeveli etkileşimli taslak sahnesi içeren modern diyalog kullanılır.
+- **Git8 Otomasyonları, Ajan Operasyon Merkezi, Eylem Merkezi & Projeler:** Git8 kurallarına 3 düğümlü görsel akış şeridi (`Olay → Kural → Eylem Merkezi`) ve 2 düğümlü gelecek tarif kartları eklenir; Ajan Operasyon Merkezi'nde `.hub-card-top > span` nedeniyle uzayan ikon kutusu hatası `.hub-card-info` ile giderilip çıplak rakamlar görsel KPI kartlarına ve kategori görsellerine taşınır.
+- **Oti Sohbet & Stüdyo İçi Akışlar:** Oti karşılama ekranına 3 tıklanabilir görsel yönlendirme kartı (`.gm-oti-vcard.gm-chat-guide-pill`), Stüdyo başlangıç/tür seçimi/canlı önizleme/tasarım alanı ve akış vitrinine adım adım görsel kullanım rehberleri eklenir.
+
+### Testler
+
+`node --test server/visual-guide-v924.test.mjs server/antigravity-mobile-ux-v920.test.mjs server/idea-discovery.test.mjs server/home-light.test.mjs server/automations.test.mjs server/agent-hub.test.mjs server/agent-hub-policy.test.mjs server/reports.test.mjs server/antigravity-studio-assistant-v917.test.mjs server/oti-studio-ux-flows.test.mjs server/rules-check.test.mjs` ve `node tools/rules-check.mjs origin/develop HEAD`.
+
 ## İndirilebilir Platform Dağıtımı, Kurumsal Kimlik ve Uluslararası Yasal Uyum (v9.23.0)
 
 ### Nerede

@@ -200,14 +200,37 @@ function CoreAgentPage({go, toast, auth}) {
   const pick = id => { setSel(id); history.replaceState(null, "", "#core" + (id ? "?site=" + id : "")); window.scrollTo(0, 0); };
   const loadSites = () => api("GET", "/api/core/sites").then(j => setSites(j.sites)).catch(e => setErr(e.message));
   useEffect(() => { api("GET", "/api/core/meta").then(setMeta).catch(e => setErr(e.message)); if (auth?.user) loadSites(); }, [auth?.user?.id]);
-  if (!auth?.user) return html`<section class="explore csite"><div class="cs-hero"><h1>Core Agent · Siteler</h1><p>Uygulama ve sitelerini bağla, tara ve analiz et. Sunucu bağlayıcısıyla, izin verdiğin değişiklikleri ayrı dalda uygula. Kullanmak için giriş yap.</p></div></section>`;
+  if (!auth?.user) return html`<section class="explore csite">${typeof VisualPageHero !== "undefined" ? html`<${VisualPageHero}
+    eyebrow="Core Agent · Canlı Siteler"
+    title="Canlı uygulamanı bağla, tara, geliştir"
+    description="Gitmapp’teki veya kendi sunucundaki uygulama ve siteleri tek merkezden denetle; güvenlik açıklarını gör ve izin verdiğin değişiklikleri ayrı dalda uygula. Başlamak için giriş yap."
+    scene="agent-hub"
+    steps=${[
+      {title:"Siteni veya sunucunu bağla",desc:"Alan adı, GitHub deposu veya salt okunur sunucu bağlayıcısı ile hedefi ekle."},
+      {title:"Güvenlik ve kalite taraması al",desc:"Sahiplik doğrulandıktan sonra otomatik güvenlik, hız ve yapı denetimi çalışır."},
+      {title:"Ayrı dalda güvenle geliştir",desc:"Önerilen yamalar canlıya dokunmadan ayrı dalda hazırlanır ve senin onayını bekler."}
+    ]}
+  />` : html`<div class="cs-hero"><h1>Core Agent · Siteler</h1><p>Uygulama ve sitelerini bağla, tara ve analiz et. Sunucu bağlayıcısıyla, izin verdiğin değişiklikleri ayrı dalda uygula. Kullanmak için giriş yap.</p></div>`}</section>`;
   if (err) return html`<section class="explore csite"><p class="cs-err">${err}</p></section>`;
   if (!meta || !sites) return html`<section class="explore csite"><p class="sub">Yükleniyor…</p></section>`;
   if (sel) return html`<section class="explore"><${CoreSite} key=${sel} id=${sel} meta=${meta} toast=${toast} go=${go} back=${() => { pick(""); loadSites(); }}/></section>`;
   return html`<section class="explore csite">
-    <div class="cs-hero"><div><span class="erp-kicker">Core Agent · Siteler</span><h1>Canlı uygulamanı bağla, tara, geliştir</h1>
-      <p>Gitmapp'teki ya da kiralık sunucudaki uygulama ve siteleri tek yerden yönet: güvenlik açıklarını bul, sunucuyu analiz et, değişiklikleri canlıya dokunmadan ayrı dalda yap.</p></div>
-      <button type="button" class="btn" onClick=${() => setAdd(true)}><${Icon} n="plus" s=${16}/> Yeni bağlantı</button></div>
+    ${typeof VisualPageHero !== "undefined" ? html`<${VisualPageHero}
+      eyebrow="Core Agent · Canlı Siteler & Sunucular"
+      title="Canlı uygulamanı bağla, tara, geliştir"
+      description="Gitmapp’teki ya da kiralık sunucudaki uygulama ve siteleri tek yerden yönet: güvenlik açıklarını bul, sunucuyu analiz et, değişiklikleri canlıya dokunmadan ayrı dalda yap."
+      scene="agent-hub"
+      actions=${html`<button type="button" class="btn" onClick=${() => setAdd(true)}><${Icon} n="plus" s=${16}/> Yeni bağlantı</button>`}
+      steps=${[
+        {title:"Hedef ekle",desc:"Web sitesi, GitHub deposu veya sunucu bağlayıcısı seçerek yeni bağlantı oluştur."},
+        {title:"Taramayı incele",desc:"Site kartına dokununca güvenlik puanı, bulgular ve önerilen yamalar açılır."},
+        {title:"Onaylı dalda uygula",desc:"Kritik işlemler ana dala dokunmaz; her değişiklik insan onayıyla ilerler."}
+      ]}
+      legend=${[
+        {label:"Doğrulandı",text:"Alan adı sahipliği doğrulandığı için derin tarama aktif.",color:"#34d399"},
+        {label:"Salt okunur bağlayıcı",text:"Sunucu sahibi açmadıkça yazma veya komut çalıştırmaz.",color:"#60a5fa"}
+      ]}
+    />` : html`<div class="cs-hero"><div><span class="erp-kicker">Core Agent · Siteler</span><h1>Canlı uygulamanı bağla, tara, geliştir</h1><p>Gitmapp'teki ya da kiralık sunucudaki uygulama ve siteleri tek yerden yönet.</p></div><button type="button" class="btn" onClick=${() => setAdd(true)}><${Icon} n="plus" s=${16}/> Yeni bağlantı</button></div>`}
     ${!sites.length ? html`<div class="cs-methods cs-intro">${[...meta.methods].sort((a, b) => a.ease - b.ease).map(x => html`<button type="button" key=${x.id} class="cs-method" onClick=${() => setAdd(true)}>
         <span class="cs-method-top"><${Icon} n=${x.icon} s=${20}/><b>${x.name}</b><${CoreEase} n=${x.ease}/></span><em>${x.badge}</em><span>${x.gives}</span></button>`)}</div>`
     : html`<div class="cs-sites">${sites.map(s => html`<button type="button" key=${s.id} class="cs-sitecard" onClick=${() => pick(s.id)}>
