@@ -654,7 +654,7 @@
             <input id="adm-proSub" name="proSubtitle" defaultValue=${S.proSubtitle || ""}/>
           </div>
           <label class="bc-ck" style=${{ marginTop: "10px" }}>
-            <input type="checkbox" name="proEnabled" defaultChecked=${S.proEnabled !== false}/> $199 Gitmapp Pro satışı açık
+            <input type="checkbox" name="proEnabled" aria-label="$199 Gitmapp Pro satışı açık" defaultChecked=${S.proEnabled !== false}/> $199 Gitmapp Pro satışı açık
           </label>
         </form>
 
