@@ -232,12 +232,13 @@ html:not(.rm) .work-shell .thread-nav .thread-row-wrap .thread-link > span.gm-li
  border-radius:20px!important;padding:10px 16px!important;max-width:85%!important;
  width:fit-content!important;margin-inline-start:auto!important;
 }
-.work-shell .cp:has(.cp-hello) {justify-content:center!important}
+.work-shell .cp:has(.cp-hello) {justify-content:space-between!important}
 .work-shell .cp:has(.cp-hello) .cp-msgs {
- flex:0 1 auto!important;padding-block:20px!important;min-height:0!important;
+ flex:1 1 0!important;display:flex!important;flex-direction:column!important;justify-content:center!important;
+ padding-block:20px 12px!important;min-height:0!important;
 }
-.work-shell .cp:has(.cp-hello) .cp-hello {margin:0 auto!important;padding:0!important;min-height:0!important}
-.work-shell .cp:has(.cp-hello) .cp-in {margin:0 auto!important;position:relative!important;inset:auto!important;padding-bottom:10%!important}
+.work-shell .cp:has(.cp-hello) .cp-hello {margin:auto!important;padding:0!important;min-height:0!important}
+.work-shell .cp:has(.cp-hello) .cp-in {flex:none!important;margin:0 auto!important;position:relative!important;inset:auto!important;padding-bottom:calc(12px + var(--safe-b,0px))!important}
 .work-shell .cp-box,.work-shell .gm-composer-shell {max-width:var(--oti-max)!important}
 .work-shell .studio-activity .cc-flow[hidden],.oti-conversation [hidden] {display:none!important}
 .work-shell .studio-activity .studio-details {display:inline-flex!important;color:var(--oti-muted)!important;min-height:36px}

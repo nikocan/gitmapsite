@@ -331,8 +331,8 @@ test("v9.19.0 veritabanı teslimi, öğrenen profil, HTTP/yetki uçları ve plan
 
 test("v9.19.0 statik kontroller: JS sözdizimi, K2b sıfır yan vurgu, VERSION 9.19.0 ve mobil ses politikası", () => {
   const indexHtml = read("index.html");
-  assert.match(indexHtml, /const VERSION="9\.19\.0";/);
-  assert.match(indexHtml, /const CHANGELOG=\[\s*\{\s*v:"9\.19\.0"/);
+  assert.match(indexHtml, /const VERSION="9\.(?:19|[2-9]\d)\.\d+";/);
+  assert.match(indexHtml, /\{\s*v:"9\.19\.0",date:"2026-12-17",items:\[/);
   assert.ok(indexHtml.includes('href="spectrum/celebration-fx.css?v=9.19.0"'));
   assert.ok(indexHtml.includes('src="spectrum/celebration-fx.js?v=9.19.0"'));
   assert.ok(indexHtml.includes('href="spectrum/idea-factory-coach.css?v=9.19.0"'));

@@ -1,0 +1,692 @@
+/* Gitmapp v9.20.0 — Antigravity Temiz Mobil Düzen, Alt Sabit Prompt & Mobil Keşfet Vitrini */
+/* Kural K2b: kalın sol vurgu çizgisi yok; ince kenarlık (1px) + yüzey tonu kullanılır. */
+
+/* ==================== 1) Ana Sayfa & Sohbet Sade Başlangıç Rehberi ==================== */
+.gm-home-guide-hint {
+  margin: 10px auto 0;
+  max-width: 44ch;
+  font: 400 clamp(14px, 1.3vw, 15.5px)/1.5 Inter, system-ui, sans-serif;
+  color: var(--oti-muted, var(--spectrum-muted));
+  text-align: center;
+  text-wrap: pretty;
+}
+
+.cp-hello .gm-chat-quick-guides {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 18px;
+  max-width: 520px;
+}
+
+.cp-hello .gm-chat-guide-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--oti-line, var(--spectrum-line));
+  background: var(--oti-panel, var(--spectrum-panel));
+  color: var(--oti-ink, var(--spectrum-text));
+  font: 500 13.5px/1.25 Inter, system-ui, sans-serif;
+  cursor: pointer;
+  transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
+}
+
+.cp-hello .gm-chat-guide-pill svg {
+  color: var(--gm-chat-accent, var(--spectrum-accent));
+  flex: none;
+}
+
+.cp-hello .gm-chat-guide-pill:hover {
+  border-color: color-mix(in srgb, var(--gm-chat-accent, var(--spectrum-accent)) 45%, var(--oti-line, var(--spectrum-line)));
+  background: color-mix(in srgb, var(--gm-chat-accent, var(--spectrum-accent)) 8%, var(--oti-panel, var(--spectrum-panel)));
+}
+
+.cp-hello .gm-chat-guide-pill:active {
+  transform: scale(0.97);
+}
+
+.cp-hello .gm-chat-guide-pill:focus-visible {
+  outline: 2px solid var(--spectrum-focus, #3b82f6);
+  outline-offset: 2px;
+}
+
+/* Sohbet açılışında karşılama ortada, prompt her zaman en altta (Antigravity düzeni) */
+.app.work-shell .cp:has(.cp-hello) {
+  justify-content: space-between !important;
+}
+
+.app.work-shell .cp:has(.cp-hello) .cp-msgs {
+  flex: 1 1 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: center !important;
+  align-items: center !important;
+  min-height: 0 !important;
+  padding-block: 20px 12px !important;
+}
+
+.app.work-shell .cp:has(.cp-hello) .cp-in {
+  flex: none !important;
+  margin: auto auto 0 !important;
+  width: min(100%, 800px) !important;
+  padding: 6px 14px calc(12px + var(--safe-b, 0px)) !important;
+}
+
+/* Mobil üst çubuk marka göstergesi (yalnız mobilde başlangıç ekranlarında görünür) */
+.gm-mobile-brand-pill {
+  display: none;
+  align-items: center;
+  gap: 8px;
+  font: 650 16px/1 Inter, system-ui, sans-serif;
+  letter-spacing: -0.03em;
+  color: var(--oti-ink, var(--spectrum-text));
+  user-select: none;
+}
+
+/* ==================== 2) Keşfet Sayfası Rehber Şeridi & Mobil Görsel Sunumu ==================== */
+.gm-discover-guide {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0 0 18px;
+  padding: clamp(16px, 3vw, 24px);
+  border-radius: 22px;
+  border: 1px solid var(--spectrum-line-strong, var(--spectrum-line));
+  background:
+    radial-gradient(95% 80% at 92% 10%, color-mix(in srgb, var(--spectrum-accent, #2563eb) 14%, transparent), transparent 62%),
+    var(--spectrum-panel);
+  color: var(--spectrum-text);
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+}
+
+.gm-discover-guide-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.gm-discover-guide-copy {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.gm-discover-guide-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--spectrum-accent, #2563eb) 13%, transparent);
+  color: var(--spectrum-button-ink, var(--spectrum-accent));
+  font: 650 11.5px/1.2 Inter, system-ui, sans-serif;
+  letter-spacing: 0.01em;
+}
+
+.gm-discover-guide-copy h1 {
+  margin: 8px 0 4px;
+  font: 700 clamp(22px, 3.2vw, 32px)/1.14 Inter, system-ui, sans-serif;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+  color: var(--spectrum-text);
+}
+
+.gm-discover-guide-copy p {
+  margin: 0;
+  font: 400 14px/1.5 Inter, system-ui, sans-serif;
+  color: var(--spectrum-muted);
+  max-width: 56ch;
+  text-wrap: pretty;
+}
+
+.gm-discover-guide-acts {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  flex: none;
+}
+
+.gm-discover-guide-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid var(--spectrum-line-strong, var(--spectrum-line));
+  background: var(--spectrum-raised);
+  color: var(--spectrum-text);
+  font: 600 13.5px/1 Inter, system-ui, sans-serif;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 0.16s ease, background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.gm-discover-guide-btn.is-primary {
+  background: var(--spectrum-button-primary, #1d4ed8);
+  border-color: transparent;
+  color: var(--spectrum-on-action, #ffffff);
+}
+
+.gm-discover-guide-btn:active {
+  transform: scale(0.97);
+}
+
+.gm-discover-guide-btn:focus-visible {
+  outline: 2px solid var(--spectrum-focus, #3b82f6);
+  outline-offset: 2px;
+}
+
+.gm-discover-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.gm-discover-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 11px 12px;
+  border-radius: 14px;
+  border: 1px solid var(--spectrum-line);
+  background: color-mix(in srgb, var(--spectrum-bg) 65%, transparent);
+  min-width: 0;
+}
+
+.gm-discover-step-num {
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: color-mix(in srgb, var(--spectrum-accent, #2563eb) 16%, transparent);
+  color: var(--spectrum-button-ink, var(--spectrum-accent));
+  font: 700 12.5px/1 Inter, system-ui, sans-serif;
+}
+
+.gm-discover-step strong {
+  display: block;
+  font: 650 13.5px/1.25 Inter, system-ui, sans-serif;
+  color: var(--spectrum-text);
+}
+
+.gm-discover-step small {
+  display: block;
+  margin-top: 2px;
+  font: 400 12px/1.4 Inter, system-ui, sans-serif;
+  color: var(--spectrum-muted);
+}
+
+/* Keşfet kart altı etkileşim ipucu */
+.sv-gallery .sv-card-open-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font: 600 11.5px/1 Inter, system-ui, sans-serif;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--spectrum-accent, #2563eb) 12%, transparent);
+  color: var(--spectrum-button-ink, var(--spectrum-accent));
+  flex: none;
+}
+
+/* ==================== 3) Mobil Antigravity Düzeni (<= 820px) ==================== */
+@layer oti {
+@media (max-width: 820px) {
+  /* 3a) Sağ kenarda yüzen tüm ikonları ve fazlalıkları başlangıç ekranlarında kaldır */
+  body:has(.app.work-shell:is([data-screen="ana"], [data-screen="chat"], [data-screen="magaza"])) .gm-dot-orb-wrap:not([data-oti-live="true"]),
+  body:has(.app.work-shell:is([data-screen="ana"], [data-screen="chat"], [data-screen="magaza"])) .gm-aurora-orb-wrap:not([data-oti-live="true"]),
+  body .gm-gh-edge-trigger,
+  body:has(.app.work-shell:is([data-screen="ana"], [data-screen="chat"])) > .gmdock:not(.has-open) {
+    display: none !important;
+  }
+
+  /* 3b) Üst menü çubuğunu Antigravity gibi tertemiz yap: yalnız sol menü + sade marka + gerekli tek aksiyon */
+  .app.work-shell:not(.management-shell):is([data-screen="ana"], [data-screen="chat"], [data-screen="magaza"]) .main > .work-bar[data-navigation="workspace"] {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+    min-height: 52px !important;
+    padding: calc(6px + env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px)) 6px max(10px, env(safe-area-inset-left, 0px)) !important;
+    background: var(--oti-bg, var(--spectrum-bg)) !important;
+  }
+
+  /* Başlangıç ekranlarında kalabalık üst menü sekmelerini, Oti/Panel/Geri bildirim ikonlarını gizle */
+  .app.work-shell:not(.management-shell):is([data-screen="ana"], [data-screen="chat"], [data-screen="magaza"]) .work-bar[data-navigation="workspace"] :is(
+    .gm-top-tabs,
+    .ag-top-fb-btn,
+    #dot-controls,
+    .gm-live-assistant-bar,
+    .ag-right-trigger,
+    #chat-utilities,
+    #workspace-panel-trigger,
+    .gm-top-menu-btn,
+    .sv-theme,
+    .sv-repo,
+    .work-new
+  ) {
+    display: none !important;
+  }
+
+  /* Aktif sohbet mesajları varken yeni sohbet düğmesi sağda tek temiz ikon olarak görünsün */
+  .app.work-shell:not(.management-shell)[data-screen="chat"]:has(.cp-u) .work-bar[data-navigation="workspace"] .work-new {
+    display: inline-flex !important;
+  }
+
+  /* Stüdyoda da çakışan geri bildirim ve üst menü ikonunu gizle */
+  .app.work-shell:not(.management-shell)[data-screen="studio"] .work-bar[data-navigation="workspace"] :is(.ag-top-fb-btn, .gm-top-menu-btn) {
+    display: none !important;
+  }
+
+  .app.work-shell:not(.management-shell):is([data-screen="ana"], [data-screen="chat"], [data-screen="magaza"]) .gm-mobile-brand-pill {
+    display: inline-flex !important;
+  }
+
+  .app.work-shell:not(.management-shell):is([data-screen="ana"], [data-screen="chat"], [data-screen="magaza"]) .work-bar[data-navigation="workspace"] .gm-wb-left {
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+  }
+
+  .app.work-shell:not(.management-shell):is([data-screen="ana"], [data-screen="chat"], [data-screen="magaza"]) .work-bar[data-navigation="workspace"] .gm-wb-right {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    margin-inline-start: auto !important;
+  }
+
+  /* 3c) Ana Sayfa (#ana): ilk girişte ortada sade şık karşılama, prompt her zaman en altta */
+  .app.work-shell[data-screen="ana"] .main.is-home {
+    scroll-padding-bottom: calc(116px + var(--safe-b, 0px));
+  }
+
+  .app.work-shell[data-screen="ana"] .gm8-home.home-reference {
+    padding-bottom: calc(128px + var(--safe-b, 0px)) !important;
+  }
+
+  :root[data-spectrum] .app.work-shell[data-screen="ana"] .gm8-home.home-reference .home-reference-hero {
+    min-height: clamp(220px, calc(var(--app-h, 740px) * 0.40), 330px) !important;
+    padding: 18px 0 14px !important;
+    justify-content: center !important;
+    align-items: center !important;
+    gap: 12px !important;
+  }
+
+  :root[data-spectrum] .app.work-shell[data-screen="ana"] .gm8-home .home-reference-intro {
+    padding: 0 6px !important;
+    max-width: 100% !important;
+  }
+
+  :root[data-spectrum] .app.work-shell[data-screen="ana"] .gm8-home #home-reference-title {
+    font-size: clamp(27px, 7.4vw, 34px) !important;
+    line-height: 1.16 !important;
+    letter-spacing: -0.035em !important;
+  }
+
+  .app.work-shell[data-screen="ana"] .gm-home-guide-hint {
+    margin-top: 8px;
+    font-size: 14px;
+    line-height: 1.48;
+    max-width: 34ch;
+  }
+
+  .app.work-shell[data-screen="ana"] .gm8-home .gm-home-links {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+    width: min(100%, 340px) !important;
+    margin: 6px auto 0 !important;
+  }
+
+  .app.work-shell[data-screen="ana"] .gm8-home .gm-home-links button {
+    min-height: 44px !important;
+    padding: 8px 12px !important;
+    border-radius: 16px !important;
+    border: 1px solid var(--oti-line, var(--spectrum-line)) !important;
+    background: var(--oti-panel, var(--spectrum-panel)) !important;
+    color: var(--oti-ink, var(--spectrum-text)) !important;
+    font-size: 13.5px !important;
+    font-weight: 550 !important;
+    justify-content: center !important;
+  }
+
+  /* Prompt kutusu mobilde her zaman ekranın en altında sabit */
+  :root[data-spectrum] .app.work-shell[data-screen="ana"] .gm8-home.home-reference .gm-composer-shell {
+    position: fixed !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    z-index: 42 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 12px max(12px, env(safe-area-inset-right, 0px)) calc(12px + var(--safe-b, 0px)) max(12px, env(safe-area-inset-left, 0px)) !important;
+    box-sizing: border-box !important;
+    background: linear-gradient(
+      180deg,
+      transparent 0%,
+      color-mix(in srgb, var(--oti-bg, var(--spectrum-bg)) 90%, transparent) 24%,
+      var(--oti-bg, var(--spectrum-bg)) 100%
+    ) !important;
+  }
+
+  :root[data-spectrum] .app.work-shell[data-screen="ana"] .gm8-home form.home-reference-composer {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 6px !important;
+    width: 100% !important;
+    max-width: 680px !important;
+    margin-inline: auto !important;
+    padding: 10px 12px 8px !important;
+    border-radius: 24px !important;
+    box-shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.35) !important;
+  }
+
+  .app.work-shell[data-screen="ana"] .gm8-home .home-reference-composer > .home-reference-field {
+    width: 100% !important;
+    padding: 0 4px !important;
+  }
+
+  .app.work-shell[data-screen="ana"] .gm8-home .home-reference-composer :is(.home-reference-composer-bar, .home-reference-tools, .home-reference-submit) {
+    display: flex !important;
+    align-items: center !important;
+  }
+
+  .app.work-shell[data-screen="ana"] .gm8-home .home-reference-composer-bar {
+    justify-content: space-between !important;
+    gap: 6px !important;
+    margin-top: 2px !important;
+    flex-wrap: nowrap !important;
+  }
+
+  .app.work-shell[data-screen="ana"] .gm8-home .home-reference-tools {
+    gap: 4px !important;
+    min-width: 0 !important;
+    flex: 1 1 auto !important;
+  }
+
+  .app.work-shell[data-screen="ana"] .gm8-home .home-reference-submit {
+    flex: none !important;
+    gap: 4px !important;
+    margin-inline-start: auto !important;
+  }
+
+  /* Bekleme koçu alt promptla asla çakışmasın */
+  .app.work-shell[data-screen="ana"] .gm-ifc-root.is-floating {
+    bottom: calc(116px + var(--safe-b, 0px)) !important;
+    right: 12px !important;
+    left: 12px !important;
+    width: auto !important;
+    max-width: calc(100vw - 24px) !important;
+  }
+
+  /* 3d) Sohbet (.cp) & Stüdyo başlangıç: karşılama ortada, prompt her zaman en altta */
+  .app.work-shell[data-screen="chat"] .cp:has(.cp-hello) .cp-msgs {
+    padding: 16px 18px 12px !important;
+  }
+
+  .app.work-shell[data-screen="chat"] .cp .cp-in {
+    padding: 6px max(12px, env(safe-area-inset-right, 0px)) calc(12px + var(--safe-b, 0px)) max(12px, env(safe-area-inset-left, 0px)) !important;
+  }
+
+  .app.work-shell[data-screen="studio"] .studio-room-start {
+    min-height: calc(var(--app-h, 760px) - var(--work-bar-h, 54px)) !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: space-between !important;
+    padding-bottom: calc(12px + var(--safe-b, 0px)) !important;
+  }
+
+  .app.work-shell[data-screen="studio"] .studio-room-start .studio-room-welcome {
+    margin-top: auto !important;
+  }
+
+  .app.work-shell[data-screen="studio"] .studio-room-start .gm-composer-shell {
+    margin-top: auto !important;
+    padding-top: 12px !important;
+  }
+}
+}
+
+/* 3e) Keşfet Sayfası Mobil Tam Uyumlu Görseller & Sunum (katmansız: .gm-discover-* kurallarını temiz ezer) */
+@media (max-width: 820px) {
+  .gm-discover-guide {
+    padding: 14px;
+    border-radius: 18px;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .gm-discover-guide-copy h1 {
+    font-size: clamp(20px, 5.8vw, 24px);
+    line-height: 1.18;
+    margin: 6px 0 4px;
+  }
+
+  .gm-discover-guide-copy p {
+    font-size: 13px;
+    line-height: 1.44;
+  }
+
+  .gm-discover-steps {
+    grid-template-columns: 1fr;
+    gap: 7px;
+  }
+
+  .gm-discover-step {
+    padding: 9px 11px;
+    align-items: center;
+  }
+
+  .gm-discover-guide-acts {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .gm-discover-guide-btn {
+    width: 100%;
+    font-size: 13px;
+    padding: 0 10px;
+    min-height: 44px;
+  }
+
+  /* Mobilde collection-hero görseli gizlenmesin, şık tam genişlik kapak olarak sunulsun */
+  .gallery-page .collection-hero {
+    grid-template-columns: minmax(0, 1fr) !important;
+    border-radius: 18px !important;
+  }
+
+  .gallery-page .collection-hero figure {
+    display: block !important;
+    order: -1;
+    aspect-ratio: 16 / 9;
+    min-height: 156px;
+    max-height: 220px;
+    width: 100%;
+    overflow: hidden;
+  }
+
+  .gallery-page .collection-hero figure:not(:has(button)):after {
+    background: linear-gradient(180deg, transparent 48%, #15171a 100%) !important;
+  }
+
+  .gallery-page .collection-hero figure > img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+  }
+
+  /* Keşfet galerisinde mobilde ferah, taşmasız kartlar ve yatay kaydırmalı paket rafları */
+  .sv-gallery .sv-filters {
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+
+  .sv-gallery .sv-filters > div {
+    width: 100%;
+    padding-bottom: 2px;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .sv-gallery .sv-filters button {
+    min-height: 40px;
+    padding: 6px 13px;
+    font-size: 13px;
+  }
+
+  .sv-gallery .sv-pack-row {
+    display: flex !important;
+    overflow-x: auto !important;
+    scroll-snap-type: x mandatory;
+    gap: 12px !important;
+    padding: 2px 2px 10px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .sv-gallery .sv-pack-row::-webkit-scrollbar {
+    display: none;
+  }
+
+  .sv-gallery .sv-pack-row > article {
+    flex: 0 0 min(82vw, 310px);
+    scroll-snap-align: start;
+  }
+
+  .sv-gallery .sv-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 14px !important;
+  }
+
+  .sv-gallery article {
+    border-radius: 18px;
+    border: 1px solid var(--spectrum-line);
+    background: var(--spectrum-panel);
+    padding: 8px;
+    box-sizing: border-box;
+  }
+
+  .sv-gallery .sv-card,
+  .sv-gallery article > a {
+    border-radius: 13px !important;
+    overflow: hidden;
+  }
+
+  .sv-gallery .sv-cover,
+  .sv-gallery .edition-cover,
+  .sv-gallery .night-poster {
+    aspect-ratio: 16 / 10 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  .sv-gallery .edition-cover img,
+  .sv-gallery .sv-cover img,
+  .sv-gallery .night-device img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .sv-gallery article > footer {
+    padding: 9px 4px 3px !important;
+    gap: 8px !important;
+    flex-wrap: nowrap;
+  }
+
+  .sv-gallery article > footer .sv-caption {
+    min-width: 0;
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .sv-gallery article > footer strong {
+    max-width: 100% !important;
+    font-size: 14.5px;
+    line-height: 1.25;
+  }
+
+  .sv-gallery article > footer small {
+    font-size: 12px;
+  }
+
+  .sv-gallery .sv-save {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .sv-gallery .night-deck {
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .sv-gallery .night-deck > article {
+    scroll-snap-align: start;
+    max-width: min(84vw, 320px);
+  }
+
+  /* Oyun atölyesi kartları mobilde temiz 2 sütun veya yatay kaydırmalı */
+  .gm-arcade > div {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+  }
+
+  .gm-arcade canvas {
+    width: 100% !important;
+    height: auto !important;
+    aspect-ratio: 5 / 4;
+    object-fit: cover;
+    border-radius: 12px;
+  }
+
+  /* Asistan Vitrini mobilde tam uyumlu */
+  .sv-assistant-eco .ae-card {
+    padding: 14px;
+    border-radius: 18px;
+  }
+
+  .sv-assistant-eco .ae-item {
+    padding: 12px;
+  }
+
+  .sv-assistant-eco .ae-btn {
+    min-height: 44px;
+    flex: 1 1 120px;
+  }
+}
+
+@media (max-width: 360px) {
+  .gm-arcade > div {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cp-hello .gm-chat-guide-pill,
+  .gm-discover-guide-btn {
+    transition: none !important;
+    transform: none !important;
+  }
+}

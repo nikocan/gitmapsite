@@ -1381,6 +1381,86 @@ ${celebrationCss}
   .mob-learn-badges{display:flex;flex-wrap:wrap;gap:6px}
   .mob-milestone-pill{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:999px;border:1px solid var(--line);background:var(--surf2);color:var(--mut);font-size:11.5px;font-weight:600}
   .mob-milestone-pill.is-unlocked{border-color:var(--green);background:var(--green-tint);color:var(--green)}
+  /* Antigravity Alt Prompt & Asistan Öz-Gelişim Animasyon Rehberi (v9.20.0) */
+  .os-bottom-chrome{padding-bottom:max(10px,var(--safe-b))}
+  .os-bottom-chrome .os-ios-dock{order:1}
+  .os-bottom-chrome .os-spotlight{order:2}
+  .os-stage .os-home-ind{min-height:16px;height:16px;padding:4px 0 max(4px,var(--safe-b))}
+  .os-stage .dock{padding-bottom:6px}
+  .evo-welcome-orb{
+    width:56px;height:56px;margin:0 auto 2px;border-radius:999px;display:grid;place-items:center;
+    background:var(--pri-grad);color:var(--pri-grad-ink);position:relative;
+    box-shadow:0 12px 28px -10px var(--glow-a);
+  }
+  .hero.oti-welcome .evo-welcome-sub{
+    margin:-10px auto 0;max-width:34ch;font-size:13.5px;line-height:1.48;color:var(--mut);text-align:center;text-wrap:pretty;
+  }
+  .evo-welcome-cta{
+    display:inline-flex;align-items:center;justify-content:center;gap:7px;
+    margin:0 auto;min-height:44px;padding:9px 16px;border-radius:999px;
+    border:1px solid color-mix(in srgb,var(--blue) 42%,var(--line));
+    background:color-mix(in srgb,var(--blue) 12%,var(--surf));
+    color:var(--ink);font:650 13.5px/1 inherit;cursor:pointer;
+    transition:transform .18s ease,background-color .18s ease,border-color .18s ease;
+  }
+  .evo-welcome-cta:active{transform:scale(0.96)}
+  .evo-guide-host:empty{display:none}
+  .evo-guide-host{margin:0 0 12px}
+  .evo-guide-card{
+    border-radius:20px;border:1px solid var(--line-strong);
+    background:radial-gradient(90% 70% at 92% 6%,color-mix(in srgb,var(--blue) 16%,transparent),transparent 60%),var(--surf);
+    box-shadow:var(--card-shadow);padding:14px;display:flex;flex-direction:column;gap:11px;color:var(--ink);
+  }
+  .evo-guide-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+  .evo-guide-kicker{
+    display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:999px;
+    background:var(--blue-tint);color:var(--blue);font-size:11px;font-weight:700;
+  }
+  .evo-guide-title{margin:5px 0 2px;font-size:16px;font-weight:750;line-height:1.25;letter-spacing:-0.02em}
+  .evo-guide-sub{margin:0;font-size:12.5px;line-height:1.45;color:var(--mut)}
+  .evo-guide-steps{display:grid;grid-template-columns:1fr;gap:8px}
+  .evo-step-card{
+    border-radius:15px;border:1px solid var(--line);background:var(--surf2);
+    padding:11px 12px;display:flex;flex-direction:column;gap:7px;
+  }
+  .evo-step-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .evo-step-top strong{font-size:13.5px;font-weight:700;line-height:1.28;color:var(--ink)}
+  .evo-step-badge{
+    flex:none;padding:3px 8px;border-radius:999px;background:var(--blue-tint);color:var(--blue);
+    font-size:11px;font-weight:700;
+  }
+  .evo-step-desc{margin:0;font-size:12px;line-height:1.42;color:var(--mut)}
+  .evo-step-acts{display:flex;flex-wrap:wrap;gap:6px}
+  .evo-step-acts .btn-pill{min-height:38px;padding:7px 12px;font-size:12.5px}
+  .evo-guide-tip{
+    display:none;align-items:center;justify-content:center;gap:6px;
+    margin:0 auto 2px;padding:6px 12px;border-radius:999px;
+    background:var(--blue);color:var(--blue-ink);font-size:12px;font-weight:650;
+    box-shadow:0 8px 20px -8px var(--glow-a);
+  }
+  .evo-guide-tip.is-visible{display:inline-flex}
+  .pill-composer.is-prompt-guided,
+  .os-spotlight.is-prompt-guided{
+    border-color:var(--blue)!important;
+    box-shadow:0 0 0 4px color-mix(in srgb,var(--blue) 26%,transparent),var(--shadow)!important;
+  }
+  @media (prefers-reduced-motion:no-preference){
+    .evo-welcome-orb{animation:evoOrbFloat 4.2s ease-in-out infinite}
+    .evo-welcome-cta{animation:evoSoftPulse 3.4s ease-in-out infinite}
+    .evo-guide-card{animation:gemEnter .28s var(--gem-ease) both}
+    .evo-step-card{animation:evoStepRise .32s var(--gem-ease) both}
+    .evo-step-card:nth-child(2){animation-delay:60ms}
+    .evo-step-card:nth-child(3){animation-delay:120ms}
+    .evo-step-card:nth-child(4){animation-delay:180ms}
+    .pill-composer.is-prompt-guided,
+    .os-spotlight.is-prompt-guided{animation:evoPromptBeacon 1.35s ease-in-out 2}
+    .evo-guide-tip.is-visible{animation:evoTipBounce .9s ease-in-out 2}
+  }
+  @keyframes evoOrbFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+  @keyframes evoSoftPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.02)}}
+  @keyframes evoStepRise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  @keyframes evoPromptBeacon{0%,100%{transform:scale(1)}50%{transform:scale(1.015)}}
+  @keyframes evoTipBounce{0%,100%{transform:translateY(0)}50%{transform:translateY(3px)}}
 </style>
 </head>
 <body>
@@ -1437,8 +1517,10 @@ ${celebrationCss}
     </div>
 
     <div class="os-bottom-chrome">
+      <nav class="os-ios-dock" id="osDock" aria-label="Sabit Uygulamalar"></nav>
+      <div class="evo-guide-tip" id="osSpotGuideTip" role="status" aria-live="polite"></div>
       <form class="os-spotlight" id="osSpotForm" role="search">
-        <input type="search" id="osSpotInput" maxlength="1000" aria-label="Asistana sor veya yeni uygulama oluştur" placeholder="İşini 1 cümleyle anlat veya ne kuracağını sor…">
+        <input type="search" id="osSpotInput" maxlength="1000" aria-label="Asistana sor veya yeni uygulama oluştur" placeholder="Bir şey sor, modül kur ya da asistanı geliştir…">
         <button type="submit" class="os-spot-btn" aria-label="Çalıştır">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.6L19.5 10.5l-5.6 1.9L12 18l-1.9-5.6L4.5 10.5l5.6-1.9z"/></svg>
         </button>
@@ -1446,7 +1528,6 @@ ${celebrationCss}
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/></svg>
         </button>
       </form>
-      <nav class="os-ios-dock" id="osDock" aria-label="Sabit Uygulamalar"></nav>
     </div>
   </div>
 
@@ -1486,9 +1567,15 @@ ${celebrationCss}
         <section class="pane" id="paneHome" aria-label="Asistan">
           <div class="ptr-bar" id="ptrBar">Yenileniyor…</div>
           <div class="hero oti-welcome">
+            <div class="evo-welcome-orb" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.6L19.5 10.5l-5.6 1.9L12 18l-1.9-5.6L4.5 10.5l5.6-1.9z"/></svg>
+            </div>
             <h2 id="heroGreeting">Merhaba</h2>
+            <p class="evo-welcome-sub">İstediğini en alttaki alana yaz; yeni modül kurabilir, animasyon &amp; temamı değiştirebilir veya görevlerini yönetebilirim.</p>
+            <button type="button" class="evo-welcome-cta" id="openEvoGuideBtn">✦ Kendimi Nasıl Geliştiririm?</button>
             <div class="chips" id="promptChips" aria-label="Hızlı komutlar"></div>
           </div>
+          <div id="evolutionGuideHost" class="evo-guide-host"></div>
           <div id="ideaCoachHost" class="mob-coach-host"></div>
           <div id="buildProgressHost"></div>
           <div class="oti-thread" role="log" aria-label="Sohbet" id="messages"></div>
@@ -1511,6 +1598,7 @@ ${celebrationCss}
     </main>
 
     <footer class="dock" id="chatDock">
+      <div class="evo-guide-tip" id="chatPromptGuideTip" role="status" aria-live="polite"></div>
       <div class="live-bar" id="liveBar" role="status">
         <div class="wave" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
         <div class="live-txt" id="liveStatusText">Dinliyorum…</div>
@@ -2318,6 +2406,9 @@ ${celebrationCss}
         });
       } else if (Array.isArray(res.ideas) && res.ideas.length && typeof openIdeaCoach === "function") {
         openIdeaCoach(false, res.ideaFactory || { ideas: res.ideas, understood: res.reply });
+      } else if ((res.surface && res.surface.kind === "evolution_guide") || (res.card && res.card.meta && res.card.meta.cardKind === "evolution_guide")) {
+        if (typeof openEvolutionGuide === "function") openEvolutionGuide();
+        if (typeof guideBottomPrompt === "function") guideBottomPrompt("", "↓ Adımlardan birine dokun ya da kendi geliştirme isteğini yaz");
       }
       if (res.reply) document.getElementById("liveStatusText").textContent = res.reply;
       return res;
@@ -2423,7 +2514,7 @@ ${celebrationCss}
     });
     var topCard = Array.isArray(d.cards) && d.cards[0] ? d.cards[0] : null;
     var showTopCard = topCard && (
-      ["plan", "test_report", "release_note", "module", "preview_publish", "theme", "motion"].indexOf(topCard.type) >= 0 ||
+      ["plan", "test_report", "release_note", "module", "preview_publish", "theme", "motion", "evolution_guide"].indexOf(topCard.type) >= 0 ||
       (Array.isArray(topCard.actions) && topCard.actions.length) ||
       (topCard.visual && topCard.visual.url) ||
       (Array.isArray(topCard.items) && topCard.items.some(function(it){ return !!it.url; })) ||
@@ -2506,9 +2597,146 @@ ${celebrationCss}
     sendPrompt(inp.value, "text");
   });
 
+  var promptGuideTimer = null;
+  function guideBottomPrompt(sampleText, tipText){
+    var onHomeOs = agentOs && !agentOs.activeAppKey();
+    var box = onHomeOs ? document.getElementById("osSpotForm") : document.getElementById("composerForm");
+    var field = onHomeOs ? document.getElementById("osSpotInput") : inp;
+    var tip = onHomeOs ? document.getElementById("osSpotGuideTip") : document.getElementById("chatPromptGuideTip");
+    if (field && typeof sampleText === "string" && sampleText.trim()) {
+      field.value = sampleText.trim();
+      if (field === inp) { fitInput(); renderReadyStrip(); }
+      field.focus();
+    }
+    if (box) {
+      box.classList.remove("is-prompt-guided");
+      void box.offsetWidth;
+      box.classList.add("is-prompt-guided");
+    }
+    if (tip) {
+      tip.textContent = tipText || "↓ Hazır komut eklendi · düzenleyip gönderebilirsin";
+      tip.classList.add("is-visible");
+    }
+    if (promptGuideTimer) clearTimeout(promptGuideTimer);
+    promptGuideTimer = setTimeout(function(){
+      if (box) box.classList.remove("is-prompt-guided");
+      if (tip) tip.classList.remove("is-visible");
+    }, 4500);
+  }
+
+  function openEvolutionGuide(targetHost){
+    var host = targetHost || document.getElementById("evolutionGuideHost") || document.getElementById("osIdleCoachHost");
+    if (!host) return;
+    var modsCount = Array.isArray(state.data?.modules) ? state.data.modules.length : 0;
+    var themeObj = AST_THEMES.find(function(t){ return t.id === state.localAssistantTheme; }) || AST_THEMES[0];
+    var steps = [
+      {
+        title: "1. Yeni Modül & Arka Plan Ekle",
+        badge: modsCount + " modül",
+        desc: "İşini veya ihtiyacını 1 cümleyle anlat; veritabanlı ekran, örnek kayıtlar ve 5/5 testle hemen kurayım.",
+        cmd: "Bana düzenli bir randevu ve müşteri takip uygulaması planla",
+        tip: "↓ İstediğin modülü yazıp gönder — hemen planlayıp kurayım",
+        actionLabel: "✦ Fikir Öner",
+        onRun: function(){
+          host.replaceChildren();
+          if (typeof openIdeaCoach === "function") openIdeaCoach(true);
+          else sendPrompt("Bana ne geliştirebileceğim için fikir ver", "text");
+        }
+      },
+      {
+        title: "2. Tema & Animasyon Efekti Uygula",
+        badge: themeObj.name,
+        desc: "7 tema ve 5 hareket efektiyle görünümümü canlandır. Işık Parıltısı, Yaylı Kart veya Zümrüt temasını anında dene.",
+        cmd: "Uygulamaya ışık parıltısı hareket efekti ekle",
+        tip: "↓ Tema veya animasyon efektini yaz — canlı uygulayayım",
+        actionLabel: "Tema & Efekt Aç",
+        onRun: function(){
+          if (agentOs && typeof agentOs.openWallpaperModal === "function") agentOs.openWallpaperModal();
+          else sendPrompt("Uygulamaya ışık parıltısı hareket efekti ekle", "text");
+        }
+      },
+      {
+        title: "3. Akıllı Kural & Otomasyon Öğret",
+        badge: "7/24 Aktif",
+        desc: "Kritik stok, randevu uyarısı veya sabah brifingi kuralı ekleyerek arka planda seni proaktif bilgilendirmemi sağla.",
+        cmd: "Kritik eşik 5 altına düşerse uyar kuralı ekle",
+        tip: "↓ Kuralı düzenleyip gönder — arka plana kaydedeyim",
+        actionLabel: "Kural Ekle",
+        onRun: function(){
+          host.replaceChildren();
+          sendPrompt("Kritik eşik 5 altına düşerse uyar kuralı ekle", "text");
+        }
+      },
+      {
+        title: "4. 5/5 Öz-Test & Sürüm Notu",
+        badge: "Kalite",
+        desc: "Tüm modüllerimi, verilerimi ve akışlarımı otomatik kontrol edip tarihli Gitmapp Sürüm Notu üreteyim.",
+        cmd: "Uygulamayı baştan sona test et",
+        tip: "↓ Göndere dokun — 5/5 öz-testi başlatayım",
+        actionLabel: "5/5 Test Et",
+        onRun: function(){
+          host.replaceChildren();
+          sendPrompt("Uygulamayı baştan sona test et", "text");
+        }
+      }
+    ];
+    host.replaceChildren();
+    var card = el("section", "evo-guide-card");
+    card.setAttribute("aria-label", "Asistan Öz-Gelişim Rehberi");
+    var head = el("div", "evo-guide-head");
+    var headTxt = el("div", "");
+    headTxt.appendChild(el("span", "evo-guide-kicker", "✦ Canlı Gelişim Rehberi"));
+    headTxt.appendChild(el("h3", "evo-guide-title", "Kendimi Nasıl Geliştirebilirim?"));
+    headTxt.appendChild(el("p", "evo-guide-sub", "Bir adım seçip hemen uygula ya da “Yönlendir” ile alt prompt çubuğunda dene."));
+    head.appendChild(headTxt);
+    var closeBtn = el("button", "mob-coach-close", "✕");
+    closeBtn.type = "button";
+    closeBtn.setAttribute("aria-label", "Gelişim rehberini kapat");
+    closeBtn.addEventListener("click", function(){ host.replaceChildren(); });
+    head.appendChild(closeBtn);
+    card.appendChild(head);
+
+    var grid = el("div", "evo-guide-steps");
+    steps.forEach(function(st){
+      var sc = el("article", "evo-step-card");
+      var top = el("div", "evo-step-top");
+      top.appendChild(el("strong", "", st.title));
+      top.appendChild(el("span", "evo-step-badge", st.badge));
+      sc.appendChild(top);
+      sc.appendChild(el("p", "evo-step-desc", st.desc));
+      var acts = el("div", "evo-step-acts");
+      var runBtn = el("button", "btn-pill pri", st.actionLabel);
+      runBtn.type = "button";
+      runBtn.addEventListener("click", st.onRun);
+      var guideBtn = el("button", "btn-pill", "Prompta Yönlendir ↓");
+      guideBtn.type = "button";
+      guideBtn.addEventListener("click", function(){
+        guideBottomPrompt(st.cmd, st.tip);
+      });
+      acts.appendChild(runBtn);
+      acts.appendChild(guideBtn);
+      sc.appendChild(acts);
+      grid.appendChild(sc);
+    });
+    card.appendChild(grid);
+    host.appendChild(card);
+    if (typeof card.scrollIntoView === "function") {
+      card.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth", block: "nearest" });
+    }
+  }
+
+  var openEvoBtn = document.getElementById("openEvoGuideBtn");
+  if (openEvoBtn) {
+    openEvoBtn.addEventListener("click", function(){
+      openEvolutionGuide();
+      guideBottomPrompt("", "↓ Rehberden seç ya da kendi isteğini buraya yaz");
+    });
+  }
+
   document.getElementById("plusBtn").addEventListener("click", function(){
     openSheet("Hızlı Komutlar", B.agentName || "Kişisel Asistan", "Tek dokunuşla çalıştırmak istediğin işlemi seç:", [
-      { label: "✦ Fikir Fabrikası (Ne Kurayım?)", tone: "pri", onClick: function(){ closeSheet(); if (agentOs && typeof agentOs.openAppKey === "function") agentOs.openAppKey("asistan"); if (typeof openIdeaCoach === "function") openIdeaCoach(true); } },
+      { label: "✦ Kendimi Nasıl Geliştiririm?", tone: "pri", onClick: function(){ closeSheet(); if (agentOs && typeof agentOs.openAppKey === "function") agentOs.openAppKey("asistan"); openEvolutionGuide(); } },
+      { label: "✦ Fikir Fabrikası (Ne Kurayım?)", onClick: function(){ closeSheet(); if (agentOs && typeof agentOs.openAppKey === "function") agentOs.openAppKey("asistan"); if (typeof openIdeaCoach === "function") openIdeaCoach(true); } },
       { label: "Günü Özetle", onClick: function(){ closeSheet(); sendPrompt("Bugünkü durumu ve görevleri özetle", "text"); } },
       { label: "Mailleri Özetle", onClick: function(){ closeSheet(); sendPrompt("Bugünkü mailleri özetle", "text"); } },
       { label: "Metin seslendirme hesabı", onClick: chooseNarrationAccount },
