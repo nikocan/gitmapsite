@@ -118,7 +118,14 @@ export function githubPort({ token, repo, base, head = "", fetchImpl = fetch, si
     async access() { const r = await call("GET", `/repos/${repo}`); return r.ok ? { ok: true, push: !!r.data?.permissions?.push, private: !!r.data?.private, default_branch: r.data?.default_branch } : { ok: false, status: r.status }; },
     async tree() {
       if (treeCache) return treeCache;
-      const d = must(await call("GET", `/repos/${repo}/git/trees/${encodeURIComponent(at)}?recursive=1`), "Depo ağacı");
+      const r = await call("GET", `/repos/${repo}/git/trees/${encodeURIComponent(at)}?recursive=1`);
+      if (!r.ok && r.status === 404) {
+        throw new Error(`GitHub deposu veya dalı bulunamadı (${repo} · ${at} — 404). Depo adını (ör. nikocan/eczab2b) ve GitHub erişim iznini kontrol et.`);
+      }
+      if (!r.ok && (r.status === 401 || r.status === 403)) {
+        throw new Error(`GitHub deposuna erişim reddedildi (${repo} — ${r.status}${r.data?.message ? ": " + r.data.message : ""}). GitHub bağlantısını veya depo yetkisini kontrol et.`);
+      }
+      const d = must(r, "Depo ağacı");
       treeCache = (d.tree || []).filter((x) => x.type === "blob").map((x) => ({ path: x.path, size: x.size || 0 }));
       return treeCache;
     },
@@ -517,6 +524,7 @@ export function registerCodeAgent({ db, route, need, isAdmin, rid, encKey, decKe
   // Sunucu yeniden başlarsa yarım kalan çalıştırmalar açıkça işaretlenir (sessizce "sürüyor" görünmez).
   db.prepare(`UPDATE agent_runs SET status='interrupted', updated=datetime('now') WHERE status IN ('running','waiting')`).run();
   const q = (s) => db.prepare(s);
+  const hasTable = (name) => !!q("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(name);
   const LIVE = new Map(); // runId -> {events, waiter, cancel}
   const admin = (user) => { need(user, 401, "Giriş yapın"); need(isAdmin(user), 403, "Kod Ajanı şimdilik yalnızca yönetici içindir."); };
   const project = (id) => { const p = q("SELECT * FROM agent_projects WHERE id=?").get(id); need(p, 404, "Proje bulunamadı"); return p; };
@@ -547,11 +555,35 @@ export function registerCodeAgent({ db, route, need, isAdmin, rid, encKey, decKe
   });
   route("PATCH", "/api/agent/projects/:id", ({ user, params, body }) => {
     admin(user); const p = project(params.id), c = clean({ ...pub(p), ...body });
-    q("UPDATE agent_projects SET branch=?,title=?,test_check=?,deploy_workflow=?,workflows=?,auto_deploy=? WHERE id=?").run(c.branch, c.title, c.test_check, c.deploy_workflow, c.workflows, c.auto_deploy, p.id);
+    const nextRepo = typeof body?.repo === "string" ? body.repo.trim() : p.repo;
+    need(validRepo(nextRepo), 400, "Depo sahip/ad biçiminde olmalı (ör. nikocan/eczab2b)");
+    q("UPDATE agent_projects SET repo=?,branch=?,title=?,test_check=?,deploy_workflow=?,workflows=?,auto_deploy=? WHERE id=?").run(nextRepo, c.branch, c.title, c.test_check, c.deploy_workflow, c.workflows, c.auto_deploy, p.id);
     if (typeof body?.token === "string") q("UPDATE agent_projects SET token_enc=? WHERE id=?").run(body.token.trim() ? encKey(body.token.trim()) : null, p.id);
     return { project: pub(project(p.id)) };
   });
-  route("DELETE", "/api/agent/projects/:id", ({ user, params }) => { admin(user); project(params.id); q("DELETE FROM agent_projects WHERE id=?").run(params.id); q("DELETE FROM agent_lessons WHERE project_id=?").run(params.id); return { ok: true }; });
+  route("DELETE", "/api/agent/projects/:id", ({ user, params }) => {
+    admin(user); const p = project(params.id);
+    need(![...LIVE.values()].some((x) => x.project === p.id && ["running", "waiting"].includes(x.status)), 409, "Bu projede çalışan bir görev var; önce durdur.");
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      q("DELETE FROM agent_projects WHERE id=?").run(p.id);
+      q("DELETE FROM agent_lessons WHERE project_id=?").run(p.id);
+      q("DELETE FROM agent_runs WHERE project_id=?").run(p.id);
+      if (hasTable("agent_session_notes")) q("DELETE FROM agent_session_notes WHERE session_id IN (SELECT id FROM agent_sessions WHERE project_id=?)").run(p.id);
+      if (hasTable("agent_sessions")) q("DELETE FROM agent_sessions WHERE project_id=?").run(p.id);
+      if (hasTable("dot_work_requests")) q("DELETE FROM dot_work_requests WHERE project_id=?").run(p.id);
+      if (hasTable("dot_messages")) q("DELETE FROM dot_messages WHERE project_id=?").run(p.id);
+      if (hasTable("dot_push_queue")) q("DELETE FROM dot_push_queue WHERE project_id=?").run(p.id);
+      if (hasTable("dot_reminders")) q("DELETE FROM dot_reminders WHERE project_id=?").run(p.id);
+      if (hasTable("dot_threads")) q("DELETE FROM dot_threads WHERE project_id=?").run(p.id);
+      if (hasTable("fleet_agents")) q("UPDATE fleet_agents SET dev_project=NULL WHERE dev_project=?").run(p.id);
+      db.exec("COMMIT");
+    } catch (e) {
+      try { db.exec("ROLLBACK"); } catch {}
+      throw e;
+    }
+    return { ok: true, id: p.id };
+  });
   // Oti gibi dış sistemler için proje anahtarı: yalnız bu projeye görev gönderir ve kendi görevlerini izler.
   route("POST", "/api/agent/projects/:id/key", ({ user, params }) => {
     admin(user); const p = project(params.id); const key = "gma_" + crypto.randomBytes(24).toString("base64url");
