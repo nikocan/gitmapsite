@@ -1561,3 +1561,11 @@ Konuşma veya sesle sorun anlatıldığında kişisel ajan alanı otomatik tanı
 **Ne yapar** — 50 düzen, kartlar ve görsel efektler sunar. Temanın numarası asistanın mobile_ui_json alanında kalır. Kurulum sonucundaki Bağla işlemi mevcut sahip kontrollü linked-apps yolunu kullanır. Bu işlem başka sistemlere yazma yetkisi vermez. Hızlı komutlar sohbet taslağı açar. Çizimler dekoratiftir, iş verileri bağlı modül ve uygulamalardan açılır.
 
 **Testler** — node --test server/phone-themes.test.mjs server/personal-agent-mobile-app.test.mjs server/assistant-showcase.test.mjs
+
+### Keşfet • Mobil uygulamalar 9.33.0
+
+| Nerede | Ne yapar | Testler |
+| --- | --- | --- |
+| spectrum/mobile-lab.js, spectrum/project-qr.js, spectrum/seven-studio.js, spectrum/agent-os/springboard.js | Keşfet örneklerini Stüdyo’ya aktarır. Kaydedilen projeyi hesap korumalı QR ile açar ve seçilen asistana proje ile ayrı kayıt modülü ekler. | server/mobile-lab.test.mjs |
+
+Telefon kamerası ile açılan özel önizlemede hesap oturumu gerekir. Canlı izle açıkken ön planda beş saniyede bir kaydedilmiş sürüm kontrol edilir. Değişiklikte önizleme yenilenir ve geçici girişler sıfırlanır. Kalıcı işlemler için asistanın Kayıtlar modülünü kullan. Uygulama örnekleri harici servis erişimi içermez. Plan ve dağıtım mağaza hazırlığını açar, otomatik gönderim yapmaz.
