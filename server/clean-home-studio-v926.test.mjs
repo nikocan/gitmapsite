@@ -535,10 +535,10 @@ test("v9.26.0 Chrome E2E: sade Giriş, Stüdyo, Sohbet, tertemiz prompt, non-ita
     assert.equal(info.overflow, false, `${modeLabel}: yatay taşma olmamalı`);
   };
 
-  await inspectIpad("iPad 1024 dark", "rgb(8, 15, 32)");
+  await inspectIpad("iPad 1024 dark", "rgb(18, 18, 20)"); // v9.30.1 antrasit
   await js("window.GitmappAppearance?.setPreference?.('light')");
   await wait(120);
-  await inspectIpad("iPad 1024 light", "rgb(242, 246, 251)");
+  await inspectIpad("iPad 1024 light", "rgb(255, 255, 255)"); // v9.30.1 beyaz
   await js("window.GitmappAppearance?.setPreference?.('dark')");
   await wait(100);
 

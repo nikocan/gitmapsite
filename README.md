@@ -14,6 +14,35 @@ Bu bölüm ve [OpenAI geçiş sözleşmesi](docs/OPENAI-GECISI.md) güncel 9.0 d
 
 # Gitmapsite — Uygulama Dünyası
 
+## Başlangıç vitrini (v9.29.0)
+
+### Nerede
+`spectrum/start-showcase.js` (`window.GitmappStartShowcase`), `spectrum/seven-pages.js` → `HomePage`, stiller `spectrum/studio-v3.css` (v9.29.0 bölümü).
+
+### Ne yapar
+Başlangıç istem kutusundaki örnek fikri daktilo gibi yazıp siler ve sıradakine geçer (yalnız DOM `placeholder`'ı değişir, sayfa yeniden çizilmez; sekme gizliyken, kutu doluyken veya hareket azaltma açıkken durur). Uygulama, Web Tasarım, Oyun ve Asistan Oluştur seçimine göre gerçek görselli altı kart gösterir; kartta yalnız simge ve ad yazar. Karta dokunmak istemi doldurur, asistan kartları asistan oluşturucuyu açar. Telefonda istem ortada durur, üst menü sadeleşir, kartlar yatay kaydırılır; gündüz modunda renkler koyulaştırılır.
+
+### Testler
+`node --test server/start-showcase.test.mjs`
+
+## Pin + top renkleri ve Yan sohbet (v9.30.0)
+
+- **Nerede:** `spectrum/studio-v3.css` (v9.30.0 bölümü ve `--sv3-*` renk değişkenleri), `spectrum/right-web-panel.js` (`SideChat`), `index.html` (`renderThreadRow` bitti işareti).
+- **Ne yapar:** Yan menü ve sağ panel gece/gündüz moduna göre antrasit veya kırık beyaz olur; vurgu pembe-kırmızı, seçili modül pembe-mor geçişli (beyaz yazı ≥5,8:1). Sol paneldeki çalışmalar sağda durum işareti taşır: çalışan (pembe noktalar + parlak yazı), bekleyen (sarı), hata (turuncu), bitti (yeşil tik). Sağ panelin Yan sohbet sekmesi `/api/ai/copilot`'a `mode:"sohbet", caps:false` ile kısa soru gönderir: araç yok, işlem yok, en fazla son 6 mesaj gider, yanıt düz yazı gösterilir.
+- **v9.30.1 ana zemin:** `--paper/--wash/--ink/--quiet/--rule/--action/--tint/--solid` uygulama değişkenleri gece antrasit (#121214/#1B1B1F), gündüz beyaz olur. Başlangıç ışığı yalnız Oti boştayken (`data-oti-active="false"` ve `.is-oti-live` yok) pembe-bordo tonlanır; Oti konuşurken kendi ışık perdesi değişmez.
+- **Testler:** `server/studio-v3-shell.test.mjs` (kabuk sınırı, renk değişkenleri, Yan sohbet `caps:false`, Oti canlıyken perde korunur).
+
+## Stüdyo v3 kabuğu (v9.28.0)
+
+### Nerede
+`spectrum/studio-v3.css` (kabuk stili, `serene-studio.css`'ten sonra yüklenir), `spectrum/antigravity-workbench.js` → `AntigravitySidebarQuickNav` (modül menüsü), `index.html` yan menü çağrısı.
+
+### Ne yapar
+Yan menüyü lacivert yapar ve "Çalışma alanı" modül listesine çevirir. Listede Genel bakış, Projeler, Stüdyo, Saha Ajanı, Ajanlar, Git8, Raporlar ve Özelleştirmeler var. Saha Merkezi ve Yönetim yalnız yöneticiye görünür; erişim kontrolü yine sayfaların kendisinde yapılır. Her modülün kendi rengi simge zemininde gösterilir. Açık sayfa mavi zeminle işaretlenir, klavye odağı ayrı bir çerçeveyle görünür. Oti'nin ışık perdesi, animasyonları ve simgeleri değiştirilmez. Stil yalnız kabuğa uygulanır; önizleme ve üretilen projeler etkilenmez. v9.29.1 ile Yönetim > Kullanıcılar tablosu (`.adm-table.adm-users`) telefonda satır kartına dönüşür; rol küçük bir etiket olarak gösterilir.
+
+### Testler
+`node --test server/studio-v3-shell.test.mjs`
+
 ## Görsel İletişim ve Rehberli Sunum Kiti (v9.25.0)
 
 ### Nerede

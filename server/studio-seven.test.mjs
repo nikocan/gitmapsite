@@ -106,11 +106,13 @@ test("Studio 7 responsive gallery and project handoff",{skip:!chrome&&!process.e
    const q=s=>document.querySelector(s),rect=s=>q(s).getBoundingClientRect();
    return {width:innerWidth,count:q(".sv-next").innerText,overflow:document.documentElement.scrollWidth-innerWidth,columns:getComputedStyle(q(".sv-grid")).gridTemplateColumns.split(" ").length,
     title:q("#home-reference-title").innerText,prompt:rect(".home-reference-composer").top,top:rect(".work-bar").bottom,
-    first:rect(".sv-card").width,visible:rect(".sv-card").top<innerHeight};
+    first:rect(".sv-card").width,visible:rect(".sv-card").top<innerHeight,
+    // v9.29.0: telefonda istem ekranın ortasında; ilk ekranda galeri yerine gerçek görselli tür kartları görünür.
+    kindCard:!!q(".gm-kind-card")&&rect(".gm-kind-card").top<innerHeight};
   })()`);
   console.log("Studio 7",width,JSON.stringify(info));
   assert.equal(info.width,width);assert.match(info.count,/18 \/ 36$/);assert.equal(info.overflow,0);
-  assert.ok(info.visible&&info.first>120&&info.prompt>=info.top-1,JSON.stringify(info));
+  assert.ok((width>500?info.visible:info.kindCard)&&info.first>120&&info.prompt>=info.top-1,JSON.stringify(info));
   assert.ok(width>500?info.columns>=2:info.columns===1);
   assert.ok(await js("document.querySelector('.sv-filters>div').clientWidth>=120"),"visible category buttons at "+width);
   await until("document.querySelectorAll('.sv-featured img').length===6 && [...document.querySelectorAll('.sv-featured img')].every(i=>i.naturalWidth>300)");

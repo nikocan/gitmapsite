@@ -155,7 +155,7 @@
 <script src="spectrum/work-panel.js?v=9.24.0"></script>
 <script src="spectrum/studio-web-intent.js?v=9.0.2"></script>
 <script src="spectrum/github-panel.js?v=9.6.0"></script>
-<script src="spectrum/right-web-panel.js?v=9.24.0"></script>
+<script src="spectrum/right-web-panel.js?v=9.30.0"></script>
 <script src="spectrum/workspace-context-bar.js?v=9.27.0"></script>
 <script src="spectrum/multi-repo.js?v=9.27.0"></script>
 <script src="spectrum/studio-controls.js?v=8.5.1"></script>
@@ -207,7 +207,7 @@
 <script src="spectrum/welcome-auth.js?v=9.18.0"></script>
 <script src="spectrum/envato-showcase.js?v=6.71.0"></script>
 <script src="spectrum/studio-flow-stage.js?v=9.25.0"></script>
-<script src="spectrum/antigravity-workbench.js?v=9.17.0"></script>
+<script src="spectrum/antigravity-workbench.js?v=9.28.0"></script>
 <script src="spectrum/antigravity-chrome.js?v=9.27.3"></script>
 <script src="spectrum/top-menu-drawer.js?v=9.26.1"></script>
 <script src="spectrum/antigravity-award-showcase.js?v=9.24.0"></script>
@@ -240,6 +240,7 @@
 <link rel="stylesheet" href="spectrum/visual-guide.css?v=9.27.2">
 <script src="spectrum/visual-guide.js?v=9.25.0"></script>
 <link rel="stylesheet" href="spectrum/serene-studio.css?v=9.27.3">
+<link rel="stylesheet" href="spectrum/studio-v3.css?v=9.30.1">
 <script>
 const {useState,useEffect,useMemo,useCallback,useRef}=React;
 document.addEventListener("pointerdown",()=>{document.documentElement.dataset.pointerFocus=""},true);
@@ -333,8 +334,30 @@ const ContentReportDialog=p=>React.createElement(getGmDlLegal().ContentReportDia
 const AdminComplianceReports=p=>React.createElement(getGmDlLegal().AdminComplianceReports,p);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.27.5";
+const VERSION="9.30.1";
 const CHANGELOG=[
+ {v:"9.30.1",date:"2026-12-19",items:[
+  "Ana zemin de antrasit oldu: gece modunda sayfaların arka planı ve kartlar koyu antrasit, başlangıç ekranındaki ışık mavi-mor yerine yumuşak pembe-bordo. Gündüz modunda zemin beyaz, ışık açık pembe. Oti ile konuşurken Oti'nin kendi ışık perdesi ve animasyonu eskisi gibi kalıyor."
+ ]},
+ {v:"9.30.0",date:"2026-12-19",items:[
+  "Yeni renkler: lacivert yerine canlı antrasit. Gece modunda yan menü ve sağ panel koyu antrasit, gündüz modunda kırık beyaz; ikisi de seçtiğin moda göre değişiyor. Vurgu rengi pembe-kırmızı, seçili modül ve gönder düğmesi pembe-mor geçişli.",
+  "Sol paneldeki çalışmalar durumlarını sağdaki küçük işaretle gösteriyor: çalışan iş pembe noktalarla ve üzerinden geçen parlak ışıkla, girdi bekleyen sarı uyarıyla, hatalı turuncu uyarıyla, biten yeşil tik ile. Hareket azaltma açıksa ışık durur, renk kalır.",
+  "Sağ panele Yan sohbet sekmesi eklendi: ana çalışmayı bölmeden kısa bir soru sorabilirsin. Yanıtlar panelde kalır, ana sohbete karışmaz ve hiçbir işlem çalıştırmaz. Önizleme, Teknik Alan ve Web sekmeleri yeni sade görünümde."
+ ]},
+ {v:"9.29.1",date:"2026-12-19",items:[
+  "Yönetim > Kullanıcılar tablosu düzeldi: ad ve Yönetici yazısı artık harf ortasından bölünmüyor, rol küçük bir etiket olarak görünüyor. Telefonda her kullanıcı tek bir kart: hesap üstte, rol ve kredi yan yana, Kredi yükle düğmesi tam genişlikte."
+ ]},
+ {v:"9.29.0",date:"2026-12-19",items:[
+  "Yeni başlangıç ekranı: istem kutusu ekranın ortasında, başlık daha güçlü. Kutunun içindeki örnek fikir daktilo gibi hızla yazılıp değişiyor; hareket azaltma açıksa sabit kalıyor.",
+  "Uygulama, Web Tasarım, Oyun ve Asistan Oluştur seçildiğinde altında gerçek görselli küçük kartlar çıkıyor; her kartın üstünde yalnız simge ve adı var. Karta dokununca istem hazır yazılıyor, asistan kartları asistan oluşturucuyu açıyor.",
+  "Telefonda üst menü sadeleşti: başlangıçta yalnız menü düğmesi kalıyor, diğer ekranlarda taşan bilgi, sahne ve geri bildirim düğmeleri gizlendi; kartlar yatay kaydırılan şerit oldu.",
+  "Telefonda gündüz modu daha okunaklı: lacivert yazı, belirgin kenarlı beyaz istem kutusu ve seçili düğmede mavi zemin.",
+  "Düzeltmeler: Figma Kütüphanesi başlığı daralıp kaybolmuyor; Uygulama Dünyası başlığı koyu zeminde okunuyor; Uygulamamı Oluştur paket seçimi okunur ve klavyeyle seçilebilir oldu."
+ ]},
+ {v:"9.28.0",date:"2026-12-19",items:[
+  "Stüdyo v3 kabuğu: yan menü lacivert oldu ve Çalışma alanı başlığıyla modül listesine dönüştü (Genel bakış, Projeler, Stüdyo, Saha Ajanı, Ajanlar, Git8, Raporlar, Özelleştirmeler; yöneticiye ayrıca Saha Merkezi ve Yönetim). Her modülün kendi rengi simge zemininde görünür; açık sayfa mavi zeminle işaretlenir, çalışan işler Ajanlar'ın yanında sayı olarak çıkar.",
+  "Oti'nin ışık perdesi, animasyonları ve simgeleri olduğu gibi korundu; önizlenen projelerin görünümü değişmedi."
+ ]},
  {v:"9.27.5",date:"2026-12-19",items:[
   "Dribbble tasarımından üretim eklendi: Stüdyo'da bir Dribbble shot adresi yapıştır (ör. dribbble.com/shots/…) ya da “Dribbble'dan fintech uygulaması tasarımı bul” yaz; Gitmapp shot görselini, renk paletini, etiketleri ve tasarımcıyı okur, yerleşimi, tipografiyi ve bileşen dilini aynı yakınlıkta çalışan bir uygulama, web sitesi veya oyuna dönüştürür.",
   "Görünmeyen ekranlar ve durumlar (boş, yükleniyor, hata, mobil/masaüstü) aynı tasarım diliyle tamamlanır; tasarımcının logosu, marka adı ve özgün illüstrasyonları kopyalanmaz, kaynak shot projenin başında ilham notu olarak belirtilir.",
@@ -1949,13 +1972,14 @@ function deployProfile(repo,pkg){
 
 /* ================= BİLEŞENLER ================= */
 </script>
-<script src="spectrum/seven-workspace.js?v=9.24.0"></script>
+<script src="spectrum/seven-workspace.js?v=9.29.1"></script>
 <script>const {InfoHelp}=window.GitmappInfoHelp.makeComponent({React,html,Icon});</script>
 <script src="spectrum/seven-tools.js?v=9.27.0"></script>
 <script src="spectrum/studio-delivery.js?v=9.24.0"></script>
 <script src="spectrum/seven-studio.js?v=9.27.5"></script>
 <script src="spectrum/seven-catalog.js?v=9.25.0"></script>
-<script src="spectrum/seven-pages.js?v=9.27.3"></script>
+<script src="spectrum/start-showcase.js?v=9.29.0"></script>
+<script src="spectrum/seven-pages.js?v=9.29.0"></script>
 <script src="spectrum/publish-center.js?v=9.6.0"></script>
 <script>
 const {PublishCenter}=window.GitmappPublishCenter({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m})),API,getToken:()=>TOK.get(),getBusiness,STORE_CATS2,slugify2,ONB,GS,AppIcon,GuideLink,Assistant,RadarReview,UiDialog});
@@ -3139,10 +3163,11 @@ function App(){
    <button type="button" class="thread-link" title=${name} aria-current=${r.key===currentSession?"true":undefined}
     onClick=${async()=>{if(await openSession(r))resetRail()}}>
     <span class=${sessLive?"gm-live-text is-"+sessLive:undefined}>${name}</span>
-    ${st==="run"&&html`<span class="ag-run-dots" aria-hidden="true"><i></i><i></i><i></i><i></i></span>`}
+    ${st==="run"&&html`<span class="ag-run-dots" role="img" aria-label="Çalışıyor" title="Çalışıyor"><i></i><i></i><i></i><i></i></span>`}
     ${timeTxt&&html`<time class="thread-time">${timeTxt}</time>`}
     ${attention?html`<i role="img" class="thread-alert" title=${label} aria-label=${label}><${Icon} n="alert" s=${15}/></i>`:
-     r.unread&&html`<i role="img" class="thread-unread" aria-label="Okunmadı"></i>`}
+     r.unread?html`<i role="img" class="thread-unread" aria-label="Okunmadı"></i>`:
+     st==="done"&&html`<i role="img" class="thread-done" title="Tamamlandı" aria-label="Tamamlandı"><${Icon} n="check" s=${13}/></i>`}
    </button>
    <div class="thread-row-acts">
     <button type="button" class=${"thread-row-act"+(isPinned?" is-pinned":"")} aria-label=${isPinned?"Sabitlemeyi kaldır":"Sabitle"} title=${isPinned?"Sabitlemeyi kaldır":"Sabitle"} onClick=${e=>{e.stopPropagation();togglePinKey(r.key)}}><${Icon} n="pin" s=${13}/></button>
@@ -3172,7 +3197,7 @@ function App(){
      <button type="button" class="ag-side-new-chat" onClick=${()=>{resetRail();setMore(false);startBlankChat()}}><${Icon} n="edit" s=${15}/><span>Yeni sohbet</span></button>
      <${SidebarFilterMenu} groupBy=${sideGroup} sortBy=${sideSort} show=${sideShow} autoPin=${sideAutoPin} archivedCount=${organized.counts.archived} unreadCount=${organized.counts.unread} onGroupBy=${changeSideGroup} onSortBy=${changeSideSort} onShow=${changeSideShow} onToggleAutoPin=${toggleSideAutoPin} onMarkAllRead=${markAllThreadsRead}/>
     </div>
-    <${AntigravitySidebarQuickNav} activeView=${view} runningCount=${organized.counts.running} onAutomations=${()=>{resetRail();setMore(false);navGo("otomasyon")}} onCustomizations=${()=>{resetRail();setMore(false);navGo("baglantilar")}} onRemoteControl=${()=>{resetRail();setMore(false);navGo("ajanlar")}}/>
+    <${AntigravitySidebarQuickNav} activeView=${view} runningCount=${organized.counts.running} isAdmin=${!!auth.user?.admin} onGo=${k=>{resetRail();setMore(false);navGo(k)}} onAutomations=${()=>{resetRail();setMore(false);navGo("otomasyon")}} onCustomizations=${()=>{resetRail();setMore(false);navGo("baglantilar")}} onRemoteControl=${()=>{resetRail();setMore(false);navGo("ajanlar")}}/>
     ${organized.pinned.length>0&&html`<div class="ag-side-sec-head"><button type="button" class="ag-side-sec-toggle" aria-expanded=${pinnedOpen} onClick=${togglePinnedOpen}><${Icon} n=${pinnedOpen?"chevDown":"chevRight"} s=${12}/><span>Sabitlenenler (${organized.pinned.length})</span></button></div>
     ${pinnedOpen&&html`<div class="thread-list ag-pinned-list" role="region" aria-label="Sabitlenen sohbetler">${organized.pinned.map(renderThreadRow)}</div>`}`}
     <div class="ag-side-sec-head">

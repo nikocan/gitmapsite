@@ -1,4 +1,5 @@
 const {Tour:HomeTour,Features:HomeFeatures}=window.GitmappEight({React,html,Icon:p=>React.createElement(Icon,p)});
+const {useTypewriter:useStartTypewriter,StartKindCards}=window.GitmappStartShowcase({React,html,Icon:p=>React.createElement(Icon,p)});
 function HomePage(props){
  const [still,setStill]=useState(()=>LS.get("homeStill",false)===true);
  const {auth,go,startTemplate,startSession,onEnvironment,onAssistant,models,modelPreference,myApps=[],startEnv={},setStartEnv,openAuth,multiRepoState:mrProp=null,api:apiProp=null}=props;
@@ -10,6 +11,7 @@ function HomePage(props){
  const phone=usePhoneLayout();
  const draftKey="homePrompt:"+(auth.user?.id||"guest");
  const [draft,setDraft]=useState(()=>LS.get(draftKey,"")||""),[kind,setKind]=useState("app");
+ const [showcase,setShowcase]=useState("app");
  const [files,setFiles]=useState([]),[anchor,setAnchor]=useState(null),[designDemo,setDesignDemo]=useState(null);
  const [homeFlowRefs,setHomeFlowRefs]=useState([]),[homeFlowDrop,setHomeFlowDrop]=useState(false);
  const [policy,setPolicy]=useState(()=>LS.get("gm:executionPolicy","auto")||"auto");
@@ -59,9 +61,20 @@ function HomePage(props){
   updateDraft("");
   startTemplate({kind:nextKind,prompt:composed});
  }
+ function openAssistantSeed(seed){dispatchEvent(new CustomEvent("gm:open-assistant-creator",{detail:seed||{}}))}
+ function pickStartCard(card,cardKind){
+  if(cardKind==="assistant"){openAssistantSeed({name:card.name||card.label,goal:card.prompt});return}
+  setKind(cardKind);setShowcase(cardKind);updateDraft(card.prompt);focusInput();
+ }
+ function chooseShowcase(next){
+  setShowcase(next);
+  if(next!=="assistant")setKind(next);
+  focusInput();
+ }
  async function launch(event){
   event.preventDefault();
   const basePrompt=draft.trim();
+  if(showcase==="assistant"&&basePrompt&&!files.length&&!homeFlowRefs.length){openAssistantSeed({goal:basePrompt});return}
   const prompt=homeFlowRefs.length?composePromptWithFlowRefs(basePrompt,homeFlowRefs):basePrompt;
   if(!prompt&&!files.length)return;
   if(choice.provider==="choose"||choice.provider==="pending"||choice.provider==="gitmapp"&&models?.data?.error){
@@ -132,7 +145,8 @@ function HomePage(props){
   ...CC_MODES.map(([id,icon,label])=>[icon,label,()=>{LS.set("studioPrefs",{...(LS.get("studioPrefs",{})||{}),autoMode:id==="oto",...(id!=="oto"?{mode:id}:{})});setWorkMode(id)},false,workMode===id])
  ];
  const homeHeading=activeSahne==="assistant"?"Hazır asistanını kur":activeSahne==="playful"?"Oyun ve sahne yarat":(auth.user?"Bugün ne geliştirelim?":"Bir fikirle başla");
- const homePlaceholder=phone?"Fikrini yaz…":activeSahne==="playful"?"Nasıl bir oyun veya interaktif sahne hayal ediyorsun?":activeSahne==="assistant"?"Nasıl bir yapay zekâ asistanı kurmak istiyorsun?":(kind==="site"?"Nasıl bir web sitesi geliştirmek istiyorsun?":kind==="game"?"Nasıl bir oyun geliştirmek istiyorsun?":"Fikrini yaz veya bir tasarım ekle…");
+ const typedPlaceholder=useStartTypewriter(input,showcase,activeSahne==="developer");
+ const homePlaceholder=activeSahne==="developer"?typedPlaceholder:phone?"Fikrini yaz…":activeSahne==="playful"?"Nasıl bir oyun veya interaktif sahne hayal ediyorsun?":activeSahne==="assistant"?"Nasıl bir yapay zekâ asistanı kurmak istiyorsun?":(kind==="site"?"Nasıl bir web sitesi geliştirmek istiyorsun?":kind==="game"?"Nasıl bir oyun geliştirmek istiyorsun?":"Fikrini yaz veya bir tasarım ekle…");
  return html`<div class="spectrum-home home-reference gm8-home">
   <section class="home-reference-hero" data-still=${String(still)} data-spectrum-owned aria-labelledby="home-reference-title">
    <div class="gm-home-light" aria-hidden="true"><i></i></div>
@@ -164,11 +178,9 @@ function HomePage(props){
     </form>
    </div>
    <div class="gm-start-mode-pills gm-home-starter-pills" role="group" aria-label="Proje türü seçimi">
-    <button type="button" data-k="app" class=${kind==="app"?"on":""} aria-pressed=${kind==="app"} onClick=${()=>{setKind("app");focusInput()}}><${Icon} n="layout" s=${14}/><span>Uygulama</span></button>
-    <button type="button" data-k="site" class=${kind==="site"?"on":""} aria-pressed=${kind==="site"} onClick=${()=>{setKind("site");focusInput()}}><${Icon} n="compass" s=${14}/><span>Web Tasarım</span></button>
-    <button type="button" data-k="game" class=${kind==="game"?"on":""} aria-pressed=${kind==="game"} onClick=${()=>{setKind("game");focusInput()}}><${Icon} n="sparkles" s=${14}/><span>Oyun</span></button>
-    <button type="button" data-k="assistant" onClick=${()=>props.onCreateAssistant?props.onCreateAssistant():dispatchEvent(new CustomEvent("gm:open-assistant-creator",{detail:{}}))}><${Icon} n="bot" s=${14}/><span>Asistan Oluştur</span></button>
+    ${[["app","layout","Uygulama"],["site","compass","Web Tasarım"],["game","gamepad","Oyun"],["assistant","bot","Asistan Oluştur"]].map(([id,icon,label])=>html`<button type="button" key=${id} data-k=${id} class=${showcase===id?"on":""} aria-pressed=${showcase===id} onClick=${()=>chooseShowcase(id)}><${Icon} n=${icon} s=${14}/><span>${label}</span></button>`)}
    </div>
+   <${StartKindCards} kind=${showcase} onPick=${pickStartCard}/>
    ${!!auth?.user?.admin&&anchor&&html`<${ModelPicker} models=${models} auth=${auth} sel=${choice} setSel=${next=>modelPreference.set(next)} anchor=${anchor} close=${()=>setAnchor(null)} go=${go}/>`}
   </section>
   <div class="gm-home-gallery-sheet">

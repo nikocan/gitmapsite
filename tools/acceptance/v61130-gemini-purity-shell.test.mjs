@@ -59,7 +59,8 @@ test("v6.113.0 shell defaults compact rail, provides rail avatar + top menu bar 
   assert.match(html, /class="gm-top-tabs"/);
   assert.match(html, /<\$\{TopWorkspaceDrawer\}/);
   assert.equal(html.includes("home-reference-side-art"), false, "no divergent Home sidebar art panel");
-  assert.equal(html.includes("<${AntigravitySidebarQuickNav}"), false, "no redundant AntigravitySidebarQuickNav inside expanded sidebar");
+  // v9.28.0 Stüdyo v3: genişletilmiş yan menü modül listesini (AntigravitySidebarQuickNav) bilerek gösterir.
+  assert.match(html, /<\$\{AntigravitySidebarQuickNav\} activeView=\$\{view\}[^>]*onGo=/);
 
   const workbench = read("spectrum/antigravity-workbench.js");
   assert.match(workbench, /\bWorkspaceOriginStrip\b/);
