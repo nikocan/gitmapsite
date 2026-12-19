@@ -14,11 +14,22 @@ Bu bölüm ve [OpenAI geçiş sözleşmesi](docs/OPENAI-GECISI.md) güncel 9.0 d
 
 # Gitmapsite — Uygulama Dünyası
 
-## Ferah mobil kabuk (v9.34.0)
+## Ferah mobil kabuk (v9.35.0)
 
 - **Nerede:** `spectrum/ferah.css` (`studio-v3.css`'ten sonra yüklenir), `spectrum/dot-stage.js` (sahne başlığı ikon düğmeleri, sekmeye göre yenilenen gövde), `spectrum/seven-pages.js` → `ModelBrowser` ("Diğer modeller"), `spectrum/multi-repo.css` (seçici yüzeyi).
-- **Ne yapar:** Sol menüde tek renkli ikonlar ve seçili sayfa yazısında ışık süzmesi; seçilen kabuk vurgusu (`data-shell-accent`) menüye de uygulanır. Oti Yönetim Sahnesi telefonda tam ekran, tek sütun ve yatay taşmasız açılır; başlık düğmeleri ikona dönüşür (erişilebilir adları korunur). Çalışılan Depolar seçicisi temaya uyar, telefonda alttan açılır. Model seçicide varsayılan Gopilot görünür, diğerleri katlanır. Oti küresi telefonda sağ altta durur. v9.34.1: Stüdyo çalışma çubuğu telefonda bölümlü sekme + “…” menüsü (hızlı araçlar oraya taşınır), cihaz boyutu düğmeleri gizli; gündüz temasında bildirim kartı ve kutlama penceresi açık yüzeyli. v9.34.2: istem kutusu eylem düğmeleri (`seven-tools.js` → `PromptControls`) — tek 40px yuva boşken “Oti ile konuş” (ses çubukları), yazınca “Gönder”, iş sürerken “Durdur”; dikte düğmesi dinlerken dalga gösterir; `mobile-workspace.css` istem kutusunu tek satıra kilitlemez, ~%34 ekran yüksekliğine kadar büyütür. v9.34.3: üst çubukta Bilgi/Sahne/Geri bildirim yok (Ayarlar, kenar menü ve sayfa içinde var), Oti düğmesi yalnız küre, üye için kalan kredi göstergesi (`.gm-top-credit` → Hesabım). Bütün hareketler `prefers-reduced-motion` ile kapanır. Yalnız kabuğu etkiler; önizleme iframe'i ve üretilen projeler değişmez.
-- **Testler:** `node --test server/ferah-mobile.test.mjs`, telefon provası `GIT8_CDN_DIR=… GIT8_CHROMIUM=… python3 tools/acceptance/v9340-ferah-mobil.py` (ekranlar `validation/screens/v9340`).
+- **Ne yapar:** Sol menüde tek renkli ikonlar ve seçili sayfa yazısında ışık süzmesi; seçilen kabuk vurgusu (`data-shell-accent`) menüye de uygulanır. Oti Yönetim Sahnesi telefonda tam ekran, tek sütun ve yatay taşmasız açılır; başlık düğmeleri ikona dönüşür (erişilebilir adları korunur). Çalışılan Depolar seçicisi temaya uyar, telefonda alttan açılır. Model seçicide varsayılan Gopilot görünür, diğerleri katlanır. Oti küresi telefonda sağ altta durur. v9.35.1: Stüdyo çalışma çubuğu telefonda bölümlü sekme + “…” menüsü (hızlı araçlar oraya taşınır), cihaz boyutu düğmeleri gizli; gündüz temasında bildirim kartı ve kutlama penceresi açık yüzeyli. v9.35.2: istem kutusu eylem düğmeleri (`seven-tools.js` → `PromptControls`) — tek 40px yuva boşken “Oti ile konuş” (ses çubukları), yazınca “Gönder”, iş sürerken “Durdur”; dikte düğmesi dinlerken dalga gösterir; `mobile-workspace.css` istem kutusunu tek satıra kilitlemez, ~%34 ekran yüksekliğine kadar büyütür. v9.35.3: üst çubukta Bilgi/Sahne/Geri bildirim yok (Ayarlar, kenar menü ve sayfa içinde var), Oti düğmesi yalnız küre, üye için kalan kredi göstergesi (`.gm-top-credit` → Hesabım). Bütün hareketler `prefers-reduced-motion` ile kapanır. Yalnız kabuğu etkiler; önizleme iframe'i ve üretilen projeler değişmez.
+- **Testler:** `node --test server/ferah-mobile.test.mjs`, telefon provası `GIT8_CDN_DIR=… GIT8_CHROMIUM=… python3 tools/acceptance/v9350-ferah-mobil.py` (ekranlar `validation/screens/v9350`).
+
+## Davet QR'ı ve ücretsiz plan (v9.34.0)
+
+### Nerede
+`server/referral.mjs` (davet hediyesi, günlük davet sınırı, ücretsiz proje sınırı, `/api/me/invite`, `/api/invite/info`), `server/payments.mjs` (ayarlar: `inviteCredits`, `inviteDailyCap`, `freeAppLimit`), `server/server.mjs` (e-posta ve Google/GitHub kaydı, `POST /api/apps`, mağaza kopyası), `spectrum/seven-pages.js` (`InviteDialog`), `spectrum/welcome-auth.js` ve `spectrum/seven-workspace.js` (davetle kayıt).
+
+### Ne yapar
+Kullanıcı menüden veya Kredilerim'den kişisel QR kodunu ve bağlantısını paylaşır. Bağlantıyla kayıt olan kişi 20 kredi alır (davetçi başına 24 saatte en fazla 10 ödüllü kayıt; sonrası standart hoş geldin kredisi). Davet edilen kişi ilk uygulamasını yayınlayınca davetçi 50 kredi kazanır. Ödeme yapmamış ve Pro lisansı olmayan hesap en fazla 2 proje kaydeder; sınırda sunucu `402` + `reason: "free_limit"` döner ve arayüz kredi paketi, Pro ve davet seçeneklerini açar. Tüm değerler yönetici ödeme ayarlarından değişir (`freeAppLimit: 0` sınırı kapatır).
+
+### Testler
+`node --test server/referral.test.mjs` · `node tools/acceptance/v9340-invite.mjs` (ekranlar `validation/screens/v9340`).
 
 ## Başlangıç vitrini (v9.29.0)
 

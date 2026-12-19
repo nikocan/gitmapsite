@@ -2764,7 +2764,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
        ${window.GitmappInfoHelp?.render?.("preview",{compact:true})}
       </div>`}
       <div class=${phone?"studio-phone-more":"studio-more-views"}><${ComposerActions} top=${true} icon="more" label="Diğer görünümler ve araçlar" actions=${[
-       // v9.34.1: telefonda hızlı araçlar üst çubuktan bu menüye taşınır (tek satır, sade çubuk)
+       // v9.35.1: telefonda hızlı araçlar üst çubuktan bu menüye taşınır (tek satır, sade çubuk)
        ...(phone?[["studioEditDesign","Tasarımı düzenle",openDesign,false,outputTab==="design"],["studioOpenWeb","Web sayfası aç",openWebReference,false,outputTab==="web"],["studioPlanDeploy","Plan ve dağıtım",()=>openDesk("release"),false,outputTab==="desk"]]:[]),
        ["server","Sunucu & Hosting",()=>openServerWorkspace("hosting"),false,outputTab==="server"&&serverSubTab!=="mail"],
        ["mail","Sunucu Mail Ayarları",()=>openServerWorkspace("mail"),false,outputTab==="server"&&serverSubTab==="mail"],

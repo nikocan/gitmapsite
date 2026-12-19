@@ -1547,7 +1547,7 @@ function ModelBrowser({models,auth,choice,onChoose,platformOnly=false}){
   ${!list?html`<p role="status">Modeller yükleniyor…</p>`:!list.length?html`<p role="alert">${platform?data.error||"Kullanılabilir model yok.":"Bu API hesabındaki modeller alınamadı."}</p>
    <button type="button" onClick=${()=>platform?models.reload():setRefresh(n=>n+1)}>Listeyi yenile</button>`:html`
    ${(()=>{
-    // v9.34.0: Varsayılan seçenek görünür kalır; diğer modeller kapalı "Diğer modeller" bölümünde durur.
+    // v9.35.0: Varsayılan seçenek görünür kalır; diğer modeller kapalı "Diğer modeller" bölümünde durur.
     const modeList=window.GitmappOpenAIWorkspace.modes(list,provider);
     const primary=platform?modeList.slice(0,1):[];
     const rest=[...modeList.slice(primary.length).map(mode=>({id:mode.id,title:mode.label,detail:mode.description})),
@@ -2655,6 +2655,31 @@ function BuyCredits({close,toast,focus}){
   <div class="bc-h"><div><b>Kredi yükle</b>${b&&b.balance!=null&&html`<small>Bakiyen: <${Icon} n="gem" s=${12}/> ${b.balance} kredi${b.month?" · bu ay "+b.month+" harcandı":""}</small>`}</div><button class="ib" aria-label="Kapat" onClick=${close}><${Icon} n="x" s=${16}/></button></div>
   ${body()}</div><//>`;
 }
+// v9.33 — Davet et · QR kodum ve ücretsiz plan sınırı penceresi
+function InviteDialog({close,toast,reason}){
+ const [d,setD]=useState(null),[err,setErr]=useState("");
+ useEffect(()=>{api("GET","/api/me/invite").then(setD).catch(e=>setErr(e.message))},[]);
+ const limit=reason==="free_limit";
+ const share=async()=>{if(!d)return;const text="Gitmapp ile fikrini uygulamaya dönüştür. Bu bağlantıyla kaydol, "+d.inviteCredits+" kredi hediye:";try{if(navigator.share){await navigator.share({title:"Gitmapp daveti",text,url:d.url});return}}catch(e){if(e.name==="AbortError")return}copyTxt(d.url,toast)};
+ const P=d&&d.plan;
+ return html`<${UiDialog} label=${limit?"Ücretsiz plan doldu":"Davet et"} width="520px" close=${close}><div class="bc">
+  <div class="bc-h"><div><b>${limit?"Ücretsiz plan doldu":"Davet et, kredi kazan"}</b><small>${limit?"Devam etmek için bir seçenek seç.":"QR kodunu göster ya da bağlantını paylaş."}</small></div><button class="ib" aria-label="Kapat" onClick=${close}><${Icon} n="x" s=${16}/></button></div>
+  ${err?html`<p class="bc-err">${err}</p>`:!d?html`<div class="bc-ret"><span class="ccspin"></span></div>`:html`
+   ${limit&&html`<p class="bc-lead">Ücretsiz planda en fazla <b>${P.appLimit}</b> proje kaydedebilirsin. Kredi paketi ya da Gitmapp Pro aldığında sınır kalkar.</p>
+    <div class="bc-acts" style=${{marginBottom:14}}><button class="btn s" onClick=${()=>{close();dispatchEvent(new Event("gm:buy"))}}><${Icon} n="gem" s=${14}/> Kredi paketi al</button><button class="btn g s" onClick=${()=>{close();dispatchEvent(new Event("gm:buy-pro"))}}><${Icon} n="sparkles" s=${14}/> Gitmapp Pro</button></div>
+    <p class="bc-use">Ya da arkadaşlarını davet et: her biri ilk uygulamasını yayınlayınca sana ${d.refCredits} kredi.</p>`}
+   <div style=${{display:"flex",gap:16,alignItems:"center",flexWrap:"wrap"}}>
+    <div style=${{background:"#fff",borderRadius:12,padding:8,width:176,height:176,flex:"none"}} dangerouslySetInnerHTML=${{__html:d.qrSvg.replace(/width="\d+" height="\d+"/,'width="160" height="160"')}}></div>
+    <div style=${{flex:"1 1 200px",minWidth:0}}>
+     <p class="bc-lead" style=${{marginTop:0}}>Arkadaşın bu QR kodu okutup kayıt olunca <b>${d.inviteCredits} kredi</b> hediye alır: asistanını kurar ve ilk uygulamalarını yapar. İlk uygulamasını yayınlayınca sen <b>${d.refCredits} kredi</b> kazanırsın.</p>
+     <div class="bc-hbox"><div class="bc-hr"><span>Bağlantın</span><b style=${{overflowWrap:"anywhere",fontSize:12.5}}>${d.url}</b><button type="button" class="ib sm" aria-label="Davet bağlantısını kopyala" onClick=${()=>copyTxt(d.url,toast)}><${Icon} n="copy" s=${14}/></button></div></div>
+    </div>
+   </div>
+   <div class="crp-grid" style=${{marginTop:14,gridTemplateColumns:"repeat(3,minmax(0,1fr))"}}>${[["Davet ettiğin",d.invited],["Yayın yapan",d.rewarded],["Kazandığın kredi",d.earned]].map(([l,v])=>html`<div key=${l}><small>${l}</small><b>${v}</b></div>`)}</div>
+   ${P&&P.appLimit!=null&&!limit&&html`<p class="bc-use"><${Icon} n="zap" s=${13}/> Ücretsiz plan: ${P.apps}/${P.appLimit} proje kullanıldı.</p>`}
+   <div class="bc-acts"><span style=${{flex:1}}></span><button class="btn g s" onClick=${()=>copyTxt(d.url,toast)}><${Icon} n="copy" s=${14}/> Kopyala</button><button class="btn s" onClick=${share}><${Icon} n="gift" s=${14}/> Paylaş</button></div>`}
+ </div><//>`;
+}
 function BillingHistory({toast}){
  const [b,setB]=useState(null),[tab,setTab]=useState("pay");
  const load=()=>api("GET","/api/billing").then(setB).catch(()=>setB({payments:[],log:[]}));
@@ -2873,7 +2898,7 @@ function CreditPanel({auth,close,go,flash}){const [d,setD]=useState(null);const 
   ${S&&S.byKind.length>0&&html`<div class="crp-sec">Nereye harcandı (30 gün)</div>${S.byKind.map(k=>html`<div class="crp-bar" key=${k.kind}><span>${KIND_TR[k.kind]||k.kind}</span><i><em style=${{width:(k.s/max*100)+"%"}}></em></i><b>${k.s}</b></div>`)}`}
   <div class="crp-sec">Son işlemler</div>
   <div class="crp-list">${d?d.usage.slice(0,8).map((u,i)=>html`<div key=${i}><span>${KIND_TR[u.kind]||u.kind}<small>${adminUser?shortModel(u.model||""):"Antigravity · Neon Orkestra"} · ${agoTR(u.created)}</small></span><b>${u.credits?"−"+u.credits:adminUser&&u.provider&&u.provider!=="gitmapp"?"kendi anahtar":"0"}</b></div>`):html`<div><span class="shimmer">Yükleniyor…</span></div>`}${d&&!d.usage.length&&html`<div><span>${adminUser?"Henüz kullanım kaydı yok":"Henüz kredi harcanmadı"}</span></div>`}</div>
-  <div class="crp-f">${!adminUser&&html`<button class="btn s" onClick=${()=>{close();dispatchEvent(new Event("gm:buy"))}}><${Icon} n="plus" s=${14}/> Kredi yükle</button>`}<button class="btn g s" onClick=${()=>{close();go("hesabim")}}><${Icon} n="card" s=${14}/> Geçmiş</button>${adminUser&&html`<button class="btn g s" onClick=${()=>{close();go("modeller")}}><${Icon} n="cpu" s=${14}/> Model fiyatları</button>`}</div>
+  <div class="crp-f">${!adminUser&&html`<button class="btn s" onClick=${()=>{close();dispatchEvent(new Event("gm:buy"))}}><${Icon} n="plus" s=${14}/> Kredi yükle</button>`}${!adminUser&&html`<button class="btn g s" onClick=${()=>{close();dispatchEvent(new Event("gm:invite"))}}><${Icon} n="gift" s=${14}/> Davet et</button>`}<button class="btn g s" onClick=${()=>{close();go("hesabim")}}><${Icon} n="card" s=${14}/> Geçmiş</button>${adminUser&&html`<button class="btn g s" onClick=${()=>{close();go("modeller")}}><${Icon} n="cpu" s=${14}/> Model fiyatları</button>`}</div>
   <small class="crp-n">${adminUser?"Yönetici hesabında kredi, ses ve geliştirme limitleri uygulanmaz; kullanım kayıtları yalnız gözlem amaçlı tutulur.":"Asistan, önizleme ve GitHub içe aktarma ücretsizdir. Geliştirme, kontrol, plan, tasarım önerisi ve yapay zekâ dönüşümü kredi kullanır."}</small>
  </div></div>`}
 

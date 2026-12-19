@@ -1,4 +1,4 @@
-/* v9.34.2: İstem kutusu Claude gibi büyür — tek satırdan başlar, yazdıkça ekranın ~üçte birine kadar uzar, sonra içinde kayar.
+/* v9.35.2: İstem kutusu Claude gibi büyür — tek satırdan başlar, yazdıkça ekranın ~üçte birine kadar uzar, sonra içinde kayar.
    Eski "tek görsel satır" kilidi (44px, line-height 44px) satırları kırpıyordu; kaldırıldı. */
 .app.work-shell :is(form.gbox.prompt-shell textarea.gta,.cp .cp-box textarea,.home-reference-composer .spectrum-home-input,.ka-prompt textarea).prompt-one-line,
 .ns .ns-compose textarea.prompt-one-line{
