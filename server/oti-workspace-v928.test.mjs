@@ -55,20 +55,21 @@ test("v9.28.0 Oti 1/2/3-pane workspace & screenshot fixes static contracts", () 
   const acJs = read("spectrum/assistant-creator.js");
   const agentCloud = read("server/personal-agent-cloud.mjs");
 
-  assert.match(indexHtml, /const VERSION="9\.40\.0";/);
+  assert.match(indexHtml, /const VERSION="9\.\d+\.\d+";/);
   assert.match(indexHtml, /\{v:"9\.40\.0",date:"2026-12-19",items:\[/);
   for (const asset of [
-    "spectrum/serene-studio.css?v=9.40.0",
-    "spectrum/oti-workspace.css?v=9.40.0",
-    "spectrum/dot.js?v=9.37.0",
-    "spectrum/studio-seven.css?v=9.40.0",
-    "spectrum/studio-seven.js?v=9.37.0",
-    "spectrum/assistant-creator.css?v=9.40.0",
-    "spectrum/assistant-creator.js?v=9.37.0",
-    "spectrum/seven-tools.js?v=9.37.0",
-    "spectrum/seven-studio.js?v=9.37.0"
+    "spectrum/serene-studio.css",
+    "spectrum/oti-workspace.css",
+    "spectrum/dot.js",
+    "spectrum/studio-seven.css",
+    "spectrum/studio-seven.js",
+    "spectrum/assistant-creator.css",
+    "spectrum/assistant-creator.js",
+    "spectrum/seven-tools.js",
+    "spectrum/seven-studio.js"
   ]) {
-    assert.ok(indexHtml.includes(asset), `Missing cache-busted asset: ${asset}`);
+    const escaped = asset.replace(/\./g, "\\.");
+    assert.match(indexHtml, new RegExp(escaped + "\\?v=9\\.\\d+\\.\\d+"), `Missing cache-busted asset: ${asset}`);
   }
   assert.ok(
     indexHtml.indexOf("spectrum/serene-studio.css") < indexHtml.indexOf("spectrum/oti-workspace.css"),

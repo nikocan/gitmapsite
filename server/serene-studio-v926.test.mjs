@@ -304,7 +304,8 @@ test("v9.26.0 Headless Chrome E2E: Home, Studio Start, Sohbet, Aktif Stüdyo ve 
       assert.equal(chatInfo.h1EmCount, 0);
       assert.ok(chatInfo.h1CenterOffset <= 24, `Sohbet başlığı yatay ortalı olmalı (offset=${chatInfo.h1CenterOffset}px)`);
       assert.equal(chatInfo.mainBg, "rgba(0, 0, 0, 0)", `.main şeffaf olmalı ki ışık süzmesi görünsün (${chatInfo.mainBg})`);
-      assert.ok(chatInfo.cpBottom >= chatInfo.innerH - 48, `Sohbet istem kutusu en altta olmalı (bottom=${chatInfo.cpBottom}, H=${chatInfo.innerH})`);
+      // v9.42.0: boş sohbet ekranında başlık ve istem kutusu dikey olarak ortalanır
+      assert.ok(chatInfo.cpBottom >= chatInfo.innerH * 0.4 && chatInfo.cpBottom <= chatInfo.innerH - 12, `Sohbet istem kutusu dikey ortada olmalı (bottom=${chatInfo.cpBottom}, H=${chatInfo.innerH})`);
       assert.equal(chatInfo.clutter, 0, "Sohbet ekranı tamamen sade ve tertemiz olmalı");
       assert.equal(chatInfo.veilOpacity, "1");
       await shot(`desktop-chat-${theme}`);
