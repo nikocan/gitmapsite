@@ -121,7 +121,7 @@ function HomePage(props){
    startSession({kind:"depo",env:{type:"github",full_name:targetRepo,default_branch:base},branch,mode:workMode==="oto"?"hizli":workMode,text:prompt});
    return;
   }
-  if(startTemplate(files.length?{kind,draft:prompt,files,repo:targetRepo||undefined}:{kind,prompt,repo:targetRepo||undefined})!==false){updateDraft("");setFiles([]);setHomeFlowRefs([])}
+  if(startTemplate(files.length?{kind,draft:prompt,files,repo:targetRepo||undefined}:{kind,prompt,repo:targetRepo||undefined})!==false){updateDraft("");setFiles([]);setHomeFlowRefs([]);dispatchEvent(new CustomEvent("gm:dot-open",{detail:{layout:"studio3"}}))}
  }
  const categories=[
   ["mobile","Mobil uygulama","app"],["web","Web sitesi","site"],["game","Oyun","game"],
@@ -186,54 +186,8 @@ function HomePage(props){
      </div>
     </form>
    </div>
-   <div class="gm-hero-spotlights" role="group" aria-label="Özel keşfet kısayolları">
-    <button type="button" class="gm-spotlight-btn is-assistant" onClick=${()=>focusDiscover("Asistan")}>
-     <span class="gm-float-ico gm-float-ico-assistant" aria-hidden="true">
-      <svg viewBox="0 0 28 28" width="22" height="22" fill="none">
-       <defs>
-        <linearGradient id="gmAsstGrad" x1="2" y1="2" x2="26" y2="26" gradientUnits="userSpaceOnUse">
-         <stop offset="0%" stop-color="#60a5fa"/>
-         <stop offset="52%" stop-color="#a78bfa"/>
-         <stop offset="100%" stop-color="#f472b6"/>
-        </linearGradient>
-       </defs>
-       <circle cx="14" cy="14" r="9.5" fill="url(#gmAsstGrad)" fill-opacity="0.24" stroke="url(#gmAsstGrad)" stroke-width="1.5"/>
-       <circle cx="14" cy="14" r="4.6" fill="url(#gmAsstGrad)"/>
-       <path d="M14 2.5v2.4M14 23.1v2.4M2.5 14h2.4M23.1 14h2.4" stroke="url(#gmAsstGrad)" stroke-width="1.5" stroke-linecap="round"/>
-       <circle cx="20.5" cy="7.5" r="1.6" fill="#e0f2fe"/>
-      </svg>
-     </span>
-     <span class="gm-spotlight-copy">
-      <strong>Sana özel Asistan</strong>
-      <small>Örnekleri gez, seç ve kur</small>
-     </span>
-     <${Icon} n="arrowRight" s=${14}/>
-    </button>
-    <button type="button" class="gm-spotlight-btn is-game" onClick=${()=>focusDiscover("Oyun")}>
-     <span class="gm-float-ico gm-float-ico-game" aria-hidden="true">
-      <svg viewBox="0 0 28 28" width="22" height="22" fill="none">
-       <defs>
-        <linearGradient id="gmGameGrad" x1="2" y1="4" x2="26" y2="24" gradientUnits="userSpaceOnUse">
-         <stop offset="0%" stop-color="#38bdf8"/>
-         <stop offset="55%" stop-color="#34d399"/>
-         <stop offset="100%" stop-color="#818cf8"/>
-        </linearGradient>
-       </defs>
-       <rect x="3.5" y="7.5" width="21" height="13" rx="6.5" fill="url(#gmGameGrad)" fill-opacity="0.22" stroke="url(#gmGameGrad)" stroke-width="1.5"/>
-       <path d="M10.5 11.5v5M8 14h5" stroke="url(#gmGameGrad)" stroke-width="1.8" stroke-linecap="round"/>
-       <circle cx="17.8" cy="12.8" r="1.35" fill="#e0f2fe"/>
-       <circle cx="20.4" cy="15.3" r="1.35" fill="#34d399"/>
-      </svg>
-     </span>
-     <span class="gm-spotlight-copy">
-      <strong>Web Oyun</strong>
-      <small>Oynanabilir sahneleri keşfet</small>
-     </span>
-     <${Icon} n="arrowRight" s=${14}/>
-    </button>
-   </div>
    <div class="gm-start-mode-pills gm-home-starter-pills" role="group" aria-label="Proje türü seçimi">
-    ${[["app","layout","Uygulama"],["site","compass","Web Tasarım"],["game","gamepad","Oyun"],["assistant","bot","Asistan Oluştur"]].map(([id,icon,label])=>html`<button type="button" key=${id} data-k=${id} class=${showcase===id?"on":""} aria-pressed=${showcase===id} onClick=${()=>chooseShowcase(id)}><${Icon} n=${icon} s=${14}/><span>${label}</span></button>`)}
+    ${[["assistant","bot","Asistan Oluştur"],["app","layout","Uygulama"],["site","compass","Web"],["game","gamepad","Oyun"]].map(([id,icon,label])=>html`<button type="button" key=${id} data-k=${id} class=${showcase===id?"on":""} aria-pressed=${showcase===id} onClick=${()=>chooseShowcase(id)}><${Icon} n=${icon} s=${14}/><span>${label}</span></button>`)}
    </div>
    <${StartKindCards} kind=${showcase} onPick=${pickStartCard}/>
    <button type="button" class="gm-discover-cue" onClick=${()=>focusDiscover("Öne çıkanlar")} aria-label="Keşfet bölümüne in ve örnekleri incele">

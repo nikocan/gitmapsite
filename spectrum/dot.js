@@ -4310,15 +4310,15 @@
             <p role="status" class=${ready || speechActive ? "is-live" : pending === "chat" ? "is-thinking" : ""}>${connectingVoiceProvider ? "Bağlanıyor…" : phase}</p>
           </div>
           ${!canvasOpen && !liveMode && html`<div class="oti-layout-switch" role="group" aria-label="Çalışma düzeni">
-            <button type="button" class=${"oti-layout-btn"+(activeLayoutMode==="chat"?" is-active":"")} aria-pressed=${activeLayoutMode==="chat"} aria-label="Tek pencere: Sohbet" title="1 Bölme · Sade Sohbet" onClick=${()=>setPaneLayout("chat")}>
+            <button type="button" class=${"oti-layout-btn"+(activeLayoutMode==="chat"?" is-active":"")} aria-pressed=${activeLayoutMode==="chat"} aria-label="Tek pencere: Sohbet" title="1 Bölme · Sade Sohbet" onClick=${()=>{setPaneLayout("chat");setComposerRoute("chat")}}>
               <${Icon} n="chat" s=${14}/><span>Sohbet</span>
             </button>
             <button type="button" class=${"oti-flow-toggle oti-layout-btn"+(activeLayoutMode==="split"?" is-active":"")} aria-expanded=${showDevPane} aria-pressed=${activeLayoutMode==="split"} aria-controls="oti-studio-flow"
-              aria-label=${showDevPane?"Geliştirme panelini gizle":"2 Bölme: Sohbet ve Geliştirme"} title="2 Bölme · Sohbet + Geliştirme" onClick=${()=>setPaneLayout(l=>l==="chat"?"split":"chat")}>
+              aria-label=${showDevPane?"Geliştirme panelini gizle":"2 Bölme: Sohbet ve Geliştirme"} title="2 Bölme · Sohbet + Geliştirme" onClick=${()=>{const next=paneLayout==="chat"?"split":"chat";setPaneLayout(next);setComposerRoute(next==="split"?"dev":"auto")}}>
               <${Icon} n="code" s=${14}/><span>Geliştir</span>
             </button>
             <button type="button" class=${"oti-layout-btn"+(activeLayoutMode==="studio3"?" is-active":"")} aria-pressed=${activeLayoutMode==="studio3"} aria-controls="oti-design-pane"
-              aria-label="3 Bölme: Sohbet, Geliştirme ve Tasarım" title="3 Bölme · Sohbet + Geliştirme + Tasarım" onClick=${()=>setPaneLayout(l=>l==="studio3"?"split":"studio3")}>
+              aria-label="3 Bölme: Sohbet, Geliştirme ve Tasarım" title="3 Bölme · Sohbet + Geliştirme + Tasarım" onClick=${()=>{const next=paneLayout==="studio3"?"split":"studio3";setPaneLayout(next);setComposerRoute(next==="studio3"?"design":"dev")}}>
               <${Icon} n="palette" s=${14}/><span>Tasarım</span>
             </button>
           </div>`}
@@ -4970,19 +4970,6 @@
             <footer class="gm-dot-realtime-footer">
               ${away&&html`<button class="oti-down" type="button" aria-label="Son mesaja git" onClick=${()=>{followLog.current=true;setAway(false);log.current.scrollTop=log.current.scrollHeight}}><${Icon} n="arrowUp" s=${18}/></button>`}
               ${intent&&html`<button type="button" class="oti-intent" aria-label="Araç seçimini kaldır" onClick=${()=>setIntent("")}><${Icon} n=${intent==="web"?"globe":"image"} s=${16}/>${intent==="web"?"Web’de ara":"Görsel üret · "+(context.provider==="openai"?"Kişisel hesap":"Gitmapp kredisi")}<${Icon} n="x" s=${15}/></button>`}
-              <div class="oti-route-strip" role="group" aria-label="İstek yönlendirme">
-                ${[
-                  ["auto","sparkles","Otomatik"],
-                  ["chat","chat","Sohbet"],
-                  ["dev","code","Geliştir"],
-                  ["design","palette","Tasarım"]
-                ].map(([id,ic,lbl]) => html`<button type="button" key=${id} class=${"oti-route-pill"+(composerRoute===id?" is-active":"")} aria-pressed=${composerRoute===id} onClick=${() => {
-                  setComposerRoute(id);
-                  if (id === "dev" && paneLayout === "chat") setPaneLayout("split");
-                  else if (id === "design" && paneLayout !== "studio3") setPaneLayout("studio3");
-                  requestAnimationFrame(() => composer.current?.focus({ preventScroll: true }));
-                }}><${Icon} n=${ic} s=${13}/><span>${lbl}</span></button>`)}
-              </div>
               <form class="gm-dot-composer" data-route=${composerRoute} data-long=${draft.includes("\n")||draft.length>34||dotImages.length>0} onSubmit=${sendText}>
                 <input ref=${dotFileRef} type="file" accept="image/*" multiple hidden aria-label="Oti sohbetine ekran görüntüsü ekle" onChange=${e => { addDotImages(e.currentTarget.files); e.currentTarget.value = ""; }}/>
                 ${(dotImages.length > 0 || mrState?.analyzing) && html`<div class="gm-dot-img-strip">

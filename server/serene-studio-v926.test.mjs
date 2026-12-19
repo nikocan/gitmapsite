@@ -223,7 +223,7 @@ test("v9.26.0 Headless Chrome E2E: Home, Studio Start, Sohbet, Aktif Stüdyo ve 
       assert.ok(homeInfo.overflow <= 1, `Home ${theme} yatay taşma yok`);
       assert.equal(homeInfo.h1EmCount, 0, "Ana sayfa başlığı iki renkli <em> içermemeli");
       assert.equal(homeInfo.h1Italic, "normal", "Ana sayfa başlığı italik olmamalı");
-      assert.deepEqual(homeInfo.pills, ["Uygulama", "Web Tasarım", "Oyun", "Asistan Oluştur"]);
+      assert.deepEqual(homeInfo.pills, ["Asistan Oluştur", "Uygulama", "Web", "Oyun"]);
       assert.equal(homeInfo.veilOpacity, "1", `Home ${theme} ışık süzmesi görünür olmalı`);
       assert.equal(homeInfo.taShadow, "none", "Textarea içinde mavi gölge halkası olmamalı");
       assert.notEqual(homeInfo.boxShadow, "none", "Dış istem kutusu fokus halkasına sahip olmalı");

@@ -193,21 +193,17 @@
   background: transparent !important;
 }
 :root[data-spectrum] .oti-conversation {
-  background-color: #060913 !important;
+  background-color: var(--spectrum-bg) !important;
   background-image:
-    radial-gradient(ellipse 85% 65% at 18% 18%, rgba(59, 130, 246, 0.24) 0%, transparent 64%),
-    radial-gradient(ellipse 75% 60% at 84% 78%, rgba(139, 92, 246, 0.22) 0%, transparent 66%),
-    radial-gradient(ellipse 70% 54% at 52% 52%, rgba(236, 72, 153, 0.12) 0%, transparent 68%) !important;
-  background-size: 160% 160% !important;
+    radial-gradient(ellipse 75% 55% at 50% 0%, color-mix(in srgb, var(--spectrum-accent) 10%, transparent) 0%, transparent 66%) !important;
+  background-size: 100% 100% !important;
   backdrop-filter: blur(18px);
 }
 :is(html.light, html[data-theme="light"], html[data-appearance="light"], :root[data-spectrum="light"]) .oti-conversation {
-  background-color: #f8fbff !important;
+  background-color: var(--spectrum-bg) !important;
   background-image:
-    radial-gradient(ellipse 85% 65% at 18% 18%, rgba(59, 130, 246, 0.18) 0%, transparent 64%),
-    radial-gradient(ellipse 75% 60% at 84% 78%, rgba(139, 92, 246, 0.16) 0%, transparent 66%),
-    radial-gradient(ellipse 70% 54% at 52% 52%, rgba(244, 114, 182, 0.12) 0%, transparent 68%) !important;
-  background-size: 160% 160% !important;
+    radial-gradient(ellipse 75% 55% at 50% 0%, color-mix(in srgb, var(--spectrum-accent) 8%, transparent) 0%, transparent 66%) !important;
+  background-size: 100% 100% !important;
   backdrop-filter: blur(18px);
 }
 
