@@ -34,7 +34,7 @@
 }
 
 .gm-gh-edge-trigger:focus-visible {
-  outline:0;box-shadow:0 6px 22px -6px color-mix(in srgb,var(--spectrum-focus, #38bdf8) 70%,transparent),0 0 16px 2px color-mix(in srgb,var(--spectrum-focus, #38bdf8) 38%,transparent);
+  outline:0;box-shadow:0 2px 10px -2px color-mix(in oklab,var(--spectrum-focus, #38bdf8) 36%,transparent),0 0 6px 0 color-mix(in oklab,var(--spectrum-focus, #38bdf8) 22%,transparent);
   outline-offset: 2px;
 }
 
@@ -230,7 +230,7 @@
 .gm-gh-branch-sel:focus-visible,
 .gm-gh-in:focus-visible,
 .gm-gh-ta:focus-visible {
-  outline:0;box-shadow:0 6px 22px -6px color-mix(in srgb,var(--spectrum-focus, #38bdf8) 70%,transparent),0 0 16px 2px color-mix(in srgb,var(--spectrum-focus, #38bdf8) 38%,transparent);
+  outline:0;box-shadow:0 2px 10px -2px color-mix(in oklab,var(--spectrum-focus, #38bdf8) 36%,transparent),0 0 6px 0 color-mix(in oklab,var(--spectrum-focus, #38bdf8) 22%,transparent);
   outline-offset: 2px;
 }
 

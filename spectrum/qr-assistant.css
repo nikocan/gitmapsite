@@ -24,7 +24,7 @@
 .qra-colors legend{font-size:14px;margin-bottom:6px}
 .qra-color{width:36px;height:36px;border-radius:50%;border:2px solid transparent;cursor:pointer}
 .qra-color.is-on{border-color:var(--spectrum-text,var(--fg));box-shadow:0 0 0 3px var(--spectrum-panel,#000) inset}
-.qra-color:focus-visible,.qra-code:focus-visible,.qra-titem:focus-visible,.qra-tick:focus-visible,.qra-add:focus-visible{outline:0;box-shadow:0 6px 22px -6px color-mix(in srgb,var(--spectrum-text,var(--fg)) 70%,transparent),0 0 16px 2px color-mix(in srgb,var(--spectrum-text,var(--fg)) 38%,transparent);outline-offset:2px}
+.qra-color:focus-visible,.qra-code:focus-visible,.qra-titem:focus-visible,.qra-tick:focus-visible,.qra-add:focus-visible{outline:0;box-shadow:0 2px 10px -2px color-mix(in oklab,var(--spectrum-text,var(--fg)) 36%,transparent),0 0 6px 0 color-mix(in oklab,var(--spectrum-text,var(--fg)) 22%,transparent);outline-offset:2px}
 .qra-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr));gap:14px}
 .qra-card{display:flex;gap:16px;padding:16px;border-radius:22px;border:1px solid var(--spectrum-line,var(--b1));background:var(--spectrum-panel,var(--glass));position:relative;overflow:hidden}
 .qra-card::before{content:"";position:absolute;inset:0 0 auto 0;height:4px;background:var(--qa)}
@@ -47,7 +47,7 @@
 .qra-full-code svg{width:100%;height:100%;display:block}
 .qra-full-hint{margin:0;font-size:17px;color:#2f2f40;text-align:center}
 .qra-full-close{min-height:48px;min-width:140px;border-radius:999px;border:1px solid #d0d0da;background:#f4f4f8;color:#0b0b12;font:inherit;font-weight:600;cursor:pointer}
-.qra-full-close:focus-visible{outline:0;box-shadow:0 6px 22px -6px color-mix(in srgb,var(--qa) 70%,transparent),0 0 16px 2px color-mix(in srgb,var(--qa) 38%,transparent);outline-offset:2px}
+.qra-full-close:focus-visible{outline:0;box-shadow:0 2px 10px -2px color-mix(in oklab,var(--qa) 36%,transparent),0 0 6px 0 color-mix(in oklab,var(--qa) 22%,transparent);outline-offset:2px}
 /* Sohbetler */
 .qra-chat{display:grid;grid-template-columns:300px 1fr;gap:12px;min-height:min(70vh,640px)}
 .qra-tlist{list-style:none;margin:0;padding:6px;border:1px solid var(--spectrum-line,var(--b1));border-radius:18px;overflow:auto;max-height:70vh;background:var(--spectrum-panel,var(--glass))}

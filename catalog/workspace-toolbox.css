@@ -6,7 +6,7 @@
 .tb-toggle {position:sticky;right:0}
 .tb-shelf .tb-toggle {background:var(--clean-bg)}
 .tb-panel button[aria-pressed=true] {background:var(--fill2)}
-.tb-resize:focus-visible {outline:0;box-shadow:0 6px 22px -6px color-mix(in srgb,var(--acc) 70%,transparent),0 0 16px 2px color-mix(in srgb,var(--acc) 38%,transparent);outline-offset:-2px}
+.tb-resize:focus-visible {outline:0;box-shadow:0 2px 10px -2px color-mix(in oklab,var(--acc) 36%,transparent),0 0 6px 0 color-mix(in oklab,var(--acc) 22%,transparent);outline-offset:-2px}
 .tb-shelf small {white-space:nowrap;color:var(--txt)}
 .tb-target {min-height:44px;outline:2px dashed var(--acc);outline-offset:-2px}
 .tb-toggle,.tb-panel button,.tb-item button {border:0;background:transparent;color:var(--txt);border-radius:var(--r-s);font:inherit;cursor:pointer;min-height:36px}
@@ -27,7 +27,7 @@
 .tb-placements {display:flex;flex:none}
 .tb-placements button {display:grid;place-items:center;min-width:36px;color:var(--label2)}
 .tb-placements button[aria-pressed=true] {background:var(--fill2);color:var(--txt);box-shadow:none}
-.tb-placements button:focus-visible {outline:0;box-shadow:0 6px 22px -6px color-mix(in srgb,var(--acc) 70%,transparent),0 0 16px 2px color-mix(in srgb,var(--acc) 38%,transparent);outline-offset:-2px}
+.tb-placements button:focus-visible {outline:0;box-shadow:0 2px 10px -2px color-mix(in oklab,var(--acc) 36%,transparent),0 0 6px 0 color-mix(in oklab,var(--acc) 22%,transparent);outline-offset:-2px}
 .tb-body .tb-item {flex-wrap:wrap}
 .tb-body .tb-action {min-width:80px}
 .tb-shelf .tb-item {flex:none;background:var(--fill1);border-radius:var(--r-s)}
