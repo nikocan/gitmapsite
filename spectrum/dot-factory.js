@@ -135,6 +135,7 @@
       const [tab, setTab] = useState(() => readHashParams().tab || "sahne");
       const [standaloneMode, setStandaloneMode] = useState(() => readHashParams().standalone);
       const [selectedId, setSelectedId] = useState(null);
+      const [skillReply, setSkillReply] = useState(null);
       const [surface, setSurface] = useState(null);
       const [latestA2ui, setLatestA2ui] = useState(null);
       const [suggestions, setSuggestions] = useState([]);
@@ -329,6 +330,12 @@
       const speak = async (msgText = null, channel = "text", fromTool = false) => {
         const message = String(msgText ?? draft).trim();
         if (!activeAgent || !message) return { error: "Asistan veya mesaj bulunamadı." };
+        const skill = /^(becerilerim|beceri (ekle|güncelle|geri al|kaldır)|openrouter ile)(\s|$)/u.test(message.normalize("NFC").toLocaleLowerCase("tr"));
+        if (skill && (fromTool || voiceRef.current)) {
+          const error = "Beceriler için sesli görüşmeyi bitirip komutu yaz.";
+          toast(error);
+          return { error };
+        }
         if (!fromTool && voiceRef.current) {
           if (voiceRef.current.sendText(message)) { if (msgText === null) setDraft(""); return { queued: true }; }
           return { error: "Ses bağlantısı hazırlanıyor." };
@@ -340,8 +347,14 @@
         speakOwnerRef.current = operation; setBusy("speak");
         window.GitmappDotAudio?.unlock?.(); window.GitmappDotAudio?.startThinking?.();
         try {
-          const r = await api("POST", `/api/dot-factory/agents/${activeAgent.id}/speak`, { message, channel });
+          const r = await api("POST", `/api/dot-factory/agents/${activeAgent.id}/speak`, { message, channel, manualSkill: skill && !fromTool && (msgText === null || message === "Becerilerim") });
           if (ownerRef.current !== owner) return r;
+          if (r.intent === "personal_skill") {
+            setSkillReply({ owner, text: r.reply });
+            if (msgText === null) setDraft("");
+            return r;
+          }
+          setSkillReply(null);
           setSurface(r.surface); if (r.a2ui) setLatestA2ui(r.a2ui); setDeckOpen(true); setDeckIndex(0);
           if (msgText === null) setDraft("");
           if (!fromTool && !voiceRef.current && voiceReplyOn && r.reply && provider === speechAccount()) {
@@ -644,8 +657,10 @@
                       </div>`)}
                     </div>`}
 
+                    ${skillReply?.owner === ownerRef.current && html`<div role="status" style=${{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", maxHeight: "210px", overflowY: "auto", padding: "12px", background: "#101c30", color: "#f8fafc", borderRadius: "14px" }}><button type="button" class="am3-btn ghost-dark" style=${{ float: "right", minHeight: "36px" }} onClick=${() => setSkillReply(null)}>Kapat</button>${skillReply.text}</div>`}
                     <div class="df-cmd-strip" aria-label="Hızlı sesli komutlar">
                       ${[
+                        ["Becerilerim", "Becerilerim"],
                         ["Sorun Çözücü", "Müşteri takibi ve stok gecikmesi sorunu yaşıyorum, otomatik çözüm kur"],
                         ["Mailleri Özetle", "Bugünkü mailleri özetle"],
                         ["KPI Ölç", "Durumu ölç ve KPI özetini ekrana getir"],
