@@ -1,5 +1,5 @@
 /* Gitmapp v9.28.0 · Stüdyo v3 kabuğu
-   Lacivert yan menü, beyaz/açık çalışma alanı ve modül renkleri.
+   Lacivert yan menü ve modül renkleri. Oti ışık perdesi, animasyonları ve simgeleri değiştirilmez.
    Yalnız kabuk yüzeylerine uygulanır (.app.work-shell); önizleme iframe'i ve üretilen projeler etkilenmez.
    Kalın sol vurgu çizgisi yok (TASARIM-KARARLARI "Yan vurgu çizgisi yok"). */
 
@@ -156,29 +156,6 @@
     color: #FFFFFF !important;
     font-size: 11px;
     font-weight: 800;
-  }
-
-  /* 3. Açık temada sade çalışma alanı: ışık süzmesi yerine düz, sakin zemin */
-  :is(html[data-appearance="light"], :root[data-spectrum="light"]) #root .app.work-shell > .oti-night-veil.is-active {
-    background: var(--sv3-canvas) !important;
-  }
-
-  :is(html[data-appearance="light"], :root[data-spectrum="light"]) #root .app.work-shell > .oti-night-veil.is-active :is(.oti-veil-glow, .oti-veil-stream, .oti-veil-mist) {
-    opacity: 0 !important;
-    visibility: hidden !important;
-    animation: none !important;
-  }
-
-  :is(html[data-appearance="light"], :root[data-spectrum="light"]) #root .app.work-shell .gm-home-light {
-    visibility: hidden !important;
-  }
-
-  :is(html[data-appearance="light"], :root[data-spectrum="light"]) #root .app.work-shell > .ambient {
-    opacity: 0 !important;
-  }
-
-  :is(html[data-appearance="light"], :root[data-spectrum="light"]) #root .app.work-shell > main.main {
-    background: var(--sv3-canvas) !important;
   }
 }
 
