@@ -35,8 +35,9 @@ test("v9.26.0 Serene Antigravity + Lovable statik sözleşme ve K2b kuralları",
   const dotFactoryJs = read("spectrum/dot-factory.js");
   const dotJs = read("spectrum/dot.js");
 
-  // Sonraki sürümler VERSION'ı artırır; bu sözleşme yalnız 9.27.3 notunun ve serene stilinin korunmasını ister.
-  assert.match(indexHtml, /const VERSION="9\.(2[7-9]|[3-9]\d)\.\d+";/);
+  // Sürüm sabitlenmez; bu sözleşme 9.27.3 ile geldi ve sonraki sürümlerde de geçerlidir.
+  const [maj, min, pat] = indexHtml.match(/const VERSION="(\d+)\.(\d+)\.(\d+)";/).slice(1).map(Number);
+  assert.ok(maj > 9 || (maj === 9 && (min > 27 || (min === 27 && pat >= 3))));
   assert.match(indexHtml, /\{v:"9\.27\.3",date:"2026-12-18",items:\[/);
   assert.match(indexHtml, /spectrum\/serene-studio\.css\?v=9\.27\.3/);
   assert.ok(indexHtml.indexOf("spectrum/visual-guide.css") < indexHtml.indexOf("spectrum/serene-studio.css"), "serene-studio.css en son yüklenmeli");

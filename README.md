@@ -14,6 +14,35 @@ Bu bölüm ve [OpenAI geçiş sözleşmesi](docs/OPENAI-GECISI.md) güncel 9.0 d
 
 # Gitmapsite — Uygulama Dünyası
 
+## Başlangıç vitrini (v9.29.0)
+
+### Nerede
+`spectrum/start-showcase.js` (`window.GitmappStartShowcase`), `spectrum/seven-pages.js` → `HomePage`, stiller `spectrum/studio-v3.css` (v9.29.0 bölümü).
+
+### Ne yapar
+Başlangıç istem kutusundaki örnek fikri daktilo gibi yazıp siler ve sıradakine geçer (yalnız DOM `placeholder`'ı değişir, sayfa yeniden çizilmez; sekme gizliyken, kutu doluyken veya hareket azaltma açıkken durur). Uygulama, Web Tasarım, Oyun ve Asistan Oluştur seçimine göre gerçek görselli altı kart gösterir; kartta yalnız simge ve ad yazar. Karta dokunmak istemi doldurur, asistan kartları asistan oluşturucuyu açar. Telefonda istem ortada durur, üst menü sadeleşir, kartlar yatay kaydırılır; gündüz modunda renkler koyulaştırılır.
+
+### Testler
+`node --test server/start-showcase.test.mjs`
+
+## Pin + top renkleri ve Yan sohbet (v9.30.0)
+
+- **Nerede:** `spectrum/studio-v3.css` (v9.30.0 bölümü ve `--sv3-*` renk değişkenleri), `spectrum/right-web-panel.js` (`SideChat`), `index.html` (`renderThreadRow` bitti işareti).
+- **Ne yapar:** Yan menü ve sağ panel gece/gündüz moduna göre antrasit veya kırık beyaz olur; vurgu pembe-kırmızı, seçili modül pembe-mor geçişli (beyaz yazı ≥5,8:1). Sol paneldeki çalışmalar sağda durum işareti taşır: çalışan (pembe noktalar + parlak yazı), bekleyen (sarı), hata (turuncu), bitti (yeşil tik). Sağ panelin Yan sohbet sekmesi `/api/ai/copilot`'a `mode:"sohbet", caps:false` ile kısa soru gönderir: araç yok, işlem yok, en fazla son 6 mesaj gider, yanıt düz yazı gösterilir.
+- **v9.30.1 ana zemin:** `--paper/--wash/--ink/--quiet/--rule/--action/--tint/--solid` uygulama değişkenleri gece antrasit (#121214/#1B1B1F), gündüz beyaz olur. Başlangıç ışığı yalnız Oti boştayken (`data-oti-active="false"` ve `.is-oti-live` yok) pembe-bordo tonlanır; Oti konuşurken kendi ışık perdesi değişmez.
+- **Testler:** `server/studio-v3-shell.test.mjs` (kabuk sınırı, renk değişkenleri, Yan sohbet `caps:false`, Oti canlıyken perde korunur).
+
+## Stüdyo v3 kabuğu (v9.28.0)
+
+### Nerede
+`spectrum/studio-v3.css` (kabuk stili, `serene-studio.css`'ten sonra yüklenir), `spectrum/antigravity-workbench.js` → `AntigravitySidebarQuickNav` (modül menüsü), `index.html` yan menü çağrısı.
+
+### Ne yapar
+Yan menüyü lacivert yapar ve "Çalışma alanı" modül listesine çevirir. Listede Genel bakış, Projeler, Stüdyo, Saha Ajanı, Ajanlar, Git8, Raporlar ve Özelleştirmeler var. Saha Merkezi ve Yönetim yalnız yöneticiye görünür; erişim kontrolü yine sayfaların kendisinde yapılır. Her modülün kendi rengi simge zemininde gösterilir. Açık sayfa mavi zeminle işaretlenir, klavye odağı ayrı bir çerçeveyle görünür. Oti'nin ışık perdesi, animasyonları ve simgeleri değiştirilmez. Stil yalnız kabuğa uygulanır; önizleme ve üretilen projeler etkilenmez. v9.29.1 ile Yönetim > Kullanıcılar tablosu (`.adm-table.adm-users`) telefonda satır kartına dönüşür; rol küçük bir etiket olarak gösterilir.
+
+### Testler
+`node --test server/studio-v3-shell.test.mjs`
+
 ## Görsel İletişim ve Rehberli Sunum Kiti (v9.25.0)
 
 ### Nerede
@@ -310,6 +339,13 @@ Kontrol için `node --test server/home-light.test.mjs` komutunu çalıştır. iP
 - **Canlı önizleme:** `server/web-explorer.mjs`, güvenli çerçevede depolama erişimi yüzünden duran sitelere yalnız o çerçeveye ait geçici bellek sağlar. `document.defaultView` kullanan SPA yönlendiricileri kaynak sitenin yoluyla ve sınırlı bir sanal geçmişle başlatılır; gerçek tarayıcı adresi ve origin değişmez. Service worker kurulmaz; `allow-same-origin` açılmaz. Görünür içerik oluşmayan sayfa sessizce boş bırakılmaz; önizleme uyarısı ve yeniden deneme sunulur. Sonradan yüklenen içerik uyarıyı kaldırır.
 - **Sınırlar:** Doğrudan sayfa/görsel okumak giriş gerektirir; anahtar sözcük araması misafire açıktır. Özel ağ, kullanıcı adı/parola içeren URL ve yönlendirmeler mevcut DNS/URL denetiminden geçer. Sorgu, süre, yanıt boyutu ve eşzamanlı istekler sınırlıdır. "Web araması yapma" gibi tercihler korunur. JavaScript ile oluşan içeriğin yalnız başlık/açıklaması okunabildiyse bu durum belirtilir. İptal veya proje değişiminden gelen eski sonuçlar önizlemeyi değiştirmez.
 - **Testler:** `node --test server/flow-research.test.mjs server/web-reference.test.mjs server/web-explorer.test.mjs server/studio-web-research.test.mjs server/copilot-web-research.test.mjs server/studio-web-handoff.test.mjs server/studio-web-preview.test.mjs`, `node --test server/*.test.mjs`, `node tools/rules-check.mjs origin/develop HEAD`.
+
+## Dribbble Tasarımından Üretim (v9.27.5)
+
+- **Nerede?** `server/dribbble-reference.mjs`; bağlantı `server/studio-web-research.mjs` (niyet ve okuma) ve `server/server.mjs` `addStudioWebContext` (model bağlamı). Arayüzde Stüdyo › Ekler › “Dribbble tasarımından üret” (`spectrum/seven-studio.js`).
+- **Ne yapar?** İstemdeki `dribbble.com/shots/…` adresini veya “Dribbble'dan … tasarımı bul” isteğini tanır. Shot sayfasından başlık, tasarımcı, açıklama, renk paleti ve etiketleri okur; kapak görselini yalnız `cdn.dribbble.com` adresinden, en fazla 1,5 MB PNG/JPEG/WebP olarak alır ve görsel okuyabilen modele ekler. Model yerleşimi, tipografiyi, renkleri ve bileşen dilini çalışan HTML'e dönüştürür; görünmeyen ekranları aynı dille tamamlar. Logo, marka adı ve özgün illüstrasyon kopyalanmaz; kaynak shot HTML başında ilham notu olarak yazılır. Görsel verisi istemciye yayınlanan araştırma sonucunda taşınmaz. Çalışma günlüğüne `dribbble-reference` adımı düşer.
+- **Sınırlar:** Ağ erişimi `web-reference.mjs` DNS/URL denetimi ve istek sınırlarıyla yapılır; okuma giriş gerektirir. Dribbble sayfayı engellerse akış durmaz; kullanıcıdan ekran görüntüsü istenir. Arama, mevcut arama sağlayıcısıyla `site:dribbble.com/shots` sorgusu yapar.
+- **Testler:** `node --test server/dribbble-reference.test.mjs server/studio-web-research.test.mjs server/web-reference.test.mjs`.
 
 ## Günlük Fikir Laboratuvarı (v8.2.0)
 
