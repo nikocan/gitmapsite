@@ -24,7 +24,7 @@
 <link rel="stylesheet" href="./catalog/conversation-format.css?v=6.109.0" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&family=JetBrains+Mono:wght@400;500&family=Poppins:wght@500;700&family=DM+Sans:wght@500;700&family=Space+Grotesk:wght@500;700&family=Playfair+Display:wght@600;700&family=Nunito:wght@600;800&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="spectrum/seven-base.css?v=9.0.2">
+<link rel="stylesheet" href="spectrum/seven-base.css?v=9.35.0">
 <link rel="stylesheet" href="catalog/gallery.css?v=9.17.0">
 <link rel="stylesheet" href="catalog/sector-design.css?v=5761">
 <link rel="stylesheet" href="catalog/image-workspace.css?v=8.9.1">
@@ -168,7 +168,7 @@
 <script src="spectrum/agent-cloud-mobile.js?v=7.11.0"></script>
 <script src="spectrum/agent-phone-studio.js?v=9.15.0"></script>
 <script src="spectrum/assistant-ecosystem.js?v=9.12.0"></script>
-<script src="spectrum/dot-factory.js?v=9.27.3"></script>
+<script src="spectrum/dot-factory.js?v=9.35.0"></script>
 <script src="spectrum/admin-command-studio.js?v=9.21.1"></script>
 <script src="spectrum/repo-pipeline.js?v=6.102.0"></script>
 <script src="spectrum/code-workspace.js?v=9.24.0"></script>
@@ -335,8 +335,13 @@ const ContentReportDialog=p=>React.createElement(getGmDlLegal().ContentReportDia
 const AdminComplianceReports=p=>React.createElement(getGmDlLegal().AdminComplianceReports,p);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.34.0";
+const VERSION="9.35.0";
 const CHANGELOG=[
+ {v:"9.35.0",date:"2026-12-19",items:[
+  "Projeler: kartın “…” menüsünden Sil’e basınca artık açık bir onay penceresi açılır ve proje silinir. Masaüstünde menü ekran dışına taşıp kapandığı için silme çalışmıyordu; menü artık yukarı açılır ve yalnız dışarı tıklayınca ya da Esc ile kapanır.",
+  "Asistanlarım: her asistanın yanına Sil düğmesi eklendi. Onaylayınca asistan, modülleri, kayıtları, rutinleri ve telefon bağlantıları silinir; bağlı projelerin silinmez.",
+  "Ücretsiz plan doldu penceresine “Projelerimi yönet” eklendi: kullanmadığın projeyi silerek yeni projeye yer açabilirsin."
+ ]},
  {v:"9.34.0",date:"2026-12-19",items:[
   "Davet et · QR kodum: menüden veya Kredilerim panelinden kişisel QR kodunu ve bağlantını göster, paylaş ya da kopyala. Bağlantınla kayıt olan arkadaşın 20 kredi hediye alır (Google/GitHub ile kayıtta da geçerli); arkadaşın ilk uygulamasını yayınlayınca sen 50 kredi kazanırsın.",
   "Ücretsiz plan: ödeme yapmamış hesaplar en fazla 2 proje kaydedebilir. Sınıra gelince kredi paketi, Gitmapp Pro veya davetle devam seçenekleri tek pencerede açılır. Asistan oluşturma ücretsizdir."
@@ -1994,9 +1999,9 @@ function deployProfile(repo,pkg){
 <script src="spectrum/project-qr.js?v=9.33.0"></script>
 <script src="spectrum/mobile-lab.js?v=9.33.0"></script>
 <script src="spectrum/seven-studio.js?v=9.33.0"></script>
-<script src="spectrum/seven-catalog.js?v=9.30.2"></script>
+<script src="spectrum/seven-catalog.js?v=9.35.0"></script>
 <script src="spectrum/start-showcase.js?v=9.29.0"></script>
-<script src="spectrum/seven-pages.js?v=9.34.0"></script>
+<script src="spectrum/seven-pages.js?v=9.35.0"></script>
 <script src="spectrum/publish-center.js?v=9.6.0"></script>
 <script>
 const {PublishCenter}=window.GitmappPublishCenter({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m})),API,getToken:()=>TOK.get(),getBusiness,STORE_CATS2,slugify2,ONB,GS,AppIcon,GuideLink,Assistant,RadarReview,UiDialog});

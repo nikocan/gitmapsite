@@ -143,6 +143,8 @@
       const [draft, setDraft] = useState("");
       const [listening, setListening] = useState(false);
       const [busy, setBusy] = useState("");
+      // v9.35 — asistan silme (onaylı)
+      const [delAgent, setDelAgent] = useState(null);
       const [voiceReplyOn, setVoiceReplyOn] = useState(false);
       const [installerPack, setInstallerPack] = useState(null);
       const [frontierCat, setFrontierCat] = useState("all");
@@ -168,6 +170,22 @@
           await load(selectedId);
         } catch (e) {
           toast?.(e.message || "Kapsam güncellenemedi.");
+        }
+      };
+
+      const deleteAgent = async () => {
+        if (!delAgent || busy === "delete") return;
+        setBusy("delete");
+        try {
+          await api("DELETE", `/api/dot-factory/agents/${encodeURIComponent(delAgent.id)}`);
+          toast?.(`“${delAgent.name}” silindi`);
+          if (delAgent.id === selectedId) { setSelectedId(null); setSurface(null); setLatestA2ui(null); }
+          setDelAgent(null);
+          await load();
+        } catch (e) {
+          toast?.(e.message || "Asistan silinemedi.");
+        } finally {
+          setBusy("");
         }
       };
 
@@ -555,7 +573,8 @@
               <aside class="fs-panel" aria-label="Kişisel Ajanlarım">
                 <b>Ajan Ekibim (${state.agents.length})</b>
                 <div class="fs-deal-list">
-                  ${state.agents.map((a) => html`<button type="button" key=${a.id}
+                  ${state.agents.map((a) => html`<div key=${a.id} class="df-agent-row" style=${{ display: "flex", gap: "6px", alignItems: "stretch" }}><button type="button"
+                    style=${{ flex: 1, minWidth: 0 }}
                     class=${"fs-deal-card" + (a.id === selectedId ? " on" : "")}
                     onClick=${() => {
                       setSelectedId(a.id);
@@ -574,8 +593,16 @@
                         <small>${a.atmosphere?.toUpperCase?.() || "AURORA"} · ${a.modules.length} modül</small>
                       </div>
                     </div>
-                  </button>`)}
+                  </button><button type="button" class="fs-btn sm" style=${{ minWidth: "40px", padding: "0 10px" }} aria-label=${a.name + " asistanını sil"} title="Asistanı sil" onClick=${() => setDelAgent(a)}><${Icon} n="trash" s=${15}/></button></div>`)}
                 </div>
+                ${delAgent && html`<div class="fs-panel" role="alertdialog" aria-labelledby="df-del-t" aria-describedby="df-del-d" style=${{ border: "1px solid rgba(220,38,38,.45)" }}>
+                  <b id="df-del-t">“${delAgent.name}” silinsin mi?</b>
+                  <p id="df-del-d" style=${{ margin: "6px 0 10px", fontSize: "13px" }}>Asistanın modülleri, kayıtları, rutinleri ve telefon bağlantıları silinir. Bağlı projelerin silinmez. Bu işlem geri alınamaz.</p>
+                  <div style=${{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+                    <button type="button" class="fs-btn sm" disabled=${busy === "delete"} onClick=${() => setDelAgent(null)}>Vazgeç</button>
+                    <button type="button" class="fs-btn sm danger" disabled=${busy === "delete"} onClick=${() => void deleteAgent()}><${Icon} n="trash" s=${14}/> ${busy === "delete" ? "Siliniyor…" : "Asistanı sil"}</button>
+                  </div>
+                </div>`}
                 <button type="button" class="fs-btn sm primary" onClick=${() => setTab("sihirbaz")}><${Icon} n="plus" s=${14}/> Yeni Ajan Tasarla</button>
                 <button type="button" class="fs-btn sm" onClick=${() => setTab("paketler")}><${Icon} n="download" s=${14}/> Örnek Asistanlar</button>
               </aside>
