@@ -1,0 +1,69 @@
+/* Gitmapp v9.36.0 — Oti Akışı: Sıradaki işler (prompt altında) ve başarı kutlaması.
+   Sade yüzey: ince çizgi + hafif ton; kalın yan vurgu çizgisi yok. Hareket azaltıldığında animasyon kapanır. */
+
+.oti-next {margin:12px 2px 2px;display:grid;gap:6px}
+.oti-next-h {margin:0 4px;font:600 11.5px/1.3 var(--font-ui,system-ui);letter-spacing:.02em;color:var(--spectrum-muted)}
+.oti-next ul {list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.oti-next li {animation:oti-next-in 320ms var(--spectrum-ease,cubic-bezier(.2,0,0,1)) both;animation-delay:calc(var(--i,0) * 60ms)}
+.oti-next-item {
+ width:100%;min-height:48px;display:grid;grid-template-columns:32px minmax(0,1fr) 20px;align-items:center;gap:10px;
+ padding:7px 10px 7px 8px;border:1px solid var(--ag-hairline,var(--spectrum-line));border-radius:var(--ag-radius,12px);
+ background:var(--ag-surface,transparent);color:var(--spectrum-text);text-align:start;cursor:pointer;
+ transition:background-color 150ms ease,border-color 150ms ease,transform 150ms var(--spectrum-ease,ease);
+}
+.oti-next-item:hover {background:var(--ag-surface-strong,var(--spectrum-hover));border-color:color-mix(in srgb,var(--spectrum-text) 18%,transparent)}
+.oti-next-item:active {transform:scale(.985)}
+.oti-next-item:focus-visible {outline:2px solid var(--spectrum-focus,var(--spectrum-accent));outline-offset:2px}
+.oti-next-ic {width:32px;height:32px;display:grid;place-items:center;border-radius:10px;
+ color:var(--oti-tone,var(--spectrum-accent));background:color-mix(in srgb,var(--oti-tone,var(--spectrum-accent)) 14%,transparent)}
+.oti-next-item[data-tone="failed"] {--oti-tone:var(--spectrum-state-failed)}
+.oti-next-item[data-tone="waiting"] {--oti-tone:var(--spectrum-state-waiting)}
+.oti-next-item[data-tone="running"] {--oti-tone:var(--spectrum-state-running)}
+.oti-next-item[data-tone="done"] {--oti-tone:var(--spectrum-state-done)}
+.oti-next-tx {display:grid;gap:2px;min-width:0}
+.oti-next-tx b {font:600 13px/1.3 var(--font-ui,system-ui);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.oti-next-tx small {font:500 11.5px/1.3 var(--font-ui,system-ui);color:var(--spectrum-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.oti-next-go {display:grid;place-items:center;color:var(--spectrum-muted);opacity:.55;transform:rotate(45deg);transition:opacity 150ms ease,transform 150ms ease}
+.oti-next-item:hover .oti-next-go {opacity:1;transform:rotate(45deg) translateY(-2px)}
+.oti-next.is-loading .oti-next-ic {animation:oti-breathe 1.4s ease-in-out infinite}
+@media(min-width:720px) {.oti-next ul {grid-template-columns:repeat(2,minmax(0,1fr))}}
+@keyframes oti-next-in {from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes oti-breathe {0%,100%{opacity:1}50%{opacity:.5}}
+
+/* Başarı kutlaması: ekranın üstünde kısa rozet + konfeti */
+.oti-celebrate {
+ position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 18px);z-index:2147482000;
+ transform:translateX(-50%);pointer-events:none;display:grid;place-items:center;
+}
+.oti-celebrate-badge {
+ display:flex;align-items:center;gap:10px;padding:10px 16px 10px 12px;border-radius:999px;
+ background:var(--spectrum-panel,#212327);color:var(--spectrum-text,#f1f3f5);
+ border:1px solid var(--ag-hairline,rgba(255,255,255,.1));box-shadow:var(--gm-capsule-shadow,0 8px 32px rgba(0,0,0,.36));
+ animation:oti-pop 520ms cubic-bezier(.2,1.4,.4,1) both;
+}
+.oti-celebrate-badge svg {color:var(--spectrum-state-done,#8ec4ac);flex:none}
+.oti-celebrate-badge span {display:grid;gap:1px;max-width:min(70vw,320px)}
+.oti-celebrate-badge b {font:650 13.5px/1.25 var(--font-ui,system-ui);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.oti-celebrate-badge small {font:500 11.5px/1.25 var(--font-ui,system-ui);color:var(--spectrum-muted,#b4bdc8);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.oti-c-ring {stroke-dasharray:63;stroke-dashoffset:63;animation:oti-draw 420ms ease-out 120ms forwards}
+.oti-c-check {stroke-dasharray:16;stroke-dashoffset:16;animation:oti-draw 260ms ease-out 420ms forwards}
+.oti-celebrate > i {
+ position:absolute;left:50%;top:50%;width:7px;height:11px;border-radius:2px;opacity:0;
+ animation:oti-burst 1100ms cubic-bezier(.15,.7,.3,1) var(--delay,0ms) forwards;
+}
+.oti-celebrate > i.is-dot {width:7px;height:7px;border-radius:50%}
+.oti-celebrate.is-leaving {animation:oti-leave 420ms ease forwards}
+.oti-celebrate.is-still .oti-celebrate-badge,.oti-celebrate.is-still .oti-c-ring,.oti-celebrate.is-still .oti-c-check {animation:none;stroke-dashoffset:0}
+.oti-celebrate.is-still.is-leaving {animation:none;opacity:0}
+@keyframes oti-pop {from{opacity:0;transform:translateY(-10px) scale(.86)}to{opacity:1;transform:none}}
+@keyframes oti-draw {to{stroke-dashoffset:0}}
+@keyframes oti-burst {
+ 0% {opacity:1;transform:translate(-50%,-50%) rotate(0)}
+ 80% {opacity:1}
+ 100% {opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy) + 40px)) rotate(var(--rot))}
+}
+@keyframes oti-leave {to{opacity:0;transform:translateX(-50%) translateY(-8px)}}
+@media(prefers-reduced-motion:reduce) {
+ .oti-next li,.oti-next.is-loading .oti-next-ic {animation:none}
+ .oti-next-item,.oti-next-go {transition:none}
+}
