@@ -369,7 +369,7 @@
   transition:background-color var(--spectrum-fast) var(--spectrum-ease),color var(--spectrum-fast) var(--spectrum-ease),transform var(--spectrum-fast) var(--spectrum-ease);
 }
 .home-reference-shell :is(.home-reference-nav button,.home-reference-nav-switch,.home-reference-notifications,.home-reference button):focus-visible {
-  outline:2px solid var(--spectrum-focus);outline-offset:2px;
+  outline:0;box-shadow:0 2px 10px -2px color-mix(in oklab,var(--spectrum-focus) 36%,transparent),0 0 6px 0 color-mix(in oklab,var(--spectrum-focus) 22%,transparent);outline-offset:2px;
 }
 @media(hover:hover) {
  .home-reference-cards button:hover {

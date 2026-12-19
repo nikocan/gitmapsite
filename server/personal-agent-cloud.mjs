@@ -1123,7 +1123,8 @@ export function registerPersonalAgentCloud({
   route("POST", "/api/dot-factory/autopilot", async ({ user, body }) => {
     need(user, 401, "Kişisel ajan otopilot kurulumu için giriş yapın.");
     const existingCount = q("SELECT COUNT(*) n FROM dot_agents WHERE owner_id=?").get(user.id).n;
-    need(existingCount < 12, 400, "En fazla 12 kişisel ajan oluşturabilirsiniz.");
+    const maxAgents = user.admin ? 48 : 12;
+    need(existingCount < maxAgents, 400, `En fazla ${maxAgents} kişisel ajan oluşturabilirsiniz.`);
 
     const goal = clip(body?.goal || body?.text || "Günlük işlerimi ve maillerimi takip eden akıllı kişisel ajan", 600);
     const requestedTpl = String(body?.templateId || body?.uiTemplateId || "").trim();
@@ -1148,6 +1149,7 @@ export function registerPersonalAgentCloud({
     const mobileUi = normalizeMobileUi(
       {
         ...(requestedTpl ? { templateId: requestedTpl } : rec.mobileUi),
+        phoneTheme: body?.phoneTheme,
         ...(requestedSurface ? { surfaceTheme: requestedSurface } : {}),
         ...(requestedWallpaper ? { wallpaper: requestedWallpaper } : {}),
         ...(requestedPlatform ? { platformStyle: requestedPlatform } : {}),

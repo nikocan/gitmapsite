@@ -1394,7 +1394,7 @@ html.gm-sfs-dragging-prompt .home-reference-composer {
 
 .prompt-shell.gm-flow-drop-active,
 .home-reference-composer.gm-flow-drop-active {
- outline:2px solid var(--spectrum-accent) !important;
+ outline:0 !important;box-shadow:0 2px 10px -2px color-mix(in oklab,var(--spectrum-accent) 36%,transparent),0 0 6px 0 color-mix(in oklab,var(--spectrum-accent) 22%,transparent) !important;
  outline-offset:2px;
  box-shadow:0 0 0 6px color-mix(in srgb,var(--spectrum-accent) 18%,transparent) !important;
 }
@@ -1455,7 +1455,7 @@ html.gm-sfs-dragging-prompt .home-reference-composer {
 /* Focus-Visible Accessibility */
 .gm-sfs button:focus-visible,
 .gm-sfs-ref-tray button:focus-visible {
- outline:2px solid var(--spectrum-focus);
+ outline:0;box-shadow:0 2px 10px -2px color-mix(in oklab,var(--spectrum-focus) 36%,transparent),0 0 6px 0 color-mix(in oklab,var(--spectrum-focus) 22%,transparent);
  outline-offset:2px;
 }
 

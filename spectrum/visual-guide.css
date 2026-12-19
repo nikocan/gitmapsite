@@ -438,7 +438,7 @@
 }
 
 .gm-idea-card:focus-visible {
-  outline: 2px solid var(--vg-sapphire);
+  outline:0;box-shadow:0 2px 10px -2px color-mix(in oklab,var(--vg-sapphire) 36%,transparent),0 0 6px 0 color-mix(in oklab,var(--vg-sapphire) 22%,transparent);
   outline-offset: 2px;
 }
 
@@ -843,7 +843,7 @@ dialog.gm-idea-dialog::backdrop {
 
 .cp-hello .gm-oti-vcard:focus-visible,
 .gm-oti-vcard:focus-visible {
-  outline: 2px solid var(--vg-sapphire);
+  outline:0;box-shadow:0 2px 10px -2px color-mix(in oklab,var(--vg-sapphire) 36%,transparent),0 0 6px 0 color-mix(in oklab,var(--vg-sapphire) 22%,transparent);
   outline-offset: 2px;
 }
 

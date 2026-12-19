@@ -42,7 +42,7 @@
 .gm-dot-grabber{display:none}
 
 /* Odak ve ortak kontroller */
-.gm-dot :is(button,a,select,textarea,input,summary,[tabindex]):focus-visible{outline:2px solid var(--d-focus);outline-offset:2px}
+.gm-dot :is(button,a,select,textarea,input,summary,[tabindex]):focus-visible{outline:0;box-shadow:0 2px 10px -2px color-mix(in oklab,var(--d-focus) 36%,transparent),0 0 6px 0 color-mix(in oklab,var(--d-focus) 22%,transparent);outline-offset:2px}
 .gm-dot button{font:inherit;cursor:pointer}
 .gm-dot button:disabled{cursor:not-allowed;opacity:.45}
 .gm-dot-ib{
@@ -104,7 +104,7 @@ textarea.gm-dot-field{resize:vertical}
 .gm-dot-ctx-btn:hover:not(:disabled),.gm-dot-ctx-btn[aria-expanded="true"]{
  background:var(--d-raised);border-color:color-mix(in srgb,var(--d-acc) 42%,var(--d-line))
 }
-.gm-dot-ctx-btn:focus-visible{outline:2px solid var(--d-focus);outline-offset:2px}
+.gm-dot-ctx-btn:focus-visible{outline:0;box-shadow:0 2px 10px -2px color-mix(in oklab,var(--d-focus) 36%,transparent),0 0 6px 0 color-mix(in oklab,var(--d-focus) 22%,transparent);outline-offset:2px}
 .gm-dot-ctx-ico{display:grid;place-items:center;flex:none;color:var(--d-acc)}
 .gm-dot-ctx-title{display:flex;align-items:baseline;gap:6px;flex:1;min-width:0;font-size:13px;font-weight:600;overflow:hidden}
 .gm-dot-ctx-title>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:0 1 auto}
@@ -471,7 +471,7 @@ textarea.gm-dot-field{resize:vertical}
  box-shadow:0 8px 24px rgba(0,0,0,.4);white-space:nowrap
 }
 .gm-dot-target-ring{
- outline:2px solid var(--spectrum-accent,#8ab4f8)!important;outline-offset:3px!important;
+ outline:0 !important;box-shadow:0 2px 10px -2px color-mix(in oklab,var(--spectrum-accent,#8ab4f8) 36%,transparent),0 0 6px 0 color-mix(in oklab,var(--spectrum-accent,#8ab4f8) 22%,transparent) !important;outline-offset:3px!important;
  box-shadow:0 0 0 6px color-mix(in srgb,var(--spectrum-accent,#8ab4f8) 22%,transparent)!important
 }
 .gm-dot-control-bar{
@@ -696,7 +696,7 @@ textarea.gm-dot-field{resize:vertical}
 @media(min-width:821px){
  .mh-card:has(~ .gm-dot-orb-wrap){right:112px}
 }
-.gm-dot-mini-orb:focus-visible{outline:2px solid var(--spectrum-focus,#80bbff);outline-offset:5px}
+.gm-dot-mini-orb:focus-visible{outline:0;box-shadow:0 2px 10px -2px color-mix(in oklab,var(--spectrum-focus,#80bbff) 36%,transparent),0 0 6px 0 color-mix(in oklab,var(--spectrum-focus,#80bbff) 22%,transparent);outline-offset:5px}
 .gm-dot-mini-label{position:absolute;top:calc(100% + 2px);left:50%;transform:translateX(-50%);max-width:150px;white-space:nowrap;
  font:500 11px/1.5 system-ui;padding:3px 8px;border-radius:10px;background:var(--spectrum-panel,#151f31);color:var(--spectrum-text,#eef3ff);pointer-events:none}
 .gm-dot-mini-badge{
@@ -721,7 +721,7 @@ textarea.gm-dot-field{resize:vertical}
 /* Aurora call window: real viewport bounds, sharp controls, independent transcript scroll. */
 .gm-dot.gm-dot-aurora{width:min(420px,calc(100vw - 24px));height:min(730px,calc(var(--vvh,var(--app-h)) - 40px - var(--safe-b,0px)));max-height:calc(var(--vvh,var(--app-h)) - 24px);overscroll-behavior:contain}
 .gm-dot.gm-dot-aurora .gm-dot-head{touch-action:none;user-select:none;gap:6px}
-.gm-dot.gm-dot-aurora .gm-dot-head:focus-visible{outline:2px solid var(--d-focus);outline-offset:-3px}
+.gm-dot.gm-dot-aurora .gm-dot-head:focus-visible{outline:0;box-shadow:0 2px 10px -2px color-mix(in oklab,var(--d-focus) 36%,transparent),0 0 6px 0 color-mix(in oklab,var(--d-focus) 22%,transparent);outline-offset:-3px}
 .gm-dot.gm-dot-aurora .gm-dot-heading h2{font-size:15px}
 .gm-dot.gm-dot-aurora .gm-dot-heading p{font-size:11px}
 .gm-dot.gm-dot-aurora .gm-dot-engine-badge{display:none}
@@ -765,6 +765,6 @@ textarea.gm-dot-field{resize:vertical}
 .gm-dot-web-images{overflow-x:auto;overscroll-behavior:contain}
 .gm-dot-web-images button{flex:none;padding:2px;border:2px solid transparent;border-radius:12px;background:transparent;cursor:pointer}
 .gm-dot-web-images button[aria-pressed=true]{border-color:var(--d-acc)}
-.gm-dot-web-images button:focus-visible{outline:2px solid currentColor}
+.gm-dot-web-images button:focus-visible{outline:0;box-shadow:0 2px 10px -2px color-mix(in oklab,currentColor 36%,transparent),0 0 6px 0 color-mix(in oklab,currentColor 22%,transparent)}
 .gm-dot-web-images img{display:block;width:84px;height:64px;object-fit:cover;border-radius:8px}
 .gm-dot-web-photo{display:block;width:100%;max-height:50dvh;object-fit:contain}

@@ -20,7 +20,10 @@ test("v9.28.0 Stüdyo v3 stili kabukla sınırlı, kalın sol çizgi yok, odak g
   const rules = css.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*@(?:media|supports)[^{]*\{/gm, "");
   assert.equal(/iframe|\.preview|gm-preview/.test(rules), false, "önizleme alanına dokunmaz");
   assert.equal(/border-left\s*:\s*(?:[2-9]|\d{2,})px/.test(rules), false, "kalın sol vurgu çizgisi yok");
-  assert.match(rules, /\.sv3-mod:focus-visible\s*\{[^}]*outline:/);
+  // v9.38.0 Renk anayasası: odak çerçeve değil, renk ışıması (box-shadow) ile görünür.
+  assert.match(rules, /\.sv3-mod:focus-visible\s*\{[^}]*box-shadow:[^}]*color-mix/);
+  assert.doesNotMatch(rules, /outline:\s*[1-9]\d*px\s+solid/, "odak çerçevesi yok");
+  assert.doesNotMatch(rules, /inset 0 -2px 0/, "seçili sekmede alt çizgi yok");
   assert.match(css, /prefers-reduced-motion/);
   for (const sel of rules.match(/^[^@{}\n][^{}]*\{/gm) || []) {
     if (/^\s*(?:from|to|\d+%)/.test(sel) || /^\s*:root\s*\{/.test(sel.trim())) continue;

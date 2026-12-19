@@ -42,6 +42,7 @@ import { listOpenDevelopments, OTI_LEADERSHIP_CONDUCT, detectBrevityPreference }
 import { registerDotWorkspace } from "./dot-workspace.mjs";
 import { registerDotMail } from "./dot-mail.mjs";
 import { registerGoogleWorkspace } from "./google-workspace.mjs";
+import { registerQrAssistant } from "./qr-assistant.mjs";
 import { registerDailyBriefing } from "./daily-briefing.mjs";
 import { registerElements } from "./elements-lib.mjs";
 import { registerSkillImport } from "./skill-import.mjs";
@@ -78,6 +79,7 @@ import { registerPublishHosting } from "./publish-hosting.mjs";
 import { registerMagicCut } from "./magic-cut.mjs";
 import { registerAppDistribution } from "./app-distribution.mjs";
 import { registerCompliance, LEGAL_VERSION } from "./compliance.mjs";
+import { registerReferrals } from "./referral.mjs";
 import crypto from "node:crypto";
 import dns from "node:dns/promises";
 import fs from "node:fs";
@@ -183,6 +185,7 @@ const keyLast4 = (id, prov) => { try { return q("SELECT last4 FROM user_keys WHE
 const hostingerLast4 = (id) => { try { return q("SELECT last4 FROM user_keys WHERE user_id=? AND provider='hostinger'").get(id)?.last4 || null; } catch { return null; } };
 let fieldSales = null;
 let billing = null;
+let referrals = null;
 const pubUser = (u) => u && ({ id: u.id, akis: !!u.akis_on, email: u.email, name: u.name, verified: !!u.email_verified, github: u.github_login || null, google: !!u.google_sub, hostinger: hostingerLast4(u.id), higgsfield: keyLast4(u.id, "higgsfield"), canva: !!keyLast4(u.id, "canva"), admin: isAdmin(u), unlimitedCredits: isAdmin(u), fieldRep: fieldSales?.repInfo ? fieldSales.repInfo(u) : null, pro: billing?.userProSummary ? billing.userProSummary(u.id) : null, credits: u.credits ?? 0, nickname: u.nickname || "", role: u.role || "", instructions: u.instructions || "", avatar: u.avatar || "", prefs: jsonObj(u.prefs), created: u.created });
 // Kullanıcının Ayarlar > Profil'de yazdıkları: her yapay zekâ isteğine veri olarak eklenir; güvenlik kurallarını değiştiremez
 const PROFILE_ROLES = ["Restoran ve kafe", "Sağlık ve klinik", "Eğitim", "E-ticaret ve mağaza", "Emlak", "Hizmet işletmesi", "Pazarlama ve ajans", "Yazılım ve teknoloji", "Finans", "Öğrenci", "Diğer"];
@@ -201,10 +204,10 @@ function authUser(req) {
   const user = q("SELECT * FROM users WHERE id=?").get(t.uid);
   return user && (t.version ?? 0) === user.session_version ? user : null;
 }
-function upsertOAuthUser({ email, name, github_login, github_token, google_sub }) {
+function upsertOAuthUser({ email, name, github_login, github_token, google_sub, ref }) {
   email = email.toLowerCase();
   let u = q("SELECT * FROM users WHERE email=?").get(email);
-  if (!u) { const id = rid(); const welcome = email === CFG.admin ? 0 : billing.signupCredits(); q("INSERT INTO users(id,email,name,email_verified,credits) VALUES(?,?,?,1,?)").run(id, email, name || "", welcome); if (welcome) q("INSERT INTO credit_log(user_id,amount,reason) VALUES(?,?,?)").run(id, welcome, "Hoş geldin kredisi"); u = q("SELECT * FROM users WHERE id=?").get(id); }
+  if (!u) { const id = rid(); const w = email === CFG.admin ? { ref: null, credits: 0 } : referrals.welcomeFor(ref); const welcome = w.credits; q("INSERT INTO users(id,email,name,email_verified,credits,ref_by) VALUES(?,?,?,1,?,?)").run(id, email, name || "", welcome, w.ref); if (welcome) q("INSERT INTO credit_log(user_id,amount,reason) VALUES(?,?,?)").run(id, welcome, w.reason); u = q("SELECT * FROM users WHERE id=?").get(id); }
   else {
     if (email === CFG.admin && !u.email_verified) {
       q("UPDATE users SET pass=NULL, github_login=NULL, github_token=NULL, google_sub=NULL, session_version=session_version+1 WHERE id=?").run(u.id);
@@ -1801,7 +1804,7 @@ route("POST", "/api/auth/register", ({ body }) => {
   need(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email), 400, "Geçerli bir e-posta girin"); need(pw.length >= 8, 400, "Şifre en az 8 karakter olmalı");
   need(email !== CFG.admin, 409, "Bu adres için giriş yapın.");
   need(!q("SELECT 1 FROM users WHERE email=?").get(email), 409, "Bu e-posta ile zaten hesap var, giriş yapın");
-  const id = rid(); const ref = /^[A-Za-z0-9]{12}$/.test(body.ref || "") && q("SELECT 1 FROM users WHERE id=?").get(body.ref) ? body.ref : null; const welcome = billing.signupCredits(); q("INSERT INTO users(id,email,name,pass,ref_by,credits) VALUES(?,?,?,?,?,?)").run(id, email, str(body.name, 120, "Ad") || "", hashPw(pw), ref, welcome); if (welcome) q("INSERT INTO credit_log(user_id,amount,reason) VALUES(?,?,?)").run(id, welcome, "Hoş geldin kredisi");
+  const id = rid(); const w = referrals.welcomeFor(body.ref); const welcome = w.credits; q("INSERT INTO users(id,email,name,pass,ref_by,credits) VALUES(?,?,?,?,?,?)").run(id, email, str(body.name, 120, "Ad") || "", hashPw(pw), w.ref, welcome); if (welcome) q("INSERT INTO credit_log(user_id,amount,reason) VALUES(?,?,?)").run(id, welcome, w.reason);
   if (body.termsAccepted || body.termsVersion) {
     const tv = String(body.termsVersion || LEGAL_VERSION).trim().slice(0, 32) || LEGAL_VERSION;
     const pv = String(body.privacyVersion || tv).trim().slice(0, 32) || LEGAL_VERSION;
@@ -1855,7 +1858,7 @@ route("GET", "/api/auth/oauth/:prov/start", ({ params, url, res }) => {
     if (!(account && account.session_version === (t.version ?? 0))) return authBack(res, "oturum-sona-erdi");
     uid = t.uid; version = account.session_version;
   }
-  const state = sign({ prov, uid, version, ...(agentId ? { agentId } : {}), versions: prov === "github" && !!uid && url.searchParams.get("return_to") === "versions", n: rid(6) }, 600);
+  const refParam = url.searchParams.get("ref"); const state = sign({ prov, uid, version, ...(agentId ? { agentId } : {}), ...(!uid && /^[A-Za-z0-9]{12}$/.test(refParam || "") ? { ref: refParam } : {}), versions: prov === "github" && !!uid && url.searchParams.get("return_to") === "versions", n: rid(6) }, 600);
   let loc;
   if (prov === "github") { need(CFG.gh.id, 503, "GitHub girişi henüz yapılandırılmadı"); loc = `https://github.com/login/oauth/authorize?client_id=${CFG.gh.id}&scope=${encodeURIComponent(url.searchParams.get("scope") === "private" ? "read:user user:email repo" : "read:user user:email public_repo")}&state=${state}&redirect_uri=${encodeURIComponent(CFG.api + "/api/auth/oauth/github/callback")}`; }
   else if (prov === "google") { need(CFG.google.id, 503, "Google girişi henüz yapılandırılmadı"); loc = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${CFG.google.id}&response_type=code&scope=${encodeURIComponent("openid email profile")}&state=${state}&redirect_uri=${encodeURIComponent(CFG.api + "/api/auth/oauth/google/callback")}&prompt=select_account`; }
@@ -1881,7 +1884,7 @@ route("GET", "/api/auth/oauth/:prov/callback", async ({ req, params, url, res })
       if (st.uid) { if (!q("SELECT 1 FROM users WHERE id=? AND session_version=?").get(st.uid,st.version ?? 0)) return back("auth-hata"); q("UPDATE users SET github_login=?, github_token=? WHERE id=?").run(me.data.login, tok, st.uid); workspaceConnectors.invalidate(st.uid); return back(st.versions ? "github-dallar" : "github-baglandi"); }
       const primary = (em.data || []).find((e) => e.primary && e.verified) || (em.data || []).find((e) => e.verified);
       if (!primary) return back("auth-eposta-yok");
-      u = upsertOAuthUser({ email: primary.email, name: me.data.name || me.data.login, github_login: me.data.login, github_token: tok });
+      u = upsertOAuthUser({ email: primary.email, name: me.data.name || me.data.login, github_login: me.data.login, github_token: tok, ref: st.ref });
     } else {
       const tr = await fetch(E.TEST_GOOGLE_OAUTH || "https://oauth2.googleapis.com/token", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ client_id: CFG.google.id, client_secret: CFG.google.secret, code, grant_type: "authorization_code", redirect_uri: CFG.api + "/api/auth/oauth/google/callback" }) });
       const tok = (await tr.json()).access_token; if (!tok) return st.agentId ? agentBack("err=auth_hata") : back("auth-hata");
@@ -1910,7 +1913,7 @@ route("GET", "/api/auth/oauth/:prov/callback", async ({ req, params, url, res })
         return null;
       }
       if (st.uid) { if (!q("SELECT 1 FROM users WHERE id=? AND session_version=?").get(st.uid, st.version ?? 0)) return back("auth-hata"); const other = q("SELECT id FROM users WHERE google_sub=? AND id<>?").get(info.sub, st.uid); if (other) return back("google-baska-hesap"); q("UPDATE users SET google_sub=? WHERE id=?").run(info.sub, st.uid); workspaceConnectors.invalidate(st.uid); return back("google-baglandi"); }
-      u = upsertOAuthUser({ email: info.email, name: info.name, google_sub: info.sub });
+      u = upsertOAuthUser({ email: info.email, name: info.name, google_sub: info.sub, ref: st.ref });
     }
     return back("auth=" + sign({ uid: u.id, version:u.session_version }));
   } catch (e) { console.error(e); return st.agentId ? agentBack("err=auth_hata") : back("auth-hata"); }
@@ -2345,6 +2348,8 @@ route("GET", "/api/ai/models", async ({ user }) => {
     return { provider, label, keyUrl, hint, connected: !!byokAccount(user, provider), last4: stored?.last4 };
   });
   const defaultConcrete = choosePlatformEntry(entries, "build", "app", CFG.aiModel || null)?.id || platform[0]?.id || null;
+  const admin = isAdmin(user);
+  const showModels = Boolean(admin && E.COPILOT_SHOW_MODELS === "1");
   return {
     chatgptEnabled: false,
     apiBillingSeparate: true,
@@ -2352,13 +2357,15 @@ route("GET", "/api/ai/models", async ({ user }) => {
     displayBrand: "Gopilot",
     engineName: "Neon Orkestra",
     defaultProfile: NEON_ORCHESTRATOR_ID,
-    activeProviders: platformAccounts().map(a => a.id),
-    platform,
+    showModels,
+    showModelsToUsers: false,
+    activeProviders: admin ? platformAccounts().map(a => a.id) : [],
+    platform: admin ? platform : [],
     antigravityModels,
-    byok,
+    byok: admin ? byok : [],
     tiers: TIER_CREDITS,
-    default: defaultConcrete,
-    auto: Object.fromEntries(["app", "site", "game"].map(kind => [kind, choosePlatformEntry(entries, "build", kind)?.id || defaultConcrete])),
+    default: admin ? defaultConcrete : NEON_ORCHESTRATOR_ID,
+    auto: admin ? Object.fromEntries(["app", "site", "game"].map(kind => [kind, choosePlatformEntry(entries, "build", kind)?.id || defaultConcrete])) : { app: NEON_ORCHESTRATOR_ID, site: NEON_ORCHESTRATOR_ID, game: NEON_ORCHESTRATOR_ID },
     error: platform.length ? null : issue,
   };
 });
@@ -3483,7 +3490,7 @@ route("POST","/api/ai/gt",async({user,body,req,res})=>{
 
 route("GET", "/api/apps/:id", ({ user, params }) => { need(user, 401, "Giriş yapın"); return { app: appRow(ownApp(user, params.id), true) }; });
 route("POST", "/api/apps", ({ user, body }) => {
-  need(user, 401, "Kaydetmek için giriş yapın");
+  need(user, 401, "Kaydetmek için giriş yapın"); referrals.assertCanCreateApp(user);
   const id = rid(); const html = str(body.html, MAX_PROJECT_HTML, "HTML", true);
   q("INSERT INTO apps(id,owner_id,title,description,category,emoji,color,html,prompt_log,meta) VALUES(?,?,?,?,?,?,?,?,?,?)").run(id, user.id, str(body.title, 80, "Ad") || "Adsız uygulama", str(body.description, 400, "Açıklama"), CATS.includes(body.category) ? body.category : "diger", str(body.emoji, 8, "Simge") || "✨", /^#[0-9a-f]{6}$/i.test(body.color || "") ? body.color : "#4f8cff", html, JSON.stringify((Array.isArray(body.prompt_log) ? body.prompt_log : []).slice(-50)), cleanMeta(body.meta, "{}", true));
   return { app: appRow(q("SELECT * FROM apps WHERE id=?").get(id), true) };
@@ -3566,6 +3573,7 @@ publishHosting = registerPublishHosting({
 // Mağaza
 const ownsSale = registerStoreSales({ db, route, need });
 billing = registerPayments({ db, route, need, HttpErr, encKey, decKey, cfg: CFG, tiers: TIER_CREDITS, isAdmin });
+referrals = registerReferrals({ db, route, need, HttpErr, isAdmin, site: CFG.site, settings: () => billing.readSettings() });
 registerStoreLaunch({ db, route, need, billing, cfg: CFG });
 registerDepo({ db, route, need, dir: E.DEPO_DIR || path.join(path.dirname(path.resolve(CFG.db)), "depo"), allowLocal: E.DEPO_ALLOW_LOCAL === "1", publicBase: CFG.api });
 registerWebReference({ route, need });
@@ -3723,7 +3731,7 @@ const otiService = registerDot({ db, route, need, codeAgent, isAdmin, encKey, de
 registerElements({ db, route, need, isAdmin, rid, allowLocal: E.ELEMENTS_ALLOW_LOCAL === "1" });
 registerSkillImport({ db, route, need, ghInspect, repoSource, chat, aiReady: hasPlatformAi });
 // v6.1 — Gitmapp Yapay Zekâ: yayındaki uygulamalarda sohbet / özet / akıllı arama (yönetici ücretsiz, standart sahibin kredisiyle)
-GMAI = registerAppAi({ db, route, need, chatWith, clientIp, isAdmin, aiRoute: async () => {
+const gmaiAiRoute = async () => {
   need(hasPlatformAi(), 503, "Yapay zekâ yapılandırılmadı");
   const entries = orderedPlatformEntries(await listPlatformCatalog());
   const poolIds = [...new Set(entries.map(e => e.id))];
@@ -3732,7 +3740,11 @@ GMAI = registerAppAi({ db, route, need, chatWith, clientIp, isAdmin, aiRoute: as
   const chosen = choosePlatformEntry(entries, "copilot", "app", concrete || plan?.activeModel || null) || choosePlatformEntry(entries, "copilot", "app");
   need(chosen, 503, "Yapay zekâ yapılandırılmadı");
   return { provider: "gitmapp", upstream: chosen.upstream, servedBy: chosen.upstream, base: chosen.base, key: chosen.key, model: chosen.id, projectKind: "app", credits: TIER_CREDITS[chosen.tier] || 1, kind: "gmai" };
-} });
+};
+GMAI = registerAppAi({ db, route, need, chatWith, clientIp, isAdmin, aiRoute: gmaiAiRoute });
+// v9.35 — QR Asistan Kartı: QR ile sahibin asistanına ulaşma, canlı devralma ve Gmail'den görev (ücret sahibin kredisinden, sınırlı)
+registerQrAssistant({ db, route, need, encKey, decKey, site: CFG.site, clientIp, chatWith, aiRoute: gmaiAiRoute, isAdmin, mail: dotMailRef,
+  notify: (uid, n) => dotWorkspace.emitNotice(uid, n), scanMs: E.QR_MAIL_SCAN_MS === "0" ? 0 : Math.max(60000, Number(E.QR_MAIL_SCAN_MS) || 15 * 60000) });
 registerUx({ db, route });
 const automations = registerAutomations({ db, route, need, str, rid });
 registerIdeaDiscovery({ db, route, need });
@@ -3801,7 +3813,12 @@ const getUserMailSnapshot = (uid) => {
 let personalAgentCloud = null;
 const agentWebSearch = (query, opts = {}) => searchWeb(query, { publicUrl, braveKey: E.BRAVE_SEARCH_API_KEY || "", ...opts });
 const agentGenerateImage = (opts) => imageMedia.generate(opts);
-const dotFactoryApi = registerDotFactory({ db, route, need, rid, isAdmin, chat, aiReady: hasPlatformAi, getMailSnapshot: getUserMailSnapshot, webSearch: agentWebSearch, generateImage: agentGenerateImage, onApproveAction: (ctx) => personalAgentCloud?.publishApprovedWebPage?.(ctx) });
+const dotFactoryApi = registerDotFactory({ encKey, decKey,
+  personalChat: async (user, messages) => {
+    const rt = await gptRoute(user, { provider: "openrouter", autoModel: true }, "chat");
+    return chatWith(rt, messages, 1200);
+  },
+  db, route, need, rid, isAdmin, chat, aiReady: hasPlatformAi, getMailSnapshot: getUserMailSnapshot, webSearch: agentWebSearch, generateImage: agentGenerateImage, onApproveAction: (ctx) => personalAgentCloud?.publishApprovedWebPage?.(ctx) });
 const personalAgentMobileApp = registerPersonalAgentMobileApp({
   db,
   route,
@@ -3913,7 +3930,7 @@ route("GET", "/api/store/:slug", ({ params }) => { const a = q("SELECT a.*, u.na
 route("POST", "/api/store/:slug/download", ({ params }) => { q("UPDATE apps SET downloads=downloads+1 WHERE slug=? AND status='published'").run(params.slug); return { ok: true }; });
 route("POST", "/api/store/:slug/remix", ({ user, params }) => {
   need(user, 401, "Kopyalamak için giriş yapın"); const a = q("SELECT * FROM apps WHERE slug=? AND status='published' AND listed=1").get(params.slug); need(a, 404, "Uygulama bulunamadı");
-  need(!a.price || a.owner_id === user.id || ownsSale(a.id, user.id), 402, "Düzenlenebilir kopya için ödeme teyidi gerekiyor.");
+  need(!a.price || a.owner_id === user.id || ownsSale(a.id, user.id), 402, "Düzenlenebilir kopya için ödeme teyidi gerekiyor."); referrals.assertCanCreateApp(user);
   const id = rid(); q("INSERT INTO apps(id,owner_id,title,description,category,emoji,color,html,meta) VALUES(?,?,?,?,?,?,?,?,?)").run(id, user.id, (a.title + " (kopya)").slice(0, 80), a.description, a.category, a.emoji, a.color, fromRadar(a) ? radarRelease.release(a.id).html : REL.liveHtml(a), a.meta || "{}");
   return { app: appRow(q("SELECT * FROM apps WHERE id=?").get(id), true) };
 });
@@ -4138,7 +4155,7 @@ route("GET", "/api/me/activity-diagnostics", ({ user }) => {
 // ---------- Yönetim › Yapay zekâ sağlayıcıları: anahtarları SSH'sız, yeniden başlatmadan yönet ----------
 // Panelden girilen değer veritabanında şifreli saklanır ve sunucu dosyasındaki (ortam) değerin önüne geçer.
 db.exec("CREATE TABLE IF NOT EXISTS ai_secrets(name TEXT PRIMARY KEY, enc TEXT NOT NULL, last4 TEXT, updated TEXT DEFAULT (datetime('now')))");
-const AI_FIELDS = { GEMINI_API_KEY: 1, OPENAI_API_KEY: 1, OPENROUTER_API_KEY: 1, AI_BASE: 0, AI_KEY: 1, AI_MODEL: 0, AI_MODELS: 0, COPILOT_MODEL: 0, HELPER_MODEL: 0, VISION_MODEL: 0, AGENT_MODEL: 0, DOT_TEXT_MODEL: 0, GIT_ADMIN_MODEL: 0, AI_FALLBACKS: 0, AI_PROFILE_AUTO: 0 }; // 1 = gizli
+const AI_FIELDS = { GEMINI_API_KEY: 1, OPENAI_API_KEY: 1, OPENROUTER_API_KEY: 1, AI_BASE: 0, AI_KEY: 1, AI_MODEL: 0, AI_MODELS: 0, COPILOT_MODEL: 0, HELPER_MODEL: 0, VISION_MODEL: 0, AGENT_MODEL: 0, DOT_TEXT_MODEL: 0, GIT_ADMIN_MODEL: 0, COPILOT_SHOW_MODELS: 0, AI_FALLBACKS: 0, AI_PROFILE_AUTO: 0 }; // 1 = gizli
 const AI_READONLY = new Set(["AI_BASE", "AI_FALLBACKS", "AI_PROFILE_AUTO"]);
 let AI_NOTE = "";
 const AI_ENV0 = Object.fromEntries(Object.keys(AI_FIELDS).map((k) => [k, E[k] || ""]));
@@ -4182,7 +4199,7 @@ function aiAdminState() {
     const src = AI_READONLY.has(name) ? "politika" : rows[name] ? "panel" : AI_ENV0[name] ? "sunucu" : "yok";
     return { name, secret: !!secret, source: src, set: !!v, value: secret ? null : v, last4: secret && v ? v.slice(-4) : null, updated: rows[name]?.updated || null, readOnly: AI_READONLY.has(name) };
   });
-  return { fields, fallbacks: fallbackChain(), primary: primaryName(), activeProviders: platformAccounts().map(a => a.id), base: CFG.aiBase || OPENAI_BASE, note: AI_NOTE, providerPolicy: "multi-provider", displayBrand: "Gopilot", engineName: "Neon Orkestra", apiBillingSeparate: true };
+  return { fields, fallbacks: fallbackChain(), primary: primaryName(), activeProviders: platformAccounts().map(a => a.id), base: CFG.aiBase || OPENAI_BASE, note: AI_NOTE, providerPolicy: "multi-provider", displayBrand: "Gopilot", engineName: "Neon Orkestra", apiBillingSeparate: true, showModels: E.COPILOT_SHOW_MODELS === "1" };
 }
 const adminByok = user => q("SELECT provider,last4 FROM user_keys WHERE user_id=? AND provider IN ('gemini','openai','openrouter')").all(user.id);
 route("GET", "/api/admin/ai", ({ user }) => ({ ...aiAdminState(), byok: adminByok(user) }));
@@ -4196,6 +4213,7 @@ route("PUT", "/api/admin/ai", ({ body, user }) => {
   if (name === "GEMINI_API_KEY") need(value.length >= 16 && geminiKey(value), 400, "Gemini API anahtarı geçersiz veya başka bir hizmete ait.");
   else if (name === "OPENAI_API_KEY") need(value.length >= 16 && openAIKey(value), 400, "OpenAI API anahtarı geçersiz veya başka bir hizmete ait.");
   else if (name === "OPENROUTER_API_KEY") need(value.length >= 16 && openRouterKey(value), 400, "OpenRouter API anahtarı geçersiz veya başka bir hizmete ait.");
+  else if (name === "COPILOT_SHOW_MODELS") need(value === "0" || value === "1", 400, "Değer 0 veya 1 olmalı.");
   else if (AI_FIELDS[name]) need(false, 400, "Desteklenmeyen gizli ayar.");
   else {
     const models = name === "AI_MODELS" ? value.split(",").map(id => id.trim()).filter(Boolean) : [value];

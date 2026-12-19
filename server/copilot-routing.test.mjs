@@ -55,7 +55,8 @@ test("Hesapta tanımlı olmayan GPT ve sahte model adları sohbet sağlayıcıs�
  const ai=await provider(t,{models:[FULL,"openai/gpt-5.4","claude-sonnet-5","gpt-image-1","gpt-realtime","gpt-5.4-preview","gemini-4"]});
  const {req}=await start(t,{AI_BASE:ai.base});
  const catalog=await req("GET","ai/models");
- assert.deepEqual(catalog.platform.map(m=>m.id),[FULL]);
+ assert.equal(catalog.default,"antigravity/neon-orchestrator");
+ assert.deepEqual(catalog.platform,[]);
  for (const model of ["gpt-5.4-mini","openai/gpt-5.4","claude-sonnet-5","gpt-image-1","gemini-4"])
    assert.equal((await req("POST","ai/copilot",{...question,model,modelLocked:true})).status,404);
  assert.equal(ai.seen.length,0);

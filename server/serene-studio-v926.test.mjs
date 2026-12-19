@@ -39,7 +39,7 @@ test("v9.26.0 Serene Antigravity + Lovable statik sözleşme ve K2b kuralları",
   const [maj, min, pat] = indexHtml.match(/const VERSION="(\d+)\.(\d+)\.(\d+)";/).slice(1).map(Number);
   assert.ok(maj > 9 || (maj === 9 && (min > 27 || (min === 27 && pat >= 3))));
   assert.match(indexHtml, /\{v:"9\.27\.3",date:"2026-12-18",items:\[/);
-  assert.match(indexHtml, /spectrum\/serene-studio\.css\?v=9\.27\.3/);
+  assert.match(indexHtml, /spectrum\/serene-studio\.css\?v=9\.(?:27\.[3-9]|2[89]\.\d+|[3-9]\d\.\d+)/);
   assert.ok(indexHtml.indexOf("spectrum/visual-guide.css") < indexHtml.indexOf("spectrum/serene-studio.css"), "serene-studio.css en son yüklenmeli");
   assert.ok(indexHtml.includes("ambient=${showLuminousField}"), "OtiNightVeil ambient bağlantısı bulunmalı");
   assert.ok(indexHtml.includes("otiLive=${otiActive}"), "OtiNightVeil canlı Oti bağlantısı bulunmalı");
@@ -223,7 +223,7 @@ test("v9.26.0 Headless Chrome E2E: Home, Studio Start, Sohbet, Aktif Stüdyo ve 
       assert.ok(homeInfo.overflow <= 1, `Home ${theme} yatay taşma yok`);
       assert.equal(homeInfo.h1EmCount, 0, "Ana sayfa başlığı iki renkli <em> içermemeli");
       assert.equal(homeInfo.h1Italic, "normal", "Ana sayfa başlığı italik olmamalı");
-      assert.deepEqual(homeInfo.pills, ["Uygulama", "Web Tasarım", "Oyun", "Asistan Oluştur"]);
+      assert.deepEqual(homeInfo.pills, ["Asistan Oluştur", "Uygulama", "Web", "Oyun"]);
       assert.equal(homeInfo.veilOpacity, "1", `Home ${theme} ışık süzmesi görünür olmalı`);
       assert.equal(homeInfo.taShadow, "none", "Textarea içinde mavi gölge halkası olmamalı");
       assert.notEqual(homeInfo.boxShadow, "none", "Dış istem kutusu fokus halkasına sahip olmalı");
@@ -304,7 +304,8 @@ test("v9.26.0 Headless Chrome E2E: Home, Studio Start, Sohbet, Aktif Stüdyo ve 
       assert.equal(chatInfo.h1EmCount, 0);
       assert.ok(chatInfo.h1CenterOffset <= 24, `Sohbet başlığı yatay ortalı olmalı (offset=${chatInfo.h1CenterOffset}px)`);
       assert.equal(chatInfo.mainBg, "rgba(0, 0, 0, 0)", `.main şeffaf olmalı ki ışık süzmesi görünsün (${chatInfo.mainBg})`);
-      assert.ok(chatInfo.cpBottom >= chatInfo.innerH - 48, `Sohbet istem kutusu en altta olmalı (bottom=${chatInfo.cpBottom}, H=${chatInfo.innerH})`);
+      // v9.42.0: boş sohbet ekranında başlık ve istem kutusu dikey olarak ortalanır
+      assert.ok(chatInfo.cpBottom >= chatInfo.innerH * 0.4 && chatInfo.cpBottom <= chatInfo.innerH - 12, `Sohbet istem kutusu dikey ortada olmalı (bottom=${chatInfo.cpBottom}, H=${chatInfo.innerH})`);
       assert.equal(chatInfo.clutter, 0, "Sohbet ekranı tamamen sade ve tertemiz olmalı");
       assert.equal(chatInfo.veilOpacity, "1");
       await shot(`desktop-chat-${theme}`);

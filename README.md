@@ -4,6 +4,8 @@ Oti ve ortak sohbet/Stüdyo deneyimi korunarak yeni model çağrıları OpenAI A
 
 | Nerede | Ne yapar | Testler |
 | --- | --- | --- |
+| Asistanlar → Sahne → Araçlarım | Hesap sahibi Bağlantılar’da test edilmiş MCP aracını tek asistana bağlar. Sohbete “Araçlarım” veya “/araç stok_bul” yazılabilir. İki dakikalık tek kullanımlık onay olmadan çağrı yapılmaz. Paylaşılan telefon bağlantısı yetki vermez. | `node --test server/agent-mcp-actions.test.mjs` |
+| `server/assistant-skills.mjs` | Hesap sahibinin asistan sohbetinde “Becerilerim” ile komutları aç. “Beceri ekle Özet: Üç madde yaz” ile şifreli kaydet. “OpenRouter ile Özet: metin” kişisel API bakiyesini kullanır. “Beceri güncelle Özet: Kısalt”, “Beceri geri al Özet” ve “Beceri kaldır Özet” yerel işlemlerdir. Paylaşılan mobil oturum kullanamaz. | `node --test server/assistant-skills.test.mjs` |
 | `server/oti-follow.mjs`, `spectrum/dot.js`, `sw.js` | Oti → Görevlerim. Sunucuya ulaşan işlerin son 100 durumunu hesap bazında saklar. İsteğe bağlı günlük özet, şifreli sohbet tercihi ve Web Push sağlar. iOS ve iPadOS için Ana Ekran’dan açıp bildirim izni verin. | `node --test server/oti-follow.test.mjs` |
 | `server/openai-speech.mjs` | Metin seslendirmede seçilen hesapla Realtime WebSocket açar ve PCM16 çıktısını FFmpeg (libmp3lame) ile MP3 yapar. [Kurulum ve kabul](docs/OPENAI-GECISI.md#sesli-görüşme-ve-mevcut-metni-seslendirme) | `server/openai-speech.test.mjs`, `server/openai-policy.test.mjs`, `server/personal-agent-mobile-app.test.mjs` |
 | `server/openai-image.mjs` | Hesaba göre OpenAI Image API, özel görsel kaydı ve atomik kredi işlemi | `server/openai-image.test.mjs`, `server/creator.test.mjs` |
@@ -14,6 +16,33 @@ Bu bölüm ve [OpenAI geçiş sözleşmesi](docs/OPENAI-GECISI.md) güncel 9.0 d
 
 # Gitmapsite — Uygulama Dünyası
 
+## QR Asistan — Gitmapp uygulaması (v9.35.0)
+
+### Nerede
+- Sunucu: `server/qr-assistant.mjs` (`registerQrAssistant`), `server.mjs` içinde Gitmapp Yapay Zekâ yönlendirmesiyle bağlanır. Gmail okuma `server/dot-mail.mjs` (`recentFor`, `syncUser`, `statusFor`).
+- Arayüz: `spectrum/qr-assistant.js` + `spectrum/qr-assistant.css` (`#qr-asistan` sayfası, Keşfet › “Gitmapp Uygulamaları” rafı).
+- Ziyaretçi sayfası: `kart/index.html` (QR’ın açtığı hafif sayfa, `?k=<kod>`).
+
+### Ne yapar
+- Sahip kart oluşturur, telefonda dikey tam ekran QR gösterir (Wake Lock ile ekran açık). Okutan kişi asistanla yazışır ya da sesli konuşur (tarayıcının konuşma tanıma/okuma özelliği).
+- Sahip sohbeti canlı izler, devralır ya da asistana bırakır. Ziyaretçi istekleri ve “Bana geri dönsün” talepleri görev olur, bildirim gönderir.
+- Gmail’deki iş gerektiren e-postalar görev olur: kural tabanlı (ücretsiz, isteğe bağlı 15 dk’da bir otomatik — `QR_MAIL_SCAN_MS`, `0` kapatır) ya da yapay zekâyla (kredi). Görevler bağlı kişisel asistana (`dot_agents`) atanır.
+- Uçlar: `/api/qr-asistan/*` (giriş gerekli, yalnız sahip), `/api/kart/:kod/*` (herkese açık; jeton özetiyle doğrulanır, IP başına saatlik sınır). Ücret sahibin kredisinden, kart başına günlük sınırla; `credit_log` nedeni `qr-asistan:<kart>` / `asistan-gorev:gmail`.
+
+### Testler
+- `node --test server/qr-assistant.test.mjs` — yardımcılar (tarih, görev işareti, e-posta görevleri), kart yetkisi, ziyaretçi sohbeti, kredi ve sınırlar, devralma, geri dönüş, Gmail taraması.
+- `node tools/acceptance/v9350.mjs` — ziyaretçi sayfası ve tam ekran QR tarayıcı testi.
+
+## Davet QR'ı ve ücretsiz plan (v9.34.0)
+
+### Nerede
+`server/referral.mjs` (davet hediyesi, günlük davet sınırı, ücretsiz proje sınırı, `/api/me/invite`, `/api/invite/info`), `server/payments.mjs` (ayarlar: `inviteCredits`, `inviteDailyCap`, `freeAppLimit`), `server/server.mjs` (e-posta ve Google/GitHub kaydı, `POST /api/apps`, mağaza kopyası), `spectrum/seven-pages.js` (`InviteDialog`), `spectrum/welcome-auth.js` ve `spectrum/seven-workspace.js` (davetle kayıt).
+
+### Ne yapar
+Kullanıcı menüden veya Kredilerim'den kişisel QR kodunu ve bağlantısını paylaşır. Bağlantıyla kayıt olan kişi 20 kredi alır (davetçi başına 24 saatte en fazla 10 ödüllü kayıt; sonrası standart hoş geldin kredisi). Davet edilen kişi ilk uygulamasını yayınlayınca davetçi 50 kredi kazanır. Ödeme yapmamış ve Pro lisansı olmayan hesap en fazla 2 proje kaydeder; sınırda sunucu `402` + `reason: "free_limit"` döner ve arayüz kredi paketi, Pro ve davet seçeneklerini açar. Tüm değerler yönetici ödeme ayarlarından değişir (`freeAppLimit: 0` sınırı kapatır).
+
+### Testler
+`node --test server/referral.test.mjs` · `node tools/acceptance/v9340-invite.mjs` (ekranlar `validation/screens/v9340`).
 ## Başlangıç vitrini (v9.29.0)
 
 ### Nerede
@@ -868,11 +897,17 @@ Mantık kapıları: `node --test server/*.test.mjs`, `node --test tools/acceptan
 - **Ne yapar:** güncel tasarım isteğinin önceki tema, şablon ve görsel dersleri değiştirebilmesini aynı talimatla açıklar. Mevcut değişkenler yalnız istek dışında kalan alanlarda korunur; köşe değeri `0` da geçerlidir. Öğeye uygulanacak değerler izin listesiyle süzülür; çerçeve, saydam yüzey ve gölge seçenekleri erişilebilirlik ve komut/URL sınırlarını kaldırmaz.
 - **Testler:** `node --test server/design-policy.test.mjs server/design-selection.test.mjs`; öncelik sırası, oyun kapsamı, sıfır köşe değeri, izinli stil değerleri ve seçili öğe sınırları.
 
-## Özgünlük denetimi ve DESIGN.md (v9.31.0)
+## Özgünlük denetimi ve DESIGN.md (v9.44.2)
 
 - **Nerede:** `server/design-originality.mjs` (kural ve denetim), `DESIGN.md` (kabuğun varsayılan görünüm özeti), Stüdyo üretiminin doğrulama adımı (`server/server.mjs`), Kod Ajanı istemi (`server/code-agent.mjs`).
 - **Ne yapar:** üretim ve Kod Ajanı istemlerine `DESIGN_POLICY` içinden kısa bir Özgünlük kuralı ekler. Üretim bittiğinde hazır mor-pembe gradyan, emoji ikon, her yüzeyde cam efekti, varsayılan Tailwind paleti, yer tutucu metin ve kalıp başlık izlerini tarar; sonucu iş akışında "Özgünlük denetimi" adımı ve `supervisor.originality` alanı olarak gösterir. Bulgular uyarıdır; kullanıcı bir kalıbı açıkça isterse o kalıp denetlenmez. `DESIGN.md` stil kilidi değildir; kaynak değerler `spectrum/tokens.css` içindedir.
 - **Testler:** `node --test server/design-originality.test.mjs server/design-policy.test.mjs`; temiz sayfa, altı iz, kullanıcının istediği kalıbın atlanması, betik içi metnin sayılmaması.
+
+## Oti Akışı: otomatik sağ panel, Sıradaki işler ve kutlama (v9.36.0)
+
+- **Nerede:** `spectrum/oti-flow.js`, `spectrum/oti-flow.css`; sohbet bağlantısı `spectrum/seven-pages.js` (prompt altı ve yanıt sonu), sağ panel düzeltmeleri `spectrum/right-web-panel.js/.css`, `spectrum/touch-gestures.css`, `spectrum/studio-v3.css`.
+- **Ne yapar:** Sohbet yanıtında tam HTML belgesi, SVG veya görsel bağlantısı bulunursa çıktıyı `gm:preview-artifact` ile sağ panele verir ve paneli Önizleme'de açar. Stüdyo (`gm:studio-run`) ve Kod Ajanı işleri başlarken geniş ekranda Akış'ı, bitince Önizleme'yi gösterir; panel kullanıcı tarafından başka sekmede açıldıysa değiştirmez. Tercih `localStorage` `gm.oti.autoPanel` ("0" kapalı). Yeni sohbette prompt altında en fazla dört "Sıradaki iş" gösterir: başarısız Actions, önizleme sorunları, bekleyen onay, açık PR, PR'sız dal, kişisel asistan onayları ve geliştirmesi; veri mevcut `/api/me/github/*` ve `/api/dot-factory/state` uçlarından okunur, yeni sunucu ucu yoktur. Dokunuş öneriyi prompt alanına yazar, göndermez. Başarı anında `oti-celebrate` rozeti; `prefers-reduced-motion` açıkken konfeti yok. Olaylar `gm:track` `oti_flow` ile izlenir.
+- **Testler:** `node --test server/oti-flow.test.mjs` (görsel çıktı algılama, öncelik sırası, asistan önerileri); `tools/acceptance/v9340-oti-flow.mjs` (390/360/1440 px, ekranlar `validation/screens/v9340`).
 
 ## Kod Ajanı + Full Connect (v6.4)
 
@@ -1559,3 +1594,19 @@ Konuşma veya sesle sorun anlatıldığında kişisel ajan alanı otomatik tanı
   - **Bağlı Stüdyo Projeleri & Hesap Entegrasyonları:** Kullanıcı kendi Stüdyo web/ERP/oyun projelerini (`dot_agent_linked_apps`) sıkı sahip kontrolüyle asistanın Apple SpringBoard ekranına bağlayabilir ve sandbox `<iframe>` içinde çalıştırabilir; Google Workspace, GitHub, Mail, Canva ve Hostinger bağlantıları belirteç sızdırmadan durum rozeti olarak izlenir.
   - **Otomatik Değerlendirme, Keşfet Yerleşimi & Tek Tıkla Uyarlama:** `evaluateAssistantBlueprint` asistanları 4 boyutta (0–100) puanlayıp güvenlik ve `anonymizeSkillPattern` gizlilik temizliğinden geçirir; `featured` (>=82) veya `discover` (>=60) konumuna yerleştirir. Diğer kullanıcılar beğendikleri asistanları tek tıkla sıfır özel kayıt sızıntısıyla kendi hesabına uyarlayabilir (`POST /api/assistant-showcase/:id/adapt`). Yönetici moderasyonu (`PATCH /api/admin/assistant-showcase/:id`) 401/403/200 korumalıdır.
 - **Testler.** `node --test server/agent-tools-catalog.test.mjs server/assistant-showcase.test.mjs server/agent-os-tools.test.mjs server/dot-factory.test.mjs server/personal-agent-mobile-app.test.mjs`, tüm sunucu testleri (`node --test server/*.test.mjs`) ve `node tools/rules-check.mjs origin/main HEAD`.
+
+### Telefon ana ekranları (9.32.0)
+
+**Nerede** — Asistan Oluşturucu → Görünüm → Telefon ana ekranı. Telefonda Tema listesinden Standart ile eski düzene dönülür.
+
+**Ne yapar** — 50 düzen, kartlar ve görsel efektler sunar. Temanın numarası asistanın mobile_ui_json alanında kalır. Kurulum sonucundaki Bağla işlemi mevcut sahip kontrollü linked-apps yolunu kullanır. Bu işlem başka sistemlere yazma yetkisi vermez. Hızlı komutlar sohbet taslağı açar. Çizimler dekoratiftir, iş verileri bağlı modül ve uygulamalardan açılır.
+
+**Testler** — node --test server/phone-themes.test.mjs server/personal-agent-mobile-app.test.mjs server/assistant-showcase.test.mjs
+
+### Keşfet • Mobil uygulamalar 9.33.0
+
+| Nerede | Ne yapar | Testler |
+| --- | --- | --- |
+| spectrum/mobile-lab.js, spectrum/project-qr.js, spectrum/seven-studio.js, spectrum/agent-os/springboard.js | Keşfet örneklerini Stüdyo’ya aktarır. Kaydedilen projeyi hesap korumalı QR ile açar ve seçilen asistana proje ile ayrı kayıt modülü ekler. | server/mobile-lab.test.mjs |
+
+Telefon kamerası ile açılan özel önizlemede hesap oturumu gerekir. Canlı izle açıkken ön planda beş saniyede bir kaydedilmiş sürüm kontrol edilir. Değişiklikte önizleme yenilenir ve geçici girişler sıfırlanır. Kalıcı işlemler için asistanın Kayıtlar modülünü kullan. Uygulama örnekleri harici servis erişimi içermez. Plan ve dağıtım mağaza hazırlığını açar, otomatik gönderim yapmaz.

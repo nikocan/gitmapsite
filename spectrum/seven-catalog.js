@@ -668,6 +668,7 @@ function Store(props){
     <li class="gm-discover-step"><span class="gm-discover-step-num" aria-hidden="true">3</span><div><strong>Tek tıkla özelleştir</strong><small>“Stüdyo’da başla” diyerek renk ve içeriklerini hemen değiştir.</small></div></li>
    </ol>
   </section>
+  ${window.__gmQrApps&&html`<${window.__gmQrApps.GitmappAppsShelf} go=${go}/>`}
   <${SevenGallery} account=${props.account} open=${props.onOpenExample} toast=${props.toast} go=${go}/>
   ${Eco && html`<section class="sv-assistant-eco" aria-label="Asistan Vitrini ve Hazır Araçlar">
    <${Eco.AssistantShowcaseGallery}
@@ -1987,8 +1988,8 @@ function KreatorPage({auth,toast,openAuth,go,active,models,modelPreference}){
       <select aria-label="Anlatım tonu" disabled=${!!busy} value=${tone} onChange=${e=>setTone(e.target.value)}><option value="">Ton</option>${CR_TONES.map(t=>html`<option key=${t}>${t}</option>`)}</select>
      </div>
      <div class="creator-controls">
-      ${!!auth?.user?.admin&&html`<${ModelChoiceButton} choice=${choice} catalog=${models.data} compact=${true} expanded=${!!anchor} open=${e=>setAnchor(e.currentTarget)} disabled=${!!busy}/>`}
-      ${!!auth?.user?.admin&&anchor&&html`<${ModelPicker} models=${models} auth=${auth} sel=${choice} setSel=${next=>modelPreference.set(next)} anchor=${anchor} close=${()=>setAnchor(null)} go=${go}/>`}
+      <${ModelChoiceButton} auth=${auth} choice=${choice} catalog=${models.data} compact=${true} expanded=${!!anchor} open=${e=>setAnchor(e.currentTarget)} disabled=${!!busy}/>
+      ${anchor&&html`<${ModelPicker} models=${models} auth=${auth} sel=${choice} setSel=${next=>modelPreference.set(next)} anchor=${anchor} close=${()=>setAnchor(null)} go=${go}/>`}
       <button class="creator-send" disabled=${!!busy||!ready||topic.trim().length<3||!pl.length} onClick=${compose}>${busy==="compose"?"Yazıyor…":out?instruction.trim()?"Düzenle":"Yeniden üret":"Oluştur"} <${Icon} n="arrowUp" s=${18}/></button>
      </div>
     </div>

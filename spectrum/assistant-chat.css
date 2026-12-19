@@ -36,8 +36,8 @@
 [data-oti-chat=phone] :is(.pill-composer,.gm-mob-composer) textarea {order:-1;flex:0 0 100%;min-width:0;resize:none;min-height:44px;max-height:min(148px,calc(var(--app-h,700px) * .22));overflow:auto;box-sizing:border-box}
 [data-oti-chat=phone] :is(#plusBtn,.gm-mob-composer button:first-child){margin-right:auto}
 [data-oti-chat=phone] :is(.c-btn,.gm-mob-ico){width:44px;height:44px;border-radius:50%;border:0;color:var(--chat-ink);background:none}
-[data-oti-chat=phone] :is(.live.on,.is-live.on){outline:2px solid var(--chat-accent)}
-[data-oti-chat] :focus-visible{outline:2px solid currentColor;outline-offset:2px}
+[data-oti-chat=phone] :is(.live.on,.is-live.on){outline:0;box-shadow:0 2px 10px -2px color-mix(in oklab,var(--chat-accent) 36%,transparent),0 0 6px 0 color-mix(in oklab,var(--chat-accent) 22%,transparent)}
+[data-oti-chat] :focus-visible{outline:0;box-shadow:0 2px 10px -2px color-mix(in oklab,currentColor 36%,transparent),0 0 6px 0 color-mix(in oklab,currentColor 22%,transparent);outline-offset:2px}
 [data-oti-chat] button:disabled{opacity:.54;cursor:default}
 @layer assistant {
  [data-oti-chat] :is(.gm-dot-composer,.pill-composer,.gm-mob-composer){
