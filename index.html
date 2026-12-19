@@ -163,7 +163,7 @@
 <script src="spectrum/night-stage.js?v=9.26.0"></script>
 <script src="spectrum/dot-bridge.js?v=9.4.1"></script>
 <script src="spectrum/dot-guardian.js?v=9.5.0"></script>
-<script src="spectrum/dot.js?v=9.27.3"></script>
+<script src="spectrum/dot.js?v=9.37.0"></script>
 <script src="spectrum/field-sales.js?v=9.9.0"></script>
 <script src="spectrum/agent-mobile-3d.js?v=9.24.0"></script>
 <script src="spectrum/agent-cloud-mobile.js?v=7.11.0"></script>
@@ -246,6 +246,7 @@
 <link rel="stylesheet" href="spectrum/serene-studio.css?v=9.27.3">
 <link rel="stylesheet" href="spectrum/studio-v3.css?v=9.36.0">
 <link rel="stylesheet" href="spectrum/oti-flow.css?v=9.36.0">
+<link rel="stylesheet" href="spectrum/oti-core.css?v=9.37.0">
 <script>
 const {useState,useEffect,useMemo,useCallback,useRef}=React;
 document.addEventListener("pointerdown",()=>{document.documentElement.dataset.pointerFocus=""},true);
@@ -340,8 +341,15 @@ const ContentReportDialog=p=>React.createElement(getGmDlLegal().ContentReportDia
 const AdminComplianceReports=p=>React.createElement(getGmDlLegal().AdminComplianceReports,p);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.36.0";
+const VERSION="9.37.0";
 const CHANGELOG=[
+ {v:"9.37.0",date:"2026-12-19",items:[
+  "Oti yeni kompakt komuta çubuğuyla açılıyor: üstte tek sırada Menü, Ara, Sessize al / Sesi aç, Sesli görüşme, Geliştirme akışı, Sohbeti küçült, Sağ panele al, Küçült, Diğer ve Kapat. Kırık açılan eski sol menü artık yalnız istediğinde çekmece olarak açılıyor.",
+  "Oti Gitmapp çekirdeğinde çalışıyor gibi davranıyor: başlıkta hangi sayfada olduğunu (örn. “Beklemede · Stüdyo”) gösteriyor; sayfaları senin yerine gezip işlemleri yürütürken durumu “Çalışıyor”a geçiyor.",
+  "Beklemede Oti sakin duruyor: arka plan koyu ve sade, küre soluk, durum noktası gri. Çalışırken ya da konuşurken kenarlardan ışık sızıyor ve arada sayfadan ince bir ışık bandı geçiyor; böylece aktif olduğunu renginden anlıyorsun. Hareketi azalt ayarında ışık sabit kalır.",
+  "Geliştirirken sohbeti “Sağ panele al” ile sağa taşıyabilirsin; çalışma alanın solda açık kalır. “Sohbeti küçült” ile yalnız geliştirme akışı ve mesaj kutusu kalır. Seçimin bu cihazda hatırlanır.",
+  "Üst çubuktaki bilgi (ⓘ) ve geri bildirim ikonları kaldırıldı; geri bildirimi sol menüden ve Ayarlar’dan göndermeye devam edebilirsin."
+ ]},
  {v:"9.36.0",date:"2026-12-19",items:[
   "Sohbette Oti tam bir web sayfası, çizim ya da görsel ürettiğinde sağ panel kendiliğinden Önizleme ile açılır; Stüdyo veya Kod Ajanı çalışırken geniş ekranda önce Akış görünür, iş bitince Önizleme’ye geçer. Bu davranış Sohbet’i bölmez, panel kapatılınca sohbete dönülür.",
   "Yeni sohbette prompt kutusunun altında “Sıradaki işler” var: başarısız GitHub testleri, açık PR’lar, PR’ı olmayan dallar, önizleme sorunları ve kişisel asistanının bekleyen onaylarından çıkarılır. Birine dokununca öneri prompt alanına yazılır; göndermeden önce düzenleyebilirsin.",
@@ -3505,9 +3513,7 @@ function App(){
    <nav class="gm-top-tabs" role="tablist" aria-label="Ana görünüm">${barTabs.map(tab=>html`<button key=${tab.id} type="button" role="tab" data-mode=${tab.id} aria-label=${tab.label} title=${tab.label} aria-selected=${tab.active} class=${"gm-top-tab"+(tab.active?" is-active":"")} onClick=${tab.onClick}>${tab.icon&&html`<${Icon} n=${tab.icon} s=${18}/>`}<span>${tab.label}</span></button>`)}</nav>
    <div class="gm-wb-right">
     ${adminBar&&html`<${SevenTheme} appearance=${appearance}/>`}
-    ${(()=>{const activeHelpTopic=cp?"oti":view==="studio"?(workspaceContext?.outputTab==="design"?"design":workspaceContext?.outputTab==="web"?"web":workspaceContext?.outputTab==="desk"?"desk":workspaceContext?.outputTab==="image"?"image":workspaceContext?.outputTab==="code"||workspaceContext?.outputTab==="diff"?"code":workspaceContext?.outputTab==="server"?"server":workspaceContext?.outputTab==="form"?"form":workspaceContext?.outputTab==="activity"?"activity":workspaceContext?.outputTab==="tools"||workspaceContext?.outputTab==="canva"?"tools":workspaceContext?.paneOpen?"preview":"studio"):(window.GitmappInfoHelp?.TOPICS?.[view]?view:"ana");return html`<${InfoHelp} topic=${activeHelpTopic} compact=${true}/>`})()}
     ${!adminBar&&html`<${SahneHeaderSwitcher} appearance=${appearance} onSetAppearance=${next=>{window.GitmappAppearance.setPreference(next);track("navigation_menu",{query:"appearance:"+next})}} openSettings=${tab=>openSettings(tab)}/>`}
-    <button type="button" class="ag-top-fb-btn" aria-label="Geri bildirim gönder" title="Geri bildirim gönder" onClick=${()=>setFbOpen(true)}><${Icon} n="messageSquare" s=${16}/></button>
     <div id="dot-controls" class="gm-live-assistant-bar" role="group" aria-label="Oti">
      <button type="button" class=${"gm-live-trigger gm-dot-trigger"+(liveAssistant.ready?" is-live":liveAssistant.open&&!liveAssistant.minimized?" is-open":"")} data-role=${mode==="admin"&&isAdm?"admin":"user"} aria-expanded=${liveAssistant.open&&!liveAssistant.minimized} aria-label="Oti’yi aç veya kapat" title="Oti (Alt+D)" onClick=${()=>{window.GitmappDotAudio?.unlock?.();openDot("call",null,{toggle:true})}}>
       <${DotAuroraOrb} state=${liveAssistant.auroraState||"idle"} level=${liveAssistant.level||0} size=${28} compact=${true}/>

@@ -414,7 +414,8 @@ test("v9.19.0: İstemci UX, sessiz mod, HTML şablon kapasitesi ve yardım sözl
   assert.match(dotJs, /\/api\/oti\/follow\/seen-all/);
   assert.match(dotJs, /Arka Plan Takibi & Hatalar/);
   assert.match(dotJs, /Oti ile çöz/);
-  assert.match(dotJs, /GitmappInfoHelp\?\.render\?\.\("oti"/);
+  // v9.37.0: Oti başlığı kompakt komuta çubuğuna dönüştü; boş dönen bilgi ikonu kaldırıldı.
+  assert.match(dotJs, /oti-cmd-bar/);
 
   for (const topic of ["studio", "preview", "web", "screenshots", "oti", "yapay-zeka", "sablonlar", "activity", "design"]) {
     assert.match(infoHelpJs, new RegExp(`["']?${topic}["']?\\s*:`));
