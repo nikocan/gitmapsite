@@ -1,17 +1,9 @@
-/* Gitmapp v9.28.0 · Stüdyo v3 kabuğu
-   Lacivert yan menü ve modül renkleri. Oti ışık perdesi, animasyonları ve simgeleri değiştirilmez.
+/* Gitmapp v9.28.0 · Stüdyo v3 kabuğu (v9.30.0: Pin + top paleti, gece/gündüz)
+   Yan menü ve modül renkleri. Oti ışık perdesi, animasyonları ve simgeleri değiştirilmez.
    Yalnız kabuk yüzeylerine uygulanır (.app.work-shell); önizleme iframe'i ve üretilen projeler etkilenmez.
    Kalın sol vurgu çizgisi yok (TASARIM-KARARLARI "Yan vurgu çizgisi yok"). */
 
 :root {
-  --sv3-navy: #0B1F44;
-  --sv3-navy-2: #132B57;
-  --sv3-navy-line: rgba(255, 255, 255, 0.08);
-  --sv3-primary: #2563EB;
-  --sv3-canvas: #F4F7FB;
-  --sv3-line: #E3E8F0;
-  --sv3-ink: #0B1F44;
-  --sv3-muted: #5B6B86;
   /* Modül renkleri */
   --sv3-genel: #3B82F6;
   --sv3-projeler: #818CF8;
@@ -26,23 +18,58 @@
 }
 
 @layer oti {
-  /* 1. Lacivert yan menü (açık ve koyu temada aynı) */
+  /* 0. Pin + top paleti: gece (varsayılan) ve gündüz. Yan menü ve sağ panel aynı yüzeyi paylaşır. */
+  :root[data-spectrum] #root .app.work-shell {
+    --sv3-bg: #121214;
+    --sv3-side: #1B1B1F;
+    --sv3-raised: #232328;
+    --sv3-hover: #2A2A30;
+    --sv3-line: #2A2A30;
+    --sv3-text: #F5F5F7;
+    --sv3-muted: #A6A6AE;
+    --sv3-acc: #FF4F7B;
+    --sv3-acc-strong: #D1104A;
+    --sv3-acc2: #8B7CF6;
+    --sv3-warn: #F5A524;
+    --sv3-err: #FF7A45;
+    --sv3-ok: #36CF8A;
+    --sv3-shine: #FFD9E4;
+    --sv3-grad: linear-gradient(135deg, #C8103E, #B81F72);
+  }
+  :is(html[data-appearance="light"], :root[data-spectrum="light"]) #root .app.work-shell {
+    --sv3-bg: #FFFFFF;
+    --sv3-side: #F6F6F5;
+    --sv3-raised: #FFFFFF;
+    --sv3-hover: #ECECEA;
+    --sv3-line: #E7E7E4;
+    --sv3-text: #0D0C22;
+    --sv3-muted: #5C5B68;
+    --sv3-acc: #D1104A;
+    --sv3-acc-strong: #D1104A;
+    --sv3-acc2: #5B4BD6;
+    --sv3-warn: #965A00;
+    --sv3-err: #B8431C;
+    --sv3-ok: #0B7A57;
+    --sv3-shine: #FF92B0;
+  }
+
+  /* 1. Yan menü: gece antrasit, gündüz kırık beyaz */
   :root[data-spectrum] #root .app.work-shell > aside.side.cc-side {
-    background: var(--sv3-navy) !important;
+    background: var(--sv3-side) !important;
     background-image: none !important;
-    color: #E6ECF7 !important;
-    border-right: 1px solid var(--sv3-navy-line) !important;
+    color: var(--sv3-text) !important;
+    border-right: 1px solid var(--sv3-line) !important;
     box-shadow: none !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
   }
 
   :root[data-spectrum] #root .app.work-shell > aside.side.cc-side :is(.sv-word, .logo strong, .ag-side-sec-head, .ag-side-sec-head span) {
-    color: #FFFFFF !important;
+    color: var(--sv3-text) !important;
   }
 
   :root[data-spectrum] #root .app.work-shell > aside.side.cc-side .ag-side-sec-head > span {
-    color: #9FB0CC !important;
+    color: var(--sv3-muted) !important;
     font-size: 11px !important;
     font-weight: 700 !important;
     letter-spacing: 0.08em !important;
@@ -50,9 +77,9 @@
   }
 
   :root[data-spectrum] #root .app.work-shell > aside.side.cc-side .ag-side-new-chat {
-    background: var(--sv3-navy-2) !important;
-    border: 1px solid rgba(255, 255, 255, 0.12) !important;
-    color: #FFFFFF !important;
+    background: var(--sv3-raised) !important;
+    border: 1px solid var(--sv3-line) !important;
+    color: var(--sv3-text) !important;
   }
 
   /* 2. Modül menüsü */
@@ -62,13 +89,13 @@
     padding: 4px 0 10px !important;
     margin: 0 !important;
     border: 0 !important;
-    border-bottom: 1px solid var(--sv3-navy-line) !important;
+    border-bottom: 1px solid var(--sv3-line) !important;
   }
 
   :root[data-spectrum] #root .app.work-shell .sv3-modules-title {
     display: block;
     padding: 8px 10px 6px;
-    color: #9FB0CC;
+    color: var(--sv3-muted);
     font-size: 11px;
     font-weight: 700;
     letter-spacing: 0.08em;
@@ -86,7 +113,7 @@
     border: 0 !important;
     border-radius: 12px !important;
     background: transparent !important;
-    color: #DCE4F2 !important;
+    color: var(--sv3-text) !important;
     font-size: 14px !important;
     font-weight: 600 !important;
     text-align: left !important;
@@ -111,12 +138,12 @@
     width: 30px;
     height: 30px;
     border-radius: 9px;
-    background: color-mix(in srgb, var(--mod) 18%, transparent);
-    color: var(--mod);
+    background: color-mix(in srgb, var(--mod) 18%, transparent) !important;
+    color: var(--mod) !important;
   }
 
   :root[data-spectrum] #root .app.work-shell .ag-side-quick .sv3-mod .sv3-mod-label {
-    color: #DCE4F2 !important;
+    color: var(--sv3-text) !important;
     flex: 1;
     min-width: 0;
     overflow: hidden;
@@ -125,23 +152,24 @@
   }
 
   :root[data-spectrum] #root .app.work-shell .ag-side-quick .ag-sq-btn.sv3-mod:hover {
-    background: rgba(255, 255, 255, 0.07) !important;
-    color: #FFFFFF !important;
+    background: var(--sv3-hover) !important;
+    color: var(--sv3-text) !important;
   }
 
   :root[data-spectrum] #root .app.work-shell .ag-side-quick .ag-sq-btn.sv3-mod.on {
-    background: var(--sv3-primary) !important;
+    background: var(--sv3-grad) !important;
     color: #FFFFFF !important;
   }
+  :root[data-spectrum] #root .app.work-shell .ag-side-quick .ag-sq-btn.sv3-mod.on .sv3-mod-label { color: #FFFFFF !important; }
 
   :root[data-spectrum] #root .app.work-shell .ag-sq-btn.sv3-mod.on .sv3-mod-ico {
-    background: #FFFFFF;
-    color: var(--sv3-primary);
+    background: rgba(255, 255, 255, 0.22);
+    color: #FFFFFF;
   }
 
   /* Klavye odağı seçili durumdan ayrı görünür */
   :root[data-spectrum] #root .app.work-shell .ag-side-quick .ag-sq-btn.sv3-mod:focus-visible {
-    outline: 2px solid #93C5FD !important;
+    outline: 2px solid var(--sv3-acc) !important;
     outline-offset: 2px !important;
   }
 
@@ -152,7 +180,7 @@
     height: 20px;
     padding: 0 6px;
     border-radius: 999px;
-    background: #EA580C !important;
+    background: var(--sv3-acc-strong) !important;
     color: #FFFFFF !important;
     font-size: 11px;
     font-weight: 800;
@@ -189,8 +217,8 @@
     overflow: hidden;
     border: 1px solid rgba(255, 255, 255, 0.55) !important;
     border-radius: 16px !important;
-    background: #0B1F44 !important;
-    box-shadow: 0 10px 24px -14px rgba(11, 31, 68, 0.55) !important;
+    background: #1B1B1F !important;
+    box-shadow: 0 10px 24px -14px rgba(13, 12, 34, 0.55) !important;
     cursor: pointer;
   }
 
@@ -205,7 +233,7 @@
   :root[data-spectrum] #root .app.work-shell .gm-kind-card:hover img { transform: scale(1.05); }
 
   :root[data-spectrum] #root .app.work-shell .gm-kind-card:focus-visible {
-    outline: 3px solid #2563EB !important;
+    outline: 3px solid var(--sv3-acc) !important;
     outline-offset: 3px !important;
   }
 
@@ -219,7 +247,7 @@
     max-width: calc(100% - 16px);
     padding: 4px 9px 4px 7px;
     border-radius: 999px;
-    background: rgba(11, 31, 68, 0.78);
+    background: rgba(18, 18, 20, 0.78);
     -webkit-backdrop-filter: blur(6px);
     backdrop-filter: blur(6px);
     color: #FFFFFF;
@@ -238,10 +266,10 @@
     :root[data-spectrum] #root .app.work-shell .gm-kind-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   }
 
-  /* Seçili tür düğmesi gece ve gündüzde aynı net mavi */
+  /* Seçili tür düğmesi: Pin + top geçişi, beyaz yazı (≥5.8:1) */
   :root[data-spectrum] #root .app.work-shell .gm-home-starter-pills > button.on {
-    background: #2563EB !important;
-    border-color: #2563EB !important;
+    background: var(--sv3-grad) !important;
+    border-color: transparent !important;
     color: #FFFFFF !important;
   }
   :root[data-spectrum] #root .app.work-shell .gm-home-starter-pills > button.on svg { color: #FFFFFF !important; }
@@ -323,28 +351,28 @@
 
     /* Gündüz: telefonda net, ayırt edilebilir renkler */
     :is(html[data-appearance="light"], :root[data-spectrum="light"]) #root .app.work-shell[data-screen="ana"] .gm8-home #home-reference-title {
-      color: #0B1F44 !important;
+      color: #0D0C22 !important;
     }
     :is(html[data-appearance="light"], :root[data-spectrum="light"]) #root .app.work-shell[data-screen="ana"] .gm8-home form.home-reference-composer {
       background: #FFFFFF !important;
-      border: 1.5px solid #C3CFE2 !important;
-      box-shadow: 0 12px 28px -16px rgba(11, 31, 68, 0.45) !important;
+      border: 1.5px solid #D9D8D4 !important;
+      box-shadow: 0 12px 28px -16px rgba(13, 12, 34, 0.35) !important;
     }
     :is(html[data-appearance="light"], :root[data-spectrum="light"]) #root .app.work-shell[data-screen="ana"] .gm8-home .home-reference-composer textarea {
-      color: #0B1F44 !important;
+      color: #0D0C22 !important;
     }
     :is(html[data-appearance="light"], :root[data-spectrum="light"]) #root .app.work-shell[data-screen="ana"] .gm8-home .home-reference-composer textarea::placeholder {
-      color: #4A5B78 !important;
+      color: #5C5B68 !important;
       opacity: 1 !important;
     }
     :is(html[data-appearance="light"], :root[data-spectrum="light"]) #root .app.work-shell[data-screen="ana"] .gm8-home .gm-home-starter-pills > button {
       background: #FFFFFF !important;
-      border: 1.5px solid #C3CFE2 !important;
-      color: #0B1F44 !important;
+      border: 1.5px solid #D9D8D4 !important;
+      color: #0D0C22 !important;
     }
     :is(html[data-appearance="light"], :root[data-spectrum="light"]) #root .app.work-shell[data-screen="ana"] .gm8-home .gm-home-starter-pills > button.on {
-      background: #2563EB !important;
-      border-color: #2563EB !important;
+      background: var(--sv3-grad) !important;
+      border-color: transparent !important;
       color: #FFFFFF !important;
     }
     :is(html[data-appearance="light"], :root[data-spectrum="light"]) #root .app.work-shell[data-screen="ana"] .gm8-home .gm-home-starter-pills > button.on svg {
@@ -473,4 +501,266 @@
       justify-content: center;
     }
   }
+}
+
+/* ── v9.30.0 · Pin + top: çalışma durumu simgeleri, parlak çalışma yazısı, sağ panel ve Yan sohbet ── */
+@layer oti {
+  /* Çalışan satır: pembe-mor parlak yazı (oti.css'teki animasyon aynen kalır, yalnız renkler) */
+  :root[data-spectrum] #root .app.work-shell .thread-nav .thread-row-wrap .thread-link > span.gm-live-text {
+    background-image: linear-gradient(90deg, var(--sv3-acc) 0%, var(--sv3-shine) 45%, var(--sv3-acc2) 70%, var(--sv3-acc) 100%) !important;
+    background-size: 220% 100% !important;
+  }
+  :root[data-spectrum] #root .app.work-shell .thread-nav .thread-row-wrap .ag-run-dots i { background: var(--sv3-acc) !important; }
+
+  /* Durum simgeleri satırın sağında: bekliyor sarı, hata turuncu, bitti yeşil */
+  :root[data-spectrum] #root .app.work-shell .thread-row-wrap[data-status="wait"] .thread-alert { color: var(--sv3-warn) !important; }
+  :root[data-spectrum] #root .app.work-shell .thread-row-wrap[data-status="err"] .thread-alert { color: var(--sv3-err) !important; }
+  :root[data-spectrum] #root .app.work-shell .thread-row-wrap .thread-done {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    margin-left: 4px;
+    color: var(--sv3-ok);
+  }
+  :root[data-spectrum] #root .app.work-shell .thread-row-wrap .thread-unread { background: var(--sv3-acc) !important; }
+  :root[data-spectrum] #root .app.work-shell .thread-row-wrap .thread-link[aria-current="true"] {
+    background: var(--sv3-hover) !important;
+    color: var(--sv3-text) !important;
+  }
+  :root[data-spectrum] #root .app.work-shell .thread-row-wrap .thread-link:hover { background: var(--sv3-hover) !important; }
+  :root[data-spectrum] #root .app.work-shell > aside.side.cc-side :is(.thread-link, .thread-time) { color: var(--sv3-text) !important; }
+  :root[data-spectrum] #root .app.work-shell > aside.side.cc-side .thread-time { color: var(--sv3-muted) !important; }
+
+  /* unified.css'teki sabit lacivert menü yüzeyleri de paletle değişir (masaüstü ve telefon menüsü) */
+  :root[data-spectrum] #root .app.work-shell :is(#workspace-navigation, #mobile-navigation) {
+    --bg: var(--sv3-side);
+    --bg2: var(--sv3-raised);
+    --txt: var(--sv3-text);
+    --mut: var(--sv3-muted);
+    --line: var(--sv3-line);
+    --spectrum-shell: var(--sv3-side);
+    --spectrum-panel: var(--sv3-side);
+    --spectrum-bg: var(--sv3-side);
+    --spectrum-raised: var(--sv3-raised);
+    --spectrum-text: var(--sv3-text);
+    --spectrum-muted: var(--sv3-muted);
+    --spectrum-hover: var(--sv3-hover);
+    --oti-side: var(--sv3-side);
+    --oti-ink: var(--sv3-text);
+    --oti-muted: var(--sv3-muted);
+    --oti-line: var(--sv3-line);
+    background: var(--sv3-side) !important;
+    color: var(--sv3-text) !important;
+    border-color: var(--sv3-line) !important;
+  }
+  :root[data-spectrum] #root .app.work-shell :is(#workspace-navigation, #mobile-navigation) :is(.thread-nav, .thread-head, .thread-scroll, .thread-foot, .side-top, .side-foot, .navs, .thread-list) {
+    background: var(--sv3-side) !important;
+    color: var(--sv3-text) !important;
+  }
+  :root[data-spectrum] #root .app.work-shell :is(#workspace-navigation, #mobile-navigation) :is(.nav, .thread-work, .thread-link, .thread-search, .thread-close, .thread-back, .thread-row, .logo, .thread-empty, .nav-section summary) {
+    color: var(--sv3-text) !important;
+  }
+  :root[data-spectrum] #root .app.work-shell :is(#workspace-navigation, #mobile-navigation) :is(.nav, .thread-work, .thread-link, .thread-row):hover {
+    background: var(--sv3-hover) !important;
+  }
+  :root[data-spectrum] #root .app.work-shell :is(#workspace-navigation, #mobile-navigation) :is(.nav.on, .nav.active, .thread-create, [aria-current=page]) {
+    background: var(--sv3-grad) !important;
+    color: #FFFFFF !important;
+  }
+
+  /* Gündüz: modül simgeleri koyulaşır, açık zeminde okunur */
+  :is(html[data-appearance="light"], :root[data-spectrum="light"]) #root .app.work-shell .sv3-mod .sv3-mod-ico {
+    background: color-mix(in srgb, var(--mod) 16%, #FFFFFF) !important;
+    color: color-mix(in srgb, var(--mod) 55%, #0D0C22) !important;
+  }
+  :root[data-spectrum] #root .app.work-shell .ag-side-quick .ag-sq-btn.sv3-mod.on .sv3-mod-ico {
+    background: rgba(255, 255, 255, 0.22) !important;
+    color: #FFFFFF !important;
+  }
+  :root[data-spectrum] #root .app.work-shell .sv3-mod .sv3-mod-ico svg { color: inherit !important; stroke: currentColor; }
+  /* Menü küçük düğmeleri ve alt ortam satırı */
+  :root[data-spectrum] #root .app.work-shell > aside.side.cc-side :is(.ag-side-sec-add, .ag-side-filter-btn) {
+    background: var(--sv3-raised) !important;
+    border: 1px solid var(--sv3-line) !important;
+    color: var(--sv3-text) !important;
+  }
+  :root[data-spectrum] #root .app.work-shell > aside.side.cc-side .ag-side-env-foot {
+    background: var(--sv3-raised) !important;
+    border-color: var(--sv3-line) !important;
+  }
+  :root[data-spectrum] #root .app.work-shell > aside.side.cc-side .ag-side-env-foot :is(span, button, svg) {
+    color: var(--sv3-muted) !important;
+  }
+
+  /* Telefon menüsü (#mobile-navigation) masaüstü menüsüyle aynı düğme ve başlık renklerini alır */
+  :root[data-spectrum] #root .app.work-shell #mobile-navigation :is(.ag-side-new-chat, .ag-side-sec-add, .ag-side-filter-btn) {
+    background: var(--sv3-raised) !important;
+    border: 1px solid var(--sv3-line) !important;
+    color: var(--sv3-text) !important;
+  }
+  :root[data-spectrum] #root .app.work-shell #mobile-navigation .ag-side-sec-head > span,
+  :root[data-spectrum] #root .app.work-shell #mobile-navigation .ag-side-sec-head .ag-side-sec-toggle {
+    color: var(--sv3-muted) !important;
+  }
+
+  /* Sağ panel: yan menüyle aynı yüzey, gece/gündüz */
+  :root[data-spectrum] #root .app.work-shell .ag-right-panel {
+    --spectrum-surface: var(--sv3-side);
+    --spectrum-raised: var(--sv3-raised);
+    --spectrum-line: var(--sv3-line);
+    --spectrum-text: var(--sv3-text);
+    --spectrum-muted: var(--sv3-muted);
+    --spectrum-hover: var(--sv3-hover);
+    background: var(--sv3-side) !important;
+    color: var(--sv3-text) !important;
+    border-color: var(--sv3-line) !important;
+  }
+  :root[data-spectrum] #root .app.work-shell .ag-right-panel .ag-rp-head {
+    background: var(--sv3-side) !important;
+    border-bottom: 1px solid var(--sv3-line) !important;
+  }
+  :root[data-spectrum] #root .app.work-shell .ag-right-panel .ag-rp-tabs {
+    background: transparent !important;
+    border: 0 !important;
+    gap: 4px !important;
+  }
+  :root[data-spectrum] #root .app.work-shell .ag-right-panel .ag-rp-tabs button {
+    min-height: 36px !important;
+    color: var(--sv3-muted) !important;
+    border-radius: 9px !important;
+  }
+  :root[data-spectrum] #root .app.work-shell .ag-right-panel .ag-rp-tabs button[aria-selected="true"] {
+    background: var(--sv3-hover) !important;
+    color: var(--sv3-text) !important;
+    box-shadow: inset 0 -2px 0 var(--sv3-acc) !important;
+  }
+  :root[data-spectrum] #root .app.work-shell .ag-right-panel .ag-rp-tabs button:focus-visible,
+  :root[data-spectrum] #root .app.work-shell .ag-right-panel .ag-rp-ib:focus-visible {
+    outline: 2px solid var(--sv3-acc) !important;
+    outline-offset: 1px !important;
+  }
+  :root[data-spectrum] #root .app.work-shell .ag-right-panel .ag-rp-ib { color: var(--sv3-muted) !important; }
+  :root[data-spectrum] #root .app.work-shell .ag-right-panel .ag-rp-ib:hover { color: var(--sv3-text) !important; background: var(--sv3-hover) !important; }
+
+  /* Yan sohbet */
+  :root[data-spectrum] #root .app.work-shell .gm-side-chat {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+  }
+  :root[data-spectrum] #root .app.work-shell .gm-side-chat[hidden] { display: none; }
+  :root[data-spectrum] #root .app.work-shell .gm-sc-list {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 16px 14px;
+  }
+  :root[data-spectrum] #root .app.work-shell .gm-sc-intro {
+    margin: auto 0 0;
+    color: var(--sv3-muted);
+    font-size: 13px;
+    line-height: 1.55;
+  }
+  :root[data-spectrum] #root .app.work-shell .gm-sc-msg {
+    max-width: 88%;
+    padding: 9px 12px;
+    border-radius: 14px;
+    font-size: 13.5px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    color: var(--sv3-text);
+  }
+  :root[data-spectrum] #root .app.work-shell .gm-sc-msg.is-user {
+    align-self: flex-end;
+    background: var(--sv3-hover);
+    border-bottom-right-radius: 4px;
+  }
+  :root[data-spectrum] #root .app.work-shell .gm-sc-msg.is-bot { align-self: flex-start; padding-left: 2px; }
+  :root[data-spectrum] #root .app.work-shell .gm-sc-shine {
+    background: linear-gradient(90deg, var(--sv3-acc), var(--sv3-shine), var(--sv3-acc2), var(--sv3-acc));
+    background-size: 220% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: sv3Shine 2.4s linear infinite;
+    font-weight: 600;
+  }
+  :root[data-spectrum] #root .app.work-shell .gm-sc-err { margin: 0; color: var(--sv3-err); font-size: 13px; }
+  :root[data-spectrum] #root .app.work-shell .gm-sc-composer {
+    display: flex;
+    align-items: flex-end;
+    gap: 6px;
+    margin: 0 12px 12px;
+    padding: 6px 6px 6px 12px;
+    border: 1px solid var(--sv3-line);
+    border-radius: 16px;
+    background: var(--sv3-raised);
+  }
+  :root[data-spectrum] #root .app.work-shell .gm-sc-composer:focus-within { border-color: var(--sv3-acc); }
+  :root[data-spectrum] #root .app.work-shell .gm-sc-composer textarea {
+    flex: 1;
+    min-height: 36px;
+    max-height: 140px;
+    padding: 8px 0;
+    border: 0;
+    outline: 0;
+    resize: none;
+    background: transparent;
+    color: var(--sv3-text);
+    font: inherit;
+    font-size: 14px;
+    field-sizing: content;
+  }
+  :root[data-spectrum] #root .app.work-shell .gm-sc-composer textarea::placeholder { color: var(--sv3-muted); opacity: 1; }
+  :root[data-spectrum] #root .app.work-shell .gm-sc-composer :is(.gm-sc-ib, .gm-sc-send) {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: 36px;
+    height: 36px;
+    border: 0;
+    border-radius: 50%;
+    cursor: pointer;
+  }
+  :root[data-spectrum] #root .app.work-shell .gm-sc-composer .gm-sc-ib { background: transparent; color: var(--sv3-muted); }
+  :root[data-spectrum] #root .app.work-shell .gm-sc-composer .gm-sc-send { background: var(--sv3-grad); color: #FFFFFF; }
+  :root[data-spectrum] #root .app.work-shell .gm-sc-composer .gm-sc-send:disabled { opacity: 0.45; cursor: default; }
+  :root[data-spectrum] #root .app.work-shell .gm-sc-composer :is(.gm-sc-ib, .gm-sc-send):focus-visible {
+    outline: 2px solid var(--sv3-acc);
+    outline-offset: 2px;
+  }
+  @media (max-width: 640px) {
+    :root[data-spectrum] #root .app.work-shell .gm-sc-composer :is(.gm-sc-ib, .gm-sc-send) { width: 44px; height: 44px; }
+    :root[data-spectrum] #root .app.work-shell .gm-sc-composer textarea { font-size: 16px; }
+  }
+}
+
+@keyframes sv3Shine { to { background-position: -220% 0; } }
+
+@layer oti {
+  @media (prefers-reduced-motion: reduce) {
+    :root[data-spectrum] #root .app.work-shell .gm-sc-shine {
+      animation: none;
+      -webkit-text-fill-color: currentColor;
+      color: var(--sv3-acc);
+      background: none;
+    }
+    :root[data-spectrum] #root .app.work-shell .thread-nav .thread-row-wrap .thread-link > span.gm-live-text {
+      background-image: none !important;
+      -webkit-text-fill-color: currentColor !important;
+      color: var(--sv3-acc) !important;
+    }
+  }
+  /* Uygulama içi "hareketi azalt" (html.rm) ayarı da aynı */
+  :root.rm[data-spectrum] #root .app.work-shell .thread-nav .thread-row-wrap .thread-link > span.gm-live-text {
+    background-image: none !important;
+    -webkit-text-fill-color: currentColor !important;
+    color: var(--sv3-acc) !important;
+  }
+  :root.rm[data-spectrum] #root .app.work-shell .gm-sc-shine { animation: none; -webkit-text-fill-color: currentColor; color: var(--sv3-acc); background: none; }
 }

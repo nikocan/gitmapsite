@@ -10,7 +10,7 @@ test("v9.28.0 Stüdyo v3 kabuğu: stil dosyası en son yüklenir ve Güncellemel
   assert.match(html, /const VERSION="9\.28\.\d+";|const VERSION="9\.(?:29|[3-9]\d)\.\d+";/);
   assert.match(html, /\{v:"9\.28\.0",date:"2026-12-19",items:\[\n  "Stüdyo v3 kabuğu/);
   const serene = html.indexOf("spectrum/serene-studio.css");
-  const v3 = html.indexOf("spectrum/studio-v3.css?v=9.2");
+  const v3 = html.indexOf("spectrum/studio-v3.css?v=9.");
   assert.ok(serene > 0 && v3 > serene, "studio-v3.css serene-studio.css'ten sonra yüklenmeli");
   assert.match(html, /<\$\{AntigravitySidebarQuickNav\} activeView=\$\{view\} runningCount=\$\{organized\.counts\.running\} isAdmin=\$\{!!auth\.user\?\.admin\} onGo=\$\{k=>\{resetRail\(\);setMore\(false\);navGo\(k\)\}\}/);
 });
@@ -59,4 +59,24 @@ test("v9.29.1 Kullanıcılar tablosu: rol etiketi ve telefonda satır kartı", (
   assert.match(css, /@media \(max-width: 640px\)[\s\S]*\.adm-users \.adm-u-act \.btn \{[^}]*min-height: 44px/);
   const html = read("index.html");
   assert.match(html, /\{v:"9\.29\.1",date:"2026-12-19",items:\[\n  "Yönetim > Kullanıcılar tablosu/);
+});
+
+test("v9.30.0 Pin + top renkleri gece/gündüz, durum işaretleri ve Yan sohbet", () => {
+  const css = read("spectrum/studio-v3.css");
+  assert.equal(/#0B1F44|#2563EB/i.test(css), false, "lacivert/mavi kalmadı");
+  assert.match(css, /:root\[data-spectrum\] #root \.app\.work-shell \{[^}]*--sv3-side: #1B1B1F;[^}]*--sv3-acc: #FF4F7B;/);
+  assert.match(css, /:is\(html\[data-appearance="light"\], :root\[data-spectrum="light"\]\) #root \.app\.work-shell \{[^}]*--sv3-side: #F6F6F5;[^}]*--sv3-acc: #D1104A;/);
+  assert.match(css, /aside\.side\.cc-side \{\s*background: var\(--sv3-side\) !important;/);
+  assert.match(css, /\.ag-right-panel \{[^}]*background: var\(--sv3-side\) !important;/);
+  assert.match(css, /\.thread-row-wrap\[data-status="wait"\] \.thread-alert \{ color: var\(--sv3-warn\)/);
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{[\s\S]*span\.gm-live-text \{[^}]*background-image: none !important;/);
+  const html = read("index.html");
+  assert.match(html, /st==="done"&&html`<i role="img" class="thread-done" title="Tamamlandı" aria-label="Tamamlandı">/);
+  assert.match(html, /\{v:"9\.30\.0",date:"2026-12-19",items:\[\n  "Yeni renkler/);
+  const js = read("spectrum/right-web-panel.js");
+  assert.match(js, /\["chat", "chat", "Yan sohbet"\]/);
+  const chat = js.slice(js.indexOf("function SideChat("), js.indexOf("function RightWebPanel("));
+  assert.match(chat, /api\("POST", "\/api\/ai\/copilot", \{\s*mode: "sohbet", caps: false,\s*messages: \[\.\.\.turns\.slice\(-6\)/);
+  assert.equal(/dangerouslySetInnerHTML|innerHTML/.test(chat), false, "yanıt düz yazı");
+  assert.match(js, /<\$\{SideChat\} context=\$\{context\} hidden=\$\{tab !== "chat"\}\/>/);
 });

@@ -25,6 +25,12 @@ Başlangıç istem kutusundaki örnek fikri daktilo gibi yazıp siler ve sırada
 ### Testler
 `node --test server/start-showcase.test.mjs`
 
+## Pin + top renkleri ve Yan sohbet (v9.30.0)
+
+- **Nerede:** `spectrum/studio-v3.css` (v9.30.0 bölümü ve `--sv3-*` renk değişkenleri), `spectrum/right-web-panel.js` (`SideChat`), `index.html` (`renderThreadRow` bitti işareti).
+- **Ne yapar:** Yan menü ve sağ panel gece/gündüz moduna göre antrasit veya kırık beyaz olur; vurgu pembe-kırmızı, seçili modül pembe-mor geçişli (beyaz yazı ≥5,8:1). Sol paneldeki çalışmalar sağda durum işareti taşır: çalışan (pembe noktalar + parlak yazı), bekleyen (sarı), hata (turuncu), bitti (yeşil tik). Sağ panelin Yan sohbet sekmesi `/api/ai/copilot`'a `mode:"sohbet", caps:false` ile kısa soru gönderir: araç yok, işlem yok, en fazla son 6 mesaj gider, yanıt düz yazı gösterilir.
+- **Testler:** `server/studio-v3-shell.test.mjs` (kabuk sınırı, renk değişkenleri, Yan sohbet `caps:false`).
+
 ## Stüdyo v3 kabuğu (v9.28.0)
 
 ### Nerede
