@@ -3804,7 +3804,12 @@ const getUserMailSnapshot = (uid) => {
 let personalAgentCloud = null;
 const agentWebSearch = (query, opts = {}) => searchWeb(query, { publicUrl, braveKey: E.BRAVE_SEARCH_API_KEY || "", ...opts });
 const agentGenerateImage = (opts) => imageMedia.generate(opts);
-const dotFactoryApi = registerDotFactory({ db, route, need, rid, isAdmin, chat, aiReady: hasPlatformAi, getMailSnapshot: getUserMailSnapshot, webSearch: agentWebSearch, generateImage: agentGenerateImage, onApproveAction: (ctx) => personalAgentCloud?.publishApprovedWebPage?.(ctx) });
+const dotFactoryApi = registerDotFactory({ encKey, decKey,
+  personalChat: async (user, messages) => {
+    const rt = await gptRoute(user, { provider: "openrouter", autoModel: true }, "chat");
+    return chatWith(rt, messages, 1200);
+  },
+  db, route, need, rid, isAdmin, chat, aiReady: hasPlatformAi, getMailSnapshot: getUserMailSnapshot, webSearch: agentWebSearch, generateImage: agentGenerateImage, onApproveAction: (ctx) => personalAgentCloud?.publishApprovedWebPage?.(ctx) });
 const personalAgentMobileApp = registerPersonalAgentMobileApp({
   db,
   route,
