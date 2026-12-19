@@ -67,3 +67,19 @@ test("gündüz temasında bildirim kartı ve kutlama penceresi açık yüzey kul
   assert.match(css, /:root\[data-spectrum="light"\] \.mh-card,/);
   assert.match(css, /:root\[data-spectrum="light"\] \.gm-cel-card \{/);
 });
+
+test("istem kutusu tek satıra kilitlenmez, büyür", () => {
+  const mobile = read("spectrum/mobile-workspace.css");
+  assert.doesNotMatch(mobile, /max-height:44px!important/);
+  assert.doesNotMatch(mobile, /line-height:44px!important/);
+  assert.match(mobile, /white-space:pre-wrap/);
+});
+
+test("eylem yuvası: ses düğmesi ve gönder aynı boyutta, ses çubukları ve dikte dalgası var", () => {
+  const tools = read("spectrum/seven-tools.js");
+  assert.match(tools, /data-action-slot="voice"[\s\S]{0,80}gm-voice-bars/);
+  assert.match(tools, /data-action-slot="send"/);
+  assert.match(tools, /gm-mic-wave/);
+  assert.match(css, /button\.gm-prompt-live-dot, button\.prompt-submit\) \{[^}]*width: 40px !important/);
+  assert.match(css, /button\.gm-prompt-live-dot \{\s*background: var\(--gm-voice-bg\) !important;\s*color: var\(--gm-voice-ink\) !important;/);
+});

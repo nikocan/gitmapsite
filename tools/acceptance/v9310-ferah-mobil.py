@@ -78,6 +78,26 @@ def run(theme, accent):
         tag = f"{theme}-{accent}"
         assert page.evaluate(NO_SCROLL_X), "ana sayfada yatay taşma"
 
+        # İstem kutusu: ses düğmesi görünür (kontrast), gönderle aynı boyut, uzun metinde kırpma yok
+        def lum(c):
+            v = [int(x) / 255 for x in c[c.index("(") + 1:c.index(")")].split(",")[:3]]
+            v = [x / 12.92 if x <= .03928 else ((x + .055) / 1.055) ** 2.4 for x in v]
+            return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]
+        def ratio(a, b):
+            la, lb = sorted([lum(a), lum(b)], reverse=True); return (la + .05) / (lb + .05)
+        SLOT = """()=>{const b=[...document.querySelectorAll('.main .prompt-editor-actions [data-action-slot]')].find(e=>e.getClientRects().length);
+          const c=getComputedStyle(b),r=b.getBoundingClientRect();return {slot:b.dataset.actionSlot,w:Math.round(r.width),h:Math.round(r.height),bg:c.backgroundColor,fg:c.color}}"""
+        v = page.evaluate(SLOT)
+        assert v["slot"] == "voice" and v["w"] == 40 and v["h"] == 40 and ratio(v["bg"], v["fg"]) >= 4.5, v
+        ta = page.locator(".main textarea:visible").first; ta.click()
+        page.keyboard.type("Kafem için masa ve adisyon uygulaması, stok takibi ve garson ekranı da olsun"); page.wait_for_timeout(400)
+        sv = page.evaluate(SLOT)
+        assert sv["slot"] == "send" and sv["w"] == 40 and ratio(sv["bg"], sv["fg"]) >= 3, sv
+        clip = page.evaluate("()=>{const t=[...document.querySelectorAll('.main textarea')].find(e=>e.getClientRects().length);return [t.scrollHeight-t.clientHeight,t.scrollTop]}")
+        assert clip[0] <= 1 and clip[1] == 0, ("istem metni kırpıldı", clip)
+        page.screenshot(path=str(OUT / f"composer-{tag}.png"))
+        ta.fill(""); page.wait_for_timeout(300)
+
         # Sol menü: ikon kutusu saydam, seçili yazıda ışık animasyonu
         page.mouse.click(28, 27); page.wait_for_timeout(1200)
         mod = page.evaluate("""()=>{const on=document.querySelector('.sv3-mod.on'); if(!on) return null;
@@ -141,4 +161,4 @@ def run(theme, accent):
 
 for theme, accent in [("light", "sapphire"), ("dark", "amber"), ("light", "amber")]:
     run(theme, accent)
-print("v9.31.1 ferah mobil provası geçti")
+print("v9.32.0 ferah mobil provası geçti")

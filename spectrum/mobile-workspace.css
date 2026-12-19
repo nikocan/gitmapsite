@@ -1,10 +1,11 @@
-/* Keep the editor a single visual line. The textarea still holds line breaks in drafts. */
+/* v9.32.0: İstem kutusu Claude gibi büyür — tek satırdan başlar, yazdıkça ekranın ~üçte birine kadar uzar, sonra içinde kayar.
+   Eski "tek görsel satır" kilidi (44px, line-height 44px) satırları kırpıyordu; kaldırıldı. */
 .app.work-shell :is(form.gbox.prompt-shell textarea.gta,.cp .cp-box textarea,.home-reference-composer .spectrum-home-input,.ka-prompt textarea).prompt-one-line,
 .ns .ns-compose textarea.prompt-one-line{
-  box-sizing:border-box;display:block;width:100%;min-width:0;height:44px!important;
-  min-height:44px!important;max-height:44px!important;padding:0!important;
-  font-size:16px!important;line-height:44px!important;overflow:auto;scrollbar-width:none;resize:none;
-  white-space:pre;overflow-wrap:normal;word-break:normal;
+  box-sizing:border-box;display:block;width:100%;min-width:0;
+  min-height:44px!important;max-height:min(220px,calc(var(--app-h,100vh) * .34))!important;padding:10px 0!important;
+  font-size:16px!important;line-height:24px!important;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;resize:none;
+  white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;
 }
 .prompt-one-line::-webkit-scrollbar{display:none}
 .app.work-shell form.gbox.prompt-shell > .gin.prompt-editor,
