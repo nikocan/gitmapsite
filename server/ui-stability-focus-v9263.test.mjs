@@ -121,7 +121,7 @@ test("v9.26.3 statik sözleşme: odak halkası izolasyonu, pencere kilidi, K2b v
     /#root\s+\.app\.work-shell\s+:is\(button,a,input,textarea,select\):focus-visible\{[^}]*!important/,
     "unified.css tekil kontrol odak kuralında !important zorlaması olmamalı"
   );
-  assert.match(unifiedCss, /:focus-visible\{outline:2px solid var\(--spectrum-focus/, "Bağımsız kontrollerde :focus-visible korunmalı");
+  assert.match(unifiedCss, /:focus-visible\{outline:0;box-shadow:[^}]*var\(--spectrum-focus/, "Bağımsız kontrollerde :focus-visible renk ışımasıyla korunmalı (v9.38.0 renk anayasası)");
   assert.match(unifiedCss, /:is\(:focus,:focus-visible\)\{outline:0!important/, "Birleşik alan içindeki input/textarea odak çerçevesi kapatılmalı");
   assert.match(unifiedCss, /@media\(forced-colors:active\)/, "Zorunlu yüksek kontrast (:forced-colors) desteği bulunmalı");
 });
@@ -359,12 +359,12 @@ test("v9.26.3 Chrome E2E: iç odak çerçevesi sıfır, bölümler sabit, iPad d
     const el = document.activeElement;
     if (!el || el === document.body) return null;
     const cs = getComputedStyle(el);
-    return { tag: el.tagName, focusVisible: el.matches(':focus-visible'), outlineStyle: cs.outlineStyle, outlineWidth: cs.outlineWidth };
+    return { tag: el.tagName, focusVisible: el.matches(':focus-visible'), outlineStyle: cs.outlineStyle, outlineWidth: cs.outlineWidth, boxShadow: cs.boxShadow };
   })()`);
   assert.ok(tabTarget && tabTarget.tag !== "BODY", "Klavye Tab odağı sonraki kontrole geçmeli");
   if (tabTarget.focusVisible) {
-    assert.notEqual(tabTarget.outlineStyle, "none", "Bağımsız kontrol klavye odağında :focus-visible stili korunmalı");
-    assert.notEqual(tabTarget.outlineWidth, "0px", "Bağımsız kontrol klavye odağında :focus-visible kalınlığı korunmalı");
+    // v9.38.0 Renk anayasası: odak çerçeveyle değil, yumuşak renk ışımasıyla görünür.
+    assert.notEqual(tabTarget.boxShadow, "none", "Bağımsız kontrol klavye odağında renk ışıması görünmeli");
   }
 
   await js("document.querySelector('.gm-top-tabs button[data-mode=\"studio\"]').click()");

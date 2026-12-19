@@ -4,7 +4,7 @@
   color:var(--txt);background:var(--bg);font-size:13px
 }
 .wr-panel :is(button,input,select){font:inherit}
-.wr-panel :is(button,input,select,a,summary):focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.wr-panel :is(button,input,select,a,summary):focus-visible{outline:0;box-shadow:0 6px 22px -6px color-mix(in srgb,var(--acc) 70%,transparent),0 0 16px 2px color-mix(in srgb,var(--acc) 38%,transparent);outline-offset:2px}
 .wr-panel button:disabled{opacity:.55;cursor:default}
 .wr-address,.wr-selection{flex:none;padding:10px 12px;background:var(--card)}
 .wr-address{display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--line)}

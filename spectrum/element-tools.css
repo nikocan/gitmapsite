@@ -14,7 +14,7 @@
 .et-panel *{box-sizing:border-box}
 .et-panel :is(button,input,select,textarea){font:inherit;color:inherit}
 .et-panel button{cursor:pointer}
-.et-panel :is(button,select,textarea,[role=tab]):focus-visible,.et-panel input:not(.et-ask input):focus-visible{outline:2px solid var(--et-ring);outline-offset:1px}
+.et-panel :is(button,select,textarea,[role=tab]):focus-visible,.et-panel input:not(.et-ask input):focus-visible{outline:0;box-shadow:0 6px 22px -6px color-mix(in srgb,var(--et-ring) 70%,transparent),0 0 16px 2px color-mix(in srgb,var(--et-ring) 38%,transparent);outline-offset:1px}
 .et-panel[data-gesture]:not([data-gesture=""]){transition:none;user-select:none}
 .et-panel[data-gesture="move"]{box-shadow:0 28px 70px -14px rgb(0 0 0 / .6),0 0 0 1px var(--et-ring)}
 .et-panel[data-snap="true"]{border-color:var(--et-ring);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 30%,transparent),0 20px 50px -12px rgb(0 0 0 / .45)}

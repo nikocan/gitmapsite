@@ -85,7 +85,7 @@
 .gm-tool-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .gm-tool-body .btn { min-height: 36px; white-space: normal; }
 .gm-tool-card :focus-visible, .gm-conversation-map :focus-visible {
-  outline: 2px solid var(--acc);
+  outline:0;box-shadow:0 6px 22px -6px color-mix(in srgb,var(--acc) 70%,transparent),0 0 16px 2px color-mix(in srgb,var(--acc) 38%,transparent);
   outline-offset: -2px;
 }
 

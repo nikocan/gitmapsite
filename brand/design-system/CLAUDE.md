@@ -11,7 +11,7 @@ Kök `CLAUDE.md` güvenlik, yetki, veri, yayın ve erişilebilirlik koşulların
 ## Görsel davranış
 - Renk, yazı tipi, köşe, düğme biçimi, kart, çizgi, gölge ve hareket seçilebilir. Bir referansın geçmişte kullanılması bütün yeni projelerde aynı biçimi zorunlu kılmaz.
 - İkon yalnız görsel simgedir. Dekoratif ikon etkileşimsiz olur; işlem yapan ikon `<button>`/bağlantı gibi doğru semantik içinde olabilir. Semantik kontrol, görünür düğme kutusu anlamına gelmez: dolgu, çerçeve ve kalıcı gölge olmadan erişilebilir hit alanı korunabilir.
-- Düğmenin varsayılan, seçili, etkileşimli, odaklanmış ve devre dışı hallerini birlikte kontrol et. Klavye odağı görünür ve seçili durumdan ayırt edilebilir olsun.
+- Düğmenin varsayılan, seçili, etkileşimli, odaklanmış ve devre dışı hallerini birlikte kontrol et. Klavye odağı görünür ve seçili durumdan ayırt edilebilir olsun: seçili = yumuşak renk dolgusu, odak = dolgu üstünde yumuşak renk ışıması. Durum için çizgi (alt/üst/yan), çerçeve veya sert gölge çizgisi kullanma (etkin tercih, 2026-12-19).
 - Tema değişiminde kullanıcının açık seçimini koru. Sistem seçiliyse cihaz değişimini izle. Tuval veya panel geçişi iframe'i yeniden kurup formu, kaydırmayı, seçimi veya taslağı sıfırlamamalıdır.
 
 ## Kalıcı tercih

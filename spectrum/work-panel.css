@@ -2,7 +2,7 @@
 .gm-trail{margin:6px 0 10px;max-width:100%;min-width:0}
 .gm-trail-btn{display:flex;align-items:center;gap:8px;width:100%;min-height:36px;padding:6px 10px;border:0;border-radius:10px;background:var(--gm-surface-tonal,var(--ag-surface,rgba(255,255,255,.04)));color:var(--spectrum-muted,var(--label2));font:inherit;font-size:13px;text-align:start;cursor:pointer;min-width:0}
 .gm-trail-btn:hover{background:var(--spectrum-hover,var(--spectrum-raised,rgba(255,255,255,.07)));color:var(--spectrum-text,var(--tx))}
-.gm-trail-btn:focus-visible{outline:2px solid var(--spectrum-focus,var(--spectrum-accent,currentColor));outline-offset:2px}
+.gm-trail-btn:focus-visible{outline:0;box-shadow:0 6px 22px -6px color-mix(in srgb,var(--spectrum-focus,var(--spectrum-accent,currentColor)) 70%,transparent),0 0 16px 2px color-mix(in srgb,var(--spectrum-focus,var(--spectrum-accent,currentColor)) 38%,transparent);outline-offset:2px}
 .gm-trail-ic{display:inline-flex;flex:none;color:var(--spectrum-muted,var(--label2))}
 .gm-trail[data-state="running"] .gm-trail-ic{color:var(--spectrum-accent,var(--tx));animation:gm-trail-pulse 1.4s ease-in-out infinite}
 .gm-trail[data-state="failed"] .gm-trail-ic{color:var(--danger,#e05b68)}
@@ -49,7 +49,7 @@
 .gm-wp-phase summary{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:10px;align-items:start;padding:9px 8px;border-radius:10px;cursor:pointer;list-style:none;min-height:36px}
 .gm-wp-phase summary::-webkit-details-marker{display:none}
 .gm-wp-phase summary:hover{background:var(--spectrum-hover,rgba(255,255,255,.04))}
-.gm-wp-phase summary:focus-visible{outline:2px solid var(--spectrum-focus,var(--spectrum-accent,currentColor));outline-offset:1px}
+.gm-wp-phase summary:focus-visible{outline:0;box-shadow:0 6px 22px -6px color-mix(in srgb,var(--spectrum-focus,var(--spectrum-accent,currentColor)) 70%,transparent),0 0 16px 2px color-mix(in srgb,var(--spectrum-focus,var(--spectrum-accent,currentColor)) 38%,transparent);outline-offset:1px}
 .gm-wp-phase-ic{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:8px;border:0;background:var(--gm-surface-tonal,var(--spectrum-raised));color:var(--spectrum-muted,var(--label2))}
 .gm-wp-phase[data-state="running"] .gm-wp-phase-ic{color:var(--spectrum-accent,var(--tx));background:color-mix(in srgb,var(--spectrum-accent,var(--acc)) 14%,transparent)}
 .gm-wp-phase[data-state="failed"] .gm-wp-phase-ic{color:var(--danger,#e05b68)}

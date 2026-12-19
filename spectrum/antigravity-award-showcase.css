@@ -390,7 +390,6 @@
 .ag-cmp-after {
   background: #0f131c;
   color: #f5f2eb;
-  border-right: 2px solid var(--ag-role-award);
   overflow: hidden;
   white-space: nowrap;
 }

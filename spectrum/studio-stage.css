@@ -419,7 +419,7 @@
  width:19px!important;height:19px!important;flex:none;
 }
 .app.work-shell .stage-tools :is(button,summary):focus-visible,
-.app.work-shell .stage-panel-head button:focus-visible {outline:2px solid var(--acc);outline-offset:-3px}
+.app.work-shell .stage-panel-head button:focus-visible {outline:0;box-shadow:0 6px 22px -6px color-mix(in srgb,var(--acc) 70%,transparent),0 0 16px 2px color-mix(in srgb,var(--acc) 38%,transparent);outline-offset:-3px}
 .app.work-shell .stage-tools button:disabled {opacity:.48;cursor:default}
 .app.work-shell .studio-pane .stage-tools :is(.stage-devices,.stage-actions)>button:is([aria-pressed=true],[aria-expanded=true]),
 .app.work-shell .studio-pane .stage-tools .stage-actions>.composer-more[open]>summary {

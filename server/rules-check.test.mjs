@@ -92,3 +92,18 @@ test("etkin tercih 'Yan vurgu çizgisi yok': kabukta kalın sol çizgi hata, inc
     { path: "templates/sectors/a/poster.html", status: "M", before: "", after: "", added: [".hero{border-left:6px solid var(--ac)}"] }] });
   assert.ok(!ids(ok).includes("yan-cizgi"));
 });
+
+test("v9.38.0 etkin tercih 'Durum çizgisi yok': alt çizgi, odak çerçevesi ve sert gölge çizgisi hata; renk dolgusu ve ışıma serbest", () => {
+  const base = [idx(page("9.37.0"), page("9.38.0"))];
+  const bad = (line, path = "spectrum/x.css") => ids(check({ files: [...base, { path, status: "M", before: "", after: "", added: [line] }] }), "hata").includes("durum-cizgisi");
+  assert.ok(bad(".tab[aria-selected=true]{border-bottom:2px solid var(--acc)}"));
+  assert.ok(bad(".tab.on{box-shadow:inset 0 -2px 0 var(--acc)}"));
+  assert.ok(bad(".row.new{box-shadow:inset 3px 0 0 var(--acc)}", "catalog/y.css"));
+  assert.ok(bad(".b:focus-visible{outline:2px solid var(--spectrum-focus)}"));
+  assert.ok(bad(".b{box-shadow:3px 4px 0 var(--line)}"));
+  assert.equal(bad(".tab.on{background:color-mix(in srgb,var(--acc) 16%,transparent)}"), false);
+  assert.equal(bad(".b:focus-visible{outline:0;box-shadow:0 6px 22px -6px var(--f),0 0 16px 2px var(--f)}"), false);
+  assert.equal(bad("@media(forced-colors:active){.b:focus-visible{outline:2px solid Highlight}}"), false);
+  assert.equal(bad(".bar{border-bottom:1px solid var(--line)}"), false);
+  assert.equal(bad(".hero{border-bottom:6px solid var(--ac)}", "templates/sectors/a/poster.html"), false);
+});

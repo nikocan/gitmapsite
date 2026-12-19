@@ -26,7 +26,7 @@
 .ns .ns-compose .prompt-editor-actions{width:auto;flex:none}
 .ns .ns-compose.prompt-editor > .prompt-editor-actions{grid-column:auto}
 .app.work-shell :is(.studio-icon-bar,.studio-context-bar) :is(button,summary):focus-visible{
-  outline:2px solid var(--acc);outline-offset:-2px;
+  outline:0;box-shadow:0 6px 22px -6px color-mix(in srgb,var(--acc) 70%,transparent),0 0 16px 2px color-mix(in srgb,var(--acc) 38%,transparent);outline-offset:-2px;
 }
 .app.work-shell .studio-pane .spectrum-workspace-tabs{scrollbar-width:none}
 .app.work-shell .studio-stage .template-viewport-frame iframe.frame-d{border-radius:0}
@@ -102,7 +102,7 @@
   }
   .studio-phone-settings > summary{color:var(--mut)}
   .studio-phone-settings > summary:focus-visible,.studio-phone-mode summary:focus-visible{
-    outline:2px solid var(--acc);outline-offset:-2px;
+    outline:0;box-shadow:0 6px 22px -6px color-mix(in srgb,var(--acc) 70%,transparent),0 0 16px 2px color-mix(in srgb,var(--acc) 38%,transparent);outline-offset:-2px;
   }
   .studio-phone-settings .ccf{flex-wrap:wrap;gap:2px;overflow:visible}
   .app.work-shell .studio-phone-settings .prompt-context .ccf .k-mode{display:inline-flex!important}
