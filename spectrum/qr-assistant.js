@@ -132,7 +132,7 @@
               : html`<button class="btn s" type="button" onClick=${() => mode("owner")}><${Icon} n="user" s=${14}/> Devral</button>`)}
             ${thread.status === "open" && html`<button class="btn g s" type="button" onClick=${close}>Kapat</button>`}
           </header>
-          <div class="qra-log" ref=${logRef} aria-live="polite">${msgs.map((m) => html`<div key=${m.seq} class=${"qra-msg is-" + m.role}>${m.role === "assistant" && html`<small>Asistan</small>`}${m.text}</div>`)}</div>
+          <div class="qra-log" ref=${logRef} aria-live="polite">${msgs.map((m) => html`<div key=${m.seq} class=${"qra-msg is-" + m.role}>${m.role !== "system" && html`<small>${m.role === "assistant" ? "Asistan" : m.role === "owner" ? "Sen" : thread.name}</small>`}${m.text}</div>`)}</div>
           ${thread.status === "open" ? html`<form class="qra-send" onSubmit=${reply}><label class="sr-only" for="qra-reply">Yanıtın</label><input id="qra-reply" class="in" value=${text} maxLength="1000" onInput=${(e) => setText(e.target.value)} placeholder="Kendin yaz — asistan bu sohbette susar"/><button class="btn" type="submit" aria-label="Gönder"><${Icon} n="send" s=${16}/></button></form>` : html`<p class="qra-muted">Sohbet kapatıldı.</p>`}
         </section>` : html`<p class="qra-muted qra-pick">Bir sohbet seç.</p>`}
       </div>`;

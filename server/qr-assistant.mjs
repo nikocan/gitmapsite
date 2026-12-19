@@ -206,7 +206,7 @@ export function registerQrAssistant({
   function addMessage(threadId, role, text) {
     const now = clock();
     const r = q("INSERT INTO qr_messages(thread_id, role, body_enc, created) VALUES(?,?,?,?)").run(threadId, role, enc(text), now);
-    q(`UPDATE qr_threads SET last_at=?${role === "owner" ? "" : ", unread=unread+1"} WHERE id=?`).run(now, threadId);
+    q(`UPDATE qr_threads SET last_at=?${role === "visitor" || role === "system" ? ", unread=unread+1" : ""} WHERE id=?`).run(now, threadId);
     return Number(r.lastInsertRowid);
   }
   function addTask(ownerId, t) {
