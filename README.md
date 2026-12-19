@@ -14,6 +14,23 @@ Bu bölüm ve [OpenAI geçiş sözleşmesi](docs/OPENAI-GECISI.md) güncel 9.0 d
 
 # Gitmapsite — Uygulama Dünyası
 
+## QR Asistan — Gitmapp uygulaması (v9.33.0)
+
+### Nerede
+- Sunucu: `server/qr-assistant.mjs` (`registerQrAssistant`), `server.mjs` içinde Gitmapp Yapay Zekâ yönlendirmesiyle bağlanır. Gmail okuma `server/dot-mail.mjs` (`recentFor`, `syncUser`, `statusFor`).
+- Arayüz: `spectrum/qr-assistant.js` + `spectrum/qr-assistant.css` (`#qr-asistan` sayfası, Keşfet › “Gitmapp Uygulamaları” rafı).
+- Ziyaretçi sayfası: `kart/index.html` (QR’ın açtığı hafif sayfa, `?k=<kod>`).
+
+### Ne yapar
+- Sahip kart oluşturur, telefonda dikey tam ekran QR gösterir (Wake Lock ile ekran açık). Okutan kişi asistanla yazışır ya da sesli konuşur (tarayıcının konuşma tanıma/okuma özelliği).
+- Sahip sohbeti canlı izler, devralır ya da asistana bırakır. Ziyaretçi istekleri ve “Bana geri dönsün” talepleri görev olur, bildirim gönderir.
+- Gmail’deki iş gerektiren e-postalar görev olur: kural tabanlı (ücretsiz, isteğe bağlı 15 dk’da bir otomatik — `QR_MAIL_SCAN_MS`, `0` kapatır) ya da yapay zekâyla (kredi). Görevler bağlı kişisel asistana (`dot_agents`) atanır.
+- Uçlar: `/api/qr-asistan/*` (giriş gerekli, yalnız sahip), `/api/kart/:kod/*` (herkese açık; jeton özetiyle doğrulanır, IP başına saatlik sınır). Ücret sahibin kredisinden, kart başına günlük sınırla; `credit_log` nedeni `qr-asistan:<kart>` / `asistan-gorev:gmail`.
+
+### Testler
+- `node --test server/qr-assistant.test.mjs` — yardımcılar (tarih, görev işareti, e-posta görevleri), kart yetkisi, ziyaretçi sohbeti, kredi ve sınırlar, devralma, geri dönüş, Gmail taraması.
+- `node tools/acceptance/v9330.mjs` — ziyaretçi sayfası ve tam ekran QR tarayıcı testi.
+
 ## Başlangıç vitrini (v9.29.0)
 
 ### Nerede

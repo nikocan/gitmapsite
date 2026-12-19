@@ -1,0 +1,111 @@
+/* Gitmapp v9.33.0 · QR Asistan (kabuk kapsamı) */
+.qra{max-width:980px;margin:0 auto;padding:8px 4px 40px;display:flex;flex-direction:column;gap:16px}
+.qra-head{display:flex;gap:14px;align-items:flex-start}
+.qra-head h1{margin:2px 0 4px;font-size:26px}
+.qra-head p{margin:0;color:var(--spectrum-muted,var(--fg2));max-width:640px}
+.qra-logo{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;background:var(--spectrum-raised,var(--glass));border:1px solid var(--spectrum-line,var(--b1));flex-shrink:0}
+.qra-kicker{font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--spectrum-muted,var(--fg2))}
+.qra-muted{color:var(--spectrum-muted,var(--fg2));margin:0}
+.qra-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.qra-tabs{align-self:flex-start;flex-wrap:wrap}
+.qra-tabs button{min-height:38px}
+.qra-empty{text-align:center;padding:36px 20px;border:1px solid var(--spectrum-line,var(--b1));border-radius:20px;background:var(--spectrum-panel,var(--glass))}
+.qra-empty p{color:var(--spectrum-muted,var(--fg2));max-width:520px;margin:8px auto 16px}
+.qra-empty-qr{width:84px;height:84px;margin:0 auto 10px;border-radius:22px;display:grid;place-items:center;background:var(--spectrum-raised,var(--glass))}
+.qra-panel,.qra-mailbox{border:1px solid var(--spectrum-line,var(--b1));border-radius:20px;padding:18px;background:var(--spectrum-panel,var(--glass))}
+.qra-panel h2{margin:0 0 12px;font-size:20px}
+.qra-form{display:flex;flex-direction:column;gap:12px;max-width:620px}
+.qra-form label{display:flex;flex-direction:column;gap:6px;font-size:14px}
+.qra-form small{color:var(--spectrum-muted,var(--fg2))}
+.qra-form textarea{resize:vertical}
+.qra-check{flex-direction:row!important;align-items:center;gap:8px!important;font-size:14px;min-height:36px}
+.qra-check input{width:20px;height:20px}
+.qra-colors{border:0;padding:0;margin:0;display:flex;gap:10px;flex-wrap:wrap}
+.qra-colors legend{font-size:14px;margin-bottom:6px}
+.qra-color{width:36px;height:36px;border-radius:50%;border:2px solid transparent;cursor:pointer}
+.qra-color.is-on{border-color:var(--spectrum-text,var(--fg));box-shadow:0 0 0 3px var(--spectrum-panel,#000) inset}
+.qra-color:focus-visible,.qra-code:focus-visible,.qra-titem:focus-visible,.qra-tick:focus-visible,.qra-add:focus-visible{outline:2px solid var(--spectrum-text,var(--fg));outline-offset:2px}
+.qra-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr));gap:14px}
+.qra-card{display:flex;gap:16px;padding:16px;border-radius:22px;border:1px solid var(--spectrum-line,var(--b1));background:var(--spectrum-panel,var(--glass));position:relative;overflow:hidden}
+.qra-card::before{content:"";position:absolute;inset:0 0 auto 0;height:4px;background:var(--qa)}
+.qra-card.is-off{opacity:.65}
+.qra-code{flex-shrink:0;width:132px;height:132px;padding:8px;border-radius:16px;background:#fff;border:0;cursor:zoom-in}
+.qra-code span,.qra-code svg{display:block;width:100%;height:100%}
+.qra-card-b{min-width:0;flex:1;display:flex;flex-direction:column;gap:6px}
+.qra-card-b h3{margin:0;font-size:18px}
+.qra-card-b p{margin:0}
+.qra-meta{font-size:13px;color:var(--spectrum-muted,var(--fg2))}
+.qra-more summary{cursor:pointer;font-size:13px;color:var(--spectrum-muted,var(--fg2));min-height:32px;display:flex;align-items:center}
+.qra-add{min-height:120px;border-radius:22px;border:1px dashed var(--spectrum-line,var(--b1));background:none;color:inherit;font:inherit;cursor:pointer;display:flex;gap:8px;align-items:center;justify-content:center}
+/* Tam ekran QR — telefonda dikey, beyaz zemin (okuma güvenilirliği için) */
+.qra-full{position:fixed;inset:0;z-index:1000;height:var(--app-h,100%);background:#fff;color:#0b0b12;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px 20px calc(24px + var(--safe-b,0px));outline:0}
+.qra-full-top{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
+.qra-full-top b{font-size:clamp(22px,6vw,34px)}
+.qra-full-top small{font-size:16px;color:#45455a}
+.qra-full-av{width:56px;height:56px;border-radius:50%;background:var(--qa);color:#fff;display:grid;place-items:center;font-weight:700;font-size:24px}
+.qra-full-code{width:min(86vw,calc(var(--app-h,100vh) - 260px),560px);aspect-ratio:1}
+.qra-full-code svg{width:100%;height:100%;display:block}
+.qra-full-hint{margin:0;font-size:17px;color:#2f2f40;text-align:center}
+.qra-full-close{min-height:48px;min-width:140px;border-radius:999px;border:1px solid #d0d0da;background:#f4f4f8;color:#0b0b12;font:inherit;font-weight:600;cursor:pointer}
+.qra-full-close:focus-visible{outline:3px solid var(--qa);outline-offset:2px}
+/* Sohbetler */
+.qra-chat{display:grid;grid-template-columns:300px 1fr;gap:12px;min-height:min(70vh,640px)}
+.qra-tlist{list-style:none;margin:0;padding:6px;border:1px solid var(--spectrum-line,var(--b1));border-radius:18px;overflow:auto;max-height:70vh;background:var(--spectrum-panel,var(--glass))}
+.qra-titem{width:100%;display:flex;gap:10px;align-items:center;text-align:left;padding:10px;border-radius:12px;border:0;background:none;color:inherit;font:inherit;cursor:pointer;min-height:56px}
+.qra-titem:hover,.qra-titem.is-on{background:var(--spectrum-hover,var(--gm-surface-tonal))}
+.qra-tav{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;flex-shrink:0;background:#4f46e5}
+.qra-tb{min-width:0;flex:1;display:flex;flex-direction:column}
+.qra-tb small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--spectrum-muted,var(--fg2))}
+.qra-tt{font-size:12px;color:var(--spectrum-muted,var(--fg2));flex-shrink:0}
+.qra-badge{font-style:normal;font-size:11px;padding:1px 7px;border-radius:999px;background:#dc2626;color:#fff;margin-left:4px}
+.qra-conv{display:flex;flex-direction:column;border:1px solid var(--spectrum-line,var(--b1));border-radius:18px;overflow:hidden;background:var(--spectrum-panel,var(--glass));max-height:70vh}
+.qra-conv-h{display:flex;gap:8px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--spectrum-line,var(--b1));flex-wrap:wrap}
+.qra-conv-h>div{flex:1;min-width:120px;display:flex;flex-direction:column}
+.qra-conv-h small{color:var(--spectrum-muted,var(--fg2))}
+.qra-back{display:none}
+.qra-log{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:8px}
+.qra-msg{max-width:80%;padding:9px 13px;border-radius:16px;white-space:pre-wrap;word-break:break-word;background:var(--spectrum-raised,var(--glass));align-self:flex-start}
+.qra-msg small{display:block;font-size:11px;color:var(--spectrum-muted,var(--fg2))}
+.qra-msg.is-owner{align-self:flex-end;background:var(--acc);color:#111}
+.qra-msg.is-system{align-self:center;background:none;font-size:13px;color:var(--spectrum-muted,var(--fg2))}
+.qra-send{display:flex;gap:8px;padding:10px}
+.qra-send .in{flex:1}
+.qra-pick{align-self:center;justify-self:center}
+/* Görevler */
+.qra-tasks{display:flex;flex-direction:column;gap:12px}
+.qra-mailbox{display:flex;flex-direction:column;gap:10px}
+.qra-mailbox h3{margin:0 0 4px;display:flex;gap:8px;align-items:center}
+.qra-filter{justify-content:space-between}
+.qra-agent{max-width:240px}
+.qra-tasklist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.qra-task{display:flex;gap:12px;align-items:flex-start;padding:12px;border:1px solid var(--spectrum-line,var(--b1));border-radius:16px;background:var(--spectrum-panel,var(--glass))}
+.qra-task.p3{background:color-mix(in srgb,#dc2626 7%,var(--spectrum-panel,transparent))}
+.qra-task.is-done b{text-decoration:line-through;opacity:.6}
+.qra-tick{width:36px;height:36px;border-radius:50%;border:2px solid var(--spectrum-line,var(--b1));background:none;color:inherit;display:grid;place-items:center;cursor:pointer;flex-shrink:0}
+.qra-tick[aria-pressed="true"]{background:var(--acc);border-color:var(--acc);color:#111}
+.qra-task-b{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.qra-task-b small{color:var(--spectrum-muted,var(--fg2));word-break:break-word}
+.qra-tags{display:flex;flex-wrap:wrap;gap:6px}
+.qra-tags span{font-size:12px;padding:2px 8px;border-radius:999px;border:1px solid var(--spectrum-line,var(--b1));color:var(--spectrum-muted,var(--fg2))}
+/* Keşfet › Gitmapp Uygulamaları */
+.qra-shelf{margin:8px 0 18px}
+.qra-shelf-h{display:flex;flex-direction:column;gap:2px;margin-bottom:10px}
+.qra-shelf-h h2{margin:0;font-size:21px}
+.qra-shelf-h small{color:var(--spectrum-muted,var(--fg2))}
+.qra-app{display:grid;grid-template-columns:minmax(160px,240px) 1fr;gap:18px;padding:18px;border-radius:24px;border:1px solid var(--spectrum-line,var(--b1));background:var(--spectrum-panel,var(--glass))}
+.qra-app-art{border-radius:18px;background:linear-gradient(150deg,#4f46e5,#0ea5e9);display:grid;place-items:center;min-height:180px}
+.qra-app-phone{width:110px;height:170px;border-radius:22px;background:#fff;color:#0b0b12;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;font-size:12px;font-weight:600;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.qra-app-b{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.qra-app-b h3{margin:0;font-size:22px}
+.qra-app-b p{margin:0;color:var(--spectrum-muted,var(--fg2))}
+.qra-app-f{margin:0;padding-left:18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:2px 16px;font-size:14px}
+@media (max-width:720px){
+  .qra-chat{grid-template-columns:1fr}
+  .qra-chat.has-sel .qra-tlist,.qra-chat:not(.has-sel) .qra-conv,.qra-chat:not(.has-sel) .qra-pick{display:none}
+  .qra-back{display:inline-flex}
+  .qra-card{flex-direction:column;align-items:stretch}
+  .qra-code{width:100%;height:auto;aspect-ratio:1;max-width:260px;align-self:center}
+  .qra-app{grid-template-columns:1fr}
+  .qra-head h1{font-size:22px}
+}
+@media (prefers-reduced-motion:reduce){.qra *{transition:none!important;animation:none!important}}
