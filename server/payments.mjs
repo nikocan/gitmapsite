@@ -53,6 +53,7 @@ export function registerPayments({ db, route, need, HttpErr, encKey, decKey, cfg
   const DEF = {
     iban: "", accountName: "", bank: "", usdIban: "", swiftCode: "",
     card: true, havale: true, signupCredits: +(process.env.SIGNUP_CREDITS || 5), refCredits: +(process.env.REF_CREDITS || 50),
+    inviteCredits: +(process.env.INVITE_CREDITS || 20), inviteDailyCap: +(process.env.INVITE_DAILY_CAP || 10), freeAppLimit: +(process.env.FREE_APP_LIMIT ?? 2),
     tiers: null, stripeSecret: "", stripeWebhook: "",
     proEnabled: true, proTitle: "Gitmapp Pro",
     proSubtitle: "Ömür boyu stüdyo lisansı, Store yayın paketi ve 2.000 başlangıç kredisi",
@@ -204,7 +205,7 @@ export function registerPayments({ db, route, need, HttpErr, encKey, decKey, cfg
       pro: proProductInfo(s),
       methods: { card: cardOn(), havale: havaleOn() ? { iban: s.iban, usdIban: s.usdIban, swiftCode: s.swiftCode, name: s.accountName, bank: s.bank } : null },
       tiers: { ...tiers },
-      signupCredits: s.signupCredits
+      signupCredits: s.signupCredits, inviteCredits: s.inviteCredits, freeAppLimit: s.freeAppLimit
     };
     if (user) {
       out.balance = q("SELECT credits FROM users WHERE id=?").get(user.id)?.credits ?? 0;
@@ -430,7 +431,7 @@ export function registerPayments({ db, route, need, HttpErr, encKey, decKey, cfg
       licenses,
       settings: {
         iban: s.iban, usdIban: s.usdIban, swiftCode: s.swiftCode, accountName: s.accountName, bank: s.bank,
-        card: s.card !== false, havale: s.havale !== false, signupCredits: s.signupCredits, refCredits: s.refCredits, tiers: { ...tiers },
+        card: s.card !== false, havale: s.havale !== false, signupCredits: s.signupCredits, refCredits: s.refCredits, inviteCredits: s.inviteCredits, inviteDailyCap: s.inviteDailyCap, freeAppLimit: s.freeAppLimit, tiers: { ...tiers },
         proEnabled: s.proEnabled !== false, proTitle: s.proTitle, proSubtitle: s.proSubtitle,
         proPriceUsdCents: s.proPriceUsdCents, proCredits: s.proCredits, usdTryRate: s.usdTryRate,
         supportEmail: s.supportEmail, companyLegalName: s.companyLegalName, companyTaxId: s.companyTaxId, companyAddress: s.companyAddress,
@@ -454,7 +455,7 @@ export function registerPayments({ db, route, need, HttpErr, encKey, decKey, cfg
       n.swiftCode = sc;
     }
     for (const k of ["card", "havale", "proEnabled"]) if (typeof body[k] === "boolean") n[k] = body[k];
-    for (const k of ["signupCredits", "refCredits", "proCredits"]) if (body[k] != null) { const v = Math.floor(+body[k]); need(Number.isFinite(v) && v >= 0 && v <= 100000, 400, "Kredi miktarı 0–100000 olmalı."); n[k] = v; }
+    for (const k of ["signupCredits", "refCredits", "proCredits", "inviteCredits", "inviteDailyCap", "freeAppLimit"]) if (body[k] != null) { const v = Math.floor(+body[k]); need(Number.isFinite(v) && v >= 0 && v <= 100000, 400, "Kredi miktarı 0–100000 olmalı."); n[k] = v; }
     if (body.proPriceUsdCents != null) {
       const v = Math.round(+body.proPriceUsdCents);
       need(Number.isFinite(v) && v >= 100 && v <= 10000000, 400, "Pro fiyatı 1–100000 USD arasında olmalı.");

@@ -1,6 +1,6 @@
 /* Gitmapp — ortak oturum, kayıt ve parola sıfırlama ekranı */
 window.GitmappWelcomeGate = function ({ React, html, Icon, api, API, LS }) {
-  const { useState, useLayoutEffect, useRef } = React;
+  const { useState, useEffect, useLayoutEffect, useRef } = React;
 
   function GoogleIcon() {
     return html`<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
@@ -12,7 +12,16 @@ window.GitmappWelcomeGate = function ({ React, html, Icon, api, API, LS }) {
   }
 
   function WelcomeGate({ auth, health, toast, onDone, onGuest, onDismiss, initMode = "giris", reason = "", closable = true, apiBase }) {
-    const [mode, setMode] = useState(initMode === "kayit" ? "kayit" : "giris");
+    // Davet kodu kabukta "gms_ref" anahtarıyla saklanır (index.html LS öneki); bu ekrana verilen LS öneksizdir.
+    const inviteRef = (() => { let r = ""; try { r = JSON.parse(localStorage.getItem("gms_ref") || "\"\""); } catch { } return /^[A-Za-z0-9]{12}$/.test(r) ? r : ""; })();
+    const [mode, setMode] = useState(initMode === "kayit" || (inviteRef && !reason) ? "kayit" : "giris");
+    const [invite, setInvite] = useState(null);
+    useEffect(() => {
+      if (!inviteRef) return;
+      let alive = true;
+      api("GET", "/api/invite/info?ref=" + inviteRef).then((j) => { if (alive && j.valid) setInvite(j); }).catch(() => {});
+      return () => { alive = false; };
+    }, []);
     const [email, setEmail] = useState("");
     const [pw, setPw] = useState("");
     const [name, setName] = useState("");
@@ -30,7 +39,7 @@ window.GitmappWelcomeGate = function ({ React, html, Icon, api, API, LS }) {
       return () => dialog.close();
     }, []);
 
-    const oauthUrl = (prov) => (apiBase || API || "") + "/api/auth/oauth/" + prov + "/start";
+    const oauthUrl = (prov) => (apiBase || API || "") + "/api/auth/oauth/" + prov + "/start" + (inviteRef ? "?ref=" + inviteRef : "");
 
     function startGoogle(e) {
       if (!health?.google) {
@@ -64,7 +73,7 @@ window.GitmappWelcomeGate = function ({ React, html, Icon, api, API, LS }) {
           email,
           password: pw,
           name,
-          ref: LS.get("ref", "") || undefined,
+          ref: inviteRef || undefined,
           ...(mode === "kayit" ? { termsAccepted: true, termsVersion: "2026-12-18", privacyVersion: "2026-12-18" } : {})
         });
         auth.login(j.token, j.user);
@@ -133,7 +142,7 @@ window.GitmappWelcomeGate = function ({ React, html, Icon, api, API, LS }) {
 
               <div class="gm-wa-head">
                 <h2>${mode === "kayit" ? "Stüdyo hesabını oluştur" : "Tekrar hoş geldin"}</h2>
-                <p>${reason || (mode === "kayit" ? "Projelerini hesabında sakla ve kaldığın yerden devam et." : "E-posta adresinle veya bağlı hesabınla giriş yap.")}</p>
+                <p>${reason || (mode === "kayit" ? (invite ? "Davetle geldin: kayıt olunca " + invite.credits + " kredi hediye. Asistanını kur, ilk uygulamalarını yap." : "Projelerini hesabında sakla ve kaldığın yerden devam et.") : "E-posta adresinle veya bağlı hesabınla giriş yap.")}</p>
               </div>
 
               <div class="gm-wa-providers">

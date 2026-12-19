@@ -1528,7 +1528,7 @@ async function api(method,path,body,signal){
   if(!path.startsWith("/api/events")&&typeof window!=="undefined")window.__gmActivityLog?.push?.({kind:"api_error",level:"error",label:method+" "+path.split("?")[0]+" ("+r.status+")",detail:String(j.error||r.status).slice(0,140)});
   if(path.startsWith("/api/admin/") && (r.status===401||r.status===403) && t && t===TOK.get())
    dispatchEvent(new CustomEvent("gm:admin-session",{detail:r.status}));
-  const e=new Error(j.error||("Sunucu hatası ("+r.status+")"));e.status=r.status;if(j.reason)e.reason=j.reason;e.execution=j.execution;
+  const e=new Error(j.error||("Sunucu hatası ("+r.status+")"));e.status=r.status;if(j.reason)e.reason=j.reason;if(r.status===402&&j.reason==="free_limit")dispatchEvent(new CustomEvent("gm:invite",{detail:{reason:"free_limit"}}));e.execution=j.execution;
   if(/^\/api\/(?:admin\/)?dot\/(?:voice|live-token)(?:\?|$)/.test(path))Object.assign(e,voiceErrorMetadata(j));
   throw e}if(path!=="/api/admin/credits"&&t===TOK.get())crEvent(j);return j;
 }
@@ -1784,8 +1784,9 @@ function AuthBox({auth,health,toast,onDone,title,reason,initMode,adminOnly=false
  useEffect(()=>{
   if(mode!=="kayit"||adminOnly)return;
   let active=true;
-  api("GET","/api/billing").then(({signupCredits})=>{
-   if(active&&Number.isSafeInteger(signupCredits))setWelcome(signupCredits);
+  const ref=LS.get("ref","");
+  (ref?api("GET","/api/invite/info?ref="+encodeURIComponent(ref)).then(j=>({signupCredits:j.credits,invited:j.valid})):api("GET","/api/billing")).then(({signupCredits,invited})=>{
+   if(active&&Number.isSafeInteger(signupCredits))setWelcome(invited?{n:signupCredits,invited:true}:signupCredits);
   }).catch(()=>{if(active)setWelcome(null)});
   return()=>{active=false};
  },[mode,adminOnly]);
@@ -1795,9 +1796,9 @@ function AuthBox({auth,health,toast,onDone,title,reason,initMode,adminOnly=false
   ${sent?html`<div class="mail-ok" role="status"><${Icon} n="mail" s=${22}/><p>${sent==="nomail"?"E-posta gönderimi şu an kapalı. Lütfen destek ile iletişime geç.":html`<b>${email}</b> adresine kayıtlı bir hesap varsa sıfırlama bağlantısı gönderdik. Gelen kutunu ve gereksiz klasörünü kontrol et; bağlantı 1 saat geçerli.`}</p></div>`:html`<form onSubmit=${forgot} style=${{display:"flex",flexDirection:"column",gap:9}}><input class="in" type="email" autocomplete="username" aria-label="E-posta" required placeholder="E-posta" value=${email} onInput=${e=>setEmail(e.target.value)}/>${error&&html`<p role="alert">${error}</p>`}<button class="btn" disabled=${busy}>${busy?"Gönderiliyor…":"Bağlantıyı gönder"}</button></form>`}
   <p style=${{color:"var(--mut)",fontSize:12.5,marginTop:10}}><a href="#" onClick=${e=>{e.preventDefault();setMode("giris");setSent(null)}}>Girişe dön</a></p></div>`;
  async function go(e){e.preventDefault();if(busy)return;if(mode==="kayit"&&!consent){setError("Devam etmek için Kullanım Koşulları ve Gizlilik/KVKK metinlerini onaylayın.");return}setBusy(true);setError("");try{const j=await api("POST",mode==="kayit"?"/api/auth/register":"/api/auth/login",{email,password:pw,name,ref:LS.get("ref","")||undefined,...(mode==="kayit"?{termsAccepted:true,termsVersion:"2026-12-18",privacyVersion:"2026-12-18"}:{})});if(adminOnly&&!j.user.admin)throw new Error("Bu hesabın yönetici yetkisi yok.");auth.login(j.token,j.user);toast("Hoş geldiniz!");onDone&&onDone()}catch(er){setError(er.message)}setBusy(false)}
- const oauth=p=>API+"/api/auth/oauth/"+p+"/start";
+ const oauth=p=>{const r=LS.get("ref","");return API+"/api/auth/oauth/"+p+"/start"+(/^[A-Za-z0-9]{12}$/.test(r)?"?ref="+r:"")};
  return html`<div>
-  <h2 class="auth-h">${title||(mode==="kayit"?"Hesap oluştur":"Tekrar hoş geldin")}</h2><p class="auth-s">${mode==="kayit"?(welcome>0?welcome+" kredi hediye · kredi kartı gerekmez":"Kredi kartı gerekmez"):"Projelerine kaldığın yerden devam et"}</p>
+  <h2 class="auth-h">${title||(mode==="kayit"?"Hesap oluştur":"Tekrar hoş geldin")}</h2><p class="auth-s">${mode==="kayit"?(welcome?.invited?"Davetle geldin · "+welcome.n+" kredi hediye · kredi kartı gerekmez":welcome>0?welcome+" kredi hediye · kredi kartı gerekmez":"Kredi kartı gerekmez"):"Projelerine kaldığın yerden devam et"}</p>
   ${reason&&html`<p class="sub" style=${{margin:"0 0 14px"}}>${reason}</p>`}
   ${(health.google||health.github)&&html`<div class="oauthb">
    ${health.google&&html`<a class="oa" href=${health.google?oauth("google"):"#"} onClick=${()=>LS.set("afterAuth",returnTo||location.hash.slice(1)||"studio")}><svg width="18" height="18" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.6 12.3c0-.8-.1-1.5-.2-2.3H12v4.3h5.9a5 5 0 0 1-2.2 3.3v2.7h3.6c2.1-1.9 3.3-4.8 3.3-8z"/><path fill="#34A853" d="M12 23c3 0 5.5-1 7.3-2.7l-3.6-2.7c-1 .7-2.2 1-3.7 1-2.9 0-5.3-1.9-6.2-4.5H2.1v2.8A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M5.8 14.1a6.6 6.6 0 0 1 0-4.2V7.1H2.1a11 11 0 0 0 0 9.8z"/><path fill="#EA4335" d="M12 5.4c1.6 0 3.1.6 4.2 1.7l3.2-3.2A11 11 0 0 0 2.1 7.1l3.7 2.8C6.7 7.3 9.1 5.4 12 5.4z"/></svg> Google ile devam et</a>`}
