@@ -101,3 +101,19 @@ test("aşamalı yapım: büyük işte önce 1. aşama eksiksiz, kalanlar listele
   assert.match(GEN_SYSTEM, /Küçük ve orta işlerde aşama YAZMA/);
 });
 test("menünün başlangıç davranışı değiştirilebilir; dar ekranda taşma önlenir", () => { assert.match(GEN_SYSTEM, /white-space:nowrap/); assert.match(GEN_SYSTEM, /☰ menüsüne/); assert.match(GEN_SYSTEM, /kullanıcının farklı yerleşim isteği önceliklidir/); });
+
+test("titreşim, hareket sensörü ve sağlık istekleri cihaz kuralı alır; ilgisiz istek almaz", async () => {
+  const { deviceRule } = await import("./prompts.mjs");
+  assert.equal(deviceRule("kuaför randevu uygulaması", "app"), "");
+  const nefes = deviceRule("Titreşimli nefes koçu: 4 saniye al 4 saniye ver", "app");
+  assert.match(nefes, /'vibrate' in navigator/);
+  assert.match(nefes, /iPhone Safari titreşimi desteklemez/);
+  assert.match(nefes, /tıbbi cihaz değildir/);
+  const oyun = deviceRule("Telefonu sağa sola eğerek oynanan kaçış oyunu, engele yaklaşınca titresin", "game");
+  assert.match(oyun, /requestPermission/);
+  assert.match(oyun, /Titreşim/);
+  assert.doesNotMatch(oyun, /Sağlık verisi/);
+  const uyku = deviceRule("Uyku ve toparlanma puanı veren uygulama", "app");
+  assert.match(uyku, /yalnız bu cihazda/);
+  assert.doesNotMatch(uyku, /requestPermission/);
+});

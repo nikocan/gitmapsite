@@ -334,8 +334,14 @@ const ContentReportDialog=p=>React.createElement(getGmDlLegal().ContentReportDia
 const AdminComplianceReports=p=>React.createElement(getGmDlLegal().AdminComplianceReports,p);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.30.1";
+const VERSION="9.30.2";
 const CHANGELOG=[
+ {v:"9.30.2",date:"2026-12-19",items:[
+  "Keşfet’e “Sağlık ve titreşim” rafı eklendi: Titreşimli nefes koçu, Uyku ve toparlanma koçu, Su ve ilaç hatırlatıcı, Ruh hali ve nabız günlüğü ve telefonu eğerek oynanan “Eğ ve kaç” oyunu tek dokunuşla Stüdyo’da başlar.",
+  "Stüdyo artık titreşim isteyen projelerde telefonu doğru titreştirir: titreşim aç/kapat ayarı, hazır desenler (dokunma, başarı, uyarı, nefes) ve titreşimi desteklemeyen iPhone’larda aynı anı gösteren görsel darbe birlikte gelir.",
+  "Telefonu eğerek oynanan oyunlarda iPhone hareket izni bir düğmeyle istenir, “Ortala” ile kalibre edilir; izin yoksa dokunma ve ok tuşlarıyla oynanır.",
+  "Sağlık uygulamalarında veriler yalnız telefonda kalır; dışa aktar, içe aktar ve tümünü sil düğmeleri, kişinin kendi ortalamasına göre puan ve “tıbbi cihaz değildir” notu kendiliğinden eklenir."
+ ]},
  {v:"9.30.1",date:"2026-12-19",items:[
   "Ana zemin de antrasit oldu: gece modunda sayfaların arka planı ve kartlar koyu antrasit, başlangıç ekranındaki ışık mavi-mor yerine yumuşak pembe-bordo. Gündüz modunda zemin beyaz, ışık açık pembe. Oti ile konuşurken Oti'nin kendi ışık perdesi ve animasyonu eskisi gibi kalıyor."
  ]},
@@ -1972,12 +1978,12 @@ function deployProfile(repo,pkg){
 
 /* ================= BİLEŞENLER ================= */
 </script>
-<script src="spectrum/seven-workspace.js?v=9.29.1"></script>
+<script src="spectrum/seven-workspace.js?v=9.30.2"></script>
 <script>const {InfoHelp}=window.GitmappInfoHelp.makeComponent({React,html,Icon});</script>
 <script src="spectrum/seven-tools.js?v=9.27.0"></script>
 <script src="spectrum/studio-delivery.js?v=9.24.0"></script>
 <script src="spectrum/seven-studio.js?v=9.27.5"></script>
-<script src="spectrum/seven-catalog.js?v=9.25.0"></script>
+<script src="spectrum/seven-catalog.js?v=9.30.2"></script>
 <script src="spectrum/start-showcase.js?v=9.29.0"></script>
 <script src="spectrum/seven-pages.js?v=9.29.0"></script>
 <script src="spectrum/publish-center.js?v=9.6.0"></script>
