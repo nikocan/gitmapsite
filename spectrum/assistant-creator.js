@@ -135,11 +135,47 @@ window.GitmappAssistantCreator = function ({ React, html, Icon, api, copyText, t
     const [goal, setGoal] = useState("");
     const [name, setName] = useState("");
     const [selectedPreset, setSelectedPreset] = useState("");
+    const [result, setResult] = useState(null);
+    const [phoneTheme,setPhoneTheme] = useState(0);
+    const themeHost = useRef(null);
+    const [projects,setProjects] = useState([]);
+    const [linkStatus,setLinkStatus] = useState("");
+    const [linkBusy,setLinkBusy] = useState(false);
+    const phoneStore = window.GitmappPhoneThemes;
+    useEffect(()=>{
+      const host = themeHost.current;
+      if (step !== "style" || !host || !phoneTheme || !phoneStore) return;
+      phoneStore.mount(host,phoneTheme,{agent:{name:name || "Oti"}},()=>notify("Kurulumdan sonra kullanabilirsin."));
+      return ()=>host.stopTheme?.();
+    },[step,phoneTheme,name]);
+    useEffect(()=>{
+      if (!open || step !== "ready" || !result?.agent?.id) return;
+      let alive=true;
+      setLinkStatus("Projeler yükleniyor…");
+      api("GET","/api/apps").then(data=>{
+        if (!alive) return;
+        const apps=(data.apps||[]).map(({id,title})=>({id,title}));
+        setProjects(apps); setLinkStatus(apps.length?"":"Stüdyo’da henüz projen yok.");
+      }).catch(()=>{if(alive)setLinkStatus("Proje listesi alınamadı.")});
+      return ()=>{alive=false};
+    },[step,open,result]);
+    const linkEpoch = useRef(0);
+    async function linkProject(project) {
+      if (linkBusy || !result?.agent?.id) return;
+      const epoch=linkEpoch.current;
+      setLinkBusy(true);
+      try {
+        await api("POST","/api/dot-factory/agents/"+encodeURIComponent(result.agent.id)+"/linked-apps",{appId:project.id});
+        if(epoch!==linkEpoch.current)return;
+        setProjects(list=>list.filter(x=>x.id!==project.id));
+        setLinkStatus(project.title+" bağlandı. Açık telefon ekranını yenile.");
+      } catch(e){if(epoch===linkEpoch.current)setLinkStatus(e.message||"Bağlantı kurulamadı.")}
+      finally {if(epoch===linkEpoch.current)setLinkBusy(false);}
+    }
     const [surfaceTheme, setSurfaceTheme] = useState("dark");
     const [wallpaper, setWallpaper] = useState("gece-turuncu");
     const [platformStyle, setPlatformStyle] = useState("apple");
     const [error, setError] = useState("");
-    const [result, setResult] = useState(null);
     const [autoOpened, setAutoOpened] = useState(false);
     const celebratedRef = useRef(false);
 
@@ -168,6 +204,8 @@ window.GitmappAssistantCreator = function ({ React, html, Icon, api, copyText, t
         setStep("goal");
         setError("");
         setResult(null);
+        linkEpoch.current++;
+        setPhoneTheme(0); setProjects([]); setLinkStatus(""); setLinkBusy(false);
         setAutoOpened(false);
         celebratedRef.current = false;
       }
@@ -222,6 +260,7 @@ window.GitmappAssistantCreator = function ({ React, html, Icon, api, copyText, t
           goal: trimmedGoal,
           ...(name.trim() ? { name: name.trim() } : {}),
           surfaceTheme,
+          phoneTheme,
           wallpaper,
           platformStyle,
         });
@@ -378,6 +417,12 @@ window.GitmappAssistantCreator = function ({ React, html, Icon, api, copyText, t
             </div>
 
             <div class="gm-ac-style-group">
+              <label class="gm-ac-style-label" htmlFor="gm-phone-pick">Telefon ana ekranı</label>
+              <select id="gm-phone-pick" style=${{width:"100%",minHeight:44,font:"inherit"}} value=${phoneTheme} onChange=${e=>setPhoneTheme(Number(e.target.value))}>
+                <option value="0">Standart</option>
+                ${phoneStore?.themes.map(t=>html`<option key=${t.id} value=${t.id}>${t.id} · ${t.name}</option>`)}
+              </select>
+              ${phoneTheme>0 && html`<div ref=${themeHost} style=${{width:"100%",maxWidth:375,margin:"10px auto",overflow:"auto",maxHeight:430,borderRadius:22}}></div>`}
               <span class="gm-ac-style-label">Yüzey teması</span>
               <div class="gm-ac-pill-row">
                 <button
@@ -486,6 +531,12 @@ window.GitmappAssistantCreator = function ({ React, html, Icon, api, copyText, t
               </p>
             </div>
 
+            <div class="gm-ac-style-group">
+              <strong>Stüdyo uygulamalarını bağla</strong>
+              <p>Uygulama telefon menüsünde açılır. Veri değiştirme izinleri ayrıca yönetilir.</p>
+              <div role="status">${linkStatus}</div>
+              ${projects.map(p=>html`<button key=${p.id} class="gm-ac-ghost-btn" type="button" disabled=${linkBusy} onClick=${()=>linkProject(p)}>Bağla · ${p.title}</button>`)}
+            </div>
             <div class="gm-ac-ready-card">
               ${qrSrc && html`
                 <div class="gm-ac-qr-frame">
