@@ -163,7 +163,7 @@
 <script src="spectrum/night-stage.js?v=9.26.0"></script>
 <script src="spectrum/dot-bridge.js?v=9.42.0"></script>
 <script src="spectrum/dot-guardian.js?v=9.5.0"></script>
-<script src="spectrum/dot.js?v=9.37.0"></script>
+<script src="spectrum/dot.js?v=9.44.0"></script>
 <script src="spectrum/field-sales.js?v=9.9.0"></script>
 <script src="spectrum/agent-mobile-3d.js?v=9.24.0"></script>
 <script src="spectrum/agent-cloud-mobile.js?v=7.11.0"></script>
@@ -244,10 +244,10 @@
 <script src="spectrum/download-legal.js?v=9.23.0"></script>
 <link rel="stylesheet" href="spectrum/visual-guide.css?v=9.43.1">
 <script src="spectrum/visual-guide.js?v=9.25.0"></script>
-<link rel="stylesheet" href="spectrum/serene-studio.css?v=9.42.0">
+<link rel="stylesheet" href="spectrum/serene-studio.css?v=9.44.0">
 <link rel="stylesheet" href="spectrum/studio-v3.css?v=9.43.1">
 <link rel="stylesheet" href="spectrum/oti-flow.css?v=9.43.1">
-<link rel="stylesheet" href="spectrum/oti-workspace.css?v=9.41.0">
+<link rel="stylesheet" href="spectrum/oti-workspace.css?v=9.44.0">
 <script>
 const {useState,useEffect,useMemo,useCallback,useRef}=React;
 document.addEventListener("pointerdown",()=>{document.documentElement.dataset.pointerFocus=""},true);
@@ -342,8 +342,13 @@ const ContentReportDialog=p=>React.createElement(getGmDlLegal().ContentReportDia
 const AdminComplianceReports=p=>React.createElement(getGmDlLegal().AdminComplianceReports,p);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.43.1";
+const VERSION="9.44.0";
 const CHANGELOG=[
+ {v:"9.44.0",date:"2026-12-19",items:[
+  "Ana sayfa sadeleştirildi: ortalı istem kutusunun hemen altına Asistan Oluştur, Uygulama, Web ve Oyun seçicileri alındı; aradaki büyük kısayol kartları kaldırıldı ve Keşfet altta konumlandı.",
+  "Oti ile ana sayfa aynı renk paletine (Obsidyen & Kehribar / açık tema tokenları) bağlandı; çift mod şeridi tek üst çubukta (Sohbet · Geliştir · Tasarım) birleştirildi.",
+  "Ana sayfadan yeni bir istek gönderildiğinde Oti’ye ayrıca basmadan birleşik Sohbet + Geliştirme + Tasarım çalışma alanı doğrudan açılıyor."
+ ]},
  {v:"9.43.1",date:"2026-12-19",items:[
   "Kabuktaki odak ışıması (:focus-visible) daraltılıp yumuşatıldı; komşu menü satırlarına ve kenarlara taşan geniş renk yayılması kaldırıldı (color-mix oklab, sıkı katmanlı ışıma)."
  ]},
@@ -2053,7 +2058,7 @@ function deployProfile(repo,pkg){
 <script src="spectrum/mobile-lab.js?v=9.33.0"></script>
 <script src="spectrum/seven-studio.js?v=9.43.0"></script>
 <script src="spectrum/seven-catalog.js?v=9.41.0"></script><script src="spectrum/start-showcase.js?v=9.29.0"></script>
-<script src="spectrum/seven-pages.js?v=9.42.0"></script>
+<script src="spectrum/seven-pages.js?v=9.44.0"></script>
 <script src="spectrum/publish-center.js?v=9.6.0"></script>
 <script>
 const {PublishCenter}=window.GitmappPublishCenter({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m})),API,getToken:()=>TOK.get(),getBusiness,STORE_CATS2,slugify2,ONB,GS,AppIcon,GuideLink,Assistant,RadarReview,UiDialog});

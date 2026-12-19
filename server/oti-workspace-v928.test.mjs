@@ -89,7 +89,8 @@ test("v9.28.0 Oti 1/2/3-pane workspace & screenshot fixes static contracts", () 
   // Oti 1/2/3-pane + unified composer routing
   assert.ok(dotJs.includes("oti-layout-switch"));
   assert.ok(dotJs.includes("oti-pane-design"));
-  assert.ok(dotJs.includes("oti-route-strip"));
+  assert.ok(dotJs.includes("setComposerRoute"));
+  assert.ok(!dotJs.includes("oti-route-strip"), "duplicate bottom mode strip should stay removed");
   assert.ok(dotJs.includes("oti-pane-resizer"));
   assert.ok(dotJs.includes("oti-mobile-pane-tabs"));
 
@@ -260,7 +261,7 @@ test("v9.28.0 Headless Chrome E2E: Oti 1/2/3-pane, Studio Yan Sohbet, Contrast &
     assert.equal(oti1.position, "fixed");
     assert.ok(oti1.zIndex >= 400, `Oti z-index should be >= 400, got ${oti1.zIndex}`);
     assert.equal(oti1.mode, "chat");
-    assert.deepEqual(oti1.routes, ["Otomatik", "Sohbet", "Geliştir", "Tasarım"]);
+    assert.deepEqual(oti1.routes, []);
     assert.deepEqual(oti1.switches, ["Sohbet", "Geliştir", "Tasarım"]);
     await shot("oti-1pane-dark-1440");
 

@@ -12,35 +12,35 @@
   display: flex !important;
   flex-direction: column !important;
   overflow: hidden !important;
-  background: rgba(8, 12, 22, 0.72) !important;
+  background: var(--spectrum-bg) !important;
   backdrop-filter: blur(24px) saturate(135%) !important;
   -webkit-backdrop-filter: blur(24px) saturate(135%) !important;
-  color: #f1f5f9 !important;
-  --oti-glass-bg: rgba(14, 20, 34, 0.68);
-  --oti-glass-bar: rgba(12, 17, 30, 0.78);
-  --oti-glass-card: rgba(22, 30, 48, 0.72);
-  --oti-glass-line: rgba(255, 255, 255, 0.12);
-  --oti-glass-line-strong: rgba(255, 255, 255, 0.22);
-  --oti-glass-ink: #f8fafc;
-  --oti-glass-muted: #94a3b8;
-  --oti-glass-accent: #60a5fa;
-  --oti-glass-accent-soft: rgba(59, 130, 246, 0.18);
-  --oti-glass-accent-line: rgba(96, 165, 250, 0.45);
+  color: var(--spectrum-text) !important;
+  --oti-glass-bg: color-mix(in srgb, var(--spectrum-shell) 86%, transparent);
+  --oti-glass-bar: color-mix(in srgb, var(--spectrum-shell) 92%, transparent);
+  --oti-glass-card: color-mix(in srgb, var(--spectrum-panel) 92%, transparent);
+  --oti-glass-line: var(--spectrum-line);
+  --oti-glass-line-strong: var(--spectrum-line-strong);
+  --oti-glass-ink: var(--spectrum-text);
+  --oti-glass-muted: var(--spectrum-muted);
+  --oti-glass-accent: var(--spectrum-accent);
+  --oti-glass-accent-soft: color-mix(in srgb, var(--spectrum-accent) 16%, transparent);
+  --oti-glass-accent-line: color-mix(in srgb, var(--spectrum-accent) 42%, transparent);
 }
 
 :is(html.light, html[data-theme="light"], html[data-appearance="light"], :root[data-spectrum="light"]) #root .app.work-shell > .oti-conversation[data-oti-chat] {
-  background: rgba(248, 250, 254, 0.78) !important;
-  color: #0f172a !important;
-  --oti-glass-bg: rgba(255, 255, 255, 0.78);
-  --oti-glass-bar: rgba(255, 255, 255, 0.88);
-  --oti-glass-card: rgba(255, 255, 255, 0.86);
-  --oti-glass-line: rgba(15, 23, 42, 0.10);
-  --oti-glass-line-strong: rgba(15, 23, 42, 0.18);
-  --oti-glass-ink: #0f172a;
-  --oti-glass-muted: #475569;
-  --oti-glass-accent: #1d4ed8;
-  --oti-glass-accent-soft: rgba(37, 99, 235, 0.10);
-  --oti-glass-accent-line: rgba(37, 99, 235, 0.35);
+  background: var(--spectrum-bg) !important;
+  color: var(--spectrum-text) !important;
+  --oti-glass-bg: color-mix(in srgb, var(--spectrum-panel) 88%, transparent);
+  --oti-glass-bar: color-mix(in srgb, var(--spectrum-panel) 94%, transparent);
+  --oti-glass-card: color-mix(in srgb, var(--spectrum-panel) 94%, transparent);
+  --oti-glass-line: var(--spectrum-line);
+  --oti-glass-line-strong: var(--spectrum-line-strong);
+  --oti-glass-ink: var(--spectrum-text);
+  --oti-glass-muted: var(--spectrum-muted);
+  --oti-glass-accent: var(--spectrum-accent);
+  --oti-glass-accent-soft: color-mix(in srgb, var(--spectrum-accent) 12%, transparent);
+  --oti-glass-accent-line: color-mix(in srgb, var(--spectrum-accent) 36%, transparent);
 }
 
 /* ==================== 2. Oti Header & 1/2/3 Layout Switcher ==================== */
