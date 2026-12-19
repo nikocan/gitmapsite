@@ -132,17 +132,33 @@
   padding: 14px;
   border-radius: 16px;
   border: 1px solid var(--spectrum-line);
-  background: var(--spectrum-surface, #111622);
-  color: var(--spectrum-text, #f4f6fb);
-  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.28);
+  background: var(--spectrum-panel);
+  color: var(--spectrum-text);
+  box-shadow: 0 20px 48px rgba(15, 23, 42, 0.18);
   font-family: var(--font-ui, system-ui, -apple-system, sans-serif);
+  transform-origin: top center;
+  animation: gm-mrepo-in 180ms var(--spectrum-ease, cubic-bezier(.2,.8,.2,1)) both;
 }
 
-.gm-home-light .gm-mrepo-popover,
-[data-theme="light"] .gm-mrepo-popover {
-  background: var(--spectrum-surface, #ffffff);
-  color: var(--spectrum-text, #0f172a);
-  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.14);
+/* v9.38.0: Seçici her temada kabukla aynı yüzeyi kullanır (eski koyu sabit zemin kaldırıldı). */
+.gm-mrepo-popover .gm-mrepo-title-row strong { color: var(--spectrum-text); }
+@keyframes gm-mrepo-in { from { opacity: 0; transform: translateY(-6px) scale(.985); } }
+@media (prefers-reduced-motion: reduce) { .gm-mrepo-popover { animation: none; } }
+
+/* Telefon: alttan açılan sayfa, güvenli alan payıyla. */
+@media (max-width: 600px) {
+  .gm-mrepo-popover {
+    top: auto !important;
+    left: 8px !important;
+    right: 8px;
+    bottom: calc(8px + var(--safe-b, 0px));
+    width: auto !important;
+    max-height: min(78vh, calc(var(--app-h, 100vh) - 64px));
+    border-radius: 22px;
+    transform-origin: bottom center;
+    animation-name: gm-mrepo-up;
+  }
+  @keyframes gm-mrepo-up { from { opacity: 0; transform: translateY(24px); } }
 }
 
 .gm-mrepo-head {
@@ -564,7 +580,8 @@
   padding: 5px;
   border-radius: 12px;
   border: 1px solid var(--spectrum-line);
-  background: var(--spectrum-surface, #111622);
+  background: var(--spectrum-panel);
+  color: var(--spectrum-text);
   box-shadow: 0 12px 28px rgba(0, 0, 0, 0.24);
   display: flex;
   flex-direction: column;

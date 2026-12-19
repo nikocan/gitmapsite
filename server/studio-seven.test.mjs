@@ -175,10 +175,16 @@ test("Studio 7 responsive gallery and project handoff",{skip:!chrome&&!process.e
   assert.equal(await js("document.querySelectorAll('.studio-context-bar [aria-label^=Yakınlaştırma]').length"),0);
   // Keep the real split-pane geometry under CI, including the sidebar and a selected body.
   assert.equal(await js("document.querySelectorAll('.stage-tools .stage-devices button').length"),4);
-  assert.ok(await js("[...document.querySelectorAll('.studio-quick-actions button')].some(b=>b.textContent.includes('Tasarımı düzenle'))"));
-  assert.ok(await js("[...document.querySelectorAll('.studio-quick-actions button')].some(b=>b.textContent.includes('Web sayfası aç'))"));
-  assert.ok(await js("[...document.querySelectorAll('.studio-quick-actions button')].some(b=>b.textContent.includes('Plan ve dağıtım'))"));
-  await js("[...document.querySelectorAll('.studio-quick-actions button')].find(b=>b.textContent.includes('Tasarımı düzenle')).click()");
+  // v9.38.1: telefonda (≤820px) hızlı araçlar üst çubuk yerine "…" menüsündedir.
+  const quickSel = width<=820 ? ".studio-phone-more details[open] button" : ".studio-quick-actions button";
+  if(width<=820){
+   assert.equal(await js("document.querySelectorAll('.studio-quick-actions').length"),0,"telefonda hızlı araç kutuları üst çubukta olmamalı");
+   await js("document.querySelector('.studio-phone-more > details > summary').click()");
+   await until("document.querySelector('.studio-phone-more details[open] button')");
+  }
+  for(const label of ["Tasarımı düzenle","Web sayfası aç","Plan ve dağıtım"])
+   assert.ok(await js(`[...document.querySelectorAll(${JSON.stringify(quickSel)})].some(b=>b.textContent.includes(${JSON.stringify(label)}))`),label+" "+width);
+  await js(`[...document.querySelectorAll(${JSON.stringify(quickSel)})].find(b=>b.textContent.includes('Tasarımı düzenle')).click()`);
   await until("document.querySelector('.ds-viewport iframe')?.contentWindow && document.querySelector('.ds-board')?.clientWidth>0");
   await js("document.querySelector('[aria-controls=scene-inspector]').click()");
   await until("document.querySelector('.ds-work.inspector-on')");

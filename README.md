@@ -15,6 +15,12 @@ Bu bölüm ve [OpenAI geçiş sözleşmesi](docs/OPENAI-GECISI.md) güncel 9.0 d
 
 # Gitmapsite — Uygulama Dünyası
 
+## Ferah mobil kabuk (v9.38.0)
+
+- **Nerede:** `spectrum/ferah.css` (`studio-v3.css`'ten sonra yüklenir), `spectrum/dot-stage.js` (sahne başlığı ikon düğmeleri, sekmeye göre yenilenen gövde), `spectrum/seven-pages.js` → `ModelBrowser` ("Diğer modeller"), `spectrum/multi-repo.css` (seçici yüzeyi).
+- **Ne yapar:** Sol menüde tek renkli ikonlar ve seçili sayfa yazısında ışık süzmesi; seçilen kabuk vurgusu (`data-shell-accent`) menüye de uygulanır. Oti Yönetim Sahnesi telefonda tam ekran, tek sütun ve yatay taşmasız açılır; başlık düğmeleri ikona dönüşür (erişilebilir adları korunur). Çalışılan Depolar seçicisi temaya uyar, telefonda alttan açılır. Model seçicide varsayılan Gopilot görünür, diğerleri katlanır. Oti küresi telefonda sağ altta durur. v9.38.1: Stüdyo çalışma çubuğu telefonda bölümlü sekme + “…” menüsü (hızlı araçlar oraya taşınır), cihaz boyutu düğmeleri gizli; gündüz temasında bildirim kartı ve kutlama penceresi açık yüzeyli. v9.38.2: istem kutusu eylem düğmeleri (`seven-tools.js` → `PromptControls`) — tek 40px yuva boşken “Oti ile konuş” (ses çubukları), yazınca “Gönder”, iş sürerken “Durdur”; dikte düğmesi dinlerken dalga gösterir; `mobile-workspace.css` istem kutusunu tek satıra kilitlemez, ~%34 ekran yüksekliğine kadar büyütür. v9.38.3: üst çubukta Bilgi/Sahne/Geri bildirim yok (Ayarlar, kenar menü ve sayfa içinde var), Oti düğmesi yalnız küre, üye için kalan kredi göstergesi (`.gm-top-credit` → Hesabım). Bütün hareketler `prefers-reduced-motion` ile kapanır. Yalnız kabuğu etkiler; önizleme iframe'i ve üretilen projeler değişmez.
+- **Testler:** `node --test server/ferah-mobile.test.mjs`, telefon provası `GIT8_CDN_DIR=… GIT8_CHROMIUM=… python3 tools/acceptance/v9380-ferah-mobil.py` (ekranlar `validation/screens/v9380`).
+
 ## QR Asistan — Gitmapp uygulaması (v9.35.0)
 
 ### Nerede

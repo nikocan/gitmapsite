@@ -3350,13 +3350,13 @@ function PromptControls({attachment,model,voiceLabel="Sesle yaz",policy=null,mic
   ${attachment}
   ${model&&html`<div class="prompt-model composer-controls" role="group" aria-label="Dil modeli">${model}</div>`}
   ${policy}
-  ${mic&&html`<button type="button" class="composer-mic" aria-pressed=${listening} aria-label=${listening?"Dinlemeyi durdur":voiceLabel} disabled=${micDisabled||(isLiveActive&&!listening)} title=${isLiveActive?"Oti görüşmesi sırasında dikte kullanılamaz":voiceLabel} onClick=${mic}><${Icon} n="mic" s=${17}/></button>`}
+  ${mic&&html`<button type="button" class=${"composer-mic"+(listening?" is-listening":"")} aria-pressed=${listening} aria-label=${listening?"Dinlemeyi durdur":voiceLabel} disabled=${micDisabled||(isLiveActive&&!listening)} title=${isLiveActive?"Oti görüşmesi sırasında dikte kullanılamaz":listening?"Dinliyorum · durdurmak için dokun":voiceLabel} onClick=${mic}>${listening?html`<span class="gm-mic-wave" aria-hidden="true"><i></i><i></i><i></i></span>`:html`<${Icon} n="mic" s=${18}/>`}</button>`}
   ${voiceAssistant}
-  ${liveDot&&(isLiveActive||(!busy&&disabled))&&html`<button type="button" class=${"gm-prompt-live-dot"+(isLiveActive?" is-live":"")} aria-pressed=${isLiveActive} aria-label=${isLiveActive?"Oti sesli sohbeti açık":"Oti sesli sohbetini başlat"} title=${isLiveActive?"Oti ile görüşme açık":"Oti ile konuş"} onClick=${openLiveDot}><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 10v4m4-8v12m4-15v18m4-14v10m4-8v6"/></svg></button>`}
-  ${(!liveDot||busy||!disabled)&&html`<button type=${showStop||onSend?"button":"submit"} class=${["prompt-submit",buttonClass,showStop?"stop":""].filter(Boolean).join(" ")} data-send-state=${showStop?"busy":canQueue?"queue":"ready"}
+  ${liveDot&&(isLiveActive||(!busy&&disabled))&&html`<button type="button" class=${"gm-prompt-live-dot"+(isLiveActive?" is-live":"")} aria-pressed=${isLiveActive} aria-label=${isLiveActive?"Oti sesli sohbeti açık":"Oti sesli sohbetini başlat"} title=${isLiveActive?"Oti ile görüşme açık":"Oti ile konuş"} data-action-slot="voice" onClick=${openLiveDot}><span class="gm-voice-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></button>`}
+  ${(!liveDot||busy||!disabled)&&html`<button type=${showStop||onSend?"button":"submit"} class=${["prompt-submit",buttonClass,showStop?"stop":""].filter(Boolean).join(" ")} data-action-slot="send" data-send-state=${showStop?"busy":canQueue?"queue":"ready"}
    disabled=${btnDisabled} aria-label=${label} title=${showStop?label:label+(GS.sendKey==="mod"?" (Ctrl/⌘+Enter)":" (Enter)")} onClick=${showStop?onStop:onSend?()=>onSend():undefined}>
    ${showStop&&html`<span class="prompt-send-ring" aria-hidden="true"></span>`}
-   <${Icon} n=${showStop?"stop":"arrowUp"} s=${showStop?12:16} w=${showStop?2:1.9}/>
+   ${showStop?html`<span class="gm-send-stop" aria-hidden="true"></span>`:canQueue?html`<${Icon} n="plus" s=${18} w=${2.2}/>`:html`<svg class="gm-send-arrow" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="m5.5 11.5 6.5-6.5 6.5 6.5"/></svg>`}
   </button>`}
  </div>`;
 }
