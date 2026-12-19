@@ -1,4 +1,4 @@
-/* Gitmapp v9.33.0 · QR Asistan Kartı (Gitmapp hazır uygulaması)
+/* Gitmapp v9.35.0 · QR Asistan Kartı (Gitmapp hazır uygulaması)
    - Kartlarım: kart oluştur/düzenle, telefonda dikey tam ekran QR göster (ekran açık kalır), bağlantıyı paylaş, yeni kod üret.
    - Sohbetler: QR'ı okutanların asistanla konuşmasını canlı izle, devral ve kendin yaz, yeniden asistana bırak.
    - Görevler: ziyaretçi istekleri ve Gmail'deki iş gerektiren e-postalar asistanların görev listesine düşer.

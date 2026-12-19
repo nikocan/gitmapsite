@@ -1,4 +1,4 @@
-// v9.33.0 — QR Asistan Kartı (Gitmapp hazır uygulaması)
+// v9.35.0 — QR Asistan Kartı (Gitmapp hazır uygulaması)
 // Sahip telefonunda tam ekran QR gösterir; QR'ı okutan kişi /kart/?k=<kod> sayfasında sahibin asistanıyla
 // yazışır ya da sesli konuşur. Sahip sohbeti uygulamadan izler, istediği an devralıp kendisi yanıtlar.
 // Ziyaretçi istekleri ve bağlı Gmail'deki iş gerektiren e-postalar sahibin Görevler listesine düşer.

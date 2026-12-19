@@ -1,4 +1,4 @@
-// v9.33.0 — QR Asistan Kartı: kart, ziyaretçi sohbeti, sahibin devralması, görevler ve Gmail'den görev çıkarma
+// v9.35.0 — QR Asistan Kartı: kart, ziyaretçi sohbeti, sahibin devralması, görevler ve Gmail'den görev çıkarma
 import test from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";

@@ -1,6 +1,6 @@
-// v9.33.0 — QR Asistan ziyaretçi sayfası (kart/index.html) tarayıcı kabul testi.
+// v9.35.0 — QR Asistan ziyaretçi sayfası (kart/index.html) tarayıcı kabul testi.
 // Depodaki sayfa yerel sunucudan açılır; API gerçek registerQrAssistant modülüdür (bellek içi veritabanı, sahte yapay zekâ).
-// Ekranlar: validation/screens/v9330/
+// Ekranlar: validation/screens/v9350/
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { once } from "node:events";
@@ -39,7 +39,7 @@ const server = createServer(async (req, res) => {
 server.listen(0, "127.0.0.1"); await once(server, "listening");
 const base = `http://127.0.0.1:${server.address().port}`;
 const browser = await chromium.launch();
-const shots = "validation/screens/v9330"; mkdirSync(shots, { recursive: true });
+const shots = "validation/screens/v9350"; mkdirSync(shots, { recursive: true });
 try {
   const ctx = await browser.newContext({ ...devices["iPhone 13"] });
   const page = await ctx.newPage();
@@ -83,5 +83,5 @@ try {
   assert.ok(box.width > 280 && Math.abs(box.width - box.height) < 2, "QR telefonda büyük ve kare");
   await qr.screenshot({ path: `${shots}/tam-ekran-qr.png` });
   assert.deepEqual(errors, []);
-  console.log("v9.33.0 QR Asistan kabul testi geçti ✓");
+  console.log("v9.35.0 QR Asistan kabul testi geçti ✓");
 } finally { await browser.close(); server.close(); }
