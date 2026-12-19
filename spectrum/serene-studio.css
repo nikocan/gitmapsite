@@ -269,7 +269,17 @@
     background-image: none !important;
   }
 
-  /* Preview surfaces and iframes stay strictly opaque and isolated */
+  /* Preview surfaces, toolbar and iframes stay strictly opaque and isolated */
+  :root[data-spectrum] #root .app.work-shell .studio-pane > .studio-workspace-bar {
+    background: rgba(15, 23, 42, 0.90) !important;
+    background-color: rgba(15, 23, 42, 0.90) !important;
+    color: #f8fafc !important;
+  }
+  :is(html.light, html[data-theme="light"], html[data-appearance="light"], :root[data-spectrum="light"]) #root .app.work-shell .studio-pane > .studio-workspace-bar {
+    background: rgba(255, 255, 255, 0.94) !important;
+    background-color: rgba(255, 255, 255, 0.94) !important;
+    color: #0f172a !important;
+  }
   :root[data-spectrum] #root .app.work-shell .studio-pane .pv,
   :root[data-spectrum] #root .app.work-shell .studio-pane .pv-frame,
   :root[data-spectrum] #root .app.work-shell .studio-pane .ds-viewport iframe {
@@ -553,7 +563,7 @@
     min-height: 38px !important;
     border-radius: 999px !important;
     background: linear-gradient(145deg, rgba(59, 130, 246, 0.90), rgba(99, 102, 241, 0.88)) !important;
-    border: 1px solid rgba(191, 219, 254, 0.55) !important;
+    border: 1px solid rgba(148, 163, 184, 0.34) !important;
     color: #ffffff !important;
     box-shadow: 0 0 18px -4px rgba(96, 165, 250, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.28) !important;
     display: grid !important;

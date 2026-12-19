@@ -340,7 +340,8 @@ test("v9.20.0 Chrome Mobil E2E (390x844 & 360x780): temiz üst çubuk, sağ ikon
   assert.equal(chatMob.overflow, false, "Sohbet 390px yatay taşma olmamalı");
   assert.equal(chatMob.topTabsVis, false, "Sohbet mobil başlangıçta üst sekmeler gizli olmalı");
   assert.equal(chatMob.rightOrbVis, false, "Sohbet mobil başlangıçta sağ yüzen ikon gizli olmalı");
-  assert.ok(chatMob.cpInBottom >= chatMob.innerH - 20, `Sohbet promptu en altta olmalı (bottom=${chatMob.cpInBottom}, h=${chatMob.innerH})`);
+  // v9.42.0: boş sohbet ekranında başlık ve istem kutusu dikey olarak ortalanır
+  assert.ok(chatMob.cpInBottom >= chatMob.innerH * 0.4 && chatMob.cpInBottom <= chatMob.innerH - 12, `Sohbet promptu dikey ortada olmalı (bottom=${chatMob.cpInBottom}, h=${chatMob.innerH})`);
   assert.ok(chatMob.helloTop >= 120, `Sohbet ilk giriş karşılaması ortada olmalı (helloTop=${chatMob.helloTop})`);
   assert.equal(chatMob.guidePills, 0, "Sohbet başlangıcı sade olmalı (0 kart)");
   await saveShot("02-gitmapp-chat-mobile.png");
