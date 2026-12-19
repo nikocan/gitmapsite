@@ -1226,6 +1226,13 @@ function AdminAI({toast}){
     </div>
    </div>`;
   })}
+  <div style=${{borderTop:"1px solid var(--bd)",paddingTop:12,marginTop:12,display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,flexWrap:"wrap"}}>
+   <div style=${{minWidth:220,flex:1}}>
+    <b>Gopilot menüsünde dil modellerini göster (Yönetim)</b>
+    <p style=${{fontSize:12,color:"var(--mut)",margin:"4px 0 0"}}>Kapalıyken tüm kullanıcılar ve yönetim Gopilot menüsünde yalnız <b>Hız</b> ve <b>Çalışma şekli</b> (Planlama / Doğrudan uygula) bölümlerini görür. Açıldığında dil modeli seçici yalnız yönetici hesabında görünür; son kullanıcılar hiçbir zaman dil modeli adı görmez.</p>
+   </div>
+   <button type="button" class=${state?.showModels?"btn s":"btn g s"} disabled=${!!busy||!state} aria-pressed=${!!state?.showModels} onClick=${()=>save("COPILOT_SHOW_MODELS",state?.showModels?"0":"1")}>${state?.showModels?"Açık · Gizle":"Kapalı · Göster"}</button>
+  </div>
   <${AdminRoleModels} state=${state} onUpdate=${setState} setMessage=${setMessage}/>
   <p role="status" style=${{marginTop:12}}>${message}</p><${AiLivePanel}/></section>`;
 }

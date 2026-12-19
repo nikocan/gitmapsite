@@ -1718,7 +1718,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
  const typeSwitch=()=>seg(KINDS.map(([k,,l])=>[k,KIND_ICON[k],l]),prefs.kind,k=>setPrefs(p=>({...p,kind:k})),"Proje türü");
  const controls=(workspace=false)=>html`<div class="ctrls" role="group" aria-label="Üretim seçenekleri">
   ${workspace&&typeSwitch()}
-  ${isAdmin&&html`<${ModelChoiceButton} choice=${routeChoice} catalog=${models.data} open=${e=>openStudioModelPicker(e.currentTarget)} disabled=${busy||!!todo?.running||sceneWorking}/>`}
+  <${ModelChoiceButton} auth=${auth} choice=${routeChoice} catalog=${models.data} open=${e=>openStudioModelPicker(e.currentTarget)} disabled=${busy||!!todo?.running||sceneWorking}/>
   ${workspace&&html`<button type="button" class="pill" onClick=${()=>setGallery(true)} title="Tasarım teması"><${Swatches} t=${effTheme} s=${10}/><span>${effTheme.name}</span><${Icon} n="chevDown" s=${13}/></button>`}
   ${seg([["hizli","zap","Hızlı","Doğrudan üret"],["planli","compass","Planlı","Üretimden önce planı onayla"],["ajan","list","Ajan","Adımları onayla ve sırayla uygula"]],prefs.mode,chooseWorkMode,"Üretim modu")}
   <button type="button" class=${"pill"+((runSet.temperature!=null||runSet.instructions||runSet.detail&&runSet.detail!=="dengeli")?" mod":"")} aria-haspopup="dialog" aria-expanded=${runOpen} onClick=${()=>setRunOpen(true)} title="Çalıştırma ayarları"><${Icon} n="sliders" s=${15}/><span>Ayarlar</span></button>
@@ -1764,8 +1764,8 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
    </div>`)}</div></section>`};
  const runEl=()=>runOpen&&html`<${RunSettings} v=${runSet} set=${setRunSet} close=${()=>setRunOpen(false)} onImprove=${st.html&&!busy?()=>setTimeout(()=>gen("Sayfayı geliştir ve eksikleri tamamla: çalışmayan düğme ve bağlantıları düzelt, boş kalan bölümleri örnek içerikle doldur, mobil uyumu ve tasarım tutarlılığını iyileştir; mevcut içerik ve özellikler korunsun."),80):null}/>`;
  const galEl=()=>gallery&&html`<${DesignGallery} kind=${prefs.kind} sel=${prefs.theme==="auto"?effTheme.id:prefs.theme} sector=${sector} onPick=${pickTheme} onStart=${startPanel} onTpl=${onTpl} go=${go} close=${()=>setGallery(false)}/>`;
- function openStudioModelPicker(anchor){if(!isAdmin)return;setCcMenu(null);setPicker(open=>open?.anchor===anchor&&anchor?false:{anchor})}
- const pickerEl=()=>picker==="perf"?html`<${StudioPerformance} messages=${st.msgs} close=${()=>setPicker(false)}/>`:isAdmin&&picker&&html`<${ModelPicker} anchor=${picker?.anchor||document.querySelector(".prompt-model button")} models=${models} sel=${routeChoice} setSel=${chooseRoute} close=${()=>setPicker(false)} onPerformance=${()=>setPicker("perf")} auth=${auth} go=${go} settings=${runSet} setSettings=${setRunSet}/>`;
+ function openStudioModelPicker(anchor){setCcMenu(null);setPicker(open=>open?.anchor===anchor&&anchor?false:{anchor})}
+ const pickerEl=()=>picker==="perf"?html`<${StudioPerformance} messages=${st.msgs} close=${()=>setPicker(false)}/>`:picker&&html`<${ModelPicker} anchor=${picker?.anchor||document.querySelector(".prompt-model button")} models=${models} sel=${routeChoice} setSel=${chooseRoute} close=${()=>setPicker(false)} onPerformance=${isAdmin?()=>setPicker("perf"):undefined} auth=${auth} go=${go} settings=${runSet} setSettings=${setRunSet} workMode=${prefs.mode} onWorkMode=${chooseWorkMode}/>`;
  const modeEff=prefs.autoMode?"oto":prefs.mode;
  const modeOptions={oto:["sparkles","Otomatik"],hizli:["zap","Hızlı"],planli:["compass","Planlı"],ajan:["gitmappAgent","Ajan"]};
  const [modeIcon,modeLabel]=modeOptions[modeEff]||modeOptions.hizli;
@@ -1774,8 +1774,8 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
  ]);
  const cmpBar=()=>{
   const adv=(runSet.temperature!=null||runSet.instructions||runSet.detail&&runSet.detail!=="dengeli");
-  return html`<span class="cmp" role="group" aria-label=${isAdmin?"Model ve çalışma modu":"Çalışma modu"}>
-   ${isAdmin&&html`<${ModelChoiceButton} choice=${routeChoice} catalog=${models.data} compact=${true} expanded=${!!picker} open=${event=>openStudioModelPicker(event.currentTarget)} disabled=${busy||!!todo?.running||sceneWorking}/>`}
+  return html`<span class="cmp" role="group" aria-label="Gopilot ve çalışma modu">
+   <${ModelChoiceButton} auth=${auth} choice=${routeChoice} catalog=${models.data} compact=${true} expanded=${!!picker} open=${event=>openStudioModelPicker(event.currentTarget)} disabled=${busy||!!todo?.running||sceneWorking}/>
    <${ComposerActions} label=${"Üretim modu · "+modeLabel} group="Üretim modu" icon=${modeIcon} actions=${[
     ...modeActions,
     ["sliders",adv?"Çalıştırma ayarları · özelleştirildi":"Çalıştırma ayarları",()=>setRunOpen(true)]
@@ -1841,7 +1841,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
          ["sparkles","Dribbble tasarımından üret",()=>{setInput(text=>/dribbble\.com\/shots\//i.test(text)?text:"Bu Dribbble tasarımını incele ve aynı tasarım diliyle "+(text.trim()||"uygulamamı")+" üret: https://dribbble.com/shots/");requestAnimationFrame(()=>{const ta=document.querySelector("textarea.gta");if(ta){ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length)}})},busy]
         ]],
         ["Çalışma",[
-         ...(phone&&isAdmin?[["sparkles","Dil modeli seç",openStudioModelPicker]]:[]),
+         ...(phone?[["sparkles","Gopilot ayarları",openStudioModelPicker]]:[]),
          ...(!st.html?[["layout","Proje türü",null,false,undefined,"Proje türü"]]:[]),
          ["sliders","Çalışma biçimi",null,false,undefined,"Çalışma biçimi"],
          ["shield","Denetmen kipi · "+(policyLabels[executionPolicy]||"Otomatik"),null,false,undefined,"Denetmen kipi"],
@@ -1886,7 +1886,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
      </div>
     <${GhostTA} className="gta prompt-one-line" aria-label=${chatMode?"Sohbet mesajı":requestMode==="plan"?"Plan isteği":st.html?"Değişiklik isteği":"Proje fikri"} rows="1" wrap="soft" enterKeyHint="send" placeholder=${chatMode?"Bir soru sor veya fikrini yaz…":requestMode==="plan"?"Hedefini yaz…":editing?"Seçtiğin öğe nasıl değişsin?":busy?"Sıradaki isteğini yaz…":st.html?"Bir değişiklik iste…":prefs.kind==="game"?"Oyun fikrini yaz…":prefs.kind==="site"?"Web sitesi fikrini yaz…":"Uygulama fikrini yaz…"} value=${input} set=${setInput} onKeyDown=${key} kind=${prefs.kind} edit=${!!st.html}/>
      <${PromptControls}
-      model=${isAdmin?html`<${ModelChoiceButton} choice=${routeChoice} catalog=${models.data} effort=${runSet?.reasoningEffort} compact=${true} expanded=${!!picker&&picker!=="perf"} open=${event=>openStudioModelPicker(event.currentTarget)} disabled=${busy||!!todo?.running||sceneWorking}/>`:null}
+      model=${html`<${ModelChoiceButton} auth=${auth} choice=${routeChoice} catalog=${models.data} effort=${runSet?.reasoningEffort} compact=${true} expanded=${!!picker&&picker!=="perf"} open=${event=>openStudioModelPicker(event.currentTarget)} disabled=${busy||!!todo?.running||sceneWorking}/>`}
       mic=${mic} listening=${listening} micDisabled=${busy} buttonClass="gsend"
       busy=${busy} disabled=${!input.trim()&&!atts.length&&!flowRefs.length} onStop=${stopGen}/>
    </div>
