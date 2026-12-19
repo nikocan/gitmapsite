@@ -11,9 +11,9 @@
  background:var(--ag-surface,transparent);color:var(--spectrum-text);text-align:start;cursor:pointer;
  transition:background-color 150ms ease,border-color 150ms ease,transform 150ms var(--spectrum-ease,ease);
 }
-.oti-next-item:hover {background:var(--ag-surface-strong,var(--spectrum-hover));border-color:color-mix(in srgb,var(--spectrum-text) 18%,transparent)}
+.oti-next-item:hover {background:var(--ag-surface-strong,var(--spectrum-hover))}
 .oti-next-item:active {transform:scale(.985)}
-.oti-next-item:focus-visible {outline:2px solid var(--spectrum-focus,var(--spectrum-accent));outline-offset:2px}
+.oti-next-item:focus-visible {outline:0;box-shadow:0 6px 22px -6px color-mix(in srgb,var(--spectrum-focus,var(--spectrum-accent)) 70%,transparent),0 0 16px 2px color-mix(in srgb,var(--spectrum-focus,var(--spectrum-accent)) 38%,transparent);outline-offset:2px}
 .oti-next-ic {width:32px;height:32px;display:grid;place-items:center;border-radius:10px;
  color:var(--oti-tone,var(--spectrum-accent));background:color-mix(in srgb,var(--oti-tone,var(--spectrum-accent)) 14%,transparent)}
 .oti-next-item[data-tone="failed"] {--oti-tone:var(--spectrum-state-failed)}

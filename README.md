@@ -4,6 +4,8 @@ Oti ve ortak sohbet/Stüdyo deneyimi korunarak yeni model çağrıları OpenAI A
 
 | Nerede | Ne yapar | Testler |
 | --- | --- | --- |
+| Asistanlar → Sahne → Araçlarım | Hesap sahibi Bağlantılar’da test edilmiş MCP aracını tek asistana bağlar. Sohbete “Araçlarım” veya “/araç stok_bul” yazılabilir. İki dakikalık tek kullanımlık onay olmadan çağrı yapılmaz. Paylaşılan telefon bağlantısı yetki vermez. | `node --test server/agent-mcp-actions.test.mjs` |
+| `server/assistant-skills.mjs` | Hesap sahibinin asistan sohbetinde “Becerilerim” ile komutları aç. “Beceri ekle Özet: Üç madde yaz” ile şifreli kaydet. “OpenRouter ile Özet: metin” kişisel API bakiyesini kullanır. “Beceri güncelle Özet: Kısalt”, “Beceri geri al Özet” ve “Beceri kaldır Özet” yerel işlemlerdir. Paylaşılan mobil oturum kullanamaz. | `node --test server/assistant-skills.test.mjs` |
 | `server/oti-follow.mjs`, `spectrum/dot.js`, `sw.js` | Oti → Görevlerim. Sunucuya ulaşan işlerin son 100 durumunu hesap bazında saklar. İsteğe bağlı günlük özet, şifreli sohbet tercihi ve Web Push sağlar. iOS ve iPadOS için Ana Ekran’dan açıp bildirim izni verin. | `node --test server/oti-follow.test.mjs` |
 | `server/openai-speech.mjs` | Metin seslendirmede seçilen hesapla Realtime WebSocket açar ve PCM16 çıktısını FFmpeg (libmp3lame) ile MP3 yapar. [Kurulum ve kabul](docs/OPENAI-GECISI.md#sesli-görüşme-ve-mevcut-metni-seslendirme) | `server/openai-speech.test.mjs`, `server/openai-policy.test.mjs`, `server/personal-agent-mobile-app.test.mjs` |
 | `server/openai-image.mjs` | Hesaba göre OpenAI Image API, özel görsel kaydı ve atomik kredi işlemi | `server/openai-image.test.mjs`, `server/creator.test.mjs` |

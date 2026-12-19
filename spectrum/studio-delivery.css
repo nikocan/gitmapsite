@@ -8,7 +8,7 @@
 .gm-paper button.gm-main{background:var(--spectrum-action);color:var(--spectrum-on-action)}
 .gm-desk :is(button,a):hover:not(:disabled),.gm-doc-link:hover{background:var(--spectrum-hover);color:var(--spectrum-text)}
 .gm-desk button:disabled{opacity:.55;cursor:default}
-:is(.gm-desk,.gm-arcade) :focus-visible,.gm-doc-link:focus-visible{outline:2px solid var(--spectrum-accent);outline-offset:2px}
+:is(.gm-desk,.gm-arcade) :focus-visible,.gm-doc-link:focus-visible{outline:0;box-shadow:0 6px 22px -6px color-mix(in srgb,var(--spectrum-accent) 70%,transparent),0 0 16px 2px color-mix(in srgb,var(--spectrum-accent) 38%,transparent);outline-offset:2px}
 .gm-paper{width:100%;max-width:760px;box-sizing:border-box;overflow:auto;overscroll-behavior:contain;min-height:0;flex:1;margin-inline:auto;padding:clamp(18px,3vw,38px) clamp(16px,3vw,36px) calc(50px + var(--safe-b,0px));line-height:1.64;overflow-wrap:anywhere}
 .gm-paper h2{margin:4px 0 16px;font-size:clamp(21px,3vw,30px);line-height:1.24;letter-spacing:-.04em}
 .gm-paper h3{font-size:17px;margin:28px 0 10px}

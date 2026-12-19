@@ -350,7 +350,7 @@
 }
 
 .gm-sp-win-btn:focus-visible {
-  outline: 2px solid var(--dot-accent);
+  outline:0;box-shadow:0 6px 22px -6px color-mix(in srgb,var(--dot-accent) 70%,transparent),0 0 16px 2px color-mix(in srgb,var(--dot-accent) 38%,transparent);
   outline-offset: 2px;
 }
 
@@ -539,7 +539,7 @@
 
 .gm-sp-nb-input:focus-visible,
 .gm-sp-nb-select:focus-visible {
-  outline: 2px solid var(--dot-accent);
+  outline:0;box-shadow:0 6px 22px -6px color-mix(in srgb,var(--dot-accent) 70%,transparent),0 0 16px 2px color-mix(in srgb,var(--dot-accent) 38%,transparent);
   outline-offset: 2px;
 }
 

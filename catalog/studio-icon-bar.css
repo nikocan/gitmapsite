@@ -99,7 +99,7 @@
   color:var(--clean-text); background:var(--clean-soft); box-shadow:none;
 }
 .work-shell :is(.workspace-sections,.ds-device-icons) button:focus-visible {
-  outline:2px solid var(--acc); outline-offset:-2px;
+  outline:0;box-shadow:0 6px 22px -6px color-mix(in srgb,var(--acc) 70%,transparent),0 0 16px 2px color-mix(in srgb,var(--acc) 38%,transparent); outline-offset:-2px;
 }
 @media (hover:hover) {
   .workspace-sections button:hover { background:var(--clean-hover); color:var(--clean-text) }
@@ -263,7 +263,7 @@
  font:inherit;text-decoration:none;cursor:pointer;
 }
 .direct-tool:is(:hover,:focus-visible){background:var(--fill1);color:var(--txt)}
-.direct-tool:focus-visible,.section-tools button:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+.direct-tool:focus-visible,.section-tools button:focus-visible{outline:0;box-shadow:0 6px 22px -6px color-mix(in srgb,var(--acc) 70%,transparent),0 0 16px 2px color-mix(in srgb,var(--acc) 38%,transparent);outline-offset:-2px}
 .direct-tool:is([aria-current=page],[aria-pressed=true]){background:var(--fill2);color:var(--txt);box-shadow:none}
 .direct-tool:disabled{opacity:.45;cursor:default}
 .catalog-tool-nav .direct-tool{flex-direction:column;font-size:12px;min-width:64px}

@@ -309,7 +309,7 @@
 
 /* Erişilebilir odak halkaları ve WCAG AA bağlantılar */
 .work-shell :is(button, a, summary, input, select, textarea):focus-visible {
- outline: 2px solid var(--spectrum-focus) !important;
+ outline:0 !important;box-shadow:0 6px 22px -6px color-mix(in srgb,var(--spectrum-focus) 70%,transparent),0 0 16px 2px color-mix(in srgb,var(--spectrum-focus) 38%,transparent) !important;
  outline-offset: 1px;
 }
 
@@ -481,7 +481,8 @@ a:not(.btn):not(.chip):not(.getbtn):not(.env-menu-link):not(.br-st):not(.direct-
 
 :root[data-appearance] .ui-dialog .skm-tabs button.on {
  color: var(--clean-text) !important;
- border-color: var(--clean-text) !important;
+ border-color: transparent !important;
+ background: color-mix(in srgb, var(--clean-text) 12%, transparent) !important;
 }
 
 .work-shell .composer-more.attachment-menu[open] > div {

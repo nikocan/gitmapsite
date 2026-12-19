@@ -56,7 +56,7 @@
 }
 :root[data-appearance] :is(.ui-dialog,.vc-dialog,.connector-dialog,.studio-plan-edit) option{background:var(--workspace-float);color:var(--workspace-text)}
 :root[data-appearance] :is(.ui-dialog,.vc-dialog,.connector-dialog,.studio-plan-edit) :is(input[type="checkbox"],input[type="radio"],input[type="range"]){accent-color:var(--workspace-action)}
-:root[data-appearance] :is(.ui-dialog,.vc-dialog,.connector-dialog,.studio-plan-edit) :focus-visible{outline:2px solid var(--workspace-action);outline-offset:2px}
+:root[data-appearance] :is(.ui-dialog,.vc-dialog,.connector-dialog,.studio-plan-edit) :focus-visible{outline:0;box-shadow:0 6px 22px -6px color-mix(in srgb,var(--workspace-action) 70%,transparent),0 0 16px 2px color-mix(in srgb,var(--workspace-action) 38%,transparent);outline-offset:2px}
 
 /* MediaStudio: title, provider tabs, key form, generation progress and result tools. */
 :root[data-appearance] .ui-dialog>.ms{border:0;border-radius:inherit}
@@ -130,7 +130,7 @@
 :root[data-appearance] .studio-scene .ds-panel input[type="file"]::file-selector-button{
  background:var(--workspace-float);color:var(--workspace-text);border:1px solid var(--workspace-line);border-radius:var(--r-s);padding:var(--space-6) var(--space-8);font:inherit
 }
-:root[data-appearance] .studio-scene :focus-visible{outline:2px solid var(--workspace-action);outline-offset:2px}
+:root[data-appearance] .studio-scene :focus-visible{outline:0;box-shadow:0 6px 22px -6px color-mix(in srgb,var(--workspace-action) 70%,transparent),0 0 16px 2px color-mix(in srgb,var(--workspace-action) 38%,transparent);outline-offset:2px}
 
 /* Composer popovers may enter the browser top layer, but keep the current appearance. */
 :root[data-appearance] :is(.amenu.compose-menu,.slashm.compose-menu,.ccpop,.histm,.smenu){
@@ -156,7 +156,7 @@
 :root[data-appearance] .ccpop p.err{color:var(--bad)}
 :root[data-appearance] :is(.amenu.compose-menu,.slashm.compose-menu,.histm,.smenu)>button:disabled,
 :root[data-appearance] .ccpop .ccpop-i:disabled{color:var(--workspace-muted);opacity:1;cursor:not-allowed}
-:root[data-appearance] :is(.amenu.compose-menu,.slashm.compose-menu,.ccpop,.histm,.smenu) :focus-visible{outline:2px solid var(--workspace-action);outline-offset:-2px}
+:root[data-appearance] :is(.amenu.compose-menu,.slashm.compose-menu,.ccpop,.histm,.smenu) :focus-visible{outline:0;box-shadow:0 6px 22px -6px color-mix(in srgb,var(--workspace-action) 70%,transparent),0 0 16px 2px color-mix(in srgb,var(--workspace-action) 38%,transparent);outline-offset:-2px}
 
 @media(max-width:600px){
  :root[data-appearance] .ms>header{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--space-8);padding:var(--space-12)}

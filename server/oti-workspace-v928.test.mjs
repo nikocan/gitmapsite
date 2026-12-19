@@ -55,15 +55,15 @@ test("v9.28.0 Oti 1/2/3-pane workspace & screenshot fixes static contracts", () 
   const acJs = read("spectrum/assistant-creator.js");
   const agentCloud = read("server/personal-agent-cloud.mjs");
 
-  assert.match(indexHtml, /const VERSION="9\.37\.0";/);
-  assert.match(indexHtml, /\{v:"9\.37\.0",date:"2026-12-19",items:\[/);
+  assert.match(indexHtml, /const VERSION="9\.40\.0";/);
+  assert.match(indexHtml, /\{v:"9\.40\.0",date:"2026-12-19",items:\[/);
   for (const asset of [
-    "spectrum/serene-studio.css?v=9.37.0",
-    "spectrum/oti-workspace.css?v=9.37.0",
+    "spectrum/serene-studio.css?v=9.40.0",
+    "spectrum/oti-workspace.css?v=9.40.0",
     "spectrum/dot.js?v=9.37.0",
-    "spectrum/studio-seven.css?v=9.37.0",
+    "spectrum/studio-seven.css?v=9.40.0",
     "spectrum/studio-seven.js?v=9.37.0",
-    "spectrum/assistant-creator.css?v=9.37.0",
+    "spectrum/assistant-creator.css?v=9.40.0",
     "spectrum/assistant-creator.js?v=9.37.0",
     "spectrum/seven-tools.js?v=9.37.0",
     "spectrum/seven-studio.js?v=9.37.0"

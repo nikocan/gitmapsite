@@ -58,7 +58,7 @@
  box-shadow:none!important
 }
 :root[data-spectrum] .app.work-shell[data-screen] .work-bar .gm-top-tab:focus-visible{
- outline:2px solid currentColor!important;outline-offset:-4px!important
+ outline:0 !important;box-shadow:0 6px 22px -6px color-mix(in srgb,currentColor 70%,transparent),0 0 16px 2px color-mix(in srgb,currentColor 38%,transparent) !important;outline-offset:-4px!important
 }
 :root[data-spectrum] .app.work-shell[data-screen] .work-bar .gm-top-tab:disabled{
  opacity:.55;cursor:default
@@ -95,7 +95,7 @@
 .app[data-screen] .sv-repo{overflow:hidden;max-width:220px;white-space:nowrap}
 .app[data-screen] .sv-theme{min-width:38px}
 :root[data-spectrum] .app[data-screen] :is(.sv-repo,.sv-new,.sv-theme,.sv-gallery button,.sv-chooser button,.sv-detail button):hover:not(:disabled){background-color:var(--spectrum-hover)}
-.app[data-screen] :is(.sv-chooser,.sv-detail,.sv-gallery) :focus-visible,.app[data-screen] :is(.sv-repo,.sv-new,.sv-theme):focus-visible{outline:2px solid var(--spectrum-focus)!important;outline-offset:-2px}
+.app[data-screen] :is(.sv-chooser,.sv-detail,.sv-gallery) :focus-visible,.app[data-screen] :is(.sv-repo,.sv-new,.sv-theme):focus-visible{outline:0 !important;box-shadow:0 6px 22px -6px color-mix(in srgb,var(--spectrum-focus) 70%,transparent),0 0 16px 2px color-mix(in srgb,var(--spectrum-focus) 38%,transparent) !important;outline-offset:-2px}
 .app[data-screen] .sv-gallery button:disabled,.sv-detail button:disabled{opacity:.5;cursor:default}
 :root[data-spectrum] .app.work-shell[data-screen] .home-reference.spectrum-home{width:100%!important;max-width:1600px!important;padding:0 clamp(15px,2vw,32px) calc(80px + var(--safe-b))!important;margin:auto!important}
 :root[data-spectrum] .app.work-shell[data-screen] .home-reference .home-reference-hero{position:relative;min-height:0!important;width:100%!important;max-width:none!important;margin:0 auto!important;padding:0 0 22px!important;background:none!important;border:0!important}
@@ -173,13 +173,13 @@ body:has(.sv-detail[open],.sv-chooser[open]){overflow:hidden}
 .sv-detail legend{font-weight:650;margin-bottom:12px}.sv-detail input[type=checkbox]{width:19px;height:19px;accent-color:var(--sv-signal)}
 .sv-detail textarea{min-height:94px;resize:vertical}.sv-detail p{margin:2px 0 14px}
 .sv-detail .sv-colors button{flex:1;min-height:45px;border:1px solid var(--spectrum-line)}
-.sv-colors button[aria-pressed=true]{outline:2px solid currentColor;outline-offset:2px}
+.sv-colors button[aria-pressed=true]{outline:0;box-shadow:0 6px 22px -6px color-mix(in srgb,currentColor 70%,transparent),0 0 16px 2px color-mix(in srgb,currentColor 38%,transparent);outline-offset:2px}
 .sv-detail button.sv-launch{width:100%;border-radius:12px;background:var(--sv-action)!important;color:var(--sv-action-ink);font-weight:650;font-size:16px;min-height:52px}
 :root[data-spectrum] .app.work-shell[data-screen] :is(.studio-workspace-bar,.ws-chat,.cp-m,.ws-msgs,.cp-msgs,.studio-grid,.view-in){background-color:var(--spectrum-bg)!important;box-shadow:none!important}
 :root[data-spectrum] .app[data-screen] :is(.btn.g,.chip,.in,.box,.adm-gate,.authx,.st-panel,.adm-panel,.gm-wcb-pop,.gm-dot-panel,.studio-stage,.studio-code-view,.studio-workspace,.cp-u,.ws-user){border-radius:12px;box-shadow:none}
 :root[data-spectrum] .app[data-screen] :is(.box,.in,.adm-gate,.adm-panel,.authx,.st-panel,.gm-dot-panel,.gm-wcb-pop){background-color:var(--spectrum-panel);color:var(--spectrum-text)}
 .app[data-screen] :is(.box,.adm-panel) :is(.box,.adm-panel){border-color:transparent;background:var(--gm-surface-tonal,transparent);box-shadow:none}
-.app[data-screen] .view-in :is(input,select,textarea):not(:is(.prompt-editor,.home-reference-composer,.gm-dot-composer,.cp-box,.gbox,.ka-prompt,.ag-web-url,.sbox,.conn-q,.pj-q,.tool-search,.erp-q,.gcc-search,.skm-q,.skl-q,.gm-envato-search,.ag-disc-search,.radar-search-field,.gm-sfs-search,.spectrum-side-search-field,.ks-field) :is(input,textarea)):focus-visible{outline:2px solid var(--spectrum-focus);outline-offset:2px}
+.app[data-screen] .view-in :is(input,select,textarea):not(:is(.prompt-editor,.home-reference-composer,.gm-dot-composer,.cp-box,.gbox,.ka-prompt,.ag-web-url,.sbox,.conn-q,.pj-q,.tool-search,.erp-q,.gcc-search,.skm-q,.skl-q,.gm-envato-search,.ag-disc-search,.radar-search-field,.gm-sfs-search,.spectrum-side-search-field,.ks-field) :is(input,textarea)):focus-visible{outline:0;box-shadow:0 6px 22px -6px color-mix(in srgb,var(--spectrum-focus) 70%,transparent),0 0 16px 2px color-mix(in srgb,var(--spectrum-focus) 38%,transparent);outline-offset:2px}
 .app[data-screen] .view-in table{border-collapse:separate;border-spacing:0;border:0}
 .app[data-screen] .view-in :is(th,td){border:0!important;text-align:start}
 .app[data-screen] .view-in th{color:var(--spectrum-muted);font-weight:600;background:var(--gm-table-head,var(--spectrum-raised))}

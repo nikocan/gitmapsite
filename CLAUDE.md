@@ -30,7 +30,7 @@ Her değişiklik **fikirden yayına daha hızlı, güvenli ya da ucuz ulaşmayı
 - Görünen her değişiklik Güncellemeler sekmesinde anlatılır.
 
 ## 5. Tasarım
-- Renkleri, yazıyı, kontrolleri ve hareketi ekranın amacı ve güncel tasarım isteği belirler. Yenilenen bir bileşenin eski görsel kurallarını kaynakta kaldır veya değiştir. Ortak etkileşimleri normal, seçili, klavye odaklı ve devre dışı durumlarıyla birlikte tasarla.
+- Renkleri, yazıyı, kontrolleri ve hareketi ekranın amacı ve güncel tasarım isteği belirler. Yenilenen bir bileşenin eski görsel kurallarını kaynakta kaldır veya değiştir. Ortak etkileşimleri normal, seçili, klavye odaklı ve devre dışı durumlarıyla birlikte tasarla. Durum: renk, çizgi yok (K2c).
 - Dekoratif ikonlar etkileşimsizdir. Tıklanabilir ikonlar erişilebilir düğme veya bağlantı içinde yer alır.
 - Kabuk ve üretilen proje ayrı tasarım kapsamlarıdır. Kabuk rengi/sınıfları önizlemeye aktarılmaz. Paylaşılan kabuk değerlerini tokenlarda tut; tokenları ve bileşen stillerini kullanıcı isteğiyle değiştirebilirsin.
 - Kalıcı kayıt yalnız kullanıcının açık isteğiyle yapılır: adı, kapsamı (kabuk/proje/sayfa/bileşen), kaynak isteği ve tarihi yazılır. `docs/TASARIM-KARARLARI.md` veya projenin tasarım tercih dosyası kullanılır; kayıt düzenlenebilir/silinebilir. "Anayasaya ekle" de aynı kapsamı korur, tüm projelere yayılmaz.
