@@ -240,7 +240,7 @@
 <link rel="stylesheet" href="spectrum/visual-guide.css?v=9.27.2">
 <script src="spectrum/visual-guide.js?v=9.25.0"></script>
 <link rel="stylesheet" href="spectrum/serene-studio.css?v=9.27.3">
-<link rel="stylesheet" href="spectrum/studio-v3.css?v=9.29.0">
+<link rel="stylesheet" href="spectrum/studio-v3.css?v=9.29.1">
 <script>
 const {useState,useEffect,useMemo,useCallback,useRef}=React;
 document.addEventListener("pointerdown",()=>{document.documentElement.dataset.pointerFocus=""},true);
@@ -334,8 +334,11 @@ const ContentReportDialog=p=>React.createElement(getGmDlLegal().ContentReportDia
 const AdminComplianceReports=p=>React.createElement(getGmDlLegal().AdminComplianceReports,p);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.29.0";
+const VERSION="9.29.1";
 const CHANGELOG=[
+ {v:"9.29.1",date:"2026-12-19",items:[
+  "Yönetim > Kullanıcılar tablosu düzeldi: ad ve Yönetici yazısı artık harf ortasından bölünmüyor, rol küçük bir etiket olarak görünüyor. Telefonda her kullanıcı tek bir kart: hesap üstte, rol ve kredi yan yana, Kredi yükle düğmesi tam genişlikte."
+ ]},
  {v:"9.29.0",date:"2026-12-19",items:[
   "Yeni başlangıç ekranı: istem kutusu ekranın ortasında, başlık daha güçlü. Kutunun içindeki örnek fikir daktilo gibi hızla yazılıp değişiyor; hareket azaltma açıksa sabit kalıyor.",
   "Uygulama, Web Tasarım, Oyun ve Asistan Oluştur seçildiğinde altında gerçek görselli küçük kartlar çıkıyor; her kartın üstünde yalnız simge ve adı var. Karta dokununca istem hazır yazılıyor, asistan kartları asistan oluşturucuyu açıyor.",
@@ -1956,7 +1959,7 @@ function deployProfile(repo,pkg){
 
 /* ================= BİLEŞENLER ================= */
 </script>
-<script src="spectrum/seven-workspace.js?v=9.29.0"></script>
+<script src="spectrum/seven-workspace.js?v=9.29.1"></script>
 <script>const {InfoHelp}=window.GitmappInfoHelp.makeComponent({React,html,Icon});</script>
 <script src="spectrum/seven-tools.js?v=9.27.0"></script>
 <script src="spectrum/studio-delivery.js?v=9.24.0"></script>

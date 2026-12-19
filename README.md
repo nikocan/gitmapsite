@@ -31,7 +31,7 @@ Başlangıç istem kutusundaki örnek fikri daktilo gibi yazıp siler ve sırada
 `spectrum/studio-v3.css` (kabuk stili, `serene-studio.css`'ten sonra yüklenir), `spectrum/antigravity-workbench.js` → `AntigravitySidebarQuickNav` (modül menüsü), `index.html` yan menü çağrısı.
 
 ### Ne yapar
-Yan menüyü lacivert yapar ve "Çalışma alanı" modül listesine çevirir. Listede Genel bakış, Projeler, Stüdyo, Saha Ajanı, Ajanlar, Git8, Raporlar ve Özelleştirmeler var. Saha Merkezi ve Yönetim yalnız yöneticiye görünür; erişim kontrolü yine sayfaların kendisinde yapılır. Her modülün kendi rengi simge zemininde gösterilir. Açık sayfa mavi zeminle işaretlenir, klavye odağı ayrı bir çerçeveyle görünür. Oti'nin ışık perdesi, animasyonları ve simgeleri değiştirilmez. Stil yalnız kabuğa uygulanır; önizleme ve üretilen projeler etkilenmez.
+Yan menüyü lacivert yapar ve "Çalışma alanı" modül listesine çevirir. Listede Genel bakış, Projeler, Stüdyo, Saha Ajanı, Ajanlar, Git8, Raporlar ve Özelleştirmeler var. Saha Merkezi ve Yönetim yalnız yöneticiye görünür; erişim kontrolü yine sayfaların kendisinde yapılır. Her modülün kendi rengi simge zemininde gösterilir. Açık sayfa mavi zeminle işaretlenir, klavye odağı ayrı bir çerçeveyle görünür. Oti'nin ışık perdesi, animasyonları ve simgeleri değiştirilmez. Stil yalnız kabuğa uygulanır; önizleme ve üretilen projeler etkilenmez. v9.29.1 ile Yönetim > Kullanıcılar tablosu (`.adm-table.adm-users`) telefonda satır kartına dönüşür; rol küçük bir etiket olarak gösterilir.
 
 ### Testler
 `node --test server/studio-v3-shell.test.mjs`

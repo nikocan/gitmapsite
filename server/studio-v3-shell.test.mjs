@@ -49,3 +49,14 @@ test("v9.28.0 modül menüsü yönetici modüllerini yalnız yöneticiye göster
   assert.equal(user.includes("\"Yönetim\""), false);
   assert.ok(admin.includes("Saha Merkezi") && admin.includes("\"Yönetim\""));
 });
+
+test("v9.29.1 Kullanıcılar tablosu: rol etiketi ve telefonda satır kartı", () => {
+  const js = read("spectrum/seven-workspace.js");
+  assert.match(js, /class=\$\{users\?"adm-table adm-users":"adm-table"\}/);
+  assert.match(js, /<td class="adm-u-role" data-label="Rol"><span class=\$\{r\.admin\?"adm-role is-admin":"adm-role"\}>/);
+  const css = read("spectrum/studio-v3.css");
+  assert.match(css, /\.adm-table\.adm-users :is\(th, td\) \{\s*word-break: normal/);
+  assert.match(css, /@media \(max-width: 640px\)[\s\S]*\.adm-users \.adm-u-act \.btn \{[^}]*min-height: 44px/);
+  const html = read("index.html");
+  assert.match(html, /\{v:"9\.29\.1",date:"2026-12-19",items:\[\n  "Yönetim > Kullanıcılar tablosu/);
+});

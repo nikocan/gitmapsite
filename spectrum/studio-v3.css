@@ -376,3 +376,101 @@
     }
   }
 }
+
+/* v9.29.1 · Yönetim > Kullanıcılar tablosu
+   Ad ve "Yönetici" kelimesi harf ortasından bölünmez; rol küçük bir etiket olarak görünür.
+   Telefonda her kullanıcı tek bir satır kartına dönüşür: hesap üstte, rol ve kredi yan yana,
+   "Kredi yükle" düğmesi tam genişlikte (44px). */
+@layer oti {
+  :root[data-spectrum] #root .app.work-shell .adm-table.adm-users :is(th, td) {
+    word-break: normal !important;
+    overflow-wrap: normal !important;
+    hyphens: none !important;
+  }
+  :root[data-spectrum] #root .app.work-shell .adm-table.adm-users .adm-u-acc b {
+    white-space: nowrap;
+  }
+  :root[data-spectrum] #root .app.work-shell .adm-table.adm-users .adm-u-acc small {
+    overflow-wrap: anywhere !important;
+  }
+  :root[data-spectrum] #root .app.work-shell .adm-table.adm-users .adm-role {
+    display: inline-flex;
+    align-items: center;
+    min-height: 26px;
+    padding: 2px 10px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    color: #334155;
+    background: #E2E8F0;
+  }
+  :root[data-spectrum] #root .app.work-shell .adm-table.adm-users .adm-role.is-admin {
+    color: #1E3A8A;
+    background: #DBEAFE;
+  }
+  :is(html[data-appearance="dark"], :root[data-spectrum="dark"]) #root .app.work-shell .adm-table.adm-users .adm-role {
+    color: #E2E8F0;
+    background: rgba(148, 163, 184, 0.22);
+  }
+  :is(html[data-appearance="dark"], :root[data-spectrum="dark"]) #root .app.work-shell .adm-table.adm-users .adm-role.is-admin {
+    color: #DBEAFE;
+    background: rgba(37, 99, 235, 0.35);
+  }
+
+  @media (max-width: 640px) {
+    :root[data-spectrum] #root .app.work-shell .adm-table.adm-users {
+      overflow-x: visible !important;
+    }
+    :root[data-spectrum] #root .app.work-shell .adm-table.adm-users table,
+    :root[data-spectrum] #root .app.work-shell .adm-table.adm-users tbody {
+      display: block !important;
+      width: 100% !important;
+      table-layout: auto !important;
+    }
+    :root[data-spectrum] #root .app.work-shell .adm-table.adm-users thead {
+      position: absolute !important;
+      width: 1px !important;
+      height: 1px !important;
+      overflow: hidden !important;
+      clip: rect(0 0 0 0) !important;
+      white-space: nowrap !important;
+    }
+    :root[data-spectrum] #root .app.work-shell .adm-table.adm-users tbody tr {
+      display: grid !important;
+      grid-template-columns: auto auto 1fr;
+      align-items: center;
+      gap: 10px 14px;
+      padding: 14px 16px !important;
+    }
+    :root[data-spectrum] #root .app.work-shell .adm-table.adm-users tbody tr + tr {
+      border-top: 1px solid var(--rule, rgba(100, 116, 139, 0.22));
+    }
+    :root[data-spectrum] #root .app.work-shell .adm-table.adm-users tbody td {
+      display: block !important;
+      padding: 0 !important;
+      border: 0 !important;
+      background: transparent !important;
+      width: auto !important;
+      white-space: normal !important;
+    }
+    :root[data-spectrum] #root .app.work-shell .adm-table.adm-users .adm-u-acc,
+    :root[data-spectrum] #root .app.work-shell .adm-table.adm-users .adm-u-act {
+      grid-column: 1 / -1;
+    }
+    :root[data-spectrum] #root .app.work-shell .adm-table.adm-users .adm-u-acc b {
+      white-space: normal;
+      font-size: 16px;
+    }
+    :root[data-spectrum] #root .app.work-shell .adm-table.adm-users .adm-u-credit::before {
+      content: attr(data-label) " ";
+      font-weight: 600;
+      color: var(--mut, #4A5B78);
+    }
+    :root[data-spectrum] #root .app.work-shell .adm-table.adm-users .adm-u-act .btn {
+      width: 100%;
+      min-height: 44px;
+      justify-content: center;
+    }
+  }
+}
