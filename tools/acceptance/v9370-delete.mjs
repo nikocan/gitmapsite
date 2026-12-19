@@ -1,4 +1,4 @@
-// v9.37.0 kabul: Projeler'de onaylı silme (masaüstü + telefon), sınır penceresinden Projeler'e geçiş, Asistanlarım'da asistan silme.
+// v9.45.1 kabul: Projeler'de onaylı silme (masaüstü + telefon), sınır penceresinden Projeler'e geçiş, Asistanlarım'da asistan silme.
 // Çalıştır: node tools/acceptance/v9370-delete.mjs  (React/htm CDN erişimi yoksa GM_CDN_DIR=npm pack çıktısı klasörü)
 import { createRequire } from "node:module";
 import { spawn } from "node:child_process";

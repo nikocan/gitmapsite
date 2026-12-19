@@ -4822,7 +4822,7 @@
                       </div>
                     </section>`}
                     ${(item.uiActions?.length > 0 || item.failoverNote || item.repoRouting?.detectedRepo) && html`<div class="gm-dot-msg-meta">
-                      ${item.repoRouting?.detectedRepo && html`<span class="gm-dot-pill" title=${item.repoRouting.reason || "Gemini · Neon Orkestra"}><${Icon} n="github" s=${12}/>${item.repoRouting.detectedRepo} · ${item.repoRouting.engine || "Gemini · Neon Orkestra"}</span>`}
+                      ${item.repoRouting?.detectedRepo && html`<span class="gm-dot-pill" title=${item.repoRouting.reason || "Akıllı depo yönlendirme"}><${Icon} n="github" s=${12}/>${item.repoRouting.detectedRepo}</span>`}
                       ${(item.uiActions || []).map((a, aIdx) => html`<span key=${aIdx} class="gm-dot-pill"><${Icon} n="compass" s=${12}/>${a.label}</span>`)}
                       ${item.failoverNote && html`<span class="gm-dot-pill">Yedek modelle devam edildi</span>`}
                     </div>`}

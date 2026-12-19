@@ -190,16 +190,6 @@ function HomePage(props){
     ${[["assistant","bot","Asistan Oluştur"],["app","layout","Uygulama"],["site","compass","Web"],["game","gamepad","Oyun"]].map(([id,icon,label])=>html`<button type="button" key=${id} data-k=${id} class=${showcase===id?"on":""} aria-pressed=${showcase===id} onClick=${()=>chooseShowcase(id)}><${Icon} n=${icon} s=${14}/><span>${label}</span></button>`)}
    </div>
    <${StartKindCards} kind=${showcase} onPick=${pickStartCard}/>
-   <button type="button" class="gm-discover-cue" onClick=${()=>focusDiscover("Öne çıkanlar")} aria-label="Keşfet bölümüne in ve örnekleri incele">
-    <span class="gm-discover-cue-orb" aria-hidden="true">
-     <${Icon} n="compass" s=${16}/>
-    </span>
-    <span class="gm-discover-cue-text">
-     <strong>Keşfet</strong>
-     <small>Aşağıda bir dünya var · keşfetmeye başla</small>
-    </span>
-    <span class="gm-discover-cue-arrow" aria-hidden="true"><${Icon} n="chevDown" s=${15}/></span>
-   </button>
    ${anchor&&html`<${ModelPicker} models=${models} auth=${auth} sel=${choice} setSel=${next=>modelPreference.set(next)} anchor=${anchor} close=${()=>setAnchor(null)} go=${go} workMode=${workMode} onWorkMode=${setWorkMode}/>`}
   </section>
   <div class="gm-home-gallery-sheet">

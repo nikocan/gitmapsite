@@ -2699,7 +2699,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
      const todoItems=todo?.items?.filter(x=>!x.skipped&&x.state!=="skip")||[];
      const todoDone=todoItems.filter(x=>x.state==="done").length;
      const planDoc=latestWork?.log?.document||(plan?.docId?{id:plan.docId,name:"PLAN.md"}:null);
-     const liveStatus=busy?(latestWork?.log?.running?studioProgress(latestWork.log):"Antigravity · Neon Orkestra hazırlanıyor…"):todo?.running?"Adımlar sırayla uygulanıyor…":plan?"Plan onayı bekleniyor":autoHealedNote?"Otomatik iyileştirildi":st.html?"Hazır · Önizleme güncel":"Stüdyo hazır";
+     const liveStatus=busy?(latestWork?.log?.running?studioProgress(latestWork.log):"İsteğin anlaşıldı · ekranlar planlanıyor…"):todo?.running?"Adımlar sırayla uygulanıyor…":plan?"Plan onayı bekleniyor":autoHealedNote?"Otomatik iyileştirildi":st.html?"Hazır · Önizleme güncel":"Stüdyo hazır";
      return html`<div class="gm-studio-live-dock" role="region" aria-label="Canlı stüdyo durum çubuğu">
       <div class="gm-dock-main">
        <span class=${"gm-dock-status"+(busy||todo?.running?" is-busy":plan?" is-plan":"")}>
@@ -2883,7 +2883,20 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
     </div>`}
     ${showLiveInPreview&&html`<${LiveBuild} code=${live} stage=${stage} phase="Sayfa canlı hazırlanıyor…" resolve=${resolve} base="" baseDoc=""/>`}
     <div class="studio-preview-view" hidden=${code||showMediaInPreview||showLiveInPreview||!st.html}>${st.html&&html`<${StudioPreviewHost} key=${scope} visible=${paneOpen&&outputTab==="preview"&&!showMediaInPreview}>${frameEl(stage,true)}</${StudioPreviewHost}>`}</div>
-    ${!code&&!showMediaInPreview&&!showLiveInPreview&&!st.html&&html`<div class="studio-empty-stage"><div class="studio-empty-card gm-studio-empty-visual">
+    ${!code&&!showMediaInPreview&&!showLiveInPreview&&!st.html&&busy&&html`<div class="studio-empty-stage gm-building-stage" role="status" aria-live="polite" aria-label="İlk sürüm hazırlanıyor">
+     <div class="gm-building-preview">
+      <div class="gm-building-bar"><i class="gm-sk-dot"></i><span class="gm-sk-pill"></span><span class="gm-sk-btn"></span></div>
+      <div class="gm-building-body">
+       <div class="gm-sk-hero"></div>
+       <div class="gm-sk-grid"><span></span><span></span><span></span></div>
+      </div>
+      <div class="gm-building-copy">
+       <strong>${latestWork?.log?.running?studioProgress(latestWork.log):"Ekranlar ve arayüz kuruluyor…"}</strong>
+       <small>Hazır olduğunda canlı önizleme burada açılır.</small>
+      </div>
+     </div>
+    </div>`}
+    ${!code&&!showMediaInPreview&&!showLiveInPreview&&!st.html&&!busy&&html`<div class="studio-empty-stage"><div class="studio-empty-card gm-studio-empty-visual">
      ${typeof VisualHeroScene!=="undefined"&&html`<div class="gm-studio-empty-art"><${VisualHeroScene} scene="studio-preview"/></div>`}
      <h3>Canlı Önizleme Sahnesi</h3>
      <p>Soldaki sohbette istediğini yazdığında uygulamanın veya sitenin çalışan önizlemesi burada açılır.</p>
