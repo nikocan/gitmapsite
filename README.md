@@ -14,6 +14,17 @@ Bu bölüm ve [OpenAI geçiş sözleşmesi](docs/OPENAI-GECISI.md) güncel 9.0 d
 
 # Gitmapsite — Uygulama Dünyası
 
+## Davet QR'ı ve ücretsiz plan (v9.33.0)
+
+### Nerede
+`server/referral.mjs` (davet hediyesi, günlük davet sınırı, ücretsiz proje sınırı, `/api/me/invite`, `/api/invite/info`), `server/payments.mjs` (ayarlar: `inviteCredits`, `inviteDailyCap`, `freeAppLimit`), `server/server.mjs` (e-posta ve Google/GitHub kaydı, `POST /api/apps`, mağaza kopyası), `spectrum/seven-pages.js` (`InviteDialog`), `spectrum/welcome-auth.js` ve `spectrum/seven-workspace.js` (davetle kayıt).
+
+### Ne yapar
+Kullanıcı menüden veya Kredilerim'den kişisel QR kodunu ve bağlantısını paylaşır. Bağlantıyla kayıt olan kişi 20 kredi alır (davetçi başına 24 saatte en fazla 10 ödüllü kayıt; sonrası standart hoş geldin kredisi). Davet edilen kişi ilk uygulamasını yayınlayınca davetçi 50 kredi kazanır. Ödeme yapmamış ve Pro lisansı olmayan hesap en fazla 2 proje kaydeder; sınırda sunucu `402` + `reason: "free_limit"` döner ve arayüz kredi paketi, Pro ve davet seçeneklerini açar. Tüm değerler yönetici ödeme ayarlarından değişir (`freeAppLimit: 0` sınırı kapatır).
+
+### Testler
+`node --test server/referral.test.mjs` · `node tools/acceptance/v9330-invite.mjs` (ekranlar `validation/screens/v9330`).
+
 ## Başlangıç vitrini (v9.29.0)
 
 ### Nerede

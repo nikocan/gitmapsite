@@ -204,7 +204,7 @@
 <script src="spectrum/daily-briefing.js?v=9.0.2"></script>
 <script src="spectrum/daily-ideas.js?v=9.25.0"></script>
 <script src="spectrum/magic-prompt.js?v=6.94.2"></script>
-<script src="spectrum/welcome-auth.js?v=9.18.0"></script>
+<script src="spectrum/welcome-auth.js?v=9.33.0"></script>
 <script src="spectrum/envato-showcase.js?v=6.71.0"></script>
 <script src="spectrum/studio-flow-stage.js?v=9.25.0"></script>
 <script src="spectrum/antigravity-workbench.js?v=9.28.0"></script>
@@ -335,8 +335,12 @@ const ContentReportDialog=p=>React.createElement(getGmDlLegal().ContentReportDia
 const AdminComplianceReports=p=>React.createElement(getGmDlLegal().AdminComplianceReports,p);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.32.0";
+const VERSION="9.33.0";
 const CHANGELOG=[
+ {v:"9.33.0",date:"2026-12-19",items:[
+  "Davet et · QR kodum: menüden veya Kredilerim panelinden kişisel QR kodunu ve bağlantını göster, paylaş ya da kopyala. Bağlantınla kayıt olan arkadaşın 20 kredi hediye alır (Google/GitHub ile kayıtta da geçerli); arkadaşın ilk uygulamasını yayınlayınca sen 50 kredi kazanırsın.",
+  "Ücretsiz plan: ödeme yapmamış hesaplar en fazla 2 proje kaydedebilir. Sınıra gelince kredi paketi, Gitmapp Pro veya davetle devam seçenekleri tek pencerede açılır. Asistan oluşturma ücretsizdir."
+ ]},
  {v:"9.32.0",date:"2026-12-19",items:[
   "Asistan Oluşturucu’da 50 telefon ana ekranını önizleyebilir, kurulum sonrası kendi Stüdyo uygulamalarını bağlayabilir ve temayı telefondan değiştirebilirsin."
  ]},
@@ -1982,14 +1986,14 @@ function deployProfile(repo,pkg){
 
 /* ================= BİLEŞENLER ================= */
 </script>
-<script src="spectrum/seven-workspace.js?v=9.30.2"></script>
+<script src="spectrum/seven-workspace.js?v=9.33.0"></script>
 <script>const {InfoHelp}=window.GitmappInfoHelp.makeComponent({React,html,Icon});</script>
 <script src="spectrum/seven-tools.js?v=9.27.0"></script>
 <script src="spectrum/studio-delivery.js?v=9.24.0"></script>
 <script src="spectrum/seven-studio.js?v=9.27.5"></script>
 <script src="spectrum/seven-catalog.js?v=9.30.2"></script>
 <script src="spectrum/start-showcase.js?v=9.29.0"></script>
-<script src="spectrum/seven-pages.js?v=9.29.0"></script>
+<script src="spectrum/seven-pages.js?v=9.33.0"></script>
 <script src="spectrum/publish-center.js?v=9.6.0"></script>
 <script>
 const {PublishCenter}=window.GitmappPublishCenter({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m})),API,getToken:()=>TOK.get(),getBusiness,STORE_CATS2,slugify2,ONB,GS,AppIcon,GuideLink,Assistant,RadarReview,UiDialog});
@@ -2300,7 +2304,8 @@ function App(){
  const addPageTo=async a=>{const ticket=beginProjectChange();if(ticket===null)return false;const active=()=>projectActive(ticket),page=addPage;setAddPage(null);try{const j=await api("GET","/api/apps/"+a.id);if(!active()||openInStudio(j.app,false,ticket)===false)return false;await wait(900);if(!active())return false;await cpStudio({t:"sayfaEkle",html:page.html,baslik:page.title},active);if(active())toast("“"+page.title+"” sayfası “"+(a.title||"proje")+"” projesine ekleniyor")}catch(e){if(active())toast(e.message||"Sayfa eklenemedi")}};
  const togglePin=id=>{const p=GS.pins||[];gsSet({pins:p.includes(id)?p.filter(x=>x!==id):[id,...p].slice(0,30)})};
  const [ghTok,setGhTok]=useState(false);useEffect(()=>{const o=()=>setGhTok(true),t=e=>toast(e.detail);addEventListener("gm:ghtoken",o);addEventListener("gm:toast",t);return()=>{removeEventListener("gm:ghtoken",o);removeEventListener("gm:toast",t)}},[]);
- const [buyOpen,setBuyOpen]=useState(null);const [buyProOpen,setBuyProOpen]=useState(null);const [billingPending,setBillingPending]=useState(0);
+ const [buyOpen,setBuyOpen]=useState(null);const [inviteOpen,setInviteOpen]=useState(null);
+ useEffect(()=>{const h=e=>{if(!auth.user){openAuth("Davet QR kodunu almak için hesap oluştur.");return}setCrOpen&&setCrOpen(false);setInviteOpen({reason:(e.detail||{}).reason||null})};addEventListener("gm:invite",h);return()=>removeEventListener("gm:invite",h)},[auth.user?.id]);const [buyProOpen,setBuyProOpen]=useState(null);const [billingPending,setBillingPending]=useState(0);
  useEffect(()=>{const h=e=>{if(!auth.user){openAuth("Kredi yüklemek için giriş yap ya da ücretsiz hesap oluştur.");return}setCrOpen&&setCrOpen(false);setBuyOpen({focus:(e.detail||{}).focus||null})};addEventListener("gm:buy",h);return()=>removeEventListener("gm:buy",h)},[auth.user?.id]);
  useEffect(()=>{const h=e=>{if(!auth.user){openAuth("Gitmapp Pro ($199) satın almak için giriş yap ya da ücretsiz hesap oluştur.");return}setCrOpen&&setCrOpen(false);setBuyProOpen({focus:(e.detail||{}).focus||null})};addEventListener("gm:buy-pro",h);return()=>removeEventListener("gm:buy-pro",h)},[auth.user?.id]);
  useEffect(()=>{const m=location.hash.match(/odeme=([A-Z0-9]{6,20})/);if(!m||!auth.user)return;const cancel=/iptal=1/.test(location.hash);const isPro=/urun=pro/.test(location.hash)||location.hash.startsWith("#pro");try{history.replaceState(null,"",location.pathname+(isPro?"#pro":location.hash.startsWith("#studio?")?"#studio":"#hesabim"))}catch(e){}if(isPro)setBuyProOpen({focus:{id:m[1],cancel}});else setBuyOpen({focus:{id:m[1],cancel}})},[auth.user?.id]);
@@ -3267,7 +3272,7 @@ function App(){
       <button onClick=${()=>{setSMenu(false);openSettings("genel")}}><${Icon} n="cog" s=${16}/> Ayarlar<kbd>⌘,</kbd></button>
       ${isAdm&&html`<button onClick=${()=>{setSMenu(false);navGo("modeller")}}><${Icon} n="cpu" s=${16}/> Dil modelleri</button>`}
       <button onClick=${()=>{setSMenu(false);openSettings("yetenekler")}}><${Icon} n="sparkles" s=${16}/> Yetenekler</button>
-      ${mode==="musteri"&&html`<button onClick=${async()=>{setSMenu(false);if(!auth.user){openAuth("Davet bağlantını almak için hesap oluştur.");return}const u=location.origin+location.pathname+"?ref="+auth.user.id;try{await navigator.clipboard.writeText(u);toast("Davet bağlantın kopyalandı · arkadaşın ilk uygulamasını yayınlayınca 50 kredi")}catch(e){prompt("Davet bağlantın:",u)}}}><${Icon} n="gift" s=${16}/> Gitmapp'i paylaş<kbd>+50</kbd></button>`}
+      ${mode==="musteri"&&html`<button onClick=${()=>{setSMenu(false);dispatchEvent(new Event("gm:invite"))}}><${Icon} n="gift" s=${16}/> Davet et · QR kodum</button>`}
       ${!installed&&html`<button onClick=${()=>{setSMenu(false);installApp()}}><${Icon} n="device" s=${16}/> Uygulamayı yükle</button>`}
       <hr/><a class="env-menu-link" role="menuitem" target="_blank" rel="noopener noreferrer" href=${ENV_DESTINATION}><${Icon} n="external" s=${16}/> ${ENV_LINK_LABEL}</a><button onClick=${()=>{setSMenu(false);navGo("guncel")}}><${Icon} n="download" s=${16}/> Güncellemeler<kbd>v${VERSION}</kbd></button>
       <button onClick=${()=>{setSMenu(false);dispatchEvent(new Event("gm:rehber"))}}><${Icon} n="compass" s=${16}/> Rehber ve turlar</button>
@@ -3729,6 +3734,7 @@ function App(){
   <${ContentReportDialog} open=${!!reportTarget} close=${()=>setReportTarget(null)} initialTarget=${reportTarget} auth=${auth} toast=${toast}/>
   <${AssistantCreatorModal} open=${assistantCreatorOpen} initialSeed=${assistantCreatorSeed} onClose=${()=>{setAssistantCreatorOpen(false);setAssistantCreatorSeed(null)}} auth=${auth} openAuth=${openAuth} toast=${toast} go=${navGo}/>
   ${crOpen&&auth.user&&html`<${CreditPanel} auth=${auth} close=${()=>setCrOpen(false)} go=${navGo} flash=${crFlash}/>`}
+  ${inviteOpen&&auth.user&&html`<${InviteDialog} toast=${toast} reason=${inviteOpen.reason} close=${()=>setInviteOpen(null)}/>`}
   ${buyOpen&&auth.user&&html`<${BuyCredits} toast=${toast} focus=${buyOpen.focus} close=${()=>setBuyOpen(null)}/>`}
   ${buyProOpen&&auth.user&&html`<${ProCheckoutModal} auth=${auth} focus=${buyProOpen.focus} onPurchased=${()=>{auth.refresh?.()}} close=${()=>setBuyProOpen(null)}/>`}
   ${msg&&html`<div class="toast" role="status" key=${msg}>${msg}</div>`}
