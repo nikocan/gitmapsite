@@ -189,7 +189,7 @@
 }
 .work-shell :is(.cc-tg,.cc-tg2,.workspace-mode-button,.workspace-assistant-button,.work-mobile):focus-visible,
 .work-shell .attachment-menu :is(button,summary):focus-visible{
- outline:2px solid var(--clean-text);outline-offset:2px;
+ outline:0;box-shadow:0 6px 22px -6px color-mix(in srgb,var(--clean-text) 70%,transparent),0 0 16px 2px color-mix(in srgb,var(--clean-text) 38%,transparent);outline-offset:2px;
 }
 @media(min-width:821px){
  .app.work-shell:not(.nav-compact),

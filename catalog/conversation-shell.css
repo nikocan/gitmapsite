@@ -64,8 +64,8 @@
 .work-shell .studio-workspace-title>strong{font-weight:500}
 .work-shell .studio-workspace-title>.btn,.work-shell .studio-workspace-title>.ib{border:0;background:transparent;color:var(--txt);min-width:36px}
 .work-shell .studio-output-tabs{padding-top:var(--space-4);gap:var(--space-4)}
-.work-shell .studio-output-tabs>button{font-size:13px;min-height:40px;border-radius:0;border-bottom:2px solid transparent;padding:var(--space-8)}
-.work-shell .studio-output-tabs>button[aria-selected=true]{background:transparent;color:var(--txt);border-bottom-color:var(--txt);font-weight:500}
+.work-shell .studio-output-tabs>button{font-size:13px;min-height:40px;border-radius:9px;padding:var(--space-8)}
+.work-shell .studio-output-tabs>button[aria-selected=true]{background:color-mix(in srgb,var(--txt) 12%,transparent);color:var(--txt);font-weight:500}
 .work-shell .studio-resizer>span{height:100%;width:1px;background:transparent}
 .work-shell .studio-resizer:hover>span,.work-shell .studio-resizer:focus-visible>span{background:var(--acc)}
 .work-shell .studio-pane .pv-bar,.work-shell .studio-scene .ds-tools{background:var(--bg);border-bottom:1px solid var(--line);border-radius:0}

@@ -53,7 +53,7 @@
 }
 
 .gm-info-tip-btn:focus-visible {
-  outline: 2px solid var(--acc, #4f8cff);
+  outline:0;box-shadow:0 6px 22px -6px color-mix(in srgb,var(--acc, #4f8cff) 70%,transparent),0 0 16px 2px color-mix(in srgb,var(--acc, #4f8cff) 38%,transparent);
   outline-offset: 2px;
 }
 

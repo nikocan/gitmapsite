@@ -1200,7 +1200,7 @@ button.ag-tele-chip {
   border-color: var(--spectrum-text-2);
 }
 .ag-accent-dot:focus-visible {
-  outline: 2px solid var(--spectrum-accent);
+  outline:0;box-shadow:0 6px 22px -6px color-mix(in srgb,var(--spectrum-accent) 70%,transparent),0 0 16px 2px color-mix(in srgb,var(--spectrum-accent) 38%,transparent);
   outline-offset: 2px;
 }
 .ag-accent-dot.on {

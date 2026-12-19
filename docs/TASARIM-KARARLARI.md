@@ -38,3 +38,13 @@ Bu düzenlemede geçmiş stil kararları kendiliğinden etkin kalıcı tercihe d
 | Tercih | Kart, alıntı, not, durum ve "Şu an" gibi yüzeylerde **kalın sol (inline-start) çizgi kullanılmaz**; düğme gibi görünen kutu hissi verilmez. Yerine Antigravity tarzı sade yüzey: 1 px ince çizgi (`--ag-hairline`), hafif ton (`--ag-surface`, `--ag-surface-strong`), 12 px köşe (`--ag-radius`), durum için küçük nokta/renk tonu, canlı işte nefes alan nokta, metin parıltısı ve alttan akan ince ışık. Fark satırları renkli zeminle gösterilir. |
 | Kaynak ve tarih | Kullanıcı isteği, 2026-12-11: "Şu an bölümündeki sol tarafta uzun çizgi var, buton gibi duruyor; bu stili tasarımdan tamamen çıkar, asla hiçbir yerde kullanma; Antigravity tarzı sade stiller oluştur." |
 | Durum | Etkin (v6.109.0). Kural kapısı K2b (`yan-cizgi`) kabukta yeni kalın sol çizgiyi hata sayar. Tercih kaldırılırsa kural da aynı PR'da kaldırılır. |
+
+### Durum çizgisi yok — durumlar renkle anlatılır
+
+| Alan | Değer |
+| --- | --- |
+| Ad | Durum çizgisi yok, renkle anlat |
+| Kapsam | Gitmapp kabuğu (`index.html`, `spectrum/`, `catalog/`, `next-design/`, `skills/`, sunucu raporları) ve Stil Stüdyosu'nun önerdiği düğme stilleri. Üretilen projelerin kendi şablon dosyaları (`templates/`, `projects/`) ayrı kapsamdır. |
+| Tercih | Seçili sekme/menü/kart, klavye odağı, üzerine gelme, yeni ve uyarı durumu **yalnız renkle** gösterilir: yumuşak dolgu (`color-mix(... 14–18%)`), yazı rengi, ağırlık ve odakta bulanık renk ışıması. Kullanılmaz ve önerilmez: alt/üst/yan vurgu çizgisi (`border-bottom: 2px`, `inset 0 -2px 0`, `::after` alt şerit), seçim/odak çerçevesi (`outline: 2px solid`, renk değiştiren kenar), bulanıksız sert gölge çizgisi (`3px 4px 0`, `inset 0 -5px 0`), çerçeveli + alt çizgili kapsül düğme. Stil Stüdyosu'ndan "Spatial" ve "Jelly" düğmeleri kaldırıldı. Zorunlu renkler (forced-colors) kipinde sistem odak göstergesi erişilebilirlik için korunur. |
+| Kaynak ve tarih | Kullanıcı isteği, 2026-12-19: Yan sohbet sekmesindeki çerçeve + alt gölge çizgisini göstererek "bu menü tasarımını ve gölgesini hafızadan sil, yasakla; ne Gitmapp'te ne hiçbir yerde istemiyorum; alt çizgi, yan çizgi, üst çizgi istemiyorum, bu durumlar renkle ifade edilmeli; böyle bir düğme önerme." |
+| Durum | Etkin (v9.31.0). Kural kapısı K2c (`durum-cizgisi`) kabukta yeni durum çizgisini, odak çerçevesini ve sert gölge çizgisini hata sayar. Tercih kaldırılırsa kural da aynı PR'da kaldırılır. |

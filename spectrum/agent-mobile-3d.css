@@ -184,7 +184,7 @@
 }
 
 .am3-proactive-pill:focus-visible {
-  outline: 2px solid #7dd3fc;
+  outline:0;box-shadow:0 6px 22px -6px color-mix(in srgb,#7dd3fc 70%,transparent),0 0 16px 2px color-mix(in srgb,#7dd3fc 38%,transparent);
   outline-offset: 2px;
 }
 
@@ -440,7 +440,7 @@
 }
 
 .am3-dock-btn:focus-visible {
-  outline: 2px solid #7dd3fc;
+  outline:0;box-shadow:0 6px 22px -6px color-mix(in srgb,#7dd3fc 70%,transparent),0 0 16px 2px color-mix(in srgb,#7dd3fc 38%,transparent);
   outline-offset: 2px;
 }
 
@@ -464,7 +464,7 @@
 }
 
 .am3-orb-btn:focus-visible {
-  outline: 2px solid #ffffff;
+  outline:0;box-shadow:0 6px 22px -6px color-mix(in srgb,#ffffff 70%,transparent),0 0 16px 2px color-mix(in srgb,#ffffff 38%,transparent);
   outline-offset: 3px;
 }
 

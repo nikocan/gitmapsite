@@ -60,7 +60,7 @@
 }
 .gm-dot-button[aria-pressed="true"] { box-shadow: inset 0 0 0 1px var(--dot-accent); }
 .gm-dot-button:disabled { opacity: .6; cursor: default; }
-.gm-dot-button:focus-visible, .gm-dot-input input:focus-visible { outline: 2px solid var(--dot-accent); outline-offset: 3px; }
+.gm-dot-button:focus-visible, .gm-dot-input input:focus-visible { outline:0;box-shadow:0 6px 22px -6px color-mix(in srgb,var(--dot-accent) 70%,transparent),0 0 16px 2px color-mix(in srgb,var(--dot-accent) 38%,transparent); outline-offset: 3px; }
 .gm-dot-icon { width: 44px; min-width: 44px; padding: 0; }
 .gm-dot-primary { background: var(--dot-accent); color: #14261e; }
 .gm-dot-mic { min-width: 124px; min-height: 56px; }
@@ -141,7 +141,7 @@
 .dot-mini-state { font-size:12px; font-weight:500 }
 .dot-mini .gm-dot-end svg, .dot-focus-call .gm-dot-end svg { transform:none }
 .dot-mini[data-phase="listening"] .gm-dot-mic { background:#adf5d7; color:#10352c }
-.dot-mini .gm-dot-trigger:focus-visible, .dot-controls-slot button:focus-visible, .dot-options button:focus-visible { outline:2px solid currentColor; outline-offset:2px }
+.dot-mini .gm-dot-trigger:focus-visible, .dot-controls-slot button:focus-visible, .dot-options button:focus-visible { outline:0;box-shadow:0 6px 22px -6px color-mix(in srgb,currentColor 70%,transparent),0 0 16px 2px color-mix(in srgb,currentColor 38%,transparent); outline-offset:2px }
 .dot-focus-call button:not(:disabled):hover,.dot-controls-slot button:hover { filter:brightness(.91) }
 .ui-dialog.gm-dot-dialog.dot-focus-call {
   --dot-background:#0d1014; --dot-text:#f3f6f7; --dot-muted:#aab4bf; --dot-surface:#242a32; --dot-accent:#96f5cf;
@@ -220,7 +220,7 @@
   color:var(--spectrum-text,#f8fafc);
 }
 .gm-wake-toggle:focus-visible, .gm-git-trigger:focus-visible {
-  outline:2px solid var(--spectrum-focus,#38bdf8); outline-offset:2px;
+  outline:0;box-shadow:0 6px 22px -6px color-mix(in srgb,var(--spectrum-focus,#38bdf8) 70%,transparent),0 0 16px 2px color-mix(in srgb,var(--spectrum-focus,#38bdf8) 38%,transparent); outline-offset:2px;
 }
 @media(max-width:720px) { .gm-wake-toggle .gm-wake-label, .gm-git-trigger small { display:none } }
 .dot-header-actions {

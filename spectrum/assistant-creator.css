@@ -367,7 +367,7 @@
 
 .gm-ac-textarea:focus,
 .gm-ac-input:focus {
-  outline: 2px solid var(--spectrum-focus, #3b82f6);
+  outline:0;box-shadow:0 6px 22px -6px color-mix(in srgb,var(--spectrum-focus, #3b82f6) 70%,transparent),0 0 16px 2px color-mix(in srgb,var(--spectrum-focus, #3b82f6) 38%,transparent);
   outline-offset: 2px;
 }
 
@@ -651,6 +651,6 @@
 
 .gm-ac-dialog :is(button, a, input, textarea):focus-visible,
 .gm-ac-starter :is(button, a):focus-visible {
-  outline: 2px solid var(--spectrum-focus, #3b82f6);
+  outline:0;box-shadow:0 6px 22px -6px color-mix(in srgb,var(--spectrum-focus, #3b82f6) 70%,transparent),0 0 16px 2px color-mix(in srgb,var(--spectrum-focus, #3b82f6) 38%,transparent);
   outline-offset: 2px;
 }

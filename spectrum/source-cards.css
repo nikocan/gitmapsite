@@ -21,7 +21,7 @@
 .gm-source-actions>button { border:0; background:transparent; padding:8px 0; display:inline-flex; align-items:center; justify-content:flex-start; gap:6px; min-height:44px; color:var(--spectrum-muted); font:550 12px/1.4 system-ui,sans-serif; cursor:pointer; }
 .gm-source-actions>button:hover { color:var(--spectrum-text); }
 .gm-source-actions>button:disabled { cursor:default; opacity:.6; }
-.gm-source-card :is(a,button):focus-visible { outline:2px solid var(--spectrum-focus); outline-offset:4px; border-radius:4px; }
+.gm-source-card :is(a,button):focus-visible { outline:0;box-shadow:0 6px 22px -6px color-mix(in srgb,var(--spectrum-focus) 70%,transparent),0 0 16px 2px color-mix(in srgb,var(--spectrum-focus) 38%,transparent); outline-offset:4px; border-radius:4px; }
 .gm-source-card.is-compact { display:grid; grid-template-columns:minmax(0,1fr); padding-block:16px; border-bottom:1px solid var(--spectrum-line-soft); }
 .gm-source-card.is-compact.has-image { grid-template-columns:minmax(0,1fr) 112px; align-items:start; }
 .gm-source-card.is-compact .gm-source-cover { grid-column:2; grid-row:1; aspect-ratio:1.1; border-radius:12px; }

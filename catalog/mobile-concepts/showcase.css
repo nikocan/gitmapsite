@@ -4,7 +4,7 @@ body{margin:0}
 a{color:inherit;text-decoration:none}
 button,input{font:inherit}
 button{cursor:pointer}
-button:focus-visible,a:focus-visible,[tabindex="-1"]:focus-visible{outline:3px solid #8062e5;outline-offset:3px}
+button:focus-visible,a:focus-visible,[tabindex="-1"]:focus-visible{outline:0;box-shadow:0 6px 22px -6px color-mix(in srgb,#8062e5 70%,transparent),0 0 16px 2px color-mix(in srgb,#8062e5 38%,transparent);outline-offset:3px}
 .gallery-shell{width:min(1120px,calc(100% - 36px));margin:auto;padding:26px 0 64px}
 .back-link{width:max-content;max-width:100%;display:flex;align-items:center;gap:9px;min-height:44px;color:#ded8f2;font-size:.91rem}
 .back-link:hover{color:#e4ff72}
@@ -90,7 +90,7 @@ button:focus-visible,a:focus-visible,[tabindex="-1"]:focus-visible{outline:3px s
 .choices input{position:absolute;opacity:0;inset:0}
 .choices span{display:grid;place-items:center;min-height:44px;min-width:44px;padding:4px 9px;border:1px solid color-mix(in srgb,var(--ink) 26%,transparent);border-radius:10px}
 .choices input:checked+span{background:var(--pop);color:#23212e;border-color:var(--pop);font-weight:720}
-.choices input:focus-visible+span{outline:2px solid #8062e5;outline-offset:2px}
+.choices input:focus-visible+span{outline:0;box-shadow:0 6px 22px -6px color-mix(in srgb,#8062e5 70%,transparent),0 0 16px 2px color-mix(in srgb,#8062e5 38%,transparent);outline-offset:2px}
 .app-primary{background:var(--accent);color:#fff;padding:9px 12px;width:100%}
 .notice:empty{display:none}
 .notice:not(:empty){display:flex;gap:7px;align-items:center;background:var(--pop);color:#23212e;border-radius:11px;padding:9px;font-size:.83rem}
