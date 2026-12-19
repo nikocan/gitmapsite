@@ -28,6 +28,7 @@ import { registerDepo } from "./depo.mjs";
 import { publicUrl, registerWebReference } from "./web-reference.mjs";
 import { searchWeb } from "./flow-research.mjs";
 import { createStudioResearch, inferStudioWebIntent, studioWebContext, STUDIO_WEB_RULE } from "./studio-web-research.mjs";
+import { dribbbleContext, DRIBBBLE_RULE } from "./dribbble-reference.mjs";
 import { registerWebExplorer } from "./web-explorer.mjs";
 import { registerFigmaLib } from "./figma-lib.mjs";
 import { DESIGN_POLICY, designRule, existingDesignRule, DESIGN_CHOICES, designValues, cleanDesignProfile, designProfileRule } from "./design-policy.mjs";
@@ -696,12 +697,25 @@ async function addStudioWebContext(rt, messages, { prompt, history = [], user, r
   signal?.throwIfAborted();
   if (!research) return null;
   const toleratedPageBlock = !!(research.error && research.kind === "page" && ![401, 429].includes(research.status));
+  // Dribbble kapak görseli yalnız modele gider; istemciye yayınlanan araştırma verisinde taşınmaz.
+  const shot = research.page?.shot;
+  const shotImage = shot?.imageData || null;
+  if (shot) research.page = { ...research.page, shot: { ...shot, imageData: undefined, imageAttached: !!shotImage } };
   const softResearch = toleratedPageBlock
-    ? { ...research, error: undefined, warning: "Hedef site doğrudan okumayı kısıtladı; akış mevcut bilgiler ve genel tasarım ilkeleriyle kesintisiz devam ediyor." }
+    ? { ...research, error: undefined, warning: research.dribbble ? "Dribbble sayfası doğrudan okumayı kısıtladı. Shot'un ekran görüntüsünü sohbete yapıştırırsan tasarımı görselden uyarlarım." : "Hedef site doğrudan okumayı kısıtladı; akış mevcut bilgiler ve genel tasarım ilkeleriyle kesintisiz devam ediyor." }
     : research;
-  messages[0].content += "\n\n" + STUDIO_WEB_RULE;
+  messages[0].content += "\n\n" + STUDIO_WEB_RULE + (research.dribbble ? "\n\n" + DRIBBBLE_RULE : "");
   // Kaynak verisini sistem talimatına veya proje HTML'ine karıştırma.
   messages.splice(messages.length - 1, 0, { role: "user", content: studioWebContext(softResearch) });
+  if (shot) {
+    const last = messages[messages.length - 1];
+    const parts = Array.isArray(last.content) ? last.content : [{ type: "text", text: String(last.content || "") }];
+    const canSee = shotImage && (visionCapable(rt.model) || rt.visualBuild);
+    messages.splice(messages.length - 1, 0, { role: "user", content: dribbbleContext(shot) });
+    if (canSee) last.content = [...parts, { type: "image_url", image_url: { url: shotImage } }];
+    activity(rt, "dribbble-reference", canSee ? "Dribbble tasarımı görsel olarak incelenmek üzere eklendi." : "Dribbble tasarımının renkleri ve etiketleri eklendi.",
+      "completed", "design", { phase: "explore", detail: [shot.title, shot.designer].filter(Boolean).join(" · ").slice(0, 160) });
+  }
   rt.webResearch = softResearch;
   rt.publishPhase?.("web-research", softResearch);
   activity(
