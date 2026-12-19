@@ -275,12 +275,13 @@ test("Faz 2 ön yüz sözleşmeleri ve yerleşim/erişilebilirlik düzeltmeleri 
   assert.ok(sevenPages.includes("gm-home-starter-pills"));
 
   // Quick call button lives inside .gm-dot-head (before .gm-dot-workspace) and only once in composer bar check
-  const headIdx = dotJs.indexOf('<header class="gm-dot-head">');
+  // v9.39.0: başlık kompakt komuta çubuğu (gm-dot-head oti-cmd) oldu; görüşme düğmesi yine başlıkta ve tek.
+  const headIdx = dotJs.indexOf('<header class="gm-dot-head oti-cmd"');
   const wsIdx = dotJs.indexOf('<div class="gm-dot-workspace">');
-  const callIdx = dotJs.indexOf('"gm-dot-quick-call"');
+  const callIdx = dotJs.indexOf('gm-dot-quick-call" + (callActive');
   assert.ok(headIdx > 0 && wsIdx > headIdx, ".gm-dot-head ve .gm-dot-workspace bulunmalı");
   assert.ok(callIdx > headIdx && callIdx < wsIdx, ".gm-dot-quick-call üst başlıkta olmalı");
-  assert.equal(dotJs.indexOf('"gm-dot-quick-call"', callIdx + 10), -1, "alt çubukta yinelenen call düğmesi olmamalı");
+  assert.equal(dotJs.indexOf('gm-dot-quick-call" + (callActive', callIdx + 10), -1, "alt çubukta yinelenen call düğmesi olmamalı");
 
   // Clean merge-preview check before merge
   assert.ok(dotJs.includes("/git/merge-preview?branches="));

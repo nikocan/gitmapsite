@@ -1,0 +1,135 @@
+/* Gitmapp v9.39.0 — Oti çekirdek görünümü
+   Kompakt komuta çubuğu, beklemede/çalışıyor durumu, ışık sızması + süpürme,
+   sağ panel kipi ve "yalnız geliştirme" (sohbeti küçült) kipi. */
+@layer oti {
+
+/* ── Komuta çubuğu ─────────────────────────────────────────── */
+.oti-conversation.oti-core > .gm-dot-head.oti-cmd{
+ display:flex!important;align-items:center!important;gap:8px!important;flex-wrap:nowrap!important;
+ min-height:56px!important;padding:8px 12px!important;position:relative!important;z-index:30!important;cursor:auto!important;touch-action:auto!important
+}
+.oti-core .oti-cmd .oti-cmd-orb{flex:none;display:inline-flex;width:30px;height:30px}
+.oti-core .oti-cmd .oti-cmd-id{flex:1 1 auto;min-width:0;margin:0}
+.oti-core .oti-cmd .oti-cmd-id h2{font:650 15px/1.15 var(--type,system-ui)!important;margin:0}
+.oti-core .oti-cmd .oti-cmd-status{display:flex!important;align-items:center;gap:6px;margin:2px 0 0;font-size:12px!important;line-height:1.2;color:var(--oti-muted)!important;min-width:0}
+.oti-core .oti-cmd .oti-cmd-status span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.oti-core .oti-cmd .oti-cmd-status i{flex:none;width:7px;height:7px;border-radius:50%;background:color-mix(in srgb,var(--oti-muted) 70%,transparent)}
+.oti-core .oti-cmd .oti-cmd-status.is-active i{background:#34d399;box-shadow:0 0 0 3px color-mix(in srgb,#34d399 22%,transparent)}
+.oti-core .oti-cmd .oti-cmd-bar{
+ flex:none;display:flex;align-items:center;gap:2px;padding:3px;border-radius:999px;
+ background:color-mix(in srgb,var(--oti-ink,#fff) 6%,transparent);
+ border:1px solid color-mix(in srgb,var(--oti-ink,#fff) 9%,transparent)
+}
+.oti-core .oti-cmd .oti-cmd-ib,
+.oti-core .oti-cmd .oti-cmd-bar .gm-dot-menu-wrap > .gm-dot-ib{
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;
+ width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important;padding:0!important;
+ border:0!important;border-radius:999px!important;background:transparent!important;color:var(--oti-ink,currentColor)!important;
+ box-shadow:none!important;cursor:pointer;transition:background-color .18s ease,color .18s ease
+}
+.oti-core .oti-cmd .oti-cmd-ib:hover,
+.oti-core .oti-cmd .oti-cmd-bar .gm-dot-menu-wrap > .gm-dot-ib:hover{background:color-mix(in srgb,var(--oti-ink,#fff) 10%,transparent)!important}
+.oti-core .oti-cmd .oti-cmd-ib:focus-visible,
+.oti-core .oti-cmd .oti-cmd-bar .gm-dot-menu-wrap > .gm-dot-ib:focus-visible{outline:2px solid var(--d-focus,#7aa7ff)!important;outline-offset:1px!important}
+.oti-core .oti-cmd .oti-cmd-ib:disabled{opacity:.42;cursor:not-allowed}
+.oti-core .oti-cmd .oti-cmd-ib.is-on{background:color-mix(in srgb,var(--gm-chat-accent,#4f46e5) 26%,transparent)!important}
+.oti-core .oti-cmd .oti-cmd-ib.is-off{color:#fca5a5!important}
+[data-appearance=light] .oti-core .oti-cmd .oti-cmd-ib.is-off{color:#b91c1c!important}
+.oti-core .oti-cmd .oti-cmd-ib.gm-dot-quick-call.is-start{background:var(--oti-ink,#fff)!important;color:var(--oti-bg,#000)!important}
+.oti-core .oti-cmd .oti-cmd-ib.gm-dot-quick-call.is-end{background:#dc324b!important;color:#fff!important}
+.oti-core .oti-cmd .oti-cmd-sep{width:1px;height:20px;margin:0 3px;background:color-mix(in srgb,var(--oti-ink,#fff) 14%,transparent)}
+.oti-core .oti-cmd .oti-cmd-bar .gm-dot-menu-wrap{position:relative}
+
+/* Menü: her genişlikte çekmece; sohbet alanını itmez. */
+@media(min-width:1000px){
+ .oti-conversation.oti-core[data-rail=true]{padding-inline-start:0!important}
+ .oti-conversation.oti-core[data-rail=true]::after{left:0!important}
+}
+.oti-conversation.oti-core > .oti-rail{position:absolute!important;inset:0 auto 0 0!important;height:auto!important;z-index:45!important;animation:otiEnter .24s var(--oti-ease,ease)}
+.oti-conversation.oti-core > .oti-shade{display:block!important;position:absolute!important;inset:0!important;z-index:44!important;border:none;background:#01061580;backdrop-filter:blur(4px)}
+
+/* ── Beklemede / çalışıyor ─────────────────────────────────── */
+.oti-conversation.oti-core[data-oti-state=idle] .oti-cmd-orb{filter:saturate(.55) brightness(.9);opacity:.85;transition:filter .5s ease,opacity .5s ease}
+.oti-conversation.oti-core[data-oti-state=active] .oti-cmd-orb{filter:none;opacity:1}
+/* Eski sürekli kenar nefesi yalnız çalışırken görünsün. */
+.oti-conversation.oti-core[data-oti-state=idle][data-working=false]::after{display:none!important}
+
+.oti-conversation.oti-core > .oti-core-light{position:absolute!important;inset:0!important;z-index:2!important;pointer-events:none;overflow:hidden;opacity:0;transition:opacity .6s ease}
+.oti-conversation.oti-core > .oti-core-light[data-oti-state=active]{opacity:1}
+/* Işık sızması: kenarlardan içeri hafif renkli ışık. */
+.oti-core-light::before{
+ content:"";position:absolute;inset:0;
+ background:
+  radial-gradient(42% 30% at 0% 0%,color-mix(in srgb,var(--gm-chat-accent,#4f46e5) 36%,transparent),transparent 70%),
+  radial-gradient(40% 34% at 100% 100%,color-mix(in srgb,var(--gm-chat-accent-2,#0f766e) 32%,transparent),transparent 72%),
+  radial-gradient(60% 18% at 50% 100%,color-mix(in srgb,#35cfff 14%,transparent),transparent 75%);
+ box-shadow:inset 0 0 70px color-mix(in srgb,var(--gm-chat-accent,#4f46e5) 26%,transparent)
+}
+/* Süpürme: arada bir sayfadan geçen ince ışık bandı. */
+.oti-core-light i{
+ position:absolute;top:-20%;bottom:-20%;left:0;width:38vw;
+ background:linear-gradient(100deg,transparent 0%,color-mix(in srgb,#ffffff 13%,transparent) 45%,color-mix(in srgb,var(--gm-chat-accent,#7c8cff) 12%,transparent) 52%,transparent 100%);
+ transform:translateX(-60vw) skewX(-14deg);opacity:0
+}
+@media(prefers-reduced-motion:no-preference){
+ .oti-core-light[data-oti-state=active]::before{animation:otiCoreLeak 4.2s ease-in-out infinite alternate}
+ .oti-core-light[data-oti-state=active] i{animation:otiCoreSweep 7s cubic-bezier(.45,.05,.3,1) 1.2s infinite}
+ .oti-conversation.oti-core[data-oti-state=idle] .oti-cmd-status i{animation:otiCoreIdle 3.6s ease-in-out infinite}
+}
+@keyframes otiCoreLeak{from{opacity:.55}to{opacity:1}}
+@keyframes otiCoreSweep{
+ 0%{transform:translateX(-60vw) skewX(-14deg);opacity:0}
+ 8%{opacity:1}
+ 38%{transform:translateX(130vw) skewX(-14deg);opacity:.9}
+ 39%,100%{transform:translateX(130vw) skewX(-14deg);opacity:0}
+}
+@keyframes otiCoreIdle{0%,100%{opacity:.45}50%{opacity:1}}
+[data-appearance=light] .oti-core-light i{background:linear-gradient(100deg,transparent 0%,color-mix(in srgb,var(--gm-chat-accent,#4f46e5) 10%,transparent) 50%,transparent 100%)}
+
+/* ── Sağ panel kipi ────────────────────────────────────────── */
+@media(min-width:1000px){
+ :root[data-gm-oti-side="1"]{--gm-oti-side-w:clamp(360px,32vw,460px)}
+ :root[data-gm-oti-side="1"] .app.work-shell{padding-inline-end:var(--gm-oti-side-w)!important;box-sizing:border-box;transition:padding-inline-end .22s ease}
+ .oti-conversation.oti-core.is-side{
+  inset:0 0 0 auto!important;left:auto!important;right:0!important;top:0!important;bottom:0!important;
+  width:var(--gm-oti-side-w,420px)!important;max-width:100vw!important;height:var(--app-h,100%)!important;
+  border-radius:0!important;border:0!important;border-inline-start:1px solid var(--oti-line,#30353c)!important;
+  box-shadow:-18px 0 40px rgba(4,7,15,.28)!important
+ }
+ .oti-conversation.oti-core.is-side .oti-cmd .oti-cmd-id .gm-dot-engine-badge{display:none}
+ .oti-conversation.oti-core.is-side > .gm-dot-head.oti-cmd{gap:4px!important;padding:8px 8px!important}
+ .oti-conversation.oti-core.is-side .oti-cmd :is(.oti-cmd-sep,.oti-cmd-orb){display:none!important}
+ .oti-conversation.oti-core.is-side .oti-cmd .oti-cmd-bar{gap:0;padding:2px}
+ .oti-conversation.oti-core.is-side .oti-cmd :is(.oti-cmd-ib,.oti-cmd-bar .gm-dot-menu-wrap > .gm-dot-ib){width:32px!important;height:32px!important;min-width:32px!important;min-height:32px!important}
+ /* Dar panelde akış sohbetin üstünde yer alır. */
+ .oti-conversation.oti-core.is-side .gm-dot-workspace{flex-direction:column!important}
+ .oti-conversation.oti-core.is-side .oti-flow{order:0!important;flex:0 0 auto!important;max-height:42%!important;margin:6px 12px!important}
+ /* Işık yalnız panel içinde kalır, sayfaya taşmaz; sayfa tarafında ince kenar ışığı yeter. */
+}
+@media(max-width:999px){ .oti-core .oti-cmd .oti-cmd-ib.oti-cmd-side{display:none!important} }
+
+/* ── Sohbeti küçült: yalnız geliştirme ─────────────────────── */
+.oti-conversation.oti-core.is-chat-min .gm-dot-log,
+.oti-conversation.oti-core.is-chat-min .gm-dot-body > :not(.gm-dot-alert):not(.gm-dot-toast){display:none!important}
+.oti-conversation.oti-core.is-chat-min .gm-dot-chat-col{flex:0 0 auto!important;min-height:0!important;width:100%!important;max-width:none!important;align-self:stretch!important}
+.oti-conversation.oti-core.is-chat-min .gm-dot-workspace{flex-direction:column!important}
+.oti-conversation.oti-core.is-chat-min .oti-flow{order:0!important;flex:1 1 auto!important;max-height:none!important;width:auto!important;margin:8px 16px!important}
+
+/* ── Telefon ───────────────────────────────────────────────── */
+@media(max-width:590px){
+ .oti-conversation.oti-core > .gm-dot-head.oti-cmd{gap:6px!important;padding:6px 8px!important}
+ .oti-core .oti-cmd .oti-cmd-ib,
+ .oti-core .oti-cmd .oti-cmd-bar .gm-dot-menu-wrap > .gm-dot-ib{width:36px!important;height:36px!important;min-width:36px!important}
+ .oti-core .oti-cmd .oti-cmd-bar{gap:0;padding:2px}
+ .oti-core .oti-cmd :is(.oti-cmd-sep,.oti-cmd-orb){display:none!important}
+ .oti-core .oti-cmd .oti-cmd-status span{max-width:30vw}
+}
+@media(max-width:400px){
+ .oti-core .oti-cmd .oti-cmd-bar > button.oti-cmd-ib[aria-label="Sohbet ve proje ara"]{display:none!important}
+}
+@media(prefers-reduced-motion:reduce){
+ .oti-core-light,.oti-core-light *{animation:none!important;transition:none!important}
+}
+html.rm .oti-core-light *{animation:none!important}
+
+}

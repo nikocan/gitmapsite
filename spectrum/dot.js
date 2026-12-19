@@ -715,19 +715,22 @@
         }
         catch { return looks[0]; }
       });
-      const [rail,setRail] = useState(()=>window.matchMedia?.("(min-width: 1000px)")?.matches ?? false);
+      const [rail,setRail] = useState(false);
+      // v9.39.0: Oti açılışta kompakt komuta çubuğuyla gelir; menü yalnız istenince çekmece olarak açılır.
+      const [otiLayout,setOtiLayout] = useState(()=>{ try { return localStorage.getItem("gm.oti.layout")==="side" ? "side" : "full"; } catch { return "full"; } });
+      const [chatMin,setChatMin] = useState(false);
       const [railScrolled,setRailScrolled] = useState(false);
       const [previewTall,setPreviewTall] = useState(false);
       React.useLayoutEffect(()=>{
         const media=window.matchMedia?.("(max-width: 999px)");
         if(!media)return;
-        const resize=()=>setRail(!media.matches);
+        const resize=()=>{ if(media.matches) setRail(false); };
         media.addEventListener("change",resize);
         return ()=>media.removeEventListener("change",resize);
       },[]);
       React.useLayoutEffect(()=>{
         const node=panel.current;
-        if(!node||!rail||minimized||!window.matchMedia?.("(max-width: 999px)")?.matches)return;
+        if(!node||!rail||minimized)return;
         const rest=[...node.children].filter(item=>!item.matches(".oti-rail,.oti-shade")&&!item.inert);
         rest.forEach(item=>item.inert=true);
         node.querySelector(".oti-brand button")?.focus({preventScroll:true});
@@ -982,6 +985,15 @@
       }, [draft, pending, status, speechActive]);
       const [liveCheck, setLiveCheck] = useState(null);
       const voice = useRef(null), audio = useRef(null), log = useRef(null), panel = useRef(null);
+      // v9.39.0: "Sessize al" Oti'nin konuşma sesini (TTS ve canlı görüşme çıkışı) keser; tercih cihazda kalır.
+      useEffect(() => { if (audio.current) audio.current.muted = !!audioState.muted; }, [audioState.muted]);
+      // v9.39.0: Sağ panel kipinde çalışma alanı solda kalır, Oti sağda sohbeti sürdürür.
+      useEffect(() => {
+        const rootEl = document.documentElement;
+        if (otiLayout === "side" && !minimized) rootEl.dataset.gmOtiSide = "1";
+        else delete rootEl.dataset.gmOtiSide;
+        return () => { delete rootEl.dataset.gmOtiSide; };
+      }, [otiLayout, minimized]);
 
       useEffect(() => {
         const syncOnline = () => {
@@ -4091,6 +4103,29 @@
       }
 
       const showFlow = flowOpen && !canvasOpen && !liveMode;
+      // v9.39.0 Oti çekirdek durumu: boşta "Beklemede", iş/görüşme sürerken "Çalışıyor" (ışık sızması ve süpürme yalnız bu durumda).
+      const otiState = (workingNow || callActive || audioState.speaking) ? "active" : "idle";
+      const coreScope = liveScreen?.viewTitle || (studio?.title ? "Stüdyo" : "Gitmapp");
+      const outputMuted = !!audioState.muted;
+      const toggleOutputMute = () => {
+        const next = !outputMuted;
+        window.GitmappDotAudio?.setMuted?.(next);
+        if (audio.current) audio.current.muted = next;
+        setAudioState(prev => ({ ...prev, muted: next }));
+        onEvent?.(next ? "oti_mute" : "oti_unmute");
+      };
+      const toggleOtiLayout = () => {
+        const next = otiLayout === "side" ? "full" : "side";
+        setOtiLayout(next);
+        try { localStorage.setItem("gm.oti.layout", next); } catch {}
+        onEvent?.("oti_layout_" + next);
+      };
+      const toggleChatMin = () => {
+        const next = !chatMin;
+        setChatMin(next);
+        if (next) setFlowOpen(true);
+        onEvent?.(next ? "oti_chat_min" : "oti_chat_full");
+      };
       const artPosition=art?.after?messages.findIndex(item=>item.id===art.after):-1;
       const artCard=art&&html`<figure class="oti-art">
                   <img src=${art.images[art.index]} alt=${art.prompt}/>
@@ -4099,7 +4134,7 @@
                 </figure>`;
       const history=(rail?studioBridge.history?.()||[]:[]).filter(item=>!filter||item.name.toLocaleLowerCase("tr-TR").includes(filter.toLocaleLowerCase("tr-TR")));
       const narrow=()=>window.matchMedia?.("(max-width: 999px)")?.matches;
-      const fold=()=>{if(narrow())setRail(false)};
+      const fold=()=>setRail(false);
       const go=target=>{fold();setMinimized?.(true);studioBridge.go?.(target)};
       const chooseIntent=value=>{fold();setSelectedGoal(null);setIntent(value);setCanvasOpen(false);requestAnimationFrame(()=>composer.current?.focus({preventScroll:true}))};
       const preview=async()=>{
@@ -4110,16 +4145,16 @@
         else if(result)setMinimized?.(true);
       };
       const statusNames = {running:"Sürüyor",completed:"Tamamlandı",failed:"Hata",waiting:"Bekliyor",cancelled:"İptal edildi",closed:"Sona erdi"};
-      const panelClass = "gm-dot gm-dot-aurora oti-conversation" + (showFlow ? " with-studio-flow" : "") + (liveMode ? " gm-dot-live-mode" : "") + (docked ? " is-docked" : "") + (canvasOpen ? " is-canvas" : "") + (dragging ? " is-dragging" : "");
+      const panelClass = "gm-dot gm-dot-aurora oti-conversation oti-core" + (otiLayout === "side" ? " is-side" : "") + (chatMin && showFlow ? " is-chat-min" : "") + (showFlow ? " with-studio-flow" : "") + (liveMode ? " gm-dot-live-mode" : "") + (docked ? " is-docked" : "") + (canvasOpen ? " is-canvas" : "") + (dragging ? " is-dragging" : "");
       const panelStyle = multiVoice && !docked && dragOffset ? { left: dragOffset.x + "px", top: dragOffset.y + "px", right: "auto", bottom: "auto", transform: "none" } : undefined;
 
       const dotChatMode = (ready || speechActive) ? "voice" : /doğrula|test/i.test(phase || "") ? "verify" : /plan/i.test(phase || "") ? "plan" : (policy === "auto" && (pending || audioState.thinking)) ? "turbo" : (pending || audioState.thinking) ? "build" : "chat";
       return html`<${React.Fragment}>${outputAudio}<aside role="dialog" aria-modal=${canvasModal ? "true" : "false"} data-no-gesture="true" aria-label=${assistantName} class=${panelClass} data-oti-chat="oti" data-look=${look} data-chat-mode=${dotChatMode} style=${panelStyle} ref=${panel} tabindex="-1"
-        data-rail=${rail} data-working=${workingNow} data-notice=${!!notice||!!receipt} data-history=${messages.length > 0 || !!proposal || !!pending} data-voice=${status} data-voice-provider=${activeVoiceProvider || undefined} data-voice-model=${activeVoiceModel || undefined} data-voice-issue=${!!displayedVoiceIssue} data-mood=${mood} data-intensity=${String(intensity)} data-pane=${mobilePane}
+        data-rail=${rail} data-oti-state=${otiState} data-working=${workingNow} data-notice=${!!notice||!!receipt} data-history=${messages.length > 0 || !!proposal || !!pending} data-voice=${status} data-voice-provider=${activeVoiceProvider || undefined} data-voice-model=${activeVoiceModel || undefined} data-voice-issue=${!!displayedVoiceIssue} data-mood=${mood} data-intensity=${String(intensity)} data-pane=${mobilePane}
         onKeyDown=${event => {
           if (event.key !== "Escape") { event.stopPropagation(); return; }
           event.stopPropagation();
-          if (rail && narrow()) {setRail(false);return}
+          if (rail) {setRail(false);return}
           if (menu) { const wasCtx = menu === "context"; setMenu(null); if (wasCtx) ctxBtnRef.current?.focus(); return; }
           if (verifyOpen) { setVerifyOpen(false); return; }
           if (diagOpen) { setDiagOpen(false); return; }
@@ -4128,7 +4163,8 @@
           if (canvasOpen) { setCanvasOpen(false); composer.current?.focus({preventScroll:true}); return; }
           setMinimized?.(true);
         }}>
-        ${window.__gmChrome?.OtiNightVeil && html`<${window.__gmChrome.OtiNightVeil} active=${true} ambient=${true} otiLive=${true} mood=${mood || (workingNow ? "working" : "idle")} scope="oti" enabled=${typeof GS === "undefined" || GS.otiNightVeil !== false}/>`}
+        ${window.__gmChrome?.OtiNightVeil && html`<${window.__gmChrome.OtiNightVeil} active=${otiState === "active"} ambient=${false} otiLive=${otiState === "active"} mood=${otiState === "active" ? (mood || "working") : "idle"} scope="oti" enabled=${typeof GS === "undefined" || GS.otiNightVeil !== false}/>`}
+        <span class="oti-core-light" data-oti-state=${otiState} aria-hidden="true"><i></i></span>
         ${rail && html`<nav class="oti-rail" aria-label="Oti menüsü" data-scrolled=${railScrolled ? "true" : "false"}>
           <div class="oti-brand"><strong>Gitmapp</strong><button type="button" aria-label="Menüyü gizle" onClick=${()=>setRail(false)}><${Icon} n="chevLeft" s=${20}/></button></div>
           <label><${Icon} n="search" s=${18}/><input type="search" aria-label="Sohbet ve proje ara" placeholder="Ara" value=${filter} onInput=${e=>setFilter(e.target.value)}/></label>
@@ -4152,24 +4188,32 @@
         </nav>`}
         ${rail&&html`<button type="button" class="oti-shade" aria-label="Menüyü kapat" onClick=${()=>setRail(false)}></button>`}
         <span class="gm-dot-grabber" hidden aria-hidden="true"></span>
-        <header class="gm-dot-head">
-          ${!rail&&html`<button type="button" class="gm-dot-ib oti-menu-toggle" aria-label="Oti menüsünü aç" onClick=${()=>setRail(true)}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 8h16M4 16h10"/></svg></button>`}
-          <span class=${"gm-dot-mark" + (ready || speechActive || audioState.speaking ? " is-live" : pending === "chat" || audioState.thinking ? " is-thinking" : "")} style=${{ "--gm-voice-level": liveLevel }} aria-hidden="true">
-            <${Orb} state=${mood} level=${orbLevel} size=${36} compact=${true}/>
+        <header class="gm-dot-head oti-cmd" data-oti-state=${otiState}>
+          <button type="button" class="gm-dot-ib oti-menu-toggle oti-cmd-ib" aria-label="Oti menüsünü aç" aria-expanded=${rail} title="Menü · sohbetler ve projeler" onClick=${()=>setRail(true)}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 8h16M4 16h10"/></svg></button>
+          <span class=${"gm-dot-mark oti-cmd-orb" + (ready || speechActive || audioState.speaking ? " is-live" : pending === "chat" || audioState.thinking ? " is-thinking" : "")} style=${{ "--gm-voice-level": liveLevel }} aria-hidden="true">
+            <${Orb} state=${otiState === "idle" ? "idle" : mood} level=${orbLevel} size=${30} compact=${true}/>
           </span>
-          <div class="gm-dot-heading">
-            <div class="gm-dot-title-row"><h2>Oti</h2>${window.GitmappInfoHelp?.render?.("oti",{compact:true})}${isAdmin && html`<span class="gm-dot-engine-badge">${workspaceMode === "admin" ? "Yönetim" : "Yönetici"}</span>`}${isAdmin && activeFleetAgent && html`<span class="gm-dot-engine-badge is-fleet">${activeFleetAgentName || activeFleetAgent}</span>`}</div>
-            <p role="status" class=${ready || speechActive ? "is-live" : pending === "chat" ? "is-thinking" : ""}>${connectingVoiceProvider ? "Bağlanıyor…" : phase}</p>
+          <div class="gm-dot-heading oti-cmd-id">
+            <div class="gm-dot-title-row"><h2>Oti</h2>${isAdmin && html`<span class="gm-dot-engine-badge">${workspaceMode === "admin" ? "Yönetim" : "Yönetici"}</span>`}${isAdmin && activeFleetAgent && html`<span class="gm-dot-engine-badge is-fleet">${activeFleetAgentName || activeFleetAgent}</span>`}</div>
+            <p role="status" class=${"oti-cmd-status is-" + otiState}><i aria-hidden="true"></i><span>${connectingVoiceProvider ? "Bağlanıyor…" : otiState === "idle" ? "Beklemede · " + coreScope : phase}</span></p>
           </div>
-          ${!canvasOpen && !liveMode && html`<button type="button" class="oti-flow-toggle" aria-expanded=${showFlow} aria-controls="oti-studio-flow"
-            aria-label=${showFlow?"Stüdyo akışını gizle":"Stüdyo akışını göster"} onClick=${()=>setFlowOpen(v=>!v)}>
-            <${Icon} n="layers" s=${16}/><span>${showFlow?"Gizle":"Akış"}</span>
-          </button>`}
-          ${ready && html`<button type="button" class=${"gm-dot-ib is-sm gm-dot-mute-btn" + (muted ? " is-muted" : "")} aria-pressed=${muted} aria-label=${muted ? "Mikrofonu aç" : "Mikrofonu kapat"} title=${muted ? "Mikrofonu aç" : "Mikrofonu kapat"} onClick=${toggleMute}>${muted
-            ? html`<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="2" y1="2" x2="22" y2="22"/><path d="M18.89 13.23A7.12 7.12 0 0 0 19 12v-2"/><path d="M5 10v2a7 7 0 0 0 12 5"/><path d="M15 9.34V5a3 3 0 0 0-5.68-1.33"/><path d="M9 9v3a3 3 0 0 0 5.12 2.12"/><line x1="12" y1="19" x2="12" y2="22"/></svg>`
-            : html`<${Icon} n="mic" s=${17}/>`}</button>`}
-          ${!liveMode && !live?.canStop && html`<button type="button" class=${"gm-dot-quick-call" + (callActive ? " is-end" : " is-start")} disabled=${!callActive && (!online || !canStartVoice)} onClick=${handleMicClick} aria-label=${callActive ? "Görüşmeyi bitir" : "Görüşmeyi başlat"} title=${callActive ? "Görüşmeyi bitir" : "Sesli görüşme başlat"}><${CallIcon} kind=${callActive ? "end" : "start"} size=${19}/></button>`}
-          <button type="button" class="gm-dot-ib is-sm" aria-label=${`${assistantName} panelini simgeye küçült`} title="Simgeye küçült · Görüşme devam eder" onClick=${() => setMinimized?.(true)}><${Icon} n="minus" s=${18}/></button>
+          <div class="oti-cmd-bar" role="toolbar" aria-label="Oti kontrolleri">
+            <button type="button" class="oti-cmd-ib" aria-label="Sohbet ve proje ara" title="Ara" onClick=${()=>{setRail(true);requestAnimationFrame(()=>panel.current?.querySelector(".oti-rail input[type=search]")?.focus({preventScroll:true}))}}><${Icon} n="search" s=${17}/></button>
+            <button type="button" class=${"oti-cmd-ib" + (outputMuted ? " is-off" : "")} aria-pressed=${outputMuted} aria-label=${outputMuted ? "Oti’nin sesini aç" : "Oti’yi sessize al"} title=${outputMuted ? "Sesi aç" : "Sessize al"} onClick=${toggleOutputMute}>${outputMuted
+              ? html`<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5z"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>`
+              : html`<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/></svg>`}</button>
+            ${ready && html`<button type="button" class=${"oti-cmd-ib gm-dot-mute-btn" + (muted ? " is-off" : "")} aria-pressed=${muted} aria-label=${muted ? "Mikrofonu aç" : "Mikrofonu kapat"} title=${muted ? "Mikrofonu aç" : "Mikrofonu kapat"} onClick=${toggleMute}>${muted
+              ? html`<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="2" y1="2" x2="22" y2="22"/><path d="M18.89 13.23A7.12 7.12 0 0 0 19 12v-2"/><path d="M5 10v2a7 7 0 0 0 12 5"/><path d="M15 9.34V5a3 3 0 0 0-5.68-1.33"/><path d="M9 9v3a3 3 0 0 0 5.12 2.12"/><line x1="12" y1="19" x2="12" y2="22"/></svg>`
+              : html`<${Icon} n="mic" s=${17}/>`}</button>`}
+            ${!liveMode && !live?.canStop && html`<button type="button" class=${"oti-cmd-ib gm-dot-quick-call" + (callActive ? " is-end" : " is-start")} disabled=${!callActive && (!online || !canStartVoice)} onClick=${handleMicClick} aria-label=${callActive ? "Görüşmeyi bitir" : "Görüşmeyi başlat"} title=${callActive ? "Sesli görüşmeyi bitir" : "Sesli görüşme başlat"}><${CallIcon} kind=${callActive ? "end" : "start"} size=${16}/></button>`}
+            <span class="oti-cmd-sep" aria-hidden="true"></span>
+            ${!canvasOpen && !liveMode && html`<button type="button" class=${"oti-cmd-ib oti-flow-toggle" + (showFlow ? " is-on" : "")} aria-pressed=${showFlow} aria-controls="oti-studio-flow"
+              aria-label=${showFlow?"Geliştirme akışını gizle":"Geliştirme akışını göster"} title="Geliştirme akışı" onClick=${()=>{ const next=!flowOpen; setFlowOpen(next); if(!next) setChatMin(false); }}>
+              <${Icon} n="layers" s=${17}/>
+            </button>`}
+            ${!canvasOpen && !liveMode && html`<button type="button" class=${"oti-cmd-ib oti-cmd-chatmin" + (chatMin ? " is-on" : "")} aria-pressed=${chatMin} aria-label=${chatMin ? "Sohbeti göster" : "Sohbeti küçült, yalnız geliştirme"} title=${chatMin ? "Sohbeti göster" : "Sohbeti küçült · yalnız geliştirme"} onClick=${toggleChatMin}><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 15h18"/>${chatMin ? html`<path d="m9 10 3-3 3 3"/>` : html`<path d="m9 8 3 3 3-3"/>`}</svg></button>`}
+            <button type="button" class=${"oti-cmd-ib oti-cmd-side" + (otiLayout === "side" ? " is-on" : "")} aria-pressed=${otiLayout === "side"} aria-label=${otiLayout === "side" ? "Sohbeti tam ekrana al" : "Sohbeti sağ panele al"} title=${otiLayout === "side" ? "Tam ekran" : "Sağ panele al"} onClick=${toggleOtiLayout}><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M14 4v16"/>${otiLayout === "side" ? null : html`<path d="M17 9.5v5" />`}</svg></button>
+            <button type="button" class="oti-cmd-ib" aria-label=${`${assistantName} panelini simgeye küçült`} title="Simgeye küçült · Oti arka planda çalışmaya devam eder" onClick=${() => setMinimized?.(true)}><${Icon} n="minus" s=${17}/></button>
           <div class="gm-dot-menu-wrap">
             <button type="button" class="gm-dot-ib" aria-label="Diğer seçenekler" aria-haspopup="menu" aria-expanded=${menu === "more"} onClick=${() => setMenu(menu === "more" ? null : "more")}><${Icon} n="more" s=${18}/></button>
             ${menu === "colors" && html`<div class="gm-dot-menu is-top" role="menu" aria-label="Sohbet rengi">
@@ -4196,6 +4240,8 @@
                 ${lastLive && html`<a href=${lastLive} target="_blank" rel="noopener noreferrer" role="menuitem">Canlı siteyi aç ↗</a>`}
               </div>`}
             </div>`}
+          </div>
+            <button type="button" class="oti-cmd-ib oti-cmd-close" aria-label="Oti’yi kapat" title="Kapat" onClick=${close}><${Icon} n="x" s=${17}/></button>
           </div>
         </header>
         <div class="gm-dot-context" hidden=${canvasOpen || (!project && !projectOptions.length && !studio?.hasDocument && !current && !liveScreen?.busy && !(mrState?.repos?.length > 0))}>
