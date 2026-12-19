@@ -1,12 +1,12 @@
-// GIT8_CDN_DIR=/path/to/pinned-vendor GIT8_CHROMIUM=/path/to/chrome node tools/acceptance/v9370-oti-core.mjs
-// v9.37.0: Oti kompakt komuta çubuğu, beklemede/çalışıyor ışığı, sağ panel ve "sohbeti küçült" kipleri; üst çubukta ⓘ ve geri bildirim ikonu yok.
+// GIT8_CDN_DIR=/path/to/pinned-vendor GIT8_CHROMIUM=/path/to/chrome node tools/acceptance/v9390-oti-core.mjs
+// v9.39.0: Oti kompakt komuta çubuğu, beklemede/çalışıyor ışığı, sağ panel ve "sohbeti küçült" kipleri; üst çubukta ⓘ ve geri bildirim ikonu yok.
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { access, mkdir } from "node:fs/promises";
 import { basename, resolve, sep } from "node:path";
 const { chromium } = createRequire(import.meta.url)("playwright");
 const root = process.cwd(), origin = "http://127.0.0.1:8794";
-const vendor = process.env.GIT8_CDN_DIR, shots = process.env.GIT8_SCREEN_DIR || "validation/screens/v9370";
+const vendor = process.env.GIT8_CDN_DIR, shots = process.env.GIT8_SCREEN_DIR || "validation/screens/v9390";
 if (!vendor) throw new Error("Pinned React, ReactDOM and htm assets are required (GIT8_CDN_DIR)");
 await mkdir(shots, { recursive: true });
 const browser = await chromium.launch({ executablePath: process.env.GIT8_CHROMIUM || undefined, args: ["--disable-gpu"] });
@@ -90,7 +90,7 @@ try {
     await page.close();
   }
   assert.deepEqual(errors, []);
-  console.log("v9.37.0 Oti çekirdek kabul testi geçti");
+  console.log("v9.39.0 Oti çekirdek kabul testi geçti");
 } finally {
   await browser.close();
 }

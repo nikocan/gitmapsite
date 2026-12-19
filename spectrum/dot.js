@@ -716,7 +716,7 @@
         catch { return looks[0]; }
       });
       const [rail,setRail] = useState(false);
-      // v9.37.0: Oti açılışta kompakt komuta çubuğuyla gelir; menü yalnız istenince çekmece olarak açılır.
+      // v9.39.0: Oti açılışta kompakt komuta çubuğuyla gelir; menü yalnız istenince çekmece olarak açılır.
       const [otiLayout,setOtiLayout] = useState(()=>{ try { return localStorage.getItem("gm.oti.layout")==="side" ? "side" : "full"; } catch { return "full"; } });
       const [chatMin,setChatMin] = useState(false);
       const [railScrolled,setRailScrolled] = useState(false);
@@ -985,9 +985,9 @@
       }, [draft, pending, status, speechActive]);
       const [liveCheck, setLiveCheck] = useState(null);
       const voice = useRef(null), audio = useRef(null), log = useRef(null), panel = useRef(null);
-      // v9.37.0: "Sessize al" Oti'nin konuşma sesini (TTS ve canlı görüşme çıkışı) keser; tercih cihazda kalır.
+      // v9.39.0: "Sessize al" Oti'nin konuşma sesini (TTS ve canlı görüşme çıkışı) keser; tercih cihazda kalır.
       useEffect(() => { if (audio.current) audio.current.muted = !!audioState.muted; }, [audioState.muted]);
-      // v9.37.0: Sağ panel kipinde çalışma alanı solda kalır, Oti sağda sohbeti sürdürür.
+      // v9.39.0: Sağ panel kipinde çalışma alanı solda kalır, Oti sağda sohbeti sürdürür.
       useEffect(() => {
         const rootEl = document.documentElement;
         if (otiLayout === "side" && !minimized) rootEl.dataset.gmOtiSide = "1";
@@ -4103,7 +4103,7 @@
       }
 
       const showFlow = flowOpen && !canvasOpen && !liveMode;
-      // v9.37.0 Oti çekirdek durumu: boşta "Beklemede", iş/görüşme sürerken "Çalışıyor" (ışık sızması ve süpürme yalnız bu durumda).
+      // v9.39.0 Oti çekirdek durumu: boşta "Beklemede", iş/görüşme sürerken "Çalışıyor" (ışık sızması ve süpürme yalnız bu durumda).
       const otiState = (workingNow || callActive || audioState.speaking) ? "active" : "idle";
       const coreScope = liveScreen?.viewTitle || (studio?.title ? "Stüdyo" : "Gitmapp");
       const outputMuted = !!audioState.muted;

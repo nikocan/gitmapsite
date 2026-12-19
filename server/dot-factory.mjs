@@ -6,6 +6,7 @@
 // - Dışa mesaj gönderme, ödeme/para işlemi ve kayıt kaldırma asla otonom yürütülmez; onay kartına düşer.
 // - Modül evrimi (self-evolution) yalnız eklemelidir; mevcut kullanıcı verisi silinmez.
 // - Denetim günlüğüne (dot_factory_audit) kişisel veri / sır yazılmaz.
+import { assistantSkills } from "./assistant-skills.mjs";
 import crypto from "node:crypto";
 import {
   ensureIdeaFactoryTables,
@@ -828,7 +829,7 @@ export function detectDotIntent(text) {
   return { type: "assist" };
 }
 
-export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiReady = () => false, onApproveAction = null, getMailSnapshot = null, webSearch = null, generateImage = null }) {
+export function registerDotFactory({ encKey, decKey, personalChat, db, route, need, rid, isAdmin, chat, aiReady = () => false, onApproveAction = null, getMailSnapshot = null, webSearch = null, generateImage = null }) {
   ensureIdeaFactoryTables(db);
   db.exec(`
     CREATE TABLE IF NOT EXISTS dot_agents (
@@ -1391,12 +1392,20 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
   });
 
   // Zero-UI Sesli / Yazılı Konuşma → Anlık İşlem, Modül Kurulumu, Evrim, Mail Özeti ve Ekrana A2UI Kartı Getirme
-  async function speakForAgent({ user, agentId, body }) {
+  const skillCommand = assistantSkills({ db, need, audit, encKey, decKey, personalChat });
+  async function speakForAgent({ user, agentId, body, ownerSession = false }) {
     const a = ownAgent(user, agentId);
     need(a.active, 409, "Bu Dot şu an pasif durumda.");
     const perms = normalizePerms(jparse(a.permissions_json, {}));
     const text = clip(body.message ?? body.text, 3000);
     need(text.length >= 2, 400, "Dot’a konuşarak veya yazarak kısa bir talimat verin.");
+    // Private prompts and results must stay out of shared history and future tool calls.
+    const privateReply = await skillCommand(user, a, body.message ?? body.text, ownerSession);
+    if (privateReply !== null) {
+      return { reply: privateReply, intent: "personal_skill", surface: null,
+        a2ui: normalizeA2UISurface({ type: "briefing", title: "Becerilerim", subtitle: privateReply }),
+        agent: agentView(a, true) };
+    }
     const channel = body.channel === "voice" ? "voice" : "text";
 
     q("INSERT INTO dot_factory_turns(owner_id, agent_id, role, channel, text, surface_json, a2ui_json) VALUES(?,?,?,?,?,?,?)")
@@ -2458,7 +2467,7 @@ export function registerDotFactory({ db, route, need, rid, isAdmin, chat, aiRead
     };
   }
 
-  route("POST", "/api/dot-factory/agents/:id/speak", ({ user, params, body }) => speakForAgent({ user, agentId: params.id, body }));
+  route("POST", "/api/dot-factory/agents/:id/speak", ({ user, params, body }) => speakForAgent({ user, agentId: params.id, body, ownerSession: body.manualSkill === true && body.channel !== "voice" }));
 
   // Manuel modül ekleme / geliştirme
   route("POST", "/api/dot-factory/agents/:id/modules", ({ user, params, body }) => {

@@ -163,13 +163,14 @@
 <script src="spectrum/night-stage.js?v=9.26.0"></script>
 <script src="spectrum/dot-bridge.js?v=9.4.1"></script>
 <script src="spectrum/dot-guardian.js?v=9.5.0"></script>
-<script src="spectrum/dot.js?v=9.37.0"></script>
+<script src="spectrum/dot.js?v=9.39.0"></script>
 <script src="spectrum/field-sales.js?v=9.9.0"></script>
 <script src="spectrum/agent-mobile-3d.js?v=9.24.0"></script>
 <script src="spectrum/agent-cloud-mobile.js?v=7.11.0"></script>
 <script src="spectrum/agent-phone-studio.js?v=9.15.0"></script>
 <script src="spectrum/assistant-ecosystem.js?v=9.12.0"></script>
-<script src="spectrum/dot-factory.js?v=9.27.3"></script>
+<script src="spectrum/agent-mcp-actions.js?v=9.37.0"></script>
+<script src="spectrum/dot-factory.js?v=9.38.0"></script>
 <script src="spectrum/admin-command-studio.js?v=9.21.1"></script>
 <script src="spectrum/repo-pipeline.js?v=6.102.0"></script>
 <script src="spectrum/code-workspace.js?v=9.24.0"></script>
@@ -246,7 +247,7 @@
 <link rel="stylesheet" href="spectrum/serene-studio.css?v=9.27.3">
 <link rel="stylesheet" href="spectrum/studio-v3.css?v=9.36.0">
 <link rel="stylesheet" href="spectrum/oti-flow.css?v=9.36.0">
-<link rel="stylesheet" href="spectrum/oti-core.css?v=9.37.0">
+<link rel="stylesheet" href="spectrum/oti-core.css?v=9.39.0">
 <script>
 const {useState,useEffect,useMemo,useCallback,useRef}=React;
 document.addEventListener("pointerdown",()=>{document.documentElement.dataset.pointerFocus=""},true);
@@ -341,14 +342,18 @@ const ContentReportDialog=p=>React.createElement(getGmDlLegal().ContentReportDia
 const AdminComplianceReports=p=>React.createElement(getGmDlLegal().AdminComplianceReports,p);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.37.0";
+const VERSION="9.39.0";
 const CHANGELOG=[
- {v:"9.37.0",date:"2026-12-19",items:[
+ {v:"9.39.0",date:"2026-12-19",items:[
   "Oti yeni kompakt komuta çubuğuyla açılıyor: üstte tek sırada Menü, Ara, Sessize al / Sesi aç, Sesli görüşme, Geliştirme akışı, Sohbeti küçült, Sağ panele al, Küçült, Diğer ve Kapat. Kırık açılan eski sol menü artık yalnız istediğinde çekmece olarak açılıyor.",
   "Oti Gitmapp çekirdeğinde çalışıyor gibi davranıyor: başlıkta hangi sayfada olduğunu (örn. “Beklemede · Stüdyo”) gösteriyor; sayfaları senin yerine gezip işlemleri yürütürken durumu “Çalışıyor”a geçiyor.",
   "Beklemede Oti sakin duruyor: arka plan koyu ve sade, küre soluk, durum noktası gri. Çalışırken ya da konuşurken kenarlardan ışık sızıyor ve arada sayfadan ince bir ışık bandı geçiyor; böylece aktif olduğunu renginden anlıyorsun. Hareketi azalt ayarında ışık sabit kalır.",
   "Geliştirirken sohbeti “Sağ panele al” ile sağa taşıyabilirsin; çalışma alanın solda açık kalır. “Sohbeti küçült” ile yalnız geliştirme akışı ve mesaj kutusu kalır. Seçimin bu cihazda hatırlanır.",
   "Üst çubuktaki bilgi (ⓘ) ve geri bildirim ikonları kaldırıldı; geri bildirimi sol menüden ve Ayarlar’dan göndermeye devam edebilirsin."
+ ]},
+ {v:"9.38.0",date:"2026-12-19",items:["Kişisel asistan sohbetinde Becerilerim yaz. Kendi metin becerini ekle, güncelle ve kişisel OpenRouter hesabınla çalıştır."]},
+ {v:"9.37.0",date:"2026-12-19",items:[
+  "Asistanlar → Sahne → Araçlarım bölümünden bağlantısı doğrulanmış MCP araçlarını asistanına bağla. Gönderilecek alanları önizle, onayla veya vazgeç."
  ]},
  {v:"9.36.0",date:"2026-12-19",items:[
   "Sohbette Oti tam bir web sayfası, çizim ya da görsel ürettiğinde sağ panel kendiliğinden Önizleme ile açılır; Stüdyo veya Kod Ajanı çalışırken geniş ekranda önce Akış görünür, iş bitince Önizleme’ye geçer. Bu davranış Sohbet’i bölmez, panel kapatılınca sohbete dönülür.",

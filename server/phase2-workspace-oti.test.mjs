@@ -275,7 +275,7 @@ test("Faz 2 ön yüz sözleşmeleri ve yerleşim/erişilebilirlik düzeltmeleri 
   assert.ok(sevenPages.includes("gm-home-starter-pills"));
 
   // Quick call button lives inside .gm-dot-head (before .gm-dot-workspace) and only once in composer bar check
-  // v9.37.0: başlık kompakt komuta çubuğu (gm-dot-head oti-cmd) oldu; görüşme düğmesi yine başlıkta ve tek.
+  // v9.39.0: başlık kompakt komuta çubuğu (gm-dot-head oti-cmd) oldu; görüşme düğmesi yine başlıkta ve tek.
   const headIdx = dotJs.indexOf('<header class="gm-dot-head oti-cmd"');
   const wsIdx = dotJs.indexOf('<div class="gm-dot-workspace">');
   const callIdx = dotJs.indexOf('gm-dot-quick-call" + (callActive');
