@@ -533,22 +533,22 @@
 
   /* unified.css'teki sabit lacivert menü yüzeyleri de paletle değişir (masaüstü ve telefon menüsü) */
   :root[data-spectrum] #root .app.work-shell :is(#workspace-navigation, #mobile-navigation) {
-    --bg: var(--sv3-side);
-    --bg2: var(--sv3-raised);
-    --txt: var(--sv3-text);
-    --mut: var(--sv3-muted);
-    --line: var(--sv3-line);
-    --spectrum-shell: var(--sv3-side);
-    --spectrum-panel: var(--sv3-side);
-    --spectrum-bg: var(--sv3-side);
-    --spectrum-raised: var(--sv3-raised);
-    --spectrum-text: var(--sv3-text);
-    --spectrum-muted: var(--sv3-muted);
-    --spectrum-hover: var(--sv3-hover);
-    --oti-side: var(--sv3-side);
-    --oti-ink: var(--sv3-text);
-    --oti-muted: var(--sv3-muted);
-    --oti-line: var(--sv3-line);
+    --bg: var(--sv3-side) !important;
+    --bg2: var(--sv3-raised) !important;
+    --txt: var(--sv3-text) !important;
+    --mut: var(--sv3-muted) !important;
+    --line: var(--sv3-line) !important;
+    --spectrum-shell: var(--sv3-side) !important;
+    --spectrum-panel: var(--sv3-side) !important;
+    --spectrum-bg: var(--sv3-side) !important;
+    --spectrum-raised: var(--sv3-raised) !important;
+    --spectrum-text: var(--sv3-text) !important;
+    --spectrum-muted: var(--sv3-muted) !important;
+    --spectrum-hover: var(--sv3-hover) !important;
+    --oti-side: var(--sv3-side) !important;
+    --oti-ink: var(--sv3-text) !important;
+    --oti-muted: var(--sv3-muted) !important;
+    --oti-line: var(--sv3-line) !important;
     background: var(--sv3-side) !important;
     color: var(--sv3-text) !important;
     border-color: var(--sv3-line) !important;
@@ -605,12 +605,12 @@
 
   /* Sağ panel: yan menüyle aynı yüzey, gece/gündüz */
   :root[data-spectrum] #root .app.work-shell .ag-right-panel {
-    --spectrum-surface: var(--sv3-side);
-    --spectrum-raised: var(--sv3-raised);
-    --spectrum-line: var(--sv3-line);
-    --spectrum-text: var(--sv3-text);
-    --spectrum-muted: var(--sv3-muted);
-    --spectrum-hover: var(--sv3-hover);
+    --spectrum-surface: var(--sv3-side) !important;
+    --spectrum-raised: var(--sv3-raised) !important;
+    --spectrum-line: var(--sv3-line) !important;
+    --spectrum-text: var(--sv3-text) !important;
+    --spectrum-muted: var(--sv3-muted) !important;
+    --spectrum-hover: var(--sv3-hover) !important;
     background: var(--sv3-side) !important;
     color: var(--sv3-text) !important;
     border-color: var(--sv3-line) !important;
@@ -763,4 +763,87 @@
     color: var(--sv3-acc) !important;
   }
   :root.rm[data-spectrum] #root .app.work-shell .gm-sc-shine { animation: none; -webkit-text-fill-color: currentColor; color: var(--sv3-acc); background: none; }
+}
+
+/* ── v9.30.0 · Ana zemin antrasit: uygulama renk değişkenleri ve boşta duran ana sayfa ışığı ──
+   Oti konuşurken/dinlerken (.is-oti-live veya data-oti-active="true") Oti'nin kendi ışık perdesi aynen kalır. */
+@layer oti {
+  :root[data-spectrum]:has(.app.work-shell) .gm-ios-top-guard { --gm-guard-bg: #121214 !important; }
+  :root[data-spectrum="light"]:has(.app.work-shell) .gm-ios-top-guard { --gm-guard-bg: #FFFFFF !important; }
+  :root[data-spectrum]:has(.app.work-shell) {
+    --gm-guard-bg: #121214 !important;
+    --workspace-bg: #121214 !important;
+  }
+  :root[data-spectrum="light"]:has(.app.work-shell) {
+    --gm-guard-bg: #FFFFFF !important;
+    --workspace-bg: #FFFFFF !important;
+  }
+  :root[data-spectrum]:has(.app.work-shell),
+  :root[data-spectrum]:has(.app.work-shell) body {
+    background: #121214 !important;
+    background-color: #121214 !important;
+  }
+  :root[data-spectrum="light"]:has(.app.work-shell),
+  :root[data-spectrum="light"]:has(.app.work-shell) body {
+    background: #FFFFFF !important;
+    background-color: #FFFFFF !important;
+  }
+  :root[data-spectrum] #root .app.work-shell {
+    --workspace-bg: #121214 !important;
+    --paper: #1B1B1F !important;
+    --wash: #121214 !important;
+    --ink: #F5F5F7 !important;
+    --quiet: #A6A6AE !important;
+    --rule: #2A2A30 !important;
+    --action: #FF4F7B !important;
+    --tint: #26262C !important;
+    --solid: #C8103E !important;
+    --gm-guard-bg: #121214 !important;
+  }
+  :root[data-spectrum="light"] #root .app.work-shell {
+    --workspace-bg: #FFFFFF !important;
+    --paper: #FFFFFF !important;
+    --wash: #F7F7F6 !important;
+    --ink: #0D0C22 !important;
+    --quiet: #5C5B68 !important;
+    --rule: #E7E7E4 !important;
+    --action: #C8103E !important;
+    --tint: #FBEFF3 !important;
+    --solid: #C8103E !important;
+    --gm-guard-bg: #FFFFFF !important;
+  }
+
+  /* Oti boştayken ana sayfa ışığı: antrasit zemin, yumuşak pembe-mor parıltı (hareket aynı) */
+  :root[data-spectrum] #root .app.work-shell[data-oti-active="false"] > .oti-night-veil.is-active:not(.is-oti-live) {
+    background-color: #121214 !important;
+  }
+  :root[data-spectrum] #root .app.work-shell[data-oti-active="false"] > .oti-night-veil.is-active:not(.is-oti-live) .oti-veil-glow {
+    background:
+      radial-gradient(ellipse 90% 60% at 52% 92%, rgba(230, 0, 35, 0.26) 0%, rgba(234, 76, 137, 0.18) 42%, transparent 82%),
+      radial-gradient(ellipse 60% 50% at 88% 80%, rgba(139, 124, 246, 0.16) 0%, transparent 72%) !important;
+  }
+  :root[data-spectrum] #root .app.work-shell[data-oti-active="false"] > .oti-night-veil.is-active:not(.is-oti-live) .oti-veil-stream {
+    background: linear-gradient(118deg, transparent 18%, rgba(234, 76, 137, 0.14) 46%, rgba(139, 124, 246, 0.12) 62%, transparent 84%) !important;
+  }
+  :root[data-spectrum] #root .app.work-shell[data-oti-active="false"] > .oti-night-veil.is-active:not(.is-oti-live) .oti-veil-mist {
+    background: radial-gradient(circle 46vmax at 50% 18%, rgba(255, 255, 255, 0.03) 0%, transparent 66%) !important;
+  }
+  :root[data-spectrum="light"] #root .app.work-shell[data-oti-active="false"] > .oti-night-veil.is-active:not(.is-oti-live) {
+    background-color: #FFFFFF !important;
+  }
+  :root[data-spectrum="light"] #root .app.work-shell[data-oti-active="false"] > .oti-night-veil.is-active:not(.is-oti-live) .oti-veil-glow {
+    background:
+      radial-gradient(ellipse 96% 62% at 50% 96%, rgba(255, 146, 176, 0.34) 0%, rgba(234, 76, 137, 0.14) 46%, transparent 84%),
+      radial-gradient(ellipse 62% 52% at 86% 78%, rgba(139, 124, 246, 0.14) 0%, transparent 72%) !important;
+  }
+  :root[data-spectrum="light"] #root .app.work-shell[data-oti-active="false"] > .oti-night-veil.is-active:not(.is-oti-live) .oti-veil-stream {
+    background: linear-gradient(115deg, transparent 18%, rgba(255, 146, 176, 0.18) 46%, rgba(139, 124, 246, 0.12) 62%, transparent 84%) !important;
+  }
+  :root[data-spectrum="light"] #root .app.work-shell[data-oti-active="false"] > .oti-night-veil.is-active:not(.is-oti-live) .oti-veil-mist {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(255, 255, 255, 0.5) 34%, rgba(255, 255, 255, 0) 62%) !important;
+  }
+  /* Ana sayfa ışık halkası pembe tonda */
+  :root[data-spectrum] #root .app.work-shell .gm-home-light {
+    filter: hue-rotate(118deg) saturate(1.1) !important;
+  }
 }

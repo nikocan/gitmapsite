@@ -80,3 +80,16 @@ test("v9.30.0 Pin + top renkleri gece/gündüz, durum işaretleri ve Yan sohbet"
   assert.equal(/dangerouslySetInnerHTML|innerHTML/.test(chat), false, "yanıt düz yazı");
   assert.match(js, /<\$\{SideChat\} context=\$\{context\} hidden=\$\{tab !== "chat"\}\/>/);
 });
+
+test("v9.30.1 ana zemin antrasit, Oti canlıyken ışık perdesi korunur", () => {
+  const css = read("spectrum/studio-v3.css");
+  assert.match(css, /:root\[data-spectrum\] #root \.app\.work-shell \{[^}]*--paper: #1B1B1F !important;[^}]*--wash: #121214 !important;/);
+  assert.match(css, /:root\[data-spectrum="light"\] #root \.app\.work-shell \{[^}]*--paper: #FFFFFF !important;/);
+  const veil = css.match(/[^{}]*\.oti-night-veil[^{}]*\{/g) || [];
+  assert.ok(veil.length >= 4);
+  for (const sel of veil) {
+    assert.match(sel, /\[data-oti-active="false"\] > \.oti-night-veil\.is-active:not\(\.is-oti-live\)/, "Oti canlıyken perdeye dokunulmaz: " + sel.trim());
+  }
+  const html = read("index.html");
+  assert.match(html, /\{v:"9\.30\.1",date:"2026-12-19",items:\[\n  "Ana zemin de antrasit/);
+});

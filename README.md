@@ -29,7 +29,8 @@ Başlangıç istem kutusundaki örnek fikri daktilo gibi yazıp siler ve sırada
 
 - **Nerede:** `spectrum/studio-v3.css` (v9.30.0 bölümü ve `--sv3-*` renk değişkenleri), `spectrum/right-web-panel.js` (`SideChat`), `index.html` (`renderThreadRow` bitti işareti).
 - **Ne yapar:** Yan menü ve sağ panel gece/gündüz moduna göre antrasit veya kırık beyaz olur; vurgu pembe-kırmızı, seçili modül pembe-mor geçişli (beyaz yazı ≥5,8:1). Sol paneldeki çalışmalar sağda durum işareti taşır: çalışan (pembe noktalar + parlak yazı), bekleyen (sarı), hata (turuncu), bitti (yeşil tik). Sağ panelin Yan sohbet sekmesi `/api/ai/copilot`'a `mode:"sohbet", caps:false` ile kısa soru gönderir: araç yok, işlem yok, en fazla son 6 mesaj gider, yanıt düz yazı gösterilir.
-- **Testler:** `server/studio-v3-shell.test.mjs` (kabuk sınırı, renk değişkenleri, Yan sohbet `caps:false`).
+- **v9.30.1 ana zemin:** `--paper/--wash/--ink/--quiet/--rule/--action/--tint/--solid` uygulama değişkenleri gece antrasit (#121214/#1B1B1F), gündüz beyaz olur. Başlangıç ışığı yalnız Oti boştayken (`data-oti-active="false"` ve `.is-oti-live` yok) pembe-bordo tonlanır; Oti konuşurken kendi ışık perdesi değişmez.
+- **Testler:** `server/studio-v3-shell.test.mjs` (kabuk sınırı, renk değişkenleri, Yan sohbet `caps:false`, Oti canlıyken perde korunur).
 
 ## Stüdyo v3 kabuğu (v9.28.0)
 

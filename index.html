@@ -240,7 +240,7 @@
 <link rel="stylesheet" href="spectrum/visual-guide.css?v=9.27.2">
 <script src="spectrum/visual-guide.js?v=9.25.0"></script>
 <link rel="stylesheet" href="spectrum/serene-studio.css?v=9.27.3">
-<link rel="stylesheet" href="spectrum/studio-v3.css?v=9.30.0">
+<link rel="stylesheet" href="spectrum/studio-v3.css?v=9.30.1">
 <script>
 const {useState,useEffect,useMemo,useCallback,useRef}=React;
 document.addEventListener("pointerdown",()=>{document.documentElement.dataset.pointerFocus=""},true);
@@ -334,8 +334,11 @@ const ContentReportDialog=p=>React.createElement(getGmDlLegal().ContentReportDia
 const AdminComplianceReports=p=>React.createElement(getGmDlLegal().AdminComplianceReports,p);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.30.0";
+const VERSION="9.30.1";
 const CHANGELOG=[
+ {v:"9.30.1",date:"2026-12-19",items:[
+  "Ana zemin de antrasit oldu: gece modunda sayfaların arka planı ve kartlar koyu antrasit, başlangıç ekranındaki ışık mavi-mor yerine yumuşak pembe-bordo. Gündüz modunda zemin beyaz, ışık açık pembe. Oti ile konuşurken Oti'nin kendi ışık perdesi ve animasyonu eskisi gibi kalıyor."
+ ]},
  {v:"9.30.0",date:"2026-12-19",items:[
   "Yeni renkler: lacivert yerine canlı antrasit. Gece modunda yan menü ve sağ panel koyu antrasit, gündüz modunda kırık beyaz; ikisi de seçtiğin moda göre değişiyor. Vurgu rengi pembe-kırmızı, seçili modül ve gönder düğmesi pembe-mor geçişli.",
   "Sol paneldeki çalışmalar durumlarını sağdaki küçük işaretle gösteriyor: çalışan iş pembe noktalarla ve üzerinden geçen parlak ışıkla, girdi bekleyen sarı uyarıyla, hatalı turuncu uyarıyla, biten yeşil tik ile. Hareket azaltma açıksa ışık durur, renk kalır.",
