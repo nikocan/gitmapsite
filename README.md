@@ -14,7 +14,7 @@ Bu bölüm ve [OpenAI geçiş sözleşmesi](docs/OPENAI-GECISI.md) güncel 9.0 d
 
 # Gitmapsite — Uygulama Dünyası
 
-## Proje ve asistan silme (v9.35.0)
+## Proje ve asistan silme (v9.37.0)
 
 ### Nerede
 `spectrum/seven-catalog.js` (`ProjectsPage`: onaylı silme penceresi, yukarı açılan "…" menüsü), `spectrum/seven-base.css` (`.btn.dang`), `server/dot-factory.mjs` (`DELETE /api/dot-factory/agents/:id`), `spectrum/dot-factory.js` (Asistanlarım › Ajan Ekibim silme), `spectrum/seven-pages.js` (sınır penceresinde "Projelerimi yönet").
@@ -23,7 +23,23 @@ Bu bölüm ve [OpenAI geçiş sözleşmesi](docs/OPENAI-GECISI.md) güncel 9.0 d
 Projeler sayfasında Sil açık bir onay penceresi açar (masaüstünde menü taşıp kapandığı için silme çalışmıyordu). Asistan yalnız sahibince silinir; asistana bağlı tüm `dot_*` kayıtları birlikte gider, denetim kaydı kalır, bağlı projeler silinmez.
 
 ### Testler
-`node --test server/dot-factory.test.mjs` · `node tools/acceptance/v9350-delete.mjs` (ekranlar `validation/screens/v9350`).
+`node --test server/dot-factory.test.mjs` · `node tools/acceptance/v9370-delete.mjs` (ekranlar `validation/screens/v9370`).
+## QR Asistan — Gitmapp uygulaması (v9.35.0)
+
+### Nerede
+- Sunucu: `server/qr-assistant.mjs` (`registerQrAssistant`), `server.mjs` içinde Gitmapp Yapay Zekâ yönlendirmesiyle bağlanır. Gmail okuma `server/dot-mail.mjs` (`recentFor`, `syncUser`, `statusFor`).
+- Arayüz: `spectrum/qr-assistant.js` + `spectrum/qr-assistant.css` (`#qr-asistan` sayfası, Keşfet › “Gitmapp Uygulamaları” rafı).
+- Ziyaretçi sayfası: `kart/index.html` (QR’ın açtığı hafif sayfa, `?k=<kod>`).
+
+### Ne yapar
+- Sahip kart oluşturur, telefonda dikey tam ekran QR gösterir (Wake Lock ile ekran açık). Okutan kişi asistanla yazışır ya da sesli konuşur (tarayıcının konuşma tanıma/okuma özelliği).
+- Sahip sohbeti canlı izler, devralır ya da asistana bırakır. Ziyaretçi istekleri ve “Bana geri dönsün” talepleri görev olur, bildirim gönderir.
+- Gmail’deki iş gerektiren e-postalar görev olur: kural tabanlı (ücretsiz, isteğe bağlı 15 dk’da bir otomatik — `QR_MAIL_SCAN_MS`, `0` kapatır) ya da yapay zekâyla (kredi). Görevler bağlı kişisel asistana (`dot_agents`) atanır.
+- Uçlar: `/api/qr-asistan/*` (giriş gerekli, yalnız sahip), `/api/kart/:kod/*` (herkese açık; jeton özetiyle doğrulanır, IP başına saatlik sınır). Ücret sahibin kredisinden, kart başına günlük sınırla; `credit_log` nedeni `qr-asistan:<kart>` / `asistan-gorev:gmail`.
+
+### Testler
+- `node --test server/qr-assistant.test.mjs` — yardımcılar (tarih, görev işareti, e-posta görevleri), kart yetkisi, ziyaretçi sohbeti, kredi ve sınırlar, devralma, geri dönüş, Gmail taraması.
+- `node tools/acceptance/v9350.mjs` — ziyaretçi sayfası ve tam ekran QR tarayıcı testi.
 
 ## Davet QR'ı ve ücretsiz plan (v9.34.0)
 
@@ -35,7 +51,6 @@ Kullanıcı menüden veya Kredilerim'den kişisel QR kodunu ve bağlantısını 
 
 ### Testler
 `node --test server/referral.test.mjs` · `node tools/acceptance/v9340-invite.mjs` (ekranlar `validation/screens/v9340`).
-
 ## Başlangıç vitrini (v9.29.0)
 
 ### Nerede
@@ -889,6 +904,12 @@ Mantık kapıları: `node --test server/*.test.mjs`, `node --test tools/acceptan
 - **Nerede:** `server/design-policy.mjs`; üretim ve düzenleme istemleri, Kod Ajanı ve seçili öğe tasarım düzenlemesi.
 - **Ne yapar:** güncel tasarım isteğinin önceki tema, şablon ve görsel dersleri değiştirebilmesini aynı talimatla açıklar. Mevcut değişkenler yalnız istek dışında kalan alanlarda korunur; köşe değeri `0` da geçerlidir. Öğeye uygulanacak değerler izin listesiyle süzülür; çerçeve, saydam yüzey ve gölge seçenekleri erişilebilirlik ve komut/URL sınırlarını kaldırmaz.
 - **Testler:** `node --test server/design-policy.test.mjs server/design-selection.test.mjs`; öncelik sırası, oyun kapsamı, sıfır köşe değeri, izinli stil değerleri ve seçili öğe sınırları.
+
+## Oti Akışı: otomatik sağ panel, Sıradaki işler ve kutlama (v9.36.0)
+
+- **Nerede:** `spectrum/oti-flow.js`, `spectrum/oti-flow.css`; sohbet bağlantısı `spectrum/seven-pages.js` (prompt altı ve yanıt sonu), sağ panel düzeltmeleri `spectrum/right-web-panel.js/.css`, `spectrum/touch-gestures.css`, `spectrum/studio-v3.css`.
+- **Ne yapar:** Sohbet yanıtında tam HTML belgesi, SVG veya görsel bağlantısı bulunursa çıktıyı `gm:preview-artifact` ile sağ panele verir ve paneli Önizleme'de açar. Stüdyo (`gm:studio-run`) ve Kod Ajanı işleri başlarken geniş ekranda Akış'ı, bitince Önizleme'yi gösterir; panel kullanıcı tarafından başka sekmede açıldıysa değiştirmez. Tercih `localStorage` `gm.oti.autoPanel` ("0" kapalı). Yeni sohbette prompt altında en fazla dört "Sıradaki iş" gösterir: başarısız Actions, önizleme sorunları, bekleyen onay, açık PR, PR'sız dal, kişisel asistan onayları ve geliştirmesi; veri mevcut `/api/me/github/*` ve `/api/dot-factory/state` uçlarından okunur, yeni sunucu ucu yoktur. Dokunuş öneriyi prompt alanına yazar, göndermez. Başarı anında `oti-celebrate` rozeti; `prefers-reduced-motion` açıkken konfeti yok. Olaylar `gm:track` `oti_flow` ile izlenir.
+- **Testler:** `node --test server/oti-flow.test.mjs` (görsel çıktı algılama, öncelik sırası, asistan önerileri); `tools/acceptance/v9340-oti-flow.mjs` (390/360/1440 px, ekranlar `validation/screens/v9340`).
 
 ## Kod Ajanı + Full Connect (v6.4)
 

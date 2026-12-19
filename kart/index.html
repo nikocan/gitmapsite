@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b0b12">
+<title>Asistan · Gitmapp QR Kart</title>
+<link rel="icon" href="../brand/app-icon.svg">
+<style>
+:root{--acc:#4f46e5;--bg:#0b0b12;--card:#15151f;--line:#2a2a3a;--txt:#f4f4f8;--mut:#a9a9bd;--app-h:100vh;--safe-b:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.app{height:var(--app-h);display:flex;flex-direction:column;max-width:640px;margin:0 auto}
+header{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid var(--line)}
+.av{width:46px;height:46px;border-radius:50%;background:var(--acc);display:grid;place-items:center;font-weight:700;font-size:20px;color:#fff;flex-shrink:0;position:relative}
+.av i{position:absolute;right:0;bottom:0;width:12px;height:12px;border-radius:50%;background:#7c7c90;border:2px solid var(--bg)}.av i.on{background:#22c55e}
+.hd{flex:1;min-width:0}.hd b{display:block;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hd small{color:var(--mut);font-size:13px}
+.icon-btn{min-width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--txt);display:grid;place-items:center;cursor:pointer;font-size:14px;padding:0 10px}
+.icon-btn[aria-pressed="true"]{background:var(--acc);border-color:var(--acc);color:#fff}
+.icon-btn:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #fff;outline-offset:2px}
+button:disabled{opacity:.5;cursor:not-allowed}
+main{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:10px}
+.msg{max-width:84%;padding:10px 14px;border-radius:18px;white-space:pre-wrap;word-wrap:break-word}
+.msg.visitor{align-self:flex-end;background:var(--acc);color:#fff;border-bottom-right-radius:6px}
+.msg.assistant,.msg.owner{align-self:flex-start;background:var(--card);border:1px solid var(--line);border-bottom-left-radius:6px}
+.msg .who{display:block;font-size:12px;color:var(--mut);margin-bottom:2px}
+.msg.system{align-self:center;background:none;color:var(--mut);font-size:13px;padding:2px}
+.typing{align-self:flex-start;color:var(--mut);font-size:14px}
+footer{padding:10px 12px calc(10px + var(--safe-b));border-top:1px solid var(--line);display:flex;gap:8px;align-items:flex-end}
+textarea{flex:1;resize:none;min-height:44px;max-height:120px;padding:11px 14px;border-radius:22px;border:1px solid var(--line);background:var(--card);color:var(--txt);font:inherit}
+.send{min-width:44px;height:44px;border-radius:50%;border:0;background:var(--acc);color:#fff;font-size:18px;cursor:pointer}
+.mic{border-radius:50%}.mic.rec{background:#dc2626;border-color:#dc2626;color:#fff;animation:p 1.2s infinite}
+@keyframes p{50%{box-shadow:0 0 0 8px rgba(220,38,38,.25)}}@media (prefers-reduced-motion:reduce){.mic.rec{animation:none}}
+.bar{display:flex;gap:8px;padding:8px 16px 0;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:none;color:var(--txt);border-radius:999px;padding:8px 14px;font:inherit;font-size:14px;cursor:pointer;min-height:36px}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center;z-index:5}
+.sheet form{background:var(--card);width:100%;max-width:640px;border-radius:20px 20px 0 0;padding:20px 16px calc(20px + var(--safe-b));display:flex;flex-direction:column;gap:10px}
+.sheet label{font-size:14px;color:var(--mut)}.sheet input,.sheet textarea{width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--txt);font:inherit}
+.primary{min-height:46px;border:0;border-radius:12px;background:var(--acc);color:#fff;font:inherit;font-weight:600;cursor:pointer}
+.ghost{min-height:44px;border:1px solid var(--line);border-radius:12px;background:none;color:var(--txt);font:inherit;cursor:pointer}
+.err{padding:40px 24px;text-align:center}.err h1{font-size:20px}.err p{color:var(--mut)}
+.brand{text-align:center;font-size:12px;color:var(--mut);padding:4px 0}.brand a{color:var(--mut)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+ <header>
+  <div class="av" aria-hidden="true"><span id="ini">•</span><i id="dot"></i></div>
+  <div class="hd"><b id="name">Yükleniyor…</b><small id="sub">Asistan</small></div>
+  <button class="icon-btn" id="speak" type="button" aria-pressed="false" aria-label="Yanıtları sesli oku" title="Yanıtları sesli oku" hidden>🔊</button>
+ </header>
+ <div class="bar" id="bar" hidden>
+  <button class="chip" type="button" id="cbBtn">📞 Bana geri dönsün</button>
+ </div>
+ <main id="log" aria-live="polite" aria-label="Sohbet"></main>
+ <footer id="foot" hidden>
+  <button class="icon-btn mic" id="mic" type="button" aria-label="Sesli konuş" title="Sesli konuş" hidden>🎤</button>
+  <label class="sr" for="inp">Mesajın</label>
+  <textarea id="inp" rows="1" placeholder="Mesaj yaz…" maxlength="1000"></textarea>
+  <button class="send" id="send" type="button" aria-label="Gönder">➤</button>
+ </footer>
+ <div class="brand"><a href="../" target="_blank" rel="noopener">Gitmapp QR Asistan</a> ile yapıldı</div>
+</div>
+<script src="../config.js"></script>
+<script>
+(function(){
+"use strict";
+const setH=()=>document.documentElement.style.setProperty("--app-h",(window.visualViewport?visualViewport.height:innerHeight)+"px");
+setH();addEventListener("resize",setH);window.visualViewport&&visualViewport.addEventListener("resize",setH);
+const API=(window.GMS_CONFIG&&GMS_CONFIG.api)||"https://api.gitmapp.com";
+const slug=(new URLSearchParams(location.search).get("k")||"").toLowerCase().replace(/[^a-z0-9]/g,"");
+const $=id=>document.getElementById(id);
+const log=$("log"),inp=$("inp"),send=$("send"),mic=$("mic"),speakBtn=$("speak");
+const store={get(k){try{return JSON.parse(localStorage.getItem("gmqr:"+slug+":"+k))}catch{return null}},set(k,v){try{localStorage.setItem("gmqr:"+slug+":"+k,JSON.stringify(v))}catch{}}};
+let card=null,sess=store.get("s"),last=0,seen=new Set(),busy=false,speakOn=!!store.get("speak"),pollT=null;
+async function call(path,body){
+ const r=await fetch(API+"/api/kart/"+slug+path,body?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}:{});
+ const j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(j.error||"Bağlantı kurulamadı, tekrar dene."),{code:r.status});return j;
+}
+function fail(title,text){document.getElementById("app").innerHTML='<div class="err" role="alert"><h1></h1><p></p><a class="chip" href="../">Gitmapp’e git</a></div>';const e=document.querySelector(".err");e.querySelector("h1").textContent=title;e.querySelector("p").textContent=text}
+function add(m){
+ if(m.seq){if(seen.has(m.seq))return;seen.add(m.seq);last=Math.max(last,m.seq)}
+ const d=document.createElement("div");d.className="msg "+m.role;
+ if(m.role==="owner"||m.role==="assistant"){const w=document.createElement("span");w.className="who";w.textContent=m.role==="owner"?card.title:card.title+" · asistan";d.appendChild(w)}
+ d.appendChild(document.createTextNode(m.text));log.appendChild(d);log.scrollTop=log.scrollHeight;
+ if(speakOn&&(m.role==="assistant"||m.role==="owner")&&m.fresh)say(m.text);
+}
+function say(t){try{if(!("speechSynthesis" in window))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang="tr-TR";const v=speechSynthesis.getVoices().find(x=>/^tr/i.test(x.lang));if(v)u.voice=v;speechSynthesis.speak(u)}catch{}}
+function status(online,mode){$("dot").className=online?"on":"";$("sub").textContent=mode==="owner"?card.title+" sohbette":online?"Çevrimiçi · asistan yanıtlıyor":(card.headline||"Kişisel asistan")}
+let typing=null;const showTyping=on=>{if(on&&!typing){typing=document.createElement("div");typing.className="typing";typing.textContent="Yazıyor…";log.appendChild(typing);log.scrollTop=log.scrollHeight}else if(!on&&typing){typing.remove();typing=null}};
+async function poll(){
+ if(!sess)return;if(busy){pollT=setTimeout(poll,1500);return}try{const j=await call("/poll",{threadId:sess.threadId,token:sess.token,after:last});j.messages.forEach(m=>add({...m,fresh:true}));status(j.ownerOnline,j.mode);
+  if(j.status==="closed"){$("foot").hidden=true;add({role:"system",text:"Sohbet kapatıldı. Teşekkürler!"});return}}
+ catch(e){if(e.code===403){sess=null;store.set("s",null)}}
+ pollT=setTimeout(poll,document.hidden?15000:4000);
+}
+async function start(){
+ const j=await call("/start",{});sess={threadId:j.threadId,token:j.token};store.set("s",sess);seen.add(j.greetSeq);last=j.greetSeq;if(!pollT)poll();
+}
+async function doSend(text){
+ text=(text||"").trim();if(!text||busy)return;busy=true;send.disabled=true;inp.value="";grow();
+ add({role:"visitor",text});showTyping(true);
+ try{if(!sess)await start();const j=await call("/send",{threadId:sess.threadId,token:sess.token,text});seen.add(j.seq);showTyping(false);if(j.reply)add({...j.reply,fresh:true});if(j.mode==="owner")status(true,"owner")}
+ catch(e){showTyping(false);add({role:"system",text:e.message})}
+ finally{busy=false;send.disabled=false}
+}
+function grow(){inp.style.height="auto";inp.style.height=Math.min(120,inp.scrollHeight)+"px"}
+inp.addEventListener("input",grow);
+inp.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();doSend(inp.value)}});
+send.addEventListener("click",()=>doSend(inp.value));
+speakBtn.addEventListener("click",()=>{speakOn=!speakOn;store.set("speak",speakOn);speakBtn.setAttribute("aria-pressed",String(speakOn));if(!speakOn&&"speechSynthesis" in window)speechSynthesis.cancel()});
+// Sesli konuşma: tarayıcının konuşma tanıması (cihazda/ tarayıcıda çalışır, ek ücret yok)
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null;
+mic.addEventListener("click",()=>{
+ if(rec){rec.stop();return}
+ rec=new SR();rec.lang="tr-TR";rec.interimResults=true;rec.maxAlternatives=1;let finalText="";
+ mic.classList.add("rec");mic.setAttribute("aria-label","Dinlemeyi durdur");
+ rec.onresult=e=>{let t="";for(const r of e.results){t+=r[0].transcript;if(r.isFinal)finalText=t}inp.value=t;grow()};
+ rec.onerror=e=>{if(e.error==="not-allowed")add({role:"system",text:"Mikrofon izni verilmedi. Tarayıcı ayarlarından izin verip tekrar dene."})};
+ rec.onend=()=>{mic.classList.remove("rec");mic.setAttribute("aria-label","Sesli konuş");rec=null;const t=(finalText||inp.value).trim();if(t){if(!speakOn){speakOn=true;store.set("speak",true);speakBtn.setAttribute("aria-pressed","true")}doSend(t)}};
+ try{rec.start()}catch{rec=null;mic.classList.remove("rec")}
+});
+// Geri dönüş isteği
+$("cbBtn").addEventListener("click",()=>{
+ const s=document.createElement("div");s.className="sheet";s.setAttribute("role","dialog");s.setAttribute("aria-modal","true");s.setAttribute("aria-label","Geri dönüş iste");
+ s.innerHTML='<form><b style="font-size:18px">'+'Geri dönüş iste</b><label for="cbn">Adın</label><input id="cbn" autocomplete="name" required maxlength="60"><label for="cbc">Telefon ya da e-posta</label><input id="cbc" autocomplete="tel" required maxlength="120"><label for="cbt">Notun (isteğe bağlı)</label><textarea id="cbt" rows="2" maxlength="500"></textarea><button class="primary" type="submit">Gönder</button><button class="ghost" type="button" id="cbx">Vazgeç</button></form>';
+ document.body.appendChild(s);const close=()=>s.remove();s.querySelector("#cbx").onclick=close;s.addEventListener("click",e=>{if(e.target===s)close()});
+ s.addEventListener("keydown",e=>{if(e.key==="Escape")close()});s.querySelector("#cbn").focus();
+ s.querySelector("form").onsubmit=async e=>{e.preventDefault();const b=s.querySelector(".primary");b.disabled=true;
+  try{if(!sess)await start();const j=await call("/callback",{threadId:sess.threadId,token:sess.token,name:s.querySelector("#cbn").value,contact:s.querySelector("#cbc").value,note:s.querySelector("#cbt").value});close();add({role:"system",text:j.message})}
+  catch(err){b.disabled=false;alert(err.message)}};
+});
+(async function init(){
+ if(!slug)return fail("QR kodu okunamadı","Kart sahibinden kodu yeniden göstermesini iste.");
+ try{card=(await call("")).card}catch(e){return fail("Kart bulunamadı",e.message)}
+ document.documentElement.style.setProperty("--acc",card.accent);document.title=card.title+" · Asistan";
+ $("name").textContent=card.title;$("ini").textContent=(card.title.trim()[0]||"•").toLocaleUpperCase("tr");status(card.ownerOnline,"ai");
+ $("foot").hidden=false;$("bar").hidden=false;
+ if(card.voiceOn&&SR)mic.hidden=false;if(card.voiceOn&&"speechSynthesis" in window){speakBtn.hidden=false;speakBtn.setAttribute("aria-pressed",String(speakOn))}
+ if(sess){try{const j=await call("/poll",{threadId:sess.threadId,token:sess.token,after:0});j.messages.forEach(m=>add(m));status(j.ownerOnline,j.mode)}catch{sess=null;store.set("s",null)}}
+ if(!sess)add({role:"assistant",text:card.greeting});
+ if(sess)poll();
+})();
+})();
+</script>
+</body>
+</html>

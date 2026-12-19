@@ -668,6 +668,7 @@ function Store(props){
     <li class="gm-discover-step"><span class="gm-discover-step-num" aria-hidden="true">3</span><div><strong>Tek tıkla özelleştir</strong><small>“Stüdyo’da başla” diyerek renk ve içeriklerini hemen değiştir.</small></div></li>
    </ol>
   </section>
+  ${window.__gmQrApps&&html`<${window.__gmQrApps.GitmappAppsShelf} go=${go}/>`}
   <${SevenGallery} account=${props.account} open=${props.onOpenExample} toast=${props.toast} go=${go}/>
   ${Eco && html`<section class="sv-assistant-eco" aria-label="Asistan Vitrini ve Hazır Araçlar">
    <${Eco.AssistantShowcaseGallery}

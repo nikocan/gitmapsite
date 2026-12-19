@@ -41,6 +41,7 @@ import { listOpenDevelopments, OTI_LEADERSHIP_CONDUCT, detectBrevityPreference }
 import { registerDotWorkspace } from "./dot-workspace.mjs";
 import { registerDotMail } from "./dot-mail.mjs";
 import { registerGoogleWorkspace } from "./google-workspace.mjs";
+import { registerQrAssistant } from "./qr-assistant.mjs";
 import { registerDailyBriefing } from "./daily-briefing.mjs";
 import { registerElements } from "./elements-lib.mjs";
 import { registerSkillImport } from "./skill-import.mjs";
@@ -3721,7 +3722,7 @@ const otiService = registerDot({ db, route, need, codeAgent, isAdmin, encKey, de
 registerElements({ db, route, need, isAdmin, rid, allowLocal: E.ELEMENTS_ALLOW_LOCAL === "1" });
 registerSkillImport({ db, route, need, ghInspect, repoSource, chat, aiReady: hasPlatformAi });
 // v6.1 — Gitmapp Yapay Zekâ: yayındaki uygulamalarda sohbet / özet / akıllı arama (yönetici ücretsiz, standart sahibin kredisiyle)
-GMAI = registerAppAi({ db, route, need, chatWith, clientIp, isAdmin, aiRoute: async () => {
+const gmaiAiRoute = async () => {
   need(hasPlatformAi(), 503, "Yapay zekâ yapılandırılmadı");
   const entries = orderedPlatformEntries(await listPlatformCatalog());
   const poolIds = [...new Set(entries.map(e => e.id))];
@@ -3730,7 +3731,11 @@ GMAI = registerAppAi({ db, route, need, chatWith, clientIp, isAdmin, aiRoute: as
   const chosen = choosePlatformEntry(entries, "copilot", "app", concrete || plan?.activeModel || null) || choosePlatformEntry(entries, "copilot", "app");
   need(chosen, 503, "Yapay zekâ yapılandırılmadı");
   return { provider: "gitmapp", upstream: chosen.upstream, servedBy: chosen.upstream, base: chosen.base, key: chosen.key, model: chosen.id, projectKind: "app", credits: TIER_CREDITS[chosen.tier] || 1, kind: "gmai" };
-} });
+};
+GMAI = registerAppAi({ db, route, need, chatWith, clientIp, isAdmin, aiRoute: gmaiAiRoute });
+// v9.35 — QR Asistan Kartı: QR ile sahibin asistanına ulaşma, canlı devralma ve Gmail'den görev (ücret sahibin kredisinden, sınırlı)
+registerQrAssistant({ db, route, need, encKey, decKey, site: CFG.site, clientIp, chatWith, aiRoute: gmaiAiRoute, isAdmin, mail: dotMailRef,
+  notify: (uid, n) => dotWorkspace.emitNotice(uid, n), scanMs: E.QR_MAIL_SCAN_MS === "0" ? 0 : Math.max(60000, Number(E.QR_MAIL_SCAN_MS) || 15 * 60000) });
 registerUx({ db, route });
 const automations = registerAutomations({ db, route, need, str, rid });
 registerIdeaDiscovery({ db, route, need });
