@@ -442,6 +442,10 @@
     --gm-voice-ink: var(--spectrum-panel);
     --gm-live: #0E9F6E;
   }
+  /* Gece temasında marka pembesi bir ton koyulaşır: neon görünmez, beyaz okla ≥ 4.5:1 */
+  html:root:not([data-spectrum="light"]) #root .app.work-shell {
+    --gm-send-bg: #C8365C;
+  }
   html:root[data-shell-accent]:not([data-shell-accent="sapphire"]) #root .app.work-shell {
     --gm-send-bg: var(--prompt-send-fill, var(--spectrum-accent));
     --gm-send-ink: var(--prompt-send-ink, #FFFFFF);
