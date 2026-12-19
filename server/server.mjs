@@ -31,6 +31,7 @@ import { createStudioResearch, inferStudioWebIntent, studioWebContext, STUDIO_WE
 import { dribbbleContext, DRIBBBLE_RULE } from "./dribbble-reference.mjs";
 import { registerWebExplorer } from "./web-explorer.mjs";
 import { registerFigmaLib } from "./figma-lib.mjs";
+import { auditOriginality } from "./design-originality.mjs";
 import { DESIGN_POLICY, designRule, existingDesignRule, DESIGN_CHOICES, designValues, cleanDesignProfile, designProfileRule } from "./design-policy.mjs";
 import { registerDesignSkills } from "./design-skills.mjs";
 import { registerCapLab } from "./cap-lab.mjs";
@@ -2115,6 +2116,10 @@ route("POST", "/api/ai/generate", async (ctx) => {
     const findings = supervisor.supervisors.flatMap(item => item.checks).filter(check => check.status !== "passed");
     activity(rt, "design-checks", findings.length ? "Dosya kontrolünde " + findings.length + " bulgu var." : "Dosya kontrolleri tamamlandı.",
       supervisor.passed ? "completed" : "failed", "validation", { phase: "verify", detail: findings.map(check => check.label).slice(0, 4).join(" · ") || "Belge yapısı, kod ve erişilebilirlik işaretleri tarandı." });
+    const originality = auditOriginality(out.html, { prompt: prompt + " " + (plan || "") });
+    supervisor.originality = originality;
+    activity(rt, "design-originality", originality.findings.length ? "Özgünlük denetimi " + originality.findings.length + " yapay zekâ görünümü izi buldu." : "Özgünlük denetimi temiz: yapay zekâ görünümü izi yok.",
+      "completed", "validation", { phase: "verify", detail: originality.findings.map(item => item.label + " → " + item.instead).slice(0, 3).join(" · ") || "Hazır gradyan, emoji ikon, cam efekti, varsayılan palet, yer tutucu ve kalıp başlık tarandı." });
     rt.signal?.throwIfAborted();
     SKILL_ENGINE.outcome(rt.skillRun, out);
     const credits = charge(user, rt, "build", usage);

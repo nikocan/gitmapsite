@@ -868,6 +868,12 @@ Mantık kapıları: `node --test server/*.test.mjs`, `node --test tools/acceptan
 - **Ne yapar:** güncel tasarım isteğinin önceki tema, şablon ve görsel dersleri değiştirebilmesini aynı talimatla açıklar. Mevcut değişkenler yalnız istek dışında kalan alanlarda korunur; köşe değeri `0` da geçerlidir. Öğeye uygulanacak değerler izin listesiyle süzülür; çerçeve, saydam yüzey ve gölge seçenekleri erişilebilirlik ve komut/URL sınırlarını kaldırmaz.
 - **Testler:** `node --test server/design-policy.test.mjs server/design-selection.test.mjs`; öncelik sırası, oyun kapsamı, sıfır köşe değeri, izinli stil değerleri ve seçili öğe sınırları.
 
+## Özgünlük denetimi ve DESIGN.md (v9.31.0)
+
+- **Nerede:** `server/design-originality.mjs` (kural ve denetim), `DESIGN.md` (kabuğun varsayılan görünüm özeti), Stüdyo üretiminin doğrulama adımı (`server/server.mjs`), Kod Ajanı istemi (`server/code-agent.mjs`).
+- **Ne yapar:** üretim ve Kod Ajanı istemlerine `DESIGN_POLICY` içinden kısa bir Özgünlük kuralı ekler. Üretim bittiğinde hazır mor-pembe gradyan, emoji ikon, her yüzeyde cam efekti, varsayılan Tailwind paleti, yer tutucu metin ve kalıp başlık izlerini tarar; sonucu iş akışında "Özgünlük denetimi" adımı ve `supervisor.originality` alanı olarak gösterir. Bulgular uyarıdır; kullanıcı bir kalıbı açıkça isterse o kalıp denetlenmez. `DESIGN.md` stil kilidi değildir; kaynak değerler `spectrum/tokens.css` içindedir.
+- **Testler:** `node --test server/design-originality.test.mjs server/design-policy.test.mjs`; temiz sayfa, altı iz, kullanıcının istediği kalıbın atlanması, betik içi metnin sayılmaması.
+
 ## Kod Ajanı + Full Connect (v6.4)
 
 - **Nerede:** Yönetim › GitHub › Kod Ajanı (`#kod-ajani`, yalnız yönetici). Sunucu: `server/code-agent.mjs`.
