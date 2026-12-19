@@ -14,6 +14,12 @@ Bu bölüm ve [OpenAI geçiş sözleşmesi](docs/OPENAI-GECISI.md) güncel 9.0 d
 
 # Gitmapsite — Uygulama Dünyası
 
+## Ferah mobil kabuk (v9.31.0)
+
+- **Nerede:** `spectrum/ferah.css` (`studio-v3.css`'ten sonra yüklenir), `spectrum/dot-stage.js` (sahne başlığı ikon düğmeleri, sekmeye göre yenilenen gövde), `spectrum/seven-pages.js` → `ModelBrowser` ("Diğer modeller"), `spectrum/multi-repo.css` (seçici yüzeyi).
+- **Ne yapar:** Sol menüde tek renkli ikonlar ve seçili sayfa yazısında ışık süzmesi; seçilen kabuk vurgusu (`data-shell-accent`) menüye de uygulanır. Oti Yönetim Sahnesi telefonda tam ekran, tek sütun ve yatay taşmasız açılır; başlık düğmeleri ikona dönüşür (erişilebilir adları korunur). Çalışılan Depolar seçicisi temaya uyar, telefonda alttan açılır. Model seçicide varsayılan Gopilot görünür, diğerleri katlanır. Oti küresi telefonda sağ altta durur. Bütün hareketler `prefers-reduced-motion` ile kapanır. Yalnız kabuğu etkiler; önizleme iframe'i ve üretilen projeler değişmez.
+- **Testler:** `node --test server/ferah-mobile.test.mjs`, telefon provası `GIT8_CDN_DIR=… GIT8_CHROMIUM=… python3 tools/acceptance/v9310-ferah-mobil.py` (ekranlar `validation/screens/v9310`).
+
 ## Başlangıç vitrini (v9.29.0)
 
 ### Nerede

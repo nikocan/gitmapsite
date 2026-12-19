@@ -40,7 +40,7 @@
 <link rel="stylesheet" href="catalog/studio-icon-bar.css?v=6.62.0">
 <link rel="stylesheet" href="catalog/studio-bag.css?v=6.33.3">
 <link rel="stylesheet" href="catalog/workspace-focus.css?v=6.84.0">
-<link rel="stylesheet" href="spectrum/multi-repo.css?v=9.27.0">
+<link rel="stylesheet" href="spectrum/multi-repo.css?v=9.31.0">
 </head>
 <body>
 <div class="gm-ios-top-guard" aria-hidden="true"></div>
@@ -149,7 +149,7 @@
 <script src="spectrum/dot-audio.js?v=9.24.0"></script>
 <script src="spectrum/dot-spatial.js?v=9.24.0"></script>
 <script src="spectrum/dot-call.js?v=9.0.3"></script>
-<script src="spectrum/dot-stage.js?v=9.0.3"></script>
+<script src="spectrum/dot-stage.js?v=9.31.0"></script>
 <script src="spectrum/touch-gestures.js?v=9.27.2"></script>
 <script src="spectrum/connect-pane.js?v=9.0.0"></script>
 <script src="spectrum/work-panel.js?v=9.24.0"></script>
@@ -241,6 +241,7 @@
 <script src="spectrum/visual-guide.js?v=9.25.0"></script>
 <link rel="stylesheet" href="spectrum/serene-studio.css?v=9.27.3">
 <link rel="stylesheet" href="spectrum/studio-v3.css?v=9.30.1">
+<link rel="stylesheet" href="spectrum/ferah.css?v=9.31.0">
 <script>
 const {useState,useEffect,useMemo,useCallback,useRef}=React;
 document.addEventListener("pointerdown",()=>{document.documentElement.dataset.pointerFocus=""},true);
@@ -334,8 +335,16 @@ const ContentReportDialog=p=>React.createElement(getGmDlLegal().ContentReportDia
 const AdminComplianceReports=p=>React.createElement(getGmDlLegal().AdminComplianceReports,p);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.30.2";
+const VERSION="9.31.0";
 const CHANGELOG=[
+ {v:"9.31.0",date:"2026-12-19",items:[
+  "Telefon görünümü ferahladı: Oti Yönetim Sahnesi telefonda tam ekran ve tek sütun açılıyor, sağa kayma ve kesilen kartlar giderildi; başlıktaki düğmeler tek satır ikona dönüştü, sekmelerde seçili olanın altında ışık çizgisi var.",
+  "Sol menü sadeleşti: rengârenk ikon kutuları yerine tek renkli ikonlar; seçili sayfanın yazısı üzerinde yavaşça geçen ışık efekti ve üzerine gelince tek geçişlik parıltı eklendi. Menü açılırken satırlar sırayla geliyor.",
+  "Renk uyumu: Ayarlardan seçtiğin kabuk vurgusu (ör. kehribar) artık sol menüye, Sohbet düğmesine ve Oti sahnesine de uygulanıyor; menüde sabit pembe kalmıyor.",
+  "Çalışılan Depolar seçicisi gündüz temasında okunur: koyu sabit zemin kaldırıldı, başlık görünür; telefonda alttan açılan sayfa olarak geliyor.",
+  "Dil modeli seçici kısaldı: varsayılan Gopilot üstte, diğer modeller kapalı “Diğer modeller” bölümünde.",
+  "Oti küresi telefonda sayfa yazılarının üstüne binmiyor; sağ altta, rozetiyle birlikte kompakt duruyor. Sayfa geçişlerinde içerik blokları yumuşakça sırayla geliyor (hareket azaltma tercihine uyar)."
+ ]},
  {v:"9.30.2",date:"2026-12-19",items:[
   "Keşfet’e “Sağlık ve titreşim” rafı eklendi: Titreşimli nefes koçu, Uyku ve toparlanma koçu, Su ve ilaç hatırlatıcı, Ruh hali ve nabız günlüğü ve telefonu eğerek oynanan “Eğ ve kaç” oyunu tek dokunuşla Stüdyo’da başlar.",
   "Stüdyo artık titreşim isteyen projelerde telefonu doğru titreştirir: titreşim aç/kapat ayarı, hazır desenler (dokunma, başarı, uyarı, nefes) ve titreşimi desteklemeyen iPhone’larda aynı anı gösteren görsel darbe birlikte gelir.",
@@ -1985,7 +1994,7 @@ function deployProfile(repo,pkg){
 <script src="spectrum/seven-studio.js?v=9.27.5"></script>
 <script src="spectrum/seven-catalog.js?v=9.30.2"></script>
 <script src="spectrum/start-showcase.js?v=9.29.0"></script>
-<script src="spectrum/seven-pages.js?v=9.29.0"></script>
+<script src="spectrum/seven-pages.js?v=9.31.0"></script>
 <script src="spectrum/publish-center.js?v=9.6.0"></script>
 <script>
 const {PublishCenter}=window.GitmappPublishCenter({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m})),API,getToken:()=>TOK.get(),getBusiness,STORE_CATS2,slugify2,ONB,GS,AppIcon,GuideLink,Assistant,RadarReview,UiDialog});

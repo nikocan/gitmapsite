@@ -355,9 +355,9 @@
               </div>
             </div>
             <div class="gm-dot-stage-head-acts">
-              <button type="button" class="btn g s" disabled=${!!busy} onClick=${triggerDailyNotice}><${Icon} n="bell" s=${14}/> 3B Günlük Bildirim</button>
-              <button type="button" class="btn g s" disabled=${!!busy} onClick=${() => generateDeck(deckTopic || "Canlı Çalışma Özeti")}><${Icon} n="layers" s=${14}/> Sunum Üret</button>
-              <button type="button" class="btn s" onClick=${() => onOpenDot?.()}><${Icon} n="mic" s=${14}/> Sesle Devam Et</button>
+              <button type="button" class="btn g s gm-dot-act" title="3B Günlük Bildirim" aria-label="3B Günlük Bildirim" disabled=${!!busy} onClick=${triggerDailyNotice}><${Icon} n="bell" s=${15}/><span class="gm-dot-act-label">3B Günlük Bildirim</span></button>
+              <button type="button" class="btn g s gm-dot-act" title="Sunum Üret" aria-label="Sunum Üret" disabled=${!!busy} onClick=${() => generateDeck(deckTopic || "Canlı Çalışma Özeti")}><${Icon} n="layers" s=${15}/><span class="gm-dot-act-label">Sunum Üret</span></button>
+              <button type="button" class="btn s gm-dot-act is-voice" title="Sesle Devam Et" aria-label="Sesle Devam Et" onClick=${() => onOpenDot?.()}><${Icon} n="mic" s=${15}/><span class="gm-dot-act-label">Sesle Devam Et</span></button>
               <button type="button" class="btn g s" aria-label=${isGitStage ? "Oti Yönetim Sahnesini kapat" : "Oti Sahnesini kapat"} onClick=${onClose}><${Icon} n="x" s=${16}/></button>
             </div>
           </header>
@@ -370,13 +370,13 @@
               ["envanter", "Envanter & Ekranlar", "layers", counts.projects || null],
               ["sunum", "Slayt Sunumu", "play", presentations.length || null]
             ].map(([id, label, icon, badge, isUrgent]) => html`<button key=${id} type="button" role="tab" aria-selected=${tab === id}
-              class="gm-dot-stage-tab" onClick=${() => setTab(id)}>
+              class="gm-dot-stage-tab" data-tab=${id} onClick=${() => setTab(id)}>
               <${Icon} n=${icon} s=${15}/><span>${label}</span>
               ${badge ? html`<b class=${isUrgent ? "urgent" : ""}>${badge}</b>` : ""}
             </button>`)}
           </nav>
 
-          <div class="gm-dot-stage-body">
+          <div class="gm-dot-stage-body" key=${tab} data-tab=${tab}>
             ${error && html`<p class="gm-dot-alert" role="alert">${error}</p>`}
             ${banner && html`<p class="gm-dot-realtime-note" role="status">${banner}</p>`}
 

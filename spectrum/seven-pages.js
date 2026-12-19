@@ -1534,7 +1534,7 @@ function ModelBrowser({models,auth,choice,onChoose,platformOnly=false}){
  const list=platform?data?.platform:personal?.provider===provider?personal.models:null;
  const row=(id,title,detail)=>{
   const selected=choice.provider===provider&&(id?choice.model===id:choice.autoModel);
-  return html`<button key=${provider+id} type="button" aria-pressed=${!!selected} onClick=${()=>onChoose({provider,model:id,autoModel:!id})}>
+  return html`<button key=${provider+id+title} type="button" aria-pressed=${!!selected} onClick=${()=>onChoose({provider,model:id,autoModel:!id})}>
    <span><strong>${title}</strong><small>${detail}</small></span>${selected&&html`<${Icon} n="check" s=${18}/>`}
   </button>`;
  };
@@ -1546,8 +1546,17 @@ function ModelBrowser({models,auth,choice,onChoose,platformOnly=false}){
   ${choice.reason&&html`<p role="status">${choice.reason}</p>`}
   ${!list?html`<p role="status">Modeller yükleniyor…</p>`:!list.length?html`<p role="alert">${platform?data.error||"Kullanılabilir model yok.":"Bu API hesabındaki modeller alınamadı."}</p>
    <button type="button" onClick=${()=>platform?models.reload():setRefresh(n=>n+1)}>Listeyi yenile</button>`:html`
-   ${window.GitmappOpenAIWorkspace.modes(list,provider).map(mode=>row(mode.id,mode.label,mode.description))}
-   ${list.map(m=>row(m.id,compactModelName(m.id),platform?(isAdminUser?"Sınırsız · Yönetici":((m.providerLabel?m.providerLabel+" · ":"")+"Üretim · "+m.credits+" kredi")):modelAccountName(provider,data)))}
+   ${(()=>{
+    // v9.31.0: Varsayılan seçenek görünür kalır; diğer modeller kapalı "Diğer modeller" bölümünde durur.
+    const modeList=window.GitmappOpenAIWorkspace.modes(list,provider);
+    const primary=platform?modeList.slice(0,1):[];
+    const rest=[...modeList.slice(primary.length).map(mode=>({id:mode.id,title:mode.label,detail:mode.description})),
+     ...list.map(m=>({id:m.id,title:compactModelName(m.id),detail:platform?(isAdminUser?"Yönetici":((m.providerLabel?m.providerLabel+" · ":"")+m.credits+" kredi")):modelAccountName(provider,data)}))];
+    const openRest=!primary.length||rest.some(r=>choice.provider===provider&&r.id&&choice.model===r.id);
+    return html`${primary.map(mode=>row(mode.id,mode.label,mode.description))}
+     ${rest.length>0&&html`<details class="gpt-more" open=${openRest}><summary><span>Diğer modeller</span><small>${rest.length}</small><${Icon} n="chevDown" s=${14}/></summary>
+      <div class="gpt-more-list">${rest.map(r=>row(r.id,r.title,r.detail))}</div></details>`}`;
+   })()}
    ${platform&&auth.user&&(isAdminUser?html`<div class="gpt-wallet" style=${{cursor:"default"}}>Yönetici · Sınırsız kredi</div>`:html`<button type="button" class="gpt-wallet" onClick=${()=>dispatchEvent(new Event("gm:buy"))}>${auth.user.credits??0} kredi · Kredi yükle</button>`) }`}
  </div>`;
 }
