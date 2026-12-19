@@ -83,3 +83,13 @@ test("eylem yuvası: ses düğmesi ve gönder aynı boyutta, ses çubukları ve 
   assert.match(css, /button\.gm-prompt-live-dot, button\.prompt-submit\) \{[^}]*width: 40px !important/);
   assert.match(css, /button\.gm-prompt-live-dot \{\s*background: var\(--gm-voice-bg\) !important;\s*color: var\(--gm-voice-ink\) !important;/);
 });
+
+test("v9.33.0 üst çubukta Bilgi, Sahne ve Geri bildirim yok; Oti yazısız; kredi göstergesi var", () => {
+  const bar = html.slice(html.indexOf('<div class="gm-wb-right">'), html.indexOf('<div id="dot-controls"'));
+  assert.doesNotMatch(bar, /<\$\{InfoHelp\}|<\$\{SahneHeaderSwitcher\}|ag-top-fb-btn/);
+  assert.match(bar, /class="gm-top-credit" aria-label=\$\{"Kalan kredi: "/);
+  assert.doesNotMatch(html, /<span class="gm-live-label">Oti<\/span>/);
+  // Kaldırılanlar başka yerde duruyor
+  assert.match(html, /class="ag-side-env-btn" aria-label="Geri bildirim gönder"/);
+  assert.match(read("spectrum/seven-workspace.js"), /SahneSettingsSection/);
+});

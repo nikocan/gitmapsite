@@ -241,7 +241,7 @@
 <script src="spectrum/visual-guide.js?v=9.25.0"></script>
 <link rel="stylesheet" href="spectrum/serene-studio.css?v=9.27.3">
 <link rel="stylesheet" href="spectrum/studio-v3.css?v=9.30.1">
-<link rel="stylesheet" href="spectrum/ferah.css?v=9.32.0">
+<link rel="stylesheet" href="spectrum/ferah.css?v=9.33.0">
 <script>
 const {useState,useEffect,useMemo,useCallback,useRef}=React;
 document.addEventListener("pointerdown",()=>{document.documentElement.dataset.pointerFocus=""},true);
@@ -335,8 +335,13 @@ const ContentReportDialog=p=>React.createElement(getGmDlLegal().ContentReportDia
 const AdminComplianceReports=p=>React.createElement(getGmDlLegal().AdminComplianceReports,p);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.32.0";
+const VERSION="9.33.0";
 const CHANGELOG=[
+ {v:"9.33.0",date:"2026-12-19",items:[
+  "Üst çubuk sadeleşti: Bilgi (i), Sahne seçici (Geliştirici) ve Geri bildirim düğmeleri kaldırıldı. Sahne Ayarlar › Görünüm’de, geri bildirim kenar menüde ve Ayarlar’da, sayfa yardımları ilgili ekranın içinde duruyor.",
+  "Oti düğmesinde yalnız Oti küresi kaldı, yanındaki “Oti” yazısı kaldırıldı; telefonda da yazı yerine küre görünüyor.",
+  "Boşalan yere kalan kredin geldi: küçük bir kredi göstergesi; dokununca Hesabım açılır (yöneticide gösterilmez)."
+ ]},
  {v:"9.32.0",date:"2026-12-19",items:[
   "Gönder düğmesi yenilendi: vurgu renginde dolu daire ve yukarı ok; üzerine gelince ok hafifçe kalkar, iş sürerken dönen halkalı “Durdur” karesine, sırada iş varken “Sıraya ekle”ye dönüşür. Düğme her durumda aynı boyutta kalır, yazmaya başlayınca kayma olmaz.",
   "Oti ile sesli konuşma düğmesi yeniden tasarlandı: boş istemde ses dalgası çubuklu koyu/açık daire (önceden simge zeminle aynı renkteydi ve görünmüyordu). Görüşme açıkken yeşile döner, çubuklar konuşmaya göre dalgalanır ve etrafında nabız halkası atar.",
@@ -3495,13 +3500,11 @@ function App(){
    <nav class="gm-top-tabs" role="tablist" aria-label="Ana görünüm">${barTabs.map(tab=>html`<button key=${tab.id} type="button" role="tab" data-mode=${tab.id} aria-label=${tab.label} title=${tab.label} aria-selected=${tab.active} class=${"gm-top-tab"+(tab.active?" is-active":"")} onClick=${tab.onClick}>${tab.icon&&html`<${Icon} n=${tab.icon} s=${18}/>`}<span>${tab.label}</span></button>`)}</nav>
    <div class="gm-wb-right">
     ${adminBar&&html`<${SevenTheme} appearance=${appearance}/>`}
-    ${(()=>{const activeHelpTopic=cp?"oti":view==="studio"?(workspaceContext?.outputTab==="design"?"design":workspaceContext?.outputTab==="web"?"web":workspaceContext?.outputTab==="desk"?"desk":workspaceContext?.outputTab==="image"?"image":workspaceContext?.outputTab==="code"||workspaceContext?.outputTab==="diff"?"code":workspaceContext?.outputTab==="server"?"server":workspaceContext?.outputTab==="form"?"form":workspaceContext?.outputTab==="activity"?"activity":workspaceContext?.outputTab==="tools"||workspaceContext?.outputTab==="canva"?"tools":workspaceContext?.paneOpen?"preview":"studio"):(window.GitmappInfoHelp?.TOPICS?.[view]?view:"ana");return html`<${InfoHelp} topic=${activeHelpTopic} compact=${true}/>`})()}
-    ${!adminBar&&html`<${SahneHeaderSwitcher} appearance=${appearance} onSetAppearance=${next=>{window.GitmappAppearance.setPreference(next);track("navigation_menu",{query:"appearance:"+next})}} openSettings=${tab=>openSettings(tab)}/>`}
-    <button type="button" class="ag-top-fb-btn" aria-label="Geri bildirim gönder" title="Geri bildirim gönder" onClick=${()=>setFbOpen(true)}><${Icon} n="messageSquare" s=${16}/></button>
+    ${/* v9.33.0: Bilgi (i), Sahne ve Geri bildirim üst çubuktan kaldırıldı (Ayarlar, kenar menü ve sayfa içinde zaten var). Yerine kalan kredi. */""}
+    ${!adminBar&&auth.user&&!isAdm&&html`<button type="button" class="gm-top-credit" aria-label=${"Kalan kredi: "+(auth.user.credits??0)+" · Hesabım"} title="Kalan kredi · Hesabım" onClick=${()=>navGo("hesabim")}><${Icon} n="coins" s=${15}/><b>${auth.user.credits??0}</b></button>`}
     <div id="dot-controls" class="gm-live-assistant-bar" role="group" aria-label="Oti">
      <button type="button" class=${"gm-live-trigger gm-dot-trigger"+(liveAssistant.ready?" is-live":liveAssistant.open&&!liveAssistant.minimized?" is-open":"")} data-role=${mode==="admin"&&isAdm?"admin":"user"} aria-expanded=${liveAssistant.open&&!liveAssistant.minimized} aria-label="Oti’yi aç veya kapat" title="Oti (Alt+D)" onClick=${()=>{window.GitmappDotAudio?.unlock?.();openDot("call",null,{toggle:true})}}>
       <${DotAuroraOrb} state=${liveAssistant.auroraState||"idle"} level=${liveAssistant.level||0} size=${28} compact=${true}/>
-      <span class="gm-live-label">Oti</span>
      </button>
      ${liveAssistant.ready&&html`<button type="button" class=${"gm-live-mini-btn"+(liveAssistant.muted?" is-muted":"")} aria-pressed=${liveAssistant.muted} aria-label=${liveAssistant.muted?"Mikrofonu aç":"Mikrofonu kapat"} title=${liveAssistant.muted?"Mikrofonu aç":"Mikrofonu kapat"} onClick=${()=>dispatchEvent(new CustomEvent("gm:live-action",{detail:{action:"toggle-mute"}}))}>${liveAssistant.muted?html`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="2" y1="2" x2="22" y2="22"/><path d="M18.89 13.23A7.12 7.12 0 0 0 19 12v-2"/><path d="M5 10v2a7 7 0 0 0 12 5"/><path d="M15 9.34V5a3 3 0 0 0-5.68-1.33"/><path d="M9 9v3a3 3 0 0 0 5.12 2.12"/></svg>`:html`<${Icon} n="mic" s=${14}/>`}</button>`}
      ${liveAssistant.ready&&html`<button type="button" class="gm-live-mini-btn is-end" aria-label="Sesli görüşmeyi bitir" title="Sesli görüşmeyi bitir" onClick=${()=>dispatchEvent(new CustomEvent("gm:live-action",{detail:{action:"stop"}}))}><${Icon} n="x" s=${14}/></button>`}

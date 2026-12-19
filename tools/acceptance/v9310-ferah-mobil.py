@@ -161,4 +161,4 @@ def run(theme, accent):
 
 for theme, accent in [("light", "sapphire"), ("dark", "amber"), ("light", "amber")]:
     run(theme, accent)
-print("v9.32.0 ferah mobil provası geçti")
+print("v9.33.0 ferah mobil provası geçti")

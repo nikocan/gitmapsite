@@ -594,3 +594,38 @@
 @media (prefers-reduced-motion: reduce) {
   .gm-voice-bars i, .gm-mic-wave i, .prompt-editor-actions button, .prompt-send-ring, .gm-send-arrow { animation: none !important; transition: none !important; }
 }
+
+/* ── 10. v9.33.0 Üst çubuk: Oti yalnız küre, kalan kredi göstergesi ── */
+@layer oti {
+  /* Yazı kaldırıldı; telefonda da küre görünür */
+  html:root body #root#root .app.work-shell .work-bar .gm-live-trigger > :not(.gm-live-label) { display: inline-flex !important; }
+  html:root body #root#root .app.work-shell .work-bar .gm-live-trigger {
+    min-width: 40px !important;
+    width: 40px !important;
+    height: 40px !important;
+    padding: 0 !important;
+    justify-content: center !important;
+    border-radius: 999px !important;
+    gap: 0 !important;
+  }
+}
+.gm-top-credit {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 32px;
+  min-height: 32px;
+  padding: 0 10px 0 8px;
+  border: 1px solid var(--spectrum-line, var(--line));
+  border-radius: 999px;
+  background: transparent;
+  color: var(--spectrum-text, var(--txt));
+  font: 600 13px/1 var(--font-ui, system-ui, -apple-system, sans-serif);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: background-color .18s ease, border-color .18s ease;
+}
+.gm-top-credit svg { color: var(--spectrum-accent, var(--acc)); }
+.gm-top-credit:hover { background: var(--spectrum-hover, var(--fill1)); }
+.gm-top-credit:focus-visible { outline: 2px solid var(--spectrum-accent, var(--acc)); outline-offset: 2px; }
+@media (max-width: 380px) { .gm-top-credit { padding: 0 8px 0 6px; } }
