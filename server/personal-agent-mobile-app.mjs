@@ -4,6 +4,7 @@ import { createDotVoiceQuota } from "./dot-voice-quota.mjs";
 const realtimeClientSource = readFileSync(new URL("../spectrum/openai-realtime.js", import.meta.url), "utf8");
 const assistantChatCss = readFileSync(new URL("../spectrum/assistant-chat.css", import.meta.url), "utf8");
 const springboardCss = readFileSync(new URL("../spectrum/agent-os/springboard.css", import.meta.url), "utf8");
+const phoneThemesJs = readFileSync(new URL("../spectrum/phone-themes.js", import.meta.url), "utf8");
 const springboardJs = readFileSync(new URL("../spectrum/agent-os/springboard.js", import.meta.url), "utf8");
 const celebrationCss = readFileSync(new URL("../spectrum/celebration-fx.css", import.meta.url), "utf8");
 const celebrationJs = readFileSync(new URL("../spectrum/celebration-fx.js", import.meta.url), "utf8");
@@ -1522,6 +1523,10 @@ ${celebrationCss}
       </div>
     </header>
 
+    <label id="phoneChoice" style="display:flex;align-items:center;gap:10px;padding:5px 16px">Tema
+      <select id="phoneSelect" style="flex:1;min-width:0;min-height:44px;font:inherit;border-radius:13px;background:#fff;color:#152035;padding:0 10px"><option value="0">Standart</option></select>
+    </label>
+    <div id="phoneSurface" hidden style="flex:1;min-height:0;overflow:auto"></div>
     <div class="os-home-scroll">
       <section class="os-widgets" aria-label="Özet Widgetlar">
         <div class="os-widget-card">
@@ -1688,6 +1693,7 @@ ${celebrationCss}
 
 <script>${realtimeClientSource}</script>
 <script>${celebrationJs}</script>
+<script>${phoneThemesJs}</script>
 <script>${springboardJs}</script>
 <script>
 (function(){
@@ -2488,6 +2494,62 @@ ${celebrationCss}
     if (follow) requestAnimationFrame(function(){pane.scrollTop = pane.scrollHeight;});
   }
 
+  var phoneSelect = document.getElementById("phoneSelect");
+  var phoneSurface = document.getElementById("phoneSurface");
+  var phoneMenu = false;
+  var phoneStore = window.GitmappPhoneThemes;
+  if (phoneStore) phoneStore.themes.forEach(function(t) {
+    phoneSelect.add(new Option(t.id + " · " + t.name, String(t.id)));
+  });
+  phoneSelect.onchange = async function() {
+    var id = Number(phoneSelect.value);
+    phoneSelect.disabled = true;
+    try {
+      var answer = await apiReq("PATCH", "/api/dot-factory/mobile/" + encodeURIComponent(B.agentId) + "/layout", {phoneTheme:id});
+      if (answer.home?.agent?.phoneTheme !== id) throw new Error("Tema kaydedilemedi.");
+      phoneMenu = false;
+      state.data = answer.home;
+      renderAll();
+    } catch(err) { showToast(err.message); }
+    finally { phoneSelect.disabled = false; phoneSelect.value = String(state.data?.agent?.phoneTheme || 0); }
+  };
+  function renderPhone(){
+    var id = state.data?.agent?.phoneTheme || 0;
+    var active = !!(phoneStore && id && !phoneMenu);
+    if (!phoneSelect.disabled) phoneSelect.value = String(id);
+    var board = document.getElementById("osSpringboard");
+    board.querySelectorAll(".os-home-scroll,.os-bottom-chrome,.os-topbar").forEach(function(e){
+      if (active) e.style.setProperty("display","none","important");
+      else if (e.dataset.phoneHidden) e.style.removeProperty("display");
+      if (active) e.dataset.phoneHidden = "yes"; else delete e.dataset.phoneHidden;
+    });
+    phoneSurface.hidden = !active;
+    phoneSurface.style.display = active ? "block" : "none";
+    var back = document.getElementById("phoneReturn");
+    if (!back) {
+      back = document.createElement("button"); back.id = "phoneReturn"; back.type = "button";
+      back.className = "os-edit-pill"; back.textContent = "Temaya dön";
+      back.onclick = function(){phoneMenu=false;renderPhone();};
+      document.getElementById("phoneChoice").after(back);
+    }
+    back.style.display = id && phoneMenu ? "block" : "none";
+    if (!active) { phoneSurface.stopTheme?.(); return; }
+    phoneStore.mount(phoneSurface,id,state.data,function(action,label){
+      if (action === "menu") { phoneMenu=true; renderPhone(); return; }
+      if (!agentOs) return;
+      if (action === "voice") { agentOs.openAppKey("asistan"); startLiveVoice(); return; }
+      if (action === "draft" || action === "chat" || action === "approvals") {
+        agentOs.openAppKey("asistan");
+        if (action === "draft") {
+          if (inp.value.trim()) showToast("Önce mevcut taslağını tamamla.");
+          else { inp.value=label; fitInput(); }
+        }
+        if (action !== "approvals") inp.focus();
+        return;
+      }
+      agentOs.openAppKey(action);
+    });
+  }
   function renderAll(){
     var d = state.data || {};
     var ag = d.agent || {};
@@ -2608,6 +2670,7 @@ ${celebrationCss}
       items: (d.feed || []).slice(0, 6)
     }));
     if (agentOs) agentOs.render();
+    renderPhone();
   }
 
   document.querySelectorAll("#paneMail .flt").forEach(function(b){
@@ -4051,6 +4114,7 @@ export function registerPersonalAgentMobileApp({
         roleTitle: a.role_title,
         scope: a.scope || "hibrit",
         cloudActive: !!a.cloud_active,
+        phoneTheme: mobileUi.phoneTheme || 0,
         surfaceTheme: mobileUi.surfaceTheme,
         assistantTheme: ASSISTANT_THEMES.some((t) => t.id === a.assistant_theme) ? a.assistant_theme : "aurora",
         wallpaper: mobileUi.wallpaper,
@@ -4972,6 +5036,7 @@ export function registerPersonalAgentMobileApp({
     const { agent: a, ownerUser } = resolveAuthorizedAgent(params.id, { req, user, url });
     const modules = loadAgentModules(a.id);
     const linkedApps = loadAgentLinkedApps(a);
+    if (body?.phoneTheme !== undefined) need(Number.isInteger(body.phoneTheme) && body.phoneTheme >= 0 && body.phoneTheme <= 50, 400, "Telefon teması geçersiz");
     const valid = new Set([...SYSTEM_APP_KEYS, ...modules.map((m) => "mod:" + m.id), ...linkedApps.map((x) => x.key)]);
     const current = loadSpringboardLayout(a.id, modules, linkedApps);
 
@@ -5021,11 +5086,12 @@ export function registerPersonalAgentMobileApp({
       .run(a.id, ownerUser.id, JSON.stringify(nextLayout));
 
     let agentForHome = a;
-    if (body?.wallpaper !== undefined || body?.platformStyle !== undefined || body?.surfaceTheme !== undefined || body?.assistantTheme !== undefined) {
+    if (body?.phoneTheme !== undefined || body?.wallpaper !== undefined || body?.platformStyle !== undefined || body?.surfaceTheme !== undefined || body?.assistantTheme !== undefined) {
       ensureModuleColumns();
       const prevUi = jparse(a.mobile_ui_json, {});
       const mergedUi = normalizeMobileUi({
         ...prevUi,
+        ...(body?.phoneTheme !== undefined ? { phoneTheme: body.phoneTheme } : {}),
         ...(body?.wallpaper !== undefined ? { wallpaper: String(body.wallpaper) } : {}),
         ...(body?.platformStyle !== undefined ? { platformStyle: body.platformStyle === "android" ? "android" : "apple" } : {}),
         ...(body?.surfaceTheme !== undefined ? { surfaceTheme: body.surfaceTheme === "light" ? "light" : "dark" } : {}),
@@ -5038,6 +5104,7 @@ export function registerPersonalAgentMobileApp({
           .run(JSON.stringify(mergedUi), nextAstTheme, a.id, ownerUser.id);
         agentForHome = q("SELECT * FROM dot_agents WHERE id=?").get(a.id) || { ...a, mobile_ui_json: JSON.stringify(mergedUi), assistant_theme: nextAstTheme };
       } catch {
+        if (body?.phoneTheme !== undefined) need(false, 500, "Telefon teması kaydedilemedi");
         agentForHome = { ...a, mobile_ui_json: JSON.stringify(mergedUi), assistant_theme: nextAstTheme };
       }
     }
