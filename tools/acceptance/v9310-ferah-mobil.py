@@ -32,6 +32,9 @@ def api(path):
     if path.endswith("/dot/inventory"): return {"counts": COUNTS, "skills": {"platform": [], "custom": []}}
     if path.endswith("/dot/presentations"): return {"presentations": [DECK]}
     if "notes" in path: return {"items": NOTES, "notes": NOTES}
+    if path == "/api/ai/plan": return "SSE", {"t": "done", "plan": "- Stok listesini kur\n- Sipariş ekranını ekle", "kind": "app"}
+    if path in ("/api/ai/generate", "/api/ai/copilot"):
+        return "SSE", {"t": "done", "reply": "Hazır.", "html": "<!doctype html><html lang=tr><head><meta charset=utf-8><meta name=viewport content=\"width=device-width,initial-scale=1\"><title>Stok</title><style>body{font-family:system-ui;margin:0;padding:16px}main{max-width:40rem;margin:auto}.c{border:1px solid #ddd;border-radius:14px;padding:14px;margin:10px 0}</style></head><body><main><h1>Stok & Sipariş</h1><div class=c><b>Ürün hareketi</b><p>Eldeki adet 186</p></div><div class=c><b>Satılan</b><p>420 adet</p></div></main></body></html>"}
     return {"items": [], "apps": [], "projects": [], "messages": [], "providers": [], "jobs": [], "tasks": [], "reminders": [], "notes": [], "repos": []}
 
 
@@ -41,7 +44,10 @@ def handler(route):
     if u.hostname == "unpkg.com": return route.fulfill(path=str(VENDOR / Path(u.path).name), content_type="application/javascript")
     if f"{u.scheme}://{u.netloc}" != ORIGIN: return route.fulfill(status=200, body="")
     if u.path == "/config.js": return route.fulfill(content_type="application/javascript", body="window.GMS_CONFIG={api:location.origin};")
-    if u.path.startswith("/api/"): return route.fulfill(content_type="application/json", body=json.dumps(api(u.path)))
+    if u.path.startswith("/api/"):
+        res = api(u.path)
+        if isinstance(res, tuple): return route.fulfill(content_type="text/event-stream", body="data: " + json.dumps(res[1]) + "\n\n")
+        return route.fulfill(content_type="application/json", body=json.dumps(res))
     local = (ROOT / ("index.html" if u.path == "/" else u.path.lstrip("/"))).resolve()
     if str(local).startswith(str(ROOT)) and local.is_file() and u.path != "/sw.js":
         return route.fulfill(path=str(local), content_type=mimetypes.guess_type(str(local))[0] or "application/octet-stream")
@@ -110,6 +116,24 @@ def run(theme, accent):
             assert all(st["names"]) and st["h"] >= 36, (view, st)
             assert page.evaluate(NO_SCROLL_X), view
             page.screenshot(path=str(OUT / f"stage-{view}-{tag}.png"))
+        page.keyboard.press("Escape"); page.wait_for_timeout(400)
+        page.goto(ORIGIN + "/#ana"); page.wait_for_timeout(3000)
+
+        # Stüdyo çalışma çubuğu: tek satır, hızlı araçlar menüde, cihaz düğmeleri gizli
+        ta = page.locator(".main textarea:visible").first; ta.fill("Stok ve sipariş uygulaması"); ta.press("Enter"); page.wait_for_timeout(6000)
+        page.get_by_role("button", name="Hemen Kullan").click(timeout=15000); page.wait_for_timeout(1500)
+        page.evaluate("()=>window.__gmStudio.openView('preview')"); page.wait_for_timeout(1500)
+        bar = page.evaluate("""()=>{const v=s=>[...document.querySelectorAll(s)].filter(e=>e.getClientRects().length);
+          return {quick:v('.studio-quick-actions').length, devices:v('.stage-devices > button[aria-label$="görünümü"]').length,
+            barH:document.querySelector('.studio-workspace-bar').getBoundingClientRect().height}}""")
+        assert bar["quick"] == 0 and bar["devices"] == 0 and bar["barH"] <= 64, bar
+        page.locator(".studio-phone-more > details > summary").first.click(); page.wait_for_timeout(600)
+        items = page.evaluate("()=>[...document.querySelectorAll('.studio-phone-more details[open] button')].map(b=>[b.textContent.trim(),Math.round(b.getBoundingClientRect().width)])")
+        names = [n for n, _ in items]
+        assert "Tasarımı düzenle" in names and "Plan ve dağıtım" in names, names
+        assert min(w for _, w in items) >= 150, items
+        assert page.evaluate(NO_SCROLL_X), "Stüdyo yatay taşma"
+        page.screenshot(path=str(OUT / f"studio-menu-{tag}.png"))
         assert not errors, errors
         browser.close()
         print("✓", tag)
@@ -117,4 +141,4 @@ def run(theme, accent):
 
 for theme, accent in [("light", "sapphire"), ("dark", "amber"), ("light", "amber")]:
     run(theme, accent)
-print("v9.31.0 ferah mobil provası geçti")
+print("v9.31.1 ferah mobil provası geçti")

@@ -2750,13 +2750,15 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
       ${(outputTab==="tools"||outputTab==="canva")&&html`<button type="button" role="tab" id="studio-tab-tools" aria-label="Araçlar" title="Araçlar" aria-selected="true" aria-controls="studio-tools-output" onClick=${()=>openBag(false,false)}><${Icon} n="box" s=${18}/><span class="tab-l">Araçlar</span></button>`}
      </nav>
      <div class="studio-workspace-actions" role="group" aria-label="Tuval ve panel görünümü">
-      <div class="studio-quick-actions" role="group" aria-label="Hızlı tasarım ve yayın araçları">
+      ${!phone&&html`<div class="studio-quick-actions" role="group" aria-label="Hızlı tasarım ve yayın araçları">
        <button type="button" class=${"studio-quick-btn"+(outputTab==="design"?" is-active":"")} aria-label="Tasarımı düzenle" aria-pressed=${outputTab==="design"} title="Tasarımı düzenle" onClick=${openDesign}><${Icon} n="studioEditDesign" s=${16}/><span>Tasarımı düzenle</span></button>
        <button type="button" class=${"studio-quick-btn"+(outputTab==="web"?" is-active":"")} aria-label="Web sayfası aç" aria-pressed=${outputTab==="web"} title="Web sayfası aç" onClick=${openWebReference}><${Icon} n="studioOpenWeb" s=${16}/><span>Web sayfası aç</span></button>
        <button type="button" class=${"studio-quick-btn"+(outputTab==="desk"?" is-active":"")} aria-label="Plan ve dağıtım" aria-pressed=${outputTab==="desk"} title="Plan ve dağıtım" onClick=${()=>openDesk("release")}><${Icon} n="studioPlanDeploy" s=${16}/><span>Plan ve dağıtım</span></button>
        ${window.GitmappInfoHelp?.render?.("preview",{compact:true})}
-      </div>
+      </div>`}
       <div class=${phone?"studio-phone-more":"studio-more-views"}><${ComposerActions} top=${true} icon="more" label="Diğer görünümler ve araçlar" actions=${[
+       // v9.31.1: telefonda hızlı araçlar üst çubuktan bu menüye taşınır (tek satır, sade çubuk)
+       ...(phone?[["studioEditDesign","Tasarımı düzenle",openDesign,false,outputTab==="design"],["studioOpenWeb","Web sayfası aç",openWebReference,false,outputTab==="web"],["studioPlanDeploy","Plan ve dağıtım",()=>openDesk("release"),false,outputTab==="desk"]]:[]),
        ["server","Sunucu & Hosting",()=>openServerWorkspace("hosting"),false,outputTab==="server"&&serverSubTab!=="mail"],
        ["mail","Sunucu Mail Ayarları",()=>openServerWorkspace("mail"),false,outputTab==="server"&&serverSubTab==="mail"],
        ["studioImage","Görsel Atölyesi",()=>openImageWorkspace(),false,outputTab==="image"],

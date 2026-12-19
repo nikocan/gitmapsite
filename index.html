@@ -241,7 +241,7 @@
 <script src="spectrum/visual-guide.js?v=9.25.0"></script>
 <link rel="stylesheet" href="spectrum/serene-studio.css?v=9.27.3">
 <link rel="stylesheet" href="spectrum/studio-v3.css?v=9.30.1">
-<link rel="stylesheet" href="spectrum/ferah.css?v=9.31.0">
+<link rel="stylesheet" href="spectrum/ferah.css?v=9.31.1">
 <script>
 const {useState,useEffect,useMemo,useCallback,useRef}=React;
 document.addEventListener("pointerdown",()=>{document.documentElement.dataset.pointerFocus=""},true);
@@ -335,8 +335,13 @@ const ContentReportDialog=p=>React.createElement(getGmDlLegal().ContentReportDia
 const AdminComplianceReports=p=>React.createElement(getGmDlLegal().AdminComplianceReports,p);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.31.0";
+const VERSION="9.31.1";
 const CHANGELOG=[
+ {v:"9.31.1",date:"2026-12-19",items:[
+  "Stüdyo çalışma çubuğu telefonda tek satıra indi: Önizleme · Düzenle · Kod artık bölümlü tek bir sekme; Tasarımı düzenle, Web sayfası aç ve Plan ve dağıtım “…” menüsüne taşındı, kutulu ikonlar sade ikon oldu.",
+  "Önizleme araçlarında telefon/tablet/masaüstü boyut düğmeleri telefonda gizlendi (önizleme zaten telefon genişliğinde); Öğe seç gibi açık araçlar vurgu renginde gösteriliyor.",
+  "Gündüz temasında koyu kalan “İşin bitince haber verelim mi?” kartı ve “Uygulaman hazır” kutlama penceresi açık renge uyumlandı; bildirim kartı Stüdyo’da istem kutusunun üstüne binmiyor."
+ ]},
  {v:"9.31.0",date:"2026-12-19",items:[
   "Telefon görünümü ferahladı: Oti Yönetim Sahnesi telefonda tam ekran ve tek sütun açılıyor, sağa kayma ve kesilen kartlar giderildi; başlıktaki düğmeler tek satır ikona dönüştü, sekmelerde seçili olanın altında ışık çizgisi var.",
   "Sol menü sadeleşti: rengârenk ikon kutuları yerine tek renkli ikonlar; seçili sayfanın yazısı üzerinde yavaşça geçen ışık efekti ve üzerine gelince tek geçişlik parıltı eklendi. Menü açılırken satırlar sırayla geliyor.",
@@ -1991,7 +1996,7 @@ function deployProfile(repo,pkg){
 <script>const {InfoHelp}=window.GitmappInfoHelp.makeComponent({React,html,Icon});</script>
 <script src="spectrum/seven-tools.js?v=9.27.0"></script>
 <script src="spectrum/studio-delivery.js?v=9.24.0"></script>
-<script src="spectrum/seven-studio.js?v=9.27.5"></script>
+<script src="spectrum/seven-studio.js?v=9.31.1"></script>
 <script src="spectrum/seven-catalog.js?v=9.30.2"></script>
 <script src="spectrum/start-showcase.js?v=9.29.0"></script>
 <script src="spectrum/seven-pages.js?v=9.31.0"></script>

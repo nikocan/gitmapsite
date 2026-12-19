@@ -51,3 +51,19 @@ test("model seçicide diğer modeller katlanır bölümde", () => {
   const pages = read("spectrum/seven-pages.js");
   assert.match(pages, /<details class="gpt-more" open=\$\{openRest\}>/);
 });
+
+test("telefonda Stüdyo hızlı araçları \"…\" menüsüne taşınır", () => {
+  const studio = read("spectrum/seven-studio.js");
+  assert.match(studio, /\$\{!phone&&html`<div class="studio-quick-actions"/);
+  assert.match(studio, /\.\.\.\(phone\?\[\["studioEditDesign","Tasarımı düzenle",openDesign/);
+});
+
+test("telefon ikon kuralı menü öğelerini daraltmaz (yalnız tetikleyici)", () => {
+  assert.doesNotMatch(css, /\.studio-phone-more button/);
+  assert.match(css, /\.studio-phone-more > details > summary/);
+});
+
+test("gündüz temasında bildirim kartı ve kutlama penceresi açık yüzey kullanır", () => {
+  assert.match(css, /:root\[data-spectrum="light"\] \.mh-card,/);
+  assert.match(css, /:root\[data-spectrum="light"\] \.gm-cel-card \{/);
+});
