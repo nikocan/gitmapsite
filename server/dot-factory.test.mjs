@@ -408,3 +408,29 @@ test("Dot Fabrikası Faz 2: web_research, generate_image ve çok adımlı AI ara
   db.close();
 });
 
+
+test("v9.35 asistan silme: girişsiz 401, başkası 404, sahibi siler; modüller ve kayıtlar gider, projeler kalır", async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "gitmapp-dotdel-"));
+  const env = { ...process.env, PORT: "0", DB_PATH: join(dir, "db"), ADMIN_EMAIL: "admin@example.test", SECRET: randomBytes(32).toString("hex"), GITHUB_CLIENT_ID: "", GOOGLE_CLIENT_ID: "", CORE_FIRST_SCAN_MS: "3600000", FLEET_FIRST_MS: "3600000" };
+  const child = spawn(process.execPath, [server], { env, stdio: ["ignore", "pipe", "inherit"] });
+  t.after(async () => { if (child.exitCode === null) { const end = once(child, "exit"); child.kill(); await end; } rmSync(dir, { recursive: true, force: true }); });
+  const port = (await once(child.stdout, "data"))[0].toString().match(/API :(\d+)/)[1];
+  const req = async (m, p, body, tok) => { const r = await fetch(`http://127.0.0.1:${port}/api/${p}`, { method: m, headers: { "Content-Type": "application/json", ...(tok ? { Authorization: "Bearer " + tok } : {}) }, body: body ? JSON.stringify(body) : undefined }); return { status: r.status, ...(await r.json()) }; };
+  const u1 = (await req("POST", "auth/register", { email: "sil1@example.test", password: randomBytes(12).toString("hex") })).token;
+  const u2 = (await req("POST", "auth/register", { email: "sil2@example.test", password: randomBytes(12).toString("hex") })).token;
+  const agentId = (await req("POST", "dot-factory/agents", { blueprintId: "mini-erp", name: "Silinecek Dot" }, u1)).agent.id;
+  await req("POST", `dot-factory/agents/${agentId}/speak`, { message: "14.250 TL bulut sunucu gideri kaydet" }, u1);
+  const app = (await req("POST", "apps", { title: "Bağlı proje", html: "<html><body>x</body></html>" }, u1)).app;
+  await req("POST", `dot-factory/agents/${agentId}/linked-apps`, { appId: app.id }, u1);
+  assert.equal((await req("DELETE", `dot-factory/agents/${agentId}`)).status, 401);
+  assert.equal((await req("DELETE", `dot-factory/agents/${agentId}`, null, u2)).status, 404);
+  const del = await req("DELETE", `dot-factory/agents/${agentId}`, null, u1);
+  assert.equal(del.status, 200);
+  const st = await req("GET", "dot-factory/state", null, u1);
+  assert.equal(st.agents.length, 0);
+  assert.equal(st.summary.modules, 0);
+  assert.equal(st.summary.records, 0);
+  assert.ok(st.audits.some((a) => a.kind === "agent_deleted"));
+  assert.equal((await req("GET", `apps/${app.id}`, null, u1)).status, 200);
+  assert.equal((await req("DELETE", `dot-factory/agents/${agentId}`, null, u1)).status, 404);
+});

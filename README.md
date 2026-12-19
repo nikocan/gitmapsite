@@ -14,6 +14,17 @@ Bu bölüm ve [OpenAI geçiş sözleşmesi](docs/OPENAI-GECISI.md) güncel 9.0 d
 
 # Gitmapsite — Uygulama Dünyası
 
+## Proje ve asistan silme (v9.35.0)
+
+### Nerede
+`spectrum/seven-catalog.js` (`ProjectsPage`: onaylı silme penceresi, yukarı açılan "…" menüsü), `spectrum/seven-base.css` (`.btn.dang`), `server/dot-factory.mjs` (`DELETE /api/dot-factory/agents/:id`), `spectrum/dot-factory.js` (Asistanlarım › Ajan Ekibim silme), `spectrum/seven-pages.js` (sınır penceresinde "Projelerimi yönet").
+
+### Ne yapar
+Projeler sayfasında Sil açık bir onay penceresi açar (masaüstünde menü taşıp kapandığı için silme çalışmıyordu). Asistan yalnız sahibince silinir; asistana bağlı tüm `dot_*` kayıtları birlikte gider, denetim kaydı kalır, bağlı projeler silinmez.
+
+### Testler
+`node --test server/dot-factory.test.mjs` · `node tools/acceptance/v9350-delete.mjs` (ekranlar `validation/screens/v9350`).
+
 ## Davet QR'ı ve ücretsiz plan (v9.34.0)
 
 ### Nerede
