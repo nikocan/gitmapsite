@@ -164,3 +164,215 @@
     transition: none;
   }
 }
+
+/* ── v9.29.0 · Başlangıç: gerçek görselli tür kartları, sade mobil giriş, okunaklı gündüz ── */
+@layer oti {
+  :root[data-spectrum] #root .app.work-shell .gm-kind-cards {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 12px;
+    width: min(100%, 1080px);
+    margin: 18px auto 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  :root[data-spectrum] #root .app.work-shell .gm-kind-card-item { min-width: 0; }
+
+  :root[data-spectrum] #root .app.work-shell .gm-kind-card {
+    position: relative;
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    padding: 0 !important;
+    margin: 0;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.55) !important;
+    border-radius: 16px !important;
+    background: #0B1F44 !important;
+    box-shadow: 0 10px 24px -14px rgba(11, 31, 68, 0.55) !important;
+    cursor: pointer;
+  }
+
+  :root[data-spectrum] #root .app.work-shell .gm-kind-card img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.35s ease;
+  }
+
+  :root[data-spectrum] #root .app.work-shell .gm-kind-card:hover img { transform: scale(1.05); }
+
+  :root[data-spectrum] #root .app.work-shell .gm-kind-card:focus-visible {
+    outline: 3px solid #2563EB !important;
+    outline-offset: 3px !important;
+  }
+
+  :root[data-spectrum] #root .app.work-shell .gm-kind-card-tag {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    max-width: calc(100% - 16px);
+    padding: 4px 9px 4px 7px;
+    border-radius: 999px;
+    background: rgba(11, 31, 68, 0.78);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+    color: #FFFFFF;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+
+  :root[data-spectrum] #root .app.work-shell .gm-kind-card-tag > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  @media (max-width: 1100px) {
+    :root[data-spectrum] #root .app.work-shell .gm-kind-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+
+  /* Seçili tür düğmesi gece ve gündüzde aynı net mavi */
+  :root[data-spectrum] #root .app.work-shell .gm-home-starter-pills > button.on {
+    background: #2563EB !important;
+    border-color: #2563EB !important;
+    color: #FFFFFF !important;
+  }
+  :root[data-spectrum] #root .app.work-shell .gm-home-starter-pills > button.on svg { color: #FFFFFF !important; }
+
+  /* Telefon: tek satırda kaydırılan kartlar, sayfada yatay taşma yok */
+  @media (max-width: 820px) {
+    :root[data-spectrum] #root .app.work-shell .gm-kind-cards {
+      display: grid;
+      grid-template-columns: none;
+      grid-auto-flow: column;
+      grid-auto-columns: 46%;
+      gap: 10px;
+      width: 100%;
+      max-width: 100%;
+      margin: 14px 0 0;
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      scroll-snap-type: x mandatory;
+      scrollbar-width: none;
+      padding: 2px 2px 6px;
+      box-sizing: border-box;
+    }
+    :root[data-spectrum] #root .app.work-shell .gm-kind-cards::-webkit-scrollbar { display: none; }
+    :root[data-spectrum] #root .app.work-shell .gm-kind-card-item { scroll-snap-align: start; }
+    :root[data-spectrum] #root .app.work-shell .gm-kind-card { border-radius: 14px !important; }
+
+    /* Sade üst çubuk: ana girişte yalnız menü ve marka */
+    :root[data-spectrum] #root .app.work-shell[data-screen="ana"] header.work-bar {
+      background: transparent !important;
+      border: 0 !important;
+      box-shadow: none !important;
+      -webkit-backdrop-filter: none !important;
+      backdrop-filter: none !important;
+    }
+    :root[data-spectrum] #root .app.work-shell[data-screen="ana"] header.work-bar :is(.gm-repo-crumb, .gm-info-tip-btn, .gm-sahne-trigger) {
+      display: none !important;
+    }
+
+    /* İstem ortada: başlık + istem + tür düğmeleri + kartlar ekranın ortasında */
+    :root[data-spectrum] #root .app.work-shell[data-screen="ana"] .gm8-home.home-reference .home-reference-hero {
+      min-height: calc(var(--app-h, 760px) - var(--work-bar-h, 56px) - 8px) !important;
+      justify-content: center !important;
+      padding: 8px 16px 24px !important;
+      gap: 14px !important;
+      box-sizing: border-box !important;
+    }
+    :root[data-spectrum] #root .app.work-shell[data-screen="ana"] .gm8-home.home-reference .gm-composer-shell {
+      position: static !important;
+      width: 100% !important;
+      padding: 0 !important;
+      background: none !important;
+      z-index: auto !important;
+    }
+    :root[data-spectrum] #root .app.work-shell[data-screen="ana"] .gm8-home #home-reference-title {
+      font-size: clamp(31px, 8.6vw, 38px) !important;
+      font-weight: 800 !important;
+      line-height: 1.1 !important;
+      letter-spacing: -0.04em !important;
+      text-align: center !important;
+    }
+    :root[data-spectrum] #root .app.work-shell[data-screen="ana"] .gm8-home .home-reference-composer textarea {
+      font-size: 16px !important;
+      min-height: 48px !important;
+      white-space: pre-wrap !important;
+      overflow-wrap: anywhere !important;
+    }
+    :root[data-spectrum] #root .app.work-shell[data-screen="ana"] .gm8-home .gm-home-starter-pills {
+      display: grid !important;
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      gap: 8px !important;
+      width: 100% !important;
+    }
+    :root[data-spectrum] #root .app.work-shell[data-screen="ana"] .gm8-home .gm-home-starter-pills > button {
+      min-height: 44px !important;
+      justify-content: center !important;
+      font-size: 14px !important;
+      font-weight: 700 !important;
+    }
+
+    /* Gündüz: telefonda net, ayırt edilebilir renkler */
+    :is(html[data-appearance="light"], :root[data-spectrum="light"]) #root .app.work-shell[data-screen="ana"] .gm8-home #home-reference-title {
+      color: #0B1F44 !important;
+    }
+    :is(html[data-appearance="light"], :root[data-spectrum="light"]) #root .app.work-shell[data-screen="ana"] .gm8-home form.home-reference-composer {
+      background: #FFFFFF !important;
+      border: 1.5px solid #C3CFE2 !important;
+      box-shadow: 0 12px 28px -16px rgba(11, 31, 68, 0.45) !important;
+    }
+    :is(html[data-appearance="light"], :root[data-spectrum="light"]) #root .app.work-shell[data-screen="ana"] .gm8-home .home-reference-composer textarea {
+      color: #0B1F44 !important;
+    }
+    :is(html[data-appearance="light"], :root[data-spectrum="light"]) #root .app.work-shell[data-screen="ana"] .gm8-home .home-reference-composer textarea::placeholder {
+      color: #4A5B78 !important;
+      opacity: 1 !important;
+    }
+    :is(html[data-appearance="light"], :root[data-spectrum="light"]) #root .app.work-shell[data-screen="ana"] .gm8-home .gm-home-starter-pills > button {
+      background: #FFFFFF !important;
+      border: 1.5px solid #C3CFE2 !important;
+      color: #0B1F44 !important;
+    }
+    :is(html[data-appearance="light"], :root[data-spectrum="light"]) #root .app.work-shell[data-screen="ana"] .gm8-home .gm-home-starter-pills > button.on {
+      background: #2563EB !important;
+      border-color: #2563EB !important;
+      color: #FFFFFF !important;
+    }
+    :is(html[data-appearance="light"], :root[data-spectrum="light"]) #root .app.work-shell[data-screen="ana"] .gm8-home .gm-home-starter-pills > button.on svg {
+      color: #FFFFFF !important;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-spectrum] #root .app.work-shell .gm-kind-card img { transition: none; }
+  :root[data-spectrum] #root .app.work-shell .gm-kind-card:hover img { transform: none; }
+}
+
+/* ── v9.29.0 · Tarama düzeltmeleri ── */
+@layer oti {
+  /* Sayfa başlığı bloğu (Figma, Depo, Kod Ajanı…) yan düğmeler yüzünden 0 genişliğe düşmesin */
+  :root[data-spectrum] #root .app.work-shell .depo-top > .depo-h {
+    flex: 1 1 260px !important;
+    min-width: min(100%, 260px) !important;
+  }
+
+  @media (max-width: 820px) {
+    /* Telefonda sade üst çubuk: menü, depo, Sohbet/Geliştir ve Oti. Bilgi, sahne ve geri bildirim menüde. */
+    :root[data-spectrum] #root .app.work-shell header.work-bar :is(.gm-info-tip-btn, .gm-sahne-trigger, .ag-top-fb-btn) {
+      display: none !important;
+    }
+    :root[data-spectrum] #root .app.work-shell:not([data-screen="studio"]) header.work-bar .ag-right-trigger {
+      display: none !important;
+    }
+  }
+}

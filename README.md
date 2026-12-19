@@ -14,6 +14,17 @@ Bu bölüm ve [OpenAI geçiş sözleşmesi](docs/OPENAI-GECISI.md) güncel 9.0 d
 
 # Gitmapsite — Uygulama Dünyası
 
+## Başlangıç vitrini (v9.29.0)
+
+### Nerede
+`spectrum/start-showcase.js` (`window.GitmappStartShowcase`), `spectrum/seven-pages.js` → `HomePage`, stiller `spectrum/studio-v3.css` (v9.29.0 bölümü).
+
+### Ne yapar
+Başlangıç istem kutusundaki örnek fikri daktilo gibi yazıp siler ve sıradakine geçer (yalnız DOM `placeholder`'ı değişir, sayfa yeniden çizilmez; sekme gizliyken, kutu doluyken veya hareket azaltma açıkken durur). Uygulama, Web Tasarım, Oyun ve Asistan Oluştur seçimine göre gerçek görselli altı kart gösterir; kartta yalnız simge ve ad yazar. Karta dokunmak istemi doldurur, asistan kartları asistan oluşturucuyu açar. Telefonda istem ortada durur, üst menü sadeleşir, kartlar yatay kaydırılır; gündüz modunda renkler koyulaştırılır.
+
+### Testler
+`node --test server/start-showcase.test.mjs`
+
 ## Stüdyo v3 kabuğu (v9.28.0)
 
 ### Nerede

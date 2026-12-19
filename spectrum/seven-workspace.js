@@ -564,8 +564,8 @@ function StoreCard({r,cat,onPick,onDetail,sec}){
 function StoreHome({openCat,goWizard}){
  return html`<div>
   <div style=${{background:"linear-gradient(135deg,#20201f,#1b1b1a)",border:"1px solid #353533",borderRadius:16,padding:"34px 32px",marginBottom:20,position:"relative",overflow:"hidden"}}>
-   <div style=${{fontSize:13,letterSpacing:".12em",color:"var(--acc)",fontWeight:700}}>UYGULAMA DÜNYASI</div>
-   <h1 style=${{fontSize:32,margin:"8px 0 10px",lineHeight:1.2}}>İşletmenize uygulama, günler içinde yayında</h1>
+   <div style=${{fontSize:13,letterSpacing:".12em",color:"#93C5FD",fontWeight:700}}>UYGULAMA DÜNYASI</div>
+   <h1 style=${{fontSize:32,margin:"8px 0 10px",lineHeight:1.2,color:"#FFFFFF"}}>İşletmenize uygulama, günler içinde yayında</h1>
    <p style=${{color:"#d1d1c9",fontSize:16,maxWidth:640,lineHeight:1.6,margin:0}}>Binlerce hazır açık kaynak uygulamadan birini seçin. Lisansını ve güvenliğini biz kontrol ederiz, markanıza göre özelleştiririz, alan adı ve sunucuyla yayına alırız. İsterseniz App Store ve Google Play'e kadar götürürüz. Teknik bilgi gerekmez.</p>
    <div style=${{display:"flex",gap:10,marginTop:20,flexWrap:"wrap"}}><button class="btn" style=${{padding:"12px 20px",fontSize:15}} onClick=${()=>goWizard(null)}><${Icon} n="sparkles" s=${16}/> Uygulamamı oluştur</button><a class="btn g" style=${{padding:"12px 20px",fontSize:15}} href="#paketler">Paketler ve fiyatlar</a></div>
   </div>
@@ -670,7 +670,7 @@ function Wizard({pick,setPick,orders,setOrders,toast,go,uid}){
   if(S.whatsapp){const num=S.whatsapp.replace(/\D/g,"");window.open(`https://wa.me/${num}?text=${encodeURIComponent(txt)}`,"_blank")}
   toast("Talebiniz alındı: "+o.id);setPick(null);go("siparislerim");
  }
- const Opt=({k,v,t,d})=>html`<div class="box" style=${{margin:0,cursor:"pointer",borderColor:f[k]===v?"rgba(255,255,255,.55)":"var(--line)",background:f[k]===v?"#2c2c2e":"var(--card)"}} onClick=${()=>u(k,v)}><b>${iconLabel(t)}</b><div style=${{color:"var(--mut)",fontSize:12.5,marginTop:4,lineHeight:1.5}}>${d}</div></div>`;
+ const Opt=({k,v,t,d})=>html`<button type="button" class="box" aria-pressed=${f[k]===v} style=${{margin:0,cursor:"pointer",width:"100%",textAlign:"left",font:"inherit",color:"var(--txt, inherit)",borderWidth:f[k]===v?2:1,borderStyle:"solid",borderColor:f[k]===v?"#2563EB":"var(--line)",background:f[k]===v?"color-mix(in srgb, #2563EB 12%, var(--card))":"var(--card)"}} onClick=${()=>u(k,v)}><b>${iconLabel(t)}</b><div style=${{color:"var(--mut)",fontSize:12.5,marginTop:4,lineHeight:1.5}}>${d}</div></button>`;
  return html`<div><h1>Uygulamamı Oluştur</h1><p class="sub">Birkaç adımda ihtiyacınızı anlatın; teklifinizi ve yol haritanızı hazırlayalım.</p>
   <div class="chips">${steps.map((s,i)=>html`<span class=${"chip"+(i===step?" on":"")} onClick=${()=>{if(i<step||steps.slice(0,i).every((_,j)=>can[j]()))setStep(i)}}>${i+1}. ${s}</span>`)}</div>
   <div class="box" style=${{padding:20}}>

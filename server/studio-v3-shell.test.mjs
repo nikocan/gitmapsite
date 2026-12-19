@@ -10,20 +10,20 @@ test("v9.28.0 Stüdyo v3 kabuğu: stil dosyası en son yüklenir ve Güncellemel
   assert.match(html, /const VERSION="9\.28\.\d+";|const VERSION="9\.(?:29|[3-9]\d)\.\d+";/);
   assert.match(html, /\{v:"9\.28\.0",date:"2026-12-19",items:\[\n  "Stüdyo v3 kabuğu/);
   const serene = html.indexOf("spectrum/serene-studio.css");
-  const v3 = html.indexOf("spectrum/studio-v3.css?v=9.28.0");
+  const v3 = html.indexOf("spectrum/studio-v3.css?v=9.2");
   assert.ok(serene > 0 && v3 > serene, "studio-v3.css serene-studio.css'ten sonra yüklenmeli");
   assert.match(html, /<\$\{AntigravitySidebarQuickNav\} activeView=\$\{view\} runningCount=\$\{organized\.counts\.running\} isAdmin=\$\{!!auth\.user\?\.admin\} onGo=\$\{k=>\{resetRail\(\);setMore\(false\);navGo\(k\)\}\}/);
 });
 
 test("v9.28.0 Stüdyo v3 stili kabukla sınırlı, kalın sol çizgi yok, odak görünür", () => {
   const css = read("spectrum/studio-v3.css");
-  const rules = css.replace(/\/\*[\s\S]*?\*\//g, "");
+  const rules = css.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*@(?:media|supports)[^{]*\{/gm, "");
   assert.equal(/iframe|\.preview|gm-preview/.test(rules), false, "önizleme alanına dokunmaz");
   assert.equal(/border-left\s*:\s*(?:[2-9]|\d{2,})px/.test(rules), false, "kalın sol vurgu çizgisi yok");
   assert.match(rules, /\.sv3-mod:focus-visible\s*\{[^}]*outline:/);
-  assert.match(rules, /prefers-reduced-motion/);
+  assert.match(css, /prefers-reduced-motion/);
   for (const sel of rules.match(/^[^@{}\n][^{}]*\{/gm) || []) {
-    if (/^\s*(?:from|to|\d+%)/.test(sel) || /^\s*:root\s*\{/.test(sel)) continue;
+    if (/^\s*(?:from|to|\d+%)/.test(sel) || /^\s*:root\s*\{/.test(sel.trim())) continue;
     assert.match(sel, /\.app\.work-shell|\.sv3-mod/, "seçici kabukla sınırlı olmalı: " + sel.trim());
   }
 });
