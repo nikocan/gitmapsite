@@ -340,6 +340,13 @@ Kontrol için `node --test server/home-light.test.mjs` komutunu çalıştır. iP
 - **Sınırlar:** Doğrudan sayfa/görsel okumak giriş gerektirir; anahtar sözcük araması misafire açıktır. Özel ağ, kullanıcı adı/parola içeren URL ve yönlendirmeler mevcut DNS/URL denetiminden geçer. Sorgu, süre, yanıt boyutu ve eşzamanlı istekler sınırlıdır. "Web araması yapma" gibi tercihler korunur. JavaScript ile oluşan içeriğin yalnız başlık/açıklaması okunabildiyse bu durum belirtilir. İptal veya proje değişiminden gelen eski sonuçlar önizlemeyi değiştirmez.
 - **Testler:** `node --test server/flow-research.test.mjs server/web-reference.test.mjs server/web-explorer.test.mjs server/studio-web-research.test.mjs server/copilot-web-research.test.mjs server/studio-web-handoff.test.mjs server/studio-web-preview.test.mjs`, `node --test server/*.test.mjs`, `node tools/rules-check.mjs origin/develop HEAD`.
 
+## Dribbble Tasarımından Üretim (v9.27.5)
+
+- **Nerede?** `server/dribbble-reference.mjs`; bağlantı `server/studio-web-research.mjs` (niyet ve okuma) ve `server/server.mjs` `addStudioWebContext` (model bağlamı). Arayüzde Stüdyo › Ekler › “Dribbble tasarımından üret” (`spectrum/seven-studio.js`).
+- **Ne yapar?** İstemdeki `dribbble.com/shots/…` adresini veya “Dribbble'dan … tasarımı bul” isteğini tanır. Shot sayfasından başlık, tasarımcı, açıklama, renk paleti ve etiketleri okur; kapak görselini yalnız `cdn.dribbble.com` adresinden, en fazla 1,5 MB PNG/JPEG/WebP olarak alır ve görsel okuyabilen modele ekler. Model yerleşimi, tipografiyi, renkleri ve bileşen dilini çalışan HTML'e dönüştürür; görünmeyen ekranları aynı dille tamamlar. Logo, marka adı ve özgün illüstrasyon kopyalanmaz; kaynak shot HTML başında ilham notu olarak yazılır. Görsel verisi istemciye yayınlanan araştırma sonucunda taşınmaz. Çalışma günlüğüne `dribbble-reference` adımı düşer.
+- **Sınırlar:** Ağ erişimi `web-reference.mjs` DNS/URL denetimi ve istek sınırlarıyla yapılır; okuma giriş gerektirir. Dribbble sayfayı engellerse akış durmaz; kullanıcıdan ekran görüntüsü istenir. Arama, mevcut arama sağlayıcısıyla `site:dribbble.com/shots` sorgusu yapar.
+- **Testler:** `node --test server/dribbble-reference.test.mjs server/studio-web-research.test.mjs server/web-reference.test.mjs`.
+
 ## Günlük Fikir Laboratuvarı (v8.2.0)
 
 - **Nerede?** Otomasyonlar, Keşfet ve Şablonlar; `server/idea-discovery.mjs` ve `spectrum/daily-ideas.js`.
