@@ -1017,6 +1017,40 @@
   padding: 12px 14px;
 }
 
+.model-popover.copilot-popover .copilot-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 12px 14px 14px;
+}
+
+.model-popover.copilot-popover .copilot-section + .copilot-section {
+  border-top: 1px solid rgba(148, 163, 184, 0.16);
+  padding-top: 12px;
+}
+
+.model-popover.copilot-popover .copilot-section-title {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.68;
+  margin: 0 0 8px 4px;
+}
+
+.model-popover.copilot-popover .copilot-section .gpt-choices {
+  padding: 0;
+  gap: 6px;
+}
+
+.model-popover.copilot-popover .copilot-option {
+  min-height: 44px;
+}
+
+.model-popover.copilot-popover .copilot-admin-models .gpt-choices {
+  margin-top: 4px;
+}
+
 /* ==================== 10. Top Bar Right Cluster Harmony (IMG_1909) ==================== */
 :root[data-spectrum] #root .app.work-shell .work-bar .gm-wb-right {
   display: inline-flex !important;

@@ -2343,6 +2343,8 @@ route("GET", "/api/ai/models", async ({ user }) => {
     return { provider, label, keyUrl, hint, connected: !!byokAccount(user, provider), last4: stored?.last4 };
   });
   const defaultConcrete = choosePlatformEntry(entries, "build", "app", CFG.aiModel || null)?.id || platform[0]?.id || null;
+  const admin = isAdmin(user);
+  const showModels = Boolean(admin && E.COPILOT_SHOW_MODELS === "1");
   return {
     chatgptEnabled: false,
     apiBillingSeparate: true,
@@ -2350,13 +2352,15 @@ route("GET", "/api/ai/models", async ({ user }) => {
     displayBrand: "Gopilot",
     engineName: "Neon Orkestra",
     defaultProfile: NEON_ORCHESTRATOR_ID,
-    activeProviders: platformAccounts().map(a => a.id),
-    platform,
+    showModels,
+    showModelsToUsers: false,
+    activeProviders: admin ? platformAccounts().map(a => a.id) : [],
+    platform: admin ? platform : [],
     antigravityModels,
-    byok,
+    byok: admin ? byok : [],
     tiers: TIER_CREDITS,
-    default: defaultConcrete,
-    auto: Object.fromEntries(["app", "site", "game"].map(kind => [kind, choosePlatformEntry(entries, "build", kind)?.id || defaultConcrete])),
+    default: admin ? defaultConcrete : NEON_ORCHESTRATOR_ID,
+    auto: admin ? Object.fromEntries(["app", "site", "game"].map(kind => [kind, choosePlatformEntry(entries, "build", kind)?.id || defaultConcrete])) : { app: NEON_ORCHESTRATOR_ID, site: NEON_ORCHESTRATOR_ID, game: NEON_ORCHESTRATOR_ID },
     error: platform.length ? null : issue,
   };
 });
@@ -4146,7 +4150,7 @@ route("GET", "/api/me/activity-diagnostics", ({ user }) => {
 // ---------- Yönetim › Yapay zekâ sağlayıcıları: anahtarları SSH'sız, yeniden başlatmadan yönet ----------
 // Panelden girilen değer veritabanında şifreli saklanır ve sunucu dosyasındaki (ortam) değerin önüne geçer.
 db.exec("CREATE TABLE IF NOT EXISTS ai_secrets(name TEXT PRIMARY KEY, enc TEXT NOT NULL, last4 TEXT, updated TEXT DEFAULT (datetime('now')))");
-const AI_FIELDS = { GEMINI_API_KEY: 1, OPENAI_API_KEY: 1, OPENROUTER_API_KEY: 1, AI_BASE: 0, AI_KEY: 1, AI_MODEL: 0, AI_MODELS: 0, COPILOT_MODEL: 0, HELPER_MODEL: 0, VISION_MODEL: 0, AGENT_MODEL: 0, DOT_TEXT_MODEL: 0, GIT_ADMIN_MODEL: 0, AI_FALLBACKS: 0, AI_PROFILE_AUTO: 0 }; // 1 = gizli
+const AI_FIELDS = { GEMINI_API_KEY: 1, OPENAI_API_KEY: 1, OPENROUTER_API_KEY: 1, AI_BASE: 0, AI_KEY: 1, AI_MODEL: 0, AI_MODELS: 0, COPILOT_MODEL: 0, HELPER_MODEL: 0, VISION_MODEL: 0, AGENT_MODEL: 0, DOT_TEXT_MODEL: 0, GIT_ADMIN_MODEL: 0, COPILOT_SHOW_MODELS: 0, AI_FALLBACKS: 0, AI_PROFILE_AUTO: 0 }; // 1 = gizli
 const AI_READONLY = new Set(["AI_BASE", "AI_FALLBACKS", "AI_PROFILE_AUTO"]);
 let AI_NOTE = "";
 const AI_ENV0 = Object.fromEntries(Object.keys(AI_FIELDS).map((k) => [k, E[k] || ""]));
@@ -4190,7 +4194,7 @@ function aiAdminState() {
     const src = AI_READONLY.has(name) ? "politika" : rows[name] ? "panel" : AI_ENV0[name] ? "sunucu" : "yok";
     return { name, secret: !!secret, source: src, set: !!v, value: secret ? null : v, last4: secret && v ? v.slice(-4) : null, updated: rows[name]?.updated || null, readOnly: AI_READONLY.has(name) };
   });
-  return { fields, fallbacks: fallbackChain(), primary: primaryName(), activeProviders: platformAccounts().map(a => a.id), base: CFG.aiBase || OPENAI_BASE, note: AI_NOTE, providerPolicy: "multi-provider", displayBrand: "Gopilot", engineName: "Neon Orkestra", apiBillingSeparate: true };
+  return { fields, fallbacks: fallbackChain(), primary: primaryName(), activeProviders: platformAccounts().map(a => a.id), base: CFG.aiBase || OPENAI_BASE, note: AI_NOTE, providerPolicy: "multi-provider", displayBrand: "Gopilot", engineName: "Neon Orkestra", apiBillingSeparate: true, showModels: E.COPILOT_SHOW_MODELS === "1" };
 }
 const adminByok = user => q("SELECT provider,last4 FROM user_keys WHERE user_id=? AND provider IN ('gemini','openai','openrouter')").all(user.id);
 route("GET", "/api/admin/ai", ({ user }) => ({ ...aiAdminState(), byok: adminByok(user) }));
@@ -4204,6 +4208,7 @@ route("PUT", "/api/admin/ai", ({ body, user }) => {
   if (name === "GEMINI_API_KEY") need(value.length >= 16 && geminiKey(value), 400, "Gemini API anahtarı geçersiz veya başka bir hizmete ait.");
   else if (name === "OPENAI_API_KEY") need(value.length >= 16 && openAIKey(value), 400, "OpenAI API anahtarı geçersiz veya başka bir hizmete ait.");
   else if (name === "OPENROUTER_API_KEY") need(value.length >= 16 && openRouterKey(value), 400, "OpenRouter API anahtarı geçersiz veya başka bir hizmete ait.");
+  else if (name === "COPILOT_SHOW_MODELS") need(value === "0" || value === "1", 400, "Değer 0 veya 1 olmalı.");
   else if (AI_FIELDS[name]) need(false, 400, "Desteklenmeyen gizli ayar.");
   else {
     const models = name === "AI_MODELS" ? value.split(",").map(id => id.trim()).filter(Boolean) : [value];
