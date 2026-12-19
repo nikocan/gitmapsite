@@ -896,6 +896,12 @@ Mantık kapıları: `node --test server/*.test.mjs`, `node --test tools/acceptan
 - **Ne yapar:** güncel tasarım isteğinin önceki tema, şablon ve görsel dersleri değiştirebilmesini aynı talimatla açıklar. Mevcut değişkenler yalnız istek dışında kalan alanlarda korunur; köşe değeri `0` da geçerlidir. Öğeye uygulanacak değerler izin listesiyle süzülür; çerçeve, saydam yüzey ve gölge seçenekleri erişilebilirlik ve komut/URL sınırlarını kaldırmaz.
 - **Testler:** `node --test server/design-policy.test.mjs server/design-selection.test.mjs`; öncelik sırası, oyun kapsamı, sıfır köşe değeri, izinli stil değerleri ve seçili öğe sınırları.
 
+## Oti Akışı: otomatik sağ panel, Sıradaki işler ve kutlama (v9.36.0)
+
+- **Nerede:** `spectrum/oti-flow.js`, `spectrum/oti-flow.css`; sohbet bağlantısı `spectrum/seven-pages.js` (prompt altı ve yanıt sonu), sağ panel düzeltmeleri `spectrum/right-web-panel.js/.css`, `spectrum/touch-gestures.css`, `spectrum/studio-v3.css`.
+- **Ne yapar:** Sohbet yanıtında tam HTML belgesi, SVG veya görsel bağlantısı bulunursa çıktıyı `gm:preview-artifact` ile sağ panele verir ve paneli Önizleme'de açar. Stüdyo (`gm:studio-run`) ve Kod Ajanı işleri başlarken geniş ekranda Akış'ı, bitince Önizleme'yi gösterir; panel kullanıcı tarafından başka sekmede açıldıysa değiştirmez. Tercih `localStorage` `gm.oti.autoPanel` ("0" kapalı). Yeni sohbette prompt altında en fazla dört "Sıradaki iş" gösterir: başarısız Actions, önizleme sorunları, bekleyen onay, açık PR, PR'sız dal, kişisel asistan onayları ve geliştirmesi; veri mevcut `/api/me/github/*` ve `/api/dot-factory/state` uçlarından okunur, yeni sunucu ucu yoktur. Dokunuş öneriyi prompt alanına yazar, göndermez. Başarı anında `oti-celebrate` rozeti; `prefers-reduced-motion` açıkken konfeti yok. Olaylar `gm:track` `oti_flow` ile izlenir.
+- **Testler:** `node --test server/oti-flow.test.mjs` (görsel çıktı algılama, öncelik sırası, asistan önerileri); `tools/acceptance/v9340-oti-flow.mjs` (390/360/1440 px, ekranlar `validation/screens/v9340`).
+
 ## Kod Ajanı + Full Connect (v6.4)
 
 - **Nerede:** Yönetim › GitHub › Kod Ajanı (`#kod-ajani`, yalnız yönetici). Sunucu: `server/code-agent.mjs`.

@@ -105,7 +105,7 @@
 <script src="next-design/tokens.js?v=6.62.0"></script>
 <script src="next-design/studio.js?v=6.62.0"></script>
 <link rel="stylesheet" href="spectrum/mobile-workspace.css?v=9.17.0">
-<link rel="stylesheet" href="spectrum/right-web-panel.css?v=9.24.0">
+<link rel="stylesheet" href="spectrum/right-web-panel.css?v=9.36.0">
 <link rel="stylesheet" href="spectrum/github-panel.css?v=9.16.0">
 <link rel="stylesheet" href="spectrum/publish-center.css?v=9.6.0">
 <link rel="stylesheet" href="spectrum/work-panel.css?v=7.4.0">
@@ -116,7 +116,7 @@
 <link rel="stylesheet" href="spectrum/magic-prompt.css?v=6.71.0">
 <link rel="stylesheet" href="spectrum/welcome-auth.css?v=8.3.1">
 <link rel="stylesheet" href="spectrum/envato-showcase.css?v=6.94.0">
-<link rel="stylesheet" href="spectrum/touch-gestures.css?v=8.6.1">
+<link rel="stylesheet" href="spectrum/touch-gestures.css?v=9.36.0">
 <link rel="stylesheet" href="spectrum/element-tools.css?v=9.27.2">
 <link rel="stylesheet" href="spectrum/code-workspace.css?v=9.17.0">
 <link rel="stylesheet" href="spectrum/server-workspace.css?v=6.85.0">
@@ -153,9 +153,10 @@
 <script src="spectrum/touch-gestures.js?v=9.27.2"></script>
 <script src="spectrum/connect-pane.js?v=9.0.0"></script>
 <script src="spectrum/work-panel.js?v=9.24.0"></script>
+<script src="spectrum/oti-flow.js?v=9.36.0"></script>
 <script src="spectrum/studio-web-intent.js?v=9.0.2"></script>
 <script src="spectrum/github-panel.js?v=9.6.0"></script>
-<script src="spectrum/right-web-panel.js?v=9.30.0"></script>
+<script src="spectrum/right-web-panel.js?v=9.36.0"></script>
 <script src="spectrum/workspace-context-bar.js?v=9.27.0"></script>
 <script src="spectrum/multi-repo.js?v=9.27.0"></script>
 <script src="spectrum/studio-controls.js?v=8.5.1"></script>
@@ -168,7 +169,7 @@
 <script src="spectrum/agent-cloud-mobile.js?v=7.11.0"></script>
 <script src="spectrum/agent-phone-studio.js?v=9.15.0"></script>
 <script src="spectrum/assistant-ecosystem.js?v=9.12.0"></script>
-<script src="spectrum/dot-factory.js?v=9.36.0"></script>
+<script src="spectrum/dot-factory.js?v=9.37.0"></script>
 <script src="spectrum/admin-command-studio.js?v=9.21.1"></script>
 <script src="spectrum/repo-pipeline.js?v=6.102.0"></script>
 <script src="spectrum/code-workspace.js?v=9.24.0"></script>
@@ -243,7 +244,8 @@
 <link rel="stylesheet" href="spectrum/visual-guide.css?v=9.27.2">
 <script src="spectrum/visual-guide.js?v=9.25.0"></script>
 <link rel="stylesheet" href="spectrum/serene-studio.css?v=9.27.3">
-<link rel="stylesheet" href="spectrum/studio-v3.css?v=9.30.1">
+<link rel="stylesheet" href="spectrum/studio-v3.css?v=9.36.0">
+<link rel="stylesheet" href="spectrum/oti-flow.css?v=9.36.0">
 <script>
 const {useState,useEffect,useMemo,useCallback,useRef}=React;
 document.addEventListener("pointerdown",()=>{document.documentElement.dataset.pointerFocus=""},true);
@@ -338,9 +340,16 @@ const ContentReportDialog=p=>React.createElement(getGmDlLegal().ContentReportDia
 const AdminComplianceReports=p=>React.createElement(getGmDlLegal().AdminComplianceReports,p);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.36.0";
+const VERSION="9.37.0";
 const CHANGELOG=[
- {v:"9.36.0",date:"2026-12-19",items:["Kişisel asistan sohbetinde Becerilerim yaz. Kendi metin becerini ekle, güncelle ve kişisel OpenRouter hesabınla çalıştır."]},
+ {v:"9.37.0",date:"2026-12-19",items:["Kişisel asistan sohbetinde Becerilerim yaz. Kendi metin becerini ekle, güncelle ve kişisel OpenRouter hesabınla çalıştır."]},
+ {v:"9.36.0",date:"2026-12-19",items:[
+  "Sohbette Oti tam bir web sayfası, çizim ya da görsel ürettiğinde sağ panel kendiliğinden Önizleme ile açılır; Stüdyo veya Kod Ajanı çalışırken geniş ekranda önce Akış görünür, iş bitince Önizleme’ye geçer. Bu davranış Sohbet’i bölmez, panel kapatılınca sohbete dönülür.",
+  "Yeni sohbette prompt kutusunun altında “Sıradaki işler” var: başarısız GitHub testleri, açık PR’lar, PR’ı olmayan dallar, önizleme sorunları ve kişisel asistanının bekleyen onaylarından çıkarılır. Birine dokununca öneri prompt alanına yazılır; göndermeden önce düzenleyebilirsin.",
+  "Kişisel asistanın varsa Oti onu geliştirmek için öneri sunar ve planı seninle birlikte çıkarır.",
+  "Başarılı işlerde (önizleme hazır, Kod Ajanı bitti) üstte kısa, neşeli bir tamamlandı rozeti ve konfeti görünür; hareketi azalt ayarında sade bir rozet gösterilir.",
+  "Sağ panel telefonda düzeltildi: görünmeyen boyutlandırma tutamacı ve işe yaramayan sabitle/tam ekran düğmeleri kaldırıldı, Akış sekmesi ilk sıraya alındı ve seçili bölüm görünür kalıyor, kod kaynağı ve dosya düğmeleri 36 px’e büyütüldü, seçili sekmedeki alt şerit yerine sade ton kullanıldı."
+ ]},
  {v:"9.35.0",date:"2026-12-19",items:[
   "📱 Yeni Gitmapp uygulaması: QR Asistan. Keşfet’in en üstündeki “Gitmapp Uygulamaları” rafından ya da menüden açılır. Kart oluştur, telefonunda dikey tam ekran QR göster (ekran açık kalır); okutan kişi uygulama kurmadan senin asistanınla yazışır ya da sesli konuşur",
   "🗣️ Ziyaretçi sayfası: asistan yalnız senin yazdığın bilgileri paylaşır, kısa ve sesli okunabilir yanıt verir; mikrofonla konuşma ve yanıtları sesli dinleme tarayıcıda çalışır. “Bana geri dönsün” düğmesiyle ad ve iletişim bırakılır",
@@ -2006,7 +2015,7 @@ function deployProfile(repo,pkg){
 <script src="spectrum/mobile-lab.js?v=9.33.0"></script>
 <script src="spectrum/seven-studio.js?v=9.33.0"></script>
 <script src="spectrum/seven-catalog.js?v=9.35.0"></script><script src="spectrum/start-showcase.js?v=9.29.0"></script>
-<script src="spectrum/seven-pages.js?v=9.34.0"></script>
+<script src="spectrum/seven-pages.js?v=9.36.0"></script>
 <script src="spectrum/publish-center.js?v=9.6.0"></script>
 <script>
 const {PublishCenter}=window.GitmappPublishCenter({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m})),API,getToken:()=>TOK.get(),getBusiness,STORE_CATS2,slugify2,ONB,GS,AppIcon,GuideLink,Assistant,RadarReview,UiDialog});

@@ -2374,6 +2374,15 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
       }
     }, [panelIntent?.nonce]);
 
+    // Seçili teknik bölüm dar ekranda görünür kalsın (yatay kaydırmalı şerit).
+    useEffect(() => {
+      if (!open || tab !== "tech") return;
+      requestAnimationFrame(() => {
+        const pill = document.querySelector(".ag-right-panel.open .ag-tech-pill[aria-selected=\"true\"]");
+        try { pill?.scrollIntoView({ block: "nearest", inline: "nearest" }); } catch {}
+      });
+    }, [open, tab, techSection]);
+
     useEffect(() => {
       if (context?.repo && !ghRepo) {
         setGhRepo(context.repo);
@@ -2682,10 +2691,10 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
             `)}
           </div>
           <div class="ag-rp-acts">
-            <button type="button" class=${"ag-rp-ib" + (isDocked ? " on" : "")} aria-pressed=${isDocked} title=${isDocked ? "Yan yana sabit (Üzerinde Aç'a geç)" : "Paneli yan yana sabitle"} aria-label=${isDocked ? "Üzerinde aç moduna geç" : "Paneli yan yana sabitle"} onClick=${toggleDockMode}>
+            <button type="button" class=${"ag-rp-ib is-wide-only" + (isDocked ? " on" : "")} aria-pressed=${isDocked} title=${isDocked ? "Yan yana sabit (Üzerinde Aç'a geç)" : "Paneli yan yana sabitle"} aria-label=${isDocked ? "Üzerinde aç moduna geç" : "Paneli yan yana sabitle"} onClick=${toggleDockMode}>
               <${Icon} n="pin" s=${15}/>
             </button>
-            <button type="button" class="ag-rp-ib" title=${fullscreen ? "Tam ekrandan çık" : "Tam ekran önizleme"} aria-label=${fullscreen ? "Tam ekrandan çık" : "Tam ekran önizleme"} onClick=${() => setFullscreen((v) => !v)}>
+            <button type="button" class="ag-rp-ib is-wide-only" title=${fullscreen ? "Tam ekrandan çık" : "Tam ekran önizleme"} aria-label=${fullscreen ? "Tam ekrandan çık" : "Tam ekran önizleme"} onClick=${() => setFullscreen((v) => !v)}>
               <${Icon} n="scan" s=${15}/>
             </button>
             <button type="button" class="ag-rp-ib" title="Kapat (Esc)" aria-label="Sağ paneli kapat" onClick=${() => { setFullscreen(false); onClose?.(); }}>
@@ -2807,12 +2816,12 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
             <div class="ag-tech-wrap" aria-label="Teknik Alan">
               <div class="ag-tech-pills" role="tablist" aria-label="Teknik bölüm seçimi">
                 ${[
+                  WorkPanel && ["flow", workBusy ? "Akış · Aktif" : "Akış"],
                   ["code", "Kod"],
                   GithubWorkspacePanel && ["github", "Dallar & PR"],
                   ["delivery", "Dağıtım"],
                   ServerWorkspace && ["server", "Sunucu"],
-                  ConnectPane && ["connect", "Bağlantılar"],
-                  WorkPanel && ["flow", workBusy ? "Akış · Aktif" : "Akış"]
+                  ConnectPane && ["connect", "Bağlantılar"]
                 ].filter(Boolean).map(([k, lbl]) => html`
                   <button key=${k} type="button" role="tab" class="ag-tech-pill" aria-selected=${techSection === k} onClick=${() => setTechSection(k)}>
                     ${lbl}
@@ -2882,7 +2891,7 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
                           </div>
                           <pre class="ag-code-pre"><code>${String(visibleCodeFile.content || "").slice(0, 60000)}</code></pre>
                         ` : html`
-                          <p class="ag-code-empty">İncelemek için soldan bir dosya seç.</p>
+                          <p class="ag-code-empty">İncelemek için listeden bir dosya seç.</p>
                         `}
                       </div>
                     </div>
