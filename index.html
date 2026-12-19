@@ -163,7 +163,7 @@
 <script src="spectrum/night-stage.js?v=9.26.0"></script>
 <script src="spectrum/dot-bridge.js?v=9.4.1"></script>
 <script src="spectrum/dot-guardian.js?v=9.5.0"></script>
-<script src="spectrum/dot.js?v=9.27.3"></script>
+<script src="spectrum/dot.js?v=9.37.0"></script>
 <script src="spectrum/field-sales.js?v=9.9.0"></script>
 <script src="spectrum/agent-mobile-3d.js?v=9.24.0"></script>
 <script src="spectrum/agent-cloud-mobile.js?v=7.11.0"></script>
@@ -180,7 +180,7 @@
 <link rel="stylesheet" href="spectrum/work-journal.css?v=9.38.0">
 <link rel="stylesheet" href="spectrum/search-fields.css?v=9.38.0">
 <link rel="stylesheet" href="spectrum/gemini-purity.css?v=9.38.0">
-<link rel="stylesheet" href="spectrum/studio-seven.css?v=9.38.0">
+<link rel="stylesheet" href="spectrum/studio-seven.css?v=9.40.0">
 <link rel="stylesheet" href="spectrum/studio-craft.css?v=9.38.0">
 <link rel="stylesheet" href="spectrum/home-3d.css?v=9.27.2">
 <link rel="stylesheet" href="spectrum/google-workspace.css?v=7.9.0">
@@ -200,7 +200,7 @@
 <script src="spectrum/style-packs.js?v=8.9.0"></script>
 <link rel="stylesheet" href="spectrum/studio-delivery.css?v=9.38.0">
 <script src="spectrum/studio-arcade.js?v=8.16.0"></script>
-<script src="spectrum/studio-seven.js?v=9.20.0"></script>
+<script src="spectrum/studio-seven.js?v=9.37.0"></script>
 <script src="spectrum/home-3d.js?v=9.18.0"></script>
 <script src="spectrum/google-workspace.js?v=7.9.0"></script>
 <script src="spectrum/mail-inbox.js?v=7.9.0"></script>
@@ -228,9 +228,9 @@
 <link rel="stylesheet" href="spectrum/info-help.css?v=9.38.0">
 <script src="spectrum/info-help.js?v=9.24.0"></script>
 <link rel="stylesheet" href="spectrum/antigravity-craft.css?v=9.27.3">
-<link rel="stylesheet" href="spectrum/assistant-creator.css?v=9.38.0">
+<link rel="stylesheet" href="spectrum/assistant-creator.css?v=9.40.0">
 <script src="spectrum/phone-themes.js?v=9.32.0"></script>
-<script src="spectrum/assistant-creator.js?v=9.32.0"></script>
+<script src="spectrum/assistant-creator.js?v=9.37.0"></script>
 <link rel="stylesheet" href="spectrum/celebration-fx.css?v=9.19.0">
 <script src="spectrum/celebration-fx.js?v=9.19.0"></script>
 <link rel="stylesheet" href="spectrum/idea-factory-coach.css?v=9.19.0">
@@ -244,9 +244,10 @@
 <script src="spectrum/download-legal.js?v=9.23.0"></script>
 <link rel="stylesheet" href="spectrum/visual-guide.css?v=9.38.0">
 <script src="spectrum/visual-guide.js?v=9.25.0"></script>
-<link rel="stylesheet" href="spectrum/serene-studio.css?v=9.27.3">
+<link rel="stylesheet" href="spectrum/serene-studio.css?v=9.40.0">
 <link rel="stylesheet" href="spectrum/studio-v3.css?v=9.38.0">
 <link rel="stylesheet" href="spectrum/oti-flow.css?v=9.38.0">
+<link rel="stylesheet" href="spectrum/oti-workspace.css?v=9.40.0">
 <script>
 const {useState,useEffect,useMemo,useCallback,useRef}=React;
 document.addEventListener("pointerdown",()=>{document.documentElement.dataset.pointerFocus=""},true);
@@ -341,8 +342,13 @@ const ContentReportDialog=p=>React.createElement(getGmDlLegal().ContentReportDia
 const AdminComplianceReports=p=>React.createElement(getGmDlLegal().AdminComplianceReports,p);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.39.0";
+const VERSION="9.40.0";
 const CHANGELOG=[
+ {v:"9.40.0",date:"2026-12-19",items:[
+  "Oti baştan zarif cam tasarımlı 1 / 2 / 3 bölmeli çalışma alanına dönüştürüldü: tek Oti sohbet kutusundan (Otomatik, Sohbet, Geliştir, Tasarım) konuşma, canlı geliştirme adımları/kod/Git ve canlı tasarım önizlemesi aynı pencerede yönetilir; her bölme tek tıkla genişletilebilir veya kenardan sürüklenerek boyutlandırılabilir.",
+  "Stüdyo ve Tasarım Editörü’ne Claude Code tarzı ‘Yan Sohbet’ düğmesi ve ‘Oti 3’lü’ geçişi eklendi; araç çubuğundaki beyaz üstüne beyaz kontrast ve kesilme hatası giderildi.",
+  "Ekrandaki yerleşim hataları düzeltildi: Oti açıkken altta çıkan yüzen ‘Hazır’ bildirimi gizlenir ve kapatılabilir hale getirildi; sol menü ve bağlam açılır listesinin katman/konum hataları giderildi; Gopilot model seçici kırpılması, Keşfet sektör yinelenmesi ve boş sonuçta ‘Filtreyi sıfırla’ düğmesi düzeltildi; Asistan Oluştur kota hatasında yönetici limiti artırıldı ve yönetim bağlantısı eklendi."
+ ]},
  {v:"9.39.0",date:"2026-12-19",items:[
   "Çizgiler kalktı, durumlar renkle gösteriliyor: sağ paneldeki sekmelerin (Önizleme, Teknik Alan, Web, Yan sohbet) altındaki pembe-kırmızı çizgi ve klavye odağındaki çerçeve kaldırıldı. Seçili sekme artık yumuşak renk dolgusuyla, klavyeyle gelinen düğme ise çerçeve yerine hafif renkli bir ışımayla belli oluyor.",
   "Yayın merkezi, GitHub paneli, saha satış, proje hafızası, beceriler, Radar ve Stüdyo çıktı sekmelerinde de alt çizgi yerine dolgu kullanılıyor. Takvimde etkinlik günü alt çizgi yerine renkli zeminle gösteriliyor.",
@@ -2019,11 +2025,11 @@ function deployProfile(repo,pkg){
 </script>
 <script src="spectrum/seven-workspace.js?v=9.34.0"></script>
 <script>const {InfoHelp}=window.GitmappInfoHelp.makeComponent({React,html,Icon});</script>
-<script src="spectrum/seven-tools.js?v=9.27.0"></script>
+<script src="spectrum/seven-tools.js?v=9.37.0"></script>
 <script src="spectrum/studio-delivery.js?v=9.24.0"></script>
 <script src="spectrum/project-qr.js?v=9.33.0"></script>
 <script src="spectrum/mobile-lab.js?v=9.33.0"></script>
-<script src="spectrum/seven-studio.js?v=9.33.0"></script>
+<script src="spectrum/seven-studio.js?v=9.37.0"></script>
 <script src="spectrum/seven-catalog.js?v=9.35.0"></script><script src="spectrum/start-showcase.js?v=9.29.0"></script>
 <script src="spectrum/seven-pages.js?v=9.36.0"></script>
 <script src="spectrum/publish-center.js?v=9.6.0"></script>
@@ -3486,7 +3492,7 @@ function App(){
     </div>
 `}
    </nav></div>`}
-  ${bg&&view!=="studio"&&html`<button type="button" class=${"bg-pill "+bg.status} onClick=${()=>navGo("studio")} title="Stüdyo'ya dön">${bg.status==="running"?html`<${ClSpark} s=${15}/><span><b>Bulutta üretiliyor</b><small>${bg.label} · ${clTime(bg.secs||0)}</small></span>`:bg.status==="done"?html`<${Icon} n="check" s=${15}/><span><b>Hazır</b><small>Stüdyo'da aç</small></span>`:html`<${Icon} n="alert" s=${15}/><span><b>Tamamlanamadı</b><small>Ayrıntı Stüdyo'da</small></span>`}</button>`}
+  ${bg&&view!=="studio"&&!(liveAssistant.open&&!liveAssistant.minimized)&&html`<div class=${"bg-pill-wrap "+bg.status} role="status"><button type="button" class=${"bg-pill "+bg.status} onClick=${()=>navGo("studio")} title="Stüdyo'ya dön">${bg.status==="running"?html`<${ClSpark} s=${15}/><span><b>Bulutta üretiliyor</b><small>${bg.label} · ${clTime(bg.secs||0)}</small></span>`:bg.status==="done"?html`<${Icon} n="check" s=${15}/><span><b>Hazır</b><small>Stüdyo'da aç</small></span>`:html`<${Icon} n="alert" s=${15}/><span><b>Tamamlanamadı</b><small>Ayrıntı Stüdyo'da</small></span>`}</button><button type="button" class="bg-pill-x" aria-label="Bildirimi kapat" title="Kapat" onClick=${e=>{e.stopPropagation();LS.del("bgJob");setBg(null)}}><${Icon} n="x" s=${13}/></button></div>`}
   <${TasksSheet} go=${navGo} toast=${toast}/>
   <main class=${"main"+(view==="ana"?" is-home":"")+(auth.user&&(view==="kod-ajani"||view==="studio")?" has-dock":"")}>
   ${(()=>{const anyRightOpen=rightWebOpen||!!(view==="studio"&&!cp&&workspaceContext?.paneOpen);

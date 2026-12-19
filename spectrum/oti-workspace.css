@@ -1,0 +1,1233 @@
+/* Gitmapp v9.28.0 — Oti 1/2/3-Pane Glass Workspace, Claude Code Side Chat & Screenshot Fixes
+   K2b compliant: zero left/inline-start accent borders >= 2px; hairline 1px borders + translucent glass.
+   Strictly scoped to Gitmapp shell surfaces; preview iframes stay isolated and opaque white. */
+
+/* ==================== 1. Oti Top-Level Stacking & Glass Surface ==================== */
+:root[data-spectrum] #root .app.work-shell > .oti-conversation[data-oti-chat] {
+  position: fixed !important;
+  inset: var(--oti-top, 0px) 0 auto 0 !important;
+  width: 100% !important;
+  height: var(--oti-height, var(--app-h, 100dvh)) !important;
+  z-index: 420 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+  background: rgba(8, 12, 22, 0.72) !important;
+  backdrop-filter: blur(24px) saturate(135%) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(135%) !important;
+  color: #f1f5f9 !important;
+  --oti-glass-bg: rgba(14, 20, 34, 0.68);
+  --oti-glass-bar: rgba(12, 17, 30, 0.78);
+  --oti-glass-card: rgba(22, 30, 48, 0.72);
+  --oti-glass-line: rgba(255, 255, 255, 0.12);
+  --oti-glass-line-strong: rgba(255, 255, 255, 0.22);
+  --oti-glass-ink: #f8fafc;
+  --oti-glass-muted: #94a3b8;
+  --oti-glass-accent: #60a5fa;
+  --oti-glass-accent-soft: rgba(59, 130, 246, 0.18);
+  --oti-glass-accent-line: rgba(96, 165, 250, 0.45);
+}
+
+:is(html.light, html[data-theme="light"], html[data-appearance="light"], :root[data-spectrum="light"]) #root .app.work-shell > .oti-conversation[data-oti-chat] {
+  background: rgba(248, 250, 254, 0.78) !important;
+  color: #0f172a !important;
+  --oti-glass-bg: rgba(255, 255, 255, 0.78);
+  --oti-glass-bar: rgba(255, 255, 255, 0.88);
+  --oti-glass-card: rgba(255, 255, 255, 0.86);
+  --oti-glass-line: rgba(15, 23, 42, 0.10);
+  --oti-glass-line-strong: rgba(15, 23, 42, 0.18);
+  --oti-glass-ink: #0f172a;
+  --oti-glass-muted: #475569;
+  --oti-glass-accent: #1d4ed8;
+  --oti-glass-accent-soft: rgba(37, 99, 235, 0.10);
+  --oti-glass-accent-line: rgba(37, 99, 235, 0.35);
+}
+
+/* ==================== 2. Oti Header & 1/2/3 Layout Switcher ==================== */
+:root[data-spectrum] .oti-conversation[data-oti-chat] > .gm-dot-head {
+  position: relative !important;
+  z-index: 35 !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  min-height: 58px !important;
+  padding: max(8px, env(safe-area-inset-top, 0px)) 14px 8px !important;
+  background: var(--oti-glass-bar) !important;
+  border-bottom: 1px solid var(--oti-glass-line) !important;
+  backdrop-filter: blur(20px) !important;
+  -webkit-backdrop-filter: blur(20px) !important;
+  flex-wrap: nowrap !important;
+  min-width: 0 !important;
+}
+
+.oti-conversation[data-oti-chat] .gm-dot-heading {
+  flex: 0 1 auto !important;
+  min-width: 0 !important;
+  margin-inline-end: auto !important;
+}
+
+.oti-conversation[data-oti-chat] .gm-dot-heading h2 {
+  color: var(--oti-glass-ink) !important;
+}
+
+.oti-conversation[data-oti-chat] .gm-dot-heading p {
+  color: var(--oti-glass-muted) !important;
+}
+
+.oti-layout-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--oti-glass-card);
+  border: 1px solid var(--oti-glass-line);
+  flex: none;
+  margin-inline: auto;
+}
+
+.oti-layout-switch .oti-layout-btn,
+.oti-conversation .oti-layout-switch .oti-flow-toggle {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  min-height: 34px !important;
+  height: 34px !important;
+  padding: 0 13px !important;
+  border-radius: 999px !important;
+  border: 1px solid transparent !important;
+  background: transparent !important;
+  color: var(--oti-glass-muted) !important;
+  font: 550 13px/1 Inter, system-ui, sans-serif !important;
+  white-space: nowrap !important;
+  cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+
+.oti-layout-switch .oti-layout-btn:hover:not(.is-active),
+.oti-conversation .oti-layout-switch .oti-flow-toggle:hover:not(.is-active) {
+  color: var(--oti-glass-ink) !important;
+  background: color-mix(in srgb, var(--oti-glass-ink) 8%, transparent) !important;
+}
+
+.oti-layout-switch .oti-layout-btn.is-active,
+.oti-conversation .oti-layout-switch .oti-flow-toggle.is-active,
+.oti-layout-switch .oti-layout-btn[aria-pressed="true"] {
+  background: var(--oti-glass-accent-soft) !important;
+  border-color: var(--oti-glass-accent-line) !important;
+  color: var(--oti-glass-ink) !important;
+  font-weight: 620 !important;
+}
+
+.oti-head-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  margin-inline-start: auto;
+}
+
+.oti-conversation[data-oti-chat] > .gm-dot-context {
+  position: relative !important;
+  z-index: 30 !important;
+  padding: 6px 14px !important;
+  width: min(100%, 820px) !important;
+  margin: 0 auto !important;
+  background: transparent !important;
+}
+
+.oti-conversation[data-oti-chat] .gm-dot-ctx-btn {
+  background: var(--oti-glass-card) !important;
+  border: 1px solid var(--oti-glass-line) !important;
+  color: var(--oti-glass-ink) !important;
+  border-radius: 999px !important;
+  min-height: 36px !important;
+  backdrop-filter: blur(14px) !important;
+}
+
+.oti-conversation[data-oti-chat] .gm-dot-ctx-pop {
+  z-index: 80 !important;
+  background: rgba(16, 22, 36, 0.96) !important;
+  border: 1px solid var(--oti-glass-line-strong) !important;
+  backdrop-filter: blur(24px) !important;
+  box-shadow: 0 22px 54px -12px rgba(0, 0, 0, 0.65) !important;
+}
+
+:is(html.light, html[data-theme="light"], html[data-appearance="light"], :root[data-spectrum="light"]) .oti-conversation[data-oti-chat] .gm-dot-ctx-pop {
+  background: rgba(255, 255, 255, 0.98) !important;
+  box-shadow: 0 18px 44px -12px rgba(15, 23, 42, 0.22) !important;
+}
+
+/* ==================== 3. Oti Rail & Sheet Proper Anchoring ==================== */
+:root[data-spectrum] .oti-conversation[data-oti-chat] > .oti-rail {
+  position: absolute !important;
+  inset: 0 auto 0 0 !important;
+  z-index: 55 !important;
+  height: 100% !important;
+  background: rgba(12, 16, 28, 0.94) !important;
+  border-inline-end: 1px solid var(--oti-glass-line) !important;
+  backdrop-filter: blur(24px) !important;
+  box-shadow: 18px 0 44px -14px rgba(0, 0, 0, 0.48) !important;
+}
+
+:is(html.light, html[data-theme="light"], html[data-appearance="light"], :root[data-spectrum="light"]) .oti-conversation[data-oti-chat] > .oti-rail {
+  background: rgba(248, 250, 253, 0.96) !important;
+  box-shadow: 16px 0 40px -14px rgba(15, 23, 42, 0.16) !important;
+}
+
+/* ==================== 4. Oti 1 / 2 / 3-Pane Workspace Layout ==================== */
+:root[data-spectrum] .oti-conversation[data-oti-chat] > .gm-dot-workspace {
+  position: relative !important;
+  z-index: 5 !important;
+  flex: 1 1 0% !important;
+  min-height: 0 !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: stretch !important;
+  gap: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+}
+
+/* 1-Pane Clean Chat */
+.oti-conversation[data-oti-chat][data-layout-mode="chat"] .gm-dot-chat-col {
+  flex: 1 1 auto !important;
+  width: min(100%, 840px) !important;
+  max-width: 840px !important;
+  margin-inline: auto !important;
+}
+
+/* 2-Pane Split: Sohbet (left) | Resizer | Geliştirme (right) */
+.oti-conversation[data-oti-chat][data-layout-mode="split"] .gm-dot-chat-col {
+  order: 1;
+  flex: 0 0 var(--oti-chat-pct, 46%) !important;
+  width: auto !important;
+  max-width: none !important;
+  min-width: 280px !important;
+  margin: 0 !important;
+}
+
+.oti-conversation[data-oti-chat][data-layout-mode="split"] .oti-pane-resizer[data-for="chat"] {
+  order: 2;
+}
+
+.oti-conversation[data-oti-chat][data-layout-mode="split"] .oti-pane-dev {
+  order: 3;
+  flex: 1 1 0% !important;
+  width: auto !important;
+  max-width: none !important;
+  min-width: 300px !important;
+  margin: 10px 12px 12px 0 !important;
+}
+
+/* 3-Pane Studio: Sohbet | Resizer | Geliştirme | Resizer | Tasarım */
+.oti-conversation[data-oti-chat][data-layout-mode="studio3"] .gm-dot-chat-col {
+  order: 1;
+  flex: 0 0 var(--oti-chat-pct, 32%) !important;
+  width: auto !important;
+  max-width: none !important;
+  min-width: 250px !important;
+  margin: 0 !important;
+}
+
+.oti-conversation[data-oti-chat][data-layout-mode="studio3"] .oti-pane-resizer[data-for="chat"] {
+  order: 2;
+}
+
+.oti-conversation[data-oti-chat][data-layout-mode="studio3"] .oti-pane-dev {
+  order: 3;
+  flex: 0 0 var(--oti-dev-pct, 30%) !important;
+  width: auto !important;
+  max-width: none !important;
+  min-width: 250px !important;
+  margin: 10px 0 12px !important;
+}
+
+.oti-conversation[data-oti-chat][data-layout-mode="studio3"] .oti-pane-resizer[data-for="dev"] {
+  order: 4;
+}
+
+.oti-conversation[data-oti-chat][data-layout-mode="studio3"] .oti-pane-design {
+  order: 5;
+  flex: 1 1 0% !important;
+  min-width: 280px !important;
+  margin: 10px 12px 12px 0 !important;
+}
+
+/* Expanded Single Pane Mode (preserves chat, draft & iframe state!) */
+.oti-conversation[data-oti-chat][data-expanded-pane="chat"] .gm-dot-chat-col {
+  flex: 1 1 100% !important;
+  max-width: 960px !important;
+  margin-inline: auto !important;
+}
+.oti-conversation[data-oti-chat][data-expanded-pane="chat"] :is(.oti-pane-dev, .oti-pane-design, .oti-pane-resizer) {
+  display: none !important;
+}
+
+.oti-conversation[data-oti-chat][data-expanded-pane="dev"] .oti-pane-dev {
+  flex: 1 1 100% !important;
+  margin: 10px 14px 14px !important;
+}
+.oti-conversation[data-oti-chat][data-expanded-pane="dev"] :is(.gm-dot-chat-col, .oti-pane-design, .oti-pane-resizer) {
+  display: none !important;
+}
+
+.oti-conversation[data-oti-chat][data-expanded-pane="design"] .oti-pane-design {
+  flex: 1 1 100% !important;
+  margin: 10px 14px 14px !important;
+}
+.oti-conversation[data-oti-chat][data-expanded-pane="design"] :is(.gm-dot-chat-col, .oti-pane-dev, .oti-pane-resizer) {
+  display: none !important;
+}
+
+/* Resizable Glass Separator */
+.oti-pane-resizer {
+  flex: 0 0 10px;
+  position: relative;
+  cursor: col-resize;
+  touch-action: none;
+  display: grid;
+  place-items: center;
+}
+
+.oti-pane-resizer::before {
+  content: "";
+  width: 2px;
+  height: 44px;
+  border-radius: 99px;
+  background: var(--oti-glass-line-strong);
+  opacity: 0.45;
+  transition: opacity 0.16s ease, height 0.16s ease, background-color 0.16s ease;
+}
+
+.oti-pane-resizer:hover::before,
+.oti-pane-resizer:active::before {
+  opacity: 1;
+  height: 76px;
+  background: var(--oti-glass-accent);
+}
+
+/* ==================== 5. Glass Pane Surfaces (Dev + Design + Chat Subbar) ==================== */
+.oti-conversation[data-oti-chat] .oti-flow.oti-pane-dev,
+.oti-conversation[data-oti-chat] .oti-pane-design {
+  display: flex !important;
+  flex-direction: column !important;
+  min-height: 0 !important;
+  border-radius: 20px !important;
+  border: 1px solid var(--oti-glass-line) !important;
+  background: var(--oti-glass-bg) !important;
+  backdrop-filter: blur(22px) saturate(130%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(130%) !important;
+  color: var(--oti-glass-ink) !important;
+  box-shadow: 0 16px 40px -20px rgba(0, 0, 0, 0.45) !important;
+  overflow: hidden !important;
+  padding: 0 !important;
+  gap: 0 !important;
+}
+
+.oti-pane-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 46px;
+  padding: 8px 12px;
+  background: var(--oti-glass-bar);
+  border-bottom: 1px solid var(--oti-glass-line);
+  position: static !important;
+}
+
+.oti-pane-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  font: 600 13.5px/1.2 Inter, system-ui, sans-serif;
+  color: var(--oti-glass-ink);
+}
+
+.oti-pane-title small {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--oti-glass-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.oti-pane-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #22c55e;
+  flex: none;
+}
+
+.oti-pane-dot.is-live {
+  background: var(--oti-glass-accent);
+  box-shadow: 0 0 0 3px var(--oti-glass-accent-soft);
+}
+
+.oti-pane-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+}
+
+.oti-pane-ib {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  min-height: 32px;
+  padding: 0;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--oti-glass-muted);
+  cursor: pointer;
+}
+
+.oti-pane-ib:hover {
+  background: color-mix(in srgb, var(--oti-glass-ink) 9%, transparent);
+  color: var(--oti-glass-ink);
+}
+
+.oti-pane-subbar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 14px;
+  border-bottom: 1px solid var(--oti-glass-line);
+  background: color-mix(in srgb, var(--oti-glass-bar) 55%, transparent);
+}
+
+.oti-pane-subbar > span {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 12.5px;
+}
+
+.oti-pane-subbar strong {
+  color: var(--oti-glass-ink);
+  font-weight: 620;
+}
+
+.oti-pane-subbar small {
+  color: var(--oti-glass-muted);
+  font-size: 11.5px;
+}
+
+/* Pane 2 internals */
+.oti-pane-dev .oti-flow-title {
+  margin: 8px 14px 4px !important;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--oti-glass-ink);
+}
+
+.oti-pane-dev .oti-flow-phases {
+  padding: 8px 14px 4px;
+  gap: 5px;
+}
+
+.oti-pane-dev .oti-flow-tabs {
+  padding: 6px 14px 10px;
+  border-bottom: 1px solid var(--oti-glass-line);
+}
+
+.oti-pane-body {
+  flex: 1 1 0%;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 12px 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.oti-dev-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.oti-dev-steps li {
+  padding: 10px 12px;
+  border-radius: 13px;
+  border: 1px solid var(--oti-glass-line);
+  background: var(--oti-glass-card);
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--oti-glass-ink);
+}
+
+.oti-dev-steps li small {
+  display: block;
+  font-size: 11px;
+  font-weight: 620;
+  color: var(--oti-glass-muted);
+  margin-bottom: 2px;
+}
+
+.oti-dev-empty {
+  padding: 16px 14px;
+  border-radius: 16px;
+  border: 1px solid var(--oti-glass-line);
+  background: var(--oti-glass-card);
+  display: grid;
+  gap: 12px;
+}
+
+.oti-dev-empty p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--oti-glass-muted);
+}
+
+.oti-dev-foot-acts {
+  margin-top: auto;
+  padding-top: 8px;
+}
+
+.oti-code-viewer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  flex: 1 1 auto;
+}
+
+.oti-code-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font: 500 12px/1.2 ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: var(--oti-glass-muted);
+}
+
+.oti-code-pre {
+  margin: 0;
+  padding: 12px;
+  border-radius: 14px;
+  border: 1px solid var(--oti-glass-line);
+  background: rgba(6, 9, 18, 0.85);
+  color: #e2e8f0;
+  font: 400 12px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace;
+  overflow: auto;
+  max-height: 100%;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.oti-git-group {
+  display: grid;
+  gap: 6px;
+}
+
+.oti-git-group > small {
+  font-size: 11px;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--oti-glass-muted);
+}
+
+/* Pane 3: Glass Visual Design & Isolated Live Preview */
+.oti-device-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 9px;
+  background: var(--oti-glass-card);
+  border: 1px solid var(--oti-glass-line);
+}
+
+.oti-device-group button {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--oti-glass-muted);
+  cursor: pointer;
+}
+
+.oti-device-group button[aria-pressed="true"] {
+  background: var(--oti-glass-accent-soft);
+  color: var(--oti-glass-ink);
+}
+
+.oti-design-canvas {
+  flex: 1 1 0%;
+  min-height: 0;
+  overflow: auto;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  background: radial-gradient(ellipse 80% 50% at 50% 0%, var(--oti-glass-accent-soft), transparent 72%);
+}
+
+.oti-design-frame-wrap {
+  width: 100%;
+  height: 100%;
+  min-height: 360px;
+  display: flex;
+  justify-content: center;
+  transition: width 0.2s ease;
+}
+
+.oti-design-canvas[data-device="tablet"] .oti-design-frame-wrap {
+  width: min(768px, 100%);
+}
+
+.oti-design-canvas[data-device="phone"] .oti-design-frame-wrap {
+  width: min(390px, 100%);
+}
+
+.oti-design-iframe {
+  width: 100%;
+  height: 100%;
+  min-height: 360px;
+  border: 1px solid var(--oti-glass-line-strong);
+  border-radius: 16px;
+  background: #ffffff !important;
+  box-shadow: 0 18px 46px -18px rgba(0, 0, 0, 0.45);
+  isolation: isolate;
+}
+
+.oti-design-starter {
+  width: 100%;
+  max-width: 520px;
+  margin: auto;
+  display: grid;
+  gap: 12px;
+  padding: 18px;
+  border-radius: 20px;
+  border: 1px solid var(--oti-glass-line);
+  background: var(--oti-glass-card);
+  backdrop-filter: blur(18px);
+}
+
+.oti-design-starter-head {
+  display: grid;
+  gap: 6px;
+}
+
+.oti-design-badge {
+  width: fit-content;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font: 600 11px/1 Inter, system-ui, sans-serif;
+  background: var(--oti-glass-accent-soft);
+  border: 1px solid var(--oti-glass-accent-line);
+  color: var(--oti-glass-ink);
+}
+
+.oti-design-starter h3 {
+  margin: 0;
+  font: 600 18px/1.25 Inter, system-ui, sans-serif;
+  color: var(--oti-glass-ink);
+}
+
+.oti-design-starter p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.48;
+  color: var(--oti-glass-muted);
+}
+
+.oti-design-presets {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+  gap: 7px;
+}
+
+.oti-design-preset {
+  display: grid;
+  gap: 2px;
+  padding: 10px 11px;
+  border-radius: 13px;
+  border: 1px solid var(--oti-glass-line);
+  background: color-mix(in srgb, var(--oti-glass-bg) 70%, transparent);
+  color: var(--oti-glass-ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.oti-design-preset b {
+  font-size: 12.5px;
+  font-weight: 620;
+}
+
+.oti-design-preset small {
+  font-size: 11px;
+  line-height: 1.3;
+  color: var(--oti-glass-muted);
+}
+
+.oti-design-preset.is-active,
+.oti-design-preset[aria-pressed="true"] {
+  border-color: var(--oti-glass-accent-line);
+  background: var(--oti-glass-accent-soft);
+}
+
+.oti-design-launch {
+  width: 100%;
+  min-height: 44px;
+  border-radius: 14px;
+}
+
+.oti-design-quickbar {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border-top: 1px solid var(--oti-glass-line);
+  background: var(--oti-glass-bar);
+}
+
+.oti-design-chip {
+  flex: none;
+  min-height: 32px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid var(--oti-glass-line);
+  background: var(--oti-glass-card);
+  color: var(--oti-glass-ink);
+  font: 500 12px/1 Inter, system-ui, sans-serif;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.oti-design-chip:hover:not(:disabled) {
+  border-color: var(--oti-glass-accent-line);
+  background: var(--oti-glass-accent-soft);
+}
+
+@media (max-width: 1360px) {
+  .oti-conversation[data-oti-chat][data-layout-mode="studio3"] .oti-pane-design .oti-pane-title small {
+    display: none;
+  }
+}
+
+/* ==================== 6. Unified Single-Composer Route Strip ==================== */
+.oti-route-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  padding: 0 2px 6px;
+}
+
+.oti-route-pill {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 30px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--oti-glass-line);
+  background: var(--oti-glass-card);
+  color: var(--oti-glass-muted);
+  font: 540 12px/1 Inter, system-ui, sans-serif;
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+
+.oti-route-pill:hover {
+  color: var(--oti-glass-ink);
+}
+
+.oti-route-pill.is-active,
+.oti-route-pill[aria-pressed="true"] {
+  background: var(--oti-glass-accent-soft);
+  border-color: var(--oti-glass-accent-line);
+  color: var(--oti-glass-ink);
+  font-weight: 620;
+}
+
+/* High-contrast glass goal chips inside Oti empty state */
+:root[data-spectrum] .oti-conversation[data-oti-chat] .gm-dot-goals .gm-dot-goal {
+  background: rgba(15, 22, 38, 0.62) !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+  color: #f8fafc !important;
+  backdrop-filter: blur(16px) !important;
+  -webkit-backdrop-filter: blur(16px) !important;
+}
+
+:root[data-spectrum] .oti-conversation[data-oti-chat] .gm-dot-goals .gm-dot-goal .gm-dot-goal-ic {
+  background: transparent !important;
+  color: #93c5fd !important;
+}
+
+:is(html.light, html[data-theme="light"], html[data-appearance="light"], :root[data-spectrum="light"]) .oti-conversation[data-oti-chat] .gm-dot-goals .gm-dot-goal {
+  background: rgba(255, 255, 255, 0.84) !important;
+  border-color: rgba(15, 23, 42, 0.16) !important;
+  color: #0f172a !important;
+}
+
+:is(html.light, html[data-theme="light"], html[data-appearance="light"], :root[data-spectrum="light"]) .oti-conversation[data-oti-chat] .gm-dot-goals .gm-dot-goal .gm-dot-goal-ic {
+  color: #1d4ed8 !important;
+}
+
+:root[data-spectrum] .oti-conversation[data-oti-chat] .gm-dot-goals .gm-dot-goal:hover,
+:root[data-spectrum] .oti-conversation[data-oti-chat] .gm-dot-goals .gm-dot-goal[aria-pressed="true"] {
+  background: var(--oti-glass-accent-soft) !important;
+  border-color: var(--oti-glass-accent-line) !important;
+  color: var(--oti-glass-ink) !important;
+}
+
+.oti-conversation[data-oti-chat] .gm-dot-composer {
+  background: var(--oti-glass-card) !important;
+  border: 1px solid var(--oti-glass-line-strong) !important;
+  border-radius: 22px !important;
+  backdrop-filter: blur(20px) !important;
+  box-shadow: 0 14px 36px -18px rgba(0, 0, 0, 0.45) !important;
+}
+
+.oti-conversation[data-oti-chat] .gm-dot-goal-panel {
+  background: var(--oti-glass-card) !important;
+  border: 1px solid var(--oti-glass-line-strong) !important;
+  backdrop-filter: blur(18px) !important;
+  position: relative !important;
+  z-index: 2 !important;
+  margin-bottom: 12px !important;
+}
+
+.oti-conversation[data-oti-chat] .gm-dot-log {
+  position: relative !important;
+  z-index: 1 !important;
+}
+
+.oti-conversation[data-oti-chat] .gm-dot-realtime-footer {
+  position: relative !important;
+  z-index: 25 !important;
+  background: transparent !important;
+}
+
+/* ==================== 7. Mobile & Tablet Responsive Pane Switching ==================== */
+.oti-mobile-pane-tabs {
+  display: none;
+}
+
+@media (max-width: 960px) {
+  .oti-conversation[data-oti-chat] .oti-layout-switch .oti-layout-btn span {
+    display: none;
+  }
+  .oti-conversation[data-oti-chat] .oti-layout-switch .oti-layout-btn {
+    padding: 0 10px !important;
+    min-width: 36px !important;
+  }
+  .oti-conversation[data-oti-chat][data-layout-mode="split"] :is(.gm-dot-chat-col, .oti-pane-dev) {
+    min-width: 240px !important;
+  }
+  .oti-conversation[data-oti-chat][data-layout-mode="studio3"] .oti-mobile-pane-tabs {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-bottom: 1px solid var(--oti-glass-line);
+    background: var(--oti-glass-bar);
+    flex: none;
+    z-index: 20;
+  }
+  .oti-mobile-pane-tabs button {
+    flex: 1 1 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 38px;
+    border-radius: 999px;
+    border: 1px solid var(--oti-glass-line);
+    background: transparent;
+    color: var(--oti-glass-muted);
+    font: 560 12.5px/1 Inter, system-ui, sans-serif;
+    cursor: pointer;
+  }
+  .oti-mobile-pane-tabs button[aria-selected="true"] {
+    background: var(--oti-glass-accent-soft);
+    border-color: var(--oti-glass-accent-line);
+    color: var(--oti-glass-ink);
+  }
+  .oti-conversation[data-oti-chat][data-layout-mode="studio3"] :is(.oti-pane-resizer, .oti-pane-subbar) {
+    display: none !important;
+  }
+  .oti-conversation[data-oti-chat][data-layout-mode="studio3"] :is(.gm-dot-chat-col, .oti-pane-dev, .oti-pane-design) {
+    display: none !important;
+    flex: 1 1 100% !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    border-radius: 0 !important;
+    border-inline: 0 !important;
+  }
+  .oti-conversation[data-oti-chat][data-layout-mode="studio3"][data-mobile-tab="chat"] .gm-dot-chat-col {
+    display: flex !important;
+  }
+  .oti-conversation[data-oti-chat][data-layout-mode="studio3"][data-mobile-tab="dev"] .oti-pane-dev {
+    display: flex !important;
+  }
+  .oti-conversation[data-oti-chat][data-layout-mode="studio3"][data-mobile-tab="design"] .oti-pane-design {
+    display: flex !important;
+  }
+  .oti-design-quickbar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .oti-design-quickbar::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@media (max-width: 767px) {
+  :root[data-spectrum] .oti-conversation[data-oti-chat][data-layout-mode="split"] > .gm-dot-workspace {
+    flex-direction: column !important;
+  }
+  .oti-conversation[data-oti-chat][data-layout-mode="split"] :is(.oti-pane-resizer, .oti-pane-subbar) {
+    display: none !important;
+  }
+  .oti-conversation[data-oti-chat][data-layout-mode="split"] .oti-pane-dev {
+    order: 1;
+    flex: 0 0 38% !important;
+    max-height: 40% !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    border-radius: 0 !important;
+    border-inline: 0 !important;
+    border-top: 0 !important;
+  }
+  .oti-conversation[data-oti-chat][data-layout-mode="split"] .gm-dot-chat-col {
+    order: 2;
+    flex: 1 1 62% !important;
+    min-height: 220px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+  }
+}
+
+/* ==================== 8. Fix .bg-pill Overlap & Dismiss Button ==================== */
+.bg-pill-wrap {
+  position: fixed;
+  right: 18px;
+  bottom: calc(20px + var(--safe-b, 0px));
+  left: auto;
+  transform: none;
+  z-index: 85;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px 4px 4px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(15, 22, 36, 0.90);
+  backdrop-filter: blur(18px);
+  box-shadow: 0 14px 36px -14px rgba(0, 0, 0, 0.62);
+}
+
+:is(html.light, html[data-theme="light"], html[data-appearance="light"], :root[data-spectrum="light"]) .bg-pill-wrap {
+  border-color: rgba(15, 23, 42, 0.14);
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: 0 14px 34px -14px rgba(15, 23, 42, 0.22);
+}
+
+.bg-pill-wrap .bg-pill {
+  position: static !important;
+  transform: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  padding: 6px 10px 6px 10px !important;
+  backdrop-filter: none !important;
+}
+
+.bg-pill-wrap .bg-pill-x {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+  min-height: 28px;
+  border-radius: 50%;
+  border: 0;
+  background: rgba(255, 255, 255, 0.08);
+  color: inherit;
+  cursor: pointer;
+}
+
+@media (max-width: 820px) {
+  .bg-pill-wrap {
+    right: 12px;
+    bottom: calc(78px + var(--safe-b, 0px));
+  }
+}
+
+/* ==================== 9. Fix Gopilot Model Picker Glass Popover ==================== */
+:root[data-spectrum] .model-popover {
+  border-radius: 20px !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  background: rgba(15, 21, 34, 0.94) !important;
+  color: #f8fafc !important;
+  backdrop-filter: blur(24px) saturate(135%) !important;
+  box-shadow: 0 24px 60px -16px rgba(0, 0, 0, 0.72) !important;
+  overscroll-behavior: contain;
+}
+
+:is(html.light, html[data-theme="light"], html[data-appearance="light"], :root[data-spectrum="light"]) .model-popover {
+  border-color: rgba(15, 23, 42, 0.12) !important;
+  background: rgba(255, 255, 255, 0.96) !important;
+  color: #0f172a !important;
+  box-shadow: 0 22px 54px -16px rgba(15, 23, 42, 0.24) !important;
+}
+
+.model-popover .model-dialog-inner > header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: inherit;
+  backdrop-filter: blur(18px);
+  border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+  padding: 12px 14px;
+}
+
+/* ==================== 10. Top Bar Right Cluster Harmony (IMG_1909) ==================== */
+:root[data-spectrum] #root .app.work-shell .work-bar .gm-wb-right {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+}
+
+:root[data-spectrum] #root .app.work-shell .work-bar .gm-wb-right :is(.ag-top-fb-btn, .gm-sahne-trigger, .gm-info-btn, .gm-live-trigger, .ag-right-trigger) {
+  min-height: 36px !important;
+  height: 36px !important;
+  border-radius: 999px !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  background: rgba(15, 22, 36, 0.60) !important;
+  color: #f1f5f9 !important;
+  backdrop-filter: blur(14px) !important;
+  box-shadow: none !important;
+  box-sizing: border-box !important;
+}
+
+:is(html.light, html[data-theme="light"], html[data-appearance="light"], :root[data-spectrum="light"]) #root .app.work-shell .work-bar .gm-wb-right :is(.ag-top-fb-btn, .gm-sahne-trigger, .gm-info-btn, .gm-live-trigger, .ag-right-trigger) {
+  border-color: rgba(15, 23, 42, 0.12) !important;
+  background: rgba(255, 255, 255, 0.78) !important;
+  color: #0f172a !important;
+}
+
+/* ==================== 11. Studio Toolbar Contrast, Clipping Fix & Claude Glass (IMG_1913) ==================== */
+:root[data-spectrum] #root .app.work-shell .studio-pane {
+  background: rgba(11, 16, 28, 0.88) !important;
+  color: #f1f5f9 !important;
+  backdrop-filter: blur(22px) !important;
+  -webkit-backdrop-filter: blur(22px) !important;
+  border-inline-start: 1px solid rgba(255, 255, 255, 0.10) !important;
+}
+
+:is(html.light, html[data-theme="light"], html[data-appearance="light"], :root[data-spectrum="light"]) #root .app.work-shell .studio-pane {
+  background: rgba(248, 250, 253, 0.94) !important;
+  color: #0f172a !important;
+  border-inline-start: 1px solid rgba(15, 23, 42, 0.10) !important;
+}
+
+:root[data-spectrum] #root .app.work-shell .studio-pane > .studio-workspace-bar {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 6px 8px !important;
+  min-width: 0 !important;
+  height: auto !important;
+  min-height: 50px !important;
+  padding: 7px 10px !important;
+  background: rgba(15, 22, 36, 0.92) !important;
+  color: #f1f5f9 !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12) !important;
+  overflow: visible !important;
+}
+
+:is(html.light, html[data-theme="light"], html[data-appearance="light"], :root[data-spectrum="light"]) #root .app.work-shell .studio-pane > .studio-workspace-bar {
+  background: rgba(255, 255, 255, 0.94) !important;
+  color: #0f172a !important;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.10) !important;
+}
+
+:root[data-spectrum] #root .app.work-shell .studio-pane > .studio-workspace-bar .spectrum-workspace-tabs {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  flex: 0 0 auto !important;
+  overflow: visible !important;
+}
+
+:root[data-spectrum] #root .app.work-shell .studio-pane > .studio-workspace-bar .studio-workspace-actions {
+  display: inline-flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  gap: 5px !important;
+  margin-inline-start: auto !important;
+  min-width: 0 !important;
+  flex: 1 1 auto !important;
+}
+
+:root[data-spectrum] #root .app.work-shell .studio-pane > .studio-workspace-bar .studio-quick-actions {
+  display: inline-flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 4px !important;
+  min-width: 0 !important;
+  flex: 0 1 auto !important;
+  overflow: visible !important;
+}
+
+:root[data-spectrum] #root .app.work-shell .studio-pane > .studio-workspace-bar :is(.studio-quick-btn, .spectrum-workspace-tabs button, .studio-pane-grow, .studio-pane-back, .composer-more > summary, .focus-history-toggle) {
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: #f1f5f9 !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  border-radius: 10px !important;
+  min-height: 36px !important;
+  padding-inline: 8px !important;
+  gap: 4px !important;
+  font-size: 12px !important;
+  flex: none !important;
+  opacity: 1 !important;
+  white-space: nowrap !important;
+}
+
+:is(html.light, html[data-theme="light"], html[data-appearance="light"], :root[data-spectrum="light"]) #root .app.work-shell .studio-pane > .studio-workspace-bar :is(.studio-quick-btn, .spectrum-workspace-tabs button, .studio-pane-grow, .studio-pane-back, .composer-more > summary, .focus-history-toggle) {
+  background: rgba(15, 23, 42, 0.04) !important;
+  color: #0f172a !important;
+  border: 1px solid rgba(15, 23, 42, 0.14) !important;
+}
+
+:root[data-spectrum] #root .app.work-shell .studio-pane > .studio-workspace-bar :is(.studio-quick-btn.is-active, .studio-quick-btn[aria-pressed="true"], .spectrum-workspace-tabs button[aria-selected="true"]) {
+  background: rgba(59, 130, 246, 0.24) !important;
+  border-color: rgba(96, 165, 250, 0.62) !important;
+  color: #f8fafc !important;
+}
+
+:is(html.light, html[data-theme="light"], html[data-appearance="light"], :root[data-spectrum="light"]) #root .app.work-shell .studio-pane > .studio-workspace-bar :is(.studio-quick-btn.is-active, .studio-quick-btn[aria-pressed="true"], .spectrum-workspace-tabs button[aria-selected="true"]) {
+  background: rgba(37, 99, 235, 0.12) !important;
+  border-color: rgba(37, 99, 235, 0.48) !important;
+  color: #1e3a8a !important;
+}
+
+.studio-quick-btn.is-side-chat[aria-pressed="true"] {
+  font-weight: 620;
+}
+
+/* Design Scene Glass Inspector & Stage Tools */
+:root[data-spectrum] #root .app.work-shell .studio-scene .stage-tools {
+  background: rgba(15, 22, 36, 0.90) !important;
+  color: #f1f5f9 !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12) !important;
+  backdrop-filter: blur(18px) !important;
+}
+
+:is(html.light, html[data-theme="light"], html[data-appearance="light"], :root[data-spectrum="light"]) #root .app.work-shell .studio-scene .stage-tools {
+  background: rgba(255, 255, 255, 0.94) !important;
+  color: #0f172a !important;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.10) !important;
+}
+
+:root[data-spectrum] #root .app.work-shell .studio-scene .ds-panel {
+  box-sizing: border-box !important;
+  background: rgba(14, 20, 34, 0.88) !important;
+  color: #f1f5f9 !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  border-radius: 18px !important;
+  backdrop-filter: blur(22px) !important;
+  box-shadow: 0 20px 50px -18px rgba(0, 0, 0, 0.6) !important;
+}
+
+:is(html.light, html[data-theme="light"], html[data-appearance="light"], :root[data-spectrum="light"]) #root .app.work-shell .studio-scene .ds-panel {
+  background: rgba(255, 255, 255, 0.94) !important;
+  color: #0f172a !important;
+  border-color: rgba(15, 23, 42, 0.12) !important;
+  box-shadow: 0 18px 44px -18px rgba(15, 23, 42, 0.18) !important;
+}
+
+@container workspace (max-width: 740px) {
+  .app.work-shell .studio-pane .studio-scene .stage-tools {
+    flex-wrap: wrap !important;
+  }
+  .app.work-shell .studio-pane .studio-scene .stage-tools .stage-actions > button[aria-label="Yan sohbeti aç veya kapat"] {
+    width: var(--hit) !important;
+    min-width: var(--hit) !important;
+    padding: 0 !important;
+  }
+  .app.work-shell .studio-pane .studio-scene .stage-tools .stage-actions > button[aria-label="Yan sohbeti aç veya kapat"] > span {
+    display: none !important;
+  }
+}
+
+@container workspace (max-width: 440px) {
+  .app.work-shell .studio-pane .studio-scene .stage-tools {
+    --hit: clamp(36px, calc((100cqw - 28px) / 10), 42px);
+    padding-inline: 4px !important;
+  }
+}
+
+/* Focus Mode Docked Glass Side-Chat Drawer */
+:root[data-spectrum] #root .app.work-shell .studio-focus.focus-chat-open .ws-chat > .ws-msgs {
+  background: rgba(12, 18, 30, 0.90) !important;
+  color: #f1f5f9 !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  border-radius: 20px 20px 0 0 !important;
+  backdrop-filter: blur(24px) !important;
+  box-shadow: 0 -16px 46px -14px rgba(0, 0, 0, 0.6) !important;
+}
+
+:is(html.light, html[data-theme="light"], html[data-appearance="light"], :root[data-spectrum="light"]) #root .app.work-shell .studio-focus.focus-chat-open .ws-chat > .ws-msgs {
+  background: rgba(255, 255, 255, 0.94) !important;
+  color: #0f172a !important;
+  border-color: rgba(15, 23, 42, 0.14) !important;
+}
+
+/* Cohesive Copilot Dev Stage Glass */
+:root[data-spectrum] #root .app.work-shell .cp-dev-stage {
+  background: rgba(14, 20, 34, 0.80) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  backdrop-filter: blur(20px) !important;
+}
+
+:is(html.light, html[data-theme="light"], html[data-appearance="light"], :root[data-spectrum="light"]) #root .app.work-shell .cp-dev-stage {
+  background: rgba(255, 255, 255, 0.88) !important;
+  border-color: rgba(15, 23, 42, 0.10) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .oti-layout-btn,
+  .oti-route-pill,
+  .oti-pane-resizer::before,
+  .oti-design-frame-wrap {
+    transition: none !important;
+  }
+}

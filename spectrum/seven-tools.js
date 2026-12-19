@@ -632,11 +632,15 @@ function positionComposerPopup(popup,anchor,{preferBelow=false,limit=540,modal=f
  const mainBox=innerWidth>=821?anchor.closest("main.main")?.getBoundingClientRect():null;
  const minX=mainBox&&x+width-edge-(mainBox.left+edge)>=Math.min(popupW||320,width-2*edge)?Math.max(x+edge,Math.round(mainBox.left+edge)):x+edge;
  const maxX=Math.max(minX,x+width-popupW-edge);
- popup.style.setProperty("--composer-popup-height",Math.min(limit,Math.max(0,centered?height-2*edge:space))+"px");
+ const minPopupH=Math.min(limit,220);
+ const availableH=centered?height-2*edge:space;
+ popup.style.setProperty("--composer-popup-height",Math.min(limit,Math.max(minPopupH,availableH))+"px");
  popup.style.setProperty("--composer-popup-width",Math.max(0,x+width-edge-minX)+"px");
  const preferredLeft=box.left+popupW<=x+width-edge?box.left:box.right-popupW;
+ const actualH=popup.offsetHeight||Math.min(limit,Math.max(minPopupH,availableH));
+ const rawTop=centered?y+Math.max(edge,(height-actualH)/2):down?box.bottom+gap:box.top-actualH-gap;
  popup.style.left=(centered?minX+Math.max(0,(x+width-edge-minX-popupW)/2):Math.max(minX,Math.min(preferredLeft,maxX)))+"px";
- popup.style.top=(centered?y+Math.max(edge,(height-popup.offsetHeight)/2):down?box.bottom+gap:Math.max(y+edge,box.top-popup.offsetHeight-gap))+"px";
+ popup.style.top=Math.max(y+edge,Math.min(rawTop,y+height-edge-actualH))+"px";
 }
 function watchComposerPopup(popup,anchor,options){
  const place=()=>positionComposerPopup(popup,anchor,options);
@@ -2348,6 +2352,7 @@ function DesignScene({stage,chooseDevice,openTab,project,resolve,taskPreview,sav
      setSelecting(!selecting);post({gm:"design-mode",selecting:!selecting});
     }}><${Icon} n="cursor" s=${19}/><span>Seç</span></button>
     <button type="button" ref=${toolsToggle} aria-label="Tasarım özellikleri" title="Özellikler ve katmanlar" aria-expanded=${inspector} aria-controls="scene-inspector" onClick=${()=>{if(!inspector)post({gm:"design-sections"});setInspector(v=>!v);track("preview_tool",{query:"design-tools"})}}><${Icon} n="panelRight" s=${19}/><span>Özellikler</span></button>
+    <button type="button" aria-label="Yan sohbeti aç veya kapat" title="Claude Code tarzı yan sohbet" onClick=${()=>{const btn=document.querySelector(".studio-quick-btn.is-side-chat");if(btn)btn.click();else dispatchEvent(new CustomEvent("gm:dot-open",{detail:{panel:"call"}}))}}><${Icon} n="studioChat" s=${18}/><span>Yan Sohbet</span></button>
     <button type="button" class="stage-save" aria-label="Taslağa kaydet" title="Taslağa kaydet ve önizlemeye dön" disabled=${asking||imageBusy} onClick=${finish}><${Icon} n="check" s=${18}/><span>Kaydet</span></button>
     ${window.GitmappInfoHelp?.render?.("design",{compact:true})}
     <${ComposerActions} top=${true} label="Diğer tasarım araçları" actions=${[

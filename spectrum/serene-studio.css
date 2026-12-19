@@ -18,7 +18,7 @@
   border-radius: 0;
 }
 
-:root[data-spectrum] #root .app.work-shell > :is(.side, .desktop-nav-rail, .rail, .main, .mnav, .oti-conversation) {
+:root[data-spectrum] #root .app.work-shell > :is(.side, .desktop-nav-rail, .rail, .main, .mnav) {
   position: relative;
   z-index: 1;
 }
@@ -157,9 +157,37 @@
   pointer-events: none;
   overflow: hidden;
 }
-:root[data-spectrum] .oti-conversation > :not(.oti-night-veil) {
+:root[data-spectrum] .oti-conversation > .gm-dot-head {
   position: relative;
-  z-index: 1;
+  z-index: 35;
+}
+:root[data-spectrum] .oti-conversation > .gm-dot-context {
+  position: relative;
+  z-index: 30;
+}
+:root[data-spectrum] .oti-conversation > .gm-dot-workspace {
+  position: relative;
+  z-index: 5;
+}
+:root[data-spectrum] .oti-conversation > .oti-rail {
+  position: absolute;
+  z-index: 55;
+  inset: 0 auto 0 0;
+}
+:root[data-spectrum] .oti-conversation > .oti-shade {
+  position: absolute;
+  z-index: 52;
+  inset: 0;
+}
+:root[data-spectrum] .oti-conversation > .gm-dot-scrim {
+  position: absolute;
+  z-index: 58;
+  inset: 0;
+}
+:root[data-spectrum] .oti-conversation > .gm-dot-sheet {
+  position: absolute;
+  z-index: 60;
+  inset: auto 0 0 0;
 }
 :root[data-spectrum] .oti-conversation :is(.oti-body, .gm-dot-workspace, .gm-dot-stream) {
   background: transparent !important;
@@ -223,11 +251,12 @@
     background-image: none !important;
   }
 
-  /* Preview panes and iframes stay strictly opaque and isolated */
-  :root[data-spectrum] #root .app.work-shell .studio-pane,
-  :root[data-spectrum] #root .app.work-shell .studio-pane .pv {
-    background: var(--sf, #ffffff) !important;
-    background-color: var(--sf, #ffffff) !important;
+  /* Preview surfaces and iframes stay strictly opaque and isolated */
+  :root[data-spectrum] #root .app.work-shell .studio-pane .pv,
+  :root[data-spectrum] #root .app.work-shell .studio-pane .pv-frame,
+  :root[data-spectrum] #root .app.work-shell .studio-pane .ds-viewport iframe {
+    background: #ffffff !important;
+    background-color: #ffffff !important;
     isolation: isolate;
   }
 
