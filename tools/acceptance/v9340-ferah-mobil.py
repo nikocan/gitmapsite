@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Gitmapp v9.31.0 Ferah mobil kabuk — telefon (390x844) Chromium kabul provası.
+"""Gitmapp v9.34.0 Ferah mobil kabuk — telefon (390x844) Chromium kabul provası.
 Ağ yok: /api uçları sahte, React/ReactDOM/htm GIT8_CDN_DIR'den. Tarayıcı: GIT8_CHROMIUM (yoksa Playwright Chromium).
 Not: Chromium iPhone simülasyonudur; fiziksel iPhone Safari ayrıca doğrulanmalıdır.
-Kullanım: GIT8_CDN_DIR=/yol/vendor GIT8_CHROMIUM=/usr/bin/google-chrome python3 tools/acceptance/v9310-ferah-mobil.py
+Kullanım: GIT8_CDN_DIR=/yol/vendor GIT8_CHROMIUM=/usr/bin/google-chrome python3 tools/acceptance/v9340-ferah-mobil.py
 """
 import json, mimetypes, os
 from pathlib import Path
@@ -11,7 +11,7 @@ from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[2]
 VENDOR = Path(os.environ["GIT8_CDN_DIR"])
-OUT = ROOT / "validation" / "screens" / "v9310"
+OUT = ROOT / "validation" / "screens" / "v9340"
 OUT.mkdir(parents=True, exist_ok=True)
 ORIGIN = "http://127.0.0.1:8880"
 USER = {"id": "qa", "name": "QA", "credits": 200, "verified": True, "admin": True, "role": "admin"}
@@ -161,4 +161,4 @@ def run(theme, accent):
 
 for theme, accent in [("light", "sapphire"), ("dark", "amber"), ("light", "amber")]:
     run(theme, accent)
-print("v9.33.0 ferah mobil provası geçti")
+print("v9.34.3 ferah mobil provası geçti")

@@ -14,11 +14,11 @@ Bu bölüm ve [OpenAI geçiş sözleşmesi](docs/OPENAI-GECISI.md) güncel 9.0 d
 
 # Gitmapsite — Uygulama Dünyası
 
-## Ferah mobil kabuk (v9.31.0)
+## Ferah mobil kabuk (v9.34.0)
 
 - **Nerede:** `spectrum/ferah.css` (`studio-v3.css`'ten sonra yüklenir), `spectrum/dot-stage.js` (sahne başlığı ikon düğmeleri, sekmeye göre yenilenen gövde), `spectrum/seven-pages.js` → `ModelBrowser` ("Diğer modeller"), `spectrum/multi-repo.css` (seçici yüzeyi).
-- **Ne yapar:** Sol menüde tek renkli ikonlar ve seçili sayfa yazısında ışık süzmesi; seçilen kabuk vurgusu (`data-shell-accent`) menüye de uygulanır. Oti Yönetim Sahnesi telefonda tam ekran, tek sütun ve yatay taşmasız açılır; başlık düğmeleri ikona dönüşür (erişilebilir adları korunur). Çalışılan Depolar seçicisi temaya uyar, telefonda alttan açılır. Model seçicide varsayılan Gopilot görünür, diğerleri katlanır. Oti küresi telefonda sağ altta durur. v9.31.1: Stüdyo çalışma çubuğu telefonda bölümlü sekme + “…” menüsü (hızlı araçlar oraya taşınır), cihaz boyutu düğmeleri gizli; gündüz temasında bildirim kartı ve kutlama penceresi açık yüzeyli. v9.32.0: istem kutusu eylem düğmeleri (`seven-tools.js` → `PromptControls`) — tek 40px yuva boşken “Oti ile konuş” (ses çubukları), yazınca “Gönder”, iş sürerken “Durdur”; dikte düğmesi dinlerken dalga gösterir; `mobile-workspace.css` istem kutusunu tek satıra kilitlemez, ~%34 ekran yüksekliğine kadar büyütür. v9.33.0: üst çubukta Bilgi/Sahne/Geri bildirim yok (Ayarlar, kenar menü ve sayfa içinde var), Oti düğmesi yalnız küre, üye için kalan kredi göstergesi (`.gm-top-credit` → Hesabım). Bütün hareketler `prefers-reduced-motion` ile kapanır. Yalnız kabuğu etkiler; önizleme iframe'i ve üretilen projeler değişmez.
-- **Testler:** `node --test server/ferah-mobile.test.mjs`, telefon provası `GIT8_CDN_DIR=… GIT8_CHROMIUM=… python3 tools/acceptance/v9310-ferah-mobil.py` (ekranlar `validation/screens/v9310`).
+- **Ne yapar:** Sol menüde tek renkli ikonlar ve seçili sayfa yazısında ışık süzmesi; seçilen kabuk vurgusu (`data-shell-accent`) menüye de uygulanır. Oti Yönetim Sahnesi telefonda tam ekran, tek sütun ve yatay taşmasız açılır; başlık düğmeleri ikona dönüşür (erişilebilir adları korunur). Çalışılan Depolar seçicisi temaya uyar, telefonda alttan açılır. Model seçicide varsayılan Gopilot görünür, diğerleri katlanır. Oti küresi telefonda sağ altta durur. v9.34.1: Stüdyo çalışma çubuğu telefonda bölümlü sekme + “…” menüsü (hızlı araçlar oraya taşınır), cihaz boyutu düğmeleri gizli; gündüz temasında bildirim kartı ve kutlama penceresi açık yüzeyli. v9.34.2: istem kutusu eylem düğmeleri (`seven-tools.js` → `PromptControls`) — tek 40px yuva boşken “Oti ile konuş” (ses çubukları), yazınca “Gönder”, iş sürerken “Durdur”; dikte düğmesi dinlerken dalga gösterir; `mobile-workspace.css` istem kutusunu tek satıra kilitlemez, ~%34 ekran yüksekliğine kadar büyütür. v9.34.3: üst çubukta Bilgi/Sahne/Geri bildirim yok (Ayarlar, kenar menü ve sayfa içinde var), Oti düğmesi yalnız küre, üye için kalan kredi göstergesi (`.gm-top-credit` → Hesabım). Bütün hareketler `prefers-reduced-motion` ile kapanır. Yalnız kabuğu etkiler; önizleme iframe'i ve üretilen projeler değişmez.
+- **Testler:** `node --test server/ferah-mobile.test.mjs`, telefon provası `GIT8_CDN_DIR=… GIT8_CHROMIUM=… python3 tools/acceptance/v9340-ferah-mobil.py` (ekranlar `validation/screens/v9340`).
 
 ## Başlangıç vitrini (v9.29.0)
 
@@ -1559,3 +1559,19 @@ Konuşma veya sesle sorun anlatıldığında kişisel ajan alanı otomatik tanı
   - **Bağlı Stüdyo Projeleri & Hesap Entegrasyonları:** Kullanıcı kendi Stüdyo web/ERP/oyun projelerini (`dot_agent_linked_apps`) sıkı sahip kontrolüyle asistanın Apple SpringBoard ekranına bağlayabilir ve sandbox `<iframe>` içinde çalıştırabilir; Google Workspace, GitHub, Mail, Canva ve Hostinger bağlantıları belirteç sızdırmadan durum rozeti olarak izlenir.
   - **Otomatik Değerlendirme, Keşfet Yerleşimi & Tek Tıkla Uyarlama:** `evaluateAssistantBlueprint` asistanları 4 boyutta (0–100) puanlayıp güvenlik ve `anonymizeSkillPattern` gizlilik temizliğinden geçirir; `featured` (>=82) veya `discover` (>=60) konumuna yerleştirir. Diğer kullanıcılar beğendikleri asistanları tek tıkla sıfır özel kayıt sızıntısıyla kendi hesabına uyarlayabilir (`POST /api/assistant-showcase/:id/adapt`). Yönetici moderasyonu (`PATCH /api/admin/assistant-showcase/:id`) 401/403/200 korumalıdır.
 - **Testler.** `node --test server/agent-tools-catalog.test.mjs server/assistant-showcase.test.mjs server/agent-os-tools.test.mjs server/dot-factory.test.mjs server/personal-agent-mobile-app.test.mjs`, tüm sunucu testleri (`node --test server/*.test.mjs`) ve `node tools/rules-check.mjs origin/main HEAD`.
+
+### Telefon ana ekranları (9.32.0)
+
+**Nerede** — Asistan Oluşturucu → Görünüm → Telefon ana ekranı. Telefonda Tema listesinden Standart ile eski düzene dönülür.
+
+**Ne yapar** — 50 düzen, kartlar ve görsel efektler sunar. Temanın numarası asistanın mobile_ui_json alanında kalır. Kurulum sonucundaki Bağla işlemi mevcut sahip kontrollü linked-apps yolunu kullanır. Bu işlem başka sistemlere yazma yetkisi vermez. Hızlı komutlar sohbet taslağı açar. Çizimler dekoratiftir, iş verileri bağlı modül ve uygulamalardan açılır.
+
+**Testler** — node --test server/phone-themes.test.mjs server/personal-agent-mobile-app.test.mjs server/assistant-showcase.test.mjs
+
+### Keşfet • Mobil uygulamalar 9.33.0
+
+| Nerede | Ne yapar | Testler |
+| --- | --- | --- |
+| spectrum/mobile-lab.js, spectrum/project-qr.js, spectrum/seven-studio.js, spectrum/agent-os/springboard.js | Keşfet örneklerini Stüdyo’ya aktarır. Kaydedilen projeyi hesap korumalı QR ile açar ve seçilen asistana proje ile ayrı kayıt modülü ekler. | server/mobile-lab.test.mjs |
+
+Telefon kamerası ile açılan özel önizlemede hesap oturumu gerekir. Canlı izle açıkken ön planda beş saniyede bir kaydedilmiş sürüm kontrol edilir. Değişiklikte önizleme yenilenir ve geçici girişler sıfırlanır. Kalıcı işlemler için asistanın Kayıtlar modülünü kullan. Uygulama örnekleri harici servis erişimi içermez. Plan ve dağıtım mağaza hazırlığını açar, otomatik gönderim yapmaz.

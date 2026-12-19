@@ -140,7 +140,7 @@
   animation: gm-mrepo-in 180ms var(--spectrum-ease, cubic-bezier(.2,.8,.2,1)) both;
 }
 
-/* v9.31.0: Seçici her temada kabukla aynı yüzeyi kullanır (eski koyu sabit zemin kaldırıldı). */
+/* v9.34.0: Seçici her temada kabukla aynı yüzeyi kullanır (eski koyu sabit zemin kaldırıldı). */
 .gm-mrepo-popover .gm-mrepo-title-row strong { color: var(--spectrum-text); }
 @keyframes gm-mrepo-in { from { opacity: 0; transform: translateY(-6px) scale(.985); } }
 @media (prefers-reduced-motion: reduce) { .gm-mrepo-popover { animation: none; } }

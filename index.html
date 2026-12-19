@@ -40,7 +40,7 @@
 <link rel="stylesheet" href="catalog/studio-icon-bar.css?v=6.62.0">
 <link rel="stylesheet" href="catalog/studio-bag.css?v=6.33.3">
 <link rel="stylesheet" href="catalog/workspace-focus.css?v=6.84.0">
-<link rel="stylesheet" href="spectrum/multi-repo.css?v=9.31.0">
+<link rel="stylesheet" href="spectrum/multi-repo.css?v=9.34.3">
 </head>
 <body>
 <div class="gm-ios-top-guard" aria-hidden="true"></div>
@@ -104,7 +104,7 @@
 <link rel="stylesheet" href="next-design/studio.css?v=6.62.0">
 <script src="next-design/tokens.js?v=6.62.0"></script>
 <script src="next-design/studio.js?v=6.62.0"></script>
-<link rel="stylesheet" href="spectrum/mobile-workspace.css?v=9.32.0">
+<link rel="stylesheet" href="spectrum/mobile-workspace.css?v=9.34.3">
 <link rel="stylesheet" href="spectrum/right-web-panel.css?v=9.24.0">
 <link rel="stylesheet" href="spectrum/github-panel.css?v=9.16.0">
 <link rel="stylesheet" href="spectrum/publish-center.css?v=9.6.0">
@@ -149,7 +149,7 @@
 <script src="spectrum/dot-audio.js?v=9.24.0"></script>
 <script src="spectrum/dot-spatial.js?v=9.24.0"></script>
 <script src="spectrum/dot-call.js?v=9.0.3"></script>
-<script src="spectrum/dot-stage.js?v=9.31.0"></script>
+<script src="spectrum/dot-stage.js?v=9.34.3"></script>
 <script src="spectrum/touch-gestures.js?v=9.27.2"></script>
 <script src="spectrum/connect-pane.js?v=9.0.0"></script>
 <script src="spectrum/work-panel.js?v=9.24.0"></script>
@@ -225,7 +225,8 @@
 <script src="spectrum/info-help.js?v=9.24.0"></script>
 <link rel="stylesheet" href="spectrum/antigravity-craft.css?v=9.27.3">
 <link rel="stylesheet" href="spectrum/assistant-creator.css?v=9.19.0">
-<script src="spectrum/assistant-creator.js?v=9.27.3"></script>
+<script src="spectrum/phone-themes.js?v=9.32.0"></script>
+<script src="spectrum/assistant-creator.js?v=9.32.0"></script>
 <link rel="stylesheet" href="spectrum/celebration-fx.css?v=9.19.0">
 <script src="spectrum/celebration-fx.js?v=9.19.0"></script>
 <link rel="stylesheet" href="spectrum/idea-factory-coach.css?v=9.19.0">
@@ -241,7 +242,7 @@
 <script src="spectrum/visual-guide.js?v=9.25.0"></script>
 <link rel="stylesheet" href="spectrum/serene-studio.css?v=9.27.3">
 <link rel="stylesheet" href="spectrum/studio-v3.css?v=9.30.1">
-<link rel="stylesheet" href="spectrum/ferah.css?v=9.33.0">
+<link rel="stylesheet" href="spectrum/ferah.css?v=9.34.3">
 <script>
 const {useState,useEffect,useMemo,useCallback,useRef}=React;
 document.addEventListener("pointerdown",()=>{document.documentElement.dataset.pointerFocus=""},true);
@@ -335,31 +336,35 @@ const ContentReportDialog=p=>React.createElement(getGmDlLegal().ContentReportDia
 const AdminComplianceReports=p=>React.createElement(getGmDlLegal().AdminComplianceReports,p);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.33.0";
+const VERSION="9.34.3";
 const CHANGELOG=[
- {v:"9.33.0",date:"2026-12-19",items:[
+ {v:"9.34.3",date:"2026-12-19",items:[
   "Üst çubuk sadeleşti: Bilgi (i), Sahne seçici (Geliştirici) ve Geri bildirim düğmeleri kaldırıldı. Sahne Ayarlar › Görünüm’de, geri bildirim kenar menüde ve Ayarlar’da, sayfa yardımları ilgili ekranın içinde duruyor.",
   "Oti düğmesinde yalnız Oti küresi kaldı, yanındaki “Oti” yazısı kaldırıldı; telefonda da yazı yerine küre görünüyor.",
   "Boşalan yere kalan kredin geldi: küçük bir kredi göstergesi; dokununca Hesabım açılır (yöneticide gösterilmez)."
  ]},
- {v:"9.32.0",date:"2026-12-19",items:[
+ {v:"9.34.2",date:"2026-12-19",items:[
   "Gönder düğmesi yenilendi: vurgu renginde dolu daire ve yukarı ok; üzerine gelince ok hafifçe kalkar, iş sürerken dönen halkalı “Durdur” karesine, sırada iş varken “Sıraya ekle”ye dönüşür. Düğme her durumda aynı boyutta kalır, yazmaya başlayınca kayma olmaz.",
   "Oti ile sesli konuşma düğmesi yeniden tasarlandı: boş istemde ses dalgası çubuklu koyu/açık daire (önceden simge zeminle aynı renkteydi ve görünmüyordu). Görüşme açıkken yeşile döner, çubuklar konuşmaya göre dalgalanır ve etrafında nabız halkası atar.",
   "“Sesle yaz” (dikte) düğmesi sade ikon oldu; dinlerken vurgu renginde zemin ve hareketli dalga gösterir.",
   "İstem kutusu artık Claude gibi büyüyor: uzun yazınca satırlar kırpılmıyor, kutu ekranın yaklaşık üçte birine kadar uzuyor, sonrasında kendi içinde kayıyor (ana sayfa ve Stüdyo)."
  ]},
- {v:"9.31.1",date:"2026-12-19",items:[
+ {v:"9.34.1",date:"2026-12-19",items:[
   "Stüdyo çalışma çubuğu telefonda tek satıra indi: Önizleme · Düzenle · Kod artık bölümlü tek bir sekme; Tasarımı düzenle, Web sayfası aç ve Plan ve dağıtım “…” menüsüne taşındı, kutulu ikonlar sade ikon oldu.",
   "Önizleme araçlarında telefon/tablet/masaüstü boyut düğmeleri telefonda gizlendi (önizleme zaten telefon genişliğinde); Öğe seç gibi açık araçlar vurgu renginde gösteriliyor.",
   "Gündüz temasında koyu kalan “İşin bitince haber verelim mi?” kartı ve “Uygulaman hazır” kutlama penceresi açık renge uyumlandı; bildirim kartı Stüdyo’da istem kutusunun üstüne binmiyor."
  ]},
- {v:"9.31.0",date:"2026-12-19",items:[
+ {v:"9.34.0",date:"2026-12-19",items:[
   "Telefon görünümü ferahladı: Oti Yönetim Sahnesi telefonda tam ekran ve tek sütun açılıyor, sağa kayma ve kesilen kartlar giderildi; başlıktaki düğmeler tek satır ikona dönüştü, sekmelerde seçili olanın altında ışık çizgisi var.",
   "Sol menü sadeleşti: rengârenk ikon kutuları yerine tek renkli ikonlar; seçili sayfanın yazısı üzerinde yavaşça geçen ışık efekti ve üzerine gelince tek geçişlik parıltı eklendi. Menü açılırken satırlar sırayla geliyor.",
   "Renk uyumu: Ayarlardan seçtiğin kabuk vurgusu (ör. kehribar) artık sol menüye, Sohbet düğmesine ve Oti sahnesine de uygulanıyor; menüde sabit pembe kalmıyor.",
   "Çalışılan Depolar seçicisi gündüz temasında okunur: koyu sabit zemin kaldırıldı, başlık görünür; telefonda alttan açılan sayfa olarak geliyor.",
   "Dil modeli seçici kısaldı: varsayılan Gopilot üstte, diğer modeller kapalı “Diğer modeller” bölümünde.",
   "Oti küresi telefonda sayfa yazılarının üstüne binmiyor; sağ altta, rozetiyle birlikte kompakt duruyor. Sayfa geçişlerinde içerik blokları yumuşakça sırayla geliyor (hareket azaltma tercihine uyar)."
+ ]},
+ {v:"9.33.0",date:"2026-12-19",items:["Keşfet’te 200 mobil taslağı dene ve Stüdyo’da geliştir. Proje işlemlerinden QR ile telefonda aç, kendi asistanına bağla ve kayıt modülünü kullan."]},
+ {v:"9.32.0",date:"2026-12-19",items:[
+  "Asistan Oluşturucu’da 50 telefon ana ekranını önizleyebilir, kurulum sonrası kendi Stüdyo uygulamalarını bağlayabilir ve temayı telefondan değiştirebilirsin."
  ]},
  {v:"9.30.2",date:"2026-12-19",items:[
   "Keşfet’e “Sağlık ve titreşim” rafı eklendi: Titreşimli nefes koçu, Uyku ve toparlanma koçu, Su ve ilaç hatırlatıcı, Ruh hali ve nabız günlüğü ve telefonu eğerek oynanan “Eğ ve kaç” oyunu tek dokunuşla Stüdyo’da başlar.",
@@ -2005,12 +2010,14 @@ function deployProfile(repo,pkg){
 </script>
 <script src="spectrum/seven-workspace.js?v=9.30.2"></script>
 <script>const {InfoHelp}=window.GitmappInfoHelp.makeComponent({React,html,Icon});</script>
-<script src="spectrum/seven-tools.js?v=9.32.0"></script>
+<script src="spectrum/seven-tools.js?v=9.34.3"></script>
 <script src="spectrum/studio-delivery.js?v=9.24.0"></script>
-<script src="spectrum/seven-studio.js?v=9.31.1"></script>
+<script src="spectrum/project-qr.js?v=9.33.0"></script>
+<script src="spectrum/mobile-lab.js?v=9.33.0"></script>
+<script src="spectrum/seven-studio.js?v=9.34.3"></script>
 <script src="spectrum/seven-catalog.js?v=9.30.2"></script>
 <script src="spectrum/start-showcase.js?v=9.29.0"></script>
-<script src="spectrum/seven-pages.js?v=9.31.0"></script>
+<script src="spectrum/seven-pages.js?v=9.34.3"></script>
 <script src="spectrum/publish-center.js?v=9.6.0"></script>
 <script>
 const {PublishCenter}=window.GitmappPublishCenter({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m})),API,getToken:()=>TOK.get(),getBusiness,STORE_CATS2,slugify2,ONB,GS,AppIcon,GuideLink,Assistant,RadarReview,UiDialog});
@@ -3638,6 +3645,8 @@ function App(){
    ${view==="studio"&&workspaceReady&&html`<${Studio} key=${auth.user?.id||"guest"} accountTools=${accountTools} myApps=${myApps} multiRepoState=${multiRepoState} api=${api} modelPreference=${modelPreference} modeRequest=${modeRequest} workspaceActive=${!cp} onTpl=${useTemplate} setSidebarClosed=${toggleSidebar} sidebarClosed=${compact} mobileMenuOpen=${more} openMobileMenu=${openMobileMenu} mobileOpenSwipe=${mobileOpenSwipe} resumeVersions=${resumeVersions} clearResumeVersions=${()=>setResumeVersions(false)} seed=${seed} clearSeed=${()=>setSeed(null)} auth=${auth} openAuth=${openAuth} toast=${toast} openPublish=${setPubApp} openPublishDrawer=${setPubDrawerApp} incoming=${incoming} clearIncoming=${()=>setIncoming(null)} health=${health} healthError=${healthError} retry=${()=>retry(x=>x+1)} models=${models} go=${setView}/>`}
    ${view==="ana"&&workspaceReady&&html`<${HomePage} key=${sessAcct} myApps=${myApps} startEnv=${startEnv} setStartEnv=${setStartEnv} multiRepoState=${multiRepoState} api=${api} startSession=${startSession} models=${models} modelPreference=${modelPreference} onAssistant=${()=>chooseWorkspaceMode("assistant")} onCreateAssistant=${seed=>{setAssistantCreatorSeed(seed&&typeof seed==="object"?seed:null);setAssistantCreatorOpen(true)}} onEnvironment=${(tab,text)=>setNs({kind:"depo",tab,text})} openDraft=${openDraft} newProject=${newProject} auth=${auth} openAuth=${openAuth} toast=${toast} openInStudio=${openInStudio} openPublish=${setPubApp} health=${health} go=${navGo} onTpl=${useTemplate} startTemplate=${startTemplate} onOpenExample=${ex=>{const ticket=beginProjectChange();if(ticket===null)return;if(ex.seven&&innerWidth>=1100)setCompact(true);setCur(null);setCp(false);setIncoming({openWorkspace:true,html:ex.html,title:ex.title||"Ödüllü Web Tasarımı",emoji:"✦",color:"#e5c07b",kind:ex.kind||"site",theme:ex.theme,promptSkills:ex.promptSkills,templatePrompt:ex.templatePrompt||"",previewDevice:ex.previewDevice,msgs:ex.seven?[{role:"assistant",content:ex.title+" taslağı hazır. Önizlemede deneyebilir veya değişiklik isteyebilirsin."}]:[],...(startEnv?.repo?{gitContext:{source:"github",repo:startEnv.repo,name:startEnv.branch||startEnv.defaultBranch||"main",base:startEnv.defaultBranch||"main"}}:{})});setView("studio");toast((ex.title||"Örnek")+" Stüdyo'da açıldı · düzenleyebilir veya /juri ile puanlayabilirsin")}}/>`}
    ${KAT_VIEWS.some(x=>x[0]===view)&&html`<${CatalogWorkspaceNav} page=${view} go=${navGo}/>`}
+   ${window.GMMobileLab&&view==="magaza"&&!catalogPending&&!sq.cat&&!sq.q&&!sq.full&&html`<${window.GMMobileLab.Shelf} open=${openCatalogExample} analytics=${(action,id)=>track("preview_tool",{query:"mobile-lab-"+action,meta:{id}})}/>`}
+   ${window.GMMobileLab&&html`<${window.GMMobileLab.Mobile} api=${api} user=${auth.user?.id} ready=${auth.phase==="ready"} login=${openAuth}/>`}
    ${view==="araclar"&&html`<${WorkspaceTools} go=${navGo}/>`}
    ${view==="raporlar"&&html`<${ReportsPage} key=${auth.user?.id||"guest"} go=${navGo} toast=${toast} auth=${auth}/>`}
    ${view==="ajanlar"&&html`<${AgentHubPage} key=${auth.user?.id||"guest"} go=${navGo} toast=${toast} auth=${auth} models=${models}/>`}

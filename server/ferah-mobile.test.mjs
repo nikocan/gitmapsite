@@ -1,4 +1,4 @@
-// v9.31.0 Ferah mobil kabuk: kaynak düzeyinde sözleşme testleri.
+// v9.34.0 Ferah mobil kabuk: kaynak düzeyinde sözleşme testleri.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -84,7 +84,7 @@ test("eylem yuvası: ses düğmesi ve gönder aynı boyutta, ses çubukları ve 
   assert.match(css, /button\.gm-prompt-live-dot \{\s*background: var\(--gm-voice-bg\) !important;\s*color: var\(--gm-voice-ink\) !important;/);
 });
 
-test("v9.33.0 üst çubukta Bilgi, Sahne ve Geri bildirim yok; Oti yazısız; kredi göstergesi var", () => {
+test("v9.34.3 üst çubukta Bilgi, Sahne ve Geri bildirim yok; Oti yazısız; kredi göstergesi var", () => {
   const bar = html.slice(html.indexOf('<div class="gm-wb-right">'), html.indexOf('<div id="dot-controls"'));
   assert.doesNotMatch(bar, /<\$\{InfoHelp\}|<\$\{SahneHeaderSwitcher\}|ag-top-fb-btn/);
   assert.match(bar, /class="gm-top-credit" aria-label=\$\{"Kalan kredi: "/);

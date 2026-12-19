@@ -1547,7 +1547,7 @@ function ModelBrowser({models,auth,choice,onChoose,platformOnly=false}){
   ${!list?html`<p role="status">Modeller yükleniyor…</p>`:!list.length?html`<p role="alert">${platform?data.error||"Kullanılabilir model yok.":"Bu API hesabındaki modeller alınamadı."}</p>
    <button type="button" onClick=${()=>platform?models.reload():setRefresh(n=>n+1)}>Listeyi yenile</button>`:html`
    ${(()=>{
-    // v9.31.0: Varsayılan seçenek görünür kalır; diğer modeller kapalı "Diğer modeller" bölümünde durur.
+    // v9.34.0: Varsayılan seçenek görünür kalır; diğer modeller kapalı "Diğer modeller" bölümünde durur.
     const modeList=window.GitmappOpenAIWorkspace.modes(list,provider);
     const primary=platform?modeList.slice(0,1):[];
     const rest=[...modeList.slice(primary.length).map(mode=>({id:mode.id,title:mode.label,detail:mode.description})),
