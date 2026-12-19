@@ -14,6 +14,17 @@ Bu bölüm ve [OpenAI geçiş sözleşmesi](docs/OPENAI-GECISI.md) güncel 9.0 d
 
 # Gitmapsite — Uygulama Dünyası
 
+## Stüdyo v3 kabuğu (v9.28.0)
+
+### Nerede
+`spectrum/studio-v3.css` (kabuk stili, `serene-studio.css`'ten sonra yüklenir), `spectrum/antigravity-workbench.js` → `AntigravitySidebarQuickNav` (modül menüsü), `index.html` yan menü çağrısı.
+
+### Ne yapar
+Yan menüyü lacivert yapar ve "Çalışma alanı" modül listesine çevirir. Listede Genel bakış, Projeler, Stüdyo, Saha Ajanı, Ajanlar, Git8, Raporlar ve Özelleştirmeler var. Saha Merkezi ve Yönetim yalnız yöneticiye görünür; erişim kontrolü yine sayfaların kendisinde yapılır. Her modülün kendi rengi simge zemininde gösterilir. Açık sayfa mavi zeminle işaretlenir, klavye odağı ayrı bir çerçeveyle görünür. Açık temada çalışma alanı düz, açık bir zemine geçer. Stil yalnız kabuğa uygulanır; önizleme ve üretilen projeler etkilenmez.
+
+### Testler
+`node --test server/studio-v3-shell.test.mjs`
+
 ## Görsel İletişim ve Rehberli Sunum Kiti (v9.25.0)
 
 ### Nerede

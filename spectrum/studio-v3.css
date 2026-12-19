@@ -1,0 +1,189 @@
+/* Gitmapp v9.28.0 · Stüdyo v3 kabuğu
+   Lacivert yan menü, beyaz/açık çalışma alanı ve modül renkleri.
+   Yalnız kabuk yüzeylerine uygulanır (.app.work-shell); önizleme iframe'i ve üretilen projeler etkilenmez.
+   Kalın sol vurgu çizgisi yok (TASARIM-KARARLARI "Yan vurgu çizgisi yok"). */
+
+:root {
+  --sv3-navy: #0B1F44;
+  --sv3-navy-2: #132B57;
+  --sv3-navy-line: rgba(255, 255, 255, 0.08);
+  --sv3-primary: #2563EB;
+  --sv3-canvas: #F4F7FB;
+  --sv3-line: #E3E8F0;
+  --sv3-ink: #0B1F44;
+  --sv3-muted: #5B6B86;
+  /* Modül renkleri */
+  --sv3-genel: #3B82F6;
+  --sv3-projeler: #818CF8;
+  --sv3-studyo: #A78BFA;
+  --sv3-saha: #2DD4BF;
+  --sv3-sahamerkez: #22D3EE;
+  --sv3-ajanlar: #60A5FA;
+  --sv3-git8: #FB923C;
+  --sv3-yonetim: #FACC15;
+  --sv3-raporlar: #F472B6;
+  --sv3-ozel: #94A3B8;
+}
+
+@layer oti {
+  /* 1. Lacivert yan menü (açık ve koyu temada aynı) */
+  :root[data-spectrum] #root .app.work-shell > aside.side.cc-side {
+    background: var(--sv3-navy) !important;
+    background-image: none !important;
+    color: #E6ECF7 !important;
+    border-right: 1px solid var(--sv3-navy-line) !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  :root[data-spectrum] #root .app.work-shell > aside.side.cc-side :is(.sv-word, .logo strong, .ag-side-sec-head, .ag-side-sec-head span) {
+    color: #FFFFFF !important;
+  }
+
+  :root[data-spectrum] #root .app.work-shell > aside.side.cc-side .ag-side-sec-head > span {
+    color: #9FB0CC !important;
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.08em !important;
+    text-transform: uppercase;
+  }
+
+  :root[data-spectrum] #root .app.work-shell > aside.side.cc-side .ag-side-new-chat {
+    background: var(--sv3-navy-2) !important;
+    border: 1px solid rgba(255, 255, 255, 0.12) !important;
+    color: #FFFFFF !important;
+  }
+
+  /* 2. Modül menüsü */
+  :root[data-spectrum] #root .app.work-shell .ag-side-quick.sv3-modules {
+    display: grid !important;
+    gap: 2px !important;
+    padding: 4px 0 10px !important;
+    margin: 0 !important;
+    border: 0 !important;
+    border-bottom: 1px solid var(--sv3-navy-line) !important;
+  }
+
+  :root[data-spectrum] #root .app.work-shell .sv3-modules-title {
+    display: block;
+    padding: 8px 10px 6px;
+    color: #9FB0CC;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  :root[data-spectrum] #root .app.work-shell .ag-side-quick .ag-sq-btn.sv3-mod {
+    --mod: var(--sv3-genel);
+    display: flex !important;
+    align-items: center !important;
+    gap: 10px !important;
+    width: 100% !important;
+    min-height: 40px !important;
+    padding: 4px 8px !important;
+    border: 0 !important;
+    border-radius: 12px !important;
+    background: transparent !important;
+    color: #DCE4F2 !important;
+    font-size: 14px !important;
+    font-weight: 600 !important;
+    text-align: left !important;
+    box-shadow: none !important;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+
+  :root[data-spectrum] #root .app.work-shell .ag-sq-btn.sv3-mod[data-tone="projeler"] { --mod: var(--sv3-projeler); }
+  :root[data-spectrum] #root .app.work-shell .ag-sq-btn.sv3-mod[data-tone="studyo"] { --mod: var(--sv3-studyo); }
+  :root[data-spectrum] #root .app.work-shell .ag-sq-btn.sv3-mod[data-tone="saha"] { --mod: var(--sv3-saha); }
+  :root[data-spectrum] #root .app.work-shell .ag-sq-btn.sv3-mod[data-tone="sahamerkez"] { --mod: var(--sv3-sahamerkez); }
+  :root[data-spectrum] #root .app.work-shell .ag-sq-btn.sv3-mod[data-tone="ajanlar"] { --mod: var(--sv3-ajanlar); }
+  :root[data-spectrum] #root .app.work-shell .ag-sq-btn.sv3-mod[data-tone="git8"] { --mod: var(--sv3-git8); }
+  :root[data-spectrum] #root .app.work-shell .ag-sq-btn.sv3-mod[data-tone="yonetim"] { --mod: var(--sv3-yonetim); }
+  :root[data-spectrum] #root .app.work-shell .ag-sq-btn.sv3-mod[data-tone="raporlar"] { --mod: var(--sv3-raporlar); }
+  :root[data-spectrum] #root .app.work-shell .ag-sq-btn.sv3-mod[data-tone="ozel"] { --mod: var(--sv3-ozel); }
+
+  :root[data-spectrum] #root .app.work-shell .sv3-mod .sv3-mod-ico {
+    display: inline-grid;
+    place-items: center;
+    flex: 0 0 30px;
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    background: color-mix(in srgb, var(--mod) 18%, transparent);
+    color: var(--mod);
+  }
+
+  :root[data-spectrum] #root .app.work-shell .ag-side-quick .sv3-mod .sv3-mod-label {
+    color: #DCE4F2 !important;
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  :root[data-spectrum] #root .app.work-shell .ag-side-quick .ag-sq-btn.sv3-mod:hover {
+    background: rgba(255, 255, 255, 0.07) !important;
+    color: #FFFFFF !important;
+  }
+
+  :root[data-spectrum] #root .app.work-shell .ag-side-quick .ag-sq-btn.sv3-mod.on {
+    background: var(--sv3-primary) !important;
+    color: #FFFFFF !important;
+  }
+
+  :root[data-spectrum] #root .app.work-shell .ag-sq-btn.sv3-mod.on .sv3-mod-ico {
+    background: #FFFFFF;
+    color: var(--sv3-primary);
+  }
+
+  /* Klavye odağı seçili durumdan ayrı görünür */
+  :root[data-spectrum] #root .app.work-shell .ag-side-quick .ag-sq-btn.sv3-mod:focus-visible {
+    outline: 2px solid #93C5FD !important;
+    outline-offset: 2px !important;
+  }
+
+  :root[data-spectrum] #root .app.work-shell .ag-sq-btn.sv3-mod .sv3-mod-badge {
+    display: inline-grid;
+    place-items: center;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: #EA580C !important;
+    color: #FFFFFF !important;
+    font-size: 11px;
+    font-weight: 800;
+  }
+
+  /* 3. Açık temada sade çalışma alanı: ışık süzmesi yerine düz, sakin zemin */
+  :is(html[data-appearance="light"], :root[data-spectrum="light"]) #root .app.work-shell > .oti-night-veil.is-active {
+    background: var(--sv3-canvas) !important;
+  }
+
+  :is(html[data-appearance="light"], :root[data-spectrum="light"]) #root .app.work-shell > .oti-night-veil.is-active :is(.oti-veil-glow, .oti-veil-stream, .oti-veil-mist) {
+    opacity: 0 !important;
+    visibility: hidden !important;
+    animation: none !important;
+  }
+
+  :is(html[data-appearance="light"], :root[data-spectrum="light"]) #root .app.work-shell .gm-home-light {
+    visibility: hidden !important;
+  }
+
+  :is(html[data-appearance="light"], :root[data-spectrum="light"]) #root .app.work-shell > .ambient {
+    opacity: 0 !important;
+  }
+
+  :is(html[data-appearance="light"], :root[data-spectrum="light"]) #root .app.work-shell > main.main {
+    background: var(--sv3-canvas) !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-spectrum] #root .app.work-shell .ag-side-quick .ag-sq-btn.sv3-mod {
+    transition: none;
+  }
+}
