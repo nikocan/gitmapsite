@@ -906,6 +906,7 @@ export function normalizeMobileUi(raw = {}, fallbackMeta = {}) {
   return {
     templateId: tpl.id,
     templateName: tpl.name,
+    ...(Number.isInteger(src.phoneTheme) && src.phoneTheme >= 1 && src.phoneTheme <= 50 ? { phoneTheme: src.phoneTheme } : {}),
     surfaceTheme,
     colorPalette: paletteObj.id,
     wallpaper: wallpaperObj.id,

@@ -1553,3 +1553,11 @@ Konuşma veya sesle sorun anlatıldığında kişisel ajan alanı otomatik tanı
   - **Bağlı Stüdyo Projeleri & Hesap Entegrasyonları:** Kullanıcı kendi Stüdyo web/ERP/oyun projelerini (`dot_agent_linked_apps`) sıkı sahip kontrolüyle asistanın Apple SpringBoard ekranına bağlayabilir ve sandbox `<iframe>` içinde çalıştırabilir; Google Workspace, GitHub, Mail, Canva ve Hostinger bağlantıları belirteç sızdırmadan durum rozeti olarak izlenir.
   - **Otomatik Değerlendirme, Keşfet Yerleşimi & Tek Tıkla Uyarlama:** `evaluateAssistantBlueprint` asistanları 4 boyutta (0–100) puanlayıp güvenlik ve `anonymizeSkillPattern` gizlilik temizliğinden geçirir; `featured` (>=82) veya `discover` (>=60) konumuna yerleştirir. Diğer kullanıcılar beğendikleri asistanları tek tıkla sıfır özel kayıt sızıntısıyla kendi hesabına uyarlayabilir (`POST /api/assistant-showcase/:id/adapt`). Yönetici moderasyonu (`PATCH /api/admin/assistant-showcase/:id`) 401/403/200 korumalıdır.
 - **Testler.** `node --test server/agent-tools-catalog.test.mjs server/assistant-showcase.test.mjs server/agent-os-tools.test.mjs server/dot-factory.test.mjs server/personal-agent-mobile-app.test.mjs`, tüm sunucu testleri (`node --test server/*.test.mjs`) ve `node tools/rules-check.mjs origin/main HEAD`.
+
+### Telefon ana ekranları (9.32.0)
+
+**Nerede** — Asistan Oluşturucu → Görünüm → Telefon ana ekranı. Telefonda Tema listesinden Standart ile eski düzene dönülür.
+
+**Ne yapar** — 50 düzen, kartlar ve görsel efektler sunar. Temanın numarası asistanın mobile_ui_json alanında kalır. Kurulum sonucundaki Bağla işlemi mevcut sahip kontrollü linked-apps yolunu kullanır. Bu işlem başka sistemlere yazma yetkisi vermez. Hızlı komutlar sohbet taslağı açar. Çizimler dekoratiftir, iş verileri bağlı modül ve uygulamalardan açılır.
+
+**Testler** — node --test server/phone-themes.test.mjs server/personal-agent-mobile-app.test.mjs server/assistant-showcase.test.mjs
