@@ -387,7 +387,10 @@ window.GitmappAssistantCreator = function ({ React, html, Icon, api, copyText, t
               />
             </div>
 
-            ${error && html`<p class="gm-ac-error" role="alert">${error}</p>`}
+            ${error && html`<div class="gm-ac-error" role="alert">
+              <span>${error}</span>
+              ${/kişisel ajan|en fazla/i.test(error) && html`<button type="button" class="gm-ac-error-action" onClick=${() => { onClose?.(); navigate?.("dot-fabrika"); }}>Asistanlarımı yönet</button>`}
+            </div>`}
 
             <div class="gm-ac-actions">
               <button

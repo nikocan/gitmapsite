@@ -56,12 +56,15 @@
 
     const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     el.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "center", inline: "nearest" });
-    await wait(reduced ? 40 : 240);
+    await wait(reduced ? 40 : 260);
     if (run.aborted) return;
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    if (run.aborted || !el.isConnected) return;
 
     const r = el.getBoundingClientRect();
     const x = Math.max(16, Math.min(window.innerWidth - 32, r.left + Math.min(r.width * 0.5, 140)));
     const y = Math.max(16, Math.min(window.innerHeight - 32, r.top + Math.min(r.height * 0.5, 36)));
+    cursor.style.transition = reduced ? "none" : "transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease";
     cursor.style.transform = `translate3d(${Math.round(x)}px, ${Math.round(y)}px, 0)`;
     cursor.classList.add("on");
     clearHighlight();

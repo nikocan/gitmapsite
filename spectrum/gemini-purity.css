@@ -898,6 +898,6 @@
 }
 
 :root[data-spectrum] .app.work-shell :is(button, a, input, select, textarea, summary, [tabindex]):not(:is(.prompt-editor, .home-reference-composer, .gm-dot-composer, .cp-box, .gbox, .ka-prompt, .ag-web-url, .sbox, .conn-q, .pj-q, .tool-search, .erp-q, .gcc-search, .skm-q, .skl-q, .gm-envato-search, .ag-disc-search, .radar-search-field, .gm-sfs-search, .spectrum-side-search-field, .ks-field, .gm-dot-tpl-search) :is(input, textarea)):focus-visible {
- outline: 2px solid var(--spectrum-focus);
+ outline:0;box-shadow:0 2px 10px -2px color-mix(in oklab,var(--spectrum-focus) 36%,transparent),0 0 6px 0 color-mix(in oklab,var(--spectrum-focus) 22%,transparent);
  outline-offset: 2px;
 }

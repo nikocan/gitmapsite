@@ -27,15 +27,25 @@
     }
     return {...choice,model:choice.model || "",autoModel:!choice.model || !!choice.autoModel};
   }
+  const COPILOT_SPEEDS = Object.freeze([
+    {id:"kisa",label:"Hızlı",description:"Hızlı yanıt ve doğrudan küçük güncellemeler"},
+    {id:"dengeli",label:"Dengeli",description:"Hız ve kalite arasında otomatik denge"},
+    {id:"ayrintili",label:"Ayrıntılı",description:"Daha derin analiz ve kapsamlı üretim"},
+  ]);
+  const COPILOT_WORK_MODES = Object.freeze([
+    {id:"planli",label:"Planlama",description:"Önce plan çıkarır, onaylayınca uygular"},
+    {id:"hizli",label:"Doğrudan uygula",description:"Değişiklikleri doğrudan uygular"},
+  ]);
   function modes(models, provider = "gitmapp") {
     const list = (models || []).filter(isTextModel);
     if (!list.length && provider !== "gitmapp") return [];
     const fast = list.find(m => m.tier === "hizli" || /flash|luna|mini|nano|haiku/i.test(m.id));
     const deep = list.find(m => m.tier === "guclu" || /gemini-.*pro|neon|astra|pro|sonnet|gpt-5\.5/i.test(m.id));
+    const isPlatform = provider === "gitmapp";
     return [
-      ...(provider === "gitmapp" ? [{id:"",label:"Gopilot (Neon Orkestra)",description:"Varsayılan · Uygulama, web sitesi ve oyun geliştirici."}] : []),
-      ...(fast ? [{id:fast.id,label:"Hızlı",description:fast.label || fast.name || fast.id}] : []),
-      ...(deep && deep.id !== fast?.id ? [{id:deep.id,label:"Ayrıntılı",description:deep.label || deep.name || deep.id}] : [])
+      ...(isPlatform ? [{id:"",label:"Gopilot (Neon Orkestra)",description:"Varsayılan · Uygulama, web sitesi ve oyun geliştirici."}] : []),
+      ...(fast ? [{id:fast.id,label:"Hızlı",description:isPlatform ? "Hızlı yanıt ve doğrudan küçük güncellemeler" : (fast.label || fast.name || fast.id)}] : []),
+      ...(deep && deep.id !== fast?.id ? [{id:deep.id,label:"Ayrıntılı",description:isPlatform ? "Derin analiz ve kapsamlı üretim" : (deep.label || deep.name || deep.id)}] : [])
     ];
   }
   function imageCatalog(data = {}) {
@@ -95,5 +105,5 @@
       root.dispatchEvent(new CustomEvent("gm:conversation-changed",{detail:{scope:null}}));
     };
   }
-  root.GitmappOpenAIWorkspace = {AUTO,VIDEO_UNAVAILABLE,isTextModel,catalog,normalizeChoice,modes,imageCatalog,imageModel,mediaReference,hydrateMedia,appendTurn,installConversation};
+  root.GitmappOpenAIWorkspace = {AUTO,VIDEO_UNAVAILABLE,COPILOT_SPEEDS,COPILOT_WORK_MODES,isTextModel,catalog,normalizeChoice,modes,imageCatalog,imageModel,mediaReference,hydrateMedia,appendTurn,installConversation};
 })(typeof window !== "undefined" ? window : globalThis);

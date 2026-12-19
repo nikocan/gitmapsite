@@ -232,7 +232,7 @@ html,body{background:var(--clean-bg);color:var(--clean-text)}
 .work-shell .kodajan :is(.ka-side,.depo-top,.ka-run,.ka-flow,.ka-result){border:0;background:transparent}
 .work-shell .kodajan .ka-prompt{border:0;background:var(--clean-composer);box-shadow:var(--clean-composer-shadow)}
 .work-shell :is(.ccpop,.histm,.smenu,.h-menu,.cmp-pop,.pm-pop,.ccf-pop,.rdr-pop,.fh-pop){border:0!important;background:var(--clean-float)!important;box-shadow:var(--clean-shadow)}
-.work-shell :is(button,a,input,select,textarea,summary):focus-visible{outline:2px solid var(--clean-action);outline-offset:2px}
+.work-shell :is(button,a,input,select,textarea,summary):focus-visible{outline:0;box-shadow:0 2px 10px -2px color-mix(in oklab,var(--clean-action) 36%,transparent),0 0 6px 0 color-mix(in oklab,var(--clean-action) 22%,transparent);outline-offset:2px}
 .work-shell .studio-code-tools{display:flex;align-items:center;gap:var(--space-8);flex:0 1 auto;min-width:0;color:var(--mut);font-size:11px}
 .work-shell .studio-code-tools>span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .work-shell .studio-code-tools>.ib{width:36px;height:36px;min-width:36px;flex-shrink:0}
@@ -379,7 +379,7 @@ dialog.prompt-skill-dialog[open]{display:flex;flex-direction:column;gap:var(--sp
  padding:var(--space-8) var(--space-12)!important;border-radius:var(--r-m)!important;
  background:var(--clean-composer)!important
 }
-.work-shell form.prompt-shell>.gin:focus-within,.work-shell form.prompt-shell.drag>.gin{outline:2px solid var(--acc)}
+.work-shell form.prompt-shell>.gin:focus-within,.work-shell form.prompt-shell.drag>.gin{outline:0;box-shadow:0 2px 10px -2px color-mix(in oklab,var(--acc) 36%,transparent),0 0 6px 0 color-mix(in oklab,var(--acc) 22%,transparent)}
 .work-shell form.prompt-shell>.gbar{margin:0;align-self:stretch;flex-wrap:wrap}
 .work-shell form.prompt-shell .canvas-request-mode{align-self:flex-start}
 @media(max-width:600px){
@@ -432,7 +432,7 @@ dialog.prompt-skill-dialog[open]{display:flex;flex-direction:column;gap:var(--sp
 }
 .work-shell form.prompt-shell .gbar :is(.composer-repo,.cmp-b){border-radius:var(--r-s);color:var(--txt)}
 .work-shell form.prompt-shell .gbar :is(.composer-repo,.cmp-b,.gatt):is(:hover,[aria-expanded=true]){background:var(--clean-hover)}
-.work-shell form.prompt-shell .gbar button:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+.work-shell form.prompt-shell .gbar button:focus-visible{outline:0;box-shadow:0 2px 10px -2px color-mix(in oklab,var(--ink) 36%,transparent),0 0 6px 0 color-mix(in oklab,var(--ink) 22%,transparent);outline-offset:-2px}
 .work-shell form.prompt-shell .gbar .composer-mic{margin-inline-start:0}
 @container (min-width:520px){
  .work-shell form.prompt-shell .gbar .cmp-l{display:inline;max-width:9em}
@@ -458,7 +458,7 @@ dialog.prompt-skill-dialog[open]{display:flex;flex-direction:column;gap:var(--sp
 .reply-phase{min-width:0;overflow-wrap:anywhere}
 .reply-tools{max-width:100%;font-size:.75rem}
 .reply-tools summary{cursor:pointer;min-height:36px;align-content:center;padding-inline:var(--space-4);border-radius:var(--r-s)}
-.reply-tools summary:focus-visible{outline:2px solid var(--ink)}
+.reply-tools summary:focus-visible{outline:0;box-shadow:0 2px 10px -2px color-mix(in oklab,var(--ink) 36%,transparent),0 0 6px 0 color-mix(in oklab,var(--ink) 22%,transparent)}
 .reply-tools ul{padding-inline-start:var(--space-20);margin:var(--space-4) 0;overflow-wrap:anywhere}
 .reply-elapsed{font-size:.75rem;font-variant-numeric:tabular-nums;color:var(--label2)}
 @media(prefers-reduced-motion:no-preference) and (forced-colors:none){
