@@ -16,7 +16,7 @@
   ];
   const buttonLabels = {
     solid: "Birincil", minimal: "Minimal", pill: "Pill", soft: "Soft", glass: "Glass",
-    // v9.37.0 Renk anayasası: "Jelly" (alt iç çizgi) ve "Spatial" (sert ofset gölge çizgisi) kaldırıldı;
+    // v9.38.0 Renk anayasası: "Jelly" (alt iç çizgi) ve "Spatial" (sert ofset gölge çizgisi) kaldırıldı;
     // kayıtlı seçimler "solid"e döner. Durum ve vurgu çizgiyle değil renkle gösterilir.
     gradient: "Gradient", glow: "Glow", outline: "Outline", ghost: "Ghost",
     floating: "Floating", animated: "Animated", icon: "Yalnızca ikon",

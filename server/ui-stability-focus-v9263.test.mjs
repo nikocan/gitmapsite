@@ -121,7 +121,7 @@ test("v9.26.3 statik sözleşme: odak halkası izolasyonu, pencere kilidi, K2b v
     /#root\s+\.app\.work-shell\s+:is\(button,a,input,textarea,select\):focus-visible\{[^}]*!important/,
     "unified.css tekil kontrol odak kuralında !important zorlaması olmamalı"
   );
-  assert.match(unifiedCss, /:focus-visible\{outline:0;box-shadow:[^}]*var\(--spectrum-focus/, "Bağımsız kontrollerde :focus-visible renk ışımasıyla korunmalı (v9.37.0 renk anayasası)");
+  assert.match(unifiedCss, /:focus-visible\{outline:0;box-shadow:[^}]*var\(--spectrum-focus/, "Bağımsız kontrollerde :focus-visible renk ışımasıyla korunmalı (v9.38.0 renk anayasası)");
   assert.match(unifiedCss, /:is\(:focus,:focus-visible\)\{outline:0!important/, "Birleşik alan içindeki input/textarea odak çerçevesi kapatılmalı");
   assert.match(unifiedCss, /@media\(forced-colors:active\)/, "Zorunlu yüksek kontrast (:forced-colors) desteği bulunmalı");
 });
@@ -363,7 +363,7 @@ test("v9.26.3 Chrome E2E: iç odak çerçevesi sıfır, bölümler sabit, iPad d
   })()`);
   assert.ok(tabTarget && tabTarget.tag !== "BODY", "Klavye Tab odağı sonraki kontrole geçmeli");
   if (tabTarget.focusVisible) {
-    // v9.37.0 Renk anayasası: odak çerçeveyle değil, yumuşak renk ışımasıyla görünür.
+    // v9.38.0 Renk anayasası: odak çerçeveyle değil, yumuşak renk ışımasıyla görünür.
     assert.notEqual(tabTarget.boxShadow, "none", "Bağımsız kontrol klavye odağında renk ışıması görünmeli");
   }
 

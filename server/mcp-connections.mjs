@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { registerAgentMcpActions } from "./agent-mcp-actions.mjs";
 
 // Kullanıcı MCP sunucuları ve tasarım köprüleri (Canva, Figma, GitHub, Supabase ve özel MCP).
 // Sırlar yalnız encKey/decKey ile şifreli tutulur; GET yanıtlarında veya günlüklerde asla düz metin dönmez.
@@ -139,6 +140,8 @@ export function registerMcpConnections({ db, route, need, encKey, decKey, fetchI
   db.exec(`CREATE INDEX IF NOT EXISTS idx_user_mcp_user ON user_mcp_servers(user_id)`);
 
   const q = sql => db.prepare(sql);
+
+  registerAgentMcpActions({db,route,need,retiredAi,buildHeaders});
 
   function pubRow(r) {
     const retired = retiredAi(r);
@@ -310,11 +313,16 @@ export function registerMcpConnections({ db, route, need, encKey, decKey, fetchI
     }
     q("UPDATE user_mcp_servers SET name=?,url=?,enabled=?,enc_token=?,last4=? WHERE id=? AND user_id=?")
       .run(name, url, enabled, enc, last4, row.id, user.id);
+    if(url!==row.url || enc!==row.enc_token || !enabled){
+      q("UPDATE user_mcp_servers SET status='saved', tools_json='[]', last_checked=NULL WHERE id=? AND user_id=?").run(row.id,user.id);
+      q("DELETE FROM agent_mcp_grants WHERE server=? AND owner=?").run(row.id,user.id);
+    }
     return { server: pubRow(q("SELECT * FROM user_mcp_servers WHERE id=?").get(row.id)) };
   });
 
   route("DELETE", "/api/me/mcp-servers/:id", ({ user, params }) => {
     need(user, 401, "Giriş yapın");
+    q("DELETE FROM agent_mcp_grants WHERE server=? AND owner=?").run(params.id,user.id);
     const r = q("DELETE FROM user_mcp_servers WHERE id=? AND user_id=?").run(params.id, user.id);
     need(r.changes > 0, 404, "MCP sunucusu bulunamadı.");
     return { ok: true };
