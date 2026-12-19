@@ -19,7 +19,7 @@ dialog.gm-welcome-gate {
 .gm-welcome-gate .gm-welcome-auth{padding-top:60px}
 .gm-welcome-gate :is(button,a){min-height:40px}
 .gm-welcome-gate .gm-wa-form input{font-size:16px}
-.gm-welcome-gate :is(button,a):focus-visible{outline:0;box-shadow:0 6px 22px -6px color-mix(in srgb,var(--spectrum-focus) 70%,transparent),0 0 16px 2px color-mix(in srgb,var(--spectrum-focus) 38%,transparent);outline-offset:2px}
+.gm-welcome-gate :is(button,a):focus-visible{outline:0;box-shadow:0 2px 10px -2px color-mix(in oklab,var(--spectrum-focus) 36%,transparent),0 0 6px 0 color-mix(in oklab,var(--spectrum-focus) 22%,transparent);outline-offset:2px}
 .gm-welcome-gate a.gm-wa-prov.google{color:#161c28!important}
 .gm-welcome-gate a.gm-wa-prov:not(.google){color:var(--spectrum-text)!important}
 .gm-welcome-gate .gm-wa-foot{flex-wrap:wrap}

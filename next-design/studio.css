@@ -18,7 +18,7 @@
 }
 .next-style-button { display: inline-flex; gap: 6px; align-items: center; }
 .next-style-primary, .next-style-modes button[aria-pressed="true"] { background: var(--ink); color: var(--on-ink); border-color: var(--ink); }
-.next-style :is(button, select, input, summary):focus-visible { outline:0;box-shadow:0 6px 22px -6px color-mix(in srgb,var(--txt) 70%,transparent),0 0 16px 2px color-mix(in srgb,var(--txt) 38%,transparent); outline-offset: 3px; }
+.next-style :is(button, select, input, summary):focus-visible { outline:0;box-shadow:0 2px 10px -2px color-mix(in oklab,var(--txt) 36%,transparent),0 0 6px 0 color-mix(in oklab,var(--txt) 22%,transparent); outline-offset: 3px; }
 .next-style button:disabled { cursor: not-allowed; opacity: .52; }
 .next-style-grid { display: grid; align-items: start; grid-template-columns: minmax(0, 1fr) minmax(230px, 290px); gap: 16px; }
 .next-style-stage, .next-style-controls { min-width: 0; background: var(--bg2); border: 1px solid var(--line); border-radius: 17px; }
