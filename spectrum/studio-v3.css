@@ -630,9 +630,16 @@
     border-radius: 9px !important;
   }
   :root[data-spectrum] #root .app.work-shell .ag-right-panel .ag-rp-tabs button[aria-selected="true"] {
-    background: var(--sv3-hover) !important;
+    /* v9.33: alt kenar şeridi yerine tonal dolgu (DESIGN_POLICY: sekmede tek kenar çizgisi/inset şerit yok) */
+    background: color-mix(in srgb, var(--sv3-acc) 16%, var(--sv3-hover)) !important;
     color: var(--sv3-text) !important;
-    box-shadow: inset 0 -2px 0 var(--sv3-acc) !important;
+    box-shadow: none !important;
+  }
+  :root[data-spectrum] #root .app.work-shell .ag-right-panel .ag-rp-tabs button[aria-selected="true"] svg { color: var(--sv3-acc) !important; }
+  :root[data-spectrum] #root .app.work-shell .ag-right-panel .ag-tech-pill[aria-selected="true"] {
+    background: color-mix(in srgb, var(--sv3-acc) 18%, var(--sv3-hover)) !important;
+    color: var(--sv3-text) !important;
+    border-color: color-mix(in srgb, var(--sv3-acc) 40%, transparent) !important;
   }
   :root[data-spectrum] #root .app.work-shell .ag-right-panel .ag-rp-tabs button:focus-visible,
   :root[data-spectrum] #root .app.work-shell .ag-right-panel .ag-rp-ib:focus-visible {

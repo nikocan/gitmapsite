@@ -1787,6 +1787,7 @@ const ghostDo=(sel,fn,o)=>document.querySelector(sel)?ghostRun([{el:sel,fn,...(o
 
 // Shared safe text rendering for Studio questions and the assistant, including streamed code.
 const ConversationReply=window.GM_CONVERSATION_FORMAT.createReply(React);
+const {NextTasks:OtiNextTasks}=window.GitmappOtiFlow.makeComponents({React,html,Icon,api:(...a)=>api(...a)});
 function StreamingReply({text}){
  const [length,setLength]=useState(0),shown=useRef(0);
  useEffect(()=>{
@@ -2362,6 +2363,7 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,canonicalActi
    });
    if(!active())return;if(request.signal.aborted)throw new DOMException("Yanıt durduruldu","AbortError");const raw=(j&&j.reply)||acc;const p=cpParse(raw);if(selected)p.acts=[];const msgRepoCtx=j?.repoContext||(detectedRouting?.detectedRepo?{activeRepo:detectedRouting.detectedRepo,branch:detectedRouting.branch||"main",engine:detectedRouting.engine||"Gemini · Neon Orkestra",reason:detectedRouting.reason||""}:null);const msg={role:"assistant",content:p.body||(p.acts.length?"Önerilen adımlar hazır.":"Yanıt boş geldi. Yeniden deneyebilirsin."),err:!p.body&&!p.acts.length,raw,activities:Array.isArray(j?.activities)?j.activities.reduce(upsertActivity,activities):activities,verification:activityVerification(j?.verification),run:t0,acts:p.acts.length?p.acts:undefined,st:p.acts.length?p.acts.map(()=>"wait"):undefined,think:first?thk():null,model:j?.execution?.reportedModel||j?.execution?.actual?.model||replyModel||j?.model,tools:j?.capTools||[],repoContext:msgRepoCtx||undefined,ttl};
    if(j?.webResearch){msg.research=j.webResearch;presentWebResearch(j.webResearch)}
+   if(!selected&&!dotTurn)window.GitmappOtiFlow?.onReply?.({text:raw,scope});
    msg.secs=Math.floor((Date.now()-t0)/1000);
    const all=[...R.current.msgs,msg];const mi=all.length-1;setMsgs(all);R.current.msgs=all;setLive("");setLiveActivities([]);setRun0(null);setBusy(false);R.current.busy=false;
    const sp=R.current.visible&&(dotTurn?R.current.dot&&R.current.voice:!R.current.dot&&(R.current.voice||!!fromVoice))?say(msg.content):Promise.resolve();
@@ -2507,6 +2509,7 @@ ${cpQueue.length>0&&html`<${QueuedMessagesDock} items=${cpQueue} busy=${busy} pa
      model=${!!auth?.user?.admin?html`<${ModelChoiceButton} choice=${billing} catalog=${models.data} compact=${true} expanded=${!!modelPicker?.anchor} open=${event=>setModelPicker(current=>current?false:{anchor:event.currentTarget})} disabled=${busy||!!studio.calisiyor}/>`:null} mic=${()=>{stopAll();window.GitmappDotAudio?.unlock?.();dispatchEvent(new CustomEvent("gm:dot-open",{detail:{autoVoice:true}}))}} listening=${false} voiceLabel="Oti ile konuş" liveDot=${false} buttonClass="cp-send"
      busy=${busy} dockStop=${!voice} disabled=${!t.trim()&&!cpAtt.length&&!quote} onSend=${send} onStop=${stopReply} stopLabel="Yanıtı durdur"/>
    </div>
+   <${OtiNextTasks} visible=${visible&&!msgs.length&&!busy&&!assistantOpen&&!t.trim()} user=${auth?.user} onPick=${prompt=>{setT(prompt);requestAnimationFrame(()=>{const el=taRef.current;if(!el)return;el.focus({preventScroll:true});el.setSelectionRange?.(el.value.length,el.value.length);el.scrollIntoView?.({block:"nearest"})})}}/>
   </div>
  </aside>`;
 }
