@@ -3,9 +3,9 @@ const pw=createRequire(import.meta.url)("playwright");
 import { spawn } from "node:child_process";
 import http from "node:http"; import fs from "node:fs"; import path from "node:path";
 import os from "node:os";
-// v9.33.0 kabul: davet QR penceresi, ücretsiz plan sınırı (402 free_limit) ve davetle kayıt (20 kredi).
-// Çalıştır: node tools/acceptance/v9330-invite.mjs  (React/htm CDN erişimi yoksa GM_CDN_DIR=npm pack çıktısı klasörü)
-const REPO=new URL("../..",import.meta.url).pathname, SP=fs.mkdtempSync(path.join(os.tmpdir(),"gm-v9330-")), SHOTS=path.join(REPO,"validation/screens/v9330"), CDN=process.env.GM_CDN_DIR||"";
+// v9.34.0 kabul: davet QR penceresi, ücretsiz plan sınırı (402 free_limit) ve davetle kayıt (20 kredi).
+// Çalıştır: node tools/acceptance/v9340-invite.mjs  (React/htm CDN erişimi yoksa GM_CDN_DIR=npm pack çıktısı klasörü)
+const REPO=new URL("../..",import.meta.url).pathname, SP=fs.mkdtempSync(path.join(os.tmpdir(),"gm-v9340-")), SHOTS=path.join(REPO,"validation/screens/v9340"), CDN=process.env.GM_CDN_DIR||"";
 const ok=(c,m)=>{if(!c){console.error("HATA:",m);process.exitCode=1}else console.log("✓",m)};
 const srv=spawn("node",["server/server.mjs"],{cwd:REPO,env:{...process.env,PORT:"8799",DB_PATH:SP+"/e2e.db",SECRET:"x".repeat(40),SITE_URL:"http://localhost:8798",CORS_EXTRA:"http://localhost:8798"},stdio:["ignore","pipe","pipe"]});
 srv.stderr.on("data",d=>process.stderr.write("[srv] "+d));

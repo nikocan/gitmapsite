@@ -204,7 +204,7 @@
 <script src="spectrum/daily-briefing.js?v=9.0.2"></script>
 <script src="spectrum/daily-ideas.js?v=9.25.0"></script>
 <script src="spectrum/magic-prompt.js?v=6.94.2"></script>
-<script src="spectrum/welcome-auth.js?v=9.33.0"></script>
+<script src="spectrum/welcome-auth.js?v=9.34.0"></script>
 <script src="spectrum/envato-showcase.js?v=6.71.0"></script>
 <script src="spectrum/studio-flow-stage.js?v=9.25.0"></script>
 <script src="spectrum/antigravity-workbench.js?v=9.28.0"></script>
@@ -335,12 +335,13 @@ const ContentReportDialog=p=>React.createElement(getGmDlLegal().ContentReportDia
 const AdminComplianceReports=p=>React.createElement(getGmDlLegal().AdminComplianceReports,p);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.33.0";
+const VERSION="9.34.0";
 const CHANGELOG=[
- {v:"9.33.0",date:"2026-12-19",items:[
+ {v:"9.34.0",date:"2026-12-19",items:[
   "Davet et · QR kodum: menüden veya Kredilerim panelinden kişisel QR kodunu ve bağlantını göster, paylaş ya da kopyala. Bağlantınla kayıt olan arkadaşın 20 kredi hediye alır (Google/GitHub ile kayıtta da geçerli); arkadaşın ilk uygulamasını yayınlayınca sen 50 kredi kazanırsın.",
   "Ücretsiz plan: ödeme yapmamış hesaplar en fazla 2 proje kaydedebilir. Sınıra gelince kredi paketi, Gitmapp Pro veya davetle devam seçenekleri tek pencerede açılır. Asistan oluşturma ücretsizdir."
  ]},
+ {v:"9.33.0",date:"2026-12-19",items:["Keşfet’te 200 mobil taslağı dene ve Stüdyo’da geliştir. Proje işlemlerinden QR ile telefonda aç, kendi asistanına bağla ve kayıt modülünü kullan."]},
  {v:"9.32.0",date:"2026-12-19",items:[
   "Asistan Oluşturucu’da 50 telefon ana ekranını önizleyebilir, kurulum sonrası kendi Stüdyo uygulamalarını bağlayabilir ve temayı telefondan değiştirebilirsin."
  ]},
@@ -1986,14 +1987,16 @@ function deployProfile(repo,pkg){
 
 /* ================= BİLEŞENLER ================= */
 </script>
-<script src="spectrum/seven-workspace.js?v=9.33.0"></script>
+<script src="spectrum/seven-workspace.js?v=9.34.0"></script>
 <script>const {InfoHelp}=window.GitmappInfoHelp.makeComponent({React,html,Icon});</script>
 <script src="spectrum/seven-tools.js?v=9.27.0"></script>
 <script src="spectrum/studio-delivery.js?v=9.24.0"></script>
-<script src="spectrum/seven-studio.js?v=9.27.5"></script>
+<script src="spectrum/project-qr.js?v=9.33.0"></script>
+<script src="spectrum/mobile-lab.js?v=9.33.0"></script>
+<script src="spectrum/seven-studio.js?v=9.33.0"></script>
 <script src="spectrum/seven-catalog.js?v=9.30.2"></script>
 <script src="spectrum/start-showcase.js?v=9.29.0"></script>
-<script src="spectrum/seven-pages.js?v=9.33.0"></script>
+<script src="spectrum/seven-pages.js?v=9.34.0"></script>
 <script src="spectrum/publish-center.js?v=9.6.0"></script>
 <script>
 const {PublishCenter}=window.GitmappPublishCenter({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m})),API,getToken:()=>TOK.get(),getBusiness,STORE_CATS2,slugify2,ONB,GS,AppIcon,GuideLink,Assistant,RadarReview,UiDialog});
@@ -3624,6 +3627,8 @@ function App(){
    ${view==="studio"&&workspaceReady&&html`<${Studio} key=${auth.user?.id||"guest"} accountTools=${accountTools} myApps=${myApps} multiRepoState=${multiRepoState} api=${api} modelPreference=${modelPreference} modeRequest=${modeRequest} workspaceActive=${!cp} onTpl=${useTemplate} setSidebarClosed=${toggleSidebar} sidebarClosed=${compact} mobileMenuOpen=${more} openMobileMenu=${openMobileMenu} mobileOpenSwipe=${mobileOpenSwipe} resumeVersions=${resumeVersions} clearResumeVersions=${()=>setResumeVersions(false)} seed=${seed} clearSeed=${()=>setSeed(null)} auth=${auth} openAuth=${openAuth} toast=${toast} openPublish=${setPubApp} openPublishDrawer=${setPubDrawerApp} incoming=${incoming} clearIncoming=${()=>setIncoming(null)} health=${health} healthError=${healthError} retry=${()=>retry(x=>x+1)} models=${models} go=${setView}/>`}
    ${view==="ana"&&workspaceReady&&html`<${HomePage} key=${sessAcct} myApps=${myApps} startEnv=${startEnv} setStartEnv=${setStartEnv} multiRepoState=${multiRepoState} api=${api} startSession=${startSession} models=${models} modelPreference=${modelPreference} onAssistant=${()=>chooseWorkspaceMode("assistant")} onCreateAssistant=${seed=>{setAssistantCreatorSeed(seed&&typeof seed==="object"?seed:null);setAssistantCreatorOpen(true)}} onEnvironment=${(tab,text)=>setNs({kind:"depo",tab,text})} openDraft=${openDraft} newProject=${newProject} auth=${auth} openAuth=${openAuth} toast=${toast} openInStudio=${openInStudio} openPublish=${setPubApp} health=${health} go=${navGo} onTpl=${useTemplate} startTemplate=${startTemplate} onOpenExample=${ex=>{const ticket=beginProjectChange();if(ticket===null)return;if(ex.seven&&innerWidth>=1100)setCompact(true);setCur(null);setCp(false);setIncoming({openWorkspace:true,html:ex.html,title:ex.title||"Ödüllü Web Tasarımı",emoji:"✦",color:"#e5c07b",kind:ex.kind||"site",theme:ex.theme,promptSkills:ex.promptSkills,templatePrompt:ex.templatePrompt||"",previewDevice:ex.previewDevice,msgs:ex.seven?[{role:"assistant",content:ex.title+" taslağı hazır. Önizlemede deneyebilir veya değişiklik isteyebilirsin."}]:[],...(startEnv?.repo?{gitContext:{source:"github",repo:startEnv.repo,name:startEnv.branch||startEnv.defaultBranch||"main",base:startEnv.defaultBranch||"main"}}:{})});setView("studio");toast((ex.title||"Örnek")+" Stüdyo'da açıldı · düzenleyebilir veya /juri ile puanlayabilirsin")}}/>`}
    ${KAT_VIEWS.some(x=>x[0]===view)&&html`<${CatalogWorkspaceNav} page=${view} go=${navGo}/>`}
+   ${window.GMMobileLab&&view==="magaza"&&!catalogPending&&!sq.cat&&!sq.q&&!sq.full&&html`<${window.GMMobileLab.Shelf} open=${openCatalogExample} analytics=${(action,id)=>track("preview_tool",{query:"mobile-lab-"+action,meta:{id}})}/>`}
+   ${window.GMMobileLab&&html`<${window.GMMobileLab.Mobile} api=${api} user=${auth.user?.id} ready=${auth.phase==="ready"} login=${openAuth}/>`}
    ${view==="araclar"&&html`<${WorkspaceTools} go=${navGo}/>`}
    ${view==="raporlar"&&html`<${ReportsPage} key=${auth.user?.id||"guest"} go=${navGo} toast=${toast} auth=${auth}/>`}
    ${view==="ajanlar"&&html`<${AgentHubPage} key=${auth.user?.id||"guest"} go=${navGo} toast=${toast} auth=${auth} models=${models}/>`}

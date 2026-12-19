@@ -14,7 +14,7 @@ Bu bölüm ve [OpenAI geçiş sözleşmesi](docs/OPENAI-GECISI.md) güncel 9.0 d
 
 # Gitmapsite — Uygulama Dünyası
 
-## Davet QR'ı ve ücretsiz plan (v9.33.0)
+## Davet QR'ı ve ücretsiz plan (v9.34.0)
 
 ### Nerede
 `server/referral.mjs` (davet hediyesi, günlük davet sınırı, ücretsiz proje sınırı, `/api/me/invite`, `/api/invite/info`), `server/payments.mjs` (ayarlar: `inviteCredits`, `inviteDailyCap`, `freeAppLimit`), `server/server.mjs` (e-posta ve Google/GitHub kaydı, `POST /api/apps`, mağaza kopyası), `spectrum/seven-pages.js` (`InviteDialog`), `spectrum/welcome-auth.js` ve `spectrum/seven-workspace.js` (davetle kayıt).
@@ -23,7 +23,7 @@ Bu bölüm ve [OpenAI geçiş sözleşmesi](docs/OPENAI-GECISI.md) güncel 9.0 d
 Kullanıcı menüden veya Kredilerim'den kişisel QR kodunu ve bağlantısını paylaşır. Bağlantıyla kayıt olan kişi 20 kredi alır (davetçi başına 24 saatte en fazla 10 ödüllü kayıt; sonrası standart hoş geldin kredisi). Davet edilen kişi ilk uygulamasını yayınlayınca davetçi 50 kredi kazanır. Ödeme yapmamış ve Pro lisansı olmayan hesap en fazla 2 proje kaydeder; sınırda sunucu `402` + `reason: "free_limit"` döner ve arayüz kredi paketi, Pro ve davet seçeneklerini açar. Tüm değerler yönetici ödeme ayarlarından değişir (`freeAppLimit: 0` sınırı kapatır).
 
 ### Testler
-`node --test server/referral.test.mjs` · `node tools/acceptance/v9330-invite.mjs` (ekranlar `validation/screens/v9330`).
+`node --test server/referral.test.mjs` · `node tools/acceptance/v9340-invite.mjs` (ekranlar `validation/screens/v9340`).
 
 ## Başlangıç vitrini (v9.29.0)
 
@@ -1572,3 +1572,11 @@ Konuşma veya sesle sorun anlatıldığında kişisel ajan alanı otomatik tanı
 **Ne yapar** — 50 düzen, kartlar ve görsel efektler sunar. Temanın numarası asistanın mobile_ui_json alanında kalır. Kurulum sonucundaki Bağla işlemi mevcut sahip kontrollü linked-apps yolunu kullanır. Bu işlem başka sistemlere yazma yetkisi vermez. Hızlı komutlar sohbet taslağı açar. Çizimler dekoratiftir, iş verileri bağlı modül ve uygulamalardan açılır.
 
 **Testler** — node --test server/phone-themes.test.mjs server/personal-agent-mobile-app.test.mjs server/assistant-showcase.test.mjs
+
+### Keşfet • Mobil uygulamalar 9.33.0
+
+| Nerede | Ne yapar | Testler |
+| --- | --- | --- |
+| spectrum/mobile-lab.js, spectrum/project-qr.js, spectrum/seven-studio.js, spectrum/agent-os/springboard.js | Keşfet örneklerini Stüdyo’ya aktarır. Kaydedilen projeyi hesap korumalı QR ile açar ve seçilen asistana proje ile ayrı kayıt modülü ekler. | server/mobile-lab.test.mjs |
+
+Telefon kamerası ile açılan özel önizlemede hesap oturumu gerekir. Canlı izle açıkken ön planda beş saniyede bir kaydedilmiş sürüm kontrol edilir. Değişiklikte önizleme yenilenir ve geçici girişler sıfırlanır. Kalıcı işlemler için asistanın Kayıtlar modülünü kullan. Uygulama örnekleri harici servis erişimi içermez. Plan ve dağıtım mağaza hazırlığını açar, otomatik gönderim yapmaz.

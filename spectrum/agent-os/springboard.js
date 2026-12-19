@@ -779,6 +779,13 @@
       refBtn.addEventListener("click", function () { renderLinkedAppPane(meta); });
       navActionsEl.appendChild(refBtn);
 
+      var linkedModule = modulesList().find(function (m) { return m.customStyle?.mobileLabApp === lapp.appId; });
+      if (linkedModule) {
+        var recordsBtn = el("button", "os-nav-btn", "Kayıtlar");
+        recordsBtn.type = "button";
+        recordsBtn.addEventListener("click", function () { openApp("mod:" + linkedModule.id, recordsBtn); });
+        navActionsEl.appendChild(recordsBtn);
+      }
       var wrap = el("div", "os-linked-wrap");
       var head = el("div", "card-head");
       head.appendChild(el("p", "os-mod-sub", lapp.description || (lapp.appTitle + " Stüdyo uygulaması")));
