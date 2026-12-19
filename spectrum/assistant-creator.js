@@ -135,6 +135,7 @@ window.GitmappAssistantCreator = function ({ React, html, Icon, api, copyText, t
     const [goal, setGoal] = useState("");
     const [name, setName] = useState("");
     const [selectedPreset, setSelectedPreset] = useState("");
+    const [result, setResult] = useState(null);
     const [phoneTheme,setPhoneTheme] = useState(0);
     const themeHost = useRef(null);
     const [projects,setProjects] = useState([]);
@@ -175,7 +176,6 @@ window.GitmappAssistantCreator = function ({ React, html, Icon, api, copyText, t
     const [wallpaper, setWallpaper] = useState("gece-turuncu");
     const [platformStyle, setPlatformStyle] = useState("apple");
     const [error, setError] = useState("");
-    const [result, setResult] = useState(null);
     const [autoOpened, setAutoOpened] = useState(false);
     const celebratedRef = useRef(false);
 
