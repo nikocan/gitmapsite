@@ -1523,9 +1523,11 @@ ${celebrationCss}
       </div>
     </header>
 
-    <label id="phoneChoice" style="display:flex;align-items:center;gap:10px;padding:5px 16px">Tema
+    <div style="display:flex;align-items:center;padding-right:10px;gap:4px"><label id="phoneChoice" style="flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding:5px 16px">Tema
       <select id="phoneSelect" style="flex:1;min-width:0;min-height:44px;font:inherit;border-radius:13px;background:#fff;color:#152035;padding:0 10px"><option value="0">Standart</option></select>
     </label>
+      <a id="ownerToolStudio" target="_blank" rel="noreferrer noopener" style="padding:12px 10px;background:white;color:#19315c;border-radius:12px;font-weight:600">Araçlarım</a>
+    </div>
     <div id="phoneSurface" hidden style="flex:1;min-height:0;overflow:auto"></div>
     <div class="os-home-scroll">
       <section class="os-widgets" aria-label="Özet Widgetlar">
@@ -2494,6 +2496,7 @@ ${celebrationCss}
     if (follow) requestAnimationFrame(function(){pane.scrollTop = pane.scrollHeight;});
   }
 
+  document.getElementById("ownerToolStudio").href=B.siteUrl+"/#dot-fabrika?sekme=sahne&agent="+encodeURIComponent(B.agentId);
   var phoneSelect = document.getElementById("phoneSelect");
   var phoneSurface = document.getElementById("phoneSurface");
   var phoneMenu = false;
@@ -2530,7 +2533,7 @@ ${celebrationCss}
       back = document.createElement("button"); back.id = "phoneReturn"; back.type = "button";
       back.className = "os-edit-pill"; back.textContent = "Temaya dön";
       back.onclick = function(){phoneMenu=false;renderPhone();};
-      document.getElementById("phoneChoice").after(back);
+      document.getElementById("phoneChoice").parentElement.after(back);
     }
     back.style.display = id && phoneMenu ? "block" : "none";
     if (!active) { phoneSurface.stopTheme?.(); return; }

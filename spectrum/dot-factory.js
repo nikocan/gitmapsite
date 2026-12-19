@@ -326,9 +326,22 @@
         toast("Örnek komut sahneye aktarıldı; Gönder'e dokunabilirsin.");
       };
 
+      const toolsClose=useRef(null);
+      useEffect(()=>()=>toolsClose.current?.(), [auth?.user?.id,activeAgent?.id]);
+      const openTools=(seed="")=>{
+        if (!activeAgent || !auth?.user) return;
+        if (!window.GitmappAgentTools) {toast("Araçlar yüklenemedi. Sayfayı yenile.");return;}
+        const owner=ownerRef.current;
+        toolsClose.current?.();
+        toolsClose.current=window.GitmappAgentTools({api,agent:activeAgent,go:navGo||go,seed,current:()=>ownerRef.current===owner});
+      };
       const speak = async (msgText = null, channel = "text", fromTool = false) => {
         const message = String(msgText ?? draft).trim();
         if (!activeAgent || !message) return { error: "Asistan veya mesaj bulunamadı." };
+        const toolCommand=message.match(/^\/?(?:araçlarım|araç)(?:\s+([a-zA-Z0-9._:/-]+))?[.!]?$/iu);
+        if(toolCommand && msgText===null && !fromTool){
+          openTools(toolCommand[1]||"");setDraft("");return {opened:true};
+        }
         if (!fromTool && voiceRef.current) {
           if (voiceRef.current.sendText(message)) { if (msgText === null) setDraft(""); return { queued: true }; }
           return { error: "Ses bağlantısı hazırlanıyor." };
@@ -645,6 +658,7 @@
                     </div>`}
 
                     <div class="df-cmd-strip" aria-label="Hızlı sesli komutlar">
+                      <button type="button" class="am3-btn ghost-dark" onClick=${()=>openTools()}>Araçlarım</button>
                       ${[
                         ["Sorun Çözücü", "Müşteri takibi ve stok gecikmesi sorunu yaşıyorum, otomatik çözüm kur"],
                         ["Mailleri Özetle", "Bugünkü mailleri özetle"],
