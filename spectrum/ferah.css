@@ -1,4 +1,4 @@
-/* Gitmapp v9.35.0 · Ferah mobil kabuk
+/* Gitmapp v9.38.0 · Ferah mobil kabuk
    Kapsam: yalnız Gitmapp kabuğu (.app.work-shell, Oti sahnesi, seçiciler). Önizleme iframe'i ve üretilen projeler etkilenmez.
    - Sol menü: tek renkli ikonlar, seçili satırda yazı üstünde ışık süzmesi
    - Vurgu rengi uyumu: kullanıcının seçtiği kabuk vurgusu menüye de uygulanır
@@ -312,7 +312,7 @@
   }
 }
 
-/* ── 7. v9.35.1 Stüdyo çalışma çubuğu (telefon): bölümlü sekme, çerçevesiz ikonlar, gereksiz cihaz düğmeleri gizli ── */
+/* ── 7. v9.38.1 Stüdyo çalışma çubuğu (telefon): bölümlü sekme, çerçevesiz ikonlar, gereksiz cihaz düğmeleri gizli ── */
 @layer oti {
   @media (max-width: 600px) {
     html:root #root .app.work-shell .studio-workspace-bar {
@@ -399,7 +399,7 @@
   }
 }
 
-/* ── 8. v9.35.1 Gündüz temasında koyu kalan bildirim kartı ve kutlama penceresi ── */
+/* ── 8. v9.38.1 Gündüz temasında koyu kalan bildirim kartı ve kutlama penceresi ── */
 :root[data-spectrum="light"] .mh-card,
 :root[data-spectrum="light"] .mh-sheet {
   background: var(--spectrum-panel);
@@ -431,7 +431,7 @@
   .app.work-shell.studio-shell .mh-card { bottom: calc(132px + env(safe-area-inset-bottom)); }
 }
 
-/* ── 9. v9.35.2 İstem kutusu eylem düğmeleri: Gönder · Oti ile konuş · Dikte ──
+/* ── 9. v9.38.2 İstem kutusu eylem düğmeleri: Gönder · Oti ile konuş · Dikte ──
    Tek eylem yuvası (40px) boş istemde "Oti ile konuş", yazınca "Gönder", iş sürerken "Durdur" olur; boyut değişmez.
    Renkler her temada ≥ 4.5:1 (ikon/zemin). */
 @layer oti {
@@ -599,7 +599,7 @@
   .gm-voice-bars i, .gm-mic-wave i, .prompt-editor-actions button, .prompt-send-ring, .gm-send-arrow { animation: none !important; transition: none !important; }
 }
 
-/* ── 10. v9.35.3 Üst çubuk: Oti yalnız küre, kalan kredi göstergesi ── */
+/* ── 10. v9.38.3 Üst çubuk: Oti yalnız küre, kalan kredi göstergesi ── */
 @layer oti {
   /* Yazı kaldırıldı; telefonda da küre görünür */
   html:root body #root#root .app.work-shell .work-bar .gm-live-trigger > :not(.gm-live-label) { display: inline-flex !important; }

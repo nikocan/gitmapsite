@@ -4,6 +4,7 @@ Oti ve ortak sohbet/Stüdyo deneyimi korunarak yeni model çağrıları OpenAI A
 
 | Nerede | Ne yapar | Testler |
 | --- | --- | --- |
+| Asistanlar → Sahne → Araçlarım | Hesap sahibi Bağlantılar’da test edilmiş MCP aracını tek asistana bağlar. Sohbete “Araçlarım” veya “/araç stok_bul” yazılabilir. İki dakikalık tek kullanımlık onay olmadan çağrı yapılmaz. Paylaşılan telefon bağlantısı yetki vermez. | `node --test server/agent-mcp-actions.test.mjs` |
 | `server/oti-follow.mjs`, `spectrum/dot.js`, `sw.js` | Oti → Görevlerim. Sunucuya ulaşan işlerin son 100 durumunu hesap bazında saklar. İsteğe bağlı günlük özet, şifreli sohbet tercihi ve Web Push sağlar. iOS ve iPadOS için Ana Ekran’dan açıp bildirim izni verin. | `node --test server/oti-follow.test.mjs` |
 | `server/openai-speech.mjs` | Metin seslendirmede seçilen hesapla Realtime WebSocket açar ve PCM16 çıktısını FFmpeg (libmp3lame) ile MP3 yapar. [Kurulum ve kabul](docs/OPENAI-GECISI.md#sesli-görüşme-ve-mevcut-metni-seslendirme) | `server/openai-speech.test.mjs`, `server/openai-policy.test.mjs`, `server/personal-agent-mobile-app.test.mjs` |
 | `server/openai-image.mjs` | Hesaba göre OpenAI Image API, özel görsel kaydı ve atomik kredi işlemi | `server/openai-image.test.mjs`, `server/creator.test.mjs` |
@@ -14,11 +15,28 @@ Bu bölüm ve [OpenAI geçiş sözleşmesi](docs/OPENAI-GECISI.md) güncel 9.0 d
 
 # Gitmapsite — Uygulama Dünyası
 
-## Ferah mobil kabuk (v9.35.0)
+## Ferah mobil kabuk (v9.38.0)
 
 - **Nerede:** `spectrum/ferah.css` (`studio-v3.css`'ten sonra yüklenir), `spectrum/dot-stage.js` (sahne başlığı ikon düğmeleri, sekmeye göre yenilenen gövde), `spectrum/seven-pages.js` → `ModelBrowser` ("Diğer modeller"), `spectrum/multi-repo.css` (seçici yüzeyi).
-- **Ne yapar:** Sol menüde tek renkli ikonlar ve seçili sayfa yazısında ışık süzmesi; seçilen kabuk vurgusu (`data-shell-accent`) menüye de uygulanır. Oti Yönetim Sahnesi telefonda tam ekran, tek sütun ve yatay taşmasız açılır; başlık düğmeleri ikona dönüşür (erişilebilir adları korunur). Çalışılan Depolar seçicisi temaya uyar, telefonda alttan açılır. Model seçicide varsayılan Gopilot görünür, diğerleri katlanır. Oti küresi telefonda sağ altta durur. v9.35.1: Stüdyo çalışma çubuğu telefonda bölümlü sekme + “…” menüsü (hızlı araçlar oraya taşınır), cihaz boyutu düğmeleri gizli; gündüz temasında bildirim kartı ve kutlama penceresi açık yüzeyli. v9.35.2: istem kutusu eylem düğmeleri (`seven-tools.js` → `PromptControls`) — tek 40px yuva boşken “Oti ile konuş” (ses çubukları), yazınca “Gönder”, iş sürerken “Durdur”; dikte düğmesi dinlerken dalga gösterir; `mobile-workspace.css` istem kutusunu tek satıra kilitlemez, ~%34 ekran yüksekliğine kadar büyütür. v9.35.3: üst çubukta Bilgi/Sahne/Geri bildirim yok (Ayarlar, kenar menü ve sayfa içinde var), Oti düğmesi yalnız küre, üye için kalan kredi göstergesi (`.gm-top-credit` → Hesabım). Bütün hareketler `prefers-reduced-motion` ile kapanır. Yalnız kabuğu etkiler; önizleme iframe'i ve üretilen projeler değişmez.
-- **Testler:** `node --test server/ferah-mobile.test.mjs`, telefon provası `GIT8_CDN_DIR=… GIT8_CHROMIUM=… python3 tools/acceptance/v9350-ferah-mobil.py` (ekranlar `validation/screens/v9350`).
+- **Ne yapar:** Sol menüde tek renkli ikonlar ve seçili sayfa yazısında ışık süzmesi; seçilen kabuk vurgusu (`data-shell-accent`) menüye de uygulanır. Oti Yönetim Sahnesi telefonda tam ekran, tek sütun ve yatay taşmasız açılır; başlık düğmeleri ikona dönüşür (erişilebilir adları korunur). Çalışılan Depolar seçicisi temaya uyar, telefonda alttan açılır. Model seçicide varsayılan Gopilot görünür, diğerleri katlanır. Oti küresi telefonda sağ altta durur. v9.38.1: Stüdyo çalışma çubuğu telefonda bölümlü sekme + “…” menüsü (hızlı araçlar oraya taşınır), cihaz boyutu düğmeleri gizli; gündüz temasında bildirim kartı ve kutlama penceresi açık yüzeyli. v9.38.2: istem kutusu eylem düğmeleri (`seven-tools.js` → `PromptControls`) — tek 40px yuva boşken “Oti ile konuş” (ses çubukları), yazınca “Gönder”, iş sürerken “Durdur”; dikte düğmesi dinlerken dalga gösterir; `mobile-workspace.css` istem kutusunu tek satıra kilitlemez, ~%34 ekran yüksekliğine kadar büyütür. v9.38.3: üst çubukta Bilgi/Sahne/Geri bildirim yok (Ayarlar, kenar menü ve sayfa içinde var), Oti düğmesi yalnız küre, üye için kalan kredi göstergesi (`.gm-top-credit` → Hesabım). Bütün hareketler `prefers-reduced-motion` ile kapanır. Yalnız kabuğu etkiler; önizleme iframe'i ve üretilen projeler değişmez.
+- **Testler:** `node --test server/ferah-mobile.test.mjs`, telefon provası `GIT8_CDN_DIR=… GIT8_CHROMIUM=… python3 tools/acceptance/v9380-ferah-mobil.py` (ekranlar `validation/screens/v9380`).
+
+## QR Asistan — Gitmapp uygulaması (v9.35.0)
+
+### Nerede
+- Sunucu: `server/qr-assistant.mjs` (`registerQrAssistant`), `server.mjs` içinde Gitmapp Yapay Zekâ yönlendirmesiyle bağlanır. Gmail okuma `server/dot-mail.mjs` (`recentFor`, `syncUser`, `statusFor`).
+- Arayüz: `spectrum/qr-assistant.js` + `spectrum/qr-assistant.css` (`#qr-asistan` sayfası, Keşfet › “Gitmapp Uygulamaları” rafı).
+- Ziyaretçi sayfası: `kart/index.html` (QR’ın açtığı hafif sayfa, `?k=<kod>`).
+
+### Ne yapar
+- Sahip kart oluşturur, telefonda dikey tam ekran QR gösterir (Wake Lock ile ekran açık). Okutan kişi asistanla yazışır ya da sesli konuşur (tarayıcının konuşma tanıma/okuma özelliği).
+- Sahip sohbeti canlı izler, devralır ya da asistana bırakır. Ziyaretçi istekleri ve “Bana geri dönsün” talepleri görev olur, bildirim gönderir.
+- Gmail’deki iş gerektiren e-postalar görev olur: kural tabanlı (ücretsiz, isteğe bağlı 15 dk’da bir otomatik — `QR_MAIL_SCAN_MS`, `0` kapatır) ya da yapay zekâyla (kredi). Görevler bağlı kişisel asistana (`dot_agents`) atanır.
+- Uçlar: `/api/qr-asistan/*` (giriş gerekli, yalnız sahip), `/api/kart/:kod/*` (herkese açık; jeton özetiyle doğrulanır, IP başına saatlik sınır). Ücret sahibin kredisinden, kart başına günlük sınırla; `credit_log` nedeni `qr-asistan:<kart>` / `asistan-gorev:gmail`.
+
+### Testler
+- `node --test server/qr-assistant.test.mjs` — yardımcılar (tarih, görev işareti, e-posta görevleri), kart yetkisi, ziyaretçi sohbeti, kredi ve sınırlar, devralma, geri dönüş, Gmail taraması.
+- `node tools/acceptance/v9350.mjs` — ziyaretçi sayfası ve tam ekran QR tarayıcı testi.
 
 ## Davet QR'ı ve ücretsiz plan (v9.34.0)
 
@@ -30,7 +48,6 @@ Kullanıcı menüden veya Kredilerim'den kişisel QR kodunu ve bağlantısını 
 
 ### Testler
 `node --test server/referral.test.mjs` · `node tools/acceptance/v9340-invite.mjs` (ekranlar `validation/screens/v9340`).
-
 ## Başlangıç vitrini (v9.29.0)
 
 ### Nerede
@@ -884,6 +901,12 @@ Mantık kapıları: `node --test server/*.test.mjs`, `node --test tools/acceptan
 - **Nerede:** `server/design-policy.mjs`; üretim ve düzenleme istemleri, Kod Ajanı ve seçili öğe tasarım düzenlemesi.
 - **Ne yapar:** güncel tasarım isteğinin önceki tema, şablon ve görsel dersleri değiştirebilmesini aynı talimatla açıklar. Mevcut değişkenler yalnız istek dışında kalan alanlarda korunur; köşe değeri `0` da geçerlidir. Öğeye uygulanacak değerler izin listesiyle süzülür; çerçeve, saydam yüzey ve gölge seçenekleri erişilebilirlik ve komut/URL sınırlarını kaldırmaz.
 - **Testler:** `node --test server/design-policy.test.mjs server/design-selection.test.mjs`; öncelik sırası, oyun kapsamı, sıfır köşe değeri, izinli stil değerleri ve seçili öğe sınırları.
+
+## Oti Akışı: otomatik sağ panel, Sıradaki işler ve kutlama (v9.36.0)
+
+- **Nerede:** `spectrum/oti-flow.js`, `spectrum/oti-flow.css`; sohbet bağlantısı `spectrum/seven-pages.js` (prompt altı ve yanıt sonu), sağ panel düzeltmeleri `spectrum/right-web-panel.js/.css`, `spectrum/touch-gestures.css`, `spectrum/studio-v3.css`.
+- **Ne yapar:** Sohbet yanıtında tam HTML belgesi, SVG veya görsel bağlantısı bulunursa çıktıyı `gm:preview-artifact` ile sağ panele verir ve paneli Önizleme'de açar. Stüdyo (`gm:studio-run`) ve Kod Ajanı işleri başlarken geniş ekranda Akış'ı, bitince Önizleme'yi gösterir; panel kullanıcı tarafından başka sekmede açıldıysa değiştirmez. Tercih `localStorage` `gm.oti.autoPanel` ("0" kapalı). Yeni sohbette prompt altında en fazla dört "Sıradaki iş" gösterir: başarısız Actions, önizleme sorunları, bekleyen onay, açık PR, PR'sız dal, kişisel asistan onayları ve geliştirmesi; veri mevcut `/api/me/github/*` ve `/api/dot-factory/state` uçlarından okunur, yeni sunucu ucu yoktur. Dokunuş öneriyi prompt alanına yazar, göndermez. Başarı anında `oti-celebrate` rozeti; `prefers-reduced-motion` açıkken konfeti yok. Olaylar `gm:track` `oti_flow` ile izlenir.
+- **Testler:** `node --test server/oti-flow.test.mjs` (görsel çıktı algılama, öncelik sırası, asistan önerileri); `tools/acceptance/v9340-oti-flow.mjs` (390/360/1440 px, ekranlar `validation/screens/v9340`).
 
 ## Kod Ajanı + Full Connect (v6.4)
 

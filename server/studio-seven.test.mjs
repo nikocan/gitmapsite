@@ -175,7 +175,7 @@ test("Studio 7 responsive gallery and project handoff",{skip:!chrome&&!process.e
   assert.equal(await js("document.querySelectorAll('.studio-context-bar [aria-label^=Yakınlaştırma]').length"),0);
   // Keep the real split-pane geometry under CI, including the sidebar and a selected body.
   assert.equal(await js("document.querySelectorAll('.stage-tools .stage-devices button').length"),4);
-  // v9.35.1: telefonda (≤820px) hızlı araçlar üst çubuk yerine "…" menüsündedir.
+  // v9.38.1: telefonda (≤820px) hızlı araçlar üst çubuk yerine "…" menüsündedir.
   const quickSel = width<=820 ? ".studio-phone-more details[open] button" : ".studio-quick-actions button";
   if(width<=820){
    assert.equal(await js("document.querySelectorAll('.studio-quick-actions').length"),0,"telefonda hızlı araç kutuları üst çubukta olmamalı");
