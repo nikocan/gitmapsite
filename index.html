@@ -24,7 +24,7 @@
 <link rel="stylesheet" href="./catalog/conversation-format.css?v=6.109.0" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&family=JetBrains+Mono:wght@400;500&family=Poppins:wght@500;700&family=DM+Sans:wght@500;700&family=Space+Grotesk:wght@500;700&family=Playfair+Display:wght@600;700&family=Nunito:wght@600;800&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="spectrum/seven-base.css?v=9.38.0">
+<link rel="stylesheet" href="spectrum/seven-base.css?v=9.43.0">
 <link rel="stylesheet" href="catalog/gallery.css?v=9.38.0">
 <link rel="stylesheet" href="catalog/sector-design.css?v=9.38.0">
 <link rel="stylesheet" href="catalog/image-workspace.css?v=9.38.0">
@@ -92,7 +92,7 @@
 <link rel="stylesheet" href="catalog/design-flexibility.css?v=9.38.0">
 <link rel="stylesheet" href="catalog/claude-code-shell.css?v=6.84.0">
 <link rel="stylesheet" href="catalog/studio-showcase.css?v=9.38.0">
-<link rel="stylesheet" href="spectrum/tokens.css?v=9.0.2">
+<link rel="stylesheet" href="spectrum/tokens.css?v=9.43.0">
 <link rel="stylesheet" href="spectrum/components.css?v=9.38.0">
 <link rel="stylesheet" href="spectrum/discovery.css?v=9.38.0">
 <link rel="stylesheet" href="spectrum/home.css?v=9.38.0">
@@ -194,7 +194,7 @@
 <script src="spectrum/discovery-demos.js?v=8.1.0"></script>
 <link rel="stylesheet" href="spectrum/creator-gallery.css?v=9.38.0">
 <link rel="stylesheet" href="spectrum/assistant-chat.css?v=9.38.0">
-<link rel="stylesheet" href="spectrum/oti.css?v=9.38.0">
+<link rel="stylesheet" href="spectrum/oti.css?v=9.43.0">
 <script src="spectrum/editions.js?v=8.5.0"></script>
 <script src="spectrum/commerce-tools.js?v=8.6.0"></script>
 <script src="spectrum/style-packs.js?v=8.9.0"></script>
@@ -342,8 +342,13 @@ const ContentReportDialog=p=>React.createElement(getGmDlLegal().ContentReportDia
 const AdminComplianceReports=p=>React.createElement(getGmDlLegal().AdminComplianceReports,p);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.42.0";
+const VERSION="9.43.0";
 const CHANGELOG=[
+ {v:"9.43.0",date:"2026-12-19",items:[
+  "Stüdyo ve Asistan akışı sıfırdan yenilendi: iç içe kutu ve tablo görünümü kaldırıldı; sıcak Obsidyen & Kehribar paletine geçildi",
+  "Çalışan, düşünen ve geliştirilen metinlere akan ışık (shimmer) efekti ve hareketli durum/araç ikonları eklendi",
+  "Ham app: kimlikleri yerine proje ve GitHub depo/dal adı gösterilir; tek cümlelik ikonlu özet ve eşzamanlı PLAN.md bağlantısı eklendi"
+ ]},
  {v:"9.42.0",date:"2026-12-19",items:[
   "Üst çubuktaki üç simge (bilgi, Eğlenceli görünüm seçici ve geri bildirim sohbet simgesi) tüm ekranlardan kaldırıldı.",
   "Ana sayfa istem alanı ve boş Sohbet görünümü dikey olarak sayfanın ortasına alındı; özellikle mobil ekranlarda daha ferah bir yerleşim sağlandı.",
@@ -2039,11 +2044,11 @@ function deployProfile(repo,pkg){
 </script>
 <script src="spectrum/seven-workspace.js?v=9.41.0"></script>
 <script>const {InfoHelp}=window.GitmappInfoHelp.makeComponent({React,html,Icon});</script>
-<script src="spectrum/seven-tools.js?v=9.37.0"></script>
+<script src="spectrum/seven-tools.js?v=9.43.0"></script>
 <script src="spectrum/studio-delivery.js?v=9.24.0"></script>
 <script src="spectrum/project-qr.js?v=9.33.0"></script>
 <script src="spectrum/mobile-lab.js?v=9.33.0"></script>
-<script src="spectrum/seven-studio.js?v=9.41.0"></script>
+<script src="spectrum/seven-studio.js?v=9.43.0"></script>
 <script src="spectrum/seven-catalog.js?v=9.41.0"></script><script src="spectrum/start-showcase.js?v=9.29.0"></script>
 <script src="spectrum/seven-pages.js?v=9.42.0"></script>
 <script src="spectrum/publish-center.js?v=9.6.0"></script>
