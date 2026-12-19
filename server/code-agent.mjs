@@ -536,7 +536,39 @@ export function registerCodeAgent({ db, route, need, isAdmin, rid, encKey, decKe
     if (q("SELECT text FROM agent_lessons WHERE project_id=?").all(pid).some((r) => r.text.toLowerCase().replace(/\s+/g, " ").slice(0, 120) === norm)) return;
     q("INSERT INTO agent_lessons(id,project_id,text,source) VALUES(?,?,?,?)").run(rid(), pid, text, source);
   };
-  const tokenFor = (p) => { if (p.token_enc) return decKey(p.token_enc); const owner = userById(p.owner_id); return owner?.github_token || process.env.GITHUB_TOKEN || null; };
+  // GitHub anahtar adayları sırayla: projenin kendi anahtarı → proje sahibinin bağlantısı → diğer yöneticilerin bağlantısı → sunucu GITHUB_TOKEN.
+  // Biri süresi dolmuş/geri alınmış olsa bile çalışan ilk anahtar kendiliğinden seçilir; seçim 10 dk önbellekte tutulur.
+  const tokenCandidates = (p) => {
+    const out = [];
+    const add = (source, token) => { const t = typeof token === "string" ? token.trim() : ""; if (t && !out.some((c) => c.token === t)) out.push({ source, token: t }); };
+    if (p.token_enc) { try { add("proje", decKey(p.token_enc)); } catch { /* bozuk kayıt atlanır */ } }
+    add("sahip", userById(p.owner_id)?.github_token);
+    try {
+      for (const row of q("SELECT id FROM users WHERE github_token IS NOT NULL AND github_token<>''").all()) {
+        const u = userById(row.id); if (u && u.id !== p.owner_id && isAdmin(u)) add("yönetici", u.github_token);
+      }
+    } catch { /* kullanıcı tablosu yoksa (test) atlanır */ }
+    add("sunucu", process.env.GITHUB_TOKEN);
+    return out;
+  };
+  const healed = new Map(); // projectId -> { token, source, at }
+  const HEAL_MS = 10 * 60 * 1000;
+  const tokenFor = (p) => { const h = healed.get(p.id); if (h && Date.now() - h.at < HEAL_MS) return h.token; return tokenCandidates(p)[0]?.token || null; };
+  /** Yazma izni olan ilk çalışan anahtarı bulur; hiçbiri yoksa okunabilen ilkini döner. Denemelerin özeti ham anahtar içermez. */
+  const resolveToken = async (p, { fresh = false } = {}) => {
+    const h = healed.get(p.id);
+    if (!fresh && h && Date.now() - h.at < HEAL_MS) return { token: h.token, source: h.source, push: true, tried: [] };
+    const tried = []; let readable = null;
+    for (const c of tokenCandidates(p)) {
+      const acc = await githubPort({ token: c.token, repo: p.repo, base: p.branch, fetchImpl }).access().catch(() => ({ ok: false, status: 0 }));
+      tried.push({ source: c.source, status: acc.ok ? (acc.push ? "yazma" : "okuma") : String(acc.status || "ağ") });
+      if (acc.ok && acc.push) { healed.set(p.id, { token: c.token, source: c.source, at: Date.now() }); return { token: c.token, source: c.source, push: true, tried }; }
+      if (acc.ok && !readable) readable = { token: c.token, source: c.source, push: false, tried };
+    }
+    healed.delete(p.id);
+    return readable || { token: null, source: null, push: false, tried };
+  };
+  const triedText = (tried) => tried.map((t) => `${t.source}: ${t.status}`).join(", ") || "anahtar yok";
   const clean = (b) => ({
     branch: /^[\w./-]{1,100}$/.test(b.branch || "") ? b.branch : "main",
     title: String(b.title || "").slice(0, 80),
@@ -595,12 +627,13 @@ export function registerCodeAgent({ db, route, need, isAdmin, rid, encKey, decKe
   route("DELETE", "/api/agent/lessons/:id", ({ user, params }) => { admin(user); q("DELETE FROM agent_lessons WHERE id=?").run(params.id); return { ok: true }; });
   // Full Connect durumu: depo erişimi, test kontrolü, yayın iş akışı, izinli sunucu iş akışları, yapay zekâ.
   route("GET", "/api/agent/projects/:id/connect", async ({ user, params }) => {
-    admin(user); const p = project(params.id); const token = tokenFor(p);
+    admin(user); const p = project(params.id); const pick = await resolveToken(p, { fresh: true }); const token = pick.token;
     const items = [];
-    if (!token) return { items: [{ id: "github", status: "error", msg: "GitHub anahtarı yok: hesabınıza GitHub'ı özel depo izniyle bağlayın ya da projeye anahtar girin." }] };
+    if (!token) return { items: [{ id: "github", status: "error", msg: `Çalışan GitHub anahtarı yok (${triedText(pick.tried)}). Hesabım › Bağlantılar'dan GitHub'ı özel depo izniyle yeniden bağla ya da projeye yeni anahtar gir.` }] };
     const gh = githubPort({ token, repo: p.repo, base: p.branch, fetchImpl });
     const acc = await gh.access().catch(() => ({ ok: false }));
-    items.push(acc.ok ? { id: "github", status: acc.push ? "ok" : "warn", msg: acc.push ? `Depoya yazma izni var (${acc.private ? "özel" : "açık"} depo).` : "Depo okunuyor ama yazma izni yok; PR açılamaz." } : { id: "github", status: "error", msg: `Depoya ulaşılamadı (GitHub ${acc.status || "?"}).` });
+    const via = pick.source && pick.source !== "proje" ? ` · ${pick.source} anahtarıyla` : "";
+    items.push(acc.ok ? { id: "github", status: acc.push ? "ok" : "warn", msg: acc.push ? `Depoya yazma izni var (${acc.private ? "özel" : "açık"} depo${via}).` : `Depo okunuyor ama yazma izni yok; PR açılamaz (${triedText(pick.tried)}).` } : { id: "github", status: "error", msg: `Depoya ulaşılamadı (GitHub ${acc.status || "?"}).` });
     if (acc.ok) {
       const wfs = await gh.workflows().catch(() => []);
       const files = wfs.map((w) => w.file);
@@ -649,7 +682,10 @@ export function registerCodeAgent({ db, route, need, isAdmin, rid, encKey, decKe
         // v6.19: model, token ve kredi çalıştırmaya yazılır; dolar maliyeti cost_events.ref ile bağlanır
         const meter = { ref: id, add: (u) => q("UPDATE agent_runs SET model=?, tokens=COALESCE(tokens,0)+?, credits=COALESCE(credits,0)+? WHERE id=?").run(String(u.model || "").slice(0, 160), Math.round(+u.tokens || 0), +u.credits || 0, id) };
         const llm = await llmFor(ownerId, meter, controller.signal, opts.model);
-        const gh = githubPort({ token, repo: p.repo, base: p.branch, head: sess?.branch || "", fetchImpl, signal: controller.signal });
+        // Kayıtlı anahtar reddedilirse çalışan başka bir anahtara kendiliğinden geçilir (süresi dolan bağlantı işi durdurmaz).
+        const pick = await resolveToken(p);
+        if (!pick.token) throw new Error(`GitHub deposuna erişim reddedildi (${p.repo} — 401/403; denenen anahtarlar: ${triedText(pick.tried)}). Hesabım › Bağlantılar'dan GitHub'ı özel depo izniyle yeniden bağla.`);
+        const gh = githubPort({ token: pick.token, repo: p.repo, base: p.branch, head: sess?.branch || "", fetchImpl, signal: controller.signal });
         result = await runAgent({ task: fullTask, project: proj, gh, llm, emit, ask, lessons: () => lessonsOf(p.id), learn: learn(p.id), runScript, cancelled: () => live.cancel, pollMs,
           signal: controller.signal, runId: id, activity, resolveExpertise, expertiseSelection:opts.expertise,
           session: sess ? { branch: sess.branch || null, pr: sess.pr_number ? { number: sess.pr_number, url: sess.pr_url } : null } : null });
