@@ -1139,3 +1139,96 @@
     }
   }
 }
+
+/* v9.45.0 — Lovable-style live building preview skeleton (strictly shell-scoped) */
+:root[data-spectrum] .gm-building-stage {
+  display: grid;
+  place-items: center;
+  padding: clamp(16px, 3vw, 32px);
+}
+:root[data-spectrum] .gm-building-preview {
+  width: min(640px, 100%);
+  border-radius: 18px;
+  border: 1px solid var(--spectrum-line);
+  background: var(--spectrum-panel);
+  padding: 18px;
+  display: grid;
+  gap: 16px;
+}
+:root[data-spectrum] .gm-building-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+:root[data-spectrum] .gm-sk-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--spectrum-accent);
+  flex: none;
+}
+:root[data-spectrum] .gm-sk-pill {
+  height: 10px;
+  width: 34%;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--spectrum-text) 12%, transparent);
+}
+:root[data-spectrum] .gm-sk-btn {
+  margin-inline-start: auto;
+  height: 24px;
+  width: 72px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--spectrum-text) 10%, transparent);
+}
+:root[data-spectrum] .gm-building-body {
+  display: grid;
+  gap: 12px;
+}
+:root[data-spectrum] .gm-sk-hero {
+  height: 120px;
+  border-radius: 14px;
+  background: linear-gradient(90deg,
+    color-mix(in srgb, var(--spectrum-text) 6%, transparent) 25%,
+    color-mix(in srgb, var(--spectrum-accent) 12%, transparent) 50%,
+    color-mix(in srgb, var(--spectrum-text) 6%, transparent) 75%);
+  background-size: 200% 100%;
+}
+:root[data-spectrum] .gm-sk-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+:root[data-spectrum] .gm-sk-grid span {
+  height: 68px;
+  border-radius: 12px;
+  background: linear-gradient(90deg,
+    color-mix(in srgb, var(--spectrum-text) 5%, transparent) 25%,
+    color-mix(in srgb, var(--spectrum-text) 11%, transparent) 50%,
+    color-mix(in srgb, var(--spectrum-text) 5%, transparent) 75%);
+  background-size: 200% 100%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes gm-sk-shimmer {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+  }
+  :root[data-spectrum] :is(.gm-sk-hero, .gm-sk-grid span) {
+    animation: gm-sk-shimmer 1.8s ease-in-out infinite;
+  }
+}
+:root[data-spectrum] .gm-building-copy {
+  display: grid;
+  gap: 4px;
+  text-align: center;
+  padding-top: 4px;
+}
+:root[data-spectrum] .gm-building-copy strong {
+  font-size: 0.94rem;
+  font-weight: 600;
+  color: var(--spectrum-text);
+}
+:root[data-spectrum] .gm-building-copy small {
+  font-size: 0.82rem;
+  color: var(--spectrum-muted);
+}
+
