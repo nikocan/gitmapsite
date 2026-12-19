@@ -554,10 +554,11 @@ test("v9.17.0 Chrome E2E: Masaüstü 1280x800, iPad 820x1180, iPhone 390x844 ve 
   await js("dispatchEvent(new CustomEvent('gm:magic-panel', { detail: { tab: 'tech', open: true } }))");
   await until("document.querySelector('.ag-rp-tabs button[role=tab]') && document.querySelector('.ag-tech-pills')");
   const panelTabs = await js("[...document.querySelectorAll('.ag-rp-tabs button[role=tab]')].map(b => b.textContent.replace(/\\s+/g, ' ').trim())");
-  assert.equal(panelTabs.length, 3);
+  assert.equal(panelTabs.length, 4, "v9.30.0: Önizleme, Teknik Alan, Web ve Yan sohbet");
   assert.equal(panelTabs[0], "Önizleme");
   assert.ok(panelTabs[1].startsWith("Teknik Alan"));
   assert.equal(panelTabs[2], "Web");
+  assert.equal(panelTabs[3], "Yan sohbet");
   const techSections = await js("[...document.querySelectorAll('.ag-tech-pills button')].map(b => b.textContent.trim())");
   for (const expectedSec of ["Kod", "Dallar & PR", "Dağıtım", "Sunucu", "Bağlantılar", "Akış"]) {
     assert.ok(techSections.includes(expectedSec), `Teknik Alan içinde ${expectedSec} bölümü olmalı`);

@@ -684,35 +684,44 @@
       </div>`;
     }
 
-    function AntigravitySidebarQuickNav({ activeView, runningCount = 0, onAutomations, onCustomizations, onRemoteControl }) {
-      return html`<div class="ag-side-quick" role="group" aria-label="Antigravity hızlı yüzeyler">
-        <button
-          type="button"
-          class=${"nav ag-sq-btn" + (activeView === "otomasyon" ? " on" : "")}
-          aria-current=${activeView === "otomasyon" ? "page" : undefined}
-          onClick=${onAutomations}
-        >
-          <${Icon} n="clock" s=${16}/>
-          <span>Otomasyonlar</span>
-        </button>
-        <button
-          type="button"
-          class=${"nav ag-sq-btn" + (activeView === "beceriler" ? " on" : "")}
-          onClick=${onCustomizations}
-        >
-          <${Icon} n="sliders" s=${16}/>
-          <span>Özelleştirmeler</span>
-        </button>
-        <button
-          type="button"
-          class="nav ag-sq-btn"
-          onClick=${onRemoteControl}
-        >
-          <${Icon} n="rocket" s=${16}/>
-          <span>Denetmen & Görevler</span>
-          ${runningCount > 0 && html`<b class="ag-sq-badge">${runningCount}</b>`}
-        </button>
-      </div>`;
+    // Stüdyo v3 modül menüsü: her modülün kendi rengi var (simge zemini + seçili hali).
+    // Yönetici modülleri yalnız yöneticiye gösterilir; yetki yine sayfanın kendisinde denetlenir.
+    const STUDIO_V3_MODULES = Object.freeze([
+      { id: "ana", label: "Genel bakış", icon: "home", tone: "genel" },
+      { id: "uygulamalarim", label: "Projeler", icon: "folder", tone: "projeler" },
+      { id: "studio", label: "Stüdyo", icon: "sparkles", tone: "studyo" },
+      { id: "saha", label: "Saha Ajanı", icon: "mapPin", tone: "saha" },
+      { id: "saha-merkez", label: "Saha Merkezi", icon: "chart", tone: "sahamerkez", admin: true },
+      { id: "ajanlar", label: "Ajanlar", icon: "bot", tone: "ajanlar", badge: "running" },
+      { id: "otomasyon", label: "Git8", icon: "branch", tone: "git8" },
+      { id: "yonetim", label: "Yönetim", icon: "shield", tone: "yonetim", admin: true },
+      { id: "raporlar", label: "Raporlar", icon: "file", tone: "raporlar" },
+      { id: "baglantilar", label: "Özelleştirmeler", icon: "sliders", tone: "ozel" }
+    ]);
+
+    function AntigravitySidebarQuickNav({ activeView, runningCount = 0, isAdmin = false, onGo, onAutomations, onCustomizations, onRemoteControl }) {
+      const legacy = { otomasyon: onAutomations, baglantilar: onCustomizations, ajanlar: onRemoteControl };
+      const go = (id) => (onGo ? onGo(id) : legacy[id]?.());
+      const items = STUDIO_V3_MODULES.filter((item) => !item.admin || isAdmin);
+      return html`<nav class="ag-side-quick sv3-modules" aria-label="Çalışma alanı">
+        <span class="sv3-modules-title" aria-hidden="true">Çalışma alanı</span>
+        ${items.map((item) => {
+          const on = activeView === item.id;
+          const badge = item.badge === "running" ? runningCount : 0;
+          return html`<button
+            key=${item.id}
+            type="button"
+            class=${"nav ag-sq-btn sv3-mod" + (on ? " on" : "")}
+            data-tone=${item.tone}
+            aria-current=${on ? "page" : undefined}
+            onClick=${() => go(item.id)}
+          >
+            <span class="sv3-mod-ico" aria-hidden="true"><${Icon} n=${item.icon} s=${16}/></span>
+            <span class="sv3-mod-label">${item.label}</span>
+            ${badge > 0 && html`<b class="ag-sq-badge sv3-mod-badge" aria-label=${badge + " çalışan iş"}>${badge}</b>`}
+          </button>`;
+        })}
+      </nav>`;
     }
 
     return {

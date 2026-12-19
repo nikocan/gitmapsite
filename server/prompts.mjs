@@ -383,3 +383,18 @@ export async function agentTodosWithRecovery(text, repair) {
   }
   return { todos: [{ ...AGENT_TODOS_FALLBACK }], recovery: "single" };
 }
+
+// v9.28.0 — Cihaz yetenekleri: titreşim (Pulsr/NO SPEAKER fikri), hareket sensörü (FBT Pods fikri) ve sağlık takibi (Pulsr).
+// İstek bu konulardan birini anıyorsa üretici modele doğru, güvenli ve iPhone'da da çalışan kullanım kuralı eklenir; anmıyorsa boş döner.
+const HAPTIC_WORDS = /titre[şs]|vibra|haptik|haptic/i;
+const MOTION_WORDS = /e[ğg]erek|e[ğg]me|e[ğg]ip|telefonu (sa[ğg]a|sola|e[ğg])|jiroskop|gyro|ivme[oö]l[cç]er|accelerometer|hareket sens[oö]r|devicemotion|deviceorientation|tilt/i;
+const HEALTH_WORDS = /sa[ğg]l[ıi]k|uyku|toparlan|nab[ıi]z|kalp at|ad[ıi]m (say|takip)|su (takib|i[cç]|hat[ıi]rlat)|ila[cç] (hat[ıi]rlat|takib|saat)|ruh hali|nefes (egzersiz|ko[cç])|egzersiz|antrenman|kalori|tansiyon|stres/i;
+
+export function deviceRule(prompt, kind = "app") {
+  const text = String(prompt || "");
+  const out = [];
+  if (HAPTIC_WORDS.test(text)) out.push("Titreşim: tüm titreşimleri tek bir haptic(desen) yardımcısından geçir; önce 'vibrate' in navigator ile denetle, desenleri milisaniye dizisi olarak adlandır (dokunma [12], başarı [20,40,20], uyarı [60,30,60], nefes al/ver için uzun-yumuşak darbe dizisi). Titreşim yalnız kullanıcı bir kez dokunduktan sonra başlasın. iPhone Safari titreşimi desteklemez: aynı anı her zaman görsel bir darbe (ölçek/renk) ve isteğe bağlı kısa Web Audio tıkıyla da göster, desteklenmiyorsa ayarlarda “Bu cihaz titreşimi desteklemiyor” yaz. Ayarlarda Titreşim aç/kapat anahtarı olsun ve localStorage'da saklansın; prefers-reduced-motion açıksa görsel darbeyi yumuşat. Sekme gizlenince (visibilitychange) ritmik titreşimi durdur.");
+  if (MOTION_WORDS.test(text)) out.push("Hareket sensörü: telefonun eğimini deviceorientation (gamma/beta) ile oku. iOS 13+ için DeviceOrientationEvent.requestPermission() yalnız bir düğmeye dokununca çağrılsın (“Hareketle oyna”); izin yoksa ya da masaüstündeysen dokunmatik sürükleme ve ok tuşlarıyla aynı kontrol çalışsın. Açılışta ve “Ortala” düğmesiyle o anki duruşu sıfır kabul et (kalibrasyon), değerleri yumuşat (ör. 0.15 katsayılı alçak geçiren süzgeç) ve ölü bölge bırak; ekran yönü değişince eksenleri yeniden hesapla. Sensör HTTPS ister; yerelde çalışmazsa yedek kontrolü göster.");
+  if (kind !== "game" && HEALTH_WORDS.test(text)) out.push("Sağlık verisi: kişisel sağlık verisini yalnız bu cihazda (localStorage) tut; hesap, sunucu, analiz ya da dış servis kullanma ve bunu ayarlarda “Verilerin yalnız bu telefonda” diye söyle. Verileri JSON olarak dışa aktar, içe aktar ve tümünü sil düğmeleri olsun. Puan üretiyorsan kişinin kendi son 7–30 günlük ortalamasına göre hesapla, ilk 7 günde “Seni tanıyorum” durumu göster ve puanı neyin yükseltip düşürdüğünü sade dille açıkla. Gün gün geçmişi küçük çizgi/sütun grafikle göster (SVG veya canvas, harici anahtar yok). Hatırlatıcılar Notification API izni yalnız düğmeyle istenerek verilsin; izin yoksa uygulama içinde göster. Alt bilgide kısa not: “Bu uygulama tıbbi cihaz değildir; tanı ve tedavi için sağlık profesyoneline danış.” Tıbbi tanı, ilaç dozu önerisi ya da kesin sağlık iddiası yazma.");
+  return out.length ? "\n- Cihaz ve sağlık kuralları:\n  • " + out.join("\n  • ") : "";
+}

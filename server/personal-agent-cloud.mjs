@@ -1149,6 +1149,7 @@ export function registerPersonalAgentCloud({
     const mobileUi = normalizeMobileUi(
       {
         ...(requestedTpl ? { templateId: requestedTpl } : rec.mobileUi),
+        phoneTheme: body?.phoneTheme,
         ...(requestedSurface ? { surfaceTheme: requestedSurface } : {}),
         ...(requestedWallpaper ? { wallpaper: requestedWallpaper } : {}),
         ...(requestedPlatform ? { platformStyle: requestedPlatform } : {}),

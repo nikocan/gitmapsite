@@ -1,4 +1,5 @@
 const {Tour:HomeTour,Features:HomeFeatures}=window.GitmappEight({React,html,Icon:p=>React.createElement(Icon,p)});
+const {useTypewriter:useStartTypewriter,StartKindCards}=window.GitmappStartShowcase({React,html,Icon:p=>React.createElement(Icon,p)});
 function HomePage(props){
  const [still,setStill]=useState(()=>LS.get("homeStill",false)===true);
  const {auth,go,startTemplate,startSession,onEnvironment,onAssistant,models,modelPreference,myApps=[],startEnv={},setStartEnv,openAuth,multiRepoState:mrProp=null,api:apiProp=null}=props;
@@ -10,6 +11,7 @@ function HomePage(props){
  const phone=usePhoneLayout();
  const draftKey="homePrompt:"+(auth.user?.id||"guest");
  const [draft,setDraft]=useState(()=>LS.get(draftKey,"")||""),[kind,setKind]=useState("app");
+ const [showcase,setShowcase]=useState("app");
  const [files,setFiles]=useState([]),[anchor,setAnchor]=useState(null),[designDemo,setDesignDemo]=useState(null);
  const [homeFlowRefs,setHomeFlowRefs]=useState([]),[homeFlowDrop,setHomeFlowDrop]=useState(false);
  const [policy,setPolicy]=useState(()=>LS.get("gm:executionPolicy","auto")||"auto");
@@ -59,9 +61,20 @@ function HomePage(props){
   updateDraft("");
   startTemplate({kind:nextKind,prompt:composed});
  }
+ function openAssistantSeed(seed){dispatchEvent(new CustomEvent("gm:open-assistant-creator",{detail:seed||{}}))}
+ function pickStartCard(card,cardKind){
+  if(cardKind==="assistant"){openAssistantSeed({name:card.name||card.label,goal:card.prompt});return}
+  setKind(cardKind);setShowcase(cardKind);updateDraft(card.prompt);focusInput();
+ }
+ function chooseShowcase(next){
+  setShowcase(next);
+  if(next!=="assistant")setKind(next);
+  focusInput();
+ }
  async function launch(event){
   event.preventDefault();
   const basePrompt=draft.trim();
+  if(showcase==="assistant"&&basePrompt&&!files.length&&!homeFlowRefs.length){openAssistantSeed({goal:basePrompt});return}
   const prompt=homeFlowRefs.length?composePromptWithFlowRefs(basePrompt,homeFlowRefs):basePrompt;
   if(!prompt&&!files.length)return;
   if(choice.provider==="choose"||choice.provider==="pending"||choice.provider==="gitmapp"&&models?.data?.error){
@@ -132,7 +145,8 @@ function HomePage(props){
   ...CC_MODES.map(([id,icon,label])=>[icon,label,()=>{LS.set("studioPrefs",{...(LS.get("studioPrefs",{})||{}),autoMode:id==="oto",...(id!=="oto"?{mode:id}:{})});setWorkMode(id)},false,workMode===id])
  ];
  const homeHeading=activeSahne==="assistant"?"Hazır asistanını kur":activeSahne==="playful"?"Oyun ve sahne yarat":(auth.user?"Bugün ne geliştirelim?":"Bir fikirle başla");
- const homePlaceholder=phone?"Fikrini yaz…":activeSahne==="playful"?"Nasıl bir oyun veya interaktif sahne hayal ediyorsun?":activeSahne==="assistant"?"Nasıl bir yapay zekâ asistanı kurmak istiyorsun?":(kind==="site"?"Nasıl bir web sitesi geliştirmek istiyorsun?":kind==="game"?"Nasıl bir oyun geliştirmek istiyorsun?":"Fikrini yaz veya bir tasarım ekle…");
+ const typedPlaceholder=useStartTypewriter(input,showcase,activeSahne==="developer");
+ const homePlaceholder=activeSahne==="developer"?typedPlaceholder:phone?"Fikrini yaz…":activeSahne==="playful"?"Nasıl bir oyun veya interaktif sahne hayal ediyorsun?":activeSahne==="assistant"?"Nasıl bir yapay zekâ asistanı kurmak istiyorsun?":(kind==="site"?"Nasıl bir web sitesi geliştirmek istiyorsun?":kind==="game"?"Nasıl bir oyun geliştirmek istiyorsun?":"Fikrini yaz veya bir tasarım ekle…");
  return html`<div class="spectrum-home home-reference gm8-home">
   <section class="home-reference-hero" data-still=${String(still)} data-spectrum-owned aria-labelledby="home-reference-title">
    <div class="gm-home-light" aria-hidden="true"><i></i></div>
@@ -164,11 +178,9 @@ function HomePage(props){
     </form>
    </div>
    <div class="gm-start-mode-pills gm-home-starter-pills" role="group" aria-label="Proje türü seçimi">
-    <button type="button" data-k="app" class=${kind==="app"?"on":""} aria-pressed=${kind==="app"} onClick=${()=>{setKind("app");focusInput()}}><${Icon} n="layout" s=${14}/><span>Uygulama</span></button>
-    <button type="button" data-k="site" class=${kind==="site"?"on":""} aria-pressed=${kind==="site"} onClick=${()=>{setKind("site");focusInput()}}><${Icon} n="compass" s=${14}/><span>Web Tasarım</span></button>
-    <button type="button" data-k="game" class=${kind==="game"?"on":""} aria-pressed=${kind==="game"} onClick=${()=>{setKind("game");focusInput()}}><${Icon} n="sparkles" s=${14}/><span>Oyun</span></button>
-    <button type="button" data-k="assistant" onClick=${()=>props.onCreateAssistant?props.onCreateAssistant():dispatchEvent(new CustomEvent("gm:open-assistant-creator",{detail:{}}))}><${Icon} n="bot" s=${14}/><span>Asistan Oluştur</span></button>
+    ${[["app","layout","Uygulama"],["site","compass","Web Tasarım"],["game","gamepad","Oyun"],["assistant","bot","Asistan Oluştur"]].map(([id,icon,label])=>html`<button type="button" key=${id} data-k=${id} class=${showcase===id?"on":""} aria-pressed=${showcase===id} onClick=${()=>chooseShowcase(id)}><${Icon} n=${icon} s=${14}/><span>${label}</span></button>`)}
    </div>
+   <${StartKindCards} kind=${showcase} onPick=${pickStartCard}/>
    ${!!auth?.user?.admin&&anchor&&html`<${ModelPicker} models=${models} auth=${auth} sel=${choice} setSel=${next=>modelPreference.set(next)} anchor=${anchor} close=${()=>setAnchor(null)} go=${go}/>`}
   </section>
   <div class="gm-home-gallery-sheet">
@@ -1775,6 +1787,7 @@ const ghostDo=(sel,fn,o)=>document.querySelector(sel)?ghostRun([{el:sel,fn,...(o
 
 // Shared safe text rendering for Studio questions and the assistant, including streamed code.
 const ConversationReply=window.GM_CONVERSATION_FORMAT.createReply(React);
+const {NextTasks:OtiNextTasks}=window.GitmappOtiFlow.makeComponents({React,html,Icon,api:(...a)=>api(...a)});
 function StreamingReply({text}){
  const [length,setLength]=useState(0),shown=useRef(0);
  useEffect(()=>{
@@ -2350,6 +2363,7 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,canonicalActi
    });
    if(!active())return;if(request.signal.aborted)throw new DOMException("Yanıt durduruldu","AbortError");const raw=(j&&j.reply)||acc;const p=cpParse(raw);if(selected)p.acts=[];const msgRepoCtx=j?.repoContext||(detectedRouting?.detectedRepo?{activeRepo:detectedRouting.detectedRepo,branch:detectedRouting.branch||"main",engine:detectedRouting.engine||"Gemini · Neon Orkestra",reason:detectedRouting.reason||""}:null);const msg={role:"assistant",content:p.body||(p.acts.length?"Önerilen adımlar hazır.":"Yanıt boş geldi. Yeniden deneyebilirsin."),err:!p.body&&!p.acts.length,raw,activities:Array.isArray(j?.activities)?j.activities.reduce(upsertActivity,activities):activities,verification:activityVerification(j?.verification),run:t0,acts:p.acts.length?p.acts:undefined,st:p.acts.length?p.acts.map(()=>"wait"):undefined,think:first?thk():null,model:j?.execution?.reportedModel||j?.execution?.actual?.model||replyModel||j?.model,tools:j?.capTools||[],repoContext:msgRepoCtx||undefined,ttl};
    if(j?.webResearch){msg.research=j.webResearch;presentWebResearch(j.webResearch)}
+   if(!selected&&!dotTurn)window.GitmappOtiFlow?.onReply?.({text:raw,scope});
    msg.secs=Math.floor((Date.now()-t0)/1000);
    const all=[...R.current.msgs,msg];const mi=all.length-1;setMsgs(all);R.current.msgs=all;setLive("");setLiveActivities([]);setRun0(null);setBusy(false);R.current.busy=false;
    const sp=R.current.visible&&(dotTurn?R.current.dot&&R.current.voice:!R.current.dot&&(R.current.voice||!!fromVoice))?say(msg.content):Promise.resolve();
@@ -2495,6 +2509,7 @@ ${cpQueue.length>0&&html`<${QueuedMessagesDock} items=${cpQueue} busy=${busy} pa
      model=${!!auth?.user?.admin?html`<${ModelChoiceButton} choice=${billing} catalog=${models.data} compact=${true} expanded=${!!modelPicker?.anchor} open=${event=>setModelPicker(current=>current?false:{anchor:event.currentTarget})} disabled=${busy||!!studio.calisiyor}/>`:null} mic=${()=>{stopAll();window.GitmappDotAudio?.unlock?.();dispatchEvent(new CustomEvent("gm:dot-open",{detail:{autoVoice:true}}))}} listening=${false} voiceLabel="Oti ile konuş" liveDot=${false} buttonClass="cp-send"
      busy=${busy} dockStop=${!voice} disabled=${!t.trim()&&!cpAtt.length&&!quote} onSend=${send} onStop=${stopReply} stopLabel="Yanıtı durdur"/>
    </div>
+   <${OtiNextTasks} visible=${visible&&!msgs.length&&!busy&&!assistantOpen&&!t.trim()} user=${auth?.user} onPick=${prompt=>{setT(prompt);requestAnimationFrame(()=>{const el=taRef.current;if(!el)return;el.focus({preventScroll:true});el.setSelectionRange?.(el.value.length,el.value.length);el.scrollIntoView?.({block:"nearest"})})}}/>
   </div>
  </aside>`;
 }
@@ -2633,6 +2648,31 @@ function BuyCredits({close,toast,focus}){
  return html`<${UiDialog} label="Kredi yükle" width="720px" close=${close}><div class="bc">
   <div class="bc-h"><div><b>Kredi yükle</b>${b&&b.balance!=null&&html`<small>Bakiyen: <${Icon} n="gem" s=${12}/> ${b.balance} kredi${b.month?" · bu ay "+b.month+" harcandı":""}</small>`}</div><button class="ib" aria-label="Kapat" onClick=${close}><${Icon} n="x" s=${16}/></button></div>
   ${body()}</div><//>`;
+}
+// v9.33 — Davet et · QR kodum ve ücretsiz plan sınırı penceresi
+function InviteDialog({close,toast,reason}){
+ const [d,setD]=useState(null),[err,setErr]=useState("");
+ useEffect(()=>{api("GET","/api/me/invite").then(setD).catch(e=>setErr(e.message))},[]);
+ const limit=reason==="free_limit";
+ const share=async()=>{if(!d)return;const text="Gitmapp ile fikrini uygulamaya dönüştür. Bu bağlantıyla kaydol, "+d.inviteCredits+" kredi hediye:";try{if(navigator.share){await navigator.share({title:"Gitmapp daveti",text,url:d.url});return}}catch(e){if(e.name==="AbortError")return}copyTxt(d.url,toast)};
+ const P=d&&d.plan;
+ return html`<${UiDialog} label=${limit?"Ücretsiz plan doldu":"Davet et"} width="520px" close=${close}><div class="bc">
+  <div class="bc-h"><div><b>${limit?"Ücretsiz plan doldu":"Davet et, kredi kazan"}</b><small>${limit?"Devam etmek için bir seçenek seç.":"QR kodunu göster ya da bağlantını paylaş."}</small></div><button class="ib" aria-label="Kapat" onClick=${close}><${Icon} n="x" s=${16}/></button></div>
+  ${err?html`<p class="bc-err">${err}</p>`:!d?html`<div class="bc-ret"><span class="ccspin"></span></div>`:html`
+   ${limit&&html`<p class="bc-lead">Ücretsiz planda en fazla <b>${P.appLimit}</b> proje kaydedebilirsin. Kredi paketi ya da Gitmapp Pro aldığında sınır kalkar.</p>
+    <div class="bc-acts" style=${{marginBottom:14}}><button class="btn s" onClick=${()=>{close();dispatchEvent(new Event("gm:buy"))}}><${Icon} n="gem" s=${14}/> Kredi paketi al</button><button class="btn g s" onClick=${()=>{close();dispatchEvent(new Event("gm:buy-pro"))}}><${Icon} n="sparkles" s=${14}/> Gitmapp Pro</button></div>
+    <p class="bc-use">Ya da arkadaşlarını davet et: her biri ilk uygulamasını yayınlayınca sana ${d.refCredits} kredi.</p>`}
+   <div style=${{display:"flex",gap:16,alignItems:"center",flexWrap:"wrap"}}>
+    <div style=${{background:"#fff",borderRadius:12,padding:8,width:176,height:176,flex:"none"}} dangerouslySetInnerHTML=${{__html:d.qrSvg.replace(/width="\d+" height="\d+"/,'width="160" height="160"')}}></div>
+    <div style=${{flex:"1 1 200px",minWidth:0}}>
+     <p class="bc-lead" style=${{marginTop:0}}>Arkadaşın bu QR kodu okutup kayıt olunca <b>${d.inviteCredits} kredi</b> hediye alır: asistanını kurar ve ilk uygulamalarını yapar. İlk uygulamasını yayınlayınca sen <b>${d.refCredits} kredi</b> kazanırsın.</p>
+     <div class="bc-hbox"><div class="bc-hr"><span>Bağlantın</span><b style=${{overflowWrap:"anywhere",fontSize:12.5}}>${d.url}</b><button type="button" class="ib sm" aria-label="Davet bağlantısını kopyala" onClick=${()=>copyTxt(d.url,toast)}><${Icon} n="copy" s=${14}/></button></div></div>
+    </div>
+   </div>
+   <div class="crp-grid" style=${{marginTop:14,gridTemplateColumns:"repeat(3,minmax(0,1fr))"}}>${[["Davet ettiğin",d.invited],["Yayın yapan",d.rewarded],["Kazandığın kredi",d.earned]].map(([l,v])=>html`<div key=${l}><small>${l}</small><b>${v}</b></div>`)}</div>
+   ${P&&P.appLimit!=null&&!limit&&html`<p class="bc-use"><${Icon} n="zap" s=${13}/> Ücretsiz plan: ${P.apps}/${P.appLimit} proje kullanıldı.</p>`}
+   <div class="bc-acts"><span style=${{flex:1}}></span><button class="btn g s" onClick=${()=>copyTxt(d.url,toast)}><${Icon} n="copy" s=${14}/> Kopyala</button><button class="btn s" onClick=${share}><${Icon} n="gift" s=${14}/> Paylaş</button></div>`}
+ </div><//>`;
 }
 function BillingHistory({toast}){
  const [b,setB]=useState(null),[tab,setTab]=useState("pay");
@@ -2852,7 +2892,7 @@ function CreditPanel({auth,close,go,flash}){const [d,setD]=useState(null);const 
   ${S&&S.byKind.length>0&&html`<div class="crp-sec">Nereye harcandı (30 gün)</div>${S.byKind.map(k=>html`<div class="crp-bar" key=${k.kind}><span>${KIND_TR[k.kind]||k.kind}</span><i><em style=${{width:(k.s/max*100)+"%"}}></em></i><b>${k.s}</b></div>`)}`}
   <div class="crp-sec">Son işlemler</div>
   <div class="crp-list">${d?d.usage.slice(0,8).map((u,i)=>html`<div key=${i}><span>${KIND_TR[u.kind]||u.kind}<small>${adminUser?shortModel(u.model||""):"Antigravity · Neon Orkestra"} · ${agoTR(u.created)}</small></span><b>${u.credits?"−"+u.credits:adminUser&&u.provider&&u.provider!=="gitmapp"?"kendi anahtar":"0"}</b></div>`):html`<div><span class="shimmer">Yükleniyor…</span></div>`}${d&&!d.usage.length&&html`<div><span>${adminUser?"Henüz kullanım kaydı yok":"Henüz kredi harcanmadı"}</span></div>`}</div>
-  <div class="crp-f">${!adminUser&&html`<button class="btn s" onClick=${()=>{close();dispatchEvent(new Event("gm:buy"))}}><${Icon} n="plus" s=${14}/> Kredi yükle</button>`}<button class="btn g s" onClick=${()=>{close();go("hesabim")}}><${Icon} n="card" s=${14}/> Geçmiş</button>${adminUser&&html`<button class="btn g s" onClick=${()=>{close();go("modeller")}}><${Icon} n="cpu" s=${14}/> Model fiyatları</button>`}</div>
+  <div class="crp-f">${!adminUser&&html`<button class="btn s" onClick=${()=>{close();dispatchEvent(new Event("gm:buy"))}}><${Icon} n="plus" s=${14}/> Kredi yükle</button>`}${!adminUser&&html`<button class="btn g s" onClick=${()=>{close();dispatchEvent(new Event("gm:invite"))}}><${Icon} n="gift" s=${14}/> Davet et</button>`}<button class="btn g s" onClick=${()=>{close();go("hesabim")}}><${Icon} n="card" s=${14}/> Geçmiş</button>${adminUser&&html`<button class="btn g s" onClick=${()=>{close();go("modeller")}}><${Icon} n="cpu" s=${14}/> Model fiyatları</button>`}</div>
   <small class="crp-n">${adminUser?"Yönetici hesabında kredi, ses ve geliştirme limitleri uygulanmaz; kullanım kayıtları yalnız gözlem amaçlı tutulur.":"Asistan, önizleme ve GitHub içe aktarma ücretsizdir. Geliştirme, kontrol, plan, tasarım önerisi ve yapay zekâ dönüşümü kredi kullanır."}</small>
  </div></div>`}
 

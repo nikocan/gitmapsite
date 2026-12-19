@@ -33,7 +33,7 @@ export function publicUrl(raw, base) {
   }
 }
 
-const fetchPage = makeFetcher({
+export const fetchPage = makeFetcher({
   isPrivate,
   validateUrl(url) {
     if (!publicUrl(url.href)) throw Object.assign(new Error("Geçersiz web yönlendirmesi"), { code: "EPRIVATE" });
@@ -132,7 +132,14 @@ export function readReference(source, fetchedUrl) {
 
 // Ortak, salt okunur sayfa okuyucu. Sohbet de panel ile aynı DNS/yönlendirme
 // denetimini kullanır; kullanıcıdan gelen bir URL doğrudan fetch'e verilmez.
-export async function fetchReference(raw, { get = fetchPage, signal } = {}) {
+export async function fetchReference(raw, options = {}) {
+  const { source, url, truncated } = await fetchHtml(raw, options);
+  return { ...readReference(source, url), ...(truncated ? { truncated: true } : {}) };
+}
+
+// Ham HTML'i aynı adres/DNS/yönlendirme denetimiyle getirir. Özel okuyucular
+// (ör. Dribbble) sayfa ayrıştırmasını kendileri yapar; ağ sınırı burada kalır.
+export async function fetchHtml(raw, { get = fetchPage, signal } = {}) {
   const text = typeof raw === "string" ? raw.trim() : "";
   const target = publicUrl(text && !/^[a-z][a-z+.-]*:\/\//i.test(text) ? "https://" + text : text);
   const fail = (status, message) => { throw Object.assign(new Error(message), { status, code: status }); };
@@ -154,7 +161,7 @@ export async function fetchReference(raw, { get = fetchPage, signal } = {}) {
   if (!(result.status >= 200 && result.status < 300) || !/^(text\/html|application\/xhtml\+xml)$/.test(result.type))
     fail(422, "Bu adreste herkese açık bir HTML sayfası okunamadı.");
   if (!publicUrl(result.url)) fail(422, "Sayfanın son adresi web panelinde açılamadı.");
-  return { ...readReference(result.buf.toString("utf8"), result.url), ...(result.truncated ? { truncated: true } : {}) };
+  return { source: result.buf.toString("utf8"), url: result.url, truncated: !!result.truncated };
 }
 
 export function registerWebReference({route,need,get=fetchPage,now=Date.now,searchKey=process.env.BRAVE_SEARCH_API_KEY,searchFetch=fetch}) {

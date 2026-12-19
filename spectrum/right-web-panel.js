@@ -2195,6 +2195,55 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
   /* ============================================================================
    * 2) TEK BİRLEŞİK AÇILIR ÖNİZLEME, WEB, KOD & SUNUCU SAHNESİ (RightWebPanel)
    * ============================================================================ */
+  // v9.30.0 Yan sohbet: kısa, araçsız soru-cevap (caps:false). Hiçbir işlem çalıştırmaz.
+  function SideChat({ context, hidden }) {
+    const [question, setQuestion] = useState("");
+    const [turns, setTurns] = useState([]);
+    const [waiting, setWaiting] = useState(false);
+    const [failure, setFailure] = useState("");
+    const request = useRef(null);
+    const listRef = useRef(null);
+    useEffect(() => () => request.current?.abort(), []);
+    useEffect(() => { const el = listRef.current; if (el) el.scrollTop = el.scrollHeight; }, [turns, waiting]);
+    async function ask(e) {
+      e?.preventDefault?.();
+      const prompt = question.trim();
+      if (waiting || !prompt) return;
+      const task = new AbortController();
+      request.current = task;
+      setWaiting(true); setFailure("");
+      const where = [context?.view, context?.title, context?.repo].filter(Boolean).join(" · ");
+      const content = (where ? "Bağlam: " + where + "\n" : "") + "Kısa ve sade yanıtla. Soru: " + prompt;
+      try {
+        const result = await api("POST", "/api/ai/copilot", {
+          mode: "sohbet", caps: false,
+          messages: [...turns.slice(-6), { role: "user", content }]
+        }, task.signal);
+        if (!result?.reply?.trim()) throw new Error("Yanıt alınamadı. Tekrar dene.");
+        if (!task.signal.aborted) {
+          setTurns((old) => [...old.slice(-10), { role: "user", content: prompt }, { role: "assistant", content: result.reply }]);
+          setQuestion("");
+        }
+      } catch (err) { if (!task.signal.aborted) setFailure(err.message || "Yanıt alınamadı."); }
+      finally { if (!task.signal.aborted) setWaiting(false); }
+    }
+    return html`<section class="gm-side-chat" hidden=${hidden} aria-label="Yan sohbet">
+      <div class="gm-sc-list" ref=${listRef} aria-live="polite">
+        ${turns.length === 0 && !waiting && html`<p class="gm-sc-intro">Çalışmayı bölmeden kısa bir soru sor. Yanıtlar burada kalır, ana sohbete karışmaz ve hiçbir işlem çalıştırmaz.</p>`}
+        ${turns.map((t, i) => html`<div key=${i} class=${"gm-sc-msg " + (t.role === "user" ? "is-user" : "is-bot")}>${t.content}</div>`)}
+        ${waiting && html`<div class="gm-sc-msg is-bot is-wait"><span class="gm-sc-shine">Düşünüyor…</span></div>`}
+        ${failure && html`<p class="gm-sc-err" role="alert">${failure}</p>`}
+      </div>
+      <form class="gm-sc-composer" onSubmit=${ask}>
+        <textarea rows="1" value=${question} placeholder="Kısa bir soru sor…" aria-label="Yan sohbet sorusu"
+          onInput=${(e) => setQuestion(e.target.value)}
+          onKeyDown=${(e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); ask(); } }}></textarea>
+        ${turns.length > 0 && html`<button type="button" class="gm-sc-ib" title="Sohbeti temizle" aria-label="Yan sohbeti temizle" onClick=${() => { request.current?.abort(); setTurns([]); setFailure(""); setWaiting(false); }}><${Icon} n="x" s=${15}/></button>`}
+        <button type="submit" class="gm-sc-send" disabled=${waiting || !question.trim()} aria-label="Gönder" title="Gönder"><${Icon} n="arrowUp" s=${16}/></button>
+      </form>
+    </section>`;
+  }
+
   function RightWebPanel({
     open,
     onClose,
@@ -2306,6 +2355,7 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
       const t = panelIntent.tab;
       if (t === "output" || t === "preview") setTab("output");
       else if (t === "web") setTab("web");
+      else if (t === "chat") setTab("chat");
       else if (t === "tech" || ["work", "flow", "code", "github", "delivery", "server", "connect"].includes(t)) {
         setTab("tech");
         const nextSec = panelIntent.techSection || panelIntent.subTab || (t === "work" ? "flow" : t !== "tech" ? t : "");
@@ -2323,6 +2373,15 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
         setCodeSource("github");
       }
     }, [panelIntent?.nonce]);
+
+    // Seçili teknik bölüm dar ekranda görünür kalsın (yatay kaydırmalı şerit).
+    useEffect(() => {
+      if (!open || tab !== "tech") return;
+      requestAnimationFrame(() => {
+        const pill = document.querySelector(".ag-right-panel.open .ag-tech-pill[aria-selected=\"true\"]");
+        try { pill?.scrollIntoView({ block: "nearest", inline: "nearest" }); } catch {}
+      });
+    }, [open, tab, techSection]);
 
     useEffect(() => {
       if (context?.repo && !ghRepo) {
@@ -2625,17 +2684,17 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
 
         <header class="ag-rp-head" onPointerDown=${onHeadPointerDown}>
           <div class="ag-rp-tabs" role="tablist" aria-label="Çalışma paneli görünümleri">
-            ${[["output", "eye", "Önizleme"], ["tech", "layers", workBusy ? "Teknik Alan · Aktif" : "Teknik Alan"], ["web", "globe", "Web"]].map(([k, ic, lbl]) => html`
+            ${[["output", "eye", "Önizleme"], ["tech", "layers", workBusy ? "Teknik Alan · Aktif" : "Teknik Alan"], ["web", "globe", "Web"], ["chat", "chat", "Yan sohbet"]].map(([k, ic, lbl]) => html`
               <button key=${k} type="button" role="tab" aria-selected=${tab === k} aria-label=${lbl} title=${lbl} onClick=${() => setTab(k)}>
                 <${Icon} n=${ic} s=${14}/><span class="ag-rp-tab-lbl">${lbl}</span>
               </button>
             `)}
           </div>
           <div class="ag-rp-acts">
-            <button type="button" class=${"ag-rp-ib" + (isDocked ? " on" : "")} aria-pressed=${isDocked} title=${isDocked ? "Yan yana sabit (Üzerinde Aç'a geç)" : "Paneli yan yana sabitle"} aria-label=${isDocked ? "Üzerinde aç moduna geç" : "Paneli yan yana sabitle"} onClick=${toggleDockMode}>
+            <button type="button" class=${"ag-rp-ib is-wide-only" + (isDocked ? " on" : "")} aria-pressed=${isDocked} title=${isDocked ? "Yan yana sabit (Üzerinde Aç'a geç)" : "Paneli yan yana sabitle"} aria-label=${isDocked ? "Üzerinde aç moduna geç" : "Paneli yan yana sabitle"} onClick=${toggleDockMode}>
               <${Icon} n="pin" s=${15}/>
             </button>
-            <button type="button" class="ag-rp-ib" title=${fullscreen ? "Tam ekrandan çık" : "Tam ekran önizleme"} aria-label=${fullscreen ? "Tam ekrandan çık" : "Tam ekran önizleme"} onClick=${() => setFullscreen((v) => !v)}>
+            <button type="button" class="ag-rp-ib is-wide-only" title=${fullscreen ? "Tam ekrandan çık" : "Tam ekran önizleme"} aria-label=${fullscreen ? "Tam ekrandan çık" : "Tam ekran önizleme"} onClick=${() => setFullscreen((v) => !v)}>
               <${Icon} n="scan" s=${15}/>
             </button>
             <button type="button" class="ag-rp-ib" title="Kapat (Esc)" aria-label="Sağ paneli kapat" onClick=${() => { setFullscreen(false); onClose?.(); }}>
@@ -2757,12 +2816,12 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
             <div class="ag-tech-wrap" aria-label="Teknik Alan">
               <div class="ag-tech-pills" role="tablist" aria-label="Teknik bölüm seçimi">
                 ${[
+                  WorkPanel && ["flow", workBusy ? "Akış · Aktif" : "Akış"],
                   ["code", "Kod"],
                   GithubWorkspacePanel && ["github", "Dallar & PR"],
                   ["delivery", "Dağıtım"],
                   ServerWorkspace && ["server", "Sunucu"],
-                  ConnectPane && ["connect", "Bağlantılar"],
-                  WorkPanel && ["flow", workBusy ? "Akış · Aktif" : "Akış"]
+                  ConnectPane && ["connect", "Bağlantılar"]
                 ].filter(Boolean).map(([k, lbl]) => html`
                   <button key=${k} type="button" role="tab" class="ag-tech-pill" aria-selected=${techSection === k} onClick=${() => setTechSection(k)}>
                     ${lbl}
@@ -2832,7 +2891,7 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
                           </div>
                           <pre class="ag-code-pre"><code>${String(visibleCodeFile.content || "").slice(0, 60000)}</code></pre>
                         ` : html`
-                          <p class="ag-code-empty">İncelemek için soldan bir dosya seç.</p>
+                          <p class="ag-code-empty">İncelemek için listeden bir dosya seç.</p>
                         `}
                       </div>
                     </div>
@@ -2918,6 +2977,7 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
               </div>
             </div>
           `}
+          <${SideChat} context=${context} hidden=${tab !== "chat"}/>
         </div>
       </aside>
     `;

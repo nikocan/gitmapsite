@@ -945,5 +945,22 @@ export function registerDotMail({
     return { ok: true };
   });
 
-  return { summaryFor, syncAccount, upsertGmailAccount };
+  // QR Asistan / asistan görevleri için: son postalar (şifresi çözülmüş, gövde kısaltılmış) ve tüm hesapları eşitleme
+  function recentFor(userId, { limit = 40, days = 14 } = {}) {
+    const since = clock() - Math.max(1, days) * 864e5;
+    return q("SELECT * FROM dot_mail_messages WHERE user_id=? AND archived=0 AND sent=0 AND received_at>=? ORDER BY received_at DESC LIMIT ?")
+      .all(userId, since, Math.max(1, Math.min(100, limit)))
+      .map(r => { const m = formatMessage(r, true); m.body = clip(m.body, 1500); return m; });
+  }
+  async function syncUser(userId) {
+    const out = [];
+    for (const a of q("SELECT * FROM dot_mail_accounts WHERE user_id=?").all(userId)) out.push(await syncAccount(a));
+    return out;
+  }
+  function statusFor(userId) {
+    const rows = q("SELECT provider FROM dot_mail_accounts WHERE user_id=?").all(userId);
+    return { accounts: rows.length, gmail: rows.filter(r => r.provider === "gmail").length };
+  }
+
+  return { summaryFor, syncAccount, upsertGmailAccount, recentFor, syncUser, statusFor };
 }

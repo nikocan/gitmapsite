@@ -1380,6 +1380,11 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
    if(ticket!==epoch.current||detachRef.current)return null;
    if(!st.appId||j.app.id!==st.appId){const nextKey=studioScope(account,{...st,appId:j.app.id});LS.set("cp:"+nextKey,LS.get("cp:"+scope,[]));LS.set("flowSources:"+nextKey,flowSources);LS.set("studioPanels:"+nextKey,panels);LS.set("templateRows:"+nextKey,LS.get(recordKey,[]));if(templateKey)LS.set("templateState:"+nextKey,LS.get(templateStateKey,null))}
    const live=!!(j.app.url||j.app.status==="published");setSaved({...st,appId:j.app.id,live,prefs,userId:auth.user.id});setSaveFailed(false);setSt(s=>({...s,appId:j.app.id,live}));if(!silent){interactionPulse(splitGrid.current?.querySelector(".studio-pane:not([hidden])")||document.querySelector(".ws-in"),"save");toast("Kaydedildi")}setSaving(false);return j.app}catch(e){if(ticket!==epoch.current||detachRef.current)return null;setSaveFailed(true);if(!silent)toast(e.message);setSaving(false);return null}}
+ async function transferPhone(){
+  if(!window.GMMobileLab||!window.GMProjectQR){toast("Telefon önizlemesi yüklenemedi. Sayfayı yenile.");return}
+  const a=await save();if(!a)return;
+  window.GMMobileLab.showTransfer(a,api,()=>openDesk("release"));
+ }
  async function publish(){const a=await save();if(!a)return false;(openPublishDrawer||openPublish)(a);return true}
  function undo(){if(!versions.length)return;previewElementTools.dismiss();const v=versions[versions.length-1];setVersions(versions.slice(0,-1));setSt(s=>({...s,html:v,msgs:[...s.msgs,{role:"assistant",content:"Önceki sürüme dönüldü.",anim:true}]}))}
  const typeInto=text=>{setInput(text);inputRef.current=text};
@@ -1832,7 +1837,8 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
          ["image","Fotoğraflar",()=>fileRef.current.click(),atts.length>=3],
          ["file","Dosya ekle",()=>textFile.current.click()],
          ["drive","Google Workspace",()=>setGwsOpen(true)],
-         ["pen","Çizimden uygulama",()=>{roleRef.current="layout";fileRef.current.click()},atts.length>=3]
+         ["pen","Çizimden uygulama",()=>{roleRef.current="layout";fileRef.current.click()},atts.length>=3],
+         ["sparkles","Dribbble tasarımından üret",()=>{setInput(text=>/dribbble\.com\/shots\//i.test(text)?text:"Bu Dribbble tasarımını incele ve aynı tasarım diliyle "+(text.trim()||"uygulamamı")+" üret: https://dribbble.com/shots/");requestAnimationFrame(()=>{const ta=document.querySelector("textarea.gta");if(ta){ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length)}})},busy]
         ]],
         ["Çalışma",[
          ...(phone&&isAdmin?[["sparkles","Dil modeli seç",openStudioModelPicker]]:[]),
@@ -2660,6 +2666,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
    </span>
    <${ComposerActions} label="Proje işlemleri" top=${true} actions=${[
      ["eye","Önizleme",()=>revealOutput("preview"),!st.html,"preview"],
+     ["device","Telefonda aç · QR ve asistan",transferPhone,busy||saving||!st.html||!!st.gitContext,"phone-transfer"],
      ["pen","Tasarımı düzenle",openDesign,false,"design"],
      ["branch","Dallar ve sürüm kontrolü",()=>setGitOpen(true),saving||!st.html,"git"],
      ["send","Yayınla",publish,saving||busy||!st.html||!!st.gitContext,"yayinla"],
@@ -2749,6 +2756,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
       ${(outputTab==="tools"||outputTab==="canva")&&html`<button type="button" role="tab" id="studio-tab-tools" aria-label="Araçlar" title="Araçlar" aria-selected="true" aria-controls="studio-tools-output" onClick=${()=>openBag(false,false)}><${Icon} n="box" s=${18}/><span class="tab-l">Araçlar</span></button>`}
      </nav>
      <div class="studio-workspace-actions" role="group" aria-label="Tuval ve panel görünümü">
+      ${!phone&&st.html&&!st.gitContext&&html`<button type="button" class="ib" title="Telefonda aç · QR ve asistan" aria-label="Telefonda aç · QR ve asistan" disabled=${busy||saving} onClick=${transferPhone}>QR</button>`}
       <div class="studio-quick-actions" role="group" aria-label="Hızlı tasarım ve yayın araçları">
        <button type="button" class=${"studio-quick-btn is-side-chat"+((!focused||focusChatOpen)?" is-active":"")} aria-label=${focused&&!focusChatOpen?"Yan sohbeti aç":focused?"Yan sohbeti gizle":"Sohbeti yan yana göster"} aria-pressed=${!focused||focusChatOpen} title="Claude Code tarzı yan sohbet" onClick=${()=>{if(focused){if(matchMedia("(min-width:900px)").matches){setFullScreen(false);setFocusChatOpen(false)}else{setFocusChatOpen(v=>!v)}}else{setFullScreen(true);setFocusChatOpen(false)}track("preview_tool",{query:"side-chat-toggle"})}}><${Icon} n="studioChat" s=${16}/><span>Yan Sohbet</span></button>
        <button type="button" class=${"studio-quick-btn"+(outputTab==="design"?" is-active":"")} aria-label="Tasarımı düzenle" aria-pressed=${outputTab==="design"} title="Tasarımı düzenle" onClick=${openDesign}><${Icon} n="studioEditDesign" s=${16}/><span>Tasarımı düzenle</span></button>

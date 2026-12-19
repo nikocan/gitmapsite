@@ -566,7 +566,7 @@ function SearchAssist({q,onFilters,filters,onDemo}){
 function DiscoveryExtras({go,startTemplate}){
  const [all,setAll]=useState(false),[film,setFilm]=useState(false);
  const floatIcons=[["🎮","#5e5ce6"],["💇","#ff375f"],["🍽️","#ff9f0a"]];
- const tplRows=(k)=>TEMPLATES.filter(t=>(t[3]||"app")===k);
+ const tplRows=(k)=>TEMPLATES.filter(t=>(t[3]||"app")===k&&!t[4]),healthRows=TEMPLATES.filter(t=>t[4]==="saglik");
  const tplRow=([ic,t,p,k],i)=>html`<${AppRow} key=${t} a=${{title:t,emoji:ic,color:"#"+["4f8cff","ff7a59","22c55e","a855f7","06b6d4","f59e0b","64748b","10b981","16a34a","f43f5e","eab308","0ea5e9"][i%12]}} sub=${k==="game"?"Oyun şablonu":k==="site"?"Web sitesi şablonu":"Uygulama şablonu"} btn="YAP" onBtn=${()=>startTemplate({prompt:p,kind:k||"app",emoji:ic})} onOpen=${()=>startTemplate({prompt:p,kind:k||"app",emoji:ic})}/>`;
  return html`<div>  <${Shelf} title="Sektörüne özel tasarımlar" scroll=${true}>${DSECTORS.map(sc=>html`<div class="seccard" key=${sc.id} onClick=${()=>{TASTE.note({type:"sector",sector:sc.id,theme:tasteOrder(sc.th)[0],w:2});startTemplate({kind:sc.id==="oyun"?"game":"app",theme:tasteOrder(sc.th)[0],sector:sc.id})}}>
    <div class="sc-h"><${Tile} n=${sc.ic} g=${sc.g} s=${34}/><div><b>${sc.l}</b><span>${sc.th.map(id=>themeById(id).name).join(" · ")}</span></div></div>
@@ -574,6 +574,7 @@ function DiscoveryExtras({go,startTemplate}){
    <div class="sc-f"><span>Bu tasarımla başla</span><${Icon} n="chevRight" s=${16}/></div></div>`)}</${Shelf}>
 
   <${Shelf} title="Fikirlerini uygulamaya dönüştür" more=${()=>setAll(!all)}>${(all?tplRows("app"):tplRows("app").slice(0,4)).map(x=>tplRow(x,TEMPLATES.indexOf(x)))}</${Shelf}>
+  <${Shelf} title="Sağlık ve titreşim">${healthRows.map(x=>tplRow(x,TEMPLATES.indexOf(x)))}</${Shelf}>
   <${Shelf} title="Bir oyun ya da site yap">${[...tplRows("game"),...tplRows("site")].map(x=>tplRow(x,TEMPLATES.indexOf(x)))}</${Shelf}>
 
   <div class="hero-banner">
@@ -667,6 +668,7 @@ function Store(props){
     <li class="gm-discover-step"><span class="gm-discover-step-num" aria-hidden="true">3</span><div><strong>Tek tıkla özelleştir</strong><small>“Stüdyo’da başla” diyerek renk ve içeriklerini hemen değiştir.</small></div></li>
    </ol>
   </section>
+  ${window.__gmQrApps&&html`<${window.__gmQrApps.GitmappAppsShelf} go=${go}/>`}
   <${SevenGallery} account=${props.account} open=${props.onOpenExample} toast=${props.toast} go=${go}/>
   ${Eco && html`<section class="sv-assistant-eco" aria-label="Asistan Vitrini ve Hazır Araçlar">
    <${Eco.AssistantShowcaseGallery}

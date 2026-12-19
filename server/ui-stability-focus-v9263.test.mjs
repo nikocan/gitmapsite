@@ -450,10 +450,10 @@ test("v9.26.3 Chrome E2E: iç odak çerçevesi sıfır, bölümler sabit, iPad d
       vTransform: getComputedStyle(v).transform,
     };
   })()`);
-  assert.equal(mobHome.pos, "fixed", "Mobil #ana alt prompt çubuğu fixed olmalı");
-  assert.equal(mobHome.vTransform, "none", "Mobil .view-in fixed kapsayıcısını bozacak transform taşımamalı");
-  assert.ok(Math.abs(mobHome.before - mobHome.winH) <= 2, `Mobil alt prompt pencere dibine sabit olmalı (${mobHome.before}/${mobHome.winH})`);
-  assert.ok(Math.abs(mobHome.after - mobHome.before) <= 2, "Kaydırma sırasında alt prompt sabit kalmalı");
+  // v9.29.0: telefonda istem ekranın ortasında durur (kullanıcı isteği); alta sabit çubuk değil.
+  assert.equal(mobHome.pos, "static", "Mobil #ana istemi ortadaki akışta durmalı");
+  assert.equal(mobHome.vTransform, "none", "Mobil .view-in transform taşımamalı");
+  assert.ok(mobHome.before > mobHome.winH * 0.3 && mobHome.before < mobHome.winH * 0.8, `Mobil istem ekranın ortasında olmalı (${mobHome.before}/${mobHome.winH})`);
 
   // 4) Tüm ana rotalar x 3 ekran boyutunda kabuk kilidi & sıfır yatay taşma taraması
   const routes = [

@@ -307,7 +307,8 @@ test("v9.20.0 Chrome Mobil E2E (390x844 & 360x780): temiz üst çubuk, sağ ikon
   assert.equal(homeMob.rightOrbVis, false, "Mobil başlangıçta sağdaki yüzen Oti ikonu gizli olmalı");
   assert.equal(homeMob.ghEdgeVis, false, "Mobil başlangıçta sağdaki git ikonu gizli olmalı");
   assert.equal(homeMob.brandVis, true, "Mobil başlangıçta sade marka etiketi görünmeli");
-  assert.ok(homeMob.composerBottom >= homeMob.innerH - 18, `Prompt en altta olmalı (bottom=${homeMob.composerBottom}, h=${homeMob.innerH})`);
+  // v9.29.0: telefonda istem artık ekranın ortasında (kullanıcı isteği), alta sabitlenmez.
+  assert.ok(homeMob.composerBottom > homeMob.innerH * 0.3 && homeMob.composerBottom < homeMob.innerH * 0.8, `Prompt ekranın ortasında olmalı (bottom=${homeMob.composerBottom}, h=${homeMob.innerH})`);
   assert.ok(homeMob.heroTop >= 60, `İlk giriş başlığı üst çubuğun altında ferah konumlanmalı (heroTop=${homeMob.heroTop})`);
   await saveShot("01-gitmapp-home-mobile.png");
 
