@@ -327,9 +327,22 @@
         toast("Örnek komut sahneye aktarıldı; Gönder'e dokunabilirsin.");
       };
 
+      const toolsClose=useRef(null);
+      useEffect(()=>()=>toolsClose.current?.(), [auth?.user?.id,activeAgent?.id]);
+      const openTools=(seed="")=>{
+        if (!activeAgent || !auth?.user) return;
+        if (!window.GitmappAgentTools) {toast("Araçlar yüklenemedi. Sayfayı yenile.");return;}
+        const owner=ownerRef.current;
+        toolsClose.current?.();
+        toolsClose.current=window.GitmappAgentTools({api,agent:activeAgent,go:navGo||go,seed,current:()=>ownerRef.current===owner});
+      };
       const speak = async (msgText = null, channel = "text", fromTool = false) => {
         const message = String(msgText ?? draft).trim();
         if (!activeAgent || !message) return { error: "Asistan veya mesaj bulunamadı." };
+        const toolCommand=message.match(/^\/?(?:araçlarım|araç)(?:\s+([a-zA-Z0-9._:/-]+))?[.!]?$/iu);
+        if(toolCommand && msgText===null && !fromTool){
+          openTools(toolCommand[1]||"");setDraft("");return {opened:true};
+        }
         const skill = /^(becerilerim|beceri (ekle|güncelle|geri al|kaldır)|openrouter ile)(\s|$)/u.test(message.normalize("NFC").toLocaleLowerCase("tr"));
         if (skill && (fromTool || voiceRef.current)) {
           const error = "Beceriler için sesli görüşmeyi bitirip komutu yaz.";
@@ -659,6 +672,7 @@
 
                     ${skillReply?.owner === ownerRef.current && html`<div role="status" style=${{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", maxHeight: "210px", overflowY: "auto", padding: "12px", background: "#101c30", color: "#f8fafc", borderRadius: "14px" }}><button type="button" class="am3-btn ghost-dark" style=${{ float: "right", minHeight: "36px" }} onClick=${() => setSkillReply(null)}>Kapat</button>${skillReply.text}</div>`}
                     <div class="df-cmd-strip" aria-label="Hızlı sesli komutlar">
+                      <button type="button" class="am3-btn ghost-dark" onClick=${()=>openTools()}>Araçlarım</button>
                       ${[
                         ["Becerilerim", "Becerilerim"],
                         ["Sorun Çözücü", "Müşteri takibi ve stok gecikmesi sorunu yaşıyorum, otomatik çözüm kur"],
