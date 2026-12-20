@@ -117,14 +117,14 @@
 
 .ag-right-panel {
  position:fixed;top:10px;right:10px;bottom:10px;z-index:55;
- width:min(var(--ag-panel-w,460px),calc(100vw - 20px));
+ width:min(var(--ag-panel-w,50vw),calc(100vw - 20px));
  container-type:inline-size;container-name:right-panel;
  display:flex;flex-direction:column;min-width:0;overflow:hidden;
  background:var(--spectrum-panel);color:var(--spectrum-text);
  border:1px solid var(--spectrum-line);border-radius:16px;
  box-shadow:0 12px 36px rgba(0,0,0,.34);
  transform:translateX(calc(100% + 24px));opacity:0;pointer-events:none;
- transition:transform 240ms var(--spectrum-ease),opacity 180ms var(--spectrum-ease),width 160ms var(--spectrum-ease);
+ transition:transform 260ms var(--spectrum-ease),opacity 200ms var(--spectrum-ease),width 220ms var(--spectrum-ease);
 }
 .ag-right-panel.overlay {
  box-shadow:0 22px 58px -12px rgba(0,0,0,.58),0 0 0 1px color-mix(in srgb,var(--spectrum-accent) 18%,var(--spectrum-line));
@@ -138,29 +138,29 @@
  border-color:color-mix(in srgb,#f59e0b 55%,var(--spectrum-line));
 }
 .ag-right-panel.wide {
- width:min(720px,calc(100vw - 20px));
+ width:min(50vw,calc(100vw - 20px));
 }
 .ag-right-panel.resizing {transition:none!important}
 
-/* Safe-Center Split & Overlay Architecture:
- * - In Overlay mode (--ag-panel-dock-w: 8px), the center workspace NEVER shifts, shrinks or breaks.
- * - In Docked mode (wide screens >= 1240px with >= 520px center), --ag-panel-dock-w reserves safe space cleanly.
+/* Flexible 50/50 Split Architecture (v9.47.0):
+ * When the right Web / Web Yakalama panel opens on tablet/desktop (>=900px),
+ * both halves animate smoothly to share the screen evenly.
  */
-@media(min-width:960px) {
+@media(min-width:900px) {
  .app.work-shell > .main {
-  transition:padding-inline-end 220ms var(--spectrum-ease);
+  transition:padding-inline-end 260ms var(--spectrum-ease);
  }
  .app.work-shell.ag-resizing-shell > .main {
   transition:none!important;
  }
  .app.work-shell.ag-right-open > .main {
-  padding-inline-end:var(--ag-panel-dock-w,8px)!important;
+  padding-inline-end:var(--ag-panel-dock-w,calc(min(var(--ag-panel-w,50vw),calc(50vw - 4px)) + 10px))!important;
  }
- .app.work-shell.ag-right-open.ag-right-docked.ag-right-wide > .main {
-  padding-inline-end:var(--ag-panel-dock-w,calc(min(680px,48vw) + 18px))!important;
+ .app.work-shell.ag-right-open .ag-right-panel {
+  width:min(var(--ag-panel-w,50vw),calc(50vw - 12px));
  }
- .app.work-shell.ag-right-open .ag-right-panel.wide {
-  width:min(680px,48vw);
+ .app.work-shell.ag-right-open .ag-right-panel.fullscreen {
+  width:calc(100vw - 16px);
  }
  body:has(.ag-right-open) :is(.orb,.cp-fab,.nr-fabw) {
   right:calc(var(--ag-panel-w,460px) + 22px)!important;
@@ -1415,3 +1415,39 @@ body.ag-mc-dragging,body.ag-mc-dragging * {cursor:grabbing!important;user-select
 .gm-custom-tpl-cover{width:100%;aspect-ratio:1.36;border-radius:16px;background:linear-gradient(135deg,var(--c1,#4f8cff),var(--c2,#22c55e));display:grid;place-items:center;color:#fff;font-weight:700;font-size:14px;padding:12px;text-align:center}
 /* v9.33: dokunmatik ekranda dosya listesi satırları en az 36 px */
 @media(pointer:coarse) {.ag-code-fbtn {min-height:36px}}
+
+/* v9.47.0: kompakt web önizleme üst çubukları (IMG_1939) ve daha ferah DNA özeti (IMG_1937) */
+.ag-right-panel .gm-official {
+ padding:4px 10px!important;
+ min-height:0!important;
+ justify-content:flex-end!important;
+ background:transparent!important;
+ border-bottom:1px solid var(--spectrum-line-soft, var(--spectrum-line))!important;
+}
+.ag-right-panel .gm-official > span {
+ display:none!important;
+}
+.ag-right-panel .ag-bmbar {
+ padding:4px 8px!important;
+ gap:6px!important;
+}
+@media (max-width: 1024px) {
+ .ag-right-panel .ag-rp-head {
+  padding:6px 10px!important;
+  min-height:44px!important;
+ }
+ .ag-right-panel .ag-web-bar {
+  padding:6px 8px!important;
+  gap:6px!important;
+ }
+ .ag-right-panel .ag-web-tabs {
+  padding:4px 8px!important;
+ }
+}
+@media (prefers-reduced-motion: reduce) {
+ .ag-right-panel,
+ .app.work-shell > .main {
+  transition:none!important;
+ }
+}
+
