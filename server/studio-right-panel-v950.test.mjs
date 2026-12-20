@@ -124,7 +124,7 @@ test("v9.50.0 table, Plan, live dock, Flow, Git8 and iPad sidebar safe-area fixe
 
 test("v9.50.0 index.html VERSION and CHANGELOG match and bust caches", () => {
   const html = read("index.html");
-  assert.match(html, /const VERSION="9\.50\.\d+";/);
+  assert.match(html, /const VERSION="9\.(?:5\d|[6-9]\d)\.\d+";/);
   assert.match(html, /\{v:"9\.50\.0",date:"2026-12-20",items:\[/);
   for (const asset of [
     "spectrum/seven-base.css",
@@ -141,6 +141,6 @@ test("v9.50.0 index.html VERSION and CHANGELOG match and bust caches", () => {
     "spectrum/seven-studio.js"
   ]) {
     const escaped = asset.replace(/\./g, "\\.");
-    assert.match(html, new RegExp(escaped + "\\?v=9\\.50\\.\\d+"), "missing cache bust for " + asset);
+    assert.match(html, new RegExp(escaped + "\\?v=9\\.(?:5\\d|[6-9]\\d)\\.\\d+"), "missing cache bust for " + asset);
   }
 });

@@ -92,6 +92,8 @@
     const { useEffect, useMemo, useRef, useState } = React;
     const { SourceCard: WebSourceCard } = window.GitmappSourceCards.create({ React, html, Icon });
     const { Orb, CallIcon } = window.GitmappDotAurora({ React, html });
+    const Editorial = window.GitmappEditorial ? window.GitmappEditorial.create({ React, html, Icon }) : null;
+    const OtiBuild = window.GitmappOtiBuild || null;
     const stageMod = window.GitmappDotStage ? window.GitmappDotStage({ React, html, Icon, api, templates, onNavigate }) : null;
     const DotFloatingNotice = stageMod?.DotFloatingNotice;
     const DotStage = stageMod?.DotStage;
@@ -760,6 +762,7 @@
       const [mobilePaneTab,setMobilePaneTab] = useState("chat");
       const [designDevice,setDesignDevice] = useState("desktop");
       const [designDraftStyle,setDesignDraftStyle] = useState("glass");
+      const [designDraftKind,setDesignDraftKind] = useState("site");
       const [designDraftTitle,setDesignDraftTitle] = useState("");
       const [designDraftPrompt,setDesignDraftPrompt] = useState("");
       const [designQuickOpen,setDesignQuickOpen] = useState(false);
@@ -864,7 +867,7 @@
         return () => removeEventListener("gm:studio-progress",refresh);
       },[studio?.id,project,studioBridge]);
       const [proposal, setProposal] = useState(null), [remindersOpen, renderReminders] = useState(!!reminder);
-      const [templatesOpen, renderTemplates] = useState(false), [tplKind, setTplKind] = useState("all"), [tplQuery, setTplQuery] = useState("");
+      const [templatesOpen, renderTemplates] = useState(false), [tplKind, setTplKind] = useState("all"), [tplQuery, setTplQuery] = useState(""), [tplCollection, setTplCollection] = useState(""), [previewTemplate, setPreviewTemplate] = useState(null);
       const [selectedGoal, setSelectedGoal] = useState(null);
       const [manual, setManual] = useState(false), [title, setTitle] = useState(""), [when, setWhen] = useState("");
       const [notice, setNotice] = useState(""), [error, setError] = useState(""), [unlockAudio, setUnlockAudio] = useState(false);
@@ -998,7 +1001,7 @@
         renderTemplates(which === "templates"); renderReminders(which === "reminders");
         renderVerify(which === "verify"); setMinimized?.(false);
       };
-      const setTemplatesOpen = flag => flag ? showSheet("templates") : renderTemplates(false);
+      const setTemplatesOpen = flag => { if (!flag) setPreviewTemplate(null); return flag ? showSheet("templates") : renderTemplates(false); };
       const setRemindersOpen = flag => flag ? showSheet("reminders") : renderReminders(false);
       const setVerifyOpen = flag => flag ? showSheet("verify") : renderVerify(false);
       React.useLayoutEffect(() => {
@@ -3279,43 +3282,55 @@
         const matchesBuildIntent=!isBuildQuestion && /(?:uygulama(?:sı|sını|lar|mızı)?|web\s*sitesi(?:ni)?|web\s*sayfas[ıi](?:nı)?|internet\s*sitesi(?:ni)?|tan[ıi]t[ıi]m\s*sayfas[ıi](?:nı)?|portfolyo(?:yu)?|vitrin\s*sitesi(?:ni)?|site(?:si|yi|mizi)?|oyun(?:u|unu)?|düello(?:yu|su)?|bilgi\s*yar[ıi]şmas[ıi]|quiz|bulmaca|kelime\s*oyunu|haf[ıi]za\s*oyunu|y[ıi]lan\s*oyunu|panel(?:i|ini)?|dashboard|landing\s*page|arayüz(?:ü)?|tasarım(?:ı)?|geliştirmeye\s*başla)\s*(?:[\s\S]{0,60}?\s)?(?:yap|yapalım|geliştir|geliştirelim|oluştur|oluşturalım|başlat|kur|tasarla|kodla|hazırla)(?:$|[\s.!?,;])/iu.test(normalized);
         const matchesDesignIntent=!isBuildQuestion && /(?:tasar[ıi]m|önizleme|renk|tipografi|cam\s*efekt|layout|düzen|stil|tema|görünüm|mobil\s*uyum|kontrast)/iu.test(normalized);
         if (composerRoute === "dev" && !fromSpeech && text.length >= 4) {
+          const inferredKind = OtiBuild?.detectBuildKind?.(text, selectedGoal || "app") || selectedGoal || "app";
+          const kindLabel = KIND_LABELS[inferredKind] || "Uygulama";
+          const nowAt = Date.now();
+          const userMsg = { id: crypto.randomUUID(), text, at: nowAt, role: "user", channel: "text", final: true };
           setPaneLayout(cur => cur === "studio3" ? "studio3" : "split");
           setFlowTab("steps");
           const curSt = studioBridge.current();
           if (project) {
+            mergeMessages([userMsg]);
             setDraft("");
-            setProposal({ id: crypto.randomUUID(), kind: "work", targetKind: "app", text, edited: true });
+            setProposal({ id: crypto.randomUUID(), kind: "work", targetKind: inferredKind, text, edited: true });
             return;
           }
           if (!curSt) {
-            const started = studioBridge.startNew?.({ prompt: text, kind: selectedGoal || "app" });
+            const started = studioBridge.startNew?.({ prompt: text, kind: inferredKind });
             if (started?.ok) {
-              setNotice("Geliştirme Stüdyo’da başladı · adımlar yan panelde akıyor.");
+              mergeMessages([userMsg, { id: "oti-exec-" + nowAt.toString(36), role: "assistant", channel: "text", at: nowAt + 1, final: true, text: `“${kindLabel}” projesi Stüdyo’da başlatıldı. Geliştirme adımlarını sağdaki Akış panelinde canlı izleyebilirsin.` }]);
+              setNotice(`${kindLabel} geliştirme Stüdyo’da başladı · adımlar yan panelde akıyor.`);
               setDraft("");
               return;
             }
           } else {
-            studioBridge.run?.(curSt.id, text, { kind: selectedGoal || "app" }).catch(err => setError(err?.message || "Geliştirme başlatılamadı."));
-            setNotice("Geliştirme isteği iletildi · canlı akış yan panelde.");
+            mergeMessages([userMsg, { id: "oti-exec-" + nowAt.toString(36), role: "assistant", channel: "text", at: nowAt + 1, final: true, text: `“${kindLabel}” güncellemesi mevcut Stüdyo çalışmasına iletildi. Canlı adımlar yan panelde güncelleniyor.` }]);
+            studioBridge.run?.(curSt.id, text, { kind: inferredKind }).catch(err => setError(err?.message || "Geliştirme başlatılamadı."));
+            setNotice(`${kindLabel} isteği iletildi · canlı akış yan panelde.`);
             setDraft("");
             return;
           }
         }
         if (composerRoute === "design" && !fromSpeech && text.length >= 4) {
+          const inferredKind = OtiBuild?.detectBuildKind?.(text, selectedGoal || "site") || selectedGoal || "site";
+          const kindLabel = KIND_LABELS[inferredKind] || "Web Sitesi";
+          const nowAt = Date.now();
+          const userMsg = { id: crypto.randomUUID(), text, at: nowAt, role: "user", channel: "text", final: true };
           setPaneLayout("studio3");
           setMobilePaneTab("design");
           const curSt = studioBridge.current();
           if (!project && curSt) {
-            studioBridge.run?.(curSt.id, text, { kind: selectedGoal || curSt.kind || "app" }).catch(err => setError(err?.message || "Tasarım güncellemesi başlatılamadı."));
-            setNotice("İstek çalışıyor · önizleme sağ panelde yenilenir.");
+            mergeMessages([userMsg, { id: "oti-design-" + nowAt.toString(36), role: "assistant", channel: "text", at: nowAt + 1, final: true, text: `“${kindLabel}” tasarım güncellemesi uygulanıyor. Yenilenen önizlemeyi sağdaki Tasarım panelinde görebilirsin.` }]);
+            studioBridge.run?.(curSt.id, text, { kind: inferredKind }).catch(err => setError(err?.message || "Tasarım güncellemesi başlatılamadı."));
+            setNotice("Tasarım güncellemesi çalışıyor · önizleme sağ panelde yenilenir.");
             setDraft("");
             return;
           }
           if (!project && !curSt && typeof studioBridge.startNew === "function") {
-            const inferred = /oyun|3\s*boyutlu|\b3d\b|mario|platform|arcade|düello|quiz|bulmaca/i.test(normalized) ? "game" : /web\s*sitesi|landing|vitrin|tan[ıi]t[ıi]m|portfolyo/i.test(normalized) ? "site" : "app";
-            const started = studioBridge.startNew({ prompt: text, kind: selectedGoal || inferred });
+            const started = studioBridge.startNew({ prompt: text, kind: inferredKind });
             if (started?.ok) {
-              setNotice("Proje taslağı oluşturuldu · sağ panelde takip edebilirsin.");
+              mergeMessages([userMsg, { id: "oti-design-" + nowAt.toString(36), role: "assistant", channel: "text", at: nowAt + 1, final: true, text: `“${kindLabel}” tasarım taslağı oluşturuldu. Geliştirme adımları orta bölmede, canlı önizleme sağda akıyor.` }]);
+              setNotice("Tasarım taslağı oluşturuldu · sağ panelde takip edebilirsin.");
               setDraft("");
               return;
             }
@@ -3328,10 +3343,12 @@
             setPaneLayout("split");
           }
         }
-        const buildKind=selectedGoal||(matchesBuildIntent
-          ? /oyun|3\s*boyutlu|\b3d\b|mario|platform|arcade|yar[ıi]ş|nişanc[ıi]|shooter|düello|yar[ıi]şma|quiz|bulmaca/.test(normalized)?"game":/web\s*sitesi|web\s*sayfas[ıi]|internet\s*sitesi|tan[ıi]t[ıi]m\s*sayfas[ıi]|portfolyo|vitrin\s*sitesi|site(?:si|yi)?/.test(normalized)?"site":"app":null);
+        const buildKind = (matchesBuildIntent || selectedGoal)
+          ? (OtiBuild?.detectBuildKind?.(text, selectedGoal || "app") || selectedGoal || (/oyun|3\s*boyutlu|\b3d\b|mario|platform|arcade|yar[ıi]ş|nişanc[ıi]|shooter|düello|yar[ıi]şma|quiz|bulmaca/.test(normalized) ? "game" : /web\s*sitesi|web\s*sayfas[ıi]|internet\s*sitesi|tan[ıi]t[ıi]m\s*sayfas[ıi]|portfolyo|vitrin\s*sitesi|site(?:si|yi)?/.test(normalized) ? "site" : "app"))
+          : null;
         if(!fromSpeech && composerRoute !== "chat" && buildKind && !project && !proposal && !window.__gmConversation?.busy && !studioBridge.current()?.hasDocument){
           if(text.length<8){setError("Başlamak için fikrini bir cümleyle anlat.");return}
+          mergeMessages([{ id: crypto.randomUUID(), text, at: Date.now(), role: "user", channel: "text", final: true }]);
           setSelectedGoal(null);
           setProposal({id:crypto.randomUUID(),kind:"new_project",targetKind:buildKind,text,edited:true});
           setDraft("");return;
@@ -3856,12 +3873,14 @@
       };
       const launchTemplate = tpl => {
         if (!tpl) return;
+        setPreviewTemplate(null);
         setTemplatesOpen(false);
         setMenu(null);
         setProposal(null);
         setCountdown(0);
         if (typeof studioBridge.startNew === "function") {
-          const res = studioBridge.startNew({ prompt: tpl.prompt || tpl.desc || tpl.name, kind: tpl.kind || "app", template: tpl.id });
+          const cleanPrompt = tpl.workflow && !tpl.prompt ? "" : (tpl.prompt || tpl.desc || tpl.name);
+          const res = studioBridge.startNew({ prompt: cleanPrompt, kind: tpl.kind || "app", template: tpl.id });
           if (res?.error) { setError(res.error); return; }
           setNotice(res?.message || `“${tpl.name}” şablonu Stüdyo’da açıldı.`);
           setMinimized?.(true);
@@ -4308,6 +4327,7 @@
         ? allTemplates.filter(t => (t.kind || "app") === selectedGoal).slice(0, 12)
         : [];
       const filteredTemplates = allTemplates.filter(t => {
+        if (tplCollection && Editorial?.matchesCollection && !Editorial.matchesCollection(t, tplCollection)) return false;
         if (tplKind !== "all" && (t.kind || "app") !== tplKind) return false;
         const q = tplQuery.trim().toLowerCase();
         if (!q) return true;
@@ -4740,14 +4760,25 @@
               const scopedCommits = isUnsavedDraft ? [] : (liveOpenDevs?.recentCommits || [])
                 .filter(c => !activeAppId || !c.appId || c.appId === activeAppId)
                 .slice(0, 3);
+              const devKind = (proposal?.kind === "new_project" && proposal?.targetKind)
+                ? proposal.targetKind
+                : (studio?.kind || selectedGoal || "app");
+              const execState = OtiBuild?.computeExecutionPhases?.({
+                kind: devKind,
+                busy: !!studio?.busy,
+                hasDocument: !!studio?.hasDocument,
+                steps,
+                lastRun: studio?.lastRun || null
+              });
               const activeIdx = steps.findIndex(s => s.status === "running");
-              const doneCount = studio?.hasDocument ? 5 : steps.filter(s => s.status === "done" || s.status === "ok").length;
+              const fallbackDone = studio?.busy ? Math.min(3, steps.filter(s => s.status === "done" || s.status === "ok").length) : (studio?.hasDocument ? 5 : 0);
+              const phases = execState?.phases || ["Anlama", "Plan", "Yapım", "Test", "Hazır"].map((label, idx) => ({
+                label,
+                state: idx < fallbackDone ? "done" : (studio?.busy && idx === (activeIdx >= 0 ? activeIdx : Math.min(steps.length, 2))) ? "running" : "idle"
+              }));
               return html`
                 <div class="oti-flow-phases" aria-label="Geliştirme aşamaları">
-                  ${["Anlama", "Plan", "Yapım", "Test", "Hazır"].map((ph, idx) => {
-                    const st = idx < doneCount ? "done" : (studio?.busy && (idx === (activeIdx >= 0 ? activeIdx : Math.min(steps.length, 2)))) ? "running" : "idle";
-                    return html`<span key=${ph} data-state=${st}>${ph}</span>`;
-                  })}
+                  ${phases.map(ph => html`<span key=${ph.label} data-state=${ph.state}>${ph.label}</span>`)}
                 </div>
                 <div class="oti-flow-tabs" role="tablist" aria-label="Geliştirici sahne sekmeleri">
                   <button type="button" role="tab" aria-selected=${flowTab === "steps"} onClick=${() => setFlowTab("steps")}>Akış</button>
@@ -4859,6 +4890,9 @@
                     <b>${label}</b><small>${desc}</small>
                   </button>`)}
                 </div>
+                <div class="oti-exec-kinds" role="group" aria-label="Tasarım ürün türü">
+                  ${[["site","Web Sitesi"],["app","Uygulama"],["game","Oyun"]].map(([k,lbl]) => html`<button type="button" key=${k} aria-pressed=${designDraftKind===k} onClick=${() => setDesignDraftKind(k)}>${lbl}</button>`)}
+                </div>
                 <input class="gm-dot-field" aria-label="Tasarım başlığı" placeholder="Proje veya sayfa adı (ör. Modern Klinik Vitrin)" value=${designDraftTitle} onInput=${e => setDesignDraftTitle(e.target.value)}/>
                 <textarea class="gm-dot-field" rows="3" aria-label="Tasarım isteği" placeholder="Nasıl bir görünüm, bölüm ve his istiyorsun?" value=${designDraftPrompt} onInput=${e => setDesignDraftPrompt(e.target.value)}></textarea>
                 <button type="button" class="gm-dot-b is-pri oti-design-launch" disabled=${!!pending} onClick=${() => {
@@ -4869,12 +4903,13 @@
                     : /web\s*sitesi|vitrin|landing|tan[ıi]t[ıi]m|portfolyo/i.test(rawGoal)
                       ? "site"
                       : "app";
+                  const targetKind = designDraftKind || inferredKind;
                   const promptText = [
                     designDraftTitle.trim() ? `Proje: ${designDraftTitle.trim()}.` : "",
                     designDraftPrompt.trim() || "Modern, mobil uyumlu, çalışan CRUD ve kalıcı veri/backend (window.GitmappDB) desteğine sahip bir uygulama geliştir.",
                     `Görsel dil: ${styleNames[designDraftStyle] || "zarif cam"}.`
                   ].filter(Boolean).join(" ");
-                  const started = studioBridge.startNew?.({ prompt: promptText, kind: inferredKind });
+                  const started = studioBridge.startNew?.({ prompt: promptText, kind: targetKind });
                   if (started?.ok) {
                     setNotice("Tasarım ve geliştirme birlikte başladı · adımlar orta bölmede, önizleme burada.");
                   } else {
@@ -4952,17 +4987,30 @@
                   </div>`}
                   ${selectedGoal && (() => {
                     const goal = GOAL_CARDS.find(g => g.kind === selectedGoal);
+                    const playbook = OtiBuild?.KIND_PLAYBOOKS?.[selectedGoal] || null;
                     const hasCarousel = !!window.GitmappInspiration?.InspirationCarousel && ["app", "site", "game"].includes(selectedGoal);
                     return html`<div class="gm-dot-goal-panel" role="region" aria-label=${goal.title + " başlangıç seçenekleri"}>
                       <div class="gm-dot-goal-panel-hd">
                         <b>${goal.title} · Hızlı başlangıç</b>
-                        <button type="button" class="gm-dot-goal-all" onClick=${() => { setTplKind(selectedGoal); setTemplatesOpen(true); }}>Tüm şablonlar →</button>
+                        <button type="button" class="gm-dot-goal-all" onClick=${() => { setTplCollection(""); setTplKind(selectedGoal); setTemplatesOpen(true); }}>Tüm şablonlar →</button>
                       </div>
+                      ${playbook && html`<div class="oti-exec-playbook" aria-label="Oti bu türü nasıl yürütür">
+                        <div class="oti-exec-playbook-hd">
+                          ${Editorial && html`<${Editorial.SquircleIcon} item=${{ id: selectedGoal === "game" ? "ins-game-neon-drift" : selectedGoal === "site" ? "forma" : "crm", kind: selectedGoal }} size=${32}/>`}
+                          <div>
+                            <strong>Oti ${playbook.label} Akışı · ${playbook.badge}</strong>
+                            <small>${playbook.summary}</small>
+                          </div>
+                        </div>
+                        <div class="oti-exec-chips">
+                          ${playbook.deliverables.map(d => html`<span key=${d}>${d}</span>`)}
+                        </div>
+                      </div>`}
                       ${hasCarousel
                         ? html`<${window.GitmappInspiration.InspirationCarousel} kind=${selectedGoal} compact=${true} heading=${goal.title + " ilhamları"} onPick=${card => useSuggestion(card.prompt)}/>`
                         : (goalTemplates.length > 0 && html`<div class="gm-dot-goal-tpls">
                           ${goalTemplates.map(t => html`<button type="button" key=${t.id} class="gm-dot-goal-tpl" onClick=${() => launchTemplate(t)}>
-                            <i class="gm-dot-tpl-swatch" style=${{ background: t.pr || "var(--d-acc)" }} aria-hidden="true"></i>
+                            ${Editorial ? html`<${Editorial.SquircleIcon} item=${t} size=${36}/>` : html`<i class="gm-dot-tpl-swatch" style=${{ background: t.pr || "var(--d-acc)" }} aria-hidden="true"></i>`}
                             <span><b>${t.name}</b><small>${t.sector || t.desc}</small></span>
                             <em>Başlat</em>
                           </button>`)}
@@ -5053,11 +5101,27 @@
                 </section>`}
                 ${live?.steps?.length>0 && html`<${ActivityList} steps=${live.steps} expanded=${true}/>`}
                 ${live?.text&&html`<div class="gm-dot-msg assistant" aria-live="off"><${DotMessageBody} text=${live.text}/></div>`}
-                ${!showFlow && (flow || studio?.hasDocument) && html`<section class="oti-run" aria-label="Açık çalışma">
-                  <header><${Icon} n="layers" s=${18}/><strong>${studio?.title||"Stüdyo"}</strong><small>${flow?.status}</small></header>
-                  <${ActivityList} steps=${flow?.steps} expanded=${!!studio?.busy}/>
-                  ${studio?.hasDocument && html`<button type="button" onClick=${preview}><${Icon} n="play" s=${16}/>Önizlemeyi aç</button>`}
-                </section>`}
+                ${!showFlow && (flow || studio?.hasDocument) && (() => {
+                  const runExec = OtiBuild?.computeExecutionPhases?.({
+                    kind: studio?.kind || "app",
+                    busy: !!studio?.busy,
+                    hasDocument: !!studio?.hasDocument,
+                    steps: flow?.steps || [],
+                    lastRun: studio?.lastRun || null
+                  });
+                  const runKind = KIND_LABELS[studio?.kind] || "Uygulama";
+                  return html`<section class="oti-run oti-live-stepper" aria-label="Açık çalışma">
+                    <header class="oti-live-stepper-hd"><${Icon} n="layers" s=${18}/><strong>${studio?.title||"Stüdyo"}</strong><span class="oti-live-kind-pill">${runKind}</span><small>${flow?.status || runExec?.statusText || ""}</small></header>
+                    ${runExec?.phases && html`<ol class="oti-exec-roadmap" aria-label="Çalışma aşamaları">
+                      ${runExec.phases.map((ph, i) => html`<li key=${ph.label} data-state=${ph.state}><i>${i + 1}</i>${ph.label}</li>`)}
+                    </ol>`}
+                    <${ActivityList} steps=${flow?.steps} expanded=${!!studio?.busy}/>
+                    <div class="gm-dot-actions">
+                      <button type="button" class="gm-dot-b" onClick=${() => { setPaneLayout("split"); setFlowTab("steps"); }}><${Icon} n="code" s=${14}/>Akışı aç</button>
+                      ${studio?.hasDocument && html`<button type="button" class="gm-dot-b is-pri" onClick=${preview}><${Icon} n="play" s=${14}/>Önizlemeyi aç</button>`}
+                    </div>
+                  </section>`;
+                })()}
                 ${(pending==="image" || ((pending === "chat" || bridge?.busy) && !live?.text && !studio?.busy)) && html`<div class="gm-dot-thinking" role="status" aria-live="polite">
                   <span class="gm-dot-thinking-dot" aria-hidden="true"></span>
                   <span>${pending==="image"?"Görseli oluşturuyorum…":live?.status||"Yanıtı bekliyorum…"}</span>
@@ -5183,15 +5247,33 @@
                   <button type="button" class="gm-dot-b" disabled=${!!pending || gitBusy} onClick=${() => setProposal(null)}>Vazgeç</button>
                 </div>
               </section>`}
-              ${proposal && !["reminder", "mail_draft", "note", "publish", "commit", "merge_pr", "push_publish"].includes(proposal.kind) && !hideRedundantProposal && html`<section class="gm-dot-work is-ask" aria-label="Görev isteğini onayla">
-                <b>${proposal.kind === "new_project" ? "Yeni Stüdyo projesi" : `${projectName} · ${!project ? "Stüdyo isteği" : active(current?.status) ? "İşe ek istek" : "Kod isteği"}`}</b>
-                <textarea class="gm-dot-field" aria-label=${project ? "Onaylanacak kod isteği" : "Onaylanacak görev isteği"} rows="2" maxlength="4000" value=${proposal.text}
-                  onInput=${event => setProposal({ ...proposal, text: event.target.value, edited: true })}></textarea>
-                ${countdown > 0 && html`<small role="status">Auto: ${countdown} sn içinde Stüdyo’ya gönderilecek. Düzenlersen ya da Vazgeç dersen beklerim.</small>`}
-                <div class="gm-dot-actions"><button type="button" class="gm-dot-b is-pri" disabled=${pending || proposal.text.trim().length < 8}
-                  onClick=${approve}>${proposal.kind === "new_project" || !studio && !project ? "Yeni projeyi başlat" : !project ? "Onayla ve Stüdyo’ya gönder" : active(current?.status) ? "Onayla ve sıraya al" : "Onayla ve gönder"}</button>
-                  <button type="button" class="gm-dot-b" disabled=${pending} onClick=${() => setProposal(null)}>Vazgeç</button></div>
-              </section>`}
+              ${proposal && !["reminder", "mail_draft", "note", "publish", "commit", "merge_pr", "push_publish"].includes(proposal.kind) && !hideRedundantProposal && (() => {
+                const isNewProp = proposal.kind === "new_project" || !studio && !project;
+                const propKind = ["app", "site", "game"].includes(proposal.targetKind) ? proposal.targetKind : "app";
+                const propPb = OtiBuild?.KIND_PLAYBOOKS?.[propKind] || null;
+                return html`<section class=${"gm-dot-work is-ask" + (isNewProp ? " is-exec-plan" : "")} aria-label="Görev isteğini onayla">
+                  <div class="oti-exec-playbook-hd">
+                    ${Editorial && isNewProp && html`<${Editorial.SquircleIcon} item=${{ id: propKind === "game" ? "ins-game-neon-drift" : propKind === "site" ? "forma" : "crm", kind: propKind }} size=${36}/>`}
+                    <div>
+                      <b>${proposal.kind === "new_project" ? `Yeni ${KIND_LABELS[propKind] || "Proje"} · Stüdyo’da Başlat` : `${projectName} · ${!project ? "Stüdyo isteği" : active(current?.status) ? "İşe ek istek" : "Kod isteği"}`}</b>
+                      ${isNewProp && html`<small class="oti-exec-mode">${countdown > 0 ? `Auto: ${countdown} sn içinde yürütülür` : "Onaylı başlangıç · Başlat dediğinde yürütülür"}</small>`}
+                    </div>
+                  </div>
+                  ${isNewProp && html`<div class="oti-exec-kinds" role="group" aria-label="Proje türünü değiştir">
+                    ${[["app", "Uygulama"], ["site", "Web Sitesi"], ["game", "Oyun"]].map(([k, lbl]) => html`<button type="button" key=${k} aria-pressed=${propKind === k}
+                      onClick=${() => setProposal(p => p ? { ...p, targetKind: k, edited: true } : p)}>${lbl}</button>`)}
+                  </div>`}
+                  ${isNewProp && propPb && html`<ol class="oti-exec-roadmap" aria-label="Oti yürütme adımları">
+                    ${propPb.stages.map((st, idx) => html`<li key=${st} data-state=${idx === 0 ? "running" : "idle"}><i>${idx + 1}</i>${st}</li>`)}
+                  </ol>`}
+                  <textarea class="gm-dot-field" aria-label=${project ? "Onaylanacak kod isteği" : "Onaylanacak görev isteği"} rows="2" maxlength="4000" value=${proposal.text}
+                    onInput=${event => setProposal({ ...proposal, text: event.target.value, edited: true })}></textarea>
+                  ${countdown > 0 && html`<small role="status">Auto: ${countdown} sn içinde Stüdyo’ya gönderilecek. Düzenlersen ya da Vazgeç dersen beklerim.</small>`}
+                  <div class="gm-dot-actions"><button type="button" class="gm-dot-b is-pri" disabled=${pending || proposal.text.trim().length < 8}
+                    onClick=${approve}>${proposal.kind === "new_project" || !studio && !project ? "Yeni projeyi başlat" : !project ? "Onayla ve Stüdyo’ya gönder" : active(current?.status) ? "Onayla ve sıraya al" : "Onayla ve gönder"}</button>
+                    <button type="button" class="gm-dot-b" disabled=${pending} onClick=${() => setProposal(null)}>Vazgeç</button></div>
+                </section>`;
+              })()}
             </div>
             <footer class="gm-dot-realtime-footer">
               ${away&&html`<button class="oti-down" type="button" aria-label="Son mesaja git" onClick=${()=>{followLog.current=true;setAway(false);log.current.scrollTop=log.current.scrollHeight}}><${Icon} n="arrowUp" s=${18}/></button>`}
@@ -5581,29 +5663,59 @@
           </section>`}
         </div>
         ${(remindersOpen || templatesOpen || diagOpen) && html`<div class="gm-dot-scrim" aria-hidden="true" onClick=${() => { setRemindersOpen(false); setTemplatesOpen(false); setDiagOpen(false); }}></div>`}
-        ${templatesOpen && html`<section class="gm-dot-sheet" aria-label="Şablonlar">
-          <header><b>Şablon Galerisi</b><span class="gm-dot-pill">${filteredTemplates.length} şablon</span><button type="button" class="gm-dot-ib is-sm" aria-label="Şablonları kapat" onClick=${() => setTemplatesOpen(false)}><${Icon} n="x" s=${16}/></button></header>
-          <div class="gm-dot-tpl-search">
-            <${Icon} n="search" s=${15}/>
-            <input type="search" aria-label="Şablon ara" placeholder="Sektör veya şablon ara…" value=${tplQuery} onInput=${e => setTplQuery(e.target.value)}/>
-            ${tplQuery && html`<button type="button" class="gm-dot-ib is-sm" aria-label="Aramayı temizle" onClick=${() => setTplQuery("")}><${Icon} n="x" s=${14}/></button>`}
-          </div>
-          <div class="gm-dot-tpl-tabs" role="tablist" aria-label="Şablon türleri">
-            ${[["all", "Tümü"], ["app", "Uygulama"], ["site", "Web Sitesi"], ["game", "Oyun"]].map(([k, lbl]) => html`<button type="button" key=${k}
-              role="tab" aria-selected=${tplKind === k} class="gm-dot-tpl-tab" onClick=${() => setTplKind(k)}>${lbl}</button>`)}
-          </div>
-          ${filteredTemplates.length ? html`<div class="gm-dot-tpl-list">${filteredTemplates.slice(0, 24).map(t => html`<article key=${t.id} class="gm-dot-tpl-card">
-            <div class="gm-dot-tpl-top">
-              <i class="gm-dot-tpl-swatch" style=${{ background: t.pr || "var(--d-acc)" }} aria-hidden="true"></i>
-              <div class="gm-dot-tpl-meta">
-                <b>${t.name}</b>
-                <small>${[t.sector, KIND_LABELS[t.kind] || "Uygulama"].filter(Boolean).join(" · ")}</small>
+        ${templatesOpen && html`<section class="gm-dot-sheet is-editorial-gallery" aria-label="Şablonlar">
+          ${previewTemplate && Editorial
+            ? html`<${Editorial.EditorialDetailSheet}
+                item=${previewTemplate}
+                backLabel="Şablon Galerisi"
+                onClose=${() => setPreviewTemplate(null)}
+                onLaunch=${t => { setPreviewTemplate(null); launchTemplate(t); }}
+                onCustomize=${t => {
+                  setPreviewTemplate(null);
+                  setTemplatesOpen(false);
+                  setSelectedGoal(t.kind || "app");
+                  useSuggestion(`“${t.name || t.title}” şablonunu temel alarak ${t.sector ? t.sector + " için " : ""}kendi markama göre özelleştir: ${t.desc || ""}`);
+                }}
+              />`
+            : html`
+              <header><b>Şablon Galerisi</b><span class="gm-dot-pill">${filteredTemplates.length} şablon</span><button type="button" class="gm-dot-ib is-sm" aria-label="Şablonları kapat" onClick=${() => setTemplatesOpen(false)}><${Icon} n="x" s=${16}/></button></header>
+              <div class="gm-dot-tpl-search">
+                <${Icon} n="search" s=${15}/>
+                <input type="search" aria-label="Şablon ara" placeholder="Sektör veya şablon ara…" value=${tplQuery} onInput=${e => setTplQuery(e.target.value)}/>
+                ${tplQuery && html`<button type="button" class="gm-dot-ib is-sm" aria-label="Aramayı temizle" onClick=${() => setTplQuery("")}><${Icon} n="x" s=${14}/></button>`}
               </div>
-              <button type="button" class="gm-dot-b is-pri" onClick=${() => launchTemplate(t)}>Başlat</button>
-            </div>
-            ${t.desc && html`<p class="gm-dot-tpl-desc">${t.desc}</p>`}
-            ${Array.isArray(t.feat) && t.feat.length > 0 && html`<div class="gm-dot-tpl-feats">${t.feat.slice(0, 3).map(f => html`<span key=${f}>${f}</span>`)}</div>`}
-          </article>`)}</div>` : html`<p class="gm-dot-muted">Aramaya uyan şablon bulunamadı.</p>`}
+              <div class="gm-dot-tpl-tabs" role="tablist" aria-label="Şablon türleri">
+                ${[["all", "Tümü"], ["app", "Uygulama"], ["site", "Web Sitesi"], ["game", "Oyun"]].map(([k, lbl]) => html`<button type="button" key=${k}
+                  role="tab" aria-selected=${tplKind === k} class="gm-dot-tpl-tab" onClick=${() => { setTplKind(k); setTplCollection(""); setPreviewTemplate(null); }}>${lbl}</button>`)}
+              </div>
+              ${tplCollection && Editorial && (() => {
+                const colObj = Editorial.COLLECTIONS.find(c => c.id === tplCollection);
+                return colObj && html`<div class="gm-es-active-col" role="status">
+                  <span>Koleksiyon: <b>${colObj.title}</b> (${filteredTemplates.length})</span>
+                  <button type="button" onClick=${() => setTplCollection("")}><${Icon} n="x" s=${12}/> Filtreyi kaldır</button>
+                </div>`;
+              })()}
+              ${!tplQuery.trim() && Editorial && html`<div class="gm-es-showcase-block">
+                ${tplKind === "all"
+                  ? html`${!tplCollection && html`<${Editorial.EditorialBentoHero} compact=${true} items=${allTemplates} onPickItem=${t => setPreviewTemplate(t)} onPickSpotlight=${() => { setTemplatesOpen(false); continueFromTool(); }}/>`}
+                    <${Editorial.EditorialCollectionRail} title="Koleksiyonları keşfet" activeId=${tplCollection} onPickCollection=${col => { setTplKind("all"); setTplCollection(prev => prev === col.id ? "" : col.id); }}/>`
+                  : html`<${Editorial.EditorialStoryRail} kindFilter=${tplKind} items=${allTemplates} title=${({ app: "Öne çıkan uygulamalar", site: "Öne çıkan web siteleri", game: "Öne çıkan oyunlar" })[tplKind] || "Öne çıkanlar"} onPickItem=${t => setPreviewTemplate(t)}/>`}
+              </div>`}
+              ${filteredTemplates.length ? html`<div class="gm-dot-tpl-list">${filteredTemplates.slice(0, 24).map((t, idx) => Editorial
+                ? html`<${Editorial.EditorialTemplateCard} key=${t.id} item=${t} eager=${idx < 6} onPreview=${item => setPreviewTemplate(item)} onLaunch=${launchTemplate} className="gm-dot-tpl-card"/>`
+                : html`<article key=${t.id} class="gm-dot-tpl-card">
+                  <div class="gm-dot-tpl-top">
+                    <i class="gm-dot-tpl-swatch" style=${{ background: t.pr || "var(--d-acc)" }} aria-hidden="true"></i>
+                    <div class="gm-dot-tpl-meta">
+                      <b>${t.name}</b>
+                      <small>${[t.sector, KIND_LABELS[t.kind] || "Uygulama"].filter(Boolean).join(" · ")}</small>
+                    </div>
+                    <button type="button" class="gm-dot-b is-pri" onClick=${() => launchTemplate(t)}>Başlat</button>
+                  </div>
+                  ${t.desc && html`<p class="gm-dot-tpl-desc">${t.desc}</p>`}
+                  ${Array.isArray(t.feat) && t.feat.length > 0 && html`<div class="gm-dot-tpl-feats">${t.feat.slice(0, 3).map(f => html`<span key=${f}>${f}</span>`)}</div>`}
+                </article>`)}</div>` : html`<p class="gm-dot-muted">Aramaya uyan şablon bulunamadı.</p>`}
+            `}
         </section>`}
         ${remindersOpen && html`<section class="gm-dot-sheet oti-follow" aria-label="Görevlerim">
           <header><b>Görevlerim</b><button type="button" class="gm-dot-ib is-sm" aria-label="Görevlerimi kapat" onClick=${() => setRemindersOpen(false)}><${Icon} n="x" s=${16}/></button></header>

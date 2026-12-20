@@ -358,9 +358,10 @@ root.GitmappSeven=function({React,html,Icon,store,track,templates,loadTemplate})
    const next=saved.includes(d.id)?saved.filter(x=>x!==d.id):[...saved,d.id];
    if(store().set(key,next))save(next);else toast("Cihazda kayıt alanı kalmadı.");
   }
+  const Editorial = useMemo(() => (root.GitmappEditorial ? root.GitmappEditorial.create({React,html,Icon}) : null), []);
   const card=d=>html`<article key=${d.id} data-design=${d.id}>
     ${d.url?html`<a aria-label=${d.name+" · "+d.source+" (yeni sekme)"} href=${d.url} target="_blank" rel="noopener noreferrer"><${Cover} item=${d}/></a>`:html`<button type="button" class="sv-card" aria-haspopup="dialog" aria-label=${d.name+" tasarımını aç"} onClick=${()=>select(d)}><${Cover} item=${d}/></button>`}
-    <footer><span class="sv-caption"><strong>${d.name}</strong><small>${d.sector} · ${d.brief?"Mobil fikir":d.type}</small></span>${d.stylePack&&html`<span class="sv-edition">Stil</span>`}${(d.commerce||d.kare)&&html`<span class="sv-edition">Araç</span>`}${d.demo?html`<span class="sv-edition">${d.type==="Oyun"?"Oyna":"Demo"}</span>`:!d.url&&html`<span class="sv-card-open-hint" aria-hidden="true">İncele</span>`}<${Bookmark} active=${saved.includes(d.id)} toggle=${()=>toggle(d)}/></footer>
+    <footer>${Editorial&&html`<${Editorial.SquircleIcon} item=${d} size=${34}/>`}<span class="sv-caption"><strong>${d.name}</strong><small>${d.sector} · ${d.brief?"Mobil fikir":d.type}</small></span>${d.stylePack&&html`<span class="sv-edition">Stil</span>`}${(d.commerce||d.kare)&&html`<span class="sv-edition">Araç</span>`}${d.demo?html`<span class="sv-edition">${d.type==="Oyun"?"Oyna":"Demo"}</span>`:!d.url&&html`<span class="sv-card-open-hint" aria-hidden="true">İncele</span>`}<${Bookmark} active=${saved.includes(d.id)} toggle=${()=>toggle(d)}/></footer>
    </article>`;
   const tabs=curatedOnly?["Öne çıkanlar",...new Set(demos.map(d=>d.type))]:["Öne çıkanlar","Asistan","Oyun",...topics.filter(t=>t!=="Oyun"),"Mobil","Web","Panel","Popüler","Ödüllüler","Animasyon","3D","Yapay zekâ"];
   const assistantCards=!curatedOnly&&root.GitmappStartShowcase?.CARDS?.assistant||[];
