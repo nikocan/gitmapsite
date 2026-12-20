@@ -92,7 +92,7 @@
 <link rel="stylesheet" href="spectrum/creator-gallery.css?v=9.43.1">
 <link rel="stylesheet" href="spectrum/assistant-chat.css?v=9.43.1">
 <link rel="stylesheet" href="spectrum/oti.css?v=9.52.6">
-<link rel="stylesheet" href="spectrum/studio-delivery.css?v=9.52.9">
+<link rel="stylesheet" href="spectrum/studio-delivery.css?v=9.52.13">
 <link rel="stylesheet" href="spectrum/apple-50-showcase.css?v=9.52.5">
 <link rel="stylesheet" href="spectrum/discovery-refresh.css?v=9.52.9">
 <link rel="stylesheet" href="catalog/template-showcase.css?v=9.52.9">
@@ -163,7 +163,7 @@
 <script src="spectrum/work-panel.js?v=9.24.0"></script>
 <script src="spectrum/oti-flow.js?v=9.36.0"></script>
 <script src="spectrum/studio-web-intent.js?v=9.0.2"></script>
-<script src="spectrum/right-web-panel.js?v=9.50.6"></script>
+<script src="spectrum/right-web-panel.js?v=9.52.13"></script>
 <script src="spectrum/workspace-context-bar.js?v=9.27.0"></script>
 <script src="spectrum/multi-repo.js?v=9.50.3"></script>
 <script src="spectrum/studio-controls.js?v=8.5.1"></script>
@@ -352,8 +352,14 @@ const ContentReportDialog=p=>p.open?React.createElement(LazyContentReportDialog,
 const AdminComplianceReports=lazyView("download-legal",()=>getGmDlLegal()?.AdminComplianceReports,"Uyumluluk raporları yükleniyor…");
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.52.12";
+const VERSION="9.52.13";
 const CHANGELOG=[
+ {v:"9.52.13",date:"2026-12-20",items:[
+  "Stüdyo planlama ve istem döngüsü düzeltildi: plan hazır olduğunda veya onaylandığında aynı istem kutuda takılı kalmıyor, yeniden gönderilirse düzenleme döngüsüne girmek yerine planı uygulama onayı olarak algılanıyor ve onay çipi kutu dolu olsa da görünür kalıyor.",
+  "Web Yakalama aktarımı düzeltildi: yakalanan kaynaklar Stüdyo’ya referenceDraft ile doğru şekilde aktarılıyor, daha önce eklenmiş veya planlanmış kaynakların “ekle” düğmesi aynı metni tekrar yapıştırmıyor.",
+  "PLAN.md ekranındaki Notlarım alanının yalnız cihazda saklanan kişisel not olduğu netleştirildi, yanlışlıkla “Uygula / Onayla / Başla” yazıldığında yönlendirme eklendi ve alt bölümde doğrudan “Planı uygula” düğmesi gösterildi.",
+  "Gopilot (Neon Orkestra) planlayıcı ve /api/ai/plan istemlerine Gitmapp platform kuralları eklendi: tek dosyalık HTML/canlı önizleme sınırları, yerleşik GitmappDB servisleri, plan onay akışı, Web Yakalama referans ayrımı (eksik konuda tek netleştirme sorusu) ve çoklu depo izolasyonu."
+ ]},
  {v:"9.52.12",date:"2026-12-20",items:[
   "SaaS Faz 3 — Stripe ve iyzico abonelik yönetimi, fiyatlandırma planları ve organizasyon bazlı plan kotası (window.GitmappBilling, server/app-billing.mjs, server/server.mjs /_billing/*) eklendi.",
   "Ekleyici SQLite tabloları (app_plans, app_subscriptions, app_checkout_sessions, app_billing_events), Stripe/iyzico HMAC-SHA256 webhook imza doğrulaması, mükerrer olay koruması (idempotency) ve gerçek 402 QUOTA_EXCEEDED kota zorlaması (üye, kayıt ve günlük API çağrısı) eklendi. Canlı yayında doğrulanmamış test ödemesi kapalıdır.",
@@ -2262,11 +2268,11 @@ function deployProfile(repo,pkg){
 </script>
 <script src="spectrum/seven-workspace.js?v=9.52.7"></script>
 <script>const {InfoHelp}=window.GitmappInfoHelp.makeComponent({React,html,Icon});</script>
-<script src="spectrum/seven-tools.js?v=9.52.12"></script>
-<script src="spectrum/studio-delivery.js?v=9.24.0"></script>
+<script src="spectrum/seven-tools.js?v=9.52.13"></script>
+<script src="spectrum/studio-delivery.js?v=9.52.13"></script>
 <script src="spectrum/project-qr.js?v=9.33.0"></script>
 <script src="spectrum/mobile-transfer.js?v=9.52.7"></script>
-<script src="spectrum/seven-studio.js?v=9.52.1"></script>
+<script src="spectrum/seven-studio.js?v=9.52.13"></script>
 <script src="spectrum/seven-catalog.js?v=9.52.7"></script><script src="spectrum/start-showcase.js?v=9.29.0"></script>
 <script src="spectrum/seven-pages.js?v=9.52.7"></script>
 <script>

@@ -356,6 +356,7 @@ const isQuestion=t=>{t=String(t||"").trim();return t.length>2&&(Q_RE.test(t)||/(
 const PLAN_APPROVAL=/^(?:(?:tamam|evet|olur|peki|harika|süper|super|hadi|haydi)\s+)?(?:planı onayla(?:dım|dim)?|planı (?:başlat|baslat|uygula)|onayla|onaylıyorum|onayliyorum|onay|onayladım|onayladim|geliştirmeyi (?:başlat|baslat)|geliştirmeye (?:başla|basla)|başla|basla|başlat|baslat|başlayalım|baslayalim|uygula|yap|yapalım|yapalim|devam(?:\s+et)?|tamam\s+(?:yap|yapalım|yapalim|başla|basla|başlat|baslat|uygula|onayla|devam(?:\s+et)?)|evet\s+(?:yap|yapalım|yapalim|başla|basla|başlat|baslat|uygula|onayla)|olur\s+(?:yap|başla|basla|uygula))$/u;
 const STATUS_Q_RE=/^(?:ne durumday[ıi]z|durum ne|ne oldu|neredeyiz|bitti mi|haz[ıi]r m[ıi]|devam ediyor mu|ne a[şs]amaday[ıi]z|plan ne durumda|şu an ne oluyor|su an ne oluyor)[?\s!.]*$/iu;
 const PLAN_REQUEST=/(?:^|\s)(?:planla|önce (?:tasarımı|planı) (?:konuşalım|tartışalım|çıkar)|(?:plan|planı|planını) (?:yaz|çıkar|hazırla|oluştur)|tasarım seçeneklerini (?:göster|karşılaştır|incele))(?=$|[\s.!?,])/iu;
+const normPromptKey=s=>String(s||"").toLocaleLowerCase("tr").replace(/\s+/g," ").trim();
 function promptIntent(text,ctx){const t=String(text||"").trim();ctx=ctx||{};if(!t)return {k:"idle"};
  if(t.startsWith("/"))return {k:"cmd",ic:"slash",l:"Komut çalıştırılacak"};
  const normalized=t.toLocaleLowerCase("tr").replace(/[.,!?;:…]+/g," ").trim().replace(/\s+/g," ");
@@ -364,6 +365,7 @@ function promptIntent(text,ctx){const t=String(text||"").trim();ctx=ctx||{};if(!
  if(ctx.conversation)return {k:"ask",ic:"chat",l:"Sohbette yanıtlanacak"};
  if(ctx.plan){
   if(PLAN_APPROVAL.test(normalized))return ctx.planQuestion?{k:"question",ic:"compass",l:"Yanıt bekleniyor · geliştirme başlamaz"}:{k:"approve",ic:"check",l:"Onay · plan uygulanacak"};
+  if(ctx.planPrompt&&normPromptKey(t)===normPromptKey(ctx.planPrompt))return ctx.planQuestion?{k:"question",ic:"compass",l:"Bu istek zaten planlandı · önce açık soruyu yanıtla"}:{k:"approve",ic:"check",l:"Bu istek zaten planlandı · gönderirsen plan uygulanır"};
   if(!ctx.planQuestion&&(STATUS_Q_RE.test(t)||(isQuestion(t)&&!DO_RE.test(t))))return {k:"ask",ic:"chat",l:"Sohbette yanıtlanacak · plan korunur"};
   if(ctx.planQuestion||!ack)return {k:"refine",ic:"compass",l:"Planı birlikte gözden geçir · kod değişmez"};
   return {k:"chat",ic:"chat",l:"Plan onay bekliyor · kod değişmez"};
