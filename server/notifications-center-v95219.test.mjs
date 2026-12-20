@@ -32,7 +32,7 @@ function findChrome() {
   ].find((p) => existsSync(p));
 }
 
-test("v9.52.18 statik sözleşme: Bildirimler sabit başlık, K2b, lastJob/openJob ve yeni API uçları", () => {
+test("v9.52.19 statik sözleşme: Bildirimler sabit başlık, K2b, lastJob/openJob ve yeni API uçları", () => {
   const read = (rel) => readFileSync(join(ROOT, rel), "utf8");
   const idx = read("index.html");
   const otiCss = read("spectrum/oti.css");
@@ -40,14 +40,14 @@ test("v9.52.18 statik sözleşme: Bildirimler sabit başlık, K2b, lastJob/openJ
   const studioJs = read("spectrum/seven-studio.js");
   const followMjs = read("server/oti-follow.mjs");
 
-  assert.match(idx, /const VERSION="9\.(?:52\.(?:1[89]|[2-9]\d)|5[3-9]\.\d+|[6-9]\d\.\d+)";/);
-  assert.match(idx, /\{v:"9\.52\.18",date:"2026-12-20",items:\[/);
+  assert.match(idx, /const VERSION="9\.(?:52\.(?:19|[2-9]\d)|5[3-9]\.\d+|[6-9]\d\.\d+)";/);
+  assert.match(idx, /\{v:"9\.52\.19",date:"2026-12-20",items:\[/);
   for (const rel of ["spectrum/oti.css", "spectrum/dot.js", "spectrum/seven-studio.js"]) {
     const escaped = rel.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     assert.match(
       idx,
-      new RegExp(`${escaped}\\?v=9\\.(?:52\\.(?:1[89]|[2-9]\\d)|5[3-9]\\.\\d+|[6-9]\\d\\.\\d+)`),
-      `${rel} için ?v>=9.52.18 index.html içinde bulunmalı`
+      new RegExp(`${escaped}\\?v=9\\.(?:52\\.(?:19|[2-9]\\d)|5[3-9]\\.\\d+|[6-9]\\d\\.\\d+)`),
+      `${rel} için ?v>=9.52.19 index.html içinde bulunmalı`
     );
   }
 
@@ -74,7 +74,7 @@ test("v9.52.18 statik sözleşme: Bildirimler sabit başlık, K2b, lastJob/openJ
 });
 
 const chrome = findChrome();
-test("v9.52.18 Chrome E2E: Bildirimler sabit başlık, filtreler, ayarlar, Aç/okundu/kaldır/temizle ve taşmasızlık", { skip: !chrome, timeout: 120000 }, async (t) => {
+test("v9.52.19 Chrome E2E: Bildirimler sabit başlık, filtreler, ayarlar, Aç/okundu/kaldır/temizle ve taşmasızlık", { skip: !chrome, timeout: 120000 }, async (t) => {
   const pageHtml = readFileSync(join(ROOT, "index.html"), "utf8");
   const version = pageHtml.match(/const VERSION="([^"]+)"/)[1];
   const baseFixture = readFileSync(join(ROOT, "tools/acceptance/v6280-fixture.js"), "utf8").replace("6.28.0", version);
@@ -204,7 +204,7 @@ test("v9.52.18 Chrome E2E: Bildirimler sabit başlık, filtreler, ayarlar, Aç/o
   });
   await new Promise((r) => web.listen(0, "127.0.0.1", r));
 
-  const profile = mkdtempSync(join(tmpdir(), "gm-v95218-chrome-"));
+  const profile = mkdtempSync(join(tmpdir(), "gm-v95219-chrome-"));
   const proc = spawn(chrome, [
     "--headless=new",
     "--no-sandbox",

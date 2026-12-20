@@ -16,10 +16,7 @@
  transform:none!important;
  text-shadow:none!important;
 }
-:root[data-spectrum] .app.work-shell[data-screen] :is(.ws-msgs,.cp-msgs)[data-scrolled=true] {
- -webkit-mask-image:none!important;
- mask-image:none!important;
-}
+/* Scroll-edge fade masks on .ws-msgs and .cp-msgs are driven in serene-studio.css */
 /* WebKit iOS/iPadOS 26-27 FixedColorExtensionView guard:
    Satisfies LocalFrameView::fixedContainerEdges() (>10px tall, 100% wide, top:0) with computed solid bg
    and zero painted pixels (background-clip:text on an empty element) so system scroll-edge blur turns off. */

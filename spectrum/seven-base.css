@@ -1,8 +1,11 @@
 /* renk, boşluk, köşe token'ları: brand/design-system/tokens.css */
+@layer base {
 :root{--ease:cubic-bezier(.2,.8,.2,1)}
 *{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--txt);font-family:Inter,system-ui,sans-serif;font-size:14px}
 a{color:var(--link-color,var(--link-night));text-decoration:none}a:hover{text-decoration:underline}
 button,input,select,textarea{font:inherit;color:inherit}
+select option,select optgroup{background:var(--spectrum-panel,#181816);color:var(--spectrum-text,#f2f1ed)}
+}
 .app{display:flex;min-height:var(--app-h)}
 .side{width:230px;flex-shrink:0;background:var(--bg2);border-right:1px solid var(--line);padding:18px 12px;position:sticky;top:0;height:var(--app-h);display:flex;flex-direction:column;gap:4px}
 .logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;padding:4px 8px 18px}

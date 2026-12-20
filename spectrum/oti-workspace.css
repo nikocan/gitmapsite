@@ -1489,28 +1489,29 @@
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
-  gap: 7px !important;
+  gap: 5px !important;
   width: auto !important;
-  min-width: 38px !important;
-  height: 38px !important;
-  min-height: 38px !important;
-  padding: 0 13px 0 11px !important;
-  border: 1px solid color-mix(in oklab, var(--spectrum-accent, #9cb8dc) 28%, transparent) !important;
+  min-width: 36px !important;
+  height: 36px !important;
+  min-height: 36px !important;
+  padding: 0 11px 0 9px !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
   border-radius: 999px !important;
-  background: color-mix(in oklab, var(--spectrum-text, #f1f3f5) 10%, var(--spectrum-panel, #1c1e24)) !important;
+  background: rgba(255, 255, 255, 0.08) !important;
   color: #ffffff !important;
-  font: 600 13px/1 Inter, system-ui, sans-serif !important;
+  font: 600 12.5px/1 Inter, system-ui, sans-serif !important;
   letter-spacing: -0.01em !important;
   white-space: nowrap !important;
-  box-shadow: 0 4px 14px -6px rgba(0, 0, 0, 0.45) !important;
+  box-shadow: none !important;
   cursor: pointer;
   flex: none !important;
-  transition: transform 0.16s ease, box-shadow 0.2s ease, background-color 0.16s ease !important;
+  transition: transform 0.15s ease, background-color 0.16s ease, border-color 0.16s ease !important;
 }
 :root[data-spectrum] #root .app.work-shell :is(.prompt-editor, .home-reference-submit) .prompt-editor-actions button.gm-prompt-live-dot:hover {
-  transform: translateY(-1px) scale(1.02);
-  background: color-mix(in oklab, var(--spectrum-text, #f1f3f5) 14%, var(--spectrum-panel, #22262e)) !important;
-  box-shadow: 0 6px 20px -6px color-mix(in oklab, #5eead4 35%, transparent) !important;
+  transform: translateY(-1px);
+  background: rgba(255, 255, 255, 0.14) !important;
+  border-color: color-mix(in oklab, var(--spectrum-accent, #5eead4) 38%, transparent) !important;
+  box-shadow: none !important;
 }
 :root[data-spectrum] #root .app.work-shell :is(.prompt-editor, .home-reference-submit) .prompt-editor-actions button.gm-prompt-live-dot:active {
   transform: scale(0.96);
@@ -1526,19 +1527,31 @@
   box-shadow: 0 0 14px 2px color-mix(in oklab, var(--spectrum-accent, #5eead4) 48%, transparent) !important;
 }
 :root[data-spectrum] #root .app.work-shell :is(.prompt-editor, .home-reference-submit) .prompt-editor-actions button.gm-prompt-live-dot.is-live {
-  background: rgba(16, 185, 129, 0.22) !important;
+  background: rgba(16, 185, 129, 0.2) !important;
+  border-color: rgba(110, 231, 183, 0.36) !important;
   color: #ffffff !important;
-  box-shadow: 0 0 18px -2px rgba(16, 185, 129, 0.48) !important;
+  box-shadow: 0 0 14px -4px rgba(16, 185, 129, 0.42) !important;
 }
 :is(html.light, html[data-theme="light"], html[data-appearance="light"], :root[data-spectrum="light"]) #root .app.work-shell :is(.prompt-editor, .home-reference-submit) .prompt-editor-actions button.gm-prompt-live-dot {
   background: #1e242c !important;
-  border-color: rgba(15, 23, 42, 0.16) !important;
+  border-color: rgba(15, 23, 42, 0.14) !important;
   color: #ffffff !important;
-  box-shadow: 0 4px 12px -6px rgba(15, 23, 42, 0.32) !important;
+  box-shadow: none !important;
+}
+:is(html.light, html[data-theme="light"], html[data-appearance="light"], :root[data-spectrum="light"]) #root .app.work-shell :is(.prompt-editor, .home-reference-submit) .prompt-editor-actions button.gm-prompt-live-dot:hover {
+  background: #2b3340 !important;
 }
 :root[data-spectrum] #root .app.work-shell :is(.prompt-editor, .home-reference-submit) .prompt-editor-actions button.gm-prompt-live-dot svg {
+  color: #e2e8f0 !important;
+  stroke: #e2e8f0 !important;
+}
+:root[data-spectrum] #root .app.work-shell :is(.prompt-editor, .home-reference-submit) .prompt-editor-actions button.gm-prompt-live-dot:hover svg {
   color: #5eead4 !important;
   stroke: #5eead4 !important;
+}
+:root[data-spectrum] #root .app.work-shell :is(.prompt-editor, .home-reference-submit) .prompt-editor-actions button.gm-prompt-live-dot.is-live svg {
+  color: #a7f3d0 !important;
+  stroke: #a7f3d0 !important;
 }
 .gm-live-dot-label {
   display: inline-block;
@@ -1581,10 +1594,10 @@
 }
 @media (max-width: 460px) {
   :root[data-spectrum] #root .app.work-shell :is(.prompt-editor, .home-reference-submit) .prompt-editor-actions button.gm-prompt-live-dot {
-    width: 40px !important;
-    min-width: 40px !important;
-    height: 40px !important;
-    min-height: 40px !important;
+    width: 36px !important;
+    min-width: 36px !important;
+    height: 36px !important;
+    min-height: 36px !important;
     padding: 0 !important;
   }
   :root[data-spectrum] #root .app.work-shell :is(.prompt-editor, .home-reference-submit) .prompt-editor-actions button.gm-prompt-live-dot :is(.gm-live-dot-label, .gm-live-dot-orb) {
@@ -1592,8 +1605,8 @@
   }
 }
 :root[data-spectrum] #root .app.work-shell .studio-focus .prompt-editor-actions button.gm-prompt-live-dot {
-  width: 38px !important;
-  min-width: 38px !important;
+  width: 36px !important;
+  min-width: 36px !important;
   padding: 0 !important;
 }
 :root[data-spectrum] #root .app.work-shell .studio-focus .prompt-editor-actions button.gm-prompt-live-dot :is(.gm-live-dot-label, .gm-live-dot-orb) {
@@ -1601,10 +1614,10 @@
 }
 @container promptbox (max-width: 470px) {
   :root[data-spectrum] #root .app.work-shell :is(.prompt-editor, .home-reference-submit) .prompt-editor-actions button.gm-prompt-live-dot {
-    width: 38px !important;
-    min-width: 38px !important;
-    height: 38px !important;
-    min-height: 38px !important;
+    width: 36px !important;
+    min-width: 36px !important;
+    height: 36px !important;
+    min-height: 36px !important;
     padding: 0 !important;
   }
   :root[data-spectrum] #root .app.work-shell :is(.prompt-editor, .home-reference-submit) .prompt-editor-actions button.gm-prompt-live-dot :is(.gm-live-dot-label, .gm-live-dot-orb) {
@@ -1899,7 +1912,8 @@ body:has(.ag-disc-modal-bg, .ag-award-modal-bg, dialog[open], [role="dialog"][ar
     align-items: center;
     gap: 6px;
     max-width: 100%;
-    margin-bottom: 6px;
+    padding: 0 4px 6px;
+    margin: 0;
   }
   @media (min-width: 821px) {
     :root[data-spectrum] #root .app.work-shell.gm-left-overlay:not(.nav-compact) {
