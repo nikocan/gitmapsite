@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import fs from "node:fs";
 import http from "node:http";
 import net from "node:net";
@@ -10,6 +10,7 @@ import path from "node:path";
 import {
   appUsesFullstackBackend,
   buildFullstackProjectFiles,
+  buildZipBuffer,
   verifyFullstackSandbox,
 } from "./fullstack-bundle.mjs";
 import { registerHostingerDeploy } from "./hostinger-deploy.mjs";
@@ -50,6 +51,8 @@ test("verifyFullstackSandbox bağımsız Node 22 + SQLite + GitmappAuth sunucusu
   assert.equal(res.exitCode, 0);
   assert.equal(res.mode, "node-sandbox");
   assert.equal(res.filesCount, 8);
+  assert.ok(res.passed >= 1, "en az 1 TAP testi geçmeli: " + res.output);
+  assert.equal(res.failed, 0);
 });
 
 test("registerHostingerDeploy tam yığın uygulamada Node 22 Docker paketini, statik uygulamada nginx'i iter", async () => {
@@ -151,6 +154,7 @@ test("gerçek sunucu: /api/apps/:id/fullstack/export ve /verify yetki + izolasyo
 
   assert.equal((await call("POST", "/api/apps/fake/fullstack/export", {})).status, 401);
   assert.equal((await call("POST", "/api/apps/fake/fullstack/verify", {})).status, 401);
+  assert.equal((await call("POST", "/api/apps/fake/fullstack/download", {})).status, 401);
 
   const u1 = await call("POST", "/api/auth/register", { email: "fs1@example.com", password: "Password123!", name: "FS1" });
   const u2 = await call("POST", "/api/auth/register", { email: "fs2@example.com", password: "Password123!", name: "FS2" });
@@ -159,13 +163,81 @@ test("gerçek sunucu: /api/apps/:id/fullstack/export ve /verify yetki + izolasyo
 
   // Başka kullanıcı 403/404
   assert.ok((await call("POST", `/api/apps/${appId}/fullstack/export`, {}, u2.data.token)).status >= 403);
+  assert.ok((await call("POST", `/api/apps/${appId}/fullstack/download`, {}, u2.data.token)).status >= 403);
 
   const exp = await call("POST", `/api/apps/${appId}/fullstack/export`, {}, u1.data.token);
   assert.equal(exp.status, 200);
   assert.equal(exp.data.isFullstack, true);
   assert.equal(exp.data.files.length, 8);
 
+  const dl = await fetch(`http://127.0.0.1:${port}/api/apps/${appId}/fullstack/download`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: "Bearer " + u1.data.token },
+    body: JSON.stringify({ slug: "anne-gunlugu" }),
+  });
+  assert.equal(dl.status, 200);
+  assert.equal(dl.headers.get("content-type"), "application/zip");
+  assert.match(dl.headers.get("content-disposition") || "", /anne-gunlugu-fullstack\.zip/);
+  const zipBuf = Buffer.from(await dl.arrayBuffer());
+  assert.equal(zipBuf.subarray(0, 4).toString("binary"), "PK\x03\x04");
+  const zipPath = path.join(dir, "bundle.zip");
+  fs.writeFileSync(zipPath, zipBuf);
+  const zipCount = execFileSync("python3", ["-c", "import sys, zipfile; zf=zipfile.ZipFile(sys.argv[1]); assert zf.testzip() is None; print(len(zf.namelist()))", zipPath], { encoding: "utf8" }).trim();
+  assert.equal(zipCount, "8");
+
   const ver = await call("POST", `/api/apps/${appId}/fullstack/verify`, {}, u1.data.token);
   assert.equal(ver.status, 200);
   assert.equal(ver.data.verification.ok, true, ver.data.verification.output);
+  assert.ok(ver.data.verification.passed >= 1);
+  assert.equal(ver.data.verification.failed, 0);
 });
+
+test("buildZipBuffer geçerli 8 dosyalı ZIP arşivi üretir ve yol gezintisini reddeder", () => {
+  const files = buildFullstackProjectFiles({ title: "Türkçe Başlık", slug: "turkce-baslik", html: FULLSTACK_HTML });
+  const zip = buildZipBuffer(files);
+  assert.equal(zip.subarray(0, 4).toString("binary"), "PK\x03\x04");
+  assert.throws(() => buildZipBuffer([{ path: "../gizli.txt", content: "x" }]));
+  assert.throws(() => buildZipBuffer([{ path: "/etc/passwd", content: "x" }]));
+
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "gm-zip-test-"));
+  try {
+    const zipPath = path.join(dir, "pkg.zip");
+    const jsonPath = path.join(dir, "expected.json");
+    fs.writeFileSync(zipPath, zip);
+    fs.writeFileSync(jsonPath, JSON.stringify(files.map((f) => ({ path: f.path, content: f.content }))), "utf8");
+    execFileSync("python3", [
+      "-c",
+      "import json, sys, zipfile\nzf=zipfile.ZipFile(sys.argv[1])\nassert zf.testzip() is None\nexp=json.load(open(sys.argv[2], encoding='utf-8'))\nassert zf.namelist()==[e['path'] for e in exp]\nfor e in exp:\n    assert zf.read(e['path']).decode('utf-8')==e['content'], e['path']",
+      zipPath,
+      jsonPath,
+    ]);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("PublishCenter ve index.html Tam Yığın Docker, ZIP, Chromium ön-kontrol ve GitmappAuth metriklerini içerir", () => {
+  const pc = fs.readFileSync(new URL("../spectrum/publish-center.js", import.meta.url), "utf8");
+  const idx = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  for (const needle of [
+    "/fullstack/verify",
+    "/fullstack/download",
+    "/fullstack/export",
+    "/fullstack/push-github",
+    "/api/ai/verify-runtime",
+    "mode: vpsMode",
+    "gitmappAuthUsers",
+    "gitmappDbRecords",
+    "gitmappDbCollections",
+    "hasGitmappAuthScript",
+    "pc-fullstack-card",
+    "Tarayıcıda Doğrula",
+    "Sandbox’ta Test Et",
+    "Docker Projesini İndir (.zip)",
+  ]) {
+    assert.ok(pc.includes(needle), `publish-center.js içinde eksik: ${needle}`);
+  }
+  assert.doesNotMatch(pc, /border-left\s*:\s*[2-9]px/i);
+  assert.match(idx, /spectrum\/publish-center\.js\?v=9\.52\.1/);
+});
+

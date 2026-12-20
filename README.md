@@ -1639,6 +1639,12 @@ Konuşma veya sesle sorun anlatıldığında kişisel ajan alanı otomatik tanı
 - **Ne yapar?** `GitmappDB`/`GitmappAuth` kullanan Stüdyo uygulamalarını sıfır harici npm bağımlılığıyla bağımsız bir **Node.js 22 + SQLite + Docker** projesine (`package.json`, `public/index.html`, `server.mjs`, `server.test.mjs`, `Dockerfile`, `docker-compose.yml`, `.env.example`, `README.md`) paketler, geçici klasör ve ayıklanmış ortam değişkenleriyle izole sandbox içinde `server.test.mjs` koşarak gerçek `/health`, `/_auth/*`, `/_api/my_*` izolasyon ve `/_data/*` testini doğrular. Hostinger VPS yayını (`POST /api/deploy/hostinger`) tam yığın uygulamaları algılayarak otomatik olarak bu Docker paketini GitHub'a gönderir; statik sitelerde mevcut `nginx:alpine` akışı korunur.
 - **Testler.** `node --no-warnings --test server/fullstack-bundle.test.mjs server/hostinger-deploy.test.mjs`.
 
+### Yayın Merkezi Full-Stack Docker UI, ZIP İndirme & Canlı Chromium Ön-Kontrol · 9.52.1
+
+- **Nerede?** `server/fullstack-bundle.mjs` (`buildZipBuffer`, `POST /api/apps/:id/fullstack/download`, TAP `passed`/`failed`), `server/prompts.mjs` (`KIND_RULES.site`, `KIND_RULES.game`), `spectrum/publish-center.js`, `index.html`, `server/fullstack-bundle.test.mjs`.
+- **Ne yapar?** Sıfır harici npm bağımlılığıyla saf IEEE 802.3 CRC32 + ZIP STORE arşivi üreterek 8 dosyalı Node.js 22 + SQLite + Docker projesini tek tıkla indirilebilir kılar (`POST /api/apps/:id/fullstack/download`). Yayın Merkezi'ne (`spectrum/publish-center.js`) **Yayınla** sekmesinde canlı Chromium çalışma doğrulaması, **Hosting & VPS** sekmesinde Sandbox testi, `.zip` indirme, 8 dosya inceleme/kopyalama, GitHub full-stack push ve VPS dağıtım modu (`auto`/`fullstack`/`static`), **Supabase / Backend** sekmesinde ise gerçek `GitmappAuth` kullanıcı ve SQLite koleksiyon kayıt sayaçları eklendi. Web sitesi formları (randevu, iletişim, başvuru, bülten) ve oyun skorları (`scores`) için `window.GitmappDB.collection(...)` + `localStorage` yedeği varsayılan hale getirildi.
+- **Testler.** `node --no-warnings --test server/fullstack-bundle.test.mjs server/hostinger-deploy.test.mjs server/prompts.test.mjs`.
+
 ### Kişisel & İş Asistanı Ekosistemi, 148+ Hazır Araç, Tablo/Kanban/Sınır Kuralları & Keşfet Uyarlama · 9.12.0
 
 - **Nerede?**
