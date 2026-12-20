@@ -5,7 +5,7 @@ function DesignLibrary({onUse}){
  useEffect(()=>{
   let active=true;
   setError(false);
-  Promise.all([import("./data.js?v=6.59.0"),import("./project.js?v=6.59.0")])
+  Promise.all([import("./data.js?v=9.52.3"),import("./project.js?v=9.52.3")])
    .then(([data,project])=>{if(active)setBundle({...data,...project})})
    .catch(()=>{if(active)setError(true)});
   return()=>{active=false};
@@ -21,8 +21,8 @@ function DesignLibrary({onUse}){
    <div class="dl-mark" aria-hidden="true"><i></i><i></i><i></i></div>
   </header>
   <div class="dl-tabs" role="group" aria-label="Kütüphane görünümü">
-   <button type="button" aria-pressed=${tab==="examples"} onClick=${()=>paginate(setTab)("examples")}>Çalışan örnekler <span>100</span></button>
-   <button type="button" aria-pressed=${tab==="references"} onClick=${()=>paginate(setTab)("references")}>Ürün referansları <span>100</span></button>
+   <button type="button" aria-pressed=${tab==="examples"} onClick=${()=>paginate(setTab)("examples")}>Çalışan örnekler <span>${bundle?.designExamples?.length||10}</span></button>
+   <button type="button" aria-pressed=${tab==="references"} onClick=${()=>paginate(setTab)("references")}>Ürün referansları <span>${bundle?.designExamples?.length||10}</span></button>
   </div>
   ${error?html`<p role="alert">Kütüphane yüklenemedi. <button type="button" onClick=${()=>retry(v=>v+1)}>Yeniden dene</button></p>`:!bundle?html`<p role="status">Örnekler yükleniyor…</p>`:html`
    <div class="dl-filters">

@@ -802,7 +802,7 @@ function GalleryCategories({selected,choose,allCount}){
   </div>
   <div class="gallery-desktop"><label>Kategoriler<input type="search" placeholder="Kategori ara" value=${query} onChange=${e=>setQuery(e.target.value)}/></label>
   ${button("hepsi","Tüm tasarımlar",allCount)}
-  <div class="gallery-groups">${groups.map(([label,sectors])=>sectors.length>0&&html`<section key=${label}><h3>${label}</h3>${sectors.map(s=>button(s.id,s.l,300))}</section>`)}
+  <div class="gallery-groups">${groups.map(([label,sectors])=>sectors.length>0&&html`<section key=${label}><h3>${label}</h3>${sectors.map(s=>button(s.id,s.l,THEMES.length))}</section>`)}
   ${groups.every(([,items])=>!items.length)&&html`<p role="status">Kategori bulunamadı.</p><button onClick=${()=>setQuery("")}>Aramayı temizle</button>`}</div></div>
  </nav>`;
 }
@@ -1117,14 +1117,13 @@ function DesignGallery({kind,sel,sector,onPick,onStart,onTpl,go,close}){
  const spec=boardSpecs.find(s=>s.sector.id===sec);
  const specs=k==="game"?boardSpecs.filter(x=>x.sector.id==="oyun"):boardSpecs.filter(x=>x.sector.id!=="oyun");
  const activeSpec=specs.includes(spec)?spec:null;
- const total=activeSpec?300:specs.length*300+(k==="game"?0:THEMES.length);
+ const total=activeSpec?activeSpec.preferred.length:THEMES.length;
  const limit=12;
  const list=useMemo(()=>Array.from({length:Math.min(limit,total-page*limit)},(_,i)=>{
   const n=page*limit+i;
-  if(activeSpec)return boardAt(activeSpec,n);
-  const boards=specs.length*300;
-  return n<boards?boardAt(specs[n%specs.length],Math.floor(n/specs.length)):THEMES[n-boards];
- }),[activeSpec,k,total,page]);
+  if(activeSpec)return makeBoard(activeSpec,n%5,n%5,n);
+  return THEMES[n];
+ }),[activeSpec,total,page]);
  const panel=useRef(null);
  const reset=()=>{setPage(0);panel.current?.scrollTo({top:0})};
  const chooseSector=id=>{setSec(id);setK(prev=>id==="oyun"?"game":id!=="hepsi"&&prev==="game"?"app":prev);reset()};
@@ -1143,7 +1142,7 @@ function DesignGallery({kind,sel,sector,onPick,onStart,onTpl,go,close}){
    :gm==="ucretsiz"?html`<${CuratedCatalog}/>`
    :gm==="hazir"?html`<${CatalogStarter} key=${k} kind=${k==="game"?"app":k} text=${sectorById(sec)?.l||""} onDemo=${setSample} onTpl=${t=>{close();onTpl(t)}} go=${id=>{close();go(id)}} onKind=${chooseKind}/>`
    :html`<div class="dg-b cx-collection">
-    <${GalleryCategories} selected=${activeSpec?.sector.id||"hepsi"} choose=${chooseSector} allCount=${specs.length*300+(k==="game"?0:THEMES.length)}/>
+    <${GalleryCategories} selected=${activeSpec?.sector.id||"hepsi"} choose=${chooseSector} allCount=${THEMES.length}/>
     <section class="cx-results">
      <div class="cx-gallery-title"><div><h3>${heading}</h3><p>${total.toLocaleString("tr-TR")} tasarım · Her tasarımda 4 örnek ekran</p></div></div>
      <div class="wt-filter-row"><div class="cx-kind" role="group" aria-label="Üretilecek proje türü">${[["app","phone","Uygulama"],["site","monitor","Web sitesi"],["game","gamepad","Oyun"]].map(([x,ic,l])=>html`
