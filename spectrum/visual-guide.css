@@ -588,42 +588,165 @@ dialog.gm-idea-dialog::backdrop {
   text-decoration: underline;
 }
 
-.gm-idea-frame-wrap {
-  border-radius: 16px;
-  border: 1px solid var(--vg-line-strong);
-  overflow: hidden;
-  background: #0f1320;
-}
-
-.gm-idea-frame-bar {
+.gm-idea-card-chips {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 8px 12px;
-  background: rgba(255, 255, 255, 0.04);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-  font-size: 11.5px;
-  color: #b4c0d4;
-}
-
-.gm-idea-frame-dots {
-  display: inline-flex;
+  flex-wrap: wrap;
   gap: 5px;
 }
 
-.gm-idea-frame-dots i {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.22);
+.gm-idea-card-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--vg-line);
+  background: var(--vg-surface-2);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--vg-muted);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.gm-idea-frame-wrap iframe {
+.gm-idea-orig-title {
+  margin: 4px 0 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--vg-subtle);
+  overflow-wrap: anywhere;
+}
+
+.gm-idea-explain-ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--vg-sapphire);
+  margin-top: 1px;
+}
+
+.gm-idea-brief-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (max-width: 620px) {
+  .gm-idea-brief-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.gm-idea-brief-box {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  padding: 13px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--vg-line);
+  background: var(--vg-surface-2);
+}
+
+.gm-idea-brief-box strong {
+  font-size: 12.5px;
+  font-weight: 650;
+  color: var(--vg-ink);
+}
+
+.gm-idea-brief-box p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--vg-ink);
+}
+
+.gm-idea-brief-box small {
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--vg-muted);
+}
+
+.gm-idea-brief-box .gm-idea-meta-pill {
+  width: fit-content;
+}
+
+.gm-idea-brief-section {
+  display: grid;
+  gap: 8px;
+}
+
+.gm-idea-brief-heading {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 650;
+  color: var(--vg-ink);
+  letter-spacing: -0.01em;
+}
+
+.gm-idea-screen-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.gm-idea-screen-item {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--vg-line);
+  background: var(--vg-surface-2);
+}
+
+.gm-idea-screen-num {
+  width: 34px;
+  height: 28px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--vg-sapphire) 16%, transparent);
+  color: var(--vg-sapphire);
+  font-size: 11.5px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+}
+
+.gm-idea-screen-item strong {
   display: block;
-  width: 100%;
-  height: min(46dvh, 420px);
-  border: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--vg-ink);
+  line-height: 1.3;
+}
+
+.gm-idea-screen-item p {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--vg-muted);
+}
+
+.gm-idea-feature-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.gm-idea-feature-item {
+  padding: 6px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--vg-line);
+  background: var(--vg-surface-2);
+  font-size: 12.5px;
+  line-height: 1.35;
+  color: var(--vg-ink);
 }
 
 .gm-idea-dlg-foot {
@@ -640,6 +763,13 @@ dialog.gm-idea-dialog::backdrop {
 .gm-idea-dlg-foot small {
   font-size: 12px;
   color: var(--vg-muted);
+}
+
+.gm-idea-dlg-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
 }
 
 /* ===== Git8 Visual Automation Pipeline ===== */

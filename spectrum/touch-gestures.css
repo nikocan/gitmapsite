@@ -13,7 +13,7 @@ html.gm-dragging {
 .gm-edge-pill {
  position:fixed;
  top:50%;
- z-index:110;
+ z-index:2100;
  pointer-events:none;
  display:inline-flex;
  align-items:center;
@@ -54,7 +54,7 @@ html.gm-dragging {
  left:50%;
  top:auto;
  bottom:calc(20px + var(--safe-b,0px));
- z-index:115;
+ z-index:2110;
  pointer-events:none;
  display:inline-flex;
  align-items:center;
@@ -85,8 +85,10 @@ html.gm-dragging {
  transition:transform 200ms var(--spectrum-ease,ease),width 140ms var(--spectrum-ease,ease);
 }
 #mobile-navigation.gm-swiping,
-.ag-right-panel.gm-swiping {
+.ag-right-panel.gm-swiping,
+dialog.gm-swiping {
  transition:none!important;
+ will-change:transform;
 }
 .gm-drawer-resize {
  position:absolute;

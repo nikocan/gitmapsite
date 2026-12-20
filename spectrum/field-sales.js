@@ -258,6 +258,7 @@
       const ref = useRef(null);
       useNativeModalDialog(ref, open, onClose);
       return html`<dialog ref=${ref} class="fs-modal" closedby="any" aria-labelledby="fs-preview-modal-title">
+        <div class="fs-sheet-handle" aria-hidden="true"><span></span></div>
         <div class="fs-modal-head">
           <h1 id="fs-preview-modal-title">${title || "Tam Ekran Demo Önizlemesi"}</h1>
           <form method="dialog">
@@ -275,6 +276,7 @@
       const ref = useRef(null);
       useNativeModalDialog(ref, Boolean(data), onClose);
       return html`<dialog ref=${ref} class="fs-modal is-qr-dialog" closedby="any" aria-labelledby="fs-share-qr-title">
+        <div class="fs-sheet-handle" aria-hidden="true"><span></span></div>
         <div class="fs-modal-head">
           <h1 id="fs-share-qr-title">Müşteri Telefonunda Aç (QR)</h1>
           <form method="dialog">
@@ -307,6 +309,7 @@
         ["sanayi", "Sanayi & B2B (5 Akış)"],
       ];
       return html`<dialog ref=${ref} class="fs-modal is-gallery-dialog" closedby="any" aria-labelledby="fs-gallery-title">
+        <div class="fs-sheet-handle" aria-hidden="true"><span></span></div>
         <div class="fs-modal-head">
           <div>
             <h1 id="fs-gallery-title">10 Hazır Çevrimdışı İş Akışı Galerisi</h1>
@@ -413,6 +416,7 @@
       };
 
       return html`<dialog ref=${ref} class="fs-modal is-hub-dialog" closedby="any" aria-labelledby="fs-hub-title">
+        <div class="fs-sheet-handle" aria-hidden="true"><span></span></div>
         <div class="fs-modal-head">
           <div>
             <h1 id="fs-hub-title">Saha Tasarım & Kaynak Stüdyosu</h1>
@@ -677,6 +681,7 @@
       };
 
       return html`<dialog ref=${ref} class="fs-modal is-form-dialog" closedby="any" aria-labelledby="fs-new-deal-title">
+        <div class="fs-sheet-handle" aria-hidden="true"><span></span></div>
         <div class="fs-modal-head">
           <div>
             <h1 id="fs-new-deal-title">Yeni Müşteri Görüşmesi Başlat</h1>
@@ -715,7 +720,7 @@
     }
 
     // ==================== 1) SAHA TEMSİLCİSİ ÖZEL TAM-EKRAN STÜDYOSU (#saha) ====================
-    function FieldSalesWorkspace({ auth, openAuth, go }) {
+    function FieldSalesWorkspace({ auth, openAuth, go, onBack }) {
       const [me, setMe] = useState(null);
       const [deals, setDeals] = useState([]);
       const [deal, setDeal] = useState(null);
@@ -745,6 +750,9 @@
       const [customerMode, setCustomerMode] = useState(false);
       const [customerTab, setCustomerTab] = useState("demo"); // demo | quote
       const [dockOpen, setDockOpen] = useState(true);
+      const [mobileStudioPane, setMobileStudioPane] = useState("chat"); // chat | preview
+      const [moreMenuOpen, setMoreMenuOpen] = useState(false);
+      const moreMenuRef = useRef(null);
       const [tplDrawerOpen, setTplDrawerOpen] = useState(false);
       const [hubOpen, setHubOpen] = useState(false);
       const [hubTab, setHubTab] = useState("premium");
@@ -1229,6 +1237,7 @@
           setBudgetPrompt(false);
           setTplDrawerOpen(false);
           setHubOpen(false);
+          if (typeof window !== "undefined" && window.innerWidth <= 820) setMobileStudioPane("preview");
           toast(`Canlı demo v${r.deal.demoVersion} aynı taslakta açıldı`);
         } catch (ex) {
           if (cached?.offlineHtml) {
@@ -1236,6 +1245,7 @@
             setSessionStatus("disconnected");
             setTplDrawerOpen(false);
             setHubOpen(false);
+            if (typeof window !== "undefined" && window.innerWidth <= 820) setMobileStudioPane("preview");
             toast("Bağlantı yok · Çevrimdışı hazır demo gösteriliyor");
           } else {
             setSessionStatus("failed");
@@ -1381,7 +1391,10 @@
           else if (extraOpts.fallbackMode) setBudgetPrompt(false);
           if (presetText === null) setDotInput("");
           if (r.budgetFallback) toast("Demo limiti doldu · Hazır şablona dönüldü (0 ₺ ek maliyet)");
-          else if (r.demoUpdated) toast(`Canlı önizleme v${r.demoVersion} güncellendi (${r.modelUsed})`);
+          else if (r.demoUpdated) {
+            if (typeof window !== "undefined" && window.innerWidth <= 820) setMobileStudioPane("preview");
+            toast(`Canlı önizleme v${r.demoVersion} güncellendi (${r.modelUsed})`);
+          }
           return r;
         } catch (ex) {
           setSessionStatus("failed");
@@ -1408,6 +1421,7 @@
         if (!deal) return;
         setBusy("share");
         try {
+          if (typeof window !== "undefined" && window.innerWidth <= 820) setMobileStudioPane("preview");
           const r = await api("POST", `/api/field/deals/${deal.id}/demo-share`, {});
           setShareQrData(r);
         } catch (ex) { toast(ex.message); }
@@ -1614,8 +1628,141 @@
         }
       };
 
+      // Daha fazla menüsünü dış tıklama ve Escape ile kapat
+      useEffect(() => {
+        if (!moreMenuOpen) return;
+        const onDocDown = (e) => {
+          if (moreMenuRef.current && !moreMenuRef.current.contains(e.target)) setMoreMenuOpen(false);
+        };
+        const onKey = (e) => {
+          if (e.key === "Escape") setMoreMenuOpen(false);
+        };
+        document.addEventListener("pointerdown", onDocDown);
+        window.addEventListener("keydown", onKey);
+        return () => {
+          document.removeEventListener("pointerdown", onDocDown);
+          window.removeEventListener("keydown", onKey);
+        };
+      }, [moreMenuOpen]);
+
+      const SAHA_TABS = [
+        ["bugun", "Bugün"],
+        ["bulucu", "Bulucu"],
+        ["studyo", "Stüdyo"],
+        ["kart", "Görüşme"],
+        ["teklif", "Teklif"],
+        ["teslim", "Teslim"],
+      ];
+      const activateSahaTab = (key) => {
+        if (key === "bugun") { setWorkspaceView("bugun"); return; }
+        if (key === "bulucu") { setWorkspaceView("bulucu"); return; }
+        if (key === "studyo") { setWorkspaceView("gorusme"); setStep(2); return; }
+        if (key === "kart") { setWorkspaceView("gorusme"); setStep(1); return; }
+        if (key === "teklif") { setWorkspaceView("gorusme"); setStep(3); return; }
+        if (key === "teslim") { setWorkspaceView("gorusme"); setStep(step === 5 ? 5 : 4); }
+      };
+      const curSahaMode = workspaceView !== "gorusme" ? workspaceView : (step === 2 ? "studyo" : step === 1 ? "kart" : step === 3 ? "teklif" : "teslim");
+
+      const handleBack = () => {
+        if (expandPreview) { setExpandPreview(false); return true; }
+        if (shareQrData) { setShareQrData(null); return true; }
+        if (tplDrawerOpen) { setTplDrawerOpen(false); return true; }
+        if (hubOpen) { setHubOpen(false); return true; }
+        if (newOpen) { setNewOpen(false); return true; }
+        if (moreMenuOpen) { setMoreMenuOpen(false); return true; }
+        if (customerMode) {
+          setCustomerMode(false);
+          toast("Temsilci moduna dönüldü");
+          return true;
+        }
+        if (workspaceView === "ekip-merkez") {
+          setWorkspaceView("bugun");
+          return true;
+        }
+        const prev = typeof onBack === "function" ? onBack() : null;
+        if (!prev) go(me?.rep?.isAdmin ? "yonetim" : "ana");
+        return true;
+      };
+
+      const gestureStateRef = useRef({});
+      gestureStateRef.current = {
+        handleBack,
+        customerMode,
+        customerTab,
+        workspaceView,
+        curSahaMode,
+        step,
+        dockOpen,
+        mobileStudioPane,
+        hasDemo: Boolean(offlinePreview?.html || deal?.demoHtml),
+        activateSahaTab,
+      };
+
+      useEffect(() => {
+        const G = window.GitmappGestures;
+        const stepTab = (dir) => {
+          const st = gestureStateRef.current;
+          if (st.customerMode) {
+            const next = st.customerTab === "demo" ? "quote" : "demo";
+            return [next, next === "demo" ? "Canlı Uygulama" : "Teklif & QR Ödeme"];
+          }
+          const idx = SAHA_TABS.findIndex(([k]) => k === st.curSahaMode);
+          const nextIdx = idx < 0 ? 0 : (idx + dir + SAHA_TABS.length) % SAHA_TABS.length;
+          return SAHA_TABS[nextIdx];
+        };
+        G?.setContext?.({
+          id: "field-sales",
+          backLabel: () => gestureStateRef.current.customerMode ? "Temsilci" : gestureStateRef.current.workspaceView === "ekip-merkez" ? "Bugün" : "Geri",
+          onBack: () => gestureStateRef.current.handleBack?.(),
+          peekTab: (dir) => stepTab(dir)[1],
+          switchTab: (dir) => {
+            const st = gestureStateRef.current;
+            const [key, label] = stepTab(dir);
+            if (st.customerMode) { setCustomerTab(key); return label; }
+            if (key === st.curSahaMode) return null;
+            st.activateSahaTab(key);
+            return label;
+          },
+          rightLabel: () => {
+            const st = gestureStateRef.current;
+            if (st.curSahaMode === "studyo" && typeof window !== "undefined" && window.innerWidth <= 820) {
+              return st.mobileStudioPane === "chat" ? "Önizleme" : "Oti Paneli";
+            }
+            return st.dockOpen ? "Müşteri Sunumu" : "Oti Paneli";
+          },
+          isRightOpen: () => false,
+          onRightEdge: () => {
+            const st = gestureStateRef.current;
+            if (st.curSahaMode === "studyo" && typeof window !== "undefined" && window.innerWidth <= 820) {
+              setMobileStudioPane((p) => {
+                const next = p === "chat" ? "preview" : "chat";
+                if (next === "chat") setDockOpen(true);
+                return next;
+              });
+              return;
+            }
+            if (st.curSahaMode === "studyo" && !st.dockOpen) { setDockOpen(true); return; }
+            setCustomerTab("demo");
+            setCustomerMode(true);
+          },
+        });
+        const onPinch = (ev) => {
+          if (ev?.detail?.kind === "field-preview" && ev?.detail?.expandTrigger && gestureStateRef.current.hasDemo) {
+            setExpandPreview(true);
+          }
+        };
+        window.addEventListener("gm:canvas-pinch", onPinch);
+        return () => {
+          window.removeEventListener("gm:canvas-pinch", onPinch);
+          G?.clearContext?.("field-sales");
+        };
+      }, [workspaceView === "ekip-merkez"]);
+
+      const backBtn = (label = "Geri", aria = "Önceki ekrana dön") => html`<button type="button" class="fs-btn xs fs-back-btn" aria-label=${aria} title=${aria} onClick=${handleBack}><${Icon} n="chevLeft" s=${16}/><span>${label}</span></button>`;
+
       if (!auth?.user) {
         return html`<section class="fs-wrap"><div class="fs-panel" style=${{ maxWidth: "520px", margin: "40px auto", textAlign: "center" }}>
+          <div class="fs-actions" style=${{ justifyContent: "flex-start" }}>${backBtn("Geri", "Önceki ekrana dön")}</div>
           <h2>Saha Temsilcisi Özel Ekranı</h2>
           <p style=${{ color: "var(--muted)" }}>iPad ve geniş ekranlı saha çalışma alanına girmek için Merkez tarafından tanımlanan temsilci hesabınızla giriş yapın.</p>
           <button type="button" class="fs-btn primary" onClick=${() => openAuth("Saha oturumu için giriş yapın.")}>Giriş Yap</button>
@@ -1624,6 +1771,7 @@
 
       if (!hasFieldAccess) {
         return html`<section class="fs-wrap"><div class="fs-panel" style=${{ maxWidth: "560px", margin: "40px auto", textAlign: "center" }}>
+          <div class="fs-actions" style=${{ justifyContent: "flex-start" }}>${backBtn("Geri", "Önceki ekrana dön")}</div>
           <h2>Saha Temsilcisi Yetkisi Gerekli</h2>
           <p style=${{ color: "var(--muted)" }}>Saha Satış Stüdyosu yalnızca Merkez tarafından yetkilendirilmiş saha temsilcileri ve yöneticiler içindir.</p>
           <div class="fs-actions" style=${{ justifyContent: "center" }}>
@@ -1634,6 +1782,7 @@
 
       if (err) {
         return html`<section class="fs-wrap"><div class="fs-panel" style=${{ maxWidth: "580px", margin: "40px auto" }}>
+          <div class="fs-actions" style=${{ justifyContent: "flex-start" }}>${backBtn("Geri", "Önceki ekrana dön")}</div>
           <h2>Saha Yetkisi Gerekiyor</h2>
           <p role="alert" style=${{ color: "var(--muted)" }}>${err}</p>
           <div class="fs-actions">
@@ -1643,14 +1792,14 @@
         </div></section>`;
       }
 
-      if (!me) return html`<section class="fs-wrap"><p role="status">Saha Stüdyosu hazırlanıyor…</p></section>`;
+      if (!me) return html`<section class="fs-wrap"><div class="fs-actions" style=${{ marginBottom: "8px" }}>${backBtn("Geri", "Önceki ekrana dön")}</div><p role="status">Saha Stüdyosu hazırlanıyor…</p></section>`;
 
       if (workspaceView === "ekip-merkez" && me.rep.isTeamManager) {
         return html`<section class="fs-wrap">
           <div class="fs-actions">
-            <button type="button" class="fs-btn sm" onClick=${() => setWorkspaceView("gorusme")}>← Özel Saha Stüdyosuna Dön</button>
+            <button type="button" class="fs-btn sm fs-back-btn" onClick=${() => setWorkspaceView("bugun")}><${Icon} n="chevLeft" s=${16}/> Özel Saha Stüdyosuna Dön</button>
           </div>
-          <${AdminFieldCenter} go=${go} teamScopeOnly=${!me.rep.isAdmin} />
+          <${AdminFieldCenter} go=${go} onBack=${() => setWorkspaceView("bugun")} teamScopeOnly=${!me.rep.isAdmin} />
         </section>`;
       }
 
@@ -1682,6 +1831,7 @@
         return html`<section class="fs-wrap is-customer" aria-label="Müşteri Canlı Sunum Ekranı">
           <header class="fs-studio-bar">
             <div class="fs-studio-bar-left">
+              <button type="button" class="fs-btn xs fs-back-btn" aria-label="Temsilci moduna dön" onClick=${() => setCustomerMode(false)}><${Icon} n="chevLeft" s=${16}/><span>Geri</span></button>
               <span class="fs-brand-mark" aria-hidden="true"><${Icon} n="sparkles" s=${18}/></span>
               <div class="fs-brand">
                 <div>
@@ -1768,42 +1918,87 @@
       return html`<section class="fs-wrap is-dedicated" aria-label="Saha Satış Özel Stüdyosu">
         <header class="fs-studio-bar">
           <div class="fs-studio-bar-left">
-            <span class="fs-brand-mark" aria-hidden="true"><${Icon} n="briefcase" s=${17}/></span>
+            <button type="button" class="fs-btn xs fs-back-btn" aria-label="Önceki ekrana dön" title="Önceki ekrana dön (Geri)" onClick=${handleBack}>
+              <${Icon} n="chevLeft" s=${16}/><span>Geri</span>
+            </button>
             <select class="fs-deal-picker" aria-label="Aktif müşteri oturumu seç" value=${deal?.id || ""} onChange=${(e) => selectDeal(e.target.value, 2)}>
               ${deals.length ? deals.map((d) => html`<option key=${d.id} value=${d.id}>${d.customerName} · v${d.demoVersion || 0}</option>`)
                 : html`<option value="">Müşteri yok</option>`}
             </select>
-            <button type="button" class="fs-btn primary xs" onClick=${() => setNewOpen(true)}><${Icon} n="plus" s=${14}/> Yeni</button>
+            <button type="button" class="fs-btn primary xs" aria-label="Yeni müşteri görüşmesi başlat" onClick=${() => setNewOpen(true)}>
+              <${Icon} n="plus" s=${14}/><span>Yeni</span>
+            </button>
           </div>
 
           <nav class="fs-studio-nav" role="tablist" aria-label="Saha çalışma görünümleri">
             ${[
-              ["bugun", `Bugün (${todaySource.length})`, () => setWorkspaceView("bugun")],
-              ["bulucu", "Bulucu", () => setWorkspaceView("bulucu")],
-              ["studyo", "Stüdyo", () => { setWorkspaceView("gorusme"); setStep(2); }],
-              ["kart", "Görüşme", () => { setWorkspaceView("gorusme"); setStep(1); }],
-              ["teklif", "Teklif", () => { setWorkspaceView("gorusme"); setStep(3); }],
-              ["teslim", "Teslim", () => { setWorkspaceView("gorusme"); setStep(step === 5 ? 5 : 4); }],
-            ].map(([k, l, fn]) => html`<button type="button" role="tab" key=${k} aria-selected=${activeMode === k}
-              class=${"fs-nav-pill" + (activeMode === k ? " on" : "")} onClick=${fn}>${l}</button>`)}
+              ["bugun", `Bugün (${todaySource.length})`],
+              ["bulucu", "Bulucu"],
+              ["studyo", "Stüdyo"],
+              ["kart", "Görüşme"],
+              ["teklif", "Teklif"],
+              ["teslim", "Teslim"],
+            ].map(([k, l]) => html`<button type="button" role="tab" key=${k} aria-selected=${activeMode === k}
+              class=${"fs-nav-pill" + (activeMode === k ? " on" : "")} onClick=${() => activateSahaTab(k)}>${l}</button>`)}
           </nav>
 
           <div class="fs-studio-bar-right">
-            <span class="fs-sync-pill" role="status" title=${syncState}><span class=${statusBadgeInfo.dot} aria-hidden="true"></span>${statusBadgeInfo.label}</span>
-            <button type="button" class="fs-btn xs" aria-pressed=${simOffline} onClick=${() => {
-              setSimOffline((v) => {
-                const next = !v;
-                if (next) { setSessionStatus("disconnected"); toast("Çevrimdışı mod açık · Hazır şablonlar önbellekten açılır"); }
-                else { setSessionStatus(deal?.demoHtml ? "ready" : "idle"); setOfflinePreview(null); toast("Çevrimiçi senkron yeniden açıldı"); }
-                return next;
-              });
-            }}>${simOffline ? "Çevrimiçine Dön" : "Çevrimdışı"}</button>
-            ${me.rep.isAdmin && html`<button type="button" class="fs-btn xs" onClick=${() => go("saha-merkez")}><${Icon} n="shield" s=${14}/> Merkez</button>`}
-            ${!me.rep.isAdmin && me.rep.isTeamManager && html`<button type="button" class="fs-btn xs" onClick=${() => setWorkspaceView("ekip-merkez")}><${Icon} n="shield" s=${14}/> Ekip</button>`}
-            <button type="button" class="fs-btn xs customer-lock" onClick=${() => { setCustomerTab("demo"); setCustomerMode(true); }}>
-              <${Icon} n="eye" s=${14}/> Müşteri Sunumu
-            </button>
-            <button type="button" class="fs-btn xs" aria-label=${me.rep.isAdmin ? "Gitmapp ana alana dön" : `Ana alana dön (${me.rep.code})`} title="Ana alana dön" onClick=${() => go(me.rep.isAdmin ? "yonetim" : "hesabim")}>${me.rep.isAdmin ? "Çıkış" : me.rep.code}</button>
+            <span class="fs-sync-pill" role="status" title=${`${statusBadgeInfo.label} · ${syncState}`}>
+              <span class=${statusBadgeInfo.dot} aria-hidden="true"></span>
+              <span class="fs-sync-pill-txt">${statusBadgeInfo.label}</span>
+            </span>
+            <div class="fs-bar-secondary">
+              <button type="button" class="fs-btn xs" aria-pressed=${simOffline} onClick=${() => {
+                setSimOffline((v) => {
+                  const next = !v;
+                  if (next) { setSessionStatus("disconnected"); toast("Çevrimdışı mod açık · Hazır şablonlar önbellekten açılır"); }
+                  else { setSessionStatus(deal?.demoHtml ? "ready" : "idle"); setOfflinePreview(null); toast("Çevrimiçi senkron yeniden açıldı"); }
+                  return next;
+                });
+              }}>${simOffline ? "Çevrimiçine Dön" : "Çevrimdışı"}</button>
+              ${me.rep.isAdmin && html`<button type="button" class="fs-btn xs" onClick=${() => go("saha-merkez")}><${Icon} n="shield" s=${14}/> Merkez</button>`}
+              ${!me.rep.isAdmin && me.rep.isTeamManager && html`<button type="button" class="fs-btn xs" onClick=${() => setWorkspaceView("ekip-merkez")}><${Icon} n="shield" s=${14}/> Ekip</button>`}
+              <button type="button" class="fs-btn xs customer-lock" onClick=${() => { setCustomerTab("demo"); setCustomerMode(true); }}>
+                <${Icon} n="eye" s=${14}/> Müşteri Sunumu
+              </button>
+            </div>
+            <div class="fs-bar-more-wrap" ref=${moreMenuRef}>
+              <button type="button" class="fs-btn xs fs-bar-more-btn" aria-haspopup="menu" aria-expanded=${moreMenuOpen}
+                aria-label="Saha seçenekleri ve çıkış menüsü" title="Diğer seçenekler"
+                onClick=${() => setMoreMenuOpen((v) => !v)}>
+                <${Icon} n="more" s=${16}/>
+              </button>
+              ${moreMenuOpen && html`<div class="fs-bar-more-menu" role="menu" aria-label="Saha menüsü">
+                <div class="fs-bar-more-meta">
+                  <b>${me.rep.name || me.rep.code}</b>
+                  <span class="fs-badge">${me.rep.code}</span>
+                </div>
+                <button type="button" role="menuitem" class="fs-bar-more-item" onClick=${() => { setMoreMenuOpen(false); setCustomerTab("demo"); setCustomerMode(true); }}>
+                  <${Icon} n="eye" s=${15}/><span>Müşteri Sunumu</span>
+                </button>
+                <button type="button" role="menuitem" class="fs-bar-more-item" onClick=${() => {
+                  setMoreMenuOpen(false);
+                  setSimOffline((v) => {
+                    const next = !v;
+                    if (next) { setSessionStatus("disconnected"); toast("Çevrimdışı mod açık · Hazır şablonlar önbellekten açılır"); }
+                    else { setSessionStatus(deal?.demoHtml ? "ready" : "idle"); setOfflinePreview(null); toast("Çevrimiçi senkron yeniden açıldı"); }
+                    return next;
+                  });
+                }}>
+                  <${Icon} n="globe" s=${15}/><span>${simOffline ? "Çevrimiçine Dön" : "Çevrimdışı Moda Geç"}</span>
+                </button>
+                ${me.rep.isAdmin && html`<button type="button" role="menuitem" class="fs-bar-more-item" onClick=${() => { setMoreMenuOpen(false); go("saha-merkez"); }}>
+                  <${Icon} n="shield" s=${15}/><span>Saha Kontrol Merkezi</span>
+                </button>`}
+                ${!me.rep.isAdmin && me.rep.isTeamManager && html`<button type="button" role="menuitem" class="fs-bar-more-item" onClick=${() => { setMoreMenuOpen(false); setWorkspaceView("ekip-merkez"); }}>
+                  <${Icon} n="shield" s=${15}/><span>Ekip Merkezi</span>
+                </button>`}
+                <div class="fs-bar-more-sep" role="separator"></div>
+                <button type="button" role="menuitem" class="fs-bar-more-item is-exit" onClick=${() => { setMoreMenuOpen(false); go(me.rep.isAdmin ? "yonetim" : "ana"); }}>
+                  <${Icon} n="logout" s=${15}/><span>Gitmapp Ana Alana Dön</span>
+                </button>
+              </div>`}
+            </div>
           </div>
         </header>
 
@@ -1836,15 +2031,38 @@
         </div>`}
 
         <!-- ==================== SEKME 1: BUGÜN ==================== -->
-        ${workspaceView === "bugun" && html`<div class="fs-scroll-body">
+        ${workspaceView === "bugun" && (() => {
+          const teklifCount = todaySource.filter((d) => ["teklif", "on_odeme"].includes(d.stage)).length;
+          const dueCount = todayData?.followupsDue?.length || 0;
+          const claimCount = todayData?.activeClaims?.length || 0;
+          return html`<div class="fs-scroll-body">
           <section class="fs-panel fs-page-wide" aria-label="Bugünkü saha programı">
             <div class="fs-banner info">
               <div><b>İlk hedef:</b> 30–60 dakikada çalışan canlı demo ve net teklif. Özel CRM/ERP veya mağaza uygulamasını aynı görüşmede teslim sözü verme.</div>
               <button type="button" class="fs-btn primary sm" onClick=${() => setNewOpen(true)}><${Icon} n="plus" s=${14}/> Yeni görüşme</button>
             </div>
 
+            <div class="fs-today-kpis" role="group" aria-label="Bugünkü özet sayaçlar">
+              <button type="button" class=${"fs-today-kpi" + (todayStage === "all" ? " on" : "")} aria-pressed=${todayStage === "all"} onClick=${() => setTodayStage("all")}>
+                <small>Açık Görüşme</small><strong>${todaySource.length}</strong>
+              </button>
+              <button type="button" class=${"fs-today-kpi" + (todayStage === "teklif" ? " on" : "")} aria-pressed=${todayStage === "teklif"} onClick=${() => setTodayStage(todayStage === "teklif" ? "all" : "teklif")}>
+                <small>Teklif / Ön Ödeme</small><strong>${teklifCount}</strong>
+              </button>
+              <button type="button" class=${"fs-today-kpi" + (todayStage === "takip" ? " on" : "")} aria-pressed=${todayStage === "takip"} onClick=${() => setTodayStage(todayStage === "takip" ? "all" : "takip")}>
+                <small>Geciken Takip</small><strong>${dueCount}</strong>
+              </button>
+              <button type="button" class="fs-today-kpi" onClick=${() => setWorkspaceView("bulucu")}>
+                <small>Üstlenilen Ziyaret</small><strong>${claimCount}</strong>
+              </button>
+            </div>
+
             <div class="fs-today-toolbar">
-              <input class="fs-input" style=${{ maxWidth: "320px" }} aria-label="Müşteri veya oturum ara" value=${todaySearch} onInput=${(e) => setTodaySearch(e.target.value)} placeholder="Müşteri adı, oturum veya sonraki adım ara…"/>
+              <div class="fs-today-search">
+                <span class="fs-today-search-ic" aria-hidden="true"><${Icon} n="search" s=${15}/></span>
+                <input class="fs-input" aria-label="Müşteri veya oturum ara" value=${todaySearch} onInput=${(e) => setTodaySearch(e.target.value)} placeholder="Müşteri adı, oturum veya sonraki adım ara…"/>
+                ${todaySearch && html`<button type="button" class="fs-today-clear" aria-label="Aramayı temizle" onClick=${() => setTodaySearch("")}><${Icon} n="x" s=${14}/></button>`}
+              </div>
               <div class="fs-chip-row" role="group" aria-label="Aşama filtresi">
                 ${[
                   ["all", `Tümü (${todaySource.length})`],
@@ -1864,23 +2082,35 @@
                   <small>Oturum: ${d.sessionId} · Demo v${d.demoVersion || 0} · ${d.nextDecision}</small>
                   <div class="fs-actions" style=${{ marginTop: "4px" }}>
                     <button type="button" class="fs-btn primary xs" onClick=${() => selectDeal(d.id, 2)}>Stüdyoda Aç</button>
+                    <button type="button" class="fs-btn xs" onClick=${() => selectDeal(d.id, 1)}>Görüşme</button>
                     <button type="button" class="fs-btn xs" onClick=${() => selectDeal(d.id, 3)}>Teklif</button>
                   </div>
-                </div>`) : html`<p style=${{ color: "var(--muted)", fontSize: "13px", margin: 0 }}>Aramaya uyan açık görüşme yok.</p>`}
+                </div>`) : html`<div class="fs-empty-state">
+                  <span>Aramaya veya seçili aşamaya uyan açık görüşme yok.</span>
+                  <div class="fs-actions">
+                    ${(todaySearch || todayStage !== "all") && html`<button type="button" class="fs-btn xs" onClick=${() => { setTodaySearch(""); setTodayStage("all"); }}>Filtreyi Temizle</button>`}
+                    <button type="button" class="fs-btn primary xs" onClick=${() => setNewOpen(true)}><${Icon} n="plus" s=${13}/> Yeni Görüşme</button>
+                  </div>
+                </div>`}
               </div>
               <div class="fs-subcard">
-                <b>Takip Tarihi Gelen Teklifler (${todayData?.followupsDue?.length || 0})</b>
+                <b>Takip Tarihi Gelen Teklifler (${dueCount})</b>
                 ${todayData?.followupsDue?.length ? todayData.followupsDue.map((d) => html`<button type="button" key=${d.id} class="fs-deal-card" onClick=${() => selectDeal(d.id, 3)}>
                   <b><span>${d.customerName}</span><span class=${"fs-badge " + (d.followupOverdue ? "danger" : "warn")}>${d.followupAt || "Takip"}</span></b>
                   <small>${d.followupNextStep || "Önceki not ve demo ile devam et"}</small>
-                </button>`) : html`<p style=${{ color: "var(--muted)", fontSize: "13px", margin: 0 }}>Geciken takip bulunmuyor.</p>`}
+                </button>`) : html`<div class="fs-empty-state">
+                  <span>Geciken takip bulunmuyor.</span>
+                </div>`}
               </div>
               <div class="fs-subcard">
                 <b>Üstlenilen Ziyaretler (Çakışma Koruması)</b>
                 ${todayData?.activeClaims?.length ? todayData.activeClaims.map((c) => html`<div key=${c.prospectId} class="fs-banner">
                   <div><b>${c.businessName}</b><br/><small style=${{ color: "var(--muted)" }}>${c.repCode} · ${c.repName} (${c.teamId})</small></div>
                   <span class=${"fs-badge " + (c.isMine ? "ok" : "warn")}>${c.isMine ? "Sende" : "Üstlenildi"}</span>
-                </div>`) : html`<p style=${{ color: "var(--muted)", fontSize: "13px", margin: 0 }}>Henüz üstlenilen ziyaret yok.</p>`}
+                </div>`) : html`<div class="fs-empty-state">
+                  <span>Henüz üstlenilen ziyaret yok.</span>
+                  <button type="button" class="fs-btn xs" onClick=${() => setWorkspaceView("bulucu")}><${Icon} n="mapPin" s=${13}/> Müşteri Bulucuyu Aç</button>
+                </div>`}
               </div>
             </div>
 
@@ -1895,7 +2125,8 @@
               </div>
             </details>
           </section>
-        </div>`}
+        </div>`;
+        })()}
 
         <!-- ==================== SEKME 2: SİHİRLİ MÜŞTERİ BULUCU ==================== -->
         ${workspaceView === "bulucu" && html`<div class="fs-scroll-body">
@@ -2000,7 +2231,19 @@
           </div>
         </div>` : step === 2 ? html`
           <!-- FERAH GENİŞ CANLI STÜDYO (SOL DARALTILABİLİR SES/SOHBET + SAĞDA DEV CANLI TUVAL) -->
-          <section class=${"fs-live-studio" + (dockOpen ? "" : " dock-collapsed")} aria-label="Canlı Sesli Oti ve İnteraktif Uygulama Tuvali">
+          <div class="fs-mobile-studio-switch" role="tablist" aria-label="Mobil stüdyo görünümü">
+            <button type="button" role="tab" aria-selected=${mobileStudioPane === "chat"}
+              class=${mobileStudioPane === "chat" ? "on" : ""}
+              onClick=${() => { setMobileStudioPane("chat"); setDockOpen(true); }}>
+              <${Icon} n="mic" s=${15}/><span>Oti & Sohbet</span>
+            </button>
+            <button type="button" role="tab" aria-selected=${mobileStudioPane === "preview"}
+              class=${mobileStudioPane === "preview" ? "on" : ""}
+              onClick=${() => setMobileStudioPane("preview")}>
+              <${Icon} n="eye" s=${15}/><span>Canlı Önizleme${deal?.demoVersion ? ` (v${deal.demoVersion})` : ""}</span>
+            </button>
+          </div>
+          <section class=${"fs-live-studio" + (dockOpen ? "" : " dock-collapsed")} data-mobile-pane=${mobileStudioPane} aria-label="Canlı Sesli Oti ve İnteraktif Uygulama Tuvali">
             ${dockOpen && html`<aside class="fs-voice-dock" aria-label="Canlı konuşma ve tasarım kontrolü">
               <!-- Açık ses onayı + OpenAI canlı görüşme / dikte -->
               <div class=${"fs-voice-card" + (liveVoiceMode === "live" || liveVoiceMode === "dictation" ? " is-live" : "")}>
@@ -2361,6 +2604,22 @@
           </div>
         `)}
 
+        <nav class="fs-mobile-bnav" role="tablist" aria-label="Saha mobil gezinme">
+          ${[
+            ["bugun", "Bugün", "calendar", todaySource.length],
+            ["bulucu", "Bulucu", "mapPin", 0],
+            ["studyo", "Stüdyo", "sparkles", 0],
+            ["kart", "Görüşme", "chat", 0],
+            ["teklif", "Teklif", "card", 0],
+            ["teslim", "Teslim", "check", 0],
+          ].map(([k, l, ic, cnt]) => html`<button type="button" role="tab" key=${k} aria-selected=${activeMode === k}
+            class=${activeMode === k ? "on" : ""} onClick=${() => activateSahaTab(k)}>
+            <${Icon} n=${ic} s=${18}/>
+            <span>${l}</span>
+            ${cnt > 0 && html`<span class="fs-mobile-bnav-badge" aria-hidden="true">${cnt}</span>`}
+          </button>`)}
+        </nav>
+
         <${PreviewDialog} open=${expandPreview} title=${displayedDemoTitle} htmlDoc=${displayedDemoHtml} onClose=${() => setExpandPreview(false)}/>
         <${ShareDemoDialog} data=${shareQrData} onClose=${() => setShareQrData(null)}/>
         <${TemplateGalleryDialog} open=${tplDrawerOpen} templates=${me.templates || offlineTemplates.filter((t) => !String(t.id || "").startsWith("premium-"))} activeId=${deal?.templateId} busy=${busy} onSelect=${(tid) => applyReadyTemplate(tid, false)} onClose=${() => setTplDrawerOpen(false)}/>
@@ -2380,10 +2639,44 @@
     }
 
     // ==================== 2) SAHA KONTROL MERKEZİ (#saha-merkez — Yönetici & Ekip Yöneticisi) ====================
-    function AdminFieldCenter({ go, teamScopeOnly = false }) {
+    function AdminFieldCenter({ go, onBack, teamScopeOnly = false }) {
       const apiBase = teamScopeOnly ? "/api/field/team" : "/api/admin/field";
       const [data, setData] = useState(null);
       const [tab, setTab] = useState("firsatlar");
+      const centerStateRef = useRef({});
+      centerStateRef.current = { tab, teamScopeOnly, onBack };
+      useEffect(() => {
+        const G = window.GitmappGestures;
+        const getTabs = () => [
+          ["firsatlar", "Fırsatlar"],
+          ["onaylar", "Onaylar"],
+          ["ekonomi", "Ekonomi"],
+          ["radar", "Radar"],
+          ...(!centerStateRef.current.teamScopeOnly ? [["ekip", "Ekip"]] : []),
+        ];
+        const ctx = {
+          id: "field-center",
+          peekTab: (dir) => {
+            const list = getTabs();
+            const idx = list.findIndex(([k]) => k === centerStateRef.current.tab);
+            return list[(idx < 0 ? 0 : idx + dir + list.length) % list.length][1];
+          },
+          switchTab: (dir) => {
+            const list = getTabs();
+            const idx = list.findIndex(([k]) => k === centerStateRef.current.tab);
+            const [key, label] = list[(idx < 0 ? 0 : idx + dir + list.length) % list.length];
+            if (key === centerStateRef.current.tab) return null;
+            setTab(key);
+            return label;
+          },
+        };
+        if (teamScopeOnly) {
+          ctx.backLabel = "Saha Stüdyosu";
+          ctx.onBack = () => centerStateRef.current.onBack?.();
+        }
+        G?.setContext?.(ctx);
+        return () => G?.clearContext?.("field-center");
+      }, [teamScopeOnly]);
       const [detailTab, setDetailTab] = useState("ozet"); // ozet | teklif | surum | destek
       const [selectedDeal, setSelectedDeal] = useState(null);
       const [detailUpdatedAt, setDetailUpdatedAt] = useState(null);
@@ -2734,7 +3027,11 @@
         } catch (ex) { toast(ex.message); }
       };
 
-      if (!data) return html`<section class="fs-wrap fs-control-wrap"><p role="status">Saha Kontrol Merkezi yükleniyor…</p></section>`;
+      const centerBack = () => {
+        const prev = typeof onBack === "function" ? onBack() : null;
+        if (!prev) go("yonetim");
+      };
+      if (!data) return html`<section class="fs-wrap fs-control-wrap"><div class="fs-actions" style=${{ marginBottom: "8px" }}><button type="button" class="fs-btn sm fs-back-btn" aria-label="Önceki ekrana dön" onClick=${centerBack}><${Icon} n="chevLeft" s=${16}/><span>Geri</span></button></div><p role="status">Saha Kontrol Merkezi yükleniyor…</p></section>`;
 
       const shownDeals = (data.deals || []).filter((d) => {
         if (kpiFilter === "active") return ["kesif", "demo", "teklif"].includes(d.stage);
@@ -2754,6 +3051,7 @@
       return html`<section class="fs-wrap fs-control-wrap" aria-label="Saha Kontrol Merkezi">
         <header class="fs-topbar">
           <div class="fs-brand">
+            <button type="button" class="fs-btn sm fs-back-btn" aria-label="Önceki ekrana dön" onClick=${centerBack}><${Icon} n="chevLeft" s=${16}/><span>Geri</span></button>
             <span class="fs-brand-mark" aria-hidden="true"><${Icon} n="shield" s=${19}/></span>
             <div>
               <h1>${teamScopeOnly ? "Ekip Saha Kontrol Merkezi" : "Gitmapp Saha Kontrol Merkezi · 10 Oturum"}</h1>
@@ -3098,7 +3396,7 @@
 
         ${tab === "radar" && html`<div class="fs-panel">
           <b>Canlı Saha Temsilcisi Radarı</b>
-          <div class="fs-table-wrap">
+          <div class="fs-table-wrap" role="region" tabindex="0" aria-label="Canlı saha temsilcisi tablosu">
             <table class="fs-table">
               <thead><tr><th>Kod & Personel</th><th>Ekip & Rol</th><th>Durum</th><th>Aktif Müşteri</th><th>Demo</th><th>Tahsilat</th>${!teamScopeOnly && html`<th>İşlem</th>`}</tr></thead>
               <tbody>
