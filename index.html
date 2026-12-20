@@ -228,7 +228,7 @@ const ROUTE_BUNDLES={
  "field-sales":{css:["spectrum/field-sales.css?v=9.52.9"],js:["spectrum/field-sales.js?v=9.52.7"]},
  "dot-factory":{css:["spectrum/agent-mobile-3d.css?v=9.52.9","spectrum/agent-cloud-mobile.css?v=9.52.9","spectrum/agent-phone-studio.css?v=9.52.9","spectrum/assistant-ecosystem.css?v=9.52.9","spectrum/dot-factory.css?v=9.52.9"],js:["spectrum/agent-mobile-3d.js?v=9.24.0","spectrum/agent-cloud-mobile.js?v=9.49.0","spectrum/agent-phone-studio.js?v=9.49.3","spectrum/assistant-ecosystem.js?v=9.12.0","spectrum/dot-factory.js?v=9.44.1"]},
  "admin-command":{css:["spectrum/admin-command-studio.css?v=9.52.9"],js:["spectrum/admin-command-studio.js?v=9.21.1"]},
- "publish-center":{css:["spectrum/publish-center.css?v=9.52.9"],js:["spectrum/publish-center.js?v=9.54.0"]},
+ "publish-center":{css:["spectrum/publish-center.css?v=9.52.9"],js:["spectrum/publish-center.js?v=9.55.0"]},
  "mail-inbox":{css:["spectrum/mail-inbox.css?v=9.52.9"],js:["spectrum/mail-inbox.js?v=7.9.0"]},
  "effects":{css:["spectrum/discovery.css?v=9.52.9"],js:["spectrum/discovery.js?v=1"]},
  "download-legal":{css:["spectrum/download-legal.css?v=9.52.9"],js:["spectrum/download-legal.js?v=9.23.0"]},
@@ -353,8 +353,13 @@ const ContentReportDialog=p=>p.open?React.createElement(LazyContentReportDialog,
 const AdminComplianceReports=lazyView("download-legal",()=>getGmDlLegal()?.AdminComplianceReports,"Uyumluluk raporları yükleniyor…");
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.54.0";
+const VERSION="9.55.0";
 const CHANGELOG=[
+ {v:"9.55.0",date:"2026-12-20",items:[
+  "İki yönlü WhatsApp Cloud API ve Telegram Bot kanal paketi eklendi (server/app-channels.mjs, /api/apps/:id/channels/* ve /api/channels/webhook/*): Meta hub.challenge, X-Hub-Signature-256 HMAC-SHA256, Telegram X-Telegram-Bot-Api-Secret-Token doğrulaması, idempotent mesaj kaydı ve AES-256-GCM şifreli sır saklama sağlanır.",
+  "CRM gelen kutusu, aşama yönetimi (lead/qualified/customer/order_active), güvenilmez veri korumalı AI yanıt taslağı (yalnız pending) ve açık onay zorunluluğu (confirm: true, simülasyon dry-run ve hata yanıtında sır redaksiyonu) Yayın Merkezi (#pc-channels-card) içine eklendi.",
+  "Çok dosyalı çalışma alanına b2b-omnichannel şablonu (db/001_b2b_omnichannel.sql, server/routes/channels.mjs, public/modules/channels-client.js, tests/channels.test.mjs) eklendi: konuşmadan atomik B2B sipariş, yetersiz stokta 409 rollback ve .env.example / docker-compose.yml kanal anahtarı placeholders desteği."
+ ]},
  {v:"9.54.0",date:"2026-12-20",items:[
   "Çok dosyalı proje çalışma alanı eklendi (server/project-workspace.mjs, project_files tablosu, /api/apps/:id/workspace/*): uygulamalar artık db/*.sql, server/routes/*.mjs, public/*, tests/*.test.mjs, docs/*.md ve SPEC.md / AGENTS.md / README.md dosyalarıyla gerçek bir depo gibi yönetilir; atomik uygulama, yol güvenliği ve sahip izolasyonu zorunludur.",
   "Bağımsız Node 22 + SQLite sunucusuna (server/fullstack-bundle.mjs) gerçek SQLite migration koşucusu (schema_migrations, PRAGMA foreign_keys=ON), atomik işlem destekli dinamik ESM özel API rota yükleyicisi (server/routes/*.mjs, ctx.tx) ve güvenli public/* statik dosya sunumu eklendi; Hostinger VPS ve ZIP çıktıları çalışma alanı dosyalarını otomatik taşır.",

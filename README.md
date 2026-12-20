@@ -16,6 +16,21 @@ Bu bölüm ve [OpenAI geçiş sözleşmesi](docs/OPENAI-GECISI.md) güncel 9.0 d
 
 # Gitmapsite — Uygulama Dünyası
 
+## İki Yönlü WhatsApp Cloud API, Telegram Bot ve B2B/CRM Kanal Paketi (v9.55.0)
+
+### Nerede
+- Sunucu: `server/app-channels.mjs` (`registerAppChannels`), `server/project-workspace.mjs` (`b2b-omnichannel` şablonu), `server/fullstack-bundle.mjs` (kanal `.env.example` / `docker-compose.yml` değişkenleri), `server/prompts.mjs`, `server/server.mjs`.
+- Arayüz: `spectrum/publish-center.js` (`#pc-channels-card` ve `b2b-omnichannel` şablon düğmesi).
+
+### Ne yapar
+- WhatsApp Cloud API (`GET` `hub.challenge`, `POST` `X-Hub-Signature-256` HMAC-SHA256) ve Telegram Bot (`X-Telegram-Bot-Api-Secret-Token` ve onaylı `setWebhook`) iki yönlü webhook alımını yönetir; sırları AES-256-GCM şifreli saklar ve `GET /api/apps/:id/channels` yanıtında asla düz metin döndürmez.
+- Gelen mesajları idempotent (`external_msg_id` tekilliği) olarak `app_channel_contacts`, `app_channel_conversations` ve `app_channel_messages` tablolarına kaydeder; CRM aşama güncellemesi (`lead`, `qualified`, `customer`, `order_active`) sunar.
+- AI yanıt taslağı (`POST /api/apps/:id/channels/conversations/:convId/ai-draft`) müşteri metnini güvenilmez veri olarak işaretler ve yalnızca `pending` taslak üretir; gönderim (`POST .../send`) açık `confirm: true` onayı olmadan reddedilir (`dryRun: true` simülasyonu desteklenir) ve API hatalarında sırlar redakte edilir.
+- Çok dosyalı `b2b-omnichannel` şablonu bağımsız Node 22 + SQLite sunucusuna WhatsApp/Telegram webhookları, onaylı yanıt ve konuşmadan atomik B2B sipariş / 409 stok geri alma akışını ekler.
+
+### Testler
+- `node --test server/app-channels.test.mjs` — imza/challenge/token doğrulayıcıları, sahip izolasyonu ve şifreli sır koruması, WhatsApp/Telegram dedupe, AI taslak + HITL `confirm: true` + sır redaksiyonu ve `b2b-omnichannel` izole sandbox testi.
+
 ## Çok Dosyalı Proje Çalışma Alanı, SQLite Migration ve İzole Sandbox (v9.54.0)
 
 ### Nerede

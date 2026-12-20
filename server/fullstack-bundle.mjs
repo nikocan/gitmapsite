@@ -1133,6 +1133,18 @@ export function buildFullstackProjectFiles(app = {}, opts = {}) {
   }
   const extraFiles = [...extraMap.entries()].map(([p, content]) => ({ path: p, content }));
   const hasWorkspace = extraFiles.length > 0;
+  const hasChannelsRoute = extraFiles.some((f) => f.path === "server/routes/channels.mjs");
+  const effectiveSecretKeys = hasChannelsRoute
+    ? [...new Set([
+        ...secretKeys,
+        "WHATSAPP_VERIFY_TOKEN",
+        "WHATSAPP_APP_SECRET",
+        "WHATSAPP_PHONE_NUMBER_ID",
+        "WHATSAPP_ACCESS_TOKEN",
+        "TELEGRAM_BOT_TOKEN",
+        "TELEGRAM_WEBHOOK_SECRET",
+      ])]
+    : secretKeys;
   const customTestFiles = extraFiles.filter((f) => /^tests\/[a-zA-Z0-9._-]+\.test\.mjs$/i.test(f.path)).map((f) => f.path);
 
   const pkg = JSON.stringify({
@@ -1174,7 +1186,7 @@ export function buildFullstackProjectFiles(app = {}, opts = {}) {
     "      - PORT=8080",
     "      - DB_PATH=/data/app.sqlite",
     "      - APP_SECRET=${APP_SECRET:-change-me-in-production}",
-    ...secretKeys.map((k) => `      - ${k}=\${${k}:-}`),
+    ...effectiveSecretKeys.map((k) => `      - ${k}=\${${k}:-}`),
     "    volumes:",
     "      - app_data:/data",
     "volumes:",
@@ -1185,7 +1197,7 @@ export function buildFullstackProjectFiles(app = {}, opts = {}) {
     "PORT=8080",
     "DB_PATH=/data/app.sqlite",
     "APP_SECRET=replace-with-32-byte-random-secret",
-    ...secretKeys.map((k) => `${k}=`),
+    ...effectiveSecretKeys.map((k) => `${k}=`),
   ].join("\n") + "\n";
 
   const readme = [

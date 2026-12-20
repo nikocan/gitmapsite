@@ -76,6 +76,7 @@ import { registerHostingWorkspace } from "./hosting-workspace.mjs";
 import { registerHostingerDeploy } from "./hostinger-deploy.mjs";
 import { registerFullstackBundle } from "./fullstack-bundle.mjs";
 import { registerProjectWorkspace } from "./project-workspace.mjs";
+import { registerAppChannels } from "./app-channels.mjs";
 import { registerFieldSales } from "./field-sales.mjs";
 import { registerDotFactory } from "./dot-factory.mjs";
 import { registerToolsCatalog } from "./agent-tools-catalog.mjs";
@@ -3913,6 +3914,24 @@ PROJECT_WORKSPACE = registerProjectWorkspace({
       orchestrationContext: { hasExistingHtml: true, kind: "app", hasBackendIntent: true },
     });
     const out = await chatWith(rt, [{ role: "system", content: system }, { role: "user", content: userPrompt }], 8000);
+    return { text: out.text, model: rt.model };
+  },
+});
+registerAppChannels({
+  db,
+  route,
+  need,
+  ownApp,
+  secret: CFG.secret,
+  encKey,
+  decKey,
+  apiBase: CFG.api,
+  useAi,
+  generateDraft: async ({ user, req, body, system, userPrompt }) => {
+    const rt = await resolveRoute(user, body || {}, req, "chat", {
+      orchestrationContext: { hasExistingHtml: false, kind: "assistant" },
+    });
+    const out = await chatWith(rt, [{ role: "system", content: system }, { role: "user", content: userPrompt }], 500);
     return { text: out.text, model: rt.model };
   },
 });

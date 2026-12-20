@@ -137,6 +137,23 @@ window.GitmappPublishCenter = function ({
     const [plStripeIdIn, setPlStripeIdIn] = useState("");
     const [plIyzicoCodeIn, setPlIyzicoCodeIn] = useState("");
 
+    // WhatsApp Cloud API & Telegram Bot (İki Yönlü CRM Kanalı)
+    const [chData, setChData] = useState(null);
+    const [chConvs, setChConvs] = useState([]);
+    const [chActiveConvId, setChActiveConvId] = useState("");
+    const [chThread, setChThread] = useState(null);
+    const [chReplyText, setChReplyText] = useState("");
+    const [chDryRun, setChDryRun] = useState(true);
+    const [waEnabled, setWaEnabled] = useState(false);
+    const [waPhoneId, setWaPhoneId] = useState("");
+    const [waVerifyTok, setWaVerifyTok] = useState("");
+    const [waAppSecret, setWaAppSecret] = useState("");
+    const [waAccessTok, setWaAccessTok] = useState("");
+    const [tgEnabled, setTgEnabled] = useState(false);
+    const [tgBotUser, setTgBotUser] = useState("");
+    const [tgBotTok, setTgBotTok] = useState("");
+    const [tgWebhookSec, setTgWebhookSec] = useState("");
+
     const tabRefs = useRef([]);
     const TABS = [
       { id: "publish", label: "Yayınla", icon: "rocket" },
@@ -391,6 +408,137 @@ window.GitmappPublishCenter = function ({
       });
     };
 
+    async function loadChannels() {
+      if (!auth?.user || !a?.id) return;
+      try {
+        const [cj, cvj] = await Promise.all([
+          api("GET", `/api/apps/${encodeURIComponent(a.id)}/channels`),
+          api("GET", `/api/apps/${encodeURIComponent(a.id)}/channels/conversations`),
+        ]);
+        setChData(cj);
+        setChConvs(cvj?.conversations || []);
+        const wa = cj?.channels?.whatsapp;
+        const tg = cj?.channels?.telegram;
+        if (wa) {
+          setWaEnabled(!!wa.enabled);
+          setWaPhoneId(wa.config?.phoneNumberId || "");
+        }
+        if (tg) {
+          setTgEnabled(!!tg.enabled);
+          setTgBotUser(tg.config?.botUsername || "");
+        }
+      } catch {}
+    }
+
+    async function openChannelThread(convId) {
+      if (!convId || !a?.id) return;
+      setChActiveConvId(convId);
+      try {
+        const j = await api("GET", `/api/apps/${encodeURIComponent(a.id)}/channels/conversations/${encodeURIComponent(convId)}/messages?markRead=1`);
+        setChThread(j);
+        const pending = (j?.drafts || []).find((d) => d.status === "pending");
+        if (pending && !chReplyText) setChReplyText(pending.body || "");
+        await loadChannels();
+      } catch (e) {
+        setNotice({ error: true, text: e?.message || "Konuşma yüklenemedi." });
+      }
+    }
+
+    const saveWhatsAppConfig = (e) => {
+      e?.preventDefault?.();
+      return run("ch-wa-save", async () => {
+        const j = await api("PUT", `/api/apps/${encodeURIComponent(a.id)}/channels/whatsapp`, {
+          enabled: waEnabled,
+          phoneNumberId: waPhoneId.trim(),
+          ...(waVerifyTok.trim() ? { verifyToken: waVerifyTok.trim() } : {}),
+          ...(waAppSecret.trim() ? { appSecret: waAppSecret.trim() } : {}),
+          ...(waAccessTok.trim() ? { accessToken: waAccessTok.trim() } : {}),
+        });
+        setWaVerifyTok("");
+        setWaAppSecret("");
+        setWaAccessTok("");
+        await loadChannels();
+        if (j?.generatedVerifyToken) {
+          setNotice({ text: `WhatsApp kaydedildi. Oluşturulan verify token (yalnız şimdi görünür): ${j.generatedVerifyToken}` });
+        } else {
+          setNotice({ text: "WhatsApp Cloud API ayarları şifreli olarak kaydedildi." });
+        }
+      });
+    };
+
+    const saveTelegramConfig = (e) => {
+      e?.preventDefault?.();
+      return run("ch-tg-save", async () => {
+        const j = await api("PUT", `/api/apps/${encodeURIComponent(a.id)}/channels/telegram`, {
+          enabled: tgEnabled,
+          botUsername: tgBotUser.trim(),
+          ...(tgBotTok.trim() ? { botToken: tgBotTok.trim() } : {}),
+          ...(tgWebhookSec.trim() ? { webhookSecret: tgWebhookSec.trim() } : {}),
+        });
+        setTgBotTok("");
+        setTgWebhookSec("");
+        await loadChannels();
+        if (j?.generatedWebhookSecret) {
+          setNotice({ text: `Telegram kaydedildi. Webhook belirteci (yalnız şimdi görünür): ${j.generatedWebhookSecret}` });
+        } else {
+          setNotice({ text: "Telegram Bot ayarları şifreli olarak kaydedildi." });
+        }
+      });
+    };
+
+    const registerTelegramWebhook = () => run("ch-tg-wh", async () => {
+      await api("POST", `/api/apps/${encodeURIComponent(a.id)}/channels/telegram/register-webhook`, { confirm: true });
+      setNotice({ text: "Telegram webhook adresi Telegram API'ye kaydedildi." });
+    });
+
+    const simulateChannelInbound = (channel) => run("ch-sim-" + channel, async () => {
+      const j = await api("POST", `/api/apps/${encodeURIComponent(a.id)}/channels/${channel}/simulate-inbound`, {
+        senderName: channel === "whatsapp" ? "Örnek Eczane Bayisi" : "Örnek Telegram Müşterisi",
+        from: channel === "whatsapp" ? "905551112233" : "987654321",
+        body: channel === "whatsapp"
+          ? "Merhaba, toplu B2B sipariş için güncel fiyat listesi alabilir miyim?"
+          : "Merhaba, siparişimin kargo durumu nedir?",
+      });
+      await loadChannels();
+      if (j?.conversation?.id) await openChannelThread(j.conversation.id);
+      setNotice({ text: `Örnek ${channel === "whatsapp" ? "WhatsApp" : "Telegram"} mesajı gelen kutusuna eklendi.` });
+    });
+
+    const generateChannelAiDraft = () => run("ch-draft", async () => {
+      if (!chActiveConvId) return;
+      const j = await api("POST", `/api/apps/${encodeURIComponent(a.id)}/channels/conversations/${encodeURIComponent(chActiveConvId)}/ai-draft`, {});
+      if (j?.draft?.body) setChReplyText(j.draft.body);
+      await openChannelThread(chActiveConvId);
+      setNotice({ text: "AI yanıt taslağı hazırlandı. Onaylayıp göndermeden önce düzenleyebilirsin." });
+    });
+
+    const sendChannelReply = (draftId = "") => run("ch-send", async () => {
+      if (!chActiveConvId) return;
+      const text = chReplyText.trim();
+      if (!text) throw new Error("Gönderilecek mesaj metni boş olamaz.");
+      await api("POST", `/api/apps/${encodeURIComponent(a.id)}/channels/conversations/${encodeURIComponent(chActiveConvId)}/send`, {
+        confirm: true,
+        dryRun: chDryRun,
+        body: text,
+        ...(draftId ? { draftId } : {}),
+      });
+      setChReplyText("");
+      await openChannelThread(chActiveConvId);
+      setNotice({ text: chDryRun ? "Yanıt simülasyon modunda (dry-run) kaydedildi." : "Yanıt kanal API üzerinden gönderildi." });
+    });
+
+    const discardChannelDraft = (draftId) => run("ch-disc-" + draftId, async () => {
+      await api("POST", `/api/apps/${encodeURIComponent(a.id)}/channels/drafts/${encodeURIComponent(draftId)}/discard`, {});
+      await openChannelThread(chActiveConvId);
+      setNotice({ text: "Taslak iptal edildi." });
+    });
+
+    const updateContactStage = (contactId, crmStage) => run("ch-stage", async () => {
+      await api("PATCH", `/api/apps/${encodeURIComponent(a.id)}/channels/contacts/${encodeURIComponent(contactId)}`, { crmStage });
+      await openChannelThread(chActiveConvId);
+      setNotice({ text: `CRM aşaması güncellendi: ${crmStage}` });
+    });
+
     useEffect(() => {
       if (!a?.id || !auth?.user) return;
       let alive = true;
@@ -398,6 +546,7 @@ window.GitmappPublishCenter = function ({
       loadFnSecrets();
       loadBillingPlans();
       loadWorkspaceFiles();
+      loadChannels();
       api("GET", `/api/apps/${encodeURIComponent(a.id)}/releases`).then((j) => {
         if (alive) setRs(j);
       }).catch(() => {});
@@ -1363,6 +1512,9 @@ window.GitmappPublishCenter = function ({
                   <button type="button" class="btn g s" disabled=${busy.startsWith("ws-boot-")} onClick=${() => bootstrapWorkspace("b2b-erp")}>
                     <${Icon} n="layers" s=${13}/> B2B ERP Şablonu
                   </button>
+                  <button type="button" class="btn g s" disabled=${busy.startsWith("ws-boot-")} onClick=${() => bootstrapWorkspace("b2b-omnichannel")}>
+                    <${Icon} n="message" s=${13}/> WhatsApp + Telegram B2B
+                  </button>
                   <button type="button" class="btn g s" disabled=${busy.startsWith("ws-boot-")} onClick=${() => bootstrapWorkspace("crm-messaging")}>
                     <${Icon} n="sparkles" s=${13}/> CRM Şablonu
                   </button>
@@ -1446,6 +1598,135 @@ window.GitmappPublishCenter = function ({
                     `}
                   </div>
                 `}
+              </section>
+
+              <section class="pc-card" id="pc-channels-card" aria-label="WhatsApp Cloud API ve Telegram Bot kanalları">
+                <div class="pc-card-head">
+                  <h3><${Icon} n="message" s=${15}/> WhatsApp Cloud API & Telegram Bot (İki Yönlü CRM)</h3>
+                  <span class=${"pc-badge " + ((chData?.channels?.whatsapp?.enabled || chData?.channels?.telegram?.enabled) ? "ok" : "accent")}>
+                    ${(chData?.channels?.whatsapp?.enabled ? 1 : 0) + (chData?.channels?.telegram?.enabled ? 1 : 0)} aktif kanal · ${chData?.summary?.openConversations || 0} konuşma · ${chData?.summary?.pendingDrafts || 0} taslak
+                  </span>
+                </div>
+                <p class="pc-help">İmzalı webhook (Meta <code>X-Hub-Signature-256</code> / Telegram gizli belirteci) ile gelen mesajları CRM’e al, AI yanıt taslağı üret ve yalnızca açık onayınla (<code>confirm: true</code>) gönder. Sırlar AES-256-GCM şifreli saklanır ve düz metin dönmez.</p>
+
+                <div class="pc-grid-2">
+                  <form class="pc-card" onSubmit=${saveWhatsAppConfig} style=${{ gap: "8px" }}>
+                    <div class="pc-card-head">
+                      <h3>WhatsApp Cloud API</h3>
+                      <span class=${"pc-badge " + (chData?.channels?.whatsapp?.enabled ? "ok" : "")}>${chData?.channels?.whatsapp?.enabled ? "Açık" : "Kapalı"}</span>
+                    </div>
+                    <label style=${{ display: "flex", alignItems: "center", gap: "6px", fontSize: "12px" }}>
+                      <input type="checkbox" aria-label="WhatsApp kanalını etkinleştir" checked=${waEnabled} onChange=${(e) => setWaEnabled(e.target.checked)} />
+                      Kanalı etkinleştir
+                    </label>
+                    <input class="pc-in" aria-label="WhatsApp Phone Number ID" placeholder="Phone Number ID (ör. 102938475610)" value=${waPhoneId} onInput=${(e) => setWaPhoneId(e.target.value)} />
+                    <input class="pc-in" type="password" autocomplete="new-password" aria-label="WhatsApp Verify Token" placeholder=${chData?.channels?.whatsapp?.secrets?.hasVerifyToken ? `Verify Token (${chData.channels.whatsapp.secrets.verifyTokenHint})` : "Verify Token (boşsa otomatik üretilir)"} value=${waVerifyTok} onInput=${(e) => setWaVerifyTok(e.target.value)} />
+                    <input class="pc-in" type="password" autocomplete="new-password" aria-label="WhatsApp App Secret" placeholder=${chData?.channels?.whatsapp?.secrets?.hasAppSecret ? `App Secret (${chData.channels.whatsapp.secrets.appSecretHint})` : "App Secret (HMAC doğrulama)"} value=${waAppSecret} onInput=${(e) => setWaAppSecret(e.target.value)} />
+                    <input class="pc-in" type="password" autocomplete="new-password" aria-label="WhatsApp Access Token" placeholder=${chData?.channels?.whatsapp?.secrets?.hasAccessToken ? `Access Token (${chData.channels.whatsapp.secrets.accessTokenHint})` : "Access Token (gönderim için)"} value=${waAccessTok} onInput=${(e) => setWaAccessTok(e.target.value)} />
+                    ${chData?.webhookUrls?.whatsapp && html`
+                      <div class="pc-actions-row">
+                        <code class="pc-mono" style=${{ fontSize: "11px", wordBreak: "break-all", flex: 1 }}>${chData.webhookUrls.whatsapp}</code>
+                        <button type="button" class="btn g s" onClick=${() => copy(chData.webhookUrls.whatsapp, "WhatsApp webhook URL kopyalandı")}>Kopyala</button>
+                      </div>
+                    `}
+                    <div class="pc-actions-row">
+                      <button type="submit" class="btn s" disabled=${busy === "ch-wa-save"}>WhatsApp Kaydet</button>
+                      <button type="button" class="btn g s" disabled=${busy === "ch-sim-whatsapp"} onClick=${() => simulateChannelInbound("whatsapp")}>Örnek Mesaj Simüle Et</button>
+                    </div>
+                  </form>
+
+                  <form class="pc-card" onSubmit=${saveTelegramConfig} style=${{ gap: "8px" }}>
+                    <div class="pc-card-head">
+                      <h3>Telegram Bot</h3>
+                      <span class=${"pc-badge " + (chData?.channels?.telegram?.enabled ? "ok" : "")}>${chData?.channels?.telegram?.enabled ? "Açık" : "Kapalı"}</span>
+                    </div>
+                    <label style=${{ display: "flex", alignItems: "center", gap: "6px", fontSize: "12px" }}>
+                      <input type="checkbox" aria-label="Telegram kanalını etkinleştir" checked=${tgEnabled} onChange=${(e) => setTgEnabled(e.target.checked)} />
+                      Kanalı etkinleştir
+                    </label>
+                    <input class="pc-in" aria-label="Telegram bot kullanıcı adı" placeholder="Bot kullanıcı adı (ör. ornek_b2b_bot)" value=${tgBotUser} onInput=${(e) => setTgBotUser(e.target.value)} />
+                    <input class="pc-in" type="password" autocomplete="new-password" aria-label="Telegram Bot Token" placeholder=${chData?.channels?.telegram?.secrets?.hasBotToken ? `Bot Token (${chData.channels.telegram.secrets.botTokenHint})` : "Bot Token (123456:ABC...)"} value=${tgBotTok} onInput=${(e) => setTgBotTok(e.target.value)} />
+                    <input class="pc-in" type="password" autocomplete="new-password" aria-label="Telegram Webhook Secret" placeholder=${chData?.channels?.telegram?.secrets?.hasWebhookSecret ? `Webhook Secret (${chData.channels.telegram.secrets.webhookSecretHint})` : "Webhook Secret (boşsa otomatik üretilir)"} value=${tgWebhookSec} onInput=${(e) => setTgWebhookSec(e.target.value)} />
+                    ${chData?.webhookUrls?.telegram && html`
+                      <div class="pc-actions-row">
+                        <code class="pc-mono" style=${{ fontSize: "11px", wordBreak: "break-all", flex: 1 }}>${chData.webhookUrls.telegram}</code>
+                        <button type="button" class="btn g s" onClick=${() => copy(chData.webhookUrls.telegram, "Telegram webhook URL kopyalandı")}>Kopyala</button>
+                      </div>
+                    `}
+                    <div class="pc-actions-row">
+                      <button type="submit" class="btn s" disabled=${busy === "ch-tg-save"}>Telegram Kaydet</button>
+                      <button type="button" class="btn g s" disabled=${busy === "ch-tg-wh" || !chData?.channels?.telegram?.secrets?.hasBotToken} onClick=${registerTelegramWebhook}>Webhook Kaydet</button>
+                      <button type="button" class="btn g s" disabled=${busy === "ch-sim-telegram"} onClick=${() => simulateChannelInbound("telegram")}>Örnek Mesaj Simüle Et</button>
+                    </div>
+                  </form>
+                </div>
+
+                <div style=${{ display: "flex", flexDirection: "column", gap: "8px" }}>
+                  <div class="pc-actions-row" style=${{ justifyContent: "space-between" }}>
+                    <b style=${{ fontSize: "12px" }}>Canlı Gelen Kutusu (${chConvs.length})</b>
+                    <label style=${{ display: "flex", alignItems: "center", gap: "6px", fontSize: "12px" }}>
+                      <input type="checkbox" aria-label="Simülasyon modunda gönder (dry-run)" checked=${chDryRun} onChange=${(e) => setChDryRun(e.target.checked)} />
+                      Simülasyon (dry-run)
+                    </label>
+                  </div>
+                  ${chConvs.length === 0 ? html`
+                    <p class="pc-help">Henüz gelen konuşma yok. Yukarıdan örnek WhatsApp veya Telegram mesajı simüle ederek akışı hemen deneyebilirsin.</p>
+                  ` : html`
+                    <div class="pc-actions-row" role="tablist" aria-label="Kanal konuşmaları">
+                      ${chConvs.map((cv) => html`
+                        <button key=${cv.id} type="button" role="tab" aria-selected=${chActiveConvId === cv.id} class=${chActiveConvId === cv.id ? "btn s" : "btn g s"} onClick=${() => openChannelThread(cv.id)}>
+                          [${cv.channel === "whatsapp" ? "WA" : "TG"}] ${cv.display_name || cv.external_thread_id}${cv.unread_count > 0 ? ` (${cv.unread_count})` : ""}
+                        </button>
+                      `)}
+                    </div>
+                  `}
+
+                  ${chThread?.conversation && html`
+                    <div class="pc-card" style=${{ gap: "8px" }}>
+                      <div class="pc-actions-row" style=${{ justifyContent: "space-between" }}>
+                        <div>
+                          <b>${chThread.contact?.display_name || chThread.conversation.external_thread_id}</b>
+                          <span class="pc-help"> · ${chThread.conversation.channel} · ${chThread.contact?.phone || chThread.contact?.username || chThread.conversation.external_thread_id}</span>
+                        </div>
+                        <select class="pc-in" aria-label="CRM müşteri aşaması" style=${{ width: "auto" }} value=${chThread.contact?.crm_stage || "lead"} onChange=${(e) => updateContactStage(chThread.contact.id, e.target.value)}>
+                          <option value="lead">Potansiyel (lead)</option>
+                          <option value="qualified">Nitelikli (qualified)</option>
+                          <option value="customer">Müşteri (customer)</option>
+                          <option value="order_active">Sipariş Aktif</option>
+                        </select>
+                      </div>
+
+                      <div style=${{ display: "flex", flexDirection: "column", gap: "6px", maxHeight: "180px", overflow: "auto" }}>
+                        ${(chThread.messages || []).map((m) => html`
+                          <div key=${m.id} style=${{ padding: "6px 10px", borderRadius: "8px", background: m.direction === "outbound" ? "rgba(37,99,235,0.08)" : "rgba(15,23,42,0.05)", fontSize: "12px" }}>
+                            <b>${m.direction === "outbound" ? "Temsilci" : (m.sender_name || "Müşteri")}</b>
+                            <span class="pc-help"> (${m.status}${m.ai_generated ? " · AI" : ""})</span>: ${m.body}
+                          </div>
+                        `)}
+                      </div>
+
+                      ${(chThread.drafts || []).filter((d) => d.status === "pending").map((d) => html`
+                        <div key=${d.id} class="pc-actions-row" style=${{ justifyContent: "space-between", fontSize: "12px" }}>
+                          <span><b>Bekleyen Taslak (${d.source}):</b> ${d.body}</span>
+                          <div class="pc-actions-row">
+                            <button type="button" class="btn g s" onClick=${() => setChReplyText(d.body)}>Kutuya Al</button>
+                            <button type="button" class="btn g s" disabled=${busy === "ch-disc-" + d.id} onClick=${() => discardChannelDraft(d.id)}>İptal</button>
+                          </div>
+                        </div>
+                      `)}
+
+                      <textarea class="pc-ta" aria-label="Kanal yanıt metni" rows="3" placeholder="Onaylayıp göndereceğin yanıtı yaz veya AI taslak üret…" value=${chReplyText} onInput=${(e) => setChReplyText(e.target.value)}></textarea>
+                      <div class="pc-actions-row">
+                        <button type="button" class="btn g s" disabled=${busy === "ch-draft"} onClick=${generateChannelAiDraft}>
+                          <${Icon} n="sparkles" s=${13}/> ${busy === "ch-draft" ? "Taslak Hazırlanıyor…" : "AI Taslak Üret"}
+                        </button>
+                        <button type="button" class="btn s" disabled=${busy === "ch-send" || !chReplyText.trim()} onClick=${() => { const pend = (chThread.drafts || []).find((d) => d.status === "pending"); sendChannelReply(pend?.id || ""); }}>
+                          <${Icon} n="check" s=${13}/> ${busy === "ch-send" ? "Gönderiliyor…" : (chDryRun ? "Onayla ve Simüle Gönder" : "Onayla ve Gönder")}
+                        </button>
+                      </div>
+                    </div>
+                  `}
+                </div>
               </section>
 
               <section class="pc-card" id="pc-fn-secrets-card" aria-label="Özel sunucu API rotaları ve şifreli gizli anahtarlar">
