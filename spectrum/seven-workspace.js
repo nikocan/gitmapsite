@@ -1592,12 +1592,156 @@ addEventListener("beforeinstallprompt",e=>{e.preventDefault();GMD.installEvt=e;w
 addEventListener("appinstalled",()=>{GMD.installEvt=null;window.__gmInstallPrompt=null;GMD.installed=true;dispatchEvent(new Event("gm:device"))});
 (()=>{const root=document.documentElement;
  root.classList.toggle("ios",GMD.ios);root.classList.toggle("android",GMD.android);root.classList.toggle("standalone",GMD.standalone());
- // Klavye açıkken alt menü ve yüzen düğmeler gizlenir; görünen yükseklik --vvh ile verilir
- const vv=window.visualViewport;const typing=()=>{const a=document.activeElement;return !!a&&(/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&!/^(checkbox|radio|range|button|submit)$/.test(a.type||"")||a.isContentEditable)};
- const sync=()=>{const h=vv?vv.height:innerHeight;const top=vv?Math.max(0,Math.round(vv.offsetTop||0)):0;const kb=GMD.touch()&&typing()&&(!vv||screen.height-h>150||innerHeight-h>120);root.style.setProperty("--vvh",h+"px");root.style.setProperty("--vv-top",top+"px");root.classList.toggle("kb-open",kb);if(kb&&window.scrollY>0)requestAnimationFrame(()=>{try{window.scrollTo(0,0)}catch{}})};
- vv&&(vv.addEventListener("resize",sync),vv.addEventListener("scroll",sync));addEventListener("focusin",()=>setTimeout(sync,250));addEventListener("focusout",()=>setTimeout(sync,250));sync();
- document.addEventListener("visibilitychange",()=>{if(!document.hidden){GMD.badge(0);if(GMD.wantAwake)GMD.keepAwake(true)}});
+ // Klavye açıkken kabuk ve sol menü görünen alana (--vvh / --vv-top) sabitlenir; scrollIntoView döngüsü yok.
+ const vv=window.visualViewport;
+ const isEditable=el=>!!el&&(/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)&&!/^(checkbox|radio|range|button|submit|reset|color|file|hidden|image)$/i.test(el.type||"")||el.isContentEditable);
+ const typing=()=>isEditable(document.activeElement);
+ const touchLike=()=>GMD.touch()||GMD.ios||GMD.android||(navigator.maxTouchPoints||0)>0;
+ let prevAppH=-1,prevVvh=-1,prevVvTop=-1,prevKb=-1,prevKbH=-1,prevOpen=null,lastRevealedEl=null,rafId=0,timers=[];
+ let baseH=0,baseOrient="";
+ const resetWindowScroll=()=>{
+  let didReset=false;
+  const body=document.body;
+  if(window.scrollY>0||window.scrollX>0||root.scrollTop>0||(body&&body.scrollTop>0)){
+   didReset=true;
+   try{window.scrollTo(0,0)}catch{}
+   try{root.scrollTop=0}catch{}
+   try{if(body)body.scrollTop=0}catch{}
+  }
+  return didReset;
+ };
+ const revealInInnerScroll=(ae,vt,vh)=>{
+  // SideChat, Studio prompt veya Oti sohbet alanına odaklanıldığında kardeş mesaj listesini en alta kaydır
+  const sideChat=ae?.closest?.(".gm-side-chat");
+  if(sideChat){
+   const scList=sideChat.querySelector(".gm-sc-list");
+   if(scList)scList.scrollTop=scList.scrollHeight;
+  }
+  const studioIn=ae?.closest?.(".ws-in");
+  if(studioIn){
+   const msgs=studioIn.parentElement?.querySelector?.(".ws-msgs");
+   if(msgs)msgs.scrollTop=msgs.scrollHeight;
+  }
+  const dotBar=ae?.closest?.(".gm-dot-composer-bar");
+  if(dotBar){
+   const log=dotBar.closest?.(".gm-dot-chat-col,.gm-dot-body")?.querySelector?.(".gm-dot-log");
+   if(log)log.scrollTop=log.scrollHeight;
+  }
+  const target=ae?.closest?.("form.gbox, .home-reference-composer, .cp-box, .gm-dot-composer")||ae;
+  let p=ae?.parentElement;
+  while(p&&p!==document.body&&p!==document.documentElement){
+   const stop=p.matches?.(".app.work-shell,dialog,.ag-right-panel,.gm-side-chat,.oti-conversation,.ag-cap-modal,.ag-reference-dialog");
+   const cs=getComputedStyle(p);
+   if((cs.overflowY==="auto"||cs.overflowY==="scroll")&&p.scrollHeight>p.clientHeight+2){
+    const pRect=p.getBoundingClientRect();
+    const visTop=Math.max(pRect.top,vt)+8,visBot=Math.min(pRect.bottom,vt+vh)-10;
+    const tRect=target.getBoundingClientRect();
+    const aRect=tRect.height>(visBot-visTop)?ae.getBoundingClientRect():tRect;
+    if(aRect.bottom>visBot&&visBot>visTop)p.scrollTop+=Math.ceil(aRect.bottom-visBot);
+    else if(aRect.top<visTop)p.scrollTop-=Math.ceil(visTop-aRect.top);
+    return;
+   }
+   if(stop)break;
+   p=p.parentElement;
+  }
+ };
+ const sync=()=>{
+  rafId=0;
+  try{
+   const iw=Math.max(0,Math.round(window.innerWidth||0));
+   const ih=Math.max(0,Math.round(window.innerHeight||0));
+   const vh=vv?Math.max(0,Math.round(vv.height)):ih;
+   const rawVt=vv?Math.max(0,Math.round(vv.offsetTop||0)):0;
+   const zoomed=!!(vv&&vv.scale>1.02);
+   const rawKb=Math.max(0,ih-vh);
+   const ae=document.activeElement;
+   const activeTyping=isEditable(ae);
+   const orient=(iw>=ih?"L":"P")+":"+Math.round(iw/64);
+   if(!activeTyping){
+    if(orient!==baseOrient||rawVt===0){baseOrient=orient;baseH=Math.max(ih,vh)}
+   }else if(orient!==baseOrient){
+    baseOrient=orient;baseH=Math.max(ih,vh);
+   }
+   const resizedKb=touchLike()&&baseH>0?Math.max(0,baseH-vh):0;
+   const androidResized=touchLike()&&GMD.android&&activeTyping&&(screen.height-vh>180);
+   const open=activeTyping&&!zoomed&&(prevOpen?(rawKb>=60||resizedKb>=60||androidResized||(touchLike()&&rawVt>20)):(rawKb>100||resizedKb>100||androidResized||(touchLike()&&rawVt>40)));
+   const vt=open?Math.min(rawVt,Math.max(0,ih-vh)):0;
+   const kb=open?Math.max(rawKb,resizedKb):0;
+   const kbH=open?vh:ih;
+   const vvhShrank=prevVvh>0&&vh<prevVvh;
+   if(ih!==prevAppH){prevAppH=ih;root.style.setProperty("--app-h",ih+"px")}
+   if(vh!==prevVvh){prevVvh=vh;root.style.setProperty("--vvh",vh+"px");root.style.setProperty("--vv-h",vh+"px")}
+   if(kbH!==prevKbH){prevKbH=kbH;root.style.setProperty("--kb-h",kbH+"px")}
+   if(vt!==prevVvTop){prevVvTop=vt;root.style.setProperty("--vv-top",vt+"px")}
+   if(kb!==prevKb){prevKb=kb;root.style.setProperty("--kb-offset",kb+"px")}
+   const wasOpen=!!prevOpen;
+   if(open!==prevOpen){
+    prevOpen=open;
+    root.classList.toggle("kb-open",open);
+    root.dataset.kbOpen=open?"true":"false";
+   }
+   if(open||(wasOpen&&!open)||(activeTyping&&touchLike()&&document.querySelector(".app.work-shell"))){
+    if(resetWindowScroll())schedule();
+   }
+   if(!open){lastRevealedEl=null;return}
+   if(!wasOpen||ae!==lastRevealedEl||vvhShrank){
+    lastRevealedEl=ae;
+    revealInInnerScroll(ae,vt,vh);
+    if(vt>0)scheduleLater(120);
+   }
+  }catch(e){}
+ };
+ const schedule=()=>{if(!rafId)rafId=requestAnimationFrame(sync)};
+ const scheduleLater=ms=>{const id=setTimeout(()=>{timers=timers.filter(x=>x!==id);schedule()},ms);timers.push(id)};
+ window.GitmappViewportSync=schedule;
+ addEventListener("resize",schedule,{passive:true});
+ addEventListener("scroll",schedule,{passive:true});
+ addEventListener("orientationchange",()=>scheduleLater(250),{passive:true});
+ addEventListener("pageshow",schedule,{passive:true});
+ if(vv){vv.addEventListener("resize",schedule,{passive:true});vv.addEventListener("scroll",schedule,{passive:true})}
+ addEventListener("focusin",()=>{schedule();scheduleLater(60);scheduleLater(180);scheduleLater(350);scheduleLater(550)},{passive:true});
+ addEventListener("focusout",()=>{scheduleLater(120);scheduleLater(280)},{passive:true});
+ document.addEventListener("visibilitychange",()=>{if(!document.hidden){GMD.badge(0);if(GMD.wantAwake)GMD.keepAwake(true);scheduleLater(100)}});
+ sync();
 })();
+// Sıfır sarsıntılı textarea boyutlandırma (field-sizing:content veya tek satır kipinde reflow yok)
+window.GitmappAutoSizeTextarea=function(el,maxH=150,important=false){
+ if(!el||!el.isConnected)return;
+ try{
+  const cs=getComputedStyle(el);
+  if(el.classList.contains("prompt-one-line")&&cs.whiteSpace==="pre"){
+   if(el.style.height)el.style.removeProperty("height");
+   delete el.dataset.gmAutoH;
+   return;
+  }
+  if(typeof CSS!=="undefined"&&CSS.supports?.("field-sizing","content")&&cs.fieldSizing==="content"){
+   if(el.style.height)el.style.removeProperty("height");
+   delete el.dataset.gmAutoH;
+   return;
+  }
+  const apply=h=>{if(important)el.style.setProperty("height",h,"important");else el.style.height=h};
+  const nextLen=(el.value||"").length;
+  const prevLen=el.dataset.gmLastLen!=null?Number(el.dataset.gmLastLen):-1;
+  const prevH=el.dataset.gmAutoH!=null?Number(el.dataset.gmAutoH):-1;
+  if(nextLen>=prevLen&&prevH>0){
+   const sh=el.scrollHeight;
+   if(sh<=prevH+1){el.dataset.gmLastLen=String(nextLen);return}
+   const nextH=Math.min(Math.round(sh),maxH);
+   apply(nextH+"px");
+   el.dataset.gmAutoH=String(nextH);
+   el.dataset.gmLastLen=String(nextLen);
+   return;
+  }
+  const savedTop=el.scrollTop;
+  apply("0px");
+  const minH=parseFloat(cs.minHeight)||0;
+  const nextH=Math.round(Math.max(minH,Math.min(el.scrollHeight,maxH)));
+  apply(nextH+"px");
+  el.scrollTop=savedTop;
+  el.dataset.gmAutoH=String(nextH);
+  el.dataset.gmLastLen=String(nextLen);
+ }catch(e){}
+};
 // Telefonda tek seferlik yardımcı: ana ekrana ekleme ve bildirim izni (kullanıcı istemeden açılmaz, 14 gün susar)
 function MobileHelper({view,toast}){
  const [,tick]=useState(0);const [sheet,setSheet]=useState(false);const [ask,setAsk]=useState(false);
@@ -1713,7 +1857,7 @@ function SettingsPanel({tab0,auth,toast,go,close,health,myApps=[],onOpenFeedback
    <${StRow} t="Anonim kullanım istatistiği" d="Hangi sayfaların ve özelliklerin kullanıldığını kimliğin olmadan sayar; Gitmapp'i geliştirmemize yardım eder. İçerik ve kodun gönderilmez."><${StSw} on=${gs.analytics} set=${v=>gsSet({analytics:v})} label="Anonim istatistik"/><//>
    <${StRow} t="Verilerimi indir (GDPR / KVKK)" d=${u?"Hesabındaki tüm projeler, asistanlar, ödemeler ve cihaz ayarları taşınabilir JSON olarak iner.":"Bu cihazdaki Stüdyo taslağın ve ayarların JSON olarak iner."}><button type="button" class="btn g s" onClick=${exportData}><${Icon} n="download" s=${14}/> Verilerimi indir</button><//>
    <${StRow} t="Yasal & Güven Merkezi" d="Gizlilik Politikası, 6698 KVKK, Kullanım Koşulları, EU AI Act şeffaflığı ve İade Politikası." col=${true}><div style=${{display:"flex",gap:"8px",flexWrap:"wrap"}}><a class="btn g s" href="yasal/#gizlilik" target="_blank" rel="noopener">Gizlilik</a><a class="btn g s" href="yasal/#kvkk" target="_blank" rel="noopener">KVKK</a><a class="btn g s" href="yasal/#kullanim-kosullari" target="_blank" rel="noopener">Koşullar</a><a class="btn g s" href="yasal/#yapay-zeka" target="_blank" rel="noopener">Yapay Zekâ Şeffaflığı</a><button type="button" class="btn g s" onClick=${()=>{close();dispatchEvent(new CustomEvent("gm:report-content",{detail:{targetType:"ai_output",targetId:""}}))}}><${Icon} n="alert" s=${14}/> Uygunsuz içerik bildir</button></div><//>
-   <${StRow} t="Bu cihazdaki taslağı temizle" d="Stüdyo'daki kaydedilmemiş sohbet ve önizleme silinir. Projelerine kaydettiklerin etkilenmez. Geri alınamaz."><button class="btn g s danger" onClick=${()=>{if(confirm("Bu cihazdaki Stüdyo taslağı silinsin mi? Bu geri alınamaz.")){LS.set("studio",null);toast("Taslak temizlendi");setTimeout(()=>location.reload(),500)}}}><${Icon} n="trash" s=${14}/> Temizle</button><//>
+   <${StRow} t="Bu cihazdaki taslağı temizle" d="Stüdyo'daki kaydedilmemiş sohbet ve önizleme silinir. Projelerine kaydettiklerin etkilenmez. Geri alınamaz."><button class="btn g s danger" onClick=${()=>{if(confirm("Bu cihazdaki Stüdyo taslağı silinsin mi? Bu geri alınamaz.")){LS.set("studio",null);LS.set("studio:"+(u?.id||"guest"),null);toast("Taslak temizlendi");setTimeout(()=>location.reload(),500)}}}><${Icon} n="trash" s=${14}/> Temizle</button><//>
    ${u&&!u.admin&&html`<${StRow} t="Hesabımı kalıcı olarak sil" d="App Store, Google Play, GDPR ve KVKK uyarınca hesabını ve kişisel verilerini kalıcı olarak silebilirsin."><button type="button" class="btn g s danger" onClick=${()=>{close();dispatchEvent(new Event("gm:delete-account"))}}><${Icon} n="trash" s=${14}/> Hesabımı Sil</button><//>`}`;
   case "fatura":if(!u)return needLogin;return html`
    <${StRow} t="Kredi bakiyen" d=${u.admin||u.unlimitedCredits?"Yönetici hesabın kredi ve kullanım kotalarından muaftır. Gerçek API kullanımı maliyet panelinde kaydedilir.":"Kredi, yalnızca bir üretim veya tasarım işlemi başarıyla tamamlandığında düşer. Antigravity · Neon Orkestra her adımı otomatik yönetir."}><span class="st-big"><${Icon} n="gem" s=${16}/> ${u.admin||u.unlimitedCredits?"Yönetici · Sınırsız":html`<${CountUp} v=${u.credits??0}/>`}</span><//>

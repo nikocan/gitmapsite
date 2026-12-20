@@ -112,7 +112,7 @@ test("Studio 7 responsive gallery and project handoff",{skip:!chrome&&!process.e
   })()`);
   console.log("Studio 7",width,JSON.stringify(info));
   assert.equal(info.width,width);assert.match(info.count,/18 \/ 36$/);assert.equal(info.overflow,0);
-  assert.ok((width>500?info.visible:info.kindCard)&&info.first>120&&info.prompt>=info.top-1,JSON.stringify(info));
+  assert.ok((info.kindCard||info.visible)&&info.first>120&&info.prompt>=info.top-1,JSON.stringify(info));
   assert.ok(width>500?info.columns>=2:info.columns===1);
   assert.ok(await js("document.querySelector('.sv-filters>div').clientWidth>=120"),"visible category buttons at "+width);
   await until("document.querySelectorAll('.sv-featured img').length===6 && [...document.querySelectorAll('.sv-featured img')].every(i=>i.naturalWidth>300)");

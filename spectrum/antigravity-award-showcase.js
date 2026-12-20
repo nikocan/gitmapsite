@@ -1049,7 +1049,8 @@
           `)}
         </div>
 
-        ${previewEx && html`
+        ${previewEx && (() => {
+          const modalNode = html`
           <div class="ag-award-modal-bg" role="dialog" aria-modal="true" aria-label=${previewEx.title + " canlı önizleme"} onClick=${() => setPreviewEx(null)}>
             <div class="ag-award-modal" onClick=${(e) => e.stopPropagation()}>
               <header class="ag-award-modal-hd">
@@ -1089,8 +1090,11 @@
                 ></iframe>
               </div>
             </div>
-          </div>
-        `}
+          </div>`;
+          return (typeof ReactDOM !== "undefined" && typeof ReactDOM.createPortal === "function" && typeof document !== "undefined" && document.body)
+            ? ReactDOM.createPortal(modalNode, document.body)
+            : modalNode;
+        })()}
       </section>`;
     }
 

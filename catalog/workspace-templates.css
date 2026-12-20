@@ -68,7 +68,7 @@
 .workspace-template-gallery .dg-modes button.on { background: var(--fill2); color: var(--txt); }
 .workspace-template-gallery :is(button, input, select) { min-height: 36px; }
 .workspace-template-gallery :is(button, a, input, select):focus-visible,
-.workspace-template-strip button:focus-visible { outline:0;box-shadow:0 6px 22px -6px color-mix(in srgb,var(--acc) 70%,transparent),0 0 16px 2px color-mix(in srgb,var(--acc) 38%,transparent); outline-offset: 2px; }
+.workspace-template-strip button:focus-visible { outline:0;box-shadow:0 2px 10px -2px color-mix(in oklab,var(--acc) 36%,transparent),0 0 6px 0 color-mix(in oklab,var(--acc) 22%,transparent); outline-offset: 2px; }
 .workspace-template-gallery .cx-collection { grid-template-columns: 184px minmax(0, 1fr); gap: var(--space-24); }
 .workspace-template-gallery .cx-results { min-width: 0; }
 .workspace-template-gallery .gallery-nav {

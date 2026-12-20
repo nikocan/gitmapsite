@@ -1,0 +1,52 @@
+/* Gitmapp Apple 50 vitrini ve detay geliştirme çipleri.
+ * K2b & K2c uyumlu: yan vurgu çizgisi, alt/üst durum çizgisi veya sert gölge yoktur;
+ * seçili ve odaklı durumlar renk dolgusu ve yumuşak ışımayla gösterilir.
+ */
+.sv-apple50-rail{margin:16px 0 18px}
+.sv-apple50-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 12px}
+.sv-apple50-head h3{margin:0;font:700 clamp(19px,1.7vw,24px)/1.25 Inter,system-ui;letter-spacing:-.03em;color:var(--spectrum-text)}
+.sv-apple50-head p{margin:4px 0 0;font-size:13.5px;color:var(--spectrum-muted);max-width:62ch}
+.sv-apple50-all{
+  min-height:40px;padding:0 16px;border-radius:999px;border:1px solid var(--spectrum-line);
+  background:var(--spectrum-panel);color:var(--spectrum-text);font:600 13.5px/1 Inter,system-ui;
+  cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap
+}
+.sv-apple50-all:hover{background:var(--spectrum-hover)}
+.sv-apple50-groups{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 0 14px;padding:2px 0}
+.sv-apple50-groups::-webkit-scrollbar{display:none}
+.sv-apple50-groups button{
+  flex:none;min-height:38px;padding:0 14px;border-radius:999px;border:0;
+  background:var(--spectrum-hover);color:var(--spectrum-muted);font:600 13px/1 Inter,system-ui;cursor:pointer
+}
+.sv-apple50-groups button[aria-pressed="true"]{
+  background:var(--spectrum-text)!important;color:var(--spectrum-bg)!important
+}
+.sv-apple50-groups button:focus-visible,.sv-apple50-all:focus-visible,.sv-apple50-steps button:focus-visible{
+  outline:0;box-shadow:0 2px 10px -2px color-mix(in oklab,var(--spectrum-focus,#9cb8dc) 36%,transparent),0 0 6px 0 color-mix(in oklab,var(--spectrum-focus,#9cb8dc) 22%,transparent)
+}
+.sv-apple50-badge{
+  font-size:11px;font-weight:650;padding:3px 8px;border-radius:999px;
+  background:var(--spectrum-hover);color:var(--spectrum-text);white-space:nowrap
+}
+.sv-apple50-meta{
+  display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px
+}
+.sv-apple50-steps{
+  margin:10px 0 12px;padding:12px;border-radius:14px;
+  background:var(--spectrum-raised,var(--spectrum-hover));display:flex;flex-direction:column;gap:8px
+}
+.sv-apple50-steps strong{font-size:12.5px;color:var(--spectrum-text)}
+.sv-apple50-steps div{display:flex;flex-wrap:wrap;gap:6px}
+.sv-apple50-steps button{
+  font:inherit;font-size:12px;font-weight:550;text-align:left;min-height:34px;padding:6px 10px;
+  border-radius:10px;border:1px solid var(--spectrum-line);background:var(--spectrum-panel);
+  color:var(--spectrum-text);cursor:pointer
+}
+.sv-apple50-steps button:hover{background:var(--spectrum-hover)}
+.sv-apple50-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 16px}
+.sv-apple50-grid article{min-width:0;overflow:hidden}
+.sv-apple50-grid .sv-card{padding:0;display:block;width:100%;border-radius:15px;position:relative;overflow:hidden;text-align:left;min-height:0}
+.sv-apple50-grid article>footer{display:flex;align-items:center;gap:10px;padding:6px 0 0}
+@media(max-width:980px){.sv-apple50-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.sv-apple50-grid{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){.sv-apple50-rail *{animation:none!important;transition:none!important}}

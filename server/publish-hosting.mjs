@@ -288,6 +288,19 @@ export function registerPublishHosting({
     if (!slug) return 0;
     try { return q("SELECT COUNT(*) n FROM app_data WHERE slug=?").get(slug)?.n || 0; } catch { return 0; }
   }
+  function countGitmappDbRecords(slug) {
+    if (!slug) return { records: 0, collections: 0 };
+    try {
+      const scope = "pub:" + slug;
+      const records = q("SELECT COUNT(*) n FROM app_records WHERE scope=?").get(scope)?.n || 0;
+      const collections = q("SELECT COUNT(DISTINCT collection) n FROM app_records WHERE scope=?").get(scope)?.n || 0;
+      return { records, collections };
+    } catch { return { records: 0, collections: 0 }; }
+  }
+  function countGitmappAuthUsers(slug) {
+    if (!slug) return 0;
+    try { return q("SELECT COUNT(*) n FROM app_users WHERE scope=?").get("pub:" + slug)?.n || 0; } catch { return 0; }
+  }
 
   function getVpsInfo(userId, appId) {
     if (typeof hostingerDeployInfo === "function") {
@@ -341,11 +354,19 @@ export function registerPublishHosting({
       functions: `https://supabase.com/dashboard/project/${ref}/functions`
     } : null;
 
+    const recStats = countGitmappDbRecords(a.slug);
+    const authUsers = countGitmappAuthUsers(a.slug);
     return {
       mode,
       gitmappDbKeys: countGitmappDbKeys(a.slug),
       gitmappDbLimit: 200,
-      hasGitmappDbScript: /GitmappDB|GitmappAI/i.test(String(a.html || "")),
+      gitmappDbRecords: recStats.records,
+      gitmappDbCollections: recStats.collections,
+      gitmappDbRecordLimit: 2000,
+      gitmappAuthUsers: authUsers,
+      gitmappAuthUserLimit: 5000,
+      hasGitmappDbScript: /GitmappDB|GitmappBackend|GitmappAuth|GitmappAI/i.test(String(a.html || "")),
+      hasGitmappAuthScript: /GitmappAuth/i.test(String(a.html || "")),
       supabase: {
         connected: !!(url && (hasAnon || htmlSupa.url)),
         injectedInHtml: !!htmlSupa.url,
@@ -672,10 +693,12 @@ export function registerPublishHosting({
     const row = q("SELECT * FROM app_backends WHERE app_id=?").get(a.id);
     if (!row || row.mode !== "supabase") {
       const keysCount = countGitmappDbKeys(a.slug);
+      const recStats = countGitmappDbRecords(a.slug);
+      const authUsers = countGitmappAuthUsers(a.slug);
       return {
         ok: true,
         mode: "gitmapp_cloud",
-        message: `Gitmapp Yerleşik Bulut (GitmappDB + GitmappAI) aktif · ${keysCount}/200 kayıt anahtarı kullanımda.`
+        message: `Gitmapp Yerleşik Bulut (GitmappDB + GitmappAuth + GitmappAI) aktif · ${keysCount}/200 anahtar, ${recStats.records}/2000 kayıt, ${authUsers}/5000 kullanıcı.`
       };
     }
 

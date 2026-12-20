@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { chooseGpt, platformConnection, GPT_MODELS, OPENAI_BASE, openAIBase, openAIKey } from "./studio-gpt.mjs";
+import { chooseGpt, platformConnection, GPT_MODELS, OPENAI_BASE, openAIBase, openAIKey, geminiKey } from "./studio-gpt.mjs";
 
 test("Otomatik seçim iş türünü, hesap erişimini ve elle seçilen modeli gözetir", () => {
   for (const [op,kind,id] of [
@@ -46,4 +46,13 @@ test("Yerel test adresi yalnız test bağlamında açılır; production adresi s
     assert.deepEqual(platformConnection(config), {base:OPENAI_BASE,key:"direct"});
     assert.equal(openAIBase(config), OPENAI_BASE);
   }
+});
+
+test("Modern AQ.* Gemini anahtarları geminiKey tarafından kabul edilir, openAIKey tarafından reddedilir", () => {
+  const modern = "AQ.Ab8RN6TestFixture123456";
+  assert.equal(geminiKey(modern), modern);
+  assert.equal(openAIKey(modern), "");
+  assert.equal(geminiKey("AIzaSyTestFixture123456789"), "AIzaSyTestFixture123456789");
+  assert.equal(geminiKey("sk-foreign-123456789"), "");
+  assert.equal(geminiKey("AQ.short"), "");
 });

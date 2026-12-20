@@ -56,12 +56,15 @@
 
     const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     el.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "center", inline: "nearest" });
-    await wait(reduced ? 40 : 240);
+    await wait(reduced ? 40 : 260);
     if (run.aborted) return;
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    if (run.aborted || !el.isConnected) return;
 
     const r = el.getBoundingClientRect();
     const x = Math.max(16, Math.min(window.innerWidth - 32, r.left + Math.min(r.width * 0.5, 140)));
     const y = Math.max(16, Math.min(window.innerHeight - 32, r.top + Math.min(r.height * 0.5, 36)));
+    cursor.style.transition = reduced ? "none" : "transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease";
     cursor.style.transform = `translate3d(${Math.round(x)}px, ${Math.round(y)}px, 0)`;
     cursor.classList.add("on");
     clearHighlight();
@@ -225,9 +228,36 @@
           const barText = bar.querySelector(".gm-dot-control-text");
           if (barText) barText.textContent = "Asistan › " + label;
           const tab = act.type === "web_search" ? "web" : act.type === "branch_inspect" ? "branches" : (act.tab || "design");
-          window.dispatchEvent(new CustomEvent("gm:dot-open", {
-            detail: { canvas: tab, query: act.query || act.url || "", appId: act.appId || "" }
-          }));
+          if (act.type === "web_search" && typeof handlers.webSearch === "function") {
+            await handlers.webSearch(act);
+          } else {
+            window.dispatchEvent(new CustomEvent("gm:dot-open", {
+              detail: { canvas: tab, query: act.query || act.url || "", appId: act.appId || "", mode: act.mode || "web" }
+            }));
+          }
+          await wait(280);
+        } else if (act.type === "open_web_capture" || act.type === "github_research" || act.type === "image_research") {
+          const barText = bar.querySelector(".gm-dot-control-text");
+          if (barText) barText.textContent = "Asistan › " + label;
+          const mode = act.type === "github_research" ? "github" : act.type === "image_research" ? "images" : (act.mode || "all");
+          if (typeof handlers.openWebCapture === "function") {
+            await handlers.openWebCapture({ ...act, mode });
+          } else {
+            window.dispatchEvent(new CustomEvent("gm:open-web-capture", {
+              detail: { mode, query: act.query || "", url: act.url || "", repo: act.repo || "", path: act.path || "" }
+            }));
+          }
+          await wait(260);
+        } else if (act.type === "capture_to_studio") {
+          const barText = bar.querySelector(".gm-dot-control-text");
+          if (barText) barText.textContent = "Asistan › " + label;
+          if (typeof handlers.captureToStudio === "function") {
+            await handlers.captureToStudio(act);
+          } else if (typeof handlers.startNewProject === "function") {
+            const caps = window.GitmappCaptureStore?.list?.() || [];
+            const built = act.prompt || window.GitmappCaptureStore?.buildPrompt?.(caps, act.kind || "app") || "";
+            if (built) await handlers.startNewProject({ prompt: built, kind: act.kind || "app" });
+          }
           await wait(280);
         } else if ((act.type === "highlight" || act.type === "click") && act.selector) {
           let el = null;

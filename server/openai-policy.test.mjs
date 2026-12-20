@@ -173,7 +173,7 @@ test("missing MP3 encoder fails before opening a paid session",async t=>{
 
 test("OpenAI model settings apply immediately while billing sources and live catalog access stay separate",async t=>{
   const f=await fixture(t,{AI_MODEL:"claude-sonnet-5",HELPER_MODEL:"gemini-flash",AI_FALLBACKS:"openrouter,anthropic",AI_PROFILE_AUTO:"1"});
-  const catalog=await f.request("GET","ai/models");
+  const catalog=await f.request("GET","ai/models",null,f.admin.token);
   assert.deepEqual(catalog.platform.map(model=>model.id),[MINI,FULL]);
   assert.deepEqual(catalog.byok.map(account=>account.provider),["gemini","openai","openrouter"]);
   assert.equal(catalog.chatgptEnabled,false);
@@ -186,7 +186,7 @@ test("OpenAI model settings apply immediately while billing sources and live cat
   assert.equal((await f.request("POST","ai/copilot",{...question,model:FULL,modelLocked:true},f.member.token)).model,FULL);
   assert.equal((await f.request("PUT","keys/openai",{key:OWN},f.member.token)).status,200);
   assert.equal((await f.request("PUT","admin/ai",{name:"AI_MODELS",value:MINI},f.admin.token)).status,200);
-  assert.deepEqual((await f.request("GET","ai/models")).platform.map(model=>model.id),[MINI]);
+  assert.deepEqual((await f.request("GET","ai/models",null,f.admin.token)).platform.map(model=>model.id),[MINI]);
   assert.deepEqual((await f.request("GET","keys/openai/models",null,f.member.token)).models.map(model=>model.id),[MINI,FULL]);
   f.seen.length=0;f.failures.set("Bearer "+OWN,429);
   const failed=await f.request("POST","ai/copilot",{...question,provider:"openai",model:FULL},f.member.token);
@@ -224,7 +224,7 @@ test("Oti retries an empty account catalog without caching it or exposing upstre
   f.failures.set("catalog",200);
   assert.deepEqual((await f.request("GET","ai/models")).platform,[]);
   f.failures.delete("catalog");
-  assert.deepEqual((await f.request("GET","ai/models")).platform.map(m=>m.id),[MINI,FULL]);
+  assert.deepEqual((await f.request("GET","ai/models",null,f.admin.token)).platform.map(m=>m.id),[MINI,FULL]);
   assert.equal(f.seen.filter(call=>call.body).length,0);
 });
 
@@ -256,5 +256,5 @@ test("Oti retries only a transient platform catalog failure once",async t=>{
   assert.deepEqual((await f.request("GET","ai/models")).platform,[]);
   assert.deepEqual(f.seen.map(x=>x.url),["/v1/models","/v1/models"]);
   f.failures.delete("catalog");
-  assert.deepEqual((await f.request("GET","ai/models")).platform.map(m=>m.id),[MINI,FULL]);
+  assert.deepEqual((await f.request("GET","ai/models",null,f.admin.token)).platform.map(m=>m.id),[MINI,FULL]);
 });

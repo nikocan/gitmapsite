@@ -85,6 +85,19 @@
     return { kind: "none", dx, dy };
   }
 
+  // Active page/modal gesture context registry (e.g. Saha Satış, Saha Kontrol Merkezi)
+  let activeContext = null;
+  function setContext(ctx) {
+    if (!ctx || typeof ctx !== "object") return;
+    activeContext = ctx;
+  }
+  function clearContext(id) {
+    if (!id || activeContext?.id === id) activeContext = null;
+  }
+  function getContext() {
+    return activeContext;
+  }
+
   function canScrollHorizontally(target, dx) {
     let el = target instanceof Element ? target : target?.parentElement;
     while (el && el !== root.document?.body) {
@@ -93,6 +106,19 @@
       }
       const style = root.getComputedStyle?.(el);
       if (style && /(auto|scroll)/.test(style.overflowX) && el.scrollWidth > el.clientWidth + 4) {
+        if (typeof dx === "number" && dx !== 0) {
+          const sl = Number(el.scrollLeft) || 0;
+          const cw = Number(el.clientWidth) || 0;
+          const sw = Number(el.scrollWidth) || 0;
+          if (dx > 0 && sl <= 1) {
+            el = el.parentElement;
+            continue;
+          }
+          if (dx < 0 && sl + cw >= sw - 2) {
+            el = el.parentElement;
+            continue;
+          }
+        }
         return true;
       }
       el = el.parentElement;
@@ -179,7 +205,25 @@
       }
       const rightBg = doc.querySelector(".ag-rp-backdrop");
       if (rightBg) rightBg.style.removeProperty("opacity");
+      const swipingDialogs = doc.querySelectorAll?.("dialog.gm-swiping") || [];
+      for (const dlg of swipingDialogs) {
+        dlg.style.removeProperty("transform");
+        dlg.classList.remove("gm-swiping");
+      }
     }
+
+    const peekContextualPage = (dir) => activeContext?.peekTab ? activeContext.peekTab(dir) : callbacks.peekPage?.(dir);
+    const switchContextualPage = (dir) => activeContext?.switchTab ? activeContext.switchTab(dir) : callbacks.switchPage?.(dir);
+    const hasEdgeBack = () => Boolean(activeContext?.onBack || callbacks.canEdgeBack?.());
+    const getBackLabel = () => (typeof activeContext?.backLabel === "function" ? activeContext.backLabel() : activeContext?.backLabel) || callbacks.backEdgeLabel?.() || "Geri";
+    const triggerEdgeBack = () => {
+      if (activeContext?.onBack) return activeContext.onBack();
+      return callbacks.goBack?.();
+    };
+    const isRightOpenNow = () => activeContext?.isRightOpen ? !!activeContext.isRightOpen() : !!callbacks.isRightOpen?.();
+    const getRightLabel = () => (typeof activeContext?.rightLabel === "function" ? activeContext.rightLabel() : activeContext?.rightLabel) || callbacks.rightEdgeLabel?.() || "Panel";
+    const openRightNow = () => activeContext?.onRightEdge ? activeContext.onRightEdge() : callbacks.openRightEdge?.();
+    const closeRightNow = () => activeContext?.closeRight ? activeContext.closeRight() : callbacks.closeRight?.();
 
     let one = null;
     let two = null;
@@ -194,19 +238,43 @@
     }
 
     function onTouchStart(e) {
-      if (isBlockedByModal(e.target)) { one = null; two = null; return; }
+      const target = e.target;
       const n = e.touches?.length || 0;
+      const openDialog = target?.closest?.("dialog[open]");
+      if (openDialog && n === 1) {
+        const t = e.touches[0];
+        const vw = root.innerWidth || 390;
+        const inBlocked = !!target?.closest?.("input,textarea,select,iframe,[contenteditable=true],[role=slider]");
+        if (inBlocked) { one = null; two = null; return; }
+        const dlgRect = openDialog.getBoundingClientRect?.() || { top: 0 };
+        const inHandle = !!target?.closest?.(".fs-sheet-handle");
+        const inHeader = !!target?.closest?.(".fs-modal-head, .fs-sheet-handle, [data-swipe-dismiss], .dlg-head, .modal-head, .gm-sheet-head");
+        const inTopStrip = t.clientY - dlgRect.top <= 48 && !target?.closest?.("button,a");
+        if (inHandle || inHeader || inTopStrip) {
+          one = { mode: "dismiss-dialog", dialogEl: openDialog, x0: t.clientX, y0: t.clientY, dx: 0, dy: 0, vw, target, at: performance.now(), active: false };
+          two = null;
+          return;
+        }
+        if (t.clientX <= EDGE_PX) {
+          one = { mode: "dismiss-dialog-edge", dialogEl: openDialog, x0: t.clientX, y0: t.clientY, dx: 0, dy: 0, vw, target, at: performance.now(), active: false };
+          two = null;
+          return;
+        }
+        one = null; two = null; return;
+      }
+
+      if (isBlockedByModal(target)) { one = null; two = null; return; }
       if (n === 2) {
         one = null;
         hideEdges();
         const pair = touchPair(e.touches);
-        const canvasEl = e.target?.closest?.(".ds-board, .ws-prev, .studio-stage");
+        const canvasEl = target?.closest?.(".ds-board, .ws-prev, .studio-stage, .fs-canvas-stage");
         two = {
           ...pair,
           at: performance.now(),
           locked: null, // "pinch" | "swipe"
           inCanvas: !!canvasEl,
-          canvasKind: e.target?.closest?.(".ds-board") ? "design" : canvasEl ? "preview" : null,
+          canvasKind: target?.closest?.(".ds-board") ? "design" : target?.closest?.(".fs-canvas-stage") ? "field-preview" : canvasEl ? "preview" : null,
           lastScale: 1
         };
         return;
@@ -214,12 +282,11 @@
       if (n !== 1) { one = null; two = null; hideEdges(); return; }
       const t = e.touches[0];
       const vw = root.innerWidth || 390;
-      const target = e.target;
       const inMobileNav = !!target?.closest?.("#mobile-navigation, .sheet-bg");
       const inDesktopSide = !!target?.closest?.("#workspace-navigation");
       const inRightPanel = !!target?.closest?.(".ag-right-panel");
       const inInspector = !!target?.closest?.("#scene-inspector");
-      const inBottomBar = !!target?.closest?.(".bnav");
+      const inBottomBar = !!target?.closest?.(".bnav, .fs-mobile-bnav");
       const inInput = !!target?.closest?.("input,textarea,select,[contenteditable=true]");
       const inManualControl = !!target?.closest?.(
         ".sidebar-toggle, .work-mobile, .ag-side-resize, .ag-resize-handle, .gm-drawer-resize, .studio-resizer, .ds-inspector-resize, .tb-toggle, .ag-right-trigger, .desktop-nav-rail button, .work-bar button:not([role=tab]), [role=slider], .ds-board, .gm-dc-viewport, canvas, iframe"
@@ -227,26 +294,28 @@
       if (inManualControl) { one = null; return; }
       if (inInput || root.getSelection?.()?.isCollapsed === false) { one = null; return; }
 
-      const tabBar = target?.closest?.(".gm-top-tabs, .studio-workspace-bar");
+      const tabBar = target?.closest?.(".gm-top-tabs, .studio-workspace-bar, .fs-studio-nav, .fs-tabs, .gm-acs-tabs, .kat-tabs, .git8-nav");
       const interactive = target?.closest?.("button,a,summary,label,pre,code,[draggable=true],[role=button],[role=tab]");
       let mode = null;
       if (inMobileNav || (inDesktopSide && !callbacks.isLeftClosed?.())) {
         mode = "close-left";
-      } else if (inRightPanel && callbacks.isRightOpen?.()) {
+      } else if (inRightPanel && isRightOpenNow()) {
         mode = "close-right";
       } else if (inInspector && callbacks.isInspectorOpen?.()) {
         mode = "close-inspector";
       } else if (inBottomBar) {
         // iPhone-style single-finger swipe on bottom bar to switch pages smoothly with one hand
         mode = "bar-page-swipe";
+      } else if (t.clientX <= EDGE_PX && hasEdgeBack()) {
+        mode = "edge-back";
       } else if (t.clientX <= EDGE_PX && callbacks.isLeftClosed?.()) {
         mode = "edge-left";
-      } else if (t.clientX >= vw - EDGE_PX && !callbacks.isRightOpen?.()) {
+      } else if (t.clientX >= vw - EDGE_PX && !isRightOpenNow()) {
         mode = "edge-right";
       } else if (tabBar && (!interactive || interactive.matches("[role=tab]"))) {
         mode = "bar-page-swipe";
       } else if (!interactive && target?.closest?.("#studio-workspace-pane")) {
-        if (target.closest(".studio-pane") && callbacks.isRightOpen?.()) mode = "close-right";
+        if (target.closest(".studio-pane") && isRightOpenNow()) mode = "close-right";
       }
       if (!mode) { one = null; return; }
 
@@ -281,7 +350,7 @@
             showHud("Tuval %" + pct, scale >= 1.32 ? "Bırakınca tuval genişler" : "İki parmak yakınlaştırma");
           }
         } else if (two.locked === "swipe") {
-          const preview = callbacks.peekPage?.(res.dir);
+          const preview = peekContextualPage(res.dir);
           if (preview) {
             showHud(res.dir > 0 ? `${preview} →` : `← ${preview}`, "İki parmak sayfa geçişi");
           }
@@ -298,7 +367,18 @@
       one.dy = dy;
 
       if (!one.active) {
-        if (Math.abs(dy) > 14 && Math.abs(dy) > Math.abs(dx) * 1.1) {
+        if (one.mode === "dismiss-dialog") {
+          if (dy > 14 && dy > Math.abs(dx) * 1.15) {
+            one.active = true;
+            one.vertical = true;
+          } else if (Math.abs(dx) > 16 && Math.abs(dx) > Math.abs(dy)) {
+            one = null;
+            hideEdges();
+            return;
+          } else {
+            return;
+          }
+        } else if (Math.abs(dy) > 14 && Math.abs(dy) > Math.abs(dx) * 1.1) {
           if (one.mode === "close-inspector" && dy > 20 && one.target?.closest?.(".ds-panel-head")) {
             one.active = true;
             one.vertical = true;
@@ -308,7 +388,7 @@
             return;
           }
         } else if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.25) {
-          if (canScrollHorizontally(one.target, dx)) {
+          if (one.mode !== "edge-back" && one.mode !== "dismiss-dialog-edge" && canScrollHorizontally(one.target, dx)) {
             one = null;
             hideEdges();
             return;
@@ -319,10 +399,27 @@
         }
       }
 
-      if (one.mode === "bar-page-swipe" && Math.abs(dx) > 22) {
+      if (one.mode === "dismiss-dialog" && dy > 0) {
+        if (!reduced() && one.dialogEl) {
+          one.dialogEl.classList.add("gm-swiping");
+          one.dialogEl.style.transform = `translate3d(0,${Math.max(0, Math.round(dy))}px,0)`;
+        }
+        if (dy >= 72) showHud("Bırak · Kapat", "Aşağı kaydır");
+      } else if (one.mode === "dismiss-dialog-edge" && dx > 0) {
+        const p = clamp(dx / 108, 0, 1);
+        edgeLeft.dataset.on = "1";
+        edgeLeft.style.setProperty("--ep-p", p.toFixed(3));
+        edgeLeft.querySelector(".gm-ep-txt").textContent = p >= 0.48 ? "Bırak · Kapat" : "← Kapat";
+      } else if (one.mode === "bar-page-swipe" && Math.abs(dx) > 22) {
         const dir = dx < 0 ? 1 : -1;
-        const preview = callbacks.peekPage?.(dir);
+        const preview = peekContextualPage(dir);
         if (preview) showHud(dir > 0 ? `${preview} →` : `← ${preview}`, "Sayfa geçişi · bırak");
+      } else if (one.mode === "edge-back" && dx > 0) {
+        const p = clamp(dx / 108, 0, 1);
+        const label = getBackLabel();
+        edgeLeft.dataset.on = "1";
+        edgeLeft.style.setProperty("--ep-p", p.toFixed(3));
+        edgeLeft.querySelector(".gm-ep-txt").textContent = p >= 0.48 ? `Bırak · ${label}` : `← ${label}`;
       } else if (one.mode === "edge-left" && dx > 0) {
         const p = clamp(dx / 108, 0, 1);
         edgeLeft.dataset.on = "1";
@@ -330,7 +427,7 @@
         edgeLeft.querySelector(".gm-ep-txt").textContent = p >= 0.48 ? "Bırak · Menü" : "Menü";
       } else if (one.mode === "edge-right" && dx < 0) {
         const p = clamp(-dx / 108, 0, 1);
-        const label = callbacks.rightEdgeLabel?.() || "Panel";
+        const label = getRightLabel();
         edgeRight.dataset.on = "1";
         edgeRight.style.setProperty("--ep-p", p.toFixed(3));
         edgeRight.querySelector(".gm-ep-txt").textContent = p >= 0.48 ? "Bırak · " + label : label;
@@ -374,7 +471,7 @@
           callbacks.track?.("gesture", { query: "pinch:" + two.canvasKind });
         } else if ((two.locked === "swipe" || res.kind === "swipe") && Math.abs(cur.mx - two.mx) >= TWO_FINGER_SWIPE_PX) {
           const dir = (cur.mx - two.mx) < 0 ? 1 : -1;
-          const switched = callbacks.switchPage?.(dir);
+          const switched = switchContextualPage(dir);
           if (switched) {
             haptic(10);
             showHud(dir > 0 ? `${switched} →` : `← ${switched}`, "İki parmak geçişi");
@@ -390,19 +487,34 @@
       one = null;
       const dt = Math.max(1, performance.now() - g.at);
       const vx = g.dx / dt;
+      const vy = g.dy / dt;
       hideEdges();
 
       if (!g.active) return;
       if (e.cancelable) e.preventDefault();
 
-      if (g.mode === "bar-page-swipe" && (Math.abs(g.dx) >= 48 || (Math.abs(g.dx) >= 28 && Math.abs(vx) > 0.35))) {
+      if (g.mode === "dismiss-dialog" && (g.dy >= 72 || (g.dy >= 40 && vy > 0.42))) {
+        g.dialogEl?.close?.();
+        haptic(6);
+        callbacks.track?.("gesture", { query: "swipe-close-dialog" });
+      } else if (g.mode === "dismiss-dialog-edge" && (g.dx >= SWIPE_THRESHOLD || (g.dx >= 32 && vx > 0.32))) {
+        g.dialogEl?.close?.();
+        haptic(6);
+        callbacks.track?.("gesture", { query: "edge-close-dialog" });
+      } else if (g.mode === "bar-page-swipe" && (Math.abs(g.dx) >= 48 || (Math.abs(g.dx) >= 28 && Math.abs(vx) > 0.35))) {
         const dir = g.dx < 0 ? 1 : -1;
-        const switched = callbacks.switchPage?.(dir);
+        const switched = switchContextualPage(dir);
         if (switched) {
           haptic(10);
           showHud(dir > 0 ? `${switched} →` : `← ${switched}`, "Kaydırarak geçiş");
           callbacks.track?.("gesture", { query: "bar-page:" + (dir > 0 ? "next" : "prev") });
         }
+      } else if (g.mode === "edge-back" && (g.dx >= SWIPE_THRESHOLD || (g.dx >= 32 && vx > 0.32))) {
+        const label = getBackLabel();
+        haptic(8);
+        triggerEdgeBack();
+        showHud("← " + label, "Geri kaydırma");
+        callbacks.track?.("gesture", { query: "edge-back" });
       } else if (g.mode === "edge-left" && (g.dx >= SWIPE_THRESHOLD || (g.dx >= 32 && vx > 0.32))) {
         haptic(8);
         callbacks.openLeft?.();
@@ -413,11 +525,11 @@
         callbacks.track?.("gesture", { query: "swipe-close-left" });
       } else if (g.mode === "edge-right" && (g.dx <= -SWIPE_THRESHOLD || (g.dx <= -32 && vx < -0.32))) {
         haptic(8);
-        callbacks.openRightEdge?.();
+        openRightNow();
         callbacks.track?.("gesture", { query: "edge-open-right" });
       } else if (g.mode === "close-right" && (g.dx >= SWIPE_THRESHOLD || (g.dx >= 32 && vx > 0.32))) {
         haptic(6);
-        callbacks.closeRight?.();
+        closeRightNow();
         callbacks.track?.("gesture", { query: "swipe-close-right" });
       } else if (g.mode === "close-inspector" && ((g.vertical && g.dy >= 52) || (!g.vertical && (g.dx >= SWIPE_THRESHOLD || (g.dx >= 32 && vx > 0.32))))) {
         haptic(6);
@@ -444,13 +556,21 @@
       if (doc.hidden) onWindowBlur();
     }
 
-    // Keyboard equivalent for page switching & panel controls
+    // Keyboard equivalent for page switching, back navigation & panel controls
     function onKeyDown(e) {
-      if (e.defaultPrevented || !e.altKey || !e.shiftKey) return;
+      if (e.defaultPrevented || !e.altKey) return;
       if (e.target?.closest?.("input,textarea,select,[contenteditable=true]")) return;
+      if (!e.shiftKey && !e.ctrlKey && !e.metaKey && e.key === "ArrowLeft" && hasEdgeBack()) {
+        const label = getBackLabel();
+        e.preventDefault();
+        triggerEdgeBack();
+        showHud("← " + label, "Alt+Sol Ok");
+        return;
+      }
+      if (!e.shiftKey) return;
       if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
         const dir = e.key === "ArrowRight" ? 1 : -1;
-        const switched = callbacks.switchPage?.(dir);
+        const switched = switchContextualPage(dir);
         if (switched) {
           e.preventDefault();
           showHud(dir > 0 ? `${switched} →` : `← ${switched}`, "Alt+Shift+Ok");
@@ -545,24 +665,25 @@
     const vw = Number.isFinite(viewportW) && viewportW > 0 ? viewportW : 1280;
     const docked = !!opts.docked;
     const navW = Number.isFinite(opts.navW) ? opts.navW : 56;
-    const min = 340;
-    const safeDockMax = Math.max(min, vw - navW - 540);
+    const min = 320;
+    const safeDockMax = Math.max(min, vw - navW - 300);
     const max = docked
-      ? Math.max(min, Math.min(600, safeDockMax))
-      : Math.max(min, Math.min(600, Math.round(vw * 0.52)));
-    const defaultW = clamp(Math.round(vw * 0.36), Math.min(380, max), Math.min(460, max));
-    const wideAllowed = !docked || vw >= 1360;
-    const wideW = Math.min(720, Math.max(max + 40, Math.round(vw * 0.62)));
-    const closeBelow = 270;
-    const closeMidpoint = Math.round((closeBelow + min) / 2); // 305px
-    const wideAbove = Math.max(max + 44, Math.round(vw * 0.56));
+      ? Math.max(min, Math.min(Math.round(vw * 0.72), safeDockMax))
+      : Math.max(min, Math.round(vw * 0.78));
+    const defaultW = clamp(Math.round(vw * 0.48), Math.min(380, max), Math.min(680, max));
+    const wideAllowed = !docked || vw >= 1024;
+    const wideW = Math.min(Math.round(vw * 0.72), Math.max(max, 760));
+    const closeBelow = 240;
+    const closeMidpoint = Math.round((closeBelow + min) / 2);
+    const wideAbove = Math.max(max + 36, Math.round(vw * 0.66));
     return { min, defaultW, max, wideW, wideAllowed, closeBelow, closeMidpoint, wideAbove };
   }
 
   function resolveRightDrag(rawW, viewportW, opts = {}) {
     const b = rightBounds(viewportW, opts);
     const raw = Number.isFinite(rawW) ? rawW : b.defaultW;
-    if (raw < b.closeMidpoint) {
+    const dx = Number.isFinite(opts.dx) ? opts.dx : 0;
+    if (raw < b.closeMidpoint || dx >= 130) {
       const preview = Math.max(240, Math.round(240 + Math.max(0, raw - 200) * 0.55));
       return { intent: "close", previewWidth: preview, label: "Kapat →", snapping: true, dim: true, tone: "warn" };
     }
@@ -571,14 +692,14 @@
     }
     if (raw > b.wideAbove && b.wideAllowed) {
       const preview = Math.min(b.wideW + 14, Math.round(b.max + (raw - b.max) * 0.45));
-      return { intent: "wide", previewWidth: preview, label: "← Geniş Odak", snapping: true, dim: false, tone: "accent" };
+      return { intent: "wide", previewWidth: preview, label: "Geniş görünüm", snapping: true, dim: false, tone: "accent" };
     }
     if (raw > b.max) {
       const preview = Math.min(b.max + 14, Math.round(b.max + (raw - b.max) * 0.14));
       return { intent: "max", previewWidth: preview, label: opts.docked ? `${b.max}px · Orta alan koruması` : `${b.max}px · Maks`, snapping: true, dim: false, tone: "accent" };
     }
     if (Math.abs(raw - b.defaultW) <= 12) {
-      return { intent: "default", previewWidth: b.defaultW, label: `${b.defaultW}px · İdeal`, snapping: true, dim: false, tone: "accent" };
+      return { intent: "default", previewWidth: b.defaultW, label: `${b.defaultW}px · Yarım`, snapping: true, dim: false, tone: "accent" };
     }
     const px = Math.round(raw);
     return { intent: "resize", previewWidth: px, label: `${px}px`, snapping: false, dim: false, tone: "neutral" };
@@ -587,7 +708,8 @@
   function commitRightSnap(rawW, viewportW, opts = {}) {
     const b = rightBounds(viewportW, opts);
     const raw = Number.isFinite(rawW) ? rawW : b.defaultW;
-    if (raw < b.closeMidpoint) {
+    const dx = Number.isFinite(opts.dx) ? opts.dx : 0;
+    if (raw < b.closeMidpoint || dx >= 130) {
       return { action: "close", width: b.defaultW, wide: false };
     }
     if (raw > b.wideAbove && b.wideAllowed) {
@@ -670,6 +792,9 @@
     clamp,
     clampRect,
     setGlobalDrag,
+    setContext,
+    clearContext,
+    getContext,
     classifyTwoFinger,
     classifyEdgeSwipe,
     canScrollHorizontally,

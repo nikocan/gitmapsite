@@ -5,6 +5,7 @@ import net from "node:net";
 import dns from "node:dns/promises";
 import fs from "node:fs";
 import path from "node:path";
+import { appUsesFullstackBackend, buildFullstackProjectFiles } from "./fullstack-bundle.mjs";
 
 const DEFAULT_DOCKERFILE = [
   "FROM nginx:alpine",
@@ -258,7 +259,7 @@ export function registerHostingerDeploy({
     );
   }
 
-  async function pushAppToGitHub(user, app, emit) {
+  async function pushAppToGitHub(user, app, emit, opts = {}) {
     need(user.github_token, 412, "Önce GitHub hesabını bağla (Bağlantılar › GitHub).");
     const login = user.github_login;
     need(login, 412, "GitHub kullanıcı adı bulunamadı; GitHub bağlantını yenile.");
@@ -282,23 +283,39 @@ export function registerHostingerDeploy({
       need(repo.ok, 502, "GitHub deposuna erişilemedi: " + (repo.data?.message || repo.status));
     }
 
-    const htmlContent = String(app.html || "<!doctype html><html lang=\"tr\"><body><h1>Gitmapp</h1></body></html>");
-    const exHtml = await ghApi(user.github_token, "GET", `/repos/${repoOwner}/${repoName}/contents/index.html`);
-    const putHtml = await ghApi(user.github_token, "PUT", `/repos/${repoOwner}/${repoName}/contents/index.html`, {
-      message: "Gitmapp: Hostinger VPS yayını güncellendi",
-      content: Buffer.from(htmlContent, "utf8").toString("base64"),
-      ...(exHtml.ok && exHtml.data?.sha ? { sha: exHtml.data.sha } : {})
-    });
-    need(putHtml.ok, 502, "index.html GitHub'a yüklenemedi: " + (putHtml.data?.message || putHtml.status));
-
-    // Dockerfile yoksa varsayılan nginx:alpine Dockerfile ekle
-    const exDf = await ghApi(user.github_token, "GET", `/repos/${repoOwner}/${repoName}/contents/Dockerfile`);
-    if (exDf.status === 404) {
-      emit({ type: "log", line: "Depoda Dockerfile yoktu; üretim için nginx:alpine Dockerfile eklendi." });
-      await ghApi(user.github_token, "PUT", `/repos/${repoOwner}/${repoName}/contents/Dockerfile`, {
-        message: "Gitmapp: otomatik Docker yayın dosyası eklendi",
-        content: Buffer.from(DEFAULT_DOCKERFILE, "utf8").toString("base64")
+    const fullstack = opts.mode === "fullstack" || (opts.mode !== "static" && appUsesFullstackBackend(app.html));
+    if (fullstack) {
+      emit({ type: "log", line: "Full-stack Node.js 22 + SQLite + GitmappAuth Docker paketi GitHub'a yükleniyor..." });
+      const files = buildFullstackProjectFiles(app, { slug: app.slug || repoName });
+      for (const f of files) {
+        const ex = await ghApi(user.github_token, "GET", `/repos/${repoOwner}/${repoName}/contents/${f.path}`);
+        const put = await ghApi(user.github_token, "PUT", `/repos/${repoOwner}/${repoName}/contents/${f.path}`, {
+          message: `Gitmapp Full-Stack: ${f.path}`,
+          content: Buffer.from(f.content, "utf8").toString("base64"),
+          ...(ex.ok && ex.data?.sha ? { sha: ex.data.sha } : {})
+        });
+        need(put.ok, 502, `${f.path} GitHub'a yüklenemedi: ` + (put.data?.message || put.status));
+      }
+      emit({ type: "log", line: `${files.length} full-stack proje dosyası (server.mjs, public/index.html, Dockerfile, docker-compose.yml) yüklendi.` });
+    } else {
+      const htmlContent = String(app.html || "<!doctype html><html lang=\"tr\"><body><h1>Gitmapp</h1></body></html>");
+      const exHtml = await ghApi(user.github_token, "GET", `/repos/${repoOwner}/${repoName}/contents/index.html`);
+      const putHtml = await ghApi(user.github_token, "PUT", `/repos/${repoOwner}/${repoName}/contents/index.html`, {
+        message: "Gitmapp: Hostinger VPS yayını güncellendi",
+        content: Buffer.from(htmlContent, "utf8").toString("base64"),
+        ...(exHtml.ok && exHtml.data?.sha ? { sha: exHtml.data.sha } : {})
       });
+      need(putHtml.ok, 502, "index.html GitHub'a yüklenemedi: " + (putHtml.data?.message || putHtml.status));
+
+      // Dockerfile yoksa varsayılan nginx:alpine Dockerfile ekle
+      const exDf = await ghApi(user.github_token, "GET", `/repos/${repoOwner}/${repoName}/contents/Dockerfile`);
+      if (exDf.status === 404) {
+        emit({ type: "log", line: "Depoda Dockerfile yoktu; üretim için nginx:alpine Dockerfile eklendi." });
+        await ghApi(user.github_token, "PUT", `/repos/${repoOwner}/${repoName}/contents/Dockerfile`, {
+          message: "Gitmapp: otomatik Docker yayın dosyası eklendi",
+          content: Buffer.from(DEFAULT_DOCKERFILE, "utf8").toString("base64")
+        });
+      }
     }
 
     const repoMeta = await ghApi(user.github_token, "GET", `/repos/${repoOwner}/${repoName}`);
@@ -494,7 +511,7 @@ export function registerHostingerDeploy({
       let branch = "main";
 
       if (user.github_token) {
-        const pushed = await pushAppToGitHub(user, app, emit);
+        const pushed = await pushAppToGitHub(user, app, emit, { mode: body.mode });
         repoUrl = pushed.repoUrl;
         repoName = pushed.repoName;
         branch = pushed.branch;

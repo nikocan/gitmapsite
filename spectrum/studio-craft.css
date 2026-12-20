@@ -234,7 +234,7 @@
  :root[data-spectrum] .gm-live-trigger.is-live .gm-live-label { display: none; }
 }
 :root[data-spectrum] :is(.gm-live-trigger, .gm-prompt-live-dot, .gm-dot-mini-orb):focus-visible {
- outline:0;box-shadow:0 6px 22px -6px color-mix(in srgb,var(--spectrum-focus) 70%,transparent),0 0 16px 2px color-mix(in srgb,var(--spectrum-focus) 38%,transparent);
+ outline:0;box-shadow:0 2px 10px -2px color-mix(in oklab,var(--spectrum-focus) 36%,transparent),0 0 6px 0 color-mix(in oklab,var(--spectrum-focus) 22%,transparent);
  outline-offset: 2px;
 }
 
@@ -284,10 +284,10 @@
 }
 
 :root[data-spectrum] .gm-prompt-live-dot {
- display:inline-grid;place-items:center;width:44px;min-width:44px;height:44px;min-height:44px;padding:0;border:0;border-radius:50%;
- background:transparent;cursor:pointer;flex:none
+ display:inline-flex;align-items:center;justify-content:center;gap:7px;width:auto;min-width:38px;height:38px;min-height:38px;padding:0 13px 0 11px;border:0;border-radius:999px;
+ background:linear-gradient(135deg,#059669 0%,#0d9488 100%);color:#ffffff;cursor:pointer;flex:none
 }
-:root[data-spectrum] .gm-prompt-live-dot:hover{background:var(--spectrum-hover)}
+:root[data-spectrum] .gm-prompt-live-dot:hover{filter:brightness(1.06)}
 
 /* ---------------- Single-Frame Prompt Capsules (Zero Double Focus Ring) ---------------- */
 :root[data-spectrum] .app.work-shell :is(form.gbox.prompt-shell, .home-reference-composer, .cp .cp-box.prompt-editor, .ka-prompt.workspace-prompt, .gm-dot-composer) {

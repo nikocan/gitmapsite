@@ -2990,6 +2990,106 @@ progress.os-ring::-moz-progress-bar {
   }
 }
 
+.os-cust-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-bottom: 4px;
+}
+.os-cust-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.os-cust-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.os-cust-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--ink, #e2e8f0) 6%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ink, #e2e8f0) 14%, transparent);
+}
+.os-cust-row.is-hidden {
+  opacity: 0.72;
+}
+.os-cust-row-main {
+  display: grid;
+  grid-template-columns: 1fr minmax(112px, 38%);
+  gap: 8px;
+}
+.os-cust-row-main input,
+.os-cust-row-main select,
+.os-cust-opt input,
+.os-cust-add input,
+.os-cust-add select {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--ink, #e2e8f0) 18%, transparent);
+  background: color-mix(in srgb, var(--bg, #0f172a) 88%, var(--ink, #e2e8f0) 12%);
+  color: inherit;
+  font: inherit;
+}
+.os-cust-row-acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.os-cust-add {
+  display: grid;
+  grid-template-columns: 1fr minmax(108px, 32%) auto;
+  gap: 8px;
+  align-items: center;
+}
+.os-cust-ico-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 40px;
+  min-height: 40px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--ink, #e2e8f0) 14%, transparent);
+  background: color-mix(in srgb, var(--ink, #e2e8f0) 5%, transparent);
+  color: inherit;
+  cursor: pointer;
+}
+.os-cust-ico-btn.is-active {
+  background: color-mix(in srgb, var(--acc, #6366f1) 24%, transparent);
+  border-color: var(--acc, #6366f1);
+}
+.os-cust-colors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 4px;
+}
+.os-cust-col-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  cursor: pointer;
+}
+.os-cust-col-btn.is-active {
+  box-shadow: 0 0 10px 2px color-mix(in srgb, var(--ink, #ffffff) 65%, transparent);
+}
+@media (max-width: 480px) {
+  .os-cust-add {
+    grid-template-columns: 1fr 1fr;
+  }
+  .os-cust-add button {
+    grid-column: 1 / -1;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .os-springboard::before,
   .os-springboard::after,

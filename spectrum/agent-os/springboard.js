@@ -542,9 +542,18 @@
       }
     }
 
+    var linkedBridgeCleanup = null;
+    function clearLinkedBridge() {
+      if (typeof linkedBridgeCleanup === "function") {
+        try { linkedBridgeCleanup(); } catch {}
+        linkedBridgeCleanup = null;
+      }
+    }
+
     function openApp(appKey, sourceEl) {
       var meta = resolveAppMeta(appKey);
       if (!meta) return;
+      clearLinkedBridge();
       if (osState.jiggle) { toggleJiggle(false); }
       if (osState.activeApp !== appKey && modAskInput) {
         modAskInput.value = "";
@@ -557,6 +566,7 @@
 
     function closeApp() {
       if (!osState.activeApp) return;
+      clearLinkedBridge();
       osState.activeApp = null;
       runViewTransition(syncStageDom, null, pagesEl);
     }
@@ -769,10 +779,20 @@
     // ==================== Linked Studio App & Interactive Mini-App Renderers ====================
     function renderLinkedAppPane(meta) {
       var lapp = meta.linkedApp;
+      clearLinkedBridge();
       navActionsEl.replaceChildren();
       modScrollEl.replaceChildren();
       if (!lapp) return;
       modDockForm.dataset.modId = "";
+
+      var studioBtn = el("button", "os-nav-btn", "Stüdyo’da Düzenle");
+      studioBtn.type = "button";
+      studioBtn.setAttribute("aria-label", (lapp.title || lapp.appTitle || "Projeyi") + " Stüdyo’da düzenle");
+      studioBtn.addEventListener("click", function () {
+        var base = String(B.siteUrl || "https://gitmapp.com").replace(/\/$/, "");
+        window.open(base + "/#studyo?app=" + encodeURIComponent(lapp.appId), "_blank", "noopener");
+      });
+      navActionsEl.appendChild(studioBtn);
 
       var refBtn = el("button", "os-nav-btn", "Yenile");
       refBtn.type = "button";
@@ -802,8 +822,100 @@
       wrap.appendChild(frame);
       modScrollEl.appendChild(wrap);
 
-      apiReq("GET", "/api/dot-factory/mobile/" + encodeURIComponent(B.agentId) + "/linked-apps/" + encodeURIComponent(lapp.appId) + "/render?format=json")
+      var bridgeNonce = "bn_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 12);
+      var activeModuleId = linkedModule?.id || "";
+
+      function resolveBridgeModuleId() {
+        if (activeModuleId) return activeModuleId;
+        var mMatch = modulesList().find(function (m) { return m.customStyle?.mobileLabApp === lapp.appId; });
+        if (mMatch) { activeModuleId = mMatch.id; return mMatch.id; }
+        var first = modulesList()[0];
+        return first ? first.id : "";
+      }
+
+      function replyBridge(reqId, result, errorMsg) {
+        try {
+          if (frame.contentWindow) {
+            frame.contentWindow.postMessage({
+              __gmAgentBridgeReply: true,
+              nonce: bridgeNonce,
+              reqId: reqId,
+              ...(errorMsg ? { error: errorMsg } : { result: result }),
+            }, "*");
+          }
+        } catch {}
+      }
+
+      function onBridgeMessage(ev) {
+        if (ev.source !== frame.contentWindow) return;
+        var d = ev.data;
+        if (!d || d.__gmAgentBridge !== true || d.nonce !== bridgeNonce) return;
+        var reqId = String(d.reqId || "");
+        var action = String(d.action || "");
+        var payload = d.payload && typeof d.payload === "object" ? d.payload : {};
+
+        if (action === "records.list") {
+          var mid = resolveBridgeModuleId();
+          var modObj = modulesList().find(function (m) { return m.id === mid; }) || null;
+          replyBridge(reqId, { module: modObj ? { id: modObj.id, title: modObj.title, fields: modObj.fields } : null, records: modObj?.records || [] });
+          return;
+        }
+        if (action === "records.add") {
+          var addMid = resolveBridgeModuleId();
+          if (!addMid) { replyBridge(reqId, null, "Bağlı kayıt modülü bulunamadı."); return; }
+          apiReq("POST", "/api/dot-factory/mobile/" + encodeURIComponent(B.agentId) + "/modules/" + encodeURIComponent(addMid) + "/records", {
+            title: String(payload.title || "").slice(0, 160),
+            status: String(payload.status || "acik").slice(0, 30),
+            ...(payload.amountTl !== undefined ? { amountTl: payload.amountTl } : {}),
+            ...(payload.amountKurus !== undefined ? { amountKurus: payload.amountKurus } : {}),
+            data: payload.data && typeof payload.data === "object" ? payload.data : {},
+          }).then(function (res) {
+            if (res.home) state.data = res.home;
+            replyBridge(reqId, { record: res.record || null });
+          }).catch(function (err) {
+            replyBridge(reqId, null, err.message || "Kayıt eklenemedi.");
+          });
+          return;
+        }
+        if (action === "records.update") {
+          var ridVal = String(payload.recordId || "").trim();
+          if (!ridVal) { replyBridge(reqId, null, "Kayıt kimliği gerekli."); return; }
+          var pObj = payload.patch && typeof payload.patch === "object" ? payload.patch : {};
+          apiReq("PATCH", "/api/dot-factory/mobile/" + encodeURIComponent(B.agentId) + "/records/" + encodeURIComponent(ridVal), pObj)
+            .then(function (res) {
+              if (res.home) state.data = res.home;
+              replyBridge(reqId, { ok: true });
+            }).catch(function (err) {
+              replyBridge(reqId, null, err.message || "Kayıt güncellenemedi.");
+            });
+          return;
+        }
+        if (action === "ask") {
+          var msgText = String(payload.message || "").trim();
+          if (msgText.length < 2) { replyBridge(reqId, null, "Kısa bir mesaj yazın."); return; }
+          apiReq("POST", "/api/dot-factory/mobile/" + encodeURIComponent(B.agentId) + "/speak", {
+            text: msgText.slice(0, 2000),
+            channel: "text",
+            moduleId: resolveBridgeModuleId(),
+          }).then(function (res) {
+            if (res.home) state.data = res.home;
+            replyBridge(reqId, { reply: res.reply || "", surface: res.surface || null, intent: res.intent || "" });
+          }).catch(function (err) {
+            replyBridge(reqId, null, err.message || "Asistan yanıt veremedi.");
+          });
+          return;
+        }
+        replyBridge(reqId, null, "Desteklenmeyen köprü eylemi.");
+      }
+
+      window.addEventListener("message", onBridgeMessage);
+      linkedBridgeCleanup = function () {
+        window.removeEventListener("message", onBridgeMessage);
+      };
+
+      apiReq("GET", "/api/dot-factory/mobile/" + encodeURIComponent(B.agentId) + "/linked-apps/" + encodeURIComponent(lapp.appId) + "/render?format=json&bridge=1&nonce=" + encodeURIComponent(bridgeNonce))
         .then(function (res) {
+          if (res.linkedModuleId) activeModuleId = res.linkedModuleId;
           statusCard.hidden = true;
           frame.hidden = false;
           frame.srcdoc = res.html || "<!doctype html><body><p>Önizleme bulunamadı.</p></body>";
@@ -1374,6 +1486,26 @@
           });
       });
       studioBar.appendChild(pubBtn);
+      if (mod.publishedUrl) {
+        var repubBtn = el("button", "os-studio-btn");
+        repubBtn.type = "button";
+        repubBtn.setAttribute("aria-label", mod.title + " yayındaki sayfasını güncelle");
+        repubBtn.appendChild(makeSvg("refresh", 14));
+        repubBtn.appendChild(el("span", "", "Güncelle"));
+        repubBtn.addEventListener("click", function () {
+          repubBtn.disabled = true;
+          apiReq("POST", "/api/dot-factory/mobile/" + encodeURIComponent(B.agentId) + "/modules/" + encodeURIComponent(mod.id) + "/publish", {})
+            .then(function (res) {
+              if (res.home) state.data = res.home;
+              renderAllSafe();
+              showToast("Güncelleme onay kartı hazır — Asistan sekmesinden Onayla dediğinde aynı adreste güncellenir.");
+            }).catch(function (err) {
+              repubBtn.disabled = false;
+              showToast(err.message || "Güncelleme isteği oluşturulamadı");
+            });
+        });
+        studioBar.appendChild(repubBtn);
+      }
       modScrollEl.appendChild(studioBar);
 
       // Purpose-Adaptive Health / Domain Dashboard Hero
@@ -1440,7 +1572,7 @@
       toolbar.appendChild(searchWrap);
 
       var filterValues = ["all", "acik", "tamamlandi"];
-      (mod.fields || []).forEach(function (f) {
+      (mod.fields || []).filter(function (f) { return f && !f.hidden; }).forEach(function (f) {
         if (f.type === "status" && Array.isArray(f.options)) {
           f.options.forEach(function (opt) {
             var low = String(opt).toLocaleLowerCase("tr");
@@ -1546,7 +1678,7 @@
       var table = el("table", "os-table");
       var thead = document.createElement("thead");
       var hr = document.createElement("tr");
-      var dynFields = (mod.fields || []).slice(0, 4);
+      var dynFields = (mod.fields || []).filter(function (f) { return f && !f.hidden; }).slice(0, 4);
 
       function addTh(txt) {
         var th = el("th", "", txt);
@@ -1686,7 +1818,7 @@
 
         if (hits.length) metaRow.appendChild(el("span", "os-breach-tag", hits[0].label || "Kural Uyarısı"));
 
-        (mod.fields || []).forEach(function (f) {
+        (mod.fields || []).filter(function (f) { return f && !f.hidden; }).forEach(function (f) {
           var v = rec.data?.[f.key];
           if (v !== undefined && v !== null && String(v).trim() !== "") {
             var chip = el("span", "os-rec-chip");
@@ -2170,7 +2302,7 @@
 
         var fieldInputs = {};
         var hasCurrencyField = false;
-        (mod.fields || []).forEach(function (f, idx) {
+        (mod.fields || []).filter(function (f) { return f && !f.hidden; }).forEach(function (f, idx) {
           if (f.type === "currency") hasCurrencyField = true;
           var keyLow = String(f.key || "").toLocaleLowerCase("tr").trim();
           var lblLow = String(f.label || "").toLocaleLowerCase("tr").trim();
@@ -2509,11 +2641,96 @@
           { id: "glass", name: "Işık Parıltısı", desc: "İnce yüzey parıltısı" },
           { id: "pulse", name: "Canlı Ritim", desc: "Vurgulara hafif nabız" }
         ];
+        var selTitle = mod.title || "";
+        var selDesc = mod.description || "";
+        var selIcon = mod.icon || "grid";
+        var selColor = mod.color || "#2563eb";
         var selTheme = mod.themeId || "aurora";
         var selMotion = mod.motionPreset || "calm";
         var selView = osState.viewOverride[mod.id] || mod.viewMode || "cards";
+        var draftFields = (Array.isArray(mod.fields) ? mod.fields : []).map(function (f) {
+          return {
+            key: f.key,
+            label: f.label || f.key,
+            type: ["text", "number", "currency", "status", "date"].indexOf(f.type) >= 0 ? f.type : "text",
+            options: Array.isArray(f.options) ? f.options.slice() : [],
+            hidden: f.hidden === true,
+          };
+        });
+        var rawKpis = Array.isArray(mod.kpiDefs) && mod.kpiDefs.length
+          ? mod.kpiDefs
+          : (Array.isArray(mod.kpis) && mod.kpis.length
+              ? mod.kpis.map(function (k) { return { label: k.label || "Ölçüm", op: /tutar|hacim|toplam/i.test(k.label || "") && String(k.value || "").indexOf("₺") >= 0 ? "sum" : /a[çc][ıi]k/i.test(k.label || "") ? "open" : "count" }; })
+              : [{ label: "Toplam Kayıt", op: "count" }, { label: "Açık İşlem", op: "open" }]);
+        var draftKpis = rawKpis.slice(0, 4).map(function (k) {
+          return { label: k.label || "Ölçüm", op: ["count", "open", "sum"].indexOf(k.op) >= 0 ? k.op : "count" };
+        });
 
         var wrap = el("div", "os-form");
+
+        // 3-Tab Bar (Görünüm / Alanlar / Özetler)
+        var tabBar = el("div", "os-cust-tabs");
+        tabBar.setAttribute("role", "tablist");
+        tabBar.setAttribute("aria-label", "Özelleştirme bölümleri");
+        var paneLook = el("div", "os-cust-pane");
+        var paneFields = el("div", "os-cust-pane");
+        var paneKpis = el("div", "os-cust-pane");
+        paneFields.hidden = true;
+        paneKpis.hidden = true;
+
+        var tabDefs = [
+          ["look", "Görünüm", paneLook],
+          ["fields", "Alanlar (" + draftFields.length + ")", paneFields],
+          ["kpis", "Özetler (" + draftKpis.length + ")", paneKpis],
+        ];
+        var tabBtns = {};
+        function switchCustTab(id) {
+          tabDefs.forEach(function (td) {
+            var active = td[0] === id;
+            td[2].hidden = !active;
+            if (tabBtns[td[0]]) {
+              tabBtns[td[0]].classList.toggle("pri", active);
+              tabBtns[td[0]].setAttribute("aria-selected", active ? "true" : "false");
+            }
+          });
+        }
+        tabDefs.forEach(function (td) {
+          var tb = el("button", "btn-pill" + (td[0] === "look" ? " pri" : ""), td[1]);
+          tb.type = "button";
+          tb.setAttribute("role", "tab");
+          tb.setAttribute("aria-selected", td[0] === "look" ? "true" : "false");
+          tb.addEventListener("click", function () { switchCustTab(td[0]); });
+          tabBtns[td[0]] = tb;
+          tabBar.appendChild(tb);
+        });
+        wrap.appendChild(tabBar);
+
+        // --- TAB 1: GÖRÜNÜM ---
+        var fTitle = el("div", "os-field");
+        var lTitle = el("label", "", "Uygulama Adı");
+        lTitle.setAttribute("for", "osCustTitleIn");
+        var iTitle = el("input");
+        iTitle.id = "osCustTitleIn";
+        iTitle.maxLength = 90;
+        iTitle.value = selTitle;
+        iTitle.addEventListener("input", function () { selTitle = iTitle.value; });
+        fTitle.appendChild(lTitle);
+        fTitle.appendChild(iTitle);
+        paneLook.appendChild(fTitle);
+
+        var fDesc = el("div", "os-field");
+        var lDesc = el("label", "", "Kısa Açıklama");
+        lDesc.setAttribute("for", "osCustDescIn");
+        var iDesc = el("input");
+        iDesc.id = "osCustDescIn";
+        iDesc.maxLength = 240;
+        iDesc.value = selDesc;
+        iDesc.placeholder = "Bu uygulama neyi takip eder?";
+        iDesc.addEventListener("input", function () { selDesc = iDesc.value; });
+        fDesc.appendChild(lDesc);
+        fDesc.appendChild(iDesc);
+        paneLook.appendChild(fDesc);
+
         var fTheme = el("div", "os-field");
         fTheme.appendChild(el("label", "", "Uygulama Teması"));
         var thGrid = el("div", "os-theme-grid");
@@ -2543,7 +2760,7 @@
           thGrid.appendChild(b);
         });
         fTheme.appendChild(thGrid);
-        wrap.appendChild(fTheme);
+        paneLook.appendChild(fTheme);
 
         var fMotion = el("div", "os-field");
         fMotion.appendChild(el("label", "", "Hareket Efekti"));
@@ -2566,7 +2783,7 @@
           moRow.appendChild(mb);
         });
         fMotion.appendChild(moRow);
-        wrap.appendChild(fMotion);
+        paneLook.appendChild(fMotion);
 
         var fView = el("div", "os-field");
         fView.appendChild(el("label", "", "Görünüm Düzeni"));
@@ -2588,7 +2805,235 @@
           vwRow.appendChild(vb);
         });
         fView.appendChild(vwRow);
-        wrap.appendChild(fView);
+        paneLook.appendChild(fView);
+
+        var fIcon = el("div", "os-field");
+        fIcon.appendChild(el("label", "", "Simge & Vurgu Rengi"));
+        var icoRow = el("div", "os-studio-bar is-wrap");
+        var icoBtns = [];
+        PICKABLE_ICONS.slice(0, 14).forEach(function (ik) {
+          var ib = el("button", "os-cust-ico-btn" + (ik === selIcon ? " is-active" : ""));
+          ib.type = "button";
+          ib.setAttribute("aria-label", ik + " simgesini seç");
+          ib.setAttribute("aria-pressed", ik === selIcon ? "true" : "false");
+          ib.appendChild(makeSvg(ik, 16));
+          ib.addEventListener("click", function () {
+            selIcon = ik;
+            icoBtns.forEach(function (x) {
+              var on = x === ib;
+              x.classList.toggle("is-active", on);
+              x.setAttribute("aria-pressed", on ? "true" : "false");
+            });
+          });
+          icoBtns.push(ib);
+          icoRow.appendChild(ib);
+        });
+        fIcon.appendChild(icoRow);
+        var colRow = el("div", "os-cust-colors");
+        var colBtns = [];
+        OS_COLORS.forEach(function (hex) {
+          var cb = el("button", "os-cust-col-btn" + (hex.toLowerCase() === String(selColor).toLowerCase() ? " is-active" : ""));
+          cb.type = "button";
+          cb.style.background = hex;
+          cb.setAttribute("aria-label", hex + " rengini seç");
+          cb.setAttribute("aria-pressed", hex.toLowerCase() === String(selColor).toLowerCase() ? "true" : "false");
+          cb.addEventListener("click", function () {
+            selColor = hex;
+            colBtns.forEach(function (x) {
+              var on = x === cb;
+              x.classList.toggle("is-active", on);
+              x.setAttribute("aria-pressed", on ? "true" : "false");
+            });
+          });
+          colBtns.push(cb);
+          colRow.appendChild(cb);
+        });
+        fIcon.appendChild(colRow);
+        paneLook.appendChild(fIcon);
+        wrap.appendChild(paneLook);
+
+        // --- TAB 2: ALANLAR (VERİ KAYIPSIZ ŞEMA EDİTÖRÜ) ---
+        var fieldsListEl = el("div", "os-cust-list");
+        function slugKey(raw) {
+          return String(raw || "")
+            .toLocaleLowerCase("tr")
+            .replace(/ğ/g, "g").replace(/ü/g, "u").replace(/ş/g, "s").replace(/ı/g, "i").replace(/ö/g, "o").replace(/ç/g, "c")
+            .replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 40) || ("alan_" + (draftFields.length + 1));
+        }
+        function renderFieldsEditor() {
+          if (tabBtns.fields) tabBtns.fields.textContent = "Alanlar (" + draftFields.length + ")";
+          fieldsListEl.replaceChildren();
+          if (!draftFields.length) {
+            fieldsListEl.appendChild(el("p", "prose", "Henüz özel alan yok. Aşağıdan ilk alanı ekle."));
+            return;
+          }
+          draftFields.forEach(function (f, idx) {
+            var row = el("div", "os-cust-row" + (f.hidden ? " is-hidden" : ""));
+            var main = el("div", "os-cust-row-main");
+            var lIn = el("input");
+            lIn.type = "text";
+            lIn.maxLength = 50;
+            lIn.value = f.label;
+            lIn.setAttribute("aria-label", (idx + 1) + ". alan etiketi");
+            lIn.addEventListener("input", function () { f.label = lIn.value; });
+            var tSel = el("select");
+            tSel.setAttribute("aria-label", (idx + 1) + ". alan türü");
+            [["text", "Metin"], ["number", "Sayı"], ["currency", "Tutar (₺)"], ["status", "Durum"], ["date", "Tarih"]].forEach(function (pair) {
+              var o = el("option", "", pair[1]);
+              o.value = pair[0];
+              if (f.type === pair[0]) o.selected = true;
+              tSel.appendChild(o);
+            });
+            main.appendChild(lIn);
+            main.appendChild(tSel);
+            row.appendChild(main);
+
+            var optWrap = el("div", "os-cust-opt");
+            optWrap.hidden = f.type !== "status";
+            var optIn = el("input");
+            optIn.type = "text";
+            optIn.placeholder = "Seçenekler (virgülle): Yeni, Teklif, Kazanıldı";
+            optIn.setAttribute("aria-label", (f.label || f.key) + " durum seçenekleri");
+            optIn.value = Array.isArray(f.options) ? f.options.join(", ") : "";
+            optIn.addEventListener("input", function () {
+              f.options = optIn.value.split(",").map(function (s) { return s.trim(); }).filter(Boolean).slice(0, 8);
+            });
+            optWrap.appendChild(optIn);
+            row.appendChild(optWrap);
+
+            tSel.addEventListener("change", function () {
+              f.type = tSel.value;
+              optWrap.hidden = f.type !== "status";
+              if (f.type === "status" && (!f.options || !f.options.length)) {
+                f.options = ["Açık", "Tamamlandı"];
+                optIn.value = f.options.join(", ");
+              }
+            });
+
+            var ctrls = el("div", "os-cust-row-acts");
+            if (f.hidden) ctrls.appendChild(el("span", "tag warm", "Gizli"));
+            var upB = el("button", "os-nav-btn", "↑");
+            upB.type = "button";
+            upB.disabled = idx === 0;
+            upB.setAttribute("aria-label", (f.label || f.key) + " alanını yukarı taşı");
+            upB.addEventListener("click", function () {
+              var tmp = draftFields[idx - 1];
+              draftFields[idx - 1] = draftFields[idx];
+              draftFields[idx] = tmp;
+              renderFieldsEditor();
+            });
+            var dnB = el("button", "os-nav-btn", "↓");
+            dnB.type = "button";
+            dnB.disabled = idx === draftFields.length - 1;
+            dnB.setAttribute("aria-label", (f.label || f.key) + " alanını aşağı taşı");
+            dnB.addEventListener("click", function () {
+              var tmp = draftFields[idx + 1];
+              draftFields[idx + 1] = draftFields[idx];
+              draftFields[idx] = tmp;
+              renderFieldsEditor();
+            });
+            var hidB = el("button", "os-nav-btn", f.hidden ? "Göster" : "Gizle");
+            hidB.type = "button";
+            hidB.setAttribute("aria-label", (f.label || f.key) + (f.hidden ? " alanını göster" : " alanını gizle"));
+            hidB.addEventListener("click", function () {
+              f.hidden = !f.hidden;
+              renderFieldsEditor();
+            });
+            ctrls.appendChild(upB);
+            ctrls.appendChild(dnB);
+            ctrls.appendChild(hidB);
+            row.appendChild(ctrls);
+            fieldsListEl.appendChild(row);
+          });
+        }
+        paneFields.appendChild(el("p", "prose", "Geçmiş kayıtlar silinmez; bir alanı gizlediğinde verisi arka planda korunur."));
+        paneFields.appendChild(fieldsListEl);
+
+        var addFieldBox = el("div", "os-cust-add");
+        var nfLbl = el("input");
+        nfLbl.type = "text";
+        nfLbl.maxLength = 50;
+        nfLbl.placeholder = "Yeni alan adı (örn. Öncelik, Vade)";
+        nfLbl.setAttribute("aria-label", "Yeni alan adı");
+        var nfType = el("select");
+        nfType.setAttribute("aria-label", "Yeni alan türü");
+        [["text", "Metin"], ["number", "Sayı"], ["currency", "Tutar (₺)"], ["status", "Durum"], ["date", "Tarih"]].forEach(function (pair) {
+          var o = el("option", "", pair[1]);
+          o.value = pair[0];
+          nfType.appendChild(o);
+        });
+        var nfBtn = el("button", "btn-pill pri", "+ Alan Ekle");
+        nfBtn.type = "button";
+        nfBtn.addEventListener("click", function () {
+          var lbl = nfLbl.value.trim();
+          if (lbl.length < 2) { showToast("Alan adı en az 2 karakter olmalı."); return; }
+          if (draftFields.length >= 16) { showToast("En fazla 16 alan tanımlanabilir."); return; }
+          var key = slugKey(lbl);
+          if (draftFields.some(function (x) { return x.key === key; })) key = key + "_" + (draftFields.length + 1);
+          var entry = { key: key, label: lbl, type: nfType.value, hidden: false };
+          if (entry.type === "status") entry.options = ["Açık", "İşlemde", "Tamamlandı"];
+          draftFields.push(entry);
+          nfLbl.value = "";
+          renderFieldsEditor();
+        });
+        addFieldBox.appendChild(nfLbl);
+        addFieldBox.appendChild(nfType);
+        addFieldBox.appendChild(nfBtn);
+        paneFields.appendChild(addFieldBox);
+        renderFieldsEditor();
+        wrap.appendChild(paneFields);
+
+        // --- TAB 3: ÖZETLER (KPI) ---
+        var kpisListEl = el("div", "os-cust-list");
+        function renderKpisEditor() {
+          if (tabBtns.kpis) tabBtns.kpis.textContent = "Özetler (" + draftKpis.length + ")";
+          kpisListEl.replaceChildren();
+          draftKpis.forEach(function (k, idx) {
+            var row = el("div", "os-cust-row");
+            var main = el("div", "os-cust-row-main");
+            var kIn = el("input");
+            kIn.type = "text";
+            kIn.maxLength = 40;
+            kIn.value = k.label;
+            kIn.setAttribute("aria-label", (idx + 1) + ". özet gösterge başlığı");
+            kIn.addEventListener("input", function () { k.label = kIn.value; });
+            var opSel = el("select");
+            opSel.setAttribute("aria-label", (idx + 1) + ". özet hesaplama türü");
+            [["count", "Toplam Kayıt"], ["open", "Açık İşlem"], ["sum", "Toplam Tutar (₺)"]].forEach(function (pair) {
+              var o = el("option", "", pair[1]);
+              o.value = pair[0];
+              if (k.op === pair[0]) o.selected = true;
+              opSel.appendChild(o);
+            });
+            opSel.addEventListener("change", function () { k.op = opSel.value; });
+            main.appendChild(kIn);
+            main.appendChild(opSel);
+            row.appendChild(main);
+            if (draftKpis.length > 1) {
+              var rmB = el("button", "os-nav-btn", "Kaldır");
+              rmB.type = "button";
+              rmB.setAttribute("aria-label", (k.label || "Özet") + " göstergesini kaldır");
+              rmB.addEventListener("click", function () {
+                draftKpis.splice(idx, 1);
+                renderKpisEditor();
+              });
+              row.appendChild(rmB);
+            }
+            kpisListEl.appendChild(row);
+          });
+        }
+        paneKpis.appendChild(el("p", "prose", "Uygulama üstünde en fazla 4 özet gösterge kartı gösterebilirsin."));
+        paneKpis.appendChild(kpisListEl);
+        var addKpiB = el("button", "btn-pill", "+ Özet Gösterge Ekle");
+        addKpiB.type = "button";
+        addKpiB.addEventListener("click", function () {
+          if (draftKpis.length >= 4) { showToast("En fazla 4 özet gösterge eklenebilir."); return; }
+          draftKpis.push({ label: draftKpis.some(function (x) { return x.op === "sum"; }) ? "Yeni Sayım" : "Toplam Tutar", op: draftKpis.some(function (x) { return x.op === "sum"; }) ? "count" : "sum" });
+          renderKpisEditor();
+        });
+        paneKpis.appendChild(addKpiB);
+        renderKpisEditor();
+        wrap.appendChild(paneKpis);
 
         var acts = el("div", "os-dialog-actions");
         var saved = false;
@@ -2603,18 +3048,30 @@
         var saveBtn = el("button", "btn-pill pri", "Kaydet ve Uygula");
         saveBtn.type = "button";
         saveBtn.addEventListener("click", function () {
+          var cleanTitle = selTitle.trim();
+          if (cleanTitle.length < 2) {
+            showToast("Uygulama adı en az 2 karakter olmalı.");
+            switchCustTab("look");
+            return;
+          }
           saveBtn.disabled = true;
           osState.viewOverride[mod.id] = selView;
           apiReq("PATCH", "/api/dot-factory/mobile/" + encodeURIComponent(B.agentId) + "/modules/" + encodeURIComponent(mod.id), {
+            title: cleanTitle,
+            description: selDesc.trim(),
+            icon: selIcon,
+            color: selColor,
             themeId: selTheme,
             motionPreset: selMotion,
-            viewMode: selView
+            viewMode: selView,
+            fields: draftFields,
+            kpis: draftKpis
           }).then(function (res) {
             saved = true;
             if (res.home) state.data = res.home;
             closeModal();
             renderAllSafe();
-            showToast("Görünüm ve hareket efekti kaydedildi");
+            showToast("Uygulama ayarları, alanlar ve özetler kaydedildi");
           }).catch(function (err) {
             saveBtn.disabled = false;
             showToast(err.message || "Ayarlar kaydedilemedi");

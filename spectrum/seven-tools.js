@@ -123,7 +123,86 @@ function studioHistoryMessage({role,content,log}){
  const facts=role==="assistant"&&log&&!log.running?studioFacts(log):"";
  return {role,content:facts&&facts!==content?content+"\n"+facts:content};
 }
-const RS_STAGES=["Anlama","Plan","Kodlama","Doğrulama","Kayıt"];
+const RS_STAGES=[
+ {key:"understand",label:"Anlama",icon:"eye"},
+ {key:"plan",label:"Plan",icon:"compass"},
+ {key:"code",label:"Kodlama",icon:"code"},
+ {key:"verify",label:"Doğrulama",icon:"shield"},
+ {key:"save",label:"Kayıt",icon:"branch"}
+];
+function formatStudioRepoName(raw){
+ const s=String(raw||"").trim();
+ if(!s)return "";
+ if(/^app:[a-zA-Z0-9_-]{4,}$/.test(s))return "";
+ if(/^local:[a-zA-Z0-9_-]+$/i.test(s))return "";
+ return s.replace(/^https?:\/\/github\.com\//i,"").replace(/\.git$/i,"");
+}
+function formatStudioWorkspace(workspace,projectTitle){
+ const repo=formatStudioRepoName(workspace?.repo);
+ const selected=Array.isArray(workspace?.selectedRepos)?workspace.selectedRepos.map(formatStudioRepoName).filter(Boolean):[];
+ const count=Math.max(selected.length,Number(workspace?.repoCount)||0);
+ const extra=repo&&count>1?count-1:(!repo&&count>0?count:0);
+ const branch=String(workspace?.branch||"").trim();
+ const cleanTitle=String(projectTitle||workspace?.title||"").trim();
+ const isAppId=/^app:[a-zA-Z0-9_-]{4,}$/.test(String(workspace?.repo||"").trim());
+ const label=repo||(cleanTitle||(isAppId?"Gitmapp Projesi":"Yerel taslak"));
+ const shortLabel=label.length>32?label.slice(0,30).trim()+"…":label;
+ const icon=repo?"github":(workspace?.isCloud||isAppId)?"cloud":"folder";
+ const tooltip=[cleanTitle&&repo?cleanTitle:null,repo||null,branch?("dal: "+branch):null,workspace?.repoRouting?.reason||null].filter(Boolean).join(" · ");
+ return {repo,branch,title:cleanTitle,label:shortLabel,extra,icon,tooltip:tooltip||label,isLinked:!!repo};
+}
+function studioStepIcon(event){
+ if(!event)return "sparkles";
+ const t=String(event.tool||"").toLowerCase();
+ const txt=String(event.text||"").toLocaleLowerCase("tr");
+ if(t==="grep"||t==="search"||/araştır|arad|tarıy|tara|buldu|web/.test(txt))return /site|web|http|kaynak/.test(txt)?"globe":"search";
+ if(t==="read"||t==="list"||/oku|incel|açtı/.test(txt))return "file";
+ if(t==="edit"||t==="write"||/değiştir|düzenle|güncelle|yama|ekled/.test(txt))return "edit";
+ if(t==="generation"||t==="code"||t==="run_script"||/kodl|yazı|üret/.test(txt))return "code";
+ if(t==="validation"||t==="checks"||t==="check"||/kontrol|doğrula|test/.test(txt))return "shield";
+ if(t==="git"||t==="save"||t==="github"||/kaydet|dal|commit|pr/.test(txt))return "branch";
+ if(t==="design"||/renk|tema|stil|tasarım/.test(txt))return "palette";
+ return "sparkles";
+}
+function studioCompactLine(text,max=86){
+ const clean=String(text||"").replace(/\s+/g," ").trim();
+ if(!clean)return "";
+ const first=clean.split(/(?<=[.!?])\s+/)[0]||clean;
+ return first.length>max?first.slice(0,max-1).trim()+"…":first;
+}
+function studioActivityHeadline(log,entries,fallback){
+ if(log.stopped)return {icon:"stop",text:"İşlem durduruldu."};
+ if(log.pending)return {icon:"refresh",text:"Bağlantı kesildi; buluttaki iş durumu kontrol edilebilir."};
+ if(studioFailed(log))return {icon:"alert",text:studioCompactLine(fallback||"Bu işlem tamamlanamadı.")};
+ const active=log.running?currentActivity(entries):null;
+ if(active?.text)return {icon:studioStepIcon(active),text:studioCompactLine(active.text)};
+ if(log.running){
+  if(log.kind==="research")return {icon:"globe",text:"Web kaynaklarını araştırıyorum."};
+  if(log.kind==="plan")return {icon:"compass",text:"Uygulama planını ve mimarisini hazırlıyorum."};
+  if(log.kind==="agent")return {icon:"layers",text:"İsteğini uygulanabilir adımlara ayırıyorum."};
+  if(log.events?.includes("saving"))return {icon:"branch",text:"Değişiklikleri proje dalına kaydediyorum."};
+  if(log.events?.includes("styles"))return {icon:"palette",text:"Görsel stilleri ve yerleşimi düzenliyorum."};
+  if(log.events?.includes("scripts"))return {icon:"code",text:"Etkileşim kodlarını yazıyorum."};
+  if(log.events?.includes("structure"))return {icon:"layers",text:"Sayfa bölümlerini yerleştiriyorum."};
+  return {icon:"sparkles",text:studioCompactLine(fallback||studioProgress(log))};
+ }
+ const lastDone=[...entries].reverse().find(e=>e?.text&&e.status==="completed");
+ const text=studioCompactLine(fallback||(lastDone?lastDone.text:studioStatus(log)));
+ return {icon:log.kind==="plan"?"compass":log.outcome==="needs_attention"?"alert":lastDone?studioStepIcon(lastDone):"check",text};
+}
+function studioTickerItems(entries,max=3){
+ const list=(Array.isArray(entries)?entries:[]).filter(e=>e&&typeof e.text==="string"&&e.text.trim());
+ const unique=[];
+ const seen=new Set();
+ for(let i=list.length-1;i>=0&&unique.length<max;i--){
+  const ev=list[i];
+  const line=studioCompactLine(ev.text,58);
+  if(!line||seen.has(line))continue;
+  seen.add(line);
+  unique.unshift({id:ev.id||("tk-"+i),icon:studioStepIcon(ev),text:line,status:ev.status||"completed"});
+ }
+ return unique;
+}
 function rsStageIndex(log){
  if(!log)return 0;
  const failed=studioFailed(log);
@@ -139,7 +218,7 @@ function rsStageIndex(log){
  if(log.req?.plan||log.kind==="plan"||/plan/.test(phase)||log.todoProgress)return 1;
  return 0;
 }
-function WorkLog({log,hasReply,retry,onToggle,live,isOpen,flowId,chooseModel,labelSkill=id=>id}){
+function WorkLog({log,hasReply,retry,onToggle,live,isOpen,flowId,chooseModel,projectTitle="",onOpenDoc=null,labelSkill=id=>id}){
  const failed=studioFailed(log),preview=log.events?.includes("preview")&&!failed;
  const elapsed=log.secs||0;
  const details=isOpen&&log.kind!=="research";
@@ -154,39 +233,59 @@ function WorkLog({log,hasReply,retry,onToggle,live,isOpen,flowId,chooseModel,lab
  }else if(hasReply&&(failed||log.asked||brief&&!showChecks))note="";
  const state=log.stopped?"stopped":log.pending?"waiting":failed?"failed":log.running?"running":log.outcome==="needs_attention"||log.asked?"waiting":log.kind==="plan"?"plan":"done";
  const stageIdx=rsStageIndex(log);
- const branchLabel=log.commit?.branch||log.workspace?.branch||"";
+ const ws=formatStudioWorkspace(log.workspace,projectTitle);
+ const branchLabel=log.commit?.branch||ws.branch||"";
  const entries=(log.activities||[]).filter(showActivity);
+ const headline=studioActivityHeadline(log,entries,note||studioStatus(log));
+ const ticker=log.kind!=="research"?studioTickerItems(entries,3):[];
+ const docName=log.document?.name||(log.kind==="plan"?"PLAN.md":"");
+ const docAction=onOpenDoc&&docName?{label:docName+" aç",onClick:onOpenDoc}:null;
  React.useEffect(()=>{
   if(log.kind==="research"||!window.GitmappWorkPanel?.store?.publish)return;
   window.GitmappWorkPanel.store.publish({
    id:"st:"+(log.start||flowId),source:"Stüdyo",title:log.task||"Stüdyo çalışması",entries,
    running:!!log.running,stopped:!!log.stopped,failed:!!(failed&&!log.pending&&!log.stopped),waiting:!log.running&&(state==="waiting"||state==="plan"),
    elapsed:log.running?undefined:elapsed,startedAt:log.start,
-   context:[log.workspace?.repo?(log.workspace.repo+(log.workspace.repoCount>1?" +"+(log.workspace.repoCount-1):"")):"",branchLabel,log.todoProgress&&(`${log.todoProgress.done}/${log.todoProgress.total} adım`)].filter(Boolean).join(" · "),
-   label:progress||facts||studioStatus(log),result:log.running?"":facts||studioStatus(log),
+   context:[ws.repo?(ws.repo+(ws.extra>0?" +"+ws.extra:"")):ws.label,branchLabel,log.todoProgress&&(`${log.todoProgress.done}/${log.todoProgress.total} adım`)].filter(Boolean).join(" · "),
+   label:headline.text||progress||facts||studioStatus(log),result:log.running?"":facts||studioStatus(log),
    links:preview?[{label:"Önizlemeyi aç",tab:"output",icon:"eye"},{label:"Kodu incele",tab:"code",icon:"code"}]:[]
   });
- },[log.start,flowId,log.running,log.stopped,failed,log.pending,state,elapsed,branchLabel,progress,facts,preview,entries.length,log.workspace?.repo,log.workspace?.repoCount]);
- return html`<section class="studio-activity cc reasoning-studio" data-work-state=${state}>
+ },[log.start,flowId,log.running,log.stopped,failed,log.pending,state,elapsed,branchLabel,progress,facts,preview,entries.length,ws.repo,ws.label,ws.extra,headline.text]);
+ return html`<section class=${"studio-activity cc reasoning-studio sf-card"+(isOpen?" is-open":"")} data-work-state=${state}>
   ${details&&log.task&&html`<h3 class="cc-task">${log.task}</h3>`}
-  <div class="studio-narrative rs-head">
-   <span class="rs-status" role="status" aria-atomic="true">${log.running&&html`<i aria-hidden="true"></i>`}${note||studioStatus(log)}</span>
-   <span class="rs-meta">
-    ${log.workspace?.repo&&html`<span class="gm-route-meta" title=${log.workspace?.repoRouting?.reason||"Gemini · Neon Orkestra"}>${log.workspace.repo}${log.workspace.repoCount>1?" +"+(log.workspace.repoCount-1):""}</span>`}
-    ${(elapsed>0||log.running)&&html`<time class="rs-elapsed" title="Geçen süre">${elapsed>0?`${clTime(elapsed)} çalışıldı`:clTime(elapsed)}</time>`}
-    ${log.kind!=="research"&&html`<button type="button" class="studio-details cc-sum" aria-expanded=${!!isOpen} aria-controls=${flowId} onClick=${onToggle}>${isOpen?"Adımları gizle":"Adımlar"} <${Icon} n=${isOpen?"chevUp":"chevDown"} s=${14}/></button>`}
+  <div class="studio-narrative rs-head sf-head">
+   <span class="rs-status sf-status" role="status" aria-atomic="true">
+    <span class=${"sf-orb"+(log.running?" is-running":"")} aria-hidden="true">
+     ${log.running?html`<progress class="sf-ring" aria-label="Çalışıyor"></progress><${Icon} n=${headline.icon} s=${12}/>`:html`<${Icon} n=${headline.icon} s=${13}/>`}
+    </span>
+    <span class="sf-headline">${headline.text}</span>
+   </span>
+   <span class="rs-meta sf-meta">
+    <span class="gm-route-meta sf-repo-chip" title=${ws.tooltip}>
+     <${Icon} n=${ws.icon} s=${12}/>
+     <span class="sf-repo-name">${ws.label}</span>
+     ${ws.extra>0&&html`<em class="sf-repo-extra">+${ws.extra}</em>`}
+     ${branchLabel&&branchLabel!=="main"&&html`<span class="sf-branch-tag"><${Icon} n="branch" s=${11}/>${branchLabel}</span>`}
+    </span>
+    ${(elapsed>0||log.running)&&html`<time class="rs-elapsed sf-time" title="Geçen süre">${elapsed>0?clTime(elapsed):"0 sn"}</time>`}
+    ${log.kind!=="research"&&html`<button type="button" class="studio-details cc-sum sf-toggle" aria-expanded=${!!isOpen} aria-controls=${flowId} onClick=${onToggle}><span>${isOpen?"Gizle":"Adımlar"}</span><${Icon} n=${isOpen?"chevUp":"chevDown"} s=${14}/></button>`}
    </span>
   </div>
-  ${log.kind!=="research"&&(log.running||details)&&html`<div class="rs-stages" aria-label="İlerleme aşamaları">
-   <ol class="rs-stepper">${RS_STAGES.map((label,idx)=>{
+  ${log.kind!=="research"&&(log.running||details)&&html`<div class="rs-stages sf-stages" aria-label="İlerleme aşamaları">
+   <ol class="rs-stepper sf-stepper">${RS_STAGES.map((stage,idx)=>{
     const done=!log.running&&!failed&&!log.stopped?idx<=stageIdx:idx<stageIdx;
     const active=log.running&&idx===stageIdx;
-    return html`<li key=${label} class=${"rs-step"+(done?" is-done":"")+(active?" is-active":"")}><span class="rs-step-dot" aria-hidden="true"></span><span>${label}</span></li>`;
+    return html`<li key=${stage.key} class=${"rs-step sf-step"+(done?" is-done":"")+(active?" is-active":"")}><span class="rs-step-ic" aria-hidden="true"><${Icon} n=${done?"check":stage.icon} s=${11}/></span><span>${stage.label}</span></li>`;
    })}</ol>
-   ${log.running&&html`<progress class="rs-progress" value=${stageIdx>0?stageIdx+1:undefined} max=${stageIdx>0?5:undefined} aria-label=${progress||"İlerleme"}></progress>`}
+   ${log.running&&html`<progress class="rs-progress sf-progress" value=${stageIdx>0?stageIdx+1:undefined} max=${stageIdx>0?5:undefined} aria-label=${headline.text||"İlerleme"}></progress>`}
+  </div>`}
+  ${!details&&ticker.length>0&&html`<ul class="sf-ticker" aria-label="Son yapılan işlemler">${ticker.map(item=>html`<li key=${item.id} class=${"sf-tick is-"+item.status}><${Icon} n=${item.icon} s=${12}/><span>${item.text}</span></li>`)}</ul>`}
+  ${(docAction||preview)&&!details&&html`<div class="sf-links">
+   ${docAction&&html`<button type="button" class="sf-doc-btn" onClick=${docAction.onClick}><${Icon} n="file" s=${12}/><span>${docAction.label}</span>${log.running&&html`<small>Eşzamanlı sürer</small>`}</button>`}
+   ${log.running&&!docAction&&html`<span class="sf-parallel-hint"><${Icon} n="layers" s=${11}/>İncelemeye devam edebilirsin</span>`}
   </div>`}
   ${!log.running&&showChecks&&html`<${ConversationVerification} verification=${log.verification}/>`}
-  <div id=${flowId} class="cc-flow cc-timeline" hidden=${!details}>
+  <div id=${flowId} class="cc-flow cc-timeline sf-body" hidden=${!details}>
    ${details&&html`
    <${ConversationActivity} events=${entries} running=${!!log.running}/>
    ${!log.running&&!showChecks&&html`<${ConversationVerification} verification=${log.verification}/>`}
@@ -203,6 +302,7 @@ function WorkLog({log,hasReply,retry,onToggle,live,isOpen,flowId,chooseModel,lab
      ${log.commit.msg&&html`<${ClIO} label="Commit mesajı" mono=${false}>${log.commit.msg}<//>`}
      ${log.commit.retry&&!log.commit.pending&&html`<button type="button" class="btn s" onClick=${()=>dispatchEvent(new CustomEvent("gm:commitretry",{detail:log.commit.job}))}>Kaydı yeniden dene</button>`}<//>`}
    ${failed&&log.res?.error&&html`<${CcRow} label="Hata ayrıntısı" icon="alert" err=${true}><${ClIO} label="Sunucu yanıtı" mono=${false}>${log.res.error}<//><//>`}
+   ${docAction&&html`<div class="sf-body-actions"><button type="button" class="sf-doc-btn" onClick=${docAction.onClick}><${Icon} n="file" s=${13}/><span>${docAction.label}</span><small>Açıkken iş arka planda sürer</small></button></div>`}
    `}
   </div>
   ${failed&&(retry||chooseModel)&&html`<div class="cc-actions">
@@ -620,6 +720,16 @@ function DriveImport({config,close,onFile}){
 }
 
 function positionComposerPopup(popup,anchor,{preferBelow=false,limit=540,modal=false}={}){
+ if(innerWidth<=820){
+  popup.dataset.mobileSheet="true";
+  popup.style.left="";
+  popup.style.top="";
+  popup.style.transform="";
+  popup.style.removeProperty("--composer-popup-height");
+  popup.style.removeProperty("--composer-popup-width");
+  return;
+ }
+ delete popup.dataset.mobileSheet;
  const box=anchor.getBoundingClientRect(),viewport=window.visualViewport;
  const x=viewport?.offsetLeft||0,y=viewport?.offsetTop||0;
  const width=viewport?.width||innerWidth,height=viewport?.height||innerHeight;
@@ -1801,9 +1911,9 @@ function replaceHtmlImageUrl(rawHtml,target,replacementSrc,oldUrlHint=""){
 if(typeof window!=="undefined")window.GitmappReplaceImageInHtml=replaceHtmlImageUrl;
 function htmlShape(h){const t=String(h||"").trim(),c=(re)=>(t.match(re)||[]).length;
  return {closed:/<\/html>\s*$/i.test(t)||/<\/body>\s*(<\/html>)?\s*$/i.test(t),balanced:c(/<script\b/gi)===c(/<\/script>/gi)&&c(/<style\b/gi)===c(/<\/style>/gi)&&c(/<textarea\b/gi)===c(/<\/textarea>/gi)&&c(/<!--/g)<=c(/-->/g)}}
-const WHOLE_PROJECT_ASK_RE=/(?:(?:uygulamaya|web\s*sayfasına|web\s*sitesine|panele|yazılıma|projeye)\s*(?:çevir|dönüştür|uyarla)|(?:bu|yakalanan|önizlemedeki|referans|aynı)\s+(?:tasarım[ıi]?|stilleri|stili|şablonu|görünümü|renkleri|özellikleri)[\s\S]{0,180}\b(?:yap|yapalım|oluştur|tasarla|kur|hazırla|uygula|çevir|dönüştür|uyarla|kullanacağız|kullancağız|olsun)\b|(?:web\s*sitesi|web\s*yazılım[ıi]?|internet\s*sitesi|uygulama(?:sı|yı)?|yönetici\s+paneli|yönetim\s+paneli|admin\s+paneli|müşteri\s+listesi|crm|erp|dashboard|portal[ıi]?)\s*(?:yap|yapalım|oluştur|tasarla|kur|hazırla|uygula|olsun|istiyorum|kullanacağız|kullancağız)|(?:turiz[mn]|acente(?:si)?|emlak|gayrimenkul|otel|klinik|hastane|restoran|kafe|e-?ticaret|mağaza|sigorta|hukuk|okul|kurs|spor\s*salonu|güzellik|oto\s*galeri|kiralama)[\s\S]{0,160}\b(?:sitesi|uygulaması|uygulamayı|paneli|yazılımı|yap|oluştur|tasarla|kur|hazırla|olsun)\b)/iu;
+const WHOLE_PROJECT_ASK_RE=/(?:(?:uygulamaya|web\s*sayfasına|web\s*sitesine|panele|yazılıma|projeye|oyuna)\s*(?:çevir|dönüştür|uyarla)|(?:bu|yakalanan|önizlemedeki|referans|aynı)\s+(?:tasarım[ıi]?|stilleri|stili|şablonu|görünümü|renkleri|özellikleri)[\s\S]{0,180}\b(?:yap|yapalım|oluştur|tasarla|kur|hazırla|uygula|çevir|dönüştür|uyarla|kullanacağız|kullancağız|olsun)\b|(?:web\s*sitesi|web\s*yazılım[ıi]?|internet\s*sitesi|uygulama(?:sı|yı)?|takip\s+uygulama(?:sı|yı)?|yönetici\s+paneli|yönetim\s+paneli|admin\s+paneli|müşteri\s+listesi|crm|erp|dashboard|portal[ıi]?|backend|veritaban[ıi])\s*(?:yap|yapalım|oluştur|tasarla|kur|hazırla|uygula|olsun|istiyorum|kullanacağız|kullancağız)|(?:turiz[mn]|acente(?:si)?|emlak|gayrimenkul|otel|klinik|hastane|restoran|kafe|e-?ticaret|mağaza|sigorta|hukuk|okul|kurs|spor\s*salonu|güzellik|oto\s*galeri|kiralama|hamilelik|hamile|gebelik|anne|bebek|diyet|fitness|bütçe|stok|muhasebe|oyun|mario|platform|3\s*boyutlu|3d)[\s\S]{0,160}\b(?:sitesi|uygulaması|uygulamayı|paneli|yazılımı|oyunu|yap|oluştur|tasarla|kur|hazırla|olsun)\b|bu\s+uygulama\s+ile\s+ilgili\s+.{3,80}\b(?:uygulama|takip|site|oyun|panel))/iu;
 const isWholeProjectBuildAsk=t=>WHOLE_PROJECT_ASK_RE.test(String(t||"").trim())&&!/^CSS\s*seçici:/i.test(String(t||"").trim());
-function inferCapturedTargetKind(t){const s=String(t||"").trim();if(!s)return null;if(/(?:web\s*(?:sitesi|sayfası)\s*(?:yap|oluştur|tasarla|kur|hazırla)|web\s*sayfasına\s*(?:çevir|uyarla)|(?:emlak|turiz[mn]|acente(?:si)?|otel|klinik|restoran|kurumsal)\s*sitesi)/iu.test(s)&&!/(?:yönetici\s+paneli|yönetim\s+paneli|müşteri\s+listesi)/iu.test(s))return "site";if(/(?:yönetici\s+paneli|yönetim\s+paneli|admin\s+paneli|müşteri\s+listesi|görevler\s*,?\s*raporlar|crm|erp|dashboard|web\s*yazılım[ıi]?|uygulamaya\s*çevir|\buygulama(?:sı|yı)?\b[\s\S]{0,120}\b(?:yap|olsun|kur|tasarla|uygula)\b)/iu.test(s))return "app";return null}
+function inferCapturedTargetKind(t){const s=String(t||"").trim();if(!s)return null;if(/(?:\boyun\b|\bmario\b|platform\s*oyun|3\s*boyutlu|\b3d\b|arcade|bulmaca|oyuna\s*(?:çevir|dönüştür|uyarla))/iu.test(s)&&!/(?:oyun\s*mağazası|3d\s*yazıcı)/iu.test(s))return "game";if(/(?:web\s*(?:sitesi|sayfası)\s*(?:yap|oluştur|tasarla|kur|hazırla)|web\s*sayfasına\s*(?:çevir|uyarla)|(?:emlak|turiz[mn]|acente(?:si)?|otel|klinik|restoran|kurumsal)\s*sitesi)/iu.test(s)&&!/(?:yönetici\s+paneli|yönetim\s+paneli|müşteri\s+listesi)/iu.test(s))return "site";if(/(?:yönetici\s+paneli|yönetim\s+paneli|admin\s+paneli|müşteri\s+listesi|görevler\s*,?\s*raporlar|crm|erp|dashboard|web\s*yazılım[ıi]?|uygulamaya\s*çevir|hamilelik|gebelik|\buygulama(?:sı|yı)?\b[\s\S]{0,120}\b(?:yap|olsun|kur|tasarla|uygula)\b)/iu.test(s))return "app";return null}
 function htmlGuard(next,prev,ask,allowFreshRebuild=false){const h=stripInternal(next);if(!h||h.trim().length<200)return {ok:false,why:"yanıt boş ya da çok kısa geldi"};
  const sh=htmlShape(h);if(!sh.closed)return {ok:false,why:"yanıt yarıda kesilmiş (sayfa kapanış etiketleri yok)",html:h};
  if(!sh.balanced)return {ok:false,why:"kod yapısı bozuk (kapanmamış betik ya da stil bloğu)",html:h};
@@ -1877,7 +1987,158 @@ addEventListener("message",e=>{const d=e.data;if(!d||d.gm!=="gmai"||typeof d.id!
  const reply=(o)=>{try{src.postMessage({gm:"gmai-res",id:d.id,...o},"*")}catch(x){}};
  if(!API_ON||!LS.get("tok",null))return reply({ok:false,error:"Önizlemede yapay zekâyı denemek için giriş yap."});
  api("POST","/api/gmai/preview/"+d.op,d.body||{}).then(data=>reply({ok:true,data})).catch(err=>reply({ok:false,error:err.message}))});
-function withStoreShim(h){if(!h||h.includes("data-gm-shim"))return h;const S=STORE_SHIM+LINK_SHIM+(/GitmappAI/.test(h)?GMAI_SHIM:"");const m=/<head[^>]*>/i.exec(h);if(m)return h.slice(0,m.index+m[0].length)+S+h.slice(m.index+m[0].length);const d=/<!DOCTYPE[^>]*>/i.exec(h);return d?h.slice(0,d.index+d[0].length)+S+h.slice(d.index+d[0].length):S+h}
+// v9.50.6 — Önizlemede Gitmapp Yerleşik Arka Uç + Son Kullanıcı Auth: window.GitmappDB / window.GitmappBackend / window.GitmappAuth
+// Oturum açıkken gerçek SQLite (/api/gmdb/preview/*) uçlarına gider; misafir/çevrimdışıysa yerel depolamaya düşer.
+const GMDB_SHIM="<script data-gm-db>"+String.raw`(function(){if(window.GitmappDB&&window.GitmappDB.collection&&window.GitmappAuth)return;
+var TK="gm_prev_app_tok";var memTok="";var listeners=[];
+function getTok(){try{return sessionStorage.getItem(TK)||memTok||""}catch(e){return memTok||""}}
+function setTok(t){memTok=String(t||"");try{if(memTok)sessionStorage.setItem(TK,memTok);else sessionStorage.removeItem(TK)}catch(e){}}
+function emit(u){for(var i=0;i<listeners.length;i++){try{listeners[i](u)}catch(e){}}}
+function call(op,args){return new Promise(function(ok,bad){var id=Math.random().toString(36).slice(2);function h(e){var d=e.data;if(!d||d.gm!=="gmdb-res"||d.id!==id)return;removeEventListener("message",h);if(d.ok)ok(d.data);else{var err=new Error(d.error||"Veri işlemi tamamlanamadı");if(d.status)err.status=d.status;bad(err)}}addEventListener("message",h);try{parent.postMessage({gm:"gmdb",id:id,op:op,appToken:getTok(),args:args||{}},"*")}catch(x){removeEventListener("message",h);bad(x)}})}
+var auth={
+ mode:"preview",
+ token:function(){return getTok()||null},
+ register:function(input){input=input||{};return call("authRegister",{email:input.email||"",password:input.password||"",name:input.name||"",meta:input.meta}).then(function(r){if(r&&r.token)setTok(r.token);emit(r&&r.user||null);return r})},
+ login:function(input){input=input||{};return call("authLogin",{email:input.email||"",password:input.password||""}).then(function(r){if(r&&r.token)setTok(r.token);emit(r&&r.user||null);return r})},
+ me:function(){if(!getTok())return Promise.resolve(null);return call("authMe",{}).then(function(r){return (r&&r.user)||null}).catch(function(err){if(err&&err.status===401){setTok("");emit(null);return null}throw err})},
+ updateProfile:function(patch){return call("authUpdate",patch||{}).then(function(r){var u=(r&&r.user)||null;emit(u);return u})},
+ logout:function(){return call("authLogout",{}).catch(function(){}).then(function(){setTok("");emit(null);return true})},
+ onChange:function(fn){if(typeof fn!=="function")return function(){};listeners.push(fn);return function(){listeners=listeners.filter(function(x){return x!==fn})}}
+};
+var api={
+ mode:"preview",
+ auth:auth,
+ get:function(k){return call("kvGet",{key:String(k||"")}).then(function(r){return r?r.value:null})},
+ set:function(k,v){return call("kvSet",{key:String(k||""),value:v}).then(function(){return true})},
+ remove:function(k){return call("kvDelete",{key:String(k||"")}).then(function(r){return !!(r&&r.deleted)})},
+ keys:function(){return call("kvKeys",{}).then(function(r){return (r&&r.keys)||[]})},
+ collections:function(){return call("collections",{}).then(function(r){return (r&&r.collections)||[]})},
+ collection:function(name,cOpts){
+  cOpts=cOpts||{};
+  var col=String(name||"");
+  var mine=!!(cOpts.ownerOnly||cOpts.mine||/^(?:my_|private_)/i.test(col));
+  return {
+   list:function(opts){return call("list",{col:col,mine:mine,opts:opts||{}}).then(function(r){return (r&&r.items)||[]})},
+   get:function(id){return call("get",{col:col,mine:mine,id:String(id||"")}).then(function(r){return (r&&r.item)||null})},
+   create:function(data){return call("create",{col:col,mine:mine,data:data||{}}).then(function(r){return r&&r.item})},
+   update:function(id,patch){return call("update",{col:col,mine:mine,id:String(id||""),data:patch||{}}).then(function(r){return r&&r.item})},
+   remove:function(id){return call("remove",{col:col,mine:mine,id:String(id||"")}).then(function(r){return !!(r&&r.deleted)})},
+   clear:function(){return call("clear",{col:col,mine:mine}).then(function(){return true})}
+  };
+ },
+ privateCollection:function(name){return api.collection(name,{ownerOnly:true})}
+};
+window.GitmappAuth=auth;window.GitmappDB=api;window.GitmappBackend=api;})();`+"<"+"/script>";
+const _gmdbLocalKey=s=>"gmPreviewDB:"+String(s||"draft").replace(/[^a-zA-Z0-9._:-]/g,"_").slice(0,64);
+function _gmdbHttpErr(status,message){const e=new Error(message);e.status=status;return e}
+function _gmdbLocalRun(scope,op,args,appToken){
+ const base=_gmdbLocalKey(scope);
+ const kv=LS.get(base+":kv",{})||{};
+ const cols=LS.get(base+":cols",{})||{};
+ const users=LS.get(base+":users",[])||[];
+ const saveKv=()=>LS.set(base+":kv",kv);
+ const saveCols=()=>LS.set(base+":cols",cols);
+ const saveUsers=()=>LS.set(base+":users",users);
+ const nowIso=()=>new Date().toISOString();
+ const pubUser=u=>({id:u.id,email:u.email,name:u.name||"",role:u.role||"member",meta:u.meta||{},createdAt:u.createdAt,updatedAt:u.updatedAt});
+ const curUser=appToken?users.find(u=>u.tok===appToken)||null:null;
+ if(op==="authRegister"){
+  const email=String(args.email||"").trim().toLowerCase(),pw=String(args.password||"");
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email))throw _gmdbHttpErr(400,"Geçerli bir e-posta adresi girin");
+  if(pw.length<6)throw _gmdbHttpErr(400,"Şifre en az 6 karakter olmalı");
+  if(users.some(u=>u.email===email))throw _gmdbHttpErr(409,"Bu e-posta zaten kayıtlı");
+  const ts=nowIso(),tok="loc_"+Math.random().toString(36).slice(2)+Date.now().toString(36);
+  const u={id:"u_"+Math.random().toString(36).slice(2,12),email,name:String(args.name||"").slice(0,80),pw,role:"member",meta:(args.meta&&typeof args.meta==="object")?args.meta:{},tok,createdAt:ts,updatedAt:ts};
+  users.push(u);saveUsers();return {token:tok,user:pubUser(u)};
+ }
+ if(op==="authLogin"){
+  const email=String(args.email||"").trim().toLowerCase(),pw=String(args.password||"");
+  const u=users.find(x=>x.email===email&&x.pw===pw);
+  if(!u)throw _gmdbHttpErr(401,"E-posta veya şifre hatalı");
+  u.tok="loc_"+Math.random().toString(36).slice(2)+Date.now().toString(36);saveUsers();return {token:u.tok,user:pubUser(u)};
+ }
+ if(op==="authMe"){if(!curUser)throw _gmdbHttpErr(401,"Geçersiz veya süresi dolmuş oturum");return {user:pubUser(curUser)}}
+ if(op==="authUpdate"){if(!curUser)throw _gmdbHttpErr(401,"Geçersiz veya süresi dolmuş oturum");if(Object.hasOwn(args,"name"))curUser.name=String(args.name||"").slice(0,80);if(args.meta&&typeof args.meta==="object")curUser.meta=args.meta;curUser.updatedAt=nowIso();saveUsers();return {user:pubUser(curUser)}}
+ if(op==="authLogout"){if(curUser){curUser.tok="";saveUsers()}return {ok:true}}
+ if(op==="kvKeys")return {keys:Object.keys(kv).map(k=>({k,updated:kv[k]?.updated||nowIso()}))};
+ if(op==="kvGet")return kv[args.key]?{value:kv[args.key].value,updated:kv[args.key].updated}:null;
+ if(op==="kvSet"){kv[args.key]={value:args.value??null,updated:nowIso()};saveKv();return {ok:true}}
+ if(op==="kvDelete"){const had=Object.hasOwn(kv,args.key);delete kv[args.key];saveKv();return {ok:true,deleted:had}}
+ if(op==="collections")return {collections:Object.keys(cols).map(name=>({name,count:(cols[name]||[]).length}))};
+ const col=String(args.col||"");
+ if(!/^[a-z][a-z0-9_-]{0,47}$/i.test(col))throw _gmdbHttpErr(400,"Geçersiz koleksiyon adı");
+ const ownerOnly=!!(args.mine||/^(?:my_|private_)/i.test(col));
+ const uid=curUser?.id||"";
+ if(ownerOnly&&!uid)throw _gmdbHttpErr(401,"Bu veriye erişmek için uygulama hesabıyla giriş yapın");
+ const arr=Array.isArray(cols[col])?cols[col]:[];
+ if(op==="list"){
+  const where=args.opts?.where;
+  let items=ownerOnly?arr.filter(x=>x.ownerId===uid):arr.slice();
+  if(where&&typeof where==="object")items=items.filter(it=>Object.entries(where).every(([k,v])=>it[k]===v||String(it[k]??"")===String(v??"")));
+  return {items:items.slice(0,args.opts?.limit||200),total:items.length};
+ }
+ if(op==="get"){const it=arr.find(x=>x.id===args.id)||null;return {item:it&&(!ownerOnly||it.ownerId===uid)?it:null}}
+ if(op==="create"){
+  const d=args.data&&typeof args.data==="object"&&!Array.isArray(args.data)?{...args.data}:{};
+  delete d.ownerId;delete d.owner_id;
+  const id=d.id!=null&&/^[a-zA-Z0-9._-]{1,64}$/.test(String(d.id))?String(d.id):Math.random().toString(36).slice(2,12)+Date.now().toString(36);
+  const ts=nowIso(),item={...d,id,ownerId:uid||null,createdAt:ts,updatedAt:ts};
+  cols[col]=[item,...arr.filter(x=>x.id!==id)];saveCols();return {item};
+ }
+ if(op==="update"){
+  const i=arr.findIndex(x=>x.id===args.id);if(i<0)throw _gmdbHttpErr(404,"Kayıt bulunamadı");
+  if(arr[i].ownerId&&arr[i].ownerId!==uid)throw _gmdbHttpErr(403,"Yalnızca kendi kaydınızı değiştirebilirsiniz");
+  const patch=args.data&&typeof args.data==="object"?{...args.data}:{};delete patch.ownerId;delete patch.owner_id;
+  const item={...arr[i],...patch,id:arr[i].id,ownerId:arr[i].ownerId||null,updatedAt:nowIso()};
+  cols[col]=arr.map((x,idx)=>idx===i?item:x);saveCols();return {item};
+ }
+ if(op==="remove"){
+  const hit=arr.find(x=>x.id===args.id);if(!hit)return {ok:true,deleted:false};
+  if(hit.ownerId&&hit.ownerId!==uid)throw _gmdbHttpErr(403,"Yalnızca kendi kaydınızı silebilirsiniz");
+  cols[col]=arr.filter(x=>x.id!==args.id);saveCols();return {ok:true,deleted:true};
+ }
+ if(op==="clear"){
+  const next=ownerOnly?arr.filter(x=>x.ownerId!==uid):arr.filter(x=>x.ownerId&&x.ownerId!==uid);
+  const deletedCount=arr.length-next.length;cols[col]=next;saveCols();return {ok:true,deletedCount};
+ }
+ throw _gmdbHttpErr(400,"Bilinmeyen veri işlemi");
+}
+async function _gmdbPreviewFetch(method,path,body,appToken,mine){
+ if(!API)throw _gmdbHttpErr(503,"Sunucu yapılandırılmadı");
+ const t=typeof TOK==="object"&&TOK?.get?TOK.get():LS.get("tok",null);
+ const headers={"Content-Type":"application/json",...(t?{Authorization:"Bearer "+t}:{}),...(appToken?{"X-GM-App-Token":appToken}:{}),...(mine?{"X-GM-Mine":"1"}:{})};
+ const r=await fetch(API+path,{method,headers,body:body!==undefined?JSON.stringify(body):undefined});
+ let j={};try{j=await r.json()}catch(e){}
+ if(!r.ok)throw _gmdbHttpErr(r.status,j.error||("Sunucu hatası ("+r.status+")"));
+ return j;
+}
+const GMDB_OPS=new Set(["authRegister","authLogin","authMe","authUpdate","authLogout","kvKeys","kvGet","kvSet","kvDelete","collections","list","get","create","update","remove","clear"]);
+addEventListener("message",e=>{const d=e.data;if(!d||d.gm!=="gmdb"||typeof d.id!=="string"||!e.source||!GMDB_OPS.has(d.op))return;
+ const src=e.source,args=d.args&&typeof d.args==="object"?d.args:{},appToken=String(d.appToken||""),mine=!!args.mine;
+ const scope=String(window.__gmStudio?.appId||window.__gmStudio?.projeId||"draft").replace(/[^a-zA-Z0-9._:-]/g,"_").slice(0,64)||"draft";
+ const reply=o=>{try{src.postMessage({gm:"gmdb-res",id:d.id,...o},"*")}catch(x){}};
+ if(!API_ON||!LS.get("tok",null)){try{reply({ok:true,data:_gmdbLocalRun(scope,d.op,args,appToken)})}catch(err){reply({ok:false,error:err.message,status:err.status})}return}
+ const qScope="scope="+encodeURIComponent(scope);
+ const enc=encodeURIComponent;
+ let req;
+ if(d.op==="authRegister")req=_gmdbPreviewFetch("POST","/api/gmdb/preview/auth/register?"+qScope,args,appToken,false);
+ else if(d.op==="authLogin")req=_gmdbPreviewFetch("POST","/api/gmdb/preview/auth/login?"+qScope,args,appToken,false);
+ else if(d.op==="authMe")req=_gmdbPreviewFetch("GET","/api/gmdb/preview/auth/me?"+qScope,undefined,appToken,false);
+ else if(d.op==="authUpdate")req=_gmdbPreviewFetch("PATCH","/api/gmdb/preview/auth/me?"+qScope,args,appToken,false);
+ else if(d.op==="authLogout")req=_gmdbPreviewFetch("POST","/api/gmdb/preview/auth/logout?"+qScope,{},appToken,false);
+ else if(d.op==="kvKeys")req=_gmdbPreviewFetch("GET","/api/gmdb/preview/data?"+qScope,undefined,appToken,false);
+ else if(d.op==="kvGet")req=_gmdbPreviewFetch("GET","/api/gmdb/preview/data/"+enc(args.key||"")+"?"+qScope,undefined,appToken,false).catch(err=>err.status===404?null:Promise.reject(err));
+ else if(d.op==="kvSet")req=_gmdbPreviewFetch("PUT","/api/gmdb/preview/data/"+enc(args.key||"")+"?"+qScope,{value:args.value??null},appToken,false);
+ else if(d.op==="kvDelete")req=_gmdbPreviewFetch("DELETE","/api/gmdb/preview/data/"+enc(args.key||"")+"?"+qScope,undefined,appToken,false);
+ else if(d.op==="collections")req=_gmdbPreviewFetch("GET","/api/gmdb/preview/collections?"+qScope,undefined,appToken,false);
+ else if(d.op==="list"){const o=args.opts||{};const qs=[qScope];if(mine)qs.push("mine=1");if(o.limit!=null)qs.push("limit="+enc(o.limit));if(o.offset!=null)qs.push("offset="+enc(o.offset));if(o.where)qs.push("where="+enc(JSON.stringify(o.where)));req=_gmdbPreviewFetch("GET","/api/gmdb/preview/collections/"+enc(args.col||"")+"?"+qs.join("&"),undefined,appToken,mine)}
+ else if(d.op==="get")req=_gmdbPreviewFetch("GET","/api/gmdb/preview/collections/"+enc(args.col||"")+"/"+enc(args.id||"")+"?"+qScope+(mine?"&mine=1":""),undefined,appToken,mine).catch(err=>err.status===404?{item:null}:Promise.reject(err));
+ else if(d.op==="create")req=_gmdbPreviewFetch("POST","/api/gmdb/preview/collections/"+enc(args.col||"")+"?"+qScope,args.data||{},appToken,mine);
+ else if(d.op==="update")req=_gmdbPreviewFetch("PATCH","/api/gmdb/preview/collections/"+enc(args.col||"")+"/"+enc(args.id||"")+"?"+qScope,args.data||{},appToken,mine);
+ else if(d.op==="remove")req=_gmdbPreviewFetch("DELETE","/api/gmdb/preview/collections/"+enc(args.col||"")+"/"+enc(args.id||"")+"?"+qScope,undefined,appToken,mine).catch(err=>err.status===404?{ok:true,deleted:false}:Promise.reject(err));
+ else if(d.op==="clear")req=_gmdbPreviewFetch("DELETE","/api/gmdb/preview/collections/"+enc(args.col||"")+"?"+qScope+(mine?"&mine=1":""),undefined,appToken,mine);
+ req.then(data=>reply({ok:true,data})).catch(err=>reply({ok:false,error:err.message,status:err.status}))});
+function withStoreShim(h){if(!h||h.includes("data-gm-shim"))return h;const S=STORE_SHIM+LINK_SHIM+(/GitmappDB|GitmappBackend|GitmappAuth/.test(h)?GMDB_SHIM:"")+(/GitmappAI/.test(h)?GMAI_SHIM:"");const m=/<head[^>]*>/i.exec(h);if(m)return h.slice(0,m.index+m[0].length)+S+h.slice(m.index+m[0].length);const d=/<!DOCTYPE[^>]*>/i.exec(h);return d?h.slice(0,d.index+d[0].length)+S+h.slice(d.index+d[0].length):S+h}
 function designDocument(base,rules,editing=false) {
  if(!editing&&!rules.length) return base;
  const data=JSON.stringify(rules).replace(/</g,"\\u003c");
@@ -3357,7 +3618,9 @@ function PromptControls({attachment,model,voiceLabel="Sesle yaz",policy=null,mic
   ${policy}
   ${mic&&html`<button type="button" class="composer-mic" aria-pressed=${listening} aria-label=${listening?"Dinlemeyi durdur":voiceLabel} disabled=${micDisabled||(isLiveActive&&!listening)} title=${isLiveActive?"Oti görüşmesi sırasında dikte kullanılamaz":voiceLabel} onClick=${mic}><${Icon} n="mic" s=${17}/></button>`}
   ${voiceAssistant}
-  ${liveDot&&(isLiveActive||(!busy&&disabled))&&html`<button type="button" class=${"gm-prompt-live-dot"+(isLiveActive?" is-live":"")} aria-pressed=${isLiveActive} aria-label=${isLiveActive?"Oti sesli sohbeti açık":"Oti sesli sohbetini başlat"} title=${isLiveActive?"Oti ile görüşme açık":"Oti ile konuş"} onClick=${openLiveDot}><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 10v4m4-8v12m4-15v18m4-14v10m4-8v6"/></svg></button>`}
+  ${liveDot&&(isLiveActive||(!busy&&disabled))&&html`<button type="button" class=${"gm-prompt-live-dot"+(isLiveActive?" is-live":"")} aria-pressed=${isLiveActive} aria-label=${isLiveActive?"Oti görüşmesi açık · panele dön":"Oti’yi sesli ara"} title=${isLiveActive?"Oti görüşmesi açık · panele dön":"Oti’yi sesli ara (canlı konuşma)"} onClick=${openLiveDot}>${isLiveActive
+   ? html`<span class="gm-live-dot-orb" aria-hidden="true"></span><svg class="gm-call-glyph gm-call-glyph-wave" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" aria-hidden="true"><line class="gm-cw b1" x1="4" y1="10" x2="4" y2="14"/><line class="gm-cw b2" x1="8" y1="6.5" x2="8" y2="17.5"/><line class="gm-cw b3" x1="12" y1="3.8" x2="12" y2="20.2"/><line class="gm-cw b4" x1="16" y1="7" x2="16" y2="17"/><line class="gm-cw b5" x1="20" y1="9.5" x2="20" y2="14.5"/></svg><span class="gm-live-dot-label">Oti Canlı</span>`
+   : html`<svg class="gm-call-glyph gm-call-glyph-start" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5.4 4.2h2.7a1.5 1.5 0 0 1 1.45 1.15l.65 2.65a1.5 1.5 0 0 1-.42 1.44l-1.55 1.48a12.5 12.5 0 0 0 4.85 4.85l1.48-1.55a1.5 1.5 0 0 1 1.44-.42l2.65.65A1.5 1.5 0 0 1 19.8 15.9v2.7a1.8 1.8 0 0 1-1.96 1.79A15.6 15.6 0 0 1 3.61 6.16 1.8 1.8 0 0 1 5.4 4.2Z" fill="currentColor" fillOpacity="0.2"/><path d="M14.5 5.6a4.8 4.8 0 0 1 3.9 3.9" strokeWidth="1.85"/><path d="M14.5 2.5a8 8 0 0 1 7 7" strokeWidth="1.7" opacity="0.86"/></svg><span class="gm-live-dot-label">Oti’yi Ara</span><span class="gm-live-dot-orb" aria-hidden="true"></span>`}</button>`}
   ${(!liveDot||busy||!disabled)&&html`<button type=${showStop||onSend?"button":"submit"} class=${["prompt-submit",buttonClass,showStop?"stop":""].filter(Boolean).join(" ")} data-send-state=${showStop?"busy":canQueue?"queue":"ready"}
    disabled=${btnDisabled} aria-label=${label} title=${showStop?label:label+(GS.sendKey==="mod"?" (Ctrl/⌘+Enter)":" (Enter)")} onClick=${showStop?onStop:onSend?()=>onSend():undefined}>
    ${showStop&&html`<span class="prompt-send-ring" aria-hidden="true"></span>`}
@@ -3391,9 +3654,17 @@ function ComposerActions({label,actions,sections,disabled=false,top=false,icon="
   if(sections){
    list.showPopover();
    const unwatch=watchComposerPopup(list,trigger);
-   return()=>{unwatch();if(list.matches(":popover-open"))list.hidePopover()};
+   return()=>{unwatch();delete list.dataset.mobileSheet;if(list.matches(":popover-open"))list.hidePopover()};
   }
   const position=()=>{
+   if(innerWidth<=820){
+    list.dataset.mobileSheet="true";
+    list.style.left="";
+    list.style.top="";
+    list.style.maxHeight="";
+    return;
+   }
+   delete list.dataset.mobileSheet;
    const anchor=trigger.getBoundingClientRect(), gap=8, edge=12;
    const visibleTop=window.visualViewport?.offsetTop||0;
    const visibleBottom=visibleTop+(window.visualViewport?.height||innerHeight);
@@ -3418,7 +3689,7 @@ function ComposerActions({label,actions,sections,disabled=false,top=false,icon="
   window.visualViewport?.addEventListener("scroll",position);
   window.visualViewport?.addEventListener("resize",position);
   return()=>{
-   anchorObserver.disconnect();observer.disconnect();list.hidePopover();window.removeEventListener("resize",position);
+   anchorObserver.disconnect();observer.disconnect();delete list.dataset.mobileSheet;list.hidePopover();window.removeEventListener("resize",position);
    window.visualViewport?.removeEventListener("scroll",position);
    window.visualViewport?.removeEventListener("resize",position);
   };

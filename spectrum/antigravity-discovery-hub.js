@@ -439,11 +439,12 @@
     main { padding:20px; display:grid; gap:14px; align-content:start; }
     .bar { display:flex; gap:8px; flex-wrap:wrap; }
     input, button.act { min-height:38px; border-radius:10px; border:1px solid var(--line); background:var(--sf2); color:var(--ink); padding:0 13px; font-size:13px; }
-    button.act { background:var(--acc); color:#06121e; border-color:transparent; font-weight:700; cursor:pointer; }
+    button.act { background:var(--acc); color:#06121e; border-color:transparent; font-weight:700; cursor:pointer; white-space:nowrap; flex:none; }
     .list { display:grid; gap:9px; }
     .item { display:flex; justify-content:space-between; align-items:center; padding:12px 14px; border-radius:12px; background:var(--sf); border:1px solid var(--line); gap:10px; }
-    footer { padding:7px 16px; font-size:11.5px; color:var(--mut); background:var(--sf); border-top:1px solid var(--line); display:flex; justify-content:space-between; }
-    @media(max-width:740px){ .layout{grid-template-columns:1fr;} nav{flex-direction:row;overflow:auto;border-right:0;border-bottom:1px solid var(--line);} }
+    .item > div { min-width:0; overflow-wrap:anywhere; }
+    footer { padding:7px 16px; font-size:11.5px; color:var(--mut); background:var(--sf); border-top:1px solid var(--line); display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; }
+    @media(max-width:740px){ .layout{grid-template-columns:1fr;grid-template-rows:auto 1fr;} nav{flex-direction:row;align-items:center;overflow-x:auto;padding:10px 12px;gap:6px;border-right:0;border-bottom:1px solid var(--line);scrollbar-width:none;} nav::-webkit-scrollbar{display:none;} nav button{flex:0 0 auto;white-space:nowrap;text-align:center;min-height:34px;height:34px;padding:0 12px;} }
   </style>
 </head>
 <body>
@@ -1094,7 +1095,8 @@
           })}
         </div>
 
-        ${previewApp && html`
+        ${previewApp && (() => {
+          const modalNode = html`
           <div class="ag-disc-modal-bg" role="dialog" aria-modal="true" aria-label=${previewApp.title + " canlı uygulama önizlemesi"} onClick=${() => setPreviewApp(null)}>
             <div class="ag-disc-modal" onClick=${(e) => e.stopPropagation()}>
               <header class="ag-disc-modal-hd">
@@ -1135,8 +1137,11 @@
                 ></iframe>
               </div>
             </div>
-          </div>
-        `}
+          </div>`;
+          return (typeof ReactDOM !== "undefined" && typeof ReactDOM.createPortal === "function" && typeof document !== "undefined" && document.body)
+            ? ReactDOM.createPortal(modalNode, document.body)
+            : modalNode;
+        })()}
       </section>`;
     }
 

@@ -9,7 +9,7 @@
 :root[data-spectrum=dark][data-studio-theme=midnight] .app.work-shell[data-screen] :is(.main,.cp.glass,.ws-chat,.ag-right-panel.open,.gm8-home){
  background:var(--night-field)!important
 }
-:root[data-spectrum=dark][data-studio-theme=midnight] .app.work-shell[data-screen] :is(.cp-msgs,.cp-in,.ws-msgs){
+:root[data-spectrum=dark][data-studio-theme=midnight] .app.work-shell[data-screen] :is(.cp-msgs,.cp-m,.cp-in,.ws-msgs){
  background:transparent!important
 }
 :root[data-spectrum=dark][data-studio-theme=midnight] .app.work-shell[data-screen] :is(.cc-rail,.side,.gm-top-drawer,.bnav){
@@ -108,7 +108,7 @@
 .night-poster:not([data-kind=Mobil]) i{display:none}
 .sv-gallery .sv-card::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at var(--glow-x,50%) var(--glow-y,20%),#fff3,transparent 45%);opacity:0}
 .sv-gallery .sv-card:hover::after{opacity:1}
-.sv-gallery .sv-card:focus-visible,.night-rail button:focus-visible,.night-results button:focus-visible{outline:0 !important;box-shadow:0 6px 22px -6px color-mix(in srgb,var(--spectrum-focus) 70%,transparent),0 0 16px 2px color-mix(in srgb,var(--spectrum-focus) 38%,transparent) !important;outline-offset:-3px}
+.sv-gallery .sv-card:focus-visible,.night-rail button:focus-visible,.night-results button:focus-visible{outline:0 !important;box-shadow:0 2px 10px -2px color-mix(in oklab,var(--spectrum-focus) 36%,transparent),0 0 6px 0 color-mix(in oklab,var(--spectrum-focus) 22%,transparent) !important;outline-offset:-3px}
 .sv-gallery .sv-card:disabled,.night-rail button:disabled{opacity:.5;cursor:default}
 .gm-dot .night-results{display:grid;gap:8px;grid-template-columns:minmax(0,1fr);align-items:start;padding-block:8px}
 .gm-dot .night-results button.gm-dot-chip-btn{

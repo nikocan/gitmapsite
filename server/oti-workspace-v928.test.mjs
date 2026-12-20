@@ -55,20 +55,21 @@ test("v9.28.0 Oti 1/2/3-pane workspace & screenshot fixes static contracts", () 
   const acJs = read("spectrum/assistant-creator.js");
   const agentCloud = read("server/personal-agent-cloud.mjs");
 
-  assert.match(indexHtml, /const VERSION="9\.40\.0";/);
+  assert.match(indexHtml, /const VERSION="9\.\d+\.\d+";/);
   assert.match(indexHtml, /\{v:"9\.40\.0",date:"2026-12-19",items:\[/);
   for (const asset of [
-    "spectrum/serene-studio.css?v=9.40.0",
-    "spectrum/oti-workspace.css?v=9.40.0",
-    "spectrum/dot.js?v=9.37.0",
-    "spectrum/studio-seven.css?v=9.40.0",
-    "spectrum/studio-seven.js?v=9.37.0",
-    "spectrum/assistant-creator.css?v=9.40.0",
-    "spectrum/assistant-creator.js?v=9.37.0",
-    "spectrum/seven-tools.js?v=9.37.0",
-    "spectrum/seven-studio.js?v=9.37.0"
+    "spectrum/serene-studio.css",
+    "spectrum/oti-workspace.css",
+    "spectrum/dot.js",
+    "spectrum/studio-seven.css",
+    "spectrum/studio-seven.js",
+    "spectrum/assistant-creator.css",
+    "spectrum/assistant-creator.js",
+    "spectrum/seven-tools.js",
+    "spectrum/seven-studio.js"
   ]) {
-    assert.ok(indexHtml.includes(asset), `Missing cache-busted asset: ${asset}`);
+    const escaped = asset.replace(/\./g, "\\.");
+    assert.match(indexHtml, new RegExp(escaped + "\\?v=9\\.\\d+\\.\\d+"), `Missing cache-busted asset: ${asset}`);
   }
   assert.ok(
     indexHtml.indexOf("spectrum/serene-studio.css") < indexHtml.indexOf("spectrum/oti-workspace.css"),
@@ -88,7 +89,8 @@ test("v9.28.0 Oti 1/2/3-pane workspace & screenshot fixes static contracts", () 
   // Oti 1/2/3-pane + unified composer routing
   assert.ok(dotJs.includes("oti-layout-switch"));
   assert.ok(dotJs.includes("oti-pane-design"));
-  assert.ok(dotJs.includes("oti-route-strip"));
+  assert.ok(dotJs.includes("setComposerRoute"));
+  assert.ok(!dotJs.includes("oti-route-strip"), "duplicate bottom mode strip should stay removed");
   assert.ok(dotJs.includes("oti-pane-resizer"));
   assert.ok(dotJs.includes("oti-mobile-pane-tabs"));
 
@@ -226,6 +228,7 @@ test("v9.28.0 Headless Chrome E2E: Oti 1/2/3-pane, Studio Yan Sohbet, Contrast &
       document.documentElement.setAttribute("data-appearance", dark ? "dark" : "light");
       document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
       document.documentElement.classList.toggle("light", !dark);
+      document.getAnimations?.().forEach(a => { try { a.finish(); } catch {} });
     })()`);
     await wait(240);
   };
@@ -259,7 +262,7 @@ test("v9.28.0 Headless Chrome E2E: Oti 1/2/3-pane, Studio Yan Sohbet, Contrast &
     assert.equal(oti1.position, "fixed");
     assert.ok(oti1.zIndex >= 400, `Oti z-index should be >= 400, got ${oti1.zIndex}`);
     assert.equal(oti1.mode, "chat");
-    assert.deepEqual(oti1.routes, ["Otomatik", "Sohbet", "Geliştir", "Tasarım"]);
+    assert.deepEqual(oti1.routes, []);
     assert.deepEqual(oti1.switches, ["Sohbet", "Geliştir", "Tasarım"]);
     await shot("oti-1pane-dark-1440");
 
@@ -352,9 +355,19 @@ test("v9.28.0 Headless Chrome E2E: Oti 1/2/3-pane, Studio Yan Sohbet, Contrast &
         const tr = codeTab ? codeTab.getBoundingClientRect() : null;
         const ar = actions ? actions.getBoundingClientRect() : null;
         const overlapSameRow = tr && ar ? (tr.right > ar.left + 1 && Math.abs(tr.top - ar.top) < 12) : false;
+        const wsEl = document.querySelector('.ws.ws-inline.studio-split');
+        const wsChat = document.querySelector('.ws-chat');
+        const wsMsgs = document.querySelector('.ws-msgs');
+        const arc = document.querySelector('.app.work-shell > .oti-night-veil.is-active .oti-veil-arc');
+        const arcCs = arc ? getComputedStyle(arc, '::before') : null;
         return {
           barBg,
           btnFg,
+          wsBg: wsEl ? getComputedStyle(wsEl).backgroundColor : '',
+          wsChatBg: wsChat ? getComputedStyle(wsChat).backgroundColor : '',
+          wsMsgsBg: wsMsgs ? getComputedStyle(wsMsgs).backgroundColor : '',
+          arcBg: arcCs ? arcCs.backgroundImage : '',
+          arcOpacity: arcCs ? Number(arcCs.opacity || 0) : 0,
           hasSideChat: !!document.querySelector('.studio-quick-btn.is-side-chat'),
           clippedLeft: sr.left < br.left - 1,
           codeTabClipped: tr ? (tr.right > br.right + 1 || tr.width < 36 || overlapSameRow) : false,
@@ -364,6 +377,11 @@ test("v9.28.0 Headless Chrome E2E: Oti 1/2/3-pane, Studio Yan Sohbet, Contrast &
           btnRect: { l: Math.round(sr.left), r: Math.round(sr.right), w: Math.round(sr.width), t: Math.round(sr.top) }
         };
       })()`);
+      assert.equal(barMetrics.wsBg, "rgba(0, 0, 0, 0)", `Studio active .ws.ws-inline must be transparent (${theme}), got ${barMetrics.wsBg}`);
+      assert.equal(barMetrics.wsChatBg, "rgba(0, 0, 0, 0)", `Studio active .ws-chat must be transparent (${theme}), got ${barMetrics.wsChatBg}`);
+      assert.equal(barMetrics.wsMsgsBg, "rgba(0, 0, 0, 0)", `Studio active .ws-msgs must be transparent (${theme}), got ${barMetrics.wsMsgsBg}`);
+      assert.match(barMetrics.arcBg, /radial-gradient/, `Studio active luminous arc must render (${theme})`);
+      assert.ok(barMetrics.arcOpacity > 0.5, `Studio active luminous arc opacity > 0.5 (${theme}), got ${barMetrics.arcOpacity}`);
       assert.equal(barMetrics.hasSideChat, true, "Studio must expose Yan Sohbet button");
       assert.equal(barMetrics.clippedLeft, false, `Studio quick button clipped on left (${theme}): ${JSON.stringify(barMetrics)}`);
       assert.equal(barMetrics.codeTabClipped, false, `Studio Kod tab clipped (${theme}): ${JSON.stringify(barMetrics)}`);

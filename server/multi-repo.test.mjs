@@ -344,6 +344,22 @@ test("Frontend VM ve statik sözdizimi/K2b/K7 kontrolleri: multi-repo.js, Spectr
     /border-(?:left|inline-start)(?:-width)?\s*:\s*[2-9](?:\.\d+)?px/i,
     "K2b: multi-repo.css içinde >= 2px sol/inline-start kenarlık olmamalı"
   );
+  assert.doesNotMatch(
+    css,
+    /border-(?:bottom|top|block-end|block-start)(?:-width)?\s*:\s*[2-9](?:\.\d+)?px|outline\s*:\s*[1-9]\d*(?:\.\d+)?px\s+solid\s+(?!Highlight|CanvasText)/i,
+    "K2c: multi-repo.css içinde durum çizgisi veya renkli odak çerçevesi olmamalı"
+  );
+  assert.doesNotMatch(
+    css,
+    /\.gm-flow-repo-/,
+    "Tekrarlayan .gm-flow-repo-* stilleri kaldırılmış olmalı"
+  );
+  const studioSrc = readFileSync(join(ROOT, "spectrum/seven-studio.js"), "utf8");
+  assert.doesNotMatch(
+    studioSrc,
+    /StudioFlowRepoStrip|StudioFlowStrip/,
+    "seven-studio.js içinde tekrarlayan StudioFlowRepoStrip render edilmemeli"
+  );
 
   // VM ile window.GitmappMultiRepo testi
   const storage = new Map();
@@ -574,14 +590,32 @@ test("v9.27.0 Chrome E2E: çoklu depo üst çubuğu, Portal açılır pencere, g
     const inBody = pop?.parentElement === document.body;
     const rect = pop?.getBoundingClientRect();
     const count = document.querySelectorAll(".gm-mrepo-item").length;
-    return { open: !!pop, inBody, width: rect?.width || 0, height: rect?.height || 0, top: rect?.top || 0, left: rect?.left || 0, count };
+    const hasActiveCard = !!document.querySelector(".gm-mrepo-active-card");
+    const hasHeroArt = !!document.querySelector(".gm-mrepo-hero-art");
+    const hasBranchPill = !!document.querySelector(".gm-mrepo-active-card .gm-mrepo-branch");
+    const chipCount = document.querySelectorAll(".gm-mrepo-selected-strip .gm-mrepo-chip").length;
+    return { open: !!pop, inBody, width: rect?.width || 0, height: rect?.height || 0, top: rect?.top || 0, left: rect?.left || 0, count, hasActiveCard, hasHeroArt, hasBranchPill, chipCount };
   })()`);
   assert.equal(popCheck.open, true);
   assert.equal(popCheck.inBody, true, "Popover overflow:hidden dışına Portal ile render edilmeli");
   assert.ok(popCheck.height > 150 && popCheck.width > 240);
   assert.ok(popCheck.count >= 4);
+  assert.equal(popCheck.hasActiveCard, true, "Aktif çalışma kartı görünmeli");
+  assert.equal(popCheck.hasHeroArt, true, "SVG bağlantı grafiği görünmeli");
+  assert.equal(popCheck.hasBranchPill, true, "Aktif dal rozeti görünmeli");
+  assert.ok(popCheck.chipCount >= 4, "Çoklu seçili depolar için hızlı geçiş şeridi görünmeli");
   await evalJs(`document.querySelector(".gm-mrepo-close")?.click()`);
   await until(`!document.querySelector(".gm-mrepo-popover")`);
+  const dupOnStudio = await evalJs(`(async () => {
+    location.hash = "#studio";
+    await new Promise(r => setTimeout(r, 250));
+    const n = document.querySelectorAll(".gm-flow-repo-strip").length;
+    location.hash = "#ana";
+    await new Promise(r => setTimeout(r, 200));
+    return n;
+  })()`);
+  assert.equal(dupOnStudio, 0, "Stüdyo içinde tekrarlayan .gm-flow-repo-strip olmamalı");
+  await until(`document.querySelector(".home-reference-composer textarea")`);
 
   // 2. Sentetik PNG yapıştırma (paste) ile Gemini · Neon Orkestra otomatik depo tespiti
   await evalJs(`(() => {

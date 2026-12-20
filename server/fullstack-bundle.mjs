@@ -1,0 +1,822 @@
+// Gitmapp Aşama 3 (v9.50.13): Çok dosyalı tam yığın (Full-Stack) Node.js 22 + SQLite + Docker
+// proje üretici, izole sandbox doğrulayıcısı ve GitHub/Hostinger VPS yayın köprüsü.
+// K5 uyumu: yalnızca node:* yerleşik modülleri ve göreli ./app-backend.mjs kullanılır.
+import { spawn } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { publishedBackendScript } from "./app-backend.mjs";
+
+const SAFE_SLUG_RE = /^[a-z0-9][a-z0-9-]{0,47}$/;
+
+export function appUsesFullstackBackend(html) {
+  return /GitmappDB|GitmappBackend|GitmappAuth|\/_api\/|\/_auth\/|\/_data\//i.test(String(html || ""));
+}
+
+function safeBundleSlug(raw, fallback = "gitmapp-app") {
+  const s = String(raw || "")
+    .toLowerCase()
+    .replace(/ı/g, "i").replace(/ğ/g, "g").replace(/ü/g, "u").replace(/ş/g, "s").replace(/ö/g, "o").replace(/ç/g, "c")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 48);
+  return SAFE_SLUG_RE.test(s) ? s : fallback;
+}
+
+function buildStandaloneServerJs(appTitle, appSlug) {
+  const clientShim = publishedBackendScript("");
+  return `// ${appTitle} — Bağımsız Gitmapp Full-Stack Sunucu (Node.js 22 + SQLite)
+// Çalıştır: npm start | Test: npm test | Docker: docker compose up -d --build
+import { createHmac, randomBytes, randomUUID, scryptSync, timingSafeEqual } from "node:crypto";
+import fs from "node:fs";
+import http from "node:http";
+import path from "node:path";
+import { DatabaseSync } from "node:sqlite";
+
+const PORT = Number(process.env.PORT || 8080);
+const DB_PATH = process.env.DB_PATH || "./data/app.sqlite";
+const APP_SECRET = String(process.env.APP_SECRET || "").trim() || randomBytes(32).toString("hex");
+const APP_AUTH_KEY = createHmac("sha256", APP_SECRET).update("gitmapp:standalone-auth:v1").digest();
+const MAX_BODY = 128 * 1024;
+const MAX_VALUE_BYTES = 65536;
+const MAX_KV_KEYS = 200;
+const MAX_RECORDS = 2000;
+const MAX_USERS = 5000;
+const MAX_META_BYTES = 4096;
+const TOKEN_TTL_SEC = 30 * 86400;
+const SERVICE_NAME = ${JSON.stringify(appSlug)};
+const INDEX_HTML_PATH = path.resolve(path.dirname(new URL(import.meta.url).pathname), "public", "index.html");
+const CLIENT_BACKEND_SCRIPT = ${JSON.stringify(clientShim)};
+
+const validCol = (n) => typeof n === "string" && /^[a-z][a-z0-9_-]{0,47}$/i.test(n);
+const validId = (id) => typeof id === "string" && /^[a-zA-Z0-9._-]{1,64}$/.test(id);
+const validKey = (k) => typeof k === "string" && /^[\\w.\\-:]{1,64}$/.test(k);
+const validEmail = (e) => typeof e === "string" && e.length <= 160 && /^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$/.test(e);
+const isPrivateCol = (n) => typeof n === "string" && /^(?:my_|private_)/i.test(n);
+
+fs.mkdirSync(path.dirname(path.resolve(DB_PATH)), { recursive: true });
+const db = new DatabaseSync(DB_PATH);
+db.exec(\`
+  PRAGMA journal_mode=WAL;
+  CREATE TABLE IF NOT EXISTS app_data(
+    k TEXT PRIMARY KEY,
+    v TEXT,
+    updated TEXT DEFAULT (datetime('now'))
+  );
+  CREATE TABLE IF NOT EXISTS app_records(
+    collection TEXT NOT NULL,
+    id TEXT NOT NULL,
+    data TEXT NOT NULL,
+    owner_id TEXT DEFAULT '',
+    created TEXT DEFAULT (datetime('now')),
+    updated TEXT DEFAULT (datetime('now')),
+    PRIMARY KEY(collection, id)
+  );
+  CREATE INDEX IF NOT EXISTS app_records_col_owner_idx ON app_records(collection, owner_id, updated);
+  CREATE TABLE IF NOT EXISTS app_users(
+    id TEXT PRIMARY KEY,
+    email TEXT UNIQUE NOT NULL,
+    name TEXT DEFAULT '',
+    pass TEXT NOT NULL,
+    role TEXT DEFAULT 'member',
+    meta TEXT DEFAULT '{}',
+    session_version INTEGER DEFAULT 0,
+    created TEXT DEFAULT (datetime('now')),
+    updated TEXT DEFAULT (datetime('now'))
+  );
+\`);
+
+const q = (sql) => db.prepare(sql);
+const safeJson = (s, fb = null) => { try { return JSON.parse(s); } catch { return fb; } };
+const bearer = (req) => {
+  const h = String(req.headers.authorization || "").trim();
+  return h.toLowerCase().startsWith("bearer ") ? h.slice(7).trim() : "";
+};
+
+function sendJson(res, code, obj) {
+  res.writeHead(code, {
+    "Content-Type": "application/json; charset=utf-8",
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "no-referrer",
+  });
+  res.end(JSON.stringify(obj));
+}
+
+function readJson(req) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    let size = 0;
+    req.on("data", (c) => {
+      size += c.length;
+      if (size > MAX_BODY) { reject(Object.assign(new Error("İstek gövdesi çok büyük"), { code: 413 })); req.destroy(); return; }
+      chunks.push(c);
+    });
+    req.on("end", () => {
+      const txt = Buffer.concat(chunks).toString("utf8").trim();
+      if (!txt) return resolve({});
+      try { resolve(JSON.parse(txt)); }
+      catch { reject(Object.assign(new Error("Geçersiz JSON"), { code: 400 })); }
+    });
+    req.on("error", reject);
+  });
+}
+
+function hashPw(pw) {
+  const salt = randomBytes(16).toString("hex");
+  return salt + ":" + scryptSync(pw, salt, 64).toString("hex");
+}
+function checkPw(pw, stored) {
+  if (!stored || !stored.includes(":")) return false;
+  const [salt, hex] = stored.split(":");
+  const a = scryptSync(pw, salt, 64);
+  const b = Buffer.from(hex, "hex");
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+function signTok(uid, v = 0) {
+  const now = Math.floor(Date.now() / 1000);
+  const p = Buffer.from(JSON.stringify({ typ: "gm_app_user", svc: SERVICE_NAME, uid, v, iat: now, exp: now + TOKEN_TTL_SEC })).toString("base64url");
+  const s = createHmac("sha256", APP_AUTH_KEY).update(p).digest("base64url");
+  return p + "." + s;
+}
+function verifyTok(tok) {
+  if (!tok || typeof tok !== "string") return null;
+  const dot = tok.indexOf(".");
+  if (dot <= 0 || tok.indexOf(".", dot + 1) !== -1) return null;
+  const p = tok.slice(0, dot), s = tok.slice(dot + 1);
+  const exp = createHmac("sha256", APP_AUTH_KEY).update(p).digest("base64url");
+  if (!/^[A-Za-z0-9_-]{43}$/.test(s) || s.length !== exp.length) return null;
+  if (!timingSafeEqual(Buffer.from(s), Buffer.from(exp))) return null;
+  const o = safeJson(Buffer.from(p, "base64url").toString("utf8"), null);
+  if (!o || o.typ !== "gm_app_user" || o.svc !== SERVICE_NAME || !o.uid || o.exp <= Math.floor(Date.now() / 1000)) return null;
+  return o;
+}
+function pubUser(r) {
+  if (!r) return null;
+  return { id: r.id, email: r.email, name: r.name || "", role: r.role || "member", meta: safeJson(r.meta, {}) || {}, createdAt: r.created, updatedAt: r.updated };
+}
+function authUser(req) {
+  const p = verifyTok(bearer(req));
+  if (!p) return null;
+  const r = q("SELECT * FROM app_users WHERE id=?").get(p.uid);
+  return r && Number(r.session_version) === Number(p.v) ? pubUser(r) : null;
+}
+function sanitizeObj(raw) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw Object.assign(new Error("JSON nesnesi gerekli"), { code: 400 });
+  const copy = {};
+  for (const [k, v] of Object.entries(raw)) {
+    if (k === "__proto__" || k === "constructor" || k === "prototype" || k === "createdAt" || k === "updatedAt" || k === "ownerId" || k === "owner_id") continue;
+    copy[k] = v;
+  }
+  return copy;
+}
+function toRec(r) {
+  if (!r) return null;
+  const base = safeJson(r.data, {});
+  return { ...(base && typeof base === "object" && !Array.isArray(base) ? base : { value: base }), id: r.id, ownerId: r.owner_id || null, createdAt: r.created, updatedAt: r.updated };
+}
+function matchesWhere(rec, where) {
+  if (!where || typeof where !== "object" || Array.isArray(where)) return true;
+  for (const [k, val] of Object.entries(where)) {
+    if (k === "__proto__" || k === "constructor" || k === "prototype") continue;
+    if (val === null) { if (rec[k] != null) return false; }
+    else if (rec[k] !== val && String(rec[k] ?? "") !== String(val)) return false;
+  }
+  return true;
+}
+function fail(code, msg) { throw Object.assign(new Error(msg), { code }); }
+
+function injectClientScript(html) {
+  if (/data-gm-backend/.test(html)) return html;
+  if (/<\\/head>/i.test(html)) return html.replace(/<\\/head>/i, CLIENT_BACKEND_SCRIPT + "</head>");
+  return CLIENT_BACKEND_SCRIPT + html;
+}
+
+const server = http.createServer(async (req, res) => {
+  try {
+    const url = new URL(req.url || "/", "http://127.0.0.1");
+    const parts = url.pathname.split("/").filter(Boolean);
+
+    if (url.pathname === "/health") {
+      return sendJson(res, 200, {
+        ok: true,
+        service: SERVICE_NAME,
+        db: "sqlite",
+        users: q("SELECT COUNT(*) n FROM app_users").get().n,
+        records: q("SELECT COUNT(*) n FROM app_records").get().n,
+      });
+    }
+
+    // /_auth/*
+    if (parts[0] === "_auth") {
+      const action = String(parts[1] || "").toLowerCase();
+      if (parts.length !== 2) return sendJson(res, 404, { error: "Bulunamadı" });
+      if (action === "register" && req.method === "POST") {
+        const body = await readJson(req);
+        const email = String(body.email || "").trim().toLowerCase();
+        const password = String(body.password || "");
+        const name = String(body.name || "").trim().slice(0, 80);
+        if (!validEmail(email)) fail(400, "Geçerli bir e-posta girin");
+        if (password.length < 6 || password.length > 128) fail(400, "Şifre 6-128 karakter olmalı");
+        const metaStr = JSON.stringify(body.meta && typeof body.meta === "object" && !Array.isArray(body.meta) ? body.meta : {});
+        if (Buffer.byteLength(metaStr, "utf8") > MAX_META_BYTES) fail(413, "Meta verisi en fazla 4 KB olabilir");
+        if (q("SELECT COUNT(*) n FROM app_users").get().n >= MAX_USERS) fail(409, "Kullanıcı sınırına ulaşıldı");
+        if (q("SELECT 1 FROM app_users WHERE email=?").get(email)) fail(409, "Bu e-posta zaten kayıtlı");
+        const id = "u_" + randomUUID().replace(/-/g, "").slice(0, 20);
+        q("INSERT INTO app_users(id,email,name,pass,meta) VALUES(?,?,?,?,?)").run(id, email, name, hashPw(password), metaStr);
+        return sendJson(res, 201, { token: signTok(id, 0), user: pubUser(q("SELECT * FROM app_users WHERE id=?").get(id)) });
+      }
+      if (action === "login" && req.method === "POST") {
+        const body = await readJson(req);
+        const email = String(body.email || "").trim().toLowerCase();
+        const password = String(body.password || "");
+        const row = validEmail(email) ? q("SELECT * FROM app_users WHERE email=?").get(email) : null;
+        if (!row || !checkPw(password, row.pass)) fail(401, "E-posta veya şifre hatalı");
+        return sendJson(res, 200, { token: signTok(row.id, row.session_version), user: pubUser(row) });
+      }
+      if (action === "me") {
+        const user = authUser(req);
+        if (!user) fail(401, "Geçersiz veya süresi dolmuş oturum");
+        if (req.method === "GET") return sendJson(res, 200, { user });
+        if (req.method === "PATCH" || req.method === "PUT") {
+          const body = await readJson(req);
+          const nextName = Object.hasOwn(body, "name") ? String(body.name || "").trim().slice(0, 80) : user.name;
+          const nextMeta = Object.hasOwn(body, "meta") ? JSON.stringify(body.meta && typeof body.meta === "object" && !Array.isArray(body.meta) ? body.meta : {}) : JSON.stringify(user.meta || {});
+          if (Buffer.byteLength(nextMeta, "utf8") > MAX_META_BYTES) fail(413, "Meta verisi en fazla 4 KB olabilir");
+          q("UPDATE app_users SET name=?, meta=?, updated=datetime('now') WHERE id=?").run(nextName, nextMeta, user.id);
+          return sendJson(res, 200, { user: pubUser(q("SELECT * FROM app_users WHERE id=?").get(user.id)) });
+        }
+        return sendJson(res, 405, { error: "Yöntem desteklenmiyor" });
+      }
+      if (action === "logout" && req.method === "POST") {
+        const user = authUser(req);
+        if (user) q("UPDATE app_users SET session_version=session_version+1, updated=datetime('now') WHERE id=?").run(user.id);
+        return sendJson(res, 200, { ok: true });
+      }
+      return sendJson(res, 405, { error: "Yöntem desteklenmiyor" });
+    }
+
+    // /_data/*
+    if (parts[0] === "_data") {
+      if (parts.length === 1) {
+        if (req.method !== "GET") return sendJson(res, 405, { error: "Yöntem desteklenmiyor" });
+        return sendJson(res, 200, { keys: q("SELECT k, updated FROM app_data ORDER BY updated DESC LIMIT ?").all(MAX_KV_KEYS) });
+      }
+      const key = decodeURIComponent(parts.slice(1).join("/"));
+      if (!validKey(key)) fail(400, "Geçersiz anahtar");
+      if (req.method === "GET") {
+        const r = q("SELECT v, updated FROM app_data WHERE k=?").get(key);
+        return r ? sendJson(res, 200, { value: safeJson(r.v, null), updated: r.updated }) : sendJson(res, 404, { error: "Yok" });
+      }
+      if (req.method === "PUT") {
+        const body = await readJson(req);
+        const v = JSON.stringify(body.value ?? null);
+        if (Buffer.byteLength(v, "utf8") > MAX_VALUE_BYTES) fail(413, "Değer en fazla 64 KB olabilir");
+        const exists = q("SELECT 1 FROM app_data WHERE k=?").get(key);
+        if (!exists && q("SELECT COUNT(*) n FROM app_data").get().n >= MAX_KV_KEYS) fail(409, "Anahtar sınırı doldu");
+        q("INSERT INTO app_data(k,v,updated) VALUES(?,?,datetime('now')) ON CONFLICT(k) DO UPDATE SET v=excluded.v, updated=excluded.updated").run(key, v);
+        return sendJson(res, 200, { ok: true });
+      }
+      if (req.method === "DELETE") {
+        const r = q("DELETE FROM app_data WHERE k=?").run(key);
+        return r.changes > 0 ? sendJson(res, 200, { ok: true, deleted: true }) : sendJson(res, 404, { error: "Yok" });
+      }
+      return sendJson(res, 405, { error: "Yöntem desteklenmiyor" });
+    }
+
+    // /_api/*
+    if (parts[0] === "_api") {
+      const user = authUser(req);
+      if (parts.length === 1) {
+        if (req.method !== "GET") return sendJson(res, 405, { error: "Yöntem desteklenmiyor" });
+        return sendJson(res, 200, { collections: q("SELECT collection AS name, COUNT(*) AS count, MAX(updated) AS updated FROM app_records GROUP BY collection ORDER BY collection ASC").all() });
+      }
+      const col = decodeURIComponent(parts[1]);
+      if (!validCol(col)) fail(400, "Geçersiz koleksiyon adı");
+      const ownerOnly = url.searchParams.get("mine") === "1" || req.headers["x-gm-mine"] === "1" || isPrivateCol(col);
+      const uid = user?.id || "";
+      if (ownerOnly && !uid) fail(401, "Bu veriye erişmek için giriş yapın");
+
+      if (parts.length === 2) {
+        if (req.method === "GET") {
+          const lim = Math.max(1, Math.min(500, Number(url.searchParams.get("limit")) || 200));
+          const off = Math.max(0, Number(url.searchParams.get("offset")) || 0);
+          const where = safeJson(url.searchParams.get("where") || "", null);
+          const rows = ownerOnly
+            ? q("SELECT id, data, owner_id, created, updated FROM app_records WHERE collection=? AND owner_id=? ORDER BY created DESC, rowid DESC").all(col, uid)
+            : q("SELECT id, data, owner_id, created, updated FROM app_records WHERE collection=? ORDER BY created DESC, rowid DESC").all(col);
+          let items = rows.map(toRec);
+          if (where && typeof where === "object") items = items.filter((it) => matchesWhere(it, where));
+          return sendJson(res, 200, { items: items.slice(off, off + lim), total: items.length });
+        }
+        if (req.method === "POST") {
+          const body = sanitizeObj(await readJson(req));
+          const id = body.id != null && validId(String(body.id)) ? String(body.id) : randomUUID().replace(/-/g, "").slice(0, 20);
+          body.id = id;
+          const serialized = JSON.stringify(body);
+          if (Buffer.byteLength(serialized, "utf8") > MAX_VALUE_BYTES) fail(413, "Kayıt en fazla 64 KB olabilir");
+          const exists = q("SELECT owner_id FROM app_records WHERE collection=? AND id=?").get(col, id);
+          if (exists && exists.owner_id && exists.owner_id !== uid) fail(403, "Yalnızca kendi kaydınızı değiştirebilirsiniz");
+          if (!exists && q("SELECT COUNT(*) n FROM app_records").get().n >= MAX_RECORDS) fail(409, "Kayıt sınırı doldu");
+          const finalOwner = exists ? (exists.owner_id || uid) : uid;
+          if (exists) q("UPDATE app_records SET data=?, owner_id=?, updated=datetime('now') WHERE collection=? AND id=?").run(serialized, finalOwner, col, id);
+          else q("INSERT INTO app_records(collection,id,data,owner_id) VALUES(?,?,?,?)").run(col, id, serialized, finalOwner);
+          return sendJson(res, 201, { item: toRec(q("SELECT id, data, owner_id, created, updated FROM app_records WHERE collection=? AND id=?").get(col, id)) });
+        }
+        if (req.method === "DELETE") {
+          const r = ownerOnly
+            ? q("DELETE FROM app_records WHERE collection=? AND owner_id=?").run(col, uid)
+            : uid
+              ? q("DELETE FROM app_records WHERE collection=? AND (owner_id='' OR owner_id=?)").run(col, uid)
+              : q("DELETE FROM app_records WHERE collection=? AND owner_id=''").run(col);
+          return sendJson(res, 200, { ok: true, deletedCount: r.changes });
+        }
+        return sendJson(res, 405, { error: "Yöntem desteklenmiyor" });
+      }
+      if (parts.length === 3) {
+        const id = decodeURIComponent(parts[2]);
+        if (!validId(id)) fail(400, "Geçersiz kayıt kimliği");
+        if (req.method === "GET") {
+          const row = q("SELECT id, data, owner_id, created, updated FROM app_records WHERE collection=? AND id=?").get(col, id);
+          if (!row || (ownerOnly && row.owner_id !== uid)) return sendJson(res, 404, { error: "Kayıt bulunamadı" });
+          return sendJson(res, 200, { item: toRec(row) });
+        }
+        if (req.method === "PUT" || req.method === "PATCH") {
+          const row = q("SELECT data, owner_id FROM app_records WHERE collection=? AND id=?").get(col, id);
+          if (!row) return sendJson(res, 404, { error: "Kayıt bulunamadı" });
+          if (row.owner_id && row.owner_id !== uid) fail(403, "Yalnızca kendi kaydınızı değiştirebilirsiniz");
+          const patch = sanitizeObj(await readJson(req)); delete patch.id;
+          const merged = { ...(safeJson(row.data, {}) || {}), ...patch, id };
+          const serialized = JSON.stringify(merged);
+          if (Buffer.byteLength(serialized, "utf8") > MAX_VALUE_BYTES) fail(413, "Kayıt en fazla 64 KB olabilir");
+          q("UPDATE app_records SET data=?, updated=datetime('now') WHERE collection=? AND id=?").run(serialized, col, id);
+          return sendJson(res, 200, { item: toRec(q("SELECT id, data, owner_id, created, updated FROM app_records WHERE collection=? AND id=?").get(col, id)) });
+        }
+        if (req.method === "DELETE") {
+          const row = q("SELECT owner_id FROM app_records WHERE collection=? AND id=?").get(col, id);
+          if (!row) return sendJson(res, 404, { error: "Kayıt bulunamadı" });
+          if (row.owner_id && row.owner_id !== uid) fail(403, "Yalnızca kendi kaydınızı silebilirsiniz");
+          q("DELETE FROM app_records WHERE collection=? AND id=?").run(col, id);
+          return sendJson(res, 200, { ok: true, deleted: true });
+        }
+        return sendJson(res, 405, { error: "Yöntem desteklenmiyor" });
+      }
+      return sendJson(res, 404, { error: "Bulunamadı" });
+    }
+
+    // Frontend HTML
+    if (url.pathname === "/" || url.pathname === "/index.html") {
+      const html = fs.readFileSync(INDEX_HTML_PATH, "utf8");
+      res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer" });
+      return res.end(injectClientScript(html));
+    }
+
+    res.writeHead(404, { "Content-Type": "application/json; charset=utf-8" });
+    res.end(JSON.stringify({ error: "Bulunamadı" }));
+  } catch (e) {
+    const code = e?.code >= 400 && e?.code < 600 ? e.code : 500;
+    return sendJson(res, code, { error: code < 500 ? e.message : "Sunucu hatası" });
+  }
+});
+
+server.listen(PORT, "0.0.0.0", () => {
+  console.log(\`\${SERVICE_NAME} listening on :\${PORT}\`);
+});
+`;
+}
+
+function buildStandaloneTestJs() {
+  return `import test from "node:test";
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import fs from "node:fs";
+import net from "node:net";
+import os from "node:os";
+import path from "node:path";
+
+test("bağımsız full-stack sunucu: /health, /, /_auth/*, /_api/my_* izolasyonu ve /_data/*", async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "fs-app-test-"));
+  const port = await new Promise((resolve, reject) => {
+    const s = net.createServer();
+    s.listen(0, "127.0.0.1", () => { const p = s.address().port; s.close(() => resolve(p)); });
+    s.on("error", reject);
+  });
+  const child = spawn(process.execPath, ["--no-warnings", path.resolve("server.mjs")], {
+    env: { ...process.env, PORT: String(port), DB_PATH: path.join(dir, "app.sqlite"), APP_SECRET: "sandbox-test-secret-0123456789" },
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  t.after(() => {
+    child.kill("SIGTERM");
+    try { fs.rmSync(dir, { recursive: true, force: true }); } catch {}
+  });
+  await new Promise((resolve, reject) => {
+    let out = "";
+    const timer = setTimeout(() => reject(new Error("start timeout: " + out)), 8000);
+    const on = (d) => { out += d.toString(); if (out.includes("listening on :" + port)) { clearTimeout(timer); resolve(); } };
+    child.stdout.on("data", on); child.stderr.on("data", on);
+    child.on("exit", (c) => { clearTimeout(timer); reject(new Error("exited " + c + ": " + out)); });
+  });
+  const base = "http://127.0.0.1:" + port;
+  const req = async (m, p, { tok, body } = {}) => {
+    const r = await fetch(base + p, {
+      method: m,
+      headers: { ...(tok ? { Authorization: "Bearer " + tok } : {}), ...(body !== undefined ? { "Content-Type": "application/json" } : {}) },
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+    });
+    const txt = await r.text();
+    let data = txt; try { data = JSON.parse(txt); } catch {}
+    return { status: r.status, data };
+  };
+
+  const h = await req("GET", "/health");
+  assert.equal(h.status, 200);
+  assert.equal(h.data.ok, true);
+  assert.equal(h.data.db, "sqlite");
+
+  const page = await req("GET", "/");
+  assert.equal(page.status, 200);
+  assert.match(String(page.data), /window\\.GitmappDB=api/);
+  assert.match(String(page.data), /window\\.GitmappAuth=auth/);
+
+  // Girişsiz özel koleksiyon 401
+  assert.equal((await req("GET", "/_api/my_records")).status, 401);
+
+  const u1 = await req("POST", "/_auth/register", { body: { email: "u1@test.com", password: "Password123", name: "Anne 1" } });
+  const u2 = await req("POST", "/_auth/register", { body: { email: "u2@test.com", password: "Password123", name: "Anne 2" } });
+  assert.equal(u1.status, 201);
+  assert.equal(u2.status, 201);
+
+  const c1 = await req("POST", "/_api/my_records", { tok: u1.data.token, body: { note: "Ozel kayit" } });
+  assert.equal(c1.status, 201);
+  const rid = c1.data.item.id;
+
+  assert.equal((await req("GET", "/_api/my_records", { tok: u1.data.token })).data.total, 1);
+  assert.equal((await req("GET", "/_api/my_records", { tok: u2.data.token })).data.total, 0);
+  assert.equal((await req("GET", "/_api/my_records/" + rid, { tok: u2.data.token })).status, 404);
+  assert.equal((await req("PATCH", "/_api/my_records/" + rid, { tok: u2.data.token, body: { note: "hack" } })).status, 403);
+  assert.equal((await req("DELETE", "/_api/my_records/" + rid, { tok: u2.data.token })).status, 403);
+
+  assert.equal((await req("POST", "/_auth/logout", { tok: u1.data.token })).status, 200);
+  assert.equal((await req("GET", "/_auth/me", { tok: u1.data.token })).status, 401);
+
+  assert.equal((await req("PUT", "/_data/ayar", { body: { value: { theme: "light" } } })).status, 200);
+  assert.equal((await req("GET", "/_data/ayar")).data.value.theme, "light");
+  assert.equal((await req("DELETE", "/_data/ayar")).status, 200);
+});
+`;
+}
+
+export function buildFullstackProjectFiles(app = {}, opts = {}) {
+  const title = String(app?.title || opts.title || "Gitmapp Full-Stack App").trim().slice(0, 80);
+  const slug = safeBundleSlug(opts.slug || app?.slug || title);
+  const html = String(app?.html || `<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>${title}</title></head><body><h1>${title}</h1></body></html>`);
+
+  const pkg = JSON.stringify({
+    name: slug,
+    version: "1.0.0",
+    private: true,
+    type: "module",
+    engines: { node: ">=22.5.0" },
+    scripts: {
+      start: "node --no-warnings server.mjs",
+      test: "node --no-warnings --test server.test.mjs",
+    },
+  }, null, 2) + "\n";
+
+  const dockerfile = [
+    "FROM node:22-alpine",
+    "WORKDIR /app",
+    "COPY package.json server.mjs server.test.mjs ./",
+    "COPY public ./public",
+    "RUN mkdir -p /data",
+    'VOLUME ["/data"]',
+    "ENV PORT=8080 DB_PATH=/data/app.sqlite",
+    "EXPOSE 8080",
+    'HEALTHCHECK --interval=30s --timeout=5s CMD wget -qO- http://127.0.0.1:8080/health || exit 1',
+    'CMD ["node", "--no-warnings", "server.mjs"]',
+  ].join("\n") + "\n";
+
+  const compose = [
+    "services:",
+    `  ${slug}:`,
+    "    build: .",
+    "    restart: unless-stopped",
+    '    ports:',
+    '      - "${PORT:-8080}:8080"',
+    "    environment:",
+    "      - PORT=8080",
+    "      - DB_PATH=/data/app.sqlite",
+    "      - APP_SECRET=${APP_SECRET:-change-me-in-production}",
+    "    volumes:",
+    "      - app_data:/data",
+    "volumes:",
+    "  app_data:",
+  ].join("\n") + "\n";
+
+  const envExample = [
+    "PORT=8080",
+    "DB_PATH=/data/app.sqlite",
+    "APP_SECRET=replace-with-32-byte-random-secret",
+  ].join("\n") + "\n";
+
+  const readme = [
+    `# ${title}`,
+    "",
+    "Gitmapp Full-Stack paketleyicisiyle üretilmiş sıfır bağımlılıklı **Node.js 22 + SQLite** uygulaması.",
+    "",
+    "## Hızlı Başlangıç",
+    "",
+    "```bash",
+    "cp .env.example .env",
+    "npm start",
+    "```",
+    "",
+    "## Doğrulama Testleri",
+    "",
+    "```bash",
+    "npm test",
+    "```",
+    "",
+    "## Docker ile Yayın",
+    "",
+    "```bash",
+    "docker compose up -d --build",
+    "```",
+    "",
+    "## Uç Noktalar",
+    "",
+    "- `GET /health` — sağlık ve kayıt sayıları",
+    "- `POST /_auth/register`, `POST /_auth/login`, `GET/PATCH /_auth/me`, `POST /_auth/logout`",
+    "- `GET/POST/DELETE /_api/:koleksiyon`, `GET/PATCH/DELETE /_api/:koleksiyon/:id` (`my_*` ve `private_*` koleksiyonları kullanıcıya izoledir)",
+    "- `GET/PUT/DELETE /_data/:anahtar`",
+  ].join("\n") + "\n";
+
+  const rawFiles = [
+    { path: "package.json", content: pkg },
+    { path: "public/index.html", content: html },
+    { path: "server.mjs", content: buildStandaloneServerJs(title, slug) },
+    { path: "server.test.mjs", content: buildStandaloneTestJs() },
+    { path: "Dockerfile", content: dockerfile },
+    { path: "docker-compose.yml", content: compose },
+    { path: ".env.example", content: envExample },
+    { path: "README.md", content: readme },
+  ];
+
+  return rawFiles.map((f) => ({
+    path: f.path,
+    content: f.content,
+    bytes: Buffer.byteLength(f.content, "utf8"),
+  }));
+}
+
+const CRC32_TABLE = (() => {
+  const table = new Uint32Array(256);
+  for (let i = 0; i < 256; i++) {
+    let c = i;
+    for (let k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+    table[i] = c >>> 0;
+  }
+  return table;
+})();
+
+function crc32(buf) {
+  let c = 0xffffffff;
+  for (let i = 0; i < buf.length; i++) {
+    c = CRC32_TABLE[(c ^ buf[i]) & 0xff] ^ (c >>> 8);
+  }
+  return (c ^ 0xffffffff) >>> 0;
+}
+
+export function buildZipBuffer(files = []) {
+  const locals = [];
+  const centrals = [];
+  let offset = 0;
+  for (const f of files) {
+    const rel = String(f?.path || "").replace(/\\/g, "/");
+    if (!rel || rel.startsWith("/") || rel.split("/").includes("..")) {
+      throw new Error("Geçersiz ZIP dosya yolu: " + rel);
+    }
+    const nameBuf = Buffer.from(rel, "utf8");
+    const dataBuf = Buffer.isBuffer(f?.content) ? f.content : Buffer.from(String(f?.content ?? ""), "utf8");
+    const crc = crc32(dataBuf);
+    const size = dataBuf.length;
+
+    const lfh = Buffer.alloc(30);
+    lfh.writeUInt32LE(0x04034b50, 0); // Local file header signature
+    lfh.writeUInt16LE(20, 4);         // Version needed (2.0)
+    lfh.writeUInt16LE(0x0800, 6);     // General purpose bit flag (UTF-8)
+    lfh.writeUInt16LE(0, 8);          // Compression method: STORE
+    lfh.writeUInt16LE(0, 10);         // Mod time
+    lfh.writeUInt16LE(0x5421, 12);    // Mod date (2022-01-01)
+    lfh.writeUInt32LE(crc, 14);
+    lfh.writeUInt32LE(size, 18);      // Compressed size
+    lfh.writeUInt32LE(size, 22);      // Uncompressed size
+    lfh.writeUInt16LE(nameBuf.length, 26);
+    lfh.writeUInt16LE(0, 28);         // Extra field length
+    locals.push(lfh, nameBuf, dataBuf);
+
+    const cdh = Buffer.alloc(46);
+    cdh.writeUInt32LE(0x02014b50, 0); // Central directory header signature
+    cdh.writeUInt16LE(20, 4);         // Version made by
+    cdh.writeUInt16LE(20, 6);         // Version needed
+    cdh.writeUInt16LE(0x0800, 8);     // UTF-8 flag
+    cdh.writeUInt16LE(0, 10);         // STORE
+    cdh.writeUInt16LE(0, 12);         // Mod time
+    cdh.writeUInt16LE(0x5421, 14);    // Mod date
+    cdh.writeUInt32LE(crc, 16);
+    cdh.writeUInt32LE(size, 20);
+    cdh.writeUInt32LE(size, 24);
+    cdh.writeUInt16LE(nameBuf.length, 28);
+    cdh.writeUInt16LE(0, 30);         // Extra length
+    cdh.writeUInt16LE(0, 32);         // Comment length
+    cdh.writeUInt16LE(0, 34);         // Disk number
+    cdh.writeUInt16LE(0, 36);         // Internal attrs
+    cdh.writeUInt32LE(0, 38);         // External attrs
+    cdh.writeUInt32LE(offset, 42);    // Relative offset of local header
+    centrals.push(cdh, nameBuf);
+
+    offset += lfh.length + nameBuf.length + dataBuf.length;
+  }
+
+  const cdBuf = Buffer.concat(centrals);
+  const eocd = Buffer.alloc(22);
+  eocd.writeUInt32LE(0x06054b50, 0); // End of central directory signature
+  eocd.writeUInt16LE(0, 4);          // Disk number
+  eocd.writeUInt16LE(0, 6);          // CD start disk
+  eocd.writeUInt16LE(files.length, 8);
+  eocd.writeUInt16LE(files.length, 10);
+  eocd.writeUInt32LE(cdBuf.length, 12);
+  eocd.writeUInt32LE(offset, 16);
+  eocd.writeUInt16LE(0, 20);         // Comment length
+
+  return Buffer.concat([...locals, cdBuf, eocd]);
+}
+
+function safeWriteFiles(rootDir, files) {
+  for (const f of files) {
+    const rel = String(f?.path || "").replace(/\\/g, "/");
+    if (!rel || rel.startsWith("/") || rel.split("/").includes("..")) {
+      throw new Error("Geçersiz paket dosya yolu: " + rel);
+    }
+    const target = path.resolve(rootDir, rel);
+    if (!target.startsWith(path.resolve(rootDir) + path.sep)) {
+      throw new Error("Sandbox dışı yol engellendi: " + rel);
+    }
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.writeFileSync(target, String(f.content ?? ""), "utf8");
+  }
+}
+
+export async function verifyFullstackSandbox(files, { timeoutMs = 20000 } = {}) {
+  const startedAt = Date.now();
+  const safeTimeout = Math.max(5000, Math.min(60000, Number(timeoutMs) || 20000));
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "gm-fs-sbx-"));
+  try {
+    safeWriteFiles(tmpDir, files);
+    const scrubbedEnv = {
+      PATH: process.env.PATH || "/usr/local/bin:/usr/bin:/bin",
+      HOME: tmpDir,
+      TMPDIR: tmpDir,
+      LANG: process.env.LANG || "C.UTF-8",
+      NODE_ENV: "test",
+    };
+    const res = await new Promise((resolve) => {
+      let output = "";
+      let killed = false;
+      const child = spawn(process.execPath, ["--no-warnings", "--test", "server.test.mjs"], {
+        cwd: tmpDir,
+        env: scrubbedEnv,
+        stdio: ["ignore", "pipe", "pipe"],
+      });
+      const timer = setTimeout(() => {
+        killed = true;
+        try { child.kill("SIGKILL"); } catch {}
+      }, safeTimeout);
+      const append = (d) => {
+        if (output.length < 12000) output += d.toString("utf8");
+      };
+      child.stdout.on("data", append);
+      child.stderr.on("data", append);
+      child.on("close", (code) => {
+        clearTimeout(timer);
+        resolve({ exitCode: killed ? -1 : (code ?? 1), output: output.slice(0, 12000), timedOut: killed });
+      });
+      child.on("error", (err) => {
+        clearTimeout(timer);
+        resolve({ exitCode: -1, output: String(err?.message || err), timedOut: false });
+      });
+    });
+
+    const passMatch = res.output.match(/^#\s*pass\s+(\d+)/m);
+    const failMatch = res.output.match(/^#\s*fail\s+(\d+)/m);
+    const passed = passMatch ? Number(passMatch[1]) : (res.exitCode === 0 ? 1 : 0);
+    const failed = failMatch ? Number(failMatch[1]) : (res.exitCode === 0 ? 0 : 1);
+
+    return {
+      ok: res.exitCode === 0,
+      mode: "node-sandbox",
+      durationMs: Date.now() - startedAt,
+      exitCode: res.exitCode,
+      timedOut: res.timedOut,
+      passed,
+      failed,
+      filesCount: files.length,
+      output: res.output,
+    };
+  } finally {
+    try { fs.rmSync(tmpDir, { recursive: true, force: true }); } catch {}
+  }
+}
+
+export function registerFullstackBundle({ db, route, need, ownApp, ghApi, slugify, appHost, useAi }) {
+  const q = (sql) => db.prepare(sql);
+
+  route("POST", "/api/apps/:id/fullstack/export", ({ user, params, body }) => {
+    need(user, 401, "Giriş yapın");
+    const app = ownApp(user, params.id);
+    const files = buildFullstackProjectFiles(app, { slug: body?.slug });
+    const totalBytes = files.reduce((s, f) => s + f.bytes, 0);
+    return {
+      appId: app.id,
+      slug: safeBundleSlug(body?.slug || app.slug || slugify(app.title || "uygulama")),
+      title: app.title,
+      isFullstack: appUsesFullstackBackend(app.html),
+      files,
+      summary: { filesCount: files.length, totalBytes, runtime: "node:22-alpine", db: "sqlite" },
+    };
+  });
+
+  route("POST", "/api/apps/:id/fullstack/download", ({ res, cors, user, params, body }) => {
+    need(user, 401, "Giriş yapın");
+    const app = ownApp(user, params.id);
+    const slug = safeBundleSlug(body?.slug || app.slug || slugify(app.title || "uygulama"));
+    const files = buildFullstackProjectFiles(app, { slug });
+    const zip = buildZipBuffer(files);
+    res.writeHead(200, {
+      "Content-Type": "application/zip",
+      "Content-Disposition": `attachment; filename="${slug}-fullstack.zip"`,
+      "Content-Length": String(zip.length),
+      "Cache-Control": "no-store",
+      "X-Content-Type-Options": "nosniff",
+      ...(cors?.["Access-Control-Allow-Origin"] ? { ...cors, "Access-Control-Expose-Headers": "Content-Disposition" } : {}),
+    });
+    res.end(zip);
+    return null;
+  });
+
+  route("POST", "/api/apps/:id/fullstack/verify", async ({ user, params, body }) => {
+    need(user, 401, "Giriş yapın");
+    if (useAi) useAi("fs-verify:" + user.id, 30, false, user);
+    const app = ownApp(user, params.id);
+    const files = buildFullstackProjectFiles(app, { slug: body?.slug });
+    const verification = await verifyFullstackSandbox(files, { timeoutMs: 20000 });
+    return {
+      appId: app.id,
+      slug: safeBundleSlug(body?.slug || app.slug || slugify(app.title || "uygulama")),
+      isFullstack: appUsesFullstackBackend(app.html),
+      filesCount: files.length,
+      verification,
+    };
+  });
+
+  route("POST", "/api/apps/:id/fullstack/push-github", async ({ user, params, body }) => {
+    need(user, 401, "Giriş yapın");
+    need(user.github_token && user.github_login, 412, "Önce GitHub hesabını bağla (Bağlantılar › GitHub).");
+    const app = ownApp(user, params.id);
+    const existingSlug = app.github_repo && String(app.github_repo).match(/github\.com\/([^/]+)\/([^/]+?)(?:\.git)?$/i);
+    const repoOwner = existingSlug ? existingSlug[1] : user.github_login;
+    const repoName = existingSlug ? existingSlug[2] : "gitmapp-" + (app.slug || slugify(app.title || "uygulama"));
+
+    let repo = await ghApi(user.github_token, "GET", `/repos/${repoOwner}/${repoName}`);
+    if (repo.status === 404) {
+      repo = await ghApi(user.github_token, "POST", "/user/repos", {
+        name: repoName,
+        description: ((app.title || "Gitmapp Full-Stack") + " — Node 22 + SQLite + Docker").slice(0, 300),
+        homepage: app.slug ? `https://${appHost}/${app.slug}` : undefined,
+        auto_init: false,
+      });
+      need(repo.ok, 502, "GitHub deposu oluşturulamadı: " + (repo.data?.message || repo.status));
+    } else {
+      need(repo.ok, 502, "GitHub deposuna erişilemedi: " + (repo.data?.message || repo.status));
+    }
+
+    const files = buildFullstackProjectFiles(app, { slug: body?.slug || repoName });
+    const filesPushed = [];
+    for (const f of files) {
+      const ex = await ghApi(user.github_token, "GET", `/repos/${repoOwner}/${repoName}/contents/${f.path}`);
+      const put = await ghApi(user.github_token, "PUT", `/repos/${repoOwner}/${repoName}/contents/${f.path}`, {
+        message: `Gitmapp Full-Stack: ${f.path}`,
+        content: Buffer.from(f.content, "utf8").toString("base64"),
+        ...(ex.ok && ex.data?.sha ? { sha: ex.data.sha } : {}),
+      });
+      need(put.ok, 502, `${f.path} GitHub'a yüklenemedi: ` + (put.data?.message || put.status));
+      filesPushed.push(f.path);
+    }
+
+    const meta = await ghApi(user.github_token, "GET", `/repos/${repoOwner}/${repoName}`);
+    const branch = meta.data?.default_branch || "main";
+    const repoUrl = `https://github.com/${repoOwner}/${repoName}`;
+    q("UPDATE apps SET github_repo=? WHERE id=?").run(repoUrl, app.id);
+    return { ok: true, repoUrl, repoName, branch, filesPushed };
+  });
+}

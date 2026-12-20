@@ -79,7 +79,7 @@ html,body{overflow:hidden;overscroll-behavior:none}
 #root .app.work-shell :is(.fs-wrap,.git8-workspace,.gm-acs-wrap){gap:20px;min-width:0;overflow-wrap:anywhere}
 #root .app.work-shell :is(.fs-session-grid,.fs-prospect-grid,.df-mod-grid){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:16px}
 #root .app.work-shell .fs-table-wrap{overflow:auto}
-#root .app.work-shell .fs-studio-bar{flex-wrap:wrap;gap:12px}
+#root .app.work-shell .fs-studio-bar{gap:8px}
 #root .app.work-shell .fs-preview-stage{background:var(--wash);border-radius:14px}
 #root .app.work-shell .git8-rule{padding:16px;margin-block:8px}
 #root .app.work-shell .git8-map{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;padding:18px;margin:12px 0;background:radial-gradient(var(--rule) 1px,transparent 1px) 0 0/14px 14px var(--wash);border-radius:14px}
@@ -111,7 +111,7 @@ html,body{overflow:hidden;overscroll-behavior:none}
  #root .app.work-shell :is(.fs-studio-bar-left,.fs-studio-bar-right,.gm-acs-hero-actions,.gm-acs-col-head,.git8-panel-head){min-width:0;flex-wrap:wrap}
  #root .app.work-shell :is(.fs-wrap,.gm-acs-wrap,.git8-workspace) button{min-height:42px}
 }
-#root .app.work-shell :is(button,a,input,textarea,select):focus-visible{outline:0;box-shadow:0 6px 22px -6px color-mix(in srgb,var(--spectrum-focus,#7b9ad9) 70%,transparent),0 0 16px 2px color-mix(in srgb,var(--spectrum-focus,#7b9ad9) 38%,transparent);outline-offset:2px}
+#root .app.work-shell :is(button,a,input,textarea,select):focus-visible{outline:0;box-shadow:0 2px 10px -2px color-mix(in oklab,var(--spectrum-focus,#7b9ad9) 36%,transparent),0 0 6px 0 color-mix(in oklab,var(--spectrum-focus,#7b9ad9) 22%,transparent);outline-offset:2px}
 :is(#root,body) :is(.home-reference-composer,.prompt-editor,form.gbox,.gbox.prompt-shell,.home-box,.cp-box,.gm-dot-composer,.gm-dot-input,.gm-dot-tpl-search,.ka-prompt,.ns-compose,.gm-acs-composer,.fs-composer,.creator-input,.et-ask,.ag-web-url,.ag-rp-composer,.ag-st-search,.gm8-find,.gm-wcb-search,.gm-dc-omnibox,.ccpop-q,.cmdk-q,.hk-q,.sqg-in,.plt-new,.oti-rail label,.sbox,.conn-q,.pj-q,.tool-search,.erp-q,.gcc-search,.skm-q,.skl-q,.gm-envato-search,.ag-disc-search,.radar-search-field,.gm-sfs-search,.spectrum-side-search-field,.ks-field) :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]):not([type=submit]):not([type=button]),textarea):is(:focus,:focus-visible){outline:0!important;outline-offset:0!important;box-shadow:none!important}
 :is(#root,body) :is(.gm8-find,.ag-st-search,.ag-rp-composer,.ag-web-url,.ns-compose,.gm-acs-composer,.fs-composer,.creator-input,.et-ask,.gm-wcb-search,.gm-dc-omnibox,.ccpop-q,.cmdk-q,.hk-q,.sqg-in,.plt-new,.oti-rail label,.home-box,.gm-dot-input):focus-within{border-color:var(--spectrum-focus,#7b9ad9);box-shadow:0 0 0 2px color-mix(in srgb,var(--spectrum-focus,#7b9ad9) 32%,transparent)}
 @media(forced-colors:active){

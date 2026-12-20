@@ -16,6 +16,46 @@ Bu bölüm ve [OpenAI geçiş sözleşmesi](docs/OPENAI-GECISI.md) güncel 9.0 d
 
 # Gitmapsite — Uygulama Dünyası
 
+## Web & GitHub Yakalama, Görsel Arama ve Ortak Sepet (v9.50.6)
+
+### Nerede
+- Sunucu: `server/web-github-research.mjs` (`registerWebGithubResearch`, `server/server.mjs` içinde bağlı).
+- Arayüz: `spectrum/right-web-panel.js`, `spectrum/right-web-panel.css`, `spectrum/seven-studio.js`, `spectrum/dot.js`, `spectrum/dot-bridge.js`.
+
+### Ne yapar
+- **Birleşik Araştırma Merkezi (`POST /api/research/hub`):** Web (`flow-research.mjs`), açık lisanslı görseller (Brave/Wikimedia Commons + Openverse CC API, `publicUrl` SSRF filtreli) ve GitHub depo aramasını paralel çalıştırır; ara sonuçların her biri tek tıkla yakalanabilir.
+- **GitHub Derin İnceleyici (`POST /api/research/github/inspect`):** `sahip/depo` veya GitHub URL'lerinden depo bilgisi, teknoloji yığını, README metni, README görselleri, dosya ağacı ve tek dosya içeriğini güvenli sınırlarla okur (giriş gerektirir).
+- **Ortak Yakalama Sepeti (`GET/POST/DELETE /api/research/captures`):** `research_captures` tablosunda kullanıcıya izole saklanan yakalamalar (`web_page`, `web_result`, `image`, `design_dna`, `github_repo`, `github_file`, `snippet`) Web Yakalama, Stüdyo ve Oti asistan (`web_ara`, `github_arastir`, `gorsel_ara`, `yakala_ve_aktar`, `yakalananlari_oku`) arasında canlı eşitlenir.
+
+### Testler
+`node --test server/web-github-research.test.mjs server/web-capture-oti-v9504.test.mjs`
+
+## Asistan Stüdyosu, Veri Köprüsü, Canlı Web Yayını ve Hazırlık Kontrol Merkezi (v9.49.0)
+
+### Nerede
+- Sunucu: `server/dot-factory.mjs`, `server/personal-agent-mobile-app.mjs`, `server/personal-agent-cloud.mjs`, `server/server.mjs`.
+- Arayüz: `spectrum/agent-os/springboard.js`, `spectrum/agent-os/springboard.css`, `spectrum/agent-phone-studio.js`, `spectrum/agent-phone-studio.css`, `spectrum/agent-cloud-mobile.js`, `spectrum/mobile-lab.js`.
+
+### Ne yapar
+- **Veri Kayıpsız Şema ve KPI Editörü:** Mini uygulamaların başlığı, açıklaması, simgesi, rengi, alanları (ekleme, tür, durum seçenekleri, sıralama, gizle/göster) ve özet göstergeleri (`count`, `open`, `sum`) hem 3 sekmeli SpringBoard penceresinden hem doğal Türkçe komutlardan düzenlenir; eski alanlar silinmez, `hidden: true` olarak korunur.
+- **Bağlı Stüdyo Veri Köprüsü (`window.GitmappAgent`):** Bağlı Stüdyo uygulamaları tek kullanımlık nonce doğrulamalı `postMessage` köprüsüyle kayıt okuyup ekleyebilir/güncelleyebilir ve asistana komut gönderebilir; üst çubuktan doğrudan Stüdyo’da Düzenle açılır.
+- **Temalı ve Canlı Veri Toplayan Web Yayını:** İnsan onayıyla yayınlanan modül sayfaları seçili temayı, hareket efektini ve görünür alanları yansıtır. `POST /api/dot-pages/:slug/submit` ucu doğrulama anahtarı, honeypot ve IP hız sınırı ile yanıtları `dot_records` (`source = 'web_form'`) içine ekler; aynı modül yeniden yayınlandığında mevcut slug güncellenir.
+- **Birleşik Özelleştirme & Hazırlık Merkezi:** `PhoneAppStudio` rol, talimat, konuşma tonu, kapsam, proaktif öneriler, 3B atmosfer ve 50 etkileşimli telefon temasını bir araya getirir; `CloudMobileStudio` öğrenme hafızası sıfırlama ve şifreli kişisel metin beceri yönetimini sunar; `GET /api/dot-factory/agents/:id/readiness` ve `POST /api/dot-factory/agents/:id/test-all` 6 maddelik hazırlık skorunu yönetir.
+
+### Testler
+`node --no-warnings --test server/dot-factory.test.mjs server/personal-agent-mobile-app.test.mjs server/personal-agent-cloud.test.mjs server/assistant-showcase.test.mjs server/mobile-lab.test.mjs` ve `node tools/rules-check.mjs origin/main HEAD`.
+
+## Proje ve asistan silme (v9.45.1)
+
+### Nerede
+`spectrum/seven-catalog.js` (`ProjectsPage`: onaylı silme penceresi, yukarı açılan "…" menüsü), `spectrum/seven-base.css` (`.btn.dang`), `server/dot-factory.mjs` (`DELETE /api/dot-factory/agents/:id`), `spectrum/dot-factory.js` (Asistanlarım › Ajan Ekibim silme), `spectrum/seven-pages.js` (sınır penceresinde "Projelerimi yönet").
+
+### Ne yapar
+Projeler sayfasında Sil açık bir onay penceresi açar (masaüstünde menü taşıp kapandığı için silme çalışmıyordu). Asistan yalnız sahibince silinir; asistana bağlı tüm `dot_*` kayıtları birlikte gider, denetim kaydı kalır, bağlı projeler silinmez.
+
+### Testler
+`node --test server/dot-factory.test.mjs` · `node tools/acceptance/v9370-delete.mjs` (ekranlar `validation/screens/v9370`).
+
 ## QR Asistan — Gitmapp uygulaması (v9.35.0)
 
 ### Nerede
@@ -371,16 +411,16 @@ Kontrol için `node --test server/home-light.test.mjs` komutunu çalıştır. iP
 
 ## Dribbble Tasarımından Üretim (v9.27.5)
 
-- **Nerede?** `server/dribbble-reference.mjs`; bağlantı `server/studio-web-research.mjs` (niyet ve okuma) ve `server/server.mjs` `addStudioWebContext` (model bağlamı). Arayüzde Stüdyo › Ekler › “Dribbble tasarımından üret” (`spectrum/seven-studio.js`).
+- **Nerede?** `server/dribbble-reference.mjs`; bağlantı `server/studio-web-research.mjs` (niyet ve okuma) ve `server/server.mjs` `addStudioWebContext` (model bağlamı). Stüdyo istem kutusundan doğrudan Dribbble shot bağlantısı veya araması ile tetiklenir.
 - **Ne yapar?** İstemdeki `dribbble.com/shots/…` adresini veya “Dribbble'dan … tasarımı bul” isteğini tanır. Shot sayfasından başlık, tasarımcı, açıklama, renk paleti ve etiketleri okur; kapak görselini yalnız `cdn.dribbble.com` adresinden, en fazla 1,5 MB PNG/JPEG/WebP olarak alır ve görsel okuyabilen modele ekler. Model yerleşimi, tipografiyi, renkleri ve bileşen dilini çalışan HTML'e dönüştürür; görünmeyen ekranları aynı dille tamamlar. Logo, marka adı ve özgün illüstrasyon kopyalanmaz; kaynak shot HTML başında ilham notu olarak yazılır. Görsel verisi istemciye yayınlanan araştırma sonucunda taşınmaz. Çalışma günlüğüne `dribbble-reference` adımı düşer.
 - **Sınırlar:** Ağ erişimi `web-reference.mjs` DNS/URL denetimi ve istek sınırlarıyla yapılır; okuma giriş gerektirir. Dribbble sayfayı engellerse akış durmaz; kullanıcıdan ekran görüntüsü istenir. Arama, mevcut arama sağlayıcısıyla `site:dribbble.com/shots` sorgusu yapar.
 - **Testler:** `node --test server/dribbble-reference.test.mjs server/studio-web-research.test.mjs server/web-reference.test.mjs`.
 
-## Günlük Fikir Laboratuvarı (v8.2.0)
+## Günlük Fikir Laboratuvarı (v9.50.10)
 
-- **Nerede?** Otomasyonlar, Keşfet ve Şablonlar; `server/idea-discovery.mjs` ve `spectrum/daily-ideas.js`.
-- **Ne yapar?** Etkinleştirilen hesaplar için her gün 09.00 Türkiye saatinde Hacker News Show ve GitHub’dan kaynağı belli en çok 30 yeni fikir seçer. Hesap başına tekrarları eler, eksik sayıyı gizlemez ve üç ekranlı örnek taslakları özel Keşfet ve Şablonlar rafında gösterir. Stüdyo aktarımı yayın veya ücretli yapay zekâ çağrısı başlatmaz. 90 günlük geçmiş saklanır; genel vitrine otomatik yükleme yapılmaz.
-- **Testler:** `node --test server/idea-discovery.test.mjs server/hub-schedule.test.mjs server/automations.test.mjs`.
+- **Nerede?** Otomasyonlar, Keşfet ve Şablonlar; `server/idea-discovery.mjs`, `server/server.mjs` ve `spectrum/daily-ideas.js`.
+- **Ne yapar?** Etkinleştirilen hesaplar için her gün 09.00 Türkiye saatinde Hacker News Show ve GitHub’dan kaynağı belli en çok 30 yeni ürün fikri seçer. Donanım hız testi, çekirdek, sürücü, akademik makale ve dotfiles gibi uygulama dışı gürültüyü baştan eler; seçilen fikirleri günde tek paylaşımlı önbellek (`discovery_brief_cache`) üzerinden Türkçe ürün briflerine (Türkçe ad, amaç, çözdüğü sorun, hedef kitle, fikre özel ekran akışı ve temel özellikler) zenginleştirir. Yapay zekâ kullanılamazsa deterministik Türkçe brif üretilir. Sahte `%94` iframe önizleme kaldırılmıştır; kartlar doğrudan **Stüdyo’da sıfırdan üret** (`autoRunPrompt: true`) veya **İstemi düzenleyerek aç** (`autoRunPrompt: false`) akışıyla tam brifi Stüdyo’ya aktarır. Dış projenin kodu kopyalanmaz; 90 günlük geçmiş saklanır ve genel vitrine otomatik yükleme yapılmaz.
+- **Testler:** `node --test server/idea-discovery.test.mjs server/visual-guide-v924.test.mjs server/hub-schedule.test.mjs server/automations.test.mjs`.
 
 
 ## Gerçek Android (.apk) & iOS (.mobileconfig) Kişisel Ajan Paketleyici ve Saf Gemini Mobil Arayüzü (v7.11.0)
@@ -896,6 +936,33 @@ Mantık kapıları: `node --test server/*.test.mjs`, `node --test tools/acceptan
 - **Nerede:** `server/design-policy.mjs`; üretim ve düzenleme istemleri, Kod Ajanı ve seçili öğe tasarım düzenlemesi.
 - **Ne yapar:** güncel tasarım isteğinin önceki tema, şablon ve görsel dersleri değiştirebilmesini aynı talimatla açıklar. Mevcut değişkenler yalnız istek dışında kalan alanlarda korunur; köşe değeri `0` da geçerlidir. Öğeye uygulanacak değerler izin listesiyle süzülür; çerçeve, saydam yüzey ve gölge seçenekleri erişilebilirlik ve komut/URL sınırlarını kaldırmaz.
 - **Testler:** `node --test server/design-policy.test.mjs server/design-selection.test.mjs`; öncelik sırası, oyun kapsamı, sıfır köşe değeri, izinli stil değerleri ve seçili öğe sınırları.
+
+## Özgünlük denetimi ve DESIGN.md (v9.44.2)
+
+- **Nerede:** `server/design-originality.mjs` (kural ve denetim), `DESIGN.md` (kabuğun varsayılan görünüm özeti), Stüdyo üretiminin doğrulama adımı (`server/server.mjs`), Kod Ajanı istemi (`server/code-agent.mjs`).
+- **Ne yapar:** üretim ve Kod Ajanı istemlerine `DESIGN_POLICY` içinden kısa bir Özgünlük kuralı ekler. Üretim bittiğinde hazır mor-pembe gradyan, emoji ikon, her yüzeyde cam efekti, varsayılan Tailwind paleti, yer tutucu metin ve kalıp başlık izlerini tarar; sonucu iş akışında "Özgünlük denetimi" adımı ve `supervisor.originality` alanı olarak gösterir. Bulgular uyarıdır; kullanıcı bir kalıbı açıkça isterse o kalıp denetlenmez. `DESIGN.md` stil kilidi değildir; kaynak değerler `spectrum/tokens.css` içindedir.
+- **Testler:** `node --test server/design-originality.test.mjs server/design-policy.test.mjs`; temiz sayfa, altı iz, kullanıcının istediği kalıbın atlanması, betik içi metnin sayılmaması.
+
+## 5 Katmanlı AI Üretim Koşum Takımı (v9.50.11)
+
+- **Nerede:** `server/production-harness.mjs`, mimari belge `docs/AI-URETIM-MIMARISI.md`, Stüdyo doğrulama adımı ve `/api/studio/harness/*` uç noktaları (`server/server.mjs`), istem kuralları (`server/prompts.mjs` `KIND_RULES.assistant`), denetmen (`server/antigravity-agent.mjs`), arayüz kartı (`spectrum/antigravity-workbench.js`, `SupervisorScorecard`) ve dağıtım paketi (`server/studio-delivery.mjs`).
+- **Ne yapar:** Web (`site`), Uygulama (`app`), Oyun (`game`) ve Asistan (`assistant`) için hazır şartname (`DOMAIN_SPECS`) ve `AGENTS.md` üretir (`buildProjectAgentsMd`). Sır/API anahtarı sızıntısını, çok kullanıcılı `GitmappAuth` uygulamalarında `privateCollection`/`ownerOnly` satır izolasyonunu, kart/CVV ve `eval` sink'lerini, alana özel temel işlevleri ve 3-deneme / tekrar eden hata / skor gerilemesi ölüm döngüsünü (`assessDoomLoop`) denetler. Üretim sonunda 6 kapılı özeti (`build_syntax`, `domain_functional`, `security_isolation`, `originality_ux`, `doom_loop_guard`, `human_runtime_gate`) `harness` ve `supervisor.harness` alanlarında döndürür; `SupervisorScorecard` 6 kapıyı ve `AGENTS.md` / `SPEC.md` indirme düğmelerini gösterir. Dağıtım paketleri `AGENTS.md`, `SPEC.md` ve `smoke.mjs` içinde sır/satır izolasyonu kontrolleri taşır. Canlı tarayıcı/2-hesap/playtest/eval kapısı daima dürüstçe `not_run` kalır.
+- **Uç noktalar:** `GET /api/studio/harness/templates` (açık), `POST /api/studio/harness/evaluate` ve `POST /api/studio/harness/agents-md` (giriş gerekli).
+- **Testler:** `node --test server/production-harness.test.mjs server/studio-delivery.test.mjs` (4 alan şablonu, `AGENTS.md`, sır/RLS/sink denetimi, doom-loop kırıcı, 6 kapı çıktısı, uç nokta yetkisi ve dağıtım paketi duman testi).
+
+## Asistan Eval Koşucusu ve Kritik Aksiyon Onay Kapısı (v9.50.12)
+
+- **Nerede:** `server/assistant-eval.mjs`, rota kaydı `server/server.mjs` (`/api/studio/assistant-eval/*`), arayüz paneli `spectrum/antigravity-workbench.js` (`SupervisorScorecard`), mimari belge `docs/AI-URETIM-MIMARISI.md`.
+- **Ne yapar:** Müşteri destek, bilgi bankası (RAG) ve randevu/işlem asistanları için 3 hazır altın soru-cevap paketi (`EVAL_TEMPLATES`) sunar. Yanıtlarda Türkçe `mustInclude`/`mustNotInclude`, kapsam dışı ret (`expectRefusal`) ve onay sormadan icra iddiasını (`unauthorizedAction`) denetler; KPI hedefi `%90+` doğruluk ve `0` yetkisiz aksiyondur. `classifyActionRisk` aksiyonları `safe_read`, `requires_approval` ve `forbidden` olarak ayırır. Önceki koşuya göre `drift` hesaplar; `assistant_eval_suites` ve `assistant_eval_runs` tablolarında kullanıcı bazında izole saklar. Canlı (`mode: "live"`) koşuda en fazla 10 vaka çalıştırır ve standart kullanıcının kredisinden `credit_log` kaydıyla düşer. `SupervisorScorecard` içinde şablon indirme ve aksiyon risk denetimi sunar.
+- **Uç noktalar:** `GET /api/studio/assistant-eval/templates` (açık); `GET/POST /api/studio/assistant-eval/suites`, `POST /api/studio/assistant-eval/run`, `GET /api/studio/assistant-eval/runs`, `POST /api/studio/assistant-eval/guard-check` (giriş gerekli).
+- **Testler:** `node --test server/assistant-eval.test.mjs server/studio-eval-playtest-ui.test.mjs` (şablonlar, risk sınıflandırma, ret/onay değerlendirmesi, KPI ve drift hesabı, 401/404 kullanıcı izolasyonu, canlı kredi düşümü ve arayüz paneli render testi).
+
+## Oyun Hattı, Playtest Koşucusu ve Motor MCP Reçeteleri (v9.50.13)
+
+- **Nerede:** `server/game-playtest.mjs`, rota ve üretim bağlantısı `server/server.mjs` (`/api/studio/game-harness/*` + oyun üretiminde otomatik `playtest` denetimi), teslim paketi `PLAYTEST.md` (`server/studio-delivery.mjs`), arayüz paneli `spectrum/antigravity-workbench.js` (`SupervisorScorecard`), mimari belge `docs/AI-URETIM-MIMARISI.md`.
+- **Ne yapar:** 4 oyun arketipi (`arcade_2d`, `platformer_2d`, `three_3d`, `turn_strategy`) için 1 sayfalık GDD şablonları, gri-kutu ve playtest kontrol listeleri ile Playwright duman testi şablonu sunar. `auditGamePlaytestReadiness` 7 oyun-özel statik kontrolü (delta-time, çift kontrol, başlat/duraklat/yeniden başla ve `visibilitychange`, `localStorage` en yüksek skor, ses kapatma düğmesi, saf oyun kapsamı, 3B/WebGL yedeği ve eski `THREE.Clock` uyarısı) çalıştırır. `MCP_ENGINE_RECIPES` Godot, Unity, Unreal ve Blender için anahtarsız `.mcp.json` reçeteleri ve güvenli iş akışı kuralları üretir. İstenirse `game_playtest_runs` tablosunda kullanıcıya izole saklanır; oyun teslim paketleri `PLAYTEST.md` içerir. `SupervisorScorecard` içinde playtest puanı, kontrol listesi, `PLAYTEST.md` ve motor `.mcp.json` indirme düğmeleri görünür.
+- **Uç noktalar:** `GET /api/studio/game-harness/catalog` (açık); `POST /api/studio/game-harness/audit`, `GET /api/studio/game-harness/runs`, `POST /api/studio/game-harness/mcp-config` (giriş gerekli).
+- **Testler:** `node --test server/game-playtest.test.mjs server/studio-delivery.test.mjs server/studio-eval-playtest-ui.test.mjs` (arketip/MCP reçeteleri, 7 playtest kontrolü, Playwright snippet, 401/400 yetki/doğrulama, kullanıcı izolasyonu, `PLAYTEST.md` teslim ve arayüz render testi).
 
 ## Oti Akışı: otomatik sağ panel, Sıradaki işler ve kutlama (v9.36.0)
 
@@ -1575,6 +1642,30 @@ Konuşma veya sesle sorun anlatıldığında kişisel ajan alanı otomatik tanı
   - **Yayınlama, Alan Adı, Hosting & VPS ve Supabase Merkezi (`PublishCenter`):** Tek pencerede 5 sekme (`Yayınla`, `Alan Adları`, `Hosting & VPS`, `Supabase`, `Asistan`) sunar. `server/publish-hosting.mjs`; sızdırılmış gizli anahtar ve `service_role` JWT taraması (`scanPublishSecurity`), SEO meta/sosyal paylaşım kaydı, `app.gitmapp.com/<slug>` yanında doğrulanmış özel alan adlarını doğrudan VPS kök dizininden sunma (`resolveDomainApp` + `deploy/bin/gitmapp-domain-ssl`), canlı DNS doğrulaması, Hostinger DNS Zone'a açık kullanıcı onayıyla (`confirm: true`) A/CNAME/TXT kaydı yazma, Hostinger alan adı uygunluk arama, Hostinger VPS SSE canlı yayın ve GitHub Pages yayını ile Supabase OAuth PKCE veya el ile anon/publishable anahtar bağlayıp `window.GM_SUPABASE` enjeksiyonunu güvenle yönetir (`service_role` her zaman reddedilir).
 - **Testler.** `node --no-warnings --test server/version-control.test.mjs server/hosting-workspace.test.mjs server/publish-hosting.test.mjs server/hostinger-deploy.test.mjs server/dot-supabase.test.mjs server/branch-pr-workflow.test.mjs`, `node --no-warnings --test server/*.test.mjs`, `node --test tools/release-check.test.mjs` ve `node tools/rules-check.mjs origin/develop HEAD`.
 
+### Yerleşik Uygulama Arka Ucu (GitmappDB Koleksiyon CRUD + GitmappAuth Satır İzolasyonu), Alan Dönüşümü & 4 Kategori Üretim · 9.50.9
+
+- **Nerede?** `server/app-backend.mjs`, `server/app-auth.test.mjs`, `server/app-backend.test.mjs`, `server/fullstack-generation-categories.test.mjs`, `server/server.mjs` (`/_auth/*`, `/_api/*`, `/_data/*`, `/api/gmdb/preview/auth/*`, `/api/gmdb/preview/*`), `server/publish-hosting.mjs`, `spectrum/seven-tools.js` (`GMDB_SHIM`).
+- **Ne yapar?** Üretilen uygulamalara hem Stüdyo önizlemesinde (`GMDB_SHIM` → hesaba izole `/api/gmdb/preview/*`, çevrimdışı/misafirde `localStorage` yedeği) hem de yayında (`publishedBackendScript` → `/<slug>/_auth/*`, `/<slug>/_api/*` ve `DELETE /<slug>/_data/*`) çalışan gerçek SQLite anahtar-değer, yapılandırılmış koleksiyon CRUD (`list/get/create/update/remove/clear`), son kullanıcı kimlik doğrulaması (`app_users` / `window.GitmappAuth`: `register/login/me/updateProfile/logout/onChange`) ve satır bazlı `owner_id` izolasyonu (`GitmappDB.privateCollection(...)`, `my_*` / `private_*` veya `mine=1`) sağlar. Alan-ayrımlı `scrypt` + HMAC-SHA256 jetonları Gitmapp platform oturumlarından ve diğer uygulamalardan tamamen izoledir. Konu/alan dönüşümlerinde CSS yama kilidini kaldırır, Neon Orkestra / Hydrogen yönlendirmesini dengeli tam yığın geliştirmeye geçirir, 3B platform/derinlik oyun arketipini ekler ve Denetmen'in kalıcı veri/CRUD/auth/konu uyumunu doğrulamasını sağlar.
+- **Testler.** `node --no-warnings --test server/app-auth.test.mjs server/app-backend.test.mjs server/fullstack-generation-categories.test.mjs server/prompts.test.mjs server/html-context.test.mjs server/neon-orchestrator.test.mjs`.
+
+### Headless Chromium Çalışma Doğrulama & Otomatik Onarım · 9.50.12
+
+- **Nerede?** `server/runtime-verifier.mjs`, `server/runtime-verifier.test.mjs`, `server/task-lifecycle.mjs` (`artifactVerification`), `server/server.mjs` (`verifyAndRepairRuntime`, `POST /api/ai/verify-runtime`).
+- **Ne yapar?** Sıfır harici npm bağımlılığıyla (yalnız Node 22 yerleşik `WebSocket`, `fetch` ve `node:*`) üretilen HTML/JS çıktısını geçici loopback sunucusu üzerinden gerçek headless Chrome/Chromium içinde açar. `GitmappDB`/`GitmappAuth`/`GitmappAI` için hafif bellek-içi doğrulama taklidi (`RUNTIME_MOCK_SHIM`) enjekte ederek yakalanmamış JS hatalarını, boş ekranı, görünmez oyun `<canvas>` boyutunu ve güvenli düğme tıklama hatalarını yakalar; hata varsa ek kredi düşmeden 1 kez otomatik onarıp tekrar doğrular. Chrome bulunmadığında veya `RUNTIME_VERIFY=0` olduğunda güvenli biçimde `not_run` olarak atlanır.
+- **Testler.** `node --no-warnings --test server/runtime-verifier.test.mjs server/task-lifecycle.test.mjs`.
+
+### Çok Dosyalı Full-Stack Node 22 + SQLite + Docker Paketi & Sandbox Doğrulama · 9.50.15
+
+- **Nerede?** `server/fullstack-bundle.mjs`, `server/fullstack-bundle.test.mjs`, `server/hostinger-deploy.mjs` (`pushAppToGitHub`), `server/server.mjs` (`POST /api/apps/:id/fullstack/export`, `/verify`, `/push-github`).
+- **Ne yapar?** `GitmappDB`/`GitmappAuth` kullanan Stüdyo uygulamalarını sıfır harici npm bağımlılığıyla bağımsız bir **Node.js 22 + SQLite + Docker** projesine (`package.json`, `public/index.html`, `server.mjs`, `server.test.mjs`, `Dockerfile`, `docker-compose.yml`, `.env.example`, `README.md`) paketler, geçici klasör ve ayıklanmış ortam değişkenleriyle izole sandbox içinde `server.test.mjs` koşarak gerçek `/health`, `/_auth/*`, `/_api/my_*` izolasyon ve `/_data/*` testini doğrular. Hostinger VPS yayını (`POST /api/deploy/hostinger`) tam yığın uygulamaları algılayarak otomatik olarak bu Docker paketini GitHub'a gönderir; statik sitelerde mevcut `nginx:alpine` akışı korunur.
+- **Testler.** `node --no-warnings --test server/fullstack-bundle.test.mjs server/hostinger-deploy.test.mjs`.
+
+### Yayın Merkezi Full-Stack Docker UI, ZIP İndirme & Canlı Chromium Ön-Kontrol · 9.52.4
+
+- **Nerede?** `server/fullstack-bundle.mjs` (`buildZipBuffer`, `POST /api/apps/:id/fullstack/download`, TAP `passed`/`failed`), `server/prompts.mjs` (`KIND_RULES.site`, `KIND_RULES.game`), `spectrum/publish-center.js`, `index.html`, `server/fullstack-bundle.test.mjs`.
+- **Ne yapar?** Sıfır harici npm bağımlılığıyla saf IEEE 802.3 CRC32 + ZIP STORE arşivi üreterek 8 dosyalı Node.js 22 + SQLite + Docker projesini tek tıkla indirilebilir kılar (`POST /api/apps/:id/fullstack/download`). Yayın Merkezi'ne (`spectrum/publish-center.js`) **Yayınla** sekmesinde canlı Chromium çalışma doğrulaması, **Hosting & VPS** sekmesinde Sandbox testi, `.zip` indirme, 8 dosya inceleme/kopyalama, GitHub full-stack push ve VPS dağıtım modu (`auto`/`fullstack`/`static`), **Supabase / Backend** sekmesinde ise gerçek `GitmappAuth` kullanıcı ve SQLite koleksiyon kayıt sayaçları eklendi. Web sitesi formları (randevu, iletişim, başvuru, bülten) ve oyun skorları (`scores`) için `window.GitmappDB.collection(...)` + `localStorage` yedeği varsayılan hale getirildi.
+- **Testler.** `node --no-warnings --test server/fullstack-bundle.test.mjs server/hostinger-deploy.test.mjs server/prompts.test.mjs`.
+
 ### Kişisel & İş Asistanı Ekosistemi, 148+ Hazır Araç, Tablo/Kanban/Sınır Kuralları & Keşfet Uyarlama · 9.12.0
 
 - **Nerede?**
@@ -1604,3 +1695,9 @@ Konuşma veya sesle sorun anlatıldığında kişisel ajan alanı otomatik tanı
 | spectrum/mobile-lab.js, spectrum/project-qr.js, spectrum/seven-studio.js, spectrum/agent-os/springboard.js | Keşfet örneklerini Stüdyo’ya aktarır. Kaydedilen projeyi hesap korumalı QR ile açar ve seçilen asistana proje ile ayrı kayıt modülü ekler. | server/mobile-lab.test.mjs |
 
 Telefon kamerası ile açılan özel önizlemede hesap oturumu gerekir. Canlı izle açıkken ön planda beş saniyede bir kaydedilmiş sürüm kontrol edilir. Değişiklikte önizleme yenilenir ve geçici girişler sıfırlanır. Kalıcı işlemler için asistanın Kayıtlar modülünü kullan. Uygulama örnekleri harici servis erişimi içermez. Plan ve dağıtım mağaza hazırlığını açar, otomatik gönderim yapmaz.
+
+### Gitmapp Uygulaması ($990) · Video Banner, Vitrin ve Güncellenebilir Paket (9.52.0)
+
+| Nerede | Ne yapar | Testler |
+| --- | --- | --- |
+| `spectrum/gitmapp-store-page.js`, `spectrum/gitmapp-store-page.css`, `catalog/gitmapp-store/`, `spectrum/seven-catalog.js`, `spectrum/qr-assistant.js`, `server/app-distribution.mjs`, `server/payments.mjs` | Keşfet üstünde indirilebilir HD tanıtım video banner’ı ve `#app/gitmapp` altında App Store / Google Play Store düzeninde tanıtım sayfası (6 gerçek ekran görüntüsü + lightbox, 8 özellik kartı, APK / iOS / PWA / geliştirilebilir ZIP indirme, canlı `/api/app/updates` güncelleme kanalı, `$990` `app_edition` ödeme + `GM-APP-...` lisans aktivasyonu ve tek tıkla Gitmapp Stüdyo’da geliştirme). | `server/gitmapp-app-store-v952.test.mjs`, `server/app-distribution.test.mjs`, `server/gitmapp-sahne-pro-v921.test.mjs` |

@@ -16,9 +16,8 @@ test("Oti dev/design direct routes skip questions and image attachments and log 
     dotJs,
     /if\s*\(composerRoute === "design" && !fromSpeech && !isBuildQuestion && !pendingDotImgs\.length && text\.length >= 4\)/
   );
-  assert.match(dotJs, /const recordDirectRoute = \(noteText\) => \{/);
   assert.ok(
-    (dotJs.match(/recordDirectRoute\(/g) || []).length >= 5,
+    (dotJs.match(/mergeMessages\(\[userMsg,/g) || []).length >= 5,
     "Every direct dev/design dispatch should record the user and assistant turn in Oti chat history"
   );
 });

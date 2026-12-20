@@ -207,6 +207,7 @@
           <span class="oti-veil-glow"></span>
           <span class="oti-veil-stream"></span>
           <span class="oti-veil-mist"></span>
+          <span class="oti-veil-arc"></span>
         </div>
       `;
     }
@@ -274,7 +275,9 @@
               aria-label=${muted ? "Mikrofonu aç" : "Mikrofonu sessize al"}
               title=${muted ? "Mikrofonu aç" : "Mikrofonu sessize al"}
             >
-              <${Icon} n="mic" s=${14}/>
+              ${muted
+                ? html`<svg class="gm-call-glyph gm-call-glyph-mic-off" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9.4 4.4A3 3 0 0 1 15 5.8v4.3"/><path d="M9 9.2v1a3 3 0 0 0 4.9 2.3" fill="currentColor" fillOpacity="0.12"/><path d="M5.5 10.6v1.2a6.5 6.5 0 0 0 10.5 5.1M18.5 10.6v1.2c0 .6-.08 1.18-.24 1.72M12 18.3V21.2M8.8 21.2h6.4"/><path d="M3.2 3.2 20.8 20.8" strokeWidth="2"/></svg>`
+                : html`<svg class="gm-call-glyph gm-call-glyph-mic" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="9" y="2.8" width="6" height="10.4" rx="3" fill="currentColor" fillOpacity="0.18"/><path d="M5.5 10.6v1.2a6.5 6.5 0 0 0 13 0v-1.2M12 18.3V21.2M8.8 21.2h6.4"/></svg>`}
             </button>
           `}
           ${onEnd && html`
@@ -285,7 +288,7 @@
               aria-label="Sesli görüşmeyi bitir"
               title="Sesli görüşmeyi bitir"
             >
-              <${Icon} n="stop" s=${12}/>
+              <svg class="gm-call-glyph gm-call-glyph-end" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3.2 14.9c-.6-1.1-.4-2.5.6-3.3 2.5-2 5.3-3.1 8.2-3.1s5.7 1.1 8.2 3.1c1 .8 1.2 2.2.6 3.3l-.9 1.6a1.5 1.5 0 0 1-1.9.65l-2.3-.95a1.5 1.5 0 0 1-.92-1.38v-1.25a9.4 9.4 0 0 0-5.56 0v1.25a1.5 1.5 0 0 1-.92 1.38l-2.3.95a1.5 1.5 0 0 1-1.9-.65l-.9-1.6Z" fill="currentColor" fillOpacity="0.22"/></svg>
               <span>Bitir</span>
             </button>
           `}

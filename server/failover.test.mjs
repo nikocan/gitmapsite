@@ -100,8 +100,8 @@ test("Studio tests GPT-5.4 and reports the selected model and timings through th
     body: JSON.stringify(body),
   });
   const catalog = await (await request("/api/ai/models")).json();
-  assert.equal(catalog.default, "gpt-5.4");
-  assert.deepEqual(catalog.platform.map(m => m.id), ["gpt-5.4-mini", "gpt-5.4"]);
+  assert.equal(catalog.default, "antigravity/neon-orchestrator");
+  assert.deepEqual(catalog.platform, []);
   const model = "gpt-5.4";
   const check = (id) => request("/api/ai/models/test", { provider: "gitmapp", model: id });
   assert.equal((await check(model)).status, 401);
