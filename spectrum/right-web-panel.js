@@ -3485,7 +3485,7 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
         const saved = localStorage.getItem("gmRightPanelDock");
         if (saved === "docked" || saved === "overlay") return saved;
       } catch {}
-      return typeof window !== "undefined" && (window.innerWidth || 1280) >= 900 ? "docked" : "overlay";
+      return typeof window !== "undefined" && (window.innerWidth || 1280) >= 1120 ? "docked" : "overlay";
     });
     const [viewportW, setViewportW] = useState(() => (typeof window !== "undefined" ? window.innerWidth || 1280 : 1280));
     const [wide, setWide] = useState(false);
@@ -3676,7 +3676,7 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
         ? shell.querySelector(".desktop-nav-rail")
         : shell.querySelector("#workspace-navigation");
       const navW = navEl ? Math.round(navEl.getBoundingClientRect().width || 0) : 56;
-      const maxSafeDock = Math.max(320, viewportW - navW - 320);
+      const maxSafeDock = Math.max(320, viewportW - navW - 360);
       const effectiveDock = isDocked && maxSafeDock >= 320;
       const clampedW = effectiveDock ? Math.min(requestedW, maxSafeDock) : Math.min(requestedW, Math.max(320, viewportW - 20));
       shell.classList.toggle("ag-right-open", !!open);
@@ -3707,6 +3707,15 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
         window.removeEventListener("gm:close-right-panel", onCloseReq);
       };
     }, [open, onClose]);
+
+    useEffect(() => {
+      if (!open || !isDocked || fullscreen || resizing) return;
+      return window.GitmappLayoutSnap?.attachEmptySpaceDismiss?.({
+        panelSelector: ".ag-right-panel",
+        enabled: () => !resizing && !fullscreen,
+        onDismiss: () => { setFullscreen(false); onClose?.(); }
+      });
+    }, [open, isDocked, fullscreen, resizing, onClose]);
 
     useEffect(() => {
       if (!open) return;

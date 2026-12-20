@@ -1612,6 +1612,18 @@
 :root[data-spectrum] #root .app.work-shell .studio-focus .prompt-editor-actions button.gm-prompt-live-dot :is(.gm-live-dot-label, .gm-live-dot-orb) {
   display: none !important;
 }
+@container promptbox (max-width: 470px) {
+  :root[data-spectrum] #root .app.work-shell :is(.prompt-editor, .home-reference-submit) .prompt-editor-actions button.gm-prompt-live-dot {
+    width: 36px !important;
+    min-width: 36px !important;
+    height: 36px !important;
+    min-height: 36px !important;
+    padding: 0 !important;
+  }
+  :root[data-spectrum] #root .app.work-shell :is(.prompt-editor, .home-reference-submit) .prompt-editor-actions button.gm-prompt-live-dot :is(.gm-live-dot-label, .gm-live-dot-orb) {
+    display: none !important;
+  }
+}
 
 /* Header Call, Mic Mute & Speaker Mute Pills */
 .oti-conversation[data-oti-chat] .gm-dot-head .gm-dot-mute-btn.is-muted,
@@ -1837,5 +1849,85 @@ body:has(.ag-disc-modal-bg, .ag-award-modal-bg, dialog[open], [role="dialog"][ar
   .gm-call-glyph-wave line,
   .oti-slash-menu {
     animation: none !important;
+  }
+}
+
+/* ==================== v9.52.11 — Single-Row Prompt Coordination & Left Overlay Guard ==================== */
+@layer oti {
+  :root[data-spectrum] #root .app.work-shell :is(.gin.prompt-editor > .studio-composer-tools, .gin.prompt-editor > .prompt-editor-actions, .cp-box.prompt-editor > .prompt-editor-actions) {
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    min-width: 0 !important;
+  }
+  :root[data-spectrum] #root .app.work-shell .prompt-editor .prompt-editor-actions > .prompt-model {
+    margin: 0 !important;
+    flex: 0 1 auto !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    overflow: hidden !important;
+  }
+  :root[data-spectrum] #root .app.work-shell .prompt-editor .prompt-editor-actions > :is(.composer-mic, .prompt-submit, .gm-prompt-live-dot) {
+    flex: none !important;
+  }
+  @container promptbox (max-width: 470px) {
+    :root[data-spectrum] #root .app.work-shell :is(.gin.prompt-editor > .studio-composer-tools, .gin.prompt-editor > .prompt-editor-actions, .cp-box.prompt-editor > .prompt-editor-actions) {
+      gap: 4px !important;
+    }
+    :root[data-spectrum] #root .app.work-shell .studio-composer-tools .prompt-mode-pill > details.composer-value-pill > summary {
+      padding: 0 7px !important;
+      gap: 4px !important;
+      font-size: 12px !important;
+    }
+    :root[data-spectrum] #root .app.work-shell .prompt-editor .prompt-model .model-choice-button {
+      padding-inline: 7px !important;
+      gap: 4px !important;
+      max-width: 112px !important;
+    }
+  }
+  @container promptbox (max-width: 380px) {
+    :root[data-spectrum] #root .app.work-shell :is(form.gbox.prompt-shell > .gin.prompt-editor, .cp-in .cp-box.prompt-editor) {
+      padding: 12px 12px 10px !important;
+      row-gap: 6px !important;
+      column-gap: 4px !important;
+    }
+    :root[data-spectrum] #root .app.work-shell :is(.gin.prompt-editor > .studio-composer-tools, .gin.prompt-editor > .prompt-editor-actions, .cp-box.prompt-editor > .prompt-editor-actions) {
+      gap: 2px !important;
+    }
+    :root[data-spectrum] #root .app.work-shell .studio-composer-tools .prompt-mode-pill > details.composer-value-pill > summary {
+      width: 36px !important;
+      min-width: 36px !important;
+      padding: 0 !important;
+    }
+    :root[data-spectrum] #root .app.work-shell .studio-composer-tools .prompt-mode-pill :is(summary, .prompt-mode-static) > span {
+      display: none !important;
+    }
+    :root[data-spectrum] #root .app.work-shell .prompt-editor .prompt-model .model-choice-button {
+      max-width: 104px !important;
+      padding-inline: 6px !important;
+    }
+  }
+  .gm-studio-cap-pill {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    max-width: 100%;
+    padding: 0 4px 6px;
+    margin: 0;
+  }
+  @media (min-width: 821px) {
+    :root[data-spectrum] #root .app.work-shell.gm-left-overlay:not(.nav-compact) {
+      grid-template-columns: 56px minmax(0, 1fr) !important;
+    }
+    :root[data-spectrum] #root .app.work-shell.gm-left-overlay:not(.nav-compact) > aside#workspace-navigation {
+      position: fixed !important;
+      top: 0 !important;
+      bottom: 0 !important;
+      left: 0 !important;
+      width: 260px !important;
+      max-width: 86vw !important;
+      z-index: 64 !important;
+      box-shadow: 12px 0 36px rgba(0, 0, 0, 0.38) !important;
+    }
   }
 }

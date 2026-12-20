@@ -86,8 +86,8 @@ test("v9.52.16 static contracts: @layer base, no mask killer, clean displayResea
   const sereneCss = read("spectrum/serene-studio.css");
   const flowCss = read("spectrum/antigravity-flow.css");
 
-  assert.match(indexHtml, /const VERSION="9\.52\.16";/);
-  assert.match(indexHtml, /\{v:"9\.52\.16",date:"2026-12-20",items:\[/);
+  assert.match(indexHtml, /const VERSION="9\.(?:52\.(?:1[8-9]|[2-9]\d)|5[3-9]\.\d+|[6-9]\d\.\d+)";/);
+  assert.match(indexHtml, /\{v:"9\.52\.18",date:"2026-12-20",items:\[/);
 
   assert.match(sevenBase, /@layer base \{[\s\S]*button,input,select,textarea\{font:inherit;color:inherit\}/);
   assert.doesNotMatch(studioStage, /:is\(\.ws-msgs,\.cp-msgs\)\[data-scrolled=true\]\s*\{\s*-webkit-mask-image:none!important;/);
@@ -200,7 +200,7 @@ test("v9.52.16 Headless Chrome E2E: primary button contrast, compact Oti pill, d
     await evalJs(`(() => {
       const link = document.createElement("link");
       link.rel = "stylesheet";
-      link.href = "spectrum/server-workspace.css?v=9.52.16";
+      link.href = "spectrum/server-workspace.css?v=9.52.18";
       link.id = "gm-test-sw-css";
       document.head.appendChild(link);
     })()`);
