@@ -1296,6 +1296,22 @@ export function registerDotFactory({ encKey, decKey, personalChat, db, route, ne
     return { agent: agentView(q("SELECT * FROM dot_agents WHERE id=?").get(id), true) };
   });
 
+  // v9.35 — Asistanı sil: yalnız sahibi; asistana bağlı tüm dot_* kayıtları (modüller, kayıtlar, rutinler, cihaz anahtarları,
+  // proje bağlantıları, vitrin girdisi) birlikte silinir. Denetim kaydı (dot_factory_audit) korunur. Projeler (apps) silinmez.
+  route("DELETE", "/api/dot-factory/agents/:id", ({ user, params }) => {
+    const a = ownAgent(user, params.id);
+    const tables = q("SELECT name FROM sqlite_master WHERE type='table' AND name LIKE 'dot\\_%' ESCAPE '\\' AND name NOT IN ('dot_agents','dot_factory_audit')").all()
+      .map((t) => t.name).filter((t) => /^[a-z0-9_]+$/.test(t) && q(`PRAGMA table_info(${t})`).all().some((c) => c.name === "agent_id"));
+    db.exec("BEGIN");
+    try {
+      for (const t of tables) q(`DELETE FROM ${t} WHERE agent_id=?`).run(a.id);
+      q("DELETE FROM dot_agents WHERE id=? AND owner_id=?").run(a.id, user.id);
+      db.exec("COMMIT");
+    } catch (e) { db.exec("ROLLBACK"); throw e; }
+    audit(user.id, null, "agent_deleted", `Asistan silindi: ${a.name}`);
+    return { ok: true, id: a.id };
+  });
+
   route("PATCH", "/api/dot-factory/agents/:id", ({ user, params, body }) => {
     const a = ownAgent(user, params.id);
     const name = body.name !== undefined ? clip(body.name, 80) : a.name;

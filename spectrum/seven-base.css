@@ -562,7 +562,7 @@ a{color:var(--acc)}
 .pj-ph{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center}.pj-ph b{font-size:16px}.pj-ph span{font-size:12px;color:var(--label3)}
 .pj-badges{position:absolute;left:12px;bottom:12px;display:flex;gap:6px}.pj-b{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:600;padding:5px 11px;border-radius:10px;background:rgba(10,10,10,.75);backdrop-filter:blur(8px);color:#fff;border:1px solid rgba(255,255,255,.12)}.pj-b.lemon{background:var(--acc);color:#0a0a0a;border:0}
 .pj-m{display:flex;align-items:center;gap:12px}.pj-m b{display:block;font-size:16px}.pj-m span{font-size:13px;color:var(--label3)}
-.pj-menu{position:absolute;right:0;top:calc(100% + 4px);z-index:20;width:230px;border:1px solid #2a2a2a;border-radius:14px;padding:6px;box-shadow:0 20px 40px -10px #000}.pj-menu button{display:flex;align-items:center;gap:9px;width:100%;border:0;background:none;color:var(--txt);padding:9px 10px;border-radius:9px;cursor:pointer;font-size:13.5px;text-align:left}.pj-menu button:hover{background:#1c1c1c}.pj-menu .dang{color:#fca5a5}
+.pj-menu{position:absolute;right:0;bottom:calc(100% + 4px);top:auto;z-index:20;width:230px;border:1px solid #2a2a2a;border-radius:14px;padding:6px;box-shadow:0 20px 40px -10px #000}.pj-menu button{display:flex;align-items:center;gap:9px;width:100%;border:0;background:none;color:var(--txt);padding:9px 10px;border-radius:9px;cursor:pointer;font-size:13.5px;text-align:left}.pj-menu button:hover{background:#1c1c1c}.pj-menu .dang{color:#fca5a5}
 .pj-new{align-items:center;justify-content:center;min-height:270px;border:1.5px dashed #2f2f2f;border-radius:20px;cursor:pointer;gap:8px;transition:border-color .2s,background .2s}.pj-new:hover{border-color:var(--acc);background:color-mix(in srgb,var(--spectrum-accent,var(--acc)) 4%,transparent)}.pj-new span{width:58px;height:58px;border-radius:18px;display:grid;place-items:center;background:var(--acc);color:#0a0a0a}.pj-new small{color:var(--label3)}
 /* eylem merkezi */
 .ac-h{margin-bottom:18px}.ac{display:flex;flex-direction:column;gap:10px}
@@ -4198,3 +4198,6 @@ body:has(.chat-workspace) .gmdock{display:none}
 .selection-quote button{min-width:36px;min-height:36px}.cp-u blockquote{max-height:8em;overflow:auto;padding:var(--space-6) var(--space-8);border-radius:10px;background:var(--ag-surface,rgba(255,255,255,.05));margin-bottom:var(--space-8)}
 @media(prefers-reduced-motion:no-preference){.selection-ask,.selection-quote{animation:selection-in 150ms cubic-bezier(.2,.8,.2,1)}.selection-ask:active{transform:scale(.97)}}
 @keyframes selection-in{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}
+
+/* v9.35 — geri alınamaz işlem düğmesi (proje/asistan silme onayı) */
+.btn.dang{background:#b91c1c!important;border-color:#b91c1c!important;color:#fff!important}.btn.dang:hover:not(:disabled){background:#991b1b!important}.btn.dang:focus-visible{outline:0;box-shadow:0 2px 10px -2px color-mix(in oklab,#fca5a5 50%,transparent),0 0 6px 0 color-mix(in oklab,#fca5a5 32%,transparent)}

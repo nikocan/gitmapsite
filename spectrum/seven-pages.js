@@ -2758,8 +2758,8 @@ function InviteDialog({close,toast,reason}){
  return html`<${UiDialog} label=${limit?"Ücretsiz plan doldu":"Davet et"} width="520px" close=${close}><div class="bc">
   <div class="bc-h"><div><b>${limit?"Ücretsiz plan doldu":"Davet et, kredi kazan"}</b><small>${limit?"Devam etmek için bir seçenek seç.":"QR kodunu göster ya da bağlantını paylaş."}</small></div><button class="ib" aria-label="Kapat" onClick=${close}><${Icon} n="x" s=${16}/></button></div>
   ${err?html`<p class="bc-err">${err}</p>`:!d?html`<div class="bc-ret"><span class="ccspin"></span></div>`:html`
-   ${limit&&html`<p class="bc-lead">Ücretsiz planda en fazla <b>${P.appLimit}</b> proje kaydedebilirsin. Kredi paketi ya da Gitmapp Pro aldığında sınır kalkar.</p>
-    <div class="bc-acts" style=${{marginBottom:14}}><button class="btn s" onClick=${()=>{close();dispatchEvent(new Event("gm:buy"))}}><${Icon} n="gem" s=${14}/> Kredi paketi al</button><button class="btn g s" onClick=${()=>{close();dispatchEvent(new Event("gm:buy-pro"))}}><${Icon} n="sparkles" s=${14}/> Gitmapp Pro</button></div>
+   ${limit&&html`<p class="bc-lead">Ücretsiz planda en fazla <b>${P.appLimit}</b> proje kaydedebilirsin. Kredi paketi ya da Gitmapp Pro aldığında sınır kalkar. Kullanmadığın bir projeyi silerek de yer açabilirsin.</p>
+    <div class="bc-acts" style=${{marginBottom:14}}><button class="btn s" onClick=${()=>{close();dispatchEvent(new Event("gm:buy"))}}><${Icon} n="gem" s=${14}/> Kredi paketi al</button><button class="btn g s" onClick=${()=>{close();dispatchEvent(new Event("gm:buy-pro"))}}><${Icon} n="sparkles" s=${14}/> Gitmapp Pro</button><button class="btn g s" onClick=${()=>{close();location.hash="uygulamalarim"}}><${Icon} n="trash" s=${14}/> Projelerimi yönet</button></div>
     <p class="bc-use">Ya da arkadaşlarını davet et: her biri ilk uygulamasını yayınlayınca sana ${d.refCredits} kredi.</p>`}
    <div style=${{display:"flex",gap:16,alignItems:"center",flexWrap:"wrap"}}>
     <div style=${{background:"#fff",borderRadius:12,padding:8,width:176,height:176,flex:"none"}} dangerouslySetInnerHTML=${{__html:d.qrSvg.replace(/width="\d+" height="\d+"/,'width="160" height="160"')}}></div>

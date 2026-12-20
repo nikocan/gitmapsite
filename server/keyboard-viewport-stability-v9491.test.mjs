@@ -59,14 +59,14 @@ test("v9.49.1 statik sözleşme: tek viewport kontrolcüsü, hysteresis, univers
   const baseCss = read("spectrum/seven-base.css");
   const promptCss = read("catalog/prompt-composer.css");
 
-  assert.match(idx, /const VERSION="9\.(?:49\.[1-9]|[5-9]\d\.\d+)";/);
-  assert.match(idx, /\{v:"9\.49\.1",date:"2026-12-20",items:\[/);
+  assert.match(idx, /const VERSION="9\.(?:49\.[3-9]|49\.\d{2,}|[5-9]\d\.\d+)";/);
+  assert.match(idx, /\{v:"9\.49\.3",date:"2026-12-20",items:\[/);
   for (const rel of MODIFIED_ASSETS) {
     const escaped = rel.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     assert.match(
       idx,
-      new RegExp(`${escaped}\\?v=9\\.(?:49\\.[1-9]|49\\.\\d{2,}|[5-9]\\d\\.\\d+)`),
-      `${rel} için ?v>=9.49.1 index.html içinde bulunmalı`
+      new RegExp(`${escaped}\\?v=9\\.(?:49\\.[3-9]|49\\.\\d{2,}|[5-9]\\d\\.\\d+)`),
+      `${rel} için ?v>=9.49.3 index.html içinde bulunmalı`
     );
   }
 

@@ -8,3 +8,4 @@ Kısaca:
 3. `node tools/rules-check.mjs` ve `node --test server/*.test.mjs` geçmeden birleştirme yok.
 4. Renk, düğme, ikon zemini, çerçeve, kart ve tablo biçimleri değişebilir; her stil değişikliğinde anayasayı değiştirme. Tasarımı yalnız açık kalıcı kayıt isteğiyle, adı ve kapsamıyla düzenlenebilir tercih olarak kaydet.
 5. Uygulama, web sitesi ve oyun üretim hedefidir. Şablon, tema, element ve beceri bu hedefe yardımcı kaynaklardır; kabuk stili üretilen projeye zorla aktarılmaz.
+6. Arayüze dokunan işte önce kökteki `DESIGN.md` dosyasını oku: Gitmapp kabuğunun varsayılan görünümü ve üretilen projeler için Özgünlük kuralı oradadır. Bu dosya da stil kilidi değildir; 1. maddedeki öncelik geçerlidir.
