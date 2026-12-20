@@ -3855,7 +3855,7 @@ registerQrAssistant({ db, route, need, encKey, decKey, site: CFG.site, clientIp,
   notify: (uid, n) => dotWorkspace.emitNotice(uid, n), scanMs: E.QR_MAIL_SCAN_MS === "0" ? 0 : Math.max(60000, Number(E.QR_MAIL_SCAN_MS) || 15 * 60000) });
 registerUx({ db, route });
 const automations = registerAutomations({ db, route, need, str, rid });
-registerIdeaDiscovery({ db, route, need });
+registerIdeaDiscovery({ db, route, need, chat, aiReady: hasPlatformAi });
 registerIdeaFactory({ db, route, need, chat, aiReady: hasPlatformAi });
 // v6.16.1 — Sağlayıcı bakiye sağlığı: son 6 saatteki 401/402 hataları ve OpenRouter bakiyesi (Core agent “ai_balance” kuralı okur)
 const aiHealth = () => ({
