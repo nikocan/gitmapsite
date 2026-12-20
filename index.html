@@ -237,7 +237,7 @@ const ROUTE_BUNDLES={
  "code-workspace":{css:["spectrum/code-workspace.css?v=9.52.9"],js:["spectrum/code-workspace.js?v=9.24.0"]},
  "server-workspace":{css:["spectrum/server-workspace.css?v=9.52.18"],js:["spectrum/server-workspace.js?v=9.52.14"]},
  "github-panel":{css:["spectrum/github-panel.css?v=9.43.1"],js:["spectrum/github-panel.js?v=9.6.0"]},
- "repo-pipeline":{css:["spectrum/repo-pipeline.css?v=9.52.9"],js:["spectrum/repo-pipeline.js?v=9.52.14"]},
+ "repo-pipeline":{css:["spectrum/repo-pipeline.css?v=9.52.22"],js:["spectrum/repo-pipeline.js?v=9.52.22"]},
  "reports":{css:["./skills/reports.css?v=9.52.9"],js:["skills/reports-panel.js?v=9.25.0"]},
  "agent-hub":{css:["./skills/agent-hub.css?v=9.52.9"],js:["skills/agent-templates.js?v=6279","skills/agent-hub.js?v=9.25.0"]},
  "core-agent":{css:["./skills/core.css?v=9.52.9"],js:["skills/gov-panel.js?v=660","skills/core-panel.js?v=9.25.0"]},
@@ -353,8 +353,13 @@ const ContentReportDialog=p=>p.open?React.createElement(LazyContentReportDialog,
 const AdminComplianceReports=lazyView("download-legal",()=>getGmDlLegal()?.AdminComplianceReports,"Uyumluluk raporları yükleniyor…");
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.52.21";
+const VERSION="9.52.22";
 const CHANGELOG=[
+ {v:"9.52.22",date:"2026-12-20",items:[
+  "GitHub Depo Hattı'nda başka bir depo seçildiğinde veya doğrudan önizleme alınamadığında (ör. 1,5 MB sınırını aşan çok dosyalı depolar) önceki açık projenin (ör. oyun) HTML'inin ve oturumunun üzerine yazılması engellendi; yeni depo kaynak bilgisiyle ayrı bir çalışma alanında açılır ve önceki çalışman korunur.",
+  "Doğrudan önizleme başarısız olduğunda hem Depo Hattı hem GitHub İçe Aktarma penceresinde Tek Dosya Önizlemeye Çevir, Etkileşimli Prototip Üret ve varsa başka HTML sayfası seçimi artık görünür; çok dosyalı sunuculu depolarda Kod Ajanı önerisi ve tek tıkla Kod Ajanı'na geçiş eklendi.",
+  "Seçili depo için önizleme oluşmadan bağdaştırıcı ekleme, masaüstü paketleme, Yapılacaklara Aktar ve Stüdyo'da Aç ve Başlat kapatıldı; gerçek Headless Chrome E2E testi eklendi."
+ ]},
  {v:"9.52.21",date:"2026-12-20",items:[
   "İstem çubuğundaki sesli arama düğmesinden ‘Oti’ yazısı kaldırıldı; düğme artık 36×36 px sade, yuvarlak simge düğmesi olarak görünür (yalnızca görüşme aktifken ‘Canlı’ olarak genişler).",
   "Uygulama genelinde tek başına duran görünür ‘Oti’ etiketleri temizlendi: mobil üst başlık ve sol menüde ‘Sohbet’, web panelindeki gönderme kısayollarında ‘Oti’ye gönder’, sesli görüşme başlığında ‘Sesli Görüşme’, geniş sahnede ‘Çalışma Sahnesi’ ve asistan ayar/rehber başlıklarında ‘Sesli Asistan’ kullanıldı."
@@ -2315,9 +2320,9 @@ function deployProfile(repo,pkg){
 <script src="spectrum/studio-delivery.js?v=9.24.0"></script>
 <script src="spectrum/project-qr.js?v=9.33.0"></script>
 <script src="spectrum/mobile-transfer.js?v=9.52.7"></script>
-<script src="spectrum/seven-studio.js?v=9.52.20"></script>
+<script src="spectrum/seven-studio.js?v=9.52.22"></script>
 <script src="spectrum/seven-catalog.js?v=9.52.7"></script><script src="spectrum/start-showcase.js?v=9.29.0"></script>
-<script src="spectrum/seven-pages.js?v=9.52.21"></script>
+<script src="spectrum/seven-pages.js?v=9.52.22"></script>
 <script>
 const getPublishCenterMod=()=>_lazyMods.publishCenter||(_lazyMods.publishCenter=window.GitmappPublishCenter?window.GitmappPublishCenter({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m})),API,getToken:()=>TOK.get(),getBusiness,STORE_CATS2,slugify2,ONB,GS,AppIcon,GuideLink,Assistant,RadarReview,UiDialog}):null);
 const PublishCenter=lazyView("publish-center",()=>getPublishCenterMod()?.PublishCenter,"Yayın Merkezi yükleniyor…");
