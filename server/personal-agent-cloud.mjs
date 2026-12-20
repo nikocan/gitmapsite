@@ -1145,6 +1145,12 @@ export function registerPersonalAgentCloud({
     const requestedSurface = body?.surfaceTheme === "light" || body?.surfaceTheme === "dark" ? body.surfaceTheme : "";
     const requestedWallpaper = String(body?.wallpaper || "").trim().toLowerCase();
     const requestedPlatform = body?.platformStyle === "android" ? "android" : body?.platformStyle === "apple" ? "apple" : "";
+    const requestedPersona = ["girisimci", "esnaf", "calisan", "kisisel", "ogrenci", "yaratici"].includes(String(body?.persona || "").trim().toLowerCase())
+      ? String(body.persona).trim().toLowerCase()
+      : "";
+    const requestedCharacter = ["aurora-orb", "crystal-node", "neon-mascot", "minimal-spark"].includes(String(body?.characterStyle || "").trim().toLowerCase())
+      ? String(body.characterStyle).trim().toLowerCase()
+      : "";
     const mobileUi = normalizeMobileUi(
       {
         ...(requestedTpl ? { templateId: requestedTpl } : rec.mobileUi),
@@ -1154,6 +1160,8 @@ export function registerPersonalAgentCloud({
       },
       { packId: rec.packId, category, name, goal }
     );
+    if (requestedPersona) mobileUi.userPersona = requestedPersona;
+    if (requestedCharacter) mobileUi.characterStyle = requestedCharacter;
 
     let hasMail = false;
     try { hasMail = q("SELECT COUNT(*) n FROM dot_mail_accounts WHERE user_id=? AND status='connected'").get(user.id).n > 0; } catch {}

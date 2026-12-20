@@ -74,6 +74,28 @@ window.GitmappAssistantCreator = function ({ React, html, Icon, api, copyText, t
     },
   ];
 
+  const PERSONAS = [
+    { id: "girisimci", label: "Girişimci", hint: "Hedef, CRM, teklif & brifing", plan: "Pro", goal: "İş fikirlerimi, müşteri tekliflerimi ve günlük hedeflerimi takip et; sabahları kısa brifing ver." },
+    { id: "esnaf", label: "KOBİ / Esnaf", hint: "Stok, kasa, sipariş & randevu", plan: "Pro", goal: "Günlük kasa, kritik stok uyarıları ve müşteri sipariş/randevularımı tek yerden yönet." },
+    { id: "calisan", label: "Çalışan", hint: "E-posta, görev & toplantı", plan: "Başlangıç", goal: "Gelen e-postalarımı özetle, toplantı notlarımı kaydet ve günün önceliklerini sırala." },
+    { id: "kisisel", label: "Kişisel & Aile", hint: "Alışkanlık, bütçe & hatırlatma", plan: "Başlangıç", goal: "Günlük alışveriş, su/yürüyüş hedefleri, fatura tarihleri ve aile hatırlatmalarımı düzenli tut." },
+    { id: "ogrenci", label: "Öğrenci", hint: "Ders, sınav & çalışma planı", plan: "Başlangıç", goal: "Ders programımı, sınav tarihlerimi ve kısa çalışma özetlerimi düzenleyip hatırlat." },
+    { id: "yaratici", label: "Yaratıcı", hint: "İçerik, araştırma & fikir", plan: "Kurumsal", goal: "İçerik takvimimi, araştırma kaynaklarımı ve yeni uygulama/tasarım fikirlerimi topla." },
+  ];
+
+  const CHARACTERS = [
+    { id: "aurora-orb", label: "Aurora Küre", desc: "Akışkan canlı ışık küresi", grad: "radial-gradient(circle at 35% 30%, #e0f2fe 0%, #38bdf8 38%, #6366f1 76%, #a855f7 100%)" },
+    { id: "crystal-node", label: "Kristal Düğüm", desc: "Geometrik 3B cam yapı", grad: "radial-gradient(circle at 32% 28%, #f8fafc 0%, #22d3ee 42%, #0284c7 80%, #0f172a 100%)" },
+    { id: "neon-mascot", label: "Neon Maskot", desc: "Enerjik renkli yol arkadaşı", grad: "radial-gradient(circle at 35% 30%, #fef08a 0%, #fb7185 45%, #8b5cf6 82%, #1e1b4b 100%)" },
+    { id: "minimal-spark", label: "Minimal Kıvılcım", desc: "Sade ve dingin odak", grad: "radial-gradient(circle at 38% 30%, #ffffff 0%, #cbd5e1 48%, #64748b 88%, #1e293b 100%)" },
+  ];
+
+  const PLAN_TIERS = [
+    { id: "baslangic", label: "Başlangıç", summary: "1 asistan · Kişisel yaşam, not & hatırlatma araçları" },
+    { id: "pro", label: "Pro", summary: "5 asistan · İş/CRM/stok araçları + 3B karakter & Mini Gitmapp" },
+    { id: "kurumsal", label: "Kurumsal", summary: "Sınırsız ekip asistanı · ERP, otomasyon & denetim kaydı" },
+  ];
+
   function isMobilePhone() {
     if (typeof window === "undefined") return false;
     const narrow = window.innerWidth <= 820;
@@ -135,6 +157,8 @@ window.GitmappAssistantCreator = function ({ React, html, Icon, api, copyText, t
     const [goal, setGoal] = useState("");
     const [name, setName] = useState("");
     const [selectedPreset, setSelectedPreset] = useState("");
+    const [selectedPersona, setSelectedPersona] = useState("");
+    const [characterStyle, setCharacterStyle] = useState("aurora-orb");
     const [surfaceTheme, setSurfaceTheme] = useState("dark");
     const [wallpaper, setWallpaper] = useState("gece-turuncu");
     const [platformStyle, setPlatformStyle] = useState("apple");
@@ -198,6 +222,14 @@ window.GitmappAssistantCreator = function ({ React, html, Icon, api, copyText, t
       setError("");
     }
 
+    function pickPersona(persona) {
+      setSelectedPersona(persona.id);
+      if (!goal.trim() || PRESETS.some(p => p.goal === goal) || PERSONAS.some(p => p.goal === goal)) {
+        setGoal(persona.goal);
+      }
+      setError("");
+    }
+
     async function handleCreate(e) {
       if (e && e.preventDefault) e.preventDefault();
       const trimmedGoal = goal.trim();
@@ -221,6 +253,8 @@ window.GitmappAssistantCreator = function ({ React, html, Icon, api, copyText, t
         const res = await api("POST", "/api/dot-factory/autopilot", {
           goal: trimmedGoal,
           ...(name.trim() ? { name: name.trim() } : {}),
+          ...(selectedPersona ? { persona: selectedPersona } : {}),
+          characterStyle,
           surfaceTheme,
           wallpaper,
           platformStyle,
@@ -277,8 +311,9 @@ window.GitmappAssistantCreator = function ({ React, html, Icon, api, copyText, t
     >
       <header class="gm-ac-top">
         <div class="gm-ac-brand">
-          <${Icon} n="sparkles" s=${18}/>
-          <span>Asistan Oluştur</span>
+          <img class="gm-ac-brand-logo" src="brand/app-icon.svg?v=9.31.0" alt="" width="24" height="24"/>
+          <span>3B Asistan Oluştur</span>
+          <span class="gm-ac-ver-tag">v9.32.0</span>
         </div>
         <span class="gm-ac-step-pill">${stepLabel}</span>
         <button type="button" class="gm-ac-close" aria-label="Kapat" onClick=${onClose}>
@@ -290,8 +325,8 @@ window.GitmappAssistantCreator = function ({ React, html, Icon, api, copyText, t
         <div class="gm-ac-inner">
           ${step === "goal" && html`
             <div class="gm-ac-head">
-              <h1 id="gm-ac-title">Asistanın ne yapsın?</h1>
-              <p>Bir şablon seç veya kısaca anlat. Bittiğinde QR kodu okutarak telefonunda açabilirsin.</p>
+              <h1 id="gm-ac-title">Seni tanıyalım, asistanını kuralım</h1>
+              <p>Rolünü veya hazır bir başlangıcı seç; asistanın iş ve yaşam araçlarını paketine göre hazırlasın.</p>
             </div>
 
             ${!auth?.user && html`
@@ -303,6 +338,23 @@ window.GitmappAssistantCreator = function ({ React, html, Icon, api, copyText, t
               </div>
             `}
 
+            <span class="gm-ac-section-label">1. Seni tanıyalım (odak alanı)</span>
+            <div class="gm-ac-personas" role="group" aria-label="Kullanıcı rolü ve odak seçimi">
+              ${PERSONAS.map(p => html`
+                <button
+                  type="button"
+                  key=${p.id}
+                  class="gm-ac-persona"
+                  aria-pressed=${String(selectedPersona === p.id)}
+                  onClick=${() => pickPersona(p)}
+                >
+                  <strong>${p.label}</strong>
+                  <span>${p.hint}</span>
+                </button>
+              `)}
+            </div>
+
+            <span class="gm-ac-section-label">2. Hızlı şablonlar</span>
             <div class="gm-ac-presets" role="group" aria-label="Hazır asistan örnekleri">
               ${PRESETS.map(p => html`
                 <button
@@ -348,6 +400,25 @@ window.GitmappAssistantCreator = function ({ React, html, Icon, api, copyText, t
               />
             </div>
 
+            <div class="gm-ac-plan-row" role="note" aria-label="Paket kapsamı özeti">
+              ${PLAN_TIERS.map(t => html`
+                <div class="gm-ac-plan-chip" key=${t.id}>
+                  <strong>${t.label}</strong>
+                  <span>${t.summary}</span>
+                </div>
+              `)}
+            </div>
+
+            <details class="gm-ac-rules">
+              <summary>Kullanım kuralları, gizlilik ve uygulama kaldırma</summary>
+              <ul>
+                <li><strong>Onaylı yönetim:</strong> Ödeme, silme ve dış paylaşım gibi riskli işlemler senin onayın olmadan yapılmaz.</li>
+                <li><strong>Uygulama kaldırma:</strong> Asistanının oluşturduğu her araç/modülü istediğin zaman onaylayarak kaldırabilirsin.</li>
+                <li><strong>Veri gizliliği:</strong> Kişisel veriler en az düzeyde tutulur; tercihlerin güvenli biçimde hesabınla eşitlenir.</li>
+                <li><strong>Mini Gitmapp:</strong> Asistan içindeki yeni Gitmapp ikonuyla ana stüdyoya tek dokunuşla bağlanabilirsin.</li>
+              </ul>
+            </details>
+
             ${error && html`<p class="gm-ac-error" role="alert">${error}</p>`}
 
             <div class="gm-ac-actions">
@@ -360,7 +431,7 @@ window.GitmappAssistantCreator = function ({ React, html, Icon, api, copyText, t
                 }}
               >
                 <${Icon} n="palette" s=${16}/>
-                Görünüm (İsteğe bağlı)
+                3B Karakter & Görünüm
               </button>
               <div class="gm-ac-actions-right">
                 <button type="button" class="gm-ac-primary-btn" onClick=${handleCreate}>
@@ -373,8 +444,29 @@ window.GitmappAssistantCreator = function ({ React, html, Icon, api, copyText, t
 
           ${step === "style" && html`
             <div class="gm-ac-head">
-              <h1 id="gm-ac-title">Görünümünü seç</h1>
-              <p>Varsayılan ayarlar zaten hazırdır; istersen temasını burada özelleştirebilirsin.</p>
+              <h1 id="gm-ac-title">3B karakter & görünümünü seç</h1>
+              <p>Asistanın sekmeler arası seninle hareket edecek canlı görünümünü ve arka planını özelleştir.</p>
+            </div>
+
+            <div class="gm-ac-style-group">
+              <span class="gm-ac-style-label">3B asistan karakteri</span>
+              <div class="gm-ac-chars" role="group" aria-label="3B karakter seçimi">
+                ${CHARACTERS.map(c => html`
+                  <button
+                    type="button"
+                    key=${c.id}
+                    class="gm-ac-char"
+                    aria-pressed=${String(characterStyle === c.id)}
+                    onClick=${() => setCharacterStyle(c.id)}
+                  >
+                    <span class="gm-ac-char-orb" style=${{ background: c.grad }} aria-hidden="true"></span>
+                    <span class="gm-ac-char-copy">
+                      <strong>${c.label}</strong>
+                      <span>${c.desc}</span>
+                    </span>
+                  </button>
+                `)}
+              </div>
             </div>
 
             <div class="gm-ac-style-group">

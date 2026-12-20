@@ -11,7 +11,7 @@ function HomePage(props){
  const phone=usePhoneLayout();
  const draftKey="homePrompt:"+(auth.user?.id||"guest");
  const [draft,setDraft]=useState(()=>LS.get(draftKey,"")||""),[kind,setKind]=useState("app");
- const [showcase,setShowcase]=useState("app");
+ const [showcase,setShowcase]=useState("assistant");
  const [files,setFiles]=useState([]),[anchor,setAnchor]=useState(null),[designDemo,setDesignDemo]=useState(null);
  const [homeFlowRefs,setHomeFlowRefs]=useState([]),[homeFlowDrop,setHomeFlowDrop]=useState(false);
  const [policy,setPolicy]=useState(()=>LS.get("gm:executionPolicy","auto")||"auto");
@@ -144,7 +144,7 @@ function HomePage(props){
   ...[["approved","Denetmen: Onaylı"],["auto","Denetmen: Otomatik"],["turbo","Denetmen: Turbo"]].map(([id,lbl])=>["shield",lbl,()=>changePolicy(id),false,policy===id]),
   ...CC_MODES.map(([id,icon,label])=>[icon,label,()=>{LS.set("studioPrefs",{...(LS.get("studioPrefs",{})||{}),autoMode:id==="oto",...(id!=="oto"?{mode:id}:{})});setWorkMode(id)},false,workMode===id])
  ];
- const homeHeading=activeSahne==="assistant"?"Hazır asistanını kur":activeSahne==="playful"?"Oyun ve sahne yarat":(auth.user?"Bugün ne geliştirelim?":"Bir fikirle başla");
+ const homeHeading=activeSahne==="assistant"?"Hazır asistanını kur":activeSahne==="playful"?"Oyun ve sahne yarat":showcase==="assistant"?"Kişisel 3B asistanını oluştur":(auth.user?"Bugün ne geliştirelim?":"Bir fikirle başla");
  const typedPlaceholder=useStartTypewriter(input,showcase,activeSahne==="developer");
  const homePlaceholder=activeSahne==="developer"?typedPlaceholder:phone?"Fikrini yaz…":activeSahne==="playful"?"Nasıl bir oyun veya interaktif sahne hayal ediyorsun?":activeSahne==="assistant"?"Nasıl bir yapay zekâ asistanı kurmak istiyorsun?":(kind==="site"?"Nasıl bir web sitesi geliştirmek istiyorsun?":kind==="game"?"Nasıl bir oyun geliştirmek istiyorsun?":"Fikrini yaz veya bir tasarım ekle…");
  return html`<div class="spectrum-home home-reference gm8-home">
@@ -152,6 +152,24 @@ function HomePage(props){
    <div class="gm-home-light" aria-hidden="true"><i></i></div>
    <div class="home-reference-intro">
     <h1 id="home-reference-title">${homeHeading}</h1>
+   </div>
+   <div class="gm-home-assistant-spotlight" role="region" aria-label="Gitmapp 3B Asistan Oluşturucu">
+    <div class="gm-has-left">
+     <span class="gm-has-orb-wrap" aria-hidden="true">
+      <img src="brand/app-icon.svg?v=9.31.0" alt="" width="36" height="36" decoding="async"/>
+     </span>
+     <div class="gm-has-copy">
+      <strong>Gitmapp 3B Asistan Oluşturucu</strong>
+      <span>Seni tanır, paketine göre iş ve yaşam araçlarını kurar</span>
+     </div>
+    </div>
+    <div class="gm-has-actions">
+     ${auth?.user&&html`<button type="button" class="gm-has-ghost" onClick=${()=>go("dot-fabrika")}>Asistanlarım</button>`}
+     <button type="button" class="gm-has-cta" onClick=${()=>props.onCreateAssistant?props.onCreateAssistant():openAssistantSeed({})}>
+      <${Icon} n="sparkles" s=${14}/>
+      <span>Asistan Oluştur</span>
+     </button>
+    </div>
    </div>
    <div class="gm-composer-shell">
     <form class=${"home-reference-composer"+(homeFlowDrop?" gm-flow-drop-active":"")} onPaste=${e=>{const imgs=window.GitmappMultiRepo?.extractPastedImages?window.GitmappMultiRepo.extractPastedImages(e.clipboardData):[...(e.clipboardData?.files||[])].filter(f=>String(f.type||"").startsWith("image/"));if(imgs.length){e.preventDefault();addHomeImages(imgs)}}} onSubmit=${launch} onDragOver=${e=>{if([...(e.dataTransfer?.types||[])].includes(FLOW_MIME)){e.preventDefault();e.dataTransfer.dropEffect="copy";setHomeFlowDrop(true)}}} onDragLeave=${e=>{if(!e.currentTarget.contains(e.relatedTarget))setHomeFlowDrop(false)}} onDrop=${e=>{const fc=parseFlowTransfer(e.dataTransfer);if(fc){e.preventDefault();setHomeFlowDrop(false);addHomeFlowRef(fc,"drop")}}}>
@@ -178,9 +196,15 @@ function HomePage(props){
     </form>
    </div>
    <div class="gm-start-mode-pills gm-home-starter-pills" role="group" aria-label="Proje türü seçimi">
-    ${[["app","layout","Uygulama"],["site","compass","Web Tasarım"],["game","gamepad","Oyun"],["assistant","bot","Asistan Oluştur"]].map(([id,icon,label])=>html`<button type="button" key=${id} data-k=${id} class=${showcase===id?"on":""} aria-pressed=${showcase===id} onClick=${()=>chooseShowcase(id)}><${Icon} n=${icon} s=${14}/><span>${label}</span></button>`)}
+    ${[["assistant","bot","Asistan Oluştur"],["app","layout","Uygulama"],["site","compass","Web Tasarım"],["game","gamepad","Oyun"]].map(([id,icon,label])=>html`<button type="button" key=${id} data-k=${id} class=${showcase===id?"on":""} aria-pressed=${showcase===id} onClick=${()=>chooseShowcase(id)}><${Icon} n=${icon} s=${14}/><span>${label}</span></button>`)}
    </div>
    <${StartKindCards} kind=${showcase} onPick=${pickStartCard}/>
+   <div style=${{display:"flex",justifyContent:"center"}}>
+    <button type="button" class="gm-home-version-pill" aria-label=${"Gitmapp sürümü " + (typeof VERSION!=="undefined"?VERSION:"9.31.0") + " — güncellemeleri gör"} onClick=${()=>go("guncel")}>
+     <span class="gm-home-version-dot" aria-hidden="true"></span>
+     <span>Gitmapp v${typeof VERSION!=="undefined"?VERSION:"9.31.0"}</span>
+    </button>
+   </div>
    ${!!auth?.user?.admin&&anchor&&html`<${ModelPicker} models=${models} auth=${auth} sel=${choice} setSel=${next=>modelPreference.set(next)} anchor=${anchor} close=${()=>setAnchor(null)} go=${go}/>`}
   </section>
   <div class="gm-home-gallery-sheet">

@@ -1509,6 +1509,21 @@ ${celebrationCss}
         </div>
       </div>
       <div class="top-actions">
+        <a class="ico-btn gm-mini-link" href="${escHtml(String(siteUrl || "https://gitmapp.com").replace(/\/$/, ""))}" target="_blank" rel="noopener noreferrer" aria-label="Gitmapp'e bağlan" title="Mini Gitmapp" style="display:inline-grid;place-items:center;padding:0;overflow:hidden;border-radius:12px;">
+          <svg width="26" height="26" viewBox="0 0 96 96" aria-hidden="true">
+            <defs>
+              <linearGradient id="gmmBg" x1="8%" y1="0%" x2="92%" y2="100%"><stop offset="0%" stop-color="#13224a"/><stop offset="100%" stop-color="#050814"/></linearGradient>
+              <linearGradient id="gmmAcc" x1="0%" y1="100%" x2="100%" y2="0%"><stop offset="0%" stop-color="#22d3ee"/><stop offset="55%" stop-color="#60a5fa"/><stop offset="100%" stop-color="#c084fc"/></linearGradient>
+            </defs>
+            <rect width="96" height="96" rx="22" fill="url(#gmmBg)"/>
+            <g transform="translate(4.8 5.2) scale(0.9)">
+              <path d="M46.5 29A22 22 0 1 0 68.5 51H50.5" fill="none" stroke="#f8fafc" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M47 51L66.5 27.5" fill="none" stroke="url(#gmmAcc)" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="68.5" cy="24.5" r="6" fill="url(#gmmAcc)"/>
+              <circle cx="47" cy="51" r="4.6" fill="#f8fafc"/>
+            </g>
+          </svg>
+        </a>
         <button type="button" class="os-edit-pill" id="osEditBtn" aria-pressed="false">Düzenle</button>
         <button type="button" class="ico-btn" id="paletteBtn" aria-label="Duvar kağıdı ve stil seç" title="Duvar kağıdı ve stil">
           <span class="pal-dot" aria-hidden="true"></span>
@@ -1558,6 +1573,11 @@ ${celebrationCss}
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/></svg>
         </button>
       </form>
+      <div class="gm-mob-ver-bar" style="display:flex;align-items:center;justify-content:center;gap:8px;padding:6px 8px 0;font-size:11px;opacity:.82;letter-spacing:.02em;">
+        <span>Gitmapp v9.32.0</span>
+        <span aria-hidden="true">·</span>
+        <button type="button" id="gmRulesBtn" style="border:0;background:transparent;color:inherit;font-family:inherit;font-size:11px;font-weight:600;line-height:1.2;padding:4px 6px;min-height:36px;cursor:pointer;text-decoration:underline;text-underline-offset:3px;">Kurallar &amp; Uygulamalar</button>
+      </div>
     </div>
   </div>
 
@@ -2963,6 +2983,104 @@ ${celebrationCss}
         { label: "Kapat", onClick: closeSheet }
       ]);
     });
+  }
+
+  function openRulesAndAppsModal(){
+    var modal = document.getElementById("osModal");
+    var modalTitle = document.getElementById("osModalTitle");
+    var modalBody = document.getElementById("osModalBody");
+    var mods = (state.data && Array.isArray(state.data.modules)) ? state.data.modules : [];
+    if (!modal || !modalTitle || !modalBody || typeof modal.showModal !== "function") {
+      showToast("Gitmapp v9.32.0 · Onaylı yönetim aktif");
+      return;
+    }
+    modalTitle.textContent = "Kurallar ve Uygulamalar";
+    modalBody.replaceChildren();
+    var wrap = el("div", "os-form");
+
+    var rulesBox = el("div", "os-field");
+    rulesBox.appendChild(el("label", "", "Kullanım Kuralları ve Gizlilik (v9.32.0)"));
+    var ruleLines = [
+      "• Onaylı yönetim: Ödeme, silme ve dış paylaşım gibi kritik adımlar senin onayın olmadan yapılmaz.",
+      "• Uygulama kaldırma: Oluşturduğun her uygulama ve kayıtları aşağıdan tek dokunuşla, onaylayarak kaldırabilirsin.",
+      "• Gizlilik: Verilerin en az düzeyde tutulur ve yalnız hesabına bağlı olarak saklanır.",
+      "• Mini Gitmapp: Üstteki yeni Gitmapp ikonuyla ana stüdyoya anında geçebilirsin."
+    ];
+    ruleLines.forEach(function(line){
+      var p = el("p", "", line);
+      p.style.margin = "0 0 6px";
+      p.style.fontSize = "12.5px";
+      p.style.lineHeight = "1.45";
+      p.style.color = "var(--mut)";
+      rulesBox.appendChild(p);
+    });
+    wrap.appendChild(rulesBox);
+
+    var appsBox = el("div", "os-field");
+    appsBox.appendChild(el("label", "", "Oluşturulan Uygulamalar (" + mods.length + ")"));
+    if (!mods.length) {
+      var emptyP = el("p", "", "Henüz ek uygulama oluşturulmadı. Alttaki kutudan yeni bir araç isteyebilirsin.");
+      emptyP.style.margin = "0";
+      emptyP.style.fontSize = "12.5px";
+      emptyP.style.color = "var(--mut)";
+      appsBox.appendChild(emptyP);
+    } else {
+      mods.forEach(function(m){
+        var row = el("div", "");
+        row.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:12px;border:1px solid var(--line);background:var(--surf2);margin-bottom:8px;";
+        var info = el("div", "");
+        info.style.cssText = "min-width:0;display:flex;flex-direction:column;gap:2px;";
+        var titleEl = el("strong", "", m.title || "Uygulama");
+        titleEl.style.cssText = "font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;";
+        var metaEl = el("span", "", (m.records ? m.records.length : 0) + " kayıt");
+        metaEl.style.cssText = "font-size:11.5px;color:var(--mut);";
+        info.appendChild(titleEl);
+        info.appendChild(metaEl);
+
+        var delBtn = el("button", "btn-pill os-danger-btn", "Kaldır");
+        delBtn.type = "button";
+        delBtn.style.minHeight = "36px";
+        delBtn.addEventListener("click", function(){
+          var label = m.title || "Bu uygulama";
+          if (!window.confirm("“" + label + "” uygulamasını ve tüm kayıtlarını kalıcı olarak kaldırmak istiyor musun?")) return;
+          delBtn.disabled = true;
+          delBtn.textContent = "Kaldırılıyor…";
+          apiReq("DELETE", "/api/dot-factory/mobile/" + encodeURIComponent(B.agentId) + "/modules/" + encodeURIComponent(m.id))
+            .then(function(res){
+              if (res && res.home) {
+                state.data = res.home;
+                if (typeof renderAll === "function") renderAll();
+              }
+              showToast("“" + label + "” kaldırıldı");
+              openRulesAndAppsModal();
+            })
+            .catch(function(err){
+              delBtn.disabled = false;
+              delBtn.textContent = "Kaldır";
+              showToast((err && err.message) || "Uygulama kaldırılamadı.");
+            });
+        });
+
+        row.appendChild(info);
+        row.appendChild(delBtn);
+        appsBox.appendChild(row);
+      });
+    }
+    wrap.appendChild(appsBox);
+
+    var foot = el("div", "os-dialog-actions");
+    var closeBtn = el("button", "btn-pill", "Kapat");
+    closeBtn.type = "button";
+    closeBtn.addEventListener("click", function(){ if (modal.open) modal.close(""); });
+    foot.appendChild(closeBtn);
+    wrap.appendChild(foot);
+    modalBody.appendChild(wrap);
+    if (!modal.open) modal.showModal();
+  }
+
+  var gmRulesBtn = document.getElementById("gmRulesBtn");
+  if (gmRulesBtn) {
+    gmRulesBtn.addEventListener("click", openRulesAndAppsModal);
   }
 
   var mobileIdeaState = {
@@ -4844,6 +4962,30 @@ export function registerPersonalAgentMobileApp({
 
     const home = await buildHomePayload(a);
     return { ok: true, home };
+  });
+
+  route("DELETE", "/api/dot-factory/mobile/:id/modules/:mid", async ({ req, user, params, url }) => {
+    const { agent: a, ownerUser } = resolveAuthorizedAgent(params.id, { req, user, url });
+    need(hasTableName("dot_modules"), 404, "Uygulama bulunamadı.");
+    ensureModuleColumns();
+    const mid = String(params.mid || "");
+    const m = q("SELECT * FROM dot_modules WHERE id=? AND agent_id=? AND owner_id=?").get(mid, a.id, ownerUser.id);
+    need(m, 404, "Uygulama bulunamadı.");
+
+    if (hasTableName("dot_records")) {
+      q("DELETE FROM dot_records WHERE module_id=? AND agent_id=? AND owner_id=?").run(m.id, a.id, ownerUser.id);
+    }
+    q("DELETE FROM dot_modules WHERE id=? AND agent_id=? AND owner_id=?").run(m.id, a.id, ownerUser.id);
+
+    if (hasTableName("dot_factory_audit")) {
+      try {
+        q("INSERT INTO dot_factory_audit(owner_id, agent_id, kind, summary) VALUES(?,?,?,?)")
+          .run(ownerUser.id, a.id, "module_deleted", clip(`Uygulama kaldırıldı: ${m.title}`, 240));
+      } catch {}
+    }
+
+    const home = await buildHomePayload(a);
+    return { ok: true, removedId: m.id, removedTitle: m.title, home };
   });
 
   route("POST", "/api/dot-factory/mobile/:id/modules/:mid/test", async ({ req, user, params, url }) => {
