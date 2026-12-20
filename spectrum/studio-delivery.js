@@ -301,7 +301,7 @@ function DeliveryDesk({section,choose,doc,docKey,plan,approve,chat,policy,change
          const checked=!!checkedMap[String(idx)];
          return html`<li key=${idx} class=${checked?"is-done":""}>
           <label class="gm-bp-check-row">
-           <input type="checkbox" checked=${checked} onChange=${()=>toggleCheck(idx)}/>
+           <input type="checkbox" aria-label=${item} checked=${checked} onChange=${()=>toggleCheck(idx)}/>
            <span>${item}</span>
           </label>
          </li>`;

@@ -61,9 +61,9 @@ test("v9.52.22 static contracts: single work icon, no top running bar, 10 operat
   assert.doesNotMatch(sevenStudio, /\bfh-main\b|\bfh-pop\b|\bsf-top-bar\b/, "fh top bar markup must be removed");
   assert.doesNotMatch(sevenBase, /\.fh-main\b|\.fh-pop\b|\.fh-list\b/, "obsolete .fh CSS must be removed from seven-base.css");
 
-  // gm-studio-live-dock never renders while running; workspaceFlow yields to running WorkLog
+  // gm-studio-live-dock never renders while running; workspaceFlow never duplicates active run
   assert.match(sevenStudio, /!busy&&!todo\?\.running&&\(plan\|\|autoHealedNote\)/, "gm-studio-live-dock must not render while running");
-  assert.match(sevenStudio, /if\(\(busy\|\|todo\?\.running\)&&latestWork\?\.log\?\.running&&!editing\)return null;/, "workspaceFlow must not duplicate running WorkLog");
+  assert.match(sevenStudio, /function workspaceFlow\(\)\{\s*return null;|if\(\(busy\|\|todo\?\.running\)&&latestWork\?\.log\?\.running&&!editing\)return null;/, "workspaceFlow must not duplicate active run");
 
   // PromptControls no longer renders duplicate running spinners
   assert.doesNotMatch(sevenTools, /gm-prompt-live-status/, "PromptControls must not render duplicate live status spinner chip");

@@ -276,18 +276,6 @@
           <div class="gm-todo-progress-fill" style=${{ width: pct + "%" }}></div>
         </div>
 
-        ${todo.running && html`
-          <div class="gm-todo-live-strip" role="status">
-            <span class="gm-todo-live-dot" aria-hidden="true"></span>
-            <div class="gm-todo-live-copy">
-              <b>Şu an yapılıyor (${runningItemIndex >= 0 ? `Adım ${runningItemIndex + 1}/${items.length}` : "Çalışıyor"}): ${runningItem?.title || "Geliştirme adımı"}</b>
-              <small>${liveStageText || runningItem?.narration || runningItem?.detail || "Değişiklikler uygulanıp canlı önizlemeye aktarılıyor…"}</small>
-            </div>
-            <button type="button" class="btn g s" onClick=${onStop}>Bu adımdan sonra dur</button>
-            ${onStopNow && html`<button type="button" class="btn g s" onClick=${onStopNow}>Hemen durdur</button>`}
-          </div>
-        `}
-
         ${!collapsed && html`
           <div class="gm-todo-purpose-row" role="group" aria-label="Geliştirme amacı seçimi">
             <span class="gm-todo-purpose-lbl">Amaç:</span>

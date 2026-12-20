@@ -91,7 +91,7 @@
 <link rel="stylesheet" href="spectrum/night-stage.css?v=9.50.5">
 <link rel="stylesheet" href="spectrum/creator-gallery.css?v=9.43.1">
 <link rel="stylesheet" href="spectrum/assistant-chat.css?v=9.52.15">
-<link rel="stylesheet" href="spectrum/oti.css?v=9.52.22">
+<link rel="stylesheet" href="spectrum/oti.css?v=9.52.24">
 <link rel="stylesheet" href="spectrum/studio-delivery.css?v=9.52.23">
 <link rel="stylesheet" href="spectrum/apple-50-showcase.css?v=9.52.5">
 <link rel="stylesheet" href="spectrum/discovery-refresh.css?v=9.52.9">
@@ -237,7 +237,7 @@ const ROUTE_BUNDLES={
  "code-workspace":{css:["spectrum/code-workspace.css?v=9.52.9"],js:["spectrum/code-workspace.js?v=9.24.0"]},
  "server-workspace":{css:["spectrum/server-workspace.css?v=9.52.18"],js:["spectrum/server-workspace.js?v=9.52.14"]},
  "github-panel":{css:["spectrum/github-panel.css?v=9.43.1"],js:["spectrum/github-panel.js?v=9.6.0"]},
- "repo-pipeline":{css:["spectrum/repo-pipeline.css?v=9.52.9"],js:["spectrum/repo-pipeline.js?v=9.52.14"]},
+ "repo-pipeline":{css:["spectrum/repo-pipeline.css?v=9.52.9"],js:["spectrum/repo-pipeline.js?v=9.52.24"]},
  "reports":{css:["./skills/reports.css?v=9.52.9"],js:["skills/reports-panel.js?v=9.25.0"]},
  "agent-hub":{css:["./skills/agent-hub.css?v=9.52.9"],js:["skills/agent-templates.js?v=6279","skills/agent-hub.js?v=9.25.0"]},
  "core-agent":{css:["./skills/core.css?v=9.52.9"],js:["skills/gov-panel.js?v=660","skills/core-panel.js?v=9.25.0"]},
@@ -353,8 +353,13 @@ const ContentReportDialog=p=>p.open?React.createElement(LazyContentReportDialog,
 const AdminComplianceReports=lazyView("download-legal",()=>getGmDlLegal()?.AdminComplianceReports,"Uyumluluk raporları yükleniyor…");
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.52.23";
+const VERSION="9.52.24";
 const CHANGELOG=[
+ {v:"9.52.24",date:"2026-12-20",items:[
+  "Antigravity tarzı tek canlı çalışma rıhtımı (StudioLiveDock) doğrudan istem kutusunun üstüne sabitlendi: akış ne kadar uzarsa uzasın kullanıcı yukarı kaydırmadan yapılan işleri gözünün önünde takip eder.",
+  "Ekrandaki 6 farklı eşzamanlı dönen/yanıp sönen gösterge tek bir durum-duyarlı çalışma ikonuna indirildi; geçmiş mesajlarda takılı kalan sahte çalışıyor halkaları tamamen engellendi ve Yapılacaklar kartındaki yinelenen canlı şerit kaldırıldı.",
+  "Gerçek sunucu/araç olayları sırayla daktilo akışıyla (azaltılmış hareket tercihine tam uyumlu) ve son tamamlanan gerçek adımlarla tek kompakt alandan sunulur; genel kurulum gürültüsü filtrelendi."
+ ]},
  {v:"9.52.23",date:"2026-12-20",items:[
   "Çoklu site web araştırması: Arama sonucunda yalnızca ilk sayfa yerine en fazla 4 farklı alan adı eşzamanlı okunur; her sitenin okunma durumu Stüdyo akışına canlı adım olarak düşer ve kaynak alanında okunan siteler için karşılaştırma tablosu açılır.",
   "Ortak görsel sunum motoru: Sohbet yanıtları ve PLAN.md sayfası artık harici kütüphanesiz KPI kartları, karşılaştırma grafikleri, SVG akış diyagramları, kopyalanabilir renk paleti ve tipografi kartları ile güvenli HTTPS görsel bloklarını destekler.",
@@ -2321,13 +2326,13 @@ function deployProfile(repo,pkg){
 </script>
 <script src="spectrum/seven-workspace.js?v=9.52.22"></script>
 <script>const {InfoHelp}=window.GitmappInfoHelp.makeComponent({React,html,Icon});</script>
-<script src="spectrum/seven-tools.js?v=9.52.22"></script>
-<script src="spectrum/studio-delivery.js?v=9.52.23"></script>
+<script src="spectrum/seven-tools.js?v=9.52.24"></script>
+<script src="spectrum/studio-delivery.js?v=9.52.24"></script>
 <script src="spectrum/project-qr.js?v=9.33.0"></script>
 <script src="spectrum/mobile-transfer.js?v=9.52.7"></script>
-<script src="spectrum/seven-studio.js?v=9.52.22"></script>
+<script src="spectrum/seven-studio.js?v=9.52.24"></script>
 <script src="spectrum/seven-catalog.js?v=9.52.7"></script><script src="spectrum/start-showcase.js?v=9.29.0"></script>
-<script src="spectrum/seven-pages.js?v=9.52.21"></script>
+<script src="spectrum/seven-pages.js?v=9.52.24"></script>
 <script>
 const getPublishCenterMod=()=>_lazyMods.publishCenter||(_lazyMods.publishCenter=window.GitmappPublishCenter?window.GitmappPublishCenter({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m})),API,getToken:()=>TOK.get(),getBusiness,STORE_CATS2,slugify2,ONB,GS,AppIcon,GuideLink,Assistant,RadarReview,UiDialog}):null);
 const PublishCenter=lazyView("publish-center",()=>getPublishCenterMod()?.PublishCenter,"Yayın Merkezi yükleniyor…");

@@ -2427,7 +2427,7 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,canonicalActi
   const sBusy=!!window.__gmStudio?.calisiyor;const st=m.st,n=m.acts.length,ri=st.indexOf("run"),ai0=st.indexOf("ask"),nd=st.filter(x=>x==="done").length,pend=st.some(x=>x==="wait"||x==="failed"),pendingLabels={queued:"Sıraya eklendi",waiting_connection:"Bağlantı bekliyor",waiting_approval:"Onay bekliyor"},held=st.findIndex(state=>pendingLabels[state]);
   const canDirectStart=pend&&!asking&&ri<0&&held<0&&!sBusy&&!m.acts.some(a=>a.t==="yap")&&m.acts.some(a=>a.t==="prompt"&&String(a.metin||"").trim());
   const el=ri>=0&&stepT.current[mi+"-"+ri]>1e9?Math.floor((Date.now()-stepT.current[mi+"-"+ri])/1000):0;
-  const head=ri>=0?html`<i class="work-pulse" aria-hidden="true"></i><${ActivityIcon} name=${cpLabel(m.acts[ri])[0]}/><span class="cl-cur shimmer">${cpLabel(m.acts[ri])[1]}</span><span class="cl-time">${clTime(el)}</span>`
+  const head=ri>=0?html`<${ActivityIcon} name=${cpLabel(m.acts[ri])[0]}/><span class="cl-cur shimmer">${cpLabel(m.acts[ri])[1]}</span><span class="cl-time">${clTime(el)}</span>`
    :ai0>=0?html`<${ActivityIcon} name="check"/><span class="cl-cur shimmer">Onayın bekleniyor</span><span class="cl-time">${ai0+1}/${n}</span>`
    :held>=0?html`<${Icon} n="clock" s=${14}/><span>${pendingLabels[st[held]]} · sonucu Stüdyo'da takip et</span>`
    :st.includes("failed")?html`<span>Bir adım tamamlanamadı${nd?" · "+nd+" adım uygulandı":""}</span>`

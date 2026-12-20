@@ -190,19 +190,166 @@ function studioActivityHeadline(log,entries,fallback){
  const text=studioCompactLine(fallback||(lastDone?lastDone.text:studioStatus(log)));
  return {icon:log.kind==="plan"?"compass":log.outcome==="needs_attention"?"alert":lastDone?studioStepIcon(lastDone):"check",text};
 }
+const BOILERPLATE_ACTIVITY_RE=/^(?:liquid\s+experience|göreve\s+uygun\s+beceriler\s+üretime\s+eklendi\.?|kontrol\s+ve\s+uygulama\s+kılavuzları\s+eklendi\.?|beceri\s+bağlamı\s+hazırlandı\.?)$/iu;
+function isBoilerplateActivity(ev){
+ const txt=String(ev?.text||"").replace(/\s+/g," ").trim();
+ return !txt||BOILERPLATE_ACTIVITY_RE.test(txt);
+}
+function extractActivityHost(text){
+ const m=String(text||"").match(/https?:\/\/([a-z0-9.-]+\.[a-z]{2,24})/i)||String(text||"").match(/\b((?:www\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|org|net|io|app|dev|ai|tr|co)(?:\.[a-z]{2})?)\b/i);
+ if(!m||/\.(?:js|ts|css|html|json|md|svg|png|jpg|webp|mjs)$/i.test(m[1]))return "";
+ return m[1].replace(/^www\./i,"").toLowerCase();
+}
 function studioTickerItems(entries,max=3){
- const list=(Array.isArray(entries)?entries:[]).filter(e=>e&&typeof e.text==="string"&&e.text.trim());
+ const list=(Array.isArray(entries)?entries:[]).filter(e=>e&&typeof e.text==="string"&&e.text.trim()&&!isBoilerplateActivity(e));
  const unique=[];
  const seen=new Set();
  for(let i=list.length-1;i>=0&&unique.length<max;i--){
   const ev=list[i];
-  const line=studioCompactLine(ev.text,58);
+  const line=studioCompactLine(ev.text,74);
   if(!line||seen.has(line))continue;
   seen.add(line);
-  unique.unshift({id:ev.id||("tk-"+i),icon:studioStepIcon(ev),text:line,status:ev.status||"completed"});
+  unique.unshift({id:ev.id||("tk-"+i),icon:studioStepIcon(ev),text:line,status:ev.status||"completed",host:extractActivityHost(ev.detail||ev.text)});
  }
  return unique;
 }
+function useTypewriterLine(target,active){
+ const clean=String(target||"").trim();
+ const [shown,setShown]=useState(clean);
+ const [typing,setTyping]=useState(false);
+ const prevRef=useRef(clean);
+ useEffect(()=>{
+  const reduced=(typeof window!=="undefined"&&window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches)||document.documentElement.classList.contains("rm");
+  if(!active||reduced||!clean){
+   prevRef.current=clean;
+   setShown(clean);
+   setTyping(false);
+   return;
+  }
+  if(clean===prevRef.current){
+   setShown(clean);
+   setTyping(false);
+   return;
+  }
+  const prev=prevRef.current;
+  prevRef.current=clean;
+  let common=0;
+  const maxC=Math.min(prev.length,clean.length);
+  while(common<maxC&&prev[common]===clean[common])common++;
+  let idx=common>=6?common:0;
+  setShown(clean.slice(0,idx));
+  setTyping(true);
+  const stepSize=clean.length-idx>56?3:clean.length-idx>30?2:1;
+  let timer=0;
+  const tick=()=>{
+   idx=Math.min(clean.length,idx+stepSize);
+   setShown(clean.slice(0,idx));
+   if(idx<clean.length){
+    timer=setTimeout(tick,18);
+   }else{
+    setTyping(false);
+   }
+  };
+  timer=setTimeout(tick,16);
+  return()=>clearTimeout(timer);
+ },[clean,active]);
+ return {text:shown,typing};
+}
+function StudioLiveDock({busy=false,editing=false,listening=false,sceneWorking=false,latestWork=null,todo=null,plan=null,pendingWork=null,webPending=null,projectTitle="",onResumePending=null,onViewChat=null,onStopAfterStep=null,onOpenDoc=null}){
+ const [open,setOpen]=useState(false);
+ const activeLog=latestWork?.log||null;
+ const isTodoRunning=!!todo?.running;
+ const isRunning=!!(busy||isTodoRunning||(editing&&(listening||sceneWorking))||webPending);
+ useEffect(()=>{if(!isRunning)setOpen(false)},[isRunning]);
+ const allEntries=activeLog?(activeLog.activities||[]).filter(showActivity):[];
+ const realEntries=allEntries.filter(e=>!isBoilerplateActivity(e));
+ const activeEntry=isRunning&&activeLog?currentActivity(realEntries):null;
+ const todoItems=Array.isArray(todo?.items)?todo.items.filter(x=>!x.skipped&&x.state!=="skip"):[];
+ const todoRunIdx=todoItems.findIndex(x=>x.state==="run");
+ const todoRunItem=todoRunIdx>=0?todoItems[todoRunIdx]:null;
+ const todoDoneCount=todoItems.filter(x=>x.state==="done").length;
+
+ let mode="idle",op="think",headline="",subline="",stageIdx=0,elapsed=0;
+ if(editing&&listening){
+  mode="running";op="think";headline="Dinliyorum…";
+ }else if(editing&&sceneWorking){
+  mode="running";op="design";headline="Tasarım hazırlanıyor…";
+ }else if(webPending){
+  mode="running";op="research";headline=studioCompactLine(webPending.label||"Web kaynakları araştırılıyor…",84);
+ }else if(busy||isTodoRunning){
+  mode="running";
+  elapsed=activeLog?.secs||0;
+  stageIdx=activeLog?rsStageIndex(activeLog):isTodoRunning?2:0;
+  const rawHeadline=activeEntry?.text
+   ?studioCompactLine(activeEntry.text,88)
+   :activeLog?studioActivityHeadline({...activeLog,running:true},realEntries,studioProgress(activeLog)).text
+   :todoRunItem?todoRunItem.title:"Hazırlanıyorum…";
+  op=classifyWorkOp(activeEntry||activeLog||(isTodoRunning?"code":"think"),rawHeadline);
+  headline=rawHeadline;
+  if(todoRunItem){
+   subline=`Adım ${todoRunIdx+1}/${todoItems.length} · ${todoRunItem.title}`;
+  }else if(activeLog?.workspace){
+   const ws=formatStudioWorkspace(activeLog.workspace,projectTitle);
+   subline=[ws.label,ws.branch&&ws.branch!=="main"?ws.branch:""].filter(Boolean).join(" · ");
+  }
+ }else if(pendingWork){
+  mode="waiting";op="waiting";headline="Bağlantı kesildi · bulut işi kayıtlı";
+ }else if(plan?.review?.question){
+  mode="plan";op="plan";headline="Plan için yanıt bekleniyor";
+ }else if(plan&&!(activeLog?.running&&activeLog.req?.plan)||todo?.awaiting){
+  mode="plan";op="plan";headline=plan?"Plan onayını bekliyor":"Yapılacaklar onayını bekliyor";
+ }else if(todo&&!todo.running&&!todo.awaiting&&todoItems.some(item=>item.state!=="done")){
+  mode="waiting";op="waiting";headline=`Kalan ${todoItems.filter(x=>x.state!=="done").length} adım var`;
+ }
+
+ const {text:typedHeadline,typing}=useTypewriterLine(headline,mode==="running");
+ if(mode==="idle")return null;
+
+ const trail=mode==="running"?studioTickerItems(realEntries,3).filter(it=>it.text!==headline).slice(-2):[];
+ const pct=mode==="running"?(todoItems.length?Math.max(12,Math.round(((todoDoneCount+0.4)/todoItems.length)*100)):Math.max(16,Math.min(96,Math.round(((stageIdx+1)/RS_STAGES.length)*100)))):0;
+ const canExpand=mode==="running"&&(realEntries.length>0||allEntries.length>0||!!activeLog?.workspace);
+ const activeStageLabel=RS_STAGES[Math.min(RS_STAGES.length-1,Math.max(0,stageIdx))]?.label||"";
+ const docName=activeLog?.document?.name||(activeLog?.kind==="plan"?"PLAN.md":"");
+
+ return html`<section class=${"gm-live-focus"+(mode==="running"?" is-running":" is-calm")+(open?" is-open":"")} data-work-state=${mode} data-op=${op} role="status" aria-live="polite" aria-label="Canlı çalışma akışı">
+  <div class="gm-live-focus-row">
+   <span class="gm-live-focus-icon">
+    ${mode==="running"
+     ?html`<${GitmappWorkIcon} op=${op} state="running" running=${true} size=${24}/>`
+     :html`<${Icon} n=${pendingWork?"refresh":mode==="plan"?"compass":"list"} s=${15}/>`}
+   </span>
+   <div class="gm-live-focus-copy">
+    <div class="gm-live-focus-main">
+     <span class="gm-live-focus-text">${mode==="running"?typedHeadline:headline}${mode==="running"&&typing&&html`<span class="gm-live-caret" aria-hidden="true"></span>`}</span>
+     ${mode==="running"&&todoItems.length>0&&html`<span class="gm-live-focus-badge">${todoDoneCount}/${todoItems.length} adım</span>`}
+     ${mode==="running"&&!todoItems.length&&activeStageLabel&&html`<span class="gm-live-focus-stage">${activeStageLabel}</span>`}
+    </div>
+    ${subline&&html`<div class="gm-live-focus-sub">${subline}</div>`}
+   </div>
+   <div class="gm-live-focus-actions">
+    ${mode==="running"&&elapsed>0&&html`<time class="gm-live-focus-time" title="Geçen süre">${clTime(elapsed)}</time>`}
+    ${mode==="running"&&isTodoRunning&&onStopAfterStep&&html`<button type="button" class="gm-live-focus-btn" onClick=${onStopAfterStep}>Adımdan sonra dur</button>`}
+    ${mode==="running"&&onOpenDoc&&docName&&html`<button type="button" class="gm-live-focus-btn" onClick=${onOpenDoc}>${docName}</button>`}
+    ${canExpand&&html`<button type="button" class="gm-live-focus-btn is-ghost" aria-expanded=${open} onClick=${()=>setOpen(v=>!v)}><span>${open?"Gizle":"Akış"}</span><${Icon} n=${open?"chevUp":"chevDown"} s=${13}/></button>`}
+    ${mode!=="running"&&pendingWork&&onResumePending&&html`<button type="button" class="gm-live-focus-btn is-primary" onClick=${()=>onResumePending(pendingWork)}>İşi kontrol et</button>`}
+    ${mode!=="running"&&!pendingWork&&onViewChat&&html`<button type="button" class="gm-live-focus-btn is-primary" onClick=${onViewChat}>${plan?"Planı gör":"Adımları gör"}</button>`}
+   </div>
+  </div>
+  ${mode==="running"&&!open&&trail.length>0&&html`<ul class="gm-live-focus-trail" aria-label="Son tamamlanan adımlar">${trail.map(item=>{
+   const fav=item.host?"https://www.google.com/s2/favicons?domain="+encodeURIComponent(item.host)+"&sz=32":"";
+   return html`<li key=${item.id} class=${"gm-live-trail-item is-"+item.status}>
+    <span class="gm-live-trail-ic" aria-hidden="true"><${Icon} n=${item.status==="completed"?"check":item.icon} s=${11}/></span>
+    ${fav&&html`<span class="ag-web-site-badge" title=${item.host}><img src=${fav} alt="" width="12" height="12" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError=${e=>{e.currentTarget.style.display="none"}}/><span>${item.host}</span></span>`}
+    <span>${item.text}</span>
+   </li>`;
+  })}</ul>`}
+  ${open&&mode==="running"&&html`<div class="gm-live-focus-body">
+   ${realEntries.length>0?html`<${ConversationActivity} events=${realEntries} running=${true}/>`:allEntries.length>0?html`<${ConversationActivity} events=${allEntries} running=${true}/>`:html`<p class="gm-live-focus-empty">${headline}</p>`}
+  </div>`}
+  ${mode==="running"&&html`<div class="gm-live-focus-rail" aria-hidden="true"><span style=${{width:pct+"%"}}></span></div>`}
+ </section>`;
+}
+window.StudioLiveDock=StudioLiveDock;
 function rsStageIndex(log){
  if(!log)return 0;
  const failed=studioFailed(log);
@@ -218,49 +365,51 @@ function rsStageIndex(log){
  if(log.req?.plan||log.kind==="plan"||/plan/.test(phase)||log.todoProgress)return 1;
  return 0;
 }
-function WorkLog({log,hasReply,retry,onToggle,live,isOpen,flowId,chooseModel,projectTitle="",onOpenDoc=null,labelSkill=id=>id}){
+function WorkLog({log,hasReply,retry,onToggle,live,isOpen,flowId,chooseModel,projectTitle="",onOpenDoc=null,labelSkill=id=>id,isActiveRun=false}){
  const failed=studioFailed(log),preview=log.events?.includes("preview")&&!failed;
  const elapsed=log.secs||0;
+ // Yalnızca aktif, canlı akış olan iş çalışıyor sayılır; geçmiş mesajlar asla dönen ikon göstermez.
+ const effectiveRunning=!!(isActiveRun&&log.running);
  const details=isOpen&&log.kind!=="research";
- const progress=log.running?studioProgress(log):"";
- const facts=log.running?"":studioFacts(log);
+ const progress=effectiveRunning?studioProgress(log):"";
+ const facts=effectiveRunning?"":studioFacts(log);
  const showChecks=GS.flow==="ayrinti"||log.verification?.status==="failed"||log.outcome==="needs_attention"||log.commit?.err||log.commit?.review;
  const brief=GS.flow==="ozet";
  let note=facts||(!hasReply?studioStatus(log):"");
- if(log.running){
+ if(effectiveRunning){
   note=brief&&!log.cancelling&&log.phase!=="reconnecting"?"Çalışıyorum…":progress;
   if(log.kind==="chat"&&live)note="";
  }else if(hasReply&&(failed||log.asked||brief&&!showChecks))note="";
- const state=log.stopped?"stopped":log.pending?"waiting":failed?"failed":log.running?"running":log.outcome==="needs_attention"||log.asked?"waiting":log.kind==="plan"?"plan":"done";
- const stageIdx=rsStageIndex(log);
+ const state=log.stopped?"stopped":log.pending?"waiting":failed?"failed":effectiveRunning?"running":log.outcome==="needs_attention"||log.asked?"waiting":log.kind==="plan"?"plan":"done";
+ const stageIdx=rsStageIndex({...log,running:effectiveRunning});
  const ws=formatStudioWorkspace(log.workspace,projectTitle);
  const branchLabel=log.commit?.branch||ws.branch||"";
  const entries=(log.activities||[]).filter(showActivity);
- const headline=studioActivityHeadline(log,entries,note||studioStatus(log));
- const ticker=log.kind!=="research"?studioTickerItems(entries,3):[];
+ const headline=studioActivityHeadline({...log,running:effectiveRunning},entries,note||studioStatus(log));
  const docName=log.document?.name||(log.kind==="plan"?"PLAN.md":"");
  const docAction=onOpenDoc&&docName?{label:docName+" aç",onClick:onOpenDoc}:null;
  React.useEffect(()=>{
   if(log.kind==="research"||!window.GitmappWorkPanel?.store?.publish)return;
   window.GitmappWorkPanel.store.publish({
    id:"st:"+(log.start||flowId),source:"Stüdyo",title:log.task||"Stüdyo çalışması",entries,
-   running:!!log.running,stopped:!!log.stopped,failed:!!(failed&&!log.pending&&!log.stopped),waiting:!log.running&&(state==="waiting"||state==="plan"),
-   elapsed:log.running?undefined:elapsed,startedAt:log.start,
+   running:effectiveRunning,stopped:!!log.stopped,failed:!!(failed&&!log.pending&&!log.stopped),waiting:!effectiveRunning&&(state==="waiting"||state==="plan"),
+   elapsed:effectiveRunning?undefined:elapsed,startedAt:log.start,
    context:[ws.repo?(ws.repo+(ws.extra>0?" +"+ws.extra:"")):ws.label,branchLabel,log.todoProgress&&(`${log.todoProgress.done}/${log.todoProgress.total} adım`)].filter(Boolean).join(" · "),
-   label:headline.text||progress||facts||studioStatus(log),result:log.running?"":facts||studioStatus(log),
+   label:headline.text||progress||facts||studioStatus(log),result:effectiveRunning?"":facts||studioStatus(log),
    links:preview?[{label:"Önizlemeyi aç",tab:"output",icon:"eye"},{label:"Kodu incele",tab:"code",icon:"code"}]:[]
   });
- },[log.start,flowId,log.running,log.stopped,failed,log.pending,state,elapsed,branchLabel,progress,facts,preview,entries.length,ws.repo,ws.label,ws.extra,headline.text]);
- const activeEntry=log.running?currentActivity(entries):null;
- const workOp=classifyWorkOp(activeEntry||log,headline.text||progress||"");
- return html`<section class=${"studio-activity cc reasoning-studio sf-card"+(isOpen?" is-open":"")} data-work-state=${state}>
+ },[log.start,flowId,effectiveRunning,log.stopped,failed,log.pending,state,elapsed,branchLabel,progress,facts,preview,entries.length,ws.repo,ws.label,ws.extra,headline.text]);
+ // Aktif çalışma doğrudan istem çubuğunun üstündeki tek StudioLiveDock'ta gösterilir; yukarıda çift dönen kart açılmaz.
+ if(effectiveRunning)return null;
+ const workOp=classifyWorkOp(log,headline.text||"");
+ return html`<section class=${"studio-activity cc reasoning-studio sf-card is-history"+(isOpen?" is-open":"")} data-work-state=${state}>
   ${details&&log.task&&html`<h3 class="cc-task">${log.task}</h3>`}
   <div class="studio-narrative rs-head sf-head">
-   <span class="rs-status sf-status" role="status" aria-atomic="true">
-    <span class=${"sf-orb"+(log.running?" is-running":"")} data-op=${workOp}>
-     <${GitmappWorkIcon} op=${workOp} state=${state} running=${!!log.running} size=${26}/>
+   <span class="rs-status sf-status">
+    <span class="sf-orb" data-op=${workOp}>
+     <${GitmappWorkIcon} op=${workOp} state=${state} running=${false} size=${22}/>
     </span>
-    <span class=${"sf-headline"+(log.running?" gm-shimmer-text":"")}>${headline.text}</span>
+    <span class="sf-headline">${headline.text}</span>
    </span>
    <span class="rs-meta sf-meta">
     <span class="gm-route-meta sf-repo-chip" title=${ws.tooltip}>
@@ -269,34 +418,25 @@ function WorkLog({log,hasReply,retry,onToggle,live,isOpen,flowId,chooseModel,pro
      ${ws.extra>0&&html`<em class="sf-repo-extra">+${ws.extra}</em>`}
      ${branchLabel&&branchLabel!=="main"&&html`<span class="sf-branch-tag"><${Icon} n="branch" s=${11}/>${branchLabel}</span>`}
     </span>
-    ${(elapsed>0||log.running)&&html`<time class="rs-elapsed sf-time" title="Geçen süre">${elapsed>0?clTime(elapsed):"0 sn"}</time>`}
+    ${elapsed>0&&html`<time class="rs-elapsed sf-time" title="Geçen süre">${clTime(elapsed)}</time>`}
     ${log.kind!=="research"&&html`<button type="button" class="studio-details cc-sum sf-toggle" aria-expanded=${!!isOpen} aria-controls=${flowId} onClick=${onToggle}><span>${isOpen?"Gizle":"Adımlar"}</span><${Icon} n=${isOpen?"chevUp":"chevDown"} s=${14}/></button>`}
    </span>
   </div>
-  ${log.kind!=="research"&&(log.running||details)&&html`<div class="rs-stages sf-stages" aria-label="İlerleme aşamaları">
+  ${log.kind!=="research"&&details&&html`<div class="rs-stages sf-stages" aria-label="İlerleme aşamaları">
    <ol class="rs-stepper sf-stepper">${RS_STAGES.map((stage,idx)=>{
-    const done=!log.running&&!failed&&!log.stopped?idx<=stageIdx:idx<stageIdx;
-    const active=log.running&&idx===stageIdx;
-    return html`<li key=${stage.key} class=${"rs-step sf-step"+(done?" is-done":"")+(active?" is-active":"")}><span class="rs-step-ic" aria-hidden="true"><${Icon} n=${done?"check":stage.icon} s=${11}/></span><span class=${active?"gm-shimmer-text":undefined}>${stage.label}</span></li>`;
+    const done=!failed&&!log.stopped?idx<=stageIdx:idx<stageIdx;
+    return html`<li key=${stage.key} class=${"rs-step sf-step"+(done?" is-done":"")}><span class="rs-step-ic" aria-hidden="true"><${Icon} n=${done?"check":stage.icon} s=${11}/></span><span>${stage.label}</span></li>`;
    })}</ol>
-   ${log.running&&html`<progress class="rs-progress sf-progress" value=${stageIdx>0?stageIdx+1:undefined} max=${stageIdx>0?5:undefined} aria-label=${headline.text||"İlerleme"}></progress>`}
   </div>`}
-  ${!details&&ticker.length>0&&html`<ul class="sf-ticker" aria-label="Son yapılan işlemler">${ticker.map(item=>{
-   const m=String(item.text||"").match(/https?:\/\/([a-z0-9.-]+\.[a-z]{2,24})/i)||String(item.text||"").match(/\b((?:www\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|org|net|io|app|dev|ai|tr|co)(?:\.[a-z]{2})?)\b/i);
-   const host=m&&!/\.(?:js|ts|css|html|json|md|svg|png|jpg|webp|mjs)$/i.test(m[1])?m[1].replace(/^www\./i,"").toLowerCase():"";
-   const fav=host?"https://www.google.com/s2/favicons?domain="+encodeURIComponent(host)+"&sz=32":"";
-   return html`<li key=${item.id} class=${"sf-tick is-"+item.status}><span class="sf-tick-ic" aria-hidden="true"><${Icon} n=${item.icon} s=${12}/></span>${fav&&html`<span class="ag-web-site-badge" title=${host}><img src=${fav} alt="" width="13" height="13" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError=${e=>{e.currentTarget.style.display="none"}}/><span>${host}</span></span>`}<span class=${item.status==="running"?"gm-shimmer-text":undefined}>${item.text}</span></li>`;
-  })}</ul>`}
-  ${(docAction||preview)&&!details&&html`<div class="sf-links">
-   ${docAction&&html`<button type="button" class="sf-doc-btn" onClick=${docAction.onClick}><${Icon} n="file" s=${12}/><span>${docAction.label}</span>${log.running&&html`<small>Eşzamanlı sürer</small>`}</button>`}
-   ${log.running&&!docAction&&html`<span class="sf-parallel-hint"><${Icon} n="layers" s=${11}/>İncelemeye devam edebilirsin</span>`}
+  ${docAction&&!details&&html`<div class="sf-links">
+   <button type="button" class="sf-doc-btn" onClick=${docAction.onClick}><${Icon} n="file" s=${12}/><span>${docAction.label}</span></button>
   </div>`}
-  ${!log.running&&showChecks&&html`<${ConversationVerification} verification=${log.verification}/>`}
+  ${showChecks&&html`<${ConversationVerification} verification=${log.verification}/>`}
   <div id=${flowId} class="cc-flow cc-timeline sf-body" hidden=${!details}>
    ${details&&html`
-   <${ConversationActivity} events=${entries} running=${!!log.running}/>
-   ${!log.running&&!showChecks&&html`<${ConversationVerification} verification=${log.verification}/>`}
-   <${FlowStageTelemetry} workspace=${log.workspace} showModel=${false} speed=${log.speed} elapsedSec=${elapsed} running=${!!log.running} mode=${log.execution?.mode||"html"} skillCount=${log.res?.expertise?.length||log.req?.skills?.length||0} supervisor=${log.res?.supervisor}/>
+   <${ConversationActivity} events=${entries} running=${false}/>
+   ${!showChecks&&html`<${ConversationVerification} verification=${log.verification}/>`}
+   <${FlowStageTelemetry} workspace=${log.workspace} showModel=${false} speed=${log.speed} elapsedSec=${elapsed} running=${false} mode=${log.execution?.mode||"html"} skillCount=${log.res?.expertise?.length||log.req?.skills?.length||0} supervisor=${log.res?.supervisor}/>
    ${log.out&&html`<${ToolGuide} entries=${["studioPreview","palette","code"]} summary="Bu çıktıyla neler yapabilirim?"/>`}
    ${log.req?.plan&&html`<${CcRow} label="Onaylanan plan" icon="list"><${ClIO} label="Plan" mono=${false}>${log.req.plan}<//><//>`}
    ${log.res?.expertise?.length>0&&html`<${CcRow} label="Devreye alınan uzmanlıklar" detail=${log.res.expertise.map(s=>labelSkill(s.id)).slice(0,2).join(", ")+(log.res.expertise.length>2?" +"+(log.res.expertise.length-2):"")} icon="brain">
@@ -305,11 +445,11 @@ function WorkLog({log,hasReply,retry,onToggle,live,isOpen,flowId,chooseModel,pro
    ${log.res?.capTools?.length>0&&html`<${CcRow} label="Yetenek kullanıldı" detail=${log.res.capTools.map(x=>(x.ok?"":"✗ ")+x.title).slice(0,3).join(", ")} icon="plug"/>`}
    ${log.previewAudit&&html`<${CcRow} label="Önizleme yeniden ölçüldü" detail=${previewAuditLabel(log.previewAudit)} icon="eye"/>`}
    ${log.res?.tail&&html`<${CcRow} label="Kodun son bölümü" icon="code"><code class="cc-code">${log.res.tail.slice(-4000)}</code><//>`}
-   ${log.commit&&!log.commit.skip&&html`<${CcRow} label=${log.commit.pending?"Dala kaydediliyor":log.commit.review?"Dal incelemesi gerekiyor":log.commit.err?"Dala kaydedilemedi":"Dala kaydedildi"} icon="branch" detail=${log.commit.err||log.commit.branch} run=${log.commit.pending} err=${!!log.commit.err&&!log.commit.review}>
+   ${log.commit&&!log.commit.skip&&html`<${CcRow} label=${log.commit.pending?"Dala kaydediliyor":log.commit.review?"Dal incelemesi gerekiyor":log.commit.err?"Dala kaydedilemedi":"Dala kaydedildi"} icon="branch" detail=${log.commit.err||log.commit.branch} run=${false} err=${!!log.commit.err&&!log.commit.review}>
      ${log.commit.msg&&html`<${ClIO} label="Commit mesajı" mono=${false}>${log.commit.msg}<//>`}
      ${log.commit.retry&&!log.commit.pending&&html`<button type="button" class="btn s" onClick=${()=>dispatchEvent(new CustomEvent("gm:commitretry",{detail:log.commit.job}))}>Kaydı yeniden dene</button>`}<//>`}
    ${failed&&log.res?.error&&html`<${CcRow} label="Hata ayrıntısı" icon="alert" err=${true}><${ClIO} label="Sunucu yanıtı" mono=${false}>${log.res.error}<//><//>`}
-   ${docAction&&html`<div class="sf-body-actions"><button type="button" class="sf-doc-btn" onClick=${docAction.onClick}><${Icon} n="file" s=${13}/><span>${docAction.label}</span><small>Açıkken iş arka planda sürer</small></button></div>`}
+   ${docAction&&html`<div class="sf-body-actions"><button type="button" class="sf-doc-btn" onClick=${docAction.onClick}><${Icon} n="file" s=${13}/><span>${docAction.label}</span></button></div>`}
    `}
   </div>
   ${failed&&(retry||chooseModel)&&html`<div class="cc-actions">
