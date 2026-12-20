@@ -96,6 +96,10 @@ window.GitmappPublishCenter = function ({
     const [fsActivePath, setFsActivePath] = useState("Dockerfile");
     const [fsPush, setFsPush] = useState(null);
     const [vpsMode, setVpsMode] = useState("auto");
+    const [mailConfigs, setMailConfigs] = useState([]);
+    const [selectedMailId, setSelectedMailId] = useState("");
+    const [bootstrapCmd, setBootstrapCmd] = useState("");
+    const [vpsHealth, setVpsHealth] = useState(null);
 
     // SaaS Faz 2: Özel Sunucu API Rotaları (/_fn/:name) & Şifreli Gizli Anahtarlar (.env)
     const [appSecrets, setAppSecrets] = useState([]);
@@ -265,6 +269,9 @@ window.GitmappPublishCenter = function ({
         if (c.domain && !vpsDomain) setVpsDomain(c.domain);
         if (c.lastUrl && c.lastStatus === "ok") setVpsLiveUrl(c.lastUrl);
         if (c.supabaseUrl && !supabaseUrl) setSupabaseUrl(c.supabaseUrl);
+      }).catch(() => {});
+      api("GET", "/api/me/mail-config").then((j) => {
+        if (alive && Array.isArray(j?.configs)) setMailConfigs(j.configs);
       }).catch(() => {});
       return () => { alive = false; };
     }, [a?.id, auth?.user?.id, rsVer]);
@@ -629,6 +636,30 @@ window.GitmappPublishCenter = function ({
       } catch (e) { notify(e.message); }
     };
 
+    const createBootstrapCmd = () => run("vpsboot", async () => {
+      if (!auth?.user) { openAuth?.("Kurulum komutu üretmek için giriş yap."); return; }
+      const j = await api("POST", "/api/deploy/hostinger/bootstrap-token", {
+        appId: a.id,
+        vpsIp: vpsIp.trim() || undefined,
+        agentUrl: agentUrl.trim() || undefined,
+        domain: vpsDomain.trim() || undefined
+      });
+      setBootstrapCmd(j.command || "");
+      setSecretSet(true);
+      setNotice({ text: "Tek kullanımlık VPS kurulum komutu hazır (15 dk geçerli)." });
+    });
+
+    const checkVpsHealth = () => run("vpshealth", async () => {
+      if (!auth?.user) { openAuth?.("Ajan testi için giriş yap."); return; }
+      const j = await api("POST", "/api/deploy/hostinger/health", {
+        appId: a.id,
+        vpsIp: vpsIp.trim() || undefined,
+        agentUrl: agentUrl.trim() || undefined
+      });
+      setVpsHealth(j);
+      setNotice({ error: !j?.ok, text: j?.message || (j?.ok ? "VPS ajanı erişilebilir." : "VPS ajanına ulaşılamadı.") });
+    });
+
     const startVpsDeploy = async (e) => {
       e.preventDefault();
       if (!auth?.user) { openAuth?.("Hostinger VPS yayını için giriş yap."); return; }
@@ -666,6 +697,7 @@ window.GitmappPublishCenter = function ({
             supabaseAnonKey: supabaseAnonKey.trim(),
             supabaseServiceKey: supabaseServiceKey.trim(),
             extraEnv: extraEnv.trim(),
+            mailConfigId: selectedMailId || undefined,
             mode: vpsMode,
             stream: true
           })
@@ -1307,8 +1339,24 @@ window.GitmappPublishCenter = function ({
               <form class="pc-card" id="pc-vps-form" onSubmit=${startVpsDeploy}>
                 <div class="pc-card-head">
                   <h3><${Icon} n="server" s=${15}/> Hostinger VPS Docker + Caddy Auto-SSL Dağıtımı</h3>
-                  <button type="button" class="btn g s" onClick=${copyVpsScript}><${Icon} n="copy" s=${13}/> ${copiedScript ? "Betik Kopyalandı ✓" : "VPS Kurulum Betiğini Kopyala"}</button>
+                  <div class="pc-actions-row">
+                    <button type="button" class="btn g s" disabled=${busy === "vpsboot" || deploying} onClick=${createBootstrapCmd}><${Icon} n="terminal" s=${13}/> ${busy === "vpsboot" ? "Üretiliyor…" : "Tek Satır Kurulum Komutu"}</button>
+                    <button type="button" class="btn g s" disabled=${busy === "vpshealth" || deploying} onClick=${checkVpsHealth}><${Icon} n="shield" s=${13}/> ${busy === "vpshealth" ? "Test Ediliyor…" : "Ajanı Test Et"}</button>
+                    <button type="button" class="btn g s" onClick=${copyVpsScript}><${Icon} n="copy" s=${13}/> ${copiedScript ? "Betik Kopyalandı ✓" : "Betiği Kopyala"}</button>
+                  </div>
                 </div>
+                ${bootstrapCmd && html`
+                  <div class="pub-live" role="status">
+                    <div style=${{ fontSize: "12px", fontWeight: 600, color: "var(--ok)" }}>Tek kullanımlık kurulum komutu (15 dk geçerli · sır otomatik kaydedildi):</div>
+                    <code style=${{ wordBreak: "break-all", fontSize: "12px" }}>${bootstrapCmd}</code>
+                    <button type="button" class="btn g s" onClick=${() => copy(bootstrapCmd, "Kurulum komutu kopyalandı")}>Komutu Kopyala</button>
+                  </div>
+                `}
+                ${vpsHealth && html`
+                  <div class="pc-help" role="status" style=${{ color: vpsHealth.ok ? "var(--ok)" : "#f87171" }}>
+                    ${vpsHealth.message}${vpsHealth.url ? " · " + vpsHealth.url : ""}
+                  </div>
+                `}
                 <div class="pc-grid-2">
                   <label class="pc-field"><b>Hostinger VPS IP Adresi</b>
                     <input class="pc-in" aria-label="Hostinger VPS IP Adresi" placeholder="ör. 69.62.117.217" value=${vpsIp} onInput=${(e) => setVpsIp(e.target.value)} disabled=${deploying}/>
@@ -1330,6 +1378,14 @@ window.GitmappPublishCenter = function ({
                     <option value="static">Statik (nginx:alpine)</option>
                   </select>
                 </label>
+                ${mailConfigs.length > 0 && html`
+                  <label class="pc-field"><b>Mail Profilini .env Olarak Aktar (isteğe bağlı)</b>
+                    <select class="pc-sel" aria-label="Mail profilini .env olarak aktar" value=${selectedMailId} onChange=${(e) => setSelectedMailId(e.target.value)} disabled=${deploying}>
+                      <option value="">Mail profili ekleme</option>
+                      ${mailConfigs.map((c) => html`<option key=${c.id} value=${c.id}>${c.label} (${c.smtpHost}:${c.smtpPort})</option>`)}
+                    </select>
+                  </label>
+                `}
                 <label class="pc-field"><b>Ek Ortam Değişkenleri (.env, isteğe bağlı)</b>
                   <textarea class="pc-ta" aria-label="Ek ortam değişkenleri" rows="2" placeholder="API_KEY=...&#10;APP_MODE=production" value=${extraEnv} onInput=${(e) => setExtraEnv(e.target.value)} disabled=${deploying}></textarea>
                 </label>

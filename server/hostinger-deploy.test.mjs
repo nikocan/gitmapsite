@@ -8,10 +8,13 @@ import {
   cleanDomain,
   cleanVpsIp,
   resolveAgentUrl,
+  resolveHealthUrl,
+  cleanGithubRepo,
+  cleanBranchName,
   hostAllowed
 } from "./hostinger-deploy.mjs";
 
-function makeHarness({ allowLocal = false, ghApi, fetchImpl } = {}) {
+function makeHarness({ allowLocal = false, ghApi, fetchImpl, apiUrl = "https://api.gitmapp.test" } = {}) {
   const db = new DatabaseSync(":memory:");
   db.exec(`
     CREATE TABLE apps (
@@ -21,6 +24,22 @@ function makeHarness({ allowLocal = false, ghApi, fetchImpl } = {}) {
       slug TEXT,
       html TEXT,
       github_repo TEXT
+    );
+    CREATE TABLE user_mail_configs (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      server_id TEXT DEFAULT '',
+      label TEXT NOT NULL,
+      provider TEXT DEFAULT 'hostinger',
+      domain TEXT DEFAULT '',
+      smtp_host TEXT NOT NULL,
+      smtp_port INTEGER DEFAULT 465,
+      smtp_user TEXT DEFAULT '',
+      smtp_pass_enc TEXT DEFAULT '',
+      smtp_pass_set INTEGER DEFAULT 0,
+      from_addr TEXT DEFAULT '',
+      imap_host TEXT DEFAULT '',
+      imap_port INTEGER DEFAULT 993
     );
   `);
   db.prepare("INSERT INTO apps (id, owner_id, title, slug, html) VALUES (?, ?, ?, ?, ?)").run(
@@ -32,7 +51,11 @@ function makeHarness({ allowLocal = false, ghApi, fetchImpl } = {}) {
   );
 
   const routes = [];
-  const route = (m, p, fn) => routes.push({ m, p, fn });
+  const route = (m, p, fn) => {
+    const keys = [];
+    const rx = new RegExp("^" + p.replace(/:(\w+)/g, (_, k) => { keys.push(k); return "([^/]+)"; }) + "$");
+    routes.push({ m, p, rx, keys, fn });
+  };
   class HttpErr extends Error {
     constructor(status, message) {
       super(message);
@@ -61,19 +84,23 @@ function makeHarness({ allowLocal = false, ghApi, fetchImpl } = {}) {
     slugify,
     encKey,
     decKey,
+    apiUrl,
     allowLocal,
     fetchImpl: fetchImpl || (async () => ({ ok: true, headers: new Headers({ "content-type": "application/json" }), json: async () => ({ ok: true, port: 3100, url: "https://uygulamam.com" }) })),
     scriptPath: path.resolve(process.cwd(), "scripts/setup-hostinger-vps.sh")
   });
 
   async function call(method, routePath, { user = null, body = {}, query = "", res = null } = {}) {
-    const hit = routes.find((r) => r.m === method && r.p === routePath);
-    assert.ok(hit, `Route bulunamadı: ${method} ${routePath}`);
     const url = new URL("http://test.local" + routePath + (query ? "?" + query : ""));
-    return hit.fn({ user, body, params: {}, url, res, cors: {} });
+    const hit = routes.find((r) => r.m === method && r.rx.test(url.pathname));
+    assert.ok(hit, `Route bulunamadı: ${method} ${routePath}`);
+    const m = hit.rx.exec(url.pathname);
+    const params = {};
+    hit.keys.forEach((k, i) => { params[k] = decodeURIComponent(m[i + 1]); });
+    return hit.fn({ user, body, params, url, res, cors: {} });
   }
 
-  return { db, call, HttpErr };
+  return { db, call, HttpErr, encKey };
 }
 
 test("yardımcı doğrulayıcılar ve SSRF koruması çalışır", async () => {
@@ -239,4 +266,156 @@ test("tam deploy akışı: GitHub push + imzalı VPS ajan isteği + canlı SSE l
   const run = db.prepare("SELECT * FROM hostinger_deploy_runs WHERE app_id='app-1'").get();
   assert.equal(run.status, "ok");
   assert.equal(run.live_url, "https://kafem.com");
+});
+
+test("doğrudan GitHub reposu canlıya alma ve mail .env aktarımı çalışır (appId olmadan, push atlayarak)", async () => {
+  const ghCalls = [];
+  let agentBody = null;
+  const { db, call, encKey } = makeHarness({
+    allowLocal: false,
+    ghApi: async (_tok, method, endpoint) => {
+      ghCalls.push({ method, endpoint });
+      if (method === "GET" && endpoint === "/repos/acme/web-portal") {
+        return { ok: true, status: 200, data: { default_branch: "main" } };
+      }
+      return { ok: false, status: 404, data: {} };
+    },
+    fetchImpl: async (_url, init) => {
+      agentBody = JSON.parse(init.body);
+      return {
+        ok: true,
+        status: 200,
+        headers: new Headers({ "content-type": "application/json" }),
+        json: async () => ({ ok: true, port: 3105, url: "https://portal.acme.com" })
+      };
+    }
+  });
+
+  // Mail profilleri (u1'e ait + u2'ye ait)
+  db.prepare(`
+    INSERT INTO user_mail_configs (id, user_id, label, provider, domain, smtp_host, smtp_port, smtp_user, smtp_pass_enc, smtp_pass_set, from_addr, imap_host, imap_port)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `).run("ml_u1test1", "u1", "Hostinger Destek", "hostinger", "acme.com", "smtp.hostinger.com", 465, "destek@acme.com", encKey("super-smtp-pass-777"), 1, "Acme <destek@acme.com>", "imap.hostinger.com", 993);
+
+  db.prepare(`
+    INSERT INTO user_mail_configs (id, user_id, label, provider, domain, smtp_host, smtp_port, smtp_user, smtp_pass_enc, smtp_pass_set)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `).run("ml_u2test2", "u2", "Başka Mail", "hostinger", "b.com", "smtp.hostinger.com", 465, "b@b.com", encKey("other-pass"), 1);
+
+  assert.equal(cleanGithubRepo("https://github.com/acme/web-portal.git")?.slug, "acme/web-portal");
+  assert.equal(cleanGithubRepo("acme/web-portal")?.repoUrl, "https://github.com/acme/web-portal");
+  assert.equal(cleanGithubRepo("../bad/repo"), null);
+  assert.equal(cleanBranchName("feat/deploy-v2"), "feat/deploy-v2");
+  assert.equal(cleanBranchName("bad..branch"), null);
+  assert.equal(resolveHealthUrl("http://185.22.10.44:9090/deploy", ""), "http://185.22.10.44:9090/health");
+
+  const u1 = { id: "u1", github_token: "test-gh-token", github_login: "acme" };
+
+  // Başka kullanıcının mail profili reddedilmeli (403)
+  await assert.rejects(
+    () => call("POST", "/api/deploy/hostinger", {
+      user: u1,
+      body: {
+        source: "github_repo",
+        repo: "acme/web-portal",
+        vpsIp: "185.22.10.44",
+        webhookSecret: "webhook-gizli-anahtar-2026",
+        domain: "portal.acme.com",
+        mailConfigId: "ml_u2test2",
+        stream: false
+      }
+    }),
+    (e) => e.status === 403
+  );
+
+  const res = await call("POST", "/api/deploy/hostinger", {
+    user: u1,
+    body: {
+      source: "github_repo",
+      repo: "https://github.com/acme/web-portal.git",
+      branch: "release",
+      vpsIp: "185.22.10.44",
+      webhookSecret: "webhook-gizli-anahtar-2026",
+      domain: "portal.acme.com",
+      containerPort: 8080,
+      mailConfigId: "ml_u1test1",
+      extraEnv: "SMTP_PORT=587\nAPP_ENV=prod",
+      stream: false
+    }
+  });
+
+  assert.equal(res.ok, true);
+  assert.equal(res.liveUrl, "https://portal.acme.com");
+  assert.equal(res.branch, "release");
+  // GitHub'a hiç PUT yapılmadı (mevcut depo üzerine yazılmadı)
+  assert.equal(ghCalls.some((c) => c.method === "PUT" || c.method === "POST"), false);
+  // Ajana giden payload kontrolü
+  assert.equal(agentBody.repoUrl, "https://github.com/acme/web-portal.git");
+  assert.equal(agentBody.branch, "release");
+  assert.equal(agentBody.containerPort, 8080);
+  assert.equal(agentBody.gitToken, "test-gh-token");
+  assert.equal(agentBody.env.SMTP_HOST, "smtp.hostinger.com");
+  assert.equal(agentBody.env.SMTP_PASS, "super-smtp-pass-777");
+  assert.equal(agentBody.env.SMTP_PORT, "587"); // extraEnv override
+  assert.equal(agentBody.env.APP_ENV, "prod");
+  assert.equal(agentBody.env.IMAP_HOST, "imap.hostinger.com");
+  // Günlüklerde parola asla görünmemeli
+  assert.ok(!JSON.stringify(res.logs).includes("super-smtp-pass-777"));
+  // Kayıt hostinger_deploy_configs'e mail şifresini kopyalamaz
+  const cfg = await call("GET", "/api/deploy/hostinger/config", { user: u1, query: "repo=acme/web-portal" });
+  assert.equal(cfg.config.domain, "portal.acme.com");
+  assert.ok(!cfg.config.envKeys.includes("SMTP_PASS"));
+  assert.equal(cfg.runs[0].app_id, "repo:acme/web-portal");
+});
+
+test("tek kullanımlık bootstrap token ve VPS ajan /health testi güvenli çalışır", async () => {
+  const { db, call } = makeHarness({
+    allowLocal: false,
+    apiUrl: "https://api.gitmapp.test",
+    fetchImpl: async (url) => {
+      assert.equal(url, "http://185.22.10.44:9090/health");
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ ok: true, service: "gitmapp-agent", version: "2.0", apps: 2 })
+      };
+    }
+  });
+  const u1 = { id: "u1" };
+
+  await assert.rejects(() => call("POST", "/api/deploy/hostinger/bootstrap-token"), (e) => e.status === 401);
+  const boot = await call("POST", "/api/deploy/hostinger/bootstrap-token", {
+    user: u1,
+    body: { repo: "acme/web-portal", vpsIp: "185.22.10.44", domain: "portal.acme.com" }
+  });
+  assert.equal(boot.ok, true);
+  assert.equal(boot.secretSet, true);
+  assert.match(boot.command, /^curl -fsSL https:\/\/api\.gitmapp\.test\/api\/deploy\/hostinger\/bootstrap\/[0-9a-f]{48} \| sudo bash$/);
+  assert.equal("webhookSecret" in boot, false);
+
+  const token = boot.scriptUrl.split("/").pop();
+  // İlk çekim başarılı, enjekte edilen sır + v2.0 + SPA fallback içerir
+  const script1 = await call("GET", `/api/deploy/hostinger/bootstrap/${token}`);
+  assert.equal(script1.ok, true);
+  assert.match(script1.script, /^#!\/usr\/bin\/env bash\nexport GITMAPP_WEBHOOK_SECRET="[0-9a-f]{64}"/);
+  assert.match(script1.script, /2 aşamalı Dockerfile/);
+  assert.match(script1.script, /version: "2\.0"/);
+
+  // İkinci kullanım 410 dönmeli
+  await assert.rejects(() => call("GET", `/api/deploy/hostinger/bootstrap/${token}`), (e) => e.status === 410);
+
+  // Süresi dolmuş token 410 dönmeli
+  const boot2 = await call("POST", "/api/deploy/hostinger/bootstrap-token", { user: u1, body: { repo: "acme/web-portal" } });
+  const tok2 = boot2.scriptUrl.split("/").pop();
+  const h2 = crypto.createHash("sha256").update(tok2).digest("hex");
+  db.prepare("UPDATE hostinger_bootstrap_tokens SET expires_at=? WHERE token_hash=?").run(Date.now() - 1000, h2);
+  await assert.rejects(() => call("GET", `/api/deploy/hostinger/bootstrap/${tok2}`), (e) => e.status === 410);
+
+  // Sağlık kontrolü: 401, SSRF 400, 200 ok
+  await assert.rejects(() => call("POST", "/api/deploy/hostinger/health", { body: { vpsIp: "185.22.10.44" } }), (e) => e.status === 401);
+  await assert.rejects(() => call("POST", "/api/deploy/hostinger/health", { user: u1, body: { vpsIp: "127.0.0.1" } }), (e) => e.status === 400);
+  const hl = await call("POST", "/api/deploy/hostinger/health", { user: u1, body: { vpsIp: "185.22.10.44" } });
+  assert.equal(hl.ok, true);
+  assert.equal(hl.version, "2.0");
+  assert.equal(hl.apps, 2);
 });

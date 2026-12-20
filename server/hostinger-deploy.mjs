@@ -6,6 +6,7 @@ import dns from "node:dns/promises";
 import fs from "node:fs";
 import path from "node:path";
 import { appUsesFullstackBackend, buildFullstackProjectFiles } from "./fullstack-bundle.mjs";
+import { mailEnvFromConfig } from "./hosting-workspace.mjs";
 
 const DEFAULT_DOCKERFILE = [
   "FROM nginx:alpine",
@@ -82,6 +83,43 @@ export function cleanAppName(raw) {
   return /^[a-z0-9][a-z0-9-]{0,47}$/.test(s) ? s : "gitmapp-app";
 }
 
+export function cleanGithubRepo(raw) {
+  let s = String(raw || "").trim();
+  if (!s) return null;
+  s = s.replace(/^https?:\/\/github\.com\//i, "").replace(/\.git$/i, "").replace(/\/+$/, "");
+  const parts = s.split("/");
+  if (parts.length !== 2) return null;
+  const [owner, name] = parts;
+  if (!/^[\w.-]{1,60}$/.test(owner) || !/^[\w.-]{1,100}$/.test(name)) return null;
+  if (owner.includes("..") || name.includes("..") || owner === "." || name === ".") return null;
+  const slug = `${owner}/${name}`;
+  return { slug, owner, name, repoUrl: `https://github.com/${slug}` };
+}
+
+export function cleanBranchName(raw, fallback = "main") {
+  const s = String(raw ?? "").trim();
+  if (!s) return fallback;
+  if (s.length > 120 || /[\x00-\x20\x7f~^:?*\[\\]/.test(s) || s.includes("..") || s.includes("@{") || s.startsWith("-") || s.endsWith(".")) {
+    return null;
+  }
+  return s;
+}
+
+export function resolveHealthUrl(rawAgentUrl, vpsIp) {
+  const agent = resolveAgentUrl(rawAgentUrl, vpsIp);
+  if (!agent) return null;
+  try {
+    const u = new URL(agent);
+    u.pathname = u.pathname.replace(/\/(deploy|webhook)\/?$/i, "/health");
+    if (!/\/health$/i.test(u.pathname)) u.pathname = u.pathname.replace(/\/+$/, "") + "/health";
+    u.search = "";
+    u.hash = "";
+    return u.toString();
+  } catch {
+    return null;
+  }
+}
+
 function parseExtraEnv(raw) {
   const out = {};
   if (!raw) return out;
@@ -146,6 +184,7 @@ export function registerHostingerDeploy({
   decKey,
   requireApproval,
   appHost = "app.gitmapp.com",
+  apiUrl = "https://api.gitmapp.com",
   fetchImpl = globalThis.fetch,
   allowLocal = false,
   scriptPath = path.resolve(process.cwd(), "scripts/setup-hostinger-vps.sh")
@@ -181,6 +220,15 @@ export function registerHostingerDeploy({
       steps_json TEXT NOT NULL DEFAULT '[]',
       created TEXT NOT NULL,
       finished TEXT
+    );
+    CREATE TABLE IF NOT EXISTS hostinger_bootstrap_tokens (
+      token_hash TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      app_id TEXT NOT NULL DEFAULT '',
+      secret_enc TEXT NOT NULL,
+      expires_at INTEGER NOT NULL,
+      used_at TEXT,
+      created TEXT NOT NULL
     );
   `);
 
@@ -398,23 +446,180 @@ export function registerHostingerDeploy({
     return { filename: "setup-hostinger-vps.sh", script: fs.readFileSync(scriptPath, "utf8") };
   });
 
+  function resolveConfigKey(user, { appId, repo } = {}) {
+    const cleanApp = String(appId || "").trim();
+    if (cleanApp) {
+      if (cleanApp.startsWith("repo:")) {
+        const gh = cleanGithubRepo(cleanApp.slice(5));
+        need(gh, 400, "Geçerli bir GitHub deposu gir (ör. sahip/depo).");
+        return "repo:" + gh.slug;
+      }
+      ownApp(user, cleanApp);
+      return cleanApp;
+    }
+    const cleanRepo = String(repo || "").trim();
+    if (cleanRepo) {
+      const gh = cleanGithubRepo(cleanRepo);
+      need(gh, 400, "Geçerli bir GitHub deposu gir (ör. sahip/depo veya https://github.com/sahip/depo).");
+      return "repo:" + gh.slug;
+    }
+    return "";
+  }
+
+  function readOwnedMailEnv(user, mailConfigId) {
+    const id = String(mailConfigId || "").trim();
+    if (!id) return null;
+    let row = null;
+    try {
+      row = q("SELECT * FROM user_mail_configs WHERE id=?").get(id);
+    } catch {
+      need(false, 404, "Seçilen mail profili bulunamadı.");
+    }
+    need(row, 404, "Seçilen mail profili bulunamadı.");
+    need(row.user_id === user.id, 403, "Bu mail profiline erişim yetkin yok.");
+    return { row, ...mailEnvFromConfig(row, decKey) };
+  }
+
+  // Tek kullanımlık VPS kurulum komutu (curl ... | sudo bash)
+  route("POST", "/api/deploy/hostinger/bootstrap-token", ({ user, body }) => {
+    need(user, 401, "Giriş yapın");
+    const configKey = resolveConfigKey(user, { appId: body?.appId, repo: body?.repo || body?.repoUrl });
+    const prev = getConfigRow(user.id, configKey);
+    let webhookSecret = "";
+    if (body?.reuseExisting === true && prev?.secret_enc) {
+      try { webhookSecret = decKey(prev.secret_enc); } catch { webhookSecret = ""; }
+    }
+    if (!webhookSecret || webhookSecret.length < 16) {
+      webhookSecret = crypto.randomBytes(32).toString("hex");
+    }
+    const vpsIp = cleanVpsIp(body?.vpsIp || prev?.vps_ip || "") || "";
+    const agentUrl = (body?.agentUrl || vpsIp) ? (resolveAgentUrl(body?.agentUrl || prev?.agent_url || "", vpsIp) || "") : "";
+    const domain = cleanDomain(body?.domain || prev?.domain || "") || "";
+    const env = safeDecryptJson(prev?.env_enc, decKey);
+    saveConfig(user.id, configKey, { vpsIp, agentUrl, webhookSecret, domain, env });
+
+    const tsMs = Date.now();
+    const expiresAt = tsMs + 15 * 60 * 1000;
+    q("DELETE FROM hostinger_bootstrap_tokens WHERE expires_at < ?").run(tsMs);
+
+    const rawToken = crypto.randomBytes(24).toString("hex");
+    const tokenHash = crypto.createHash("sha256").update(rawToken).digest("hex");
+    q(`
+      INSERT INTO hostinger_bootstrap_tokens (token_hash, user_id, app_id, secret_enc, expires_at, created)
+      VALUES (?, ?, ?, ?, ?, ?)
+    `).run(tokenHash, user.id, configKey, encKey(webhookSecret), expiresAt, now());
+
+    const baseApi = String(apiUrl || "https://api.gitmapp.com").replace(/\/+$/, "");
+    const scriptUrl = `${baseApi}/api/deploy/hostinger/bootstrap/${rawToken}`;
+    return {
+      ok: true,
+      expiresInSec: 900,
+      scriptUrl,
+      command: `curl -fsSL ${scriptUrl} | sudo bash`,
+      secretSet: true
+    };
+  });
+
+  // Hedef VPS tarafından 1 kez çekilen, sırrı enjekte edilmiş kurulum betiği
+  route("GET", "/api/deploy/hostinger/bootstrap/:token", ({ params, res }) => {
+    const rawToken = String(params?.token || "");
+    need(/^[0-9a-f]{48}$/.test(rawToken), 404, "Kurulum bağlantısı bulunamadı.");
+    const tokenHash = crypto.createHash("sha256").update(rawToken).digest("hex");
+    const row = q("SELECT * FROM hostinger_bootstrap_tokens WHERE token_hash=?").get(tokenHash);
+    need(row, 404, "Kurulum bağlantısı bulunamadı.");
+
+    const tsMs = Date.now();
+    const upd = q("UPDATE hostinger_bootstrap_tokens SET used_at=? WHERE token_hash=? AND used_at IS NULL AND expires_at > ?").run(now(), tokenHash, tsMs);
+    need(upd.changes === 1, 410, "Kurulum bağlantısının süresi doldu veya daha önce kullanıldı.");
+
+    let secret = "";
+    try { secret = String(decKey(row.secret_enc) || ""); } catch { secret = ""; }
+    need(/^[a-zA-Z0-9._-]{16,128}$/.test(secret), 500, "Kurulum anahtarı çözülemedi.");
+    need(fs.existsSync(scriptPath), 404, "Hostinger VPS kurulum betiği bulunamadı.");
+
+    const baseScript = fs.readFileSync(scriptPath, "utf8");
+    const lines = baseScript.split("\n");
+    if (lines[0] && lines[0].startsWith("#!")) {
+      lines.splice(1, 0, `export GITMAPP_WEBHOOK_SECRET="${secret}"`);
+    } else {
+      lines.unshift(`export GITMAPP_WEBHOOK_SECRET="${secret}"`);
+    }
+    const patched = lines.join("\n");
+
+    if (res && typeof res.writeHead === "function" && typeof res.end === "function") {
+      res.writeHead(200, {
+        "Content-Type": "text/x-shellscript; charset=utf-8",
+        "Cache-Control": "no-store"
+      });
+      res.end(patched);
+      return null;
+    }
+    return { ok: true, filename: "setup-hostinger-vps.sh", script: patched };
+  });
+
+  // VPS Ajanı sağlık kontrolü (/health)
+  route("POST", "/api/deploy/hostinger/health", async ({ user, body }) => {
+    need(user, 401, "Giriş yapın");
+    const configKey = resolveConfigKey(user, { appId: body?.appId, repo: body?.repo || body?.repoUrl });
+    const prev = getConfigRow(user.id, configKey);
+    const vpsIp = cleanVpsIp(body?.vpsIp || prev?.vps_ip || "");
+    const rawAgentUrl = body?.agentUrl ? body.agentUrl : (body?.vpsIp ? "" : (prev?.agent_url || ""));
+    const healthUrl = resolveHealthUrl(rawAgentUrl, vpsIp);
+    need(healthUrl, 400, "Geçerli bir VPS IP adresi veya Agent URL gir.");
+    const host = new URL(healthUrl).hostname;
+    need(await hostAllowed(host, allowLocal), 400, "Özel ağ veya yerel sunucu adresine (SSRF) erişilemez.");
+
+    let resp;
+    try {
+      resp = await fetchImpl(healthUrl, {
+        method: "GET",
+        headers: { Accept: "application/json" },
+        signal: AbortSignal.timeout(6000)
+      });
+    } catch (err) {
+      return {
+        ok: false,
+        status: 0,
+        url: healthUrl,
+        service: null,
+        version: null,
+        apps: null,
+        message: `VPS ajanına ulaşılamadı (${host}): ${err?.message || err}`
+      };
+    }
+
+    const data = await resp.json().catch(() => ({}));
+    const ok = !!resp.ok && data?.ok !== false;
+    return {
+      ok,
+      status: resp.status || 0,
+      url: healthUrl,
+      service: data?.service || null,
+      version: data?.version || null,
+      apps: typeof data?.apps === "number" ? data.apps : null,
+      message: ok
+        ? `VPS ajanı çalışıyor${data?.version ? " (v" + data.version + ")" : ""}${typeof data?.apps === "number" ? " · " + data.apps + " uygulama" : ""}`
+        : `VPS ajanı beklenmeyen yanıt döndürdü (HTTP ${resp.status})`
+    };
+  });
+
   // Kayıtlı VPS yapılandırması ve son yayın kayıtları
   route("GET", "/api/deploy/hostinger/config", ({ user, url }) => {
     need(user, 401, "Giriş yapın");
     const appId = String(url?.searchParams?.get("appId") || "").trim();
-    if (appId) ownApp(user, appId);
-    const row = getConfigRow(user.id, appId);
-    const runs = appId
-      ? q("SELECT id, app_id, domain, repo_url, status, live_url, error, created, finished FROM hostinger_deploy_runs WHERE user_id=? AND app_id=? ORDER BY created DESC LIMIT 10").all(user.id, appId)
+    const repo = String(url?.searchParams?.get("repo") || "").trim();
+    const configKey = resolveConfigKey(user, { appId, repo });
+    const row = getConfigRow(user.id, configKey);
+    const runs = configKey
+      ? q("SELECT id, app_id, domain, repo_url, status, live_url, error, created, finished FROM hostinger_deploy_runs WHERE user_id=? AND app_id=? ORDER BY created DESC LIMIT 10").all(user.id, configKey)
       : q("SELECT id, app_id, domain, repo_url, status, live_url, error, created, finished FROM hostinger_deploy_runs WHERE user_id=? ORDER BY created DESC LIMIT 10").all(user.id);
-    return { config: publicConfig(row, appId), runs };
+    return { config: publicConfig(row, configKey), runs };
   });
 
   // VPS yapılandırmasını kaydet (sırlar şifreli saklanır)
   route("PUT", "/api/deploy/hostinger/config", async ({ user, body }) => {
     need(user, 401, "Giriş yapın");
-    const appId = String(body.appId || "").trim();
-    if (appId) ownApp(user, appId);
+    const configKey = resolveConfigKey(user, { appId: body?.appId, repo: body?.repo || body?.repoUrl });
     const vpsIp = body.vpsIp ? cleanVpsIp(body.vpsIp) : "";
     need(!body.vpsIp || vpsIp, 400, "Geçerli bir Hostinger VPS IP adresi veya sunucu adı gir.");
     const agentUrl = body.agentUrl || vpsIp ? resolveAgentUrl(body.agentUrl, vpsIp) : "";
@@ -426,27 +631,54 @@ export function registerHostingerDeploy({
     const domain = body.domain ? cleanDomain(body.domain) : "";
     need(!body.domain || domain, 400, "Geçerli bir alan adı gir (ör. uygulamam.com).");
 
-    const prev = getConfigRow(user.id, appId);
+    const prev = getConfigRow(user.id, configKey);
     const savedEnv = safeDecryptJson(prev?.env_enc, decKey);
     const mergedEnv = mergeEnv(body, savedEnv);
     const secret = String(body.webhookSecret || "").trim();
     need(!secret || secret.length >= 12, 400, "Webhook Secret en az 12 karakter olmalıdır.");
 
-    saveConfig(user.id, appId, { vpsIp, agentUrl, webhookSecret: secret, domain, env: mergedEnv });
-    return { ok: true, config: publicConfig(getConfigRow(user.id, appId), appId) };
+    saveConfig(user.id, configKey, { vpsIp, agentUrl, webhookSecret: secret, domain, env: mergedEnv });
+    return { ok: true, config: publicConfig(getConfigRow(user.id, configKey), configKey) };
   });
 
-  // Canlıya Al: GitHub Push -> Hostinger VPS Docker Build -> Caddy SSL & Domain
+  // Canlıya Al: Stüdyo Push veya Doğrudan GitHub Repo -> Hostinger VPS Docker Build -> Caddy SSL & Domain
   route("POST", "/api/deploy/hostinger", async ({ user, body, res, cors = {} }) => {
     need(user, 401, "Giriş yapın");
-    const appId = String(body.appId || "").trim();
-    need(appId, 400, "Yayınlanacak proje seçilmedi (appId gerekli).");
-    const app = ownApp(user, appId);
-    if (requireApproval) requireApproval(app);
+    const isDirectRepo = body?.source === "github_repo" || (!body?.appId && !!(body?.repo || body?.repoUrl));
 
-    const prev = getConfigRow(user.id, appId);
+    let app = null;
+    let ghRepo = null;
+    let reqBranch = "";
+    let configKey = "";
+
+    if (isDirectRepo) {
+      ghRepo = cleanGithubRepo(body?.repo || body?.repoUrl);
+      need(ghRepo, 400, "Geçerli bir GitHub deposu gir (ör. sahip/depo veya https://github.com/sahip/depo).");
+      reqBranch = body?.branch ? cleanBranchName(body.branch, "") : "";
+      need(!body?.branch || reqBranch, 400, "Geçerli bir dal (branch) adı gir.");
+      configKey = "repo:" + ghRepo.slug;
+    } else {
+      const appId = String(body?.appId || "").trim();
+      need(appId, 400, "Yayınlanacak proje seçilmedi (appId veya GitHub repo gerekli).");
+      app = ownApp(user, appId);
+      if (requireApproval) requireApproval(app);
+      configKey = appId;
+    }
+
+    let containerPort = null;
+    if (body?.containerPort !== undefined && body?.containerPort !== null && String(body.containerPort).trim() !== "") {
+      const p = Number(body.containerPort);
+      need(Number.isSafeInteger(p) && p >= 1 && p <= 65535, 400, "Konteyner portu 1 ile 65535 arasında olmalı.");
+      containerPort = p;
+    }
+
+    // SSE açmadan önce mail profili yetkisini ve varlığını doğrula
+    const mailBundle = readOwnedMailEnv(user, body?.mailConfigId);
+
+    const prev = getConfigRow(user.id, configKey);
     const vpsIp = cleanVpsIp(body.vpsIp || prev?.vps_ip || "");
-    const agentUrl = resolveAgentUrl(body.agentUrl || prev?.agent_url || "", vpsIp);
+    const rawAgentUrl = body.agentUrl ? body.agentUrl : (body.vpsIp ? "" : (prev?.agent_url || ""));
+    const agentUrl = resolveAgentUrl(rawAgentUrl, vpsIp);
     need(agentUrl, 400, "Hostinger VPS IP adresi veya Agent URL gir.");
 
     const agentHost = new URL(agentUrl).hostname;
@@ -460,16 +692,18 @@ export function registerHostingerDeploy({
 
     const savedEnv = safeDecryptJson(prev?.env_enc, decKey);
     const env = mergeEnv(body, savedEnv);
+    // Kayıtlı mail şifresi hostinger_deploy_configs içinde kopyalanmaz; yalnızca ajana gönderilir
+    const deployEnv = mailBundle ? { ...mailBundle.env, ...env } : env;
 
     // Yapılandırmayı şifreli kaydet
-    saveConfig(user.id, appId, { vpsIp: vpsIp || agentHost, agentUrl, webhookSecret, domain, env });
+    saveConfig(user.id, configKey, { vpsIp: vpsIp || agentHost, agentUrl, webhookSecret, domain, env });
 
     const runId = "hd_" + crypto.randomBytes(6).toString("hex");
     const createdAt = now();
     q("INSERT INTO hostinger_deploy_runs (id, user_id, app_id, domain, status, created) VALUES (?, ?, ?, ?, 'running', ?)").run(
       runId,
       user.id,
-      appId,
+      configKey,
       domain,
       createdAt
     );
@@ -497,40 +731,74 @@ export function registerHostingerDeploy({
     }
 
     try {
-      // ADIM 1: GitHub Repo Oluştur / Pushla
-      emit({
-        type: "step",
-        step: 1,
-        status: "running",
-        title: "Adım 1: GitHub Deposuna Gönderiliyor",
-        detail: "Proje kodları GitHub'a aktarılıyor..."
-      });
-
       let repoUrl;
       let repoName;
-      let branch = "main";
+      let branch = reqBranch || "main";
 
-      if (user.github_token) {
-        const pushed = await pushAppToGitHub(user, app, emit, { mode: body.mode });
-        repoUrl = pushed.repoUrl;
-        repoName = pushed.repoName;
-        branch = pushed.branch;
-      } else if (body.repoUrl && /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+(?:\.git)?$/i.test(String(body.repoUrl).trim())) {
-        repoUrl = String(body.repoUrl).trim().replace(/\.git$/, "");
-        repoName = repoUrl.split("/").pop();
-        emit({ type: "log", line: `Mevcut GitHub deposu kullanılıyor: ${repoUrl}` });
+      if (isDirectRepo) {
+        emit({
+          type: "step",
+          step: 1,
+          status: "running",
+          title: "Adım 1: GitHub Deposu Hazırlanıyor",
+          detail: `${ghRepo.slug} kontrol ediliyor...`
+        });
+        if (!reqBranch && user.github_token) {
+          const meta = await ghApi(user.github_token, "GET", `/repos/${ghRepo.slug}`).catch(() => null);
+          if (meta?.ok && meta.data?.default_branch) {
+            branch = cleanBranchName(meta.data.default_branch, "main") || "main";
+          }
+        }
+        repoUrl = ghRepo.repoUrl;
+        repoName = ghRepo.name;
+        emit({ type: "log", line: `Doğrudan GitHub deposu kullanılıyor: ${ghRepo.slug} (${branch})` });
+        emit({
+          type: "step",
+          step: 1,
+          status: "done",
+          title: "Adım 1: GitHub Deposu Hazır",
+          detail: `${ghRepo.slug} (${branch})`,
+          repoUrl
+        });
       } else {
-        throw new Error("Önce GitHub hesabını bağla (Bağlantılar › GitHub) ya da mevcut bir GitHub depo adresi gir.");
+        // ADIM 1: GitHub Repo Oluştur / Pushla
+        emit({
+          type: "step",
+          step: 1,
+          status: "running",
+          title: "Adım 1: GitHub Deposuna Gönderiliyor",
+          detail: "Proje kodları GitHub'a aktarılıyor..."
+        });
+
+        if (user.github_token) {
+          const pushed = await pushAppToGitHub(user, app, emit, { mode: body.mode });
+          repoUrl = pushed.repoUrl;
+          repoName = pushed.repoName;
+          branch = pushed.branch;
+        } else if (body.repoUrl && /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+(?:\.git)?$/i.test(String(body.repoUrl).trim())) {
+          repoUrl = String(body.repoUrl).trim().replace(/\.git$/, "");
+          repoName = repoUrl.split("/").pop();
+          emit({ type: "log", line: `Mevcut GitHub deposu kullanılıyor: ${repoUrl}` });
+        } else {
+          throw new Error("Önce GitHub hesabını bağla (Bağlantılar › GitHub) ya da mevcut bir GitHub depo adresi gir.");
+        }
+
+        emit({
+          type: "step",
+          step: 1,
+          status: "done",
+          title: "Adım 1: GitHub Repo Oluşturuldu",
+          detail: repoUrl,
+          repoUrl
+        });
       }
 
-      emit({
-        type: "step",
-        step: 1,
-        status: "done",
-        title: "Adım 1: GitHub Repo Oluşturuldu",
-        detail: repoUrl,
-        repoUrl
-      });
+      if (mailBundle) {
+        emit({
+          type: "log",
+          line: `Mail profili (${mailBundle.row.label}) ortam değişkenleri eklendi: ${mailBundle.keys.join(", ")}`
+        });
+      }
 
       // ADIM 2 & 3: Hostinger VPS Agent -> Docker Build -> Caddy SSL & Domain
       emit({
@@ -541,7 +809,7 @@ export function registerHostingerDeploy({
         detail: `Hostinger VPS ajanına (${agentHost}) deploy isteği gönderiliyor...`
       });
 
-      const appName = cleanAppName(repoName || app.slug || app.title);
+      const appName = cleanAppName(repoName || app?.slug || app?.title);
       const agentRes = await callVpsAgent({
         agentUrl,
         webhookSecret,
@@ -550,7 +818,8 @@ export function registerHostingerDeploy({
           repoUrl: repoUrl.endsWith(".git") ? repoUrl : repoUrl + ".git",
           branch,
           domain,
-          env,
+          env: deployEnv,
+          ...(containerPort ? { containerPort } : {}),
           ...(user.github_token ? { gitToken: user.github_token } : {})
         },
         emit
@@ -572,9 +841,9 @@ export function registerHostingerDeploy({
         finishedAt,
         runId
       );
-      saveConfig(user.id, appId, { vpsIp: vpsIp || agentHost, agentUrl, webhookSecret, domain, env, lastStatus: "ok", lastUrl: liveUrl });
+      saveConfig(user.id, configKey, { vpsIp: vpsIp || agentHost, agentUrl, webhookSecret, domain, env, lastStatus: "ok", lastUrl: liveUrl });
 
-      const donePayload = { ok: true, runId, liveUrl, repoUrl, domain, port: agentRes.port || null };
+      const donePayload = { ok: true, runId, liveUrl, repoUrl, branch, domain, port: agentRes.port || null };
       if (wantsStream) {
         emit({ type: "done", ...donePayload });
         if (!res.writableEnded) res.end();
@@ -590,7 +859,7 @@ export function registerHostingerDeploy({
         finishedAt,
         runId
       );
-      saveConfig(user.id, appId, { vpsIp: vpsIp || agentHost, agentUrl, webhookSecret, domain, env, lastStatus: "error", lastUrl: null });
+      saveConfig(user.id, configKey, { vpsIp: vpsIp || agentHost, agentUrl, webhookSecret, domain, env, lastStatus: "error", lastUrl: null });
 
       if (wantsStream) {
         emit({ type: "error", error: msg });

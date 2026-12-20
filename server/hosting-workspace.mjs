@@ -5,6 +5,7 @@ import net from "node:net";
 import dns from "node:dns/promises";
 import { sendMail, layout } from "./mail.mjs";
 import { registerDotSupabase } from "./dot-supabase.mjs";
+import { splitDomainZone } from "./publish-hosting.mjs";
 
 const PROVIDERS = new Set(["hostinger", "custom_ssh", "custom_ftp", "cpanel", "vps", "github_pages"]);
 const MAIL_PROVIDERS = new Set(["hostinger", "custom_smtp", "yandex", "google_workspace", "zoho", "resend"]);
@@ -78,7 +79,7 @@ function tcpProbe(host, port, timeoutMs = 6000) {
   });
 }
 
-function mailDnsChecklist(domain, provider = "hostinger", smtpHost = "") {
+export function mailDnsChecklist(domain, provider = "hostinger", smtpHost = "") {
   const dom = String(domain || "").trim().toLowerCase() || "alanadin.com";
   if (provider === "hostinger") {
     return [
@@ -89,12 +90,103 @@ function mailDnsChecklist(domain, provider = "hostinger", smtpHost = "") {
       { type: "CNAME", host: "autodiscover", value: "autodiscover.mail.hostinger.com", note: "Otomatik istemci yapılandırması" }
     ];
   }
+  if (provider === "google_workspace") {
+    return [
+      { type: "MX", host: "@", priority: 1, value: "smtp.google.com", note: "Google Workspace posta sunucusu" },
+      { type: "TXT", host: "@", value: "v=spf1 include:_spf.google.com ~all", note: "SPF gönderici doğrulaması" },
+      { type: "TXT", host: "_dmarc", value: `v=DMARC1; p=quarantine; rua=mailto:postmaster@${dom}`, note: "DMARC koruma politikası" }
+    ];
+  }
+  if (provider === "zoho") {
+    return [
+      { type: "MX", host: "@", priority: 10, value: "mx.zoho.eu", note: "Birincil Zoho Mail sunucusu" },
+      { type: "MX", host: "@", priority: 20, value: "mx2.zoho.eu", note: "Yedek Zoho Mail sunucusu" },
+      { type: "TXT", host: "@", value: "v=spf1 include:zoho.eu ~all", note: "SPF gönderici doğrulaması" },
+      { type: "TXT", host: "_dmarc", value: `v=DMARC1; p=quarantine; rua=mailto:postmaster@${dom}`, note: "DMARC koruma politikası" }
+    ];
+  }
+  if (provider === "yandex") {
+    return [
+      { type: "MX", host: "@", priority: 10, value: "mx.yandex.net", note: "Yandex 360 posta sunucusu" },
+      { type: "TXT", host: "@", value: "v=spf1 redirect=_spf.yandex.net", note: "SPF gönderici doğrulaması" },
+      { type: "TXT", host: "_dmarc", value: `v=DMARC1; p=quarantine; rua=mailto:postmaster@${dom}`, note: "DMARC koruma politikası" }
+    ];
+  }
+  if (provider === "resend") {
+    return [
+      { type: "TXT", host: "@", value: "v=spf1 include:amazonses.com ~all", note: "SPF gönderici doğrulaması (DKIM kayıtlarını Resend panelinden ekle)" },
+      { type: "TXT", host: "_dmarc", value: `v=DMARC1; p=none; rua=mailto:postmaster@${dom}`, note: "DMARC raporlama politikası" }
+    ];
+  }
   const mx = smtpHost ? smtpHost.replace(/^smtp\./i, "mail.") : `mail.${dom}`;
   return [
     { type: "MX", host: "@", priority: 10, value: mx, note: "Gelen posta sunucusu" },
     { type: "TXT", host: "@", value: `v=spf1 mx a:${mx} ~all`, note: "SPF gönderici doğrulaması" },
     { type: "TXT", host: "_dmarc", value: `v=DMARC1; p=none; rua=mailto:postmaster@${dom}`, note: "DMARC raporlama kaydı" }
   ];
+}
+
+export function mailEnvFromConfig(row, decKey) {
+  let pass = "";
+  if (row?.smtp_pass_enc && typeof decKey === "function") {
+    try { pass = String(decKey(row.smtp_pass_enc) || ""); } catch { pass = ""; }
+  }
+  const env = {};
+  const set = (k, v) => {
+    const val = String(v ?? "").trim();
+    if (val) env[k] = val;
+  };
+  const provider = String(row?.provider || "custom_smtp").trim();
+  const smtpPort = Number(row?.smtp_port || 465);
+  set("MAIL_PROVIDER", provider);
+  set("SMTP_HOST", row?.smtp_host);
+  set("SMTP_PORT", String(smtpPort));
+  set("SMTP_SECURE", smtpPort === 465 ? "true" : "false");
+  set("SMTP_USER", row?.smtp_user);
+  if (pass) set("SMTP_PASS", pass);
+  set("MAIL_FROM", row?.from_addr || row?.smtp_user);
+  if (row?.imap_host) {
+    set("IMAP_HOST", row.imap_host);
+    set("IMAP_PORT", String(row.imap_port || 993));
+  }
+  if (provider === "resend" && pass) set("RESEND_API_KEY", pass);
+
+  const preview = {};
+  for (const [k, v] of Object.entries(env)) {
+    preview[k] = (k === "SMTP_PASS" || k === "RESEND_API_KEY") ? "••••••••" : v;
+  }
+  return { env, preview, keys: Object.keys(env) };
+}
+
+export function buildHostingerZoneRecords({ domain, vpsIp = "", mailConfig = null }) {
+  const { apex, recordHost, isSubdomain } = splitDomainZone(domain);
+  const zone = [];
+  if (vpsIp) {
+    zone.push({ name: recordHost, type: "A", ttl: 300, records: [{ content: vpsIp }] });
+    if (!isSubdomain) {
+      zone.push({ name: "www", type: "A", ttl: 300, records: [{ content: vpsIp }] });
+    }
+  }
+  if (mailConfig) {
+    const checklist = mailDnsChecklist(apex, mailConfig.provider || "hostinger", mailConfig.smtp_host || "");
+    const mxEntries = checklist.filter((r) => r.type === "MX");
+    if (mxEntries.length) {
+      zone.push({
+        name: "@",
+        type: "MX",
+        ttl: 300,
+        records: mxEntries.map((r) => ({ content: `${r.priority ?? 10} ${r.value}` }))
+      });
+    }
+    for (const r of checklist) {
+      if (r.type === "TXT") {
+        zone.push({ name: r.host, type: "TXT", ttl: 300, records: [{ content: r.value }] });
+      } else if (r.type === "CNAME") {
+        zone.push({ name: r.host, type: "CNAME", ttl: 300, records: [{ content: r.value }] });
+      }
+    }
+  }
+  return { apex, zone };
 }
 
 function splitStudioHtml(rawHtml) {
@@ -614,6 +706,59 @@ export function registerHostingWorkspace({
       q("UPDATE user_mail_configs SET last_test_ok=0, last_test_msg=?, last_tested=datetime('now') WHERE id=?").run(msg, row.id);
       return { ok: false, message: msg, config: pubMail(q("SELECT * FROM user_mail_configs WHERE id=?").get(row.id)) };
     }
+  });
+
+  async function applyHostingerZone(user, apex, zone) {
+    const srv = q("SELECT * FROM user_servers WHERE user_id=? AND provider='hostinger' ORDER BY updated DESC LIMIT 1").get(user.id);
+    const token = hostingerTokenFor(user, srv);
+    need(token, 412, "Hostinger API anahtarını bağlamadan otomatik DNS yazılamaz.");
+    const r = await fetchFn(base("hostinger") + "/api/dns/v1/zones/" + encodeURIComponent(apex), {
+      method: "PUT",
+      headers: {
+        Authorization: "Bearer " + token,
+        "Content-Type": "application/json",
+        Accept: "application/json"
+      },
+      body: JSON.stringify({ overwrite: false, zone }),
+      signal: AbortSignal.timeout(12000)
+    }).catch(() => null);
+    need(r && r.ok, r?.status === 401 || r?.status === 403 ? 403 : 502, `Hostinger DNS bölgesi (${apex}) güncellenemedi. Alan adının aynı Hostinger hesabında olduğundan emin ol.`);
+  }
+
+  route("GET", "/api/me/mail-config/:id/env-preview", ({ user, params }) => {
+    const row = ownMail(user, params.id);
+    const { preview, keys } = mailEnvFromConfig(row, decKey);
+    return { id: row.id, label: row.label, provider: row.provider, keys, preview };
+  });
+
+  route("POST", "/api/me/mail-config/:id/apply-dns", async ({ user, params, body }) => {
+    const row = ownMail(user, params.id);
+    need(body?.confirm === true, 400, "DNS kayıtlarını uygulamak için açık onay gerekir.");
+    const domain = String(body?.domain || row.domain || (row.smtp_user || "").split("@")[1] || "").trim().toLowerCase().replace(/^https?:\/\//, "").replace(/\/.*$/, "");
+    need(/^[a-z0-9.-]+\.[a-z]{2,}$/.test(domain), 400, "Geçerli bir alan adı gir (ör. sitem.com)");
+    const { apex, zone } = buildHostingerZoneRecords({ domain, mailConfig: row });
+    need(zone.length > 0, 400, "Uygulanacak mail DNS kaydı bulunamadı.");
+    await applyHostingerZone(user, apex, zone);
+    return { ok: true, apex, domain, applied: zone };
+  });
+
+  route("POST", "/api/me/hostinger/dns/apply", async ({ user, body }) => {
+    need(user, 401, "Giriş yapın");
+    need(body?.confirm === true, 400, "DNS kayıtlarını uygulamak için açık onay gerekir.");
+    const domain = String(body?.domain || "").trim().toLowerCase().replace(/^https?:\/\//, "").replace(/\/.*$/, "");
+    need(/^[a-z0-9.-]+\.[a-z]{2,}$/.test(domain), 400, "Geçerli bir alan adı gir (ör. sitem.com)");
+    const vpsIp = String(body?.vpsIp || "").trim();
+    if (vpsIp) {
+      need(net.isIPv4(vpsIp), 400, "Geçerli bir IPv4 sunucu adresi gir (ör. 185.22.10.44)");
+      need(await hostAllowed(vpsIp, allowLocal), 400, "Bu sunucu IP adresi güvenlik politikası gereği DNS’e yazılamaz (özel/yerel IP).");
+    }
+    const mailConfigId = String(body?.mailConfigId || "").trim();
+    const mailRow = mailConfigId ? ownMail(user, mailConfigId) : null;
+    need(vpsIp || mailRow, 400, "Uygulanacak VPS IP adresi veya mail profili seçmelisin.");
+    const { apex, zone } = buildHostingerZoneRecords({ domain, vpsIp, mailConfig: mailRow });
+    need(zone.length > 0, 400, "Uygulanacak DNS kaydı üretilemedi.");
+    await applyHostingerZone(user, apex, zone);
+    return { ok: true, apex, domain, vpsIp: vpsIp || null, mailConfigId: mailRow?.id || null, applied: zone };
   });
 
   // ---------- 5. GitHub Depo Dosya Ağacı ve Dosya Okuyucu (Kod Alanı için) ----------

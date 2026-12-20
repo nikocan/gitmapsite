@@ -257,3 +257,75 @@ test("GitHub depo PR, dal oluşturma/silme ve Actions yönetimi çalışır", as
   assert.equal(disp.status, 200);
   assert.equal(dispatchedRef, "main");
 });
+
+test("mail env önizlemesi maskeli döner; Hostinger mail ve birleşik DNS yazımı açık onay ve SSRF koruması ister", async () => {
+  const putCalls = [];
+  const { call } = makeHarness({
+    allowLocal: false,
+    readKey: (uid, prov) => prov === "hostinger" ? { key: "mock-hostinger-token-9999", last4: "9999" } : null,
+    fetchFn: async (url, opts) => {
+      if (opts?.method === "PUT" && url.includes("/dns/v1/zones/")) {
+        putCalls.push({ url, body: JSON.parse(opts.body) });
+        return { ok: true, status: 200, json: async () => ({ ok: true }) };
+      }
+      return { ok: false, status: 404, json: async () => null };
+    }
+  });
+  const u1 = { id: "u1", email: "a@test.com" };
+  const u2 = { id: "u2", email: "b@test.com" };
+
+  const saved = await call("PUT", "/api/me/mail-config", {
+    user: u1,
+    body: {
+      label: "Resend Kurumsal",
+      provider: "resend",
+      domain: "markam.com",
+      smtpHost: "smtp.resend.com",
+      smtpPort: 465,
+      smtpUser: "resend",
+      smtpPass: "re_test_dummy_value_1234",
+      fromAddr: "Markam <info@markam.com>"
+    }
+  });
+  assert.equal(saved.status, 200);
+  const mailId = saved.data.config.id;
+
+  // env-preview: 401, 403, 200 (maskeli)
+  assert.equal((await call("GET", `/api/me/mail-config/${mailId}/env-preview`)).status, 401);
+  assert.equal((await call("GET", `/api/me/mail-config/${mailId}/env-preview`, { user: u2 })).status, 403);
+  const prev = await call("GET", `/api/me/mail-config/${mailId}/env-preview`, { user: u1 });
+  assert.equal(prev.status, 200);
+  assert.equal(prev.data.preview.SMTP_PASS, "••••••••");
+  assert.equal(prev.data.preview.RESEND_API_KEY, "••••••••");
+  assert.equal(prev.data.preview.SMTP_HOST, "smtp.resend.com");
+  assert.ok(!JSON.stringify(prev.data).includes("re_test_dummy_value_1234"));
+
+  // apply-dns: onay yoksa 400, başka kullanıcı 403, onaylı 200
+  assert.equal((await call("POST", `/api/me/mail-config/${mailId}/apply-dns`, { user: u1, body: {} })).status, 400);
+  assert.equal((await call("POST", `/api/me/mail-config/${mailId}/apply-dns`, { user: u2, body: { confirm: true } })).status, 403);
+  const mailDns = await call("POST", `/api/me/mail-config/${mailId}/apply-dns`, { user: u1, body: { confirm: true } });
+  assert.equal(mailDns.status, 200);
+  assert.equal(mailDns.data.apex, "markam.com");
+  assert.ok(mailDns.data.applied.some((z) => z.type === "TXT" && z.name === "@"));
+
+  // Hostinger anahtarı yoksa 412
+  const noKey = makeHarness({ allowLocal: false });
+  const saved2 = await noKey.call("PUT", "/api/me/mail-config", {
+    user: u1,
+    body: { label: "HMail", provider: "hostinger", domain: "ornek.com", smtpHost: "smtp.hostinger.com", smtpPort: 465, smtpUser: "info@ornek.com" }
+  });
+  assert.equal((await noKey.call("POST", `/api/me/mail-config/${saved2.data.config.id}/apply-dns`, { user: u1, body: { confirm: true } })).status, 412);
+
+  // Birleşik Web (A + www) + Mail DNS apply & SSRF koruması
+  assert.equal((await call("POST", "/api/me/hostinger/dns/apply", { user: u1, body: { confirm: true, domain: "markam.com", vpsIp: "127.0.0.1" } })).status, 400);
+  const combo = await call("POST", "/api/me/hostinger/dns/apply", {
+    user: u1,
+    body: { confirm: true, domain: "markam.com", vpsIp: "185.22.10.44", mailConfigId: mailId }
+  });
+  assert.equal(combo.status, 200);
+  const lastPut = putCalls[putCalls.length - 1];
+  assert.equal(lastPut.body.overwrite, false);
+  assert.ok(lastPut.body.zone.some((z) => z.type === "A" && z.name === "@" && z.records[0].content === "185.22.10.44"));
+  assert.ok(lastPut.body.zone.some((z) => z.type === "A" && z.name === "www"));
+  assert.ok(lastPut.body.zone.some((z) => z.type === "TXT" && z.name === "_dmarc"));
+});

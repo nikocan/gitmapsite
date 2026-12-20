@@ -1,5 +1,5 @@
-/* Gitmapp v6.74.0 — Sunucu, Hostinger, Dosya Yönetimi, Uygulama Kurulumu, Mail/SMTP ve AI Sunucu Asistanı */
-window.GitmappServerWorkspace = function ({ React, html, Icon, api, copyText, toast }) {
+/* Gitmapp v9.52.11 — Sunucu, Hostinger, Dosya Yönetimi, GitHub → VPS Canlıya Alma, Mail/SMTP ve AI Sunucu Asistanı */
+window.GitmappServerWorkspace = function ({ React, html, Icon, api, copyText, toast, API = "", getToken = null }) {
   const { useState, useEffect, useRef } = React;
 
   const PROVIDER_LABELS = {
@@ -25,7 +25,7 @@ window.GitmappServerWorkspace = function ({ React, html, Icon, api, copyText, to
     projectTitle = "Yeni Proje",
     projectHtml = "",
     appId = null,
-    initialTab = "hosting", // "hosting" | "files" | "mail" | "ai"
+    initialTab = "hosting", // "hosting" | "deploy" | "files" | "mail" | "ai"
     defaultFullscreen = false,
     onCloseFullscreen,
     onSendToStudio
@@ -50,6 +50,34 @@ window.GitmappServerWorkspace = function ({ React, html, Icon, api, copyText, to
     const [hostingerOverview, setHostingerOverview] = useState(null);
     const [dnsDomain, setDnsDomain] = useState("");
     const [dnsRecords, setDnsRecords] = useState([]);
+
+    // Doğrudan GitHub Repo → VPS Canlıya Alma
+    const [ghRepos, setGhRepos] = useState([]);
+    const [ghBranches, setGhBranches] = useState([]);
+    const [depRepo, setDepRepo] = useState("");
+    const [depBranch, setDepBranch] = useState("main");
+    const [depVpsIp, setDepVpsIp] = useState("");
+    const [depDomain, setDepDomain] = useState("");
+    const [depAgentUrl, setDepAgentUrl] = useState("");
+    const [depSecret, setDepSecret] = useState("");
+    const [depSecretSet, setDepSecretSet] = useState(false);
+    const [depPort, setDepPort] = useState("");
+    const [depMailId, setDepMailId] = useState("");
+    const [depMailPreview, setDepMailPreview] = useState(null);
+    const [depExtraEnv, setDepExtraEnv] = useState("");
+    const [depConfirmDns, setDepConfirmDns] = useState(false);
+    const [depBootstrapCmd, setDepBootstrapCmd] = useState("");
+    const [depHealth, setDepHealth] = useState(null);
+    const [depRunning, setDepRunning] = useState(false);
+    const [depSteps, setDepSteps] = useState([
+      { n: 1, state: "idle", title: "Adım 1: GitHub Deposu Hazır", detail: "Depo ve dal doğrulanır" },
+      { n: 2, state: "idle", title: "Adım 2: Docker Build & Başlatma", detail: "VPS ajanı imajı derler ve başlatır" },
+      { n: 3, state: "idle", title: "Adım 3: Caddy SSL & Domain", detail: "Alan adına otomatik HTTPS tanımlanır" }
+    ]);
+    const [depLogs, setDepLogs] = useState([]);
+    const [depLiveUrl, setDepLiveUrl] = useState("");
+    const [depRuns, setDepRuns] = useState([]);
+    const depLogRef = useRef(null);
 
     // Dosya yöneticisi & Uygulama Kurulumu
     const [files, setFiles] = useState([]);
@@ -81,7 +109,7 @@ window.GitmappServerWorkspace = function ({ React, html, Icon, api, copyText, to
     const activeServer = servers.find((s) => s.id === activeSrvId) || servers[0] || null;
 
     useEffect(() => {
-      if (initialTab && ["hosting", "files", "mail", "ai"].includes(initialTab)) setTab(initialTab);
+      if (initialTab && ["hosting", "deploy", "files", "mail", "ai"].includes(initialTab)) setTab(initialTab);
     }, [initialTab]);
 
     useEffect(() => {
@@ -99,6 +127,66 @@ window.GitmappServerWorkspace = function ({ React, html, Icon, api, copyText, to
       if (!auth?.user || !api) return;
       loadAll();
     }, [auth?.user?.id]);
+
+    useEffect(() => {
+      if (!depLogRef.current) return;
+      depLogRef.current.scrollTop = depLogRef.current.scrollHeight;
+    }, [depLogs]);
+
+    useEffect(() => {
+      if (!auth?.user || tab !== "deploy" || !api) return;
+      if (!ghRepos.length) {
+        api("GET", "/api/me/github/repos").then((j) => {
+          setGhRepos(Array.isArray(j?.repos) ? j.repos : []);
+        }).catch(() => {});
+      }
+      api("GET", "/api/deploy/hostinger/config").then((j) => {
+        const c = j?.config;
+        if (c) {
+          if (c.vpsIp && !depVpsIp) setDepVpsIp(c.vpsIp);
+          if (c.agentUrl && !depAgentUrl) setDepAgentUrl(c.agentUrl);
+          if (c.secretSet) setDepSecretSet(true);
+        }
+        if (Array.isArray(j?.runs)) setDepRuns(j.runs);
+      }).catch(() => {});
+    }, [auth?.user?.id, tab]);
+
+    useEffect(() => {
+      const cleanSlug = String(depRepo || "").trim().replace(/^https?:\/\/github\.com\//i, "").replace(/\.git$/i, "").replace(/\/+$/, "");
+      if (!auth?.user || !/^[\w.-]+\/[\w.-]+$/.test(cleanSlug) || tab !== "deploy") {
+        setGhBranches([]);
+        return;
+      }
+      let alive = true;
+      api("GET", `/api/me/github/branches?repo=${encodeURIComponent(cleanSlug)}`).then((j) => {
+        if (!alive) return;
+        const list = Array.isArray(j?.branches) ? j.branches : [];
+        setGhBranches(list);
+        if (j?.defaultBranch) setDepBranch(j.defaultBranch);
+      }).catch(() => { if (alive) setGhBranches([]); });
+      api("GET", `/api/deploy/hostinger/config?repo=${encodeURIComponent(cleanSlug)}`).then((j) => {
+        if (!alive) return;
+        const c = j?.config;
+        if (c) {
+          if (c.vpsIp && !depVpsIp) setDepVpsIp(c.vpsIp);
+          if (c.agentUrl && !depAgentUrl) setDepAgentUrl(c.agentUrl);
+          if (c.domain && !depDomain) setDepDomain(c.domain);
+          if (c.secretSet) setDepSecretSet(true);
+          if (c.lastUrl && c.lastStatus === "ok") setDepLiveUrl(c.lastUrl);
+        }
+        if (Array.isArray(j?.runs)) setDepRuns(j.runs);
+      }).catch(() => {});
+      return () => { alive = false; };
+    }, [depRepo, auth?.user?.id, tab]);
+
+    useEffect(() => {
+      if (!auth?.user || !depMailId) { setDepMailPreview(null); return; }
+      let alive = true;
+      api("GET", `/api/me/mail-config/${encodeURIComponent(depMailId)}/env-preview`).then((j) => {
+        if (alive) setDepMailPreview(j || null);
+      }).catch(() => { if (alive) setDepMailPreview(null); });
+      return () => { alive = false; };
+    }, [depMailId, auth?.user?.id]);
 
     useEffect(() => {
       if (!auth?.user || !activeServer?.id || !api) return;
@@ -361,6 +449,190 @@ window.GitmappServerWorkspace = function ({ React, html, Icon, api, copyText, to
       }
     }
 
+    async function generateBootstrapCmd() {
+      if (!auth?.user) { openAuth?.("Kurulum komutu üretmek için giriş yap."); return; }
+      setBusy("dep-bootstrap");
+      try {
+        const j = await api("POST", "/api/deploy/hostinger/bootstrap-token", {
+          repo: depRepo.trim() || undefined,
+          vpsIp: depVpsIp.trim() || undefined,
+          agentUrl: depAgentUrl.trim() || undefined,
+          domain: depDomain.trim() || undefined
+        });
+        setDepBootstrapCmd(j.command || "");
+        setDepSecretSet(true);
+        toast?.("Tek kullanımlık VPS kurulum komutu hazır (15 dk geçerli)");
+      } catch (er) {
+        toast?.(er.message || "Kurulum komutu üretilemedi");
+      } finally {
+        setBusy("");
+      }
+    }
+
+    async function checkDeployHealth() {
+      if (!auth?.user) { openAuth?.("Ajan testi için giriş yap."); return; }
+      setBusy("dep-health");
+      setDepHealth(null);
+      try {
+        const j = await api("POST", "/api/deploy/hostinger/health", {
+          repo: depRepo.trim() || undefined,
+          vpsIp: depVpsIp.trim() || undefined,
+          agentUrl: depAgentUrl.trim() || undefined
+        });
+        setDepHealth(j);
+        toast?.(j.message || (j.ok ? "VPS ajanı erişilebilir" : "VPS ajanına ulaşılamadı"));
+      } catch (er) {
+        const msg = er.message || "Ajan testi başarısız";
+        setDepHealth({ ok: false, message: msg });
+        toast?.(msg);
+      } finally {
+        setBusy("");
+      }
+    }
+
+    async function applyCombinedDns() {
+      if (!auth?.user) { openAuth?.("DNS yazmak için giriş yap."); return; }
+      if (!depConfirmDns) { toast?.("DNS kayıtlarını uygulamak için onay kutusunu işaretle."); return; }
+      const dom = depDomain.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/\/.*$/, "");
+      if (!dom) { toast?.("Alan adı gir (ör. uygulamam.com)."); return; }
+      setBusy("dep-dns");
+      try {
+        const j = await api("POST", "/api/me/hostinger/dns/apply", {
+          domain: dom,
+          vpsIp: depVpsIp.trim() || undefined,
+          mailConfigId: depMailId || undefined,
+          confirm: true
+        });
+        toast?.(`${j.apex} için ${(j.applied || []).length} DNS kaydı Hostinger’a uygulandı`);
+        setDepConfirmDns(false);
+      } catch (er) {
+        toast?.(er.message || "Hostinger DNS güncellenemedi");
+      } finally {
+        setBusy("");
+      }
+    }
+
+    async function applyMailDns(cfg) {
+      if (!auth?.user) { openAuth?.("Mail DNS yazmak için giriş yap."); return; }
+      const dom = (cfg.domain || (cfg.smtpUser || "").split("@")[1] || "").trim();
+      if (!dom) { toast?.("Bu mail profilinde alan adı tanımlı değil."); return; }
+      if (!confirm(`${dom} alan adına ${cfg.label} için MX/SPF/DMARC kayıtları Hostinger DNS üzerinden eklensin mi?`)) return;
+      setBusy("dns-mail:" + cfg.id);
+      try {
+        const j = await api("POST", `/api/me/mail-config/${encodeURIComponent(cfg.id)}/apply-dns`, {
+          domain: dom,
+          confirm: true
+        });
+        toast?.(`${j.apex} için ${(j.applied || []).length} mail DNS kaydı yazıldı`);
+      } catch (er) {
+        toast?.(er.message || "Mail DNS kayıtları yazılamadı");
+      } finally {
+        setBusy("");
+      }
+    }
+
+    async function startRepoDeploy(e) {
+      e.preventDefault();
+      if (!auth?.user) { openAuth?.("Canlıya almak için giriş yap."); return; }
+      if (depRunning) return;
+      const repoVal = depRepo.trim();
+      const domVal = depDomain.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/\/.*$/, "");
+      if (!repoVal) { toast?.("Önce bir GitHub deposu seç veya yaz (sahip/depo)."); return; }
+      if (!depVpsIp.trim() && !depAgentUrl.trim()) { toast?.("VPS IP adresi veya Agent URL gir."); return; }
+      if (!domVal) { toast?.("Bağlanacak alan adını gir."); return; }
+      if (!depSecret.trim() && !depSecretSet) { toast?.("Webhook Secret gir veya tek satır kurulum komutu üret."); return; }
+
+      setDepRunning(true);
+      setDepLiveUrl("");
+      setDepLogs(["Dağıtım başlatılıyor..."]);
+      setDepSteps([
+        { n: 1, state: "running", title: "Adım 1: GitHub Deposu Hazırlanıyor", detail: repoVal },
+        { n: 2, state: "idle", title: "Adım 2: Docker Build & Başlatma", detail: "Bekliyor" },
+        { n: 3, state: "idle", title: "Adım 3: Caddy SSL & Domain", detail: "Bekliyor" }
+      ]);
+
+      const payload = {
+        source: "github_repo",
+        repo: repoVal,
+        branch: depBranch.trim() || undefined,
+        vpsIp: depVpsIp.trim(),
+        agentUrl: depAgentUrl.trim(),
+        webhookSecret: depSecret.trim(),
+        domain: domVal,
+        containerPort: depPort.trim() ? Number(depPort.trim()) : undefined,
+        mailConfigId: depMailId || undefined,
+        extraEnv: depExtraEnv.trim()
+      };
+
+      try {
+        if (API) {
+          const headers = { "Content-Type": "application/json", Accept: "text/event-stream" };
+          const tok = getToken ? getToken() : "";
+          if (tok) headers.Authorization = "Bearer " + tok;
+          const resp = await fetch(API + "/api/deploy/hostinger", {
+            method: "POST",
+            headers,
+            body: JSON.stringify({ ...payload, stream: true })
+          });
+          if (!resp.ok) {
+            const txt = await resp.text();
+            let msg = txt;
+            try { msg = JSON.parse(txt).error || msg; } catch {}
+            throw new Error(msg || `Deploy başlatılamadı (HTTP ${resp.status})`);
+          }
+          const reader = resp.body.getReader();
+          const dec = new TextDecoder();
+          let buf = "";
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            buf += dec.decode(value, { stream: true });
+            const parts = buf.split("\n\n");
+            buf = parts.pop() || "";
+            for (const chunk of parts) {
+              for (const line of chunk.split("\n")) {
+                if (!line.startsWith("data:")) continue;
+                let ev;
+                try { ev = JSON.parse(line.slice(5).trim()); } catch { continue; }
+                if (ev.type === "log" && ev.line) setDepLogs((p) => [...p.slice(-140), ev.line]);
+                else if (ev.type === "step") {
+                  setDepSteps((p) => p.map((s) => s.n === ev.step ? { ...s, state: ev.status || "running", title: ev.title || s.title, detail: ev.detail || s.detail } : s));
+                } else if (ev.type === "done") {
+                  if (ev.liveUrl) setDepLiveUrl(ev.liveUrl);
+                  setDepSecretSet(true);
+                  setDepSecret("");
+                  setDepSteps((p) => p.map((s) => ({ ...s, state: "done" })));
+                  setDepLogs((p) => [...p, "✓ Yayın tamamlandı: " + (ev.liveUrl || "https://" + domVal)]);
+                  toast?.("Depo canlıya alındı: " + (ev.liveUrl || "https://" + domVal));
+                } else if (ev.type === "error") {
+                  throw new Error(ev.error || "Deploy hatası");
+                }
+              }
+            }
+          }
+        } else {
+          const j = await api("POST", "/api/deploy/hostinger", { ...payload, stream: false });
+          if (Array.isArray(j?.logs)) setDepLogs(j.logs);
+          if (j?.liveUrl) setDepLiveUrl(j.liveUrl);
+          setDepSecretSet(true);
+          setDepSecret("");
+          setDepSteps((p) => p.map((s) => ({ ...s, state: "done" })));
+          toast?.("Depo canlıya alındı: " + (j?.liveUrl || "https://" + domVal));
+        }
+      } catch (er) {
+        const msg = er?.message || String(er);
+        setDepLogs((p) => [...p, "✗ HATA: " + msg]);
+        setDepSteps((p) => p.map((s) => s.state === "running" ? { ...s, state: "error", detail: msg } : s));
+        toast?.(msg);
+      } finally {
+        setDepRunning(false);
+        const slug = repoVal.replace(/^https?:\/\/github\.com\//i, "").replace(/\.git$/i, "").replace(/\/+$/, "");
+        api("GET", `/api/deploy/hostinger/config?repo=${encodeURIComponent(slug)}`).then((j) => {
+          if (Array.isArray(j?.runs)) setDepRuns(j.runs);
+        }).catch(() => {});
+      }
+    }
+
     const doCopy = (val, label) => {
       if (copyText) return copyText(val, toast, label || "Kopyalandı");
       try { navigator.clipboard?.writeText(val); } catch {}
@@ -373,6 +645,9 @@ window.GitmappServerWorkspace = function ({ React, html, Icon, api, copyText, to
         <div class="gm-sw-tabs" role="tablist" aria-label="Sunucu bölümleri">
           <button type="button" role="tab" aria-selected=${tab === "hosting"} class=${tab === "hosting" ? "on" : ""} onClick=${() => setTab("hosting")}>
             <${Icon} n="server" s=${14}/><span>Sunucular & Hostinger</span>
+          </button>
+          <button type="button" role="tab" aria-selected=${tab === "deploy"} class=${tab === "deploy" ? "on" : ""} onClick=${() => setTab("deploy")}>
+            <${Icon} n="rocket" s=${14}/><span>GitHub → Canlıya Al</span>
           </button>
           <button type="button" role="tab" aria-selected=${tab === "files"} class=${tab === "files" ? "on" : ""} onClick=${() => setTab("files")}>
             <${Icon} n="folder" s=${14}/><span>Dosyalar & Kurulum</span>
@@ -519,6 +794,164 @@ window.GitmappServerWorkspace = function ({ React, html, Icon, api, copyText, to
             </div>
           `}
 
+          <!-- SEKME 1.5: DOĞRUDAN GITHUB REPO -> VPS CANLIYA ALMA -->
+          ${tab === "deploy" && html`
+            <div class="gm-sw-hero">
+              <div>
+                <h2>GitHub Deposunu Sunucuya Canlıya Al</h2>
+                <p>Mevcut bir GitHub deposunu üzerine yazmadan doğrudan Ubuntu VPS’e Docker + Caddy SSL ile kur; mail profilini .env olarak aktar ve Hostinger DNS kayıtlarını (A + MX/SPF/DMARC) tek ekrandan uygula.</p>
+              </div>
+              <div style=${{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+                <button type="button" class="gm-sw-btn" disabled=${busy === "dep-bootstrap"} onClick=${generateBootstrapCmd}>
+                  <${Icon} n="copy" s=${14}/><span>${busy === "dep-bootstrap" ? "Üretiliyor…" : "Tek Satır Kurulum Komutu"}</span>
+                </button>
+                <button type="button" class="gm-sw-btn" disabled=${busy === "dep-health"} onClick=${checkDeployHealth}>
+                  <${Icon} n="shield" s=${14}/><span>${busy === "dep-health" ? "Test Ediliyor…" : "Ajanı Test Et"}</span>
+                </button>
+              </div>
+            </div>
+
+            ${depBootstrapCmd && html`<section class="gm-sw-card" aria-label="Tek satır VPS kurulum komutu">
+              <div class="gm-sw-card-h">
+                <h3><${Icon} n="terminal" s=${15}/>Sunucuda 1 Kez Çalıştır (15 dk · Tek Kullanımlık)</h3>
+                <span class="gm-sw-badge ok">Anahtar Otomatik Kaydedildi</span>
+              </div>
+              <div class="gm-sw-cmd">
+                <code>${depBootstrapCmd}</code>
+                <button type="button" class="gm-sw-btn primary" onClick=${() => doCopy(depBootstrapCmd, "Kurulum komutu kopyalandı")}>Kopyala</button>
+              </div>
+            </section>`}
+
+            ${depHealth && html`<div class="gm-sw-card" role="status" style=${{ padding: "10px 14px" }}>
+              <div class="gm-sw-row" style=${{ border: 0, padding: 0, background: "transparent" }}>
+                <div class="gm-sw-row-info">
+                  <b style=${{ color: depHealth.ok ? "#22c55e" : "#f87171" }}>${depHealth.ok ? "VPS Ajanı Hazır" : "VPS Ajanına Ulaşılamadı"}</b>
+                  <small>${depHealth.message || ""}${depHealth.url ? " · " + depHealth.url : ""}</small>
+                </div>
+                <span class=${"gm-sw-badge " + (depHealth.ok ? "ok" : "")}>${depHealth.ok ? (depHealth.version ? "v" + depHealth.version : "Aktif") : "Hata"}</span>
+              </div>
+            </div>`}
+
+            <form class="gm-sw-card" onSubmit=${startRepoDeploy} aria-label="GitHub deposunu canlıya al formu">
+              <div class="gm-sw-card-h">
+                <h3><${Icon} n="rocket" s=${16}/>1. Depo, Sunucu ve Mail Yapılandırması</h3>
+                ${servers.length > 0 && html`<select aria-label="Kayıtlı sunucudan doldur" style=${{ height: "34px", borderRadius: "8px", padding: "0 8px", background: "var(--spectrum-bg)", color: "var(--spectrum-text)", border: "1px solid var(--spectrum-line)", fontSize: "12px" }} value="" onChange=${(e) => {
+                  const s = servers.find((x) => x.id === e.target.value);
+                  if (!s) return;
+                  if (s.host && s.provider !== "hostinger") setDepVpsIp(s.host);
+                  if (s.domain) setDepDomain(s.domain);
+                }}>
+                  <option value="">Kayıtlı sunucudan doldur…</option>
+                  ${servers.map((s) => html`<option key=${s.id} value=${s.id}>${s.name}${s.domain ? " · " + s.domain : ""}</option>`)}
+                </select>`}
+              </div>
+
+              <div class="gm-sw-form">
+                ${ghRepos.length > 0 && html`<label class="gm-sw-field">GitHub Deposu Seç
+                  <select aria-label="Kayıtlı GitHub deposu seç" value=${ghRepos.some((r) => (r.full_name || r.fullName) === depRepo) ? depRepo : ""} onChange=${(e) => { if (e.target.value) setDepRepo(e.target.value); }}>
+                    <option value="">Listeden seç veya sağa yaz…</option>
+                    ${ghRepos.map((r) => {
+                      const fn = r.full_name || r.fullName || "";
+                      return html`<option key=${fn} value=${fn}>${fn}${r.private ? " (özel)" : ""}</option>`;
+                    })}
+                  </select>
+                </label>`}
+                <label class="gm-sw-field">Depo Adı veya URL
+                  <input aria-label="GitHub depo adı veya URL" required placeholder="sahip/depo veya https://github.com/sahip/depo" value=${depRepo} onInput=${(e) => setDepRepo(e.target.value)}/>
+                </label>
+                <label class="gm-sw-field">Dal (Branch)
+                  ${ghBranches.length > 0
+                    ? html`<select aria-label="Yayınlanacak dal" value=${depBranch} onChange=${(e) => setDepBranch(e.target.value)}>
+                        ${ghBranches.map((b) => html`<option key=${b.name} value=${b.name}>${b.name}${b.isDefault ? " (varsayılan)" : ""}</option>`)}
+                      </select>`
+                    : html`<input aria-label="Yayınlanacak dal" placeholder="main" value=${depBranch} onInput=${(e) => setDepBranch(e.target.value)}/>`}
+                </label>
+                <label class="gm-sw-field">VPS IP Adresi
+                  <input aria-label="Hedef VPS IP adresi" required placeholder="69.62.117.217" value=${depVpsIp} onInput=${(e) => setDepVpsIp(e.target.value)}/>
+                </label>
+                <label class="gm-sw-field">Alan Adı (SSL)
+                  <input aria-label="Bağlanacak alan adı" required placeholder="uygulamam.com" value=${depDomain} onInput=${(e) => setDepDomain(e.target.value)}/>
+                </label>
+                <label class="gm-sw-field">Agent URL (isteğe bağlı)
+                  <input aria-label="VPS Agent URL" placeholder=${depVpsIp ? `http://${depVpsIp}:9090/deploy` : "http://VPS_IP:9090/deploy"} value=${depAgentUrl} onInput=${(e) => setDepAgentUrl(e.target.value)}/>
+                </label>
+                <label class="gm-sw-field">Webhook Secret ${depSecretSet && html`<span style=${{ color: "#22c55e" }}>· kayıtlı</span>`}
+                  <input aria-label="VPS Webhook Secret" type="password" autocomplete="off" placeholder=${depSecretSet ? "Kayıtlı sır kullanılacak" : "Kurulum betiği veya tek satır komut"} value=${depSecret} onInput=${(e) => setDepSecret(e.target.value)}/>
+                </label>
+                <label class="gm-sw-field">Konteyner Portu (isteğe bağlı)
+                  <input aria-label="Konteyner portu" type="number" min="1" max="65535" placeholder="Otomatik algıla (80 / 3000)" value=${depPort} onInput=${(e) => setDepPort(e.target.value)}/>
+                </label>
+                <label class="gm-sw-field full">Mail Profilini .env Olarak Aktar (isteğe bağlı)
+                  <select aria-label="Deploy mail profili" value=${depMailId} onChange=${(e) => setDepMailId(e.target.value)}>
+                    <option value="">Mail profili ekleme</option>
+                    ${mailConfigs.map((c) => html`<option key=${c.id} value=${c.id}>${c.label} (${c.smtpHost}:${c.smtpPort})</option>`)}
+                  </select>
+                </label>
+                ${depMailPreview && html`<div class="gm-sw-field full">
+                  <div class="gm-sw-cmd" style=${{ flexDirection: "column", alignItems: "flex-start", gap: "4px" }}>
+                    <small style=${{ color: "var(--spectrum-muted)" }}>Aktarılacak mail değişkenleri (şifre maskeli):</small>
+                    <code style=${{ whiteSpace: "pre-wrap" }}>${Object.entries(depMailPreview.preview || {}).map(([k, v]) => `${k}=${v}`).join("\n")}</code>
+                  </div>
+                </div>`}
+                <label class="gm-sw-field full">Ek Ortam Değişkenleri (.env, isteğe bağlı)
+                  <textarea aria-label="Ek ortam değişkenleri" rows="3" style=${{ width: "100%", padding: "10px", borderRadius: "10px", border: "1px solid var(--spectrum-line)", background: "var(--spectrum-bg)", color: "var(--spectrum-text)", fontFamily: "ui-monospace,SFMono-Regular,Menlo,monospace", fontSize: "12px", boxSizing: "border-box" }} placeholder="DATABASE_URL=...&#10;NODE_ENV=production" value=${depExtraEnv} onInput=${(e) => setDepExtraEnv(e.target.value)}></textarea>
+                </label>
+              </div>
+
+              ${(hostingerConnected || hostingerOverview?.connected) && html`<div class="gm-sw-row" style=${{ flexWrap: "wrap", gap: "8px" }}>
+                <label style=${{ display: "flex", alignItems: "center", gap: "8px", fontSize: "12.5px", cursor: "pointer", flex: "1 1 260px" }}>
+                  <input aria-label="Hostinger DNS yazma onayı" type="checkbox" checked=${depConfirmDns} onChange=${(e) => setDepConfirmDns(e.target.checked)}/>
+                  <span>${depDomain || "Alan adı"} için Hostinger DNS’e Web (A/www)${depMailId ? " ve Mail (MX/SPF/DMARC)" : ""} kayıtlarını eklemeyi onaylıyorum.</span>
+                </label>
+                <button type="button" class="gm-sw-btn" disabled=${busy === "dep-dns" || !depConfirmDns || !depDomain.trim()} onClick=${applyCombinedDns}>
+                  <${Icon} n="globe" s=${14}/><span>${busy === "dep-dns" ? "Yazılıyor…" : "Hostinger DNS’e Yaz"}</span>
+                </button>
+              </div>`}
+
+              <div style=${{ display: "flex", flexDirection: "column", gap: "6px" }}>
+                ${depSteps.map((s) => html`<div key=${s.n} class="gm-sw-row">
+                  <div class="gm-sw-row-info">
+                    <b>${s.title}</b>
+                    <small>${s.detail}</small>
+                  </div>
+                  <span class=${"gm-sw-badge " + (s.state === "done" ? "ok" : "")} style=${s.state === "error" ? { color: "#f87171" } : undefined}>
+                    ${s.state === "done" ? "Tamam" : s.state === "running" ? "Çalışıyor…" : s.state === "error" ? "Hata" : "Bekliyor"}
+                  </span>
+                </div>`)}
+              </div>
+
+              ${depLogs.length > 0 && html`<pre ref=${depLogRef} aria-live="polite" style=${{ margin: 0, maxHeight: "220px", overflow: "auto", padding: "12px", borderRadius: "10px", border: "1px solid var(--spectrum-line)", background: "var(--spectrum-bg)", color: "var(--spectrum-text)", fontFamily: "ui-monospace,SFMono-Regular,Menlo,monospace", fontSize: "12px", lineHeight: 1.5 }}>${depLogs.join("\n")}</pre>`}
+
+              ${depLiveUrl && html`<div class="gm-sw-row" role="status">
+                <div class="gm-sw-row-info">
+                  <b style=${{ color: "#22c55e" }}>Canlıda (SSL aktif)</b>
+                  <small>${depLiveUrl}</small>
+                </div>
+                <a class="gm-sw-btn primary" href=${depLiveUrl} target="_blank" rel="noopener noreferrer">Siteyi Aç</a>
+              </div>`}
+
+              <div style=${{ display: "flex", justifyContent: "flex-end", gap: "8px" }}>
+                <button type="submit" class="gm-sw-btn primary" disabled=${depRunning}>
+                  <${Icon} n="rocket" s=${14}/><span>${depRunning ? "Yayınlanıyor…" : "Sunucuya Canlıya Al"}</span>
+                </button>
+              </div>
+            </form>
+
+            ${depRuns.length > 0 && html`<section class="gm-sw-card" aria-label="Son yayın kayıtları">
+              <div class="gm-sw-card-h"><h3><${Icon} n="history" s=${15}/>Son Yayınlar</h3></div>
+              ${depRuns.slice(0, 6).map((r) => html`<div key=${r.id} class="gm-sw-row">
+                <div class="gm-sw-row-info">
+                  <b>${r.domain}</b>
+                  <small>${r.repo_url || r.app_id} · ${r.created}${r.error ? " · " + r.error : ""}</small>
+                </div>
+                <div style=${{ display: "flex", gap: "6px", alignItems: "center" }}>
+                  ${r.live_url && html`<a class="gm-sw-btn" href=${r.live_url} target="_blank" rel="noopener noreferrer">Aç</a>`}
+                  <span class=${"gm-sw-badge " + (r.status === "ok" ? "ok" : "")}>${r.status === "ok" ? "Yayında" : r.status === "running" ? "Sürüyor" : "Hata"}</span>
+                </div>
+              </div>`)}
+            </section>`}
+          `}
+
           <!-- SEKME 2: DOSYA YÖNETİMİ & UYGULAMA KURULUMU -->
           ${tab === "files" && html`
             <div class="gm-sw-hero">
@@ -631,6 +1064,8 @@ window.GitmappServerWorkspace = function ({ React, html, Icon, api, copyText, to
                       const preset = p === "hostinger" ? { smtpHost: "smtp.hostinger.com", smtpPort: 465, imapHost: "imap.hostinger.com", imapPort: 993 }
                         : p === "google_workspace" ? { smtpHost: "smtp.gmail.com", smtpPort: 465, imapHost: "imap.gmail.com", imapPort: 993 }
                         : p === "zoho" ? { smtpHost: "smtp.zoho.eu", smtpPort: 465, imapHost: "imap.zoho.eu", imapPort: 993 }
+                        : p === "yandex" ? { smtpHost: "smtp.yandex.com", smtpPort: 465, imapHost: "imap.yandex.com", imapPort: 993 }
+                        : p === "resend" ? { smtpHost: "smtp.resend.com", smtpPort: 465, imapHost: "", imapPort: 993 }
                         : {};
                       setMailForm((m) => ({ ...m, provider: p, ...preset }));
                     }}>
@@ -639,6 +1074,7 @@ window.GitmappServerWorkspace = function ({ React, html, Icon, api, copyText, to
                       <option value="google_workspace">Google Workspace</option>
                       <option value="zoho">Zoho Mail</option>
                       <option value="yandex">Yandex 360</option>
+                      <option value="resend">Resend (API / SMTP)</option>
                     </select>
                   </label>
                   <label class="gm-sw-field">Alan Adı
@@ -687,7 +1123,8 @@ window.GitmappServerWorkspace = function ({ React, html, Icon, api, copyText, to
                       <small>${c.smtpHost}:${c.smtpPort} · ${c.smtpUser || "-"}</small>
                       ${c.lastTestMsg && html`<small style=${{ color: c.lastTestOk ? "#22c55e" : "#f87171" }}>${c.lastTestMsg}</small>`}
                     </div>
-                    <div style=${{ display: "flex", gap: "4px" }}>
+                    <div style=${{ display: "flex", gap: "4px", flexWrap: "wrap" }}>
+                      ${(hostingerConnected || hostingerOverview?.connected) && html`<button type="button" class="gm-sw-btn" disabled=${busy === "dns-mail:" + c.id} onClick=${() => applyMailDns(c)}>${busy === "dns-mail:" + c.id ? "Yazılıyor…" : "Hostinger DNS’e Yaz"}</button>`}
                       <button type="button" class="gm-sw-btn" disabled=${busy === "test-mail:" + c.id} onClick=${() => testMail(c)}>${busy === "test-mail:" + c.id ? "Gönderiliyor…" : "Test Gönder"}</button>
                       <button type="button" class="gm-sw-btn danger" aria-label=${`${c.label} mail ayarını sil`} onClick=${() => deleteMail(c)}><${Icon} n="trash" s=${14}/></button>
                     </div>

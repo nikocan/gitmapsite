@@ -1492,7 +1492,7 @@ Sol kenardan sağa kaydırarak sol menüyü açar, sola kaydırarak kapatır; sa
 
 - **Kod & İnceleme Alanı:** `spectrum/code-workspace.js`, `spectrum/code-workspace.css` (Stüdyo › **Kod** ve **Değişiklikler** sekmeleri).
 - **Sunucu, Hostinger & Mail Alanı:** `spectrum/server-workspace.js`, `spectrum/server-workspace.css` (Stüdyo › **Sunucu** sekmesi ve Sağ Yan Panel › **Sunucu** sekmesi).
-- **Sunucu Modülü:** `server/hosting-workspace.mjs` (`GET/POST/DELETE /api/me/servers`, `POST /api/me/servers/:id/test`, `GET/PUT/DELETE /api/me/servers/:id/files`, `POST /api/me/servers/:id/deploy-app`, `GET /api/me/servers/:id/deployments`, `GET /api/me/hostinger/overview`, `GET /api/me/hostinger/dns`, `GET/PUT/DELETE /api/me/mail-config`, `POST /api/me/mail-config/:id/test`, `GET /api/me/github/tree`, `GET /api/me/github/file`).
+- **Sunucu Modülü:** `server/hosting-workspace.mjs` (`GET/POST/DELETE /api/me/servers`, `POST /api/me/servers/:id/test`, `GET/PUT/DELETE /api/me/servers/:id/files`, `POST /api/me/servers/:id/deploy-app`, `GET /api/me/servers/:id/deployments`, `GET /api/me/hostinger/overview`, `GET /api/me/hostinger/dns`, `POST /api/me/hostinger/dns/apply`, `GET/PUT/DELETE /api/me/mail-config`, `POST /api/me/mail-config/:id/test`, `GET /api/me/mail-config/:id/env-preview`, `POST /api/me/mail-config/:id/apply-dns`, `GET /api/me/github/tree`, `GET /api/me/github/file`).
 
 ### Ne yapar
 
@@ -1525,12 +1525,12 @@ Uygulama genelindeki eski sıcak/çamurlu gri sızıntılarını (`--workspace-f
 ### Nerede
 
 - **VPS Kurulum Betiği:** `scripts/setup-hostinger-vps.sh` (Docker, Docker Compose, Caddy ve systemd üzerinde çalışan `/opt/gitmapp-agent/server.js` kurulumu).
-- **Sunucu Modülü:** `server/hostinger-deploy.mjs` (`POST /api/deploy/hostinger`, `GET/PUT /api/deploy/hostinger/config`, `GET /api/deploy/hostinger/script`).
-- **Arayüz Bileşeni:** `index.html` (`PublishDrawer` çekmecesi ve Stüdyo sağ üstteki **Canlıya Al** düğmesi).
+- **Sunucu Modülü:** `server/hostinger-deploy.mjs` (`POST /api/deploy/hostinger` — Stüdyo veya doğrudan `source: "github_repo"`, `GET/PUT /api/deploy/hostinger/config`, `GET /api/deploy/hostinger/script`, `POST /api/deploy/hostinger/bootstrap-token`, `GET /api/deploy/hostinger/bootstrap/:token`, `POST /api/deploy/hostinger/health`).
+- **Arayüz Bileşeni:** `spectrum/publish-center.js` (Yayın Merkezi › Hosting & VPS) ve `spectrum/server-workspace.js` (**GitHub → Canlıya Al** sekmesi).
 
 ### Ne yapar
 
-Gitmapp'in ürettiği projeleri tek tıkla kullanıcının Ubuntu tabanlı Hostinger VPS sunucusuna otomatik olarak yayınlar, alan adını bağlar ve Caddy üzerinden sıfır ayar ile Let's Encrypt SSL sertifikası alır. Kullanıcı **Canlıya Al (Publish)** çekmecesinde Hostinger VPS IP adresi, Agent URL / Webhook Secret, alan adı ve Supabase `.env` bilgilerini girer (sırlar `encKey`/`decKey` ile şifreli saklanır); Hostinger DNS Zone için tek gerekli `A Kaydı -> VPS IP` bilgisini görür. **Yayınlamayı Başlat** tıklandığında önce proje GitHub'a aktarılır, ardından HMAC-SHA256 imzalı istekle VPS ajanı tetiklenir ve Docker build + Caddy SSL adımları canlı SSE loglarıyla gösterilerek tıklanabilir `https://{domain}` bağlantısı sunulur.
+Gitmapp'in ürettiği projeleri ya da doğrudan herhangi bir mevcut GitHub deposunu (üzerine yazmadan, seçili dal üzerinden) kullanıcının Ubuntu tabanlı Hostinger VPS sunucusuna otomatik olarak yayınlar, alan adını bağlar ve Caddy üzerinden sıfır ayar ile Let's Encrypt SSL sertifikası alır. Kullanıcı tek kullanımlık kurulum komutu (`curl ... | sudo bash`) üretebilir, VPS ajan sağlığını (`/health`, v2.0) test edebilir, kayıtlı mail profilinin `SMTP_*`/`IMAP_*`/`RESEND_API_KEY` ayarlarını maskeli önizlemeyle `.env` içine aktarabilir ve açık onayla Hostinger DNS Zone'a Web (`A`/`www`) + Mail (`MX`/`SPF`/`DMARC`) kayıtlarını yazdırabilir. `scripts/setup-hostinger-vps.sh` artık Vite/React/Vue/Astro SPA depoları için 2 aşamalı `node:22-alpine` → `nginx:alpine` Dockerfile üretir ve başlatma sonrası yerel port hazırlığını doğrular.
 
 ### Testler
 

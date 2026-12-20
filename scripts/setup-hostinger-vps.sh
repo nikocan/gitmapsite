@@ -296,44 +296,97 @@ function writeEnvFile(appDir, envObj) {
   return envPath;
 }
 
-function ensureDockerfile(appDir, log) {
+function ensureDockerfile(appDir, log, overridePort = 0) {
   const dfPath = path.join(appDir, "Dockerfile");
-  if (fs.existsSync(dfPath)) return detectContainerPort(fs.readFileSync(dfPath, "utf8"));
+  if (fs.existsSync(dfPath)) return overridePort || detectContainerPort(fs.readFileSync(dfPath, "utf8"));
 
   const pkgPath = path.join(appDir, "package.json");
   if (fs.existsSync(pkgPath)) {
-    log("Dockerfile bulunamadı; Node.js / Next.js için otomatik Dockerfile oluşturuluyor...");
-    let hasBuild = false;
-    try {
-      const pkg = JSON.parse(fs.readFileSync(pkgPath, "utf8"));
-      hasBuild = !!(pkg.scripts && pkg.scripts.build);
-    } catch {}
+    let pkg = {};
+    try { pkg = JSON.parse(fs.readFileSync(pkgPath, "utf8")) || {}; } catch {}
+    const scripts = pkg.scripts && typeof pkg.scripts === "object" ? pkg.scripts : {};
+    const hasBuild = !!scripts.build;
+    const hasStart = !!scripts.start;
+
+    if (hasStart) {
+      const port = overridePort || 3000;
+      log("Dockerfile bulunamadı; Node.js / Next.js için otomatik Dockerfile oluşturuluyor...");
+      const content = [
+        "FROM node:22-alpine",
+        "WORKDIR /app",
+        "COPY package*.json ./",
+        "RUN npm install --no-audit --no-fund",
+        "COPY . .",
+        ...(hasBuild ? ["RUN npm run build"] : []),
+        "ENV NODE_ENV=production",
+        `ENV PORT=${port}`,
+        `EXPOSE ${port}`,
+        'CMD ["npm", "start"]'
+      ].join("\n") + "\n";
+      fs.writeFileSync(dfPath, content, "utf8");
+      return port;
+    }
+
+    if (hasBuild) {
+      const port = overridePort || 80;
+      log("Dockerfile bulunamadı; statik SPA (Vite/React/Vue/Astro) için 2 aşamalı Dockerfile oluşturuluyor...");
+      const spaConf = [
+        "server {",
+        `  listen ${port};`,
+        "  root /usr/share/nginx/html;",
+        "  index index.html;",
+        "  location / {",
+        "    try_files $uri $uri/ /index.html;",
+        "  }",
+        "}"
+      ].join("\n") + "\n";
+      fs.writeFileSync(path.join(appDir, ".gitmapp-nginx.conf"), spaConf, "utf8");
+      const content = [
+        "FROM node:22-alpine AS builder",
+        "WORKDIR /app",
+        "COPY package*.json ./",
+        "RUN npm install --no-audit --no-fund",
+        "COPY . .",
+        "RUN npm run build",
+        "RUN mkdir -p /out && (test -d dist && cp -r dist/. /out/ || test -d build && cp -r build/. /out/ || test -d out && cp -r out/. /out/)",
+        "FROM nginx:alpine",
+        "COPY .gitmapp-nginx.conf /etc/nginx/conf.d/default.conf",
+        "COPY --from=builder /out /usr/share/nginx/html",
+        `EXPOSE ${port}`,
+        'CMD ["nginx", "-g", "daemon off;"]'
+      ].join("\n") + "\n";
+      fs.writeFileSync(dfPath, content, "utf8");
+      return port;
+    }
+
+    const port = overridePort || 3000;
+    log("Dockerfile bulunamadı; Node.js için varsayılan Dockerfile oluşturuluyor...");
     const content = [
       "FROM node:22-alpine",
       "WORKDIR /app",
       "COPY package*.json ./",
       "RUN npm install --no-audit --no-fund",
       "COPY . .",
-      ...(hasBuild ? ["RUN npm run build"] : []),
       "ENV NODE_ENV=production",
-      "ENV PORT=3000",
-      "EXPOSE 3000",
+      `ENV PORT=${port}`,
+      `EXPOSE ${port}`,
       'CMD ["npm", "start"]'
     ].join("\n") + "\n";
     fs.writeFileSync(dfPath, content, "utf8");
-    return 3000;
+    return port;
   }
 
+  const port = overridePort || 80;
   log("Dockerfile bulunamadı; statik web uygulaması için nginx:alpine Dockerfile oluşturuluyor...");
   const staticDf = [
     "FROM nginx:alpine",
     "COPY . /usr/share/nginx/html",
     "RUN rm -f /usr/share/nginx/html/.env /usr/share/nginx/html/Dockerfile",
-    "EXPOSE 80",
+    `EXPOSE ${port}`,
     'CMD ["nginx", "-g", "daemon off;"]'
   ].join("\n") + "\n";
   fs.writeFileSync(dfPath, staticDf, "utf8");
-  return 80;
+  return port;
 }
 
 function detectContainerPort(dockerfileText) {
@@ -412,7 +465,9 @@ async function deployApp(payload, emit) {
     log(`.env dosyası yazıldı (${Object.keys(payload.env || {}).length} değişken)`);
 
     // 3. Dockerfile ve port hazırla
-    const containerPort = ensureDockerfile(appDir, log);
+    const rawOverride = Number(payload.containerPort || 0);
+    const overridePort = Number.isInteger(rawOverride) && rawOverride >= 1 && rawOverride <= 65535 ? rawOverride : 0;
+    const containerPort = ensureDockerfile(appDir, log, overridePort);
     const hostPort = await allocatePort(appName, state);
     const imageTag = `gitmapp-${appName}:latest`;
     const containerName = `gitmapp-${appName}`;
@@ -438,6 +493,20 @@ async function deployApp(payload, emit) {
       {},
       log
     );
+
+    // Yerel TCP hazırlık kontrolü (en fazla 4 sn, ölümcül değil)
+    let portReady = false;
+    for (let i = 0; i < 8; i++) {
+      portReady = await new Promise((resolve) => {
+        const s = net.connect({ host: "127.0.0.1", port: hostPort });
+        s.setTimeout(500, () => { s.destroy(); resolve(false); });
+        s.on("connect", () => { s.destroy(); resolve(true); });
+        s.on("error", () => { s.destroy(); resolve(false); });
+      });
+      if (portReady) break;
+      await new Promise((r) => setTimeout(r, 500));
+    }
+    log(portReady ? `Konteyner yerel portta hazır (127.0.0.1:${hostPort})` : `Uyarı: konteyner portu (${hostPort}) henüz yanıt vermedi; logları kontrol et.`);
 
     emit({ type: "step", step: 2, status: "done", title: "Adım 2: Docker Build Tamamlandı", detail: `Konteyner localhost:${hostPort} üzerinde çalışıyor` });
 
@@ -487,7 +556,7 @@ const server = http.createServer(async (req, res) => {
   if (req.method === "GET" && url.pathname === "/health") {
     const state = loadState();
     res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
-    return res.end(JSON.stringify({ ok: true, service: "gitmapp-agent", apps: Object.keys(state.apps || {}).length }));
+    return res.end(JSON.stringify({ ok: true, service: "gitmapp-agent", version: "2.0", apps: Object.keys(state.apps || {}).length }));
   }
 
   if (req.method !== "POST" || (url.pathname !== "/deploy" && url.pathname !== "/webhook")) {

@@ -3674,6 +3674,7 @@ registerHostingerDeploy({
   db, route, need, ownApp, ghApi, slugify, encKey, decKey,
   requireApproval: (a) => radarRelease.requireApproval(a),
   appHost: CFG.appHost,
+  apiUrl: CFG.api,
   allowLocal: E.HOSTINGER_DEPLOY_ALLOW_LOCAL === "1" || E.DEPO_ALLOW_LOCAL === "1",
   scriptPath: path.resolve(path.dirname(new URL(import.meta.url).pathname), "../scripts/setup-hostinger-vps.sh")
 });
