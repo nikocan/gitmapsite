@@ -16,6 +16,20 @@ Bu bölüm ve [OpenAI geçiş sözleşmesi](docs/OPENAI-GECISI.md) güncel 9.0 d
 
 # Gitmapsite — Uygulama Dünyası
 
+## Web & GitHub Yakalama, Görsel Arama ve Ortak Sepet (v9.50.4)
+
+### Nerede
+- Sunucu: `server/web-github-research.mjs` (`registerWebGithubResearch`, `server/server.mjs` içinde bağlı).
+- Arayüz: `spectrum/right-web-panel.js`, `spectrum/right-web-panel.css`, `spectrum/seven-studio.js`, `spectrum/dot.js`, `spectrum/dot-bridge.js`.
+
+### Ne yapar
+- **Birleşik Araştırma Merkezi (`POST /api/research/hub`):** Web (`flow-research.mjs`), açık lisanslı görseller (Brave/Wikimedia Commons + Openverse CC API, `publicUrl` SSRF filtreli) ve GitHub depo aramasını paralel çalıştırır; ara sonuçların her biri tek tıkla yakalanabilir.
+- **GitHub Derin İnceleyici (`POST /api/research/github/inspect`):** `sahip/depo` veya GitHub URL'lerinden depo bilgisi, teknoloji yığını, README metni, README görselleri, dosya ağacı ve tek dosya içeriğini güvenli sınırlarla okur (giriş gerektirir).
+- **Ortak Yakalama Sepeti (`GET/POST/DELETE /api/research/captures`):** `research_captures` tablosunda kullanıcıya izole saklanan yakalamalar (`web_page`, `web_result`, `image`, `design_dna`, `github_repo`, `github_file`, `snippet`) Web Yakalama, Stüdyo ve Oti asistan (`web_ara`, `github_arastir`, `gorsel_ara`, `yakala_ve_aktar`, `yakalananlari_oku`) arasında canlı eşitlenir.
+
+### Testler
+`node --test server/web-github-research.test.mjs server/web-capture-oti-v9504.test.mjs`
+
 ## Asistan Stüdyosu, Veri Köprüsü, Canlı Web Yayını ve Hazırlık Kontrol Merkezi (v9.49.0)
 
 ### Nerede

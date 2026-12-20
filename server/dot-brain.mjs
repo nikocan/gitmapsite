@@ -70,7 +70,11 @@ export const DOT_TOOL_CATALOG = Object.freeze([
   { name: "sistem_durumu", risk: 0, auto: true, summary: "Bağlantılar, modeller, beceriler, MCP ve yayın durumunu okur." },
   { name: "beceri_ve_sablon_ara", risk: 0, auto: true, summary: "Hedefe uygun Gitmapp becerilerini ve şablonlarını bulur." },
   { name: "canli_kontrol", risk: 0, auto: true, summary: "Yayındaki https:// adresinin durumunu, SSL ve temel sağlığını doğrular." },
-  { name: "web_ara", risk: 0, auto: true, summary: "İnternette canlı arama yapar ve hedef sayfayı etkileşimli önizleme tuvalinde açar." },
+  { name: "web_ara", risk: 0, auto: true, summary: "İnternette web, görsel veya GitHub deposu araması yapar ve sonuçları Web Yakalama modülünde açar." },
+  { name: "github_arastir", risk: 0, auto: true, summary: "GitHub depolarını arar veya belirtilen sahip/depo içeriğini (README, görseller, dosyalar) Web Yakalama modülünde inceler." },
+  { name: "gorsel_ara", risk: 0, auto: true, summary: "Web ve açık lisanslı kaynaklarda tasarım görseli arar, Web Yakalama galerisinde açar." },
+  { name: "yakala_ve_aktar", risk: 1, auto: true, summary: "Web sayfasını, arama sonucunu, görseli veya GitHub deposunu Ortak Yakalama Sepetine kaydeder ve isterse Stüdyo'ya aktarır." },
+  { name: "yakalananlari_oku", risk: 0, auto: true, summary: "Kullanıcının Web & GitHub Yakalama sepetindeki kayıtlı sayfaları, görselleri, tasarım DNA'larını ve depoları okur." },
   { name: "dal_durumu", risk: 0, auto: true, summary: "Projenin dallarını, main farklarını, çakışma durumunu ve açık PR'ları okur." },
   { name: "dal_ac", risk: 1, auto: true, summary: "Projede yeni bir çalışma dalı açar ve Geliştir ekranında bu dalda devam edilmesini sağlar." },
   { name: "dal_degistir", risk: 1, auto: true, summary: "Mevcut bir çalışma dalına geçer ve çalışmayı o dalda sürdürür." },
@@ -234,7 +238,8 @@ export function buildDotSystemContext({
   adminMode = false,
   workspaceMode = "",
   multiRepos = null,
-  repoRouting = null
+  repoRouting = null,
+  researchCaptures = null
 }) {
   const safeCount = (sql, ...args) => {
     try { return Number(db?.prepare(sql).get(...args)?.n || 0); } catch { return 0; }
@@ -418,6 +423,40 @@ export function buildDotSystemContext({
           visualSummary: clip(repoRouting.visualSummary || "", 220) || null,
         }
       : null,
+    researchCaptures: (() => {
+      const dbCaps = uid ? safeAll("SELECT id, kind, title, url, repo, file_path, summary, image_url, created_at FROM research_captures WHERE user_id=? ORDER BY created_at DESC LIMIT 8", uid).map((r) => ({
+        id: clip(r.id, 64),
+        kind: clip(r.kind, 24),
+        title: clip(r.title, 120),
+        url: clip(r.url || "", 240),
+        repo: clip(r.repo || "", 120),
+        filePath: clip(r.file_path || "", 180),
+        summary: clip(r.summary || "", 220),
+        imageUrl: clip(r.image_url || "", 240)
+      })) : [];
+      const clientCaps = Array.isArray(researchCaptures)
+        ? researchCaptures.slice(0, 8).map((c) => ({
+            id: clip(c?.id || "", 64),
+            kind: clip(c?.kind || "web_result", 24),
+            title: clip(c?.title || "", 120),
+            url: clip(c?.url || "", 240),
+            repo: clip(c?.repo || "", 120),
+            filePath: clip(c?.filePath || "", 180),
+            summary: clip(c?.summary || "", 220),
+            imageUrl: clip(c?.imageUrl || "", 240)
+          })).filter((c) => c.title)
+        : [];
+      const seen = new Set();
+      const merged = [];
+      for (const item of [...clientCaps, ...dbCaps]) {
+        const k = `${item.kind}|${item.url}|${item.repo}|${item.filePath}|${item.title}`;
+        if (seen.has(k)) continue;
+        seen.add(k);
+        merged.push(item);
+        if (merged.length >= 10) break;
+      }
+      return merged;
+    })(),
     openDevelopments: user?.id ? listOpenDevelopments(db, user, { adminMode }) : listOpenDevelopments(null, null)
   };
 }
@@ -646,6 +685,7 @@ export function buildDotSovereignPrompt({ channel = "text", timing, context, pol
       workspaceRepos: context.workspaceRepos,
       activeRepo: context.activeRepo,
       repoRouting: context.repoRouting,
+      researchCaptures: context.researchCaptures,
       connectors: context.capabilities?.connectors,
       lastDeploy: context.capabilities?.lastHostingerDeploy,
       ...(isGitAdmin && context.inventory ? { inventory: context.inventory } : {}),
@@ -663,7 +703,8 @@ export function buildDotSovereignPrompt({ channel = "text", timing, context, pol
       "Kullanıcı 'dallar neler', 'hangi daldayız', 'PR var mı' dediğinde dal_durumu aracını çağır; 'yeni dal aç / ... dalına geç' dediğinde dal_ac veya dal_degistir çağır; 'PR aç / güncelle' dediğinde pr_ac aracını çağır (birleştirmeyi otomatik yapma).",
       "Kullanıcı 'yeni proje / yeni çalışma / uygulama yap / site kur' dediğinde açık Stüdyo oturumu olmasa bile yeni_proje_baslat aracını kullan.",
       "Kullanıcı 'önizlemeyi aç / kapat', 'tasarıma geç', 'kodu göster', 'web gezginini aç', 'çalışma panelini aç', 'üst menüyü aç', 'açık temaya / koyu temaya / sistem temasına geç' dediğinde gorunum_ayarla aracını çağır.",
-      "Kullanıcı internette bir şey aramak veya web sitesi açmak istediğinde web_ara aracını çağır.",
+      "Kullanıcı internette bir şey aramak veya web sitesi açmak istediğinde web_ara aracını çağır (mode: 'all'|'web'|'images'|'github').",
+      "Kullanıcı GitHub reposu aramak veya bir sahip/depo içeriğini (README, görseller, dosyalar) incelemek istediğinde github_arastir aracını çağır. Tasarım görseli/fotoğraf aramak istediğinde gorsel_ara çağır. Ortak Yakalama Sepetindeki kayıtları görmek için yakalananlari_oku; bir kaynağı yakalayıp Stüdyo'ya aktarmak için yakala_ve_aktar çağır.",
       "Kullanıcı görsel, şeffaf varlık veya SVG tasarımı istediğinde gorsel_uret_nb3 aracını çağır. Bu eski araç adı artık yalnız OpenAI görsel üretimine gider.",
       "Kullanıcı acemi bile olsa 'kişisel ajanımı kur / oluştur / telefonuma indirilebilir yap / hepsini ayarla' dediğinde kisisel_ajan_otopilot_kur aracını çağır: tek seferde uygun mobil arayüz şablonunu seç, 7/24 bulutu ve başlangıç modüllerini kur, ardından #dot-fabrika?agent=<id>&sekme=telefon önizlemesini aç.",
       "Kullanıcı telefon arayüzünü değiştirmek istediğinde ('gündüz sade yap', 'hızlı tahsilat ekle', 'komuta kartı şablonuna geç') kisisel_ajan_arayuz_gelistir aracını çağır.",
@@ -700,7 +741,8 @@ export function buildDotSovereignPrompt({ channel = "text", timing, context, pol
     'Kullanıcı "ne durumdayız", "ne oldu", "bitti mi" gibi bir durum sorusu sorduğunda yalnızca bağlamdaki gerçek studio/project/openDevelopments verisini 1-2 sade cümlede özetle ve gerekiyorsa tek bir somut sıradaki adım öner; yeni gereksiz proje/değişiklik taslağı üretme.',
     'Akış ilerlerken capabilities.matchedSkills içindeki ilgili Gitmapp becerilerini tasarıma ve işlevlere yön vermek için öner (ör. form doğrulama, tasarım DNA, saha/CRM şablonları).',
     'Kullanıcı mevcut Stüdyo veya Kod Ajanı projesinde değişiklik/özellik istiyorsa (yalnız açık proje veya Stüdyo varken) proposal alanına {"kind":"work","text":"net görev özeti"} koy.',
-    'Kullanıcı internette canlı arama, araştırma veya örnek site incelemesi istediğinde webSearch alanına {"query":"arama sorgusu","autoPreview":true} ve uiActions içine {"type":"web_search","query":"arama sorgusu","label":"Canlı web araması ve önizleme"} ekle; arama sonuçlarının ilk sayfası tuvalde otomatik önizlenir.',
+    'Kullanıcı internette canlı arama, araştırma veya örnek site incelemesi istediğinde webSearch alanına {"query":"arama sorgusu","mode":"all|web|images|github","autoPreview":true} ve uiActions içine {"type":"web_search","query":"arama sorgusu","mode":"all|web|images|github","label":"Canlı araştırma"} ekle.',
+    'WEB & GITHUB YAKALAMA MODÜLÜ: Sağ paneldeki Web Yakalama modülü Ortak / Web / Görseller / GitHub / Sepet kipleriyle çalışır ve Ortak Yakalama Sepetini (researchCaptures) Stüdyo ile canlı paylaşır. Kullanıcı GitHub deposu aramak veya sahip/depo incelemek isterse uiActions içine {"type":"github_research","query":"sorgu","repo":"sahip/depo","path":"","label":"GitHub araştırması"}; görsel/fotoğraf aramak isterse {"type":"image_research","query":"sorgu","label":"Görsel araması"}; Web Yakalama veya Sepeti açmak isterse {"type":"open_web_capture","mode":"all|web|images|github|tray","query":"...","url":"...","repo":"","label":"Web Yakalama açılıyor"}; yakalanan kaynaklarla Stüdyo üretimini başlatmak isterse {"type":"capture_to_studio","kind":"app|site|game","prompt":"eksiksiz görev","label":"Yakalananlarla Stüdyo açılıyor"} ekle. Bağlamdaki researchCaptures doluysa yanıtında bunları bildiğini ve Stüdyo ile birleştirebileceğini belirt.',
     'Kullanıcı proje dallarını incelemek, birleşim önizlemesi görmek, yeni dal açmak, başka dala geçmek veya PR açmak istediğinde branchAction alanına {"action":"inspect|merge_preview|open_pr|create_branch|switch_branch","appId":"","branch":"","base":"main","branches":[],"into":"main","title":""} koy ve uygun uiActions ekle: inceleme için {"type":"branch_inspect","label":"Dallar ve PR durumu açılıyor"}, yeni dal için {"type":"create_branch","name":"ozellik/ad","base":"main","label":"Yeni dal açılıyor"}, dal değişimi için {"type":"switch_branch","name":"dal-adi","label":"Dala geçiliyor"}, PR için {"type":"open_pr","branch":"dal-adi","title":"PR başlığı","label":"PR oluşturuluyor"} (birleştirme her zaman insan onayıyla yapılır).',
     'Kullanıcı mevcut çalışma dalında commit oluşturmak, açık PR\'ı birleştirmek veya push / canlı yayın başlatmak istediğinde işlemi asla onay almadan yapılmış sayma; tek tık onay kartı göstermek için proposal alanına sırasıyla {"kind":"commit","appId":"","branch":"","message":"kısa commit açıklaması"}, {"kind":"merge_pr","appId":"","number":1,"branch":"","into":"main","title":""} veya {"kind":"push_publish","appId":"","branch":"","domain":"varsa alan adı","target":"github|live|both"} koy.',
     'Yanıtın sonuna kullanıcının tek dokunuşla seçebileceği en fazla 3 kısa devam/seçenek çipi ekle: "suggestions":["Kısa seçenek 1","Kısa seçenek 2"] (her biri en fazla 48 karakter).',
@@ -794,7 +836,27 @@ function sanitizeUiActions(rawActions, { adminMode = false } = {}) {
       out.push({ type: "open_canvas", tab: act.tab, label: label || "Etkileşimli tuval açılıyor" });
     } else if (act.type === "web_search" && typeof act.query === "string" && act.query.trim().length >= 2) {
       const url = typeof act.url === "string" && /^https?:\/\//i.test(act.url.trim()) ? act.url.trim().slice(0, 400) : "";
-      out.push({ type: "web_search", query: clip(act.query, 200), ...(url ? { url } : {}), label: label || "Canlı web araması yapılıyor" });
+      const mode = ["all", "web", "images", "github"].includes(act.mode) ? act.mode : "web";
+      out.push({ type: "web_search", query: clip(act.query, 200), mode, ...(url ? { url } : {}), label: label || "Canlı web araması yapılıyor" });
+    } else if (act.type === "open_web_capture") {
+      const mode = ["all", "web", "images", "github", "tray"].includes(act.mode) ? act.mode : "all";
+      const query = clip(act.query || "", 200);
+      const url = typeof act.url === "string" && /^https?:\/\//i.test(act.url.trim()) ? act.url.trim().slice(0, 400) : "";
+      const repo = typeof act.repo === "string" && /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(act.repo.trim()) ? act.repo.trim() : "";
+      out.push({ type: "open_web_capture", mode, ...(query ? { query } : {}), ...(url ? { url } : {}), ...(repo ? { repo } : {}), label: label || "Web Yakalama açılıyor" });
+    } else if (act.type === "github_research") {
+      const query = clip(act.query || "", 200);
+      const repo = typeof act.repo === "string" && /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(act.repo.trim()) ? act.repo.trim() : "";
+      const path = clip(act.path || "", 240);
+      if (query.length >= 2 || repo) {
+        out.push({ type: "github_research", ...(query ? { query } : {}), ...(repo ? { repo } : {}), ...(path ? { path } : {}), label: label || (repo ? `${repo} inceleniyor` : "GitHub araştırması yapılıyor") });
+      }
+    } else if (act.type === "image_research" && typeof act.query === "string" && act.query.trim().length >= 2) {
+      out.push({ type: "image_research", query: clip(act.query, 200), label: label || "Görsel araması yapılıyor" });
+    } else if (act.type === "capture_to_studio") {
+      const kind = ["app", "site", "game"].includes(act.kind) ? act.kind : "app";
+      const prompt = clip(act.prompt || "", 2000);
+      out.push({ type: "capture_to_studio", kind, ...(prompt ? { prompt } : {}), label: label || "Yakalananlar Stüdyo’ya aktarılıyor" });
     } else if (act.type === "branch_inspect") {
       const appId = typeof act.appId === "string" ? clip(act.appId, 64) : "";
       out.push({ type: "branch_inspect", ...(appId ? { appId } : {}), label: label || "Dallar ve PR durumu inceleniyor" });
@@ -1021,15 +1083,23 @@ function inferWebSearch(userQuery) {
   const q = String(userQuery || "").trim();
   if (!q) return null;
   const urlMatch = q.match(/https?:\/\/[^\s<>"{}|\\^`[\]]+/i);
+  const ghRepoMatch = q.match(/\b([A-Za-z0-9](?:[A-Za-z0-9-]{0,38})\/[A-Za-z0-9_.-]{2,100})\b/);
   const slashMatch = q.match(/^\/ara[şs]t[ıi]r\s+(.+)$/i);
   const searchVerb = /(?:internette|web['’]?[dt]e|canl[ıi])\s+(?:ara|ara[şs]t[ıi]r|bul|bak|incele)/i.test(q) ||
     /\b(?:google|web)\s*(?:ar[aı]|ara[şs]t[ıi]r)/i.test(q);
-  if (!urlMatch && !slashMatch && !searchVerb) return null;
+  const ghVerb = /\b(?:github|repo|repolar|a[çc][ıi]k\s*kaynak)\b/i.test(q) && /\b(?:ara|ara[şs]t[ıi]r|bul|incele|getir|a[çc]|yakala)\b/i.test(q);
+  const imgVerb = /\b(?:g[öo]rsel|resim|foto[ğg]raf|image|photo)(?:ler|leri|lerini|lar|lari|i|ini)?\s*(?:ara|bul|getir|ara[şs]t[ıi]r)/i.test(q);
+  const bothVerb = /\b(?:hem\s+web\s+hem\s+github|web\s+ve\s+github)\b/i.test(q);
+
+  if (!urlMatch && !slashMatch && !searchVerb && !ghVerb && !imgVerb && !bothVerb) return null;
+
+  const mode = bothVerb ? "all" : (ghVerb || (ghRepoMatch && /github\.com/i.test(q))) ? "github" : imgVerb ? "images" : "web";
   const cleaned = slashMatch
     ? slashMatch[1].trim()
-    : q.replace(/^(?:internette|web['’]?[dt]e|canl[ıi])\s+/i, "").replace(/\b(?:ara|ara[şs]t[ıi]r)\b/gi, "").trim() || q;
+    : q.replace(/^(?:internette|web['’]?[dt]e|canl[ıi]|github['’]?[dt]a)\s+/i, "").replace(/\b(?:ara|ara[şs]t[ıi]r|yakala)\b/gi, "").trim() || q;
   return {
     query: clip(cleaned || q, 200),
+    mode,
     autoPreview: true,
     ...(urlMatch ? { url: urlMatch[0].slice(0, 400) } : {})
   };
@@ -1120,6 +1190,7 @@ export function parseSovereignReply(value, { canWork = false, now = Date.now(), 
   const webSearch = parsed.webSearch && typeof parsed.webSearch.query === "string" && parsed.webSearch.query.trim().length >= 2
     ? {
         query: clip(parsed.webSearch.query, 200),
+        mode: ["all", "web", "images", "github"].includes(parsed.webSearch.mode) ? parsed.webSearch.mode : (inferredSearch?.mode || "web"),
         autoPreview: parsed.webSearch.autoPreview !== false,
         ...(typeof parsed.webSearch.url === "string" && /^https?:\/\//i.test(parsed.webSearch.url.trim()) ? { url: parsed.webSearch.url.trim().slice(0, 400) } : {})
       }

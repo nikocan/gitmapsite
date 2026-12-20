@@ -103,6 +103,145 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
     try { localStorage.setItem(key, JSON.stringify(val)); } catch {}
   };
 
+  const RESEARCH_CAPTURES_KEY = "gmResearchCaptures";
+  const RESEARCH_CAPTURES_EVENT = "gm:captures-changed";
+  const parseGhRefClient = (raw) => {
+    const s = String(raw || "").trim();
+    if (!s || /\s/.test(s)) return null;
+    const u = s.match(/^(?:https?:\/\/)?(?:www\.)?github\.com\/([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+?)(?:\.git)?(?:\/(tree|blob)\/([^/?#\s]+)(?:\/([^?#\s]+))?)?(?:[/?#].*)?$/i);
+    if (u) return { owner: u[1], repo: u[2], fullName: `${u[1]}/${u[2]}`, branch: u[4] || "", path: u[5] || "" };
+    const m = s.match(/^([A-Za-z0-9](?:[A-Za-z0-9-]{0,38}))\/([A-Za-z0-9_.-]{1,100})$/);
+    if (!m || m[2] === "." || m[2] === ".." || /\.(?:png|jpe?g|webp|gif|svg|css|js|html?)$/i.test(m[2])) return null;
+    return { owner: m[1], repo: m[2], fullName: `${m[1]}/${m[2]}`, branch: "", path: "" };
+  };
+  const CAPTURE_KIND_LABELS = {
+    web_page: "Web",
+    web_result: "Web Sonuç",
+    image: "Görsel",
+    design_dna: "DNA",
+    github_repo: "GitHub Repo",
+    github_file: "GitHub Kod",
+    snippet: "Not"
+  };
+  const QUICK_RESEARCH_SUGGESTIONS = [
+    { label: "GitHub: React dashboard", query: "react dashboard", mode: "github" },
+    { label: "Görsel: modern mimari", query: "modern mimari tasarım", mode: "images" },
+    { label: "Web: stripe.com", query: "https://stripe.com", mode: "web" },
+    { label: "Ortak: SaaS landing UI", query: "saas landing ui", mode: "all" }
+  ];
+  const createCaptureStore = () => {
+    const readLocal = () => {
+      const arr = readStorageJson(RESEARCH_CAPTURES_KEY, []);
+      return Array.isArray(arr) ? arr.filter((x) => x && x.title).slice(0, 60) : [];
+    };
+    const emit = (items) => {
+      try { window.dispatchEvent(new CustomEvent(RESEARCH_CAPTURES_EVENT, { detail: items })); } catch {}
+    };
+    const writeLocal = (items) => {
+      const clean = Array.isArray(items) ? items.slice(0, 60) : [];
+      writeStorageJson(RESEARCH_CAPTURES_KEY, clean);
+      emit(clean);
+      return clean;
+    };
+    return {
+      list: readLocal,
+      summary: () => readLocal().slice(0, 12).map((c) => ({
+        id: c.id,
+        kind: c.kind,
+        title: String(c.title || "").slice(0, 120),
+        url: c.url || "",
+        repo: c.repo || "",
+        filePath: c.filePath || "",
+        summary: String(c.summary || "").slice(0, 260),
+        imageUrl: c.imageUrl || ""
+      })),
+      async syncFromServer(signedIn) {
+        if (!signedIn) return readLocal();
+        try {
+          const res = await api("GET", "/api/research/captures");
+          if (Array.isArray(res?.captures)) return writeLocal(res.captures);
+        } catch {}
+        return readLocal();
+      },
+      async add(item, signedIn) {
+        if (!item || !item.title) return null;
+        const entry = {
+          id: item.id || ("cap_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7)),
+          kind: item.kind || "web_result",
+          title: String(item.title).slice(0, 180),
+          url: item.url || "",
+          repo: item.repo || "",
+          filePath: item.filePath || "",
+          summary: String(item.summary || "").slice(0, 1200),
+          imageUrl: item.imageUrl || "",
+          payload: item.payload && typeof item.payload === "object" ? item.payload : {},
+          sourceSurface: item.sourceSurface || "web_panel",
+          createdAt: Date.now()
+        };
+        const current = readLocal();
+        const deduped = current.filter((x) => !(x.kind === entry.kind && (x.url || "") === entry.url && (x.repo || "") === entry.repo && (x.filePath || "") === entry.filePath));
+        writeLocal([entry, ...deduped]);
+        if (signedIn) {
+          try {
+            const res = await api("POST", "/api/research/captures", {
+              kind: entry.kind,
+              title: entry.title,
+              url: entry.url,
+              repo: entry.repo,
+              filePath: entry.filePath,
+              summary: entry.summary,
+              imageUrl: entry.imageUrl,
+              payload: entry.payload,
+              sourceSurface: entry.sourceSurface
+            });
+            if (res?.capture?.id) {
+              const latest = readLocal().map((x) => (x.id === entry.id ? res.capture : x));
+              writeLocal(latest);
+              return res.capture;
+            }
+          } catch {}
+        }
+        return entry;
+      },
+      async remove(id, signedIn) {
+        const next = readLocal().filter((x) => x.id !== id);
+        writeLocal(next);
+        if (signedIn && id && !String(id).startsWith("cap_")) {
+          try { await api("DELETE", "/api/research/captures/" + encodeURIComponent(id)); } catch {}
+        }
+        return next;
+      },
+      async clear(signedIn) {
+        writeLocal([]);
+        if (signedIn) {
+          try { await api("DELETE", "/api/research/captures"); } catch {}
+        }
+        return [];
+      },
+      buildPrompt(items, targetKind = "site") {
+        const list = Array.isArray(items) ? items : [items].filter(Boolean);
+        if (!list.length) return "";
+        const targetLabel = targetKind === "app" ? "uygulama" : targetKind === "game" ? "oyun" : "web sitesi";
+        const lines = list.slice(0, 10).map((c, idx) => {
+          const kLabel = CAPTURE_KIND_LABELS[c.kind] || c.kind;
+          const ref = c.repo ? `${c.repo}${c.filePath ? " · " + c.filePath : ""}` : (c.url || "");
+          return `${idx + 1}. [${kLabel}] ${c.title}${ref ? " (" + ref + ")" : ""}${c.summary ? " — " + String(c.summary).slice(0, 220) : ""}`;
+        });
+        return `Yakalanan ${list.length} kaynağı referans alarak modern, mobil uyumlu ve eksiksiz bir Türkçe ${targetLabel} tasarla:\n\n${lines.join("\n")}`;
+      },
+      sendToOti(items, promptHint = "") {
+        const list = Array.isArray(items) ? items : [items].filter(Boolean);
+        if (!list.length) return;
+        const text = promptHint || `Yakalanan ${list.length} kaynağı incele, karşılaştır ve Stüdyo için en iyi üretim planını öner.`;
+        try {
+          window.dispatchEvent(new CustomEvent("gm:dot-open", { detail: { panel: "chat" } }));
+          window.dispatchEvent(new CustomEvent("gm:oti-web-capture", { detail: { items: list, prompt: text } }));
+        } catch {}
+      }
+    };
+  };
+  const captureStore = window.GitmappCaptureStore || (window.GitmappCaptureStore = createCaptureStore());
+
   const toDesignProfile = (dna, overrides, selectedSections = null) => {
     if (!dna) return null;
     const roles = { ...(dna.palette?.roles || {}), ...(overrides || {}) };
@@ -389,8 +528,32 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
     const [{ entries: history, index: histIdx }, setNavigation] = useState({ entries: [], index: -1 });
     const [recentUrls, setRecentUrls] = useState(() => {
       const list = readStorageJson("gmRightWebRecent", []);
-      return Array.isArray(list) ? list.filter((x) => x && x.url).slice(0, 6) : [];
+      return Array.isArray(list) ? list.filter((x) => x && x.url).slice(0, 20) : [];
     });
+    const [omniOpen, setOmniOpen] = useState(false);
+    const [omniIdx, setOmniIdx] = useState(-1);
+    const omniInputRef = useRef(null);
+    const [researchMode, setResearchMode] = useState("all"); // "all" | "web" | "images" | "github" | "tray"
+    const [hubResults, setHubResults] = useState(null);
+    const [hubBusy, setHubBusy] = useState(false);
+    const [hubError, setHubError] = useState("");
+    const [ghSort, setGhSort] = useState("stars");
+    const [ghInspect, setGhInspect] = useState(null);
+    const [ghInspectBusy, setGhInspectBusy] = useState(false);
+    const [ghInspectErr, setGhInspectErr] = useState("");
+    const [ghFileQueryLocal, setGhFileQueryLocal] = useState("");
+    const [ghFileBusyLocal, setGhFileBusyLocal] = useState(false);
+    const [captures, setCaptures] = useState(() => captureStore.list());
+    useEffect(() => {
+      const syncCaps = (ev) => setCaptures(Array.isArray(ev?.detail) ? ev.detail : captureStore.list());
+      addEventListener(RESEARCH_CAPTURES_EVENT, syncCaps);
+      return () => removeEventListener(RESEARCH_CAPTURES_EVENT, syncCaps);
+    }, []);
+    useEffect(() => {
+      if (researchMode === "tray" && auth?.user?.id) {
+        captureStore.syncFromServer(true).then((list) => setCaptures(list)).catch(() => {});
+      }
+    }, [researchMode, auth?.user?.id]);
 
     const [device, setDevice] = useState(() => window.matchMedia("(max-width: 600px)").matches ? "mobile" : "desktop");
     const [fitPane, setFitPane] = useState(true);
@@ -552,30 +715,166 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
       setTypedUrl(research.query || research.url);
       setResults({ ...research, loading: false });
       setSearchImage(research.images[0] || null);
+      if (research.kind === "images") setResearchMode("images");
       setShowResults(true);
       if (research.error || research.kind === "images") return true;
       const target = normalizeUrl(research.url || research.sources[0]?.url);
       if (autoPreview && target) await loadPage(target);
       return true;
     }
+    async function runHubSearch(rawQuery, mode = researchMode, sortOverride = ghSort) {
+      const query = String(rawQuery || "").trim();
+      if (!query || query.length < 2) return toast?.("En az 2 karakterlik arama yaz.");
+      const safeMode = ["all", "web", "images", "github"].includes(mode) ? mode : "all";
+      abortRef.current?.abort();
+      const ctrl = new AbortController();
+      abortRef.current = ctrl;
+      clearTimeout(readTimer.current); pendingRead.current = null;
+      setTypedUrl(query);
+      setOmniOpen(false);
+      setResearchMode(safeMode);
+      setGhInspect(null);
+      setGhInspectErr("");
+      setShowResults(true);
+      setReader(null);
+      setHubBusy(true);
+      setHubError("");
+      setBusy(true);
+      setError("");
+      changeReferencePicking(false);
+      pushRecent(query, query, safeMode);
+      try {
+        const res = await api("POST", "/api/research/hub", { query, mode: safeMode, sort: sortOverride }, ctrl.signal);
+        if (abortRef.current !== ctrl || ctrl.signal.aborted) return;
+        setHubResults(res);
+        // Eski sonuç görünümü ile de uyumlu kal
+        const webSources = res?.web?.sources || [];
+        const imgs = res?.images?.items || [];
+        setResults({
+          query,
+          kind: safeMode === "images" ? "images" : "search",
+          provider: res?.web?.provider || res?.images?.provider || (safeMode === "github" ? "GitHub" : "Web"),
+          sources: webSources,
+          images: imgs,
+          loading: false
+        });
+        setSearchImage(imgs[0] || null);
+      } catch (err) {
+        if (abortRef.current !== ctrl || ctrl.signal.aborted) return;
+        // Eğer /api/research/hub henüz yoksa /api/research/web'e sessizce geri düş
+        if (err?.status === 404 && safeMode !== "github") {
+          try {
+            const fallback = await api("POST", "/api/research/web", { query, type: safeMode === "images" ? "images" : "web" }, ctrl.signal);
+            if (abortRef.current !== ctrl || ctrl.signal.aborted) return;
+            await displayResearch({ ...fallback, query, kind: safeMode === "images" ? "images" : "search" }, false);
+            return;
+          } catch {}
+        }
+        setHubError(err?.message || "Araştırma tamamlanamadı.");
+      } finally {
+        if (abortRef.current === ctrl) {
+          abortRef.current = null;
+          setHubBusy(false);
+          setBusy(false);
+        }
+      }
+    }
+    async function openGithubInspector(repoRef, filePath = "", branch = "") {
+      const refStr = String(repoRef || "").trim();
+      if (!refStr) return;
+      if (!auth?.user) {
+        openAuth?.("GitHub deposunu derinlemesine incelemek için giriş yap.");
+        return;
+      }
+      setOmniOpen(false);
+      setResearchMode("github");
+      setShowResults(true);
+      setReader(null);
+      if (filePath) setGhFileBusyLocal(true);
+      else {
+        setGhInspectBusy(true);
+        setGhInspectErr("");
+        setGhFileQueryLocal("");
+      }
+      pushRecent(refStr.includes("://") ? refStr : `https://github.com/${refStr}`, refStr, "github");
+      try {
+        const res = await api("POST", "/api/research/github/inspect", { repo: refStr, path: filePath, branch });
+        if (!res?.repo) throw new Error("Depo bilgisi alınamadı.");
+        setGhInspect((prev) => filePath && prev && prev.repo?.fullName === res.repo?.fullName
+          ? { ...prev, file: res.file }
+          : res);
+        setTypedUrl(res.repo.fullName);
+      } catch (err) {
+        if (filePath) toast?.(err?.message || "Dosya okunamadı.");
+        else setGhInspectErr(err?.message || "Depo okunamadı.");
+      } finally {
+        setGhInspectBusy(false);
+        setGhFileBusyLocal(false);
+      }
+    }
+    async function captureSingleItem(item, hint = "") {
+      const savedItem = await captureStore.add(item, !!auth?.user?.id);
+      if (savedItem) {
+        toast?.(hint || `“${savedItem.title}” yakalama sepetine eklendi`);
+      }
+      return savedItem;
+    }
+    async function sendItemsToStudio(items, kind = targetKind) {
+      const list = Array.isArray(items) ? items : [items].filter(Boolean);
+      if (!list.length || !onImportToStudio) return;
+      const prompt = captureStore.buildPrompt(list, kind);
+      const firstImg = list.find((x) => x.imageUrl)?.imageUrl;
+      setSavingStudio(true);
+      try {
+        const ok = await onImportToStudio({
+          mode: kind === "app" ? "convert-app" : kind === "game" ? "convert-game" : "adapt",
+          targetKind: kind,
+          title: list[0].title || "Yakalanan Araştırma",
+          sourceUrl: list[0].url || "",
+          templatePrompt: prompt,
+          adaptPrompt: prompt,
+          ...(firstImg ? { webMediaUrl: firstImg } : {})
+        });
+        if (ok !== false) {
+          toast?.("Yakalanan kaynaklar Stüdyo’ya aktarıldı");
+          onAfterImport?.();
+        }
+      } catch (err) {
+        toast?.(err?.message || "Stüdyo’ya aktarılamadı.");
+      } finally {
+        setSavingStudio(false);
+      }
+    }
     async function navigate(raw, ...args) {
       if (args[0] && typeof args[0] === "object" && args[0].research)
         return displayResearch(args[0].research, args[0].autoPreview !== false);
+      const opts = args[0] && typeof args[0] === "object" ? args[0] : {};
+      if (opts.repo) return openGithubInspector(opts.repo, opts.path || "");
+      if (opts.mode === "tray") { setResearchMode("tray"); setShowResults(true); setOmniOpen(false); return; }
       const query = String(raw||"").trim();
+      setOmniOpen(false);
+      const ghRef = parseGhRefClient(query);
+      if (ghRef) return openGithubInspector(ghRef.fullName, ghRef.path, ghRef.branch);
       const direct = normalizeUrl(query);
       const directImage = direct && /\.(?:png|jpe?g|webp|gif|avif)$/i.test(new URL(direct).pathname);
       if (direct && !directImage) return loadPage(query,...args);
       if (!query || !directImage && /^[a-z][a-z0-9+.-]*:|^\/\/|[^\s]+@[^\s]+/i.test(query) && !/^site:[\w.-]+\s+\S/i.test(query)) {
-        return toast?.("Herkese açık bir web adresi veya arama sözcükleri yaz.");
+        return toast?.("Herkese açık bir web adresi, sahip/depo veya arama sözcükleri yaz.");
       }
-      const type = directImage || window.GitmappStudioWeb?.isImageSearchQuery(query) ? "images" : "web";
+      const explicitMode = opts.mode || "";
+      const activeMode = explicitMode || (directImage || window.GitmappStudioWeb?.isImageSearchQuery(query) ? "images" : "");
+      if (explicitMode && ["all", "github", "images"].includes(explicitMode)) {
+        return runHubSearch(query, explicitMode);
+      }
+      const type = directImage || activeMode === "images" ? "images" : "web";
       abortRef.current?.abort();
       const ctrl = new AbortController();
       abortRef.current = ctrl;
       clearTimeout(readTimer.current);pendingRead.current=null;
-      setTypedUrl(query);setShowResults(true);setReader(null);
+      setTypedUrl(query);setShowResults(true);setReader(null);setGhInspect(null);
       setResults({query,sources:[],images:[],loading:true});setSearchImage(null);setBusy(true);setError("");
       changeReferencePicking(false);
+      pushRecent(query, query, type === "images" ? "images" : "search");
       try {
         const res = await api("POST","/api/research/web",{query,type},ctrl.signal);
         if (abortRef.current !== ctrl || ctrl.signal.aborted) return;
@@ -587,11 +886,23 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
       }
     }
     function dismissSearch() {
-      if (results?.loading) {abortRef.current?.abort();abortRef.current=null;setBusy(false);setResults(null);}
-      setShowResults(false);setTypedUrl(activeUrl || results?.query || "");
+      if (results?.loading || hubBusy) {abortRef.current?.abort();abortRef.current=null;setBusy(false);setHubBusy(false);setResults(null);}
+      setShowResults(false);setGhInspect(null);setTypedUrl(activeUrl || results?.query || "");
     }
 
 
+
+    useEffect(() => {
+      if (!omniOpen && !webPopover) return;
+      const onDown = (e) => {
+        if (chromeHeadRef.current && !chromeHeadRef.current.contains(e.target)) {
+          setOmniOpen(false);
+          setWebPopover(null);
+        }
+      };
+      addEventListener("pointerdown", onDown);
+      return () => removeEventListener("pointerdown", onDown);
+    }, [omniOpen, webPopover]);
 
     useEffect(() => {
       const sync = () => setBookmarks(readWebBookmarks());
@@ -802,13 +1113,27 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
       }
     };
 
-    function pushRecent(url, title) {
+    function pushRecent(url, title, kind = "web") {
       if (!url) return;
       setRecentUrls((prev) => {
-        const next = [{ url, label: (title || shortHost(url)).slice(0, 26) }, ...prev.filter((x) => x.url !== url)].slice(0, 6);
+        const next = [
+          { url, label: String(title || shortHost(url)).slice(0, 42), kind, at: Date.now() },
+          ...prev.filter((x) => x.url !== url)
+        ].slice(0, 20);
         writeStorageJson("gmRightWebRecent", next);
         return next;
       });
+    }
+    function removeRecentItem(url) {
+      setRecentUrls((prev) => {
+        const next = prev.filter((x) => x.url !== url);
+        writeStorageJson("gmRightWebRecent", next);
+        return next;
+      });
+    }
+    function clearRecentItems() {
+      setRecentUrls([]);
+      writeStorageJson("gmRightWebRecent", []);
     }
 
     async function loadPage(raw, pushHist = true, forceDevice = null, useEmbed = false, destination = null) {
@@ -1735,10 +2060,92 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
       } catch { return ""; }
     })();
 
+    const omniMatches = (() => {
+      const q = typedUrl.trim().toLowerCase();
+      const rec = recentUrls
+        .filter((r) => !q || String(r.label || "").toLowerCase().includes(q) || String(r.url || "").toLowerCase().includes(q))
+        .slice(0, 8)
+        .map((r) => ({ ...r, source: "recent" }));
+      const bms = bookmarks
+        .filter((b) => !q || String(b.label || "").toLowerCase().includes(q) || String(b.url || "").toLowerCase().includes(q))
+        .slice(0, 5)
+        .map((b) => ({ url: b.url, label: b.label, kind: "bookmark", source: "bookmark" }));
+      return { rec, bms };
+    })();
+
+    const handlePrimaryCapture = async () => {
+      if (ghInspect?.repo) {
+        if (ghInspect.file && ghInspect.file.path && !ghInspect.file.isImage && ghInspect.file.content) {
+          await captureSingleItem({
+            kind: "github_file",
+            title: `${ghInspect.repo.fullName} · ${ghInspect.file.path}`,
+            repo: ghInspect.repo.fullName,
+            filePath: ghInspect.file.path,
+            url: ghInspect.file.rawUrl || ghInspect.repo.url,
+            summary: String(ghInspect.file.content).slice(0, 500)
+          });
+          return;
+        }
+        await captureSingleItem({
+          kind: "github_repo",
+          title: ghInspect.repo.fullName,
+          repo: ghInspect.repo.fullName,
+          url: ghInspect.repo.url,
+          imageUrl: ghInspect.readme?.images?.[0]?.url || "",
+          summary: [ghInspect.repo.description, (ghInspect.stack || []).join(", ")].filter(Boolean).join(" · "),
+          payload: { stars: ghInspect.repo.stars, language: ghInspect.repo.language, stack: ghInspect.stack, homepage: ghInspect.repo.homepage }
+        });
+        return;
+      }
+      if (livePage && activeUrl && !showResults) {
+        await captureSingleItem({
+          kind: "web_page",
+          title: livePage.title || shortHost(activeUrl),
+          url: activeUrl,
+          imageUrl: livePage.images?.[0]?.url || "",
+          summary: (livePage.colors || []).slice(0, 4).join(", ") + ((livePage.fonts || [])[0] ? ` · ${livePage.fonts[0]}` : ""),
+          payload: { colors: livePage.colors || [], fonts: livePage.fonts || [], layout: livePage.layout || {} }
+        });
+        return;
+      }
+      if (showResults && results?.sources?.length) {
+        const s = results.sources[0];
+        await captureSingleItem({ kind: "web_result", title: s.title || shortHost(s.url), url: s.url, summary: s.snippet || "" });
+        return;
+      }
+      setResearchMode("tray");
+      setShowResults(true);
+    };
+
+    const submitOmnibox = (e) => {
+      e?.preventDefault?.();
+      setBmPopOpen(false);
+      setWebPopover(null);
+      setOmniOpen(false);
+      const q = typedUrl.trim();
+      if (!q) {
+        setOmniOpen(true);
+        omniInputRef.current?.focus?.();
+        return;
+      }
+      const ghRef = parseGhRefClient(q);
+      if (ghRef) { openGithubInspector(ghRef.fullName, ghRef.path, ghRef.branch); return; }
+      const direct = normalizeUrl(q);
+      if (direct && !/\.(?:png|jpe?g|webp|gif|avif)$/i.test(new URL(direct).pathname)) {
+        loadPage(q, true, device, false);
+        return;
+      }
+      if (researchMode === "all" || researchMode === "github" || researchMode === "images") {
+        runHubSearch(q, researchMode);
+        return;
+      }
+      navigate(q, true, device, false);
+    };
+
     return html`
       <div class=${"ag-web-explorer" + (embedded ? " embedded" : "")}>
         <div class="ag-chrome-head" ref=${chromeHeadRef}>
-          <form class="ag-web-bar ag-chrome-nav" onSubmit=${(e) => { e.preventDefault(); setBmPopOpen(false); setWebPopover(null); navigate(typedUrl, true, device, false); }}>
+          <form class="ag-web-bar ag-chrome-nav" onSubmit=${submitOmnibox}>
             <div class="ag-chrome-navbtns">
               <button type="button" class="ag-chrome-btn" disabled=${histIdx <= 0} aria-label="Geri" title="Önceki sayfa" onClick=${() => navHistory(-1)}><${Icon} n="arrowLeft" s=${15}/></button>
               <button type="button" class="ag-chrome-btn ag-chrome-fwd" disabled=${histIdx < 0 || histIdx >= history.length - 1} aria-label="İleri" title="Sonraki sayfa" onClick=${() => navHistory(1)}><${Icon} n="arrowRight" s=${15}/></button>
@@ -1746,14 +2153,58 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
             </div>
 
             <div class="ag-web-url ag-chrome-omnibox">
-              <span class="ag-omni-sec" aria-hidden="true" title=${/^https:\/\//i.test(currentWebUrl) ? "Güvenli bağlantı (HTTPS)" : "Web adresi"}>
-                <${Icon} n=${/^https:\/\//i.test(currentWebUrl) ? "lock" : "globe"} s=${13}/>
+              <span class="ag-omni-sec" aria-hidden="true" title=${/^https:\/\//i.test(currentWebUrl) ? "Güvenli bağlantı (HTTPS)" : "Web adresi veya GitHub deposu"}>
+                <${Icon} n=${researchMode === "github" || parseGhRefClient(typedUrl) ? "github" : /^https:\/\//i.test(currentWebUrl) ? "lock" : "globe"} s=${13}/>
               </span>
-              <input type="text" inputMode="text" spellCheck="false" autoCapitalize="none" autoCorrect="off" autoComplete="off" enterKeyHint="go" aria-label="Web adresi" placeholder="Web’de ara veya adres yaz" value=${typedUrl} onInput=${(e) => setTypedUrl(e.target.value)}/>
-              ${officialHost && html`
-                <a class="ag-chrome-ext" href=${activeUrl} target="_blank" rel="noopener noreferrer" aria-label=${officialHost + " · Sitenin kendi ekranında giriş yap"} title="Şifreni yalnızca sitenin kendi ekranında gir (oturum bilgilerin asistanla paylaşılmaz)">
-                  <${Icon} n="external" s=${13}/>
-                </a>
+              <input
+                ref=${omniInputRef}
+                type="text"
+                inputMode="text"
+                spellCheck="false"
+                autoCapitalize="none"
+                autoCorrect="off"
+                autoComplete="off"
+                enterKeyHint="go"
+                aria-label="Web adresi"
+                placeholder="Web’de ara, URL veya sahip/depo yaz"
+                value=${typedUrl}
+                onFocus=${() => { setOmniOpen(true); setOmniIdx(-1); setWebPopover(null); }}
+                onClick=${() => setOmniOpen(true)}
+                onInput=${(e) => { setTypedUrl(e.target.value); setOmniOpen(true); setOmniIdx(-1); }}
+                onKeyDown=${(e) => {
+                  if (e.key === "Escape") { setOmniOpen(false); return; }
+                  if (e.key === "ArrowDown" && omniOpen) {
+                    e.preventDefault();
+                    const total = omniMatches.rec.length + omniMatches.bms.length;
+                    if (total > 0) setOmniIdx((i) => (i + 1) % total);
+                  } else if (e.key === "ArrowUp" && omniOpen) {
+                    e.preventDefault();
+                    const total = omniMatches.rec.length + omniMatches.bms.length;
+                    if (total > 0) setOmniIdx((i) => (i <= 0 ? total - 1 : i - 1));
+                  } else if (e.key === "Enter" && omniOpen && omniIdx >= 0) {
+                    if (e.isComposing || e.keyCode === 229) return;
+                    e.preventDefault();
+                    const all = [...omniMatches.rec, ...omniMatches.bms];
+                    const chosen = all[omniIdx];
+                    if (chosen) {
+                      setOmniOpen(false);
+                      setOmniIdx(-1);
+                      if (chosen.kind === "github" || parseGhRefClient(chosen.url)) openGithubInspector(chosen.label || chosen.url);
+                      else if (normalizeUrl(chosen.url)) loadPage(chosen.url, true, device, false);
+                      else runHubSearch(chosen.url || chosen.label, chosen.kind || "all");
+                    }
+                  }
+                }}
+              />
+              ${typedUrl.length > 0 && html`
+                <button type="button" class="ag-omni-clear" aria-label="Adresi temizle" title="Temizle" onClick=${() => {
+                  setTypedUrl("");
+                  setOmniOpen(true);
+                  setOmniIdx(-1);
+                  requestAnimationFrame(() => omniInputRef.current?.focus?.());
+                }}>
+                  <${Icon} n="x" s=${12}/>
+                </button>
               `}
               <button type="button" class="ag-chrome-star" data-saved=${!!activeBookmark} aria-pressed=${!!activeBookmark} aria-label=${activeBookmark ? "Yer imini düzenle veya kaldır" : "Yer imlerine ekle"} title=${activeBookmark ? "Sık kullanılanı düzenle" : "Yer imlerine ekle"} onClick=${toggleCurrentBookmark}>
                 <svg width="14" height="14" viewBox="0 0 24 24" fill=${activeBookmark ? "currentColor" : "none"} stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1766,6 +2217,17 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
             </div>
 
             <div class="ag-chrome-actions">
+              <button
+                type="button"
+                class="ag-capture-primary-btn"
+                aria-label="Mevcut sayfayı veya sonucu yakala"
+                title="Web sayfasını, GitHub deposunu veya sonucu Ortak Yakalama Sepetine al"
+                onClick=${handlePrimaryCapture}
+              >
+                <${Icon} n="sparkles" s=${13}/>
+                <span>Yakala</span>
+                ${captures.length > 0 && html`<b class="ag-dna-qcount">${captures.length}</b>`}
+              </button>
               ${results && !showResults && html`<button class="ag-web-chip ag-results-back" type="button" onClick=${()=>{setShowResults(true);setReader(null);setTypedUrl(results.query)}}>Sonuçlar</button>`}
               ${referencePicking && html`<button type="button" class="ag-web-chip is-picking" aria-pressed="true" aria-label="Tasarım seçimini bitir" onClick=${() => changeReferencePicking(false)}>Seçim · Bitir</button>`}
               <button
@@ -1775,7 +2237,7 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
                 aria-controls=${popBaseId + "-tools"}
                 aria-label="Tasarım ve sayfa araçları"
                 title="Tasarım seç, Asistanla incele, Görsel ekle, Görünüm ve Sık Kullanılanlar"
-                onClick=${() => { setBmPopOpen(false); setWebPopover(v => v === "tools" ? null : "tools"); }}
+                onClick=${() => { setBmPopOpen(false); setOmniOpen(false); setWebPopover(v => v === "tools" ? null : "tools"); }}
               >
                 <${Icon} n="sliders" s=${14}/>
                 <span>Araçlar</span>
@@ -1792,7 +2254,7 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
                 title="Sayfa DNA’sı, renkler, örnek HTML ve yakalama"
                 onPointerEnter=${() => setMagicHover(true)}
                 onPointerLeave=${() => setMagicHover(false)}
-                onClick=${() => { setBmPopOpen(false); setWebPopover(v => v === "dna" ? null : "dna"); }}
+                onClick=${() => { setBmPopOpen(false); setOmniOpen(false); setWebPopover(v => v === "dna" ? null : "dna"); }}
               >
                 ${livePage && !embedFallback && (livePage.colors || []).length > 0
                   ? html`<span class="ag-dna-mini-dots" aria-hidden="true">${livePage.colors.slice(0, 3).map(hx => html`<i key=${hx} style=${{ background: hx }}></i>`)}</span>`
@@ -1802,6 +2264,60 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
               </button>
             </div>
           </form>
+
+          ${omniOpen && html`
+            <div class="ag-omni-dropdown" role="listbox" aria-label="Önceki adresler ve hızlı aramalar">
+              <div class="ag-omni-drop-head">
+                <span>Son Adresler ve Aramalar</span>
+                ${recentUrls.length > 0 && html`<button type="button" class="ag-omni-drop-clear" onClick=${clearRecentItems}>Geçmişi temizle</button>`}
+              </div>
+              ${omniMatches.rec.length > 0 ? html`
+                <div class="ag-omni-drop-list">
+                  ${omniMatches.rec.map((r, i) => html`
+                    <div key=${r.url + "-" + i} class=${"ag-omni-item" + (omniIdx === i ? " active" : "")}>
+                      <button type="button" class="ag-omni-item-btn" onClick=${() => {
+                        setOmniOpen(false);
+                        if (r.kind === "github" || parseGhRefClient(r.url)) openGithubInspector(r.label || r.url);
+                        else if (normalizeUrl(r.url)) loadPage(r.url, true, device, false);
+                        else runHubSearch(r.url || r.label, r.kind || "all");
+                      }}>
+                        <span class="ag-omni-kind">${r.kind === "github" ? "GitHub" : r.kind === "images" ? "Görsel" : r.kind === "all" ? "Ortak" : "Web"}</span>
+                        <span class="ag-omni-texts">
+                          <b>${r.label || shortHost(r.url)}</b>
+                          <small>${r.url}</small>
+                        </span>
+                      </button>
+                      <button type="button" class="ag-omni-item-del" aria-label=${`${r.label || r.url} geçmişten kaldır`} onClick=${(e) => { e.stopPropagation(); removeRecentItem(r.url); }}>
+                        <${Icon} n="x" s=${11}/>
+                      </button>
+                    </div>
+                  `)}
+                </div>
+              ` : html`<p class="ag-omni-empty">Henüz kayıtlı adres yok. Bir site, arama veya <b>sahip/depo</b> yaz.</p>`}
+              ${omniMatches.bms.length > 0 && html`
+                <div class="ag-omni-drop-sec">
+                  <span class="ag-pop-lbl">Sık Kullanılanlar</span>
+                  <div class="ag-omni-chips">
+                    ${omniMatches.bms.map((b) => html`
+                      <button key=${b.url} type="button" class="ag-web-chip" onClick=${() => { setOmniOpen(false); loadPage(b.url, true, device, false); }}>${b.label}</button>
+                    `)}
+                  </div>
+                </div>
+              `}
+              <div class="ag-omni-drop-sec">
+                <span class="ag-pop-lbl">Hızlı Araştırma</span>
+                <div class="ag-omni-chips">
+                  ${QUICK_RESEARCH_SUGGESTIONS.map((s) => html`
+                    <button key=${s.label} type="button" class="ag-web-chip" onClick=${() => {
+                      setOmniOpen(false);
+                      if (s.mode === "web" && normalizeUrl(s.query)) loadPage(s.query, true, device, false);
+                      else runHubSearch(s.query, s.mode);
+                    }}>${s.label}</button>
+                  `)}
+                </div>
+              </div>
+            </div>
+          `}
 
           ${webPopover === "tools" && html`
             <div id=${popBaseId + "-tools"} class="ag-web-popover" role="region" aria-label="Tasarım ve sayfa araçları">
@@ -2006,35 +2522,285 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
 
         ${reader && html`<${WebReader} key=${reader.id} source=${reader} navigate=${loadPage} newTab=${newTab} dismiss=${()=>setReader(null)}/>`}
         ${embedFallback && html`<div class="gm-web-note">Doğrudan görünümde sayfa okunamaz. <button type="button" onClick=${()=>loadPage(activeUrl,false)}>Etkileşimli görünümü dene</button></div>`}
-        ${showResults && results && html`<section class="gm-web-results" aria-label="Arama sonuçları">
-          <div class="gm-web-row"><strong>${results.loading ? "Aranıyor…" : results.provider || "Web araması"} · ${results.query}</strong>
-            <button type="button" onClick=${dismissSearch} aria-label="Aramayı kapat"><${Icon} n="x" s=${16}/></button></div>
-          ${results.warning && html`<p role="status">${results.warning}</p>`}
-          ${results.error && html`<p role="alert">${results.error}${results.status === 401 && html` <button type="button" onClick=${()=>openAuth?.("Web kaynağını açmak için giriş yap.")}>Giriş yap</button>`}</p>`}
-          ${!results.loading && !results.error && !results.sources.length && !results.images?.length && html`<p role="status">Sonuç bulunamadı. Başka sözcüklerle dene.</p>`}
-          ${results.kind === "images" && results.images?.length > 0 && html`<div class="gm-web-image-results">
-            ${searchImage && html`<figure class="gm-web-image-preview">
-              <img src=${searchImage.url} alt=${searchImage.title} referrerPolicy="no-referrer"/>
-              <figcaption><strong>${searchImage.title}</strong>
-                ${searchImage.sourceUrl && html`<button type="button" onClick=${()=>loadPage(searchImage.sourceUrl)}>Kaynak: ${cutHost(searchImage.sourceUrl)}</button>`}
-                ${(searchImage.license || searchImage.credit) && html`<small>${[searchImage.license,searchImage.credit].filter(Boolean).join(" · ")}</small>`}
-                <button type="button" onClick=${()=>openReference({imageUrl:searchImage.url,pageUrl:searchImage.sourceUrl,label:searchImage.title})}>Tasarımda kullan</button>
-              </figcaption>
-            </figure>`}
-            <div class="gm-web-image-grid" role="group" aria-label="Bulunan görseller">
-              ${results.images.map(item=>html`<button type="button" key=${item.url} aria-label=${item.title+" görselini önizle"} aria-pressed=${searchImage?.url===item.url} onClick=${()=>setSearchImage(item)}>
-                <img src=${item.thumbnail || item.url} alt=${item.title} loading="lazy" referrerPolicy="no-referrer"/>
-                <span>${item.title}</span>
-              </button>`)}
+        ${(showResults || (!livePage && !embedFallback && !busy && !error)) && html`
+          <div class="ag-research-bar" role="tablist" aria-label="Araştırma modu">
+            ${[
+              ["all", "Ortak", "sparkles"],
+              ["web", "Web", "globe"],
+              ["images", "Görseller", "image"],
+              ["github", "GitHub", "github"],
+              ["tray", `Sepet${captures.length ? ` (${captures.length})` : ""}`, "layers"]
+            ].map(([k, lbl, ic]) => html`
+              <button
+                key=${k}
+                type="button"
+                role="tab"
+                class=${"ag-research-tab" + (researchMode === k ? " on" : "")}
+                aria-selected=${researchMode === k}
+                onClick=${() => {
+                  setResearchMode(k);
+                  setGhInspect(null);
+                  if (k === "tray") { setShowResults(true); return; }
+                  const q = typedUrl.trim() || results?.query || hubResults?.query || "";
+                  if (q && q.length >= 2 && !normalizeUrl(q) && !parseGhRefClient(q)) {
+                    runHubSearch(q, k);
+                  } else if (k === "images" && livePage?.images?.length) {
+                    setShowResults(true);
+                  } else {
+                    setShowResults(k === "github" || k === "images" || !!results || !!hubResults);
+                  }
+                }}
+              >
+                <${Icon} n=${ic} s=${13}/><span>${lbl}</span>
+              </button>
+            `)}
+          </div>
+        `}
+        ${showResults && researchMode === "tray" && html`
+          <section class="gm-web-results ag-capture-tray" aria-label="Ortak Yakalama Sepeti">
+            <div class="gm-web-row">
+              <strong>Ortak Yakalama Sepeti · ${captures.length} kayıt</strong>
+              <button type="button" onClick=${() => setShowResults(false)} aria-label="Sepeti kapat"><${Icon} n="x" s=${16}/></button>
             </div>
-          </div>`}
-          ${results.kind !== "images" && results.sources.map(source=>html`<div key=${source.url} class="gm-web-row">
-            <button type="button" class="gm-web-result" onClick=${()=>loadPage(source.url)}>
-              <small>${cutHost(source.url)}</small><strong>${source.title}</strong><span>${source.snippet}</span>
-            </button>
-            <button type="button" title="Yeni sekmede aç" aria-label=${source.title+" için yeni sekme"} onClick=${()=>newTab(source.url)}><${Icon} n="plus" s=${16}/></button>
-          </div>`)}
-          ${!results.loading && html`<a href=${"https://www.google.com/search?q="+encodeURIComponent(results.query)} target="_blank" rel="noopener noreferrer">Google’da ara ↗</a>`}
+            ${captures.length > 0 && html`
+              <div class="ag-tray-bulk">
+                <button type="button" class="btn s" disabled=${savingStudio} onClick=${() => sendItemsToStudio(captures, targetKind)}>
+                  <${Icon} n="sparkles" s=${13}/> Hepsini Stüdyo’ya Aktar
+                </button>
+                <button type="button" class="btn g s" onClick=${() => captureStore.sendToOti(captures)}>
+                  <${Icon} n="chat" s=${13}/> Hepsini Oti’ye Gönder
+                </button>
+                <button type="button" class="btn g s" onClick=${() => { captureStore.clear(!!auth?.user?.id); toast?.("Yakalama sepeti temizlendi"); }}>
+                  Temizle
+                </button>
+              </div>
+            `}
+            ${captures.length === 0 ? html`
+              <p role="status" class="ag-tray-empty">Sepet boş. Web sonuçlarından, görsellerden, sayfalardan veya GitHub depolarından <b>Yakala</b> ile öğe ekle; Stüdyo ve Oti bu sepeti ortak kullanır.</p>
+            ` : html`
+              <div class="ag-tray-list">
+                ${captures.map((c) => html`
+                  <article key=${c.id} class="ag-tray-card">
+                    ${c.imageUrl && html`<img src=${c.imageUrl} alt=${c.title} loading="lazy" referrerPolicy="no-referrer"/>`}
+                    <div class="ag-tray-body">
+                      <div class="ag-tray-top">
+                        <span class="ag-omni-kind">${CAPTURE_KIND_LABELS[c.kind] || c.kind}</span>
+                        <b>${c.title}</b>
+                      </div>
+                      ${c.summary && html`<p>${c.summary.slice(0, 180)}</p>`}
+                      <div class="ag-mid-acts">
+                        ${c.repo ? html`<button type="button" class="ag-web-chip" onClick=${() => openGithubInspector(c.repo, c.filePath || "")}>İncele</button>`
+                          : c.url ? html`<button type="button" class="ag-web-chip" onClick=${() => loadPage(c.url, true, device, false)}>Aç</button>` : null}
+                        <button type="button" class="ag-web-chip" disabled=${savingStudio} onClick=${() => sendItemsToStudio([c], targetKind)}>Stüdyo’ya Al</button>
+                        <button type="button" class="ag-web-chip" onClick=${() => captureStore.sendToOti([c])}>Oti’ye Gönder</button>
+                        <button type="button" class="ag-web-chip" aria-label=${`${c.title} kaydını sil`} onClick=${() => captureStore.remove(c.id, !!auth?.user?.id)}>Sil</button>
+                      </div>
+                    </div>
+                  </article>
+                `)}
+              </div>
+            `}
+          </section>
+        `}
+        ${showResults && researchMode !== "tray" && (ghInspectBusy || ghInspect || ghInspectErr) && html`
+          <section class="gm-web-results ag-gh-inspector" aria-label="GitHub depo inceleyici">
+            <div class="gm-web-row">
+              <strong>${ghInspectBusy ? "GitHub deposu yükleniyor…" : (ghInspect?.repo?.fullName || "GitHub İnceleyici")}</strong>
+              <div class="ag-mid-acts">
+                ${ghInspect?.repo && html`
+                  <button type="button" class="ag-web-chip" onClick=${handlePrimaryCapture}><${Icon} n="sparkles" s=${12}/> Depoyu Yakala</button>
+                  <button type="button" class="ag-web-chip" onClick=${() => captureStore.sendToOti([{ kind: "github_repo", title: ghInspect.repo.fullName, repo: ghInspect.repo.fullName, url: ghInspect.repo.url, summary: ghInspect.repo.description, imageUrl: ghInspect.readme?.images?.[0]?.url || "" }])}>Oti’ye Gönder</button>
+                `}
+                <button type="button" onClick=${() => { setGhInspect(null); setGhInspectErr(""); }} aria-label="GitHub inceleyiciyi kapat"><${Icon} n="x" s=${16}/></button>
+              </div>
+            </div>
+            ${ghInspectErr && html`<p role="alert">${ghInspectErr}</p>`}
+            ${ghInspect?.repo && html`
+              <div class="ag-gh-meta">
+                <p>${ghInspect.repo.description || "Açıklama yok."}</p>
+                <div class="ag-gh-badges">
+                  ${ghInspect.repo.stars > 0 && html`<span class="ag-dna-tag">★ ${ghInspect.repo.stars}</span>`}
+                  ${ghInspect.repo.language && html`<span class="ag-dna-tag">${ghInspect.repo.language}</span>`}
+                  ${ghInspect.repo.license && html`<span class="ag-dna-tag">${ghInspect.repo.license}</span>`}
+                  ${(ghInspect.stack || []).map((st) => html`<span key=${st} class="ag-dna-tag">${st}</span>`)}
+                </div>
+                <div class="ag-mid-acts">
+                  ${ghInspect.repo.homepage && html`<button type="button" class="btn s" onClick=${() => loadPage(ghInspect.repo.homepage, true, device, false)}><${Icon} n="globe" s=${13}/> Canlı Demo</button>`}
+                  <button type="button" class="btn g s" disabled=${savingStudio} onClick=${() => sendItemsToStudio([{ kind: "github_repo", title: ghInspect.repo.fullName, repo: ghInspect.repo.fullName, url: ghInspect.repo.url, summary: `${ghInspect.repo.description} · ${(ghInspect.stack || []).join(", ")}` }], targetKind)}>Stüdyo’da Uyarla</button>
+                  <a class="ag-web-chip" href=${ghInspect.repo.url} target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+                </div>
+              </div>
+              ${(ghInspect.readme?.images || []).length > 0 && html`
+                <div class="ag-res-block">
+                  <span class="ag-pop-lbl">README Görselleri (${ghInspect.readme.images.length})</span>
+                  <div class="ag-gh-img-strip">
+                    ${ghInspect.readme.images.slice(0, 8).map((img) => html`
+                      <article key=${img.url} class="ag-wy-vis-card" draggable="true" onDragStart=${(e) => {
+                        try {
+                          e.dataTransfer.setData(WEB_VISUAL_MIME, JSON.stringify(buildVisualDragPayload({ publicUrl: img.url, label: img.title }, targetKind)));
+                          e.dataTransfer.setData("text/plain", img.url);
+                        } catch {}
+                      }}>
+                        <img src=${img.thumbnail || img.url} alt=${img.title} loading="lazy" referrerPolicy="no-referrer"/>
+                        <div class="ag-wy-vis-meta">
+                          <span>${img.title}</span>
+                          <div class="ag-mid-acts">
+                            <button type="button" class="ag-web-chip" onClick=${() => captureSingleItem({ kind: "image", title: img.title, imageUrl: img.url, url: ghInspect.repo.url, repo: ghInspect.repo.fullName })}>Yakala</button>
+                            <button type="button" class="ag-web-chip" onClick=${() => captureStore.sendToOti([{ kind: "image", title: img.title, imageUrl: img.url, url: ghInspect.repo.url, repo: ghInspect.repo.fullName }])}>Oti</button>
+                          </div>
+                        </div>
+                      </article>
+                    `)}
+                  </div>
+                </div>
+              `}
+              <div class="ag-gh-split">
+                <div class="ag-gh-files">
+                  <input type="search" class="ag-code-filter" aria-label="Depoda dosya ara" placeholder="Dosya ara…" value=${ghFileQueryLocal} onInput=${(e) => setGhFileQueryLocal(e.target.value)}/>
+                  <div class="ag-gh-file-list">
+                    ${(ghInspect.files || [])
+                      .filter((f) => !ghFileQueryLocal.trim() || f.path.toLowerCase().includes(ghFileQueryLocal.trim().toLowerCase()))
+                      .slice(0, 80)
+                      .map((f) => html`
+                        <button key=${f.path} type="button" class=${"ag-code-fbtn" + (ghInspect.file?.path === f.path ? " on" : "")} onClick=${() => openGithubInspector(ghInspect.repo.fullName, f.path, ghInspect.repo.defaultBranch)}>
+                          <${Icon} n="file" s=${12}/><span>${f.path}</span>
+                        </button>
+                      `)}
+                  </div>
+                </div>
+                <div class="ag-gh-preview">
+                  ${ghFileBusyLocal ? html`<p role="status">Dosya açılıyor…</p>`
+                    : ghInspect.file?.isImage ? html`<img src=${ghInspect.file.rawUrl} alt=${ghInspect.file.path} style=${{ maxWidth: "100%", borderRadius: 10 }}/>`
+                    : ghInspect.file?.content ? html`
+                      <div class="ag-code-vhead">
+                        <code>${ghInspect.file.path}</code>
+                        <div class="ag-mid-acts">
+                          <button type="button" class="ag-web-chip" onClick=${() => captureSingleItem({ kind: "github_file", title: `${ghInspect.repo.fullName} · ${ghInspect.file.path}`, repo: ghInspect.repo.fullName, filePath: ghInspect.file.path, url: ghInspect.file.rawUrl || ghInspect.repo.url, summary: ghInspect.file.content.slice(0, 500) })}>Dosyayı Yakala</button>
+                          <button type="button" class="ag-web-chip" onClick=${() => captureStore.sendToOti([{ kind: "github_file", title: `${ghInspect.repo.fullName} · ${ghInspect.file.path}`, repo: ghInspect.repo.fullName, filePath: ghInspect.file.path, summary: ghInspect.file.content.slice(0, 700) }])}>Oti</button>
+                        </div>
+                      </div>
+                      <pre class="ag-code-pre"><code>${ghInspect.file.content}</code></pre>
+                    ` : ghInspect.readme?.text ? html`
+                      <div class="ag-code-vhead"><code>README.md</code></div>
+                      <pre class="ag-code-pre"><code>${ghInspect.readme.text}</code></pre>
+                    ` : html`<p class="ag-code-empty">İncelemek için bir dosya seç.</p>`}
+                </div>
+              </div>
+            `}
+          </section>
+        `}
+        ${showResults && researchMode !== "tray" && !ghInspect && !ghInspectBusy && !ghInspectErr && (hubResults || results) && html`<section class="gm-web-results" aria-label="Arama sonuçları">
+          <div class="gm-web-row">
+            <strong>${(hubBusy || results?.loading) ? "Aranıyor…" : `${researchMode === "github" ? "GitHub" : researchMode === "all" ? "Ortak Araştırma" : (results?.provider || "Web araması")} · ${hubResults?.query || results?.query || ""}`}</strong>
+            <div class="ag-mid-acts">
+              ${researchMode === "github" && html`
+                <select class="ag-pop-select" aria-label="GitHub sıralaması" value=${ghSort} onChange=${(e) => {
+                  const s = e.target.value;
+                  setGhSort(s);
+                  const q = hubResults?.query || typedUrl.trim();
+                  if (q) runHubSearch(q, "github", s);
+                }}>
+                  <option value="stars">Yıldız</option>
+                  <option value="updated">Güncel</option>
+                </select>
+              `}
+              <button type="button" onClick=${dismissSearch} aria-label="Aramayı kapat"><${Icon} n="x" s=${16}/></button>
+            </div>
+          </div>
+          ${hubError && html`<p role="alert">${hubError}</p>`}
+          ${results?.warning && html`<p role="status">${results.warning}</p>`}
+          ${results?.error && html`<p role="alert">${results.error}${results.status === 401 && html` <button type="button" onClick=${()=>openAuth?.("Web kaynağını açmak için giriş yap.")}>Giriş yap</button>`}</p>`}
+
+          ${hubResults?.github?.items?.length > 0 && (researchMode === "all" || researchMode === "github") && html`
+            <div class="ag-res-block">
+              <span class="ag-pop-lbl">GitHub Depoları (${hubResults.github.items.length})</span>
+              <div class="ag-gh-grid">
+                ${hubResults.github.items.map((repo) => html`
+                  <article key=${repo.fullName} class="ag-gh-card">
+                    <div class="ag-gh-card-top">
+                      <b>${repo.fullName}</b>
+                      <small>★ ${repo.stars}${repo.language ? ` · ${repo.language}` : ""}</small>
+                    </div>
+                    ${repo.description && html`<p>${repo.description}</p>`}
+                    <div class="ag-mid-acts">
+                      <button type="button" class="ag-web-chip" onClick=${() => openGithubInspector(repo.fullName)}>İncele</button>
+                      <button type="button" class="ag-web-chip" onClick=${() => captureSingleItem({ kind: "github_repo", title: repo.fullName, repo: repo.fullName, url: repo.url, summary: repo.description, payload: { stars: repo.stars, language: repo.language, homepage: repo.homepage } })}>Yakala</button>
+                      ${repo.homepage && html`<button type="button" class="ag-web-chip" onClick=${() => loadPage(repo.homepage, true, device, false)}>Demo</button>`}
+                      <button type="button" class="ag-web-chip" onClick=${() => sendItemsToStudio([{ kind: "github_repo", title: repo.fullName, repo: repo.fullName, url: repo.url, summary: repo.description }], targetKind)}>Stüdyo</button>
+                      <button type="button" class="ag-web-chip" onClick=${() => captureStore.sendToOti([{ kind: "github_repo", title: repo.fullName, repo: repo.fullName, url: repo.url, summary: repo.description }])}>Oti</button>
+                    </div>
+                  </article>
+                `)}
+              </div>
+            </div>
+          `}
+
+          ${((results?.kind === "images" && results?.images?.length > 0) || (researchMode === "all" && hubResults?.images?.items?.length > 0) || (researchMode === "images" && (hubResults?.images?.items?.length > 0 || livePage?.images?.length > 0))) && html`
+            <div class="ag-res-block">
+              <span class="ag-pop-lbl">Görseller (${(hubResults?.images?.items?.length ? hubResults.images.items : (results?.images?.length ? results.images : (livePage?.images || []))).length})</span>
+              <div class="gm-web-image-results">
+                ${searchImage && researchMode === "images" && html`<figure class="gm-web-image-preview">
+                  <img src=${searchImage.url} alt=${searchImage.title} referrerPolicy="no-referrer"/>
+                  <figcaption><strong>${searchImage.title}</strong>
+                    ${searchImage.sourceUrl && html`<button type="button" onClick=${()=>loadPage(searchImage.sourceUrl)}>Kaynak: ${cutHost(searchImage.sourceUrl)}</button>`}
+                    ${(searchImage.license || searchImage.credit) && html`<small>${[searchImage.license,searchImage.credit].filter(Boolean).join(" · ")}</small>`}
+                    <div class="ag-mid-acts">
+                      <button type="button" onClick=${()=>openReference({imageUrl:searchImage.url,pageUrl:searchImage.sourceUrl,label:searchImage.title})}>Tasarımda kullan</button>
+                      <button type="button" onClick=${()=>captureSingleItem({ kind: "image", title: searchImage.title, imageUrl: searchImage.url, url: searchImage.sourceUrl || searchImage.url, summary: [searchImage.license, searchImage.credit].filter(Boolean).join(" · ") })}>Yakala</button>
+                      <button type="button" onClick=${()=>captureStore.sendToOti([{ kind: "image", title: searchImage.title, imageUrl: searchImage.url, url: searchImage.sourceUrl || searchImage.url }])}>Oti’ye Gönder</button>
+                    </div>
+                  </figcaption>
+                </figure>`}
+                <div class="gm-web-image-grid" role="group" aria-label="Bulunan görseller">
+                  ${(hubResults?.images?.items?.length ? hubResults.images.items : (results?.images?.length ? results.images : (livePage?.images || []))).map((item) => html`
+                    <div key=${item.url} class="ag-img-tile" draggable="true" onDragStart=${(e) => {
+                      try {
+                        e.dataTransfer.setData(WEB_VISUAL_MIME, JSON.stringify(buildVisualDragPayload({ publicUrl: item.url, label: item.title }, targetKind)));
+                        e.dataTransfer.setData("text/plain", item.url);
+                      } catch {}
+                    }}>
+                      <button type="button" class="ag-img-tile-btn" aria-label=${(item.title || "Görsel") + " görselini önizle"} aria-pressed=${searchImage?.url === item.url} onClick=${() => setSearchImage(item)}>
+                        <img src=${item.thumbnail || item.url} alt=${item.title || "Görsel"} loading="lazy" referrerPolicy="no-referrer"/>
+                        <span>${item.title || "Görsel"}</span>
+                      </button>
+                      <div class="ag-img-tile-acts">
+                        <button type="button" class="ag-web-chip" onClick=${() => captureSingleItem({ kind: "image", title: item.title || "Görsel", imageUrl: item.url, url: item.sourceUrl || item.url, summary: [item.license, item.credit].filter(Boolean).join(" · ") })}>+</button>
+                        <button type="button" class="ag-web-chip" onClick=${() => openReference({ imageUrl: item.url, pageUrl: item.sourceUrl || "", label: item.title || "Görsel" })}>Stüdyo</button>
+                        <button type="button" class="ag-web-chip" onClick=${() => captureStore.sendToOti([{ kind: "image", title: item.title || "Görsel", imageUrl: item.url, url: item.sourceUrl || item.url }])}>Oti</button>
+                      </div>
+                    </div>
+                  `)}
+                </div>
+              </div>
+            </div>
+          `}
+
+          ${results?.kind !== "images" && (results?.sources || []).length > 0 && (researchMode === "all" || researchMode === "web") && html`
+            <div class="ag-res-block">
+              <span class="ag-pop-lbl">Web Sonuçları (${results.sources.length})</span>
+              ${results.sources.map((source) => html`
+                <div key=${source.url} class="ag-web-res-card">
+                  <button type="button" class="gm-web-result" onClick=${() => loadPage(source.url)}>
+                    <small>${cutHost(source.url)}</small><strong>${source.title}</strong><span>${source.snippet}</span>
+                  </button>
+                  <div class="ag-mid-acts">
+                    <button type="button" class="ag-web-chip" onClick=${() => loadPage(source.url)}>Aç</button>
+                    <button type="button" class="ag-web-chip" onClick=${() => captureSingleItem({ kind: "web_result", title: source.title || cutHost(source.url), url: source.url, summary: source.snippet || "" })}>Yakala</button>
+                    <button type="button" class="ag-web-chip" onClick=${() => sendItemsToStudio([{ kind: "web_result", title: source.title || cutHost(source.url), url: source.url, summary: source.snippet || "" }], targetKind)}>Stüdyo</button>
+                    <button type="button" class="ag-web-chip" onClick=${() => captureStore.sendToOti([{ kind: "web_result", title: source.title || cutHost(source.url), url: source.url, summary: source.snippet || "" }])}>Oti</button>
+                    <button type="button" class="ag-web-chip" title="Yeni sekmede aç" aria-label=${source.title + " için yeni sekme"} onClick=${() => newTab(source.url)}><${Icon} n="plus" s=${13}/></button>
+                  </div>
+                </div>
+              `)}
+            </div>
+          `}
+
+          ${!hubBusy && !results?.loading && !results?.error && !hubError && !(results?.sources || []).length && !(results?.images || []).length && !(hubResults?.github?.items || []).length && html`
+            <p role="status">Sonuç bulunamadı. Başka sözcüklerle veya bir <b>sahip/depo</b> adresiyle dene.</p>
+          `}
+          ${!hubBusy && !results?.loading && (hubResults?.query || results?.query) && html`
+            <a href=${"https://www.google.com/search?q=" + encodeURIComponent(hubResults?.query || results?.query || "")} target="_blank" rel="noopener noreferrer">Google’da ara ↗</a>
+          `}
         </section>`}
         <div class="ag-web-stage" hidden=${showResults} ref=${stageRef}>
           <div class="ag-web-frame-wrap">
@@ -2612,8 +3378,9 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
       </div>
       <form class="gm-sc-composer" onSubmit=${ask}>
         <textarea rows="1" value=${question} placeholder="Kısa bir soru sor…" aria-label="Yan sohbet sorusu"
+          onFocus=${() => { window.GitmappViewportSync?.(); requestAnimationFrame(() => { const el = listRef.current; if (el) el.scrollTop = el.scrollHeight; }); }}
           onInput=${(e) => setQuestion(e.target.value)}
-          onKeyDown=${(e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); ask(); } }}></textarea>
+          onKeyDown=${(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); if (e.isComposing || e.keyCode === 229) return; ask(); } }}></textarea>
         ${turns.length > 0 && html`<button type="button" class="gm-sc-ib" title="Sohbeti temizle" aria-label="Yan sohbeti temizle" onClick=${() => { request.current?.abort(); setTurns([]); setFailure(""); setWaiting(false); }}><${Icon} n="x" s=${15}/></button>`}
         <button type="submit" class="gm-sc-send" disabled=${waiting || !question.trim()} aria-label="Gönder" title="Gönder"><${Icon} n="arrowUp" s=${16}/></button>
       </form>
@@ -2649,10 +3416,16 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
     const webNavigation = useRef(null);
     const lastNavigation = useRef(null);
     useEffect(() => {
-      if (!open || tab !== "web" || panelIntent?.tab !== "web" || !panelIntent.url ||
+      if (!open || tab !== "web" || panelIntent?.tab !== "web" ||
           !webNavigation.current || lastNavigation.current === panelIntent.nonce) return;
+      const target = panelIntent.repo || panelIntent.url || panelIntent.query || "";
+      if (!target && !panelIntent.mode && !panelIntent.research) return;
       lastNavigation.current = panelIntent.nonce;
-      webNavigation.current(panelIntent.url, panelIntent.research ? { research: panelIntent.research, autoPreview: true } : undefined);
+      webNavigation.current(target, {
+        ...(panelIntent.research ? { research: panelIntent.research, autoPreview: true } : {}),
+        ...(panelIntent.mode ? { mode: panelIntent.mode } : {}),
+        ...(panelIntent.repo ? { repo: panelIntent.repo, path: panelIntent.path || "" } : {})
+      });
     }, [open, tab, panelIntent]);
 
     const workBusy = WorkPanel ? WorkPanel.useWorkBusy() : false;
@@ -2951,7 +3724,8 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
         const raw = startW + (startX - ev.clientX);
         latest = raw;
         if (snap?.resolveRightDrag) {
-          const res = snap.resolveRightDrag(raw, vw, { docked: isDocked, navW });
+          const dx = ev.clientX - startX;
+          const res = snap.resolveRightDrag(raw, vw, { docked: isDocked, navW, dx });
           setWidth(res.previewWidth);
           setSnapClosing(!!res.dim);
           if (wide && res.intent !== "wide") setWide(false);
@@ -2964,7 +3738,7 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
           if (wide && next < Math.round(vw * 0.6)) setWide(false);
         }
       };
-      const up = () => {
+      const up = (ev) => {
         setResizing(false);
         setSnapClosing(false);
         shell?.classList.remove("ag-resizing-shell");
@@ -2974,15 +3748,16 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
         removeEventListener("pointerup", up);
         removeEventListener("pointercancel", up);
         const vw = window.innerWidth || 1024;
+        const dx = ev && Number.isFinite(ev.clientX) ? (ev.clientX - startX) : 0;
         if (snap?.commitRightSnap) {
-          const fin = snap.commitRightSnap(latest, vw, { docked: isDocked, navW });
+          const fin = snap.commitRightSnap(latest, vw, { docked: isDocked, navW, dx });
           if (fin.action === "close") { setWidth(fin.width); setWide(false); onClose?.(); return; }
           setWidth(fin.width);
           setWide(!!fin.wide);
           if (!fin.wide) { try { localStorage.setItem("gmRightPanelWidth", String(fin.width)); } catch {} }
           return;
         }
-        if (latest < 280) { onClose?.(); return; }
+        if (latest < 280 || dx >= 130) { onClose?.(); return; }
         const maxSave = Math.max(320, Math.round(vw * 0.78));
         const clamped = Math.max(320, Math.min(maxSave, Math.round(latest)));
         setWidth(clamped);
@@ -2997,9 +3772,10 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
       if (e.pointerType !== "touch" || e.target?.closest?.("button,input,select,a")) return;
       const sx = e.clientX, sy = e.clientY;
       const move = (ev) => {
-        const dx = ev.clientX - sx, dy = Math.abs(ev.clientY - sy);
-        if (dy > 32 && dy > Math.abs(dx)) { cleanup(); return; }
-        if (dx > 76 && dx > dy * 1.6) { cleanup(); onClose?.(); }
+        const dx = ev.clientX - sx, dy = ev.clientY - sy;
+        if (fullscreen && dy > 68 && Math.abs(dy) > Math.abs(dx) * 1.4) { cleanup(); setFullscreen(false); return; }
+        if (Math.abs(dy) > 32 && Math.abs(dy) > Math.abs(dx)) { cleanup(); return; }
+        if (dx > 76 && dx > Math.abs(dy) * 1.6) { cleanup(); setFullscreen(false); onClose?.(); }
       };
       const cleanup = () => {
         removeEventListener("pointermove", move);
@@ -3071,7 +3847,7 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
           aria-valuemin=${320}
           aria-valuemax=${Math.max(480, Math.round(viewportW * 0.78))}
           tabIndex="0"
-          onPointerDown=${startResize}
+          onPointerDown=${(e) => { if (!fullscreen) startResize(e); }}
           onDoubleClick=${() => setWide((v) => !v)}
           onKeyDown=${(e) => {
             if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
@@ -3082,7 +3858,7 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
             setWidth(next);
             try { localStorage.setItem("gmRightPanelWidth", String(next)); } catch {}
           }}
-          title="Sürükleyerek genişlet veya daralt · çift tıkla: geniş odak"
+          title="Sürükleyerek genişlet veya daralt · çift tıkla: geniş görünüm"
         ><span class="ag-resize-grip" aria-hidden="true"></span></div>
 
         <header class="ag-rp-head" onPointerDown=${onHeadPointerDown}>
@@ -3094,13 +3870,26 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
             `)}
           </div>
           <div class="ag-rp-acts">
+            <div class="ag-rp-size-group is-wide-only" role="group" aria-label="Panel boyutu">
+              <button type="button" class="ag-rp-size-btn" aria-pressed=${!fullscreen && !wide} title="Yarım ekran genişliği" onClick=${() => {
+                setFullscreen(false);
+                setWide(false);
+                const next = Math.max(380, Math.min(680, Math.round(viewportW * 0.48)));
+                setWidth(next);
+                try { localStorage.setItem("gmRightPanelWidth", String(next)); } catch {}
+              }}>Yarım</button>
+              <button type="button" class="ag-rp-size-btn" aria-pressed=${!fullscreen && wide} title="Geniş görünüm" onClick=${() => {
+                setFullscreen(false);
+                setWide(true);
+                const next = Math.max(520, Math.round(viewportW * 0.70));
+                setWidth(next);
+              }}>Geniş</button>
+              <button type="button" class="ag-rp-size-btn" aria-pressed=${fullscreen} aria-label=${fullscreen ? "Tam ekrandan çık" : "Tam ekran önizleme"} title=${fullscreen ? "Tam ekrandan çık" : "Tam ekran"} onClick=${() => setFullscreen((v) => !v)}>Tam</button>
+            </div>
             <button type="button" class=${"ag-rp-ib is-wide-only" + (isDocked ? " on" : "")} aria-pressed=${isDocked} title=${isDocked ? "Yan yana sabit (Üzerinde Aç'a geç)" : "Paneli yan yana sabitle"} aria-label=${isDocked ? "Üzerinde aç moduna geç" : "Paneli yan yana sabitle"} onClick=${toggleDockMode}>
               <${Icon} n="pin" s=${15}/>
             </button>
-            <button type="button" class="ag-rp-ib is-wide-only" title=${fullscreen ? "Tam ekrandan çık" : "Tam ekran önizleme"} aria-label=${fullscreen ? "Tam ekrandan çık" : "Tam ekran önizleme"} onClick=${() => setFullscreen((v) => !v)}>
-              <${Icon} n="scan" s=${15}/>
-            </button>
-            <button type="button" class="ag-rp-ib" title="Kapat (Esc)" aria-label="Sağ paneli kapat" onClick=${() => { setFullscreen(false); onClose?.(); }}>
+            <button type="button" class="ag-rp-ib ag-rp-close" title="Kapat (Esc)" aria-label="Sağ paneli kapat" onClick=${() => { setFullscreen(false); onClose?.(); }}>
               <${Icon} n="x" s=${16}/>
             </button>
           </div>

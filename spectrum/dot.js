@@ -784,6 +784,7 @@
         if (paneLayout !== "chat" && !flowOpen) setFlowOpenRaw(true);
         if (paneLayout === "studio3") setRail(false);
       }, []);
+      const [capturedContext, setCapturedContext] = useState(null);
       useEffect(() => {
         const bump = () => setStudioTick(t => t + 1);
         const onDotOpen = (ev) => {
@@ -793,13 +794,25 @@
             try { sessionStorage.removeItem("gmOtiPaneLayout"); } catch {}
           }
         };
+        const onWebCapture = (ev) => {
+          const items = Array.isArray(ev?.detail?.items) ? ev.detail.items.filter(Boolean) : [];
+          if (!items.length) return;
+          setMinimized(false);
+          setRail(false);
+          setCapturedContext({ items, prompt: String(ev?.detail?.prompt || "") });
+          const nextDraft = String(ev?.detail?.prompt || "").trim();
+          if (nextDraft) setDraft(nextDraft);
+          requestAnimationFrame(() => composer.current?.focus({ preventScroll: true }));
+        };
         addEventListener("gm:studio", bump);
         addEventListener("gm:studio-progress", bump);
         addEventListener("gm:dot-open", onDotOpen);
+        addEventListener("gm:oti-web-capture", onWebCapture);
         return () => {
           removeEventListener("gm:studio", bump);
           removeEventListener("gm:studio-progress", bump);
           removeEventListener("gm:dot-open", onDotOpen);
+          removeEventListener("gm:oti-web-capture", onWebCapture);
         };
       }, []);
       const startPaneResize = (which) => (ev) => {
@@ -2157,9 +2170,50 @@
         }
         if (item.name === "web_ara") {
           const q = String(args?.query || "").trim();
-          if (!q) return { error: "Aranacak bir konu veya https:// adresi belirt." };
+          const mode = ["all", "web", "images", "github"].includes(args?.mode) ? args.mode : "web";
+          if (!q) return { error: "Aranacak bir konu, sahip/depo veya https:// adresi belirt." };
+          window.dispatchEvent(new CustomEvent("gm:open-web-capture", { detail: { mode, query: q } }));
+          if (mode === "web" || mode === "images") void runWebSearch(q);
+          return { state: "araniyor", query: q, mode };
+        }
+        if (item.name === "github_arastir") {
+          const repo = String(args?.repo || "").trim();
+          const q = String(args?.query || "").trim();
+          const filePath = String(args?.path || "").trim();
+          if (!repo && !q) return { error: "Aranacak GitHub konusu veya sahip/depo belirt." };
+          window.dispatchEvent(new CustomEvent("gm:open-web-capture", { detail: { mode: "github", repo, query: q, path: filePath } }));
+          return { state: "araniyor", mode: "github", ...(repo ? { repo } : {}), ...(q ? { query: q } : {}) };
+        }
+        if (item.name === "gorsel_ara") {
+          const q = String(args?.query || "").trim();
+          if (!q) return { error: "Aranacak görsel konusunu belirt." };
+          window.dispatchEvent(new CustomEvent("gm:open-web-capture", { detail: { mode: "images", query: q } }));
           void runWebSearch(q);
-          return { state: "araniyor", query: q };
+          return { state: "araniyor", mode: "images", query: q };
+        }
+        if (item.name === "yakala_ve_aktar") {
+          const store = window.GitmappCaptureStore;
+          const title = String(args?.title || "").trim();
+          if (!title) return { error: "Yakalanacak öğe başlığı gerekli." };
+          const savedItem = await store?.add?.({
+            kind: args?.kind || (args?.repo ? "github_repo" : "web_result"),
+            title,
+            url: String(args?.url || "").trim(),
+            repo: String(args?.repo || "").trim(),
+            summary: String(args?.summary || "").trim(),
+            sourceSurface: "oti"
+          }, !!user?.id);
+          if (args?.sendToStudio) {
+            const prompt = store?.buildPrompt?.([savedItem || { title, summary: args?.summary || "" }], "app") || title;
+            void runStudioTaskNow(prompt, "app", !studioBridge.current());
+            return { state: "studyo_baslatildi", title };
+          }
+          window.dispatchEvent(new CustomEvent("gm:open-web-capture", { detail: { mode: "tray" } }));
+          return { state: "yakalandi", title, count: store?.list?.().length || 1 };
+        }
+        if (item.name === "yakalananlari_oku") {
+          const items = window.GitmappCaptureStore?.summary?.() || [];
+          return { count: items.length, items };
         }
         if (item.name === "kod_oner" && project && isAdmin) {
           const text = typeof args?.text === "string" ? args.text.trim().slice(0, 4000) : "";
@@ -3351,6 +3405,7 @@
               pendingProposal: !!proposalRef.current, lastError: desc?.lastError || error || "",
               fleetAgentId: isGit ? (activeFleetAgentRef.current || undefined) : undefined,
               recentActivity: window.__gmActivityLog?.list?.(20) || [],
+              researchCaptures: window.GitmappCaptureStore?.summary?.() || [],
               stageContext: stageApi?.stageContextRef?.current || undefined,
               activeNotice: stageApi?.activeNotice || undefined
             }, turnSignal);
@@ -3375,7 +3430,13 @@
               window.GitmappDotAudio?.cue?.("preview");
             }
             if (webSearch?.query) {
-              void runWebSearch(webSearch.query, webSearch.url || "");
+              if (webSearch.mode && webSearch.mode !== "web") {
+                window.dispatchEvent(new CustomEvent("gm:open-web-capture", {
+                  detail: { mode: webSearch.mode, query: webSearch.query, url: webSearch.url || "" }
+                }));
+              } else {
+                void runWebSearch(webSearch.query, webSearch.url || "");
+              }
             }
             if (branchAction) {
               if (branchAction.action === "create_branch" && branchAction.branch && typeof studioBridge.createBranch === "function") {
@@ -3429,7 +3490,22 @@
                   if (tab === "branches") void loadBranches();
                   if (tab === "notes") void loadNotes();
                 },
-                webSearch: act => void runWebSearch(act?.query || "", act?.url || ""),
+                webSearch: act => {
+                  const m = act?.mode || "web";
+                  window.dispatchEvent(new CustomEvent("gm:open-web-capture", { detail: { mode: m, query: act?.query || "", url: act?.url || "" } }));
+                  if (m === "web" || m === "images") void runWebSearch(act?.query || "", act?.url || "");
+                },
+                openWebCapture: act => {
+                  window.dispatchEvent(new CustomEvent("gm:open-web-capture", {
+                    detail: { mode: act?.mode || "all", query: act?.query || "", url: act?.url || "", repo: act?.repo || "", path: act?.path || "" }
+                  }));
+                },
+                captureToStudio: act => {
+                  const store = window.GitmappCaptureStore;
+                  const caps = store?.list?.() || [];
+                  const prompt = act?.prompt || store?.buildPrompt?.(caps, act?.kind || "app") || "";
+                  if (prompt) return runStudioTaskNow(prompt, act?.kind || "app", !studioBridge.current());
+                },
                 branchInspect: act => {
                   setCanvasTab("branches");
                   setCanvasOpen(true);
@@ -4907,6 +4983,18 @@
                   </article>`)}
                 </section>`}
               </div>
+              ${capturedContext?.items?.length > 0 && html`<section class="gm-dot-work" aria-label="Yakalanan kaynaklar">
+                <header><b>${capturedContext.items.length} yakalanan kaynak eklendi</b><button type="button" class="gm-dot-ib is-sm" aria-label="Yakalanan bağlamı kaldır" onClick=${() => setCapturedContext(null)}><${Icon} n="x" s=${14}/></button></header>
+                <p>${capturedContext.items.slice(0, 3).map(x => x.title).filter(Boolean).join(" · ")}</p>
+                <div class="gm-dot-actions">
+                  <button type="button" class="gm-dot-b is-pri" onClick=${() => {
+                    const p = window.GitmappCaptureStore?.buildPrompt?.(capturedContext.items, "app") || capturedContext.prompt;
+                    setCapturedContext(null);
+                    if (p) void runStudioTaskNow(p, "app", !studioBridge.current());
+                  }}>Stüdyo’da Başlat</button>
+                  <button type="button" class="gm-dot-b" onClick=${() => dispatchEvent(new CustomEvent("gm:open-web-capture", { detail: { mode: "tray" } }))}>Sepeti Aç</button>
+                </div>
+              </section>`}
               ${liveCheck && html`<section class=${"gm-dot-work" + (liveCheck.ok ? " is-ok" : " is-warn")} aria-label="Canlı site doğrulaması">
                 <header><b>${liveCheck.ok ? "Canlı site doğrulandı" : "Canlı sitede uyarı var"}</b><button type="button" class="gm-dot-ib is-sm" aria-label="Doğrulamayı kapat" onClick=${() => setLiveCheck(null)}><${Icon} n="x" s=${14}/></button></header>
                 <p>${liveCheck.summary || liveCheck.error}</p>
