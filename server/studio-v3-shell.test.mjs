@@ -106,7 +106,7 @@ test("v9.49.0 başlangıç arka planı tüm kabuk ve Oti ekranlarında (canlı/e
   assert.match(html, /\{v:"9\.49\.0",date:"2026-12-20",items:\[/);
 });
 
-test("v9.50.1 parlak ışıklı üst kavis ortak perdede ve çift çizimsiz çalışır", () => {
+test("v9.50.2 parlak ışıklı üst kavis ortak perdede ve çift çizimsiz çalışır", () => {
   const chrome = read("spectrum/antigravity-chrome.js");
   const serene = read("spectrum/serene-studio.css");
   const css = read("spectrum/studio-v3.css");
@@ -114,5 +114,5 @@ test("v9.50.1 parlak ışıklı üst kavis ortak perdede ve çift çizimsiz çal
   assert.match(chrome, /<span class="oti-veil-arc"><\/span>/);
   assert.match(serene, /\.oti-night-veil\.is-active \.oti-veil-arc::before[\s\S]*radial-gradient\(/);
   assert.match(css, /\.app\.work-shell:has\(> \.oti-night-veil\.is-active \.oti-veil-arc\) \.gm-home-light::before/);
-  assert.match(html, /\{v:"9\.50\.1",date:"2026-12-20",items:\[/);
+  assert.match(html, /\{v:"9\.50\.2",date:"2026-12-20",items:\[/);
 });

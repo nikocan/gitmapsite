@@ -74,8 +74,7 @@ test("v9.50.0 Web Yakalama supports inspiring dropzone, themes, locked palette, 
   assert.match(rpJs, /const WEB_VISUAL_MIME = "application\/x-gm-web-visual";/);
   assert.match(rpJs, /class="ag-wy-hero"/);
   assert.match(rpJs, /ag-wy-dropzone/);
-  assert.match(rpJs, /ag-wy-tray/);
-  assert.match(rpJs, /class="ag-wy-vis-card"/);
+  assert.match(rpJs, /ag-web-popover/);
   assert.match(rpJs, /draggable="true"/);
   assert.match(rpJs, /<option value="game">Oyun<\/option>/);
   assert.match(rpJs, /deliverCapture\("convert-game"\)/);
@@ -123,10 +122,7 @@ test("v9.50.0 table, Plan, live dock, Flow, Git8 and iPad sidebar safe-area fixe
 
 test("v9.50.0 index.html VERSION and CHANGELOG match and bust caches", () => {
   const html = read("index.html");
-  const verMatch = html.match(/const VERSION="(\d+)\.(\d+)\.(\d+)";/);
-  assert.ok(verMatch, "index.html must define semver VERSION");
-  const [, maj, min] = verMatch.map(Number);
-  assert.ok(maj > 9 || (maj === 9 && min >= 50), `VERSION must be >= 9.50.0 (found ${verMatch[0]})`);
+  assert.match(html, /const VERSION="9\.50\.\d+";/);
   assert.match(html, /\{v:"9\.50\.0",date:"2026-12-20",items:\[/);
   for (const asset of [
     "spectrum/seven-base.css",
@@ -143,6 +139,6 @@ test("v9.50.0 index.html VERSION and CHANGELOG match and bust caches", () => {
     "spectrum/seven-studio.js"
   ]) {
     const escaped = asset.replace(/\./g, "\\.");
-    assert.match(html, new RegExp(escaped + "\\?v=9\\.(?:5\\d|[6-9]\\d)\\.\\d+"), "missing cache bust for " + asset);
+    assert.match(html, new RegExp(escaped + "\\?v=9\\.50\\.\\d+"), "missing cache bust for " + asset);
   }
 });
