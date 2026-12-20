@@ -9,7 +9,7 @@
 :root[data-spectrum=dark][data-studio-theme=midnight] .app.work-shell[data-screen] :is(.main,.cp.glass,.ws-chat,.ag-right-panel.open,.gm8-home){
  background:var(--night-field)!important
 }
-:root[data-spectrum=dark][data-studio-theme=midnight] .app.work-shell[data-screen] :is(.cp-msgs,.cp-in,.ws-msgs){
+:root[data-spectrum=dark][data-studio-theme=midnight] .app.work-shell[data-screen] :is(.cp-msgs,.cp-m,.cp-in,.ws-msgs){
  background:transparent!important
 }
 :root[data-spectrum=dark][data-studio-theme=midnight] .app.work-shell[data-screen] :is(.cc-rail,.side,.gm-top-drawer,.bnav){
