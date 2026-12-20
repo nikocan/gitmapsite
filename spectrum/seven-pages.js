@@ -907,7 +907,7 @@ function CodeAgent({toast,auth,models,go}){
   return()=>removeEventListener("gm:dot-work",follow);
  },[pid]);
  useEffect(()=>()=>{currentRun.current=null},[]);
- const load=useCallback(()=>api("GET","/api/agent/projects").then(j=>{setD(j);setPid(cur=>j.projects.some(x=>x.id===cur)?cur:(j.projects[0]?.id||""))}).catch(e=>{toast(e.message);setD({projects:[]})}),[]);
+ const load=useCallback(()=>api("GET","/api/agent/projects").then(j=>{setD(j);let want=null;try{const raw=sessionStorage.getItem("gm:codeAgentWantRepo");if(raw){sessionStorage.removeItem("gm:codeAgentWantRepo");want=JSON.parse(raw)}}catch{}if(want?.repo){const match=(j.projects||[]).find(x=>String(x.repo||"").trim().toLowerCase()===String(want.repo).trim().toLowerCase());if(match){setPid(match.id);return}setForm({repo:want.repo,branch:want.branch||"main",title:String(want.repo).split("/").pop()||"",test_check:"verify",deploy_workflow:"",workflowsText:"",auto_deploy:false});}setPid(cur=>j.projects.some(x=>x.id===cur)?cur:(j.projects[0]?.id||""))}).catch(e=>{toast(e.message);setD({projects:[]})}),[]);
  useEffect(()=>{load()},[load]);
  useEffect(()=>{const onRefresh=()=>{load()};addEventListener("gm:agent-projects-refresh",onRefresh);return ()=>removeEventListener("gm:agent-projects-refresh",onRefresh)},[load]);
  const p=d?.projects.find(x=>x.id===pid);
