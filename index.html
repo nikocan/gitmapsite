@@ -180,7 +180,7 @@
 <link rel="stylesheet" href="spectrum/work-journal.css?v=9.43.1">
 <link rel="stylesheet" href="spectrum/search-fields.css?v=9.43.1">
 <link rel="stylesheet" href="spectrum/gemini-purity.css?v=9.43.1">
-<link rel="stylesheet" href="spectrum/studio-seven.css?v=9.50.0">
+<link rel="stylesheet" href="spectrum/studio-seven.css?v=9.50.4">
 <link rel="stylesheet" href="spectrum/studio-craft.css?v=9.43.1">
 <link rel="stylesheet" href="spectrum/home-3d.css?v=9.27.2">
 <link rel="stylesheet" href="spectrum/google-workspace.css?v=7.9.0">
@@ -188,7 +188,7 @@
 <link rel="stylesheet" href="spectrum/qr-assistant.css?v=9.43.1">
 <link rel="stylesheet" href="spectrum/daily-briefing.css?v=9.43.1">
 <link rel="stylesheet" href="spectrum/studio-eight.css?v=9.43.1">
-<link rel="stylesheet" href="spectrum/night-stage.css?v=9.43.1">
+<link rel="stylesheet" href="spectrum/night-stage.css?v=9.50.4">
 <script src="spectrum/studio-eight.js?v=9.26.0"></script>
 <script src="spectrum/night-projects.js?v=8.3.0"></script>
 <script src="spectrum/discovery-demos.js?v=8.1.0"></script>
@@ -244,10 +244,10 @@
 <script src="spectrum/download-legal.js?v=9.23.0"></script>
 <link rel="stylesheet" href="spectrum/visual-guide.css?v=9.43.1">
 <script src="spectrum/visual-guide.js?v=9.25.0"></script>
-<link rel="stylesheet" href="spectrum/serene-studio.css?v=9.50.2">
+<link rel="stylesheet" href="spectrum/serene-studio.css?v=9.50.4">
 <link rel="stylesheet" href="spectrum/studio-v3.css?v=9.50.2">
 <link rel="stylesheet" href="spectrum/oti-flow.css?v=9.43.1">
-<link rel="stylesheet" href="spectrum/oti-workspace.css?v=9.50.2">
+<link rel="stylesheet" href="spectrum/oti-workspace.css?v=9.50.4">
 <script>
 const {useState,useEffect,useMemo,useCallback,useRef}=React;
 document.addEventListener("pointerdown",()=>{document.documentElement.dataset.pointerFocus=""},true);
@@ -342,8 +342,13 @@ const ContentReportDialog=p=>React.createElement(getGmDlLegal().ContentReportDia
 const AdminComplianceReports=p=>React.createElement(getGmDlLegal().AdminComplianceReports,p);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.50.3";
+const VERSION="9.50.4";
 const CHANGELOG=[
+ {v:"9.50.4",date:"2026-12-20",items:[
+  "Stüdyo sohbet akışı (.cp-msgs) istem kutusuyla aynı 760px merkez sütuna hizalandı; sola yaslanan yanıt ve sağ kenara savrulan kullanıcı balonu düzeltildi.",
+  "Asistan yanıtlarının arkasındaki koyu dikdörtgen şerit kaldırıldı; ışıklı arka planla bütünleşik şeffaf görünüm sağlandı.",
+  "Tablet ve masaüstü Stüdyo ekranlarında küçültülmüş Oti küresi istem kutusunun üstüne konumlandırıldı; gizli bölme tutamacının aktif Stüdyo altında boşluk bırakması ve Stüdyo başlangıcındaki kaydırma kayması giderildi."
+ ]},
  {v:"9.50.3",date:"2026-12-20",items:[
   "Stüdyo canlı durum çubuğunda üsttekiyle tekrarlayan ikinci depo şeridi kaldırıldı; Plan ve adım rozetlerine daha temiz alan açıldı.",
   "Üst çubuktaki çoklu depo seçici ve açılır pencere yenilendi: çoklu depo ve bağlantı düğümü SVG grafikleri, güven göstergesi halkası, aktif dal rozeti, hızlı geçiş şeridi, açık/koyu tema uyumlu modern geçiş anahtarı ve ham kimlik (app:...) yerine gerçek proje adı eklendi.",
