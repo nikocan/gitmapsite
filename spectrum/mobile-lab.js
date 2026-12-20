@@ -430,7 +430,7 @@ function gallery(root,open,analytics){
   panel.querySelector('iframe').srcdoc=project(s,true);
   panel.querySelector('button').onclick=()=>{
    const source=project(s);
-   if(open){d.close();open({title:s.title,html:source,kind:'app',previewDevice:'phone',templatePrompt:s.title+' için '+s.features+' özelliklerini geliştir. '+s.idea+'. Tasarımı koru. Gerçek bağlantıları izinle kur.'})}
+   if(open){d.close();open({title:s.title,html:source,kind:'app',previewDevice:'phone',templatePrompt:s.title+' için '+s.features+' özelliklerini geliştir. '+s.idea+'. Tasarımı koru. Gerçek bağlantıları izinle kur. Asistana bağlandığında kayıt okumak/yazmak için varsa window.GitmappAgent.records köprüsünü kullan.'})}
    else{const a=document.createElement('a');a.download='Gitmapp-'+s.id+'.html';a.href=URL.createObjectURL(new Blob([source],{type:'text/html'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
   };
  }
