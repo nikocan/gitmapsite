@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import {
   detectRepoCapabilities,
+  classifyRepoWorkflow,
   recommendPurpose,
   buildPurposePlan,
   injectConnectorIntoHtml,
@@ -208,5 +209,64 @@ describe("repo-pipeline HTTP routes & auth isolation", () => {
 
     const r2 = await call("GET", "/api/repo-pipeline/saved", { user: u2, query: "scope=repo:nikocan/demo-crm" });
     assert.equal(r2.pipeline, null);
+  });
+
+  it("classifies large multi-file server repos as code_agent and avoids false-positive Supabase detection", async () => {
+    const largeServerRepo = {
+      repo: { owner: "demo", name: "platform", full: "demo/platform", description: "Platform", ref: "main", sha: "def123456789", lang: "JavaScript", private: false },
+      kind: "static",
+      entry: "index.html",
+      framework: null,
+      ui: [],
+      pages: null,
+      homepage: null,
+      pagesList: ["about.html"],
+      deps: [],
+      scripts: ["test"],
+      checks: [{ st: "ok", t: "Depo okundu" }, { st: "warn", t: "47 sunucu tarafı dosya var." }],
+      _files: [
+        { p: "index.html", s: 650000 },
+        { p: "server/server.mjs", s: 120000 },
+        { p: "server/dot-supabase.mjs", s: 18000 },
+        { p: "server/repo-pipeline.mjs", s: 45000 },
+        ...Array.from({ length: 120 }, (_, i) => ({ p: `templates/tpl-${i}.html`, s: 15000 }))
+      ],
+      _sha: "def123456789"
+    };
+
+    const caps = detectRepoCapabilities({ inspected: largeServerRepo });
+    assert.equal(caps.serverFileCount, 3);
+    assert.equal(caps.isLargeRepo, true);
+    assert.equal(caps.isMultiFileServerRepo, true);
+    assert.equal(caps.hasSupabase, false);
+
+    const wfAdmin = classifyRepoWorkflow({ inspected: largeServerRepo, capabilities: caps, user: { admin: true } });
+    assert.equal(wfAdmin.mode, "code_agent");
+    assert.equal(wfAdmin.recommendedAction, "code_agent");
+
+    const wfUser = classifyRepoWorkflow({ inspected: largeServerRepo, capabilities: caps, user: { admin: false } });
+    assert.equal(wfUser.mode, "code_agent");
+    assert.equal(wfUser.recommendedAction, "prototype");
+
+    const wfCurrent = classifyRepoWorkflow({ inspected: null });
+    assert.equal(wfCurrent.mode, "studio_current");
+
+    const wfConvert = classifyRepoWorkflow({ inspected: SAMPLE_REPO, capabilities: detectRepoCapabilities({ inspected: SAMPLE_REPO }) });
+    assert.equal(wfConvert.mode, "studio_convert");
+
+    const staticSmall = { ...SAMPLE_REPO, kind: "static", _files: [{ p: "index.html", s: 2000 }] };
+    const wfDirect = classifyRepoWorkflow({ inspected: staticSmall, capabilities: detectRepoCapabilities({ inspected: staticSmall }) });
+    assert.equal(wfDirect.mode, "studio_direct");
+
+    const { call } = makeHarness(largeServerRepo);
+    const res = await call("POST", "/api/repo-pipeline/analyze", {
+      user: { id: "u1", admin: true, github_login: "demo", github_token: "tok" },
+      body: { url: "demo/platform" }
+    });
+    assert.equal(res.workflow.mode, "code_agent");
+    assert.equal(res.capabilities.isMultiFileServerRepo, true);
+    assert.equal(res.capabilities.isLargeRepo, true);
+    assert.equal(res.capabilities.serverFileCount, 3);
+    assert.match(res.steps[0].detail, /Kod Ajanı/);
   });
 });
