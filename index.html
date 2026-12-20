@@ -104,7 +104,7 @@
 <link rel="stylesheet" href="next-design/studio.css?v=9.43.1">
 <script src="next-design/tokens.js?v=6.62.0"></script>
 <script src="next-design/studio.js?v=9.38.0"></script>
-<link rel="stylesheet" href="spectrum/mobile-workspace.css?v=9.50.8">
+<link rel="stylesheet" href="spectrum/mobile-workspace.css?v=9.50.13">
 <link rel="stylesheet" href="spectrum/right-web-panel.css?v=9.50.6">
 <link rel="stylesheet" href="spectrum/github-panel.css?v=9.43.1">
 <link rel="stylesheet" href="spectrum/publish-center.css?v=9.43.1">
@@ -244,11 +244,11 @@
 <script src="spectrum/download-legal.js?v=9.23.0"></script>
 <link rel="stylesheet" href="spectrum/visual-guide.css?v=9.50.10">
 <script src="spectrum/visual-guide.js?v=9.25.0"></script>
-<link rel="stylesheet" href="spectrum/serene-studio.css?v=9.50.8">
+<link rel="stylesheet" href="spectrum/serene-studio.css?v=9.50.13">
 <link rel="stylesheet" href="spectrum/studio-v3.css?v=9.50.2">
 <link rel="stylesheet" href="spectrum/oti-flow.css?v=9.43.1">
 <link rel="stylesheet" href="spectrum/oti-workspace.css?v=9.50.7">
-<link rel="stylesheet" href="spectrum/mobile-chatgpt-shell.css?v=9.50.13">
+<link rel="stylesheet" href="spectrum/mobile-chatgpt-shell.css?v=9.50.15">
 <script>
 const {useState,useEffect,useMemo,useCallback,useRef}=React;
 document.addEventListener("pointerdown",()=>{document.documentElement.dataset.pointerFocus=""},true);
@@ -343,12 +343,19 @@ const ContentReportDialog=p=>React.createElement(getGmDlLegal().ContentReportDia
 const AdminComplianceReports=p=>React.createElement(getGmDlLegal().AdminComplianceReports,p);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.50.13";
+const VERSION="9.50.15";
 const CHANGELOG=[
- {v:"9.50.13",date:"2026-12-20",items:[
+ {v:"9.50.15",date:"2026-12-20",items:[
   "ChatGPT Mobile rahatlığında, Gitmapp'in antrasit/kâğıt ve gül-kızıl renk diline uyumlu yenilenen mobil arayüz eklendi: sade 3 bölgeli üst çubuk, etkileşimli mod değiştirici hap, altta yüzen çok satırlı istem kapsülü ve dokunmatik alt menü sayfaları (bottom sheet).",
   "Yenilenen mobil sol çekmece (üstte hızlı arama çubuğu, tek dokunuşla yeni sohbet, altta sabit hesap ve tema çubuğu), kaydırma zıplaması yaratmayan yüzen En alta in düğmesi ve mobil Stüdyo'da Sohbet / Önizleme / Kod hızlı geçiş şeridi eklendi.",
   "Tüm mobil ekranlarda (360px–820px) >= 44px dokunmatik hedefler, sıfır yatay taşma ve klavye açıldığında kaymayan sabit görünüm koruması sağlandı."
+ ]},
+ {v:"9.50.14",date:"2026-12-20",items:[
+  "Stüdyo Ekler menüsünden “Dribbble tasarımından üret” kısayolu kaldırıldı; istem kutusuna doğrudan yapıştırılan Dribbble shot bağlantıları çalışmaya devam eder."
+ ]},
+ {v:"9.50.13",date:"2026-12-20",items:[
+  "iPad ve mobilde prompt alanına dokununca ekranın yukarı kayıp boş kalması düzeltildi: klavye açıkken çalışma alanı artık güvenli biçimde görünür alana sabitleniyor ve üst kapsayıcı tarafından kesilmiyor.",
+  "iPad ana ekran uygulaması (PWA) dahil ekran yüksekliği değişen durumlarda klavye algılama ve sayfa kaydırma sıfırlaması güçlendirildi; sağ panel arka plan kilidi ve boş Stüdyo yerleşimi klavye üstüne uyumlu hâle getirildi."
  ]},
  {v:"9.50.12",date:"2026-12-20",items:[
   "Otomatik headless Chromium çalışma doğrulama ve kendi kendini onarma döngüsü eklendi (server/runtime-verifier.mjs): üretilen uygulama, web sitesi ve oyunlar gerçek tarayıcıda açılıp yakalanmamış JS hataları, boş ekran, bozuk oyun <canvas> ve güvenli düğme tıklama hatalarına karşı test edilir; sorun varsa ek kredi düşmeden bir kez otomatik onarılıp tekrar doğrulanır.",
@@ -2169,15 +2176,15 @@ function deployProfile(repo,pkg){
 
 /* ================= BİLEŞENLER ================= */
 </script>
-<script src="spectrum/seven-workspace.js?v=9.50.8"></script>
+<script src="spectrum/seven-workspace.js?v=9.50.13"></script>
 <script>const {InfoHelp}=window.GitmappInfoHelp.makeComponent({React,html,Icon});</script>
-<script src="spectrum/seven-tools.js?v=9.50.13"></script>
+<script src="spectrum/seven-tools.js?v=9.50.15"></script>
 <script src="spectrum/studio-delivery.js?v=9.24.0"></script>
 <script src="spectrum/project-qr.js?v=9.33.0"></script>
 <script src="spectrum/mobile-lab.js?v=9.49.0"></script>
-<script src="spectrum/seven-studio.js?v=9.50.13"></script>
+<script src="spectrum/seven-studio.js?v=9.50.15"></script>
 <script src="spectrum/seven-catalog.js?v=9.49.3"></script><script src="spectrum/start-showcase.js?v=9.29.0"></script>
-<script src="spectrum/seven-pages.js?v=9.50.13"></script>
+<script src="spectrum/seven-pages.js?v=9.50.15"></script>
 <script src="spectrum/publish-center.js?v=9.6.0"></script>
 <script>
 const {PublishCenter}=window.GitmappPublishCenter({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m})),API,getToken:()=>TOK.get(),getBusiness,STORE_CATS2,slugify2,ONB,GS,AppIcon,GuideLink,Assistant,RadarReview,UiDialog});

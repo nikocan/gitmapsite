@@ -1883,8 +1883,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
          ["image","Fotoğraflar",()=>fileRef.current.click(),atts.length>=3],
          ["file","Dosya ekle",()=>textFile.current.click()],
          ["drive","Google Workspace",()=>setGwsOpen(true)],
-         ["pen","Çizimden uygulama",()=>{roleRef.current="layout";fileRef.current.click()},atts.length>=3],
-         ["sparkles","Dribbble tasarımından üret",()=>{setInput(text=>/dribbble\.com\/shots\//i.test(text)?text:"Bu Dribbble tasarımını incele ve aynı tasarım diliyle "+(text.trim()||"uygulamamı")+" üret: https://dribbble.com/shots/");requestAnimationFrame(()=>{const ta=document.querySelector("textarea.gta");if(ta){ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length)}})},busy]
+         ["pen","Çizimden uygulama",()=>{roleRef.current="layout";fileRef.current.click()},atts.length>=3]
         ]],
         ["Çalışma",[
          ...(phone?[["sparkles","Gopilot ayarları",openStudioModelPicker]]:[]),

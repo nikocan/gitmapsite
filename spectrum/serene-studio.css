@@ -1383,8 +1383,14 @@
     font-size: max(16px, 1rem);
   }
 }
+:root[data-spectrum].kb-open #root,
+:root[data-spectrum][data-kb-open="true"] #root {
+  overflow: visible !important;
+}
 :root[data-spectrum].kb-open #root .app.work-shell,
 :root[data-spectrum][data-kb-open="true"] #root .app.work-shell {
+  --app-h: var(--vvh, var(--vv-h));
+  --safe-b: 0px;
   position: fixed !important;
   top: var(--vv-top, 0px) !important;
   right: 0 !important;
@@ -1393,6 +1399,8 @@
   width: 100% !important;
   height: var(--vvh, var(--vv-h, var(--app-h, 100%))) !important;
   max-height: var(--vvh, var(--vv-h, var(--app-h, 100%))) !important;
+  overflow: hidden !important;
+  overscroll-behavior: none !important;
 }
 :root[data-spectrum].kb-open #root .app.work-shell[data-screen="ana"] .home-reference-hero,
 :root[data-spectrum][data-kb-open="true"] #root .app.work-shell[data-screen="ana"] .home-reference-hero {
