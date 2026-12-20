@@ -67,7 +67,17 @@
       || /^\/(?:arastir|ara|search)\s/.test(plain);
     if (!url && !image && !search) return null;
     const changes = /\b(?:olustur|uret|tasarla|kodla|uygula|degistir|gelistir|duzelt|ekle|build|create|implement)\b/.test(plain);
-    return { kind: image || directImage ? "images" : url ? "page" : "search", query: directImage ? url : text.slice(0, 500), ...(url ? { url } : {}), inspectOnly: !changes };
+    const wantComponents = /\b(?:bilesen|component|kart|navbar|hero|buton|menu|form|tablo|bolum|section)\w*/i.test(plain);
+    const wantImages = IMAGE_NOUN.test(plain) || /\b(?:logo|ikon|icon|medya|media)\w*/i.test(plain);
+    const wantDesign = /\b(?:tasarim|duzen|layout|renk|palet|font|tipografi|stil|tema|dna|benzer|ilham|gorunum)\w*/i.test(plain);
+    const wantAll = /\b(?:her\s*sey|hepsi|tamami|komple|birebir|kopyala|klon|tum)\w*/i.test(plain);
+    const captureNeeds = {
+      components: wantComponents || wantAll,
+      images: wantImages || wantAll || image || directImage,
+      design: wantDesign || wantAll || (!!url && changes),
+      full: wantAll
+    };
+    return { kind: image || directImage ? "images" : url ? "page" : "search", query: directImage ? url : text.slice(0, 500), ...(url ? { url } : {}), inspectOnly: !changes, captureNeeds, autoOpenPanel: !!(url || search || image || directImage) };
   }
 
   function normalizeResearch(value) {
