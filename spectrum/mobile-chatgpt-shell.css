@@ -422,11 +422,11 @@
       display: flex !important;
       flex-direction: column !important;
       align-items: stretch !important;
-      gap: 6px !important;
+      gap: 8px !important;
       width: 100% !important;
       max-width: 680px !important;
       margin-inline: auto !important;
-      padding: 10px 10px 8px 14px !important;
+      padding: 12px 12px 10px 14px !important;
       border-radius: 26px !important;
       border: 1px solid var(--sv3-line, var(--spectrum-line)) !important;
       background: color-mix(in srgb, var(--sv3-side, var(--spectrum-panel)) 94%, transparent) !important;

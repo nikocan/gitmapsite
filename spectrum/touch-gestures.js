@@ -562,7 +562,8 @@
   function resolveRightDrag(rawW, viewportW, opts = {}) {
     const b = rightBounds(viewportW, opts);
     const raw = Number.isFinite(rawW) ? rawW : b.defaultW;
-    if (raw < b.closeMidpoint) {
+    const dx = Number.isFinite(opts.dx) ? opts.dx : 0;
+    if (raw < b.closeMidpoint || dx >= 130) {
       const preview = Math.max(240, Math.round(240 + Math.max(0, raw - 200) * 0.55));
       return { intent: "close", previewWidth: preview, label: "Kapat →", snapping: true, dim: true, tone: "warn" };
     }
@@ -571,14 +572,14 @@
     }
     if (raw > b.wideAbove && b.wideAllowed) {
       const preview = Math.min(b.wideW + 14, Math.round(b.max + (raw - b.max) * 0.45));
-      return { intent: "wide", previewWidth: preview, label: "← Geniş Odak", snapping: true, dim: false, tone: "accent" };
+      return { intent: "wide", previewWidth: preview, label: "Geniş görünüm", snapping: true, dim: false, tone: "accent" };
     }
     if (raw > b.max) {
       const preview = Math.min(b.max + 14, Math.round(b.max + (raw - b.max) * 0.14));
       return { intent: "max", previewWidth: preview, label: opts.docked ? `${b.max}px · Orta alan koruması` : `${b.max}px · Maks`, snapping: true, dim: false, tone: "accent" };
     }
     if (Math.abs(raw - b.defaultW) <= 12) {
-      return { intent: "default", previewWidth: b.defaultW, label: `${b.defaultW}px · İdeal`, snapping: true, dim: false, tone: "accent" };
+      return { intent: "default", previewWidth: b.defaultW, label: `${b.defaultW}px · Yarım`, snapping: true, dim: false, tone: "accent" };
     }
     const px = Math.round(raw);
     return { intent: "resize", previewWidth: px, label: `${px}px`, snapping: false, dim: false, tone: "neutral" };
@@ -587,7 +588,8 @@
   function commitRightSnap(rawW, viewportW, opts = {}) {
     const b = rightBounds(viewportW, opts);
     const raw = Number.isFinite(rawW) ? rawW : b.defaultW;
-    if (raw < b.closeMidpoint) {
+    const dx = Number.isFinite(opts.dx) ? opts.dx : 0;
+    if (raw < b.closeMidpoint || dx >= 130) {
       return { action: "close", width: b.defaultW, wide: false };
     }
     if (raw > b.wideAbove && b.wideAllowed) {

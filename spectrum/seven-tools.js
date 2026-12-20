@@ -1987,92 +1987,158 @@ addEventListener("message",e=>{const d=e.data;if(!d||d.gm!=="gmai"||typeof d.id!
  const reply=(o)=>{try{src.postMessage({gm:"gmai-res",id:d.id,...o},"*")}catch(x){}};
  if(!API_ON||!LS.get("tok",null))return reply({ok:false,error:"Önizlemede yapay zekâyı denemek için giriş yap."});
  api("POST","/api/gmai/preview/"+d.op,d.body||{}).then(data=>reply({ok:true,data})).catch(err=>reply({ok:false,error:err.message}))});
-// v9.50.2 — Önizlemede Gitmapp Yerleşik Arka Uç: window.GitmappDB / window.GitmappBackend
+// v9.50.6 — Önizlemede Gitmapp Yerleşik Arka Uç + Son Kullanıcı Auth: window.GitmappDB / window.GitmappBackend / window.GitmappAuth
 // Oturum açıkken gerçek SQLite (/api/gmdb/preview/*) uçlarına gider; misafir/çevrimdışıysa yerel depolamaya düşer.
-const GMDB_SHIM="<script data-gm-db>"+String.raw`(function(){if(window.GitmappDB&&window.GitmappDB.collection)return;
-function call(op,args){return new Promise(function(ok,bad){var id=Math.random().toString(36).slice(2);function h(e){var d=e.data;if(!d||d.gm!=="gmdb-res"||d.id!==id)return;removeEventListener("message",h);d.ok?ok(d.data):bad(new Error(d.error||"Veri işlemi tamamlanamadı"))}addEventListener("message",h);try{parent.postMessage({gm:"gmdb",id:id,op:op,args:args||{}},"*")}catch(x){removeEventListener("message",h);bad(x)}})}
+const GMDB_SHIM="<script data-gm-db>"+String.raw`(function(){if(window.GitmappDB&&window.GitmappDB.collection&&window.GitmappAuth)return;
+var TK="gm_prev_app_tok";var memTok="";var listeners=[];
+function getTok(){try{return sessionStorage.getItem(TK)||memTok||""}catch(e){return memTok||""}}
+function setTok(t){memTok=String(t||"");try{if(memTok)sessionStorage.setItem(TK,memTok);else sessionStorage.removeItem(TK)}catch(e){}}
+function emit(u){for(var i=0;i<listeners.length;i++){try{listeners[i](u)}catch(e){}}}
+function call(op,args){return new Promise(function(ok,bad){var id=Math.random().toString(36).slice(2);function h(e){var d=e.data;if(!d||d.gm!=="gmdb-res"||d.id!==id)return;removeEventListener("message",h);if(d.ok)ok(d.data);else{var err=new Error(d.error||"Veri işlemi tamamlanamadı");if(d.status)err.status=d.status;bad(err)}}addEventListener("message",h);try{parent.postMessage({gm:"gmdb",id:id,op:op,appToken:getTok(),args:args||{}},"*")}catch(x){removeEventListener("message",h);bad(x)}})}
+var auth={
+ mode:"preview",
+ token:function(){return getTok()||null},
+ register:function(input){input=input||{};return call("authRegister",{email:input.email||"",password:input.password||"",name:input.name||"",meta:input.meta}).then(function(r){if(r&&r.token)setTok(r.token);emit(r&&r.user||null);return r})},
+ login:function(input){input=input||{};return call("authLogin",{email:input.email||"",password:input.password||""}).then(function(r){if(r&&r.token)setTok(r.token);emit(r&&r.user||null);return r})},
+ me:function(){if(!getTok())return Promise.resolve(null);return call("authMe",{}).then(function(r){return (r&&r.user)||null}).catch(function(err){if(err&&err.status===401){setTok("");emit(null);return null}throw err})},
+ updateProfile:function(patch){return call("authUpdate",patch||{}).then(function(r){var u=(r&&r.user)||null;emit(u);return u})},
+ logout:function(){return call("authLogout",{}).catch(function(){}).then(function(){setTok("");emit(null);return true})},
+ onChange:function(fn){if(typeof fn!=="function")return function(){};listeners.push(fn);return function(){listeners=listeners.filter(function(x){return x!==fn})}}
+};
 var api={
  mode:"preview",
+ auth:auth,
  get:function(k){return call("kvGet",{key:String(k||"")}).then(function(r){return r?r.value:null})},
  set:function(k,v){return call("kvSet",{key:String(k||""),value:v}).then(function(){return true})},
  remove:function(k){return call("kvDelete",{key:String(k||"")}).then(function(r){return !!(r&&r.deleted)})},
  keys:function(){return call("kvKeys",{}).then(function(r){return (r&&r.keys)||[]})},
  collections:function(){return call("collections",{}).then(function(r){return (r&&r.collections)||[]})},
- collection:function(name){
+ collection:function(name,cOpts){
+  cOpts=cOpts||{};
   var col=String(name||"");
+  var mine=!!(cOpts.ownerOnly||cOpts.mine||/^(?:my_|private_)/i.test(col));
   return {
-   list:function(opts){return call("list",{col:col,opts:opts||{}}).then(function(r){return (r&&r.items)||[]})},
-   get:function(id){return call("get",{col:col,id:String(id||"")}).then(function(r){return (r&&r.item)||null})},
-   create:function(data){return call("create",{col:col,data:data||{}}).then(function(r){return r&&r.item})},
-   update:function(id,patch){return call("update",{col:col,id:String(id||""),data:patch||{}}).then(function(r){return r&&r.item})},
-   remove:function(id){return call("remove",{col:col,id:String(id||"")}).then(function(r){return !!(r&&r.deleted)})},
-   clear:function(){return call("clear",{col:col}).then(function(){return true})}
+   list:function(opts){return call("list",{col:col,mine:mine,opts:opts||{}}).then(function(r){return (r&&r.items)||[]})},
+   get:function(id){return call("get",{col:col,mine:mine,id:String(id||"")}).then(function(r){return (r&&r.item)||null})},
+   create:function(data){return call("create",{col:col,mine:mine,data:data||{}}).then(function(r){return r&&r.item})},
+   update:function(id,patch){return call("update",{col:col,mine:mine,id:String(id||""),data:patch||{}}).then(function(r){return r&&r.item})},
+   remove:function(id){return call("remove",{col:col,mine:mine,id:String(id||"")}).then(function(r){return !!(r&&r.deleted)})},
+   clear:function(){return call("clear",{col:col,mine:mine}).then(function(){return true})}
   };
- }
+ },
+ privateCollection:function(name){return api.collection(name,{ownerOnly:true})}
 };
-window.GitmappDB=api;window.GitmappBackend=api;})();`+"<"+"/script>";
+window.GitmappAuth=auth;window.GitmappDB=api;window.GitmappBackend=api;})();`+"<"+"/script>";
 const _gmdbLocalKey=s=>"gmPreviewDB:"+String(s||"draft").replace(/[^a-zA-Z0-9._:-]/g,"_").slice(0,64);
-function _gmdbLocalRun(scope,op,args){
+function _gmdbHttpErr(status,message){const e=new Error(message);e.status=status;return e}
+function _gmdbLocalRun(scope,op,args,appToken){
  const base=_gmdbLocalKey(scope);
  const kv=LS.get(base+":kv",{})||{};
  const cols=LS.get(base+":cols",{})||{};
+ const users=LS.get(base+":users",[])||[];
  const saveKv=()=>LS.set(base+":kv",kv);
  const saveCols=()=>LS.set(base+":cols",cols);
+ const saveUsers=()=>LS.set(base+":users",users);
  const nowIso=()=>new Date().toISOString();
+ const pubUser=u=>({id:u.id,email:u.email,name:u.name||"",role:u.role||"member",meta:u.meta||{},createdAt:u.createdAt,updatedAt:u.updatedAt});
+ const curUser=appToken?users.find(u=>u.tok===appToken)||null:null;
+ if(op==="authRegister"){
+  const email=String(args.email||"").trim().toLowerCase(),pw=String(args.password||"");
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email))throw _gmdbHttpErr(400,"Geçerli bir e-posta adresi girin");
+  if(pw.length<6)throw _gmdbHttpErr(400,"Şifre en az 6 karakter olmalı");
+  if(users.some(u=>u.email===email))throw _gmdbHttpErr(409,"Bu e-posta zaten kayıtlı");
+  const ts=nowIso(),tok="loc_"+Math.random().toString(36).slice(2)+Date.now().toString(36);
+  const u={id:"u_"+Math.random().toString(36).slice(2,12),email,name:String(args.name||"").slice(0,80),pw,role:"member",meta:(args.meta&&typeof args.meta==="object")?args.meta:{},tok,createdAt:ts,updatedAt:ts};
+  users.push(u);saveUsers();return {token:tok,user:pubUser(u)};
+ }
+ if(op==="authLogin"){
+  const email=String(args.email||"").trim().toLowerCase(),pw=String(args.password||"");
+  const u=users.find(x=>x.email===email&&x.pw===pw);
+  if(!u)throw _gmdbHttpErr(401,"E-posta veya şifre hatalı");
+  u.tok="loc_"+Math.random().toString(36).slice(2)+Date.now().toString(36);saveUsers();return {token:u.tok,user:pubUser(u)};
+ }
+ if(op==="authMe"){if(!curUser)throw _gmdbHttpErr(401,"Geçersiz veya süresi dolmuş oturum");return {user:pubUser(curUser)}}
+ if(op==="authUpdate"){if(!curUser)throw _gmdbHttpErr(401,"Geçersiz veya süresi dolmuş oturum");if(Object.hasOwn(args,"name"))curUser.name=String(args.name||"").slice(0,80);if(args.meta&&typeof args.meta==="object")curUser.meta=args.meta;curUser.updatedAt=nowIso();saveUsers();return {user:pubUser(curUser)}}
+ if(op==="authLogout"){if(curUser){curUser.tok="";saveUsers()}return {ok:true}}
  if(op==="kvKeys")return {keys:Object.keys(kv).map(k=>({k,updated:kv[k]?.updated||nowIso()}))};
  if(op==="kvGet")return kv[args.key]?{value:kv[args.key].value,updated:kv[args.key].updated}:null;
  if(op==="kvSet"){kv[args.key]={value:args.value??null,updated:nowIso()};saveKv();return {ok:true}}
  if(op==="kvDelete"){const had=Object.hasOwn(kv,args.key);delete kv[args.key];saveKv();return {ok:true,deleted:had}}
  if(op==="collections")return {collections:Object.keys(cols).map(name=>({name,count:(cols[name]||[]).length}))};
  const col=String(args.col||"");
- if(!/^[a-z][a-z0-9_-]{0,47}$/i.test(col))throw new Error("Geçersiz koleksiyon adı");
+ if(!/^[a-z][a-z0-9_-]{0,47}$/i.test(col))throw _gmdbHttpErr(400,"Geçersiz koleksiyon adı");
+ const ownerOnly=!!(args.mine||/^(?:my_|private_)/i.test(col));
+ const uid=curUser?.id||"";
+ if(ownerOnly&&!uid)throw _gmdbHttpErr(401,"Bu veriye erişmek için uygulama hesabıyla giriş yapın");
  const arr=Array.isArray(cols[col])?cols[col]:[];
  if(op==="list"){
   const where=args.opts?.where;
-  let items=arr.slice();
+  let items=ownerOnly?arr.filter(x=>x.ownerId===uid):arr.slice();
   if(where&&typeof where==="object")items=items.filter(it=>Object.entries(where).every(([k,v])=>it[k]===v||String(it[k]??"")===String(v??"")));
   return {items:items.slice(0,args.opts?.limit||200),total:items.length};
  }
- if(op==="get")return {item:arr.find(x=>x.id===args.id)||null};
+ if(op==="get"){const it=arr.find(x=>x.id===args.id)||null;return {item:it&&(!ownerOnly||it.ownerId===uid)?it:null}}
  if(op==="create"){
   const d=args.data&&typeof args.data==="object"&&!Array.isArray(args.data)?{...args.data}:{};
+  delete d.ownerId;delete d.owner_id;
   const id=d.id!=null&&/^[a-zA-Z0-9._-]{1,64}$/.test(String(d.id))?String(d.id):Math.random().toString(36).slice(2,12)+Date.now().toString(36);
-  const ts=nowIso(),item={...d,id,createdAt:ts,updatedAt:ts};
+  const ts=nowIso(),item={...d,id,ownerId:uid||null,createdAt:ts,updatedAt:ts};
   cols[col]=[item,...arr.filter(x=>x.id!==id)];saveCols();return {item};
  }
  if(op==="update"){
-  const i=arr.findIndex(x=>x.id===args.id);if(i<0)throw new Error("Kayıt bulunamadı");
-  const item={...arr[i],...(args.data&&typeof args.data==="object"?args.data:{}),id:arr[i].id,updatedAt:nowIso()};
+  const i=arr.findIndex(x=>x.id===args.id);if(i<0)throw _gmdbHttpErr(404,"Kayıt bulunamadı");
+  if(arr[i].ownerId&&arr[i].ownerId!==uid)throw _gmdbHttpErr(403,"Yalnızca kendi kaydınızı değiştirebilirsiniz");
+  const patch=args.data&&typeof args.data==="object"?{...args.data}:{};delete patch.ownerId;delete patch.owner_id;
+  const item={...arr[i],...patch,id:arr[i].id,ownerId:arr[i].ownerId||null,updatedAt:nowIso()};
   cols[col]=arr.map((x,idx)=>idx===i?item:x);saveCols();return {item};
  }
  if(op==="remove"){
-  const next=arr.filter(x=>x.id!==args.id);cols[col]=next;saveCols();return {ok:true,deleted:next.length!==arr.length};
+  const hit=arr.find(x=>x.id===args.id);if(!hit)return {ok:true,deleted:false};
+  if(hit.ownerId&&hit.ownerId!==uid)throw _gmdbHttpErr(403,"Yalnızca kendi kaydınızı silebilirsiniz");
+  cols[col]=arr.filter(x=>x.id!==args.id);saveCols();return {ok:true,deleted:true};
  }
- if(op==="clear"){cols[col]=[];saveCols();return {ok:true,deletedCount:arr.length}}
- throw new Error("Bilinmeyen veri işlemi");
+ if(op==="clear"){
+  const next=ownerOnly?arr.filter(x=>x.ownerId!==uid):arr.filter(x=>x.ownerId&&x.ownerId!==uid);
+  const deletedCount=arr.length-next.length;cols[col]=next;saveCols();return {ok:true,deletedCount};
+ }
+ throw _gmdbHttpErr(400,"Bilinmeyen veri işlemi");
 }
-const GMDB_OPS=new Set(["kvKeys","kvGet","kvSet","kvDelete","collections","list","get","create","update","remove","clear"]);
+async function _gmdbPreviewFetch(method,path,body,appToken,mine){
+ if(!API)throw _gmdbHttpErr(503,"Sunucu yapılandırılmadı");
+ const t=typeof TOK==="object"&&TOK?.get?TOK.get():LS.get("tok",null);
+ const headers={"Content-Type":"application/json",...(t?{Authorization:"Bearer "+t}:{}),...(appToken?{"X-GM-App-Token":appToken}:{}),...(mine?{"X-GM-Mine":"1"}:{})};
+ const r=await fetch(API+path,{method,headers,body:body!==undefined?JSON.stringify(body):undefined});
+ let j={};try{j=await r.json()}catch(e){}
+ if(!r.ok)throw _gmdbHttpErr(r.status,j.error||("Sunucu hatası ("+r.status+")"));
+ return j;
+}
+const GMDB_OPS=new Set(["authRegister","authLogin","authMe","authUpdate","authLogout","kvKeys","kvGet","kvSet","kvDelete","collections","list","get","create","update","remove","clear"]);
 addEventListener("message",e=>{const d=e.data;if(!d||d.gm!=="gmdb"||typeof d.id!=="string"||!e.source||!GMDB_OPS.has(d.op))return;
- const src=e.source,args=d.args&&typeof d.args==="object"?d.args:{};
+ const src=e.source,args=d.args&&typeof d.args==="object"?d.args:{},appToken=String(d.appToken||""),mine=!!args.mine;
  const scope=String(window.__gmStudio?.appId||window.__gmStudio?.projeId||"draft").replace(/[^a-zA-Z0-9._:-]/g,"_").slice(0,64)||"draft";
  const reply=o=>{try{src.postMessage({gm:"gmdb-res",id:d.id,...o},"*")}catch(x){}};
- if(!API_ON||!LS.get("tok",null)){try{reply({ok:true,data:_gmdbLocalRun(scope,d.op,args)})}catch(err){reply({ok:false,error:err.message})}return}
+ if(!API_ON||!LS.get("tok",null)){try{reply({ok:true,data:_gmdbLocalRun(scope,d.op,args,appToken)})}catch(err){reply({ok:false,error:err.message,status:err.status})}return}
  const qScope="scope="+encodeURIComponent(scope);
  const enc=encodeURIComponent;
  let req;
- if(d.op==="kvKeys")req=api("GET","/api/gmdb/preview/data?"+qScope);
- else if(d.op==="kvGet")req=api("GET","/api/gmdb/preview/data/"+enc(args.key||"")+"?"+qScope).catch(err=>err.status===404?null:Promise.reject(err));
- else if(d.op==="kvSet")req=api("PUT","/api/gmdb/preview/data/"+enc(args.key||"")+"?"+qScope,{value:args.value??null});
- else if(d.op==="kvDelete")req=api("DELETE","/api/gmdb/preview/data/"+enc(args.key||"")+"?"+qScope);
- else if(d.op==="collections")req=api("GET","/api/gmdb/preview/collections?"+qScope);
- else if(d.op==="list"){const o=args.opts||{};const qs=[qScope];if(o.limit!=null)qs.push("limit="+enc(o.limit));if(o.offset!=null)qs.push("offset="+enc(o.offset));if(o.where)qs.push("where="+enc(JSON.stringify(o.where)));req=api("GET","/api/gmdb/preview/collections/"+enc(args.col||"")+"?"+qs.join("&"))}
- else if(d.op==="get")req=api("GET","/api/gmdb/preview/collections/"+enc(args.col||"")+"/"+enc(args.id||"")+"?"+qScope).catch(err=>err.status===404?{item:null}:Promise.reject(err));
- else if(d.op==="create")req=api("POST","/api/gmdb/preview/collections/"+enc(args.col||"")+"?"+qScope,args.data||{});
- else if(d.op==="update")req=api("PATCH","/api/gmdb/preview/collections/"+enc(args.col||"")+"/"+enc(args.id||"")+"?"+qScope,args.data||{});
- else if(d.op==="remove")req=api("DELETE","/api/gmdb/preview/collections/"+enc(args.col||"")+"/"+enc(args.id||"")+"?"+qScope).catch(err=>err.status===404?{ok:true,deleted:false}:Promise.reject(err));
- else if(d.op==="clear")req=api("DELETE","/api/gmdb/preview/collections/"+enc(args.col||"")+"?"+qScope);
- req.then(data=>reply({ok:true,data})).catch(err=>reply({ok:false,error:err.message}))});
-function withStoreShim(h){if(!h||h.includes("data-gm-shim"))return h;const S=STORE_SHIM+LINK_SHIM+(/GitmappDB|GitmappBackend/.test(h)?GMDB_SHIM:"")+(/GitmappAI/.test(h)?GMAI_SHIM:"");const m=/<head[^>]*>/i.exec(h);if(m)return h.slice(0,m.index+m[0].length)+S+h.slice(m.index+m[0].length);const d=/<!DOCTYPE[^>]*>/i.exec(h);return d?h.slice(0,d.index+d[0].length)+S+h.slice(d.index+d[0].length):S+h}
+ if(d.op==="authRegister")req=_gmdbPreviewFetch("POST","/api/gmdb/preview/auth/register?"+qScope,args,appToken,false);
+ else if(d.op==="authLogin")req=_gmdbPreviewFetch("POST","/api/gmdb/preview/auth/login?"+qScope,args,appToken,false);
+ else if(d.op==="authMe")req=_gmdbPreviewFetch("GET","/api/gmdb/preview/auth/me?"+qScope,undefined,appToken,false);
+ else if(d.op==="authUpdate")req=_gmdbPreviewFetch("PATCH","/api/gmdb/preview/auth/me?"+qScope,args,appToken,false);
+ else if(d.op==="authLogout")req=_gmdbPreviewFetch("POST","/api/gmdb/preview/auth/logout?"+qScope,{},appToken,false);
+ else if(d.op==="kvKeys")req=_gmdbPreviewFetch("GET","/api/gmdb/preview/data?"+qScope,undefined,appToken,false);
+ else if(d.op==="kvGet")req=_gmdbPreviewFetch("GET","/api/gmdb/preview/data/"+enc(args.key||"")+"?"+qScope,undefined,appToken,false).catch(err=>err.status===404?null:Promise.reject(err));
+ else if(d.op==="kvSet")req=_gmdbPreviewFetch("PUT","/api/gmdb/preview/data/"+enc(args.key||"")+"?"+qScope,{value:args.value??null},appToken,false);
+ else if(d.op==="kvDelete")req=_gmdbPreviewFetch("DELETE","/api/gmdb/preview/data/"+enc(args.key||"")+"?"+qScope,undefined,appToken,false);
+ else if(d.op==="collections")req=_gmdbPreviewFetch("GET","/api/gmdb/preview/collections?"+qScope,undefined,appToken,false);
+ else if(d.op==="list"){const o=args.opts||{};const qs=[qScope];if(mine)qs.push("mine=1");if(o.limit!=null)qs.push("limit="+enc(o.limit));if(o.offset!=null)qs.push("offset="+enc(o.offset));if(o.where)qs.push("where="+enc(JSON.stringify(o.where)));req=_gmdbPreviewFetch("GET","/api/gmdb/preview/collections/"+enc(args.col||"")+"?"+qs.join("&"),undefined,appToken,mine)}
+ else if(d.op==="get")req=_gmdbPreviewFetch("GET","/api/gmdb/preview/collections/"+enc(args.col||"")+"/"+enc(args.id||"")+"?"+qScope+(mine?"&mine=1":""),undefined,appToken,mine).catch(err=>err.status===404?{item:null}:Promise.reject(err));
+ else if(d.op==="create")req=_gmdbPreviewFetch("POST","/api/gmdb/preview/collections/"+enc(args.col||"")+"?"+qScope,args.data||{},appToken,mine);
+ else if(d.op==="update")req=_gmdbPreviewFetch("PATCH","/api/gmdb/preview/collections/"+enc(args.col||"")+"/"+enc(args.id||"")+"?"+qScope,args.data||{},appToken,mine);
+ else if(d.op==="remove")req=_gmdbPreviewFetch("DELETE","/api/gmdb/preview/collections/"+enc(args.col||"")+"/"+enc(args.id||"")+"?"+qScope,undefined,appToken,mine).catch(err=>err.status===404?{ok:true,deleted:false}:Promise.reject(err));
+ else if(d.op==="clear")req=_gmdbPreviewFetch("DELETE","/api/gmdb/preview/collections/"+enc(args.col||"")+"?"+qScope+(mine?"&mine=1":""),undefined,appToken,mine);
+ req.then(data=>reply({ok:true,data})).catch(err=>reply({ok:false,error:err.message,status:err.status}))});
+function withStoreShim(h){if(!h||h.includes("data-gm-shim"))return h;const S=STORE_SHIM+LINK_SHIM+(/GitmappDB|GitmappBackend|GitmappAuth/.test(h)?GMDB_SHIM:"")+(/GitmappAI/.test(h)?GMAI_SHIM:"");const m=/<head[^>]*>/i.exec(h);if(m)return h.slice(0,m.index+m[0].length)+S+h.slice(m.index+m[0].length);const d=/<!DOCTYPE[^>]*>/i.exec(h);return d?h.slice(0,d.index+d[0].length)+S+h.slice(d.index+d[0].length):S+h}
 function designDocument(base,rules,editing=false) {
  if(!editing&&!rules.length) return base;
  const data=JSON.stringify(rules).replace(/</g,"\\u003c");
@@ -3552,7 +3618,9 @@ function PromptControls({attachment,model,voiceLabel="Sesle yaz",policy=null,mic
   ${policy}
   ${mic&&html`<button type="button" class="composer-mic" aria-pressed=${listening} aria-label=${listening?"Dinlemeyi durdur":voiceLabel} disabled=${micDisabled||(isLiveActive&&!listening)} title=${isLiveActive?"Oti görüşmesi sırasında dikte kullanılamaz":voiceLabel} onClick=${mic}><${Icon} n="mic" s=${17}/></button>`}
   ${voiceAssistant}
-  ${liveDot&&(isLiveActive||(!busy&&disabled))&&html`<button type="button" class=${"gm-prompt-live-dot"+(isLiveActive?" is-live":"")} aria-pressed=${isLiveActive} aria-label=${isLiveActive?"Oti sesli sohbeti açık":"Oti sesli sohbetini başlat"} title=${isLiveActive?"Oti ile görüşme açık":"Oti ile konuş"} onClick=${openLiveDot}><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 10v4m4-8v12m4-15v18m4-14v10m4-8v6"/></svg></button>`}
+  ${liveDot&&(isLiveActive||(!busy&&disabled))&&html`<button type="button" class=${"gm-prompt-live-dot"+(isLiveActive?" is-live":"")} aria-pressed=${isLiveActive} aria-label=${isLiveActive?"Oti görüşmesi açık · panele dön":"Oti’yi sesli ara"} title=${isLiveActive?"Oti görüşmesi açık · panele dön":"Oti’yi sesli ara (canlı konuşma)"} onClick=${openLiveDot}>${isLiveActive
+   ? html`<span class="gm-live-dot-orb" aria-hidden="true"></span><svg class="gm-call-glyph gm-call-glyph-wave" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" aria-hidden="true"><line class="gm-cw b1" x1="4" y1="10" x2="4" y2="14"/><line class="gm-cw b2" x1="8" y1="6.5" x2="8" y2="17.5"/><line class="gm-cw b3" x1="12" y1="3.8" x2="12" y2="20.2"/><line class="gm-cw b4" x1="16" y1="7" x2="16" y2="17"/><line class="gm-cw b5" x1="20" y1="9.5" x2="20" y2="14.5"/></svg><span class="gm-live-dot-label">Oti Canlı</span>`
+   : html`<svg class="gm-call-glyph gm-call-glyph-start" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5.4 4.2h2.7a1.5 1.5 0 0 1 1.45 1.15l.65 2.65a1.5 1.5 0 0 1-.42 1.44l-1.55 1.48a12.5 12.5 0 0 0 4.85 4.85l1.48-1.55a1.5 1.5 0 0 1 1.44-.42l2.65.65A1.5 1.5 0 0 1 19.8 15.9v2.7a1.8 1.8 0 0 1-1.96 1.79A15.6 15.6 0 0 1 3.61 6.16 1.8 1.8 0 0 1 5.4 4.2Z" fill="currentColor" fillOpacity="0.2"/><path d="M14.5 5.6a4.8 4.8 0 0 1 3.9 3.9" strokeWidth="1.85"/><path d="M14.5 2.5a8 8 0 0 1 7 7" strokeWidth="1.7" opacity="0.86"/></svg><span class="gm-live-dot-label">Oti’yi Ara</span><span class="gm-live-dot-orb" aria-hidden="true"></span>`}</button>`}
   ${(!liveDot||busy||!disabled)&&html`<button type=${showStop||onSend?"button":"submit"} class=${["prompt-submit",buttonClass,showStop?"stop":""].filter(Boolean).join(" ")} data-send-state=${showStop?"busy":canQueue?"queue":"ready"}
    disabled=${btnDisabled} aria-label=${label} title=${showStop?label:label+(GS.sendKey==="mod"?" (Ctrl/⌘+Enter)":" (Enter)")} onClick=${showStop?onStop:onSend?()=>onSend():undefined}>
    ${showStop&&html`<span class="prompt-send-ring" aria-hidden="true"></span>`}

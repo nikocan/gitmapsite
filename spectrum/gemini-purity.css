@@ -620,7 +620,7 @@
  border: 0 !important;
  box-shadow: none !important;
  border-radius: 20px !important;
- padding: 2px 4px !important;
+ padding: 14px 16px 12px !important;
 }
 
 :root[data-spectrum] .app.work-shell .cp .cp-box.prompt-editor {

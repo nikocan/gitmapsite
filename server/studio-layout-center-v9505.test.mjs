@@ -30,7 +30,7 @@ test("v9.50.5 Stüdyo yerleşim merkezleme, şeffaflık, Oti küresi ve gizli tu
   const nightStageCss = read("spectrum/night-stage.css");
   const otiWsCss = read("spectrum/oti-workspace.css");
 
-  assert.match(indexHtml, /const VERSION="9\.50\.[5-9]";/);
+  assert.match(indexHtml, /const VERSION="9\.(?:50\.[5-9]|50\.\d{2,}|[5-9]\d\.\d+)";/);
   assert.match(indexHtml, /\{v:"9\.50\.5",date:"2026-12-20",items:\[/);
   for (const asset of [
     "spectrum/studio-seven.css",
@@ -38,7 +38,7 @@ test("v9.50.5 Stüdyo yerleşim merkezleme, şeffaflık, Oti küresi ve gizli tu
     "spectrum/serene-studio.css",
     "spectrum/oti-workspace.css"
   ]) {
-    assert.match(indexHtml, new RegExp(asset.replace(/\./g, "\\.") + "\\?v=9\\.50\\.[5-9]"), `Cache bust eksik: ${asset}`);
+    assert.match(indexHtml, new RegExp(asset.replace(/\./g, "\\.") + "\\?v=9\\.(?:50\\.[5-9]|50\\.\\d{2,}|[5-9]\\d\\.\\d+)"), `Cache bust eksik: ${asset}`);
   }
 
   // .cp-m koyu opak arka planla boyanmamalı

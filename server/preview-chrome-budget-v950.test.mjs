@@ -433,16 +433,20 @@ test("v9.50.0 Headless Chrome chrome budget: iPad 1180x820 & Desktop 1440x900", 
 
     // Desktop 1440x900 quick check
     await send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, mobile: false, deviceScaleFactor: 1 });
-    await wait(200);
+    await until("innerHeight === 900 && Math.round(document.querySelector('.oti-conversation[data-oti-chat]')?.getBoundingClientRect().height || 0) >= 890");
+    await wait(120);
     const deskCheck = await js(`(() => {
       const conv = document.querySelector('.oti-conversation[data-oti-chat]');
       const canvas = conv.querySelector('#oti-design-pane .oti-design-canvas');
       return {
+        convH: Math.round(conv.getBoundingClientRect().height),
+        canvasH: Math.round(canvas.getBoundingClientRect().height),
+        innerH: innerHeight,
         canvasHeightRatio: +(canvas.getBoundingClientRect().height / innerHeight).toFixed(3),
         overflow: conv.scrollWidth - innerWidth
       };
     })()`);
-    assert.ok(deskCheck.canvasHeightRatio >= 0.80, `Desktop canvas ratio >= 0.80, got ${deskCheck.canvasHeightRatio}`);
+    assert.ok(deskCheck.canvasHeightRatio >= 0.80, `Desktop canvas ratio >= 0.80, got ${deskCheck.canvasHeightRatio} (${JSON.stringify(deskCheck)})`);
     assert.ok(deskCheck.overflow <= 2);
 
     assert.deepEqual(pageErrors, [], "Unexpected runtime errors: " + pageErrors.join("; "));
