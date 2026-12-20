@@ -86,7 +86,7 @@ import { registerPersonalAgentMobileApp } from "./personal-agent-mobile-app.mjs"
 import { speechReady, speechVoice, synthesizeSpeech } from "./openai-speech.mjs";
 import { createOpenAIRealtimeCall, openAIRealtimeModels } from "./openai-realtime.mjs";
 import { registerRepoPipeline } from "./repo-pipeline.mjs";
-import { registerPublishHosting, scanPublishSecurity } from "./publish-hosting.mjs";
+import { probeDomainTls, registerPublishHosting, scanPublishSecurity } from "./publish-hosting.mjs";
 import { registerMagicCut } from "./magic-cut.mjs";
 import { registerAppDistribution } from "./app-distribution.mjs";
 import { registerCompliance, LEGAL_VERSION } from "./compliance.mjs";
@@ -3709,6 +3709,7 @@ publishHosting = registerPublishHosting({
   slugify,
   appHost: CFG.appHost,
   publicIp: CFG.publicIp,
+  tlsProbe: probeDomainTls,
   siteUrl: CFG.site,
   base: CONN_BASE,
   relApi: REL,
@@ -3898,7 +3899,20 @@ const gmaiAiRoute = async () => {
   return { provider: "gitmapp", upstream: chosen.upstream, servedBy: chosen.upstream, base: chosen.base, key: chosen.key, model: chosen.id, projectKind: "app", credits: TIER_CREDITS[chosen.tier] || 1, kind: "gmai" };
 };
 GMAI = registerAppAi({ db, route, need, chatWith, clientIp, isAdmin, aiRoute: gmaiAiRoute });
-APP_BACKEND = registerAppBackend({ db, route, need, HttpErr, useAi, clientIp, secret: CFG.secret });
+APP_BACKEND = registerAppBackend({
+  db, route, need, HttpErr, useAi, clientIp, secret: CFG.secret,
+  sendResetMail: ({ email, code, expiresInSec }) => {
+    if (!mailReady()) return null;
+    const mins = Math.round((Number(expiresInSec) || 900) / 60);
+    return sendMail({
+      to: email,
+      kind: "sifre",
+      subject: "Şifre sıfırlama kodunuz",
+      html: layout("Şifre sıfırlama", `<p>Şifre sıfırlama kodunuz: <b>${code}</b></p><p>Bu kod ${mins} dakika geçerlidir.</p>`),
+      text: `Şifre sıfırlama kodunuz: ${code}\nBu kod ${mins} dakika geçerlidir.`,
+    }).catch(() => {});
+  },
+});
 APP_FUNCTIONS = registerAppFunctions({ db, route, need, HttpErr, ownApp, appBackend: APP_BACKEND, secret: CFG.secret, useAi });
 APP_BILLING = registerAppBilling({ db, route, need, HttpErr, ownApp, appBackend: APP_BACKEND, appFunctions: APP_FUNCTIONS, appHost: CFG.appHost });
 APP_BACKEND.setQuotaGuard(APP_BILLING.checkOrgQuotaByScope);

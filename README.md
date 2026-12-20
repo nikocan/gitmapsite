@@ -16,6 +16,21 @@ Bu bölüm ve [OpenAI geçiş sözleşmesi](docs/OPENAI-GECISI.md) güncel 9.0 d
 
 # Gitmapsite — Uygulama Dünyası
 
+## Güvenlik ve Güvenilirlik Sertleştirmeleri (v9.58.0)
+
+### Nerede
+- Sunucu: `server/app-functions.mjs`, `server/app-billing.mjs`, `server/fullstack-bundle.mjs`, `server/dot-factory.mjs`, `server/fleet-bridge.mjs`, `server/publish-hosting.mjs`, `server/app-backend.mjs`, `server/server.mjs`.
+
+### Ne yapar
+- **Gerçek günlük organizasyon API kotası (`app_fn_usage_daily`):** 100 satırlık rota günlüğü budamasından bağımsız olarak UTC günü ve organizasyon bazında çağrı sayar; hem platformda hem bağımsız Node 22/SQLite paketinde (`/_fn/*` ve `/_billing/status`) `402 QUOTA_EXCEEDED` uygular.
+- **Atomik onay kilidi (`dot-factory.mjs`):** eşzamanlı çift onayda (`pending → processing`) yan etkiler yalnız bir kez çalışır, hata olursa kayıt `pending` durumuna geri alınır.
+- **Redirect SSRF koruması (`fleet-bridge.mjs`):** imzalı uzak köprü isteklerinde `redirect: "error"` zorlanır.
+- **Gerçek TLS denetimi (`publish-hosting.mjs` `probeDomainTls`):** DNS ve TXT doğrulaması geçtiğinde HTTPS sertifikası `tls.connect` ile doğrulanmadan `ssl_status='ready'` verilmez (`provisioning` kalır).
+- **Şifre sıfırlama e-posta kancası (`app-backend.mjs`, `fullstack-bundle.mjs`):** canlı `/_auth/reset-request` yanıtında kod ve kullanıcı varlığı sızdırılmadan sunucu/Resend üzerinden sıfırlama kodu gönderilebilir.
+
+### Testler
+- `node --test server/hardening-v9580.test.mjs` — `app_fn_usage_daily` budama dayanıklılığı ve bağımsız 402 kota testi, atomik çift onay yarış testi, `fleet-bridge` `redirect: "error"`, `tlsProbe` `provisioning/ready` geçişi ve `reset-request` e-posta kancası testi.
+
 ## Kod Ajanı Yükseltmesi: Yerel Shallow Git Sandbox, ripgrep, Dosya Silme ve PR Öncesi Test (v9.57.0)
 
 ### Nerede

@@ -330,7 +330,7 @@ window.GitmappBackend=api;
 })();</script>`;
 }
 
-export function registerAppBackend({ db, route, need, HttpErr, useAi, clientIp, secret }) {
+export function registerAppBackend({ db, route, need, HttpErr, useAi, clientIp, secret, sendResetMail = null }) {
   db.exec(`
     CREATE TABLE IF NOT EXISTS app_data(
       slug TEXT NOT NULL,
@@ -576,7 +576,11 @@ export function registerAppBackend({ db, route, need, HttpErr, useAi, clientIp, 
     const expiresAt = new Date(Date.now() + RESET_CODE_TTL_SEC * 1000).toISOString();
     q("INSERT OR REPLACE INTO app_password_resets(scope,code_hash,user_id,expires_at,used_at,created) VALUES(?,?,?,?,'',datetime('now'))")
       .run(scope, codeHash, row.id, expiresAt);
-    if (exposeCode) out.previewCode = code;
+    if (exposeCode) {
+      out.previewCode = code;
+    } else if (typeof sendResetMail === "function") {
+      Promise.resolve(sendResetMail({ scope, email, code, expiresInSec: RESET_CODE_TTL_SEC })).catch(() => {});
+    }
     return out;
   }
 

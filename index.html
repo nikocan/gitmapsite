@@ -353,8 +353,13 @@ const ContentReportDialog=p=>p.open?React.createElement(LazyContentReportDialog,
 const AdminComplianceReports=lazyView("download-legal",()=>getGmDlLegal()?.AdminComplianceReports,"Uyumluluk raporları yükleniyor…");
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.57.0";
+const VERSION="9.58.0";
 const CHANGELOG=[
+ {v:"9.58.0",date:"2026-12-20",items:[
+  "Günlük organizasyon API kotası güçlendirildi (app_fn_usage_daily): 100 kayıtlık rota günlüğü budamasından bağımsız sayım ve hem platformda hem bağımsız Node 22/SQLite paketinde (/_fn/*, /_billing/status) gerçek 402 QUOTA_EXCEEDED zorlaması eklendi.",
+  "Atomik onay kilidi ve ağ sertleştirmeleri eklendi: dot-factory.mjs eşzamanlı çift onaya karşı pending→processing kilidi ve hata geri alımı, fleet-bridge.mjs imzalı isteklerde redirect:'error' koruması ve publish-hosting.mjs DNS sonrası gerçek TLS sertifika denetimi (probeDomainTls) devreye alındı.",
+  "Canlı /_auth/reset-request için yanıtı değiştirmeyen ve kullanıcı varlığını/kodu sızdırmayan isteğe bağlı e-posta gönderim kancası (app-backend.mjs ve bağımsız pakette Resend) eklendi."
+ ]},
  {v:"9.57.0",date:"2026-12-20",items:[
   "Kod Ajanı yükseltildi (server/code-agent.mjs): korumalı yol denetimli dosya silme (remove → PR’da sha: null), yerel shallow git clone sandbox (createLocalRepoSandbox, belirteç URL’ye yazılmadan GIT_CONFIG_COUNT başlığından verilir ve sonunda temizlenir) eklendi.",
   "Yerel klon içinde ripgrep tabanlı hızlı arama (search_local; rg yoksa JS taramasına, klon yoksa API grep’e düşer) ve kabuk enjeksiyonuna kapalı izinli PR öncesi test çalıştırıcı (run_tests: npm test, node --test, node --check, node tools/rules-check.mjs) eklendi.",

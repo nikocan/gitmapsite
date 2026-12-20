@@ -450,6 +450,14 @@ export function registerAppFunctions({
       created_at INTEGER NOT NULL
     );
     CREATE INDEX IF NOT EXISTS app_route_logs_app_idx ON app_route_logs(app_id, created_at DESC);
+    CREATE TABLE IF NOT EXISTS app_fn_usage_daily (
+      app_id TEXT NOT NULL,
+      scope TEXT NOT NULL,
+      org_id TEXT NOT NULL,
+      day_utc TEXT NOT NULL,
+      calls INTEGER NOT NULL DEFAULT 0,
+      PRIMARY KEY (app_id, scope, org_id, day_utc)
+    );
   `);
 
   const q = (s) => db.prepare(s);
@@ -675,6 +683,14 @@ export function registerAppFunctions({
       const resolvedOrgId = orgMembership?.orgId || orgMembership?.org_id || orgMembership?.org?.id || "";
       if (quotaGuard && resolvedOrgId) {
         quotaGuard({ appId, scope, orgId: resolvedOrgId, metric: "fn_calls" });
+      }
+      if (resolvedOrgId) {
+        try {
+          const dayUtc = new Date().toISOString().slice(0, 10);
+          q(`INSERT INTO app_fn_usage_daily(app_id, scope, org_id, day_utc, calls) VALUES(?,?,?,?,1)
+             ON CONFLICT(app_id, scope, org_id, day_utc) DO UPDATE SET calls=app_fn_usage_daily.calls + 1`)
+            .run(appId, scope, resolvedOrgId, dayUtc);
+        } catch {}
       }
       const ctx = {
         secrets,

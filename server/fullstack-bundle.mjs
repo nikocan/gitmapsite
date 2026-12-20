@@ -177,6 +177,12 @@ db.exec(\`
     created INTEGER NOT NULL,
     PRIMARY KEY(provider, event_id)
   );
+  CREATE TABLE IF NOT EXISTS app_fn_usage_daily(
+    org_id TEXT NOT NULL,
+    day_utc TEXT NOT NULL,
+    calls INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY(org_id, day_utc)
+  );
 \`);
 try { db.exec("ALTER TABLE app_records ADD COLUMN org_id TEXT DEFAULT ''"); } catch {}
 db.exec("CREATE INDEX IF NOT EXISTS app_records_col_owner_idx ON app_records(collection, owner_id, updated);");
@@ -465,7 +471,22 @@ const server = http.createServer(async (req, res) => {
           const code = randomBytes(4).toString("hex").toUpperCase();
           const hash = sha256Hex(SERVICE_NAME + ":" + row.id + ":" + code);
           q("INSERT OR REPLACE INTO app_password_resets(code_hash,user_id,expires_at,used_at) VALUES(?,?,?,'')").run(hash, row.id, new Date(Date.now() + RESET_TTL_SEC * 1000).toISOString());
-          if (DEV_RESET_CODE) out.previewCode = code;
+          if (DEV_RESET_CODE) {
+            out.previewCode = code;
+          } else if (process.env.RESEND_API_KEY && process.env.RESET_FROM_EMAIL) {
+            fetch("https://api.resend.com/emails", {
+              method: "POST",
+              headers: { Authorization: "Bearer " + process.env.RESEND_API_KEY, "Content-Type": "application/json" },
+              body: JSON.stringify({
+                from: process.env.RESET_FROM_EMAIL,
+                to: [email],
+                subject: SERVICE_NAME + " — Şifre sıfırlama kodu",
+                text: "Şifre sıfırlama kodunuz: " + code + "\\nBu kod " + Math.round(RESET_TTL_SEC / 60) + " dakika geçerlidir.",
+              }),
+              redirect: "error",
+              signal: AbortSignal.timeout(8000),
+            }).catch(() => {});
+          }
         }
         return sendJson(res, 200, out);
       }
@@ -743,6 +764,21 @@ const server = http.createServer(async (req, res) => {
       if (rt.authMode === "user" && !fnUser) return sendJson(res, 401, { ok: false, error: "Bu rota için kullanıcı girişi gerekli." });
       if (rt.authMode === "org_member" && (!fnUser || !fnMem)) return sendJson(res, fnUser ? 403 : 401, { ok: false, error: "Organizasyon üyeliği gerekli." });
       if (rt.authMode === "org_admin" && (!fnUser || !fnMem || !["owner", "admin"].includes(fnMem.role))) return sendJson(res, fnUser ? 403 : 401, { ok: false, error: "Organizasyon yönetici yetkisi gerekli." });
+      if (fnOrgId && fnMem) {
+        const dayUtc = new Date().toISOString().slice(0, 10);
+        if (APP_PLANS.length > 0) {
+          const sub = q("SELECT * FROM app_subscriptions WHERE org_id=?").get(fnOrgId);
+          const pCode = (sub && sub.status === "active") ? sub.plan_code : "free";
+          const plan = APP_PLANS.find((p) => p.code === pCode) || APP_PLANS.find((p) => p.code === "free") || APP_PLANS[0] || null;
+          if (plan && Number(plan.maxFnCallsDay) >= 0) {
+            const used = q("SELECT calls FROM app_fn_usage_daily WHERE org_id=? AND day_utc=?").get(fnOrgId, dayUtc)?.calls || 0;
+            if (used >= Number(plan.maxFnCallsDay)) {
+              return sendJson(res, 402, { ok: false, code: "QUOTA_EXCEEDED", error: "Günlük API çağrı kotası aşıldı (" + used + "/" + plan.maxFnCallsDay + ")." });
+            }
+          }
+        }
+        q("INSERT INTO app_fn_usage_daily(org_id,day_utc,calls) VALUES(?,?,1) ON CONFLICT(org_id,day_utc) DO UPDATE SET calls=app_fn_usage_daily.calls + 1").run(fnOrgId, dayUtc);
+      }
       const chunks = []; let totalB = 0;
       if (!["GET", "HEAD"].includes(reqMethod)) {
         for await (const ch of req) { totalB += ch.length; if (totalB > MAX_BODY) fail(413, "İstek gövdesi çok büyük"); chunks.push(ch); }
@@ -907,7 +943,7 @@ const server = http.createServer(async (req, res) => {
           usage: {
             members: q("SELECT COUNT(*) n FROM app_org_members WHERE org_id=?").get(bOrgId).n,
             records: q("SELECT COUNT(*) n FROM app_records WHERE org_id=?").get(bOrgId).n,
-            fnCallsDay: 0,
+            fnCallsDay: q("SELECT calls FROM app_fn_usage_daily WHERE org_id=? AND day_utc=?").get(bOrgId, new Date().toISOString().slice(0, 10))?.calls || 0,
           },
           limits: plan ? { maxMembers: plan.maxMembers, maxRecords: plan.maxRecords, maxFnCallsDay: plan.maxFnCallsDay } : null,
         });

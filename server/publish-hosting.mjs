@@ -1,8 +1,26 @@
 // Gitmapp v9.5.0 — Yayınlama, Özel Alan Adı, DNS Doğrulama, Hosting & Supabase Bağlantı Merkezi
 import { randomBytes } from "node:crypto";
 import dnsPromises from "node:dns/promises";
+import tls from "node:tls";
 import { scriptErrors } from "./quality.mjs";
 import { injectConnectorIntoHtml } from "./repo-pipeline.mjs";
+
+export function probeDomainTls(domain, timeoutMs = 3000) {
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = (res) => {
+      if (settled) return;
+      settled = true;
+      try { socket.destroy(); } catch {}
+      resolve(res);
+    };
+    const socket = tls.connect({ host: domain, port: 443, servername: domain, rejectUnauthorized: true }, () => {
+      finish(socket.authorized ? { ok: true } : { ok: false, reason: String(socket.authorizationError || "unauthorized") });
+    });
+    socket.setTimeout(timeoutMs, () => finish({ ok: false, reason: "timeout" }));
+    socket.on("error", (err) => finish({ ok: false, reason: String(err?.code || err?.message || "tls_error") }));
+  });
+}
 
 const DOMAIN_LABEL_RE = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 const DOMAIN_TLD_RE = /^[a-z]{2,24}$/;
@@ -169,6 +187,7 @@ export function registerPublishHosting({
   base = () => "https://developers.hostinger.com",
   fetchFn = fetch,
   dnsResolver = dnsPromises,
+  tlsProbe = null,
   relApi = null,
   hostingerDeployInfo = null,
   injectConnector = injectConnectorIntoHtml,
@@ -586,9 +605,17 @@ export function registerPublishHosting({
     let nextStatus = "pending_dns";
     let nextSsl = "pending";
     let lastError = "";
+    let sslMeta = {};
     if (routingVerified && txtVerified) {
       nextStatus = "active";
-      nextSsl = "ready";
+      if (typeof tlsProbe === "function") {
+        const tlsRes = await withTimeout(tlsProbe(row.domain), 4000).catch(() => ({ ok: false }));
+        const sslOk = !!tlsRes?.ok;
+        nextSsl = sslOk ? "ready" : "provisioning";
+        sslMeta = { sslChecked: true, sslOk };
+      } else {
+        nextSsl = "ready";
+      }
     } else if (routingVerified || txtVerified) {
       nextStatus = "verifying";
       lastError = routingVerified
@@ -602,7 +629,7 @@ export function registerPublishHosting({
       lastError = `Henüz DNS kaydı algılanmadı. A (@ → ${publicIp}) ve TXT (_gitmapp) kayıtlarını ekle.`;
     }
 
-    const snapshot = { aRecords, cnameRecords, txtRecords, routingVerified, txtVerified, checkedAt: new Date().toISOString() };
+    const snapshot = { aRecords, cnameRecords, txtRecords, routingVerified, txtVerified, ...sslMeta, checkedAt: new Date().toISOString() };
     q("UPDATE app_domains SET status=?, ssl_status=?, dns_snapshot=?, last_error=?, last_checked=datetime('now'), updated=datetime('now') WHERE id=?")
       .run(nextStatus, nextSsl, JSON.stringify(snapshot), lastError, row.id);
 
