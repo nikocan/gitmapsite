@@ -173,7 +173,8 @@ export function registerPublishHosting({
   hostingerDeployInfo = null,
   injectConnector = injectConnectorIntoHtml,
   scriptErrorsFn = scriptErrors,
-  supabaseOAuthConfigured = false
+  supabaseOAuthConfigured = false,
+  getAppFunctions = null
 }) {
   db.exec(`
     CREATE TABLE IF NOT EXISTS app_domains (
@@ -301,6 +302,10 @@ export function registerPublishHosting({
     if (!slug) return 0;
     try { return q("SELECT COUNT(*) n FROM app_users WHERE scope=?").get("pub:" + slug)?.n || 0; } catch { return 0; }
   }
+  function countGitmappOrgs(slug) {
+    if (!slug) return 0;
+    try { return q("SELECT COUNT(*) n FROM app_orgs WHERE scope=?").get("pub:" + slug)?.n || 0; } catch { return 0; }
+  }
 
   function getVpsInfo(userId, appId) {
     if (typeof hostingerDeployInfo === "function") {
@@ -356,6 +361,10 @@ export function registerPublishHosting({
 
     const recStats = countGitmappDbRecords(a.slug);
     const authUsers = countGitmappAuthUsers(a.slug);
+    const orgCount = countGitmappOrgs(a.slug);
+    const fnApi = typeof getAppFunctions === "function" ? getAppFunctions() : null;
+    const secretCount = fnApi?.countSecrets ? fnApi.countSecrets(a.id) : 0;
+    const routeCount = fnApi?.countRoutes ? fnApi.countRoutes(a.id) : 0;
     return {
       mode,
       gitmappDbKeys: countGitmappDbKeys(a.slug),
@@ -365,8 +374,13 @@ export function registerPublishHosting({
       gitmappDbRecordLimit: 2000,
       gitmappAuthUsers: authUsers,
       gitmappAuthUserLimit: 5000,
-      hasGitmappDbScript: /GitmappDB|GitmappBackend|GitmappAuth|GitmappAI/i.test(String(a.html || "")),
+      gitmappOrgCount: orgCount,
+      secretCount,
+      routeCount,
+      hasGitmappDbScript: /GitmappDB|GitmappBackend|GitmappAuth|GitmappOrg|GitmappFn|GitmappAI/i.test(String(a.html || "")),
       hasGitmappAuthScript: /GitmappAuth/i.test(String(a.html || "")),
+      hasGitmappOrgScript: /GitmappOrg|\/_org\//i.test(String(a.html || "")),
+      hasGitmappFnScript: /\bGitmappFn\b|\/_fn\//i.test(String(a.html || "")),
       supabase: {
         connected: !!(url && (hasAnon || htmlSupa.url)),
         injectedInHtml: !!htmlSupa.url,

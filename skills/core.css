@@ -1,3 +1,4 @@
+@layer features {
 /* Core Agent sayfası */
 .csite{display:grid;gap:16px;grid-template-columns:minmax(0,1fr);padding-bottom:40px}
 .csite>*{min-width:0}
@@ -107,3 +108,5 @@
 .gov-audit li{display:grid;grid-template-columns:150px minmax(0,220px) 1fr auto;gap:10px;align-items:baseline;padding:7px 10px;border:1px solid var(--line);border-radius:9px;font-size:12.5px}
 .gov-audit small{color:var(--mut);overflow-wrap:anywhere}.gov-audit code{font-size:11px;color:var(--mut)}.gov-au-at{color:var(--mut);font-size:12px}
 @media(max-width:700px){.gov-audit li{grid-template-columns:1fr auto}.gov-audit small{grid-column:1/-1}.gov-sla{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+}

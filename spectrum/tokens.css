@@ -1,3 +1,4 @@
+@layer tokens {
 /* Gitmapp 8.18 — calm charcoal and paper shell palette.
  * Accents identify links, focus and state; primary actions stay neutral.
  * Legacy token families resolve here. Project previews keep their own colors.
@@ -334,4 +335,6 @@
  --surf:var(--spectrum-panel);
  --muted:var(--spectrum-muted);
  color-scheme:light;
+}
+
 }

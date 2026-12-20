@@ -1,3 +1,4 @@
+@layer components {
 /* Gitmapp v6.89.1 — Ödüllü Web Tasarımı, Hareketli Sunum Sahnesi ve Ajan vs Dil Modeli Vitrin Stilleri.
  * Yalnız kabuk yüzeylerini biçimlendirir; üretilen müşteri projelerine sızmaz.
  */
@@ -645,7 +646,9 @@
 @media (prefers-reduced-motion: reduce) {
   .ag-kin-orb .ring,
   .ag-aw-card {
-    animation: none !important;
-    transition: none !important;
+    animation: none;
+    transition: none;
   }
+}
+
 }

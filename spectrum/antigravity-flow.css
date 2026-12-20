@@ -1,3 +1,4 @@
+@layer components {
 /* Gitmapp v6.75.0 — Antigravity Akış Zaman Çizelgesi ve Canlı Görev Rıhtımı.
  * Yalnız Gitmapp kabuğuna aittir; üretilen projelere aktarılmaz.
  */
@@ -816,4 +817,6 @@
     margin-top: 4px;
     display: flex;
   }
+}
+
 }

@@ -12,7 +12,7 @@ function HomePage(props){
  const draftKey="homePrompt:"+(auth.user?.id||"guest");
  const [draft,setDraft]=useState(()=>LS.get(draftKey,"")||""),[kind,setKind]=useState("app");
  const [showcase,setShowcase]=useState("app");
- const [files,setFiles]=useState([]),[anchor,setAnchor]=useState(null),[designDemo,setDesignDemo]=useState(null);
+ const [files,setFiles]=useState([]),[anchor,setAnchor]=useState(null),[moreToolsOpen,setMoreToolsOpen]=useState(false);
  const [homeFlowRefs,setHomeFlowRefs]=useState([]),[homeFlowDrop,setHomeFlowDrop]=useState(false);
  const [policy,setPolicy]=useState(()=>LS.get("gm:executionPolicy","auto")||"auto");
  useEffect(()=>{const h=e=>{const v=e?.detail;if(["approved","auto","turbo"].includes(v))setPolicy(v)};addEventListener("gm:execution-policy",h);return()=>removeEventListener("gm:execution-policy",h)},[]);
@@ -61,22 +61,6 @@ function HomePage(props){
   if(["app","site","game"].includes(card.category))setKind(card.category);
   props.toast&&props.toast("“"+card.title+"” isteme eklendi"+(source==="drop"||source==="touch-drop"?" · başlat ya da düzenle":""));
   focusInput();
- }
- function applyHomeFlowSuggestion(suggestionPrompt,card){
-  if(!suggestionPrompt)return;
-  if(card&&["app","site","game"].includes(card.category))setKind(card.category);
-  updateDraft(draft.trim()?draft.trim()+"\n"+suggestionPrompt:suggestionPrompt);
-  props.toast&&props.toast("Ajan önerisi isteme aktarıldı");
-  focusInput();
- }
- function launchHomeFlowCard(payload){
-  if(!payload)return;
-  const nextKind=["app","site","game"].includes(payload.category)?payload.category:kind;
-  const list=homeFlowRefs.some(x=>x.id===payload.id)?homeFlowRefs:[...homeFlowRefs,payload];
-  const composed=composePromptWithFlowRefs(draft,list);
-  setHomeFlowRefs([]);
-  updateDraft("");
-  startTemplate({kind:nextKind,prompt:composed});
  }
  function openAssistantSeed(seed){dispatchEvent(new CustomEvent("gm:open-assistant-creator",{detail:seed||{}}))}
  function focusDiscover(section){
@@ -139,17 +123,6 @@ function HomePage(props){
   }
   if(startTemplate(files.length?{kind,draft:prompt,files,repo:targetRepo||undefined}:{kind,prompt,repo:targetRepo||undefined})!==false){setDraft("");flushDraft("");setFiles([]);setHomeFlowRefs([]);dispatchEvent(new CustomEvent("gm:dot-open",{detail:{layout:"studio3"}}))}
  }
- const categories=[
-  ["mobile","Mobil uygulama","app"],["web","Web sitesi","site"],["game","Oyun","game"],
-  ["business","İşletme yazılımı","app"],["design","Tasarım",null],["assistant","AI Asistan",null]
- ];
- function pickCategory(id,next){
-  if(id==="assistant"){onAssistant();return}
-  if(id==="design"){go("temalar");return}
-  setKind(next);
-  if(id==="business"&&!draft.trim())updateDraft("İşletmem için ");
-  focusInput();
- }
  const listening=false;
  function mic(){
   window.GitmappDotAudio?.unlock?.();
@@ -173,15 +146,7 @@ function HomePage(props){
  const typedPlaceholder=useStartTypewriter(input,showcase,activeSahne==="developer");
  const homePlaceholder=activeSahne==="developer"?typedPlaceholder:phone?"Fikrini yaz…":activeSahne==="playful"?"Nasıl bir oyun veya interaktif sahne hayal ediyorsun?":activeSahne==="assistant"?"Nasıl bir yapay zekâ asistanı kurmak istiyorsun?":(kind==="site"?"Nasıl bir web sitesi geliştirmek istiyorsun?":kind==="game"?"Nasıl bir oyun geliştirmek istiyorsun?":"Fikrini yaz veya bir tasarım ekle…");
  const memoQuickDock=useMemo(()=>html`<${HomeQuickDock} go=${go} onCreateAssistant=${props.onCreateAssistant}/>`,[go,props.onCreateAssistant]);
- const memoFeatures=useMemo(()=>html`<${HomeFeatures} go=${go} onAssistant=${onAssistant} begin=${()=>{focusInput();input.current?.scrollIntoView({block:"center"})}}/>`,[go,onAssistant]);
  const memoBriefing=useMemo(()=>typeof HomeBriefingStrip!=="undefined"?html`<${HomeBriefingStrip} auth=${auth} go=${go}/>`:null,[auth.user?.id,go]);
- const memoDiscoveryHub=useMemo(()=>html`<${AppUiUxDiscoveryHub}
-  variant="home"
-  onOpenExampleInStudio=${props.onOpenExample}
-  onLaunchWithSkills=${({prompt:p,kind:k,theme:th,skills:sk})=>startTemplate({kind:k||"app",theme:th,prompt:p,skills:sk})}
-  onUsePrompt=${(p,k)=>{setKind(k||"app");updateDraft(p);focusInput();window.scrollTo({top:0,behavior:"smooth"})}}
-  onNavigateExplore=${()=>go("magaza")}
- />`,[props.onOpenExample,startTemplate,go]);
  return html`<div class="spectrum-home home-reference gm8-home">
   <section class="home-reference-hero" data-still=${String(still)} data-spectrum-owned aria-labelledby="home-reference-title">
    <div class="gm-home-light" aria-hidden="true"><i></i></div>
@@ -221,59 +186,17 @@ function HomePage(props){
   <div class="gm-home-gallery-sheet">
    <${HomeGallerySlot} account=${auth.user?.id} open=${props.onOpenExample} toast=${props.toast} go=${go}/>
   </div>
-  <details class="sv-more"><summary>Tüm araçlar, koleksiyonlar ve son projeler</summary>
-   ${memoQuickDock}
-   <div class="gm8-intro-tools">
-    <button class="gm-light-switch" type="button" onClick=${()=>{LS.set("homeStill",!still);setStill(!still)}}>
-     <svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16"><path fill="currentColor" d=${still?"M4 2 14 8 4 14Z":"M3 2h3v12H3zM10 2h3v12h-3z"}/></svg>
-     ${still?"Işığı hareketlendir":"Işığı sabitle"}
-    </button>
-   </div>
-   ${memoFeatures}
-   ${memoBriefing}
-  ${memoDiscoveryHub}
-  <${StudioFlowStage}
-   variant="start"
-   defaultExpanded=${true}
-   promptText=${draft}
-   kind=${kind}
-   hasProject=${false}
-   projectTitle=""
-   busy=${false}
-   templateLib=${TEMPLATE_LIB}
-   curatedThemes=${typeof curatedThemes!=="undefined"?curatedThemes:[]}
-   auth=${auth}
-   apiOnline=${true}
-   selectedIds=${homeFlowRefs.map(r=>r.id)}
-   onDropToPrompt=${addHomeFlowRef}
-   onApplySuggestion=${applyHomeFlowSuggestion}
-   onLaunchCard=${launchHomeFlowCard}
-   onOpenTemplate=${templateId=>{const tpl=TEMPLATE_LIB.find(x=>x.id===templateId);if(tpl&&props.onTpl)props.onTpl(tpl)}}
-   onOpenVisualStudio=${visualBrief=>{startTemplate({kind:"app",prompt:visualBrief})}}
-  />
-  <div class="home-reference-cards" role="group" aria-label="Yeni başlangıçlar">
-   ${categories.map(([id,label,next])=>html`<button type="button" key=${id} data-category=${id} aria-pressed=${["mobile","web","game"].includes(id)?kind===next:undefined} onClick=${()=>pickCategory(id,next)}>
-    <img src=${"brand/home/"+id+".webp"} alt="" width="220" height="220" decoding="async"/>
-    <strong>${label}</strong><span class="home-reference-arrow" aria-hidden="true"><${Icon} n="arrowRight" s=${19}/></span>
-   </button>`)}
-  </div>
-  <section class="spectrum-home-examples" data-spectrum-owned>
-   <${AwardWebShowcase}
-    variant="home"
-    activeRepo=${startEnv?.repo||""}
-    activeBranch=${startEnv?.branch||""}
-    ShellAccentPicker=${ShellAccentPicker}
-    onSelectRepo=${()=>onEnvironment("github",draft)}
-    onOpenExampleInStudio=${props.onOpenExample}
-    onUsePrompt=${(p,k)=>{setKind(k||"site");updateDraft(p);focusInput();window.scrollTo({top:0,behavior:"smooth"})}}
-   />
-   <${MobileAppShowcase}
-    onLaunchPrompt=${promptText=>{startTemplate({kind:"app",prompt:promptText})}}
-    onFillPrompt=${promptText=>{setKind("app");updateDraft(promptText);focusInput();window.scrollTo({top:0,behavior:"smooth"})}}/>
-   ${kind!=="game"&&html`<${CatalogStarter} showcase key=${kind} kind=${kind} text=${draft} onDemo=${template=>setDesignDemo({...template,projectPrompt:draft.trim()})} go=${go}/>`}
-   ${designDemo&&html`<${TplDemo} t=${designDemo} close=${()=>setDesignDemo(null)} onUse=${template=>{setDesignDemo(null);props.onTpl(template)}}/>`}
-  </section>
-  <div class="spectrum-projects"><${ProjectsPage} ...${props}/></div></details>
+  <details class="sv-more" open=${moreToolsOpen} onToggle=${e=>setMoreToolsOpen(e.currentTarget.open)}><summary>Kısayollar, özet ve son projeler</summary>
+   ${moreToolsOpen&&html`${memoQuickDock}
+    <div class="gm8-intro-tools">
+     <button class="gm-light-switch" type="button" onClick=${()=>{LS.set("homeStill",!still);setStill(!still)}}>
+      <svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16"><path fill="currentColor" d=${still?"M4 2 14 8 4 14Z":"M3 2h3v12H3zM10 2h3v12h-3z"}/></svg>
+      ${still?"Işığı hareketlendir":"Işığı sabitle"}
+     </button>
+    </div>
+    ${memoBriefing}
+    <div class="spectrum-projects"><${ProjectsPage} ...${props}/></div>`}
+  </details>
  </div>`;
 }
 const HomeGallerySlot=React.memo(({account,open,toast,go})=>html`<${SevenGallery} account=${account} open=${open} toast=${toast} go=${go}/>`);
@@ -406,7 +329,7 @@ const TOURS={
   {v:"sablonlar",sel:".tsh",t:"Şablonun önerilen becerisi",s:"Her şablonun altında ona uygun sektör becerisi yazar. Artı işaretine basınca beceri yüklenir; Stüdyo'da bu şablonu geliştirirken yapay zekâ o sektörün kurallarını uygular."},
   {v:"beceriler",sel:".skl-tile",t:"Becerinin uygun şablonları",s:"Bir sektöre girip beceri kartında Nasıl kullanılır dersen, uygun şablonlar, hazır istemler, önerilen bağlantılar ve yayın adımları sırayla çıkar."}]},
 };
-const PAGE_HELP={figma:"Figma dosyası bağlantısı yapıştırınca tasarımın tüm ekranlarını 2x PNG olarak çeker ve sektörüne göre (Finans, E-ticaret, Sağlık…) kategorilere ayırır; ZIP olarak indirir ya da Stüdyo’da referans olarak kullanırsın. Community listelerinden kapak toplamak için yer imi de hâlâ var.",ana:"Yeni proje başlattığın açılış ekranı. Fikrini yaz, dil modelini seç ya da bir hazır şablonla başla.",studio:"Stüdyo: sohbetle uygulamanı geliştirir, Tasarım Sahnesi ve Önizleme'de düzenler, kaydeder ve yayınlarsın.",kreator:"Kreatör Stüdyosu: sosyal medya metin ve görsellerini üretir, yüklediğin videoları düzenler ve gönderilerini planlarsın.",uygulamalarim:"Projelerin: kaydettiğin tüm uygulamalar, yerel taslaklar ve GitHub içe aktarımları.",sablonlar:"Şablonlar: hazır uygulama ve site başlangıçları. Önizle, tek tıkla Stüdyo'da kullan.",temalar:"Temalar: renk, tipografi ve yüzey takımları; açık/koyu karşılaştır ve projene uygula.","ui-kitler":"UI Kitler: birbiriyle uyumlu hazır arayüz parçaları ve ekran akışları.",elementler:"Elementler: düğme, kart, tablo ve form gibi tekil bileşenleri kopyala veya doğrudan projene ekle.",efektler:"Efektler: hareket, geçiş ve mikro etkileşim örneklerini dene ve tasarımına uygula.","tasarim-kutuphanesi":"Tasarım Kütüphanesi: tipografi, kart ve renk sistemlerini incele, Stüdyo'da referans olarak kullan.",magaza:"Keşfet: topluluğun yayınladığı uygulamalar, 10 açık kaynak mimari vitrini ve canlı örnekler.",depo:"Depo: bir sitenin görsellerini, temasını ve bölümlerini indirip ayrıştırır.",beceriler:"Beceri Kütüphanesi: sektörüne göre test edilmiş uygulama becerileri ve kurulum planları.",araclar:"Araçlar ve beceriler: tasarım, bağlantı, MCP ve üretim araçlarını tek çatı altında arayıp açtığın merkez.",baglantilar:"Bağlantılar ve MCP Merkezi: GitHub, Google, Hostinger ve Canva hesaplarını ve özel MCP sunucularını tek tıkla bağla, test et ve Stüdyo akışında kullan.",bagdastiricilar:"Bağdaştırıcılar: harici hesapların ve özel API/MCP köprülerinin bağlantı kurulum alanı.","dot-fabrika":"Kişisel Ajanlar: ihtiyaç sihirbazı, 3B sese tepkili sahne, A2UI kart destesi, hazır paketler ve OpenAI görsel kimliğiyle kendi kişisel ajanını kur.",ajanlar:"Ajan Merkezi: sitelerin ve iş süreçlerin için özel yapay zekâ ajanları oluştur, sına ve zamanla.",core:"Core Agent · Siteler: yayındaki sitelerini tarar, güvenlik ve değişiklik onaylarını yönetir.",raporlar:"Raporlar ve çıktılar: ajan çalıştırmalarını, bulguları ve onay kayıtlarını PDF/JSON olarak dışa aktar.",muhendis:"Geliştirici atölyesi: Oracle ve SAP kod dosyalarını incele, hata günlüğüyle karşılaştır ve düzelt.",akademi:"Akademi: yapay zekâ, MCP, bağlantılar, GitHub, alan adı, hosting ve tasarım dersleri.",guncel:"Güncellemeler: sürüm notları ve yeni özellikler.",eylem:"Eylem merkezi: bekleyen onaylar, görevler ve Git8 bildirimleri.",otomasyon:"Git8, proje yayınlarını ve seçtiğin Bulut Kayıt değişikliklerini Eylem merkezinde bildirir.",modeller:"Dil modelleri: erişilebilir OpenAI modellerini gör; Otomatik, Hızlı veya Ayrıntılı seçeneğini kullan.",hesabim:"Hesabım: profil, kredi, kullanım geçmişi ve kendi API anahtarların.",paketler:"Paketler: hazır hizmet paketleri ve fiyatlar.",olustur:"Bize yaptır: uygulamanı ekibimize sipariş et.","ai-destek":"Yapay zekâ rehberi: hangi işe hangi modelin uygun olduğu.",siparislerim:"Taleplerim: verdiğin siparişlerin durumu.",dunya:"Hazır kodlar: açık kaynak projelerden uygulamalar."};
+const PAGE_HELP={figma:"Figma dosyası bağlantısı yapıştırınca tasarımın tüm ekranlarını 2x PNG olarak çeker ve sektörüne göre (Finans, E-ticaret, Sağlık…) kategorilere ayırır; ZIP olarak indirir ya da Stüdyo’da referans olarak kullanırsın. Community listelerinden kapak toplamak için yer imi de hâlâ var.",ana:"Yeni proje başlattığın açılış ekranı. Fikrini yaz, dil modelini seç ya da bir hazır şablonla başla.",studio:"Stüdyo: sohbetle uygulamanı geliştirir, Tasarım Sahnesi ve Önizleme'de düzenler, kaydeder ve yayınlarsın.",kreator:"Kreatör Stüdyosu: sosyal medya metin ve görsellerini üretir, yüklediğin videoları düzenler ve gönderilerini planlarsın.",uygulamalarim:"Projelerin: kaydettiğin tüm uygulamalar, yerel taslaklar ve GitHub içe aktarımları.",sablonlar:"Şablonlar: hazır uygulama ve site başlangıçları. Önizle, tek tıkla Stüdyo'da kullan.",temalar:"Temalar: renk, tipografi ve yüzey takımları; açık/koyu karşılaştır ve projene uygula.","ui-kitler":"UI Kitler: birbiriyle uyumlu hazır arayüz parçaları ve ekran akışları.",elementler:"Elementler: düğme, kart, tablo ve form gibi tekil bileşenleri kopyala veya doğrudan projene ekle.",efektler:"Efektler: hareket, geçiş ve mikro etkileşim örneklerini dene ve tasarımına uygula.",magaza:"Keşfet: topluluğun yayınladığı uygulamalar, 10 açık kaynak mimari vitrini ve canlı örnekler.",depo:"Depo: bir sitenin görsellerini, temasını ve bölümlerini indirip ayrıştırır.",beceriler:"Beceri Kütüphanesi: sektörüne göre test edilmiş uygulama becerileri ve kurulum planları.",araclar:"Araçlar ve beceriler: tasarım, bağlantı, MCP ve üretim araçlarını tek çatı altında arayıp açtığın merkez.",baglantilar:"Bağlantılar ve MCP Merkezi: GitHub, Google, Hostinger ve Canva hesaplarını ve özel MCP sunucularını tek tıkla bağla, test et ve Stüdyo akışında kullan.","dot-fabrika":"Kişisel Ajanlar: ihtiyaç sihirbazı, 3B sese tepkili sahne, A2UI kart destesi, hazır paketler ve OpenAI görsel kimliğiyle kendi kişisel ajanını kur.",ajanlar:"Ajan Merkezi: sitelerin ve iş süreçlerin için özel yapay zekâ ajanları oluştur, sına ve zamanla.",core:"Core Agent · Siteler: yayındaki sitelerini tarar, güvenlik ve değişiklik onaylarını yönetir.",raporlar:"Raporlar ve çıktılar: ajan çalıştırmalarını, bulguları ve onay kayıtlarını PDF/JSON olarak dışa aktar.",muhendis:"Geliştirici atölyesi: Oracle ve SAP kod dosyalarını incele, hata günlüğüyle karşılaştır ve düzelt.",akademi:"Akademi: yapay zekâ, MCP, bağlantılar, GitHub, alan adı, hosting ve tasarım dersleri.",guncel:"Güncellemeler: sürüm notları ve yeni özellikler.",eylem:"Eylem merkezi: bekleyen onaylar, görevler ve Git8 bildirimleri.",otomasyon:"Git8, proje yayınlarını ve seçtiğin Bulut Kayıt değişikliklerini Eylem merkezinde bildirir.",modeller:"Dil modelleri: erişilebilir OpenAI modellerini gör; Otomatik, Hızlı veya Ayrıntılı seçeneğini kullan.",hesabim:"Hesabım: profil, kredi, kullanım geçmişi ve kendi API anahtarların."};
 // Anlatıcı modu sözlüğü: düğme yazısı → anlamı
 const HELP_TXT={"yayınla":"Uygulamanı canlı bir internet adresine çıkarır. Sonraki yayınlar yeni sürümü yayına alır.","önizleme":"Uygulamanı gerçek kullanıcı gibi denediğin canlı görünüm.","tasarım":"Sayfadaki öğeleri seçip doğrudan düzenlediğin görsel mod.","kod":"Uygulamanın HTML kodu. Bilmen gerekmez; meraklıysan buradan bakarsın.","değişiklikler":"Son istekte nelerin değiştiğini satır satır gösterir.","kaydet":"Projeni hesabına kaydeder; başka cihazdan da açabilirsin.","dallar":"Aynı projenin farklı denemelerini ayrı tutar; beğenmezsen ana sürüm bozulmaz.","commit":"Bu andaki sürümü bir notla geçmişe kaydeder (GitHub dilinde commit).","bağla":"Hesabını Gitmapp'e bağlar; şifren Gitmapp'e gelmez, izin verilen işlemler yapılır.","yükle":"Beceriyi açar; Stüdyo'daki üretimlerde yapay zekâ bu bilgiyi kullanır.","kaldır":"Beceriyi kapatır.","bununla uygulama yap":"Bu beceriyi yükleyip Stüdyo'da örnek verili bir uygulama üretimini başlatır.","stüdyo’da kullan":"Şablonu bir proje olarak Stüdyo'da açar; sonra sohbetle kendine uyarlarsın.","stüdyo'da kullan":"Şablonu bir proje olarak Stüdyo'da açar; sonra sohbetle kendine uyarlarsın.","canlı önizleme":"Şablonu açmadan önce gerçek haliyle dener.","telefon":"Telefon ekranı boyutunda gösterir.","masaüstü":"Bilgisayar ekranı boyutunda gösterir.","detaylar":"Şablonun içerdiği özellikleri ve kimler için uygun olduğunu gösterir.","sıraya ekle":"Yapay zekâ çalışırken yeni isteğini sıraya koyar; bitince o da yapılır.","model seç":"Hangi yapay zekâ modeliyle üretileceğini seçer. Hızlı ucuzdur, güçlü daha özenlidir.","tara ve ayrıştır":"Siteyi tarar, görselleri indirip logo, banner, ürün gibi gruplara ayırır.","tümünü indir (zip)":"Depodaki her şeyi tek dosya olarak indirir.","şablon oluştur":"Depodaki logo, görsel ve renklerle hazır bir başlangıç sayfası üretir.","nasıl kullanılır":"Bu becerinin adım adım kullanım yolunu açar.","ayrıntı":"Becerinin ekranlarını, iş kurallarını ve veri modelini gösterir.","kredi yükle":"Yapay zekâ üretimleri için kredi satın alırsın.","giriş yap":"Hesabına girersin; projelerin kaydedilir.","durdur":"Süren işi durdurur."};
 const TOUR_NAMES=Object.fromEntries(Object.entries(TOURS).map(([k,v])=>[k,v.name]));
@@ -1032,7 +955,7 @@ function CodeAgent({toast,auth,models,go}){
   <div class="depo-top"><div class="depo-h"><div><h1 class="agent-heading"><${Icon} n="gitmappAgent" s=${32}/>Kod Ajanı</h1><p class="sub">Ne geliştirmek istediğini anlat. Ajan ayrı dalda değişiklik hazırlar, PR açar ve testleri izler. Uygulama içinden açılan geliştirme oturumlarında yayın, ayrı onay ister.</p></div>
    <div class="ka-row"><${DotButton} project=${pid}/><button class="btn ghost" onClick=${()=>setForm({repo:"",branch:"main",title:"",test_check:"verify",deploy_workflow:"",workflowsText:"",auto_deploy:false})}><${Icon} n="plus" s=${15}/> Proje bağla</button></div></div></div>
   ${form&&html`<div class="box ka-form"><b>${form.id?"Projeyi düzenle":"Proje bağla (Full Connect)"}</b>
-   <label>GitHub deposu<input class="in" placeholder="nikocan/eczab2b" value=${form.repo} onInput=${e=>setForm({...form,repo:e.target.value.trim()})}/></label>
+   <label>GitHub deposu<input class="in" placeholder="kullanici/proje" value=${form.repo} onInput=${e=>setForm({...form,repo:e.target.value.trim()})}/></label>
    <label>Ad<input class="in s" placeholder="Ecza B2B · Oti" value=${form.title} onInput=${e=>setForm({...form,title:e.target.value})}/></label>
    <label>Dal<input class="in s" value=${form.branch} onInput=${e=>setForm({...form,branch:e.target.value})}/></label>
    <label>PR test kontrolünün adı<input class="in s" placeholder="verify" value=${form.test_check} onInput=${e=>setForm({...form,test_check:e.target.value})}/></label>
@@ -1041,7 +964,7 @@ function CodeAgent({toast,auth,models,go}){
    ${form.id&&html`<label>Projeye özel GitHub anahtarı (isteğe bağlı)<input class="in s" type="password" autocomplete="off" placeholder="boş: hesabındaki GitHub bağlantısı" onInput=${e=>setForm({...form,token:e.target.value})}/></label>`}
    <label class="ka-check"><input type="checkbox" checked=${form.auto_deploy} onChange=${e=>setForm({...form,auto_deploy:e.target.checked})}/> Testler geçerse kendisi birleştirip yayınlasın</label>
    <div class="ka-row"><button type="button" class="btn" disabled=${busy==="save"||!/^[\w.-]+\/[\w.-]+$/.test(String(form.repo||"").trim())} onClick=${saveProject}>Kaydet</button><button type="button" class="btn ghost" onClick=${()=>setForm(null)}>Vazgeç</button>${form.id&&html`<button type="button" class="btn ghost s" disabled=${running||waiting||busy==="del"} onClick=${()=>deleteProject(form)}><${Icon} n="trash" s=${13}/> Projeyi kaldır</button>`}</div></div>`}
-  ${!d.projects.length?html`<div class="box depo-empty"><${Icon} n="bot" s=${28}/><b>Henüz bağlı proje yok</b><span>Örnek: <code>nikocan/eczab2b</code> · test: <code>verify</code> · yayın: <code>deploy-vps.yml</code></span></div>`:html`
+  ${!d.projects.length?html`<div class="box depo-empty"><${Icon} n="bot" s=${28}/><b>Henüz bağlı proje yok</b><span>Örnek: <code>kullanici/proje</code> · test: <code>verify</code> · yayın: <code>deploy-vps.yml</code></span></div>`:html`
   <div class="ka-grid">
    <div class="ka-main">
     <div class="depo-tabs" role="tablist">${d.projects.map(x=>{const dupTitle=d.projects.some(y=>y.id!==x.id&&y.title===x.title);return html`<button key=${x.id} role="tab" aria-selected=${x.id===pid} class=${"chip"+(x.id===pid?" on":"")} disabled=${running||waiting||!!busy} onClick=${()=>{if(x.id!==pid){setModelPicker(false);setPid(x.id);setRun(null);setNewKey("")}}}><${Icon} n="github" s=${14}/> ${dupTitle&&x.repo?x.title+" ("+x.repo+")":x.title}</button>`})}</div>
@@ -1251,7 +1174,7 @@ function FigmaLibrary({auth,openAuth,toast,apiOn,go}){
     <button class="btn g s" onClick=${()=>setBig(null)}>Kapat</button></div></div>`}
  </section>`;
 }
-const KAT_VIEWS=[["magaza","Keşfet","compass"],["sablonlar","Şablonlar","appWindow"],["temalar","Temalar","palette"],["beceriler","Beceriler","brain"],["tasarim-kutuphanesi","Tasarım kütüphanesi","bookOpen"],["elementler","Elementler","grid"],["baglantilar","Bağlantılar","plug"],["ui-kitler","UI Kitler","layers"],["efektler","Efektler","sparkles"],["figma","Figma Kütüphanesi","pen"],["depo","Depo","box"],["bagdastiricilar","Bağdaştırıcılar","branch"]];
+const KAT_VIEWS=[["magaza","Keşfet","compass"],["sablonlar","Şablonlar","appWindow"],["temalar","Temalar","palette"],["beceriler","Beceriler","brain"],["elementler","Elementler","grid"],["baglantilar","Bağlantılar","plug"],["ui-kitler","UI Kitler","layers"],["efektler","Efektler","sparkles"],["figma","Figma Kütüphanesi","pen"],["depo","Depo","box"]];
 function CatalogWorkspaceNav({page,go}){
  const more=useRef(null);
  const primary=KAT_VIEWS.slice(0,7);
@@ -1266,7 +1189,6 @@ function CatalogWorkspaceNav({page,go}){
   <div class="catalog-primary">${primary.includes(current)?primary.map(link):[current,...primary].map(link)}</div>
   <details class="catalog-more" ref=${more}><summary aria-label="Diğer bölümler"><${Icon} n="more" s=${18}/> <span>Diğer bölümler</span></summary><div class="catalog-more-items">
    ${secondary.map(link)}<${ToolButton} icon="wrench" label="Araçlar ve beceriler" caption=${true} action=${()=>go("araclar")}/>
-   <a class="direct-tool" href="catalog/sector-studio/"><${Icon} n="book" s=${18}/><span>Sektör kataloğu</span></a>
   </div></details>
  </nav>`;
 }
@@ -1516,7 +1438,7 @@ function useModels(apiOn,userId){
   }).catch(()=>{
    if(generation.current!==id)return;
    setEntry(prev=>{
-    const last=prev?.userId===userId?prev.data:null;
+    const last=prev&&prev.userId===userId?prev.data:null;
     return {userId,data:{platform:[],antigravityModels:[],byok:last?.byok||[],catalogFailed:true,
      error:last?.error||"Gitmapp sunucusundan model listesi alınamadı. Bağlantını kontrol edip yeniden dene."}};
    });
@@ -1797,7 +1719,7 @@ function CreditAdmin({selected="",done,close,toast}){
 /* ================= UYGULAMA ================= */
 // ---------- Oti: yan sohbet, sesli konuşma, oto pilot ----------
 
-const CP_VIEWS={elementler:"Elementler",figma:"Figma Kütüphanesi",akademi:"Akademi",beceriler:"Beceri Kütüphanesi",depo:"Depo",ana:"Ana sayfa",studio:"Geliştir",posta:"Posta",gunluk:"Günlük Brifing",saha:"Saha Stüdyosu","dot-fabrika":"Kişisel Ajanlar",ekosistem:"Kurumsal Ekosistem",magaza:"Keşfet",uygulamalarim:"Projeler",sablonlar:"Şablonlar","tasarim-kutuphanesi":"Tasarım kütüphanesi",efektler:"Efektler",temalar:"Temalar","ui-kitler":"UI Kitler",baglantilar:"Bağlantılar",eylem:"Eylem merkezi",otomasyon:"Git8",modeller:"Dil modelleri",hesabim:"Hesabım",pro:"Gitmapp Pro · $199",guncel:"Güncellemeler",paketler:"Paketler",olustur:"Bize yaptır","ai-destek":"Yapay zekâ rehberi"};
+const CP_VIEWS={elementler:"Elementler",figma:"Figma Kütüphanesi",akademi:"Akademi",beceriler:"Beceri Kütüphanesi",depo:"Depo",ana:"Ana sayfa",studio:"Geliştir",posta:"Posta",gunluk:"Günlük Brifing",saha:"Saha Stüdyosu","dot-fabrika":"Kişisel Ajanlar",ekosistem:"Kurumsal Ekosistem",magaza:"Keşfet",uygulamalarim:"Projeler",sablonlar:"Şablonlar",efektler:"Efektler",temalar:"Temalar","ui-kitler":"UI Kitler",baglantilar:"Bağlantılar",eylem:"Eylem merkezi",otomasyon:"Git8",modeller:"Dil modelleri",hesabim:"Hesabım",pro:"Gitmapp Pro · $199",guncel:"Güncellemeler"};
 const CP_CONFIRM={yap:1,kontrol:1,kaydet:1,yayinla:1,sablon:1,yeni:1,github:1,baglan:1,akis_kural:1,hesap:1};
 const CHAT_DISCOVERY=[
  {action:"skills",title:"Bir uzmanlık seç",detail:"Araştırma, kod ve tasarım",image:"brand/home/assistant.webp"},

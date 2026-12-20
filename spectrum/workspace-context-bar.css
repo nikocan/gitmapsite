@@ -1,3 +1,4 @@
+@layer components {
 /* Gitmapp v6.89.0 — Tek-Çerçeveli Sade Prompt Mimarisi & Üst Pencere Bağlam Çubuğu */
 
 /* 1. Şeffaf Prompt Yerleşim Kapsayıcısı (dış ikinci çerçeve yok — her zaman tek tablo) */
@@ -436,7 +437,7 @@
 }
 @media(max-width:720px) {
   .app.work-shell .work-bar .ag-ctx-strip.gm-wcb-header {
-    display:inline-flex!important;
+    display:inline-flex;
     flex:0 1 auto;
     min-width:0;
     max-width:calc(100vw - 148px);
@@ -459,4 +460,6 @@
 }
 @media(prefers-reduced-motion:reduce) {
   .gm-composer-shell,.gm-wcb-btn,.gm-wcb-mini,.gm-wcb-hbtn,.gm-wcb-srv-pill,.gm-wcb-row {transition:none}
+}
+
 }

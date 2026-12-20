@@ -3297,22 +3297,14 @@
               ${detailTab === "destek" && html`<div style=${{ display: "flex", flexDirection: "column", gap: "14px" }}>
                 <div class="fs-subcard">
                   <div style=${{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: "8px" }}>
-                    <b>İzin Durumu ve Canlı Destek (Varsayılan Kapalı)</b>
+                    <b>Merkez Destek ve İzin Durumu</b>
                     <span class=${"fs-badge " + (selectedDeal.voiceConsent === "granted" ? "ok" : "warn")}>Ses İzni: ${selectedDeal.voiceConsent === "granted" ? "Onaylı" : selectedDeal.voiceConsent === "denied" ? "Reddedildi" : "Bekliyor"}</span>
                   </div>
-                  <small style=${{ color: "var(--muted)" }}>Yönetici satışçının ekranını devralmaz. Canlı ekran paylaşımı ve canlı dinleme ayrı, görünür ve temsilci + müşteri iznine bağlıdır.</small>
-                  <div class="fs-actions">
-                    <button type="button" class="fs-btn sm" onClick=${() => managerAssist({ kind: "screen_share", action: "request" }, "Canlı ekran paylaşımı izni istendi")}>Ekran Paylaşımı İste</button>
-                    <button type="button" class="fs-btn sm" onClick=${() => managerAssist({ kind: "live_listen", action: "request" }, "Canlı dinleme izni istendi")}>Canlı Dinleme İste</button>
-                  </div>
+                  <small style=${{ color: "var(--muted)" }}>Canlı ekran paylaşımı ve canlı ses akışı henüz etkin değil. Temsilciye dahili yönetici notunu aşağıdaki mesaj kutusundan iletebilirsin.</small>
                   ${(selectedDeal.assistSessions || []).slice(0, 4).map((a) => html`<div key=${a.id} class="fs-banner">
                     <div>
-                      <b>${a.kind === "screen_share" ? "Ekran Paylaşımı" : "Canlı Dinleme"}</b> · ${a.status}
+                      <b>${a.kind === "screen_share" ? "Ekran Paylaşımı Kaydı" : "Canlı Dinleme Kaydı"}</b> · ${a.status}
                       <br/><small style=${{ color: "var(--muted)" }}>İzinler: Temsilci ${a.repConsented ? "✓" : "—"} · Müşteri ${a.customerConsented ? "✓" : "—"}${a.joinedAt ? ` · Katıldı: ${a.joinedByName} (${a.joinedAt})` : ""}</small>
-                    </div>
-                    <div class="fs-actions">
-                      ${a.repConsented && a.customerConsented && !a.joinedAt && a.status !== "ended" && html`<button type="button" class="fs-btn success sm" onClick=${() => managerAssist({ assistId: a.id, kind: a.kind, action: "join" }, "İzinli oturuma katılındı")}>İzinli Katıl</button>`}
-                      ${["requested", "active"].includes(a.status) && html`<button type="button" class="fs-btn danger sm" onClick=${() => managerAssist({ assistId: a.id, kind: a.kind, action: "end" }, "Oturum kapatıldı")}>Kapat</button>`}
                     </div>
                   </div>`)}
                 </div>

@@ -140,8 +140,8 @@ test("v9.21.0 statik kontroller: Sahne/Pro dosyaları, sürüm 9.21.0, K2b ve St
   const sahneCss = readFileSync(join(ROOT, "spectrum/gitmapp-sahne.css"), "utf8");
 
   assert.match(idx, /const VERSION="9\.(?:2[2-9]|[3-9]\d)\.\d+";/);
-  assert.ok(idx.includes("spectrum/gitmapp-sahne.css?v=9.22.0"));
-  assert.ok(idx.includes("spectrum/gitmapp-sahne.js?v=9.22.0"));
+  assert.match(idx, /spectrum\/gitmapp-sahne\.css\?v=9\.(?:2[2-9]|[3-9]\d)\.\d+/);
+  assert.match(idx, /spectrum\/gitmapp-sahne\.js\?v=9\.(?:2[2-9]|[3-9]\d)\.\d+/);
   assert.match(idx, /spectrum\/store-pro\.js\?v=9\.(?:2[2-9]|[3-9]\d)\.\d+/);
   assert.doesNotMatch(sahneCss, /border-(?:left|inline-start)(?:-width)?\s*:\s*[2-9](?:\.\d+)?px/i, "K2b: kalın sol vurgu çizgisi yok");
 
@@ -416,7 +416,8 @@ test("v9.21.0 Chrome E2E: tek satır kompakt renk seçici, 3 Sahne modu, 5 arka 
   assert.match(await js("document.querySelector('.gm-pro-page').innerText"), /\$199/);
 
   await cdp("Page.navigate", { url: `${siteUrl}/#paketler` });
-  await until("document.body.innerText.includes('Gitmapp Pro — $199')");
+  await until("location.hash==='#pro' && document.querySelector('.gm-pro-page .gm-pro-price')");
+  assert.match(await js("document.querySelector('.gm-pro-page').innerText"), /\$199/);
 
   // 2) Mobil (390x844 & 360x780): Sol çekmecedeki kompakt görünüm + renk seçici tek satır ve 0 yatay taşma
   for (const [w, h] of [[390, 844], [360, 780]]) {

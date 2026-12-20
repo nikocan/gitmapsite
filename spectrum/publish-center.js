@@ -97,6 +97,23 @@ window.GitmappPublishCenter = function ({
     const [fsPush, setFsPush] = useState(null);
     const [vpsMode, setVpsMode] = useState("auto");
 
+    // SaaS Faz 2: Özel Sunucu API Rotaları (/_fn/:name) & Şifreli Gizli Anahtarlar (.env)
+    const [appSecrets, setAppSecrets] = useState([]);
+    const [secretKeyIn, setSecretKeyIn] = useState("");
+    const [secretValIn, setSecretValIn] = useState("");
+    const [appRoutes, setAppRoutes] = useState([]);
+    const [routeLogs, setRouteLogs] = useState([]);
+    const [rtNameIn, setRtNameIn] = useState("");
+    const [rtKindIn, setRtKindIn] = useState("http_proxy");
+    const [rtAuthIn, setRtAuthIn] = useState("user");
+    const [rtMethodIn, setRtMethodIn] = useState("POST");
+    const [rtTargetIn, setRtTargetIn] = useState("");
+    const [rtHeadersIn, setRtHeadersIn] = useState('{"Authorization":"Bearer {{secret.API_KEY}}"}');
+    const [rtBodyTplIn, setRtBodyTplIn] = useState("");
+    const [rtDbActionIn, setRtDbActionIn] = useState("webhook_ingest");
+    const [rtColIn, setRtColIn] = useState("events");
+    const [rtTestResult, setRtTestResult] = useState(null);
+
     const tabRefs = useRef([]);
     const TABS = [
       { id: "publish", label: "Yayınla", icon: "rocket" },
@@ -146,10 +163,96 @@ window.GitmappPublishCenter = function ({
       } catch {}
     }
 
+    async function loadFnSecrets() {
+      if (!auth?.user || !a?.id) return;
+      try {
+        const [sj, rj] = await Promise.all([
+          api("GET", `/api/apps/${encodeURIComponent(a.id)}/secrets`),
+          api("GET", `/api/apps/${encodeURIComponent(a.id)}/routes`),
+        ]);
+        setAppSecrets(sj?.secrets || []);
+        setAppRoutes(rj?.routes || []);
+        setRouteLogs(rj?.logs || []);
+      } catch {}
+    }
+
+    const saveSecret = (e) => {
+      e?.preventDefault?.();
+      return run("sec-save", async () => {
+        const key = secretKeyIn.trim().toUpperCase();
+        const value = secretValIn;
+        if (!key || !value) throw new Error("Anahtar adı ve değeri gerekli.");
+        const j = await api("PUT", `/api/apps/${encodeURIComponent(a.id)}/secrets`, { key, value });
+        setAppSecrets(j?.secrets || []);
+        setSecretKeyIn("");
+        setSecretValIn("");
+        await loadHostingSnapshot();
+        setNotice({ text: `${key} şifreli olarak kaydedildi.` });
+      });
+    };
+
+    const removeSecret = (key) => run("sec-del-" + key, async () => {
+      const j = await api("DELETE", `/api/apps/${encodeURIComponent(a.id)}/secrets/${encodeURIComponent(key)}`);
+      setAppSecrets(j?.secrets || []);
+      await loadHostingSnapshot();
+      setNotice({ text: `${key} silindi.` });
+    });
+
+    const saveRoute = (e) => {
+      e?.preventDefault?.();
+      return run("rt-save", async () => {
+        const name = rtNameIn.trim().toLowerCase();
+        if (!name) throw new Error("Rota adı gerekli (ör. send-email).");
+        let config = {};
+        if (rtKindIn === "http_proxy") {
+          let headers = {};
+          if (rtHeadersIn.trim()) {
+            try { headers = JSON.parse(rtHeadersIn); } catch { throw new Error("Başlıklar geçerli JSON olmalıdır."); }
+          }
+          let bodyTemplate;
+          if (rtBodyTplIn.trim()) {
+            try { bodyTemplate = JSON.parse(rtBodyTplIn); } catch { throw new Error("Gövde şablonu geçerli JSON olmalıdır."); }
+          }
+          config = { targetUrl: rtTargetIn.trim(), upstreamMethod: rtMethodIn, headers, ...(bodyTemplate !== undefined ? { bodyTemplate } : {}) };
+        } else {
+          config = rtDbActionIn === "increment_counter"
+            ? { action: rtDbActionIn, key: rtColIn.trim() || "fn_counter", delta: 1 }
+            : { action: rtDbActionIn, collection: rtColIn.trim() || "events" };
+        }
+        const j = await api("PUT", `/api/apps/${encodeURIComponent(a.id)}/routes`, {
+          name,
+          kind: rtKindIn,
+          method: rtMethodIn,
+          authMode: rtAuthIn,
+          config,
+          enabled: true,
+        });
+        setAppRoutes(j?.routes || []);
+        setRtNameIn("");
+        await loadHostingSnapshot();
+        setNotice({ text: `/_fn/${name} rotası kaydedildi.` });
+      });
+    };
+
+    const removeRoute = (name) => run("rt-del-" + name, async () => {
+      const j = await api("DELETE", `/api/apps/${encodeURIComponent(a.id)}/routes/${encodeURIComponent(name)}`);
+      setAppRoutes(j?.routes || []);
+      await loadHostingSnapshot();
+      setNotice({ text: `/_fn/${name} silindi.` });
+    });
+
+    const testRoute = (name) => run("rt-test-" + name, async () => {
+      const j = await api("POST", `/api/apps/${encodeURIComponent(a.id)}/routes/${encodeURIComponent(name)}/test`, { body: { test: true } });
+      setRtTestResult({ name, ...j });
+      if (j?.logs) setRouteLogs(j.logs);
+      setNotice({ error: !j?.ok, text: `/_fn/${name} test yanıtı: HTTP ${j?.status || 0}` });
+    });
+
     useEffect(() => {
       if (!a?.id || !auth?.user) return;
       let alive = true;
       loadHostingSnapshot();
+      loadFnSecrets();
       api("GET", `/api/apps/${encodeURIComponent(a.id)}/releases`).then((j) => {
         if (alive) setRs(j);
       }).catch(() => {});
@@ -777,7 +880,7 @@ window.GitmappPublishCenter = function ({
               <div class="pc-grid-2">
                 <section class="pc-card">
                   <div class="pc-card-head">
-                    <h3><${Icon} n="globe" s=${15}/> Web Adresi ve Yayınla</h3>
+                    <h3><${Icon} n="globe" s=${15}/> Web Yayını</h3>
                     ${primaryDomain && html`<button type="button" class="btn g s" onClick=${() => setTab("domains")}>Alan adlarını yönet</button>`}
                   </div>
                   <div class="pc-url-bar">
@@ -1101,6 +1204,106 @@ window.GitmappPublishCenter = function ({
                 })()}
               </section>
 
+              <section class="pc-card" id="pc-fn-secrets-card" aria-label="Özel sunucu API rotaları ve şifreli gizli anahtarlar">
+                <div class="pc-card-head">
+                  <h3><${Icon} n="lock" s=${15}/> Özel Sunucu API & Gizli Anahtarlar (.env)</h3>
+                  <span class=${"pc-badge " + ((appRoutes.length || appSecrets.length) ? "ok" : "accent")}>
+                    ${appRoutes.length} rota · ${appSecrets.length} anahtar
+                  </span>
+                </div>
+                <p class="pc-help">Üçüncü parti gizli anahtarları (Resend, Slack, Stripe, iyzico vb.) AES-256-GCM şifreli sakla. Değerler asla istemciye, <code>.env.example</code> dosyasına veya yanıtlara düz metin dönmez; rotalar <code>window.GitmappFn.call("rota-adi", payload)</code> ile <code>/_fn/:ad</code> üzerinden çağrılır.</p>
+
+                <div style=${{ display: "flex", flexDirection: "column", gap: "8px" }}>
+                  <div style=${{ fontWeight: 600, fontSize: "12px" }}>Gizli Anahtarlar (.env)</div>
+                  ${appSecrets.length > 0 && html`
+                    <div style=${{ display: "flex", flexDirection: "column", gap: "4px" }}>
+                      ${appSecrets.map((s) => html`
+                        <div key=${s.key} class="pc-actions-row" style=${{ justifyContent: "space-between" }}>
+                          <span style=${{ fontFamily: "monospace", fontSize: "12px" }}><b>${s.key}</b> <span class="pc-help">${s.hint}</span></span>
+                          <button type="button" class="btn g s" disabled=${busy === "sec-del-" + s.key} onClick=${() => removeSecret(s.key)}>Sil</button>
+                        </div>
+                      `)}
+                    </div>
+                  `}
+                  <form class="pc-grid-2" onSubmit=${saveSecret}>
+                    <input class="pc-in" aria-label="Gizli anahtar adı" placeholder="ör. RESEND_API_KEY" value=${secretKeyIn} onInput=${(e) => setSecretKeyIn(e.target.value.toUpperCase())} />
+                    <div class="pc-actions-row" style=${{ flexWrap: "nowrap" }}>
+                      <input class="pc-in" aria-label="Gizli anahtar değeri" type="password" autocomplete="new-password" placeholder="Gizli değer (şifreli saklanır)" value=${secretValIn} onInput=${(e) => setSecretValIn(e.target.value)} style=${{ flex: 1 }} />
+                      <button type="submit" class="btn s" disabled=${busy === "sec-save"}>Ekle</button>
+                    </div>
+                  </form>
+                </div>
+
+                <div style=${{ display: "flex", flexDirection: "column", gap: "8px", marginTop: "8px" }}>
+                  <div style=${{ fontWeight: 600, fontSize: "12px" }}>Özel Sunucu API Rotaları (/_fn/:ad)</div>
+                  ${appRoutes.length > 0 && html`
+                    <div style=${{ display: "flex", flexDirection: "column", gap: "6px" }}>
+                      ${appRoutes.map((rt) => html`
+                        <div key=${rt.name} class="pc-actions-row" style=${{ justifyContent: "space-between" }}>
+                          <span style=${{ fontSize: "12px" }}>
+                            <code>${rt.method} /_fn/${rt.name}</code>
+                            <span class="pc-badge" style=${{ marginLeft: "6px" }}>${rt.kind}</span>
+                            <span class="pc-help" style=${{ marginLeft: "6px" }}>${rt.authMode}</span>
+                          </span>
+                          <div class="pc-actions-row">
+                            <button type="button" class="btn g s" disabled=${busy === "rt-test-" + rt.name} onClick=${() => testRoute(rt.name)}>Test</button>
+                            <button type="button" class="btn g s" disabled=${busy === "rt-del-" + rt.name} onClick=${() => removeRoute(rt.name)}>Sil</button>
+                          </div>
+                        </div>
+                      `)}
+                    </div>
+                  `}
+                  <form style=${{ display: "flex", flexDirection: "column", gap: "8px" }} onSubmit=${saveRoute}>
+                    <div class="pc-grid-2">
+                      <input class="pc-in" aria-label="Rota adı" placeholder="ör. send-email" value=${rtNameIn} onInput=${(e) => setRtNameIn(e.target.value.toLowerCase())} />
+                      <select class="pc-sel" aria-label="Rota türü" value=${rtKindIn} onChange=${(e) => setRtKindIn(e.target.value)}>
+                        <option value="http_proxy">HTTP Proxy (HTTPS dış API)</option>
+                        <option value="db_action">Veritabanı Eylemi / Webhook</option>
+                      </select>
+                      <select class="pc-sel" aria-label="Rota yetki modu" value=${rtAuthIn} onChange=${(e) => setRtAuthIn(e.target.value)}>
+                        <option value="user">Girişli kullanıcı (user)</option>
+                        <option value="org_member">Org üyesi (org_member)</option>
+                        <option value="org_admin">Org yönetici (org_admin)</option>
+                        <option value="public">Herkese açık (public / webhook)</option>
+                      </select>
+                      <select class="pc-sel" aria-label="HTTP metodu" value=${rtMethodIn} onChange=${(e) => setRtMethodIn(e.target.value)}>
+                        <option value="POST">POST</option>
+                        <option value="GET">GET</option>
+                        <option value="PUT">PUT</option>
+                        <option value="PATCH">PATCH</option>
+                        <option value="DELETE">DELETE</option>
+                      </select>
+                    </div>
+                    ${rtKindIn === "http_proxy" ? html`
+                      <input class="pc-in" aria-label="Hedef HTTPS URL" placeholder="https://api.resend.com/emails" value=${rtTargetIn} onInput=${(e) => setRtTargetIn(e.target.value)} />
+                      <textarea class="pc-ta" aria-label="Proxy başlıkları JSON" rows="2" placeholder='{"Authorization":"Bearer {{secret.RESEND_API_KEY}}"}' value=${rtHeadersIn} onInput=${(e) => setRtHeadersIn(e.target.value)}></textarea>
+                      <textarea class="pc-ta" aria-label="Proxy gövde şablonu JSON" rows="2" placeholder='(isteğe bağlı) {"to":"{{body.to}}","subject":"{{body.subject}}"}' value=${rtBodyTplIn} onInput=${(e) => setRtBodyTplIn(e.target.value)}></textarea>
+                    ` : html`
+                      <div class="pc-grid-2">
+                        <select class="pc-sel" aria-label="Veritabanı eylemi" value=${rtDbActionIn} onChange=${(e) => setRtDbActionIn(e.target.value)}>
+                          <option value="webhook_ingest">webhook_ingest</option>
+                          <option value="record_with_audit">record_with_audit</option>
+                          <option value="increment_counter">increment_counter</option>
+                        </select>
+                        <input class="pc-in" aria-label="Koleksiyon veya KV anahtarı" placeholder=${rtDbActionIn === "increment_counter" ? "KV sayaç anahtarı" : "Koleksiyon (ör. org_events)"} value=${rtColIn} onInput=${(e) => setRtColIn(e.target.value)} />
+                      </div>
+                    `}
+                    <div class="pc-actions-row">
+                      <button type="submit" class="btn s" disabled=${busy === "rt-save"}>Rota Kaydet</button>
+                    </div>
+                  </form>
+                  ${rtTestResult && html`
+                    <pre class="pub-log" style=${{ maxHeight: "160px", overflow: "auto" }}>${JSON.stringify(rtTestResult, null, 2)}</pre>
+                  `}
+                  ${routeLogs.length > 0 && html`
+                    <details class="rel-hist">
+                      <summary>Son rota çağrı günlükleri (${routeLogs.length})</summary>
+                      <pre class="pub-log">${routeLogs.slice(0, 15).map((l) => `${l.method} /_fn/${l.routeName} → ${l.status} (${l.durationMs} ms)${l.error ? " · " + l.error : ""}`).join("\n")}</pre>
+                    </details>
+                  `}
+                </div>
+              </section>
+
               <form class="pc-card" id="pc-vps-form" onSubmit=${startVpsDeploy}>
                 <div class="pc-card-head">
                   <h3><${Icon} n="server" s=${15}/> Hostinger VPS Docker + Caddy Auto-SSL Dağıtımı</h3>
@@ -1166,7 +1369,7 @@ window.GitmappPublishCenter = function ({
                     <h3><${Icon} n="sparkles" s=${14}/> Gitmapp Yerleşik Bulut</h3>
                     <span class="pc-badge ok">Sıfır Kurulum</span>
                   </div>
-                  <p class="pc-help">Harici hesap açmadan anında çalışan <code>window.GitmappDB</code> (SQLite koleksiyon + KV), <code>window.GitmappAuth</code> (kayıt/giriş ve satır izolasyonu) ve yerleşik <code>window.GitmappAI</code> köprüsü.</p>
+                  <p class="pc-help">Harici hesap açmadan anında çalışan <code>window.GitmappDB</code> (SQLite koleksiyon + KV), <code>window.GitmappAuth</code>, <code>window.GitmappOrg</code>, <code>window.GitmappFn</code> (<code>/_fn/:ad</code> özel API rotaları) ve yerleşik <code>window.GitmappAI</code> köprüsü.</p>
                   <div class="pc-actions-row">
                     <span class=${"pc-badge " + (hosting?.backend?.hasGitmappDbScript ? "ok" : "")}>
                       ${hosting?.backend?.hasGitmappDbScript ? "GitmappDB Aktif" : "GitmappDB Hazır"}
@@ -1174,11 +1377,15 @@ window.GitmappPublishCenter = function ({
                     <span class=${"pc-badge " + (hosting?.backend?.hasGitmappAuthScript ? "ok" : "")}>
                       ${hosting?.backend?.hasGitmappAuthScript ? "GitmappAuth Aktif" : "GitmappAuth Hazır"}
                     </span>
+                    <span class=${"pc-badge " + (hosting?.backend?.hasGitmappFnScript ? "ok" : "")}>
+                      ${hosting?.backend?.hasGitmappFnScript ? "GitmappFn Aktif" : "GitmappFn Hazır"}
+                    </span>
                   </div>
                   <div class="pc-help">
                     Kayıtlı kullanıcı: <b>${hosting?.backend?.gitmappAuthUsers || 0} / ${hosting?.backend?.gitmappAuthUserLimit || 5000}</b>
                     · Koleksiyon kaydı: <b>${hosting?.backend?.gitmappDbRecords || 0} / ${hosting?.backend?.gitmappDbRecordLimit || 2000}</b> (${hosting?.backend?.gitmappDbCollections || 0} koleksiyon)
                     · KV anahtar: <b>${hosting?.backend?.gitmappDbKeys || 0} / ${hosting?.backend?.gitmappDbLimit || 200}</b>
+                    · API rota: <b>${hosting?.backend?.routeCount || 0}</b> · Gizli anahtar: <b>${hosting?.backend?.secretCount || 0}</b>
                   </div>
                   <div class="pc-actions-row">
                     <button type="button" class=${"btn " + (backendMode === "gitmapp_cloud" ? "" : "g") + " s"} disabled=${busy === "supasave"} onClick=${() => {

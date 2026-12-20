@@ -1,3 +1,4 @@
+@layer components {
 /* Gitmapp v9.19.0 — Parıltılı Final Kutlama, Mikro Başarı Kıvılcımı ve Canlı Kurulum Adımları */
 /* K2b uyumlu: yan vurgu çizgisi yok. Modern Web Guidance: @starting-style + ayrı transition-behavior: allow-discrete + reduced-motion koruması. */
 
@@ -501,12 +502,14 @@
   .gm-cel-card,
   .gm-milestone-banner {
     transition-duration: 0.14s;
-    transform: none !important;
+    transform: none;
   }
   .gm-cel-core-burst,
   .gm-cel-ring,
   .gm-cel-crest,
   .gm-micro-spark {
-    animation: none !important;
+    animation: none;
   }
+}
+
 }

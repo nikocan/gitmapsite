@@ -99,7 +99,7 @@ test("v9.49.1 statik sözleşme: tek viewport kontrolcüsü, hysteresis, univers
 
   // HomePage debounced draft save + memoized heavy sections
   assert.ok(pagesJs.includes("draftSaveTimer") && pagesJs.includes("flushDraft"), "HomePage taslak kaydı debounce edilmeli");
-  assert.ok(pagesJs.includes("HomeGallerySlot") && pagesJs.includes("memoDiscoveryHub"), "HomePage ağır alt bölümleri memoize edilmeli");
+  assert.ok(pagesJs.includes("HomeGallerySlot") && pagesJs.includes("moreToolsOpen"), "HomePage ağır alt bölümleri memoize/lazy edilmeli");
 
   // Universal html.kb-open viewport lock must sit OUTSIDE @media(max-width:820px) so iPad landscape (>820px) is locked
   const mediaIdx = mobileCss.indexOf("@media(max-width:820px)");

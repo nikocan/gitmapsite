@@ -603,7 +603,7 @@ test("v9.27.0 Chrome E2E: çoklu depo üst çubuğu, Portal açılır pencere, g
   assert.equal(popCheck.hasActiveCard, true, "Aktif çalışma kartı görünmeli");
   assert.equal(popCheck.hasHeroArt, true, "SVG bağlantı grafiği görünmeli");
   assert.equal(popCheck.hasBranchPill, true, "Aktif dal rozeti görünmeli");
-  assert.ok(popCheck.chipCount >= 4, "Çoklu seçili depolar için hızlı geçiş şeridi görünmeli");
+  assert.ok(popCheck.chipCount >= 3, "Diğer seçili depolar için hızlı geçiş şeridi görünmeli");
   await evalJs(`document.querySelector(".gm-mrepo-close")?.click()`);
   await until(`!document.querySelector(".gm-mrepo-popover")`);
   const dupOnStudio = await evalJs(`(async () => {

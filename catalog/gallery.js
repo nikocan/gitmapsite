@@ -99,13 +99,13 @@ const accountAdapters=[
  ["hostinger","Hostinger","Alan adı ve barındırma hizmetleri","gmdb"],["higgsfield","Higgsfield","Görsel ve video üretimi","youtube"],
  ["canva","Canva","Tasarımları açma ve düzenleme","instagram"]
 ];
-function AdapterLibrary({go,auth,openSession}){
+function AdapterLibrary({go,auth,openSession,embedded=false}){
  const [custom,setCustom]=useState(null),[saved,setSaved]=useState(connState);
  const extras=Object.entries(saved).filter(([id])=>id.startsWith("custom:")||id.startsWith("mcp:"));
  function save(id,value){const next={...connState()};if(value)next[id]=value;else delete next[id];LS.set("conns",next);setSaved(next);dispatchEvent(new Event("gm:conns"));setCustom(null)}
  useEffect(()=>{const sync=()=>setSaved(connState());addEventListener("gm:conns",sync);return()=>removeEventListener("gm:conns",sync)},[]);
  const manageAccount=id=>{if(go)go("baglantilar",{provider:id});else if(openSession)openSession(id)};
- return html`<div class="explore gallery-page"><${CollectionNav} page="bagdastiricilar" go=${go}/>
+ return html`<div class="explore gallery-page">${!embedded&&html`<${CollectionNav} page="bagdastiricilar" go=${go}/>`}
  <${CollectionHero} title="Bağdaştırıcılar" copy="Uygulamada kullanacağın bağlantı türünü seç. Hesaplarını ve erişimlerini Bağlantılar'dan yönet."/>
  <h2>Hesap bağlantıları</h2><p class="sub">Güncel bağlantı durumu ve kullanılabilen işlemler Bağlantılar'da gösterilir.</p><div class="gallery-grid">${accountAdapters.map(entry=>{const [id,name,desc,scene]=entry,c=CONN.find(x=>x.id===scene);return html`<${GalleryTile} key=${id} title=${name} meta=${desc} description=${desc} art=${html`<${ConnectorArt} c=${c} adapter=${id}/>`} label=${name+" · Bağlantıları yönet"} action=${()=>manageAccount(id)}/>`})}</div>
  <h2>Özel bağlantılar</h2><p class="sub">Kendi API veya araç sunucunu tanımla. Tanım kaydetmek, hesap bağlantısı kurmaz.</p><div class="adapter-actions">${[["custom","Özel API ekle"],["mcp","MCP sunucusu ekle"],["reg","MCP kayıt defteri ekle"]].map(([k,n])=>html`<button type="button" key=${k} class="btn g s" onClick=${()=>setCustom(k)}>${n}</button>`)}</div>

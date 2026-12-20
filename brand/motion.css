@@ -1,3 +1,4 @@
+@layer base {
 /* A short lookout gesture when the agent appears or the pointer approaches. */
 @keyframes gm-lookout {
   0%, 100% { transform: none; }
@@ -15,3 +16,5 @@
 .brand-film header { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 16px; }
 .brand-film h2 { margin:0; font:700 clamp(16px,2vw,22px)/1.2 Inter,system-ui,sans-serif; letter-spacing:-.04em; }
 .brand-film video { display:block; width:100%; max-height:calc(90dvh - 64px); aspect-ratio:16/9; background:#101211; }
+
+}

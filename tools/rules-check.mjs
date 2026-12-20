@@ -16,6 +16,17 @@ const VERSIONED = (p) => p === "index.html" || /^server\/(?!.*\.test\.mjs$).*\.m
 export const STATE_LINE = /border-(?:bottom|top|block-end|block-start)(?:-width)?\s*:\s*[2-9](?:\.\d+)?px|inset\s+0\s+(?:-[1-9]\d*px|[2-9]\d*px)\s+0\s|inset\s+-?[2-9]px\s+0\s+0|outline\s*:\s*[1-9]\d*(?:\.\d+)?px\s+solid\s+(?!Highlight|CanvasText)|box-shadow\s*:\s*(?:[^;]*?,\s*)?(?!inset)(?:-?[1-9]\d*px\s+-?\d+(?:px)?|-?\d+(?:px)?\s+-?[1-9]\d*px)\s+0\s+(?:#|var\(|rgb|hsl|color-mix)/;
 export const SIDE_ACCENT = /border-(?:left|inline-start)(?:-width)?\s*:\s*[2-9](?:\.\d+)?px|border(?:Left|InlineStart)(?:Width)?\s*:\s*["']?[2-9]px/;
 const STYLE_FILE = (p) => /\.css$/.test(p) && !/^validation\//.test(p);
+// K10 "Arayüz sözlüğü ve ifade disiplini" (docs/ARAYUZ-SOZLUGU.md, 2026-12-20): eş anlamlı yığma, robotik ifade, kişisel depo adı ve iç motor sızıntısı.
+export const UI_COPY_ERRORS = [
+  [/Canlıya\s+Al\s*\/\s*Yayınla|Dağıtım\s+ve\s+Yayın|Dallar\s*&\s*PR|Depo\s*&\s*PR|Yayın\s*\/\s*Teslim|Yayın\s*\/\s*Masaüstü|Güncelle\s*\/\s*Yenile|Sunucu\s*\/\s*Hosting|Web\s+Adresi\s+ve\s+Yayınla/i, "Eş anlamlı yığma / bozuk etiket yerine docs/ARAYUZ-SOZLUGU.md içindeki tek Türkçe terimi kullan."],
+  [/yakalanan\s+kaynağı/i, "Robotik çeviri ifadesi yerine 'kaynağı ekle' kullan."],
+  [/ör\.\s*nikocan\/|placeholder\s*=\s*["']nikocan\//i, "Canlı arayüzde kişisel depo adı yerine 'ör. kullanici/proje' kullan."],
+];
+export const UI_COPY_WARNINGS = [
+  [/["`>][^"`<>\n]*\bCanlıya\s+Al\b[^"`<>\n]*["`<]/, "'Canlıya Al' yerine standart 'Yayınla' terimini kullan."],
+  [/["`>][^"`<>\n]*\bNeon\s+Orkestra\b[^"`<>\n]*["`<]/, "Müşteri arayüzünde dahili motor adı ('Neon Orkestra') yerine sade Türkçe etiket kullan."],
+];
+const UI_COPY_FILE = (p) => (p === "index.html" || /^(spectrum|catalog|skills)\/.*\.js$/.test(p)) && !/\.test\.|\.min\.js$|^catalog\/(tr-skills|sector-studio|premium-mobile|design-library)\//.test(p);
 
 export const version = (html) => (String(html || "").match(/const VERSION="(\d+\.\d+\.\d+)"/) || [])[1] || null;
 export const topEntry = (html) => { const m = String(html || "").match(/const CHANGELOG=\[\s*\{v:"([^"]+)",date:"([^"]+)",items:\[\s*"([^"]*)"/); return m ? { v: m[1], date: m[2], first: m[3] } : null; };
@@ -100,6 +111,27 @@ export function check({ files, prBody = null }) {
   if (paths.some((p) => /(^|\/)CLAUDE\.md$|^AGENTS\.md$/.test(p))) add("anayasa", "bilgi", "Anayasa (CLAUDE.md) değişti: değişikliğin gerekçesi PR açıklamasında ve sürüm notunda yazılı olmalı.");
   // K9 Değerlendirme kaydı
   if (prBody !== null && !/kural değerlendirmesi/i.test(prBody)) add("degerlendirme", "uyarı", "PR açıklamasında \"## Kural değerlendirmesi\" bölümü yok (amaç, ilgili kurallar, uyum ya da uyarlama).");
+  // K10 Arayüz sözlüğü ve ifade disiplini (docs/ARAYUZ-SOZLUGU.md, 2026-12-20)
+  for (const f of files) {
+    if (f.status === "D" || !UI_COPY_FILE(f.path)) continue;
+    const changelogBlock = f.path === "index.html" ? ((String(f.after || "").match(/const CHANGELOG=\[[\s\S]*?\}\s*,?\s*\];/) || [""])[0]) : "";
+    let hitErr = false, hitWarn = false;
+    for (const l of f.added || []) {
+      if (/^\s*(\/\/|\*|\/\*)/.test(l)) continue;
+      if (changelogBlock && changelogBlock.includes(l)) continue;
+      if (!hitErr) {
+        for (const [re, msg] of UI_COPY_ERRORS) {
+          if (re.test(l)) { add("arayuz-dili", "hata", `${f.path}: ${(l.match(re) || [""])[0].trim()} — ${msg}`); hitErr = true; break; }
+        }
+      }
+      if (!hitWarn) {
+        for (const [re, msg] of UI_COPY_WARNINGS) {
+          if (re.test(l)) { add("arayuz-dili", "uyarı", `${f.path}: ${msg}`); hitWarn = true; break; }
+        }
+      }
+      if (hitErr && hitWarn) break;
+    }
+  }
   return out;
 }
 

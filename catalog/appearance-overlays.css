@@ -1,3 +1,4 @@
+@layer legacy {
 /* Tool dialogs are portalled to body. Read the root appearance, not .work-shell ancestry. */
 :root[data-appearance] :is(dialog.ui-dialog:not(.radar-detail-dialog),dialog.vc-dialog,dialog.connector-dialog,dialog.studio-plan-edit){
  --txt:var(--workspace-text);--label2:var(--workspace-muted);--label3:var(--workspace-muted);--mut:var(--workspace-muted);
@@ -8,10 +9,10 @@
 :root[data-appearance="light"] :is(.ui-dialog,.vc-dialog,.connector-dialog,.studio-plan-edit)::backdrop{background:var(--workspace-light-overlay)}
 :root[data-appearance] .ui-dialog>:is(.ms,.st,.mp,.publish-panel,.runpanel,.adapter-dialog),
 :root[data-appearance] .connector-dialog>.csheet{
- background:var(--workspace-float)!important;color:var(--workspace-text);border-color:var(--workspace-line);box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none
+ background:var(--workspace-float);color:var(--workspace-text);border-color:var(--workspace-line);box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none
 }
 
-/* Existing button rules use !important; portal controls need the same cascade priority. */
+/* Existing button rules use; portal controls need the same cascade priority. */
 :root[data-appearance] :is(.ui-dialog,.vc-dialog,.connector-dialog,.studio-plan-edit) .btn:not([data-control-variant]){
  background:var(--workspace-action);color:var(--workspace-bg);border:1px solid transparent;box-shadow:inset 0 1px 0 var(--btn-inset-light,rgba(255,255,255,.08));min-height:36px
 }
@@ -37,15 +38,15 @@
 }
 :root[data-appearance] :is(.ui-dialog,.vc-dialog,.connector-dialog,.studio-plan-edit) :is(.seg,.st-seg)>button:hover:not(:disabled){background:var(--workspace-hover);color:var(--workspace-text)}
 :root[data-appearance] :is(.ui-dialog,.vc-dialog,.connector-dialog,.studio-plan-edit) .chip{
- background:var(--workspace-soft)!important;color:var(--workspace-text)!important;border-color:var(--workspace-line)
+ background:var(--workspace-soft);color:var(--workspace-text);border-color:var(--workspace-line)
 }
 :root[data-appearance] :is(.ui-dialog,.vc-dialog,.connector-dialog,.studio-plan-edit) :is(.seg,.st-seg)>button:is(.on,[aria-pressed="true"],[aria-selected="true"]),
 :root[data-appearance] :is(.ui-dialog,.vc-dialog,.connector-dialog,.studio-plan-edit) .chip.on{
- background:var(--workspace-user)!important;color:var(--workspace-user-text)!important;border-color:var(--workspace-line)!important;box-shadow:none!important
+ background:var(--workspace-user);color:var(--workspace-user-text);border-color:var(--workspace-line);box-shadow:none
 }
 :root[data-appearance] :is(.ui-dialog,.vc-dialog,.connector-dialog,.studio-plan-edit) :is(.btn,.ib,.chip):disabled,
 :root[data-appearance] :is(.ui-dialog,.vc-dialog,.connector-dialog,.studio-plan-edit) :is(.seg,.st-seg)>button:disabled{
- background:var(--workspace-soft)!important;color:var(--workspace-muted)!important;border-color:var(--workspace-line)!important;opacity:1;cursor:not-allowed;box-shadow:none!important
+ background:var(--workspace-soft);color:var(--workspace-muted);border-color:var(--workspace-line);opacity:1;cursor:not-allowed;box-shadow:none
 }
 :root[data-appearance] :is(.ui-dialog,.vc-dialog,.connector-dialog,.studio-plan-edit) :is(.in,.st-in,textarea,select){
  background:var(--workspace-soft);color:var(--workspace-text);border:1px solid var(--workspace-line);color-scheme:inherit;min-height:36px
@@ -82,7 +83,7 @@
 :root[data-appearance] .ui-dialog .mp :is(.mp-m.on,.mp-tabs button.on),
 :root[data-appearance] .ui-dialog .st .st-tabs button.on{background:var(--workspace-user);color:var(--workspace-user-text);border-color:var(--workspace-action)}
 :root[data-appearance] .ui-dialog .mp :is(.mp-hi,.mp-ti,.mp-ok){background:var(--workspace-user);color:var(--workspace-user-text);box-shadow:none}
-:root[data-appearance] .ui-dialog .mp .mp-rec{background:var(--workspace-soft)!important;color:var(--workspace-text)!important}
+:root[data-appearance] .ui-dialog .mp .mp-rec{background:var(--workspace-soft);color:var(--workspace-text)}
 :root[data-appearance] .ui-dialog .st :is(.st-l b,.st-log b,.st-val,.st-tabs button){color:var(--workspace-text)}
 :root[data-appearance] .ui-dialog .st :is(.st-intro,.st-l small,.st-cnt,.st-keys span,.st-pack small,.st-stats small,.st-stats span,.st-bars>div,.st-log>div,.st-mut,.st-login p){color:var(--workspace-muted)}
 :root[data-appearance] .ui-dialog .st :is(.st-big,.st-pack span){color:var(--workspace-action)}
@@ -125,7 +126,7 @@
 :root[data-appearance] .studio-scene .ds-panel a{color:var(--workspace-action)}
 :root[data-appearance] .studio-scene .ds-panel button:not(.btn):not([data-control-variant]):hover:not(:disabled){background:var(--workspace-hover)}
 :root[data-appearance] .studio-scene :is(.ds-tools,.ds-panel) button:not([data-control-variant]):disabled{
- background:var(--workspace-soft)!important;color:var(--workspace-muted)!important;border-color:var(--workspace-line)!important;opacity:1;cursor:not-allowed
+ background:var(--workspace-soft);color:var(--workspace-muted);border-color:var(--workspace-line);opacity:1;cursor:not-allowed
 }
 :root[data-appearance] .studio-scene .ds-panel input[type="file"]::file-selector-button{
  background:var(--workspace-float);color:var(--workspace-text);border:1px solid var(--workspace-line);border-radius:var(--r-s);padding:var(--space-6) var(--space-8);font:inherit
@@ -134,13 +135,13 @@
 
 /* Composer popovers may enter the browser top layer, but keep the current appearance. */
 :root[data-appearance] :is(.amenu.compose-menu,.slashm.compose-menu,.ccpop,.histm,.smenu){
- background:var(--workspace-float)!important;color:var(--workspace-text);border-color:var(--workspace-line)!important;box-shadow:var(--shadow-float)!important
+ background:var(--workspace-float);color:var(--workspace-text);border-color:var(--workspace-line);box-shadow:var(--shadow-float)
 }
 :root[data-appearance] :is(.amenu.compose-menu,.slashm.compose-menu,.histm,.smenu)>button,
 :root[data-appearance] .ccpop .ccpop-i{color:var(--workspace-text)}
 :root[data-appearance] :is(.amenu.compose-menu,.slashm.compose-menu,.histm,.smenu)>button:hover:not(:disabled),
 :root[data-appearance] .slashm.compose-menu>button:first-child,
-:root[data-appearance] .ccpop .ccpop-i:hover:not(:disabled){background:var(--workspace-hover)!important;color:var(--workspace-text)}
+:root[data-appearance] .ccpop .ccpop-i:hover:not(:disabled){background:var(--workspace-hover);color:var(--workspace-text)}
 :root[data-appearance] :is(.amenu.compose-menu,.slashm.compose-menu,.histm,.smenu) :is(small,kbd,.amenu-h),
 :root[data-appearance] .ccpop :is(.ccpop-h,.ccpop-h small,.ccpop-i small,.ccpop-i em,.ccpop-i>svg,p){color:var(--workspace-muted)}
 :root[data-appearance] .slashm.compose-menu :is(b,span),
@@ -175,3 +176,5 @@
 .cmdk-dialog .cmdk-l{max-height:min(calc(var(--app-h) - 140px),460px);overscroll-behavior:contain}
 .skills-dialog .skm{width:100%;max-height:calc(var(--app-h) - 40px);border:0;box-shadow:none}
 .skills-dialog .skill-manager-grid{min-height:0;overflow:auto;overscroll-behavior:contain}
+
+}

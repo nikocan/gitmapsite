@@ -130,7 +130,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
  const routeChoice=isAdmin?rawRouteChoice:{provider:"gitmapp",model:"antigravity/neon-orchestrator",autoModel:true,modelLocked:false,reason:"neon"};
  const prefs={...basePrefs,...st.workMode,...routeChoice};
  function chooseRoute(choice){
-  if(!isAdmin){toast("Gitmapp Antigravity · Neon Orkestra otomatik devrede");return false}
+  if(!isAdmin){toast("Gitmapp otomatik motoru devrede");return false}
   if(busy||todo?.running||abortRef.current||sceneWorking){toast("Modeli değiştirmek için süren işin bitmesini bekle.");return false}
   const selected=modelPreference.set(choice);
   setSt(project=>({...project,billingRoute:selected}));return true;
@@ -867,7 +867,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
  };
  const spent=j=>{if(j&&j.credits!=null&&auth.user)auth.patch({credits:j.credits})};
  const secs=busy?Math.floor((Date.now()-t0)/1000):0;
- const failAuth=e=>{if(e.status===429&&!auth.user)openAuth("Ücretsiz hesap oluşturun: hoş geldin kredisiyle Antigravity · Neon Orkestra tam kapasitesiyle çalışır.");if(e.status===403&&!auth.user)openAuth("Devam etmek için ücretsiz hesap oluşturun.");if(Number(e.status)===402&&auth.user&&!auth.user.admin&&!auth.user.unlimitedCredits&&prefsRef.current.provider==="gitmapp")dispatchEvent(new Event("gm:buy"))};
+ const failAuth=e=>{if(e.status===429&&!auth.user)openAuth("Ücretsiz hesap oluşturun: hoş geldin kredisiyle tüm akıllı özellikler açılır.");if(e.status===403&&!auth.user)openAuth("Devam etmek için ücretsiz hesap oluşturun.");if(Number(e.status)===402&&auth.user&&!auth.user.admin&&!auth.user.unlimitedCredits&&prefsRef.current.provider==="gitmapp")dispatchEvent(new Event("gm:buy"))};
  async function runActivity(kind,userText,execute,onDone,{imgs,images=imgs?.length||0,retry,legacyRetry,finalEvent,task,req,job,commitMessage,agentStep,gitTarget=stRef.current.gitContext}={}){const prevHtmlForOut=st.html||"";
   if(abortRef.current||detachRef.current||renderEpoch!==epoch.current||kind!=="research"&&!ensureModel())return null;
   if(stRef.current.msgs.some(m=>m.log?.pending&&m.log.job)){toast("Önce bağlantısı kesilen işi kontrol et; yeni üretim bekliyor.");return null}
@@ -2179,7 +2179,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
    <div class="sp-row ccw"><${Icon} n="branch" s=${18}/><button type="button" class="sp-t sp-tb" onClick=${()=>setCcMenu(m=>m==="sp-br"?null:"sp-br")}><b>${st.gitContext?.name||"main"}</b><small>${st.gitContext?"Dalda çalışıyorsun":"Proje taslağı"}</small></button>${ccMenu==="sp-br"&&html`<${BranchMenu} appId=${st.appId} source=${vcSource} setSource=${setVcSource} active=${st.gitContext} content=${resolve(st.html)} auth=${auth} openAuth=${openAuth} toast=${toast} close=${()=>setCcMenu(null)} saveProject=${save} onWork=${workOnBranch} onDetach=${detachBranch} openPanel=${()=>{setCcMenu(null);setGitOpen(vcSource==="github"?"github":true)}}/>`}</div>
   </section>
   <section><button type="button" class="sp-sum" aria-expanded=${spCtx} onClick=${()=>setSpCtx(!spCtx)}><h3>Bağlam</h3><${Icon} n=${spCtx?"chevDown":"chevRight"} s=${14}/><span class="sp-pct">%${pct}</span><span class="sp-meter"><i style=${{width:Math.max(4,pct)+"%",background:pct>80?"#ff6b5b":pct>55?"#f5a524":"#4f8cff"}}></i></span></button>
-   ${spCtx&&html`<div class="sp-ctx"><p>${isAdmin?("Bir sonraki istekte modele giden içerik · "+(curModel?prettyModel(curModel):"Neon Orkestra")+" için ~"+Math.round(win/1000)+"K token pencere"):"Sonraki adım için hazırlanan proje bağlamı · Antigravity · Neon Orkestra"}</p>${parts.map(([l,n])=>html`<div key=${l}><span>${l}</span><b>${n>=1000?(n/1000).toFixed(1)+"K":n}</b></div>`)}<div class="tot"><span>Toplam</span><b>~${(used/1000).toFixed(1)}K token</b></div>${html0.length>=9000&&html`<p class="sp-note">Dosya büyük: düzenlemelerde yalnızca değişen parçalar yazdırılır (daha hızlı, daha az kesilme).</p>`}</div>`}
+   ${spCtx&&html`<div class="sp-ctx"><p>${isAdmin?("Bir sonraki istekte modele giden içerik · "+(curModel?prettyModel(curModel):"Otomatik motor")+" için ~"+Math.round(win/1000)+"K token pencere"):"Sonraki adım için hazırlanan proje bağlamı"}</p>${parts.map(([l,n])=>html`<div key=${l}><span>${l}</span><b>${n>=1000?(n/1000).toFixed(1)+"K":n}</b></div>`)}<div class="tot"><span>Toplam</span><b>~${(used/1000).toFixed(1)}K token</b></div>${html0.length>=9000&&html`<p class="sp-note">Dosya büyük: düzenlemelerde yalnızca değişen parçalar yazdırılır (daha hızlı, daha az kesilme).</p>`}</div>`}
   </section>
   <section><h3>Bağdaştırıcılar</h3>
    ${acct("gh",html`<${Icon} n="github" s=${18}/>`,"GitHub",!!u?.github,u?.github?"@"+u.github+" · depo ve dallar":"Depo, dal ve commit","github",health.github)}
@@ -2352,7 +2352,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
      const switched=modelPreference.set(DEFAULT_MODEL_CHOICE);
      prefsRef.current={...prefsRef.current,...DEFAULT_MODEL_CHOICE};
      setSt(project=>({...project,billingRoute:switched}));
-     toast("Antigravity · Neon Orkestra otomatik motoruna geçildi");
+     toast("Gitmapp otomatik motoruna geçildi");
      if(m===latestWork&&!busy)setTimeout(()=>retryMsg(m),80);
     }}>Otomatik motor ile tekrar dene</button>`}
     ${auth.user?.akis&&!m.log?.stopped&&html`<button type="button" class="btn g s" onClick=${()=>{
@@ -2784,7 +2784,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
     </div>
     ${chatAway&&!focused&&html`<button type="button" class="gm-scroll-down" aria-label="En alta in" title="En alta in" onClick=${scrollChatBottom}><${Icon} n="arrowDown" s=${16} w=${2}/></button>`}
     <${MagicPromptHost} mode=${magicMode} setMode=${setMagicMode} shape=${magicShape} setShape=${setMagicShape} fullscreen=${canvasFullscreen&&paneOpen} busy=${busy}>
-    <div class=${"ws-in"+(editing?" design-composer":"")}>${(()=>{const capList=window.GitmappCaptureStore?.list?.()||[];return capList.length>0&&html`<div class="gm-studio-cap-pill" role="status"><button type="button" class="chip" onClick=${()=>{const txt=window.GitmappCaptureStore.buildPrompt(capList,"app");if(txt){setInput(p=>(p?p+"\n\n":"")+txt);requestAnimationFrame(()=>document.querySelector("textarea.gta")?.focus())}}}><${Icon} n="sparkles" s=${12}/> ${capList.length} yakalanan kaynağı ekle</button><button type="button" class="chip" onClick=${()=>{dispatchEvent(new CustomEvent("gm:open-web-capture",{detail:{mode:"tray"}}))}}>Sepet</button></div>`;})()}${queue.length>0&&html`<${QueuedMessagesDock} items=${queue} busy=${busy||!!todo?.running} paused=${queuePaused} onTogglePause=${()=>setQueuePaused(p=>!p)} onEdit=${(id,txt)=>setQueue(x=>updateQueueItem(x,id,{text:txt}))} onMove=${(id,d)=>setQueue(x=>reorderQueueItem(x,id,d))} onRemove=${id=>setQueue(x=>removeQueueItem(x,id))} onClear=${()=>setQueue([])} onLoadToComposer=${item=>{setQueue(x=>removeQueueItem(x,item.id));setInput(item.text||"");requestAnimationFrame(()=>document.querySelector("textarea.gta")?.focus())}} onSendNow=${sendQueuedStudioNow}/>`}${prompt()}</div>
+    <div class=${"ws-in"+(editing?" design-composer":"")}>${(()=>{const capList=window.GitmappCaptureStore?.list?.()||[];return capList.length>0&&html`<div class="gm-studio-cap-pill" role="status"><button type="button" class="chip" onClick=${()=>{const txt=window.GitmappCaptureStore.buildPrompt(capList,"app");if(txt){setInput(p=>(p?p+"\n\n":"")+txt);requestAnimationFrame(()=>document.querySelector("textarea.gta")?.focus())}}}><${Icon} n="sparkles" s=${12}/> ${capList.length} kaynağı ekle</button><button type="button" class="chip" onClick=${()=>{dispatchEvent(new CustomEvent("gm:open-web-capture",{detail:{mode:"tray"}}))}}>Kaynaklar</button></div>`;})()}${queue.length>0&&html`<${QueuedMessagesDock} items=${queue} busy=${busy||!!todo?.running} paused=${queuePaused} onTogglePause=${()=>setQueuePaused(p=>!p)} onEdit=${(id,txt)=>setQueue(x=>updateQueueItem(x,id,{text:txt}))} onMove=${(id,d)=>setQueue(x=>reorderQueueItem(x,id,d))} onRemove=${id=>setQueue(x=>removeQueueItem(x,id))} onClear=${()=>setQueue([])} onLoadToComposer=${item=>{setQueue(x=>removeQueueItem(x,item.id));setInput(item.text||"");requestAnimationFrame(()=>document.querySelector("textarea.gta")?.focus())}} onSendNow=${sendQueuedStudioNow}/>`}${prompt()}</div>
     <//>
    </div>
    <${StudioResizer} hidden=${!paneOpen||focused||!canSplit} label="Çalışma alanı genişliği" controls="studio-workspace-pane"

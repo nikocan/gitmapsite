@@ -1,3 +1,4 @@
+@layer features {
 /* Gitmapp v6.74.0 — Genişletilebilir & Tam Ekran Sunucu, Hostinger, Uygulama Kurulum, Mail & AI Alanı */
 .gm-sw {
   display: flex;
@@ -403,5 +404,7 @@
   .gm-sw-bar { padding: 5px 8px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .gm-sw * { transition: none !important; animation: none !important; }
+  .gm-sw * { transition: none; animation: none; }
+}
+
 }

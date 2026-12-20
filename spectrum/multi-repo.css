@@ -1,3 +1,4 @@
+@layer components {
 /* Çoklu depo üst çubuğu, açılır seçici ve Gemini · Neon Orkestra yönlendirme bileşenleri */
 
 .gm-repo-crumb-wrap {
@@ -1403,4 +1404,6 @@
   .gm-mrepo-connect-gh {
     transition: none;
   }
+}
+
 }

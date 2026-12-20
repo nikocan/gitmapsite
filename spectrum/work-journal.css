@@ -1,3 +1,4 @@
+@layer components {
 .gm-journal,.gm-flow-sources,.gm-flow-images,.gm-flow-guide{min-width:0;max-width:100%;overflow-wrap:anywhere}
 .gm-journal{margin:10px 0 14px;font-size:13px;line-height:1.45;color:var(--spectrum-text,var(--tx))}
 .gm-journal header,.gm-flow-sources header{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -35,3 +36,5 @@
 .gm-journal-context{color:var(--spectrum-muted,var(--label2));overflow-wrap:anywhere;font-size:12px}
 .gm-journal-decisions{color:var(--spectrum-muted,var(--label2));font-size:13px}
 .gm-journal-decisions li{padding-block:6px}
+
+}

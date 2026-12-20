@@ -10,11 +10,11 @@ test("v9.50.15 AppDetail passes startTemplate, legal links point to yasal/, and 
   const catalogJs = read("spectrum/seven-catalog.js");
   const pagesJs = read("spectrum/seven-pages.js");
 
-  assert.match(indexHtml, /const VERSION="9\.(?:52\.[2-9]|52\.\d{2,}|5[3-9]\.\d+|[6-9]\d\.\d+)";/);
+  assert.match(indexHtml, /const VERSION="9\.(?:5[2-9]|[6-9]\d)\.\d+";/);
   assert.match(indexHtml, /<\$?\{AppDetail\}[^>]*startTemplate=\$\{startTemplate\}/);
   assert.match(indexHtml, /<\$?\{HomePage\}[^\n]*onOpenExample=\$\{openCatalogExample\}/);
   assert.match(indexHtml, /"qr-asistan":"QR Asistan"/);
-  assert.match(indexHtml, /"tasarim-kutuphanesi":"Tasarım Kütüphanesi"/);
+  assert.match(indexHtml, /"tasarim-kutuphanesi":"sablonlar"/);
 
   assert.match(catalogJs, /function AppDetail\(\{[^}]*\bstartTemplate\b[^}]*\}\)/);
   assert.doesNotMatch(catalogJs, /href="#guncel"><\$\{Icon\} n="lock"/);
