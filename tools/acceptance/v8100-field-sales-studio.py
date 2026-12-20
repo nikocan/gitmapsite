@@ -129,7 +129,7 @@ def main():
             page.wait_for_timeout(500)
             page.screenshot(path=str(OUT / "ipad-landscape-studio.png"))
 
-            page.get_by_role("button", name="Ses Onayı Verildi").click()
+            page.get_by_role("button", name="İzin alındı", exact=True).click()
             page.wait_for_timeout(400)
             page.get_by_role("button", name=re.compile("Menüye soğuk kahve ekle")).click()
             page.wait_for_timeout(800)

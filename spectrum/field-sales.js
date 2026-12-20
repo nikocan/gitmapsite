@@ -106,6 +106,12 @@
   }
 
   window.GitmappFieldSales = function ({ React, html, Icon, api, toast }) {
+    // Tam ekran saha stüdyosu body'ye taşınır: kabuktaki transform/contain kapsayıcıları
+    // position:fixed katmanını hapsedip üst çubuğun stüdyo şeridinin üstüne binmesine yol açmasın.
+    const toViewportLayer = (node) => {
+      const portal = typeof document !== "undefined" && document.body && window.ReactDOM?.createPortal;
+      return portal ? window.ReactDOM.createPortal(node, document.body) : node;
+    };
     const { useState, useEffect, useRef } = React;
 
     function QrBlock({ payment, havale }) {
@@ -753,6 +759,8 @@
       const [mobileStudioPane, setMobileStudioPane] = useState("chat"); // chat | preview
       const [moreMenuOpen, setMoreMenuOpen] = useState(false);
       const moreMenuRef = useRef(null);
+      const [plusMenuOpen, setPlusMenuOpen] = useState(false);
+      const plusMenuRef = useRef(null);
       const [tplDrawerOpen, setTplDrawerOpen] = useState(false);
       const [hubOpen, setHubOpen] = useState(false);
       const [hubTab, setHubTab] = useState("premium");
@@ -1645,6 +1653,21 @@
         };
       }, [moreMenuOpen]);
 
+      // İstem + menüsünü dış tıklama ve Escape ile kapat
+      useEffect(() => {
+        if (!plusMenuOpen) return;
+        const onDocDown = (e) => {
+          if (plusMenuRef.current && !plusMenuRef.current.contains(e.target)) setPlusMenuOpen(false);
+        };
+        const onKey = (e) => { if (e.key === "Escape") setPlusMenuOpen(false); };
+        document.addEventListener("pointerdown", onDocDown);
+        window.addEventListener("keydown", onKey);
+        return () => {
+          document.removeEventListener("pointerdown", onDocDown);
+          window.removeEventListener("keydown", onKey);
+        };
+      }, [plusMenuOpen]);
+
       const SAHA_TABS = [
         ["bugun", "Bugün"],
         ["bulucu", "Bulucu"],
@@ -1670,6 +1693,7 @@
         if (hubOpen) { setHubOpen(false); return true; }
         if (newOpen) { setNewOpen(false); return true; }
         if (moreMenuOpen) { setMoreMenuOpen(false); return true; }
+        if (plusMenuOpen) { setPlusMenuOpen(false); return true; }
         if (customerMode) {
           setCustomerMode(false);
           toast("Temsilci moduna dönüldü");
@@ -1828,7 +1852,7 @@
 
       // ==================== MÜŞTERİ SUNUM MODU (%100 FERAH & TEMİZ) ====================
       if (customerMode) {
-        return html`<section class="fs-wrap is-customer" aria-label="Müşteri Canlı Sunum Ekranı">
+        return toViewportLayer(html`<section class="fs-wrap is-customer" aria-label="Müşteri Canlı Sunum Ekranı">
           <header class="fs-studio-bar">
             <div class="fs-studio-bar-left">
               <button type="button" class="fs-btn xs fs-back-btn" aria-label="Temsilci moduna dön" onClick=${() => setCustomerMode(false)}><${Icon} n="chevLeft" s=${16}/><span>Geri</span></button>
@@ -1896,7 +1920,7 @@
           </div>`}
 
           <${ShareDemoDialog} data=${shareQrData} onClose=${() => setShareQrData(null)}/>
-        </section>`;
+        </section>`);
       }
 
       // ==================== TEMSİLCİ ÖZEL TAM-EKRAN SAHA STÜDYOSU ====================
@@ -1915,7 +1939,7 @@
         return true;
       });
 
-      return html`<section class="fs-wrap is-dedicated" aria-label="Saha Satış Özel Stüdyosu">
+      return toViewportLayer(html`<section class="fs-wrap is-dedicated" aria-label="Saha Satış Özel Stüdyosu">
         <header class="fs-studio-bar">
           <div class="fs-studio-bar-left">
             <button type="button" class="fs-btn xs fs-back-btn" aria-label="Önceki ekrana dön" title="Önceki ekrana dön (Geri)" onClick=${handleBack}>
@@ -1948,14 +1972,15 @@
               <span class="fs-sync-pill-txt">${statusBadgeInfo.label}</span>
             </span>
             <div class="fs-bar-secondary">
-              <button type="button" class="fs-btn xs" aria-pressed=${simOffline} onClick=${() => {
+              <button type="button" class=${"fs-icon-btn" + (simOffline ? " is-on" : "")} aria-pressed=${simOffline}
+                aria-label=${simOffline ? "Çevrimiçine Dön" : "Çevrimdışı"} title=${simOffline ? "Çevrimiçine dön" : "Çevrimdışı moda geç"} onClick=${() => {
                 setSimOffline((v) => {
                   const next = !v;
                   if (next) { setSessionStatus("disconnected"); toast("Çevrimdışı mod açık · Hazır şablonlar önbellekten açılır"); }
                   else { setSessionStatus(deal?.demoHtml ? "ready" : "idle"); setOfflinePreview(null); toast("Çevrimiçi senkron yeniden açıldı"); }
                   return next;
                 });
-              }}>${simOffline ? "Çevrimiçine Dön" : "Çevrimdışı"}</button>
+              }}><${Icon} n="globe" s=${16}/></button>
               ${me.rep.isAdmin && html`<button type="button" class="fs-btn xs" onClick=${() => go("saha-merkez")}><${Icon} n="shield" s=${14}/> Merkez</button>`}
               ${!me.rep.isAdmin && me.rep.isTeamManager && html`<button type="button" class="fs-btn xs" onClick=${() => setWorkspaceView("ekip-merkez")}><${Icon} n="shield" s=${14}/> Ekip</button>`}
               <button type="button" class="fs-btn xs customer-lock" onClick=${() => { setCustomerTab("demo"); setCustomerMode(true); }}>
@@ -2244,41 +2269,58 @@
             </button>
           </div>
           <section class=${"fs-live-studio" + (dockOpen ? "" : " dock-collapsed")} data-mobile-pane=${mobileStudioPane} aria-label="Canlı Sesli Oti ve İnteraktif Uygulama Tuvali">
-            ${dockOpen && html`<aside class="fs-voice-dock" aria-label="Canlı konuşma ve tasarım kontrolü">
-              <!-- Açık ses onayı + OpenAI canlı görüşme / dikte -->
-              <div class=${"fs-voice-card" + (liveVoiceMode === "live" || liveVoiceMode === "dictation" ? " is-live" : "")}>
-                <div style=${{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "6px", flexWrap: "wrap" }}>
-                  <b style=${{ fontSize: "13px", display: "inline-flex", alignItems: "center", gap: "6px" }}><${Icon} n="mic" s=${14}/> Canlı Sesli Tasarım (Oti)</b>
-                  <span class=${"fs-badge " + (deal.voiceConsent === "granted" ? "ok" : deal.voiceConsent === "denied" ? "warn" : "")}>
-                    ${deal.voiceConsent === "granted" ? "Ses Onaylı" : deal.voiceConsent === "denied" ? "Elle Not Modu" : "Onay Bekliyor"}
-                  </span>
+            ${dockOpen ? html`<aside class="fs-voice-dock" aria-label="Canlı konuşma ve tasarım kontrolü">
+              <!-- Müşteri kimliği + demo hakkı: tek bakışta kim, hangi sürüm, ne kadar hak kaldı -->
+              <header class="fs-dock-head">
+                <span class="fs-dock-ava" aria-hidden="true">${String(deal.customerName || "?").trim().charAt(0).toLocaleUpperCase("tr-TR")}</span>
+                <div class="fs-dock-id">
+                  <b title=${deal.customerName}>${deal.customerName}</b>
+                  <small>${deal.stageLabel || "Demo"} · v${deal.demoVersion || 0} · ${me.aiLiveBuilderReady ? "Canlı AI" : "Yerel motor"}</small>
                 </div>
-                ${deal.voiceConsent !== "granted" ? html`<div class="fs-actions">
-                  <button type="button" class="fs-btn success xs" disabled=${busy === "consent"} onClick=${() => setVoiceConsent("granted")}>Ses Onayı Verildi</button>
-                  <button type="button" class="fs-btn xs" disabled=${busy === "consent"} onClick=${() => setVoiceConsent("denied")}>Ses İzni Yok (Elle Not)</button>
-                </div>` : html`<div class="fs-actions">
-                  <button type="button" class=${"fs-btn xs " + (liveVoiceMode !== "idle" ? "danger" : "primary")} onClick=${toggleLiveVoice}>
-                    <${Icon} n="mic" s=${14}/>
-                    ${liveVoiceMode === "connecting" ? "Bağlanıyor…" : liveVoiceMode === "live" ? "Canlı Görüşmeyi Bitir" : liveVoiceMode === "dictation" ? "Dikteyi Durdur" : (me.openaiRealtimeReady ? "Oti ile Canlı Konuş" : "Mikrofonla Dikte Et")}
-                  </button>
-                  ${liveVoiceMode === "live" && html`<button type="button" class="fs-btn xs" onClick=${() => {
-                    const next = !liveVoiceMuted;
-                    setLiveVoiceMuted(next);
-                    liveSessionRef.current?.setMuted?.(next);
-                  }}>${liveVoiceMuted ? "Sesi Aç" : "Sustur"}</button>`}
-                  <button type="button" class="fs-btn xs" onClick=${() => setVoiceConsent("denied")}>İzni Kapat</button>
-                </div>`}
-                ${liveVoiceMode === "live" && html`<div class="fs-voice-meter" aria-hidden="true"><div class="fs-voice-meter-fill" style=${{ width: Math.max(8, liveLevel) + "%" }}></div></div>`}
-                ${liveTranscript && html`<div class="fs-live-transcript" role="status">${liveTranscript}</div>`}
-              </div>
-
-              <!-- Bütçe şeridi -->
-              <div style=${{ flex: "none", display: "flex", flexDirection: "column", gap: "5px" }}>
-                <div style=${{ display: "flex", justifyContent: "space-between", fontSize: "11.5px", color: "var(--muted)" }}>
-                  <span>Demo Limiti (${deal.demoOpsCount}/${deal.demoOpsLimit}) · ${me.aiLiveBuilderReady ? "Canlı AI" : "Yerel Motor"}</span>
-                  <b>${tl(deal.demoSpentKurus)} / ${tl(deal.demoBudgetKurus)}</b>
+                <button type="button" class="fs-icon-btn" aria-label="Oti panelini daralt" title="Paneli daralt" onClick=${() => setDockOpen(false)}>
+                  <${Icon} n="chevLeft" s=${16}/>
+                </button>
+              </header>
+              <div class="fs-dock-meter" title=${`Demo limiti ${deal.demoOpsCount}/${deal.demoOpsLimit}`}>
+                <div class="fs-dock-meter-row">
+                  <span>Demo hakkı <b>${deal.demoOpsCount}/${deal.demoOpsLimit}</b></span>
+                  <span>${tl(deal.demoSpentKurus)} / ${tl(deal.demoBudgetKurus)}</span>
                 </div>
                 <div class="fs-budget-bar"><div class=${"fs-budget-fill " + (budgetPct >= 100 ? "full" : budgetPct >= 75 ? "warn" : "")} style=${{ width: budgetPct + "%" }}></div></div>
+              </div>
+
+              <!-- Sesli tasarım: izin yoksa tek satır izin sorusu, izin varsa tek mikrofon düğmesi -->
+              <div class=${"fs-voice-card" + (liveVoiceMode === "live" || liveVoiceMode === "dictation" ? " is-live" : "") + (deal.voiceConsent === "granted" ? " is-granted" : "")}>
+                ${deal.voiceConsent !== "granted" ? html`
+                  <div class="fs-voice-row">
+                    <span class="fs-voice-ico" aria-hidden="true"><${Icon} n="mic" s=${15}/></span>
+                    <div class="fs-voice-txt">
+                      <b>Sesli tasarım</b>
+                      <small>${deal.voiceConsent === "denied" ? "Yazılı not modundasın" : "Başlamadan müşteriden ses izni al"}</small>
+                    </div>
+                  </div>
+                  <div class="fs-voice-acts">
+                    <button type="button" class="fs-btn success xs" disabled=${busy === "consent"} onClick=${() => setVoiceConsent("granted")}>İzin alındı</button>
+                    <button type="button" class=${"fs-btn xs" + (deal.voiceConsent === "denied" ? " on" : "")} disabled=${busy === "consent" || deal.voiceConsent === "denied"} onClick=${() => setVoiceConsent("denied")}>Yazıyla devam</button>
+                  </div>` : html`
+                  <div class="fs-voice-row">
+                    <button type="button" class=${"fs-mic-btn" + (liveVoiceMode !== "idle" ? " is-on" : "")} aria-pressed=${liveVoiceMode !== "idle"} onClick=${toggleLiveVoice}
+                      aria-label=${liveVoiceMode === "live" ? "Canlı görüşmeyi bitir" : liveVoiceMode === "dictation" ? "Dikteyi durdur" : (me.openaiRealtimeReady ? "Oti ile canlı konuş" : "Mikrofonla dikte et")}>
+                      <${Icon} n=${liveVoiceMode !== "idle" ? "stop" : "mic"} s=${17}/>
+                    </button>
+                    <div class="fs-voice-txt">
+                      <b>${liveVoiceMode === "connecting" ? "Bağlanıyor…" : liveVoiceMode === "live" ? "Oti dinliyor" : liveVoiceMode === "dictation" ? "Dikte açık" : (me.openaiRealtimeReady ? "Oti ile konuş" : "Mikrofonla dikte et")}</b>
+                      <small>${liveVoiceMode === "idle" ? "Ses izni var · dokun ve anlat" : "Söylediklerin demoya işlenir"}</small>
+                    </div>
+                    ${liveVoiceMode === "live" && html`<button type="button" class="fs-icon-btn" aria-label=${liveVoiceMuted ? "Sesi aç" : "Sustur"} title=${liveVoiceMuted ? "Sesi aç" : "Sustur"} onClick=${() => {
+                      const next = !liveVoiceMuted;
+                      setLiveVoiceMuted(next);
+                      liveSessionRef.current?.setMuted?.(next);
+                    }}><${Icon} n=${liveVoiceMuted ? "volumeX" : "volume"} s=${15}/></button>`}
+                    <button type="button" class="fs-icon-btn" aria-label="Ses iznini kapat" title="Ses iznini kapat" onClick=${() => setVoiceConsent("denied")}><${Icon} n="x" s=${15}/></button>
+                  </div>`}
+                ${liveVoiceMode === "live" && html`<div class="fs-voice-meter" aria-hidden="true"><div class="fs-voice-meter-fill" style=${{ width: Math.max(8, liveLevel) + "%" }}></div></div>`}
+                ${liveTranscript && html`<div class="fs-live-transcript" role="status">${liveTranscript}</div>`}
               </div>
 
               ${(budgetPrompt || budgetExhausted) && html`<div class="fs-banner warn" style=${{ flex: "none", padding: "10px 12px" }}>
@@ -2304,8 +2346,19 @@
                 <button type="button" class="fs-btn xs" onClick=${() => applyReadyTemplate(deal.templateId, false)}>Hazır Demo</button>
               </div>`}
 
-              <!-- Konuşma akışı (otomatik en alta kayar) -->
+              <!-- Konuşma akışı (otomatik en alta kayar); demo yokken başlangıç kaynakları burada -->
               <div class="fs-dot-feed" role="log" aria-label="Oti canlı konuşma akışı">
+                ${!displayedDemoHtml && html`<div class="fs-start-grid" role="group" aria-label="Demoya nereden başlansın?">
+                  <small>Demoya nereden başlayalım?</small>
+                  ${[
+                    ["sparkles", "Hızlı demo", "Müşteriye özel üret", () => sendDot(true, `${deal.customerName} için modern, tıklanabilir ve kapsamlı canlı demo oluştur`)],
+                    ["layout", "Hazır şablon", "10 şablondan seç", () => setTplDrawerOpen(true)],
+                    ["star", "Premium vitrin", "Ödüllü örnekler", () => openHub("premium")],
+                    ["compass", "Sektör", "Sektöre göre katman", () => openHub("sektor")],
+                  ].map(([ic, t, s, fn]) => html`<button type="button" key=${t} class="fs-start-tile" disabled=${busy === "dot"} onClick=${fn}>
+                    <span aria-hidden="true"><${Icon} n=${ic} s=${16}/></span><b>${t}</b><small>${s}</small>
+                  </button>`)}
+                </div>`}
                 ${visibleMsgs.map((m) => html`<div key=${m.id} class=${"fs-msg fs-role-" + m.senderRole}>
                   <small>${m.senderRole === "dot" ? "Oti" : m.senderRole === "hq" ? "Merkez (Dahili)" : m.senderRole === "customer" ? "Müşteri" : "Saha Temsilcisi"}</small>
                   <div>${m.text}</div>
@@ -2313,61 +2366,82 @@
                 <div ref=${feedEndRef} aria-hidden="true"></div>
               </div>
 
-              <!-- Hızlı Tasarım Kaynakları: Oto Parça AI, Premium Vitrinler, Sektör Katmanları, Keşfet, Görsel, URL -->
-              <div class="fs-source-strip" role="toolbar" aria-label="Hızlı tasarım kaynakları">
-                <button type="button" class=${"fs-source-pill is-featured" + (deal?.templateId === "premium-oto-parca-ai" ? " on" : "")} disabled=${busy === "dot"} onClick=${() => applyReadyTemplate("premium-oto-parca-ai", false)}>🚗 Oto Parça AI</button>
-                <button type="button" class="fs-source-pill" onClick=${() => openHub("premium")}>🏆 Premium (${me?.premiumShowcases?.length || 6})</button>
-                <button type="button" class="fs-source-pill" onClick=${() => openHub("sektor")}>🧭 Sektörler (${me?.sectorPlaybooks?.length || 8})</button>
-                <button type="button" class="fs-source-pill" onClick=${() => openHub("kesfet")}>🔍 Keşfet</button>
-                <button type="button" class="fs-source-pill" onClick=${() => openHub("gorsel")}>🖼️ Görsel</button>
-                <button type="button" class="fs-source-pill" onClick=${() => openHub("url")}>🌐 URL Stil</button>
-              </div>
+              <!-- Sektöre özel tek dokunuş önerileri (satır satır, kesilmeden) -->
+              ${quickPrompts.length > 0 && html`<div class="fs-suggest" role="group" aria-label="Önerilen değişiklikler">
+                ${quickPrompts.slice(0, 3).map((qp) => html`<button type="button" key=${qp} class="fs-tpl-chip" disabled=${busy === "dot"} onClick=${() => sendDot(true, qp)}>
+                  <${Icon} n="sparkles" s=${13}/><span>${qp}</span>
+                </button>`)}
+              </div>`}
 
-              <!-- Sektöre özel akıllı tek dokunuş önerileri -->
-              <div class="fs-tpl-strip" style=${{ flex: "none" }}>
-                ${quickPrompts.map((qp) => html`<button type="button" key=${qp} class="fs-tpl-chip" disabled=${busy === "dot"} onClick=${() => sendDot(true, qp)}>✨ ${qp}</button>`)}
-              </div>
-
-              <!-- Ferah 2 satırlı istem alanı (Enter anında uygular, Shift+Enter yeni satır) -->
+              <!-- Claude tarzı istem: + menüsü (şablon ve tasarım kaynakları), büyüyen metin alanı, Uygula -->
               <form class="fs-composer" onSubmit=${(e) => { e.preventDefault(); sendDot(true); }}>
-                <textarea class="fs-composer-input" rows="2" aria-label="Müşterinin istediği web sayfası veya uygulama değişikliğini yaz"
-                  value=${dotInput} onInput=${(e) => setDotInput(e.target.value)}
+                <textarea class="fs-composer-input" rows="1" aria-label="Müşterinin istediği web sayfası veya uygulama değişikliğini yaz"
+                  value=${dotInput}
+                  onInput=${(e) => { setDotInput(e.target.value); const t = e.target; t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight, 140) + "px"; }}
                   onKeyDown=${(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); if (dotInput.trim() && busy !== "dot") sendDot(true); } }}
-                  placeholder="Müşteri ne istiyor? (Örn. Menüye soğuk kahve ve fiyat listesi ekle)…"></textarea>
+                  placeholder="Müşteri ne istiyor? Yaz veya söyle…"></textarea>
                 <div class="fs-composer-foot">
-                  <div class="fs-actions" style=${{ gap: "6px" }}>
-                    <button type="button" class="fs-btn xs" onClick=${() => setTplDrawerOpen(true)}>10 Hazır Şablon</button>
-                    <button type="button" class="fs-btn xs" disabled=${busy === "dot"} onClick=${() => sendDot(true, `${deal.customerName} için modern, tıklanabilir ve kapsamlı canlı demo oluştur`)}>Hızlı Demo</button>
+                  <div class="fs-plus-wrap" ref=${plusMenuRef}>
+                    <button type="button" class="fs-icon-btn fs-plus-btn" aria-haspopup="menu" aria-expanded=${plusMenuOpen}
+                      aria-label="Şablon ve tasarım kaynakları" title="Şablon ve tasarım kaynakları" onClick=${() => setPlusMenuOpen((v) => !v)}>
+                      <${Icon} n="plus" s=${17}/>
+                    </button>
+                    ${plusMenuOpen && html`<div class="fs-plus-menu" role="menu" aria-label="Şablon ve tasarım kaynakları">
+                      ${[
+                        ["layout", "10 Hazır Şablon", "", () => setTplDrawerOpen(true), false],
+                        ["sparkles", "Hızlı Demo", "", () => sendDot(true, `${deal.customerName} için modern, tıklanabilir ve kapsamlı canlı demo oluştur`), busy === "dot"],
+                        null,
+                        ["car", "Oto Parça AI", deal?.templateId === "premium-oto-parca-ai" ? "Açık" : "", () => applyReadyTemplate("premium-oto-parca-ai", false), busy === "dot"],
+                        ["star", "Premium vitrinler", String(me?.premiumShowcases?.length || 6), () => openHub("premium"), false],
+                        ["compass", "Sektörler", String(me?.sectorPlaybooks?.length || 8), () => openHub("sektor"), false],
+                        ["search", "Keşfet'ten al", "", () => openHub("kesfet"), false],
+                        ["image", "Görselden üret", "", () => openHub("gorsel"), false],
+                        ["globe", "URL stilinden", "", () => openHub("url"), false],
+                      ].map((it, i) => it ? html`<button type="button" role="menuitem" key=${it[1]} class="fs-plus-item fs-source-pill" disabled=${it[4]}
+                          onClick=${() => { setPlusMenuOpen(false); it[3](); }}>
+                          <${Icon} n=${it[0]} s=${15}/><span>${it[1]}</span>${it[2] && html`<em>${it[2]}</em>`}
+                        </button>` : html`<div key=${"sep" + i} class="fs-bar-more-sep" role="separator"></div>`)}
+                    </div>`}
                   </div>
-                  <button type="submit" class="fs-btn primary sm" disabled=${busy === "dot" || !dotInput.trim()}>
-                    <${Icon} n="sparkles" s=${14}/> ${busy === "dot" ? "Üretiliyor…" : "Uygula"}
+                  <span class="fs-composer-hint" aria-hidden="true">Enter uygular · Shift+Enter satır</span>
+                  <button type="submit" class="fs-btn primary sm fs-apply-btn" disabled=${busy === "dot" || !dotInput.trim()}>
+                    <${Icon} n=${busy === "dot" ? "refresh" : "arrowUp"} s=${15}/><span>${busy === "dot" ? "Üretiliyor…" : "Uygula"}</span>
                   </button>
                 </div>
               </form>
-            </aside>`}
+            </aside>` : html`<nav class="fs-dock-rail" aria-label="Oti kısayolları">
+              <button type="button" class="fs-icon-btn" aria-label="Oti panelini aç" title="Oti panelini aç" onClick=${() => setDockOpen(true)}><${Icon} n="chevRight" s=${17}/></button>
+              <span class="fs-rail-sep" aria-hidden="true"></span>
+              <button type="button" class=${"fs-icon-btn" + (liveVoiceMode !== "idle" ? " is-on" : "")} aria-label="Sesli tasarım" title="Sesli tasarım"
+                onClick=${() => { if (deal.voiceConsent === "granted") toggleLiveVoice(); else setDockOpen(true); }}><${Icon} n="mic" s=${17}/></button>
+              <button type="button" class="fs-icon-btn" aria-label="Hazır şablonlar" title="Hazır şablonlar" onClick=${() => setTplDrawerOpen(true)}><${Icon} n="layout" s=${17}/></button>
+              <button type="button" class="fs-icon-btn" aria-label="Premium vitrinler" title="Premium vitrinler" onClick=${() => openHub("premium")}><${Icon} n="star" s=${17}/></button>
+              <button type="button" class="fs-icon-btn" aria-label="Hızlı demo üret" title="Hızlı demo üret" disabled=${busy === "dot"}
+                onClick=${() => sendDot(true, `${deal.customerName} için modern, tıklanabilir ve kapsamlı canlı demo oluştur`)}><${Icon} n="sparkles" s=${17}/></button>
+            </nav>`}
 
             <!-- SAĞDA GENİŞ, TAM YÜKSEKLİKLİ CANLI UYGULAMA / WEB SAYFASI TUVALİ -->
             <div class="fs-canvas-stage">
               <div class="fs-preview-bar">
                 <div class="fs-preview-bar-left">
-                  <button type="button" class="fs-btn xs" onClick=${() => setDockOpen((v) => !v)}>${dockOpen ? "◂ Paneli Gizle" : "▸ Oti Panelini Aç"}</button>
+                  <span class=${"fs-live-dot" + (busy === "dot" ? " is-busy" : displayedDemoHtml ? " is-ready" : "")} aria-hidden="true"></span>
                   <b class="fs-preview-title" title=${displayedDemoTitle}>${displayedDemoTitle}</b>
-                  ${deal.revisions?.length > 1 && html`<div class="fs-rev-pills" role="group" aria-label="Sürüm geçmişi">
+                  ${deal.revisions?.length > 1 ? html`<div class="fs-rev-pills" role="group" aria-label="Sürüm geçmişi">
                     ${deal.revisions.slice(0, 5).map((rev) => html`<button type="button" key=${rev.id}
                       class=${"fs-rev-pill" + (rev.version === deal.demoVersion ? " on" : "")}
                       title=${rev.version === deal.demoVersion ? "Aktif sürüm" : `v${rev.version} sürümüne geri dön: ${rev.prompt || ""}`}
                       disabled=${busy === "dot" || rev.version === deal.demoVersion}
                       onClick=${() => restoreRevision(rev)}>v${rev.version}</button>`)}
-                  </div>`}
+                  </div>` : null}
                 </div>
                 <div class="fs-preview-bar-right">
                   <div class="fs-seg" role="group" aria-label="Cihaz önizleme boyutu">
-                    ${[["desktop", "Masaüstü"], ["tablet", "iPad"], ["mobile", "Telefon"]].map(([k, l]) => html`<button type="button" key=${k}
-                      class=${"fs-seg-btn" + (device === k ? " on" : "")} aria-pressed=${device === k} onClick=${() => setDevice(k)}>${l}</button>`)}
+                    ${[["desktop", "Masaüstü", "monitor"], ["tablet", "iPad", "tablet"], ["mobile", "Telefon", "phone"]].map(([k, l, ic]) => html`<button type="button" key=${k}
+                      class=${"fs-seg-btn" + (device === k ? " on" : "")} aria-pressed=${device === k} aria-label=${l} title=${l} onClick=${() => setDevice(k)}><${Icon} n=${ic} s=${15}/></button>`)}
                   </div>
-                  ${displayedDemoHtml && html`<button type="button" class="fs-btn xs" disabled=${busy === "share"} onClick=${openShareDemoQr}>Telefonunda Aç (QR)</button>`}
-                  ${displayedDemoHtml && html`<button type="button" class="fs-btn xs" onClick=${() => setExpandPreview(true)}>Büyüt</button>`}
-                  <button type="button" class="fs-btn primary xs" onClick=${() => setStep(3)}>Teklif →</button>
+                  ${displayedDemoHtml && html`<button type="button" class="fs-btn xs fs-qr-btn" aria-label="Telefonunda Aç (QR)" title="Müşteri telefonunda aç (QR)" disabled=${busy === "share"} onClick=${openShareDemoQr}><${Icon} n="phone" s=${14}/><span>QR</span></button>`}
+                  ${displayedDemoHtml && html`<button type="button" class="fs-icon-btn" aria-label="Büyüt" title="Tam ekran büyüt" onClick=${() => setExpandPreview(true)}><${Icon} n="expand" s=${16}/></button>`}
+                  <button type="button" class="fs-btn primary xs fs-offer-btn" onClick=${() => setStep(3)}>Teklif <${Icon} n="arrowRight" s=${14}/></button>
                 </div>
               </div>
               <div class=${"fs-canvas-viewport dev-" + device}>
@@ -2635,7 +2709,7 @@
           onClose=${() => setHubOpen(false)}
         />
         <${NewDealDialog} open=${newOpen} me=${me} busy=${busy} onCreate=${createDeal} onClose=${() => setNewOpen(false)}/>
-      </section>`;
+      </section>`);
     }
 
     // ==================== 2) SAHA KONTROL MERKEZİ (#saha-merkez — Yönetici & Ekip Yöneticisi) ====================
