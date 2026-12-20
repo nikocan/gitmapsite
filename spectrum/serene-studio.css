@@ -376,22 +376,28 @@
   }
 
   /* Studio Start (#studio): centered title + bottom-docked composer */
+  :root[data-spectrum] #root .app.work-shell[data-screen="studio"] > .main > .view-in:has(.studio-room-start) {
+    scrollbar-gutter: auto !important;
+  }
+
   :root[data-spectrum] #root .app.work-shell[data-screen="studio"] .spectrum-studio-start {
-    min-height: calc(var(--app-h, 100dvh) - var(--hd-h, 54px));
+    box-sizing: border-box !important;
+    min-height: calc(var(--app-h, 100dvh) - var(--work-bar-h, 54px));
     display: flex;
     flex-direction: column;
     padding: 0;
   }
 
   :root[data-spectrum] #root .app.work-shell[data-screen="studio"] .studio-room-start {
+    box-sizing: border-box !important;
     flex: 1 1 auto;
-    min-height: calc(var(--app-h, 100dvh) - var(--hd-h, 54px));
+    min-height: calc(var(--app-h, 100dvh) - var(--work-bar-h, 54px)) !important;
     display: flex !important;
     flex-direction: column !important;
     align-items: center !important;
     justify-content: space-between !important;
     width: 100%;
-    max-width: 820px;
+    max-width: 820px !important;
     margin: 0 auto !important;
     padding: 20px 16px max(18px, var(--safe-b, 0px)) !important;
     gap: 16px !important;
@@ -454,7 +460,29 @@
     flex: 1 1 0% !important;
     min-height: 0 !important;
     width: 100% !important;
+    max-width: none !important;
+    box-sizing: border-box !important;
     margin-inline: auto !important;
+  }
+
+  :root[data-spectrum] #root .app.work-shell.chat-workspace[data-screen="chat"] .cp:not(:has(.cp-hello)) .cp-msgs {
+    padding-inline: max(16px, calc((100% - 760px) / 2)) !important;
+    padding-block: 20px 24px !important;
+  }
+
+  :root[data-spectrum] #root .app.work-shell.chat-workspace[data-screen="chat"] .cp .cp-msgs > .cp-m {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    background: transparent !important;
+    background-color: transparent !important;
+    background-image: none !important;
+    border: 0 !important;
+    box-shadow: none !important;
+  }
+
+  :root[data-spectrum] #root .app.work-shell.chat-workspace[data-screen="chat"] .cp .cp-msgs > .cp-u {
+    max-width: min(85%, 640px) !important;
   }
 
   :root[data-spectrum] #root .app.work-shell.chat-workspace[data-screen="chat"] .cp-hello {
@@ -480,11 +508,15 @@
     margin-top: auto !important;
     margin-bottom: max(16px, var(--safe-b, 0px)) !important;
     margin-inline: auto !important;
-    width: min(760px, calc(100% - 24px)) !important;
+    width: min(760px, calc(100% - 32px)) !important;
     padding: 0 !important;
   }
 
   /* Active Studio stream (.ws-chat): bottom composer during and after work */
+  :root[data-spectrum] #root .app.work-shell[data-screen="studio"] .ws-grid:not(.with-output) {
+    grid-template-rows: minmax(0, 1fr) !important;
+  }
+
   :root[data-spectrum] #root .app.work-shell[data-screen="studio"] .ws-chat {
     display: flex !important;
     flex-direction: column !important;
@@ -1496,6 +1528,14 @@
   :root[data-spectrum] .work-shell .main table:not(.gm-raw-table) td :is(button, a.btn) {
     min-height: 38px;
     padding-inline: 10px;
+  }
+}
+
+/* v9.50.3 — Keep minimized Oti orb clear of the centered bottom composer on tablet/desktop Studio & Chat */
+@media (min-width: 821px) {
+  body:has(.app.work-shell:is([data-screen="chat"], [data-screen="studio"])) .gm-aurora-orb-wrap .gm-dot-mini-orb.gm-aurora-mini {
+    bottom: calc(var(--safe-b, 0px) + 156px);
+    right: 16px;
   }
 }
 

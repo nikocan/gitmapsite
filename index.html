@@ -104,7 +104,7 @@
 <link rel="stylesheet" href="next-design/studio.css?v=9.43.1">
 <script src="next-design/tokens.js?v=6.62.0"></script>
 <script src="next-design/studio.js?v=9.38.0"></script>
-<link rel="stylesheet" href="spectrum/mobile-workspace.css?v=9.50.5">
+<link rel="stylesheet" href="spectrum/mobile-workspace.css?v=9.50.6">
 <link rel="stylesheet" href="spectrum/right-web-panel.css?v=9.50.1">
 <link rel="stylesheet" href="spectrum/github-panel.css?v=9.43.1">
 <link rel="stylesheet" href="spectrum/publish-center.css?v=9.43.1">
@@ -179,8 +179,8 @@
 <script src="spectrum/work-journal.js?v=9.0.2"></script>
 <link rel="stylesheet" href="spectrum/work-journal.css?v=9.43.1">
 <link rel="stylesheet" href="spectrum/search-fields.css?v=9.43.1">
-<link rel="stylesheet" href="spectrum/gemini-purity.css?v=9.50.5">
-<link rel="stylesheet" href="spectrum/studio-seven.css?v=9.50.0">
+<link rel="stylesheet" href="spectrum/gemini-purity.css?v=9.50.6">
+<link rel="stylesheet" href="spectrum/studio-seven.css?v=9.50.5">
 <link rel="stylesheet" href="spectrum/studio-craft.css?v=9.43.1">
 <link rel="stylesheet" href="spectrum/home-3d.css?v=9.27.2">
 <link rel="stylesheet" href="spectrum/google-workspace.css?v=7.9.0">
@@ -188,7 +188,7 @@
 <link rel="stylesheet" href="spectrum/qr-assistant.css?v=9.43.1">
 <link rel="stylesheet" href="spectrum/daily-briefing.css?v=9.43.1">
 <link rel="stylesheet" href="spectrum/studio-eight.css?v=9.43.1">
-<link rel="stylesheet" href="spectrum/night-stage.css?v=9.43.1">
+<link rel="stylesheet" href="spectrum/night-stage.css?v=9.50.5">
 <script src="spectrum/studio-eight.js?v=9.26.0"></script>
 <script src="spectrum/night-projects.js?v=8.3.0"></script>
 <script src="spectrum/discovery-demos.js?v=8.1.0"></script>
@@ -244,10 +244,10 @@
 <script src="spectrum/download-legal.js?v=9.23.0"></script>
 <link rel="stylesheet" href="spectrum/visual-guide.css?v=9.43.1">
 <script src="spectrum/visual-guide.js?v=9.25.0"></script>
-<link rel="stylesheet" href="spectrum/serene-studio.css?v=9.50.5">
+<link rel="stylesheet" href="spectrum/serene-studio.css?v=9.50.6">
 <link rel="stylesheet" href="spectrum/studio-v3.css?v=9.50.2">
 <link rel="stylesheet" href="spectrum/oti-flow.css?v=9.43.1">
-<link rel="stylesheet" href="spectrum/oti-workspace.css?v=9.50.2">
+<link rel="stylesheet" href="spectrum/oti-workspace.css?v=9.50.5">
 <script>
 const {useState,useEffect,useMemo,useCallback,useRef}=React;
 document.addEventListener("pointerdown",()=>{document.documentElement.dataset.pointerFocus=""},true);
@@ -342,11 +342,16 @@ const ContentReportDialog=p=>React.createElement(getGmDlLegal().ContentReportDia
 const AdminComplianceReports=p=>React.createElement(getGmDlLegal().AdminComplianceReports,p);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.50.5";
+const VERSION="9.50.6";
 const CHANGELOG=[
- {v:"9.50.5",date:"2026-12-20",items:[
+ {v:"9.50.6",date:"2026-12-20",items:[
   "Prompt kutusu içindeki sıkışıklık giderildi: metin alanı, alt araç çubuğu ve yuvarlak kenarlar arasında dengeli iç boşluk ve düğme aralığı sağlandı (Stüdyo, Sohbet, Ana sayfa ve telefon görünümü).",
   "iPad ve telefonda prompt yazarken ekranın en üste kayıp prompt kutusunun kaybolması giderildi: klavye açıkken kabuk sabit konum önceliği #root taşma kırpmasını önleyecek biçimde güçlendirildi, Stüdyo ve Sohbet başlangıç ekranları klavye açıkken uyarlandı ve çok adımlı klavye küçülmelerinde yazma alanı görünür tutuldu."
+ ]},
+ {v:"9.50.5",date:"2026-12-20",items:[
+  "Stüdyo sohbet akışı (.cp-msgs) istem kutusuyla aynı 760px merkez sütuna hizalandı; sola yaslanan yanıt ve sağ kenara savrulan kullanıcı balonu düzeltildi.",
+  "Asistan yanıtlarının arkasındaki koyu dikdörtgen şerit kaldırıldı; ışıklı arka planla bütünleşik şeffaf görünüm sağlandı.",
+  "Tablet ve masaüstü Stüdyo ekranlarında küçültülmüş Oti küresi istem kutusunun üstüne konumlandırıldı; gizli bölme tutamacının aktif Stüdyo altında boşluk bırakması ve Stüdyo başlangıcındaki kaydırma kayması giderildi."
  ]},
  {v:"9.50.4",date:"2026-12-20",items:[
   "Gerçek yerleşik uygulama arka ucu eklendi: window.GitmappDB (alias: window.GitmappBackend) artık hem Stüdyo önizlemesinde hem de yayında yapılandırılmış SQLite koleksiyon CRUD (list/get/create/update/remove/clear) ve DELETE /_data desteğiyle çalışıyor; çevrimdışı/misafir durumda otomatik localStorage yedeğine düşer.",
@@ -2127,7 +2132,7 @@ function deployProfile(repo,pkg){
 
 /* ================= BİLEŞENLER ================= */
 </script>
-<script src="spectrum/seven-workspace.js?v=9.50.5"></script>
+<script src="spectrum/seven-workspace.js?v=9.50.6"></script>
 <script>const {InfoHelp}=window.GitmappInfoHelp.makeComponent({React,html,Icon});</script>
 <script src="spectrum/seven-tools.js?v=9.50.4"></script>
 <script src="spectrum/studio-delivery.js?v=9.24.0"></script>
