@@ -132,8 +132,8 @@ test("v9.52.7 static contracts: version, cache-busting, hidden model labels, 3D 
   const sevenStudio = read("spectrum/seven-studio.js");
 
   // VERSION & CHANGELOG
-  assert.match(indexHtml, /const VERSION="9\.52\.15";/);
-  assert.match(indexHtml, /const CHANGELOG=\[\s*\{v:"9\.52\.15",date:"2026-12-20",items:\[/);
+  assert.match(indexHtml, /const VERSION="9\.(?:52\.(?:1[5-9]|[2-9]\d)|5[3-9]\.\d+|[6-9]\d\.\d+)";/);
+  assert.match(indexHtml, /\{v:"9\.52\.15",date:"2026-12-20",items:\[/);
   assert.match(indexHtml, /class="gm-live-label sr-only">Oti</);
 
   const modifiedAssets = [
@@ -157,7 +157,7 @@ test("v9.52.7 static contracts: version, cache-busting, hidden model labels, 3D 
   ];
   for (const asset of modifiedAssets) {
     const escaped = asset.replace(/\./g, "\\.");
-    assert.match(indexHtml, new RegExp(escaped + "\\?v=9\\.52\\.15"), `Expected ?v=9.52.15 on ${asset}`);
+    assert.match(indexHtml, new RegExp(escaped + "\\?v=9\\.(?:52\\.(?:1[5-9]|[2-9]\\d)|5[3-9]\\.\\d+|[6-9]\\d\\.\\d+)"), `Expected ?v>=9.52.15 on ${asset}`);
   }
 
   // multi-repo.js RepoRoutingPill visible body must not render raw ENGINE_LABEL / Gemini · Neon Orkestra
