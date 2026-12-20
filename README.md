@@ -957,6 +957,13 @@ Mantık kapıları: `node --test server/*.test.mjs`, `node --test tools/acceptan
 - **Uç noktalar:** `GET /api/studio/assistant-eval/templates` (açık); `GET/POST /api/studio/assistant-eval/suites`, `POST /api/studio/assistant-eval/run`, `GET /api/studio/assistant-eval/runs`, `POST /api/studio/assistant-eval/guard-check` (giriş gerekli).
 - **Testler:** `node --test server/assistant-eval.test.mjs` (şablonlar, risk sınıflandırma, ret/onay değerlendirmesi, KPI ve drift hesabı, 401/404 kullanıcı izolasyonu ve canlı kredi düşümü).
 
+## Oyun Hattı, Playtest Koşucusu ve Motor MCP Reçeteleri (v9.50.13)
+
+- **Nerede:** `server/game-playtest.mjs`, rota kaydı `server/server.mjs` (`/api/studio/game-harness/*`), teslim paketi `PLAYTEST.md` (`server/studio-delivery.mjs`), mimari belge `docs/AI-URETIM-MIMARISI.md`.
+- **Ne yapar:** 4 oyun arketipi (`arcade_2d`, `platformer_2d`, `three_3d`, `turn_strategy`) için 1 sayfalık GDD şablonları, gri-kutu ve playtest kontrol listeleri ile Playwright duman testi şablonu sunar. `auditGamePlaytestReadiness` 7 oyun-özel statik kontrolü (delta-time, çift kontrol, başlat/duraklat/yeniden başla ve `visibilitychange`, `localStorage` en yüksek skor, ses kapatma düğmesi, saf oyun kapsamı, 3B/WebGL yedeği ve eski `THREE.Clock` uyarısı) çalıştırır. `MCP_ENGINE_RECIPES` Godot, Unity, Unreal ve Blender için anahtarsız `.mcp.json` reçeteleri ve güvenli iş akışı kuralları üretir. İstenirse `game_playtest_runs` tablosunda kullanıcıya izole saklanır; oyun teslim paketleri `PLAYTEST.md` içerir.
+- **Uç noktalar:** `GET /api/studio/game-harness/catalog` (açık); `POST /api/studio/game-harness/audit`, `GET /api/studio/game-harness/runs`, `POST /api/studio/game-harness/mcp-config` (giriş gerekli).
+- **Testler:** `node --test server/game-playtest.test.mjs server/studio-delivery.test.mjs` (arketip/MCP reçeteleri, 7 playtest kontrolü, Playwright snippet, 401/400 yetki/doğrulama, kullanıcı izolasyonu ve `PLAYTEST.md` teslim testi).
+
 ## Oti Akışı: otomatik sağ panel, Sıradaki işler ve kutlama (v9.36.0)
 
 - **Nerede:** `spectrum/oti-flow.js`, `spectrum/oti-flow.css`; sohbet bağlantısı `spectrum/seven-pages.js` (prompt altı ve yanıt sonu), sağ panel düzeltmeleri `spectrum/right-web-panel.js/.css`, `spectrum/touch-gestures.css`, `spectrum/studio-v3.css`.

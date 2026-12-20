@@ -1,6 +1,6 @@
 # AI Üretim Mimarisi ve 6 Kapılı Doğrulama Koşum Takımı
 
-**Sürüm:** v9.50.11 · **Tarih:** 20 Aralık 2026 · **Durum:** Faz 1 tamamlandı (Faz 2–4 yol haritasında)
+**Sürüm:** v9.50.13 · **Tarih:** 20 Aralık 2026 · **Durum:** Faz 1–4 tamamlandı (v9.50.11–v9.50.13)
 
 Bu belge, YouTube geliştirici kanalları/yorumları, Reddit (`r/vibecoding`, `r/lovable`, `r/gamedev`, `r/webdev`, `r/AI_Agents`), Hacker News, 2025–2026 sektör raporları ve açık kaynak GitHub repolarından derlenen bulguları Gitmapp'in üretim mimarisine eşler. Amaç, kullanıcıların **%70 duvarı**, **ölüm döngüsü (doom loop)**, **bağlam çürümesi (context rot)** ve **güvenlik/izolasyon açıklarına** takılmadan fikirden yayına güvenli ve hızlı ulaşmasını sağlamaktır.
 
@@ -61,6 +61,10 @@ Bu belge, YouTube geliştirici kanalları/yorumları, Reddit (`r/vibecoding`, `r
 - `POST /api/studio/assistant-eval/run` — Offline veya kredi kontrollü canlı eval koşusu yapar, önceki koşuya göre `drift` hesaplar ve kaydeder.
 - `GET /api/studio/assistant-eval/runs` — Kullanıcının son 25 eval koşusunu döner.
 - `POST /api/studio/assistant-eval/guard-check` — Bir aksiyonu `safe_read`, `requires_approval` veya `forbidden` olarak sınıflandırır.
+- `GET /api/studio/game-harness/catalog` — 4 oyun arketipini (`arcade_2d`, `platformer_2d`, `three_3d`, `turn_strategy`) ve 4 motor MCP reçetesini (`godot`, `unity`, `unreal`, `blender`) döner.
+- `POST /api/studio/game-harness/audit` — 7 maddelik oyun playtest hazırlık denetimini çalıştırır; `save: true` ise kullanıcıya izole kaydeder.
+- `GET /api/studio/game-harness/runs` — Kullanıcının son 25 playtest denetim kaydını döner.
+- `POST /api/studio/game-harness/mcp-config` — Seçilen motor için anahtarsız `.mcp.json`, güvenli iş akışı kuralları ve GDD şablonu üretir.
 
 ---
 
@@ -71,4 +75,4 @@ Bu belge, YouTube geliştirici kanalları/yorumları, Reddit (`r/vibecoding`, `r
 | **Faz 1 — Çekirdek Koşum Takımı (Harness)** | Spec şablonları, `AGENTS.md` üretici, 6 kapılı doğrulama, doom-loop kırıcı, genişletilmiş sır ve satır izolasyonu denetimi | **Tamamlandı (v9.50.11)** | `server/production-harness.mjs`, API uç noktaları, `KIND_RULES.assistant`, denetmen entegrasyonu ve testler | Statik güvenlik/izolasyon kaçaklarını üretim öncesinde yakalamak; tekrar eden yama döngülerini kesmek |
 | **Faz 2 — Web & Uygulama Hattı** | Stüdyo arayüzünde spec/AGENTS indirme kartı, otomatik güvenlik/RLS duman testi, tasarım referansından token kilidi | **Kısmen tamamlandı (v9.50.11: Stüdyo 6 kapı + AGENTS/SPEC indirme, dağıtım paketi güvenlik/izolasyon duman testi)** | `SupervisorScorecard` 6 kapı bölümü + `server/studio-delivery.mjs` (`AGENTS.md`, `SPEC.md`, `smoke.mjs` sır/RLS kontrolü) | Sıfır açık `collection` + auth sızıntısı; 390/834/1440 px taşmasız ilk teslim |
 | **Faz 3 — Asistan & Ajan Hattı** | 12-Factor Agent uyumlu altın soru-cevap eval koşucusu, drift takibi, aksiyon risk ve onay kapısı | **Tamamlandı (v9.50.12)** | `server/assistant-eval.mjs`, `/api/studio/assistant-eval/*`, kullanıcı izolasyonlu SQLite tabloları ve testler | Eval doğruluk eşiği ≥ %90, yetkisiz aksiyon = 0 |
-| **Faz 4 — Oyun Hattı & Çoklu Ajan** | 1 sayfalık GDD → gri-kutu (greybox) → playtest döngüsü, web oyunları (Three.js/Phaser) için performans/FPS testi ve harici motorlar (Godot/Unity/Blender) için MCP köprü reçeteleri | Planlandı | Oyun playtest senaryo koşucusu + MCP başlatıcı şablonları | İlk oynanabilir çekirdek döngü süresinin kısalması ve oynanış kaynaklı regresyonların azalması |
+| **Faz 4 — Oyun Hattı & Çoklu Ajan** | 1 sayfalık GDD → gri-kutu → playtest denetimi, Playwright duman şablonu, Godot/Unity/Unreal/Blender MCP reçeteleri | **Tamamlandı (v9.50.13)** | `server/game-playtest.mjs`, `/api/studio/game-harness/*`, oyun teslim paketlerinde `PLAYTEST.md` ve testler | İlk oynanabilir çekirdek döngü süresinin kısalması ve oynanış kaynaklı regresyonların azalması |
