@@ -153,3 +153,11 @@ test("istemci sözleşmeleri: GMDB_SHIM, dot.js hızlı komutlar, right-web-pane
   assert.match(studio, /const forceFresh=/);
   assert.doesNotMatch(studio, /Gerçek ödeme, kimlik doğrulama veya veri toplama yapma/);
 });
+
+test("detectBackendIntent site formları ve oyun skorlarını yakalar, sade portföy sitesini yakalamaz", () => {
+  assert.equal(detectBackendIntent("Modern klinik web sitesi: çalışan çevrimiçi randevu talep formu olsun"), true);
+  assert.equal(detectBackendIntent("3B platform zıplama oyunu: skor ve en yüksek skor kaydı olsun"), true);
+  assert.equal(detectBackendIntent("Otel web sitesi ve online rezervasyon formu"), true);
+  assert.equal(detectBackendIntent("Minimalist mimarlık portföy web sitesi yap"), false);
+});
+

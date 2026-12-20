@@ -348,8 +348,13 @@ const ContentReportDialog=p=>React.createElement(getGmDlLegal().ContentReportDia
 const AdminComplianceReports=p=>React.createElement(getGmDlLegal().AdminComplianceReports,p);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.52.3";
+const VERSION="9.52.4";
 const CHANGELOG=[
+ {v:"9.52.4",date:"2026-12-20",items:[
+  "Yayın Merkezi (spectrum/publish-center.js) uçtan uca Tam Yığın (Node.js 22 + SQLite + Docker) arayüzüyle genişletildi: Hosting & VPS sekmesinde Sandbox’ta Test Et, sıfır bağımlılıklı Docker Projesini İndir (.zip), 8 Dosyayı İncele/Kopyala, Tam Yığın Depoyu GitHub’a Gönder ve VPS Dağıtım Modu (auto/fullstack/static) eklendi.",
+  "Yayınla sekmesine tek tıkla çalışan canlı Chromium çalışma doğrulama çubuğu (/api/ai/verify-runtime) ve hata ayrıntıları; Gitmapp Yerleşik Bulut kartına gerçek GitmappAuth kullanıcı sayısı, SQLite koleksiyon kayıt/koleksiyon sayısı ve aktiflik rozetleri eklendi.",
+  "server/fullstack-bundle.mjs içine saf JavaScript CRC32/ZIP STORE paketleyici (buildZipBuffer), TAP test sayaçları (passed/failed) ve yetki/sahip korumalı POST /api/apps/:id/fullstack/download uç noktası eklendi; web sitesi formları ve oyun skorları için kalıcı GitmappDB yönlendirmesi güçlendirildi (server/prompts.mjs, server/html-context.mjs)."
+ ]},
  {v:"9.52.3",date:"2026-12-20",items:[
   "5 katmanlı yapay zekâ üretim mimarisi ve 6 kapılı doğrulama koşum takımı (server/production-harness.mjs) eklendi; Web, Uygulama, Oyun ve Asistan için şartname (SPEC/PRD/GDD/Agent Spec), AGENTS.md üreticisi, sır/satır izolasyonu denetimi, ölüm döngüsü (doom-loop) kırıcı ve /api/studio/harness/* uç noktaları açıldı.",
   "Dağıtım paketlerine (studio-delivery) AGENTS.md, SPEC.md ve oyunlarda PLAYTEST.md eklendi; smoke.mjs tarayıcı öncesinde sır ve çok kullanıcılı privateCollection/ownerOnly satır izolasyonu kontrolü çalıştırır.",
@@ -2219,7 +2224,7 @@ function deployProfile(repo,pkg){
 <script src="spectrum/seven-studio.js?v=9.52.1"></script>
 <script src="spectrum/seven-catalog.js?v=9.52.2"></script><script src="spectrum/start-showcase.js?v=9.29.0"></script>
 <script src="spectrum/seven-pages.js?v=9.52.2"></script>
-<script src="spectrum/publish-center.js?v=9.6.0"></script>
+<script src="spectrum/publish-center.js?v=9.52.4"></script>
 <script>
 const {PublishCenter}=window.GitmappPublishCenter({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m})),API,getToken:()=>TOK.get(),getBusiness,STORE_CATS2,slugify2,ONB,GS,AppIcon,GuideLink,Assistant,RadarReview,UiDialog});
 function App(){
