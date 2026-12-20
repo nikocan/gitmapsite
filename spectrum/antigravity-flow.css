@@ -819,4 +819,301 @@
   }
 }
 
+/* v9.52.7 — Canlı ışık geçişli metin, hareketli ikonlar, site logosu ve prompt halka animasyonu */
+.gm-shimmer-text {
+  background: linear-gradient(
+    110deg,
+    var(--spectrum-muted, #9aa4b2) 20%,
+    var(--spectrum-text, #f1f3f5) 46%,
+    color-mix(in oklab, #5eead4 72%, var(--spectrum-text, #f1f3f5)) 52%,
+    var(--spectrum-muted, #9aa4b2) 78%
+  );
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: var(--spectrum-text, #f1f3f5);
+}
+:is(html.light, html[data-theme="light"], html[data-appearance="light"], :root[data-spectrum="light"]) .gm-shimmer-text {
+  background: linear-gradient(
+    110deg,
+    #475569 20%,
+    #0f172a 48%,
+    #0f766e 54%,
+    #475569 78%
+  );
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: #0f172a;
+}
+
+.gm-step-anim-ic {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+}
+
+.ag-web-site-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 180px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--spectrum-text, #f1f3f5) 7%, transparent);
+  border: 1px solid color-mix(in oklab, var(--spectrum-line, #343a43) 80%, transparent);
+  color: var(--spectrum-text, #f1f3f5);
+  font: 550 11.5px/1.2 Inter, system-ui, sans-serif;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: middle;
+}
+.ag-web-site-badge img {
+  width: 13px;
+  height: 13px;
+  border-radius: 3px;
+  flex: none;
+  object-fit: cover;
+}
+:is(html.light, html[data-theme="light"], html[data-appearance="light"], :root[data-spectrum="light"]) .ag-web-site-badge {
+  background: rgba(15, 23, 42, 0.05);
+  border-color: rgba(15, 23, 42, 0.14);
+  color: #0f172a;
+}
+
+.gm-prompt-live-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 195px;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--spectrum-accent, #5eead4) 11%, transparent);
+  border: 1px solid color-mix(in oklab, var(--spectrum-accent, #5eead4) 24%, transparent);
+  font: 550 12px/1 Inter, system-ui, sans-serif;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex: 0 1 auto;
+}
+.gm-prompt-live-status > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.oti-live-activity-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: color-mix(in oklab, var(--oti-ink, #f1f3f5) 5%, transparent);
+  border: 1px solid color-mix(in oklab, var(--oti-line, #343a43) 75%, transparent);
+  text-align: left;
+  margin-bottom: 10px;
+}
+.oti-live-activity-card strong {
+  display: block;
+  font: 600 13px/1.35 Inter, system-ui, sans-serif;
+}
+.oti-live-activity-card small {
+  display: block;
+  margin-top: 2px;
+  font: 400 12px/1.4 Inter, system-ui, sans-serif;
+  color: var(--oti-muted, #9aa4b2);
+}
+.oti-step-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.prompt-submit,
+.gm-dot-send,
+.oti-stop {
+  position: relative;
+}
+.prompt-send-ring {
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  pointer-events: none;
+  background: conic-gradient(from var(--gm-ring-angle), #5eead4 0deg, #9cb8dc 120deg, transparent 230deg, transparent 360deg);
+  border: 2px solid transparent;
+  background-clip: border-area;
+  background-origin: border-box;
+  opacity: 0.92;
+}
+.prompt-send-ring[data-flow-state="thinking"] {
+  background: conic-gradient(from var(--gm-ring-angle), #c4b5fd 0deg, #818cf8 140deg, transparent 245deg, transparent 360deg);
+}
+.prompt-send-ring[data-flow-state="searching"] {
+  background: conic-gradient(from var(--gm-ring-angle), #38bdf8 0deg, #5eead4 150deg, transparent 250deg, transparent 360deg);
+}
+.prompt-send-ring[data-flow-state="waiting"] {
+  background: conic-gradient(from var(--gm-ring-angle), #fbbf24 0deg, #f59e0b 120deg, transparent 240deg, transparent 360deg);
+}
+@supports not (background-clip: border-area) {
+  .prompt-send-ring {
+    border: 0;
+    -webkit-mask-image: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px));
+    mask-image: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px));
+  }
+}
+
+.gm-dot-send[data-flow-state="thinking"]::after,
+.gm-dot-send[data-flow-state="working"]::after,
+.gm-dot-send[data-flow-state="searching"]::after,
+.oti-stop[data-flow-state="working"]::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  pointer-events: none;
+  background: conic-gradient(from var(--gm-ring-angle), #5eead4 0deg, #9cb8dc 130deg, transparent 240deg, transparent 360deg);
+  -webkit-mask-image: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px));
+  mask-image: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .gm-shimmer-text {
+    animation: gmTextLightSweep 2.4s linear infinite;
+  }
+  .gm-step-anim-ic.is-thinking {
+    animation: gmIconPulse 1.8s ease-in-out infinite;
+  }
+  .gm-step-anim-ic.is-working {
+    animation: gmIconSpin 2.6s linear infinite;
+  }
+  .gm-step-anim-ic.is-searching {
+    animation: gmIconOrbit 2s ease-in-out infinite;
+  }
+  .gm-step-anim-ic.is-waiting {
+    animation: gmIconPulse 2.4s ease-in-out infinite;
+  }
+  .prompt-send-ring,
+  .gm-dot-send[data-flow-state="thinking"]::after,
+  .gm-dot-send[data-flow-state="working"]::after,
+  .gm-dot-send[data-flow-state="searching"]::after,
+  .oti-stop[data-flow-state="working"]::after {
+    animation: gmRingSweep 1.35s linear infinite;
+  }
+  .prompt-submit[data-flow-state="typing"]:not(:disabled),
+  .gm-dot-send[data-flow-state="typing"]:not(:disabled) {
+    box-shadow: 0 0 14px -2px color-mix(in oklab, var(--spectrum-accent, #5eead4) 36%, transparent);
+    transition: transform 0.16s ease, box-shadow 0.24s ease;
+  }
+}
+
+@keyframes gmTextLightSweep {
+  0% { background-position: 100% 50%; }
+  100% { background-position: -120% 50%; }
+}
+@keyframes gmIconPulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.56; transform: scale(0.9); }
+}
+@keyframes gmIconSpin {
+  to { transform: rotate(360deg); }
+}
+@keyframes gmIconOrbit {
+  0%, 100% { transform: translateX(-1.5px) rotate(-8deg); }
+  50% { transform: translateX(1.5px) rotate(8deg); }
+}
+@keyframes gmRingSweep {
+  to { --gm-ring-angle: 360deg; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gm-shimmer-text {
+    animation: none;
+    background: none;
+    -webkit-text-fill-color: currentColor;
+    color: var(--spectrum-text, #f1f3f5);
+  }
+  .gm-step-anim-ic.is-thinking,
+  .gm-step-anim-ic.is-working,
+  .gm-step-anim-ic.is-searching,
+  .gm-step-anim-ic.is-waiting,
+  .prompt-send-ring,
+  .gm-dot-send::after,
+  .oti-stop::after {
+    animation: none;
+  }
+}
+
+@media (max-width: 560px) {
+  .gm-prompt-live-status {
+    max-width: 120px;
+    padding: 0 8px;
+  }
+}
+
+.ag-omni-favicon {
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  object-fit: cover;
+  display: block;
+}
+
+.gm-web-smart-capture-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  background: color-mix(in oklab, var(--spectrum-panel, #1b1e24) 90%, transparent);
+  border-bottom: 1px solid color-mix(in oklab, var(--spectrum-line, #343a43) 70%, transparent);
+}
+.gm-web-smart-capture-bar::-webkit-scrollbar {
+  display: none;
+}
+.gm-wsc-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+  min-height: 28px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in oklab, var(--spectrum-line, #343a43) 85%, transparent);
+  background: color-mix(in oklab, var(--spectrum-text, #f1f3f5) 5%, transparent);
+  color: var(--spectrum-text, #f1f3f5);
+  font: 550 11.5px/1 Inter, system-ui, sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s ease, box-shadow 0.15s ease;
+}
+.gm-wsc-btn:hover:not(:disabled) {
+  background: color-mix(in oklab, var(--spectrum-text, #f1f3f5) 11%, transparent);
+}
+.gm-wsc-btn.is-hint {
+  background: color-mix(in oklab, #5eead4 16%, transparent);
+  border-color: color-mix(in oklab, #5eead4 42%, transparent);
+  color: #5eead4;
+  box-shadow: 0 0 12px -4px rgba(94, 234, 212, 0.45);
+}
+:is(html.light, html[data-theme="light"], html[data-appearance="light"], :root[data-spectrum="light"]) .gm-wsc-btn.is-hint {
+  background: rgba(15, 118, 110, 0.1);
+  border-color: rgba(15, 118, 110, 0.34);
+  color: #0f766e;
+}
+.gm-wsc-btn:disabled {
+  opacity: 0.46;
+  cursor: default;
+}
+
+}
+
+@property --gm-ring-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
 }

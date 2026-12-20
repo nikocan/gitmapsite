@@ -544,6 +544,7 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
     const [ghFileQueryLocal, setGhFileQueryLocal] = useState("");
     const [ghFileBusyLocal, setGhFileBusyLocal] = useState(false);
     const [captures, setCaptures] = useState(() => captureStore.list());
+    const [captureHint, setCaptureHint] = useState(null);
     useEffect(() => {
       const syncCaps = (ev) => setCaptures(Array.isArray(ev?.detail) ? ev.detail : captureStore.list());
       addEventListener(RESEARCH_CAPTURES_EVENT, syncCaps);
@@ -849,6 +850,7 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
       if (args[0] && typeof args[0] === "object" && args[0].research)
         return displayResearch(args[0].research, args[0].autoPreview !== false);
       const opts = args[0] && typeof args[0] === "object" ? args[0] : {};
+      if (opts.autoCaptureHint) setCaptureHint(opts.autoCaptureHint);
       if (opts.repo) return openGithubInspector(opts.repo, opts.path || "");
       if (opts.mode === "tray") { setResearchMode("tray"); setShowResults(true); setOmniOpen(false); return; }
       const query = String(raw||"").trim();
@@ -2158,7 +2160,13 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
 
             <div class="ag-web-url ag-chrome-omnibox">
               <span class="ag-omni-sec" aria-hidden="true" title=${/^https:\/\//i.test(currentWebUrl) ? "Güvenli bağlantı (HTTPS)" : "Web adresi veya GitHub deposu"}>
-                <${Icon} n=${researchMode === "github" || parseGhRefClient(typedUrl) ? "github" : /^https:\/\//i.test(currentWebUrl) ? "lock" : "globe"} s=${13}/>
+                ${(()=>{
+                  const h = currentWebUrl ? shortHost(currentWebUrl) : "";
+                  if (h && !parseGhRefClient(typedUrl) && h.includes(".")) {
+                    return html`<img class="ag-omni-favicon" src=${"https://www.google.com/s2/favicons?domain=" + encodeURIComponent(h) + "&sz=32"} alt="" width="14" height="14" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError=${e => { e.currentTarget.style.display = "none"; }}/>`;
+                  }
+                  return html`<${Icon} n=${researchMode === "github" || parseGhRefClient(typedUrl) ? "github" : /^https:\/\//i.test(currentWebUrl) ? "lock" : "globe"} s=${13}/>`;
+                })()}
               </span>
               <input
                 ref=${omniInputRef}
@@ -2523,6 +2531,22 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
           `}
         </div>
         ${busy && html`<div class="ag-web-progress" role="progressbar" aria-label="Sayfa yükleniyor"><span></span></div>`}
+        ${(((captureHint && (captureHint.components || captureHint.images || captureHint.design || captureHint.full)) || referencePicking) && !showResults) && html`
+          <div class="gm-web-smart-capture-bar" role="toolbar" aria-label="Akıllı web yakalama">
+            <button type="button" class=${"gm-wsc-btn" + (captureHint?.design ? " is-hint" : "")} disabled=${busy || capturing || !activeUrl} title="Tasarım düzeni, renk ve tipografi DNA’sını yakala" onClick=${() => magicCapture({ addToQueueOnly: false })}>
+              <${Icon} n="dna" s=${13}/><span>Tasarım & Düzen</span>
+            </button>
+            <button type="button" class=${"gm-wsc-btn" + (captureHint?.components || referencePicking ? " is-hint" : "")} aria-pressed=${referencePicking} disabled=${busy || !activeUrl} title="Sayfadan bileşen veya bölüm seç" onClick=${() => changeReferencePicking(!referencePicking)}>
+              <${Icon} n="layout" s=${13}/><span>${referencePicking ? "Seçimi Bitir" : "Bileşen Yakala"}</span>
+            </button>
+            <button type="button" class=${"gm-wsc-btn" + (captureHint?.images ? " is-hint" : "")} disabled=${busy} title="Görselleri yakala ve ekle" onClick=${() => { changeReferencePicking(false); openReference(); }}>
+              <${Icon} n="image" s=${13}/><span>Görselleri Al</span>
+            </button>
+            <button type="button" class=${"gm-wsc-btn" + (captureHint?.full ? " is-hint" : "")} title="Tümünü kaynaklara ekle" onClick=${handlePrimaryCapture}>
+              <${Icon} n="sparkles" s=${13}/><span>Tümünü Kaynaklara Ekle</span>
+            </button>
+          </div>
+        `}
 
         ${reader && html`<${WebReader} key=${reader.id} source=${reader} navigate=${loadPage} newTab=${newTab} dismiss=${()=>setReader(null)}/>`}
         ${embedFallback && html`<div class="gm-web-note">Doğrudan görünümde sayfa okunamaz. <button type="button" onClick=${()=>loadPage(activeUrl,false)}>Etkileşimli görünümü dene</button></div>`}
@@ -3428,6 +3452,7 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
       webNavigation.current(target, {
         ...(panelIntent.research ? { research: panelIntent.research, autoPreview: true } : {}),
         ...(panelIntent.mode ? { mode: panelIntent.mode } : {}),
+        ...(panelIntent.autoCaptureHint ? { autoCaptureHint: panelIntent.autoCaptureHint } : {}),
         ...(panelIntent.repo ? { repo: panelIntent.repo, path: panelIntent.path || "" } : {})
       });
     }, [open, tab, panelIntent]);
