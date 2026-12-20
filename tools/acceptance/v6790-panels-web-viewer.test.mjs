@@ -119,13 +119,13 @@ test("v6.79.0 Sağ Panel orta alan korumalı Üzerinde Aç / Yan Yana Sabitle d�
   assert.ok(rendered.includes("ag-right-backdrop"));
   assert.ok(rendered.includes("ag-rp-tab-lbl"));
   assert.ok(rendered.includes("ag-right-panel"));
-  assert.ok(rendered.includes("overlay"));
-  assert.ok(rendered.includes("Paneli yan yana sabitle"));
-  assert.ok(rendered.includes("Tablet"));
-  assert.ok(rendered.includes("Sığdır"));
-  assert.ok(rendered.includes("Sayfayı yenile"));
-  assert.ok(rendered.includes("Yer imlerine ekle"));
-  assert.ok(rendered.includes("Sihirli Yakala"));
+  assert.ok(rendered.includes("docked"));
+  assert.ok(rendered.includes("Yan yana sabit (Üzerinde Aç'a geç)"));
+  assert.ok(rightJs.includes("Tablet"));
+  assert.ok(rightJs.includes("Panele sığdır"));
+  assert.ok(rightJs.includes("Sayfayı yenile"));
+  assert.ok(rightJs.includes("Yer imlerine ekle"));
+  assert.ok(rightJs.includes("Sihirli Yakala"));
 });
 
 test("v6.79.0 GitmappLayoutSnap makul sınırlar ve sınırı geçince en yakın tarafa mıknatıslı geçiş kurallarını doğru hesaplar", () => {
@@ -147,18 +147,18 @@ test("v6.79.0 GitmappLayoutSnap makul sınırlar ve sınırı geçince en yakın
   assert.deepEqual({ ...snap.commitLeftSnap(130, 1024, { fromCompact: true }) }, { action: "expand", width: 260 });
   assert.deepEqual({ ...snap.commitLeftSnap(85, 1024, { fromCompact: true }) }, { action: "collapse", width: 56 });
 
-  // Sağ panel: 305px altında otomatik kapanır, 320px'te en yakın sınır olan 340px'e oturur, geniş sınırda Geniş Odak açar
-  const closeFin = snap.commitRightSnap(280, 1180);
+  // Sağ panel: 280px altında otomatik kapanır, 300px'te en yakın sınır olan 320px'e oturur, geniş sınırda Geniş Odak açar
+  const closeFin = snap.commitRightSnap(260, 1180);
   assert.equal(closeFin.action, "close");
-  const minFin = snap.commitRightSnap(320, 1180);
+  const minFin = snap.commitRightSnap(300, 1180);
   assert.equal(minFin.action, "resize");
-  assert.equal(minFin.width, 340);
-  const wideFin = snap.commitRightSnap(720, 1180, { docked: false });
+  assert.equal(minFin.width, 320);
+  const wideFin = snap.commitRightSnap(980, 1180, { docked: false });
   assert.equal(wideFin.action, "wide");
   assert.equal(wideFin.wide, true);
-  // Sabit (docked) modda orta alan >=540px korunur
+  // Sabit (docked) modda orta alan >=300px korunur
   const dockMax = snap.rightBounds(1280, { docked: true, navW: 260 });
-  assert.ok(1280 - 260 - dockMax.max >= 540, "Docked modda orta alan en az 540px kalmalı");
+  assert.ok(1280 - 260 - dockMax.max >= 300, "Docked modda orta alan en az 300px kalmalı");
 
   // Stüdyo bölücü: ortada %50/%50 mıknatıs, sınır ötesinde odak etiketi
   const midSnap = snap.resolveSplitSnap(505, 1000, 320, 680);

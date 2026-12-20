@@ -1592,12 +1592,128 @@ addEventListener("beforeinstallprompt",e=>{e.preventDefault();GMD.installEvt=e;w
 addEventListener("appinstalled",()=>{GMD.installEvt=null;window.__gmInstallPrompt=null;GMD.installed=true;dispatchEvent(new Event("gm:device"))});
 (()=>{const root=document.documentElement;
  root.classList.toggle("ios",GMD.ios);root.classList.toggle("android",GMD.android);root.classList.toggle("standalone",GMD.standalone());
- // Klavye açıkken alt menü ve yüzen düğmeler gizlenir; görünen yükseklik --vvh ile verilir
- const vv=window.visualViewport;const typing=()=>{const a=document.activeElement;return !!a&&(/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&!/^(checkbox|radio|range|button|submit)$/.test(a.type||"")||a.isContentEditable)};
- const sync=()=>{const h=vv?vv.height:innerHeight;const top=vv?Math.max(0,Math.round(vv.offsetTop||0)):0;const kb=GMD.touch()&&typing()&&(!vv||screen.height-h>150||innerHeight-h>120);root.style.setProperty("--vvh",h+"px");root.style.setProperty("--vv-top",top+"px");root.classList.toggle("kb-open",kb);if(kb&&window.scrollY>0)requestAnimationFrame(()=>{try{window.scrollTo(0,0)}catch{}})};
- vv&&(vv.addEventListener("resize",sync),vv.addEventListener("scroll",sync));addEventListener("focusin",()=>setTimeout(sync,250));addEventListener("focusout",()=>setTimeout(sync,250));sync();
- document.addEventListener("visibilitychange",()=>{if(!document.hidden){GMD.badge(0);if(GMD.wantAwake)GMD.keepAwake(true)}});
+ // Klavye açıkken kabuk ve sol menü görünen alana (--vvh / --vv-top) sabitlenir; scrollIntoView döngüsü yok.
+ const vv=window.visualViewport;
+ const isEditable=el=>!!el&&(/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)&&!/^(checkbox|radio|range|button|submit|reset|color|file|hidden|image)$/i.test(el.type||"")||el.isContentEditable);
+ const typing=()=>isEditable(document.activeElement);
+ const touchLike=()=>GMD.touch()||GMD.ios||GMD.android||(navigator.maxTouchPoints||0)>0;
+ let prevAppH=-1,prevVvh=-1,prevVvTop=-1,prevKb=-1,prevKbH=-1,prevOpen=null,lastRevealedEl=null,rafId=0,timers=[];
+ const revealInInnerScroll=(ae,vt,vh)=>{
+  // SideChat, Studio prompt veya Oti sohbet alanına odaklanıldığında kardeş mesaj listesini en alta kaydır
+  const sideChat=ae?.closest?.(".gm-side-chat");
+  if(sideChat){
+   const scList=sideChat.querySelector(".gm-sc-list");
+   if(scList)scList.scrollTop=scList.scrollHeight;
+  }
+  const studioIn=ae?.closest?.(".ws-in");
+  if(studioIn){
+   const msgs=studioIn.parentElement?.querySelector?.(".ws-msgs");
+   if(msgs)msgs.scrollTop=msgs.scrollHeight;
+  }
+  const dotBar=ae?.closest?.(".gm-dot-composer-bar");
+  if(dotBar){
+   const log=dotBar.closest?.(".gm-dot-chat-col,.gm-dot-body")?.querySelector?.(".gm-dot-log");
+   if(log)log.scrollTop=log.scrollHeight;
+  }
+  let p=ae?.parentElement;
+  while(p&&p!==document.body&&p!==document.documentElement){
+   const stop=p.matches?.(".app.work-shell,dialog,.ag-right-panel,.gm-side-chat,.oti-conversation,.ag-cap-modal,.ag-reference-dialog");
+   const cs=getComputedStyle(p);
+   if((cs.overflowY==="auto"||cs.overflowY==="scroll")&&p.scrollHeight>p.clientHeight+2){
+    const pRect=p.getBoundingClientRect(),aRect=ae.getBoundingClientRect();
+    const visTop=Math.max(pRect.top,vt)+8,visBot=Math.min(pRect.bottom,vt+vh)-12;
+    if(aRect.bottom>visBot&&visBot>visTop)p.scrollTop+=Math.ceil(aRect.bottom-visBot);
+    else if(aRect.top<visTop)p.scrollTop-=Math.ceil(visTop-aRect.top);
+    return;
+   }
+   if(stop)break;
+   p=p.parentElement;
+  }
+ };
+ const sync=()=>{
+  rafId=0;
+  try{
+   const ih=Math.max(0,Math.round(window.innerHeight||0));
+   const vh=vv?Math.max(0,Math.round(vv.height)):ih;
+   const vt=vv?Math.max(0,Math.round(vv.offsetTop||0)):0;
+   const zoomed=!!(vv&&vv.scale>1.02);
+   const rawKb=Math.max(0,ih-vh);
+   const ae=document.activeElement;
+   const activeTyping=isEditable(ae);
+   const androidResized=touchLike()&&GMD.android&&activeTyping&&(screen.height-vh>180);
+   const open=activeTyping&&!zoomed&&(prevOpen?(rawKb>=60||androidResized):(rawKb>100||androidResized));
+   const kb=open?rawKb:0;
+   const kbH=open?vh:ih;
+   if(ih!==prevAppH){prevAppH=ih;root.style.setProperty("--app-h",ih+"px")}
+   if(vh!==prevVvh){prevVvh=vh;root.style.setProperty("--vvh",vh+"px");root.style.setProperty("--vv-h",vh+"px")}
+   if(kbH!==prevKbH){prevKbH=kbH;root.style.setProperty("--kb-h",kbH+"px")}
+   if(vt!==prevVvTop){prevVvTop=vt;root.style.setProperty("--vv-top",vt+"px")}
+   if(kb!==prevKb){prevKb=kb;root.style.setProperty("--kb-offset",kb+"px")}
+   const wasOpen=!!prevOpen;
+   if(open!==prevOpen){
+    prevOpen=open;
+    root.classList.toggle("kb-open",open);
+    root.dataset.kbOpen=open?"true":"false";
+   }
+   if(!open){lastRevealedEl=null;return}
+   if(window.scrollY>0||window.scrollX>0){try{window.scrollTo(0,0)}catch{}}
+   if(!wasOpen||ae!==lastRevealedEl){
+    lastRevealedEl=ae;
+    revealInInnerScroll(ae,vt,vh);
+    if(vt>0)scheduleLater(120);
+   }
+  }catch(e){}
+ };
+ const schedule=()=>{if(!rafId)rafId=requestAnimationFrame(sync)};
+ const scheduleLater=ms=>{const id=setTimeout(()=>{timers=timers.filter(x=>x!==id);schedule()},ms);timers.push(id)};
+ window.GitmappViewportSync=schedule;
+ addEventListener("resize",schedule,{passive:true});
+ addEventListener("orientationchange",()=>scheduleLater(250),{passive:true});
+ addEventListener("pageshow",schedule,{passive:true});
+ if(vv){vv.addEventListener("resize",schedule,{passive:true});vv.addEventListener("scroll",schedule,{passive:true})}
+ addEventListener("focusin",()=>{scheduleLater(60);scheduleLater(180);scheduleLater(380)},{passive:true});
+ addEventListener("focusout",()=>{scheduleLater(120);scheduleLater(280)},{passive:true});
+ document.addEventListener("visibilitychange",()=>{if(!document.hidden){GMD.badge(0);if(GMD.wantAwake)GMD.keepAwake(true);scheduleLater(100)}});
+ sync();
 })();
+// Sıfır sarsıntılı textarea boyutlandırma (field-sizing:content veya tek satır kipinde reflow yok)
+window.GitmappAutoSizeTextarea=function(el,maxH=150,important=false){
+ if(!el||!el.isConnected)return;
+ try{
+  const cs=getComputedStyle(el);
+  if(el.classList.contains("prompt-one-line")&&cs.whiteSpace==="pre"){
+   if(el.style.height)el.style.removeProperty("height");
+   delete el.dataset.gmAutoH;
+   return;
+  }
+  if(typeof CSS!=="undefined"&&CSS.supports?.("field-sizing","content")&&cs.fieldSizing==="content"){
+   if(el.style.height)el.style.removeProperty("height");
+   delete el.dataset.gmAutoH;
+   return;
+  }
+  const apply=h=>{if(important)el.style.setProperty("height",h,"important");else el.style.height=h};
+  const nextLen=(el.value||"").length;
+  const prevLen=el.dataset.gmLastLen!=null?Number(el.dataset.gmLastLen):-1;
+  const prevH=el.dataset.gmAutoH!=null?Number(el.dataset.gmAutoH):-1;
+  if(nextLen>=prevLen&&prevH>0){
+   const sh=el.scrollHeight;
+   if(sh<=prevH+1){el.dataset.gmLastLen=String(nextLen);return}
+   const nextH=Math.min(Math.round(sh),maxH);
+   apply(nextH+"px");
+   el.dataset.gmAutoH=String(nextH);
+   el.dataset.gmLastLen=String(nextLen);
+   return;
+  }
+  const savedTop=el.scrollTop;
+  apply("0px");
+  const minH=parseFloat(cs.minHeight)||0;
+  const nextH=Math.round(Math.max(minH,Math.min(el.scrollHeight,maxH)));
+  apply(nextH+"px");
+  el.scrollTop=savedTop;
+  el.dataset.gmAutoH=String(nextH);
+  el.dataset.gmLastLen=String(nextLen);
+ }catch(e){}
+};
 // Telefonda tek seferlik yardımcı: ana ekrana ekleme ve bildirim izni (kullanıcı istemeden açılmaz, 14 gün susar)
 function MobileHelper({view,toast}){
  const [,tick]=useState(0);const [sheet,setSheet]=useState(false);const [ask,setAsk]=useState(false);

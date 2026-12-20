@@ -1781,9 +1781,70 @@ export async function buildLiveProxyPage(rawHtml, finalUrl, { get, allowLocal = 
   ].join("\n");
 
   const dna = extractDesignDNA(rawHtml, cssAll, finalUrl);
+  let host = "";
+  try { host = new URL(finalUrl).hostname.replace(/^www\./i, ""); } catch {}
+  const images = [];
+  const seenImages = new Set();
+  const skipImgRe = /(?:^|\/)(?:favicon|pixel|tracking|spacer|blank|1x1|sprite|analytics)(?:[._-]|$|\?)/i;
+  const pushImg = (rawSrc, altRaw, source, wAttr = "", hAttr = "") => {
+    if (images.length >= 12 || !rawSrc) return;
+    const trimmed = String(rawSrc).trim();
+    if (!trimmed || /^data:/i.test(trimmed)) return;
+    const full = absUrl(trimmed, base);
+    if (!full || seenImages.has(full) || !publicUrl(full, undefined, allowLocal)) return;
+    if (skipImgRe.test(full)) return;
+    const wNum = Number(wAttr) || 0;
+    const hNum = Number(hAttr) || 0;
+    if ((wNum > 0 && wNum <= 32) || (hNum > 0 && hNum <= 32)) return;
+    if (/\.svg(?:[?#]|$)/i.test(full) && ((wNum > 0 && wNum <= 48) || (hNum > 0 && hNum <= 48))) return;
+    seenImages.add(full);
+    const alt = cleanText(altRaw || "", 80);
+    let label = alt;
+    if (!label) {
+      try {
+        const seg = decodeURIComponent(new URL(full).pathname.split("/").pop() || "").replace(/\.[a-z0-9]{2,5}$/i, "").replace(/[-_]+/g, " ").trim();
+        label = seg.slice(0, 48);
+      } catch {}
+    }
+    images.push({
+      url: full,
+      alt: alt || label || "Sayfa görseli",
+      label: label || `Görsel ${images.length + 1}`,
+      source
+    });
+  };
+  for (const m of rawHtml.matchAll(/<meta\b[^>]*>/gi)) {
+    const a = attrs(m[0]);
+    const prop = String(a.property || a.name || "").toLowerCase();
+    if (prop === "og:image" || prop === "twitter:image" || prop === "twitter:image:src") {
+      pushImg(a.content || "", dna.title || host || "Kapak görseli", "og");
+    }
+  }
+  for (const m of rawHtml.matchAll(/<img\b[^>]*>/gi)) {
+    const a = attrs(m[0]);
+    const src = a.src || a["data-src"] || a["data-lazy-src"] || a["data-original"] || "";
+    pushImg(src, a.alt || a.title || "", "img", a.width, a.height);
+  }
+  const sections = [];
+  const seenSec = new Set();
+  const pushSec = (val) => {
+    const txt = cleanText(val, 48);
+    if (!txt || txt.length < 2 || seenSec.has(txt.toLowerCase()) || sections.length >= 8) return;
+    seenSec.add(txt.toLowerCase());
+    sections.push(txt);
+  };
+  if (Array.isArray(dna.layout?.sectionFlow)) {
+    for (const s of dna.layout.sectionFlow) pushSec(s);
+  }
+  if (sections.length < 8) {
+    for (const m of rawHtml.matchAll(/<h[1-3]\b[^>]*>([\s\S]*?)<\/h[1-3]>/gi)) {
+      pushSec(m[1]);
+    }
+  }
   return {
     html: h,
     finalUrl,
+    host,
     title: dna.title,
     description: dna.description,
     mobile: dna.mobile,
@@ -1794,6 +1855,8 @@ export async function buildLiveProxyPage(rawHtml, finalUrl, { get, allowLocal = 
     gradients: (dna.palette.gradients || []).slice(0, 4),
     layout: dna.layout,
     graphics: dna.graphics,
+    images,
+    sections,
     effects: {
       libraries: dna.effects.libraries,
       interactions: dna.effects.interactions,

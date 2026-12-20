@@ -513,9 +513,11 @@
       useEffect(() => {
         if (stick.current && thread.current) thread.current.scrollTop = thread.current.scrollHeight;
       }, [turns.length, turns.at(-1)?.id, pending]);
-      useEffect(() => {
+      React.useLayoutEffect(() => {
         const box = input.current;
-        if (box) { box.style.height = "auto"; box.style.height = box.scrollHeight + "px"; }
+        if (!box) return;
+        if (window.GitmappAutoSizeTextarea) { window.GitmappAutoSizeTextarea(box, 160); return; }
+        box.style.height = "auto"; box.style.height = Math.min(box.scrollHeight, 160) + "px";
       }, [draft]);
       useEffect(() => { stopVoice(); return releaseVoice; }, [effectiveAgent?.id]);
       useEffect(() => {

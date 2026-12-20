@@ -1,7 +1,10 @@
 .gm-desk-slot:not([hidden]),.gm-desk{display:flex;min-width:0;min-height:0;flex:1;flex-direction:column;overflow:hidden}
 .gm-desk{background:var(--spectrum-panel);color:var(--spectrum-text);font-size:15px}
-.gm-desk nav,.gm-desk-actions,.gm-official{display:flex;align-items:center;flex-wrap:wrap;gap:7px}
-.gm-desk nav{padding:10px 14px;border-bottom:1px solid var(--spectrum-line);gap:2px}
+.gm-desk nav,.gm-desk-actions,.gm-official{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.gm-desk nav{padding:8px 12px;border-bottom:1px solid var(--spectrum-line);gap:6px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+.gm-desk nav::-webkit-scrollbar{display:none}
+.gm-desk nav button{flex:0 0 auto;white-space:nowrap}
+.gm-desk-actions{margin-bottom:16px}
 .gm-desk nav button,.gm-paper button,.gm-paper a,.gm-doc-link,.gm-official a{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:8px 14px;border:0;border-radius:20px;background:var(--spectrum-raised);color:var(--spectrum-text);font:550 13px/1.4 system-ui;cursor:pointer;text-decoration:none;transition:background .18s ease;overflow-wrap:anywhere}
 .gm-desk nav button{background:none;color:var(--spectrum-muted)}
 .gm-desk nav button[aria-pressed=true],.gm-doc-link{color:var(--spectrum-accent);background:var(--spectrum-button-selected)}
@@ -17,7 +20,9 @@
 .gm-paper label{display:block;font-size:13px;font-weight:600;margin:18px 0 10px}
 .gm-paper :is(select,textarea,input){display:block;width:100%;box-sizing:border-box;font:400 16px/1.5 system-ui;color:var(--spectrum-text);background:var(--spectrum-raised);border:1px solid var(--spectrum-line);border-radius:14px;padding:10px 14px;margin-top:7px;resize:vertical}
 .gm-paper [role=status]:not(:empty){margin-top:16px;color:var(--spectrum-accent)}
-.gm-doc-copy{max-width:100%;overflow:auto}
+.gm-doc-copy{clear:both;max-width:100%;overflow:auto;padding-top:4px}
+.gm-doc-copy h1{margin:8px 0 12px;font-size:clamp(22px,3.4vw,30px);line-height:1.24;letter-spacing:-.03em}
+.gm-doc-copy h2{margin:20px 0 10px;line-height:1.3}
 .gm-receipt{font-size:12px;line-height:1.6}
 .gm-receipt summary{cursor:pointer;padding:10px 0;min-height:36px}
 .gm-official{font-size:12px;justify-content:space-between;padding:3px 12px}

@@ -177,8 +177,9 @@ test("v9.26.0 Headless Chrome E2E: Home, Studio Start, Sohbet, Aktif Stüdyo ve 
       document.documentElement.setAttribute("data-appearance", dark ? "dark" : "light");
       document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
       document.documentElement.classList.toggle("light", !dark);
+      document.getAnimations?.().forEach(a => { try { a.finish(); } catch {} });
     })()`);
-    await wait(220);
+    await wait(240);
   };
 
   try {
@@ -205,6 +206,9 @@ test("v9.26.0 Headless Chrome E2E: Home, Studio Start, Sohbet, Aktif Stüdyo ve 
         const csBox = getComputedStyle(document.querySelector('.home-reference-composer'));
         const pills = [...document.querySelectorAll('.gm-home-starter-pills button')].map(b => b.textContent.trim());
         const veil = document.querySelector('.oti-night-veil.is-active');
+        const veilGlow = veil?.querySelector('.oti-veil-glow');
+        const veilArc = veil?.querySelector('.oti-veil-arc');
+        const homeLight = document.querySelector('.home-reference-hero .gm-home-light');
         return {
           overflow: document.documentElement.scrollWidth - window.innerWidth,
           h1Text: h1.textContent.trim(),
@@ -213,6 +217,11 @@ test("v9.26.0 Headless Chrome E2E: Home, Studio Start, Sohbet, Aktif Stüdyo ve 
           h1Rects: h1.getClientRects().length,
           pills,
           veilOpacity: veil ? getComputedStyle(veil).opacity : '0',
+          veilBg: veil ? getComputedStyle(veil).backgroundColor : '',
+          veilGlowBg: veilGlow ? getComputedStyle(veilGlow).backgroundImage : '',
+          arcBg: veilArc ? getComputedStyle(veilArc, '::before').backgroundImage : '',
+          arcOpacity: veilArc ? Number(getComputedStyle(veilArc, '::before').opacity || 0) : 0,
+          dupArcOpacity: homeLight ? getComputedStyle(homeLight, '::before').opacity : '0',
           taOutline: csTa.outlineWidth + ':' + csTa.outlineStyle,
           taShadow: csTa.boxShadow,
           boxShadow: csBox.boxShadow,
@@ -220,11 +229,17 @@ test("v9.26.0 Headless Chrome E2E: Home, Studio Start, Sohbet, Aktif Stüdyo ve 
           gallerySheet: !!document.querySelector('.gm-home-gallery-sheet')
         };
       })()`);
+      const expectedVeilBg = theme === "dark" ? "rgb(18, 18, 20)" : "rgb(255, 255, 255)";
       assert.ok(homeInfo.overflow <= 1, `Home ${theme} yatay taşma yok`);
       assert.equal(homeInfo.h1EmCount, 0, "Ana sayfa başlığı iki renkli <em> içermemeli");
       assert.equal(homeInfo.h1Italic, "normal", "Ana sayfa başlığı italik olmamalı");
       assert.deepEqual(homeInfo.pills, ["Asistan Oluştur", "Uygulama", "Web", "Oyun"]);
       assert.equal(homeInfo.veilOpacity, "1", `Home ${theme} ışık süzmesi görünür olmalı`);
+      assert.equal(homeInfo.veilBg, expectedVeilBg, `Home ${theme} başlangıç zemini olmalı`);
+      assert.match(homeInfo.arcBg, /radial-gradient/, `Home ${theme} parlak üst kavis görünür olmalı`);
+      assert.ok(homeInfo.arcOpacity > 0.5, `Home ${theme} parlak üst kavis opaklığı > 0.5 olmalı (${homeInfo.arcOpacity})`);
+      assert.equal(homeInfo.dupArcOpacity, "0", `Home ${theme} çift ışık çizimi olmamalı`);
+      assert.doesNotMatch(homeInfo.veilGlowBg, /59,\s*130,\s*246|34,\s*211,\s*238/, `Home ${theme} eski mavi/camgöbeği içermemeli`);
       assert.equal(homeInfo.taShadow, "none", "Textarea içinde mavi gölge halkası olmamalı");
       assert.notEqual(homeInfo.boxShadow, "none", "Dış istem kutusu fokus halkasına sahip olmalı");
       assert.equal(homeInfo.hasCoach, 0, "Otomatik Fikir Fabrikası / rehber olmamalı");
@@ -244,6 +259,8 @@ test("v9.26.0 Headless Chrome E2E: Home, Studio Start, Sohbet, Aktif Stüdyo ve 
         const pills = [...document.querySelectorAll('.gm-start-mode-pills button')].map(b => b.textContent.trim());
         const footnote = document.querySelector('.gm-serene-footnote')?.textContent?.trim() || '';
         const veil = document.querySelector('.oti-night-veil.is-active');
+        const veilArc = veil?.querySelector('.oti-veil-arc');
+        const studioLight = document.querySelector('.studio-room-start .gm-home-light');
         return {
           overflow: document.documentElement.scrollWidth - window.innerWidth,
           h1Text: h1.textContent.trim(),
@@ -256,6 +273,9 @@ test("v9.26.0 Headless Chrome E2E: Home, Studio Start, Sohbet, Aktif Stüdyo ve 
           pills,
           footnote,
           veilOpacity: veil ? getComputedStyle(veil).opacity : '0',
+          arcBg: veilArc ? getComputedStyle(veilArc, '::before').backgroundImage : '',
+          arcOpacity: veilArc ? Number(getComputedStyle(veilArc, '::before').opacity || 0) : 0,
+          dupArcOpacity: studioLight ? getComputedStyle(studioLight, '::before').opacity : '0',
           clutter: document.querySelectorAll('.ag-welcome-eyebrow, .ag-welcome-sub, .ag-ready-strip, .gm-studio-flow-guide, .gm-inspire-card, .gm-studio-live-dock').length
         };
       })()`);
@@ -267,6 +287,9 @@ test("v9.26.0 Headless Chrome E2E: Home, Studio Start, Sohbet, Aktif Stüdyo ve 
       assert.deepEqual(studioStartInfo.pills, ["Uygulama", "Web Tasarım", "Oyun", "Asistan Oluştur"]);
       assert.ok(studioStartInfo.footnote.includes("önizlemede doğrulanır"));
       assert.equal(studioStartInfo.veilOpacity, "1");
+      assert.match(studioStartInfo.arcBg, /radial-gradient/, `Studio ${theme} parlak üst kavis görünür olmalı`);
+      assert.ok(studioStartInfo.arcOpacity > 0.5, `Studio ${theme} parlak üst kavis opaklığı > 0.5 olmalı`);
+      assert.equal(studioStartInfo.dupArcOpacity, "0", `Studio ${theme} çift ışık çizimi olmamalı`);
       assert.equal(studioStartInfo.clutter, 0, "Studio Start ekstra kalabalık öğeler içermemeli");
       await shot(`desktop-studio-start-${theme}`);
 
@@ -284,6 +307,8 @@ test("v9.26.0 Headless Chrome E2E: Home, Studio Start, Sohbet, Aktif Stüdyo ve 
         const cr = cpIn.getBoundingClientRect();
         const mainEl = document.querySelector('.main');
         const veil = document.querySelector('.oti-night-veil.is-active');
+        const veilGlow = veil?.querySelector('.oti-veil-glow');
+        const veilArc = veil?.querySelector('.oti-veil-arc');
         return {
           overflow: document.documentElement.scrollWidth - window.innerWidth,
           h1Text: h1.textContent.trim(),
@@ -295,6 +320,10 @@ test("v9.26.0 Headless Chrome E2E: Home, Studio Start, Sohbet, Aktif Stüdyo ve 
           cpBottom: Math.round(cr.bottom),
           innerH: window.innerHeight,
           veilOpacity: veil ? getComputedStyle(veil).opacity : '0',
+          veilBg: veil ? getComputedStyle(veil).backgroundColor : '',
+          veilGlowBg: veilGlow ? getComputedStyle(veilGlow).backgroundImage : '',
+          arcBg: veilArc ? getComputedStyle(veilArc, '::before').backgroundImage : '',
+          arcOpacity: veilArc ? Number(getComputedStyle(veilArc, '::before').opacity || 0) : 0,
           clutter: [...document.querySelectorAll('.ag-welcome-eyebrow, .ag-welcome-sub, .gm-oti-visual-cards, .gm-chat-guide-pill, .ag-ready-strip, .gm-serene-footnote, .gm-start-mode-pills')]
             .filter(el => el.checkVisibility ? el.checkVisibility() : (getComputedStyle(el).display !== 'none' && el.getBoundingClientRect().height > 0)).length
         };
@@ -308,29 +337,74 @@ test("v9.26.0 Headless Chrome E2E: Home, Studio Start, Sohbet, Aktif Stüdyo ve 
       assert.ok(chatInfo.cpBottom >= chatInfo.innerH * 0.4 && chatInfo.cpBottom <= chatInfo.innerH - 12, `Sohbet istem kutusu dikey ortada olmalı (bottom=${chatInfo.cpBottom}, H=${chatInfo.innerH})`);
       assert.equal(chatInfo.clutter, 0, "Sohbet ekranı tamamen sade ve tertemiz olmalı");
       assert.equal(chatInfo.veilOpacity, "1");
+      assert.equal(chatInfo.veilBg, expectedVeilBg, `Asistan ${theme} başlangıç zeminiyle aynı olmalı`);
+      assert.equal(chatInfo.veilGlowBg, homeInfo.veilGlowBg, `Asistan ${theme} parıltısı başlangıç ekranıyla aynı olmalı`);
+      assert.match(chatInfo.arcBg, /radial-gradient/, `Asistan ${theme} parlak üst kavis görünür olmalı`);
+      assert.ok(chatInfo.arcOpacity > 0.5, `Asistan ${theme} parlak üst kavis opaklığı > 0.5 olmalı`);
       await shot(`desktop-chat-${theme}`);
+
+      // Arka plan görevi veya Oti canlıymış gibi data-oti-active="true" + .is-oti-live simüle et
+      const activeChatInfo = await js(`(() => {
+        const shell = document.querySelector('.app.work-shell');
+        const veil = shell?.querySelector(':scope > .oti-night-veil');
+        const prevActive = shell?.getAttribute('data-oti-active');
+        const prevLive = veil?.classList.contains('is-oti-live');
+        shell?.setAttribute('data-oti-active', 'true');
+        veil?.classList.add('is-oti-live');
+        const res = {
+          bg: veil ? getComputedStyle(veil).backgroundColor : '',
+          glow: veil?.querySelector('.oti-veil-glow') ? getComputedStyle(veil.querySelector('.oti-veil-glow')).backgroundImage : ''
+        };
+        if (prevActive !== null) shell?.setAttribute('data-oti-active', prevActive);
+        if (!prevLive) veil?.classList.remove('is-oti-live');
+        return res;
+      })()`);
+      assert.equal(activeChatInfo.bg, expectedVeilBg, `Aktif/canlı Asistan ${theme} zemini başlangıç ekranıyla aynı olmalı`);
+      assert.equal(activeChatInfo.glow, homeInfo.veilGlowBg, `Aktif/canlı Asistan ${theme} parıltısı başlangıç ekranıyla aynı olmalı`);
     }
 
-    // Oti Konuşması Başlayınca Arka Plan Işık Süzmesi Sürekliliği
-    await setAppearance("dark");
-    await js("window.dispatchEvent(new CustomEvent('gm:dot-open', { detail: { autoVoice: false } }))");
-    await until("document.querySelector('.oti-conversation')");
-    await wait(250);
-    const otiInfo = await js(`(() => {
-      const shellVeil = document.querySelector('.app.work-shell > .oti-night-veil');
-      const dlgVeil = document.querySelector('.oti-conversation .oti-night-veil');
-      const appActive = document.querySelector('.app.work-shell')?.getAttribute('data-oti-active');
-      return {
-        appActive,
-        shellOpacity: shellVeil ? getComputedStyle(shellVeil).opacity : '0',
-        shellLive: shellVeil?.getAttribute('data-oti-live') || 'false',
-        dlgOpacity: dlgVeil ? getComputedStyle(dlgVeil).opacity : '0'
-      };
-    })()`);
-    assert.equal(otiInfo.appActive, "true");
-    assert.equal(otiInfo.shellOpacity, "1", "Oti açıldığında kabuk ışık süzmesi kesilmemeli");
-    assert.equal(otiInfo.shellLive, "true");
-    await shot("desktop-oti-live-dark");
+    // Oti Konuşması Başlayınca Arka Plan Işık Süzmesi Sürekliliği (Gece & Gündüz)
+    for (const theme of ["dark", "light"]) {
+      const expectedVeilBg = theme === "dark" ? "rgb(18, 18, 20)" : "rgb(255, 255, 255)";
+      await setAppearance(theme);
+      if (!await js("Boolean(document.querySelector('.oti-conversation'))")) {
+        await js("window.dispatchEvent(new CustomEvent('gm:dot-open', { detail: { autoVoice: false } }))");
+        await until("document.querySelector('.oti-conversation')");
+        await wait(250);
+      }
+      const otiInfo = await js(`(() => {
+        const conv = document.querySelector('.oti-conversation');
+        const head = conv?.querySelector(':scope > .gm-dot-head');
+        const shellVeil = document.querySelector('.app.work-shell > .oti-night-veil');
+        const dlgVeil = document.querySelector('.oti-conversation .oti-night-veil');
+        const dlgArc = dlgVeil?.querySelector('.oti-veil-arc');
+        const appActive = document.querySelector('.app.work-shell')?.getAttribute('data-oti-active');
+        return {
+          appActive,
+          convBg: conv ? getComputedStyle(conv).backgroundColor : '',
+          headBg: head ? getComputedStyle(head).backgroundColor : '',
+          shellOpacity: shellVeil ? getComputedStyle(shellVeil).opacity : '0',
+          shellLive: shellVeil?.getAttribute('data-oti-live') || 'false',
+          shellBg: shellVeil ? getComputedStyle(shellVeil).backgroundColor : '',
+          dlgOpacity: dlgVeil ? getComputedStyle(dlgVeil).opacity : '0',
+          dlgBg: dlgVeil ? getComputedStyle(dlgVeil).backgroundColor : '',
+          dlgGlow: dlgVeil?.querySelector('.oti-veil-glow') ? getComputedStyle(dlgVeil.querySelector('.oti-veil-glow')).backgroundImage : '',
+          dlgArcBg: dlgArc ? getComputedStyle(dlgArc, '::before').backgroundImage : '',
+          dlgArcOpacity: dlgArc ? Number(getComputedStyle(dlgArc, '::before').opacity || 0) : 0
+        };
+      })()`);
+      assert.equal(otiInfo.appActive, "true");
+      assert.equal(otiInfo.shellOpacity, "1", `Oti ${theme} açıldığında kabuk ışık süzmesi kesilmemeli`);
+      assert.equal(otiInfo.shellLive, "true");
+      assert.equal(otiInfo.shellBg, expectedVeilBg, `Oti ${theme} kabuk zemini başlangıç ekranıyla aynı olmalı`);
+      assert.equal(otiInfo.convBg, expectedVeilBg, `Oti ${theme} pencere zemini başlangıç ekranıyla aynı olmalı`);
+      assert.equal(otiInfo.headBg, "rgba(0, 0, 0, 0)", `Oti ${theme} üst çubuğu şeffaf olmalı (${otiInfo.headBg})`);
+      assert.equal(otiInfo.dlgBg, expectedVeilBg, `Oti ${theme} perde zemini başlangıç ekranıyla aynı olmalı`);
+      assert.match(otiInfo.dlgArcBg, /radial-gradient/, `Oti ${theme} parlak üst kavis görünür olmalı`);
+      assert.ok(otiInfo.dlgArcOpacity > 0.5, `Oti ${theme} parlak üst kavis opaklığı > 0.5 olmalı`);
+      assert.doesNotMatch(otiInfo.dlgGlow, /59,\s*130,\s*246|34,\s*211,\s*238/, `Oti ${theme} perdesinde eski mavi/camgöbeği olmamalı`);
+      await shot(`desktop-oti-live-${theme}`);
+    }
     await js("document.querySelector('.oti-conversation .gm-dot-head button[aria-label*=\"Kapat\"], .oti-conversation .oti-close, .oti-conversation button.gm-dot-close')?.click()");
     await wait(200);
 

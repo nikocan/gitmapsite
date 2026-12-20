@@ -46,89 +46,134 @@
   will-change: transform, opacity;
 }
 
-/* Dark theme obsidian + luminous radiant aurora beam */
+/* Dark theme anthracite + soft crimson/pink/violet start screen glow */
 :root[data-spectrum] .oti-night-veil.is-active {
-  background-color: #060913;
+  background-color: #121214;
 }
 
 :root[data-spectrum] .oti-night-veil.is-active .oti-veil-glow {
   opacity: 1 !important;
   background:
-    radial-gradient(ellipse 90% 66% at 52% 84%, rgba(59, 130, 246, 0.50) 0%, rgba(124, 58, 237, 0.36) 40%, rgba(236, 72, 153, 0.22) 68%, transparent 88%),
-    radial-gradient(ellipse 68% 54% at 16% 70%, rgba(34, 211, 238, 0.34) 0%, transparent 72%),
-    radial-gradient(ellipse 64% 52% at 86% 74%, rgba(244, 114, 182, 0.30) 0%, transparent 72%);
+    radial-gradient(ellipse 90% 60% at 52% 92%, rgba(230, 0, 35, 0.26) 0%, rgba(234, 76, 137, 0.18) 42%, transparent 82%),
+    radial-gradient(ellipse 60% 50% at 88% 80%, rgba(139, 124, 246, 0.16) 0%, transparent 72%);
 }
 
 :root[data-spectrum] .oti-night-veil.is-active .oti-veil-stream {
   opacity: 0.94 !important;
   transform: rotate(-12deg) translate3d(0, 4%, 0);
-  background:
-    linear-gradient(
-      118deg,
-      transparent 12%,
-      rgba(56, 189, 248, 0.24) 34%,
-      rgba(99, 102, 241, 0.36) 50%,
-      rgba(236, 72, 153, 0.28) 66%,
-      transparent 86%
-    );
+  background: linear-gradient(118deg, transparent 18%, rgba(234, 76, 137, 0.14) 46%, rgba(139, 124, 246, 0.12) 62%, transparent 84%);
   filter: blur(44px);
 }
 
 :root[data-spectrum] .oti-night-veil.is-active .oti-veil-mist {
   opacity: 0.85 !important;
-  background:
-    radial-gradient(circle 46vmax at 52% 24%, rgba(37, 99, 235, 0.24) 0%, transparent 66%),
-    radial-gradient(circle 44vmax at 62% 86%, rgba(251, 113, 133, 0.22) 0%, transparent 68%);
+  background: radial-gradient(circle 46vmax at 50% 18%, rgba(255, 255, 255, 0.03) 0%, transparent 66%);
 }
 
-/* Light theme crisp Lovable white top + radiant sky-cobalt / violet / rose light beam */
+/* Light theme white top + soft pink/violet start screen glow */
 :is(html.light, html[data-theme="light"], html[data-appearance="light"], :root[data-spectrum="light"]) .oti-night-veil.is-active {
-  background-color: #ffffff;
+  background-color: #FFFFFF;
 }
 
 :is(html.light, html[data-theme="light"], html[data-appearance="light"], :root[data-spectrum="light"]) .oti-night-veil.is-active .oti-veil-glow {
   opacity: 1 !important;
   background:
-    radial-gradient(ellipse 96% 68% at 50% 82%, rgba(59, 130, 246, 0.44) 0%, rgba(139, 92, 246, 0.38) 38%, rgba(244, 114, 182, 0.36) 66%, transparent 90%),
-    radial-gradient(ellipse 70% 58% at 16% 72%, rgba(56, 189, 248, 0.40) 0%, transparent 72%),
-    radial-gradient(ellipse 68% 58% at 84% 70%, rgba(244, 114, 182, 0.40) 0%, transparent 72%);
+    radial-gradient(ellipse 96% 62% at 50% 96%, rgba(255, 146, 176, 0.34) 0%, rgba(234, 76, 137, 0.14) 46%, transparent 84%),
+    radial-gradient(ellipse 62% 52% at 86% 78%, rgba(139, 124, 246, 0.14) 0%, transparent 72%);
 }
 
 :is(html.light, html[data-theme="light"], html[data-appearance="light"], :root[data-spectrum="light"]) .oti-night-veil.is-active .oti-veil-stream {
   opacity: 0.92 !important;
   transform: rotate(-11deg) translate3d(0, 7%, 0);
-  background:
-    linear-gradient(
-      115deg,
-      transparent 10%,
-      rgba(59, 130, 246, 0.30) 32%,
-      rgba(139, 92, 246, 0.34) 50%,
-      rgba(236, 72, 153, 0.30) 68%,
-      transparent 88%
-    );
+  background: linear-gradient(115deg, transparent 18%, rgba(255, 146, 176, 0.18) 46%, rgba(139, 124, 246, 0.12) 62%, transparent 84%);
   filter: blur(44px);
 }
 
 :is(html.light, html[data-theme="light"], html[data-appearance="light"], :root[data-spectrum="light"]) .oti-night-veil.is-active .oti-veil-mist {
   opacity: 0.88 !important;
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.94) 0%, rgba(255, 255, 255, 0.46) 28%, rgba(255, 255, 255, 0) 56%),
-    radial-gradient(circle 42vmax at 54% 92%, rgba(251, 146, 60, 0.26) 0%, transparent 64%),
-    radial-gradient(circle 44vmax at 36% 78%, rgba(96, 165, 250, 0.26) 0%, transparent 70%);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(255, 255, 255, 0.5) 34%, rgba(255, 255, 255, 0) 62%);
 }
 
 @supports (background: radial-gradient(in oklab, white, black)) {
   :root[data-spectrum] .oti-night-veil.is-active .oti-veil-glow {
     background:
-      radial-gradient(in oklab ellipse 90% 66% at 52% 84%, rgba(59, 130, 246, 0.50) 0%, rgba(124, 58, 237, 0.36) 40%, rgba(236, 72, 153, 0.22) 68%, transparent 88%),
-      radial-gradient(in oklab ellipse 68% 54% at 16% 70%, rgba(34, 211, 238, 0.34) 0%, transparent 72%),
-      radial-gradient(in oklab ellipse 64% 52% at 86% 74%, rgba(244, 114, 182, 0.30) 0%, transparent 72%);
+      radial-gradient(in oklab ellipse 90% 60% at 52% 92%, rgba(230, 0, 35, 0.26) 0%, rgba(234, 76, 137, 0.18) 42%, transparent 82%),
+      radial-gradient(in oklab ellipse 60% 50% at 88% 80%, rgba(139, 124, 246, 0.16) 0%, transparent 72%);
   }
   :is(html.light, html[data-theme="light"], html[data-appearance="light"], :root[data-spectrum="light"]) .oti-night-veil.is-active .oti-veil-glow {
     background:
-      radial-gradient(in oklab ellipse 96% 68% at 50% 82%, rgba(59, 130, 246, 0.44) 0%, rgba(139, 92, 246, 0.38) 38%, rgba(244, 114, 182, 0.36) 66%, transparent 90%),
-      radial-gradient(in oklab ellipse 70% 58% at 16% 72%, rgba(56, 189, 248, 0.40) 0%, transparent 72%),
-      radial-gradient(in oklab ellipse 68% 58% at 84% 70%, rgba(244, 114, 182, 0.40) 0%, transparent 72%);
+      radial-gradient(in oklab ellipse 96% 62% at 50% 96%, rgba(255, 146, 176, 0.34) 0%, rgba(234, 76, 137, 0.14) 46%, transparent 84%),
+      radial-gradient(in oklab ellipse 62% 52% at 86% 78%, rgba(139, 124, 246, 0.14) 0%, transparent 72%);
+  }
+}
+
+/* v9.50.1 Start-screen bright luminous sweeping arc shared across all shell and Oti screens */
+:root[data-spectrum] .oti-night-veil .oti-veil-arc {
+  position: absolute !important;
+  inset: 0 !important;
+  width: auto !important;
+  height: auto !important;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 2;
+  isolation: isolate;
+  --head-space: clamp(68px, calc(var(--app-h, 800px) * 0.13), 140px);
+  --beam: #428bff;
+  --ice: #9be0ff;
+  --light-strength: 1;
+  filter: hue-rotate(118deg) saturate(1.1);
+}
+:root[data-spectrum] #root .app.work-shell > .oti-night-veil[data-scope="shell"] .oti-veil-arc {
+  left: var(--shell-navigation-width, 0px) !important;
+}
+@media (max-width: 820px) {
+  :root[data-spectrum] #root .app.work-shell > .oti-night-veil[data-scope="shell"] .oti-veil-arc {
+    left: 0 !important;
+  }
+}
+@media (min-width: 1000px) {
+  :root[data-spectrum] .oti-conversation[data-rail="true"] > .oti-night-veil[data-scope="oti"] .oti-veil-arc {
+    left: var(--rail, 0px) !important;
+  }
+}
+:is(html.light, html[data-theme="light"], html[data-appearance="light"], :root[data-spectrum="light"]) .oti-night-veil .oti-veil-arc {
+  --beam: #4d8bff;
+  --ice: #ffffff;
+  --light-strength: 0.82;
+}
+:root[data-spectrum] .oti-night-veil.is-active .oti-veil-arc::before,
+:root[data-spectrum] .oti-night-veil.is-active .oti-veil-arc::after {
+  content: "";
+  position: absolute;
+  inset: calc(var(--work-bar-h, 54px) + var(--head-space) * -0.63) -16% auto;
+  height: calc(var(--head-space) * 2.2);
+  opacity: var(--light-strength, 1);
+  background: radial-gradient(ellipse 59% 64% at 36% -5%, transparent 65%,
+    color-mix(in srgb, var(--beam) 11%, transparent) 80%,
+    color-mix(in srgb, var(--beam) 58%, transparent) 94%,
+    color-mix(in srgb, var(--ice) 90%, transparent) 99.6%,
+    color-mix(in srgb, var(--beam) 28%, transparent) 100.6%, transparent 111%);
+  transform: rotate(-6deg);
+  filter: blur(2.8px);
+  -webkit-mask-image: linear-gradient(90deg, transparent 5%, #000 30%, #0007 63%, transparent 85%);
+  mask-image: linear-gradient(90deg, transparent 5%, #000 30%, #0007 63%, transparent 85%);
+}
+:root[data-spectrum] .oti-night-veil.is-active .oti-veil-arc::after {
+  transform: rotate(8deg) scaleX(-1);
+  filter: blur(10px);
+  opacity: 0.32;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root[data-spectrum] .oti-night-veil.is-active .oti-veil-arc::before {
+    animation: none !important;
+  }
+}
+:root.rm[data-spectrum] .oti-night-veil.is-active .oti-veil-arc::before {
+  animation: none !important;
+}
+@media (forced-colors: active) {
+  :root[data-spectrum] .oti-night-veil .oti-veil-arc {
+    display: none !important;
   }
 }
 
@@ -193,17 +238,13 @@
   background: transparent !important;
 }
 :root[data-spectrum] .oti-conversation {
-  background-color: var(--spectrum-bg) !important;
-  background-image:
-    radial-gradient(ellipse 75% 55% at 50% 0%, color-mix(in srgb, var(--spectrum-accent) 10%, transparent) 0%, transparent 66%) !important;
-  background-size: 100% 100% !important;
+  background-color: var(--sv3-bg, #121214) !important;
+  background-image: none !important;
   backdrop-filter: blur(18px);
 }
 :is(html.light, html[data-theme="light"], html[data-appearance="light"], :root[data-spectrum="light"]) .oti-conversation {
-  background-color: var(--spectrum-bg) !important;
-  background-image:
-    radial-gradient(ellipse 75% 55% at 50% 0%, color-mix(in srgb, var(--spectrum-accent) 8%, transparent) 0%, transparent 66%) !important;
-  background-size: 100% 100% !important;
+  background-color: var(--sv3-bg, #FFFFFF) !important;
+  background-image: none !important;
   backdrop-filter: blur(18px);
 }
 
@@ -223,6 +264,9 @@
   }
   :root[data-spectrum] .oti-night-veil.is-active .oti-veil-stream {
     animation: gm-serene-beam 20s ease-in-out infinite alternate;
+  }
+  :root[data-spectrum] .oti-night-veil.is-active .oti-veil-arc::before {
+    animation: gm-light-air 18s ease-in-out infinite alternate;
   }
   :root[data-spectrum] .oti-night-veil.is-oti-live .oti-veil-glow {
     animation: gm-serene-pulse 7s ease-in-out infinite alternate;
@@ -246,7 +290,10 @@
     .opening-scene,
     .cp.glass,
     .cp-msgs,
+    .cp-m,
     .cp-in,
+    .ws,
+    .ws-grid,
     .ws-chat,
     .ws-msgs,
     .ws-in,
@@ -266,8 +313,8 @@
 
   /* Preview surfaces, toolbar and iframes stay strictly opaque and isolated */
   :root[data-spectrum] #root .app.work-shell .studio-pane > .studio-workspace-bar {
-    background: rgba(15, 23, 42, 0.90) !important;
-    background-color: rgba(15, 23, 42, 0.90) !important;
+    background: rgba(27, 27, 31, 0.94) !important;
+    background-color: rgba(27, 27, 31, 0.94) !important;
     color: #f8fafc !important;
   }
   :is(html.light, html[data-theme="light"], html[data-appearance="light"], :root[data-spectrum="light"]) #root .app.work-shell .studio-pane > .studio-workspace-bar {
@@ -329,22 +376,28 @@
   }
 
   /* Studio Start (#studio): centered title + bottom-docked composer */
+  :root[data-spectrum] #root .app.work-shell[data-screen="studio"] > .main > .view-in:has(.studio-room-start) {
+    scrollbar-gutter: auto !important;
+  }
+
   :root[data-spectrum] #root .app.work-shell[data-screen="studio"] .spectrum-studio-start {
-    min-height: calc(var(--app-h, 100dvh) - var(--hd-h, 54px));
+    box-sizing: border-box !important;
+    min-height: calc(var(--app-h, 100dvh) - var(--work-bar-h, 54px));
     display: flex;
     flex-direction: column;
     padding: 0;
   }
 
   :root[data-spectrum] #root .app.work-shell[data-screen="studio"] .studio-room-start {
+    box-sizing: border-box !important;
     flex: 1 1 auto;
-    min-height: calc(var(--app-h, 100dvh) - var(--hd-h, 54px));
+    min-height: calc(var(--app-h, 100dvh) - var(--work-bar-h, 54px)) !important;
     display: flex !important;
     flex-direction: column !important;
     align-items: center !important;
     justify-content: space-between !important;
     width: 100%;
-    max-width: 820px;
+    max-width: 820px !important;
     margin: 0 auto !important;
     padding: 20px 16px max(18px, var(--safe-b, 0px)) !important;
     gap: 16px !important;
@@ -407,7 +460,29 @@
     flex: 1 1 0% !important;
     min-height: 0 !important;
     width: 100% !important;
+    max-width: none !important;
+    box-sizing: border-box !important;
     margin-inline: auto !important;
+  }
+
+  :root[data-spectrum] #root .app.work-shell.chat-workspace[data-screen="chat"] .cp:not(:has(.cp-hello)) .cp-msgs {
+    padding-inline: max(16px, calc((100% - 760px) / 2)) !important;
+    padding-block: 20px 24px !important;
+  }
+
+  :root[data-spectrum] #root .app.work-shell.chat-workspace[data-screen="chat"] .cp .cp-msgs > .cp-m {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    background: transparent !important;
+    background-color: transparent !important;
+    background-image: none !important;
+    border: 0 !important;
+    box-shadow: none !important;
+  }
+
+  :root[data-spectrum] #root .app.work-shell.chat-workspace[data-screen="chat"] .cp .cp-msgs > .cp-u {
+    max-width: min(85%, 640px) !important;
   }
 
   :root[data-spectrum] #root .app.work-shell.chat-workspace[data-screen="chat"] .cp-hello {
@@ -433,11 +508,15 @@
     margin-top: auto !important;
     margin-bottom: max(16px, var(--safe-b, 0px)) !important;
     margin-inline: auto !important;
-    width: min(760px, calc(100% - 24px)) !important;
+    width: min(760px, calc(100% - 32px)) !important;
     padding: 0 !important;
   }
 
   /* Active Studio stream (.ws-chat): bottom composer during and after work */
+  :root[data-spectrum] #root .app.work-shell[data-screen="studio"] .ws-grid:not(.with-output) {
+    grid-template-rows: minmax(0, 1fr) !important;
+  }
+
   :root[data-spectrum] #root .app.work-shell[data-screen="studio"] .ws-chat {
     display: flex !important;
     flex-direction: column !important;
@@ -473,7 +552,7 @@
     .cp-in :is(.gbox, .cp-box, .prompt-editor),
     .home-reference-composer
   ) {
-    background: rgba(15, 22, 36, 0.82) !important;
+    background: rgba(27, 27, 31, 0.86) !important;
     border: 1px solid rgba(255, 255, 255, 0.14) !important;
     color: #f8fafc !important;
     border-radius: 22px !important;
@@ -688,7 +767,7 @@
     padding: 0 14px !important;
     border-radius: 999px !important;
     border: 1px solid rgba(255, 255, 255, 0.16) !important;
-    background: rgba(17, 24, 39, 0.62) !important;
+    background: rgba(27, 27, 31, 0.78) !important;
     color: #e2e8f0 !important;
     font-size: 0.84rem !important;
     font-weight: 500 !important;
@@ -741,7 +820,7 @@
     padding: 5px 12px;
     border-radius: 999px;
     border: 1px solid rgba(255, 255, 255, 0.12);
-    background: rgba(15, 23, 42, 0.62);
+    background: rgba(27, 27, 31, 0.78);
     backdrop-filter: blur(14px);
     box-shadow: 0 6px 20px -10px rgba(0, 0, 0, 0.45);
   }
@@ -798,7 +877,7 @@
     padding: 10px 16px;
     border-radius: 18px;
     border: 1px solid rgba(255, 255, 255, 0.14);
-    background: rgba(15, 23, 42, 0.62);
+    background: rgba(27, 27, 31, 0.76);
     color: #f8fafc;
     display: flex;
     align-items: center;
@@ -813,7 +892,7 @@
   :root[data-spectrum] #root .app.work-shell .gm-spotlight-btn:hover {
     transform: translateY(-2px);
     border-color: rgba(147, 197, 253, 0.45);
-    background: rgba(23, 35, 62, 0.78);
+    background: rgba(38, 38, 44, 0.86);
     box-shadow: 0 16px 34px -16px rgba(59, 130, 246, 0.32);
   }
 
@@ -1017,7 +1096,7 @@
     border-radius: 18px;
     overflow: hidden;
     border: 1px solid rgba(255, 255, 255, 0.12);
-    background: rgba(15, 23, 42, 0.52);
+    background: rgba(27, 27, 31, 0.78);
     display: flex;
     flex-direction: column;
   }
@@ -1030,7 +1109,7 @@
   :root[data-spectrum] #root .app.work-shell .gm-assistant-card-media {
     aspect-ratio: 16 / 10;
     overflow: hidden;
-    background: rgba(15, 23, 42, 0.4);
+    background: rgba(18, 18, 20, 0.6);
   }
 
   :root[data-spectrum] #root .app.work-shell .gm-assistant-card-media img {
@@ -1082,7 +1161,7 @@
     padding: clamp(18px, 2.2vw, 26px);
     border-radius: 26px;
     border: 1px solid rgba(255, 255, 255, 0.12);
-    background: rgba(15, 21, 34, 0.88) !important;
+    background: rgba(27, 27, 31, 0.92) !important;
     color: #f8fafc;
     backdrop-filter: blur(18px);
   }
@@ -1237,47 +1316,79 @@
   color: var(--spectrum-muted);
 }
 
-/* v9.46.0 — Mobile/iPad soft keyboard composer protection (IMG_1935) */
-html[data-kb-open="true"] :root[data-spectrum] #root .app.work-shell[data-screen="ana"] .home-reference-hero,
+/* v9.46.0 / v9.48.1 — Mobile/iPad soft keyboard composer protection (IMG_1935, IMG_1983) */
+:root[data-spectrum] #root .app.work-shell > .main > .view-in {
+  scroll-padding-top: 16px;
+  scroll-padding-bottom: 24px;
+}
+@media (pointer: coarse) {
+  :root[data-spectrum] #root .app.work-shell :is(textarea, input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]):not([type="hidden"]):not([type="button"]):not([type="submit"]):not([type="reset"])) {
+    font-size: max(16px, 1rem);
+  }
+}
+:root[data-spectrum].kb-open #root .app.work-shell[data-screen="ana"] .home-reference-hero,
 :root[data-spectrum][data-kb-open="true"] #root .app.work-shell[data-screen="ana"] .home-reference-hero {
-  min-height: calc(var(--vv-h, var(--app-h, 100dvh)) - var(--hd-h, 54px)) !important;
+  min-height: 0 !important;
   height: auto !important;
   justify-content: flex-start !important;
-  padding-top: 12px !important;
-  padding-bottom: calc(var(--kb-offset, 0px) + 16px) !important;
+  padding: 12px 16px 16px !important;
   gap: 10px !important;
 }
+:root[data-spectrum].kb-open #root .app.work-shell[data-screen="ana"] .home-reference-intro h1,
 :root[data-spectrum][data-kb-open="true"] #root .app.work-shell[data-screen="ana"] .home-reference-intro h1 {
   font-size: clamp(1.25rem, 3.6vw, 1.7rem) !important;
   margin-bottom: 0 !important;
 }
+:root[data-spectrum].kb-open #root .app.work-shell[data-screen="ana"] :is(.gm-kind-cards, .gm-home-gallery-sheet),
 :root[data-spectrum][data-kb-open="true"] #root .app.work-shell[data-screen="ana"] :is(.gm-kind-cards, .gm-home-gallery-sheet) {
   opacity: 0.6;
 }
+:root[data-spectrum].kb-open .oti-conversation[data-oti-chat],
 :root[data-spectrum][data-kb-open="true"] .oti-conversation[data-oti-chat] {
-  height: var(--vv-h, var(--app-h, 100dvh)) !important;
+  height: var(--vvh, var(--vv-h, var(--app-h, 100%))) !important;
 }
+:root[data-spectrum].kb-open .oti-conversation[data-oti-chat] .gm-dot-realtime-footer,
 :root[data-spectrum][data-kb-open="true"] .oti-conversation[data-oti-chat] .gm-dot-realtime-footer {
   padding-bottom: max(8px, var(--safe-b, 0px)) !important;
 }
 :root[data-spectrum] :is(.home-reference-composer textarea, .gm-dot-composer textarea, .ws-chat textarea.gta) {
-  max-height: min(32vh, 180px);
+  max-height: min(calc(var(--vvh, var(--app-h, 720px)) * 0.32), 180px);
   overflow-y: auto;
 }
 
-/* v9.48.0 — Shell-wide table & in-table button safeguards (Stage 4) */
+/* v9.49.0 — Shell-wide non-overlapping table & in-table button safeguards */
+:root[data-spectrum] .work-shell .main :is(.adm-table, .rep-table, .table-wrap, .fs-table-wrap, .ux-t) {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto !important;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  box-sizing: border-box;
+}
 :root[data-spectrum] .work-shell .main table:not(.gm-raw-table) {
   width: 100%;
+  table-layout: auto;
   border-collapse: collapse;
   border-spacing: 0;
+  overflow: visible !important;
 }
-:root[data-spectrum] .work-shell .main table:not(.gm-raw-table) :is(th, td) {
-  padding: 10px 12px;
+:root[data-spectrum] .work-shell .main table:not(.gm-raw-table) th {
+  white-space: nowrap;
+  word-break: normal;
+  overflow-wrap: normal;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--spectrum-line);
+  vertical-align: middle;
+  text-align: left;
+}
+:root[data-spectrum] .work-shell .main table:not(.gm-raw-table) td {
+  padding: 10px 14px;
   border-bottom: 1px solid var(--spectrum-line);
   vertical-align: middle;
   text-align: left;
   min-width: 0;
-  overflow-wrap: anywhere;
+  word-break: normal;
+  overflow-wrap: break-word;
 }
 :root[data-spectrum] .work-shell .main table:not(.gm-raw-table) tbody tr {
   min-height: 44px;
@@ -1285,13 +1396,23 @@ html[data-kb-open="true"] :root[data-spectrum] #root .app.work-shell[data-screen
 :root[data-spectrum] .work-shell .main table:not(.gm-raw-table) tbody tr:last-child td {
   border-bottom: 0;
 }
+:root[data-spectrum] .work-shell .main table:not(.gm-raw-table) td.bc-ta,
+:root[data-spectrum] .work-shell .main table:not(.gm-raw-table) td:has(button, a.btn) {
+  white-space: nowrap;
+}
 :root[data-spectrum] .work-shell .main table:not(.gm-raw-table) td :is(button, a.btn) {
   min-height: 36px;
   white-space: nowrap;
   flex-shrink: 0;
+  margin-inline-end: 6px;
+  margin-block: 2px;
+}
+:root[data-spectrum] .work-shell .main table:not(.gm-raw-table) td :is(button, a.btn):last-child {
+  margin-inline-end: 0;
 }
 @media (max-width: 760px) {
-  :root[data-spectrum] .work-shell .main table:not(.gm-raw-table) {
+  :root[data-spectrum] .work-shell .main > table:not(.gm-raw-table),
+  :root[data-spectrum] .work-shell .main :not(.adm-table):not(.rep-table):not(.table-wrap):not(.fs-table-wrap):not(.ux-t):not(.adm-users) > table:not(.gm-raw-table) {
     display: block;
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
@@ -1303,6 +1424,14 @@ html[data-kb-open="true"] :root[data-spectrum] #root .app.work-shell[data-screen
   :root[data-spectrum] .work-shell .main table:not(.gm-raw-table) td :is(button, a.btn) {
     min-height: 38px;
     padding-inline: 10px;
+  }
+}
+
+/* v9.50.3 — Keep minimized Oti orb clear of the centered bottom composer on tablet/desktop Studio & Chat */
+@media (min-width: 821px) {
+  body:has(.app.work-shell:is([data-screen="chat"], [data-screen="studio"])) .gm-aurora-orb-wrap .gm-dot-mini-orb.gm-aurora-mini {
+    bottom: calc(var(--safe-b, 0px) + 156px);
+    right: 16px;
   }
 }
 

@@ -158,8 +158,8 @@ export function detectRepoCapabilities({ inspected = null, html = "", goal = "" 
 
 export function recommendPurpose({ inspected = null, html = "", goal = "", requested = "auto" } = {}) {
   const goalText = String(goal || "").toLocaleLowerCase("tr");
-  const designHits = (goalText.match(/tasarım|tasarim|renk|tema|tipografi|font|arayüz|arayuz|görsel|gorsel|ui|ux|modern|estetik|mobil|responsive|animasyon|buton|kart|jüri|juri|vitrin|figma/gi) || []).length;
-  const devHits = (goalText.match(/özellik|ozellik|fonksiyon|hata|bug|api|veritabanı|veritabani|supabase|auth|giriş|giris|backend|sunucu|kod|mimari|test|performans|entegrasyon|bağla|bagla|panel|crud|hesapla/gi) || []).length;
+  const designHits = (goalText.match(/tasarım|tasarim|renk|tema|tipografi|font|arayüz|arayuz|görsel|gorsel|ui|ux|modern|estetik|mobil|responsive|animasyon|buton|kart|jüri|juri|vitrin|figma|kontrast/gi) || []).length;
+  const devHits = (goalText.match(/özellik|ozellik|fonksiyon|hata|bug|api|veritabanı|veritabani|supabase|gitmappdb|auth|giriş|giris|backend|sunucu|kod|mimari|test|performans|entegrasyon|bağla|bagla|panel|crud|hesapla|uygulama|takip|hamile|gebelik|ekle|düzenle|duzenle|sil|form|kayıt|kayit|grafik|rapor|oyun|3\s*boyutlu|3d|derinlik|çalışır|calisir|işlev|islev|senkron/gi) || []).length;
   const deliverHits = (goalText.match(/yayın|yayin|canlı|canli|deploy|hostinger|vps|domain|masaüstü|masaustu|yerleşik|yerlesik|electron|tauri|uçtan uca|uctan uca|teslim/gi) || []).length;
 
   let recommended = "development";
@@ -168,12 +168,12 @@ export function recommendPurpose({ inspected = null, html = "", goal = "", reque
   if (deliverHits >= 1 && (designHits + devHits >= 1 || inspected)) {
     recommended = "full_delivery";
     reason = "Hem geliştirme/iyileştirme hem de yayınlama veya masaüstü paketleme hedefi algılandı; uçtan uca teslim hattı en hızlı sonucu verir.";
+  } else if (devHits >= 1 && devHits >= designHits - 1) {
+    recommended = "development";
+    reason = "İstek çalışan işlev, veri/backend katmanı veya teknik geliştirme içeriyor; Geliştirme Odaklı akış önerilir.";
   } else if (designHits > devHits) {
     recommended = "design";
     reason = "İstek görsel düzen, tema, arayüz ve kullanıcı deneyimine odaklanıyor; mevcut işlevleri koruyan Tasarım Odaklı akış önerilir.";
-  } else if (devHits > 0) {
-    recommended = "development";
-    reason = "İstek yeni işlev, veri/bağdaştırıcı entegrasyonu veya teknik geliştirme içeriyor; Geliştirme Odaklı akış önerilir.";
   } else if (inspected) {
     const hasChecksIssue = (inspected.checks || []).some((c) => c.st === "fail" || c.st === "warn");
     if (inspected.kind === "static" && !hasChecksIssue) {
@@ -187,8 +187,8 @@ export function recommendPurpose({ inspected = null, html = "", goal = "", reque
       reason = "Depo incelemesi tamamlandı; iyileştirme, bağdaştırıcı ve yayın adımlarını tek planda birleştiren Tam Teslim önerilir.";
     }
   } else if (html) {
-    recommended = "design";
-    reason = "Çalışan bir önizleme mevcut; görsel iyileştirme için Tasarım, yeni özellik için Geliştirme seçebilirsin.";
+    recommended = "development";
+    reason = "Mevcut önizleme üzerinde çalışan işlev, veri/backend veya görsel geliştirme için Geliştirme Odaklı akış önerilir.";
   } else {
     recommended = "full_delivery";
     reason = "Sıfırdan uçtan uca geliştirme ve yayın akışı önerilir.";

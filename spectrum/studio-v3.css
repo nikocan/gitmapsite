@@ -53,7 +53,7 @@
     --sv3-shine: #FF92B0;
   }
 
-  /* 1. Yan menü: gece antrasit, gündüz kırık beyaz */
+  /* 1. Yan menü: gece antrasit, gündüz kırık beyaz (iPad/iOS üst güvenli alan dahil) */
   :root[data-spectrum] #root .app.work-shell > aside.side.cc-side {
     background: var(--sv3-side) !important;
     background-image: none !important;
@@ -62,6 +62,8 @@
     box-shadow: none !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
+    padding-top: env(safe-area-inset-top, 0px) !important;
+    box-sizing: border-box !important;
   }
 
   :root[data-spectrum] #root .app.work-shell > aside.side.cc-side :is(.sv-word, .logo strong, .ag-side-sec-head, .ag-side-sec-head span) {
@@ -593,6 +595,10 @@
   }
 
   /* Telefon menüsü (#mobile-navigation) masaüstü menüsüyle aynı düğme ve başlık renklerini alır */
+  :root[data-spectrum] #root .app.work-shell #mobile-navigation {
+    padding-top: env(safe-area-inset-top, 0px) !important;
+    box-sizing: border-box !important;
+  }
   :root[data-spectrum] #root .app.work-shell #mobile-navigation :is(.ag-side-new-chat, .ag-side-sec-add, .ag-side-filter-btn) {
     background: var(--sv3-raised) !important;
     border: 1px solid var(--sv3-line) !important;
@@ -797,6 +803,7 @@
   }
   :root[data-spectrum] #root .app.work-shell {
     --workspace-bg: #121214 !important;
+    --oti-bg: #121214 !important;
     --paper: #1B1B1F !important;
     --wash: #121214 !important;
     --ink: #F5F5F7 !important;
@@ -809,6 +816,7 @@
   }
   :root[data-spectrum="light"] #root .app.work-shell {
     --workspace-bg: #FFFFFF !important;
+    --oti-bg: #FFFFFF !important;
     --paper: #FFFFFF !important;
     --wash: #F7F7F6 !important;
     --ink: #0D0C22 !important;
@@ -820,37 +828,50 @@
     --gm-guard-bg: #FFFFFF !important;
   }
 
-  /* Oti boştayken ana sayfa ışığı: antrasit zemin, yumuşak pembe-mor parıltı (hareket aynı) */
-  :root[data-spectrum] #root .app.work-shell[data-oti-active="false"] > .oti-night-veil.is-active:not(.is-oti-live) {
+  /* v9.49.0 Başlangıç ekranı arka planı tüm kabuk ve Oti ekranlarında (canlı/etkin dahil) korunur */
+  :root[data-spectrum] #root .app.work-shell .oti-conversation[data-oti-chat] {
+    background: #121214 !important;
+    background-image: none !important;
+  }
+  :is(html.light, html[data-theme="light"], html[data-appearance="light"], :root[data-spectrum="light"]) #root .app.work-shell .oti-conversation[data-oti-chat] {
+    background: #FFFFFF !important;
+    background-image: none !important;
+  }
+  :root[data-spectrum] #root .app.work-shell .oti-night-veil.is-active {
     background-color: #121214 !important;
   }
-  :root[data-spectrum] #root .app.work-shell[data-oti-active="false"] > .oti-night-veil.is-active:not(.is-oti-live) .oti-veil-glow {
+  :root[data-spectrum] #root .app.work-shell .oti-night-veil.is-active .oti-veil-glow {
     background:
       radial-gradient(ellipse 90% 60% at 52% 92%, rgba(230, 0, 35, 0.26) 0%, rgba(234, 76, 137, 0.18) 42%, transparent 82%),
       radial-gradient(ellipse 60% 50% at 88% 80%, rgba(139, 124, 246, 0.16) 0%, transparent 72%) !important;
   }
-  :root[data-spectrum] #root .app.work-shell[data-oti-active="false"] > .oti-night-veil.is-active:not(.is-oti-live) .oti-veil-stream {
+  :root[data-spectrum] #root .app.work-shell .oti-night-veil.is-active .oti-veil-stream {
     background: linear-gradient(118deg, transparent 18%, rgba(234, 76, 137, 0.14) 46%, rgba(139, 124, 246, 0.12) 62%, transparent 84%) !important;
   }
-  :root[data-spectrum] #root .app.work-shell[data-oti-active="false"] > .oti-night-veil.is-active:not(.is-oti-live) .oti-veil-mist {
+  :root[data-spectrum] #root .app.work-shell .oti-night-veil.is-active .oti-veil-mist {
     background: radial-gradient(circle 46vmax at 50% 18%, rgba(255, 255, 255, 0.03) 0%, transparent 66%) !important;
   }
-  :root[data-spectrum="light"] #root .app.work-shell[data-oti-active="false"] > .oti-night-veil.is-active:not(.is-oti-live) {
+  :is(html.light, html[data-theme="light"], html[data-appearance="light"], :root[data-spectrum="light"]) #root .app.work-shell .oti-night-veil.is-active {
     background-color: #FFFFFF !important;
   }
-  :root[data-spectrum="light"] #root .app.work-shell[data-oti-active="false"] > .oti-night-veil.is-active:not(.is-oti-live) .oti-veil-glow {
+  :is(html.light, html[data-theme="light"], html[data-appearance="light"], :root[data-spectrum="light"]) #root .app.work-shell .oti-night-veil.is-active .oti-veil-glow {
     background:
       radial-gradient(ellipse 96% 62% at 50% 96%, rgba(255, 146, 176, 0.34) 0%, rgba(234, 76, 137, 0.14) 46%, transparent 84%),
       radial-gradient(ellipse 62% 52% at 86% 78%, rgba(139, 124, 246, 0.14) 0%, transparent 72%) !important;
   }
-  :root[data-spectrum="light"] #root .app.work-shell[data-oti-active="false"] > .oti-night-veil.is-active:not(.is-oti-live) .oti-veil-stream {
+  :is(html.light, html[data-theme="light"], html[data-appearance="light"], :root[data-spectrum="light"]) #root .app.work-shell .oti-night-veil.is-active .oti-veil-stream {
     background: linear-gradient(115deg, transparent 18%, rgba(255, 146, 176, 0.18) 46%, rgba(139, 124, 246, 0.12) 62%, transparent 84%) !important;
   }
-  :root[data-spectrum="light"] #root .app.work-shell[data-oti-active="false"] > .oti-night-veil.is-active:not(.is-oti-live) .oti-veil-mist {
+  :is(html.light, html[data-theme="light"], html[data-appearance="light"], :root[data-spectrum="light"]) #root .app.work-shell .oti-night-veil.is-active .oti-veil-mist {
     background: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(255, 255, 255, 0.5) 34%, rgba(255, 255, 255, 0) 62%) !important;
   }
   /* Ana sayfa ışık halkası pembe tonda */
   :root[data-spectrum] #root .app.work-shell .gm-home-light {
     filter: hue-rotate(118deg) saturate(1.1) !important;
+  }
+  /* v9.50.1 Parlak ışık halkası artık ortak OtiNightVeil içinde çizilir; ana sayfa/stüdyo başlangıcında çift çizim önlenir */
+  :root[data-spectrum] #root .app.work-shell:has(> .oti-night-veil.is-active .oti-veil-arc) .gm-home-light::before,
+  :root[data-spectrum] #root .app.work-shell:has(> .oti-night-veil.is-active .oti-veil-arc) .gm-home-light::after {
+    opacity: 0 !important;
   }
 }

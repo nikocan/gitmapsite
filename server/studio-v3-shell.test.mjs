@@ -84,15 +84,35 @@ test("v9.30.0 Pin + top renkleri gece/gündüz, durum işaretleri ve Yan sohbet"
   assert.match(js, /<\$\{SideChat\} context=\$\{context\} hidden=\$\{tab !== "chat"\}\/>/);
 });
 
-test("v9.30.1 ana zemin antrasit, Oti canlıyken ışık perdesi korunur", () => {
+test("v9.49.0 başlangıç arka planı tüm kabuk ve Oti ekranlarında (canlı/etkin dahil) korunur", () => {
   const css = read("spectrum/studio-v3.css");
-  assert.match(css, /:root\[data-spectrum\] #root \.app\.work-shell \{[^}]*--paper: #1B1B1F !important;[^}]*--wash: #121214 !important;/);
-  assert.match(css, /:root\[data-spectrum="light"\] #root \.app\.work-shell \{[^}]*--paper: #FFFFFF !important;/);
+  const serene = read("spectrum/serene-studio.css");
+  const aurora = read("spectrum/dot-aurora.css");
+  const call = read("spectrum/dot-call.css");
+  const spatial = read("spectrum/dot-spatial.css");
+  assert.match(css, /:root\[data-spectrum\] #root \.app\.work-shell \{[^}]*--oti-bg: #121214 !important;[^}]*--paper: #1B1B1F !important;[^}]*--wash: #121214 !important;/);
+  assert.match(css, /:root\[data-spectrum="light"\] #root \.app\.work-shell \{[^}]*--oti-bg: #FFFFFF !important;[^}]*--paper: #FFFFFF !important;/);
   const veil = css.match(/[^{}]*\.oti-night-veil[^{}]*\{/g) || [];
   assert.ok(veil.length >= 4);
   for (const sel of veil) {
-    assert.match(sel, /\[data-oti-active="false"\] > \.oti-night-veil\.is-active:not\(\.is-oti-live\)/, "Oti canlıyken perdeye dokunulmaz: " + sel.trim());
+    assert.match(sel, /\.app\.work-shell(?:\s+|:has\(>\s*)\.oti-night-veil\.is-active/, "başlangıç perdesi kabuk ve Oti'de geçerli olmalı: " + sel.trim());
+    assert.doesNotMatch(sel, /\[data-oti-active="false"\]|:not\(\.is-oti-live\)/, "Oti canlıyken veya arka plan işi varken eski mavi perdeye düşmemeli: " + sel.trim());
   }
+  assert.doesNotMatch(serene, /#060913|rgba\(59,\s*130,\s*246,\s*0\.(?:44|50)|rgba\(34,\s*211,\s*238,\s*0\.34/, "serene-studio.css eski mavi/camgöbeği aurora içermemeli");
+  assert.doesNotMatch(aurora, /#101726|#f9fbff|rgba\(69,100,206|rgba\(106,149,247/, "dot-aurora.css eski mavi zemin içermemeli");
+  assert.doesNotMatch(call, /#0d1014|#142029/, "dot-call.css eski lacivert zemin içermemeli");
+  assert.doesNotMatch(spatial, /#0d1017|rgba\(9,\s*13,\s*17/, "dot-spatial.css eski lacivert zemin içermemeli");
   const html = read("index.html");
-  assert.match(html, /\{v:"9\.30\.1",date:"2026-12-19",items:\[\n  "Ana zemin de antrasit/);
+  assert.match(html, /\{v:"9\.49\.0",date:"2026-12-20",items:\[/);
+});
+
+test("v9.50.2 parlak ışıklı üst kavis ortak perdede ve çift çizimsiz çalışır", () => {
+  const chrome = read("spectrum/antigravity-chrome.js");
+  const serene = read("spectrum/serene-studio.css");
+  const css = read("spectrum/studio-v3.css");
+  const html = read("index.html");
+  assert.match(chrome, /<span class="oti-veil-arc"><\/span>/);
+  assert.match(serene, /\.oti-night-veil\.is-active \.oti-veil-arc::before[\s\S]*radial-gradient\(/);
+  assert.match(css, /\.app\.work-shell:has\(> \.oti-night-veil\.is-active \.oti-veil-arc\) \.gm-home-light::before/);
+  assert.match(html, /\{v:"9\.50\.2",date:"2026-12-20",items:\[/);
 });

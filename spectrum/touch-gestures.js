@@ -545,24 +545,25 @@
     const vw = Number.isFinite(viewportW) && viewportW > 0 ? viewportW : 1280;
     const docked = !!opts.docked;
     const navW = Number.isFinite(opts.navW) ? opts.navW : 56;
-    const min = 340;
-    const safeDockMax = Math.max(min, vw - navW - 540);
+    const min = 320;
+    const safeDockMax = Math.max(min, vw - navW - 300);
     const max = docked
-      ? Math.max(min, Math.min(600, safeDockMax))
-      : Math.max(min, Math.min(600, Math.round(vw * 0.52)));
-    const defaultW = clamp(Math.round(vw * 0.36), Math.min(380, max), Math.min(460, max));
-    const wideAllowed = !docked || vw >= 1360;
-    const wideW = Math.min(720, Math.max(max + 40, Math.round(vw * 0.62)));
-    const closeBelow = 270;
-    const closeMidpoint = Math.round((closeBelow + min) / 2); // 305px
-    const wideAbove = Math.max(max + 44, Math.round(vw * 0.56));
+      ? Math.max(min, Math.min(Math.round(vw * 0.72), safeDockMax))
+      : Math.max(min, Math.round(vw * 0.78));
+    const defaultW = clamp(Math.round(vw * 0.48), Math.min(380, max), Math.min(680, max));
+    const wideAllowed = !docked || vw >= 1024;
+    const wideW = Math.min(Math.round(vw * 0.72), Math.max(max, 760));
+    const closeBelow = 240;
+    const closeMidpoint = Math.round((closeBelow + min) / 2);
+    const wideAbove = Math.max(max + 36, Math.round(vw * 0.66));
     return { min, defaultW, max, wideW, wideAllowed, closeBelow, closeMidpoint, wideAbove };
   }
 
   function resolveRightDrag(rawW, viewportW, opts = {}) {
     const b = rightBounds(viewportW, opts);
     const raw = Number.isFinite(rawW) ? rawW : b.defaultW;
-    if (raw < b.closeMidpoint) {
+    const dx = Number.isFinite(opts.dx) ? opts.dx : 0;
+    if (raw < b.closeMidpoint || dx >= 130) {
       const preview = Math.max(240, Math.round(240 + Math.max(0, raw - 200) * 0.55));
       return { intent: "close", previewWidth: preview, label: "Kapat →", snapping: true, dim: true, tone: "warn" };
     }
@@ -571,14 +572,14 @@
     }
     if (raw > b.wideAbove && b.wideAllowed) {
       const preview = Math.min(b.wideW + 14, Math.round(b.max + (raw - b.max) * 0.45));
-      return { intent: "wide", previewWidth: preview, label: "← Geniş Odak", snapping: true, dim: false, tone: "accent" };
+      return { intent: "wide", previewWidth: preview, label: "Geniş görünüm", snapping: true, dim: false, tone: "accent" };
     }
     if (raw > b.max) {
       const preview = Math.min(b.max + 14, Math.round(b.max + (raw - b.max) * 0.14));
       return { intent: "max", previewWidth: preview, label: opts.docked ? `${b.max}px · Orta alan koruması` : `${b.max}px · Maks`, snapping: true, dim: false, tone: "accent" };
     }
     if (Math.abs(raw - b.defaultW) <= 12) {
-      return { intent: "default", previewWidth: b.defaultW, label: `${b.defaultW}px · İdeal`, snapping: true, dim: false, tone: "accent" };
+      return { intent: "default", previewWidth: b.defaultW, label: `${b.defaultW}px · Yarım`, snapping: true, dim: false, tone: "accent" };
     }
     const px = Math.round(raw);
     return { intent: "resize", previewWidth: px, label: `${px}px`, snapping: false, dim: false, tone: "neutral" };
@@ -587,7 +588,8 @@
   function commitRightSnap(rawW, viewportW, opts = {}) {
     const b = rightBounds(viewportW, opts);
     const raw = Number.isFinite(rawW) ? rawW : b.defaultW;
-    if (raw < b.closeMidpoint) {
+    const dx = Number.isFinite(opts.dx) ? opts.dx : 0;
+    if (raw < b.closeMidpoint || dx >= 130) {
       return { action: "close", width: b.defaultW, wide: false };
     }
     if (raw > b.wideAbove && b.wideAllowed) {
