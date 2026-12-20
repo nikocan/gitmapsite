@@ -1598,6 +1598,18 @@ addEventListener("appinstalled",()=>{GMD.installEvt=null;window.__gmInstallPromp
  const typing=()=>isEditable(document.activeElement);
  const touchLike=()=>GMD.touch()||GMD.ios||GMD.android||(navigator.maxTouchPoints||0)>0;
  let prevAppH=-1,prevVvh=-1,prevVvTop=-1,prevKb=-1,prevKbH=-1,prevOpen=null,lastRevealedEl=null,rafId=0,timers=[];
+ let baseH=0,baseOrient="";
+ const resetWindowScroll=()=>{
+  let didReset=false;
+  const body=document.body;
+  if(window.scrollY>0||window.scrollX>0||root.scrollTop>0||(body&&body.scrollTop>0)){
+   didReset=true;
+   try{window.scrollTo(0,0)}catch{}
+   try{root.scrollTop=0}catch{}
+   try{if(body)body.scrollTop=0}catch{}
+  }
+  return didReset;
+ };
  const revealInInnerScroll=(ae,vt,vh)=>{
   // SideChat, Studio prompt veya Oti sohbet alanına odaklanıldığında kardeş mesaj listesini en alta kaydır
   const sideChat=ae?.closest?.(".gm-side-chat");
@@ -1633,6 +1645,7 @@ addEventListener("appinstalled",()=>{GMD.installEvt=null;window.__gmInstallPromp
  const sync=()=>{
   rafId=0;
   try{
+   const iw=Math.max(0,Math.round(window.innerWidth||0));
    const ih=Math.max(0,Math.round(window.innerHeight||0));
    const vh=vv?Math.max(0,Math.round(vv.height)):ih;
    const vt=vv?Math.max(0,Math.round(vv.offsetTop||0)):0;
@@ -1640,9 +1653,16 @@ addEventListener("appinstalled",()=>{GMD.installEvt=null;window.__gmInstallPromp
    const rawKb=Math.max(0,ih-vh);
    const ae=document.activeElement;
    const activeTyping=isEditable(ae);
+   const orient=(iw>=ih?"L":"P")+":"+Math.round(iw/64);
+   if(!activeTyping){
+    if(orient!==baseOrient||vt===0){baseOrient=orient;baseH=Math.max(ih,vh)}
+   }else if(orient!==baseOrient){
+    baseOrient=orient;baseH=Math.max(ih,vh);
+   }
+   const resizedKb=touchLike()&&baseH>0?Math.max(0,baseH-vh):0;
    const androidResized=touchLike()&&GMD.android&&activeTyping&&(screen.height-vh>180);
-   const open=activeTyping&&!zoomed&&(prevOpen?(rawKb>=60||androidResized):(rawKb>100||androidResized));
-   const kb=open?rawKb:0;
+   const open=activeTyping&&!zoomed&&(prevOpen?(rawKb>=60||resizedKb>=60||androidResized||(touchLike()&&vt>20)):(rawKb>100||resizedKb>100||androidResized||(touchLike()&&vt>40)));
+   const kb=open?Math.max(rawKb,resizedKb):0;
    const kbH=open?vh:ih;
    if(ih!==prevAppH){prevAppH=ih;root.style.setProperty("--app-h",ih+"px")}
    if(vh!==prevVvh){prevVvh=vh;root.style.setProperty("--vvh",vh+"px");root.style.setProperty("--vv-h",vh+"px")}
@@ -1655,8 +1675,10 @@ addEventListener("appinstalled",()=>{GMD.installEvt=null;window.__gmInstallPromp
     root.classList.toggle("kb-open",open);
     root.dataset.kbOpen=open?"true":"false";
    }
+   if(open||(wasOpen&&!open)||(activeTyping&&touchLike()&&document.querySelector(".app.work-shell"))){
+    if(resetWindowScroll())schedule();
+   }
    if(!open){lastRevealedEl=null;return}
-   if(window.scrollY>0||window.scrollX>0){try{window.scrollTo(0,0)}catch{}}
    if(!wasOpen||ae!==lastRevealedEl){
     lastRevealedEl=ae;
     revealInInnerScroll(ae,vt,vh);
@@ -1668,10 +1690,11 @@ addEventListener("appinstalled",()=>{GMD.installEvt=null;window.__gmInstallPromp
  const scheduleLater=ms=>{const id=setTimeout(()=>{timers=timers.filter(x=>x!==id);schedule()},ms);timers.push(id)};
  window.GitmappViewportSync=schedule;
  addEventListener("resize",schedule,{passive:true});
+ addEventListener("scroll",schedule,{passive:true});
  addEventListener("orientationchange",()=>scheduleLater(250),{passive:true});
  addEventListener("pageshow",schedule,{passive:true});
  if(vv){vv.addEventListener("resize",schedule,{passive:true});vv.addEventListener("scroll",schedule,{passive:true})}
- addEventListener("focusin",()=>{scheduleLater(60);scheduleLater(180);scheduleLater(380)},{passive:true});
+ addEventListener("focusin",()=>{schedule();scheduleLater(60);scheduleLater(180);scheduleLater(350);scheduleLater(550)},{passive:true});
  addEventListener("focusout",()=>{scheduleLater(120);scheduleLater(280)},{passive:true});
  document.addEventListener("visibilitychange",()=>{if(!document.hidden){GMD.badge(0);if(GMD.wantAwake)GMD.keepAwake(true);scheduleLater(100)}});
  sync();

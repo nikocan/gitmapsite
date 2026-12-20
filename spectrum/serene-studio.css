@@ -1355,6 +1355,35 @@
   max-height: min(calc(var(--vvh, var(--app-h, 720px)) * 0.32), 180px);
   overflow-y: auto;
 }
+:root[data-spectrum].kb-open #root,
+:root[data-spectrum][data-kb-open="true"] #root {
+  overflow: visible !important;
+}
+:root[data-spectrum].kb-open #root .app.work-shell,
+:root[data-spectrum][data-kb-open="true"] #root .app.work-shell {
+  --app-h: var(--vvh, var(--vv-h));
+  --safe-b: 0px;
+  position: fixed !important;
+  top: var(--vv-top, 0px) !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: auto !important;
+  width: 100% !important;
+  height: var(--vvh, var(--app-h)) !important;
+  max-height: var(--vvh, var(--app-h)) !important;
+  overflow: hidden !important;
+  overscroll-behavior: none !important;
+}
+:root[data-spectrum].kb-open #root .app.work-shell[data-screen="studio"] .studio-room-start,
+:root[data-spectrum][data-kb-open="true"] #root .app.work-shell[data-screen="studio"] .studio-room-start {
+  min-height: 0 !important;
+  padding-block: 10px 12px !important;
+  gap: 10px !important;
+}
+:root[data-spectrum].kb-open #root .app.work-shell[data-screen="studio"] .studio-room-welcome,
+:root[data-spectrum][data-kb-open="true"] #root .app.work-shell[data-screen="studio"] .studio-room-welcome {
+  padding-top: 4px !important;
+}
 
 /* v9.49.0 — Shell-wide non-overlapping table & in-table button safeguards */
 :root[data-spectrum] .work-shell .main :is(.adm-table, .rep-table, .table-wrap, .fs-table-wrap, .ux-t) {

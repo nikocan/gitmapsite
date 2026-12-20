@@ -104,7 +104,7 @@
 <link rel="stylesheet" href="next-design/studio.css?v=9.43.1">
 <script src="next-design/tokens.js?v=6.62.0"></script>
 <script src="next-design/studio.js?v=9.38.0"></script>
-<link rel="stylesheet" href="spectrum/mobile-workspace.css?v=9.50.6">
+<link rel="stylesheet" href="spectrum/mobile-workspace.css?v=9.50.7">
 <link rel="stylesheet" href="spectrum/right-web-panel.css?v=9.50.6">
 <link rel="stylesheet" href="spectrum/github-panel.css?v=9.43.1">
 <link rel="stylesheet" href="spectrum/publish-center.css?v=9.43.1">
@@ -244,7 +244,7 @@
 <script src="spectrum/download-legal.js?v=9.23.0"></script>
 <link rel="stylesheet" href="spectrum/visual-guide.css?v=9.43.1">
 <script src="spectrum/visual-guide.js?v=9.25.0"></script>
-<link rel="stylesheet" href="spectrum/serene-studio.css?v=9.50.5">
+<link rel="stylesheet" href="spectrum/serene-studio.css?v=9.50.7">
 <link rel="stylesheet" href="spectrum/studio-v3.css?v=9.50.2">
 <link rel="stylesheet" href="spectrum/oti-flow.css?v=9.43.1">
 <link rel="stylesheet" href="spectrum/oti-workspace.css?v=9.50.5">
@@ -342,8 +342,12 @@ const ContentReportDialog=p=>React.createElement(getGmDlLegal().ContentReportDia
 const AdminComplianceReports=p=>React.createElement(getGmDlLegal().AdminComplianceReports,p);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.50.6";
+const VERSION="9.50.7";
 const CHANGELOG=[
+ {v:"9.50.7",date:"2026-12-20",items:[
+  "iPad ve mobilde prompt alanına dokununca ekranın yukarı kayıp boş kalması düzeltildi: klavye açıkken çalışma alanı artık güvenli biçimde görünür alana sabitleniyor ve üst kapsayıcı tarafından kesilmiyor.",
+  "iPad ana ekran uygulaması (PWA) dahil ekran yüksekliği değişen durumlarda klavye algılama ve sayfa kaydırma sıfırlaması güçlendirildi; sağ panel arka plan kilidi ve boş Stüdyo yerleşimi klavye üstüne uyumlu hâle getirildi."
+ ]},
  {v:"9.50.6",date:"2026-12-20",items:[
   "iPad ve mobilde klavye açılınca prompt/yan sohbet alanının boş kalma sorunu tüm uygulamada giderildi: sağ panel (normal ve tam ekran), yan sohbet, Oti, açılır pencereler ve arka plan katmanları canlı visualViewport yüksekliğine kilitlendi ve odaklanınca son mesajlar görünür kalıyor.",
   "Sol kenardaki kalın pembe tutamaç ve rahatsız edici sürükleme rozeti kaldırıldı; tam ekranda ve dar ekranlarda gizlenen ince bir ayırıcı çizgi ile başlıkta tek dokunuşlu Yarım / Geniş / Tam boyut düğmeleri ve belirgin Kapat düğmesi eklendi.",
@@ -2134,7 +2138,7 @@ function deployProfile(repo,pkg){
 
 /* ================= BİLEŞENLER ================= */
 </script>
-<script src="spectrum/seven-workspace.js?v=9.50.6"></script>
+<script src="spectrum/seven-workspace.js?v=9.50.7"></script>
 <script>const {InfoHelp}=window.GitmappInfoHelp.makeComponent({React,html,Icon});</script>
 <script src="spectrum/seven-tools.js?v=9.50.4"></script>
 <script src="spectrum/studio-delivery.js?v=9.24.0"></script>
