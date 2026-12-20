@@ -360,6 +360,7 @@ html:not(.rm) .work-shell .thread-nav .thread-row-wrap .thread-link > span.gm-li
  .work-shell .spectrum-workspace-tabs button {padding:0 7px!important}
  .work-shell .studio-pane-grow {display:none!important}
  .work-shell .ag-right-panel.open {inset:0!important;width:100%!important;max-width:100%!important;height:var(--app-h)!important;padding-top:env(safe-area-inset-top,0px)}
+ html.kb-open .work-shell .ag-right-panel.open {top:var(--vv-top,0px)!important;bottom:auto!important;height:var(--vvh,var(--app-h))!important;max-height:var(--vvh,var(--app-h))!important}
 }
 @media(max-width:660px){
  .work-bar[data-navigation=workspace] .gm-top-tab {width:38px!important}
