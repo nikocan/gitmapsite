@@ -598,15 +598,41 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   const sync=()=>{
    if(followChat.current){chat.scrollTop=chat.scrollHeight;setChatAway(false)}
    chat.dataset.scrolled=chat.scrollTop>8?"true":"false";
+   chat.dataset.moreBottom=(chat.scrollHeight-chat.clientHeight-chat.scrollTop)>16?"true":"false";
   };
   if(typeof requestAnimationFrame==="function"){raf=requestAnimationFrame(sync)}else{sync()}
   return()=>{if(raf&&typeof cancelAnimationFrame==="function")cancelAnimationFrame(raf)};
  },[st.msgs,busy,plan,todo,live]);
+ useEffect(()=>{
+  const chat=chatRef.current;
+  const wsChat=chat?.closest?.(".ws-chat");
+  if(!chat||!wsChat)return;
+  const measure=()=>{
+   const inEl=wsChat.querySelector(":scope > .ws-in");
+   const dockEl=wsChat.querySelector(":scope > .gm-studio-live-dock");
+   const compH=inEl?Math.ceil(inEl.getBoundingClientRect().height):0;
+   const dockH=dockEl?Math.ceil(dockEl.getBoundingClientRect().height+8):0;
+   wsChat.style.setProperty("--studio-composer-h",compH+"px");
+   wsChat.style.setProperty("--studio-dock-h",dockH+"px");
+   chat.dataset.scrolled=chat.scrollTop>8?"true":"false";
+   chat.dataset.moreBottom=(chat.scrollHeight-chat.clientHeight-chat.scrollTop)>16?"true":"false";
+  };
+  measure();
+  if(typeof ResizeObserver!=="function")return;
+  const ro=new ResizeObserver(measure);
+  ro.observe(chat);
+  const inEl=wsChat.querySelector(":scope > .ws-in");
+  const dockEl=wsChat.querySelector(":scope > .gm-studio-live-dock");
+  if(inEl)ro.observe(inEl);
+  if(dockEl)ro.observe(dockEl);
+  return()=>ro.disconnect();
+ },[magicMode,captureTick,queue.length,busy,todo,plan,autoHealedNote,focused,paneOpen]);
  function chatScrolled(e){
   const chat=e.currentTarget;
   const near=conversationShouldFollow(chat);
   followChat.current=near;
   chat.dataset.scrolled=chat.scrollTop>8?"true":"false";
+  chat.dataset.moreBottom=(chat.scrollHeight-chat.clientHeight-chat.scrollTop)>16?"true":"false";
   setChatAway(!near&&chat.scrollHeight-chat.clientHeight>64);
  }
  function scrollChatBottom(){
@@ -2721,7 +2747,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
      ["pen","Tasarımı düzenle",openDesign,false,"design"],
      ["branch","Dallar ve sürüm kontrolü",()=>setGitOpen(true),saving||!st.html,"git"],
      ["send","Yayınla",publish,saving||busy||!st.html||!!st.gitContext,"yayinla"],
-     ["image","Görsel Atölyesi",()=>openImageWorkspace(),false,"image-workspace"],["sliders","Proje ayarları: şablon, eklentiler",()=>setTimeout(()=>{setSuMin(false);setPmOpen(true)}),false,"proj"],["branch","Dallar ve sürüm kontrolü",()=>setGitOpen(true),saving||!st.html,"dallar"],["save",st.gitContext?"Dala commit kaydet":"Şimdi kaydet",()=>save(),saving||busy||!st.html,"kaydet"],
+     ["image","Görsel Atölyesi",()=>openImageWorkspace(),false,"image-workspace"],["sliders","Proje ayarları: şablon, eklentiler",()=>setTimeout(()=>{setSuMin(false);setPmOpen(true)}),false,"proj"],["save",st.gitContext?"Dala commit kaydet":"Şimdi kaydet",()=>save(),saving||busy||!st.html,"kaydet"],
      ["rocket","Plan ve dağıtım",()=>openDesk("release"),false,"delivery"],
      ["github","Depo & Amaç Planlama",()=>setPipelineModal({tab:"repo",repo:st.gitContext?.repo||st.githubRepo||""}),false,"repo-pipeline"],["plug","Bağlantılar & Masaüstü",()=>setPipelineModal({tab:"delivery",repo:st.gitContext?.repo||st.githubRepo||""}),false,"delivery-hub"],["star","Ödüllü Web & Sunum",()=>setAwardOpen(true),false,"award-showcase"],["sparkles","Siteyi /jüri ile puanla",runJury,false,"run-jury"],["wrench","Araç takımı",()=>go("araclar"),false,"araclar"],
      ["list","Bu sohbetteki işler",()=>setFhOpen(true),!st.msgs.length,"conversation-tasks"],["gem","Kullanım",()=>dispatchEvent(new CustomEvent("gm:dock-panel",{detail:"kullanim"})),false,"usage"],["copy","Etkinlik",openActivity,false,"activity"],["more","Oturum işlemleri",()=>dispatchEvent(new CustomEvent("gm:dock-panel",{detail:"more"})),false,"session-actions"],
@@ -2752,7 +2778,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
         ${planDoc&&html`<button type="button" class="gm-dock-chip is-accent" onClick=${()=>openDesk("doc",planDoc.id===plan?.docId?null:planDoc)} title="Uygulama planını aç"><${Icon} n="compass" s=${13}/><span>${planDoc.name||"PLAN.md"}</span></button>`}
         ${todoItems.length>0&&html`<button type="button" class="gm-dock-chip" onClick=${()=>chatRef.current?.querySelector(".todo-card,[class*=todo]")?.scrollIntoView({block:"center",behavior:"smooth"})} title="Görev listesine git"><${Icon} n="list" s=${13}/><span>${todoDone}/${todoItems.length} adım</span></button>`}
         ${st.designProfile&&html`<button type="button" class="gm-dock-chip" onClick=${()=>{revealOutput("preview");setDnaOpen(true)}} title="Yakalanan tasarım DNA’sını aç"><${Icon} n="dna" s=${13}/><span>Web DNA</span></button>`}
-        ${chatAway&&html`<button type="button" class="gm-dock-chip" onClick=${scrollChatBottom} title="Son yanıta in"><${Icon} n="arrowDown" s=${13}/><span>En sona git</span></button>`}
+        ${chatAway&&focused&&html`<button type="button" class="gm-dock-chip" onClick=${scrollChatBottom} title="Son yanıta in"><${Icon} n="arrowDown" s=${13}/><span>En sona git</span></button>`}
        </span>
       </div>
       <span class="gm-dock-help">${window.GitmappInfoHelp?.render?.("studio",{compact:true})}</span>
@@ -2773,7 +2799,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
     </div>
     ${chatAway&&!focused&&html`<button type="button" class="gm-scroll-down" aria-label="En alta in" title="En alta in" onClick=${scrollChatBottom}><${Icon} n="arrowDown" s=${16} w=${2}/></button>`}
     <${MagicPromptHost} mode=${magicMode} setMode=${setMagicMode} shape=${magicShape} setShape=${setMagicShape} fullscreen=${canvasFullscreen&&paneOpen} busy=${busy}>
-    <div class=${"ws-in"+(editing?" design-composer":"")}>${(()=>{const capList=window.GitmappCaptureStore?.list?.()||[];return capList.length>0&&html`<div class="gm-studio-cap-pill" role="status"><button type="button" class="chip" onClick=${()=>{const txt=window.GitmappCaptureStore.buildPrompt(capList,"app");if(txt){setInput(p=>(p?p+"\n\n":"")+txt);requestAnimationFrame(()=>document.querySelector("textarea.gta")?.focus())}}}><${Icon} n="sparkles" s=${12}/> ${capList.length} yakalanan kaynağı ekle</button><button type="button" class="chip" onClick=${()=>{dispatchEvent(new CustomEvent("gm:open-web-capture",{detail:{mode:"tray"}}))}}>Sepet</button></div>`;})()}${queue.length>0&&html`<${QueuedMessagesDock} items=${queue} busy=${busy||!!todo?.running} paused=${queuePaused} onTogglePause=${()=>setQueuePaused(p=>!p)} onEdit=${(id,txt)=>setQueue(x=>updateQueueItem(x,id,{text:txt}))} onMove=${(id,d)=>setQueue(x=>reorderQueueItem(x,id,d))} onRemove=${id=>setQueue(x=>removeQueueItem(x,id))} onClear=${()=>setQueue([])} onLoadToComposer=${item=>{setQueue(x=>removeQueueItem(x,item.id));setInput(item.text||"");requestAnimationFrame(()=>document.querySelector("textarea.gta")?.focus())}} onSendNow=${sendQueuedStudioNow}/>`}${prompt()}</div>
+    <div class=${"ws-in"+(editing?" design-composer":"")}>${(()=>{const capList=window.GitmappCaptureStore?.list?.()||[];return capList.length>0&&html`<div class="gm-studio-cap-pill" role="status"><button type="button" class="chip" onClick=${()=>{const txt=window.GitmappCaptureStore.buildPrompt(capList,prefs.kind||"app");if(txt){setInput(p=>(p?p+"\n\n":"")+txt);requestAnimationFrame(()=>document.querySelector("textarea.gta")?.focus())}}}><${Icon} n="sparkles" s=${12}/> ${capList.length} yakalanan kaynağı ekle</button><button type="button" class="chip" onClick=${()=>{dispatchEvent(new CustomEvent("gm:open-web-capture",{detail:{mode:"tray"}}))}}>Sepet</button></div>`;})()}${queue.length>0&&html`<${QueuedMessagesDock} items=${queue} busy=${busy||!!todo?.running} paused=${queuePaused} onTogglePause=${()=>setQueuePaused(p=>!p)} onEdit=${(id,txt)=>setQueue(x=>updateQueueItem(x,id,{text:txt}))} onMove=${(id,d)=>setQueue(x=>reorderQueueItem(x,id,d))} onRemove=${id=>setQueue(x=>removeQueueItem(x,id))} onClear=${()=>setQueue([])} onLoadToComposer=${item=>{setQueue(x=>removeQueueItem(x,item.id));setInput(item.text||"");requestAnimationFrame(()=>document.querySelector("textarea.gta")?.focus())}} onSendNow=${sendQueuedStudioNow}/>`}${prompt()}</div>
     <//>
    </div>
    <${StudioResizer} hidden=${!paneOpen||focused||!canSplit} label="Çalışma alanı genişliği" controls="studio-workspace-pane"
