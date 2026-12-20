@@ -67,7 +67,7 @@
 <link rel="stylesheet" href="spectrum/welcome-auth.css?v=9.52.9">
 <link rel="stylesheet" href="spectrum/touch-gestures.css?v=9.50.11">
 <link rel="stylesheet" href="spectrum/element-tools.css?v=9.52.9">
-<link rel="stylesheet" href="spectrum/antigravity-flow.css?v=9.52.15">
+<link rel="stylesheet" href="spectrum/antigravity-flow.css?v=9.52.18">
 <link rel="stylesheet" href="spectrum/studio-flow-stage.css?v=9.50.0">
 <link rel="stylesheet" href="spectrum/gemini-harmony.css?v=7.5.0">
 <link rel="stylesheet" href="spectrum/antigravity-workbench.css?v=9.52.9">
@@ -99,7 +99,7 @@
 <link rel="stylesheet" href="spectrum/studio-stage.css?v=9.50.0">
 <link rel="stylesheet" href="spectrum/dot-aurora.css?v=9.52.15">
 <link rel="stylesheet" href="spectrum/info-help.css?v=9.52.9">
-<link rel="stylesheet" href="spectrum/antigravity-craft.css?v=9.27.3">
+<link rel="stylesheet" href="spectrum/antigravity-craft.css?v=9.52.18">
 <link rel="stylesheet" href="spectrum/assistant-creator.css?v=9.52.9">
 <link rel="stylesheet" href="spectrum/celebration-fx.css?v=9.52.9">
 <link rel="stylesheet" href="spectrum/antigravity-mobile-clean.css?v=9.43.1">
@@ -109,7 +109,7 @@
 <link rel="stylesheet" href="spectrum/serene-studio.css?v=9.52.15">
 <link rel="stylesheet" href="spectrum/studio-v3.css?v=9.50.2">
 <link rel="stylesheet" href="spectrum/oti-flow.css?v=9.52.9">
-<link rel="stylesheet" href="spectrum/oti-workspace.css?v=9.52.16">
+<link rel="stylesheet" href="spectrum/oti-workspace.css?v=9.52.18">
 <link rel="stylesheet" href="spectrum/mobile-chatgpt-shell.css?v=9.52.1">
 </head>
 <body>
@@ -173,7 +173,7 @@
 <script src="spectrum/oti-build-guide.js?v=9.51.0"></script>
 <script src="spectrum/editorial-showcase.js?v=9.51.0"></script>
 <script src="spectrum/gitmapp-store-page.js?v=9.52.0"></script>
-<script src="spectrum/dot.js?v=9.52.15"></script>
+<script src="spectrum/dot.js?v=9.52.18"></script>
 <script src="spectrum/agent-mcp-actions.js?v=9.37.0"></script>
 <script src="spectrum/antigravity-flow.js?v=9.52.15"></script>
 <script src="spectrum/work-journal.js?v=9.0.2"></script>
@@ -199,7 +199,7 @@
 <script src="spectrum/welcome-auth.js?v=9.34.0"></script>
 <script src="spectrum/studio-flow-stage.js?v=9.25.0"></script>
 <script src="spectrum/antigravity-workbench.js?v=9.52.14"></script>
-<script src="spectrum/antigravity-chrome.js?v=9.50.7"></script>
+<script src="spectrum/antigravity-chrome.js?v=9.52.18"></script>
 <script src="spectrum/top-menu-drawer.js?v=9.35.0"></script>
 <script src="spectrum/antigravity-award-showcase.js?v=9.52.6"></script>
 <script src="spectrum/antigravity-discovery-hub.js?v=9.52.6"></script>
@@ -352,8 +352,14 @@ const ContentReportDialog=p=>p.open?React.createElement(LazyContentReportDialog,
 const AdminComplianceReports=lazyView("download-legal",()=>getGmDlLegal()?.AdminComplianceReports,"Uyumluluk raporları yükleniyor…");
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.52.17";
+const VERSION="9.52.18";
 const CHANGELOG=[
+ {v:"9.52.18",date:"2026-12-20",items:[
+  "Oti prompt alanı Antigravity deneyimine yükseltildi: sesli görüşme açıkken prompt kutusunun hemen üstüne oturan canlı ses rıhtımı (süre, mikrofon, hoparlör, duraklat, genişlet/daralt ve kırmızı Bitir düğmesi) ve arka planda mavi nokta-matris aura eklendi. Oti küçültüldüğünde aynı ses rıhtımı Ana Sayfa ve Stüdyo prompt kutusunun üstünde kesintisiz sürer.",
+  "Oti prompt çubuğuna @ bağlam etiketleme menüsü, / hızlı komut menüsü, 3 kademeli çalışma kipi hapı (Onaylı / Otomatik / Turbo) ve tek dokunuşla prompt-üstü ses başlatma düğmesi eklendi.",
+  "Oti sohbet akışına sesli sohbet başlangıç/bitiş ayırıcısı, süreyi sayan canlı odak satırı, çok adımlı uygulama kontrol listesi, doğrulama özeti, değişen dosya özeti ve mesaj kopyalama/zaman bilgisi eklendi.",
+  "Oti mühendislik ve konuşma çekirdeği güçlendirildi (server/dot-brain.mjs, server/dot.mjs): önce oku/araştır, işe orantılı planla (6 görev kipi), kök neden analizi, doğrulamadan bitti deme ve sakin kıdemli mühendis iletişim kuralları metin ile sesli kanallara eklendi."
+ ]},
  {v:"9.52.17",date:"2026-12-20",items:[
   "SaaS Faz 4 — Güvenli dosya yükleme/depolama (window.GitmappStorage, server/app-storage.mjs, /_files/*) ve bildirimsel zamanlanmış görevler / cron (window.GitmappCron, server/app-cron.mjs, /_cron/*) eklendi.",
   "Dosya depolama MIME allowlist, ikili magic-byte doğrulaması, SVG/HTML yasağı, 5 MB dosya / 50 MB uygulama limiti, nosniff + sandbox CSP ve HMAC-SHA256 imzalı bağlantılarla çalışır. Cron motoru 5 alanlı ifadeleri (>=5 dk), db_cleanup, db_rollup ve fn_route görevlerini RCE olmadan organizasyon owner/admin RBAC ile yürütür.",
@@ -2293,9 +2299,9 @@ function deployProfile(repo,pkg){
 <script src="spectrum/studio-delivery.js?v=9.24.0"></script>
 <script src="spectrum/project-qr.js?v=9.33.0"></script>
 <script src="spectrum/mobile-transfer.js?v=9.52.7"></script>
-<script src="spectrum/seven-studio.js?v=9.52.16"></script>
+<script src="spectrum/seven-studio.js?v=9.52.18"></script>
 <script src="spectrum/seven-catalog.js?v=9.52.7"></script><script src="spectrum/start-showcase.js?v=9.29.0"></script>
-<script src="spectrum/seven-pages.js?v=9.52.15"></script>
+<script src="spectrum/seven-pages.js?v=9.52.18"></script>
 <script>
 const getPublishCenterMod=()=>_lazyMods.publishCenter||(_lazyMods.publishCenter=window.GitmappPublishCenter?window.GitmappPublishCenter({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m})),API,getToken:()=>TOK.get(),getBusiness,STORE_CATS2,slugify2,ONB,GS,AppIcon,GuideLink,Assistant,RadarReview,UiDialog}):null);
 const PublishCenter=lazyView("publish-center",()=>getPublishCenterMod()?.PublishCenter,"Yayın Merkezi yükleniyor…");
