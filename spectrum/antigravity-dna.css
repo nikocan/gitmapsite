@@ -868,6 +868,10 @@
 }
 
 /* Antigravity / Claude Code / ChatGPT 2-Row Compact Grid: Textarea spans full top row; quiet tools sit on bottom row */
+.app.work-shell .home-reference-composer {
+ container-type:inline-size;
+ container-name:promptbox;
+}
 .app.work-shell .design-composer form.gbox.prompt-shell > .gin.prompt-editor,
 .app.work-shell .ws-in form.gbox.prompt-shell > .gin.prompt-editor,
 .app.work-shell .studio-start form.gbox.prompt-shell > .gin.prompt-editor,
@@ -1018,10 +1022,20 @@
  max-width:100%!important;
  min-height:36px!important;
  display:flex!important;
- flex-wrap:wrap!important;
- justify-content:flex-end;
- align-items:center;
+ flex-wrap:nowrap!important;
+ justify-content:flex-end!important;
+ align-items:center!important;
  gap:4px!important;
+}
+.app.work-shell .prompt-editor .prompt-editor-actions > .prompt-model {
+ margin:0!important;
+ flex:0 1 auto!important;
+ min-width:0!important;
+ max-width:100%!important;
+ overflow:hidden!important;
+}
+.app.work-shell .prompt-editor .prompt-editor-actions > :is(.composer-mic,.prompt-submit,.gm-prompt-live-dot) {
+ flex:none!important;
 }
 .app.work-shell :is(.design-composer,.ws-in,.studio-start) form.gbox.prompt-shell > .gin.prompt-editor:has(> .prompt-in-head) > .prompt-editor-actions,
 .app.work-shell .cp .cp-box.prompt-editor:has(> .prompt-in-head) > .prompt-editor-actions {
@@ -1031,21 +1045,32 @@
  .app.work-shell .studio-composer-tools .prompt-mode-pill > details.composer-value-pill > summary {
   padding:0 7px!important;
   font-size:12px!important;
+  gap:4px!important;
  }
  .app.work-shell .prompt-editor-actions .ag-policy-pill,
  .app.work-shell .prompt-editor-actions .prompt-model button {
-  max-width:116px;
-  padding-inline:8px!important;
-  font-size:12px!important;
+  max-width:112px;
+  padding-inline:7px!important;
+  font-size:12.5px!important;
   overflow:hidden;
   text-overflow:ellipsis;
   white-space:nowrap;
+ }
+ .app.work-shell :is(.prompt-editor,.home-reference-submit) .prompt-editor-actions button.gm-prompt-live-dot {
+  width:38px!important;
+  min-width:38px!important;
+  height:38px!important;
+  min-height:38px!important;
+  padding:0!important;
+ }
+ .app.work-shell :is(.prompt-editor,.home-reference-submit) .prompt-editor-actions button.gm-prompt-live-dot :is(.gm-live-dot-label,.gm-live-dot-orb) {
+  display:none!important;
  }
 }
 @container promptbox (max-width: 380px) {
  .app.work-shell :is(.design-composer,.ws-in,.studio-start) form.gbox.prompt-shell > .gin.prompt-editor {
   grid-template-columns:auto minmax(0,1fr)!important;
-  column-gap:6px!important;
+  column-gap:4px!important;
   row-gap:6px!important;
   align-items:center!important;
  }
@@ -1054,14 +1079,14 @@
   grid-row:2!important;
   justify-content:flex-start;
   flex-wrap:nowrap!important;
-  gap:4px!important;
+  gap:2px!important;
  }
  .app.work-shell :is(.design-composer,.ws-in,.studio-start) form.gbox.prompt-shell > .gin.prompt-editor > .prompt-editor-actions {
   grid-column:2!important;
   grid-row:2!important;
   justify-content:flex-end;
   flex-wrap:nowrap!important;
-  gap:4px!important;
+  gap:3px!important;
   min-width:0;
  }
  .app.work-shell :is(.design-composer,.ws-in,.studio-start) form.gbox.prompt-shell > .gin.prompt-editor:has(> .prompt-in-head) > :is(.studio-composer-tools,.prompt-editor-actions) {
@@ -1069,8 +1094,9 @@
  }
  .app.work-shell :is(.design-composer,.ws-in,.studio-start) .studio-composer-tools .prompt-mode-pill > details.composer-value-pill > summary,
  .app.work-shell :is(.design-composer,.ws-in,.studio-start) .studio-composer-tools .prompt-mode-static {
-  min-width:34px!important;
-  padding:0 6px!important;
+  min-width:36px!important;
+  width:36px!important;
+  padding:0!important;
   justify-content:center!important;
  }
  .app.work-shell :is(.design-composer,.ws-in,.studio-start) .studio-composer-tools .prompt-mode-pill :is(summary,.prompt-mode-static) > span {
@@ -1078,9 +1104,24 @@
  }
  .app.work-shell :is(.design-composer,.ws-in,.studio-start) .prompt-editor-actions .ag-policy-pill,
  .app.work-shell :is(.design-composer,.ws-in,.studio-start) .prompt-editor-actions .prompt-model button {
-  max-width:118px!important;
+  max-width:104px!important;
   min-height:36px!important;
-  padding-inline:8px!important;
+  padding-inline:7px!important;
+ }
+}
+@container promptbox (max-width: 300px) {
+ .app.work-shell :is(.design-composer,.ws-in,.studio-start) form.gbox.prompt-shell > .gin.prompt-editor > :is(.studio-composer-tools,.prompt-editor-actions) {
+  gap:2px!important;
+ }
+ .app.work-shell :is(.design-composer,.ws-in,.studio-start) .prompt-editor-actions .prompt-model button {
+  max-width:68px!important;
+  padding-inline:4px!important;
+ }
+ .app.work-shell :is(.design-composer,.ws-in,.studio-start) .prompt-editor-actions .prompt-model button > span {
+  max-width:56px!important;
+  overflow:hidden!important;
+  text-overflow:ellipsis!important;
+  white-space:nowrap!important;
  }
 }
 
