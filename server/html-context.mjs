@@ -310,17 +310,43 @@ export function restoreHtmlPlaceholders(html, placeholders) {
 export function isCapturedWebHtml(html = "", body = null) {
   const h = String(html || "");
   if (body?.designProfile && typeof body.designProfile === "object" && !Array.isArray(body.designProfile)) return true;
+  if (body?.settings?.visualReference === true || body?.source === "visual-reference") return true;
   const src = body?.projectContext?.kaynak || body?.projectContext?.source || "";
-  if (typeof src === "string" && /^web:/i.test(src.trim())) return true;
+  if (typeof src === "string" && /^(?:web:|visual-reference$)/i.test(src.trim())) return true;
   return /data-gm-(?:dna-tokens|fullpage|rehydrate|multipage-router)=/i.test(h);
 }
 
 const TARGETED_EDIT_RE = /CSS\s*seçici:|SADECE\s+bu\s+öğeyi/i;
 const REF_STYLE_TRANSFER_RE = /(?:bu|yakalanan|önizlemedeki|referans|aynı)\s+(?:tasarım[ıi]?|stilleri|stili|şablonu|görünümü|renkleri|yapıyı|özellikleri|web\s+tasarımını)/iu;
-const FULL_CONVERT_RE = /(?:uygulamaya|web\s*sayfasına|web\s*sitesine|panele|yazılıma|projeye)\s*(?:çevir|dönüştür|uyarla)|Tasarım\s+Alanı['’]nda\s+düzenlediğim\s+bu\s+tasarımı/iu;
-const PRODUCT_BUILD_RE = /(?:web\s*sitesi|web\s*yazılım[ıi]?|internet\s*sitesi|uygulama(?:sı|yı)?|yönetici\s+paneli|yönetim\s+paneli|admin\s+paneli|müşteri\s+paneli|crm|erp|dashboard|portal[ıi]?|platformu?)\s*(?:yap|yapalım|oluştur|tasarla|kur|hazırla|uygula|olsun|istiyorum|kullancağız|kullanacağız)/iu;
-const SECTOR_DOMAIN_RE = /(?:turiz[mn]|acente(?:si)?|emlak|gayrimenkul|otel|tatil|klinik|diş|hastane|restoran|kafe|e-?ticaret|mağaza|lojistik|sigorta|hukuk|avukat|mimarlık|inşaat|okul|akademi|kurs|spor\s*salonu|güzellik|kuaför|oto\s*galeri|kiralama|müşteri\s+listesi|görevler\s*,?\s*raporlar|randevu\s+sistemi|rezervasyon)/iu;
-const BUILD_VERB_RE = /\b(?:yap|yapın|yapalım|oluştur|tasarla|kur|hazırla|uygula|çevir|dönüştür|uyarla|olsun|kullanacağız|kullancağız)\b/iu;
+const FULL_CONVERT_RE = /(?:uygulamaya|web\s*sayfasına|web\s*sitesine|panele|yazılıma|projeye|oyuna)\s*(?:çevir|dönüştür|uyarla)|Tasarım\s+Alanı['’]nda\s+düzenlediğim\s+bu\s+tasarımı|(?:sıfırdan|baştan)\s+(?:yap|oluştur|kur|tasarla|yaz)/iu;
+const PRODUCT_BUILD_RE = /(?:web\s*sitesi|web\s*yazılım[ıi]?|internet\s*sitesi|uygulama(?:sı|yı)?|yönetici\s+paneli|yönetim\s+paneli|admin\s+paneli|müşteri\s+paneli|takip\s+uygulama(?:sı|yı)?|crm|erp|dashboard|portal[ıi]?|platformu?)\s*(?:yap|yapalım|oluştur|tasarla|kur|hazırla|uygula|olsun|istiyorum|kullancağız|kullanacağız)/iu;
+const SECTOR_DOMAIN_RE = /(?:turiz[mn]|acente(?:si)?|emlak|gayrimenkul|otel|tatil|klinik|diş|hastane|restoran|kafe|e-?ticaret|mağaza|lojistik|sigorta|hukuk|avukat|mimarlık|inşaat|okul|akademi|kurs|spor\s*salonu|güzellik|kuaför|oto\s*galeri|kiralama|müşteri\s+listesi|görevler\s*,?\s*raporlar|randevu\s+sistemi|rezervasyon|hamilelik|hamile|gebelik|anne|bebek|tekme\s*say|trimester|kasılma|doğum|diyet|kalori|fitness|bütçe|stok|muhasebe|fatura|oyun|mario|platform\s*oyun|3\s*boyutlu|3d)/iu;
+const BUILD_VERB_RE = /\b(?:yap|yapın|yapalım|oluştur|tasarla|kur|hazırla|uygula|çevir|dönüştür|uyarla|olsun|kullanacağız|kullancağız|ekle|yaz)\b/iu;
+const BACKEND_INTENT_RE = /backend|arka\s*uç|veritaban[ıi]|veri\s*taban|\bapi\b|sunucu|bulut\s*kay[ıi]t|\bcrud\b|kay[ıi]t\s*sistemi|verileri\s*sakla|senkron|kal[ıi]c[ıi]\s*(?:veri|kay[ıi]t)|veriler\s*kaydolsun|ger[çc]ek\s*uygulama|tam\s*uygulama|oturum\s*a[çc]|kullan[ıi]c[ıi]\s*kayd[ıi]|supabase|gitmappdb/iu;
+
+const DOMAIN_CLUSTERS = [
+  { id: "pregnancy", re: /hamile|gebelik|trimester|tekme\s*say|kas[ıi]lma|bebek\s*geli[şs]im|do[ğg]um\s*(?:plan|tarih|çanta)|anne\s*bebek/i },
+  { id: "bar_cocktail", re: /nocturne\s*bar|kokteyl|cocktail|bartender|amber\s*bloom|olive\s*nocturne|barmen/i },
+  { id: "realestate", re: /emlak|gayrimenkul|daire\s*ilan|konut|kiral[ıi]k\s*ev|sat[ıi]l[ıi]k/i },
+  { id: "restaurant", re: /restoran|adisyon|masa\s*rezervasyon|sipari[şs]\s*men[üu]|mutfak\s*ekran/i },
+  { id: "ecommerce", re: /e-?ticaret|al[ıi][şs]veri[şs]\s*sepet|ürün\s*katalog|ma[ğg]aza\s*y[öo]netim/i },
+  { id: "clinic", re: /klinik|di[şs]\s*hekim|hasta\s*kay[ıi]t|doktor\s*randevu|poliklinik/i },
+  { id: "game", re: /\boyun\b|\bmario\b|platform\s*oyun|3\s*boyutlu|arcade|z[ıi]pla|seviye\s*\d|skor\s*tablo/i },
+  { id: "crm", re: /\bcrm\b|m[üu][şs]teri\s*takip|sat[ıi][şs]\s*hunisi|teklif\s*takip/i },
+  { id: "finance", re: /muhasebe|fatura|b[üu]t[çc]e|gelir\s*gider|cari\s*hesap/i },
+  { id: "inventory", re: /stok\s*takip|depo\s*y[öo]netim|envanter|barkod/i },
+];
+
+function detectDomainCluster(text) {
+  const s = String(text || "");
+  if (!s) return null;
+  for (const c of DOMAIN_CLUSTERS) if (c.re.test(s)) return c.id;
+  return null;
+}
+
+export function detectBackendIntent(prompt = "") {
+  return BACKEND_INTENT_RE.test(String(prompt || ""));
+}
 
 export function isWebReferenceConversion(prompt = "", html = "", body = null) {
   if (!html || !isCapturedWebHtml(html, body)) return false;
@@ -331,6 +357,28 @@ export function isWebReferenceConversion(prompt = "", html = "", body = null) {
   if (REF_STYLE_TRANSFER_RE.test(text) && BUILD_VERB_RE.test(text)) return true;
   if (PRODUCT_BUILD_RE.test(text)) return true;
   if (SECTOR_DOMAIN_RE.test(text) && BUILD_VERB_RE.test(text)) return true;
+  return false;
+}
+
+export function isDomainPivotOrFullRewrite(prompt = "", html = "", body = null) {
+  if (!html) return false;
+  if (body?.planTarget) return false;
+  const text = String(prompt || "").trim();
+  if (!text || TARGETED_EDIT_RE.test(text)) return false;
+  if (isWebReferenceConversion(text, html, body)) return true;
+  if (/^(?:sıfırdan|baştan)\s+(?:yap|oluştur|kur|yaz)|bu\s+uygulama\s+ile\s+ilgili\s+.{3,80}\b(?:uygulama|site|oyun|takip|panel|sistem)/iu.test(text)) return true;
+  // Detect semantic domain mismatch between existing HTML title/H1 and new prompt
+  const rawHtml = String(html);
+  const titleMatch = rawHtml.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i);
+  const h1Match = rawHtml.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i);
+  const headText = `${titleMatch ? titleMatch[1] : ""} ${h1Match ? h1Match[1] : ""} ${rawHtml.slice(0, 2200)}`.replace(/<[^>]+>/g, " ");
+  const curDomain = detectDomainCluster(headText);
+  const nextDomain = detectDomainCluster(text);
+  if (nextDomain && curDomain && nextDomain !== curDomain) return true;
+  if (nextDomain && !curDomain && (FULL_CONVERT_RE.test(text) || PRODUCT_BUILD_RE.test(text))) return true;
+  if (/ger[çc]ek\s*backend|backend\s*(?:yap|ekle|kur)|veritaban[ıi]\s*(?:yap|kur|ba[ğg]la)/iu.test(text) && !/GitmappDB\.collection/i.test(rawHtml)) {
+    return true;
+  }
   return false;
 }
 

@@ -23,22 +23,22 @@ const MIME = {
 };
 const qaChrome = process.env.GIT8_CHROMIUM || ["/usr/bin/google-chrome", "/usr/bin/chromium"].find(existsSync);
 
-test("v9.50.4 Stüdyo yerleşim merkezleme, şeffaflık, Oti küresi ve gizli tutamaç statik sözleşmesi", () => {
+test("v9.50.5 Stüdyo yerleşim merkezleme, şeffaflık, Oti küresi ve gizli tutamaç statik sözleşmesi", () => {
   const indexHtml = read("index.html");
   const sereneCss = read("spectrum/serene-studio.css");
   const studioSevenCss = read("spectrum/studio-seven.css");
   const nightStageCss = read("spectrum/night-stage.css");
   const otiWsCss = read("spectrum/oti-workspace.css");
 
-  assert.match(indexHtml, /const VERSION="9\.50\.4";/);
-  assert.match(indexHtml, /\{v:"9\.50\.4",date:"2026-12-20",items:\[/);
+  assert.match(indexHtml, /const VERSION="9\.50\.5";/);
+  assert.match(indexHtml, /\{v:"9\.50\.5",date:"2026-12-20",items:\[/);
   for (const asset of [
     "spectrum/studio-seven.css",
     "spectrum/night-stage.css",
     "spectrum/serene-studio.css",
     "spectrum/oti-workspace.css"
   ]) {
-    assert.match(indexHtml, new RegExp(asset.replace(/\./g, "\\.") + "\\?v=9\\.50\\.4"), `Cache bust eksik: ${asset}`);
+    assert.match(indexHtml, new RegExp(asset.replace(/\./g, "\\.") + "\\?v=9\\.50\\.5"), `Cache bust eksik: ${asset}`);
   }
 
   // .cp-m koyu opak arka planla boyanmamalı
@@ -57,7 +57,7 @@ test("v9.50.4 Stüdyo yerleşim merkezleme, şeffaflık, Oti küresi ve gizli tu
   assert.match(otiWsCss, /\.studio-resizer\[hidden\]\s*\{\s*display:\s*none\s*!important;\s*\}/);
 });
 
-test("v9.50.4 Headless Chrome E2E: Stüdyo sohbet merkezleme, şeffaf .cp-m, Oti küresi, gizli resizer ve Stüdyo başlangıç", { skip: !qaChrome, timeout: 120000 }, async () => {
+test("v9.50.5 Headless Chrome E2E: Stüdyo sohbet merkezleme, şeffaf .cp-m, Oti küresi, gizli resizer ve Stüdyo başlangıç", { skip: !qaChrome, timeout: 120000 }, async () => {
   const pageHtml = read("index.html");
   const baseFixture = read("tools/acceptance/v6280-fixture.js").replace("6.28.0", pageHtml.match(/const VERSION="([^"]+)"/)[1]);
   const qaExt = `

@@ -1517,15 +1517,15 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
       const autoPrompt =
         actionMode === "convert-game"
           ? (customNote
-              ? `Yakalanan referans sitenin ${dnaBrief} birebir kullanarak şu etkileşimli oyunu tasarla ve çalışır hâle getir: ${customNote}`
-              : `Yakalanan “${title}” tasarımının ${dnaBrief} koruyarak dokunmatik ve klavye kontrollü, skor/seviye sistemli, akıcı ve eğlenceli Türkçe bir oyuna çevir.`)
+              ? `Yakalanan referans sitenin ${dnaBrief} yalnızca görsel atmosfer olarak kullanarak şu etkileşimli ve oynanabilir oyunu geliştir (3B veya derinlik isteniyorsa Three.js CDN + WebGL yoksa 2.5B canvas yedeği, kamera ayarı, klavye+dokunmatik kontroller, yüksek skor kaydı): ${customNote}`
+              : `Yakalanan “${title}” tasarımının ${dnaBrief} görsel atmosfer olarak koruyarak dokunmatik ve klavye kontrollü, çarpışma/skor/seviye sistemli, window.GitmappDB + localStorage yüksek skorlu akıcı Türkçe bir oyuna çevir.`)
           : actionMode === "convert-app"
           ? (customNote
-              ? `Yakalanan referans sitenin ${dnaBrief} birebir kullanarak şu etkileşimli uygulamayı tasarla ve çalışır hâle getir: ${customNote}`
-              : `Yakalanan “${title}” tasarımının ${dnaBrief} ve sayfanın tüm bölümlerini (${sectionNames || "üst menüden alt bilgiye tüm bölümler"}) koruyarak etkileşimli, durum yönetimli, tam çalışır Türkçe bir uygulamaya çevir.`)
+              ? `Yakalanan referans sitenin ${dnaBrief} yalnızca görsel stil olarak kullan; eski marka ve ilgisiz metinleri tamamen kaldırıp şu TAM ÇALIŞAN uygulamayı gerçek CRUD veri katmanı (window.GitmappDB.collection + localStorage yedeği), doğrulamalı formlar, filtre/arama ve özet ekranlarıyla geliştir: ${customNote}`
+              : `Yakalanan “${title}” tasarımının ${dnaBrief} ve sayfanın tüm bölümlerini (${sectionNames || "üst menüden alt bilgiye tüm bölümler"}) koruyarak gerçek ekleme/düzenleme/silme (CRUD), filtre/arama ve kalıcı backend (window.GitmappDB.collection + localStorage yedeği) desteğine sahip tam çalışır Türkçe bir uygulamaya çevir.`)
           : actionMode === "convert-site"
           ? (customNote
-              ? `Yakalanan referans sitenin şablon yapısını (${sectionNames || "üst menüden alt bilgiye tüm bölümler"}), ${dnaBrief} birebir kullanarak şu web sitesini eksiksiz tasarla: ${customNote}`
+              ? `Yakalanan referans sitenin şablon yapısını (${sectionNames || "üst menüden alt bilgiye tüm bölümler"}), ${dnaBrief} kullanarak şu web sitesini eksiksiz tasarla ve etkileşimli formlarını/filtrelerini çalıştır: ${customNote}`
               : `Yakalanan “${title}” tasarımının şablon yapısını (${sectionNames || "tüm bölümler"}) ve ${dnaBrief} en üst menüden en alt footer bölümüne kadar koruyarak temiz, mobil uyumlu ve tam çalışır Türkçe web sayfasına uyarla.`)
           : customNote;
 
@@ -1605,16 +1605,20 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
     async function deliverDropImage(kindOverride = null) {
       if (!dropImage || savingStudio || !onImportToStudio) return;
       const kind = kindOverride || targetKind || "site";
-      const typeTxt = kind === "game" ? "etkileşimli bir oyun" : kind === "app" ? "bir uygulama" : "bir web sitesi";
+      const typeTxt = kind === "game" ? "etkileşimli bir oyun" : kind === "app" ? "tam çalışır, gerçek CRUD ve kalıcı veri/backend (window.GitmappDB.collection + localStorage yedeği) desteğine sahip bir uygulama" : "etkileşimli bir web sitesi";
       const pal = Array.isArray(dropImage.pal) ? dropImage.pal.slice(0, 8) : [];
       const moodNote = WY_THEME_MOODS.find((m) => m.id === themeMood)?.hint || "";
-      const goalTxt = dropGoal.trim() || `Ekli görselin renk paletini ve görsel dilini koruyarak modern, tam çalışır Türkçe ${typeTxt} oluştur.`;
-      const prompt = `${goalTxt}\n\nGörselden çıkarılan renk paleti: ${pal.join(", ") || "görselle uyumlu tonlar"}${moodNote ? ` · Tema modu: ${moodNote}` : ""}. Görselin yerleşim ritmini, kontrastını ve hissini birebir koru. Mobil ve masaüstü uyumlu çalıştır.`;
+      const hasGoal = Boolean(dropGoal.trim());
+      const goalTxt = hasGoal
+        ? `${dropGoal.trim()} — Ekli görseli yalnızca renk paleti ve görsel stil ilhamı olarak kullan; görseldeki eski marka adını veya ilgisiz metinleri KOPYALAMA. ${kind === "app" ? "Gerçek ekleme/düzenleme/silme (CRUD), filtre/arama, doğrulamalı formlar ve window.GitmappDB.collection(...) backend katmanını kur." : kind === "game" ? "Klavye+dokunmatik kontroller, oynanabilir ana döngü, çarpışma, skor kaydı (3B isteniyorsa Three.js + 2.5B yedek ve derinlik ayarı) kur." : "Tüm bölüm, form ve gezinme etkileşimlerini eksiksiz çalıştır."}`
+        : `Ekli görselin renk paletini ve görsel dilini koruyarak modern, ${typeTxt} oluştur.`;
+      const prompt = `${goalTxt}\n\nGörselden çıkarılan renk paleti: ${pal.join(", ") || "görselle uyumlu tonlar"}${moodNote ? ` · Tema modu: ${moodNote}` : ""}. Görselin yerleşim ritmini ve kontrastını koru. Mobil ve masaüstü uyumlu çalıştır.`;
       setSavingStudio(true);
       try {
         const res = await onImportToStudio({
           referenceDraft: true,
           autoRunPrompt: true,
+          freshProject: hasGoal,
           referenceImage: dropImage,
           title: (dropGoal.trim() || dropImage.name || `Görselden ${WY_TARGET_LABELS[kind]}`).slice(0, 72),
           kind,
@@ -1636,7 +1640,7 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
     async function convertVisualOneClick(item, kindOverride = null) {
       if (savingStudio || !onImportToStudio) return;
       const kind = kindOverride || targetKind || "site";
-      const typeTxt = kind === "game" ? "etkileşimli bir oyun" : kind === "app" ? "bir uygulama" : "bir web sitesi";
+      const typeTxt = kind === "game" ? "etkileşimli bir oyun (klavye+dokunmatik kontroller, skor kaydı)" : kind === "app" ? "gerçek CRUD ve kalıcı backend (window.GitmappDB.collection + localStorage yedeği) desteğine sahip tam çalışır bir uygulama" : "tam çalışır bir web sitesi";
       const moodObj = WY_THEME_MOODS.find((m) => m.id === themeMood) || WY_THEME_MOODS[0];
       const pal = activePaletteColors.slice(0, 8);
       const label = item?.label || item?.name || livePage?.title || "Web Tasarımı";
@@ -1653,7 +1657,7 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
         } catch {}
       }
       const combinedPal = [...new Set([...pal, ...(refImg?.pal || [])])].slice(0, 10);
-      const prompt = `Yakalanan “${label}” görselini ve sayfanın tasarım özelliklerini referans alarak tam çalışır, modern ve mobil uyumlu Türkçe ${typeTxt} oluştur.` +
+      const prompt = `Yakalanan “${label}” görselini ve sayfanın tasarım özelliklerini referans alarak modern ve mobil uyumlu Türkçe ${typeTxt} oluştur. Referans görseli yalnızca renk/yerleşim ilhamı olarak kullan; tüm işlevleri gerçekten çalışır hâle getir.` +
         `${combinedPal.length ? `\nRenk paleti: ${combinedPal.join(", ")}.` : ""}` +
         `${fontTxt ? `\nYazı tipi: ${fontTxt}.` : ""}` +
         `${sectionsTxt ? `\nSeçili temalar/bölümler: ${sectionsTxt}.` : ""}` +
