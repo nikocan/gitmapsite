@@ -26,17 +26,40 @@ if(!window.GitmappAuth){
   async register(i){i=i||{};_u={id:"u_mock",email:String(i.email||"test@example.com"),name:String(i.name||"Test"),role:"member",meta:i.meta||{}};for(var k=0;k<_ls.length;k++)try{_ls[k](_u)}catch(e){}return {token:"mock_tok",user:_u}},
   async login(i){i=i||{};_u={id:"u_mock",email:String(i.email||"test@example.com"),name:"Test",role:"member",meta:{}};for(var k=0;k<_ls.length;k++)try{_ls[k](_u)}catch(e){}return {token:"mock_tok",user:_u}},
   async me(){return _u},
-  async updateProfile(p){if(_u&&p&&typeof p==="object"){if(p.name!=null)_u.name=String(p.name);if(p.meta)_u.meta=p.meta}return _u},
-  async logout(){_u=null;for(var k=0;k<_ls.length;k++)try{_ls[k](null)}catch(e){}return true},
-  onChange:function(fn){if(typeof fn==="function")_ls.push(fn);return function(){_ls=_ls.filter(function(x){return x!==fn})}}
+   async updateProfile(p){if(_u&&p&&typeof p==="object"){if(p.name!=null)_u.name=String(p.name);if(p.meta)_u.meta=p.meta}return _u},
+   async changePassword(){return {ok:true,token:"mock_tok",user:_u}},
+   async requestPasswordReset(){return {ok:true,expiresInSec:900,previewCode:"MOCK1234"}},
+   async confirmPasswordReset(){return {ok:true,token:"mock_tok",user:_u}},
+   async logout(){_u=null;for(var k=0;k<_ls.length;k++)try{_ls[k](null)}catch(e){}return true},
+   onChange:function(fn){if(typeof fn==="function")_ls.push(fn);return function(){_ls=_ls.filter(function(x){return x!==fn})}}
+  };
+  window.GitmappAuth=auth;
+}
+if(!window.GitmappOrg){
+ var _orgs=[],_activeOrg=null,_ols=[];
+ var org={
+  mode:"verify-mock",
+  active:function(){return _activeOrg},
+  setActive:function(id){_activeOrg=id||null;for(var k=0;k<_ols.length;k++)try{_ols[k](_activeOrg)}catch(e){}return _activeOrg},
+  async list(){return _orgs.slice()},
+  async create(i){i=i||{};var o={id:"org_mock_"+(_orgs.length+1),name:String(i.name||"Ekip"),slug:"ekip-"+(_orgs.length+1),plan:"free",role:"owner",memberCount:1};_orgs.unshift(o);_activeOrg=o.id;return {org:o,membership:{orgId:o.id,role:"owner"}}},
+  async members(){return []},
+  async invite(oid,i){i=i||{};return {invite:{code:"inv_000000000001",orgId:oid||_activeOrg,email:i.email||null,role:i.role||"member"}}},
+  async invites(){return []},
+  async revokeInvite(){return {ok:true,deleted:true}},
+  async acceptInvite(){return {org:_orgs[0]||null,membership:{role:"member"}}},
+  async updateMemberRole(oid,uid,r){return {ok:true,membership:{orgId:oid||_activeOrg,userId:uid,role:r}}},
+  async removeMember(){return {ok:true,removed:true}},
+  onChange:function(fn){if(typeof fn==="function")_ols.push(fn);return function(){_ols=_ols.filter(function(x){return x!==fn})}}
  };
- window.GitmappAuth=auth;
+ window.GitmappOrg=org;
 }
 if(!window.GitmappDB){
  var _kv={},_cols={};
  var api={
   mode:"verify-mock",
   auth:window.GitmappAuth,
+  org:window.GitmappOrg,
   async get(k){return Object.prototype.hasOwnProperty.call(_kv,k)?_kv[k]:null},
   async set(k,v){_kv[k]=v;return true},
   async remove(k){var had=Object.prototype.hasOwnProperty.call(_kv,k);delete _kv[k];return had},
@@ -53,7 +76,8 @@ if(!window.GitmappDB){
     async clear(){_cols[n]=[];return true}
    };
   },
-  privateCollection(name){return api.collection(name)}
+  privateCollection(name){return api.collection(name)},
+  orgCollection(name){return api.collection(name)}
  };
  window.GitmappDB=api;window.GitmappBackend=api;
 }

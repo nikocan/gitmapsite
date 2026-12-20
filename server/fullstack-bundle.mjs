@@ -10,7 +10,7 @@ import { publishedBackendScript } from "./app-backend.mjs";
 const SAFE_SLUG_RE = /^[a-z0-9][a-z0-9-]{0,47}$/;
 
 export function appUsesFullstackBackend(html) {
-  return /GitmappDB|GitmappBackend|GitmappAuth|\/_api\/|\/_auth\/|\/_data\//i.test(String(html || ""));
+  return /GitmappDB|GitmappBackend|GitmappAuth|GitmappOrg|\/_api\/|\/_auth\/|\/_org\/|\/_data\//i.test(String(html || ""));
 }
 
 function safeBundleSlug(raw, fallback = "gitmapp-app") {
@@ -27,7 +27,7 @@ function buildStandaloneServerJs(appTitle, appSlug) {
   const clientShim = publishedBackendScript("");
   return `// ${appTitle} — Bağımsız Gitmapp Full-Stack Sunucu (Node.js 22 + SQLite)
 // Çalıştır: npm start | Test: npm test | Docker: docker compose up -d --build
-import { createHmac, randomBytes, randomUUID, scryptSync, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, randomBytes, randomUUID, scryptSync, timingSafeEqual } from "node:crypto";
 import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
@@ -37,13 +37,19 @@ const PORT = Number(process.env.PORT || 8080);
 const DB_PATH = process.env.DB_PATH || "./data/app.sqlite";
 const APP_SECRET = String(process.env.APP_SECRET || "").trim() || randomBytes(32).toString("hex");
 const APP_AUTH_KEY = createHmac("sha256", APP_SECRET).update("gitmapp:standalone-auth:v1").digest();
+const DEV_RESET_CODE = process.env.DEV_RESET_CODE === "1";
 const MAX_BODY = 128 * 1024;
 const MAX_VALUE_BYTES = 65536;
 const MAX_KV_KEYS = 200;
 const MAX_RECORDS = 2000;
 const MAX_USERS = 5000;
+const MAX_ORGS = 500;
+const MAX_ORG_MEMBERS = 200;
+const MAX_ORG_INVITES = 100;
 const MAX_META_BYTES = 4096;
+const RESET_TTL_SEC = 900;
 const TOKEN_TTL_SEC = 30 * 86400;
+const VALID_ROLES = new Set(["owner", "admin", "member"]);
 const SERVICE_NAME = ${JSON.stringify(appSlug)};
 const INDEX_HTML_PATH = path.resolve(path.dirname(new URL(import.meta.url).pathname), "public", "index.html");
 const CLIENT_BACKEND_SCRIPT = ${JSON.stringify(clientShim)};
@@ -52,7 +58,11 @@ const validCol = (n) => typeof n === "string" && /^[a-z][a-z0-9_-]{0,47}$/i.test
 const validId = (id) => typeof id === "string" && /^[a-zA-Z0-9._-]{1,64}$/.test(id);
 const validKey = (k) => typeof k === "string" && /^[\\w.\\-:]{1,64}$/.test(k);
 const validEmail = (e) => typeof e === "string" && e.length <= 160 && /^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$/.test(e);
+const validOrgId = (id) => typeof id === "string" && /^org_[a-zA-Z0-9_-]{4,40}$/.test(id);
 const isPrivateCol = (n) => typeof n === "string" && /^(?:my_|private_)/i.test(n);
+const isOrgCol = (n) => typeof n === "string" && /^(?:org_|team_)/i.test(n);
+const sha256Hex = (v) => createHash("sha256").update(String(v || "")).digest("hex");
+const cleanOrgSlug = (s) => String(s || "").toLowerCase().replace(/ı/g, "i").replace(/ğ/g, "g").replace(/ü/g, "u").replace(/ş/g, "s").replace(/ö/g, "o").replace(/ç/g, "c").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 48) || "ekip";
 
 fs.mkdirSync(path.dirname(path.resolve(DB_PATH)), { recursive: true });
 const db = new DatabaseSync(DB_PATH);
@@ -68,11 +78,11 @@ db.exec(\`
     id TEXT NOT NULL,
     data TEXT NOT NULL,
     owner_id TEXT DEFAULT '',
+    org_id TEXT DEFAULT '',
     created TEXT DEFAULT (datetime('now')),
     updated TEXT DEFAULT (datetime('now')),
     PRIMARY KEY(collection, id)
   );
-  CREATE INDEX IF NOT EXISTS app_records_col_owner_idx ON app_records(collection, owner_id, updated);
   CREATE TABLE IF NOT EXISTS app_users(
     id TEXT PRIMARY KEY,
     email TEXT UNIQUE NOT NULL,
@@ -84,7 +94,46 @@ db.exec(\`
     created TEXT DEFAULT (datetime('now')),
     updated TEXT DEFAULT (datetime('now'))
   );
+  CREATE TABLE IF NOT EXISTS app_orgs(
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    slug TEXT UNIQUE NOT NULL,
+    owner_user_id TEXT NOT NULL,
+    plan TEXT DEFAULT 'free',
+    meta TEXT DEFAULT '{}',
+    created TEXT DEFAULT (datetime('now')),
+    updated TEXT DEFAULT (datetime('now'))
+  );
+  CREATE TABLE IF NOT EXISTS app_org_members(
+    org_id TEXT NOT NULL,
+    user_id TEXT NOT NULL,
+    role TEXT DEFAULT 'member',
+    created TEXT DEFAULT (datetime('now')),
+    updated TEXT DEFAULT (datetime('now')),
+    PRIMARY KEY(org_id, user_id)
+  );
+  CREATE TABLE IF NOT EXISTS app_org_invites(
+    code TEXT PRIMARY KEY,
+    org_id TEXT NOT NULL,
+    email TEXT DEFAULT '',
+    role TEXT DEFAULT 'member',
+    created_by TEXT NOT NULL,
+    expires_at TEXT NOT NULL,
+    used_by TEXT DEFAULT '',
+    used_at TEXT DEFAULT '',
+    created TEXT DEFAULT (datetime('now'))
+  );
+  CREATE TABLE IF NOT EXISTS app_password_resets(
+    code_hash TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    expires_at TEXT NOT NULL,
+    used_at TEXT DEFAULT '',
+    created TEXT DEFAULT (datetime('now'))
+  );
 \`);
+try { db.exec("ALTER TABLE app_records ADD COLUMN org_id TEXT DEFAULT ''"); } catch {}
+db.exec("CREATE INDEX IF NOT EXISTS app_records_col_owner_idx ON app_records(collection, owner_id, updated);");
+db.exec("CREATE INDEX IF NOT EXISTS app_records_col_org_idx ON app_records(collection, org_id, updated);");
 
 const q = (sql) => db.prepare(sql);
 const safeJson = (s, fb = null) => { try { return JSON.parse(s); } catch { return fb; } };
@@ -165,7 +214,7 @@ function sanitizeObj(raw) {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw Object.assign(new Error("JSON nesnesi gerekli"), { code: 400 });
   const copy = {};
   for (const [k, v] of Object.entries(raw)) {
-    if (k === "__proto__" || k === "constructor" || k === "prototype" || k === "createdAt" || k === "updatedAt" || k === "ownerId" || k === "owner_id") continue;
+    if (k === "__proto__" || k === "constructor" || k === "prototype" || k === "createdAt" || k === "updatedAt" || k === "ownerId" || k === "owner_id" || k === "orgId" || k === "org_id") continue;
     copy[k] = v;
   }
   return copy;
@@ -173,7 +222,18 @@ function sanitizeObj(raw) {
 function toRec(r) {
   if (!r) return null;
   const base = safeJson(r.data, {});
-  return { ...(base && typeof base === "object" && !Array.isArray(base) ? base : { value: base }), id: r.id, ownerId: r.owner_id || null, createdAt: r.created, updatedAt: r.updated };
+  return { ...(base && typeof base === "object" && !Array.isArray(base) ? base : { value: base }), id: r.id, ownerId: r.owner_id || null, orgId: r.org_id || null, createdAt: r.created, updatedAt: r.updated };
+}
+function pubOrg(r, extra = {}) {
+  if (!r) return null;
+  return { id: r.id, name: r.name, slug: r.slug, ownerUserId: r.owner_user_id, plan: r.plan || "free", meta: safeJson(r.meta, {}) || {}, createdAt: r.created, updatedAt: r.updated, ...extra };
+}
+function getOrgMem(orgId, userId) {
+  if (!validOrgId(orgId) || !userId) return null;
+  const m = q("SELECT * FROM app_org_members WHERE org_id=? AND user_id=?").get(orgId, userId);
+  if (!m) return null;
+  const o = q("SELECT * FROM app_orgs WHERE id=?").get(orgId);
+  return o ? { org: pubOrg(o), role: m.role || "member" } : null;
 }
 function matchesWhere(rec, where) {
   if (!where || typeof where !== "object" || Array.isArray(where)) return true;
@@ -253,7 +313,150 @@ const server = http.createServer(async (req, res) => {
         if (user) q("UPDATE app_users SET session_version=session_version+1, updated=datetime('now') WHERE id=?").run(user.id);
         return sendJson(res, 200, { ok: true });
       }
+      if (action === "change-password" && req.method === "POST") {
+        const user = authUser(req);
+        if (!user) fail(401, "Geçersiz veya süresi dolmuş oturum");
+        const body = await readJson(req);
+        const curPw = String(body.currentPassword || "");
+        const newPw = String(body.newPassword || "");
+        if (newPw.length < 6 || newPw.length > 128) fail(400, "Yeni şifre 6-128 karakter olmalı");
+        const row = q("SELECT * FROM app_users WHERE id=?").get(user.id);
+        if (!row || !checkPw(curPw, row.pass)) fail(401, "Mevcut şifre hatalı");
+        q("UPDATE app_users SET pass=?, session_version=session_version+1, updated=datetime('now') WHERE id=?").run(hashPw(newPw), user.id);
+        const upd = q("SELECT * FROM app_users WHERE id=?").get(user.id);
+        return sendJson(res, 200, { ok: true, token: signTok(upd.id, upd.session_version), user: pubUser(upd) });
+      }
+      if (action === "reset-request" && req.method === "POST") {
+        const body = await readJson(req);
+        const email = String(body.email || "").trim().toLowerCase();
+        const out = { ok: true, expiresInSec: RESET_TTL_SEC };
+        const row = validEmail(email) ? q("SELECT id FROM app_users WHERE email=?").get(email) : null;
+        if (row) {
+          const code = randomBytes(4).toString("hex").toUpperCase();
+          const hash = sha256Hex(SERVICE_NAME + ":" + row.id + ":" + code);
+          q("INSERT OR REPLACE INTO app_password_resets(code_hash,user_id,expires_at,used_at) VALUES(?,?,?,'')").run(hash, row.id, new Date(Date.now() + RESET_TTL_SEC * 1000).toISOString());
+          if (DEV_RESET_CODE) out.previewCode = code;
+        }
+        return sendJson(res, 200, out);
+      }
+      if (action === "reset-confirm" && req.method === "POST") {
+        const body = await readJson(req);
+        const email = String(body.email || "").trim().toLowerCase();
+        const code = String(body.code || "").trim().toUpperCase();
+        const newPw = String(body.newPassword || "");
+        if (!validEmail(email) || !/^[A-F0-9]{6,16}$/.test(code) || newPw.length < 6 || newPw.length > 128) fail(400, "Geçersiz sıfırlama bilgileri");
+        const row = q("SELECT * FROM app_users WHERE email=?").get(email);
+        if (!row) fail(400, "Sıfırlama kodu geçersiz veya süresi dolmuş");
+        const hash = sha256Hex(SERVICE_NAME + ":" + row.id + ":" + code);
+        const rec = q("SELECT * FROM app_password_resets WHERE code_hash=? AND user_id=?").get(hash, row.id);
+        if (!rec || rec.used_at || Date.parse(rec.expires_at) <= Date.now()) fail(400, "Sıfırlama kodu geçersiz veya süresi dolmuş");
+        q("UPDATE app_password_resets SET used_at=datetime('now') WHERE code_hash=?").run(hash);
+        q("UPDATE app_users SET pass=?, session_version=session_version+1, updated=datetime('now') WHERE id=?").run(hashPw(newPw), row.id);
+        const upd = q("SELECT * FROM app_users WHERE id=?").get(row.id);
+        return sendJson(res, 200, { ok: true, token: signTok(upd.id, upd.session_version), user: pubUser(upd) });
+      }
       return sendJson(res, 405, { error: "Yöntem desteklenmiyor" });
+    }
+
+    // /_org/*
+    if (parts[0] === "_org") {
+      const user = authUser(req);
+      if (!user) fail(401, "Organizasyon işlemleri için giriş yapın");
+      if (parts.length === 1) {
+        if (req.method === "GET") {
+          const rows = q("SELECT o.*, m.role AS member_role, (SELECT COUNT(*) FROM app_org_members m2 WHERE m2.org_id=o.id) AS member_count FROM app_org_members m JOIN app_orgs o ON o.id=m.org_id WHERE m.user_id=? ORDER BY o.created DESC").all(user.id);
+          return sendJson(res, 200, { orgs: rows.map((r) => pubOrg(r, { role: r.member_role || "member", memberCount: r.member_count || 1 })) });
+        }
+        if (req.method === "POST") {
+          const body = await readJson(req);
+          const name = String(body.name || "").trim().slice(0, 80);
+          if (name.length < 2) fail(400, "Organizasyon adı en az 2 karakter olmalı");
+          if (q("SELECT COUNT(*) n FROM app_orgs").get().n >= MAX_ORGS) fail(409, "Organizasyon sınırına ulaşıldı");
+          let slug = cleanOrgSlug(body.slug || name);
+          if (q("SELECT 1 FROM app_orgs WHERE slug=?").get(slug)) slug = slug.slice(0, 40) + "-" + randomBytes(2).toString("hex");
+          const id = "org_" + randomUUID().replace(/-/g, "").slice(0, 16);
+          const metaStr = JSON.stringify(body.meta && typeof body.meta === "object" && !Array.isArray(body.meta) ? body.meta : {});
+          q("INSERT INTO app_orgs(id,name,slug,owner_user_id,plan,meta) VALUES(?,?,?,?,'free',?)").run(id, name, slug, user.id, metaStr);
+          q("INSERT INTO app_org_members(org_id,user_id,role) VALUES(?,?,'owner')").run(id, user.id);
+          return sendJson(res, 201, { org: pubOrg(q("SELECT * FROM app_orgs WHERE id=?").get(id), { role: "owner", memberCount: 1 }), membership: { orgId: id, userId: user.id, role: "owner" } });
+        }
+        return sendJson(res, 405, { error: "Yöntem desteklenmiyor" });
+      }
+      if (parts.length === 2 && parts[1] === "accept" && req.method === "POST") {
+        const body = await readJson(req);
+        const code = String(body.code || "").trim();
+        if (!/^inv_[a-f0-9]{12}$/i.test(code)) fail(400, "Geçersiz davet kodu");
+        const inv = q("SELECT * FROM app_org_invites WHERE code=?").get(code);
+        if (!inv) fail(404, "Davet bulunamadı");
+        if (inv.used_by || Date.parse(inv.expires_at) <= Date.now()) fail(410, "Davet geçersiz veya süresi dolmuş");
+        if (inv.email && inv.email.toLowerCase() !== user.email.toLowerCase()) fail(403, "Bu davet farklı bir e-postaya tanımlanmış");
+        if (q("SELECT 1 FROM app_org_members WHERE org_id=? AND user_id=?").get(inv.org_id, user.id)) fail(409, "Zaten üyesiniz");
+        const cnt = q("SELECT COUNT(*) n FROM app_org_members WHERE org_id=?").get(inv.org_id).n;
+        if (cnt >= MAX_ORG_MEMBERS) fail(409, "Üye sınırına ulaşıldı");
+        const role = inv.role === "admin" ? "admin" : "member";
+        q("INSERT INTO app_org_members(org_id,user_id,role) VALUES(?,?,?)").run(inv.org_id, user.id, role);
+        q("UPDATE app_org_invites SET used_by=?, used_at=datetime('now') WHERE code=?").run(user.id, code);
+        return sendJson(res, 200, { org: pubOrg(q("SELECT * FROM app_orgs WHERE id=?").get(inv.org_id), { role, memberCount: cnt + 1 }), membership: { orgId: inv.org_id, userId: user.id, role } });
+      }
+      const orgId = decodeURIComponent(parts[1] || "");
+      const sec = String(parts[2] || "").toLowerCase();
+      if (!validOrgId(orgId)) fail(400, "Geçerli organizasyon kimliği gerekli");
+      const actor = getOrgMem(orgId, user.id);
+      if (!actor) fail(403, "Bu organizasyonun üyesi değilsiniz");
+      if (sec === "members") {
+        if (parts.length === 3 && req.method === "GET") {
+          const rows = q("SELECT m.user_id, m.role, m.created, u.email, u.name FROM app_org_members m JOIN app_users u ON u.id=m.user_id WHERE m.org_id=? ORDER BY CASE m.role WHEN 'owner' THEN 0 WHEN 'admin' THEN 1 ELSE 2 END, m.created ASC").all(orgId);
+          return sendJson(res, 200, { members: rows.map((r) => ({ userId: r.user_id, email: r.email, name: r.name || "", role: r.role || "member", createdAt: r.created })) });
+        }
+        if (parts.length === 4) {
+          const tid = decodeURIComponent(parts[3]);
+          const target = q("SELECT * FROM app_org_members WHERE org_id=? AND user_id=?").get(orgId, tid);
+          if (!target) fail(404, "Üye bulunamadı");
+          if (req.method === "PATCH" || req.method === "PUT") {
+            const body = await readJson(req);
+            const nextRole = String(body.role || "").toLowerCase();
+            if (!VALID_ROLES.has(nextRole)) fail(400, "Geçersiz rol");
+            if (actor.role === "member" || (actor.role === "admin" && (target.role !== "member" || nextRole !== "member"))) fail(403, "Yetkiniz yok");
+            if (target.role === "owner" && nextRole !== "owner" && q("SELECT COUNT(*) n FROM app_org_members WHERE org_id=? AND role='owner'").get(orgId).n <= 1) fail(409, "Son sahip rolü düşürülemez");
+            q("UPDATE app_org_members SET role=?, updated=datetime('now') WHERE org_id=? AND user_id=?").run(nextRole, orgId, tid);
+            return sendJson(res, 200, { ok: true, membership: { orgId, userId: tid, role: nextRole } });
+          }
+          if (req.method === "DELETE") {
+            if (tid !== user.id && (actor.role === "member" || (actor.role === "admin" && target.role !== "member"))) fail(403, "Yetkiniz yok");
+            if (target.role === "owner" && q("SELECT COUNT(*) n FROM app_org_members WHERE org_id=? AND role='owner'").get(orgId).n <= 1) fail(409, "Son sahip çıkarılamaz");
+            q("DELETE FROM app_org_members WHERE org_id=? AND user_id=?").run(orgId, tid);
+            return sendJson(res, 200, { ok: true, removed: true });
+          }
+        }
+      }
+      if (sec === "invites") {
+        if (actor.role !== "owner" && actor.role !== "admin") fail(403, "Sahip veya yönetici yetkisi gerekli");
+        if (parts.length === 3) {
+          if (req.method === "GET") {
+            const nowIso = new Date().toISOString();
+            const rows = q("SELECT code, org_id, email, role, expires_at, created FROM app_org_invites WHERE org_id=? AND used_by='' ORDER BY created DESC").all(orgId);
+            return sendJson(res, 200, { invites: rows.filter((r) => r.expires_at > nowIso).map((r) => ({ code: r.code, orgId: r.org_id, email: r.email || null, role: r.role, expiresAt: r.expires_at, createdAt: r.created })) });
+          }
+          if (req.method === "POST") {
+            const body = await readJson(req);
+            const role = String(body.role || "member").toLowerCase();
+            if (role !== "member" && role !== "admin") fail(400, "Davet rolü 'admin' veya 'member' olmalı");
+            const email = body.email ? String(body.email).trim().toLowerCase() : "";
+            if (email && !validEmail(email)) fail(400, "Geçerli e-posta girin");
+            if (q("SELECT COUNT(*) n FROM app_org_invites WHERE org_id=? AND used_by=''").get(orgId).n >= MAX_ORG_INVITES) fail(409, "Davet sınırına ulaşıldı");
+            const hours = Math.max(1, Math.min(720, Number.isFinite(+body.expiresHours) ? Math.floor(+body.expiresHours) : 168));
+            const code = "inv_" + randomBytes(6).toString("hex");
+            const expiresAt = new Date(Date.now() + hours * 3600 * 1000).toISOString();
+            q("INSERT INTO app_org_invites(code,org_id,email,role,created_by,expires_at,used_by,used_at) VALUES(?,?,?,?,?,?,'','')").run(code, orgId, email, role, user.id, expiresAt);
+            return sendJson(res, 201, { invite: { code, orgId, email: email || null, role, expiresAt } });
+          }
+        }
+        if (parts.length === 4 && req.method === "DELETE") {
+          const r = q("DELETE FROM app_org_invites WHERE org_id=? AND code=?").run(orgId, decodeURIComponent(parts[3]));
+          return sendJson(res, 200, { ok: true, deleted: r.changes > 0 });
+        }
+      }
+      return sendJson(res, 404, { error: "Bulunamadı" });
     }
 
     // /_data/*
@@ -293,18 +496,31 @@ const server = http.createServer(async (req, res) => {
       }
       const col = decodeURIComponent(parts[1]);
       if (!validCol(col)) fail(400, "Geçersiz koleksiyon adı");
+      const reqOrgId = String(url.searchParams.get("orgId") || req.headers["x-gm-org"] || "").trim();
+      const orgScoped = Boolean(reqOrgId || isOrgCol(col));
       const ownerOnly = url.searchParams.get("mine") === "1" || req.headers["x-gm-mine"] === "1" || isPrivateCol(col);
       const uid = user?.id || "";
+      let orgRole = "";
+      if (orgScoped) {
+        if (!uid) fail(401, "Organizasyon verisine erişmek için giriş yapın");
+        if (!validOrgId(reqOrgId)) fail(400, "Geçerli organizasyon kimliği (orgId) gerekli");
+        const mem = getOrgMem(reqOrgId, uid);
+        if (!mem) fail(403, "Bu organizasyonun üyesi değilsiniz");
+        orgRole = mem.role;
+      }
       if (ownerOnly && !uid) fail(401, "Bu veriye erişmek için giriş yapın");
+      const orgPriv = orgRole === "owner" || orgRole === "admin";
 
       if (parts.length === 2) {
         if (req.method === "GET") {
           const lim = Math.max(1, Math.min(500, Number(url.searchParams.get("limit")) || 200));
           const off = Math.max(0, Number(url.searchParams.get("offset")) || 0);
           const where = safeJson(url.searchParams.get("where") || "", null);
-          const rows = ownerOnly
-            ? q("SELECT id, data, owner_id, created, updated FROM app_records WHERE collection=? AND owner_id=? ORDER BY created DESC, rowid DESC").all(col, uid)
-            : q("SELECT id, data, owner_id, created, updated FROM app_records WHERE collection=? ORDER BY created DESC, rowid DESC").all(col);
+          let rows;
+          if (orgScoped && ownerOnly) rows = q("SELECT id, data, owner_id, org_id, created, updated FROM app_records WHERE collection=? AND org_id=? AND owner_id=? ORDER BY created DESC, rowid DESC").all(col, reqOrgId, uid);
+          else if (orgScoped) rows = q("SELECT id, data, owner_id, org_id, created, updated FROM app_records WHERE collection=? AND org_id=? ORDER BY created DESC, rowid DESC").all(col, reqOrgId);
+          else if (ownerOnly) rows = q("SELECT id, data, owner_id, org_id, created, updated FROM app_records WHERE collection=? AND owner_id=? ORDER BY created DESC, rowid DESC").all(col, uid);
+          else rows = q("SELECT id, data, owner_id, org_id, created, updated FROM app_records WHERE collection=? ORDER BY created DESC, rowid DESC").all(col);
           let items = rows.map(toRec);
           if (where && typeof where === "object") items = items.filter((it) => matchesWhere(it, where));
           return sendJson(res, 200, { items: items.slice(off, off + lim), total: items.length });
@@ -315,20 +531,25 @@ const server = http.createServer(async (req, res) => {
           body.id = id;
           const serialized = JSON.stringify(body);
           if (Buffer.byteLength(serialized, "utf8") > MAX_VALUE_BYTES) fail(413, "Kayıt en fazla 64 KB olabilir");
-          const exists = q("SELECT owner_id FROM app_records WHERE collection=? AND id=?").get(col, id);
-          if (exists && exists.owner_id && exists.owner_id !== uid) fail(403, "Yalnızca kendi kaydınızı değiştirebilirsiniz");
+          const exists = q("SELECT owner_id, org_id FROM app_records WHERE collection=? AND id=?").get(col, id);
+          if (exists && orgScoped && exists.org_id !== reqOrgId) fail(403, "Bu kayıt başka bir organizasyona ait");
+          if (exists && orgScoped && !orgPriv && exists.owner_id && exists.owner_id !== uid) fail(403, "Üye yalnızca kendi kaydını güncelleyebilir");
+          if (exists && !orgScoped && exists.owner_id && exists.owner_id !== uid) fail(403, "Yalnızca kendi kaydınızı değiştirebilirsiniz");
           if (!exists && q("SELECT COUNT(*) n FROM app_records").get().n >= MAX_RECORDS) fail(409, "Kayıt sınırı doldu");
           const finalOwner = exists ? (exists.owner_id || uid) : uid;
-          if (exists) q("UPDATE app_records SET data=?, owner_id=?, updated=datetime('now') WHERE collection=? AND id=?").run(serialized, finalOwner, col, id);
-          else q("INSERT INTO app_records(collection,id,data,owner_id) VALUES(?,?,?,?)").run(col, id, serialized, finalOwner);
-          return sendJson(res, 201, { item: toRec(q("SELECT id, data, owner_id, created, updated FROM app_records WHERE collection=? AND id=?").get(col, id)) });
+          const finalOrg = orgScoped ? reqOrgId : (exists?.org_id || "");
+          if (exists) q("UPDATE app_records SET data=?, owner_id=?, org_id=?, updated=datetime('now') WHERE collection=? AND id=?").run(serialized, finalOwner, finalOrg, col, id);
+          else q("INSERT INTO app_records(collection,id,data,owner_id,org_id) VALUES(?,?,?,?,?)").run(col, id, serialized, finalOwner, finalOrg);
+          return sendJson(res, 201, { item: toRec(q("SELECT id, data, owner_id, org_id, created, updated FROM app_records WHERE collection=? AND id=?").get(col, id)) });
         }
         if (req.method === "DELETE") {
-          const r = ownerOnly
-            ? q("DELETE FROM app_records WHERE collection=? AND owner_id=?").run(col, uid)
-            : uid
-              ? q("DELETE FROM app_records WHERE collection=? AND (owner_id='' OR owner_id=?)").run(col, uid)
-              : q("DELETE FROM app_records WHERE collection=? AND owner_id=''").run(col);
+          const r = orgScoped
+            ? (orgPriv ? q("DELETE FROM app_records WHERE collection=? AND org_id=?").run(col, reqOrgId) : q("DELETE FROM app_records WHERE collection=? AND org_id=? AND owner_id=?").run(col, reqOrgId, uid))
+            : ownerOnly
+              ? q("DELETE FROM app_records WHERE collection=? AND owner_id=?").run(col, uid)
+              : uid
+                ? q("DELETE FROM app_records WHERE collection=? AND (owner_id='' OR owner_id=?)").run(col, uid)
+                : q("DELETE FROM app_records WHERE collection=? AND owner_id=''").run(col);
           return sendJson(res, 200, { ok: true, deletedCount: r.changes });
         }
         return sendJson(res, 405, { error: "Yöntem desteklenmiyor" });
@@ -337,25 +558,31 @@ const server = http.createServer(async (req, res) => {
         const id = decodeURIComponent(parts[2]);
         if (!validId(id)) fail(400, "Geçersiz kayıt kimliği");
         if (req.method === "GET") {
-          const row = q("SELECT id, data, owner_id, created, updated FROM app_records WHERE collection=? AND id=?").get(col, id);
-          if (!row || (ownerOnly && row.owner_id !== uid)) return sendJson(res, 404, { error: "Kayıt bulunamadı" });
+          const row = q("SELECT id, data, owner_id, org_id, created, updated FROM app_records WHERE collection=? AND id=?").get(col, id);
+          if (!row || (orgScoped && row.org_id !== reqOrgId) || (ownerOnly && row.owner_id !== uid)) return sendJson(res, 404, { error: "Kayıt bulunamadı" });
           return sendJson(res, 200, { item: toRec(row) });
         }
         if (req.method === "PUT" || req.method === "PATCH") {
-          const row = q("SELECT data, owner_id FROM app_records WHERE collection=? AND id=?").get(col, id);
+          const row = q("SELECT data, owner_id, org_id FROM app_records WHERE collection=? AND id=?").get(col, id);
           if (!row) return sendJson(res, 404, { error: "Kayıt bulunamadı" });
-          if (row.owner_id && row.owner_id !== uid) fail(403, "Yalnızca kendi kaydınızı değiştirebilirsiniz");
+          if (orgScoped) {
+            if (row.org_id !== reqOrgId) fail(403, "Bu kayıt başka bir organizasyona ait");
+            if (!orgPriv && row.owner_id && row.owner_id !== uid) fail(403, "Üye yalnızca kendi kaydını güncelleyebilir");
+          } else if (row.owner_id && row.owner_id !== uid) fail(403, "Yalnızca kendi kaydınızı değiştirebilirsiniz");
           const patch = sanitizeObj(await readJson(req)); delete patch.id;
           const merged = { ...(safeJson(row.data, {}) || {}), ...patch, id };
           const serialized = JSON.stringify(merged);
           if (Buffer.byteLength(serialized, "utf8") > MAX_VALUE_BYTES) fail(413, "Kayıt en fazla 64 KB olabilir");
           q("UPDATE app_records SET data=?, updated=datetime('now') WHERE collection=? AND id=?").run(serialized, col, id);
-          return sendJson(res, 200, { item: toRec(q("SELECT id, data, owner_id, created, updated FROM app_records WHERE collection=? AND id=?").get(col, id)) });
+          return sendJson(res, 200, { item: toRec(q("SELECT id, data, owner_id, org_id, created, updated FROM app_records WHERE collection=? AND id=?").get(col, id)) });
         }
         if (req.method === "DELETE") {
-          const row = q("SELECT owner_id FROM app_records WHERE collection=? AND id=?").get(col, id);
+          const row = q("SELECT owner_id, org_id FROM app_records WHERE collection=? AND id=?").get(col, id);
           if (!row) return sendJson(res, 404, { error: "Kayıt bulunamadı" });
-          if (row.owner_id && row.owner_id !== uid) fail(403, "Yalnızca kendi kaydınızı silebilirsiniz");
+          if (orgScoped) {
+            if (row.org_id !== reqOrgId) fail(403, "Bu kayıt başka bir organizasyona ait");
+            if (!orgPriv && row.owner_id && row.owner_id !== uid) fail(403, "Üye yalnızca kendi kaydını silebilir");
+          } else if (row.owner_id && row.owner_id !== uid) fail(403, "Yalnızca kendi kaydınızı silebilirsiniz");
           q("DELETE FROM app_records WHERE collection=? AND id=?").run(col, id);
           return sendJson(res, 200, { ok: true, deleted: true });
         }
@@ -402,7 +629,7 @@ test("bağımsız full-stack sunucu: /health, /, /_auth/*, /_api/my_* izolasyonu
     s.on("error", reject);
   });
   const child = spawn(process.execPath, ["--no-warnings", path.resolve("server.mjs")], {
-    env: { ...process.env, PORT: String(port), DB_PATH: path.join(dir, "app.sqlite"), APP_SECRET: "sandbox-test-secret-0123456789" },
+    env: { ...process.env, PORT: String(port), DB_PATH: path.join(dir, "app.sqlite"), APP_SECRET: "sandbox-test-secret-0123456789", DEV_RESET_CODE: "1" },
     stdio: ["ignore", "pipe", "pipe"],
   });
   t.after(() => {
@@ -417,10 +644,14 @@ test("bağımsız full-stack sunucu: /health, /, /_auth/*, /_api/my_* izolasyonu
     child.on("exit", (c) => { clearTimeout(timer); reject(new Error("exited " + c + ": " + out)); });
   });
   const base = "http://127.0.0.1:" + port;
-  const req = async (m, p, { tok, body } = {}) => {
+  const req = async (m, p, { tok, orgId, body } = {}) => {
     const r = await fetch(base + p, {
       method: m,
-      headers: { ...(tok ? { Authorization: "Bearer " + tok } : {}), ...(body !== undefined ? { "Content-Type": "application/json" } : {}) },
+      headers: {
+        ...(tok ? { Authorization: "Bearer " + tok } : {}),
+        ...(orgId ? { "X-GM-Org": orgId } : {}),
+        ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
+      },
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
     const txt = await r.text();
@@ -437,14 +668,17 @@ test("bağımsız full-stack sunucu: /health, /, /_auth/*, /_api/my_* izolasyonu
   assert.equal(page.status, 200);
   assert.match(String(page.data), /window\\.GitmappDB=api/);
   assert.match(String(page.data), /window\\.GitmappAuth=auth/);
+  assert.match(String(page.data), /window\\.GitmappOrg=org/);
 
   // Girişsiz özel koleksiyon 401
   assert.equal((await req("GET", "/_api/my_records")).status, 401);
 
-  const u1 = await req("POST", "/_auth/register", { body: { email: "u1@test.com", password: "Password123", name: "Anne 1" } });
-  const u2 = await req("POST", "/_auth/register", { body: { email: "u2@test.com", password: "Password123", name: "Anne 2" } });
+  const u1 = await req("POST", "/_auth/register", { body: { email: "u1@test.com", password: "Password123", name: "Owner 1" } });
+  const u2 = await req("POST", "/_auth/register", { body: { email: "u2@test.com", password: "Password123", name: "Member 2" } });
+  const u3 = await req("POST", "/_auth/register", { body: { email: "u3@test.com", password: "Password123", name: "Other Org" } });
   assert.equal(u1.status, 201);
   assert.equal(u2.status, 201);
+  assert.equal(u3.status, 201);
 
   const c1 = await req("POST", "/_api/my_records", { tok: u1.data.token, body: { note: "Ozel kayit" } });
   assert.equal(c1.status, 201);
@@ -456,8 +690,41 @@ test("bağımsız full-stack sunucu: /health, /, /_auth/*, /_api/my_* izolasyonu
   assert.equal((await req("PATCH", "/_api/my_records/" + rid, { tok: u2.data.token, body: { note: "hack" } })).status, 403);
   assert.equal((await req("DELETE", "/_api/my_records/" + rid, { tok: u2.data.token })).status, 403);
 
-  assert.equal((await req("POST", "/_auth/logout", { tok: u1.data.token })).status, 200);
+  // Organizasyon, davet, RBAC ve çok kiracılı izolasyon
+  const orgA = await req("POST", "/_org", { tok: u1.data.token, body: { name: "Acme A" } });
+  const orgB = await req("POST", "/_org", { tok: u3.data.token, body: { name: "Beta B" } });
+  assert.equal(orgA.status, 201);
+  assert.equal(orgB.status, 201);
+  const oidA = orgA.data.org.id;
+  const oidB = orgB.data.org.id;
+
+  const inv = await req("POST", "/_org/" + oidA + "/invites", { tok: u1.data.token, body: { email: "u2@test.com", role: "member" } });
+  assert.equal(inv.status, 201);
+  assert.equal((await req("POST", "/_org/accept", { tok: u2.data.token, body: { code: inv.data.invite.code } })).status, 200);
+
+  const deal = await req("POST", "/_api/org_deals", { tok: u1.data.token, orgId: oidA, body: { title: "Kurumsal Plan" } });
+  assert.equal(deal.status, 201);
+  const did = deal.data.item.id;
+  // Aynı org üyesi okuyabilir ama başkasının kaydını silemez (403)
+  assert.equal((await req("GET", "/_api/org_deals", { tok: u2.data.token, orgId: oidA })).data.total, 1);
+  assert.equal((await req("DELETE", "/_api/org_deals/" + did, { tok: u2.data.token, orgId: oidA })).status, 403);
+  // Başka org kullanıcısı Org A'ya erişemez (403) ve kendi Org B'sinde 0 kayıt görür
+  assert.equal((await req("GET", "/_api/org_deals", { tok: u3.data.token, orgId: oidA })).status, 403);
+  assert.equal((await req("GET", "/_api/org_deals", { tok: u3.data.token, orgId: oidB })).data.total, 0);
+  // Owner silebilir
+  assert.equal((await req("DELETE", "/_api/org_deals/" + did, { tok: u1.data.token, orgId: oidA })).status, 200);
+
+  // Şifre değiştirme ve sıfırlama
+  const cp = await req("POST", "/_auth/change-password", { tok: u1.data.token, body: { currentPassword: "Password123", newPassword: "NewPassword456" } });
+  assert.equal(cp.status, 200);
   assert.equal((await req("GET", "/_auth/me", { tok: u1.data.token })).status, 401);
+  const rr = await req("POST", "/_auth/reset-request", { body: { email: "u1@test.com" } });
+  assert.equal(rr.status, 200);
+  assert.ok(rr.data.previewCode);
+  const rc = await req("POST", "/_auth/reset-confirm", { body: { email: "u1@test.com", code: rr.data.previewCode, newPassword: "ResetPassword789" } });
+  assert.equal(rc.status, 200);
+  assert.equal((await req("POST", "/_auth/logout", { tok: rc.data.token })).status, 200);
+  assert.equal((await req("GET", "/_auth/me", { tok: rc.data.token })).status, 401);
 
   assert.equal((await req("PUT", "/_data/ayar", { body: { value: { theme: "light" } } })).status, 200);
   assert.equal((await req("GET", "/_data/ayar")).data.value.theme, "light");

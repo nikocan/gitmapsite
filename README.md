@@ -1666,6 +1666,12 @@ Konuşma veya sesle sorun anlatıldığında kişisel ajan alanı otomatik tanı
 - **Ne yapar?** Sıfır harici npm bağımlılığıyla saf IEEE 802.3 CRC32 + ZIP STORE arşivi üreterek 8 dosyalı Node.js 22 + SQLite + Docker projesini tek tıkla indirilebilir kılar (`POST /api/apps/:id/fullstack/download`). Yayın Merkezi'ne (`spectrum/publish-center.js`) **Yayınla** sekmesinde canlı Chromium çalışma doğrulaması, **Hosting & VPS** sekmesinde Sandbox testi, `.zip` indirme, 8 dosya inceleme/kopyalama, GitHub full-stack push ve VPS dağıtım modu (`auto`/`fullstack`/`static`), **Supabase / Backend** sekmesinde ise gerçek `GitmappAuth` kullanıcı ve SQLite koleksiyon kayıt sayaçları eklendi. Web sitesi formları (randevu, iletişim, başvuru, bülten) ve oyun skorları (`scores`) için `window.GitmappDB.collection(...)` + `localStorage` yedeği varsayılan hale getirildi.
 - **Testler.** `node --no-warnings --test server/fullstack-bundle.test.mjs server/hostinger-deploy.test.mjs server/prompts.test.mjs`.
 
+### SaaS Faz 1: Çok Kiracılı Organizasyonlar (`GitmappOrg`), RBAC, Davetler & Şifre Sıfırlama · 9.52.7
+
+- **Nerede?** `server/app-backend.mjs` (`app_orgs`, `app_org_members`, `app_org_invites`, `app_password_resets`, `app_records.org_id`, `serveAppOrg`), `server/server.mjs` (`/_org`, `X-GM-Org` CORS), `spectrum/seven-tools.js` (`GMDB_SHIM`), `server/runtime-verifier.mjs` (`RUNTIME_MOCK_SHIM`), `server/fullstack-bundle.mjs`, `server/prompts.mjs`, `server/html-context.mjs`, `server/antigravity-agent.mjs` (`saas-org-rbac`), `server/publish-hosting.mjs` (`gitmappOrgCount`, `hasGitmappOrgScript`).
+- **Ne yapar?** Üretilen SaaS uygulamaları hem Stüdyo önizlemesinde, hem `app.gitmapp.com/<slug>` yayınında, hem de indirilebilir/Docker Node 22 paketinde gerçek çok kiracılı organizasyon oluşturma, tek kullanımlık e-posta eşleşmeli ekip daveti, `owner`/`admin`/`member` rol yönetimi, son sahip koruması ve `org_id` bazlı veri izolasyonu kazanır. Ayrıca `GitmappAuth` üzerine `changePassword`, `requestPasswordReset` (SHA-256 özetli, canlı uçta kod sızdırmaz) ve `confirmPasswordReset` eklendi.
+- **Testler.** `node --no-warnings --test server/saas-org-rbac.test.mjs server/app-auth.test.mjs server/app-backend.test.mjs server/fullstack-bundle.test.mjs`.
+
 ### Kişisel & İş Asistanı Ekosistemi, 148+ Hazır Araç, Tablo/Kanban/Sınır Kuralları & Keşfet Uyarlama · 9.12.0
 
 - **Nerede?**
