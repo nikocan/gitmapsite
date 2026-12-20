@@ -545,17 +545,17 @@
     const vw = Number.isFinite(viewportW) && viewportW > 0 ? viewportW : 1280;
     const docked = !!opts.docked;
     const navW = Number.isFinite(opts.navW) ? opts.navW : 56;
-    const min = 340;
-    const safeDockMax = Math.max(min, vw - navW - 540);
+    const min = 320;
+    const safeDockMax = Math.max(min, vw - navW - 300);
     const max = docked
-      ? Math.max(min, Math.min(600, safeDockMax))
-      : Math.max(min, Math.min(600, Math.round(vw * 0.52)));
-    const defaultW = clamp(Math.round(vw * 0.36), Math.min(380, max), Math.min(460, max));
-    const wideAllowed = !docked || vw >= 1360;
-    const wideW = Math.min(720, Math.max(max + 40, Math.round(vw * 0.62)));
-    const closeBelow = 270;
-    const closeMidpoint = Math.round((closeBelow + min) / 2); // 305px
-    const wideAbove = Math.max(max + 44, Math.round(vw * 0.56));
+      ? Math.max(min, Math.min(Math.round(vw * 0.72), safeDockMax))
+      : Math.max(min, Math.round(vw * 0.78));
+    const defaultW = clamp(Math.round(vw * 0.48), Math.min(380, max), Math.min(680, max));
+    const wideAllowed = !docked || vw >= 1024;
+    const wideW = Math.min(Math.round(vw * 0.72), Math.max(max, 760));
+    const closeBelow = 240;
+    const closeMidpoint = Math.round((closeBelow + min) / 2);
+    const wideAbove = Math.max(max + 36, Math.round(vw * 0.66));
     return { min, defaultW, max, wideW, wideAllowed, closeBelow, closeMidpoint, wideAbove };
   }
 

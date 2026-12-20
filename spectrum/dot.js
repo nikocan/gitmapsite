@@ -4054,7 +4054,8 @@
         const bounds = panel.current?.getBoundingClientRect();
         if (!bounds || docked) return;
         const pos = window.GitmappDotAuroraState.clampPosition(position, bounds, viewport());
-        setDragOffset({ x: Math.round(pos.x), y: Math.round(pos.y) });
+        const nx = Math.round(pos.x), ny = Math.round(pos.y);
+        setDragOffset(prev => (prev && prev.x === nx && prev.y === ny ? prev : { x: nx, y: ny }));
       };
       useEffect(() => {
         const fit = () => { if (!docked && panel.current && dragOffset) movePanel(panel.current.getBoundingClientRect()); };
@@ -4118,15 +4119,27 @@
       React.useLayoutEffect(()=>{
         const vp=window.visualViewport, node=panel.current;
         if(!node || !vp || minimized)return;
+        let raf=0, lastH=-1, lastT=-1, cleared=false;
         const sync=()=>{
-          if(vp.scale!==1){node.style.removeProperty("--oti-height");node.style.removeProperty("--oti-top");return}
-          node.style.setProperty("--oti-height",Math.round(vp.height)+"px");
-          node.style.setProperty("--oti-top",Math.round(vp.offsetTop)+"px");
+          raf=0;
+          if(vp.scale>1.02){
+            if(!cleared){cleared=true;lastH=-1;lastT=-1;node.style.removeProperty("--oti-height");node.style.removeProperty("--oti-top")}
+            return;
+          }
+          cleared=false;
+          const h=Math.round(vp.height), t=Math.round(vp.offsetTop||0);
+          if(h!==lastH){lastH=h;node.style.setProperty("--oti-height",h+"px")}
+          if(t!==lastT){lastT=t;node.style.setProperty("--oti-top",t+"px")}
         };
-        sync();vp.addEventListener("resize",sync);vp.addEventListener("scroll",sync);
-        return ()=>{vp.removeEventListener("resize",sync);vp.removeEventListener("scroll",sync)};
+        const sched=()=>{if(!raf)raf=requestAnimationFrame(sync)};
+        sync();vp.addEventListener("resize",sched,{passive:true});vp.addEventListener("scroll",sched,{passive:true});
+        return ()=>{if(raf)cancelAnimationFrame(raf);vp.removeEventListener("resize",sched);vp.removeEventListener("scroll",sched)};
       },[minimized]);
-      const fitComposer = el => { if (!el) return; el.style.height = "auto"; el.style.height = Math.min(el.scrollHeight, 148) + "px"; };
+      const fitComposer = el => {
+        if (!el) return;
+        if (window.GitmappAutoSizeTextarea) { window.GitmappAutoSizeTextarea(el, 148); return; }
+        el.style.height = "auto"; el.style.height = Math.min(el.scrollHeight, 148) + "px";
+      };
       React.useLayoutEffect(() => {
         if (!draft && composer.current) composer.current.style.height = "";
         else fitComposer(composer.current);

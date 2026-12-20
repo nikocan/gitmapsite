@@ -24,7 +24,23 @@ function HomePage(props){
  const openModel=event=>{const button=event.currentTarget;setAnchor(previous=>previous?null:button)};
  const showAdminModel=!!(auth?.user?.admin&&models?.data?.showModels&&!choice.autoModel&&choice.model);
  const selectedModel=showAdminModel?compactModelName(choice.model):"Gopilot";
- function updateDraft(text){LS.set(draftKey,text);setDraft(text)}
+ const draftSaveTimer=useRef(0),draftLatest=useRef({key:draftKey,val:draft});
+ draftLatest.current.key=draftKey;
+ const flushDraft=useCallback(text=>{
+  if(draftSaveTimer.current){clearTimeout(draftSaveTimer.current);draftSaveTimer.current=0}
+  const next=text!==undefined?text:draftLatest.current.val;
+  draftLatest.current.val=next;
+  LS.set(draftLatest.current.key,next);
+ },[]);
+ useEffect(()=>()=>{
+  if(draftSaveTimer.current){clearTimeout(draftSaveTimer.current);draftSaveTimer.current=0;LS.set(draftLatest.current.key,draftLatest.current.val)}
+ },[]);
+ function updateDraft(text){
+  draftLatest.current.val=text;
+  setDraft(text);
+  if(draftSaveTimer.current)clearTimeout(draftSaveTimer.current);
+  draftSaveTimer.current=setTimeout(()=>{draftSaveTimer.current=0;LS.set(draftLatest.current.key,draftLatest.current.val)},250);
+ }
  function addHomeImages(addedList){
   const added=[...(addedList||[])].filter(file=>file&&(String(file.type||"").startsWith("image/")||/\.(png|jpe?g|webp|gif)$/i.test(file.name||"")));
   if(!added.length)return;
@@ -117,11 +133,11 @@ function HomePage(props){
   if(targetRepo&&startSession&&!files.length){
    const base=targetDefault||"main";
    const branch=targetBranch&&targetBranch!==base?targetBranch:null;
-   updateDraft("");setHomeFlowRefs([]);
+   setDraft("");flushDraft("");setHomeFlowRefs([]);
    startSession({kind:"depo",env:{type:"github",full_name:targetRepo,default_branch:base},branch,mode:workMode==="oto"?"hizli":workMode,text:prompt});
    return;
   }
-  if(startTemplate(files.length?{kind,draft:prompt,files,repo:targetRepo||undefined}:{kind,prompt,repo:targetRepo||undefined})!==false){updateDraft("");setFiles([]);setHomeFlowRefs([]);dispatchEvent(new CustomEvent("gm:dot-open",{detail:{layout:"studio3"}}))}
+  if(startTemplate(files.length?{kind,draft:prompt,files,repo:targetRepo||undefined}:{kind,prompt,repo:targetRepo||undefined})!==false){setDraft("");flushDraft("");setFiles([]);setHomeFlowRefs([]);dispatchEvent(new CustomEvent("gm:dot-open",{detail:{layout:"studio3"}}))}
  }
  const categories=[
   ["mobile","Mobil uygulama","app"],["web","Web sitesi","site"],["game","Oyun","game"],
@@ -156,6 +172,16 @@ function HomePage(props){
  const homeHeading=activeSahne==="assistant"?"Hazır asistanını kur":activeSahne==="playful"?"Oyun ve sahne yarat":(auth.user?"Bugün ne geliştirelim?":"Bir fikirle başla");
  const typedPlaceholder=useStartTypewriter(input,showcase,activeSahne==="developer");
  const homePlaceholder=activeSahne==="developer"?typedPlaceholder:phone?"Fikrini yaz…":activeSahne==="playful"?"Nasıl bir oyun veya interaktif sahne hayal ediyorsun?":activeSahne==="assistant"?"Nasıl bir yapay zekâ asistanı kurmak istiyorsun?":(kind==="site"?"Nasıl bir web sitesi geliştirmek istiyorsun?":kind==="game"?"Nasıl bir oyun geliştirmek istiyorsun?":"Fikrini yaz veya bir tasarım ekle…");
+ const memoQuickDock=useMemo(()=>html`<${HomeQuickDock} go=${go} onCreateAssistant=${props.onCreateAssistant}/>`,[go,props.onCreateAssistant]);
+ const memoFeatures=useMemo(()=>html`<${HomeFeatures} go=${go} onAssistant=${onAssistant} begin=${()=>{focusInput();input.current?.scrollIntoView({block:"center"})}}/>`,[go,onAssistant]);
+ const memoBriefing=useMemo(()=>typeof HomeBriefingStrip!=="undefined"?html`<${HomeBriefingStrip} auth=${auth} go=${go}/>`:null,[auth.user?.id,go]);
+ const memoDiscoveryHub=useMemo(()=>html`<${AppUiUxDiscoveryHub}
+  variant="home"
+  onOpenExampleInStudio=${props.onOpenExample}
+  onLaunchWithSkills=${({prompt:p,kind:k,theme:th,skills:sk})=>startTemplate({kind:k||"app",theme:th,prompt:p,skills:sk})}
+  onUsePrompt=${(p,k)=>{setKind(k||"app");updateDraft(p);focusInput();window.scrollTo({top:0,behavior:"smooth"})}}
+  onNavigateExplore=${()=>go("magaza")}
+ />`,[props.onOpenExample,startTemplate,go]);
  return html`<div class="spectrum-home home-reference gm8-home">
   <section class="home-reference-hero" data-still=${String(still)} data-spectrum-owned aria-labelledby="home-reference-title">
    <div class="gm-home-light" aria-hidden="true"><i></i></div>
@@ -193,25 +219,19 @@ function HomePage(props){
    ${anchor&&html`<${ModelPicker} models=${models} auth=${auth} sel=${choice} setSel=${next=>modelPreference.set(next)} anchor=${anchor} close=${()=>setAnchor(null)} go=${go} workMode=${workMode} onWorkMode=${setWorkMode}/>`}
   </section>
   <div class="gm-home-gallery-sheet">
-   <${SevenGallery} account=${auth.user?.id} open=${props.onOpenExample} toast=${props.toast} go=${go}/>
+   <${HomeGallerySlot} account=${auth.user?.id} open=${props.onOpenExample} toast=${props.toast} go=${go}/>
   </div>
   <details class="sv-more"><summary>Tüm araçlar, koleksiyonlar ve son projeler</summary>
-   <${HomeQuickDock} go=${go} onCreateAssistant=${props.onCreateAssistant}/>
+   ${memoQuickDock}
    <div class="gm8-intro-tools">
     <button class="gm-light-switch" type="button" onClick=${()=>{LS.set("homeStill",!still);setStill(!still)}}>
      <svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16"><path fill="currentColor" d=${still?"M4 2 14 8 4 14Z":"M3 2h3v12H3zM10 2h3v12h-3z"}/></svg>
      ${still?"Işığı hareketlendir":"Işığı sabitle"}
     </button>
    </div>
-   <${HomeFeatures} go=${go} onAssistant=${onAssistant} begin=${()=>{focusInput();input.current?.scrollIntoView({block:"center"})}}/>
-   ${typeof HomeBriefingStrip!=="undefined"&&html`<${HomeBriefingStrip} auth=${auth} go=${go}/>`}
-  <${AppUiUxDiscoveryHub}
-   variant="home"
-   onOpenExampleInStudio=${props.onOpenExample}
-   onLaunchWithSkills=${({prompt:p,kind:k,theme:th,skills:sk})=>startTemplate({kind:k||"app",theme:th,prompt:p,skills:sk})}
-   onUsePrompt=${(p,k)=>{setKind(k||"app");updateDraft(p);focusInput();window.scrollTo({top:0,behavior:"smooth"})}}
-   onNavigateExplore=${()=>go("magaza")}
-  />
+   ${memoFeatures}
+   ${memoBriefing}
+  ${memoDiscoveryHub}
   <${StudioFlowStage}
    variant="start"
    defaultExpanded=${true}
@@ -256,6 +276,7 @@ function HomePage(props){
   <div class="spectrum-projects"><${ProjectsPage} ...${props}/></div></details>
  </div>`;
 }
+const HomeGallerySlot=React.memo(({account,open,toast,go})=>html`<${SevenGallery} account=${account} open=${open} toast=${toast} go=${go}/>`);
 function AuthScreen({auth,health,toast,reason,close}){
  const ref=useRef(null);
  useEffect(()=>{const dialog=ref.current,previous=document.activeElement;dialog.showModal();return()=>{dialog.close();previous?.focus({preventScroll:true})}},[]);
@@ -2134,7 +2155,7 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,canonicalActi
   lastReply?.role==="assistant"&&actionsFinished?"done":"idle";
  useEffect(()=>{LS.set("cp:"+scope,msgs)},[scope,msgs]);
  useEffect(()=>{cpSessNote(auth.user?.id||"guest",scope,msgs,sessionStatus,R.current.visible,awaitingTool)},[scope,msgs.length,sessionStatus,awaitingTool]);useEffect(()=>{LS.set("cpAuto",auto)},[auto]);
- useEffect(()=>{const el=taRef.current;if(!el||!visible)return;el.style.setProperty("height","auto","important");el.style.setProperty("height",Math.min(el.scrollHeight,150)+"px","important")},[t,visible]);
+ React.useLayoutEffect(()=>{const el=taRef.current;if(!el||!visible)return;if(window.GitmappAutoSizeTextarea){window.GitmappAutoSizeTextarea(el,150,true);return}el.style.setProperty("height","auto","important");el.style.setProperty("height",Math.min(el.scrollHeight,150)+"px","important")},[t,visible]);
  useEffect(()=>{const list=endRef.current?.parentElement;if(!list)return;if(followReply.current){list.scrollTop=list.scrollHeight;setHasNewReply(false)}else if(live||liveActivities.length||msgs.length)setHasNewReply(true);list.dataset.scrolled=list.scrollTop>8?"true":"false"},[msgs,live,liveActivities,busy,asking,interim]);
  function replyScrolled(e){const list=e.currentTarget;const near=conversationShouldFollow(list);followReply.current=near;list.dataset.scrolled=list.scrollTop>8?"true":"false";setHasNewReply(!near&&list.scrollHeight-list.clientHeight>64)}
  function latestReply(){const list=endRef.current?.parentElement;followReply.current=true;setHasNewReply(false);if(list)list.scrollTo({top:list.scrollHeight,behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"})}
@@ -2737,8 +2758,8 @@ function InviteDialog({close,toast,reason}){
  return html`<${UiDialog} label=${limit?"Ücretsiz plan doldu":"Davet et"} width="520px" close=${close}><div class="bc">
   <div class="bc-h"><div><b>${limit?"Ücretsiz plan doldu":"Davet et, kredi kazan"}</b><small>${limit?"Devam etmek için bir seçenek seç.":"QR kodunu göster ya da bağlantını paylaş."}</small></div><button class="ib" aria-label="Kapat" onClick=${close}><${Icon} n="x" s=${16}/></button></div>
   ${err?html`<p class="bc-err">${err}</p>`:!d?html`<div class="bc-ret"><span class="ccspin"></span></div>`:html`
-   ${limit&&html`<p class="bc-lead">Ücretsiz planda en fazla <b>${P.appLimit}</b> proje kaydedebilirsin. Kredi paketi ya da Gitmapp Pro aldığında sınır kalkar.</p>
-    <div class="bc-acts" style=${{marginBottom:14}}><button class="btn s" onClick=${()=>{close();dispatchEvent(new Event("gm:buy"))}}><${Icon} n="gem" s=${14}/> Kredi paketi al</button><button class="btn g s" onClick=${()=>{close();dispatchEvent(new Event("gm:buy-pro"))}}><${Icon} n="sparkles" s=${14}/> Gitmapp Pro</button></div>
+   ${limit&&html`<p class="bc-lead">Ücretsiz planda en fazla <b>${P.appLimit}</b> proje kaydedebilirsin. Kredi paketi ya da Gitmapp Pro aldığında sınır kalkar. Kullanmadığın bir projeyi silerek de yer açabilirsin.</p>
+    <div class="bc-acts" style=${{marginBottom:14}}><button class="btn s" onClick=${()=>{close();dispatchEvent(new Event("gm:buy"))}}><${Icon} n="gem" s=${14}/> Kredi paketi al</button><button class="btn g s" onClick=${()=>{close();dispatchEvent(new Event("gm:buy-pro"))}}><${Icon} n="sparkles" s=${14}/> Gitmapp Pro</button><button class="btn g s" onClick=${()=>{close();location.hash="uygulamalarim"}}><${Icon} n="trash" s=${14}/> Projelerimi yönet</button></div>
     <p class="bc-use">Ya da arkadaşlarını davet et: her biri ilk uygulamasını yayınlayınca sana ${d.refCredits} kredi.</p>`}
    <div style=${{display:"flex",gap:16,alignItems:"center",flexWrap:"wrap"}}>
     <div style=${{background:"#fff",borderRadius:12,padding:8,width:176,height:176,flex:"none"}} dangerouslySetInnerHTML=${{__html:d.qrSvg.replace(/width="\d+" height="\d+"/,'width="160" height="160"')}}></div>
@@ -3579,8 +3600,8 @@ function BranchMap({info,current,close,onSwitch,openPanel}){
   </div></dialog>`,document.body);
 }
 
-// v6.12: görünen yükseklik (iOS ana ekran uygulamasında 100vh/100dvh güvenilir değil)
-(function(){const set=()=>{try{const ih=Math.round(window.innerHeight);const vv=window.visualViewport;const vh=vv?Math.round(vv.height):ih;const vt=vv?Math.round(vv.offsetTop||0):0;const kb=Math.max(0,ih-vh-vt);const r=document.documentElement;r.style.setProperty("--app-h",ih+"px");r.style.setProperty("--vv-h",vh+"px");r.style.setProperty("--kb-offset",kb+"px");const open=kb>80;r.dataset.kbOpen=open?"true":"false";if(open){const ae=document.activeElement;if(ae&&/^(TEXTAREA|INPUT)$/.test(ae.tagName)){requestAnimationFrame(()=>ae.scrollIntoView?.({block:"center",behavior:"auto"}))}}}catch(e){}};set();addEventListener("resize",set);addEventListener("orientationchange",()=>setTimeout(set,250));addEventListener("pageshow",set);window.visualViewport?.addEventListener("resize",set);window.visualViewport?.addEventListener("scroll",set);document.addEventListener("visibilitychange",()=>{if(!document.hidden)setTimeout(set,100)})})();
+// v6.12: görünen yükseklik (iOS ana ekran uygulamasında 100vh/100dvh güvenilir değil) — tek yetkili kontrolcü seven-workspace.js içinde
+(function(){try{window.GitmappViewportSync?.()}catch(e){}})();
 function useDismissSwipe(axis,onDismiss){
  const start=useRef(null);
  return {

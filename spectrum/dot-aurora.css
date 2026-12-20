@@ -33,7 +33,7 @@
 .gm-aurora-orb.is-compact .gm-aurora-glow{display:none}
 
 .gm-aurora-hero{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:18px 18px 14px;position:relative;flex:none;text-align:center}
-.gm-aurora-hero::before{content:"";position:absolute;inset:12% 8%;pointer-events:none;z-index:0;background:radial-gradient(ellipse at center,rgba(59,119,255,.08),transparent 66%)}
+.gm-aurora-hero::before{content:"";position:absolute;inset:12% 8%;pointer-events:none;z-index:0;background:radial-gradient(ellipse at center,rgba(234,76,137,.10),transparent 66%)}
 .gm-aurora-hero>*{position:relative;z-index:1}
 .gm-aurora-status{margin:3px 0 0;font-size:19px;font-weight:650;line-height:1.35;letter-spacing:-.025em;color:var(--d-txt,#f0f3ff)}
 .gm-aurora-caption{margin:3px 0 0;max-width:30ch;color:var(--d-mut,#a7b3cc);font-size:12px;line-height:1.5}
@@ -74,17 +74,17 @@
 
 /* These scoped surface styles are opt-in on the existing panel. */
 :root[data-spectrum] .gm-dot.gm-dot-aurora{
- --d-bg:#101726;--d-surface:#151f31;--d-raised:#202d42;--d-hover:#29374e;--d-line:#34425d;--d-line-soft:#233047;
- --d-txt:#f1f5ff;--d-mut:#acb8d0;--d-faint:#a4b2cc;
- background:radial-gradient(ellipse at 80% 0%,rgba(69,100,206,.12),transparent 46%),var(--d-bg);
- border-radius:28px;box-shadow:0 24px 70px rgba(0,5,20,.4),0 0 0 1px rgba(194,216,255,.03) inset;
+ --d-bg:#121214;--d-surface:#1B1B1F;--d-raised:#232328;--d-hover:#2A2A30;--d-line:#2A2A30;--d-line-soft:#232328;
+ --d-txt:#F5F5F7;--d-mut:#A6A6AE;--d-faint:#98958C;
+ background:radial-gradient(ellipse 90% 60% at 52% 92%,rgba(230,0,35,.26) 0%,rgba(234,76,137,.18) 42%,transparent 82%),radial-gradient(ellipse 60% 50% at 88% 80%,rgba(139,124,246,.16) 0%,transparent 72%),var(--d-bg);
+ border-radius:28px;box-shadow:0 24px 70px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.04) inset;
  backdrop-filter:none;-webkit-backdrop-filter:none;filter:none
 }
 :root[data-spectrum="light"] .gm-dot.gm-dot-aurora{
- --d-bg:#f9fbff;--d-surface:#eef3fc;--d-raised:#e6edf9;--d-hover:#dce7f7;--d-line:#c5d3e8;--d-line-soft:#dde6f4;
- --d-txt:#17213a;--d-mut:#53617a;--d-faint:#53617a;
- background:radial-gradient(ellipse at 80% 0%,rgba(106,149,247,.08),transparent 46%),var(--d-bg);
- box-shadow:0 24px 70px rgba(23,46,83,.16),0 0 0 1px rgba(255,255,255,.9) inset
+ --d-bg:#FFFFFF;--d-surface:#F6F6F5;--d-raised:#FFFFFF;--d-hover:#ECECEA;--d-line:#E7E7E4;--d-line-soft:#ECECEA;
+ --d-txt:#0D0C22;--d-mut:#5C5B68;--d-faint:#5C5B68;
+ background:radial-gradient(ellipse 96% 62% at 50% 96%,rgba(255,146,176,.34) 0%,rgba(234,76,137,.14) 46%,transparent 84%),radial-gradient(ellipse 62% 52% at 86% 78%,rgba(139,124,246,.14) 0%,transparent 72%),var(--d-bg);
+ box-shadow:0 24px 70px rgba(13,12,34,.14),0 0 0 1px rgba(255,255,255,.9) inset
 }
 :root[data-spectrum] .gm-dot.gm-dot-aurora .gm-dot-head{background:transparent}
 :root[data-spectrum] .gm-dot.gm-dot-aurora .gm-dot-head .gm-dot-ib{width:40px;height:40px;border-radius:50%;background:var(--d-surface)}
