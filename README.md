@@ -16,6 +16,20 @@ Bu bölüm ve [OpenAI geçiş sözleşmesi](docs/OPENAI-GECISI.md) güncel 9.0 d
 
 # Gitmapsite — Uygulama Dünyası
 
+## Web & GitHub Yakalama, Görsel Arama ve Ortak Sepet (v9.50.6)
+
+### Nerede
+- Sunucu: `server/web-github-research.mjs` (`registerWebGithubResearch`, `server/server.mjs` içinde bağlı).
+- Arayüz: `spectrum/right-web-panel.js`, `spectrum/right-web-panel.css`, `spectrum/seven-studio.js`, `spectrum/dot.js`, `spectrum/dot-bridge.js`.
+
+### Ne yapar
+- **Birleşik Araştırma Merkezi (`POST /api/research/hub`):** Web (`flow-research.mjs`), açık lisanslı görseller (Brave/Wikimedia Commons + Openverse CC API, `publicUrl` SSRF filtreli) ve GitHub depo aramasını paralel çalıştırır; ara sonuçların her biri tek tıkla yakalanabilir.
+- **GitHub Derin İnceleyici (`POST /api/research/github/inspect`):** `sahip/depo` veya GitHub URL'lerinden depo bilgisi, teknoloji yığını, README metni, README görselleri, dosya ağacı ve tek dosya içeriğini güvenli sınırlarla okur (giriş gerektirir).
+- **Ortak Yakalama Sepeti (`GET/POST/DELETE /api/research/captures`):** `research_captures` tablosunda kullanıcıya izole saklanan yakalamalar (`web_page`, `web_result`, `image`, `design_dna`, `github_repo`, `github_file`, `snippet`) Web Yakalama, Stüdyo ve Oti asistan (`web_ara`, `github_arastir`, `gorsel_ara`, `yakala_ve_aktar`, `yakalananlari_oku`) arasında canlı eşitlenir.
+
+### Testler
+`node --test server/web-github-research.test.mjs server/web-capture-oti-v9504.test.mjs`
+
 ## Asistan Stüdyosu, Veri Köprüsü, Canlı Web Yayını ve Hazırlık Kontrol Merkezi (v9.49.0)
 
 ### Nerede
@@ -402,7 +416,7 @@ Kontrol için `node --test server/home-light.test.mjs` komutunu çalıştır. iP
 - **Sınırlar:** Ağ erişimi `web-reference.mjs` DNS/URL denetimi ve istek sınırlarıyla yapılır; okuma giriş gerektirir. Dribbble sayfayı engellerse akış durmaz; kullanıcıdan ekran görüntüsü istenir. Arama, mevcut arama sağlayıcısıyla `site:dribbble.com/shots` sorgusu yapar.
 - **Testler:** `node --test server/dribbble-reference.test.mjs server/studio-web-research.test.mjs server/web-reference.test.mjs`.
 
-## Günlük Fikir Laboratuvarı (v9.50.4)
+## Günlük Fikir Laboratuvarı (v9.50.7)
 
 - **Nerede?** Otomasyonlar, Keşfet ve Şablonlar; `server/idea-discovery.mjs`, `server/server.mjs` ve `spectrum/daily-ideas.js`.
 - **Ne yapar?** Etkinleştirilen hesaplar için her gün 09.00 Türkiye saatinde Hacker News Show ve GitHub’dan kaynağı belli en çok 30 yeni ürün fikri seçer. Donanım hız testi, çekirdek, sürücü, akademik makale ve dotfiles gibi uygulama dışı gürültüyü baştan eler; seçilen fikirleri günde tek paylaşımlı önbellek (`discovery_brief_cache`) üzerinden Türkçe ürün briflerine (Türkçe ad, amaç, çözdüğü sorun, hedef kitle, fikre özel ekran akışı ve temel özellikler) zenginleştirir. Yapay zekâ kullanılamazsa deterministik Türkçe brif üretilir. Sahte `%94` iframe önizleme kaldırılmıştır; kartlar doğrudan **Stüdyo’da sıfırdan üret** (`autoRunPrompt: true`) veya **İstemi düzenleyerek aç** (`autoRunPrompt: false`) akışıyla tam brifi Stüdyo’ya aktarır. Dış projenin kodu kopyalanmaz; 90 günlük geçmiş saklanır ve genel vitrine otomatik yükleme yapılmaz.
@@ -1606,6 +1620,12 @@ Konuşma veya sesle sorun anlatıldığında kişisel ajan alanı otomatik tanı
   - **GitHub Tam Uyum ve Sağ Kenar Tetikleyici:** Çalışma alanının sağ kenarında özel dallanma simgeli `GithubEdgeTrigger` ve tek tık / otomatik açılıp kapanabilen (`Otomatik` kip) GitHub sekmesi sunar. Kullanıcılar GitHub deposu oluşturma/bağlama, dal oluşturma/değiştirme/silme (`GET/POST/DELETE /api/apps/:id/git/branches` ve `/api/me/github/branches`), Pull Request oluşturma, dosya farkı (diff) + kontrol koşularını inceleme, Merge/Squash/Rebase veya kapatma/yeniden açma ve GitHub Actions iş akışlarını iş/adım ayrıntılarıyla izleme ile `workflow_dispatch` tetikleme işlemlerini yapar.
   - **Yayınlama, Alan Adı, Hosting & VPS ve Supabase Merkezi (`PublishCenter`):** Tek pencerede 5 sekme (`Yayınla`, `Alan Adları`, `Hosting & VPS`, `Supabase`, `Asistan`) sunar. `server/publish-hosting.mjs`; sızdırılmış gizli anahtar ve `service_role` JWT taraması (`scanPublishSecurity`), SEO meta/sosyal paylaşım kaydı, `app.gitmapp.com/<slug>` yanında doğrulanmış özel alan adlarını doğrudan VPS kök dizininden sunma (`resolveDomainApp` + `deploy/bin/gitmapp-domain-ssl`), canlı DNS doğrulaması, Hostinger DNS Zone'a açık kullanıcı onayıyla (`confirm: true`) A/CNAME/TXT kaydı yazma, Hostinger alan adı uygunluk arama, Hostinger VPS SSE canlı yayın ve GitHub Pages yayını ile Supabase OAuth PKCE veya el ile anon/publishable anahtar bağlayıp `window.GM_SUPABASE` enjeksiyonunu güvenle yönetir (`service_role` her zaman reddedilir).
 - **Testler.** `node --no-warnings --test server/version-control.test.mjs server/hosting-workspace.test.mjs server/publish-hosting.test.mjs server/hostinger-deploy.test.mjs server/dot-supabase.test.mjs server/branch-pr-workflow.test.mjs`, `node --no-warnings --test server/*.test.mjs`, `node --test tools/release-check.test.mjs` ve `node tools/rules-check.mjs origin/develop HEAD`.
+
+### Yerleşik Uygulama Arka Ucu (GitmappDB Koleksiyon CRUD), Alan Dönüşümü & 4 Kategori Üretim · 9.50.2
+
+- **Nerede?** `server/app-backend.mjs`, `server/app-backend.test.mjs`, `server/fullstack-generation-categories.test.mjs`, `server/server.mjs` (`/_api/*`, `/_data/*`, `/api/gmdb/preview/*`), `spectrum/seven-tools.js` (`GMDB_SHIM`).
+- **Ne yapar?** Üretilen uygulamalara hem Stüdyo önizlemesinde (`GMDB_SHIM` → hesaba izole `/api/gmdb/preview/*`, çevrimdışı/misafirde `localStorage` yedeği) hem de yayında (`publishedBackendScript` → `/<slug>/_api/*` ve `DELETE /<slug>/_data/*`) çalışan gerçek SQLite anahtar-değer ve yapılandırılmış koleksiyon CRUD (`list/get/create/update/remove/clear`) arka ucu sağlar. Konu/alan dönüşümlerinde (ör. `Nocturne Bar` → hamilelik takip uygulaması) CSS yama kilidini kaldırır, Neon Orkestra / Hydrogen yönlendirmesini dengeli tam yığın geliştirmeye geçirir, 3B platform/derinlik oyun arketipini ekler ve Denetmen'in kalıcı veri/CRUD/konu uyumunu doğrulamasını sağlar.
+- **Testler.** `node --no-warnings --test server/app-backend.test.mjs server/fullstack-generation-categories.test.mjs server/prompts.test.mjs server/html-context.test.mjs server/neon-orchestrator.test.mjs`.
 
 ### Kişisel & İş Asistanı Ekosistemi, 148+ Hazır Araç, Tablo/Kanban/Sınır Kuralları & Keşfet Uyarlama · 9.12.0
 

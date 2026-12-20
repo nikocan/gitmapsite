@@ -784,6 +784,7 @@
         if (paneLayout !== "chat" && !flowOpen) setFlowOpenRaw(true);
         if (paneLayout === "studio3") setRail(false);
       }, []);
+      const [capturedContext, setCapturedContext] = useState(null);
       useEffect(() => {
         const bump = () => setStudioTick(t => t + 1);
         const onDotOpen = (ev) => {
@@ -793,13 +794,25 @@
             try { sessionStorage.removeItem("gmOtiPaneLayout"); } catch {}
           }
         };
+        const onWebCapture = (ev) => {
+          const items = Array.isArray(ev?.detail?.items) ? ev.detail.items.filter(Boolean) : [];
+          if (!items.length) return;
+          setMinimized(false);
+          setRail(false);
+          setCapturedContext({ items, prompt: String(ev?.detail?.prompt || "") });
+          const nextDraft = String(ev?.detail?.prompt || "").trim();
+          if (nextDraft) setDraft(nextDraft);
+          requestAnimationFrame(() => composer.current?.focus({ preventScroll: true }));
+        };
         addEventListener("gm:studio", bump);
         addEventListener("gm:studio-progress", bump);
         addEventListener("gm:dot-open", onDotOpen);
+        addEventListener("gm:oti-web-capture", onWebCapture);
         return () => {
           removeEventListener("gm:studio", bump);
           removeEventListener("gm:studio-progress", bump);
           removeEventListener("gm:dot-open", onDotOpen);
+          removeEventListener("gm:oti-web-capture", onWebCapture);
         };
       }, []);
       const startPaneResize = (which) => (ev) => {
@@ -2157,9 +2170,50 @@
         }
         if (item.name === "web_ara") {
           const q = String(args?.query || "").trim();
-          if (!q) return { error: "Aranacak bir konu veya https:// adresi belirt." };
+          const mode = ["all", "web", "images", "github"].includes(args?.mode) ? args.mode : "web";
+          if (!q) return { error: "Aranacak bir konu, sahip/depo veya https:// adresi belirt." };
+          window.dispatchEvent(new CustomEvent("gm:open-web-capture", { detail: { mode, query: q } }));
+          if (mode === "web" || mode === "images") void runWebSearch(q);
+          return { state: "araniyor", query: q, mode };
+        }
+        if (item.name === "github_arastir") {
+          const repo = String(args?.repo || "").trim();
+          const q = String(args?.query || "").trim();
+          const filePath = String(args?.path || "").trim();
+          if (!repo && !q) return { error: "Aranacak GitHub konusu veya sahip/depo belirt." };
+          window.dispatchEvent(new CustomEvent("gm:open-web-capture", { detail: { mode: "github", repo, query: q, path: filePath } }));
+          return { state: "araniyor", mode: "github", ...(repo ? { repo } : {}), ...(q ? { query: q } : {}) };
+        }
+        if (item.name === "gorsel_ara") {
+          const q = String(args?.query || "").trim();
+          if (!q) return { error: "Aranacak görsel konusunu belirt." };
+          window.dispatchEvent(new CustomEvent("gm:open-web-capture", { detail: { mode: "images", query: q } }));
           void runWebSearch(q);
-          return { state: "araniyor", query: q };
+          return { state: "araniyor", mode: "images", query: q };
+        }
+        if (item.name === "yakala_ve_aktar") {
+          const store = window.GitmappCaptureStore;
+          const title = String(args?.title || "").trim();
+          if (!title) return { error: "Yakalanacak öğe başlığı gerekli." };
+          const savedItem = await store?.add?.({
+            kind: args?.kind || (args?.repo ? "github_repo" : "web_result"),
+            title,
+            url: String(args?.url || "").trim(),
+            repo: String(args?.repo || "").trim(),
+            summary: String(args?.summary || "").trim(),
+            sourceSurface: "oti"
+          }, !!user?.id);
+          if (args?.sendToStudio) {
+            const prompt = store?.buildPrompt?.([savedItem || { title, summary: args?.summary || "" }], "app") || title;
+            void runStudioTaskNow(prompt, "app", !studioBridge.current());
+            return { state: "studyo_baslatildi", title };
+          }
+          window.dispatchEvent(new CustomEvent("gm:open-web-capture", { detail: { mode: "tray" } }));
+          return { state: "yakalandi", title, count: store?.list?.().length || 1 };
+        }
+        if (item.name === "yakalananlari_oku") {
+          const items = window.GitmappCaptureStore?.summary?.() || [];
+          return { count: items.length, items };
         }
         if (item.name === "kod_oner" && project && isAdmin) {
           const text = typeof args?.text === "string" ? args.text.trim().slice(0, 4000) : "";
@@ -3227,15 +3281,16 @@
           setMobilePaneTab("design");
           const curSt = studioBridge.current();
           if (!project && curSt) {
-            studioBridge.run?.(curSt.id, text, { kind: selectedGoal || "site" }).catch(err => setError(err?.message || "Tasarım güncellemesi başlatılamadı."));
-            setNotice("Tasarım güncellemesi çalışıyor · önizleme sağ panelde yenilenir.");
+            studioBridge.run?.(curSt.id, text, { kind: selectedGoal || curSt.kind || "app" }).catch(err => setError(err?.message || "Tasarım güncellemesi başlatılamadı."));
+            setNotice("İstek çalışıyor · önizleme sağ panelde yenilenir.");
             setDraft("");
             return;
           }
           if (!project && !curSt && typeof studioBridge.startNew === "function") {
-            const started = studioBridge.startNew({ prompt: text, kind: selectedGoal || "site" });
+            const inferred = /oyun|3\s*boyutlu|\b3d\b|mario|platform|arcade|düello|quiz|bulmaca/i.test(normalized) ? "game" : /web\s*sitesi|landing|vitrin|tan[ıi]t[ıi]m|portfolyo/i.test(normalized) ? "site" : "app";
+            const started = studioBridge.startNew({ prompt: text, kind: selectedGoal || inferred });
             if (started?.ok) {
-              setNotice("Tasarım taslağı oluşturuldu · sağ panelde takip edebilirsin.");
+              setNotice("Proje taslağı oluşturuldu · sağ panelde takip edebilirsin.");
               setDraft("");
               return;
             }
@@ -3249,7 +3304,7 @@
           }
         }
         const buildKind=selectedGoal||(matchesBuildIntent
-          ? /web\s*sitesi|web\s*sayfas[ıi]|internet\s*sitesi|tan[ıi]t[ıi]m\s*sayfas[ıi]|portfolyo|vitrin\s*sitesi|site(?:si|yi)?/.test(normalized)?"site":/oyun|düello|yar[ıi]şma|quiz|bulmaca/.test(normalized)?"game":"app":null);
+          ? /oyun|3\s*boyutlu|\b3d\b|mario|platform|arcade|yar[ıi]ş|nişanc[ıi]|shooter|düello|yar[ıi]şma|quiz|bulmaca/.test(normalized)?"game":/web\s*sitesi|web\s*sayfas[ıi]|internet\s*sitesi|tan[ıi]t[ıi]m\s*sayfas[ıi]|portfolyo|vitrin\s*sitesi|site(?:si|yi)?/.test(normalized)?"site":"app":null);
         if(!fromSpeech && composerRoute !== "chat" && buildKind && !project && !proposal && !window.__gmConversation?.busy && !studioBridge.current()?.hasDocument){
           if(text.length<8){setError("Başlamak için fikrini bir cümleyle anlat.");return}
           setSelectedGoal(null);
@@ -3351,6 +3406,7 @@
               pendingProposal: !!proposalRef.current, lastError: desc?.lastError || error || "",
               fleetAgentId: isGit ? (activeFleetAgentRef.current || undefined) : undefined,
               recentActivity: window.__gmActivityLog?.list?.(20) || [],
+              researchCaptures: window.GitmappCaptureStore?.summary?.() || [],
               stageContext: stageApi?.stageContextRef?.current || undefined,
               activeNotice: stageApi?.activeNotice || undefined
             }, turnSignal);
@@ -3375,7 +3431,13 @@
               window.GitmappDotAudio?.cue?.("preview");
             }
             if (webSearch?.query) {
-              void runWebSearch(webSearch.query, webSearch.url || "");
+              if (webSearch.mode && webSearch.mode !== "web") {
+                window.dispatchEvent(new CustomEvent("gm:open-web-capture", {
+                  detail: { mode: webSearch.mode, query: webSearch.query, url: webSearch.url || "" }
+                }));
+              } else {
+                void runWebSearch(webSearch.query, webSearch.url || "");
+              }
             }
             if (branchAction) {
               if (branchAction.action === "create_branch" && branchAction.branch && typeof studioBridge.createBranch === "function") {
@@ -3429,7 +3491,22 @@
                   if (tab === "branches") void loadBranches();
                   if (tab === "notes") void loadNotes();
                 },
-                webSearch: act => void runWebSearch(act?.query || "", act?.url || ""),
+                webSearch: act => {
+                  const m = act?.mode || "web";
+                  window.dispatchEvent(new CustomEvent("gm:open-web-capture", { detail: { mode: m, query: act?.query || "", url: act?.url || "" } }));
+                  if (m === "web" || m === "images") void runWebSearch(act?.query || "", act?.url || "");
+                },
+                openWebCapture: act => {
+                  window.dispatchEvent(new CustomEvent("gm:open-web-capture", {
+                    detail: { mode: act?.mode || "all", query: act?.query || "", url: act?.url || "", repo: act?.repo || "", path: act?.path || "" }
+                  }));
+                },
+                captureToStudio: act => {
+                  const store = window.GitmappCaptureStore;
+                  const caps = store?.list?.() || [];
+                  const prompt = act?.prompt || store?.buildPrompt?.(caps, act?.kind || "app") || "";
+                  if (prompt) return runStudioTaskNow(prompt, act?.kind || "app", !studioBridge.current());
+                },
                 branchInspect: act => {
                   setCanvasTab("branches");
                   setCanvasOpen(true);
@@ -4637,22 +4714,22 @@
                 <button type="button" class="oti-pane-ib" aria-label="Tasarım panelini kapat" title="Kapat" onClick=${() => setPaneLayout("split")}><${Icon} n="x" s=${15}/></button>
               </div>
             </header>
-            ${designQuickOpen && html`<div id="oti-design-quick-pop" class="oti-design-quick-pop" role="region" aria-label="Hızlı tasarım komutları">
-              <span class="oti-dq-lbl">Hızlı tasarım komutları</span>
+            ${designQuickOpen && html`<div id="oti-design-quick-pop" class="oti-design-quick-pop" role="region" aria-label="Hızlı geliştirme ve tasarım komutları">
+              <span class="oti-dq-lbl">Hızlı komutlar</span>
               <div class="oti-dq-list">
                 ${[
-                  "Cam derinliği ekle",
-                  "Tipografiyi iyileştir",
-                  "Mobil uyumu sıkılaştır",
-                  "Renk kontrastını güçlendir"
-                ].map(chip => html`<button type="button" key=${chip} class="oti-design-chip" disabled=${!!pending} onClick=${() => {
+                  ["Gerçek veri ve backend ekle", "Tüm kayıtları window.GitmappDB.collection(...) CRUD katmanı ve localStorage çevrimdışı yedeğiyle kalıcı yap; ekleme, düzenleme, silme ve kayıt durumu göstergesini tamamla."],
+                  ["Eksik işlevleri tamamla", "Bu uygulamadaki statik veya yarım kalan düğmeleri, formları, filtreleri ve hesaplamaları gerçekten çalışır hâle getir; istenmeyen eski marka metinlerini temizle."],
+                  ["Tipografiyi iyileştir", "Tipografiyi iyileştir: mevcut çalışan işlevleri ve veri akışını bozmadan daha zarif ve okunaklı hale getir."],
+                  ["Renk kontrastını güçlendir", "Renk kontrastını güçlendir: mevcut çalışan işlevleri ve veri akışını bozmadan daha zarif ve okunaklı hale getir."]
+                ].map(([chip, cmdPrompt]) => html`<button type="button" key=${chip} class="oti-design-chip" disabled=${!!pending} onClick=${() => {
                   setDesignQuickOpen(false);
                   const curSt = studioBridge.current();
                   if (curSt && !project) {
-                    studioBridge.run?.(curSt.id, `${chip}: mevcut tasarımı bozmadan daha zarif ve okunaklı hale getir.`, { kind: "site" }).catch(err => setError(err?.message || "Tasarım komutu iletilemedi."));
+                    studioBridge.run?.(curSt.id, cmdPrompt, { kind: curSt.kind || "app" }).catch(err => setError(err?.message || "Komut iletilemedi."));
                     setNotice(`“${chip}” uygulanıyor…`);
                   } else {
-                    setComposerRoute("design");
+                    setComposerRoute("dev");
                     setDraft(chip + " — ");
                     requestAnimationFrame(() => composer.current?.focus());
                   }
@@ -4683,16 +4760,22 @@
                 <textarea class="gm-dot-field" rows="3" aria-label="Tasarım isteği" placeholder="Nasıl bir görünüm, bölüm ve his istiyorsun?" value=${designDraftPrompt} onInput=${e => setDesignDraftPrompt(e.target.value)}></textarea>
                 <button type="button" class="gm-dot-b is-pri oti-design-launch" disabled=${!!pending} onClick=${() => {
                   const styleNames = { glass:"zarif cam (glassmorphism)", minimal:"minimalist sade", editorial:"editoryal dergi", dark:"koyu stüdyo", playful:"canlı ve eğlenceli" };
+                  const rawGoal = `${designDraftTitle} ${designDraftPrompt}`.toLocaleLowerCase("tr");
+                  const inferredKind = designDraftStyle === "playful" || /oyun|3\s*boyutlu|\b3d\b|mario|platform|arcade|bulmaca/i.test(rawGoal)
+                    ? "game"
+                    : /web\s*sitesi|vitrin|landing|tan[ıi]t[ıi]m|portfolyo/i.test(rawGoal)
+                      ? "site"
+                      : "app";
                   const promptText = [
                     designDraftTitle.trim() ? `Proje: ${designDraftTitle.trim()}.` : "",
-                    designDraftPrompt.trim() || "Modern, mobil uyumlu, yüksek kontrastlı ve etkileyici bir web sayfası tasarla.",
+                    designDraftPrompt.trim() || "Modern, mobil uyumlu, çalışan CRUD ve kalıcı veri/backend (window.GitmappDB) desteğine sahip bir uygulama geliştir.",
                     `Görsel dil: ${styleNames[designDraftStyle] || "zarif cam"}.`
                   ].filter(Boolean).join(" ");
-                  const started = studioBridge.startNew?.({ prompt: promptText, kind: designDraftStyle === "playful" ? "game" : "site" });
+                  const started = studioBridge.startNew?.({ prompt: promptText, kind: inferredKind });
                   if (started?.ok) {
                     setNotice("Tasarım ve geliştirme birlikte başladı · adımlar orta bölmede, önizleme burada.");
                   } else {
-                    setComposerRoute("design");
+                    setComposerRoute("dev");
                     setDraft(promptText);
                     requestAnimationFrame(() => composer.current?.focus());
                   }
@@ -4907,6 +4990,18 @@
                   </article>`)}
                 </section>`}
               </div>
+              ${capturedContext?.items?.length > 0 && html`<section class="gm-dot-work" aria-label="Yakalanan kaynaklar">
+                <header><b>${capturedContext.items.length} yakalanan kaynak eklendi</b><button type="button" class="gm-dot-ib is-sm" aria-label="Yakalanan bağlamı kaldır" onClick=${() => setCapturedContext(null)}><${Icon} n="x" s=${14}/></button></header>
+                <p>${capturedContext.items.slice(0, 3).map(x => x.title).filter(Boolean).join(" · ")}</p>
+                <div class="gm-dot-actions">
+                  <button type="button" class="gm-dot-b is-pri" onClick=${() => {
+                    const p = window.GitmappCaptureStore?.buildPrompt?.(capturedContext.items, "app") || capturedContext.prompt;
+                    setCapturedContext(null);
+                    if (p) void runStudioTaskNow(p, "app", !studioBridge.current());
+                  }}>Stüdyo’da Başlat</button>
+                  <button type="button" class="gm-dot-b" onClick=${() => dispatchEvent(new CustomEvent("gm:open-web-capture", { detail: { mode: "tray" } }))}>Sepeti Aç</button>
+                </div>
+              </section>`}
               ${liveCheck && html`<section class=${"gm-dot-work" + (liveCheck.ok ? " is-ok" : " is-warn")} aria-label="Canlı site doğrulaması">
                 <header><b>${liveCheck.ok ? "Canlı site doğrulandı" : "Canlı sitede uyarı var"}</b><button type="button" class="gm-dot-ib is-sm" aria-label="Doğrulamayı kapat" onClick=${() => setLiveCheck(null)}><${Icon} n="x" s=${14}/></button></header>
                 <p>${liveCheck.summary || liveCheck.error}</p>

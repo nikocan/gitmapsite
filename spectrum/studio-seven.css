@@ -175,7 +175,7 @@ body:has(.sv-detail[open],.sv-chooser[open]){overflow:hidden}
 .sv-detail .sv-colors button{flex:1;min-height:45px;border:1px solid var(--spectrum-line)}
 .sv-colors button[aria-pressed=true]{outline:0;box-shadow:0 2px 10px -2px color-mix(in oklab,currentColor 36%,transparent),0 0 6px 0 color-mix(in oklab,currentColor 22%,transparent);outline-offset:2px}
 .sv-detail button.sv-launch{width:100%;border-radius:12px;background:var(--sv-action)!important;color:var(--sv-action-ink);font-weight:650;font-size:16px;min-height:52px}
-:root[data-spectrum] .app.work-shell[data-screen] :is(.studio-workspace-bar,.ws-chat,.cp-m,.ws-msgs,.cp-msgs,.studio-grid,.view-in){background-color:var(--spectrum-bg)!important;box-shadow:none!important}
+:root[data-spectrum] .app.work-shell[data-screen] :is(.studio-workspace-bar,.ws-chat,.ws-msgs,.cp-msgs,.studio-grid,.view-in){background-color:var(--spectrum-bg)!important;box-shadow:none!important}
 :root[data-spectrum] .app[data-screen] :is(.btn.g,.chip,.in,.box,.adm-gate,.authx,.st-panel,.adm-panel,.gm-wcb-pop,.gm-dot-panel,.studio-stage,.studio-code-view,.studio-workspace,.cp-u,.ws-user){border-radius:12px;box-shadow:none}
 :root[data-spectrum] .app[data-screen] :is(.box,.in,.adm-gate,.adm-panel,.authx,.st-panel,.gm-dot-panel,.gm-wcb-pop){background-color:var(--spectrum-panel);color:var(--spectrum-text)}
 .app[data-screen] :is(.box,.adm-panel) :is(.box,.adm-panel){border-color:transparent;background:var(--gm-surface-tonal,transparent);box-shadow:none}
