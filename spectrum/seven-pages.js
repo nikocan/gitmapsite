@@ -87,7 +87,7 @@ function HomePage(props){
   });
  }
  function pickStartCard(card,cardKind){
-  if(cardKind==="assistant"){focusDiscover("Asistan");return}
+  if(cardKind==="assistant"){openAssistantSeed({name:card.name||card.label,goal:card.prompt});return}
   setKind(cardKind);setShowcase(cardKind);updateDraft(card.prompt);focusInput();
  }
  function chooseShowcase(next){
@@ -283,7 +283,7 @@ function AuthScreen({auth,health,toast,reason,close}){
  return html`<dialog ref=${ref} class="authx work-auth" onCancel=${e=>{e.preventDefault();close()}} aria-label="Gitmapp hesabı"><button class="authx-x ib" onClick=${close} title="Kapat"><${Icon} n="x" s=${17}/></button>
   <div class="authx-l"><div class="authx-logo"><${BrandMark} s=${40} label="Gitmapp"/><${Wordmark} s=${26}/></div>
    <div class="authx-f"><${AuthBox} auth=${auth} health=${health} toast=${toast} reason=${reason==="__kayit"?"":reason} initMode=${reason==="__kayit"?"kayit":undefined} onDone=${close}/>
-    <${GuideLink} topic="oturum" label="Giriş ve hesap kılavuzu"/><p class="authx-legal">Devam ederek <a href="#guncel">Kullanım Koşulları</a> ve <a href="#guncel">Gizlilik Politikası</a>'nı kabul etmiş olursun.</p></div></div>
+    <${GuideLink} topic="oturum" label="Giriş ve hesap kılavuzu"/><p class="authx-legal">Devam ederek <a href="yasal/#kullanim-kosullari" target="_blank" rel="noopener">Kullanım Koşulları</a> ve <a href="yasal/#gizlilik" target="_blank" rel="noopener">Gizlilik Politikası</a>'nı kabul etmiş olursun.</p></div></div>
  </dialog>`;
 }
 
