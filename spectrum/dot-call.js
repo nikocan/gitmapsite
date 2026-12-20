@@ -279,10 +279,12 @@
       const interrupt = phase === "speaking" || (phase === "working" && !pending);
       const wave = html`<span class="dot-wave" aria-hidden="true"><i/><i/><i/><i/><i/></span>`;
       const hangup = html`<button type="button" class="gm-dot-button gm-dot-icon gm-dot-end" title="Görüşmeyi bitir" aria-label="Görüşmeyi bitir" onClick=${close}>
-        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="currentColor"><path d="M2 11Q12 3 22 11Q24 13 22 16L18 17Q16 17 16 15L16 13Q12 11 8 13L8 15Q8 17 6 17L2 16Q0 13 2 11Z"/></svg>
+        <svg class="gm-call-glyph gm-call-glyph-end" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3.2 14.9c-.6-1.1-.4-2.5.6-3.3 2.5-2 5.3-3.1 8.2-3.1s5.7 1.1 8.2 3.1c1 .8 1.2 2.2.6 3.3l-.9 1.6a1.5 1.5 0 0 1-1.9.65l-2.3-.95a1.5 1.5 0 0 1-.92-1.38v-1.25a9.4 9.4 0 0 0-5.56 0v1.25a1.5 1.5 0 0 1-.92 1.38l-2.3.95a1.5 1.5 0 0 1-1.9-.65l-.9-1.6Z" fill="currentColor" fillOpacity="0.22"/></svg>
       </button>`;
       const mic = html`<button type="button" class="gm-dot-button gm-dot-mic" aria-pressed=${voice} disabled=${!canHear || pending && !voice}
-        aria-label=${voice ? "Mikrofonu kapat" : "Konuş"} onClick=${toggleVoice}><${Icon} n="mic" s=${19}/><span>${voice ? "Mikrofonu kapat" : "Konuş"}</span></button>`;
+        aria-label=${voice ? "Mikrofonu kapat" : "Oti’yi ara"} onClick=${toggleVoice}>${voice
+          ? html`<svg class="gm-call-glyph gm-call-glyph-mic" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="9" y="2.8" width="6" height="10.4" rx="3" fill="currentColor" fillOpacity="0.18"/><path d="M5.5 10.6v1.2a6.5 6.5 0 0 0 13 0v-1.2M12 18.3V21.2M8.8 21.2h6.4"/></svg>`
+          : html`<svg class="gm-call-glyph gm-call-glyph-start" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5.4 4.2h2.7a1.5 1.5 0 0 1 1.45 1.15l.65 2.65a1.5 1.5 0 0 1-.42 1.44l-1.55 1.48a12.5 12.5 0 0 0 4.85 4.85l1.48-1.55a1.5 1.5 0 0 1 1.44-.42l2.65.65A1.5 1.5 0 0 1 19.8 15.9v2.7a1.8 1.8 0 0 1-1.96 1.79A15.6 15.6 0 0 1 3.61 6.16 1.8 1.8 0 0 1 5.4 4.2Z" fill="currentColor" fillOpacity="0.2"/><path d="M14.5 5.6a4.8 4.8 0 0 1 3.9 3.9" strokeWidth="1.85"/><path d="M14.5 2.5a8 8 0 0 1 7 7" strokeWidth="1.7" opacity="0.86"/></svg>`}<span>${voice ? "Mikrofonu kapat" : "Oti’yi Ara"}</span></button>`;
       useEffect(() => {
         if (writing && !mini && panel==="call") textInput.current?.focus({preventScroll:true});
       }, [writing, mini, panel, advanced]);

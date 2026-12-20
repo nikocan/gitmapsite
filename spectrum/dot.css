@@ -731,10 +731,11 @@ textarea.gm-dot-field{resize:vertical}
 .gm-dot-live-mode .gm-dot-log{padding-bottom:10px;gap:10px;mask-image:none;-webkit-mask-image:none}
 .gm-dot-live-mode .gm-dot-msg{font-size:13px;line-height:1.5}
 .gm-dot-live-mode .gm-dot-realtime-footer{padding:8px 14px 14px}
-.gm-dot.gm-dot-aurora .gm-dot-composer-orb,.gm-dot.gm-dot-aurora .gm-dot-quick-call{display:inline-grid;place-items:center;width:44px;height:44px;flex:none;padding:0;border:0;border-radius:50%;background:transparent;color:var(--d-txt)}
+.gm-dot.gm-dot-aurora .gm-dot-composer-orb{display:inline-grid;place-items:center;width:44px;height:44px;flex:none;padding:0;border:0;border-radius:50%;background:transparent;color:var(--d-txt)}
+.gm-dot.gm-dot-aurora .gm-dot-quick-call{display:inline-flex;align-items:center;justify-content:center;gap:6px;width:auto;min-width:40px;height:40px;flex:none;padding:0 13px 0 11px;border:0;border-radius:999px;font:620 13px/1 Inter,system-ui,sans-serif;white-space:nowrap;background:transparent;color:var(--d-txt);cursor:pointer}
 .gm-dot.gm-dot-aurora .gm-dot-composer-orb:hover{background:var(--d-hover)}
-.gm-dot.gm-dot-aurora .gm-dot-quick-call.is-start{background:#16845f;color:#fff}
-.gm-dot.gm-dot-aurora .gm-dot-quick-call.is-end{background:#dc324b;color:#fff}
+.gm-dot.gm-dot-aurora .gm-dot-quick-call.is-start{background:linear-gradient(135deg,#059669 0%,#0d9488 100%);color:#fff}
+.gm-dot.gm-dot-aurora .gm-dot-quick-call.is-end{background:linear-gradient(135deg,#dc2626 0%,#e11d48 100%);color:#fff}
 .gm-dot.gm-dot-aurora .gm-dot-composer textarea{font-size:16px}
 .gm-dot.gm-dot-aurora .gm-dot-composer-bar{flex-wrap:nowrap}
 .gm-dot.gm-dot-aurora .gm-dot-composer-bar .gm-dot-hint{display:none}
