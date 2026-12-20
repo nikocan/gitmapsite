@@ -16,6 +16,32 @@ Bu bölüm ve [OpenAI geçiş sözleşmesi](docs/OPENAI-GECISI.md) güncel 9.0 d
 
 # Gitmapsite — Uygulama Dünyası
 
+## Asistan Stüdyosu, Veri Köprüsü, Canlı Web Yayını ve Hazırlık Kontrol Merkezi (v9.49.0)
+
+### Nerede
+- Sunucu: `server/dot-factory.mjs`, `server/personal-agent-mobile-app.mjs`, `server/personal-agent-cloud.mjs`, `server/server.mjs`.
+- Arayüz: `spectrum/agent-os/springboard.js`, `spectrum/agent-os/springboard.css`, `spectrum/agent-phone-studio.js`, `spectrum/agent-phone-studio.css`, `spectrum/agent-cloud-mobile.js`, `spectrum/mobile-lab.js`.
+
+### Ne yapar
+- **Veri Kayıpsız Şema ve KPI Editörü:** Mini uygulamaların başlığı, açıklaması, simgesi, rengi, alanları (ekleme, tür, durum seçenekleri, sıralama, gizle/göster) ve özet göstergeleri (`count`, `open`, `sum`) hem 3 sekmeli SpringBoard penceresinden hem doğal Türkçe komutlardan düzenlenir; eski alanlar silinmez, `hidden: true` olarak korunur.
+- **Bağlı Stüdyo Veri Köprüsü (`window.GitmappAgent`):** Bağlı Stüdyo uygulamaları tek kullanımlık nonce doğrulamalı `postMessage` köprüsüyle kayıt okuyup ekleyebilir/güncelleyebilir ve asistana komut gönderebilir; üst çubuktan doğrudan Stüdyo’da Düzenle açılır.
+- **Temalı ve Canlı Veri Toplayan Web Yayını:** İnsan onayıyla yayınlanan modül sayfaları seçili temayı, hareket efektini ve görünür alanları yansıtır. `POST /api/dot-pages/:slug/submit` ucu doğrulama anahtarı, honeypot ve IP hız sınırı ile yanıtları `dot_records` (`source = 'web_form'`) içine ekler; aynı modül yeniden yayınlandığında mevcut slug güncellenir.
+- **Birleşik Özelleştirme & Hazırlık Merkezi:** `PhoneAppStudio` rol, talimat, konuşma tonu, kapsam, proaktif öneriler, 3B atmosfer ve 50 etkileşimli telefon temasını bir araya getirir; `CloudMobileStudio` öğrenme hafızası sıfırlama ve şifreli kişisel metin beceri yönetimini sunar; `GET /api/dot-factory/agents/:id/readiness` ve `POST /api/dot-factory/agents/:id/test-all` 6 maddelik hazırlık skorunu yönetir.
+
+### Testler
+`node --no-warnings --test server/dot-factory.test.mjs server/personal-agent-mobile-app.test.mjs server/personal-agent-cloud.test.mjs server/assistant-showcase.test.mjs server/mobile-lab.test.mjs` ve `node tools/rules-check.mjs origin/main HEAD`.
+
+## Proje ve asistan silme (v9.45.1)
+
+### Nerede
+`spectrum/seven-catalog.js` (`ProjectsPage`: onaylı silme penceresi, yukarı açılan "…" menüsü), `spectrum/seven-base.css` (`.btn.dang`), `server/dot-factory.mjs` (`DELETE /api/dot-factory/agents/:id`), `spectrum/dot-factory.js` (Asistanlarım › Ajan Ekibim silme), `spectrum/seven-pages.js` (sınır penceresinde "Projelerimi yönet").
+
+### Ne yapar
+Projeler sayfasında Sil açık bir onay penceresi açar (masaüstünde menü taşıp kapandığı için silme çalışmıyordu). Asistan yalnız sahibince silinir; asistana bağlı tüm `dot_*` kayıtları birlikte gider, denetim kaydı kalır, bağlı projeler silinmez.
+
+### Testler
+`node --test server/dot-factory.test.mjs` · `node tools/acceptance/v9370-delete.mjs` (ekranlar `validation/screens/v9370`).
+
 ## QR Asistan — Gitmapp uygulaması (v9.35.0)
 
 ### Nerede
@@ -896,6 +922,12 @@ Mantık kapıları: `node --test server/*.test.mjs`, `node --test tools/acceptan
 - **Nerede:** `server/design-policy.mjs`; üretim ve düzenleme istemleri, Kod Ajanı ve seçili öğe tasarım düzenlemesi.
 - **Ne yapar:** güncel tasarım isteğinin önceki tema, şablon ve görsel dersleri değiştirebilmesini aynı talimatla açıklar. Mevcut değişkenler yalnız istek dışında kalan alanlarda korunur; köşe değeri `0` da geçerlidir. Öğeye uygulanacak değerler izin listesiyle süzülür; çerçeve, saydam yüzey ve gölge seçenekleri erişilebilirlik ve komut/URL sınırlarını kaldırmaz.
 - **Testler:** `node --test server/design-policy.test.mjs server/design-selection.test.mjs`; öncelik sırası, oyun kapsamı, sıfır köşe değeri, izinli stil değerleri ve seçili öğe sınırları.
+
+## Özgünlük denetimi ve DESIGN.md (v9.44.2)
+
+- **Nerede:** `server/design-originality.mjs` (kural ve denetim), `DESIGN.md` (kabuğun varsayılan görünüm özeti), Stüdyo üretiminin doğrulama adımı (`server/server.mjs`), Kod Ajanı istemi (`server/code-agent.mjs`).
+- **Ne yapar:** üretim ve Kod Ajanı istemlerine `DESIGN_POLICY` içinden kısa bir Özgünlük kuralı ekler. Üretim bittiğinde hazır mor-pembe gradyan, emoji ikon, her yüzeyde cam efekti, varsayılan Tailwind paleti, yer tutucu metin ve kalıp başlık izlerini tarar; sonucu iş akışında "Özgünlük denetimi" adımı ve `supervisor.originality` alanı olarak gösterir. Bulgular uyarıdır; kullanıcı bir kalıbı açıkça isterse o kalıp denetlenmez. `DESIGN.md` stil kilidi değildir; kaynak değerler `spectrum/tokens.css` içindedir.
+- **Testler:** `node --test server/design-originality.test.mjs server/design-policy.test.mjs`; temiz sayfa, altı iz, kullanıcının istediği kalıbın atlanması, betik içi metnin sayılmaması.
 
 ## Oti Akışı: otomatik sağ panel, Sıradaki işler ve kutlama (v9.36.0)
 

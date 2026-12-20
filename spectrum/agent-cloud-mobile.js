@@ -36,6 +36,9 @@
       const [rtTime, setRtTime] = useState("09:00");
       const [selectedCatalogSkill, setSelectedCatalogSkill] = useState("");
       const [pushState, setPushState] = useState(() => root.GMD?.notifyState?.() || "default");
+      const [pSkillName, setPSkillName] = useState("");
+      const [pSkillPrompt, setPSkillPrompt] = useState("");
+      const [pSkillOut, setPSkillOut] = useState("");
 
       const refreshAll = async () => {
         if (!auth?.user || !agent?.id) return;
@@ -242,6 +245,41 @@
         finally { setBusy(""); }
       };
 
+      const resetLearning = async () => {
+        setBusy("reset-learn");
+        try {
+          await api("DELETE", `/api/dot-factory/agents/${agent.id}/learning`);
+          toast?.("Asistan öğrenme hafızası sıfırlandı.");
+          onReloadAgent?.(agent.id);
+        } catch (err) { toast?.(err.message || "Hafıza sıfırlanamadı."); }
+        finally { setBusy(""); }
+      };
+
+      const listPersonalSkills = async () => {
+        setBusy("pskill-list");
+        try {
+          const r = await api("POST", `/api/dot-factory/agents/${agent.id}/speak`, { message: "Becerilerim", manualSkill: true, channel: "text" });
+          setPSkillOut(r?.reply || "Henüz kişisel metin becerisi yok.");
+        } catch (err) { toast?.(err.message || "Liste alınamadı."); }
+        finally { setBusy(""); }
+      };
+
+      const addPersonalSkill = async (e) => {
+        e.preventDefault();
+        const nm = pSkillName.trim();
+        const pr = pSkillPrompt.trim();
+        if (!nm || !pr) { toast?.("Beceri adı ve talimatı gerekli."); return; }
+        setBusy("pskill-add");
+        try {
+          const r = await api("POST", `/api/dot-factory/agents/${agent.id}/speak`, { message: `Beceri ekle ${nm}: ${pr}`, manualSkill: true, channel: "text" });
+          setPSkillOut(r?.reply || `${nm} eklendi.`);
+          setPSkillName("");
+          setPSkillPrompt("");
+          toast?.("Şifreli kişisel beceri kaydedildi.");
+        } catch (err) { toast?.(err.message || "Beceri eklenemedi."); }
+        finally { setBusy(""); }
+      };
+
       const cloudOn = cloud?.cloudActive !== false;
 
       return html`<section class="acm-grid" aria-label="Bulut, Mobil Kurulum ve Beceri Koordinasyonu">
@@ -403,11 +441,34 @@
               : (cloud.publishedPages || []).map((pg) => html`<div key=${pg.id} class="acm-row">
                 <div class="acm-row-main">
                   <b>${pg.title}</b>
-                  <small>${pg.liveUrl}</small>
+                  <small>${pg.liveUrl}${Number(pg.submissionCount) > 0 ? ` · ${pg.submissionCount} form kaydı` : ""}</small>
                 </div>
                 <a class="acm-btn primary" href=${pg.liveUrl} target="_blank" rel="noopener noreferrer"><${Icon} n="external" s=${14}/> Canlı Aç</a>
               </div>`)}
           </div>
+        </article>
+
+        <!-- 4b) Öğrenen Asistan Hafızası & Kişisel Şifreli Metin Becerileri -->
+        <article class="acm-card is-wide" aria-label="Öğrenen Asistan Hafızası ve Kişisel Beceriler">
+          <div class="acm-head">
+            <h3><${Icon} n="shield" s=${18}/> Öğrenen Hafıza &amp; Şifreli Metin Becerileri</h3>
+            <span class="acm-pill">${agent?.learning?.milestones?.length || 0} rozet</span>
+          </div>
+          <div class="acm-row">
+            <div class="acm-row-main">
+              <b>Öğrenen Asistan Profili</b>
+              <small>${agent?.learning?.domainLabel ? `Alan: ${agent.learning.domainLabel}` : "Henüz alan etiketi yok"}${agent?.learning?.interestTags?.length ? ` · İlgi: ${agent.learning.interestTags.slice(0, 4).join(", ")}` : ""} · ${Number(agent?.learning?.builtCount || 0)} kurulu modül</small>
+            </div>
+            <button type="button" class="acm-btn danger" disabled=${busy === "reset-learn"} onClick=${resetLearning}><${Icon} n="trash" s=${13}/> Hafızayı Sıfırla</button>
+          </div>
+          <p class="acm-sub">Kişisel metin becerileri şifreli saklanır ve yalnız kendi OpenRouter hesabınla çalıştırılır (ajan başına en fazla 30 beceri).</p>
+          <form class="acm-form-row" onSubmit=${addPersonalSkill}>
+            <input type="text" class="fs-input" aria-label="Beceri adı" placeholder="Beceri adı (örn. Özet)" value=${pSkillName} maxLength=${40} onInput=${(e) => setPSkillName(e.target.value)}/>
+            <input type="text" class="fs-input" aria-label="Beceri talimatı" placeholder="Talimat (örn. Metni üç maddede özetle)" value=${pSkillPrompt} maxLength=${400} onInput=${(e) => setPSkillPrompt(e.target.value)}/>
+            <button type="submit" class="acm-btn primary" disabled=${busy === "pskill-add"}><${Icon} n="plus" s=${14}/> Beceri Kaydet</button>
+            <button type="button" class="acm-btn" disabled=${busy === "pskill-list"} onClick=${listPersonalSkills}>Becerilerimi Göster</button>
+          </form>
+          ${pSkillOut && html`<pre class="acm-sub" style=${{ whiteSpace: "pre-wrap", margin: "6px 0 0", padding: "10px 12px", borderRadius: "10px", background: "var(--surf)" }}>${pSkillOut}</pre>`}
         </article>
 
         <!-- 5) Otomatik Bağdaştırıcı & Canlı Senkron Merkezi -->

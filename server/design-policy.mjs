@@ -1,5 +1,6 @@
 // Görsel tercihler değiştirilebilir; güvenlik, yetki ve erişilebilirlik sınırları bundan bağımsızdır.
 import { accessRule } from "./contrast.mjs";
+import { ORIGINALITY_RULE } from "./design-originality.mjs";
 
 export const DESIGN_POLICY = `TASARIM TERCİHLERİNİN ÖNCELİĞİ:
 - Yalnız görsel kararlarda sıra: kullanıcının bu görevdeki son açık isteği > projeye açıkça kaydedilmiş tasarım tercihi > seçili tema/şablon > mevcut görünüm ve önerilen beceri. Eski görünümü koruma ve tutarlılık, kullanıcının değiştirmek istediği özellikleri kilitlemez. İstenen özelliği ve onu zorlayan stil/sarmalayıcıları değiştir; ilgisiz işlevleri ve görünümü koru.
@@ -8,7 +9,8 @@ export const DESIGN_POLICY = `TASARIM TERCİHLERİNİN ÖNCELİĞİ:
 - İkon görsel bir simgedir; dekoratif ikon düğme değildir. Gerçek eylemi erişilebilir button veya bağlantıyla sunmak, simgeye sürekli dolgu, kutu, çerçeve ya da gölge eklemeyi gerektirmez. Çıplak ikon eyleminde erişilebilir ad, yeterli dokunma alanı ve focus-visible görünümü korunur.
 - Uygulama, web sitesi ve oyun üretilen ürün türleridir. Şablon başlangıç içeriği, tema görünüm tercihi, bileşen yeniden kullanılabilir öğe, beceri ise işi yapma bilgisidir; beceri veya tema seçmek ürün türünü değiştirmez. Gitmapp kabuğunun stilini üretilen ürüne zorla taşıma.
 - Bir tasarım isteğini uygulamak onu kalıcı kurala dönüştürmez. Kullanıcı açıkça kaydet, varsayılan yap veya proje kuralına ekle demedikçe görsel tercihleri CLAUDE.md, anayasa veya öğrenilmiş derslere yazma. Açık kayıt isteğinde kapsamı belirt; kayıt sonraki açık tasarım isteğiyle değiştirilebilir.
-- Bu öncelik yalnız görünüm içindir: güvenlik, veri gizliliği, yetkilendirme, korumalı dosyalar, ödeme/yayın onayı, test kapıları ve erişilebilirlik gereklilikleri geçerliliğini korur.`;
+- Bu öncelik yalnız görünüm içindir: güvenlik, veri gizliliği, yetkilendirme, korumalı dosyalar, ödeme/yayın onayı, test kapıları ve erişilebilirlik gereklilikleri geçerliliğini korur.
+${ORIGINALITY_RULE}`;
 
 const HEX = /^#[0-9a-f]{6}$/i;
 export function designRule(d, kind = "app") {
