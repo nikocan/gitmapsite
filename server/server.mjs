@@ -717,11 +717,36 @@ function activity(rt, id, text, status = "running", tool, extra = null) {
   return activityFeed(rt).emit(id, { kind: tool ? "tool" : "commentary", status, text, tool, ...(extra && typeof extra === "object" ? extra : {}) });
 }
 async function prepareTask(rt) { const prepare = rt.prepare; if (prepare) { delete rt.prepare; await prepare(); } rt.signal?.throwIfAborted(); }
-const researchForStudio = createStudioResearch();
+const researchForStudio = createStudioResearch({ maxReadPages: 4 });
 async function addStudioWebContext(rt, messages, { prompt, history = [], user, req, signal = rt.signal }) {
   if (!inferStudioWebIntent(prompt, history)) return null;
-  activity(rt, "web-research", "Web kaynağı okunuyor ve önizleme hazırlanıyor.", "running", "search", { phase: "explore" });
-  const research = await researchForStudio({ prompt, messages: history, user, key: user ? "user:" + user.id : "guest:" + clientIp(req), signal });
+  activity(rt, "web-research", "Web araştırması başlatılıyor ve kaynaklar taranıyor.", "running", "search", { phase: "explore" });
+  const onProgress = (ev) => {
+    if (!ev || typeof ev !== "object") return;
+    if (ev.stage === "search-start") {
+      activity(rt, "web-research", `İnternette aranıyor: "${String(ev.query || "").slice(0, 72)}"`, "running", "search", { phase: "explore" });
+    } else if (ev.stage === "search-done") {
+      const domainHint = Array.isArray(ev.domains) && ev.domains.length ? ev.domains.slice(0, 4).join(", ") : "";
+      activity(rt, "web-research-search",
+        ev.kind === "images"
+          ? `${ev.images || 0} görsel adayı bulundu`
+          : `${ev.count || 0} kaynak bulundu${ev.provider ? " · " + ev.provider : ""}`,
+        "completed", "search", { phase: "explore", detail: domainHint.slice(0, 180) });
+    } else if (ev.stage === "read-start" && ev.domain) {
+      activity(rt, `web-site-${ev.index || 0}`, `${ev.domain} inceleniyor`, "running", "search", {
+        phase: "explore", detail: String(ev.url || "").slice(0, 180), meta: { domain: ev.domain, url: ev.url }
+      });
+    } else if (ev.stage === "read-done" && ev.domain) {
+      const titlePart = ev.title ? " · " + String(ev.title).slice(0, 64) : "";
+      activity(rt, `web-site-${ev.index || 0}`,
+        ev.ok ? `${ev.domain} okundu${titlePart}` : `${ev.domain} özet bilgisiyle alındı`,
+        "completed", "search", {
+          phase: "explore", detail: String(ev.url || "").slice(0, 180),
+          meta: { domain: ev.domain, url: ev.url, ok: !!ev.ok, sections: ev.sections || 0 }
+        });
+    }
+  };
+  const research = await researchForStudio({ prompt, messages: history, user, key: user ? "user:" + user.id : "guest:" + clientIp(req), signal, onProgress });
   signal?.throwIfAborted();
   if (!research) return null;
   const toleratedPageBlock = !!(research.error && research.kind === "page" && ![401, 429].includes(research.status));
@@ -746,15 +771,16 @@ async function addStudioWebContext(rt, messages, { prompt, history = [], user, r
   }
   rt.webResearch = softResearch;
   rt.publishPhase?.("web-research", softResearch);
+  const readCount = Array.isArray(research.pages) ? research.pages.length : (research.page ? 1 : 0);
   activity(
     rt,
     "web-research",
     toleratedPageBlock
       ? "Hedef site doğrudan okumayı kısıtladı; akış kesilmeden devam ediyor."
-      : (research.error ? research.error : research.page ? "Web sayfası okundu; kaynaklar değerlendirmeye hazır." : "Web araması tamamlandı; kaynaklar önizlemeye hazır."),
+      : (research.error ? research.error : readCount > 1 ? `${readCount} web sitesi okundu; karşılaştırma ve kaynaklar hazır.` : research.page ? "Web sayfası okundu; kaynaklar değerlendirmeye hazır." : "Web araması tamamlandı; kaynaklar önizlemeye hazır."),
     research.error && !toleratedPageBlock ? "failed" : "completed",
     "search",
-    { phase: "explore", meta: { sources: research.sources?.length || 0, images: research.images?.length || 0 } }
+    { phase: "explore", meta: { sources: research.sources?.length || 0, pages: readCount, images: research.images?.length || 0 } }
   );
   return softResearch;
 }

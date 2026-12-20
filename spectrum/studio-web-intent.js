@@ -123,11 +123,26 @@
         ...(item.license ? { license: clip(item.license, 120) } : {}), ...(item.credit ? { credit: clip(item.credit, 180) } : {}) });
       if (images.length === 12) break;
     }
+    const pages = [], seenPages = new Set();
+    for (const p of (Array.isArray(value.pages) ? value.pages : []).slice(0, 6)) {
+      const pUrl = publicAddress(p?.url);
+      if (!pUrl || seenPages.has(pUrl)) continue;
+      seenPages.add(pUrl);
+      pages.push({
+        url: pUrl,
+        title: clip(p.title, 160) || new URL(pUrl).hostname,
+        description: clip(p.description, 420),
+        sections: (Array.isArray(p.sections) ? p.sections : []).slice(0, 6).map(s => ({ heading: clip(s?.heading, 100), text: clip(s?.text, 320) })).filter(s => s.heading || s.text),
+        palette: (Array.isArray(p.palette) ? p.palette : []).slice(0, 6).map(c => clip(c, 24)).filter(Boolean),
+        fonts: (Array.isArray(p.fonts) ? p.fonts : []).slice(0, 3).map(f => clip(f, 80)).filter(Boolean)
+      });
+    }
     if (!query && !url && !sources.length && !images.length) return null;
     const kind = ["page", "search", "images"].includes(value.kind) ? value.kind : images.length ? "images" : url ? "page" : "search";
     return { query, kind, url, sources, images, provider: clip(value.provider, 80), error: clip(value.error, 600), warning: clip(value.warning, 600),
       ...(Number.isInteger(value.status) ? { status: value.status } : typeof value.status === "string" ? { status: clip(value.status, 80) } : {}), requestId: clip(value.requestId, 120),
-      ...(value.page && publicAddress(value.page.url) ? { page: value.page } : {}) };
+      ...(value.page && publicAddress(value.page.url) ? { page: value.page } : {}),
+      ...(pages.length ? { pages } : {}) };
   }
 
   function resultKey(value) {

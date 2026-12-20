@@ -170,13 +170,61 @@
       const images = researchImages(result);
       const sources = cleanSources([...(Array.isArray(result.sources) ? result.sources : []),
         ...images.map(image => ({ url: image.sourceUrl, title: image.title || "Görsel kaynağı" }))], onRemove ? 30 : 6);
+      const rawPages = Array.isArray(result.pages) && result.pages.length ? result.pages : (result.page && webLink(result.page.url) ? [result.page] : []);
+      const readPages = rawPages.filter(p => p && webLink(p.url)).slice(0, 5);
       const error = typeof result.error === "string" ? result.error.trim().slice(0, 600) : "";
       const warning = typeof result.warning === "string" ? result.warning.trim().slice(0, 600) : "";
+      const openTarget = (item) => {
+        if (onOpen) onOpen(item);
+        else global.dispatchEvent(new CustomEvent("gm:magic-panel", { detail: { tab: "web", url: item.url } }));
+      };
+      const hostLabel = (rawUrl) => {
+        try { return new URL(rawUrl).hostname.replace(/^www\./i, ""); } catch { return rawUrl; }
+      };
+      const safeHex = (c) => /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(String(c || "").trim()) ? String(c).trim() : "";
       return html`<section class="gm-flow-sources" aria-label=${heading}>
-        <header><h3>${heading}</h3>${result.provider && html`<small>${result.provider}</small>`}</header>
+        <header>
+          <h3>${heading}</h3>
+          <div class="gm-flow-source-stats">
+            ${sources.length > 0 && html`<span class="gm-flow-stat-pill">${sources.length} kaynak</span>`}
+            ${readPages.length > 0 && html`<span class="gm-flow-stat-pill is-accent">${readPages.length} sayfa okundu</span>`}
+          </div>
+          ${result.provider && html`<small>${result.provider}</small>`}
+        </header>
         ${error && html`<p role="alert">${error}</p>`}
         ${warning && warning !== error && html`<p role="status">${warning}</p>`}
         ${images.length > 0 && html`<p>${images.length} görsel bulundu.</p>`}
+        ${readPages.length >= 2 && html`<details class="gm-research-matrix" open>
+          <summary>İncelenen siteler karşılaştırması (${readPages.length} site)</summary>
+          <div class="gm-research-table-wrap" tabIndex="0" role="region" aria-label="İncelenen siteler tablosu">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Site</th>
+                  <th scope="col">Özet</th>
+                  <th scope="col">Bölümler</th>
+                  <th scope="col">Renkler</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${readPages.map((pg, idx) => {
+                  const href = webLink(pg.url);
+                  const dom = hostLabel(href);
+                  const headings = (Array.isArray(pg.sections) ? pg.sections : []).map(s => s?.heading).filter(Boolean).slice(0, 3);
+                  const swatches = (Array.isArray(pg.palette) ? pg.palette : []).map(safeHex).filter(Boolean).slice(0, 4);
+                  return html`<tr key=${href + idx}>
+                    <th scope="row">
+                      <button type="button" class="gm-research-site-btn" onClick=${() => openTarget({ url: href, title: pg.title || dom })}>${dom}</button>
+                    </th>
+                    <td>${(pg.description || pg.title || "İçerik okundu").slice(0, 120)}</td>
+                    <td>${headings.length ? headings.join(" · ") : ((pg.sections?.length || 0) + " bölüm")}</td>
+                    <td>${swatches.length ? html`<span class="gm-research-dots" aria-label=${swatches.join(", ")}>${swatches.map((hex, i) => html`<i key=${hex + i} style=${{ backgroundColor: hex }} title=${hex}></i>`)}</span>` : "—"}</td>
+                  </tr>`;
+                })}
+              </tbody>
+            </table>
+          </div>
+        </details>`}
         ${sources.length ? html`<ul>${sources.map(source => {
           const stored = saved.some(item => item.url === source.url);
           const attribution = [...new Set(images.filter(image => webLink(image.sourceUrl) === source.url)
@@ -185,10 +233,7 @@
           // Only use an image already returned for this precise source URL.
           const image = images.find(item => webLink(item.sourceUrl) === source.url);
           const preview = { ...source, imageUrl: source.imageUrl || webLink(image?.thumbnail) || webLink(image?.url) };
-          return html`<li key=${source.url}><${SourceCard} item=${preview} compact=${true} onOpen=${() => {
-            if(onOpen)onOpen(source);
-            else global.dispatchEvent(new CustomEvent("gm:magic-panel",{detail:{tab:"web",url:source.url}}));
-          }}>
+          return html`<li key=${source.url}><${SourceCard} item=${preview} compact=${true} onOpen=${() => openTarget(source)}>
             ${attribution && html`<small>${attribution}</small>`}
             ${onRemove && html`<button type="button" aria-label=${source.title + " kaydını kaldır"} onClick=${() => onRemove(source)}>Kaldır</button>`}
             ${onSave && html`<button type="button" aria-label=${source.title + (stored ? " kaydedildi" : " kaydet")} disabled=${stored} onClick=${() => onSave({ ...source, ...(preview.imageUrl ? { imageUrl: preview.imageUrl } : {}) })}>${stored ? "Kaydedildi" : "Kaydet"}</button>`}
