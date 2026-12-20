@@ -1599,13 +1599,16 @@ addEventListener("appinstalled",()=>{GMD.installEvt=null;window.__gmInstallPromp
  const touchLike=()=>GMD.touch()||GMD.ios||GMD.android||(navigator.maxTouchPoints||0)>0;
  let prevAppH=-1,prevVvh=-1,prevVvTop=-1,prevKb=-1,prevOpen=null,lastRevealedEl=null,rafId=0,timers=[];
  const revealInInnerScroll=(ae,vt,vh)=>{
+  const target=ae?.closest?.("form.gbox, .home-reference-composer, .cp-box, .gm-dot-composer")||ae;
   let p=ae?.parentElement;
   while(p&&p!==document.body&&p!==document.documentElement){
    const stop=p.matches?.(".app.work-shell,dialog");
    const cs=getComputedStyle(p);
    if((cs.overflowY==="auto"||cs.overflowY==="scroll")&&p.scrollHeight>p.clientHeight+2){
-    const pRect=p.getBoundingClientRect(),aRect=ae.getBoundingClientRect();
-    const visTop=Math.max(pRect.top,vt)+8,visBot=Math.min(pRect.bottom,vt+vh)-12;
+    const pRect=p.getBoundingClientRect();
+    const visTop=Math.max(pRect.top,vt)+8,visBot=Math.min(pRect.bottom,vt+vh)-10;
+    const tRect=target.getBoundingClientRect();
+    const aRect=tRect.height>(visBot-visTop)?ae.getBoundingClientRect():tRect;
     if(aRect.bottom>visBot&&visBot>visTop)p.scrollTop+=Math.ceil(aRect.bottom-visBot);
     else if(aRect.top<visTop)p.scrollTop-=Math.ceil(visTop-aRect.top);
     return;
@@ -1619,14 +1622,16 @@ addEventListener("appinstalled",()=>{GMD.installEvt=null;window.__gmInstallPromp
   try{
    const ih=Math.max(0,Math.round(window.innerHeight||0));
    const vh=vv?Math.max(0,Math.round(vv.height)):ih;
-   const vt=vv?Math.max(0,Math.round(vv.offsetTop||0)):0;
+   const rawVt=vv?Math.max(0,Math.round(vv.offsetTop||0)):0;
    const zoomed=!!(vv&&vv.scale>1.02);
    const rawKb=Math.max(0,ih-vh);
    const ae=document.activeElement;
    const activeTyping=isEditable(ae);
    const androidResized=touchLike()&&GMD.android&&activeTyping&&(screen.height-vh>180);
    const open=activeTyping&&!zoomed&&(prevOpen?(rawKb>=60||androidResized):(rawKb>100||androidResized));
+   const vt=open?Math.min(rawVt,Math.max(0,ih-vh)):0;
    const kb=open?rawKb:0;
+   const vvhShrank=prevVvh>0&&vh<prevVvh;
    if(ih!==prevAppH){prevAppH=ih;root.style.setProperty("--app-h",ih+"px")}
    if(vh!==prevVvh){prevVvh=vh;root.style.setProperty("--vvh",vh+"px");root.style.setProperty("--vv-h",vh+"px")}
    if(vt!==prevVvTop){prevVvTop=vt;root.style.setProperty("--vv-top",vt+"px")}
@@ -1637,9 +1642,13 @@ addEventListener("appinstalled",()=>{GMD.installEvt=null;window.__gmInstallPromp
     root.classList.toggle("kb-open",open);
     root.dataset.kbOpen=open?"true":"false";
    }
-   if(!open){lastRevealedEl=null;return}
+   if(!open){
+    lastRevealedEl=null;
+    if(wasOpen&&(window.scrollY>0||window.scrollX>0)){try{window.scrollTo(0,0)}catch{}}
+    return;
+   }
    if(window.scrollY>0||window.scrollX>0){try{window.scrollTo(0,0)}catch{}}
-   if(!wasOpen||ae!==lastRevealedEl){
+   if(!wasOpen||ae!==lastRevealedEl||vvhShrank){
     lastRevealedEl=ae;
     revealInInnerScroll(ae,vt,vh);
    }
@@ -1651,6 +1660,7 @@ addEventListener("appinstalled",()=>{GMD.installEvt=null;window.__gmInstallPromp
  addEventListener("resize",schedule,{passive:true});
  addEventListener("orientationchange",()=>scheduleLater(250),{passive:true});
  addEventListener("pageshow",schedule,{passive:true});
+ addEventListener("scroll",()=>{if(prevOpen&&(window.scrollY>0||window.scrollX>0))schedule()},{passive:true});
  if(vv){vv.addEventListener("resize",schedule,{passive:true});vv.addEventListener("scroll",schedule,{passive:true})}
  addEventListener("focusin",()=>{scheduleLater(120);scheduleLater(320)},{passive:true});
  addEventListener("focusout",()=>{scheduleLater(120)},{passive:true});

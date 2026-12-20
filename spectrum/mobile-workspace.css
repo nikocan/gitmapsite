@@ -32,12 +32,20 @@
 .app.work-shell .studio-stage .template-viewport-frame iframe.frame-d{border-radius:0}
 
 /* Universal soft-keyboard viewport lock (iPad landscape/portrait + phone) */
+html.kb-open,
+html.kb-open body,
+html.kb-open #root{
+  height:var(--app-h)!important;
+  overflow:hidden!important;
+  overscroll-behavior:none!important;
+}
 html.kb-open .app.work-shell{
   --app-h:var(--vvh,var(--vv-h));--safe-b:0px;
-  position:fixed;inset:var(--vv-top,0px) 0 auto 0;
-  width:100%;
+  position:fixed!important;
+  top:var(--vv-top,0px)!important;right:0!important;bottom:auto!important;left:0!important;
+  width:100%!important;
   height:var(--vvh,var(--app-h))!important;max-height:var(--vvh,var(--app-h))!important;
-  overflow:hidden;overscroll-behavior:none;
+  overflow:hidden!important;overscroll-behavior:none!important;
 }
 html.kb-open .app.work-shell > .side,
 html.kb-open .app.work-shell > .side.cc-side,

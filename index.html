@@ -104,7 +104,7 @@
 <link rel="stylesheet" href="next-design/studio.css?v=9.43.1">
 <script src="next-design/tokens.js?v=6.62.0"></script>
 <script src="next-design/studio.js?v=9.38.0"></script>
-<link rel="stylesheet" href="spectrum/mobile-workspace.css?v=9.49.3">
+<link rel="stylesheet" href="spectrum/mobile-workspace.css?v=9.50.2">
 <link rel="stylesheet" href="spectrum/right-web-panel.css?v=9.50.1">
 <link rel="stylesheet" href="spectrum/github-panel.css?v=9.43.1">
 <link rel="stylesheet" href="spectrum/publish-center.css?v=9.43.1">
@@ -179,7 +179,7 @@
 <script src="spectrum/work-journal.js?v=9.0.2"></script>
 <link rel="stylesheet" href="spectrum/work-journal.css?v=9.43.1">
 <link rel="stylesheet" href="spectrum/search-fields.css?v=9.43.1">
-<link rel="stylesheet" href="spectrum/gemini-purity.css?v=9.43.1">
+<link rel="stylesheet" href="spectrum/gemini-purity.css?v=9.50.2">
 <link rel="stylesheet" href="spectrum/studio-seven.css?v=9.50.0">
 <link rel="stylesheet" href="spectrum/studio-craft.css?v=9.43.1">
 <link rel="stylesheet" href="spectrum/home-3d.css?v=9.27.2">
@@ -244,7 +244,7 @@
 <script src="spectrum/download-legal.js?v=9.23.0"></script>
 <link rel="stylesheet" href="spectrum/visual-guide.css?v=9.43.1">
 <script src="spectrum/visual-guide.js?v=9.25.0"></script>
-<link rel="stylesheet" href="spectrum/serene-studio.css?v=9.50.0">
+<link rel="stylesheet" href="spectrum/serene-studio.css?v=9.50.2">
 <link rel="stylesheet" href="spectrum/studio-v3.css?v=9.50.0">
 <link rel="stylesheet" href="spectrum/oti-flow.css?v=9.43.1">
 <link rel="stylesheet" href="spectrum/oti-workspace.css?v=9.50.0">
@@ -342,8 +342,12 @@ const ContentReportDialog=p=>React.createElement(getGmDlLegal().ContentReportDia
 const AdminComplianceReports=p=>React.createElement(getGmDlLegal().AdminComplianceReports,p);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.50.1";
+const VERSION="9.50.2";
 const CHANGELOG=[
+ {v:"9.50.2",date:"2026-12-20",items:[
+  "Prompt kutusu içindeki sıkışıklık giderildi: metin alanı, alt araç çubuğu ve yuvarlak kenarlar arasında dengeli iç boşluk ve düğme aralığı sağlandı (Stüdyo, Sohbet, Ana sayfa ve telefon görünümü).",
+  "iPad ve telefonda prompt yazarken ekranın en üste kayıp prompt kutusunun kaybolması giderildi: klavye açıkken kabuk sabit konum önceliği #root taşma kırpmasını önleyecek biçimde güçlendirildi, Stüdyo ve Sohbet başlangıç ekranları klavye açıkken uyarlandı ve çok adımlı klavye küçülmelerinde yazma alanı görünür tutuldu."
+ ]},
  {v:"9.50.1",date:"2026-12-20",items:[
   "Web ve önizleme alanı tek satırlı araç çubuğuna indirildi: ayrı uyarı, yer imi, tasarım araçları ve alt DNA/sıra satırları kaldırılarak canlı önizleme alanı büyütüldü; dış bağlantı adres kutusuna alındı.",
   "Tasarım seç, Asistanla incele, Görsel ekle, Görünüm/Sekmeler ve Sık Kullanılanlar ‘Araçlar’ açılır panelinde; renkler, örnek HTML ve çoklu sayfa sırası ‘DNA’ açılır panelinde toplandı (sahne %100 boş kalır).",
@@ -2108,7 +2112,7 @@ function deployProfile(repo,pkg){
 
 /* ================= BİLEŞENLER ================= */
 </script>
-<script src="spectrum/seven-workspace.js?v=9.49.3"></script>
+<script src="spectrum/seven-workspace.js?v=9.50.2"></script>
 <script>const {InfoHelp}=window.GitmappInfoHelp.makeComponent({React,html,Icon});</script>
 <script src="spectrum/seven-tools.js?v=9.43.0"></script>
 <script src="spectrum/studio-delivery.js?v=9.24.0"></script>
