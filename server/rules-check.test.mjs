@@ -107,3 +107,29 @@ test("v9.38.0 etkin tercih 'Durum çizgisi yok': alt çizgi, odak çerçevesi ve
   assert.equal(bad(".bar{border-bottom:1px solid var(--line)}"), false);
   assert.equal(bad(".hero{border-bottom:6px solid var(--ac)}", "templates/sectors/a/poster.html"), false);
 });
+
+test("K10 arayuz-dili: eş anlamlı yığma, kişisel depo yer tutucusu ve robotik ifadeler hata; temiz sözlük etiketleri ve CHANGELOG serbest", () => {
+  const base = [idx(page("9.52.9"), page("9.52.10"))];
+  const err = (line, path = "spectrum/x.js") => ids(check({ files: [...base, { path, status: "M", before: "", after: "", added: [line] }] }), "hata").includes("arayuz-dili");
+  const warn = (line, path = "spectrum/x.js") => ids(check({ files: [...base, { path, status: "M", before: "", after: "", added: [line] }] }), "uyarı").includes("arayuz-dili");
+  assert.ok(err('<button>Canlıya Al / Yayınla</button>'));
+  assert.ok(err('<h3>Dağıtım ve Yayın</h3>'));
+  assert.ok(err('["github", "Dallar & PR"]'));
+  assert.ok(err('flows: ["Depo & PR"]'));
+  assert.ok(err('button "İzinleri Güncelle / Yenile"'));
+  assert.ok(err('<h3>Sunucu / Hosting Profili</h3>'));
+  assert.ok(err('<h3>Web Adresi ve Yayınla</h3>'));
+  assert.ok(err('<span>1 yakalanan kaynağı ekle</span>'));
+  assert.ok(err('<input placeholder="sahip/depo ekle (ör. nikocan/eczab2b)"/>'));
+  assert.ok(warn('<button>Canlıya Al</button>'));
+  assert.ok(warn('<span>Gemini · Neon Orkestra</span>'));
+  assert.equal(err('<button>Yayınla</button>'), false);
+  assert.equal(err('["github", "Dallar"]'), false);
+  assert.equal(err('<input placeholder="sahip/depo ekle (ör. kullanici/proje)"/>'), false);
+  assert.equal(err('<button>Canlıya Al / Yayınla</button>', "templates/sectors/a/app.js"), false);
+  assert.equal(err('// Dallar & PR yorumu'), false);
+  const changelogNote = '  "Eski Canlıya Al / Yayınla ve Dallar & PR etiketleri temizlendi."';
+  const htmlWithNote = page("9.52.10", 'Eski Canlıya Al / Yayınla ve Dallar & PR etiketleri temizlendi.');
+  assert.equal(ids(check({ files: [{ path: "index.html", status: "M", before: page("9.52.9"), after: htmlWithNote, added: [changelogNote] }] }), "hata").includes("arayuz-dili"), false);
+});
+

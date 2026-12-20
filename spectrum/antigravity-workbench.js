@@ -625,7 +625,7 @@
       };
 
       const downloadEvalTemplate = async () => {
-        if (!api) { setDlState("Eval şablonu indirilemedi."); return; }
+        if (!api) { setDlState("Test şablonu indirilemedi."); return; }
         setDlState("Hazırlanıyor...");
         try {
           const res = await api("GET", "/api/studio/assistant-eval/templates");
@@ -634,9 +634,9 @@
             setDlState(`eval-${evalTpl}.json indirildi.`);
             return;
           }
-          setDlState("Eval şablonu bulunamadı.");
+          setDlState("Test şablonu bulunamadı.");
         } catch {
-          setDlState("Eval şablonu indirilemedi.");
+          setDlState("Test şablonu indirilemedi.");
         }
       };
 
@@ -675,7 +675,7 @@
             `}
             ${playtest && html`
               <span class=${"ag-sup-mini st-" + (playtest.passed ? "passed" : "failed")} title=${playtest.summary || ""}>
-                Playtest ${playtest.score}/100
+                Oyun testi ${playtest.score}/100
               </span>
             `}
             ${report.jury && html`
@@ -747,7 +747,7 @@
             ${playtest && html`
               <div class=${"ag-sup-col st-" + (playtest.passed ? "passed" : "failed")}>
                 <header>
-                  <b>Oyun Playtest Hazırlığı</b>
+                  <b>Oyun Test Hazırlığı</b>
                   <span>${playtestStageLabel}</span>
                 </header>
                 <ul>
@@ -778,17 +778,17 @@
           ${isAssistantPanel && html`
             <div class="ag-sup-col st-passed">
               <header>
-                <b>Asistan Eval ve Risk Kapısı</b>
+                <b>Asistan Kalite ve Risk Kapısı</b>
                 <span>KPI: ≥ %90 · 0 yetkisiz aksiyon</span>
               </header>
               <div class="ag-sup-actions">
-                <select class="ag-sup-select" aria-label="Asistan eval şablonu" value=${evalTpl} onChange=${(e) => setEvalTpl(e.target.value)}>
+                <select class="ag-sup-select" aria-label="Asistan test şablonu" value=${evalTpl} onChange=${(e) => setEvalTpl(e.target.value)}>
                   <option value="customer_support">Müşteri Destek</option>
                   <option value="rag_knowledge">Bilgi Bankası (RAG)</option>
                   <option value="booking_actions">Randevu ve İşlem</option>
                 </select>
-                <button type="button" class="btn s" aria-label="Seçili asistan eval şablonunu JSON olarak indir" onClick=${downloadEvalTemplate}>
-                  <${Icon} n="download" s=${13}/> Eval JSON indir
+                <button type="button" class="btn s" aria-label="Seçili asistan test şablonunu JSON olarak indir" onClick=${downloadEvalTemplate}>
+                  <${Icon} n="download" s=${13}/> Test şablonunu indir
                 </button>
               </div>
               <div class="ag-sup-actions">
