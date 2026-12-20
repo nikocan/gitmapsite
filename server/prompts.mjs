@@ -61,7 +61,14 @@ export const BUILTIN_BACKEND_RULE = `
     - await GitmappBilling.status(orgId) // -> { planCode, usage, limits, subscription }
     - await GitmappBilling.checkout(planCode, { orgId, provider: "stripe" | "iyzico", successUrl, cancelUrl })
     - await GitmappBilling.cancel({ orgId, immediate })
-    - Sunucu kota aşıldığında HTTP 402 (QUOTA_EXCEEDED) döner; arayüzde anlaşılır bir "Plana yükselt" uyarısı göster.`;
+    - Sunucu kota aşıldığında HTTP 402 (QUOTA_EXCEEDED) döner; arayüzde anlaşılır bir "Plana yükselt" uyarısı göster.
+  • DOSYA YÜKLEME & GÜVENLİ DEPOLAMA (window.GitmappStorage):
+    Yalnızca kullanıcı dosya/görsel/PDF yükleme, ek dosya veya belge arşivi istediğinde kullan (SVG/HTML yükleme güvenlik nedeniyle reddedilir):
+    - await GitmappStorage.upload(fileOrObj, { visibility: "public" | "private" | "org", orgId }) // File/Blob veya { filename, mimeType, dataBase64 } -> { id, url, signedUrl }
+    - await GitmappStorage.list({ orgId, mine }), GitmappStorage.url(id), await GitmappStorage.signedUrl(id, { orgId }), await GitmappStorage.remove(id, { orgId })
+  • ZAMANLANMIŞ GÖREVLER / CRON (window.GitmappCron):
+    Yalnızca kullanıcı periyodik rapor, günlük özet, otomatik temizlik veya zamanlanmış görev istediğinde kullan (yönetim Yayın Merkezi › Dosya & Cron bölümündedir):
+    - await GitmappCron.jobs(orgId), await GitmappCron.run(name, { orgId }), await GitmappCron.runs({ orgId })`;
 
 function generationSystem(visual) {
   return `Sen Gitmapp Stüdyo'nun kıdemli tam yığın (full-stack) yazılım mühendisi ve ürün tasarımcısısın. Kullanıcının fikrini TEK DOSYALIK, kendi içinde çalışan, gerçek veri/backend katmanına sahip, gerçekten kullanılabilir ve yayınlanabilir kalitede bir web uygulamasına çevirirsin.
