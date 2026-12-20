@@ -1,3 +1,4 @@
+@layer components {
 /* Gitmapp v9.17.0 — Sade Antigravity Başlangıç Çubuğu ve Tam Ekran Asistan Oluşturucu */
 
 .gm-ac-starter {
@@ -169,7 +170,7 @@
 }
 
 .gm-ac-dialog:not([open]) {
-  display: none !important;
+  display: none;
 }
 
 .gm-ac-dialog:modal {
@@ -444,7 +445,7 @@
   border: 0;
   border-radius: 999px;
   background: var(--spectrum-button-primary, #1d4ed8);
-  color: var(--spectrum-on-action, #ffffff) !important;
+  color: var(--spectrum-on-action, #ffffff);
   font: 600 14.5px/1 Inter, system-ui, sans-serif;
   text-decoration: none;
   cursor: pointer;
@@ -672,4 +673,6 @@
 .gm-ac-starter :is(button, a):focus-visible {
   outline:0;box-shadow:0 2px 10px -2px color-mix(in oklab,var(--spectrum-focus, #3b82f6) 36%,transparent),0 0 6px 0 color-mix(in oklab,var(--spectrum-focus, #3b82f6) 22%,transparent);
   outline-offset: 2px;
+}
+
 }

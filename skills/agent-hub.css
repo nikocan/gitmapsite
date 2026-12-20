@@ -1,3 +1,4 @@
+@layer features {
 /* Ajan Merkezi */
 .explore.csite.hub{padding-top:max(12px,var(--space-12,12px))}
 .hub-av{display:inline-grid;place-items:center;flex:0 0 auto;border-radius:12px;color:var(--c);background:color-mix(in srgb,var(--c) 16%,transparent);border:1px solid color-mix(in srgb,var(--c) 35%,transparent)}
@@ -59,3 +60,5 @@
 @media(prefers-reduced-motion:reduce){.hub-card{transition:none}}
 
 .ka-expertise{display:flex;align-items:center;gap:8px;min-height:44px;color:var(--txt);font-size:13px;cursor:pointer}.ka-expertise input{min-width:20px;min-height:20px}
+
+}

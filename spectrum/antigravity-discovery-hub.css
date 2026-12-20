@@ -1,3 +1,4 @@
+@layer components {
 /* Gitmapp v6.89.2 — İlk Giriş Prompt Altı Ferah Boşluk & UI/UX Gelişmiş Keşfet + 10 Açık Kaynak Beceri Vitrini */
 /* Not: Kullanıcı önizleme yalıtımı için çıplak iframe seçicisi kullanılmaz (.ag-disc-preview-frame kullanılır). */
 
@@ -642,6 +643,8 @@
   .ag-poteto-mode-btn,
   .ag-skill-toggle,
   .ag-disc-preview-frame {
-    transition: none !important;
+    transition: none;
   }
+}
+
 }

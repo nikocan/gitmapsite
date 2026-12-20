@@ -1,3 +1,4 @@
+@layer components {
 /* Studio controls use shell tokens. The example alone consumes project tokens. */
 .next-style {
  container: next-style / inline-size; margin: clamp(16px, 3vw, 36px) 0; color: var(--txt);
@@ -109,7 +110,7 @@
 .next-style-book[data-variant="animated"] svg { transition: transform var(--next-project-duration); }
 .next-style-book[data-variant="animated"]:hover svg { transform: translateX(var(--next-project-lift)); }
 @media (prefers-reduced-motion: reduce) {
- .next-style-preview :is(button, svg) { transition: none; transform: none !important; }
+ .next-style-preview :is(button, svg) { transition: none; transform: none; }
 }
 @container next-style (max-width: 760px) {
  .next-style-grid { grid-template-columns: minmax(0, 1fr); }
@@ -119,4 +120,6 @@
 }
 @media (max-width: 520px) {
  .next-style-actions button { min-height: 40px; }
+}
+
 }

@@ -1,3 +1,4 @@
+@layer features {
 /* Gitmapp v7.2.0 — Mobil 3B Reaktif Kişisel Ajan Stüdyosu & A2UI Kart Destesi
  * Kural K2b: Kart, not ve durum yüzeylerinde kalın sol vurgu çizgisi kullanılmaz;
  * yalnızca 1px ince çizgi (--ag-hairline), cam/mat yüzey ve yumuşak köşeler kullanılır.
@@ -853,4 +854,6 @@
   .am3-proactive-pill {
     transition: none;
   }
+}
+
 }

@@ -1,3 +1,4 @@
+@layer features {
 .design-library{width:min(100%,1380px);margin:auto;padding:clamp(12px,2.5vw,36px);--dl-line:var(--spectrum-line,var(--line))}
 .design-library-intro{display:grid;grid-template-columns:1fr minmax(140px,.38fr);align-items:center;min-height:186px;border-radius:18px;overflow:hidden;background:var(--gemini-glow),var(--spectrum-panel);border:1px solid var(--spectrum-line);color:var(--spectrum-text);padding:clamp(22px,4vw,46px);gap:20px}
 .design-library-intro h1{margin:0;font-size:clamp(32px,5.4vw,70px);line-height:1;letter-spacing:-.065em;color:var(--spectrum-text)}
@@ -67,3 +68,5 @@ body:has(.dl-dialog:modal){overflow:hidden}
  .dl-dialog .dl-device button,.dl-dialog-actions button{min-height:36px;padding:5px 7px}
 }
 @media(prefers-reduced-motion:reduce){.dl-cover img,.design-library button,.dl-dialog button{transition:none}}
+
+}

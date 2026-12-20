@@ -65,7 +65,7 @@
 }
 .work-shell .studio-pane .studio-icon-bar :is(.studio-pane-menu,.studio-pane-grow,.studio-pane-back,.focus-history-toggle),
 .work-shell .studio-scene .ds-toolbar :is(.ds-close,button[aria-controls="scene-inspector"]):not([data-control-variant]){
- background:var(--clean-soft)!important;color:var(--clean-text);
+ background:var(--clean-soft);color:var(--clean-text);
  box-shadow:none
 }
 .work-shell .studio-pane .studio-icon-bar .studio-pane-grow{border-radius:var(--r-m)}
@@ -88,7 +88,7 @@
 .work-shell .ws .prompt-shell,.work-shell .kodajan .workspace-prompt,.work-shell .kodajan{position:relative}
 .work-shell .ws .prompt-shell:is(:focus-within,.busy)::after,
 .work-shell .kodajan .workspace-prompt:focus-within::after{
- content:"";display:block!important;position:absolute;inset:-1px;z-index:1;
+ content:"";display:block;position:absolute;inset:-1px;z-index:1;
  padding:1px;border-radius:inherit;pointer-events:none;
  background:conic-gradient(from var(--workspace-prompt-angle),transparent 70%,var(--workspace-prompt-glow) 94%,transparent 100%);
  mask:linear-gradient(var(--ink) 0 0) content-box,linear-gradient(var(--ink) 0 0);
@@ -128,7 +128,7 @@
 @media(forced-colors:active){
  .work-shell .ws .prompt-shell::after,.work-shell .kodajan .workspace-prompt::after,
  .work-shell[data-workspace-state] > .main::after,.work-shell .kodajan[data-agent-state]::after{
-  display:none!important
+  display:none
  }
 }
 
@@ -153,14 +153,14 @@
   --shell-navigation-width:clamp(188px,19vw,var(--workspace-nav-width));
  }
  .work-shell .ws.studio-split:not(.studio-focus) .ws-grid.with-output {
-  grid-template-columns:minmax(400px,1fr) var(--space-8) minmax(360px,var(--studio-pane-width,52%))!important;
+  grid-template-columns:minmax(400px,1fr) var(--space-8) minmax(360px,var(--studio-pane-width,52%));
  }
  .work-shell .ws.studio-focus.focus-chat-open .ws-grid.studio-inline {
-  grid-template-columns:minmax(360px,37%) minmax(0,1fr)!important;
+  grid-template-columns:minmax(360px,37%) minmax(0,1fr);
  }
  @container studio-layout (width < 800px) {
   .work-shell .ws.studio-split:not(.studio-focus) .ws-grid.with-output {
-   grid-template-columns:minmax(0,1fr)!important;
+   grid-template-columns:minmax(0,1fr);
    grid-template-rows:minmax(0,1fr);
   }
   .work-shell .studio-split:not(.studio-focus) .with-output > .studio-pane { grid-area:1 / 1 }
@@ -171,7 +171,7 @@
  }
  @container studio-layout (width < 800px) {
   .work-shell .ws.studio-focus.focus-chat-open .ws-grid.studio-inline {
-   grid-template-columns:minmax(0,1fr)!important;
+   grid-template-columns:minmax(0,1fr);
    grid-template-rows:minmax(0,1fr) clamp(210px,40%,340px);
   }
   .work-shell .ws.studio-focus.focus-chat-open .studio-pane { grid-area:1 / 1 }
@@ -179,7 +179,7 @@
  }
 }
 .work-shell .workspace-open:not(.studio-focus) .ws-chat > .ws-msgs {
- padding-inline:var(--space-16)!important;
+ padding-inline:var(--space-16);
 }
 .work-shell :is(.ws-msgs,.cp-msgs) :is(.conversation-copy,.conversation-table) { min-width:0 }
 .work-shell :is(.ws-msgs,.cp-msgs) .conversation-table {
@@ -192,18 +192,18 @@
 
 .work-shell form.gbox.prompt-shell,
 .work-shell form.gbox.prompt-shell:is(.busy,.typing,.sent,:focus-within) {
- padding:var(--space-6)!important;
- background:var(--clean-composer)!important;
- box-shadow:var(--clean-composer-shadow)!important;
+ padding:var(--space-6);
+ background:var(--clean-composer);
+ box-shadow:var(--clean-composer-shadow);
 }
 .work-shell form.prompt-shell > .gin {
- padding:var(--space-4) var(--space-8) 0!important;
- border-radius:var(--r-s)!important;
+ padding:var(--space-4) var(--space-8) 0;
+ border-radius:var(--r-s);
  box-shadow:none;
 }
 .work-shell form.prompt-shell > .gin:focus-within { outline:0 }
 .work-shell form.prompt-shell textarea.gta {
- display:block;line-height:1.4!important;min-height:36px!important;
+ display:block;line-height:1.4;min-height:36px;
 }
 .work-shell .studio-focus.studio-editing form.canvas-composer > .gbar {
  width:100%;grid-column:1/-1;
@@ -230,13 +230,13 @@
 .work-shell form.prompt-shell .gbar :is(.composer-mic,.gsend,.composer-mode > summary),
 .work-shell .attachment-menu > summary {
  display:grid;place-items:center;width:44px;min-width:44px;height:44px;min-height:44px;
- padding:0;border-radius:var(--spectrum-control-radius)!important;margin:0;
+ padding:0;border-radius:var(--spectrum-control-radius);margin:0;
 }
 .work-shell .prompt-shell .gbar .gsend {
- width:44px!important;height:44px!important;min-height:44px!important;margin:0;
+ width:44px;height:44px;min-height:44px;margin:0;
 }
 .work-shell form.prompt-shell .gbar .gsend:disabled {
- background:var(--clean-soft)!important;color:var(--clean-muted)!important;box-shadow:none!important;
+ background:var(--clean-soft);color:var(--clean-muted);box-shadow:none;
 }
 .work-shell form.prompt-shell .gbar .composer-mode > summary {
  color:var(--clean-text);background:transparent;
@@ -282,7 +282,7 @@
 }
 @container (max-width:320px) {
  .work-shell form.prompt-shell .gbar :is(.gsend,.composer-mic,.composer-mode > summary,.attachment-menu > summary) {
-  width:var(--space-40)!important;min-width:var(--space-40)!important;
+  width:var(--space-40);min-width:var(--space-40);
  }
  .work-shell form.prompt-shell .gbar .compact-model-choice > svg { display:none }
  .work-shell form.prompt-shell .gbar .work-state { display:none }

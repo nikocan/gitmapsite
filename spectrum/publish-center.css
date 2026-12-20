@@ -1,3 +1,4 @@
+@layer features {
 /* Gitmapp v9.6.0 — Birleşik Yayınlama, Özel Alan Adı, Hosting & Supabase Merkezi */
 /* Kural K2b: kalın sol vurgu çizgisi yok; ince kenarlık (1px) ve yüzey vurguları kullanılır. */
 
@@ -407,6 +408,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .pc-tab {
-    transition: none !important;
+    transition: none;
   }
+}
+
 }
