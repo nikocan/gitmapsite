@@ -10,7 +10,7 @@ test("v9.50.15 AppDetail passes startTemplate, legal links point to yasal/, and 
   const catalogJs = read("spectrum/seven-catalog.js");
   const pagesJs = read("spectrum/seven-pages.js");
 
-  assert.match(indexHtml, /const VERSION="9\.50\.15";/);
+  assert.match(indexHtml, /const VERSION="9\.52\.1";/);
   assert.match(indexHtml, /<\$?\{AppDetail\}[^>]*startTemplate=\$\{startTemplate\}/);
   assert.match(indexHtml, /<\$?\{HomePage\}[^\n]*onOpenExample=\$\{openCatalogExample\}/);
   assert.match(indexHtml, /"qr-asistan":"QR Asistan"/);

@@ -648,8 +648,64 @@ function Store(props){
   </div>`;
 
  const Eco = window.__gmAssistantEcosystem;
+ const Editorial = useMemo(() => (typeof window !== "undefined" && window.GitmappEditorial ? window.GitmappEditorial.create({ React, html, Icon }) : null), []);
+ const AppStoreUI = useMemo(() => (typeof window !== "undefined" && window.GitmappAppStore ? window.GitmappAppStore.create({
+  React, html, Icon, api, API, toast: props.toast, copyText: typeof copyText === "function" ? copyText : undefined,
+  version: typeof VERSION !== "undefined" ? VERSION : "9.52.0",
+  changelog: typeof CHANGELOG !== "undefined" ? CHANGELOG : []
+ }) : null), []);
+ const [editorialDetail, setEditorialDetail] = useState(null);
+ const gameIns = typeof window !== "undefined" && window.GitmappInspiration?.STUDIO_INSPIRATION_CARDS?.game || [];
+ const showcaseItems = [...TEMPLATE_LIB, ...gameIns.filter(g => !TEMPLATE_LIB.some(t => t.id === g.id))];
+ const openEditorialItem = item => {
+  if (!item) return;
+  if (item.kind === "game" && item.prompt && !item.workflow) {
+   if (Editorial?.EditorialDetailSheet) { setEditorialDetail(item); return; }
+   startTemplate({ kind: "game", prompt: item.prompt });
+   return;
+  }
+  const real = TEMPLATE_LIB.find(t => t.id === item.id) || item;
+  setTdemo({ ...real, showDetails: true });
+ };
 
  return html`<div class="explore gallery-page">
+  ${AppStoreUI && html`<${AppStoreUI.GitmappVideoBanner}
+   priceUsd=${990}
+   version=${typeof VERSION !== "undefined" ? VERSION : "9.52.0"}
+   onOpenPage=${() => go("app/gitmapp")}
+   onDownload=${() => go("app/gitmapp?islem=indir")}
+   onDevelop=${() => props.onOpenExample ? props.onOpenExample({
+    title: "Gitmapp Uygulaması",
+    kind: "app",
+    html: AppStoreUI.buildEditableGitmappStarterHtml(typeof VERSION !== "undefined" ? VERSION : "9.52.0"),
+    templatePrompt: "Gitmapp Uygulaması geliştirilebilir çalışma alanı"
+   }) : go("app/gitmapp?islem=gelistir")}
+  />`}
+  ${Editorial && html`<div class="gm-es-discover-stage">
+   <${Editorial.EditorialBentoHero}
+    lcp=${true}
+    items=${showcaseItems}
+    onPickItem=${openEditorialItem}
+    onPickSpotlight=${() => go("dot-fabrika")}
+   />
+   <${Editorial.EditorialCollectionRail}
+    title="Koleksiyonları keşfet"
+    onPickCollection=${col => dispatchEvent(new CustomEvent("gm:discover-focus", { detail: { type: col.discoverType, scroll: true } }))}
+   />
+   <${Editorial.EditorialStoryRail}
+    title="Öne çıkan hikâyeler"
+    items=${showcaseItems}
+    onPickItem=${openEditorialItem}
+   />
+   <${Editorial.EditorialAppGrid}
+    title="Beğenebilirsiniz"
+    subtitle="Canlı önizleyip tek tıkla Stüdyo’da özelleştirebileceğin hazır şablonlar"
+    items=${TEMPLATE_LIB.filter(t => t.premium).slice(0, 9)}
+    ctaLabel="İncele"
+    onPickItem=${openEditorialItem}
+    moreAction=${() => go("sablonlar")}
+   />
+  </div>`}
   <section class="gm-discover-guide" aria-label="Keşfet başlangıç rehberi">
    <div class="gm-discover-guide-top">
     <div class="gm-discover-guide-copy">
@@ -706,7 +762,18 @@ function Store(props){
   <div class="gallery-heading"><h2>Koleksiyonlar</h2></div><div class="spectrum-gallery-grid">
   ${[["sablonlar","Şablonlar","Web ve mobil ürünler","mimari"],["tasarim-kutuphanesi","Tasarım kütüphanesi","100 etkileşimli örnek","discover"],["baglantilar","Bağlantılar","Uygulamaya özellik ekle","plugins"],["bagdastiricilar","Bağdaştırıcılar","Hesap ve API bağla","connectors"],["beceriler","Beceriler","Sektörüne göre geliştirme planları","skills"],["muhendis","Oracle ve SAP","Kod ve günlük incelemesi","engineering"]].map(([id,title,meta,image])=>html`<${GalleryTile} key=${id} title=${title} meta=${meta} art=${html`<img class="gallery-cover" loading="lazy" alt="" src=${CATALOG_ART+image+".webp"}/>`} action=${()=>go(id)}/>`)}</div>
   <details class="gallery-more"><summary>Proje fikirleri ve sektör tasarımları</summary><${DiscoveryExtras} go=${go} startTemplate=${startTemplate}/></details>
-  ${tdemo&&html`<${TplDemo} t=${tdemo} close=${()=>setTdemo(null)} onUse=${t=>{setTdemo(null);onTpl(t)}}/>`}</details>
+  </details>
+  ${tdemo&&html`<${TplDemo} t=${tdemo} close=${()=>setTdemo(null)} onUse=${t=>{setTdemo(null);onTpl(t)}}/>`}
+  ${editorialDetail&&Editorial?.EditorialDetailSheet&&html`<${UiDialog} label=${editorialDetail.title||editorialDetail.name||"Oyun ayrıntıları"} width="720px" close=${()=>setEditorialDetail(null)}>
+   <${Editorial.EditorialDetailSheet}
+    item=${editorialDetail}
+    backLabel="Keşfet"
+    launchLabel="Oyunu Stüdyo’da Başlat"
+    onClose=${()=>setEditorialDetail(null)}
+    onLaunch=${item=>{setEditorialDetail(null);startTemplate({kind:"game",prompt:item.prompt||item.desc||item.title})}}
+    onCustomize=${item=>{setEditorialDetail(null);dispatchEvent(new CustomEvent("gm:dot-open",{detail:{prompt:item.prompt||""}}))}}
+   />
+  </${UiDialog}>`}
  </div>`;
 }
 
@@ -714,18 +781,34 @@ function Store(props){
 
 
 // Uygulama ayrıntı sayfası — Google Play / App Store karışımı
-function AppDetail({slug,go,backToStore,auth,openAuth,openInStudio,startTemplate,toast,apiOn,healthError,retry}){
+function AppDetail({slug,go,backToStore,auth,openAuth,openInStudio,startTemplate,onOpenExample,installed,installApp,toast,apiOn,healthError,retry}){
+ const cleanSlug=String(slug||"").split("?")[0];
+ const isFlagship=cleanSlug==="gitmapp";
+ const FlagshipStoreUI=useMemo(()=>(isFlagship&&typeof window!=="undefined"&&window.GitmappAppStore?window.GitmappAppStore.create({
+  React,html,Icon,api,API,toast,copyText:typeof copyText==="function"?copyText:undefined,
+  version:typeof VERSION!=="undefined"?VERSION:"9.52.0",
+  changelog:typeof CHANGELOG!=="undefined"?CHANGELOG:[]
+ }):null),[isFlagship]);
+ const initialAction=useMemo(()=>{
+  if(!isFlagship||typeof location==="undefined")return "";
+  const q=String(location.hash||"").split("?")[1]||"";
+  return new URLSearchParams(q).get("islem")||"";
+ },[isFlagship,slug]);
  const [a,setA]=useState(null);const [sale,setSale]=useState(null),[saleBusy,setSaleBusy]=useState(false);const [err,setErr]=useState("");const [sim,setSim]=useState([]);const [dev,setDev]=useState([]);const [live,setLive]=useState(null);
- const [wish,setWish]=useState(()=>!!(LS.get("wish",{})||{})[slug]);const [more,setMore]=useState(false);const [sup,setSup]=useState(false);const shots=useRef(null);
- useEffect(()=>{setA(null);setErr("");if(!apiOn)return;api("GET","/api/store/"+encodeURIComponent(slug)).then(j=>{setA(j.app);track("store_open",{repo:"app:"+slug});
-   api("GET","/api/store?cat="+j.app.category).then(x=>setSim(x.apps.filter(y=>y.slug!==slug).slice(0,5))).catch(()=>{});
-   api("GET","/api/store").then(x=>setDev(x.apps.filter(y=>y.author===j.app.author&&y.slug!==slug).slice(0,4))).catch(()=>{})}).catch(e=>setErr(e.message));window.scrollTo(0,0)},[slug,apiOn]);
+ const [wish,setWish]=useState(()=>!!(LS.get("wish",{})||{})[cleanSlug]);const [more,setMore]=useState(false);const [sup,setSup]=useState(false);const shots=useRef(null);
+ useEffect(()=>{if(isFlagship)return;setA(null);setErr("");if(!apiOn)return;api("GET","/api/store/"+encodeURIComponent(cleanSlug)).then(j=>{setA(j.app);track("store_open",{repo:"app:"+cleanSlug});
+   api("GET","/api/store?cat="+j.app.category).then(x=>setSim(x.apps.filter(y=>y.slug!==cleanSlug).slice(0,5))).catch(()=>{});
+   api("GET","/api/store").then(x=>setDev(x.apps.filter(y=>y.author===j.app.author&&y.slug!==cleanSlug).slice(0,4))).catch(()=>{})}).catch(e=>setErr(e.message));window.scrollTo(0,0)},[cleanSlug,isFlagship,apiOn]);
  useEffect(()=>{
-  setSale(null);if(!apiOn||!auth.user||!a?.price||a.slug!==slug)return;
+  if(isFlagship)return;
+  setSale(null);if(!apiOn||!auth.user||!a?.price||a.slug!==cleanSlug)return;
   const ctl=new AbortController();
-  api("GET","/api/store/"+encodeURIComponent(slug)+"/sale",undefined,ctl.signal).then(j=>{if(!ctl.signal.aborted)setSale(j.sale)}).catch(()=>{});
+  api("GET","/api/store/"+encodeURIComponent(cleanSlug)+"/sale",undefined,ctl.signal).then(j=>{if(!ctl.signal.aborted)setSale(j.sale)}).catch(()=>{});
   return ()=>ctl.abort();
- },[slug,a?.slug,a?.price,apiOn,auth.user?.id]);
+ },[cleanSlug,isFlagship,a?.slug,a?.price,apiOn,auth.user?.id]);
+ if(isFlagship&&FlagshipStoreUI?.GitmappAppStorePage){
+  return html`<${FlagshipStoreUI.GitmappAppStorePage} auth=${auth} openAuth=${openAuth} installed=${installed} installApp=${installApp} go=${go} backToStore=${backToStore} onOpenExample=${onOpenExample} initialAction=${initialAction}/>`;
+ }
  async function buy(){
   if(!auth.user){openAuth("Satın alma talebi için giriş yapın.");return}
   setSaleBusy(true);try{const j=await api("POST","/api/store/"+encodeURIComponent(slug)+"/sale",{});setSale(j.sale);toast("Satın alma talebi alındı. Durumu bu sayfadan izleyebilirsiniz.")}catch(e){toast(e.message)}finally{setSaleBusy(false)}
@@ -1500,10 +1583,20 @@ function TemplatesPage({onUse,canAdapt,go}){
  const ordered=[...featuredTemplates.map(catalogTemplate).filter(Boolean),...TEMPLATE_LIB.filter(t=>!featuredTemplates.includes(t.id))];
  const matches=ordered.filter(t=>(!sector||t.sector===sector)&&(!type||t.type===type)&&(!premiumOnly||t.premium)&&[t.name,t.sector,t.desc,...t.feat].join(" ").toLocaleLowerCase("tr").includes(query));
  const customMatches=customTpls.items.filter(t=>(!sector||t.sector===sector)&&(!type||t.type===type)&&(!query||[t.name,t.sector,t.host,t.desc].filter(Boolean).join(" ").toLocaleLowerCase("tr").includes(query)));
+ const Editorial = useMemo(() => (typeof window !== "undefined" && window.GitmappEditorial ? window.GitmappEditorial.create({ React, html, Icon }) : null), []);
  const themed=t=>({...t,appearance:catalogTemplateAppearance(t,appearance)});
+ const pickCollection=col=>{
+  if(col.id==="design"){setType("site");setSector("");}
+  else if(col.id==="commerce"){setType("");setSector("Perakende & E-ticaret");}
+  else if(col.id==="wellness"){setType("");setSector("Spor & Wellness");}
+  else if(col.id==="games"){go("magaza");}
+ };
  return html`<div class="explore tpl-catalog gallery-page">
   <${CollectionNav} page="sablonlar" go=${go}/>
   <${CollectionHero} title="Şablonlar" copy="Bir başlangıç seç. Çalışan ekranları incele, kendi fikrine göre geliştir." action=${()=>go("tasarim-kutuphanesi")} cta="Tasarım kütüphanesini aç"/>
+  ${Editorial && html`<div class="gm-es-discover-stage" style=${{marginTop:14,marginBottom:16}}>
+   <${Editorial.EditorialCollectionRail} title="Koleksiyonları keşfet" onPickCollection=${pickCollection}/>
+  </div>`}
   <details class="spectrum-mobile-selection"><summary>Mobil şablon seçkisini incele</summary><${MobileTemplatePromo} onDemo=${setDemo} onReferences=${()=>setReferences(true)}/></details>
   ${references&&html`<${MobileReferences} initialSector=${sector} close=${()=>setReferences(false)}/>`}
   <${GalleryPresentationControls}/>
