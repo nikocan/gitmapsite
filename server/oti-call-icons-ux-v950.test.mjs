@@ -36,8 +36,8 @@ test("v9.50.2 static contracts: CallIcon, Oti'yi Ara pill, audio cues, speaker s
   const indexHtml = read("index.html");
 
   // Version, CHANGELOG & cache-busting
-  assert.match(indexHtml, /const VERSION="9\.50\.5";/);
-  assert.match(indexHtml, /\{v:"9\.50\.5",date:"2026-12-20",items:\[/);
+  assert.match(indexHtml, /const VERSION="9\.50\.(?:[6-9]|\d{2,})";/);
+  assert.match(indexHtml, /\{v:"9\.50\.6",date:"2026-12-20",items:\[/);
   for (const asset of [
     "spectrum/dot-aurora.js",
     "spectrum/dot-aurora.css",
@@ -52,7 +52,7 @@ test("v9.50.2 static contracts: CallIcon, Oti'yi Ara pill, audio cues, speaker s
     "spectrum/antigravity-chrome.js"
   ]) {
     const escaped = asset.replace(/\./g, "\\.");
-    assert.match(indexHtml, new RegExp(escaped + "\\?v=9\\.50\\.5"), `Missing ?v=9.50.5 on ${asset}`);
+    assert.match(indexHtml, new RegExp(escaped + "\\?v=9\\.50\\.(?:[6-9]|\\d{2,})"), `Missing ?v>=9.50.6 on ${asset}`);
   }
 
   // Dual-tone CallIcon kinds
