@@ -38,6 +38,7 @@ import { auditOriginality } from "./design-originality.mjs";
 import { evaluateProductionHarness, registerProductionHarness } from "./production-harness.mjs";
 import { registerAssistantEval } from "./assistant-eval.mjs";
 import { auditGamePlaytestReadiness, registerGamePlaytest } from "./game-playtest.mjs";
+import { registerSheetToApp } from "./sheet-to-app.mjs";
 import { DESIGN_POLICY, designRule, existingDesignRule, DESIGN_CHOICES, designValues, cleanDesignProfile, designProfileRule } from "./design-policy.mjs";
 import { registerDesignSkills } from "./design-skills.mjs";
 import { registerCapLab } from "./cap-lab.mjs";
@@ -4046,6 +4047,7 @@ registerAntigravityAgent({ route, need });
 registerProductionHarness({ route, need, str });
 registerAssistantEval({ db, route, need, str, chatWith, aiRoute: gmaiAiRoute, isAdmin });
 registerGamePlaytest({ db, route, need, str });
+registerSheetToApp({ route, need, str, HttpErr });
 registerAppDistribution({ db, route, siteUrl: CFG.site, apiBase: CFG.api, buildVersion, encKey, decKey });
 registerCompliance({ db, route, need, rid, isAdmin, checkPw, adminEmail: CFG.admin, siteUrl: CFG.site });
 const SKILL_ENGINE = registerSkills({ db, route, need, HttpErr, chat, scriptErrors, aiReady: hasPlatformAi,

@@ -1695,3 +1695,9 @@ Telefon kamerası ile açılan özel önizlemede hesap oturumu gerekir. Canlı i
 | Nerede | Ne yapar | Testler |
 | --- | --- | --- |
 | `spectrum/gitmapp-store-page.js`, `spectrum/gitmapp-store-page.css`, `catalog/gitmapp-store/`, `spectrum/seven-catalog.js`, `spectrum/qr-assistant.js`, `server/app-distribution.mjs`, `server/payments.mjs` | Keşfet üstünde indirilebilir HD tanıtım video banner’ı ve `#app/gitmapp` altında App Store / Google Play Store düzeninde tanıtım sayfası (6 gerçek ekran görüntüsü + lightbox, 8 özellik kartı, APK / iOS / PWA / geliştirilebilir ZIP indirme, canlı `/api/app/updates` güncelleme kanalı, `$990` `app_edition` ödeme + `GM-APP-...` lisans aktivasyonu ve tek tıkla Gitmapp Stüdyo’da geliştirme). | `server/gitmapp-app-store-v952.test.mjs`, `server/app-distribution.test.mjs`, `server/gitmapp-sahne-pro-v921.test.mjs` |
+
+### Excel / CSV / Google Sheets → Uygulama (9.52.5)
+
+| Nerede | Ne yapar | Testler |
+| --- | --- | --- |
+| `server/sheet-to-app.mjs`, `server/server.mjs`, `spectrum/sheet-to-app.js`, `spectrum/sheet-to-app.css`, `spectrum/seven-studio.js`, `spectrum/seven-tools.js` | Excel (`.xlsx`), CSV/TSV ve herkese açık Google E-Tablo verisini 0 krediyle şema analizinden geçirip (`POST /api/studio/sheet-app/analyze`) tam çalışan, duyarlı Türkçe `GitmappDB` + `GitmappAuth` (`privateCollection` satır izolasyonu + `localStorage` yedeği) CRUD uygulamasına (`POST /api/studio/sheet-app/generate`) dönüştürür. KPI kartları, arama, durum filtresi, sıralama, CSV dışa aktarma, açık/koyu tema ve XSS korumalı modal içerir. | `server/sheet-to-app.test.mjs`, `server/app-backend.test.mjs`, `server/design-originality.test.mjs` |

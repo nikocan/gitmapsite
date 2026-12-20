@@ -71,6 +71,7 @@
 <script src="spectrum/sidebar.js?v=6.110.0"></script>
 <script src="spectrum/workspace.js?v=9.24.0"></script>
 <script src="spectrum/element-tools.js?v=9.24.0"></script>
+<script src="spectrum/sheet-to-app.js?v=9.52.5"></script>
 <script src="catalog/drive-import.js?v=6.29.8"></script>
 <script src="catalog/connector-center.js?v=9.0.0"></script>
 <script src="catalog/connector-host.js?v=7.9.0"></script>
@@ -118,6 +119,7 @@
 <link rel="stylesheet" href="spectrum/envato-showcase.css?v=6.94.0">
 <link rel="stylesheet" href="spectrum/touch-gestures.css?v=9.50.11">
 <link rel="stylesheet" href="spectrum/element-tools.css?v=9.43.1">
+<link rel="stylesheet" href="spectrum/sheet-to-app.css?v=9.52.5">
 <link rel="stylesheet" href="spectrum/code-workspace.css?v=9.17.0">
 <link rel="stylesheet" href="spectrum/server-workspace.css?v=6.85.0">
 <link rel="stylesheet" href="spectrum/antigravity-flow.css?v=9.43.1">
@@ -291,6 +293,7 @@ const {TopWorkspaceDrawer}=window.GitmappTopMenuDrawer({React,html,Icon:props=>R
 const {AwardWebShowcase}=window.GitmappAwardShowcase({React,html,Icon:props=>React.createElement(Icon,props)});
 const {AppUiUxDiscoveryHub}=window.GitmappDiscoveryHub({React,html,Icon:props=>React.createElement(Icon,props)});
 const {GithubWorkspacePanel}=window.GitmappGithubPanel({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m}))});
+const {SheetToAppModal}=window.GitmappSheetToApp({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m}))});
 const {RightWebPanel,LiveWebExplorer}=window.GitmappRightWebPanel({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m})),prepareImage:file=>prepImage(file,1536)});
 const {WorkspaceContextBar}=window.GitmappWorkspaceContextBar({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m}))});
 const {MagicPromptHost}=window.GitmappMagicPrompt({React,html,Icon:props=>React.createElement(Icon,props)});
@@ -348,8 +351,13 @@ const ContentReportDialog=p=>React.createElement(getGmDlLegal().ContentReportDia
 const AdminComplianceReports=p=>React.createElement(getGmDlLegal().AdminComplianceReports,p);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.52.3";
+const VERSION="9.52.5";
 const CHANGELOG=[
+ {v:"9.52.5",date:"2026-12-20",items:[
+  "Excel (.xlsx), CSV/TSV ve herkese açık Google E-Tablo'dan 0 krediyle tam çalışan uygulama üretici (server/sheet-to-app.mjs, spectrum/sheet-to-app.js) eklendi: otomatik sütun tipi çıkarımı (para, sayı, tarih, durum, e-posta, telefon, bağlantı, evet/hayır), Türkçe ayırıcı (;) ve UTF-8 BOM desteğiyle 1 dakikada CRUD uygulaması kurulur.",
+  "Üretilen uygulamalar GitmappDB + GitmappAuth üzerinde satır bazlı izolasyon (privateCollection) ve çevrimdışı localStorage yedeğiyle çalışır; KPI kartları, canlı arama, durum filtresi, sütun sıralama, CSV dışa aktarma, açık/koyu tema ve XSS korumalı güvenli form içerir.",
+  "Stüdyo boş önizleme sahnesine, Gitmapp araçları menüsüne ve /tablo komutuna kısayol eklendi; /api/studio/sheet-app/analyze ve /api/studio/sheet-app/generate uç noktaları açıldı."
+ ]},
  {v:"9.52.3",date:"2026-12-20",items:[
   "5 katmanlı yapay zekâ üretim mimarisi ve 6 kapılı doğrulama koşum takımı (server/production-harness.mjs) eklendi; Web, Uygulama, Oyun ve Asistan için şartname (SPEC/PRD/GDD/Agent Spec), AGENTS.md üreticisi, sır/satır izolasyonu denetimi, ölüm döngüsü (doom-loop) kırıcı ve /api/studio/harness/* uç noktaları açıldı.",
   "Dağıtım paketlerine (studio-delivery) AGENTS.md, SPEC.md ve oyunlarda PLAYTEST.md eklendi; smoke.mjs tarayıcı öncesinde sır ve çok kullanıcılı privateCollection/ownerOnly satır izolasyonu kontrolü çalıştırır.",
@@ -2212,11 +2220,11 @@ function deployProfile(repo,pkg){
 </script>
 <script src="spectrum/seven-workspace.js?v=9.52.2"></script>
 <script>const {InfoHelp}=window.GitmappInfoHelp.makeComponent({React,html,Icon});</script>
-<script src="spectrum/seven-tools.js?v=9.52.1"></script>
+<script src="spectrum/seven-tools.js?v=9.52.5"></script>
 <script src="spectrum/studio-delivery.js?v=9.24.0"></script>
 <script src="spectrum/project-qr.js?v=9.33.0"></script>
 <script src="spectrum/mobile-lab.js?v=9.49.0"></script>
-<script src="spectrum/seven-studio.js?v=9.52.1"></script>
+<script src="spectrum/seven-studio.js?v=9.52.5"></script>
 <script src="spectrum/seven-catalog.js?v=9.52.2"></script><script src="spectrum/start-showcase.js?v=9.29.0"></script>
 <script src="spectrum/seven-pages.js?v=9.52.2"></script>
 <script src="spectrum/publish-center.js?v=9.6.0"></script>
