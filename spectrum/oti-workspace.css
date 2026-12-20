@@ -1385,6 +1385,9 @@
   outline: 0 !important;
   z-index: 12 !important;
 }
+:root[data-spectrum] #root .app.work-shell .studio-resizer[hidden] {
+  display: none !important;
+}
 :root[data-spectrum] #root .app.work-shell .studio-resizer > span {
   width: 5px !important;
   height: 54px !important;
