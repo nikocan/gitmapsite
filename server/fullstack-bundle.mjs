@@ -10,7 +10,7 @@ import { publishedBackendScript } from "./app-backend.mjs";
 const SAFE_SLUG_RE = /^[a-z0-9][a-z0-9-]{0,47}$/;
 
 export function appUsesFullstackBackend(html) {
-  return /GitmappDB|GitmappBackend|GitmappAuth|GitmappOrg|GitmappFn|\/_api\/|\/_auth\/|\/_org\/|\/_fn\/|\/_data\//i.test(String(html || ""));
+  return /GitmappDB|GitmappBackend|GitmappAuth|GitmappOrg|GitmappFn|GitmappBilling|\/_api\/|\/_auth\/|\/_org\/|\/_fn\/|\/_billing\/|\/_data\//i.test(String(html || ""));
 }
 
 function safeBundleSlug(raw, fallback = "gitmapp-app") {
@@ -23,7 +23,7 @@ function safeBundleSlug(raw, fallback = "gitmapp-app") {
   return SAFE_SLUG_RE.test(s) ? s : fallback;
 }
 
-function buildStandaloneServerJs(appTitle, appSlug, routes = []) {
+function buildStandaloneServerJs(appTitle, appSlug, routes = [], plans = []) {
   const clientShim = publishedBackendScript("");
   const safeRoutes = (Array.isArray(routes) ? routes : []).map((r) => ({
     name: String(r.name || "").trim().toLowerCase(),
@@ -34,6 +34,20 @@ function buildStandaloneServerJs(appTitle, appSlug, routes = []) {
     enabled: r.enabled !== false && r.enabled !== 0,
   })).filter((r) => r.name && (r.kind === "http_proxy" || r.kind === "db_action"));
   const routesJson = JSON.stringify(safeRoutes).replace(/<\//g, "<\\/");
+  const safePlans = (Array.isArray(plans) ? plans : []).map((p) => ({
+    code: String(p.code || "").trim().toLowerCase(),
+    name: String(p.name || p.code || "Plan").trim(),
+    priceCents: Number(p.priceCents ?? p.price_cents ?? 0) || 0,
+    currency: String(p.currency || "TRY").toUpperCase(),
+    interval: String(p.interval || "month").toLowerCase(),
+    maxMembers: Number(p.maxMembers ?? p.max_members ?? 3) || 3,
+    maxRecords: Number(p.maxRecords ?? p.max_records ?? 200) || 200,
+    maxFnCallsDay: Number(p.maxFnCallsDay ?? p.max_fn_calls_day ?? 100) || 100,
+    features: Array.isArray(p.features) ? p.features : [],
+    stripePriceId: String(p.stripePriceId || ""),
+    active: p.active !== false && p.active !== 0,
+  })).filter((p) => p.code);
+  const plansJson = JSON.stringify(safePlans).replace(/<\//g, "<\\/");
   return `// ${appTitle} — Bağımsız Gitmapp Full-Stack Sunucu (Node.js 22 + SQLite)
 // Çalıştır: npm start | Test: npm test | Docker: docker compose up -d --build
 import { createHash, createHmac, randomBytes, randomUUID, scryptSync, timingSafeEqual } from "node:crypto";
@@ -49,7 +63,9 @@ const DB_PATH = process.env.DB_PATH || "./data/app.sqlite";
 const APP_SECRET = String(process.env.APP_SECRET || "").trim() || randomBytes(32).toString("hex");
 const APP_AUTH_KEY = createHmac("sha256", APP_SECRET).update("gitmapp:standalone-auth:v1").digest();
 const DEV_RESET_CODE = process.env.DEV_RESET_CODE === "1";
+const DEV_BILLING_TEST = process.env.DEV_BILLING_TEST === "1";
 const APP_ROUTES = ${routesJson};
+const APP_PLANS = ${plansJson};
 const MAX_BODY = 256 * 1024;
 const MAX_VALUE_BYTES = 65536;
 const MAX_KV_KEYS = 200;
@@ -141,6 +157,21 @@ db.exec(\`
     expires_at TEXT NOT NULL,
     used_at TEXT DEFAULT '',
     created TEXT DEFAULT (datetime('now'))
+  );
+  CREATE TABLE IF NOT EXISTS app_subscriptions(
+    org_id TEXT PRIMARY KEY,
+    plan_code TEXT NOT NULL DEFAULT 'free',
+    status TEXT NOT NULL DEFAULT 'active',
+    provider TEXT NOT NULL DEFAULT 'free',
+    provider_sub_id TEXT DEFAULT '',
+    updated INTEGER NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS app_billing_events(
+    provider TEXT NOT NULL,
+    event_id TEXT NOT NULL,
+    event_type TEXT DEFAULT '',
+    created INTEGER NOT NULL,
+    PRIMARY KEY(provider, event_id)
   );
 \`);
 try { db.exec("ALTER TABLE app_records ADD COLUMN org_id TEXT DEFAULT ''"); } catch {}
@@ -548,6 +579,12 @@ const server = http.createServer(async (req, res) => {
           if (exists && orgScoped && !orgPriv && exists.owner_id && exists.owner_id !== uid) fail(403, "Üye yalnızca kendi kaydını güncelleyebilir");
           if (exists && !orgScoped && exists.owner_id && exists.owner_id !== uid) fail(403, "Yalnızca kendi kaydınızı değiştirebilirsiniz");
           if (!exists && q("SELECT COUNT(*) n FROM app_records").get().n >= MAX_RECORDS) fail(409, "Kayıt sınırı doldu");
+          if (!exists && orgScoped && reqOrgId && APP_PLANS.length) {
+            const sub = q("SELECT plan_code, status FROM app_subscriptions WHERE org_id=?").get(reqOrgId);
+            const code = (sub && sub.status === "active") ? sub.plan_code : "free";
+            const plan = APP_PLANS.find((p) => p.code === code) || APP_PLANS.find((p) => p.code === "free") || APP_PLANS[0];
+            if (plan && q("SELECT COUNT(*) n FROM app_records WHERE org_id=?").get(reqOrgId).n >= plan.maxRecords) fail(402, "QUOTA_EXCEEDED: Plan kayıt limiti doldu.");
+          }
           const finalOwner = exists ? (exists.owner_id || uid) : uid;
           const finalOrg = orgScoped ? reqOrgId : (exists?.org_id || "");
           if (exists) q("UPDATE app_records SET data=?, owner_id=?, org_id=?, updated=datetime('now') WHERE collection=? AND id=?").run(serialized, finalOwner, finalOrg, col, id);
@@ -719,6 +756,95 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 400, { ok: false, error: "Desteklenmeyen rota türü." });
     }
 
+    // SaaS Abonelik & Plan Kotası (/_billing/*)
+    if (url.pathname.startsWith("/_billing/")) {
+      const bParts = url.pathname.slice(10).split("/").filter(Boolean);
+      const bp0 = String(bParts[0] || "").toLowerCase();
+      const bp1 = String(bParts[1] || "").toLowerCase();
+      if (req.method === "GET" && bp0 === "plans") {
+        return sendJson(res, 200, { plans: APP_PLANS.filter((p) => p.active !== false) });
+      }
+      if (req.method === "POST" && bp0 === "webhook" && (bp1 === "stripe" || bp1 === "iyzico")) {
+        const chunks = []; let tb = 0;
+        for await (const ch of req) { tb += ch.length; if (tb > MAX_BODY) fail(413, "İstek gövdesi çok büyük"); chunks.push(ch); }
+        const rawBuf = Buffer.concat(chunks);
+        const whKey = bp1 === "stripe" ? String(process.env.STRIPE_WEBHOOK_SECRET || "") : String(process.env.IYZICO_WEBHOOK_SECRET || process.env.IYZICO_SECRET_KEY || "");
+        if (!whKey) return sendJson(res, 503, { ok: false, error: "Webhook anahtarı tanımlı değil." });
+        if (bp1 === "stripe") {
+          const items = String(req.headers["stripe-signature"] || "").split(",").map((x) => x.trim());
+          const tP = items.find((x) => x.startsWith("t="));
+          const v1s = items.filter((x) => x.startsWith("v1=")).map((x) => x.slice(3).trim().toLowerCase());
+          const ts = tP ? Number(tP.slice(2)) : 0;
+          const exp = createHmac("sha256", whKey).update(ts + "." + rawBuf.toString("utf8")).digest("hex");
+          const ok = ts && Math.abs(Date.now() / 1000 - ts) <= 600 && v1s.some((v) => /^[0-9a-f]{64}$/.test(v) && timingSafeEqual(Buffer.from(v, "hex"), Buffer.from(exp, "hex")));
+          if (!ok) return sendJson(res, 401, { ok: false, error: "Geçersiz Stripe imzası." });
+        } else {
+          const sig = String(req.headers["x-iyz-signature-v3"] || req.headers["x-gm-signature"] || "").replace(/^sha256=/i, "").trim().toLowerCase();
+          const exp = createHmac("sha256", whKey).update(rawBuf).digest("hex");
+          if (!/^[0-9a-f]{64}$/.test(sig) || !timingSafeEqual(Buffer.from(sig, "hex"), Buffer.from(exp, "hex"))) return sendJson(res, 401, { ok: false, error: "Geçersiz iyzico imzası." });
+        }
+        const ev = safeJson(rawBuf.toString("utf8"), null);
+        const evId = String(ev?.id || ev?.iyziEventId || ev?.eventId || "");
+        if (!evId) return sendJson(res, 400, { ok: false, error: "Webhook eventId eksik." });
+        try { q("INSERT INTO app_billing_events(provider,event_id,event_type,created) VALUES(?,?,?,?)").run(bp1, evId, String(ev?.type || ev?.iyziEventType || ""), Date.now()); }
+        catch { return sendJson(res, 200, { received: true, duplicate: true }); }
+        const oid = String(ev?.data?.object?.metadata?.org_id || ev?.orgId || "");
+        const pCode = String(ev?.data?.object?.metadata?.plan_code || ev?.planCode || "");
+        const evType = String(ev?.type || ev?.iyziEventType || "");
+        if (oid && pCode && ["checkout.session.completed", "invoice.paid", "subscription.order.success", "subscription.activated"].includes(evType)) {
+          q("INSERT INTO app_subscriptions(org_id,plan_code,status,provider,provider_sub_id,updated) VALUES(?,?,'active',?,?,?) ON CONFLICT(org_id) DO UPDATE SET plan_code=excluded.plan_code, status='active', provider=excluded.provider, updated=excluded.updated").run(oid, pCode, bp1, String(ev?.data?.object?.subscription || evId), Date.now());
+          q("UPDATE app_orgs SET plan=? WHERE id=?").run(pCode, oid);
+        } else if (oid && ["customer.subscription.deleted", "subscription.cancelled"].includes(evType)) {
+          q("UPDATE app_subscriptions SET plan_code='free', status='cancelled', updated=? WHERE org_id=?").run(Date.now(), oid);
+          q("UPDATE app_orgs SET plan='free' WHERE id=?").run(oid);
+        }
+        return sendJson(res, 200, { received: true, processed: true });
+      }
+      const bUser = getAuthUser(req);
+      if (!bUser) return sendJson(res, 401, { ok: false, error: "Giriş yapın." });
+      const bOrgId = String(req.headers["x-gm-org"] || url.searchParams.get("orgId") || "").trim();
+      const bMem = bOrgId ? getOrgMem(bOrgId, bUser.id) : null;
+      if (!bOrgId || !bMem) return sendJson(res, 403, { ok: false, error: "Organizasyon üyeliği gerekli." });
+      if (req.method === "GET" && bp0 === "status") {
+        const sub = q("SELECT * FROM app_subscriptions WHERE org_id=?").get(bOrgId);
+        const code = (sub && sub.status === "active") ? sub.plan_code : "free";
+        const plan = APP_PLANS.find((p) => p.code === code) || APP_PLANS.find((p) => p.code === "free") || APP_PLANS[0] || null;
+        return sendJson(res, 200, {
+          hasPlans: APP_PLANS.length > 0,
+          orgId: bOrgId,
+          planCode: plan?.code || "free",
+          plan,
+          usage: {
+            members: q("SELECT COUNT(*) n FROM app_org_members WHERE org_id=?").get(bOrgId).n,
+            records: q("SELECT COUNT(*) n FROM app_records WHERE org_id=?").get(bOrgId).n,
+            fnCallsDay: 0,
+          },
+          limits: plan ? { maxMembers: plan.maxMembers, maxRecords: plan.maxRecords, maxFnCallsDay: plan.maxFnCallsDay } : null,
+        });
+      }
+      if (req.method === "POST" && bp0 === "checkout") {
+        if (!["owner", "admin"].includes(bMem.role)) return sendJson(res, 403, { ok: false, error: "Yetki gerekli." });
+        const body = await readJson(req);
+        const pCode = String(body?.planCode || "free").toLowerCase();
+        const plan = APP_PLANS.find((p) => p.code === pCode && p.active !== false);
+        if (!plan) return sendJson(res, 404, { ok: false, error: "Plan bulunamadı." });
+        if (plan.priceCents <= 0 || (body?.provider === "test" && DEV_BILLING_TEST)) {
+          const prov = plan.priceCents <= 0 ? "free" : "test";
+          q("INSERT INTO app_subscriptions(org_id,plan_code,status,provider,provider_sub_id,updated) VALUES(?,?,'active',?,?,?) ON CONFLICT(org_id) DO UPDATE SET plan_code=excluded.plan_code, status='active', provider=excluded.provider, updated=excluded.updated").run(bOrgId, plan.code, prov, "", Date.now());
+          q("UPDATE app_orgs SET plan=? WHERE id=?").run(plan.code, bOrgId);
+          return sendJson(res, 200, { ok: true, provider: prov, status: "active", planCode: plan.code });
+        }
+        return sendJson(res, 503, { ok: false, error: "Canlı ödeme için webhook/sağlayıcı anahtarlarını yapılandırın." });
+      }
+      if (req.method === "POST" && bp0 === "cancel") {
+        if (!["owner", "admin"].includes(bMem.role)) return sendJson(res, 403, { ok: false, error: "Yetki gerekli." });
+        q("UPDATE app_subscriptions SET plan_code='free', status='cancelled', updated=? WHERE org_id=?").run(Date.now(), bOrgId);
+        q("UPDATE app_orgs SET plan='free' WHERE id=?").run(bOrgId);
+        return sendJson(res, 200, { ok: true, planCode: "free", status: "cancelled" });
+      }
+      return sendJson(res, 404, { ok: false, error: "Bulunamadı." });
+    }
+
     // Frontend HTML
     if (url.pathname === "/" || url.pathname === "/index.html") {
       const html = fs.readFileSync(INDEX_HTML_PATH, "utf8");
@@ -757,7 +883,7 @@ test("bağımsız full-stack sunucu: /health, /, /_auth/*, /_api/my_* izolasyonu
     s.on("error", reject);
   });
   const child = spawn(process.execPath, ["--no-warnings", path.resolve("server.mjs")], {
-    env: { ...process.env, PORT: String(port), DB_PATH: path.join(dir, "app.sqlite"), APP_SECRET: "sandbox-test-secret-0123456789", DEV_RESET_CODE: "1" },
+    env: { ...process.env, PORT: String(port), DB_PATH: path.join(dir, "app.sqlite"), APP_SECRET: "sandbox-test-secret-0123456789", DEV_RESET_CODE: "1", DEV_BILLING_TEST: "1" },
     stdio: ["ignore", "pipe", "pipe"],
   });
   t.after(() => {
@@ -798,9 +924,11 @@ test("bağımsız full-stack sunucu: /health, /, /_auth/*, /_api/my_* izolasyonu
   assert.match(String(page.data), /window\\.GitmappAuth=auth/);
   assert.match(String(page.data), /window\\.GitmappOrg=org/);
   assert.match(String(page.data), /window\\.GitmappFn=fn/);
+  assert.match(String(page.data), /window\\.GitmappBilling=billing/);
 
-  // Tanımsız özel API rotası 404
+  // Tanımsız özel API rotası 404 & faturalandırma planları 200
   assert.equal((await req("POST", "/_fn/olmayan-rota", { body: {} })).status, 404);
+  assert.equal((await req("GET", "/_billing/plans")).status, 200);
 
   // Girişsiz özel koleksiyon 401
   assert.equal((await req("GET", "/_api/my_records")).status, 401);
@@ -870,6 +998,7 @@ export function buildFullstackProjectFiles(app = {}, opts = {}) {
   const slug = safeBundleSlug(opts.slug || app?.slug || title);
   const html = String(app?.html || `<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>${title}</title></head><body><h1>${title}</h1></body></html>`);
   const routes = Array.isArray(opts.routes) ? opts.routes : [];
+  const plans = Array.isArray(opts.plans) ? opts.plans : [];
   const secretKeys = [...new Set((Array.isArray(opts.secretKeys) ? opts.secretKeys : [])
     .map((k) => String(k || "").trim())
     .filter((k) => /^[A-Z][A-Z0-9_]{1,63}$/.test(k) && !["PORT", "DB_PATH", "APP_SECRET"].includes(k)))];
@@ -955,13 +1084,14 @@ export function buildFullstackProjectFiles(app = {}, opts = {}) {
     "- `GET/POST /_org`, `POST /_org/accept`, `GET/PATCH/DELETE /_org/:orgId/members`, `GET/POST/DELETE /_org/:orgId/invites`",
     "- `GET/POST/DELETE /_api/:koleksiyon`, `GET/PATCH/DELETE /_api/:koleksiyon/:id` (`my_*`/`private_*` kullanıcıya, `org_*`/`team_*` organizasyona izoledir)",
     "- `POST /_fn/:rota` — bildirimsel özel sunucu API rotaları (gizli anahtarlar `.env` içinden okunur)",
+    "- `GET /_billing/plans`, `GET /_billing/status`, `POST /_billing/checkout`, `POST /_billing/cancel`, `POST /_billing/webhook/{stripe,iyzico}` — SaaS abonelik & kota",
     "- `GET/PUT/DELETE /_data/:anahtar`",
   ].join("\n") + "\n";
 
   const rawFiles = [
     { path: "package.json", content: pkg },
     { path: "public/index.html", content: html },
-    { path: "server.mjs", content: buildStandaloneServerJs(title, slug, routes) },
+    { path: "server.mjs", content: buildStandaloneServerJs(title, slug, routes, plans) },
     { path: "server.test.mjs", content: buildStandaloneTestJs() },
     { path: "Dockerfile", content: dockerfile },
     { path: "docker-compose.yml", content: compose },
@@ -1135,14 +1265,15 @@ export async function verifyFullstackSandbox(files, { timeoutMs = 20000 } = {}) 
   }
 }
 
-export function registerFullstackBundle({ db, route, need, ownApp, ghApi, slugify, appHost, useAi, getAppFunctions = null }) {
+export function registerFullstackBundle({ db, route, need, ownApp, ghApi, slugify, appHost, useAi, getAppFunctions = null, getAppBilling = null }) {
   const q = (sql) => db.prepare(sql);
   const fnOpts = (appId) => {
     const api = typeof getAppFunctions === "function" ? getAppFunctions() : null;
-    if (!api) return {};
+    const billApi = typeof getAppBilling === "function" ? getAppBilling() : null;
     return {
-      routes: api.listRoutes ? api.listRoutes(appId) : [],
-      secretKeys: api.listSecrets ? api.listSecrets(appId).map((s) => s.key) : [],
+      routes: api?.listRoutes ? api.listRoutes(appId) : [],
+      secretKeys: api?.listSecrets ? api.listSecrets(appId).map((s) => s.key) : [],
+      plans: billApi?.listPlans ? billApi.listPlans(appId) : [],
     };
   };
 

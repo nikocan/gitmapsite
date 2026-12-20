@@ -114,6 +114,20 @@ window.GitmappPublishCenter = function ({
     const [rtColIn, setRtColIn] = useState("events");
     const [rtTestResult, setRtTestResult] = useState(null);
 
+    // SaaS Faz 3: Abonelik Planları & Kota (Stripe / iyzico — window.GitmappBilling)
+    const [billingPlans, setBillingPlans] = useState([]);
+    const [billingWebhooks, setBillingWebhooks] = useState({ stripe: null, iyzico: null });
+    const [activeSubsCount, setActiveSubsCount] = useState(0);
+    const [plCodeIn, setPlCodeIn] = useState("");
+    const [plNameIn, setPlNameIn] = useState("");
+    const [plPriceIn, setPlPriceIn] = useState("49900");
+    const [plCurrIn, setPlCurrIn] = useState("TRY");
+    const [plMembersIn, setPlMembersIn] = useState("15");
+    const [plRecordsIn, setPlRecordsIn] = useState("5000");
+    const [plFnCallsIn, setPlFnCallsIn] = useState("2000");
+    const [plStripeIdIn, setPlStripeIdIn] = useState("");
+    const [plIyzicoCodeIn, setPlIyzicoCodeIn] = useState("");
+
     const tabRefs = useRef([]);
     const TABS = [
       { id: "publish", label: "Yayınla", icon: "rocket" },
@@ -248,11 +262,63 @@ window.GitmappPublishCenter = function ({
       setNotice({ error: !j?.ok, text: `/_fn/${name} test yanıtı: HTTP ${j?.status || 0}` });
     });
 
+    async function loadBillingPlans() {
+      if (!auth?.user || !a?.id) return;
+      try {
+        const j = await api("GET", `/api/apps/${encodeURIComponent(a.id)}/billing/plans`);
+        setBillingPlans(j?.plans || []);
+        setActiveSubsCount(j?.activeSubscriptions || 0);
+        if (j?.webhooks) setBillingWebhooks(j.webhooks);
+      } catch {}
+    }
+
+    const seedDefaultBillingPlans = () => run("pl-seed", async () => {
+      const j = await api("POST", `/api/apps/${encodeURIComponent(a.id)}/billing/plans/seed-defaults`, {});
+      setBillingPlans(j?.plans || []);
+      await loadHostingSnapshot();
+      setNotice({ text: "Varsayılan Free / Pro / Enterprise planları oluşturuldu." });
+    });
+
+    const saveBillingPlan = (e) => {
+      e?.preventDefault?.();
+      return run("pl-save", async () => {
+        const code = plCodeIn.trim().toLowerCase();
+        const name = plNameIn.trim();
+        if (!code || !name) throw new Error("Plan kodu ve adı gerekli.");
+        const j = await api("PUT", `/api/apps/${encodeURIComponent(a.id)}/billing/plans`, {
+          code,
+          name,
+          priceCents: Math.max(0, Number(plPriceIn) || 0),
+          currency: plCurrIn,
+          interval: "month",
+          maxMembers: Math.max(1, Number(plMembersIn) || 3),
+          maxRecords: Math.max(1, Number(plRecordsIn) || 200),
+          maxFnCallsDay: Math.max(0, Number(plFnCallsIn) || 100),
+          stripePriceId: plStripeIdIn.trim(),
+          iyzicoPlanCode: plIyzicoCodeIn.trim(),
+          active: true,
+        });
+        setBillingPlans(j?.plans || []);
+        setPlCodeIn("");
+        setPlNameIn("");
+        await loadHostingSnapshot();
+        setNotice({ text: `${name} (${code}) planı kaydedildi.` });
+      });
+    };
+
+    const removeBillingPlan = (code) => run("pl-del-" + code, async () => {
+      const j = await api("DELETE", `/api/apps/${encodeURIComponent(a.id)}/billing/plans/${encodeURIComponent(code)}`);
+      setBillingPlans(j?.plans || []);
+      await loadHostingSnapshot();
+      setNotice({ text: `${code} planı silindi.` });
+    });
+
     useEffect(() => {
       if (!a?.id || !auth?.user) return;
       let alive = true;
       loadHostingSnapshot();
       loadFnSecrets();
+      loadBillingPlans();
       api("GET", `/api/apps/${encodeURIComponent(a.id)}/releases`).then((j) => {
         if (alive) setRs(j);
       }).catch(() => {});
@@ -1304,6 +1370,65 @@ window.GitmappPublishCenter = function ({
                 </div>
               </section>
 
+              <section class="pc-card" id="pc-billing-plans-card" aria-label="SaaS abonelik planları ve kota yönetimi">
+                <div class="pc-card-head">
+                  <h3><${Icon} n="layers" s=${15}/> SaaS Abonelik Planları & Kota (Stripe / iyzico)</h3>
+                  <span class=${"pc-badge " + (billingPlans.length ? "ok" : "accent")}>
+                    ${billingPlans.length} plan · ${activeSubsCount} aktif abonelik
+                  </span>
+                </div>
+                <p class="pc-help">Plan tanımlandığında organizasyonların üye, kayıt ve günlük API çağrı limitleri sunucuda <code>402 QUOTA_EXCEEDED</code> ile zorlanır. Ödemeler <code>STRIPE_SECRET_KEY</code> / <code>IYZICO_API_KEY</code> gizli anahtarları üzerinden yürür; canlı yayında doğrulanmamış test ödemesi kapalıdır.</p>
+                <div class="pc-actions-row">
+                  <button type="button" class="btn g s" disabled=${busy === "pl-seed"} onClick=${seedDefaultBillingPlans}>
+                    <${Icon} n="sparkles" s=${13}/> Varsayılan Planları Oluştur (Free / Pro / Enterprise)
+                  </button>
+                  ${billingWebhooks.stripe && html`
+                    <button type="button" class="btn g s" onClick=${() => copy(billingWebhooks.stripe, "Stripe webhook URL kopyalandı")}>
+                      <${Icon} n="copy" s=${12}/> Stripe Webhook
+                    </button>
+                  `}
+                  ${billingWebhooks.iyzico && html`
+                    <button type="button" class="btn g s" onClick=${() => copy(billingWebhooks.iyzico, "iyzico webhook URL kopyalandı")}>
+                      <${Icon} n="copy" s=${12}/> iyzico Webhook
+                    </button>
+                  `}
+                </div>
+                ${billingPlans.length > 0 && html`
+                  <div style=${{ display: "flex", flexDirection: "column", gap: "6px" }}>
+                    ${billingPlans.map((p) => html`
+                      <div key=${p.code} class="pc-actions-row" style=${{ justifyContent: "space-between" }}>
+                        <span style=${{ fontSize: "12px" }}>
+                          <b>${p.name}</b> <code>${p.code}</code>
+                          · ${(p.priceCents / 100).toFixed(2)} ${p.currency}/${p.interval === "year" ? "yıl" : p.interval === "one_time" ? "tek" : "ay"}
+                          · <span class="pc-help">${p.maxMembers} üye · ${p.maxRecords} kayıt · ${p.maxFnCallsDay} API/gün</span>
+                        </span>
+                        <button type="button" class="btn g s" disabled=${busy === "pl-del-" + p.code} onClick=${() => removeBillingPlan(p.code)}>Sil</button>
+                      </div>
+                    `)}
+                  </div>
+                `}
+                <form style=${{ display: "flex", flexDirection: "column", gap: "8px" }} onSubmit=${saveBillingPlan}>
+                  <div class="pc-grid-2">
+                    <input class="pc-in" aria-label="Plan kodu" placeholder="Plan kodu (ör. team)" value=${plCodeIn} onInput=${(e) => setPlCodeIn(e.target.value.toLowerCase())} />
+                    <input class="pc-in" aria-label="Plan adı" placeholder="Plan adı (ör. Ekip)" value=${plNameIn} onInput=${(e) => setPlNameIn(e.target.value)} />
+                    <input class="pc-in" aria-label="Fiyat (kuruş/cent)" type="number" min="0" placeholder="49900 (= 499.00)" value=${plPriceIn} onInput=${(e) => setPlPriceIn(e.target.value)} />
+                    <select class="pc-sel" aria-label="Para birimi" value=${plCurrIn} onChange=${(e) => setPlCurrIn(e.target.value)}>
+                      <option value="TRY">TRY</option>
+                      <option value="USD">USD</option>
+                      <option value="EUR">EUR</option>
+                    </select>
+                    <input class="pc-in" aria-label="Maksimum üye" type="number" min="1" placeholder="Üye limiti" value=${plMembersIn} onInput=${(e) => setPlMembersIn(e.target.value)} />
+                    <input class="pc-in" aria-label="Maksimum kayıt" type="number" min="1" placeholder="Kayıt limiti" value=${plRecordsIn} onInput=${(e) => setPlRecordsIn(e.target.value)} />
+                    <input class="pc-in" aria-label="Günlük API limiti" type="number" min="0" placeholder="Günlük API limiti" value=${plFnCallsIn} onInput=${(e) => setPlFnCallsIn(e.target.value)} />
+                    <input class="pc-in" aria-label="Stripe Price ID" placeholder="Stripe price_... (isteğe bağlı)" value=${plStripeIdIn} onInput=${(e) => setPlStripeIdIn(e.target.value)} />
+                  </div>
+                  <div class="pc-actions-row">
+                    <input class="pc-in" aria-label="iyzico Plan Kodu" placeholder="iyzico plan kodu (isteğe bağlı)" value=${plIyzicoCodeIn} onInput=${(e) => setPlIyzicoCodeIn(e.target.value)} style=${{ flex: 1 }} />
+                    <button type="submit" class="btn s" disabled=${busy === "pl-save"}>Planı Kaydet</button>
+                  </div>
+                </form>
+              </section>
+
               <form class="pc-card" id="pc-vps-form" onSubmit=${startVpsDeploy}>
                 <div class="pc-card-head">
                   <h3><${Icon} n="server" s=${15}/> Hostinger VPS Docker + Caddy Auto-SSL Dağıtımı</h3>
@@ -1380,12 +1505,16 @@ window.GitmappPublishCenter = function ({
                     <span class=${"pc-badge " + (hosting?.backend?.hasGitmappFnScript ? "ok" : "")}>
                       ${hosting?.backend?.hasGitmappFnScript ? "GitmappFn Aktif" : "GitmappFn Hazır"}
                     </span>
+                    <span class=${"pc-badge " + (hosting?.backend?.hasGitmappBillingScript ? "ok" : "")}>
+                      ${hosting?.backend?.hasGitmappBillingScript ? "GitmappBilling Aktif" : "GitmappBilling Hazır"}
+                    </span>
                   </div>
                   <div class="pc-help">
                     Kayıtlı kullanıcı: <b>${hosting?.backend?.gitmappAuthUsers || 0} / ${hosting?.backend?.gitmappAuthUserLimit || 5000}</b>
                     · Koleksiyon kaydı: <b>${hosting?.backend?.gitmappDbRecords || 0} / ${hosting?.backend?.gitmappDbRecordLimit || 2000}</b> (${hosting?.backend?.gitmappDbCollections || 0} koleksiyon)
                     · KV anahtar: <b>${hosting?.backend?.gitmappDbKeys || 0} / ${hosting?.backend?.gitmappDbLimit || 200}</b>
                     · API rota: <b>${hosting?.backend?.routeCount || 0}</b> · Gizli anahtar: <b>${hosting?.backend?.secretCount || 0}</b>
+                    · Plan: <b>${hosting?.backend?.planCount || 0}</b> · Aktif abonelik: <b>${hosting?.backend?.activeSubscriptionCount || 0}</b>
                   </div>
                   <div class="pc-actions-row">
                     <button type="button" class=${"btn " + (backendMode === "gitmapp_cloud" ? "" : "g") + " s"} disabled=${busy === "supasave"} onClick=${() => {
