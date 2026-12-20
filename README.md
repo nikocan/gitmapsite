@@ -416,7 +416,7 @@ Kontrol için `node --test server/home-light.test.mjs` komutunu çalıştır. iP
 - **Sınırlar:** Ağ erişimi `web-reference.mjs` DNS/URL denetimi ve istek sınırlarıyla yapılır; okuma giriş gerektirir. Dribbble sayfayı engellerse akış durmaz; kullanıcıdan ekran görüntüsü istenir. Arama, mevcut arama sağlayıcısıyla `site:dribbble.com/shots` sorgusu yapar.
 - **Testler:** `node --test server/dribbble-reference.test.mjs server/studio-web-research.test.mjs server/web-reference.test.mjs`.
 
-## Günlük Fikir Laboratuvarı (v9.50.8)
+## Günlük Fikir Laboratuvarı (v9.50.9)
 
 - **Nerede?** Otomasyonlar, Keşfet ve Şablonlar; `server/idea-discovery.mjs`, `server/server.mjs` ve `spectrum/daily-ideas.js`.
 - **Ne yapar?** Etkinleştirilen hesaplar için her gün 09.00 Türkiye saatinde Hacker News Show ve GitHub’dan kaynağı belli en çok 30 yeni ürün fikri seçer. Donanım hız testi, çekirdek, sürücü, akademik makale ve dotfiles gibi uygulama dışı gürültüyü baştan eler; seçilen fikirleri günde tek paylaşımlı önbellek (`discovery_brief_cache`) üzerinden Türkçe ürün briflerine (Türkçe ad, amaç, çözdüğü sorun, hedef kitle, fikre özel ekran akışı ve temel özellikler) zenginleştirir. Yapay zekâ kullanılamazsa deterministik Türkçe brif üretilir. Sahte `%94` iframe önizleme kaldırılmıştır; kartlar doğrudan **Stüdyo’da sıfırdan üret** (`autoRunPrompt: true`) veya **İstemi düzenleyerek aç** (`autoRunPrompt: false`) akışıyla tam brifi Stüdyo’ya aktarır. Dış projenin kodu kopyalanmaz; 90 günlük geçmiş saklanır ve genel vitrine otomatik yükleme yapılmaz.
