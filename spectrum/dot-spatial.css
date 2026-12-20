@@ -1,12 +1,12 @@
 /* Gitmapp v6.94.0 — Dot 3B Uzamsal Beyin Sahnesi Stilleri */
 .ui-dialog.gm-dot-dialog.gm-dot-spatial-dialog {
-  --dot-background: var(--spectrum-bg, #0d1017);
-  --dot-surface: color-mix(in srgb, var(--spectrum-panel, #181d27) 92%, transparent);
-  --dot-surface-solid: var(--spectrum-raised, #1f2430);
+  --dot-background: var(--sv3-bg, #121214);
+  --dot-surface: color-mix(in srgb, var(--sv3-side, #1B1B1F) 92%, transparent);
+  --dot-surface-solid: var(--sv3-raised, #232328);
   --dot-border: transparent;
-  --dot-text: var(--spectrum-text, #e8edf5);
-  --dot-muted: var(--spectrum-muted, #9aa4b2);
-  --dot-accent: var(--spectrum-accent, #8ab4f8);
+  --dot-text: var(--sv3-text, #F5F5F7);
+  --dot-muted: var(--sv3-muted, #A6A6AE);
+  --dot-accent: var(--sv3-acc, #FF4F7B);
   margin: 0;
   inset: 0;
   width: 100%;
@@ -20,6 +20,15 @@
   overflow: hidden;
 }
 
+:is(html.light, html[data-theme="light"], html[data-appearance="light"], :root[data-spectrum="light"]) .ui-dialog.gm-dot-dialog.gm-dot-spatial-dialog {
+  --dot-background: var(--sv3-bg, #FFFFFF);
+  --dot-surface: color-mix(in srgb, var(--sv3-side, #F6F6F5) 92%, transparent);
+  --dot-surface-solid: var(--sv3-raised, #FFFFFF);
+  --dot-text: var(--sv3-text, #0D0C22);
+  --dot-muted: var(--sv3-muted, #5C5B68);
+  --dot-accent: var(--sv3-acc, #D1104A);
+}
+
 .gm-dot-spatial-dialog .gm-dot-shell.gm-dot-spatial {
   position: relative;
   width: 100%;
@@ -27,9 +36,15 @@
   overflow: hidden;
   perspective: 1400px;
   background:
-    radial-gradient(circle at 50% 46%, color-mix(in srgb, var(--spectrum-accent, #8ab4f8) 12%, transparent) 0%, transparent 52%),
-    radial-gradient(circle at 18% 18%, color-mix(in srgb, var(--spectrum-emerald, #6dd58c) 7%, transparent) 0%, transparent 42%),
-    radial-gradient(circle at 82% 82%, color-mix(in srgb, var(--spectrum-violet, #c4b5fd) 7%, transparent) 0%, transparent 44%),
+    radial-gradient(ellipse 90% 60% at 52% 92%, rgba(230, 0, 35, 0.26) 0%, rgba(234, 76, 137, 0.18) 42%, transparent 82%),
+    radial-gradient(ellipse 60% 50% at 88% 80%, rgba(139, 124, 246, 0.16) 0%, transparent 72%),
+    var(--dot-background);
+}
+
+:is(html.light, html[data-theme="light"], html[data-appearance="light"], :root[data-spectrum="light"]) .gm-dot-spatial-dialog .gm-dot-shell.gm-dot-spatial {
+  background:
+    radial-gradient(ellipse 96% 62% at 50% 96%, rgba(255, 146, 176, 0.34) 0%, rgba(234, 76, 137, 0.14) 46%, transparent 84%),
+    radial-gradient(ellipse 62% 52% at 86% 78%, rgba(139, 124, 246, 0.14) 0%, transparent 72%),
     var(--dot-background);
 }
 
@@ -55,7 +70,11 @@
 .gm-sp-header {
   position: relative;
   z-index: 40;
-  background: linear-gradient(180deg, rgba(9, 13, 17, 0.86) 0%, rgba(9, 13, 17, 0) 100%);
+  background: linear-gradient(180deg, rgba(18, 18, 20, 0.86) 0%, rgba(18, 18, 20, 0) 100%);
+}
+
+:is(html.light, html[data-theme="light"], html[data-appearance="light"], :root[data-spectrum="light"]) .gm-sp-header {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.90) 0%, rgba(255, 255, 255, 0) 100%);
 }
 
 .gm-sp-brand {
@@ -481,7 +500,11 @@
 .gm-dot-spatial .gm-dot-footer {
   position: relative;
   z-index: 40;
-  background: linear-gradient(0deg, rgba(9, 13, 17, 0.92) 45%, rgba(9, 13, 17, 0) 100%);
+  background: linear-gradient(0deg, rgba(18, 18, 20, 0.92) 45%, rgba(18, 18, 20, 0) 100%);
+}
+
+:is(html.light, html[data-theme="light"], html[data-appearance="light"], :root[data-spectrum="light"]) .gm-dot-spatial .gm-dot-footer {
+  background: linear-gradient(0deg, rgba(255, 255, 255, 0.94) 45%, rgba(255, 255, 255, 0) 100%);
 }
 
 .gm-dot-spatial .gm-dot-connections {
@@ -532,7 +555,7 @@
   padding: 6px 10px;
   border-radius: 10px;
   border: 1px solid rgba(150, 198, 186, 0.24);
-  background: rgba(9, 13, 17, 0.72);
+  background: rgba(18, 18, 20, 0.76);
   color: var(--dot-text);
   font-size: 0.8rem;
 }
@@ -573,7 +596,7 @@
   border-radius: 10px;
   overflow: hidden;
   border: 1px solid rgba(150, 198, 186, 0.2);
-  background: rgba(9, 13, 17, 0.75);
+  background: rgba(18, 18, 20, 0.78);
 }
 
 .gm-sp-nb-card img {
@@ -645,7 +668,7 @@
 
 .gm-sp-pill[aria-pressed="true"],
 .gm-sp-mini-accent {
-  background: color-mix(in srgb, var(--sp-accent, var(--dot-accent)) 22%, rgba(9, 13, 17, 0.8));
+  background: color-mix(in srgb, var(--sp-accent, var(--dot-accent)) 22%, rgba(18, 18, 20, 0.84));
   border-color: color-mix(in srgb, var(--sp-accent, var(--dot-accent)) 62%, transparent);
   color: #fff;
 }
@@ -857,7 +880,7 @@
 .gm-sp-win.is-frameless {
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 24px;
-  background: rgba(12, 18, 24, 0.92);
+  background: rgba(27, 27, 31, 0.94);
   box-shadow:
     0 34px 96px rgba(0, 0, 0, 0.62),
     0 0 0 1px rgba(140, 242, 207, 0.08),
@@ -912,7 +935,7 @@
 }
 
 .gm-sp-layout-switch .gm-sp-pill[aria-pressed="true"] {
-  background: color-mix(in srgb, var(--dot-accent) 22%, rgba(9, 13, 17, 0.9));
+  background: color-mix(in srgb, var(--dot-accent) 22%, rgba(18, 18, 20, 0.9));
   color: #fff;
 }
 
@@ -927,7 +950,7 @@
   padding: 8px 14px;
   width: min(1160px, calc(100% - 28px));
   border-radius: 16px;
-  background: rgba(15, 23, 30, 0.84);
+  background: rgba(27, 27, 31, 0.88);
   border: 1px solid rgba(140, 242, 207, 0.22);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
@@ -1067,7 +1090,7 @@
   display: grid;
   place-items: center;
   padding: 20px;
-  background: rgba(6, 10, 14, 0.86);
+  background: rgba(18, 18, 20, 0.88);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
 }
@@ -1079,7 +1102,7 @@
   gap: 10px;
   padding: 14px;
   border-radius: 22px;
-  background: rgba(14, 21, 27, 0.96);
+  background: rgba(27, 27, 31, 0.96);
   border: 1px solid rgba(255, 255, 255, 0.1);
   box-shadow: 0 36px 96px rgba(0, 0, 0, 0.72);
 }

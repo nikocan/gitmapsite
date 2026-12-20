@@ -5,15 +5,15 @@
 
 /* ==================== 1. Sahne Renk Uyum Tokenları ==================== */
 :root[data-gitmapp-sahne="developer"] {
-  --gm-sahne-glow-a: rgba(91, 155, 248, 0.14);
-  --gm-sahne-glow-b: rgba(139, 124, 248, 0.09);
-  --gm-sahne-badge-bg: color-mix(in srgb, var(--spectrum-accent, #5b9bf8) 14%, transparent);
-  --gm-sahne-badge-ink: var(--spectrum-accent, #9cb8dc);
+  --gm-sahne-glow-a: rgba(234, 76, 137, 0.12);
+  --gm-sahne-glow-b: rgba(139, 124, 246, 0.09);
+  --gm-sahne-badge-bg: color-mix(in srgb, var(--sv3-acc, var(--spectrum-accent, #FF4F7B)) 14%, transparent);
+  --gm-sahne-badge-ink: var(--sv3-acc, var(--spectrum-accent, #FF4F7B));
 }
 :root[data-spectrum="light"][data-gitmapp-sahne="developer"] {
-  --gm-sahne-glow-a: rgba(37, 99, 235, 0.08);
-  --gm-sahne-glow-b: rgba(79, 70, 229, 0.06);
-  --gm-sahne-badge-ink: #1d4ed8;
+  --gm-sahne-glow-a: rgba(255, 146, 176, 0.18);
+  --gm-sahne-glow-b: rgba(139, 124, 246, 0.09);
+  --gm-sahne-badge-ink: var(--sv3-acc, #D1104A);
 }
 
 :root[data-gitmapp-sahne="assistant"] {
