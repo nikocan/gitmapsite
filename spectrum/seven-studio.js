@@ -5,7 +5,6 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
  const repoRoutingRef=useRef(null);
  const mrComps=useMemo(()=>window.GitmappMultiRepo?.components?.(React,html,p=>React.createElement(Icon,p))||{},{});
  const StudioRepoRoutingPill=mrComps.RepoRoutingPill||null;
- const StudioFlowStrip=mrComps.StudioFlowRepoStrip||null;
  const phone=usePhoneLayout();
  const account=auth.user?.id||"guest", store="studio:"+account;
  const blank={html:"",title:"",emoji:"✨",color:"#5e5ce6",msgs:[],appId:null,gitContext:null};
@@ -2756,7 +2755,6 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
         ${chatAway&&html`<button type="button" class="gm-dock-chip" onClick=${scrollChatBottom} title="Son yanıta in"><${Icon} n="arrowDown" s=${13}/><span>En sona git</span></button>`}
        </span>
       </div>
-      ${StudioFlowStrip&&(mrState?.repos?.length>0||st.gitContext?.repo)&&html`<${StudioFlowStrip} activeRepo=${st.gitContext?.repo||mrState?.activeRepo||""} branch=${st.gitContext?.name||(mrState?.repos||[]).find(r=>r.repo===mrState?.activeRepo)?.branch||"main"} repos=${mrState?.repos||[]} routing=${mrState?.routing} analyzing=${!!mrState?.analyzing} onOpenPicker=${()=>document.querySelector(".gm-repo-crumb")?.click()}/>`}
       <span class="gm-dock-help">${window.GitmappInfoHelp?.render?.("studio",{compact:true})}</span>
      </div>`;
     })()}

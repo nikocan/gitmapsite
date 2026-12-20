@@ -869,4 +869,9 @@
   :root[data-spectrum] #root .app.work-shell .gm-home-light {
     filter: hue-rotate(118deg) saturate(1.1) !important;
   }
+  /* v9.50.1 Parlak ışık halkası artık ortak OtiNightVeil içinde çizilir; ana sayfa/stüdyo başlangıcında çift çizim önlenir */
+  :root[data-spectrum] #root .app.work-shell:has(> .oti-night-veil.is-active .oti-veil-arc) .gm-home-light::before,
+  :root[data-spectrum] #root .app.work-shell:has(> .oti-night-veil.is-active .oti-veil-arc) .gm-home-light::after {
+    opacity: 0 !important;
+  }
 }

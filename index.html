@@ -40,7 +40,7 @@
 <link rel="stylesheet" href="catalog/studio-icon-bar.css?v=9.43.1">
 <link rel="stylesheet" href="catalog/studio-bag.css?v=6.33.3">
 <link rel="stylesheet" href="catalog/workspace-focus.css?v=9.43.1">
-<link rel="stylesheet" href="spectrum/multi-repo.css?v=9.27.0">
+<link rel="stylesheet" href="spectrum/multi-repo.css?v=9.50.3">
 </head>
 <body>
 <div class="gm-ios-top-guard" aria-hidden="true"></div>
@@ -77,7 +77,7 @@
 <script src="catalog/workspace-navigation.js?v=6.33.18"></script>
 <script src="catalog/workspace-toolbox.js?v=8.5.0"></script>
 <script src="catalog/conversation-format.js?v=6.29.1"></script>
-<script src="catalog/development-context.js?v=6.29.1"></script>
+<script src="catalog/development-context.js?v=9.50.4"></script>
 <script src="catalog/project-updates.js?v=6.58.0"></script>
 <script src="catalog/reference-screen.js?v=8.9.1"></script>
 <script src="catalog/image-workspace.js?v=9.24.0"></script>
@@ -156,14 +156,14 @@
 <script src="spectrum/oti-flow.js?v=9.36.0"></script>
 <script src="spectrum/studio-web-intent.js?v=9.0.2"></script>
 <script src="spectrum/github-panel.js?v=9.6.0"></script>
-<script src="spectrum/right-web-panel.js?v=9.50.0"></script>
+<script src="spectrum/right-web-panel.js?v=9.50.4"></script>
 <script src="spectrum/workspace-context-bar.js?v=9.27.0"></script>
-<script src="spectrum/multi-repo.js?v=9.27.0"></script>
+<script src="spectrum/multi-repo.js?v=9.50.3"></script>
 <script src="spectrum/studio-controls.js?v=8.5.1"></script>
 <script src="spectrum/night-stage.js?v=9.26.0"></script>
 <script src="spectrum/dot-bridge.js?v=9.42.0"></script>
 <script src="spectrum/dot-guardian.js?v=9.5.0"></script>
-<script src="spectrum/dot.js?v=9.50.1"></script>
+<script src="spectrum/dot.js?v=9.50.4"></script>
 <script src="spectrum/field-sales.js?v=9.9.0"></script>
 <script src="spectrum/agent-mobile-3d.js?v=9.24.0"></script>
 <script src="spectrum/agent-cloud-mobile.js?v=9.49.0"></script>
@@ -212,7 +212,7 @@
 <script src="spectrum/envato-showcase.js?v=6.71.0"></script>
 <script src="spectrum/studio-flow-stage.js?v=9.25.0"></script>
 <script src="spectrum/antigravity-workbench.js?v=9.28.0"></script>
-<script src="spectrum/antigravity-chrome.js?v=9.27.3"></script>
+<script src="spectrum/antigravity-chrome.js?v=9.50.2"></script>
 <script src="spectrum/top-menu-drawer.js?v=9.35.0"></script>
 <script src="spectrum/antigravity-award-showcase.js?v=9.24.0"></script>
 <script src="spectrum/antigravity-discovery-hub.js?v=9.24.0"></script>
@@ -244,10 +244,10 @@
 <script src="spectrum/download-legal.js?v=9.23.0"></script>
 <link rel="stylesheet" href="spectrum/visual-guide.css?v=9.43.1">
 <script src="spectrum/visual-guide.js?v=9.25.0"></script>
-<link rel="stylesheet" href="spectrum/serene-studio.css?v=9.50.0">
-<link rel="stylesheet" href="spectrum/studio-v3.css?v=9.50.0">
+<link rel="stylesheet" href="spectrum/serene-studio.css?v=9.50.2">
+<link rel="stylesheet" href="spectrum/studio-v3.css?v=9.50.2">
 <link rel="stylesheet" href="spectrum/oti-flow.css?v=9.43.1">
-<link rel="stylesheet" href="spectrum/oti-workspace.css?v=9.50.0">
+<link rel="stylesheet" href="spectrum/oti-workspace.css?v=9.50.2">
 <script>
 const {useState,useEffect,useMemo,useCallback,useRef}=React;
 document.addEventListener("pointerdown",()=>{document.documentElement.dataset.pointerFocus=""},true);
@@ -275,7 +275,7 @@ const {AdminCommandStudio}=window.GitmappAdminCommandStudio({React,html,Icon:pro
 const {EnhancedTodoBoard,RepoPipelineWorkbench}=window.GitmappRepoPipeline({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),apiStream:(...a)=>apiStream(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m})),withStoreShim:h=>withStoreShim(h)});
 const {ServerWorkspace}=window.GitmappServerWorkspace({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m}))});
 const {AntigravityFlowFeed,RunningTaskDock,QueuedMessagesDock,FlowStageTelemetry,supportsReasoningModel,reasoningEffortsFor,REASONING_EFFORT_LABELS,normalizeQueueList,serializeQueueForStorage,enqueueItem,updateQueueItem,removeQueueItem,reorderQueueItem}=window.GitmappAntigravityFlow({React,html,Icon:props=>React.createElement(Icon,props)});
-const {MultiRepoTopBarPill,RepoRoutingPill,StudioFlowRepoStrip}=window.GitmappMultiRepo.components(React,html,props=>React.createElement(Icon,props));
+const {MultiRepoTopBarPill,RepoRoutingPill}=window.GitmappMultiRepo.components(React,html,props=>React.createElement(Icon,props));
 const {ExecutionPolicyPill,AntigravityMentionMenu,PromptBlueprintBar,SupervisorScorecard,AwwwardsJuryCard,WorkspaceOriginStrip,ShellAccentPicker,AntigravitySidebarQuickNav}=window.GitmappAntigravityWorkbench({React,html,Icon:props=>React.createElement(Icon,props)});
 const {CompactAppearancePanel,SahneHeaderSwitcher,HomeSahneBar,SahneSettingsSection}=window.GitmappSahneUI=window.GitmappSahneCreateUI({React,html,Icon:props=>React.createElement(Icon,props),ShellAccentPicker});
 const {GitmappProPage,ProCheckoutModal,AccountBillingSection,AdminStoreLaunchPanel}=window.GitmappStorePro({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m})),copyText:(...a)=>copyText(...a),go:v=>{location.hash="#"+v},openAuth:m=>dispatchEvent(new CustomEvent("gm:open-auth",{detail:m||""}))});
@@ -342,13 +342,22 @@ const ContentReportDialog=p=>React.createElement(getGmDlLegal().ContentReportDia
 const AdminComplianceReports=p=>React.createElement(getGmDlLegal().AdminComplianceReports,p);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.50.2";
+const VERSION="9.50.4";
 const CHANGELOG=[
- {v:"9.50.2",date:"2026-12-20",items:[
+ {v:"9.50.4",date:"2026-12-20",items:[
   "Gerçek yerleşik uygulama arka ucu eklendi: window.GitmappDB (alias: window.GitmappBackend) artık hem Stüdyo önizlemesinde hem de yayında yapılandırılmış SQLite koleksiyon CRUD (list/get/create/update/remove/clear) ve DELETE /_data desteğiyle çalışıyor; çevrimdışı/misafir durumda otomatik localStorage yedeğine düşer.",
   "Konu/alan dönüşümü (ör. Nocturne Bar görsel şablonundan hamilelik takip uygulamasına geçiş) artık CSS yaması olarak kilitlenmiyor: sunucu ve htmlGuard tam yeniden yazıma izin veriyor, eski başlık ve ilgisiz marka metinleri temizlenip Neon Orkestra doğrudan yeni ürünün veri/backend mimarisini planlıyor.",
   "Oti hızlı komutları ve Neon Orkestra/Hydrogen yönlendirmesi tasarım ağırlığından çıkarılıp dengeli tam yığın geliştirmeye geçti: hızlı komutlarda 'Gerçek veri ve backend ekle' ve 'Eksik işlevleri tamamla' eklendi; sabit kind:'site' zorlamaları kaldırıldı.",
-  "Web Yakalama, Resimden Uygulama/Web ve 3B Oyun akışları güçlendirildi: yeni hedefli görsel bırakma temiz proje açıyor, 3B platform/derinlik oyunları Three.js + 2.5B perspektif yedekli özel arketiple üretiliyor ve Denetmen kalıcı veri/CRUD/konu uyumunu doğruluyor."
+  "Web Yakalama, Resimden Uygulama/Web ve 3B Oyun akışları güçlendirildi: yeni hedefli görsel bırakma temiz proje açıyor, 3B platform/derinlik oyunları Three.js + 2.5B perspektif yedekli özel arketiple üretiliyor, Denetmen kalıcı veri/CRUD/konu uyumunu doğruluyor ve modern AQ.* Gemini API anahtarları destekleniyor."
+ ]},
+ {v:"9.50.3",date:"2026-12-20",items:[
+  "Stüdyo canlı durum çubuğunda üsttekiyle tekrarlayan ikinci depo şeridi kaldırıldı; Plan ve adım rozetlerine daha temiz alan açıldı.",
+  "Üst çubuktaki çoklu depo seçici ve açılır pencere yenilendi: çoklu depo ve bağlantı düğümü SVG grafikleri, güven göstergesi halkası, aktif dal rozeti, hızlı geçiş şeridi, açık/koyu tema uyumlu modern geçiş anahtarı ve ham kimlik (app:...) yerine gerçek proje adı eklendi.",
+  "Açılır pencere artık ekran kenarına duyarlı yönde açılır ve Esc/Kapat ile odak tetikleyici düğmeye geri döner."
+ ]},
+ {v:"9.50.2",date:"2026-12-20",items:[
+  "Başlangıç ekranındaki parlak ışıklı üst kavis artık ortak arka plan perdesine taşındı: Başlangıç, Sohbet, Stüdyo çalışma alanı ve Oti ekranlarında (gece ve gündüz) aynı parlak arka plan görünür.",
+  "Oti üst çubuğu başlangıç ekranı gibi şeffaf yapıldı; ana sayfa ve Stüdyo başlangıcında çift ışık çizimi önlendi."
  ]},
  {v:"9.50.1",date:"2026-12-20",items:[
   "Web ve önizleme alanı tek satırlı araç çubuğuna indirildi: ayrı uyarı, yer imi, tasarım araçları ve alt DNA/sıra satırları kaldırılarak canlı önizleme alanı büyütüldü; dış bağlantı adres kutusuna alındı.",
@@ -2116,11 +2125,11 @@ function deployProfile(repo,pkg){
 </script>
 <script src="spectrum/seven-workspace.js?v=9.49.3"></script>
 <script>const {InfoHelp}=window.GitmappInfoHelp.makeComponent({React,html,Icon});</script>
-<script src="spectrum/seven-tools.js?v=9.43.0"></script>
+<script src="spectrum/seven-tools.js?v=9.50.4"></script>
 <script src="spectrum/studio-delivery.js?v=9.24.0"></script>
 <script src="spectrum/project-qr.js?v=9.33.0"></script>
 <script src="spectrum/mobile-lab.js?v=9.49.0"></script>
-<script src="spectrum/seven-studio.js?v=9.50.0"></script>
+<script src="spectrum/seven-studio.js?v=9.50.4"></script>
 <script src="spectrum/seven-catalog.js?v=9.49.3"></script><script src="spectrum/start-showcase.js?v=9.29.0"></script>
 <script src="spectrum/seven-pages.js?v=9.49.3"></script>
 <script src="spectrum/publish-center.js?v=9.6.0"></script>
@@ -3607,7 +3616,7 @@ function App(){
     <button type="button" class="ib work-mobile" aria-label=${drawerNavigation.matches?"Ana menüyü aç":compact?"Sol menüyü aç":"Sol menüyü kapat"} title="Dokun veya sağa kaydır" aria-expanded=${drawerNavigation.matches?more:!compact} aria-controls=${drawerNavigation.matches?"mobile-navigation":"workspace-navigation"} ...${mobileOpenSwipe} onClick=${e=>drawerNavigation.matches?openMobileMenu(e):toggleSidebar(!compact)}><${Icon} n="menu" s=${20}/></button>
     ${!adminBar&&html`<span class="gm-mobile-brand-pill" aria-hidden="true">${cp?"Oti":view==="magaza"?"Keşfet":"gitmapp"}</span>`}
     <button type="button" class=${"gm-top-menu-btn"+(topMenuOpen?" is-open":"")} aria-expanded=${topMenuOpen} aria-controls="gm-top-drawer" aria-label="Üst menüyü aç veya kapat" title="Üst Menü · Çalışma alanı, depo ve araçlar (Alt+M)" onClick=${()=>setTopMenuOpen(v=>!v)}><svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><rect x="1" y="1" width="7" height="7" rx="2"/><rect x="10" y="1" width="7" height="7" rx="2"/><rect x="1" y="10" width="7" height="7" rx="2"/><rect x="10" y="10" width="7" height="7" rx="2"/></svg></button>
-    ${!adminBar&&html`<${MultiRepoTopBarPill} auth=${auth} myApps=${myApps} api=${api} multiRepoState=${multiRepoState} activeWorkTitle=${referenceHome?(startEnv.repo?"":"Yeni çalışma"):(workspaceContext?.title||chats?.project?.title||"")} onSelectActiveRepo=${info=>{setStartEnv({repo:info.repo||info.full_name||"",defaultBranch:info.defaultBranch||info.default_branch||"main",branch:info.branch||info.defaultBranch||"main"})}} onConnectGithub=${()=>setGhTok(true)}/>`}
+    ${!adminBar&&html`<${MultiRepoTopBarPill} auth=${auth} myApps=${myApps} api=${api} multiRepoState=${multiRepoState} activeBranch=${workspaceContext?.branch||startEnv.branch||""} activeWorkTitle=${referenceHome?(startEnv.repo?"":"Yeni çalışma"):(workspaceContext?.title||chats?.project?.title||"")} onSelectActiveRepo=${info=>{setStartEnv({repo:info.repo||info.full_name||"",defaultBranch:info.defaultBranch||info.default_branch||"main",branch:info.branch||info.defaultBranch||"main"})}} onConnectGithub=${()=>setGhTok(true)}/>`}
     ${!adminBar&&view==="ana"&&!cp&&html`<${SevenTheme} appearance=${appearance}/>`}
    </div>
    <nav class="gm-top-tabs" role="tablist" aria-label="Ana görünüm">${barTabs.map(tab=>html`<button key=${tab.id} type="button" role="tab" data-mode=${tab.id} aria-label=${tab.label} title=${tab.label} aria-selected=${tab.active} class=${"gm-top-tab"+(tab.active?" is-active":"")} onClick=${tab.onClick}>${tab.icon&&html`<${Icon} n=${tab.icon} s=${18}/>`}<span>${tab.label}</span></button>`)}</nav>
