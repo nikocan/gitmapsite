@@ -411,7 +411,7 @@ Kontrol için `node --test server/home-light.test.mjs` komutunu çalıştır. iP
 
 ## Dribbble Tasarımından Üretim (v9.27.5)
 
-- **Nerede?** `server/dribbble-reference.mjs`; bağlantı `server/studio-web-research.mjs` (niyet ve okuma) ve `server/server.mjs` `addStudioWebContext` (model bağlamı). Arayüzde Stüdyo › Ekler › “Dribbble tasarımından üret” (`spectrum/seven-studio.js`).
+- **Nerede?** `server/dribbble-reference.mjs`; bağlantı `server/studio-web-research.mjs` (niyet ve okuma) ve `server/server.mjs` `addStudioWebContext` (model bağlamı). Stüdyo istem kutusundan doğrudan Dribbble shot bağlantısı veya araması ile tetiklenir.
 - **Ne yapar?** İstemdeki `dribbble.com/shots/…` adresini veya “Dribbble'dan … tasarımı bul” isteğini tanır. Shot sayfasından başlık, tasarımcı, açıklama, renk paleti ve etiketleri okur; kapak görselini yalnız `cdn.dribbble.com` adresinden, en fazla 1,5 MB PNG/JPEG/WebP olarak alır ve görsel okuyabilen modele ekler. Model yerleşimi, tipografiyi, renkleri ve bileşen dilini çalışan HTML'e dönüştürür; görünmeyen ekranları aynı dille tamamlar. Logo, marka adı ve özgün illüstrasyon kopyalanmaz; kaynak shot HTML başında ilham notu olarak yazılır. Görsel verisi istemciye yayınlanan araştırma sonucunda taşınmaz. Çalışma günlüğüne `dribbble-reference` adımı düşer.
 - **Sınırlar:** Ağ erişimi `web-reference.mjs` DNS/URL denetimi ve istek sınırlarıyla yapılır; okuma giriş gerektirir. Dribbble sayfayı engellerse akış durmaz; kullanıcıdan ekran görüntüsü istenir. Arama, mevcut arama sağlayıcısıyla `site:dribbble.com/shots` sorgusu yapar.
 - **Testler:** `node --test server/dribbble-reference.test.mjs server/studio-web-research.test.mjs server/web-reference.test.mjs`.
@@ -1633,6 +1633,12 @@ Konuşma veya sesle sorun anlatıldığında kişisel ajan alanı otomatik tanı
 - **Ne yapar?** Sıfır harici npm bağımlılığıyla (yalnız Node 22 yerleşik `WebSocket`, `fetch` ve `node:*`) üretilen HTML/JS çıktısını geçici loopback sunucusu üzerinden gerçek headless Chrome/Chromium içinde açar. `GitmappDB`/`GitmappAuth`/`GitmappAI` için hafif bellek-içi doğrulama taklidi (`RUNTIME_MOCK_SHIM`) enjekte ederek yakalanmamış JS hatalarını, boş ekranı, görünmez oyun `<canvas>` boyutunu ve güvenli düğme tıklama hatalarını yakalar; hata varsa ek kredi düşmeden 1 kez otomatik onarıp tekrar doğrular. Chrome bulunmadığında veya `RUNTIME_VERIFY=0` olduğunda güvenli biçimde `not_run` olarak atlanır.
 - **Testler.** `node --no-warnings --test server/runtime-verifier.test.mjs server/task-lifecycle.test.mjs`.
 
+### Çok Dosyalı Full-Stack Node 22 + SQLite + Docker Paketi & Sandbox Doğrulama · 9.50.15
+
+- **Nerede?** `server/fullstack-bundle.mjs`, `server/fullstack-bundle.test.mjs`, `server/hostinger-deploy.mjs` (`pushAppToGitHub`), `server/server.mjs` (`POST /api/apps/:id/fullstack/export`, `/verify`, `/push-github`).
+- **Ne yapar?** `GitmappDB`/`GitmappAuth` kullanan Stüdyo uygulamalarını sıfır harici npm bağımlılığıyla bağımsız bir **Node.js 22 + SQLite + Docker** projesine (`package.json`, `public/index.html`, `server.mjs`, `server.test.mjs`, `Dockerfile`, `docker-compose.yml`, `.env.example`, `README.md`) paketler, geçici klasör ve ayıklanmış ortam değişkenleriyle izole sandbox içinde `server.test.mjs` koşarak gerçek `/health`, `/_auth/*`, `/_api/my_*` izolasyon ve `/_data/*` testini doğrular. Hostinger VPS yayını (`POST /api/deploy/hostinger`) tam yığın uygulamaları algılayarak otomatik olarak bu Docker paketini GitHub'a gönderir; statik sitelerde mevcut `nginx:alpine` akışı korunur.
+- **Testler.** `node --no-warnings --test server/fullstack-bundle.test.mjs server/hostinger-deploy.test.mjs`.
+
 ### Kişisel & İş Asistanı Ekosistemi, 148+ Hazır Araç, Tablo/Kanban/Sınır Kuralları & Keşfet Uyarlama · 9.12.0
 
 - **Nerede?**
@@ -1662,3 +1668,9 @@ Konuşma veya sesle sorun anlatıldığında kişisel ajan alanı otomatik tanı
 | spectrum/mobile-lab.js, spectrum/project-qr.js, spectrum/seven-studio.js, spectrum/agent-os/springboard.js | Keşfet örneklerini Stüdyo’ya aktarır. Kaydedilen projeyi hesap korumalı QR ile açar ve seçilen asistana proje ile ayrı kayıt modülü ekler. | server/mobile-lab.test.mjs |
 
 Telefon kamerası ile açılan özel önizlemede hesap oturumu gerekir. Canlı izle açıkken ön planda beş saniyede bir kaydedilmiş sürüm kontrol edilir. Değişiklikte önizleme yenilenir ve geçici girişler sıfırlanır. Kalıcı işlemler için asistanın Kayıtlar modülünü kullan. Uygulama örnekleri harici servis erişimi içermez. Plan ve dağıtım mağaza hazırlığını açar, otomatik gönderim yapmaz.
+
+### Gitmapp Uygulaması ($990) · Video Banner, Vitrin ve Güncellenebilir Paket (9.52.0)
+
+| Nerede | Ne yapar | Testler |
+| --- | --- | --- |
+| `spectrum/gitmapp-store-page.js`, `spectrum/gitmapp-store-page.css`, `catalog/gitmapp-store/`, `spectrum/seven-catalog.js`, `spectrum/qr-assistant.js`, `server/app-distribution.mjs`, `server/payments.mjs` | Keşfet üstünde indirilebilir HD tanıtım video banner’ı ve `#app/gitmapp` altında App Store / Google Play Store düzeninde tanıtım sayfası (6 gerçek ekran görüntüsü + lightbox, 8 özellik kartı, APK / iOS / PWA / geliştirilebilir ZIP indirme, canlı `/api/app/updates` güncelleme kanalı, `$990` `app_edition` ödeme + `GM-APP-...` lisans aktivasyonu ve tek tıkla Gitmapp Stüdyo’da geliştirme). | `server/gitmapp-app-store-v952.test.mjs`, `server/app-distribution.test.mjs`, `server/gitmapp-sahne-pro-v921.test.mjs` |

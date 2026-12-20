@@ -1642,7 +1642,7 @@
     isolation: isolate;
   }
 
-  :root[data-spectrum] #root .app.work-shell.chat-workspace[data-screen="chat"] .cp:not(:has(.cp-hello)) > .cp-msgs {
+  :root[data-spectrum] #root .app.work-shell.chat-workspace[data-screen="chat"] > .main > .cp:not(:has(.cp-hello)) > .cp-msgs {
     flex: 1 1 0% !important;
     height: 100% !important;
     min-height: 0 !important;
@@ -1886,6 +1886,22 @@
   }
 
   @media (max-width: 820px) {
+    :root[data-spectrum] #root .app.work-shell[data-screen="studio"]:has(.ws:not(.studio-focus):not(.gm-canvas-fullscreen) .ws-grid.with-output) > .main > .view-in {
+      margin-top: 0 !important;
+      height: calc(100% - var(--work-bar-h, 58px)) !important;
+    }
+    :root[data-spectrum] #root .app.work-shell[data-screen="studio"] .ws:not(.studio-focus):not(.gm-canvas-fullscreen) .ws-grid.with-output > :is(.studio-pane, .studio-resizer:not([hidden])) {
+      margin-top: 0 !important;
+      height: auto !important;
+    }
+    :root[data-spectrum] #root .app.work-shell[data-screen="studio"] .ws:not(.studio-focus):not(.gm-canvas-fullscreen) .ws-grid.with-output > .ws-chat > .ws-msgs {
+      padding-top: calc(var(--studio-dock-h, 0px) + 16px) !important;
+      scroll-padding-top: calc(var(--studio-dock-h, 0px) + 16px) !important;
+      --gm-fade-top-size: 28px;
+    }
+    :root[data-spectrum] #root .app.work-shell[data-screen="studio"] .ws:not(.studio-focus):not(.gm-canvas-fullscreen) .ws-grid.with-output > .ws-chat::before {
+      display: none !important;
+    }
     :root[data-spectrum] #root .app.work-shell[data-screen="studio"] .ws:not(.studio-focus):not(.gm-canvas-fullscreen) .ws-chat > .ws-in {
       width: calc(100% - 16px) !important;
     }

@@ -34,8 +34,8 @@ test("v9.50.14 statik sözleşme: sürüm, önbellek kırma, @property fade, K2b
   const rwpCss = read("spectrum/right-web-panel.css");
   const guardianJs = read("spectrum/dot-guardian.js");
 
-  assert.match(indexHtml, /const VERSION="9\.(?:50\.(?:1[4-9]|[2-9]\d)|5[1-9]\.\d+|[6-9]\d\.\d+)";/);
-  assert.match(indexHtml, /\{v:"9\.50\.14",date:"2026-12-20",items:\[/);
+  assert.match(indexHtml, /const VERSION="9\.(?:52\.[3-9]|52\.\d{2,}|5[3-9]\.\d+|[6-9]\d\.\d+)";/);
+  assert.match(indexHtml, /\{v:"9\.52\.3",date:"2026-12-20",items:\[/);
   for (const rel of [
     "spectrum/dot-guardian.js",
     "spectrum/studio-stage.css",
@@ -48,7 +48,7 @@ test("v9.50.14 statik sözleşme: sürüm, önbellek kırma, @property fade, K2b
     const escaped = rel.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     assert.match(
       indexHtml,
-      new RegExp(`${escaped}\\?v=9\\.(?:50\\.(?:1[4-9]|[2-9]\\d)|5[1-9]\\.\\d+|[6-9]\\d\\.\\d+)`),
+      new RegExp(`${escaped}\\?v=9\\.(?:52\\.[3-9]|52\\.\\d{2,}|5[3-9]\\.\\d+|[6-9]\\d\\.\\d+)`),
       `Cache bust eksik: ${rel}`
     );
   }

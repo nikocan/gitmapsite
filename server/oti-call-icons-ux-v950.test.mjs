@@ -52,7 +52,7 @@ test("v9.50.2 static contracts: CallIcon, Oti'yi Ara pill, audio cues, speaker s
     "spectrum/antigravity-chrome.js"
   ]) {
     const escaped = asset.replace(/\./g, "\\.");
-    assert.match(indexHtml, new RegExp(escaped + "\\?v=9\\.50\\.(?:[7-9]|\\d{2,})"), `Missing ?v>=9.50.7 on ${asset}`);
+    assert.match(indexHtml, new RegExp(escaped + "\\?v=9\\.(?:50\\.(?:[7-9]|\\d{2,})|5[1-9]\\.\\d+|[6-9]\\d\\.\\d+)"), `Missing ?v>=9.50.7 on ${asset}`);
   }
 
   // Dual-tone CallIcon kinds

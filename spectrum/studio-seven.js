@@ -5,7 +5,7 @@ const collection=root.GitmappEditions?.entries||[];
 const archive=root.GitmappProjects?.projects||[];
 const commerce=root.GitmappCommerce?.entries||[];
 const packs=root.GitmappStylePacks?.entries||[];
-const kare={id:"kare-studio",kare:true,name:"Kare Reklam Stüdyosu",sector:"Reklam",type:"Panel",accent:"#ba7744",summary:"Eczabirlik için örnek bir reklam hazırla. Ürün, rakipler, sahneler ve varyasyonları birlikte düzenle.",features:["E-ticaret","Kampanya","Video","Argan yağı","Ürün görseli","Pazarlama"]};
+const kare={id:"kare-studio",kare:true,name:"Kare Reklam Stüdyosu",sector:"Reklam",type:"Panel",accent:"#ba7744",summary:"Örnek bir ürün kampanyası hazırla. Ürün, rakipler, sahneler ve varyasyonları birlikte düzenle.",features:["E-ticaret","Kampanya","Video","Argan yağı","Ürün görseli","Pazarlama"]};
 const topics=["Stil paketleri","E-ticaret","İş araçları","Reklam","CRM","SaaS","Raporlama","UI/UX","Online araçlar","Sosyal medya","Araçlar","Arkadaşlık","Tanıtım"];
 function topicMatch(d,type){
  const sector=fold(d.sector);
@@ -198,7 +198,7 @@ root.GitmappSeven=function({React,html,Icon,store,track,templates,loadTemplate})
    if(pending||!doc)return;
    setPending(true);fail("");
    try{
-    const content=d.design?await source(d,true):doc;
+    const content=d.stylePack?root.GitmappStylePacks.build(d.id,{forStudio:true}):d.design?await source(d,true):doc;
     if(!alive.current)return;
     const requests=[d.stylePack?root.GitmappStylePacks.prompt(d.id):null,d.brief?.prompt,stack!=="HTML · CSS · JS"?"Bu taslağı "+stack+" ile yeniden kur.":null,accent!==d.accent?"Vurgu rengini "+accent+" yap.":null,features.length!==d.features.length?"Yalnız seçilen bileşenleri kullan: "+(features.join(", ")||"boş başlangıç"):null,note.trim()].filter(Boolean);
     track(d.stylePack?"style_pack_use":"template_use",{repo:"seven:"+d.id});
@@ -346,8 +346,8 @@ root.GitmappSeven=function({React,html,Icon,store,track,templates,loadTemplate})
    const targetSec=sector?normSector(sector):"";
    const pool=curatedOnly||showRail?all:[...collection,...packs,...all,...archive];
    const filtered=pool.filter(d=>(!only||saved.includes(d.id))&&(!targetSec||normSector(d.sector)===targetSec)&&
-    (type==="Öne çıkanlar"?(!d.url||only):type==="Asistan"?(d.brief||d.sector==="Yapay zekâ"||/asistan|bot|destek|whatsapp|telegram|randevu|eposta/i.test((d.name||"")+" "+(d.sector||"")+" "+(d.type||""))):topics.includes(type)?!d.url&&topicMatch(d,type):
-     type===d.type||type==="Popüler"&&d.demo||type==="3D"&&d.lab||type==="Animasyon"&&d.lab||type==="Yapay zekâ"&&(d.brief||d.sector==="Yapay zekâ"))&&matches(d,q));
+    (type==="Öne çıkanlar"?(!d.url||only):type==="Asistan"?(d.sector==="Yapay zekâ"||/asistan|bot|destek|whatsapp|telegram|randevu|eposta/i.test((d.name||"")+" "+(d.sector||"")+" "+(d.type||""))):topics.includes(type)?!d.url&&topicMatch(d,type):
+     type===d.type||type==="Popüler"&&d.demo||type==="3D"&&d.lab||type==="Animasyon"&&d.lab||type==="Yapay zekâ"&&(d.sector==="Yapay zekâ"||/yapay zek[aâ]|\bai\b|asistan/i.test((d.name||"")+" "+(d.sector||""))))&&matches(d,q));
    return only?filtered:distinct(filtered,showRail);
   },[all,sector,type,only,query,saved,showRail,curatedOnly]);
   function launch(project){
@@ -358,9 +358,10 @@ root.GitmappSeven=function({React,html,Icon,store,track,templates,loadTemplate})
    const next=saved.includes(d.id)?saved.filter(x=>x!==d.id):[...saved,d.id];
    if(store().set(key,next))save(next);else toast("Cihazda kayıt alanı kalmadı.");
   }
+  const Editorial = useMemo(() => (root.GitmappEditorial ? root.GitmappEditorial.create({React,html,Icon}) : null), []);
   const card=d=>html`<article key=${d.id} data-design=${d.id}>
     ${d.url?html`<a aria-label=${d.name+" · "+d.source+" (yeni sekme)"} href=${d.url} target="_blank" rel="noopener noreferrer"><${Cover} item=${d}/></a>`:html`<button type="button" class="sv-card" aria-haspopup="dialog" aria-label=${d.name+" tasarımını aç"} onClick=${()=>select(d)}><${Cover} item=${d}/></button>`}
-    <footer><span class="sv-caption"><strong>${d.name}</strong><small>${d.sector} · ${d.brief?"Mobil fikir":d.type}</small></span>${d.stylePack&&html`<span class="sv-edition">Stil</span>`}${(d.commerce||d.kare)&&html`<span class="sv-edition">Araç</span>`}${d.demo?html`<span class="sv-edition">${d.type==="Oyun"?"Oyna":"Demo"}</span>`:!d.url&&html`<span class="sv-card-open-hint" aria-hidden="true">İncele</span>`}<${Bookmark} active=${saved.includes(d.id)} toggle=${()=>toggle(d)}/></footer>
+    <footer>${Editorial&&html`<${Editorial.SquircleIcon} item=${d} size=${34}/>`}<span class="sv-caption"><strong>${d.name}</strong><small>${d.sector} · ${d.brief?"Mobil fikir":d.type}</small></span>${d.stylePack&&html`<span class="sv-edition">Stil</span>`}${(d.commerce||d.kare)&&html`<span class="sv-edition">Araç</span>`}${d.demo?html`<span class="sv-edition">${d.type==="Oyun"?"Oyna":"Demo"}</span>`:!d.url&&html`<span class="sv-card-open-hint" aria-hidden="true">İncele</span>`}<${Bookmark} active=${saved.includes(d.id)} toggle=${()=>toggle(d)}/></footer>
    </article>`;
   const tabs=curatedOnly?["Öne çıkanlar",...new Set(demos.map(d=>d.type))]:["Öne çıkanlar","Asistan","Oyun",...topics.filter(t=>t!=="Oyun"),"Mobil","Web","Panel","Popüler","Ödüllüler","Animasyon","3D","Yapay zekâ"];
   const assistantCards=!curatedOnly&&root.GitmappStartShowcase?.CARDS?.assistant||[];

@@ -510,9 +510,16 @@ export function registerQrAssistant({
   // Otomatik tarama: yalnız açıkça "otomatik" seçen kullanıcılar; yapay zekâsız ve ücretsizdir (güvenli iş, kapatılabilir).
   let timer = null;
   if (scanMs > 0 && mail?.recentFor) {
+    let tickBusy = false;
     const tick = async () => {
-      const users = q("SELECT user_id, agent_id FROM assistant_task_settings WHERE mail_auto=1 AND last_scan<? LIMIT 25").all(clock() - scanMs);
-      for (const u of users) { try { await scanMail(u.user_id, { sync: true, ai: false, agentId: u.agent_id }); } catch { /* bir kullanıcının hatası diğerlerini durdurmaz */ } }
+      if (tickBusy) return;
+      tickBusy = true;
+      try {
+        const users = q("SELECT user_id, agent_id FROM assistant_task_settings WHERE mail_auto=1 AND last_scan<? LIMIT 25").all(clock() - scanMs);
+        for (const u of users) { try { await scanMail(u.user_id, { sync: true, ai: false, agentId: u.agent_id }); } catch { /* bir kullanıcının hatası diğerlerini durdurmaz */ } }
+      } finally {
+        tickBusy = false;
+      }
     };
     timer = setInterval(() => { tick().catch(() => {}); }, scanMs); timer.unref?.();
   }
