@@ -1993,7 +1993,7 @@ addEventListener("message",e=>{const d=e.data;if(!d||d.gm!=="gmai"||typeof d.id!
  api("POST","/api/gmai/preview/"+d.op,d.body||{}).then(data=>reply({ok:true,data})).catch(err=>reply({ok:false,error:err.message}))});
 // v9.50.6 — Önizlemede Gitmapp Yerleşik Arka Uç + Son Kullanıcı Auth: window.GitmappDB / window.GitmappBackend / window.GitmappAuth
 // Oturum açıkken gerçek SQLite (/api/gmdb/preview/*) uçlarına gider; misafir/çevrimdışıysa yerel depolamaya düşer.
-const GMDB_SHIM="<script data-gm-db>"+String.raw`(function(){if(window.GitmappDB&&window.GitmappDB.collection&&window.GitmappAuth&&window.GitmappOrg&&window.GitmappFn&&window.GitmappBilling)return;
+const GMDB_SHIM="<script data-gm-db>"+String.raw`(function(){if(window.GitmappDB&&window.GitmappDB.collection&&window.GitmappAuth&&window.GitmappOrg&&window.GitmappFn&&window.GitmappBilling&&window.GitmappStorage&&window.GitmappCron)return;
 var TK="gm_prev_app_tok";var OK="gm_prev_app_org";var memTok="";var memOrg="";var listeners=[];var orgListeners=[];
 function getTok(){try{return sessionStorage.getItem(TK)||memTok||""}catch(e){return memTok||""}}
 function setTok(t){memTok=String(t||"");try{if(memTok)sessionStorage.setItem(TK,memTok);else sessionStorage.removeItem(TK)}catch(e){}}
@@ -2041,12 +2041,40 @@ var billing={
  checkout:function(planCode,opts){if(planCode&&typeof planCode==="object"){opts=planCode;planCode=opts.planCode||opts.plan||"";}opts=opts||{};return call("billingCheckout",{planCode:String(planCode||""),orgId:opts.orgId||getOrg()||"",provider:opts.provider||"test",successUrl:opts.successUrl||"",cancelUrl:opts.cancelUrl||""})},
  cancel:function(opts){opts=opts||{};return call("billingCancel",{orgId:opts.orgId||getOrg()||"",immediate:!!opts.immediate})}
 };
+var storage={
+ mode:"preview",
+ upload:function(fileOrObj,opts){
+  opts=opts||{};
+  if(typeof Blob!=="undefined"&&fileOrObj instanceof Blob){
+   return new Promise(function(ok,bad){
+    var fr=new FileReader();
+    fr.onload=function(){var s=String(fr.result||"");var i=s.indexOf(",");var b64=i>=0?s.slice(i+1):s;call("storageUpload",{filename:opts.filename||fileOrObj.name||"dosya.bin",mimeType:opts.mimeType||fileOrObj.type||"application/octet-stream",dataBase64:b64,visibility:opts.visibility||(opts.orgId||getOrg()?"org":"private"),orgId:opts.orgId||getOrg()||""}).then(function(r){ok(r&&r.file||r)},bad)};
+    fr.onerror=function(){bad(new Error("Dosya okunamadı"))};
+    fr.readAsDataURL(fileOrObj);
+   });
+  }
+  var obj=fileOrObj&&typeof fileOrObj==="object"?fileOrObj:{};
+  return call("storageUpload",{filename:obj.filename||opts.filename||"dosya.bin",mimeType:obj.mimeType||opts.mimeType||"application/octet-stream",dataBase64:obj.dataBase64||obj.data||"",visibility:obj.visibility||opts.visibility||(obj.orgId||opts.orgId||getOrg()?"org":"private"),orgId:obj.orgId||opts.orgId||getOrg()||""}).then(function(r){return r&&r.file||r});
+ },
+ list:function(opts){opts=opts||{};return call("storageList",{orgId:opts.orgId||(opts.orgScoped?getOrg():""),mine:!!opts.mine}).then(function(r){return (r&&r.files)||[]})},
+ url:function(id){return "/_files/"+encodeURIComponent(String(id||""))},
+ signedUrl:function(id,opts){opts=opts||{};return call("storageSignedUrl",{id:String(id||""),orgId:opts.orgId||getOrg()||""})},
+ remove:function(id,opts){opts=opts||{};return call("storageRemove",{id:String(id||""),orgId:opts.orgId||getOrg()||""})}
+};
+var cron={
+ mode:"preview",
+ jobs:function(orgId){return call("cronJobs",{orgId:orgId||getOrg()||""}).then(function(r){return (r&&r.jobs)||[]})},
+ run:function(name,opts){opts=opts||{};return call("cronRun",{name:String(name||""),orgId:opts.orgId||getOrg()||""})},
+ runs:function(opts){opts=opts||{};return call("cronRuns",{orgId:opts.orgId||getOrg()||""}).then(function(r){return (r&&r.runs)||[]})}
+};
 var api={
  mode:"preview",
  auth:auth,
  org:org,
  fn:fn,
  billing:billing,
+ storage:storage,
+ cron:cron,
  get:function(k){return call("kvGet",{key:String(k||"")}).then(function(r){return r?r.value:null})},
  set:function(k,v){return call("kvSet",{key:String(k||""),value:v}).then(function(){return true})},
  remove:function(k){return call("kvDelete",{key:String(k||"")}).then(function(r){return !!(r&&r.deleted)})},
@@ -2071,7 +2099,7 @@ var api={
  privateCollection:function(name){return api.collection(name,{ownerOnly:true})},
  orgCollection:function(name,orgId){return api.collection(name,{orgScoped:true,orgId:orgId||undefined})}
 };
-window.GitmappAuth=auth;window.GitmappOrg=org;window.GitmappFn=fn;window.GitmappBilling=billing;window.GitmappDB=api;window.GitmappBackend=api;})();`+"<"+"/script>";
+window.GitmappAuth=auth;window.GitmappOrg=org;window.GitmappFn=fn;window.GitmappBilling=billing;window.GitmappStorage=storage;window.GitmappCron=cron;window.GitmappDB=api;window.GitmappBackend=api;})();`+"<"+"/script>";
 const _gmdbLocalKey=s=>"gmPreviewDB:"+String(s||"draft").replace(/[^a-zA-Z0-9._:-]/g,"_").slice(0,64);
 function _gmdbHttpErr(status,message){const e=new Error(message);e.status=status;return e}
 function _gmdbLocalRun(scope,op,args,appToken){
@@ -2134,6 +2162,13 @@ function _gmdbLocalRun(scope,op,args,appToken){
  if(op==="billingStatus")return {hasPlans:true,orgId:args.orgId||null,planCode:"free",usage:{members:1,records:0,fnCallsDay:0},limits:{maxMembers:3,maxRecords:200,maxFnCallsDay:100}};
  if(op==="billingCheckout")return {ok:true,provider:"test",status:"active",planCode:String(args.planCode||"pro")};
  if(op==="billingCancel")return {ok:true,status:"cancelled"};
+ if(op==="storageList"){const fsList=LS.get(base+":files",[])||[];return {files:fsList,count:fsList.length}}
+ if(op==="storageUpload"){const fsList=LS.get(base+":files",[])||[];const id="fil_"+Math.random().toString(16).slice(2,14).padEnd(12,"0").slice(0,12);const it={id,filename:String(args.filename||"dosya.bin").slice(0,120),mimeType:String(args.mimeType||"application/octet-stream"),sizeBytes:Math.round(String(args.dataBase64||"").length*0.75),visibility:String(args.visibility||"private"),orgId:args.orgId||null,ownerId:curUser?.id||null,url:"/_files/"+id,signedUrl:"/_files/"+id+"?sig=local",createdAt:Date.now()};fsList.unshift(it);LS.set(base+":files",fsList.slice(0,50));return {file:it}}
+ if(op==="storageSignedUrl"){const id=String(args.id||"");return {url:"/_files/"+encodeURIComponent(id)+"?sig=local",token:"local",expiresAt:Date.now()+900000}}
+ if(op==="storageRemove"){const fsList=LS.get(base+":files",[])||[];const next=fsList.filter(x=>x.id!==args.id);LS.set(base+":files",next);return {ok:true,deleted:next.length!==fsList.length}}
+ if(op==="cronJobs")return {jobs:[]};
+ if(op==="cronRun")return {ok:true,simulated:true,name:String(args.name||"")};
+ if(op==="cronRuns")return {runs:[]};
  if(op==="kvKeys")return {keys:Object.keys(kv).map(k=>({k,updated:kv[k]?.updated||nowIso()}))};
  if(op==="kvGet")return kv[args.key]?{value:kv[args.key].value,updated:kv[args.key].updated}:null;
  if(op==="kvSet"){kv[args.key]={value:args.value??null,updated:nowIso()};saveKv();return {ok:true}}
@@ -2197,7 +2232,7 @@ async function _gmdbPreviewFetch(method,path,body,appToken,mine,orgId,appId){
  if(!r.ok)throw _gmdbHttpErr(r.status,j.error||("Sunucu hatası ("+r.status+")"));
  return j;
 }
-const GMDB_OPS=new Set(["authRegister","authLogin","authMe","authUpdate","authChangePassword","authResetRequest","authResetConfirm","authLogout","orgList","orgCreate","orgMembers","orgInviteCreate","orgInviteList","orgInviteRevoke","orgInviteAccept","orgMemberRole","orgMemberRemove","fnCall","billingPlans","billingStatus","billingCheckout","billingCancel","kvKeys","kvGet","kvSet","kvDelete","collections","list","get","create","update","remove","clear"]);
+const GMDB_OPS=new Set(["authRegister","authLogin","authMe","authUpdate","authChangePassword","authResetRequest","authResetConfirm","authLogout","orgList","orgCreate","orgMembers","orgInviteCreate","orgInviteList","orgInviteRevoke","orgInviteAccept","orgMemberRole","orgMemberRemove","fnCall","billingPlans","billingStatus","billingCheckout","billingCancel","storageList","storageUpload","storageSignedUrl","storageRemove","cronJobs","cronRun","cronRuns","kvKeys","kvGet","kvSet","kvDelete","collections","list","get","create","update","remove","clear"]);
 addEventListener("message",e=>{const d=e.data;if(!d||d.gm!=="gmdb"||typeof d.id!=="string"||!e.source||!GMDB_OPS.has(d.op))return;
  const src=e.source,args=d.args&&typeof d.args==="object"?d.args:{},appToken=String(d.appToken||""),mine=!!args.mine,orgId=String(args.orgId||"").trim();
  const appId=String(window.__gmStudio?.appId||window.__gmStudio?.projeId||"").trim();
@@ -2229,6 +2264,13 @@ addEventListener("message",e=>{const d=e.data;if(!d||d.gm!=="gmdb"||typeof d.id!
  else if(d.op==="billingStatus"){const bQs=[qScope];if(appId)bQs.push("appId="+enc(appId));if(orgId)bQs.push("orgId="+enc(orgId));req=_gmdbPreviewFetch("GET","/api/gmdb/preview/billing/status?"+bQs.join("&"),undefined,appToken,false,orgId,appId)}
  else if(d.op==="billingCheckout"){const bQs=[qScope];if(appId)bQs.push("appId="+enc(appId));if(orgId)bQs.push("orgId="+enc(orgId));req=_gmdbPreviewFetch("POST","/api/gmdb/preview/billing/checkout?"+bQs.join("&"),args,appToken,false,orgId,appId)}
  else if(d.op==="billingCancel"){const bQs=[qScope];if(appId)bQs.push("appId="+enc(appId));if(orgId)bQs.push("orgId="+enc(orgId));req=_gmdbPreviewFetch("POST","/api/gmdb/preview/billing/cancel?"+bQs.join("&"),args,appToken,false,orgId,appId)}
+ else if(d.op==="storageList"){const fQs=[qScope];if(appId)fQs.push("appId="+enc(appId));if(orgId)fQs.push("orgId="+enc(orgId));if(mine)fQs.push("mine=1");req=_gmdbPreviewFetch("GET","/api/gmdb/preview/files?"+fQs.join("&"),undefined,appToken,mine,orgId,appId)}
+ else if(d.op==="storageUpload"){const fQs=[qScope];if(appId)fQs.push("appId="+enc(appId));if(orgId)fQs.push("orgId="+enc(orgId));req=_gmdbPreviewFetch("POST","/api/gmdb/preview/files?"+fQs.join("&"),args,appToken,false,orgId,appId)}
+ else if(d.op==="storageSignedUrl"){const fQs=[qScope];if(appId)fQs.push("appId="+enc(appId));if(orgId)fQs.push("orgId="+enc(orgId));req=_gmdbPreviewFetch("GET","/api/gmdb/preview/files/"+enc(args.id||"")+"/url?"+fQs.join("&"),undefined,appToken,false,orgId,appId)}
+ else if(d.op==="storageRemove"){const fQs=[qScope];if(appId)fQs.push("appId="+enc(appId));if(orgId)fQs.push("orgId="+enc(orgId));req=_gmdbPreviewFetch("DELETE","/api/gmdb/preview/files/"+enc(args.id||"")+"?"+fQs.join("&"),undefined,appToken,false,orgId,appId)}
+ else if(d.op==="cronJobs"){const cQs=[qScope];if(appId)cQs.push("appId="+enc(appId));if(orgId)cQs.push("orgId="+enc(orgId));req=_gmdbPreviewFetch("GET","/api/gmdb/preview/cron/jobs?"+cQs.join("&"),undefined,appToken,false,orgId,appId)}
+ else if(d.op==="cronRun"){const cQs=[qScope];if(appId)cQs.push("appId="+enc(appId));if(orgId)cQs.push("orgId="+enc(orgId));req=_gmdbPreviewFetch("POST","/api/gmdb/preview/cron/jobs/"+enc(args.name||"")+"/run?"+cQs.join("&"),{},appToken,false,orgId,appId)}
+ else if(d.op==="cronRuns"){const cQs=[qScope];if(appId)cQs.push("appId="+enc(appId));if(orgId)cQs.push("orgId="+enc(orgId));req=_gmdbPreviewFetch("GET","/api/gmdb/preview/cron/runs?"+cQs.join("&"),undefined,appToken,false,orgId,appId)}
  else if(d.op==="kvKeys")req=_gmdbPreviewFetch("GET","/api/gmdb/preview/data?"+qScope,undefined,appToken,false);
  else if(d.op==="kvGet")req=_gmdbPreviewFetch("GET","/api/gmdb/preview/data/"+enc(args.key||"")+"?"+qScope,undefined,appToken,false).catch(err=>err.status===404?null:Promise.reject(err));
  else if(d.op==="kvSet")req=_gmdbPreviewFetch("PUT","/api/gmdb/preview/data/"+enc(args.key||"")+"?"+qScope,{value:args.value??null},appToken,false);
@@ -2241,7 +2283,7 @@ addEventListener("message",e=>{const d=e.data;if(!d||d.gm!=="gmdb"||typeof d.id!
  else if(d.op==="remove")req=_gmdbPreviewFetch("DELETE","/api/gmdb/preview/collections/"+enc(args.col||"")+"/"+enc(args.id||"")+"?"+qScope+(orgId?"&orgId="+enc(orgId):""),undefined,appToken,mine,orgId).catch(err=>err.status===404?{ok:true,deleted:false}:Promise.reject(err));
  else if(d.op==="clear")req=_gmdbPreviewFetch("DELETE","/api/gmdb/preview/collections/"+enc(args.col||"")+"?"+qScope+(mine?"&mine=1":"")+(orgId?"&orgId="+enc(orgId):""),undefined,appToken,mine,orgId);
  req.then(data=>reply({ok:true,data})).catch(err=>reply({ok:false,error:err.message,status:err.status}))});
-function withStoreShim(h){if(!h||h.includes("data-gm-shim"))return h;const S=STORE_SHIM+LINK_SHIM+(/GitmappDB|GitmappBackend|GitmappAuth|GitmappOrg|GitmappFn|GitmappBilling/.test(h)?GMDB_SHIM:"")+(/GitmappAI/.test(h)?GMAI_SHIM:"");const m=/<head[^>]*>/i.exec(h);if(m)return h.slice(0,m.index+m[0].length)+S+h.slice(m.index+m[0].length);const d=/<!DOCTYPE[^>]*>/i.exec(h);return d?h.slice(0,d.index+d[0].length)+S+h.slice(d.index+d[0].length):S+h}
+function withStoreShim(h){if(!h||h.includes("data-gm-shim"))return h;const S=STORE_SHIM+LINK_SHIM+(/GitmappDB|GitmappBackend|GitmappAuth|GitmappOrg|GitmappFn|GitmappBilling|GitmappStorage|GitmappCron/.test(h)?GMDB_SHIM:"")+(/GitmappAI/.test(h)?GMAI_SHIM:"");const m=/<head[^>]*>/i.exec(h);if(m)return h.slice(0,m.index+m[0].length)+S+h.slice(m.index+m[0].length);const d=/<!DOCTYPE[^>]*>/i.exec(h);return d?h.slice(0,d.index+d[0].length)+S+h.slice(d.index+d[0].length):S+h}
 function designDocument(base,rules,editing=false) {
  if(!editing&&!rules.length) return base;
  const data=JSON.stringify(rules).replace(/</g,"\\u003c");
