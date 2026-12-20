@@ -1990,7 +1990,7 @@
           return html`<div class="gm-sp-stack">
             <div class="gm-sp-toolbar">
               ${sum && html`<div class="gm-sp-kpi-row">
-                <span><strong>${sum.agents || 0}</strong> Oti</span>
+                <span><strong>${sum.agents || 0}</strong> asistan</span>
                 <span><strong>${sum.modules || 0}</strong> modül</span>
                 <span><strong>${sum.pendingApprovals || 0}</strong> onay</span>
               </div>`}
@@ -2135,7 +2135,7 @@
         <header class="gm-dot-header gm-sp-header">
           <button type="button" class="gm-dot-button gm-dot-icon" aria-label="Görüşmeye dön" title="Görüşmeye dön" onClick=${onReturnToChat || close}><${Icon} n="x" s=${20}/></button>
           <div class="gm-sp-brand">
-            <strong>Oti</strong>
+            <strong>Çalışma Sahnesi</strong>
             ${project?.title && html`<small title=${project.title}>${project.title}</small>`}
           </div>
           <div class="gm-sp-header-actions">

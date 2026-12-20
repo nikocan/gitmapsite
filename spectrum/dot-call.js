@@ -323,7 +323,7 @@
               <button type="button" class="gm-dot-button dot-return" onClick=${panel==="connections" ? ()=>setPanel("call") : collapse}>
                 <${Icon} n="chevDown" s=${18}/>${panel==="connections" ? "Görüşmeye dön" : "Çalışmayı göster"}
               </button>
-              <strong>Oti</strong>
+              <strong>Sesli Görüşme</strong>
               <div class="dot-header-actions">
                 ${spatialApi && html`<button type="button" class="gm-dot-button dot-stage-pill" aria-label="Çerçevesiz 3B geniş sahneyi aç" title="Çerçevesiz 3B geniş sahne"
                   onClick=${()=>{setLayout("wide");setAdvanced(true)}}>

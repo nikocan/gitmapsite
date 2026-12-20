@@ -248,78 +248,124 @@
       elapsed = 0,
       speakerName = "Oti",
       muted = false,
+      speakerMuted = false,
+      paused = false,
+      expanded = false,
+      dockedAboveComposer = false,
+      statusLabel = "",
       onToggleMute,
+      onToggleSpeaker,
+      onTogglePause,
+      onToggleExpand,
       onEnd,
       onOpenPanel
     }) {
       if (!active) return null;
       const clamped = Math.max(0, Math.min(1, Number(level) || 0));
       const labelMap = {
-        listening: "Dinliyorum… konuşabilirsin",
+        listening: "Dinliyorum…",
         speaking: speakerName + " konuşuyor…",
-        thinking: speakerName + " düşünüyor…",
-        working: speakerName + " çalışıyor…",
-        connecting: "Ses bağlantısı kuruluyor…",
-        paused: "Ses bekletildi",
+        thinking: "Düşünüyor…",
+        working: "Çalışıyor…",
+        connecting: "Bağlanıyor…",
+        starting: "Bağlanıyor…",
+        paused: "Duraklatıldı",
         idle: "Sesli oturum açık"
       };
-      const statusText = interim && String(interim).trim()
-        ? String(interim).trim()
-        : (labelMap[state] || labelMap.idle);
+      const baseLabel = statusLabel || labelMap[state] || labelMap.idle;
+      const cleanInterim = interim && String(interim).trim() ? String(interim).trim() : "";
+      const hasExpand = !!(onToggleExpand || onOpenPanel);
+      const handleExpand = onToggleExpand || onOpenPanel;
 
       return html`
         <div
-          class="ag-voice-dock"
-          data-voice-state=${state || "idle"}
+          class=${"ag-voice-dock" + (dockedAboveComposer ? " is-composer-dock" : "")}
+          data-voice-state=${paused ? "paused" : (state || "idle")}
+          data-docked-composer=${dockedAboveComposer ? "true" : "false"}
           role="status"
           aria-live="polite"
           style=${{ "--voice-level": clamped.toFixed(3) }}
         >
-          <span class="ag-voice-waves" aria-hidden="true">
-            <i></i><i></i><i></i><i></i>
+          <span class="ag-voice-lead">
+            <span class="ag-voice-dots ag-voice-waves" aria-hidden="true">
+              <i></i><i></i><i></i>
+            </span>
+            <strong class="ag-voice-name">${speakerName}</strong>
+            ${elapsed > 0 || state !== "connecting" && state !== "starting"
+              ? html`<time class="ag-voice-timer" aria-label="Görüşme süresi">${formatVoiceTimer(elapsed)}</time>`
+              : html`<span class="ag-voice-state-lbl">${baseLabel}</span>`}
           </span>
           <span class="ag-voice-copy">
-            <strong>${speakerName} canlı</strong>
-            <span>${statusText}</span>
+            ${cleanInterim
+              ? html`<span>${cleanInterim}</span>`
+              : (!dockedAboveComposer ? html`<span>${baseLabel}</span>` : (elapsed === 0 && (state === "connecting" || state === "starting") ? null : html`<span class="ag-voice-sub">${baseLabel}</span>`))}
           </span>
-          ${elapsed > 0 && html`<time class="ag-voice-timer" aria-label="Süre">${formatVoiceTimer(elapsed)}</time>`}
-          ${onOpenPanel && html`
-            <button
-              type="button"
-              class="ag-voice-act"
-              onClick=${onOpenPanel}
-              aria-label="Oti panelini aç"
-              title="Oti panelini aç"
-            >
-              <${Icon} n="chat" s=${14}/>
-            </button>
-          `}
-          ${onToggleMute && html`
-            <button
-              type="button"
-              class=${"ag-voice-act" + (muted ? " is-muted" : "")}
-              onClick=${onToggleMute}
-              aria-pressed=${muted}
-              aria-label=${muted ? "Mikrofonu aç" : "Mikrofonu sessize al"}
-              title=${muted ? "Mikrofonu aç" : "Mikrofonu sessize al"}
-            >
-              ${muted
-                ? html`<svg class="gm-call-glyph gm-call-glyph-mic-off" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9.4 4.4A3 3 0 0 1 15 5.8v4.3"/><path d="M9 9.2v1a3 3 0 0 0 4.9 2.3" fill="currentColor" fillOpacity="0.12"/><path d="M5.5 10.6v1.2a6.5 6.5 0 0 0 10.5 5.1M18.5 10.6v1.2c0 .6-.08 1.18-.24 1.72M12 18.3V21.2M8.8 21.2h6.4"/><path d="M3.2 3.2 20.8 20.8" strokeWidth="2"/></svg>`
-                : html`<svg class="gm-call-glyph gm-call-glyph-mic" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="9" y="2.8" width="6" height="10.4" rx="3" fill="currentColor" fillOpacity="0.18"/><path d="M5.5 10.6v1.2a6.5 6.5 0 0 0 13 0v-1.2M12 18.3V21.2M8.8 21.2h6.4"/></svg>`}
-            </button>
-          `}
-          ${onEnd && html`
-            <button
-              type="button"
-              class="ag-voice-end"
-              onClick=${onEnd}
-              aria-label="Sesli görüşmeyi bitir"
-              title="Sesli görüşmeyi bitir"
-            >
-              <svg class="gm-call-glyph gm-call-glyph-end" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3.2 14.9c-.6-1.1-.4-2.5.6-3.3 2.5-2 5.3-3.1 8.2-3.1s5.7 1.1 8.2 3.1c1 .8 1.2 2.2.6 3.3l-.9 1.6a1.5 1.5 0 0 1-1.9.65l-2.3-.95a1.5 1.5 0 0 1-.92-1.38v-1.25a9.4 9.4 0 0 0-5.56 0v1.25a1.5 1.5 0 0 1-.92 1.38l-2.3.95a1.5 1.5 0 0 1-1.9-.65l-.9-1.6Z" fill="currentColor" fillOpacity="0.22"/></svg>
-              <span>Bitir</span>
-            </button>
-          `}
+          <div class="ag-voice-controls" role="group" aria-label="Sesli görüşme kontrolleri">
+            ${onToggleMute && html`
+              <button
+                type="button"
+                class=${"ag-voice-act" + (muted ? " is-muted" : "")}
+                onClick=${onToggleMute}
+                aria-pressed=${muted}
+                aria-label=${muted ? "Mikrofonu aç" : "Mikrofonu sessize al"}
+                title=${muted ? "Mikrofonu aç" : "Mikrofonu sessize al"}
+              >
+                ${muted
+                  ? html`<svg class="gm-call-glyph gm-call-glyph-mic-off" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9.4 4.4A3 3 0 0 1 15 5.8v4.3"/><path d="M9 9.2v1a3 3 0 0 0 4.9 2.3" fill="currentColor" fillOpacity="0.12"/><path d="M5.5 10.6v1.2a6.5 6.5 0 0 0 10.5 5.1M18.5 10.6v1.2c0 .6-.08 1.18-.24 1.72M12 18.3V21.2M8.8 21.2h6.4"/><path d="M3.2 3.2 20.8 20.8" strokeWidth="2"/></svg>`
+                  : html`<svg class="gm-call-glyph gm-call-glyph-mic" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="9" y="2.8" width="6" height="10.4" rx="3" fill="currentColor" fillOpacity="0.18"/><path d="M5.5 10.6v1.2a6.5 6.5 0 0 0 13 0v-1.2M12 18.3V21.2M8.8 21.2h6.4"/></svg>`}
+              </button>
+            `}
+            ${onToggleSpeaker && html`
+              <button
+                type="button"
+                class=${"ag-voice-act" + (speakerMuted ? " is-muted" : "")}
+                onClick=${onToggleSpeaker}
+                aria-pressed=${speakerMuted}
+                aria-label=${speakerMuted ? "Hoparlörü aç" : "Hoparlörü sessize al"}
+                title=${speakerMuted ? "Hoparlörü aç" : "Hoparlörü sessize al"}
+              >
+                ${speakerMuted
+                  ? html`<svg class="gm-call-glyph gm-call-glyph-speaker-off" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4.2 9.4h3.3l4.6-3.7a.9.9 0 0 1 1.45.7v11.2a.9.9 0 0 1-1.45.7L7.5 14.6H4.2a1.2 1.2 0 0 1-1.2-1.2v-2.8a1.2 1.2 0 0 1 1.2-1.2Z" fill="currentColor" fillOpacity="0.14"/><path d="M17 9.6l4.4 4.8M21.4 9.6l-4.4 4.8" strokeWidth="1.95"/></svg>`
+                  : html`<svg class="gm-call-glyph gm-call-glyph-speaker" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4.2 9.4h3.3l4.6-3.7a.9.9 0 0 1 1.45.7v11.2a.9.9 0 0 1-1.45.7L7.5 14.6H4.2a1.2 1.2 0 0 1-1.2-1.2v-2.8a1.2 1.2 0 0 1 1.2-1.2Z" fill="currentColor" fillOpacity="0.18"/><path d="M16.9 9.1a4.2 4.2 0 0 1 0 5.8"/><path d="M19.6 6.4a8 8 0 0 1 0 11.2" opacity="0.82"/></svg>`}
+              </button>
+            `}
+            ${onTogglePause && html`
+              <button
+                type="button"
+                class=${"ag-voice-act" + (paused ? " is-paused" : "")}
+                onClick=${onTogglePause}
+                aria-pressed=${paused}
+                aria-label=${paused ? "Görüşmeye devam et" : "Görüşmeyi duraklat"}
+                title=${paused ? "Devam et" : "Duraklat"}
+              >
+                <${Icon} n=${paused ? "play" : "pause"} s=${13}/>
+              </button>
+            `}
+            ${hasExpand && html`
+              <button
+                type="button"
+                class="ag-voice-act ag-voice-expand"
+                onClick=${handleExpand}
+                aria-expanded=${!!expanded}
+                aria-label=${expanded ? "Sesli görünümü küçült" : "Sesli görünümü genişlet"}
+                title=${expanded ? "Sohbeti göster" : "Sesli görünümü aç"}
+              >
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style=${expanded ? { transform: "rotate(180deg)" } : undefined}><path d="m6 15 6-6 6 6"/></svg>
+              </button>
+            `}
+            ${onEnd && html`
+              <button
+                type="button"
+                class="ag-voice-end"
+                onClick=${onEnd}
+                aria-label="Sesli görüşmeyi bitir"
+                title="Sesli görüşmeyi bitir"
+              >
+                <svg class="gm-call-glyph gm-call-glyph-end" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3.2 14.9c-.6-1.1-.4-2.5.6-3.3 2.5-2 5.3-3.1 8.2-3.1s5.7 1.1 8.2 3.1c1 .8 1.2 2.2.6 3.3l-.9 1.6a1.5 1.5 0 0 1-1.9.65l-2.3-.95a1.5 1.5 0 0 1-.92-1.38v-1.25a9.4 9.4 0 0 0-5.56 0v1.25a1.5 1.5 0 0 1-.92 1.38l-2.3.95a1.5 1.5 0 0 1-1.9-.65l-.9-1.6Z" fill="currentColor" fillOpacity="0.22"/></svg>
+                <span>Bitir</span>
+              </button>
+            `}
+          </div>
         </div>
       `;
     }
