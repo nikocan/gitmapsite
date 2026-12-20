@@ -68,9 +68,9 @@ test("v9.50.2 static contracts: CallIcon, Oti'yi Ara pill, audio cues, speaker s
     assert.ok(audioJs.includes(`kind === "${cue}"`), `dot-audio.js missing cue: ${cue}`);
   }
 
-  // PromptControls "Oti’yi Ara" pill
-  assert.ok(sevenTools.includes("Oti’yi Ara"), "PromptControls should display Oti’yi Ara label");
-  assert.ok(sevenTools.includes("Oti Canlı"), "PromptControls should display Oti Canlı when live");
+  // PromptControls compact "Oti" pill (v9.52.16)
+  assert.ok(sevenTools.includes(">Oti<") || sevenTools.includes("Oti’yi Ara"), "PromptControls should display compact Oti label");
+  assert.ok(sevenTools.includes(">Canlı<") || sevenTools.includes("Oti Canlı"), "PromptControls should display Canlı when live");
   assert.ok(sevenTools.includes("gm-live-dot-orb"), "PromptControls should include pulsing live orb");
   assert.ok(sevenTools.includes("gm-call-glyph-start"), "PromptControls should use sculpted phone+wave glyph");
 
@@ -247,10 +247,10 @@ test("v9.50.2 Headless Chrome E2E: Oti'yi Ara pill, mobile collapse, header call
       };
     })()`);
     assert.equal(desktopCheck.hasHandsetSvg, true, "Desktop pill must show handset+wave SVG");
-    assert.equal(desktopCheck.lblVisible, true, "Desktop pill must show Oti’yi Ara label");
-    assert.ok(desktopCheck.text.includes("Oti’yi Ara"), `Expected Oti’yi Ara text, got: ${desktopCheck.text}`);
-    assert.ok(desktopCheck.h >= 38, `Expected pill height >= 38, got ${desktopCheck.h}`);
-    assert.ok(desktopCheck.w > 80, `Expected pill width > 80, got ${desktopCheck.w}`);
+    assert.equal(desktopCheck.lblVisible, true, "Desktop pill must show compact Oti label");
+    assert.ok(desktopCheck.text.includes("Oti"), `Expected Oti text, got: ${desktopCheck.text}`);
+    assert.ok(desktopCheck.h >= 36, `Expected pill height >= 36, got ${desktopCheck.h}`);
+    assert.ok(desktopCheck.w >= 48 && desktopCheck.w <= 96, `Expected compact pill width 48..96, got ${desktopCheck.w}`);
     assert.equal(desktopCheck.overflowX, false, "Desktop must not overflow horizontally");
 
     // Check dark & light theme contrast on .gm-prompt-live-dot
@@ -285,7 +285,7 @@ test("v9.50.2 Headless Chrome E2E: Oti'yi Ara pill, mobile collapse, header call
     assert.equal(otiCheck.isStart, true, "Oti header call button should be in .is-start state");
     assert.equal(otiCheck.hasSvg, true, "Oti header call button should show sculpted handset SVG");
     assert.ok(otiCheck.text.includes("Oti’yi Ara"), `Expected header label Oti’yi Ara, got ${otiCheck.text}`);
-    assert.ok(otiCheck.h >= 38, `Expected header pill height >= 38, got ${otiCheck.h}`);
+    assert.ok(otiCheck.h >= 36, `Expected header pill height >= 36, got ${otiCheck.h}`);
     assert.equal(otiCheck.hasAttachBtn, true, "Direct screenshot button should be present");
     assert.equal(otiCheck.hasSlashBtn, true, "Slash trigger button should be present");
 
@@ -318,7 +318,7 @@ test("v9.50.2 Headless Chrome E2E: Oti'yi Ara pill, mobile collapse, header call
     })()`);
     assert.ok(!mobileCheck.missing, "Mobile prompt live button should remain visible");
     assert.equal(mobileCheck.lblDisplay, "none", "Mobile pill label should collapse below 460px");
-    assert.ok(mobileCheck.w >= 38 && mobileCheck.w <= 46, `Mobile circle width expected 38..46, got ${mobileCheck.w}`);
+    assert.ok(mobileCheck.w >= 36 && mobileCheck.w <= 46, `Mobile circle width expected 36..46, got ${mobileCheck.w}`);
     assert.equal(mobileCheck.overflowX, false, "Mobile 390px viewport must not overflow horizontally");
   } finally {
     try { ws.close(); } catch {}

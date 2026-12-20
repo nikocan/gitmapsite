@@ -137,9 +137,6 @@
  opacity:.72;
  border-color:color-mix(in srgb,#f59e0b 55%,var(--spectrum-line));
 }
-.ag-right-panel.wide {
- width:min(50vw,calc(100vw - 20px));
-}
 .ag-right-panel.resizing {transition:none!important}
 
 /* Flexible Resizable Split Architecture (v9.49.0):
@@ -153,7 +150,10 @@
  .app.work-shell.ag-resizing-shell > .main {
   transition:none!important;
  }
- .app.work-shell.ag-right-open.ag-right-docked > .main {
+ :root[data-spectrum] #root .app.work-shell.ag-right-open.ag-right-docked > .main {
+  padding-top:0!important;
+  padding-bottom:0!important;
+  padding-inline-start:0!important;
   padding-inline-end:var(--ag-panel-dock-w,calc(var(--ag-panel-w,48vw) + 18px))!important;
  }
  .app.work-shell.ag-right-open .ag-right-panel {
@@ -162,12 +162,16 @@
  .app.work-shell.ag-right-open .ag-right-panel.fullscreen {
   width:100vw;
  }
- body:has(.ag-right-open) :is(.orb,.cp-fab,.nr-fabw) {
+ body:has(.ag-right-open) :is(.cp-fab,.nr-fabw) {
   right:calc(min(var(--ag-panel-w,48vw),calc(100vw - 20px)) + 22px)!important;
  }
- body:has(.ag-right-open.ag-right-wide) :is(.orb,.cp-fab,.nr-fabw) {
+ body:has(.ag-right-open.ag-right-wide) :is(.cp-fab,.nr-fabw) {
   right:calc(min(72vw,calc(100vw - 20px)) + 22px)!important;
  }
+}
+body:has(.ag-right-panel.open) .orb {
+ opacity:0!important;
+ pointer-events:none!important;
 }
 @media(max-width:1360px) {
  .app.work-shell.ag-right-open.ag-right-docked .work-bar .ag-ctx-strip:not(.gm-wcb-header),

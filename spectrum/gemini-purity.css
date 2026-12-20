@@ -12,6 +12,8 @@
 
 :root[data-spectrum] .app.work-shell > .main {
  background: var(--gemini-glow), var(--spectrum-bg) !important;
+}
+:root[data-spectrum] .app.work-shell:not(.ag-right-docked) > .main {
  padding: 0 !important;
 }
 
