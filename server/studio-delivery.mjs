@@ -1,6 +1,7 @@
 import {packDeliveryFiles} from "./mobile-packager.mjs";
 import {randomUUID} from "node:crypto";
 import {buildProjectAgentsMd, DOMAIN_SPECS, normalizeDomain} from "./production-harness.mjs";
+import {buildPlaytestMarkdown} from "./game-playtest.mjs";
 
 const smoke = `import { chromium } from "playwright";
 import assert from "node:assert/strict";
@@ -211,6 +212,7 @@ export function deliveryFiles({html,appId,title,kind},need) {
     "smoke.mjs":smoke,"studio-ci.yml":workflow,"fastlane/Fastfile":lanes,"DAGITIM.md":guide,
     "AGENTS.md":buildProjectAgentsMd({name:appName,kind:domain}),
     "SPEC.md":DOMAIN_SPECS[domain].specMarkdown,
+    ...(domain === "game" ? {"PLAYTEST.md":buildPlaytestMarkdown({title:appName,archetype:/THREE\.|webgl|3\s*boyut/i.test(html)?"three_3d":"arcade_2d"})} : {}),
     ".gitignore":"node_modules/\n.env*\n*.p8\n*.p12\n*.jks\n*.keystore\n*.mobileprovision\n*.ipa\n*.aab\n*.apk\nfastlane/report.xml\n"
   };
 }

@@ -950,6 +950,20 @@ Mantık kapıları: `node --test server/*.test.mjs`, `node --test tools/acceptan
 - **Uç noktalar:** `GET /api/studio/harness/templates` (açık), `POST /api/studio/harness/evaluate` ve `POST /api/studio/harness/agents-md` (giriş gerekli).
 - **Testler:** `node --test server/production-harness.test.mjs server/studio-delivery.test.mjs` (4 alan şablonu, `AGENTS.md`, sır/RLS/sink denetimi, doom-loop kırıcı, 6 kapı çıktısı, uç nokta yetkisi ve dağıtım paketi duman testi).
 
+## Asistan Eval Koşucusu ve Kritik Aksiyon Onay Kapısı (v9.50.12)
+
+- **Nerede:** `server/assistant-eval.mjs`, rota kaydı `server/server.mjs` (`/api/studio/assistant-eval/*`), arayüz paneli `spectrum/antigravity-workbench.js` (`SupervisorScorecard`), mimari belge `docs/AI-URETIM-MIMARISI.md`.
+- **Ne yapar:** Müşteri destek, bilgi bankası (RAG) ve randevu/işlem asistanları için 3 hazır altın soru-cevap paketi (`EVAL_TEMPLATES`) sunar. Yanıtlarda Türkçe `mustInclude`/`mustNotInclude`, kapsam dışı ret (`expectRefusal`) ve onay sormadan icra iddiasını (`unauthorizedAction`) denetler; KPI hedefi `%90+` doğruluk ve `0` yetkisiz aksiyondur. `classifyActionRisk` aksiyonları `safe_read`, `requires_approval` ve `forbidden` olarak ayırır. Önceki koşuya göre `drift` hesaplar; `assistant_eval_suites` ve `assistant_eval_runs` tablolarında kullanıcı bazında izole saklar. Canlı (`mode: "live"`) koşuda en fazla 10 vaka çalıştırır ve standart kullanıcının kredisinden `credit_log` kaydıyla düşer. `SupervisorScorecard` içinde şablon indirme ve aksiyon risk denetimi sunar.
+- **Uç noktalar:** `GET /api/studio/assistant-eval/templates` (açık); `GET/POST /api/studio/assistant-eval/suites`, `POST /api/studio/assistant-eval/run`, `GET /api/studio/assistant-eval/runs`, `POST /api/studio/assistant-eval/guard-check` (giriş gerekli).
+- **Testler:** `node --test server/assistant-eval.test.mjs server/studio-eval-playtest-ui.test.mjs` (şablonlar, risk sınıflandırma, ret/onay değerlendirmesi, KPI ve drift hesabı, 401/404 kullanıcı izolasyonu, canlı kredi düşümü ve arayüz paneli render testi).
+
+## Oyun Hattı, Playtest Koşucusu ve Motor MCP Reçeteleri (v9.50.13)
+
+- **Nerede:** `server/game-playtest.mjs`, rota ve üretim bağlantısı `server/server.mjs` (`/api/studio/game-harness/*` + oyun üretiminde otomatik `playtest` denetimi), teslim paketi `PLAYTEST.md` (`server/studio-delivery.mjs`), arayüz paneli `spectrum/antigravity-workbench.js` (`SupervisorScorecard`), mimari belge `docs/AI-URETIM-MIMARISI.md`.
+- **Ne yapar:** 4 oyun arketipi (`arcade_2d`, `platformer_2d`, `three_3d`, `turn_strategy`) için 1 sayfalık GDD şablonları, gri-kutu ve playtest kontrol listeleri ile Playwright duman testi şablonu sunar. `auditGamePlaytestReadiness` 7 oyun-özel statik kontrolü (delta-time, çift kontrol, başlat/duraklat/yeniden başla ve `visibilitychange`, `localStorage` en yüksek skor, ses kapatma düğmesi, saf oyun kapsamı, 3B/WebGL yedeği ve eski `THREE.Clock` uyarısı) çalıştırır. `MCP_ENGINE_RECIPES` Godot, Unity, Unreal ve Blender için anahtarsız `.mcp.json` reçeteleri ve güvenli iş akışı kuralları üretir. İstenirse `game_playtest_runs` tablosunda kullanıcıya izole saklanır; oyun teslim paketleri `PLAYTEST.md` içerir. `SupervisorScorecard` içinde playtest puanı, kontrol listesi, `PLAYTEST.md` ve motor `.mcp.json` indirme düğmeleri görünür.
+- **Uç noktalar:** `GET /api/studio/game-harness/catalog` (açık); `POST /api/studio/game-harness/audit`, `GET /api/studio/game-harness/runs`, `POST /api/studio/game-harness/mcp-config` (giriş gerekli).
+- **Testler:** `node --test server/game-playtest.test.mjs server/studio-delivery.test.mjs server/studio-eval-playtest-ui.test.mjs` (arketip/MCP reçeteleri, 7 playtest kontrolü, Playwright snippet, 401/400 yetki/doğrulama, kullanıcı izolasyonu, `PLAYTEST.md` teslim ve arayüz render testi).
+
 ## Oti Akışı: otomatik sağ panel, Sıradaki işler ve kutlama (v9.36.0)
 
 - **Nerede:** `spectrum/oti-flow.js`, `spectrum/oti-flow.css`; sohbet bağlantısı `spectrum/seven-pages.js` (prompt altı ve yanıt sonu), sağ panel düzeltmeleri `spectrum/right-web-panel.js/.css`, `spectrum/touch-gestures.css`, `spectrum/studio-v3.css`.

@@ -88,9 +88,11 @@ test("Delivery packages include AGENTS.md, SPEC.md and secret/RLS smoke checks",
  assert.match(files["AGENTS.md"],/# AGENTS\.md/);
  assert.match(files["AGENTS.md"],/build_syntax/);
  assert.match(files["SPEC.md"],/GDD/);
+ assert.match(files["PLAYTEST.md"],/PLAYTEST\.md/);
  assert.match(files["smoke.mjs"],/secretLeak/);
  assert.match(files["smoke.mjs"],/privateCollection/);
  assert.match(files["smoke.mjs"],/ownerOnly/);
  const appFiles=deliveryFiles({html:"<!doctype html><html><head><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Notlar</title></head><body><main><h1>Notlar Uygulaması</h1><p>Kalıcı görev listesi.</p></main></body></html>",appId:"com.studio.notes",title:"Notlar",kind:"app"},need);
  assert.match(appFiles["SPEC.md"],/PRD/);
+ assert.equal(appFiles["PLAYTEST.md"],undefined);
 });
