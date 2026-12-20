@@ -163,7 +163,7 @@
 <script src="spectrum/night-stage.js?v=9.26.0"></script>
 <script src="spectrum/dot-bridge.js?v=9.4.1"></script>
 <script src="spectrum/dot-guardian.js?v=9.5.0"></script>
-<script src="spectrum/dot.js?v=9.37.0"></script>
+<script src="spectrum/dot.js?v=9.43.0"></script>
 <script src="spectrum/field-sales.js?v=9.9.0"></script>
 <script src="spectrum/agent-mobile-3d.js?v=9.24.0"></script>
 <script src="spectrum/agent-cloud-mobile.js?v=7.11.0"></script>
@@ -342,8 +342,13 @@ const ContentReportDialog=p=>React.createElement(getGmDlLegal().ContentReportDia
 const AdminComplianceReports=p=>React.createElement(getGmDlLegal().AdminComplianceReports,p);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.41.0";
+const VERSION="9.43.0";
 const CHANGELOG=[
+ {v:"9.43.0",date:"2026-12-20",items:[
+  "Oti’de ‘Geliştir’ ve ‘Tasarım’ hedeflerinde sorulan sorular (ör. “Nasıl çalışıyor?”, “Ne durumdayız?”) artık yanlışlıkla üretim görevi olarak başlatılmıyor; doğrudan Stüdyo’ya giden komutlar da sohbet geçmişine kaydediliyor.",
+  "Oti sohbetine ekran görüntüsü eklendiğinde mesaj artık görselleri yok sayan kısa yola düşmüyor; doğrudan görsel analiz ve çoklu depo yönlendirmesi yapan /chat hattına gidiyor.",
+  "Aynı yanıtta hem branchAction hem de uiActions döndüğünde dal/PR işlemlerinin iki kez tetiklenmesi önlendi."
+ ]},
  {v:"9.41.0",date:"2026-12-19",items:[
   "Gopilot menüsü sadeleştirildi: dil modelleri son kullanıcılardan tamamen gizlendi; arka planda tüm kullanıcılar için varsayılan Antigravity · Neon Orkestra (Gemini öncelikli, OpenAI otomatik yedekli) çalışır",
   "İstem alanındaki Gopilot düğmesine basınca artık yalnız iki bölüm görünür: Hız (Hızlı / Dengeli / Ayrıntılı) ve Çalışma şekli (Planlama / Doğrudan uygula)",
