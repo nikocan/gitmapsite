@@ -333,7 +333,7 @@ test("v9.19.0 statik kontroller: JS sözdizimi, K2b sıfır yan vurgu, VERSION 9
   const indexHtml = read("index.html");
   assert.match(indexHtml, /const VERSION="9\.(?:19|[2-9]\d)\.\d+";/);
   assert.match(indexHtml, /\{\s*v:"9\.19\.0",date:"2026-12-17",items:\[/);
-  assert.ok(indexHtml.includes('href="spectrum/celebration-fx.css?v=9.19.0"'));
+  assert.match(indexHtml, /href="spectrum\/celebration-fx\.css\?v=9\.(?:19|[2-9]\d)\.\d+"/);
   assert.ok(indexHtml.includes('src="spectrum/celebration-fx.js?v=9.19.0"'));
   assert.ok(indexHtml.includes('href="spectrum/idea-factory-coach.css?v=9.19.0"'));
   assert.match(indexHtml, /src="spectrum\/idea-factory-coach\.js\?v=9\.(?:19|[2-9]\d)\.\d+"/);

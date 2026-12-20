@@ -520,7 +520,7 @@
         : routeInfo?.method === "gemini-voice"
           ? "Sesli algılama · "
           : "";
-      const orchLabel = workspace?.orchestrationEngine || (routeInfo?.detectedRepo ? "Gemini · Neon Orkestra" : "");
+      const orchLabel = showModel ? (workspace?.orchestrationEngine || "") : "";
 
       const agentDuty = mode === "patch"
         ? `Cerrahi Yama${skillCount ? " · " + skillCount + " beceri" : ""}`
