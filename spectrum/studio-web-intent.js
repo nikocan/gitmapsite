@@ -59,14 +59,20 @@
     if (NO_WEB.test(plain)) return null;
     const url = findAddress(text);
     const directImage = !!url && /\.(?:png|jpe?g|webp|gif|avif)$/i.test(new URL(url).pathname);
-    const image = isImageSearchQuery(text)
-      && /\b(?:ara|arastir|bul|goster|search|find)\b/.test(plain);
-    const search = /\b(?:web(?:de|den)?|internet(?:te|ten)?|google(?:da|dan)?|bing(?:de|den)?)\b.*\b(?:ara(?:ma)?|arastir(?:ma)?|tara(?:ma)?|bul|incele|search|find)\b/.test(plain)
-      || /\b(?:ara(?:ma)?|arastir(?:ma)?|tara(?:ma)?|bul|search|find)\b.*\b(?:web|internet|site(?:ler|leri|si|lerini)?)\b/.test(plain)
-      || /\b(?:nasil bir (?:web )?site|sitesini incele)\b/.test(plain)
-      || /^\/(?:arastir|ara|search)\s/.test(plain);
+    const slashSearch = /^\/(?:arastir|ara|search)\s/.test(plain);
+    const explicitWebLocative = /\b(?:web(?:de|den|te|ten|\s+uzerinden?)|internet(?:te|ten|de|den|\s+uzerinden?)|google(?:da|dan|de|den)?|bing(?:de|den)?)\b/.test(plain);
+    const changes = /\b(?:olustur|uret|tasarla|kodla|uygula|degistir|gelistir|duzelt|ekle|yap|kur|hazirla|build|create|implement)\b/.test(plain);
+    const imageVerb = /\b(?:ara|arastir|bul|search|find)\b/.test(plain);
+    const image = isImageSearchQuery(text) && imageVerb && (!changes || explicitWebLocative || slashSearch);
+    const searchLocativeMatch = explicitWebLocative
+      && /\b(?:ara|arastir|tara|bul|arama\s+yap|arastirma\s+yap|tarama\s+yap|search|find)\b/.test(plain);
+    const searchBeforeTarget = !changes
+      && /\b(?:ara|arastir|tara|bul|search|find)\b.*\b(?:web|internet|site(?:ler|leri|si|lerini)?)\b/.test(plain);
+    const siteQuestion = /\b(?:nasil bir (?:web )?site|sitesini incele)\b/.test(plain);
+    const search = searchLocativeMatch || searchBeforeTarget || siteQuestion || slashSearch;
     if (!url && !image && !search) return null;
-    const changes = /\b(?:olustur|uret|tasarla|kodla|uygula|degistir|gelistir|duzelt|ekle|build|create|implement)\b/.test(plain);
+    if (changes && !url && !slashSearch && !explicitWebLocative) return null;
+    const inspectOnly = !changes;
     const wantComponents = /\b(?:bilesen|component|kart|navbar|hero|buton|menu|form|tablo|bolum|section)\w*/i.test(plain);
     const wantImages = IMAGE_NOUN.test(plain) || /\b(?:logo|ikon|icon|medya|media)\w*/i.test(plain);
     const wantDesign = /\b(?:tasarim|duzen|layout|renk|palet|font|tipografi|stil|tema|dna|benzer|ilham|gorunum)\w*/i.test(plain);
@@ -77,7 +83,7 @@
       design: wantDesign || wantAll || (!!url && changes),
       full: wantAll
     };
-    return { kind: image || directImage ? "images" : url ? "page" : "search", query: directImage ? url : text.slice(0, 500), ...(url ? { url } : {}), inspectOnly: !changes, captureNeeds, autoOpenPanel: !!(url || search || image || directImage) };
+    return { kind: image || directImage ? "images" : url ? "page" : "search", query: directImage ? url : text.slice(0, 500), ...(url ? { url } : {}), inspectOnly, captureNeeds, autoOpenPanel: !!(url || inspectOnly) };
   }
 
   function normalizeResearch(value) {

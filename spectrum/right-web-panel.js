@@ -713,7 +713,8 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
       clearTimeout(readTimer.current); pendingRead.current = null;
       closeReference(); changeReferencePicking(false);
       setBusy(false); setError(""); setErrorStatus(0); setReader(null);
-      setTypedUrl(research.query || research.url);
+      const displayAddr = research.url || (research.kind !== "page" && research.query && research.query.length <= 120 && !/\n/.test(research.query) ? research.query : "");
+      if (displayAddr) setTypedUrl(displayAddr);
       setResults({ ...research, loading: false });
       setSearchImage(research.images[0] || null);
       if (research.kind === "images") setResearchMode("images");

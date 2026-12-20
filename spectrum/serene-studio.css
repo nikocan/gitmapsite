@@ -3,6 +3,24 @@
    Shell overrides live in @layer oti so !important rules cleanly beat earlier @layer oti definitions.
    K2b compliant: zero left/inline-start accent borders >= 2px. */
 
+/* 0. Scroll-edge fade custom properties (top-level for interpolation) */
+@property --gm-stream-fade-top {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --gm-stream-fade-bottom {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@keyframes gmStreamFadeTop {
+  to { --gm-stream-fade-top: var(--gm-fade-top-max, 24px); }
+}
+@keyframes gmStreamFadeBottom {
+  from { --gm-stream-fade-bottom: var(--gm-fade-bottom-max, 36px); }
+}
+
 /* 1. Shell Stacking Context & Continuous OtiNightVeil Light-Beam Backdrop */
 :root[data-spectrum] #root .app.work-shell {
   position: relative;
@@ -512,27 +530,129 @@
     padding: 0 !important;
   }
 
-  /* Active Studio stream (.ws-chat): bottom composer during and after work */
+  /* Active Studio stream (.ws-chat): seamless junction & bottom edge dissolve */
   :root[data-spectrum] #root .app.work-shell[data-screen="studio"] .ws-grid:not(.with-output) {
     grid-template-rows: minmax(0, 1fr) !important;
   }
 
   :root[data-spectrum] #root .app.work-shell[data-screen="studio"] .ws-chat {
+    position: relative !important;
     display: flex !important;
     flex-direction: column !important;
+    gap: 0 !important;
     height: 100% !important;
     min-height: 0 !important;
+    min-width: 0 !important;
   }
 
-  :root[data-spectrum] #root .app.work-shell[data-screen="studio"] .ws-chat .ws-msgs {
+  :root[data-spectrum] #root .app.work-shell[data-screen="studio"] .ws-chat > .ws-msgs {
     flex: 1 1 0% !important;
     min-height: 0 !important;
+    min-width: 0 !important;
+    overflow-x: hidden !important;
+    padding-bottom: 22px !important;
+    scroll-padding-bottom: 26px !important;
   }
 
   :root[data-spectrum] #root .app.work-shell[data-screen="studio"] .ws-chat .ws-in {
-    margin-top: auto !important;
+    position: relative !important;
+    margin-top: 0 !important;
     margin-bottom: 0 !important;
-    padding-bottom: max(14px, var(--safe-b, 0px)) !important;
+    padding-top: 0 !important;
+    padding-bottom: max(12px, var(--safe-b, 0px)) !important;
+    overflow: visible !important;
+  }
+
+  :root[data-spectrum] #root .app.work-shell.chat-workspace[data-screen="chat"] .cp .cp-in {
+    position: relative !important;
+    overflow: visible !important;
+  }
+
+  :root[data-spectrum] #root .app.work-shell :is(.ws-in, .cp-in) > .gm-scroll-down {
+    position: absolute !important;
+    left: 50% !important;
+    bottom: calc(100% + 10px) !important;
+    transform: translateX(-50%) !important;
+    margin: 0 !important;
+    z-index: 12 !important;
+  }
+  :root[data-spectrum] #root .app.work-shell :is(.ws-in, .cp-in) > .gm-scroll-down:hover {
+    transform: translateX(-50%) translateY(1px) !important;
+  }
+  :root[data-spectrum] #root .app.work-shell :is(.ws-in, .cp-in) > .gm-scroll-down:active {
+    transform: translateX(-50%) scale(0.94) !important;
+  }
+
+  :root[data-spectrum] #root .app.work-shell .gm-studio-cap-pill {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 0 4px 6px;
+    margin: 0;
+  }
+
+  /* Smooth scroll-edge dissolve at the top and right above the prompt line */
+  :root[data-spectrum] #root .app.work-shell :is(.ws-msgs, .cp-msgs):not([hidden]) {
+    --gm-fade-top-max: 24px;
+    --gm-fade-bottom-max: 36px;
+    -webkit-mask-image: linear-gradient(
+      to bottom,
+      transparent 0,
+      #000 var(--gm-stream-fade-top),
+      #000 calc(100% - var(--gm-stream-fade-bottom)),
+      transparent 100%
+    ) !important;
+    mask-image: linear-gradient(
+      to bottom,
+      transparent 0,
+      #000 var(--gm-stream-fade-top),
+      #000 calc(100% - var(--gm-stream-fade-bottom)),
+      transparent 100%
+    ) !important;
+  }
+
+  @supports (animation-timeline: scroll()) {
+    :root[data-spectrum] #root .app.work-shell :is(.ws-msgs, .cp-msgs):not([hidden]) {
+      animation: gmStreamFadeTop linear both, gmStreamFadeBottom linear both;
+      animation-timeline: scroll(self block);
+      animation-range: 0 var(--gm-fade-top-max), calc(100% - var(--gm-fade-bottom-max)) 100%;
+    }
+  }
+
+  @supports not (animation-timeline: scroll()) {
+    :root[data-spectrum] #root .app.work-shell :is(.ws-msgs, .cp-msgs):not([hidden]) {
+      transition: --gm-stream-fade-top 180ms ease, --gm-stream-fade-bottom 180ms ease;
+    }
+    :root[data-spectrum] #root .app.work-shell :is(.ws-msgs, .cp-msgs)[data-scrolled="true"] {
+      --gm-stream-fade-top: var(--gm-fade-top-max, 24px);
+    }
+    :root[data-spectrum] #root .app.work-shell :is(.ws-msgs, .cp-msgs)[data-more-bottom="true"] {
+      --gm-stream-fade-bottom: var(--gm-fade-bottom-max, 36px);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :root[data-spectrum] #root .app.work-shell :is(.ws-msgs, .cp-msgs):not([hidden]) {
+      animation: none !important;
+      transition: none !important;
+    }
+    :root[data-spectrum] #root .app.work-shell :is(.ws-msgs, .cp-msgs)[data-scrolled="true"] {
+      --gm-stream-fade-top: var(--gm-fade-top-max, 24px);
+    }
+    :root[data-spectrum] #root .app.work-shell :is(.ws-msgs, .cp-msgs)[data-more-bottom="true"] {
+      --gm-stream-fade-bottom: var(--gm-fade-bottom-max, 36px);
+    }
+  }
+  :root.rm[data-spectrum] #root .app.work-shell :is(.ws-msgs, .cp-msgs):not([hidden]) {
+    animation: none !important;
+    transition: none !important;
+  }
+  :root.rm[data-spectrum] #root .app.work-shell :is(.ws-msgs, .cp-msgs)[data-scrolled="true"] {
+    --gm-stream-fade-top: var(--gm-fade-top-max, 24px);
+  }
+  :root.rm[data-spectrum] #root .app.work-shell :is(.ws-msgs, .cp-msgs)[data-more-bottom="true"] {
+    --gm-stream-fade-bottom: var(--gm-fade-bottom-max, 36px);
   }
 
   :root[data-spectrum] #root .app.work-shell[data-screen="studio"] .gm-ws-empty-stage.is-serene {
@@ -591,37 +711,49 @@
     color: #0f172a !important;
   }
 
-  /* Prompt live voice call pill ("Oti’yi Ara") — harmonious in both dark and light mode */
+  /* Prompt live voice call pill ("Oti") — compact, calm, harmonious in dark & light mode */
   :root[data-spectrum] #root .app.work-shell :is(.prompt-editor, .home-reference-submit) .prompt-editor-actions button.gm-prompt-live-dot {
     width: auto !important;
-    min-width: 38px !important;
-    height: 38px !important;
-    min-height: 38px !important;
-    padding: 0 13px 0 11px !important;
+    min-width: 36px !important;
+    height: 36px !important;
+    min-height: 36px !important;
+    padding: 0 11px 0 9px !important;
     border-radius: 999px !important;
-    background: color-mix(in oklab, var(--spectrum-text, #f1f3f5) 10%, var(--spectrum-panel, #1c1e24)) !important;
-    border: 1px solid color-mix(in oklab, var(--spectrum-accent, #9cb8dc) 28%, transparent) !important;
+    background: rgba(255, 255, 255, 0.08) !important;
+    border: 1px solid rgba(255, 255, 255, 0.14) !important;
     color: #ffffff !important;
-    font: 600 13px/1 Inter, system-ui, sans-serif !important;
+    font: 600 12.5px/1 Inter, system-ui, sans-serif !important;
+    letter-spacing: -0.01em !important;
     white-space: nowrap !important;
-    box-shadow: 0 4px 14px -6px rgba(0, 0, 0, 0.45) !important;
+    box-shadow: none !important;
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
-    gap: 7px !important;
-    transition: transform 0.16s ease, box-shadow 0.2s ease, background-color 0.16s ease !important;
+    gap: 5px !important;
+    transition: transform 0.15s ease, background-color 0.16s ease, border-color 0.16s ease !important;
+  }
+
+  :root[data-spectrum] #root .app.work-shell :is(.prompt-editor, .home-reference-submit) .prompt-editor-actions button.gm-prompt-live-dot:hover {
+    background: rgba(255, 255, 255, 0.14) !important;
+    border-color: color-mix(in oklab, var(--spectrum-accent, #5eead4) 38%, transparent) !important;
   }
 
   :root[data-spectrum] #root .app.work-shell :is(.prompt-editor, .home-reference-submit) .prompt-editor-actions button.gm-prompt-live-dot svg {
-    color: #5eead4 !important;
-    stroke: #5eead4 !important;
+    color: #e2e8f0 !important;
+    stroke: #e2e8f0 !important;
     flex: none !important;
   }
 
+  :root[data-spectrum] #root .app.work-shell :is(.prompt-editor, .home-reference-submit) .prompt-editor-actions button.gm-prompt-live-dot:hover svg {
+    color: #5eead4 !important;
+    stroke: #5eead4 !important;
+  }
+
   :root[data-spectrum] #root .app.work-shell :is(.prompt-editor, .home-reference-submit) .prompt-editor-actions button.gm-prompt-live-dot.is-live {
-    background: rgba(16, 185, 129, 0.22) !important;
-    border: 1px solid rgba(110, 231, 183, 0.35) !important;
-    box-shadow: 0 0 18px -2px rgba(16, 185, 129, 0.48) !important;
+    background: rgba(16, 185, 129, 0.20) !important;
+    border: 1px solid rgba(110, 231, 183, 0.36) !important;
+    color: #ffffff !important;
+    box-shadow: 0 0 14px -4px rgba(16, 185, 129, 0.42) !important;
   }
 
   :root[data-spectrum] #root .app.work-shell :is(.prompt-editor, .home-reference-submit) .prompt-editor-actions button.gm-prompt-live-dot.is-live svg {
@@ -631,14 +763,18 @@
 
   :is(html.light, html[data-theme="light"], html[data-appearance="light"], :root[data-spectrum="light"]) #root .app.work-shell :is(.prompt-editor, .home-reference-submit) .prompt-editor-actions button.gm-prompt-live-dot {
     background: #1e242c !important;
-    border: 1px solid rgba(15, 23, 42, 0.16) !important;
+    border: 1px solid rgba(15, 23, 42, 0.14) !important;
     color: #ffffff !important;
-    box-shadow: 0 4px 12px -6px rgba(15, 23, 42, 0.32) !important;
+    box-shadow: none !important;
+  }
+
+  :is(html.light, html[data-theme="light"], html[data-appearance="light"], :root[data-spectrum="light"]) #root .app.work-shell :is(.prompt-editor, .home-reference-submit) .prompt-editor-actions button.gm-prompt-live-dot:hover {
+    background: #2b3340 !important;
   }
 
   :is(html.light, html[data-theme="light"], html[data-appearance="light"], :root[data-spectrum="light"]) #root .app.work-shell :is(.prompt-editor, .home-reference-submit) .prompt-editor-actions button.gm-prompt-live-dot svg {
-    color: #5eead4 !important;
-    stroke: #5eead4 !important;
+    color: #e2e8f0 !important;
+    stroke: #e2e8f0 !important;
   }
 
   /* Send / Stop button: rounded circle with softly glowing edge & refined inner rounded square */

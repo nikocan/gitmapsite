@@ -18,7 +18,10 @@ const NO_WEB = new RegExp([
   /\b(?:do\s+not|don['’]?t|without)\s+(?:open|opening|visit|visiting|browse|browsing|search|searching)\b/.source,
 ].join("|"), "i");
 const IMAGE = /\b(?:gorsel|resim|resm|fotograf|image|photo)(?:ler|leri|lerini|lar|lari|larini|i|ini|s)?\b/i;
-const SEARCH = /(?:\b(?:web|internet|google|bing)(?:['’]?(?:de|da|den|ten|te))?\b.*\b(?:ara|arastir|bul|tara)|\b(?:ara|arastir|tara|bul)\b.*\b(?:web|internet|site(?:ler|leri|lerini)?)|^\/(?:arastir|ara|search)\b)/i;
+const SEARCH_LOCATIVE = /\b(?:web(?:['’]?(?:de|den|te|ten)|(?:\s+uzerinde(?:n)?))|internet(?:['’]?(?:te|ten|de|den)|(?:\s+uzerinde(?:n)?))|google(?:['’]?(?:da|dan|de|den))?|bing(?:['’]?(?:de|den))?)\b.*\b(?:ara|arastir|bul|tara|arama\s+yap|arastirma\s+yap|tarama\s+yap)\b/i;
+const SEARCH_BEFORE_TARGET = /\b(?:ara|arastir|tara|bul|search|find)\b.*\b(?:web|internet|site(?:ler|leri|lerini)?)\b/i;
+const SLASH_SEARCH = /^\/(?:arastir|ara|search)\b/i;
+const BUILD_ASK = /\b(?:uygulama(?:si|yi|lar)?|web\s+sitesi|panel(?:i)?|studyo(?:su)?|ekran(?:lar|i)?|e-ticaret|dashboard|oyun(?:u)?)\b.*\b(?:yap|olustur|uret|tasarla|kodla|gelistir|kur|hazirla)\b|\b(?:yap|olustur|uret|tasarla|kodla|gelistir|kur)\b.*\b(?:uygulama(?:si|yi)?|web\s+sitesi|panel(?:i)?|studyo(?:su)?|oyun(?:u)?)\b/i;
 const FILE_SUFFIX = /\.(?:m?js|cjs|tsx?|jsx|css|html?|json|md|txt|csv|sql|py|sh|yml|yaml)$/i;
 
 function urlIn(text) {
@@ -49,9 +52,16 @@ export function inferStudioWebIntent(prompt, messages = []) {
   // "Dribbble'dan fintech uygulaması bul, benzerini üret": shot araması + ilk shot okunur.
   if (mentionsDribbble(normalized) && /\b(?:ara|arastir|bul|incele|benzer\w*|gibi|uyarla\w*|tasarim\w*|ilham|search|find|like)\b/.test(normalized))
     return { kind: "search", query: dribbbleQuery(text), dribbble: true };
-  const imageSearch = IMAGE.test(normalized) && /\b(?:ara|arastir|bul|goster|search|find)\b/.test(normalized);
+  const isBuildAsk = BUILD_ASK.test(normalized);
+  const slashSearch = SLASH_SEARCH.test(normalized);
+  const explicitWebSearch = SEARCH_LOCATIVE.test(normalized) || slashSearch;
+  const imageSearch = IMAGE.test(normalized) && (
+    (!isBuildAsk && /\b(?:ara|arastir|bul|search|find)\b/.test(normalized))
+    || (isBuildAsk && explicitWebSearch && /\b(?:ara|arastir|bul|search|find)\b/.test(normalized))
+  );
   const siteQuestion = /\bnasil\s+bir\s+(?:web\s+)?site(?:dir)?[.!?]*$/.test(normalized) && !/^nasil\b/.test(normalized);
-  if (SEARCH.test(normalized) || imageSearch || siteQuestion) {
+  const searchMatch = explicitWebSearch || (!isBuildAsk && SEARCH_BEFORE_TARGET.test(normalized));
+  if (searchMatch || imageSearch || siteQuestion) {
     const query = text.replace(/^\/(?:araştır|arastir|ara|search)\s+/i, "")
       .replace(/^(?:web|internet|google|bing)(?:['’]?(?:de|da|ten|den|te))?\s+/i, "")
       .replace(/\s+(?:ara|araştır|arastir|bul|tara)(?:\s+(?:mısın|misin|lütfen|lutfen))?[.!?]*$/i, "").trim().slice(0, 500);
