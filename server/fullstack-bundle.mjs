@@ -10,7 +10,7 @@ import { publishedBackendScript } from "./app-backend.mjs";
 const SAFE_SLUG_RE = /^[a-z0-9][a-z0-9-]{0,47}$/;
 
 export function appUsesFullstackBackend(html) {
-  return /GitmappDB|GitmappBackend|GitmappAuth|GitmappOrg|\/_api\/|\/_auth\/|\/_org\/|\/_data\//i.test(String(html || ""));
+  return /GitmappDB|GitmappBackend|GitmappAuth|GitmappOrg|GitmappFn|\/_api\/|\/_auth\/|\/_org\/|\/_fn\/|\/_data\//i.test(String(html || ""));
 }
 
 function safeBundleSlug(raw, fallback = "gitmapp-app") {
@@ -23,13 +23,24 @@ function safeBundleSlug(raw, fallback = "gitmapp-app") {
   return SAFE_SLUG_RE.test(s) ? s : fallback;
 }
 
-function buildStandaloneServerJs(appTitle, appSlug) {
+function buildStandaloneServerJs(appTitle, appSlug, routes = []) {
   const clientShim = publishedBackendScript("");
+  const safeRoutes = (Array.isArray(routes) ? routes : []).map((r) => ({
+    name: String(r.name || "").trim().toLowerCase(),
+    kind: r.kind,
+    method: String(r.method || "POST").toUpperCase(),
+    authMode: r.authMode || r.auth_mode || "user",
+    config: r.config || {},
+    enabled: r.enabled !== false && r.enabled !== 0,
+  })).filter((r) => r.name && (r.kind === "http_proxy" || r.kind === "db_action"));
+  const routesJson = JSON.stringify(safeRoutes).replace(/<\//g, "<\\/");
   return `// ${appTitle} — Bağımsız Gitmapp Full-Stack Sunucu (Node.js 22 + SQLite)
 // Çalıştır: npm start | Test: npm test | Docker: docker compose up -d --build
 import { createHash, createHmac, randomBytes, randomUUID, scryptSync, timingSafeEqual } from "node:crypto";
+import { lookup as dnsLookup } from "node:dns/promises";
 import fs from "node:fs";
 import http from "node:http";
+import net from "node:net";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
@@ -38,7 +49,8 @@ const DB_PATH = process.env.DB_PATH || "./data/app.sqlite";
 const APP_SECRET = String(process.env.APP_SECRET || "").trim() || randomBytes(32).toString("hex");
 const APP_AUTH_KEY = createHmac("sha256", APP_SECRET).update("gitmapp:standalone-auth:v1").digest();
 const DEV_RESET_CODE = process.env.DEV_RESET_CODE === "1";
-const MAX_BODY = 128 * 1024;
+const APP_ROUTES = ${routesJson};
+const MAX_BODY = 256 * 1024;
 const MAX_VALUE_BYTES = 65536;
 const MAX_KV_KEYS = 200;
 const MAX_RECORDS = 2000;
@@ -591,6 +603,122 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 404, { error: "Bulunamadı" });
     }
 
+    // Özel Sunucu API Rotaları (/_fn/:name) — process.env[KEY] üzerinden gizli anahtar kullanır
+    if (url.pathname.startsWith("/_fn/")) {
+      const fnName = decodeURIComponent(url.pathname.slice(5).split("/")[0] || "").trim().toLowerCase();
+      const rt = APP_ROUTES.find((r) => r.enabled && r.name === fnName);
+      if (!rt) return sendJson(res, 404, { ok: false, error: "Rota bulunamadı." });
+      const reqMethod = String(req.method || "POST").toUpperCase();
+      if (rt.method !== "*" && reqMethod !== rt.method) return sendJson(res, 405, { ok: false, error: "Bu rota yalnızca " + rt.method + " metodunu kabul eder." });
+      const fnUser = getAuthUser(req);
+      const fnOrgId = String(req.headers["x-gm-org"] || url.searchParams.get("orgId") || "").trim();
+      const fnMem = (fnUser && fnOrgId) ? getOrgMem(fnOrgId, fnUser.id) : null;
+      if (rt.authMode === "user" && !fnUser) return sendJson(res, 401, { ok: false, error: "Bu rota için kullanıcı girişi gerekli." });
+      if (rt.authMode === "org_member" && (!fnUser || !fnMem)) return sendJson(res, fnUser ? 403 : 401, { ok: false, error: "Organizasyon üyeliği gerekli." });
+      if (rt.authMode === "org_admin" && (!fnUser || !fnMem || !["owner", "admin"].includes(fnMem.role))) return sendJson(res, fnUser ? 403 : 401, { ok: false, error: "Organizasyon yönetici yetkisi gerekli." });
+      const chunks = []; let totalB = 0;
+      if (!["GET", "HEAD"].includes(reqMethod)) {
+        for await (const ch of req) { totalB += ch.length; if (totalB > MAX_BODY) fail(413, "İstek gövdesi çok büyük"); chunks.push(ch); }
+      }
+      const rawBuf = Buffer.concat(chunks);
+      const parsedBody = rawBuf.length ? (safeJson(rawBuf.toString("utf8"), { raw: rawBuf.toString("utf8") }) || {}) : {};
+      const cfg = rt.config || {};
+      const readEnvSecret = (k) => String(process.env[k] || "");
+      const usedSecrets = Object.entries(process.env).filter(([k, v]) => /^[A-Z][A-Z0-9_]{1,63}$/.test(k) && String(v || "").length >= 4 && !["PORT","HOST","PATH","HOME","USER","SHELL","PWD","DB_PATH","APP_SECRET"].includes(k)).map(([, v]) => String(v));
+      const redact = (t) => { let o = String(t || ""); for (const s of usedSecrets) { if (s.length >= 4) o = o.split(s).join("[GIZLI]"); } return o; };
+      if (cfg.verifyHmacSecret) {
+        const hs = readEnvSecret(cfg.verifyHmacSecret);
+        if (!hs) return sendJson(res, 422, { ok: false, error: "Gizli anahtar tanımlı değil: " + cfg.verifyHmacSecret });
+        const sig = String(req.headers[(cfg.verifyHmacHeader || "x-gm-signature").toLowerCase()] || "").replace(/^sha256=/i, "").trim().toLowerCase();
+        const exp = createHmac("sha256", hs).update(rawBuf).digest("hex");
+        if (!/^[0-9a-f]{64}$/.test(sig) || !timingSafeEqual(Buffer.from(sig, "hex"), Buffer.from(exp, "hex"))) return sendJson(res, 401, { ok: false, error: "Geçersiz HMAC imzası." });
+      }
+      const queryObj = Object.fromEntries(url.searchParams.entries());
+      const renderTpl = (tpl, urlEnc) => {
+        if (tpl == null) return tpl;
+        if (typeof tpl === "string") {
+          const getByPath = (o, p) => p.reduce((acc, k) => (acc && typeof acc === "object" && !["__proto__","constructor","prototype"].includes(k)) ? acc[k] : undefined, o);
+          const pick = (expr) => {
+            const [root, ...rest] = expr.trim().split(".");
+            if (root === "secret") { const k = rest.join("."); const v = readEnvSecret(k); if (!v) fail(422, "Gizli anahtar tanımlı değil: " + k); return v; }
+            if (root === "body") return getByPath(parsedBody, rest) ?? "";
+            if (root === "query") return queryObj[rest.join(".")] ?? "";
+            if (root === "user") return ["id","email","name"].includes(rest[0]) ? (fnUser?.[rest[0]] ?? "") : "";
+            if (root === "org") return rest[0] === "id" ? (fnMem ? fnOrgId : "") : (rest[0] === "role" ? (fnMem?.role || "") : "");
+            return "";
+          };
+          if (!urlEnc) { const ex = tpl.match(/^\\{\\{\\s*([a-zA-Z0-9_.\\-]+)\\s*\\}\\}$/); if (ex) return pick(ex[1]); }
+          return tpl.replace(/\\{\\{\\s*([a-zA-Z0-9_.\\-]+)\\s*\\}\\}/g, (_, e) => { const v = pick(e); const s = typeof v === "object" ? JSON.stringify(v) : String(v ?? ""); return urlEnc ? encodeURIComponent(s) : s; });
+        }
+        if (Array.isArray(tpl)) return tpl.map((x) => renderTpl(x, urlEnc));
+        if (typeof tpl === "object") { const o = {}; for (const [k, v] of Object.entries(tpl)) { if (["__proto__","constructor","prototype"].includes(k)) continue; o[k] = renderTpl(v, urlEnc); } return o; }
+        return tpl;
+      };
+      if (rt.kind === "http_proxy") {
+        const rawT = String(cfg.targetUrl || "").trim();
+        const sm = rawT.match(/^([a-zA-Z][a-zA-Z0-9+.\\-]*):\\/\\/([^/?#]+)(.*)$/);
+        if (!sm || /\\{\\{|\\}\\}/.test(sm[1] + sm[2])) return sendJson(res, 400, { ok: false, error: "Hedef URL şema ve host sabit olmalıdır." });
+        const finalUrl = sm[1].toLowerCase() + "://" + sm[2] + renderTpl(sm[3], true);
+        let parsedU; try { parsedU = new URL(finalUrl); } catch { return sendJson(res, 400, { ok: false, error: "Geçersiz hedef URL." }); }
+        if (parsedU.protocol !== "https:" || parsedU.username || parsedU.password) return sendJson(res, 400, { ok: false, error: "Yalnızca HTTPS hedeflerine izin verilir." });
+        const host = parsedU.hostname.replace(/^\\[|\\]$/g, "").toLowerCase();
+        const isPriv = (ip) => {
+          const r = String(ip || "").toLowerCase();
+          const m4 = r.match(/^::ffff:(\\d+\\.\\d+\\.\\d+\\.\\d+)$/);
+          const v4 = m4 ? m4[1] : (net.isIPv4(r) ? r : null);
+          if (v4) { const [a, b] = v4.split(".").map(Number); return a === 0 || a === 10 || a === 127 || (a === 100 && b >= 64 && b <= 127) || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || a >= 224; }
+          if (net.isIPv6(r)) { const h = parseInt((r.split(":")[0] || "0"), 16); return r === "::" || r === "::1" || (h & 0xfe00) === 0xfc00 || (h & 0xffc0) === 0xfe80 || r.startsWith("::ffff:"); }
+          return true;
+        };
+        if (host === "localhost" || host.endsWith(".local") || host.endsWith(".internal")) return sendJson(res, 400, { ok: false, error: "Yerel host engellendi." });
+        if (net.isIP(host)) { if (isPriv(host)) return sendJson(res, 400, { ok: false, error: "Özel IP engellendi." }); }
+        else { const recs = await dnsLookup(host, { all: true, verbatim: true }); if (!recs.length || recs.some((x) => isPriv(x.address))) return sendJson(res, 400, { ok: false, error: "Güvensiz DNS sonucu engellendi." }); }
+        const outH = {};
+        for (const [k, v] of Object.entries(cfg.headers || {})) {
+          if (["host","content-length","connection","transfer-encoding"].includes(k.toLowerCase())) continue;
+          outH[k] = String(renderTpl(v, false));
+        }
+        const upM = String(cfg.upstreamMethod || "POST").toUpperCase();
+        const opts = { method: upM, headers: outH, redirect: "manual", signal: AbortSignal.timeout(Math.min(Math.max(Number(cfg.timeoutMs) || 8000, 1000), 15000)) };
+        if (!["GET", "HEAD"].includes(upM)) {
+          const p = cfg.bodyTemplate !== undefined ? renderTpl(cfg.bodyTemplate, false) : parsedBody;
+          if (typeof p === "string") opts.body = p; else { opts.body = JSON.stringify(p ?? {}); if (!Object.keys(outH).some((k) => k.toLowerCase() === "content-type")) outH["Content-Type"] = "application/json"; }
+        }
+        const upRes = await fetch(finalUrl, opts);
+        if (upRes.status >= 300 && upRes.status < 400) return sendJson(res, 502, { ok: false, error: "Yönlendirme güvenlik nedeniyle engellendi." });
+        const txt = redact((await upRes.text()).slice(0, MAX_BODY));
+        return sendJson(res, upRes.ok ? 200 : upRes.status, { ok: upRes.ok, route: rt.name, upstreamStatus: upRes.status, data: safeJson(txt, txt) });
+      }
+      if (rt.kind === "db_action") {
+        if (cfg.action === "increment_counter") {
+          const cur = q("SELECT v FROM app_data WHERE k=?").get(cfg.key);
+          const curN = cur ? (Number(safeJson(cur.v, 0)) || 0) : 0;
+          const delta = Number.isFinite(Number(parsedBody?.delta)) ? Number(parsedBody.delta) : (Number(cfg.delta) || 1);
+          const next = curN + delta;
+          q("INSERT INTO app_data(k,v,updated) VALUES(?,?,datetime('now')) ON CONFLICT(k) DO UPDATE SET v=excluded.v, updated=excluded.updated").run(cfg.key, JSON.stringify(next));
+          return sendJson(res, 200, { ok: true, route: rt.name, key: cfg.key, value: next, delta });
+        }
+        const col = String(cfg.collection || "events");
+        if (!validCol(col)) return sendJson(res, 400, { ok: false, error: "Geçersiz koleksiyon" });
+        const payload = sanitizeObj(parsedBody);
+        const recId = randomUUID().replace(/-/g, "").slice(0, 20);
+        payload.id = recId;
+        if (cfg.action === "webhook_ingest") { payload._webhook = rt.name; payload._receivedAt = Date.now(); }
+        const finalOrg = /^(?:org_|team_)/i.test(col) ? fnOrgId : "";
+        q("INSERT INTO app_records(collection,id,data,owner_id,org_id) VALUES(?,?,?,?,?)").run(col, recId, JSON.stringify(payload), fnUser?.id || "", finalOrg);
+        const item = toRec(q("SELECT id, data, owner_id, org_id, created, updated FROM app_records WHERE collection=? AND id=?").get(col, recId));
+        if (cfg.action === "record_with_audit") {
+          const aCol = String(cfg.auditCollection || (finalOrg ? "org_audit" : "audit_log"));
+          const aid = randomUUID().replace(/-/g, "").slice(0, 20);
+          q("INSERT INTO app_records(collection,id,data,owner_id,org_id) VALUES(?,?,?,?,?)").run(aCol, aid, JSON.stringify({ id: aid, action: rt.name, targetId: recId, actorId: fnUser?.id || null, at: Date.now() }), fnUser?.id || "", /^(?:org_|team_)/i.test(aCol) ? finalOrg : "");
+          const audit = toRec(q("SELECT id, data, owner_id, org_id, created, updated FROM app_records WHERE collection=? AND id=?").get(aCol, aid));
+          return sendJson(res, 201, { ok: true, route: rt.name, item, audit });
+        }
+        return sendJson(res, 201, { ok: true, route: rt.name, item });
+      }
+      return sendJson(res, 400, { ok: false, error: "Desteklenmeyen rota türü." });
+    }
+
     // Frontend HTML
     if (url.pathname === "/" || url.pathname === "/index.html") {
       const html = fs.readFileSync(INDEX_HTML_PATH, "utf8");
@@ -669,6 +797,10 @@ test("bağımsız full-stack sunucu: /health, /, /_auth/*, /_api/my_* izolasyonu
   assert.match(String(page.data), /window\\.GitmappDB=api/);
   assert.match(String(page.data), /window\\.GitmappAuth=auth/);
   assert.match(String(page.data), /window\\.GitmappOrg=org/);
+  assert.match(String(page.data), /window\\.GitmappFn=fn/);
+
+  // Tanımsız özel API rotası 404
+  assert.equal((await req("POST", "/_fn/olmayan-rota", { body: {} })).status, 404);
 
   // Girişsiz özel koleksiyon 401
   assert.equal((await req("GET", "/_api/my_records")).status, 401);
@@ -737,6 +869,10 @@ export function buildFullstackProjectFiles(app = {}, opts = {}) {
   const title = String(app?.title || opts.title || "Gitmapp Full-Stack App").trim().slice(0, 80);
   const slug = safeBundleSlug(opts.slug || app?.slug || title);
   const html = String(app?.html || `<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>${title}</title></head><body><h1>${title}</h1></body></html>`);
+  const routes = Array.isArray(opts.routes) ? opts.routes : [];
+  const secretKeys = [...new Set((Array.isArray(opts.secretKeys) ? opts.secretKeys : [])
+    .map((k) => String(k || "").trim())
+    .filter((k) => /^[A-Z][A-Z0-9_]{1,63}$/.test(k) && !["PORT", "DB_PATH", "APP_SECRET"].includes(k)))];
 
   const pkg = JSON.stringify({
     name: slug,
@@ -774,6 +910,7 @@ export function buildFullstackProjectFiles(app = {}, opts = {}) {
     "      - PORT=8080",
     "      - DB_PATH=/data/app.sqlite",
     "      - APP_SECRET=${APP_SECRET:-change-me-in-production}",
+    ...secretKeys.map((k) => `      - ${k}=\${${k}:-}`),
     "    volumes:",
     "      - app_data:/data",
     "volumes:",
@@ -784,6 +921,7 @@ export function buildFullstackProjectFiles(app = {}, opts = {}) {
     "PORT=8080",
     "DB_PATH=/data/app.sqlite",
     "APP_SECRET=replace-with-32-byte-random-secret",
+    ...secretKeys.map((k) => `${k}=`),
   ].join("\n") + "\n";
 
   const readme = [
@@ -813,15 +951,17 @@ export function buildFullstackProjectFiles(app = {}, opts = {}) {
     "## Uç Noktalar",
     "",
     "- `GET /health` — sağlık ve kayıt sayıları",
-    "- `POST /_auth/register`, `POST /_auth/login`, `GET/PATCH /_auth/me`, `POST /_auth/logout`",
-    "- `GET/POST/DELETE /_api/:koleksiyon`, `GET/PATCH/DELETE /_api/:koleksiyon/:id` (`my_*` ve `private_*` koleksiyonları kullanıcıya izoledir)",
+    "- `POST /_auth/register`, `POST /_auth/login`, `GET/PATCH /_auth/me`, `POST /_auth/change-password`, `POST /_auth/reset-request`, `POST /_auth/reset-confirm`, `POST /_auth/logout`",
+    "- `GET/POST /_org`, `POST /_org/accept`, `GET/PATCH/DELETE /_org/:orgId/members`, `GET/POST/DELETE /_org/:orgId/invites`",
+    "- `GET/POST/DELETE /_api/:koleksiyon`, `GET/PATCH/DELETE /_api/:koleksiyon/:id` (`my_*`/`private_*` kullanıcıya, `org_*`/`team_*` organizasyona izoledir)",
+    "- `POST /_fn/:rota` — bildirimsel özel sunucu API rotaları (gizli anahtarlar `.env` içinden okunur)",
     "- `GET/PUT/DELETE /_data/:anahtar`",
   ].join("\n") + "\n";
 
   const rawFiles = [
     { path: "package.json", content: pkg },
     { path: "public/index.html", content: html },
-    { path: "server.mjs", content: buildStandaloneServerJs(title, slug) },
+    { path: "server.mjs", content: buildStandaloneServerJs(title, slug, routes) },
     { path: "server.test.mjs", content: buildStandaloneTestJs() },
     { path: "Dockerfile", content: dockerfile },
     { path: "docker-compose.yml", content: compose },
@@ -995,13 +1135,21 @@ export async function verifyFullstackSandbox(files, { timeoutMs = 20000 } = {}) 
   }
 }
 
-export function registerFullstackBundle({ db, route, need, ownApp, ghApi, slugify, appHost, useAi }) {
+export function registerFullstackBundle({ db, route, need, ownApp, ghApi, slugify, appHost, useAi, getAppFunctions = null }) {
   const q = (sql) => db.prepare(sql);
+  const fnOpts = (appId) => {
+    const api = typeof getAppFunctions === "function" ? getAppFunctions() : null;
+    if (!api) return {};
+    return {
+      routes: api.listRoutes ? api.listRoutes(appId) : [],
+      secretKeys: api.listSecrets ? api.listSecrets(appId).map((s) => s.key) : [],
+    };
+  };
 
   route("POST", "/api/apps/:id/fullstack/export", ({ user, params, body }) => {
     need(user, 401, "Giriş yapın");
     const app = ownApp(user, params.id);
-    const files = buildFullstackProjectFiles(app, { slug: body?.slug });
+    const files = buildFullstackProjectFiles(app, { slug: body?.slug, ...fnOpts(app.id) });
     const totalBytes = files.reduce((s, f) => s + f.bytes, 0);
     return {
       appId: app.id,
@@ -1017,7 +1165,7 @@ export function registerFullstackBundle({ db, route, need, ownApp, ghApi, slugif
     need(user, 401, "Giriş yapın");
     const app = ownApp(user, params.id);
     const slug = safeBundleSlug(body?.slug || app.slug || slugify(app.title || "uygulama"));
-    const files = buildFullstackProjectFiles(app, { slug });
+    const files = buildFullstackProjectFiles(app, { slug, ...fnOpts(app.id) });
     const zip = buildZipBuffer(files);
     res.writeHead(200, {
       "Content-Type": "application/zip",
@@ -1035,7 +1183,7 @@ export function registerFullstackBundle({ db, route, need, ownApp, ghApi, slugif
     need(user, 401, "Giriş yapın");
     if (useAi) useAi("fs-verify:" + user.id, 30, false, user);
     const app = ownApp(user, params.id);
-    const files = buildFullstackProjectFiles(app, { slug: body?.slug });
+    const files = buildFullstackProjectFiles(app, { slug: body?.slug, ...fnOpts(app.id) });
     const verification = await verifyFullstackSandbox(files, { timeoutMs: 20000 });
     return {
       appId: app.id,
@@ -1067,7 +1215,7 @@ export function registerFullstackBundle({ db, route, need, ownApp, ghApi, slugif
       need(repo.ok, 502, "GitHub deposuna erişilemedi: " + (repo.data?.message || repo.status));
     }
 
-    const files = buildFullstackProjectFiles(app, { slug: body?.slug || repoName });
+    const files = buildFullstackProjectFiles(app, { slug: body?.slug || repoName, ...fnOpts(app.id) });
     const filesPushed = [];
     for (const f of files) {
       const ex = await ghApi(user.github_token, "GET", `/repos/${repoOwner}/${repoName}/contents/${f.path}`);
