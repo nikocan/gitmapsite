@@ -1926,6 +1926,7 @@ function cpSessNote(account,scope,msgs,status,visible,awaitingTool){
  const finished=prev?.status==="running"&&status!=="running";
  const unread=status==="running"?false:finished?(status==="done"||status==="error")&&(!visible||document.hidden):!!prev?.unread;
  sessPut(account,{key,kind:"chat",ws:{kind:"chat",id:"chat",label:"Asistan"},
+  ...(prev?.projectId?{projectId:prev.projectId,projectName:prev.projectName||""}:{}),
   name:prev?.named?prev.name:scShort(first.content,46),
   prompt:String(msgs.findLast(m=>m.role==="user")?.content||"").slice(0,80),
   status,unread,awaitingTool:awaitingTool||null,at:Date.now()});
@@ -3193,9 +3194,9 @@ function NewSession({close,chats,myApps,auth,initial={},onStart,openGh,openAuth}
  return html`<div class="drawer ns-bg" onClick=${close}><section class="ns glass" role="dialog" aria-modal="true" aria-labelledby="ns-h" onClick=${e=>e.stopPropagation()} onKeyDown=${e=>{if(e.key==="Escape"){e.preventDefault();close()}}}>
   <header class="ns-head"><span class="ns-badge"><${EcosystemIcon} name="newchat" s=${20}/></span><div><h2 id="ns-h">Yeni çalışma</h2><p>Nerede çalışacağını seç: her çalışma kendi dalında ilerler, Geçmiş'te izlenir ve sekmeyi kapatsan da sunucuda kaydedilir.</p></div><button type="button" class="ib" aria-label="Kapat" onClick=${close}><${Icon} n="x" s=${16}/></button></header>
   <div class="ns-cards" role="radiogroup" aria-label="Başlangıç">
-   ${card("ayni","chats","Bu projede yeni çalışma",canSame?(chats.project.title||"Açık proje")+(chats.project.branch?" · "+chats.project.branch:""):"Önce Stüdyo'da bir proje aç",!canSame)}
-   ${card("bos","idea","Boş sayfa","Tertemiz yeni proje; ilk üretimde Gitmapp deposu oluşur")}
-   ${card("depo","environment","Bir depodan","Gitmapp projen ya da GitHub deposu")}
+   ${card("ayni","chats","Bu projede yeni sohbet",canSame?(chats.project.title||"Açık proje")+(chats.project.branch?" · "+chats.project.branch:"")+" · dosyalar ve kaynaklar korunur":"Önce Stüdyo'da bir proje aç",!canSame)}
+   ${card("bos","idea","Yeni proje","Tertemiz yeni proje; ilk üretimde Gitmapp deposu oluşur")}
+   ${card("depo","environment","Depodan proje başlat","Gitmapp projen ya da GitHub deposu")}
   </div>
   ${kind==="depo"&&html`<div class="ns-env" aria-label="Çalışma alanı seçimi">
    <div class="ns-env-top"><div class="ccpop-seg" role="tablist" aria-label="Depo kaynağı"><button type="button" role="tab" aria-selected=${tab==="gitmapp"} class=${tab==="gitmapp"?"on":""} onClick=${()=>setTab("gitmapp")}><${Icon} n="cloud" s=${13}/> Gitmapp</button><button type="button" role="tab" aria-selected=${tab==="github"} class=${tab==="github"?"on":""} onClick=${()=>setTab("github")}><${Icon} n="github" s=${13}/> GitHub</button></div>

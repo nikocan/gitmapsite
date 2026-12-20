@@ -33,12 +33,20 @@
     return String(text).replace(/([^.])\.\.(?!\.)/g, "$1.");
   }
 
-  function projectGroupLabel(r) {
-    if (!r || typeof r !== "object") return "Çalışma Alanı";
-    const explicit = r.repo || r.appName || r.projectName || r.project;
+  function projectGroupLabel(r, projectsById) {
+    if (!r || typeof r !== "object") return "Taslaklar";
+    if (r.projectId && projectsById && typeof projectsById.get === "function") {
+      const matched = projectsById.get(r.projectId);
+      if (matched && String(matched.title || "").trim()) return String(matched.title).trim();
+    }
+    const explicit = r.projectName || r.project || r.appName || r.repo || (r.git && r.git.repo);
     if (explicit && String(explicit).trim()) return String(explicit).trim();
-    if (r.isChat || r.kind === "chat" || r.mode === "chat") return "Hızlı Sohbet";
-    return "Çalışma Alanı";
+    if (r.ws && (r.ws.kind === "github" || r.ws.kind === "gitmapp") && String(r.ws.label || "").trim()) {
+      return String(r.ws.label).trim();
+    }
+    if (r.appId && String(r.title || "").trim()) return String(r.title).trim();
+    if (r.isChat || r.kind === "chat" || r.mode === "chat") return "Proje dışı sohbetler";
+    return "Taslaklar";
   }
 
   function compareThreads(sortBy, orderMap) {
@@ -116,12 +124,29 @@
 
     let groups = [];
     if (groupBy === "project") {
+      const projectsById = options.projectsById || null;
       const map = new Map();
       for (const item of rest) {
-        const label = projectGroupLabel(item);
-        const key = label.toLocaleLowerCase("tr");
-        if (!map.has(key)) map.set(key, { key, label, items: [], latest: 0 });
+        const label = projectGroupLabel(item, projectsById);
+        const isLoose = label === "Proje dışı sohbetler" || label === "Taslaklar";
+        const key = !isLoose && item.projectId
+          ? "proj:" + item.projectId
+          : label.toLocaleLowerCase("tr");
+        if (!map.has(key)) {
+          map.set(key, {
+            key,
+            label,
+            projectId: !isLoose ? (item.projectId || null) : null,
+            repo: !isLoose ? (item.repo || item.git?.repo || (item.ws?.kind === "github" ? item.ws.label : "") || "") : "",
+            appId: !isLoose ? (item.appId || null) : null,
+            items: [],
+            latest: 0
+          });
+        }
         const bucket = map.get(key);
+        if (!bucket.projectId && !isLoose && item.projectId) bucket.projectId = item.projectId;
+        if (!bucket.repo && !isLoose) bucket.repo = item.repo || item.git?.repo || (item.ws?.kind === "github" ? item.ws.label : "") || "";
+        if (!bucket.appId && !isLoose && item.appId) bucket.appId = item.appId;
         bucket.items.push(item);
         const t = Number(item.u || item.at || 0);
         if (t > bucket.latest) bucket.latest = t;
@@ -129,6 +154,9 @@
       groups = Array.from(map.values()).map((bucket) => ({
         key: bucket.key,
         label: bucket.label,
+        projectId: bucket.projectId,
+        repo: bucket.repo,
+        appId: bucket.appId,
         items: bucket.items.sort(cmp),
         latest: bucket.latest
       }));
@@ -361,7 +389,7 @@
                   ${groupBy === "flat" && html`<${Icon} n="check" s=${13}/>`}
                 </button>
                 <button type="button" role="menuitemradio" aria-checked=${groupBy === "project"} class=${groupBy === "project" ? "is-on" : ""} onClick=${() => { onGroupBy?.("project"); setOpen(false); }}>
-                  <span>Proje / depo</span>
+                  <span>Projeler</span>
                   ${groupBy === "project" && html`<${Icon} n="check" s=${13}/>`}
                 </button>
               </div>
@@ -577,6 +605,7 @@
       SidebarFilterMenu,
       FeedbackDialog,
       relativeTimeShort,
+      projectGroupLabel,
       organizeThreads,
       buildFeedbackPayload,
       normalizeErrorCopy
@@ -585,6 +614,7 @@
 
   root.GitmappAntigravityChrome = {
     relativeTimeShort,
+    projectGroupLabel,
     organizeThreads,
     buildFeedbackPayload,
     normalizeErrorCopy,

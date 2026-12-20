@@ -48,6 +48,7 @@ import { registerCapLab } from "./cap-lab.mjs";
 import { registerCodeAgent } from "./code-agent.mjs";
 import { registerDot } from "./dot.mjs";
 import { registerMultiRepo } from "./multi-repo.mjs";
+import { registerProjects } from "./projects.mjs";
 import { listOpenDevelopments, OTI_LEADERSHIP_CONDUCT, detectBrevityPreference } from "./dot-brain.mjs";
 import { registerDotWorkspace } from "./dot-workspace.mjs";
 import { registerDotMail } from "./dot-mail.mjs";
@@ -3173,6 +3174,7 @@ async function otiFallbackChat(user, messages, options = {}) {
   return out.text.trim();
 }
 multiRepo = registerMultiRepo({ db, route, need, ghApi, resolveRoute, chatWith, useAi, clientIp });
+registerProjects({ db, route, need, rid });
 const otiService = registerDot({ db, route, need, codeAgent, isAdmin, encKey, decKey,
   userPrefix: "/api/dot", reconcileJob: (id, job) => jobFor({ id }, job), ownApp, ghApi, ttsAvailable: ttsAvailableFor, multiRepo,
   keys: dotOpenAIKeys, model: () => E.DOT_REALTIME_MODEL?.trim() || "gpt-realtime-2.1",

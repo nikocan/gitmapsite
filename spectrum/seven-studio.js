@@ -543,8 +543,12 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   // Local drafts are already saved. A queued cloud write must stay in the session that created it.
   if(!pd.token||pd.token!==TOK.get())return;
   const body={key:pd.key,u:Date.now(),msgs:chatSlim(pd.msgs)};
-  if(keep&&API){try{fetch(API+"/api/me/chats",{method:"PUT",keepalive:true,headers:{"Content-Type":"application/json",Authorization:"Bearer "+pd.token},body:JSON.stringify(body)}).catch(()=>{})}catch(e){}}else api("PUT","/api/me/chats",body).catch(()=>{})};
- useEffect(()=>{if(!auth.user||!st.msgs.length)return;chatPend.current={key:scope,msgs:st.msgs,token:TOK.get()};clearTimeout(chatPushT.current);chatPushT.current=setTimeout(()=>chatFlush(false),2500)},[st.msgs,busy,scope]);
+  if(keep&&API){try{fetch(API+"/api/me/chats",{method:"PUT",keepalive:true,headers:{"Content-Type":"application/json",Authorization:"Bearer "+pd.token},body:JSON.stringify(body)}).catch(()=>{})}catch(e){}}else api("PUT","/api/me/chats",body).catch(()=>{});
+  if(pd.chatId&&window.GitmappProjectWorkspace?.buildConversationSyncPayload){
+   const syncBody=window.GitmappProjectWorkspace.buildConversationSyncPayload({id:pd.chatId,project_id:pd.projectId||null,session_key:pd.key,title:pd.title||"",kind:"dev",branch:pd.branch||"",work_mode:pd.workMode||"hizli",status:pd.busy?"running":"idle",msgs:chatSlim(pd.msgs)});
+   if(keep&&API){try{fetch(API+"/api/conversations/sync",{method:"POST",keepalive:true,headers:{"Content-Type":"application/json",Authorization:"Bearer "+pd.token},body:JSON.stringify(syncBody)}).catch(()=>{})}catch(e){}}else api("POST","/api/conversations/sync",syncBody).catch(()=>{});
+  }};
+ useEffect(()=>{if(!auth.user||!st.msgs.length)return;chatPend.current={key:scope,chatId:st.chatId||null,projectId:st.projectId||null,title:st.title||"",branch:st.gitContext?.name||"",workMode:prefs.mode||"hizli",busy,msgs:st.msgs,token:TOK.get()};clearTimeout(chatPushT.current);chatPushT.current=setTimeout(()=>chatFlush(false),2500)},[st.msgs,busy,scope,st.chatId,st.projectId]);
  useEffect(()=>()=>chatFlush(false),[scope]);
  useEffect(()=>{const h=()=>chatFlush(true);addEventListener("pagehide",h);return()=>{removeEventListener("pagehide",h);chatFlush(false)}},[]);
  const recordKey="templateRows:"+scope;
@@ -2439,10 +2443,19 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
  function chatBusy(){if(busy||todo?.running){toast("Süren iş bitince sohbet değiştirilebilir");return true}return false}
  function newChat(){
   if(chatBusy()||!closeFocus())return false;setSkillDialog(false);
+  const prevMsgs=st.msgs,prevChatId=st.chatId||null;
   const list=archivedChats(LS.get(chatKey,[])||[]);
   if(!LS.set(chatKey,list))toast("Cihazda yer kalmadı · önceki sohbet saklanamadı");
+  const nextChatId=crypto.randomUUID();
   stopRef.current=true;lastRetry.current=null;setFlowOpen({});setItemEdit(null);setPlan(null);setTodo(null);setAtts([]);setFlowRefs([]);setInput("");setQueue([]);
-  setSt(s=>({...s,msgs:[],billingRoute:null,chatId:crypto.randomUUID()}));setChatVer(v=>v+1);
+  setSt(s=>({...s,msgs:[],billingRoute:null,chatId:nextChatId}));setChatVer(v=>v+1);
+  if(auth.user&&API_ON&&window.GitmappProjectWorkspace?.buildConversationSyncPayload){
+   if(prevMsgs.length&&prevChatId){
+    api("POST","/api/conversations/sync",window.GitmappProjectWorkspace.buildConversationSyncPayload({id:prevChatId,project_id:st.projectId||null,session_key:scope,title:chatTitle(prevMsgs),kind:"dev",branch:st.gitContext?.name||"",work_mode:prefs.mode||"hizli",status:"idle",msgs:chatSlim(prevMsgs)})).catch(()=>{});
+   }
+   api("POST","/api/conversations/sync",window.GitmappProjectWorkspace.buildConversationSyncPayload({id:nextChatId,project_id:st.projectId||null,session_key:scope,title:st.title||"Yeni sohbet",kind:"dev",branch:st.gitContext?.name||"",work_mode:prefs.mode||"hizli",status:"idle",msgs:[]})).catch(()=>{});
+  }
+  dispatchEvent(new Event("gm:sessions"));
   requestAnimationFrame(()=>document.querySelector("textarea.gta")?.focus());
   return true;
  }
@@ -2458,7 +2471,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
  function deleteChat(id){for(const prefix of ["studioPlan:","studioTodo:"])LS.del(prefix+analysisKey(scope,id));LS.set(chatKey,(LS.get(chatKey,[])||[]).filter(x=>x.id!==id));setChatVer(v=>v+1)}
  const chatList=useMemo(()=>(LS.get(chatKey,[])||[]).map(({id,title,at,n,plan})=>({id,title,at,n,plan})),[chatKey,chatVer]);
  const userTurns=st.msgs.filter(m=>m.role==="user").length;
- useEffect(()=>{window.__gmChats={scope,project:{title:st.title||"",appId:st.appId||null,work:(sessList(account).find(x=>x.key===scope)?.name)||"",emoji:st.emoji,color:st.color,saved:!!st.appId,html:!!st.html,branch:st.gitContext?.name||null,base:st.gitContext?.base||null,source:st.gitContext?.source||null},active:{id:st.chatId||null,title:chatTitle(st.msgs),n:userTurns,busy},list:chatList};dispatchEvent(new Event("gm:chats"))},[scope,st.title,st.emoji,st.appId,!!st.html,st.chatId,userTurns,busy,chatList,st.gitContext?.name]);
+ useEffect(()=>{window.__gmChats={scope,project:{projectId:st.projectId||null,projectName:st.projectName||st.title||"",title:st.title||"",appId:st.appId||null,work:(sessList(account).find(x=>x.key===scope)?.name)||"",emoji:st.emoji,color:st.color,saved:!!st.appId,html:!!st.html,branch:st.gitContext?.name||null,base:st.gitContext?.base||null,source:st.gitContext?.source||null},active:{id:st.chatId||null,title:chatTitle(st.msgs),n:userTurns,busy},list:chatList};dispatchEvent(new Event("gm:chats"))},[scope,st.projectId,st.projectName,st.title,st.emoji,st.appId,!!st.html,st.chatId,userTurns,busy,chatList,st.gitContext?.name]);
  useEffect(()=>()=>{window.__gmChats=null;dispatchEvent(new Event("gm:chats"))},[]);
  const pageMergePrompt=(page,name)=>"PROJEYE YENİ SAYFA EKLE — Aşağıdaki HTML ayrı bir sohbette hazırlanan “"+name+"” sayfasıdır. Bunu mevcut uygulamaya yeni bir ekran/sayfa olarak ekle: menüye ve gezinmeye bağlantı koy, mevcut tasarım diliyle (renk, yazı, bileşen) uyumlu hâle getir, içeriğini ve işlevlerini koru. Var olan ekranları ve verileri bozma.\n\n```html\n"+String(page).slice(0,60000)+"\n```";
  // v5.78 — otomatik kayıt: taslak ve yayınlanmamış projeler sessizce hesaba kaydedilir (yayındaki proje Yayınla ile güncellenir)
@@ -2493,11 +2506,11 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
  useEffect(()=>{if(!st.html&&!st.msgs.length)return;
   const lastU=st.msgs.findLast(m=>m.role==="user"&&m.content),lw=st.msgs.findLast(m=>m.log);const run=busy||!!todo?.running;
   const prev=sessList(account).find(x=>x.key===scope);if(!prev&&!lastU)return;
-  sessPut(account,{key:scope,appId:st.appId||null,draftId:st.draftId,git:st.gitContext?{source:st.gitContext.source,repo:st.gitContext.repo||null,name:st.gitContext.name,base:st.gitContext.base||null}:null,title:st.title||"",emoji:st.emoji,color:st.color,ws:sessWs(st),
+  sessPut(account,{key:scope,projectId:st.projectId||prev?.projectId||null,projectName:st.projectName||prev?.projectName||st.title||"",appId:st.appId||null,draftId:st.draftId,git:st.gitContext?{source:st.gitContext.source,repo:st.gitContext.repo||null,name:st.gitContext.name,base:st.gitContext.base||null}:null,title:st.title||"",emoji:st.emoji,color:st.color,ws:sessWs(st),
    ...(()=>{const firstU=st.msgs.find(m=>m.role==="user"&&m.content&&!/^(Otomatik düzeltme|OTOMATİK|Kullanıcı önizlemede)/i.test(String(m.content)));return prev?.named?{}:{name:firstU?(firstU.scope?.title||scShort(firstU.content,46)):(prev?.name||st.title||"")}})(),kind:"dev",
    prompt:lastU?String(lastU.content).replace(/\s+/g," ").slice(0,80):(prev?.prompt||""),at:run||!prev||prev.key!==scope||lastU?.content!==prev?.lastAsk?Date.now():prev.at,lastAsk:lastU?.content||"",
    ...(()=>{const fin=prev?.key===scope&&prev?.status==="running"&&!run,bad=lw?.log&&studioFailed(lw.log);return {status:run?"running":awaitingTool?"waiting":lw?.log?.stopped?"idle":bad?"error":fin?"done":prev?.status==="done"?"done":"idle",unread:fin?document.hidden:!!(prev?.unread&&document.hidden),note:fin&&bad?"Tamamlanamadı":""}})(),job:run?(lw?.log?.job||jobRef.current||null):null,lastJob:lw?.log?.job||jobRef.current||prev?.lastJob||null,jobs:[...new Set([lw?.log?.job,jobRef.current,...(Array.isArray(prev?.jobs)?prev.jobs:[])].filter(Boolean))].slice(0,12),awaitingTool:awaitingTool||null});
- },[scope,st.title,st.msgs.length,busy,!!todo?.running,st.appId,!!st.html,st.gitContext?.name,awaitingTool]);
+ },[scope,st.projectId,st.projectName,st.title,st.msgs.length,busy,!!todo?.running,st.appId,!!st.html,st.gitContext?.name,awaitingTool]);
  // v5.80 — oturum dalı: her üretimden sonra dala otomatik commit; otomatik PR aç/güncelle ve birleştirme
  function workBranchName(text){
   const base=String(text||"").toLowerCase()
@@ -2784,7 +2797,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
      ["github","Depo & Amaç Planlama",()=>setPipelineModal({tab:"repo",repo:st.gitContext?.repo||st.githubRepo||""}),false,"repo-pipeline"],["plug","Bağlantılar & Masaüstü",()=>setPipelineModal({tab:"delivery",repo:st.gitContext?.repo||st.githubRepo||""}),false,"delivery-hub"],["star","Ödüllü Web & Sunum",()=>setAwardOpen(true),false,"award-showcase"],["sparkles","Siteyi /jüri ile puanla",runJury,false,"run-jury"],["wrench","Araç takımı",()=>go("araclar"),false,"araclar"],
      ["list","Bu sohbetteki işler",()=>setFhOpen(true),!st.msgs.length,"conversation-tasks"],["gem","Kullanım",()=>dispatchEvent(new CustomEvent("gm:dock-panel",{detail:"kullanim"})),false,"usage"],["copy","Etkinlik",openActivity,false,"activity"],["more","Oturum işlemleri",()=>dispatchEvent(new CustomEvent("gm:dock-panel",{detail:"more"})),false,"session-actions"],
      ["list","Arka plan görevleri",tasksOpen,false,"tasks"],["undo","Önceki sürüme dön",undo,!versions.length||busy,"t-undo"],
-     ["history","Sürüm geçmişi",()=>setHist(true),!versions.length||busy,"t-hist"],["plus","Yeni sohbet",()=>dispatchEvent(new CustomEvent("gm:newsess",{detail:{}})),saving,"ws-newchat"],
+     ["history","Sürüm geçmişi",()=>setHist(true),!versions.length||busy,"t-hist"],["plus","Yeni proje ve ortam",()=>dispatchEvent(new CustomEvent("gm:newsess",{detail:{}})),saving,"ws-newchat"],
      ["folder","Bu sayfayı projeye ekle",()=>st.html&&dispatchEvent(new CustomEvent("gm:addpage",{detail:{html:resolve(st.html),title:st.title||"Yeni sayfa",appId:st.appId||null}})),busy||!st.html,"ws-addpage"],
      ["folder","Proje alanı",openActivity,false,"project-space"],["chat","Bu projedeki sohbetler",()=>setTimeout(()=>setCcMenu("chats")),false,"chats"],["list","Radar ve yapılacaklar",()=>setTimeout(()=>setCcMenu("radar")),false,"radar"],["sparkles","Asistan (⌘J)",()=>dispatchEvent(new Event("gm:cp")),false,"asistan"],
      ...FLOW_MODES.map(([k,l])=>["list","Akış: "+l+((GS.flow||"normal")===k?" ✓":""),()=>gsSet({flow:k}),false,"fl-"+k])

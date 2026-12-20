@@ -99,7 +99,7 @@
 <link rel="stylesheet" href="spectrum/studio-stage.css?v=9.52.18">
 <link rel="stylesheet" href="spectrum/dot-aurora.css?v=9.52.19">
 <link rel="stylesheet" href="spectrum/info-help.css?v=9.52.9">
-<link rel="stylesheet" href="spectrum/antigravity-craft.css?v=9.27.3">
+<link rel="stylesheet" href="spectrum/antigravity-craft.css?v=9.52.21">
 <link rel="stylesheet" href="spectrum/assistant-creator.css?v=9.52.9">
 <link rel="stylesheet" href="spectrum/celebration-fx.css?v=9.52.9">
 <link rel="stylesheet" href="spectrum/antigravity-mobile-clean.css?v=9.43.1">
@@ -200,7 +200,8 @@
 <script src="spectrum/welcome-auth.js?v=9.34.0"></script>
 <script src="spectrum/studio-flow-stage.js?v=9.25.0"></script>
 <script src="spectrum/antigravity-workbench.js?v=9.52.14"></script>
-<script src="spectrum/antigravity-chrome.js?v=9.50.7"></script>
+<script src="spectrum/project-workspace.js?v=9.52.21"></script>
+<script src="spectrum/antigravity-chrome.js?v=9.52.21"></script>
 <script src="spectrum/top-menu-drawer.js?v=9.35.0"></script>
 <script src="spectrum/antigravity-award-showcase.js?v=9.52.6"></script>
 <script src="spectrum/antigravity-discovery-hub.js?v=9.52.6"></script>
@@ -293,6 +294,7 @@ const {ExecutionPolicyPill,AntigravityMentionMenu,PromptBlueprintBar,SupervisorS
 const {CompactAppearancePanel,SahneHeaderSwitcher,HomeSahneBar,SahneSettingsSection}=window.GitmappSahneUI=window.GitmappSahneCreateUI({React,html,Icon:props=>React.createElement(Icon,props),ShellAccentPicker});
 const {GitmappProPage,ProCheckoutModal,AccountBillingSection,AdminStoreLaunchPanel}=window.GitmappStorePro({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m})),copyText:(...a)=>copyText(...a),go:v=>{location.hash="#"+v},openAuth:m=>dispatchEvent(new CustomEvent("gm:open-auth",{detail:m||""}))});
 window.__gmAccountBillingSection=AccountBillingSection;window.__gmAdminStoreLaunchPanel=AdminStoreLaunchPanel;
+const {ProjectCreateDialog,MoveToProjectDialog,resolveNewChatAction,mergeSidebarProjects,buildConversationSyncPayload,readCachedProjects,writeCachedProjects}=window.__gmProjectWorkspace=window.GitmappProjectWorkspace.create({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),toast:m=>window.__gmToast?.(m)});
 const {OtiNightVeil,LiveVoiceDock,SidebarFilterMenu,FeedbackDialog,relativeTimeShort,organizeThreads,normalizeErrorCopy}=window.__gmChrome=window.GitmappAntigravityChrome.create({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),toast:m=>window.__gmToast?.(m)});
 const {TopWorkspaceDrawer}=window.GitmappTopMenuDrawer({React,html,Icon:props=>React.createElement(Icon,props)});
 const {AwardWebShowcase}=window.GitmappAwardShowcase({React,html,Icon:props=>React.createElement(Icon,props)});
@@ -353,8 +355,13 @@ const ContentReportDialog=p=>p.open?React.createElement(LazyContentReportDialog,
 const AdminComplianceReports=lazyView("download-legal",()=>getGmDlLegal()?.AdminComplianceReports,"Uyumluluk raporları yükleniyor…");
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.52.20";
+const VERSION="9.52.21";
 const CHANGELOG=[
+ {v:"9.52.21",date:"2026-12-20",items:[
+  "Proje ve Sohbet (Proje → Sohbet) mimarisi eklendi: sunucuda workspace_projects, workspace_project_resources ve workspace_conversations tabloları ile /api/projects ve /api/conversations uç noktaları kuruldu; projeyi silmek bağlı sohbetleri silmez, proje dışına taşır.",
+  "Sol menüde proje gruplaması varsayılan yapıldı ve düzeltildi (projectId, projectName, git.repo, ws.label, appId+title); boş projeler, kaynak sayısı rozeti, her proje için ‘+’ yeni sohbet düğmesi ve her sohbet satırında ‘Projeye taşı’ eylemi eklendi.",
+  "Yeni proje oluşturma ve sohbet taşıma pencereleri (ProjectCreateDialog, MoveToProjectDialog) ile birleşik Yeni sohbet davranışı eklendi: açık projedeyken ‘Yeni sohbet’ aynı projede temiz sohbet açar, Stüdyo içi sohbetler /api/conversations/sync ile eşitlenir ve proje dışı sohbetler tek hamlede projeye dönüştürülebilir."
+ ]},
  {v:"9.52.20",date:"2026-12-20",items:[
   "Bildirimler açılmama hatası giderildi: biten, yarım kalan ve başarısız Stüdyo işleri artık oturum geçmişinde (lastJob, jobs) tutulur; bir bildirime dokununca ilgili proje doğrudan açılır, bağlı proje bulunamazsa sabit uyarı şeridinde ‘Projelerim’i aç’ düğmesi çıkar.",
   "Bildirimler paneli Gitmapp’e özel yeniden tasarlandı: kaydırırken kaybolmayan sabit başlık, sekmeler (Tümü, Okunmamış, Dikkat, Hatırlatmalar) ve alt çubuk; tarih gruplaması (Bugün, Dün, Daha önce), durum renkli ikonlar ve sadeleştirilmiş başlıklar eklendi.",
@@ -2311,9 +2318,9 @@ function deployProfile(repo,pkg){
 <script src="spectrum/studio-delivery.js?v=9.24.0"></script>
 <script src="spectrum/project-qr.js?v=9.33.0"></script>
 <script src="spectrum/mobile-transfer.js?v=9.52.7"></script>
-<script src="spectrum/seven-studio.js?v=9.52.20"></script>
+<script src="spectrum/seven-studio.js?v=9.52.21"></script>
 <script src="spectrum/seven-catalog.js?v=9.52.7"></script><script src="spectrum/start-showcase.js?v=9.29.0"></script>
-<script src="spectrum/seven-pages.js?v=9.52.18"></script>
+<script src="spectrum/seven-pages.js?v=9.52.21"></script>
 <script>
 const getPublishCenterMod=()=>_lazyMods.publishCenter||(_lazyMods.publishCenter=window.GitmappPublishCenter?window.GitmappPublishCenter({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m})),API,getToken:()=>TOK.get(),getBusiness,STORE_CATS2,slugify2,ONB,GS,AppIcon,GuideLink,Assistant,RadarReview,UiDialog}):null);
 const PublishCenter=lazyView("publish-center",()=>getPublishCenterMod()?.PublishCenter,"Yayın Merkezi yükleniyor…");
@@ -2564,7 +2571,16 @@ function App(){
  useEffect(()=>{if(sessAcct==="guest")return;sessPull(sessAcct);const f=()=>sessPush(sessAcct);addEventListener("gm:sessions",f);const v=()=>{if(!document.hidden)sessPull(sessAcct)};addEventListener("visibilitychange",v);return()=>{removeEventListener("gm:sessions",f);removeEventListener("visibilitychange",v)}},[sessAcct]);const [sessAll,setSessAll]=useState(false);const [hMenu,setHMenu]=useState(null);
  useEffect(()=>{if(!hMenu)return;const h=e=>{if(!e.target.closest(".h-menu,.h-more"))setHMenu(null)};document.addEventListener("pointerdown",h);return()=>document.removeEventListener("pointerdown",h)},[hMenu]);
  useEffect(()=>{const r=()=>setSessions(sessList(sessAcct));r();addEventListener("gm:sessions",r);return()=>removeEventListener("gm:sessions",r)},[sessAcct]);
- const [sideGroup,setSideGroup]=useState(()=>LS.get("gm:sbGroup","flat")==="project"?"project":"flat");
+ const [sideGroup,setSideGroup]=useState(()=>LS.get("gm:sbGroup","project")==="flat"?"flat":"project");
+ const [workspaceProjects,setWorkspaceProjects]=useState(()=>readCachedProjects(LS,sessAcct));
+ const [projectCreateState,setProjectCreateState]=useState(null);
+ const [moveTarget,setMoveTarget]=useState(null);
+ const refreshWorkspaceProjects=useCallback(async()=>{
+  if(!auth.user||!apiOn)return;
+  try{const j=await api("GET","/api/projects");if(Array.isArray(j?.projects)){setWorkspaceProjects(j.projects);writeCachedProjects(LS,sessAcct,j.projects)}}catch{}
+ },[auth.user?.id,apiOn,sessAcct]);
+ useEffect(()=>{setWorkspaceProjects(readCachedProjects(LS,sessAcct));if(auth.user&&apiOn)void refreshWorkspaceProjects()},[sessAcct,auth.user?.id,apiOn,refreshWorkspaceProjects]);
+ const projectsById=useMemo(()=>new Map((workspaceProjects||[]).map(p=>[p.id,p])),[workspaceProjects]);
  const [sideSort,setSideSort]=useState(()=>LS.get("gm:sbSort","recent")||"recent");
  const [sideShow,setSideShow]=useState(()=>LS.get("gm:sbShow","all")||"all");
  const [sidePinned,setSidePinned]=useState(()=>Array.isArray(LS.get("gm:sbPinned",[]))?LS.get("gm:sbPinned",[]):[]);
@@ -2663,6 +2679,78 @@ function App(){
   if(!canLeaveStudio("ana"))return;
   beginProjectChange(true);track("new_session",{category:"chat"});workspaceSetChat(sessAcct,crypto.randomUUID());setPinnedChatScope(generalChatScope(sessAcct));setViewS("ana");history.replaceState(null,"","#ana");
   setChatEpoch(n=>n+1);setMore(false);setCp(true,false);
+ };
+ const startUnifiedNewChat=async targetProject=>{
+  const studioHasProject=!!(chats?.project&&(chats.project.appId||chats.project.html||chats.project.projectId||chats.project.source));
+  const decision=resolveNewChatAction({view:viewRef.current,cp,studioHasProject,targetProject});
+  if(decision.action==="new_project"){setProjectCreateState({sourceSession:null});return true}
+  if(decision.action==="project_chat"){
+   const proj=decision.project;
+   const mode=(LS.get("nsLast",{})||{}).mode||((LS.get("studioPrefs",{})||{}).mode)||"hizli";
+   if(!proj){
+    if(viewRef.current==="studio"&&!cp){
+     const ok=await cpStudio({t:"sohbetYeni",fresh:false,mod:mode},()=>true);
+     if(ok!==false){setMore(false);setCp(false);return true}
+    }
+    return startBlankChat();
+   }
+   const ticket=beginProjectChange();if(ticket===null)return false;
+   const active=()=>projectActive(ticket);
+   setMore(false);setCp(false);
+   const appRes=Array.isArray(proj.resources)?proj.resources.find(r=>r.kind==="gitmapp_app"):null;
+   const repoRes=Array.isArray(proj.resources)?proj.resources.find(r=>r.kind==="github_repo"):null;
+   const targetAppId=proj.appId||appRes?.ref||null;
+   const targetRepo=proj.repo||repoRes?.ref||"";
+   const targetProjId=proj.projectId||proj.id||null;
+   const targetProjName=proj.label||proj.title||"";
+   try{
+    if(targetAppId&&apiOn){
+     const j=await api("GET","/api/apps/"+targetAppId);if(!active())return false;
+     setIncoming({html:j.app.html||"",title:j.app.title||targetProjName,emoji:j.app.emoji||proj.emoji||"📁",color:j.app.color||proj.color||"#5e5ce6",appId:j.app.id,projectId:targetProjId,projectName:targetProjName,promptSkills:j.app.meta?.promptSkills,memory:j.app.meta?.memory,msgs:[],live:j.app.status==="published"});
+     setView("studio");await wait(500);
+     if(active())await cpStudio({t:"sohbetYeni",fresh:false,mod:mode},active);
+     return true;
+    }
+    if(targetRepo){
+     if(auth.user&&apiOn){
+      const id=await ghAppFor(targetRepo);if(!active())return false;
+      const info=await api("GET","/api/apps/"+id);if(!active())return false;
+      const base=info.app.meta?.default_branch||"main";
+      let d={html:"",head:null};
+      try{d=await api("GET","/api/apps/"+id+"/git/branch?source=github&name="+encodeURIComponent(base)+"&repo="+encodeURIComponent(targetRepo))}catch{}
+      if(!active())return false;
+      setIncoming({html:d.html||"",title:targetProjName||info.app.title,emoji:proj.emoji||info.app.emoji||"🐙",color:proj.color||info.app.color||"#24292f",appId:id,projectId:targetProjId,projectName:targetProjName,gitContext:{source:"github",repo:targetRepo,name:base,head:d.head,base},msgs:[]});
+      setView("studio");return true;
+     }
+     setStartEnv({repo:targetRepo,defaultBranch:"main",branch:"main"});
+     setIncoming({html:"",title:targetProjName,emoji:proj.emoji||"📁",color:proj.color||"#5e5ce6",projectId:targetProjId,projectName:targetProjName,gitContext:{source:"github",repo:targetRepo,name:"main",base:"main"},msgs:[]});
+     setView("studio");return true;
+    }
+    setIncoming({html:"",title:targetProjName,emoji:proj.emoji||"📁",color:proj.color||"#5e5ce6",projectId:targetProjId,projectName:targetProjName,msgs:[]});
+    setView("studio");return true;
+   }catch(e){if(active())toast(e?.message||"Proje açılamadı");return false}
+  }
+  return startBlankChat();
+ };
+ const handleProjectCreated=(proj,sourceSession)=>{
+  if(!proj||!proj.id)return;
+  setWorkspaceProjects(prev=>{const next=[proj,...(prev||[]).filter(p=>p.id!==proj.id)];writeCachedProjects(LS,sessAcct,next);return next});
+  if(sourceSession?.key){
+   sessPatch(sessAcct,sourceSession.key,{projectId:proj.id,projectName:proj.title});
+   sessEmit();
+  }
+ };
+ const handleMoveSession=async(session,project)=>{
+  if(!session?.key)return;
+  const nextProjId=project?project.id:null;
+  const nextProjName=project?project.title:"";
+  sessPatch(sessAcct,session.key,{projectId:nextProjId,projectName:nextProjName});
+  if(auth.user&&apiOn){
+   await api("POST","/api/conversations/sync",buildConversationSyncPayload({session_key:session.key,project_id:nextProjId,title:sessName(session),kind:session.kind==="chat"?"chat":session.kind==="kreator"?"kreator":"dev",branch:session.git?.name||""}));
+   void refreshWorkspaceProjects();
+  }
+  toast(project?`“${sessName(session)}” → “${project.title}” projesine taşındı`:"Sohbet proje dışına alındı");
+  sessEmit();
  };
  const newThread=()=>cp?startBlankChat():newWork();
  newShortcut.current=newThread;
@@ -3568,7 +3656,10 @@ function App(){
   if(((openDevs?.activeBranches||[]).some(b=>(appId&&b.appId===appId)||(br&&b.branch===br)))||(br&&br!=="main"))return "running";
   return "";
  };
- const organized=organizeThreads(orderedSessions,{pinnedKeys:sidePinned,archivedKeys:sideArchived,groupBy:sideGroup,sortBy:sideSort,show:sideShow});
+ const organized=organizeThreads(orderedSessions,{pinnedKeys:sidePinned,archivedKeys:sideArchived,groupBy:sideGroup,sortBy:sideSort,show:sideShow,projectsById});
+ const sidebarGroups=sideGroup==="project"&&sideShow==="all"
+  ?mergeSidebarProjects({workspaceProjects,organizedGroups:organized.groups,myApps})
+  :organized.groups;
  const renderThreadRow=r=>{
   const st=sessSt(r),attention=st==="err"||st==="wait"||r.save==="failed"||r.save==="review";
   const label=st==="wait"?"Girdi gerekiyor":r.save==="review"?"İnceleme gerekiyor":r.save==="failed"?"Kaydedilemedi":"Hata";
@@ -3586,6 +3677,7 @@ function App(){
      st==="done"&&html`<i role="img" class="thread-done" title="Tamamlandı" aria-label="Tamamlandı"><${Icon} n="check" s=${13}/></i>`}
    </button>
    <div class="thread-row-acts">
+    <button type="button" class="thread-row-act" aria-label="Projeye taşı" title="Projeye taşı" onClick=${e=>{e.stopPropagation();setMoveTarget(r)}}><${Icon} n="folder" s=${13}/></button>
     <button type="button" class=${"thread-row-act"+(isPinned?" is-pinned":"")} aria-label=${isPinned?"Sabitlemeyi kaldır":"Sabitle"} title=${isPinned?"Sabitlemeyi kaldır":"Sabitle"} onClick=${e=>{e.stopPropagation();togglePinKey(r.key)}}><${Icon} n="pin" s=${13}/></button>
     <button type="button" class="thread-row-act" aria-label=${isArchived?"Arşivden çıkar":"Arşivle"} title=${isArchived?"Arşivden çıkar":"Arşivle"} onClick=${e=>{e.stopPropagation();toggleArchiveKey(r.key)}}><${Icon} n="archive" s=${13}/></button>
    </div>
@@ -3598,7 +3690,7 @@ function App(){
   <div class="sheet-close thread-head" ...${mobile?mobileCloseSwipe:desktopSwipe}>
    ${railPage!=="history"&&html`<button class="thread-back" type="button" aria-label="Geçmişe dön" onClick=${()=>changeRail("history")}><${Icon} n="arrowLeft" s=${21}/></button>`}
    ${mobile&&!railSearch&&!railTools?html`<button class="thread-search gm-mob-drawer-search" type="button" aria-label="Sohbet, proje ve sayfa ara" title="Ara" onClick=${()=>changeRail("search")}><${Icon} n="search" s=${16}/><span>Sohbet ara…</span></button>
-    <button class="gm-mob-drawer-new" type="button" aria-label="Yeni sohbet" title="Yeni sohbet" onClick=${()=>{resetRail();setMore(false);startBlankChat()}}><${Icon} n="edit" s=${18}/></button>
+    <button class="gm-mob-drawer-new" type="button" aria-label="Yeni sohbet" title="Yeni sohbet" onClick=${()=>{resetRail();setMore(false);void startUnifiedNewChat()}}><${Icon} n="edit" s=${18}/></button>
     <button class="thread-close" type="button" aria-label="Menüyü kapat" onClick=${closeMobileMenu}><${Icon} n="x" s=${19}/></button>`
    :html`<strong>${railSearch?"Ara":railTools?"Çalışma alanı":"Gitmapp"}</strong>
     ${!railSearch&&html`<button class="thread-search" type="button" aria-label="Sohbet, proje ve sayfa ara" title="Ara" onClick=${()=>changeRail("search")}><${Icon} n="search" s=${22}/></button>`}
@@ -3607,13 +3699,13 @@ function App(){
   <div key=${railPage} class="thread-scroll" onScroll=${e=>{const on=e.currentTarget.scrollTop>10;if(on!==threadScrolled)setThreadScrolled(on)}}>
    ${railSearch&&sidebarSearch()}
    ${railTools?html`<div class=${mobile?"sheet-grid":"navs"} aria-label="Çalışma alanı">
-     <button class="thread-work" type="button" onClick=${()=>{setMore(false);newWork()}}><${Icon} n="plus" s=${19}/>Yeni çalışma</button>
+     <button class="thread-work" type="button" onClick=${()=>{setMore(false);setProjectCreateState({sourceSession:null})}}><${Icon} n="plus" s=${19}/>Yeni proje</button>
      ${mobile&&html`<button class="thread-work" type="button" onClick=${()=>{setMore(false);setTopMenuOpen(true)}}><${Icon} n="sliders" s=${19}/>Depo ve araçlar</button>`}
      <button class="thread-work" type="button" onClick=${()=>{setMore(false);window.GitmappWorkPanel.store.open()}}><${Icon} n="list" s=${19}/>İşlem adımları</button>
      ${navList(mobile)}
      ${mobile&&mobileExtras()}
     </div>`:!navQuery.trim()&&html`<div class="ag-side-top-acts">
-     <button type="button" class="ag-side-new-chat" onClick=${()=>{resetRail();setMore(false);startBlankChat()}}><${Icon} n="edit" s=${15}/><span>Yeni sohbet</span></button>
+     <button type="button" class="ag-side-new-chat" onClick=${()=>{resetRail();setMore(false);void startUnifiedNewChat()}}><${Icon} n="edit" s=${15}/><span>Yeni sohbet</span></button>
      <${SidebarFilterMenu} groupBy=${sideGroup} sortBy=${sideSort} show=${sideShow} autoPin=${sideAutoPin} archivedCount=${organized.counts.archived} unreadCount=${organized.counts.unread} onGroupBy=${changeSideGroup} onSortBy=${changeSideSort} onShow=${changeSideShow} onToggleAutoPin=${toggleSideAutoPin} onMarkAllRead=${markAllThreadsRead}/>
     </div>
     <${AntigravitySidebarQuickNav} activeView=${view} runningCount=${organized.counts.running} isAdmin=${!!auth.user?.admin} onGo=${k=>{resetRail();setMore(false);navGo(k)}} onAutomations=${()=>{resetRail();setMore(false);navGo("otomasyon")}} onCustomizations=${()=>{resetRail();setMore(false);navGo("baglantilar")}} onRemoteControl=${()=>{resetRail();setMore(false);navGo("ajanlar")}}/>
@@ -3621,17 +3713,20 @@ function App(){
     ${pinnedOpen&&html`<div class="thread-list ag-pinned-list" role="region" aria-label="Sabitlenen sohbetler">${organized.pinned.map(renderThreadRow)}</div>`}`}
     <div class="ag-side-sec-head">
      <span>${sideShow==="archived"?"Arşivlenenler":sideShow==="unread"?"Okunmamışlar":sideShow==="running"?"Çalışanlar":sideGroup==="project"?"Projeler":"Sohbetler"}</span>
-     <button type="button" class="ag-side-sec-add" aria-label="Yeni çalışma başlat" title="Yeni çalışma başlat" onClick=${()=>{resetRail();setMore(false);newWork()}}><${Icon} n="plus" s=${14}/></button>
+     <button type="button" class="ag-side-sec-add" aria-label="Yeni proje" title="Yeni proje oluştur" onClick=${()=>{resetRail();setMore(false);setProjectCreateState({sourceSession:null})}}><${Icon} n="plus" s=${14}/></button>
     </div>
     <nav class="thread-list" aria-label="Sohbet ve çalışma geçmişi">
      ${((openDevs?.summary?.activeCount||0)>0||window.__gmStudio?.calisiyor)&&html`<div class="thread-active-group" aria-label="Teknik durum">
       ${window.__gmStudio?.calisiyor&&html`<button type="button" class="thread-link" onClick=${()=>{resetRail();navGo("studio")}}><span class="gm-live-icon" aria-hidden="true"></span><span class="gm-live-text is-running">${window.__gmStudio?.baslik||"Stüdyo çalışıyor"}</span><span class="gm-live-badge">Canlı</span></button>`}
       ${(openDevs?.summary?.activeCount||0)>0&&html`<button type="button" class="thread-link ag-tech-entry" onClick=${()=>{resetRail();dispatchEvent(new CustomEvent("gm:magic-panel",{detail:{tab:"tech",open:true}}))}}><${Icon} n="layers" s=${15}/><span>Teknik Alan</span><span class="gm-live-badge">${openDevs.summary.activeCount}</span></button>`}
      </div>`}
-     ${organized.groups.length?organized.groups.map(g=>html`<${React.Fragment} key=${g.key}>
-      ${g.label&&html`<div class="ag-side-sec-head"><span><${Icon} n="folder" s=${12}/> ${g.label}</span></div>`}
+     ${sidebarGroups.length?sidebarGroups.map(g=>html`<${React.Fragment} key=${g.key}>
+      ${g.label&&html`<div class="ag-side-sec-head ag-proj-group-head">
+       <span class="ag-proj-group-title">${g.emoji?html`<span class="ag-proj-group-em" aria-hidden="true">${g.emoji}</span>`:html`<${Icon} n=${g.isUnassigned?"messageSquare":"folder"} s=${12}/>`}<span class="ag-proj-group-lbl" title=${g.label}>${g.label}</span>${g.resourceCount>0&&html`<span class="ag-proj-res-badge" title=${g.resourceCount+" bağlı kaynak"}>${g.resourceCount}</span>`}</span>
+       ${!g.isUnassigned&&sideGroup==="project"&&sideShow==="all"&&html`<button type="button" class="ag-proj-group-add" aria-label=${g.label+" projesinde yeni sohbet"} title=${g.label+" projesinde yeni sohbet"} onClick=${()=>{resetRail();setMore(false);void startUnifiedNewChat(g)}}><${Icon} n="plus" s=${13}/></button>`}
+      </div>`}
       ${g.items.map(renderThreadRow)}
-     </${React.Fragment}>`):html`<p class="thread-empty">${sideShow!=="all"?"Bu filtrede eşleşen sohbet yok.":"Sohbetlerin ve çalışmaların burada görünecek."}</p>`}
+     </${React.Fragment}>`):html`<p class="thread-empty">${sideShow!=="all"?"Bu filtrede eşleşen sohbet yok.":"Sohbetlerin ve projelerin burada görünecek."}</p>`}
     </nav>`}
   </div>
   ${!mobile&&!compact&&!railTools&&html`<div class="ag-side-env-foot" aria-label="Çalışma ortamı">
@@ -4188,6 +4283,8 @@ function App(){
   ${newBuild&&view==="guncel"&&html`<section class="upd-bar" role="status"><${Icon} n="download" s=${15}/><span>Yeni sürüm hazır: <b>v${newBuild}</b></span><button type="button" class="btn s" onClick=${doUpdate}>Şimdi yenile</button><button type="button" class="ib" aria-label="Güncelleme bilgisini kapat" onClick=${()=>setNewBuild(null)}><${Icon} n="x" s=${14}/></button></section>`}
   ${stOpen&&html`<${SettingsPanel} tab0=${stOpen} auth=${auth} toast=${toast} go=${navGo} health=${health} myApps=${myApps} onOpenFeedback=${()=>{setStOpen(null);setFbOpen(true)}} close=${()=>setStOpen(null)}/>`}
   <${FeedbackDialog} open=${fbOpen} contextView=${cp?"chat":view} appTitle=${chats?.project?.title||startEnv?.repo||""} sessionId=${SID} onClose=${()=>setFbOpen(false)}/>
+  <${ProjectCreateDialog} open=${!!projectCreateState} auth=${auth} myApps=${myApps} sourceSession=${projectCreateState?.sourceSession||null} onClose=${()=>setProjectCreateState(null)} onCreated=${handleProjectCreated}/>
+  <${MoveToProjectDialog} open=${!!moveTarget} session=${moveTarget} projects=${workspaceProjects} onClose=${()=>setMoveTarget(null)} onMove=${handleMoveSession} onCreateFromSession=${s=>setProjectCreateState({sourceSession:s})}/>
   <${AccountDeletionDialog} open=${deleteOpen} close=${()=>setDeleteOpen(false)} auth=${auth} toast=${toast}/>
   <${ContentReportDialog} open=${!!reportTarget} close=${()=>setReportTarget(null)} initialTarget=${reportTarget} auth=${auth} toast=${toast}/>
   <${AssistantCreatorModal} open=${assistantCreatorOpen} initialSeed=${assistantCreatorSeed} onClose=${()=>{setAssistantCreatorOpen(false);setAssistantCreatorSeed(null)}} auth=${auth} openAuth=${openAuth} toast=${toast} go=${navGo}/>
