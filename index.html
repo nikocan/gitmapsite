@@ -2734,7 +2734,13 @@ function App(){
  const rightOpenRef=useRef(false),rightTrigger=useRef(null);
  const setRightWebOpen=useCallback(open=>{
   if(open===rightOpenRef.current)return;
-  if(open){foreground("right");rightTrigger.current=document.activeElement}
+  if(open){
+   foreground("right");rightTrigger.current=document.activeElement;
+   const vw=window.innerWidth||1280;
+   const coord=window.GitmappLayoutSnap?.evaluatePanelCoordination?.({viewportW:vw,leftOpen:!savedCompactRef.current,rightOpen:true,studioSplitOpen:studioSplitOpenRef.current,trigger:"right-open"});
+   const shouldAuto=window.GitmappLayoutSnap?.shouldCompactLeftForRight?.(vw)??(vw>=821&&vw<1440);
+   if((coord?.collapseLeft||shouldAuto)&&!savedCompactRef.current){setCompact(true);setLeftOverlay(false)}
+  }
   rightOpenRef.current=open;
   renderRightPanel(open);
  },[]);
