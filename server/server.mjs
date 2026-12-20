@@ -34,6 +34,7 @@ import { registerWebExplorer } from "./web-explorer.mjs";
 import { registerWebGithubResearch } from "./web-github-research.mjs";
 import { registerFigmaLib } from "./figma-lib.mjs";
 import { auditOriginality } from "./design-originality.mjs";
+import { evaluateProductionHarness, registerProductionHarness } from "./production-harness.mjs";
 import { DESIGN_POLICY, designRule, existingDesignRule, DESIGN_CHOICES, designValues, cleanDesignProfile, designProfileRule } from "./design-policy.mjs";
 import { registerDesignSkills } from "./design-skills.mjs";
 import { registerCapLab } from "./cap-lab.mjs";
@@ -2142,10 +2143,14 @@ route("POST", "/api/ai/generate", async (ctx) => {
     supervisor.originality = originality;
     activity(rt, "design-originality", originality.findings.length ? "Özgünlük denetimi " + originality.findings.length + " yapay zekâ görünümü izi buldu." : "Özgünlük denetimi temiz: yapay zekâ görünümü izi yok.",
       "completed", "validation", { phase: "verify", detail: originality.findings.map(item => item.label + " → " + item.instead).slice(0, 3).join(" · ") || "Hazır gradyan, emoji ikon, cam efekti, varsayılan palet, yer tutucu ve kalıp başlık tarandı." });
+    const harness = evaluateProductionHarness(out.html, { kind, prompt: plan || prompt, supervisor, originality });
+    supervisor.harness = harness;
+    activity(rt, "production-harness", harness.summary,
+      harness.passed ? "completed" : "failed", "validation", { phase: "verify", detail: harness.gates.filter(g => g.status === "failed" || g.status === "warn").map(g => g.label).slice(0, 3).join(" · ") || "6 kapılı doğrulama tamamlandı (canlı test bekliyor)." });
     rt.signal?.throwIfAborted();
     SKILL_ENGINE.outcome(rt.skillRun, out);
     const credits = charge(user, rt, "build", usage);
-    return { ...out, skills: rt.skillsUsed, expertise: expertise.receipt, supervisor, ...(rt.antigravityProfile ? { antigravityProfile: rt.antigravityProfile } : {}), skillFocus: rt.skillFocus, skillRun: rt.skillRun || undefined, model, provider: rt.provider, spent: rt.credits, credits, usage, swapped: rt.swapped || undefined, capTools: rt.capTools, ...(rt.webResearch ? { webResearch: rt.webResearch } : {}), ...(rt.repoContext ? { repoContext: rt.repoContext } : {}) };
+    return { ...out, skills: rt.skillsUsed, expertise: expertise.receipt, supervisor, harness, ...(rt.antigravityProfile ? { antigravityProfile: rt.antigravityProfile } : {}), skillFocus: rt.skillFocus, skillRun: rt.skillRun || undefined, model, provider: rt.provider, spent: rt.credits, credits, usage, swapped: rt.swapped || undefined, capTools: rt.capTools, ...(rt.webResearch ? { webResearch: rt.webResearch } : {}), ...(rt.repoContext ? { repoContext: rt.repoContext } : {}) };
   };
   if (body.stream === true && body.job === true && user) return aiJob(ctx, rt, messages, fin, cur && !refConversion ? "update" : "build", prompt.slice(0, 120));
   if (body.stream === true) return aiStream(ctx, rt, messages, fin);
@@ -3945,6 +3950,7 @@ personalAgentCloud = registerPersonalAgentCloud({
 // Beceri motoru: sektör yazılımı planları, tasarım ve kalite becerileri; beceri avcısı, test ve kendi kendini iyileştirme
 const EXPERTISE = registerExpertise({ db, route, need });
 registerAntigravityAgent({ route, need });
+registerProductionHarness({ route, need, str });
 registerAppDistribution({ db, route, siteUrl: CFG.site, apiBase: CFG.api, buildVersion, encKey, decKey });
 registerCompliance({ db, route, need, rid, isAdmin, checkPw, adminEmail: CFG.admin, siteUrl: CFG.site });
 const SKILL_ENGINE = registerSkills({ db, route, need, HttpErr, chat, scriptErrors, aiReady: hasPlatformAi,

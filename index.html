@@ -342,8 +342,13 @@ const ContentReportDialog=p=>React.createElement(getGmDlLegal().ContentReportDia
 const AdminComplianceReports=p=>React.createElement(getGmDlLegal().AdminComplianceReports,p);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.50.10";
+const VERSION="9.50.11";
 const CHANGELOG=[
+ {v:"9.50.11",date:"2026-12-20",items:[
+  "5 katmanlı yapay zekâ üretim mimarisi ve 6 kapılı doğrulama koşum takımı (server/production-harness.mjs) eklendi; araştırma özeti ve 4 fazlı yol haritası docs/AI-URETIM-MIMARISI.md dosyasına işlendi.",
+  "Web, Uygulama, Oyun ve Asistan için hazır şartname (SPEC/PRD/GDD/Agent Spec) ve AGENTS.md üreticisi ile /api/studio/harness/* uç noktaları açıldı; Stüdyo üretimi artık güvenlik, satır izolasyonu ve ölüm döngüsü (doom-loop) kapılarıyla denetleniyor.",
+  "Çok kullanıcılı GitmappAuth uygulamalarında privateCollection/ownerOnly satır izolasyonu uyarısı eklendi; sır taraması Google, Groq, Stripe canlı ve webhook anahtarlarını kapsayacak şekilde genişletildi."
+ ]},
  {v:"9.50.10",date:"2026-12-20",items:[
   "Günlük Fikir Laboratuvarı yenilendi: her kartta aynı görünen sahte %94 ekran önizlemesi kaldırıldı; yerine Türkçe ürün brifi (amaç, çözdüğü sorun, hedef kitle, fikre özel ekran akışı ve temel özellikler) eklendi.",
   "Donanım hız testleri, çekirdek/sürücü, akademik makale ve dotfiles gibi uygulama dışı haberler baştan filtreleniyor; kalan fikirler günde tek paylaşımlı önbellek (discovery_brief_cache) üzerinden yapay zekâyla Türkçe ürün brifine dönüştürülüyor.",

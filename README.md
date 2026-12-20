@@ -943,6 +943,13 @@ Mantık kapıları: `node --test server/*.test.mjs`, `node --test tools/acceptan
 - **Ne yapar:** üretim ve Kod Ajanı istemlerine `DESIGN_POLICY` içinden kısa bir Özgünlük kuralı ekler. Üretim bittiğinde hazır mor-pembe gradyan, emoji ikon, her yüzeyde cam efekti, varsayılan Tailwind paleti, yer tutucu metin ve kalıp başlık izlerini tarar; sonucu iş akışında "Özgünlük denetimi" adımı ve `supervisor.originality` alanı olarak gösterir. Bulgular uyarıdır; kullanıcı bir kalıbı açıkça isterse o kalıp denetlenmez. `DESIGN.md` stil kilidi değildir; kaynak değerler `spectrum/tokens.css` içindedir.
 - **Testler:** `node --test server/design-originality.test.mjs server/design-policy.test.mjs`; temiz sayfa, altı iz, kullanıcının istediği kalıbın atlanması, betik içi metnin sayılmaması.
 
+## 5 Katmanlı AI Üretim Koşum Takımı (v9.50.11)
+
+- **Nerede:** `server/production-harness.mjs`, mimari belge `docs/AI-URETIM-MIMARISI.md`, Stüdyo doğrulama adımı ve `/api/studio/harness/*` uç noktaları (`server/server.mjs`), istem kuralları (`server/prompts.mjs` `KIND_RULES.assistant`), denetmen (`server/antigravity-agent.mjs`).
+- **Ne yapar:** Web (`site`), Uygulama (`app`), Oyun (`game`) ve Asistan (`assistant`) için hazır şartname (`DOMAIN_SPECS`) ve `AGENTS.md` üretir (`buildProjectAgentsMd`). Sır/API anahtarı sızıntısını, çok kullanıcılı `GitmappAuth` uygulamalarında `privateCollection`/`ownerOnly` satır izolasyonunu, kart/CVV ve `eval` sink'lerini, alana özel temel işlevleri ve 3-deneme / tekrar eden hata / skor gerilemesi ölüm döngüsünü (`assessDoomLoop`) denetler. Üretim sonunda 6 kapılı özeti (`build_syntax`, `domain_functional`, `security_isolation`, `originality_ux`, `doom_loop_guard`, `human_runtime_gate`) `harness` ve `supervisor.harness` alanlarında döndürür; canlı tarayıcı/2-hesap/playtest/eval kapısı daima dürüstçe `not_run` kalır.
+- **Uç noktalar:** `GET /api/studio/harness/templates` (açık), `POST /api/studio/harness/evaluate` ve `POST /api/studio/harness/agents-md` (giriş gerekli).
+- **Testler:** `node --test server/production-harness.test.mjs` (4 alan şablonu, `AGENTS.md`, sır/RLS/sink denetimi, doom-loop kırıcı, 6 kapı çıktısı ve uç nokta yetki testleri).
+
 ## Oti Akışı: otomatik sağ panel, Sıradaki işler ve kutlama (v9.36.0)
 
 - **Nerede:** `spectrum/oti-flow.js`, `spectrum/oti-flow.css`; sohbet bağlantısı `spectrum/seven-pages.js` (prompt altı ve yanıt sonu), sağ panel düzeltmeleri `spectrum/right-web-panel.js/.css`, `spectrum/touch-gestures.css`, `spectrum/studio-v3.css`.
