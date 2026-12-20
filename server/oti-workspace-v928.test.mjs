@@ -228,6 +228,7 @@ test("v9.28.0 Headless Chrome E2E: Oti 1/2/3-pane, Studio Yan Sohbet, Contrast &
       document.documentElement.setAttribute("data-appearance", dark ? "dark" : "light");
       document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
       document.documentElement.classList.toggle("light", !dark);
+      document.getAnimations?.().forEach(a => { try { a.finish(); } catch {} });
     })()`);
     await wait(240);
   };

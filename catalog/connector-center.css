@@ -61,3 +61,95 @@
 .gcc-mcp-preset-foot{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:auto;padding-top:8px;border-top:1px solid var(--line)}
 @media(max-width:760px){.gcc-mcp-hub{padding:0 var(--space-16)}}
 
+/* v9.48.0 — Claude Duet-style grouped connectors list (IMG_1933) */
+.gm-connector-center .gcc-directory {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: 0;
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--bg2);
+  overflow: hidden;
+}
+.gm-connector-center .gcc-directory > li + li {
+  border-top: 1px solid var(--line);
+}
+.gm-connector-center .gcc-card {
+  flex-direction: row;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 18px;
+  min-height: 60px;
+  height: auto;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.gm-connector-center .gcc-card:hover {
+  background: var(--fill1);
+}
+.gm-connector-center .gcc-card-top {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.gm-connector-center .gcc-brand {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  font-size: 1.15rem;
+}
+.gm-connector-center .gcc-card-description {
+  display: none;
+}
+.gm-connector-center .gcc-card-capabilities {
+  display: none;
+}
+.gm-connector-center .gcc-card-bottom {
+  flex: none;
+  width: auto;
+  border-top: 0;
+  padding-top: 0;
+  margin-left: auto;
+}
+.gm-connector-center .gcc-card-account {
+  display: none;
+}
+.gm-connector-center .gcc-mcp-list {
+  gap: 0;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--bg2);
+  overflow: hidden;
+}
+.gm-connector-center .gcc-mcp-list > li + li,
+.gcc-mcp-hub .gcc-mcp-list > li + li {
+  border-top: 1px solid var(--line);
+}
+.gcc-mcp-hub .gcc-mcp-list {
+  gap: 0;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--bg2);
+  overflow: hidden;
+}
+.gcc-mcp-hub .gcc-mcp-item {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.gcc-mcp-hub .gcc-mcp-item:hover {
+  background: var(--fill1);
+}
+@media (max-width: 640px) {
+  .gm-connector-center .gcc-card {
+    padding: 12px 14px;
+    gap: 10px;
+  }
+  .gm-connector-center .gcc-card-bottom {
+    font-size: 0.72rem;
+  }
+}
+
+

@@ -24,7 +24,7 @@
 <link rel="stylesheet" href="./catalog/conversation-format.css?v=9.43.1" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&family=JetBrains+Mono:wght@400;500&family=Poppins:wght@500;700&family=DM+Sans:wght@500;700&family=Space+Grotesk:wght@500;700&family=Playfair+Display:wght@600;700&family=Nunito:wght@600;800&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="spectrum/seven-base.css?v=9.43.1">
+<link rel="stylesheet" href="spectrum/seven-base.css?v=9.47.0">
 <link rel="stylesheet" href="catalog/gallery.css?v=9.43.1">
 <link rel="stylesheet" href="catalog/sector-design.css?v=9.43.1">
 <link rel="stylesheet" href="catalog/image-workspace.css?v=9.43.1">
@@ -33,7 +33,7 @@
 <link rel="stylesheet" href="catalog/appearance-overlays.css?v=9.43.1">
 <link rel="stylesheet" href="catalog/canvas-workspace.css?v=6.32.2">
 <link rel="stylesheet" href="catalog/unified-workspace.css?v=9.43.1">
-<link rel="stylesheet" href="catalog/connector-center.css?v=9.43.1">
+<link rel="stylesheet" href="catalog/connector-center.css?v=9.48.0">
 <link rel="stylesheet" href="catalog/clean-workspace.css?v=9.43.1">
 <link rel="stylesheet" href="catalog/workspace-navigation.css?v=9.43.1">
 <link rel="stylesheet" href="catalog/workspace-toolbox.css?v=9.43.1">
@@ -105,7 +105,7 @@
 <script src="next-design/tokens.js?v=6.62.0"></script>
 <script src="next-design/studio.js?v=9.38.0"></script>
 <link rel="stylesheet" href="spectrum/mobile-workspace.css?v=9.43.1">
-<link rel="stylesheet" href="spectrum/right-web-panel.css?v=9.43.1">
+<link rel="stylesheet" href="spectrum/right-web-panel.css?v=9.47.0">
 <link rel="stylesheet" href="spectrum/github-panel.css?v=9.43.1">
 <link rel="stylesheet" href="spectrum/publish-center.css?v=9.43.1">
 <link rel="stylesheet" href="spectrum/work-panel.css?v=9.43.1">
@@ -142,7 +142,7 @@
 <link rel="stylesheet" href="spectrum/dot-factory.css?v=9.15.0">
 <link rel="stylesheet" href="spectrum/admin-command-studio.css?v=7.10.0">
 <link rel="stylesheet" href="spectrum/repo-pipeline.css?v=6.102.0">
-<script src="spectrum/dot-aurora.js?v=8.7.0"></script>
+<script src="spectrum/dot-aurora.js?v=9.45.0"></script>
 <script src="spectrum/dot-session.js?v=8.7.0"></script>
 <script src="spectrum/openai-workspace.js?v=9.41.0"></script>
 <script src="spectrum/openai-realtime.js?v=9.0.0"></script>
@@ -163,7 +163,7 @@
 <script src="spectrum/night-stage.js?v=9.26.0"></script>
 <script src="spectrum/dot-bridge.js?v=9.42.0"></script>
 <script src="spectrum/dot-guardian.js?v=9.5.0"></script>
-<script src="spectrum/dot.js?v=9.44.0"></script>
+<script src="spectrum/dot.js?v=9.45.0"></script>
 <script src="spectrum/field-sales.js?v=9.9.0"></script>
 <script src="spectrum/agent-mobile-3d.js?v=9.24.0"></script>
 <script src="spectrum/agent-cloud-mobile.js?v=7.11.0"></script>
@@ -175,7 +175,7 @@
 <script src="spectrum/repo-pipeline.js?v=6.102.0"></script>
 <script src="spectrum/code-workspace.js?v=9.24.0"></script>
 <script src="spectrum/server-workspace.js?v=9.24.0"></script>
-<script src="spectrum/antigravity-flow.js?v=9.27.0"></script>
+<script src="spectrum/antigravity-flow.js?v=9.46.0"></script>
 <script src="spectrum/work-journal.js?v=9.0.2"></script>
 <link rel="stylesheet" href="spectrum/work-journal.css?v=9.43.1">
 <link rel="stylesheet" href="spectrum/search-fields.css?v=9.43.1">
@@ -244,7 +244,7 @@
 <script src="spectrum/download-legal.js?v=9.23.0"></script>
 <link rel="stylesheet" href="spectrum/visual-guide.css?v=9.43.1">
 <script src="spectrum/visual-guide.js?v=9.25.0"></script>
-<link rel="stylesheet" href="spectrum/serene-studio.css?v=9.44.0">
+<link rel="stylesheet" href="spectrum/serene-studio.css?v=9.48.0">
 <link rel="stylesheet" href="spectrum/studio-v3.css?v=9.43.1">
 <link rel="stylesheet" href="spectrum/oti-flow.css?v=9.43.1">
 <link rel="stylesheet" href="spectrum/oti-workspace.css?v=9.44.0">
@@ -342,12 +342,31 @@ const ContentReportDialog=p=>React.createElement(getGmDlLegal().ContentReportDia
 const AdminComplianceReports=p=>React.createElement(getGmDlLegal().AdminComplianceReports,p);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.44.2";
+const VERSION="9.48.2";
 const CHANGELOG=[
- {v:"9.44.2",date:"2026-12-19",items:[
+ {v:"9.48.2",date:"2026-12-20",items:[
   "Stüdyo artık ürettiği her projede “Özgünlük denetimi” adımını gösterir: hazır mor-pembe gradyan, emoji ikon, her yüzeyde cam efekti, değiştirilmemiş Tailwind paleti, Lorem ipsum gibi yer tutucular ve kalıp başlıklar taranır; bulunan her iz için ne yapılabileceği yazılır.",
   "Üretim ve Kod Ajanı, projeye özgü tip ölçeği, boşluk sistemi ve renk rolleri kurmaya yönlendirilir; böylece çıktılar birbirine daha az benzer. Bu kalıplardan birini açıkça istersen aynen uygulanır ve denetlenmez.",
   "Gitmapp’in varsayılan görünümü tek bir DESIGN.md dosyasında toplandı; ajanlar arayüze dokunan işlerde önce bu dosyayı okur."
+ ]},
+ {v:"9.48.0",date:"2026-12-19",items:[
+  "Eklentiler (Bağlantılar ve MCP) ekranı Claude Duet sadeliğinde tek yuvarlak yüzeyli, ince satır çizgili ve sade durumlu gruplu listeye dönüştürüldü.",
+  "Tüm kabuk tablolarında ve tablo içi düğmelerde ortak koruma eklendi: tek yatay ayırıcı, en az 44px satır yüksekliği, mobilde yatay taşma ve düğme sıkışmasına karşı güvenli kaydırma/boyutlama."
+ ]},
+ {v:"9.47.0",date:"2026-12-19",items:[
+  "Sağ Web / Web Yakalama paneli tablet ve masaüstünde açıldığında sol çalışma alanını yumuşak geçişle iterek otomatik %50 / %50 esnek bölünür.",
+  "Web önizleme üst çubuğundaki kalabalık uyarı/yer imi satırları sadeleştirildi; sayfaya ayrılan görünür alan büyütüldü.",
+  "Görsel önizleme penceresinde (lightbox) görseller artık küçük thumbnail olarak kalmak yerine ekranı orantılı ve büyük biçimde doldurur."
+ ]},
+ {v:"9.46.0",date:"2026-12-19",items:[
+  "iPad ve telefonda klavye açılınca prompt kutusunun klavye altında kalması giderildi; visualViewport ile görünür yükseklik ölçülüyor ve yazdığın alan her zaman görünür kalıyor.",
+  "Kullanıcı arayüzündeki çalışma günlüğü ve rozetlerden model/motor adları (ör. gpt-5.4-mini, Hydrogen, Neon Planlayıcı) tamamen kaldırıldı; yerine sade Türkçe adımlar yazılıyor.",
+  "Çalışma alanı durum rozetindeki ham Gemini · Neon Orkestra etiketi gizlendi; Gemini/Antigravity öncelikli varsayılan akış sadeleşti."
+ ]},
+ {v:"9.45.0",date:"2026-12-19",items:[
+  "Ana sayfadaki gereksiz ‘Keşfet · Aşağıda bir dünya var’ düğmesi kaldırıldı; Keşfet doğrudan aşağı kaydırınca açılıyor.",
+  "Stüdyo’da ‘Gemini / Neon Orkestra hazırlanıyor’ gibi teknik motor adları yerine sade Türkçe adımlar ve Lovable tarzı canlı önizleme iskeleti (shimmer) gösteriliyor.",
+  "Oti sesli görüşme simgeleri (başlat/bitir/duraklat/mikrofon) telefon ahizesi yerine ince çizgili, yuvarlak uçlu Apple tarzı minimal simgelerle ve ChatGPT Dot düzeniyle yenilendi."
  ]},
  {v:"9.44.0",date:"2026-12-19",items:[
   "Ana sayfa sadeleştirildi: ortalı istem kutusunun hemen altına Asistan Oluştur, Uygulama, Web ve Oyun seçicileri alındı; aradaki büyük kısayol kartları kaldırıldı ve Keşfet altta konumlandı.",
@@ -2061,9 +2080,9 @@ function deployProfile(repo,pkg){
 <script src="spectrum/studio-delivery.js?v=9.24.0"></script>
 <script src="spectrum/project-qr.js?v=9.33.0"></script>
 <script src="spectrum/mobile-lab.js?v=9.33.0"></script>
-<script src="spectrum/seven-studio.js?v=9.43.0"></script>
+<script src="spectrum/seven-studio.js?v=9.46.0"></script>
 <script src="spectrum/seven-catalog.js?v=9.41.0"></script><script src="spectrum/start-showcase.js?v=9.29.0"></script>
-<script src="spectrum/seven-pages.js?v=9.44.0"></script>
+<script src="spectrum/seven-pages.js?v=9.46.0"></script>
 <script src="spectrum/publish-center.js?v=9.6.0"></script>
 <script>
 const {PublishCenter}=window.GitmappPublishCenter({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m})),API,getToken:()=>TOK.get(),getBusiness,STORE_CATS2,slugify2,ONB,GS,AppIcon,GuideLink,Assistant,RadarReview,UiDialog});

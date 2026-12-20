@@ -50,7 +50,7 @@ test("Sohbet, Home, and Oti transitions preserve user intent and render actionab
   assert.match(pages, /Stüdyo’da geliştir/, "Sohbet replies must expose a direct inline Stüdyo’da geliştir CTA");
 
   const tools = read("spectrum/seven-tools.js");
-  assert.match(tools, /RS_STAGES=\["Anlama","Plan","Kodlama","Doğrulama","Kayıt"\]/, "WorkLog must expose 5-stage Reasoning Studio milestone stepper");
+  assert.match(tools, /RS_STAGES=\[\s*\{key:"understand",label:"Anlama"[\s\S]*?\{key:"plan",label:"Plan"[\s\S]*?\{key:"code",label:"Kodlama"[\s\S]*?\{key:"verify",label:"Doğrulama"[\s\S]*?\{key:"save",label:"Kayıt"/, "WorkLog must expose 5-stage Reasoning Studio milestone stepper");
   assert.doesNotMatch(tools, /<StudioModelInfo|<CcRow label="Model ve kullanım"/, "WorkLog must not expose raw model telemetry table");
 
   const studio = read("spectrum/seven-studio.js");
