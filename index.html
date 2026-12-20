@@ -205,15 +205,15 @@
 <script src="spectrum/style-packs.js?v=9.52.2"></script>
 <link rel="stylesheet" href="spectrum/studio-delivery.css?v=9.50.0">
 <script src="spectrum/studio-arcade.js?v=9.52.2"></script>
-<link rel="stylesheet" href="spectrum/apple-50-showcase.css?v=9.52.3">
-<script src="catalog/apple-50.js?v=9.52.3"></script>
-<script src="spectrum/apple-50-shell.js?v=9.52.3"></script>
-<script src="spectrum/apple-50-part1.js?v=9.52.3"></script>
-<script src="spectrum/apple-50-part2.js?v=9.52.3"></script>
-<script src="spectrum/apple-50-part3.js?v=9.52.3"></script>
-<script src="spectrum/apple-50-part4.js?v=9.52.3"></script>
-<script src="spectrum/apple-50-part5.js?v=9.52.3"></script>
-<script src="spectrum/studio-seven.js?v=9.52.3"></script>
+<link rel="stylesheet" href="spectrum/apple-50-showcase.css?v=9.52.4">
+<script src="catalog/apple-50.js?v=9.52.4"></script>
+<script src="spectrum/apple-50-shell.js?v=9.52.4"></script>
+<script src="spectrum/apple-50-part1.js?v=9.52.4"></script>
+<script src="spectrum/apple-50-part2.js?v=9.52.4"></script>
+<script src="spectrum/apple-50-part3.js?v=9.52.4"></script>
+<script src="spectrum/apple-50-part4.js?v=9.52.4"></script>
+<script src="spectrum/apple-50-part5.js?v=9.52.4"></script>
+<script src="spectrum/studio-seven.js?v=9.52.4"></script>
 <script src="spectrum/home-3d.js?v=9.18.0"></script>
 <script src="spectrum/google-workspace.js?v=7.9.0"></script>
 <script src="spectrum/mail-inbox.js?v=7.9.0"></script>
@@ -290,7 +290,7 @@ const {EnhancedTodoBoard,RepoPipelineWorkbench}=window.GitmappRepoPipeline({Reac
 const {ServerWorkspace}=window.GitmappServerWorkspace({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m}))});
 const {AntigravityFlowFeed,RunningTaskDock,QueuedMessagesDock,FlowStageTelemetry,supportsReasoningModel,reasoningEffortsFor,REASONING_EFFORT_LABELS,normalizeQueueList,serializeQueueForStorage,enqueueItem,updateQueueItem,removeQueueItem,reorderQueueItem}=window.GitmappAntigravityFlow({React,html,Icon:props=>React.createElement(Icon,props)});
 const {MultiRepoTopBarPill,RepoRoutingPill}=window.GitmappMultiRepo.components(React,html,props=>React.createElement(Icon,props));
-const {ExecutionPolicyPill,AntigravityMentionMenu,PromptBlueprintBar,SupervisorScorecard,AwwwardsJuryCard,WorkspaceOriginStrip,ShellAccentPicker,AntigravitySidebarQuickNav}=window.GitmappAntigravityWorkbench({React,html,Icon:props=>React.createElement(Icon,props)});
+const {ExecutionPolicyPill,AntigravityMentionMenu,PromptBlueprintBar,SupervisorScorecard,AwwwardsJuryCard,WorkspaceOriginStrip,ShellAccentPicker,AntigravitySidebarQuickNav}=window.GitmappAntigravityWorkbench({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a)});
 const {CompactAppearancePanel,SahneHeaderSwitcher,HomeSahneBar,SahneSettingsSection}=window.GitmappSahneUI=window.GitmappSahneCreateUI({React,html,Icon:props=>React.createElement(Icon,props),ShellAccentPicker});
 const {GitmappProPage,ProCheckoutModal,AccountBillingSection,AdminStoreLaunchPanel}=window.GitmappStorePro({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m})),copyText:(...a)=>copyText(...a),go:v=>{location.hash="#"+v},openAuth:m=>dispatchEvent(new CustomEvent("gm:open-auth",{detail:m||""}))});
 window.__gmAccountBillingSection=AccountBillingSection;window.__gmAdminStoreLaunchPanel=AdminStoreLaunchPanel;
@@ -356,12 +356,18 @@ const ContentReportDialog=p=>React.createElement(getGmDlLegal().ContentReportDia
 const AdminComplianceReports=p=>React.createElement(getGmDlLegal().AdminComplianceReports,p);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.52.3";
+const VERSION="9.52.4";
 const CHANGELOG=[
- {v:"9.52.3",date:"2026-12-20",items:[
+ {v:"9.52.4",date:"2026-12-20",items:[
   "50 benzersiz kategori ve özellikte premium Apple uygulaması eklendi (catalog/apple-50.js, spectrum/apple-50-shell.js, spectrum/apple-50-part1..5.js): her biri farklı bir Apple/App Store uygulamasından ilham alan, sıfır bağımlılıkla tek seferde çalışan, 3 sekmeli ve yüksek kontrastlı 50 etkileşimli arayüz hazırlandı.",
   "Keşfet'e yeni 'Apple 50' sekmesi, 8 alan grubu filtresi ve öne çıkan 6 uygulamalık vitrin şeridi eklendi; eski dış Apple liste bağlantıları kaldırıldı.",
   "Bir Apple 50 kartı açıldığında çalışan mobil uygulama arayüzü doğrudan yüklenir; tıklanabilir geliştirme önerileri isteme eklenebilir, çalışan HTML dosyası indirilebilir ve 'Stüdyo’da Geliştir' ile tam kaynak kodu Stüdyo’ya aktarılabilir."
+ ]},
+ {v:"9.52.3",date:"2026-12-20",items:[
+  "5 katmanlı yapay zekâ üretim mimarisi ve 6 kapılı doğrulama koşum takımı (server/production-harness.mjs) eklendi; Web, Uygulama, Oyun ve Asistan için şartname (SPEC/PRD/GDD/Agent Spec), AGENTS.md üreticisi, sır/satır izolasyonu denetimi, ölüm döngüsü (doom-loop) kırıcı ve /api/studio/harness/* uç noktaları açıldı.",
+  "Dağıtım paketlerine (studio-delivery) AGENTS.md, SPEC.md ve oyunlarda PLAYTEST.md eklendi; smoke.mjs tarayıcı öncesinde sır ve çok kullanıcılı privateCollection/ownerOnly satır izolasyonu kontrolü çalıştırır.",
+  "Faz 3 — Asistan & Ajan Hattı (server/assistant-eval.mjs) eklendi: müşteri destek, bilgi bankası (RAG) ve randevu/işlem için 3 altın soru-cevap eval paketi, drift takibi, kredi kontrollü canlı eval ve safe_read / requires_approval / forbidden aksiyon risk kapısı (/api/studio/assistant-eval/*).",
+  "Faz 4 — Oyun Hattı ve Stüdyo panelleri (server/game-playtest.mjs, SupervisorScorecard): 4 oyun arketipi, oyun üretiminde otomatik 7 maddelik playtest hazırlık denetimi, Godot/Unity/Unreal/Blender için anahtarsız .mcp.json reçeteleri (/api/studio/game-harness/*) ile Denetmen karnesinde 6 Kapı, AGENTS.md/SPEC.md, PLAYTEST.md/.mcp.json ve Asistan Eval/Risk kapısı kontrolleri."
  ]},
  {v:"9.52.2",date:"2026-12-20",items:[
   "Kırık bağlantılar ve çökmeler giderildi: mağaza uygulama detayındaki “Benzerini sıfırdan yap” hatası, giriş/gizlilik yasal bağlantılarının Güncellemeler sayfasına gitmesi, hesap bazlı cihaz taslağı temizleme, arcade telefon önizleme ölçüsü ve eksik QR Asistan / Tasarım Kütüphanesi başlıkları düzeltildi.",

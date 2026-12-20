@@ -627,6 +627,7 @@
 .ag-sup-col li.st-passed i { color: var(--spectrum-state-done, #22c55e); }
 .ag-sup-col li.st-warn i { color: #f59e0b; }
 .ag-sup-col li.st-failed i { color: var(--spectrum-state-failed, #ef4444); }
+.ag-sup-col li.st-not_run i { color: var(--spectrum-muted, #94a3b8); }
 
 .ag-sup-col li div {
   display: flex;
@@ -641,7 +642,31 @@
 
 .ag-sup-actions {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: flex-end;
+  gap: 8px;
+}
+
+.ag-sup-input,
+.ag-sup-select {
+  min-height: 36px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--ag-hairline, rgba(255, 255, 255, 0.11));
+  background: var(--ag-surface, rgba(255, 255, 255, 0.04));
+  color: var(--spectrum-text);
+  font-size: 12px;
+}
+
+.ag-sup-input {
+  flex: 1 1 180px;
+  min-width: 140px;
+}
+
+.ag-sup-status {
+  font-size: 12px;
+  color: var(--spectrum-muted);
 }
 
 /* 9. Uygulama Geneli Gözle Ayırt Edici Semantik Rol Renkleri & Seçilebilir Kabuk Vurgu Temaları */

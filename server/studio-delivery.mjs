@@ -1,10 +1,19 @@
 import {packDeliveryFiles} from "./mobile-packager.mjs";
 import {randomUUID} from "node:crypto";
+import {buildProjectAgentsMd, DOMAIN_SPECS, normalizeDomain} from "./production-harness.mjs";
+import {buildPlaytestMarkdown} from "./game-playtest.mjs";
 
 const smoke = `import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 const source=readFileSync("www/index.html","utf8");
+const cleanSource=source.replace(/<!--[\\s\\S]*?-->/g,"");
+const secretLeak=/(?:sk-ant-[A-Za-z0-9_-]{16,}|sk-(?:proj-)?[A-Za-z0-9]{24,}|ghp_[A-Za-z0-9]{24,}|github_pat_[A-Za-z0-9_]{30,}|AKIA[0-9A-Z]{16}|AIza[A-Za-z0-9_-]{20,}|gsk_[A-Za-z0-9]{20,}|sk_live_[A-Za-z0-9]{16,}|whsec_[A-Za-z0-9]{20,}|SUPABASE_SERVICE_ROLE(?:_KEY)?)/;
+assert(!secretLeak.test(cleanSource),"İstemci kodunda gizli anahtar veya service_role kalıbı bulundu");
+const hasAuth=/GitmappAuth|\\/_auth\\/|supabase\\.auth/i.test(cleanSource);
+const usesCollection=/GitmappDB\\.collection\\s*\\(/i.test(cleanSource);
+const hasRowIsolation=/privateCollection\\s*\\(|ownerOnly\\s*:\\s*true|collection\\s*\\(\\s*["'](?:my_|private_)/i.test(cleanSource);
+assert(!(hasAuth&&usesCollection&&!hasRowIsolation),"Çok kullanıcılı uygulamada privateCollection veya ownerOnly:true satır izolasyonu zorunludur; yayından önce 2 farklı hesapla doğrula");
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM||undefined});
 try {
   for(const [width,height] of [[390,844],[834,1194],[1440,900]]) {
@@ -186,12 +195,13 @@ Fastlane kur. Android Studio içinde release imzalama yapılandırmasını ve Xc
 - Konsollardan gerçek durumu, indirilebilir sürümü ve çökme oranını doğrula. Ret halinde gerekçeyi gider ve yeni numarayla tekrar test et. Riskte kademeli dağıtımı durdur ve düzeltilmiş daha yüksek sürüm gönder.
 `;
 
-export function deliveryFiles({html,appId,title},need) {
+export function deliveryFiles({html,appId,title,kind},need) {
   need(typeof html==="string" && html.length>=100 && html.length<=1500000 &&
     /<head[\s>]/i.test(html) && /<\/html>\s*$/i.test(html) && !/\{\{IMG_\d+\}\}/.test(html),422,
     "Tam HTML belgesi ve tüm görseller gerekli. Önizlemeyi düzeltip tekrar dene.");
   need(typeof appId==="string" && appId.length<=150 && /^[a-z][a-z0-9]*(\.[a-z][a-z0-9]*){2,}$/.test(appId),400,"Benzersiz bir paket kimliği gir. Örnek: com.firma.oyun");
   const appName=String(title||"").replace(/[^\p{L}\p{N} .-]/gu,"").trim().slice(0,50)||"Studio";
+  const domain=normalizeDomain(kind || (/<canvas\b|data-gm-start/i.test(html) ? "game" : "app"), title || "");
   const json=obj=>JSON.stringify(obj,null,2)+"\n";
   return {
     "www/index.html":html,
@@ -200,6 +210,9 @@ export function deliveryFiles({html,appId,title},need) {
       devDependencies:{"@capacitor/cli":"8.7.1",playwright:"1.56.1"}}),
     "capacitor.config.json":json({appId,appName,webDir:"www"}),
     "smoke.mjs":smoke,"studio-ci.yml":workflow,"fastlane/Fastfile":lanes,"DAGITIM.md":guide,
+    "AGENTS.md":buildProjectAgentsMd({name:appName,kind:domain}),
+    "SPEC.md":DOMAIN_SPECS[domain].specMarkdown,
+    ...(domain === "game" ? {"PLAYTEST.md":buildPlaytestMarkdown({title:appName,archetype:/THREE\.|webgl|3\s*boyut/i.test(html)?"three_3d":"arcade_2d"})} : {}),
     ".gitignore":"node_modules/\n.env*\n*.p8\n*.p12\n*.jks\n*.keystore\n*.mobileprovision\n*.ipa\n*.aab\n*.apk\nfastlane/report.xml\n"
   };
 }
