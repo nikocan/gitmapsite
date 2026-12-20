@@ -1713,3 +1713,14 @@ Telefon kamerası ile açılan özel önizlemede hesap oturumu gerekir. Canlı i
 | Nerede | Ne yapar | Testler |
 | --- | --- | --- |
 | `spectrum/gitmapp-store-page.js`, `spectrum/gitmapp-store-page.css`, `catalog/gitmapp-store/`, `spectrum/seven-catalog.js`, `spectrum/qr-assistant.js`, `server/app-distribution.mjs`, `server/payments.mjs` | Keşfet üstünde indirilebilir HD tanıtım video banner’ı ve `#app/gitmapp` altında App Store / Google Play Store düzeninde tanıtım sayfası (6 gerçek ekran görüntüsü + lightbox, 8 özellik kartı, APK / iOS / PWA / geliştirilebilir ZIP indirme, canlı `/api/app/updates` güncelleme kanalı, `$990` `app_edition` ödeme + `GM-APP-...` lisans aktivasyonu ve tek tıkla Gitmapp Stüdyo’da geliştirme). | `server/gitmapp-app-store-v952.test.mjs`, `server/app-distribution.test.mjs`, `server/gitmapp-sahne-pro-v921.test.mjs` |
+
+### Sunucu Modül Ayrıştırma ve Arka Plan Görev Kaydı (9.52.11)
+
+| Nerede | Ne yapar | Testler |
+| --- | --- | --- |
+| `server/background-tasks.mjs` | Arka plan zamanlayıcılarını çakışma atlamalı (overlap skip), hata yalıtımlı ve `.unref()` ile yöneten kayıt defteri; 11 alt modülün `close()`/`stop` kancalarını `SIGTERM`/`SIGINT` güvenli kapanışında (`bgTasks.closeAll()`) tek seferde durdurur. | `server/background-tasks.test.mjs`, `server/phase5-backend-consolidation-v95211.test.mjs` |
+| `server/billing-costs.mjs` | `cost_*` tabloları, döviz kuru yenileme (`fx-refresh`), model tarife eşleştirme (`rateFor`), USD/TRY + önbellek yazma maliyet kaydı (`recordModelCost`) ve `/api/admin/costs*` rotaları. | `server/billing-costs.test.mjs`, `server/cost.test.mjs` |
+| `server/media-canva.mjs` | Eski Higgsfield uç noktaları (`PUT` 410), `/api/media/fetch` ve `/api/media/blob` izin listesi vekili, Canva PKCE OAuth, tek uçuşlu `CANVA_REFRESH` ve `/api/media/canva/*` rotaları (`CANVA_PKCE` haritasını bağlantı kesme için dışa aktarır). | `server/media-canva.test.mjs`, `server/connectors.test.mjs` |
+| `server/creator-studio.mjs` | `creator_posts` şeması, `/api/creator/*` rotaları, `safeHook` SSRF korumalı kanca gönderimi ve `bgTasks` üzerinden planlı yayın dağıtımı (`dispatchDue`). | `server/creator-studio.test.mjs`, `server/creator.test.mjs` |
+| `server/github-import.mjs` | `parseGh`, `isPublicImportHost` SSRF korumaları, depo inceleme/paketleme (`ghInspect`, `pubInspect`, `bundleSite`) ve `/api/github/{inspect,import,prototype,convert}` rotaları. | `server/github-import.test.mjs`, `server/github-setup.test.mjs` |
+| `server/personal-agent-mobile-html.mjs` | Kişisel asistan mobil arayüzünün HTML/CSS/SVG/Service Worker şablonları ve yardımcı işlevleri (`server/personal-agent-mobile-app.mjs` 5.456 → 2.026 satır; tüm 5 genel oluşturucu yeniden dışa aktarılır). | `server/personal-agent-mobile-html.test.mjs`, `server/personal-agent-mobile-app.test.mjs` |
