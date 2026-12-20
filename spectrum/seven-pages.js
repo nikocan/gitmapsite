@@ -2163,8 +2163,27 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,canonicalActi
  useEffect(()=>{LS.set("cp:"+scope,msgs)},[scope,msgs]);
  useEffect(()=>{cpSessNote(auth.user?.id||"guest",scope,msgs,sessionStatus,R.current.visible,awaitingTool)},[scope,msgs.length,sessionStatus,awaitingTool]);useEffect(()=>{LS.set("cpAuto",auto)},[auto]);
  React.useLayoutEffect(()=>{const el=taRef.current;if(!el||!visible)return;if(window.GitmappAutoSizeTextarea){window.GitmappAutoSizeTextarea(el,150,true);return}el.style.setProperty("height","auto","important");el.style.setProperty("height",Math.min(el.scrollHeight,150)+"px","important")},[t,visible]);
- useEffect(()=>{const list=endRef.current?.parentElement;if(!list)return;if(followReply.current){list.scrollTop=list.scrollHeight;setHasNewReply(false)}else if(live||liveActivities.length||msgs.length)setHasNewReply(true);list.dataset.scrolled=list.scrollTop>8?"true":"false"},[msgs,live,liveActivities,busy,asking,interim]);
- function replyScrolled(e){const list=e.currentTarget;const near=conversationShouldFollow(list);followReply.current=near;list.dataset.scrolled=list.scrollTop>8?"true":"false";setHasNewReply(!near&&list.scrollHeight-list.clientHeight>64)}
+ useEffect(()=>{const list=endRef.current?.parentElement;if(!list)return;if(followReply.current){list.scrollTop=list.scrollHeight;setHasNewReply(false)}else if(live||liveActivities.length||msgs.length)setHasNewReply(true);list.dataset.scrolled=list.scrollTop>8?"true":"false";list.dataset.moreBottom=(list.scrollHeight-list.clientHeight-list.scrollTop)>16?"true":"false"},[msgs,live,liveActivities,busy,asking,interim]);
+ useEffect(()=>{
+  const list=chatScrollRef.current;
+  const cpEl=list?.closest?.(".cp");
+  if(!list||!cpEl)return;
+  const measure=()=>{
+   const inEl=cpEl.querySelector(":scope > .cp-in");
+   const compH=inEl?Math.ceil(inEl.getBoundingClientRect().height):0;
+   cpEl.style.setProperty("--cp-composer-h",compH+"px");
+   list.dataset.scrolled=list.scrollTop>8?"true":"false";
+   list.dataset.moreBottom=(list.scrollHeight-list.clientHeight-list.scrollTop)>16?"true":"false";
+  };
+  measure();
+  if(typeof ResizeObserver!=="function")return;
+  const ro=new ResizeObserver(measure);
+  ro.observe(list);
+  const inEl=cpEl.querySelector(":scope > .cp-in");
+  if(inEl)ro.observe(inEl);
+  return()=>ro.disconnect();
+ },[msgs.length,visible,quote,cpAtt.length,voice,listen,talking,voicePreparing,mrState?.analyzing]);
+ function replyScrolled(e){const list=e.currentTarget;const near=conversationShouldFollow(list);followReply.current=near;list.dataset.scrolled=list.scrollTop>8?"true":"false";list.dataset.moreBottom=(list.scrollHeight-list.clientHeight-list.scrollTop)>16?"true":"false";setHasNewReply(!near&&list.scrollHeight-list.clientHeight>64)}
  function latestReply(){const list=endRef.current?.parentElement;followReply.current=true;setHasNewReply(false);if(list)list.scrollTo({top:list.scrollHeight,behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"})}
  useEffect(()=>()=>stopAll(),[]);
  useEffect(()=>{const k=e=>{if(!R.current.visible||e.defaultPrevented||e.isComposing||e.key!=="Escape"||document.querySelector("dialog:modal,.sheet-bg,.cmdk-bg,.drawer"))return;
