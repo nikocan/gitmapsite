@@ -80,3 +80,17 @@ test("Installing the fixed CI requires an explicit opt-in distinct from opening 
  assert.deepEqual(files.map(x=>x.path),[".github/workflows/gitmapp-studio.yml"]);
  assert.match(files[0].content,/npm test/);
 });
+test("Delivery packages include AGENTS.md, SPEC.md and secret/RLS smoke checks",()=>{
+ const {routes}=register();
+ const game=globalThis.GMArcade.project(0);
+ const {zip}=routes["/api/studio/delivery"]({body:{...body,...game},user});
+ const files=Object.fromEntries(unpackZip(Buffer.from(zip,"base64")).map(e=>[e.name,e.data.toString()]));
+ assert.match(files["AGENTS.md"],/# AGENTS\.md/);
+ assert.match(files["AGENTS.md"],/build_syntax/);
+ assert.match(files["SPEC.md"],/GDD/);
+ assert.match(files["smoke.mjs"],/secretLeak/);
+ assert.match(files["smoke.mjs"],/privateCollection/);
+ assert.match(files["smoke.mjs"],/ownerOnly/);
+ const appFiles=deliveryFiles({html:"<!doctype html><html><head><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Notlar</title></head><body><main><h1>Notlar Uygulaması</h1><p>Kalıcı görev listesi.</p></main></body></html>",appId:"com.studio.notes",title:"Notlar",kind:"app"},need);
+ assert.match(appFiles["SPEC.md"],/PRD/);
+});

@@ -311,7 +311,7 @@
     return prefix + spacer + option.tag + " ";
   }
 
-  function GitmappAntigravityWorkbench({ React, html, Icon }) {
+  function GitmappAntigravityWorkbench({ React, html, Icon, api = null }) {
     const { useState, useEffect, useMemo } = React;
 
     function ExecutionPolicyPill({ policy = "auto", onChange, disabled = false }) {
@@ -504,6 +504,7 @@
 
     function SupervisorScorecard({ report, onFix }) {
       const [open, setOpen] = useState(false);
+      const [dlState, setDlState] = useState("");
       if (!report || typeof report !== "object" || !Array.isArray(report.supervisors)) return null;
 
       const warnItems = report.supervisors.flatMap((s) =>
@@ -511,6 +512,65 @@
       );
       const bp = report.blueprint;
       const domainBadge = bp?.gameBlueprint?.name || bp?.sector?.name || bp?.uxArchetype?.name || "";
+      const harness = report.harness && Array.isArray(report.harness.gates) ? report.harness : null;
+
+      const triggerDownload = (filename, content) => {
+        try {
+          const blob = new Blob([content], { type: "text/markdown;charset=utf-8" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          return true;
+        } catch {
+          return false;
+        }
+      };
+
+      const downloadHarnessFile = async (which) => {
+        if (!harness) return;
+        const domain = harness.domain || "app";
+        const filename = which === "agents" ? "AGENTS.md" : "SPEC.md";
+        setDlState("Hazırlanıyor...");
+        try {
+          if (api) {
+            const res = await api("POST", "/api/studio/harness/agents-md", {
+              name: domainBadge || "Gitmapp Projesi",
+              kind: domain,
+            });
+            const text = which === "agents" ? res?.agentsMd : res?.specMd;
+            if (text && triggerDownload(filename, text)) {
+              setDlState(`${filename} indirildi.`);
+              return;
+            }
+          }
+          if (which === "spec" && api) {
+            const tpl = await api("GET", "/api/studio/harness/templates");
+            const fallback = tpl?.domains?.[domain]?.specMarkdown || "";
+            if (fallback && triggerDownload(filename, fallback)) {
+              setDlState(`${filename} indirildi.`);
+              return;
+            }
+          }
+          setDlState(which === "agents" ? "AGENTS.md için giriş yap." : "Şablon indirilemedi.");
+        } catch (err) {
+          if (which === "spec" && api) {
+            try {
+              const tpl = await api("GET", "/api/studio/harness/templates");
+              const fallback = tpl?.domains?.[domain]?.specMarkdown || "";
+              if (fallback && triggerDownload(filename, fallback)) {
+                setDlState(`${filename} indirildi.`);
+                return;
+              }
+            } catch {}
+          }
+          setDlState(err?.status === 401 ? `${filename} için giriş yap.` : `${filename} indirilemedi.`);
+        }
+      };
 
       return html`<section class=${"ag-supervisor-card grade-" + (report.grade || "A").toLowerCase()} aria-label="Denetmen doğrulama karnesi">
         <button
@@ -525,6 +585,11 @@
             ${domainBadge && html`<small class="ag-sup-domain">· ${domainBadge}</small>`}
           </span>
           <span class="ag-sup-pills">
+            ${harness && html`
+              <span class=${"ag-sup-mini st-" + (harness.passed ? "passed" : "failed")} title=${harness.summary || ""}>
+                6 Kapı ${harness.score}/100
+              </span>
+            `}
             ${report.jury && html`
               <span class="ag-sup-mini is-jury" title="Awwwards /jüri puanı">
                 ★ Jüri ${report.jury.totalScore}/10
@@ -565,6 +630,31 @@
               </div>
             `)}
           </div>
+          ${harness && html`
+            <div class=${"ag-sup-col st-" + (harness.passed ? "passed" : "failed")}>
+              <header>
+                <b>6 Kapılı Üretim Koşum Takımı</b>
+                <span>${harness.passed ? "Geçti" : "Dikkat"}</span>
+              </header>
+              <ul>
+                ${harness.gates.map((gate) => html`
+                  <li key=${gate.id} class=${"st-" + gate.status}>
+                    <i aria-hidden="true">${gate.status === "passed" ? "✓" : gate.status === "warn" ? "!" : gate.status === "not_run" ? "○" : "✕"}</i>
+                    <div><b>${gate.label}</b><small>${gate.detail}</small></div>
+                  </li>
+                `)}
+              </ul>
+            </div>
+            <div class="ag-sup-actions">
+              <button type="button" class="btn s" aria-label="Proje için AGENTS.md dosyasını indir" onClick=${() => downloadHarnessFile("agents")}>
+                <${Icon} n="download" s=${13}/> AGENTS.md indir
+              </button>
+              <button type="button" class="btn s" aria-label="Alan şartnamesi SPEC.md dosyasını indir" onClick=${() => downloadHarnessFile("spec")}>
+                <${Icon} n="file" s=${13}/> SPEC.md indir
+              </button>
+              ${dlState && html`<small role="status">${dlState}</small>`}
+            </div>
+          `}
           ${report.jury && html`<${AwwwardsJuryCard} jury=${report.jury} onApplyMove=${onFix} defaultOpen=${true}/>`}
           ${warnItems.length > 0 && onFix && html`
             <div class="ag-sup-actions">
