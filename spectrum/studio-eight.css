@@ -189,7 +189,7 @@ summary.gm-studio-inspire-toggle:hover,
 .gm8-home :is(.home-reference-tools,.home-reference-model,.home-reference-model span){min-width:0;overflow-wrap:anywhere}
 .gm8-home .home-reference-model span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gm8-home .home-reference-submit{flex:none}
-:root[data-spectrum] .gm8-home .home-reference-submit .gm-prompt-live-dot{min-height:36px;min-width:36px}
+:root[data-spectrum] .gm8-home .home-reference-submit .gm-prompt-live-dot{min-height:38px;min-width:38px;width:auto}
 :root[data-spectrum] .app.work-shell[data-screen] .gm8-home .home-reference-composer .home-reference-model{background:transparent;border:0;padding-inline:5px!important;font-size:13px;font-weight:500}
 .gm8-home .home-reference-field{padding:3px 6px}
 .gm8-home .home-reference-composer .spectrum-home-input{min-height:48px}
