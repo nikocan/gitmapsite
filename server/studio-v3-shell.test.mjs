@@ -95,7 +95,7 @@ test("v9.49.0 başlangıç arka planı tüm kabuk ve Oti ekranlarında (canlı/e
   const veil = css.match(/[^{}]*\.oti-night-veil[^{}]*\{/g) || [];
   assert.ok(veil.length >= 4);
   for (const sel of veil) {
-    assert.match(sel, /\.app\.work-shell \.oti-night-veil\.is-active/, "başlangıç perdesi kabuk ve Oti'de geçerli olmalı: " + sel.trim());
+    assert.match(sel, /\.app\.work-shell(?:\s+|:has\(>\s*)\.oti-night-veil\.is-active/, "başlangıç perdesi kabuk ve Oti'de geçerli olmalı: " + sel.trim());
     assert.doesNotMatch(sel, /\[data-oti-active="false"\]|:not\(\.is-oti-live\)/, "Oti canlıyken veya arka plan işi varken eski mavi perdeye düşmemeli: " + sel.trim());
   }
   assert.doesNotMatch(serene, /#060913|rgba\(59,\s*130,\s*246,\s*0\.(?:44|50)|rgba\(34,\s*211,\s*238,\s*0\.34/, "serene-studio.css eski mavi/camgöbeği aurora içermemeli");
@@ -104,4 +104,15 @@ test("v9.49.0 başlangıç arka planı tüm kabuk ve Oti ekranlarında (canlı/e
   assert.doesNotMatch(spatial, /#0d1017|rgba\(9,\s*13,\s*17/, "dot-spatial.css eski lacivert zemin içermemeli");
   const html = read("index.html");
   assert.match(html, /\{v:"9\.49\.0",date:"2026-12-20",items:\[/);
+});
+
+test("v9.50.2 parlak ışıklı üst kavis ortak perdede ve çift çizimsiz çalışır", () => {
+  const chrome = read("spectrum/antigravity-chrome.js");
+  const serene = read("spectrum/serene-studio.css");
+  const css = read("spectrum/studio-v3.css");
+  const html = read("index.html");
+  assert.match(chrome, /<span class="oti-veil-arc"><\/span>/);
+  assert.match(serene, /\.oti-night-veil\.is-active \.oti-veil-arc::before[\s\S]*radial-gradient\(/);
+  assert.match(css, /\.app\.work-shell:has\(> \.oti-night-veil\.is-active \.oti-veil-arc\) \.gm-home-light::before/);
+  assert.match(html, /\{v:"9\.50\.2",date:"2026-12-20",items:\[/);
 });

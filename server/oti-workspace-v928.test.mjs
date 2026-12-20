@@ -355,9 +355,19 @@ test("v9.28.0 Headless Chrome E2E: Oti 1/2/3-pane, Studio Yan Sohbet, Contrast &
         const tr = codeTab ? codeTab.getBoundingClientRect() : null;
         const ar = actions ? actions.getBoundingClientRect() : null;
         const overlapSameRow = tr && ar ? (tr.right > ar.left + 1 && Math.abs(tr.top - ar.top) < 12) : false;
+        const wsEl = document.querySelector('.ws.ws-inline.studio-split');
+        const wsChat = document.querySelector('.ws-chat');
+        const wsMsgs = document.querySelector('.ws-msgs');
+        const arc = document.querySelector('.app.work-shell > .oti-night-veil.is-active .oti-veil-arc');
+        const arcCs = arc ? getComputedStyle(arc, '::before') : null;
         return {
           barBg,
           btnFg,
+          wsBg: wsEl ? getComputedStyle(wsEl).backgroundColor : '',
+          wsChatBg: wsChat ? getComputedStyle(wsChat).backgroundColor : '',
+          wsMsgsBg: wsMsgs ? getComputedStyle(wsMsgs).backgroundColor : '',
+          arcBg: arcCs ? arcCs.backgroundImage : '',
+          arcOpacity: arcCs ? Number(arcCs.opacity || 0) : 0,
           hasSideChat: !!document.querySelector('.studio-quick-btn.is-side-chat'),
           clippedLeft: sr.left < br.left - 1,
           codeTabClipped: tr ? (tr.right > br.right + 1 || tr.width < 36 || overlapSameRow) : false,
@@ -367,6 +377,11 @@ test("v9.28.0 Headless Chrome E2E: Oti 1/2/3-pane, Studio Yan Sohbet, Contrast &
           btnRect: { l: Math.round(sr.left), r: Math.round(sr.right), w: Math.round(sr.width), t: Math.round(sr.top) }
         };
       })()`);
+      assert.equal(barMetrics.wsBg, "rgba(0, 0, 0, 0)", `Studio active .ws.ws-inline must be transparent (${theme}), got ${barMetrics.wsBg}`);
+      assert.equal(barMetrics.wsChatBg, "rgba(0, 0, 0, 0)", `Studio active .ws-chat must be transparent (${theme}), got ${barMetrics.wsChatBg}`);
+      assert.equal(barMetrics.wsMsgsBg, "rgba(0, 0, 0, 0)", `Studio active .ws-msgs must be transparent (${theme}), got ${barMetrics.wsMsgsBg}`);
+      assert.match(barMetrics.arcBg, /radial-gradient/, `Studio active luminous arc must render (${theme})`);
+      assert.ok(barMetrics.arcOpacity > 0.5, `Studio active luminous arc opacity > 0.5 (${theme}), got ${barMetrics.arcOpacity}`);
       assert.equal(barMetrics.hasSideChat, true, "Studio must expose Yan Sohbet button");
       assert.equal(barMetrics.clippedLeft, false, `Studio quick button clipped on left (${theme}): ${JSON.stringify(barMetrics)}`);
       assert.equal(barMetrics.codeTabClipped, false, `Studio Kod tab clipped (${theme}): ${JSON.stringify(barMetrics)}`);

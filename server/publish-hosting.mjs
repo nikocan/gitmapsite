@@ -288,6 +288,15 @@ export function registerPublishHosting({
     if (!slug) return 0;
     try { return q("SELECT COUNT(*) n FROM app_data WHERE slug=?").get(slug)?.n || 0; } catch { return 0; }
   }
+  function countGitmappDbRecords(slug) {
+    if (!slug) return { records: 0, collections: 0 };
+    try {
+      const scope = "pub:" + slug;
+      const records = q("SELECT COUNT(*) n FROM app_records WHERE scope=?").get(scope)?.n || 0;
+      const collections = q("SELECT COUNT(DISTINCT collection) n FROM app_records WHERE scope=?").get(scope)?.n || 0;
+      return { records, collections };
+    } catch { return { records: 0, collections: 0 }; }
+  }
 
   function getVpsInfo(userId, appId) {
     if (typeof hostingerDeployInfo === "function") {
@@ -341,11 +350,15 @@ export function registerPublishHosting({
       functions: `https://supabase.com/dashboard/project/${ref}/functions`
     } : null;
 
+    const recStats = countGitmappDbRecords(a.slug);
     return {
       mode,
       gitmappDbKeys: countGitmappDbKeys(a.slug),
       gitmappDbLimit: 200,
-      hasGitmappDbScript: /GitmappDB|GitmappAI/i.test(String(a.html || "")),
+      gitmappDbRecords: recStats.records,
+      gitmappDbCollections: recStats.collections,
+      gitmappDbRecordLimit: 2000,
+      hasGitmappDbScript: /GitmappDB|GitmappBackend|GitmappAI/i.test(String(a.html || "")),
       supabase: {
         connected: !!(url && (hasAnon || htmlSupa.url)),
         injectedInHtml: !!htmlSupa.url,

@@ -1901,9 +1901,9 @@ function replaceHtmlImageUrl(rawHtml,target,replacementSrc,oldUrlHint=""){
 if(typeof window!=="undefined")window.GitmappReplaceImageInHtml=replaceHtmlImageUrl;
 function htmlShape(h){const t=String(h||"").trim(),c=(re)=>(t.match(re)||[]).length;
  return {closed:/<\/html>\s*$/i.test(t)||/<\/body>\s*(<\/html>)?\s*$/i.test(t),balanced:c(/<script\b/gi)===c(/<\/script>/gi)&&c(/<style\b/gi)===c(/<\/style>/gi)&&c(/<textarea\b/gi)===c(/<\/textarea>/gi)&&c(/<!--/g)<=c(/-->/g)}}
-const WHOLE_PROJECT_ASK_RE=/(?:(?:uygulamaya|web\s*sayfasına|web\s*sitesine|panele|yazılıma|projeye)\s*(?:çevir|dönüştür|uyarla)|(?:bu|yakalanan|önizlemedeki|referans|aynı)\s+(?:tasarım[ıi]?|stilleri|stili|şablonu|görünümü|renkleri|özellikleri)[\s\S]{0,180}\b(?:yap|yapalım|oluştur|tasarla|kur|hazırla|uygula|çevir|dönüştür|uyarla|kullanacağız|kullancağız|olsun)\b|(?:web\s*sitesi|web\s*yazılım[ıi]?|internet\s*sitesi|uygulama(?:sı|yı)?|yönetici\s+paneli|yönetim\s+paneli|admin\s+paneli|müşteri\s+listesi|crm|erp|dashboard|portal[ıi]?)\s*(?:yap|yapalım|oluştur|tasarla|kur|hazırla|uygula|olsun|istiyorum|kullanacağız|kullancağız)|(?:turiz[mn]|acente(?:si)?|emlak|gayrimenkul|otel|klinik|hastane|restoran|kafe|e-?ticaret|mağaza|sigorta|hukuk|okul|kurs|spor\s*salonu|güzellik|oto\s*galeri|kiralama)[\s\S]{0,160}\b(?:sitesi|uygulaması|uygulamayı|paneli|yazılımı|yap|oluştur|tasarla|kur|hazırla|olsun)\b)/iu;
+const WHOLE_PROJECT_ASK_RE=/(?:(?:uygulamaya|web\s*sayfasına|web\s*sitesine|panele|yazılıma|projeye|oyuna)\s*(?:çevir|dönüştür|uyarla)|(?:bu|yakalanan|önizlemedeki|referans|aynı)\s+(?:tasarım[ıi]?|stilleri|stili|şablonu|görünümü|renkleri|özellikleri)[\s\S]{0,180}\b(?:yap|yapalım|oluştur|tasarla|kur|hazırla|uygula|çevir|dönüştür|uyarla|kullanacağız|kullancağız|olsun)\b|(?:web\s*sitesi|web\s*yazılım[ıi]?|internet\s*sitesi|uygulama(?:sı|yı)?|takip\s+uygulama(?:sı|yı)?|yönetici\s+paneli|yönetim\s+paneli|admin\s+paneli|müşteri\s+listesi|crm|erp|dashboard|portal[ıi]?|backend|veritaban[ıi])\s*(?:yap|yapalım|oluştur|tasarla|kur|hazırla|uygula|olsun|istiyorum|kullanacağız|kullancağız)|(?:turiz[mn]|acente(?:si)?|emlak|gayrimenkul|otel|klinik|hastane|restoran|kafe|e-?ticaret|mağaza|sigorta|hukuk|okul|kurs|spor\s*salonu|güzellik|oto\s*galeri|kiralama|hamilelik|hamile|gebelik|anne|bebek|diyet|fitness|bütçe|stok|muhasebe|oyun|mario|platform|3\s*boyutlu|3d)[\s\S]{0,160}\b(?:sitesi|uygulaması|uygulamayı|paneli|yazılımı|oyunu|yap|oluştur|tasarla|kur|hazırla|olsun)\b|bu\s+uygulama\s+ile\s+ilgili\s+.{3,80}\b(?:uygulama|takip|site|oyun|panel))/iu;
 const isWholeProjectBuildAsk=t=>WHOLE_PROJECT_ASK_RE.test(String(t||"").trim())&&!/^CSS\s*seçici:/i.test(String(t||"").trim());
-function inferCapturedTargetKind(t){const s=String(t||"").trim();if(!s)return null;if(/(?:web\s*(?:sitesi|sayfası)\s*(?:yap|oluştur|tasarla|kur|hazırla)|web\s*sayfasına\s*(?:çevir|uyarla)|(?:emlak|turiz[mn]|acente(?:si)?|otel|klinik|restoran|kurumsal)\s*sitesi)/iu.test(s)&&!/(?:yönetici\s+paneli|yönetim\s+paneli|müşteri\s+listesi)/iu.test(s))return "site";if(/(?:yönetici\s+paneli|yönetim\s+paneli|admin\s+paneli|müşteri\s+listesi|görevler\s*,?\s*raporlar|crm|erp|dashboard|web\s*yazılım[ıi]?|uygulamaya\s*çevir|\buygulama(?:sı|yı)?\b[\s\S]{0,120}\b(?:yap|olsun|kur|tasarla|uygula)\b)/iu.test(s))return "app";return null}
+function inferCapturedTargetKind(t){const s=String(t||"").trim();if(!s)return null;if(/(?:\boyun\b|\bmario\b|platform\s*oyun|3\s*boyutlu|\b3d\b|arcade|bulmaca|oyuna\s*(?:çevir|dönüştür|uyarla))/iu.test(s)&&!/(?:oyun\s*mağazası|3d\s*yazıcı)/iu.test(s))return "game";if(/(?:web\s*(?:sitesi|sayfası)\s*(?:yap|oluştur|tasarla|kur|hazırla)|web\s*sayfasına\s*(?:çevir|uyarla)|(?:emlak|turiz[mn]|acente(?:si)?|otel|klinik|restoran|kurumsal)\s*sitesi)/iu.test(s)&&!/(?:yönetici\s+paneli|yönetim\s+paneli|müşteri\s+listesi)/iu.test(s))return "site";if(/(?:yönetici\s+paneli|yönetim\s+paneli|admin\s+paneli|müşteri\s+listesi|görevler\s*,?\s*raporlar|crm|erp|dashboard|web\s*yazılım[ıi]?|uygulamaya\s*çevir|hamilelik|gebelik|\buygulama(?:sı|yı)?\b[\s\S]{0,120}\b(?:yap|olsun|kur|tasarla|uygula)\b)/iu.test(s))return "app";return null}
 function htmlGuard(next,prev,ask,allowFreshRebuild=false){const h=stripInternal(next);if(!h||h.trim().length<200)return {ok:false,why:"yanıt boş ya da çok kısa geldi"};
  const sh=htmlShape(h);if(!sh.closed)return {ok:false,why:"yanıt yarıda kesilmiş (sayfa kapanış etiketleri yok)",html:h};
  if(!sh.balanced)return {ok:false,why:"kod yapısı bozuk (kapanmamış betik ya da stil bloğu)",html:h};
@@ -1977,7 +1977,92 @@ addEventListener("message",e=>{const d=e.data;if(!d||d.gm!=="gmai"||typeof d.id!
  const reply=(o)=>{try{src.postMessage({gm:"gmai-res",id:d.id,...o},"*")}catch(x){}};
  if(!API_ON||!LS.get("tok",null))return reply({ok:false,error:"Önizlemede yapay zekâyı denemek için giriş yap."});
  api("POST","/api/gmai/preview/"+d.op,d.body||{}).then(data=>reply({ok:true,data})).catch(err=>reply({ok:false,error:err.message}))});
-function withStoreShim(h){if(!h||h.includes("data-gm-shim"))return h;const S=STORE_SHIM+LINK_SHIM+(/GitmappAI/.test(h)?GMAI_SHIM:"");const m=/<head[^>]*>/i.exec(h);if(m)return h.slice(0,m.index+m[0].length)+S+h.slice(m.index+m[0].length);const d=/<!DOCTYPE[^>]*>/i.exec(h);return d?h.slice(0,d.index+d[0].length)+S+h.slice(d.index+d[0].length):S+h}
+// v9.50.2 — Önizlemede Gitmapp Yerleşik Arka Uç: window.GitmappDB / window.GitmappBackend
+// Oturum açıkken gerçek SQLite (/api/gmdb/preview/*) uçlarına gider; misafir/çevrimdışıysa yerel depolamaya düşer.
+const GMDB_SHIM="<script data-gm-db>"+String.raw`(function(){if(window.GitmappDB&&window.GitmappDB.collection)return;
+function call(op,args){return new Promise(function(ok,bad){var id=Math.random().toString(36).slice(2);function h(e){var d=e.data;if(!d||d.gm!=="gmdb-res"||d.id!==id)return;removeEventListener("message",h);d.ok?ok(d.data):bad(new Error(d.error||"Veri işlemi tamamlanamadı"))}addEventListener("message",h);try{parent.postMessage({gm:"gmdb",id:id,op:op,args:args||{}},"*")}catch(x){removeEventListener("message",h);bad(x)}})}
+var api={
+ mode:"preview",
+ get:function(k){return call("kvGet",{key:String(k||"")}).then(function(r){return r?r.value:null})},
+ set:function(k,v){return call("kvSet",{key:String(k||""),value:v}).then(function(){return true})},
+ remove:function(k){return call("kvDelete",{key:String(k||"")}).then(function(r){return !!(r&&r.deleted)})},
+ keys:function(){return call("kvKeys",{}).then(function(r){return (r&&r.keys)||[]})},
+ collections:function(){return call("collections",{}).then(function(r){return (r&&r.collections)||[]})},
+ collection:function(name){
+  var col=String(name||"");
+  return {
+   list:function(opts){return call("list",{col:col,opts:opts||{}}).then(function(r){return (r&&r.items)||[]})},
+   get:function(id){return call("get",{col:col,id:String(id||"")}).then(function(r){return (r&&r.item)||null})},
+   create:function(data){return call("create",{col:col,data:data||{}}).then(function(r){return r&&r.item})},
+   update:function(id,patch){return call("update",{col:col,id:String(id||""),data:patch||{}}).then(function(r){return r&&r.item})},
+   remove:function(id){return call("remove",{col:col,id:String(id||"")}).then(function(r){return !!(r&&r.deleted)})},
+   clear:function(){return call("clear",{col:col}).then(function(){return true})}
+  };
+ }
+};
+window.GitmappDB=api;window.GitmappBackend=api;})();`+"<"+"/script>";
+const _gmdbLocalKey=s=>"gmPreviewDB:"+String(s||"draft").replace(/[^a-zA-Z0-9._:-]/g,"_").slice(0,64);
+function _gmdbLocalRun(scope,op,args){
+ const base=_gmdbLocalKey(scope);
+ const kv=LS.get(base+":kv",{})||{};
+ const cols=LS.get(base+":cols",{})||{};
+ const saveKv=()=>LS.set(base+":kv",kv);
+ const saveCols=()=>LS.set(base+":cols",cols);
+ const nowIso=()=>new Date().toISOString();
+ if(op==="kvKeys")return {keys:Object.keys(kv).map(k=>({k,updated:kv[k]?.updated||nowIso()}))};
+ if(op==="kvGet")return kv[args.key]?{value:kv[args.key].value,updated:kv[args.key].updated}:null;
+ if(op==="kvSet"){kv[args.key]={value:args.value??null,updated:nowIso()};saveKv();return {ok:true}}
+ if(op==="kvDelete"){const had=Object.hasOwn(kv,args.key);delete kv[args.key];saveKv();return {ok:true,deleted:had}}
+ if(op==="collections")return {collections:Object.keys(cols).map(name=>({name,count:(cols[name]||[]).length}))};
+ const col=String(args.col||"");
+ if(!/^[a-z][a-z0-9_-]{0,47}$/i.test(col))throw new Error("Geçersiz koleksiyon adı");
+ const arr=Array.isArray(cols[col])?cols[col]:[];
+ if(op==="list"){
+  const where=args.opts?.where;
+  let items=arr.slice();
+  if(where&&typeof where==="object")items=items.filter(it=>Object.entries(where).every(([k,v])=>it[k]===v||String(it[k]??"")===String(v??"")));
+  return {items:items.slice(0,args.opts?.limit||200),total:items.length};
+ }
+ if(op==="get")return {item:arr.find(x=>x.id===args.id)||null};
+ if(op==="create"){
+  const d=args.data&&typeof args.data==="object"&&!Array.isArray(args.data)?{...args.data}:{};
+  const id=d.id!=null&&/^[a-zA-Z0-9._-]{1,64}$/.test(String(d.id))?String(d.id):Math.random().toString(36).slice(2,12)+Date.now().toString(36);
+  const ts=nowIso(),item={...d,id,createdAt:ts,updatedAt:ts};
+  cols[col]=[item,...arr.filter(x=>x.id!==id)];saveCols();return {item};
+ }
+ if(op==="update"){
+  const i=arr.findIndex(x=>x.id===args.id);if(i<0)throw new Error("Kayıt bulunamadı");
+  const item={...arr[i],...(args.data&&typeof args.data==="object"?args.data:{}),id:arr[i].id,updatedAt:nowIso()};
+  cols[col]=arr.map((x,idx)=>idx===i?item:x);saveCols();return {item};
+ }
+ if(op==="remove"){
+  const next=arr.filter(x=>x.id!==args.id);cols[col]=next;saveCols();return {ok:true,deleted:next.length!==arr.length};
+ }
+ if(op==="clear"){cols[col]=[];saveCols();return {ok:true,deletedCount:arr.length}}
+ throw new Error("Bilinmeyen veri işlemi");
+}
+const GMDB_OPS=new Set(["kvKeys","kvGet","kvSet","kvDelete","collections","list","get","create","update","remove","clear"]);
+addEventListener("message",e=>{const d=e.data;if(!d||d.gm!=="gmdb"||typeof d.id!=="string"||!e.source||!GMDB_OPS.has(d.op))return;
+ const src=e.source,args=d.args&&typeof d.args==="object"?d.args:{};
+ const scope=String(window.__gmStudio?.appId||window.__gmStudio?.projeId||"draft").replace(/[^a-zA-Z0-9._:-]/g,"_").slice(0,64)||"draft";
+ const reply=o=>{try{src.postMessage({gm:"gmdb-res",id:d.id,...o},"*")}catch(x){}};
+ if(!API_ON||!LS.get("tok",null)){try{reply({ok:true,data:_gmdbLocalRun(scope,d.op,args)})}catch(err){reply({ok:false,error:err.message})}return}
+ const qScope="scope="+encodeURIComponent(scope);
+ const enc=encodeURIComponent;
+ let req;
+ if(d.op==="kvKeys")req=api("GET","/api/gmdb/preview/data?"+qScope);
+ else if(d.op==="kvGet")req=api("GET","/api/gmdb/preview/data/"+enc(args.key||"")+"?"+qScope).catch(err=>err.status===404?null:Promise.reject(err));
+ else if(d.op==="kvSet")req=api("PUT","/api/gmdb/preview/data/"+enc(args.key||"")+"?"+qScope,{value:args.value??null});
+ else if(d.op==="kvDelete")req=api("DELETE","/api/gmdb/preview/data/"+enc(args.key||"")+"?"+qScope);
+ else if(d.op==="collections")req=api("GET","/api/gmdb/preview/collections?"+qScope);
+ else if(d.op==="list"){const o=args.opts||{};const qs=[qScope];if(o.limit!=null)qs.push("limit="+enc(o.limit));if(o.offset!=null)qs.push("offset="+enc(o.offset));if(o.where)qs.push("where="+enc(JSON.stringify(o.where)));req=api("GET","/api/gmdb/preview/collections/"+enc(args.col||"")+"?"+qs.join("&"))}
+ else if(d.op==="get")req=api("GET","/api/gmdb/preview/collections/"+enc(args.col||"")+"/"+enc(args.id||"")+"?"+qScope).catch(err=>err.status===404?{item:null}:Promise.reject(err));
+ else if(d.op==="create")req=api("POST","/api/gmdb/preview/collections/"+enc(args.col||"")+"?"+qScope,args.data||{});
+ else if(d.op==="update")req=api("PATCH","/api/gmdb/preview/collections/"+enc(args.col||"")+"/"+enc(args.id||"")+"?"+qScope,args.data||{});
+ else if(d.op==="remove")req=api("DELETE","/api/gmdb/preview/collections/"+enc(args.col||"")+"/"+enc(args.id||"")+"?"+qScope).catch(err=>err.status===404?{ok:true,deleted:false}:Promise.reject(err));
+ else if(d.op==="clear")req=api("DELETE","/api/gmdb/preview/collections/"+enc(args.col||"")+"?"+qScope);
+ req.then(data=>reply({ok:true,data})).catch(err=>reply({ok:false,error:err.message}))});
+function withStoreShim(h){if(!h||h.includes("data-gm-shim"))return h;const S=STORE_SHIM+LINK_SHIM+(/GitmappDB|GitmappBackend/.test(h)?GMDB_SHIM:"")+(/GitmappAI/.test(h)?GMAI_SHIM:"");const m=/<head[^>]*>/i.exec(h);if(m)return h.slice(0,m.index+m[0].length)+S+h.slice(m.index+m[0].length);const d=/<!DOCTYPE[^>]*>/i.exec(h);return d?h.slice(0,d.index+d[0].length)+S+h.slice(d.index+d[0].length):S+h}
 function designDocument(base,rules,editing=false) {
  if(!editing&&!rules.length) return base;
  const data=JSON.stringify(rules).replace(/</g,"\\u003c");

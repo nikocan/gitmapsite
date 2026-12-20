@@ -5,7 +5,6 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
  const repoRoutingRef=useRef(null);
  const mrComps=useMemo(()=>window.GitmappMultiRepo?.components?.(React,html,p=>React.createElement(Icon,p))||{},{});
  const StudioRepoRoutingPill=mrComps.RepoRoutingPill||null;
- const StudioFlowStrip=mrComps.StudioFlowRepoStrip||null;
  const phone=usePhoneLayout();
  const account=auth.user?.id||"guest", store="studio:"+account;
  const blank={html:"",title:"",emoji:"✨",color:"#5e5ce6",msgs:[],appId:null,gitContext:null};
@@ -405,7 +404,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   setScreenMix(null);setScreenRef({key:projectKey,url:image.full});
   setStage(kind==="site"?"desktop":"phone");
   const prompt=(st.html?"Açık projenin verilerini, işlevlerini ve sayfalarını koruyarak arayüzünü "+target+" olarak görsele göre güncelle. ":"Ekli görselden "+target+" oluştur. ")+visual+
-   " Referansa mümkün olduğunca sadık kal. Renkleri, yazı hiyerarşisini, ölçüleri, hizaları, boşlukları ve köşe yarıçaplarını eşleştir. Eğik sunumu düz ekrana dönüştür. Görseli arka plan ya da tek bir resim olarak kullanma. Metin, ikon, grafik ve liste satırlarını ayrı bileşenler olarak çiz. Eksik görseller için bozuk bağlantı bırakma. Düzenlenebilir HTML ve CSS bileşenleri üret. Her düğme ve ekran geçişini çalıştır. Örnek veriler kullan. Gerçek ödeme, kimlik doğrulama veya veri toplama yapma. Telefon, tablet ve masaüstünde taşmayı kontrol et.";
+   " Referansa mümkün olduğunca sadık kal. Renkleri, yazı hiyerarşisini, ölçüleri, hizaları, boşlukları ve köşe yarıçaplarını eşleştir. Eğik sunumu düz ekrana dönüştür. Görseli arka plan ya da tek bir resim olarak kullanma. Metin, ikon, grafik ve liste satırlarını ayrı bileşenler olarak çiz. Eksik görseller için bozuk bağlantı bırakma. Düzenlenebilir HTML ve CSS bileşenleri üret. Her düğme ve ekran geçişini çalıştır. Örnek veriler kullan. Gerçek kart veya ödeme bilgisi toplama; uygulama kayıtlarını window.GitmappDB.collection(...) ve localStorage yedeği ile kalıcı olarak sakla. Telefon, tablet ve masaüstünde taşmayı kontrol et.";
   if(action==="plan"){returnToChat();return requestPlan(prompt,im)}
   revealOutput("preview");
   return build(prompt,null,"Görselden "+target+" oluştur.",false,im);
@@ -763,22 +762,28 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
  function acceptWebReference(payload){
   if(busy||todo?.running||sceneWorking||abortRef.current){toast("Süren iş bitince tasarım referansını ekleyebilirsin.");return false}
   if(payload.referenceImage&&atts.length>=3){toast("Referans eklemek için önce taslaktaki görsellerden birini kaldır.");return false}
-  const hasProject=!!(st.html||st.appId||st.gitContext||st.msgs.length);
-  const hasDraft=!!(input.trim()||atts.length||flowRefs.length||plan||todo||notes.length);
+  const forceFresh=Boolean(payload.freshProject)||(Boolean(payload.kind)&&Boolean(prefsRef.current.kind)&&payload.kind!==prefsRef.current.kind&&Boolean(payload.autoRunPrompt));
+  const hasProject=!forceFresh&&!!(st.html||st.appId||st.gitContext||st.msgs.length);
+  const hasDraft=!forceFresh&&!!(input.trim()||atts.length||flowRefs.length||plan||todo||notes.length);
   const prompt=hasProject
    ? "Bu referansı açık projeye uygula. Çalışan sayfaları, verileri ve işlevleri koru. Yalnızca istenen tasarım değişikliklerini yap.\n\n"+(payload.adaptPrompt||payload.templatePrompt)
    : payload.templatePrompt;
+  if(forceFresh){
+   if(st.html)setVersions(v=>[...v.slice(-9),st.html]);
+   setPlan(null);setTodo(null);setPicked(null);setVeMode(null);setAtts([]);
+   setSt(s=>({...s,html:"",appId:null,tokens:"",designProfile:null,title:payload.title||"",source:"visual-reference",developmentGoal:payload.templatePrompt||"",composerMode:"build"}));
+  }
   if(!hasProject){
    setPrefs(p=>({...p,kind:payload.kind}));
    prefsRef.current={...prefsRef.current,kind:payload.kind};
    setStage(payload.previewDevice);
   }
-  setSt(s=>({...s,composerMode:"build",title:s.title||payload.title,source:hasProject?s.source:"visual-reference"}));
-  setInput([input.trim(),prompt].filter(Boolean).join("\n\n"));
-  if(payload.referenceImage)setAtts(previous=>[...previous,payload.referenceImage]);
+  if(!forceFresh)setSt(s=>({...s,composerMode:"build",title:s.title||payload.title,source:hasProject?s.source:"visual-reference"}));
+  setInput(forceFresh?prompt:[input.trim(),prompt].filter(Boolean).join("\n\n"));
+  if(payload.referenceImage)setAtts(previous=>forceFresh?[payload.referenceImage]:[...previous,payload.referenceImage]);
   if(outputTab==="web")revealOutput("preview");
   if(focused)setFocusChatOpen(true);
-  track("preview_tool",{query:"explorer-reference-to-studio",meta:{image:!!payload.referenceImage,existing:hasProject}});
+  track("preview_tool",{query:"explorer-reference-to-studio",meta:{image:!!payload.referenceImage,existing:hasProject,fresh:forceFresh}});
   if(payload.autoRunPrompt&&!hasDraft)pendingWebReference.current={epoch:epoch.current,prompt};
   else{
    toast(payload.autoRunPrompt?"Referans taslağa eklendi · İsteği gözden geçirip gönder":"Referans eklendi · İsteği düzenleyip gönder");
@@ -852,7 +857,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   const mr=window.GitmappMultiRepo?.store?.getState?.()||mrState;
   const routing=repoRoutingRef.current||mr?.routing||null;
   const activeRepoNow=routing?.detectedRepo||st.gitContext?.repo||mr?.activeRepo||"";
-  return {businessSkillIds:projectSkillIds(),designProfile:st.designProfile||undefined,workspaceRepos:mr?.repos||[],activeRepo:activeRepoNow,repoRouting:routing||undefined,projectContext:{...proje,activeRepo:activeRepoNow||undefined,workspaceRepos:(mr?.repos||[]).map(r=>r.repo),...window.GM_DEVELOPMENT_CONTEXT.build(st,request,[auth.user?.instructions,memoryRule(st.memory),runRef.current.instructions])},settings:{level:levelHint([...st.msgs.filter(m=>m.role==="user"&&m.content).slice(-8).map(m=>String(m.content).slice(0,300)),...(LS.get("cpLast",[])||[]).slice(-4)]),...runRef.current,executionPolicy:policyRef.current,visualReference:!st.html&&(visualReference||st.source==="visual-reference")||undefined,instructions:[memoryRule(st.memory),runRef.current.instructions,skillText(projectSkills),...projectSkills.filter(id=>GitmappSkills.bySkill.has(id)).map(id=>GitmappSkills.skillPrompt(GitmappSkills.bySkill.get(id)))].filter(Boolean).join("\n"),skills:serverSkillIds(),skillFocus:SKILL_FOCUS||undefined},integrations:activeIntegrations(auth.user),connExplicit:prefsRef.current.connAuto===false||undefined,kind:prefsRef.current.kind,kindAuto:!st.html&&st.source!=="visual-reference"&&prefsRef.current.autoKind!==false,provider:isAdmin?(prefsRef.current.provider||"gitmapp"):"gitmapp",model:selectedModel(),autoModel:!isAdmin||prefsRef.current.autoModel!==false,modelLocked:isAdmin&&!prefsRef.current.autoModel&&!!prefsRef.current.model};
+  return {businessSkillIds:projectSkillIds(),source:st.source||undefined,designProfile:st.designProfile||undefined,workspaceRepos:mr?.repos||[],activeRepo:activeRepoNow,repoRouting:routing||undefined,projectContext:{...proje,activeRepo:activeRepoNow||undefined,workspaceRepos:(mr?.repos||[]).map(r=>r.repo),...window.GM_DEVELOPMENT_CONTEXT.build(st,request,[auth.user?.instructions,memoryRule(st.memory),runRef.current.instructions])},settings:{level:levelHint([...st.msgs.filter(m=>m.role==="user"&&m.content).slice(-8).map(m=>String(m.content).slice(0,300)),...(LS.get("cpLast",[])||[]).slice(-4)]),...runRef.current,executionPolicy:policyRef.current,visualReference:!st.html&&(visualReference||st.source==="visual-reference")||undefined,instructions:[memoryRule(st.memory),runRef.current.instructions,skillText(projectSkills),...projectSkills.filter(id=>GitmappSkills.bySkill.has(id)).map(id=>GitmappSkills.skillPrompt(GitmappSkills.bySkill.get(id)))].filter(Boolean).join("\n"),skills:serverSkillIds(),skillFocus:SKILL_FOCUS||undefined},integrations:activeIntegrations(auth.user),connExplicit:prefsRef.current.connAuto===false||undefined,kind:prefsRef.current.kind,kindAuto:!st.html&&st.source!=="visual-reference"&&prefsRef.current.autoKind!==false,provider:isAdmin?(prefsRef.current.provider||"gitmapp"):"gitmapp",model:selectedModel(),autoModel:!isAdmin||prefsRef.current.autoModel!==false,modelLocked:isAdmin&&!prefsRef.current.autoModel&&!!prefsRef.current.model};
  };
  const spent=j=>{if(j&&j.credits!=null&&auth.user)auth.patch({credits:j.credits})};
  const secs=busy?Math.floor((Date.now()-t0)/1000):0;
@@ -1226,7 +1231,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   setPreviewSurface("page");
   if(!phone&&!editing&&(!paneOpen||outputTab==="desk"))revealOutput("preview");
   else if(phone&&paneOpen&&outputTab==="desk")returnToChat();
-   const j=await runStream("build",base===undefined?shown:"","/api/ai/generate",{prompt:text,history:prev?recentAsks(text):undefined,tokens:prev?(st.tokens||designTokens(prev))||undefined:undefined,html:prev?stripInternal(prev):undefined,plan:planText||undefined,autoPlan:im.autoPlan===true,planTarget,orchestratorStep:agentStep?{index:agentStep.index,total:agentStep.total,fromTodo:true}:undefined,...aiBody(text,im.visualReference),design:!im.visualReference&&(!prev||withDesign)?designPayload(im.custom||effRef.current,prefsRef.current.kind,sector):undefined,images:im.send},j=>{const g=htmlGuard(j.html,prev,planText||text,Boolean(st.designProfile||/^web:/i.test(st.source||"")));if(!g.ok){j.rejected=true;setRejected({html:g.html||j.html,why:g.why,prev});return "⚠️ Yeni sürüm uygulanmadı: "+g.why+". Çalışan sürümün korundu. Aşağıdaki öneriden “Yarım kalanı sürdür” ile yeniden deneyebilir ya da “Reddedilen sürümü göster” ile yine de açabilirsin."}j.html=g.html;setRejected(null);setDnaOpen(false);proposedTitle.current=String(j.title||"").slice(0,80);if(prev)setVersions(v=>[...v.slice(-9),prev]);setSt(s=>({...s,html:j.html,tokens:withDesign||!s.tokens?designTokens(j.html):s.tokens,title:s.title||j.title||"Yeni uygulama"}));setPreviewSurface("page");if(j.webResearch||outputTab==="desk"||!phone&&!editing&&outputTab!=="preview")revealOutput("preview");dispatchEvent(new CustomEvent("gm:preview-artifact",{detail:{kind:"html",title:j.title||"Önizleme"}}));return j.summary},im,planText||base!==undefined?undefined:()=>build(text,planText,shown,withDesign,im),base!==undefined?shown:undefined,gitTarget,agentStep);
+   const j=await runStream("build",base===undefined?shown:"","/api/ai/generate",{prompt:text,history:prev?recentAsks(text):undefined,tokens:prev?(st.tokens||designTokens(prev))||undefined:undefined,html:prev?stripInternal(prev):undefined,plan:planText||undefined,autoPlan:im.autoPlan===true,planTarget,orchestratorStep:agentStep?{index:agentStep.index,total:agentStep.total,fromTodo:true}:undefined,...aiBody(text,im.visualReference),design:!im.visualReference&&(!prev||withDesign)?designPayload(im.custom||effRef.current,prefsRef.current.kind,sector):undefined,images:im.send},j=>{const g=htmlGuard(j.html,prev,planText||text,Boolean(st.designProfile||/^web:|visual-reference/i.test(st.source||"")));if(!g.ok){j.rejected=true;setRejected({html:g.html||j.html,why:g.why,prev});return "⚠️ Yeni sürüm uygulanmadı: "+g.why+". Çalışan sürümün korundu. Aşağıdaki öneriden “Yarım kalanı sürdür” ile yeniden deneyebilir ya da “Reddedilen sürümü göster” ile yine de açabilirsin."}j.html=g.html;setRejected(null);setDnaOpen(false);proposedTitle.current=String(j.title||"").slice(0,80);if(prev)setVersions(v=>[...v.slice(-9),prev]);setSt(s=>{const generic=!s.title||/^(?:yeni uygulama|web tasarımı|görselden|adsız)/i.test(s.title);const pivoted=Boolean(j.title)&&(generic||isWholeProjectBuildAsk(planText||text));return {...s,html:j.html,tokens:withDesign||!s.tokens?designTokens(j.html):s.tokens,title:pivoted?j.title:(s.title||j.title||"Yeni uygulama")}});setPreviewSurface("page");if(j.webResearch||outputTab==="desk"||!phone&&!editing&&outputTab!=="preview")revealOutput("preview");dispatchEvent(new CustomEvent("gm:preview-artifact",{detail:{kind:"html",title:j.title||"Önizleme"}}));return j.summary},im,planText||base!==undefined?undefined:()=>build(text,planText,shown,withDesign,im),base!==undefined?shown:undefined,gitTarget,agentStep);
   lastBuildOutcome.current={needsAttention:!!(j&&(j.outcome==="needs_attention"||j.verification?.status==="failed"||j.commit?.status==="review")),commit:j?.commit,html:j&&!j.rejected?j.html:undefined};
   if(j&&!j.rejected&&!lastBuildOutcome.current.needsAttention&&!agentStep&&window.GitmappCelebration){
    if(!prev&&typeof window.GitmappCelebration.celebrate==="function"){
@@ -2750,7 +2755,6 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
         ${chatAway&&html`<button type="button" class="gm-dock-chip" onClick=${scrollChatBottom} title="Son yanıta in"><${Icon} n="arrowDown" s=${13}/><span>En sona git</span></button>`}
        </span>
       </div>
-      ${StudioFlowStrip&&(mrState?.repos?.length>0||st.gitContext?.repo)&&html`<${StudioFlowStrip} activeRepo=${st.gitContext?.repo||mrState?.activeRepo||""} branch=${st.gitContext?.name||(mrState?.repos||[]).find(r=>r.repo===mrState?.activeRepo)?.branch||"main"} repos=${mrState?.repos||[]} routing=${mrState?.routing} analyzing=${!!mrState?.analyzing} onOpenPicker=${()=>document.querySelector(".gm-repo-crumb")?.click()}/>`}
       <span class="gm-dock-help">${window.GitmappInfoHelp?.render?.("studio",{compact:true})}</span>
      </div>`;
     })()}

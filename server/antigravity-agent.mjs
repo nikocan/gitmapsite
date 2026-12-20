@@ -237,8 +237,9 @@ export const ANTIGRAVITY_PROFILES = Object.freeze([
       /gpt-4\.1-mini/i,
       /gpt-5-mini/i,
     ],
-    behavior: `ANTIGRAVITY GEMINI 4 HYDROGEN ULTRA HIZLI CİLALAMA DİSİPLİNİ:
-- Seçili Bölüm Mükemmelleştirme (Impeccable): Mevcut tasarım dilini (TASTE) bozmadan yalnızca hedef bölümün tipografisini, hizalamasını, kontrastını ve mikro-hareketini anında parlat.`,
+    behavior: `ANTIGRAVITY GEMINI 4 HYDROGEN HIZLI TAM YIĞIN YÜRÜTME DİSİPLİNİ:
+- Göreve Göre Yürütme: İstek yeni uygulama, backend/CRUD katmanı, alan dönüşümü veya oyun ise önce çalışan veri modelini (window.GitmappDB.collection + localStorage yedeği), tüm formları/ekranları ve iş mantığını eksiksiz uygula; eski ilgisiz marka/içeriği taşıma.
+- Seçili Bölüm Cilalama (Impeccable): İstek yalnızca görsel düzenleme veya seçili bölüm iyileştirmesi ise mevcut çalışan işlevleri bozmadan yalnızca hedef bölümün tipografisini, hizalamasını, kontrastını ve mikro-hareketini parlat.`,
   },
   {
     id: "antigravity/claude-code-sonnet",
@@ -369,7 +370,7 @@ export const UI_UX_ARCHETYPES = Object.freeze([
   {
     id: "ux-trust-clinical",
     name: "Güven Odaklı Sağlık ve Danışmanlık Arayüzü",
-    terms: ["klinik", "hastane", "dis", "doktor", "saglik", "veteriner", "diyetisyen", "psikolog", "laboratuvar", "eczane", "evde bakim", "medikal", "randevu"],
+    terms: ["klinik", "hastane", "dis", "doktor", "saglik", "veteriner", "diyetisyen", "psikolog", "laboratuvar", "eczane", "evde bakim", "medikal", "randevu", "hamile", "hamilelik", "gebelik", "anne", "bebek", "trimester", "tekme", "kasilma", "dogum"],
     guidance: "Ferahlatıcı yüksek kontrastlı açık/yumuşak yüzeyler, adım adım randevu veya hasta/danışan zaman çizelgesi, net durum rozetleri ve erişilebilir 44px dokunma alanları kur.",
   },
   {
@@ -399,6 +400,12 @@ export const UI_UX_ARCHETYPES = Object.freeze([
 ]);
 
 export const GAME_BLUEPRINTS = Object.freeze([
+  {
+    id: "game-3d-platformer",
+    name: "3B Platform ve Derinlik Macera Motoru",
+    terms: ["3 boyutlu", "3d", "3b", "derinlik", "drinlik", "threejs", "three js", "webgl", "3d mario", "3 boyutlu mario", "kamera acisi", "perspektif", "ucuncu sahis", "third person"],
+    mechanics: "Three.js CDN (https://unpkg.com/three@0.160.0/build/three.min.js) ile gerçek 3B WebGL platform sahnesi (WebGL/CDN kullanılamazsa otomatik 2.5B perspektif <canvas> yedeği); canlı ayarlanabilir Derinlik / Kamera Mesafesi / FOV sürgüleri (hud içi panel); gerçek 3B AABB çarpışma, yerçekimi, coyote-time ve jump-buffer zıplama; en az 3 özgün 3B platform parkuru (yüzen bloklar, toplanabilir altın/yıldız, devriye engeller/düşmanlar, kontrol noktası ve bitiş bayrağı); klavye (WASD/Oklar/Boşluk) + mobil dokunmatik joystick/zıpla, duraklat/yeniden başla, prosedürel WebAudio ses (kapatma düğmeli) ve window.GitmappDB + localStorage yüksek skor kaydı. Telifli karakter/isim kullanma; özgün sevimli 3B kahraman çiz.",
+  },
   {
     id: "game-arcade-shooter",
     name: "Arcade Uzay ve Dalga Aksiyon Motoru",
@@ -533,8 +540,8 @@ function inferProductKind(explicitKind, normText, contextFlags) {
   if (contextFlags.includes("app")) return "app";
   if (explicitKind === "game" || explicitKind === "site") return explicitKind;
 
-  const gameSignals = /\b(oyun|oyunu|game|arcade|platformer|tower defense|kule savunma|bulmaca|puzzle|2048|tetris|satranc|sudoku|roguelike|roguelite|zindan|nisanci|shooter|sonsuz kosu|bilgi yarismasi|yarisma|duello|quiz|trivia|kelime oyunu|hafiza oyunu|yilan oyunu|snake|kart oyunu|refleks oyunu|labirent|mayin tarlasi|blackjack|okey|tavla|breakout|flappy|pong|xox|tic tac toe|skor tablosu)\b/.test(normText);
-  if (gameSignals && !/\b(oyun magazasi|oyun haber|oyun forumu|e ticaret|randevu|fatura|muhasebe)\b/.test(normText)) {
+  const gameSignals = /\b(oyun|oyunu|game|arcade|platformer|platform oyunu|mario|3 boyutlu|3d|tower defense|kule savunma|bulmaca|puzzle|2048|tetris|satranc|sudoku|roguelike|roguelite|zindan|nisanci|shooter|sonsuz kosu|bilgi yarismasi|yarisma|duello|quiz|trivia|kelime oyunu|hafiza oyunu|yilan oyunu|snake|kart oyunu|refleks oyunu|labirent|mayin tarlasi|blackjack|okey|tavla|breakout|flappy|pong|xox|tic tac toe|skor tablosu)\b/.test(normText);
+  if (gameSignals && !/\b(oyun magazasi|oyun haber|oyun forumu|e ticaret|randevu|fatura|muhasebe|3d yazici|3d modelleme ajansi|mimarlik)\b/.test(normText)) {
     return "game";
   }
   const siteSignals = /\b(web sitesi|web sayfasi|internet sitesi|website|landing page|tanitim sitesi|tanitim sayfasi|kurumsal site|kurumsal sayfa|portfolyo|portfolyo sitesi|portfoy|portfoy sitesi|blog sitesi|etkinlik sitesi|acilis sayfasi|vitrin sitesi|anasayfa)\b/.test(normText);
@@ -591,16 +598,22 @@ export function analyzePromptIntent({
   let gameBlueprint = null;
   let uxArchetype = null;
   if (targetKind === "game") {
-    let bestGame = GAME_BLUEPRINTS[0];
-    let bestScore = -1;
-    for (const gb of GAME_BLUEPRINTS) {
-      const sc = scoreEntry(normAll, wordsSet, gb.terms);
-      if (sc > bestScore) {
-        bestScore = sc;
-        bestGame = gb;
+    const wants3D = /\b(3 boyutlu|3d|3b|derinlik|drinlik|threejs|three js|webgl|perspektif|kamera acisi)\b/.test(normAll);
+    if (wants3D) {
+      gameBlueprint = GAME_BLUEPRINTS.find((gb) => gb.id === "game-3d-platformer") || GAME_BLUEPRINTS[0];
+    } else {
+      let bestGame = GAME_BLUEPRINTS.find((gb) => gb.id === "game-arcade-shooter") || GAME_BLUEPRINTS[0];
+      let bestScore = -1;
+      for (const gb of GAME_BLUEPRINTS) {
+        if (gb.id === "game-3d-platformer") continue;
+        const sc = scoreEntry(normAll, wordsSet, gb.terms);
+        if (sc > bestScore) {
+          bestScore = sc;
+          bestGame = gb;
+        }
       }
+      gameBlueprint = bestGame;
     }
-    gameBlueprint = bestGame;
   } else {
     let bestUx = targetKind === "site" ? UI_UX_ARCHETYPES[0] : UI_UX_ARCHETYPES[1];
     let bestScore = 0;
@@ -705,7 +718,7 @@ export function analyzePromptIntent({
 
   // 4. Complexity & Recommended Thinking Effort
   const wordCount = normPrompt.split(" ").filter(Boolean).length;
-  const multiFeatureCount = (normPrompt.match(/\b(rapor|grafik|kanban|takvim|sepet|filtre|onay|bildirim|harita|animasyon|seviye|bolum|ses|veritabani|export|csv|pdf|3b|3d|webgl|kinetik)\b/g) || []).length;
+  const multiFeatureCount = (normPrompt.match(/\b(rapor|grafik|kanban|takvim|sepet|filtre|onay|bildirim|harita|animasyon|seviye|bolum|ses|veritabani|backend|crud|export|csv|pdf|3b|3d|webgl|derinlik|kinetik)\b/g) || []).length;
   let complexity = "moderate";
   if (existing && wordCount <= 12 && multiFeatureCount <= 1) complexity = "simple";
   else if (!existing && (targetKind === "game" || multiFeatureCount >= 3 || wordCount >= 28 || autoDetectedSkills.length >= 2)) complexity = policy === "turbo" && multiFeatureCount >= 4 ? "flagship" : "complex";
@@ -722,6 +735,9 @@ export function analyzePromptIntent({
   ];
   if (matchedSector) {
     blueprintLines.push(`- Sektör uzmanlığı: ${matchedSector.name} (${matchedSector.groupName}) · İlgili alanlar: ${matchedSector.specialties.slice(0, 4).join(", ")}. İçeriği ve örnek Türkçe kayıtları bu sektöre özgün kur.`);
+  }
+  if (targetKind === "app" || /\b(backend|veritabani|veri tabani|api|crud|senkron|bulut kayit)\b/.test(normAll)) {
+    blueprintLines.push("- TAM YIĞIN VERİ & BACKEND MİMARİSİ: Sadece tasarım maketi üretme. window.GitmappDB.collection(\"...\") (list/get/create/update/remove) ve çevrimdışı localStorage yedeğiyle tekil DataService kur; formlarda doğrulama, ekleme/düzenleme/silme, canlı arama/filtre, gerçek hesaplamalar, JSON dışa/içe aktarma ve bağlantı/kayıt durumu göstergesi ekle.");
   }
   if (gameBlueprint) {
     blueprintLines.push(`- Oyun motoru arketipi (${gameBlueprint.name}): ${gameBlueprint.mechanics}`);
@@ -868,7 +884,7 @@ export function healArtifactMarkup(rawHtml, { kind = "app" } = {}) {
 
 const LEAKED_SECRET_RE = /(?:sk-ant-[A-Za-z0-9_-]{16,}|sk-(?:proj-)?[A-Za-z0-9]{32,}|ghp_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{40,}|AKIA[0-9A-Z]{16})/;
 
-export function auditArtifactWithSupervisors(rawHtml, { kind = "app", blueprint = null, healed = [] } = {}) {
+export function auditArtifactWithSupervisors(rawHtml, { kind = "app", blueprint = null, healed = [], prompt = "", previousHtml = "" } = {}) {
   const html = String(rawHtml || "");
   const cleanHtml = html.replace(/<!--[\s\S]*?-->/g, "");
   const scriptAudit = inspectScripts(html);
@@ -883,19 +899,25 @@ export function auditArtifactWithSupervisors(rawHtml, { kind = "app", blueprint 
 
   let domainOk = true;
   let domainDetail = "Hedef ürün bileşenleri mevcut.";
+  const promptStr = String(prompt || "");
+  const prevStr = String(previousHtml || "");
   if (kind === "game") {
     const hasCanvasOrLoop = /<canvas\b|requestAnimationFrame|setInterval|setTimeout/i.test(cleanHtml);
     const hasDomTurnGame = /(?:skor|score|puan|tur\b|round|hamle|kazan|kaybet|düello|soru|cevap|seçenek|tahmin|kart|oyuncu|yeniden\s+oyna|play\s*again)/i.test(cleanHtml) && /(?:addEventListener|onclick|function\s+[a-zA-Z_$])/i.test(cleanHtml);
     const hasControls = /keydown|keyup|pointerdown|touchstart|click|onchange/i.test(cleanHtml);
     const unwantedCorp = /wa\.me\/|bize\s+ulaşın|bülten\s+aboneliği/i.test(cleanHtml);
-    domainOk = (hasCanvasOrLoop || hasDomTurnGame) && hasControls && !unwantedCorp;
+    const wants3D = /3\s*boyutlu|\b3d\b|\b3b\b|three\.?js|webgl/i.test(promptStr);
+    const has3DSupport = !wants3D || /THREE\.|webgl|perspective|project3|fov|camera/i.test(cleanHtml);
+    domainOk = (hasCanvasOrLoop || hasDomTurnGame) && hasControls && !unwantedCorp && has3DSupport;
     domainDetail = domainOk
-      ? "Oyun mekanikleri, oyuncu kontrolleri ve saf oyun kapsamı doğrulandı."
+      ? (wants3D ? "3B oyun sahnesi, kamera/derinlik, oyuncu kontrolleri ve saf oyun kapsamı doğrulandı." : "Oyun mekanikleri, oyuncu kontrolleri ve saf oyun kapsamı doğrulandı.")
       : !(hasCanvasOrLoop || hasDomTurnGame)
         ? "Oyun sahnesi, tur mantığı veya oyun döngüsü eksik."
         : !hasControls
           ? "Klavye veya dokunmatik oyuncu kontrol dinleyicisi bulunamadı."
-          : "Oyunda istenmeyen kurumsal iletişim öğeleri bulundu.";
+          : !has3DSupport
+            ? "3B/derinlik isteğine karşın WebGL/Three.js veya 3B perspektif motoru saptanmadı."
+            : "Oyunda istenmeyen kurumsal iletişim öğeleri bulundu.";
   } else if (kind === "site") {
     const hasSemantic = /<(?:main|section|header|nav|footer)\b/i.test(cleanHtml) && /<h1\b/i.test(cleanHtml);
     domainOk = hasSemantic;
@@ -904,16 +926,45 @@ export function auditArtifactWithSupervisors(rawHtml, { kind = "app", blueprint 
       : "Semantik bölümleme (<main>/<section>) veya <h1> başlığı eksik.";
   } else {
     const hasInteractive = /<(?:button|input|select|textarea|form)\b/i.test(cleanHtml);
-    const hasStateLogic = /localStorage|addEventListener|onclick|onSubmit|render/i.test(cleanHtml);
-    domainOk = hasInteractive && hasStateLogic;
+    const hasStateLogic = /addEventListener|onclick|onSubmit|render/i.test(cleanHtml);
+    const hasPersistence = /GitmappDB|GitmappBackend|localStorage|indexedDB|supabase/i.test(cleanHtml);
+    const hasCrudSignals = /(?:collection\s*\(|create\s*\(|update\s*\(|remove\s*\(|delete|kaydet|ekle|sil|düzenle|\.push\s*\(|\.filter\s*\()/i.test(cleanHtml);
+    domainOk = hasInteractive && hasStateLogic && hasPersistence && hasCrudSignals;
     domainDetail = domainOk
-      ? "Etkileşimli kontroller ve durum/veri katmanı doğrulandı."
-      : "Uygulama kontrolleri veya durum/etkileşim mantığı eksik.";
+      ? "Etkileşimli kontroller, CRUD iş mantığı ve kalıcı veri/backend katmanı doğrulandı."
+      : !hasPersistence
+        ? "Uygulamada kalıcı veri/backend katmanı (GitmappDB veya localStorage) bulunamadı."
+        : !hasCrudSignals
+          ? "Uygulama yalnız statik görsel gibi görünüyor; kayıt ekleme/düzenleme/silme mantığı eksik."
+          : "Uygulama kontrolleri veya durum/etkileşim mantığı eksik.";
+  }
+
+  // Domain mismatch check (e.g. user requested pregnancy app while output stayed on Nocturne Bar)
+  let domainMismatch = false;
+  let mismatchDetail = "";
+  if (promptStr) {
+    const DOMAIN_CHECKS = [
+      { label: "hamilelik/gebelik", askRe: /hamile|gebelik|trimester|tekme\s*say|bebek\s*geli/i, outRe: /hamile|gebelik|trimester|tekme|bebek|anne|doğum|doktor/i },
+      { label: "emlak", askRe: /emlak|gayrimenkul/i, outRe: /emlak|gayrimenkul|ilan|daire|konut|mülk/i },
+      { label: "stok/envanter", askRe: /stok\s*takip|envanter/i, outRe: /stok|ürün|depo|envanter|barkod/i },
+    ];
+    for (const dc of DOMAIN_CHECKS) {
+      if (dc.askRe.test(promptStr) && !dc.outRe.test(cleanHtml)) {
+        domainMismatch = true;
+        const prevTitle = (prevStr.match(/<title[^>]*>([^<]{2,80})<\/title>/i) || [])[1] || "";
+        const curTitle = (cleanHtml.match(/<title[^>]*>([^<]{2,80})<\/title>/i) || [])[1] || "";
+        mismatchDetail = prevTitle && curTitle && prevTitle.trim().toLowerCase() === curTitle.trim().toLowerCase()
+          ? `İstek ${dc.label} odaklı ancak çıktı hâlâ önceki “${curTitle.trim()}” başlığında ve konu terimlerini içermiyor.`
+          : `İstek ${dc.label} odaklı ancak çıktıda bu alana ait içerik ve veri modeli bulunamadı.`;
+        break;
+      }
+    }
   }
 
   const archChecks = [
     { id: "structure", label: "Belge ve etiket bütünlüğü", status: hasDoctypeAndClose && balancedTags ? "passed" : "failed", detail: hasDoctypeAndClose && balancedTags ? "HTML, script ve style blokları dengeli." : "Tamamlanmamış HTML veya kapanmamış blok var." },
     { id: "domain", label: "Ürün kapsamı ve mimari uyum", status: domainOk ? "passed" : "warn", detail: domainDetail },
+    ...(domainMismatch ? [{ id: "domain-match", label: "İstenen konu ile içerik uyumu", status: "failed", detail: mismatchDetail }] : []),
     { id: "title", label: "Sayfa kimliği (<title>)", status: hasTitle ? "passed" : "warn", detail: hasTitle ? "Başlık etiketi tanımlı." : "<title> etiketi eksik." },
   ];
 

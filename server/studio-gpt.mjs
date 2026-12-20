@@ -3,7 +3,7 @@ export const GPT_MODELS = Object.freeze(["gpt-5.4-mini","gpt-5.4","gpt-5.5","gpt
 export const OPENAI_BASE = "https://api.openai.com/v1";
 export const GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta/openai";
 export const OPENROUTER_BASE = "https://openrouter.ai/api/v1";
-const FOREIGN_KEY = /^(?:sk-(?:hstgr|ant|or|lms)-|lms[-_]|AIza|gsk_)/i;
+const FOREIGN_KEY = /^(?:sk-(?:hstgr|ant|or|lms)-|lms[-_]|AIza|AQ\.|gsk_)/i;
 export function openAIKey(value) {
   const key = String(value || "").trim();
   return key && !FOREIGN_KEY.test(key) && !/[\s"'`]/.test(key) ? key : "";
@@ -11,7 +11,7 @@ export function openAIKey(value) {
 export function geminiKey(value) {
   const key = String(value || "").trim();
   if (!key || /[\s"'`]/.test(key) || /^(?:sk-|lms[-_]|gsk_)/i.test(key)) return "";
-  return /^AIza[A-Za-z0-9_-]{12,}$/.test(key) ? key : "";
+  return /^(?:AIza[A-Za-z0-9_-]{12,}|AQ\.[A-Za-z0-9._-]{12,})$/.test(key) ? key : "";
 }
 export function openRouterKey(value) {
   const key = String(value || "").trim();

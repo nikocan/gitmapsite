@@ -207,6 +207,7 @@
           <span class="oti-veil-glow"></span>
           <span class="oti-veil-stream"></span>
           <span class="oti-veil-mist"></span>
+          <span class="oti-veil-arc"></span>
         </div>
       `;
     }

@@ -107,6 +107,76 @@
   }
 }
 
+/* v9.50.1 Start-screen bright luminous sweeping arc shared across all shell and Oti screens */
+:root[data-spectrum] .oti-night-veil .oti-veil-arc {
+  position: absolute !important;
+  inset: 0 !important;
+  width: auto !important;
+  height: auto !important;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 2;
+  isolation: isolate;
+  --head-space: clamp(68px, calc(var(--app-h, 800px) * 0.13), 140px);
+  --beam: #428bff;
+  --ice: #9be0ff;
+  --light-strength: 1;
+  filter: hue-rotate(118deg) saturate(1.1);
+}
+:root[data-spectrum] #root .app.work-shell > .oti-night-veil[data-scope="shell"] .oti-veil-arc {
+  left: var(--shell-navigation-width, 0px) !important;
+}
+@media (max-width: 820px) {
+  :root[data-spectrum] #root .app.work-shell > .oti-night-veil[data-scope="shell"] .oti-veil-arc {
+    left: 0 !important;
+  }
+}
+@media (min-width: 1000px) {
+  :root[data-spectrum] .oti-conversation[data-rail="true"] > .oti-night-veil[data-scope="oti"] .oti-veil-arc {
+    left: var(--rail, 0px) !important;
+  }
+}
+:is(html.light, html[data-theme="light"], html[data-appearance="light"], :root[data-spectrum="light"]) .oti-night-veil .oti-veil-arc {
+  --beam: #4d8bff;
+  --ice: #ffffff;
+  --light-strength: 0.82;
+}
+:root[data-spectrum] .oti-night-veil.is-active .oti-veil-arc::before,
+:root[data-spectrum] .oti-night-veil.is-active .oti-veil-arc::after {
+  content: "";
+  position: absolute;
+  inset: calc(var(--work-bar-h, 54px) + var(--head-space) * -0.63) -16% auto;
+  height: calc(var(--head-space) * 2.2);
+  opacity: var(--light-strength, 1);
+  background: radial-gradient(ellipse 59% 64% at 36% -5%, transparent 65%,
+    color-mix(in srgb, var(--beam) 11%, transparent) 80%,
+    color-mix(in srgb, var(--beam) 58%, transparent) 94%,
+    color-mix(in srgb, var(--ice) 90%, transparent) 99.6%,
+    color-mix(in srgb, var(--beam) 28%, transparent) 100.6%, transparent 111%);
+  transform: rotate(-6deg);
+  filter: blur(2.8px);
+  -webkit-mask-image: linear-gradient(90deg, transparent 5%, #000 30%, #0007 63%, transparent 85%);
+  mask-image: linear-gradient(90deg, transparent 5%, #000 30%, #0007 63%, transparent 85%);
+}
+:root[data-spectrum] .oti-night-veil.is-active .oti-veil-arc::after {
+  transform: rotate(8deg) scaleX(-1);
+  filter: blur(10px);
+  opacity: 0.32;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root[data-spectrum] .oti-night-veil.is-active .oti-veil-arc::before {
+    animation: none !important;
+  }
+}
+:root.rm[data-spectrum] .oti-night-veil.is-active .oti-veil-arc::before {
+  animation: none !important;
+}
+@media (forced-colors: active) {
+  :root[data-spectrum] .oti-night-veil .oti-veil-arc {
+    display: none !important;
+  }
+}
+
 :root[data-spectrum] #root .app.work-shell[data-shell-bg="sade"] > .oti-night-veil:not(.is-oti-live) .oti-veil-stream {
   opacity: 0.72 !important;
 }
@@ -195,6 +265,9 @@
   :root[data-spectrum] .oti-night-veil.is-active .oti-veil-stream {
     animation: gm-serene-beam 20s ease-in-out infinite alternate;
   }
+  :root[data-spectrum] .oti-night-veil.is-active .oti-veil-arc::before {
+    animation: gm-light-air 18s ease-in-out infinite alternate;
+  }
   :root[data-spectrum] .oti-night-veil.is-oti-live .oti-veil-glow {
     animation: gm-serene-pulse 7s ease-in-out infinite alternate;
   }
@@ -217,7 +290,10 @@
     .opening-scene,
     .cp.glass,
     .cp-msgs,
+    .cp-m,
     .cp-in,
+    .ws,
+    .ws-grid,
     .ws-chat,
     .ws-msgs,
     .ws-in,
