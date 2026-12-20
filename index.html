@@ -362,7 +362,10 @@ const CHANGELOG=[
  {v:"9.52.12",date:"2026-12-20",items:[
   "Arayüz sözlüğü (docs/ARAYUZ-SOZLUGU.md) ve K10 (arayuz-dili) kural kapısı eklendi: eş anlamlı yığmaları, robotik çeviri ifadeleri, kişisel depo örnekleri ve iç motor adları otomatik denetlenir.",
   "Yinelenen başlık ve düğmeler temizlendi: Yan sohbet panelindeki tekrar başlık, Oti bölünmüş ekrandaki yinelenen başlık/durum yazıları, Yayın sekmesindeki tekrar eden Dallar/Sunucu düğmeleri ve Çalışılan Depolar penceresindeki aktif proje çipi kaldırıldı.",
-  "Tüm kabukta tek doğru Türkçe terimler uygulandı (Yayınla, Yayın, Dallar, Dallar ve incelemeler, Kaynaklar, İzinleri yenile, Sunucu Profili, Oyun Test Hazırlığı, Asistan Kalite ve Risk Kapısı, ör. kullanici/proje)."
+  "Tüm kabukta tek doğru Türkçe terimler uygulandı (Yayınla, Yayın, Dallar, Dallar ve incelemeler, Kaynaklar, İzinleri yenile, Sunucu Profili, Oyun Test Hazırlığı, Asistan Kalite ve Risk Kapısı, ör. kullanici/proje).",
+  "SaaS Faz 3 — Stripe ve iyzico abonelik yönetimi, fiyatlandırma planları ve organizasyon bazlı plan kotası (window.GitmappBilling, server/app-billing.mjs, server/server.mjs /_billing/*) eklendi.",
+  "Ekleyici SQLite tabloları (app_plans, app_subscriptions, app_checkout_sessions, app_billing_events), Stripe/iyzico HMAC-SHA256 webhook imza doğrulaması, mükerrer olay koruması (idempotency) ve gerçek 402 QUOTA_EXCEEDED kota zorlaması (üye, kayıt ve günlük API çağrısı) eklendi. Canlı yayında doğrulanmamış test ödemesi kapalıdır.",
+  "Yayın Merkezi (spectrum/publish-center.js pc-billing-plans-card), önizleme köprüsü (spectrum/seven-tools.js), Headless Chromium mock, bağımsız Node 22 + SQLite + Docker paketi, Denetmen (saas-billing-quota) ve hosting metrikleri (planCount, activeSubscriptionCount, hasGitmappBillingScript) güncellendi."
  ]},
  {v:"9.52.11",date:"2026-12-20",items:[
   "Oti’de ‘Geliştir’ ve ‘Tasarım’ hedeflerinde sorulan sorular (ör. “Nasıl çalışıyor?”, “Ne durumdayız?”) artık yanlışlıkla üretim görevi olarak başlatılmıyor; doğrudan Stüdyo’ya giden komutlar ve onay kartı yanıtı sohbet geçmişine kaydediliyor.",
@@ -2267,7 +2270,7 @@ function deployProfile(repo,pkg){
 </script>
 <script src="spectrum/seven-workspace.js?v=9.52.7"></script>
 <script>const {InfoHelp}=window.GitmappInfoHelp.makeComponent({React,html,Icon});</script>
-<script src="spectrum/seven-tools.js?v=9.52.9"></script>
+<script src="spectrum/seven-tools.js?v=9.52.12"></script>
 <script src="spectrum/studio-delivery.js?v=9.24.0"></script>
 <script src="spectrum/project-qr.js?v=9.33.0"></script>
 <script src="spectrum/mobile-transfer.js?v=9.52.7"></script>
