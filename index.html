@@ -105,13 +105,13 @@
 <script src="next-design/tokens.js?v=6.62.0"></script>
 <script src="next-design/studio.js?v=9.38.0"></script>
 <link rel="stylesheet" href="spectrum/mobile-workspace.css?v=9.50.13">
-<link rel="stylesheet" href="spectrum/right-web-panel.css?v=9.50.6">
+<link rel="stylesheet" href="spectrum/right-web-panel.css?v=9.52.2">
 <link rel="stylesheet" href="spectrum/github-panel.css?v=9.43.1">
 <link rel="stylesheet" href="spectrum/publish-center.css?v=9.43.1">
 <link rel="stylesheet" href="spectrum/work-panel.css?v=9.43.1">
 <link rel="stylesheet" href="spectrum/connect-pane.css?v=9.43.1">
 <link rel="stylesheet" href="spectrum/workspace-context-bar.css?v=6.89.0">
-<link rel="stylesheet" href="spectrum/dot.css?v=9.50.7">
+<link rel="stylesheet" href="spectrum/dot.css?v=9.52.2">
 <link rel="stylesheet" href="spectrum/antigravity-dna.css?v=9.49.3">
 <link rel="stylesheet" href="spectrum/magic-prompt.css?v=6.71.0">
 <link rel="stylesheet" href="spectrum/welcome-auth.css?v=9.43.1">
@@ -125,7 +125,7 @@
 <link rel="stylesheet" href="spectrum/gemini-harmony.css?v=7.5.0">
 <link rel="stylesheet" href="spectrum/antigravity-workbench.css?v=9.43.1">
 <link rel="stylesheet" href="spectrum/antigravity-award-showcase.css?v=9.38.0">
-<link rel="stylesheet" href="spectrum/antigravity-discovery-hub.css?v=6.94.0">
+<link rel="stylesheet" href="spectrum/antigravity-discovery-hub.css?v=9.52.2">
 <link rel="stylesheet" href="spectrum/source-cards.css?v=9.43.1">
 <script src="spectrum/source-cards.js?v=9.0.2"></script>
 <link rel="stylesheet" href="spectrum/conversation-tools.css?v=9.43.1">
@@ -168,7 +168,7 @@
 <script src="spectrum/editorial-showcase.js?v=9.51.0"></script>
 <link rel="stylesheet" href="spectrum/gitmapp-store-page.css?v=9.52.0">
 <script src="spectrum/gitmapp-store-page.js?v=9.52.0"></script>
-<script src="spectrum/dot.js?v=9.52.0"></script>
+<script src="spectrum/dot.js?v=9.52.2"></script>
 <script src="spectrum/field-sales.js?v=9.50.11"></script>
 <script src="spectrum/agent-mobile-3d.js?v=9.24.0"></script>
 <script src="spectrum/agent-cloud-mobile.js?v=9.49.0"></script>
@@ -199,7 +199,7 @@
 <script src="spectrum/discovery-demos.js?v=8.1.0"></script>
 <link rel="stylesheet" href="spectrum/creator-gallery.css?v=9.43.1">
 <link rel="stylesheet" href="spectrum/assistant-chat.css?v=9.43.1">
-<link rel="stylesheet" href="spectrum/oti.css?v=9.52.0">
+<link rel="stylesheet" href="spectrum/oti.css?v=9.52.2">
 <script src="spectrum/editions.js?v=8.5.0"></script>
 <script src="spectrum/commerce-tools.js?v=8.6.0"></script>
 <script src="spectrum/style-packs.js?v=8.9.0"></script>
@@ -219,8 +219,8 @@
 <script src="spectrum/antigravity-workbench.js?v=9.28.0"></script>
 <script src="spectrum/antigravity-chrome.js?v=9.50.7"></script>
 <script src="spectrum/top-menu-drawer.js?v=9.35.0"></script>
-<script src="spectrum/antigravity-award-showcase.js?v=9.24.0"></script>
-<script src="spectrum/antigravity-discovery-hub.js?v=9.24.0"></script>
+<script src="spectrum/antigravity-award-showcase.js?v=9.52.2"></script>
+<script src="spectrum/antigravity-discovery-hub.js?v=9.52.2"></script>
 <script src="catalog/topics.js?v=5761"></script>
 <script src="catalog/curated.js?v=5761"></script>
 <script src="catalog/template-theme.js?v=6.62.0"></script>
@@ -252,7 +252,7 @@
 <link rel="stylesheet" href="spectrum/serene-studio.css?v=9.50.13">
 <link rel="stylesheet" href="spectrum/studio-v3.css?v=9.50.2">
 <link rel="stylesheet" href="spectrum/oti-flow.css?v=9.43.1">
-<link rel="stylesheet" href="spectrum/oti-workspace.css?v=9.50.7">
+<link rel="stylesheet" href="spectrum/oti-workspace.css?v=9.52.2">
 <link rel="stylesheet" href="spectrum/mobile-chatgpt-shell.css?v=9.52.1">
 <script>
 const {useState,useEffect,useMemo,useCallback,useRef}=React;
@@ -348,8 +348,14 @@ const ContentReportDialog=p=>React.createElement(getGmDlLegal().ContentReportDia
 const AdminComplianceReports=p=>React.createElement(getGmDlLegal().AdminComplianceReports,p);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.52.1";
+const VERSION="9.52.2";
 const CHANGELOG=[
+ {v:"9.52.2",date:"2026-12-20",items:[
+  "Web Yakalama adres çubuğu ve sekme daralma düzeni yenilendi: Yarım ve tablet genişliklerinde URL alanı artık sıkışmıyor, Teknik Alan sekmesi kesilmiyor.",
+  "Keşfet Canlı Dene penceresi tam katmana taşındı ve mobil sekme görünümü düzeltildi; açık pencere varken yüzen Oti küresi gizleniyor.",
+  "Oti sesli kontrollerinin Canlı düğmesiyle çakışması giderildi, ham app: kimlikleri proje adına çevrildi, teknik adımlar katlandı ve onay bekleyen mesajlara doğrudan onay düğmesi eklendi.",
+  "Otomatik arayüz denetimi (ui-audit) artık sıkışmış giriş alanlarını, kesik sekmeleri, örtülen pencereleri ve yüzen öğe çakışmalarını yakalıyor."
+ ]},
  {v:"9.52.1",date:"2026-12-20",items:[
   "ChatGPT Mobile rahatlığında, Gitmapp'in antrasit/kâğıt ve gül-kızıl renk diline uyumlu yenilenen mobil arayüz eklendi: sade 3 bölgeli üst çubuk, etkileşimli mod değiştirici hap, altta yüzen çok satırlı istem kapsülü ve dokunmatik alt menü sayfaları (bottom sheet).",
   "Yenilenen mobil sol çekmece (üstte hızlı arama çubuğu, tek dokunuşla yeni sohbet, altta sabit hesap ve tema çubuğu), kaydırma zıplaması yaratmayan yüzen En alta in düğmesi ve mobil Stüdyo'da Sohbet / Önizleme / Kod hızlı geçiş şeridi eklendi.",

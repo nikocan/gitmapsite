@@ -375,6 +375,11 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   padding: 3px 8px;
   border-radius: 999px;
   background: rgba(15, 23, 42, 0.72);
@@ -385,6 +390,8 @@
 }
 
 .ag-disc-lic {
+  flex: none;
+  white-space: nowrap;
   padding: 2px 7px;
   border-radius: 6px;
   background: rgba(255, 255, 255, 0.09);
@@ -540,7 +547,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: clamp(10px, 2vw, 24px);
+  padding: max(clamp(10px, 2vw, 24px), env(safe-area-inset-top, 0px)) max(clamp(10px, 2vw, 24px), env(safe-area-inset-right, 0px)) max(clamp(10px, 2vw, 24px), env(safe-area-inset-bottom, 0px)) max(clamp(10px, 2vw, 24px), env(safe-area-inset-left, 0px));
 }
 
 .ag-disc-modal {
@@ -571,15 +578,19 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
+  min-width: 0;
+  flex: 1 1 220px;
 }
 
 .ag-disc-modal-meta strong {
   font-size: 15px;
+  overflow-wrap: anywhere;
 }
 
 .ag-disc-modal-meta small {
   font-size: 12px;
   color: var(--agd-muted);
+  overflow-wrap: anywhere;
 }
 
 .ag-disc-modal-ctrls {

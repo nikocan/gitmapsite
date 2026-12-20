@@ -62,6 +62,37 @@ const CHECK=()=>{const out={};const vis=e=>{const r=e.getBoundingClientRect();co
  out.text=(main.innerText||"").replace(/\s+/g," ").slice(0,600);
  out.loading=/Yükleniyor|yükleniyor…/.test(main.innerText||"");
  out.fontSizes=[...new Set([...document.querySelectorAll("body *")].filter(e=>vis(e)&&[...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim())).map(e=>getComputedStyle(e).fontSize))].length;
+ // v9.52.2: sıkışmış giriş alanı, kesik sekme, örtülen pencere ve yüzen öğe çakışmaları
+ out.squishedInputs=ctrls.filter(e=>e.tagName==="INPUT"&&!/^(hidden|checkbox|radio|color|range)$/i.test(e.type||"")&&e.getBoundingClientRect().width<110).map(e=>`${e.getAttribute("aria-label")||e.placeholder||e.name||e.type} (${Math.round(e.getBoundingClientRect().width)}px)`).slice(0,10);
+ out.tabClipped=[...document.querySelectorAll("[role=tab]")].filter(vis).filter(e=>{
+  const r=e.getBoundingClientRect();
+  const list=e.closest("[role=tablist]");
+  const overList=list?r.right>list.getBoundingClientRect().right+2:false;
+  const selfClip=e.scrollWidth>e.clientWidth+2||[...e.querySelectorAll("span,b")].some(x=>vis(x)&&x.scrollWidth>x.clientWidth+2);
+  return overList||selfClip;
+ }).map(lbl).slice(0,10);
+ const openModals=[...document.querySelectorAll('.ag-disc-modal,.ag-award-modal,dialog[open],[role="dialog"][aria-modal="true"]')].filter(vis);
+ out.modalOccluded=openModals.filter(m=>{
+  const scope=m.closest(".ag-disc-modal-bg,.ag-award-modal-bg")||m;
+  const r=m.getBoundingClientRect();
+  if(r.width<40||r.height<40)return false;
+  const y=Math.max(1,Math.min(innerHeight-1,r.top+Math.min(20,r.height/4)));
+  const xs=[r.left+16,r.left+r.width/2,r.right-16].map(x=>Math.max(1,Math.min(innerWidth-1,x)));
+  return xs.some(x=>{const hit=document.elementFromPoint(x,y);return hit&&!scope.contains(hit)&&!hit.contains(scope);});
+ }).map(lbl).slice(0,8);
+ const floats=[...document.querySelectorAll(".gm-dot-mini-orb,.gm-dot-mini-call-controls")].filter(vis);
+ const overlaps=[];
+ for(const fl of floats){
+  const fr=fl.getBoundingClientRect();
+  const targets=[...document.querySelectorAll('button,a[href],input:not([type="hidden"]),.ag-disc-modal,.ag-award-modal,dialog[open],[role="dialog"][aria-modal="true"]')].filter(el=>vis(el)&&!el.closest(".gm-dot-orb-wrap"));
+  for(const el of targets){
+   const tr=el.getBoundingClientRect();
+   const hit=fr.left<tr.right-2&&fr.right>tr.left+2&&fr.top<tr.bottom-2&&fr.bottom>tr.top+2;
+   if(hit){overlaps.push(`${lbl(fl)} × ${lbl(el)}`);if(overlaps.length>=10)break;}
+  }
+  if(overlaps.length>=10)break;
+ }
+ out.floatingOverlap=overlaps;
  return out};
 // v6.9: cihazlar UI_AUDIT_DEVICES ile seçilir (ör. "d,m"); varsayılan: masaüstü, iPad yatay/dikey, iPhone, küçük Android
 const DEVICES={d:[1440,900,false],ipad:[1366,1024,true],ipadp:[834,1194,true],m:[390,844,true],s:[360,740,true]};
@@ -85,6 +116,33 @@ for(const tag of DEV){const [w,h,touch]=DEVICES[tag];
    report.push({view:v,role,size:tag,errors:[...new Set(errs)].slice(0,6),...res,shot:file});
    process.stdout.write(".");
   }
+  if(role==="user"&&["d","ipad","m"].includes(tag)){
+   // Etkileşimli senaryo 1: Web Yakalama yan paneli
+   errs.length=0; await p.goto(webBase+"/#ana"); await p.reload(); await p.waitForTimeout(1800);
+   await p.evaluate(()=>window.dispatchEvent(new CustomEvent("gm:magic-panel",{detail:{tab:"web",open:true}})));
+   await p.waitForTimeout(900);
+   const webRes=await p.evaluate(CHECK).catch(e=>({err:String(e)}));
+   const webShot=`interactive-web-panel-${tag}.png`; await p.screenshot({path:join(OUT,webShot)});
+   report.push({view:"interactive-web-panel",role,size:tag,errors:[...new Set(errs)].slice(0,6),...webRes,shot:webShot});
+   process.stdout.write("W");
+   // Etkileşimli senaryo 2: Keşfet Canlı Dene modalı (Masaüstü & Mobil)
+   errs.length=0; await p.goto(webBase+"/#magaza"); await p.reload(); await p.waitForTimeout(1800);
+   const tryBtn=p.getByRole("button",{name:/Canlı Dene/i}).first();
+   if(await tryBtn.count().catch(()=>0)){
+    await tryBtn.click().catch(()=>{}); await p.waitForTimeout(600);
+    const mdRes=await p.evaluate(CHECK).catch(e=>({err:String(e)}));
+    const mdShot=`interactive-canli-dene-desktop-${tag}.png`; await p.screenshot({path:join(OUT,mdShot)});
+    report.push({view:"interactive-canli-dene-desktop",role,size:tag,errors:[...new Set(errs)].slice(0,6),...mdRes,shot:mdShot});
+    const mobBtn=p.locator(".ag-disc-modal-ctrls button",{hasText:/^Mobil$/i}).first();
+    if(await mobBtn.count().catch(()=>0)){
+     await mobBtn.click().catch(()=>{}); await p.waitForTimeout(450);
+     const mmRes=await p.evaluate(CHECK).catch(e=>({err:String(e)}));
+     const mmShot=`interactive-canli-dene-mobile-${tag}.png`; await p.screenshot({path:join(OUT,mmShot)});
+     report.push({view:"interactive-canli-dene-mobile",role,size:tag,errors:[...new Set(errs)].slice(0,6),...mmRes,shot:mmShot});
+    }
+    process.stdout.write("M");
+   }
+  }
   await ctx.close();}}
 writeFileSync(join(OUT,"report.json"),JSON.stringify(report,null,1));
 // Core agent'a gönderilecek özet: sayfa × ekran başına somut bulgular
@@ -96,6 +154,10 @@ for(const x of report){
  if((x.size==="m"||x.size==="s")&&x.small>=10)add(x,"tap",`${x.small} küçük dokunma alanı`,"36px'ten küçük düğme ya da bağlantılar telefonda zor dokunuluyor.","bilgi");
  if(x.clipped?.length)add(x,"clip",`${x.clipped.length} kesik öğe`,"Ekrandan ya da kutusundan taşan, kısmen görünen öğeler: "+x.clipped.join(", "),"orta");
  if(x.covered?.length)add(x,"cover",`${x.covered.length} öğenin üstüne başka öğe binmiş`,"Dokunulamayan öğeler (← üstündeki): "+x.covered.join(", "),"yuksek");
+ if(x.squishedInputs?.length)add(x,"squished-input",`${x.squishedInputs.length} sıkışmış giriş alanı`,"110px altına düşen giriş alanları: "+x.squishedInputs.join(", "),"yuksek");
+ if(x.tabClipped?.length)add(x,"tab-clip",`${x.tabClipped.length} kesik sekme`,"Sekme çubuğunda veya kendi içinde taşan sekmeler: "+x.tabClipped.join(", "),"yuksek");
+ if(x.modalOccluded?.length)add(x,"modal-occluded",`${x.modalOccluded.length} örtülen pencere`,"Üst başlığı başka öğe altında kalan pencereler: "+x.modalOccluded.join(", "),"yuksek");
+ if(x.floatingOverlap?.length)add(x,"floating-overlap",`${x.floatingOverlap.length} yüzen öğe çakışması`,"Yüzen Oti/ses kontrolü ile kesişen öğeler: "+x.floatingOverlap.join(", "),"yuksek");
 }
 writeFileSync(join(OUT,"core-items.json"),JSON.stringify(items,null,1));
 console.log("\nbulgu:",items.length);
