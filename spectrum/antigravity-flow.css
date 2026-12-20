@@ -1,3 +1,11 @@
+/* v9.52.11 — @property üst düzeyde tanımlanır */
+@property --gm-ring-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@layer components {
 /* Gitmapp v6.75.0 — Antigravity Akış Zaman Çizelgesi ve Canlı Görev Rıhtımı.
  * Yalnız Gitmapp kabuğuna aittir; üretilen projelere aktarılmaz.
  */
@@ -819,12 +827,6 @@
 }
 
 /* v9.52.7 — Canlı ışık geçişli metin, hareketli ikonlar, site logosu ve prompt halka animasyonu */
-@property --gm-ring-angle {
-  syntax: "<angle>";
-  inherits: false;
-  initial-value: 0deg;
-}
-
 .gm-shimmer-text {
   background: linear-gradient(
     110deg,
@@ -1113,4 +1115,6 @@
 .gm-wsc-btn:disabled {
   opacity: 0.46;
   cursor: default;
+}
+
 }

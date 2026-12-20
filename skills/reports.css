@@ -1,3 +1,4 @@
+@layer features {
 /* Raporlar ve çıktılar */
 .rep-list{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .rep-list>li{display:flex;gap:6px;align-items:center}
@@ -21,3 +22,5 @@
 .hub-tech{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:6px;margin:10px 0}
 .hub-tech div{display:grid;gap:2px;padding:8px 10px;border:1px solid var(--line);border-radius:10px}.hub-tech span{font-size:11.5px;color:var(--mut)}.hub-tech b{font-size:13px;overflow-wrap:anywhere}
 .rep-send>.btn{justify-self:start}
+
+}

@@ -1,3 +1,4 @@
+@layer features {
 /* Beceriler · görünüm sekmeleri, Logo · Mikro modül tarayıcısı ve beceri bulucu */
 .skl-views{display:flex;gap:4px;padding:4px;border:1px solid var(--line);border-radius:14px;background:var(--card);margin:0 0 16px;overflow-x:auto;scrollbar-width:none}
 .skl-views::-webkit-scrollbar{display:none}
@@ -92,4 +93,6 @@
 @media(max-width:560px){
   .skl-views{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.skl-views button{flex-direction:column;gap:3px;min-height:56px;padding:8px 4px;font-size:12px;line-height:1.2;white-space:normal;text-align:center}.skl-views em{display:none}
   .erp-intro .erp-seg{width:100%}.erp-intro .erp-seg button{flex:1}
+}
+
 }

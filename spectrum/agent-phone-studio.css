@@ -1,3 +1,4 @@
+@layer features {
 /* Gitmapp v7.11.0 — Kişisel Ajan Telefon Uygulaması Stüdyosu & Gemini Material 3 Mobil Yüzeyi
  * Kural K2b: Kart, çerçeve ve durum yüzeylerinde kalın sol vurgu çizgisi kullanılmaz;
  * yalnızca 1px ince çizgi, zemin tonu farkı ve yuvarlak köşeler kullanılır.
@@ -888,7 +889,7 @@
   border-radius: 24px;
 }
 .gm-sb-squircle.is-ceramic {
-  background: linear-gradient(160deg, #ffffff 0%, #f1f5f9 100%) !important;
+  background: linear-gradient(160deg, #ffffff 0%, #f1f5f9 100%);
   border-color: rgba(15, 23, 42, 0.12);
 }
 .gm-sb-wp-dot {
@@ -2046,8 +2047,8 @@ progress.gm-health-ring::-moz-progress-bar {
   .aps-chip,
   .aps-wp-card,
   .gm-mob-mode-pill {
-    animation: none !important;
-    transition: none !important;
+    animation: none;
+    transition: none;
   }
 }
 
@@ -2102,4 +2103,6 @@ progress.gm-health-ring::-moz-progress-bar {
  .df-wrap .aps-autopilot-form {display:grid;grid-template-columns:minmax(0,1fr)}
  .aps-autopilot-form input {width:100%;min-width:0;font-size:16px}
  .aps-studio-grid :is(.aps-tpl-grid,.aps-palette-grid){grid-template-columns:repeat(auto-fit,minmax(min(135px,100%),1fr))}
+}
+
 }

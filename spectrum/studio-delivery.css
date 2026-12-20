@@ -1,3 +1,4 @@
+@layer components {
 .gm-desk-slot:not([hidden]),.gm-desk{display:flex;min-width:0;min-height:0;flex:1;flex-direction:column;overflow:hidden}
 .gm-desk{background:var(--spectrum-panel);color:var(--spectrum-text);font-size:15px}
 .gm-desk nav,.gm-desk-actions,.gm-official{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
@@ -51,3 +52,5 @@
 .gm-plan-callout-copy p{margin:0;font-size:12.5px;line-height:1.45;color:var(--spectrum-muted)}
 .gm-plan-callout-actions{display:flex;align-items:center;gap:8px;flex:none}
 
+
+}

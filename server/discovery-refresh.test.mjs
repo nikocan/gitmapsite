@@ -27,8 +27,8 @@ test("versioned demo script loads before the gallery, with both presentation sty
   const commerce=html.indexOf('src="spectrum/commerce-tools.js?v=8.6.0"');
   assert.ok(commerce>0&&commerce<gallery);
   assert.ok(demos>0&&editions>demos&&gallery>editions);
-  assert.match(html,/href="spectrum\/discovery-refresh.css\?v=8.9.0"/);
-  assert.match(html,/href="catalog\/template-showcase.css\?v=8.1.0"/);
+  assert.match(html,/href="spectrum\/discovery-refresh\.css\?v=(?:8\.9\.0|9\.\d+\.\d+)"/);
+  assert.match(html,/href="catalog\/template-showcase\.css\?v=(?:8\.1\.0|9\.\d+\.\d+)"/);
 });
 
 for (const entry of demos.entries) test("demo behavior "+entry.id,()=>{

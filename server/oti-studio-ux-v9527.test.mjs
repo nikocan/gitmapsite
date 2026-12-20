@@ -132,8 +132,8 @@ test("v9.52.7 static contracts: version, cache-busting, hidden model labels, 3D 
   const sevenStudio = read("spectrum/seven-studio.js");
 
   // VERSION & CHANGELOG
-  assert.match(indexHtml, /const VERSION="9\.52\.7";/);
-  assert.match(indexHtml, /const CHANGELOG=\[\s*\{v:"9\.52\.7",date:"2026-12-20",items:\[/);
+  assert.match(indexHtml, /const VERSION="9\.52\.11";/);
+  assert.match(indexHtml, /const CHANGELOG=\[\s*\{v:"9\.52\.11",date:"2026-12-20",items:\[/);
   assert.match(indexHtml, /class="gm-live-label sr-only">Oti</);
 
   const modifiedAssets = [
@@ -157,7 +157,7 @@ test("v9.52.7 static contracts: version, cache-busting, hidden model labels, 3D 
   ];
   for (const asset of modifiedAssets) {
     const escaped = asset.replace(/\./g, "\\.");
-    assert.match(indexHtml, new RegExp(escaped + "\\?v=9\\.52\\.7"), `Expected ?v=9.52.7 on ${asset}`);
+    assert.match(indexHtml, new RegExp(escaped + "\\?v=9\\.52\\.11"), `Expected ?v=9.52.11 on ${asset}`);
   }
 
   // multi-repo.js RepoRoutingPill visible body must not render raw ENGINE_LABEL / Gemini · Neon Orkestra

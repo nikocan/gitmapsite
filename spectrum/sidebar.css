@@ -1,3 +1,4 @@
+@layer components {
 /* Gitmapp v6.63.0 — Google Workspace / Gemini style navigation sidebar */
 .app.work-shell .cc-side {
  --clean-panel:var(--spectrum-panel);
@@ -27,4 +28,6 @@
 @media(max-width:820px) {
  .spectrum-side-search-field input{font-size:16px}
  .spectrum-side-search-field{margin-inline:8px}
+}
+
 }

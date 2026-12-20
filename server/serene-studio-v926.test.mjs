@@ -30,7 +30,6 @@ test("v9.26.0 Serene Antigravity + Lovable statik sözleşme ve K2b kuralları",
   const chromeJs = read("spectrum/antigravity-chrome.js");
   const studioJs = read("spectrum/seven-studio.js");
   const pagesJs = read("spectrum/seven-pages.js");
-  const coachJs = read("spectrum/idea-factory-coach.js");
   const acJs = read("spectrum/assistant-creator.js");
   const dotFactoryJs = read("spectrum/dot-factory.js");
   const dotJs = read("spectrum/dot.js");
@@ -61,7 +60,7 @@ test("v9.26.0 Serene Antigravity + Lovable statik sözleşme ve K2b kuralları",
   assert.ok(!acJs.includes("GitmappIdeaFactoryCoach"));
   assert.ok(!dotFactoryJs.includes("GitmappIdeaFactoryCoach"));
   assert.ok(!dotJs.includes("GitmappIdeaFactoryCoach"));
-  assert.match(coachJs, /if \(\(\!forceOpen && autoWatchIdle\) \|\| !isOpen\) return null;/);
+  assert.doesNotMatch(indexHtml, /<(?:script|link)\b[^>]*idea-factory-coach/i, "index.html kullanılmayan idea-factory-coach dosyasını yüklememeli");
 });
 
 test("v9.26.0 Headless Chrome E2E: Home, Studio Start, Sohbet, Aktif Stüdyo ve Oti ışık süzmesi sürekliliği (Desktop, Tablet, Mobil)", { skip: !qaChrome, timeout: 120000 }, async () => {

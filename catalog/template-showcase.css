@@ -1,3 +1,4 @@
+@layer components {
 /* Product photography, live variations and real UI captures share a stable stage.
    The media frame, finish and caption colours still follow the user's settings. */
 .app.work-shell .gallery-page .spectrum-gallery-tile[data-collection-kind="tpc"] .spectrum-gallery-art,
@@ -76,4 +77,6 @@
  :root:not([data-spectrum-motion="reduced"]) .tpl-stage :is(.tpl-phone-shot,.tpl-stage-photo) {transition:scale .3s ease}
  :root:not([data-spectrum-motion="reduced"]) button:hover .tpl-stage .tpl-phone-shot {scale:1.045}
  :root:not([data-spectrum-motion="reduced"]) button:hover .tpl-stage .tpl-stage-photo {scale:1.07}
+}
+
 }

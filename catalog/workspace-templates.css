@@ -1,3 +1,4 @@
+@layer components {
 /* Studio template selection. Existing catalog data and explicit actions are preserved. */
 .workspace-template-gallery.dg.cx-gallery {
   --cx-panel: var(--card);
@@ -11,7 +12,7 @@
   padding: var(--space-24);
   border: 0;
   border-radius: var(--r-l);
-  background: var(--bg2) !important;
+  background: var(--bg2);
   color: var(--txt);
   font-family: var(--font-ui);
   text-align: left;
@@ -94,7 +95,7 @@
 .workspace-template-gallery .gallery-groups h3 { margin: var(--space-16) var(--space-8) var(--space-6); color: var(--label2); font-size: 11px; }
 .workspace-template-gallery .dg-sec { min-height: 36px; padding: var(--space-8); border-radius: var(--radius-input); color: var(--label2); font-size: 12px; }
 .workspace-template-gallery .dg-sec small { color: var(--label3); font-size: 10px; }
-.workspace-template-gallery .dg-sec.on { background: var(--fill2) !important; color: var(--txt) !important; box-shadow: none; }
+.workspace-template-gallery .dg-sec.on { background: var(--fill2); color: var(--txt); box-shadow: none; }
 .workspace-template-gallery .dg-sec.on small { color: var(--label2); }
 .workspace-template-gallery .cx-gallery-title { margin: 0 0 var(--space-12); }
 .workspace-template-gallery .cx-gallery-title h3 { font-size: 18px; font-weight: 600; letter-spacing: -.025em; }
@@ -156,7 +157,7 @@
 .workspace-template-gallery .gallery-caption b { font-size: 14px; }
 .workspace-template-gallery .gallery-caption small { font-size: 12px; line-height: 1.45; }
 .workspace-template-gallery .catalog-nav { display: flex; gap: var(--space-8); flex-wrap: wrap; border-top: 1px solid var(--line); padding-top: var(--space-16); }
-.workspace-template-gallery .cx-curated-thumb { transform: none !important; }
+.workspace-template-gallery .cx-curated-thumb { transform: none; }
 
 .workspace-template-strip.dstrip { width: 100%; min-width: 0; margin-top: var(--space-12); padding: var(--space-14); border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--bg2); color: var(--txt); }
 .workspace-template-strip .dstrip-h { gap: var(--space-8); min-width: 0; flex-wrap: wrap; }
@@ -170,7 +171,7 @@
 .workspace-template-strip .dstrip-row { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(148px, 1fr); gap: var(--space-8); max-width: 100%; margin-top: var(--space-12); padding: var(--space-4); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; scroll-snap-type: x proximity; }
 .workspace-template-strip .dopt { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 0; min-width: 0; min-height: 36px; padding: 0; border: 1px solid var(--line); border-radius: var(--r-s); background: var(--card); color: var(--txt); overflow: hidden; scroll-snap-align: start; animation: none; transition: border-color 150ms, background 150ms; }
 .workspace-template-strip .dopt:hover { transform: none; border-color: var(--sys3); }
-.workspace-template-strip .dopt.on { border-color: var(--label2) !important; background: var(--fill1) !important; box-shadow: none !important; }
+.workspace-template-strip .dopt.on { border-color: var(--label2); background: var(--fill1); box-shadow: none; }
 .workspace-template-strip .wt-strip-preview { position: relative; display: grid; place-items: center; width: 100%; height: 100px; overflow: hidden; border-bottom: 1px solid var(--line); background: var(--fill1); }
 .workspace-template-strip .wt-strip-preview > .tm { flex: none; margin-top: var(--space-14); border-radius: var(--radius-input); box-shadow: none; }
 .workspace-template-strip .wt-strip-check { position: absolute; top: var(--space-8); right: var(--space-8); display: grid; place-items: center; width: 24px; height: 24px; border: 1px solid var(--sep); border-radius: var(--radius-pill); background: var(--ink); color: var(--on-ink); }
@@ -214,5 +215,7 @@
   .workspace-template-strip .sec-chip { width: fit-content; font-size: 10px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .workspace-template-gallery *, .workspace-template-strip * { animation: none !important; transition: none !important; }
+  .workspace-template-gallery *, .workspace-template-strip * { animation: none; transition: none; }
+}
+
 }
