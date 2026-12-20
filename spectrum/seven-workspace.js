@@ -1862,8 +1862,60 @@ const PAGE_T0=Date.now();
 const CC_MODES=[["oto","sparkles","Otomatik","Kararı Gitmapp verir: büyük işte önce plan, küçük işte doğrudan"],["hizli","zap","Hızlı","Değişiklikleri doğrudan uygular"],["planli","compass","Planlama","Önce plan çıkarır, onaylayınca yazar"],["ajan","gitmappAgent","Ajan","İşi adımlara böler, listeyi onaylayınca sırayla uygular"]];
 const CX_KIND={app:"Uygulama",site:"Web sitesi",game:"Oyun"},MODE_TR={hizli:"Hızlı",planli:"Planlı",ajan:"Ajan"};
 function ClIO({label,children,mono=true}){return html`<div class="cx-io"><small>${label}</small><div class=${mono?"cx-pre":"cx-txt"}>${children}</div></div>`}
-function ActivityIcon({name="monitor",size=17}){
- return html`<span class="activity-icon" aria-hidden="true"><${Icon} n=${name} s=${size}/></span>`;
+const GM_WORK_OPS={
+ think:'<path d="M14 9.6c.45 2.15 1.85 3.55 4 4.4-2.15.85-3.55 2.25-4 4.4-.45-2.15-1.85-3.55-4-4.4 2.15-.85 3.55-2.25 4-4.4Z" fill="currentColor" fill-opacity="0.16"/>',
+ plan:'<path d="m16.9 11.1-1.5 4.3-4.3 1.5 1.5-4.3 4.3-1.5Z" fill="currentColor" fill-opacity="0.14"/><circle cx="14" cy="14" r="0.85" fill="currentColor" stroke="none"/>',
+ research:'<circle cx="13.2" cy="13.2" r="2.8"/><path d="m15.3 15.3 2.2 2.2"/>',
+ read:'<path d="M11.3 10.4h3.5l2 2v5.2a.7.7 0 0 1-.7.7h-4.8a.7.7 0 0 1-.7-.7v-6.5a.7.7 0 0 1 .7-.7Z"/><path d="M12.4 14h3.2M12.4 16h2.2"/>',
+ design:'<path d="m10.8 17.2.9-3.1 3.7-3.7 2.2 2.2-3.7 3.7-3.1.9Z"/><path d="m14.4 11.4 2.2 2.2"/>',
+ code:'<path d="m11.8 11.8-2.1 2.2 2.1 2.2M16.2 11.8l2.1 2.2-2.1 2.2M14.7 11.2l-1.4 5.6"/>',
+ edit:'<path d="M10.4 12h7.2M10.4 16h7.2"/><circle cx="12.5" cy="12" r="1.2" fill="var(--sv3-bg,#121214)"/><circle cx="15.5" cy="16" r="1.2" fill="var(--sv3-bg,#121214)"/>',
+ layout:'<path d="m14 10.2 3.8 2-3.8 2-3.8-2 3.8-2Z"/><path d="m10.4 14.8 3.6 1.9 3.6-1.9"/>',
+ verify:'<path d="M14 10.1 17.4 11.5v2.4c0 2.1-1.4 3.5-3.4 4.2-2-.7-3.4-2.1-3.4-4.2v-2.4L14 10.1Z"/><path d="m12.5 14 1.1 1.1 2-2"/>',
+ save:'<circle cx="12" cy="11.2" r="1.15"/><circle cx="12" cy="16.8" r="1.15"/><circle cx="16.5" cy="12.2" r="1.15"/><path d="M12 12.4v3.2M12 15.6c2.6 0 4.5-.8 4.5-2.3"/>',
+ done:'<path d="m10.8 14.2 2.2 2.2 4.4-4.6"/>',
+ failed:'<path d="M14 10.6v4.1"/><circle cx="14" cy="17.1" r="0.85" fill="currentColor" stroke="none"/>',
+ stopped:'<rect x="11.2" y="11.2" width="5.6" height="5.6" rx="1.4" fill="currentColor" stroke="none"/>',
+ waiting:'<path d="M14 11v3.2l2.1 1.3"/>'
+};
+function classifyWorkOp(input,text=""){
+ const tool=typeof input==="string"?input.toLowerCase():String(input?.tool||input?.kind||"").toLowerCase();
+ const raw=String(text||(typeof input==="object"?(input?.text||input?.headline||input?.phase||""):"")).toLocaleLowerCase("tr");
+ const evs=Array.isArray(input?.events)?input.events:[];
+ if(tool==="research"||tool==="search"||tool==="grep"||tool==="globe"||/araştır|web kaynak|tarıy|tara|buldu/.test(raw))return "research";
+ if(tool==="plan"||tool==="compass"||/plan|mimari|yol harita/.test(raw))return "plan";
+ if(tool==="validation"||tool==="checks"||tool==="check"||tool==="shield"||tool==="review"||/doğrula|kontrol|test|kodu incel/.test(raw))return "verify";
+ if(tool==="git"||tool==="save"||tool==="github"||tool==="branch"||evs.includes("saving")||/kaydet|dal|commit|yayın|push/.test(raw))return "save";
+ if(tool==="design"||tool==="palette"||evs.includes("styles")||/tasarım|stil|renk|tema|görsel|tipografi/.test(raw))return "design";
+ if(tool==="edit"||tool==="write"||/düzenle|yama|düzelt|onar|güncelle|değiştir/.test(raw))return "edit";
+ if(tool==="agent"||tool==="layers"||tool==="layout"||evs.includes("structure")||/bölüm|yerleştir|adımlara|iskelet/.test(raw))return "layout";
+ if(tool==="read"||tool==="list"||tool==="file"||tool==="folder"||tool==="repository"||/oku|dosya|depo|klasör/.test(raw))return "read";
+ if(tool==="generation"||tool==="code"||tool==="run_script"||tool==="scripts"||evs.includes("scripts")||evs.includes("receiving")||/kodl|üret|taslağ|etkileşim|yazıyor/.test(raw))return "code";
+ return "think";
+}
+function GitmappWorkIcon({op="think",state="running",running=true,size=26,label=""}){
+ const isRun=!!running&&state==="running";
+ const resolvedOp=isRun?(GM_WORK_OPS[op]?op:"think"):(state==="done"?"done":state==="failed"?"failed":state==="stopped"?"stopped":state==="waiting"?"waiting":(GM_WORK_OPS[op]?op:"done"));
+ const coreSvg=GM_WORK_OPS[resolvedOp]||GM_WORK_OPS.think;
+ return html`<span class=${"gm-work-rotor"+(isRun?" is-running":" is-static")} data-op=${resolvedOp} data-work-state=${isRun?"running":state} style=${{"--gm-rotor-size":size+"px"}} aria-hidden=${label?undefined:"true"} role=${label?"img":undefined} aria-label=${label||undefined}>
+  <svg class="gm-work-rotor-svg" viewBox="0 0 28 28" width=${size} height=${size} fill="none" focusable="false" aria-hidden="true">
+   <circle class="gm-rotor-track" cx="14" cy="14" r="11.2" stroke="currentColor" stroke-width="1.15"/>
+   ${isRun&&html`<g class="gm-rotor-ring" stroke="currentColor" stroke-linecap="round">
+    <path class="gm-rotor-arc-a" d="M 14 2.8 A 11.2 11.2 0 0 1 25.0 12.1" stroke-width="1.75"/>
+    <path class="gm-rotor-arc-b" d="M 14 25.2 A 11.2 11.2 0 0 1 3.0 15.9" stroke-width="1.5"/>
+    <path class="gm-rotor-lug" d="M14 1.15V2.8M25.2 14h1.65M14 25.2v1.65M1.15 14H2.8" stroke-width="1.5"/>
+    <path class="gm-rotor-tick" d="M22.0 6.0l.75-.75M22.0 22.0l.75.75M6.0 22.0l-.75.75M6.0 6.0l-.75-.75" stroke-width="1.1"/>
+   </g>
+   <circle class="gm-rotor-inner" cx="14" cy="14" r="8.4" stroke="currentColor" stroke-width="0.9" stroke-dasharray="3.6 4.6" stroke-linecap="round"/>`}
+   <g class="gm-rotor-core" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" dangerouslySetInnerHTML=${{__html:coreSvg}}></g>
+  </svg>
+ </span>`;
+}
+window.GitmappWorkIcon=GitmappWorkIcon;
+window.classifyWorkOp=classifyWorkOp;
+function ActivityIcon({name="monitor",size=20}){
+ const op=classifyWorkOp(name);
+ return html`<${GitmappWorkIcon} op=${op} state="running" running=${true} size=${Math.max(18,size)}/>`;
 }
 function ClStepRow({title,state,children,open0=false,activityIcon}){const [o,setO]=useState(open0);const has=!!children;
  return html`<div class=${"cx-step "+(state||"")}><button type="button" class="cx-row" disabled=${!has} aria-expanded=${has?o:undefined} onClick=${()=>has&&setO(!o)}><span class="cx-ic">${state==="run"?html`<${ActivityIcon} name=${activityIcon} size=${13}/>`:state==="err"||state==="warn"?html`<${Icon} n="alert" s=${13}/>`:html`<${Icon} n="check" s=${13} w=${2.4}/>`}</span><span class=${state==="run"?"shimmer":""}>${title}</span>${has&&html`<${Icon} n=${o?"chevDown":"chevRight"} s=${14}/>`}</button>${o&&has&&html`<div class="cx-body">${children}</div>`}</div>`}

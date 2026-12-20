@@ -251,12 +251,14 @@ function WorkLog({log,hasReply,retry,onToggle,live,isOpen,flowId,chooseModel,pro
    links:preview?[{label:"Önizlemeyi aç",tab:"output",icon:"eye"},{label:"Kodu incele",tab:"code",icon:"code"}]:[]
   });
  },[log.start,flowId,log.running,log.stopped,failed,log.pending,state,elapsed,branchLabel,progress,facts,preview,entries.length,ws.repo,ws.label,ws.extra,headline.text]);
+ const activeEntry=log.running?currentActivity(entries):null;
+ const workOp=classifyWorkOp(activeEntry||log,headline.text||progress||"");
  return html`<section class=${"studio-activity cc reasoning-studio sf-card"+(isOpen?" is-open":"")} data-work-state=${state}>
   ${details&&log.task&&html`<h3 class="cc-task">${log.task}</h3>`}
   <div class="studio-narrative rs-head sf-head">
    <span class="rs-status sf-status" role="status" aria-atomic="true">
-    <span class=${"sf-orb gm-step-anim-ic"+(log.running?(" is-running "+(/araştır|web/i.test(headline.text||"")?"is-searching":/düşün|plan|anlaş/i.test(headline.text||"")?"is-thinking":"is-working")):"")} aria-hidden="true">
-     ${log.running?html`<progress class="sf-ring" aria-label="Çalışıyor"></progress><${Icon} n=${headline.icon} s=${12}/>`:html`<${Icon} n=${headline.icon} s=${13}/>`}
+    <span class=${"sf-orb"+(log.running?" is-running":"")} data-op=${workOp}>
+     <${GitmappWorkIcon} op=${workOp} state=${state} running=${!!log.running} size=${26}/>
     </span>
     <span class=${"sf-headline"+(log.running?" gm-shimmer-text":"")}>${headline.text}</span>
    </span>
@@ -283,7 +285,7 @@ function WorkLog({log,hasReply,retry,onToggle,live,isOpen,flowId,chooseModel,pro
    const m=String(item.text||"").match(/https?:\/\/([a-z0-9.-]+\.[a-z]{2,24})/i)||String(item.text||"").match(/\b((?:www\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|org|net|io|app|dev|ai|tr|co)(?:\.[a-z]{2})?)\b/i);
    const host=m&&!/\.(?:js|ts|css|html|json|md|svg|png|jpg|webp|mjs)$/i.test(m[1])?m[1].replace(/^www\./i,"").toLowerCase():"";
    const fav=host?"https://www.google.com/s2/favicons?domain="+encodeURIComponent(host)+"&sz=32":"";
-   return html`<li key=${item.id} class=${"sf-tick is-"+item.status}><span class=${"gm-step-anim-ic"+(item.status==="running"?" is-working":"")} aria-hidden="true"><${Icon} n=${item.icon} s=${12}/></span>${fav&&html`<span class="ag-web-site-badge" title=${host}><img src=${fav} alt="" width="13" height="13" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError=${e=>{e.currentTarget.style.display="none"}}/><span>${host}</span></span>`}<span class=${item.status==="running"?"gm-shimmer-text":undefined}>${item.text}</span></li>`;
+   return html`<li key=${item.id} class=${"sf-tick is-"+item.status}><span class="sf-tick-ic" aria-hidden="true"><${Icon} n=${item.icon} s=${12}/></span>${fav&&html`<span class="ag-web-site-badge" title=${host}><img src=${fav} alt="" width="13" height="13" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError=${e=>{e.currentTarget.style.display="none"}}/><span>${host}</span></span>`}<span class=${item.status==="running"?"gm-shimmer-text":undefined}>${item.text}</span></li>`;
   })}</ul>`}
   ${(docAction||preview)&&!details&&html`<div class="sf-links">
    ${docAction&&html`<button type="button" class="sf-doc-btn" onClick=${docAction.onClick}><${Icon} n="file" s=${12}/><span>${docAction.label}</span>${log.running&&html`<small>Eşzamanlı sürer</small>`}</button>`}
@@ -3766,7 +3768,6 @@ function PromptControls({attachment,model,voiceLabel="Sesle yaz",policy=null,mic
   ${attachment}
   ${model&&html`<div class="prompt-model composer-controls" role="group" aria-label="Dil modeli">${model}</div>`}
   ${policy}
-  ${activeFlowChip&&shownFlowLabel&&html`<span class="gm-prompt-live-status" data-flow-state=${effectiveFlowState} role="status" aria-live="polite"><span class=${"gm-step-anim-ic is-"+effectiveFlowState} aria-hidden="true"><${Icon} n=${effectiveFlowState==="searching"?"globe":effectiveFlowState==="waiting"?"clock":"sparkles"} s=${12}/></span><span class="gm-shimmer-text">${shownFlowLabel}</span></span>`}
   ${mic&&html`<button type="button" class="composer-mic" aria-pressed=${listening} aria-label=${listening?"Dinlemeyi durdur":voiceLabel} disabled=${micDisabled||(isLiveActive&&!listening)} title=${isLiveActive?"Oti görüşmesi sırasında dikte kullanılamaz":voiceLabel} onClick=${mic}><${Icon} n="mic" s=${17}/></button>`}
   ${voiceAssistant}
   ${liveDot&&(isLiveActive||(!busy&&disabled))&&html`<button type="button" class=${"gm-prompt-live-dot"+(isLiveActive?" is-live":"")} data-flow-state=${effectiveFlowState} aria-pressed=${isLiveActive} aria-label=${isLiveActive?"Oti görüşmesi açık · panele dön":"Oti’yi sesli ara"} title=${isLiveActive?"Oti görüşmesi açık · panele dön":"Oti’yi sesli ara (canlı konuşma)"} onClick=${openLiveDot}>${isLiveActive
@@ -3774,8 +3775,7 @@ function PromptControls({attachment,model,voiceLabel="Sesle yaz",policy=null,mic
    : html`<svg class="gm-call-glyph gm-call-glyph-start" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5.4 4.2h2.7a1.5 1.5 0 0 1 1.45 1.15l.65 2.65a1.5 1.5 0 0 1-.42 1.44l-1.55 1.48a12.5 12.5 0 0 0 4.85 4.85l1.48-1.55a1.5 1.5 0 0 1 1.44-.42l2.65.65A1.5 1.5 0 0 1 19.8 15.9v2.7a1.8 1.8 0 0 1-1.96 1.79A15.6 15.6 0 0 1 3.61 6.16 1.8 1.8 0 0 1 5.4 4.2Z" fill="currentColor" fillOpacity="0.16"/><path d="M14.5 5.6a4.8 4.8 0 0 1 3.9 3.9" strokeWidth="1.85"/><path d="M14.5 2.5a8 8 0 0 1 7 7" strokeWidth="1.65" opacity="0.78"/></svg>`}</button>`}
   ${(!liveDot||busy||!disabled)&&html`<button type=${showStop||onSend?"button":"submit"} class=${["prompt-submit",buttonClass,showStop?"stop":""].filter(Boolean).join(" ")} data-send-state=${showStop?"busy":canQueue?"queue":"ready"} data-flow-state=${effectiveFlowState}
    disabled=${btnDisabled} aria-label=${label} title=${showStop?label:label+(GS.sendKey==="mod"?" (Ctrl/⌘+Enter)":" (Enter)")} onClick=${showStop?onStop:onSend?()=>onSend():undefined}>
-   ${(showStop||activeFlowChip)&&html`<span class="prompt-send-ring" data-flow-state=${effectiveFlowState} aria-hidden="true"></span>`}
-   <${Icon} n=${showStop?"stop":"arrowUp"} s=${showStop?12:16} w=${showStop?2:1.9}/>
+   <${Icon} n=${showStop?"stop":"arrowUp"} s=${showStop?12:16} w=${showStop?2:2}/>
   </button>`}
  </div>`;
 }

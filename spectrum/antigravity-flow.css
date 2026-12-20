@@ -840,34 +840,34 @@
   }
 }
 
-/* v9.52.7 — Canlı ışık geçişli metin, hareketli ikonlar, site logosu ve prompt halka animasyonu */
+/* v9.52.22 — Gitmapp renk paletine uyumlu zarif ışık geçişli metin */
 .gm-shimmer-text {
   background: linear-gradient(
     110deg,
-    var(--spectrum-muted, #9aa4b2) 20%,
-    var(--spectrum-text, #f1f3f5) 46%,
-    color-mix(in oklab, #5eead4 72%, var(--spectrum-text, #f1f3f5)) 52%,
-    var(--spectrum-muted, #9aa4b2) 78%
+    var(--sv3-muted, var(--spectrum-muted, #A6A6AE)) 20%,
+    var(--sv3-text, var(--spectrum-text, #F5F5F7)) 46%,
+    var(--sv3-shine, #FFD9E4) 53%,
+    var(--sv3-muted, var(--spectrum-muted, #A6A6AE)) 78%
   );
   background-size: 220% 100%;
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
-  color: var(--spectrum-text, #f1f3f5);
+  color: var(--sv3-text, var(--spectrum-text, #F5F5F7));
 }
 :is(html.light, html[data-theme="light"], html[data-appearance="light"], :root[data-spectrum="light"]) .gm-shimmer-text {
   background: linear-gradient(
     110deg,
-    #475569 20%,
-    #0f172a 48%,
-    #0f766e 54%,
-    #475569 78%
+    var(--sv3-muted, #5C5B68) 20%,
+    var(--sv3-text, #0D0C22) 48%,
+    var(--sv3-acc, #D1104A) 54%,
+    var(--sv3-muted, #5C5B68) 78%
   );
   background-size: 220% 100%;
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
-  color: #0f172a;
+  color: var(--sv3-text, #0D0C22);
 }
 
 .gm-step-anim-ic {
@@ -959,74 +959,26 @@
 .oti-stop {
   position: relative;
 }
-.prompt-send-ring {
-  position: absolute;
-  inset: -3px;
-  border-radius: 50%;
-  pointer-events: none;
-  background: conic-gradient(from var(--gm-ring-angle), #5eead4 0deg, #9cb8dc 120deg, transparent 230deg, transparent 360deg);
-  border: 2px solid transparent;
-  background-clip: border-area;
-  background-origin: border-box;
-  opacity: 0.92;
-}
-.prompt-send-ring[data-flow-state="thinking"] {
-  background: conic-gradient(from var(--gm-ring-angle), #c4b5fd 0deg, #818cf8 140deg, transparent 245deg, transparent 360deg);
-}
-.prompt-send-ring[data-flow-state="searching"] {
-  background: conic-gradient(from var(--gm-ring-angle), #38bdf8 0deg, #5eead4 150deg, transparent 250deg, transparent 360deg);
-}
-.prompt-send-ring[data-flow-state="waiting"] {
-  background: conic-gradient(from var(--gm-ring-angle), #fbbf24 0deg, #f59e0b 120deg, transparent 240deg, transparent 360deg);
-}
-@supports not (background-clip: border-area) {
-  .prompt-send-ring {
-    border: 0;
-    -webkit-mask-image: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px));
-    mask-image: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px));
-  }
-}
-
-.gm-dot-send[data-flow-state="thinking"]::after,
-.gm-dot-send[data-flow-state="working"]::after,
-.gm-dot-send[data-flow-state="searching"]::after,
-.oti-stop[data-flow-state="working"]::after {
-  content: "";
-  position: absolute;
-  inset: -3px;
-  border-radius: 50%;
-  pointer-events: none;
-  background: conic-gradient(from var(--gm-ring-angle), #5eead4 0deg, #9cb8dc 130deg, transparent 240deg, transparent 360deg);
-  -webkit-mask-image: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px));
-  mask-image: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px));
-}
 
 @media (prefers-reduced-motion: no-preference) {
-  .gm-shimmer-text {
-    animation: gmTextLightSweep 2.4s linear infinite;
+  :root:not(.rm) .gm-shimmer-text {
+    animation: gmTextLightSweep 2.6s linear infinite;
   }
-  .gm-step-anim-ic.is-thinking {
-    animation: gmIconPulse 1.8s ease-in-out infinite;
+  :root:not(.rm) .gm-step-anim-ic.is-thinking {
+    animation: gmIconPulse 2.2s ease-in-out infinite;
   }
-  .gm-step-anim-ic.is-working {
-    animation: gmIconSpin 2.6s linear infinite;
+  :root:not(.rm) .gm-step-anim-ic.is-working {
+    animation: gmIconSpin 3.4s linear infinite;
   }
-  .gm-step-anim-ic.is-searching {
-    animation: gmIconOrbit 2s ease-in-out infinite;
+  :root:not(.rm) .gm-step-anim-ic.is-searching {
+    animation: gmIconOrbit 2.4s ease-in-out infinite;
   }
-  .gm-step-anim-ic.is-waiting {
-    animation: gmIconPulse 2.4s ease-in-out infinite;
-  }
-  .prompt-send-ring,
-  .gm-dot-send[data-flow-state="thinking"]::after,
-  .gm-dot-send[data-flow-state="working"]::after,
-  .gm-dot-send[data-flow-state="searching"]::after,
-  .oti-stop[data-flow-state="working"]::after {
-    animation: gmRingSweep 1.35s linear infinite;
+  :root:not(.rm) .gm-step-anim-ic.is-waiting {
+    animation: gmIconPulse 2.6s ease-in-out infinite;
   }
   .prompt-submit[data-flow-state="typing"]:not(:disabled),
   .gm-dot-send[data-flow-state="typing"]:not(:disabled) {
-    box-shadow: 0 0 14px -2px color-mix(in oklab, var(--spectrum-accent, #5eead4) 36%, transparent);
+    box-shadow: 0 6px 18px -5px color-mix(in srgb, var(--sv3-acc, #FF4F7B) 58%, transparent);
     transition: transform 0.16s ease, box-shadow 0.24s ease;
   }
 }

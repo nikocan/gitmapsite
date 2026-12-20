@@ -3370,51 +3370,14 @@ html.rm .ambient i{animation:none}
 .su-t .su-tx{padding-right:0!important;min-width:0}
 .su-t .su-tx b,.su-t .su-tx em{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
-/* ================= Stüdyo Bağlam Çubuğu (v3 — sıcak obsidyen, kutusuz & kehribar-bakır) ================= */
-.fh{position:sticky;top:-16px;z-index:6;margin:-16px -18px 6px;padding:10px 14px 8px;background:linear-gradient(180deg,color-mix(in srgb,var(--spectrum-bg,#111110) 94%,transparent) 74%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
-.fh-main{display:flex;align-items:center;gap:10px;width:100%;min-height:42px;padding:6px 4px;border:0;border-bottom:1px solid var(--spectrum-line,rgba(255,252,240,.08));border-radius:0;background:transparent;color:var(--spectrum-text,#f2f1ed);font:inherit;text-align:left;cursor:pointer;transition:border-color .18s ease,opacity .18s ease}
-.fh-main:hover,.fh-main[aria-expanded=true]{border-bottom-color:color-mix(in srgb,#e09145 48%,var(--spectrum-line,rgba(255,252,240,.14)))}
-.fh-main:focus-visible{outline:0;box-shadow:0 0 0 3px rgba(224,145,69,.22),0 6px 20px -8px rgba(224,145,69,.45);border-radius:8px}
-.fh-st{display:grid;place-items:center;width:22px;height:22px;flex:none;border-radius:50%;background:transparent;color:#5fd49a}
-.fh.s-run .fh-st{color:#e09145}
-.fh.s-err .fh-st{color:#e09145}
-.fh-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
-.fh-tx>b{font-size:13.5px;font-weight:600;letter-spacing:-.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.sf-top-repo{display:inline-flex;align-items:center;gap:5px;flex:none;max-width:190px;padding:0;border:0;background:transparent;color:var(--spectrum-muted,#9c9a92);font-size:12px;font-weight:520;overflow:hidden;white-space:nowrap}
-.sf-top-repo>span{overflow:hidden;text-overflow:ellipsis}
-.sf-top-repo>em{font-style:normal;color:#e09145;font-weight:650}
-.sf-top-repo svg{flex:none;opacity:.82}
-.fh-n{font-style:normal;font-size:11.5px;font-weight:580;color:var(--spectrum-muted,#9c9a92);padding:2px 0;background:transparent;flex:none;white-space:nowrap}
-.fh-n.sf-concurrent{color:#e09145}
-.fh-main>svg{color:var(--spectrum-muted,#9c9a92);flex:none;transition:transform .2s ease}
+/* ================= Mesaj kapsam izi (ekran / bölüm) ================= */
 .scr{display:flex;align-items:center;gap:5px;min-width:0;color:var(--spectrum-muted,#9c9a92);font-size:11.5px;overflow:hidden;white-space:nowrap}
 .scr>i{font-style:normal;opacity:.45}
 .scr-i{display:inline-flex;align-items:center;gap:4px;min-width:0;overflow:hidden;text-overflow:ellipsis}.scr-i svg{flex:none;opacity:.8}
 .scr-i.on{color:var(--spectrum-text,#f2f1ed);flex-shrink:0;max-width:62%}
 .scr-i{flex:0 1 auto}.scr>.scr-i:first-child:not(:last-child){flex-shrink:4}
-.fh .scr>.scr-i:first-child{max-width:34%}
-@media(max-width:640px){.sf-top-repo{max-width:118px}.fh .scr>.scr-i:first-child,.fh .scr>.scr-i:first-child+i{display:none}}
-@media(max-width:420px){.sf-top-repo{display:none}}
-.fh-pop{position:absolute;left:14px;right:14px;top:calc(100% - 2px);max-height:min(460px,62vh);overflow:auto;padding:10px;border-radius:16px;background:var(--spectrum-panel,#191917);border:1px solid var(--spectrum-line,rgba(255,252,240,.1));box-shadow:0 22px 54px -14px rgba(0,0,0,.46)}
-@media(prefers-reduced-motion:no-preference){.fh-pop{animation:sfPopIn .22s cubic-bezier(.22,1,.36,1)}}
-@keyframes sfPopIn{from{opacity:0;transform:translateY(-6px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
-.fh-cap{padding:8px 8px 6px;font-size:11px;font-weight:620;letter-spacing:.04em;text-transform:uppercase;color:var(--spectrum-muted,#9c9a92)}
-.fh-next{display:flex;flex-wrap:wrap;gap:6px;padding:0 6px 8px}
-.fh-next button{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 12px;border:1px solid var(--spectrum-line,rgba(255,252,240,.1));border-radius:999px;background:transparent;color:var(--spectrum-text,#f2f1ed);font:inherit;font-size:12.5px;cursor:pointer;transition:border-color .16s ease,background-color .16s ease}
-.fh-next button:hover{border-color:color-mix(in srgb,#e09145 48%,var(--spectrum-line,rgba(255,252,240,.14)));background:rgba(224,145,69,.09)}
-.sf-pop-doc{padding:2px 6px 8px;border-bottom:1px solid var(--spectrum-line,rgba(255,252,240,.08));margin-bottom:4px}
-.sf-pop-doc button{display:flex;align-items:center;gap:8px;width:100%;min-height:38px;padding:6px 8px;border:0;border-radius:10px;background:rgba(224,145,69,.09);color:#f0b36a;font:inherit;font-size:13px;font-weight:560;cursor:pointer;text-align:left}
-.sf-pop-doc button small{margin-inline-start:auto;font-size:11px;font-weight:450;color:var(--spectrum-muted,#9c9a92)}
-.sf-pop-doc button:hover{background:rgba(224,145,69,.15)}
-.fh-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
-.fh-list button{display:flex;align-items:center;gap:10px;width:100%;min-height:42px;padding:8px;border:0;border-radius:10px;background:none;color:var(--spectrum-text,#f2f1ed);font:inherit;text-align:left;cursor:pointer;transition:background-color .15s ease}
-.fh-list button:hover{background:color-mix(in srgb,var(--spectrum-text,#f2f1ed) 6%,transparent)}
-.fh-num{display:grid;place-items:center;width:22px;height:22px;flex:none;border-radius:50%;background:color-mix(in srgb,var(--spectrum-text,#f2f1ed) 8%,transparent);font-size:11.5px;font-variant-numeric:tabular-nums;color:var(--spectrum-muted,#9c9a92)}
-.fh-li{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.fh-li b{font-size:13px;font-weight:540;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.fh-ls{flex:none;display:inline-flex;align-items:center;gap:4px;font-size:11.5px;color:#5fd49a}.s-run .fh-ls{color:#e09145}.s-err .fh-ls{color:#e09145}.s-stop .fh-ls{color:var(--spectrum-muted,#9c9a92)}
 .mu-scope{display:flex;justify-content:flex-end;max-width:100%}.mu-scope .scr{font-size:11.5px}
 .studio-user-message{scroll-margin-top:76px}
-@media(pointer:coarse){.fh-next button{min-height:40px}.fh-list button{min-height:44px}}
 
 /* ================= v5.83 — sol menü iş durumları, beceri seçimi, istek açıklaması ================= */
 /* bitti, görülmedi: Codex gibi mavi nokta */

@@ -426,7 +426,7 @@
       const siteBadge = extractSiteBadge(event);
       const animCls = event.tool === "search" || /araştır|web|tarama/i.test(event.text || "") ? "is-searching" : /düşün|plan/i.test(event.text || "") ? "is-thinking" : "is-working";
       return html`<div key=${event.id} class="conversation-activity-step ag-flow-step" data-state=${state} data-actor=${actor.id}>
-        <span class=${"ag-flow-step-ic gm-step-anim-ic" + (state === "running" ? " is-running " + animCls : "")} aria-hidden="true"><${Icon} n=${icon} s=${13}/></span>
+        <span class=${"ag-flow-step-ic" + (state === "running" ? " is-running" : "")} aria-hidden="true"><${Icon} n=${icon} s=${13}/></span>
         <em class=${"ag-step-actor is-" + actor.id}>${actor.label}</em>
         ${siteBadge && html`<span class="ag-web-site-badge" title=${siteBadge.host}><img src=${siteBadge.faviconUrl} alt="" width="14" height="14" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError=${(e) => { e.currentTarget.style.display = "none"; }}/><span>${siteBadge.host}</span></span>`}
         <span class=${"ag-flow-step-text" + (state === "running" ? " shimmer gm-shimmer-text" : "")}>

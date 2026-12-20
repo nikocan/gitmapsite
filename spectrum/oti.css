@@ -1067,8 +1067,8 @@ html:not(.rm) .work-shell .thread-nav .thread-row-wrap .thread-link > span.gm-li
  .oti-conversation .gm-dot-composer:is(:focus-within,[data-long=true]) .gm-dot-composer-bar > .gm-dot-spacer{display:block!important;flex:1!important}
  .oti-conversation[data-oti-chat] .gm-dot-composer {border:1px solid var(--oti-line)!important;background:color-mix(in srgb,var(--soft) 80%,transparent)!important;backdrop-filter:blur(18px)!important}
  .oti-conversation[data-oti-chat] .gm-dot-composer:focus-within{border-color:color-mix(in srgb,var(--pulse) 50%,var(--oti-line))!important}
- .oti-conversation[data-oti-chat] .gm-dot-composer .gm-dot-send:not(.stop):not(:disabled) {background:var(--gm-chat-accent,var(--pulse))!important;color:#fff!important}
- .oti-conversation[data-oti-chat] .gm-dot-composer .gm-dot-send:not(.stop):disabled {opacity:1!important;background:color-mix(in srgb,var(--oti-ink) 11%,var(--oti-bg))!important;color:color-mix(in srgb,var(--oti-ink) 48%,transparent)!important;border:1px solid color-mix(in srgb,var(--oti-ink) 12%,transparent)!important}
+ .oti-conversation[data-oti-chat] .gm-dot-composer .gm-dot-send:not(.stop):not(:disabled) {background:var(--sv3-grad,linear-gradient(135deg,#C8103E,#B81F72))!important;color:#fff!important;border:1px solid color-mix(in srgb,var(--sv3-shine,#FFD9E4) 24%,transparent)!important;box-shadow:0 6px 18px -6px color-mix(in srgb,var(--sv3-acc,#FF4F7B) 56%,transparent)!important}
+ .oti-conversation[data-oti-chat] .gm-dot-composer .gm-dot-send:not(.stop):disabled {opacity:1!important;background:color-mix(in srgb,var(--sv3-acc,#FF4F7B) 14%,var(--oti-bg))!important;color:color-mix(in srgb,var(--sv3-shine,#FFD9E4) 68%,var(--oti-muted))!important;border:1px solid color-mix(in srgb,var(--sv3-acc,#FF4F7B) 24%,transparent)!important}
  .oti-conversation[data-oti-chat] .gm-dot-composer :is(.gm-dot-quick-call.is-start,.gm-dot-ib){background:transparent!important;color:var(--oti-ink)!important}
  .oti-conversation[data-oti-chat] .gm-dot-empty .gm-dot-empty-mark{display:grid!important;place-items:center;margin:0 auto 16px;width:84px!important;height:84px!important;background:none!important}
  .oti-conversation[data-oti-chat] .gm-dot-empty-head h3{font:600 clamp(24px,2.6vw,34px)/1.18 var(--f,"Inter",ui-sans-serif,system-ui,sans-serif)!important;font-style:normal!important;letter-spacing:-.02em!important;margin:0 0 8px!important}
@@ -1564,95 +1564,137 @@ button.oti-notif-main { cursor: pointer; }
 .cp-rstep.is-done .cp-rstep-t::before {background:var(--oti-mint,#5fd49a)}
 .cp-rstep-d,.cp-reasoning-empty {margin:0;font-size:12.5px;color:var(--oti-muted)}
 
-/* ================= Gitmapp Studio Flow v3 — Kutusuz, Akan Işık & İkon Hareketleri ================= */
+/* ================= Gitmapp Studio Flow v4 — Hassas Yuvarlak Makina Parçası & İşleme Özel İkonlar ================= */
 :root[data-spectrum="light"] .reasoning-studio.sf-card,
 :root[data-spectrum="light"] .cp-reasoning,
-:root[data-spectrum="light"] .studio-flow.sf-dock {
-  --sf-accent: #c26a1b;
-  --sf-accent-soft: rgba(194, 106, 27, .12);
-  --sf-mint: #15803d;
-  --sf-ink: #181715;
-  --sf-muted: #6e6a61;
-  --sf-shine: #c26a1b;
+:root[data-spectrum="light"] .studio-flow.sf-dock,
+:root[data-spectrum="light"] .gm-work-rotor {
+  --sf-accent: var(--sv3-acc, #D1104A);
+  --sf-accent2: var(--sv3-acc2, #5B4BD6);
+  --sf-accent-soft: color-mix(in srgb, var(--sv3-acc, #D1104A) 11%, transparent);
+  --sf-mint: var(--sv3-ok, #0B7A57);
+  --sf-err: var(--sv3-err, #B8431C);
+  --sf-ink: var(--sv3-text, #0D0C22);
+  --sf-muted: var(--sv3-muted, #5C5B68);
+  --sf-shine: var(--sv3-acc, #D1104A);
 }
 .reasoning-studio.sf-card,
 .cp-reasoning,
-.studio-flow.sf-dock {
-  --sf-accent: #e09145;
-  --sf-accent-soft: rgba(224, 145, 69, .14);
-  --sf-mint: #5fd49a;
-  --sf-ink: var(--spectrum-text, #f2f1ed);
-  --sf-muted: var(--spectrum-muted, #9c9a92);
-  --sf-shine: #f4be7d;
+.studio-flow.sf-dock,
+.gm-work-rotor {
+  --sf-accent: var(--sv3-acc, #FF4F7B);
+  --sf-accent2: var(--sv3-acc2, #8B7CF6);
+  --sf-accent-soft: color-mix(in srgb, var(--sv3-acc, #FF4F7B) 14%, transparent);
+  --sf-mint: var(--sv3-ok, #36CF8A);
+  --sf-err: var(--sv3-err, #FF7A45);
+  --sf-ink: var(--sv3-text, var(--spectrum-text, #F5F5F7));
+  --sf-muted: var(--sv3-muted, var(--spectrum-muted, #A6A6AE));
+  --sf-shine: var(--sv3-shine, #FFD9E4);
 }
 
-@property --sf-arc-start { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
-@property --sf-arc-end { syntax: "<angle>"; inherits: false; initial-value: 145deg; }
-@property --sf-dash-anim { syntax: "*"; inherits: false; initial-value: , sfDash 2.6s ease-in-out infinite; }
+/* Gitmapp minik yuvarlak makina parçası + işleme özel mikro ikon */
+.gm-work-rotor {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: var(--gm-rotor-size, 26px);
+  height: var(--gm-rotor-size, 26px);
+  flex: none;
+  border-radius: 50%;
+  color: var(--sf-muted);
+  contain: layout style;
+}
+.gm-work-rotor.is-running {
+  color: var(--sf-accent);
+}
+.gm-work-rotor[data-work-state="done"] { color: var(--sf-mint); }
+.gm-work-rotor[data-work-state="failed"] { color: var(--sf-err); }
+.gm-work-rotor[data-work-state="waiting"],
+.gm-work-rotor[data-work-state="plan"] { color: var(--sf-accent); }
+.gm-work-rotor-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.gm-rotor-track { opacity: .16; }
+.gm-work-rotor.is-static .gm-rotor-track { opacity: .28; }
+.gm-rotor-ring,
+.gm-rotor-inner,
+.gm-rotor-core {
+  transform-origin: 14px 14px;
+}
+.gm-rotor-arc-a { stroke: var(--sf-accent); opacity: .96; }
+.gm-rotor-arc-b { stroke: var(--sf-accent2); opacity: .72; }
+.gm-rotor-lug { stroke: var(--sf-accent); opacity: .88; }
+.gm-rotor-tick { stroke: var(--sf-ink); opacity: .34; }
+.gm-rotor-inner { stroke: var(--sf-accent2); opacity: .38; }
+.gm-rotor-core { color: var(--sf-ink); }
+.gm-work-rotor.is-running .gm-rotor-core { color: var(--sf-ink); }
+.gm-work-rotor[data-work-state="done"] .gm-rotor-core { color: var(--sf-mint); }
+.gm-work-rotor[data-work-state="failed"] .gm-rotor-core { color: var(--sf-err); }
+.gm-work-rotor[data-work-state="stopped"] .gm-rotor-core { color: var(--sf-muted); }
 
-@keyframes sfSpin { to { rotate: 1turn; } }
-@keyframes sfDash {
-  0% { --sf-arc-start: 0deg; --sf-arc-end: 20deg; }
-  50% { --sf-arc-start: 90deg; --sf-arc-end: 330deg; }
-  100% { --sf-arc-start: 360deg; --sf-arc-end: 380deg; }
+@keyframes gmRotorTurn { to { transform: rotate(360deg); } }
+@keyframes gmRotorCounter { to { transform: rotate(-360deg); } }
+@keyframes gmOpThink {
+  0%, 100% { transform: scale(.93); opacity: .82; }
+  50% { transform: scale(1.06); opacity: 1; }
+}
+@keyframes gmOpPlan {
+  0%, 100% { transform: rotate(-14deg); }
+  50% { transform: rotate(14deg); }
+}
+@keyframes gmOpResearch {
+  0%, 100% { transform: translate(-0.7px, -0.5px); }
+  50% { transform: translate(0.7px, 0.5px); }
+}
+@keyframes gmOpRead {
+  0%, 100% { transform: translateY(-0.45px); opacity: .72; }
+  50% { transform: translateY(0.45px); opacity: 1; }
+}
+@keyframes gmOpDesign {
+  0%, 100% { transform: rotate(-7deg) translate(0.35px, -0.35px); }
+  50% { transform: rotate(6deg) translate(-0.25px, 0.25px); }
+}
+@keyframes gmOpCode {
+  0%, 100% { transform: scale(.95); opacity: .85; }
+  50% { transform: scale(1.05); opacity: 1; }
+}
+@keyframes gmOpEdit {
+  0%, 100% { transform: translateX(-0.6px); }
+  50% { transform: translateX(0.6px); }
+}
+@keyframes gmOpLayout {
+  0%, 100% { transform: translateY(-0.65px); }
+  50% { transform: translateY(0.55px); }
+}
+@keyframes gmOpVerify {
+  0%, 100% { transform: scale(.96); opacity: .8; }
+  50% { transform: scale(1.04); opacity: 1; }
+}
+@keyframes gmOpSave {
+  0%, 100% { transform: translateY(0.55px); opacity: .84; }
+  50% { transform: translateY(-0.65px); opacity: 1; }
 }
 @keyframes sfShimmer {
   0% { background-position: 140% 0; }
   100% { background-position: -100% 0; }
-}
-@keyframes sfScan {
-  0%, 100% { transform: translate(0, 0) rotate(0deg); }
-  25% { transform: translate(1.2px, -1px) rotate(-8deg); }
-  75% { transform: translate(-1.2px, 1px) rotate(8deg); }
-}
-@keyframes sfWrite {
-  0%, 100% { transform: translate(0, 0) rotate(0deg); }
-  50% { transform: translate(1.5px, -1.2px) rotate(-10deg); }
-}
-@keyframes sfGlow {
-  0%, 100% { opacity: 1; transform: scale(1); }
-  50% { opacity: .62; transform: scale(.88); }
 }
 @keyframes sfTickIn {
   from { opacity: 0; transform: translateY(3px); }
   to { opacity: 1; transform: translateY(0); }
 }
 
-progress.sf-ring {
-  --sf-ring-size: 18px;
-  --sf-ring-thick: 2px;
-  --sf-ring-color: var(--sf-accent, #e09145);
-  --sf-ring-track: color-mix(in srgb, var(--sf-ring-color) 18%, transparent);
-  --sf-ring-dur: 1.25s;
-  --_sf-from: calc(90deg + var(--sf-arc-start, 0deg));
-  --_sf-to: calc(90deg + var(--sf-arc-end, 145deg));
-  appearance: none;
-  -webkit-appearance: none;
-  display: block;
-  width: var(--sf-ring-size);
-  height: var(--sf-ring-size);
-  border-radius: 50%;
-  flex: none;
-  background: conic-gradient(from var(--_sf-from), var(--sf-ring-color) calc(var(--_sf-to) - var(--_sf-from)), transparent 0) var(--sf-ring-track);
-  border: var(--sf-ring-thick) solid transparent;
-  background-origin: border-box;
-  background-clip: border-area;
-  animation: sfSpin var(--sf-ring-dur) linear infinite var(--sf-dash-anim, );
-}
-@supports not (background-clip: border-area) {
-  progress.sf-ring {
-    border: 0;
-    mask-image: radial-gradient(farthest-side, transparent calc(100% - var(--sf-ring-thick)), #000 calc(100% - var(--sf-ring-thick) + .5px));
-    -webkit-mask-image: radial-gradient(farthest-side, transparent calc(100% - var(--sf-ring-thick)), #000 calc(100% - var(--sf-ring-thick) + .5px));
-  }
-}
-progress.sf-ring::-webkit-progress-bar,
-progress.sf-ring::-webkit-progress-value { display: none; background: none; }
-progress.sf-ring::-moz-progress-bar { display: none; background: none; }
-progress.sf-ring.sf-ring-sm { --sf-ring-size: 15px; --sf-ring-thick: 2px; }
-progress.sf-ring.sf-ring-xs { --sf-ring-size: 13px; --sf-ring-thick: 1.8px; }
 @media (forced-colors: active) {
-  progress.sf-ring { forced-color-adjust: none; --sf-ring-color: CanvasText; --sf-ring-track: Canvas; }
+  .gm-work-rotor,
+  .gm-rotor-arc-a,
+  .gm-rotor-arc-b,
+  .gm-rotor-lug,
+  .gm-rotor-core {
+    color: CanvasText;
+    stroke: CanvasText;
+  }
 }
 
 /* Kutusuz, nefes alan akış yüzeyi — iç içe tablo/kutu yok */
@@ -1676,7 +1718,7 @@ progress.sf-ring.sf-ring-xs { --sf-ring-size: 13px; --sf-ring-thick: 1.8px; }
 .reasoning-studio .rs-status.sf-status {
   display: inline-flex;
   align-items: center;
-  gap: 9px;
+  gap: 10px;
   font: 560 14px/1.38 var(--type, Inter, system-ui, sans-serif);
   letter-spacing: -.01em;
   color: var(--sf-ink);
@@ -1685,10 +1727,10 @@ progress.sf-ring.sf-ring-xs { --sf-ring-size: 13px; --sf-ring-thick: 1.8px; }
 }
 .sf-orb {
   position: relative;
-  display: grid;
+  display: inline-grid;
   place-items: center;
-  width: 22px;
-  height: 22px;
+  width: 26px;
+  height: 26px;
   flex: none;
   border-radius: 50%;
   background: transparent;
@@ -1697,15 +1739,10 @@ progress.sf-ring.sf-ring-xs { --sf-ring-size: 13px; --sf-ring-thick: 1.8px; }
 .sf-orb.is-running {
   color: var(--sf-accent);
 }
-.sf-orb.is-running > progress.sf-ring {
-  position: absolute;
-  inset: -1px;
-  --sf-ring-size: 24px;
-}
 .reasoning-studio[data-work-state=done] .sf-orb { color: var(--sf-mint); }
-.reasoning-studio[data-work-state=failed] .sf-orb { color: #e09145; }
+.reasoning-studio[data-work-state=failed] .sf-orb { color: var(--sf-err); }
 
-/* Çalışan / düşünen / geliştirilen metin üstünde akan ışık efekti */
+/* Çalışan / düşünen / geliştirilen metin üstünde zarif ışık geçişi */
 .reasoning-studio[data-work-state=running] .sf-headline {
   background: linear-gradient(100deg, var(--sf-muted) 22%, var(--sf-ink) 46%, var(--sf-shine) 54%, var(--sf-muted) 78%);
   background-size: 240% 100%;
@@ -1776,7 +1813,7 @@ progress.sf-ring.sf-ring-xs { --sf-ring-size: 13px; --sf-ring-thick: 1.8px; }
   color: var(--sf-ink);
   background: color-mix(in srgb, var(--sf-ink) 6%, transparent);
 }
-.reasoning-studio .rs-stages.sf-stages { display: grid; gap: 6px; padding-inline-start: 31px; }
+.reasoning-studio .rs-stages.sf-stages { display: grid; gap: 6px; padding-inline-start: 36px; }
 .reasoning-studio .rs-stepper.sf-stepper {
   list-style: none;
   margin: 0;
@@ -1828,23 +1865,23 @@ progress.sf-ring.sf-ring-xs { --sf-ring-size: 13px; --sf-ring-thick: 1.8px; }
 }
 .rs-progress.sf-progress::-webkit-progress-bar { background: transparent; border-radius: 999px; }
 .rs-progress.sf-progress::-webkit-progress-value {
-  background: linear-gradient(90deg, var(--sf-accent), var(--sf-shine));
+  background: linear-gradient(90deg, var(--sf-accent), var(--sf-accent2));
   border-radius: 999px;
   transition: inline-size .35s var(--sf-spring);
 }
 .rs-progress.sf-progress::-moz-progress-bar {
-  background: linear-gradient(90deg, var(--sf-accent), var(--sf-shine));
+  background: linear-gradient(90deg, var(--sf-accent), var(--sf-accent2));
   border-radius: 999px;
   transition: inline-size .35s var(--sf-spring);
 }
 .rs-progress.sf-progress:indeterminate::-webkit-progress-value {
   inline-size: 32%;
   margin-right: auto;
-  animation: sfIndet 1.4s ease-in-out infinite;
+  animation: sfIndet 1.6s ease-in-out infinite;
 }
 .rs-progress.sf-progress:indeterminate::-moz-progress-bar {
   inline-size: 32%;
-  animation: sfIndet 1.4s ease-in-out infinite;
+  animation: sfIndet 1.6s ease-in-out infinite;
 }
 @keyframes sfIndet { from { translate: -100%; } to { translate: 100cqi; } }
 
@@ -1852,7 +1889,7 @@ progress.sf-ring.sf-ring-xs { --sf-ring-size: 13px; --sf-ring-thick: 1.8px; }
 .sf-ticker {
   list-style: none;
   margin: 0;
-  padding: 2px 0 0 31px;
+  padding: 2px 0 0 36px;
   border: 0;
   display: grid;
   gap: 4px;
@@ -1865,25 +1902,30 @@ progress.sf-ring.sf-ring-xs { --sf-ring-size: 13px; --sf-ring-thick: 1.8px; }
   color: var(--sf-muted);
   min-width: 0;
 }
+.sf-tick-ic {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+}
 .sf-tick svg { flex: none; opacity: .82; }
-.sf-tick > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sf-tick > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sf-tick.is-running { color: var(--sf-ink); font-weight: 540; }
 .sf-tick.is-running svg { color: var(--sf-accent); opacity: 1; }
-.sf-tick.is-running > span {
+.sf-tick.is-running > span:last-child {
   background: linear-gradient(100deg, var(--sf-muted) 20%, var(--sf-ink) 48%, var(--sf-shine) 56%, var(--sf-muted) 80%);
   background-size: 240% 100%;
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
-.sf-tick.is-failed { color: #e09145; }
+.sf-tick.is-failed { color: var(--sf-err); }
 
 .sf-links, .sf-body-actions {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 10px;
-  padding: 2px 0 0 31px;
+  padding: 2px 0 0 36px;
 }
 .sf-doc-btn {
   display: inline-flex;
@@ -1915,7 +1957,7 @@ progress.sf-ring.sf-ring-xs { --sf-ring-size: 13px; --sf-ring-thick: 1.8px; }
   color: var(--sf-muted);
 }
 
-/* Alt durum satırı — kutusuz, sade, akan ışıklı */
+/* Alt durum satırı — yalnız karar/görsel düzenleme anlarında çıkar */
 .studio-flow.sf-dock {
   display: flex;
   align-items: center;
@@ -1934,14 +1976,14 @@ progress.sf-ring.sf-ring-xs { --sf-ring-size: 13px; --sf-ring-thick: 1.8px; }
   min-width: 0;
   color: var(--sf-muted);
 }
-.studio-flow-state.sf-dock-state[data-work-state=running] > span {
+.studio-flow-state.sf-dock-state[data-work-state=running] > span:last-child {
   background: linear-gradient(100deg, var(--sf-muted) 22%, var(--sf-ink) 48%, var(--sf-shine) 54%, var(--sf-muted) 78%);
   background-size: 240% 100%;
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
-.studio-flow-state.sf-dock-state > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.studio-flow-state.sf-dock-state > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .studio-flow-actions.sf-dock-actions button {
   min-height: 28px;
   padding: 0 8px;
@@ -1959,19 +2001,49 @@ progress.sf-ring.sf-ring-xs { --sf-ring-size: 13px; --sf-ring-thick: 1.8px; }
 .br-new-in {min-height:30px;padding:3px 9px;border-radius:8px;border:1px solid var(--oti-line);background:var(--oti-bg);color:var(--oti-ink);font-size:13px;width:128px}
 
 @media (prefers-reduced-motion: no-preference) {
-  .reasoning-studio[data-work-state=running] .sf-headline,
-  .cp-reasoning.is-running .cp-reasoning-label,
-  .sf-tick.is-running > span,
-  .studio-flow-state.sf-dock-state[data-work-state=running] > span {
-    animation: sfShimmer 2.4s linear infinite;
+  :root:not(.rm) .gm-work-rotor.is-running .gm-rotor-ring {
+    animation: gmRotorTurn 5.2s linear infinite;
   }
-  .reasoning-studio[data-work-state=running] .rs-step.is-active .sf-step-ic {
-    animation: sfGlow 1.7s ease-in-out infinite;
+  :root:not(.rm) .gm-work-rotor.is-running .gm-rotor-inner {
+    animation: gmRotorCounter 8.8s linear infinite;
   }
-  .sf-orb.is-running > svg {
-    animation: sfScan 2.8s ease-in-out infinite;
+  :root:not(.rm) .gm-work-rotor.is-running[data-op="think"] .gm-rotor-core {
+    animation: gmOpThink 2.6s ease-in-out infinite;
   }
-  .sf-tick.is-running {
+  :root:not(.rm) .gm-work-rotor.is-running[data-op="plan"] .gm-rotor-core {
+    animation: gmOpPlan 3.2s cubic-bezier(.45, 0, .55, 1) infinite;
+  }
+  :root:not(.rm) .gm-work-rotor.is-running[data-op="research"] .gm-rotor-core {
+    animation: gmOpResearch 2.6s ease-in-out infinite;
+  }
+  :root:not(.rm) .gm-work-rotor.is-running[data-op="read"] .gm-rotor-core {
+    animation: gmOpRead 2.2s ease-in-out infinite;
+  }
+  :root:not(.rm) .gm-work-rotor.is-running[data-op="design"] .gm-rotor-core {
+    animation: gmOpDesign 2.5s ease-in-out infinite;
+  }
+  :root:not(.rm) .gm-work-rotor.is-running[data-op="code"] .gm-rotor-core {
+    animation: gmOpCode 2.1s cubic-bezier(.4, 0, .2, 1) infinite;
+  }
+  :root:not(.rm) .gm-work-rotor.is-running[data-op="edit"] .gm-rotor-core {
+    animation: gmOpEdit 2.3s ease-in-out infinite;
+  }
+  :root:not(.rm) .gm-work-rotor.is-running[data-op="layout"] .gm-rotor-core {
+    animation: gmOpLayout 2.5s ease-in-out infinite;
+  }
+  :root:not(.rm) .gm-work-rotor.is-running[data-op="verify"] .gm-rotor-core {
+    animation: gmOpVerify 2.4s ease-in-out infinite;
+  }
+  :root:not(.rm) .gm-work-rotor.is-running[data-op="save"] .gm-rotor-core {
+    animation: gmOpSave 2.3s ease-in-out infinite;
+  }
+  :root:not(.rm) .reasoning-studio[data-work-state=running] .sf-headline,
+  :root:not(.rm) .cp-reasoning.is-running .cp-reasoning-label,
+  :root:not(.rm) .sf-tick.is-running > span:last-child,
+  :root:not(.rm) .studio-flow-state.sf-dock-state[data-work-state=running] > span:last-child {
+    animation: sfShimmer 2.8s linear infinite;
+  }
+  :root:not(.rm) .sf-tick.is-running {
     animation: sfTickIn .24s ease-out;
   }
 }
@@ -1985,19 +2057,29 @@ progress.sf-ring.sf-ring-xs { --sf-ring-size: 13px; --sf-ring-thick: 1.8px; }
   .sf-repo-chip { max-width: 150px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  progress.sf-ring { --sf-ring-dur: 6s; --sf-dash-anim: ; --sf-arc-end: 150deg; }
+  .gm-work-rotor.is-running .gm-rotor-ring,
+  .gm-work-rotor.is-running .gm-rotor-inner,
+  .gm-work-rotor.is-running .gm-rotor-core { animation: none !important; }
   .reasoning-studio[data-work-state=running] .sf-headline,
   .cp-reasoning.is-running .cp-reasoning-label,
-  .sf-tick.is-running > span,
-  .studio-flow-state.sf-dock-state[data-work-state=running] > span {
+  .sf-tick.is-running > span:last-child,
+  .studio-flow-state.sf-dock-state[data-work-state=running] > span:last-child {
     animation: none !important;
     background: none !important;
     color: var(--sf-ink) !important;
   }
-  .sf-orb.is-running > svg,
-  .reasoning-studio .rs-step.is-active .sf-step-ic,
   .cp-reasoning.is-running .cp-reasoning-dot,
   .cp-reasoning-sum::after { animation: none !important; transition: none !important; }
   .rs-progress.sf-progress:indeterminate::-webkit-progress-value,
   .rs-progress.sf-progress:indeterminate::-moz-progress-bar { animation-duration: 10s; }
+}
+:root.rm .gm-work-rotor.is-running .gm-rotor-ring,
+:root.rm .gm-work-rotor.is-running .gm-rotor-inner,
+:root.rm .gm-work-rotor.is-running .gm-rotor-core { animation: none !important; }
+:root.rm .reasoning-studio[data-work-state=running] .sf-headline,
+:root.rm .sf-tick.is-running > span:last-child,
+:root.rm .studio-flow-state.sf-dock-state[data-work-state=running] > span:last-child {
+  animation: none !important;
+  background: none !important;
+  color: var(--sf-ink) !important;
 }

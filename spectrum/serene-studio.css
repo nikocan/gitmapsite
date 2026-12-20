@@ -711,7 +711,7 @@
     color: #0f172a !important;
   }
 
-  /* Prompt live voice call icon button — compact circular control, expands only when live */
+  /* Prompt circular voice button & send/stop button — unified with Gitmapp app palette */
   :root[data-spectrum] #root .app.work-shell :is(.prompt-editor, .home-reference-submit) .prompt-editor-actions button.gm-prompt-live-dot {
     width: 36px !important;
     min-width: 36px !important;
@@ -719,41 +719,41 @@
     min-height: 36px !important;
     padding: 0 !important;
     border-radius: 999px !important;
-    background: rgba(255, 255, 255, 0.08) !important;
-    border: 1px solid rgba(255, 255, 255, 0.14) !important;
+    background: var(--sv3-grad, linear-gradient(135deg, #C8103E, #B81F72)) !important;
+    border: 1px solid color-mix(in srgb, var(--sv3-shine, #FFD9E4) 24%, transparent) !important;
     color: #ffffff !important;
     font: 600 12.5px/1 Inter, system-ui, sans-serif !important;
     letter-spacing: -0.01em !important;
     white-space: nowrap !important;
-    box-shadow: none !important;
+    box-shadow: 0 6px 18px -6px color-mix(in srgb, var(--sv3-acc, #FF4F7B) 58%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
     gap: 5px !important;
-    transition: transform 0.15s ease, background-color 0.16s ease, border-color 0.16s ease !important;
+    transition: transform 0.15s ease, filter 0.16s ease, box-shadow 0.2s ease !important;
   }
 
   :root[data-spectrum] #root .app.work-shell :is(.prompt-editor, .home-reference-submit) .prompt-editor-actions button.gm-prompt-live-dot:hover {
-    background: rgba(255, 255, 255, 0.14) !important;
-    border-color: color-mix(in oklab, var(--spectrum-accent, #5eead4) 38%, transparent) !important;
+    filter: brightness(1.07);
+    border-color: color-mix(in srgb, var(--sv3-shine, #FFD9E4) 42%, transparent) !important;
   }
 
   :root[data-spectrum] #root .app.work-shell :is(.prompt-editor, .home-reference-submit) .prompt-editor-actions button.gm-prompt-live-dot svg {
-    color: #e2e8f0 !important;
-    stroke: #e2e8f0 !important;
+    color: #ffffff !important;
+    stroke: #ffffff !important;
     flex: none !important;
   }
 
   :root[data-spectrum] #root .app.work-shell :is(.prompt-editor, .home-reference-submit) .prompt-editor-actions button.gm-prompt-live-dot:hover svg {
-    color: #5eead4 !important;
-    stroke: #5eead4 !important;
+    color: #ffffff !important;
+    stroke: #ffffff !important;
   }
 
   :root[data-spectrum] #root .app.work-shell :is(.prompt-editor, .home-reference-submit) .prompt-editor-actions button.gm-prompt-live-dot.is-live {
     width: auto !important;
     padding: 0 11px 0 9px !important;
-    background: rgba(16, 185, 129, 0.20) !important;
-    border: 1px solid rgba(110, 231, 183, 0.36) !important;
+    background: rgba(16, 185, 129, 0.22) !important;
+    border: 1px solid rgba(110, 231, 183, 0.38) !important;
     color: #ffffff !important;
     box-shadow: 0 0 14px -4px rgba(16, 185, 129, 0.42) !important;
   }
@@ -764,35 +764,35 @@
   }
 
   :is(html.light, html[data-theme="light"], html[data-appearance="light"], :root[data-spectrum="light"]) #root .app.work-shell :is(.prompt-editor, .home-reference-submit) .prompt-editor-actions button.gm-prompt-live-dot {
-    background: #1e242c !important;
-    border: 1px solid rgba(15, 23, 42, 0.14) !important;
+    background: var(--sv3-grad, linear-gradient(135deg, #C8103E, #B81F72)) !important;
+    border: 1px solid color-mix(in srgb, var(--sv3-acc-strong, #D1104A) 22%, transparent) !important;
     color: #ffffff !important;
-    box-shadow: none !important;
+    box-shadow: 0 6px 16px -6px color-mix(in srgb, var(--sv3-acc-strong, #D1104A) 48%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
   }
 
   :is(html.light, html[data-theme="light"], html[data-appearance="light"], :root[data-spectrum="light"]) #root .app.work-shell :is(.prompt-editor, .home-reference-submit) .prompt-editor-actions button.gm-prompt-live-dot:hover {
-    background: #2b3340 !important;
+    filter: brightness(1.06);
   }
 
   :is(html.light, html[data-theme="light"], html[data-appearance="light"], :root[data-spectrum="light"]) #root .app.work-shell :is(.prompt-editor, .home-reference-submit) .prompt-editor-actions button.gm-prompt-live-dot svg {
-    color: #e2e8f0 !important;
-    stroke: #e2e8f0 !important;
+    color: #ffffff !important;
+    stroke: #ffffff !important;
   }
 
-  /* Send / Stop button: rounded circle with softly glowing edge & refined inner rounded square */
+  /* Send / Stop button: circular control harmonized with Gitmapp app color & icon contrast */
   :root[data-spectrum] #root .app.work-shell :is(.prompt-submit, .home-reference-send, .cp-send, .gsend) {
     width: 38px !important;
     min-width: 38px !important;
     height: 38px !important;
     min-height: 38px !important;
     border-radius: 999px !important;
-    background: linear-gradient(145deg, rgba(59, 130, 246, 0.90), rgba(99, 102, 241, 0.88)) !important;
-    border: 1px solid rgba(148, 163, 184, 0.34) !important;
+    background: var(--sv3-grad, linear-gradient(135deg, #C8103E, #B81F72)) !important;
+    border: 1px solid color-mix(in srgb, var(--sv3-shine, #FFD9E4) 26%, transparent) !important;
     color: #ffffff !important;
-    box-shadow: 0 0 18px -4px rgba(96, 165, 250, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.28) !important;
+    box-shadow: 0 6px 18px -6px color-mix(in srgb, var(--sv3-acc, #FF4F7B) 56%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.24) !important;
     display: grid !important;
     place-items: center !important;
-    transition: transform 0.16s ease, box-shadow 0.2s ease, opacity 0.2s ease !important;
+    transition: transform 0.16s ease, box-shadow 0.2s ease, filter 0.18s ease, opacity 0.2s ease !important;
   }
 
   :root[data-spectrum] #root .app.work-shell :is(.prompt-submit, .home-reference-send, .cp-send, .gsend) svg {
@@ -801,38 +801,58 @@
   }
 
   :root[data-spectrum] #root .app.work-shell :is(.prompt-submit, .home-reference-send, .cp-send, .gsend).stop {
-    background: rgba(20, 28, 48, 0.86) !important;
-    border: 1.5px solid rgba(147, 197, 253, 0.58) !important;
-    box-shadow: 0 0 18px -3px rgba(96, 165, 250, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.18) !important;
+    background: color-mix(in srgb, var(--sv3-acc-strong, #D1104A) 24%, var(--sv3-raised, #232328)) !important;
+    border: 1.5px solid color-mix(in srgb, var(--sv3-acc, #FF4F7B) 62%, transparent) !important;
+    box-shadow: 0 6px 18px -6px color-mix(in srgb, var(--sv3-acc, #FF4F7B) 46%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
   }
 
   :root[data-spectrum] #root .app.work-shell :is(.prompt-submit, .home-reference-send, .cp-send, .gsend).stop svg rect,
   :root[data-spectrum] #root .app.work-shell :is(.prompt-submit, .home-reference-send, .cp-send, .gsend).stop svg path {
-    fill: #f8fafc !important;
-    stroke: #f8fafc !important;
+    fill: #ffffff !important;
+    stroke: #ffffff !important;
     rx: 2.5px;
   }
 
   :is(html.light, html[data-theme="light"], html[data-appearance="light"], :root[data-spectrum="light"]) #root .app.work-shell :is(.prompt-submit, .home-reference-send, .cp-send, .gsend).stop {
-    background: rgba(255, 255, 255, 0.94) !important;
-    border: 1.5px solid rgba(37, 99, 235, 0.45) !important;
-    box-shadow: 0 0 16px -4px rgba(37, 99, 235, 0.35) !important;
+    background: color-mix(in srgb, var(--sv3-acc, #D1104A) 10%, #ffffff) !important;
+    border: 1.5px solid color-mix(in srgb, var(--sv3-acc, #D1104A) 52%, transparent) !important;
+    box-shadow: 0 6px 16px -6px color-mix(in srgb, var(--sv3-acc, #D1104A) 32%, transparent) !important;
   }
 
   :is(html.light, html[data-theme="light"], html[data-appearance="light"], :root[data-spectrum="light"]) #root .app.work-shell :is(.prompt-submit, .home-reference-send, .cp-send, .gsend).stop svg rect,
   :is(html.light, html[data-theme="light"], html[data-appearance="light"], :root[data-spectrum="light"]) #root .app.work-shell :is(.prompt-submit, .home-reference-send, .cp-send, .gsend).stop svg path {
-    fill: #1e293b !important;
-    stroke: #1e293b !important;
+    fill: #C8103E !important;
+    stroke: #C8103E !important;
   }
 
   :root[data-spectrum] #root .app.work-shell :is(.prompt-submit, .home-reference-send, .cp-send, .gsend):disabled {
-    opacity: 0.48 !important;
+    opacity: 0.92 !important;
+    background: color-mix(in srgb, var(--sv3-acc, #FF4F7B) 14%, var(--sv3-raised, #232328)) !important;
+    border: 1px solid color-mix(in srgb, var(--sv3-acc, #FF4F7B) 24%, transparent) !important;
+    color: color-mix(in srgb, var(--sv3-shine, #FFD9E4) 68%, var(--sv3-muted, #A6A6AE)) !important;
     box-shadow: none !important;
+  }
+
+  :root[data-spectrum] #root .app.work-shell :is(.prompt-submit, .home-reference-send, .cp-send, .gsend):disabled svg {
+    color: color-mix(in srgb, var(--sv3-shine, #FFD9E4) 68%, var(--sv3-muted, #A6A6AE)) !important;
+    stroke: color-mix(in srgb, var(--sv3-shine, #FFD9E4) 68%, var(--sv3-muted, #A6A6AE)) !important;
+  }
+
+  :is(html.light, html[data-theme="light"], html[data-appearance="light"], :root[data-spectrum="light"]) #root .app.work-shell :is(.prompt-submit, .home-reference-send, .cp-send, .gsend):disabled {
+    background: color-mix(in srgb, var(--sv3-acc, #D1104A) 10%, var(--sv3-side, #F6F6F5)) !important;
+    border: 1px solid color-mix(in srgb, var(--sv3-acc, #D1104A) 22%, transparent) !important;
+    color: color-mix(in srgb, var(--sv3-acc, #D1104A) 68%, var(--sv3-muted, #5C5B68)) !important;
+  }
+
+  :is(html.light, html[data-theme="light"], html[data-appearance="light"], :root[data-spectrum="light"]) #root .app.work-shell :is(.prompt-submit, .home-reference-send, .cp-send, .gsend):disabled svg {
+    color: color-mix(in srgb, var(--sv3-acc, #D1104A) 68%, var(--sv3-muted, #5C5B68)) !important;
+    stroke: color-mix(in srgb, var(--sv3-acc, #D1104A) 68%, var(--sv3-muted, #5C5B68)) !important;
   }
 
   :root[data-spectrum] #root .app.work-shell :is(.prompt-editor, .home-reference-submit) .prompt-editor-actions button.gm-prompt-live-dot:hover,
   :root[data-spectrum] #root .app.work-shell :is(.prompt-submit, .home-reference-send, .cp-send, .gsend):hover:not(:disabled) {
     transform: translateY(-1px) scale(1.03);
+    filter: brightness(1.06);
   }
 
   :root[data-spectrum] #root .app.work-shell :is(
@@ -841,8 +861,8 @@
     .cp-in :is(.gbox, .cp-box, .prompt-editor),
     .home-reference-composer
   ):focus-within {
-    border-color: rgba(96, 165, 250, 0.58) !important;
-    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.18), 0 18px 44px -18px rgba(0, 0, 0, 0.45) !important;
+    border-color: color-mix(in srgb, var(--sv3-acc, #FF4F7B) 48%, transparent) !important;
+    box-shadow: 0 0 18px -4px color-mix(in srgb, var(--sv3-acc, #FF4F7B) 26%, transparent), 0 18px 44px -18px rgba(0, 0, 0, 0.45) !important;
   }
 
   :root[data-spectrum] #root .app.work-shell :is(

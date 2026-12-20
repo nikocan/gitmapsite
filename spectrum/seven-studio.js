@@ -2298,12 +2298,13 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
  const pendingWork=st.msgs.findLast(m=>m.log?.pending&&m.log.job);
  const interruptedTodo=todo&&!todo.running&&!todo.awaiting&&todo.items.some(item=>item.state!=="done");
  function workspaceFlow(){
+  if((busy||todo?.running)&&latestWork?.log?.running&&!editing)return null;
   const planBusy=busy&&(latestWork?.log?.kind==="plan"||abortRef?.current?.studioKind==="plan");
   const wsMeta=typeof formatStudioWorkspace==="function"?formatStudioWorkspace(latestWork?.log?.workspace,st.title):{label:st.title||"Stüdyo",icon:"folder",branch:""};
   const status=(editing&&listening&&["running","mic","Dinliyorum…"])
-   ||(editing&&sceneWorking&&["running","palette","Tasarım hazırlanıyor…"])
-   ||(planBusy&&["running","compass","Plan hazırlanıyor · "+wsMeta.label])
-   ||(busy&&["running","sparkles",wsMeta.label+(wsMeta.branch&&wsMeta.branch!=="main"?" · "+wsMeta.branch:"")+" üzerinde çalışılıyor"])
+   ||(editing&&sceneWorking&&["running","design","Tasarım hazırlanıyor…"])
+   ||(planBusy&&["running","plan","Plan hazırlanıyor · "+wsMeta.label])
+   ||(busy&&["running","think",wsMeta.label+(wsMeta.branch&&wsMeta.branch!=="main"?" · "+wsMeta.branch:"")+" üzerinde çalışılıyor"])
    ||(pendingWork&&["waiting","refresh","Bağlantı kesildi · bulut işi kayıtlı"])
    ||(!busy&&plan?.review?.question&&["plan","chat","Plan için yanıt bekleniyor"])
    ||(!busy&&(plan&&!approvedRunning||todo?.awaiting)&&["plan","check","Onay bekleniyor"])
@@ -2312,7 +2313,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   const showDecision=!busy&&(!!plan||todo?.awaiting||interruptedTodo);
   return html`<div class="studio-flow sf-dock" data-work-state=${status[0]}>
    <div class="studio-flow-state sf-dock-state" role="status" data-work-state=${status[0]}>
-    ${status[0]==="running"?html`<progress class="sf-ring sf-ring-sm" aria-label="Çalışıyor"></progress>`:html`<${Icon} n=${status[1]} s=${14}/>`}
+    ${status[0]==="running"?html`<${GitmappWorkIcon} op=${classifyWorkOp(status[1],status[2])} state="running" running=${true} size=${22}/>`:html`<${Icon} n=${status[1]} s=${14}/>`}
     <span>${status[2]}</span>
    </div>
    <div class="studio-flow-actions sf-dock-actions">
@@ -2320,7 +2321,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
    </div>
   </div>`;
  }
- const [flowOpen,setFlowOpen]=useState({});const [fhOpen,setFhOpen]=useState(false);
+ const [flowOpen,setFlowOpen]=useState({});
  // v5.83 — yazarken isteğin açıklaması: nereye dokunacak, nasıl ilerleyecek
  const [scopeLive,setScopeLive]=useState(null);
  useEffect(()=>{const t=input.trim();if(t.length<6||t.startsWith("/")){setScopeLive(null);return}const h=setTimeout(()=>{try{setScopeLive(promptScope(t,st.html||"",st.title,prefs.kind))}catch(e){setScopeLive(null)}},280);return()=>clearTimeout(h)},[input,st.html]);
@@ -2353,30 +2354,6 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   else if(!bad&&GMD.touch())dispatchEvent(new Event("gm:ask-notify"))},[busy]);
  const crumb=(sc,full)=>sc&&html`<span class="scr">${full&&st.title&&html`<span class="scr-i"><${Icon} n="folder" s=${12}/>${st.title}</span><i>›</i>`}<span class="scr-i"><${Icon} n="file" s=${12}/>${sc.page}</span>${sc.section&&html`<i>›</i><span class="scr-i on"><${Icon} n="layers" s=${12}/>${sc.section}</span>`}</span>`;
  const awaitingTool=st.msgs.findLast(message=>isToolPending(message.tool))?.tool;
- const turnState=i=>{const a=st.msgs.slice(i+1).find(x=>x.role==="user"||x.log);if(!a||a.role==="user")return "ok";return a.log.running?"run":a.log.stopped?"stop":studioFailed(a.log)?"err":"ok"};
- const flowHead=()=>{const turns=st.msgs.map((m,i)=>({m,i})).filter(x=>x.m.role==="user"&&x.m.content);if(!turns.length||(!busy&&!todo?.running&&!fhOpen))return null;
-  const last=turns[turns.length-1],sc=last.m.scope||{page:"Ana sayfa",section:null,title:scShort(last.m.content)},state=turnState(last.i),target=sc.section||sc.page;
-  const wsMeta=typeof formatStudioWorkspace==="function"?formatStudioWorkspace(latestWork?.log?.workspace,st.title):{label:st.title||"Proje",icon:"folder",branch:"",extra:0,tooltip:st.title||""};
-  const runningCount=turns.filter(t=>turnState(t.i)==="run").length;
-  const latestDoc=st.msgs.findLast(x=>x.log?.document)?.log?.document||null;
-  const go=i=>{setFhOpen(false);const el=document.getElementById("turn-"+i);el&&el.scrollIntoView({block:"start",behavior:"smooth"})};
-  const follow=t=>{setFhOpen(false);setInput("“"+target+"” "+(sc.section?"bölümünde":"sayfasında")+": "+t);requestAnimationFrame(()=>{const ta=document.querySelector("textarea.gta");ta&&ta.focus()})};
-  return html`<div class=${"fh sf-top s-"+state}>
-   <button type="button" class="fh-main sf-top-bar" aria-expanded=${fhOpen} aria-haspopup="menu" onClick=${()=>setFhOpen(!fhOpen)} title="Çalışma bağlamı ve sohbetteki işler">
-    <span class="fh-st sf-top-st" aria-hidden="true">${state==="run"?html`<progress class="sf-ring sf-ring-sm" aria-label="Çalışıyor"></progress>`:state==="err"?html`<${Icon} n="alert" s=${14}/>`:html`<${Icon} n="check" s=${14} w=${2.4}/>`}</span>
-    <span class="fh-tx sf-top-tx"><b>${sc.title}</b>${crumb(sc,true)}</span>
-    <span class="sf-top-repo" title=${wsMeta.tooltip}><${Icon} n=${wsMeta.icon} s=${12}/><span>${wsMeta.label}</span>${wsMeta.extra>0&&html`<em>+${wsMeta.extra}</em>`}</span>
-    ${runningCount>1&&html`<em class="fh-n sf-concurrent">${runningCount} eşzamanlı</em>`}
-    ${runningCount<=1&&turns.length>1&&html`<em class="fh-n">${turns.length} iş</em>`}
-    <${Icon} n=${fhOpen?"chevUp":"chevDown"} s=${15}/></button>
-   ${fhOpen&&html`<div class="fh-pop sf-top-pop" role="menu">
-    <div class="fh-cap">“${target}” üzerinde devam et</div>
-    <div class="fh-next">${[["wand","Bu bölümü iyileştir","tasarımını ve düzenini iyileştir, içerik aynı kalsın"],["phone","Mobilde düzelt","telefonda taşma olmasın, dokunma alanları büyük olsun"],["type","Metni sadeleştir","metinleri kısa, net ve anlaşılır yaz"],["palette","Renkleri uyumla","renkleri uygulamanın geri kalanıyla uyumlu yap"]].map(([ic,l,t])=>html`<button type="button" key=${l} onClick=${()=>follow(t)}><${Icon} n=${ic} s=${14}/>${l}</button>`)}</div>
-    ${(latestDoc||plan)&&html`<div class="sf-pop-doc"><button type="button" onClick=${()=>{setFhOpen(false);openDesk("doc",latestDoc&&latestDoc.id!==plan?.docId?latestDoc:null)}}><${Icon} n="file" s=${14}/><span>${(latestDoc?.name||"PLAN.md")+" belgesini aç"}</span><small>Diğer iş sürer</small></button></div>`}
-    <div class="fh-cap">Bu sohbetteki işler · ${turns.length}</div>
-    <ol class="fh-list">${[...turns].reverse().map(({m,i},k)=>{const s2=m.scope||{page:"Ana sayfa",title:scShort(m.content)},ts=turnState(i);return html`<li key=${i}><button type="button" role="menuitem" class=${"s-"+ts} onClick=${()=>go(i)}><span class="fh-num">${turns.length-k}</span><span class="fh-li"><b>${s2.title}</b>${crumb(s2,false)}</span><span class="fh-ls">${ts==="run"?html`<progress class="sf-ring sf-ring-xs" aria-label="Çalışıyor"></progress>`:ts==="err"?html`<${Icon} n="alert" s=${13}/>`:ts==="stop"?"durdu":html`<${Icon} n="check" s=${13}/>`}</span></button></li>`})}</ol>
-   </div>`}
-  </div>`};
  const msgEl=(m,i)=>m.role==="user"?html`<article class="studio-user-message" tabindex="-1" data-conversation-turn=${i} id=${"turn-"+i} aria-label="Sen" key=${"user-"+i}>
   ${m.scope?html`<span class="mu-scope">${crumb(m.scope,false)}</span>`:html`<span class="studio-user-label">Sen</span>`}
   ${m.imgs&&html`<div class="mu-imgs">${m.imgs.map((u,j)=>html`<button type="button" key=${j} class="mu-img" title="Büyüt" onClick=${()=>setZoom(u)}><img src=${u} alt=${"Eklenen görsel "+(j+1)}/></button>`)}</div>`}
@@ -2782,7 +2759,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
      ["image","Görsel Atölyesi",()=>openImageWorkspace(),false,"image-workspace"],["sliders","Proje ayarları: şablon, eklentiler",()=>setTimeout(()=>{setSuMin(false);setPmOpen(true)}),false,"proj"],["branch","Dallar ve sürüm kontrolü",()=>setGitOpen(true),saving||!st.html,"dallar"],["save",st.gitContext?"Dala commit kaydet":"Şimdi kaydet",()=>save(),saving||busy||!st.html,"kaydet"],
      ["rocket","Plan ve dağıtım",()=>openDesk("release"),false,"delivery"],
      ["github","Depo & Amaç Planlama",()=>setPipelineModal({tab:"repo",repo:st.gitContext?.repo||st.githubRepo||""}),false,"repo-pipeline"],["plug","Bağlantılar & Masaüstü",()=>setPipelineModal({tab:"delivery",repo:st.gitContext?.repo||st.githubRepo||""}),false,"delivery-hub"],["star","Ödüllü Web & Sunum",()=>setAwardOpen(true),false,"award-showcase"],["sparkles","Siteyi /jüri ile puanla",runJury,false,"run-jury"],["wrench","Araç takımı",()=>go("araclar"),false,"araclar"],
-     ["list","Bu sohbetteki işler",()=>setFhOpen(true),!st.msgs.length,"conversation-tasks"],["gem","Kullanım",()=>dispatchEvent(new CustomEvent("gm:dock-panel",{detail:"kullanim"})),false,"usage"],["copy","Etkinlik",openActivity,false,"activity"],["more","Oturum işlemleri",()=>dispatchEvent(new CustomEvent("gm:dock-panel",{detail:"more"})),false,"session-actions"],
+     ["gem","Kullanım",()=>dispatchEvent(new CustomEvent("gm:dock-panel",{detail:"kullanim"})),false,"usage"],["copy","Etkinlik",openActivity,false,"activity"],["more","Oturum işlemleri",()=>dispatchEvent(new CustomEvent("gm:dock-panel",{detail:"more"})),false,"session-actions"],
      ["list","Arka plan görevleri",tasksOpen,false,"tasks"],["undo","Önceki sürüme dön",undo,!versions.length||busy,"t-undo"],
      ["history","Sürüm geçmişi",()=>setHist(true),!versions.length||busy,"t-hist"],["plus","Yeni sohbet",()=>dispatchEvent(new CustomEvent("gm:newsess",{detail:{}})),saving,"ws-newchat"],
      ["folder","Bu sayfayı projeye ekle",()=>st.html&&dispatchEvent(new CustomEvent("gm:addpage",{detail:{html:resolve(st.html),title:st.title||"Yeni sayfa",appId:st.appId||null}})),busy||!st.html,"ws-addpage"],
@@ -2798,18 +2775,17 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
     <button type="button" role="tab" aria-selected=${mobileStudioPane==="preview"&&(outputTab==="code"||outputTab==="diff")} class=${mobileStudioPane==="preview"&&(outputTab==="code"||outputTab==="diff")?"is-active":""} onClick=${()=>{revealOutput("code");setMobileStudioPane("preview")}}>Kod</button>
    </div>`}
    <div class="ws-chat" onKeyDown=${e=>{if(focused&&focusChatOpen&&e.key==="Escape"){e.preventDefault();e.stopPropagation();setFocusChatOpen(false);document.getElementById("focus-history-toggle")?.focus()}}}>
-    ${(!focused||focusChatOpen)&&(busy||todo?.running||plan||autoHealedNote)&&(()=>{
+    ${(!focused||focusChatOpen)&&!busy&&!todo?.running&&(plan||autoHealedNote)&&(()=>{
      const todoItems=todo?.items?.filter(x=>!x.skipped&&x.state!=="skip")||[];
      const todoDone=todoItems.filter(x=>x.state==="done").length;
      const planDoc=latestWork?.log?.document||(plan?.docId?{id:plan.docId,name:"PLAN.md"}:null);
-     const liveStatus=busy?(latestWork?.log?.running?studioProgress(latestWork.log):"İsteğin anlaşıldı · ekranlar planlanıyor…"):todo?.running?"Adımlar sırayla uygulanıyor…":plan?"Plan onayı bekleniyor":autoHealedNote?"Otomatik iyileştirildi":st.html?"Hazır · Önizleme güncel":"Stüdyo hazır";
-     return html`<div class="gm-studio-live-dock" role="region" aria-label="Canlı stüdyo durum çubuğu">
+     const liveStatus=plan?"Plan onayı bekleniyor":autoHealedNote?"Otomatik iyileştirildi":"Hazır";
+     return html`<div class="gm-studio-live-dock" role="region" aria-label="Stüdyo kısa yolları">
       <div class="gm-dock-main">
-       <span class=${"gm-dock-status"+(busy||todo?.running?" is-busy":plan?" is-plan":"")}>
+       <span class=${"gm-dock-status"+(plan?" is-plan":"")}>
         <i class="gm-dock-dot" aria-hidden="true"></i>
-        ${(busy||todo?.running)&&html`<span class="gm-step-anim-ic is-working" aria-hidden="true"><${Icon} n="sparkles" s=${13}/></span>`}
-        <strong class=${(busy||todo?.running)?"gm-shimmer-text":undefined}>${liveStatus}</strong>
-        ${autoHealedNote&&!busy&&html`<small title=${autoHealedNote}>${autoHealedNote.split(" · ")[0]}</small>`}
+        <strong>${liveStatus}</strong>
+        ${autoHealedNote&&html`<small title=${autoHealedNote}>${autoHealedNote.split(" · ")[0]}</small>`}
        </span>
        <span class="gm-dock-chips">
         ${projectSkills.length>0&&html`<button type="button" class="gm-dock-chip" onClick=${()=>setSkillDialog(true)} title="Etkin uzmanlık becerileri"><${Icon} n="layers" s=${13}/><span>${projectSkills.length} uzmanlık</span></button>`}
@@ -2822,7 +2798,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
      </div>`;
     })()}
     <div class="ws-msgs" id="studio-chat-history" data-more-bottom=${chatAway?"true":undefined} hidden=${focused&&!focusChatOpen} ref=${chatRef} onScroll=${chatScrolled} role="region" aria-label="Stüdyo konuşması">
-     <${ConversationTimeline} key=${sceneKey+":"+st.chatId} messages=${st.msgs} scrollRef=${chatRef} running=${busy} isPending=${isToolPending} visible=${workspaceActive&&(!focused||focusChatOpen)}/>${focused&&html`<header class="focus-chat-head"><strong>Sohbet</strong><button type="button" class="ib" aria-label="Sohbet geçmişini kapat" onClick=${()=>{setFocusChatOpen(false);document.getElementById("focus-history-toggle")?.focus()}}><${Icon} n="x" s=${17}/></button></header>`}${flowHead()}${!paneOpen&&st.html&&!st.msgs.some(m=>m.log?.out)&&html`<button type="button" class="studio-resume" aria-label=${(st.title||"Çalışman")+" · Çalışmayı aç"} onClick=${resumeOutput}><${Icon} n="layout" s=${18}/><span><strong>${st.title||"Çalışman"}</strong><small>Önizleme ve tasarım</small></span><b>Çalışmayı aç</b><${Icon} n="arrowRight" s=${15}/></button>`}${!st.msgs.length&&!busy&&!st.html&&!todo&&!plan&&emptyStageGuide(false)}${!st.msgs.length&&!busy&&st.html&&html`${(()=>{const g=st.gitContext,prev=LS.get("nwPrev",null),canPrev=g&&prev&&prev.appId===st.appId&&prev.branch!==g.name&&g.from!==prev.branch;
+     <${ConversationTimeline} key=${sceneKey+":"+st.chatId} messages=${st.msgs} scrollRef=${chatRef} running=${busy} isPending=${isToolPending} visible=${workspaceActive&&(!focused||focusChatOpen)}/>${focused&&html`<header class="focus-chat-head"><strong>Sohbet</strong><button type="button" class="ib" aria-label="Sohbet geçmişini kapat" onClick=${()=>{setFocusChatOpen(false);document.getElementById("focus-history-toggle")?.focus()}}><${Icon} n="x" s=${17}/></button></header>`}${!paneOpen&&st.html&&!st.msgs.some(m=>m.log?.out)&&html`<button type="button" class="studio-resume" aria-label=${(st.title||"Çalışman")+" · Çalışmayı aç"} onClick=${resumeOutput}><${Icon} n="layout" s=${18}/><span><strong>${st.title||"Çalışman"}</strong><small>Önizleme ve tasarım</small></span><b>Çalışmayı aç</b><${Icon} n="arrowRight" s=${15}/></button>`}${!st.msgs.length&&!busy&&!st.html&&!todo&&!plan&&emptyStageGuide(false)}${!st.msgs.length&&!busy&&st.html&&html`${(()=>{const g=st.gitContext,prev=LS.get("nwPrev",null),canPrev=g&&prev&&prev.appId===st.appId&&prev.branch!==g.name&&g.from!==prev.branch;
      return html`<div class="chat-fresh nw is-serene" role="status"><span class="nw-title">Yeni çalışma · ${st.title||"bu proje"}</span>
       <div class="nw-acts">${canPrev&&html`<button type="button" class="lnk" onClick=${()=>studioAct({t:"oturumDal",ad:sessBranchName(st.title),base:prev.branch,into:g.base||"main",fromTitle:prev.title})}>“${scShort(prev.title,34)}” çalışmasının üzerinden başla</button>`}
        <button type="button" class="lnk" onClick=${()=>{if(!chooseWorkMode("planli"))return;setInput("Bu proje için sıradaki adımların planını çıkar: eksikleri, iyileştirmeleri ve öncelik sırasını yaz.");requestAnimationFrame(()=>document.querySelector("textarea.gta")?.focus())}}>Plan çıkar</button>

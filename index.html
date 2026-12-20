@@ -23,7 +23,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&family=JetBrains+Mono:wght@400;500&family=Poppins:wght@500;700&family=DM+Sans:wght@500;700&family=Space+Grotesk:wght@500;700&family=Playfair+Display:wght@600;700&family=Nunito:wght@600;800&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="spectrum/seven-base.css?v=9.52.18">
+<link rel="stylesheet" href="spectrum/seven-base.css?v=9.52.22">
 <link rel="stylesheet" href="catalog/gallery.css?v=9.52.9">
 <link rel="stylesheet" href="catalog/sector-design.css?v=9.52.9">
 <link rel="stylesheet" href="catalog/image-workspace.css?v=9.52.9">
@@ -67,7 +67,7 @@
 <link rel="stylesheet" href="spectrum/welcome-auth.css?v=9.52.9">
 <link rel="stylesheet" href="spectrum/touch-gestures.css?v=9.50.11">
 <link rel="stylesheet" href="spectrum/element-tools.css?v=9.52.9">
-<link rel="stylesheet" href="spectrum/antigravity-flow.css?v=9.52.18">
+<link rel="stylesheet" href="spectrum/antigravity-flow.css?v=9.52.22">
 <link rel="stylesheet" href="spectrum/studio-flow-stage.css?v=9.50.0">
 <link rel="stylesheet" href="spectrum/gemini-harmony.css?v=7.5.0">
 <link rel="stylesheet" href="spectrum/antigravity-workbench.css?v=9.52.9">
@@ -91,7 +91,7 @@
 <link rel="stylesheet" href="spectrum/night-stage.css?v=9.50.5">
 <link rel="stylesheet" href="spectrum/creator-gallery.css?v=9.43.1">
 <link rel="stylesheet" href="spectrum/assistant-chat.css?v=9.52.15">
-<link rel="stylesheet" href="spectrum/oti.css?v=9.52.21">
+<link rel="stylesheet" href="spectrum/oti.css?v=9.52.22">
 <link rel="stylesheet" href="spectrum/studio-delivery.css?v=9.52.9">
 <link rel="stylesheet" href="spectrum/apple-50-showcase.css?v=9.52.5">
 <link rel="stylesheet" href="spectrum/discovery-refresh.css?v=9.52.9">
@@ -106,11 +106,11 @@
 <link rel="stylesheet" href="spectrum/unified.css?v=9.50.11">
 <link rel="stylesheet" href="spectrum/gitmapp-sahne.css?v=9.22.0">
 <link rel="stylesheet" href="spectrum/visual-guide.css?v=9.50.10">
-<link rel="stylesheet" href="spectrum/serene-studio.css?v=9.52.21">
+<link rel="stylesheet" href="spectrum/serene-studio.css?v=9.52.22">
 <link rel="stylesheet" href="spectrum/studio-v3.css?v=9.52.18">
 <link rel="stylesheet" href="spectrum/oti-flow.css?v=9.52.9">
-<link rel="stylesheet" href="spectrum/oti-workspace.css?v=9.52.21">
-<link rel="stylesheet" href="spectrum/mobile-chatgpt-shell.css?v=9.52.1">
+<link rel="stylesheet" href="spectrum/oti-workspace.css?v=9.52.22">
+<link rel="stylesheet" href="spectrum/mobile-chatgpt-shell.css?v=9.52.22">
 </head>
 <body>
 <div class="gm-ios-top-guard" aria-hidden="true"></div>
@@ -176,7 +176,7 @@
 <script src="spectrum/gitmapp-store-page.js?v=9.52.0"></script>
 <script src="spectrum/dot.js?v=9.52.21"></script>
 <script src="spectrum/agent-mcp-actions.js?v=9.37.0"></script>
-<script src="spectrum/antigravity-flow.js?v=9.52.15"></script>
+<script src="spectrum/antigravity-flow.js?v=9.52.22"></script>
 <script src="spectrum/work-journal.js?v=9.0.2"></script>
 <script src="spectrum/studio-eight.js?v=9.52.21"></script>
 <script src="spectrum/night-projects.js?v=8.3.0"></script>
@@ -353,8 +353,13 @@ const ContentReportDialog=p=>p.open?React.createElement(LazyContentReportDialog,
 const AdminComplianceReports=lazyView("download-legal",()=>getGmDlLegal()?.AdminComplianceReports,"Uyumluluk raporları yükleniyor…");
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.52.21";
+const VERSION="9.52.22";
 const CHANGELOG=[
+ {v:"9.52.22",date:"2026-12-20",items:[
+  "Üstteki açılır çalışan durum çubuğu (flowHead) tamamen kaldırıldı ve işlem sürerken ekranda aynı anda dönen çoklu göstergeler tek bir çalışma ikonunda birleştirildi.",
+  "Gitmapp için hassas yuvarlak makina parçası formunda yeni çalışma ikonu ve 10 işlem türüne (düşünme, planlama, araştırma, okuma, tasarım, kodlama, düzenleme, yapı kurma, doğrulama, kayıt) özel sade mikro ikonlar ve akıcı, abartısız hareketler tasarlandı.",
+  "İstem alanındaki yuvarlak düğmeler, odak ışığı ve gönder/durdur simgeleri masaüstü ve mobilde (gece ve gündüz) Gitmapp uygulama renkleriyle uyumlu hâle getirildi."
+ ]},
  {v:"9.52.21",date:"2026-12-20",items:[
   "İstem çubuğundaki sesli arama düğmesinden ‘Oti’ yazısı kaldırıldı; düğme artık 36×36 px sade, yuvarlak simge düğmesi olarak görünür (yalnızca görüşme aktifken ‘Canlı’ olarak genişler).",
   "Uygulama genelinde tek başına duran görünür ‘Oti’ etiketleri temizlendi: mobil üst başlık ve sol menüde ‘Sohbet’, web panelindeki gönderme kısayollarında ‘Oti’ye gönder’, sesli görüşme başlığında ‘Sesli Görüşme’, geniş sahnede ‘Çalışma Sahnesi’ ve asistan ayar/rehber başlıklarında ‘Sesli Asistan’ kullanıldı."
@@ -2309,13 +2314,13 @@ function deployProfile(repo,pkg){
 
 /* ================= BİLEŞENLER ================= */
 </script>
-<script src="spectrum/seven-workspace.js?v=9.52.21"></script>
+<script src="spectrum/seven-workspace.js?v=9.52.22"></script>
 <script>const {InfoHelp}=window.GitmappInfoHelp.makeComponent({React,html,Icon});</script>
-<script src="spectrum/seven-tools.js?v=9.52.21"></script>
+<script src="spectrum/seven-tools.js?v=9.52.22"></script>
 <script src="spectrum/studio-delivery.js?v=9.24.0"></script>
 <script src="spectrum/project-qr.js?v=9.33.0"></script>
 <script src="spectrum/mobile-transfer.js?v=9.52.7"></script>
-<script src="spectrum/seven-studio.js?v=9.52.20"></script>
+<script src="spectrum/seven-studio.js?v=9.52.22"></script>
 <script src="spectrum/seven-catalog.js?v=9.52.7"></script><script src="spectrum/start-showcase.js?v=9.29.0"></script>
 <script src="spectrum/seven-pages.js?v=9.52.21"></script>
 <script>

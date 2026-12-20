@@ -640,17 +640,27 @@
       stroke: #FFFFFF !important;
     }
 
-    /* High-contrast monochrome Send / Stop button like ChatGPT Mobile */
+    /* App-harmonized circular Send / Stop button on mobile */
     :root[data-spectrum] #root .app.work-shell :is(
       form.home-reference-composer,
       .cp .cp-box.prompt-editor,
       .studio-room-start .gin.prompt-editor,
       .ws-in .gin.prompt-editor
     ) :is(.prompt-submit, .home-reference-send, .cp-send, .gsend) {
-      background: var(--sv3-text, var(--spectrum-text)) !important;
-      color: var(--sv3-bg, var(--spectrum-bg)) !important;
-      border: 0 !important;
-      box-shadow: 0 4px 14px -6px rgba(0, 0, 0, 0.35) !important;
+      background: var(--sv3-grad, linear-gradient(135deg, #C8103E, #B81F72)) !important;
+      color: #FFFFFF !important;
+      border: 1px solid color-mix(in srgb, var(--sv3-shine, #FFD9E4) 24%, transparent) !important;
+      box-shadow: 0 6px 18px -6px color-mix(in srgb, var(--sv3-acc, #FF4F7B) 58%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
+    }
+
+    :root[data-spectrum] #root .app.work-shell :is(
+      form.home-reference-composer,
+      .cp .cp-box.prompt-editor,
+      .studio-room-start .gin.prompt-editor,
+      .ws-in .gin.prompt-editor
+    ) :is(.prompt-submit, .home-reference-send, .cp-send, .gsend) svg {
+      color: #FFFFFF !important;
+      stroke: #FFFFFF !important;
     }
 
     :root[data-spectrum] #root .app.work-shell :is(
@@ -668,8 +678,9 @@
       .studio-room-start .gin.prompt-editor,
       .ws-in .gin.prompt-editor
     ) :is(.prompt-submit, .home-reference-send, .cp-send, .gsend):disabled {
-      background: color-mix(in srgb, var(--sv3-text, var(--spectrum-text)) 14%, transparent) !important;
-      color: var(--sv3-muted, var(--spectrum-muted)) !important;
+      background: color-mix(in srgb, var(--sv3-acc, #FF4F7B) 14%, var(--sv3-raised, #232328)) !important;
+      border: 1px solid color-mix(in srgb, var(--sv3-acc, #FF4F7B) 24%, transparent) !important;
+      color: color-mix(in srgb, var(--sv3-shine, #FFD9E4) 68%, var(--sv3-muted, #A6A6AE)) !important;
       box-shadow: none !important;
     }
 
@@ -678,9 +689,62 @@
       .cp .cp-box.prompt-editor,
       .studio-room-start .gin.prompt-editor,
       .ws-in .gin.prompt-editor
-    ) .prompt-submit.stop .prompt-send-ring {
-      border-color: color-mix(in srgb, var(--sv3-acc, #FF4F7B) 25%, transparent) !important;
-      border-top-color: var(--sv3-acc, #FF4F7B) !important;
+    ) :is(.prompt-submit, .home-reference-send, .cp-send, .gsend):disabled svg {
+      color: color-mix(in srgb, var(--sv3-shine, #FFD9E4) 68%, var(--sv3-muted, #A6A6AE)) !important;
+      stroke: color-mix(in srgb, var(--sv3-shine, #FFD9E4) 68%, var(--sv3-muted, #A6A6AE)) !important;
+    }
+
+    :root[data-spectrum] #root .app.work-shell :is(
+      form.home-reference-composer,
+      .cp .cp-box.prompt-editor,
+      .studio-room-start .gin.prompt-editor,
+      .ws-in .gin.prompt-editor
+    ) :is(.prompt-submit, .home-reference-send, .cp-send, .gsend).stop {
+      background: color-mix(in srgb, var(--sv3-acc-strong, #D1104A) 24%, var(--sv3-raised, #232328)) !important;
+      border: 1.5px solid color-mix(in srgb, var(--sv3-acc, #FF4F7B) 62%, transparent) !important;
+      color: #FFFFFF !important;
+    }
+
+    :is(html.light, html[data-theme="light"], html[data-appearance="light"], :root[data-spectrum="light"]) #root .app.work-shell :is(
+      form.home-reference-composer,
+      .cp .cp-box.prompt-editor,
+      .studio-room-start .gin.prompt-editor,
+      .ws-in .gin.prompt-editor
+    ) :is(.prompt-submit, .home-reference-send, .cp-send, .gsend):disabled {
+      background: color-mix(in srgb, var(--sv3-acc, #D1104A) 10%, var(--sv3-side, #F6F6F5)) !important;
+      border: 1px solid color-mix(in srgb, var(--sv3-acc, #D1104A) 22%, transparent) !important;
+      color: color-mix(in srgb, var(--sv3-acc, #D1104A) 68%, var(--sv3-muted, #5C5B68)) !important;
+    }
+
+    :is(html.light, html[data-theme="light"], html[data-appearance="light"], :root[data-spectrum="light"]) #root .app.work-shell :is(
+      form.home-reference-composer,
+      .cp .cp-box.prompt-editor,
+      .studio-room-start .gin.prompt-editor,
+      .ws-in .gin.prompt-editor
+    ) :is(.prompt-submit, .home-reference-send, .cp-send, .gsend):disabled svg {
+      color: color-mix(in srgb, var(--sv3-acc, #D1104A) 68%, var(--sv3-muted, #5C5B68)) !important;
+      stroke: color-mix(in srgb, var(--sv3-acc, #D1104A) 68%, var(--sv3-muted, #5C5B68)) !important;
+    }
+
+    :is(html.light, html[data-theme="light"], html[data-appearance="light"], :root[data-spectrum="light"]) #root .app.work-shell :is(
+      form.home-reference-composer,
+      .cp .cp-box.prompt-editor,
+      .studio-room-start .gin.prompt-editor,
+      .ws-in .gin.prompt-editor
+    ) :is(.prompt-submit, .home-reference-send, .cp-send, .gsend).stop {
+      background: color-mix(in srgb, var(--sv3-acc, #D1104A) 10%, #FFFFFF) !important;
+      border: 1.5px solid color-mix(in srgb, var(--sv3-acc, #D1104A) 52%, transparent) !important;
+      color: #C8103E !important;
+    }
+
+    :is(html.light, html[data-theme="light"], html[data-appearance="light"], :root[data-spectrum="light"]) #root .app.work-shell :is(
+      form.home-reference-composer,
+      .cp .cp-box.prompt-editor,
+      .studio-room-start .gin.prompt-editor,
+      .ws-in .gin.prompt-editor
+    ) :is(.prompt-submit, .home-reference-send, .cp-send, .gsend).stop svg {
+      color: #C8103E !important;
+      stroke: #C8103E !important;
     }
 
     /* Studio composer tools cleanly inside bottom row */

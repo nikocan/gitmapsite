@@ -1495,23 +1495,22 @@
   height: 36px !important;
   min-height: 36px !important;
   padding: 0 !important;
-  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  border: 1px solid color-mix(in srgb, var(--sv3-shine, #FFD9E4) 24%, transparent) !important;
   border-radius: 999px !important;
-  background: rgba(255, 255, 255, 0.08) !important;
+  background: var(--sv3-grad, linear-gradient(135deg, #C8103E, #B81F72)) !important;
   color: #ffffff !important;
   font: 600 12.5px/1 Inter, system-ui, sans-serif !important;
   letter-spacing: -0.01em !important;
   white-space: nowrap !important;
-  box-shadow: none !important;
+  box-shadow: 0 6px 18px -6px color-mix(in srgb, var(--sv3-acc, #FF4F7B) 56%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
   cursor: pointer;
   flex: none !important;
-  transition: transform 0.15s ease, background-color 0.16s ease, border-color 0.16s ease !important;
+  transition: transform 0.15s ease, filter 0.16s ease, box-shadow 0.2s ease !important;
 }
 :root[data-spectrum] #root .app.work-shell :is(.prompt-editor, .home-reference-submit) .prompt-editor-actions button.gm-prompt-live-dot:hover {
   transform: translateY(-1px);
-  background: rgba(255, 255, 255, 0.14) !important;
-  border-color: color-mix(in oklab, var(--spectrum-accent, #5eead4) 38%, transparent) !important;
-  box-shadow: none !important;
+  filter: brightness(1.07);
+  border-color: color-mix(in srgb, var(--sv3-shine, #FFD9E4) 42%, transparent) !important;
 }
 :root[data-spectrum] #root .app.work-shell :is(.prompt-editor, .home-reference-submit) .prompt-editor-actions button.gm-prompt-live-dot:active {
   transform: scale(0.96);
@@ -1524,7 +1523,7 @@
 .oti-slash-trigger:focus-visible,
 .oti-route-chip:focus-visible {
   outline: 0;
-  box-shadow: 0 0 14px 2px color-mix(in oklab, var(--spectrum-accent, #5eead4) 48%, transparent) !important;
+  box-shadow: 0 0 14px 2px color-mix(in oklab, var(--sv3-acc, #FF4F7B) 48%, transparent) !important;
 }
 :root[data-spectrum] #root .app.work-shell :is(.prompt-editor, .home-reference-submit) .prompt-editor-actions button.gm-prompt-live-dot.is-live {
   width: auto !important;
@@ -1535,21 +1534,21 @@
   box-shadow: 0 0 14px -4px rgba(16, 185, 129, 0.42) !important;
 }
 :is(html.light, html[data-theme="light"], html[data-appearance="light"], :root[data-spectrum="light"]) #root .app.work-shell :is(.prompt-editor, .home-reference-submit) .prompt-editor-actions button.gm-prompt-live-dot {
-  background: #1e242c !important;
-  border-color: rgba(15, 23, 42, 0.14) !important;
+  background: var(--sv3-grad, linear-gradient(135deg, #C8103E, #B81F72)) !important;
+  border-color: color-mix(in srgb, var(--sv3-acc-strong, #D1104A) 22%, transparent) !important;
   color: #ffffff !important;
-  box-shadow: none !important;
+  box-shadow: 0 6px 16px -6px color-mix(in srgb, var(--sv3-acc-strong, #D1104A) 48%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
 }
 :is(html.light, html[data-theme="light"], html[data-appearance="light"], :root[data-spectrum="light"]) #root .app.work-shell :is(.prompt-editor, .home-reference-submit) .prompt-editor-actions button.gm-prompt-live-dot:hover {
-  background: #2b3340 !important;
+  filter: brightness(1.06);
 }
 :root[data-spectrum] #root .app.work-shell :is(.prompt-editor, .home-reference-submit) .prompt-editor-actions button.gm-prompt-live-dot svg {
-  color: #e2e8f0 !important;
-  stroke: #e2e8f0 !important;
+  color: #ffffff !important;
+  stroke: #ffffff !important;
 }
 :root[data-spectrum] #root .app.work-shell :is(.prompt-editor, .home-reference-submit) .prompt-editor-actions button.gm-prompt-live-dot:hover svg {
-  color: #5eead4 !important;
-  stroke: #5eead4 !important;
+  color: #ffffff !important;
+  stroke: #ffffff !important;
 }
 :root[data-spectrum] #root .app.work-shell :is(.prompt-editor, .home-reference-submit) .prompt-editor-actions button.gm-prompt-live-dot.is-live svg {
   color: #a7f3d0 !important;
