@@ -241,6 +241,13 @@ body:has(.sv-detail[open],.sv-chooser[open]){overflow:hidden}
 .app.work-shell[data-screen] .main :is(.ag-right-backdrop.open,.ag-right-panel.open:not(.fullscreen)) {
  top:var(--work-bar-h,56px)!important;
 }
+.app.work-shell[data-screen] .main .ag-right-panel.open:is(.wide,[data-active-tab="web"]) {
+ top:env(safe-area-inset-top,0px)!important;
+ bottom:0!important;
+ z-index:92!important;
+ border-top-right-radius:0!important;
+ border-bottom-right-radius:0!important;
+}
 .app.work-shell[data-screen] .main .ag-right-panel.open.fullscreen {
  top:0!important;left:0!important;right:0!important;bottom:0!important;
  width:100vw!important;max-width:none!important;border-radius:0!important;z-index:95!important;

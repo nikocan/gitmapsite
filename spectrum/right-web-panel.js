@@ -603,7 +603,12 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
     const [targetKind, setTargetKind] = useState("site");
     const [themeMood, setThemeMood] = useState("original");
     const [lockedColors, setLockedColors] = useState([]);
-    const [visualsOpen, setVisualsOpen] = useState(true);
+    const [inspectorOpen, setInspectorOpen] = useState(false);
+    const [inspectorTab, setInspectorTab] = useState("visuals"); // "visuals" | "components" | "dna" | "assistant"
+    const [selectedSections, setSelectedSections] = useState([]);
+    const [selectedVisual, setSelectedVisual] = useState(null);
+    const [inspectorDropOver, setInspectorDropOver] = useState(false);
+    const inspectorFileRef = useRef(null);
     const [dropImage, setDropImage] = useState(null);
     const [dropGoal, setDropGoal] = useState("");
     const [dropDragOver, setDropDragOver] = useState(false);
@@ -625,10 +630,32 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
     const pendingRead = useRef(null);
     const readTimer = useRef(null);
     const upload = useRef(null);
+    function openInspector(nextTab = "visuals") {
+      setWebPopover(null);
+      setBmPopOpen(false);
+      setOmniOpen(false);
+      setShowResults(false);
+      setInspectorTab(nextTab);
+      setInspectorOpen(true);
+    }
     useEffect(()=>{
       if (initialUrl) loadPage(initialUrl);
       return ()=>{ clearTimeout(readTimer.current); upload.current?.abort(); };
     },[]);
+    useEffect(()=>{
+      if (!livePage) {
+        setSelectedSections([]);
+        setSelectedVisual(null);
+        return;
+      }
+      setSelectedSections(Array.isArray(livePage.sections) ? livePage.sections.slice() : []);
+      setSelectedVisual(null);
+    },[livePage?.finalUrl]);
+    useEffect(()=>{
+      if (inspectorOpen && inspectorTab === "assistant" && auth?.user?.id) {
+        captureStore.syncFromServer(true).then((list) => setCaptures(list)).catch(() => {});
+      }
+    },[inspectorOpen, inspectorTab, auth?.user?.id]);
     useEffect(()=>{
       rename(String(livePage?.title || shortHost(activeUrl) || results?.query || "Yeni sekme").slice(0,80));
     },[livePage?.title, activeUrl, results?.query]);
@@ -665,6 +692,8 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
       });
       setReader({text, label, links, host:cutHost(livePage?.finalUrl || activeUrl) || "Görsel", image, id:crypto.randomUUID()});
       setShowResults(false);
+      setInspectorTab("assistant");
+      setInspectorOpen(true);
     }
     function readPage() {
       clearTimeout(readTimer.current);
@@ -2010,6 +2039,142 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
       }
     }
 
+    const buildLiveDnaPayload = () => {
+      if (!livePage) return null;
+      const colors = activePaletteColors.length ? activePaletteColors : (livePage.colors || []);
+      return {
+        url: activeUrl,
+        host: livePage.host || shortHost(activeUrl) || "",
+        title: livePage.title || "",
+        palette: {
+          colors: colors.map((hex) => ({ hex })),
+          gradients: livePage.gradients || [],
+          roles: {
+            primary: colors[0] || "#4f8cff",
+            accent: colors[1] || colors[0] || "#22c55e"
+          }
+        },
+        typography: {
+          fonts: (livePage.fonts || []).map((name) => ({ name })),
+          weights: livePage.weights || []
+        },
+        layout: livePage.layout || {},
+        effects: livePage.effects || {}
+      };
+    };
+
+    const inspectorIdeas = useMemo(() => {
+      if (!livePage) return [];
+      if (Array.isArray(livePage.productIdeas) && livePage.productIdeas.length >= 2) return livePage.productIdeas;
+      const baseTitle = String(livePage.title || livePage.host || "Seçilen tasarım").slice(0, 54);
+      const secList = Array.isArray(livePage.sections) ? livePage.sections : [];
+      const compLabels = Array.isArray(livePage.components) && livePage.components.length
+        ? livePage.components.map((c) => c.label)
+        : ["Üst Menü", "Kapak / Hero", "Kart Izgarası", "Alt Bilgi"];
+      const hasGallery = (livePage.images || []).length >= 3;
+      const heroTxt = livePage.layout?.heroLayout === "split" ? "iki sütunlu kapak" : livePage.layout?.heroLayout === "centered" ? "ortalı vitrin kapağı" : "editoryal kapak";
+      return [
+        {
+          id: "site",
+          kind: "site",
+          badge: "Web Sitesi",
+          title: hasGallery ? "Vitrin / Portföy Sitesi" : "Marka & Açılış Sitesi",
+          summary: `${heroTxt} ve ${secList.length || 1} bölüm ritmiyle Türkçe web sitesi.`,
+          components: compLabels.slice(0, 4),
+          prompt: `“${baseTitle}” tasarımının renkleri, yazı tipi ve ${heroTxt} düzeniyle modern, mobil uyumlu Türkçe bir web sitesi oluştur.${secList.length ? ` Bölümler: ${secList.slice(0, 5).join(", ")}.` : ""} Eski marka metinlerini kopyalama.`
+        },
+        {
+          id: "app",
+          kind: "app",
+          badge: "Uygulama",
+          title: "Yönetim & Koleksiyon Uygulaması",
+          summary: "Bileşenleri gerçek CRUD, arama ve filtreli çalışan web uygulamasına çevirir.",
+          components: compLabels.slice(0, 4),
+          prompt: `“${baseTitle}” tasarımının görsel dilini kullanarak tam çalışan Türkçe bir web uygulaması kur. Bileşenler: ${compLabels.slice(0, 5).join(", ")}. Gerçek ekleme/düzenleme/silme (CRUD), arama/filtre ve window.GitmappDB.collection(...) veri katmanı ekle.`
+        },
+        {
+          id: "game",
+          kind: "game",
+          badge: "Oyun",
+          title: hasGallery ? "Görsel Keşif & Refleks Oyunu" : "Tema Tabanlı Arcade Oyunu",
+          summary: "Renk paleti ve kontrastı klavye + dokunmatik destekli oynanabilir oyuna uyarlar.",
+          components: ["Bölüm Seçici", "Skor HUD", "Canlı Sahne", "Kontrol Paneli"],
+          prompt: `“${baseTitle}” tasarımının renk paleti ve atmosferini kullanarak Türkçe, oynanabilir bir web oyunu oluştur. Başlangıç ekranı, akıcı oyun döngüsü, klavye + dokunmatik kontrol ve en yüksek skor kaydı ekle.`
+        }
+      ];
+    }, [livePage]);
+
+    async function deliverProductIdea(idea) {
+      if (!idea || savingStudio || !onImportToStudio) return;
+      const kind = idea.kind || targetKind || "site";
+      const pal = activePaletteColors.slice(0, 8);
+      const fonts = (livePage?.fonts || []).slice(0, 2);
+      const dnaPayload = buildLiveDnaPayload();
+      const prompt = String(idea.prompt || "") +
+        (pal.length ? `\nRenk paleti: ${pal.join(", ")}.` : "") +
+        (fonts.length ? `\nYazı tipi: ${fonts.join(" / ")}.` : "") +
+        (activeUrl ? `\nKaynak: ${activeUrl}` : "");
+      setSavingStudio(true);
+      try {
+        const res = await onImportToStudio({
+          referenceDraft: true,
+          autoRunPrompt: true,
+          title: `${idea.title} · ${livePage?.host || "Tasarım"}`.slice(0, 72),
+          kind,
+          previewDevice: kind === "app" ? "phone" : "desktop",
+          templatePrompt: prompt,
+          adaptPrompt: prompt,
+          designProfile: dnaPayload ? toDesignProfile(dnaPayload, {}) : null
+        });
+        if (res === false) return;
+        toast?.(`“${idea.title}” Stüdyo üretimine gönderildi.`);
+        onAfterImport?.();
+      } catch (err) {
+        toast?.(err?.message || "Ürün fikri Stüdyo’ya aktarılamadı.");
+      } finally {
+        setSavingStudio(false);
+      }
+    }
+
+    async function deliverSelectedComponents() {
+      if (savingStudio || !onImportToStudio || !livePage) return;
+      const kind = targetKind || "site";
+      const secs = selectedSections.length ? selectedSections : (livePage.sections || []);
+      const comps = (livePage.components || []).map((c) => `${c.label}${c.count > 1 ? ` (${c.count})` : ""}`);
+      const pal = activePaletteColors.slice(0, 8);
+      const fonts = (livePage.fonts || []).slice(0, 2);
+      const moodObj = WY_THEME_MOODS.find((m) => m.id === themeMood) || WY_THEME_MOODS[0];
+      const dnaPayload = buildLiveDnaPayload();
+      const prompt = `“${livePage.title || shortHost(activeUrl)}” sayfasından seçilen bileşenlerle modern ve mobil uyumlu Türkçe bir ${WY_TARGET_LABELS[kind].toLowerCase()} oluştur.` +
+        `${secs.length ? `\nSeçili bölümler: ${secs.join(", ")}.` : ""}` +
+        `${comps.length ? `\nAlgılanan bileşenler: ${comps.join(", ")}.` : ""}` +
+        `${pal.length ? `\nRenk paleti: ${pal.join(", ")}.` : ""}` +
+        `${fonts.length ? `\nYazı tipi: ${fonts.join(" / ")}.` : ""}` +
+        `\nTema havası: ${moodObj.label} (${moodObj.hint}).` +
+        `${kind === "app" ? "\nGerçek CRUD, arama/filtre ve window.GitmappDB.collection(...) veri katmanını kur." : kind === "game" ? "\nKlavye + dokunmatik kontroller, çarpışma ve skor kaydı kur." : "\nTüm gezinme ve form etkileşimlerini çalıştır."}` +
+        ` Kaynak: ${livePage.finalUrl || activeUrl || "Web Yakalama"}.`;
+      setSavingStudio(true);
+      try {
+        const res = await onImportToStudio({
+          referenceDraft: true,
+          autoRunPrompt: true,
+          title: `${livePage.title || shortHost(activeUrl)} · Bileşenler`.slice(0, 72),
+          kind,
+          previewDevice: kind === "app" ? "phone" : "desktop",
+          templatePrompt: prompt,
+          adaptPrompt: prompt,
+          designProfile: dnaPayload ? toDesignProfile(dnaPayload, {}) : null
+        });
+        if (res === false) return;
+        toast?.(`Seçili bileşenler ${WY_TARGET_LABELS[kind]} üretimine gönderildi.`);
+        onAfterImport?.();
+      } catch (err) {
+        toast?.(err?.message || "Bileşenler Stüdyo’ya aktarılamadı.");
+      } finally {
+        setSavingStudio(false);
+      }
+    }
+
     const availW = Math.max(1, (stageSize.width || 520) - 16);
     const availH = Math.max(1, (stageSize.height || 540) - 16);
     const virtualW = fitPane ? availW : VIEWPORT_WIDTHS[device] || 1280;
@@ -2117,8 +2282,7 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
         await captureSingleItem({ kind: "web_result", title: s.title || shortHost(s.url), url: s.url, summary: s.snippet || "" });
         return;
       }
-      setResearchMode("tray");
-      setShowResults(true);
+      openInspector("assistant");
     };
 
     const submitOmnibox = (e) => {
@@ -2266,6 +2430,25 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
                 <span>${capturing ? "…" : "DNA"}</span>
                 ${queue.length > 0 && html`<b class="ag-dna-qcount">${queue.length}</b>`}
               </button>
+              <button
+                type="button"
+                class=${"ag-inspector-toggle" + (inspectorOpen ? " is-open" : "")}
+                aria-expanded=${inspectorOpen}
+                aria-controls=${popBaseId + "-inspector"}
+                aria-label="Görseller, bileşenler ve tasarım inceleyici"
+                title="Sayfa görselleri, bileşenler, DNA ve Asistan çekmecesini aç/kapat"
+                onClick=${() => {
+                  setBmPopOpen(false);
+                  setOmniOpen(false);
+                  setWebPopover(null);
+                  setShowResults(false);
+                  setInspectorOpen((v) => !v);
+                }}
+              >
+                <${Icon} n="layers" s=${14}/>
+                <span>İncele</span>
+                ${((livePage?.images?.length || 0) + (livePage?.sections?.length || 0)) > 0 && html`<b class="ag-dna-qcount">${(livePage?.images?.length || 0) + (livePage?.sections?.length || 0)}</b>`}
+              </button>
             </div>
           </form>
 
@@ -2345,6 +2528,12 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
                   `}
                   <button type="button" class="ag-web-chip" onClick=${() => { setWebPopover(null); changeReferencePicking(false); openReference(); }}>
                     <${Icon} n="image" s=${14}/><span>Görsel ekle</span>
+                  </button>
+                  <button type="button" class="ag-web-chip" onClick=${() => openInspector("visuals")}>
+                    <${Icon} n="image" s=${14}/><span>Sayfa Görselleri${(livePage?.images?.length || 0) ? ` (${livePage.images.length})` : ""}</span>
+                  </button>
+                  <button type="button" class="ag-web-chip" onClick=${() => openInspector("components")}>
+                    <${Icon} n="layers" s=${14}/><span>Bileşenler${(livePage?.sections?.length || 0) ? ` (${livePage.sections.length})` : ""}</span>
                   </button>
                 </div>
                 ${referencePicking && html`<p class="ag-pop-hint" role="status">Sayfada bir görsele veya bölüme dokun.</p>`}
@@ -2501,6 +2690,10 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
                   <${Icon} n="plus" s=${13}/>
                   <span>Çoklu sayfa sırasına ekle</span>
                 </button>
+                <button type="button" class="btn g s" onClick=${() => openInspector("dna")}>
+                  <${Icon} n="sparkles" s=${13}/>
+                  <span>İnceleyicide Aç</span>
+                </button>
               </div>
 
               ${queue.length > 0 && html`
@@ -2524,7 +2717,6 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
         </div>
         ${busy && html`<div class="ag-web-progress" role="progressbar" aria-label="Sayfa yükleniyor"><span></span></div>`}
 
-        ${reader && html`<${WebReader} key=${reader.id} source=${reader} navigate=${loadPage} newTab=${newTab} dismiss=${()=>setReader(null)}/>`}
         ${embedFallback && html`<div class="gm-web-note">Doğrudan görünümde sayfa okunamaz. <button type="button" onClick=${()=>loadPage(activeUrl,false)}>Etkileşimli görünümü dene</button></div>`}
         ${(showResults || (!livePage && !embedFallback && !busy && !error)) && html`
           <div class="ag-research-bar" role="tablist" aria-label="Araştırma modu">
@@ -2806,6 +2998,7 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
             <a href=${"https://www.google.com/search?q=" + encodeURIComponent(hubResults?.query || results?.query || "")} target="_blank" rel="noopener noreferrer">Google’da ara ↗</a>
           `}
         </section>`}
+        <div class=${"ag-web-workspace" + (inspectorOpen ? " has-inspector" : "")} hidden=${showResults}>
         <div class="ag-web-stage" hidden=${showResults} ref=${stageRef}>
           <div class="ag-web-frame-wrap">
             ${error && html`
@@ -2952,6 +3145,391 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
               </section>
             `}
           </div>
+        </div>
+
+        ${inspectorOpen && html`
+          <aside
+            id=${popBaseId + "-inspector"}
+            class="ag-wy-inspector"
+            aria-label="Tasarım ve görsel inceleyici"
+          >
+            <header class="ag-wy-insp-head">
+              <div class="ag-wy-insp-tabs" role="tablist" aria-label="İnceleyici sekmeleri">
+                ${[
+                  ["visuals", "image", "Görsel", "Görseller"],
+                  ["components", "layers", "Bileşen", "Bileşenler"],
+                  ["dna", "dna", "DNA", "DNA & Fikir"],
+                  ["assistant", "chat", "Asistan", "Asistan & Sepet"]
+                ].map(([k, ic, lbl, fullLbl]) => html`
+                  <button
+                    key=${k}
+                    type="button"
+                    role="tab"
+                    class=${"ag-wy-insp-tab" + (inspectorTab === k ? " on" : "")}
+                    aria-selected=${inspectorTab === k}
+                    aria-label=${fullLbl}
+                    title=${fullLbl}
+                    onClick=${() => setInspectorTab(k)}
+                  >
+                    <${Icon} n=${ic} s=${13}/>
+                    <span>${lbl}</span>
+                  </button>
+                `)}
+              </div>
+              <button
+                type="button"
+                class="ag-chrome-btn sm ag-wy-insp-close"
+                aria-label="İnceleyiciyi kapat"
+                title="İnceleyiciyi kapat"
+                onClick=${() => setInspectorOpen(false)}
+              >
+                <${Icon} n="x" s=${14}/>
+              </button>
+            </header>
+
+            <div class="ag-wy-insp-body">
+              ${inspectorTab === "visuals" && html`
+                <div class="ag-wy-insp-pane" role="tabpanel" aria-label="Görseller">
+                  <div class="ag-wy-insp-controls">
+                    <div class="ag-wy-targets compact" role="group" aria-label="Dönüşüm hedefi">
+                      ${[["site", "Web Sitesi"], ["app", "Uygulama"], ["game", "Oyun"]].map(([k, lbl]) => html`
+                        <button key=${k} type="button" class=${"ag-wy-target-sm" + (targetKind === k ? " on" : "")} aria-pressed=${targetKind === k} onClick=${() => setTargetKind(k)}>${lbl}</button>
+                      `)}
+                    </div>
+                    <div class="ag-wy-moods" role="group" aria-label="Tema havası">
+                      ${WY_THEME_MOODS.map((m) => html`
+                        <button key=${m.id} type="button" class=${"ag-wy-mood" + (themeMood === m.id ? " on" : "")} aria-pressed=${themeMood === m.id} title=${m.hint} onClick=${() => setThemeMood(m.id)}>${m.label}</button>
+                      `)}
+                    </div>
+                  </div>
+
+                  ${selectedVisual && html`
+                    <figure class="ag-wy-sel-visual">
+                      <img src=${selectedVisual.url} alt=${selectedVisual.alt || selectedVisual.label || "Seçilen görsel"} referrerPolicy="no-referrer"/>
+                      <figcaption>
+                        <div class="ag-wy-sel-top">
+                          <b title=${selectedVisual.label}>${selectedVisual.label || "Seçilen Görsel"}</b>
+                          <button type="button" class="ag-chrome-btn sm" aria-label="Görsel seçimini temizle" onClick=${() => setSelectedVisual(null)}><${Icon} n="x" s=${12}/></button>
+                        </div>
+                        <div class="ag-mid-acts">
+                          <button type="button" class="ag-web-chip" onClick=${() => captureSingleItem({ kind: "image", title: selectedVisual.label || "Sayfa görseli", imageUrl: selectedVisual.url, url: activeUrl || selectedVisual.url, summary: livePage?.title || "" })}>Yakala</button>
+                          <button type="button" class="ag-web-chip" onClick=${() => openReference({ imageUrl: selectedVisual.url, pageUrl: activeUrl, label: selectedVisual.label || "Sayfa görseli" })}>Bileşen & Stil Çıkar</button>
+                          <button type="button" class="btn s ag-wy-inline-cta" disabled=${savingStudio} onClick=${() => convertVisualOneClick(selectedVisual, targetKind)}>${WY_TARGET_LABELS[targetKind]}’a çevir</button>
+                        </div>
+                      </figcaption>
+                    </figure>
+                  `}
+
+                  ${(livePage?.images || []).length > 0 ? html`
+                    <div class="ag-wy-vis-grid" role="list" aria-label="Sayfadaki görseller">
+                      ${livePage.images.map((img, idx) => html`
+                        <article
+                          key=${img.url + "-" + idx}
+                          role="listitem"
+                          class=${"ag-wy-vis-card ag-wy-grid-card" + (selectedVisual?.url === img.url ? " is-selected" : "")}
+                          draggable="true"
+                          onDragStart=${(e) => {
+                            try {
+                              e.dataTransfer.setData(WEB_VISUAL_MIME, JSON.stringify(buildVisualDragPayload(img, targetKind)));
+                              e.dataTransfer.setData("text/plain", img.url);
+                              e.dataTransfer.effectAllowed = "copy";
+                            } catch {}
+                          }}
+                        >
+                          <button type="button" class="ag-wy-vis-thumb" aria-label=${(img.label || "Görsel") + " görselini seç"} onClick=${() => setSelectedVisual(img)}>
+                            <img src=${img.url} alt=${img.alt || img.label || "Sayfa görseli"} loading="lazy" referrerPolicy="no-referrer"/>
+                          </button>
+                          <div class="ag-wy-vis-meta">
+                            <span title=${img.label}>${img.label || `Görsel ${idx + 1}`}</span>
+                            <div class="ag-wy-vis-acts">
+                              <button type="button" class="ag-web-chip" aria-label=${(img.label || "Görsel") + " yakala"} title="Sepete ekle" onClick=${() => captureSingleItem({ kind: "image", title: img.label || "Sayfa görseli", imageUrl: img.url, url: activeUrl || img.url, summary: livePage?.title || "" })}>+</button>
+                              <button type="button" class="ag-web-chip" title="Bileşen ve stil çıkar" onClick=${() => openReference({ imageUrl: img.url, pageUrl: activeUrl, label: img.label || "Sayfa görseli" })}>Stil</button>
+                              <button type="button" class="ag-wy-vis-cta" disabled=${savingStudio} onClick=${() => convertVisualOneClick(img, targetKind)}>Çevir</button>
+                            </div>
+                          </div>
+                        </article>
+                      `)}
+                    </div>
+                  ` : html`
+                    <p class="ag-wy-insp-empty">${livePage ? "Bu sayfada doğrudan görsel bulunamadı. Aşağıdan ekran görüntüsü veya ilham görseli bırakabilirsin." : "Görselleri görmek için bir sayfa (ör. Dribbble) aç veya aşağıdan bir görsel yükle."}</p>
+                  `}
+
+                  <div
+                    class=${"ag-wy-insp-drop" + (inspectorDropOver ? " drag-over" : "")}
+                    onDragOver=${(e) => { e.preventDefault(); setInspectorDropOver(true); }}
+                    onDragLeave=${(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setInspectorDropOver(false); }}
+                    onDrop=${(e) => {
+                      e.preventDefault();
+                      setInspectorDropOver(false);
+                      const file = e.dataTransfer?.files?.[0];
+                      if (file) handleDropImageFile(file).then(() => { setInspectorOpen(false); });
+                    }}
+                  >
+                    <input
+                      ref=${inspectorFileRef}
+                      type="file"
+                      hidden
+                      accept="image/png,image/jpeg,image/webp"
+                      aria-label="İnceleyiciye görsel yükle"
+                      onChange=${(e) => {
+                        const f = e.currentTarget.files?.[0];
+                        e.currentTarget.value = "";
+                        if (f) handleDropImageFile(f).then(() => openReference({ label: f.name || "İlham Görseli" }) && loadReferenceImage(f));
+                      }}
+                    />
+                    <button type="button" class="btn g s" disabled=${dropBusy} onClick=${() => inspectorFileRef.current?.click()}>
+                      <${Icon} n="upload" s=${13}/>
+                      <span>${dropBusy ? "Hazırlanıyor…" : "Görsel / Ekran Görüntüsü Yükle"}</span>
+                    </button>
+                  </div>
+                </div>
+              `}
+
+              ${inspectorTab === "components" && html`
+                <div class="ag-wy-insp-pane" role="tabpanel" aria-label="Bileşenler">
+                  <div class="ag-wy-insp-block">
+                    <div class="ag-wy-insp-row">
+                      <button
+                        type="button"
+                        class=${"btn s" + (referencePicking ? " is-picking" : "")}
+                        aria-pressed=${referencePicking}
+                        disabled=${!livePage || embedFallback || busy || capturing}
+                        onClick=${() => changeReferencePicking(!referencePicking)}
+                      >
+                        <${Icon} n="cursor" s=${13}/>
+                        <span>${referencePicking ? "Seçimi Bitir" : "Sayfadan Bileşen Seç (Sihirli Kesim)"}</span>
+                      </button>
+                    </div>
+                    <label class="ag-wy-insp-inline-field">
+                      <span>Kesim kapsamı</span>
+                      <select class="ag-pop-select" aria-label="Kesim kapsamı" disabled=${referencePicking} value=${scope} onChange=${(e) => setScope(e.target.value)}>
+                        <option value="auto">Otomatik</option>
+                        <option value="element">Tek öğe</option>
+                        <option value="section">Bölüm</option>
+                      </select>
+                    </label>
+                    ${referencePicking && html`<p class="ag-pop-hint" role="status">Canlı önizlemede kesmek istediğin bölüme dokun.</p>`}
+                  </div>
+
+                  ${(livePage?.components || []).length > 0 && html`
+                    <div class="ag-wy-insp-block">
+                      <span class="ag-pop-lbl">Algılanan Bileşenler (${livePage.components.length})</span>
+                      <div class="ag-wy-comp-chips">
+                        ${livePage.components.map((c) => html`
+                          <span key=${c.id} class="ag-wy-comp-chip">
+                            <span>${c.label}</span>
+                            <b>${c.count}</b>
+                          </span>
+                        `)}
+                      </div>
+                    </div>
+                  `}
+
+                  <div class="ag-wy-insp-block">
+                    <span class="ag-pop-lbl">Sayfa Bölümleri (${selectedSections.length}/${(livePage?.sections || []).length})</span>
+                    ${(livePage?.sections || []).length > 0 ? html`
+                      <div class="ag-wy-sec-list">
+                        ${livePage.sections.map((sec, idx) => {
+                          const checked = selectedSections.includes(sec);
+                          return html`
+                            <label key=${sec + "-" + idx} class="ag-wy-sec-item">
+                              <input
+                                type="checkbox"
+                                checked=${checked}
+                                onChange=${() => setSelectedSections((prev) => (checked ? prev.filter((x) => x !== sec) : [...prev, sec]))}
+                              />
+                              <span>${idx + 1}. ${sec}</span>
+                            </label>
+                          `;
+                        })}
+                      </div>
+                    ` : html`
+                      <p class="ag-wy-insp-empty">${livePage ? "Bu sayfada yapılandırılmış bölüm başlığı bulunamadı." : "Bileşenleri çıkarmak için önce bir web sayfası aç."}</p>
+                    `}
+                  </div>
+
+                  ${livePage && html`
+                    <div class="ag-wy-insp-block ag-wy-insp-actions">
+                      <div class="ag-wy-targets compact" role="group" aria-label="Bileşen hedefi">
+                        ${[["site", "Web Sitesi"], ["app", "Uygulama"], ["game", "Oyun"]].map(([k, lbl]) => html`
+                          <button key=${k} type="button" class=${"ag-wy-target-sm" + (targetKind === k ? " on" : "")} aria-pressed=${targetKind === k} onClick=${() => setTargetKind(k)}>${lbl}</button>
+                        `)}
+                      </div>
+                      <button type="button" class="btn s" disabled=${savingStudio} onClick=${deliverSelectedComponents}>
+                        <${Icon} n="sparkles" s=${13}/>
+                        <span>Seçili Bileşenlerle ${WY_TARGET_LABELS[targetKind]} Üret</span>
+                      </button>
+                      <button
+                        type="button"
+                        class="btn g s"
+                        onClick=${() => captureSingleItem({
+                          kind: "web_page",
+                          title: `${livePage.title || shortHost(activeUrl)} · Bileşenler`,
+                          url: activeUrl,
+                          imageUrl: livePage.images?.[0]?.url || "",
+                          summary: [selectedSections.slice(0, 5).join(", "), (livePage.components || []).map((c) => c.label).slice(0, 4).join(", ")].filter(Boolean).join(" · "),
+                          payload: { sections: selectedSections, components: livePage.components || [], colors: activePaletteColors }
+                        })}
+                      >
+                        <${Icon} n="plus" s=${13}/>
+                        <span>Sepete Ekle</span>
+                      </button>
+                    </div>
+                  `}
+                </div>
+              `}
+
+              ${inspectorTab === "dna" && html`
+                <div class="ag-wy-insp-pane" role="tabpanel" aria-label="DNA ve Ürün Fikri">
+                  ${livePage ? html`
+                    <div class="ag-wy-insp-block">
+                      <span class="ag-pop-lbl">Renk Paleti · kilitlemek için tıkla</span>
+                      <div class="ag-live-swatches" role="group" aria-label="Tasarım renkleri">
+                        ${(livePage.colors || []).slice(0, 10).map((hx) => {
+                          const locked = lockedColors.includes(hx);
+                          return html`
+                            <button
+                              key=${hx}
+                              type="button"
+                              class=${"ag-mini-swatch" + (locked ? " locked" : "")}
+                              aria-pressed=${locked}
+                              aria-label=${`${hx} rengini ${locked ? "serbest bırak" : "kilitle"}`}
+                              title=${locked ? `${hx} kilitli` : `${hx} kilitle`}
+                              onClick=${() => toggleLockedColor(hx)}
+                            >
+                              <i style=${{ background: hx }}></i>
+                            </button>
+                          `;
+                        })}
+                      </div>
+                      ${(livePage.gradients || []).length > 0 && html`
+                        <div class="ag-grad-strip" aria-label="Gradyanlar">
+                          ${livePage.gradients.slice(0, 3).map((g, idx) => html`
+                            <span key=${idx} class="ag-grad-pill" style=${{ background: g }} title=${g}>Gradyan ${idx + 1}</span>
+                          `)}
+                        </div>
+                      `}
+                      <div class="ag-live-dna-info">
+                        ${(livePage.fonts || [])[0] && html`<span class="ag-dna-tag">${livePage.fonts[0]}${(livePage.weights || []).length ? ` · ${livePage.weights.slice(0, 4).join("/")}` : ""}</span>`}
+                        ${livePage.layout?.heroLayout && html`<span class="ag-dna-tag">${livePage.layout.heroLayout === "split" ? "İki Sütunlu Banner" : livePage.layout.heroLayout === "centered" ? "Ortalı Banner" : "Editoryal Kapak"}</span>`}
+                        ${(livePage.iconCount || 0) > 0 && html`<span class="ag-dna-tag">${livePage.iconCount} SVG ikon</span>`}
+                        ${(livePage.effects?.interactions || []).length > 0 && html`<span class="ag-dna-tag">${livePage.effects.interactions.length} hareket/efekt</span>`}
+                      </div>
+                    </div>
+
+                    <div class="ag-wy-insp-block">
+                      <span class="ag-pop-lbl">Bu Tasarımla Ne Yapılabilir?</span>
+                      <div class="ag-wy-ideas">
+                        ${inspectorIdeas.map((idea) => html`
+                          <article key=${idea.id} class="ag-wy-idea-card">
+                            <div class="ag-wy-idea-top">
+                              <span class="ag-omni-kind">${idea.badge}</span>
+                              <b>${idea.title}</b>
+                            </div>
+                            <p>${idea.summary}</p>
+                            ${(idea.components || []).length > 0 && html`
+                              <div class="ag-wy-idea-chips">
+                                ${idea.components.slice(0, 4).map((cp) => html`<span key=${cp} class="ag-dna-tag">${cp}</span>`)}
+                              </div>
+                            `}
+                            <button type="button" class="btn s" disabled=${savingStudio} onClick=${() => deliverProductIdea(idea)}>
+                              <${Icon} n="sparkles" s=${13}/>
+                              <span>Bunu Stüdyo’da Üret</span>
+                            </button>
+                          </article>
+                        `)}
+                      </div>
+                    </div>
+
+                    <div class="ag-wy-insp-block ag-wy-insp-actions">
+                      <button type="button" class="btn g s" disabled=${dnaSaving} onClick=${() => createDnaSampleTemplate({ openNow: false, targetDna: buildLiveDnaPayload(), targetTitle: livePage.title || "", targetUrl: activeUrl })}>
+                        <${Icon} n="dna" s=${13}/>
+                        <span>${dnaSaving ? "Oluşturuluyor…" : "DNA → Örnek HTML Oluştur"}</span>
+                      </button>
+                      ${savedDnaTpl && html`
+                        <button type="button" class="btn s" disabled=${savingStudio} onClick=${() => {
+                          onImportToStudio?.({
+                            html: savedDnaTpl.customHtml,
+                            title: savedDnaTpl.name,
+                            kind: savedDnaTpl.kind || "site",
+                            color: savedDnaTpl.pr || "#4f8cff",
+                            previewDevice: "desktop",
+                            designProfile: buildLiveDnaPayload() ? toDesignProfile(buildLiveDnaPayload(), {}) : null,
+                            source: savedDnaTpl.host ? "web:" + savedDnaTpl.host : "web-dna",
+                            saveToAccount: !!auth?.user
+                          });
+                          onAfterImport?.();
+                        }}>
+                          <${Icon} n="sparkles" s=${13}/>
+                          <span>Oluşturulan Şablonu Stüdyo’da Aç</span>
+                        </button>
+                      `}
+                      <button type="button" class="btn g s" disabled=${busy || capturing || !activeUrl} onClick=${() => magicCapture({ addToQueueOnly: false })}>
+                        <${Icon} n="camera" s=${13}/>
+                        <span>${capturing ? "İnceleniyor…" : "Gelişmiş Yakalama & Ekran Görüntüleri"}</span>
+                      </button>
+                    </div>
+                  ` : html`
+                    <p class="ag-wy-insp-empty">Renk DNA’sı, yazı tipi analizi ve ürün fikirlerini görmek için önce bir web sayfası aç.</p>
+                  `}
+                </div>
+              `}
+
+              ${inspectorTab === "assistant" && html`
+                <div class="ag-wy-insp-pane" role="tabpanel" aria-label="Asistan ve Sepet">
+                  ${reader ? html`
+                    <${WebReader} key=${reader.id} source=${reader} navigate=${loadPage} newTab=${newTab} dismiss=${() => setReader(null)}/>
+                  ` : livePage && !embedFallback ? html`
+                    <div class="ag-wy-insp-block">
+                      <span class="ag-pop-lbl">Asistanla İncele</span>
+                      <p class="ag-wy-insp-empty">Önizleme hiç daralmadan bu sayfanın içeriğini okuyabilir, sorular sorabilir ve bağlantılara geçebilirsin.</p>
+                      <button type="button" class="btn s" disabled=${busy} onClick=${readPage}>
+                        <${Icon} n="sparkles" s=${13}/>
+                        <span>Bu Sayfayı Asistana Oku</span>
+                      </button>
+                    </div>
+                  ` : html`
+                    <p class="ag-wy-insp-empty">Bir sayfa açtığında Asistanla burada soru-cevap yapabilirsin.</p>
+                  `}
+
+                  <div class="ag-wy-insp-block ag-wy-insp-tray">
+                    <span class="ag-pop-lbl">Ortak Yakalama Sepeti (${captures.length})</span>
+                    ${captures.length > 0 ? html`
+                      <div class="ag-tray-bulk">
+                        <button type="button" class="btn s" disabled=${savingStudio} onClick=${() => sendItemsToStudio(captures, targetKind)}>
+                          <${Icon} n="sparkles" s=${13}/> Hepsini Stüdyo’ya Aktar
+                        </button>
+                        <button type="button" class="btn g s" onClick=${() => captureStore.sendToOti(captures)}>
+                          <${Icon} n="chat" s=${13}/> Oti’ye Gönder
+                        </button>
+                      </div>
+                      <div class="ag-tray-list">
+                        ${captures.map((c) => html`
+                          <article key=${c.id} class="ag-tray-card ag-wy-insp-tray-card">
+                            ${c.imageUrl && html`<img src=${c.imageUrl} alt=${c.title} loading="lazy" referrerPolicy="no-referrer"/>`}
+                            <div class="ag-tray-body">
+                              <div class="ag-tray-top">
+                                <span class="ag-omni-kind">${CAPTURE_KIND_LABELS[c.kind] || c.kind}</span>
+                                <b>${c.title}</b>
+                              </div>
+                              ${c.summary && html`<p>${c.summary.slice(0, 120)}</p>`}
+                              <div class="ag-mid-acts">
+                                <button type="button" class="ag-web-chip" disabled=${savingStudio} onClick=${() => sendItemsToStudio([c], targetKind)}>Stüdyo</button>
+                                <button type="button" class="ag-web-chip" aria-label=${`${c.title} kaydını sil`} onClick=${() => captureStore.remove(c.id, !!auth?.user?.id)}>Sil</button>
+                              </div>
+                            </div>
+                          </article>
+                        `)}
+                      </div>
+                    ` : html`
+                      <p class="ag-wy-insp-empty">Sepet boş. Görseller, bileşenler veya sayfalardan <b>Yakala</b> ile öğe ekle.</p>
+                    `}
+                  </div>
+                </div>
+              `}
+            </div>
+          </aside>
+        `}
         </div>
 
         ${reference && html`
@@ -3825,6 +4403,7 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
         class=${"ag-right-panel" + (open ? " open" : "") + (wide ? " wide" : "") + (fullscreen ? " fullscreen" : "") + (resizing ? " resizing" : "") + (snapClosing ? " snap-closing" : "") + (isDocked ? " docked" : " overlay")}
         style=${{ "--ag-panel-w": width + "px" }}
         data-layout=${isDocked ? "docked" : "overlay"}
+        data-active-tab=${tab}
         aria-label="Açılır Önizleme ve Web Sahnesi"
         aria-hidden=${!open} inert=${open ? undefined : ""}
         onMouseEnter=${() => clearTimeout(autoCloseTimer.current)}

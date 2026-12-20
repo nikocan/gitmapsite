@@ -105,7 +105,7 @@
 <script src="next-design/tokens.js?v=6.62.0"></script>
 <script src="next-design/studio.js?v=9.38.0"></script>
 <link rel="stylesheet" href="spectrum/mobile-workspace.css?v=9.50.6">
-<link rel="stylesheet" href="spectrum/right-web-panel.css?v=9.50.6">
+<link rel="stylesheet" href="spectrum/right-web-panel.css?v=9.50.7">
 <link rel="stylesheet" href="spectrum/github-panel.css?v=9.43.1">
 <link rel="stylesheet" href="spectrum/publish-center.css?v=9.43.1">
 <link rel="stylesheet" href="spectrum/work-panel.css?v=9.43.1">
@@ -156,7 +156,7 @@
 <script src="spectrum/oti-flow.js?v=9.36.0"></script>
 <script src="spectrum/studio-web-intent.js?v=9.0.2"></script>
 <script src="spectrum/github-panel.js?v=9.6.0"></script>
-<script src="spectrum/right-web-panel.js?v=9.50.6"></script>
+<script src="spectrum/right-web-panel.js?v=9.50.7"></script>
 <script src="spectrum/workspace-context-bar.js?v=9.27.0"></script>
 <script src="spectrum/multi-repo.js?v=9.50.3"></script>
 <script src="spectrum/studio-controls.js?v=8.5.1"></script>
@@ -180,7 +180,7 @@
 <link rel="stylesheet" href="spectrum/work-journal.css?v=9.43.1">
 <link rel="stylesheet" href="spectrum/search-fields.css?v=9.43.1">
 <link rel="stylesheet" href="spectrum/gemini-purity.css?v=9.43.1">
-<link rel="stylesheet" href="spectrum/studio-seven.css?v=9.50.5">
+<link rel="stylesheet" href="spectrum/studio-seven.css?v=9.50.7">
 <link rel="stylesheet" href="spectrum/studio-craft.css?v=9.43.1">
 <link rel="stylesheet" href="spectrum/home-3d.css?v=9.27.2">
 <link rel="stylesheet" href="spectrum/google-workspace.css?v=7.9.0">
@@ -342,8 +342,13 @@ const ContentReportDialog=p=>React.createElement(getGmDlLegal().ContentReportDia
 const AdminComplianceReports=p=>React.createElement(getGmDlLegal().AdminComplianceReports,p);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.50.6";
+const VERSION="9.50.7";
 const CHANGELOG=[
+ {v:"9.50.7",date:"2026-12-20",items:[
+  "Web Yakalama ve Geniş modda üst 56px çubuk boşluğu kaldırıldı; önizleme penceresi artık ekranın en tepesinden başlayıp daha fazla dikey alan kullanıyor.",
+  "Önizlemenin tepesine binen Asistan inceleme şeridi kaldırıldı ve tıklanınca açılan sağ İnceleme Sütununa (dar ekran ve mobilde alt çekmeceye) taşındı; böylece canlı önizleme üstten daralmıyor.",
+  "Sağ İnceleme Sütunu 4 sekmeyle yenilendi: Görseller (Dribbble/srcset dâhil 24 görsele kadar yakalama ve tek tıkla Web/Uygulama/Oyun dönüşümü), Bileşenler (algılanan bileşenler, bölüm seçimi ve Sihirli Kesim), DNA & Fikir (renk kilitleme, “Bu tasarımla ne yapılabilir?” ürün fikirleri ve satır içi örnek şablon açma) ve Asistan & Sepet."
+ ]},
  {v:"9.50.6",date:"2026-12-20",items:[
   "iPad ve mobilde klavye açılınca prompt/yan sohbet alanının boş kalma sorunu tüm uygulamada giderildi: sağ panel (normal ve tam ekran), yan sohbet, Oti, açılır pencereler ve arka plan katmanları canlı visualViewport yüksekliğine kilitlendi ve odaklanınca son mesajlar görünür kalıyor.",
   "Sol kenardaki kalın pembe tutamaç ve rahatsız edici sürükleme rozeti kaldırıldı; tam ekranda ve dar ekranlarda gizlenen ince bir ayırıcı çizgi ile başlıkta tek dokunuşlu Yarım / Geniş / Tam boyut düğmeleri ve belirgin Kapat düğmesi eklendi.",

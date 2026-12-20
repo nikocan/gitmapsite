@@ -1780,6 +1780,103 @@ export async function buildLiveProxyPage(rawHtml, finalUrl, { get, allowLocal = 
     ...[...rawHtml.matchAll(/<style\b([^>]*)>([\s\S]*?)<\/style>/gi)].map((m) => m[2]),
   ].join("\n");
 
+  const pickBestSrcset = (srcset) => {
+    if (!srcset) return "";
+    let bestUrl = "";
+    let bestScore = -1;
+    for (const part of String(srcset).split(",")) {
+      const trimmed = part.trim();
+      if (!trimmed) continue;
+      const pieces = trimmed.split(/\s+/);
+      const u = pieces[0];
+      if (!u || /^data:/i.test(u)) continue;
+      const desc = (pieces[1] || "").trim().toLowerCase();
+      let score = 1;
+      if (/^\d+(?:\.\d+)?x$/.test(desc)) score = parseFloat(desc) * 1000;
+      else if (/^\d+w$/.test(desc)) score = parseInt(desc, 10);
+      if (score > bestScore) {
+        bestScore = score;
+        bestUrl = u;
+      }
+    }
+    return bestUrl;
+  };
+
+  const detectPageComponents = (htmlSrc, dnaObj, secList, imgList) => {
+    const comps = [];
+    const addComp = (id, kind, label, count = 1) => {
+      if (count > 0) comps.push({ id, kind, label, count });
+    };
+    const headerCount = (htmlSrc.match(/<header\b/gi) || []).length;
+    const navCount = (htmlSrc.match(/<nav\b/gi) || []).length;
+    if (headerCount || navCount) addComp("header", "navigation", "Üst Menü", Math.max(headerCount, 1));
+    const h1Count = (htmlSrc.match(/<h1\b/gi) || []).length;
+    if (h1Count || dnaObj?.layout?.heroLayout) addComp("hero", "hero", "Kapak / Hero", Math.max(h1Count, 1));
+    const cardHits = (htmlSrc.match(/<(?:article)\b|\bclass=["'][^"']*\b(?:card|shot|tile|grid-item|product-card)\b/gi) || []).length;
+    if (cardHits >= 2) addComp("cards", "grid", "Kart Izgarası", Math.min(cardHits, 99));
+    if (imgList.length >= 3) addComp("gallery", "media", "Görsel Galeri", imgList.length);
+    const formCount = (htmlSrc.match(/<form\b/gi) || []).length;
+    const inputCount = (htmlSrc.match(/<(?:input|select|textarea)\b/gi) || []).length;
+    if (formCount || inputCount >= 2) addComp("form", "input", "Form & Giriş", Math.max(formCount, 1));
+    const tableCount = (htmlSrc.match(/<table\b/gi) || []).length;
+    const listCount = (htmlSrc.match(/<ul\b/gi) || []).length;
+    if (tableCount || listCount >= 2) addComp("list", "data", tableCount ? "Tablo & Liste" : "Liste Yapısı", tableCount || Math.min(listCount, 20));
+    const kpiHits = (htmlSrc.match(/\b(?:metric|kpi|stat|counter|badge-num)\b/gi) || []).length;
+    if (kpiHits >= 2) addComp("kpi", "stats", "İstatistik / KPI", Math.min(kpiHits, 24));
+    if (/\b(?:pricing|fiyat|plan|paket|subscription|billing|ücret|abonelik)/i.test(htmlSrc)) addComp("pricing", "commerce", "Fiyatlandırma", 1);
+    if (/\b(?:faq|sss|accordion|akordeon|frequently\s+asked|sıkça\s+sorulan)\b/i.test(htmlSrc) || /<details\b/i.test(htmlSrc)) addComp("faq", "accordion", "SSS / Akordeon", Math.max((htmlSrc.match(/<details\b/gi) || []).length, 1));
+    const footerCount = (htmlSrc.match(/<footer\b/gi) || []).length;
+    if (footerCount) addComp("footer", "footer", "Alt Bilgi", footerCount);
+    if (!comps.length && Array.isArray(secList) && secList.length) {
+      addComp("sections", "layout", "İçerik Bölümleri", secList.length);
+    }
+    return comps;
+  };
+
+  const inferProductDirections = ({ title, host: hostName, description, sections: secList, components: compList, images: imgList, layout: lay }) => {
+    const labelBase = cleanText(title || hostName || "Seçilen tasarım", 54);
+    const compNames = compList.map((c) => c.label);
+    const secPreview = secList.slice(0, 4).join(", ");
+    const hasGallery = imgList.length >= 3;
+    const hasForm = compList.some((c) => c.id === "form");
+    const hasKpi = compList.some((c) => c.id === "kpi");
+    const hasCards = compList.some((c) => c.id === "cards");
+    const hasPricing = compList.some((c) => c.id === "pricing");
+    const heroKind = lay?.heroLayout === "split" ? "iki sütunlu kapak" : lay?.heroLayout === "centered" ? "ortalı vitrin kapağı" : "editoryal kapak";
+    const siteComps = compNames.filter((n) => /Üst Menü|Kapak|Kart|Görsel|Fiyat|SSS|Alt Bilgi/.test(n)).slice(0, 4);
+    const appComps = compNames.filter((n) => /Üst Menü|Kart|Form|Tablo|Liste|İstatistik|Görsel/.test(n)).slice(0, 4);
+    const gameComps = [hasCards ? "Seviye Kartları" : "Bölüm Seçici", hasKpi ? "Skor & Can HUD" : "Skor Göstergesi", hasGallery ? "Görsel Sahne" : "Canlı Tuval", "Kontrol Paneli"];
+    return [
+      {
+        id: "site",
+        kind: "site",
+        badge: "Web Sitesi",
+        title: `${hasGallery ? "Vitrin / Portföy Sitesi" : hasPricing ? "Ürün & SaaS Tanıtım Sitesi" : "Marka & Açılış Sitesi"}`,
+        summary: `${heroKind} ve ${secList.length || 1} bölüm yapısını koruyarak hızlı, dönüşüm odaklı Türkçe bir web sitesi kurar.`,
+        components: siteComps.length ? siteComps : ["Üst Menü", "Kapak / Hero", "Bölüm Kartları", "Alt Bilgi"],
+        prompt: `“${labelBase}” tasarımının renk paleti, tipografi ve ${heroKind} düzeninden ilham alarak modern, mobil uyumlu Türkçe bir web sitesi oluştur.${secPreview ? ` Öne çıkan bölümler: ${secPreview}.` : ""}${description ? ` Bağlam: ${cleanText(description, 160)}.` : ""} Eski marka adlarını kopyalama; tüm gezinme, form ve etkileşimleri eksiksiz çalıştır.`
+      },
+      {
+        id: "app",
+        kind: "app",
+        badge: "Uygulama",
+        title: `${hasKpi ? "Analitik & Yönetim Paneli" : hasForm ? "İşlem & Form Uygulaması" : "Koleksiyon & Görev Uygulaması"}`,
+        summary: `Bileşen hiyerarşisini gerçek kayıt ekleme/düzenleme/silme (CRUD), arama ve filtreli çalışan bir web uygulamasına dönüştürür.`,
+        components: appComps.length ? appComps : ["Gezinme", "Özet Kartları", "Form & Arama", "Veri Listesi"],
+        prompt: `“${labelBase}” tasarımının görsel dilini ve bileşen düzenini kullanarak tam çalışan Türkçe bir web uygulaması geliştir.${compNames.length ? ` Bileşenler: ${compNames.slice(0, 5).join(", ")}.` : ""} Gerçek ekleme/düzenleme/silme (CRUD), arama/filtreleme, doğrulamalı formlar ve window.GitmappDB.collection(...) kalıcı veri katmanını kur; eski marka metinlerini kopyalama.`
+      },
+      {
+        id: "game",
+        kind: "game",
+        badge: "Oyun",
+        title: `${hasGallery ? "Görsel Keşif & Refleks Oyunu" : "Tema Tabanlı Arcade Oyunu"}`,
+        summary: `Aynı renk paleti, kontrast ve görsel atmosferi klavye + dokunmatik destekli oynanabilir bir mini oyuna uyarlar.`,
+        components: gameComps,
+        prompt: `“${labelBase}” tasarımının renk paletini, ışık/kontrast havasını ve kart estetiğini kullanarak Türkçe, oynanabilir bir web oyunu oluştur. Başlangıç ekranı, akıcı oyun döngüsü, klavye + dokunmatik kontroller, çarpışma/puanlama, ses aç/kapat ve en yüksek skor kaydı ekle.`
+      }
+    ];
+  };
+
   const dna = extractDesignDNA(rawHtml, cssAll, finalUrl);
   let host = "";
   try { host = new URL(finalUrl).hostname.replace(/^www\./i, ""); } catch {}
@@ -1787,7 +1884,7 @@ export async function buildLiveProxyPage(rawHtml, finalUrl, { get, allowLocal = 
   const seenImages = new Set();
   const skipImgRe = /(?:^|\/)(?:favicon|pixel|tracking|spacer|blank|1x1|sprite|analytics)(?:[._-]|$|\?)/i;
   const pushImg = (rawSrc, altRaw, source, wAttr = "", hAttr = "") => {
-    if (images.length >= 12 || !rawSrc) return;
+    if (images.length >= 24 || !rawSrc) return;
     const trimmed = String(rawSrc).trim();
     if (!trimmed || /^data:/i.test(trimmed)) return;
     const full = absUrl(trimmed, base);
@@ -1820,27 +1917,62 @@ export async function buildLiveProxyPage(rawHtml, finalUrl, { get, allowLocal = 
       pushImg(a.content || "", dna.title || host || "Kapak görseli", "og");
     }
   }
-  for (const m of rawHtml.matchAll(/<img\b[^>]*>/gi)) {
+  const htmlWithoutPictures = rawHtml.replace(/<picture\b[^>]*>([\s\S]*?)<\/picture>/gi, (_, inner = "") => {
+    const imgMatch = inner.match(/<img\b[^>]*>/i);
+    const imgAttrs = imgMatch ? attrs(imgMatch[0]) : {};
+    let bestPictureUrl = "";
+    for (const sm of inner.matchAll(/<source\b[^>]*>/gi)) {
+      const sa = attrs(sm[0]);
+      const best = pickBestSrcset(sa.srcset || sa["data-srcset"] || "");
+      if (best) {
+        bestPictureUrl = best;
+        break;
+      }
+    }
+    if (bestPictureUrl) {
+      pushImg(bestPictureUrl, imgAttrs.alt || imgAttrs.title || "", "picture", imgAttrs.width, imgAttrs.height);
+    } else if (imgMatch) {
+      const bestSet = pickBestSrcset(imgAttrs.srcset || imgAttrs["data-srcset"] || "");
+      const src = bestSet || imgAttrs.src || imgAttrs["data-src"] || imgAttrs["data-lazy-src"] || imgAttrs["data-original"] || imgAttrs["data-resize-src"] || "";
+      pushImg(src, imgAttrs.alt || imgAttrs.title || "", bestSet ? "srcset" : "img", imgAttrs.width, imgAttrs.height);
+    }
+    return "";
+  });
+  for (const m of htmlWithoutPictures.matchAll(/<img\b[^>]*>/gi)) {
     const a = attrs(m[0]);
-    const src = a.src || a["data-src"] || a["data-lazy-src"] || a["data-original"] || "";
-    pushImg(src, a.alt || a.title || "", "img", a.width, a.height);
+    const bestSet = pickBestSrcset(a.srcset || a["data-srcset"] || "");
+    const src = bestSet || a.src || a["data-src"] || a["data-lazy-src"] || a["data-original"] || a["data-resize-src"] || "";
+    pushImg(src, a.alt || a.title || "", bestSet ? "srcset" : "img", a.width, a.height);
+  }
+  for (const m of rawHtml.matchAll(/style=["'][^"']*background-image\s*:\s*url\(\s*['"]?([^"')]+)['"]?\s*\)[^"']*["']/gi)) {
+    pushImg(m[1] || "", "Arka plan görseli", "bg");
   }
   const sections = [];
   const seenSec = new Set();
   const pushSec = (val) => {
     const txt = cleanText(val, 48);
-    if (!txt || txt.length < 2 || seenSec.has(txt.toLowerCase()) || sections.length >= 8) return;
+    if (!txt || txt.length < 2 || seenSec.has(txt.toLowerCase()) || sections.length >= 10) return;
     seenSec.add(txt.toLowerCase());
     sections.push(txt);
   };
   if (Array.isArray(dna.layout?.sectionFlow)) {
     for (const s of dna.layout.sectionFlow) pushSec(s);
   }
-  if (sections.length < 8) {
+  if (sections.length < 10) {
     for (const m of rawHtml.matchAll(/<h[1-3]\b[^>]*>([\s\S]*?)<\/h[1-3]>/gi)) {
       pushSec(m[1]);
     }
   }
+  const components = detectPageComponents(rawHtml, dna, sections, images);
+  const productIdeas = inferProductDirections({
+    title: dna.title,
+    host,
+    description: dna.description,
+    sections,
+    components,
+    images,
+    layout: dna.layout
+  });
   return {
     html: h,
     finalUrl,
@@ -1857,6 +1989,9 @@ export async function buildLiveProxyPage(rawHtml, finalUrl, { get, allowLocal = 
     graphics: dna.graphics,
     images,
     sections,
+    components,
+    productIdeas,
+    iconCount: (dna.icons || []).length,
     effects: {
       libraries: dna.effects.libraries,
       interactions: dna.effects.interactions,
