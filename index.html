@@ -359,6 +359,11 @@ const CHANGELOG=[
   "Oti’de Geliştir/Tasarım yönlendirmesinde mesajların sessizce kaybolması ve ürün türünün sabit kalması giderildi; algılanan ürün türü ve canlı takip bilgisi sohbette görünür. Aktif düzenleme sırasında “Hazır” aşamasının yanlışlıkla tamamlandı görünmesi düzeltildi.",
   "Şablon Galerisi’ne gerçek koleksiyon filtreleme (aktif filtre çipi ve tek tıkla kaldırma) ve App Store tarzı Ayrıntı Sayfası (kapak, 4 sütunlu bilgi şeridi, “Oti nasıl yürütür?” adımları, “Stüdyo’da Başlat” ve “Oti ile Özelleştir”) eklendi; yerleşik şablonların gereksiz yapay zekâ istemi eklemeden doğrudan açılması sağlandı."
  ]},
+ {v:"9.50.15",date:"2026-12-20",items:[
+  "Çok dosyalı Full-Stack Docker paketleyici ve izole sandbox doğrulayıcısı eklendi (server/fullstack-bundle.mjs): GitmappDB/GitmappAuth kullanan uygulamalar artık tek tıkla sıfır bağımlılıklı Node.js 22 + SQLite + Docker projesine (package.json, server.mjs, server.test.mjs, public/index.html, Dockerfile, docker-compose.yml, .env.example, README.md) dönüştürülüp ayıklanmış ortamda gerçek server.test.mjs testleriyle doğrulanabiliyor.",
+  "Hostinger VPS yayını (server/hostinger-deploy.mjs) artık tam yığın uygulamaları algılayarak otomatik olarak nginx:alpine yerine node:22-alpine + SQLite Docker paketini GitHub'a gönderiyor (statik sitelerde mevcut nginx akışı korundu).",
+  "Kimlik ve sahip korumalı POST /api/apps/:id/fullstack/export, /verify ve /push-github uç noktaları eklendi."
+ ]},
  {v:"9.50.14",date:"2026-12-20",items:[
   "Stüdyo Ekler menüsünden “Dribbble tasarımından üret” kısayolu kaldırıldı; istem kutusuna doğrudan yapıştırılan Dribbble shot bağlantıları çalışmaya devam eder."
  ]},
