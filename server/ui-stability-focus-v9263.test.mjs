@@ -450,10 +450,11 @@ test("v9.26.3 Chrome E2E: iç odak çerçevesi sıfır, bölümler sabit, iPad d
       vTransform: getComputedStyle(v).transform,
     };
   })()`);
-  // v9.29.0: telefonda istem ekranın ortasında durur (kullanıcı isteği); alta sabit çubuk değil.
-  assert.equal(mobHome.pos, "static", "Mobil #ana istemi ortadaki akışta durmalı");
+  // v9.50.6: ChatGPT Mobile düzeni — mobilde #ana istem kapsülü altta sabit durur ve kaydırmada yerinden oynamaz.
+  assert.equal(mobHome.pos, "fixed", "Mobil #ana istemi altta sabit (fixed) olmalı");
   assert.equal(mobHome.vTransform, "none", "Mobil .view-in transform taşımamalı");
-  assert.ok(mobHome.before > mobHome.winH * 0.3 && mobHome.before < mobHome.winH * 0.8, `Mobil istem ekranın ortasında olmalı (${mobHome.before}/${mobHome.winH})`);
+  assert.ok(mobHome.before >= mobHome.winH - 48, `Mobil istem ekranın altında sabit olmalı (${mobHome.before}/${mobHome.winH})`);
+  assert.ok(Math.abs(mobHome.after - mobHome.before) <= 2, `Mobil istem kaydırmada sabit kalmalı (${mobHome.before} -> ${mobHome.after})`);
 
   // 4) Tüm ana rotalar x 3 ekran boyutunda kabuk kilidi & sıfır yatay taşma taraması
   const routes = [

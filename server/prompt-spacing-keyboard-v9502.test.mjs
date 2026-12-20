@@ -47,13 +47,13 @@ test("v9.50.2 statik sözleşme: sürüm, önbellek kırma, kb-open fixed !impor
   const sereneCss = read("spectrum/serene-studio.css");
   const wsJs = read("spectrum/seven-workspace.js");
 
-  assert.match(idx, /const VERSION="9\.50\.(?:[8-9]|\d{2,})";/);
+  assert.match(idx, /const VERSION="9\.(?:50\.(?:[8-9]|\d{2,})|5[1-9]\.\d+|[6-9]\d\.\d+)";/);
   assert.match(idx, /\{v:"9\.50\.8",date:"2026-12-20",items:\[/);
   for (const rel of MODIFIED_ASSETS) {
     const escaped = rel.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     assert.match(
       idx,
-      new RegExp(`${escaped}\\?v=9\\.50\\.(?:[8-9]|\\d{2,})`),
+      new RegExp(`${escaped}\\?v=9\\.(?:50\\.(?:[8-9]|\\d{2,})|5[1-9]\\.\\d+|[6-9]\\d\\.\\d+)`),
       `${rel} için ?v>=9.50.8 index.html içinde bulunmalı`
     );
   }

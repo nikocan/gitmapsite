@@ -65,7 +65,7 @@ export const MCP_PRESETS = Object.freeze([
 const PRESET_MAP = new Map(MCP_PRESETS.map(p => [p.id, p]));
 const RETIRED_AI_PRESETS = new Set(["higgsfield", "gemini", "anthropic", "claude", "openrouter", "lmstudio", "lmstudio-cloud", "ollama", "deepseek"]);
 const RETIRED_AI_HOSTS = ["higgsfield.ai", "anthropic.com", "claude.ai", "openrouter.ai", "generativelanguage.googleapis.com", "aiplatform.googleapis.com", "lmstudio.ai", "deepseek.com", "ollama.com"];
-const RETIRED_AI_MESSAGE = "Gitmapp yalnızca OpenAI modellerini kullanır. Bu eski model bağlantısı devre dışıdır; kayıt ve anahtarını kaldırabilirsiniz.";
+const RETIRED_AI_MESSAGE = "Yapay zekâ model sağlayıcıları MCP sunucusu olarak değil, Yapay Zekâ Sağlayıcıları bölümünden yönetilir. Bu kayıt devre dışıdır; kaldırabilirsiniz.";
 function retiredAi(row) {
   if (RETIRED_AI_PRESETS.has(String(row?.preset || "").toLowerCase())) return true;
   let host;

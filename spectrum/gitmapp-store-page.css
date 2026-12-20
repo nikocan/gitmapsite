@@ -1,0 +1,1147 @@
+/* Gitmapp v9.52.0 — Keşfet İndirilebilir Video Banner & Apple App Store / Google Play Store Vitrini
+ * K2b/K2c/K7 uyumlu: kalın yan/üst/alt çizgi yok, sert gölge yok, tüm etkileşimlerde aria-label/odak, 100vh yok.
+ */
+
+.gm-gmapp-banner,
+.gm-appstore {
+  --gas-bg: #0f131a;
+  --gas-surface: rgba(24, 29, 39, 0.92);
+  --gas-surface-2: rgba(255, 255, 255, 0.06);
+  --gas-line: rgba(255, 255, 255, 0.12);
+  --gas-ink: #f4f7fb;
+  --gas-muted: #aeb9c9;
+  --gas-accent: #3b82f6;
+  --gas-accent-ink: #ffffff;
+  --gas-ok: #10b981;
+  --gas-ok-soft: rgba(16, 185, 129, 0.16);
+  --gas-ok-ink: #6ee7b7;
+  --gas-warn: #f59e0b;
+  --gas-shadow: 0 24px 60px -24px rgba(0, 0, 0, 0.65);
+  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  color: var(--gas-ink);
+  box-sizing: border-box;
+}
+
+:is(html[data-appearance="light"], :root[data-spectrum="light"], html.light) .gm-appstore {
+  --gas-bg: #f6f8fb;
+  --gas-surface: #ffffff;
+  --gas-surface-2: rgba(15, 23, 42, 0.045);
+  --gas-line: rgba(15, 23, 42, 0.11);
+  --gas-ink: #121826;
+  --gas-muted: #526075;
+  --gas-accent: #2563eb;
+  --gas-accent-ink: #ffffff;
+  --gas-ok: #059669;
+  --gas-ok-soft: rgba(16, 185, 129, 0.12);
+  --gas-ok-ink: #047857;
+  --gas-shadow: 0 18px 44px -20px rgba(15, 23, 42, 0.16);
+}
+
+.gm-gmapp-banner *,
+.gm-appstore * {
+  box-sizing: border-box;
+}
+
+/* ==================== 1. Keşfet Video Banner ==================== */
+.gm-gmapp-banner {
+  position: relative;
+  width: 100%;
+  border-radius: 26px;
+  overflow: hidden;
+  background: #0a0e16;
+  box-shadow: var(--gas-shadow);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  margin-bottom: 18px;
+}
+
+.gm-gmapp-banner-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 21 / 9;
+  min-height: 290px;
+  max-height: 430px;
+  overflow: hidden;
+  background: #080b12;
+}
+
+.gm-gmapp-banner-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.gm-gmapp-banner-scrim {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgba(6, 9, 16, 0.36) 0%, rgba(6, 9, 16, 0.08) 42%, rgba(6, 9, 16, 0.88) 100%),
+    linear-gradient(90deg, rgba(6, 9, 16, 0.62) 0%, rgba(6, 9, 16, 0.18) 56%, rgba(6, 9, 16, 0.25) 100%);
+  pointer-events: none;
+}
+
+.gm-gmapp-banner-top {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 20px;
+}
+
+.gm-gmapp-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.gm-gmapp-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 0 11px;
+  border-radius: 999px;
+  background: rgba(12, 16, 26, 0.66);
+  backdrop-filter: blur(14px);
+  color: #f8fafc;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  font-size: 11.5px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+}
+
+.gm-gmapp-kicker.is-price {
+  background: rgba(37, 99, 235, 0.9);
+  border-color: rgba(147, 197, 253, 0.45);
+  color: #ffffff;
+}
+
+.gm-gmapp-media-ctrls {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.gm-gmapp-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 38px;
+  min-height: 38px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgba(12, 16, 26, 0.64);
+  backdrop-filter: blur(14px);
+  color: #ffffff;
+  cursor: pointer;
+  transition: background-color 150ms ease, transform 150ms ease;
+}
+
+.gm-gmapp-icon-btn:hover {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.gm-gmapp-dock {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 18px 22px 20px;
+  background: rgba(12, 16, 26, 0.86);
+  backdrop-filter: blur(18px);
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.gm-gmapp-dock-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  flex: 1;
+}
+
+.gm-gmapp-squircle {
+  flex: 0 0 auto;
+  display: block;
+  width: 58px;
+  height: 58px;
+  border-radius: 15px;
+  object-fit: cover;
+  box-shadow: 0 8px 20px -8px rgba(0, 0, 0, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.gm-gmapp-dock-copy {
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+
+:is(html, body, #root) .gm-gmapp-banner .gm-gmapp-dock-copy h2 {
+  margin: 0;
+  font-size: clamp(20px, 2.3vw, 26px);
+  font-weight: 780;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  color: #ffffff;
+}
+
+.gm-gmapp-dock-copy p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.4;
+  color: #d6dfec;
+}
+
+.gm-gmapp-micro-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.gm-gmapp-micro-pills span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.09);
+  color: #e2e8f0;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.gm-gmapp-dock-acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+
+.gm-gas-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 0 18px;
+  border-radius: 999px;
+  border: 1px solid var(--gas-line);
+  background: var(--gas-surface-2);
+  color: var(--gas-ink);
+  font: 650 13.5px/1 Inter, system-ui, sans-serif;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 140ms ease, background-color 140ms ease, opacity 140ms ease;
+}
+
+.gm-gas-btn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--gas-ink) 12%, transparent);
+}
+
+.gm-gas-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.gm-gas-btn.is-primary {
+  background: #2563eb;
+  border-color: rgba(147, 197, 253, 0.35);
+  color: #ffffff;
+}
+
+.gm-gas-btn.is-primary:hover:not(:disabled) {
+  background: #1d4ed8;
+}
+
+.gm-gas-btn.is-glass {
+  background: rgba(12, 16, 26, 0.72);
+  border-color: rgba(255, 255, 255, 0.28);
+  color: #ffffff !important;
+  backdrop-filter: blur(14px);
+}
+
+.gm-gas-btn.is-glass:hover:not(:disabled) {
+  background: rgba(22, 30, 46, 0.88);
+}
+
+.gm-gas-btn.is-sm {
+  min-height: 36px;
+  padding: 0 14px;
+  font-size: 12.5px;
+}
+
+/* ==================== 2. Apple Store / Play Store Vitrin Sayfası ==================== */
+.gm-appstore {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 8px 16px calc(56px + var(--safe-b, 0px));
+  display: grid;
+  gap: 28px;
+}
+
+.gm-appstore-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.gm-appstore-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--gas-line);
+  background: var(--gas-surface);
+  color: var(--gas-ink);
+  font: 600 13.5px/1 Inter, system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.gm-appstore-topmeta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.gm-gas-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 0 11px;
+  border-radius: 999px;
+  background: var(--gas-surface-2);
+  border: 1px solid var(--gas-line);
+  color: var(--gas-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.gm-gas-pill.is-ok {
+  background: var(--gas-ok-soft);
+  border-color: color-mix(in srgb, var(--gas-ok) 35%, transparent);
+  color: var(--gas-ok-ink);
+}
+
+/* Hero Cinema Video */
+.gm-appstore-cinema {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: 620px;
+  border-radius: 26px;
+  overflow: hidden;
+  background: #070b11;
+  border: 1px solid var(--gas-line);
+  box-shadow: var(--gas-shadow);
+}
+
+.gm-appstore-cinema video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.gm-appstore-cinema-bar {
+  position: absolute;
+  top: 14px;
+  left: 16px;
+  right: 16px;
+  bottom: auto;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.gm-appstore-cinema-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(6, 9, 16, 0.56) 0%, transparent 32%);
+  pointer-events: none;
+}
+
+/* App Store Header Row */
+.gm-appstore-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 20px;
+  padding: 22px;
+  border-radius: 24px;
+  background: var(--gas-surface);
+  border: 1px solid var(--gas-line);
+}
+
+.gm-appstore-appicon {
+  flex: 0 0 auto;
+  width: 96px;
+  height: 96px;
+  border-radius: 24px;
+  object-fit: cover;
+  border: 1px solid var(--gas-line);
+  box-shadow: 0 12px 26px -12px rgba(0, 0, 0, 0.45);
+}
+
+.gm-appstore-titlebox {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.gm-appstore-titlebox h1 {
+  margin: 0;
+  font-size: clamp(28px, 3.8vw, 40px);
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  color: var(--gas-ink);
+}
+
+.gm-appstore-subtitle {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.45;
+  color: var(--gas-muted);
+}
+
+.gm-appstore-devline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--gas-muted);
+}
+
+.gm-appstore-devline strong {
+  color: var(--gas-accent);
+  font-weight: 650;
+}
+
+.gm-appstore-pricebox {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  flex: 0 0 auto;
+  min-width: 170px;
+}
+
+.gm-appstore-price {
+  font-size: clamp(28px, 3.2vw, 36px);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: var(--gas-ink);
+}
+
+.gm-appstore-price small {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--gas-muted);
+  margin-left: 4px;
+}
+
+.gm-appstore-header-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+/* 6-Column Metadata Strip */
+.gm-appstore-meta {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  margin: 0;
+  padding: 16px 8px;
+  border-radius: 20px;
+  background: var(--gas-surface);
+  border: 1px solid var(--gas-line);
+}
+
+.gm-appstore-meta > div {
+  display: grid;
+  gap: 4px;
+  padding: 2px 12px;
+  text-align: center;
+  border-left: 1px solid var(--gas-line);
+  min-width: 0;
+}
+
+.gm-appstore-meta > div:first-child {
+  border-left: 0;
+}
+
+.gm-appstore-meta dt {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--gas-muted);
+  text-transform: uppercase;
+}
+
+.gm-appstore-meta dd {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 750;
+  color: var(--gas-ink);
+}
+
+.gm-appstore-meta small {
+  font-size: 11px;
+  color: var(--gas-muted);
+}
+
+/* Section Headings */
+.gm-appstore-sec {
+  display: grid;
+  gap: 16px;
+}
+
+.gm-appstore-sec-hd {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.gm-appstore-sec-hd h2 {
+  margin: 0;
+  font-size: clamp(20px, 2.5vw, 26px);
+  font-weight: 760;
+  letter-spacing: -0.025em;
+  color: var(--gas-ink);
+}
+
+.gm-appstore-sec-hd p {
+  margin: 4px 0 0;
+  font-size: 14px;
+  color: var(--gas-muted);
+}
+
+/* Play Store / App Store Screenshot Carousel */
+.gm-gas-carousel-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.gm-gas-carousel-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 38px;
+  min-height: 38px;
+  border-radius: 999px;
+  border: 1px solid var(--gas-line);
+  background: var(--gas-surface);
+  color: var(--gas-ink);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.gm-gas-carousel-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.gm-gas-track {
+  display: flex;
+  gap: 16px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  touch-action: manipulation;
+  padding: 4px 2px 10px;
+  scrollbar-width: thin;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .gm-gas-track {
+    scroll-behavior: smooth;
+  }
+}
+
+.gm-gas-slide {
+  flex: 0 0 clamp(260px, 44vw, 480px);
+  scroll-snap-align: start;
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+}
+
+.gm-gas-slide.is-phone {
+  flex: 0 0 clamp(190px, 24vw, 250px);
+}
+
+.gm-gas-shot-btn {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 1px solid var(--gas-line);
+  border-radius: 20px;
+  overflow: hidden;
+  background: #0b0f17;
+  cursor: zoom-in;
+  box-shadow: 0 14px 32px -20px rgba(0, 0, 0, 0.5);
+  transition: transform 160ms ease;
+}
+
+.gm-gas-shot-btn:hover {
+  transform: translateY(-2px);
+}
+
+.gm-gas-shot-btn img {
+  display: block;
+  width: 100%;
+  height: 290px;
+  object-fit: cover;
+  object-position: center top;
+}
+
+.gm-gas-slide.is-phone .gm-gas-shot-btn img {
+  height: 290px;
+  object-fit: contain;
+  background: #0c1018;
+}
+
+.gm-gas-slide figcaption {
+  display: grid;
+  gap: 2px;
+  padding-inline: 2px;
+}
+
+.gm-gas-slide figcaption b {
+  font-size: 13.5px;
+  color: var(--gas-ink);
+}
+
+.gm-gas-slide figcaption small {
+  font-size: 12px;
+  color: var(--gas-muted);
+}
+
+.gm-gas-markers {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.gm-gas-markers button {
+  position: relative;
+  min-width: 24px;
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+
+.gm-gas-markers button::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--gas-muted) 45%, transparent);
+  transition: width 160ms ease, background-color 160ms ease;
+}
+
+.gm-gas-markers button[aria-current="true"]::before {
+  width: 22px;
+  background: var(--gas-accent);
+}
+
+/* Feature Grid */
+.gm-gas-features {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 14px;
+}
+
+.gm-gas-feat-card {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  padding: 18px;
+  border-radius: 20px;
+  background: var(--gas-surface);
+  border: 1px solid var(--gas-line);
+}
+
+.gm-gas-feat-ic {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--gas-accent) 16%, transparent);
+  color: var(--gas-accent);
+}
+
+.gm-gas-feat-card h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 720;
+  color: var(--gas-ink);
+}
+
+.gm-gas-feat-card p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--gas-muted);
+}
+
+/* Download Grid */
+.gm-gas-dl-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(245px, 1fr));
+  gap: 14px;
+}
+
+.gm-gas-dl-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px;
+  border-radius: 20px;
+  background: var(--gas-surface);
+  border: 1px solid var(--gas-line);
+}
+
+.gm-gas-dl-card.is-featured {
+  background:
+    radial-gradient(circle at 90% 10%, rgba(59, 130, 246, 0.16), transparent 55%),
+    var(--gas-surface);
+  border-color: color-mix(in srgb, var(--gas-accent) 42%, var(--gas-line));
+}
+
+.gm-gas-dl-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.gm-gas-dl-head h3 {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 720;
+  color: var(--gas-ink);
+}
+
+.gm-gas-dl-card p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--gas-muted);
+  flex: 1;
+}
+
+.gm-gas-hash {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 9px;
+  border-radius: 10px;
+  background: var(--gas-surface-2);
+  font-size: 11px;
+  color: var(--gas-muted);
+}
+
+.gm-gas-hash code {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.gm-gas-dl-acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Developable Callout */
+.gm-gas-devbox {
+  display: grid;
+  gap: 16px;
+  padding: 22px;
+  border-radius: 22px;
+  background:
+    radial-gradient(circle at 8% 0%, rgba(16, 185, 129, 0.14), transparent 45%),
+    radial-gradient(circle at 92% 100%, rgba(59, 130, 246, 0.16), transparent 50%),
+    var(--gas-surface);
+  border: 1px solid var(--gas-line);
+}
+
+.gm-gas-devbox-hd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.gm-gas-devbox-hd h3 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 760;
+  color: var(--gas-ink);
+}
+
+.gm-gas-devbox-hd p {
+  margin: 4px 0 0;
+  font-size: 13.5px;
+  color: var(--gas-muted);
+}
+
+.gm-gas-devsteps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.gm-gas-devsteps li {
+  display: flex;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--gas-surface-2);
+}
+
+.gm-gas-devsteps li span {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: var(--gas-accent);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.gm-gas-devsteps li b {
+  display: block;
+  font-size: 13px;
+  color: var(--gas-ink);
+}
+
+.gm-gas-devsteps li small {
+  display: block;
+  font-size: 12px;
+  color: var(--gas-muted);
+  margin-top: 2px;
+}
+
+/* Updates & License Panels */
+.gm-gas-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  gap: 16px;
+}
+
+.gm-gas-panel {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  padding: 20px;
+  border-radius: 22px;
+  background: var(--gas-surface);
+  border: 1px solid var(--gas-line);
+}
+
+.gm-gas-panel h3 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 740;
+  color: var(--gas-ink);
+}
+
+.gm-gas-panel p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--gas-muted);
+}
+
+.gm-gas-upd-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--gas-surface-2);
+  font-size: 13px;
+  color: var(--gas-ink);
+}
+
+.gm-gas-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--gas-muted);
+  cursor: pointer;
+}
+
+.gm-gas-notes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+}
+
+.gm-gas-notes li {
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--gas-surface-2);
+  font-size: 12.5px;
+  color: var(--gas-muted);
+}
+
+.gm-gas-notes li b {
+  color: var(--gas-ink);
+}
+
+.gm-gas-license-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.gm-gas-input {
+  flex: 1 1 200px;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: 12px;
+  border: 1px solid var(--gas-line);
+  background: var(--gas-surface-2);
+  color: var(--gas-ink);
+  font: 500 13.5px/1 Inter, system-ui, sans-serif;
+}
+
+.gm-gas-key {
+  display: inline-flex;
+  align-items: center;
+  padding: 7px 12px;
+  border-radius: 10px;
+  background: var(--gas-ok-soft);
+  color: var(--gas-ok-ink);
+  font: 700 13px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.gm-gas-privacy {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.gm-gas-privacy > div {
+  display: flex;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 16px;
+  background: var(--gas-surface);
+  border: 1px solid var(--gas-line);
+}
+
+.gm-gas-privacy b {
+  display: block;
+  font-size: 13.5px;
+  color: var(--gas-ink);
+}
+
+.gm-gas-privacy small {
+  display: block;
+  font-size: 12px;
+  color: var(--gas-muted);
+  margin-top: 2px;
+}
+
+/* Lightbox & Checkout Dialogs */
+.gm-gas-dialog {
+  max-width: min(980px, calc(100vw - 24px));
+  width: 100%;
+  padding: 0;
+  border: 1px solid var(--gas-line);
+  border-radius: 22px;
+  background: var(--gas-surface);
+  color: var(--gas-ink);
+  box-shadow: var(--gas-shadow);
+}
+
+.gm-gas-dialog::backdrop {
+  background: rgba(5, 8, 15, 0.72);
+  backdrop-filter: blur(8px);
+}
+
+.gm-gas-dialog-inner {
+  display: grid;
+  gap: 14px;
+  padding: 18px;
+}
+
+.gm-gas-dialog-hd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.gm-gas-dialog-hd b {
+  font-size: 16px;
+}
+
+.gm-gas-lightbox-img {
+  display: block;
+  width: 100%;
+  max-height: 70vh;
+  object-fit: contain;
+  border-radius: 14px;
+  background: #080b12;
+}
+
+.gm-gas-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.gm-gas-field {
+  display: grid;
+  gap: 5px;
+}
+
+.gm-gas-field label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--gas-muted);
+}
+
+/* Visually hidden helper */
+.gm-gas-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Accessible focus rings (K2c compliant: soft glow, Highlight only in forced-colors) */
+:is(.gm-gmapp-banner, .gm-appstore, .gm-gas-dialog) :is(button, a, input, select):focus-visible {
+  outline: 0;
+  box-shadow: 0 0 0 3px color-mix(in srgb, #3b82f6 48%, transparent);
+}
+
+@media (forced-colors: active) {
+  :is(.gm-gmapp-banner, .gm-appstore, .gm-gas-dialog) :is(button, a, input, select):focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+}
+
+/* Responsive */
+@media (max-width: 960px) {
+  .gm-appstore-meta {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    row-gap: 12px;
+  }
+  .gm-appstore-meta > div:nth-child(4) {
+    border-left: 0;
+  }
+  .gm-gas-split,
+  .gm-gas-devsteps,
+  .gm-gas-privacy {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 760px) {
+  .gm-gmapp-banner-stage {
+    aspect-ratio: 16 / 10;
+    min-height: 200px;
+  }
+  .gm-gmapp-dock {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 16px;
+  }
+  .gm-gmapp-dock-acts {
+    justify-content: flex-start;
+  }
+  .gm-appstore {
+    padding: 6px 10px calc(48px + var(--safe-b, 0px));
+    gap: 20px;
+  }
+  .gm-appstore-header {
+    flex-direction: column;
+    padding: 16px;
+  }
+  .gm-appstore-pricebox {
+    align-items: flex-start;
+    min-width: 0;
+  }
+  .gm-appstore-meta {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .gm-appstore-meta > div:nth-child(odd) {
+    border-left: 0;
+  }
+  .gm-gas-form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .gm-gas-shot-btn img {
+    height: 220px;
+  }
+}

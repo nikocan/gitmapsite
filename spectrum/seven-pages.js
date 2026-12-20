@@ -87,7 +87,7 @@ function HomePage(props){
   });
  }
  function pickStartCard(card,cardKind){
-  if(cardKind==="assistant"){focusDiscover("Asistan");return}
+  if(cardKind==="assistant"){openAssistantSeed({name:card.name||card.label,goal:card.prompt});return}
   setKind(cardKind);setShowcase(cardKind);updateDraft(card.prompt);focusInput();
  }
  function chooseShowcase(next){
@@ -283,7 +283,7 @@ function AuthScreen({auth,health,toast,reason,close}){
  return html`<dialog ref=${ref} class="authx work-auth" onCancel=${e=>{e.preventDefault();close()}} aria-label="Gitmapp hesabı"><button class="authx-x ib" onClick=${close} title="Kapat"><${Icon} n="x" s=${17}/></button>
   <div class="authx-l"><div class="authx-logo"><${BrandMark} s=${40} label="Gitmapp"/><${Wordmark} s=${26}/></div>
    <div class="authx-f"><${AuthBox} auth=${auth} health=${health} toast=${toast} reason=${reason==="__kayit"?"":reason} initMode=${reason==="__kayit"?"kayit":undefined} onDone=${close}/>
-    <${GuideLink} topic="oturum" label="Giriş ve hesap kılavuzu"/><p class="authx-legal">Devam ederek <a href="#guncel">Kullanım Koşulları</a> ve <a href="#guncel">Gizlilik Politikası</a>'nı kabul etmiş olursun.</p></div></div>
+    <${GuideLink} topic="oturum" label="Giriş ve hesap kılavuzu"/><p class="authx-legal">Devam ederek <a href="yasal/#kullanim-kosullari" target="_blank" rel="noopener">Kullanım Koşulları</a> ve <a href="yasal/#gizlilik" target="_blank" rel="noopener">Gizlilik Politikası</a>'nı kabul etmiş olursun.</p></div></div>
  </dialog>`;
 }
 
@@ -1642,14 +1642,21 @@ function ModelBrowser({models,auth,choice,onChoose,platformOnly=false}){
    panel.showPopover();
    const leave=()=>closeRef.current();addEventListener("gm:buy",leave);
    const unwatch=trigger instanceof HTMLElement&&trigger.matches("button")?watchComposerPopup(panel,trigger,{limit:560,modal:true}):null;
-   if(!unwatch)Object.assign(panel.style,{left:"50%",top:"16px",transform:"translateX(-50%)"});
+   if(window.innerWidth<=820){
+    panel.dataset.mobileSheet="true";
+    panel.style.left="";
+    panel.style.top="";
+    panel.style.transform="";
+   }else if(!unwatch){
+    Object.assign(panel.style,{left:"50%",top:"16px",transform:"translateX(-50%)"});
+   }
    panel.querySelector('button[aria-pressed="true"],.copilot-option,.gpt-choices button')?.focus({preventScroll:true});
    const outside=event=>{if(panel.contains(event.target)||trigger?.contains(event.target))return;restoreFocus.current=false;closeRef.current()};
    const escape=event=>{if(event.key==="Escape"&&!event.defaultPrevented){event.preventDefault();event.stopPropagation();closeRef.current()}};
    document.addEventListener("pointerdown",outside);
    document.addEventListener("keydown",escape,true);
    return ()=>{
-    removeEventListener("gm:buy",leave);unwatch?.();document.removeEventListener("pointerdown",outside);document.removeEventListener("keydown",escape,true);
+    removeEventListener("gm:buy",leave);unwatch?.();delete panel.dataset.mobileSheet;document.removeEventListener("pointerdown",outside);document.removeEventListener("keydown",escape,true);
     if(panel.matches(":popover-open"))panel.hidePopover();
     if(restoreFocus.current&&trigger?.isConnected)trigger.focus({preventScroll:true});
    };

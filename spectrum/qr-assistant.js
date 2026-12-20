@@ -203,6 +203,16 @@
       return html`<section class="qra-shelf" aria-labelledby="gm-apps-title">
         <div class="qra-shelf-h"><h2 id="gm-apps-title">Gitmapp Uygulamaları</h2><small>Gitmapp ekibinin yaptığı, hemen kullanıma hazır uygulamalar</small></div>
         <article class="qra-app">
+          <div class="qra-app-art" aria-hidden="true"><div class="qra-app-phone"><img src="pwa/icon-192.png?v=corp3" width="52" height="52" alt="" style=${{ borderRadius: "14px", display: "block" }}/><span>$990 · Tam Sürüm</span></div></div>
+          <div class="qra-app-b">
+            <span class="qra-kicker">Resmi Sürüm · Güncellemelere Açık</span>
+            <h3>Gitmapp Uygulaması</h3>
+            <p>Uygulama, web sitesi ve oyun stüdyosunu indirilebilir tanıtım ve kurulum paketiyle al. İndirdikten sonra güncellemelere açık kalır ve Gitmapp içinde doğrudan geliştirilebilir.</p>
+            <ul class="qra-app-f"><li>Oti sesli ve yazılı 5 aşamalı yürütme</li><li>Android APK, iOS Profili, PWA ve ZIP</li><li>Canlı /api/app/updates güncelleme kanalı</li><li>Gitmapp Stüdyo içinde geliştirilebilir</li></ul>
+            <button class="btn" type="button" onClick=${() => { track("gitmapp_app_open", { app: "gitmapp" }); go("app/gitmapp"); }}><${Icon} n="download" s=${15}/> $990 · İncele ve İndir</button>
+          </div>
+        </article>
+        <article class="qra-app">
           <div class="qra-app-art" aria-hidden="true"><div class="qra-app-phone"><${Icon} n="scan" s=${40}/><span>Okut · konuş</span></div></div>
           <div class="qra-app-b">
             <span class="qra-kicker">Yeni · Ücretsiz kurulum</span>

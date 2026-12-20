@@ -1,6 +1,6 @@
 # AI Üretim Mimarisi ve 6 Kapılı Doğrulama Koşum Takımı
 
-**Sürüm:** v9.50.14 · **Tarih:** 20 Aralık 2026 · **Durum:** Faz 1–4 ve Stüdyo arayüz panelleri tamamlandı (v9.50.11–v9.50.14)
+**Sürüm:** v9.52.3 · **Tarih:** 20 Aralık 2026 · **Durum:** Faz 1–4 ve Stüdyo arayüz panelleri tamamlandı (v9.52.3 ile `main`'e birleştirildi)
 
 Bu belge, YouTube geliştirici kanalları/yorumları, Reddit (`r/vibecoding`, `r/lovable`, `r/gamedev`, `r/webdev`, `r/AI_Agents`), Hacker News, 2025–2026 sektör raporları ve açık kaynak GitHub repolarından derlenen bulguları Gitmapp'in üretim mimarisine eşler. Amaç, kullanıcıların **%70 duvarı**, **ölüm döngüsü (doom loop)**, **bağlam çürümesi (context rot)** ve **güvenlik/izolasyon açıklarına** takılmadan fikirden yayına güvenli ve hızlı ulaşmasını sağlamaktır.
 

@@ -12,6 +12,7 @@ const { businessSkillInstructions } = businessCatalog;
 import { MAX_PROJECT_HTML, linkedRepo, registerVersions } from "./version-control.mjs";
 import { detectBackendIntent, extractCapturedReferenceContext, isDomainPivotOrFullRewrite, isWebReferenceConversion, prepareHtmlForModel, restoreHtmlPlaceholders } from "./html-context.mjs";
 import { publishedBackendScript, registerAppBackend } from "./app-backend.mjs";
+import { buildRuntimeRepairPrompt, findChromeBinary, shouldRunRuntimeVerify, verifyArtifactRuntime } from "./runtime-verifier.mjs";
 import { registerReleases } from "./releases.mjs";
 import { extractJsonObject, agentTodosWithRecovery, AGENT_TODOS_REPAIR, parseAgentTodos, parseStudioPlan, studioPlanReview, studioPlanTarget, STUDIO_COLLABORATION, GEN_SYSTEM, VISUAL_SYSTEM, KIND_RULES, BUILTIN_BACKEND_RULE, deviceRule, connRules, scopeRule, profileRelevant, buildBudget, levelRule } from "./prompts.mjs";
 import { detectLeakedCode, inspectDocumentTags, inspectScripts, scriptErrors } from "./quality.mjs";
@@ -71,6 +72,7 @@ import { registerWorkspaceConnectors } from "./workspace-connectors.mjs";
 import { registerMcpConnections } from "./mcp-connections.mjs";
 import { registerHostingWorkspace } from "./hosting-workspace.mjs";
 import { registerHostingerDeploy } from "./hostinger-deploy.mjs";
+import { registerFullstackBundle } from "./fullstack-bundle.mjs";
 import { registerFieldSales } from "./field-sales.mjs";
 import { registerDotFactory } from "./dot-factory.mjs";
 import { registerToolsCatalog } from "./agent-tools-catalog.mjs";
@@ -1013,7 +1015,7 @@ function jobSubscribe(res, cors, j) {
   if (j.text) w({ t: "delta", d: j.text });
   if (j.status === "done") { w({ t: "done", ...j.result }); res.end(); return; }
   if (j.status !== "running") { w({ t: "error", error: j.error || "İş tamamlanamadı", status: j.code || 500, cancelled: j.status === "canceled", outcome: j.status, execution: j.execution || j.result?.execution, ...(j.result?.commit ? { commit: j.result.commit } : {}) }); res.end(); return; }
-  j.subs.add(w); const hb = setInterval(() => { if (!res.writableEnded) res.write(": ping\n\n"); }, 15000);
+  j.subs.add(w); const hb = setInterval(() => { if (!res.writableEnded) res.write(": ping\n\n"); }, 15000); hb.unref?.();
   const off = () => { clearInterval(hb); j.subs.delete(w); };
   const end = () => { off(); if (!res.writableEnded) res.end(); };
   res.once("close", () => { off(); j.ends.delete(end); }); j.ends.add(end);
@@ -1130,7 +1132,7 @@ async function aiStream({ res, cors }, rt, messages, finish, filterDelta) {
   const feed = activityFeed(rt); feed.connect(ev);
   const publish = (data) => ev({ t: "execution", data });
   if (rt.observation) { rt.observation.publish = publish; publish(studioExecution(rt)); }
-  const hb = setInterval(() => { if (!res.writableEnded) res.write(": ping\n\n"); }, 15000);
+  const hb = setInterval(() => { if (!res.writableEnded) res.write(": ping\n\n"); }, 15000); hb.unref?.();
   try {
     activity(rt, "context", "İstek ve açık proje bağlamı hazırlandı.", "completed", "context", { phase: "explore", detail: rt.chatOnly ? "Sohbet bağlamı" : "Proje bağlamı" });
     await prepareTask(rt);
@@ -1159,7 +1161,7 @@ async function runSseJsonTask({ res, cors }, rt, runFn) {
   if (rt) rt.signal = signal;
   res.writeHead(200, { "Content-Type": "text/event-stream; charset=utf-8", "Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no", Connection: "keep-alive", ...cors });
   const ev = (o) => { if (!res.destroyed && !res.writableEnded) res.write("data: " + JSON.stringify(o) + "\n\n"); };
-  const hb = setInterval(() => { if (!res.writableEnded) res.write(": ping\n\n"); }, 12000);
+  const hb = setInterval(() => { if (!res.writableEnded) res.write(": ping\n\n"); }, 12000); hb.unref?.();
   try {
     const result = await runFn(ev, signal);
     signal.throwIfAborted();
@@ -1398,6 +1400,77 @@ async function repairScripts(rt, out) {
   } catch (e) { rt.signal?.throwIfAborted(); console.warn(new Date().toISOString(), "otomatik onarım başarısız:", e.message); }
   activity(rt, "script-repair", "Otomatik düzeltme sorunu çözemedi; taslak kontrol hatalarıyla bırakıldı.", "failed", "check", { phase: "verify", detail: "Onarım başarısız" });
   return verifiedArtifact({ ...out, ...(errs.length ? { scriptErrors: errs.map(e => e.message) } : {}) });
+}
+// Aşama 2 (v9.50.10): Gerçek headless Chromium CDP çalışma doğrulaması + 1 kez otomatik onarım (ek kredi düşmez).
+async function verifyAndRepairRuntime(rt, out, { kind = "app", prompt = "", settings = {} } = {}) {
+  rt.signal?.throwIfAborted();
+  if (!shouldRunRuntimeVerify(E, settings) || (out.scriptErrors && out.scriptErrors.length)) return out;
+  activity(rt, "runtime-verify", "Uygulamayı gerçek headless Chromium tarayıcısında açıp test ediyorum.", "running", "check", { phase: "verify", detail: "Çalışma zamanı testi" });
+  const report = await verifyArtifactRuntime(out.html, { kind, prompt, timeoutMs: 7000 });
+  if (!report.ran) {
+    activity(rt, "runtime-verify", "Tarayıcı doğrulaması atlandı.", "waiting", "check", { phase: "verify", detail: report.reason || "Chrome kullanılamıyor" });
+    return out;
+  }
+  if (report.passed) {
+    activity(rt, "runtime-verify", `Headless Chromium'da ${report.durationMs} ms içinde hatasız açıldı.`, "completed", "check", { phase: "verify", detail: report.clickedCount ? `${report.clickedCount} güvenli tıklama denendi` : "0 çalışma zamanı hatası" });
+    return verifiedArtifact({ ...out, runtimeReport: report });
+  }
+  const summary = report.issues.slice(0, 2).join(" · ") || "Çalışma zamanı hatası";
+  activity(rt, "runtime-verify", `Tarayıcıda sorun bulundu: ${summary}`, "failed", "check", { phase: "verify", detail: `${report.issues.length} sorun` });
+  try {
+    const escalate = Boolean(rt.orchestrator?.plannerModel);
+    const r2 = escalate
+      ? {
+          ...rt,
+          observation: null,
+          model: rt.orchestrator.plannerModel,
+          base: rt.orchestrator.plannerBase || rt.base,
+          key: rt.orchestrator.plannerKey || rt.key,
+          upstream: rt.orchestrator.plannerUpstream || undefined,
+          reasoningEffort: rt.orchestrator.plannerEffort || rt.reasoningEffort,
+          maxTokens: 8000,
+          autoContinue: false,
+        }
+      : { ...rt, observation: null, maxTokens: 8000, autoContinue: false };
+    const prep = prepareHtmlForModel(out.html, { model: r2.model, mode: "build" });
+    const ask = buildRuntimeRepairPrompt(report, { kind });
+    activity(rt, "runtime-repair", "Bulunan tarayıcı çalışma zamanı hatası otomatik onarılıyor.", "running", "model", { phase: "verify", detail: escalate ? rt.orchestrator.plannerModel : "Otomatik çalışma zamanı onarımı" });
+    const { text } = await chatWith(r2, [{ role: "system", content: "Sen dikkatli bir HTML ve JavaScript çalışma zamanı hata düzelticisisin." + PATCH_RULE + prep.note }, { role: "user", content: "Mevcut dosya:\n" + prep.html }, { role: "user", content: ask }], 8000, rt.signal);
+    rt.signal?.throwIfAborted();
+    let html = null;
+    if (/<<<\s*ARA/.test(text)) {
+      let r = applyPatches(prep.html, text);
+      if (r.ok > 0) html = restoreHtmlPlaceholders(r.html, prep.placeholders);
+      else if (prep.compacted) { r = applyPatches(out.html, text); if (r.ok > 0) html = r.html; }
+    } else if (/<!DOCTYPE html|<html/i.test(text)) {
+      try { html = restoreHtmlPlaceholders(extractHtml(text, {}).html, prep.placeholders); } catch {}
+    }
+    if (html) {
+      const syntaxAfter = inspectScripts(html);
+      if (syntaxAfter.errorCount === 0) {
+        const recheck = await verifyArtifactRuntime(html, { kind, prompt, timeoutMs: 7000 });
+        if (recheck.ran && (recheck.passed || recheck.issues.length < report.issues.length)) {
+          const fixed = recheck.passed;
+          activity(rt, "runtime-repair", fixed ? "Çalışma zamanı hatası otomatik onarıldı ve Chromium'da doğrulandı." : "Bazı çalışma zamanı sorunları azaltıldı; kalan bulgular rapora eklendi.", fixed ? "completed" : "failed", "check", { phase: "verify", detail: fixed ? "Chromium testi geçti" : `${recheck.issues.length} sorun kaldı` });
+          return verifiedArtifact({
+            ...out,
+            html,
+            runtimeReport: recheck,
+            runtimeRepair: { attempted: true, fixed, beforeIssues: report.issues.length, afterIssues: recheck.issues.length },
+          });
+        }
+      }
+    }
+  } catch (e) {
+    rt.signal?.throwIfAborted();
+    console.warn(new Date().toISOString(), "runtime auto-repair başarısız:", e?.message || e);
+  }
+  activity(rt, "runtime-repair", "Otomatik çalışma zamanı onarımı sorunu çözemedi; bulgular rapora eklendi.", "failed", "check", { phase: "verify", detail: "Onarım başarısız" });
+  return verifiedArtifact({
+    ...out,
+    runtimeReport: report,
+    runtimeRepair: { attempted: true, fixed: false, beforeIssues: report.issues.length, afterIssues: report.issues.length },
+  });
 }
 function applyPatches(cur, text) {
   const re = /<<<\s*ARA[^\n]*\n([\s\S]*?)\n={3,}[^\n]*\n([\s\S]*?)\n?>>>\s*YAZ/g;
@@ -2136,7 +2209,8 @@ route("POST", "/api/ai/generate", async (ctx) => {
     if (!patch && prepared?.compacted) rawOut.html = restoreHtmlPlaceholders(rawOut.html, prepared.placeholders);
     const healed = ((cur && !refConversion) || body.settings?.autoHeal === false) ? { html: rawOut.html, healed: [] } : healArtifactMarkup(rawOut.html, { kind });
     rawOut.html = healed.html;
-    const out = await repairScripts(rt, rawOut);
+    const repaired = await repairScripts(rt, rawOut);
+    const out = await verifyAndRepairRuntime(rt, repaired, { kind, prompt: plan || prompt, settings: body.settings });
     const supervisor = auditArtifactWithSupervisors(out.html, { kind, blueprint: agIntent, healed: healed.healed, prompt: plan || prompt, previousHtml: cur });
     const findings = supervisor.supervisors.flatMap(item => item.checks).filter(check => check.status !== "passed");
     activity(rt, "design-checks", findings.length ? "Dosya kontrolünde " + findings.length + " bulgu var." : "Dosya kontrolleri tamamlandı.",
@@ -2167,6 +2241,16 @@ route("POST", "/api/ai/generate", async (ctx) => {
   if (!String(out.text || "").trim()) out = await rescueEmpty(rt, messages, out, () => {}, rt.signal);
   completeModel(rt);
   return { ...(await fin(out)), execution: studioExecution(rt) };
+});
+// Aşama 2 (v9.50.10): İsteğe bağlı canlı headless Chromium çalışma zamanı doğrulaması
+route("POST", "/api/ai/verify-runtime", async ({ body, user }) => {
+  need(user, 401, "Giriş yapın");
+  useAi("rt:" + user.id, 60, false, user);
+  const html = str(body?.html, MAX_PROJECT_HTML, "HTML", true);
+  const kind = kindOf(body?.kind);
+  const prompt = str(body?.prompt, 2000, "İstek") || "";
+  const report = await verifyArtifactRuntime(html, { kind, prompt, timeoutMs: 8000 });
+  return { ...report, chromeAvailable: Boolean(findChromeBinary(E)) };
 });
 // Return a bounded property patch. The editor owns the target and applies it after review.
 const designChoices = DESIGN_CHOICES;
@@ -3590,6 +3674,7 @@ registerHostingerDeploy({
   allowLocal: E.HOSTINGER_DEPLOY_ALLOW_LOCAL === "1" || E.DEPO_ALLOW_LOCAL === "1",
   scriptPath: path.resolve(path.dirname(new URL(import.meta.url).pathname), "../scripts/setup-hostinger-vps.sh")
 });
+registerFullstackBundle({ db, route, need, ownApp, ghApi, slugify, appHost: CFG.appHost, useAi });
 publishHosting = registerPublishHosting({
   db, route, need, ownApp, encKey, decKey,
   readKey: (uid, provider) => {
@@ -4468,11 +4553,18 @@ function mailCfg() {
 }
 const mailReady = () => { const c = mailCfg(); return !!(c.outbox || c.resend || c.host); };
 const mailErrTr = (m) => /ENOTFOUND|getaddrinfo/.test(m) ? "SMTP sunucu adı bulunamadı (" + m.slice(0, 80) + ")" : /ECONNREFUSED|ETIMEDOUT|zaman aşımı/.test(m) ? "SMTP sunucusuna bağlanılamadı; port (465/587) ve güvenlik duvarını kontrol et" : m.slice(0, 240);
+const mailInFlight = new Set();
 async function deliverMail(id) {
-  const row = q("SELECT * FROM mail_log WHERE id=?").get(id); if (!row || row.status === "gonderildi" || !row.body) return;
-  let msg; try { msg = JSON.parse(decKey(row.body)); } catch { q("UPDATE mail_log SET status='hata', error='İçerik okunamadı', body=NULL WHERE id=?").run(id); return; }
-  try { const r = await sendMail(mailCfg(), msg); q("UPDATE mail_log SET status='gonderildi', via=?, error=NULL, body=NULL, sent=datetime('now'), tries=tries+1 WHERE id=?").run(r.via, id); }
-  catch (e) { const t = row.tries + 1; q("UPDATE mail_log SET status=?, error=?, tries=? WHERE id=?").run(t >= 4 ? "hata" : "bekliyor", mailErrTr(String(e.message || e)), t, id); }
+  if (mailInFlight.has(id)) return;
+  mailInFlight.add(id);
+  try {
+    const row = q("SELECT * FROM mail_log WHERE id=?").get(id); if (!row || row.status === "gonderildi" || !row.body) return;
+    let msg; try { msg = JSON.parse(decKey(row.body)); } catch { q("UPDATE mail_log SET status='hata', error='İçerik okunamadı', body=NULL WHERE id=?").run(id); return; }
+    try { const r = await sendMail(mailCfg(), msg); q("UPDATE mail_log SET status='gonderildi', via=?, error=NULL, body=NULL, sent=datetime('now'), tries=tries+1 WHERE id=?").run(r.via, id); }
+    catch (e) { const t = row.tries + 1; q("UPDATE mail_log SET status=?, error=?, tries=? WHERE id=?").run(t >= 4 ? "hata" : "bekliyor", mailErrTr(String(e.message || e)), t, id); }
+  } finally {
+    mailInFlight.delete(id);
+  }
 }
 // Kuyruğa al ve hemen göndermeyi dene; içerik (bağlantılar dahil) şifreli saklanır, gönderilince silinir
 function mailTo(to, kind, tpl) {
