@@ -2531,7 +2531,7 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
           `}
         </div>
         ${busy && html`<div class="ag-web-progress" role="progressbar" aria-label="Sayfa yükleniyor"><span></span></div>`}
-        ${((activeUrl && !showResults) || captureHint) && html`
+        ${(((captureHint && (captureHint.components || captureHint.images || captureHint.design || captureHint.full)) || referencePicking) && !showResults) && html`
           <div class="gm-web-smart-capture-bar" role="toolbar" aria-label="Akıllı web yakalama">
             <button type="button" class=${"gm-wsc-btn" + (captureHint?.design ? " is-hint" : "")} disabled=${busy || capturing || !activeUrl} title="Tasarım düzeni, renk ve tipografi DNA’sını yakala" onClick=${() => magicCapture({ addToQueueOnly: false })}>
               <${Icon} n="dna" s=${13}/><span>Tasarım & Düzen</span>
