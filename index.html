@@ -170,7 +170,7 @@
 <script src="spectrum/agent-phone-studio.js?v=9.49.0"></script>
 <script src="spectrum/assistant-ecosystem.js?v=9.12.0"></script>
 <script src="spectrum/agent-mcp-actions.js?v=9.37.0"></script>
-<script src="spectrum/dot-factory.js?v=9.38.0"></script>
+<script src="spectrum/dot-factory.js?v=9.44.1"></script>
 <script src="spectrum/admin-command-studio.js?v=9.21.1"></script>
 <script src="spectrum/repo-pipeline.js?v=6.102.0"></script>
 <script src="spectrum/code-workspace.js?v=9.24.0"></script>
@@ -349,6 +349,16 @@ const CHANGELOG=[
   "Stüdyo ve sağ panel üst çubukları Claude Code tarzında tek satıra (48px) ve bağlama duyarlı eylemlere indirgendi; tekrarlayan Web, Plan, QR ve Oti 3’lü düğmeleri temizlendi.",
   "Web Yakalama geliştirildi: ilham veren başlangıç ekranı, sürükle-bırak görsel bırakma alanı, tema/ruh hali ve renk kilitleme ile sayfa görsellerini tek tıkla ya da sürükle-bırakla Web sitesi, Uygulama veya Oyuna dönüştürme eklendi.",
   "Kabuk tablolarındaki iç içe geçme/düğme sıkışması, Plan başlık-düğme çakışması, Akış/Git8 taşmaları ve iPad sol menü üst güvenli alan (safe-area) kesilmesi giderildi."
+ ]},
+ {v:"9.49.2",date:"2026-12-20",items:[
+  "Stüdyo artık ürettiği her projede “Özgünlük denetimi” adımını gösterir: hazır mor-pembe gradyan, emoji ikon, her yüzeyde cam efekti, değiştirilmemiş Tailwind paleti, Lorem ipsum gibi yer tutucular ve kalıp başlıklar taranır; bulunan her iz için ne yapılabileceği yazılır.",
+  "Üretim ve Kod Ajanı, projeye özgü tip ölçeği, boşluk sistemi ve renk rolleri kurmaya yönlendirilir; böylece çıktılar birbirine daha az benzer. Bu kalıplardan birini açıkça istersen aynen uygulanır ve denetlenmez.",
+  "Gitmapp’in varsayılan görünümü tek bir DESIGN.md dosyasında toplandı; ajanlar arayüze dokunan işlerde önce bu dosyayı okur."
+ ]},
+ {v:"9.49.1",date:"2026-12-20",items:[
+  "Projeler: kartın “…” menüsünden Sil’e basınca artık açık bir onay penceresi açılır ve proje silinir. Masaüstünde menü ekran dışına taşıp kapandığı için silme çalışmıyordu; menü artık yukarı açılır ve yalnız dışarı tıklayınca ya da Esc ile kapanır.",
+  "Asistanlarım: her asistanın yanına Sil düğmesi eklendi. Onaylayınca asistan, modülleri, kayıtları, rutinleri ve telefon bağlantıları silinir; bağlı projelerin silinmez.",
+  "Ücretsiz plan doldu penceresine “Projelerimi yönet” eklendi: kullanmadığın projeyi silerek yeni projeye yer açabilirsin."
  ]},
  {v:"9.49.0",date:"2026-12-20",items:[
   "Asistan içi mini uygulama özelleştirme penceresi 3 sekmeye (Görünüm · Alanlar · Özetler) genişletildi; geçmiş veriyi silmeden alan ekleme, sıralama, gizleme, durum seçenekleri ve KPI düzenleme eklendi.",
@@ -2089,8 +2099,8 @@ function deployProfile(repo,pkg){
 <script src="spectrum/project-qr.js?v=9.33.0"></script>
 <script src="spectrum/mobile-lab.js?v=9.49.0"></script>
 <script src="spectrum/seven-studio.js?v=9.50.0"></script>
-<script src="spectrum/seven-catalog.js?v=9.41.0"></script><script src="spectrum/start-showcase.js?v=9.29.0"></script>
-<script src="spectrum/seven-pages.js?v=9.46.0"></script>
+<script src="spectrum/seven-catalog.js?v=9.48.1"></script><script src="spectrum/start-showcase.js?v=9.29.0"></script>
+<script src="spectrum/seven-pages.js?v=9.48.1"></script>
 <script src="spectrum/publish-center.js?v=9.6.0"></script>
 <script>
 const {PublishCenter}=window.GitmappPublishCenter({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m})),API,getToken:()=>TOK.get(),getBusiness,STORE_CATS2,slugify2,ONB,GS,AppIcon,GuideLink,Assistant,RadarReview,UiDialog});
