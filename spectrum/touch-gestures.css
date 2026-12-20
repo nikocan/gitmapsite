@@ -125,31 +125,44 @@ dialog.gm-swiping {
  .studio-resizer {width:20px!important}
  .studio-resizer > span {width:5px!important;height:60px!important}
 }
+/* 3b. Right panel subtle divider (hidden on fullscreen and narrow screens) */
+.ag-right-panel.fullscreen .ag-resize-handle {display:none!important}
+@media(max-width:899px) {
+ .ag-right-panel .ag-resize-handle {display:none!important}
+}
+@media(max-width:767px) {
+ .ag-right-panel .ag-resize-handle {display:none}
+}
 .ag-resize-handle {
  touch-action:none;
  display:grid;
  place-items:center;
 }
-/* v9.49: telefonda (<=767px) sağ panel tam ekran; iPad'de (>=768px) boyutlandırma tutamacı görünür ve kullanılabilir */
-@media(max-width:767px) {
- .ag-right-panel .ag-resize-handle {display:none}
-}
 .ag-resize-handle::after {
  content:"";
- width:5px;
- height:56px;
+ width:3px;
+ height:36px;
  border-radius:99px;
- background:color-mix(in srgb,var(--spectrum-accent,#ff4f7b) 52%,var(--spectrum-text,#f5f5f7) 34%);
- opacity:.88;
- transition:opacity 140ms ease,background-color 140ms ease,height 140ms ease,box-shadow 140ms ease;
+ background:var(--spectrum-line,#343a43);
+ opacity:.45;
+ transition:opacity 140ms ease,background-color 140ms ease,height 140ms ease,width 140ms ease,box-shadow 140ms ease;
 }
-.ag-resize-handle:hover::after,
+@media(hover:hover) {
+ .ag-resize-handle:hover::after {
+  opacity:.95;
+  width:4px;
+  height:52px;
+  background:var(--spectrum-accent,#9cb8dc);
+  box-shadow:0 0 10px 1px color-mix(in srgb,var(--spectrum-accent,#9cb8dc) 34%,transparent);
+ }
+}
 .ag-resize-handle:focus-visible::after,
 .ag-right-panel.resizing .ag-resize-handle::after {
- opacity:1;
- height:76px;
- background:var(--spectrum-accent,#ff4f7b);
- box-shadow:0 0 12px 2px color-mix(in srgb,var(--spectrum-accent,#ff4f7b) 42%,transparent);
+ opacity:.95;
+ width:4px;
+ height:52px;
+ background:var(--spectrum-accent,#9cb8dc);
+ box-shadow:0 0 10px 1px color-mix(in srgb,var(--spectrum-accent,#9cb8dc) 34%,transparent);
 }
 
 /* 4. Design Scene Inspector Resizer & Expanded Canvas Controls */
