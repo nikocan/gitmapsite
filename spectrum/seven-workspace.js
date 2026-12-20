@@ -258,18 +258,6 @@ function Discover({results,setResults,open,saved,toggleSave,secs,go}){
  </section>`;
 }
 
-function Categories({results,saved,open}){
- const pool=[...results];Object.values(saved).forEach(s=>{if(!pool.find(r=>r.full_name===s.full_name))pool.push(s)});
- const groups={};pool.forEach(r=>{const c=categorize(r);(groups[c.id]=groups[c.id]||{...c,items:[]}).items.push(r)});
- const arr=Object.values(groups).sort((a,b)=>b.items.length-a.items.length);const max=Math.max(1,...arr.map(a=>a.items.length));
- return html`<div><h1>İş Kolları</h1><p class="sub">Yüklenen ve listenizdeki projelerin sektörel dağılımı.</p>
-  ${!arr.length?html`<div class="empty">Önce Keşfet'ten arama yapın.</div>`:html`
-  <div class="box">${arr.map(g=>html`<div style=${{display:"flex",alignItems:"center",gap:10,margin:"6px 0"}}><span style=${{width:190}}>${symbolIcon(g.ic)} ${g.name}</span><div style=${{flex:1,background:"#131312",borderRadius:6,height:14}}><div style=${{width:(g.items.length/max*100)+"%",height:"100%",borderRadius:6,background:"linear-gradient(90deg,#e4ff3d,#a3e635)"}}></div></div><b style=${{width:30,textAlign:"right"}}>${g.items.length}</b></div>`)}</div>
-  ${arr.map(g=>html`<h2>${symbolIcon(g.ic)} ${g.name} <span style=${{color:"var(--mut)",fontWeight:400}}>· ${g.items.length}</span></h2>
-   <table><tbody>${g.items.slice(0,10).map(r=>html`<tr style=${{cursor:"pointer"}} onClick=${()=>open(r)}><td><b>${r.full_name}</b><div style=${{color:"var(--mut)",fontSize:12}}>${(r.description||"").slice(0,110)}</div></td><td>${r.language||"—"}</td><td><${Icon} n="star" s=${16}/> ${fmt(r.stargazers_count)}</td></tr>`)}</tbody></table>`)}`}
- </div>`;
-}
-
 function SecurityTab({repo,sec,runSec,busy}){
  if(!sec)return html`<div class="empty"><p>Bu proje henüz güvenlik testinden geçmedi.</p><button class="btn" disabled=${busy} onClick=${runSec}>${busy?"Test ediliyor…":iconLabel("🛡️ Güvenlik testini başlat")}</button></div>`;
  const ic={ok:"✓",warn:"!",bad:"✕",info:"i"};
@@ -436,36 +424,6 @@ function Compare({repos,secs,close}){
   <tbody>${rows.map(([l,f])=>html`<tr><td style=${{color:"var(--mut)"}}>${l}</td>${repos.map(r=>html`<td>${f(r)}</td>`)}</tr>`)}</tbody></table>
   <p style=${{color:"var(--mut)",fontSize:12}}>Öneri: önce güvenlik puanı, eşitse yıldız sayısı esas alınır.</p></div>`;
 }
-function SavedView({saved,open,toggleSave,secs,present,runAll,busyAll,toast}){
- const arr=Object.values(saved);const [sel,setSel]=useState([]);const [cmp,setCmp]=useState(false);
- const togSel=f=>setSel(s=>s.includes(f)?s.filter(x=>x!==f):s.length>=4?s:[...s,f]);
- async function exp(kind){const rows=arr.map(r=>({proje:r.full_name,url:r.html_url,is_kolu:categorize(r).name,yildiz:r.stargazers_count,dil:r.language||"",lisans:r.license?r.license.spdx_id:"",son_guncelleme:r.pushed_at,guvenlik_notu:secs[r.full_name]?secs[r.full_name].grade:"",guvenlik_puani:secs[r.full_name]?secs[r.full_name].score:""}));
-  const txt=kind==="json"?JSON.stringify(rows,null,2):[Object.keys(rows[0]).join(","),...rows.map(o=>Object.values(o).map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(","))].join("\n");
-  try{await navigator.clipboard.writeText(txt);toast(kind.toUpperCase()+" panoya kopyalandı")}catch(e){toast("Kopyalanamadı")}}
- return html`<div><h1>Listem</h1><p class="sub">Beğendiğiniz projeler. Toplu güvenlik testi ve toplu sunum buradan.</p>
-  ${!arr.length?html`<div class="empty">Henüz proje eklemediniz. Kartlardaki ☆ ile ekleyin.</div>`:html`
-  <div class="bar"><button class="btn" onClick=${()=>present(arr)}><${Icon} n="play" s=${16}/> Toplu sunum (${arr.length})</button><button class="btn g" disabled=${sel.length<2} onClick=${()=>setCmp(true)}><${Icon} n="scale" s=${16}/> Karşılaştır (${sel.length}/4)</button><button class="btn g" onClick=${()=>exp("csv")}>CSV kopyala</button><button class="btn g" onClick=${()=>exp("json")}>JSON kopyala</button><button class="btn g" disabled=${busyAll} onClick=${()=>runAll(arr)}>${busyAll?"Test ediliyor…":iconLabel("🛡️ Hepsini güvenlik testinden geçir")}</button></div>
-  ${cmp&&sel.length>=2&&html`<${Compare} repos=${arr.filter(r=>sel.includes(r.full_name))} secs=${secs} close=${()=>setCmp(false)}/>`}
-  <p class="sub" style=${{margin:"0 0 8px"}}>Karşılaştırmak için kartların altındaki kutucuğu işaretleyin.</p>
-  <div class="grid">${arr.map(r=>html`<div key=${r.full_name}><${Card} r=${r} onOpen=${open} saved=${true} onSave=${toggleSave} sec=${secs[r.full_name]}/><label style=${{display:"flex",gap:6,alignItems:"center",padding:"6px 4px",color:"var(--mut)",fontSize:12,cursor:"pointer"}}><input type="checkbox" checked=${sel.includes(r.full_name)} onChange=${()=>togSel(r.full_name)}/> Karşılaştırmaya ekle</label></div>`)}</div>`}</div>`;
-}
-function Builds({builds,setBuilds,open,saved}){
- const ST=["Bekliyor","Geliştiriliyor","Test","Canlıda"];
- const upd=(full,patch)=>setBuilds(builds.map(b=>b.full===full?{...b,...patch,updated:new Date().toISOString()}:b));
- return html`<div><h1>Yapım Kuyruğu</h1><p class="sub">"Bu projeyi yap" dediğiniz projelerin geliştirme ve canlıya alma takibi.</p>
-  ${!builds.length?html`<div class="empty">Kuyruk boş. Bir projenin "Bu projeyi yap" sekmesinden ekleyin.</div>`:html`<table><thead><tr><th>Proje</th><th>Yapı / Hedef</th><th>Durum</th><th>Canlı URL</th><th></th></tr></thead><tbody>
-  ${builds.map(b=>html`<tr><td><b>${b.full}</b><div style=${{color:"var(--mut)",fontSize:12}}>${b.notes||"Ek geliştirme notu yok"}</div><div style=${{color:"var(--mut)",fontSize:11}}>Eklendi: ${new Date(b.created).toLocaleDateString("tr-TR")}</div></td><td>${b.fw}<div style=${{color:"var(--mut)",fontSize:12}}>${b.target}</div></td>
-   <td><select aria-label="Proje durumu" class="in" value=${b.status} onChange=${e=>upd(b.full,{status:e.target.value})}>${ST.map(s=>html`<option>${s}</option>`)}</select></td>
-   <td>${b.live?html`<a href=${b.live} target="_blank">${b.live.replace(/^https?:\/\//,"")}</a>`:html`<input aria-label="Yayın adresi" class="in" style=${{width:170}} placeholder="https://…" onKeyDown=${e=>{if(e.key==="Enter")upd(b.full,{live:e.target.value,status:"Canlıda"})}}/>`}</td>
-   <td><button class="btn g s" onClick=${()=>setBuilds(builds.filter(x=>x.full!==b.full))}>Sil</button></td></tr>`)}</tbody></table>`}</div>`;
-}
-function Settings({toast}){
- const [t,setT]=useState(LS.get("token",""));
- return html`<div><h1>Ayarlar</h1><p class="sub">GitHub token isteğe bağlıdır; eklenirse saatlik limit 60'tan 5000'e çıkar. Token yalnızca bu tarayıcıda saklanır.</p>
-  <div class="box"><b>GitHub Personal Access Token</b><p style=${{color:"var(--mut)",fontSize:12}}>github.com → Settings → Developer settings → Fine-grained token. Yetki gerekmez (yalnızca public okuma).</p>
-  <div style=${{display:"flex",gap:8}}><input class="in" type="password" style=${{flex:1}} value=${t} onInput=${e=>setT(e.target.value)} aria-label="GitHub token" placeholder="github_pat_…"/><button class="btn" onClick=${()=>{LS.set("token",t.trim());toast("Kaydedildi")}}>Kaydet</button><button class="btn g" onClick=${()=>{LS.set("token","");setT("");toast("Silindi")}}>Sil</button></div></div>
-  <div class="box"><b>Veri</b><p style=${{color:"var(--mut)",fontSize:12}}>Listem, güvenlik sonuçları ve yapım kuyruğu bu tarayıcıda saklanır.</p><button class="btn g" onClick=${()=>{["saved","secs","builds","q"].forEach(k=>LS.set(k,null));location.reload()}}>Tüm verileri sıfırla</button></div></div>`;
-}
 function Updates(){
  return html`<div><h1>Güncellemeler</h1><p class="sub">Gitmapsite'a eklenen her özellik burada sürüm sürüm listelenir. Mevcut sürüm: <b>v${VERSION}</b></p>
   ${CHANGELOG.map(c=>html`<div class="box"><div style=${{display:"flex",gap:10,alignItems:"center"}}><span class="tag" style=${{fontSize:13}}>v${c.v}</span><span style=${{color:"var(--mut)"}}>${new Date(c.date).toLocaleDateString("tr-TR",{day:"numeric",month:"long",year:"numeric"})}</span></div><ul style=${{lineHeight:1.8}}>${c.items.map(x=>html`<li>${x}</li>`)}</ul></div>`)}</div>`;
@@ -535,191 +493,6 @@ function RepoShot({r,onClick,readmeOnly=false}){const fallback=readmeOnly?"":og(
  useEffect(()=>{if(src!==null)return;const el=ref.current;if(!el)return;let gone=false;const io=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){io.disconnect();repoImage(r).then(u=>{if(!gone)setSrc(u||fallback)}).catch(()=>{if(!gone)setSrc(fallback)})}},{rootMargin:"300px"});io.observe(el);return()=>{gone=true;io.disconnect()}},[r.full_name]);
  const isOg=src&&/opengraph/.test(src);
  return html`<div ref=${ref} class=${"hk-shot "+(src===""?"bad":st)+(isOg?" og":" real")} onClick=${onClick}>${src&&st!=="bad"&&html`<img loading="lazy" src=${src} referrerPolicy="no-referrer" alt=${r.name+(isOg?" GitHub proje kartı":" README görseli")} onLoad=${()=>setSt("ok")} onError=${()=>{if(!isOg&&!readmeOnly){setSrc(fallback);setSt("load")}else setSt("bad")}}/>`}${(st==="bad"||src==="")&&html`<div class="hk-ph"><${Icon} n="image" s=${18}/><span>README görseli yok</span></div>`}${src&&!isOg&&st==="ok"&&html`<span class="hk-real">README görseli</span>`}</div>`}
-function StoreCard({r,cat,onPick,onDetail,sec}){
- const li=licInfo(r);const P=getPrices();const tr=tierOf(r,cat);const [ic,col]=LIC_IC[li.cls]||LIC_IC.gN;const demo=r.homepage&&/^https?:/.test(r.homepage)?r.homepage:null;
- const canTry=STATIC_LANG.includes(r.language);const owner=(r.owner&&r.owner.login)||r.full_name.split("/")[0];
- return html`<article class="hk">
-  <div class="hk-top" onClick=${()=>onDetail(r)}>
-   <${RepoAvatar} r=${r}/>
-   <div class="hk-tt"><b title=${r.full_name}>${r.name}</b><span>${owner}</span><span class="hk-cat">${cat.name}</span></div>
-   <${ScoreBadge} s=${repoScore(r,sec)}/>
-   <button class="getbtn" disabled=${!li.ok&&!li.warn} title=${li.ok||li.warn?"Kurulum ve markalama talebi oluştur":"Lisans belirsiz: ticari kullanım için uygun değil"} onClick=${e=>{e.stopPropagation();onPick(r,cat)}}>İste</button>
-  </div>
-  <p class="hk-d">${r.description||"Açıklama yok"}</p>
-  <div class="hk-stats">
-   <div><b><${Icon} n="star" s=${12}/> ${fmt(r.stargazers_count)}</b><span>yıldız</span></div>
-   <div><b>${r.language?html`<i style=${{background:LANG_COL[r.language]||"#8e8e93"}}></i>${r.language}`:"—"}</b><span>dil</span></div>
-   <div><b>${String(ago(r.pushed_at)).replace(/ önce$/,"")}</b><span>güncellendi</span></div>
-   <div><b>${fmt(r.forks_count||0)}</b><span>çatal</span></div>
-  </div>
-  <${RepoShot} r=${r} onClick=${()=>onDetail(r)}/>
-  <div class="hk-lic" title=${li.tip}><${Icon} n=${ic} s=${14} c=${col}/><span>${licLabel(li)}</span>${sec&&sec.score!=null&&html`<span class="hk-sec"><${Icon} n="shield" s=${13}/> Güvenlik ${sec.score}</span>`}</div>
-  <div class="hk-f"><div class="hk-p"><span>Kurulum dahil</span><b>${tl(P[tr])}<small>’den</small></b></div><span style=${{flex:1}}></span>
-   ${canTry&&html`<button class="btn g s" title="Depoyu Gitmapp'te önizle, bağımlılıkları kontrol et" onClick=${()=>dispatchEvent(new CustomEvent("gm:gh",{detail:{url:"github.com/"+r.full_name}}))}><${Icon} n="eye" s=${14}/> Önizle</button>`}
-   ${demo&&html`<a class="btn g s" href=${demo} target="_blank" rel="noopener"><${Icon} n="play" s=${13}/> Demo</a>`}
-   <button class="btn g s" onClick=${()=>onDetail(r)}>İncele</button></div>
- </article>`;
-}
-
-function StoreHome({openCat,goWizard}){
- return html`<div>
-  <div style=${{background:"linear-gradient(135deg,#20201f,#1b1b1a)",border:"1px solid #353533",borderRadius:16,padding:"34px 32px",marginBottom:20,position:"relative",overflow:"hidden"}}>
-   <div style=${{fontSize:13,letterSpacing:".12em",color:"#93C5FD",fontWeight:700}}>UYGULAMA DÜNYASI</div>
-   <h1 style=${{fontSize:32,margin:"8px 0 10px",lineHeight:1.2,color:"#FFFFFF"}}>İşletmenize uygulama, günler içinde yayında</h1>
-   <p style=${{color:"#d1d1c9",fontSize:16,maxWidth:640,lineHeight:1.6,margin:0}}>Binlerce hazır açık kaynak uygulamadan birini seçin. Lisansını ve güvenliğini biz kontrol ederiz, markanıza göre özelleştiririz, alan adı ve sunucuyla yayına alırız. İsterseniz App Store ve Google Play'e kadar götürürüz. Teknik bilgi gerekmez.</p>
-   <div style=${{display:"flex",gap:10,marginTop:20,flexWrap:"wrap"}}><button class="btn" style=${{padding:"12px 20px",fontSize:15}} onClick=${()=>goWizard(null)}><${Icon} n="sparkles" s=${16}/> Uygulamamı oluştur</button><a class="btn g" style=${{padding:"12px 20px",fontSize:15}} href="#paketler">Paketler ve fiyatlar</a></div>
-  </div>
-  <div class="stat">${[["1","Seç","Hazır uygulamalardan birini seçin ya da fikrinizi anlatın"],["2","Özelleştir","İsim, logo, renk, özellikler ve yapay zekâ eklentileri"],["3","Yayınla","Alan adı + Hostinger sunucusu + SSL, biz kuruyoruz"],["4","Mağazaya","İsterseniz Android ve iOS uygulaması olarak yayın"]].map(([n,t,d])=>html`<div class="st"><b style=${{color:"var(--acc)"}}>${n}. ${t}</b><span>${d}</span></div>`)}</div>
-  <h2>Kategoriler</h2>
-  <div class="grid" style=${{gridTemplateColumns:"repeat(auto-fill,minmax(230px,1fr))"}}>${STORE_CATS.map(c=>html`<div class="card" style=${{padding:16,gap:6}} onClick=${()=>openCat(c)}><div style=${{fontSize:30}}>${symbolIcon(c.ic,26)}</div><b style=${{fontSize:15}}>${c.name}</b><span style=${{color:"var(--mut)",fontSize:12.5,lineHeight:1.45}}>${c.desc}</span><span class="tag" style=${{alignSelf:"flex-start",marginTop:4}}>${symbolIcon(TIERS[c.tier].ic)} ${TIERS[c.tier].name}</span></div>`)}</div>
-  <div class="box" style=${{marginTop:20,display:"flex",gap:20,flexWrap:"wrap",color:"var(--mut)",fontSize:13}}><span><${Icon} n="shield" s=${16}/> Her uygulama güvenlik testinden geçer</span><span><${Icon} n="scale" s=${16}/> Lisans kontrolü: sadece satışa uygun kodlar</span><span><${Icon} n="globe" s=${16}/> Alan adı + SSL + Hostinger sunucusu</span><span><${Icon} n="phone" s=${16}/> Android & iOS yayın desteği</span><span><${Icon} n="bot" s=${16}/> Yapay zekâ eklentileri</span></div>
- </div>`;
-}
-
-function StoreCat({cat,back,onPick,onDetail,secs,toast}){
- const [items,setItems]=useState(null);const [onlySafe,setOnlySafe]=useState(true);const [onlyDemo,setOnlyDemo]=useState(false);const [q,setQ]=useState("");const [sort,setSort]=useState("skor");const [lang,setLang]=useState("");
- const load=f=>{setItems(null);loadCategory(cat,f).then(setItems).catch(e=>{toast(e.message);setItems([])})};
- useEffect(()=>{load(false);track("category_view",{category:cat.id})},[cat.id]);
- useEffect(()=>{if(q.trim().length<3)return;const t=setTimeout(()=>track("search",{query:q.trim(),category:cat.id}),1500);return()=>clearTimeout(t)},[q]);
- let list=items||[];if(onlySafe)list=list.filter(r=>licInfo(r).ok);if(onlyDemo)list=list.filter(r=>r.homepage&&/^https?:/.test(r.homepage));if(lang)list=list.filter(r=>r.language===lang);
- if(q){const ql=q.toLocaleLowerCase("tr");list=list.filter(r=>((r.name||"")+" "+(r.description||"")+" "+(r.topics||[]).join(" ")).toLocaleLowerCase("tr").includes(ql))}
- list=[...list].sort(sort==="skor"?(a,b)=>repoScore(b,secs[b.full_name]).score-repoScore(a,secs[a.full_name]).score:sort==="new"?(a,b)=>new Date(b.pushed_at)-new Date(a.pushed_at):sort==="fork"?(a,b)=>(b.forks_count||0)-(a.forks_count||0):(a,b)=>b.stargazers_count-a.stargazers_count);
- const langs=[...new Set((items||[]).map(r=>r.language).filter(Boolean))].slice(0,8);
- const tg=(on,set,l,ic)=>html`<button type="button" class=${"hk-tg"+(on?" on":"")} aria-pressed=${on} onClick=${()=>set(!on)}><span class="hk-sw"><i></i></span>${ic&&html`<${Icon} n=${ic} s=${14}/>`}${l}</button>`;
- return html`<div class="hkp">
-  <button class="hk-back" onClick=${back}><${Icon} n="chevLeft" s=${16}/> Hazır Kodlar</button>
-  <header class="hk-head"><${AppIcon2} emoji=${cat.ic} color=${APP_COLORS[STORE_CATS.indexOf(cat)%9]} size=${64}/><div><h1>${cat.name}</h1><p>${cat.desc}</p><span class="hk-tier">${TIERS[cat.tier].name} paketinden · hazırlık ${TIERS[cat.tier].gun}</span></div></header>
-  <div class="hk-bar">
-   <label class="hk-q"><${Icon} n="search" s=${16}/><input placeholder="Bu kategoride ara" value=${q} onInput=${e=>setQ(e.target.value)}/>${q&&html`<button aria-label="Aramayı temizle" onClick=${()=>setQ("")}><${Icon} n="x" s=${14}/></button>`}</label>
-   ${tg(onlySafe,setOnlySafe,"Satışa uygun lisans","shield")}${tg(onlyDemo,setOnlyDemo,"Canlı demolu","play")}
-   <div class="seg hk-sort">${[["skor","Skor"],["pop","Popüler"],["new","Yeni"],["fork","Çok kullanılan"]].map(([k,l])=>html`<button key=${k} class=${sort===k?"on":""} onClick=${()=>setSort(k)}>${l}</button>`)}</div>
-   <button class="ib" title="Listeyi yenile" onClick=${()=>load(true)}><${Icon} n="refresh" s=${15}/></button></div>
-  ${langs.length>1&&html`<div class="hk-langs"><button class=${"chip"+(!lang?" on":"")} onClick=${()=>setLang("")}>Tüm diller</button>${langs.map(l=>html`<button key=${l} class=${"chip"+(lang===l?" on":"")} onClick=${()=>setLang(lang===l?"":l)}><i class="hk-ld" style=${{background:LANG_COL[l]||"#8e8e93"}}></i>${l}</button>`)}</div>`}
-  ${items===null?html`<div class="hk-grid">${[0,1,2,3,4,5].map(i=>html`<div class="hk sk" key=${i}><div class="hk-top"><span class="skb a"></span><span class="skb t"></span></div><span class="skb l"></span><span class="skb l s"></span><span class="skb m"></span></div>`)}</div>`
-   :!list.length?html`<div class="hk-empty"><${Icon} n="search" s=${28}/><b>Bu filtrelerle uygulama bulunamadı</b><span>Filtreleri gevşetebilir ya da fikrini anlatıp sıfırdan yaptırabilirsin.</span><button class="btn g s" onClick=${()=>{setOnlySafe(false);setOnlyDemo(false);setLang("");setQ("")}}>Filtreleri temizle</button></div>`
-   :html`<p class="hk-n">${list.length} uygulama${onlySafe?" · hepsi ticari kullanıma uygun lisanslı":""}</p>${sort==="skor"?["A","B","C","D"].map(g=>{const sub=list.filter(r=>repoScore(r,secs[r.full_name]).grade===g);return sub.length?html`<section key=${g} class="hk-grp"><h3 style=${{"--c":GRADE_META[g][1]}}><i></i>${g} · ${GRADE_META[g][0]}<span>${sub.length}</span></h3><div class="hk-grid">${sub.map(r=>html`<${StoreCard} key=${r.full_name} r=${r} cat=${cat} onPick=${onPick} onDetail=${onDetail} sec=${secs[r.full_name]}/>`)}</div></section>`:""}):html`<div class="hk-grid">${list.map(r=>html`<${StoreCard} key=${r.full_name} r=${r} cat=${cat} onPick=${onPick} onDetail=${onDetail} sec=${secs[r.full_name]}/>`)}</div>`}`}
-  <div class="hk-note"><${Icon} n="help" s=${15}/><span><b>Nasıl çalışır?</b> “İste” dediğinde proje lisansı ve güvenliği kontrol edilir, markana göre özelleştirilir, alan adı ve SSL ile yayına alınır. HTML/JS projelerini “Önizle” ile hemen Gitmapp'te deneyebilir, beğenirsen projeyi devralabilirsin.</span></div>
- </div>`;
-}
-
-function Packages({goWizard,go}){
- const P=getPrices();
- const rows=[["site","Tek sayfa / kurumsal site, portfolyo, blog",["Hazır tasarım + markanıza uyarlama","Alan adı bağlama + SSL","Mobil uyumlu","İletişim formu, harita, WhatsApp butonu"]],["is","Randevu, CRM, stok, fatura, restoran gibi iş uygulamaları",["Hızlı Site paketindeki her şey","Kullanıcı girişi ve yönetim paneli","Türkçeleştirme ve logo/renk","Veritabanı kurulumu ve yedekleme","Güvenlik testi + bağımlılık güncellemesi"]],["platform","E-ticaret, eğitim platformu, SaaS, çok kullanıcılı sistemler",["İş Uygulaması paketindeki her şey","Ödeme altyapısı (PayTR / iyzico)","Özel geliştirmeler (2 hafta dahil)","Performans ve ölçeklendirme ayarları"]]];
- return html`<div><h1>Paketler ve Fiyatlar</h1><p class="sub">Tek seferlik kurulum ücreti + isteğe bağlı aylık hizmetler. Fiyatlara KDV dahil değildir.</p>
-  <div class="box" style=${{margin:"0 0 16px",borderColor:"var(--acc)",display:"flex",alignItems:"center",justifyContent:"space-between",gap:14,flexWrap:"wrap"}}>
-   <div style=${{flex:"1 1 300px"}}>
-    <span class="tag" style=${{background:"var(--acc)",color:"var(--on-acc)",border:0,marginBottom:6}}>YENİ · STORE &amp; WEB ÖMÜR BOYU LİSANS</span>
-    <div style=${{fontSize:19,fontWeight:800}}>Gitmapp Pro — $199 <small style=${{fontSize:12,fontWeight:500,color:"var(--mut)"}}>tek seferlik · abonelik yok</small></div>
-    <p style=${{margin:"4px 0 0",fontSize:13,color:"var(--mut)"}}>Tüm Gitmapp Sahne modları (Geliştirici, Asistan Oluşturucu, Eğlenceli Gitmapp), 2.000 başlangıç kredisi, BYOK ve Google Play / App Store yayın paketi dahil.</p>
-   </div>
-   <div style=${{display:"flex",gap:8,flexWrap:"wrap"}}>
-    <button type="button" class="btn s" onClick=${()=>dispatchEvent(new Event("gm:buy-pro"))}><${Icon} n="gem" s=${14}/> $199 Pro Satın Al</button>
-    <button type="button" class="btn g s" onClick=${()=>go?go("pro"):(location.hash="#pro")}>Detayları İncele</button>
-   </div>
-  </div>
-  <div class="grid">${rows.map(([k,d,f],i)=>html`<div class="box" style=${{display:"flex",flexDirection:"column",gap:8,margin:0,borderColor:i===1?"var(--acc)":"var(--line)"}}>
-   ${i===1?html`<span class="tag" style=${{alignSelf:"flex-start",background:"var(--acc)",color:"var(--on-acc)",border:0}}>En çok tercih edilen</span>`:""}
-   <div style=${{fontSize:28}}>${symbolIcon(TIERS[k].ic,26)}</div><b style=${{fontSize:18}}>${TIERS[k].name}</b><span style=${{color:"var(--mut)"}}>${d}</span>
-   <div><span style=${{fontSize:28,fontWeight:800}}>${tl(P[k])}</span><span style=${{color:"var(--mut)"}}> tek sefer</span></div><span style=${{color:"var(--mut)",fontSize:12}}>Teslim: ${TIERS[k].gun}</span>
-   <ul style=${{paddingLeft:18,lineHeight:1.8,margin:"6px 0",flex:1}}>${f.map(x=>html`<li>${x}</li>`)}</ul>
-   <button class=${"btn"+(i===1?"":" g")} onClick=${()=>goWizard(null,k)}>Bu paketle başla</button></div>`)}</div>
-  <h2>Ek hizmetler</h2>
-  <table><tbody>
-   <tr><td><${Icon} n="phone" s=${16}/> <b>Mobil uygulama</b> (Android + iOS paketleme ve mağaza başvurusu)</td><td><b>${tl(P.mobil)}</b> tek sefer</td></tr>
-   <tr><td><${Icon} n="wrench" s=${16}/> <b>Bakım ve güncelleme</b> (güvenlik yamaları, yedek, küçük değişiklikler)</td><td><b>${tl(P.bakim)}</b> / ay</td></tr>
-   <tr><td><${Icon} n="globe" s=${16}/> <b>Barındırma</b> (Hostinger sunucusu, biz yönetiriz)</td><td><b>${tl(P.hosting)}</b> / ay</td></tr>
-   <tr><td><${Icon} n="bot" s=${16}/> <b>Yapay zekâ eklentisi</b> (her eklenti, temel kullanım dahil)</td><td><b>${tl(P.ai)}</b> / ay'dan</td></tr>
-  </tbody></table>
-  <div class="box" style=${{marginTop:14,fontSize:13,color:"var(--mut)",lineHeight:1.7}}><b style=${{color:"var(--txt)"}}>Mağaza ücretleri hakkında:</b> Apple Developer Program yıllık 99 $, Google Play tek seferlik 25 $'dır ve hesaplar <b>sizin adınıza</b> açılır (Apple kuralı 4.2.6 gereği şablon tabanlı uygulamalar içerik sahibinin kendi hesabından gönderilmelidir). Uygulamanızı mağazada ücretli satarsanız ilk 1 milyon $ gelirde mağaza komisyonu genellikle %15'tir.</div>
- </div>`;
-}
-
-function AiGuide(){
- return html`<div><h1>Yapay Zekâ Destekleri</h1><p class="sub">Uygulamanıza eklenebilecek yapay zekâ özellikleri ve hangi işte hangi modelin kullanılacağı.</p>
-  <div class="grid">${AI_ADDONS.map(a=>html`<div class="box" style=${{margin:0}}><div style=${{fontSize:26}}>${symbolIcon(a.ic,26)}</div><b>${a.name}</b><p style=${{color:"var(--mut)",fontSize:13,lineHeight:1.5}}>${a.desc}</p><b>${tl(getPrices().ai*a.mult)}</b><span style=${{color:"var(--mut)"}}> / ay'dan</span></div>`)}</div>
-  <h2>Hangi işe hangi model?</h2>
-  <table><thead><tr><th>İş</th><th>Model sınıfı</th><th>Neden</th></tr></thead><tbody>
-   <tr><td>SSS yanıtlama, sınıflandırma, kısa metin</td><td>Hızlı akış katmanı</td><td>En ekonomik ve en hızlı; günlük binlerce mesajda maliyet düşük kalır</td></tr>
-   <tr><td>Ürün açıklaması, blog, e-posta</td><td>Dengeli akış katmanı</td><td>Türkçe yazım kalitesi ve marka tonu için dengeli</td></tr>
-   <tr><td>Belge okuma, uzun rapor, karmaşık analiz</td><td>Derin analiz katmanı</td><td>Az ama kritik işlerde doğruluk öncelikli</td></tr>
-   <tr><td>Görsel üretimi</td><td>Görsel stüdyosu</td><td>Kampanya ve ürün görselleri</td></tr>
-  </tbody></table>
-  <div class="box" style=${{marginTop:14,lineHeight:1.7}}><b>Yapay zekâ altyapısı: Antigravity · Neon Orkestra</b><br/>Tüm uygulamalarınız için doğru motor arka planda otomatik seçilir. Hız, maliyet dengesi ve doğrulama derinliği yönetici tarafından belirlenir.</div>
-  <div class="box" style=${{lineHeight:1.7}}><b>Maliyet kontrolü</b><ul style=${{margin:"6px 0",paddingLeft:18}}><li>Her müşteriye aylık kullanım limiti ve limit aşımında uyarı</li><li>Sık tekrar eden istemlerde önbellek (cache) kullanımı</li><li>Basit işi küçük modele, zor işi büyük modele yönlendirme</li></ul>
-  <b>KVKK ve mağaza kuralları</b><ul style=${{margin:"6px 0",paddingLeft:18}}><li>Kullanıcı verisinin yapay zekâ sağlayıcısına gönderildiği gizlilik politikasında açıkça yazılmalı</li><li>Mobil uygulamalarda üçüncü taraf yapay zekâya veri paylaşımı kullanıcıya bildirilmeli; aksi hâlde mağaza reddi riski var</li></ul></div>
- </div>`;
-}
-
-function Wizard({pick,setPick,orders,setOrders,toast,go,uid}){
- const P=getPrices();const S=getBusiness();
- const [step,setStep]=useState(0);
- const [f,setF]=useState(()=>Object.assign({tier:pick&&pick.tier||"is",idea:"",brand:"",slogan:"",color:"#5e5ce6",sector:"",domain:"",hosting:"biz",mobile:"yok",paid:false,price:"",ai:[],bakim:true,name:"",phone:"",email:"",note:""},pick&&pick.tier?{tier:pick.tier}:{}));
- const u=(k,v)=>setF(o=>({...o,[k]:v}));
- const repo=pick&&pick.repo;
- const total=P[f.tier]+(f.mobile!=="yok"?P.mobil:0);
- const monthly=(f.bakim?P.bakim:0)+(f.hosting==="biz"?P.hosting:0)+f.ai.reduce((a,id)=>a+P.ai*AI_ADDONS.find(x=>x.id===id).mult,0);
- const steps=["Uygulama","Marka","Özellikler & AI","Yayın","Mobil","Özet"];
- const can=[()=>repo||f.idea.trim().length>10,()=>f.brand.trim(),()=>true,()=>true,()=>true,()=>f.name.trim()&&(f.phone.trim()||f.email.trim())];
- const [sending,setSending]=useState(false);
- async function submit(){
-  const o={id:"GM-"+Date.now().toString(36).toUpperCase(),created:new Date().toISOString(),status:ORDER_ST[0],repo:repo?{full_name:repo.full_name,html_url:repo.html_url,license:repo.license&&repo.license.spdx_id,language:repo.language}:null,...f,total,monthly};
-  if(API_ON){setSending(true);try{await api("POST","/api/orders",o);o.db=true}catch(e){setSending(false);toast("Talep kaydedilemedi: "+e.message);return}setSending(false)}
-  track("wizard_submit",{category:pick&&pick.cat||null,repo:repo?repo.full_name:null,meta:{tier:o.tier,mobile:o.mobile,ai:o.ai}});
-  setOrders([o,...orders]);
-  const txt=orderText(o);
-  if(S.whatsapp){const num=S.whatsapp.replace(/\D/g,"");window.open(`https://wa.me/${num}?text=${encodeURIComponent(txt)}`,"_blank")}
-  toast("Talebiniz alındı: "+o.id);setPick(null);go("siparislerim");
- }
- const Opt=({k,v,t,d})=>html`<button type="button" class="box" aria-pressed=${f[k]===v} style=${{margin:0,cursor:"pointer",width:"100%",textAlign:"left",font:"inherit",color:"var(--txt, inherit)",borderWidth:f[k]===v?2:1,borderStyle:"solid",borderColor:f[k]===v?"#2563EB":"var(--line)",background:f[k]===v?"color-mix(in srgb, #2563EB 12%, var(--card))":"var(--card)"}} onClick=${()=>u(k,v)}><b>${iconLabel(t)}</b><div style=${{color:"var(--mut)",fontSize:12.5,marginTop:4,lineHeight:1.5}}>${d}</div></button>`;
- return html`<div><h1>Uygulamamı Oluştur</h1><p class="sub">Birkaç adımda ihtiyacınızı anlatın; teklifinizi ve yol haritanızı hazırlayalım.</p>
-  <div class="chips">${steps.map((s,i)=>html`<span class=${"chip"+(i===step?" on":"")} onClick=${()=>{if(i<step||steps.slice(0,i).every((_,j)=>can[j]()))setStep(i)}}>${i+1}. ${s}</span>`)}</div>
-  <div class="box" style=${{padding:20}}>
-  ${step===0&&html`<div>${repo?html`<div style=${{display:"flex",gap:14,alignItems:"center",flexWrap:"wrap"}}><img src=${og(repo.full_name)} style=${{width:220,borderRadius:10,border:"1px solid var(--line)"}}/><div style=${{flex:1,minWidth:200}}><div style=${{color:"var(--mut)",fontSize:12}}>Seçtiğiniz hazır uygulama</div><b style=${{fontSize:18}}>${repo.name}</b><p style=${{color:"var(--mut)"}}>${repo.description||""}</p><span class=${"grade "+licInfo(repo).cls}>${licInfo(repo).txt}</span> <button class="btn g s" onClick=${()=>setPick(null)}>Seçimi kaldır</button></div></div>`
-    :html`<p>Hazır bir uygulama seçmediniz. Fikrinizi anlatın, size en uygun hazır kodu biz bulalım ya da sıfırdan yapalım.</p><div style=${{display:"flex",gap:8}}><a class="btn g" href="#dunya"><${Icon} n="globe" s=${16}/> Uygulama Dünyası'ndan seç</a></div>`}
-    <h2>Ne yapmak istiyorsunuz?</h2><textarea class="in" aria-label="Uygulama fikrin" style=${{width:"100%",minHeight:90}} placeholder="ör. Kuaför salonum için müşterilerin online randevu alabileceği, SMS hatırlatması olan bir uygulama istiyorum…" value=${f.idea} onInput=${e=>u("idea",e.target.value)}></textarea>
-    <h2>Paket</h2><div class="grid" style=${{gridTemplateColumns:"repeat(auto-fill,minmax(200px,1fr))"}}>${Object.keys(TIERS).map(k=>html`<${Opt} k="tier" v=${k} t=${TIERS[k].ic+" "+TIERS[k].name+" · "+tl(P[k])} d=${"Teslim "+TIERS[k].gun}/>`)}</div></div>`}
-  ${step===1&&html`<div style=${{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12}}>
-    <label>Uygulama / marka adı *<input class="in" style=${{width:"100%",marginTop:4}} value=${f.brand} onInput=${e=>u("brand",e.target.value)} placeholder="ör. Salon Elif"/></label>
-    <label>Sektör<input class="in" style=${{width:"100%",marginTop:4}} value=${f.sector} onInput=${e=>u("sector",e.target.value)} placeholder="ör. Güzellik salonu"/></label>
-    <label>Slogan<input class="in" style=${{width:"100%",marginTop:4}} value=${f.slogan} onInput=${e=>u("slogan",e.target.value)} placeholder="ör. Güzelliğiniz bir tık uzakta"/></label>
-    <label>Ana renk<div style=${{display:"flex",gap:8,marginTop:4}}><input type="color" value=${f.color} onInput=${e=>u("color",e.target.value)} style=${{width:50,height:38,border:0,background:"none"}}/><input class="in" style=${{flex:1}} value=${f.color} onInput=${e=>u("color",e.target.value)}/></div></label>
-    <div style=${{gridColumn:"1/-1"}}><div style=${{color:"var(--mut)",fontSize:12,marginBottom:6}}>Önizleme</div><div style=${{borderRadius:12,overflow:"hidden",border:"1px solid var(--line)",maxWidth:420}}><div style=${{background:f.color,padding:"14px 16px",color:"#fff",fontWeight:800,fontSize:18}}>${f.brand||"Markanız"}</div><div style=${{background:"#fff",color:"#222",padding:16}}><div style=${{fontSize:15}}>${f.slogan||"Sloganınız burada görünecek"}</div><div style=${{marginTop:12,display:"inline-block",background:f.color,color:"#fff",borderRadius:8,padding:"8px 14px",fontWeight:600}}>Hemen başla</div></div></div></div></div>`}
-  ${step===2&&html`<div><h2 style=${{marginTop:0}}>Yapay zekâ eklentileri</h2><div class="grid" style=${{gridTemplateColumns:"repeat(auto-fill,minmax(240px,1fr))"}}>${AI_ADDONS.map(a=>{const on=f.ai.includes(a.id);return html`<div class="box" style=${{margin:0,cursor:"pointer",borderColor:on?"var(--acc)":"var(--line)",background:on?"#242423":"var(--card)"}} onClick=${()=>u("ai",on?f.ai.filter(x=>x!==a.id):[...f.ai,a.id])}><b>${on?"☑":"☐"} ${symbolIcon(a.ic)} ${a.name}</b><div style=${{color:"var(--mut)",fontSize:12.5,margin:"4px 0"}}>${a.desc}</div><b style=${{fontSize:13}}>${tl(P.ai*a.mult)}/ay</b></div>`})}</div>
-    <h2>Ek istekler</h2><textarea aria-label="Ek geliştirme notları" class="in" style=${{width:"100%",minHeight:70}} placeholder="ör. SMS hatırlatma, Instagram bağlantısı, çoklu şube…" value=${f.note} onInput=${e=>u("note",e.target.value)}></textarea>
-    <label style=${{display:"flex",gap:8,alignItems:"center",marginTop:12}}><input type="checkbox" checked=${f.bakim} onChange=${e=>u("bakim",e.target.checked)}/> Bakım ve güncelleme hizmeti (${tl(P.bakim)}/ay) — güvenlik yamaları, yedek, küçük değişiklikler</label></div>`}
-  ${step===3&&html`<div><h2 style=${{marginTop:0}}>Alan adı</h2><div style=${{display:"flex",gap:8,flexWrap:"wrap"}}><input aria-label="Alan adı" class="in" style=${{flex:1,minWidth:200}} placeholder="ör. salonelif.com" value=${f.domain} onInput=${e=>u("domain",e.target.value.toLowerCase().replace(/\s/g,""))}/>
-     <a class="btn g" target="_blank" href=${S.hostingerRef||"https://www.hostinger.com/domain-name-search"}>Hostinger'da müsaitliği sorgula ↗</a></div>
-    <div class="chips" style=${{marginTop:8}}>${f.brand&&[".com",".com.tr",".net",".app"].map(t=>{const base=f.brand.toLowerCase().replace(/ı/g,"i").replace(/ğ/g,"g").replace(/ü/g,"u").replace(/ş/g,"s").replace(/ö/g,"o").replace(/ç/g,"c").replace(/[^a-z0-9]/g,"");return html`<span class="chip" onClick=${()=>u("domain",base+t)}>${base+t}</span>`})}</div>
-    <p style=${{color:"var(--mut)",fontSize:12}}>.com.tr alan adları için şirket/şahıs belgesi istenebilir. Alan adı ücreti uzantıya göre değişir, teklifte ayrıca belirtilir.</p>
-    <h2>Barındırma (sunucu)</h2><div class="grid" style=${{gridTemplateColumns:"repeat(auto-fill,minmax(260px,1fr))"}}>
-     <${Opt} k="hosting" v="biz" t=${"🌐 Biz yönetelim · "+tl(P.hosting)+"/ay"} d="Hostinger altyapısında kurulum, SSL, yedekleme ve izleme bizden. Hiçbir şeyle uğraşmazsınız."/>
-     <${Opt} k="hosting" v="kendi" t="🔑 Kendi Hostinger hesabım" d="Hesap sizin adınıza açılır, kurulumu biz yaparız. Barındırma ücretini doğrudan Hostinger'a ödersiniz."/></div></div>`}
-  ${step===4&&html`<div><h2 style=${{marginTop:0}}>Mobil uygulama</h2><div class="grid" style=${{gridTemplateColumns:"repeat(auto-fill,minmax(220px,1fr))"}}>
-     <${Opt} k="mobile" v="yok" t="🌐 Sadece web" d="Telefonda tarayıcıdan açılır, ana ekrana eklenebilir. Ek ücret yok."/>
-     <${Opt} k="mobile" v="android" t=${"🤖 Web + Android · +"+tl(P.mobil)} d="Google Play'de yayın. Google hesabı (25 $, tek sefer) sizin adınıza açılır."/>
-     <${Opt} k="mobile" v="ikisi" t=${"📱 Web + Android + iOS · +"+tl(P.mobil)} d="App Store ve Google Play. Apple hesabı (99 $/yıl) sizin adınıza açılır."/></div>
-    ${f.mobile!=="yok"&&html`<div class="box" style=${{marginTop:12}}><label style=${{display:"flex",gap:8,alignItems:"center"}}><input type="checkbox" checked=${f.paid} onChange=${e=>u("paid",e.target.checked)}/> Uygulamamı mağazada ücretli (indirme başına) satmak istiyorum</label>
-     ${f.paid&&html`<div style=${{display:"flex",gap:10,alignItems:"center",marginTop:10,flexWrap:"wrap"}}>İndirme fiyatı <input aria-label="Proje fiyatı" class="in" type="number" min="0" style=${{width:110}} value=${f.price} onInput=${e=>u("price",e.target.value)}/> ₺ → mağaza komisyonu (%15) sonrası size kalan: <b>${tl((+f.price||0)*0.85)}</b> / indirme</div>`}
-     <p style=${{color:"var(--mut)",fontSize:12,lineHeight:1.6}}>Apple ve Google, kopya/şablon uygulamaları reddedebilir. Uygulamanın işletmenize özgü içerik ve işlevle hazırlanması ve sizin geliştirici hesabınızdan gönderilmesi gerekir. Bu hazırlığı biz yapıyoruz.</p></div>`}</div>`}
-  ${step===5&&html`<div style=${{display:"grid",gridTemplateColumns:"minmax(0,1fr) minmax(0,1fr)",gap:18}}>
-    <div><h2 style=${{marginTop:0}}>İletişim bilgileriniz</h2>
-     <label>Ad soyad *<input class="in" style=${{width:"100%",margin:"4px 0 10px"}} value=${f.name} onInput=${e=>u("name",e.target.value)}/></label>
-     <label>Telefon<input class="in" style=${{width:"100%",margin:"4px 0 10px"}} value=${f.phone} onInput=${e=>u("phone",e.target.value)} placeholder="05xx xxx xx xx"/></label>
-     <label>E-posta<input class="in" style=${{width:"100%",margin:"4px 0 10px"}} value=${f.email} onInput=${e=>u("email",e.target.value)}/></label>
-     <p style=${{color:"var(--mut)",fontSize:12}}>* Telefon veya e-postadan en az biri gerekli. Bilgileriniz sadece teklif için kullanılır.</p></div>
-    <div><h2 style=${{marginTop:0}}>Teklif özeti</h2><table><tbody>
-     <tr><td>${symbolIcon(TIERS[f.tier].ic)} ${TIERS[f.tier].name}${repo?" — "+repo.name:""}</td><td>${tl(P[f.tier])}</td></tr>
-     ${f.mobile!=="yok"&&html`<tr><td><${Icon} n="phone" s=${16}/> Mobil (${f.mobile==="ikisi"?"Android + iOS":"Android"})</td><td>${tl(P.mobil)}</td></tr>`}
-     <tr><td><b>Tek seferlik toplam</b></td><td><b>${tl(total)}</b></td></tr>
-     ${f.hosting==="biz"&&html`<tr><td><${Icon} n="globe" s=${16}/> Barındırma</td><td>${tl(P.hosting)}/ay</td></tr>`}
-     ${f.bakim&&html`<tr><td><${Icon} n="wrench" s=${16}/> Bakım</td><td>${tl(P.bakim)}/ay</td></tr>`}
-     ${f.ai.map(id=>{const a=AI_ADDONS.find(x=>x.id===id);return html`<tr><td>${symbolIcon(a.ic)} ${a.name}</td><td>${tl(P.ai*a.mult)}/ay</td></tr>`})}
-     <tr><td><b>Aylık toplam</b></td><td><b>${tl(monthly)}</b></td></tr></tbody></table>
-     <p style=${{color:"var(--mut)",fontSize:12,lineHeight:1.6}}>Fiyatlara KDV, alan adı ve mağaza hesap ücretleri dahil değildir. Kesin teklif, ihtiyaç görüşmesinden sonra gönderilir.</p></div></div>`}
-  <div style=${{display:"flex",gap:8,marginTop:18}}>${step>0&&html`<button class="btn g" onClick=${()=>setStep(step-1)}>← Geri</button>`}<span style=${{flex:1}}></span>
-   ${step<5?html`<button class="btn" disabled=${!can[step]()} onClick=${()=>setStep(step+1)}>Devam →</button>`:html`<button class="btn" disabled=${!can[5]()||sending} onClick=${submit}>${sending?"Gönderiliyor…":iconLabel("📨 Teklif talebini gönder")}</button>`}</div>
-  </div></div>`;
-}
 function orderText(o){return `Gitmapsite teklif talebi ${o.id}
 Müşteri: ${o.name} | ${o.phone||""} ${o.email||""}
 Uygulama: ${o.repo?o.repo.full_name+" ("+o.repo.html_url+")":"Hazır uygulama seçilmedi"}
@@ -730,13 +503,6 @@ Alan adı: ${o.domain||"-"} | Barındırma: ${o.hosting==="biz"?"Biz yönetelim"
 AI: ${o.ai.length?o.ai.map(id=>(AI_ADDONS.find(a=>a.id===id)?.name||id)).join(", "):"-"} | Bakım: ${o.bakim?"Evet":"Hayır"}
 Not: ${o.note||"-"}
 Tek sefer: ${tl(o.total)} | Aylık: ${tl(o.monthly)}`}
-
-function MyOrders({orders,toast}){
- return html`<div><h1>Taleplerim</h1><p class="sub">Gönderdiğiniz uygulama taleplerinin durumu.</p>${API_ON&&html`<${OrderLookup} toast=${toast}/>`}
-  ${!orders.length?html`<div class="empty">Henüz talep yok. <a href="#olustur">Uygulamanızı oluşturun →</a></div>`:orders.map(o=>{const i=ORDER_ST.indexOf(o.status);return html`<div class="box"><div style=${{display:"flex",gap:10,alignItems:"center",flexWrap:"wrap"}}><b>${o.brand}</b><span class="tag">${o.id}</span><span style=${{color:"var(--mut)",fontSize:12}}>${new Date(o.created).toLocaleDateString("tr-TR")}</span><span style=${{flex:1}}></span><b>${tl(o.total)}</b></div>
-   <div style=${{display:"flex",gap:4,margin:"12px 0 6px"}}>${ORDER_ST.map((s,j)=>html`<div title=${s} style=${{flex:1,height:6,borderRadius:3,background:j<=i?"var(--acc)":"#272725"}}></div>`)}</div>
-   <div style=${{fontSize:13}}>Durum: <b>${o.status}</b>${o.live?html` · <a href=${o.live} target="_blank">${o.live}</a>`:""}</div></div>`})}</div>`;
-}
 
 function useRemoteData(path,scope="",keepData=false){
  const [revision,setRevision]=useState(0),[state,setState]=useState(null);
@@ -1347,45 +1113,6 @@ Bitince canlı URL'yi ver ve sipariş durumunu güncelle.`;try{await navigator.c
    ${open===o.id&&html`<tr><td colspan="6"><pre class="cmd">${orderText(o)}</pre><div style=${{display:"flex",gap:8,alignItems:"center"}}>Canlı URL: <input class="in" style=${{flex:1}} aria-label="Canlı URL" value=${live} onInput=${e=>setLive(e.target.value)} placeholder="https://…"/><button class="btn s" disabled=${busy||live===(o.live||"")} onClick=${()=>change(o.id,{live})}>Adresi kaydet</button>${o.phone&&html`<a class="btn g s" target="_blank" href=${"https://wa.me/"+(o.phone.replace(/\D/g,"").replace(/^0/,"90"))}>WhatsApp'tan yaz ↗</a>`}<button class="btn g s" disabled=${busy} onClick=${()=>{if(confirm(o.id+" numaralı sipariş silinsin mi?"))change(o.id,null)}}>Sil</button></div></td></tr>`}`)}</tbody></table></div>`}<${AdminPager} page=${page} total=${request.data.total} go=${setPage}/>`}</div>`;
 }
 
-const SOURCES=[
- ["Hostinger Partner Programı","https://www.hostinger.com/partner-program"],["Partner Programı şartları","https://www.hostinger.com/support/hostinger-partner-program/"],["Ajans ortaklarına tekrarlayan komisyon","https://www.hostinger.com/changelog/recurring-commissions-now-available-for-agency-partners"],["Hostinger API","https://developers.hostinger.com/"],["OpenAI API","https://platform.openai.com/docs"],
- ["Apple 4.2.6 tartışması (Apple Forum)","https://developer.apple.com/forums/thread/840982"],["Apple 4.3 spam reddi örneği","https://developer.apple.com/forums/thread/822686"],["Apple düşük kaliteli uygulama kuralı (Haziran 2026)","https://macrumors.com/2026/06/09/app-store-guidelines-low-quality-apps/"],["Google Play ücretleri","https://support.google.com/googleplay/android-developer/answer/112622?hl=en"],
- ["Capacitor ile web→mobil","https://capawesome.io/blog/11-steps-to-get-your-web-app-on-the-app-store/"],["AGPL yükümlülükleri (FOSSA)","https://fossa.com/blog/open-source-software-licenses-101-agpl-license/"],["PayTR / iyzico karşılaştırma","https://quasa.io/tr/media/iyzico-mu-paytr-mi-dusuk-oran-paranin-hesaba-gecisini-geciktirebilir"],["Lovable fiyatları","https://allaboutcookies.org/lovable-pricing"],["Base44 fiyatları","https://allaboutcookies.org/base44-pricing"]
-];
-function Strategy(){
- const P=getPrices();
- const [c,setC]=useState(LS.get("calc",{site:6,is:4,platform:1,mobil:2,bakim:20,hosting:15,ai:8,ref:10,refAvg:600,payFee:2.19,aiCost:35,hostCost:90,devCost:0})||{});
- const s=(k,v)=>{const n={...c,[k]:+v||0};setC(n);LS.set("calc",n)};
- const setup=c.site*P.site+c.is*P.is+c.platform*P.platform+c.mobil*P.mobil;
- const recur=c.bakim*P.bakim+c.hosting*P.hosting+c.ai*P.ai;
- const ref=c.ref*c.refAvg;
- const gross=setup+recur+ref;
- const cost=(setup+recur)*c.payFee/100+c.ai*P.ai*c.aiCost/100+c.hosting*c.hostCost+c.devCost;
- const net=gross-cost;
- const N=(k,l,suf)=>html`<label style=${{display:"flex",alignItems:"center",gap:8,margin:"4px 0"}}><span style=${{flex:1,fontSize:13}}>${iconLabel(l)}</span><input class="in" type="number" min="0" style=${{width:90}} value=${c[k]} onInput=${e=>s(k,e.target.value)}/>${suf?html`<span style=${{width:34,color:"var(--mut)",fontSize:12}}>${suf}</span>`:html`<span style=${{width:34}}></span>`}</label>`;
- const ROAD=[["Faz 1 · Bugün (v2.0)","Uygulama Dünyası vitrini, lisans filtresi, teklif sihirbazı, sipariş takibi, WhatsApp'a talep iletimi; gitmapp.com (Hostinger VPS) üzerinde yayında","Tamamlandı"],["Faz 2 · Altyapı","Supabase ile kullanıcı hesabı ve ortak sipariş veritabanı, PayTR ödeme, Hostinger API ile alan adı sorgulama ve site kurulumu (API anahtarı sunucuda)","Sıradaki"],["Faz 3 · Otomatik üretim","GitHub fork → özelleştirme → otomatik derleme → Hostinger'a yayın hattı; Capacitor ile Android/iOS paketleme","Planlandı"],["Faz 4 · Pazar yeri","Geliştiricilerin özelleştirdiği uygulamaları satabildiği vitrin (satış başına komisyon), müşteri paneli, AI kullanım faturası","Planlandı"],["Tasarım A1 · Konumlu ekleme", "Tuvalde bölümler arasına “+” çizgisi ve “Buraya ekle”: başlık, metin, görsel, video, düğme, galeri, SSS, iletişim formu", "Sıradaki"],["Tasarım A2 · Yerinde metin ve çoklu seçim", "Metne çift tıklayıp kredisiz düzenle; birden çok öğeyi seçip tek istekle değiştir; yinele ve önce/sonra karşılaştırması", "Planlandı"],["Tasarım A3 · Palet, şablon bölümü, elementler", "Düzenlerken palet/tema uygula (kontrast uyarısıyla), şablonlardan bölüm ve element kitaplığından parça ekle", "Planlandı"],["Tasarım A4 · Görsel, video ve eklentiler", "Seçili görseli/videoyu değiştir veya üret; WhatsApp, rezervasyon, harita, ödeme bağlantısı gibi eklentiler", "Planlandı"],["Tasarım A5 · Çıktı paneli ve bağlantılar", "Sohbetin yanında Önizleme · Tasarım · Kod · Bağlantı paneli; açılmayan sitelerde güvenli okuma görünümü ve “referans al”", "Planlandı"],["Tasarım A6 · Komutla düzenleme", "Seçim varken sohbet isteği yalnız seçime gider; /ekle, /palet, /şablon, /video kısa komutları", "Planlandı"]];
- return html`<div><h1>İş Planı & Araştırma</h1><p class="sub">Sistemin nasıl kurulacağı, gelir kalemleri, riskler ve yol haritası. Kasım 2026 araştırması.</p>
-  <h2>💰 Gelir hesaplayıcı (aylık)</h2>
-  <div style=${{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(300px,1fr))",gap:14}}>
-   <div class="box" style=${{margin:0}}><b>Satış adetleri</b>${N("site","⚡ Hızlı Site satışı")}${N("is","💼 İş Uygulaması satışı")}${N("platform","🏗️ Gelişmiş Platform satışı")}${N("mobil","📱 Mobil paket satışı")}${N("bakim","🛠️ Aktif bakım abonesi")}${N("hosting","🌐 Bizde barındırılan site")}${N("ai","🤖 Aktif AI eklentisi")}${N("ref","🔗 Hostinger referans satışı")}${N("refAvg","   Ortalama referans komisyonu","₺")}</div>
-   <div class="box" style=${{margin:0}}><b>Maliyetler</b>${N("payFee","Ödeme komisyonu (PayTR)","%")}${N("aiCost","AI eklentisi model maliyeti","%")}${N("hostCost","Site başı hosting maliyeti","₺")}${N("devCost","Sabit gider (yazılımcı, reklam vb.)","₺")}
-    <table style=${{marginTop:10}}><tbody><tr><td>Kurulum gelirleri</td><td>${tl(setup)}</td></tr><tr><td>Tekrarlayan gelir</td><td>${tl(recur)}</td></tr><tr><td>Hostinger komisyonu</td><td>${tl(ref)}</td></tr><tr><td><b>Brüt</b></td><td><b>${tl(gross)}</b></td></tr><tr><td>Maliyetler</td><td>−${tl(cost)}</td></tr><tr><td><b style=${{color:"var(--ok)"}}>Net (vergi öncesi)</b></td><td><b style=${{color:"var(--ok)",fontSize:18}}>${tl(net)}</b></td></tr><tr><td>Yıllık tekrarlayan gelir</td><td>${tl(recur*12)}</td></tr></tbody></table></div></div>
-  <p style=${{color:"var(--mut)",fontSize:12}}>Fiyatlar Ayarlar'daki paket fiyatlarından gelir. Hesaplayıcı tahmindir; vergi, iade ve kur farkı dahil değildir.</p>
-  <h2><${Icon} n="compass" s=${16}/> Temel bulgular</h2>
-  <div class="grid" style=${{gridTemplateColumns:"repeat(auto-fill,minmax(320px,1fr))"}}>
-   <div class="box" style=${{margin:0,lineHeight:1.65}}><b><${Icon} n="globe" s=${16}/> Hostinger ortaklığı</b><ul style=${{paddingLeft:18,margin:"6px 0"}}><li><b>Ajans Partner Programı:</b> yeni referanslarda %20, yenileme/çapraz satışta %10 tekrarlayan komisyon; Ajans Hosting'de %20 indirim, partner rozeti, ajans dizininde listelenme</li><li><b>Şart:</b> Hostinger'da en az 10 site barındırmak ve kurumsal e-posta</li><li><b>Affiliate programı:</b> tek seferlik, daha yüksek oranlı komisyon (üçüncü taraf kaynaklara göre %40–60)</li><li><b>Hostinger API:</b> alan adı sorgulama, DNS, hosting, VPS uç noktaları; otomatik kurulum için temel</li></ul></div>
-   <div class="box" style=${{margin:0,lineHeight:1.65}}><b><${Icon} n="phone" s=${16}/> App Store & Google Play</b><ul style=${{paddingLeft:18,margin:"6px 0"}}><li><b>Apple 4.2.6:</b> şablon/üretici servislerle yapılan uygulamalar içerik sahibinin kendi geliştirici hesabından gönderilmeli → her müşteri kendi hesabını açar, biz ekibine eklenip hazırlarız</li><li><b>Apple 4.3:</b> aynı kodun yeniden paketlenmiş kopyaları spam sayılıyor; Haziran 2026'da düşük emekli uygulamalara karşı kural sıkılaştı → her uygulama gerçekten özelleştirilmeli</li><li><b>Ücretler:</b> Apple 99 $/yıl, Google 25 $ tek sefer; satış komisyonu küçük işletmeler için genelde %15</li><li><b>Teknik yol:</b> Capacitor ile web uygulamasından Android/iOS derlemesi</li></ul></div>
-   <div class="box" style=${{margin:0,lineHeight:1.65}}><b><${Icon} n="scale" s=${16}/> Açık kaynak lisansları</b><ul style=${{paddingLeft:18,margin:"6px 0"}}><li><b>MIT / Apache / BSD:</b> kapalı kaynak ticari satış serbest, telif bildirimi korunur → vitrinin ana kaynağı</li><li><b>AGPL:</b> değiştirilip internetten sunulursa kaynak kodu kullanıcılara açılmalı → müşteriye açıkça söylenmeli</li><li><b>Lisanssız / BSL / Commons Clause:</b> ticari kullanım yasak veya kısıtlı → vitrinde satılmaz</li></ul></div>
-   <div class="box" style=${{margin:0,lineHeight:1.65}}><b><${Icon} n="target" s=${16}/> Rakipler ve konum</b><ul style=${{paddingLeft:18,margin:"6px 0"}}><li>Lovable, Base44, Bolt gibi AI üreticiler aylık 20–25 $'dan başlıyor, ama kullanıcının kendisinin uğraşmasını bekliyor</li><li><b>Farkımız:</b> Türkçe, anahtar teslim hizmet; hazır ve test edilmiş kod; alan adı, sunucu ve mağazaya kadar teslim; yerel ödeme</li></ul></div>
-   <div class="box" style=${{margin:0,lineHeight:1.65}}><b><${Icon} n="card" s=${16}/> Ödeme altyapısı</b><ul style=${{paddingLeft:18,margin:"6px 0"}}><li><b>PayTR:</b> %2,19'dan başlayan komisyon, 7 gün valör (işletmeye özel oran)</li><li><b>iyzico:</b> %4,29 + işlem başına 0,25 TL (aylık 20.000 TL üzeri satış için yayımlanan tarife); abonelik ve pazar yeri araçları güçlü</li><li>Öneri: PayTR ile başla, pazar yeri aşamasında iyzico ekle</li></ul></div>
-   <div class="box" style=${{margin:0,lineHeight:1.65}}><b>⚠️ Riskler</b><ul style=${{paddingLeft:18,margin:"6px 0"}}><li><b>İndirme başına gelir paylaşımı:</b> uygulama müşterinin hesabında olduğu için mağaza ödemesi müşteriye gider; bizim payımız ancak sözleşmeyle alınır → sabit ücret + aylık hizmet modeli daha güvenli</li><li>Hostinger partner rozeti onaydan önce kullanılmamalı</li><li>Yapay zekâ maliyeti kontrolsüz büyüyebilir → kullanım limiti şart</li><li>Kişisel veri: KVKK aydınlatma metni ve veri işleme sözleşmesi gerekir</li></ul></div>
-  </div>
-  <h2><${Icon} n="map" s=${16}/> Yol haritası</h2>
-  ${ROAD.map(([t,d,st])=>html`<div class="row"><span class=${"dot "+(st==="Tamamlandı"?"d-ok":st==="Sıradaki"?"d-warn":"d-info")}>${st==="Tamamlandı"?"✓":st==="Sıradaki"?"→":"·"}</span><div><b>${t}</b> <span class="tag">${st}</span><div style=${{color:"var(--mut)"}}>${d}</div></div></div>`)}
-  <h2><${Icon} n="books" s=${16}/> Kaynaklar</h2><div class="strategy-sources" style=${{columns:"2 280px",fontSize:13,lineHeight:1.9}}>${SOURCES.map(([t,u])=>html`<div><a href=${u} target="_blank">${t} ↗</a></div>`)}</div>
- </div>`;
-}
-
 function SettingsEditor({toast,config}){
  if(!config.data)return html`<div><h1>Ayarlar</h1><${LoadState} request=${config}/></div>`;
  return html`<${Settings2} toast=${toast} initial=${siteSettings||config.data}/>`;
@@ -1428,29 +1155,6 @@ function TemplateCostTable(){
    ${list.map(x=>html`<tr key=${x.t.id}><td><b>${x.t.name}</b><br/><small>${x.t.sector}</small></td><td>${x.kb.toFixed(0)} KB<br/><small>~${(x.file/1000).toFixed(1).replace(".",",")}K token</small></td><td>${usdF(x.per)}</td><td>${usdF(x.costU)}<br/><small>${tl(x.costTl)}</small></td><td>${x.credits} kredi<br/><small>${tl(x.revTl)}</small></td><td><span class=${"tpl-m "+(x.margin==null?"":x.margin<0?"bad":x.margin<30?"mid":"ok")}>${x.margin==null?"—":(x.margin<0?"−%"+Math.abs(x.margin):"%"+x.margin)}</span></td></tr>`)}
   </tbody></table></div>
   ${!fx&&html`<p class="sub">Dolar kuru yok; TL karşılıkları için Yönetim › API maliyetleri › “Fiyat ve kuru güncelle”.</p>`}
- </section>`;
-}
-function TemplatePricingEditor({initial,save,busy}){
- const [pricing,setPricing]=useState(initial),[id,setId]=useState(TEMPLATE_LIB[0].id);
- const [estimate,setEstimate]=useState(()=>initial?.estimates?.[id]||{});
- const number=v=>v===""||v==null?null:Number(v);
- const field=(name,label,value,step,max,onInput)=>html`<label key=${name}>${label}<input class="in" name=${name} type="number" min="0" max=${max} step=${step} required value=${value??""} onInput=${onInput}/></label>`;
- const [rates,setRates]=useState(initial?.rates||{});
- const persist=async body=>{const settings=await save({templatePricing:body});if(settings)setPricing(settings.templatePricing)};
- const quote=null;
- return html`<section class="box tpl-price-editor"><h2>Şablon token fiyatlandırması</h2>
-  <p>Şablon detaylarındaki tahmin, beklenen giriş ve çıkış tokenlarıyla bu tarifeden otomatik hesaplanır.</p>
-  <form onSubmit=${e=>{e.preventDefault();persist({rates:{input:number(rates.input),output:number(rates.output)}})}}>
-   ${[["input","1 milyon giriş tokenı (TL)"],["output","1 milyon çıkış tokenı (TL)"]].map(([key,label])=>field(key,label,rates[key],"0.0001",1000000,e=>setRates({...rates,[key]:e.target.value})))}
-   <button class="btn" disabled=${busy}>Tarifeyi kaydet</button>
-  </form>
-  <form onSubmit=${e=>{e.preventDefault();persist({id,estimate:{input:number(estimate.input),output:number(estimate.output)}})}}>
-   <label>Şablon <select class="in" aria-label="Şablon" value=${id} onChange=${e=>{const next=e.target.value;setId(next);setEstimate(pricing?.estimates?.[next]||{})}}>${TEMPLATE_LIB.map(t=>html`<option key=${t.id} value=${t.id}>${t.name}</option>`)}</select></label>
-   ${[["input","Tahmini giriş tokenı"],["output","Tahmini çıkış tokenı"]].map(([key,label])=>field(key,label,estimate[key],1,10000000,e=>setEstimate({...estimate,[key]:e.target.value})))}
-   <button class="btn" disabled=${busy}>Tahmini kaydet</button>
-   <button type="button" class="btn g" disabled=${busy||!pricing?.estimates?.[id]} onClick=${async()=>{const settings=await save({templatePricing:{id,estimate:null}});if(settings){setPricing(settings.templatePricing);setEstimate({})}}}>Tahmini kaldır</button>
-  </form>
-  <p aria-live="polite">${quote?"Yayımlanan tahmin · "+tplMoney.format(quote.total):"Bu şablon için fiyat tahmini yayımlanmıyor."}</p>
  </section>`;
 }
 function Settings2({toast,initial}){
@@ -1971,9 +1675,6 @@ function ResetBox({token,auth,toast,close}){const [pw,setPw]=useState(""),[pw2,s
   ${error&&html`<p role="alert">${error}</p>`}<button class="btn" disabled=${busy}>${busy?"Kaydediliyor…":"Şifreyi değiştir"}</button></form></div>`}
 const Modal=({close,children,w=440})=>{useEffect(()=>{const k=e=>{if(e.key==="Escape"){e.preventDefault();close()}};addEventListener("keydown",k,true);return()=>removeEventListener("keydown",k,true)},[close]);return html`<div class="drawer" style=${{justifyContent:"center",alignItems:"center",padding:16}} onClick=${close}><div class="box" role="dialog" aria-modal="true" style=${{width:"100%",maxWidth:w,maxHeight:"92vh",overflow:"auto",padding:22,margin:0,position:"relative"}} onClick=${e=>e.stopPropagation()}><button class="btn g s" aria-label="Kapat" style=${{position:"absolute",right:12,top:12}} onClick=${close}>✕</button>${children}</div></div>`};
 
-// v6.19.1 — Kredi harcamadan başla: sektör kataloğundaki (catalog/sector-studio) hazır uygulamalar; id = sektör numarası
-const FREE_STARTS=[{id:96,e:"🍽️",n:"Restoran ve kafe",d:"Menü ve masa ayırtma"},{id:58,e:"🥐",n:"Fırın ve pastane",d:"Özel pasta siparişi"},{id:25,e:"🦷",n:"Diş kliniği",d:"Randevu takvimi"},{id:29,e:"🐾",n:"Veteriner",d:"Muayene ve bakım"},
- {id:97,e:"🏋️",n:"Spor ve fitness",d:"Ders ve katılım"},{id:74,e:"🏠",n:"Emlak ofisi",d:"İlan ve gösterim"},{id:94,e:"🛎️",n:"Otel ve pansiyon",d:"Oda ve rezervasyon"},{id:61,e:"🛍️",n:"Online mağaza",d:"Ürün ve sepet"}];
 const START_CHIPS={
  app:[["calendar","Randevu","Müşterilerin hizmet ve saat seçip randevu alabildiği, benim de günlük randevuları yönetebildiğim bir uygulama"],["chart","Dashboard","Satış, sipariş ve müşteri verilerini KPI kartları, grafikler ve filtrelenebilir tabloyla gösteren bir yönetim paneli"],["userRound","Müşteri portalı","Müşterilerin giriş yapıp siparişlerini, faturalarını ve destek taleplerini takip ettiği bir müşteri portalı"],["wrench","Dahili araç","Ekibimin iş taleplerini oluşturup atadığı, durumunu güncellediği ve raporladığı bir dahili iş takip aracı"],["package","Stok & sipariş","Ürün listesi, stok adedi, kritik stok uyarısı ve günlük satış kaydı olan bir stok uygulaması"]],
  site:[["rocket","Landing page","Ürünüm için güçlü bir başlık, özellikler, fiyatlandırma, müşteri yorumları ve kayıt formu olan bir tanıtım sayfası"],["globe","Kurumsal site","Şirketim için hizmetler, ekip, referanslar, SSS ve iletişim formu olan kurumsal bir web sitesi"],["image","Portfolyo","İşlerimi galeri halinde sergilediğim, hakkımda ve iletişim bölümü olan şık bir portfolyo sitesi"],["book","Blog","Kategorili yazılar, arama ve öne çıkan içerikler olan sade bir blog sitesi"],["card","Satış sayfası","Tek ürün için fayda odaklı anlatım, sık sorulan sorular ve satın al düğmesi olan bir satış sayfası"]],

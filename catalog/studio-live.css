@@ -1,3 +1,4 @@
+@layer components {
 .gm-live-artifact{min-width:0;max-width:100%;margin:var(--space-12) 0;background:var(--fill1);border-radius:var(--r-m);overflow:hidden;color:var(--txt)}
 .gm-live-head,.gm-live-actions,.gm-live-devices{display:flex;align-items:center;gap:var(--space-8);padding:var(--space-10) var(--space-12);flex-wrap:wrap}
 .gm-live-head{justify-content:space-between}
@@ -28,7 +29,7 @@
 .work-shell .gm-live-artifact :is(.gm-live-devices button,.gm-live-actions button,.gm-live-open){background:transparent;color:var(--label2);border-radius:var(--r-s);padding:var(--space-4) var(--space-8);font-size:12px;text-decoration:none}
 .work-shell .gm-live-artifact :is(.gm-live-devices button,.gm-live-actions button,.gm-live-open):hover{background:var(--fill1);color:var(--txt)}
 .work-shell .gm-live-artifact .gm-live-devices button[aria-pressed=true]{background:var(--fill2);color:var(--txt)}
-.gm-live-open{display:inline-flex;align-items:center;min-height:36px;cursor:pointer;color:var(--acc)!important}
+.gm-live-open{display:inline-flex;align-items:center;min-height:36px;cursor:pointer;color:var(--acc)}
 .work-shell .gm-live-actions{padding:var(--space-4) 0}
 .work-shell .gm-live-board{position:relative;background:color-mix(in srgb,var(--fill1) 55%,transparent);-webkit-backdrop-filter:blur(14px) saturate(1.15);backdrop-filter:blur(14px) saturate(1.15);border-radius:var(--r-m);padding:var(--space-8)}
 .work-shell .gm-live-frame{background:transparent;border-radius:var(--r-s)}
@@ -47,3 +48,5 @@
 }
 @keyframes gm-live-glow{from{opacity:.3;transform:translate3d(-1%,0,0)}to{opacity:.75;transform:translate3d(1%,0,0)}}
 @media(forced-colors:active){.work-shell .gm-live-board{background:Canvas;backdrop-filter:none}.work-shell .gm-live-artifact.building .gm-live-board::before{display:none}}
+
+}

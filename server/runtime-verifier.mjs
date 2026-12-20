@@ -54,12 +54,20 @@ if(!window.GitmappOrg){
  };
  window.GitmappOrg=org;
 }
+if(!window.GitmappFn){
+ window.GitmappFn={
+  mode:"verify-mock",
+  url:function(name){return "/_fn/"+encodeURIComponent(String(name||""))},
+  async call(name,body){return {ok:true,simulated:true,route:String(name||""),data:body??null}}
+ };
+}
 if(!window.GitmappDB){
  var _kv={},_cols={};
  var api={
   mode:"verify-mock",
   auth:window.GitmappAuth,
   org:window.GitmappOrg,
+  fn:window.GitmappFn,
   async get(k){return Object.prototype.hasOwnProperty.call(_kv,k)?_kv[k]:null},
   async set(k,v){_kv[k]=v;return true},
   async remove(k){var had=Object.prototype.hasOwnProperty.call(_kv,k);delete _kv[k];return had},

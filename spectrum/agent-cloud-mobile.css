@@ -1,3 +1,4 @@
+@layer features {
 /* Gitmapp v7.3.0 — Kişisel Ajan Bulut Sürekliliği, Telefonlara Kurulabilir PWA,
  * Ajan Merkezi Koordinasyonu ve Çift Yönlü Beceri Öğrenme Stilleri.
  * Kenarlıksız/ince çizgili yüzeyler (yan kalın vurgu çizgisi yok).
@@ -250,4 +251,6 @@
   .acm-btn {
     transition: none;
   }
+}
+
 }

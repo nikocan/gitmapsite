@@ -227,10 +227,27 @@ var org={
   return function(){orgListeners=orgListeners.filter(function(x){return x!==fn})};
  }
 };
+var fn={
+ mode:"cloud",
+ url:function(name){return (location.origin||"")+P+"/_fn/"+enc(name)},
+ async call(name,body,opts){
+  opts=opts||{};
+  var method=String(opts.method||"POST").toUpperCase();
+  var extra={};var has=false;
+  var oid=opts.orgId?String(opts.orgId):(getOrg()||"");
+  if(oid){extra["X-GM-Org"]=oid;has=true;}
+  if(opts.headers&&typeof opts.headers==="object"){for(var hk in opts.headers){if(Object.prototype.hasOwnProperty.call(opts.headers,hk)){extra[hk]=String(opts.headers[hk]);has=true;}}}
+  var qs=oid?"?orgId="+enc(oid):"";
+  var init={method:method,headers:hdrs(has?extra:null,method!=="GET"&&method!=="HEAD")};
+  if(method!=="GET"&&method!=="HEAD"&&body!==undefined)init.body=JSON.stringify(body);
+  return await req(P+"/_fn/"+enc(name)+qs,init);
+ }
+};
 var api={
  mode:"cloud",
  auth:auth,
  org:org,
+ fn:fn,
  async get(k){var j=await req(P+"/_data/"+enc(k),{headers:hdrs(null,false)});return j.__notFound?null:j.value},
  async set(k,v){await req(P+"/_data/"+enc(k),{method:"PUT",headers:hdrs(null,true),body:JSON.stringify({value:v})});return true},
  async remove(k){var j=await req(P+"/_data/"+enc(k),{method:"DELETE",headers:hdrs(null,false)});return !j.__notFound},
@@ -277,6 +294,7 @@ var api={
 };
 window.GitmappAuth=auth;
 window.GitmappOrg=org;
+window.GitmappFn=fn;
 window.GitmappDB=api;
 window.GitmappBackend=api;
 })();</script>`;
@@ -817,10 +835,12 @@ export function registerAppBackend({ db, route, need, HttpErr, useAi, clientIp, 
     }
     return copy;
   }
-  function createRecord(scope, col, raw, { ownerId = "", requireOwner = false, orgId = "" } = {}) {
+  function createRecord(scope, col, raw, { ownerId = "", requireOwner = false, orgId = "", systemWrite = false } = {}) {
     need(validCollection(col), 400, "Geçersiz koleksiyon adı");
-    const orgAcc = resolveOrgAccess(scope, col, { ownerId, orgId });
-    const ownerOnly = Boolean(requireOwner || isPrivateCollection(col));
+    const orgAcc = systemWrite
+      ? { orgScoped: Boolean(orgId || isOrgCollection(col)), orgId: validOrgId(orgId) ? orgId : "", role: "owner" }
+      : resolveOrgAccess(scope, col, { ownerId, orgId });
+    const ownerOnly = !systemWrite && Boolean(requireOwner || isPrivateCollection(col));
     if (ownerOnly) need(ownerId, 401, "Bu veriye kayıt eklemek için uygulama hesabıyla giriş yapın");
     const copy = sanitizePayload(raw);
     const id = copy.id != null && validRecordId(String(copy.id)) ? String(copy.id) : randomUUID().replace(/-/g, "").slice(0, 20);
@@ -829,13 +849,13 @@ export function registerAppBackend({ db, route, need, HttpErr, useAi, clientIp, 
     need(Buffer.byteLength(serialized, "utf8") <= MAX_VALUE_BYTES, 413, "Kayıt en fazla 64 KB olabilir");
     const total = q("SELECT COUNT(*) n FROM app_records WHERE scope=?").get(scope).n;
     const exists = q("SELECT owner_id, org_id FROM app_records WHERE scope=? AND collection=? AND id=?").get(scope, col, id);
-    if (exists && orgAcc.orgScoped && exists.org_id !== orgAcc.orgId) {
+    if (!systemWrite && exists && orgAcc.orgScoped && exists.org_id !== orgAcc.orgId) {
       fail(403, "Bu kayıt başka bir organizasyona ait");
     }
-    if (exists && !orgAcc.orgScoped && exists.owner_id && exists.owner_id !== (ownerId || "")) {
+    if (!systemWrite && exists && !orgAcc.orgScoped && exists.owner_id && exists.owner_id !== (ownerId || "")) {
       fail(403, "Yalnızca kendi kaydınızı değiştirebilirsiniz");
     }
-    if (exists && orgAcc.orgScoped) {
+    if (!systemWrite && exists && orgAcc.orgScoped) {
       const privileged = orgAcc.role === "owner" || orgAcc.role === "admin";
       if (!privileged && exists.owner_id && exists.owner_id !== ownerId) {
         fail(403, "Üye yalnızca kendi oluşturduğu kaydı güncelleyebilir");
@@ -849,6 +869,10 @@ export function registerAppBackend({ db, route, need, HttpErr, useAi, clientIp, 
     } else {
       q("INSERT INTO app_records(scope,collection,id,data,owner_id,org_id,created,updated) VALUES(?,?,?,?,?,?,datetime('now'),datetime('now'))")
         .run(scope, col, id, serialized, finalOwner, finalOrg);
+    }
+    if (systemWrite) {
+      const row = q("SELECT id, data, owner_id, org_id, created, updated FROM app_records WHERE scope=? AND collection=? AND id=?").get(scope, col, id);
+      return row ? toRecordObj(row) : null;
     }
     return getRecord(scope, col, id, { ownerId: finalOwner, requireOwner: ownerOnly, orgId: finalOrg });
   }

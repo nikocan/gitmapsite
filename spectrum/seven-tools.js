@@ -802,7 +802,7 @@ function GalleryCategories({selected,choose,allCount}){
   </div>
   <div class="gallery-desktop"><label>Kategoriler<input type="search" placeholder="Kategori ara" value=${query} onChange=${e=>setQuery(e.target.value)}/></label>
   ${button("hepsi","Tüm tasarımlar",allCount)}
-  <div class="gallery-groups">${groups.map(([label,sectors])=>sectors.length>0&&html`<section key=${label}><h3>${label}</h3>${sectors.map(s=>button(s.id,s.l,300))}</section>`)}
+  <div class="gallery-groups">${groups.map(([label,sectors])=>sectors.length>0&&html`<section key=${label}><h3>${label}</h3>${sectors.map(s=>button(s.id,s.l,THEMES.length))}</section>`)}
   ${groups.every(([,items])=>!items.length)&&html`<p role="status">Kategori bulunamadı.</p><button onClick=${()=>setQuery("")}>Aramayı temizle</button>`}</div></div>
  </nav>`;
 }
@@ -1117,14 +1117,13 @@ function DesignGallery({kind,sel,sector,onPick,onStart,onTpl,go,close}){
  const spec=boardSpecs.find(s=>s.sector.id===sec);
  const specs=k==="game"?boardSpecs.filter(x=>x.sector.id==="oyun"):boardSpecs.filter(x=>x.sector.id!=="oyun");
  const activeSpec=specs.includes(spec)?spec:null;
- const total=activeSpec?300:specs.length*300+(k==="game"?0:THEMES.length);
+ const total=activeSpec?activeSpec.preferred.length:THEMES.length;
  const limit=12;
  const list=useMemo(()=>Array.from({length:Math.min(limit,total-page*limit)},(_,i)=>{
   const n=page*limit+i;
-  if(activeSpec)return boardAt(activeSpec,n);
-  const boards=specs.length*300;
-  return n<boards?boardAt(specs[n%specs.length],Math.floor(n/specs.length)):THEMES[n-boards];
- }),[activeSpec,k,total,page]);
+  if(activeSpec)return makeBoard(activeSpec,n%5,n%5,n);
+  return THEMES[n];
+ }),[activeSpec,total,page]);
  const panel=useRef(null);
  const reset=()=>{setPage(0);panel.current?.scrollTo({top:0})};
  const chooseSector=id=>{setSec(id);setK(prev=>id==="oyun"?"game":id!=="hepsi"&&prev==="game"?"app":prev);reset()};
@@ -1143,7 +1142,7 @@ function DesignGallery({kind,sel,sector,onPick,onStart,onTpl,go,close}){
    :gm==="ucretsiz"?html`<${CuratedCatalog}/>`
    :gm==="hazir"?html`<${CatalogStarter} key=${k} kind=${k==="game"?"app":k} text=${sectorById(sec)?.l||""} onDemo=${setSample} onTpl=${t=>{close();onTpl(t)}} go=${id=>{close();go(id)}} onKind=${chooseKind}/>`
    :html`<div class="dg-b cx-collection">
-    <${GalleryCategories} selected=${activeSpec?.sector.id||"hepsi"} choose=${chooseSector} allCount=${specs.length*300+(k==="game"?0:THEMES.length)}/>
+    <${GalleryCategories} selected=${activeSpec?.sector.id||"hepsi"} choose=${chooseSector} allCount=${THEMES.length}/>
     <section class="cx-results">
      <div class="cx-gallery-title"><div><h3>${heading}</h3><p>${total.toLocaleString("tr-TR")} tasarım · Her tasarımda 4 örnek ekran</p></div></div>
      <div class="wt-filter-row"><div class="cx-kind" role="group" aria-label="Üretilecek proje türü">${[["app","phone","Uygulama"],["site","monitor","Web sitesi"],["game","gamepad","Oyun"]].map(([x,ic,l])=>html`
@@ -1989,7 +1988,7 @@ addEventListener("message",e=>{const d=e.data;if(!d||d.gm!=="gmai"||typeof d.id!
  api("POST","/api/gmai/preview/"+d.op,d.body||{}).then(data=>reply({ok:true,data})).catch(err=>reply({ok:false,error:err.message}))});
 // v9.50.6 — Önizlemede Gitmapp Yerleşik Arka Uç + Son Kullanıcı Auth: window.GitmappDB / window.GitmappBackend / window.GitmappAuth
 // Oturum açıkken gerçek SQLite (/api/gmdb/preview/*) uçlarına gider; misafir/çevrimdışıysa yerel depolamaya düşer.
-const GMDB_SHIM="<script data-gm-db>"+String.raw`(function(){if(window.GitmappDB&&window.GitmappDB.collection&&window.GitmappAuth&&window.GitmappOrg)return;
+const GMDB_SHIM="<script data-gm-db>"+String.raw`(function(){if(window.GitmappDB&&window.GitmappDB.collection&&window.GitmappAuth&&window.GitmappOrg&&window.GitmappFn)return;
 var TK="gm_prev_app_tok";var OK="gm_prev_app_org";var memTok="";var memOrg="";var listeners=[];var orgListeners=[];
 function getTok(){try{return sessionStorage.getItem(TK)||memTok||""}catch(e){return memTok||""}}
 function setTok(t){memTok=String(t||"");try{if(memTok)sessionStorage.setItem(TK,memTok);else sessionStorage.removeItem(TK)}catch(e){}}
@@ -2025,10 +2024,16 @@ var org={
  removeMember:function(orgId,userId){return call("orgMemberRemove",{orgId:orgId||getOrg(),userId:userId||""})},
  onChange:function(fn){if(typeof fn!=="function")return function(){};orgListeners.push(fn);return function(){orgListeners=orgListeners.filter(function(x){return x!==fn})}}
 };
+var fn={
+ mode:"preview",
+ url:function(name){return "/_fn/"+encodeURIComponent(String(name||""))},
+ call:function(name,body,opts){opts=opts||{};return call("fnCall",{name:String(name||""),body:body===undefined?{}:body,method:String(opts.method||"POST").toUpperCase(),orgId:opts.orgId||getOrg()||""})}
+};
 var api={
  mode:"preview",
  auth:auth,
  org:org,
+ fn:fn,
  get:function(k){return call("kvGet",{key:String(k||"")}).then(function(r){return r?r.value:null})},
  set:function(k,v){return call("kvSet",{key:String(k||""),value:v}).then(function(){return true})},
  remove:function(k){return call("kvDelete",{key:String(k||"")}).then(function(r){return !!(r&&r.deleted)})},
@@ -2053,7 +2058,7 @@ var api={
  privateCollection:function(name){return api.collection(name,{ownerOnly:true})},
  orgCollection:function(name,orgId){return api.collection(name,{orgScoped:true,orgId:orgId||undefined})}
 };
-window.GitmappAuth=auth;window.GitmappOrg=org;window.GitmappDB=api;window.GitmappBackend=api;})();`+"<"+"/script>";
+window.GitmappAuth=auth;window.GitmappOrg=org;window.GitmappFn=fn;window.GitmappDB=api;window.GitmappBackend=api;})();`+"<"+"/script>";
 const _gmdbLocalKey=s=>"gmPreviewDB:"+String(s||"draft").replace(/[^a-zA-Z0-9._:-]/g,"_").slice(0,64);
 function _gmdbHttpErr(status,message){const e=new Error(message);e.status=status;return e}
 function _gmdbLocalRun(scope,op,args,appToken){
@@ -2111,6 +2116,7 @@ function _gmdbLocalRun(scope,op,args,appToken){
   if(op==="orgMemberRole"){if(!["owner","admin"].includes(myMem.role))throw _gmdbHttpErr(403,"Yetkiniz yok");const tm=mems.find(m=>m.orgId===oid&&m.userId===args.userId);if(!tm)throw _gmdbHttpErr(404,"Üye bulunamadı");if(myMem.role==="admin"&&(tm.role!=="member"||args.role!=="member"))throw _gmdbHttpErr(403,"Yetkiniz yok");tm.role=args.role;saveMems();return {ok:true,membership:{orgId:oid,userId:args.userId,role:tm.role}}}
   if(op==="orgMemberRemove"){const tm=mems.find(m=>m.orgId===oid&&m.userId===args.userId);if(!tm)throw _gmdbHttpErr(404,"Üye bulunamadı");if(args.userId!==curUser.id&&(myMem.role==="member"||(myMem.role==="admin"&&tm.role!=="member")))throw _gmdbHttpErr(403,"Yetkiniz yok");if(tm.role==="owner"&&mems.filter(m=>m.orgId===oid&&m.role==="owner").length<=1)throw _gmdbHttpErr(409,"Son sahip çıkarılamaz");LS.set(base+":orgMems",mems.filter(m=>!(m.orgId===oid&&m.userId===args.userId)));return {ok:true,removed:true}}
  }
+ if(op==="fnCall")return {ok:true,simulated:true,route:String(args.name||""),echo:args.body??null};
  if(op==="kvKeys")return {keys:Object.keys(kv).map(k=>({k,updated:kv[k]?.updated||nowIso()}))};
  if(op==="kvGet")return kv[args.key]?{value:kv[args.key].value,updated:kv[args.key].updated}:null;
  if(op==="kvSet"){kv[args.key]={value:args.value??null,updated:nowIso()};saveKv();return {ok:true}}
@@ -2165,19 +2171,20 @@ function _gmdbLocalRun(scope,op,args,appToken){
  }
  throw _gmdbHttpErr(400,"Bilinmeyen veri işlemi");
 }
-async function _gmdbPreviewFetch(method,path,body,appToken,mine,orgId){
+async function _gmdbPreviewFetch(method,path,body,appToken,mine,orgId,appId){
  if(!API)throw _gmdbHttpErr(503,"Sunucu yapılandırılmadı");
  const t=typeof TOK==="object"&&TOK?.get?TOK.get():LS.get("tok",null);
- const headers={"Content-Type":"application/json",...(t?{Authorization:"Bearer "+t}:{}),...(appToken?{"X-GM-App-Token":appToken}:{}),...(mine?{"X-GM-Mine":"1"}:{}),...(orgId?{"X-GM-Org":orgId}:{})};
+ const headers={"Content-Type":"application/json",...(t?{Authorization:"Bearer "+t}:{}),...(appToken?{"X-GM-App-Token":appToken}:{}),...(mine?{"X-GM-Mine":"1"}:{}),...(orgId?{"X-GM-Org":orgId}:{}),...(appId?{"X-GM-App-Id":appId}:{})};
  const r=await fetch(API+path,{method,headers,body:body!==undefined?JSON.stringify(body):undefined});
  let j={};try{j=await r.json()}catch(e){}
  if(!r.ok)throw _gmdbHttpErr(r.status,j.error||("Sunucu hatası ("+r.status+")"));
  return j;
 }
-const GMDB_OPS=new Set(["authRegister","authLogin","authMe","authUpdate","authChangePassword","authResetRequest","authResetConfirm","authLogout","orgList","orgCreate","orgMembers","orgInviteCreate","orgInviteList","orgInviteRevoke","orgInviteAccept","orgMemberRole","orgMemberRemove","kvKeys","kvGet","kvSet","kvDelete","collections","list","get","create","update","remove","clear"]);
+const GMDB_OPS=new Set(["authRegister","authLogin","authMe","authUpdate","authChangePassword","authResetRequest","authResetConfirm","authLogout","orgList","orgCreate","orgMembers","orgInviteCreate","orgInviteList","orgInviteRevoke","orgInviteAccept","orgMemberRole","orgMemberRemove","fnCall","kvKeys","kvGet","kvSet","kvDelete","collections","list","get","create","update","remove","clear"]);
 addEventListener("message",e=>{const d=e.data;if(!d||d.gm!=="gmdb"||typeof d.id!=="string"||!e.source||!GMDB_OPS.has(d.op))return;
  const src=e.source,args=d.args&&typeof d.args==="object"?d.args:{},appToken=String(d.appToken||""),mine=!!args.mine,orgId=String(args.orgId||"").trim();
- const scope=String(window.__gmStudio?.appId||window.__gmStudio?.projeId||"draft").replace(/[^a-zA-Z0-9._:-]/g,"_").slice(0,64)||"draft";
+ const appId=String(window.__gmStudio?.appId||window.__gmStudio?.projeId||"").trim();
+ const scope=String(appId||"draft").replace(/[^a-zA-Z0-9._:-]/g,"_").slice(0,64)||"draft";
  const reply=o=>{try{src.postMessage({gm:"gmdb-res",id:d.id,...o},"*")}catch(x){}};
  if(!API_ON||!LS.get("tok",null)){try{reply({ok:true,data:_gmdbLocalRun(scope,d.op,args,appToken)})}catch(err){reply({ok:false,error:err.message,status:err.status})}return}
  const qScope="scope="+encodeURIComponent(scope);
@@ -2200,6 +2207,7 @@ addEventListener("message",e=>{const d=e.data;if(!d||d.gm!=="gmdb"||typeof d.id!
  else if(d.op==="orgInviteAccept")req=_gmdbPreviewFetch("POST","/api/gmdb/preview/orgs/accept?"+qScope,{code:args.code||""},appToken,false);
  else if(d.op==="orgMemberRole")req=_gmdbPreviewFetch("PATCH","/api/gmdb/preview/orgs/"+enc(orgId)+"/members/"+enc(args.userId||"")+"?"+qScope,{role:args.role||"member"},appToken,false);
  else if(d.op==="orgMemberRemove")req=_gmdbPreviewFetch("DELETE","/api/gmdb/preview/orgs/"+enc(orgId)+"/members/"+enc(args.userId||"")+"?"+qScope,undefined,appToken,false);
+ else if(d.op==="fnCall"){const m=String(args.method||"POST").toUpperCase();const fnQs=[qScope];if(appId)fnQs.push("appId="+enc(appId));if(orgId)fnQs.push("orgId="+enc(orgId));req=_gmdbPreviewFetch(m,"/api/gmdb/preview/fn/"+enc(args.name||"")+"?"+fnQs.join("&"),(m==="GET"||m==="HEAD")?undefined:(args.body??{}),appToken,false,orgId,appId)}
  else if(d.op==="kvKeys")req=_gmdbPreviewFetch("GET","/api/gmdb/preview/data?"+qScope,undefined,appToken,false);
  else if(d.op==="kvGet")req=_gmdbPreviewFetch("GET","/api/gmdb/preview/data/"+enc(args.key||"")+"?"+qScope,undefined,appToken,false).catch(err=>err.status===404?null:Promise.reject(err));
  else if(d.op==="kvSet")req=_gmdbPreviewFetch("PUT","/api/gmdb/preview/data/"+enc(args.key||"")+"?"+qScope,{value:args.value??null},appToken,false);
@@ -2212,7 +2220,7 @@ addEventListener("message",e=>{const d=e.data;if(!d||d.gm!=="gmdb"||typeof d.id!
  else if(d.op==="remove")req=_gmdbPreviewFetch("DELETE","/api/gmdb/preview/collections/"+enc(args.col||"")+"/"+enc(args.id||"")+"?"+qScope+(orgId?"&orgId="+enc(orgId):""),undefined,appToken,mine,orgId).catch(err=>err.status===404?{ok:true,deleted:false}:Promise.reject(err));
  else if(d.op==="clear")req=_gmdbPreviewFetch("DELETE","/api/gmdb/preview/collections/"+enc(args.col||"")+"?"+qScope+(mine?"&mine=1":"")+(orgId?"&orgId="+enc(orgId):""),undefined,appToken,mine,orgId);
  req.then(data=>reply({ok:true,data})).catch(err=>reply({ok:false,error:err.message,status:err.status}))});
-function withStoreShim(h){if(!h||h.includes("data-gm-shim"))return h;const S=STORE_SHIM+LINK_SHIM+(/GitmappDB|GitmappBackend|GitmappAuth|GitmappOrg/.test(h)?GMDB_SHIM:"")+(/GitmappAI/.test(h)?GMAI_SHIM:"");const m=/<head[^>]*>/i.exec(h);if(m)return h.slice(0,m.index+m[0].length)+S+h.slice(m.index+m[0].length);const d=/<!DOCTYPE[^>]*>/i.exec(h);return d?h.slice(0,d.index+d[0].length)+S+h.slice(d.index+d[0].length):S+h}
+function withStoreShim(h){if(!h||h.includes("data-gm-shim"))return h;const S=STORE_SHIM+LINK_SHIM+(/GitmappDB|GitmappBackend|GitmappAuth|GitmappOrg|GitmappFn/.test(h)?GMDB_SHIM:"")+(/GitmappAI/.test(h)?GMAI_SHIM:"");const m=/<head[^>]*>/i.exec(h);if(m)return h.slice(0,m.index+m[0].length)+S+h.slice(m.index+m[0].length);const d=/<!DOCTYPE[^>]*>/i.exec(h);return d?h.slice(0,d.index+d[0].length)+S+h.slice(d.index+d[0].length):S+h}
 function designDocument(base,rules,editing=false) {
  if(!editing&&!rules.length) return base;
  const data=JSON.stringify(rules).replace(/</g,"\\u003c");

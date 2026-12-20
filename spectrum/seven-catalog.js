@@ -29,382 +29,6 @@ function RadarReview({app,admin,busy,approve}){
  </section>`;
 }
 
-function PublishPanel({app,auth,health,toast,close,onChange,openHostinger}){
- const S=getBusiness();
- const [a,setA]=useState(app);const [slug,setSlug]=useState(app.slug||slugify2(app.title));const [busy,setBusy]=useState("");
- const [gh,setGh]=useState(app.github_repo?{repo:app.github_repo,pages_url:app.pages_url}:null);
- const [dom,setDom]=useState(slugify2(app.title).replace(/-/g,""));const [domRes,setDomRes]=useState(null);
- const [listedOnPublish,setListedOnPublish]=useState(!!GS.listed);
- const [notice,setNotice]=useState(null);
- const [cat,setCat]=useState(app.category||"diger");const [desc,setDesc]=useState(app.description||"");const [price,setPrice]=useState(app.price||0);
- const upd=x=>{setA(x);onChange&&onChange(x)};
- async function run(k,fn){if(busy)return;setBusy(k);setNotice(null);try{await fn()}catch(e){setNotice({text:e.message,error:true})}finally{setBusy("")}}
- const radarHold=!!a.meta?.radarOrigin&&!a.review;
- const approve=body=>run("review",async()=>{const j=await api("POST","/api/admin/radar-review/"+a.id,body);upd({...a,...j.app});setNotice({text:"Yayın incelemesi onaylandı"})});
- // v5.88 — yayın sürümleri: canlı sürüm, yayın adayı (taslak), aradaki fark; yalnızca incelenen aday yayınlanır
- const [rs,setRs]=useState(null),[rsVer,setRsVer]=useState(0),[cand,setCand]=useState(null);
- useEffect(()=>{if(!a.id||!auth.user)return;let ok=true;api("GET","/api/apps/"+a.id+"/releases").then(j=>{if(ok)setRs(j)}).catch(()=>{});return()=>{ok=false}},[a.id,rsVer]);
- const pub=()=>run("pub",async()=>{try{const j=await api("POST","/api/apps/"+a.id+"/publish",{slug:slugify2(slug||a.title),listed:a.status==="published"||a.published_at?a.listed:listedOnPublish,price:a.price,...(rs?.candidate?.hash?{hash:rs.candidate.hash}:{})});ONB.mark("yayin");upd({...a,...j.app});setCand(null);setNotice({text:j.release?.same?"Yayındaki sürüm zaten bu":"İncelediğin sürüm yayında"+(j.release?.id?" · yayın #"+j.release.id:"")})}finally{setRsVer(v=>v+1)}});
- const restore=id=>run("rs"+id,async()=>{await api("POST","/api/apps/"+a.id+"/releases/"+id+"/restore");setRsVer(v=>v+1);setNotice({text:"Yayın #"+id+" yeniden yayında"})});
- const showCand=async()=>{if(cand){setCand(null);return}try{const j=await api("GET","/api/apps/"+a.id);setCand(j.app.html)}catch(e){toast(e.message)}};
- const relCard=()=>{if(!rs||!rs.live)return null;const d=rs.diff;const t=x=>new Date(x).toLocaleString("tr-TR",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
-  return html`<section class="rel-card" aria-label="Yayın sürümleri">
-   <div class="rel-row"><div class="rel-col"><small>Ziyaretçinin gördüğü</small><b><i class="rel-dot live"></i> Yayın #${rs.live.id}</b><span>${t(rs.live.created)}${rs.live.note?" · "+rs.live.note:""}${rs.live.commit?" · "+rs.live.commit.slice(0,7):""}</span></div>
-    <${Icon} n="arrowRight" s=${16}/>
-    <div class="rel-col"><small>Yayın adayı (proje taslağı)</small><b><i class=${"rel-dot"+(rs.same?" live":" cand")}></i> ${rs.same?"Canlıyla aynı":"Yayınlanmamış değişiklik var"}</b><span>${(rs.candidate.size/1024).toFixed(1)} KB · ${rs.candidate.hash.slice(0,7)}</span></div></div>
-   ${!rs.same&&d&&html`<div class="rel-diff"><b>Yayınlarsan ziyaretçi şunları görecek</b>
-    ${d.texts.length?html`<ul>${d.texts.map((x,i)=>html`<li key=${i} class=${x.t==="+"?"add":"del"}><span>${x.t==="+"?"Eklenecek":"Kalkacak"}</span>${x.s}</li>`)}</ul>`:html`<p>Görünen metin aynı; kod ve tasarım değişti (${d.added} satır eklendi, ${d.removed} satır çıktı).</p>`}
-    ${rs.pending?.length>0&&html`<p class="rel-pend"><${Icon} n="branch" s=${13}/> Ana sürüme girip henüz ziyaretçiye ulaşmayan: ${rs.pending.slice(0,6).map(p=>"“"+scShort(p.message,40)+"”").join(", ")}</p>`}
-    <div class="rel-acts"><button type="button" class="btn g s" onClick=${showCand}>${cand?"Önizlemeyi kapat":"Adayı önizle"}</button>${a.url&&html`<a class="btn g s" href=${a.url} target="_blank" rel="noopener">Canlıyı aç</a>`}<button type="button" class="btn s" disabled=${radarHold||busy==="pub"} onClick=${pub}>${busy==="pub"?"…":"İncelediğim bu sürümü yayınla"}</button></div>
-    ${cand&&html`<iframe class="rel-pv" title="Yayın adayı" sandbox="allow-scripts allow-forms" srcdoc=${cand}></iframe>`}</div>`}
-   ${rs.history.length>1&&html`<details class="rel-hist"><summary>Yayın geçmişi (${rs.history.length})</summary>${rs.history.map(h=>html`<div class="rel-h" key=${h.id}><span><b>#${h.id}</b> ${t(h.created)}${h.note?" · "+h.note:""}</span>${h.id===rs.live.id?html`<em>yayında</em>`:html`<button type="button" class="btn g s" disabled=${!!busy} onClick=${()=>restore(h.id)}>${busy==="rs"+h.id?"…":"Bu sürümü geri al"}</button>`}</div>`)}</details>`}
-  </section>`};
- const toGh=()=>run("gh",async()=>{const j=await api("POST","/api/apps/"+a.id+"/github");setGh(j);toast("GitHub'a kaydedildi")});
- const linkGh=()=>run("ghl",async()=>{if(ghNeedToken())return;const j=await api("POST","/api/auth/link");location.href=API+"/api/auth/oauth/github/start?link="+encodeURIComponent(j.link)});
- const chk=()=>run("dom",async()=>{const j=await api("GET","/api/domain/check?name="+encodeURIComponent(dom));setDomRes(j.results)});
- const askDomain=d=>run("ask",async()=>{const id="GM-"+Date.now().toString(36).toUpperCase();await api("POST","/api/orders",{id,name:auth.user.name||auth.user.email,email:auth.user.email,brand:a.title,domain:d,tier:"site",mobile:"yok",hosting:"biz",ai:[],bakim:false,idea:"Alan adı alımı ve bağlama: "+d+" → "+(a.url||"(henüz yayınlanmadı)"),type:"alan-adi",total:0,monthly:0});toast("Talebiniz alındı ("+id+"). Ekibimiz size ulaşacak.")});
- const toStore=listed=>run("store",async()=>{if(!listed&&a.meta?.radarOrigin&&auth.user?.admin){await api("PATCH","/api/admin/projects/"+a.id,{listed:false});upd({...a,listed:false});setNotice({text:"Uygulama Keşfet’ten kaldırıldı"});return}await api("PUT","/api/apps/"+a.id,{category:cat,description:desc});const j=await api("POST","/api/apps/"+a.id+"/publish",{slug:slugify2(slug||a.title),listed,price:+price||0});upd({...a,...j.app,category:cat,description:desc});setNotice({text:listed?"Uygulama Keşfet’te listelendi":"Uygulama Keşfet’ten kaldırıldı"})});
- return html`<${UiDialog} label="Yayın merkezi" width="1000px" close=${close}><div class="box publish-panel">
-  <div style=${{display:"flex",gap:12,alignItems:"center",flexWrap:"wrap",marginBottom:14}}><${AppIcon} emoji=${a.emoji} color=${a.color} size=${48}/><div><h2 style=${{margin:0,fontSize:20}}>${a.title}</h2><span style=${{color:"var(--mut)",fontSize:13}}>Yayın merkezi</span></div>${openHostinger&&html`<button type="button" class="btn g s" onClick=${()=>{close();openHostinger(a)}}><${Icon} n="server" s=${14}/> Hostinger VPS + SSL</button>`}<button type="button" class="btn g s" onClick=${()=>{close();dispatchEvent(new CustomEvent("gm:repo-pipeline",{detail:{tab:"delivery",repo:a.github_repo||""}}))}}><${Icon} n="monitor" s=${14}/> Masaüstü & Supabase</button><${GuideLink} topic="yayin"/><button type="button" class="ib" style=${{marginLeft:"auto"}} aria-label="Yayın merkezini kapat" onClick=${close}><${Icon} n="x" s=${16}/></button></div>
-  ${notice&&html`<p class="st-profile-status" role=${notice.error?"alert":"status"}>${notice.text}</p>`}
-  <div style=${{display:"grid",gridTemplateColumns:"minmax(0,1.6fr) minmax(260px,1fr)",gap:14}} class="studio-grid">
-  <div>
-   ${a.meta?.radarOrigin&&html`<${RadarReview} app=${a} admin=${auth.user?.admin} busy=${busy} approve=${approve}/>`}
-   ${relCard()}
-   <${PublishStep} n="1" done=${!!a.url} title="⚡ Hemen yayınla (ücretsiz)" sub="Birkaç saniyede herkesin açabileceği bir adres">
-    ${a.url?html`<div style=${{display:"flex",gap:8,flexWrap:"wrap",alignItems:"center"}}><a href=${a.url} target="_blank" style=${{fontWeight:700}}>${a.url.replace("https://","")}</a><button class="btn g s" onClick=${async()=>{try{await navigator.clipboard.writeText(a.url);toast("Adres kopyalandı")}catch(e){}}}>Kopyala</button><button class="btn g s" disabled=${radarHold||busy==="pub"} onClick=${pub}>Son hâli yayınla</button></div>
-     <p style=${{color:"var(--mut)",fontSize:12.5,lineHeight:1.6,margin:"8px 0 0"}}><${Icon} n="phone" s=${16}/> <b>Telefona indirmek için:</b> adresi telefonda açın → iPhone'da Paylaş ⬆️, Android'de ⋮ menüsü → <b>"Ana Ekrana Ekle"</b>. Uygulama simgesiyle telefona yüklenir.</p>`
-    :html`<div style=${{display:"flex",gap:6,alignItems:"center",flexWrap:"wrap"}}><span style=${{color:"var(--mut)"}}>app.gitmapp.com/</span><input class="in" style=${{flex:"1 1 140px"}} aria-label="Yayın adresi" value=${slug} onInput=${e=>setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g,"").slice(0,40))}/><button class="btn" disabled=${radarHold||busy==="pub"} onClick=${pub}>${busy==="pub"?"…":"Yayınla"}</button></div><label class="publish-visibility"><input type="checkbox" checked=${listedOnPublish} onChange=${e=>setListedOnPublish(e.target.checked)}/> Keşfet’te listele</label>`}
-   </${PublishStep}>
-   <${PublishStep} n="2" done=${!!gh} title="🐙 Kendi GitHub hesabına kaydet" sub="Kodun sahibi siz olursunuz; ücretsiz GitHub Pages adresi de açılır">
-    ${gh?html`<div style=${{fontSize:13,lineHeight:1.8}}>Depo: <a href=${gh.repo} target="_blank">${gh.repo.replace("https://github.com/","")}</a>${gh.pages_url&&html`<br/>Yedek adres: <a href=${gh.pages_url} target="_blank">${gh.pages_url}</a> <span style=${{color:"var(--mut)"}}>(ilk açılış 1–2 dk sürebilir)</span>`}${gh.pages_note&&html`<br/><span style=${{color:"var(--warn)"}}>${gh.pages_note}</span>`}<br/><button class="btn g s" disabled=${radarHold||busy==="gh"} onClick=${toGh}>Son hâli GitHub'a gönder</button></div>`
-    :auth.user&&auth.user.github?html`<button class="btn" disabled=${radarHold||busy==="gh"} onClick=${toGh}>${busy==="gh"?"Kaydediliyor…":"GitHub'a kaydet (@"+auth.user.github+")"}</button>`
-    :health.github?html`<p style=${{color:"var(--mut)",fontSize:12.5,margin:"0 0 8px"}}>GitHub hesabınız yoksa bağlantı ekranında ücretsiz açabilirsiniz.</p><button class="btn" disabled=${busy==="ghl"} onClick=${linkGh}><${Icon} n="code" s=${16}/> GitHub ile bağlan</button>`
-    :html`<span style=${{color:"var(--mut)",fontSize:13}}>GitHub bağlantısı yakında açılacak.</span>`}
-   </${PublishStep}>
-   <${PublishStep} n="3" title="🌐 Kendi alan adın (örn. salonelif.com)" sub="Uygulaman markanın adresinde açılsın">
-    <div style=${{display:"flex",gap:6,flexWrap:"wrap"}}><input class="in" style=${{flex:"1 1 160px"}} aria-label="Alan adı" value=${dom} onInput=${e=>setDom(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g,""))} placeholder="markaniz"/>${health.domain?html`<button class="btn g" disabled=${busy==="dom"} onClick=${chk}>${busy==="dom"?"…":"Sorgula"}</button>`:""}</div>
-    ${domRes&&html`<table style=${{marginTop:8}}><tbody>${domRes.map(d=>html`<tr><td>${d.available?"✅":"❌"} <b>${d.domain}</b>${d.premium?" (premium)":""}</td><td style=${{textAlign:"right",whiteSpace:"nowrap"}}>${d.available?html`<a class="btn g s" target="_blank" href=${S.hostingerRef||"https://www.hostinger.com/domain-name-search"}>Kendim alayım</a> <button class="btn s" disabled=${busy==="ask"} onClick=${()=>askDomain(d.domain)}>Benim adıma alın</button>`:html`<span style=${{color:"var(--mut)",fontSize:12}}>alınmış</span>`}</td></tr>`)}</tbody></table>`}
-    ${!health.domain&&html`<div style=${{display:"flex",gap:6,marginTop:8,flexWrap:"wrap"}}><a class="btn g s" target="_blank" href=${S.hostingerRef||"https://www.hostinger.com/domain-name-search"}>Hostinger'da sorgula, kendim alayım</a><button class="btn s" disabled=${!dom||busy==="ask"} onClick=${()=>askDomain(dom+".com")}>${dom||"…"}.com'u benim adıma alın</button></div>`}
-    <p style=${{color:"var(--mut)",fontSize:12,lineHeight:1.6,margin:"8px 0 0"}}><b>Kendim alayım:</b> Hostinger'da kendi adınıza alırsınız, bağlama adımlarında asistan yardım eder. <b>Benim adıma alın:</b> alan adını sizin bilgilerinizle biz alır ve uygulamanıza bağlarız (ücret teklifte bildirilir).</p>
-   </${PublishStep}>
-   <${PublishStep} n="4" done=${a.listed} title="🛍️ Gitmapp Mağazası'na koy" sub="Başkaları uygulamanı bulsun, indirsin, kopyalayıp özelleştirsin">
-    <div style=${{display:"grid",gridTemplateColumns:"1fr 120px",gap:8}}><select class="in" aria-label="Mağaza kategorisi" value=${cat} onChange=${e=>setCat(e.target.value)}>${STORE_CATS2.map(([k,ic,l])=>html`<option value=${k}>${l}</option>`)}</select><label style=${{display:"flex",alignItems:"center",gap:4}}><input class="in" type="number" aria-label="Fiyat (₺)" min="0" style=${{width:"100%"}} value=${price} onInput=${e=>setPrice(e.target.value)}/>₺</label></div>
-    <textarea class="in" style=${{width:"100%",marginTop:8,minHeight:60}} aria-label="Mağaza açıklaması" maxLength="400" placeholder="Uygulamanı bir iki cümleyle anlat…" value=${desc} onInput=${e=>setDesc(e.target.value)}></textarea>
-    <p style=${{color:"var(--mut)",fontSize:12,margin:"4px 0 8px"}}>0 ₺ ücretsiz. Ücretli ürünlerde alıcı düzenlenebilir kopya için talep açar. Ödeme, yönetimde teyit edildikten sonra erişim açılır.</p>
-    <div style=${{display:"flex",gap:8}}><button class="btn" disabled=${radarHold||busy==="store"} onClick=${()=>toStore(true)}>${a.listed?"Bilgileri güncelle":"Mağazaya koy"}</button>${a.listed&&html`<button class="btn g" disabled=${busy==="store"} onClick=${()=>toStore(false)}>Mağazadan kaldır</button>`}</div>
-   </${PublishStep}>
-  </div>
-  <div class="box" style=${{margin:0,minHeight:360}}><${Assistant} context=${{uygulama:a.title,yayinda:!!a.url,adres:a.url,github:!!gh,magazada:!!a.listed}}/></div>
- </div></div></${UiDialog}>`;
-}
-
-function PublishDrawer({app,auth,toast,close,openCloudPublish,openAuth}){
- const [vpsIp,setVpsIp]=useState("");
- const [agentUrl,setAgentUrl]=useState("");
- const [webhookSecret,setWebhookSecret]=useState("");
- const [secretSet,setSecretSet]=useState(false);
- const [domain,setDomain]=useState("");
- const [supabaseUrl,setSupabaseUrl]=useState("");
- const [supabaseAnonKey,setSupabaseAnonKey]=useState("");
- const [supabaseServiceKey,setSupabaseServiceKey]=useState("");
- const [supabaseAnonSet,setSupabaseAnonSet]=useState(false);
- const [supabaseProjects,setSupabaseProjects]=useState([]);
- const [supabaseLinkError,setSupabaseLinkError]=useState("");
- const [supabaseSelection,setSupabaseSelection]=useState("");
- const [selectingSupabase,setSelectingSupabase]=useState(false);
- const supabaseRequest=useRef(null);
- const [extraEnv,setExtraEnv]=useState("");
- const [deploying,setDeploying]=useState(false);
- const [steps,setSteps]=useState([
-  {n:1,state:"idle",title:"Adım 1: GitHub Repo Oluşturuldu",detail:"Proje kodları GitHub deposuna gönderilir"},
-  {n:2,state:"idle",title:"Adım 2: Docker Build Alınıyor",detail:"Hostinger VPS üzerinde imaj derlenir ve konteyner başlatılır"},
-  {n:3,state:"idle",title:"Adım 3: SSL Sertifikası ve Domain Aktif",detail:"Caddy ters vekil + otomatik Let's Encrypt HTTPS bağlanır"}
- ]);
- const [logs,setLogs]=useState([]);
- const [liveUrl,setLiveUrl]=useState("");
- const [repoUrl,setRepoUrl]=useState(app.github_repo||"");
- const [err,setErr]=useState("");
- const [copiedScript,setCopiedScript]=useState(false);
- const logRef=useRef(null);
-
- useEffect(()=>{
-  const onKey=e=>{if(e.key==="Escape"&&!deploying)close()};
-  addEventListener("keydown",onKey);
-  return()=>removeEventListener("keydown",onKey);
- },[deploying,close]);
-
- useEffect(()=>{
-  if(!auth.user||!app?.id)return;
-  let alive=true;
-  api("GET","/api/deploy/hostinger/config?appId="+encodeURIComponent(app.id)).then(j=>{
-   if(!alive||!j?.config)return;
-   const c=j.config;
-   if(c.vpsIp)setVpsIp(c.vpsIp);
-   if(c.agentUrl)setAgentUrl(c.agentUrl);
-   if(c.secretSet)setSecretSet(true);
-   if(c.domain)setDomain(c.domain);
-   if(c.supabaseUrl)setSupabaseUrl(c.supabaseUrl);
-   if(c.supabaseAnonKeySet)setSupabaseAnonSet(true);
-   if(c.lastUrl&&c.lastStatus==="ok")setLiveUrl(c.lastUrl);
-  }).catch(()=>{});
-  return()=>{alive=false};
- },[auth.user?.id,app?.id]);
-
- useEffect(()=>{
-  if(!auth.user?.id)return;
-  const controller=new AbortController();
-  api("GET","/api/dot/supabase",null,controller.signal).then(state=>{
-   if(state.configured&&state.connected)return api("GET","/api/dot/supabase/projects",null,controller.signal);
-  }).then(result=>{if(result&&!controller.signal.aborted)setSupabaseProjects(result.projects)})
-   .catch(error=>{if(!controller.signal.aborted&&error.status===412)setSupabaseLinkError("Supabase oturumunu Dot Bağlantılar’dan yenile.")});
-  return()=>{controller.abort();supabaseRequest.current?.abort()};
- },[auth.user?.id]);
-
- async function selectSupabase(event){
-  const ref=event.target.value;
-  if(!ref)return;
-  supabaseRequest.current?.abort();
-  const controller=new AbortController();
-  supabaseRequest.current=controller;
-  setSelectingSupabase(true);
-  setSupabaseLinkError("");
-  try{
-   const result=await api("GET","/api/dot/supabase/projects/"+encodeURIComponent(ref)+"/publishable",null,controller.signal);
-   if(controller.signal.aborted)return;
-   setSupabaseUrl(result.url);
-   setSupabaseAnonKey(result.key);
-   setSupabaseServiceKey("");
-   setSupabaseAnonSet(false);
-   setSupabaseSelection(ref);
-  }catch(error){
-   if(!controller.signal.aborted)setSupabaseLinkError(error.message);
-  }finally{
-   if(!controller.signal.aborted)setSelectingSupabase(false);
-  }
- }
- useEffect(()=>{if(logRef.current)logRef.current.scrollTop=logRef.current.scrollHeight},[logs]);
-
- const cleanDom=domain.trim().toLowerCase().replace(/^https?:\/\//,"").replace(/\/.*$/,"");
- const cleanIp=vpsIp.trim();
- const effectiveAgent=agentUrl.trim()||(cleanIp?"http://"+cleanIp+":9090/deploy":"");
-
- async function copyText(text,msg){
-  try{await navigator.clipboard.writeText(text);toast(msg)}catch{toast("Kopyalanamadı")}
- }
-
- async function copySetupScript(){
-  try{
-   const j=await api("GET","/api/deploy/hostinger/script");
-   await navigator.clipboard.writeText(j.script);
-   setCopiedScript(true);
-   toast("setup-hostinger-vps.sh panoya kopyalandı");
-   setTimeout(()=>setCopiedScript(false),2500);
-  }catch(e){toast(e.message)}
- }
-
- async function startDeploy(e){
-  e.preventDefault();
-  if(!auth.user){openAuth&&openAuth("Hostinger VPS yayını için önce giriş yap.");return}
-  if(selectingSupabase||deploying)return;
-  if(!cleanIp&&!agentUrl.trim()){setErr("Hostinger VPS IP adresi veya Agent URL gir.");return}
-  if(!cleanDom){setErr("Bağlanacak alan adını gir (ör. uygulamam.com).");return}
-  if(!webhookSecret.trim()&&!secretSet){setErr("Webhook Secret gir (VPS kurulum betiği çıktısından kopyala).");return}
-
-  setDeploying(true);
-  setErr("");
-  setLiveUrl("");
-  setLogs(["Yayınlama başlatılıyor..."]);
-  setSteps([
-   {n:1,state:"running",title:"Adım 1: GitHub Deposuna Gönderiliyor",detail:"Bağlantı kuruluyor..."},
-   {n:2,state:"idle",title:"Adım 2: Docker Build Alınıyor",detail:"Bekliyor"},
-   {n:3,state:"idle",title:"Adım 3: SSL Sertifikası ve Domain Aktif",detail:"Bekliyor"}
-  ]);
-
-  try{
-   const headers={"Content-Type":"application/json",Accept:"text/event-stream"};
-   const tok=TOK.get();
-   if(tok)headers.Authorization="Bearer "+tok;
-   const resp=await fetch(API+"/api/deploy/hostinger",{
-    method:"POST",
-    headers,
-    body:JSON.stringify({
-     appId:app.id,
-     vpsIp:cleanIp,
-     agentUrl:agentUrl.trim(),
-     webhookSecret:webhookSecret.trim(),
-     domain:cleanDom,
-     supabaseUrl:supabaseUrl.trim(),
-     supabaseAnonKey:supabaseAnonKey.trim(),
-     supabaseServiceKey:supabaseServiceKey.trim(),
-     extraEnv:extraEnv.trim(),
-     stream:true
-    })
-   });
-
-   if(!resp.ok){
-    const txt=await resp.text();
-    let msg=txt;
-    try{msg=JSON.parse(txt).error||msg}catch{}
-    throw new Error(msg||"Deploy başlatılamadı (HTTP "+resp.status+")");
-   }
-
-   const reader=resp.body.getReader();
-   const dec=new TextDecoder();
-   let buf="";
-   while(true){
-    const {done,value}=await reader.read();
-    if(done)break;
-    buf+=dec.decode(value,{stream:true});
-    const parts=buf.split("\n\n");
-    buf=parts.pop()||"";
-    for(const chunk of parts){
-     for(const line of chunk.split("\n")){
-      if(!line.startsWith("data:"))continue;
-      let ev;
-      try{ev=JSON.parse(line.slice(5).trim())}catch{continue}
-      if(ev.type==="log"&&ev.line){
-       setLogs(prev=>[...prev.slice(-140),ev.line]);
-      }else if(ev.type==="step"){
-       if(ev.repoUrl)setRepoUrl(ev.repoUrl);
-       setSteps(prev=>prev.map(s=>s.n===ev.step?{...s,state:ev.status||"running",title:ev.title||s.title,detail:ev.detail||s.detail}:s));
-      }else if(ev.type==="done"){
-       if(ev.liveUrl)setLiveUrl(ev.liveUrl);
-       if(ev.repoUrl)setRepoUrl(ev.repoUrl);
-       setSecretSet(true);
-       setWebhookSecret("");
-       setSteps(prev=>prev.map(s=>({...s,state:"done"})));
-       setLogs(prev=>[...prev,"✓ Yayın tamamlandı: "+(ev.liveUrl||"https://"+cleanDom)]);
-       toast("Uygulaman canlıda: "+(ev.liveUrl||"https://"+cleanDom));
-      }else if(ev.type==="error"){
-       throw new Error(ev.error||"Yayınlama sırasında hata oluştu");
-      }
-     }
-    }
-   }
-  }catch(ex){
-   const msg=ex?.message||String(ex);
-   setErr(msg);
-   setLogs(prev=>[...prev,"✗ HATA: "+msg]);
-   setSteps(prev=>prev.map(s=>s.state==="running"?{...s,state:"error",detail:msg}:s));
-  }finally{
-   setDeploying(false);
-  }
- }
-
- return html`<div class="pub-drawer-back" onClick=${e=>{if(e.target===e.currentTarget&&!deploying)close()}}>
-  <aside class="pub-drawer" role="dialog" aria-modal="true" aria-label="Canlıya Al — Hostinger VPS">
-   <header class="pub-drawer-head">
-    <${AppIcon} emoji=${app.emoji} color=${app.color} size=${38}/>
-    <div style=${{minWidth:0,flex:1}}>
-     <h2>Canlıya Al (Publish)</h2>
-     <div style=${{fontSize:12,color:"var(--mut)",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>${app.title} · Hostinger VPS + Domain & SSL</div>
-    </div>
-    ${openCloudPublish&&html`<button type="button" class="btn g s" disabled=${deploying} onClick=${()=>{close();openCloudPublish(app)}}>Gitmapp Bulut</button>`}
-    <button type="button" class="btn g s" disabled=${deploying} onClick=${()=>{close();dispatchEvent(new CustomEvent("gm:repo-pipeline",{detail:{tab:"delivery",repo:app.github_repo||""}}))}}><${Icon} n="monitor" s=${14}/> Masaüstü</button>
-    <button type="button" class="ib" aria-label="Yayın çekmecesini kapat" disabled=${deploying} onClick=${close}><${Icon} n="x" s=${16}/></button>
-   </header>
-
-   <form class="pub-drawer-body" id="pub-hostinger-form" onSubmit=${startDeploy}>
-    ${!auth.user&&html`<div class="pub-card" role="status"><span>Yayınlamak için önce Gitmapp hesabına giriş yap.</span><button type="button" class="btn s" onClick=${()=>openAuth&&openAuth("Canlıya almak için giriş yap.")}>Giriş yap</button></div>`}
-
-    <section class="pub-card">
-     <h3><${Icon} n="server" s=${15}/> Hostinger VPS Bağlantısı</h3>
-     <div class="pub-grid">
-      <label class="pub-field"><b>Hostinger VPS IP Adresi</b>
-       <input class="in" id="pd-vps-ip" placeholder="ör. 185.22.10.44" value=${vpsIp} onInput=${e=>setVpsIp(e.target.value)} disabled=${deploying}/>
-      </label>
-      <label class="pub-field"><b>Bağlanacak Domain Adı</b>
-       <input class="in" id="pd-domain" placeholder="ör. uygulamam.com" value=${domain} onInput=${e=>setDomain(e.target.value)} disabled=${deploying}/>
-      </label>
-     </div>
-     <label class="pub-field"><b>Agent URL (isteğe bağlı)</b>
-      <input class="in" id="pd-agent-url" placeholder=${effectiveAgent||"http://VPS_IP:9090/deploy"} value=${agentUrl} onInput=${e=>setAgentUrl(e.target.value)} disabled=${deploying}/>
-     </label>
-     <label class="pub-field"><b>Webhook Secret ${secretSet&&html`<span style=${{color:"var(--ok)",fontWeight:600}}>· kayıtlı</span>`}</b>
-      <input class="in" id="pd-secret" type="password" autocomplete="off" placeholder=${secretSet?"Kayıtlı sır kullanılacak (değiştirmek için yeni gir)":"setup-hostinger-vps.sh çıktısındaki Webhook Secret"} value=${webhookSecret} onInput=${e=>setWebhookSecret(e.target.value)} disabled=${deploying}/>
-     </label>
-     <div style=${{display:"flex",gap:8,alignItems:"center",flexWrap:"wrap",justifyContent:"space-between"}}>
-      <span style=${{fontSize:11.5,color:"var(--mut)"}}>VPS kurulumunu henüz yapmadın mı?</span>
-      <button type="button" class="btn g s" onClick=${copySetupScript}><${Icon} n="copy" s=${13}/> ${copiedScript?"Betik kopyalandı ✓":"VPS kurulum betiğini kopyala"}</button>
-     </div>
-    </section>
-
-    <section class="pub-dns" aria-label="Hostinger DNS Zone ayarı">
-     <div style=${{display:"flex",alignItems:"center",justifyContent:"space-between",gap:8}}>
-      <b>Hostinger DNS Zone — Tek Yapman Gereken</b>
-      <span style=${{fontSize:11.5,color:"var(--mut)"}}>SSL otomatik alınır</span>
-     </div>
-     <div class="pub-dns-row">
-      <span><b>A</b></span>
-      <span>@</span>
-      <span style=${{overflow:"hidden",textOverflow:"ellipsis"}}>${cleanIp||"VPS IP Adresin"}</span>
-      <button type="button" class="btn g s" disabled=${!cleanIp} onClick=${()=>copyText(cleanIp,"VPS IP kopyalandı")}>Kopyala</button>
-     </div>
-     <small style=${{color:"var(--mut)",lineHeight:1.45}}>Hostinger hPanel › Alan Adları › <b>${cleanDom||"uygulamam.com"}</b> › DNS Zone ekranında <b>A Kaydı → ${cleanIp||"VPS IP"}</b> yönlendirmesini eklemen yeterli; Caddy Let's Encrypt SSL sertifikasını otomatik alır.</small>
-    </section>
-
-    <section class="pub-card">
-     <h3><${Icon} n="database" s=${15}/> Supabase & Ortam Değişkenleri (.env)</h3>
-     ${supabaseProjects.length>0&&html`<label class="pub-field"><b>Bağlı Supabase projesi</b>
-      <select class="in" aria-label="Bağlı Supabase projesi" value=${supabaseSelection} onChange=${selectSupabase} disabled=${deploying||selectingSupabase}>
-       <option value="">Proje seç</option>
-       ${supabaseProjects.map(project=>html`<option value=${project.ref} key=${project.ref}>${project.name} · ${project.ref}</option>`)}
-      </select>
-     </label>`}
-     ${selectingSupabase&&html`<p role="status">Projenin yayınlanabilir anahtarı alınıyor…</p>`}
-     ${supabaseLinkError&&html`<p role="alert">${supabaseLinkError}</p>`}
-     <label class="pub-field"><b>NEXT_PUBLIC_SUPABASE_URL</b>
-      <input class="in" id="pd-sb-url" placeholder="https://proje-id.supabase.co" value=${supabaseUrl} onInput=${e=>{setSupabaseUrl(e.target.value);setSupabaseSelection("");setSupabaseAnonKey("");setSupabaseServiceKey("");setSupabaseAnonSet(false)}} disabled=${deploying||selectingSupabase}/>
-     </label>
-     <div class="pub-grid">
-      <label class="pub-field"><b>NEXT_PUBLIC_SUPABASE_ANON_KEY ${supabaseAnonSet&&html`<span style=${{color:"var(--ok)"}}>· kayıtlı</span>`}</b>
-       <input class="in" id="pd-sb-anon" type="password" autocomplete="off" placeholder=${supabaseAnonSet?"Kayıtlı anahtar kullanılacak":"eyJhbGci..."} value=${supabaseAnonKey} onInput=${e=>setSupabaseAnonKey(e.target.value)} disabled=${deploying||selectingSupabase}/>
-      </label>
-      <label class="pub-field"><b>SUPABASE_SERVICE_ROLE_KEY (opsiyonel)</b>
-       <input class="in" id="pd-sb-srv" type="password" autocomplete="off" placeholder="İsteğe bağlı sunucu anahtarı" value=${supabaseServiceKey} onInput=${e=>setSupabaseServiceKey(e.target.value)} disabled=${deploying||selectingSupabase}/>
-      </label>
-     </div>
-     <label class="pub-field"><b>Ek .env Satırları (isteğe bağlı)</b>
-      <textarea class="in" id="pd-extra-env" rows="2" placeholder="API_KEY=...&#10;APP_MODE=production" value=${extraEnv} onInput=${e=>setExtraEnv(e.target.value)} disabled=${deploying}></textarea>
-     </label>
-    </section>
-
-    <section class="pub-card" aria-label="Canlı yayın adımları">
-     <h3><${Icon} n="rocket" s=${15}/> Canlı Yayın Durumu</h3>
-     <div class="pub-steps">
-      ${steps.map(s=>html`<div class="pub-step" key=${s.n} data-state=${s.state}>
-       <span class="pub-step-dot">${s.state==="done"?"✓":s.state==="error"?"!":s.n}</span>
-       <div style=${{minWidth:0,flex:1}}>
-        <div style=${{fontWeight:600}}>${s.title}</div>
-        <div style=${{fontSize:12,color:"var(--mut)",wordBreak:"break-word"}}>${s.detail}</div>
-       </div>
-      </div>`)}
-     </div>
-     ${logs.length>0&&html`<pre class="pub-log" ref=${logRef} aria-live="polite">${logs.join("\n")}</pre>`}
-     ${err&&html`<p class="st-profile-status" role="alert" style=${{margin:0}}>${err}</p>`}
-     ${liveUrl&&html`<div class="pub-live" role="status">
-      <div style=${{fontSize:12,fontWeight:600,color:"var(--ok)"}}>✓ Uygulaman SSL ile canlıda!</div>
-      <a href=${liveUrl} target="_blank" rel="noopener noreferrer">${liveUrl}</a>
-      <div style=${{display:"flex",gap:8,flexWrap:"wrap"}}>
-       <a class="btn s" href=${liveUrl} target="_blank" rel="noopener noreferrer"><${Icon} n="external" s=${14}/> Canlı siteyi aç</a>
-       <button type="button" class="btn g s" onClick=${()=>copyText(liveUrl,"Canlı adres kopyalandı")}>Adresi kopyala</button>
-       ${repoUrl&&html`<a class="btn g s" href=${repoUrl} target="_blank" rel="noopener noreferrer"><${Icon} n="github" s=${14}/> GitHub deposu</a>`}
-      </div>
-     </div>`}
-    </section>
-   </form>
-
-   <footer class="pub-drawer-foot">
-    <button type="submit" form="pub-hostinger-form" class="btn" style=${{flex:1}} disabled=${deploying||selectingSupabase}>
-     <${Icon} n="rocket" s=${15}/> ${deploying?"Yayınlanıyor (canlı log akıyor)...":"Yayınlamayı Başlat"}
-    </button>
-    <button type="button" class="btn g" disabled=${deploying} onClick=${close}>Kapat</button>
-   </footer>
-  </aside>
- </div>`;
-}
-
 /* ================= v3.3 — APP STORE TARZI KEŞFET, CAM KENAR ÇUBUĞU, HAYALET İMLEÇ ================= */
 
 // Shell navigation tones follow the selected appearance; project colors stay independent.
@@ -472,7 +96,6 @@ function AppPhoto({a,size}){const sec=sectorById(a.category)||sectorById({is:"is
 function AppRow({a,onOpen,btn,onBtn,sub}){return html`<div class="arow" onClick=${onOpen}><${AppPhoto} a=${a} size=${68}/><div class="arow-b"><button type="button" class="arow-t arow-title" onClick=${e=>{e.stopPropagation();onOpen()}}>${a.title}</button><div class="arow-s">${sub||catName(a.category)}</div><div class="arow-a"><button class="getbtn" onClick=${e=>{e.stopPropagation();onBtn()}}>${btn}</button>${a.price?html`<span class="iap">Ücretli</span>`:a.downloads?html`<span class="iap">${fmt(a.downloads)} indirme</span>`:""}</div></div></div>`}
 function Shelf({title,more,children,scroll}){const ref=useRef(null);const mv=d=>ref.current&&ref.current.scrollBy({left:d*ref.current.clientWidth*.9,behavior:"smooth"});
  return html`<section class="shelf"><div class="shelf-h"><h3>${title}</h3>${scroll&&html`<span class="shelf-n"><button class="navarr" aria-label="Önceki" onClick=${()=>mv(-1)}><${Icon} n="chevLeft" s=${18}/></button><button class="navarr" aria-label="Sonraki" onClick=${()=>mv(1)}><${Icon} n="chevRight" s=${18}/></button></span>`}${more&&html`<a class="seeall" href="#" onClick=${e=>{e.preventDefault();more()}}>Tümünü Gör</a>`}</div><div ref=${ref} class=${scroll?"shelf-x":"shelf-g"}>${children}</div></section>`}
-function EdCard({eyebrow,title,text,icon,grad,onClick,emojis}){return html`<div class="edcard" onClick=${onClick}><div class="ed-t"><div class="eyebrow">${eyebrow}</div><h4>${title}</h4><p>${text}</p></div><div class="ed-art" style=${{background:"radial-gradient(circle at 30% 25%,#ffffff33,transparent 45%),linear-gradient(145deg,"+grad+")"}}><${Icon} n=${icon} s=${64} c="#fff" w=${1.4}/>${(emojis||[]).map((e,i)=>html`<span class="ed-chip" style=${{["--i"]:i}}>${symbolIcon(e,18)}</span>`)}</div></div>`}
 
 function BrandFilm({close}){
  const ref=useRef(null);
@@ -588,15 +211,6 @@ function DiscoveryExtras({go,startTemplate}){
   <section class="shelf"><${SketchScene} onStart=${role=>startTemplate({sketch:role})}/></section>
 
 </div>`;
-}
-function SectorStudioShelf(){
- const base="catalog/sector-studio/";
- const formats=[["mobile","Mobil uygulamalar"],["web","Web siteleri"],["premium","Premium · Cam"]];
- return html`<section class="collection-hero sector-studio-shelf" aria-labelledby="sector-studio-title">
-  <div><h2 id="sector-studio-title">Sektör kataloğu</h2><p>100 sektör, 300 tasarım. Örnek akışı dene ve kendi projen olarak Stüdyo’da aç.</p>
-   <div class="sector-studio-links"><a class="btn s" href=${base}>Tüm sektörler</a>${formats.map(([format,label])=>html`<a class="btn g s" key=${format} href=${base+"?format="+format}>${label}</a>`)}<a class="btn g s" href="catalog/mobile-concepts/">10 mobil tasarım</a></div>
-  </div><figure aria-hidden="true"><img src=${base+"art/group-1.webp"} alt="" width="560" height="278" loading="lazy"/></figure>
- </section>`;
 }
 function Store(props){
  const {go,filters,onFilters,startTemplate,apiOn,healthError,retry,onTpl}=props;
@@ -752,7 +366,6 @@ function Store(props){
    onOpenExampleInStudio=${props.onOpenExample}
    onLaunchWithSkills=${({prompt:p,kind:k,theme:th,skills:sk})=>startTemplate({kind:k||"app",theme:th,prompt:p,skills:sk})}
   />
-  <${SectorStudioShelf}/>
   <${MobileTemplatePromo} compact=${true} onDemo=${setTdemo} onReferences=${()=>setReferences(true)}/>
   ${references&&html`<${MobileReferences} close=${()=>setReferences(false)}/>`}
   <${ForYou} startTemplate=${startTemplate} onDemo=${setTdemo} onUse=${onTpl} go=${go} onSearch=${w=>{setDraft(w);onFilters({...filters,q:w})}}/>
@@ -760,7 +373,7 @@ function Store(props){
   ${games.length>0&&html`<${Shelf} title="Oyunlar" more=${()=>onFilters({...filters,cat:"oyun",full:false})}>${games.map(a=>html`<${AppRow} key=${a.slug} a=${a} onOpen=${()=>open(a)} btn=${a.price?a.price+" ₺":"AL"} onBtn=${()=>a.price?open(a):get(a)}/>`)}</${Shelf}>`}
   ${recent.length>0&&html`<${Shelf} title="Yeni çıkanlar">${recent.map(a=>html`<${AppRow} key=${a.slug} a=${a} onOpen=${()=>open(a)} btn=${a.price?a.price+" ₺":"AL"} onBtn=${()=>a.price?open(a):get(a)}/>`)}</${Shelf}>`}
   <div class="gallery-heading"><h2>Koleksiyonlar</h2></div><div class="spectrum-gallery-grid">
-  ${[["sablonlar","Şablonlar","Web ve mobil ürünler","mimari"],["tasarim-kutuphanesi","Tasarım kütüphanesi","100 etkileşimli örnek","discover"],["baglantilar","Bağlantılar","Uygulamaya özellik ekle","plugins"],["bagdastiricilar","Bağdaştırıcılar","Hesap ve API bağla","connectors"],["beceriler","Beceriler","Sektörüne göre geliştirme planları","skills"],["muhendis","Oracle ve SAP","Kod ve günlük incelemesi","engineering"]].map(([id,title,meta,image])=>html`<${GalleryTile} key=${id} title=${title} meta=${meta} art=${html`<img class="gallery-cover" loading="lazy" alt="" src=${CATALOG_ART+image+".webp"}/>`} action=${()=>go(id)}/>`)}</div>
+  ${[["sablonlar","Şablonlar","Web ve mobil ürünler","mimari"],["baglantilar","Bağlantılar","Uygulamaya özellik ekle","plugins"],["beceriler","Beceriler","Sektörüne göre geliştirme planları","skills"],["muhendis","Oracle ve SAP","Kod ve günlük incelemesi","engineering"]].map(([id,title,meta,image])=>html`<${GalleryTile} key=${id} title=${title} meta=${meta} art=${html`<img class="gallery-cover" loading="lazy" alt="" src=${CATALOG_ART+image+".webp"}/>`} action=${()=>go(id)}/>`)}</div>
   <details class="gallery-more"><summary>Proje fikirleri ve sektör tasarımları</summary><${DiscoveryExtras} go=${go} startTemplate=${startTemplate}/></details>
   </details>
   ${tdemo&&html`<${TplDemo} t=${tdemo} close=${()=>setTdemo(null)} onUse=${t=>{setTdemo(null);onTpl(t)}}/>`}
@@ -2273,7 +1886,6 @@ function ActionCenter({auth,go,toast,orders}){
  apps.filter(a=>a.status!=="published").slice(0,3).forEach(a=>items.push(["rocket",`“${a.title}” yayında değil`,"Taslak duruyor. Tek tıkla app.gitmapp.com adresinde yayına alabilirsin.","Projeler",()=>go("uygulamalarim")]));
  apps.filter(a=>a.status==="published"&&(a.opens||0)>0).slice(0,2).forEach(a=>items.push(["chart",`“${a.title}” ${fmt(a.opens)} kez açıldı`,`${fmt(a.downloads||0)} indirme. Mağazada listeleyerek daha çok kişiye ulaşabilirsin.`,"Aç",()=>go("app/"+a.slug)]));
  if(!Object.values(st).some(v=>v&&v.on))items.push(["plug","Uygulamalarına servis bağla","WhatsApp, harita, ödeme bağlantısı ya da bulut kayıt ekle; yapay zekâ kendisi yerleştirsin.","Bağlantılar",()=>go("baglantilar")]);
- (orders||[]).slice(0,2).forEach(o=>items.push(["inbox",`Talep ${o.id}: ${o.status}`,o.name||"Bize Yaptır talebin","Taleplerim",()=>go("siparislerim")]));
  items.push(["download",`Yeni sürüm: v${CHANGELOG[0].v}`,CHANGELOG[0].items[0].replace(/^\S+\s/,""),"Güncellemeler",()=>go("guncel")]);
  return html`<div class="explore" style=${{maxWidth:960}}>
   <${VisualPageHero}
@@ -2464,7 +2076,6 @@ function Automations({auth,apiOn,healthError,retry,openAuth,go,toast}){
     </div>
     ${editor&&html`<${Git8Editor} key=${editor.key} editor=${editor} connected=${connected} busy=${busy} onSave=${submit} onClose=${closeEditor}/>`}
    </div>
-   ${section==="rules"&&!editor&&html`<details class="git8-wishes" open><summary>Gelecekte görmek istediğin tarifler · Öncelik oyla</summary><${AutomationWishes} toast=${toast}/></details>`}
    ${section==="history"&&html`<section class="git8-history" aria-labelledby="git8-history-title">
     <header class="flow-row"><h2 id="git8-history-title">Son çalışmalar</h2><div class="flow-actions"><button type="button" class="btn g s" disabled=${busy} onClick=${request.refresh}>Yenile</button><button type="button" class="btn g s" onClick=${()=>go("eylem")}>Eylem merkezini aç</button></div></header>
     ${messages.length?html`<ol class="git8-list">${messages.map(item=>html`<li key=${item.id} class="git8-history-row">
@@ -2477,42 +2088,12 @@ function Automations({auth,apiOn,healthError,retry,openAuth,go,toast}){
  </section>`;
 }
 
-function AutomationWishes({toast}){const [w,setW]=useState(()=>LS.get("autoWish",[])||[]);
- const R=[
-  ["calendar","Her sabah 09:00","Bugünkü randevuları WhatsApp’tan bana özetle","Takvim","WhatsApp Özeti","#34d399"],
-  ["table","Yeni kayıt geldiğinde","Satırı Google E-Tablolar’a ekle ve e-posta at","Yeni Kayıt","E-Tablo + Mail","#60a5fa"],
-  ["chart","Her pazartesi","Geçen haftanın ziyaret ve indirme raporunu gönder","Analitik","Haftalık Rapor","#a78bfa"],
-  ["db","Her gece","Uygulama verilerinin otomatik yedeğini al","Veritabanı","Gece Yedeği","#22d3ee"],
-  ["bell","Poliçe/abonelik bitmeden 30 gün önce","Müşteriye nazik yenileme hatırlatma mesajı gönder","Süre Takibi","Hatırlatma","#fbbf24"],
-  ["sparkles","Yeni yorum geldiğinde","Yapay zekâ ile kibar bir yanıt taslağı hazırla","Yeni Yorum","AI Yanıt Taslağı","#fb7185"]
- ];
- return html`<div>
-  <p class="sub" style=${{margin:"8px 0 4px"}}>Sıradaki sürümlerde önce hangisinin açılmasını istiyorsan işaretle. Seçimlerin bu cihazda saklanır.</p>
-  <div class="gm-wish-grid">${R.map(([ic,t,d,fromLbl,toLbl,color],i)=>{
-   const picked=w.includes(i);
-   return html`<article class=${"gm-wish-card"+(picked?" is-picked":"")} key=${i} style=${{"--wish-c":color}}>
-    <div class="gm-wish-visual" aria-hidden="true">
-     <span class="gm-wish-pill"><span class="gm-wish-pill-badge"><${Icon} n=${ic} s=${15}/></span><span>${fromLbl}</span></span>
-     <span class="gm-git8-arrow">→</span>
-     <span class="gm-wish-pill"><span>${toLbl}</span></span>
-    </div>
-    <div class="gm-wish-body">
-     <strong>${t}</strong>
-     <p>${d}</p>
-    </div>
-    <footer class="gm-wish-foot">
-     <small>${picked?"Öncelik listene eklendi":"Yakında · oy ver"}</small>
-     <button type="button" class=${"chip"+(picked?" on":"")} aria-pressed=${picked} onClick=${()=>{const n=picked?w.filter(x=>x!==i):[...w,i];setW(n);LS.set("autoWish",n);toast(picked?"İşaret kaldırıldı":"Bu cihazda işaretlendi")}}>${picked?"✓ İşaretlendi":"İstiyorum"}</button>
-    </footer>
-   </article>`;
-  })}</div>
- </div>`}
 
 // Komut paleti (Ara · Ctrl/⌘+K)
 function CommandPalette({close,go,openInStudio,onTpl,auth,sessions=[],openSession,sessName=r=>r.title||""}){
  const [q,setQ]=useState("");const [i,setI]=useState(0);const [apps,setApps]=useState([]);const [store,setStore]=useState([]);const ref=useRef(null),listRef=useRef(null);
  useEffect(()=>{ref.current&&ref.current.focus();if(API_ON){if(auth.user)api("GET","/api/apps").then(j=>setApps(j.apps)).catch(()=>{});api("GET","/api/store").then(j=>setStore(j.apps)).catch(()=>{})}},[]);
- const P=[["pro","gem","Gitmapp Pro · $199","Ömür boyu lisans ve Store sürümü"],["indir","download","Uygulamayı İndir","Android APK, iOS ve masaüstü PWA"],["ajanlar","gitmappAgent","Ajan Merkezi","Hizmet başına uzman ajanlar"],...(auth?.user?.admin?[["raporlar","file","Raporlar ve çıktılar","Ajan işleri, modeller, müdahaleler"]]:[["raporlar","file","Raporlar ve çıktılar","Ajan işleri ve özetler"]]),["core","shield","Core Agent · Siteler","Canlı site ve sunucu yönetimi"],["muhendis","code","Oracle ve SAP","Geliştirici atölyesi"],["bagdastiricilar","plug","Bağdaştırıcılar","Hesaplar ve API"],["studio","hammer","Yeni proje","Geliştir"],["uygulamalarim","folder","Projeler",""],["sablonlar","layers","Şablonlar",""],["temalar","palette","Temalar",""],["ui-kitler","grid","UI Kitler",""],["depo","box","Depo","Site görsellerini indir ve ayrıştır"],["beceriler","brain","Beceri Kütüphanesi","Sektörüne göre hazır uygulama becerileri"],["akademi","bookOpen","Akademi","Dersler, komutlar ve anlatımlı turlar"],["baglantilar","plug","Bağlantılar",""],["magaza","star","Keşfet",""],["eylem","bell","Eylem merkezi",""],["otomasyon","automation","Git8","Otomasyon kuralları"],...(auth?.user?.admin?[["modeller","cpu","Dil modelleri",""]]:[]),["hesabim","user","Hesabım",""],["guncel","download","Güncellemeler",""]];
+ const P=[["pro","gem","Gitmapp Pro · $199","Ömür boyu lisans ve Store sürümü"],["indir","download","Uygulamayı İndir","Android APK, iOS ve masaüstü PWA"],["ajanlar","gitmappAgent","Ajan Merkezi","Hizmet başına uzman ajanlar"],...(auth?.user?.admin?[["raporlar","file","Raporlar ve çıktılar","Ajan işleri, modeller, müdahaleler"]]:[["raporlar","file","Raporlar ve çıktılar","Ajan işleri ve özetler"]]),["core","shield","Core Agent · Siteler","Canlı site ve sunucu yönetimi"],["muhendis","code","Oracle ve SAP","Geliştirici atölyesi"],["studio","hammer","Yeni proje","Geliştir"],["uygulamalarim","folder","Projeler",""],["sablonlar","layers","Şablonlar",""],["temalar","palette","Temalar",""],["ui-kitler","grid","UI Kitler",""],["depo","box","Depo","Site görsellerini indir ve ayrıştır"],["beceriler","brain","Beceri Kütüphanesi","Sektörüne göre hazır uygulama becerileri"],["akademi","bookOpen","Akademi","Dersler, komutlar ve anlatımlı turlar"],["baglantilar","plug","Bağlantılar",""],["magaza","star","Keşfet",""],["eylem","bell","Eylem merkezi",""],["otomasyon","automation","Git8","Otomasyon kuralları"],...(auth?.user?.admin?[["modeller","cpu","Dil modelleri",""]]:[]),["hesabim","user","Hesabım",""],["guncel","download","Güncellemeler",""]];
  const SAHNE_CMDS=[["developer","code","Gitmapp Sahne: Geliştirici","Antigravity Plan → Kod → Denetmen akışı"],["assistant","bot","Gitmapp Sahne: Asistan Oluşturucu","Hazır AI asistan kurulum sihirbazı"],["playful","sparkles","Gitmapp Sahne: Eğlenceli Gitmapp","Oyunlar ve yaratıcı sahneler"]];
  const ql=q.toLocaleLowerCase("tr");const m=s=>!ql||String(s).toLocaleLowerCase("tr").includes(ql);
  const res=[...(openSession?[...sessions].sort((x,y)=>(y.at||0)-(x.at||0)).filter(r=>m(sessName(r)+" "+(r.prompt||"")+" "+(r.ws?.label||""))).slice(0,ql?8:5).map(r=>({g:"Geçmiş",ic:r.kind==="chat"?"msgSpark":"codeXml",t:sessName(r),s:[r.ws?.label||"Taslak",r.status==="running"?"sürüyor":"",nsAgo(r.at)].filter(Boolean).join(" · "),run:()=>openSession(r)})):[]),...SAHNE_CMDS.filter(x=>m(x[2]+" "+x[3])).map(x=>({g:"Gitmapp Sahne",ic:x[1],t:x[2],s:x[3],run:()=>{window.GitmappSahne?.setSahne?.(x[0],{sync:true,adoptAccent:true});go("ana")}})),...[...P,["__tasks","list","Arka plan görevleri","Çalışan ve biten işler"]].filter(p=>m(p[2])).map(p=>({g:"Sayfalar",ic:p[1],t:p[2],s:p[3],run:()=>p[0]==="__tasks"?tasksOpen():go(p[0])})),...apps.filter(a=>m(a.title)).slice(0,6).map(a=>({g:"Projelerin",ic:"folder",t:a.title,s:a.status==="published"?"Yayında":"Taslak",run:async()=>{const j=await api("GET","/api/apps/"+a.id);openInStudio(j.app)}})),...TEMPLATE_LIB.filter(t=>m(t.name+" "+t.sector)).map(t=>({g:"Şablonlar",ic:"layers",t:t.name,s:t.sector,run:()=>onTpl(t)})),...store.filter(a=>ql&&m(a.title)).slice(0,6).map(a=>({g:"Mağaza",ic:"apps",t:a.title,s:a.author,run:()=>go("app/"+a.slug)})),...(ghFind(q)?[{g:"GitHub",ic:"github",t:"Önizle: "+ghShort(ghFind(q)),s:"Geliştir ve Tasarım'a al",run:()=>dispatchEvent(new CustomEvent("gm:gh",{detail:{url:ghFind(q),auto:false}}))},{g:"GitHub",ic:"rocket",t:"Projeyi devral: "+ghShort(ghFind(q)),s:"Kontrol et ve canlıya al",run:()=>dispatchEvent(new CustomEvent("gm:gh",{detail:{url:ghFind(q),auto:true}}))}]:[]),...(ql?[{g:"Yapay zekâ",ic:"sparkles",t:"“"+q+"” için uygulama yap",s:"Geliştir'de başlat",run:()=>go("studio",{prompt:q})}]:[])];
@@ -2724,7 +2305,6 @@ const WORK_TOOLS=[
   ["figma","Figma","pen","Tasarım kütüphanesini aç"]]],
  ["Bağlantı",[
   ["baglantilar","Bağlantılar","plug","Uygulama ve servis bağlantılarını yönet"],
-  ["bagdastiricilar","Bağdaştırıcılar","branch","Projede kullanılacak bağlantı türünü seç"],
   ["depo","Depo","box","Proje kaynaklarını incele"]]],
  ["Üretim",[
   ["beceriler","Beceriler","wand","İşe uygun becerileri bul"],
@@ -2766,14 +2346,6 @@ function WorkspaceTools({go}){
   ${results.map(([name,items])=>html`<section key=${name}><h2>${name}</h2><div class="tool-list">${items.map(([id,title,icon,hint])=>html`<button type="button" key=${id} onClick=${()=>go(id)}><span class="tool-icon"><${Icon} n=${icon} s=${18}/></span><span><b>${title}</b><small>${hint}</small></span><${Icon} n="chevRight" s=${15}/></button>`)}</div></section>`)}
   ${!results.length&&html`<p role="status">Eşleşen araç bulunamadı. <button type="button" class="lnk" onClick=${()=>{setQuery("");setGroup("Tümü")}}>Tüm araçları göster</button></p>`}
  </section>`;
-}
-function OpeningField({target}){
- const ref=useRef(null);
- useEffect(()=>{
-  const canvas=ref.current;
-  return window.GitmappOpeningField?.mount(canvas,canvas.parentElement.querySelector(target));
- },[target]);
- return html`<canvas class="opening-field" ref=${ref} aria-hidden="true"></canvas>`;
 }
 const STUDIO_INSPIRATION_CARDS={
  site:[

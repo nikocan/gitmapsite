@@ -173,7 +173,8 @@ export function registerPublishHosting({
   hostingerDeployInfo = null,
   injectConnector = injectConnectorIntoHtml,
   scriptErrorsFn = scriptErrors,
-  supabaseOAuthConfigured = false
+  supabaseOAuthConfigured = false,
+  getAppFunctions = null
 }) {
   db.exec(`
     CREATE TABLE IF NOT EXISTS app_domains (
@@ -361,6 +362,9 @@ export function registerPublishHosting({
     const recStats = countGitmappDbRecords(a.slug);
     const authUsers = countGitmappAuthUsers(a.slug);
     const orgCount = countGitmappOrgs(a.slug);
+    const fnApi = typeof getAppFunctions === "function" ? getAppFunctions() : null;
+    const secretCount = fnApi?.countSecrets ? fnApi.countSecrets(a.id) : 0;
+    const routeCount = fnApi?.countRoutes ? fnApi.countRoutes(a.id) : 0;
     return {
       mode,
       gitmappDbKeys: countGitmappDbKeys(a.slug),
@@ -371,9 +375,12 @@ export function registerPublishHosting({
       gitmappAuthUsers: authUsers,
       gitmappAuthUserLimit: 5000,
       gitmappOrgCount: orgCount,
-      hasGitmappDbScript: /GitmappDB|GitmappBackend|GitmappAuth|GitmappOrg|GitmappAI/i.test(String(a.html || "")),
+      secretCount,
+      routeCount,
+      hasGitmappDbScript: /GitmappDB|GitmappBackend|GitmappAuth|GitmappOrg|GitmappFn|GitmappAI/i.test(String(a.html || "")),
       hasGitmappAuthScript: /GitmappAuth/i.test(String(a.html || "")),
       hasGitmappOrgScript: /GitmappOrg|\/_org\//i.test(String(a.html || "")),
+      hasGitmappFnScript: /\bGitmappFn\b|\/_fn\//i.test(String(a.html || "")),
       supabase: {
         connected: !!(url && (hasAnon || htmlSupa.url)),
         injectedInHtml: !!htmlSupa.url,
