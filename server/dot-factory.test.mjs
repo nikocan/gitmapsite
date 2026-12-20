@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { randomBytes } from "node:crypto";
 import { fileURLToPath } from "node:url";
-import { detectDotIntent, parseTryKurus } from "./dot-factory.mjs";
+import { detectDotIntent, parseTryKurus, sanitizeModuleFields, sanitizeModuleKpis } from "./dot-factory.mjs";
 
 const server = fileURLToPath(new URL("server.mjs", import.meta.url));
 
@@ -408,7 +408,6 @@ test("Dot Fabrikası Faz 2: web_research, generate_image ve çok adımlı AI ara
   db.close();
 });
 
-
 test("v9.35 asistan silme: girişsiz 401, başkası 404, sahibi siler; modüller ve kayıtlar gider, projeler kalır", async (t) => {
   const dir = mkdtempSync(join(tmpdir(), "gitmapp-dotdel-"));
   const env = { ...process.env, PORT: "0", DB_PATH: join(dir, "db"), ADMIN_EMAIL: "admin@example.test", SECRET: randomBytes(32).toString("hex"), GITHUB_CLIENT_ID: "", GOOGLE_CLIENT_ID: "", CORE_FIRST_SCAN_MS: "3600000", FLEET_FIRST_MS: "3600000" };
@@ -433,4 +432,93 @@ test("v9.35 asistan silme: girişsiz 401, başkası 404, sahibi siler; modüller
   assert.ok(st.audits.some((a) => a.kind === "agent_deleted"));
   assert.equal((await req("GET", `apps/${app.id}`, null, u1)).status, 200);
   assert.equal((await req("DELETE", `dot-factory/agents/${agentId}`, null, u1)).status, 404);
+});
+
+test("v9.45.0 Faz 1 & 4: veri kayıpsız alan/KPI editörü, doğal dille seçenek/KPI ekleme ve öğrenme sıfırlama", async () => {
+  assert.equal(detectDotIntent("Durum seçeneklerine İptal ekle").type, "evolve_module");
+  assert.equal(detectDotIntent("Toplam tutar KPI ekle").type, "evolve_module");
+
+  const sanitized = sanitizeModuleFields(
+    [{ key: "oncelik", label: "Öncelik", type: "status", options: ["Acil", "Normal", "Acil"] }],
+    [{ key: "eski_alan", label: "Eski Alan", type: "text" }]
+  );
+  assert.equal(sanitized.length, 2);
+  assert.deepEqual(sanitized[0].options, ["Acil", "Normal"]);
+  assert.equal(sanitized[1].key, "eski_alan");
+  assert.equal(sanitized[1].hidden, true);
+
+  const kpis = sanitizeModuleKpis([
+    { label: "A", op: "count" },
+    { label: "B", op: "open" },
+    { label: "C", op: "sum" },
+    { label: "D", op: "invalid" },
+    { label: "E", op: "count" },
+  ]);
+  assert.equal(kpis.length, 4);
+  assert.equal(kpis[3].op, "count");
+
+  const { DatabaseSync } = await import("node:sqlite");
+  const { registerDotFactory } = await import("./dot-factory.mjs");
+  const db = new DatabaseSync(":memory:");
+  db.exec(`CREATE TABLE users (id TEXT PRIMARY KEY, name TEXT, email TEXT, admin INTEGER DEFAULT 0);`);
+  db.prepare("INSERT INTO users(id,name,email,admin) VALUES('U1','Sahip','u1@test.dev',0),('U2','Diger','u2@test.dev',0)").run();
+
+  const routes = new Map();
+  const route = (method, path, handler) => routes.set(`${method} ${path}`, handler);
+  const need = (cond, status, msg) => { if (!cond) throw Object.assign(new Error(msg), { status }); };
+  const rid = (n = 8) => randomBytes(n).toString("hex").slice(0, n);
+  const kit = registerDotFactory({ db, route, need, rid, isAdmin: () => false, chat: null, aiReady: () => false });
+
+  const u1 = { id: "U1", name: "Sahip", admin: 0 };
+  const u2 = { id: "U2", name: "Diger", admin: 0 };
+  const created = routes.get("POST /api/dot-factory/agents")({ user: u1, body: { name: "Test Asistan", roleTitle: "Satış Koçu" } });
+  const aid = created.agent.id;
+  const modRes = routes.get("POST /api/dot-factory/agents/:id/modules")({
+    user: u1,
+    params: { id: aid },
+    body: {
+      title: "Müşteri Havuzu",
+      kind: "crm",
+      fields: [
+        { key: "asama", label: "Aşama", type: "status", options: ["Yeni", "Teklif"] },
+        { key: "not", label: "Not", type: "text" },
+      ],
+    },
+  });
+  const mid = modRes.module.id;
+  assert.ok(Array.isArray(modRes.module.kpiDefs) && modRes.module.kpiDefs.length === 2);
+
+  // PATCH module updates description, fields (lossless), kpis and bumps version
+  const patched = routes.get("PATCH /api/dot-factory/modules/:mid")({
+    user: u1,
+    params: { mid },
+    body: {
+      description: "Güncellenmiş satış hunisi",
+      fields: [{ key: "asama", label: "Aşama", type: "status", options: ["Yeni", "Teklif", "Kazanıldı"] }],
+      kpis: [{ label: "Kayıt", op: "count" }, { label: "Ciro", op: "sum" }],
+    },
+  });
+  assert.equal(patched.module.description, "Güncellenmiş satış hunisi");
+  assert.equal(patched.module.version, 2);
+  assert.equal(patched.module.fields.find((f) => f.key === "not")?.hidden, true);
+  assert.deepEqual(patched.module.kpiDefs.map((k) => k.op), ["count", "sum"]);
+
+  // Natural language status option add
+  const optRes = await kit.speakForAgent({ user: u1, agentId: aid, body: { message: "Durum seçeneklerine İptal ekle", moduleId: mid } });
+  assert.equal(optRes.intent, "evolve_module");
+  const updatedMod1 = optRes.agent.modules.find((m) => m.id === mid);
+  assert.ok(updatedMod1.fields.find((f) => f.key === "asama").options.includes("İptal"));
+
+  // Natural language KPI add
+  const kpiRes = await kit.speakForAgent({ user: u1, agentId: aid, body: { message: "Toplam tutar KPI ekle", moduleId: mid } });
+  assert.equal(kpiRes.intent, "evolve_module");
+  const updatedMod2 = kpiRes.agent.modules.find((m) => m.id === mid);
+  assert.equal(updatedMod2.kpiDefs.length, 3);
+
+  // Owner-scoped learning reset
+  assert.throws(() => routes.get("DELETE /api/dot-factory/agents/:id/learning")({ user: u2, params: { id: aid } }), /404|bulunamadı/i);
+  const resetRes = routes.get("DELETE /api/dot-factory/agents/:id/learning")({ user: u1, params: { id: aid } });
+  assert.equal(resetRes.ok, true);
+
+  db.close();
 });

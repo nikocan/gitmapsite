@@ -450,3 +450,101 @@ test("v7.7.0: POST /api/dot-factory/autopilot tek adımla ajan + mobil arayüz +
   cloud.close();
   db.close();
 });
+
+test("v9.45.0 Faz 3 & 5: modül temalı canlı web yayını, form submit korumaları, yeniden yayın, hazırlık skoru ve toplu test", async () => {
+  const themedHtml = buildPublishedWebPageHtml({
+    title: "Klinik Randevu",
+    agentName: "Sağlık Dot",
+    themeId: "emerald",
+    motionPreset: "spring",
+    fields: [{ key: "saat", label: "Tercih Saati", type: "status", options: ["09:00", "14:00"] }],
+    submitUrl: "https://api.gitmapp.test/api/dot-pages/klinik-randevu/submit",
+    submitToken: "tok_demo_123456",
+  });
+  assert.ok(themedHtml.includes('data-theme="emerald"'));
+  assert.ok(themedHtml.includes('data-motion="spring"'));
+  assert.ok(themedHtml.includes('name="cf_saat"'));
+  assert.ok(themedHtml.includes('name="_hp"'));
+  assert.ok(themedHtml.includes("/api/dot-pages/klinik-randevu/submit"));
+
+  const db = new DatabaseSync(":memory:");
+  db.exec(`
+    CREATE TABLE users (id TEXT PRIMARY KEY, name TEXT, email TEXT);
+    CREATE TABLE dot_agents (id TEXT PRIMARY KEY, owner_id TEXT, name TEXT, role_title TEXT, persona TEXT, category TEXT, mobile_ui_json TEXT, permissions_json TEXT, active INTEGER DEFAULT 1, version INTEGER DEFAULT 1, updated TEXT);
+    CREATE TABLE dot_modules (id TEXT PRIMARY KEY, owner_id TEXT, agent_id TEXT, slug TEXT, title TEXT, kind TEXT, description TEXT, schema_json TEXT, kpis_json TEXT, theme_id TEXT DEFAULT 'aurora', motion_preset TEXT DEFAULT 'calm', view_mode TEXT DEFAULT 'cards', test_report_json TEXT, release_notes_json TEXT, archived INTEGER DEFAULT 0, version INTEGER DEFAULT 1, created TEXT DEFAULT (datetime('now')), updated TEXT DEFAULT (datetime('now')));
+    CREATE TABLE dot_records (id TEXT PRIMARY KEY, owner_id TEXT, module_id TEXT, agent_id TEXT, title TEXT, status TEXT, amount_kurus INTEGER DEFAULT 0, data_json TEXT, source TEXT, archived INTEGER DEFAULT 0, created TEXT, updated TEXT);
+    CREATE TABLE dot_factory_approvals (id TEXT PRIMARY KEY, owner_id TEXT, agent_id TEXT, kind TEXT, summary TEXT, payload_json TEXT, status TEXT, decided_at TEXT, created TEXT);
+    CREATE TABLE dot_factory_audit (id INTEGER PRIMARY KEY AUTOINCREMENT, owner_id TEXT, agent_id TEXT, kind TEXT, summary TEXT, created TEXT DEFAULT (datetime('now')));
+    CREATE TABLE dot_agent_linked_apps (id TEXT PRIMARY KEY, agent_id TEXT, app_id TEXT, owner_id TEXT);
+    CREATE TABLE apps (id TEXT PRIMARY KEY, owner_id TEXT, html TEXT);
+  `);
+  db.prepare("INSERT INTO users VALUES('U1','Sahip','u1@t.dev')").run();
+  db.prepare("INSERT INTO dot_agents(id,owner_id,name,role_title,persona,category,mobile_ui_json,permissions_json,active) VALUES('AG1','U1','Klinik Bot','Randevu Asistanı','Nazik asistan','saglik','{\"greeting\":\"Merhaba\"}','{\"require_approval_external\":true,\"require_approval_money\":true,\"require_approval_archive\":true}',1)").run();
+  db.prepare("INSERT INTO dot_modules(id,owner_id,agent_id,slug,title,kind,description,schema_json,kpis_json,theme_id,motion_preset) VALUES('MOD1','U1','AG1','randevu','Randevu','crm','Hızlı randevu formu','[{\"key\":\"saat\",\"label\":\"Saat\",\"type\":\"text\"}]','[{\"label\":\"Toplam\",\"op\":\"count\"}]','emerald','spring')").run();
+
+  const routes = new Map();
+  const route = (method, path, handler) => routes.set(`${method} ${path}`, handler);
+  const need = (cond, status, msg) => { if (!cond) throw Object.assign(new Error(msg), { status }); };
+  const rid = (n = 8) => randomBytes(n).toString("hex").slice(0, n);
+  const publishedCalls = [];
+  const cloud = registerPersonalAgentCloud({
+    db, route, need, rid, isAdmin: () => false, secret: "s", apiBase: "https://api.gitmapp.test", appHost: "app.gitmapp.test", interval: 0,
+    publishApp: (args) => {
+      publishedCalls.push(args);
+      const id = args.existingAppId || "APP_PUB_1";
+      const slug = args.existingSlug || "randevu";
+      return { appId: id, slug, liveUrl: `https://app.gitmapp.test/${slug}` };
+    },
+  });
+
+  // Initial readiness before testing/publishing
+  const rBefore = routes.get("GET /api/dot-factory/agents/:id/readiness")({ user: { id: "U1" }, params: { id: "AG1" } });
+  assert.equal(rBefore.totalCount, 6);
+  assert.ok(rBefore.score < 100);
+
+  // Bulk self-test
+  const tested = routes.get("POST /api/dot-factory/agents/:id/test-all")({ user: { id: "U1" }, params: { id: "AG1" } });
+  assert.equal(tested.ok, true);
+  assert.equal(tested.results[0].passed, true);
+  assert.equal(tested.readiness.testedCount, 1);
+
+  // First publish
+  const pub1 = cloud.publishApprovedWebPage({ user: { id: "U1" }, approval: { id: "AP1", agent_id: "AG1", summary: "Randevu" }, payload: { moduleId: "MOD1", previewTitle: "Randevu", previewSlug: "randevu" } });
+  assert.equal(pub1.slug, "randevu");
+  assert.equal(pub1.updatedExisting, false);
+  assert.ok(publishedCalls[0].html.includes('data-theme="emerald"'));
+
+  // Re-publish same module updates same slug and appId
+  const pub2 = cloud.publishApprovedWebPage({ user: { id: "U1" }, approval: { id: "AP2", agent_id: "AG1", summary: "Randevu v2" }, payload: { moduleId: "MOD1", previewTitle: "Randevu v2", previewSlug: "randevu-v2" } });
+  assert.equal(pub2.slug, "randevu");
+  assert.equal(pub2.appId, pub1.appId);
+  assert.equal(pub2.updatedExisting, true);
+
+  const pageRow = db.prepare("SELECT * FROM dot_published_pages WHERE id=?").get(pub1.id);
+  const submitRoute = routes.get("POST /api/dot-pages/:slug/submit");
+
+  // Bad token -> 403
+  assert.throws(() => submitRoute({ req: { headers: { "x-forwarded-for": "1.2.3.4" } }, params: { slug: "randevu" }, body: { token: "wrong", name: "Ayşe Yılmaz" } }), /403|anahtar|geçersiz/i);
+
+  // Honeypot silently ignored
+  const hp = submitRoute({ req: { headers: { "x-forwarded-for": "1.2.3.4" } }, params: { slug: "randevu" }, body: { token: pageRow.submit_token, name: "Bot", _hp: "http://spam.test" } });
+  assert.equal(hp.ok, true);
+  assert.equal(db.prepare("SELECT COUNT(*) n FROM dot_records").get().n, 0);
+
+  // Valid submission inserts web_form record and increments submission_count
+  const okSub = submitRoute({ req: { headers: { "x-forwarded-for": "1.2.3.4" } }, params: { slug: "randevu" }, body: { token: pageRow.submit_token, name: "Ayşe Yılmaz", contact: "0555 000 00 00", data: { saat: "14:00" } } });
+  assert.equal(okSub.ok, true);
+  const rec = db.prepare("SELECT * FROM dot_records WHERE id=?").get(okSub.id);
+  assert.equal(rec.source, "web_form");
+  assert.equal(db.prepare("SELECT submission_count FROM dot_published_pages WHERE id=?").get(pub1.id).submission_count, 1);
+
+  // Rate limit triggers at 21st request from same IP (3 prior requests + 17 = 20)
+  for (let i = 0; i < 17; i++) {
+    submitRoute({ req: { headers: { "x-forwarded-for": "1.2.3.4" } }, params: { slug: "randevu" }, body: { token: pageRow.submit_token, name: "Kisi " + i } });
+  }
+  assert.throws(() => submitRoute({ req: { headers: { "x-forwarded-for": "1.2.3.4" } }, params: { slug: "randevu" }, body: { token: pageRow.submit_token, name: "Kisi Limit" } }), /429|fazla/i);
+
+  cloud.close();
+  db.close();
+});
+
