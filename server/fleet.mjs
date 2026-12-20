@@ -306,8 +306,10 @@ export function registerFleet({ db, route, need, core, dev = null, onUsage = () 
     const a = agentOr404(r.agentId); const p = a.dev_project && dev?.project(a.dev_project);
     try {
       need(!a.revoked, 409, "Uygulamanın merkez bağlantısı iptal edilmiş");
-      need(p, 409, "Projenin geliştirme modu kapalı");
-      if (["oturum", "yayin"].includes(r.kind)) need(r.payload?.projectId === p.id, 409, "İstekten sonra bağlı proje değişti; güncel proje için yeniden istek gönder");
+      if (["oturum", "yayin"].includes(r.kind)) {
+        need(p, 409, "Projenin geliştirme modu kapalı");
+        need(r.payload?.projectId === p.id, 409, "İstekten sonra bağlı proje değişti; güncel proje için yeniden istek gönder");
+      }
       if (r.kind === "oturum") {
         perms.require(a.id, "gelistir.oturum");
         if (r.payload.session) mine(a, p, r.payload.session);

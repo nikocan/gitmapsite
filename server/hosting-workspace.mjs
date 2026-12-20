@@ -160,12 +160,14 @@ function buildPresetFiles(kind, rootPath, appTitle, studioHtml) {
 
 export function registerHostingWorkspace({
   db, route, need, encKey, decKey, readKey, base, siteUrl = "https://gitmapp.com",
+  ownApp = null, getProjectWorkspace = null,
   fetchFn = fetch, probeTcp = tcpProbe, mailSender = sendMail, allowLocal = false, mailOutbox = ""
 }) {
   registerDotSupabase({
     db, route, need, encKey, decKey, site: siteUrl,
     api: process.env.API_URL || "https://api.gitmapp.com",
     clientId: process.env.SUPABASE_OAUTH_CLIENT_ID, clientSecret: process.env.SUPABASE_OAUTH_CLIENT_SECRET,
+    ownApp, getProjectWorkspace,
   });
   db.exec(`CREATE TABLE IF NOT EXISTS user_servers(
     id TEXT PRIMARY KEY,

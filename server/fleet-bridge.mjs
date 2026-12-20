@@ -664,6 +664,7 @@ export function registerFleetBridge({
           ...(sig ? { "X-Gitmapp-Signature": sig, "X-Gitmapp-Signature-V2": sigV2 } : {}),
         },
         body: payloadStr,
+        redirect: "error",
         signal: AbortSignal.timeout(8000),
       });
       const text = await resp.text().catch(() => "");
