@@ -2041,7 +2041,7 @@ function ReplyHeader({model,label,working=false,elapsed,tools=[],repoContext=nul
  return html`<div class="reply-author"><${Icon} n="gitmappAgent" s=${22}/>
   <b class="reply-brand">Gitmapp</b>
   <span role=${working?"status":undefined} class="reply-phase">${working&&html`<span class="gm-glyph" aria-hidden="true"></span>`}<span key=${label} class=${working?"reply-phase-active shimmer":""}>${label}</span></span>
-  ${repoContext?.activeRepo&&html`<span class="gm-route-meta" title=${[repoContext.engine,repoContext.reason].filter(Boolean).join(" · ")||"Gemini · Neon Orkestra"}>${repoContext.activeRepo}${repoContext.branch?" · "+repoContext.branch:""} · ${repoContext.engine||"Gemini · Neon Orkestra"}</span>`}
+  ${repoContext?.activeRepo&&html`<span class="gm-route-meta" title=${repoContext.reason||"Bağlam deposu"}>${repoContext.activeRepo}${repoContext.branch?" · "+repoContext.branch:""}</span>`}
   ${working&&Number.isFinite(elapsed)&&html`<time class="reply-elapsed" title="Geçen süre">${clTime(elapsed)}</time>`}
   ${Array.isArray(tools)&&tools.length>0&&html`<details class="reply-tools"><summary>Araçlar · ${tools.length}</summary><ul>${tools.map((tool,i)=>html`<li key=${i}>${tool.title} · ${tool.ok?"Tamamlandı":"Başarısız"}</li>`)}</ul></details>`}
  </div>`;
@@ -2449,12 +2449,29 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,canonicalActi
     if(dotTurn&&R.current.dot&&R.current.voice)await say(summary);
     relisten();return;
    }
+   const webIntent = query === null ? window.GitmappStudioWeb?.detectIntent?.(text) : null;
+   if (webIntent?.autoOpenPanel) {
+    try {
+     dispatchEvent(new CustomEvent("gm:magic-panel", {
+      detail: {
+       tab: "web",
+       url: webIntent.url || "",
+       query: webIntent.query || "",
+       autoCaptureHint: webIntent.captureNeeds || null,
+       autoOpen: true
+      }
+     }));
+    } catch {}
+   }
    const imgsForRoute=att.filter(a=>a.kind==="img").map(a=>a.data).filter(Boolean);
    const liveMr=window.GitmappMultiRepo?.store?.getState?.()||mrState;
    let detectedRouting=null;
    if(query===null&&window.GitmappMultiRepo?.store&&liveMr?.autoDetect!==false&&((liveMr?.repos?.length||0)>=2||imgsForRoute.length>0)){
     try{
-     detectedRouting=await window.GitmappMultiRepo.store.analyzeAndRoute({text,images:imgsForRoute,channel:(fromVoice||R.current.voice)?"voice":"text",api:mrApi,user:auth?.user,autoSwitch:true});
+     detectedRouting=await Promise.race([
+      window.GitmappMultiRepo.store.analyzeAndRoute({text,images:imgsForRoute,channel:(fromVoice||R.current.voice)?"voice":"text",api:mrApi,user:auth?.user,autoSwitch:true}),
+      new Promise(r=>setTimeout(()=>r(null),1500))
+     ]);
     }catch{}
    }
    const mrLatest=window.GitmappMultiRepo?.store?.getState?.()||liveMr;
@@ -2612,7 +2629,9 @@ ${cpQueue.length>0&&html`<${QueuedMessagesDock} items=${cpQueue} busy=${busy} pa
     }}/>
     <textarea ref=${taRef} aria-label="Asistana mesaj" class="prompt-multiline" rows="1" wrap="soft" enterKeyHint="send" onPaste=${e=>{const imgs=window.GitmappMultiRepo?.extractPastedImages?window.GitmappMultiRepo.extractPastedImages(e.clipboardData):[];const raw=[...(e.clipboardData?.files||[])];const merged=[...imgs];for(const f of raw){if(!merged.some(m=>m.name===f.name&&m.size===f.size&&m.type===f.type))merged.push(f)}if(merged.length){e.preventDefault();addCpFiles(merged)}}} value=${t} placeholder=${voice?"Konuş ya da yaz…":msgs.length?"Devam et…":"Bir şey sor…"} onInput=${e=>setT(e.target.value)} onKeyDown=${key}></textarea>
     <${PromptControls}
-     model=${html`<${ModelChoiceButton} auth=${auth} choice=${billing} catalog=${models.data} compact=${true} expanded=${!!modelPicker?.anchor} open=${event=>setModelPicker(current=>current?false:{anchor:event.currentTarget})} disabled=${busy||!!studio.calisiyor}/>`} mic=${()=>{stopAll();window.GitmappDotAudio?.unlock?.();dispatchEvent(new CustomEvent("gm:dot-open",{detail:{autoVoice:true}}))}} listening=${false} voiceLabel="Oti ile konuş" liveDot=${false} buttonClass="cp-send"
+     model=${html`<${ModelChoiceButton} auth=${auth} choice=${billing} catalog=${models.data} compact=${true} expanded=${!!modelPicker?.anchor} open=${event=>setModelPicker(current=>current?false:{anchor:event.currentTarget})} disabled=${busy||!!studio.calisiyor}/>`} mic=${()=>{stopAll();window.GitmappDotAudio?.unlock?.();dispatchEvent(new CustomEvent("gm:dot-open",{detail:{autoVoice:true,enterCallStage:true}}))}} listening=${false} voiceLabel="Oti ile konuş" liveDot=${false} buttonClass="cp-send"
+     flowState=${busy?(run0?.research?"searching":live?"working":"thinking"):(t.trim()?"typing":"idle")}
+     flowLabel=${busy?(run0?.research?"Web kaynakları araştırılıyor…":live?"Yanıt yazılıyor…":"Düşünüyor…"):""}
      busy=${busy} dockStop=${!voice} disabled=${!t.trim()&&!cpAtt.length&&!quote} onSend=${send} onStop=${stopReply} stopLabel="Yanıtı durdur"/>
    </div>
    <${OtiNextTasks} visible=${visible&&!msgs.length&&!busy&&!assistantOpen&&!t.trim()} user=${auth?.user} onPick=${prompt=>{setT(prompt);requestAnimationFrame(()=>{const el=taRef.current;if(!el)return;el.focus({preventScroll:true});el.setSelectionRange?.(el.value.length,el.value.length);el.scrollIntoView?.({block:"nearest"})})}}/>

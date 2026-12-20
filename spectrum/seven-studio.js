@@ -1123,6 +1123,14 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   if((st.designProfile||/^web:/i.test(st.source||""))&&isWholeProjectBuildAsk(text)){const inferred=inferCapturedTargetKind(text);if(inferred&&inferred!==prefsRef.current.kind){setPrefs(p=>({...p,kind:inferred}));prefsRef.current={...prefsRef.current,kind:inferred}}}
   const ctx=intentContext(mode);let it=promptIntent(text,ctx);
   const webIntent=window.GitmappStudioWeb?.detectIntent(text);
+  if(webIntent?.autoOpenPanel){
+   if(webIntent.url){
+    openStudioWeb(webIntent.url,{autoPreview:true,autoCaptureHint:webIntent.captureNeeds||null});
+    try{dispatchEvent(new CustomEvent("gm:magic-panel",{detail:{tab:"web",url:webIntent.url,query:webIntent.query||"",autoCaptureHint:webIntent.captureNeeds||null,autoOpen:true}}))}catch{}
+   }else{
+    beginWebResearch(webIntent);
+   }
+  }
   if(webIntent?.inspectOnly&&!plan&&!todo?.awaiting&&!mode&&it.k!=="github")it={k:"ask"};
   if(it.k==="refine"||(it.k==="chat"&&plan&&atts.length)){
    if(!API_ON){toast("Planı düzenlemek için sunucuya bağlanmayı bekle.");return false}
@@ -1204,7 +1212,12 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   const selected=selection||(picked?{etiket:picked.tag,metin:picked.text,selector:picked.sel}:null);
   const context={konum:"Stüdyo",proje:st.title,icerik:outlineOf(st.html),secili:selected||undefined,calisma:body.projectContext};
   return runActivity("chat",retrying?"":text,(signal,onDelta,onPhase)=>{
-   beginWebResearch(window.GitmappStudioWeb?.detectIntent(text));
+   const wi=window.GitmappStudioWeb?.detectIntent(text);
+   beginWebResearch(wi);
+   if(wi?.autoOpenPanel&&wi.url){
+    openStudioWeb(wi.url,{autoPreview:true,autoCaptureHint:wi.captureNeeds||null});
+    try{dispatchEvent(new CustomEvent("gm:magic-panel",{detail:{tab:"web",url:wi.url,query:wi.query||"",autoCaptureHint:wi.captureNeeds||null,autoOpen:true}}))}catch{}
+   }
    return apiStream("/api/ai/copilot",{...body,mode:"sohbet",caps:false,messages:[...st.msgs.filter(m=>m.content&&!m.err).slice(-14).map(studioHistoryMessage),{role:"user",content:text}],html:st.html?stripInternal(st.html):undefined,context,images:im.send},onDelta,signal,onPhase);
   },j=>j.reply,{imgs:im.thumbs,images:im.send?.length||0,retry:()=>askStudio(text,im,true,selected)});
  }
@@ -1933,6 +1946,8 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
      <${PromptControls}
       model=${html`<${ModelChoiceButton} auth=${auth} choice=${routeChoice} catalog=${models.data} effort=${runSet?.reasoningEffort} compact=${true} expanded=${!!picker&&picker!=="perf"} open=${event=>openStudioModelPicker(event.currentTarget)} disabled=${busy||!!todo?.running||sceneWorking}/>`}
       mic=${mic} listening=${listening} micDisabled=${busy} buttonClass="gsend"
+      flowState=${(()=>{if(webPending)return "searching";if(busy){const lw=st.msgs.findLast(m=>m.log?.running);const txt=lw?studioProgress(lw.log):"";if(/araştır|web/i.test(txt))return "searching";if(/düşün|plan|anlaş/i.test(txt))return "thinking";return "working"}if(plan||todo?.awaiting)return "waiting";if(input.trim())return "typing";return "idle"})()}
+      flowLabel=${(()=>{if(webPending)return webPending.label||"Web kaynakları araştırılıyor…";if(busy){const lw=st.msgs.findLast(m=>m.log?.running);return lw?studioProgress(lw.log):"Çalışıyor…"}if(plan||todo?.awaiting)return "Onayın bekleniyor";return ""})()}
       busy=${busy} disabled=${!input.trim()&&!atts.length&&!flowRefs.length} onStop=${stopGen}/>
    </div>
    <input type="file" accept="image/*" multiple hidden aria-label="Stüdyo görsel eki" ref=${fileRef} onCancel=${()=>{roleRef.current=null}} onChange=${e=>{addFiles(e.target.files,roleRef.current);roleRef.current=null;e.target.value=""}}/>
@@ -2754,7 +2769,8 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
       <div class="gm-dock-main">
        <span class=${"gm-dock-status"+(busy||todo?.running?" is-busy":plan?" is-plan":"")}>
         <i class="gm-dock-dot" aria-hidden="true"></i>
-        <strong>${liveStatus}</strong>
+        ${(busy||todo?.running)&&html`<span class="gm-step-anim-ic is-working" aria-hidden="true"><${Icon} n="sparkles" s=${13}/></span>`}
+        <strong class=${(busy||todo?.running)?"gm-shimmer-text":undefined}>${liveStatus}</strong>
         ${autoHealedNote&&!busy&&html`<small title=${autoHealedNote}>${autoHealedNote.split(" · ")[0]}</small>`}
        </span>
        <span class="gm-dock-chips">

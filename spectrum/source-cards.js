@@ -33,9 +33,15 @@
     const { useState } = React;
     function PublisherMark({ url, faviconUrl, name, showName = true }) {
       const source = sourceInfo({ url, faviconUrl, siteName: name });
-      const [failed, setFailed] = useState("");
+      const [stage, setStage] = useState(0);
+      const fallbackFav = source.domain ? "https://www.google.com/s2/favicons?domain=" + encodeURIComponent(source.domain) + "&sz=64" : "";
+      const activeSrc = stage === 0 ? (source.faviconUrl || fallbackFav) : stage === 1 ? fallbackFav : "";
+      const handleError = () => {
+        if (stage === 0 && fallbackFav && activeSrc !== fallbackFav) setStage(1);
+        else setStage(2);
+      };
       return html`<span class="gm-publisher">
-        ${source.faviconUrl && failed !== source.faviconUrl && html`<img class="gm-publisher-icon" src=${source.faviconUrl} alt="" width="20" height="20" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError=${() => setFailed(source.faviconUrl)} />`}
+        ${activeSrc && stage < 2 && html`<img class="gm-publisher-icon" src=${activeSrc} alt="" width="20" height="20" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError=${handleError} />`}
         ${showName && html`<span>${source.siteName}</span>`}
       </span>`;
     }

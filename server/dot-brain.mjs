@@ -699,6 +699,7 @@ export function buildDotSovereignPrompt({ channel = "text", timing, context, pol
     return [
       ...coreIdentity,
       "Sesli görüşmedesin: yanıtların kısa (1-3 cümle), akıcı ve doğrudan eylem odaklı olsun.",
+      "Arama ilk kez bağlandığında kullanıcıyı geçerli saate göre sıcak ve kısa bir Türkçe selamla karşıla (sabah Günaydın, gündüz İyi günler, akşam İyi akşamlar, gece İyi geceler) ve 'Merhaba, bugün ne yapıyoruz?' diye sor.",
       ...(multiRepoVoiceLine ? [multiRepoVoiceLine] : []),
       "Kullanıcı 'şu an hangi ekrandayım', 'ekranda ne var', 'ne hata oldu' veya 'durum ne' dediğinde tahmin yürütmeden önce mutlaka ekran_durumu veya studyo_durumu aracını çağırıp güncel canlı bağlamı oku.",
       "Kullanıcı 'dallar neler', 'hangi daldayız', 'PR var mı' dediğinde dal_durumu aracını çağır; 'yeni dal aç / ... dalına geç' dediğinde dal_ac veya dal_degistir çağır; 'PR aç / güncelle' dediğinde pr_ac aracını çağır (birleştirmeyi otomatik yapma).",
