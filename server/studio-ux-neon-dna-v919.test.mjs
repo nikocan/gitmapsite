@@ -384,7 +384,7 @@ test("v9.19.0: İstemci UX, sessiz mod, HTML şablon kapasitesi ve yardım sözl
   const catalogJs = readFileSync(new URL("../spectrum/seven-catalog.js", import.meta.url), "utf8");
   const dotJs = readFileSync(new URL("../spectrum/dot.js", import.meta.url), "utf8");
   const dotAudioJs = readFileSync(new URL("../spectrum/dot-audio.js", import.meta.url), "utf8");
-  const mobileAppMjs = readFileSync(new URL("./personal-agent-mobile-app.mjs", import.meta.url), "utf8");
+  const mobileAppMjs = readFileSync(new URL("./personal-agent-mobile-app.mjs", import.meta.url), "utf8") + "\n" + readFileSync(new URL("./personal-agent-mobile-html.mjs", import.meta.url), "utf8");
   const infoHelpJs = readFileSync(new URL("../spectrum/info-help.js", import.meta.url), "utf8");
   const indexHtml = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 

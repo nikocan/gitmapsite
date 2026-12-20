@@ -101,7 +101,7 @@ test("dot-factory HTTP API exposes frontier showcase & creates frontier agents w
 });
 
 test("mobile ergonomics, Liquid Glass transitions, and rule compliance hold across studio & SpringBoard assets", () => {
-  const mobileHtmlMjs = read("server/personal-agent-mobile-app.mjs");
+  const mobileHtmlMjs = read("server/personal-agent-mobile-app.mjs") + "\n" + read("server/personal-agent-mobile-html.mjs");
   const sbCss = read("spectrum/agent-os/springboard.css");
   const sbJs = read("spectrum/agent-os/springboard.js");
   const apsJs = read("spectrum/agent-phone-studio.js");
