@@ -228,7 +228,7 @@ const ROUTE_BUNDLES={
  "field-sales":{css:["spectrum/field-sales.css?v=9.52.9"],js:["spectrum/field-sales.js?v=9.52.7"]},
  "dot-factory":{css:["spectrum/agent-mobile-3d.css?v=9.52.9","spectrum/agent-cloud-mobile.css?v=9.52.9","spectrum/agent-phone-studio.css?v=9.52.9","spectrum/assistant-ecosystem.css?v=9.52.9","spectrum/dot-factory.css?v=9.52.9"],js:["spectrum/agent-mobile-3d.js?v=9.24.0","spectrum/agent-cloud-mobile.js?v=9.49.0","spectrum/agent-phone-studio.js?v=9.49.3","spectrum/assistant-ecosystem.js?v=9.12.0","spectrum/dot-factory.js?v=9.44.1"]},
  "admin-command":{css:["spectrum/admin-command-studio.css?v=9.52.9"],js:["spectrum/admin-command-studio.js?v=9.21.1"]},
- "publish-center":{css:["spectrum/publish-center.css?v=9.52.9"],js:["spectrum/publish-center.js?v=9.53.1"]},
+ "publish-center":{css:["spectrum/publish-center.css?v=9.52.9"],js:["spectrum/publish-center.js?v=9.54.0"]},
  "mail-inbox":{css:["spectrum/mail-inbox.css?v=9.52.9"],js:["spectrum/mail-inbox.js?v=7.9.0"]},
  "effects":{css:["spectrum/discovery.css?v=9.52.9"],js:["spectrum/discovery.js?v=1"]},
  "download-legal":{css:["spectrum/download-legal.css?v=9.52.9"],js:["spectrum/download-legal.js?v=9.23.0"]},
@@ -353,8 +353,13 @@ const ContentReportDialog=p=>p.open?React.createElement(LazyContentReportDialog,
 const AdminComplianceReports=lazyView("download-legal",()=>getGmDlLegal()?.AdminComplianceReports,"Uyumluluk raporları yükleniyor…");
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.53.1";
+const VERSION="9.54.0";
 const CHANGELOG=[
+ {v:"9.54.0",date:"2026-12-20",items:[
+  "Çok dosyalı proje çalışma alanı eklendi (server/project-workspace.mjs, project_files tablosu, /api/apps/:id/workspace/*): uygulamalar artık db/*.sql, server/routes/*.mjs, public/*, tests/*.test.mjs, docs/*.md ve SPEC.md / AGENTS.md / README.md dosyalarıyla gerçek bir depo gibi yönetilir; atomik uygulama, yol güvenliği ve sahip izolasyonu zorunludur.",
+  "Bağımsız Node 22 + SQLite sunucusuna (server/fullstack-bundle.mjs) gerçek SQLite migration koşucusu (schema_migrations, PRAGMA foreign_keys=ON), atomik işlem destekli dinamik ESM özel API rota yükleyicisi (server/routes/*.mjs, ctx.tx) ve güvenli public/* statik dosya sunumu eklendi; Hostinger VPS ve ZIP çıktıları çalışma alanı dosyalarını otomatik taşır.",
+  "B2B ERP (müşteriler, ürünler, stok hareketleri, siparişler, cari hesap ve atomik stok düşme/409 geri alma), CRM Mesajlaşma (kişiler, fırsatlar, konuşmalar, mesajlar) ve Boş Tam Yığın başlangıç şablonları eklendi; geliştirilmiş izole sandbox doğrulaması (node --check ön kontrolü, tests/*.test.mjs otomatik keşfi ve isteğe bağlı Docker node:22-alpine yalıtımı) ile AI çok dosyalı üret-test-et-onar döngüsü (POST /api/apps/:id/workspace/ai-edit) Yayın Merkezi (#pc-workspace-card) içine yerleştirildi."
+ ]},
  {v:"9.53.1",date:"2026-12-20",items:[
   "Tam yığın ve veri güvenliği düzeltildi: bağımsız Node 22/Docker sunucusunda /_fn/* ve /_billing/* rotalarındaki authUser çökmesi giderildi, orgId verilmediğinde organizasyon kayıtlarının sızmasını engelleyen org_id='' izolasyonu hem server/app-backend.mjs hem bağımsız pakette zorunlu kılındı, yayındaki increment_counter sayaçlarının çıplak slug anahtarıyla yazması ve önizlemede 402 kota hatalarının düzgün dönmesi sağlandı.",
   "Yayın Merkezi, Repo Pipeline ve Hostinger VPS hataları düzeltildi: kopyalama düğmeleri, Supabase ekleme sonrası yayın hash yenileme, slug güncelleme, gizli anahtar sızıntısında yayın engeli (HTTP 422), .supabase.in/.net bağlantı testi, ters ownApp parametreleri, uygulama bazlı VPS gizli izolasyonu, tam yığın rotaların/planların GitHub'a aktarımı, webhook push'unda .env koruma ve kalıcı SQLite Docker volume (-v /data) eklendi.",

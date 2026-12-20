@@ -97,6 +97,15 @@ window.GitmappPublishCenter = function ({
     const [fsPush, setFsPush] = useState(null);
     const [vpsMode, setVpsMode] = useState("auto");
 
+    // Faz 1+2 (v9.54.0): Çok Dosyalı Çalışma Alanı (SQLite Migration + Özel API + Test + Sandbox)
+    const [wsFiles, setWsFiles] = useState([]);
+    const [wsSummary, setWsSummary] = useState({ total: 0, migrations: 0, routes: 0, tests: 0, public: 0, totalBytes: 0 });
+    const [wsActivePath, setWsActivePath] = useState("");
+    const [wsContent, setWsContent] = useState("");
+    const [wsVerify, setWsVerify] = useState(null);
+    const [wsPrompt, setWsPrompt] = useState("");
+    const [wsAiResult, setWsAiResult] = useState(null);
+
     // SaaS Faz 2: Özel Sunucu API Rotaları (/_fn/:name) & Şifreli Gizli Anahtarlar (.env)
     const [appSecrets, setAppSecrets] = useState([]);
     const [secretKeyIn, setSecretKeyIn] = useState("");
@@ -313,12 +322,82 @@ window.GitmappPublishCenter = function ({
       setNotice({ text: `${code} planı silindi.` });
     });
 
+    async function loadWorkspaceFiles() {
+      if (!a?.id || !auth?.user) return;
+      try {
+        const j = await api("GET", `/api/apps/${encodeURIComponent(a.id)}/workspace/files`);
+        setWsFiles(j?.files || []);
+        setWsSummary(j?.summary || { total: 0, migrations: 0, routes: 0, tests: 0, public: 0, totalBytes: 0 });
+      } catch {}
+    }
+
+    const openWorkspaceFile = (filePath) => run("ws-open", async () => {
+      const j = await api("GET", `/api/apps/${encodeURIComponent(a.id)}/workspace/file?path=${encodeURIComponent(filePath)}`);
+      setWsActivePath(j.path);
+      setWsContent(j.content ?? "");
+    });
+
+    const bootstrapWorkspace = (templateId) => run("ws-boot-" + templateId, async () => {
+      const j = await api("POST", `/api/apps/${encodeURIComponent(a.id)}/workspace/bootstrap`, { templateId, overwrite: false });
+      await loadWorkspaceFiles();
+      const firstPath = j?.written?.[0]?.path || j?.files?.[0]?.path || "";
+      if (firstPath) {
+        const f = await api("GET", `/api/apps/${encodeURIComponent(a.id)}/workspace/file?path=${encodeURIComponent(firstPath)}`);
+        setWsActivePath(f.path);
+        setWsContent(f.content ?? "");
+      }
+      setNotice({ text: `${j.templateName || templateId} şablonu uygulandı (${j.written?.length || 0} yeni dosya).` });
+    });
+
+    const saveWorkspaceFile = () => run("ws-save", async () => {
+      if (!wsActivePath) return;
+      await api("PUT", `/api/apps/${encodeURIComponent(a.id)}/workspace/file`, { path: wsActivePath, content: wsContent });
+      await loadWorkspaceFiles();
+      setNotice({ text: `${wsActivePath} kaydedildi.` });
+    });
+
+    const deleteWorkspaceFile = () => run("ws-del", async () => {
+      if (!wsActivePath) return;
+      const target = wsActivePath;
+      await api("DELETE", `/api/apps/${encodeURIComponent(a.id)}/workspace/file?path=${encodeURIComponent(target)}`);
+      setWsActivePath("");
+      setWsContent("");
+      await loadWorkspaceFiles();
+      setNotice({ text: `${target} silindi.` });
+    });
+
+    const verifyWorkspaceFiles = () => run("ws-verify", async () => {
+      const j = await api("POST", `/api/apps/${encodeURIComponent(a.id)}/workspace/verify`, { slug: slugify2(slug || a.title) });
+      setWsVerify(j?.verification || null);
+      if (j?.verification?.ok) {
+        setNotice({ text: `Çalışma alanı doğrulaması geçti: ${j.verification.passed ?? 1} test · ${j.verification.mode} · ${j.verification.durationMs || 0} ms.` });
+      } else {
+        setNotice({ error: true, text: "Çalışma alanı sandbox doğrulaması başarısız oldu; çıktıyı inceleyin." });
+      }
+    });
+
+    const runWorkspaceAiEdit = (e) => {
+      e?.preventDefault?.();
+      return run("ws-ai", async () => {
+        const prompt = wsPrompt.trim();
+        if (prompt.length < 4) throw new Error("Kısa bir düzenleme isteği yazın (en az 4 karakter).");
+        const j = await api("POST", `/api/apps/${encodeURIComponent(a.id)}/workspace/ai-edit`, { prompt, autoVerify: true, maxRepairs: 1, slug: slugify2(slug || a.title) });
+        setWsAiResult(j);
+        if (j?.verification) setWsVerify(j.verification);
+        await loadWorkspaceFiles();
+        setWsPrompt("");
+        if (j?.ok) setNotice({ text: `AI düzenlemesi ve sandbox testi geçti (${j.attempts} deneme).` });
+        else setNotice({ error: true, text: j?.error || "AI düzenlemesi sonrası testler geçmedi; çıktıyı inceleyin." });
+      });
+    };
+
     useEffect(() => {
       if (!a?.id || !auth?.user) return;
       let alive = true;
       loadHostingSnapshot();
       loadFnSecrets();
       loadBillingPlans();
+      loadWorkspaceFiles();
       api("GET", `/api/apps/${encodeURIComponent(a.id)}/releases`).then((j) => {
         if (alive) setRs(j);
       }).catch(() => {});
@@ -1270,6 +1349,103 @@ window.GitmappPublishCenter = function ({
                     </div>
                   `;
                 })()}
+              </section>
+
+              <section class="pc-card" id="pc-workspace-card" aria-label="Çok dosyalı proje çalışma alanı">
+                <div class="pc-card-head">
+                  <h3><${Icon} n="code" s=${15}/> Çok Dosyalı Çalışma Alanı (SQL + API + Test)</h3>
+                  <span class=${"pc-badge " + (wsSummary.total > 0 ? "ok" : "accent")}>
+                    ${wsSummary.total} dosya · ${wsSummary.migrations} SQL · ${wsSummary.routes} rota · ${wsSummary.tests} test
+                  </span>
+                </div>
+                <p class="pc-help">Projeni tek HTML sınırından çıkar: gerçek ilişkisel SQLite migrasyonları (<code>db/*.sql</code>), atomik transaction destekli API rotaları (<code>server/routes/*.mjs</code>) ve izole sandbox testleri (<code>tests/*.test.mjs</code>) ekle.</p>
+                <div class="pc-actions-row">
+                  <button type="button" class="btn g s" disabled=${busy.startsWith("ws-boot-")} onClick=${() => bootstrapWorkspace("b2b-erp")}>
+                    <${Icon} n="layers" s=${13}/> B2B ERP Şablonu
+                  </button>
+                  <button type="button" class="btn g s" disabled=${busy.startsWith("ws-boot-")} onClick=${() => bootstrapWorkspace("crm-messaging")}>
+                    <${Icon} n="sparkles" s=${13}/> CRM Şablonu
+                  </button>
+                  <button type="button" class="btn g s" disabled=${busy.startsWith("ws-boot-")} onClick=${() => bootstrapWorkspace("blank-fullstack")}>
+                    <${Icon} n="code" s=${13}/> Boş Şablon
+                  </button>
+                  <button type="button" class="btn s" disabled=${busy === "ws-verify" || !wsFiles.length} onClick=${verifyWorkspaceFiles}>
+                    <${Icon} n="check" s=${13}/> ${busy === "ws-verify" ? "Test Ediliyor…" : "Çalışma Alanını Doğrula"}
+                  </button>
+                </div>
+
+                ${wsFiles.length > 0 && html`
+                  <div style=${{ display: "flex", flexDirection: "column", gap: "8px" }}>
+                    <div class="pc-actions-row" role="tablist" aria-label="Çalışma alanı dosyaları">
+                      ${wsFiles.map((f) => html`
+                        <button
+                          key=${f.path}
+                          type="button"
+                          role="tab"
+                          aria-selected=${wsActivePath === f.path}
+                          class=${wsActivePath === f.path ? "btn s" : "btn g s"}
+                          onClick=${() => openWorkspaceFile(f.path)}
+                        >
+                          ${f.path}
+                        </button>
+                      `)}
+                    </div>
+                    ${wsActivePath && html`
+                      <div style=${{ display: "flex", flexDirection: "column", gap: "6px" }}>
+                        <textarea
+                          class="pc-ta"
+                          aria-label=${`${wsActivePath} dosya içeriği`}
+                          rows="10"
+                          style=${{ fontFamily: "monospace", fontSize: "12px" }}
+                          value=${wsContent}
+                          onInput=${(e) => setWsContent(e.target.value)}
+                        ></textarea>
+                        <div class="pc-actions-row">
+                          <button type="button" class="btn s" disabled=${busy === "ws-save"} onClick=${saveWorkspaceFile}>Kaydet</button>
+                          <button type="button" class="btn g s" disabled=${busy === "ws-del"} onClick=${deleteWorkspaceFile}>Sil</button>
+                          <span class="pc-help" style=${{ marginLeft: "auto" }}>${wsActivePath}</span>
+                        </div>
+                      </div>
+                    `}
+                  </div>
+                `}
+
+                <form class="pc-actions-row" onSubmit=${runWorkspaceAiEdit}>
+                  <input
+                    class="pc-in"
+                    style=${{ flex: "1 1 240px" }}
+                    aria-label="Çok dosyalı yapay zekâ düzenleme isteği"
+                    placeholder="ör. /api/erp içine müşteri bazlı iskonto kolonu ve test ekle"
+                    value=${wsPrompt}
+                    onInput=${(e) => setWsPrompt(e.target.value)}
+                  />
+                  <button type="submit" class="btn s" disabled=${busy === "ws-ai" || wsPrompt.trim().length < 4}>
+                    <${Icon} n="sparkles" s=${13}/> ${busy === "ws-ai" ? "Üretiliyor & Test…" : "AI ile Üret & Test Et"}
+                  </button>
+                </form>
+
+                ${wsAiResult?.summary && html`
+                  <p class="pc-help"><b>Son AI özeti (${wsAiResult.attempts} deneme):</b> ${wsAiResult.summary}</p>
+                `}
+
+                ${wsVerify && html`
+                  <div style=${{ display: "flex", flexDirection: "column", gap: "6px" }}>
+                    <div class="pc-actions-row">
+                      <span class=${"pc-badge " + (wsVerify.ok ? "ok" : "err")}>
+                        ${wsVerify.ok
+                          ? `${wsVerify.passed ?? 1} test geçti · ${wsVerify.mode} · ${wsVerify.durationMs || 0} ms`
+                          : `Başarısız (çıkış ${wsVerify.exitCode}) · ${wsVerify.failed ?? 1} hata`}
+                      </span>
+                      ${Array.isArray(wsVerify.testFiles) && html`<span class="pc-help">${wsVerify.testFiles.join(", ")}</span>`}
+                    </div>
+                    ${wsVerify.output && html`
+                      <details class="rel-hist" open=${!wsVerify.ok}>
+                        <summary>Çalışma alanı sandbox çıktısı</summary>
+                        <pre class="pub-log">${wsVerify.output}</pre>
+                      </details>
+                    `}
+                  </div>
+                `}
               </section>
 
               <section class="pc-card" id="pc-fn-secrets-card" aria-label="Özel sunucu API rotaları ve şifreli gizli anahtarlar">

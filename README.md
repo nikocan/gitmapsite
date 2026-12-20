@@ -16,6 +16,20 @@ Bu bölüm ve [OpenAI geçiş sözleşmesi](docs/OPENAI-GECISI.md) güncel 9.0 d
 
 # Gitmapsite — Uygulama Dünyası
 
+## Çok Dosyalı Proje Çalışma Alanı, SQLite Migration ve İzole Sandbox (v9.54.0)
+
+### Nerede
+- Sunucu: `server/project-workspace.mjs` (`registerProjectWorkspace`), `server/fullstack-bundle.mjs` (migrasyon çalıştırıcı `db/*.sql`, dinamik rota yükleyici `server/routes/*.mjs`, `public/*` statik sunum, `node --check` + `tests/*.test.mjs` + isteğe bağlı Docker sandbox), `server/hostinger-deploy.mjs`, `server/prompts.mjs`, `server/server.mjs`.
+- Arayüz: `spectrum/publish-center.js` (`#pc-workspace-card`).
+
+### Ne yapar
+- **Çok dosyalı proje ağacı (`project_files`):** Uygulamalara tek dosyalık HTML sınırının ötesinde ilişkisel SQLite migrasyonları (`db/*.sql`, `schema_migrations`, `PRAGMA foreign_keys=ON`), programlanabilir ESM API rotaları (`server/routes/*.mjs`, atomik `ctx.tx`), istemci modülleri (`public/*`) ve entegrasyon testleri (`tests/*.test.mjs`) ekler. Çalışma alanı boş olan eski uygulamalarda tam 8 dosyalı çıktı aynen korunur.
+- **Hazır başlangıç şablonları:** `b2b-erp` (cari, ürün, stok hareketi, atomik sipariş + yevmiye + kredi limiti + yetersiz stok rollback testi), `crm-messaging` (kişi, fırsat hunisi, çok kanallı konuşma ve mesaj dizisi) ve `blank-fullstack`.
+- **Cerrahi düzenleme & izole sandbox doğrulama:** `PUT/PATCH/DELETE /api/apps/:id/workspace/file`, atomik `POST /apply`, `POST /bootstrap`, `POST /verify` (`node --check` + tüm `*.test.mjs` dosyaları + `WORKSPACE_SANDBOX_DOCKER=1` / `useDocker: true` ile yerel `node:22-alpine` konteyner izolasyonu) ve otomatik onarım döngülü `POST /ai-edit`. Tüm uçlar giriş ve uygulama sahipliğiyle korunur; `.env`, `.sqlite`, yol gezintisi, ayrılmış kök dosyalar ve `ATTACH DATABASE` / `LOAD_EXTENSION` engellenir.
+
+### Testler
+`node --test server/project-workspace.test.mjs server/fullstack-bundle.test.mjs server/hostinger-deploy.test.mjs`
+
 ## Web & GitHub Yakalama, Görsel Arama ve Ortak Sepet (v9.50.6)
 
 ### Nerede

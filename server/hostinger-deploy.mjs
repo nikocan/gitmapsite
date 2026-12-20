@@ -150,6 +150,7 @@ export function registerHostingerDeploy({
   allowLocal = false,
   getAppFunctions = null,
   getAppBilling = null,
+  getProjectWorkspace = null,
   scriptPath = path.resolve(process.cwd(), "scripts/setup-hostinger-vps.sh")
 }) {
   const q = (sql) => db.prepare(sql);
@@ -230,10 +231,12 @@ export function registerHostingerDeploy({
   function fnOpts(appId) {
     const api = typeof getAppFunctions === "function" ? getAppFunctions() : null;
     const billApi = typeof getAppBilling === "function" ? getAppBilling() : null;
+    const wsApi = typeof getProjectWorkspace === "function" ? getProjectWorkspace() : null;
     return {
       routes: api?.listRoutes ? api.listRoutes(appId) : [],
       secretKeys: api?.listSecrets ? api.listSecrets(appId).map((s) => s.key) : [],
       plans: billApi?.listPlans ? billApi.listPlans(appId) : [],
+      workspaceFiles: wsApi?.listFilesWithContent ? wsApi.listFilesWithContent(appId) : [],
     };
   }
 
@@ -296,10 +299,11 @@ export function registerHostingerDeploy({
       need(repo.ok, 502, "GitHub deposuna erişilemedi: " + (repo.data?.message || repo.status));
     }
 
-    const fullstack = opts.mode === "fullstack" || (opts.mode !== "static" && appUsesFullstackBackend(app.html));
+    const extraOpts = fnOpts(app.id);
+    const fullstack = opts.mode === "fullstack" || extraOpts.workspaceFiles.length > 0 || (opts.mode !== "static" && appUsesFullstackBackend(app.html));
     if (fullstack) {
       emit({ type: "log", line: "Full-stack Node.js 22 + SQLite + GitmappAuth Docker paketi GitHub'a yükleniyor..." });
-      const files = buildFullstackProjectFiles(app, { slug: app.slug || repoName, ...fnOpts(app.id) });
+      const files = buildFullstackProjectFiles(app, { slug: app.slug || repoName, ...extraOpts });
       for (const f of files) {
         const ex = await ghApi(user.github_token, "GET", `/repos/${repoOwner}/${repoName}/contents/${f.path}`);
         const put = await ghApi(user.github_token, "PUT", `/repos/${repoOwner}/${repoName}/contents/${f.path}`, {

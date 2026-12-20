@@ -57,6 +57,7 @@ import http from "node:http";
 import net from "node:net";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { pathToFileURL } from "node:url";
 
 const PORT = Number(process.env.PORT || 8080);
 const DB_PATH = process.env.DB_PATH || "./data/app.sqlite";
@@ -79,7 +80,9 @@ const RESET_TTL_SEC = 900;
 const TOKEN_TTL_SEC = 30 * 86400;
 const VALID_ROLES = new Set(["owner", "admin", "member"]);
 const SERVICE_NAME = ${JSON.stringify(appSlug)};
-const INDEX_HTML_PATH = path.resolve(path.dirname(new URL(import.meta.url).pathname), "public", "index.html");
+const ROOT_DIR = path.resolve(path.dirname(new URL(import.meta.url).pathname));
+const PUBLIC_DIR = path.join(ROOT_DIR, "public");
+const INDEX_HTML_PATH = path.join(PUBLIC_DIR, "index.html");
 const CLIENT_BACKEND_SCRIPT = ${JSON.stringify(clientShim)};
 
 const validCol = (n) => typeof n === "string" && /^[a-z][a-z0-9_-]{0,47}$/i.test(n);
@@ -96,6 +99,7 @@ fs.mkdirSync(path.dirname(path.resolve(DB_PATH)), { recursive: true });
 const db = new DatabaseSync(DB_PATH);
 db.exec(\`
   PRAGMA journal_mode=WAL;
+  PRAGMA foreign_keys=ON;
   CREATE TABLE IF NOT EXISTS app_data(
     k TEXT PRIMARY KEY,
     v TEXT,
@@ -179,6 +183,11 @@ db.exec("CREATE INDEX IF NOT EXISTS app_records_col_owner_idx ON app_records(col
 db.exec("CREATE INDEX IF NOT EXISTS app_records_col_org_idx ON app_records(collection, org_id, updated);");
 
 const q = (sql) => db.prepare(sql);
+const tx = (fn) => {
+  db.exec("BEGIN IMMEDIATE");
+  try { const out = fn(); db.exec("COMMIT"); return out; }
+  catch (err) { try { db.exec("ROLLBACK"); } catch {} throw err; }
+};
 const safeJson = (s, fb = null) => { try { return JSON.parse(s); } catch { return fb; } };
 const bearer = (req) => {
   const h = String(req.headers.authorization || "").trim();
@@ -195,23 +204,99 @@ function sendJson(res, code, obj) {
   res.end(JSON.stringify(obj));
 }
 
-function readJson(req) {
+function sendText(res, code, text, contentType = "text/plain; charset=utf-8") {
+  res.writeHead(code, {
+    "Content-Type": contentType,
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "no-referrer",
+  });
+  res.end(String(text ?? ""));
+}
+
+function readRawBody(req, limit = MAX_BODY) {
   return new Promise((resolve, reject) => {
     const chunks = [];
     let size = 0;
     req.on("data", (c) => {
       size += c.length;
-      if (size > MAX_BODY) { reject(Object.assign(new Error("İstek gövdesi çok büyük"), { code: 413 })); req.destroy(); return; }
+      if (size > limit) { reject(Object.assign(new Error("İstek gövdesi çok büyük"), { code: 413 })); req.destroy(); return; }
       chunks.push(c);
     });
-    req.on("end", () => {
-      const txt = Buffer.concat(chunks).toString("utf8").trim();
-      if (!txt) return resolve({});
-      try { resolve(JSON.parse(txt)); }
-      catch { reject(Object.assign(new Error("Geçersiz JSON"), { code: 400 })); }
-    });
+    req.on("end", () => resolve(Buffer.concat(chunks)));
     req.on("error", reject);
   });
+}
+
+async function readJson(req) {
+  const raw = await readRawBody(req, MAX_BODY);
+  const txt = raw.toString("utf8").trim();
+  if (!txt) return {};
+  try { return JSON.parse(txt); }
+  catch { throw Object.assign(new Error("Geçersiz JSON"), { code: 400 }); }
+}
+
+const STATIC_MIME = {
+  ".js": "application/javascript; charset=utf-8",
+  ".mjs": "application/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".json": "application/json; charset=utf-8",
+  ".svg": "image/svg+xml",
+  ".html": "text/html; charset=utf-8",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".webp": "image/webp",
+  ".ico": "image/x-icon",
+  ".txt": "text/plain; charset=utf-8",
+};
+
+function runMigrations() {
+  db.exec(\`
+    CREATE TABLE IF NOT EXISTS schema_migrations(
+      filename TEXT PRIMARY KEY,
+      sha256 TEXT NOT NULL,
+      applied_at TEXT DEFAULT (datetime('now'))
+    );
+  \`);
+  const dbDir = path.join(ROOT_DIR, "db");
+  const applied = [];
+  if (fs.existsSync(dbDir)) {
+    const sqlFiles = fs.readdirSync(dbDir).filter((f) => /^[a-zA-Z0-9._-]+\\.sql$/i.test(f)).sort();
+    for (const file of sqlFiles) {
+      const done = q("SELECT sha256 FROM schema_migrations WHERE filename=?").get(file);
+      if (done) { applied.push(file); continue; }
+      const sql = fs.readFileSync(path.join(dbDir, file), "utf8");
+      tx(() => {
+        db.exec(sql);
+        q("INSERT INTO schema_migrations(filename, sha256) VALUES(?, ?)").run(file, sha256Hex(sql));
+      });
+      applied.push(file);
+    }
+  }
+  return applied;
+}
+
+const appliedMigrations = runMigrations();
+const loadedCustomRoutes = [];
+const customRouteHandlers = [];
+
+async function loadCustomRoutes() {
+  const routesDir = path.join(ROOT_DIR, "server", "routes");
+  if (!fs.existsSync(routesDir)) return;
+  const files = fs.readdirSync(routesDir).filter((f) => /^[a-zA-Z0-9._-]+\\.mjs$/i.test(f)).sort();
+  for (const file of files) {
+    const mod = await import(pathToFileURL(path.join(routesDir, file)).href);
+    const fn = typeof mod.handle === "function" ? mod.handle : (typeof mod.default === "function" ? mod.default : null);
+    if (!fn) continue;
+    customRouteHandlers.push({
+      name: file.replace(/\\.mjs$/i, ""),
+      prefix: typeof mod.prefix === "string" ? mod.prefix : "",
+      matches: typeof mod.matches === "function" ? mod.matches : null,
+      handle: fn,
+    });
+    loadedCustomRoutes.push(file);
+  }
 }
 
 function hashPw(pw) {
@@ -307,6 +392,8 @@ const server = http.createServer(async (req, res) => {
         db: "sqlite",
         users: q("SELECT COUNT(*) n FROM app_users").get().n,
         records: q("SELECT COUNT(*) n FROM app_records").get().n,
+        migrations: appliedMigrations,
+        customRoutes: loadedCustomRoutes,
       });
     }
 
@@ -848,6 +935,33 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 404, { ok: false, error: "Bulunamadı." });
     }
 
+    // Programlanabilir özel sunucu rotaları (server/routes/*.mjs)
+    for (const h of customRouteHandlers) {
+      const match = h.matches ? h.matches(url, req.method) : (h.prefix ? (url.pathname === h.prefix || url.pathname.startsWith(h.prefix + "/")) : false);
+      if (!match) continue;
+      const handled = await h.handle({
+        req, res, url, method: req.method, pathname: url.pathname,
+        db, q, tx, readJson, readRawBody, sendJson, sendText,
+        authUser, getOrgMem, env: process.env, fail,
+        randomUUID, createHmac, timingSafeEqual,
+      });
+      if (handled === true || res.headersSent || res.writableEnded) return;
+    }
+
+    // Frontend statik dosyaları (public/*)
+    if (req.method === "GET" && url.pathname !== "/" && url.pathname !== "/index.html") {
+      const safeRel = decodeURIComponent(url.pathname).replace(/^\\/+/, "");
+      if (safeRel && !safeRel.includes("..") && !safeRel.includes("\\\\")) {
+        const candidate = path.resolve(PUBLIC_DIR, safeRel);
+        if (candidate.startsWith(PUBLIC_DIR + path.sep) && fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
+          const ext = path.extname(candidate).toLowerCase();
+          const mime = STATIC_MIME[ext] || "application/octet-stream";
+          res.writeHead(200, { "Content-Type": mime, "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer" });
+          return res.end(fs.readFileSync(candidate));
+        }
+      }
+    }
+
     // Frontend HTML
     if (url.pathname === "/" || url.pathname === "/index.html") {
       const html = fs.readFileSync(INDEX_HTML_PATH, "utf8");
@@ -863,6 +977,7 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
+await loadCustomRoutes();
 server.listen(PORT, "0.0.0.0", () => {
   console.log(\`\${SERVICE_NAME} listening on :\${PORT}\`);
 });
@@ -1000,12 +1115,25 @@ test("bağımsız full-stack sunucu: /health, /, /_auth/*, /_api/my_* izolasyonu
 export function buildFullstackProjectFiles(app = {}, opts = {}) {
   const title = String(app?.title || opts.title || "Gitmapp Full-Stack App").trim().slice(0, 80);
   const slug = safeBundleSlug(opts.slug || app?.slug || title);
-  const html = String(app?.html || `<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>${title}</title></head><body><h1>${title}</h1></body></html>`);
+  let html = String(app?.html || `<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>${title}</title></head><body><h1>${title}</h1></body></html>`);
   const routes = Array.isArray(opts.routes) ? opts.routes : [];
   const plans = Array.isArray(opts.plans) ? opts.plans : [];
   const secretKeys = [...new Set((Array.isArray(opts.secretKeys) ? opts.secretKeys : [])
     .map((k) => String(k || "").trim())
     .filter((k) => /^[A-Z][A-Z0-9_]{1,63}$/.test(k) && !["PORT", "DB_PATH", "APP_SECRET"].includes(k)))];
+
+  const RESERVED_ROOT = new Set(["package.json", "server.mjs", "server.test.mjs", "Dockerfile", "docker-compose.yml", ".env.example", ".dockerignore", "README.md"]);
+  const extraMap = new Map();
+  for (const wf of (Array.isArray(opts.workspaceFiles) ? opts.workspaceFiles : [])) {
+    const rel = String(wf?.path || "").replace(/\\/g, "/").trim();
+    if (!rel || rel.startsWith("/") || rel.split("/").includes("..")) continue;
+    if (RESERVED_ROOT.has(rel)) continue;
+    if (rel === "public/index.html") { html = String(wf.content ?? html); continue; }
+    extraMap.set(rel, String(wf.content ?? ""));
+  }
+  const extraFiles = [...extraMap.entries()].map(([p, content]) => ({ path: p, content }));
+  const hasWorkspace = extraFiles.length > 0;
+  const customTestFiles = extraFiles.filter((f) => /^tests\/[a-zA-Z0-9._-]+\.test\.mjs$/i.test(f.path)).map((f) => f.path);
 
   const pkg = JSON.stringify({
     name: slug,
@@ -1015,15 +1143,18 @@ export function buildFullstackProjectFiles(app = {}, opts = {}) {
     engines: { node: ">=22.5.0" },
     scripts: {
       start: "node --no-warnings server.mjs",
-      test: "node --no-warnings --test server.test.mjs",
+      test: customTestFiles.length
+        ? `node --no-warnings --test server.test.mjs ${customTestFiles.join(" ")}`
+        : "node --no-warnings --test server.test.mjs",
     },
   }, null, 2) + "\n";
 
   const dockerfile = [
     "FROM node:22-alpine",
     "WORKDIR /app",
-    "COPY package.json server.mjs server.test.mjs ./",
-    "COPY public ./public",
+    ...(hasWorkspace
+      ? ["COPY . ."]
+      : ["COPY package.json server.mjs server.test.mjs ./", "COPY public ./public"]),
     "RUN mkdir -p /data",
     'VOLUME ["/data"]',
     "ENV PORT=8080 DB_PATH=/data/app.sqlite",
@@ -1083,13 +1214,21 @@ export function buildFullstackProjectFiles(app = {}, opts = {}) {
     "",
     "## Uç Noktalar",
     "",
-    "- `GET /health` — sağlık ve kayıt sayıları",
+    "- `GET /health` — sağlık, kayıt sayıları, uygulanan `db/*.sql` migrasyonları ve yüklenen `server/routes/*.mjs` rotaları",
     "- `POST /_auth/register`, `POST /_auth/login`, `GET/PATCH /_auth/me`, `POST /_auth/change-password`, `POST /_auth/reset-request`, `POST /_auth/reset-confirm`, `POST /_auth/logout`",
     "- `GET/POST /_org`, `POST /_org/accept`, `GET/PATCH/DELETE /_org/:orgId/members`, `GET/POST/DELETE /_org/:orgId/invites`",
     "- `GET/POST/DELETE /_api/:koleksiyon`, `GET/PATCH/DELETE /_api/:koleksiyon/:id` (`my_*`/`private_*` kullanıcıya, `org_*`/`team_*` organizasyona izoledir)",
     "- `POST /_fn/:rota` — bildirimsel özel sunucu API rotaları (gizli anahtarlar `.env` içinden okunur)",
     "- `GET /_billing/plans`, `GET /_billing/status`, `POST /_billing/checkout`, `POST /_billing/cancel`, `POST /_billing/webhook/{stripe,iyzico}` — SaaS abonelik & kota",
     "- `GET/PUT/DELETE /_data/:anahtar`",
+    ...(hasWorkspace ? [
+      "",
+      "## Çok Dosyalı Çalışma Alanı",
+      "",
+      "- `db/*.sql` — başlangıçta idempotent olarak uygulanan ilişkisel SQLite migrasyonları (`schema_migrations`)",
+      "- `server/routes/*.mjs` — programlanabilir API rotaları (`export const prefix` + `export async function handle(ctx)`)",
+      "- `tests/*.test.mjs` — izole sandbox içinde koşan otomatik entegrasyon testleri",
+    ] : []),
   ].join("\n") + "\n";
 
   const rawFiles = [
@@ -1101,6 +1240,7 @@ export function buildFullstackProjectFiles(app = {}, opts = {}) {
     { path: "docker-compose.yml", content: compose },
     { path: ".env.example", content: envExample },
     { path: "README.md", content: readme },
+    ...(hasWorkspace ? [{ path: ".dockerignore", content: "data\n.env\n.git\nnode_modules\n" }, ...extraFiles] : []),
   ];
 
   return rawFiles.map((f) => ({
@@ -1208,7 +1348,40 @@ function safeWriteFiles(rootDir, files) {
   }
 }
 
-export async function verifyFullstackSandbox(files, { timeoutMs = 20000 } = {}) {
+function dockerHasImage(image) {
+  return new Promise((resolve) => {
+    const child = spawn("docker", ["image", "inspect", image], { stdio: "ignore" });
+    child.on("close", (code) => resolve(code === 0));
+    child.on("error", () => resolve(false));
+  });
+}
+
+function runSubprocess(cmd, args, opts, timeoutMs) {
+  return new Promise((resolve) => {
+    let output = "";
+    let killed = false;
+    const child = spawn(cmd, args, { ...opts, stdio: ["ignore", "pipe", "pipe"] });
+    const timer = setTimeout(() => {
+      killed = true;
+      try { child.kill("SIGKILL"); } catch {}
+    }, timeoutMs);
+    const append = (d) => {
+      if (output.length < 16000) output += d.toString("utf8");
+    };
+    child.stdout.on("data", append);
+    child.stderr.on("data", append);
+    child.on("close", (code) => {
+      clearTimeout(timer);
+      resolve({ exitCode: killed ? -1 : (code ?? 1), output: output.slice(0, 16000), timedOut: killed });
+    });
+    child.on("error", (err) => {
+      clearTimeout(timer);
+      resolve({ exitCode: -1, output: String(err?.message || err), timedOut: false });
+    });
+  });
+}
+
+export async function verifyFullstackSandbox(files, { timeoutMs = 20000, useDocker = false } = {}) {
   const startedAt = Date.now();
   const safeTimeout = Math.max(5000, Math.min(60000, Number(timeoutMs) || 20000));
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "gm-fs-sbx-"));
@@ -1221,32 +1394,62 @@ export async function verifyFullstackSandbox(files, { timeoutMs = 20000 } = {}) 
       LANG: process.env.LANG || "C.UTF-8",
       NODE_ENV: "test",
     };
-    const res = await new Promise((resolve) => {
-      let output = "";
-      let killed = false;
-      const child = spawn(process.execPath, ["--no-warnings", "--test", "server.test.mjs"], {
-        cwd: tmpDir,
-        env: scrubbedEnv,
-        stdio: ["ignore", "pipe", "pipe"],
-      });
-      const timer = setTimeout(() => {
-        killed = true;
-        try { child.kill("SIGKILL"); } catch {}
-      }, safeTimeout);
-      const append = (d) => {
-        if (output.length < 12000) output += d.toString("utf8");
+
+    // 1. Sözdizimi ön-kontrolü (node --check)
+    const jsFiles = files
+      .map((f) => String(f?.path || "").replace(/\\/g, "/"))
+      .filter((p) => p === "server.mjs" || /^(?:server|tests)\/.*\.(?:mjs|js)$/i.test(p));
+    const syntaxErrors = [];
+    for (const rel of jsFiles) {
+      const chk = await runSubprocess(process.execPath, ["--check", rel], { cwd: tmpDir, env: scrubbedEnv }, 5000);
+      if (chk.exitCode !== 0) {
+        syntaxErrors.push({ file: rel, output: chk.output.trim().slice(0, 2000) });
+      }
+    }
+    if (syntaxErrors.length) {
+      return {
+        ok: false,
+        mode: "node-check",
+        durationMs: Date.now() - startedAt,
+        exitCode: 1,
+        timedOut: false,
+        passed: 0,
+        failed: syntaxErrors.length,
+        filesCount: files.length,
+        syntaxErrors,
+        output: syntaxErrors.map((e) => `[SYNTAX ERROR] ${e.file}\n${e.output}`).join("\n\n").slice(0, 12000),
       };
-      child.stdout.on("data", append);
-      child.stderr.on("data", append);
-      child.on("close", (code) => {
-        clearTimeout(timer);
-        resolve({ exitCode: killed ? -1 : (code ?? 1), output: output.slice(0, 12000), timedOut: killed });
-      });
-      child.on("error", (err) => {
-        clearTimeout(timer);
-        resolve({ exitCode: -1, output: String(err?.message || err), timedOut: false });
-      });
-    });
+    }
+
+    // 2. Tüm test dosyalarını keşfet (server.test.mjs + tests/*.test.mjs)
+    const testFiles = files
+      .map((f) => String(f?.path || "").replace(/\\/g, "/"))
+      .filter((p) => p === "server.test.mjs" || /^tests\/[a-zA-Z0-9._-]+\.test\.mjs$/i.test(p));
+    const runTargets = testFiles.length ? testFiles : ["server.test.mjs"];
+
+    // 3. İsteğe bağlı Docker izolasyonu (node:22-alpine yerelde varsa)
+    const wantDocker = useDocker === true || process.env.WORKSPACE_SANDBOX_DOCKER === "1";
+    const canDocker = wantDocker && (await dockerHasImage("node:22-alpine"));
+    const mode = canDocker ? "docker-sandbox" : "node-sandbox";
+    const res = canDocker
+      ? await runSubprocess("docker", [
+          "run", "--rm",
+          "--network=none",
+          "--memory=512m",
+          "--cpus=1",
+          "--pids-limit=64",
+          "--read-only",
+          "--tmpfs", "/tmp:rw,size=64m",
+          "--tmpfs", "/data:rw,size=64m",
+          "-v", `${tmpDir}:/app:ro`,
+          "-w", "/app",
+          "node:22-alpine",
+          "node", "--no-warnings", "--test", ...runTargets,
+        ], { cwd: tmpDir, env: scrubbedEnv }, safeTimeout)
+      : await runSubprocess(process.execPath, ["--no-warnings", "--test", ...runTargets], {
+          cwd: tmpDir,
+          env: scrubbedEnv,
+        }, safeTimeout);
 
     const passMatch = res.output.match(/^#\s*pass\s+(\d+)/m);
     const failMatch = res.output.match(/^#\s*fail\s+(\d+)/m);
@@ -1255,29 +1458,32 @@ export async function verifyFullstackSandbox(files, { timeoutMs = 20000 } = {}) 
 
     return {
       ok: res.exitCode === 0,
-      mode: "node-sandbox",
+      mode,
       durationMs: Date.now() - startedAt,
       exitCode: res.exitCode,
       timedOut: res.timedOut,
       passed,
       failed,
       filesCount: files.length,
-      output: res.output,
+      testFiles: runTargets,
+      output: res.output.slice(0, 12000),
     };
   } finally {
     try { fs.rmSync(tmpDir, { recursive: true, force: true }); } catch {}
   }
 }
 
-export function registerFullstackBundle({ db, route, need, ownApp, ghApi, slugify, appHost, useAi, getAppFunctions = null, getAppBilling = null }) {
+export function registerFullstackBundle({ db, route, need, ownApp, ghApi, slugify, appHost, useAi, getAppFunctions = null, getAppBilling = null, getProjectWorkspace = null }) {
   const q = (sql) => db.prepare(sql);
   const fnOpts = (appId) => {
     const api = typeof getAppFunctions === "function" ? getAppFunctions() : null;
     const billApi = typeof getAppBilling === "function" ? getAppBilling() : null;
+    const wsApi = typeof getProjectWorkspace === "function" ? getProjectWorkspace() : null;
     return {
       routes: api?.listRoutes ? api.listRoutes(appId) : [],
       secretKeys: api?.listSecrets ? api.listSecrets(appId).map((s) => s.key) : [],
       plans: billApi?.listPlans ? billApi.listPlans(appId) : [],
+      workspaceFiles: wsApi?.listFilesWithContent ? wsApi.listFilesWithContent(appId) : [],
     };
   };
 

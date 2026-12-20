@@ -75,6 +75,7 @@ import { registerMcpConnections } from "./mcp-connections.mjs";
 import { registerHostingWorkspace } from "./hosting-workspace.mjs";
 import { registerHostingerDeploy } from "./hostinger-deploy.mjs";
 import { registerFullstackBundle } from "./fullstack-bundle.mjs";
+import { registerProjectWorkspace } from "./project-workspace.mjs";
 import { registerFieldSales } from "./field-sales.mjs";
 import { registerDotFactory } from "./dot-factory.mjs";
 import { registerToolsCatalog } from "./agent-tools-catalog.mjs";
@@ -886,7 +887,7 @@ function visionErr(r, t, messages) {
   if (!r.ok && hasImg && r.status >= 400 && r.status < 500 && /image|vision|multimodal|content type|image_url/i.test(t)) throw new HttpErr(400, "Seçili model görsel okuyamıyor. Görsel destekli bir model seçip tekrar deneyin.");
 }
 // v5.98 — Yetenek Atölyesi bağlamı (yalnızca yönetici, etkin araç varsa); hata işi durdurmaz
-let CAPS = null, GMAI = null, APP_BACKEND = null, APP_FUNCTIONS = null, APP_BILLING = null, multiRepo = null;
+let CAPS = null, GMAI = null, APP_BACKEND = null, APP_FUNCTIONS = null, APP_BILLING = null, PROJECT_WORKSPACE = null, multiRepo = null;
 const capContext = async (user, rt, prompt) => { if (!CAPS || !user) return null; try { return await CAPS.context(user, rt, prompt); } catch (e) { rt.signal?.throwIfAborted(); activity(rt, "tool-selection", "Araç bağlamı alınamadı; mevcut bilgilerle devam ediliyor.", "failed"); console.warn(new Date().toISOString(), "yetenek bağlamı atlandı:", e.message); return null; } };
 const addText = (m, t) => { if (Array.isArray(m.content)) { const p = m.content.find((x) => x.type === "text"); if (p) p.text += t; else m.content.push({ type: "text", text: t }); } else m.content = String(m.content) + t; };
 async function chatWith(rt, messages, maxTokens = 12000, signal) {
@@ -3692,9 +3693,10 @@ registerHostingerDeploy({
   allowLocal: E.HOSTINGER_DEPLOY_ALLOW_LOCAL === "1" || E.DEPO_ALLOW_LOCAL === "1",
   getAppFunctions: () => APP_FUNCTIONS,
   getAppBilling: () => APP_BILLING,
+  getProjectWorkspace: () => PROJECT_WORKSPACE,
   scriptPath: path.resolve(path.dirname(new URL(import.meta.url).pathname), "../scripts/setup-hostinger-vps.sh")
 });
-registerFullstackBundle({ db, route, need, ownApp, ghApi, slugify, appHost: CFG.appHost, useAi, getAppFunctions: () => APP_FUNCTIONS, getAppBilling: () => APP_BILLING });
+registerFullstackBundle({ db, route, need, ownApp, ghApi, slugify, appHost: CFG.appHost, useAi, getAppFunctions: () => APP_FUNCTIONS, getAppBilling: () => APP_BILLING, getProjectWorkspace: () => PROJECT_WORKSPACE });
 publishHosting = registerPublishHosting({
   db, route, need, ownApp, encKey, decKey,
   readKey: (uid, provider) => {
@@ -3898,6 +3900,22 @@ APP_FUNCTIONS = registerAppFunctions({ db, route, need, HttpErr, ownApp, appBack
 APP_BILLING = registerAppBilling({ db, route, need, HttpErr, ownApp, appBackend: APP_BACKEND, appFunctions: APP_FUNCTIONS, appHost: CFG.appHost });
 APP_BACKEND.setQuotaGuard(APP_BILLING.checkOrgQuotaByScope);
 APP_FUNCTIONS.setQuotaGuard(APP_BILLING.checkOrgQuotaByScope);
+PROJECT_WORKSPACE = registerProjectWorkspace({
+  db,
+  route,
+  need,
+  ownApp,
+  useAi,
+  getAppFunctions: () => APP_FUNCTIONS,
+  getAppBilling: () => APP_BILLING,
+  runAiEdit: async ({ user, req, body, system, userPrompt }) => {
+    const rt = await resolveRoute(user, body || {}, req, "edit", {
+      orchestrationContext: { hasExistingHtml: true, kind: "app", hasBackendIntent: true },
+    });
+    const out = await chatWith(rt, [{ role: "system", content: system }, { role: "user", content: userPrompt }], 8000);
+    return { text: out.text, model: rt.model };
+  },
+});
 // v9.35 — QR Asistan Kartı: QR ile sahibin asistanına ulaşma, canlı devralma ve Gmail'den görev (ücret sahibin kredisinden, sınırlı)
 registerQrAssistant({ db, route, need, encKey, decKey, site: CFG.site, clientIp, chatWith, aiRoute: gmaiAiRoute, isAdmin, mail: dotMailRef,
   notify: (uid, n) => dotWorkspace.emitNotice(uid, n), scanMs: E.QR_MAIL_SCAN_MS === "0" ? 0 : Math.max(60000, Number(E.QR_MAIL_SCAN_MS) || 15 * 60000) });
