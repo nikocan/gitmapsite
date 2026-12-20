@@ -1339,7 +1339,7 @@ progress.sf-ring.sf-ring-xs { --sf-ring-size: 13px; --sf-ring-thick: 1.8px; }
   --sf-ring-size: 24px;
 }
 .reasoning-studio[data-work-state=done] .sf-orb { color: var(--sf-mint); }
-.reasoning-studio[data-work-state=failed] .sf-orb { color: #e09145; }
+.reasoning-studio[data-work-state=failed] .sf-orb { color: var(--spectrum-state-failed, #eb8475); }
 
 /* Çalışan / düşünen / geliştirilen metin üstünde akan ışık efekti */
 .reasoning-studio[data-work-state=running] .sf-headline {
@@ -1621,7 +1621,7 @@ progress.sf-ring.sf-ring-xs { --sf-ring-size: 13px; --sf-ring-thick: 1.8px; }
   .sf-repo-chip { max-width: 150px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  progress.sf-ring { --sf-ring-dur: 6s; --sf-dash-anim: ; --sf-arc-end: 150deg; }
+  progress.sf-ring { animation: none !important; --sf-dash-anim: ; --sf-arc-end: 150deg; }
   .reasoning-studio[data-work-state=running] .sf-headline,
   .cp-reasoning.is-running .cp-reasoning-label,
   .sf-tick.is-running > span,
@@ -1635,5 +1635,5 @@ progress.sf-ring.sf-ring-xs { --sf-ring-size: 13px; --sf-ring-thick: 1.8px; }
   .cp-reasoning.is-running .cp-reasoning-dot,
   .cp-reasoning-sum::after { animation: none !important; transition: none !important; }
   .rs-progress.sf-progress:indeterminate::-webkit-progress-value,
-  .rs-progress.sf-progress:indeterminate::-moz-progress-bar { animation-duration: 10s; }
+  .rs-progress.sf-progress:indeterminate::-moz-progress-bar { animation: none !important; }
 }

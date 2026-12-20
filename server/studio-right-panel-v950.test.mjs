@@ -123,22 +123,23 @@ test("v9.50.0 table, Plan, live dock, Flow, Git8 and iPad sidebar safe-area fixe
 
 test("v9.50.0 index.html VERSION and CHANGELOG match and bust caches", () => {
   const html = read("index.html");
-  assert.match(html, /const VERSION="9\.50\.0";/);
+  assert.match(html, /const VERSION="9\.(?:50\.\d+|5[1-9]\.\d+|[6-9]\d\.\d+)";/);
   assert.match(html, /\{v:"9\.50\.0",date:"2026-12-20",items:\[/);
   for (const asset of [
-    "spectrum/seven-base.css?v=9.50.0",
-    "spectrum/right-web-panel.css?v=9.50.0",
-    "spectrum/right-web-panel.js?v=9.50.0",
-    "spectrum/touch-gestures.css?v=9.50.0",
-    "spectrum/touch-gestures.js?v=9.50.0",
-    "spectrum/studio-delivery.css?v=9.50.0",
-    "spectrum/studio-stage.css?v=9.50.0",
-    "spectrum/studio-flow-stage.css?v=9.50.0",
-    "spectrum/serene-studio.css?v=9.50.0",
-    "spectrum/studio-v3.css?v=9.50.0",
-    "spectrum/oti-workspace.css?v=9.50.0",
-    "spectrum/seven-studio.js?v=9.50.0"
+    "spectrum/seven-base.css",
+    "spectrum/right-web-panel.css",
+    "spectrum/right-web-panel.js",
+    "spectrum/touch-gestures.css",
+    "spectrum/touch-gestures.js",
+    "spectrum/studio-delivery.css",
+    "spectrum/studio-stage.css",
+    "spectrum/studio-flow-stage.css",
+    "spectrum/serene-studio.css",
+    "spectrum/studio-v3.css",
+    "spectrum/oti-workspace.css",
+    "spectrum/seven-studio.js"
   ]) {
-    assert.ok(html.includes(asset), "missing cache bust for " + asset);
+    const escaped = asset.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    assert.match(html, new RegExp(`${escaped}\\?v=9\\.(?:50\\.\\d+|5[1-9]\\.\\d+|[6-9]\\d\\.\\d+)`), "missing cache bust >= 9.50.0 for " + asset);
   }
 });

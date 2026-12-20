@@ -218,45 +218,47 @@ function rsStageIndex(log){
  if(log.req?.plan||log.kind==="plan"||/plan/.test(phase)||log.todoProgress)return 1;
  return 0;
 }
-function WorkLog({log,hasReply,retry,onToggle,live,isOpen,flowId,chooseModel,projectTitle="",onOpenDoc=null,labelSkill=id=>id}){
- const failed=studioFailed(log),preview=log.events?.includes("preview")&&!failed;
- const elapsed=log.secs||0;
- const details=isOpen&&log.kind!=="research";
- const progress=log.running?studioProgress(log):"";
- const facts=log.running?"":studioFacts(log);
- const showChecks=GS.flow==="ayrinti"||log.verification?.status==="failed"||log.outcome==="needs_attention"||log.commit?.err||log.commit?.review;
+function WorkLog({log,hasReply,retry,onToggle,live,isOpen,flowId,chooseModel,projectTitle="",onOpenDoc=null,labelSkill=id=>id,active=null}){
+ const isRunning=!!log.running&&(active===null||!!active);
+ const effectiveLog=isRunning===!!log.running?log:{...log,running:false,cut:true};
+ const failed=studioFailed(effectiveLog),preview=effectiveLog.events?.includes("preview")&&!failed;
+ const elapsed=effectiveLog.secs||0;
+ const details=isOpen&&effectiveLog.kind!=="research";
+ const progress=isRunning?studioProgress(effectiveLog):"";
+ const facts=isRunning?"":studioFacts(effectiveLog);
+ const showChecks=GS.flow==="ayrinti"||effectiveLog.verification?.status==="failed"||effectiveLog.outcome==="needs_attention"||effectiveLog.commit?.err||effectiveLog.commit?.review;
  const brief=GS.flow==="ozet";
- let note=facts||(!hasReply?studioStatus(log):"");
- if(log.running){
-  note=brief&&!log.cancelling&&log.phase!=="reconnecting"?"Çalışıyorum…":progress;
-  if(log.kind==="chat"&&live)note="";
- }else if(hasReply&&(failed||log.asked||brief&&!showChecks))note="";
- const state=log.stopped?"stopped":log.pending?"waiting":failed?"failed":log.running?"running":log.outcome==="needs_attention"||log.asked?"waiting":log.kind==="plan"?"plan":"done";
- const stageIdx=rsStageIndex(log);
- const ws=formatStudioWorkspace(log.workspace,projectTitle);
- const branchLabel=log.commit?.branch||ws.branch||"";
- const entries=(log.activities||[]).filter(showActivity);
- const headline=studioActivityHeadline(log,entries,note||studioStatus(log));
- const ticker=log.kind!=="research"?studioTickerItems(entries,3):[];
- const docName=log.document?.name||(log.kind==="plan"?"PLAN.md":"");
+ let note=facts||(!hasReply?studioStatus(effectiveLog):"");
+ if(isRunning){
+  note=brief&&!effectiveLog.cancelling&&effectiveLog.phase!=="reconnecting"?"Çalışıyorum…":progress;
+  if(effectiveLog.kind==="chat"&&live)note="";
+ }else if(hasReply&&(failed||effectiveLog.asked||brief&&!showChecks))note="";
+ const state=effectiveLog.stopped?"stopped":effectiveLog.pending?"waiting":effectiveLog.cut?"stopped":failed?"failed":isRunning?"running":effectiveLog.outcome==="needs_attention"||effectiveLog.asked?"waiting":effectiveLog.kind==="plan"?"plan":"done";
+ const stageIdx=rsStageIndex(effectiveLog);
+ const ws=formatStudioWorkspace(effectiveLog.workspace,projectTitle);
+ const branchLabel=effectiveLog.commit?.branch||ws.branch||"";
+ const entries=(effectiveLog.activities||[]).filter(showActivity);
+ const headline=studioActivityHeadline(effectiveLog,entries,note||studioStatus(effectiveLog));
+ const ticker=effectiveLog.kind!=="research"?studioTickerItems(entries,3):[];
+ const docName=effectiveLog.document?.name||(effectiveLog.kind==="plan"?"PLAN.md":"");
  const docAction=onOpenDoc&&docName?{label:docName+" aç",onClick:onOpenDoc}:null;
  React.useEffect(()=>{
-  if(log.kind==="research"||!window.GitmappWorkPanel?.store?.publish)return;
+  if(effectiveLog.kind==="research"||!window.GitmappWorkPanel?.store?.publish)return;
   window.GitmappWorkPanel.store.publish({
-   id:"st:"+(log.start||flowId),source:"Stüdyo",title:log.task||"Stüdyo çalışması",entries,
-   running:!!log.running,stopped:!!log.stopped,failed:!!(failed&&!log.pending&&!log.stopped),waiting:!log.running&&(state==="waiting"||state==="plan"),
-   elapsed:log.running?undefined:elapsed,startedAt:log.start,
-   context:[ws.repo?(ws.repo+(ws.extra>0?" +"+ws.extra:"")):ws.label,branchLabel,log.todoProgress&&(`${log.todoProgress.done}/${log.todoProgress.total} adım`)].filter(Boolean).join(" · "),
-   label:headline.text||progress||facts||studioStatus(log),result:log.running?"":facts||studioStatus(log),
+   id:"st:"+(effectiveLog.start||flowId),source:"Stüdyo",title:effectiveLog.task||"Stüdyo çalışması",entries,
+   running:isRunning,stopped:!!(effectiveLog.stopped||effectiveLog.cut),failed:!!(failed&&!effectiveLog.pending&&!effectiveLog.stopped&&!effectiveLog.cut),waiting:!isRunning&&(state==="waiting"||state==="plan"),
+   elapsed:isRunning?undefined:elapsed,startedAt:effectiveLog.start,
+   context:[ws.repo?(ws.repo+(ws.extra>0?" +"+ws.extra:"")):ws.label,branchLabel,effectiveLog.todoProgress&&(`${effectiveLog.todoProgress.done}/${effectiveLog.todoProgress.total} adım`)].filter(Boolean).join(" · "),
+   label:headline.text||progress||facts||studioStatus(effectiveLog),result:isRunning?"":facts||studioStatus(effectiveLog),
    links:preview?[{label:"Önizlemeyi aç",tab:"output",icon:"eye"},{label:"Kodu incele",tab:"code",icon:"code"}]:[]
   });
- },[log.start,flowId,log.running,log.stopped,failed,log.pending,state,elapsed,branchLabel,progress,facts,preview,entries.length,ws.repo,ws.label,ws.extra,headline.text]);
+ },[effectiveLog.start,flowId,isRunning,effectiveLog.stopped,effectiveLog.cut,failed,effectiveLog.pending,state,elapsed,branchLabel,progress,facts,preview,entries.length,ws.repo,ws.label,ws.extra,headline.text]);
  return html`<section class=${"studio-activity cc reasoning-studio sf-card"+(isOpen?" is-open":"")} data-work-state=${state}>
-  ${details&&log.task&&html`<h3 class="cc-task">${log.task}</h3>`}
+  ${details&&effectiveLog.task&&html`<h3 class="cc-task">${effectiveLog.task}</h3>`}
   <div class="studio-narrative rs-head sf-head">
    <span class="rs-status sf-status" role="status" aria-atomic="true">
-    <span class=${"sf-orb"+(log.running?" is-running":"")} aria-hidden="true">
-     ${log.running?html`<progress class="sf-ring" aria-label="Çalışıyor"></progress><${Icon} n=${headline.icon} s=${12}/>`:html`<${Icon} n=${headline.icon} s=${13}/>`}
+    <span class=${"sf-orb"+(isRunning?" is-running":"")} aria-hidden="true">
+     ${isRunning?html`<progress class="sf-ring" aria-label="Çalışıyor"></progress><${Icon} n=${headline.icon} s=${12}/>`:html`<${Icon} n=${headline.icon} s=${13}/>`}
     </span>
     <span class="sf-headline">${headline.text}</span>
    </span>
@@ -267,29 +269,29 @@ function WorkLog({log,hasReply,retry,onToggle,live,isOpen,flowId,chooseModel,pro
      ${ws.extra>0&&html`<em class="sf-repo-extra">+${ws.extra}</em>`}
      ${branchLabel&&branchLabel!=="main"&&html`<span class="sf-branch-tag"><${Icon} n="branch" s=${11}/>${branchLabel}</span>`}
     </span>
-    ${(elapsed>0||log.running)&&html`<time class="rs-elapsed sf-time" title="Geçen süre">${elapsed>0?clTime(elapsed):"0 sn"}</time>`}
-    ${log.kind!=="research"&&html`<button type="button" class="studio-details cc-sum sf-toggle" aria-expanded=${!!isOpen} aria-controls=${flowId} onClick=${onToggle}><span>${isOpen?"Gizle":"Adımlar"}</span><${Icon} n=${isOpen?"chevUp":"chevDown"} s=${14}/></button>`}
+    ${(elapsed>0||isRunning)&&html`<time class="rs-elapsed sf-time" title="Geçen süre">${elapsed>0?clTime(elapsed):"0 sn"}</time>`}
+    ${effectiveLog.kind!=="research"&&html`<button type="button" class="studio-details cc-sum sf-toggle" aria-expanded=${!!isOpen} aria-controls=${flowId} onClick=${onToggle}><span>${isOpen?"Gizle":"Adımlar"}</span><${Icon} n=${isOpen?"chevUp":"chevDown"} s=${14}/></button>`}
    </span>
   </div>
-  ${log.kind!=="research"&&(log.running||details)&&html`<div class="rs-stages sf-stages" aria-label="İlerleme aşamaları">
+  ${effectiveLog.kind!=="research"&&(isRunning||details)&&html`<div class="rs-stages sf-stages" aria-label="İlerleme aşamaları">
    <ol class="rs-stepper sf-stepper">${RS_STAGES.map((stage,idx)=>{
-    const done=!log.running&&!failed&&!log.stopped?idx<=stageIdx:idx<stageIdx;
-    const active=log.running&&idx===stageIdx;
-    return html`<li key=${stage.key} class=${"rs-step sf-step"+(done?" is-done":"")+(active?" is-active":"")}><span class="rs-step-ic" aria-hidden="true"><${Icon} n=${done?"check":stage.icon} s=${11}/></span><span>${stage.label}</span></li>`;
+    const done=!isRunning&&!failed&&!effectiveLog.stopped?idx<=stageIdx:idx<stageIdx;
+    const activeStep=isRunning&&idx===stageIdx;
+    return html`<li key=${stage.key} class=${"rs-step sf-step"+(done?" is-done":"")+(activeStep?" is-active":"")}><span class="rs-step-ic" aria-hidden="true"><${Icon} n=${done?"check":stage.icon} s=${11}/></span><span>${stage.label}</span></li>`;
    })}</ol>
-   ${log.running&&html`<progress class="rs-progress sf-progress" value=${stageIdx>0?stageIdx+1:undefined} max=${stageIdx>0?5:undefined} aria-label=${headline.text||"İlerleme"}></progress>`}
+   ${isRunning&&html`<progress class="rs-progress sf-progress" value=${stageIdx>0?stageIdx+1:undefined} max=${stageIdx>0?5:undefined} aria-label=${headline.text||"İlerleme"}></progress>`}
   </div>`}
   ${!details&&ticker.length>0&&html`<ul class="sf-ticker" aria-label="Son yapılan işlemler">${ticker.map(item=>html`<li key=${item.id} class=${"sf-tick is-"+item.status}><${Icon} n=${item.icon} s=${12}/><span>${item.text}</span></li>`)}</ul>`}
   ${(docAction||preview)&&!details&&html`<div class="sf-links">
-   ${docAction&&html`<button type="button" class="sf-doc-btn" onClick=${docAction.onClick}><${Icon} n="file" s=${12}/><span>${docAction.label}</span>${log.running&&html`<small>Eşzamanlı sürer</small>`}</button>`}
-   ${log.running&&!docAction&&html`<span class="sf-parallel-hint"><${Icon} n="layers" s=${11}/>İncelemeye devam edebilirsin</span>`}
+   ${docAction&&html`<button type="button" class="sf-doc-btn" onClick=${docAction.onClick}><${Icon} n="file" s=${12}/><span>${docAction.label}</span>${isRunning&&html`<small>Eşzamanlı sürer</small>`}</button>`}
+   ${isRunning&&!docAction&&html`<span class="sf-parallel-hint"><${Icon} n="layers" s=${11}/>İncelemeye devam edebilirsin</span>`}
   </div>`}
-  ${!log.running&&showChecks&&html`<${ConversationVerification} verification=${log.verification}/>`}
+  ${!isRunning&&showChecks&&html`<${ConversationVerification} verification=${effectiveLog.verification}/>`}
   <div id=${flowId} class="cc-flow cc-timeline sf-body" hidden=${!details}>
    ${details&&html`
-   <${ConversationActivity} events=${entries} running=${!!log.running}/>
-   ${!log.running&&!showChecks&&html`<${ConversationVerification} verification=${log.verification}/>`}
-   <${FlowStageTelemetry} workspace=${log.workspace} showModel=${false} speed=${log.speed} elapsedSec=${elapsed} running=${!!log.running} mode=${log.execution?.mode||"html"} skillCount=${log.res?.expertise?.length||log.req?.skills?.length||0} supervisor=${log.res?.supervisor}/>
+   <${ConversationActivity} events=${entries} running=${isRunning}/>
+   ${!isRunning&&!showChecks&&html`<${ConversationVerification} verification=${effectiveLog.verification}/>`}
+   <${FlowStageTelemetry} workspace=${effectiveLog.workspace} showModel=${false} speed=${effectiveLog.speed} elapsedSec=${elapsed} running=${isRunning} mode=${effectiveLog.execution?.mode||"html"} skillCount=${effectiveLog.res?.expertise?.length||effectiveLog.req?.skills?.length||0} supervisor=${effectiveLog.res?.supervisor}/>
    ${log.out&&html`<${ToolGuide} entries=${["studioPreview","palette","code"]} summary="Bu çıktıyla neler yapabilirim?"/>`}
    ${log.req?.plan&&html`<${CcRow} label="Onaylanan plan" icon="list"><${ClIO} label="Plan" mono=${false}>${log.req.plan}<//><//>`}
    ${log.res?.expertise?.length>0&&html`<${CcRow} label="Devreye alınan uzmanlıklar" detail=${log.res.expertise.map(s=>labelSkill(s.id)).slice(0,2).join(", ")+(log.res.expertise.length>2?" +"+(log.res.expertise.length-2):"")} icon="brain">

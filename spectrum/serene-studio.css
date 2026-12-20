@@ -527,55 +527,73 @@
     stroke: #1d4ed8 !important;
   }
 
-  /* Send / Stop button: rounded circle with softly glowing edge & refined inner rounded square */
+  /* Send / Stop button: neutral shell circle with clean spinning ring when busy */
   :root[data-spectrum] #root .app.work-shell :is(.prompt-submit, .home-reference-send, .cp-send, .gsend) {
     width: 38px !important;
     min-width: 38px !important;
     height: 38px !important;
     min-height: 38px !important;
     border-radius: 999px !important;
-    background: linear-gradient(145deg, rgba(59, 130, 246, 0.90), rgba(99, 102, 241, 0.88)) !important;
-    border: 1px solid rgba(148, 163, 184, 0.34) !important;
-    color: #ffffff !important;
-    box-shadow: 0 0 18px -4px rgba(96, 165, 250, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.28) !important;
+    background: var(--spectrum-button-primary, #f2f1ed) !important;
+    border: 1px solid var(--spectrum-line) !important;
+    color: var(--spectrum-on-action, #111110) !important;
+    box-shadow: none !important;
     display: grid !important;
     place-items: center !important;
     transition: transform 0.16s ease, box-shadow 0.2s ease, opacity 0.2s ease !important;
   }
 
   :root[data-spectrum] #root .app.work-shell :is(.prompt-submit, .home-reference-send, .cp-send, .gsend) svg {
-    color: #ffffff !important;
-    stroke: #ffffff !important;
+    color: var(--spectrum-on-action, #111110) !important;
+    stroke: var(--spectrum-on-action, #111110) !important;
+  }
+
+  :is(html.light, html[data-theme="light"], html[data-appearance="light"], :root[data-spectrum="light"]) #root .app.work-shell :is(.prompt-submit, .home-reference-send, .cp-send, .gsend) {
+    background: var(--spectrum-button-primary, #20252c) !important;
+    color: var(--spectrum-on-action, #ffffff) !important;
+  }
+
+  :is(html.light, html[data-theme="light"], html[data-appearance="light"], :root[data-spectrum="light"]) #root .app.work-shell :is(.prompt-submit, .home-reference-send, .cp-send, .gsend) svg {
+    color: var(--spectrum-on-action, #ffffff) !important;
+    stroke: var(--spectrum-on-action, #ffffff) !important;
   }
 
   :root[data-spectrum] #root .app.work-shell :is(.prompt-submit, .home-reference-send, .cp-send, .gsend).stop {
-    background: rgba(20, 28, 48, 0.86) !important;
-    border: 1.5px solid rgba(147, 197, 253, 0.58) !important;
-    box-shadow: 0 0 18px -3px rgba(96, 165, 250, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.18) !important;
+    background: var(--spectrum-raised, #201f1c) !important;
+    border: 1px solid transparent !important;
+    box-shadow: none !important;
   }
 
   :root[data-spectrum] #root .app.work-shell :is(.prompt-submit, .home-reference-send, .cp-send, .gsend).stop svg rect,
   :root[data-spectrum] #root .app.work-shell :is(.prompt-submit, .home-reference-send, .cp-send, .gsend).stop svg path {
-    fill: #f8fafc !important;
-    stroke: #f8fafc !important;
+    fill: var(--spectrum-text, #f2f1ed) !important;
+    stroke: var(--spectrum-text, #f2f1ed) !important;
     rx: 2.5px;
   }
 
   :is(html.light, html[data-theme="light"], html[data-appearance="light"], :root[data-spectrum="light"]) #root .app.work-shell :is(.prompt-submit, .home-reference-send, .cp-send, .gsend).stop {
-    background: rgba(255, 255, 255, 0.94) !important;
-    border: 1.5px solid rgba(37, 99, 235, 0.45) !important;
-    box-shadow: 0 0 16px -4px rgba(37, 99, 235, 0.35) !important;
+    background: var(--spectrum-raised, #eef1f4) !important;
+    border: 1px solid transparent !important;
+    box-shadow: none !important;
   }
 
   :is(html.light, html[data-theme="light"], html[data-appearance="light"], :root[data-spectrum="light"]) #root .app.work-shell :is(.prompt-submit, .home-reference-send, .cp-send, .gsend).stop svg rect,
   :is(html.light, html[data-theme="light"], html[data-appearance="light"], :root[data-spectrum="light"]) #root .app.work-shell :is(.prompt-submit, .home-reference-send, .cp-send, .gsend).stop svg path {
-    fill: #1e293b !important;
-    stroke: #1e293b !important;
+    fill: var(--spectrum-text, #20252c) !important;
+    stroke: var(--spectrum-text, #20252c) !important;
   }
 
   :root[data-spectrum] #root .app.work-shell :is(.prompt-submit, .home-reference-send, .cp-send, .gsend):disabled {
-    opacity: 0.48 !important;
+    opacity: 1 !important;
+    background: color-mix(in srgb, var(--spectrum-text, #f2f1ed) 10%, transparent) !important;
+    border-color: var(--spectrum-line) !important;
+    color: var(--spectrum-muted) !important;
     box-shadow: none !important;
+  }
+
+  :root[data-spectrum] #root .app.work-shell :is(.prompt-submit, .home-reference-send, .cp-send, .gsend):disabled svg {
+    color: var(--spectrum-muted) !important;
+    stroke: var(--spectrum-muted) !important;
   }
 
   :root[data-spectrum] #root .app.work-shell :is(.prompt-editor, .home-reference-submit) .prompt-editor-actions button.gm-prompt-live-dot:hover,
@@ -711,15 +729,15 @@
     margin: 8px auto 4px;
     padding: 5px 12px;
     border-radius: 999px;
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    background: rgba(27, 27, 31, 0.78);
+    border: 1px solid var(--spectrum-line);
+    background: color-mix(in srgb, var(--spectrum-panel, #181816) 86%, transparent);
     backdrop-filter: blur(14px);
     box-shadow: 0 6px 20px -10px rgba(0, 0, 0, 0.45);
   }
 
   :is(html.light, html[data-theme="light"], html[data-appearance="light"], :root[data-spectrum="light"]) #root .app.work-shell .gm-studio-live-dock {
-    border-color: rgba(15, 23, 42, 0.10);
-    background: rgba(255, 255, 255, 0.80);
+    border-color: var(--spectrum-line);
+    background: color-mix(in srgb, var(--spectrum-panel, #ffffff) 88%, transparent);
     box-shadow: 0 6px 20px -10px rgba(15, 23, 42, 0.14);
   }
 

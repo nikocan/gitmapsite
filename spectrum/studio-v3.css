@@ -827,6 +827,23 @@
     --solid: #C8103E !important;
     --gm-guard-bg: #FFFFFF !important;
   }
+  :is(html.light, html[data-theme="light"], html[data-appearance="light"]):has(.app.work-shell),
+  :is(html.light, html[data-theme="light"], html[data-appearance="light"]):has(.app.work-shell) body {
+    background: #FFFFFF !important;
+    background-color: #FFFFFF !important;
+  }
+  :is(html.light, html[data-theme="light"], html[data-appearance="light"]) #root .app.work-shell {
+    --workspace-bg: #FFFFFF !important;
+    --paper: #FFFFFF !important;
+    --wash: #F7F7F6 !important;
+    --ink: #0D0C22 !important;
+    --quiet: #5C5B68 !important;
+    --rule: #E7E7E4 !important;
+    --action: #C8103E !important;
+    --tint: #FBEFF3 !important;
+    --solid: #C8103E !important;
+    --gm-guard-bg: #FFFFFF !important;
+  }
 
   /* v9.49.0 Başlangıç ekranı arka planı tüm kabuk ve Oti ekranlarında (canlı/etkin dahil) korunur */
   :root[data-spectrum] #root .app.work-shell .oti-conversation[data-oti-chat] {

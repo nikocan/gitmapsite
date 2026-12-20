@@ -9,7 +9,8 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
  const phone=usePhoneLayout();
  const account=auth.user?.id||"guest", store="studio:"+account;
  const blank={html:"",title:"",emoji:"✨",color:"#5e5ce6",msgs:[],appId:null,gitContext:null};
- const [st,setSt]=useState(()=>{const v=workspaceTransient.get(account)||LS.get(store,null)||blank;return {...v,draftId:v.draftId||crypto.randomUUID(),msgs:(v.msgs||[]).map(m=>({...m,anim:false,log:m.log?(m.log.running&&!m.log.job?{...m.log,running:false,cut:true,secs:m.log.secs||0}:m.log):undefined}))}});
+ const restoreStudioMsgs=list=>{const arr=Array.isArray(list)?list:[];const lastJobIdx=arr.findLastIndex(m=>m?.log?.running&&m.log.job);return arr.map((m,i)=>{if(!m||!m.log)return m?{...m,anim:false}:m;if(!m.log.running)return {...m,anim:false};return {...m,anim:false,log:m.log.job&&i===lastJobIdx?{...m.log,running:false,pending:true,secs:m.log.secs||0}:{...m.log,running:false,cut:true,secs:m.log.secs||0}}})};
+ const [st,setSt]=useState(()=>{const v=workspaceTransient.get(account)||LS.get(store,null)||blank;return {...v,draftId:v.draftId||crypto.randomUUID(),msgs:restoreStudioMsgs(v.msgs)}});
  const scope=studioScope(account,st), epoch=useRef(0);
  const {saved:flowSources,saveSource,removeSource}=useFlowSources(scope,toast);
  const [flowGuide,setFlowGuide]=useState(false);
@@ -267,7 +268,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
  const jobRef=useRef(null),detachRef=useRef(false);
 
  useEffect(()=>{detachRef.current=false;return()=>{detachRef.current=true;try{abortRef.current&&abortRef.current.abort()}catch(e){}}},[]);
- useEffect(()=>{if(!auth.user||!API_ON)return;const reconnect=()=>{if(abortRef.current)return;const m=stRef.current.msgs.findLast(x=>x.log&&(x.log.running||x.log.pending)&&x.log.job);if(m)resumeJob(m)};const t=setTimeout(reconnect,50);addEventListener("online",reconnect);return()=>{clearTimeout(t);removeEventListener("online",reconnect)}},[scope,auth.user?.id]);
+ useEffect(()=>{if(!auth.user||!API_ON)return;const reconnect=()=>{if(abortRef.current)return;const m=stRef.current.msgs.findLast(x=>x.log&&(x.log.running||x.log.pending)&&x.log.job);if(m)resumeJob(m)};const t=setTimeout(reconnect,50);addEventListener("online",reconnect);return()=>{clearTimeout(t);removeEventListener("online",reconnect)}},[scope,auth.user?.id,health?.ok]);
  const [queue,setQueue]=useState(()=>normalizeQueueList(LS.get("studioQueue:"+scope,[])||[],10));const [queuePaused,setQueuePaused]=useState(false);useEffect(()=>{LS.set("studioQueue:"+scope,serializeQueueForStorage(queue))},[scope,queue]);const [ctrlOpen,setCtrlOpen]=useState(false);useEffect(()=>{if(busy)setCtrlOpen(false)},[busy]);const [qa,setQa]=useState(null);
  const resolve=h=>String(h||"").replace(/\{\{IMG_(\d+)\}\}/g,(m,n)=>(st.assets||{})["IMG_"+n]||m);
  const previewDesign=useMemo(()=>readDesign(st.html||""),[st.html]);
@@ -2290,7 +2291,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   else if(!bad&&GMD.touch())dispatchEvent(new Event("gm:ask-notify"))},[busy]);
  const crumb=(sc,full)=>sc&&html`<span class="scr">${full&&st.title&&html`<span class="scr-i"><${Icon} n="folder" s=${12}/>${st.title}</span><i>›</i>`}<span class="scr-i"><${Icon} n="file" s=${12}/>${sc.page}</span>${sc.section&&html`<i>›</i><span class="scr-i on"><${Icon} n="layers" s=${12}/>${sc.section}</span>`}</span>`;
  const awaitingTool=st.msgs.findLast(message=>isToolPending(message.tool))?.tool;
- const turnState=i=>{const a=st.msgs.slice(i+1).find(x=>x.role==="user"||x.log);if(!a||a.role==="user")return "ok";return a.log.running?"run":a.log.stopped?"stop":studioFailed(a.log)?"err":"ok"};
+ const turnState=i=>{const a=st.msgs.slice(i+1).find(x=>x.role==="user"||x.log);if(!a||a.role==="user")return "ok";const liveRun=busy||!!abortRef.current||!!jobRef.current;return a.log.running&&liveRun?"run":a.log.stopped?"stop":studioFailed(a.log)?"err":"ok"};
  const flowHead=()=>{const turns=st.msgs.map((m,i)=>({m,i})).filter(x=>x.m.role==="user"&&x.m.content);if(!turns.length||(!busy&&!todo?.running&&!fhOpen))return null;
   const last=turns[turns.length-1],sc=last.m.scope||{page:"Ana sayfa",section:null,title:scShort(last.m.content)},state=turnState(last.i),target=sc.section||sc.page;
   const wsMeta=typeof formatStudioWorkspace==="function"?formatStudioWorkspace(latestWork?.log?.workspace,st.title):{label:st.title||"Proje",icon:"folder",branch:"",extra:0,tooltip:st.title||""};
@@ -2320,7 +2321,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   <div class="studio-message-text">${m.content}</div>
   ${m.content&&html`<div class="ag-user-msg-actions"><button type="button" aria-label="İstemi kopyala" title="İstemi kopyala" onClick=${()=>{navigator.clipboard?.writeText?.(m.content).then(()=>toast("İstem kopyalandı")).catch(()=>{})}}><${Icon} n="copy" s=${13}/></button><button type="button" aria-label="İstemi düzenle" title="İstemi düzenle" onClick=${()=>{setInput(m.content);requestAnimationFrame(()=>document.querySelector("textarea.gta")?.focus())}}><${Icon} n="edit" s=${13}/></button></div>`}
  </article>`:m.tool?html`<article class="studio-response gm-tool-response" key=${m.id||i}><${ConversationTool} tool=${m.tool} auth=${auth} models=${models} health=${health} accountTools=${accountTools} openAuth=${openAuth} onDrive=${()=>setDriveOpen(true)}/></article>`:html`<article class="studio-response" key=${m.id||i}>
-  ${m.log&&html`<${WorkLog} log=${m.log} projectTitle=${st.title||""} onOpenDoc=${m.log.document?()=>openDesk("doc",m.log.document.id===plan?.docId?null:m.log.document):(m.log.kind==="plan"&&plan?()=>openDesk("doc"):null)} labelSkill=${skillLabel} live=${(!!m.id&&streamClock.current?.id===m.id)?liveRef.current:""} flowId=${flowId(m)} chooseModel=${isAdmin&&m===latestWork?()=>setPicker(curInfo?.family==="gpt"?"gpt":true):null} hasReply=${!!(m.content||m.research)} isOpen=${!!flowOpen[flowId(m)]} onToggle=${()=>toggleFlow(m)} retry=${!busy&&!todo?.running&&m===latestWork&&(m.log?.pending&&m.log.job||((!!m.id&&lastRetry.current?.id===m.id)&&lastRetry.current.run||m.retry&&(m.retry.text||m.retry.kind==="review")))?()=>retryMsg(m):null}/>`}
+  ${m.log&&html`<${WorkLog} log=${m.log} active=${busy||!!abortRef.current||!!jobRef.current} projectTitle=${st.title||""} onOpenDoc=${m.log.document?()=>openDesk("doc",m.log.document.id===plan?.docId?null:m.log.document):(m.log.kind==="plan"&&plan?()=>openDesk("doc"):null)} labelSkill=${skillLabel} live=${(!!m.id&&streamClock.current?.id===m.id)?liveRef.current:""} flowId=${flowId(m)} chooseModel=${isAdmin&&m===latestWork?()=>setPicker(curInfo?.family==="gpt"?"gpt":true):null} hasReply=${!!(m.content||m.research)} isOpen=${!!flowOpen[flowId(m)]} onToggle=${()=>toggleFlow(m)} retry=${!busy&&!todo?.running&&m===latestWork&&(m.log?.pending&&m.log.job||((!!m.id&&lastRetry.current?.id===m.id)&&lastRetry.current.run||m.retry&&(m.retry.text||m.retry.kind==="review")))?()=>retryMsg(m):null}/>`}
   ${m.log?.document&&html`<div class="gm-plan-callout" role="note">
    <div class="gm-plan-callout-copy">
     <span class="gm-plan-callout-kicker"><${Icon} n="compass" s=${14}/> Yol Haritası Hazır</span>
@@ -2660,7 +2661,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   window.__gmPendingGen=null;setItemEdit(null);setOutputOpen(!!next.html);setWorkspaceOpen(false);setSceneSmall(false);setSessOpen(false);setCode(false);setCompare(false);setConOpen(false);const nextKey=analysisKey(key,next.chatId);setPlan(LS.get("studioPlan:"+nextKey,null));setTodo(readStudioTodo(nextKey));
   setQueue(LS.get("studioQueue:"+key,[]));setInput(LS.get("studioInput:"+key,""));lastRetry.current=null;proposedTitle.current="";
   const history=LS.get("studioMsgs:"+key,next.msgs||[]);
-  setSt({...next,msgs:history.map(m=>m.log?.running&&!m.log.job?{...m,log:{...m.log,running:false,cut:true}}:m)});
+  setSt({...next,msgs:restoreStudioMsgs(history)});
   // bu cihazda sohbet yoksa hesaptan getir
   if(!history.length&&auth.user&&(next.appId||next.gitContext)){const ep=epoch.current;api("GET","/api/me/chats?key="+encodeURIComponent(key)).then(j=>{if(ep!==epoch.current||!Array.isArray(j.msgs)||!j.msgs.length)return;setSt(s=>s.msgs.length?s:{...s,msgs:j.msgs.map(m=>m.log?.running?{...m,content:m.content||(m.log.job?"Bu iş başka bir cihazda başladı ve sunucuda tamamlandı; sonuç bu çalışmanın dalına kaydedildi, önizlemede görüyorsun.":""),log:{...m.log,running:false,cut:!m.log.job,elsewhere:!!m.log.job}}:m)})}).catch(()=>{})}
  }

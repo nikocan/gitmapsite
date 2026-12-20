@@ -13,15 +13,15 @@ Sakin kömür (koyu) ve kâğıt (açık) yüzeyler. Vurgu renkleri yalnız bağ
 
 | Rol | Token | Koyu | Açık |
 | --- | --- | --- | --- |
-| Zemin | `--spectrum-bg` | `#17191c` | `#fafbfc` |
-| Panel | `--spectrum-panel` | `#212327` | `#ffffff` |
-| Metin | `--spectrum-text` | `#f1f3f5` | `#20252c` |
-| İkincil metin | `--spectrum-muted` | `#b4bdc8` | `#586372` |
-| Çizgi | `--spectrum-line` | `#343a43` | `#d9dfe6` |
-| Vurgu / odak | `--spectrum-accent`, `--spectrum-focus` | `#9cb8dc` | `#3c5f8c` |
-| Birincil eylem | `--spectrum-button-primary` | `#e7eaef` | tokens.css |
+| Zemin | `--spectrum-bg` | `#111110` | `#fafbfc` |
+| Panel | `--spectrum-panel` | `#181816` | `#ffffff` |
+| Metin | `--spectrum-text` | `#f2f1ed` | `#20252c` |
+| İkincil metin | `--spectrum-muted` | `#a6a298` | `#586372` |
+| Çizgi | `--spectrum-line` | `rgba(255,252,240,.10)` | `#d9dfe6` |
+| Vurgu / odak | `--spectrum-accent`, `--spectrum-focus` | `#e09145` | `#3c5f8c` |
+| Birincil eylem | `--spectrum-button-primary` | `#f2f1ed` | `#20252c` |
 | Sade yüzey | `--ag-surface`, `--ag-surface-strong` | metnin %4 / %7 tonu | aynı |
-| İnce çizgi | `--ag-hairline` | metnin %11 tonu | aynı |
+| İnce çizgi | `--ag-hairline` | metnin %10 tonu | aynı |
 
 Durum renkleri: plan ve çalışıyor `--spectrum-state-running`, bekliyor `--spectrum-state-waiting`, bitti `--spectrum-state-done`, hata `--spectrum-state-failed`, durdu `--spectrum-state-stopped`. Anlam yalnız renkle verilmez; nokta veya kısa etiket eşlik eder.
 
