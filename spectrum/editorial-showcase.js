@@ -604,11 +604,12 @@
       </section>`;
     }
 
-    function EditorialTemplateCard({ item, onLaunch, className = "gm-dot-tpl-card", ctaLabel = "Başlat", eager = false }) {
+    function EditorialTemplateCard({ item, onLaunch, onPreview = null, className = "gm-dot-tpl-card", ctaLabel = "Başlat", eager = false }) {
       const v = getVisual(item);
       const feats = Array.isArray(item.feat) ? item.feat.slice(0, 3) : [];
+      const handleMediaClick = () => (onPreview ? onPreview(item) : onLaunch?.(item));
       return html`<article class=${className + " gm-es-tpl-card"}>
-        <button type="button" class="gm-es-tpl-media" style=${{ background: `linear-gradient(145deg, ${v.gradient[0]}, ${v.gradient[1]})` }} aria-label=${(item.name || item.title) + " şablonunu başlat"} onClick=${() => onLaunch?.(item)}>
+        <button type="button" class="gm-es-tpl-media" style=${{ background: `linear-gradient(145deg, ${v.gradient[0]}, ${v.gradient[1]})` }} aria-label=${(item.name || item.title) + (onPreview ? " ayrıntılarını incele" : " şablonunu başlat")} onClick=${handleMediaClick}>
           <${EditorialImg} src=${v.coverImg} fallback=${v.fallbackImg} alt="" className="gm-es-tpl-img" eager=${eager}/>
           <span class="gm-es-tpl-media-scrim" aria-hidden="true"></span>
           <span class="gm-es-tpl-badge">${v.kicker}</span>
@@ -628,18 +629,103 @@
       </article>`;
     }
 
+    function EditorialDetailSheet({ item, onClose, onLaunch, onCustomize, backLabel = "Şablon Galerisi", launchLabel }) {
+      if (!item) return null;
+      const v = getVisual(item);
+      const kind = String(item.kind || item.type || "app").toLowerCase();
+      const feats = Array.isArray(item.feat) ? item.feat : [];
+      const primaryLabel = launchLabel || (kind === "game" ? "Oyunu Stüdyo’da Başlat" : "Stüdyo’da Başlat");
+      const meta = [
+        ["TÜR", v.kicker],
+        ["SEKTÖR", item.sector || "Genel"],
+        ["ÖZELLİK", `${feats.length || 3} modül`],
+        ["ÖNİZLEME", "Canlı & Mobil"]
+      ];
+      const steps = [
+        ["1", "Çalışan taslağı açar", "Şablon ya da başlangıç akışı anında Stüdyo’ya yüklenir."],
+        ["2", "Konuşarak uyarlar", "Renk, metin, özellik ve bölümleri Oti ile adım adım değiştirirsin."],
+        ["3", "Onayınla hazırlar", "Kontrol tamamlandığında canlı önizlemeyi inceleyip yayına alırsın."]
+      ];
+      return html`<section class="gm-es-detail" aria-label=${(item.name || item.title) + " ayrıntıları"}>
+        <div class="gm-es-detail-nav">
+          <button type="button" class="gm-es-detail-back" aria-label="Galeriye dön" onClick=${onClose}>
+            <${Icon} n="chevLeft" s=${16}/> ${backLabel}
+          </button>
+          <button type="button" class="gm-dot-ib is-sm" aria-label="Ayrıntıyı kapat" onClick=${onClose}>
+            <${Icon} n="x" s=${16}/>
+          </button>
+        </div>
+        <div class="gm-es-detail-hero" style=${{ background: `linear-gradient(145deg, ${v.gradient[0]}, ${v.gradient[1]})` }}>
+          <${EditorialImg} src=${v.coverImg} fallback=${v.fallbackImg} alt="" eager=${true}/>
+          <span class="gm-es-detail-scrim" aria-hidden="true"></span>
+          <span class="gm-es-tpl-badge">${v.kicker}</span>
+        </div>
+        <div class="gm-es-detail-head">
+          <${SquircleIcon} item=${item} size=${68}/>
+          <div class="gm-es-detail-title">
+            <h3>${item.name || item.title}</h3>
+            <small>${[item.sector, v.kicker].filter(Boolean).join(" · ")}</small>
+            <div class="gm-es-detail-acts">
+              <button type="button" class="gm-es-detail-pri" onClick=${() => onLaunch?.(item)}>${primaryLabel}</button>
+              ${onCustomize && html`<button type="button" class="gm-es-pill-btn" onClick=${() => onCustomize(item)}>Oti ile Özelleştir</button>`}
+            </div>
+          </div>
+        </div>
+        <dl class="gm-es-detail-meta" aria-label="Şablon bilgileri">
+          ${meta.map(([lbl, val]) => html`<div key=${lbl}><dt>${lbl}</dt><dd>${val}</dd></div>`)}
+        </dl>
+        ${(item.desc || item.sub) && html`<p class="gm-es-detail-desc">${item.desc || item.sub}</p>`}
+        ${feats.length > 0 && html`<div class="gm-es-detail-feats" aria-label="İçerdiği özellikler">
+          ${feats.map(f => html`<span key=${f}>${f}</span>`)}
+        </div>`}
+        <div class="gm-es-detail-how">
+          <strong>Oti nasıl yürütür?</strong>
+          <ol>
+            ${steps.map(([n, t, d]) => html`<li key=${n}><span aria-hidden="true">${n}</span><div><b>${t}</b><small>${d}</small></div></li>`)}
+          </ol>
+        </div>
+      </section>`;
+    }
+
     return {
       COLLECTIONS,
       STORIES,
       EDITORIAL_ART,
       getVisual,
+      matchesCollection,
       SquircleIcon,
       EditorialBentoHero,
       EditorialCollectionRail,
       EditorialStoryRail,
       EditorialAppGrid,
-      EditorialTemplateCard
+      EditorialTemplateCard,
+      EditorialDetailSheet
     };
+  }
+
+  function matchesCollection(item, colId) {
+    const col = String(colId || "").toLowerCase();
+    if (!col || col === "all") return true;
+    if (!item) return false;
+    const id = String(item.id || "").toLowerCase();
+    const kind = String(item.kind || item.type || "").toLowerCase();
+    const sector = String(item.sector || item.category || "").toLocaleLowerCase("tr-TR");
+    if (col === "games") {
+      return kind === "game" || /oyun|arcade|bulmaca|strateji|yarış|yaris/i.test(sector);
+    }
+    if (col === "wellness") {
+      if (["pilates", "molaseans", "patik", "percem", "sira", "takip", "muayene", "klinik"].includes(id)) return true;
+      return /spor|wellness|sağlık|saglik|veteriner|kuaför|kuafor|güzellik|guzellik|randevu|seans|klinik/i.test(sector);
+    }
+    if (col === "commerce") {
+      if (["forma", "dukkan", "cicek", "kavurma", "restoran", "sofra", "adisyon", "iade", "etkinlik"].includes(id)) return true;
+      return /perakende|ticaret|çiçek|cicek|kahve|yemek|kafe|mağaza|magaza|restoran|davet/i.test(sector);
+    }
+    if (col === "design") {
+      if (["mimari", "fotostudyo", "emlak", "konak", "rota", "kiyas", "ziyaret", "sigortasite", "detaygaraj", "etkinlik", "forma"].includes(id)) return true;
+      return (kind === "site" || item.type === "site") && /mimar|foto|emlak|turizm|otel|portföy|portfoy|vitrin|marka|sigorta|otomotiv/i.test(sector);
+    }
+    return true;
   }
 
   root.GitmappEditorial = {
@@ -647,6 +733,7 @@
     STORIES,
     EDITORIAL_ART,
     getVisual,
+    matchesCollection,
     create
   };
 })(typeof window !== "undefined" ? window : globalThis);

@@ -163,9 +163,10 @@
 <script src="spectrum/night-stage.js?v=9.26.0"></script>
 <script src="spectrum/dot-bridge.js?v=9.42.0"></script>
 <script src="spectrum/dot-guardian.js?v=9.5.0"></script>
-<link rel="stylesheet" href="spectrum/editorial-showcase.css?v=9.50.0">
-<script src="spectrum/editorial-showcase.js?v=9.50.0"></script>
-<script src="spectrum/dot.js?v=9.45.0"></script>
+<script src="spectrum/oti-build-guide.js?v=9.51.0"></script>
+<link rel="stylesheet" href="spectrum/editorial-showcase.css?v=9.51.0">
+<script src="spectrum/editorial-showcase.js?v=9.51.0"></script>
+<script src="spectrum/dot.js?v=9.51.0"></script>
 <script src="spectrum/field-sales.js?v=9.9.0"></script>
 <script src="spectrum/agent-mobile-3d.js?v=9.24.0"></script>
 <script src="spectrum/agent-cloud-mobile.js?v=9.49.0"></script>
@@ -344,8 +345,13 @@ const ContentReportDialog=p=>React.createElement(getGmDlLegal().ContentReportDia
 const AdminComplianceReports=p=>React.createElement(getGmDlLegal().AdminComplianceReports,p);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.50.0";
+const VERSION="9.51.0";
 const CHANGELOG=[
+ {v:"9.51.0",date:"2026-12-20",items:[
+  "Oti’nin Uygulama, Web Sitesi ve Oyun üretim akışı netleştirildi (spectrum/oti-build-guide.js): hedef seçimi altında o türe özel özet ve teslimat çipleri, yeni proje onay kartında tek dokunuşla tür değiştirici (Uygulama / Web Sitesi / Oyun), 5 aşamalı yürütme yol haritası ve onaylı/otomatik yürütme göstergesi eklendi.",
+  "Oti’de Geliştir/Tasarım yönlendirmesinde mesajların sessizce kaybolması ve ürün türünün sabit kalması giderildi; algılanan ürün türü ve canlı takip bilgisi sohbette görünür. Aktif düzenleme sırasında “Hazır” aşamasının yanlışlıkla tamamlandı görünmesi düzeltildi.",
+  "Şablon Galerisi’ne gerçek koleksiyon filtreleme (aktif filtre çipi ve tek tıkla kaldırma) ve App Store tarzı Ayrıntı Sayfası (kapak, 4 sütunlu bilgi şeridi, “Oti nasıl yürütür?” adımları, “Stüdyo’da Başlat” ve “Oti ile Özelleştir”) eklendi; yerleşik şablonların gereksiz yapay zekâ istemi eklemeden doğrudan açılması sağlandı."
+ ]},
  {v:"9.50.0",date:"2026-12-20",items:[
   "Şablon Galerisi ve Keşfet (#magaza) baştan sona App Store kalitesinde editoryal vitrin düzenine kavuştu: 10 yeni özel illüstrasyon (catalog/editorial/), asimetrik Bento öne çıkan alanı, yatay kaydırmalı koleksiyon şeridi, cam şeritli hikâye kartları ve çok sütunlu uygulama ızgarası eklendi.",
   "Tüm şablon, uygulama ve oyun kartları düz renk noktaları yerine Apple tarzı squircle gradyan SVG ikonları, 16:10 kapak önizlemeleri, buzlu kategori rozetleri ve yuvarlak hap Başlat/İncele düğmeleriyle yenilendi.",

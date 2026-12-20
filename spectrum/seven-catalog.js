@@ -649,11 +649,13 @@ function Store(props){
 
  const Eco = window.__gmAssistantEcosystem;
  const Editorial = useMemo(() => (typeof window !== "undefined" && window.GitmappEditorial ? window.GitmappEditorial.create({ React, html, Icon }) : null), []);
+ const [editorialDetail, setEditorialDetail] = useState(null);
  const gameIns = typeof window !== "undefined" && window.GitmappInspiration?.STUDIO_INSPIRATION_CARDS?.game || [];
  const showcaseItems = [...TEMPLATE_LIB, ...gameIns.filter(g => !TEMPLATE_LIB.some(t => t.id === g.id))];
  const openEditorialItem = item => {
   if (!item) return;
   if (item.kind === "game" && item.prompt && !item.workflow) {
+   if (Editorial?.EditorialDetailSheet) { setEditorialDetail(item); return; }
    startTemplate({ kind: "game", prompt: item.prompt });
    return;
   }
@@ -745,6 +747,16 @@ function Store(props){
   <details class="gallery-more"><summary>Proje fikirleri ve sektör tasarımları</summary><${DiscoveryExtras} go=${go} startTemplate=${startTemplate}/></details>
   </details>
   ${tdemo&&html`<${TplDemo} t=${tdemo} close=${()=>setTdemo(null)} onUse=${t=>{setTdemo(null);onTpl(t)}}/>`}
+  ${editorialDetail&&Editorial?.EditorialDetailSheet&&html`<${UiDialog} label=${editorialDetail.title||editorialDetail.name||"Oyun ayrıntıları"} width="720px" close=${()=>setEditorialDetail(null)}>
+   <${Editorial.EditorialDetailSheet}
+    item=${editorialDetail}
+    backLabel="Keşfet"
+    launchLabel="Oyunu Stüdyo’da Başlat"
+    onClose=${()=>setEditorialDetail(null)}
+    onLaunch=${item=>{setEditorialDetail(null);startTemplate({kind:"game",prompt:item.prompt||item.desc||item.title})}}
+    onCustomize=${item=>{setEditorialDetail(null);dispatchEvent(new CustomEvent("gm:dot-open",{detail:{prompt:item.prompt||""}}))}}
+   />
+  </${UiDialog}>`}
  </div>`;
 }
 

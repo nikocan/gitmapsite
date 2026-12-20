@@ -317,7 +317,8 @@ test("v9.11.0: ön yüz sözleşmeleri, ilham görselleri disk doğrulaması, Li
   assert.ok(dotCss.includes(".gm-dot-pill.is-pr"));
   assert.ok(dotJs.includes("PR & Dal İlişkileri"));
   assert.ok(dotJs.includes("main ile aynı · henüz yeni değişiklik yok"));
-  assert.ok(dotJs.includes("studioBridge.startNew({ prompt: tpl.prompt || tpl.desc || tpl.name"));
+  assert.ok(dotJs.includes('const cleanPrompt = tpl.workflow && !tpl.prompt ? "" : (tpl.prompt || tpl.desc || tpl.name);'));
+  assert.ok(dotJs.includes('studioBridge.startNew({ prompt: cleanPrompt, kind: tpl.kind || "app", template: tpl.id })'));
 
   // K2b kuralı: kabuk CSS/JS içinde >= 2px sol çerçeve çizgisi yok
   for (const [label, src] of [["oti.css", otiCss], ["dot.css", dotCss]]) {
