@@ -174,6 +174,7 @@
       const dlgRef = useRef(null);
       const [data, setData] = useState(null);
       const [profile, setProfile] = useState(null);
+      const [termsAccepted, setTermsAccepted] = useState(false);
       const [method, setMethod] = useState("card");
       const [havaleCur, setHavaleCur] = useState("try");
       const [busy, setBusy] = useState(false);
@@ -236,6 +237,8 @@
           const j = await api("POST", "/api/billing/pro-checkout", {
             method,
             currency,
+            termsAccepted: true,
+            termsVersion: "2026-12-18",
             billingProfile: profile,
             returnUrl: location.origin + location.pathname,
             returnHash: "#pro",
@@ -336,7 +339,7 @@
             ${profile && html`<div class="gm-form-grid">
               <div class="gm-field">
                 <label for="pc-name">Fatura Ad Soyad / Firma</label>
-                <input id="pc-name" value=${profile.companyName || profile.fullName || ""} onInput=${(e) => setProfile({ ...profile, fullName: e.target.value })} placeholder="Ad Soyad veya Şirket"/>
+                <input id="pc-name" value=${profile.fullName || profile.companyName || ""} onInput=${(e) => setProfile({ ...profile, fullName: e.target.value, companyName: "" })} placeholder="Ad Soyad veya Şirket"/>
               </div>
               <div class="gm-field">
                 <label for="pc-email">Lisans &amp; Fatura E-postası</label>
@@ -352,12 +355,17 @@
               </div>
             </div>`}
 
+            <label for="pc-terms" class="gm-pro-consent" style=${{ display: "flex", alignItems: "flex-start", gap: "8px", fontSize: "12.5px", lineHeight: 1.45, color: "var(--spectrum-muted)", cursor: "pointer" }}>
+              <input id="pc-terms" type="checkbox" aria-label="Kullanım Koşulları ve İade Politikası onayı" checked=${termsAccepted} onChange=${(e) => setTermsAccepted(e.target.checked)} style=${{ marginTop: "2px" }}/>
+              <span><a href="yasal/#kullanim-kosullari" target="_blank" rel="noopener">Kullanım Koşulları</a> ve <a href="yasal/#iade" target="_blank" rel="noopener">İade Politikası</a>’nı okudum, onaylıyorum.</span>
+            </label>
+
             ${(!methods.card && !methods.havale) ? html`<div class="bc-note">Ödeme yöntemleri henüz aktif edilmemiş. Yönetim › Kredi ve ödemeler sayfasından Stripe veya IBAN ayarlanabilir.</div>` : null}
 
             <div class="bc-acts">
               <span class="bc-safe"><${Icon} n="lock" s=${13}/> Tek seferlik ödeme · ${prod.credits.toLocaleString("tr-TR")} kredi dahil</span>
               <span style=${{ flex: 1 }}></span>
-              <button type="button" class="btn s bc-pay" disabled=${busy || (!methods.card && !methods.havale) || (method === "card" && !methods.card) || (method === "havale" && !methods.havale)} onClick=${submitCheckout}>
+              <button type="button" class="btn s bc-pay" disabled=${busy || !termsAccepted || (!methods.card && !methods.havale) || (method === "card" && !methods.card) || (method === "havale" && !methods.havale)} onClick=${submitCheckout}>
                 ${busy ? "Hazırlanıyor…" : selectedAmount + " ile Satın Al"}
               </button>
             </div>
@@ -438,7 +446,7 @@
           </div>
         </div>`}
 
-        ${econ && html`<div class="box" style=${{ margin: 0 }}>
+        ${auth?.user?.admin && econ && html`<div class="box" style=${{ margin: 0 }}>
           <b>Satış Kanalları ve $199 Birim Ekonomisi</b>
           <p class="sub" style=${{ margin: "4px 0 10px" }}>Web direkt (Stripe USD) ve resmi mobil mağaza komisyon karşılaştırması</p>
           <div class="gm-pro-grid">

@@ -158,16 +158,19 @@ const screens={
 const script='const tabs=[...document.querySelectorAll(".nav button")],views=[...document.querySelectorAll(".screen")];'+
  'tabs.forEach((b,i)=>b.addEventListener("click",()=>{views.forEach((v,j)=>v.hidden=j!==i);tabs.forEach((t,j)=>j===i?t.setAttribute("aria-current","page"):t.removeAttribute("aria-current"));scrollTo(0,0)}));'+
  'document.querySelectorAll("[role=group]").forEach(g=>g.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;g.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));'+
- 'const list=document.querySelector(".list");if(list&&g.getAttribute("aria-label")==="Sıralama"){const rows=[...list.children];const i=[...g.children].indexOf(b);'+
- 'if(i>0)rows.sort((a,c)=>(i===1?1:-1)*(c.dataset.price-a.dataset.price)).forEach(r=>list.appendChild(r))}}));';
+ 'const list=document.querySelector(".list");if(list&&g.getAttribute("aria-label")==="Sıralama"){const rows=[...list.children];rows.forEach((r,k)=>{if(!("idx" in r.dataset))r.dataset.idx=String(k)});const i=[...g.children].indexOf(b);'+
+ 'rows.sort((a,c)=>i===0?(+a.dataset.idx-+c.dataset.idx):(i===1?1:-1)*(c.dataset.price-a.dataset.price)).forEach(r=>list.appendChild(r))}}));';
 
-function build(id){
+function build(id,opts){
  const p=find(id);if(!p)return '';
  const s=screens[p.key];
+ const forStudio=!!opts?.forStudio;
+ const csp=forStudio?'':'<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; script-src \'unsafe-inline\'; img-src data:; connect-src \'none\'">';
+ const note=forStudio?'':'<p class="demo-note">Örnek veriler · '+esc(p.name)+'</p>';
  return '<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+
-  '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; script-src \'unsafe-inline\'; img-src data:; connect-src \'none\'">'+
+  csp+
   '<title>'+esc(p.brand)+'</title><meta name="gitmapp-style-pack" content="'+p.key+'"><style>'+css.base+css[p.key]+'</style></head><body>'+
-  '<p class="demo-note">Örnek veriler · '+esc(p.name)+'</p><main class="app">'+
+  note+'<main class="app">'+
   s.map(([name,,body],i)=>'<section class="screen" aria-label="'+name+'"'+(i?' hidden':'')+'><h2 class="visually-hidden">'+name+'</h2>'+body+'</section>').join('')+
   '</main><nav class="nav" aria-label="Ana menü">'+s.map(([name,ic],i)=>'<button type="button" aria-label="'+name+'"'+(i?'':' aria-current="page"')+'>'+ic+'</button>').join('')+'</nav>'+
   '<script>'+script+'</script></body></html>';
