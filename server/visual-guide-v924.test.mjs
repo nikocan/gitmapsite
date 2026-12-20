@@ -122,17 +122,19 @@ test("v9.24.0 GitmappVisualGuide ve GitmappDailyIdeas VM render + XSS güvenliğ
   });
   assert.ok(hero.strings.join("").includes("gm-vhero"));
 
-  const draft = sandbox.GitmappDailyIdeas.draftHtml({
-    title: 'Demo "><script>alert(1)</script>',
+  const prompt = sandbox.GitmappDailyIdeas.buildPrompt({
+    trTitle: 'Demo "><script>alert(1)</script>',
     category: "Yazılım ve araçlar",
-    layout: "is",
-    accent: "#60a5fa",
-    goal: "Etkileşimli örnek akış",
-    screens: ["Başlangıç", "Çalışma alanı", "Sonuç"]
+    kind: "app",
+    summary: "Özgün ürün brifi özeti",
+    screenDetails: [{ name: "Pano", desc: "Ana özet" }, { name: "Kayıtlar", desc: "Liste ve filtre" }],
+    features: ["Hızlı arama"]
   });
-  assert.ok(draft.includes('data-l="is"'));
-  assert.ok(draft.includes('<button type="button" data-step="1"'));
-  assert.ok(!draft.includes("<script>alert(1)</script>"));
+  assert.ok(prompt.includes("Pano"));
+  assert.ok(prompt.includes("Hızlı arama"));
+  assert.ok(!prompt.includes("<script>"));
+  assert.ok(!read("spectrum/daily-ideas.js").includes("<iframe"));
+  assert.ok(!read("spectrum/daily-ideas.js").includes("Aktif Akış"));
 });
 
 test("v9.24.0 Headless Chrome E2E: Git8, Günlük Fikirler, Ajan Merkezi, Eylem Merkezi ve Stüdyo (Masaüstü & iPhone)", { skip: !qaChrome }, async () => {

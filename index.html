@@ -206,7 +206,7 @@
 <script src="spectrum/mail-inbox.js?v=7.9.0"></script>
 <script src="spectrum/qr-assistant.js?v=9.35.0"></script>
 <script src="spectrum/daily-briefing.js?v=9.0.2"></script>
-<script src="spectrum/daily-ideas.js?v=9.25.0"></script>
+<script src="spectrum/daily-ideas.js?v=9.50.10"></script>
 <script src="spectrum/magic-prompt.js?v=6.94.2"></script>
 <script src="spectrum/welcome-auth.js?v=9.34.0"></script>
 <script src="spectrum/envato-showcase.js?v=6.71.0"></script>
@@ -242,7 +242,7 @@
 <script src="spectrum/store-pro.js?v=9.22.0"></script>
 <link rel="stylesheet" href="spectrum/download-legal.css?v=9.27.2">
 <script src="spectrum/download-legal.js?v=9.23.0"></script>
-<link rel="stylesheet" href="spectrum/visual-guide.css?v=9.43.1">
+<link rel="stylesheet" href="spectrum/visual-guide.css?v=9.50.10">
 <script src="spectrum/visual-guide.js?v=9.25.0"></script>
 <link rel="stylesheet" href="spectrum/serene-studio.css?v=9.50.8">
 <link rel="stylesheet" href="spectrum/studio-v3.css?v=9.50.2">
@@ -342,8 +342,13 @@ const ContentReportDialog=p=>React.createElement(getGmDlLegal().ContentReportDia
 const AdminComplianceReports=p=>React.createElement(getGmDlLegal().AdminComplianceReports,p);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.50.9";
+const VERSION="9.50.10";
 const CHANGELOG=[
+ {v:"9.50.10",date:"2026-12-20",items:[
+  "Günlük Fikir Laboratuvarı yenilendi: her kartta aynı görünen sahte %94 ekran önizlemesi kaldırıldı; yerine Türkçe ürün brifi (amaç, çözdüğü sorun, hedef kitle, fikre özel ekran akışı ve temel özellikler) eklendi.",
+  "Donanım hız testleri, çekirdek/sürücü, akademik makale ve dotfiles gibi uygulama dışı haberler baştan filtreleniyor; kalan fikirler günde tek paylaşımlı önbellek (discovery_brief_cache) üzerinden yapay zekâyla Türkçe ürün brifine dönüştürülüyor.",
+  "Karttan Stüdyo’ya geçişte artık boş şablon yerine tam ürün brifi aktarılıyor: ‘Stüdyo’da sıfırdan üret’ tek dokunuşla üretimi başlatıyor, ‘İstemi düzenleyerek aç’ ise düzenlenebilir istemle Stüdyo’yu açıyor."
+ ]},
  {v:"9.50.9",date:"2026-12-20",items:[
   "Yerleşik son kullanıcı kimlik doğrulaması (window.GitmappAuth) eklendi: üretilen uygulamalar hem Stüdyo önizlemesinde (/api/gmdb/preview/auth/*) hem de yayında (/<slug>/_auth/*) kayıt, giriş, oturum kontrolü, profil güncelleme ve tüm oturumları kapatma işlemlerini SQLite app_users tablosunda çalıştırır.",
   "Satır bazlı veri izolasyonu (owner_id) eklendi: GitmappDB.privateCollection(...) veya my_ / private_ önekli koleksiyonlar sunucuda otomatik olarak yalnız giriş yapan son kullanıcıya izole edilir; başka kullanıcı kayıt okuyamaz (0 kayıt / 404), düzenleyemez veya silemez (403).",
@@ -3024,7 +3029,7 @@ function App(){
   else workspaceAction(id);
  }
  const navOn=k=>cp?k==="$asistan":k==="oyunlar"?view==="magaza"&&sq.cat==="oyun":k==="katalog"?!["baglantilar","beceriler","temalar"].includes(view)&&KAT_VIEWS.some(x=>x[0]===view):view===k;
- const openCatalogExample=ex=>{const ticket=beginProjectChange();if(ticket===null)return;if(ex.seven&&innerWidth>=1100)setCompact(true);setCur(null);setCp(false);setIncoming({openWorkspace:true,html:ex.html,title:ex.title||"Uygulama",emoji:"⚡",color:"#38bdf8",kind:ex.kind||"app",theme:ex.theme,promptSkills:ex.promptSkills,templatePrompt:ex.templatePrompt||"",previewDevice:ex.previewDevice,msgs:ex.seven?[{role:"assistant",content:ex.title+" taslağı hazır. Önizlemede deneyebilir veya değişiklik isteyebilirsin."}]:[],...(startEnv?.repo?{gitContext:{source:"github",repo:startEnv.repo,name:startEnv.branch||startEnv.defaultBranch||"main",base:startEnv.defaultBranch||"main"}}:{})});setView("studio");toast((ex.title||"Uygulama")+" Keşfet'ten Stüdyo'ya alındı · kendi işine göre özelleştirebilirsin")};
+ const openCatalogExample=ex=>{const ticket=beginProjectChange();if(ticket===null)return;if(ex.seven&&innerWidth>=1100)setCompact(true);setCur(null);setCp(false);const hasHtml=!!ex.html;const autoRun=!!ex.autoRunPrompt;setIncoming({openWorkspace:true,autoRunPrompt:autoRun,html:ex.html,title:ex.title||"Uygulama",emoji:"⚡",color:"#38bdf8",kind:ex.kind||"app",theme:ex.theme,promptSkills:ex.promptSkills,templatePrompt:ex.templatePrompt||"",previewDevice:ex.previewDevice,msgs:ex.seven&&hasHtml&&!autoRun?[{role:"assistant",content:ex.title+" taslağı hazır. Önizlemede deneyebilir veya değişiklik isteyebilirsin."}]:[],...(startEnv?.repo?{gitContext:{source:"github",repo:startEnv.repo,name:startEnv.branch||startEnv.defaultBranch||"main",base:startEnv.defaultBranch||"main"}}:{})});setView("studio");toast((ex.title||"Uygulama")+(autoRun?" brifi Stüdyo'ya aktarıldı · sıfırdan üretim başlıyor":!hasHtml?" brifi Stüdyo'ya aktarıldı · istemi düzenleyip üretebilirsin":" Keşfet'ten Stüdyo'ya alındı · kendi işine göre özelleştirebilirsin"))};
  const TITLES={saha:"Saha Satış Stüdyosu (iPad)","saha-merkez":"Saha Merkez Komuta","dot-fabrika":"Asistanlar","yonetim-komuta":"Yönetim Komuta & Sunucular",ekosistem:"Gitmapp Kurumsal Ekosistem",araclar:"Araçlar ve beceriler",raporlar:"Raporlar ve çıktılar",ajanlar:"Ajanlar",core:"Core Agent · Siteler",portfoy:"Müşteri portföyü",filo:"Ajan filosu",elementler:"Elementler","kod-ajani":"Kod Ajanı",yetenek:"Yetenek Atölyesi",figma:"Figma Kütüphanesi",bagdastiricilar:"Bağdaştırıcılar",muhendis:"Geliştirici atölyesi",ux:"Kullanım ve UX",akademi:"Akademi",beceriler:"Beceri Kütüphanesi",depo:"Depo",efektler:"Efektler",temalar:"Temalar","ui-kitler":"UI Kitler",odemeler:"Kredi ve ödemeler","github-ayar":"GitHub bağlantısı","google-ayar":"Google & Workspace",posta:"Posta",gunluk:"Günlük Brifing",kreator:"Kreatör Stüdyosu",eposta:"E-posta gönderimi","yapay-zeka":"Yapay zekâ sağlayıcıları",maliyetler:"API ve entegrasyon maliyetleri",yonetim:"Yönetim merkezi",kullanicilar:"Kullanıcılar","yonetim-projeler":"Projeler",ana:"",baglantilar:"Bağlantılar",eylem:"Eylem merkezi",otomasyon:"Git8",uygulamalarim:"Projeler",sablonlar:"Şablonlar",detay:"Uygulama",magaza:"Keşfet",studio:"Geliştir",modeller:"Dil Modelleri",hesabim:"Hesabım",indir:"Uygulamayı İndir",pro:"Gitmapp Pro · $199",dunya:"Hazır Kodlar",olustur:"Bize Yaptır",paketler:"Paketler","ai-destek":"Yapay Zekâ Rehberi",siparislerim:"Taleplerim",guncel:"Güncellemeler",siparisler:"Siparişler",radar:"Talep Radarı",plan:"İş Planı & Gelir","musteri-avi":"Müşteri Avı",kesfet:"GitHub Radar","uretim-ajani":"Üretim ajanı","beceri-avcisi":"Beceri Avcısı",kategori:"İş Kolları",liste:"Listem",kuyruk:"Yapım Kuyruğu",ayar:"Ayarlar"};
  useEffect(()=>{const h=e=>openAuth(typeof e.detail==="string"?e.detail:"");addEventListener("gm:open-auth",h);return()=>removeEventListener("gm:open-auth",h)},[]);
  TITLES_ALL=TITLES;window.__gmToast=toast;
