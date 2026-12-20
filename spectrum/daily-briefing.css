@@ -1,3 +1,4 @@
+@layer features {
 /* Editorial feed. Only publisher imagery supplies bright color. */
 .brief-page { box-sizing:border-box; width:min(1220px,100%); margin:0 auto; padding:36px 36px calc(44px + var(--safe-b,0px)); color:var(--spectrum-text); }
 .brief-page * { box-sizing:border-box; }
@@ -99,4 +100,6 @@
 @media(max-width:380px) {
  .brief-masthead { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; }
  .brief-header-tools { max-width:none; justify-content:flex-start; }
+}
+
 }

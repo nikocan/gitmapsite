@@ -1,3 +1,4 @@
+@layer features {
 .spectrum-home-examples {padding:12px 0 24px}
 .spectrum-home .catalog-starter .catalog-starter-head h2 {font-size:clamp(24px,3vw,34px);color:var(--spectrum-text)}
 .spectrum-home .catalog-starter .catalog-starter-head p {color:var(--spectrum-muted)}
@@ -125,7 +126,7 @@ dialog.studio-gallery-dialog {
 dialog.studio-gallery-dialog {border-color:var(--spectrum-line)}
 dialog.studio-gallery-dialog .workspace-template-gallery.dg.cx-gallery {
  --cx-panel:var(--collection-panel);--cx-edge:var(--spectrum-line);--cx-ink:var(--spectrum-text);--cx-muted:var(--spectrum-muted);
- background:var(--collection-wash)!important;
+ background:var(--collection-wash);
  padding:clamp(14px,2.4vw,30px);
 }
 .studio-gallery-dialog .workspace-template-gallery .cx-gallery-head {
@@ -237,3 +238,5 @@ dialog.studio-gallery-dialog .workspace-template-gallery.dg.cx-gallery {
 .catalog-page-dialog .tpl-catalog .spectrum-collection-hero {min-height:0;padding:20px;margin-block-end:12px;background:var(--collection-wash)}
 .catalog-page-dialog .tpl-catalog .spectrum-gallery-grid.tp-grid {grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
 .gm-connector-center .gcc-card {background:color-mix(in srgb,var(--spectrum-panel) 89%,var(--spectrum-raised))}
+
+}

@@ -1,3 +1,4 @@
+@layer legacy {
 /* v6.38 Dribbble tarzı yüzey katmanı.
    Renk, köşe ve gölge değerleri brand/design-system/tokens.* içindedir (clean-*, radius-*, dr-*).
    Burada yalnız biçim vardır: hap düğmeler, çerçevesiz kartlar, ince alt çizgili sekmeler, pastel önizleme zeminleri.
@@ -59,7 +60,7 @@
 
 /* ───── Şablonlar / Keşfet galerileri ───── */
 .workspace-template-gallery.dg.cx-gallery{
- background:var(--clean-bg)!important;padding:var(--space-32) var(--space-24);border-radius:0
+ background:var(--clean-bg);padding:var(--space-32) var(--space-24);border-radius:0
 }
 .workspace-template-gallery .cx-gallery-head h2{font-weight:800;font-size:clamp(28px,4.2vw,48px);letter-spacing:-.045em;line-height:1.05}
 .workspace-template-gallery .wt-kicker{color:var(--dr-accent-ink);font-weight:700}
@@ -70,10 +71,10 @@
  border:0;background:transparent;padding:0;border-bottom:1px solid var(--clean-line);border-radius:0;gap:var(--space-4)
 }
 .workspace-template-gallery .dg-sec{
- background:transparent!important;border-radius:var(--radius-pill);color:var(--clean-muted);font-weight:600;font-size:13px;position:relative
+ background:transparent;border-radius:var(--radius-pill);color:var(--clean-muted);font-weight:600;font-size:13px;position:relative
 }
-.workspace-template-gallery .dg-sec:hover{background:var(--clean-soft)!important;color:var(--clean-text)}
-.workspace-template-gallery .dg-sec.on{background:var(--dr-accent-soft)!important;color:var(--clean-text)!important}
+.workspace-template-gallery .dg-sec:hover{background:var(--clean-soft);color:var(--clean-text)}
+.workspace-template-gallery .dg-sec.on{background:var(--dr-accent-soft);color:var(--clean-text)}
 .workspace-template-gallery .dg-sec.on::after{
  content:"";position:absolute;left:var(--space-12);right:var(--space-12);bottom:-1px;height:2px;border-radius:2px;background:var(--dr-accent)
 }
@@ -137,4 +138,6 @@
 @media (max-width:560px){
  .workspace-template-gallery.dg.cx-gallery{padding:var(--space-20) var(--space-12)}
  .workspace-template-gallery .cx-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-16) var(--space-12)}
+}
+
 }

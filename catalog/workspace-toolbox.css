@@ -1,3 +1,4 @@
+@layer components {
 .tb-shelf,.tb-panel {font:14px var(--font-ui);color:var(--txt)}
 .tb-shelf {display:flex;align-items:center;flex:none;gap:var(--space-4);min-width:0;overflow-x:auto;padding:0 var(--space-8);scrollbar-width:thin}
 .tb-top {order:-1}
@@ -44,5 +45,7 @@
  .tb-panel button,.tb-shelf button,.tb-grip {min-height:44px}
 }
 @media(prefers-reduced-motion:reduce) {
- .app.work-shell:has(.tb-panel),.tb-panel {transition:none!important}
+ .app.work-shell:has(.tb-panel),.tb-panel {transition:none}
+}
+
 }

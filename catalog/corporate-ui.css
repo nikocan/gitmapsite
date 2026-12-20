@@ -1,3 +1,4 @@
+@layer legacy {
 /* Gitmapp kabuk kontrolleri ve pencere yüzeyleri. */
 /* Kabuk kontrollerine uygulanır; üretilen uygulama ve tasarım tuvali iframe içeriklerine dokunmaz. */
 
@@ -5,7 +6,7 @@
 @media (min-width: 821px) {
  .app.work-shell:not(.nav-compact) > .side.cc-side,
  .app.work-shell.nav-compact > .desktop-nav-rail {
-  border-inline-end: 1px solid var(--reference-edge) !important;
+  border-inline-end: 1px solid var(--reference-edge);
  }
 }
 
@@ -14,17 +15,17 @@
 }
 
 .work-shell .studio-pane {
- border-inline-start: 1px solid var(--reference-edge) !important;
+ border-inline-start: 1px solid var(--reference-edge);
 }
 
 .work-shell :is(.box, .card, .cl-card, .cl-cap, .adp-card, .skl-more, .tool-list > button, .chat-discovery-grid > button, .sx-free-c, .sx-idea) {
- border: 1px solid var(--reference-edge) !important;
+ border: 1px solid var(--reference-edge);
  box-shadow: none;
  transition: border-color 140ms var(--ease), background-color 140ms var(--ease), transform 90ms var(--ease);
 }
 
 .work-shell :is(.card, .tool-list > button, .chat-discovery-grid > button, .sx-free-c, .sx-idea):hover {
- border-color: var(--clean-line) !important;
+ border-color: var(--clean-line);
  background: var(--clean-hover);
 }
 
@@ -106,35 +107,35 @@
 
 /* Sekonder aksiyonlar, kapsüller ve hızlı etiketler */
 .work-shell :is(.getbtn, .br-btn, .skb, .cp-all, .cp-skip, .sx-chip) {
- border-radius: var(--spectrum-control-radius) !important;
- background: transparent !important;
- color: var(--clean-text) !important;
- border: 1px solid transparent !important;
- box-shadow: none !important;
+ border-radius: var(--spectrum-control-radius);
+ background: transparent;
+ color: var(--clean-text);
+ border: 1px solid transparent;
+ box-shadow: none;
  font-weight: 500;
  transition: background-color 140ms var(--ease), border-color 140ms var(--ease), color 140ms var(--ease), transform 80ms var(--ease);
 }
 
 .work-shell .sx-chip {
- background: var(--clean-composer) !important;
+ background: var(--clean-composer);
  min-height: 38px;
  padding: var(--space-8) var(--space-14);
 }
 
 .work-shell :is(.getbtn, .br-btn, .skb, .cp-all, .cp-skip, .sx-chip):hover:not(:disabled) {
- background: var(--clean-hover) !important;
- border-color: transparent !important;
- color: var(--clean-text) !important;
+ background: var(--clean-hover);
+ border-color: transparent;
+ color: var(--clean-text);
 }
 
 .work-shell :is(.getbtn.solid, .skb.on, .cp-ok, .br-btn.hi) {
- border-radius: var(--spectrum-control-radius) !important;
- background: var(--spectrum-button-primary) !important;
- color: var(--spectrum-on-action) !important;
- border: 1px solid transparent !important;
- box-shadow: none !important;
+ border-radius: var(--spectrum-control-radius);
+ background: var(--spectrum-button-primary);
+ color: var(--spectrum-on-action);
+ border: 1px solid transparent;
+ box-shadow: none;
  font-weight: 500;
- animation: none !important;
+ animation: none;
 }
 
 .work-shell :is(.chip, .pill) {
@@ -154,9 +155,9 @@
 }
 
 .work-shell :is(.chip.on, .pill.on, .pill.mod, .ds-opt.on, .dg-sec.on, .att-roles button.on) {
- background: var(--spectrum-button-selected) !important;
- color: var(--spectrum-button-ink) !important;
- border-color: transparent !important;
+ background: var(--spectrum-button-selected);
+ color: var(--spectrum-button-ink);
+ border-color: transparent;
  font-weight: 500;
 }
 
@@ -175,7 +176,7 @@
  color: var(--clean-muted);
  min-height: 36px;
  font-weight: 500;
- box-shadow: none !important;
+ box-shadow: none;
  transition: background-color 140ms var(--ease), color 140ms var(--ease), transform 80ms var(--ease);
 }
 
@@ -185,25 +186,25 @@
 }
 
 .work-shell :is(.seg > button, .work-switch > button, .skl-views > button, .gm-atelier-tabs > button):is(.on, [aria-pressed="true"], [aria-selected="true"]) {
- background: var(--spectrum-button-selected) !important;
- color: var(--spectrum-button-ink) !important;
+ background: var(--spectrum-button-selected);
+ color: var(--spectrum-button-ink);
  font-weight: 600;
- box-shadow: none !important;
+ box-shadow: none;
 }
 
 :root[data-appearance="light"] .work-shell :is(.seg > button, .work-switch > button, .skl-views > button, .gm-atelier-tabs > button):is(.on, [aria-pressed="true"], [aria-selected="true"]) {
- background: var(--spectrum-button-selected) !important;
- box-shadow: none !important;
+ background: var(--spectrum-button-selected);
+ box-shadow: none;
 }
 
 /* Codex mod anahtarı ve sessiz ikon düğmeleri (44x44 hedef korunur) */
 .work-shell .workspace-mode-segments {
- background: var(--clean-panel) !important;
- border: 1px solid transparent !important;
- border-radius: var(--spectrum-control-radius) !important;
+ background: var(--clean-panel);
+ border: 1px solid transparent;
+ border-radius: var(--spectrum-control-radius);
  padding: 3px;
  gap: 2px;
- box-shadow: none !important;
+ box-shadow: none;
 }
 
 .work-shell .workspace-mode-segments > .workspace-mode-button {
@@ -213,19 +214,19 @@
  border-radius: var(--spectrum-control-radius);
  color: var(--clean-muted);
  font-weight: 500;
- box-shadow: none !important;
+ box-shadow: none;
 }
 
 .work-shell .workspace-mode-segments > .workspace-mode-button:is([aria-pressed="true"], [aria-selected="true"]) {
- background: var(--spectrum-button-selected) !important;
- color: var(--spectrum-button-ink) !important;
+ background: var(--spectrum-button-selected);
+ color: var(--spectrum-button-ink);
  font-weight: 600;
- box-shadow: none !important;
+ box-shadow: none;
 }
 
 :root[data-appearance="light"] .work-shell .workspace-mode-segments > .workspace-mode-button:is([aria-pressed="true"], [aria-selected="true"]) {
- background: var(--spectrum-button-selected) !important;
- box-shadow: none !important;
+ background: var(--spectrum-button-selected);
+ box-shadow: none;
 }
 
 .work-shell :is(.cc-tg, .cc-tg2),
@@ -233,11 +234,11 @@
 .work-shell .work-bar .cp-h > button,
 .work-shell .work-bar .cp-h .header-more > summary,
 .work-shell .studio-pane .studio-icon-bar :is(.studio-pane-menu, .studio-pane-grow, .studio-pane-back, .focus-history-toggle) {
- background: transparent !important;
- border: 1px solid transparent !important;
- border-radius: var(--spectrum-control-radius) !important;
+ background: transparent;
+ border: 1px solid transparent;
+ border-radius: var(--spectrum-control-radius);
  color: var(--clean-muted);
- box-shadow: none !important;
+ box-shadow: none;
 }
 
 .work-shell :is(.cc-tg, .cc-tg2):hover:not(:disabled),
@@ -246,9 +247,9 @@
 .work-shell .work-bar .cp-h .header-more > summary:hover,
 .work-shell .studio-pane .studio-icon-bar :is(.studio-pane-menu, .studio-pane-grow, .studio-pane-back, .focus-history-toggle):hover:not(:disabled),
 .work-shell .workspace-assistant-button[aria-pressed="true"] {
- background: var(--clean-hover) !important;
- border-color: transparent !important;
- color: var(--clean-text) !important;
+ background: var(--clean-hover);
+ border-color: transparent;
+ color: var(--clean-text);
 }
 
 .work-shell :is(.ib):not([data-control-variant]) {
@@ -275,18 +276,18 @@
 .work-shell .cc-side .cc-newchat {
  width: calc(100% - var(--space-8));
  margin: var(--space-6) var(--space-4);
- border-radius: var(--r-s) !important;
- border: 1px solid var(--reference-edge) !important;
- background: transparent !important;
- color: var(--clean-text) !important;
+ border-radius: var(--r-s);
+ border: 1px solid var(--reference-edge);
+ background: transparent;
+ color: var(--clean-text);
  font-weight: 500;
- box-shadow: none !important;
+ box-shadow: none;
  transition: background-color 140ms var(--ease), border-color 140ms var(--ease);
 }
 
 .work-shell .cc-side .cc-newchat:hover {
- background: var(--clean-hover) !important;
- border-color: var(--clean-line) !important;
+ background: var(--clean-hover);
+ border-color: var(--clean-line);
 }
 
 .work-shell .cc-side .nav {
@@ -296,20 +297,20 @@
 }
 
 .work-shell .cc-side .nav:hover {
- background: var(--clean-soft) !important;
- color: var(--clean-text) !important;
+ background: var(--clean-soft);
+ color: var(--clean-text);
 }
 
 .work-shell .cc-side .nav.on {
- background: var(--clean-hover) !important;
- color: var(--clean-text) !important;
+ background: var(--clean-hover);
+ color: var(--clean-text);
  font-weight: 600;
  box-shadow: none;
 }
 
 /* Erişilebilir odak halkaları ve WCAG AA bağlantılar */
 .work-shell :is(button, a, summary, input, select, textarea):focus-visible {
- outline:0 !important;box-shadow:0 2px 10px -2px color-mix(in oklab,var(--spectrum-focus) 36%,transparent),0 0 6px 0 color-mix(in oklab,var(--spectrum-focus) 22%,transparent) !important;
+ outline:0;box-shadow:0 2px 10px -2px color-mix(in oklab,var(--spectrum-focus) 36%,transparent),0 0 6px 0 color-mix(in oklab,var(--spectrum-focus) 22%,transparent);
  outline-offset: 1px;
 }
 
@@ -322,8 +323,8 @@ a:not(.btn):not(.chip):not(.getbtn):not(.env-menu-link):not(.br-st):not(.direct-
 }
 
 :root[data-appearance="light"] .blogo {
- background: var(--clean-soft) !important;
- box-shadow: inset 0 0 0 1px var(--reference-edge) !important;
+ background: var(--clean-soft);
+ box-shadow: inset 0 0 0 1px var(--reference-edge);
 }
 
 :root[data-appearance="light"] .blogo[title="GitHub"] svg,
@@ -332,79 +333,79 @@ a:not(.btn):not(.chip):not(.getbtn):not(.env-menu-link):not(.br-st):not(.direct-
 :root[data-appearance="light"] .blogo[title="Kimi"] svg,
 :root[data-appearance="light"] .blogo[title="Ollama"] svg,
 :root[data-appearance="light"] .blogo[title="ElevenLabs"] svg {
- fill: var(--clean-text) !important;
+ fill: var(--clean-text);
 }
 
 /* Yüzen zeytin yeşili küre ve seçici kalıntılarını nötrle */
 .orb,
 .orb-bt,
 .picker-handle {
- background: var(--clean-float) !important;
- color: var(--clean-text) !important;
- border: 1px solid var(--reference-edge) !important;
- box-shadow: var(--clean-shadow) !important;
- animation: none !important;
+ background: var(--clean-float);
+ color: var(--clean-text);
+ border: 1px solid var(--reference-edge);
+ box-shadow: var(--clean-shadow);
+ animation: none;
 }
 
 .orb-glow,
 .orb-shine,
 .picker-handle .ph-glow {
- display: none !important;
+ display: none;
 }
 
 .picker-dock {
- border: 1px solid var(--reference-edge) !important;
- background: var(--clean-float) !important;
- box-shadow: var(--clean-shadow) !important;
+ border: 1px solid var(--reference-edge);
+ background: var(--clean-float);
+ box-shadow: var(--clean-shadow);
 }
 
 .picker-menu button[aria-pressed="true"] {
- background: var(--clean-soft) !important;
- color: var(--clean-text) !important;
+ background: var(--clean-soft);
+ color: var(--clean-text);
 }
 
 .nr-fab {
- background: var(--clean-float) !important;
- color: var(--clean-text) !important;
- border: 1px solid var(--reference-edge) !important;
- box-shadow: var(--clean-shadow) !important;
+ background: var(--clean-float);
+ color: var(--clean-text);
+ border: 1px solid var(--reference-edge);
+ box-shadow: var(--clean-shadow);
 }
 
 .nr-fab:hover,
 .nr-fab.on {
- border-color: var(--clean-line) !important;
- color: var(--clean-text) !important;
+ border-color: var(--clean-line);
+ color: var(--clean-text);
 }
 
 /* İstem kutusunun ikincil eylemleri */
 .hbs {
- background:var(--spectrum-button-primary)!important;color:var(--spectrum-on-action)!important;
- border:0!important;border-radius:var(--spectrum-control-radius)!important;box-shadow:none!important;
+ background:var(--spectrum-button-primary);color:var(--spectrum-on-action);
+ border:0;border-radius:var(--spectrum-control-radius);box-shadow:none;
 }
 .hbs:disabled {
- background:var(--spectrum-raised)!important;color:var(--spectrum-muted)!important;
+ background:var(--spectrum-raised);color:var(--spectrum-muted);
 }
 
 .work-shell .prompt-editor-actions :is(.composer-mic, .cp-mic),
 .work-shell .prompt-editor-actions .attachment-menu > summary {
- background: transparent !important;
- color: var(--clean-muted) !important;
- border: 0 !important;
- box-shadow: none !important;
+ background: transparent;
+ color: var(--clean-muted);
+ border: 0;
+ box-shadow: none;
 }
 
 .work-shell .prompt-editor-actions :is(.composer-mic, .cp-mic):hover,
 .work-shell .prompt-editor-actions .attachment-menu > summary:hover,
 .work-shell .prompt-editor-actions .attachment-menu[open] > summary {
- background: var(--clean-hover) !important;
- color: var(--clean-text) !important;
+ background: var(--clean-hover);
+ color: var(--clean-text);
 }
 
 .work-shell .cp .cp-box.prompt-editor .prompt-editor-actions .cp-mic.rec,
 .work-shell form.gbox.prompt-shell .prompt-editor-actions .composer-mic.rec {
- background: var(--btn-danger-bg) !important;
- color: var(--btn-danger-txt) !important;
- box-shadow: inset 0 0 0 1px var(--btn-danger-line) !important;
+ background: var(--btn-danger-bg);
+ color: var(--btn-danger-txt);
+ box-shadow: inset 0 0 0 1px var(--btn-danger-line);
 }
 
 .work-shell .composer-controls :is(.model-choice-button, .compact-model-choice) {
@@ -424,7 +425,7 @@ a:not(.btn):not(.chip):not(.getbtn):not(.env-menu-link):not(.br-st):not(.direct-
 
 /* 4. Sohbet Karşılama Hizası — Üst çubuğun arkasına taşma yok */
 .chat-workspace .cp-msgs {
- padding-top: max(var(--space-24), 32px) !important;
+ padding-top: max(var(--space-24), 32px);
  padding-bottom: var(--space-16);
  min-height: 0;
 }
@@ -446,64 +447,64 @@ a:not(.btn):not(.chip):not(.getbtn):not(.env-menu-link):not(.br-st):not(.direct-
 
 /* 5. Açılır pencereler ve Dil modeli seçimi (ChatGPT / Codex Pencere Sistemi) */
 :root[data-appearance] :is(dialog.ui-dialog, dialog.vc-dialog, dialog.connector-dialog, dialog.studio-plan-edit) {
- border: 1px solid var(--reference-edge) !important;
- border-radius: var(--r-l) !important;
- background: var(--clean-float) !important;
- color: var(--clean-text) !important;
- box-shadow: var(--clean-shadow) !important;
+ border: 1px solid var(--reference-edge);
+ border-radius: var(--r-l);
+ background: var(--clean-float);
+ color: var(--clean-text);
+ box-shadow: var(--clean-shadow);
 }
 
 :root[data-appearance] dialog.ui-dialog.composer-dialog {
- border-radius: 18px !important;
+ border-radius: 18px;
 }
 
 :root[data-appearance] .ui-dialog .runpanel,
 :root[data-appearance] .ui-dialog .skm {
- background: var(--clean-float) !important;
- color: var(--clean-text) !important;
- border: 0 !important;
- box-shadow: none !important;
+ background: var(--clean-float);
+ color: var(--clean-text);
+ border: 0;
+ box-shadow: none;
 }
 
 :root[data-appearance] .ui-dialog .skc {
- background: var(--clean-panel) !important;
- border-color: var(--reference-edge) !important;
+ background: var(--clean-panel);
+ border-color: var(--reference-edge);
 }
 
 :root[data-appearance] .ui-dialog .skm-q {
- background: var(--clean-panel) !important;
- border-color: var(--reference-edge) !important;
+ background: var(--clean-panel);
+ border-color: var(--reference-edge);
 }
 
 :root[data-appearance] .ui-dialog .skm-tabs {
- border-bottom-color: var(--reference-edge) !important;
+ border-bottom-color: var(--reference-edge);
 }
 
 :root[data-appearance] .ui-dialog .skm-tabs button.on {
- color: var(--clean-text) !important;
- border-color: transparent !important;
- background: color-mix(in srgb, var(--clean-text) 12%, transparent) !important;
+ color: var(--clean-text);
+ border-color: transparent;
+ background: color-mix(in srgb, var(--clean-text) 12%, transparent);
 }
 
 .work-shell .composer-more.attachment-menu[open] > div {
- border-radius: 18px !important;
- border: 1px solid var(--reference-edge) !important;
- background: var(--clean-float) !important;
- box-shadow: var(--clean-shadow) !important;
+ border-radius: 18px;
+ border: 1px solid var(--reference-edge);
+ background: var(--clean-float);
+ box-shadow: var(--clean-shadow);
 }
 
 .work-shell .attachment-menu section button[aria-pressed="true"] {
- background: var(--clean-soft) !important;
- color: var(--clean-text) !important;
+ background: var(--clean-soft);
+ color: var(--clean-text);
  font-weight: 500;
- box-shadow: none !important;
+ box-shadow: none;
 }
 
 /* Dil modeli seçici (ModelPicker & ModelBrowser) */
 .model-dialog .model-dialog-inner {
- padding: 0 !important;
- gap: 0 !important;
- overflow: hidden !important;
+ padding: 0;
+ gap: 0;
+ overflow: hidden;
 }
 
 .model-dialog .model-dialog-inner > header {
@@ -536,9 +537,9 @@ a:not(.btn):not(.chip):not(.getbtn):not(.env-menu-link):not(.br-st):not(.direct-
 
 .model-search-field {
  position: relative;
- display: flex !important;
+ display: flex;
  align-items: center;
- flex: none !important;
+ flex: none;
 }
 
 .model-search-field > svg {
@@ -553,20 +554,20 @@ a:not(.btn):not(.chip):not(.getbtn):not(.env-menu-link):not(.br-st):not(.direct-
  width: 100%;
  height: 38px;
  min-height: 38px;
- padding: 0 var(--space-12) 0 34px !important;
- border-radius: var(--r-s) !important;
- border: 1px solid var(--reference-edge) !important;
- background: var(--clean-panel) !important;
- color: var(--clean-text) !important;
+ padding: 0 var(--space-12) 0 34px;
+ border-radius: var(--r-s);
+ border: 1px solid var(--reference-edge);
+ background: var(--clean-panel);
+ color: var(--clean-text);
  font-size: 13.5px;
 }
 
 .model-account-field {
- display: flex !important;
- flex-direction: row !important;
+ display: flex;
+ flex-direction: row;
  align-items: center;
  gap: var(--space-8);
- flex: none !important;
+ flex: none;
 }
 
 .model-account-field > span {
@@ -581,19 +582,19 @@ a:not(.btn):not(.chip):not(.getbtn):not(.env-menu-link):not(.br-st):not(.direct-
  flex: 1;
  height: 36px;
  min-height: 36px;
- padding: 0 var(--space-10) !important;
- border-radius: var(--r-s) !important;
- border: 1px solid var(--reference-edge) !important;
- background: var(--clean-panel) !important;
- color: var(--clean-text) !important;
+ padding: 0 var(--space-10);
+ border-radius: var(--r-s);
+ border: 1px solid var(--reference-edge);
+ background: var(--clean-panel);
+ color: var(--clean-text);
  font-size: 13px;
 }
 
 .model-browser-list {
- display: flex !important;
- flex-direction: column !important;
- gap: 2px !important;
- padding: var(--space-4) 0 !important;
+ display: flex;
+ flex-direction: column;
+ gap: 2px;
+ padding: var(--space-4) 0;
  flex: 1;
  min-height: 0;
  overflow-y: auto;
@@ -615,19 +616,19 @@ a:not(.btn):not(.chip):not(.getbtn):not(.env-menu-link):not(.br-st):not(.direct-
 }
 
 .mp-m:hover {
- background: var(--clean-hover) !important;
+ background: var(--clean-hover);
 }
 
 .mp-m[aria-pressed="true"] {
- background: var(--clean-soft) !important;
+ background: var(--clean-soft);
 }
 
 .mp-m > .blogo,
 .mp-m > .model-auto-ic {
- flex: 0 0 28px !important;
- width: 28px !important;
- height: 28px !important;
- border-radius: 8px !important;
+ flex: 0 0 28px;
+ width: 28px;
+ height: 28px;
+ border-radius: 8px;
  display: grid;
  place-items: center;
 }
@@ -639,7 +640,7 @@ a:not(.btn):not(.chip):not(.getbtn):not(.env-menu-link):not(.br-st):not(.direct-
 }
 
 .mp-m > span:not(.blogo):not(.model-auto-ic) {
- flex: 1 1 auto !important;
+ flex: 1 1 auto;
  min-width: 0;
 }
 
@@ -662,9 +663,9 @@ a:not(.btn):not(.chip):not(.getbtn):not(.env-menu-link):not(.br-st):not(.direct-
 }
 
 .model-test-btn {
- min-height: 30px !important;
- padding: 0 var(--space-10) !important;
- font-size: 11.5px !important;
+ min-height: 30px;
+ padding: 0 var(--space-10);
+ font-size: 11.5px;
 }
 
 .model-browser-footer {
@@ -839,29 +840,29 @@ a:not(.btn):not(.chip):not(.getbtn):not(.env-menu-link):not(.br-st):not(.direct-
 }
 
 .work-shell .studio-scene .ds-toolbar {
- order: 0 !important;
- display: flex !important;
+ order: 0;
+ display: flex;
  align-items: center;
  justify-content: space-between;
- flex-wrap: nowrap !important;
- height: 52px !important;
- min-height: 52px !important;
- max-height: 52px !important;
- padding: 0 var(--space-10) !important;
- gap: var(--space-6) !important;
- background: var(--clean-panel) !important;
- border-top: 0 !important;
- border-bottom: 1px solid var(--reference-edge) !important;
- overflow: visible !important;
- box-shadow: none !important;
+ flex-wrap: nowrap;
+ height: 52px;
+ min-height: 52px;
+ max-height: 52px;
+ padding: 0 var(--space-10);
+ gap: var(--space-6);
+ background: var(--clean-panel);
+ border-top: 0;
+ border-bottom: 1px solid var(--reference-edge);
+ overflow: visible;
+ box-shadow: none;
 }
 
 .work-shell .studio-scene .ds-toolbar .ds-toolbar-tools {
  display: flex;
  align-items: center;
- flex: 1 1 auto !important;
- width: auto !important;
- max-width: none !important;
+ flex: 1 1 auto;
+ width: auto;
+ max-width: none;
  min-width: 0;
  gap: var(--space-6);
  overflow-x: auto;
@@ -880,20 +881,20 @@ a:not(.btn):not(.chip):not(.getbtn):not(.env-menu-link):not(.br-st):not(.direct-
 .work-shell .studio-scene .ds-toolbar .ds-tool-group {
  display: inline-flex;
  align-items: center;
- flex: 0 0 auto !important;
- flex-wrap: nowrap !important;
- width: auto !important;
- max-width: none !important;
+ flex: 0 0 auto;
+ flex-wrap: nowrap;
+ width: auto;
+ max-width: none;
  gap: var(--space-4);
 }
 
 .work-shell .studio-scene .ds-toolbar .ds-tool-actions {
  display: inline-flex;
  align-items: center;
- flex: 0 0 auto !important;
- flex-wrap: nowrap !important;
- width: auto !important;
- max-width: none !important;
+ flex: 0 0 auto;
+ flex-wrap: nowrap;
+ width: auto;
+ max-width: none;
  gap: var(--space-4);
  margin-inline-start: auto;
 }
@@ -902,68 +903,68 @@ a:not(.btn):not(.chip):not(.getbtn):not(.env-menu-link):not(.br-st):not(.direct-
 .work-shell .studio-scene .ds-toolbar .ds-tool-group > button,
 .work-shell .studio-scene .ds-toolbar .ds-tool-actions > button,
 .work-shell .studio-scene .ds-toolbar .ds-tool-actions > details > summary {
- box-sizing: border-box !important;
- flex: 0 0 44px !important;
- width: 44px !important;
- min-width: 44px !important;
- max-width: 44px !important;
- height: 44px !important;
- min-height: 44px !important;
- max-height: 44px !important;
- padding: 0 !important;
- margin: 0 !important;
- border-radius: var(--radius-pill) !important;
- display: inline-flex !important;
+ box-sizing: border-box;
+ flex: 0 0 44px;
+ width: 44px;
+ min-width: 44px;
+ max-width: 44px;
+ height: 44px;
+ min-height: 44px;
+ max-height: 44px;
+ padding: 0;
+ margin: 0;
+ border-radius: var(--radius-pill);
+ display: inline-flex;
  align-items: center;
  justify-content: center;
 }
 
 .work-shell .studio-scene .ds-toolbar :is(.ds-tool, .direct-tool, .ds-close):not([data-control-variant]),
 .work-shell .studio-scene .ds-toolbar .ds-tool-actions > details > summary {
- background: transparent !important;
- border: 1px solid transparent !important;
- color: var(--clean-muted) !important;
- box-shadow: none !important;
+ background: transparent;
+ border: 1px solid transparent;
+ color: var(--clean-muted);
+ box-shadow: none;
 }
 
 .work-shell .studio-scene .ds-toolbar :is(.ds-tool, .direct-tool, .ds-close):not([data-control-variant]):hover:not(:disabled),
 .work-shell .studio-scene .ds-toolbar .ds-tool-actions > details > summary:hover {
- background: var(--clean-hover) !important;
- border-color: transparent !important;
- color: var(--clean-text) !important;
+ background: var(--clean-hover);
+ border-color: transparent;
+ color: var(--clean-text);
 }
 
 .work-shell .studio-scene .ds-toolbar :is(.ds-tool, .direct-tool)[aria-pressed="true"],
 .work-shell .studio-scene .ds-toolbar button[aria-controls="scene-inspector"][aria-expanded="true"],
 .work-shell .studio-scene .ds-toolbar .composer-more[open] > summary {
- background: var(--spectrum-button-selected) !important;
- color: var(--spectrum-button-ink) !important;
- border: 1px solid transparent !important;
- box-shadow: none !important;
+ background: var(--spectrum-button-selected);
+ color: var(--spectrum-button-ink);
+ border: 1px solid transparent;
+ box-shadow: none;
 }
 
 .work-shell .studio-scene .ds-toolbar .ds-save {
- background: var(--spectrum-button-primary) !important;
- color: var(--spectrum-on-action) !important;
- border: 1px solid transparent !important;
- box-shadow: none !important;
+ background: var(--spectrum-button-primary);
+ color: var(--spectrum-on-action);
+ border: 1px solid transparent;
+ box-shadow: none;
 }
 
 .work-shell .studio-scene .ds-toolbar .ds-save:hover:not(:disabled) {
- background: var(--spectrum-button-primary-hover) !important;
+ background: var(--spectrum-button-primary-hover);
 }
 
 .work-shell .studio-scene .ds-toolbar .ds-save:disabled {
- background: var(--clean-soft) !important;
- color: var(--clean-muted) !important;
- opacity: .45 !important;
+ background: var(--clean-soft);
+ color: var(--clean-muted);
+ opacity: .45;
 }
 
 .work-shell .studio-scene .ds-toolbar .ds-tool-group > button > svg,
 .work-shell .studio-scene .ds-toolbar .ds-tool-actions > button > svg,
 .work-shell .studio-scene .ds-toolbar .ds-tool-actions > details > summary > svg {
- width: 18px !important;
- height: 18px !important;
+ width: 18px;
+ height: 18px;
  stroke-width: 1.9;
  flex: none;
 }
@@ -976,19 +977,19 @@ a:not(.btn):not(.chip):not(.getbtn):not(.env-menu-link):not(.br-st):not(.direct-
 @container workspace (min-width: 720px) {
  .work-shell .studio-scene .ds-toolbar .ds-tool-group > button.ds-tool:is([aria-label="Öğe seç"], [aria-label="Gezin"]),
  .work-shell .studio-scene .ds-toolbar .ds-tool-actions > button.ds-save {
-  flex: 0 0 auto !important;
-  width: auto !important;
-  max-width: none !important;
-  padding-inline: var(--space-14) !important;
-  gap: var(--space-6) !important;
+  flex: 0 0 auto;
+  width: auto;
+  max-width: none;
+  padding-inline: var(--space-14);
+  gap: var(--space-6);
  }
  .work-shell .studio-scene .ds-toolbar .ds-tool-group > button.ds-tool:is([aria-label="Öğe seç"], [aria-label="Gezin"]) > span,
  .work-shell .studio-scene .ds-toolbar .ds-tool-actions > button.ds-save > span {
-  display: inline !important;
+  display: inline;
   font: 500 13px/1 var(--font-ui);
  }
  .work-shell .studio-scene .ds-toolbar .ds-selected {
-  display: inline-flex !important;
+  display: inline-flex;
   align-items: center;
   gap: var(--space-6);
   height: 32px;
@@ -1043,10 +1044,10 @@ a:not(.btn):not(.chip):not(.getbtn):not(.env-menu-link):not(.br-st):not(.direct-
 }
 
 .work-shell .studio-scene .ds-board {
- background-color: var(--clean-bg) !important;
- background-image: radial-gradient(var(--stage-dot, var(--clean-line)) 1px, transparent 1px) !important;
- background-size: 18px 18px !important;
- padding: var(--space-12) !important;
+ background-color: var(--clean-bg);
+ background-image: radial-gradient(var(--stage-dot, var(--clean-line)) 1px, transparent 1px);
+ background-size: 18px 18px;
+ padding: var(--space-12);
 }
 
 .work-shell .studio-scene .ds-board iframe {
@@ -1057,9 +1058,9 @@ a:not(.btn):not(.chip):not(.getbtn):not(.env-menu-link):not(.br-st):not(.direct-
 
 /* Sağ yerleşik Antigravity denetçi paneli */
 .work-shell .studio-scene .ds-work.inspector-on {
- grid-template-columns: minmax(0, 1fr) clamp(288px, var(--ds-inspector-w,312px), 100% - 390px) !important;
+ grid-template-columns: minmax(0, 1fr) clamp(288px, var(--ds-inspector-w,312px), 100% - 390px);
  --stacked: 0;
- grid-template-rows: minmax(0, 1fr) !important;
+ grid-template-rows: minmax(0, 1fr);
 }
 
 .work-shell .studio-scene .ds-work.inspector-on > .ds-board {
@@ -1072,33 +1073,33 @@ a:not(.btn):not(.chip):not(.getbtn):not(.env-menu-link):not(.br-st):not(.direct-
  inset: auto;
  grid-column: 2;
  grid-row: 1;
- width: auto !important;
+ width: auto;
  max-width: 100%;
  height: auto;
  min-height: 0;
- margin: 0 !important;
- padding: 0 !important;
- border-radius: 0 !important;
- border: 0 !important;
- border-inline-start: 1px solid var(--reference-edge) !important;
- background: var(--clean-panel) !important;
- box-shadow: none !important;
+ margin: 0;
+ padding: 0;
+ border-radius: 0;
+ border: 0;
+ border-inline-start: 1px solid var(--reference-edge);
+ background: var(--clean-panel);
+ box-shadow: none;
  display: flex;
  flex-direction: column;
- overflow: hidden !important;
+ overflow: hidden;
 }
 
 @container workspace (max-width: 767px) {
  .work-shell .studio-scene .ds-work.inspector-on {
   --stacked: 1;
-  grid-template-columns: minmax(0, 1fr) !important;
-  grid-template-rows: minmax(0, 1fr) clamp(min(160px,55%), var(--ds-inspector-h,44%), 68%) !important;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) clamp(min(160px,55%), var(--ds-inspector-h,44%), 68%);
  }
  .work-shell .studio-scene .ds-work.inspector-on > .ds-panel {
   grid-column: 1;
   grid-row: 2;
-  border-inline-start: 0 !important;
-  border-top: 1px solid var(--reference-edge) !important;
+  border-inline-start: 0;
+  border-top: 1px solid var(--reference-edge);
  }
 }
 
@@ -1107,7 +1108,7 @@ a:not(.btn):not(.chip):not(.getbtn):not(.env-menu-link):not(.br-st):not(.direct-
  align-items: center;
  gap: var(--space-8);
  padding: var(--space-10) var(--space-14);
- border-bottom: 1px solid var(--reference-edge) !important;
+ border-bottom: 1px solid var(--reference-edge);
  background: var(--clean-panel);
  flex: none;
 }
@@ -1241,18 +1242,18 @@ a:not(.btn):not(.chip):not(.getbtn):not(.env-menu-link):not(.br-st):not(.direct-
  min-height: 34px;
  padding: 0 var(--space-8);
  border-radius: var(--radius-input);
- border: 1px solid var(--reference-edge) !important;
- background: var(--clean-composer) !important;
- color: var(--clean-text) !important;
+ border: 1px solid var(--reference-edge);
+ background: var(--clean-composer);
+ color: var(--clean-text);
  font-size: 12.5px;
 }
 
 .work-shell .studio-scene .ds-panel-body textarea {
  padding: var(--space-8);
  border-radius: var(--radius-input);
- border: 1px solid var(--reference-edge) !important;
- background: var(--clean-composer) !important;
- color: var(--clean-text) !important;
+ border: 1px solid var(--reference-edge);
+ background: var(--clean-composer);
+ color: var(--clean-text);
  font-size: 12.5px;
  line-height: 1.45;
 }
@@ -1262,13 +1263,13 @@ a:not(.btn):not(.chip):not(.getbtn):not(.env-menu-link):not(.br-st):not(.direct-
  height: 34px;
  padding: 2px;
  border-radius: var(--radius-input);
- border: 1px solid var(--reference-edge) !important;
- background: var(--clean-composer) !important;
+ border: 1px solid var(--reference-edge);
+ background: var(--clean-composer);
  cursor: pointer;
 }
 
 .work-shell .studio-scene .ds-section {
- border-top: 1px solid var(--reference-edge) !important;
+ border-top: 1px solid var(--reference-edge);
  padding: var(--space-10) 0 0;
  display: flex;
  flex-direction: column;
@@ -1280,8 +1281,8 @@ a:not(.btn):not(.chip):not(.getbtn):not(.env-menu-link):not(.br-st):not(.direct-
  font-weight: 600;
  color: var(--clean-text);
  margin-bottom: var(--space-4);
- background: transparent !important;
- border: 0 !important;
+ background: transparent;
+ border: 0;
  min-height: 28px;
 }
 
@@ -1320,7 +1321,7 @@ a:not(.btn):not(.chip):not(.getbtn):not(.env-menu-link):not(.br-st):not(.direct-
 
 @media (max-width: 480px) {
  .work-shell:is(.chat-workspace, .studio-shell) .main > .work-bar {
-  display: grid !important;
+  display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto auto;
   grid-template-areas:
    "menu new utilities bag"
@@ -1329,8 +1330,8 @@ a:not(.btn):not(.chip):not(.getbtn):not(.env-menu-link):not(.br-st):not(.direct-
   row-gap: var(--space-6);
   column-gap: var(--space-4);
   padding: var(--space-6) var(--space-8);
-  height: auto !important;
-  max-height: none !important;
+  height: auto;
+  max-height: none;
  }
  .work-shell:is(.chat-workspace, .studio-shell) .work-bar > .work-mobile:not(.work-new) {
   grid-area: menu;
@@ -1343,19 +1344,19 @@ a:not(.btn):not(.chip):not(.getbtn):not(.env-menu-link):not(.br-st):not(.direct-
  .work-shell:is(.chat-workspace, .studio-shell) .work-bar > .work-account {
   grid-area: utilities;
   justify-self: end;
-  margin: 0 !important;
+  margin: 0;
  }
  .work-shell:is(.chat-workspace, .studio-shell) .work-bar > #workspace-panel-trigger {
   grid-area: bag;
   justify-self: end;
-  margin: 0 !important;
+  margin: 0;
  }
  .work-shell:is(.chat-workspace, .studio-shell) .work-bar > .workspace-sections {
   grid-area: modes;
   justify-self: center;
   width: 100%;
   justify-content: center;
-  margin-inline-end: 0 !important;
+  margin-inline-end: 0;
  }
  .work-shell:is(.chat-workspace, .studio-shell) .workspace-mode-segments {
   flex: 1 1 auto;
@@ -1365,8 +1366,10 @@ a:not(.btn):not(.chip):not(.getbtn):not(.env-menu-link):not(.br-st):not(.direct-
 
 @media (prefers-reduced-motion: reduce) {
  .work-shell :is(.btn, .ib, .chip, .pill, .getbtn, .box, .card, .eco-card, .workspace-mode-button, .nav, .mp-m) {
-  transition: none !important;
-  transform: none !important;
-  animation: none !important;
+  transition: none;
+  transform: none;
+  animation: none;
  }
+}
+
 }

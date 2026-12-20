@@ -1,3 +1,4 @@
+@layer features {
 /* Dot Fabrikası · Kişisel Ajan Stüdyosu (v7.2.0) — Mobil 3B, Zero-UI & Kurumsal Ekosistem */
 .df-wrap {
   --surf: var(--spectrum-panel, var(--card, #1e1f20));
@@ -486,7 +487,7 @@ dialog.df-try-dialog :is(.fs-btn, .am3-btn, .df-ex-pill) {
 }
 
 .df-mini-sb-ico.is-ceramic {
-  background: linear-gradient(160deg, #ffffff 0%, #f1f5f9 100%) !important;
+  background: linear-gradient(160deg, #ffffff 0%, #f1f5f9 100%);
   border: 1px solid rgba(15, 23, 42, 0.12);
 }
 
@@ -677,6 +678,8 @@ dialog.df-try-dialog[open]::backdrop {
   .df-frontier-card,
   dialog.df-try-dialog,
   dialog.df-try-dialog::backdrop {
-    transition: none !important;
+    transition: none;
   }
+}
+
 }

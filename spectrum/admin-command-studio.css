@@ -1,3 +1,4 @@
+@layer features {
 /* v7.8.0 Yönetim Komuta & Sunucu Ajanları Stüdyosu — Ayrı Yönetici Sohbet + Rapor/Sunum/Gösterim/Köprü Sahnesi */
 
 :root[data-spectrum] .gm-acs-wrap {
@@ -610,4 +611,6 @@
   .gm-acs-col {
     padding: 12px;
   }
+}
+
 }

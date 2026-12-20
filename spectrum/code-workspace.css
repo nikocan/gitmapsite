@@ -1,10 +1,11 @@
+@layer features {
 /* Gitmapp v6.74.0 — Antigravity Kod, Klasör Ağacı, Değişiklik İnceleme & Kaynak Konumu Alanı */
 /* Stüdyo üst çubuğu sadeleştirme: 5 ana bölüm (Önizleme, Kod, Tasarım, Web, Sunucu) + tek düzenli taşma menüsü */
 .app.work-shell .studio-pane .spectrum-workspace-tabs > button.studio-secondary-tab:not([aria-selected="true"]) {
-  display: none !important;
+  display: none;
 }
 .app.work-shell .studio-pane .studio-more-views {
-  display: inline-flex !important;
+  display: inline-flex;
 }
 .app.work-shell .studio-server-slot {
   flex: 1 1 auto;
@@ -15,7 +16,7 @@
   overflow: hidden;
 }
 .app.work-shell .studio-server-slot[hidden] {
-  display: none !important;
+  display: none;
 }
 
 .gm-cw {
@@ -834,5 +835,7 @@
   display: none;
 }
 @media (prefers-reduced-motion: reduce) {
-  .gm-cw * { transition: none !important; animation: none !important; }
+  .gm-cw * { transition: none; animation: none; }
+}
+
 }

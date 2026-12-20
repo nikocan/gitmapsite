@@ -1,3 +1,4 @@
+@layer features {
 /* Gitmapp v9.35.0 · QR Asistan (kabuk kapsamı) */
 .qra{max-width:980px;margin:0 auto;padding:8px 4px 40px;display:flex;flex-direction:column;gap:16px}
 .qra-head{display:flex;gap:14px;align-items:flex-start}
@@ -18,7 +19,7 @@
 .qra-form label{display:flex;flex-direction:column;gap:6px;font-size:14px}
 .qra-form small{color:var(--spectrum-muted,var(--fg2))}
 .qra-form textarea{resize:vertical}
-.qra-check{flex-direction:row!important;align-items:center;gap:8px!important;font-size:14px;min-height:36px}
+.qra-check{flex-direction:row;align-items:center;gap:8px;font-size:14px;min-height:36px}
 .qra-check input{width:20px;height:20px}
 .qra-colors{border:0;padding:0;margin:0;display:flex;gap:10px;flex-wrap:wrap}
 .qra-colors legend{font-size:14px;margin-bottom:6px}
@@ -62,7 +63,7 @@
 .qra-conv-h{display:flex;gap:8px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--spectrum-line,var(--b1));flex-wrap:wrap}
 .qra-conv-h>div{flex:1;min-width:120px;display:flex;flex-direction:column}
 .qra-conv-h small{color:var(--spectrum-muted,var(--fg2))}
-.qra-conv-h .qra-back{display:none!important}
+.qra-conv-h .qra-back{display:none}
 .qra-log{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:8px}
 .qra-msg{max-width:80%;padding:9px 13px;border-radius:16px;white-space:pre-wrap;word-break:break-word;background:var(--spectrum-raised,var(--glass));align-self:flex-start;border:1px solid var(--spectrum-line,var(--b1))}
 .qra-msg small{display:block;font-size:11px;color:var(--spectrum-muted,var(--fg2))}
@@ -104,10 +105,12 @@
 @media (max-width:720px){
   .qra-chat{grid-template-columns:1fr}
   .qra-chat.has-sel .qra-tlist,.qra-chat:not(.has-sel) .qra-conv,.qra-chat:not(.has-sel) .qra-pick{display:none}
-  .qra-conv-h .qra-back{display:inline-flex!important}
+  .qra-conv-h .qra-back{display:inline-flex}
   .qra-card{flex-direction:column;align-items:stretch}
   .qra-code{width:100%;height:auto;aspect-ratio:1;max-width:260px;align-self:center}
   .qra-app{grid-template-columns:1fr}
   .qra-head h1{font-size:22px}
 }
-@media (prefers-reduced-motion:reduce){.qra *{transition:none!important;animation:none!important}}
+@media (prefers-reduced-motion:reduce){.qra *{transition:none;animation:none}}
+
+}

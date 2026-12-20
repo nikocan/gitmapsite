@@ -1,3 +1,4 @@
+@layer components {
 /* v6.28.0 — one workspace language for tools, projects and management.
    Host UI only: these selectors never enter a generated application document. */
 :root[data-appearance="light"]{--workspace-action:var(--ink)}
@@ -73,7 +74,7 @@
 .work-shell .view-in .seg{max-width:100%;min-width:0;background:var(--workspace-soft);border-color:var(--line);padding:var(--space-4);border-radius:var(--r-s);overflow-x:auto}
 .work-shell .view-in .seg>button{min-height:36px;color:var(--label2);border-radius:var(--radius-input);white-space:nowrap}
 /* Legacy .seg.on uses important; limit the override to selected controls. */
-.work-shell .view-in .seg>button:is(.on,[aria-selected="true"],[aria-pressed="true"]){background:var(--workspace-float)!important;color:var(--txt)!important;box-shadow:none!important}
+.work-shell .view-in .seg>button:is(.on,[aria-selected="true"],[aria-pressed="true"]){background:var(--workspace-float);color:var(--txt);box-shadow:none}
 .work-shell .view-in .seg>button:hover:not(:disabled){color:var(--txt);background:var(--workspace-hover)}
 
 /* Forms have readable, theme-aware surfaces and stable focus. */
@@ -201,7 +202,7 @@
  .work-shell .collection-hero.has-preview{display:block}
  .work-shell .collection-hero figure{display:none}
  .work-shell .view-in :is(.collection-hero,.cs-hero,.pj-head,.git8-head,.ac-h) p{font-size:14px}
- .work-shell .view-in .grid{grid-template-columns:minmax(0,1fr)!important}
+ .work-shell .view-in .grid{grid-template-columns:minmax(0,1fr)}
  .work-shell .view-in :is(.fl-grid,.core-grid,.cs-cols,.cs-grid){grid-template-columns:minmax(0,1fr)}
  .work-shell .gallery-page .gallery-grid,.work-shell .gallery-page .skl-grid,.work-shell .gallery-connectors .cgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-12)}
  .work-shell .gallery-caption{padding:var(--space-12)}
@@ -235,4 +236,6 @@
 @media(prefers-reduced-motion:reduce){
  .work-shell .view-in :is(.gallery-tile,.cs-method,.cs-sitecard,.hub-card,.hub-tpl,.erp-card,.erp-bundle,.rep-item){transition:none;animation:none;transform:none}
  :root[data-appearance] .gallery-peek{animation:none}
+}
+
 }

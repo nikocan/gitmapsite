@@ -1,3 +1,4 @@
+@layer components {
 /* Gitmapp v9.52.0 — Keşfet İndirilebilir Video Banner & Apple App Store / Google Play Store Vitrini
  * K2b/K2c/K7 uyumlu: kalın yan/üst/alt çizgi yok, sert gölge yok, tüm etkileşimlerde aria-label/odak, 100vh yok.
  */
@@ -269,7 +270,7 @@
 .gm-gas-btn.is-glass {
   background: rgba(12, 16, 26, 0.72);
   border-color: rgba(255, 255, 255, 0.28);
-  color: #ffffff !important;
+  color: #ffffff;
   backdrop-filter: blur(14px);
 }
 
@@ -1144,4 +1145,6 @@
   .gm-gas-shot-btn img {
     height: 220px;
   }
+}
+
 }

@@ -1,3 +1,4 @@
+@layer components {
 /* Shared destinations keep their slots when only the canvas tools change. */
 .work-shell .studio-pane > .studio-icon-bar {
   display: grid;
@@ -142,8 +143,8 @@
   padding-block: var(--space-8) calc(var(--space-8) + var(--safe-b));
 }
 .work-shell .workspace-open:not(.studio-focus) .ws-chat > .ws-msgs {
-  padding-block: var(--space-12) !important;
-  gap: var(--space-16) !important;
+  padding-block: var(--space-12);
+  gap: var(--space-16);
 }
 .work-shell .studio-pane .studio-icon-bar .studio-pane-menu {
   display: none;
@@ -183,11 +184,11 @@
     grid-area: 1 / 2;
   }
   .work-shell .ws.studio-split:not(.studio-focus) .ws-grid.with-output {
-    grid-template-columns: minmax(300px, 1fr) var(--space-8) clamp(380px, var(--studio-pane-width, 55%), calc(100% - 308px)) !important;
+    grid-template-columns: minmax(300px, 1fr) var(--space-8) clamp(380px, var(--studio-pane-width, 55%), calc(100% - 308px));
   }
   @container studio-layout (max-width: 719px) {
     .work-shell .ws.studio-split:not(.studio-focus) .ws-grid.with-output {
-      grid-template-columns: minmax(0, 1fr) !important;
+      grid-template-columns: minmax(0, 1fr);
       grid-template-rows: minmax(0, 1fr) minmax(0, min(65%, 380px));
     }
     .work-shell .studio-split:not(.studio-focus) .with-output > .studio-pane {
@@ -286,3 +287,5 @@
  flex-wrap:wrap;justify-content:flex-start;gap:var(--space-4);height:auto;max-height:none;
 }
 .work-shell .studio-scene .ds-toolbar .ds-tool-group {flex-wrap:wrap;max-width:100%}
+
+}

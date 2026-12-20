@@ -1,3 +1,4 @@
+@layer features {
 /* Gitmapp Download Center, Account Deletion, Content Reporting & Admin Compliance Moderation UI (zero K2b side borders) */
 .gm-dl-page {
   max-width: 1080px;
@@ -457,4 +458,6 @@ dialog.gm-legal-dialog::backdrop {
     min-width: 44px;
     padding: 0 8px;
   }
+}
+
 }

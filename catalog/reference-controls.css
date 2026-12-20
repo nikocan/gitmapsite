@@ -1,3 +1,4 @@
+@layer legacy {
 /* Reference controls: shared chrome only; generated documents keep their own theme. */
 :root:not([data-appearance="light"]){
  --reference-control:var(--reference-night-control);
@@ -15,10 +16,10 @@
 /* The navigation column has room for labels; its controls keep one icon language. */
 .work-shell .cc-side .side-top{
  min-height:var(--control-large);gap:var(--space-8);
- padding:var(--space-4) var(--space-8)!important;
+ padding:var(--space-4) var(--space-8);
 }
 .work-shell .cc-side .side-top .logo{gap:var(--space-8);min-width:0}
-.work-shell .cc-side .side-top .wordmark{font-size:21px!important}
+.work-shell .cc-side .side-top .wordmark{font-size:21px}
 .work-shell .cc-side .st-acts{display:flex;align-items:center;gap:var(--space-6);flex:none}
 .work-shell :is(.cc-tg,.cc-tg2),
 .work-shell .work-bar :is(.work-mobile,.workspace-assistant-button),
@@ -48,14 +49,14 @@
 .work-shell .cc-side .cc-newchat .cc-nc-ic,
 .work-shell .cc-side .cc-newchat .cc-nc-ic > svg{
  width:var(--control-icon);min-width:var(--control-icon);height:var(--control-icon);
- flex:none;stroke-width:2;color:var(--clean-text)!important;
+ flex:none;stroke-width:2;color:var(--clean-text);
 }
 .work-shell .cc-side .cc-newchat{
  width:calc(100% - var(--space-8));margin:var(--space-8) var(--space-4);
  border:1px solid var(--reference-edge);border-radius:var(--radius-pill);
  background:var(--reference-control);box-shadow:var(--reference-control-shadow);
 }
-.work-shell .cc-side .cc-newchat .cc-nc-ic{background:transparent!important;box-shadow:none}
+.work-shell .cc-side .cc-newchat .cc-nc-ic{background:transparent;box-shadow:none}
 .work-shell .cc-side .cc-sec,.work-shell .workspace-nav-group-title{
  padding:var(--space-16) var(--space-12) var(--space-8);font-size:12px;letter-spacing:0;
 }
@@ -109,15 +110,15 @@
 .work-shell .cp .cp-box.prompt-editor,
 .kodajan .ka-prompt .prompt-editor,
 .ns .ns-compose.prompt-editor{
- border-color:var(--reference-edge)!important;border-radius:var(--r-xl)!important;
- background:var(--clean-composer)!important;box-shadow:var(--reference-surface-shadow)!important;
- padding:var(--space-14) var(--space-14) var(--space-8)!important;
+ border-color:var(--reference-edge);border-radius:var(--r-xl);
+ background:var(--clean-composer);box-shadow:var(--reference-surface-shadow);
+ padding:var(--space-14) var(--space-14) var(--space-8);
 }
 .work-shell form.gbox.prompt-shell > .gin.prompt-editor:focus-within,
 .work-shell .cp .cp-box.prompt-editor:focus-within,
 .kodajan .ka-prompt .prompt-editor:focus-within,
 .ns .ns-compose.prompt-editor:focus-within{
- border-color:var(--clean-muted)!important;box-shadow:var(--reference-surface-shadow)!important;
+ border-color:var(--clean-muted);box-shadow:var(--reference-surface-shadow);
 }
 .prompt-editor .prompt-editor-actions :is(.gsend,.cp-send,.prompt-submit,.composer-mic,.cp-mic) > svg,
 .prompt-editor .prompt-editor-actions .attachment-menu > summary > svg{
@@ -169,7 +170,7 @@
 }
 .work-shell .studio-pane .studio-icon-bar :is(.studio-pane-menu,.studio-pane-grow,.studio-pane-back,.focus-history-toggle),
 .work-shell .studio-scene .ds-toolbar :is(.ds-close,button[aria-controls="scene-inspector"]):not([data-control-variant]){
- background:var(--reference-control)!important;box-shadow:var(--reference-control-shadow);
+ background:var(--reference-control);box-shadow:var(--reference-control-shadow);
  border:1px solid var(--reference-edge);border-radius:var(--radius-pill);
 }
 .work-shell .studio-pane > :is(.studio-icon-bar,.studio-context-bar),
@@ -194,7 +195,7 @@
 @media(min-width:821px){
  .app.work-shell:not(.nav-compact),
  .app.work-shell.studio-shell:not(.nav-compact){--shell-navigation-width:var(--workspace-nav-width)}
- .work-shell .work-bar > .work-mobile{display:none!important}
+ .work-shell .work-bar > .work-mobile{display:none}
 }
 @container workspace-bar (min-width:780px){
  .work-shell .work-bar:not(:has(#studio-utilities > .ws-head)) > .workspace-sections{
@@ -240,15 +241,17 @@
  .work-shell form.gbox.prompt-shell > .gin.prompt-editor,
  .work-shell .cp .cp-box.prompt-editor,
  .kodajan .ka-prompt .prompt-editor,
- .ns .ns-compose.prompt-editor{padding-inline:var(--space-10)!important}
+ .ns .ns-compose.prompt-editor{padding-inline:var(--space-10)}
 }
 @media(prefers-reduced-motion:reduce){
  .work-shell :is(.cc-tg,.cc-tg2,.workspace-mode-button,.workspace-assistant-button,.work-mobile),
- .work-shell .work-bar .cp-h :is(button,summary){animation:none!important;transition:none!important}
+ .work-shell .work-bar .cp-h :is(button,summary){animation:none;transition:none}
 }
 @media(forced-colors:active){
  .work-shell :is(.cc-tg,.cc-tg2,.workspace-mode-segments,.workspace-assistant-button,.work-mobile),
  .work-shell .composer-more.attachment-menu[open] > div,
- .prompt-editor{border:1px solid ButtonText!important;box-shadow:none!important}
+ .prompt-editor{border:1px solid ButtonText;box-shadow:none}
  .work-shell .workspace-mode-segments > button[aria-pressed="true"]{outline:2px solid Highlight;outline-offset:-2px}
+}
+
 }

@@ -1,3 +1,4 @@
+@layer components {
 /* Gitmapp v6.109.0 (Antigravity sade yüzeyler) — Çalışma paneli: sohbette tek satır iz, sağ panelde adım adım açıklama */
 .gm-trail{margin:6px 0 10px;max-width:100%;min-width:0}
 .gm-trail-btn{display:flex;align-items:center;gap:8px;width:100%;min-height:36px;padding:6px 10px;border:0;border-radius:10px;background:var(--gm-surface-tonal,var(--ag-surface,rgba(255,255,255,.04)));color:var(--spectrum-muted,var(--label2));font:inherit;font-size:13px;text-align:start;cursor:pointer;min-width:0}
@@ -74,3 +75,5 @@
 .gm-wp-auto{display:flex;align-items:center;gap:8px;margin-top:auto;padding:10px 12px;border:0;border-radius:10px;background:var(--gm-surface-tonal,transparent);font-size:12.5px;color:var(--spectrum-muted,var(--label2));min-height:36px;cursor:pointer}
 .gm-wp-auto input{width:16px;height:16px;accent-color:var(--spectrum-accent,currentColor)}
 @media(prefers-reduced-motion:reduce){.gm-trail[data-state="running"] .gm-trail-ic,.gm-wp-now::after,.gm-wp-now-dot::before,.gm-wp-shimmer{animation:none}.gm-wp-shimmer{-webkit-text-fill-color:currentColor;background:none}}
+
+}

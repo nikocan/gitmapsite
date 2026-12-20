@@ -1,3 +1,4 @@
+@layer components {
 /* Gitmapp v6.89.0 — Antigravity 2.0 Görsel Sadelik, Obsidyen/Kağıt İstem Kutusu,
  * @ Bağlam Menüsü, Model + Düşünme Seçici, Denetmen Kipi (Onaylı/Otomatik/Turbo) ve 3'lü Denetmen Karnesi.
  * Kabuk kapsamındadır; üretilen müşteri projelerinin önizleme iframe'ini asla etkilemez.
@@ -5,27 +6,27 @@
 
 /* 1. Antigravity Serene Prompt Box — eski dönen konik çerçeve yerine duru 1px obsidyen/kağıt yüzey */
 .app.work-shell .gbox.prompt-shell {
-  background: var(--spectrum-panel) !important;
-  border: 1px solid var(--spectrum-line) !important;
-  border-radius: 18px !important;
-  padding: 6px 10px 8px !important;
-  animation: none !important;
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.14) !important;
+  background: var(--spectrum-panel);
+  border: 1px solid var(--spectrum-line);
+  border-radius: 18px;
+  padding: 6px 10px 8px;
+  animation: none;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.14);
   transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
 }
 
 .app.work-shell .gbox.prompt-shell::before {
-  display: none !important;
-  content: none !important;
+  display: none;
+  content: none;
 }
 
 .app.work-shell .gbox.prompt-shell:focus-within {
-  border-color: color-mix(in srgb, var(--spectrum-accent) 52%, var(--spectrum-line)) !important;
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--spectrum-accent) 14%, transparent), 0 8px 28px rgba(0, 0, 0, 0.18) !important;
+  border-color: color-mix(in srgb, var(--spectrum-accent) 52%, var(--spectrum-line));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--spectrum-accent) 14%, transparent), 0 8px 28px rgba(0, 0, 0, 0.18);
 }
 
 :root[data-appearance="light"] .app.work-shell .gbox.prompt-shell {
-  box-shadow: 0 4px 18px rgba(15, 23, 42, 0.06) !important;
+  box-shadow: 0 4px 18px rgba(15, 23, 42, 0.06);
 }
 
 /* 2. Antigravity Sol Kenar Çubuğu Hızlı Yüzeyleri (Otomasyonlar / Özelleştirmeler / Denetmen & Görevler) */
@@ -40,7 +41,7 @@
 
 .app.work-shell .ag-side-quick .ag-sq-btn {
   min-height: 36px;
-  padding: 6px 10px !important;
+  padding: 6px 10px;
   gap: 10px;
   font-size: 13.5px;
   font-weight: 500;
@@ -1482,7 +1483,9 @@ button.ag-tele-chip {
   .ag-user-msg-actions,
   .gm-wallet-pill,
   .gm-fs-card {
-    transition: none !important;
-    transform: none !important;
+    transition: none;
+    transform: none;
   }
+}
+
 }

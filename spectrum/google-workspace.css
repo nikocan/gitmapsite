@@ -1,3 +1,4 @@
+@layer features {
 .gws-card {
   margin-top: 16px;
   padding: 20px;
@@ -268,4 +269,6 @@
   .gws-drawer {
     padding: 14px;
   }
+}
+
 }

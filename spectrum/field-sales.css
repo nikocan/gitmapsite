@@ -1,3 +1,4 @@
+@layer features {
 /* Saha Satış Özel Tam-Ekran iPad Stüdyosu ve Saha Kontrol Merkezi (v9.4.0)
    Ferah, dingin ve geniş yüzeyler (yan vurgu çizgisi yok), tek satır komuta çubuğu,
    geniş canlı önizleme tuvali, native <dialog> galeriler ve iPad/masaüstü dokunmatik ergonomi. */
@@ -11,22 +12,22 @@
 
 /* Saha temsilcisine özel ferah, kabuksuz tam-ekran çalışma alanı */
 body:has(.fs-wrap.is-dedicated,.fs-wrap.is-customer) :is(.desktop-nav-rail,#workspace-navigation,aside.side,.sb,.work-bar,.gm-dot-float-wrap,.gm-dot-launcher){
-  display:none!important;
+  display:none;
 }
 body:has(.fs-wrap.is-customer) .gm-mp-orb{
-  display:none!important;
+  display:none;
 }
 body:has(.fs-wrap.is-dedicated,.fs-wrap.is-customer) .app{
-  --shell-navigation-width:0px!important;
-  grid-template-columns:1fr!important;
-  padding-left:0!important;
+  --shell-navigation-width:0px;
+  grid-template-columns:1fr;
+  padding-left:0;
 }
 body:has(.fs-wrap.is-dedicated,.fs-wrap.is-customer) .main{
-  contain:none!important;transform:none!important;filter:none!important;
-  left:0!important;margin:0!important;padding:0!important;width:100%!important;max-width:none!important;
+  contain:none;transform:none;filter:none;
+  left:0;margin:0;padding:0;width:100%;max-width:none;
 }
 body:has(.fs-wrap.is-dedicated,.fs-wrap.is-customer) .view-in{
-  padding:0!important;margin:0!important;
+  padding:0;margin:0;
 }
 .fs-wrap.is-dedicated{
   position:fixed;inset:0;z-index:1200;max-width:none;width:100%;
@@ -56,7 +57,7 @@ body:has(.fs-wrap.is-dedicated,.fs-wrap.is-customer) .view-in{
   display:flex;align-items:center;gap:6px;flex-wrap:nowrap;flex-shrink:0;
 }
 .fs-back-btn{
-  padding:0 10px 0 7px!important;font-weight:700!important;flex-shrink:0;
+  padding:0 10px 0 7px;font-weight:700;flex-shrink:0;
 }
 .fs-bar-more-wrap{
   position:relative;flex-shrink:0;
@@ -749,4 +750,6 @@ dialog.fs-modal.is-hub-dialog{
 }
 @media (prefers-reduced-motion:reduce){
   .fs-btn,.fs-nav-pill,.fs-deal-card,.fs-session-card,.fs-kpi,.fs-today-kpi,.fs-tpl-chip,.fs-preview-stage iframe,.fs-canvas-viewport iframe,.fs-budget-fill,.fs-voice-meter-fill{transition:none}
+}
+
 }

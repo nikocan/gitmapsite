@@ -1,3 +1,4 @@
+@layer components {
 /* Gitmapp v9.50.0 — Editoryal Vitrin (Keşfet, Şablon Galerisi, Şablonlar)
  * K2b & K2c uyumlu: yan vurgu çizgisi yok, kalın alt/üst çizgi yok, sert gölge çizgisi yok,
  * odak göstergesi yumuşak ışımayla (zorunlu renkler kipinde Highlight korunur).
@@ -276,7 +277,7 @@
   font: 700 11px/1.2 Inter, system-ui, sans-serif;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.88) !important;
+  color: rgba(255, 255, 255, 0.88);
   margin-bottom: 6px;
 }
 .gm-es-bento-copy h2,
@@ -284,7 +285,7 @@
   margin: 0;
   font: 780 clamp(22px, 2.8vw, 34px)/1.08 Inter, system-ui, sans-serif;
   letter-spacing: -0.032em;
-  color: #ffffff !important;
+  color: #ffffff;
   text-shadow: 0 2px 14px rgba(0, 0, 0, 0.28);
   text-wrap: balance;
   max-width: 18ch;
@@ -297,7 +298,7 @@
 :is(html, body, #root) :is(.gm-es-bento-sub, .gm-es-side-copy p) {
   margin: 7px 0 0;
   font: 460 13.5px/1.4 Inter, system-ui, sans-serif;
-  color: rgba(255, 255, 255, 0.9) !important;
+  color: rgba(255, 255, 255, 0.9);
   max-width: 44ch;
 }
 .gm-es-bento.is-compact .gm-es-bento-sub,
@@ -313,7 +314,7 @@
   margin: 0;
   font: 760 clamp(20px, 2.1vw, 26px)/1.12 Inter, system-ui, sans-serif;
   letter-spacing: -0.028em;
-  color: #ffffff !important;
+  color: #ffffff;
   text-shadow: 0 2px 12px rgba(0, 0, 0, 0.3);
 }
 
@@ -598,18 +599,18 @@
 .gm-es-tpl-card {
   display: flex;
   flex-direction: column;
-  padding: 0 !important;
-  border-radius: 18px !important;
+  padding: 0;
+  border-radius: 18px;
   overflow: hidden;
-  background: var(--es-surface) !important;
-  border: 1px solid var(--es-hairline) !important;
+  background: var(--es-surface);
+  border: 1px solid var(--es-hairline);
   box-shadow: 0 8px 24px -14px rgba(4, 7, 15, 0.35);
   transition: transform 0.2s ease, border-color 0.18s ease, box-shadow 0.2s ease;
   min-width: 0;
 }
 .gm-es-tpl-card:hover {
   transform: translateY(-2px);
-  border-color: color-mix(in srgb, var(--es-accent) 42%, var(--es-hairline)) !important;
+  border-color: color-mix(in srgb, var(--es-accent) 42%, var(--es-hairline));
   box-shadow: 0 14px 32px -14px rgba(4, 7, 15, 0.45);
 }
 .gm-es-tpl-media {
@@ -862,7 +863,7 @@
   .gm-es-tpl-card,
   .gm-es-dock-btn,
   .gm-es-pill-btn {
-    transition: none !important;
+    transition: none;
   }
   .gm-es-bento-main:hover .gm-es-bento-img,
   .gm-es-bento-side:hover .gm-es-bento-img,
@@ -871,7 +872,7 @@
   .gm-es-tpl-card:hover .gm-es-tpl-img,
   .gm-es-tpl-card:hover,
   .gm-es-dock-btn:hover {
-    transform: none !important;
+    transform: none;
   }
 }
 
@@ -1314,3 +1315,5 @@
   }
 }
 
+
+}
