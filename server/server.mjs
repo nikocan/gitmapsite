@@ -40,6 +40,7 @@ import { evaluateProductionHarness, registerProductionHarness } from "./producti
 import { registerAssistantEval } from "./assistant-eval.mjs";
 import { auditGamePlaytestReadiness, registerGamePlaytest } from "./game-playtest.mjs";
 import { DESIGN_POLICY, designRule, existingDesignRule, DESIGN_CHOICES, designValues, cleanDesignProfile, designProfileRule } from "./design-policy.mjs";
+import { hasDesignIntent } from "./design-intelligence.mjs";
 import { registerDesignSkills } from "./design-skills.mjs";
 import { registerCapLab } from "./cap-lab.mjs";
 import { registerCodeAgent } from "./code-agent.mjs";
@@ -1493,8 +1494,9 @@ function extractEdit(text, cur, meta, prepared = null) {
     restored = r.html;
   }
   need(r.ok > 0, 502, "Değişiklik mevcut koda yerleştirilemedi. İsteği biraz daha açık yazıp tekrar dene; kredin düşmedi.");
+  need(r.miss === 0, 502, `Modelin ürettiği ${r.ok + r.miss} değişiklik parçasından ${r.miss} tanesi mevcut kodla eşleşmedi; sayfanın bozulmaması için yarım yama uygulanmadı. Tekrar dene; kredin düşmedi.`);
   const title = (restored.match(/<title>([^<]{1,120})<\/title>/i) || [])[1] || null;
-  return { html: restored, summary: (sm ? sm[1].trim() : "Değişiklik uygulandı.") + (r.miss ? " (" + r.miss + " küçük parça eşleşmediği için atlandı.)" : ""), title, patched: r.ok, ...(r.miss ? { unappliedPatches: r.miss } : {}) };
+  return { html: restored, summary: sm ? sm[1].trim() : "Değişiklik uygulandı.", title, patched: r.ok };
 }
 function extractHtml(text, meta) {
   let t = text.trim().replace(/^```(?:html)?\s*/i, "").replace(/```\s*$/i, "");
@@ -2034,7 +2036,12 @@ route("POST", "/api/ai/generate", async (ctx) => {
   const tokens = str(body.tokens, 1500, "Tasarım sistemi");
   const img = imageParts(body);
   const backendWanted = kind === "app" || detectBackendIntent(plan || prompt);
-  const patch = Boolean(cur && cur.length >= PATCH_MIN && !refConversion);
+  const designHeavy = Boolean(
+    hasDesignIntent(plan || prompt) ||
+    /\b(?:tasar[ıi]m|stil|kontrast|tipografi|premium|yerle[şs]im|d[üu]zen|mobil\s*uyum|navigasyon|men[üu]|ikon|svg|bozuk|[üu]st\s*[üu]ste|g[öo]r[üu]n[üu]m)\b/i.test(plan || prompt) ||
+    (cur && img.parts.length > 0)
+  );
+  const patch = Boolean(cur && cur.length >= PATCH_MIN && !refConversion && !(designHeavy && cur.length <= 28000));
   const rt = await resolveRoute(user, body, req, "build", {
     orchestrationContext: {
       hasExistingHtml: Boolean(cur && !refConversion),
@@ -2046,6 +2053,7 @@ route("POST", "/api/ai/generate", async (ctx) => {
       hasImages: img.parts.length > 0,
       domainPivot,
       hasBackendIntent: backendWanted,
+      designHeavy,
     },
   });
   if (!rt.reasoningEffort && agIntent.policy === "turbo") rt.reasoningEffort = agIntent.recommendedEffort;
@@ -2211,6 +2219,10 @@ route("POST", "/api/ai/generate", async (ctx) => {
     const rawOut = patch ? extractEdit(text, cur, { model, finish }, prepared) : extractHtml(text, { model, finish });
     if (!patch && prepared?.compacted) rawOut.html = restoreHtmlPlaceholders(rawOut.html, prepared.placeholders);
     const healed = ((cur && !refConversion) || body.settings?.autoHeal === false) ? { html: rawOut.html, healed: [] } : healArtifactMarkup(rawOut.html, { kind });
+    if (cur && !refConversion && body.settings?.autoHeal !== false && /<\/head>/i.test(healed.html) && !/data-gm-heal-overflow/i.test(healed.html) && /<(?:button|a|nav)\b[^>]*>[\s\S]{0,600}?<svg\b(?![^>]*\b(?:width|height)\s*=)[^>]*>/i.test(healed.html)) {
+      healed.html = healed.html.replace(/<\/head>/i, `<style data-gm-heal-overflow="1">html,body{max-width:100%;overflow-x:clip}img,svg,video,canvas{max-width:100%}button svg:not([width]):not([height]),a svg:not([width]):not([height]),nav svg:not([width]):not([height]),[role="tab"] svg:not([width]):not([height]){width:20px;height:20px;max-width:24px;max-height:24px;flex-shrink:0}</style>\n</head>`);
+      healed.healed = [...healed.healed, "Boyutsuz simge SVG'lere güvenli üst sınır (20–24px) eklendi"];
+    }
     rawOut.html = healed.html;
     const repaired = await repairScripts(rt, rawOut);
     const out = await verifyAndRepairRuntime(rt, repaired, { kind, prompt: plan || prompt, settings: body.settings });

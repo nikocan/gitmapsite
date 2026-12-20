@@ -352,8 +352,15 @@ const ContentReportDialog=p=>p.open?React.createElement(LazyContentReportDialog,
 const AdminComplianceReports=lazyView("download-legal",()=>getGmDlLegal()?.AdminComplianceReports,"Uyumluluk raporları yükleniyor…");
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.52.12";
+const VERSION="9.52.13";
 const CHANGELOG=[
+ {v:"9.52.13",date:"2026-12-20",items:[
+  "Neon Orkestra tasarım yönlendirmesi ve model eşleştirmesi güçlendirildi (server/antigravity-agent.mjs, server/neon-orchestrator.mjs, server/server.mjs): -lite/-exp/-preview düşüşleri filtrelendi; görsel tasarım, yerleşim, kontrast ve tipografi düzenlemeleri artık doğrudan güçlü Neon Planlayıcıya yönlendiriliyor.",
+  "Harici Tailwind CDN zorunluluğu kaldırılıp çevrimdışı çalışan yerel <style> CSS kuralına geçildi (server/prompts.mjs); boyutsuz düğme/gezinme SVG ikonları için güvenli 20–24px üst sınırı ve tekil gezinme kuralı eklendi.",
+  "Yarım kalan <<<ARA/>>>YAZ yamaları artık atomik olarak reddediliyor; eşleşmeyen parça varsa bozuk HTML uygulanmaz ve kredi düşmez.",
+  "Headless Chromium doğrulayıcısına mobil (390×844) yatay taşma, dev SVG, üst üste binen düğme, çift gezinme (<nav>), düşük kontrast ve yüklenemeyen stil kaynağı kontrolleri eklendi (server/runtime-verifier.mjs).",
+  "Oti artık canlı önizleme QA bulgularını (previewQa) doğrudan okuyor ve doğrulanmamış görsel övgüler yerine gerçek sorunları bildiriyor (server/dot-brain.mjs, spectrum/seven-tools.js, spectrum/seven-studio.js)."
+ ]},
  {v:"9.52.12",date:"2026-12-20",items:[
   "Arayüz sözlüğü (docs/ARAYUZ-SOZLUGU.md) ve K10 (arayuz-dili) kural kapısı eklendi: eş anlamlı yığmaları, robotik çeviri ifadeleri, kişisel depo örnekleri ve iç motor adları otomatik denetlenir.",
   "Yinelenen başlık ve düğmeler temizlendi: Yan sohbet panelindeki tekrar başlık, Oti bölünmüş ekrandaki yinelenen başlık/durum yazıları, Yayın sekmesindeki tekrar eden Dallar/Sunucu düğmeleri ve Çalışılan Depolar penceresindeki aktif proje çipi kaldırıldı.",
@@ -3304,7 +3311,7 @@ function App(){
    return s.readStudioFlow?.()||null;
   },
   live:id=>{const studio=window.__gmStudio;if(dotStudio.current()?.id!==id)return null;
-   return {busy:!!studio?.calisiyor,lastRun:studio?.lastRun||null,recent:studio?.son||[]};},
+   return {busy:!!studio?.calisiyor,lastRun:studio?.lastRun||null,recent:studio?.son||[],previewQa:studio?.previewQa||null};},
   previewHtml:()=>window.__gmStudio?.getPreviewHtml?.()||"",
   commitHtml:()=>window.__gmStudio?.getHtml?.()||"",
   configure:async action=>{const act=String(action||"");

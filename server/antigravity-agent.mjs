@@ -275,6 +275,35 @@ export function getAntigravityProfile(modelId) {
   return PROFILE_MAP.get(String(modelId || "").trim().toLowerCase()) || null;
 }
 
+const DEGRADED_MODEL_RE = /(?:^|[-/.])(?:lite|nano|exp|experimental|thinking-exp)(?:[-.]|$)/i;
+const PREVIEW_MODEL_RE = /(?:^|[-/.])preview(?:[-.]|$)|-\d{2}-\d{2}$|-\d{4}$/i;
+
+function modelVersionScore(id) {
+  const m = String(id || "").match(/(?:gemini|claude|gpt|sonnet|opus|haiku)[-/a-z]*?(\d+)(?:\.(\d+))?/i);
+  if (!m) return 0;
+  return Number(m[1]) * 100 + Number(m[2] || 0);
+}
+
+function pickBestMatchedModel(candidates) {
+  if (!Array.isArray(candidates) || !candidates.length) return null;
+  const direct = candidates.filter((id) => !id.includes("/"));
+  let pool = direct.length ? direct : candidates;
+  const nonDegraded = pool.filter((id) => !DEGRADED_MODEL_RE.test(id));
+  if (nonDegraded.length) pool = nonDegraded;
+  const stable = pool.filter((id) => !PREVIEW_MODEL_RE.test(id));
+  if (stable.length) pool = stable;
+  let best = pool[pool.length - 1];
+  let bestScore = modelVersionScore(best);
+  for (let i = pool.length - 2; i >= 0; i--) {
+    const sc = modelVersionScore(pool[i]);
+    if (sc > bestScore) {
+      bestScore = sc;
+      best = pool[i];
+    }
+  }
+  return best;
+}
+
 export function resolveAntigravityModel(requestedId, availableIds = [], envOverrides = {}) {
   const raw = String(requestedId || "").trim();
   if (!isAntigravityProfileId(raw)) return null;
@@ -294,14 +323,12 @@ export function resolveAntigravityModel(requestedId, availableIds = [], envOverr
     for (const matcher of profile.matchers) {
       const candidates = ids.filter((id) => matcher.test(id));
       if (candidates.length) {
-        const direct = candidates.filter((id) => !id.includes("/"));
-        const pool = direct.length ? direct : candidates;
-        resolved = pool[pool.length - 1];
+        resolved = pickBestMatchedModel(candidates);
         break;
       }
     }
   }
-  if (!resolved) resolved = ids[0];
+  if (!resolved) resolved = pickBestMatchedModel(ids) || ids[0];
   return { profile, resolvedModel: resolved, defaultEffort: profile.defaultEffort };
 }
 
@@ -824,12 +851,14 @@ export function healArtifactMarkup(rawHtml, { kind = "app" } = {}) {
     healed.push("Eksik sayfa başlığı (<title>) eklendi");
   }
 
-  // 3. Yatay taşmayı önleyen güvenli CSS koruması ekle (rapora yalnız geniş sabit boyut riski varsa yaz)
+  // 3. Yatay taşmayı ve boyutsuz SVG ikon şişmesini önleyen güvenli CSS koruması ekle
+  const hasUnsizedControlSvg = /<(?:button|a|nav)\b[^>]*>[\s\S]{0,600}?<svg\b(?![^>]*\b(?:width|height)\s*=)[^>]*>/i.test(html);
   if (/<\/head>/i.test(html) && !/data-gm-heal-overflow/i.test(html)) {
     const hasWideFixedRule = /(?:min-)?width\s*:\s*(?:[6-9]\d{2}|\d{4,})px/i.test(html);
-    const overflowCss = `<style data-gm-heal-overflow="1">html,body{max-width:100%;overflow-x:clip}img,svg,video,canvas{max-width:100%}</style>`;
+    const overflowCss = `<style data-gm-heal-overflow="1">html,body{max-width:100%;overflow-x:clip}img,svg,video,canvas{max-width:100%}button svg:not([width]):not([height]),a svg:not([width]):not([height]),nav svg:not([width]):not([height]),[role="tab"] svg:not([width]):not([height]){width:20px;height:20px;max-width:24px;max-height:24px;flex-shrink:0}</style>`;
     html = html.replace(/<\/head>/i, overflowCss + "\n</head>");
     if (hasWideFixedRule) healed.push("Taşma koruması (overflow-x: clip) uygulandı");
+    if (hasUnsizedControlSvg) healed.push("Boyutsuz simge SVG'lere güvenli üst sınır (20–24px) eklendi");
   }
 
   // 4. Sadece ikon veya boş metinli düğmelere erişilebilirlik etiketi ekle
@@ -1062,10 +1091,15 @@ export function auditArtifactWithSupervisors(rawHtml, { kind = "app", blueprint 
     (btn) => !/aria-label\s*=|title\s*=/i.test(btn) && !/>[^<]{2,}</.test(btn)
   ).length;
 
+  const hasTailwindCdnOnly = /<script\b[^>]*src\s*=\s*["']https:\/\/cdn\.tailwindcss\.com/i.test(cleanHtml) && !/<style\b/i.test(cleanHtml.replace(/<style\b[^>]*data-gm-heal-overflow[^>]*>[\s\S]*?<\/style>/gi, ""));
+  const hasUnguardedControlSvg = !/data-gm-heal-overflow/i.test(cleanHtml) && /<(?:button|a|nav)\b[^>]*>[\s\S]{0,600}?<svg\b(?![^>]*\b(?:width|height)\s*=)[^>]*>/i.test(cleanHtml);
+
   const uxChecks = [
     { id: "security", label: "Sır ve anahtar sızıntı taraması", status: !hasSecretLeak ? "passed" : "failed", detail: !hasSecretLeak ? "Kod içinde açık API anahtarı bulunmadı." : "Kod içinde gizli anahtara benzeyen dizge tespit edildi!" },
     { id: "viewport", label: "Mobil ve masaüstü duyarlı görünüm", status: hasViewport ? "passed" : "warn", detail: hasViewport ? "Responsive viewport tanımlı." : "Viewport etiketi eksik." },
     { id: "a11y", label: "Erişilebilir düğme etiketleri", status: unlabeledButtons === 0 ? "passed" : "warn", detail: unlabeledButtons === 0 ? "İkon düğmeler erişilebilir etikete sahip." : `${unlabeledButtons} simge düğmesinde aria-label eksik olabilir.` },
+    ...(hasTailwindCdnOnly ? [{ id: "offline-css", label: "Çevrimdışı stil güvenliği", status: "warn", detail: "Yerel <style> yedeği olmadan cdn.tailwindcss.com kullanılıyor; çevrimdışı veya sandbox önizlemede düzen bozulabilir." }] : []),
+    ...(hasUnguardedControlSvg ? [{ id: "svg-sizing", label: "Simge SVG boyut güvenliği", status: "warn", detail: "Düğme/gezinme içinde width/height özniteliği olmayan satır içi <svg> bulundu; ikonlar aşırı büyüyebilir." }] : []),
   ];
 
   const allChecks = [...archChecks, ...engChecks, ...uxChecks];
