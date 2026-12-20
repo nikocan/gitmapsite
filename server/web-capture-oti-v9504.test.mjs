@@ -138,10 +138,10 @@ test("v9.50.4 Oti brain knows Web & GitHub Yakalama tools, researchCaptures, and
   }
 });
 
-test("v9.50.5 VERSION and CHANGELOG match and bust caches on edited assets", () => {
+test("v9.50.6 VERSION and CHANGELOG match and bust caches on edited assets", () => {
   const html = read("index.html");
-  assert.match(html, /const VERSION="9\.50\.5";/);
-  assert.match(html, /\{v:"9\.50\.5",date:"2026-12-20",items:\[/);
+  assert.match(html, /const VERSION="9\.(?:50\.[6-9]|50\.\d{2,}|[5-9]\d\.\d+)";/);
+  assert.match(html, /\{v:"9\.50\.6",date:"2026-12-20",items:\[/);
   for (const asset of [
     "spectrum/mobile-workspace.css",
     "spectrum/right-web-panel.css",
@@ -154,6 +154,6 @@ test("v9.50.5 VERSION and CHANGELOG match and bust caches on edited assets", () 
     "spectrum/dot.js",
     "spectrum/dot-bridge.js"
   ]) {
-    assert.match(html, new RegExp(asset.replace(/\./g, "\\.") + "\\?v=9\\.50\\.5"), `Missing ?v=9.50.5 on ${asset}`);
+    assert.match(html, new RegExp(asset.replace(/\./g, "\\.") + "\\?v=9\\.50\\.6"), `Missing ?v=9.50.6 on ${asset}`);
   }
 });

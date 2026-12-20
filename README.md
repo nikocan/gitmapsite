@@ -16,7 +16,7 @@ Bu bölüm ve [OpenAI geçiş sözleşmesi](docs/OPENAI-GECISI.md) güncel 9.0 d
 
 # Gitmapsite — Uygulama Dünyası
 
-## Web & GitHub Yakalama, Görsel Arama ve Ortak Sepet (v9.50.5)
+## Web & GitHub Yakalama, Görsel Arama ve Ortak Sepet (v9.50.6)
 
 ### Nerede
 - Sunucu: `server/web-github-research.mjs` (`registerWebGithubResearch`, `server/server.mjs` içinde bağlı).
