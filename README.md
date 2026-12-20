@@ -16,6 +16,22 @@ Bu bölüm ve [OpenAI geçiş sözleşmesi](docs/OPENAI-GECISI.md) güncel 9.0 d
 
 # Gitmapsite — Uygulama Dünyası
 
+## Yayın Öncesi Güvenlik & Hazırlık Kalkanı ve Kod/Veri Geri Alma (v9.50.13)
+
+### Nerede
+- Sunucu: `server/publish-shield.mjs` (`registerPublishShield`, `auditPublishReadiness`, `applySafePublishFixes`, `isServiceRoleKey`), `server/publish-hosting.mjs`, `server/server.mjs`.
+- Arayüz: `spectrum/publish-center.js`, `spectrum/publish-center.css`.
+- Yol haritası: `docs/YOL-HARITASI-2027.md`.
+
+### Ne yapar
+- **Çok Katmanlı Yayın Kalkanı (`GET /api/apps/:id/shield`):** Gizli anahtar sızıntısını (`service_role` JWT, API/webhook anahtarları, AWS anahtarı, özel anahtar bloğu), HTML/JS sözdizimini, `target="_blank"` `rel="noopener"` güvenliğini, karma `http://` dış kaynakları, `GitmappAuth` / `owner_id` izolasyonunu, Supabase RLS hatırlatmasını, SEO/viewport etiketlerini ve tasarım özgünlüğünü denetler. Kritik sır sızıntısında `POST /api/apps/:id/publish` yayını HTTP 422 ile durdurur.
+- **0 Kredili Otomatik Düzeltme (`POST /api/apps/:id/shield/fix`):** Eksik SEO/viewport/dil/OpenGraph etiketleri, `rel="noopener noreferrer"` ve güvenli `https://` yükseltmelerini tek tıkla ve değişiklik öncesi otomatik `pre_fix` yedeği alarak uygular.
+- **Yayın Öncesi Canlı Tarayıcı Testi (`POST /api/apps/:id/shield/runtime`):** Mevcut `server/runtime-verifier.mjs` headless Chromium doğrulayıcısını isteğe bağlı çalıştırıp sonucu `app_shield_runs` tablosunda saklar; taslak değişirse `Eski test` uyarısı verir.
+- **Kod + `GitmappDB` Anlık Görüntüleri (`GET/POST /api/apps/:id/snapshots`, `POST .../restore`, `DELETE ...`):** Her yayında, otomatik düzeltmede ve geri alma öncesinde HTML ile birlikte `app_data` ve `app_records` (`owner_id` dahil; `app_users` parola özetleri hariç) yedeği alır (proje başına en yeni 25 kayıt). Yalnız kodu veya kod + veriyi birlikte, geri alma öncesi otomatik `pre_restore` yedeğiyle geri yükler.
+
+### Testler
+`node --test server/publish-shield.test.mjs server/publish-hosting.test.mjs server/releases.test.mjs server/app-backend.test.mjs`
+
 ## Web & GitHub Yakalama, Görsel Arama ve Ortak Sepet (v9.50.6)
 
 ### Nerede

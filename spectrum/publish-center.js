@@ -39,6 +39,11 @@ window.GitmappPublishCenter = function ({
     const [rsVer, setRsVer] = useState(0);
     const [candHtml, setCandHtml] = useState(null);
     const [secExpanded, setSecExpanded] = useState(false);
+    const [snapshots, setSnapshots] = useState([]);
+    const [snapLabel, setSnapLabel] = useState("");
+    const [restoreConfirm, setRestoreConfirm] = useState(null);
+    const [runtimeBusy, setRuntimeBusy] = useState(false);
+    const [runtimeRes, setRuntimeRes] = useState(null);
 
     // Yayın / SEO form durumu
     const [slug, setSlug] = useState(app.slug || slugify2(app.title));
@@ -127,6 +132,10 @@ window.GitmappPublishCenter = function ({
           setCat(j.app.category || "diger");
           setPrice(j.app.price || 0);
         }
+        if (j?.security) {
+          if (j.security.status === "block") setSecExpanded(true);
+          if (j.security.runtimeCheck) setRuntimeRes(j.security.runtimeCheck);
+        }
         if (j?.backend) {
           setBackendMode(j.backend.mode || "gitmapp_cloud");
           if (j.backend.supabase?.url) setSupabaseUrl(j.backend.supabase.url);
@@ -137,12 +146,23 @@ window.GitmappPublishCenter = function ({
       } catch {}
     }
 
+    async function loadSnapshots() {
+      if (!auth?.user || !a?.id) return;
+      try {
+        const j = await api("GET", `/api/apps/${encodeURIComponent(a.id)}/snapshots`);
+        if (Array.isArray(j?.snapshots)) setSnapshots(j.snapshots);
+      } catch {}
+    }
+
     useEffect(() => {
       if (!a?.id || !auth?.user) return;
       let alive = true;
       loadHostingSnapshot();
       api("GET", `/api/apps/${encodeURIComponent(a.id)}/releases`).then((j) => {
         if (alive) setRs(j);
+      }).catch(() => {});
+      api("GET", `/api/apps/${encodeURIComponent(a.id)}/snapshots`).then((j) => {
+        if (alive && Array.isArray(j?.snapshots)) setSnapshots(j.snapshots);
       }).catch(() => {});
       api("GET", `/api/deploy/hostinger/config?appId=${encodeURIComponent(a.id)}`).then((j) => {
         if (!alive || !j?.config) return;
@@ -259,6 +279,79 @@ window.GitmappPublishCenter = function ({
       await api("POST", `/api/apps/${a.id}/releases/${id}/restore`);
       setRsVer((v) => v + 1);
       setNotice({ text: `Yayın #${id} geri yüklendi.` });
+    });
+
+    const applyShieldFixes = (fixIds = ["all"]) => run("shieldfix", async () => {
+      const j = await api("POST", `/api/apps/${a.id}/shield/fix`, { fixIds });
+      if (j?.changed && typeof j.html === "string") {
+        upd({ ...a, html: j.html });
+        onHtmlUpdated?.(a.id, j.html);
+        window.dispatchEvent(new CustomEvent("gm:app-html-updated", { detail: { appId: a.id, html: j.html } }));
+        setCandHtml(null);
+      }
+      await loadHostingSnapshot();
+      setRsVer((v) => v + 1);
+      setNotice({
+        text: j?.changed
+          ? `Güvenli iyileştirmeler ücretsiz uygulandı (${(j.applied || []).join(", ")}). Değişiklik öncesi otomatik yedek alındı.`
+          : "Uygulanabilir ek otomatik düzeltme bulunamadı."
+      });
+    });
+
+    const runRuntimeCheck = async () => {
+      if (runtimeBusy || busy) return;
+      setRuntimeBusy(true);
+      setNotice(null);
+      try {
+        const j = await api("POST", `/api/apps/${a.id}/shield/runtime`);
+        if (j?.runtimeCheck) setRuntimeRes(j.runtimeCheck);
+        if (j?.security) setHosting((prev) => prev ? { ...prev, security: j.security } : prev);
+        const rc = j?.runtimeCheck;
+        if (rc?.skipped) {
+          setNotice({ text: "Sunucuda Chromium bulunamadı; tarayıcı testi atlandı." });
+        } else if (rc?.passed) {
+          setNotice({ text: `Tarayıcı testi geçti (${rc.durationMs || 0} ms) — kritik JS hatası veya boş ekran yok.` });
+        } else {
+          setNotice({ error: true, text: `Tarayıcı testi ${(rc?.issues || []).length} sorun yakaladı. Ayrıntıları incele.` });
+        }
+      } catch (e) {
+        setNotice({ error: true, text: e?.message || "Tarayıcı testi çalıştırılamadı." });
+      } finally {
+        setRuntimeBusy(false);
+      }
+    };
+
+    const createSnapshot = (e) => {
+      e?.preventDefault();
+      return run("snapnew", async () => {
+        const label = snapLabel.trim() || "Manuel yedek";
+        const j = await api("POST", `/api/apps/${a.id}/snapshots`, { label });
+        setSnapLabel("");
+        await loadSnapshots();
+        setNotice({ text: `Anlık görüntü #${j?.snapshot?.id || ""} kaydedildi (Kod + GitmappDB).` });
+      });
+    };
+
+    const executeSnapshotRestore = (snapId, restoreData) => run("snaprs:" + snapId, async () => {
+      const j = await api("POST", `/api/apps/${a.id}/snapshots/${snapId}/restore`, {
+        restoreCode: true,
+        restoreData: !!restoreData
+      });
+      setRestoreConfirm(null);
+      if (typeof j?.html === "string") {
+        upd({ ...a, html: j.html });
+        onHtmlUpdated?.(a.id, j.html);
+        window.dispatchEvent(new CustomEvent("gm:app-html-updated", { detail: { appId: a.id, html: j.html } }));
+        setCandHtml(null);
+      }
+      await loadHostingSnapshot();
+      await loadSnapshots();
+      setRsVer((v) => v + 1);
+      setNotice({
+        text: restoreData
+          ? `Anlık görüntü #${snapId} (Kod + ${j?.restored?.recordsCount || 0} kayıt, ${j?.restored?.kvCount || 0} anahtar) geri yüklendi. Önceki durum #${j?.safetySnapshotId || ""} olarak yedeklendi.`
+          : `Anlık görüntü #${snapId} kodu geri yüklendi. Önceki durum #${j?.safetySnapshotId || ""} olarak yedeklendi.`
+      });
     });
 
     const toggleCandidatePreview = async () => {
@@ -617,35 +710,89 @@ window.GitmappPublishCenter = function ({
 
               ${security && (() => {
                 const checks = Array.isArray(security.checks) ? security.checks : [];
+                const fixableChecks = checks.filter((c) => c.fixable && c.severity !== "pass");
+                const rc = runtimeRes || security.runtimeCheck || null;
+                const CAT_LABEL = {
+                  security: "Güvenlik",
+                  isolation: "İzolasyon",
+                  code: "Kod",
+                  seo: "SEO",
+                  quality: "Özgünlük"
+                };
+                const shieldCls = security.status === "block" ? "is-block" : security.status === "warn" ? "is-warn" : "is-ok";
                 return html`
-                  <section class="pc-sec-bar" aria-label="Yayın öncesi güvenlik ve kalite denetimi">
-                    <div style=${{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
-                      <span class=${"pc-badge " + (security.status === "block" ? "err" : security.status === "warn" ? "warn" : "ok")}>
-                        <${Icon} n=${security.status === "block" ? "alert" : "shield"} s=${12}/>
-                        ${security.status === "block" ? "Kritik Güvenlik Uyarısı" : security.status === "warn" ? `Denetim: ${security.score}/100` : `Güvenlik & Kalite Tam · ${security.score}/100`}
-                      </span>
-                      <span class="pc-help">${checks[0]?.title || "Güvenlik ve yayın denetimi"}</span>
+                  <section class=${"pc-shield-card " + shieldCls} aria-label="Yayın öncesi güvenlik ve hazırlık kalkanı">
+                    <div class="pc-shield-head">
+                      <div style=${{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+                        <span class=${"pc-badge " + (security.status === "block" ? "err" : security.status === "warn" ? "warn" : "ok")}>
+                          <${Icon} n=${security.status === "block" ? "alert" : "shield"} s=${12}/>
+                          ${security.status === "block" ? "Yayın Engellendi" : security.status === "warn" ? `Öneriler Var · ${security.score}/100` : `Yayına Hazır · ${security.score}/100`}
+                        </span>
+                        <span class="pc-help">
+                          ${security.status === "block"
+                            ? (checks.find((c) => c.severity === "fail")?.title || "Kritik bulgu giderilmeden yayınlanamaz.")
+                            : security.status === "warn"
+                              ? `${security.warnCount} öneri bulundu · Kritik engel yok`
+                              : "Tüm güvenlik ve kalite kontrolleri yeşil."}
+                        </span>
+                      </div>
+                      <div class="pc-shield-acts">
+                        ${fixableChecks.length > 0 && html`
+                          <button type="button" class="btn s" disabled=${!!busy || runtimeBusy} onClick=${() => applyShieldFixes(["all"])}>
+                            <${Icon} n="sparkles" s=${13}/>
+                            ${busy === "shieldfix" ? "Düzeltiliyor…" : `Otomatik Düzelt (${fixableChecks.length}) · Ücretsiz`}
+                          </button>
+                        `}
+                        <button type="button" class="btn g s" disabled=${runtimeBusy || !!busy} onClick=${runRuntimeCheck}>
+                          <${Icon} n="play" s=${13}/>
+                          ${runtimeBusy ? "Test Ediliyor…" : "Tarayıcıda Test Et"}
+                        </button>
+                        <button type="button" class="btn g s" onClick=${() => setSecExpanded((v) => !v)}>
+                          ${secExpanded ? "Gizle" : `Ayrıntılar (${checks.length})`}
+                        </button>
+                      </div>
                     </div>
-                    <button type="button" class="btn g s" onClick=${() => setSecExpanded((v) => !v)}>
-                      ${secExpanded ? "Gizle" : `Ayrıntılar (${checks.length})`}
-                    </button>
-                  </section>
 
-                  ${secExpanded && checks.length > 0 && html`
-                    <div class="pc-sec-list">
-                      ${checks.map((c) => html`
-                        <div key=${c.id} class="pc-sec-item">
-                          <span class=${"pc-badge " + (c.severity === "fail" ? "err" : c.severity === "warn" ? "warn" : "ok")}>
-                            ${c.severity === "fail" ? "Engel" : c.severity === "warn" ? "Öneri" : "Geçti"}
+                    ${rc && html`
+                      <div class="pc-runtime-bar" role="status">
+                        <div style=${{ display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap" }}>
+                          <span class=${"pc-badge " + (rc.skipped ? "" : rc.passed ? "ok" : "err")}>
+                            <${Icon} n=${rc.skipped ? "info" : rc.passed ? "check" : "alert"} s=${11}/>
+                            ${rc.skipped ? "Chromium yok · atlandı" : rc.passed ? `Tarayıcı Testi Geçti · ${rc.durationMs || 0} ms` : `Tarayıcı Testi Başarısız (${(rc.issues || []).length})`}
                           </span>
-                          <div>
-                            <b>${c.title}</b>
-                            <div class="pc-help">${c.detail}</div>
-                          </div>
+                          ${rc.stale && html`<span class="pc-badge warn">Eski test</span>`}
+                          ${!rc.skipped && !rc.passed && rc.issues?.length > 0 && html`
+                            <span class="pc-help">${rc.issues.slice(0, 2).map((it) => typeof it === "string" ? it : (it.message || it.type || "Hata")).join(" · ")}</span>
+                          `}
                         </div>
-                      `)}
-                    </div>
-                  `}
+                        ${rc.checkedAt && html`<span class="pc-help">${fmtDate(rc.checkedAt)}</span>`}
+                      </div>
+                    `}
+
+                    ${secExpanded && checks.length > 0 && html`
+                      <div class="pc-sec-list">
+                        ${checks.map((c) => html`
+                          <div key=${c.id} class="pc-sec-item">
+                            <span class=${"pc-badge " + (c.severity === "fail" ? "err" : c.severity === "warn" ? "warn" : "ok")}>
+                              ${c.severity === "fail" ? "Engel" : c.severity === "warn" ? "Öneri" : "Geçti"}
+                            </span>
+                            <div class="pc-sec-item-main">
+                              <div class="pc-sec-item-top">
+                                <b>${c.title}</b>
+                                ${c.category && html`<span class="pc-cat-chip">${CAT_LABEL[c.category] || c.category}</span>`}
+                              </div>
+                              <div class="pc-help">${c.detail}</div>
+                            </div>
+                            ${c.fixable && c.fixAction && html`
+                              <button type="button" class="btn g s" disabled=${!!busy || runtimeBusy} onClick=${() => applyShieldFixes([c.fixAction])}>
+                                Düzelt
+                              </button>
+                            `}
+                          </div>
+                        `)}
+                      </div>
+                    `}
+                  </section>
                 `;
               })()}
 
@@ -668,13 +815,18 @@ window.GitmappPublishCenter = function ({
                     </label>
                   `}
                   <div class="pc-actions-row">
-                    <button type="button" class="btn" style=${{ flex: 1 }} disabled=${radarHold || busy === "pub"} onClick=${publishApp}>
+                    <button type="button" class="btn" style=${{ flex: 1 }} disabled=${radarHold || busy === "pub" || security?.status === "block"} onClick=${publishApp}>
                       <${Icon} n="rocket" s=${14}/>
                       ${busy === "pub" ? "Yayınlanıyor…" : (a.url ? (rs?.same ? "Yeniden Yayınla" : "Değişiklikleri Yayınla") : "Şimdi Yayınla")}
                     </button>
                     <button type="button" class="btn g" onClick=${toggleCandidatePreview}>${candHtml ? "Önizlemeyi Kapat" : "Taslağı Önizle"}</button>
                     ${!primaryDomain && html`<button type="button" class="btn g" onClick=${() => setTab("domains")}>+ Alan Adı Bağla</button>`}
                   </div>
+                  ${security?.status === "block" && html`
+                    <p class="pc-help" style=${{ color: "#ef4444" }}>
+                      Kritik güvenlik bulgusu nedeniyle yayınlama durduruldu. Yukarıdaki Kalkan ayrıntılarından gizli anahtarı kaldırıp tekrar dene.
+                    </p>
+                  `}
                   <p class="pc-help">
                     <${Icon} n="phone" s=${13}/> <b>Mobil Kurulum:</b> Adresi iPhone Safari’de <i>Paylaş › Ana Ekrana Ekle</i> veya Android Chrome’da <i>Uygulamayı Yükle</i> ile telefona kurabilirsin.
                   </p>
@@ -753,6 +905,68 @@ window.GitmappPublishCenter = function ({
                   `}
                 </section>
               `}
+
+              <section class="pc-card" aria-label="Anlık görüntüler ve kod/veri geri alma">
+                <div class="pc-card-head">
+                  <h3><${Icon} n="database" s=${15}/> Anlık Görüntüler (Kod + Veri Geri Alma)</h3>
+                  <span class="pc-badge">${snapshots.length} kayıt</span>
+                </div>
+                <p class="pc-help">Her yayında, otomatik düzeltmede ve geri alma öncesinde kodun ve <code>GitmappDB</code> verilerinin yedeği alınır. İstediğin an yalnız kodu veya kod ile veriyi birlikte geri yükleyebilirsin.</p>
+                <form class="pc-snap-form" onSubmit=${createSnapshot}>
+                  <input class="pc-in" style=${{ flex: "1 1 210px" }} aria-label="Anlık görüntü notu" maxLength="100" placeholder="ör. Ödeme akışı öncesi yedek" value=${snapLabel} onInput=${(e) => setSnapLabel(e.target.value)}/>
+                  <button type="submit" class="btn g s" disabled=${!!busy}>
+                    ${busy === "snapnew" ? "Kaydediliyor…" : "Anlık Görüntü Al (Kod + Veri)"}
+                  </button>
+                </form>
+                ${snapshots.length === 0 ? html`
+                  <div class="pc-help">Henüz anlık görüntü yok. Yukarıdan ilk yedeğini alabilir ya da yayınlayarak otomatik yedek oluşturabilirsin.</div>
+                ` : html`
+                  <div class="pc-snap-list">
+                    ${snapshots.slice(0, 10).map((s) => {
+                      const KIND_META = {
+                        publish: { label: "Yayın", cls: "accent" },
+                        manual: { label: "Yedek", cls: "ok" },
+                        pre_fix: { label: "Düzeltme Öncesi", cls: "warn" },
+                        pre_restore: { label: "Geri Alma Öncesi", cls: "warn" }
+                      };
+                      const km = KIND_META[s.kind] || KIND_META.manual;
+                      const canRestoreData = !!(s.kvCount > 0 || s.recordsCount > 0 || a.slug || s.slug);
+                      const isConfirming = restoreConfirm && restoreConfirm.id === s.id;
+                      return html`
+                        <div class="pc-snap-row" key=${s.id}>
+                          <div class="pc-snap-top">
+                            <div class="pc-snap-meta">
+                              <span class=${"pc-badge " + km.cls}>${km.label}</span>
+                              <b>#${s.id}${s.label ? " · " + s.label : ""}</b>
+                              <span class="pc-help">${fmtDate(s.created)}</span>
+                              <span class="pc-help">${((s.htmlSize || 0) / 1024).toFixed(1)} KB · ${s.recordsCount || 0} kayıt · ${s.kvCount || 0} anahtar</span>
+                            </div>
+                            <div class="pc-actions-row">
+                              <button type="button" class="btn g s" disabled=${!!busy} onClick=${() => setRestoreConfirm({ id: s.id, mode: "code" })}>Kodu Geri Al</button>
+                              ${canRestoreData && html`
+                                <button type="button" class="btn g s" disabled=${!!busy} onClick=${() => setRestoreConfirm({ id: s.id, mode: "both" })}>Kod + Veriyi Geri Al</button>
+                              `}
+                            </div>
+                          </div>
+                          ${isConfirming && html`
+                            <div class="pc-confirm-strip" role="alert">
+                              <span>
+                                <b>#${s.id}</b> ${restoreConfirm.mode === "both" ? "hem kod hem GitmappDB verileriyle" : "yalnız kod olarak"} geri yüklenecek. Mevcut durum otomatik yedeklenir. Onaylıyor musun?
+                              </span>
+                              <div class="pc-actions-row">
+                                <button type="button" class="btn s" disabled=${!!busy} onClick=${() => executeSnapshotRestore(s.id, restoreConfirm.mode === "both")}>
+                                  ${busy === "snaprs:" + s.id ? "Geri Yükleniyor…" : "Onayla"}
+                                </button>
+                                <button type="button" class="btn g s" onClick=${() => setRestoreConfirm(null)}>Vazgeç</button>
+                              </div>
+                            </div>
+                          `}
+                        </div>
+                      `;
+                    })}
+                  </div>
+                `}
+              </section>
             `}
 
             ${tab === "domains" && html`

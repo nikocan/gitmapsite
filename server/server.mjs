@@ -79,6 +79,7 @@ import { speechReady, speechVoice, synthesizeSpeech } from "./openai-speech.mjs"
 import { createOpenAIRealtimeCall, openAIRealtimeModels } from "./openai-realtime.mjs";
 import { registerRepoPipeline } from "./repo-pipeline.mjs";
 import { registerPublishHosting } from "./publish-hosting.mjs";
+import { registerPublishShield } from "./publish-shield.mjs";
 import { registerMagicCut } from "./magic-cut.mjs";
 import { registerAppDistribution } from "./app-distribution.mjs";
 import { registerCompliance, LEGAL_VERSION } from "./compliance.mjs";
@@ -3612,6 +3613,7 @@ route("DELETE", "/api/apps/:id", ({ user, params }) => { need(user, 401, "Giriş
 route("POST", "/api/apps/:id/publish", ({ user, body, params }) => {
   need(user, 401, "Giriş yapın"); const a = ownApp(user, params.id);
   const approved = radarRelease.requireApproval(a);
+  publishShield.assertSafeToPublish(a.html);
   let slug = a.slug;
   if (!slug) { const base = slugify(body.slug || a.title); slug = base; let i = 2; while (q("SELECT 1 FROM apps WHERE slug=?").get(slug)) slug = base + "-" + i++; }
   const listed = body.listed ? 1 : 0; const price = Math.max(0, Math.min(100000, Math.round(+body.price || 0)));
@@ -3621,6 +3623,7 @@ route("POST", "/api/apps/:id/publish", ({ user, body, params }) => {
     radarRelease.snapshot(a, approved);
     release = REL.publish(a, body);
     q("UPDATE apps SET slug=?, status='published', listed=?, price=?, published_at=COALESCE(published_at,?), updated=? WHERE id=?").run(slug, listed, price, now(), now(), a.id);
+    publishShield.captureSnapshot({ ...a, slug }, { kind: "publish", label: release?.id ? "Yayın #" + release.id : "Yayın", releaseId: release?.id || null });
     db.exec("COMMIT");
   } catch (e) {
     db.exec("ROLLBACK");
@@ -3636,6 +3639,12 @@ route("POST", "/api/apps/:id/unpublish", ({ user, params }) => { need(user, 401,
 const VC = registerVersions({ db, route, ownApp, need, ghApi, slugify, userById: (id) => q("SELECT * FROM users WHERE id=?").get(id), confirmRemoteCommit: (app, html) => radarRelease.requireApproval({ ...app, html }) });
 VC_READY = true;
 const REL = registerReleases({ db, route, need, ownApp });
+const publishShield = registerPublishShield({
+  db, route, need, ownApp,
+  relApi: REL,
+  verifyRuntimeFn: verifyArtifactRuntime,
+  scriptErrorsFn: scriptErrors
+});
 route("POST", "/api/apps/:id/github", async ({ user, params }) => {
   need(user, 401, "Giriş yapın"); const a = ownApp(user, params.id);
   radarRelease.requireApproval(a);
@@ -3673,7 +3682,8 @@ publishHosting = registerPublishHosting({
   base: CONN_BASE,
   relApi: REL,
   scriptErrorsFn: scriptErrors,
-  supabaseOAuthConfigured: !!(E.SUPABASE_OAUTH_CLIENT_ID && E.SUPABASE_OAUTH_CLIENT_SECRET)
+  supabaseOAuthConfigured: !!(E.SUPABASE_OAUTH_CLIENT_ID && E.SUPABASE_OAUTH_CLIENT_SECRET),
+  shieldApi: publishShield
 });
 
 // Mağaza

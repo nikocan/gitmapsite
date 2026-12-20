@@ -3,19 +3,15 @@ import { randomBytes } from "node:crypto";
 import dnsPromises from "node:dns/promises";
 import { scriptErrors } from "./quality.mjs";
 import { injectConnectorIntoHtml } from "./repo-pipeline.mjs";
+import { isServiceRoleKey, auditPublishReadiness } from "./publish-shield.mjs";
+
+export { isServiceRoleKey, auditPublishReadiness };
 
 const DOMAIN_LABEL_RE = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 const DOMAIN_TLD_RE = /^[a-z]{2,24}$/;
 const TWO_PART_SUFFIX = /\.(?:com|net|org|edu|gov|bel|pol|av|dr|gen|biz|info|tv|web|name)\.tr$|\.(?:co|org|ac|gov)\.uk$/i;
 const SAFE_SUPA_URL = /^https:\/\/([a-z0-9-]{4,64})\.supabase\.(co|in|net)\/?$/i;
 const SAFE_PUBLISHABLE_KEY = /^(sb_publishable_[\w-]{12,240}|eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,})$/;
-
-const SECRET_PREFIXES = [
-  { label: "Supabase secret key", test: (h) => /\bsb_secret_[\w-]{12,}/i.test(h) },
-  { label: "OpenAI / Anthropic API anahtarı", test: (h) => /\bsk-(?:ant|proj|live)-[A-Za-z0-9_-]{16,}/.test(h) },
-  { label: "GitHub erişim anahtarı", test: (h) => /\b(?:ghp|gho|ghs|ghu)_[A-Za-z0-9]{20,}/.test(h) },
-  { label: "Özel anahtar bloğu (PRIVATE KEY)", test: (h) => /-----BEGIN [A-Z ]*PRIVATE KEY-----/.test(h) }
-];
 
 export function normalizeDomain(raw, appHost = "app.gitmapp.com") {
   let d = String(raw || "").trim().toLowerCase();
@@ -41,105 +37,8 @@ export function splitDomainZone(domain) {
   return { apex, recordHost, isSubdomain: true };
 }
 
-export function isServiceRoleKey(key) {
-  const s = String(key || "").trim();
-  if (/^sb_secret_/i.test(s)) return true;
-  const parts = s.split(".");
-  if (parts.length !== 3) return false;
-  try {
-    const payload = JSON.parse(Buffer.from(parts[1].replace(/-/g, "+").replace(/_/g, "/"), "base64").toString("utf8"));
-    return String(payload?.role || "").toLowerCase() === "service_role";
-  } catch {
-    return false;
-  }
-}
-
-function hasServiceRoleJwtInHtml(html) {
-  const tokens = String(html || "").match(/\beyJ[A-Za-z0-9_-]{16,}\.[A-Za-z0-9_-]{16,}\.[A-Za-z0-9_-]{16,}\b/g) || [];
-  return tokens.some((tok) => isServiceRoleKey(tok));
-}
-
-export function scanPublishSecurity(html, backend = null, scriptErrorsFn = scriptErrors) {
-  const src = String(html || "");
-  const checks = [];
-
-  const leakedPrefix = SECRET_PREFIXES.find((p) => p.test(src));
-  const leakedSupa = hasServiceRoleJwtInHtml(src);
-  if (leakedPrefix || leakedSupa) {
-    checks.push({
-      id: "secrets",
-      severity: "fail",
-      title: "İstemci kodunda gizli anahtar tespit edildi",
-      detail: leakedSupa
-        ? "HTML içinde Supabase service_role JWT bulundu. Yayınlamadan önce kaldır ve yalnız publishable/anon anahtar kullan."
-        : `HTML içinde ${leakedPrefix.label} bulundu. Özel anahtarları tarayıcı koduna gömme.`
-    });
-  } else {
-    checks.push({
-      id: "secrets",
-      severity: "pass",
-      title: "Gizli anahtar sızıntısı yok",
-      detail: "HTML ve betiklerde API sırrı veya service_role anahtarı bulunmadı."
-    });
-  }
-
-  let jsErrs = [];
-  try { jsErrs = scriptErrorsFn(src) || []; } catch { jsErrs = []; }
-  if (jsErrs.length) {
-    checks.push({
-      id: "syntax",
-      severity: "warn",
-      title: `${jsErrs.length} JavaScript sözdizimi uyarısı`,
-      detail: String(jsErrs[0]?.message || "Satır içi betik derlenirken uyarı verdi.").slice(0, 140)
-    });
-  } else {
-    checks.push({
-      id: "syntax",
-      severity: "pass",
-      title: "Betik ve HTML yapısı sağlıklı",
-      detail: src.trim().length > 0 ? "Tüm satır içi betikler sözdizimi denetiminden geçti." : "Uygulama içeriği bekleniyor."
-    });
-  }
-
-  const hasTitle = /<title\b[^>]*>[^<]+<\/title>/i.test(src);
-  const hasViewport = /<meta\b[^>]*name=["']viewport["'][^>]*>/i.test(src);
-  const hasDesc = /<meta\b[^>]*name=["']description["'][^>]*>/i.test(src);
-  if (!hasTitle || !hasViewport) {
-    checks.push({
-      id: "seo",
-      severity: "warn",
-      title: "Temel SEO / mobil etiketleri eksik",
-      detail: `${!hasTitle ? "<title> etiketi" : ""}${!hasTitle && !hasViewport ? " ve " : ""}${!hasViewport ? "mobil viewport" : ""} önerilir.${!hasDesc ? " SEO sekmesinden açıklama ekleyebilirsin." : ""}`
-    });
-  } else {
-    checks.push({
-      id: "seo",
-      severity: "pass",
-      title: "Başlık, mobil görünüm ve metadata hazır",
-      detail: hasDesc ? "Arama motoru ve sosyal önizleme etiketleri tam." : "Sayfa başlığı ve mobil uyum hazır; istersen SEO açıklaması ekle."
-    });
-  }
-
-  const usesSupabase = /GM_SUPABASE|supabase\.co|@supabase\/supabase-js/i.test(src) || backend?.mode === "supabase";
-  if (usesSupabase) {
-    checks.push({
-      id: "supabase-rls",
-      severity: "pass",
-      title: "Supabase bağlı — RLS denetimini doğrula",
-      detail: "Kullanıcıya ait tüm Supabase tablolarında Row Level Security (RLS) politikalarının açık olduğundan emin ol."
-    });
-  }
-
-  const failCount = checks.filter((c) => c.severity === "fail").length;
-  const warnCount = checks.filter((c) => c.severity === "warn").length;
-  const score = Math.max(0, 100 - failCount * 45 - warnCount * 15);
-  return {
-    score,
-    status: failCount ? "block" : warnCount ? "warn" : "ok",
-    failCount,
-    warnCount,
-    checks
-  };
+export function scanPublishSecurity(html, backend = null, scriptErrorsFn = scriptErrors, opts = {}) {
+  return auditPublishReadiness(html, backend, scriptErrorsFn, opts);
 }
 
 export function buildDnsRecords(domain, verifyToken, publicIp = "69.62.117.217", appHost = "app.gitmapp.com") {
@@ -173,7 +72,8 @@ export function registerPublishHosting({
   hostingerDeployInfo = null,
   injectConnector = injectConnectorIntoHtml,
   scriptErrorsFn = scriptErrors,
-  supabaseOAuthConfigured = false
+  supabaseOAuthConfigured = false,
+  shieldApi = null
 }) {
   db.exec(`
     CREATE TABLE IF NOT EXISTS app_domains (
@@ -411,7 +311,8 @@ export function registerPublishHosting({
     const domains = listDomains(a.id);
     const primary = domains.find((d) => d.isPrimary && d.status === "active")?.domain || domains.find((d) => d.status === "active")?.domain || null;
     const backend = backendSummary(a, domains);
-    const security = scanPublishSecurity(a.html, backend, scriptErrorsFn);
+    const runtimeCheck = shieldApi?.latestRuntimeCheck ? shieldApi.latestRuntimeCheck(a) : null;
+    const security = scanPublishSecurity(a.html, backend, scriptErrorsFn, { runtimeCheck });
     const vps = getVpsInfo(user.id, a.id);
     return {
       app: {
@@ -437,6 +338,7 @@ export function registerPublishHosting({
       publicIp,
       release: releaseSummary(a),
       security,
+      snapshotsCount: shieldApi?.countSnapshots ? shieldApi.countSnapshots(a.id) : 0,
       domains,
       hostingerConnected: !!readKey?.(user.id, "hostinger")?.key,
       vps,
