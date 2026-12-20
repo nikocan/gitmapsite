@@ -92,6 +92,7 @@
     const { useEffect, useMemo, useRef, useState } = React;
     const { SourceCard: WebSourceCard } = window.GitmappSourceCards.create({ React, html, Icon });
     const { Orb, CallIcon } = window.GitmappDotAurora({ React, html });
+    const Editorial = window.GitmappEditorial ? window.GitmappEditorial.create({ React, html, Icon }) : null;
     const stageMod = window.GitmappDotStage ? window.GitmappDotStage({ React, html, Icon, api, templates, onNavigate }) : null;
     const DotFloatingNotice = stageMod?.DotFloatingNotice;
     const DotStage = stageMod?.DotStage;
@@ -4748,7 +4749,7 @@
                         ? html`<${window.GitmappInspiration.InspirationCarousel} kind=${selectedGoal} compact=${true} heading=${goal.title + " ilhamları"} onPick=${card => useSuggestion(card.prompt)}/>`
                         : (goalTemplates.length > 0 && html`<div class="gm-dot-goal-tpls">
                           ${goalTemplates.map(t => html`<button type="button" key=${t.id} class="gm-dot-goal-tpl" onClick=${() => launchTemplate(t)}>
-                            <i class="gm-dot-tpl-swatch" style=${{ background: t.pr || "var(--d-acc)" }} aria-hidden="true"></i>
+                            ${Editorial ? html`<${Editorial.SquircleIcon} item=${t} size=${36}/>` : html`<i class="gm-dot-tpl-swatch" style=${{ background: t.pr || "var(--d-acc)" }} aria-hidden="true"></i>`}
                             <span><b>${t.name}</b><small>${t.sector || t.desc}</small></span>
                             <em>Başlat</em>
                           </button>`)}
@@ -5332,7 +5333,7 @@
           </section>`}
         </div>
         ${(remindersOpen || templatesOpen || diagOpen) && html`<div class="gm-dot-scrim" aria-hidden="true" onClick=${() => { setRemindersOpen(false); setTemplatesOpen(false); setDiagOpen(false); }}></div>`}
-        ${templatesOpen && html`<section class="gm-dot-sheet" aria-label="Şablonlar">
+        ${templatesOpen && html`<section class="gm-dot-sheet is-editorial-gallery" aria-label="Şablonlar">
           <header><b>Şablon Galerisi</b><span class="gm-dot-pill">${filteredTemplates.length} şablon</span><button type="button" class="gm-dot-ib is-sm" aria-label="Şablonları kapat" onClick=${() => setTemplatesOpen(false)}><${Icon} n="x" s=${16}/></button></header>
           <div class="gm-dot-tpl-search">
             <${Icon} n="search" s=${15}/>
@@ -5343,18 +5344,26 @@
             ${[["all", "Tümü"], ["app", "Uygulama"], ["site", "Web Sitesi"], ["game", "Oyun"]].map(([k, lbl]) => html`<button type="button" key=${k}
               role="tab" aria-selected=${tplKind === k} class="gm-dot-tpl-tab" onClick=${() => setTplKind(k)}>${lbl}</button>`)}
           </div>
-          ${filteredTemplates.length ? html`<div class="gm-dot-tpl-list">${filteredTemplates.slice(0, 24).map(t => html`<article key=${t.id} class="gm-dot-tpl-card">
-            <div class="gm-dot-tpl-top">
-              <i class="gm-dot-tpl-swatch" style=${{ background: t.pr || "var(--d-acc)" }} aria-hidden="true"></i>
-              <div class="gm-dot-tpl-meta">
-                <b>${t.name}</b>
-                <small>${[t.sector, KIND_LABELS[t.kind] || "Uygulama"].filter(Boolean).join(" · ")}</small>
+          ${!tplQuery.trim() && Editorial && html`<div class="gm-es-showcase-block">
+            ${tplKind === "all"
+              ? html`<${Editorial.EditorialBentoHero} compact=${true} items=${allTemplates} onPickItem=${launchTemplate} onPickSpotlight=${() => { setTemplatesOpen(false); continueFromTool(); }}/>
+                <${Editorial.EditorialCollectionRail} title="Koleksiyonları keşfet" onPickCollection=${col => setTplKind(col.kind || "all")}/>`
+              : html`<${Editorial.EditorialStoryRail} kindFilter=${tplKind} items=${allTemplates} title=${({ app: "Öne çıkan uygulamalar", site: "Öne çıkan web siteleri", game: "Öne çıkan oyunlar" })[tplKind] || "Öne çıkanlar"} onPickItem=${launchTemplate}/>`}
+          </div>`}
+          ${filteredTemplates.length ? html`<div class="gm-dot-tpl-list">${filteredTemplates.slice(0, 24).map((t, idx) => Editorial
+            ? html`<${Editorial.EditorialTemplateCard} key=${t.id} item=${t} eager=${idx < 6} onLaunch=${launchTemplate} className="gm-dot-tpl-card"/>`
+            : html`<article key=${t.id} class="gm-dot-tpl-card">
+              <div class="gm-dot-tpl-top">
+                <i class="gm-dot-tpl-swatch" style=${{ background: t.pr || "var(--d-acc)" }} aria-hidden="true"></i>
+                <div class="gm-dot-tpl-meta">
+                  <b>${t.name}</b>
+                  <small>${[t.sector, KIND_LABELS[t.kind] || "Uygulama"].filter(Boolean).join(" · ")}</small>
+                </div>
+                <button type="button" class="gm-dot-b is-pri" onClick=${() => launchTemplate(t)}>Başlat</button>
               </div>
-              <button type="button" class="gm-dot-b is-pri" onClick=${() => launchTemplate(t)}>Başlat</button>
-            </div>
-            ${t.desc && html`<p class="gm-dot-tpl-desc">${t.desc}</p>`}
-            ${Array.isArray(t.feat) && t.feat.length > 0 && html`<div class="gm-dot-tpl-feats">${t.feat.slice(0, 3).map(f => html`<span key=${f}>${f}</span>`)}</div>`}
-          </article>`)}</div>` : html`<p class="gm-dot-muted">Aramaya uyan şablon bulunamadı.</p>`}
+              ${t.desc && html`<p class="gm-dot-tpl-desc">${t.desc}</p>`}
+              ${Array.isArray(t.feat) && t.feat.length > 0 && html`<div class="gm-dot-tpl-feats">${t.feat.slice(0, 3).map(f => html`<span key=${f}>${f}</span>`)}</div>`}
+            </article>`)}</div>` : html`<p class="gm-dot-muted">Aramaya uyan şablon bulunamadı.</p>`}
         </section>`}
         ${remindersOpen && html`<section class="gm-dot-sheet oti-follow" aria-label="Görevlerim">
           <header><b>Görevlerim</b><button type="button" class="gm-dot-ib is-sm" aria-label="Görevlerimi kapat" onClick=${() => setRemindersOpen(false)}><${Icon} n="x" s=${16}/></button></header>

@@ -648,8 +648,45 @@ function Store(props){
   </div>`;
 
  const Eco = window.__gmAssistantEcosystem;
+ const Editorial = useMemo(() => (typeof window !== "undefined" && window.GitmappEditorial ? window.GitmappEditorial.create({ React, html, Icon }) : null), []);
+ const gameIns = typeof window !== "undefined" && window.GitmappInspiration?.STUDIO_INSPIRATION_CARDS?.game || [];
+ const showcaseItems = [...TEMPLATE_LIB, ...gameIns.filter(g => !TEMPLATE_LIB.some(t => t.id === g.id))];
+ const openEditorialItem = item => {
+  if (!item) return;
+  if (item.kind === "game" && item.prompt && !item.workflow) {
+   startTemplate({ kind: "game", prompt: item.prompt });
+   return;
+  }
+  const real = TEMPLATE_LIB.find(t => t.id === item.id) || item;
+  setTdemo({ ...real, showDetails: true });
+ };
 
  return html`<div class="explore gallery-page">
+  ${Editorial && html`<div class="gm-es-discover-stage">
+   <${Editorial.EditorialBentoHero}
+    lcp=${true}
+    items=${showcaseItems}
+    onPickItem=${openEditorialItem}
+    onPickSpotlight=${() => go("dot-fabrika")}
+   />
+   <${Editorial.EditorialCollectionRail}
+    title="Koleksiyonları keşfet"
+    onPickCollection=${col => dispatchEvent(new CustomEvent("gm:discover-focus", { detail: { type: col.discoverType, scroll: true } }))}
+   />
+   <${Editorial.EditorialStoryRail}
+    title="Öne çıkan hikâyeler"
+    items=${showcaseItems}
+    onPickItem=${openEditorialItem}
+   />
+   <${Editorial.EditorialAppGrid}
+    title="Beğenebilirsiniz"
+    subtitle="Canlı önizleyip tek tıkla Stüdyo’da özelleştirebileceğin hazır şablonlar"
+    items=${TEMPLATE_LIB.filter(t => t.premium).slice(0, 9)}
+    ctaLabel="İncele"
+    onPickItem=${openEditorialItem}
+    moreAction=${() => go("sablonlar")}
+   />
+  </div>`}
   <section class="gm-discover-guide" aria-label="Keşfet başlangıç rehberi">
    <div class="gm-discover-guide-top">
     <div class="gm-discover-guide-copy">
@@ -706,7 +743,8 @@ function Store(props){
   <div class="gallery-heading"><h2>Koleksiyonlar</h2></div><div class="spectrum-gallery-grid">
   ${[["sablonlar","Şablonlar","Web ve mobil ürünler","mimari"],["tasarim-kutuphanesi","Tasarım kütüphanesi","100 etkileşimli örnek","discover"],["baglantilar","Bağlantılar","Uygulamaya özellik ekle","plugins"],["bagdastiricilar","Bağdaştırıcılar","Hesap ve API bağla","connectors"],["beceriler","Beceriler","Sektörüne göre geliştirme planları","skills"],["muhendis","Oracle ve SAP","Kod ve günlük incelemesi","engineering"]].map(([id,title,meta,image])=>html`<${GalleryTile} key=${id} title=${title} meta=${meta} art=${html`<img class="gallery-cover" loading="lazy" alt="" src=${CATALOG_ART+image+".webp"}/>`} action=${()=>go(id)}/>`)}</div>
   <details class="gallery-more"><summary>Proje fikirleri ve sektör tasarımları</summary><${DiscoveryExtras} go=${go} startTemplate=${startTemplate}/></details>
-  ${tdemo&&html`<${TplDemo} t=${tdemo} close=${()=>setTdemo(null)} onUse=${t=>{setTdemo(null);onTpl(t)}}/>`}</details>
+  </details>
+  ${tdemo&&html`<${TplDemo} t=${tdemo} close=${()=>setTdemo(null)} onUse=${t=>{setTdemo(null);onTpl(t)}}/>`}
  </div>`;
 }
 
@@ -1500,10 +1538,20 @@ function TemplatesPage({onUse,canAdapt,go}){
  const ordered=[...featuredTemplates.map(catalogTemplate).filter(Boolean),...TEMPLATE_LIB.filter(t=>!featuredTemplates.includes(t.id))];
  const matches=ordered.filter(t=>(!sector||t.sector===sector)&&(!type||t.type===type)&&(!premiumOnly||t.premium)&&[t.name,t.sector,t.desc,...t.feat].join(" ").toLocaleLowerCase("tr").includes(query));
  const customMatches=customTpls.items.filter(t=>(!sector||t.sector===sector)&&(!type||t.type===type)&&(!query||[t.name,t.sector,t.host,t.desc].filter(Boolean).join(" ").toLocaleLowerCase("tr").includes(query)));
+ const Editorial = useMemo(() => (typeof window !== "undefined" && window.GitmappEditorial ? window.GitmappEditorial.create({ React, html, Icon }) : null), []);
  const themed=t=>({...t,appearance:catalogTemplateAppearance(t,appearance)});
+ const pickCollection=col=>{
+  if(col.id==="design"){setType("site");setSector("");}
+  else if(col.id==="commerce"){setType("");setSector("Perakende & E-ticaret");}
+  else if(col.id==="wellness"){setType("");setSector("Spor & Wellness");}
+  else if(col.id==="games"){go("magaza");}
+ };
  return html`<div class="explore tpl-catalog gallery-page">
   <${CollectionNav} page="sablonlar" go=${go}/>
   <${CollectionHero} title="Şablonlar" copy="Bir başlangıç seç. Çalışan ekranları incele, kendi fikrine göre geliştir." action=${()=>go("tasarim-kutuphanesi")} cta="Tasarım kütüphanesini aç"/>
+  ${Editorial && html`<div class="gm-es-discover-stage" style=${{marginTop:14,marginBottom:16}}>
+   <${Editorial.EditorialCollectionRail} title="Koleksiyonları keşfet" onPickCollection=${pickCollection}/>
+  </div>`}
   <details class="spectrum-mobile-selection"><summary>Mobil şablon seçkisini incele</summary><${MobileTemplatePromo} onDemo=${setDemo} onReferences=${()=>setReferences(true)}/></details>
   ${references&&html`<${MobileReferences} initialSector=${sector} close=${()=>setReferences(false)}/>`}
   <${GalleryPresentationControls}/>
