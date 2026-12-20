@@ -98,18 +98,48 @@
     const DotFloatingNotice = stageMod?.DotFloatingNotice;
     const DotStage = stageMod?.DotStage;
 
-    function ActivityList({steps,expanded=false}) {
+    function formatFriendlyRepoName(raw, { activeProject = null, studio = null, projectOptions = [] } = {}) {
+      const value = String(raw || "").trim();
+      if (!value) return "";
+      const match = value.match(/^app:([A-Za-z0-9_-]+)$/);
+      if (!match) return value;
+      const appId = match[1];
+      const hit = Array.isArray(projectOptions)
+        ? projectOptions.find(item => item && (item.id === appId || item.appId === appId))
+        : null;
+      return hit?.title || (activeProject && (activeProject.id === appId || activeProject.appId === appId) ? activeProject.title : "") || studio?.title || activeProject?.title || "Aktif proje";
+    }
+
+    function sanitizeAppIdsInText(text, ctx = {}) {
+      const raw = String(text || "");
+      if (!raw.includes("app:")) return raw;
+      return raw.replace(/\bapp:([A-Za-z0-9_-]{6,})\b/g, (full) => formatFriendlyRepoName(full, ctx) || "Aktif proje");
+    }
+
+    const OTI_META_STEP_RE = /^(?:Çalışılan depo:|Göreve uygun beceriler|Kontrol ve uygulama kılavuzları|Cinematic Experience$)/i;
+
+    function ActivityList({steps,expanded=false,projectCtx=null}) {
       const rows=(steps||[]).filter(step=>step&&typeof step.text==="string"&&step.text.trim());
       if(!rows.length)return null;
       const names={running:"Sürüyor",completed:"Tamamlandı",waiting:"Bekliyor",cancelled:"Durduruldu",failed:"Hata",closed:"Bitti"};
-      const row=(step,i)=>html`<li key=${step.id||i} data-status=${step.status}>
-        <${Icon} n=${step.status==="failed"?"alert":({github:"github",repository:"github",search:"globe",read:"file",edit:"edit",design:"palette",connector:"link",validation:"shield",save:"branch"}[step.tool]||"code")} s=${17}/>
-        <span><span class="gm-dot-sr">${names[step.status]||"İşlem"} </span>${window.GM_CONVERSATION_TOOLS?.withoutCredentials?.(step.text)?.slice(0,260)||"İşlem"}</span>
-      </li>`;
+      const row=(step,i)=>{
+        const safeText = sanitizeAppIdsInText(window.GM_CONVERSATION_TOOLS?.withoutCredentials?.(step.text)||step.text, projectCtx||undefined).slice(0,260)||"İşlem";
+        return html`<li key=${step.id||i} data-status=${step.status}>
+          <${Icon} n=${step.status==="failed"?"alert":({github:"github",repository:"github",search:"globe",read:"file",edit:"edit",design:"palette",connector:"link",validation:"shield",save:"branch"}[step.tool]||"code")} s=${17}/>
+          <span><span class="gm-dot-sr">${names[step.status]||"İşlem"} </span>${safeText}</span>
+        </li>`;
+      };
+      const metaRows = [];
+      const mainRows = [];
+      for (const step of rows) {
+        if (step.tool === "expertise" || OTI_META_STEP_RE.test(step.text.trim())) metaRows.push(step);
+        else mainRows.push(step);
+      }
       const count=expanded?4:1;
       return html`<div class="oti-activity">
-        ${rows.length>count&&html`<details><summary>${rows.length-count} önceki adım</summary><ol>${rows.slice(0,-count).map(row)}</ol></details>`}
-        <ol>${rows.slice(-count).map(row)}</ol>
+        ${mainRows.length>count&&html`<details><summary>${mainRows.length-count} önceki adım</summary><ol>${mainRows.slice(0,-count).map(row)}</ol></details>`}
+        ${mainRows.length>0&&html`<ol>${mainRows.slice(-count).map(row)}</ol>`}
+        ${metaRows.length>0&&html`<details class="oti-activity-meta"><summary>Teknik bağlam (${metaRows.length})</summary><ol>${metaRows.map(row)}</ol></details>`}
       </div>`;
     }
     function DotMark({ size = 24 }) { return html`<${Orb} size=${size} compact=${true}/>`; }
@@ -4520,7 +4550,7 @@
               onClick=${() => setMenu(menu === "context" ? null : "context")}
               onKeyDown=${onContextTriggerKeyDown}>
               <span class="gm-dot-ctx-ico" aria-hidden="true"><${Icon} n=${activeProject ? "code" : mrState?.activeRepo ? "github" : "sparkles"} s=${15}/></span>
-              <span class="gm-dot-ctx-title"><span>${mrState?.activeRepo || activeCtxLabel}</span>${activeCtxRepo && activeCtxRepo !== (mrState?.activeRepo || activeCtxLabel) && html`<small class="gm-dot-ctx-repo">${activeCtxRepo}</small>`}</span>
+              <span class="gm-dot-ctx-title"><span>${formatFriendlyRepoName(mrState?.activeRepo, { activeProject, studio, projectOptions }) || activeCtxLabel}</span>${activeCtxRepo && activeCtxRepo !== (mrState?.activeRepo || activeCtxLabel) && html`<small class="gm-dot-ctx-repo">${formatFriendlyRepoName(activeCtxRepo, { activeProject, studio, projectOptions })}</small>`}</span>
               <span class="gm-dot-ctx-badge">${mrState?.repos?.length > 1 ? mrState.repos.length + " depo" : activeCtxBadge}</span>
               <span class="gm-dot-ctx-chev" aria-hidden="true"><${Icon} n="chevDown" s=${14}/></span>
             </button>
@@ -4545,7 +4575,7 @@
                   onClick=${() => { window.GitmappMultiRepo?.store?.setActiveRepo?.(r.repo, { branch: r.branch, api, user }); setMenu(null); }}>
                   <span class="gm-dot-ctx-opt-ico" aria-hidden="true"><${Icon} n="github" s=${15}/></span>
                   <span class="gm-dot-ctx-opt-body">
-                    <span class="gm-dot-ctx-opt-top"><b>${r.repo}</b>${r.branch && html`<span class="gm-dot-ctx-opt-tag">${r.branch}</span>`}</span>
+                    <span class="gm-dot-ctx-opt-top"><b>${formatFriendlyRepoName(r.repo, { activeProject, studio, projectOptions })}</b>${r.branch && html`<span class="gm-dot-ctx-opt-tag">${r.branch}</span>`}</span>
                     <span class="gm-dot-ctx-opt-sub">${r.repo === mrState.activeRepo ? "Aktif çalışılan depo" : "Aktif yapmak için seç"}</span>
                   </span>
                   ${r.repo === mrState.activeRepo && html`<span class="gm-dot-ctx-opt-chk" aria-hidden="true"><${Icon} n="check" s=${15}/></span>`}
@@ -4815,6 +4845,9 @@
                     ? html`<div class="oti-side-preview"><iframe sandbox="allow-scripts" title="Canlı geliştirme önizlemesi" srcdoc=${previewHtml}></iframe><button type="button" class="gm-dot-b" onClick=${() => void showLivePreview()}>Stüdyo’da aç</button></div>`
                     : html`<p>Önizleme belgesi hazır olduğunda burada canlı görünür.</p>`)}
                   ${flowTab === "git" && html`<div class="oti-flow-git">
+                    ${pulls.length === 0 && branches.length === 0 && scopedCommits.length === 0 && html`<div class="oti-dev-empty">
+                      <p>Bu çalışma için henüz açık dal, PR veya commit kaydı yok. Geliştirme başladığında veya GitHub deposu bağlandığında kayıtlar burada listelenir.</p>
+                    </div>`}
                     ${pulls.length > 0 && html`<div class="oti-git-group"><small>Açık PR’lar (${pulls.length})</small>${pulls.slice(0, 4).map(pr => html`<div key=${pr.appId + ":" + pr.number} class="oti-flow-git-item"><div><b>${pr.appTitle || "Proje"} · PR #${pr.number}</b><small>${pr.title || "İnceleme bekliyor"}</small></div></div>`)}</div>`}
                     ${branches.length > 0 && html`<div class="oti-git-group"><small>Çalışma dalları (${branches.length})</small>${branches.slice(0, 5).map(b => html`<div key=${b.appId + ":" + b.branch} class="oti-flow-git-item"><div><b>${b.branch}</b><small>${b.appTitle || "Aktif dal"}</small></div></div>`)}</div>`}
                     ${scopedCommits.length > 0 && html`<div class="oti-git-group"><small>Son kayıtlar</small>${scopedCommits.map((c, idx) => html`<div key=${idx} class="oti-flow-git-item"><div><b>${c.message || "Commit"}</b><small>${c.branch || "main"}</small></div></div>`)}</div>`}
@@ -5040,12 +5073,13 @@
                     : "";
                   const sharedBuildKind = sharedActs?.find(a => a?.t === "tur" && ["app","site","game"].includes(a.deger))?.deger || "app";
                   const qSuggestions = isLast && item.role === "assistant" && !pending && Array.isArray(item.suggestions) ? item.suggestions : [];
+                  const showTextApprovalCta = isLast && item.role === "assistant" && !pending && !bp && !(sharedActs && sharedBuildPrompt) && !proposal && /ekranda onay bekliyor|son onay sende|onay verdiğinde|onay verdim.*başlat/i.test(item.text || "");
                   return html`<${React.Fragment} key=${item.id}><div class=${"gm-dot-msg " + item.role} data-channel=${item.channel} data-live=${!item.final && isLast} aria-live=${item.final ? undefined : "off"}>
                     ${item.channel==="voice" && item.role==="assistant" && (item.final
                       ? html`<small class="night-voice gm-dot-sr">Sesli yanıt</small>`
                       : html`<small class="night-voice"><${Orb} size=${16} compact=${true} state="speaking" level=${orbLevel}/> Oti konuşuyor</small>`)}
                     <b class="gm-dot-sr">${item.role === "user" ? "Sen" : assistantName}</b>
-                    ${item.role==="assistant" && item.activities?.length>0 && html`<${ActivityList} steps=${item.activities.filter(showActivity)}/>`}
+                    ${item.role==="assistant" && item.activities?.length>0 && html`<${ActivityList} steps=${item.activities.filter(showActivity)} projectCtx=${{ activeProject, studio, projectOptions }}/>`}
                     ${item.role==="assistant" && item.research?.sources?.length>0 && html`<div class="oti-results">${item.research.sources.slice(0,5).map((source,i)=>html`<${WebSourceCard} key=${i} item=${source} compact=${true}/>`)}</div>`}
                     ${item.role === "user" ? html`<p>${item.text}</p>` : html`<${DotMessageBody} text=${item.text}/>`}
                     ${bp && html`<section class="gm-dot-blueprint" aria-label=${"Başlangıç planı · " + bp.title}>
@@ -5083,8 +5117,12 @@
                         <button type="button" class="gm-dot-b" disabled=${!!pending} onClick=${() => useSuggestion(sharedBuildPrompt)}>Düzenle</button>
                       </div>
                     </section>`}
+                    ${showTextApprovalCta && html`<div class="gm-dot-actions" role="group" aria-label="Onay işlemleri">
+                      <button type="button" class="gm-dot-b is-pri" disabled=${!!pending} onClick=${() => void sendTextContent("Onay verdim, başlat.")}>Onayla ve başlat</button>
+                      <button type="button" class="gm-dot-b" disabled=${!!pending} onClick=${() => requestAnimationFrame(() => composer.current?.focus())}>Planı düzenle</button>
+                    </div>`}
                     ${(item.uiActions?.length > 0 || item.failoverNote || item.repoRouting?.detectedRepo) && html`<div class="gm-dot-msg-meta">
-                      ${item.repoRouting?.detectedRepo && html`<span class="gm-dot-pill" title=${item.repoRouting.reason || "Akıllı depo yönlendirme"}><${Icon} n="github" s=${12}/>${item.repoRouting.detectedRepo}</span>`}
+                      ${item.repoRouting?.detectedRepo && html`<span class="gm-dot-pill" title=${item.repoRouting.reason || "Akıllı depo yönlendirme"}><${Icon} n="github" s=${12}/>${formatFriendlyRepoName(item.repoRouting.detectedRepo, { activeProject, studio, projectOptions })}</span>`}
                       ${(item.uiActions || []).map((a, aIdx) => html`<span key=${aIdx} class="gm-dot-pill"><${Icon} n="compass" s=${12}/>${a.label}</span>`)}
                       ${item.failoverNote && html`<span class="gm-dot-pill">Yedek modelle devam edildi</span>`}
                     </div>`}
@@ -5099,7 +5137,7 @@
                   ${webState.loading?html`<span role="status">Web’de araştırıyorum…</span>`:webState.error?html`<span role="alert">${webState.error}</span>`:html`<div class="oti-results">${webState.images?.slice(0,5).map(item=>html`<img key=${item.url} src=${item.thumbnail||item.url} referrerPolicy="no-referrer" alt=${item.title||"Arama sonucu"}/>`)}${webState.results?.slice(0,5).map((source,i)=>html`<${WebSourceCard} key=${i} item=${source} compact=${true}/>`)}</div>`}
                   <button type="button" onClick=${()=>openCanvasSection("web")}>Web önizlemesine dön</button>
                 </section>`}
-                ${live?.steps?.length>0 && html`<${ActivityList} steps=${live.steps} expanded=${true}/>`}
+                ${live?.steps?.length>0 && html`<${ActivityList} steps=${live.steps} expanded=${true} projectCtx=${{ activeProject, studio, projectOptions }}/>`}
                 ${live?.text&&html`<div class="gm-dot-msg assistant" aria-live="off"><${DotMessageBody} text=${live.text}/></div>`}
                 ${!showFlow && (flow || studio?.hasDocument) && (() => {
                   const runExec = OtiBuild?.computeExecutionPhases?.({
@@ -5115,7 +5153,7 @@
                     ${runExec?.phases && html`<ol class="oti-exec-roadmap" aria-label="Çalışma aşamaları">
                       ${runExec.phases.map((ph, i) => html`<li key=${ph.label} data-state=${ph.state}><i>${i + 1}</i>${ph.label}</li>`)}
                     </ol>`}
-                    <${ActivityList} steps=${flow?.steps} expanded=${!!studio?.busy}/>
+                    <${ActivityList} steps=${flow?.steps} expanded=${!!studio?.busy} projectCtx=${{ activeProject, studio, projectOptions }}/>
                     <div class="gm-dot-actions">
                       <button type="button" class="gm-dot-b" onClick=${() => { setPaneLayout("split"); setFlowTab("steps"); }}><${Icon} n="code" s=${14}/>Akışı aç</button>
                       ${studio?.hasDocument && html`<button type="button" class="gm-dot-b is-pri" onClick=${preview}><${Icon} n="play" s=${14}/>Önizlemeyi aç</button>`}
