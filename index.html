@@ -200,7 +200,15 @@
 <script src="spectrum/style-packs.js?v=8.9.0"></script>
 <link rel="stylesheet" href="spectrum/studio-delivery.css?v=9.50.0">
 <script src="spectrum/studio-arcade.js?v=8.16.0"></script>
-<script src="spectrum/studio-seven.js?v=9.42.0"></script>
+<link rel="stylesheet" href="spectrum/apple-50-showcase.css?v=9.50.16">
+<script src="catalog/apple-50.js?v=9.50.16"></script>
+<script src="spectrum/apple-50-shell.js?v=9.50.16"></script>
+<script src="spectrum/apple-50-part1.js?v=9.50.16"></script>
+<script src="spectrum/apple-50-part2.js?v=9.50.16"></script>
+<script src="spectrum/apple-50-part3.js?v=9.50.16"></script>
+<script src="spectrum/apple-50-part4.js?v=9.50.16"></script>
+<script src="spectrum/apple-50-part5.js?v=9.50.16"></script>
+<script src="spectrum/studio-seven.js?v=9.50.16"></script>
 <script src="spectrum/home-3d.js?v=9.18.0"></script>
 <script src="spectrum/google-workspace.js?v=7.9.0"></script>
 <script src="spectrum/mail-inbox.js?v=7.9.0"></script>
@@ -342,8 +350,13 @@ const ContentReportDialog=p=>React.createElement(getGmDlLegal().ContentReportDia
 const AdminComplianceReports=p=>React.createElement(getGmDlLegal().AdminComplianceReports,p);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.50.15";
+const VERSION="9.50.16";
 const CHANGELOG=[
+ {v:"9.50.16",date:"2026-12-20",items:[
+  "50 benzersiz kategori ve özellikte premium Apple uygulaması eklendi (catalog/apple-50.js, spectrum/apple-50-shell.js, spectrum/apple-50-part1..5.js): her biri farklı bir Apple/App Store uygulamasından ilham alan, sıfır bağımlılıkla tek seferde çalışan, 3 sekmeli ve yüksek kontrastlı 50 etkileşimli arayüz hazırlandı.",
+  "Keşfet'e yeni 'Apple 50' sekmesi, 8 alan grubu filtresi ve öne çıkan 6 uygulamalık vitrin şeridi eklendi; eski dış Apple liste bağlantıları kaldırıldı.",
+  "Bir Apple 50 kartı açıldığında çalışan mobil uygulama arayüzü doğrudan yüklenir; tıklanabilir geliştirme önerileri isteme eklenebilir, çalışan HTML dosyası indirilebilir ve 'Stüdyo’da Geliştir' ile tam kaynak kodu Stüdyo’ya aktarılabilir."
+ ]},
  {v:"9.50.15",date:"2026-12-20",items:[
   "Çok dosyalı Full-Stack Docker paketleyici ve izole sandbox doğrulayıcısı eklendi (server/fullstack-bundle.mjs): GitmappDB/GitmappAuth kullanan uygulamalar artık tek tıkla sıfır bağımlılıklı Node.js 22 + SQLite + Docker projesine (package.json, server.mjs, server.test.mjs, public/index.html, Dockerfile, docker-compose.yml, .env.example, README.md) dönüştürülüp ayıklanmış ortamda gerçek server.test.mjs testleriyle doğrulanabiliyor.",
   "Hostinger VPS yayını (server/hostinger-deploy.mjs) artık tam yığın uygulamaları algılayarak otomatik olarak nginx:alpine yerine node:22-alpine + SQLite Docker paketini GitHub'a gönderiyor (statik sitelerde mevcut nginx akışı korundu).",
