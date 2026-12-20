@@ -1666,6 +1666,12 @@ Konuşma veya sesle sorun anlatıldığında kişisel ajan alanı otomatik tanı
 - **Ne yapar?** Sıfır harici npm bağımlılığıyla saf IEEE 802.3 CRC32 + ZIP STORE arşivi üreterek 8 dosyalı Node.js 22 + SQLite + Docker projesini tek tıkla indirilebilir kılar (`POST /api/apps/:id/fullstack/download`). Yayın Merkezi'ne (`spectrum/publish-center.js`) **Yayınla** sekmesinde canlı Chromium çalışma doğrulaması, **Hosting & VPS** sekmesinde Sandbox testi, `.zip` indirme, 8 dosya inceleme/kopyalama, GitHub full-stack push ve VPS dağıtım modu (`auto`/`fullstack`/`static`), **Supabase / Backend** sekmesinde ise gerçek `GitmappAuth` kullanıcı ve SQLite koleksiyon kayıt sayaçları eklendi. Web sitesi formları (randevu, iletişim, başvuru, bülten) ve oyun skorları (`scores`) için `window.GitmappDB.collection(...)` + `localStorage` yedeği varsayılan hale getirildi.
 - **Testler.** `node --no-warnings --test server/fullstack-bundle.test.mjs server/hostinger-deploy.test.mjs server/prompts.test.mjs`.
 
+### SaaS Faz 3: Stripe / iyzico Abonelik & Plan Kotası (`GitmappBilling`) · 9.52.12
+
+- **Nerede?** `server/app-billing.mjs` (`app_plans`, `app_subscriptions`, `app_checkout_sessions`, `app_billing_events`, `serveAppBilling`), `server/app-backend.mjs` (`window.GitmappBilling`, `setQuotaGuard`), `server/app-functions.mjs` (`setQuotaGuard`), `server/server.mjs` (`/_billing/*`, `Stripe-Signature`/`X-IYZ-Signature-V3` CORS), `spectrum/seven-tools.js` (`GMDB_SHIM`), `spectrum/publish-center.js` (`pc-billing-plans-card`), `server/runtime-verifier.mjs`, `server/fullstack-bundle.mjs` (`APP_PLANS`, `/_billing/*`), `server/prompts.mjs`, `server/html-context.mjs`, `server/antigravity-agent.mjs` (`saas-billing-quota`), `server/publish-hosting.mjs` (`planCount`, `activeSubscriptionCount`, `hasGitmappBillingScript`).
+- **Ne yapar?** Uygulama sahipleri Free/Pro/Enterprise fiyatlandırma planları tanımlar ve Stripe/iyzico ödeme oturumu başlatır. Webhook imzaları HMAC-SHA256 + `timingSafeEqual` ile doğrulanır ve `app_billing_events` ile idempotent işlenir. Plan tanımlandığında organizasyon üye, kayıt ve günlük API çağrı limitleri sunucuda `402 QUOTA_EXCEEDED` ile zorlanır; canlı yayında doğrulanmamış test ödemesi kapalıdır.
+- **Testler.** `node --no-warnings --test server/app-billing.test.mjs server/app-functions.test.mjs server/saas-org-rbac.test.mjs server/fullstack-bundle.test.mjs`.
+
 ### SaaS Faz 2: Özel Sunucu API Rotaları (`GitmappFn`) & Şifreli `.env` Proxy · 9.52.9
 
 - **Nerede?** `server/app-functions.mjs` (`app_secrets`, `app_routes`, `app_route_logs`, `serveAppFn`), `server/app-backend.mjs` (`window.GitmappFn`), `server/server.mjs` (`/_fn/:name`, `X-GM-App-Id`/`X-GM-Signature` CORS), `spectrum/seven-tools.js` (`GMDB_SHIM`), `spectrum/publish-center.js` (`pc-fn-secrets-card`), `server/runtime-verifier.mjs`, `server/fullstack-bundle.mjs` (`.env.example` yalnız anahtar adlarını içerir), `server/prompts.mjs`, `server/html-context.mjs`, `server/antigravity-agent.mjs` (`saas-secret-leak`), `server/publish-hosting.mjs` (`secretCount`, `routeCount`, `hasGitmappFnScript`).
@@ -1714,7 +1720,7 @@ Telefon kamerası ile açılan özel önizlemede hesap oturumu gerekir. Canlı i
 | --- | --- | --- |
 | `spectrum/gitmapp-store-page.js`, `spectrum/gitmapp-store-page.css`, `catalog/gitmapp-store/`, `spectrum/seven-catalog.js`, `spectrum/qr-assistant.js`, `server/app-distribution.mjs`, `server/payments.mjs` | Keşfet üstünde indirilebilir HD tanıtım video banner’ı ve `#app/gitmapp` altında App Store / Google Play Store düzeninde tanıtım sayfası (6 gerçek ekran görüntüsü + lightbox, 8 özellik kartı, APK / iOS / PWA / geliştirilebilir ZIP indirme, canlı `/api/app/updates` güncelleme kanalı, `$990` `app_edition` ödeme + `GM-APP-...` lisans aktivasyonu ve tek tıkla Gitmapp Stüdyo’da geliştirme). | `server/gitmapp-app-store-v952.test.mjs`, `server/app-distribution.test.mjs`, `server/gitmapp-sahne-pro-v921.test.mjs` |
 
-### Sunucu Modül Ayrıştırma ve Arka Plan Görev Kaydı (9.52.12)
+### Sunucu Modül Ayrıştırma ve Arka Plan Görev Kaydı (9.52.13)
 
 | Nerede | Ne yapar | Testler |
 | --- | --- | --- |

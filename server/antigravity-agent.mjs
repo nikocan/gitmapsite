@@ -982,6 +982,8 @@ export function auditArtifactWithSupervisors(rawHtml, { kind = "app", blueprint 
   const hasRealOrg = /GitmappOrg|\/_org\/|orgCollection\s*\(/i.test(cleanHtml);
   const usesPublicCollectionWithAuth = hasRealAuth && /GitmappDB\.collection\s*\(/i.test(cleanHtml) && !/privateCollection\s*\(|ownerOnly\s*:\s*true|orgCollection\s*\(|orgId\s*:|collection\s*\(\s*["'](?:my_|private_|org_|team_)/i.test(cleanHtml);
 
+  const billingRequested = kind === "app" && /(?:abonelik|fiyatlandırma\s+plan|plan\s+kota|stripe|iyzico|faturalandırma|gitmappbilling)/i.test(String(prompt || ""));
+  const hasRealBilling = /GitmappBilling|\/_billing\//i.test(cleanHtml);
   const hasHardcodedSecret = /\b(?:sk_live_[A-Za-z0-9]{16,}|sk_test_[A-Za-z0-9]{16,}|re_[A-Za-z0-9]{16,}|xoxb-[A-Za-z0-9\-]{16,}|SG\.[A-Za-z0-9_\-]{16,})\b/.test(cleanHtml);
 
   const archChecks = [
@@ -1004,6 +1006,14 @@ export function auditArtifactWithSupervisors(rawHtml, { kind = "app", blueprint 
       detail: hasRealOrg
         ? "Gerçek organizasyon, davet ve rol bazlı veri izolasyonu (GitmappOrg / orgCollection) doğrulandı."
         : "İstek SaaS/organizasyon/ekip yetkisi istiyor ancak GitmappOrg veya orgCollection bağlantısı bulunamadı."
+    }] : []),
+    ...(billingRequested ? [{
+      id: "saas-billing-quota",
+      label: "SaaS abonelik ve plan kotası (GitmappBilling)",
+      status: hasRealBilling ? "passed" : "warn",
+      detail: hasRealBilling
+        ? "Gerçek abonelik ve plan kotası entegrasyonu (GitmappBilling / _billing) doğrulandı."
+        : "İstek abonelik/fiyatlandırma/kota istiyor ancak GitmappBilling veya /_billing/ bağlantısı bulunamadı."
     }] : []),
     {
       id: "saas-secret-leak",

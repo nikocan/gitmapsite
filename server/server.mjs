@@ -13,6 +13,7 @@ import { MAX_PROJECT_HTML, linkedRepo, registerVersions } from "./version-contro
 import { detectBackendIntent, extractCapturedReferenceContext, isDomainPivotOrFullRewrite, isWebReferenceConversion, prepareHtmlForModel, restoreHtmlPlaceholders } from "./html-context.mjs";
 import { publishedBackendScript, registerAppBackend } from "./app-backend.mjs";
 import { registerAppFunctions } from "./app-functions.mjs";
+import { registerAppBilling } from "./app-billing.mjs";
 import { buildRuntimeRepairPrompt, findChromeBinary, shouldRunRuntimeVerify, verifyArtifactRuntime } from "./runtime-verifier.mjs";
 import { registerReleases } from "./releases.mjs";
 import { extractJsonObject, agentTodosWithRecovery, AGENT_TODOS_REPAIR, parseAgentTodos, parseStudioPlan, studioPlanReview, studioPlanTarget, STUDIO_COLLABORATION, GEN_SYSTEM, VISUAL_SYSTEM, KIND_RULES, BUILTIN_BACKEND_RULE, deviceRule, connRules, scopeRule, profileRelevant, buildBudget, levelRule } from "./prompts.mjs";
@@ -883,7 +884,7 @@ function visionErr(r, t, messages) {
   if (!r.ok && hasImg && r.status >= 400 && r.status < 500 && /image|vision|multimodal|content type|image_url/i.test(t)) throw new HttpErr(400, "Seçili model görsel okuyamıyor. Görsel destekli bir model seçip tekrar deneyin.");
 }
 // v5.98 — Yetenek Atölyesi bağlamı (yalnızca yönetici, etkin araç varsa); hata işi durdurmaz
-let CAPS = null, GMAI = null, APP_BACKEND = null, APP_FUNCTIONS = null, multiRepo = null;
+let CAPS = null, GMAI = null, APP_BACKEND = null, APP_FUNCTIONS = null, APP_BILLING = null, multiRepo = null;
 const capContext = async (user, rt, prompt) => { if (!CAPS || !user) return null; try { return await CAPS.context(user, rt, prompt); } catch (e) { rt.signal?.throwIfAborted(); activity(rt, "tool-selection", "Araç bağlamı alınamadı; mevcut bilgilerle devam ediliyor.", "failed"); console.warn(new Date().toISOString(), "yetenek bağlamı atlandı:", e.message); return null; } };
 const addText = (m, t) => { if (Array.isArray(m.content)) { const p = m.content.find((x) => x.type === "text"); if (p) p.text += t; else m.content.push({ type: "text", text: t }); } else m.content = String(m.content) + t; };
 async function chatWith(rt, messages, maxTokens = 12000, signal) {
@@ -1691,6 +1692,7 @@ function serveApp(req, res, url, customApp = null) {
   if (sub === "_org" && APP_BACKEND) return APP_BACKEND.serveAppOrg(req, res, a, subParts.slice(1), { readBody });
   if (sub === "_api" && APP_BACKEND) return APP_BACKEND.serveAppApi(req, res, a, subParts.slice(1), { readBody });
   if (sub === "_fn" && APP_FUNCTIONS) return APP_FUNCTIONS.serveAppFn(req, res, a, subParts.slice(1));
+  if (sub === "_billing" && APP_BILLING) return APP_BILLING.serveAppBilling(req, res, a, subParts.slice(1));
   if (sub === "_ai" && subParts.length === 2 && GMAI) return GMAI.serve(req, res, a, subParts[1], readBody);
   if (subParts.length > 0) { res.writeHead(404); return res.end(); }
   q("UPDATE apps SET opens=opens+1 WHERE id=?").run(a.id);
@@ -3010,7 +3012,7 @@ registerHostingerDeploy({
   allowLocal: E.HOSTINGER_DEPLOY_ALLOW_LOCAL === "1" || E.DEPO_ALLOW_LOCAL === "1",
   scriptPath: path.resolve(path.dirname(new URL(import.meta.url).pathname), "../scripts/setup-hostinger-vps.sh")
 });
-registerFullstackBundle({ db, route, need, ownApp, ghApi, slugify, appHost: CFG.appHost, useAi, getAppFunctions: () => APP_FUNCTIONS });
+registerFullstackBundle({ db, route, need, ownApp, ghApi, slugify, appHost: CFG.appHost, useAi, getAppFunctions: () => APP_FUNCTIONS, getAppBilling: () => APP_BILLING });
 publishHosting = registerPublishHosting({
   db, route, need, ownApp, encKey, decKey,
   readKey: (uid, provider) => {
@@ -3025,7 +3027,8 @@ publishHosting = registerPublishHosting({
   relApi: REL,
   scriptErrorsFn: scriptErrors,
   supabaseOAuthConfigured: !!(E.SUPABASE_OAUTH_CLIENT_ID && E.SUPABASE_OAUTH_CLIENT_SECRET),
-  getAppFunctions: () => APP_FUNCTIONS
+  getAppFunctions: () => APP_FUNCTIONS,
+  getAppBilling: () => APP_BILLING
 });
 
 // Mağaza
@@ -3203,6 +3206,9 @@ const gmaiAiRoute = async () => {
 GMAI = registerAppAi({ db, route, need, chatWith, clientIp, isAdmin, aiRoute: gmaiAiRoute });
 APP_BACKEND = registerAppBackend({ db, route, need, HttpErr, useAi, clientIp, secret: CFG.secret });
 APP_FUNCTIONS = registerAppFunctions({ db, route, need, HttpErr, ownApp, appBackend: APP_BACKEND, secret: CFG.secret, useAi });
+APP_BILLING = registerAppBilling({ db, route, need, HttpErr, ownApp, appBackend: APP_BACKEND, appFunctions: APP_FUNCTIONS, appHost: CFG.appHost });
+APP_BACKEND.setQuotaGuard(APP_BILLING.checkOrgQuotaByScope);
+APP_FUNCTIONS.setQuotaGuard(APP_BILLING.checkOrgQuotaByScope);
 // v9.35 — QR Asistan Kartı: QR ile sahibin asistanına ulaşma, canlı devralma ve Gmail'den görev (ücret sahibin kredisinden, sınırlı)
 const QR_ASSISTANT = registerQrAssistant({ db, route, need, encKey, decKey, site: CFG.site, clientIp, chatWith, aiRoute: gmaiAiRoute, isAdmin, mail: dotMailRef,
   notify: (uid, n) => dotWorkspace.emitNotice(uid, n), scanMs: E.QR_MAIL_SCAN_MS === "0" ? 0 : Math.max(60000, Number(E.QR_MAIL_SCAN_MS) || 15 * 60000) });
@@ -3836,7 +3842,7 @@ const server = http.createServer(async (req, res) => {
   const isPublicDotSubmit = /^\/api\/dot-pages\/[^/]+\/submit$/.test(url.pathname);
   const cors = isPublicDotSubmit
     ? { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "Content-Type", "Access-Control-Allow-Methods": "POST,OPTIONS", "Access-Control-Max-Age": "600" }
-    : (origin && CFG.cors.includes(origin) ? { "Access-Control-Allow-Origin": origin, "Access-Control-Allow-Credentials": "true", Vary: "Origin", "Access-Control-Allow-Headers": "Authorization, Content-Type, X-Agent-Device-Token, X-GM-App-Token, X-GM-App-Scope, X-GM-Mine, X-GM-Org, X-GM-App-Id, X-GM-Signature", "Access-Control-Allow-Methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS", "Access-Control-Max-Age": "600" } : {});
+    : (origin && CFG.cors.includes(origin) ? { "Access-Control-Allow-Origin": origin, "Access-Control-Allow-Credentials": "true", Vary: "Origin", "Access-Control-Allow-Headers": "Authorization, Content-Type, X-Agent-Device-Token, X-GM-App-Token, X-GM-App-Scope, X-GM-Mine, X-GM-Org, X-GM-App-Id, X-GM-Signature, Stripe-Signature, X-IYZ-Signature-V3", "Access-Control-Allow-Methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS", "Access-Control-Max-Age": "600" } : {});
   if (req.method === "OPTIONS") { res.writeHead(204, cors); return res.end(); }
   const sensitive = /^\/api\/(?:auth|me|billing|admin)(?:\/|$)/.test(url.pathname);
   const secHeaders = {
