@@ -71,8 +71,8 @@ test("SupervisorScorecard 6 kapı, oyun playtest/MCP ve asistan eval/risk panell
   assert.match(gameOut, /6 Kapılı Üretim Koşum Takımı/);
   assert.match(gameOut, /AGENTS\.md indir/);
   assert.match(gameOut, /SPEC\.md indir/);
-  assert.match(gameOut, /Playtest 92\/100/);
-  assert.match(gameOut, /Oyun Playtest Hazırlığı/);
+  assert.match(gameOut, /Oyun testi 92\/100/);
+  assert.match(gameOut, /Oyun Test Hazırlığı/);
   assert.match(gameOut, /Gri-kutu hazır/);
   assert.match(gameOut, /PLAYTEST\.md indir/);
   assert.match(gameOut, /aria-label="Oyun motoru MCP seçimi"/);
@@ -84,11 +84,11 @@ test("SupervisorScorecard 6 kapı, oyun playtest/MCP ve asistan eval/risk panell
     playtest: undefined,
     harness: { ...baseReport.harness, domain: "assistant" },
   });
-  assert.match(assistantOut, /Asistan Eval ve Risk Kapısı/);
-  assert.match(assistantOut, /Eval JSON indir/);
+  assert.match(assistantOut, /Asistan Kalite ve Risk Kapısı/);
+  assert.match(assistantOut, /Test şablonunu indir/);
   assert.match(assistantOut, /aria-label="Test edilecek asistan aksiyonu"/);
   assert.match(assistantOut, /Riski denetle/);
-  assert.doesNotMatch(assistantOut, /Oyun Playtest Hazırlığı/);
+  assert.doesNotMatch(assistantOut, /Oyun Test Hazırlığı/);
 });
 
 test("server/server.mjs oyun üretiminde auditGamePlaytestReadiness çağrısını bağlar", () => {

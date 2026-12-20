@@ -422,7 +422,7 @@ window.GitmappServerWorkspace = function ({ React, html, Icon, api, copyText, to
             </div>
 
             ${showSrvForm && html`<section class="gm-sw-card" aria-label="Yeni sunucu profili">
-              <div class="gm-sw-card-h"><h3><${Icon} n="server" s=${16}/>Sunucu / Hosting Profili</h3></div>
+              <div class="gm-sw-card-h"><h3><${Icon} n="server" s=${16}/>Sunucu Profili</h3></div>
               <form class="gm-sw-form" onSubmit=${saveServerProfile}>
                 <label class="gm-sw-field">Sunucu Adı
                   <input aria-label="Sunucu adı" required placeholder="Örn. Hostinger Ana Sunucu" value=${srvForm.name} onInput=${(e) => setSrvForm((f) => ({ ...f, name: e.target.value }))}/>

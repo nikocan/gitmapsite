@@ -4,7 +4,7 @@
   const GH_ID_RE = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
   const APP_ID_RE = /^app:[A-Za-z0-9_-]{3,128}$/;
   const IMG_DATA_RE = /^data:image\/(png|jpeg|webp|gif);base64,/i;
-  const ENGINE_LABEL = "Gemini · Neon Orkestra";
+  const ENGINE_LABEL = "Otomatik eşleştirme";
 
   const STOP_WORDS = new Set([
     "icin", "veya", "olan", "gibi", "daha", "yeni", "ekle", "duzelt", "duzenle", "degistir",
@@ -360,7 +360,7 @@
       confidence: detected.score,
       method: "local",
       engine: ENGINE_LABEL,
-      badge: "Depo yönlendirme: Neon Orkestra",
+      badge: "Otomatik proje yönlendirme",
       reason: hasSignal && detected.evidence.length
         ? detected.evidence[0]
         : ("Aktif seçili depo korundu: " + current.repo),
@@ -928,7 +928,7 @@
             </span>
             <div class="gm-mrepo-title-stack">
               <strong>Çalışılan Depolar</strong>
-              <span class="gm-mrepo-subtitle">Çoklu depo & otomatik yönlendirme</span>
+              <span class="gm-mrepo-subtitle">Aktif çalışma alanı</span>
             </div>
             <span class="gm-mrepo-count">${selectedRepos.length} seçili</span>
           </div>
@@ -976,14 +976,16 @@
           </div>
         `}
 
-        ${selectedRepos.length > 1 && html`
-          <div class="gm-mrepo-selected-strip" role="region" aria-label="Seçili depolar arasında hızlı geçiş">
-            ${selectedRepos.map((r) => html`
+        ${(() => {
+          const otherSelected = selectedRepos.filter((r) => !r.isActive);
+          return otherSelected.length > 0 && html`
+          <div class="gm-mrepo-selected-strip" role="region" aria-label="Diğer seçili depolar arasında hızlı geçiş">
+            ${otherSelected.map((r) => html`
               <button
                 key=${r.repo}
                 type="button"
-                class=${"gm-mrepo-chip" + (r.isActive ? " is-active" : "")}
-                aria-pressed=${Boolean(r.isActive)}
+                class="gm-mrepo-chip"
+                aria-pressed="false"
                 aria-label=${"Aktif depo yap: " + (r.kind === "gitmapp" ? (r.title || "Gitmapp Projesi") : r.repo)}
                 title=${r.repo + (r.branch ? " (" + r.branch + ")" : "")}
                 onClick=${() => onSelectActive?.(r)}
@@ -993,7 +995,7 @@
               </button>
             `)}
           </div>
-        `}
+        `;})()}
 
         <label class="gm-mrepo-auto">
           <span class="gm-mrepo-auto-ico" aria-hidden="true">
@@ -1059,7 +1061,7 @@
         </div>
 
         <form class="gm-mrepo-manual" onSubmit=${handleManualSubmit}>
-          <input type="text" class="gm-mrepo-manual-input" placeholder="sahip/depo ekle (ör. nikocan/eczab2b)" aria-label="GitHub deposu ekle (sahip/depo)" value=${manualRepo} onInput=${(e) => setManualRepo(e.target.value)}/>
+          <input type="text" class="gm-mrepo-manual-input" placeholder="sahip/depo ekle (ör. kullanici/proje)" aria-label="GitHub deposu ekle (sahip/depo)" value=${manualRepo} onInput=${(e) => setManualRepo(e.target.value)}/>
           <button type="submit" class="gm-mrepo-manual-btn" aria-label="Depoyu listeye ekle">Ekle</button>
         </form>
         ${multiRepoState?.lastError && html`<div class="gm-mrepo-err">${multiRepoState.lastError}</div>`}
