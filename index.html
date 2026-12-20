@@ -104,7 +104,7 @@
 <link rel="stylesheet" href="next-design/studio.css?v=9.43.1">
 <script src="next-design/tokens.js?v=6.62.0"></script>
 <script src="next-design/studio.js?v=9.38.0"></script>
-<link rel="stylesheet" href="spectrum/mobile-workspace.css?v=9.50.6">
+<link rel="stylesheet" href="spectrum/mobile-workspace.css?v=9.50.8">
 <link rel="stylesheet" href="spectrum/right-web-panel.css?v=9.50.6">
 <link rel="stylesheet" href="spectrum/github-panel.css?v=9.43.1">
 <link rel="stylesheet" href="spectrum/publish-center.css?v=9.43.1">
@@ -179,7 +179,7 @@
 <script src="spectrum/work-journal.js?v=9.0.2"></script>
 <link rel="stylesheet" href="spectrum/work-journal.css?v=9.43.1">
 <link rel="stylesheet" href="spectrum/search-fields.css?v=9.43.1">
-<link rel="stylesheet" href="spectrum/gemini-purity.css?v=9.43.1">
+<link rel="stylesheet" href="spectrum/gemini-purity.css?v=9.50.8">
 <link rel="stylesheet" href="spectrum/studio-seven.css?v=9.50.5">
 <link rel="stylesheet" href="spectrum/studio-craft.css?v=9.50.7">
 <link rel="stylesheet" href="spectrum/home-3d.css?v=9.27.2">
@@ -244,7 +244,7 @@
 <script src="spectrum/download-legal.js?v=9.23.0"></script>
 <link rel="stylesheet" href="spectrum/visual-guide.css?v=9.43.1">
 <script src="spectrum/visual-guide.js?v=9.25.0"></script>
-<link rel="stylesheet" href="spectrum/serene-studio.css?v=9.50.7">
+<link rel="stylesheet" href="spectrum/serene-studio.css?v=9.50.8">
 <link rel="stylesheet" href="spectrum/studio-v3.css?v=9.50.2">
 <link rel="stylesheet" href="spectrum/oti-flow.css?v=9.43.1">
 <link rel="stylesheet" href="spectrum/oti-workspace.css?v=9.50.7">
@@ -342,12 +342,16 @@ const ContentReportDialog=p=>React.createElement(getGmDlLegal().ContentReportDia
 const AdminComplianceReports=p=>React.createElement(getGmDlLegal().AdminComplianceReports,p);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.50.8";
+const VERSION="9.50.9";
 const CHANGELOG=[
- {v:"9.50.8",date:"2026-12-20",items:[
+ {v:"9.50.9",date:"2026-12-20",items:[
   "Yerleşik son kullanıcı kimlik doğrulaması (window.GitmappAuth) eklendi: üretilen uygulamalar hem Stüdyo önizlemesinde (/api/gmdb/preview/auth/*) hem de yayında (/<slug>/_auth/*) kayıt, giriş, oturum kontrolü, profil güncelleme ve tüm oturumları kapatma işlemlerini SQLite app_users tablosunda çalıştırır.",
   "Satır bazlı veri izolasyonu (owner_id) eklendi: GitmappDB.privateCollection(...) veya my_ / private_ önekli koleksiyonlar sunucuda otomatik olarak yalnız giriş yapan son kullanıcıya izole edilir; başka kullanıcı kayıt okuyamaz (0 kayıt / 404), düzenleyemez veya silemez (403).",
   "Yayın merkezi backend özetine gitmappAuthUsers ve hasGitmappAuthScript eklendi; Denetmen çok kullanıcılı hesap/giriş isteyen uygulamalarda gerçek GitmappAuth bağlantısını kontrol eder."
+ ]},
+ {v:"9.50.8",date:"2026-12-20",items:[
+  "Prompt kutusu içindeki sıkışıklık giderildi: metin alanı, alt araç çubuğu ve yuvarlak kenarlar arasında dengeli iç boşluk ve düğme aralığı sağlandı (Stüdyo, Sohbet, Ana sayfa ve telefon görünümü).",
+  "iPad ve telefonda prompt yazarken ekranın en üste kayıp prompt kutusunun kaybolması giderildi: klavye açıkken kabuk sabit konum önceliği #root taşma kırpmasını önleyecek biçimde güçlendirildi, Stüdyo ve Sohbet başlangıç ekranları klavye açıkken uyarlandı ve çok adımlı klavye küçülmelerinde yazma alanı görünür tutuldu."
  ]},
  {v:"9.50.7",date:"2026-12-20",items:[
   "Oti’yi Ara düğmesi belirgin hâle getirildi: sade ses dalgası simgesi yerine ahize + ses dalgalı yeni ikon, “Oti’yi Ara” etiketi ve canlı görüşmede hareketli dalgalı “Oti Canlı” rozeti eklendi (dar telefonlarda ve odak modunda taşmasız simgeye dönüşür).",
@@ -2145,9 +2149,9 @@ function deployProfile(repo,pkg){
 
 /* ================= BİLEŞENLER ================= */
 </script>
-<script src="spectrum/seven-workspace.js?v=9.50.6"></script>
+<script src="spectrum/seven-workspace.js?v=9.50.8"></script>
 <script>const {InfoHelp}=window.GitmappInfoHelp.makeComponent({React,html,Icon});</script>
-<script src="spectrum/seven-tools.js?v=9.50.8"></script>
+<script src="spectrum/seven-tools.js?v=9.50.9"></script>
 <script src="spectrum/studio-delivery.js?v=9.24.0"></script>
 <script src="spectrum/project-qr.js?v=9.33.0"></script>
 <script src="spectrum/mobile-lab.js?v=9.49.0"></script>
