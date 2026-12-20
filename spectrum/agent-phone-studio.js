@@ -1245,12 +1245,12 @@
             <label>Kişilik ve çalışma talimatı<textarea rows="3" maxlength="600" value=${edited.persona} placeholder="Örn. Kısa ve net yanıt ver, acil talepleri her zaman öne çıkar." onInput=${(e)=>change("persona",e.target.value)}></textarea></label>
             <div class="aps-two-col">
               <label>Konuşma tonu
-                <select value=${edited.voiceStyle} onChange=${(e)=>change("voiceStyle",e.target.value)}>
+                <select aria-label="Konuşma tonu" value=${edited.voiceStyle} onChange=${(e)=>change("voiceStyle",e.target.value)}>
                   ${[["kurumsal", "Kurumsal"], ["yonetici", "Yönetici"], ["samimi", "Samimi"], ["enerjik", "Enerjik"], ["sakin", "Sakin"], ["yaratici", "Yaratıcı"], ["hizli", "Hızlı"], ["resmi", "Resmi"]].map(([v, l]) => html`<option key=${v} value=${v}>${l}</option>`)}
                 </select>
               </label>
               <label>Çalışma kapsamı
-                <select value=${edited.scope} onChange=${(e)=>change("scope",e.target.value)}>
+                <select aria-label="Çalışma kapsamı" value=${edited.scope} onChange=${(e)=>change("scope",e.target.value)}>
                   <option value="hibrit">Hibrit (İş + Kişisel)</option>
                   <option value="is">İş</option>
                   <option value="kisisel">Kişisel</option>
@@ -1258,7 +1258,7 @@
               </label>
             </div>
             <label class="aps-check-row">
-              <input type="checkbox" checked=${Boolean(edited.proactiveOn)} onChange=${(e)=>change("proactiveOn",e.target.checked)}/>
+              <input type="checkbox" aria-label="Proaktif önerileri aç" checked=${Boolean(edited.proactiveOn)} onChange=${(e)=>change("proactiveOn",e.target.checked)}/>
               <span>Proaktif önerileri aç (açık işler ve eksikler için kendiliğinden öneri üret)</span>
             </label>
             <label>Logo · 500 KB’a kadar<input type="file" accept="image/png,image/jpeg,image/webp" onChange=${uploadLogo}/></label>
@@ -1324,7 +1324,7 @@
               <span class="fs-badge info">${curPhoneTheme === 0 ? "Standart" : (phoneThemesAll[curPhoneTheme - 1]?.name || ("Tema #" + curPhoneTheme))}</span>
             </div>
             <label class="aps-ptheme-search">Tema ara
-              <input type="search" value=${themeQuery} placeholder="Örn. Kasa, Depo, Yörünge…" onInput=${(e) => setThemeQuery(e.target.value)}/>
+              <input type="search" aria-label="Tema ara" value=${themeQuery} placeholder="Örn. Kasa, Depo, Yörünge…" onInput=${(e) => setThemeQuery(e.target.value)}/>
             </label>
             <div class="aps-ptheme-grid" role="group" aria-label="Etkileşimli telefon teması seçimi">
               <button type="button" class=${"aps-ptheme-btn" + (curPhoneTheme === 0 ? " is-active" : "")} aria-pressed=${curPhoneTheme === 0} disabled=${!!busy} onClick=${() => savePhoneTheme(0)}>
