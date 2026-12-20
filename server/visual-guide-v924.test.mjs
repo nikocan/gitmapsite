@@ -77,7 +77,7 @@ test("v9.24.0 statik sözleşmeler: sürüm, önbellek sürümleri, K2b ve eriş
   // Tüm hedef ekranlarda görsel rehber ve kart bileşenleri entegre (Studio başlangıcı sade kalır)
   assert.ok(vgJs.includes("VisualPageHero") && vgJs.includes("CardVisual") && vgJs.includes("StudioFlowGuide"));
   assert.ok(ideasJs.includes("gm-idea-dialog") && ideasJs.includes("gm-idea-card") && ideasJs.includes("VisualPageHero"));
-  assert.ok(catalogJs.includes("gm-git8-flow-strip") && catalogJs.includes("gm-wish-card") && catalogJs.includes('scene="git8-flow"'));
+  assert.ok(catalogJs.includes("gm-git8-flow-strip") && !catalogJs.includes("gm-wish-card") && catalogJs.includes('scene="git8-flow"'));
   assert.ok(hubJs.includes('scene="agent-hub"') && hubJs.includes("gm-vkpi-grid") && hubJs.includes("gm-hub-tab-guide"));
   assert.ok(!pagesJs.includes("gm-oti-visual-cards"));
   assert.ok(!studioJs.includes("StudioFlowGuide") && !studioJs.includes("gm-ws-goal-card is-visual"));
