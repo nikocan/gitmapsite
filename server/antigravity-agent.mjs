@@ -961,9 +961,20 @@ export function auditArtifactWithSupervisors(rawHtml, { kind = "app", blueprint 
     }
   }
 
+  const authRequested = kind === "app" && /(?:kullanıcı\s+giriş|hesap\s+oluştur|kayıt\s+ol|üyelik|kişisel\s+hesap|çok\s+kullanıcıl|her\s+(?:kullanıcı|anne|kişi|üye)\s+kendi|oturum\s+aç|gitmappauth|\bauth\b|\blogin\b)/i.test(String(prompt || ""));
+  const hasRealAuth = /GitmappAuth|\/_auth\/|supabase\.auth/i.test(cleanHtml);
+
   const archChecks = [
     { id: "structure", label: "Belge ve etiket bütünlüğü", status: hasDoctypeAndClose && balancedTags ? "passed" : "failed", detail: hasDoctypeAndClose && balancedTags ? "HTML, script ve style blokları dengeli." : "Tamamlanmamış HTML veya kapanmamış blok var." },
     { id: "domain", label: "Ürün kapsamı ve mimari uyum", status: domainOk ? "passed" : "warn", detail: domainDetail },
+    ...(authRequested ? [{
+      id: "end-user-auth",
+      label: "Son kullanıcı kimlik doğrulama ve veri izolasyonu",
+      status: hasRealAuth ? "passed" : "warn",
+      detail: hasRealAuth
+        ? "Gerçek uygulama kullanıcı oturumu (GitmappAuth / _auth) ve izolasyon akışı doğrulandı."
+        : "İstek çok kullanıcılı hesap/giriş istiyor ancak GitmappAuth veya /_auth/ bağlantısı bulunamadı."
+    }] : []),
     ...(domainMismatch ? [{ id: "domain-match", label: "İstenen konu ile içerik uyumu", status: "failed", detail: mismatchDetail }] : []),
     { id: "title", label: "Sayfa kimliği (<title>)", status: hasTitle ? "passed" : "warn", detail: hasTitle ? "Başlık etiketi tanımlı." : "<title> etiketi eksik." },
   ];

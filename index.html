@@ -342,8 +342,13 @@ const ContentReportDialog=p=>React.createElement(getGmDlLegal().ContentReportDia
 const AdminComplianceReports=p=>React.createElement(getGmDlLegal().AdminComplianceReports,p);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.50.5";
+const VERSION="9.50.6";
 const CHANGELOG=[
+ {v:"9.50.6",date:"2026-12-20",items:[
+  "Yerleşik son kullanıcı kimlik doğrulaması (window.GitmappAuth) eklendi: üretilen uygulamalar hem Stüdyo önizlemesinde (/api/gmdb/preview/auth/*) hem de yayında (/<slug>/_auth/*) kayıt, giriş, oturum kontrolü, profil güncelleme ve tüm oturumları kapatma işlemlerini SQLite app_users tablosunda çalıştırır.",
+  "Satır bazlı veri izolasyonu (owner_id) eklendi: GitmappDB.privateCollection(...) veya my_ / private_ önekli koleksiyonlar sunucuda otomatik olarak yalnız giriş yapan son kullanıcıya izole edilir; başka kullanıcı kayıt okuyamaz (0 kayıt / 404), düzenleyemez veya silemez (403).",
+  "Yayın merkezi backend özetine gitmappAuthUsers ve hasGitmappAuthScript eklendi; Denetmen çok kullanıcılı hesap/giriş isteyen uygulamalarda gerçek GitmappAuth bağlantısını kontrol eder."
+ ]},
  {v:"9.50.5",date:"2026-12-20",items:[
   "Stüdyo sohbet akışı (.cp-msgs) istem kutusuyla aynı 760px merkez sütuna hizalandı; sola yaslanan yanıt ve sağ kenara savrulan kullanıcı balonu düzeltildi.",
   "Asistan yanıtlarının arkasındaki koyu dikdörtgen şerit kaldırıldı; ışıklı arka planla bütünleşik şeffaf görünüm sağlandı.",
@@ -2130,7 +2135,7 @@ function deployProfile(repo,pkg){
 </script>
 <script src="spectrum/seven-workspace.js?v=9.49.3"></script>
 <script>const {InfoHelp}=window.GitmappInfoHelp.makeComponent({React,html,Icon});</script>
-<script src="spectrum/seven-tools.js?v=9.50.4"></script>
+<script src="spectrum/seven-tools.js?v=9.50.6"></script>
 <script src="spectrum/studio-delivery.js?v=9.24.0"></script>
 <script src="spectrum/project-qr.js?v=9.33.0"></script>
 <script src="spectrum/mobile-lab.js?v=9.49.0"></script>

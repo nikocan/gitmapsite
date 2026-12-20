@@ -1604,6 +1604,7 @@ function serveApp(req, res, url, customApp = null) {
     return res.end(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="${color}"/><text x="50%" y="54%" font-size="300" text-anchor="middle" dominant-baseline="middle">${esc(a.emoji || "✨")}</text></svg>`);
   }
   if (sub === "_data") return appData(req, res, a, subParts.slice(1).join("/"));
+  if (sub === "_auth" && APP_BACKEND) return APP_BACKEND.serveAppAuth(req, res, a, subParts.slice(1), { readBody });
   if (sub === "_api" && APP_BACKEND) return APP_BACKEND.serveAppApi(req, res, a, subParts.slice(1), { readBody });
   if (sub === "_ai" && subParts.length === 2 && GMAI) return GMAI.serve(req, res, a, subParts[1], readBody);
   if (subParts.length > 0) { res.writeHead(404); return res.end(); }
@@ -3763,7 +3764,7 @@ const gmaiAiRoute = async () => {
   return { provider: "gitmapp", upstream: chosen.upstream, servedBy: chosen.upstream, base: chosen.base, key: chosen.key, model: chosen.id, projectKind: "app", credits: TIER_CREDITS[chosen.tier] || 1, kind: "gmai" };
 };
 GMAI = registerAppAi({ db, route, need, chatWith, clientIp, isAdmin, aiRoute: gmaiAiRoute });
-APP_BACKEND = registerAppBackend({ db, route, need, HttpErr, useAi, clientIp });
+APP_BACKEND = registerAppBackend({ db, route, need, HttpErr, useAi, clientIp, secret: CFG.secret });
 // v9.35 — QR Asistan Kartı: QR ile sahibin asistanına ulaşma, canlı devralma ve Gmail'den görev (ücret sahibin kredisinden, sınırlı)
 registerQrAssistant({ db, route, need, encKey, decKey, site: CFG.site, clientIp, chatWith, aiRoute: gmaiAiRoute, isAdmin, mail: dotMailRef,
   notify: (uid, n) => dotWorkspace.emitNotice(uid, n), scanMs: E.QR_MAIL_SCAN_MS === "0" ? 0 : Math.max(60000, Number(E.QR_MAIL_SCAN_MS) || 15 * 60000) });
@@ -4392,7 +4393,7 @@ const server = http.createServer(async (req, res) => {
   const isPublicDotSubmit = /^\/api\/dot-pages\/[^/]+\/submit$/.test(url.pathname);
   const cors = isPublicDotSubmit
     ? { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "Content-Type", "Access-Control-Allow-Methods": "POST,OPTIONS", "Access-Control-Max-Age": "600" }
-    : (origin && CFG.cors.includes(origin) ? { "Access-Control-Allow-Origin": origin, "Access-Control-Allow-Credentials": "true", Vary: "Origin", "Access-Control-Allow-Headers": "Authorization, Content-Type, X-Agent-Device-Token", "Access-Control-Allow-Methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS", "Access-Control-Max-Age": "600" } : {});
+    : (origin && CFG.cors.includes(origin) ? { "Access-Control-Allow-Origin": origin, "Access-Control-Allow-Credentials": "true", Vary: "Origin", "Access-Control-Allow-Headers": "Authorization, Content-Type, X-Agent-Device-Token, X-GM-App-Token, X-GM-App-Scope, X-GM-Mine", "Access-Control-Allow-Methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS", "Access-Control-Max-Age": "600" } : {});
   if (req.method === "OPTIONS") { res.writeHead(204, cors); return res.end(); }
   const sensitive = /^\/api\/(?:auth|me|billing|admin)(?:\/|$)/.test(url.pathname);
   const secHeaders = {
