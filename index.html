@@ -175,7 +175,7 @@
 <script src="spectrum/repo-pipeline.js?v=6.102.0"></script>
 <script src="spectrum/code-workspace.js?v=9.24.0"></script>
 <script src="spectrum/server-workspace.js?v=9.24.0"></script>
-<script src="spectrum/antigravity-flow.js?v=9.27.0"></script>
+<script src="spectrum/antigravity-flow.js?v=9.46.0"></script>
 <script src="spectrum/work-journal.js?v=9.0.2"></script>
 <link rel="stylesheet" href="spectrum/work-journal.css?v=9.43.1">
 <link rel="stylesheet" href="spectrum/search-fields.css?v=9.43.1">
@@ -244,7 +244,7 @@
 <script src="spectrum/download-legal.js?v=9.23.0"></script>
 <link rel="stylesheet" href="spectrum/visual-guide.css?v=9.43.1">
 <script src="spectrum/visual-guide.js?v=9.25.0"></script>
-<link rel="stylesheet" href="spectrum/serene-studio.css?v=9.45.0">
+<link rel="stylesheet" href="spectrum/serene-studio.css?v=9.46.0">
 <link rel="stylesheet" href="spectrum/studio-v3.css?v=9.43.1">
 <link rel="stylesheet" href="spectrum/oti-flow.css?v=9.43.1">
 <link rel="stylesheet" href="spectrum/oti-workspace.css?v=9.44.0">
@@ -342,8 +342,13 @@ const ContentReportDialog=p=>React.createElement(getGmDlLegal().ContentReportDia
 const AdminComplianceReports=p=>React.createElement(getGmDlLegal().AdminComplianceReports,p);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.45.0";
+const VERSION="9.46.0";
 const CHANGELOG=[
+ {v:"9.46.0",date:"2026-12-19",items:[
+  "iPad ve telefonda klavye açılınca prompt kutusunun klavye altında kalması giderildi; visualViewport ile görünür yükseklik ölçülüyor ve yazdığın alan her zaman görünür kalıyor.",
+  "Kullanıcı arayüzündeki çalışma günlüğü ve rozetlerden model/motor adları (ör. gpt-5.4-mini, Hydrogen, Neon Planlayıcı) tamamen kaldırıldı; yerine sade Türkçe adımlar yazılıyor.",
+  "Çalışma alanı durum rozetindeki ham Gemini · Neon Orkestra etiketi gizlendi; Gemini/Antigravity öncelikli varsayılan akış sadeleşti."
+ ]},
  {v:"9.45.0",date:"2026-12-19",items:[
   "Ana sayfadaki gereksiz ‘Keşfet · Aşağıda bir dünya var’ düğmesi kaldırıldı; Keşfet doğrudan aşağı kaydırınca açılıyor.",
   "Stüdyo’da ‘Gemini / Neon Orkestra hazırlanıyor’ gibi teknik motor adları yerine sade Türkçe adımlar ve Lovable tarzı canlı önizleme iskeleti (shimmer) gösteriliyor.",
@@ -2061,9 +2066,9 @@ function deployProfile(repo,pkg){
 <script src="spectrum/studio-delivery.js?v=9.24.0"></script>
 <script src="spectrum/project-qr.js?v=9.33.0"></script>
 <script src="spectrum/mobile-lab.js?v=9.33.0"></script>
-<script src="spectrum/seven-studio.js?v=9.45.0"></script>
+<script src="spectrum/seven-studio.js?v=9.46.0"></script>
 <script src="spectrum/seven-catalog.js?v=9.41.0"></script><script src="spectrum/start-showcase.js?v=9.29.0"></script>
-<script src="spectrum/seven-pages.js?v=9.45.0"></script>
+<script src="spectrum/seven-pages.js?v=9.46.0"></script>
 <script src="spectrum/publish-center.js?v=9.6.0"></script>
 <script>
 const {PublishCenter}=window.GitmappPublishCenter({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m})),API,getToken:()=>TOK.get(),getBusiness,STORE_CATS2,slugify2,ONB,GS,AppIcon,GuideLink,Assistant,RadarReview,UiDialog});
