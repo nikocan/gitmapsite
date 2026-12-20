@@ -1,3 +1,4 @@
+@layer components {
 /* Keep the conversation, global navigation and the work pane in separate surfaces. */
 .work-shell .work-bar #workspace-panel-trigger {
   display: flex;
@@ -90,4 +91,6 @@
   position: fixed; inset: auto; margin: 0;
   width: min(260px, calc(100vw - var(--space-24)));
   color: var(--txt); background: var(--clean-float);
+}
+
 }

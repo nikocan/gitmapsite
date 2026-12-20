@@ -1,3 +1,4 @@
+@layer components {
 /* Keşfet and the curated template shelf use the same scoped, image-first stage. */
 .sv-gallery[data-curated=true]{margin-block:20px 32px}
 .sv-gallery[data-curated=true]>header h2{font-size:clamp(19px,2.3vw,27px);text-wrap:balance}
@@ -83,7 +84,7 @@
 .sv-gallery .sv-detail .sv-stage{position:relative;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);background:color-mix(in srgb,var(--shot),var(--spectrum-panel) 89%)}
 .sv-gallery .sv-stage[data-device=show]{grid-template-rows:auto;background:transparent}
 .sv-gallery .sv-stage .sv-cover{width:min(100%,max(360px,calc((var(--app-h,100vh) - 240px) * 1.333)));border-radius:16px}
-.sv-gallery .sv-detail button.sv-play{display:flex;align-items:center;gap:12px;background:white!important;color:#16171b;padding:11px 20px;border-radius:30px;box-shadow:0 6px 25px #0003;position:absolute;bottom:12px;left:50%;translate:-50% 0;white-space:nowrap;font-weight:650;min-height:44px}
+.sv-gallery .sv-detail button.sv-play{display:flex;align-items:center;gap:12px;background:white;color:#16171b;padding:11px 20px;border-radius:30px;box-shadow:0 6px 25px #0003;position:absolute;bottom:12px;left:50%;translate:-50% 0;white-space:nowrap;font-weight:650;min-height:44px}
 .sv-gallery .sv-info{padding-top:8px;overflow-wrap:anywhere}
 .sv-gallery .sv-info .sv-summary{font:500 clamp(16px,1.4vw,21px)/1.45 Inter,system-ui;color:var(--spectrum-text);letter-spacing:-.025em;text-wrap:pretty}
 .sv-gallery .sv-info .sv-meta{font-size:13px;line-height:1.5;color:var(--spectrum-muted)}
@@ -101,4 +102,6 @@
  .sv-gallery dialog.sv-detail{padding-bottom:calc(18px + env(safe-area-inset-bottom,0px))}
  .sv-gallery .sv-detail .sv-switch{gap:2px}
  .sv-gallery :is(.sv-grid,.sv-pack-row){row-gap:12px}
+}
+
 }

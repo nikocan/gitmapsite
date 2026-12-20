@@ -1,3 +1,4 @@
+@layer features {
 /* Gitmapp v6.97.0 — Depo Hattı, Gelişmiş Yapılacaklar Panosu, Canlı Akış Anlatıcısı ve Masaüstü Paketleyici */
 
 /* ---------- Gelişmiş Yapılacaklar Panosu (EnhancedTodoBoard) ---------- */
@@ -711,4 +712,6 @@
 @media (prefers-reduced-motion: reduce) {
   .gm-todo-live-dot { animation: none; }
   .gm-todo-progress-fill { transition: none; }
+}
+
 }

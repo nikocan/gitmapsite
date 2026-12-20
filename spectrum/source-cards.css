@@ -1,3 +1,4 @@
+@layer components {
 /* Publisher imagery is the color; shared shell controls stay quiet. */
 .gm-source-card { min-width:0; display:flex; flex-direction:column; gap:16px; color:var(--spectrum-text); }
 .gm-source-card *, .gm-publisher { box-sizing:border-box; }
@@ -40,3 +41,5 @@
  .gm-source-card.is-compact .gm-publisher>span { max-width:135px; }
 }
 @media(prefers-reduced-motion:reduce) { .gm-source-cover img { transition:none; } .gm-source-cover:hover img { transform:none; } }
+
+}

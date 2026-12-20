@@ -1,3 +1,4 @@
+@layer components {
 :root {
  --studio-accent:var(--studio-night-accent);
  --studio-action:var(--studio-day-accent);
@@ -65,15 +66,15 @@
  color:var(--studio-accent);
 }
 .app.work-shell :is(.studio-start,.home-hero) .gbox {
- border-radius:22px!important;
- box-shadow:0 14px 36px -18px color-mix(in srgb,var(--studio-action) 20%,rgba(0,0,0,.55))!important;
+ border-radius:22px;
+ box-shadow:0 14px 36px -18px color-mix(in srgb,var(--studio-action) 20%,rgba(0,0,0,.55));
 }
 .app.work-shell :is(.studio-start,.home-hero) .gbox:focus-within {
- border-color:var(--studio-accent)!important;
+ border-color:var(--studio-accent);
 }
 .app.work-shell :is(.studio-start,.home-hero) :is(.gsend,.hbs):not(:disabled) {
- background:var(--studio-action)!important;
- color:var(--studio-action-text)!important;
+ background:var(--studio-action);
+ color:var(--studio-action-text);
 }
 .app.work-shell .studio-start .ccf .ccf-b {min-height:36px}
 .app.work-shell .studio-start .sx-chips {
@@ -102,13 +103,13 @@
 .start-examples summary {min-height:36px}
 
 .app.work-shell .home-hero {
- background:transparent!important;
- padding:clamp(32px,5vh,70px) 0 24px!important;
+ background:transparent;
+ padding:clamp(32px,5vh,70px) 0 24px;
  overflow:visible;
 }
 .app.work-shell .home-hero::before {content:none}
 .app.work-shell .home-sheet {margin:12px auto 0}
-.app.work-shell .home-hero .gbox.hg {animation:none!important}
+.app.work-shell .home-hero .gbox.hg {animation:none}
 .app.work-shell .home-hero .gbox.hg::before {display:none}
 .app.work-shell .home-hero .home-box .hta {background:transparent}
 .app.work-shell .home-hero :is(.hbi,.hbw,.home-guest) {color:var(--txt)}
@@ -270,8 +271,8 @@
  .app.work-shell .studio-start.sx .sx-main {padding-top:28px}
  .app.work-shell .studio-start.sx {padding-inline:12px}
  .app.work-shell .studio-start.sx .seg button {padding-inline:7px}
- .app.work-shell .studio-start.sx .start-type summary {padding-inline:4px!important}
- .app.work-shell .studio-start textarea.gta {min-height:52px!important}
+ .app.work-shell .studio-start.sx .start-type summary {padding-inline:4px}
+ .app.work-shell .studio-start textarea.gta {min-height:52px}
  .app.work-shell .studio-start .sx-chips {
   overflow:auto;
   justify-content:flex-start;
@@ -289,4 +290,6 @@
 }
 @media(forced-colors:active) {
  .app.work-shell .main > .view-in:has(.studio-start,.home-hero) {background:Canvas}
+}
+
 }

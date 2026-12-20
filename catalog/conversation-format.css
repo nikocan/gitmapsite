@@ -1,3 +1,4 @@
+@layer base {
 .conversation-reply{min-width:0;max-width:100%;color:inherit;font:inherit;line-height:1.65;overflow-wrap:anywhere;white-space:normal}
 .conversation-reply>:first-child{margin-top:0}.conversation-reply>:last-child{margin-bottom:0}
 .conversation-reply p{margin:0 0 var(--space-12)}
@@ -25,3 +26,5 @@
 .conversation-table tbody tr:last-child td{border-bottom:0}
 .conversation-reply :is(button,a,pre,[tabindex]):focus-visible{outline:0;box-shadow:0 2px 10px -2px color-mix(in oklab,var(--acc) 36%,transparent),0 0 6px 0 color-mix(in oklab,var(--acc) 22%,transparent);outline-offset:2px}
 @media(pointer:coarse){.conversation-code-bar>button{min-height:44px}}
+
+}

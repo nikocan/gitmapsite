@@ -1,3 +1,4 @@
+@layer components {
 /* Gitmapp v9.36.0 — Oti Akışı: Sıradaki işler (prompt altında) ve başarı kutlaması.
    Sade yüzey: ince çizgi + hafif ton; kalın yan vurgu çizgisi yok. Hareket azaltıldığında animasyon kapanır. */
 
@@ -66,4 +67,6 @@
 @media(prefers-reduced-motion:reduce) {
  .oti-next li,.oti-next.is-loading .oti-next-ic {animation:none}
  .oti-next-item,.oti-next-go {transition:none}
+}
+
 }

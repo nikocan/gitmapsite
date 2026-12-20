@@ -67,7 +67,7 @@ test("v9.52.4 menus omit retired routes and DesignLibrary/AdapterLibrary are emb
     assert.doesNotMatch(cmdPalette, new RegExp(`"${route}"`), `CommandPalette should not list ${route}`);
   }
 
-  assert.match(indexHtml, /view==="sablonlar"&&!catalogPending&&html`[\s\S]*<\$\{DesignLibrary\} onUse=\$\{useTemplate\}\/>`/);
+  assert.match(indexHtml, /view==="sablonlar"&&!catalogPending&&html`[\s\S]*<\$\{(?:Lazy)?DesignLibrary\} onUse=\$\{useTemplate\}\/>`/);
   assert.match(indexHtml, /view==="baglantilar"&&html`[\s\S]*<\$\{AdapterLibrary\} embedded=\$\{true\}/);
   assert.doesNotMatch(indexHtml, /view==="(?:bagdastiricilar|tasarim-kutuphanesi|dunya|olustur|paketler|ai-destek|siparislerim|plan|kategori|liste|kuyruk)"/);
   assert.match(galleryJs, /function AdapterLibrary\(\{[^}]*embedded=false[^}]*\}\)/);
