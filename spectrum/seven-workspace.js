@@ -1627,13 +1627,16 @@ addEventListener("appinstalled",()=>{GMD.installEvt=null;window.__gmInstallPromp
    const log=dotBar.closest?.(".gm-dot-chat-col,.gm-dot-body")?.querySelector?.(".gm-dot-log");
    if(log)log.scrollTop=log.scrollHeight;
   }
+  const target=ae?.closest?.("form.gbox, .home-reference-composer, .cp-box, .gm-dot-composer")||ae;
   let p=ae?.parentElement;
   while(p&&p!==document.body&&p!==document.documentElement){
    const stop=p.matches?.(".app.work-shell,dialog,.ag-right-panel,.gm-side-chat,.oti-conversation,.ag-cap-modal,.ag-reference-dialog");
    const cs=getComputedStyle(p);
    if((cs.overflowY==="auto"||cs.overflowY==="scroll")&&p.scrollHeight>p.clientHeight+2){
-    const pRect=p.getBoundingClientRect(),aRect=ae.getBoundingClientRect();
-    const visTop=Math.max(pRect.top,vt)+8,visBot=Math.min(pRect.bottom,vt+vh)-12;
+    const pRect=p.getBoundingClientRect();
+    const visTop=Math.max(pRect.top,vt)+8,visBot=Math.min(pRect.bottom,vt+vh)-10;
+    const tRect=target.getBoundingClientRect();
+    const aRect=tRect.height>(visBot-visTop)?ae.getBoundingClientRect():tRect;
     if(aRect.bottom>visBot&&visBot>visTop)p.scrollTop+=Math.ceil(aRect.bottom-visBot);
     else if(aRect.top<visTop)p.scrollTop-=Math.ceil(visTop-aRect.top);
     return;
@@ -1648,22 +1651,24 @@ addEventListener("appinstalled",()=>{GMD.installEvt=null;window.__gmInstallPromp
    const iw=Math.max(0,Math.round(window.innerWidth||0));
    const ih=Math.max(0,Math.round(window.innerHeight||0));
    const vh=vv?Math.max(0,Math.round(vv.height)):ih;
-   const vt=vv?Math.max(0,Math.round(vv.offsetTop||0)):0;
+   const rawVt=vv?Math.max(0,Math.round(vv.offsetTop||0)):0;
    const zoomed=!!(vv&&vv.scale>1.02);
    const rawKb=Math.max(0,ih-vh);
    const ae=document.activeElement;
    const activeTyping=isEditable(ae);
    const orient=(iw>=ih?"L":"P")+":"+Math.round(iw/64);
    if(!activeTyping){
-    if(orient!==baseOrient||vt===0){baseOrient=orient;baseH=Math.max(ih,vh)}
+    if(orient!==baseOrient||rawVt===0){baseOrient=orient;baseH=Math.max(ih,vh)}
    }else if(orient!==baseOrient){
     baseOrient=orient;baseH=Math.max(ih,vh);
    }
    const resizedKb=touchLike()&&baseH>0?Math.max(0,baseH-vh):0;
    const androidResized=touchLike()&&GMD.android&&activeTyping&&(screen.height-vh>180);
-   const open=activeTyping&&!zoomed&&(prevOpen?(rawKb>=60||resizedKb>=60||androidResized||(touchLike()&&vt>20)):(rawKb>100||resizedKb>100||androidResized||(touchLike()&&vt>40)));
+   const open=activeTyping&&!zoomed&&(prevOpen?(rawKb>=60||resizedKb>=60||androidResized||(touchLike()&&rawVt>20)):(rawKb>100||resizedKb>100||androidResized||(touchLike()&&rawVt>40)));
+   const vt=open?Math.min(rawVt,Math.max(0,ih-vh)):0;
    const kb=open?Math.max(rawKb,resizedKb):0;
    const kbH=open?vh:ih;
+   const vvhShrank=prevVvh>0&&vh<prevVvh;
    if(ih!==prevAppH){prevAppH=ih;root.style.setProperty("--app-h",ih+"px")}
    if(vh!==prevVvh){prevVvh=vh;root.style.setProperty("--vvh",vh+"px");root.style.setProperty("--vv-h",vh+"px")}
    if(kbH!==prevKbH){prevKbH=kbH;root.style.setProperty("--kb-h",kbH+"px")}
@@ -1679,7 +1684,7 @@ addEventListener("appinstalled",()=>{GMD.installEvt=null;window.__gmInstallPromp
     if(resetWindowScroll())schedule();
    }
    if(!open){lastRevealedEl=null;return}
-   if(!wasOpen||ae!==lastRevealedEl){
+   if(!wasOpen||ae!==lastRevealedEl||vvhShrank){
     lastRevealedEl=ae;
     revealInInnerScroll(ae,vt,vh);
     if(vt>0)scheduleLater(120);

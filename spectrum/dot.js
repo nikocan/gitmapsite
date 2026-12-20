@@ -371,6 +371,9 @@
               return;
             }
             reveal({ detail: { persona: "git" } });
+          } else if (k === "v") {
+            event.preventDefault();
+            reveal({ detail: { autoVoice: true } });
           }
         };
         const openStageEv = event => openStage(event.detail?.view || "ozet", event.detail || {});
@@ -686,6 +689,9 @@
       const [conversationScope, setConversationScope] = useState(() => window.__gmConversation?.scope || "");
       const [conversationRevision, setConversationRevision] = useState(0);
       const [status, setStatus] = useState("closed"), [muted, setMuted] = useState(false);
+      const [callElapsed, setCallElapsed] = useState(0);
+      const [slashOpen, setSlashOpen] = useState(false);
+      const [slashIdx, setSlashIdx] = useState(0);
       const [draft, setDraft] = useState(""), [pending, setPending] = useState(null);
       const [dotImages, setDotImages] = useState([]);
       const dotFileRef = useRef(null);
@@ -1169,14 +1175,18 @@
       const [removingProjectId, setRemovingProjectId] = useState("");
       const composer = useRef(null), ctxBtnRef = useRef(null), ctxListRef = useRef(null);
       useEffect(() => {
-        if (!menu && !designQuickOpen) return;
+        if (!menu && !designQuickOpen && !slashOpen) return;
         const onDown = event => {
           if (menu && !event.target.closest?.(".gm-dot-menu-wrap, .gm-dot-ctx-wrap")) setMenu(null);
           if (designQuickOpen && !event.target.closest?.(".oti-design-quick-wrap, #oti-design-quick-pop")) setDesignQuickOpen(false);
+          if (slashOpen && !event.target.closest?.(".oti-slash-menu, .oti-slash-trigger, .gm-dot-composer textarea")) setSlashOpen(false);
         };
         document.addEventListener("pointerdown", onDown);
         return () => document.removeEventListener("pointerdown", onDown);
-      }, [menu, designQuickOpen]);
+      }, [menu, designQuickOpen, slashOpen]);
+      useEffect(() => {
+        if (audio.current) audio.current.muted = !!audioState.muted;
+      }, [audioState.muted]);
       useEffect(() => {
         if (menu !== "context") { setConfirmDeleteId(""); return; }
         requestAnimationFrame(() => {
@@ -1631,6 +1641,7 @@
         stageApi.clearTalkNotice?.();
       }, [stageApi?.talkNotice?.id, snapshot?.voice, snapshot?.voiceProviders?.openaiRealtime]);
       function stopVoice(message = "", paused = false) {
+        const wasCallRunning = !!(voice.current || liveSessionRef.current || callGate.current.active || ["ready", "connecting", "listening", "speaking"].includes(statusRef.current));
         const intent = voiceIntentRef.current;
         pausedVoiceIntentRef.current = paused && intent && (!getToken || intent.ownerToken === getToken())
           ? intent : null;
@@ -1674,6 +1685,8 @@
         if (message) {
           setVoiceFailed(true);
           setError(message);
+        } else if (wasCallRunning) {
+          window.GitmappDotAudio?.cue?.(paused ? "pause" : "call-end");
         }
       }
       const updateVoiceQuota = value => { if (value) setSnapshot(previous => previous ? { ...previous, voiceQuota: value } : previous); };
@@ -2603,6 +2616,7 @@
             const output = audio.current;
             if (!output) return;
             output.srcObject = connection.outputStream;
+            output.muted = !!window.GitmappDotAudio?.isMuted?.();
             output.play().catch(() => { if (voice.current === connection) setUnlockAudio(true); });
           };
           for (const track of connection.stream.getAudioTracks()) {
@@ -2648,6 +2662,7 @@
             setConnectingVoiceProvider("");
             setNotice("");
             setVoiceIssue(null);
+            window.GitmappDotAudio?.cue?.("call-connected");
             onEvent?.("connected");
           };
           channel.onclose = () => {
@@ -2707,6 +2722,7 @@
         voice.current?.stream?.getAudioTracks().forEach(track => { track.enabled = !next; });
         liveSessionRef.current?.setMuted?.(next);
         setMuted(next);
+        window.GitmappDotAudio?.cue?.(next ? "mute" : "unmute");
       };
       async function action(kind, fn) {
         if (working.current) return;
@@ -3131,6 +3147,7 @@
           calls: resumeIntent?.calls || new Set(), saved: resumeIntent?.saved || new Set(), muted: !!resumeIntent?.muted };
         pausedVoiceIntentRef.current = null;
         callGate.current.begin();
+        window.GitmappDotAudio?.cue?.(resumeIntent ? "resume" : "call-start");
         try { window.dispatchEvent(new CustomEvent("gm:voice-stop-all", { detail: { source: "dotPanel" } })); } catch { }
         startVoiceProvider(providers[0]);
       }
@@ -3141,6 +3158,7 @@
         if (working.current || window.GitmappDotAudio?.getState?.().speaking) return;
         const next = !muted;
         setMuted(next);
+        window.GitmappDotAudio?.cue?.(next ? "mute" : "unmute");
         if (next) browserConversationRef.current.pause();
         else browserConversationRef.current.start();
       };
@@ -3157,8 +3175,15 @@
       const toggleAutoSpeak = () => {
         window.GitmappDotAudio?.unlock?.();
         const nextMuted = !audioState.muted;
-        window.GitmappDotAudio?.setMuted?.(nextMuted);
-        setNotice(nextMuted ? "Sesli yanıt susturuldu." : `${assistantName} yanıtları artık sesli okunacak.`);
+        if (nextMuted) {
+          window.GitmappDotAudio?.cue?.("mute");
+          window.GitmappDotAudio?.setMuted?.(true);
+        } else {
+          window.GitmappDotAudio?.setMuted?.(false);
+          window.GitmappDotAudio?.cue?.("unmute");
+        }
+        if (audio.current) audio.current.muted = nextMuted;
+        setNotice(nextMuted ? "Oti sesi susturuldu." : `${assistantName} sesi açıldı.`);
       };
 
       // A typed request never bypasses the account, project or approval controls.
@@ -4070,6 +4095,48 @@
       const phaseLabel = window.GitmappDotAuroraState.labels[mood] || "Hazırım";
       const orbLevel = Math.max(liveLevel, audioState.level || 0);
       const callActive = callGate.current.active || status !== "closed" || speechActive;
+      useEffect(() => {
+        if (!callActive) { setCallElapsed(0); return; }
+        const startAt = Date.now();
+        setCallElapsed(0);
+        const timer = setInterval(() => {
+          setCallElapsed(Math.max(0, Math.floor((Date.now() - startAt) / 1000)));
+        }, 1000);
+        return () => clearInterval(timer);
+      }, [callActive]);
+      const formatCallTime = sec => {
+        const s = Math.max(0, Math.floor(Number(sec) || 0));
+        return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+      };
+      const OTI_QUICK_COMMANDS = [
+        { cmd: "/ara", label: "Web’de araştır", hint: "Güncel kaynakları bul", icon: "globe", run: () => { chooseIntent("web"); } },
+        { cmd: "/gorsel", label: "Görsel üret", hint: "Tasarım görseli oluştur", icon: "image", run: () => { chooseIntent("image"); } },
+        { cmd: "/gelistir", label: "Geliştirme modu", hint: "Kod ve adım paneli aç", icon: "code", run: () => { setPaneLayout("split"); setComposerRoute("dev"); setFlowTab("steps"); } },
+        { cmd: "/tasarla", label: "Tasarım bölmesi", hint: "Canlı önizleme ile düzenle", icon: "palette", run: () => { setPaneLayout("studio3"); setComposerRoute("design"); setMobilePaneTab("design"); } },
+        { cmd: "/durum", label: "Durumu özetle", hint: "Aktif işi tek bakışta gör", icon: "sparkles", run: () => { void sendTextContent("Ne durumdayız"); } },
+        { cmd: "/kontrol", label: "Canlı siteyi kontrol et", hint: "Erişim ve sağlık taraması", icon: "radar", run: () => { void runLiveVerify(); } },
+        { cmd: "/dallar", label: "Dallar ve PR’lar", hint: "Git durumunu yönet", icon: "branch", run: () => { openCanvasSection("branches"); } },
+        { cmd: "/not", label: "Notlarım", hint: "Kayıtlı notlara geç", icon: "edit", run: () => { openCanvasSection("notes"); } },
+        { cmd: "/ekran", label: "Ekran görüntüsü ekle", hint: "Cihazdan görsel yükle", icon: "upload", run: () => { dotFileRef.current?.click(); } }
+      ];
+      const slashQuery = draft.startsWith("/") && !draft.includes("\n") && !/\s/.test(draft) ? draft.toLocaleLowerCase("tr-TR") : "";
+      const slashVisible = slashOpen || (!!slashQuery && draft.length <= 20);
+      const slashMatches = slashQuery
+        ? OTI_QUICK_COMMANDS.filter(c => c.cmd.includes(slashQuery) || c.label.toLocaleLowerCase("tr-TR").includes(slashQuery.slice(1)))
+        : OTI_QUICK_COMMANDS;
+      const runSlashCommand = item => {
+        if (!item) return;
+        setSlashOpen(false);
+        setSlashIdx(0);
+        setDraft("");
+        item.run();
+        requestAnimationFrame(() => composer.current?.focus({ preventScroll: true }));
+      };
+      const cycleComposerRoute = () => {
+        const order = ["auto", "dev", "design", "chat"];
+        const next = order[(order.indexOf(composerRoute) + 1) % order.length];
+        setComposerRoute(next);
+      };
       const activeVoiceLabel = activeVoiceProvider ? VOICE_PROVIDERS[activeVoiceProvider] + (activeVoiceModel ? " · " + activeVoiceModel : "") : "";
       const displayedVoiceIssue = voiceIssue || (liveMode && !callActive && cloudVoiceBlocked && !canResumeVoice ? {
         kind: "quota", message: "Bugünkü bulut sesli görüşme sınırına ulaştın. Yazarak devam edebilirsin."
@@ -4315,11 +4382,16 @@
         const badgeCount = unread + (proposal ? 1 : 0) + (workingNow ? 1 : 0);
         const isNarrowMob = typeof window !== "undefined" && !!window.matchMedia?.("(max-width: 820px)")?.matches;
         return html`<${React.Fragment}>${outputAudio}<div class="gm-dot-orb-wrap gm-aurora-orb-wrap" data-oti-working=${workingNow} data-oti-live=${callActive ? "true" : "false"}>
+          ${callActive && html`<div class="gm-dot-mini-call-controls" role="group" aria-label="Aktif Oti görüşme kontrolleri">
+            <time class="gm-dot-mini-timer" aria-label="Görüşme süresi">${formatCallTime(callElapsed)}</time>
+            <button type="button" class=${"gm-dot-mini-act" + (muted ? " is-muted" : "")} aria-pressed=${muted} aria-label=${muted ? "Mikrofonu aç" : "Mikrofonu sessize al"} title=${muted ? "Mikrofonu aç (M)" : "Mikrofonu sessize al (M)"} onClick=${toggleCallMic}><${CallIcon} kind=${muted ? "mic-off" : "mic"} size=${15}/></button>
+            <button type="button" class="gm-dot-mini-act is-end" aria-label="Görüşmeyi bitir" title="Görüşmeyi bitir" onClick=${() => stopVoice()}><${CallIcon} kind="end" size=${15}/></button>
+          </div>`}
           <button type="button" class="gm-dot-mini-orb gm-aurora-mini" data-mood=${mood} aria-label=${`${assistantName} asistanı büyüt · ${phaseLabel}${callActive && !muted ? " · Mikrofon açık" : ""}`} title=${`${assistantName} · ${phaseLabel}`}
             style=${!isNarrowMob && orbPos?{top:"auto",right:"min("+orbPos.right+"px,calc(100% - 64px))",bottom:"min("+orbPos.bottom+"px,calc(var(--app-h) - 64px))"}:undefined}
             onPointerDown=${onOrbPointerDown}
             onClick=${() => { if (orbDragRef.current) { orbDragRef.current = false; return; } setMinimized?.(false); }}>
-            <${Orb} state=${mood} level=${orbLevel} size=${isNarrowMob?40:52}/><span class="gm-dot-mini-label">${phase}</span>
+            <${Orb} state=${mood} level=${orbLevel} size=${isNarrowMob?40:52}/><span class="gm-dot-mini-label">${callActive ? formatCallTime(callElapsed) + " · " + phaseLabel : phase}</span>
             ${badgeCount > 0 && html`<span class="gm-dot-mini-badge">${badgeCount}</span>`}
           </button>
         </div><//>`;
@@ -4360,8 +4432,22 @@
       return html`<${React.Fragment}>${outputAudio}<aside role="dialog" aria-modal=${canvasModal ? "true" : "false"} data-no-gesture="true" aria-label=${assistantName} class=${panelClass} data-oti-chat="oti" data-look=${look} data-chat-mode=${dotChatMode} data-layout-mode=${activeLayoutMode} data-dev-in-design=${showDevInDesign ? "open" : "collapsed"} data-expanded-pane=${expandedPane || ""} data-mobile-tab=${mobilePaneTab} style=${panelStyle} ref=${panel} tabindex="-1"
         data-rail=${rail} data-working=${workingNow} data-notice=${!!notice||!!receipt} data-history=${messages.length > 0 || !!proposal || !!pending} data-voice=${status} data-voice-provider=${activeVoiceProvider || undefined} data-voice-model=${activeVoiceModel || undefined} data-voice-issue=${!!displayedVoiceIssue} data-mood=${mood} data-intensity=${String(intensity)} data-pane=${mobilePane}
         onKeyDown=${event => {
-          if (event.key !== "Escape") { event.stopPropagation(); return; }
+          if (event.key !== "Escape") {
+            event.stopPropagation();
+            if (callActive && !event.ctrlKey && !event.metaKey && !event.altKey) {
+              const tag = String(event.target?.tagName || "").toLowerCase();
+              const editable = tag === "input" || tag === "textarea" || tag === "select" || !!event.target?.isContentEditable;
+              if (!editable) {
+                const k = String(event.key || "").toLowerCase();
+                if (k === "m") { event.preventDefault(); toggleCallMic(); }
+                else if (k === "s") { event.preventDefault(); toggleAutoSpeak(); }
+                else if (k === "p") { event.preventDefault(); pauseCall(); }
+              }
+            }
+            return;
+          }
           event.stopPropagation();
+          if (slashOpen) { setSlashOpen(false); return; }
           if (designQuickOpen) { setDesignQuickOpen(false); return; }
           if (expandedPane) { setExpandedPane(null); return; }
           if (rail && narrow()) {setRail(false);return}
@@ -4502,10 +4588,9 @@
             </button>
           </div>`}
           <div class="oti-head-right">
-            ${ready && html`<button type="button" class=${"gm-dot-ib is-sm gm-dot-mute-btn" + (muted ? " is-muted" : "")} aria-pressed=${muted} aria-label=${muted ? "Mikrofonu aç" : "Mikrofonu kapat"} title=${muted ? "Mikrofonu aç" : "Mikrofonu kapat"} onClick=${toggleMute}>${muted
-              ? html`<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="2" y1="2" x2="22" y2="22"/><path d="M18.89 13.23A7.12 7.12 0 0 0 19 12v-2"/><path d="M5 10v2a7 7 0 0 0 12 5"/><path d="M15 9.34V5a3 3 0 0 0-5.68-1.33"/><path d="M9 9v3a3 3 0 0 0 5.12 2.12"/><line x1="12" y1="19" x2="12" y2="22"/></svg>`
-              : html`<${Icon} n="mic" s=${17}/>`}</button>`}
-            ${!liveMode && !live?.canStop && html`<button type="button" class=${"gm-dot-quick-call" + (callActive ? " is-end" : " is-start")} disabled=${!callActive && (!online || !canStartVoice)} onClick=${handleMicClick} aria-label=${callActive ? "Görüşmeyi bitir" : "Görüşmeyi başlat"} title=${callActive ? "Görüşmeyi bitir" : "Sesli görüşme başlat"}><${CallIcon} kind=${callActive ? "end" : "start"} size=${18}/></button>`}
+            ${(callActive || ready) && html`<button type="button" class=${"gm-dot-ib is-sm gm-dot-mute-btn" + (muted ? " is-muted" : "")} aria-pressed=${muted} aria-label=${muted ? "Mikrofonu aç" : "Mikrofonu sessize al"} title=${muted ? "Mikrofonu aç (M)" : "Mikrofonu sessize al (M)"} onClick=${toggleCallMic}><${CallIcon} kind=${muted ? "mic-off" : "mic"} size=${17}/></button>`}
+            ${(callActive || ready) && html`<button type="button" class=${"gm-dot-ib is-sm gm-dot-speaker-btn" + (audioState.muted ? " is-muted" : "")} aria-pressed=${audioState.muted} aria-label=${audioState.muted ? "Oti sesini aç" : "Oti sesini kapat"} title=${audioState.muted ? "Oti sesini aç (S)" : "Oti sesini kapat (S)"} onClick=${toggleAutoSpeak}><${CallIcon} kind=${audioState.muted ? "speaker-off" : "speaker"} size=${17}/></button>`}
+            ${!liveMode && !live?.canStop && html`<button type="button" class=${"gm-dot-quick-call" + (callActive ? " is-end" : " is-start")} disabled=${!callActive && (!online || !canStartVoice)} onClick=${handleMicClick} aria-label=${callActive ? "Görüşmeyi bitir" : "Görüşmeyi başlat"} title=${callActive ? "Görüşmeyi bitir" : "Oti’yi sesli ara (Alt+V)"}><${CallIcon} kind=${callActive ? "end" : "start"} size=${17}/><span class="gm-quick-call-lbl">${callActive ? "Bitir" : "Oti’yi Ara"}</span></button>`}
             <button type="button" class="gm-dot-ib is-sm" aria-label=${`${assistantName} panelini simgeye küçült`} title="Simgeye küçült · Görüşme devam eder" onClick=${() => setMinimized?.(true)}><${Icon} n="minus" s=${17}/></button>
             <button type="button" class="gm-dot-ib is-sm oti-head-close" aria-label="Oti’yi kapat" title="Kapat" onClick=${close}><${Icon} n="x" s=${17}/></button>
             <div class="gm-dot-menu-wrap">
@@ -4557,13 +4642,31 @@
         </div>`}
         ${liveMode && !canvasOpen && html`<section class="gm-aurora-hero" aria-label="Sesli görüşme">
           <${Orb} state=${mood} level=${orbLevel} size=${168}/>
-          <h3 class="gm-aurora-status" role="status">${phaseLabel}</h3>
+          <div class="gm-aurora-status-row">
+            <h3 class="gm-aurora-status" role="status">${phaseLabel}</h3>
+            ${callActive && html`<time class="gm-aurora-timer" aria-label="Görüşme süresi">${formatCallTime(callElapsed)}</time>`}
+          </div>
           <p class="gm-aurora-caption">${displayedVoiceIssue ? "Aynı sohbete yazarak devam edebilirsin." : !online ? "Bağlantı gelince yeniden başlat." : activeWorkCount ? activeWorkCount + " işlem sürüyor" : voicePaused ? "Hazır olduğunda kaldığın yerden devam et." : callActive ? "Konuş; birlikte ilerleyelim." : !canAnyMic ? "OpenAI ses bağlantısı şu anda hazır değil." : "Bir dokunuşla konuşmaya başla."}</p>
+          <div class="oti-call-quick-actions" role="group" aria-label="Görüşmede hızlı işlemler">
+            ${(studio?.hasDocument || project)
+              ? [
+                  ["Durumu özetle", () => { setLiveMode(false); void sendTextContent("Ne durumdayız"); }],
+                  ["Önizlemeyi aç", () => { setLiveMode(false); setPaneLayout("studio3"); setMobilePaneTab("design"); }],
+                  ["Tasarıma geç", () => { setLiveMode(false); setPaneLayout("studio3"); setComposerRoute("design"); }],
+                  ["Canlıyı kontrol et", () => { setLiveMode(false); void runLiveVerify(); }]
+                ].map(([lbl, fn]) => html`<button type="button" key=${lbl} class="oti-call-chip" onClick=${fn}>${lbl}</button>`)
+              : [
+                  ["Uygulama planla", () => { setLiveMode(false); setSelectedGoal("app"); setComposerRoute("dev"); }],
+                  ["Web sitesi tasarla", () => { setLiveMode(false); setPaneLayout("studio3"); setComposerRoute("design"); }],
+                  ["Web’de araştır", () => { setLiveMode(false); chooseIntent("web"); }],
+                  ["Görsel üret", () => { setLiveMode(false); chooseIntent("image"); }]
+                ].map(([lbl, fn]) => html`<button type="button" key=${lbl} class="oti-call-chip" onClick=${fn}>${lbl}</button>`)}
+          </div>
           <div class="gm-aurora-controls" role="group" aria-label="Arama kontrolleri">
-            ${callActive ? html`<button type="button" class=${"gm-aurora-control" + (muted ? " is-selected" : "")} disabled=${status === "connecting" || browserPhase === "starting" || (!!browserConversationRef.current && (pending === "chat" || audioState.speaking))} aria-pressed=${muted} aria-label=${muted ? "Mikrofonu aç" : "Mikrofonu kapat"} onClick=${toggleCallMic}><${CallIcon} kind=${muted ? "mic-off" : "mic"}/><span>Mikrofon</span></button>`
-              : html`<button type="button" class=${"gm-aurora-control" + (audioState.muted ? " is-selected" : "")} aria-pressed=${!audioState.muted} aria-label=${audioState.muted ? "Sesli yanıtı aç" : "Sesli yanıtı kapat"} onClick=${toggleAutoSpeak}><span class="gm-aurora-control-icon"><${Icon} n=${audioState.muted ? "volumeX" : "volume"} s=${22}/></span><span>Ses</span></button>`}
-            <button type="button" class=${"gm-aurora-control" + (callActive ? "" : " is-start")} disabled=${!callActive && (!canStartVoice || !online)} onClick=${callActive ? pauseCall : handleMicClick} aria-label=${callActive ? "Görüşmeyi duraklat" : voicePaused ? "Görüşmeye devam et" : "Görüşmeyi başlat"}><${CallIcon} kind=${callActive ? "pause" : voicePaused ? "resume" : "start"}/><span>${callActive ? "Duraklat" : voicePaused ? "Devam et" : "Başlat"}</span></button>
-            <button type="button" class="gm-aurora-control is-end" onClick=${callActive || voicePaused ? () => stopVoice() : close} aria-label=${callActive || voicePaused ? "Görüşmeyi bitir" : "Asistanı kapat"}><${CallIcon} kind="end"/><span>${callActive || voicePaused ? "Bitir" : "Kapat"}</span></button>
+            ${callActive && html`<button type="button" class=${"gm-aurora-control" + (muted ? " is-muted" : "")} disabled=${status === "connecting" || browserPhase === "starting" || (!!browserConversationRef.current && (pending === "chat" || audioState.speaking))} aria-pressed=${muted} aria-label=${muted ? "Mikrofonu aç" : "Mikrofonu sessize al"} title=${muted ? "Mikrofonu aç (M)" : "Mikrofonu sessize al (M)"} onClick=${toggleCallMic}><${CallIcon} kind=${muted ? "mic-off" : "mic"}/><span>${muted ? "Sessizde" : "Mikrofon"}</span></button>`}
+            <button type="button" class=${"gm-aurora-control" + (audioState.muted ? " is-muted" : "")} aria-pressed=${audioState.muted} aria-label=${audioState.muted ? "Oti sesini aç" : "Oti sesini kapat"} title=${audioState.muted ? "Oti sesini aç (S)" : "Oti sesini kapat (S)"} onClick=${toggleAutoSpeak}><${CallIcon} kind=${audioState.muted ? "speaker-off" : "speaker"}/><span>${audioState.muted ? "Ses Kapalı" : "Ses"}</span></button>
+            <button type="button" class=${"gm-aurora-control" + (callActive ? "" : " is-start")} disabled=${!callActive && (!canStartVoice || !online)} onClick=${callActive ? pauseCall : handleMicClick} aria-label=${callActive ? "Görüşmeyi duraklat" : voicePaused ? "Görüşmeye devam et" : "Görüşmeyi başlat"} title=${callActive ? "Duraklat (P)" : voicePaused ? "Devam et" : "Oti’yi ara"}><${CallIcon} kind=${callActive ? "pause" : voicePaused ? "resume" : "start"}/><span>${callActive ? "Duraklat" : voicePaused ? "Devam et" : "Oti’yi Ara"}</span></button>
+            <button type="button" class="gm-aurora-control is-end" onClick=${callActive || voicePaused ? () => stopVoice() : close} aria-label=${callActive || voicePaused ? "Görüşmeyi bitir" : "Asistanı kapat"}><${CallIcon} kind=${callActive || voicePaused ? "end" : "close"}/><span>${callActive || voicePaused ? "Bitir" : "Kapat"}</span></button>
           </div>
           <button type="button" class="gm-aurora-mode" onClick=${() => setLiveMode(false)}>Sohbeti göster</button>
         </section>`}
@@ -5093,13 +5196,23 @@
             <footer class="gm-dot-realtime-footer">
               ${away&&html`<button class="oti-down" type="button" aria-label="Son mesaja git" onClick=${()=>{followLog.current=true;setAway(false);log.current.scrollTop=log.current.scrollHeight}}><${Icon} n="arrowUp" s=${18}/></button>`}
               ${intent&&html`<button type="button" class="oti-intent" aria-label="Araç seçimini kaldır" onClick=${()=>setIntent("")}><${Icon} n=${intent==="web"?"globe":"image"} s=${16}/>${intent==="web"?"Web’de ara":"Görsel üret · "+(context.provider==="openai"?"Kişisel hesap":"Gitmapp kredisi")}<${Icon} n="x" s=${15}/></button>`}
+              ${slashVisible && html`<div class="oti-slash-menu" role="listbox" aria-label="Oti hızlı komutlar">
+                ${slashMatches.length ? slashMatches.map((item, idx) => html`<button type="button" key=${item.cmd} role="option" aria-selected=${idx === (slashIdx % slashMatches.length)}
+                  class=${"oti-slash-item" + (idx === (slashIdx % slashMatches.length) ? " is-active" : "")}
+                  onMouseEnter=${() => setSlashIdx(idx)}
+                  onClick=${() => runSlashCommand(item)}>
+                  <span class="oti-slash-ic" aria-hidden="true"><${Icon} n=${item.icon} s=${15}/></span>
+                  <span class="oti-slash-copy"><b>${item.label}</b><small>${item.hint}</small></span>
+                  <kbd class="oti-slash-cmd">${item.cmd}</kbd>
+                </button>`) : html`<p class="oti-slash-empty">Eşleşen hızlı komut yok.</p>`}
+              </div>`}
               <form class="gm-dot-composer" data-route=${composerRoute} data-long=${draft.includes("\n")||draft.length>34||dotImages.length>0} onSubmit=${sendText}>
                 <input ref=${dotFileRef} type="file" accept="image/*" multiple hidden aria-label="Oti sohbetine ekran görüntüsü ekle" onChange=${e => { addDotImages(e.currentTarget.files); e.currentTarget.value = ""; }}/>
                 ${(dotImages.length > 0 || mrState?.analyzing) && html`<div class="gm-dot-img-strip">
                   ${dotImages.map(im => html`<span key=${im.id} class="gm-dot-img-thumb"><img src=${im.data} alt=${im.name}/><button type="button" class="gm-dot-img-rm" aria-label=${im.name + " görselini kaldır"} title="Görseli kaldır" onClick=${() => setDotImages(prev => prev.filter(x => x.id !== im.id))}><${Icon} n="x" s=${11}/></button></span>`)}
                   ${DotRepoRoutingPill && html`<${DotRepoRoutingPill} compact=${true} routing=${mrState?.routing} analyzing=${!!mrState?.analyzing} repos=${mrState?.repos||[]} activeRepo=${mrState?.activeRepo||""} onSwitchRepo=${(repo, branch) => window.GitmappMultiRepo?.store?.setActiveRepo?.(repo, { branch, api, user })}/>`}
                 </div>`}
-                <textarea ref=${composer} rows="1" aria-label="Oti’ye mesaj" placeholder=${intent==="image"?"Görseli tarif et":intent==="web"?"Ne arayalım?":composerRoute==="dev"?"Geliştirmek istediğin özelliği veya düzeltmeyi yaz…":composerRoute==="design"?"Tasarım, renk veya düzen değişikliğini yaz…":messages.length?"Sohbete devam et…":"Oti’ye mesaj gönder veya ekran yapıştır"} maxlength="4000" value=${draft}
+                <textarea ref=${composer} rows="1" aria-label="Oti’ye mesaj" placeholder=${intent==="image"?"Görseli tarif et":intent==="web"?"Ne arayalım?":composerRoute==="dev"?"Geliştirmek istediğin özelliği veya düzeltmeyi yaz…":composerRoute==="design"?"Tasarım, renk veya düzen değişikliğini yaz…":messages.length?"Sohbete devam et… veya / ile komut seç":"Oti’ye mesaj gönder, ekran yapıştır veya / yaz"} maxlength="4000" value=${draft}
                   onPaste=${e => {
                     const imgs = window.GitmappMultiRepo?.extractPastedImages
                       ? window.GitmappMultiRepo.extractPastedImages(e.clipboardData)
@@ -5109,8 +5222,18 @@
                       addDotImages(imgs);
                     }
                   }}
-                  onInput=${event => { setDraft(event.target.value); fitComposer(event.target); }}
+                  onInput=${event => { const val = event.target.value; setDraft(val); setSlashIdx(0); if (val.startsWith("/") && !val.includes("\n") && !/\s/.test(val)) setSlashOpen(true); else if (slashOpen) setSlashOpen(false); fitComposer(event.target); }}
                   onKeyDown=${event => {
+                    if (slashVisible && slashMatches.length) {
+                      if (event.key === "ArrowDown") { event.preventDefault(); setSlashIdx(i => (i + 1) % slashMatches.length); return; }
+                      if (event.key === "ArrowUp") { event.preventDefault(); setSlashIdx(i => (i - 1 + slashMatches.length) % slashMatches.length); return; }
+                      if (event.key === "Escape") { event.preventDefault(); setSlashOpen(false); if (draft === "/") setDraft(""); return; }
+                      if (event.key === "Enter" && !event.shiftKey && !event.isComposing && !event.nativeEvent?.isComposing) {
+                        event.preventDefault();
+                        runSlashCommand(slashMatches[slashIdx % slashMatches.length]);
+                        return;
+                      }
+                    }
                     if (event.key === "Enter" && !event.shiftKey && !event.isComposing && !event.nativeEvent?.isComposing) {
                       event.preventDefault();
                       if ((draft.trim() || dotImages.length > 0) && !pending && !bridge?.busy) event.currentTarget.form.requestSubmit();
@@ -5137,6 +5260,9 @@
                       ${endpoint && menuItem("bell", "Görevlerim ve hatırlatmalar", () => setRemindersOpen(true), { hint: snapshot?.reminders?.length ? String(snapshot.reminders.length) : "" })}
                     </div>`}
                   </div>
+                  <button type="button" class="gm-dot-ib oti-attach-quick" aria-label="Ekran görüntüsü veya görsel ekle" title="Ekran görüntüsü veya görsel ekle" disabled=${!!pending || dotImages.length >= 3} onClick=${() => dotFileRef.current?.click()}><${Icon} n="image" s=${17}/></button>
+                  <button type="button" class=${"gm-dot-ib oti-slash-trigger" + (slashVisible ? " is-active" : "")} aria-label="Hızlı komutlar" aria-expanded=${slashVisible} title="Hızlı komutlar (/)" onClick=${() => { setSlashIdx(0); setSlashOpen(v => !v); requestAnimationFrame(() => composer.current?.focus({ preventScroll: true })); }}><span class="oti-slash-glyph" aria-hidden="true">/</span></button>
+                  ${(showDevPane || showDesignPane) && html`<button type="button" class="oti-route-chip" data-route=${composerRoute} aria-label=${"Mesaj hedefi: " + ({ auto: "Akıllı", dev: "Geliştir", design: "Tasarım", chat: "Sohbet" }[composerRoute] || "Akıllı") + " · değiştirmek için dokun"} title="Mesaj hedefini değiştir" onClick=${cycleComposerRoute}>${{ auto: "Akıllı", dev: "Geliştir", design: "Tasarım", chat: "Sohbet" }[composerRoute] || "Akıllı"}</button>`}
                   <span class="gm-dot-spacer" aria-hidden="true"></span>
                   ${live?.canStop ? html`<button type="button" class="oti-stop" aria-label="İşlemi durdur" onClick=${()=>{if(!bridge.stop())setNotice("İşlemin durumu değişti. Akışı kontrol et.")}}><span></span></button>` :
                     html`<button type="submit" class="gm-dot-send" aria-label="Gönder" title="Gönder" disabled=${!!pending || bridge?.busy || status === "connecting" || (!draft.trim() && !dotImages.length)}><${Icon} n="arrowUp" s=${20}/></button>`}

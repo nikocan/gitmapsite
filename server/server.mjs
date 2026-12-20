@@ -12,6 +12,7 @@ const { businessSkillInstructions } = businessCatalog;
 import { MAX_PROJECT_HTML, linkedRepo, registerVersions } from "./version-control.mjs";
 import { detectBackendIntent, extractCapturedReferenceContext, isDomainPivotOrFullRewrite, isWebReferenceConversion, prepareHtmlForModel, restoreHtmlPlaceholders } from "./html-context.mjs";
 import { publishedBackendScript, registerAppBackend } from "./app-backend.mjs";
+import { buildRuntimeRepairPrompt, findChromeBinary, shouldRunRuntimeVerify, verifyArtifactRuntime } from "./runtime-verifier.mjs";
 import { registerReleases } from "./releases.mjs";
 import { extractJsonObject, agentTodosWithRecovery, AGENT_TODOS_REPAIR, parseAgentTodos, parseStudioPlan, studioPlanReview, studioPlanTarget, STUDIO_COLLABORATION, GEN_SYSTEM, VISUAL_SYSTEM, KIND_RULES, BUILTIN_BACKEND_RULE, deviceRule, connRules, scopeRule, profileRelevant, buildBudget, levelRule } from "./prompts.mjs";
 import { detectLeakedCode, inspectDocumentTags, inspectScripts, scriptErrors } from "./quality.mjs";
@@ -1396,6 +1397,77 @@ async function repairScripts(rt, out) {
   activity(rt, "script-repair", "Otomatik düzeltme sorunu çözemedi; taslak kontrol hatalarıyla bırakıldı.", "failed", "check", { phase: "verify", detail: "Onarım başarısız" });
   return verifiedArtifact({ ...out, ...(errs.length ? { scriptErrors: errs.map(e => e.message) } : {}) });
 }
+// Aşama 2 (v9.50.10): Gerçek headless Chromium CDP çalışma doğrulaması + 1 kez otomatik onarım (ek kredi düşmez).
+async function verifyAndRepairRuntime(rt, out, { kind = "app", prompt = "", settings = {} } = {}) {
+  rt.signal?.throwIfAborted();
+  if (!shouldRunRuntimeVerify(E, settings) || (out.scriptErrors && out.scriptErrors.length)) return out;
+  activity(rt, "runtime-verify", "Uygulamayı gerçek headless Chromium tarayıcısında açıp test ediyorum.", "running", "check", { phase: "verify", detail: "Çalışma zamanı testi" });
+  const report = await verifyArtifactRuntime(out.html, { kind, prompt, timeoutMs: 7000 });
+  if (!report.ran) {
+    activity(rt, "runtime-verify", "Tarayıcı doğrulaması atlandı.", "waiting", "check", { phase: "verify", detail: report.reason || "Chrome kullanılamıyor" });
+    return out;
+  }
+  if (report.passed) {
+    activity(rt, "runtime-verify", `Headless Chromium'da ${report.durationMs} ms içinde hatasız açıldı.`, "completed", "check", { phase: "verify", detail: report.clickedCount ? `${report.clickedCount} güvenli tıklama denendi` : "0 çalışma zamanı hatası" });
+    return verifiedArtifact({ ...out, runtimeReport: report });
+  }
+  const summary = report.issues.slice(0, 2).join(" · ") || "Çalışma zamanı hatası";
+  activity(rt, "runtime-verify", `Tarayıcıda sorun bulundu: ${summary}`, "failed", "check", { phase: "verify", detail: `${report.issues.length} sorun` });
+  try {
+    const escalate = Boolean(rt.orchestrator?.plannerModel);
+    const r2 = escalate
+      ? {
+          ...rt,
+          observation: null,
+          model: rt.orchestrator.plannerModel,
+          base: rt.orchestrator.plannerBase || rt.base,
+          key: rt.orchestrator.plannerKey || rt.key,
+          upstream: rt.orchestrator.plannerUpstream || undefined,
+          reasoningEffort: rt.orchestrator.plannerEffort || rt.reasoningEffort,
+          maxTokens: 8000,
+          autoContinue: false,
+        }
+      : { ...rt, observation: null, maxTokens: 8000, autoContinue: false };
+    const prep = prepareHtmlForModel(out.html, { model: r2.model, mode: "build" });
+    const ask = buildRuntimeRepairPrompt(report, { kind });
+    activity(rt, "runtime-repair", "Bulunan tarayıcı çalışma zamanı hatası otomatik onarılıyor.", "running", "model", { phase: "verify", detail: escalate ? rt.orchestrator.plannerModel : "Otomatik çalışma zamanı onarımı" });
+    const { text } = await chatWith(r2, [{ role: "system", content: "Sen dikkatli bir HTML ve JavaScript çalışma zamanı hata düzelticisisin." + PATCH_RULE + prep.note }, { role: "user", content: "Mevcut dosya:\n" + prep.html }, { role: "user", content: ask }], 8000, rt.signal);
+    rt.signal?.throwIfAborted();
+    let html = null;
+    if (/<<<\s*ARA/.test(text)) {
+      let r = applyPatches(prep.html, text);
+      if (r.ok > 0) html = restoreHtmlPlaceholders(r.html, prep.placeholders);
+      else if (prep.compacted) { r = applyPatches(out.html, text); if (r.ok > 0) html = r.html; }
+    } else if (/<!DOCTYPE html|<html/i.test(text)) {
+      try { html = restoreHtmlPlaceholders(extractHtml(text, {}).html, prep.placeholders); } catch {}
+    }
+    if (html) {
+      const syntaxAfter = inspectScripts(html);
+      if (syntaxAfter.errorCount === 0) {
+        const recheck = await verifyArtifactRuntime(html, { kind, prompt, timeoutMs: 7000 });
+        if (recheck.ran && (recheck.passed || recheck.issues.length < report.issues.length)) {
+          const fixed = recheck.passed;
+          activity(rt, "runtime-repair", fixed ? "Çalışma zamanı hatası otomatik onarıldı ve Chromium'da doğrulandı." : "Bazı çalışma zamanı sorunları azaltıldı; kalan bulgular rapora eklendi.", fixed ? "completed" : "failed", "check", { phase: "verify", detail: fixed ? "Chromium testi geçti" : `${recheck.issues.length} sorun kaldı` });
+          return verifiedArtifact({
+            ...out,
+            html,
+            runtimeReport: recheck,
+            runtimeRepair: { attempted: true, fixed, beforeIssues: report.issues.length, afterIssues: recheck.issues.length },
+          });
+        }
+      }
+    }
+  } catch (e) {
+    rt.signal?.throwIfAborted();
+    console.warn(new Date().toISOString(), "runtime auto-repair başarısız:", e?.message || e);
+  }
+  activity(rt, "runtime-repair", "Otomatik çalışma zamanı onarımı sorunu çözemedi; bulgular rapora eklendi.", "failed", "check", { phase: "verify", detail: "Onarım başarısız" });
+  return verifiedArtifact({
+    ...out,
+    runtimeReport: report,
+    runtimeRepair: { attempted: true, fixed: false, beforeIssues: report.issues.length, afterIssues: report.issues.length },
+  });
+}
 function applyPatches(cur, text) {
   const re = /<<<\s*ARA[^\n]*\n([\s\S]*?)\n={3,}[^\n]*\n([\s\S]*?)\n?>>>\s*YAZ/g;
   let m, out = cur, ok = 0, miss = 0;
@@ -1605,6 +1677,7 @@ function serveApp(req, res, url, customApp = null) {
     return res.end(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="${color}"/><text x="50%" y="54%" font-size="300" text-anchor="middle" dominant-baseline="middle">${esc(a.emoji || "✨")}</text></svg>`);
   }
   if (sub === "_data") return appData(req, res, a, subParts.slice(1).join("/"));
+  if (sub === "_auth" && APP_BACKEND) return APP_BACKEND.serveAppAuth(req, res, a, subParts.slice(1), { readBody });
   if (sub === "_api" && APP_BACKEND) return APP_BACKEND.serveAppApi(req, res, a, subParts.slice(1), { readBody });
   if (sub === "_ai" && subParts.length === 2 && GMAI) return GMAI.serve(req, res, a, subParts[1], readBody);
   if (subParts.length > 0) { res.writeHead(404); return res.end(); }
@@ -2132,7 +2205,8 @@ route("POST", "/api/ai/generate", async (ctx) => {
     if (!patch && prepared?.compacted) rawOut.html = restoreHtmlPlaceholders(rawOut.html, prepared.placeholders);
     const healed = ((cur && !refConversion) || body.settings?.autoHeal === false) ? { html: rawOut.html, healed: [] } : healArtifactMarkup(rawOut.html, { kind });
     rawOut.html = healed.html;
-    const out = await repairScripts(rt, rawOut);
+    const repaired = await repairScripts(rt, rawOut);
+    const out = await verifyAndRepairRuntime(rt, repaired, { kind, prompt: plan || prompt, settings: body.settings });
     const supervisor = auditArtifactWithSupervisors(out.html, { kind, blueprint: agIntent, healed: healed.healed, prompt: plan || prompt, previousHtml: cur });
     const findings = supervisor.supervisors.flatMap(item => item.checks).filter(check => check.status !== "passed");
     activity(rt, "design-checks", findings.length ? "Dosya kontrolünde " + findings.length + " bulgu var." : "Dosya kontrolleri tamamlandı.",
@@ -2153,6 +2227,16 @@ route("POST", "/api/ai/generate", async (ctx) => {
   if (!String(out.text || "").trim()) out = await rescueEmpty(rt, messages, out, () => {}, rt.signal);
   completeModel(rt);
   return { ...(await fin(out)), execution: studioExecution(rt) };
+});
+// Aşama 2 (v9.50.10): İsteğe bağlı canlı headless Chromium çalışma zamanı doğrulaması
+route("POST", "/api/ai/verify-runtime", async ({ body, user }) => {
+  need(user, 401, "Giriş yapın");
+  useAi("rt:" + user.id, 60, false, user);
+  const html = str(body?.html, MAX_PROJECT_HTML, "HTML", true);
+  const kind = kindOf(body?.kind);
+  const prompt = str(body?.prompt, 2000, "İstek") || "";
+  const report = await verifyArtifactRuntime(html, { kind, prompt, timeoutMs: 8000 });
+  return { ...report, chromeAvailable: Boolean(findChromeBinary(E)) };
 });
 // Return a bounded property patch. The editor owns the target and applies it after review.
 const designChoices = DESIGN_CHOICES;
@@ -3765,13 +3849,13 @@ const gmaiAiRoute = async () => {
   return { provider: "gitmapp", upstream: chosen.upstream, servedBy: chosen.upstream, base: chosen.base, key: chosen.key, model: chosen.id, projectKind: "app", credits: TIER_CREDITS[chosen.tier] || 1, kind: "gmai" };
 };
 GMAI = registerAppAi({ db, route, need, chatWith, clientIp, isAdmin, aiRoute: gmaiAiRoute });
-APP_BACKEND = registerAppBackend({ db, route, need, HttpErr, useAi, clientIp });
+APP_BACKEND = registerAppBackend({ db, route, need, HttpErr, useAi, clientIp, secret: CFG.secret });
 // v9.35 — QR Asistan Kartı: QR ile sahibin asistanına ulaşma, canlı devralma ve Gmail'den görev (ücret sahibin kredisinden, sınırlı)
 registerQrAssistant({ db, route, need, encKey, decKey, site: CFG.site, clientIp, chatWith, aiRoute: gmaiAiRoute, isAdmin, mail: dotMailRef,
   notify: (uid, n) => dotWorkspace.emitNotice(uid, n), scanMs: E.QR_MAIL_SCAN_MS === "0" ? 0 : Math.max(60000, Number(E.QR_MAIL_SCAN_MS) || 15 * 60000) });
 registerUx({ db, route });
 const automations = registerAutomations({ db, route, need, str, rid });
-registerIdeaDiscovery({ db, route, need });
+registerIdeaDiscovery({ db, route, need, chat, aiReady: hasPlatformAi });
 registerIdeaFactory({ db, route, need, chat, aiReady: hasPlatformAi });
 // v6.16.1 — Sağlayıcı bakiye sağlığı: son 6 saatteki 401/402 hataları ve OpenRouter bakiyesi (Core agent “ai_balance” kuralı okur)
 const aiHealth = () => ({
@@ -4394,7 +4478,7 @@ const server = http.createServer(async (req, res) => {
   const isPublicDotSubmit = /^\/api\/dot-pages\/[^/]+\/submit$/.test(url.pathname);
   const cors = isPublicDotSubmit
     ? { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "Content-Type", "Access-Control-Allow-Methods": "POST,OPTIONS", "Access-Control-Max-Age": "600" }
-    : (origin && CFG.cors.includes(origin) ? { "Access-Control-Allow-Origin": origin, "Access-Control-Allow-Credentials": "true", Vary: "Origin", "Access-Control-Allow-Headers": "Authorization, Content-Type, X-Agent-Device-Token", "Access-Control-Allow-Methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS", "Access-Control-Max-Age": "600" } : {});
+    : (origin && CFG.cors.includes(origin) ? { "Access-Control-Allow-Origin": origin, "Access-Control-Allow-Credentials": "true", Vary: "Origin", "Access-Control-Allow-Headers": "Authorization, Content-Type, X-Agent-Device-Token, X-GM-App-Token, X-GM-App-Scope, X-GM-Mine", "Access-Control-Allow-Methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS", "Access-Control-Max-Age": "600" } : {});
   if (req.method === "OPTIONS") { res.writeHead(204, cors); return res.end(); }
   const sensitive = /^\/api\/(?:auth|me|billing|admin)(?:\/|$)/.test(url.pathname);
   const secHeaders = {

@@ -32,24 +32,29 @@
 .app.work-shell .studio-stage .template-viewport-frame iframe.frame-d{border-radius:0}
 
 /* Universal soft-keyboard viewport lock (iPad landscape/portrait + phone) */
-html.kb-open,html[data-kb-open="true"],
-html.kb-open body,html[data-kb-open="true"] body{
-  --safe-b:0px;
-  overflow:hidden!important;overscroll-behavior:none!important;
+html.kb-open{--safe-b:0px}
+html.kb-open,
+html.kb-open body,
+html.kb-open #root{
+  height:var(--app-h)!important;
+  overflow:hidden!important;
+  overscroll-behavior:none!important;
 }
 html.kb-open #root,html[data-kb-open="true"] #root{
   overflow:visible!important;
 }
 html.kb-open .app.work-shell{
   --app-h:var(--vvh,var(--vv-h));--safe-b:0px;
-  position:fixed!important;top:var(--vv-top,0px)!important;left:0!important;right:0!important;bottom:auto!important;
+  position:fixed!important;
+  top:var(--vv-top,0px)!important;right:0!important;bottom:auto!important;left:0!important;
   width:100%!important;
   height:var(--vvh,var(--app-h))!important;max-height:var(--vvh,var(--app-h))!important;
   overflow:hidden!important;overscroll-behavior:none!important;
 }
 :root.kb-open #root .app.work-shell,:root[data-spectrum].kb-open #root .app.work-shell,:root[data-kb-open="true"] #root .app.work-shell{
   --app-h:var(--vvh,var(--vv-h));--safe-b:0px;
-  position:fixed!important;top:var(--vv-top,0px)!important;left:0!important;right:0!important;bottom:auto!important;
+  position:fixed!important;
+  top:var(--vv-top,0px)!important;right:0!important;bottom:auto!important;left:0!important;
   width:100%!important;
   height:var(--vvh,var(--app-h))!important;max-height:var(--vvh,var(--app-h))!important;
   overflow:hidden!important;overscroll-behavior:none!important;

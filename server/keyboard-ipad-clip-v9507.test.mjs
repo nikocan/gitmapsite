@@ -39,8 +39,8 @@ test("v9.50.7 statik sözleşme: kb-open position:fixed !important, #root overfl
   const sereneCss = read("spectrum/serene-studio.css");
   const wsJs = read("spectrum/seven-workspace.js");
 
-  assert.match(idx, /const VERSION="9\.(?:50\.[7-9]|50\.\d{2,}|[5-9]\d\.\d+)";/);
-  assert.match(idx, /\{v:"9\.50\.7",date:"2026-12-20",items:\[/);
+  assert.match(idx, /const VERSION="9\.(?:50\.(?:1[3-9]|[2-9]\d)|5[1-9]\.\d+|[6-9]\d\.\d+)";/);
+  assert.match(idx, /\{v:"9\.50\.13",date:"2026-12-20",items:\[/);
   for (const rel of [
     "spectrum/mobile-workspace.css",
     "spectrum/serene-studio.css",
@@ -49,8 +49,8 @@ test("v9.50.7 statik sözleşme: kb-open position:fixed !important, #root overfl
     const escaped = rel.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     assert.match(
       idx,
-      new RegExp(`${escaped}\\?v=9\\.(?:50\\.[7-9]|50\\.\\d{2,}|[5-9]\\d\\.\\d+)`),
-      `${rel} için ?v>=9.50.7 index.html içinde bulunmalı`
+      new RegExp(`${escaped}\\?v=9\\.(?:50\\.(?:1[3-9]|[2-9]\\d)|5[1-9]\\.\\d+|[6-9]\\d\\.\\d+)`),
+      `${rel} için ?v>=9.50.13 index.html içinde bulunmalı`
     );
   }
 
@@ -61,7 +61,7 @@ test("v9.50.7 statik sözleşme: kb-open position:fixed !important, #root overfl
 
   assert.match(sereneCss, /:root\[data-spectrum\]\.kb-open\s+#root[^{]*\{[^}]*overflow\s*:\s*visible\s*!important/);
   assert.match(sereneCss, /:root\[data-spectrum\]\.kb-open\s+#root\s+\.app\.work-shell[^{]*\{[^}]*position\s*:\s*fixed\s*!important/);
-  assert.match(sereneCss, /studio-room-start[\s\S]{0,120}min-height\s*:\s*0\s*!important/);
+  assert.match(sereneCss, /studio-room-start[\s\S]{0,180}justify-content\s*:\s*flex-start\s*!important/);
 
   assert.ok(wsJs.includes("const resizedKb="), "iPadOS PWA boyut değiştiren klavye için resizedKb olmalı");
   assert.ok(wsJs.includes("const resetWindowScroll="), "resetWindowScroll yardımcısı olmalı");
