@@ -16,7 +16,7 @@ Bu bölüm ve [OpenAI geçiş sözleşmesi](docs/OPENAI-GECISI.md) güncel 9.0 d
 
 # Gitmapsite — Uygulama Dünyası
 
-## Asistan Stüdyosu, Veri Köprüsü, Canlı Web Yayını ve Hazırlık Kontrol Merkezi (v9.45.0)
+## Asistan Stüdyosu, Veri Köprüsü, Canlı Web Yayını ve Hazırlık Kontrol Merkezi (v9.49.0)
 
 ### Nerede
 - Sunucu: `server/dot-factory.mjs`, `server/personal-agent-mobile-app.mjs`, `server/personal-agent-cloud.mjs`, `server/server.mjs`.

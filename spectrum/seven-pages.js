@@ -190,16 +190,6 @@ function HomePage(props){
     ${[["assistant","bot","Asistan Oluştur"],["app","layout","Uygulama"],["site","compass","Web"],["game","gamepad","Oyun"]].map(([id,icon,label])=>html`<button type="button" key=${id} data-k=${id} class=${showcase===id?"on":""} aria-pressed=${showcase===id} onClick=${()=>chooseShowcase(id)}><${Icon} n=${icon} s=${14}/><span>${label}</span></button>`)}
    </div>
    <${StartKindCards} kind=${showcase} onPick=${pickStartCard}/>
-   <button type="button" class="gm-discover-cue" onClick=${()=>focusDiscover("Öne çıkanlar")} aria-label="Keşfet bölümüne in ve örnekleri incele">
-    <span class="gm-discover-cue-orb" aria-hidden="true">
-     <${Icon} n="compass" s=${16}/>
-    </span>
-    <span class="gm-discover-cue-text">
-     <strong>Keşfet</strong>
-     <small>Aşağıda bir dünya var · keşfetmeye başla</small>
-    </span>
-    <span class="gm-discover-cue-arrow" aria-hidden="true"><${Icon} n="chevDown" s=${15}/></span>
-   </button>
    ${anchor&&html`<${ModelPicker} models=${models} auth=${auth} sel=${choice} setSel=${next=>modelPreference.set(next)} anchor=${anchor} close=${()=>setAnchor(null)} go=${go} workMode=${workMode} onWorkMode=${setWorkMode}/>`}
   </section>
   <div class="gm-home-gallery-sheet">
@@ -3590,7 +3580,7 @@ function BranchMap({info,current,close,onSwitch,openPanel}){
 }
 
 // v6.12: görünen yükseklik (iOS ana ekran uygulamasında 100vh/100dvh güvenilir değil)
-(function(){const set=()=>{try{document.documentElement.style.setProperty("--app-h",Math.round(window.innerHeight)+"px")}catch(e){}};set();addEventListener("resize",set);addEventListener("orientationchange",()=>setTimeout(set,250));addEventListener("pageshow",set);document.addEventListener("visibilitychange",()=>{if(!document.hidden)setTimeout(set,100)})})();
+(function(){const set=()=>{try{const ih=Math.round(window.innerHeight);const vv=window.visualViewport;const vh=vv?Math.round(vv.height):ih;const vt=vv?Math.round(vv.offsetTop||0):0;const kb=Math.max(0,ih-vh-vt);const r=document.documentElement;r.style.setProperty("--app-h",ih+"px");r.style.setProperty("--vv-h",vh+"px");r.style.setProperty("--kb-offset",kb+"px");const open=kb>80;r.dataset.kbOpen=open?"true":"false";if(open){const ae=document.activeElement;if(ae&&/^(TEXTAREA|INPUT)$/.test(ae.tagName)){requestAnimationFrame(()=>ae.scrollIntoView?.({block:"center",behavior:"auto"}))}}}catch(e){}};set();addEventListener("resize",set);addEventListener("orientationchange",()=>setTimeout(set,250));addEventListener("pageshow",set);window.visualViewport?.addEventListener("resize",set);window.visualViewport?.addEventListener("scroll",set);document.addEventListener("visibilitychange",()=>{if(!document.hidden)setTimeout(set,100)})})();
 function useDismissSwipe(axis,onDismiss){
  const start=useRef(null);
  return {
