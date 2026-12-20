@@ -5,7 +5,7 @@
   "use strict";
 
   const DISCOVERY_CATEGORIES = Object.freeze([
-    { id: "all", label: "Tümü (10)" },
+    { id: "all", label: "Tümü (11)" },
     { id: "saas", label: "İş & E-İmza SaaS" },
     { id: "data", label: "Canlı Veri & Pivot BI" },
     { id: "agents", label: "AI Ajan & pstack" },
@@ -608,6 +608,25 @@
 
   const OPEN_SOURCE_DISCOVERY_APPS = Object.freeze([
     {
+      id: "atlas-erp",
+      repo: "gitmapp/atlas-erp",
+      license: "MIT",
+      category: "saas",
+      tone: "#0f766e",
+      title: "AtlasERP · Çok Kiracılı Kurumsal ERP",
+      skillId: "plan-erp-uretim",
+      skillShort: "Tam Yığın ERP",
+      extraSkills: ["plan-stok-depo", "plan-on-muhasebe"],
+      kind: "app",
+      themeId: "modern-saas",
+      modules: ["Stok & Depo", "Cari & Fatura", "Org RBAC", "Belge & Cron"],
+      desc: "Stok, cari hesap, sipariş ve fatura, çok kiracılı organizasyon, belge depolama ve zamanlanmış görevlerle tam yığın çalışan kurumsal ERP uygulaması.",
+      prompt: "Çok kiracılı kurumsal ERP uygulaması yap: stok ve depo yönetimi, cari hesaplar, %20 KDV fatura ve sipariş akışı, organizasyon RBAC, belge depolama ve zamanlanmış görevler (cron) olsun.",
+      htmlUrl: "templates/atlas-erp.html",
+      previewMeta: { badge: "Tam Yığın ERP", nodes: ["Stok & Cari", "Fatura %20", "Org & Cron"], bars: [92, 86, 96, 88] },
+      buildHtml: () => ""
+    },
+    {
       id: "signudoc-esign",
       repo: "NYLLON-SOFTWARE/SignuDoc",
       license: "MIT",
@@ -916,12 +935,33 @@
         });
       }
 
+      async function openAppInStudio(app) {
+        if (!app || !onOpenExampleInStudio) return;
+        let htmlSrc = "";
+        if (app.htmlUrl) {
+          try {
+            const resp = await fetch(app.htmlUrl);
+            if (resp.ok) htmlSrc = await resp.text();
+          } catch {}
+        }
+        if (!htmlSrc && typeof app.buildHtml === "function") htmlSrc = app.buildHtml();
+        onOpenExampleInStudio({
+          id: app.id,
+          title: app.title.split(" · ")[0] + " Uygulaması",
+          html: htmlSrc,
+          kind: app.kind,
+          theme: app.themeId,
+          promptSkills: [app.skillId, ...(app.extraSkills || [])],
+          prompt: app.prompt
+        });
+      }
+
       return html`<section class=${"ag-disc-hub is-" + variant} aria-label="UI/UX Gelişmiş Uygulama Keşfet Vitrini ve Açık Kaynak Becerileri">
         <header class="ag-disc-hd">
           <div class="ag-disc-title-wrap">
             <div class="ag-disc-kicker">
               <span class="ag-disc-badge"><${Icon} n="compass" s=${13}/> UI/UX Uygulama Keşfet Vitrini</span>
-              <span class="ag-disc-badge is-emerald"><${Icon} n="github" s=${12}/> 10 Açık Kaynak Mimari & pstack Becerisi</span>
+              <span class="ag-disc-badge is-emerald"><${Icon} n="github" s=${12}/> 11 Canlı Uygulama & Mimari Becerisi</span>
             </div>
             <h2>İnteraktif Uygulama UI/UX Örneklerini Keşfet, <span>Becerileri Birleştirerek Üret.</span></h2>
             <p>E-imza mühürlemeden canlı akan pivot tablolara, pstack <code>poteto-mode</code> durum makinelerinden çok ajanlı SOP, BaaS konsolu ve 3B voxel haritalara kadar 10 yeni yeteneği canlı deneyin veya tek tıkla Stüdyo'da kendi uygulamanıza dönüştürün.</p>
@@ -1059,15 +1099,7 @@
                     <${Icon} n="play" s=${12}/> Canlı Dene
                   </button>
                   ${onOpenExampleInStudio ? html`
-                    <button type="button" class="btn s" onClick=${() => onOpenExampleInStudio({
-                      id: app.id,
-                      title: app.title.split(" · ")[0] + " Uygulaması",
-                      html: app.buildHtml(),
-                      kind: app.kind,
-                      theme: app.themeId,
-                      promptSkills: [app.skillId, ...(app.extraSkills || [])],
-                      prompt: app.prompt
-                    })}>
+                    <button type="button" class="btn s" onClick=${() => openAppInStudio(app)}>
                       <${Icon} n="rocket" s=${12}/> Stüdyo'da Aç
                     </button>
                   ` : onLaunchWithSkills ? html`
@@ -1112,15 +1144,7 @@
                     <button type="button" class="btn s" onClick=${() => {
                       const chosen = previewApp;
                       setPreviewApp(null);
-                      onOpenExampleInStudio({
-                        id: chosen.id,
-                        title: chosen.title.split(" · ")[0] + " Uygulaması",
-                        html: chosen.buildHtml(),
-                        kind: chosen.kind,
-                        theme: chosen.themeId,
-                        promptSkills: [chosen.skillId, ...(chosen.extraSkills || [])],
-                        prompt: chosen.prompt
-                      });
+                      openAppInStudio(chosen);
                     }}>
                       <${Icon} n="rocket" s=${13}/> Stüdyo'da Aç & Özelleştir
                     </button>
@@ -1129,12 +1153,21 @@
                 </div>
               </header>
               <div class=${"ag-disc-modal-stage is-" + previewDevice}>
-                <iframe
-                  class="ag-disc-preview-frame"
-                  title=${previewApp.title}
-                  sandbox="allow-scripts allow-downloads"
-                  srcdoc=${previewApp.buildHtml()}
-                ></iframe>
+                ${previewApp.htmlUrl ? html`
+                  <iframe
+                    class="ag-disc-preview-frame"
+                    title=${previewApp.title}
+                    sandbox="allow-scripts allow-downloads allow-forms"
+                    src=${previewApp.htmlUrl}
+                  ></iframe>
+                ` : html`
+                  <iframe
+                    class="ag-disc-preview-frame"
+                    title=${previewApp.title}
+                    sandbox="allow-scripts allow-downloads allow-forms"
+                    srcdoc=${previewApp.buildHtml()}
+                  ></iframe>
+                `}
               </div>
             </div>
           </div>`;

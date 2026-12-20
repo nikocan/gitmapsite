@@ -202,7 +202,7 @@
 <script src="spectrum/antigravity-chrome.js?v=9.50.7"></script>
 <script src="spectrum/top-menu-drawer.js?v=9.35.0"></script>
 <script src="spectrum/antigravity-award-showcase.js?v=9.52.6"></script>
-<script src="spectrum/antigravity-discovery-hub.js?v=9.52.6"></script>
+<script src="spectrum/antigravity-discovery-hub.js?v=9.52.18"></script>
 <script src="catalog/topics.js?v=5761"></script>
 <script src="catalog/curated.js?v=5761"></script>
 <script src="catalog/template-theme.js?v=6.62.0"></script>
@@ -352,8 +352,12 @@ const ContentReportDialog=p=>p.open?React.createElement(LazyContentReportDialog,
 const AdminComplianceReports=lazyView("download-legal",()=>getGmDlLegal()?.AdminComplianceReports,"Uyumluluk raporları yükleniyor…");
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.52.17";
+const VERSION="9.52.18";
 const CHANGELOG=[
+ {v:"9.52.18",date:"2026-12-20",items:[
+  "Gemini 2.5/3/4 düşünme bütçesi düzeltildi (server/prompts.mjs isThinkingModel, buildBudget, repairBudget; server/server.mjs tierOf, repairScripts, verifyAndRepairRuntime): düşünen modellerde kodun yarıda kesilmemesi için +12.000 üretim (helium/carbon/hydrogen/argon için 32.000 tavan) ve 20.000 onarım bütçesi tanımlandı.",
+  "Gemini 4 ile uçtan uca üretilip Headless Chromium ve Docker kum havuzunda doğrulanan çok kiracılı kurumsal AtlasERP (Stok, Cari, Sipariş/Fatura %20 KDV, Org RBAC, Özel API/Kota, Belge Depolama ve Cron) Keşfet vitrinine (templates/atlas-erp.html) eklendi."
+ ]},
  {v:"9.52.17",date:"2026-12-20",items:[
   "SaaS Faz 4 — Güvenli dosya yükleme/depolama (window.GitmappStorage, server/app-storage.mjs, /_files/*) ve bildirimsel zamanlanmış görevler / cron (window.GitmappCron, server/app-cron.mjs, /_cron/*) eklendi.",
   "Dosya depolama MIME allowlist, ikili magic-byte doğrulaması, SVG/HTML yasağı, 5 MB dosya / 50 MB uygulama limiti, nosniff + sandbox CSP ve HMAC-SHA256 imzalı bağlantılarla çalışır. Cron motoru 5 alanlı ifadeleri (>=5 dk), db_cleanup, db_rollup ve fn_route görevlerini RCE olmadan organizasyon owner/admin RBAC ile yürütür.",

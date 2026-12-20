@@ -18,7 +18,7 @@ import { registerAppStorage } from "./app-storage.mjs";
 import { registerAppCron } from "./app-cron.mjs";
 import { buildRuntimeRepairPrompt, findChromeBinary, shouldRunRuntimeVerify, verifyArtifactRuntime } from "./runtime-verifier.mjs";
 import { registerReleases } from "./releases.mjs";
-import { extractJsonObject, agentTodosWithRecovery, AGENT_TODOS_REPAIR, parseAgentTodos, parseStudioPlan, studioPlanReview, studioPlanTarget, STUDIO_COLLABORATION, GEN_SYSTEM, VISUAL_SYSTEM, KIND_RULES, BUILTIN_BACKEND_RULE, deviceRule, connRules, scopeRule, profileRelevant, buildBudget, levelRule } from "./prompts.mjs";
+import { extractJsonObject, agentTodosWithRecovery, AGENT_TODOS_REPAIR, parseAgentTodos, parseStudioPlan, studioPlanReview, studioPlanTarget, STUDIO_COLLABORATION, GEN_SYSTEM, VISUAL_SYSTEM, KIND_RULES, BUILTIN_BACKEND_RULE, deviceRule, connRules, scopeRule, profileRelevant, buildBudget, repairBudget, levelRule } from "./prompts.mjs";
 import { detectLeakedCode, inspectDocumentTags, inspectScripts, scriptErrors } from "./quality.mjs";
 import { createActivityFeed, verifiedArtifact } from "./task-lifecycle.mjs";
 import { sendMail, layout } from "./mail.mjs";
@@ -265,7 +265,7 @@ const PROVIDERS = {
   openrouter: { label: "OpenRouter API hesabım", base: () => openRouterBase(E), keyUrl: "https://openrouter.ai/keys", hint: "sk-or-…" },
 };
 const TIER_CREDITS = { hizli: +(E.CREDITS_FAST || 1), dengeli: +(E.CREDITS_BALANCED || 3), guclu: +(E.CREDITS_STRONG || 8) };
-const tierOf = (id) => /opus|fable|mythos|ultra|reasoner|v4-pro|gpt-?\d(\.\d)?-pro|\bo3\b|-pro$|large|gemini-[234](?:\.\d)?-pro/i.test(id) ? "guclu" : /haiku|mini|nano|flash|lite|luna|small|8b|deepseek-chat/i.test(id) ? "hizli" : "dengeli";
+const tierOf = (id) => /opus|fable|mythos|ultra|reasoner|v4-pro|gpt-?\d(\.\d)?-pro|\bo3\b|-pro$|large|gemini-[234](?:\.\d)?-pro|gemini-4-(?:carbon|neon)/i.test(id) ? "guclu" : /haiku|mini|nano|flash|lite|luna|small|8b|deepseek-chat/i.test(id) ? "hizli" : "dengeli";
 const familyOf = (id) => /claude/i.test(id) ? "claude" : /gemini/i.test(id) ? "gemini" : /deepseek/i.test(id) ? "deepseek" : /grok/i.test(id) ? "grok" : /mistral|magistral|codestral|ministral/i.test(id) ? "mistral" : /kimi|moonshot/i.test(id) ? "kimi" : /qwen/i.test(id) ? "qwen" : /llama/i.test(id) ? "llama" : /gpt|^o\d|openai/i.test(id) ? "gpt" : "diger";
 const modelCaches = {};
 const listedModel = (ids, name) => name ? ids.find((id) => id === name || normId(id) === normId(name)) || null : null;
@@ -1364,6 +1364,8 @@ async function repairScripts(rt, out) {
   activity(rt, "repair-note", "İlk taslak hazır. Kontrolde bulunan kod/etiket hatalarını düzelttikten sonra dosyayı tekrar kontrol edeceğim.", "completed", null, { phase: "verify" });
   try {
     const escalate = Boolean(rt.orchestrator?.plannerModel && shouldEscalateRepair({ errorCount: audit.errorCount, leaked: leak.leaked, unbalanced: !tags.balanced }));
+    const repairModel = escalate ? rt.orchestrator.plannerModel : rt.model;
+    const fixTokens = repairBudget(repairModel);
     const r2 = escalate
       ? {
           ...rt,
@@ -1373,10 +1375,10 @@ async function repairScripts(rt, out) {
           key: rt.orchestrator.plannerKey || rt.key,
           upstream: rt.orchestrator.plannerUpstream || undefined,
           reasoningEffort: rt.orchestrator.plannerEffort || rt.reasoningEffort,
-          maxTokens: 8000,
+          maxTokens: fixTokens,
           autoContinue: false,
         }
-      : { ...rt, observation: null, maxTokens: 8000, autoContinue: false };
+      : { ...rt, observation: null, maxTokens: fixTokens, autoContinue: false };
     const prep = prepareHtmlForModel(out.html, { model: r2.model, mode: "build" });
     const issueLines = [];
     for (const e of errs) issueLines.push(`- JS sözdizimi hatası: ${e.message} (yaklaşık ${e.line}. satır)\n  Çevresi:\n${e.snippet}`);
@@ -1384,7 +1386,7 @@ async function repairScripts(rt, out) {
     if (!tags.balanced) issueLines.push(`- Dengesiz etiketler var (<script>: ${tags.scriptOpen} açılış / ${tags.scriptClose} kapanış, <style>: ${tags.styleOpen} açılış / ${tags.styleClose} kapanış). Eksik açılış/kapanış etiketlerini tamamla.`);
     const ask = "Bu HTML dosyasında sayfanın çalışmasını bozan kritik kod/etiket hataları var:\n" + issueLines.join("\n") + "\nYalnızca bu hata(lar)ı düzelt (eksik <script>/<style> etiketi, kapanmayan tırnak, metin içindeki kesme işareti, eksik parantez). Görsel tasarımı ve mevcut özellikleri bozma.";
     activity(rt, "script-repair", escalate ? "Neon Orkestratör kritik kod onarımını Planlayıcı (Neon) modeline yükseltti." : "Bulunan kod ve etiket hataları için düzeltme hazırlanıyor.", "running", "model", { phase: "verify", detail: escalate ? rt.orchestrator.plannerModel : "Otomatik kod onarımı" });
-    const { text } = await chatWith(r2, [{ role: "system", content: "Sen dikkatli bir HTML ve JavaScript düzelticisisin." + PATCH_RULE + prep.note }, { role: "user", content: "Mevcut dosya:\n" + prep.html }, { role: "user", content: ask }], 8000, rt.signal);
+    const { text } = await chatWith(r2, [{ role: "system", content: "Sen dikkatli bir HTML ve JavaScript düzelticisisin." + PATCH_RULE + prep.note }, { role: "user", content: "Mevcut dosya:\n" + prep.html }, { role: "user", content: ask }], fixTokens, rt.signal);
     rt.signal?.throwIfAborted();
     let html = null, missed = 0;
     if (/<<<\s*ARA/.test(text)) {
@@ -1428,6 +1430,8 @@ async function verifyAndRepairRuntime(rt, out, { kind = "app", prompt = "", sett
   activity(rt, "runtime-verify", `Tarayıcıda sorun bulundu: ${summary}`, "failed", "check", { phase: "verify", detail: `${report.issues.length} sorun` });
   try {
     const escalate = Boolean(rt.orchestrator?.plannerModel);
+    const repairModel = escalate ? rt.orchestrator.plannerModel : rt.model;
+    const fixTokens = repairBudget(repairModel);
     const r2 = escalate
       ? {
           ...rt,
@@ -1437,14 +1441,14 @@ async function verifyAndRepairRuntime(rt, out, { kind = "app", prompt = "", sett
           key: rt.orchestrator.plannerKey || rt.key,
           upstream: rt.orchestrator.plannerUpstream || undefined,
           reasoningEffort: rt.orchestrator.plannerEffort || rt.reasoningEffort,
-          maxTokens: 8000,
+          maxTokens: fixTokens,
           autoContinue: false,
         }
-      : { ...rt, observation: null, maxTokens: 8000, autoContinue: false };
+      : { ...rt, observation: null, maxTokens: fixTokens, autoContinue: false };
     const prep = prepareHtmlForModel(out.html, { model: r2.model, mode: "build" });
     const ask = buildRuntimeRepairPrompt(report, { kind });
     activity(rt, "runtime-repair", "Bulunan tarayıcı çalışma zamanı hatası otomatik onarılıyor.", "running", "model", { phase: "verify", detail: escalate ? rt.orchestrator.plannerModel : "Otomatik çalışma zamanı onarımı" });
-    const { text } = await chatWith(r2, [{ role: "system", content: "Sen dikkatli bir HTML ve JavaScript çalışma zamanı hata düzelticisisin." + PATCH_RULE + prep.note }, { role: "user", content: "Mevcut dosya:\n" + prep.html }, { role: "user", content: ask }], 8000, rt.signal);
+    const { text } = await chatWith(r2, [{ role: "system", content: "Sen dikkatli bir HTML ve JavaScript çalışma zamanı hata düzelticisisin." + PATCH_RULE + prep.note }, { role: "user", content: "Mevcut dosya:\n" + prep.html }, { role: "user", content: ask }], fixTokens, rt.signal);
     rt.signal?.throwIfAborted();
     let html = null;
     if (/<<<\s*ARA/.test(text)) {

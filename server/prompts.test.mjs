@@ -64,12 +64,23 @@ test("oyun kuralları ve kapsam: web sitesi öğeleri yasak, profil alanı oyuna
   assert.doesNotMatch(KIND_RULES.site, /iletişim formu ve alt bilgi olsun/);
 });
 
-import { buildBudget } from "./prompts.mjs";
+import { buildBudget, isThinkingModel, repairBudget } from "./prompts.mjs";
 test("yanıt bütçesi kullanıcının kısa ayarıyla yeni oyunu kesmez", () => {
   assert.ok(buildBudget(6000, { strong: true, kind: "game" }) >= 24000);
   assert.ok(buildBudget(12000, { cur: "x".repeat(8000) }) >= 16000);
   assert.ok(buildBudget(12000, { model: "openai/gpt-5" }) >= 24000);
   assert.ok(buildBudget(99999, {}) <= 40000);
+  assert.equal(isThinkingModel("gemini-4-helium"), true);
+  assert.equal(isThinkingModel("gemini-3.8-flash"), true);
+  assert.equal(isThinkingModel("gemini-2.5-pro"), true);
+  assert.equal(isThinkingModel("gpt-4o"), false);
+  const g4h = buildBudget(12000, { model: "gemini-4-helium", kind: "app" });
+  assert.ok(g4h >= 28000 && g4h <= 32000, `gemini-4-helium budget: ${g4h}`);
+  assert.equal(buildBudget(12000, { model: "gemini-4-helium", strong: true, kind: "app" }), 32000);
+  const g4n = buildBudget(12000, { model: "gemini-4-neon", strong: true, kind: "app" });
+  assert.ok(g4n >= 36000 && g4n <= 40000, `gemini-4-neon budget: ${g4n}`);
+  assert.equal(repairBudget("gemini-4-helium"), 20000);
+  assert.equal(repairBudget("gpt-4o"), 8000);
 });
 test("dönüşüm isteklerinde eski yerleşim zorunlu değil, özet dürüst olmalı", () => {
   assert.match(GEN_SYSTEM, /bambaşka bir şeye dönüştürüyorsa/);

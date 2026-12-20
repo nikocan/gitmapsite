@@ -208,6 +208,7 @@ export const ANTIGRAVITY_PROFILES = Object.freeze([
     specialty: "Hızlı UI/UX iterasyonu, düşük gecikmeli önizleme düzenleme ve anlık bileşen prototipleme",
     matchers: [
       /gemini-4-flash/i,
+      /gemini-4-helium/i,
       /gemini-[34].*flash/i,
       /gemini-2\.5-flash/i,
       /claude-haiku/i,
@@ -230,6 +231,7 @@ export const ANTIGRAVITY_PROFILES = Object.freeze([
     specialty: "Impeccable tarzı seçili bölüm cilalama, öncesi/sonrası görsel iyileştirme ve ultra hızlı akış",
     matchers: [
       /gemini-4-hydrogen/i,
+      /gemini-4-helium/i,
       /gemini-[34].*flash/i,
       /gemini-2\.5-flash/i,
       /claude-haiku/i,
