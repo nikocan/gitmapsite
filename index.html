@@ -105,7 +105,7 @@
 <script src="next-design/tokens.js?v=6.62.0"></script>
 <script src="next-design/studio.js?v=9.38.0"></script>
 <link rel="stylesheet" href="spectrum/mobile-workspace.css?v=9.43.1">
-<link rel="stylesheet" href="spectrum/right-web-panel.css?v=9.47.0">
+<link rel="stylesheet" href="spectrum/right-web-panel.css?v=9.50.0">
 <link rel="stylesheet" href="spectrum/github-panel.css?v=9.43.1">
 <link rel="stylesheet" href="spectrum/publish-center.css?v=9.43.1">
 <link rel="stylesheet" href="spectrum/work-panel.css?v=9.43.1">
@@ -156,14 +156,14 @@
 <script src="spectrum/oti-flow.js?v=9.36.0"></script>
 <script src="spectrum/studio-web-intent.js?v=9.0.2"></script>
 <script src="spectrum/github-panel.js?v=9.6.0"></script>
-<script src="spectrum/right-web-panel.js?v=9.36.0"></script>
+<script src="spectrum/right-web-panel.js?v=9.50.0"></script>
 <script src="spectrum/workspace-context-bar.js?v=9.27.0"></script>
 <script src="spectrum/multi-repo.js?v=9.27.0"></script>
 <script src="spectrum/studio-controls.js?v=8.5.1"></script>
 <script src="spectrum/night-stage.js?v=9.26.0"></script>
 <script src="spectrum/dot-bridge.js?v=9.42.0"></script>
 <script src="spectrum/dot-guardian.js?v=9.5.0"></script>
-<script src="spectrum/dot.js?v=9.45.0"></script>
+<script src="spectrum/dot.js?v=9.50.0"></script>
 <script src="spectrum/field-sales.js?v=9.9.0"></script>
 <script src="spectrum/agent-mobile-3d.js?v=9.24.0"></script>
 <script src="spectrum/agent-cloud-mobile.js?v=9.49.0"></script>
@@ -180,7 +180,7 @@
 <link rel="stylesheet" href="spectrum/work-journal.css?v=9.43.1">
 <link rel="stylesheet" href="spectrum/search-fields.css?v=9.43.1">
 <link rel="stylesheet" href="spectrum/gemini-purity.css?v=9.43.1">
-<link rel="stylesheet" href="spectrum/studio-seven.css?v=9.43.1">
+<link rel="stylesheet" href="spectrum/studio-seven.css?v=9.50.0">
 <link rel="stylesheet" href="spectrum/studio-craft.css?v=9.43.1">
 <link rel="stylesheet" href="spectrum/home-3d.css?v=9.27.2">
 <link rel="stylesheet" href="spectrum/google-workspace.css?v=7.9.0">
@@ -247,7 +247,7 @@
 <link rel="stylesheet" href="spectrum/serene-studio.css?v=9.48.0">
 <link rel="stylesheet" href="spectrum/studio-v3.css?v=9.43.1">
 <link rel="stylesheet" href="spectrum/oti-flow.css?v=9.43.1">
-<link rel="stylesheet" href="spectrum/oti-workspace.css?v=9.44.0">
+<link rel="stylesheet" href="spectrum/oti-workspace.css?v=9.50.0">
 <script>
 const {useState,useEffect,useMemo,useCallback,useRef}=React;
 document.addEventListener("pointerdown",()=>{document.documentElement.dataset.pointerFocus=""},true);
@@ -342,8 +342,15 @@ const ContentReportDialog=p=>React.createElement(getGmDlLegal().ContentReportDia
 const AdminComplianceReports=p=>React.createElement(getGmDlLegal().AdminComplianceReports,p);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.49.0";
+const VERSION="9.50.0";
 const CHANGELOG=[
+ {v:"9.50.0",date:"2026-12-20",items:[
+  "Web ve önizleme alanı tek satırlı araç çubuğuna indirildi: ayrı uyarı, yer imi, tasarım araçları ve alt DNA/sıra satırları kaldırılarak canlı önizleme alanı büyütüldü; dış bağlantı adres kutusuna alındı.",
+  "Tasarım seç, Asistanla incele, Görsel ekle, Görünüm/Sekmeler ve Sık Kullanılanlar ‘Araçlar’ açılır panelinde; renkler, örnek HTML ve çoklu sayfa sırası ‘DNA’ açılır panelinde toplandı (sahne %100 boş kalır).",
+  "Sağ panel tam ekran modunda artık üst çubuğu tamamen kapatarak ekranın tamamını kullanır; tek sekmede sekme şeridi gizlenir ve Yan yana modunda adres çubuğu alt satıra kırılmaz.",
+  "Oti Tasarım modunda depo seçici üst başlığa taşındı, 2 satırlık alt hızlı komut şeridi başlıktaki açılır panele alındı ve varsayılan düzen geniş Tasarım alanlı 2 bölmeye geçti (Geliştirme tek tıkla açılır).",
+  "Önizleme alanının gelecekte tekrar daralmasını engelleyen otomatik alan bütçesi testi eklendi (iPad ve masaüstünde krom yüksekliği ve canlı sahne oranı)."
+ ]},
  {v:"9.49.0",date:"2026-12-20",items:[
   "Asistan içi mini uygulama özelleştirme penceresi 3 sekmeye (Görünüm · Alanlar · Özetler) genişletildi; geçmiş veriyi silmeden alan ekleme, sıralama, gizleme, durum seçenekleri ve KPI düzenleme eklendi.",
   "Bağlı Stüdyo uygulamaları için nonce doğrulamalı güvenli postMessage veri köprüsü (window.GitmappAgent) ve doğrudan Stüdyo’da Düzenle kısayolu eklendi.",

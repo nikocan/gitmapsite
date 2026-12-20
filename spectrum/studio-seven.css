@@ -238,8 +238,12 @@ body:has(.sv-detail[open],.sv-chooser[open]){overflow:hidden}
  .app.work-shell[data-screen] .work-bar .dot-controls-slot { order:-1; position:sticky; left:0; z-index:1; background:var(--spectrum-bg) }
  .app.work-shell[data-screen] .work-bar:has(.dot-mini) .gm-wb-right>.work-mobile { display:none!important }
 }
-.app.work-shell[data-screen] .main :is(.ag-right-backdrop.open,.ag-right-panel.open) {
+.app.work-shell[data-screen] .main :is(.ag-right-backdrop.open,.ag-right-panel.open:not(.fullscreen)) {
  top:var(--work-bar-h,56px)!important;
+}
+.app.work-shell[data-screen] .main .ag-right-panel.open.fullscreen {
+ top:0!important;left:0!important;right:0!important;bottom:0!important;
+ width:100vw!important;max-width:none!important;border-radius:0!important;z-index:95!important;
 }
 .app.work-shell[data-screen] .main .ag-right-backdrop.open {
  backdrop-filter:none; -webkit-backdrop-filter:none;

@@ -128,13 +128,41 @@
   margin-inline-start: auto;
 }
 
+.oti-conversation[data-oti-chat] .gm-dot-head .gm-dot-ctx-wrap {
+  position: relative;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: clamp(130px, 21vw, 236px);
+}
+
+.oti-conversation[data-oti-chat] .gm-dot-head .gm-dot-ctx-wrap[hidden] {
+  display: none !important;
+}
+
+.oti-conversation[data-oti-chat] .gm-dot-head .gm-dot-ctx-btn {
+  min-height: 34px !important;
+  height: 34px !important;
+  padding: 0 10px !important;
+  width: 100%;
+  max-width: 100%;
+  background: var(--oti-glass-card) !important;
+  border: 1px solid var(--oti-glass-line) !important;
+  color: var(--oti-glass-ink) !important;
+  border-radius: 999px !important;
+  backdrop-filter: blur(14px) !important;
+}
+
 .oti-conversation[data-oti-chat] > .gm-dot-context {
   position: relative !important;
   z-index: 30 !important;
-  padding: 6px 14px !important;
+  padding: 4px 14px !important;
   width: min(100%, 820px) !important;
   margin: 0 auto !important;
   background: transparent !important;
+}
+
+.oti-conversation[data-oti-chat] > .gm-dot-context[hidden] {
+  display: none !important;
 }
 
 .oti-conversation[data-oti-chat] .gm-dot-ctx-btn {
@@ -148,6 +176,10 @@
 
 .oti-conversation[data-oti-chat] .gm-dot-ctx-pop {
   z-index: 80 !important;
+  min-width: 280px !important;
+  max-width: min(360px, calc(100vw - 24px)) !important;
+  left: 0 !important;
+  top: calc(100% + 6px) !important;
   background: rgba(16, 22, 36, 0.96) !important;
   border: 1px solid var(--oti-glass-line-strong) !important;
   backdrop-filter: blur(24px) !important;
@@ -157,6 +189,21 @@
 :is(html.light, html[data-theme="light"], html[data-appearance="light"], :root[data-spectrum="light"]) .oti-conversation[data-oti-chat] .gm-dot-ctx-pop {
   background: rgba(255, 255, 255, 0.98) !important;
   box-shadow: 0 18px 44px -12px rgba(15, 23, 42, 0.22) !important;
+}
+
+@media (max-width: 960px) {
+  .oti-conversation[data-oti-chat] .gm-dot-head .gm-dot-ctx-badge {
+    display: none !important;
+  }
+}
+
+@media (max-width: 720px) {
+  .oti-conversation[data-oti-chat] .gm-dot-head .gm-dot-ctx-wrap {
+    max-width: 120px;
+  }
+  .oti-conversation[data-oti-chat] .gm-dot-head .gm-dot-ctx-repo {
+    display: none !important;
+  }
 }
 
 /* ==================== 3. Oti Rail & Sheet Proper Anchoring ==================== */
@@ -283,6 +330,25 @@
   display: none !important;
 }
 
+@media (min-width: 961px) {
+  .oti-conversation[data-oti-chat][data-layout-mode="studio3"][data-dev-in-design="collapsed"]:not([data-expanded-pane="dev"]) :is(.oti-pane-dev, .oti-pane-resizer[data-for="dev"]) {
+    display: none !important;
+  }
+}
+
+@layer oti {
+  @media (min-width: 961px) {
+    .oti-conversation[data-oti-chat][data-layout-mode="studio3"] .gm-dot-chat-col {
+      flex: 0 0 var(--oti-chat-pct, 32%) !important;
+      max-width: none !important;
+    }
+    .oti-conversation[data-oti-chat][data-layout-mode="split"] .gm-dot-chat-col {
+      flex: 0 0 var(--oti-chat-pct, 46%) !important;
+      max-width: none !important;
+    }
+  }
+}
+
 /* Resizable Glass Separator */
 .oti-pane-resizer {
   flex: 0 0 10px;
@@ -313,6 +379,7 @@
 /* ==================== 5. Glass Pane Surfaces (Dev + Design + Chat Subbar) ==================== */
 .oti-conversation[data-oti-chat] .oti-flow.oti-pane-dev,
 .oti-conversation[data-oti-chat] .oti-pane-design {
+  position: relative !important;
   display: flex !important;
   flex-direction: column !important;
   min-height: 0 !important;
@@ -334,11 +401,12 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  min-height: 46px;
-  padding: 8px 12px;
+  min-height: 40px;
+  padding: 5px 10px;
   background: var(--oti-glass-bar);
   border-bottom: 1px solid var(--oti-glass-line);
-  position: static !important;
+  position: relative !important;
+  z-index: 10;
 }
 
 .oti-pane-title {
@@ -580,7 +648,7 @@
   flex: 1 1 0%;
   min-height: 0;
   overflow: auto;
-  padding: 14px;
+  padding: 8px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -698,33 +766,73 @@
   border-radius: 14px;
 }
 
-.oti-design-quickbar {
-  flex: none;
-  display: flex;
-  flex-wrap: wrap;
+.oti-design-quick-wrap {
+  position: relative;
+  display: inline-flex;
   align-items: center;
+}
+
+.oti-pane-ib.is-active,
+.oti-pane-ib[aria-pressed="true"],
+.oti-pane-ib[aria-expanded="true"] {
+  background: var(--oti-glass-accent-soft) !important;
+  color: var(--oti-glass-ink) !important;
+}
+
+.oti-design-quick-pop {
+  position: absolute;
+  top: 46px;
+  right: 10px;
+  z-index: 30;
+  width: min(260px, calc(100% - 20px));
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 14px;
+  border: 1px solid var(--oti-glass-line-strong);
+  background: rgba(16, 22, 36, 0.96);
+  color: var(--oti-glass-ink);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  box-shadow: 0 18px 42px -12px rgba(0, 0, 0, 0.56);
+}
+
+:is(html.light, html[data-theme="light"], html[data-appearance="light"], :root[data-spectrum="light"]) .oti-design-quick-pop {
+  background: rgba(255, 255, 255, 0.98);
+  box-shadow: 0 16px 38px -12px rgba(15, 23, 42, 0.22);
+}
+
+.oti-dq-lbl {
+  font: 650 11px/1.2 Inter, system-ui, sans-serif;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--oti-glass-muted);
+}
+
+.oti-dq-list {
+  display: grid;
   gap: 6px;
-  padding: 8px 12px;
-  border-top: 1px solid var(--oti-glass-line);
-  background: var(--oti-glass-bar);
 }
 
 .oti-design-chip {
   flex: none;
-  min-height: 32px;
-  padding: 0 11px;
-  border-radius: 999px;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 10px;
   border: 1px solid var(--oti-glass-line);
   background: var(--oti-glass-card);
   color: var(--oti-glass-ink);
-  font: 500 12px/1 Inter, system-ui, sans-serif;
+  font: 520 12.5px/1 Inter, system-ui, sans-serif;
+  text-align: left;
   cursor: pointer;
   white-space: nowrap;
 }
 
-.oti-design-chip:hover:not(:disabled) {
-  border-color: var(--oti-glass-accent-line);
-  background: var(--oti-glass-accent-soft);
+@media (hover: hover) {
+  .oti-design-chip:hover:not(:disabled) {
+    border-color: var(--oti-glass-accent-line);
+    background: var(--oti-glass-accent-soft);
+  }
 }
 
 @media (max-width: 1360px) {
@@ -894,14 +1002,6 @@
   }
   .oti-conversation[data-oti-chat][data-layout-mode="studio3"][data-mobile-tab="design"] .oti-pane-design {
     display: flex !important;
-  }
-  .oti-design-quickbar {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-  .oti-design-quickbar::-webkit-scrollbar {
-    display: none;
   }
 }
 
