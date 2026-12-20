@@ -352,8 +352,13 @@ const ContentReportDialog=p=>p.open?React.createElement(LazyContentReportDialog,
 const AdminComplianceReports=lazyView("download-legal",()=>getGmDlLegal()?.AdminComplianceReports,"Uyumluluk raporları yükleniyor…");
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.52.10";
+const VERSION="9.52.11";
 const CHANGELOG=[
+ {v:"9.52.11",date:"2026-12-20",items:[
+  "Arka uç modülerleştirildi (Faz 5): server/server.mjs (4.726 → 4.085 satır) içinden maliyet/kur (billing-costs.mjs), medya/Canva (media-canva.mjs), Kreatör Stüdyosu (creator-studio.mjs) ve GitHub içe aktarma (github-import.mjs) ayrı modüllere taşındı.",
+  "Kişisel Ajan mobil uygulaması (5.456 → 2.027 satır) HTML/CSS/SVG/SW şablon katmanından (personal-agent-mobile-html.mjs) ayrıldı; tüm mevcut dışa aktarmalar geriye dönük uyumlu korundu.",
+  "Merkezi zamanlayıcı ve düzgün kapanış eklendi (background-tasks.mjs): çakışma koruması, hata yalıtımı, 11 arka plan modülüne stop/close kancaları ve SIGTERM/SIGINT sırasında tüm zamanlayıcıların güvenli kapatılması sağlandı."
+ ]},
  {v:"9.52.10",date:"2026-12-20",items:[
   "CSS katman mimarisi ve <head> düzeni sadeleştirildi (Faz 4): tüm stil sayfaları <head> içine taşındı, tek @layer tokens, base, legacy, components, features, assistant, oti hiyerarşisi tanımlandı ve 68 stil dosyası ilgili katmana sarılarak 700 !important zorlaması kaldırıldı.",
   "İsteğe bağlı (lazy) rota ve modül yükleme eklendi (spectrum/route-loader.js): 18 ikincil rota ve araç paketi (21 CSS, 24 JS; ilk açılıştan ~1,3 MB daha hafif) yalnızca ilgili ekran veya araç açıldığında yüklenir; ağ hatasında yeniden deneme düğmesi sunar."
