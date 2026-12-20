@@ -68,8 +68,8 @@ test("v9.50.2 static contracts: CallIcon, Oti'yi Ara pill, audio cues, speaker s
     assert.ok(audioJs.includes(`kind === "${cue}"`), `dot-audio.js missing cue: ${cue}`);
   }
 
-  // PromptControls compact "Oti" pill (v9.52.16)
-  assert.ok(sevenTools.includes(">Oti<") || sevenTools.includes("Oti’yi Ara"), "PromptControls should display compact Oti label");
+  // PromptControls icon-only voice call button (v9.52.21)
+  assert.ok(!sevenTools.includes(">Oti<"), "PromptControls must not render standalone Oti text");
   assert.ok(sevenTools.includes(">Canlı<") || sevenTools.includes("Oti Canlı"), "PromptControls should display Canlı when live");
   assert.ok(sevenTools.includes("gm-live-dot-orb"), "PromptControls should include pulsing live orb");
   assert.ok(sevenTools.includes("gm-call-glyph-start"), "PromptControls should use sculpted phone+wave glyph");
@@ -246,11 +246,11 @@ test("v9.50.2 Headless Chrome E2E: Oti'yi Ara pill, mobile collapse, header call
         overflowX: document.documentElement.scrollWidth > window.innerWidth + 1
       };
     })()`);
-    assert.equal(desktopCheck.hasHandsetSvg, true, "Desktop pill must show handset+wave SVG");
-    assert.equal(desktopCheck.lblVisible, true, "Desktop pill must show compact Oti label");
-    assert.ok(desktopCheck.text.includes("Oti"), `Expected Oti text, got: ${desktopCheck.text}`);
-    assert.ok(desktopCheck.h >= 36, `Expected pill height >= 36, got ${desktopCheck.h}`);
-    assert.ok(desktopCheck.w >= 48 && desktopCheck.w <= 96, `Expected compact pill width 48..96, got ${desktopCheck.w}`);
+    assert.equal(desktopCheck.hasHandsetSvg, true, "Desktop button must show handset+wave SVG");
+    assert.equal(desktopCheck.lblVisible, false, "Desktop button must not show standalone Oti label");
+    assert.equal(desktopCheck.text, "", `Expected icon-only button without text, got: ${desktopCheck.text}`);
+    assert.ok(desktopCheck.h >= 36, `Expected button height >= 36, got ${desktopCheck.h}`);
+    assert.ok(desktopCheck.w >= 36 && desktopCheck.w <= 42, `Expected circular button width 36..42, got ${desktopCheck.w}`);
     assert.equal(desktopCheck.overflowX, false, "Desktop must not overflow horizontally");
 
     // Check dark & light theme contrast on .gm-prompt-live-dot
