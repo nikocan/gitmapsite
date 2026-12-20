@@ -307,9 +307,9 @@ test("v9.20.0 Chrome Mobil E2E (390x844 & 360x780): temiz üst çubuk, sağ ikon
   assert.equal(homeMob.rightOrbVis, false, "Mobil başlangıçta sağdaki yüzen Oti ikonu gizli olmalı");
   assert.equal(homeMob.ghEdgeVis, false, "Mobil başlangıçta sağdaki git ikonu gizli olmalı");
   assert.equal(homeMob.brandVis, true, "Mobil başlangıçta sade marka etiketi görünmeli");
-  // v9.29.0: telefonda istem artık ekranın ortasında (kullanıcı isteği), alta sabitlenmez.
-  assert.ok(homeMob.composerBottom > homeMob.innerH * 0.3 && homeMob.composerBottom < homeMob.innerH * 0.8, `Prompt ekranın ortasında olmalı (bottom=${homeMob.composerBottom}, h=${homeMob.innerH})`);
-  assert.ok(homeMob.heroTop >= 60, `İlk giriş başlığı üst çubuğun altında ferah konumlanmalı (heroTop=${homeMob.heroTop})`);
+  // v9.50.6: ChatGPT Mobile düzeni — ana sayfa istem kapsülü altta sabit.
+  assert.ok(homeMob.composerBottom >= homeMob.innerH - 48 && homeMob.composerBottom <= homeMob.innerH + 2, `Prompt ekranın altında sabit olmalı (bottom=${homeMob.composerBottom}, h=${homeMob.innerH})`);
+  assert.ok(homeMob.heroTop >= 52, `İlk giriş başlığı üst çubuğun altında ferah konumlanmalı (heroTop=${homeMob.heroTop})`);
   await saveShot("01-gitmapp-home-mobile.png");
 
   // 2) Gitmapp Sohbet Başlangıcı (cp @ 390x844)
@@ -340,8 +340,8 @@ test("v9.20.0 Chrome Mobil E2E (390x844 & 360x780): temiz üst çubuk, sağ ikon
   assert.equal(chatMob.overflow, false, "Sohbet 390px yatay taşma olmamalı");
   assert.equal(chatMob.topTabsVis, false, "Sohbet mobil başlangıçta üst sekmeler gizli olmalı");
   assert.equal(chatMob.rightOrbVis, false, "Sohbet mobil başlangıçta sağ yüzen ikon gizli olmalı");
-  // v9.42.0: boş sohbet ekranında başlık ve istem kutusu dikey olarak ortalanır
-  assert.ok(chatMob.cpInBottom >= chatMob.innerH * 0.4 && chatMob.cpInBottom <= chatMob.innerH - 12, `Sohbet promptu dikey ortada olmalı (bottom=${chatMob.cpInBottom}, h=${chatMob.innerH})`);
+  // v9.50.6: boş sohbet ekranında karşılama ortada, istem kapsülü en altta
+  assert.ok(chatMob.cpInBottom >= chatMob.innerH * 0.72 && chatMob.cpInBottom <= chatMob.innerH + 2, `Sohbet promptu en altta sabit olmalı (bottom=${chatMob.cpInBottom}, h=${chatMob.innerH})`);
   assert.ok(chatMob.helloTop >= 120, `Sohbet ilk giriş karşılaması ortada olmalı (helloTop=${chatMob.helloTop})`);
   assert.equal(chatMob.guidePills, 0, "Sohbet başlangıcı sade olmalı (0 kart)");
   await saveShot("02-gitmapp-chat-mobile.png");

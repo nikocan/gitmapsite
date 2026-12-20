@@ -1642,14 +1642,21 @@ function ModelBrowser({models,auth,choice,onChoose,platformOnly=false}){
    panel.showPopover();
    const leave=()=>closeRef.current();addEventListener("gm:buy",leave);
    const unwatch=trigger instanceof HTMLElement&&trigger.matches("button")?watchComposerPopup(panel,trigger,{limit:560,modal:true}):null;
-   if(!unwatch)Object.assign(panel.style,{left:"50%",top:"16px",transform:"translateX(-50%)"});
+   if(window.innerWidth<=820){
+    panel.dataset.mobileSheet="true";
+    panel.style.left="";
+    panel.style.top="";
+    panel.style.transform="";
+   }else if(!unwatch){
+    Object.assign(panel.style,{left:"50%",top:"16px",transform:"translateX(-50%)"});
+   }
    panel.querySelector('button[aria-pressed="true"],.copilot-option,.gpt-choices button')?.focus({preventScroll:true});
    const outside=event=>{if(panel.contains(event.target)||trigger?.contains(event.target))return;restoreFocus.current=false;closeRef.current()};
    const escape=event=>{if(event.key==="Escape"&&!event.defaultPrevented){event.preventDefault();event.stopPropagation();closeRef.current()}};
    document.addEventListener("pointerdown",outside);
    document.addEventListener("keydown",escape,true);
    return ()=>{
-    removeEventListener("gm:buy",leave);unwatch?.();document.removeEventListener("pointerdown",outside);document.removeEventListener("keydown",escape,true);
+    removeEventListener("gm:buy",leave);unwatch?.();delete panel.dataset.mobileSheet;document.removeEventListener("pointerdown",outside);document.removeEventListener("keydown",escape,true);
     if(panel.matches(":popover-open"))panel.hidePopover();
     if(restoreFocus.current&&trigger?.isConnected)trigger.focus({preventScroll:true});
    };
