@@ -117,8 +117,8 @@ test("v9.50.0 table, Plan, live dock, Flow, Git8 and iPad sidebar safe-area fixe
   assert.match(stageCss, /\.studio-pane \.stage-tools\s*\{[^}]*overflow-x:auto;/);
   assert.match(flowCss, /\.gm-sfs-visual-bar\s*\{[^}]*max-width:100%;/);
   assert.match(baseCss, /@media\(max-width:820px\)\{[\s\S]*?\.git8-nav\{overflow-x:auto;/);
-  assert.match(v3Css, /aside\.side\.cc-side\s*\{[^}]*padding-top:\s*max\(8px,\s*env\(safe-area-inset-top,\s*0px\)\)\s*!important;/);
-  assert.match(v3Css, /#mobile-navigation\s*\{[^}]*padding-top:\s*max\(8px,\s*env\(safe-area-inset-top,\s*0px\)\)\s*!important;/);
+  assert.match(v3Css, /aside\.side\.cc-side\s*\{[^}]*padding-top:\s*env\(safe-area-inset-top,\s*0px\)\s*!important;/);
+  assert.match(v3Css, /#mobile-navigation\s*\{[^}]*padding-top:\s*env\(safe-area-inset-top,\s*0px\)\s*!important;/);
 });
 
 test("v9.50.0 index.html VERSION and CHANGELOG match and bust caches", () => {
