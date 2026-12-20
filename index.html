@@ -342,8 +342,13 @@ const ContentReportDialog=p=>React.createElement(getGmDlLegal().ContentReportDia
 const AdminComplianceReports=p=>React.createElement(getGmDlLegal().AdminComplianceReports,p);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.50.12";
+const VERSION="9.50.13";
 const CHANGELOG=[
+ {v:"9.50.13",date:"2026-12-20",items:[
+  "Çok dosyalı Full-Stack Docker paketleyici ve izole sandbox doğrulayıcısı eklendi (server/fullstack-bundle.mjs): GitmappDB/GitmappAuth kullanan uygulamalar artık tek tıkla sıfır bağımlılıklı Node.js 22 + SQLite + Docker projesine (package.json, server.mjs, server.test.mjs, public/index.html, Dockerfile, docker-compose.yml, .env.example, README.md) dönüştürülüp ayıklanmış ortamda gerçek server.test.mjs testleriyle doğrulanabiliyor.",
+  "Hostinger VPS yayını (server/hostinger-deploy.mjs) artık tam yığın uygulamaları algılayarak otomatik olarak nginx:alpine yerine node:22-alpine + SQLite Docker paketini GitHub'a gönderiyor (statik sitelerde mevcut nginx akışı korundu).",
+  "Kimlik ve sahip korumalı POST /api/apps/:id/fullstack/export, /verify ve /push-github uç noktaları eklendi."
+ ]},
  {v:"9.50.12",date:"2026-12-20",items:[
   "Otomatik headless Chromium çalışma doğrulama ve kendi kendini onarma döngüsü eklendi (server/runtime-verifier.mjs): üretilen uygulama, web sitesi ve oyunlar gerçek tarayıcıda açılıp yakalanmamış JS hataları, boş ekran, bozuk oyun <canvas> ve güvenli düğme tıklama hatalarına karşı test edilir; sorun varsa ek kredi düşmeden bir kez otomatik onarılıp tekrar doğrulanır.",
   "Doğrulama sonucu task-lifecycle raporuna gerçek 'passed'/'failed' durumuyla yazılır ve isteğe bağlı doğrulama için kimlik korumalı POST /api/ai/verify-runtime uç noktası açıldı."

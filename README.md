@@ -1633,6 +1633,12 @@ Konuşma veya sesle sorun anlatıldığında kişisel ajan alanı otomatik tanı
 - **Ne yapar?** Sıfır harici npm bağımlılığıyla (yalnız Node 22 yerleşik `WebSocket`, `fetch` ve `node:*`) üretilen HTML/JS çıktısını geçici loopback sunucusu üzerinden gerçek headless Chrome/Chromium içinde açar. `GitmappDB`/`GitmappAuth`/`GitmappAI` için hafif bellek-içi doğrulama taklidi (`RUNTIME_MOCK_SHIM`) enjekte ederek yakalanmamış JS hatalarını, boş ekranı, görünmez oyun `<canvas>` boyutunu ve güvenli düğme tıklama hatalarını yakalar; hata varsa ek kredi düşmeden 1 kez otomatik onarıp tekrar doğrular. Chrome bulunmadığında veya `RUNTIME_VERIFY=0` olduğunda güvenli biçimde `not_run` olarak atlanır.
 - **Testler.** `node --no-warnings --test server/runtime-verifier.test.mjs server/task-lifecycle.test.mjs`.
 
+### Çok Dosyalı Full-Stack Node 22 + SQLite + Docker Paketi & Sandbox Doğrulama · 9.50.13
+
+- **Nerede?** `server/fullstack-bundle.mjs`, `server/fullstack-bundle.test.mjs`, `server/hostinger-deploy.mjs` (`pushAppToGitHub`), `server/server.mjs` (`POST /api/apps/:id/fullstack/export`, `/verify`, `/push-github`).
+- **Ne yapar?** `GitmappDB`/`GitmappAuth` kullanan Stüdyo uygulamalarını sıfır harici npm bağımlılığıyla bağımsız bir **Node.js 22 + SQLite + Docker** projesine (`package.json`, `public/index.html`, `server.mjs`, `server.test.mjs`, `Dockerfile`, `docker-compose.yml`, `.env.example`, `README.md`) paketler, geçici klasör ve ayıklanmış ortam değişkenleriyle izole sandbox içinde `server.test.mjs` koşarak gerçek `/health`, `/_auth/*`, `/_api/my_*` izolasyon ve `/_data/*` testini doğrular. Hostinger VPS yayını (`POST /api/deploy/hostinger`) tam yığın uygulamaları algılayarak otomatik olarak bu Docker paketini GitHub'a gönderir; statik sitelerde mevcut `nginx:alpine` akışı korunur.
+- **Testler.** `node --no-warnings --test server/fullstack-bundle.test.mjs server/hostinger-deploy.test.mjs`.
+
 ### Kişisel & İş Asistanı Ekosistemi, 148+ Hazır Araç, Tablo/Kanban/Sınır Kuralları & Keşfet Uyarlama · 9.12.0
 
 - **Nerede?**
