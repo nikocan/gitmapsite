@@ -70,7 +70,8 @@
 <script src="spectrum/discovery.js?v=1"></script>
 <script src="spectrum/sidebar.js?v=6.110.0"></script>
 <script src="spectrum/workspace.js?v=9.24.0"></script>
-<script src="spectrum/element-tools.js?v=9.24.0"></script>
+<script src="spectrum/visual-edits.js?v=9.52.4"></script>
+<script src="spectrum/element-tools.js?v=9.52.4"></script>
 <script src="catalog/drive-import.js?v=6.29.8"></script>
 <script src="catalog/connector-center.js?v=9.0.0"></script>
 <script src="catalog/connector-host.js?v=7.9.0"></script>
@@ -117,7 +118,7 @@
 <link rel="stylesheet" href="spectrum/welcome-auth.css?v=9.43.1">
 <link rel="stylesheet" href="spectrum/envato-showcase.css?v=6.94.0">
 <link rel="stylesheet" href="spectrum/touch-gestures.css?v=9.50.11">
-<link rel="stylesheet" href="spectrum/element-tools.css?v=9.43.1">
+<link rel="stylesheet" href="spectrum/element-tools.css?v=9.52.4">
 <link rel="stylesheet" href="spectrum/code-workspace.css?v=9.17.0">
 <link rel="stylesheet" href="spectrum/server-workspace.css?v=6.85.0">
 <link rel="stylesheet" href="spectrum/antigravity-flow.css?v=9.43.1">
@@ -348,8 +349,13 @@ const ContentReportDialog=p=>React.createElement(getGmDlLegal().ContentReportDia
 const AdminComplianceReports=p=>React.createElement(getGmDlLegal().AdminComplianceReports,p);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.52.3";
+const VERSION="9.52.4";
 const CHANGELOG=[
+ {v:"9.52.4",date:"2026-12-20",items:[
+  "Önizlemede kredisiz görsel düzenleme (spectrum/visual-edits.js) ve konumlu blok ekleme eklendi: Öğe denetçisindeki yeni Blok sekmesinden seçili bölümün üstüne veya altına 8 hazır, özgün Türkçe blok (Karşılama, Özellikler, Sayılar, Paketler, Yorumlar, SSS, Çağrı Bandı, İletişim) yapay zekâ çağrısı olmadan eklenir.",
+  "Seçili öğe ve bölümler için 0 kredilik yapısal işlemler (Çoğalt, Yukarı taşı, Aşağı taşı, Sil) ile tek tıkla Geri Al desteği eklendi; temel sayfa etiketleri ve son bölüm kazara silinmeye karşı korunur.",
+  "Stil sekmesine bağlantılar için doğrudan Bağlantı (href), görseller için Alt metin ve Görsel adresi (src) düzenleme alanları eklendi; tehlikeli URL protokolleri (javascript:, vbscript:, HTML data URL) sunucu/tarayıcı ortak doğrulayıcısıyla engellenir."
+ ]},
  {v:"9.52.3",date:"2026-12-20",items:[
   "5 katmanlı yapay zekâ üretim mimarisi ve 6 kapılı doğrulama koşum takımı (server/production-harness.mjs) eklendi; Web, Uygulama, Oyun ve Asistan için şartname (SPEC/PRD/GDD/Agent Spec), AGENTS.md üreticisi, sır/satır izolasyonu denetimi, ölüm döngüsü (doom-loop) kırıcı ve /api/studio/harness/* uç noktaları açıldı.",
   "Dağıtım paketlerine (studio-delivery) AGENTS.md, SPEC.md ve oyunlarda PLAYTEST.md eklendi; smoke.mjs tarayıcı öncesinde sır ve çok kullanıcılı privateCollection/ownerOnly satır izolasyonu kontrolü çalıştırır.",
@@ -2212,11 +2218,11 @@ function deployProfile(repo,pkg){
 </script>
 <script src="spectrum/seven-workspace.js?v=9.52.2"></script>
 <script>const {InfoHelp}=window.GitmappInfoHelp.makeComponent({React,html,Icon});</script>
-<script src="spectrum/seven-tools.js?v=9.52.1"></script>
+<script src="spectrum/seven-tools.js?v=9.52.4"></script>
 <script src="spectrum/studio-delivery.js?v=9.24.0"></script>
 <script src="spectrum/project-qr.js?v=9.33.0"></script>
 <script src="spectrum/mobile-lab.js?v=9.49.0"></script>
-<script src="spectrum/seven-studio.js?v=9.52.1"></script>
+<script src="spectrum/seven-studio.js?v=9.52.4"></script>
 <script src="spectrum/seven-catalog.js?v=9.52.2"></script><script src="spectrum/start-showcase.js?v=9.29.0"></script>
 <script src="spectrum/seven-pages.js?v=9.52.2"></script>
 <script src="spectrum/publish-center.js?v=9.6.0"></script>

@@ -1695,3 +1695,9 @@ Telefon kamerası ile açılan özel önizlemede hesap oturumu gerekir. Canlı i
 | Nerede | Ne yapar | Testler |
 | --- | --- | --- |
 | `spectrum/gitmapp-store-page.js`, `spectrum/gitmapp-store-page.css`, `catalog/gitmapp-store/`, `spectrum/seven-catalog.js`, `spectrum/qr-assistant.js`, `server/app-distribution.mjs`, `server/payments.mjs` | Keşfet üstünde indirilebilir HD tanıtım video banner’ı ve `#app/gitmapp` altında App Store / Google Play Store düzeninde tanıtım sayfası (6 gerçek ekran görüntüsü + lightbox, 8 özellik kartı, APK / iOS / PWA / geliştirilebilir ZIP indirme, canlı `/api/app/updates` güncelleme kanalı, `$990` `app_edition` ödeme + `GM-APP-...` lisans aktivasyonu ve tek tıkla Gitmapp Stüdyo’da geliştirme). | `server/gitmapp-app-store-v952.test.mjs`, `server/app-distribution.test.mjs`, `server/gitmapp-sahne-pro-v921.test.mjs` |
+
+### Önizlemede Görsel Düzenleme ve Konumlu Bloklar (9.52.4)
+
+| Nerede | Ne yapar | Testler |
+| --- | --- | --- |
+| `spectrum/visual-edits.js`, `spectrum/element-tools.js`, `spectrum/element-tools.css`, `spectrum/seven-tools.js`, `spectrum/seven-studio.js` | Stüdyo önizlemesinde yapay zekâ çağrısı olmadan (0 kredi) seçili bölümün üstüne veya altına 8 hazır, özgün Türkçe blok (`hero`, `features`, `stats`, `pricing`, `testimonials`, `faq`, `cta`, `contact`) ekler; seçili öğe/bölümlerde Çoğalt, Yukarı taşı, Aşağı taşı ve Sil (temel etiket/son bölüm korumalı, Geri Al destekli) işlemlerini yürütür; bağlantılar için `href`, görseller için `alt` ve `src` alanlarını güvenli protokol doğrulamasıyla doğrudan günceller. | `server/visual-edits.test.mjs`, `server/design-originality.test.mjs`, `server/studio-controls.test.mjs` |

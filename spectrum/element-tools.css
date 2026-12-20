@@ -103,13 +103,29 @@
 .et-resize[data-edge="se"]::after{content:"";position:absolute;right:5px;bottom:5px;width:6px;height:6px;border-right:1.5px solid var(--mut);border-bottom:1.5px solid var(--mut);opacity:.55;border-radius:0 0 2px 0}
 .et-panel[data-mode="dock"] .et-resize[data-edge="w"]::before{content:"";position:absolute;top:50%;left:2px;width:3px;height:32px;margin-top:-16px;border-radius:2px;background:var(--et-line)}
 
+/* Blok ekleme ve yapısal işlemler (0 kredi) */
+.et-label-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 2px 6px}
+.et-label-row .et-label{margin:0}
+.et-zero-pill{display:inline-flex;align-items:center;min-height:18px;padding:1px 7px;border-radius:999px;border:1px solid var(--et-line);background:var(--et-soft);color:var(--mut);font-size:10px;font-weight:600;letter-spacing:0;text-transform:none}
+.et-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.et-action{display:grid;justify-items:center;align-content:center;gap:4px;min-height:48px;padding:6px 4px;border:1px solid var(--et-line);border-radius:10px;background:var(--et-soft);color:var(--txt);font-size:11px;font-weight:600}
+.et-action:hover{background:var(--et-hover)}
+.et-action-danger{color:#d65564}
+.et-action-danger:hover{background:color-mix(in srgb,#d65564 12%,transparent);border-color:color-mix(in srgb,#d65564 38%,transparent)}
+.et-block-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:8px}
+.et-block-card{display:grid;grid-template-columns:22px minmax(0,1fr);align-items:start;gap:2px 8px;padding:9px 9px;border:1px solid var(--et-line);border-radius:10px;background:var(--et-soft);color:var(--txt);text-align:left;min-height:54px}
+.et-block-card:hover{background:var(--et-hover);border-color:var(--et-ring)}
+.et-block-card svg{grid-row:span 2;margin-top:2px;color:var(--mut)}
+.et-block-card strong{font-size:12px;font-weight:650;line-height:1.2}
+.et-block-card small{font-size:10.5px;color:var(--mut);line-height:1.25}
+
 /* Telefon: alttan açılan sayfa */
 .et-sheet-grip{display:grid;place-items:center;flex:none;height:18px;cursor:ns-resize;touch-action:none}
 .et-sheet-grip i{width:36px;height:4px;border-radius:2px;background:var(--et-line)}
 .et-panel[data-mode="sheet"] .et-head{cursor:default;padding-top:2px}
 @media (max-width:719px){
   .et-panel :is(input,select,textarea){font-size:16px}
-  .et-icon,.et-tabs [role=tab],.et-seg button{min-height:36px;min-width:36px}
+  .et-icon,.et-tabs [role=tab],.et-seg button,.et-action,.et-block-card{min-height:44px;min-width:36px}
   .et-chips{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}
 }
 @media (prefers-reduced-motion:reduce){.et-panel{transition:none}}

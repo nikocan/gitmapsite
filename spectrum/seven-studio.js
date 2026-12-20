@@ -2986,6 +2986,23 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
       setSt(s=>({...s,html:direct,assets:nextAssets}));
       track("preview_tool",{query:"image-replace"});
       toast("Görsel değiştirildi (0 kredi)");
+     }}
+     onStructure=${req=>{
+      if(busy||!st.html)return false;
+      const ve=window.GitmappVisualEdits;
+      if(!ve)return false;
+      const res=req.action==="insert-block"
+       ?ve.insertBlockAtPath(st.html,req.target?.path,req.position,req.blockId)
+       :ve.mutateElementAtPath(st.html,req.target?.path,req.action,req);
+      if(!res?.ok){toast(res?.error||"İşlem uygulanamadı");return false}
+      if(!res.html||res.html===st.html)return true;
+      setVersions(v=>[...v.slice(-9),st.html]);
+      setSt(s=>({...s,html:res.html}));
+      track("preview_tool",{query:"visual-"+req.action,type:req.target?.kind});
+      const labels={"insert-block":"Blok eklendi (0 kredi)",duplicate:"Öğe çoğaltıldı (0 kredi)","move-up":"Yukarı taşındı (0 kredi)","move-down":"Aşağı taşındı (0 kredi)",delete:"Öğe silindi (0 kredi)","set-attr":(res.label||"Özellik güncellendi")+" (0 kredi)"};
+      toast(labels[req.action]||"Görsel düzenleme uygulandı (0 kredi)");
+      if(req.action!=="set-attr")previewElementTools.dismiss();
+      return true;
      }}/>`}
     ${code&&html`<div class="studio-code-view">
      ${gc&&st.appId&&html`<details class="gm8-branches" open>
