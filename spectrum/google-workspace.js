@@ -258,7 +258,7 @@
           })}
           <button type="button" class="btn s" disabled=${busy === "connect" || !isConfigured} onClick=${startConnect}>
             <${Icon} n="plug" s=${14}/>
-            ${busy === "connect" ? "Yönlendiriliyor…" : connected ? "İzinleri Güncelle / Yenile" : "Google Workspace'i Bağla"}
+            ${busy === "connect" ? "Yönlendiriliyor…" : connected ? "İzinleri yenile" : "Google Workspace'i Bağla"}
           </button>
         </div>
 

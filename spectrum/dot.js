@@ -3884,7 +3884,7 @@
             await api("POST", "/api/apps/" + encodeURIComponent(appId) + "/github", {});
           }
           if (target === "live" || target === "both" || pendingItem.domain) {
-            await window.GitmappDotBridge?.runActions?.([{ type: "open_publish_drawer", label: "Canlıya Al çekmecesi açılıyor" }]);
+            await window.GitmappDotBridge?.runActions?.([{ type: "open_publish_drawer", label: "Yayınlama paneli açılıyor" }]);
           }
           setProposal(null);
           setNotice(target === "github" ? "Değişiklikler GitHub deposuna gönderildi." : "Canlı yayın hazırlığı açıldı.");
@@ -4555,9 +4555,9 @@
               disabled=${!!pending}
               onClick=${() => setMenu(menu === "context" ? null : "context")}
               onKeyDown=${onContextTriggerKeyDown}>
-              <span class="gm-dot-ctx-ico" aria-hidden="true"><${Icon} n=${activeProject ? "code" : mrState?.activeRepo ? "github" : "sparkles"} s=${15}/></span>
+              <span class="gm-dot-ctx-ico" aria-hidden="true"><${Icon} n=${activeProject ? "code" : (mrState?.activeRepo && !String(mrState.activeRepo).startsWith("app:")) ? "github" : "sparkles"} s=${15}/></span>
               <span class="gm-dot-ctx-title"><span>${formatFriendlyRepoName(mrState?.activeRepo, { activeProject, studio, projectOptions }) || activeCtxLabel}</span>${activeCtxRepo && activeCtxRepo !== (mrState?.activeRepo || activeCtxLabel) && html`<small class="gm-dot-ctx-repo">${formatFriendlyRepoName(activeCtxRepo, { activeProject, studio, projectOptions })}</small>`}</span>
-              <span class="gm-dot-ctx-badge">${mrState?.repos?.length > 1 ? mrState.repos.length + " depo" : activeCtxBadge}</span>
+              <span class="gm-dot-ctx-badge">${mrState?.repos?.length > 1 ? mrState.repos.length + " " + (mrState.repos.every(r => r.kind === "github" || (r.repo && !String(r.repo).startsWith("app:"))) ? "depo" : "proje") : activeCtxBadge}</span>
               <span class="gm-dot-ctx-chev" aria-hidden="true"><${Icon} n="chevDown" s=${14}/></span>
             </button>
             ${menu === "context" && html`<div id="gm-dot-ctx-list" ref=${ctxListRef} class="gm-dot-ctx-pop" role="listbox"
@@ -4737,8 +4737,8 @@
             <header class="oti-pane-head">
               <div class="oti-pane-title">
                 <span class=${"oti-pane-dot" + (studio?.busy || active(current?.status) ? " is-live" : "")} aria-hidden="true"></span>
-                <strong>Geliştirme</strong>
-                <small role="status">${flow?.status || (studio?.busy ? "Çalışıyor" : (current?.status ? (labels[current.status] || current.status) : "Hazır"))}</small>
+                <strong>Çalışma akışı</strong>
+                ${(() => { const devSub = flow?.status || (studio?.busy ? "Çalışıyor" : (current?.status ? (labels[current.status] || current.status) : "Hazır")); return devSub && devSub !== phase ? html`<small role="status">${devSub}</small>` : null; })()}
               </div>
               <div class="oti-pane-actions">
                 <button type="button" class="oti-pane-ib" aria-label=${expandedPane === "dev" ? "Geliştirme panelini bölünmüş görünüme döndür" : "Geliştirme panelini genişlet"} title=${expandedPane === "dev" ? "Daralt" : "Genişlet"} onClick=${() => setExpandedPane(p => p === "dev" ? null : "dev")}><${Icon} n=${expandedPane === "dev" ? "minimize" : "expand"} s=${15}/></button>
@@ -4829,7 +4829,7 @@
                       html`<div class="oti-dev-empty">
                         <p>${!studio?.id ? "Oti sohbetinden bir fikir yaz ya da Geliştir moduna geçip geliştirme başlat. Tüm adımlar burada canlı akar." : studio.busy ? "İlk işlem kaydı bekleniyor…" : flow?.status ? "Bu işlem için ayrıntılı adım kaydı yok." : "Bu çalışmada henüz gösterilecek adım yok."}</p>
                         <div class="oti-flow-git-actions">
-                          <button type="button" onClick=${() => { setComposerRoute("dev"); requestAnimationFrame(() => composer.current?.focus()); }}><${Icon} n="code" s=${14}/>Geliştirme yaz</button>
+                          <button type="button" onClick=${() => { setComposerRoute("dev"); requestAnimationFrame(() => composer.current?.focus()); }}><${Icon} n="code" s=${14}/>Görev yaz</button>
                           <button type="button" onClick=${() => void sendTextContent("Ne durumdayız")}><${Icon} n="sparkles" s=${14}/>Durumu özetle</button>
                         </div>
                       </div>`}
@@ -4963,7 +4963,7 @@
 
           <div class="gm-dot-chat-col" hidden=${canvasOpen}>
             ${(showDevPane || showDesignPane) && html`<div class="oti-pane-subbar">
-              <span><strong>Oti Sohbet</strong><small>${composerRoute === "dev" ? "Geliştirme hedefi" : composerRoute === "design" ? "Tasarım hedefi" : "Akıllı yönlendirme"}</small></span>
+              <span><strong>Sohbet</strong></span>
               <button type="button" class="oti-pane-ib" aria-label=${expandedPane === "chat" ? "Sohbeti bölünmüş görünüme döndür" : "Sohbeti genişlet"} title=${expandedPane === "chat" ? "Daralt" : "Genişlet"} onClick=${() => setExpandedPane(p => p === "chat" ? null : "chat")}><${Icon} n=${expandedPane === "chat" ? "minimize" : "expand"} s=${14}/></button>
             </div>`}
             <div class="gm-dot-body" onMouseDown=${event=>{
@@ -5210,7 +5210,7 @@
                     setCapturedContext(null);
                     if (p) void runStudioTaskNow(p, "app", !studioBridge.current());
                   }}>Stüdyo’da Başlat</button>
-                  <button type="button" class="gm-dot-b" onClick=${() => dispatchEvent(new CustomEvent("gm:open-web-capture", { detail: { mode: "tray" } }))}>Sepeti Aç</button>
+                  <button type="button" class="gm-dot-b" onClick=${() => dispatchEvent(new CustomEvent("gm:open-web-capture", { detail: { mode: "tray" } }))}>Kaynakları Aç</button>
                 </div>
               </section>`}
               ${liveCheck && html`<section class=${"gm-dot-work" + (liveCheck.ok ? " is-ok" : " is-warn")} aria-label="Canlı site doğrulaması">
@@ -5263,7 +5263,7 @@
                   <button type="button" class="gm-dot-b is-pri" disabled=${pending} onClick=${() => {
                     window.dispatchEvent(new CustomEvent("gm:open-publish-drawer", { detail: { domain: proposal.domain || "" } }));
                     setProposal(null);
-                  }}>Canlıya Al çekmecesini aç</button>
+                  }}>Yayınla panelini aç</button>
                   <button type="button" class="gm-dot-b" disabled=${pending} onClick=${() => setProposal(null)}>Vazgeç</button>
                 </div>
               </section>`}
@@ -5377,7 +5377,7 @@
                       ${menuItem("sparkles", "Şablonlar", () => setTemplatesOpen(true), { hint: allTemplates.length ? String(allTemplates.length) : "" })}
                       ${menuItem("palette", "Proje taslağı", () => openCanvasSection("design"))}
                       ${menuItem("globe", "Web önizlemesi", () => openCanvasSection("web"))}
-                      ${menuItem("code", "Dallar & PR Önerileri", () => openCanvasSection("branches"))}
+                      ${menuItem("code", "Dallar ve incelemeler", () => openCanvasSection("branches"))}
                       ${menuItem("edit", "Notlarım", () => openCanvasSection("notes"))}
                       ${menuItem("zap", codeTaskLabel, giveCodeTask, { disabled: !!pending, hint: draft.trim().length < 8 ? "Taslağı yaz" : "" })}
                       ${stageApi && html`<hr/>`}

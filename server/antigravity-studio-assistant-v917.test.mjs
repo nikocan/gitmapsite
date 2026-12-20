@@ -560,7 +560,7 @@ test("v9.17.0 Chrome E2E: Masaüstü 1280x800, iPad 820x1180, iPhone 390x844 ve 
   assert.ok(panelTabs[2].startsWith("Teknik Alan"));
   assert.equal(panelTabs[3], "Yan sohbet");
   const techSections = await js("[...document.querySelectorAll('.ag-tech-pills button')].map(b => b.textContent.trim())");
-  for (const expectedSec of ["Kod", "Dallar & PR", "Dağıtım", "Sunucu", "Bağlantılar", "Akış"]) {
+  for (const expectedSec of ["Kod", "Dallar", "Yayın", "Sunucu", "Bağlantılar", "Akış"]) {
     assert.ok(techSections.includes(expectedSec), `Teknik Alan içinde ${expectedSec} bölümü olmalı`);
   }
 
