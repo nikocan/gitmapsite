@@ -55,7 +55,7 @@ export const ADMIN_ONLY_NAVIGATION_VIEWS = new Set([
   "yonetim", "yonetim-komuta", "core", "filo", "portfoy", "siparisler", "kullanicilar",
   "yonetim-projeler", "odemeler", "eposta", "yapay-zeka", "maliyetler",
   "radar", "kesfet", "uretim-ajani", "beceri-avcisi", "ux", "github-ayar",
-  "saha-merkez", "kod-ajani", "ayar", "plan", "musteri-avi", "yetenek",
+  "saha-merkez", "ayar", "plan", "musteri-avi", "yetenek",
   "kategori", "liste", "kuyruk"
 ]);
 

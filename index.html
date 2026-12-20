@@ -174,7 +174,7 @@
 <script src="spectrum/oti-build-guide.js?v=9.51.0"></script>
 <script src="spectrum/editorial-showcase.js?v=9.51.0"></script>
 <script src="spectrum/gitmapp-store-page.js?v=9.52.0"></script>
-<script src="spectrum/dot.js?v=9.52.19"></script>
+<script src="spectrum/dot.js?v=9.52.21"></script>
 <script src="spectrum/agent-mcp-actions.js?v=9.37.0"></script>
 <script src="spectrum/antigravity-flow.js?v=9.52.15"></script>
 <script src="spectrum/work-journal.js?v=9.0.2"></script>
@@ -201,7 +201,7 @@
 <script src="spectrum/studio-flow-stage.js?v=9.25.0"></script>
 <script src="spectrum/antigravity-workbench.js?v=9.52.14"></script>
 <script src="spectrum/antigravity-chrome.js?v=9.50.7"></script>
-<script src="spectrum/top-menu-drawer.js?v=9.35.0"></script>
+<script src="spectrum/top-menu-drawer.js?v=9.52.21"></script>
 <script src="spectrum/antigravity-award-showcase.js?v=9.52.6"></script>
 <script src="spectrum/antigravity-discovery-hub.js?v=9.52.6"></script>
 <script src="catalog/topics.js?v=5761"></script>
@@ -353,8 +353,13 @@ const ContentReportDialog=p=>p.open?React.createElement(LazyContentReportDialog,
 const AdminComplianceReports=lazyView("download-legal",()=>getGmDlLegal()?.AdminComplianceReports,"Uyumluluk raporları yükleniyor…");
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.52.19";
+const VERSION="9.52.21";
 const CHANGELOG=[
+ {v:"9.52.21",date:"2026-12-20",items:[
+  "Kod Ajanı oturum açan tüm kullanıcılara açıldı: kullanıcılar kendi GitHub depolarını bağlayıp yalnızca kendi projelerini, derslerini ve çalıştırmalarını görür (çapraz hesap 403 engeli). Yönetici olmayan projelerde diğer yöneticilerin anahtarları veya sunucu GITHUB_TOKEN kullanılmaz, yerel betik çalıştırma kapalıdır, otomatik birleştirme/yayın ve iş akışı izin listesi kapatılır (en fazla 15 proje).",
+  "Sor ve Kodla kipleri eklendi: Sor (salt okunur analiz) kipinde dosya düzenleme, betik ve iş akışı çağrıları engellenir ve yanıt PR açmadan döner. Kodla kipinde ayrı dal/PR açılır ve dosya bazlı birleşik Diff önizlemesi (+eklenen / −silinen) gösterilir.",
+  "Paralel görev kuyruğu ve arayüz iyileştirmeleri: aynı anda en fazla 3 paralel görev başlatılabilir, aktif görev varken yeni görev başlatma ve geçmiş kayıtlar arasında geçiş kilitlenmez. Üst menü, Oti yönlendirmesi ve arka plan görev listesi kullanıcı erişimine açıldı."
+ ]},
  {v:"9.52.19",date:"2026-12-20",items:[
   "Oti canlı sesli görüşmesine Gemini 4 Live (gemini-4-live) birincil ses motoru olarak eklendi; sunucuda kısa ömürlü geçici jeton (POST /v1beta/auth_tokens) ve araç şeması dönüşümü (server/gemini-live.mjs), tarayıcıda PCM16 ses akışı, kesinti, oturum sürdürme ve araç çağrısı desteği (spectrum/gemini-live.js) ile çalışır.",
   "Ek sağlayıcı seçici eklenmeden çift motorlu yedekleme yapılandırıldı: Gemini 4 Live mevcutsa önce açılır; sağlayıcı veya bağlantı hatasında otomatik olarak OpenAI Realtime (gpt-realtime-2.1) motoruna geçer. Mikrofon, kota ve kimlik doğrulama hatalarında yedek motora geçilmez. Yönetim ayarlarına DOT_GEMINI_LIVE_MODEL eklendi ve /api/health artık gerçek geminiLive durumunu bildirir.",
@@ -2308,7 +2313,7 @@ function deployProfile(repo,pkg){
 <script src="spectrum/mobile-transfer.js?v=9.52.7"></script>
 <script src="spectrum/seven-studio.js?v=9.52.18"></script>
 <script src="spectrum/seven-catalog.js?v=9.52.7"></script><script src="spectrum/start-showcase.js?v=9.29.0"></script>
-<script src="spectrum/seven-pages.js?v=9.52.18"></script>
+<script src="spectrum/seven-pages.js?v=9.52.21"></script>
 <script>
 const getPublishCenterMod=()=>_lazyMods.publishCenter||(_lazyMods.publishCenter=window.GitmappPublishCenter?window.GitmappPublishCenter({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m})),API,getToken:()=>TOK.get(),getBusiness,STORE_CATS2,slugify2,ONB,GS,AppIcon,GuideLink,Assistant,RadarReview,UiDialog}):null);
 const PublishCenter=lazyView("publish-center",()=>getPublishCenterMod()?.PublishCenter,"Yayın Merkezi yükleniyor…");
@@ -2333,7 +2338,7 @@ function App(){
  const installButton=()=>!installed&&html`<button class="btn g" onClick=${installApp}><${Icon} n="download" s=${15}/> Uygulamayı yükle</button>`;
 
  const ROUTE_REDIRECTS={admin:"yonetim","tasarim-sahnesi":"studio",dunya:"magaza",paketler:"pro","ai-destek":"dot-fabrika",olustur:"studio",siparislerim:"eylem",plan:"yonetim",kategori:"kesfet",liste:"kesfet",kuyruk:"yonetim-projeler","tasarim-kutuphanesi":"sablonlar",bagdastiricilar:"baglantilar"};
- const CUST=["ana","qr-asistan","posta","gunluk","saha","dot-fabrika","ekosistem","araclar","ajanlar","raporlar","core","muhendis","beceriler","akademi","magaza","studio","kreator","sablonlar","temalar","efektler","ui-kitler","elementler","depo","figma","baglantilar","eylem","otomasyon","uygulamalarim","modeller","hesabim","indir","pro"],ADMIN=["yonetim","yonetim-komuta","saha-merkez","filo","portfoy","ux","yapay-zeka","eposta","github-ayar","google-ayar","maliyetler","odemeler","kullanicilar","yonetim-projeler","siparisler","radar","musteri-avi","kesfet","uretim-ajani","beceri-avcisi","kod-ajani","yetenek","ayar"],ALL=[...CUST,...ADMIN,"guncel"];
+ const CUST=["ana","qr-asistan","posta","gunluk","saha","dot-fabrika","ekosistem","araclar","ajanlar","raporlar","core","muhendis","beceriler","akademi","magaza","studio","kreator","sablonlar","temalar","efektler","ui-kitler","elementler","depo","figma","baglantilar","eylem","otomasyon","uygulamalarim","kod-ajani","modeller","hesabim","indir","pro"],ADMIN=["yonetim","yonetim-komuta","saha-merkez","filo","portfoy","ux","yapay-zeka","eposta","github-ayar","google-ayar","maliyetler","odemeler","kullanicilar","yonetim-projeler","siparisler","radar","musteri-avi","kesfet","uretim-ajani","beceri-avcisi","yetenek","ayar"],ALL=[...CUST,...ADMIN,"guncel"];
  const hv=()=>{const raw=location.hash.slice(1).split("?")[0];const v=ROUTE_REDIRECTS[raw]||raw;return v.startsWith("app/")?"detay":ALL.includes(v)?v:"ana"};const [appSlug,setAppSlug]=useState(()=>{const v=location.hash.slice(1).split("?")[0];return v.startsWith("app/")?decodeURIComponent(v.slice(4)):""});
  const usesDrawer=React.useSyncExternalStore(subscribeDrawerNavigation,()=>drawerNavigation.matches);
  const smallScreen=usePhoneLayout();
@@ -3149,7 +3154,7 @@ function App(){
  const navQuery=navSearch.account===sessAcct?navSearch.query:"";
  const setNavQuery=query=>setNavSearch({account:sessAcct,query});
  const NAVC=[["ana","Ana sayfa"],["magaza","Keşfet"],["dot-fabrika","Asistanlar"],["uygulamalarim","Projeler"],...(auth.user?.fieldRep?[["saha","Saha Stüdyosu"]]:[]),"$more","$recent","$hist"];
- const MORE_NAV=[["pro","Gitmapp Pro · $199"],["qr-asistan","QR Asistan"],["posta","Posta"],["gunluk","Günlük Brifing"],["ajanlar","Ajanlar"],["baglantilar","Bağlantılar"],["beceriler","Beceriler"],["temalar","Temalar"],...(isAdm?[["modeller","Dil Modelleri"]]:[]),["raporlar","Çıktılar"],["indir","Uygulamayı İndir"],["katalog","Son koleksiyon"],...(auth.user?.fieldRep?[]:[["saha","Saha Stüdyosu (iPad)"]]),["ekosistem","Kurumsal Ekosistem"],["sablonlar","Şablonlar"],["araclar","Araçlar ve beceriler"],["guncel","Güncellemeler"],["otomasyon","Git8"],["eylem","Eylem merkezi"],["kreator","Kreatör Stüdyosu"],["core","Core Agent · Siteler"],["akademi","Akademi"],["muhendis","Oracle ve SAP"],["oyunlar","Oyunlar"]];
+ const MORE_NAV=[["pro","Gitmapp Pro · $199"],["kod-ajani","Kod Ajanı"],["qr-asistan","QR Asistan"],["posta","Posta"],["gunluk","Günlük Brifing"],["ajanlar","Ajanlar"],["baglantilar","Bağlantılar"],["beceriler","Beceriler"],["temalar","Temalar"],...(isAdm?[["modeller","Dil Modelleri"]]:[]),["raporlar","Çıktılar"],["indir","Uygulamayı İndir"],["katalog","Son koleksiyon"],...(auth.user?.fieldRep?[]:[["saha","Saha Stüdyosu (iPad)"]]),["ekosistem","Kurumsal Ekosistem"],["sablonlar","Şablonlar"],["araclar","Araçlar ve beceriler"],["guncel","Güncellemeler"],["otomasyon","Git8"],["eylem","Eylem merkezi"],["kreator","Kreatör Stüdyosu"],["core","Core Agent · Siteler"],["akademi","Akademi"],["muhendis","Oracle ve SAP"],["oyunlar","Oyunlar"]];
  const activeMore=MORE_NAV.find(([key])=>view===key);
  const NAVA=["Genel",["yonetim","Yönetim merkezi"],["yonetim-komuta","Komuta & Sunucular"],["saha-merkez","Saha Merkez Komuta"],["filo","Ajan filosu"],["portfoy","Müşteri portföyü"],["ux","Kullanım ve UX"],"Üretim",["yonetim-projeler","Projeler"],["siparisler","Siparişler",overview.data?.stats.pending],["uretim-ajani","Üretim ajanı"],["kod-ajani","Kod Ajanı"],["yetenek","Yetenek Atölyesi"],["beceri-avcisi","Beceri Avcısı"],"Bağlantılar ve maliyet",["yapay-zeka","Yapay zekâ sağlayıcıları"],["github-ayar","GitHub bağlantısı"],["google-ayar","Google & Workspace"],["eposta","E-posta gönderimi"],["maliyetler","API maliyetleri"],"İş geliştirme",["radar","Talep Radarı"],["musteri-avi","Müşteri Avı"],["kesfet","GitHub Radar"],"Hesap",["kullanicilar","Kullanıcılar"],["odemeler","Kredi ve ödemeler",billingPending],["ayar","Ayarlar"],["guncel","Güncellemeler",isNew?"YENİ":0]];
  const navGo=(k,extra)=>{foreground("page");setConnectorDialog(k==="baglantilar"&&extra?.provider?{id:extra.provider}:null);if(cp&&!["$asistan","$ara"].includes(k))setCp(false);if(k==="katalog")k=LS.get("katLast","magaza");if(ROUTE_REDIRECTS[k])k=ROUTE_REDIRECTS[k];if(k==="yonetim-projeler")setProjectStatus("");setMore(false);setWsMenu(false);if(k==="$yeni"){newWork();return}if(k==="$plan"){setNs({mode:"planli"});return}if(k==="$ortam"){setNs({kind:"depo"});return}if(k==="$ara"){setCmdk(true);return}if(k==="$beceri"){setSkills("sector");return}if(k==="$asistan"){if(extra?.prompt)setSkillAssistantDraft(String(extra.prompt).slice(0,5000));chooseWorkspaceMode("chat");return}if(k==="studio"&&extra?.skillRequest){LS.set("workMode","code");setWorkMode("code");return startTemplate(extra)}if(k==="studio"&&!extra?.prompt){chooseWorkspaceMode("code");return}if(k==="studio"&&extra&&extra.prompt)return startTemplate({prompt:extra.prompt});if(k.startsWith("app/")){const storeOrigin=view==="magaza"?location.hash:history.state?.storeOrigin;setAppSlug(k.slice(4).split("?")[0]);setViewS("detay");history.pushState({storeOrigin,storeSteps:storeOrigin?(view==="magaza"?1:(history.state?.storeSteps||0)+1):0},"","#"+k);window.scrollTo(0,0);return}if(k==="oyunlar")return goStore({cat:"oyun"});if(k==="magaza")return goStore({});setView(k)};

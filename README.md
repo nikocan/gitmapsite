@@ -17,6 +17,13 @@ Bu bölüm ve [OpenAI geçiş sözleşmesi](docs/OPENAI-GECISI.md) güncel 9.0 d
 
 # Gitmapsite — Uygulama Dünyası
 
+## Kod Ajanı — Kullanıcılara Açık, Sor/Kodla, Paralel Görev ve Diff Önizlemesi (v9.52.21)
+
+- **Kullanıcı kapsamlı erişim & izolasyon (`server/code-agent.mjs`, `server/tasks.mjs`):** Oturum açan her kullanıcı kendi GitHub depolarını bağlayabilir ve yalnızca kendi projelerini/çalıştırmalarını görür (`403` çapraz hesap koruması). Yönetici olmayan projelerde diğer yöneticilerin anahtarları veya sunucu `GITHUB_TOKEN` kullanılmaz, yerel `run_script` kapalıdır, `auto_deploy` ve `workflows` devre dışı bırakılır (proje sınırı 15), proje anahtarı (`gma_`) üretimi yalnız yöneticidedir.
+- **Sor / Kodla kipleri:** `mode: "ask"` salt okunur analiz kipinde `write`, `edit`, `run_script` ve `run_workflow` engellenir; yanıt PR açmadan `answered` olarak döner. `mode: "code"` ayrı dal/PR açar ve dosya bazlı birleşik `Diff` (`diffs`, `diffStats`: `+eklenen / −silinen`) üretir.
+- **Paralel görev kuyruğu & arayüz (`spectrum/seven-pages.js`, `spectrum/top-menu-drawer.js`, `spectrum/dot.js`, `index.html`):** Aynı kullanıcı için aynı anda en fazla 3 paralel görev (`429`), oturum başına tek aktif çalıştırma. Menü, Oti yönlendirmesi ve görev akışı kullanıcılara açıldı; yeni görev başlatma ve geçmiş geçişleri paralel akışta kilitlenmez.
+- **Testler:** `node --test server/code-agent-user-codex.test.mjs server/tasks.test.mjs`
+
 ## Web & GitHub Yakalama, Görsel Arama ve Ortak Sepet (v9.50.6)
 
 ### Nerede
