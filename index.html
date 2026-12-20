@@ -64,7 +64,7 @@
 <script src="skills/agent-hub.js?v=9.25.0"></script>
 <script src="skills/gt-context.js"></script>
 <script src="skills/gt-studio.js"></script>
-<script src="catalog/gallery.js?v=9.52.1"></script>
+<script src="catalog/gallery.js?v=9.52.2"></script>
 <link rel="stylesheet" href="catalog/design-library/library.css?v=6.59.0">
 <script src="catalog/design-library/library.js?v=6.60.0"></script>
 <script src="spectrum/discovery.js?v=1"></script>
@@ -202,10 +202,10 @@
 <link rel="stylesheet" href="spectrum/oti.css?v=9.52.0">
 <script src="spectrum/editions.js?v=8.5.0"></script>
 <script src="spectrum/commerce-tools.js?v=8.6.0"></script>
-<script src="spectrum/style-packs.js?v=9.52.1"></script>
+<script src="spectrum/style-packs.js?v=9.52.2"></script>
 <link rel="stylesheet" href="spectrum/studio-delivery.css?v=9.50.0">
-<script src="spectrum/studio-arcade.js?v=9.52.1"></script>
-<script src="spectrum/studio-seven.js?v=9.52.1"></script>
+<script src="spectrum/studio-arcade.js?v=9.52.2"></script>
+<script src="spectrum/studio-seven.js?v=9.52.2"></script>
 <script src="spectrum/home-3d.js?v=9.18.0"></script>
 <script src="spectrum/google-workspace.js?v=7.9.0"></script>
 <script src="spectrum/mail-inbox.js?v=7.9.0"></script>
@@ -244,7 +244,7 @@
 <link rel="stylesheet" href="spectrum/unified.css?v=9.50.11">
 <link rel="stylesheet" href="spectrum/gitmapp-sahne.css?v=9.22.0">
 <script src="spectrum/gitmapp-sahne.js?v=9.22.0"></script>
-<script src="spectrum/store-pro.js?v=9.52.1"></script>
+<script src="spectrum/store-pro.js?v=9.52.2"></script>
 <link rel="stylesheet" href="spectrum/download-legal.css?v=9.27.2">
 <script src="spectrum/download-legal.js?v=9.23.0"></script>
 <link rel="stylesheet" href="spectrum/visual-guide.css?v=9.50.10">
@@ -253,6 +253,7 @@
 <link rel="stylesheet" href="spectrum/studio-v3.css?v=9.50.2">
 <link rel="stylesheet" href="spectrum/oti-flow.css?v=9.43.1">
 <link rel="stylesheet" href="spectrum/oti-workspace.css?v=9.50.7">
+<link rel="stylesheet" href="spectrum/mobile-chatgpt-shell.css?v=9.52.1">
 <script>
 const {useState,useEffect,useMemo,useCallback,useRef}=React;
 document.addEventListener("pointerdown",()=>{document.documentElement.dataset.pointerFocus=""},true);
@@ -347,12 +348,17 @@ const ContentReportDialog=p=>React.createElement(getGmDlLegal().ContentReportDia
 const AdminComplianceReports=p=>React.createElement(getGmDlLegal().AdminComplianceReports,p);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.52.1";
+const VERSION="9.52.2";
 const CHANGELOG=[
- {v:"9.52.1",date:"2026-12-20",items:[
+ {v:"9.52.2",date:"2026-12-20",items:[
   "Kırık bağlantılar ve çökmeler giderildi: mağaza uygulama detayındaki “Benzerini sıfırdan yap” hatası, giriş/gizlilik yasal bağlantılarının Güncellemeler sayfasına gitmesi, hesap bazlı cihaz taslağı temizleme, arcade telefon önizleme ölçüsü ve eksik QR Asistan / Tasarım Kütüphanesi başlıkları düzeltildi.",
   "Katalog ve satış güvenliği temizlendi: Pro sayfasındaki dahili birim ekonomisi yalnız yöneticilere kısıtlandı, ödeme formuna açık onay ve düzenlenebilir ad alanı eklendi, Kare Reklam Stüdyosu iç marka ve geliştirici notlarından arındırıldı, Volt/Nefes yanlış kapak görselleri ile Asistan/Yapay zekâ filtreleri düzeltildi ve Gitmapp Giriş bağlantısından eski “Yakında” etiketi kaldırıldı.",
   "Stüdyo ve sunucu dayanıklılığı artırıldı: stil paketleri Stüdyo’ya aktarılırken kısıtlayıcı CSP kaldırıldı (sıralama sıfırlama eklendi), Ana Sayfa asistan kartları doğrudan Asistan Oluşturucuyu doldurur, MCP hata mesajı çoklu sağlayıcı politikasıyla uyumlu hâle getirildi ve e-posta/QR posta tarayıcılarına eşzamanlı çalışma kilidi eklendi."
+ ]},
+ {v:"9.52.1",date:"2026-12-20",items:[
+  "ChatGPT Mobile rahatlığında, Gitmapp'in antrasit/kâğıt ve gül-kızıl renk diline uyumlu yenilenen mobil arayüz eklendi: sade 3 bölgeli üst çubuk, etkileşimli mod değiştirici hap, altta yüzen çok satırlı istem kapsülü ve dokunmatik alt menü sayfaları (bottom sheet).",
+  "Yenilenen mobil sol çekmece (üstte hızlı arama çubuğu, tek dokunuşla yeni sohbet, altta sabit hesap ve tema çubuğu), kaydırma zıplaması yaratmayan yüzen En alta in düğmesi ve mobil Stüdyo'da Sohbet / Önizleme / Kod hızlı geçiş şeridi eklendi.",
+  "Tüm mobil ekranlarda (360px–820px) >= 44px dokunmatik hedefler, sıfır yatay taşma ve klavye açıldığında kaymayan sabit görünüm koruması sağlandı."
  ]},
  {v:"9.52.0",date:"2026-12-20",items:[
   "Keşfet (#magaza) üstüne indirilebilir Gitmapp Uygulaması ($990) tanıtım video banner’ı eklendi: HD tanıtım filmi oynatma/ses/azaltılmış hareket denetimi, $990 fiyat etiketi, “İndir”, “Tanıtım Sayfası” ve “Stüdyo’da Geliştir” kısayolları içerir.",
@@ -2198,15 +2204,15 @@ function deployProfile(repo,pkg){
 
 /* ================= BİLEŞENLER ================= */
 </script>
-<script src="spectrum/seven-workspace.js?v=9.52.1"></script>
+<script src="spectrum/seven-workspace.js?v=9.52.2"></script>
 <script>const {InfoHelp}=window.GitmappInfoHelp.makeComponent({React,html,Icon});</script>
-<script src="spectrum/seven-tools.js?v=9.50.9"></script>
+<script src="spectrum/seven-tools.js?v=9.52.1"></script>
 <script src="spectrum/studio-delivery.js?v=9.24.0"></script>
 <script src="spectrum/project-qr.js?v=9.33.0"></script>
 <script src="spectrum/mobile-lab.js?v=9.49.0"></script>
-<script src="spectrum/seven-studio.js?v=9.50.14"></script>
-<script src="spectrum/seven-catalog.js?v=9.52.1"></script><script src="spectrum/start-showcase.js?v=9.29.0"></script>
-<script src="spectrum/seven-pages.js?v=9.52.1"></script>
+<script src="spectrum/seven-studio.js?v=9.52.1"></script>
+<script src="spectrum/seven-catalog.js?v=9.52.2"></script><script src="spectrum/start-showcase.js?v=9.29.0"></script>
+<script src="spectrum/seven-pages.js?v=9.52.2"></script>
 <script src="spectrum/publish-center.js?v=9.6.0"></script>
 <script>
 const {PublishCenter}=window.GitmappPublishCenter({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m})),API,getToken:()=>TOK.get(),getBusiness,STORE_CATS2,slugify2,ONB,GS,AppIcon,GuideLink,Assistant,RadarReview,UiDialog});
@@ -2247,6 +2253,14 @@ function App(){
  },[]);
  const [savedCompact,setCompact]=useState(()=>LS.get("sidebarClosed",window.innerWidth<1200));
  const [topMenuOpen,setTopMenuOpen]=useState(false);
+ const [mobileModeSheet,setMobileModeSheet]=useState(false);
+ useEffect(()=>{
+  if(!mobileModeSheet)return;
+  if(!usesDrawer){setMobileModeSheet(false);return}
+  const onKey=e=>{if(e.key==="Escape"){e.preventDefault();setMobileModeSheet(false)}};
+  addEventListener("keydown",onKey);
+  return()=>removeEventListener("keydown",onKey);
+ },[mobileModeSheet,usesDrawer]);
  const [assistantCreatorOpen,setAssistantCreatorOpen]=useState(false);
  const [assistantCreatorSeed,setAssistantCreatorSeed]=useState(null);
  useEffect(()=>{
@@ -2541,6 +2555,7 @@ function App(){
  useEffect(()=>{const update=e=>setWorkspaceContext(e.detail||null);addEventListener("gm:workspace-context",update);return()=>removeEventListener("gm:workspace-context",update)},[]);
  const [wsMenu,setWsMenu]=useState(false);const [chatEpoch,setChatEpoch]=useState(0);const [showOrb,setShowOrb]=useState(()=>LS.get("workspaceOrb",false));
  const [myAppsState,setMyApps]=useState({account:null,token:"",items:[]});const myApps=apiOn&&auth.phase==="ready"&&myAppsState.account===sessAcct&&myAppsState.token===TOK.get()?myAppsState.items:[];const [pubApp,setPubApp]=useState(null);const [pubDrawerApp,setPubDrawerApp]=useState(null);const [incoming,setIncoming]=useState(null);const [cp,setCpS]=useState(()=>(!location.hash||location.hash==="#ana"||location.hash.startsWith("#studio"))&&LS.get("cpOpen",false)===true);const [gh,setGh]=useState(null);const [crOpen,setCrOpen]=useState(false);const [crFlash,setCrFlash]=useState(null);const setCp=(v,assistant=false)=>{setAssistantOpen(assistant);setCpS(v);LS.set("cpOpen",!!v)};
+ useEffect(()=>{if(mobileModeSheet)setMobileModeSheet(false)},[view,cp]);
  const [rightWebOpen,renderRightPanel]=useState(false);
  const rightOpenRef=useRef(false),rightTrigger=useRef(null);
  const setRightWebOpen=useCallback(open=>{
@@ -3418,9 +3433,12 @@ function App(){
  }}>
   <div class="sheet-close thread-head" ...${mobile?mobileCloseSwipe:desktopSwipe}>
    ${railPage!=="history"&&html`<button class="thread-back" type="button" aria-label="Geçmişe dön" onClick=${()=>changeRail("history")}><${Icon} n="arrowLeft" s=${21}/></button>`}
-   <strong>${railSearch?"Ara":railTools?"Çalışma alanı":"Gitmapp"}</strong>
-   ${!railSearch&&html`<button class="thread-search" type="button" aria-label="Sohbet, proje ve sayfa ara" title="Ara" onClick=${()=>changeRail("search")}><${Icon} n="search" s=${22}/></button>`}
-   ${mobile?html`<button class="thread-close" type="button" aria-label="Menüyü kapat" onClick=${closeMobileMenu}><${Icon} n="x" s=${19}/></button>`:!compact&&sidebarToggle}
+   ${mobile&&!railSearch&&!railTools?html`<button class="thread-search gm-mob-drawer-search" type="button" aria-label="Sohbet, proje ve sayfa ara" title="Ara" onClick=${()=>changeRail("search")}><${Icon} n="search" s=${16}/><span>Sohbet ara…</span></button>
+    <button class="gm-mob-drawer-new" type="button" aria-label="Yeni sohbet" title="Yeni sohbet" onClick=${()=>{resetRail();setMore(false);startBlankChat()}}><${Icon} n="edit" s=${18}/></button>
+    <button class="thread-close" type="button" aria-label="Menüyü kapat" onClick=${closeMobileMenu}><${Icon} n="x" s=${19}/></button>`
+   :html`<strong>${railSearch?"Ara":railTools?"Çalışma alanı":"Gitmapp"}</strong>
+    ${!railSearch&&html`<button class="thread-search" type="button" aria-label="Sohbet, proje ve sayfa ara" title="Ara" onClick=${()=>changeRail("search")}><${Icon} n="search" s=${22}/></button>`}
+    ${mobile?html`<button class="thread-close" type="button" aria-label="Menüyü kapat" onClick=${closeMobileMenu}><${Icon} n="x" s=${19}/></button>`:!compact&&sidebarToggle}`}
   </div>
   <div key=${railPage} class="thread-scroll" onScroll=${e=>{const on=e.currentTarget.scrollTop>10;if(on!==threadScrolled)setThreadScrolled(on)}}>
    ${railSearch&&sidebarSearch()}
@@ -3465,6 +3483,14 @@ function App(){
    </button>
    <button class="thread-tools" type="button" aria-label="Çalışma alanı ve teknik durum" title="Çalışma alanı ve teknik durum" aria-pressed=${railTools} onClick=${()=>changeRail(railTools?"history":"tools")}><${Icon} n="briefcase" s=${21}/></button>
   </div>
+  ${mobile&&html`<div class="gm-mob-drawer-account" aria-label="Hesap ve görünüm">
+   <button type="button" class="gm-mob-acc-btn" onClick=${()=>{setMore(false);auth.user?openSettings("profil"):openAuth("")}}>
+    <${UserAvatar} u=${auth.user||{name:"Misafir"}} s=${32}/>
+    <span><b>${auth.user?(auth.user.nickname||auth.user.name||auth.user.email):"Misafir"}</b><small>${auth.user?((auth.user.credits??0)+" kredi · Hesabım"):"Giriş yap veya kayıt ol"}</small></span>
+   </button>
+   <button type="button" class="gm-mob-acc-ic" aria-label="Görünüm temasını değiştir" title=${"Görünüm: "+(appearance==="light"?"Açık":appearance==="dark"?"Koyu":"Sistem")} onClick=${()=>{const next=appearance==="system"?"light":appearance==="light"?"dark":"system";window.GitmappAppearance.setPreference(next);track("navigation_menu",{query:"appearance:"+next})}}><${Icon} n=${appearance==="light"?"sun":appearance==="dark"?"moon":"monitor"} s=${18}/></button>
+   <button type="button" class="gm-mob-acc-ic" aria-label="Ayarlar" title="Ayarlar" onClick=${()=>{setMore(false);openSettings("genel")}}><${Icon} n="cog" s=${18}/></button>
+  </div>`}
   ${!mobile&&railTools&&!compact&&html`<div class="side-foot">${renderAccountMenu(false)}</div>`}
  </div>`;
  const workBarRef=useRef(null);
@@ -3721,7 +3747,7 @@ function App(){
    return html`<header class="work-bar" data-navigation=${adminBar?"admin":"workspace"} ref=${workBarRef} aria-label="Çalışma alanı seçimi">
    <div class="gm-wb-left">
     <button type="button" class="ib work-mobile" aria-label=${drawerNavigation.matches?"Ana menüyü aç":compact?"Sol menüyü aç":"Sol menüyü kapat"} title="Dokun veya sağa kaydır" aria-expanded=${drawerNavigation.matches?more:!compact} aria-controls=${drawerNavigation.matches?"mobile-navigation":"workspace-navigation"} ...${mobileOpenSwipe} onClick=${e=>drawerNavigation.matches?openMobileMenu(e):toggleSidebar(!compact)}><${Icon} n="menu" s=${20}/></button>
-    ${!adminBar&&html`<span class="gm-mobile-brand-pill" aria-hidden="true">${cp?"Oti":view==="magaza"?"Keşfet":"gitmapp"}</span>`}
+    ${!adminBar&&html`<button type="button" class="gm-mobile-brand-pill" aria-haspopup="dialog" aria-expanded=${mobileModeSheet} aria-label="Çalışma modu ve hızlı geçiş" onClick=${()=>setMobileModeSheet(v=>!v)}><span>${cp?"Oti":view==="magaza"?"Keşfet":view==="studio"?(workspaceContext?.title?String(workspaceContext.title).slice(0,18):"Stüdyo"):"gitmapp"}</span><${Icon} n="chevDown" s=${13}/></button>`}
     <button type="button" class=${"gm-top-menu-btn"+(topMenuOpen?" is-open":"")} aria-expanded=${topMenuOpen} aria-controls="gm-top-drawer" aria-label="Üst menüyü aç veya kapat" title="Üst Menü · Çalışma alanı, depo ve araçlar (Alt+M)" onClick=${()=>setTopMenuOpen(v=>!v)}><svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><rect x="1" y="1" width="7" height="7" rx="2"/><rect x="10" y="1" width="7" height="7" rx="2"/><rect x="1" y="10" width="7" height="7" rx="2"/><rect x="10" y="10" width="7" height="7" rx="2"/></svg></button>
     ${!adminBar&&html`<${MultiRepoTopBarPill} auth=${auth} myApps=${myApps} api=${api} multiRepoState=${multiRepoState} activeBranch=${workspaceContext?.branch||startEnv.branch||""} activeWorkTitle=${referenceHome?(startEnv.repo?"":"Yeni çalışma"):(workspaceContext?.title||chats?.project?.title||"")} onSelectActiveRepo=${info=>{setStartEnv({repo:info.repo||info.full_name||"",defaultBranch:info.defaultBranch||info.default_branch||"main",branch:info.branch||info.defaultBranch||"main"})}} onConnectGithub=${()=>setGhTok(true)}/>`}
     ${!adminBar&&view==="ana"&&!cp&&html`<${SevenTheme} appearance=${appearance}/>`}
@@ -3745,6 +3771,41 @@ function App(){
     <button type="button" class="ag-right-trigger" aria-expanded=${anyRightOpen} aria-label=${anyRightOpen?"Sağ paneli kapat":"Önizleme ve Teknik Alan panelini aç"} title=${anyRightOpen?"Sağ paneli kapat (Ctrl/⌘+Shift+B)":"Panel · Önizleme ve Teknik Alan (Ctrl/⌘+Shift+B)"} onClick=${toggleUnifiedRightPanel}><svg class="gm-sp-ico" viewBox="0 0 24 24" width="19" height="19" fill="none" aria-hidden="true" focusable="false"><rect class="gm-sp-frame" x="2.25" y="3.5" width="19.5" height="17" rx="4.25" stroke="currentColor" stroke-width="1.5"/><rect class="gm-sp-pane" x="14.75" y="5" width="5.5" height="14" rx="2.25"/><line class="gm-sp-div" x1="14.25" y1="4.5" x2="14.25" y2="19.5" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/><g class="gm-sp-dir"><path d="M11.6 12H7.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M9.6 9.2L6.8 12L9.6 14.8" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></g></svg><span>Panel</span>${!anyRightOpen&&(workspaceContext?.hasDocument||(window.__gmStudio?.getMedia?.()?.length>0))&&html`<i class="ag-rp-ready-dot" aria-hidden="true"></i>`}</button>
    </div>
   </header>`})()}
+  ${mobileModeSheet&&usesDrawer&&html`<div class="gm-mob-mode-backdrop noprint" onClick=${()=>setMobileModeSheet(false)}>
+   <section class="gm-mob-mode-sheet" role="dialog" aria-modal="true" aria-label="Hızlı geçiş" onClick=${e=>e.stopPropagation()}>
+    <header class="gm-mob-sheet-head">
+     <strong>Gitmapp</strong>
+     <button type="button" class="ib" aria-label="Kapat" onClick=${()=>setMobileModeSheet(false)}><${Icon} n="x" s=${18}/></button>
+    </header>
+    <div class="gm-mob-sheet-list" role="group" aria-label="Çalışma modları">
+     <button type="button" class=${"gm-mob-mode-item"+(!cp&&(view==="ana"||view==="studio")?" is-active":"")} aria-pressed=${!cp&&(view==="ana"||view==="studio")} onClick=${()=>{setMobileModeSheet(false);chooseWorkspaceMode("code")}}>
+      <span class="gm-mob-mode-ic"><${Icon} n="codeXml" s=${19}/></span>
+      <span class="gm-mob-mode-copy"><b>Geliştir (Stüdyo)</b><small>Uygulama, web sitesi ve oyun üret</small></span>
+      ${!cp&&(view==="ana"||view==="studio")&&html`<${Icon} n="check" s=${17}/>`}
+     </button>
+     <button type="button" class=${"gm-mob-mode-item"+(cp?" is-active":"")} aria-pressed=${!!cp} onClick=${()=>{setMobileModeSheet(false);chooseWorkspaceMode("chat")}}>
+      <span class="gm-mob-mode-ic"><${Icon} n="chat" s=${19}/></span>
+      <span class="gm-mob-mode-copy"><b>Sohbet (Oti)</b><small>Fikrini konuş, planla ve yönlendir</small></span>
+      ${cp&&html`<${Icon} n="check" s=${17}/>`}
+     </button>
+     <button type="button" class=${"gm-mob-mode-item"+(!cp&&view==="magaza"?" is-active":"")} aria-pressed=${!cp&&view==="magaza"} onClick=${()=>{setMobileModeSheet(false);navGo("magaza")}}>
+      <span class="gm-mob-mode-ic"><${Icon} n="compass" s=${19}/></span>
+      <span class="gm-mob-mode-copy"><b>Keşfet</b><small>Hazır tasarım, şablon ve asistanlar</small></span>
+      ${!cp&&view==="magaza"&&html`<${Icon} n="check" s=${17}/>`}
+     </button>
+     <button type="button" class=${"gm-mob-mode-item"+(!cp&&view==="uygulamalarim"?" is-active":"")} aria-pressed=${!cp&&view==="uygulamalarim"} onClick=${()=>{setMobileModeSheet(false);navGo("uygulamalarim")}}>
+      <span class="gm-mob-mode-ic"><${Icon} n="folder" s=${19}/></span>
+      <span class="gm-mob-mode-copy"><b>Projelerim</b><small>Kayıtlı çalışmaların ve yayınların</small></span>
+      ${!cp&&view==="uygulamalarim"&&html`<${Icon} n="check" s=${17}/>`}
+     </button>
+    </div>
+    <div class="gm-mob-sheet-acts" role="group" aria-label="Hızlı eylemler">
+     <button type="button" onClick=${()=>{setMobileModeSheet(false);window.GitmappDotAudio?.unlock?.();openDot("call",null,{toggle:true})}}><${Icon} n="mic" s=${17}/><span>Sesli Oti</span></button>
+     <button type="button" onClick=${()=>{setMobileModeSheet(false);setTopMenuOpen(true)}}><${Icon} n="sliders" s=${17}/><span>Araçlar</span></button>
+     <button type="button" onClick=${()=>{setMobileModeSheet(false);openSettings("genel")}}><${Icon} n="cog" s=${17}/><span>Ayarlar</span></button>
+    </div>
+   </section>
+  </div>`}
   <${TopWorkspaceDrawer}
    open=${topMenuOpen}
    onClose=${()=>setTopMenuOpen(false)}
