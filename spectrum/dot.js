@@ -2700,7 +2700,8 @@
           channel.onopen = () => {
             if (voice.current !== connection || !currentVoiceIntent(intent, ticket)) return;
             clearTimeout(connection.timeout);
-            for (const { role, text } of (intent.bridge?.scope === intent.scope ? sharedMessages(intent.bridge) : latestMessages.current).filter(message => message.final).slice(-20)) {
+            const replayHistory = (intent.bridge?.scope === intent.scope ? sharedMessages(intent.bridge) : latestMessages.current).filter(message => message.final).slice(-20);
+            for (const { role, text } of replayHistory) {
               send(connection, { type: "conversation.item.create", item: {
                 type: "message", role, content: [{ type: role === "assistant" ? "output_text" : "input_text", text }]
               } });
@@ -2717,7 +2718,7 @@
             setCallRinging(false);
             window.GitmappDotAudio?.stopRinging?.();
             window.GitmappDotAudio?.cue?.("call-connected");
-            if (callGreetedRef.current !== intent.id) {
+            if (callGreetedRef.current !== intent.id && !replayHistory.length) {
               callGreetedRef.current = intent.id;
               const greetText = window.GitmappDotAudio?.timeGreeting?.() || "Merhaba, ben Oti. Bugün ne yapıyoruz?";
               send(connection, {
