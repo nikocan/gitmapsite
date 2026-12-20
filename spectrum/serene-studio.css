@@ -1248,19 +1248,39 @@
   overflow-y: auto;
 }
 
-/* v9.48.0 — Shell-wide table & in-table button safeguards (Stage 4) */
+/* v9.49.0 — Shell-wide non-overlapping table & in-table button safeguards */
+:root[data-spectrum] .work-shell .main :is(.adm-table, .rep-table, .table-wrap, .fs-table-wrap, .ux-t) {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto !important;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  box-sizing: border-box;
+}
 :root[data-spectrum] .work-shell .main table:not(.gm-raw-table) {
   width: 100%;
+  table-layout: auto;
   border-collapse: collapse;
   border-spacing: 0;
+  overflow: visible !important;
 }
-:root[data-spectrum] .work-shell .main table:not(.gm-raw-table) :is(th, td) {
-  padding: 10px 12px;
+:root[data-spectrum] .work-shell .main table:not(.gm-raw-table) th {
+  white-space: nowrap;
+  word-break: normal;
+  overflow-wrap: normal;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--spectrum-line);
+  vertical-align: middle;
+  text-align: left;
+}
+:root[data-spectrum] .work-shell .main table:not(.gm-raw-table) td {
+  padding: 10px 14px;
   border-bottom: 1px solid var(--spectrum-line);
   vertical-align: middle;
   text-align: left;
   min-width: 0;
-  overflow-wrap: anywhere;
+  word-break: normal;
+  overflow-wrap: break-word;
 }
 :root[data-spectrum] .work-shell .main table:not(.gm-raw-table) tbody tr {
   min-height: 44px;
@@ -1268,13 +1288,23 @@
 :root[data-spectrum] .work-shell .main table:not(.gm-raw-table) tbody tr:last-child td {
   border-bottom: 0;
 }
+:root[data-spectrum] .work-shell .main table:not(.gm-raw-table) td.bc-ta,
+:root[data-spectrum] .work-shell .main table:not(.gm-raw-table) td:has(button, a.btn) {
+  white-space: nowrap;
+}
 :root[data-spectrum] .work-shell .main table:not(.gm-raw-table) td :is(button, a.btn) {
   min-height: 36px;
   white-space: nowrap;
   flex-shrink: 0;
+  margin-inline-end: 6px;
+  margin-block: 2px;
+}
+:root[data-spectrum] .work-shell .main table:not(.gm-raw-table) td :is(button, a.btn):last-child {
+  margin-inline-end: 0;
 }
 @media (max-width: 760px) {
-  :root[data-spectrum] .work-shell .main table:not(.gm-raw-table) {
+  :root[data-spectrum] .work-shell .main > table:not(.gm-raw-table),
+  :root[data-spectrum] .work-shell .main :not(.adm-table):not(.rep-table):not(.table-wrap):not(.fs-table-wrap):not(.ux-t):not(.adm-users) > table:not(.gm-raw-table) {
     display: block;
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;

@@ -1093,17 +1093,18 @@
 
 :root[data-spectrum] #root .app.work-shell .studio-pane > .studio-workspace-bar {
   display: flex !important;
-  flex-wrap: wrap !important;
+  flex-wrap: nowrap !important;
   align-items: center !important;
-  gap: 6px 8px !important;
+  gap: 6px !important;
   min-width: 0 !important;
-  height: auto !important;
-  min-height: 50px !important;
-  padding: 7px 10px !important;
+  height: 48px !important;
+  min-height: 48px !important;
+  max-height: 52px !important;
+  padding: 4px 8px !important;
   background: rgba(27, 27, 31, 0.94) !important;
   color: #f1f5f9 !important;
   border-bottom: 1px solid rgba(255, 255, 255, 0.12) !important;
-  overflow: visible !important;
+  overflow: hidden !important;
 }
 
 :is(html.light, html[data-theme="light"], html[data-appearance="light"], :root[data-spectrum="light"]) #root .app.work-shell .studio-pane > .studio-workspace-bar {
@@ -1116,28 +1117,34 @@
   display: inline-flex !important;
   align-items: center !important;
   gap: 4px !important;
-  flex: 0 0 auto !important;
-  overflow: visible !important;
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  scrollbar-width: none !important;
+}
+:root[data-spectrum] #root .app.work-shell .studio-pane > .studio-workspace-bar .spectrum-workspace-tabs::-webkit-scrollbar {
+  display: none !important;
 }
 
 :root[data-spectrum] #root .app.work-shell .studio-pane > .studio-workspace-bar .studio-workspace-actions {
   display: inline-flex !important;
-  flex-wrap: wrap !important;
+  flex-wrap: nowrap !important;
   align-items: center !important;
   justify-content: flex-end !important;
-  gap: 5px !important;
+  gap: 4px !important;
   margin-inline-start: auto !important;
   min-width: 0 !important;
-  flex: 1 1 auto !important;
+  flex: 0 0 auto !important;
 }
 
 :root[data-spectrum] #root .app.work-shell .studio-pane > .studio-workspace-bar .studio-quick-actions {
   display: inline-flex !important;
-  flex-wrap: wrap !important;
+  flex-wrap: nowrap !important;
   align-items: center !important;
   gap: 4px !important;
   min-width: 0 !important;
-  flex: 0 1 auto !important;
+  flex: 0 0 auto !important;
   overflow: visible !important;
 }
 
@@ -1263,5 +1270,77 @@
   .oti-pane-resizer::before,
   .oti-design-frame-wrap {
     transition: none !important;
+  }
+}
+
+/* v9.49.0 — Visible Studio Split Resizer Grip & Compact Single-Row Responsive Quick Buttons */
+:root[data-spectrum] #root .app.work-shell .studio-resizer {
+  width: 14px !important;
+  cursor: col-resize !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  background: transparent !important;
+  touch-action: none !important;
+  outline: 0 !important;
+  z-index: 12 !important;
+}
+:root[data-spectrum] #root .app.work-shell .studio-resizer > span {
+  width: 5px !important;
+  height: 54px !important;
+  border-radius: 999px !important;
+  background: color-mix(in srgb, var(--sv3-acc, #ff4f7b) 48%, var(--spectrum-muted, #94a3b8) 52%) !important;
+  opacity: 0.88 !important;
+  transition: height 150ms ease, opacity 150ms ease, background-color 150ms ease, box-shadow 150ms ease !important;
+}
+:root[data-spectrum] #root .app.work-shell .studio-resizer:hover > span,
+:root[data-spectrum] #root .app.work-shell .studio-resizer:active > span,
+:root[data-spectrum] #root .app.work-shell .studio-resizer:focus-visible > span {
+  height: 76px !important;
+  opacity: 1 !important;
+  background: var(--sv3-acc, #ff4f7b) !important;
+  box-shadow: 0 0 12px 2px color-mix(in srgb, var(--sv3-acc, #ff4f7b) 42%, transparent) !important;
+}
+@media (pointer: coarse) {
+  :root[data-spectrum] #root .app.work-shell .studio-resizer {
+    width: 20px !important;
+  }
+}
+@media (max-width: 1120px) {
+  :root[data-spectrum] #root .app.work-shell .studio-pane > .studio-workspace-bar .studio-quick-btn {
+    width: 36px !important;
+    min-width: 36px !important;
+    padding: 0 !important;
+    justify-content: center !important;
+  }
+  :root[data-spectrum] #root .app.work-shell .studio-pane > .studio-workspace-bar .studio-quick-btn > span {
+    display: none !important;
+  }
+}
+@container workspace (max-width: 900px) {
+  :root[data-spectrum] #root .app.work-shell .studio-pane > .studio-workspace-bar .studio-quick-btn {
+    width: 36px !important;
+    min-width: 36px !important;
+    padding: 0 !important;
+    justify-content: center !important;
+  }
+  :root[data-spectrum] #root .app.work-shell .studio-pane > .studio-workspace-bar .studio-quick-btn > span {
+    display: none !important;
+  }
+}
+@container workspace (max-width: 520px) {
+  :root[data-spectrum] #root .app.work-shell .studio-pane > .studio-workspace-bar .spectrum-workspace-tabs > button:not([aria-selected="true"]) > .tab-l {
+    display: none !important;
+  }
+}
+@container studio-layout (max-width: 960px) {
+  :root[data-spectrum] #root .app.work-shell .studio-pane > .studio-workspace-bar .studio-quick-btn {
+    width: 36px !important;
+    min-width: 36px !important;
+    padding: 0 !important;
+    justify-content: center !important;
+  }
+  :root[data-spectrum] #root .app.work-shell .studio-pane > .studio-workspace-bar .studio-quick-btn > span {
+    display: none !important;
   }
 }
