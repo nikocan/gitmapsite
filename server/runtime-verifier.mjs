@@ -61,6 +61,34 @@ if(!window.GitmappFn){
   async call(name,body){return {ok:true,simulated:true,route:String(name||""),data:body??null}}
  };
 }
+if(!window.GitmappBilling){
+ window.GitmappBilling={
+  mode:"verify-mock",
+  async plans(){return [{code:"free",name:"Başlangıç",priceCents:0,currency:"TRY",interval:"month",maxMembers:3,maxRecords:200,maxFnCallsDay:100,features:[]}]},
+  async status(orgId){return {hasPlans:true,orgId:orgId||null,planCode:"free",usage:{members:1,records:0,fnCallsDay:0},limits:{maxMembers:3,maxRecords:200,maxFnCallsDay:100}}},
+  async checkout(planCode){if(planCode&&typeof planCode==="object")planCode=planCode.planCode||planCode.plan;return {ok:true,provider:"test",status:"active",planCode:String(planCode||"pro")}},
+  async cancel(){return {ok:true,status:"cancelled"}}
+ };
+}
+if(!window.GitmappStorage){
+ var _files=[];
+ window.GitmappStorage={
+  mode:"verify-mock",
+  async upload(f,opts){opts=opts||{};var id="fil_mock_"+(_files.length+1);var it={id:id,filename:(f&&f.filename)||(f&&f.name)||opts.filename||"dosya.png",mimeType:(f&&f.mimeType)||(f&&f.type)||opts.mimeType||"image/png",sizeBytes:64,visibility:opts.visibility||"private",url:"/_files/"+id,signedUrl:"/_files/"+id+"?sig=mock",createdAt:Date.now()};_files.unshift(it);return it},
+  async list(){return _files.slice()},
+  url:function(id){return "/_files/"+encodeURIComponent(String(id||""))},
+  async signedUrl(id){return {url:"/_files/"+encodeURIComponent(String(id||""))+"?sig=mock",token:"mock",expiresAt:Date.now()+900000}},
+  async remove(id){var b=_files.length;_files=_files.filter(function(x){return x.id!==id});return {ok:true,deleted:_files.length!==b}}
+ };
+}
+if(!window.GitmappCron){
+ window.GitmappCron={
+  mode:"verify-mock",
+  async jobs(){return []},
+  async run(name){return {ok:true,simulated:true,name:String(name||"")}},
+  async runs(){return []}
+ };
+}
 if(!window.GitmappDB){
  var _kv={},_cols={};
  var api={
@@ -68,6 +96,9 @@ if(!window.GitmappDB){
   auth:window.GitmappAuth,
   org:window.GitmappOrg,
   fn:window.GitmappFn,
+  billing:window.GitmappBilling,
+  storage:window.GitmappStorage,
+  cron:window.GitmappCron,
   async get(k){return Object.prototype.hasOwnProperty.call(_kv,k)?_kv[k]:null},
   async set(k,v){_kv[k]=v;return true},
   async remove(k){var had=Object.prototype.hasOwnProperty.call(_kv,k);delete _kv[k];return had},

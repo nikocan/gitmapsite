@@ -524,6 +524,8 @@ test("v9.11.0 Chrome E2E: Stüdyo/Oti ilham görselleri, Liquid Glass kaydırma 
   assert.equal(await js("document.documentElement.scrollWidth <= window.innerWidth"), true, "Masaüstü yatay taşma olmamalı");
 
   // Sol menü Liquid Glass, kaydırma parlaması, canlı dal shimmer metni ve ortam çubuğu çakışmazlığı
+  await js("if(document.querySelector('.app.work-shell')?.classList.contains('nav-compact')) document.querySelector('.desktop-nav-rail .sidebar-toggle')?.click()");
+  await until("!document.querySelector('.app.work-shell')?.classList.contains('nav-compact') && document.querySelector('.thread-nav .thread-scroll')", "Sol menü açılmalı");
   assert.ok(await js("Boolean(document.querySelector('.thread-nav .gm-live-text'))"), "Sol menüde canlı dal/proje için .gm-live-text olmalı");
   const rowLiveBg = await js("getComputedStyle(document.querySelector('.thread-row-wrap .thread-link > span.gm-live-text')).backgroundImage");
   assert.match(rowLiveBg, /linear-gradient/, "Açık/koyu temada canlı satır renk geçişli ışık akışını korumalı");

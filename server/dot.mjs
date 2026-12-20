@@ -1542,6 +1542,7 @@ export function registerDot({ db, route, need, codeAgent, keys, model, geminiKey
       }));
     } finally { polling = false; }
   }
-  if (interval > 0) setInterval(() => tick().catch(() => console.warn("Dot: arka plan işlemi yeniden denenecek")), interval).unref();
-  return { tick, followContext: follow ? follow.context : null };
+  const timer = interval > 0 ? setInterval(() => tick().catch(() => console.warn("Dot: arka plan işlemi yeniden denenecek")), interval) : null;
+  if (timer) timer.unref();
+  return { tick, followContext: follow ? follow.context : null, close: () => { if (timer) clearInterval(timer); } };
 }

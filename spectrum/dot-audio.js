@@ -93,11 +93,21 @@
     let thinkingPulseTimer = null;
     let levelTimer = null;
     let levelPhase = 0;
+    let ringTimer = null;
+    let ringNodes = new Set();
     let cancelSpeech = null;
     let finishPlayback = null;
     let activeRecognizer = null;
     let resumeAttempt = null;
     const subscribers = new Set();
+
+    function timeGreeting(now = new Date()) {
+      const hour = now && typeof now.getHours === "function" ? now.getHours() : new Date().getHours();
+      if (hour >= 5 && hour < 12) return "Günaydın, ben Oti. Merhaba, bugün ne yapıyoruz?";
+      if (hour >= 12 && hour < 18) return "İyi günler, ben Oti. Merhaba, bugün ne yapıyoruz?";
+      if (hour >= 18 && hour < 22) return "İyi akşamlar, ben Oti. Merhaba, bugün ne yapıyoruz?";
+      return "İyi geceler, ben Oti. Merhaba, bugün ne yapıyoruz?";
+    }
 
     function snapshot() {
       return {
@@ -152,7 +162,7 @@
       } catch { }
     }
 
-    function playTone(freq, { delay = 0, duration = 0.14, gain = 0.032, type = "sine", glideTo = null } = {}) {
+    function playTone(freq, { delay = 0, duration = 0.14, gain = 0.032, type = "sine", glideTo = null, trackRing = false } = {}) {
       if (muted) return false;
       const ac = ensureContext();
       if (!ac || ac.state !== "running" || typeof ac.createOscillator !== "function" || typeof ac.createGain !== "function") return false;
@@ -168,12 +178,58 @@
         amp.gain.exponentialRampToValueAtTime(0.0001, now + duration);
         osc.connect(amp);
         amp.connect(ac.destination);
+        if (trackRing) {
+          const node = { osc, amp };
+          ringNodes.add(node);
+          osc.onended = () => {
+            ringNodes.delete(node);
+            try { osc.disconnect?.(); amp.disconnect?.(); } catch { }
+          };
+        }
         osc.start(now);
         osc.stop(now + duration + 0.02);
         return true;
       } catch {
         return false;
       }
+    }
+
+    function playRingBurst() {
+      if (muted) return false;
+      const first = playTone(425, { duration: 0.85, gain: 0.03, type: "sine", trackRing: true });
+      const second = playTone(440, { duration: 0.85, gain: 0.022, type: "sine", trackRing: true });
+      return first || second;
+    }
+
+    function stopRinging() {
+      if (ringTimer) {
+        try { (win.clearInterval || clearInterval)(ringTimer); } catch { }
+        ringTimer = null;
+      }
+      for (const node of [...ringNodes]) {
+        ringNodes.delete(node);
+        try {
+          node.osc.onended = null;
+          node.osc.stop?.();
+          node.osc.disconnect?.();
+          node.amp.disconnect?.();
+        } catch { }
+      }
+    }
+
+    function startRinging() {
+      if (muted) return false;
+      ensureContext();
+      if (ringTimer) return true;
+      const fired = playRingBurst();
+      const setInt = win.setInterval || setInterval;
+      if (typeof setInt === "function") {
+        ringTimer = setInt(() => {
+          if (muted) { stopRinging(); return; }
+          playRingBurst();
+        }, 2600);
+      }
+      return fired || !!ringTimer;
     }
 
     function cue(kind) {
@@ -186,6 +242,7 @@
         return playTone(523.25, { duration: 0.11, gain: 0.032, glideTo: 659.25 });
       }
       if (kind === "pause") {
+        stopRinging();
         return playTone(440, { duration: 0.16, gain: 0.022, glideTo: 349.23 });
       }
       if (kind === "preview") {
@@ -206,10 +263,12 @@
         return playTone(659.25, { delay: 0.09, duration: 0.17, gain: 0.024, type: "triangle" }) || first;
       }
       if (kind === "call-connected") {
+        stopRinging();
         const first = playTone(523.25, { duration: 0.11, gain: 0.024, type: "sine" });
         return playTone(783.99, { delay: 0.07, duration: 0.18, gain: 0.022, type: "triangle" }) || first;
       }
       if (kind === "call-end") {
+        stopRinging();
         const first = playTone(523.25, { duration: 0.13, gain: 0.024, type: "sine", glideTo: 415.3 });
         return playTone(329.63, { delay: 0.09, duration: 0.18, gain: 0.022, type: "sine" }) || first;
       }
@@ -261,6 +320,7 @@
 
     function stopSpeaking() {
       speakGen += 1;
+      stopRinging();
       const cancel = cancelSpeech;
       cancelSpeech = null;
       cancel?.();
@@ -583,7 +643,7 @@
     function setMuted(next) {
       muted = !!next;
       safeStorageSet(MUTE_KEY, muted ? "1" : "0");
-      if (muted) stopSpeaking();
+      if (muted) { stopRinging(); stopSpeaking(); }
       emit();
       return muted;
     }
@@ -595,6 +655,9 @@
       unlock,
       getAudioContext: ensureContext,
       cue,
+      timeGreeting,
+      startRinging,
+      stopRinging,
       startThinking,
       stopThinking,
       speak,

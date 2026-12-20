@@ -243,11 +243,113 @@ var fn={
   return await req(P+"/_fn/"+enc(name)+qs,init);
  }
 };
+var billing={
+ mode:"cloud",
+ async plans(){
+  var j=await req(P+"/_billing/plans",{method:"GET",headers:hdrs(null,false)});
+  return j.plans||[];
+ },
+ async status(orgId){
+  var oid=orgId||getOrg()||"";
+  var ex=oid?{"X-GM-Org":oid}:null;
+  var qs=oid?"?orgId="+enc(oid):"";
+  return await req(P+"/_billing/status"+qs,{method:"GET",headers:hdrs(ex,false)});
+ },
+ async checkout(planCode,opts){
+  if(planCode&&typeof planCode==="object"){opts=planCode;planCode=opts.planCode||opts.plan||"";}
+  opts=opts||{};
+  var oid=opts.orgId||getOrg()||"";
+  var ex=oid?{"X-GM-Org":oid}:null;
+  var qs=oid?"?orgId="+enc(oid):"";
+  return await req(P+"/_billing/checkout"+qs,{method:"POST",headers:hdrs(ex,true),body:JSON.stringify({planCode:String(planCode||""),provider:opts.provider||"stripe",successUrl:opts.successUrl||"",cancelUrl:opts.cancelUrl||""})});
+ },
+ async cancel(opts){
+  opts=opts||{};
+  var oid=opts.orgId||getOrg()||"";
+  var ex=oid?{"X-GM-Org":oid}:null;
+  var qs=oid?"?orgId="+enc(oid):"";
+  return await req(P+"/_billing/cancel"+qs,{method:"POST",headers:hdrs(ex,true),body:JSON.stringify({immediate:!!opts.immediate})});
+ }
+};
+var storage={
+ mode:"cloud",
+ async upload(fileOrObj,opts){
+  opts=opts||{};
+  var payload={};
+  if(typeof Blob!=="undefined"&&fileOrObj instanceof Blob){
+   var b64=await new Promise(function(ok,bad){
+    var fr=new FileReader();
+    fr.onload=function(){var s=String(fr.result||"");var i=s.indexOf(",");ok(i>=0?s.slice(i+1):s)};
+    fr.onerror=function(){bad(new Error("Dosya okunamadı"))};
+    fr.readAsDataURL(fileOrObj);
+   });
+   payload={filename:opts.filename||fileOrObj.name||"dosya.bin",mimeType:opts.mimeType||fileOrObj.type||"application/octet-stream",dataBase64:b64,visibility:opts.visibility||(opts.orgId||getOrg()?"org":"private"),orgId:opts.orgId||""};
+  }else{
+   var obj=fileOrObj&&typeof fileOrObj==="object"?fileOrObj:{};
+   payload={filename:obj.filename||opts.filename||"dosya.bin",mimeType:obj.mimeType||opts.mimeType||"application/octet-stream",dataBase64:obj.dataBase64||obj.data||"",visibility:obj.visibility||opts.visibility||(obj.orgId||opts.orgId?"org":"private"),orgId:obj.orgId||opts.orgId||""};
+  }
+  var oid=payload.orgId||(payload.visibility==="org"?getOrg():"");
+  if(oid)payload.orgId=oid;
+  var ex=oid?{"X-GM-Org":oid}:null;
+  var j=await req(P+"/_files",{method:"POST",headers:hdrs(ex,true),body:JSON.stringify(payload)});
+  return j.file||j;
+ },
+ async list(opts){
+  opts=opts||{};
+  var qs=[];var ex={};var has=false;
+  var oid=opts.orgId||(opts.orgScoped?getOrg():"");
+  if(oid){qs.push("orgId="+enc(oid));ex["X-GM-Org"]=oid;has=true;}
+  if(opts.mine){qs.push("mine=1");ex["X-GM-Mine"]="1";has=true;}
+  var j=await req(P+"/_files"+(qs.length?"?"+qs.join("&"):""),{method:"GET",headers:hdrs(has?ex:null,false)});
+  return j.files||[];
+ },
+ url(id){return P+"/_files/"+enc(id)},
+ async signedUrl(id,opts){
+  opts=opts||{};
+  var oid=opts.orgId||getOrg()||"";
+  var ex=oid?{"X-GM-Org":oid}:null;
+  return await req(P+"/_files/"+enc(id)+"/url",{method:"GET",headers:hdrs(ex,false)});
+ },
+ async remove(id,opts){
+  opts=opts||{};
+  var oid=opts.orgId||getOrg()||"";
+  var ex=oid?{"X-GM-Org":oid}:null;
+  return await req(P+"/_files/"+enc(id),{method:"DELETE",headers:hdrs(ex,false)});
+ }
+};
+var cron={
+ mode:"cloud",
+ async jobs(orgId){
+  var oid=orgId||getOrg()||"";
+  var ex=oid?{"X-GM-Org":oid}:null;
+  var qs=oid?"?orgId="+enc(oid):"";
+  var j=await req(P+"/_cron/jobs"+qs,{method:"GET",headers:hdrs(ex,false)});
+  return j.jobs||[];
+ },
+ async run(name,opts){
+  opts=opts||{};
+  var oid=opts.orgId||getOrg()||"";
+  var ex=oid?{"X-GM-Org":oid}:null;
+  var qs=oid?"?orgId="+enc(oid):"";
+  return await req(P+"/_cron/jobs/"+enc(name)+"/run"+qs,{method:"POST",headers:hdrs(ex,true),body:JSON.stringify({})});
+ },
+ async runs(opts){
+  opts=opts||{};
+  var oid=opts.orgId||getOrg()||"";
+  var ex=oid?{"X-GM-Org":oid}:null;
+  var qs=oid?"?orgId="+enc(oid):"";
+  var j=await req(P+"/_cron/runs"+qs,{method:"GET",headers:hdrs(ex,false)});
+  return j.runs||[];
+ }
+};
 var api={
  mode:"cloud",
  auth:auth,
  org:org,
  fn:fn,
+ billing:billing,
+ storage:storage,
+ cron:cron,
  async get(k){var j=await req(P+"/_data/"+enc(k),{headers:hdrs(null,false)});return j.__notFound?null:j.value},
  async set(k,v){await req(P+"/_data/"+enc(k),{method:"PUT",headers:hdrs(null,true),body:JSON.stringify({value:v})});return true},
  async remove(k){var j=await req(P+"/_data/"+enc(k),{method:"DELETE",headers:hdrs(null,false)});return !j.__notFound},
@@ -295,6 +397,9 @@ var api={
 window.GitmappAuth=auth;
 window.GitmappOrg=org;
 window.GitmappFn=fn;
+window.GitmappBilling=billing;
+window.GitmappStorage=storage;
+window.GitmappCron=cron;
 window.GitmappDB=api;
 window.GitmappBackend=api;
 })();</script>`;
@@ -396,6 +501,8 @@ export function registerAppBackend({ db, route, need, HttpErr, useAi, clientIp, 
     .digest();
 
   const q = (sql) => db.prepare(sql);
+  let quotaGuard = null;
+  function setQuotaGuard(fn) { quotaGuard = typeof fn === "function" ? fn : null; }
   const fail = (code, msg) => {
     if (HttpErr) throw new HttpErr(code, msg);
     need(false, code, msg);
@@ -696,6 +803,7 @@ export function registerAppBackend({ db, route, need, HttpErr, useAi, clientIp, 
     need(!existing, 409, "Zaten bu organizasyonun üyesisiniz");
     const memberCount = q("SELECT COUNT(*) n FROM app_org_members WHERE scope=? AND org_id=?").get(scope, inv.org_id).n;
     need(memberCount < MAX_ORG_MEMBERS, 409, "Organizasyon üye sınırına ulaştı");
+    if (quotaGuard) quotaGuard({ scope, orgId: inv.org_id, metric: "members" });
     const role = inv.role === "admin" ? "admin" : "member";
     q("INSERT INTO app_org_members(scope,org_id,user_id,role,created,updated) VALUES(?,?,?,?,datetime('now'),datetime('now'))")
       .run(scope, inv.org_id, userId, role);
@@ -862,6 +970,9 @@ export function registerAppBackend({ db, route, need, HttpErr, useAi, clientIp, 
       }
     }
     need(exists || total < MAX_RECORDS_PER_SCOPE, 409, "Bu uygulama en fazla 2000 kayıt saklayabilir");
+    if (!exists && orgAcc.orgScoped && orgAcc.orgId && quotaGuard) {
+      quotaGuard({ scope, orgId: orgAcc.orgId, metric: "records" });
+    }
     const finalOwner = exists ? (exists.owner_id || ownerId || "") : (ownerId || "");
     const finalOrg = orgAcc.orgScoped ? orgAcc.orgId : (exists?.org_id || "");
     if (exists) {
@@ -962,8 +1073,12 @@ export function registerAppBackend({ db, route, need, HttpErr, useAi, clientIp, 
   }
 
   function errCodeMsg(e) {
-    const code = (HttpErr && e instanceof HttpErr) ? e.code : (e?.code >= 400 && e?.code < 600 ? e.code : 500);
-    const msg = (HttpErr && e instanceof HttpErr) || (e?.code >= 400 && e?.code < 600) ? e.message : "Sunucu hatası";
+    const code = (HttpErr && e instanceof HttpErr)
+      ? e.code
+      : (e?.status >= 400 && e?.status < 600 ? e.status : (e?.code >= 400 && e?.code < 600 ? e.code : 500));
+    const msg = (HttpErr && e instanceof HttpErr) || (e?.status >= 400 && e?.status < 600) || (e?.code >= 400 && e?.code < 600)
+      ? e.message
+      : "Sunucu hatası";
     return { code, msg };
   }
 
@@ -1088,7 +1203,7 @@ export function registerAppBackend({ db, route, need, HttpErr, useAi, clientIp, 
       return writeJson(res, 404, { error: "Bulunamadı" });
     } catch (e) {
       const { code, msg } = errCodeMsg(e);
-      return writeJson(res, code, { error: msg });
+      return writeJson(res, code, { error: msg, ...(e?.code === "QUOTA_EXCEEDED" ? { code: "QUOTA_EXCEEDED" } : {}) });
     }
   }
 
@@ -1151,7 +1266,7 @@ export function registerAppBackend({ db, route, need, HttpErr, useAi, clientIp, 
       return writeJson(res, 404, { error: "Bulunamadı" });
     } catch (e) {
       const { code, msg } = errCodeMsg(e);
-      return writeJson(res, code, { error: msg });
+      return writeJson(res, code, { error: msg, ...(e?.code === "QUOTA_EXCEEDED" ? { code: "QUOTA_EXCEEDED" } : {}) });
     }
   }
 
@@ -1180,7 +1295,7 @@ export function registerAppBackend({ db, route, need, HttpErr, useAi, clientIp, 
       return writeJson(res, 405, { error: "Yöntem desteklenmiyor" });
     } catch (e) {
       const { code, msg } = errCodeMsg(e);
-      return writeJson(res, code, { error: msg });
+      return writeJson(res, code, { error: msg, ...(e?.code === "QUOTA_EXCEEDED" ? { code: "QUOTA_EXCEEDED" } : {}) });
     }
   }
 
@@ -1436,6 +1551,7 @@ export function registerAppBackend({ db, route, need, HttpErr, useAi, clientIp, 
     serveAppOrg,
     serveAppApi,
     serveAppData,
+    setQuotaGuard,
     publishedBackendScript,
   };
 }

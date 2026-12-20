@@ -174,7 +174,10 @@ export function registerPublishHosting({
   injectConnector = injectConnectorIntoHtml,
   scriptErrorsFn = scriptErrors,
   supabaseOAuthConfigured = false,
-  getAppFunctions = null
+  getAppFunctions = null,
+  getAppBilling = null,
+  getAppStorage = null,
+  getAppCron = null
 }) {
   db.exec(`
     CREATE TABLE IF NOT EXISTS app_domains (
@@ -365,6 +368,14 @@ export function registerPublishHosting({
     const fnApi = typeof getAppFunctions === "function" ? getAppFunctions() : null;
     const secretCount = fnApi?.countSecrets ? fnApi.countSecrets(a.id) : 0;
     const routeCount = fnApi?.countRoutes ? fnApi.countRoutes(a.id) : 0;
+    const billApi = typeof getAppBilling === "function" ? getAppBilling() : null;
+    const planCount = billApi?.countPlans ? billApi.countPlans(a.id) : 0;
+    const activeSubscriptionCount = billApi?.countActiveSubscriptions ? billApi.countActiveSubscriptions(a.id) : 0;
+    const storApi = typeof getAppStorage === "function" ? getAppStorage() : null;
+    const fileCount = storApi?.countFiles ? storApi.countFiles(a.id) : 0;
+    const storageBytes = storApi?.sumBytes ? storApi.sumBytes(a.id) : 0;
+    const cronApi = typeof getAppCron === "function" ? getAppCron() : null;
+    const cronJobCount = cronApi?.countJobs ? cronApi.countJobs(a.id) : 0;
     return {
       mode,
       gitmappDbKeys: countGitmappDbKeys(a.slug),
@@ -377,10 +388,18 @@ export function registerPublishHosting({
       gitmappOrgCount: orgCount,
       secretCount,
       routeCount,
-      hasGitmappDbScript: /GitmappDB|GitmappBackend|GitmappAuth|GitmappOrg|GitmappFn|GitmappAI/i.test(String(a.html || "")),
+      planCount,
+      activeSubscriptionCount,
+      fileCount,
+      storageBytes,
+      cronJobCount,
+      hasGitmappDbScript: /GitmappDB|GitmappBackend|GitmappAuth|GitmappOrg|GitmappFn|GitmappBilling|GitmappStorage|GitmappCron|GitmappAI/i.test(String(a.html || "")),
       hasGitmappAuthScript: /GitmappAuth/i.test(String(a.html || "")),
       hasGitmappOrgScript: /GitmappOrg|\/_org\//i.test(String(a.html || "")),
       hasGitmappFnScript: /\bGitmappFn\b|\/_fn\//i.test(String(a.html || "")),
+      hasGitmappBillingScript: /\bGitmappBilling\b|\/_billing\//i.test(String(a.html || "")),
+      hasGitmappStorageScript: /\bGitmappStorage\b|\/_files\//i.test(String(a.html || "")),
+      hasGitmappCronScript: /\bGitmappCron\b|\/_cron\//i.test(String(a.html || "")),
       supabase: {
         connected: !!(url && (hasAnon || htmlSupa.url)),
         injectedInHtml: !!htmlSupa.url,

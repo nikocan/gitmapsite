@@ -4,7 +4,7 @@
   const GH_ID_RE = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
   const APP_ID_RE = /^app:[A-Za-z0-9_-]{3,128}$/;
   const IMG_DATA_RE = /^data:image\/(png|jpeg|webp|gif);base64,/i;
-  const ENGINE_LABEL = "Gemini · Neon Orkestra";
+  const ENGINE_LABEL = "Otomatik eşleştirme";
 
   const STOP_WORDS = new Set([
     "icin", "veya", "olan", "gibi", "daha", "yeni", "ekle", "duzelt", "duzenle", "degistir",
@@ -360,7 +360,7 @@
       confidence: detected.score,
       method: "local",
       engine: ENGINE_LABEL,
-      badge: "Depo yönlendirme: Neon Orkestra",
+      badge: "Otomatik proje yönlendirme",
       reason: hasSignal && detected.evidence.length
         ? detected.evidence[0]
         : ("Aktif seçili depo korundu: " + current.repo),
@@ -588,14 +588,25 @@
       let result = null;
       try {
         if (user?.id && typeof api === "function" && (typeof navigator === "undefined" || navigator.onLine !== false)) {
-          result = await api("POST", "/api/ai/workspace/resolve-repo", {
-            text: String(text || "").slice(0, 2000),
-            images: validImages,
-            channel,
-            repos: state.repos,
-            activeRepo: state.activeRepo,
-            autoSwitch
+          let timerId = null;
+          const timeoutPromise = new Promise((_, reject) => {
+            timerId = setTimeout(() => reject(new Error("route_timeout")), 6000);
           });
+          try {
+            result = await Promise.race([
+              api("POST", "/api/ai/workspace/resolve-repo", {
+                text: String(text || "").slice(0, 2000),
+                images: validImages,
+                channel,
+                repos: state.repos,
+                activeRepo: state.activeRepo,
+                autoSwitch
+              }),
+              timeoutPromise
+            ]);
+          } finally {
+            if (timerId) clearTimeout(timerId);
+          }
         } else {
           result = localMatchRepos(text, state.repos, state.activeRepo);
         }
@@ -697,14 +708,13 @@
         routing?.visualSummary ? "Ekran özeti: " + routing.visualSummary : ""
       ].filter(Boolean).join(" · ");
 
-      return html`<div ref=${wrapRef} class=${"gm-route-pill" + (analyzing ? " is-analyzing" : "") + (compact ? " is-compact" : "")} role="status" aria-live="polite" title=${tip || ENGINE_LABEL}>
+      return html`<div ref=${wrapRef} class=${"gm-route-pill" + (analyzing ? " is-analyzing" : "") + (compact ? " is-compact" : "")} role="status" aria-live="polite" title=${tip || "Otomatik bağlam yönlendirmesi"}>
         <span class="gm-route-dot" aria-hidden="true"></span>
         ${analyzing
-          ? html`<span class="gm-route-main">${ENGINE_LABEL} · Görsel / bağlam inceleniyor…</span>`
+          ? html`<span class="gm-route-main gm-shimmer-text">Bağlam inceleniyor…</span>`
           : html`<span class="gm-route-main">
               <strong class="gm-route-repo">${repoLabel}</strong>
               <span class="gm-route-meta">${methodBadgeLabel(routing.method)}${confPct ? " " + confPct : ""}</span>
-              ${!compact && html`<span class="gm-route-engine">${ENGINE_LABEL}</span>`}
               ${!compact && routing.reason && html`<span class="gm-route-reason">${clip(routing.reason, 68)}</span>`}
             </span>`}
         ${!analyzing && canSwitch && html`
@@ -928,7 +938,7 @@
             </span>
             <div class="gm-mrepo-title-stack">
               <strong>Çalışılan Depolar</strong>
-              <span class="gm-mrepo-subtitle">Çoklu depo & otomatik yönlendirme</span>
+              <span class="gm-mrepo-subtitle">Aktif çalışma alanı</span>
             </div>
             <span class="gm-mrepo-count">${selectedRepos.length} seçili</span>
           </div>
@@ -961,29 +971,30 @@
             </div>
             <div class=${"gm-mrepo-routing-row" + (analyzing ? " is-analyzing" : isRoutedActive ? " is-routed" : "")}>
               ${analyzing
-                ? html`<i class="gm-mrepo-live-dot is-analyzing" aria-hidden="true"></i><span>${ENGINE_LABEL} · bağlam inceleniyor…</span>`
+                ? html`<i class="gm-mrepo-live-dot is-analyzing" aria-hidden="true"></i><span class="gm-shimmer-text">Bağlam inceleniyor…</span>`
                 : isRoutedActive
                   ? html`
                       ${routing?.confidence ? html`<${ConfidenceRing} confidence=${routing.confidence}/>` : null}
                       <span class="gm-mrepo-route-badge">${methodBadgeLabel(routing.method)}${routing?.confidence ? " %" + Math.round(Number(routing.confidence) * 100) : ""}</span>
-                      <span class="gm-mrepo-route-engine">${ENGINE_LABEL}</span>
                       ${routing?.reason && html`<span class="gm-mrepo-active-reason">${clip(routing.reason, 110)}</span>`}
                     `
                   : autoDetectOn
-                    ? html`<i class="gm-mrepo-live-dot is-ready" aria-hidden="true"></i><span>${ENGINE_LABEL} · otomatik yönlendirme hazır</span>`
+                    ? html`<i class="gm-mrepo-live-dot is-ready" aria-hidden="true"></i><span>Otomatik yönlendirme hazır</span>`
                     : html`<span class="gm-mrepo-route-off">Otomatik algılama kapalı</span>`}
             </div>
           </div>
         `}
 
-        ${selectedRepos.length > 1 && html`
-          <div class="gm-mrepo-selected-strip" role="region" aria-label="Seçili depolar arasında hızlı geçiş">
-            ${selectedRepos.map((r) => html`
+        ${(() => {
+          const otherSelected = selectedRepos.filter((r) => !r.isActive);
+          return otherSelected.length > 0 && html`
+          <div class="gm-mrepo-selected-strip" role="region" aria-label="Diğer seçili depolar arasında hızlı geçiş">
+            ${otherSelected.map((r) => html`
               <button
                 key=${r.repo}
                 type="button"
-                class=${"gm-mrepo-chip" + (r.isActive ? " is-active" : "")}
-                aria-pressed=${Boolean(r.isActive)}
+                class="gm-mrepo-chip"
+                aria-pressed="false"
                 aria-label=${"Aktif depo yap: " + (r.kind === "gitmapp" ? (r.title || "Gitmapp Projesi") : r.repo)}
                 title=${r.repo + (r.branch ? " (" + r.branch + ")" : "")}
                 onClick=${() => onSelectActive?.(r)}
@@ -993,7 +1004,7 @@
               </button>
             `)}
           </div>
-        `}
+        `;})()}
 
         <label class="gm-mrepo-auto">
           <span class="gm-mrepo-auto-ico" aria-hidden="true">
@@ -1001,7 +1012,7 @@
           </span>
           <span class="gm-mrepo-auto-text">
             <strong>Otomatik algıla</strong>
-            <small>${ENGINE_LABEL} · görsel, ses ve metin</small>
+            <small>Görsel, ses ve metin ile otomatik algılama</small>
           </span>
           <span class=${"gm-mrepo-switch-state" + (autoDetectOn ? " is-on" : "")}>${autoDetectOn ? "Açık" : "Kapalı"}</span>
           <span class="gm-mrepo-switch-wrap">
@@ -1059,7 +1070,7 @@
         </div>
 
         <form class="gm-mrepo-manual" onSubmit=${handleManualSubmit}>
-          <input type="text" class="gm-mrepo-manual-input" placeholder="sahip/depo ekle (ör. nikocan/eczab2b)" aria-label="GitHub deposu ekle (sahip/depo)" value=${manualRepo} onInput=${(e) => setManualRepo(e.target.value)}/>
+          <input type="text" class="gm-mrepo-manual-input" placeholder="sahip/depo ekle (ör. kullanici/proje)" aria-label="GitHub deposu ekle (sahip/depo)" value=${manualRepo} onInput=${(e) => setManualRepo(e.target.value)}/>
           <button type="submit" class="gm-mrepo-manual-btn" aria-label="Depoyu listeye ekle">Ekle</button>
         </form>
         ${multiRepoState?.lastError && html`<div class="gm-mrepo-err">${multiRepoState.lastError}</div>`}

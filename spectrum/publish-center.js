@@ -114,6 +114,32 @@ window.GitmappPublishCenter = function ({
     const [rtColIn, setRtColIn] = useState("events");
     const [rtTestResult, setRtTestResult] = useState(null);
 
+    // SaaS Faz 3: Abonelik Planları & Kota (Stripe / iyzico — window.GitmappBilling)
+    const [billingPlans, setBillingPlans] = useState([]);
+    const [billingWebhooks, setBillingWebhooks] = useState({ stripe: null, iyzico: null });
+    const [activeSubsCount, setActiveSubsCount] = useState(0);
+    const [plCodeIn, setPlCodeIn] = useState("");
+    const [plNameIn, setPlNameIn] = useState("");
+    const [plPriceIn, setPlPriceIn] = useState("49900");
+    const [plCurrIn, setPlCurrIn] = useState("TRY");
+    const [plMembersIn, setPlMembersIn] = useState("15");
+    const [plRecordsIn, setPlRecordsIn] = useState("5000");
+    const [plFnCallsIn, setPlFnCallsIn] = useState("2000");
+    const [plStripeIdIn, setPlStripeIdIn] = useState("");
+    const [plIyzicoCodeIn, setPlIyzicoCodeIn] = useState("");
+
+    // SaaS Faz 4: Dosya Depolama & Zamanlanmış Görevler (GitmappStorage / GitmappCron)
+    const [appFiles, setAppFiles] = useState([]);
+    const [storageTotalBytes, setStorageTotalBytes] = useState(0);
+    const [cronJobs, setCronJobs] = useState([]);
+    const [cronRuns, setCronRuns] = useState([]);
+    const [cjNameIn, setCjNameIn] = useState("");
+    const [cjSchedIn, setCjSchedIn] = useState("@daily");
+    const [cjKindIn, setCjKindIn] = useState("db_rollup");
+    const [cjTargetIn, setCjTargetIn] = useState("org_tasks");
+    const [cjTarget2In, setCjTarget2In] = useState("org_daily_reports");
+    const [cjDaysIn, setCjDaysIn] = useState("30");
+
     const tabRefs = useRef([]);
     const TABS = [
       { id: "publish", label: "Yayınla", icon: "rocket" },
@@ -248,11 +274,127 @@ window.GitmappPublishCenter = function ({
       setNotice({ error: !j?.ok, text: `/_fn/${name} test yanıtı: HTTP ${j?.status || 0}` });
     });
 
+    async function loadBillingPlans() {
+      if (!auth?.user || !a?.id) return;
+      try {
+        const j = await api("GET", `/api/apps/${encodeURIComponent(a.id)}/billing/plans`);
+        setBillingPlans(j?.plans || []);
+        setActiveSubsCount(j?.activeSubscriptions || 0);
+        if (j?.webhooks) setBillingWebhooks(j.webhooks);
+      } catch {}
+    }
+
+    const seedDefaultBillingPlans = () => run("pl-seed", async () => {
+      const j = await api("POST", `/api/apps/${encodeURIComponent(a.id)}/billing/plans/seed-defaults`, {});
+      setBillingPlans(j?.plans || []);
+      await loadHostingSnapshot();
+      setNotice({ text: "Varsayılan Free / Pro / Enterprise planları oluşturuldu." });
+    });
+
+    const saveBillingPlan = (e) => {
+      e?.preventDefault?.();
+      return run("pl-save", async () => {
+        const code = plCodeIn.trim().toLowerCase();
+        const name = plNameIn.trim();
+        if (!code || !name) throw new Error("Plan kodu ve adı gerekli.");
+        const j = await api("PUT", `/api/apps/${encodeURIComponent(a.id)}/billing/plans`, {
+          code,
+          name,
+          priceCents: Math.max(0, Number(plPriceIn) || 0),
+          currency: plCurrIn,
+          interval: "month",
+          maxMembers: Math.max(1, Number(plMembersIn) || 3),
+          maxRecords: Math.max(1, Number(plRecordsIn) || 200),
+          maxFnCallsDay: Math.max(0, Number(plFnCallsIn) || 100),
+          stripePriceId: plStripeIdIn.trim(),
+          iyzicoPlanCode: plIyzicoCodeIn.trim(),
+          active: true,
+        });
+        setBillingPlans(j?.plans || []);
+        setPlCodeIn("");
+        setPlNameIn("");
+        await loadHostingSnapshot();
+        setNotice({ text: `${name} (${code}) planı kaydedildi.` });
+      });
+    };
+
+    const removeBillingPlan = (code) => run("pl-del-" + code, async () => {
+      const j = await api("DELETE", `/api/apps/${encodeURIComponent(a.id)}/billing/plans/${encodeURIComponent(code)}`);
+      setBillingPlans(j?.plans || []);
+      await loadHostingSnapshot();
+      setNotice({ text: `${code} planı silindi.` });
+    });
+
+    async function loadAppFiles() {
+      if (!auth?.user || !a?.id) return;
+      try {
+        const j = await api("GET", `/api/apps/${encodeURIComponent(a.id)}/files`);
+        setAppFiles(j?.files || []);
+        setStorageTotalBytes(j?.totalBytes || 0);
+      } catch {}
+    }
+
+    const deleteAppFile = (fileId, filename) => run("fil-del-" + fileId, async () => {
+      await api("DELETE", `/api/apps/${encodeURIComponent(a.id)}/files/${encodeURIComponent(fileId)}`);
+      await loadAppFiles();
+      await loadHostingSnapshot();
+      setNotice({ text: `${filename || fileId} silindi.` });
+    });
+
+    async function loadCronJobs() {
+      if (!auth?.user || !a?.id) return;
+      try {
+        const j = await api("GET", `/api/apps/${encodeURIComponent(a.id)}/cron/jobs`);
+        setCronJobs(j?.jobs || []);
+        setCronRuns(j?.runs || []);
+      } catch {}
+    }
+
+    const saveCronJob = (e) => {
+      e?.preventDefault?.();
+      return run("cj-save", async () => {
+        const name = cjNameIn.trim().toLowerCase();
+        if (!name) throw new Error("Görev adı gerekli (ör. gunluk-ozet).");
+        let config = {};
+        if (cjKindIn === "fn_route") config = { routeName: cjTargetIn.trim().toLowerCase(), payload: {} };
+        else if (cjKindIn === "db_cleanup") config = { collection: cjTargetIn.trim(), olderThanDays: Math.max(1, Number(cjDaysIn) || 30) };
+        else config = { sourceCollection: cjTargetIn.trim(), targetCollection: cjTarget2In.trim(), label: name };
+        const j = await api("PUT", `/api/apps/${encodeURIComponent(a.id)}/cron/jobs`, {
+          name,
+          schedule: cjSchedIn.trim() || "@daily",
+          actionKind: cjKindIn,
+          config,
+          enabled: true,
+        });
+        setCronJobs(j?.jobs || []);
+        setCjNameIn("");
+        await loadHostingSnapshot();
+        setNotice({ text: `${name} zamanlanmış görevi kaydedildi.` });
+      });
+    };
+
+    const deleteCronJob = (name) => run("cj-del-" + name, async () => {
+      const j = await api("DELETE", `/api/apps/${encodeURIComponent(a.id)}/cron/jobs/${encodeURIComponent(name)}`);
+      setCronJobs(j?.jobs || []);
+      await loadHostingSnapshot();
+      setNotice({ text: `${name} görevi silindi.` });
+    });
+
+    const runCronJobNow = (name) => run("cj-run-" + name, async () => {
+      const j = await api("POST", `/api/apps/${encodeURIComponent(a.id)}/cron/jobs/${encodeURIComponent(name)}/run`, {});
+      setCronRuns(j?.runs || []);
+      await loadCronJobs();
+      setNotice({ error: !j?.ok, text: j?.ok ? `${name} görevi çalıştırıldı.` : (j?.error || `${name} görevi hata verdi.`) });
+    });
+
     useEffect(() => {
       if (!a?.id || !auth?.user) return;
       let alive = true;
       loadHostingSnapshot();
       loadFnSecrets();
+      loadBillingPlans();
+      loadAppFiles();
+      loadCronJobs();
       api("GET", `/api/apps/${encodeURIComponent(a.id)}/releases`).then((j) => {
         if (alive) setRs(j);
       }).catch(() => {});
@@ -880,7 +1022,7 @@ window.GitmappPublishCenter = function ({
               <div class="pc-grid-2">
                 <section class="pc-card">
                   <div class="pc-card-head">
-                    <h3><${Icon} n="globe" s=${15}/> Web Adresi ve Yayınla</h3>
+                    <h3><${Icon} n="globe" s=${15}/> Web Yayını</h3>
                     ${primaryDomain && html`<button type="button" class="btn g s" onClick=${() => setTab("domains")}>Alan adlarını yönet</button>`}
                   </div>
                   <div class="pc-url-bar">
@@ -1304,6 +1446,139 @@ window.GitmappPublishCenter = function ({
                 </div>
               </section>
 
+              <section class="pc-card" id="pc-billing-plans-card" aria-label="SaaS abonelik planları ve kota yönetimi">
+                <div class="pc-card-head">
+                  <h3><${Icon} n="layers" s=${15}/> SaaS Abonelik Planları & Kota (Stripe / iyzico)</h3>
+                  <span class=${"pc-badge " + (billingPlans.length ? "ok" : "accent")}>
+                    ${billingPlans.length} plan · ${activeSubsCount} aktif abonelik
+                  </span>
+                </div>
+                <p class="pc-help">Plan tanımlandığında organizasyonların üye, kayıt ve günlük API çağrı limitleri sunucuda <code>402 QUOTA_EXCEEDED</code> ile zorlanır. Ödemeler <code>STRIPE_SECRET_KEY</code> / <code>IYZICO_API_KEY</code> gizli anahtarları üzerinden yürür; canlı yayında doğrulanmamış test ödemesi kapalıdır.</p>
+                <div class="pc-actions-row">
+                  <button type="button" class="btn g s" disabled=${busy === "pl-seed"} onClick=${seedDefaultBillingPlans}>
+                    <${Icon} n="sparkles" s=${13}/> Varsayılan Planları Oluştur (Free / Pro / Enterprise)
+                  </button>
+                  ${billingWebhooks.stripe && html`
+                    <button type="button" class="btn g s" onClick=${() => copy(billingWebhooks.stripe, "Stripe webhook URL kopyalandı")}>
+                      <${Icon} n="copy" s=${12}/> Stripe Webhook
+                    </button>
+                  `}
+                  ${billingWebhooks.iyzico && html`
+                    <button type="button" class="btn g s" onClick=${() => copy(billingWebhooks.iyzico, "iyzico webhook URL kopyalandı")}>
+                      <${Icon} n="copy" s=${12}/> iyzico Webhook
+                    </button>
+                  `}
+                </div>
+                ${billingPlans.length > 0 && html`
+                  <div style=${{ display: "flex", flexDirection: "column", gap: "6px" }}>
+                    ${billingPlans.map((p) => html`
+                      <div key=${p.code} class="pc-actions-row" style=${{ justifyContent: "space-between" }}>
+                        <span style=${{ fontSize: "12px" }}>
+                          <b>${p.name}</b> <code>${p.code}</code>
+                          · ${(p.priceCents / 100).toFixed(2)} ${p.currency}/${p.interval === "year" ? "yıl" : p.interval === "one_time" ? "tek" : "ay"}
+                          · <span class="pc-help">${p.maxMembers} üye · ${p.maxRecords} kayıt · ${p.maxFnCallsDay} API/gün</span>
+                        </span>
+                        <button type="button" class="btn g s" disabled=${busy === "pl-del-" + p.code} onClick=${() => removeBillingPlan(p.code)}>Sil</button>
+                      </div>
+                    `)}
+                  </div>
+                `}
+                <form style=${{ display: "flex", flexDirection: "column", gap: "8px" }} onSubmit=${saveBillingPlan}>
+                  <div class="pc-grid-2">
+                    <input class="pc-in" aria-label="Plan kodu" placeholder="Plan kodu (ör. team)" value=${plCodeIn} onInput=${(e) => setPlCodeIn(e.target.value.toLowerCase())} />
+                    <input class="pc-in" aria-label="Plan adı" placeholder="Plan adı (ör. Ekip)" value=${plNameIn} onInput=${(e) => setPlNameIn(e.target.value)} />
+                    <input class="pc-in" aria-label="Fiyat (kuruş/cent)" type="number" min="0" placeholder="49900 (= 499.00)" value=${plPriceIn} onInput=${(e) => setPlPriceIn(e.target.value)} />
+                    <select class="pc-sel" aria-label="Para birimi" value=${plCurrIn} onChange=${(e) => setPlCurrIn(e.target.value)}>
+                      <option value="TRY">TRY</option>
+                      <option value="USD">USD</option>
+                      <option value="EUR">EUR</option>
+                    </select>
+                    <input class="pc-in" aria-label="Maksimum üye" type="number" min="1" placeholder="Üye limiti" value=${plMembersIn} onInput=${(e) => setPlMembersIn(e.target.value)} />
+                    <input class="pc-in" aria-label="Maksimum kayıt" type="number" min="1" placeholder="Kayıt limiti" value=${plRecordsIn} onInput=${(e) => setPlRecordsIn(e.target.value)} />
+                    <input class="pc-in" aria-label="Günlük API limiti" type="number" min="0" placeholder="Günlük API limiti" value=${plFnCallsIn} onInput=${(e) => setPlFnCallsIn(e.target.value)} />
+                    <input class="pc-in" aria-label="Stripe Price ID" placeholder="Stripe price_... (isteğe bağlı)" value=${plStripeIdIn} onInput=${(e) => setPlStripeIdIn(e.target.value)} />
+                  </div>
+                  <div class="pc-actions-row">
+                    <input class="pc-in" aria-label="iyzico Plan Kodu" placeholder="iyzico plan kodu (isteğe bağlı)" value=${plIyzicoCodeIn} onInput=${(e) => setPlIyzicoCodeIn(e.target.value)} style=${{ flex: 1 }} />
+                    <button type="submit" class="btn s" disabled=${busy === "pl-save"}>Planı Kaydet</button>
+                  </div>
+                </form>
+              </section>
+
+              <section class="pc-card" id="pc-storage-cron-card" aria-label="SaaS dosya depolama ve zamanlanmış görevler">
+                <div class="pc-card-head">
+                  <h3><${Icon} n="folder" s=${15}/> Dosya Depolama & Zamanlanmış Görevler (Cron)</h3>
+                  <span class=${"pc-badge " + (appFiles.length || cronJobs.length ? "ok" : "accent")}>
+                    ${appFiles.length} dosya · ${(storageTotalBytes / 1024).toFixed(1)} KB · ${cronJobs.length} görev
+                  </span>
+                </div>
+                <p class="pc-help">Güvenli dosya yükleme (<code>/_files</code>, 5 MB dosya / 50 MB uygulama limiti, SVG/HTML engelli, imzalı URL) ve bildirimsel zamanlanmış görevler (<code>/_cron</code>, en sık 5 dk, <code>fn_route</code> / <code>db_cleanup</code> / <code>db_rollup</code>).</p>
+                ${appFiles.length > 0 && html`
+                  <div style=${{ display: "flex", flexDirection: "column", gap: "6px" }}>
+                    <b style=${{ fontSize: "12px" }}>Yüklü Dosyalar</b>
+                    ${appFiles.slice(0, 12).map((f) => html`
+                      <div key=${f.id} class="pc-actions-row" style=${{ justifyContent: "space-between" }}>
+                        <span style=${{ fontSize: "12px" }}>
+                          <b>${f.filename}</b> <code>${f.mimeType}</code>
+                          · <span class="pc-help">${(f.sizeBytes / 1024).toFixed(1)} KB · ${f.visibility}</span>
+                        </span>
+                        <button type="button" class="btn g s" disabled=${busy === "fil-del-" + f.id} onClick=${() => deleteAppFile(f.id, f.filename)}>Sil</button>
+                      </div>
+                    `)}
+                  </div>
+                `}
+                <form style=${{ display: "flex", flexDirection: "column", gap: "8px" }} onSubmit=${saveCronJob}>
+                  <b style=${{ fontSize: "12px" }}>Zamanlanmış Görev Ekle / Güncelle</b>
+                  <div class="pc-grid-2">
+                    <input class="pc-in" aria-label="Görev adı" placeholder="Görev adı (ör. gunluk-ozet)" value=${cjNameIn} onInput=${(e) => setCjNameIn(e.target.value.toLowerCase())} />
+                    <select class="pc-sel" aria-label="Zamanlama" value=${cjSchedIn} onChange=${(e) => setCjSchedIn(e.target.value)}>
+                      <option value="@every_5m">Her 5 dk (@every_5m)</option>
+                      <option value="@every_15m">Her 15 dk (@every_15m)</option>
+                      <option value="@every_30m">Her 30 dk (@every_30m)</option>
+                      <option value="@hourly">Saatlik (@hourly)</option>
+                      <option value="@daily">Günlük (@daily)</option>
+                      <option value="@weekly">Haftalık (@weekly)</option>
+                    </select>
+                    <select class="pc-sel" aria-label="Görev türü" value=${cjKindIn} onChange=${(e) => setCjKindIn(e.target.value)}>
+                      <option value="db_rollup">Özet Üret (db_rollup)</option>
+                      <option value="db_cleanup">Eski Kayıt Temizle (db_cleanup)</option>
+                      <option value="fn_route">API Rotası Çağır (fn_route)</option>
+                    </select>
+                    <input class="pc-in" aria-label="Kaynak koleksiyon veya rota" placeholder=${cjKindIn === "fn_route" ? "Rota adı (ör. send-digest)" : "Kaynak koleksiyon (ör. org_tasks)"} value=${cjTargetIn} onInput=${(e) => setCjTargetIn(e.target.value)} />
+                    ${cjKindIn === "db_rollup" && html`
+                      <input class="pc-in" aria-label="Hedef koleksiyon" placeholder="Hedef koleksiyon (ör. org_daily_reports)" value=${cjTarget2In} onInput=${(e) => setCjTarget2In(e.target.value)} />
+                    `}
+                    ${cjKindIn === "db_cleanup" && html`
+                      <input class="pc-in" aria-label="Gün eşiği" type="number" min="1" max="3650" placeholder="30 gün" value=${cjDaysIn} onInput=${(e) => setCjDaysIn(e.target.value)} />
+                    `}
+                  </div>
+                  <div class="pc-actions-row">
+                    <button type="submit" class="btn s" disabled=${busy === "cj-save"}>Görevi Kaydet</button>
+                  </div>
+                </form>
+                ${cronJobs.length > 0 && html`
+                  <div style=${{ display: "flex", flexDirection: "column", gap: "6px" }}>
+                    ${cronJobs.map((j) => html`
+                      <div key=${j.name} class="pc-actions-row" style=${{ justifyContent: "space-between" }}>
+                        <span style=${{ fontSize: "12px" }}>
+                          <b>${j.name}</b> <code>${j.schedule}</code> · ${j.actionKind}
+                          · <span class="pc-help">${j.runCount || 0} koşu${j.lastStatus ? " (" + j.lastStatus + ")" : ""}</span>
+                        </span>
+                        <span class="pc-actions-row">
+                          <button type="button" class="btn g s" disabled=${busy === "cj-run-" + j.name} onClick=${() => runCronJobNow(j.name)}>Çalıştır</button>
+                          <button type="button" class="btn g s" disabled=${busy === "cj-del-" + j.name} onClick=${() => deleteCronJob(j.name)}>Sil</button>
+                        </span>
+                      </div>
+                    `)}
+                  </div>
+                `}
+                ${cronRuns.length > 0 && html`
+                  <div style=${{ display: "flex", flexDirection: "column", gap: "4px" }}>
+                    <span class="pc-help"><b>Son Koşular:</b> ${cronRuns.slice(0, 5).map((r) => `${r.status} (${r.durationMs}ms)`).join(" · ")}</span>
+                  </div>
+                `}
+              </section>
+
               <form class="pc-card" id="pc-vps-form" onSubmit=${startVpsDeploy}>
                 <div class="pc-card-head">
                   <h3><${Icon} n="server" s=${15}/> Hostinger VPS Docker + Caddy Auto-SSL Dağıtımı</h3>
@@ -1369,7 +1644,7 @@ window.GitmappPublishCenter = function ({
                     <h3><${Icon} n="sparkles" s=${14}/> Gitmapp Yerleşik Bulut</h3>
                     <span class="pc-badge ok">Sıfır Kurulum</span>
                   </div>
-                  <p class="pc-help">Harici hesap açmadan anında çalışan <code>window.GitmappDB</code> (SQLite koleksiyon + KV), <code>window.GitmappAuth</code>, <code>window.GitmappOrg</code>, <code>window.GitmappFn</code> (<code>/_fn/:ad</code> özel API rotaları) ve yerleşik <code>window.GitmappAI</code> köprüsü.</p>
+                  <p class="pc-help">Harici hesap açmadan anında çalışan <code>window.GitmappDB</code>, <code>window.GitmappAuth</code>, <code>window.GitmappOrg</code>, <code>window.GitmappFn</code>, <code>window.GitmappBilling</code>, <code>window.GitmappStorage</code>, <code>window.GitmappCron</code> ve yerleşik <code>window.GitmappAI</code> köprüsü.</p>
                   <div class="pc-actions-row">
                     <span class=${"pc-badge " + (hosting?.backend?.hasGitmappDbScript ? "ok" : "")}>
                       ${hosting?.backend?.hasGitmappDbScript ? "GitmappDB Aktif" : "GitmappDB Hazır"}
@@ -1380,12 +1655,23 @@ window.GitmappPublishCenter = function ({
                     <span class=${"pc-badge " + (hosting?.backend?.hasGitmappFnScript ? "ok" : "")}>
                       ${hosting?.backend?.hasGitmappFnScript ? "GitmappFn Aktif" : "GitmappFn Hazır"}
                     </span>
+                    <span class=${"pc-badge " + (hosting?.backend?.hasGitmappBillingScript ? "ok" : "")}>
+                      ${hosting?.backend?.hasGitmappBillingScript ? "GitmappBilling Aktif" : "GitmappBilling Hazır"}
+                    </span>
+                    <span class=${"pc-badge " + (hosting?.backend?.hasGitmappStorageScript ? "ok" : "")}>
+                      ${hosting?.backend?.hasGitmappStorageScript ? "GitmappStorage Aktif" : "GitmappStorage Hazır"}
+                    </span>
+                    <span class=${"pc-badge " + (hosting?.backend?.hasGitmappCronScript ? "ok" : "")}>
+                      ${hosting?.backend?.hasGitmappCronScript ? "GitmappCron Aktif" : "GitmappCron Hazır"}
+                    </span>
                   </div>
                   <div class="pc-help">
                     Kayıtlı kullanıcı: <b>${hosting?.backend?.gitmappAuthUsers || 0} / ${hosting?.backend?.gitmappAuthUserLimit || 5000}</b>
                     · Koleksiyon kaydı: <b>${hosting?.backend?.gitmappDbRecords || 0} / ${hosting?.backend?.gitmappDbRecordLimit || 2000}</b> (${hosting?.backend?.gitmappDbCollections || 0} koleksiyon)
                     · KV anahtar: <b>${hosting?.backend?.gitmappDbKeys || 0} / ${hosting?.backend?.gitmappDbLimit || 200}</b>
                     · API rota: <b>${hosting?.backend?.routeCount || 0}</b> · Gizli anahtar: <b>${hosting?.backend?.secretCount || 0}</b>
+                    · Plan: <b>${hosting?.backend?.planCount || 0}</b> · Aktif abonelik: <b>${hosting?.backend?.activeSubscriptionCount || 0}</b>
+                    · Dosya: <b>${hosting?.backend?.fileCount || 0}</b> (${((hosting?.backend?.storageBytes || 0) / 1024).toFixed(1)} KB) · Cron görev: <b>${hosting?.backend?.cronJobCount || 0}</b>
                   </div>
                   <div class="pc-actions-row">
                     <button type="button" class=${"btn " + (backendMode === "gitmapp_cloud" ? "" : "g") + " s"} disabled=${busy === "supasave"} onClick=${() => {

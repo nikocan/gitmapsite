@@ -265,7 +265,7 @@ export function registerReports({ db, route, need, HttpErr, rid, mailTo, mailRea
         const rep = store(uid, d, { siteId: sid || null, title: name + " · " + (freq === "haftalik" ? "haftalık" : "aylık") + " rapor" }); send(rep, list, freq); } catch (e) { console.warn("rapor zamanlayıcı:", e.message); } }
     }
   }
-  setInterval(tick, +process.env.REPORT_TICK_MS || 3600_000).unref();
+  const timer = setInterval(tick, +process.env.REPORT_TICK_MS || 3600_000); timer.unref();
   q("DELETE FROM reports WHERE expires < datetime('now','-30 days')").run();
-  return { onRunDone, tick, buildPeriod, buildRun };
+  return { onRunDone, tick, buildPeriod, buildRun, close: () => clearInterval(timer) };
 }

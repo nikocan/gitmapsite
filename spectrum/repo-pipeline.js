@@ -6,7 +6,7 @@
     design: { label: "Tasarım", cls: "trk-design" },
     development: { label: "Geliştirme", cls: "trk-development" },
     connector: { label: "Bağlantı", cls: "trk-connector" },
-    delivery: { label: "Yayın / Teslim", cls: "trk-delivery" }
+    delivery: { label: "Yayın", cls: "trk-delivery" }
   };
 
   const PHASE_LABEL = {
@@ -384,7 +384,7 @@
                 <option value="development">Geliştirme</option>
                 <option value="design">Tasarım</option>
                 <option value="connector">Bağlantı</option>
-                <option value="delivery">Yayın / Masaüstü</option>
+                <option value="delivery">Yayın</option>
               </select>
               <button type="submit" class="btn g s" disabled=${busy || !newTitle.trim()}><${Icon} n="plus" s=${13}/> Ekle</button>
             </form>
@@ -760,7 +760,7 @@
             <${Icon} n="github" s=${20}/>
             <div class="gm-rp-head-title">
               <h2 id="gm-rp-title">GitHub Depo, Amaç Planlama & Uçtan Uca Teslim Hattı</h2>
-              <p>${repoMeta ? `Aktif depo: ${repoMeta.full} · dal: ${repoMeta.ref} · ${analysis?.repo?.framework || repoMeta.lang || "Web"}` : activeTitle ? `Aktif çalışma: ${activeTitle}` : "Depo seç → Önizle → Tasarım/Geliştirme Planla → Bağdaştırıcı & Yayın / Masaüstü"}</p>
+              <p>${repoMeta ? `Aktif depo: ${repoMeta.full} · dal: ${repoMeta.ref} · ${analysis?.repo?.framework || repoMeta.lang || "Web"}` : activeTitle ? `Aktif çalışma: ${activeTitle}` : "Depo seç → Önizle → Tasarım/Geliştirme Planla → Bağlantılar ve Yayın"}</p>
             </div>
             <button type="button" class="ib" aria-label="Depo hattını kapat" onClick=${close}><${Icon} n="x" s=${16}/></button>
           </header>
@@ -906,7 +906,7 @@
                   ${(analysis?.purpose?.options || [
                     { id: "design", label: "Tasarım Odaklı", badge: "Görsel & UX", summary: "İşlevleri bozmadan görsel kalite, tipografi ve mobil uyumu yeniler.", howToProceed: ["Kontrast ve kırılımları tarar", "Bileşen cilasını adım adım uygular"] },
                     { id: "development", label: "Geliştirme Odaklı", badge: "Kod & Mimari", summary: "Özellik ekleme, hata giderme, veri akışı ve bağdaştırıcılar.", howToProceed: ["Kod/bağımlılık denetimi yapar", "Özellikleri ve testleri tamamlar"] },
-                    { id: "full_delivery", label: "Uçtan Uca Teslim", badge: "Geliştir + Yayınla", summary: "Analiz + tasarım/geliştirme + Supabase + canlı yayın / masaüstü paket.", howToProceed: ["Depoyu önizler ve geliştirir", "Bağdaştırıcıları bağlayıp teslim eder"] }
+                    { id: "full_delivery", label: "Uçtan Uca Teslim", badge: "Geliştir + Yayınla", summary: "Analiz + tasarım/geliştirme + Supabase + web yayını ve masaüstü paketi.", howToProceed: ["Depoyu önizler ve geliştirir", "Bağdaştırıcıları bağlayıp teslim eder"] }
                   ]).map((opt) => html`
                     <button
                       key=${opt.id}
