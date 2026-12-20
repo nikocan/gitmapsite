@@ -62,7 +62,7 @@
 <link rel="stylesheet" href="spectrum/connect-pane.css?v=9.52.9">
 <link rel="stylesheet" href="spectrum/workspace-context-bar.css?v=9.52.9">
 <link rel="stylesheet" href="spectrum/dot.css?v=9.52.6">
-<link rel="stylesheet" href="spectrum/antigravity-dna.css?v=9.49.3">
+<link rel="stylesheet" href="spectrum/antigravity-dna.css?v=9.52.13">
 <link rel="stylesheet" href="spectrum/magic-prompt.css?v=6.71.0">
 <link rel="stylesheet" href="spectrum/welcome-auth.css?v=9.52.9">
 <link rel="stylesheet" href="spectrum/touch-gestures.css?v=9.50.11">
@@ -109,7 +109,7 @@
 <link rel="stylesheet" href="spectrum/serene-studio.css?v=9.50.13">
 <link rel="stylesheet" href="spectrum/studio-v3.css?v=9.50.2">
 <link rel="stylesheet" href="spectrum/oti-flow.css?v=9.52.9">
-<link rel="stylesheet" href="spectrum/oti-workspace.css?v=9.52.6">
+<link rel="stylesheet" href="spectrum/oti-workspace.css?v=9.52.13">
 <link rel="stylesheet" href="spectrum/mobile-chatgpt-shell.css?v=9.52.1">
 </head>
 <body>
@@ -158,12 +158,12 @@
 <script src="spectrum/dot-spatial.js?v=9.24.0"></script>
 <script src="spectrum/dot-call.js?v=9.50.7"></script>
 <script src="spectrum/dot-stage.js?v=9.0.3"></script>
-<script src="spectrum/touch-gestures.js?v=9.50.11"></script>
+<script src="spectrum/touch-gestures.js?v=9.52.13"></script>
 <script src="spectrum/connect-pane.js?v=9.0.0"></script>
 <script src="spectrum/work-panel.js?v=9.24.0"></script>
 <script src="spectrum/oti-flow.js?v=9.36.0"></script>
 <script src="spectrum/studio-web-intent.js?v=9.0.2"></script>
-<script src="spectrum/right-web-panel.js?v=9.52.12"></script>
+<script src="spectrum/right-web-panel.js?v=9.52.13"></script>
 <script src="spectrum/workspace-context-bar.js?v=9.27.0"></script>
 <script src="spectrum/multi-repo.js?v=9.52.12"></script>
 <script src="spectrum/studio-controls.js?v=8.5.1"></script>
@@ -352,8 +352,13 @@ const ContentReportDialog=p=>p.open?React.createElement(LazyContentReportDialog,
 const AdminComplianceReports=lazyView("download-legal",()=>getGmDlLegal()?.AdminComplianceReports,"Uyumluluk raporları yükleniyor…");
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.52.12";
+const VERSION="9.52.13";
 const CHANGELOG=[
+ {v:"9.52.13",date:"2026-12-20",items:[
+  "İstem (prompt) alanı tek satıra sığdırıldı: iPad ve bölünmüş ekranlarda alt araç düğmelerinin (+, Geliştir, Gopilot, mikrofon, Oti’yi Ara/Gönder) alt satıra sarkıp kayması kapsayıcı sorgularıyla (@container promptbox) giderildi; dar alanlarda Oti’yi Ara düğmesi simge hapına iner ve tüm kontroller aynı hizada kalır.",
+  "Sol menü tüm ekran boyutlarında her zaman kapalı (56 px ikon şeridi) başlar; sağ panel veya Stüdyo 2’li bölmesi açıldığında sol menü kendiliğinden daralır ve sağ panel kapandığında geri açılmaz.",
+  "Sağ ve sol panel koordinasyonu yenilendi: Stüdyo 2’li bölmesi açıkken sağ açılır panel kendiliğinden kapanır; dar ekranda (1440 px altı) sol menü açıldığında sağ panel kapanır veya tasarım düzenleyicide kaydedilmemiş iş varsa sol menü ana alanı sıkıştırmadan üstte açılır. Sağ panel ve Stüdyo yan bölmesi tek parmakla boş alana dokunulduğunda kapanır."
+ ]},
  {v:"9.52.12",date:"2026-12-20",items:[
   "Arayüz sözlüğü (docs/ARAYUZ-SOZLUGU.md) ve K10 (arayuz-dili) kural kapısı eklendi: eş anlamlı yığmaları, robotik çeviri ifadeleri, kişisel depo örnekleri ve iç motor adları otomatik denetlenir.",
   "Yinelenen başlık ve düğmeler temizlendi: Yan sohbet panelindeki tekrar başlık, Oti bölünmüş ekrandaki yinelenen başlık/durum yazıları, Yayın sekmesindeki tekrar eden Dallar/Sunucu düğmeleri ve Çalışılan Depolar penceresindeki aktif proje çipi kaldırıldı.",
@@ -2266,7 +2271,7 @@ function deployProfile(repo,pkg){
 <script src="spectrum/studio-delivery.js?v=9.24.0"></script>
 <script src="spectrum/project-qr.js?v=9.33.0"></script>
 <script src="spectrum/mobile-transfer.js?v=9.52.7"></script>
-<script src="spectrum/seven-studio.js?v=9.52.12"></script>
+<script src="spectrum/seven-studio.js?v=9.52.13"></script>
 <script src="spectrum/seven-catalog.js?v=9.52.7"></script><script src="spectrum/start-showcase.js?v=9.29.0"></script>
 <script src="spectrum/seven-pages.js?v=9.52.12"></script>
 <script>
@@ -2308,7 +2313,8 @@ function App(){
   addEventListener("gm:dot-call",launch);
   return()=>removeEventListener("gm:dot-call",launch);
  },[]);
- const [savedCompact,setCompact]=useState(()=>LS.get("sidebarClosed",window.innerWidth<1200));
+ const [savedCompact,setCompact]=useState(true);
+ const [leftOverlay,setLeftOverlay]=useState(false);
  const [topMenuOpen,setTopMenuOpen]=useState(false);
  const [mobileModeSheet,setMobileModeSheet]=useState(false);
  useEffect(()=>{
@@ -2330,34 +2336,91 @@ function App(){
  const [view,setViewS]=useState(hv());const [mode,setMode]=useState(ADMIN.includes(hv())?"admin":"musteri");
  const compact=usesDrawer||savedCompact;
  const sidebarToggleAt=useRef(0);
- const autoCompactByRightRef=useRef(false);
+ const studioSplitOpenRef=useRef(false);
  const savedCompactRef=useRef(savedCompact);savedCompactRef.current=savedCompact;
  const toggleSidebar=(closed,restoreFocus=false)=>{
   const now=performance.now();
   if(now-sidebarToggleAt.current<80)return;
   sidebarToggleAt.current=now;
-  autoCompactByRightRef.current=false;
-  LS.set("sidebarClosed",closed);setCompact(closed);
-  if(!closed&&(window.innerWidth||1280)<1280){
-   try{window.dispatchEvent(new CustomEvent("gm:close-right-panel"))}catch{}
+  LS.set("sidebarClosed",true);
+  setCompact(closed);
+  if(closed){
+   setLeftOverlay(false);
+  }else{
+   const vw=window.innerWidth||1280;
+   const coord=window.GitmappLayoutSnap?.evaluatePanelCoordination?.({
+    viewportW:vw,leftOpen:true,rightOpen:rightOpenRef.current,studioSplitOpen:studioSplitOpenRef.current,trigger:"left-open"
+   });
+   if(coord?.closeRight||vw<1440){
+    try{window.dispatchEvent(new CustomEvent("gm:close-right-panel",{detail:{reason:"left-open"}}))}catch{}
+    setLeftOverlay(!!studioSplitOpenRef.current);
+    requestAnimationFrame(()=>{
+     if(studioSplitOpenRef.current&&!savedCompactRef.current&&vw<1440)setLeftOverlay(true);
+     else setLeftOverlay(false);
+    });
+   }else{
+    setLeftOverlay(false);
+   }
   }
   if(restoreFocus)requestAnimationFrame(()=>document.querySelector(".sidebar-toggle")?.focus({preventScroll:true}));
  };
  useEffect(()=>{
-  const onRightState=e=>{
-   const d=e?.detail||{};
-   const shouldAuto=window.GitmappLayoutSnap?.shouldCompactLeftForRight?.(window.innerWidth||1280)??((window.innerWidth||1280)>=821&&(window.innerWidth||1280)<1340);
-   if(d.open&&shouldAuto&&!savedCompactRef.current){
-    autoCompactByRightRef.current=true;
+  const checkCollapse=(trigger="right-open",overrideRight,overrideSplit)=>{
+   const vw=window.innerWidth||1280;
+   const rOpen=overrideRight!==undefined?overrideRight:rightOpenRef.current;
+   const sOpen=overrideSplit!==undefined?overrideSplit:studioSplitOpenRef.current;
+   const coord=window.GitmappLayoutSnap?.evaluatePanelCoordination?.({
+    viewportW:vw,leftOpen:!savedCompactRef.current,rightOpen:rOpen,studioSplitOpen:sOpen,trigger
+   });
+   const shouldAuto=window.GitmappLayoutSnap?.shouldCompactLeftForRight?.(vw)??(vw>=821&&vw<1440);
+   if((coord?.collapseLeft||(!savedCompactRef.current&&(rOpen||sOpen)&&shouldAuto))&&!savedCompactRef.current){
     setCompact(true);
-   }else if(!d.open&&autoCompactByRightRef.current){
-    autoCompactByRightRef.current=false;
-    setCompact(false);
+    setLeftOverlay(false);
+   }else if(!sOpen&&!rOpen){
+    setLeftOverlay(false);
    }
   };
+  const onRightState=e=>{
+   const d=e?.detail||{};
+   if(d.open)checkCollapse("right-open",true,studioSplitOpenRef.current);
+  };
+  const onSplitState=e=>{
+   const d=e?.detail||{};
+   studioSplitOpenRef.current=!!d.open;
+   if(d.open&&rightOpenRef.current){
+    setRightWebOpen(false);
+   }
+   if(d.open)checkCollapse("right-open",rightOpenRef.current,true);
+   else setLeftOverlay(false);
+  };
+  let raf=0;
+  const onResize=()=>{
+   if(raf)return;
+   raf=requestAnimationFrame(()=>{
+    raf=0;
+    if(!savedCompactRef.current&&(rightOpenRef.current||studioSplitOpenRef.current)){
+     checkCollapse("resize");
+    }
+   });
+  };
   window.addEventListener("gm:right-panel-state",onRightState);
-  return()=>window.removeEventListener("gm:right-panel-state",onRightState);
+  window.addEventListener("gm:workspace-split-state",onSplitState);
+  window.addEventListener("resize",onResize);
+  return()=>{
+   if(raf)cancelAnimationFrame(raf);
+   window.removeEventListener("gm:right-panel-state",onRightState);
+   window.removeEventListener("gm:workspace-split-state",onSplitState);
+   window.removeEventListener("resize",onResize);
+  };
  },[]);
+ useEffect(()=>{
+  if(usesDrawer||compact)return;
+  return window.GitmappLayoutSnap?.attachEmptySpaceDismiss?.({
+   panelSelector:"#workspace-navigation, .desktop-nav-rail",
+   enabled:()=>!usesDrawer&&!savedCompactRef.current&&(window.innerWidth||1280)<1440,
+   onDismiss:()=>toggleSidebar(true)
+  });
+ },[usesDrawer,compact]);
  const desktopSwipe=useNavigationSwipe("left",()=>toggleSidebar(true),{allScreens:true});
  const desktopToggleSwipe=useNavigationSwipe(compact?"right":"left",()=>toggleSidebar(!compact),{button:true,allScreens:true});
  useEffect(()=>{
@@ -3648,7 +3711,7 @@ function App(){
  },[]);
  const chatMode=(chatVoiceState?.active||liveAssistant?.ready)?"voice":(liveAssistant?.auroraState==="verifying"||window.__gmStudio?.verifying)?"verify":(activeWorkspaceMode==="plan"||liveAssistant?.auroraState==="planning"||window.__gmStudio?.phase==="plan")?"plan":activeWorkspaceMode==="turbo"?"turbo":(otiActive||window.__gmStudio?.calisiyor)?"build":view==="studio"?"build":"chat";
  const showLuminousField=cp||view==="ana"||view==="studio"||otiActive;
- return html`<div class=${"app work-shell"+(referenceHome?" home-reference-shell":"")+(mode==="admin"?" management-shell":"")+(view==="studio"?" studio-shell":"")+(compact?" nav-compact":"")+(cp&&workspaceReady?" cp-on":"")+(cp&&workspaceReady?" chat-workspace":"")+(IS_DEV_ENV?" env-test":"")} data-screen=${cp?"chat":view} data-workspace-mode=${activeWorkspaceMode} data-workspace-state=${workspaceLight} data-oti-active=${otiActive?"true":"false"} data-oti-mood=${otiMood} data-chat-mode=${chatMode} data-look=${otiLook==="Sistem"?"Dinamik":otiLook} data-ui-layout=${gs.uiLayout||"sidebar"} data-gitmapp-sahne=${sahneState.sahne} data-shell-bg=${sahneState.shellBg}>
+ return html`<div class=${"app work-shell"+(referenceHome?" home-reference-shell":"")+(mode==="admin"?" management-shell":"")+(view==="studio"?" studio-shell":"")+(compact?" nav-compact":"")+(leftOverlay&&!compact?" gm-left-overlay":"")+(cp&&workspaceReady?" cp-on":"")+(cp&&workspaceReady?" chat-workspace":"")+(IS_DEV_ENV?" env-test":"")} data-screen=${cp?"chat":view} data-workspace-mode=${activeWorkspaceMode} data-workspace-state=${workspaceLight} data-oti-active=${otiActive?"true":"false"} data-oti-mood=${otiMood} data-chat-mode=${chatMode} data-look=${otiLook==="Sistem"?"Dinamik":otiLook} data-ui-layout=${gs.uiLayout||"sidebar"} data-gitmapp-sahne=${sahneState.sahne} data-shell-bg=${sahneState.shellBg}>
   <${OtiNightVeil} active=${showLuminousField} ambient=${showLuminousField} otiLive=${otiActive} mood=${otiMood} scope="shell" enabled=${gs.otiNightVeil!==false}/>
   <div class=${"ambient"+(view==="studio"?" calm":"")} aria-hidden="true"><i></i><i></i><i></i><i></i></div>
   ${compact&&html`<div class="desktop-nav-rail noprint" aria-label="Hızlı gezinme çubuğu"><button type="button" class="cc-tg gm-rail-brand" aria-label="Sol menüyü aç" title="Sol menüyü aç" onClick=${()=>toggleSidebar(false)}>${workspaceMark(true)}</button>${sidebarToggle}<span class="ag-rail-sep" aria-hidden="true"></span>

@@ -742,7 +742,104 @@
 
   function shouldCompactLeftForRight(viewportW) {
     const vw = Number.isFinite(viewportW) ? viewportW : 1280;
-    return vw >= 821 && vw < 1340;
+    return vw >= 821 && vw < 1440;
+  }
+
+  function canFitThreePanes(viewportW, opts = {}) {
+    const vw = Number.isFinite(viewportW) && viewportW > 0 ? viewportW : 1280;
+    const leftW = Number.isFinite(opts.leftWidth) && opts.leftWidth > 0 ? opts.leftWidth : 260;
+    const rightW = Number.isFinite(opts.rightWidth) && opts.rightWidth > 0 ? opts.rightWidth : Math.round(vw * 0.48);
+    const minCenterW = Number.isFinite(opts.minCenterWidth) && opts.minCenterWidth > 0 ? opts.minCenterWidth : 480;
+    return vw >= 1440 && (vw - leftW - rightW) >= minCenterW;
+  }
+
+  function evaluatePanelCoordination(state = {}) {
+    const vw = Number.isFinite(state.viewportW) && state.viewportW > 0 ? state.viewportW : 1280;
+    const leftOpen = !!state.leftOpen;
+    const rightOpen = !!state.rightOpen;
+    const studioSplitOpen = !!state.studioSplitOpen;
+    const trigger = state.trigger || "sync";
+    const fitsThree = canFitThreePanes(vw, { leftWidth: state.leftWidth, rightWidth: state.rightWidth });
+    const closeRightWebForSplit = !!(studioSplitOpen && rightOpen);
+    const hasRight = rightOpen || studioSplitOpen;
+    const collapseLeft = !!(leftOpen && !fitsThree && hasRight && trigger !== "left-open");
+    const closeRight = !!(trigger === "left-open" && leftOpen && !fitsThree && hasRight);
+    const overlayLeft = !!(leftOpen && !fitsThree && hasRight);
+    return { fitsThree, collapseLeft, closeRight, closeRightWebForSplit, overlayLeft };
+  }
+
+  const EMPTY_TAP_CHROME_SEL = ".work-bar, #workspace-navigation, .desktop-nav-rail, #mobile-navigation, .bnav, dialog[open], [role='dialog'], [role='menu'], [role='listbox'], .ccpop, .smenu, .composer-menu, .ag-cap-backdrop, .ag-reference-backdrop, .ws-in, .cp-in, .prompt-editor, .home-reference-composer, .gm-dot-composer, .ka-prompt, .ag-resize-handle, .studio-resizer, .ag-side-resize, .ag-rail-resize, .gm-drawer-resize, .gm-studio-live-dock, .gm-studio-cap-pill, .nx-sugg, .sugg, .gm-scroll-down";
+  const EMPTY_TAP_CONTENT_SEL = "button, a, input, textarea, select, label, summary, details, [role='button'], [role='tab'], [role='menuitem'], [role='switch'], [contenteditable='true'], .studio-message-text, .studio-message, .cp-m, .cp-u, .studio-request, .studio-response, .gm-dot-msg, .todo-card, .plan-card, .gm-ws-empty-stage, .gm-start-mode-pills, .studio-resume, .chat-fresh, p, li, h1, h2, h3, h4, h5, h6, pre, code, blockquote, table, img, video, svg, canvas, iframe";
+  const EMPTY_TAP_SURFACE_SEL = ".ag-right-backdrop, .main, .view-in, .ws, .ws-grid, .ws-chat, .ws-msgs, .cp, .cp-msgs, .home-reference, .home-reference-hero, .studio-room-start, .app.work-shell";
+
+  function isEmptySpaceTapTarget(target, opts = {}) {
+    if (!target || typeof target !== "object") return false;
+    const isEl = (typeof Element !== "undefined" && target instanceof Element) || (target.nodeType === 1 && typeof target.closest === "function" && typeof target.matches === "function");
+    if (!isEl) return false;
+    const panelSelector = opts.panelSelector || ".ag-right-panel";
+    if (panelSelector && target.closest(panelSelector)) return false;
+    if (target.closest(EMPTY_TAP_CHROME_SEL)) return false;
+    if (target.closest(EMPTY_TAP_CONTENT_SEL)) return false;
+    return target.matches(EMPTY_TAP_SURFACE_SEL) || !String(target.textContent || "").trim();
+  }
+
+  function attachEmptySpaceDismiss({ panelSelector = ".ag-right-panel", onDismiss, enabled = () => true } = {}) {
+    const doc = root.document;
+    if (!doc || typeof onDismiss !== "function") return () => {};
+    let down = null;
+    let multiTouch = false;
+
+    const onTouchStart = (e) => {
+      if (e.touches && e.touches.length > 1) {
+        multiTouch = true;
+        down = null;
+      }
+    };
+    const onPointerDown = (e) => {
+      if (!enabled()) { down = null; return; }
+      if (!e.isPrimary || (e.pointerType === "mouse" && e.button !== 0)) { down = null; return; }
+      if (multiTouch) { down = null; return; }
+      down = {
+        id: e.pointerId,
+        x: e.clientX,
+        y: e.clientY,
+        t: e.timeStamp || Date.now(),
+        target: e.target
+      };
+    };
+    const onPointerCancel = () => {
+      down = null;
+      multiTouch = false;
+    };
+    const onPointerUp = (e) => {
+      const start = down;
+      const wasMulti = multiTouch;
+      down = null;
+      multiTouch = false;
+      if (!start || wasMulti || e.pointerId !== start.id) return;
+      if (!enabled()) return;
+      const dx = (e.clientX || 0) - (start.x || 0);
+      const dy = (e.clientY || 0) - (start.y || 0);
+      const dt = (e.timeStamp || Date.now()) - start.t;
+      if (Math.hypot(dx, dy) >= 10 || dt >= 450) return;
+      try {
+        if (String(root.getSelection?.()?.toString() || "").trim()) return;
+      } catch {}
+      if (!isEmptySpaceTapTarget(start.target, { panelSelector })) return;
+      if (!isEmptySpaceTapTarget(e.target, { panelSelector })) return;
+      onDismiss(e);
+    };
+
+    doc.addEventListener("touchstart", onTouchStart, { passive: true, capture: true });
+    doc.addEventListener("pointerdown", onPointerDown, true);
+    doc.addEventListener("pointerup", onPointerUp, true);
+    doc.addEventListener("pointercancel", onPointerCancel, true);
+    return () => {
+      doc.removeEventListener("touchstart", onTouchStart, true);
+      doc.removeEventListener("pointerdown", onPointerDown, true);
+      doc.removeEventListener("pointerup", onPointerUp, true);
+      doc.removeEventListener("pointercancel", onPointerCancel, true);
+    };
   }
 
   let snapPillEl = null;
@@ -779,6 +876,10 @@
     commitRightSnap,
     resolveSplitSnap,
     shouldCompactLeftForRight,
+    canFitThreePanes,
+    evaluatePanelCoordination,
+    isEmptySpaceTapTarget,
+    attachEmptySpaceDismiss,
     showSnapPill,
     hideSnapPill
   };

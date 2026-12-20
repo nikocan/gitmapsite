@@ -24,7 +24,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
  const [designOpen,setDesignOpen]=useState(savedSurface?.tab==="design"),[workspaceOpen,setWorkspaceOpen]=useState(!!savedSurface?.open),[sceneSmall,setSceneSmall]=useState(false);
  const [canvaWorkspace,setCanvaWorkspace]=useState(false);
  const [fullScreen,setFullScreen]=useState(()=>!!savedSurface?.open&&(!!savedSurface.expanded||matchMedia("(max-width:820px)").matches)),[outputTab,setOutputTab]=useState(savedSurface?.tab||"preview"),[imageOpen,setImageOpen]=useState(false),[initialImage,setInitialImage]=useState(null),[savedImage,setSavedImage]=useState(null);
- const [paneWidth,setPaneWidth]=useState(()=>Math.max(28,Math.min(72,Number(LS.get("studioPaneWidth",56))||56)));
+ const [paneWidth,setPaneWidth]=useState(()=>Math.max(28,Math.min(72,Number(LS.get("studioPaneWidth",54))||54)));
  const webExplorer=useRef(null);
  const workshopAction=useRef(null);
  const [screenRef,setScreenRef]=useState(null),[screenMix,setScreenMix]=useState(null);
@@ -44,7 +44,8 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
  },[]);
  const canSplit=layoutWidth>=680;
  const minPane=canSplit?Math.max(28,Math.min(46,Math.ceil(300/layoutWidth*100))):28;
- const maxPane=canSplit?Math.max(minPane,Math.min(72,Math.floor((layoutWidth-256)/layoutWidth*100))):72;
+ const minChatPx=layoutWidth>=740?340:280;
+ const maxPane=canSplit?Math.max(minPane,Math.min(72,Math.floor((layoutWidth-minChatPx)/layoutWidth*100))):72;
  const paneValue=Math.max(minPane,Math.min(maxPane,paneWidth));
 
  useEffect(()=>{LS.set("studioPaneWidth",paneWidth)},[paneWidth]);
@@ -77,6 +78,39 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   if(paneOpen&&!prevPaneOpenRef.current)setMobileStudioPane("preview");
   prevPaneOpenRef.current=paneOpen;
  },[paneOpen]);
+ useEffect(()=>{
+  const activeSplit=!!(workspaceActive&&paneOpen);
+  try{
+   window.dispatchEvent(new CustomEvent("gm:workspace-split-state",{detail:{open:activeSplit,panes:activeSplit?2:1,source:"studio"}}));
+   if(activeSplit){
+    window.dispatchEvent(new CustomEvent("gm:close-right-panel",{detail:{reason:"studio-split",source:"studio"}}));
+   }
+  }catch{}
+  return()=>{
+   try{
+    window.dispatchEvent(new CustomEvent("gm:workspace-split-state",{detail:{open:false,panes:1,source:"studio"}}));
+   }catch{}
+  };
+ },[workspaceActive,paneOpen]);
+ useEffect(()=>{
+  const onCloseReq=e=>{
+   const d=e?.detail||{};
+   if(d.source==="studio")return;
+   if(d.reason==="left-open"&&workspaceActive&&paneOpen&&!editing&&!canvasFullscreen&&canLeaveEditors()){
+    returnToChat();
+   }
+  };
+  window.addEventListener("gm:close-right-panel",onCloseReq);
+  return()=>window.removeEventListener("gm:close-right-panel",onCloseReq);
+ },[workspaceActive,paneOpen,editing,canvasFullscreen]);
+ useEffect(()=>{
+  if(!workspaceActive||!paneOpen||focused||editing||canvasFullscreen)return;
+  return window.GitmappLayoutSnap?.attachEmptySpaceDismiss?.({
+   panelSelector:".studio-pane",
+   enabled:()=>true,
+   onDismiss:()=>{if(canLeaveEditors())returnToChat()}
+  });
+ },[workspaceActive,paneOpen,focused,editing,canvasFullscreen]);
  useEffect(()=>{if(canvasFullscreen&&(!paneOpen||!st.html))exitCanvasFullscreen()},[canvasFullscreen,paneOpen,st.html,exitCanvasFullscreen]);
  useEffect(()=>{
   if(!canvasFullscreen)return;
