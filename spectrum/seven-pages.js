@@ -1930,6 +1930,7 @@ function cpSessNote(account,scope,msgs,status,visible,awaitingTool){
  const finished=prev?.status==="running"&&status!=="running";
  const unread=status==="running"?false:finished?(status==="done"||status==="error")&&(!visible||document.hidden):!!prev?.unread;
  sessPut(account,{key,kind:"chat",ws:{kind:"chat",id:"chat",label:"Asistan"},
+  ...(prev?.projectId?{projectId:prev.projectId,projectName:prev.projectName||""}:{}),
   name:prev?.named?prev.name:scShort(first.content,46),
   prompt:String(msgs.findLast(m=>m.role==="user")?.content||"").slice(0,80),
   status,unread,awaitingTool:awaitingTool||null,at:Date.now()});
@@ -2402,7 +2403,8 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,canonicalActi
    }
    const mrLatest=window.GitmappMultiRepo?.store?.getState?.()||liveMr;
    const routedActive=detectedRouting?.detectedRepo||mrLatest?.activeRepo||"";
-   const j=await apiStream("/api/ai/copilot",{...(selected?{mode:"sohbet",caps:false}:{}),messages:(()=>{let k=next.length-1;for(let i=next.length-2;i>=0;i--){if(next[i].role!=="user")continue;if(next[i].pj===pj)k=i;else break}return next.slice(k)})().filter(m=>!m.err||m.partial).slice(-16).map(m=>({role:m.role,content:m.err&&m.partial?m.partial+"\n(Önceki yanıt bu noktada kesildi.)":m.stopped?m.content+"\n(Yanıt kullanıcı tarafından durduruldu.)":m.role==="assistant"?(m.raw||m.content):quotedMessage(m)})),context:dotTurn&&gs0.scope===scope?{projeNotu:conversationTools.withoutCredentials(gs0.projectNote?.()||""),...R.current.ctx()}:R.current.ctx(),workspaceRepos:mrLatest?.repos||[],activeRepo:routedActive,repoRouting:detectedRouting||mrLatest?.routing||null,...(gs0.acik&&gs0.scope===scope?{settings:{skills:gs0.conversationSkillIds,reasoningEffort:gs0.ayarlar?.reasoningEffort}}:{}),...(chosen?{provider:chosen.provider,model:chosen.model,modelLocked:!chosen.autoModel&&!!chosen.model}:{}),voice:!!R.current.voice,images:att.filter(a=>a.kind==="img").map(a=>a.data),files:att.filter(a=>a.kind==="file").map(a=>({name:a.name,text:a.text}))},d=>{if(!active()||request.signal.aborted)return;if(!first){first=Date.now();setRun0(r=>r&&{...r,think:thk()})}acc+=d;setLive(acc)},request.signal,(phase,event)=>{if(!active()||request.signal.aborted)return;
+   const activeProjectId=sessList(auth.user?.id||"guest").find(x=>x.key==="chat:"+scope)?.projectId||R.current.ctx()?.studyo?.projectId||undefined;
+   const j=await apiStream("/api/ai/copilot",{...(selected?{mode:"sohbet",caps:false}:{}),projectId:activeProjectId,messages:(()=>{let k=next.length-1;for(let i=next.length-2;i>=0;i--){if(next[i].role!=="user")continue;if(next[i].pj===pj)k=i;else break}return next.slice(k)})().filter(m=>!m.err||m.partial).slice(-16).map(m=>({role:m.role,content:m.err&&m.partial?m.partial+"\n(Önceki yanıt bu noktada kesildi.)":m.stopped?m.content+"\n(Yanıt kullanıcı tarafından durduruldu.)":m.role==="assistant"?(m.raw||m.content):quotedMessage(m)})),context:dotTurn&&gs0.scope===scope?{projeNotu:conversationTools.withoutCredentials(gs0.projectNote?.()||""),...R.current.ctx()}:R.current.ctx(),workspaceRepos:mrLatest?.repos||[],activeRepo:routedActive,repoRouting:detectedRouting||mrLatest?.routing||null,...(gs0.acik&&gs0.scope===scope?{settings:{skills:gs0.conversationSkillIds,reasoningEffort:gs0.ayarlar?.reasoningEffort}}:{}),...(chosen?{provider:chosen.provider,model:chosen.model,modelLocked:!chosen.autoModel&&!!chosen.model}:{}),voice:!!R.current.voice,images:att.filter(a=>a.kind==="img").map(a=>a.data),files:att.filter(a=>a.kind==="file").map(a=>({name:a.name,text:a.text}))},d=>{if(!active()||request.signal.aborted)return;if(!first){first=Date.now();setRun0(r=>r&&{...r,think:thk()})}acc+=d;setLive(acc)},request.signal,(phase,event)=>{if(!active()||request.signal.aborted)return;
     if(phase==="web-research"){presentWebResearch(event);return}
     if(phase==="execution"){
      const confirmed=event?.reportedModel||event?.actual?.model;
@@ -3198,9 +3200,9 @@ function NewSession({close,chats,myApps,auth,initial={},onStart,openGh,openAuth}
  return html`<div class="drawer ns-bg" onClick=${close}><section class="ns glass" role="dialog" aria-modal="true" aria-labelledby="ns-h" onClick=${e=>e.stopPropagation()} onKeyDown=${e=>{if(e.key==="Escape"){e.preventDefault();close()}}}>
   <header class="ns-head"><span class="ns-badge"><${EcosystemIcon} name="newchat" s=${20}/></span><div><h2 id="ns-h">Yeni çalışma</h2><p>Nerede çalışacağını seç: her çalışma kendi dalında ilerler, Geçmiş'te izlenir ve sekmeyi kapatsan da sunucuda kaydedilir.</p></div><button type="button" class="ib" aria-label="Kapat" onClick=${close}><${Icon} n="x" s=${16}/></button></header>
   <div class="ns-cards" role="radiogroup" aria-label="Başlangıç">
-   ${card("ayni","chats","Bu projede yeni çalışma",canSame?(chats.project.title||"Açık proje")+(chats.project.branch?" · "+chats.project.branch:""):"Önce Stüdyo'da bir proje aç",!canSame)}
-   ${card("bos","idea","Boş sayfa","Tertemiz yeni proje; ilk üretimde Gitmapp deposu oluşur")}
-   ${card("depo","environment","Bir depodan","Gitmapp projen ya da GitHub deposu")}
+   ${card("ayni","chats","Bu projede yeni sohbet",canSame?(chats.project.title||"Açık proje")+(chats.project.branch?" · "+chats.project.branch:"")+" · dosyalar ve kaynaklar korunur":"Önce Stüdyo'da bir proje aç",!canSame)}
+   ${card("bos","idea","Yeni proje","Tertemiz yeni proje; ilk üretimde Gitmapp deposu oluşur")}
+   ${card("depo","environment","Depodan proje başlat","Gitmapp projen ya da GitHub deposu")}
   </div>
   ${kind==="depo"&&html`<div class="ns-env" aria-label="Çalışma alanı seçimi">
    <div class="ns-env-top"><div class="ccpop-seg" role="tablist" aria-label="Depo kaynağı"><button type="button" role="tab" aria-selected=${tab==="gitmapp"} class=${tab==="gitmapp"?"on":""} onClick=${()=>setTab("gitmapp")}><${Icon} n="cloud" s=${13}/> Gitmapp</button><button type="button" role="tab" aria-selected=${tab==="github"} class=${tab==="github"?"on":""} onClick=${()=>setTab("github")}><${Icon} n="github" s=${13}/> GitHub</button></div>

@@ -402,7 +402,7 @@ export function registerDot({ db, route, need, codeAgent, keys, model, geminiKey
   allowLocal = false, clock = Date.now, fetchImpl = fetch, interval = 10000,
   capabilities = null, onReminderDue = null, getInventorySummary = null, onSlaSweep = null, slaInterval = 15 * 60 * 1000,
   getFleetAgentSummary = null, listFleetAgents = null,
-  userPrefix = "", reconcileJob = null, ownApp = null, ghApi = null, ttsAvailable = null, multiRepo = null }) {
+  userPrefix = "", reconcileJob = null, ownApp = null, ghApi = null, ttsAvailable = null, multiRepo = null, projects = null }) {
   const q = sql => db.prepare(sql);
   const safeAll = (sql, ...args) => { try { return q(sql).all(...args); } catch { return []; } };
   const safeGet = (sql, ...args) => { try { return q(sql).get(...args); } catch { return null; } };
@@ -890,6 +890,8 @@ export function registerDot({ db, route, need, codeAgent, keys, model, geminiKey
             ? { repo: r, isActive: r === resolvedRepo }
             : { ...r, repo: name, isActive: resolvedRepo ? name === resolvedRepo : Boolean(r?.isActive || r?.active) };
         });
+        const wpId = String(body?.workspaceProjectId || body?.projectId || "").trim();
+        const workspaceProject = projects && user?.id && wpId ? projects.getProjectForUser(user.id, wpId) : null;
         const sysContext = buildDotSystemContext({
           db,
           user,
@@ -908,7 +910,8 @@ export function registerDot({ db, route, need, codeAgent, keys, model, geminiKey
           workspaceMode,
           multiRepos: activeWorkspaceRepos,
           repoRouting,
-          researchCaptures: Array.isArray(body.researchCaptures) ? body.researchCaptures.slice(0, 12) : null
+          researchCaptures: Array.isArray(body.researchCaptures) ? body.researchCaptures.slice(0, 12) : null,
+          workspaceProject
         });
         if (allowWorkspace && typeof getInventorySummary === "function") {
           try { sysContext.inventory = getInventorySummary(user); } catch { }
@@ -1033,6 +1036,8 @@ export function registerDot({ db, route, need, codeAgent, keys, model, geminiKey
     route("GET", basePrefix + "/context", wrap(({ user, url }) => {
       const project = projectFor(url.searchParams.get("project"), false, user);
       const work = project ? workView(user.id, project) : null;
+      const wpId = String(url.searchParams.get("workspaceProjectId") || url.searchParams.get("projectId") || "").trim();
+      const workspaceProject = projects && user?.id && wpId ? projects.getProjectForUser(user.id, wpId) : null;
       return {
         persona,
         engine: resolveEngine(user),
@@ -1047,7 +1052,8 @@ export function registerDot({ db, route, need, codeAgent, keys, model, geminiKey
           query: url.searchParams.get("q") || "",
           recentActivity: null,
           adminMode: adminRoute,
-          workspaceMode: String(url.searchParams.get("workspaceMode") || "")
+          workspaceMode: String(url.searchParams.get("workspaceMode") || ""),
+          workspaceProject
         }),
         tools: DOT_TOOL_CATALOG
       };
@@ -1084,6 +1090,8 @@ export function registerDot({ db, route, need, codeAgent, keys, model, geminiKey
       const clientVoiceRepos = Array.isArray(body.workspaceRepos) ? body.workspaceRepos : null;
       const storedVoiceRepos = multiRepo ? multiRepo.listUserRepos(user.id) : [];
       const voiceRepos = clientVoiceRepos && clientVoiceRepos.length ? clientVoiceRepos : storedVoiceRepos;
+      const wpId = String(body?.workspaceProjectId || body?.projectId || "").trim();
+      const workspaceProject = projects && user?.id && wpId ? projects.getProjectForUser(user.id, wpId) : null;
       const sysContext = buildDotSystemContext({
         db,
         user,
@@ -1100,7 +1108,8 @@ export function registerDot({ db, route, need, codeAgent, keys, model, geminiKey
         pendingProposal: body.pendingProposal === true,
         adminMode: adminRoute,
         workspaceMode,
-        multiRepos: voiceRepos
+        multiRepos: voiceRepos,
+        workspaceProject
       });
       if (allowWorkspace && typeof getInventorySummary === "function") {
         try { sysContext.inventory = getInventorySummary(user); } catch { }
