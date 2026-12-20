@@ -7,7 +7,7 @@
     yayin_hatasi: "Yayın tamamlanamadı", kapali: "Oturum kapalı"
   };
   const active = state => ["calisiyor", "soru"].includes(state);
-  const VOICE_PROVIDERS = { openai: "OpenAI Realtime" };
+  const VOICE_PROVIDERS = { gemini: "Gemini 4 Canlı", openai: "OpenAI Realtime" };
   const voicePreferenceOf = () => "openai";
   function voiceFailure(error) {
     const code = String(error?.code || ""), scope = error?.scope, status = Number(error?.status) || 0;
@@ -1240,9 +1240,11 @@
       if (reminder) reminderTarget.current = reminder;
       const ready = ["ready", "listening", "speaking"].includes(status);
       const voiceAvailable = !!navigator.mediaDevices?.getUserMedia && typeof RTCPeerConnection === "function";
+      const geminiLiveAvailable = !!(typeof window.GitmappGeminiLive?.connect === "function" && typeof WebSocket === "function" && navigator.mediaDevices?.getUserMedia && (window.AudioContext || window.webkitAudioContext));
+      const geminiLiveEnabled = !!(snapshot?.voiceProviders?.geminiLive && geminiLiveAvailable);
       const openaiVoiceEnabled = !!((snapshot?.voiceProviders?.openaiRealtime ?? snapshot?.voice) && voiceAvailable);
       const speechRecAvailable = false;
-      const availableVoiceProviders = { openai: openaiVoiceEnabled };
+      const availableVoiceProviders = { gemini: geminiLiveEnabled, openai: openaiVoiceEnabled };
       const voiceQuota = snapshot?.voiceQuota;
       const quotaKnown = Number.isFinite(voiceQuota?.remaining) || typeof voiceQuota?.blocked === "boolean";
       const quotaResetPassed = Number.isFinite(Date.parse(voiceQuota?.resetAt)) && Date.parse(voiceQuota.resetAt) <= Date.now();
@@ -1672,7 +1674,7 @@
         else setNotice("Aktif bildirim: " + item.title + " — sesle veya yazarak ne yapmak istediğini söyle.");
         if (proactiveVoiceRef.current && (liveSessionRef.current || voice.current?.channel?.readyState === "open")) announceNotice(item);
         stageApi.clearTalkNotice?.();
-      }, [stageApi?.talkNotice?.id, snapshot?.voice, snapshot?.voiceProviders?.openaiRealtime]);
+      }, [stageApi?.talkNotice?.id, snapshot?.voice, snapshot?.voiceProviders?.geminiLive, snapshot?.voiceProviders?.openaiRealtime]);
       function stopVoice(message = "", paused = false) {
         const wasCallRunning = !!(voice.current || liveSessionRef.current || callGate.current.active || ["ready", "connecting", "listening", "speaking"].includes(statusRef.current));
         const intent = voiceIntentRef.current;
@@ -1736,7 +1738,8 @@
         setConnectingVoiceProvider(provider);
         setActiveVoiceProvider("");
         setActiveVoiceModel("");
-        void startVoice();
+        if (provider === "gemini") void startGeminiLiveVoice();
+        else void startVoice();
       }
       function failVoiceAttempt(provider, failure, ticket) {
         const intent = voiceIntentRef.current;
@@ -2607,6 +2610,205 @@
         }
       }
 
+      async function startGeminiLiveVoice() {
+        if (voice.current || liveSessionRef.current || liveConnectingRef.current !== null || browserConversationRef.current?.active || !geminiLiveAvailable) return;
+        const ticket = callGate.current.token, intent = voiceIntentRef.current;
+        if (!currentVoiceIntent(intent, ticket)) return;
+        setConnectingVoiceProvider("gemini");
+        setActiveVoiceProvider("");
+        setActiveVoiceModel("");
+        try {
+          window.dispatchEvent(new CustomEvent("gm:voice-stop-all", { detail: { source: "dotPanel" } }));
+          window.GitmappDotAudio?.stopSpeaking?.();
+        } catch { }
+        const abort = new AbortController();
+        liveRequestAbortRef.current = abort;
+        liveConnectingRef.current = ticket;
+        const liveConn = { intent, ticket, output: new Map() };
+        let userBuf = "", assistantBuf = "", userTurnId = "", assistantTurnId = "";
+        const flushLiveTurns = () => {
+          if (userBuf.trim()) {
+            const id = userTurnId || ("gl-u-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6));
+            persistTranscript(liveConn, "user", id, userBuf.trim());
+            userBuf = ""; userTurnId = "";
+          }
+          if (assistantBuf.trim()) {
+            const id = assistantTurnId || ("gl-a-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6));
+            persistTranscript(liveConn, "assistant", id, assistantBuf.trim());
+            assistantBuf = ""; assistantTurnId = "";
+          }
+        };
+        const retryGemini = fallbackMsg => {
+          if (liveSessionRef.current) {
+            const old = liveSessionRef.current;
+            liveSessionRef.current = null;
+            try { old.close?.(); } catch { }
+          }
+          if (voiceReconnectRef.current < 1 && currentVoiceIntent(intent, ticket)) {
+            voiceReconnectRef.current += 1;
+            setStatus("connecting");
+            setActiveVoiceProvider("");
+            setActiveVoiceModel("");
+            setConnectingVoiceProvider("gemini");
+            setNotice("Ses bağlantısı yenileniyor…");
+            callGate.current.schedule(() => {
+              if (!lifetime.current?.signal.aborted && !liveSessionRef.current) void startGeminiLiveVoice();
+            }, 1200, ticket);
+            return;
+          }
+          failVoiceAttempt("gemini", new Error(fallbackMsg), ticket);
+        };
+        setError("");
+        setStatus("connecting");
+        try {
+          const desc = studioBridge.describe ? studioBridge.describe() : null;
+          if (!currentVoiceIntent(intent, ticket)) return;
+          const shared = intent.bridge?.getContext?.() || {};
+          const result = await request("POST", "/live-token", {
+            ...intent.context,
+            voiceSessionId: intent.id,
+            renewalId: crypto.randomUUID(),
+            orchestrate: true,
+            policy: policyRef.current,
+            screen: shared.screen || desc?.view || activeView || "ana",
+            liveScreen: shared.liveScreen || desc,
+            studioState: shared.studioState || studioBridge.live?.(studioRef.current?.id),
+            workspaceRepos: (window.GitmappMultiRepo?.store?.getState?.() || mrState)?.repos || [],
+            workspaceMode: isAdmin ? workspaceMode : "musteri",
+            pendingProposal: !!proposalRef.current,
+            lastError: desc?.lastError || "",
+            fleetAgentId: isGit ? activeFleetAgentRef.current : undefined,
+            recentActivity: window.__gmActivityLog?.list?.(20) || [],
+            resumptionHandle: resumptionHandleRef.current || undefined,
+            zone: Intl.DateTimeFormat().resolvedOptions().timeZone
+          }, abort.signal);
+          if (!currentVoiceIntent(intent, ticket)) return;
+          if (result.provider !== "gemini-live" || !result.token) throw new Error("Geçersiz ses oturumu yanıtı.");
+          updateVoiceQuota(result.voiceQuota);
+          intent.model = result.model || "";
+          if (!intent.bridge?.scope && Array.isArray(result.history)) mergeMessages(result.history.map(message => ({ ...message, final: true })));
+          let activeSession = null;
+          activeSession = await window.GitmappGeminiLive.connect({
+            token: result.token,
+            model: result.model,
+            wsEndpoint: result.wsEndpoint,
+            muted: !!intent.muted,
+            signal: abort.signal,
+            onLevel: level => { if (liveSessionRef.current === activeSession) setLiveLevel(level); },
+            onState: st => {
+              if (!currentVoiceIntent(intent, ticket)) return;
+              if (st === "connected") {
+                setMuted(!!intent.muted);
+                setStatus("ready");
+                setVoiceFailed(false);
+                setActiveVoiceProvider("gemini");
+                setActiveVoiceModel(typeof result.model === "string" ? result.model.slice(0, 120) : "");
+                setConnectingVoiceProvider("");
+                setNotice("");
+                setVoiceIssue(null);
+                window.GitmappDotAudio?.cue?.("call-connected");
+                onEvent?.("connected");
+              } else if (st === "closed" && liveSessionRef.current === activeSession) {
+                flushLiveTurns();
+                retryGemini("Ses bağlantısı kapandı. Yeniden bağlanabilirsin.");
+              }
+            },
+            onEvent: ev => {
+              if (!ev) return;
+              if (ev.type === "flush") { flushLiveTurns(); return; }
+              if (!currentVoiceIntent(intent, ticket)) return;
+              if (ev.type === "session_resumption" && ev.handle) {
+                resumptionHandleRef.current = ev.handle;
+                return;
+              }
+              if (ev.type === "go_away") {
+                retryGemini("Oturum süresi doldu. Yeniden bağlanabilirsin.");
+                return;
+              }
+              if (ev.type === "input_transcript" && ev.text) {
+                if (!userTurnId) userTurnId = "gl-u-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6);
+                userBuf = (userBuf ? userBuf + " " : "") + ev.text;
+                mergeMessages([{ id: userTurnId, role: "user", channel: "voice", text: userBuf, at: Date.now(), final: !!ev.final }]);
+                if (ev.final) {
+                  persistTranscript(liveConn, "user", userTurnId, userBuf);
+                  userBuf = ""; userTurnId = "";
+                }
+                return;
+              }
+              if (ev.type === "output_transcript" && ev.text) {
+                if (!assistantTurnId) assistantTurnId = "gl-a-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6);
+                assistantBuf += ev.text;
+                mergeMessages([{ id: assistantTurnId, role: "assistant", channel: "voice", text: assistantBuf, at: Date.now(), final: false }]);
+                return;
+              }
+              if (ev.type === "audio_started") { setStatus("speaking"); return; }
+              if (ev.type === "audio_stopped" || ev.type === "interrupted") {
+                if (ev.type === "interrupted") flushLiveTurns();
+                setStatus("ready");
+                return;
+              }
+              if (ev.type === "turn_complete") {
+                flushLiveTurns();
+                setStatus("ready");
+                return;
+              }
+              if (ev.type === "interaction_status") {
+                if (ev.status === "IDLE") { flushLiveTurns(); setStatus("ready"); }
+                else if (ev.status === "IN_PROGRESS" && statusRef.current === "ready") setStatus("listening");
+                return;
+              }
+              if (ev.type === "tool_call" && Array.isArray(ev.calls)) {
+                void (async () => {
+                  const responses = [];
+                  for (const call of ev.calls) {
+                    if (!currentVoiceIntent(intent, ticket)) return;
+                    if (intent.calls.has(call.id)) continue;
+                    intent.calls.add(call.id);
+                    let out;
+                    try {
+                      out = await callTool({ name: call.name, arguments: JSON.stringify(call.args || {}) });
+                    } catch (err) {
+                      out = { error: err?.message || "Araç çalıştırılamadı." };
+                    }
+                    responses.push({
+                      id: call.id,
+                      name: call.name,
+                      response: out && typeof out === "object" && !Array.isArray(out) ? out : { result: out }
+                    });
+                  }
+                  if (responses.length && liveSessionRef.current === activeSession && currentVoiceIntent(intent, ticket)) {
+                    activeSession.sendToolResponse(responses);
+                  }
+                })();
+                return;
+              }
+              if (ev.type === "error") {
+                setError(ev.message || "Ses bağlantısında sorun oluştu.");
+              }
+            }
+          });
+          if (!currentVoiceIntent(intent, ticket)) { try { activeSession.close(); } catch { } return; }
+          liveSessionRef.current = activeSession;
+          const recentHistory = (intent.bridge?.scope === intent.scope ? sharedMessages(intent.bridge) : latestMessages.current).filter(m => m.final).slice(-12);
+          if (recentHistory.length) {
+            activeSession.sendContext("Son konuşma özeti (bağlam):\n" + recentHistory.map(m => (m.role === "user" ? "Kullanıcı: " : "Oti: ") + m.text).join("\n"));
+          }
+        } catch (error) {
+          if (abort.signal.aborted) return;
+          const message = ["NotAllowedError", "PermissionDeniedError"].includes(error?.name)
+            ? "Tarayıcıdan mikrofon izni verip tekrar dene."
+            : error?.name === "NotFoundError" ? "Mikrofon bulunamadı. Mikrofon bağla veya yaz."
+            : error?.status ? error.message : (error?.message || "Ses bağlantısı açılamadı. Tekrar dene veya yaz.");
+          failVoiceAttempt("gemini", Object.assign(new Error(message), {
+            name: error?.name, status: error?.status, code: error?.code,
+            scope: error?.scope, retryable: error?.retryable, voiceQuota: error?.voiceQuota, retryAfter: error?.retryAfter
+          }), ticket);
+        } finally {
+          if (liveConnectingRef.current === ticket) liveConnectingRef.current = null;
+          if (liveRequestAbortRef.current === abort) liveRequestAbortRef.current = null;
+        }
+      }
+
       async function startVoice() {
         if (voice.current || liveSessionRef.current || liveConnectingRef.current !== null || browserConversationRef.current?.active || !voiceAvailable) return;
         const ticket = callGate.current.token, intent = voiceIntentRef.current;
@@ -3158,7 +3360,7 @@
         window.GitmappDotAudio?.unlock?.();
         try { window.dispatchEvent(new CustomEvent("gm:wake-pause-now")); } catch { }
         if (callGate.current.active || speechActive || status !== "closed") { stopVoice(); return; }
-        const choice = "openai";
+        const choice = geminiLiveEnabled && (snapshot?.voiceEngine === "gemini-live" || !openaiVoiceEnabled) ? "gemini" : "openai";
         const pausedIntent = voicePaused && pausedVoiceIntentRef.current;
         const resumeIntent = pausedIntent && pausedIntent.scope === (window.__gmConversation?.scope || "") && pausedIntent.context.provider === contextRef.current.provider && (!getToken || pausedIntent.ownerToken === getToken()) ? pausedIntent : null;
         if (cloudVoiceBlocked && !resumeIntent) {
@@ -3166,9 +3368,9 @@
           stopVoice(message); setVoiceIssue({ kind: "quota", message, voiceQuota });
           return;
         }
-        const providers = openaiVoiceEnabled ? ["openai"] : [];
+        const providers = choice === "gemini" ? ["gemini"] : (openaiVoiceEnabled ? ["openai"] : []);
         if (!providers.length) {
-          const message = "Oti ses bağlantısı hazır değil. OpenAI bağlantını kontrol et veya yazarak devam et.";
+          const message = "Oti ses bağlantısı hazır değil. Sağlayıcı bağlantını kontrol et veya yazarak devam et.";
           stopVoice(message); setVoiceIssue({ kind: "unavailable", message });
           return;
         }
@@ -4068,7 +4270,7 @@
           if (reqTab === "web") void runWebSearch(launchOpts.query, launchOpts.url || "");
           else setDraft(String(launchOpts.query).slice(0, 4000));
         } else if (launchOpts.autoVoice && status === "closed" && !speechActive) {
-          if (openaiVoiceEnabled || !endpoint || snapshot) {
+          if (geminiLiveEnabled || openaiVoiceEnabled || !endpoint || snapshot) {
             pendingAutoVoiceRef.current = false;
             const ticket = callGate.current.begin();
             Promise.resolve(launchOpts.greeting).finally(() => callGate.current.schedule(() => {
@@ -4089,7 +4291,7 @@
           pendingAutoVoiceRef.current = false;
           return;
         }
-        if (openaiVoiceEnabled || snapshot || !endpoint) {
+        if (geminiLiveEnabled || openaiVoiceEnabled || snapshot || !endpoint) {
           const waiting = pendingAutoVoiceRef.current;
           pendingAutoVoiceRef.current = false;
           Promise.resolve(waiting.greeting).finally(() => callGate.current.schedule(() => {
@@ -4098,7 +4300,7 @@
             liveActionHandlersRef.current.handleMicClick?.();
           }, 300, waiting.ticket));
         }
-      }, [openaiVoiceEnabled, snapshot, endpoint, status, speechActive]);
+      }, [geminiLiveEnabled, openaiVoiceEnabled, snapshot, endpoint, status, speechActive]);
 
       const submitLiveVerify = async targetUrl => {
         const clean = String(targetUrl || "").trim();
@@ -4199,8 +4401,8 @@
       const voiceProviderStatus = activeVoiceProvider ? activeVoiceLabel + " · " + phaseLabel
         : connectingVoiceProvider ? VOICE_PROVIDERS[connectingVoiceProvider] + " bağlanıyor…"
         : canResumeVoice ? "Görüşme duraklatıldı. Devam et ile sürdürebilirsin."
-        : openaiVoiceEnabled ? "OpenAI sesli görüşmesi Başlat ile açılır."
-        : "OpenAI ses bağlantısı bu hesap veya cihazda kullanılamıyor.";
+        : (geminiLiveEnabled || openaiVoiceEnabled) ? "Canlı sesli görüşme Başlat ile açılır."
+        : "Ses bağlantısı bu hesap veya cihazda kullanılamıyor.";
       const conn = sysCtx?.capabilities?.connectors;
       const lastLive = sysCtx?.capabilities?.lastHostingerDeploy?.liveUrl;
       const stageIdx = lastLive ? 5 : liveScreen?.hasDocument ? 3 : liveScreen?.busy ? 2 : liveScreen?.studioOpen ? 2 : 1;
@@ -4408,7 +4610,7 @@
       };
 
       const myAppList = snapshot?.myApps?.length ? snapshot.myApps : (Array.isArray(myApps) ? myApps : []);
-      const canAnyMic = openaiVoiceEnabled;
+      const canAnyMic = geminiLiveEnabled || openaiVoiceEnabled;
       const canStartVoice = canAnyMic && (!cloudVoiceBlocked || canResumeVoice);
       const briefPrompt = [activeBlueprint.title, activeBlueprint.prompt || activeBlueprint.summary,
         activeBlueprint.modules?.length ? "Modüller: " + activeBlueprint.modules.join(", ") : ""]

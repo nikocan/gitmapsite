@@ -173,7 +173,8 @@
 <script src="spectrum/oti-build-guide.js?v=9.51.0"></script>
 <script src="spectrum/editorial-showcase.js?v=9.51.0"></script>
 <script src="spectrum/gitmapp-store-page.js?v=9.52.0"></script>
-<script src="spectrum/dot.js?v=9.52.11"></script>
+<script src="spectrum/dot-live.js?v=9.53.0"></script>
+<script src="spectrum/dot.js?v=9.53.0"></script>
 <script src="spectrum/agent-mcp-actions.js?v=9.37.0"></script>
 <script src="spectrum/antigravity-flow.js?v=9.46.0"></script>
 <script src="spectrum/work-journal.js?v=9.0.2"></script>
@@ -352,8 +353,12 @@ const ContentReportDialog=p=>p.open?React.createElement(LazyContentReportDialog,
 const AdminComplianceReports=lazyView("download-legal",()=>getGmDlLegal()?.AdminComplianceReports,"Uyumluluk raporları yükleniyor…");
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.52.13";
+const VERSION="9.53.0";
 const CHANGELOG=[
+ {v:"9.53.0",date:"2026-12-20",items:[
+  "Oti’ye Google Gemini 4 Live (gemini-4-live) canlı ses köprüsü eklendi (server/gemini-live.mjs, spectrum/dot-live.js, POST /api/dot/live-token ve /api/admin/dot/live-token): kısa ömürlü sunucu-kilitli token (v1beta/auth_tokens), 16 kHz / 24 kHz PCM akışı, söz kesme (barge-in) ve oturum yenileme desteklenir.",
+  "Oti ↔ Gopilot (Neon Orkestra) iş bölümü birleştirildi: Oti canlı sesli/yazılı orkestratör olarak konuşmayı, ekran durumunu ve araç çağrılarını yönetirken ağır planlama ve kod yazımını Stüdyo’daki Gopilot (Neon Orkestra) hattına bloklamadan devreder; her iki katman aynı GITMAPP_PLATFORM_RULES kurallarını paylaşır."
+ ]},
  {v:"9.52.13",date:"2026-12-20",items:[
   "Stüdyo planlama ve istem döngüsü düzeltildi: plan hazır olduğunda veya onaylandığında aynı istem kutuda takılı kalmıyor, yeniden gönderilirse düzenleme döngüsüne girmek yerine planı uygulama onayı olarak algılanıyor ve onay çipi kutu dolu olsa da görünür kalıyor.",
   "Web Yakalama aktarımı düzeltildi: yakalanan kaynaklar Stüdyo’ya referenceDraft ile doğru şekilde aktarılıyor, daha önce eklenmiş veya planlanmış kaynakların “ekle” düğmesi aynı metni tekrar yapıştırmıyor.",

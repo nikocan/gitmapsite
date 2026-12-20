@@ -490,6 +490,13 @@ function openAIAccountKey(user, provider = "gitmapp") {
   if (!row) return "";
   try { return openAIKey(decKey(row.enc)); } catch { return ""; }
 }
+function geminiAccountKey(user, provider = "gitmapp") {
+  if (provider === "gitmapp") return geminiKey(E.GEMINI_API_KEY);
+  if (provider !== "gemini" || !user?.id) return "";
+  const row = q("SELECT enc FROM user_keys WHERE user_id=? AND provider='gemini'").get(user.id);
+  if (!row) return "";
+  try { return geminiKey(decKey(row.enc)); } catch { return ""; }
+}
 function byokAccount(user, provider) {
   if (!BYOK_PROVIDERS.includes(provider) || !user?.id) return null;
   const row = q("SELECT enc FROM user_keys WHERE user_id=? AND provider=?").get(user.id, provider);
@@ -1887,7 +1894,7 @@ function buildVersion() {
   try { const m = fs.statSync(INDEX_HTML).mtimeMs; if (m !== buildCache.mtime) { const v = fs.readFileSync(INDEX_HTML, "utf8").match(/const VERSION="(\d+\.\d+\.\d+)"/); buildCache = { mtime: m, v: v ? v[1] : buildCache.v }; } } catch { }
   return buildCache.v;
 }
-route("GET", "/api/health", () => ({ ok: true, tts: !!ttsPlatformKey() && speechReady(), mp3: speechReady(), ttsWav: !!ttsPlatformKey() && typeof WebSocket === "function", geminiLive: false, aiFallbacks: fallbackChain(), providers: platformAccounts().map((a) => a.id), adminLogin:adminLoginConfigured(), ai: hasPlatformAi(), canva: !!(CFG.canva.id && CFG.canva.secret), github: !!(CFG.gh.id && CFG.gh.secret), google: !!(CFG.google.id && CFG.google.secret), domain: !!CFG.hostingerToken, publicIp: CFG.publicIp, supabaseOAuth: !!(E.SUPABASE_OAUTH_CLIENT_ID && E.SUPABASE_OAUTH_CLIENT_SECRET), drivePicker: CFG.google.id && CFG.google.pickerKey && CFG.google.projectNumber ? {clientId:CFG.google.id, apiKey:CFG.google.pickerKey, appId:CFG.google.projectNumber} : null, build: buildVersion() }));
+route("GET", "/api/health", () => ({ ok: true, tts: !!ttsPlatformKey() && speechReady(), mp3: speechReady(), ttsWav: !!ttsPlatformKey() && typeof WebSocket === "function", geminiLive: !!geminiKey(E.GEMINI_API_KEY), aiFallbacks: fallbackChain(), providers: platformAccounts().map((a) => a.id), adminLogin:adminLoginConfigured(), ai: hasPlatformAi(), canva: !!(CFG.canva.id && CFG.canva.secret), github: !!(CFG.gh.id && CFG.gh.secret), google: !!(CFG.google.id && CFG.google.secret), domain: !!CFG.hostingerToken, publicIp: CFG.publicIp, supabaseOAuth: !!(E.SUPABASE_OAUTH_CLIENT_ID && E.SUPABASE_OAUTH_CLIENT_SECRET), drivePicker: CFG.google.id && CFG.google.pickerKey && CFG.google.projectNumber ? {clientId:CFG.google.id, apiKey:CFG.google.pickerKey, appId:CFG.google.projectNumber} : null, build: buildVersion() }));
 
 // Kimlik
 route("POST", "/api/auth/register", ({ body }) => {
@@ -3738,6 +3745,10 @@ function dotOpenAIKeys(user, provider = "gitmapp") {
   const key = openAIAccountKey(user, provider);
   return key ? [key] : [];
 }
+function dotGeminiKeys(user, provider = "gitmapp") {
+  const key = geminiAccountKey(user, provider);
+  return key ? [key] : [];
+}
 function resolveGitAdminEngine() {
   const primary = primaryPlatformAccount();
   return { persona: "git", provider: primary?.upstream || "gemini", model: otiModel(true) || NEON_ORCHESTRATOR_ID, label: "Oti · Gopilot (Neon Orkestra)", fallbackAvailable: fallbackChain().length > 0 };
@@ -3825,6 +3836,9 @@ multiRepo = registerMultiRepo({ db, route, need, ghApi, resolveRoute, chatWith, 
 const otiService = registerDot({ db, route, need, codeAgent, isAdmin, encKey, decKey,
   userPrefix: "/api/dot", reconcileJob: (id, job) => jobFor({ id }, job), ownApp, ghApi, ttsAvailable: ttsAvailableFor, multiRepo,
   keys: dotOpenAIKeys, model: () => E.DOT_REALTIME_MODEL?.trim() || "gpt-realtime-2.1",
+  geminiKeys: dotGeminiKeys,
+  geminiLiveModel: () => E.DOT_GEMINI_LIVE_MODEL?.trim() || "gemini-4-live",
+  geminiThinkingLevel: () => E.DOT_GEMINI_THINKING_LEVEL?.trim() || "MINIMAL",
   allowLocal: E.HOSTINGER_DEPLOY_ALLOW_LOCAL === "1" || E.DEPO_ALLOW_LOCAL === "1",
   getFleetAgentSummary: (id) => fleetBridgeRef?.getAgentContext?.(id) || null,
   listFleetAgents: () => fleetRef?.list?.()?.agents || [],
