@@ -720,6 +720,16 @@ function DriveImport({config,close,onFile}){
 }
 
 function positionComposerPopup(popup,anchor,{preferBelow=false,limit=540,modal=false}={}){
+ if(innerWidth<=820){
+  popup.dataset.mobileSheet="true";
+  popup.style.left="";
+  popup.style.top="";
+  popup.style.transform="";
+  popup.style.removeProperty("--composer-popup-height");
+  popup.style.removeProperty("--composer-popup-width");
+  return;
+ }
+ delete popup.dataset.mobileSheet;
  const box=anchor.getBoundingClientRect(),viewport=window.visualViewport;
  const x=viewport?.offsetLeft||0,y=viewport?.offsetTop||0;
  const width=viewport?.width||innerWidth,height=viewport?.height||innerHeight;
@@ -3576,9 +3586,17 @@ function ComposerActions({label,actions,sections,disabled=false,top=false,icon="
   if(sections){
    list.showPopover();
    const unwatch=watchComposerPopup(list,trigger);
-   return()=>{unwatch();if(list.matches(":popover-open"))list.hidePopover()};
+   return()=>{unwatch();delete list.dataset.mobileSheet;if(list.matches(":popover-open"))list.hidePopover()};
   }
   const position=()=>{
+   if(innerWidth<=820){
+    list.dataset.mobileSheet="true";
+    list.style.left="";
+    list.style.top="";
+    list.style.maxHeight="";
+    return;
+   }
+   delete list.dataset.mobileSheet;
    const anchor=trigger.getBoundingClientRect(), gap=8, edge=12;
    const visibleTop=window.visualViewport?.offsetTop||0;
    const visibleBottom=visibleTop+(window.visualViewport?.height||innerHeight);
@@ -3603,7 +3621,7 @@ function ComposerActions({label,actions,sections,disabled=false,top=false,icon="
   window.visualViewport?.addEventListener("scroll",position);
   window.visualViewport?.addEventListener("resize",position);
   return()=>{
-   anchorObserver.disconnect();observer.disconnect();list.hidePopover();window.removeEventListener("resize",position);
+   anchorObserver.disconnect();observer.disconnect();delete list.dataset.mobileSheet;list.hidePopover();window.removeEventListener("resize",position);
    window.visualViewport?.removeEventListener("scroll",position);
    window.visualViewport?.removeEventListener("resize",position);
   };
