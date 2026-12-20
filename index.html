@@ -342,8 +342,11 @@ const ContentReportDialog=p=>React.createElement(getGmDlLegal().ContentReportDia
 const AdminComplianceReports=p=>React.createElement(getGmDlLegal().AdminComplianceReports,p);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.50.4";
+const VERSION="9.50.5";
 const CHANGELOG=[
+ {v:"9.50.5",date:"2026-12-20",items:[
+  "Stüdyo Ekler menüsünden “Dribbble tasarımından üret” kısayolu kaldırıldı; istem kutusuna doğrudan yapıştırılan Dribbble shot bağlantıları çalışmaya devam eder."
+ ]},
  {v:"9.50.4",date:"2026-12-20",items:[
   "Gerçek yerleşik uygulama arka ucu eklendi: window.GitmappDB (alias: window.GitmappBackend) artık hem Stüdyo önizlemesinde hem de yayında yapılandırılmış SQLite koleksiyon CRUD (list/get/create/update/remove/clear) ve DELETE /_data desteğiyle çalışıyor; çevrimdışı/misafir durumda otomatik localStorage yedeğine düşer.",
   "Konu/alan dönüşümü (ör. Nocturne Bar görsel şablonundan hamilelik takip uygulamasına geçiş) artık CSS yaması olarak kilitlenmiyor: sunucu ve htmlGuard tam yeniden yazıma izin veriyor, eski başlık ve ilgisiz marka metinleri temizlenip Neon Orkestra doğrudan yeni ürünün veri/backend mimarisini planlıyor.",
@@ -2129,7 +2132,7 @@ function deployProfile(repo,pkg){
 <script src="spectrum/studio-delivery.js?v=9.24.0"></script>
 <script src="spectrum/project-qr.js?v=9.33.0"></script>
 <script src="spectrum/mobile-lab.js?v=9.49.0"></script>
-<script src="spectrum/seven-studio.js?v=9.50.4"></script>
+<script src="spectrum/seven-studio.js?v=9.50.5"></script>
 <script src="spectrum/seven-catalog.js?v=9.49.3"></script><script src="spectrum/start-showcase.js?v=9.29.0"></script>
 <script src="spectrum/seven-pages.js?v=9.49.3"></script>
 <script src="spectrum/publish-center.js?v=9.6.0"></script>
