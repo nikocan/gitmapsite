@@ -32,6 +32,7 @@ export function selectOrchestrationPlan({
   hasImages = false,
   domainPivot = false,
   hasBackendIntent = false,
+  designHeavy = false,
   channel = "text",
   repoCount = 0,
   resolveProfile,
@@ -112,8 +113,27 @@ export function selectOrchestrationPlan({
     };
   }
 
-  if (op === "copilot" || op === "design" || op === "model-test") {
-    const label = op === "copilot" ? "Sohbet" : op === "design" ? "Görsel Tasarım" : "Hızlı Test";
+  if (op === "design") {
+    return {
+      ...brandMeta,
+      mode: "neon-orchestrator",
+      strategy: "design-planner",
+      activeRole: "planner",
+      activeModel: plannerModel,
+      plannerModel,
+      executorModel,
+      activeEffort: cleanEffort || "medium",
+      plannerEffort: cleanEffort || "medium",
+      executorEffort: "medium",
+      creditTier: "dengeli",
+      runPlanPhase: false,
+      badge: "Görsel Tasarım: Neon",
+      reason: "Görsel tasarım ve yerleşim hassasiyeti için güçlü Neon Planlayıcı seçildi.",
+    };
+  }
+
+  if (op === "copilot" || op === "model-test") {
+    const label = op === "copilot" ? "Sohbet" : "Hızlı Test";
     return {
       ...brandMeta,
       mode: "neon-orchestrator",
@@ -149,6 +169,25 @@ export function selectOrchestrationPlan({
       runPlanPhase: false,
       badge: "Tam Güç: Neon",
       reason: "Yüksek akıl yürütme düzeyi (xhigh/max) seçildiği için tüm üretim doğrudan Neon ile yürütülüyor.",
+    };
+  }
+
+  if (!domainPivot && designHeavy && (hasExistingHtml || isPatch)) {
+    return {
+      ...brandMeta,
+      mode: "neon-orchestrator",
+      strategy: "design-planner",
+      activeRole: "planner",
+      activeModel: plannerModel,
+      plannerModel,
+      executorModel,
+      activeEffort: cleanEffort || "medium",
+      plannerEffort: cleanEffort || "medium",
+      executorEffort: "medium",
+      creditTier: "dengeli",
+      runPlanPhase: false,
+      badge: "Tasarım Güncellemesi: Neon",
+      reason: "Görsel düzen, tipografi ve kontrast değişiklikleri bozulmayı önlemek için doğrudan güçlü Neon modeline yönlendirildi.",
     };
   }
 

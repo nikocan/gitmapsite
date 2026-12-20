@@ -232,6 +232,8 @@ export async function verifyArtifactRuntime(html, { kind = "app", prompt = "", t
   let cdp = null;
   const pageErrors = [];
   const consoleErrors = [];
+  const failedStyleResources = [];
+  const requestUrls = new Map();
 
   try {
     const appPort = await new Promise((resolve, reject) => {
@@ -285,9 +287,19 @@ export async function verifyArtifactRuntime(html, { kind = "app", prompt = "", t
       const text = (params.args || []).map(formatConsoleArg).join(" ").trim().slice(0, 260);
       if (text && !IGNORE_CONSOLE_RE.test(text)) consoleErrors.push(text);
     });
+    cdp.on("Network.requestWillBeSent", (params) => {
+      if (params?.requestId && params?.request?.url) requestUrls.set(params.requestId, String(params.request.url));
+    });
+    cdp.on("Network.loadingFailed", (params) => {
+      const url = requestUrls.get(params?.requestId) || "";
+      if (failedStyleResources.length < 6 && /tailwindcss|fonts\.googleapis|\.css(?:\?|$)/i.test(url)) {
+        failedStyleResources.push(url.slice(0, 180));
+      }
+    });
 
     await cdp.send("Page.enable");
     await cdp.send("Runtime.enable");
+    await cdp.send("Network.enable").catch(() => {});
 
     let loadedResolve;
     const loadedPromise = new Promise((r) => { loadedResolve = r; });
@@ -342,12 +354,124 @@ export async function verifyArtifactRuntime(html, { kind = "app", prompt = "", t
     const blankScreen = kind !== "game" && dom.textLen < 12 && dom.controls === 0;
     const gameCanvasBroken = kind === "game" && (!dom.canvas || dom.canvas.w < 100 || dom.canvas.h < 100) && dom.textLen < 40;
 
+    // Mobile 390x844 visual & layout audit (skip for blank screens and pure games)
+    let layout = null;
+    if (!blankScreen && kind !== "game") {
+      try {
+        await cdp.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+        await delay(140);
+        const layoutRes = await cdp.send("Runtime.evaluate", {
+          expression: `(function(){
+            function isVis(el){
+              if(!el) return false;
+              var cs = getComputedStyle(el);
+              if(cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) === 0) return false;
+              var r = el.getBoundingClientRect();
+              return r.width > 1 && r.height > 1;
+            }
+            function parseRgba(s){
+              var m = String(s||'').match(/rgba?\\((\\d+),\\s*(\\d+),\\s*(\\d+)(?:,\\s*([\\d.]+))?\\)/i);
+              if(!m) return null;
+              return [Number(m[1]), Number(m[2]), Number(m[3]), m[4] === undefined ? 1 : Number(m[4])];
+            }
+            function lum(c){
+              var v = [c[0], c[1], c[2]].map(function(x){ x/=255; return x<=0.03928 ? x/12.92 : Math.pow((x+0.055)/1.055, 2.4); });
+              return 0.2126*v[0] + 0.7152*v[1] + 0.0722*v[2];
+            }
+            function ratio(fg, bg){
+              var a = lum(fg), b = lum(bg);
+              return (Math.max(a,b)+0.05)/(Math.min(a,b)+0.05);
+            }
+            function effBg(el){
+              var cur = el;
+              while(cur && cur.nodeType === 1){
+                var cs = getComputedStyle(cur);
+                if(cs.backgroundImage && cs.backgroundImage !== 'none') return null;
+                var rgba = parseRgba(cs.backgroundColor);
+                if(rgba && rgba[3] >= 0.85) return rgba;
+                cur = cur.parentElement;
+              }
+              return [255, 255, 255, 1];
+            }
+            var hasViewport = !!document.querySelector('meta[name="viewport"]');
+            var docW = Math.max(document.documentElement.scrollWidth, document.body ? document.body.scrollWidth : 0);
+            var baseW = hasViewport ? Math.min(window.innerWidth || 390, 390) : (window.innerWidth || 980);
+            var overflowPx = Math.max(0, Math.round(docW - baseW));
+            var svgs = Array.prototype.slice.call(document.querySelectorAll('button svg, a svg, nav svg, header svg, [role="tab"] svg'));
+            var oversizedSvgs = 0;
+            for(var i=0;i<svgs.length;i++){
+              if(!isVis(svgs[i])) continue;
+              var sr = svgs[i].getBoundingClientRect();
+              if(sr.width > 48 || sr.height > 48) oversizedSvgs++;
+            }
+            var ctrls = Array.prototype.slice.call(document.querySelectorAll('button, a, [role="tab"]')).filter(function(el){
+              if(!isVis(el)) return false;
+              var r = el.getBoundingClientRect();
+              return r.width >= 10 && r.height >= 10;
+            }).slice(0, 40);
+            var overlappingControls = 0;
+            for(var a=0;a<ctrls.length;a++){
+              var ra = ctrls[a].getBoundingClientRect();
+              var areaA = ra.width * ra.height;
+              for(var b=a+1;b<ctrls.length;b++){
+                if(ctrls[a].contains(ctrls[b]) || ctrls[b].contains(ctrls[a])) continue;
+                var rb = ctrls[b].getBoundingClientRect();
+                var ix = Math.min(ra.right, rb.right) - Math.max(ra.left, rb.left);
+                var iy = Math.min(ra.bottom, rb.bottom) - Math.max(ra.top, rb.top);
+                if(ix >= 8 && iy >= 8){
+                  var areaB = rb.width * rb.height;
+                  if((ix * iy) / Math.min(areaA, areaB) > 0.30) overlappingControls++;
+                }
+              }
+            }
+            var navs = Array.prototype.slice.call(document.querySelectorAll('nav')).filter(isVis);
+            var duplicateNav = false;
+            for(var n1=0;n1<navs.length && !duplicateNav;n1++){
+              var l1 = Array.prototype.slice.call(navs[n1].querySelectorAll('a, button')).filter(isVis).map(function(e){ return (e.innerText||'').trim().toLocaleLowerCase('tr'); }).filter(function(t){ return t.length >= 2 && t.length <= 24; });
+              var set1 = {};
+              l1.forEach(function(t){ set1[t] = 1; });
+              for(var n2=n1+1;n2<navs.length;n2++){
+                if(navs[n1].contains(navs[n2]) || navs[n2].contains(navs[n1])) continue;
+                var l2 = Array.prototype.slice.call(navs[n2].querySelectorAll('a, button')).filter(isVis).map(function(e){ return (e.innerText||'').trim().toLocaleLowerCase('tr'); }).filter(function(t){ return t.length >= 2 && t.length <= 24; });
+                var seen = {};
+                var shared = 0;
+                l2.forEach(function(t){ if(set1[t] && !seen[t]){ seen[t] = 1; shared++; } });
+                if(shared >= 2){ duplicateNav = true; break; }
+              }
+            }
+            var lowContrastControls = 0;
+            var textNodes = Array.prototype.slice.call(document.querySelectorAll('button, a, h1, h2')).slice(0, 40);
+            for(var k=0;k<textNodes.length;k++){
+              var el = textNodes[k];
+              if(!isVis(el)) continue;
+              var txt = (el.innerText||'').trim();
+              if(txt.length < 2) continue;
+              var fg = parseRgba(getComputedStyle(el).color);
+              var bg = effBg(el);
+              if(fg && bg && fg[3] >= 0.7 && ratio(fg, bg) < 2.6) lowContrastControls++;
+            }
+            return { overflowPx: overflowPx, oversizedSvgs: oversizedSvgs, overlappingControls: overlappingControls, duplicateNav: duplicateNav, lowContrastControls: lowContrastControls };
+          })()`,
+          returnByValue: true,
+        });
+        layout = layoutRes?.result?.value || null;
+      } catch {}
+    }
+
     const issues = [];
     for (const err of pageErrors) {
       issues.push(`JS hatası${err.line ? ` (satır ${err.line})` : ""}: ${err.message}`);
     }
     if (blankScreen) issues.push("Sayfa boş açıldı (metin ve etkileşimli kontrol bulunamadı).");
     if (gameCanvasBroken) issues.push("Oyun sahnesi (<canvas>) yüklenmedi veya görünmez boyutta.");
+    if (failedStyleResources.length) issues.push(`Stil kaynağı yüklenemedi (${failedStyleResources.length}): harici CSS/Tailwind bağımlılığını kaldır.`);
+    if (layout) {
+      if (layout.overflowPx > 8) issues.push(`Mobilde (390px) yatay taşma var (+${layout.overflowPx}px).`);
+      if (layout.oversizedSvgs > 0) issues.push(`Düğme veya menü içinde ${layout.oversizedSvgs} dev SVG ikon (>48px) tespit edildi.`);
+      if (layout.overlappingControls > 0) issues.push(`Mobilde ${layout.overlappingControls} etkileşimli düğme/bağlantı üst üste biniyor.`);
+      if (layout.duplicateNav) issues.push("Aynı anda iki ayrı gezinme (<nav>) çubuğu tekrarlanmış görünüyor.");
+      if (layout.lowContrastControls > 0) issues.push(`${layout.lowContrastControls} başlık veya düğmede aşırı düşük kontrast (<2.6:1) tespit edildi.`);
+    }
 
     return {
       ran: true,
@@ -356,9 +480,11 @@ export async function verifyArtifactRuntime(html, { kind = "app", prompt = "", t
       durationMs: Date.now() - startedAt,
       pageErrors,
       consoleErrors,
+      failedStyleResources,
       blankScreen,
       clickedCount,
       dom,
+      layout,
       issues,
     };
   } catch (err) {
@@ -370,8 +496,10 @@ export async function verifyArtifactRuntime(html, { kind = "app", prompt = "", t
       durationMs: Date.now() - startedAt,
       pageErrors,
       consoleErrors,
+      failedStyleResources,
       blankScreen: false,
       dom: null,
+      layout: null,
       issues: [],
     };
   } finally {
@@ -396,10 +524,31 @@ export function buildRuntimeRepairPrompt(report, { kind = "app" } = {}) {
   if (kind === "game" && report?.dom && (!report.dom.canvas || report.dom.canvas.w < 100 || report.dom.canvas.h < 100)) {
     lines.push("- Oyun <canvas> öğesi görünmez veya boyutsuz. Tam görünür boyut ve requestAnimationFrame çizim döngüsü sağla.");
   }
+  if (Array.isArray(report?.failedStyleResources) && report.failedStyleResources.length) {
+    lines.push(`- Harici stil kaynağı yüklenemedi (${report.failedStyleResources.join(", ")}). Harici cdn.tailwindcss.com / CSS bağımlılığını kaldır ve tüm stilleri yerel <style> içine yaz.`);
+  }
+  const layout = report?.layout;
+  if (layout) {
+    if (layout.overflowPx > 8) {
+      lines.push(`- Mobilde (390px) yatay taşma (+${layout.overflowPx}px) var. Sabit genişlikleri max-width:100% / flex / grid ile düzelt.`);
+    }
+    if (layout.oversizedSvgs > 0) {
+      lines.push(`- Düğme veya menü içinde ${layout.oversizedSvgs} dev SVG ikon (>48px) var. Her satır içi <svg> öğesine sayısal width="20" height="20" ve CSS üst sınırı ekle.`);
+    }
+    if (layout.overlappingControls > 0) {
+      lines.push(`- Mobilde ${layout.overlappingControls} etkileşimli düğme/bağlantı üst üste biniyor. Sabit/yüzen (+) düğmeleri ve konumlandırmayı metin/sekme üstüne binmeyecek şekilde düzelt.`);
+    }
+    if (layout.duplicateNav) {
+      lines.push("- Ekranda aynı bağlantıları içeren iki ayrı <nav> çubuğu aynı anda görünür. Tek bir <nav> bırakıp @media ile duyarlı hâle getir.");
+    }
+    if (layout.lowContrastControls > 0) {
+      lines.push(`- ${layout.lowContrastControls} başlık veya düğmede okunamayacak kadar düşük kontrast (<2.6:1) var. Metin ve zemin renklerini en az 4.5:1 kontrasta çıkar.`);
+    }
+  }
   return [
-    "Bu HTML dosyası gerçek headless Chromium tarayıcısında çalıştırıldığında şu çalışma zamanı sorunları oluştu:",
+    "Bu HTML dosyası gerçek headless Chromium tarayıcısında (1280px masaüstü ve 390px mobil) çalıştırıldığında şu çalışma zamanı/görünüm sorunları oluştu:",
     ...lines,
     "",
-    "Yalnızca bu çalışma zamanı sorunlarını düzelt (null/undefined koruması, eksik değişken/fonksiyon, yanlış DOM seçici, yüklenmeyen canvas/render). Görsel tasarımı, veri modelini ve mevcut özellikleri bozma.",
+    "Yalnızca bu çalışma zamanı ve mobil görünüm sorunlarını düzelt (null/undefined koruması, eksik değişken/fonksiyon, yanlış DOM seçici, yüklenmeyen canvas/render, taşma, dev SVG, üst üste binme, çift menü, düşük kontrast). Mevcut veri modelini ve çalışan özellikleri bozma.",
   ].join("\n");
 }

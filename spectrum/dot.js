@@ -3312,13 +3312,14 @@
           }
         }
         if (composerRoute === "design" && !fromSpeech && text.length >= 4) {
-          const inferredKind = OtiBuild?.detectBuildKind?.(text, selectedGoal || "site") || selectedGoal || "site";
-          const kindLabel = KIND_LABELS[inferredKind] || "Web Sitesi";
+          const curSt = studioBridge.current();
+          const fallbackKind = curSt?.kind || selectedGoal || "app";
+          const inferredKind = OtiBuild?.detectBuildKind?.(text, fallbackKind) || fallbackKind;
+          const kindLabel = KIND_LABELS[inferredKind] || "Uygulama";
           const nowAt = Date.now();
           const userMsg = { id: crypto.randomUUID(), text, at: nowAt, role: "user", channel: "text", final: true };
           setPaneLayout("studio3");
           setMobilePaneTab("design");
-          const curSt = studioBridge.current();
           if (!project && curSt) {
             mergeMessages([userMsg, { id: "oti-design-" + nowAt.toString(36), role: "assistant", channel: "text", at: nowAt + 1, final: true, text: `“${kindLabel}” tasarım güncellemesi uygulanıyor. Yenilenen önizlemeyi sağdaki Tasarım panelinde görebilirsin.` }]);
             studioBridge.run?.(curSt.id, text, { kind: inferredKind }).catch(err => setError(err?.message || "Tasarım güncellemesi başlatılamadı."));

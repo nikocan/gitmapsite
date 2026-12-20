@@ -1778,10 +1778,32 @@ function inspectPreviewQuality(revision){
    if(el.tagName==="IMG"&&el.complete&&el.naturalWidth===0)brokenImages++;
   }
 
+  let oversizedSvgs=0,overlaps=0;
+  for(const svg of body.querySelectorAll("button svg,a svg,nav svg,header svg,[role='tab'] svg")){
+   const sr=svg.getBoundingClientRect();
+   if(sr.width>1&&sr.height>1&&(sr.width>48||sr.height>48)&&style(svg).visibility==="visible")oversizedSvgs++;
+  }
+  const ctrls=Array.from(body.querySelectorAll("button,a,[role='tab']")).filter(el=>{
+   const r=el.getBoundingClientRect(),c=style(el);
+   return r.width>=10&&r.height>=10&&c.visibility==="visible"&&+c.opacity!==0&&c.display!=="none";
+  }).slice(0,40);
+  for(let a=0;a<ctrls.length;a++){
+   const ra=ctrls[a].getBoundingClientRect(),aa=ra.width*ra.height;
+   for(let b=a+1;b<ctrls.length;b++){
+    if(ctrls[a].contains(ctrls[b])||ctrls[b].contains(ctrls[a]))continue;
+    const rb=ctrls[b].getBoundingClientRect();
+    const ix=Math.min(ra.right,rb.right)-Math.max(ra.left,rb.left);
+    const iy=Math.min(ra.bottom,rb.bottom)-Math.max(ra.top,rb.top);
+    if(ix>=8&&iy>=8&&(ix*iy)/Math.min(aa,rb.width*rb.height)>0.3)overlaps++;
+   }
+  }
+
   if(!visible)issues.push({k:"bos",t:"Görünür alanda içerik bulunamadı"});
   if(document.documentElement.scrollWidth>width+4)issues.push({k:"tasma",t:"Yatay taşma: sayfa ekran genişliğini "+(document.documentElement.scrollWidth-width)+" px aşıyor"});
   if(small>4)issues.push({k:"yazi",t:small+" metin 11 px'ten küçük; okunması zor"});
   if(low.size)issues.push({k:"kontrast",t:"Düşük metin kontrastı · "+[...low.values()].join(" · ")});
+  if(oversizedSvgs)issues.push({k:"svg",t:oversizedSvgs+" simge düğmesinde dev SVG (48 px üstü)"});
+  if(overlaps)issues.push({k:"cakisma",t:overlaps+" düğme/bağlantı üst üste biniyor"});
   if(brokenImages)issues.push({k:"gorsel",t:brokenImages+" görsel yüklenemedi"});
   if(resourceErrors)issues.push({k:"kaynak",t:resourceErrors+" kaynak yükleme hatası"});
   report.screens=Array.from(document.querySelectorAll("h1,h2,h3,nav a,nav button")).filter(el=>el.getClientRects().length).slice(0,12).map(el=>el.textContent.trim().slice(0,70));
