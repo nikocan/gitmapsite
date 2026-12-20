@@ -1670,7 +1670,7 @@ Konuşma veya sesle sorun anlatıldığında kişisel ajan alanı otomatik tanı
 
 - **Nerede?** `server/app-functions.mjs` (`app_secrets`, `app_routes`, `app_route_logs`, `serveAppFn`), `server/app-backend.mjs` (`window.GitmappFn`), `server/server.mjs` (`/_fn/:name`, `X-GM-App-Id`/`X-GM-Signature` CORS), `spectrum/seven-tools.js` (`GMDB_SHIM`), `spectrum/publish-center.js` (`pc-fn-secrets-card`), `server/runtime-verifier.mjs`, `server/fullstack-bundle.mjs` (`.env.example` yalnız anahtar adlarını içerir), `server/prompts.mjs`, `server/html-context.mjs`, `server/antigravity-agent.mjs` (`saas-secret-leak`), `server/publish-hosting.mjs` (`secretCount`, `routeCount`, `hasGitmappFnScript`).
 - **Ne yapar?** Uygulama sahipleri üçüncü parti API anahtarlarını (Resend, Slack, Stripe, iyzico vb.) AES-256-GCM şifreli saklar; istemciden `window.GitmappFn.call("rota-adi", payload)` çağrıları bildirimsel `http_proxy` (SSRF korumalı, `https:` zorunlu, `redirect: "manual"`, gizli değer redaksiyonlu) veya `db_action` (`webhook_ingest`, `record_with_audit`, `increment_counter`) rotalarını çalıştırır. Değerler asla düz metin dönmez, `eval`/`vm` kullanılmaz.
-- **Testler.** `node --no-warnings --test server/saas-functions-secrets.test.mjs server/saas-org-rbac.test.mjs server/fullstack-bundle.test.mjs`.
+- **Testler.** `node --no-warnings --test server/app-functions.test.mjs server/saas-org-rbac.test.mjs server/fullstack-bundle.test.mjs`.
 
 ### SaaS Faz 1: Çok Kiracılı Organizasyonlar (`GitmappOrg`), RBAC, Davetler & Şifre Sıfırlama · 9.52.7
 
