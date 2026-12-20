@@ -765,17 +765,21 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   return true;
  }
  React.useLayoutEffect(()=>{flushWebOpen()});
- function acceptWebResearch(payload){
+ function acceptWebResearch(payload,options){
   if(detachRef.current||renderEpoch!==epoch.current||abortRef.current?.signal.aborted||studioSceneKey(account,stRef.current)!==sceneKey)return false;
   const research=window.GitmappStudioWeb?.normalizeResearch(payload);
   if(!research)return false;
+  const runKind=options?.kind||"";
+  const isBuildOrPlan=runKind==="build"||runKind==="plan"||runKind==="update"||runKind==="review";
+  if(isBuildOrPlan&&(research.error||!research.url))return false;
   const key=sceneKey+":"+window.GitmappStudioWeb.resultKey(research);
   if(webResearchSeen.current===key)return true;
   webResearchSeen.current=key;
   setWebPending(null);
   // The explorer owns this reference. Opening it never replaces the project
   // HTML, prompt, design editor draft, Git branch or existing media.
-  openStudioWeb(research.url||research.query||research.sources[0]?.url||research.images[0]?.url,{research,autoPreview:true});
+  const target=isBuildOrPlan?research.url:(research.url||research.query||research.sources[0]?.url||research.images[0]?.url);
+  if(target)openStudioWeb(target,{research,autoPreview:true});
   track("preview_tool",{query:"conversation-web-result",meta:{kind:research.kind,sources:research.sources.length,images:research.images.length,error:!!research.error}});
   return true;
  }
@@ -963,7 +967,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
    const result=await execute(controller.signal,onDelta,(phase,data)=>{
     if(!valid()||controller.signal.aborted)return;
     if(phase==="web-research"){
-     acceptWebResearch(data);
+     acceptWebResearch(data,{kind});
      return;
     }
     if(phase==="activity"){
@@ -984,11 +988,11 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
    if(!valid())return null;
    if(controller.signal.aborted)throw new DOMException("Aborted","AbortError");
    if(kind==="research"){
-    acceptWebResearch(result);
+    acceptWebResearch(result,{kind});
     finish({research:result},undefined,false);
     return result;
    }
-   if(result.webResearch)acceptWebResearch(result.webResearch);
+   if(result.webResearch)acceptWebResearch(result.webResearch,{kind});
    if(result.repoContext?.activeRepo){
     log.workspace={...log.workspace,repo:result.repoContext.activeRepo,branch:result.repoContext.branch||log.workspace.branch,selectedRepos:result.repoContext.selectedRepos||log.workspace.selectedRepos,repoCount:(result.repoContext.selectedRepos||log.workspace.selectedRepos||[]).length,repoRouting:result.repoContext};
     repoRoutingRef.current=result.repoContext;
@@ -1161,7 +1165,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
    if(webIntent.url){
     openStudioWeb(webIntent.url,{autoPreview:true,autoCaptureHint:webIntent.captureNeeds||null});
     try{dispatchEvent(new CustomEvent("gm:magic-panel",{detail:{tab:"web",url:webIntent.url,query:webIntent.query||"",autoCaptureHint:webIntent.captureNeeds||null,autoOpen:true}}))}catch{}
-   }else{
+   }else if(webIntent.inspectOnly){
     beginWebResearch(webIntent);
    }
   }
@@ -2812,13 +2816,12 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
         ${planDoc&&html`<button type="button" class="gm-dock-chip is-accent" onClick=${()=>openDesk("doc",planDoc.id===plan?.docId?null:planDoc)} title="Uygulama planını aç"><${Icon} n="compass" s=${13}/><span>${planDoc.name||"PLAN.md"}</span></button>`}
         ${todoItems.length>0&&html`<button type="button" class="gm-dock-chip" onClick=${()=>chatRef.current?.querySelector(".todo-card,[class*=todo]")?.scrollIntoView({block:"center",behavior:"smooth"})} title="Görev listesine git"><${Icon} n="list" s=${13}/><span>${todoDone}/${todoItems.length} adım</span></button>`}
         ${st.designProfile&&html`<button type="button" class="gm-dock-chip" onClick=${()=>{revealOutput("preview");setDnaOpen(true)}} title="Yakalanan tasarım DNA’sını aç"><${Icon} n="dna" s=${13}/><span>Web DNA</span></button>`}
-        ${chatAway&&html`<button type="button" class="gm-dock-chip" onClick=${scrollChatBottom} title="Son yanıta in"><${Icon} n="arrowDown" s=${13}/><span>En sona git</span></button>`}
        </span>
       </div>
       <span class="gm-dock-help">${window.GitmappInfoHelp?.render?.("studio",{compact:true})}</span>
      </div>`;
     })()}
-    <div class="ws-msgs" id="studio-chat-history" hidden=${focused&&!focusChatOpen} ref=${chatRef} onScroll=${chatScrolled} role="region" aria-label="Stüdyo konuşması">
+    <div class="ws-msgs" id="studio-chat-history" data-more-bottom=${chatAway?"true":undefined} hidden=${focused&&!focusChatOpen} ref=${chatRef} onScroll=${chatScrolled} role="region" aria-label="Stüdyo konuşması">
      <${ConversationTimeline} key=${sceneKey+":"+st.chatId} messages=${st.msgs} scrollRef=${chatRef} running=${busy} isPending=${isToolPending} visible=${workspaceActive&&(!focused||focusChatOpen)}/>${focused&&html`<header class="focus-chat-head"><strong>Sohbet</strong><button type="button" class="ib" aria-label="Sohbet geçmişini kapat" onClick=${()=>{setFocusChatOpen(false);document.getElementById("focus-history-toggle")?.focus()}}><${Icon} n="x" s=${17}/></button></header>`}${flowHead()}${!paneOpen&&st.html&&!st.msgs.some(m=>m.log?.out)&&html`<button type="button" class="studio-resume" aria-label=${(st.title||"Çalışman")+" · Çalışmayı aç"} onClick=${resumeOutput}><${Icon} n="layout" s=${18}/><span><strong>${st.title||"Çalışman"}</strong><small>Önizleme ve tasarım</small></span><b>Çalışmayı aç</b><${Icon} n="arrowRight" s=${15}/></button>`}${!st.msgs.length&&!busy&&!st.html&&!todo&&!plan&&emptyStageGuide(false)}${!st.msgs.length&&!busy&&st.html&&html`${(()=>{const g=st.gitContext,prev=LS.get("nwPrev",null),canPrev=g&&prev&&prev.appId===st.appId&&prev.branch!==g.name&&g.from!==prev.branch;
      return html`<div class="chat-fresh nw is-serene" role="status"><span class="nw-title">Yeni çalışma · ${st.title||"bu proje"}</span>
       <div class="nw-acts">${canPrev&&html`<button type="button" class="lnk" onClick=${()=>studioAct({t:"oturumDal",ad:sessBranchName(st.title),base:prev.branch,into:g.base||"main",fromTitle:prev.title})}>“${scShort(prev.title,34)}” çalışmasının üzerinden başla</button>`}
@@ -2831,9 +2834,8 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
      const nx=pendingWork?[]:resume;
      return nx.length>0&&!input.trim()&&!busy&&!todo?.running&&html`<div class="nx-sugg" role="list" aria-label="Sıradaki adım önerileri" onWheel=${e=>{if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){e.currentTarget.scrollLeft+=e.deltaY}}}>${nx.map(x=>html`<button type="button" role="listitem" class=${"nx-chip"+(x.hot?" hot":"")} key=${x.l} title=${x.p} onClick=${()=>{if(x.act==="review"){review();return}if(x.act==="retry"){retryMsg(lw);return}if(x.act==="continue"){runTodos();return}if(x.act==="forceApply"){if(confirm("Bu sürümde sorun bulundu: "+rejected.why+".\nYine de uygulansın mı? (Geri al ile önceki sürüme dönebilirsin.)")){setVersions(v=>[...v.slice(-9),st.html]);setSt(s=>({...s,html:rejected.html}));setRejected(null)}return}if(x.act==="send"){genRef.current&&genRef.current(x.p);return}setInput(x.p);requestAnimationFrame(()=>{const t=document.querySelector("textarea.gta");t&&t.focus()})}}><${Icon} n=${x.ic||"sparkles"} s=${13}/><span>${x.l}</span>${x.src==="plan"&&html`<em>plan</em>`}</button>`)}</div>`})()}${escCard()}${!busy&&!todo?.running&&(pendTheme&&st.html||todo?.items.length>0)&&html`<div class="sugg">${pendTheme&&st.html&&html`<button type="button" class="chip gm theme-chip" disabled=${busy} onClick=${applyTheme}><${Swatches} t=${themeById(pendTheme)} s=${9}/> “${themeById(pendTheme).name}” tasarımını uygula</button>`}${todo?.items.length>0&&html`<button class="chip" onClick=${()=>setInput(todo.items.find(t=>t.state!=="done")?.title||todo.items.at(-1).title)}>Görevi ayrıntılandır</button>`}</div>`}
     </div>
-    ${chatAway&&!focused&&html`<button type="button" class="gm-scroll-down" aria-label="En alta in" title="En alta in" onClick=${scrollChatBottom}><${Icon} n="arrowDown" s=${16} w=${2}/></button>`}
     <${MagicPromptHost} mode=${magicMode} setMode=${setMagicMode} shape=${magicShape} setShape=${setMagicShape} fullscreen=${canvasFullscreen&&paneOpen} busy=${busy}>
-    <div class=${"ws-in"+(editing?" design-composer":"")}>${(()=>{const capList=window.GitmappCaptureStore?.list?.()||[];return capList.length>0&&html`<div class="gm-studio-cap-pill" role="status"><button type="button" class="chip" onClick=${()=>{const txt=window.GitmappCaptureStore.buildPrompt(capList,"app");if(txt){setInput(p=>(p?p+"\n\n":"")+txt);requestAnimationFrame(()=>document.querySelector("textarea.gta")?.focus())}}}><${Icon} n="sparkles" s=${12}/> ${capList.length} kaynağı ekle</button><button type="button" class="chip" onClick=${()=>{dispatchEvent(new CustomEvent("gm:open-web-capture",{detail:{mode:"tray"}}))}}>Kaynaklar</button></div>`;})()}${queue.length>0&&html`<${QueuedMessagesDock} items=${queue} busy=${busy||!!todo?.running} paused=${queuePaused} onTogglePause=${()=>setQueuePaused(p=>!p)} onEdit=${(id,txt)=>setQueue(x=>updateQueueItem(x,id,{text:txt}))} onMove=${(id,d)=>setQueue(x=>reorderQueueItem(x,id,d))} onRemove=${id=>setQueue(x=>removeQueueItem(x,id))} onClear=${()=>setQueue([])} onLoadToComposer=${item=>{setQueue(x=>removeQueueItem(x,item.id));setInput(item.text||"");requestAnimationFrame(()=>document.querySelector("textarea.gta")?.focus())}} onSendNow=${sendQueuedStudioNow}/>`}${prompt()}</div>
+    <div class=${"ws-in"+(editing?" design-composer":"")}>${chatAway&&!focused&&html`<button type="button" class="gm-scroll-down" aria-label="En alta in" title="En alta in" onClick=${scrollChatBottom}><${Icon} n="arrowDown" s=${16} w=${2}/></button>`}${(()=>{const capList=window.GitmappCaptureStore?.list?.()||[];return capList.length>0&&html`<div class="gm-studio-cap-pill" role="status"><button type="button" class="chip" onClick=${()=>{const txt=window.GitmappCaptureStore.buildPrompt(capList,"app");if(txt){setInput(p=>(p?p+"\n\n":"")+txt);requestAnimationFrame(()=>document.querySelector("textarea.gta")?.focus())}}}><${Icon} n="sparkles" s=${12}/> ${capList.length} kaynağı ekle</button><button type="button" class="chip" onClick=${()=>{dispatchEvent(new CustomEvent("gm:open-web-capture",{detail:{mode:"tray"}}))}}>Kaynaklar</button></div>`;})()}${queue.length>0&&html`<${QueuedMessagesDock} items=${queue} busy=${busy||!!todo?.running} paused=${queuePaused} onTogglePause=${()=>setQueuePaused(p=>!p)} onEdit=${(id,txt)=>setQueue(x=>updateQueueItem(x,id,{text:txt}))} onMove=${(id,d)=>setQueue(x=>reorderQueueItem(x,id,d))} onRemove=${id=>setQueue(x=>removeQueueItem(x,id))} onClear=${()=>setQueue([])} onLoadToComposer=${item=>{setQueue(x=>removeQueueItem(x,item.id));setInput(item.text||"");requestAnimationFrame(()=>document.querySelector("textarea.gta")?.focus())}} onSendNow=${sendQueuedStudioNow}/>`}${prompt()}</div>
     <//>
    </div>
    <${StudioResizer} hidden=${!paneOpen||focused||!canSplit} label="Çalışma alanı genişliği" controls="studio-workspace-pane"

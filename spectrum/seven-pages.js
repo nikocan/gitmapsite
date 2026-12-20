@@ -2498,7 +2498,7 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,canonicalActi
     ["x","Sohbeti kapat",()=>{stopAll();waitRef.current?.r(false);close()}]
    ]}/>
   </${StudioHeader}>
-  <div class="cp-msgs" ref=${chatScrollRef} onScroll=${replyScrolled}>
+  <div class="cp-msgs" data-more-bottom=${hasNewReply?"true":undefined} ref=${chatScrollRef} onScroll=${replyScrolled}>
    <${ConversationTimeline} messages=${msgs} scrollRef=${chatScrollRef} running=${busy} visible=${visible} isPending=${isToolPending}/>
    ${archive.length>0&&html`<details><summary>Önceki cihaz geçmişi · proje bilinmiyor</summary>${archive.map((m,i)=>html`<p key=${i}>${m.content}</p>`)}</details>`}
    ${assistantOpen&&visible&&!msgs.length&&html`<${ProjectBrief} project=${assistantProject?.scope===scope?assistantProject:null} busy=${busy} onDraft=${prompt=>{setT(previous=>[previous.trim(),prompt].filter(Boolean).join("\n\n"));taRef.current?.focus();track("navigation_menu",{query:"assistant-draft"})}} onView=${workspaceAction}/>`}
@@ -2516,8 +2516,8 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,canonicalActi
 
    </div>`}
    <div ref=${endRef}></div></div>
-  ${hasNewReply&&html`<button type="button" class="gm-scroll-down conversation-latest" aria-label="En alta in" title="En alta in" onClick=${latestReply}><${Icon} n="arrowDown" s=${16} w=${2}/></button>`}
   <div class="cp-in">
+   ${hasNewReply&&html`<button type="button" class="gm-scroll-down conversation-latest" aria-label="En alta in" title="En alta in" onClick=${latestReply}><${Icon} n="arrowDown" s=${16} w=${2}/></button>`}
 
    ${modelPicker&&html`<${ModelPicker} anchor=${modelPicker?.anchor} models=${models} auth=${auth} sel=${billing} setSel=${chooseModel} close=${()=>setModelPicker(false)} go=${openTools}/>`}
 

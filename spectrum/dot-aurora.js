@@ -49,7 +49,7 @@
   root.GitmappDotAuroraState = Object.freeze({ resolveState, clampLevel, clampPosition, labels: LABELS });
 
   root.GitmappDotAurora = function ({ React, html }) {
-    function Orb({ state = "idle", level = 0, size = 120, compact = false, className = "" }) {
+    function Orb({ state = "idle", level = 0, size = 120, compact = false, className = "", provider = "", fallback = false, switchSeq = 0 }) {
       const id = React.useId().replace(/[^a-z0-9_-]/gi, "");
       const [visible, setVisible] = React.useState(() => !root.document?.hidden);
       React.useEffect(() => {
@@ -58,11 +58,14 @@
         return () => root.document?.removeEventListener?.("visibilitychange", onVisibility);
       }, []);
       const mood = resolveState(state);
+      const engine = provider === "gemini" || provider === "openai" ? provider : "";
+      const isFallback = !!fallback;
+      const burstSeq = Number.isInteger(switchSeq) && switchSeq > 0 ? switchSeq : 0;
       const energy = ["offline", "paused", "idle", "error"].includes(mood) ? 0 : clampLevel(level);
       const px = Math.max(16, Math.min(360, Number(size) || 120));
       const ref = name => "url(#aurora-" + id + "-" + name + ")";
       return html`<span class=${"gm-aurora-orb" + (compact ? " is-compact" : "") + (className ? " " + className : "")}
-        data-state=${mood} data-visible=${visible ? "true" : "false"} aria-hidden="true"
+        data-state=${mood} data-provider=${engine || undefined} data-fallback=${isFallback ? "true" : undefined} data-switching=${burstSeq > 0 ? "true" : undefined} data-visible=${visible ? "true" : "false"} aria-hidden="true"
         style=${{ "--aurora-size": px + "px", "--aurora-level": energy, "--aurora-scale": 1 + energy * .09 }}>
         <svg class="gm-aurora-object" viewBox="0 0 100 100" width=${px} height=${px} focusable="false" aria-hidden="true" fill="none">
           <defs>
@@ -129,11 +132,34 @@
             <g class="gm-aurora-facets" stroke="var(--aurora-a)" stroke-width=".7" opacity=".65">
               <path d="M24 23L62 16L84 38L72 74L34 86L15 56Z M24 23L72 74L62 16L15 56L84 38L34 86L24 23Z"/>
             </g>
+            <g class="gm-aurora-pattern gm-aurora-pattern-gemini" aria-hidden="true">
+              <path d="M50 22C52.5 38 62 47.5 78 50C62 52.5 52.5 62 50 78C47.5 62 38 52.5 22 50C38 47.5 47.5 38 50 22Z" fill="var(--aurora-d)" fill-opacity=".22" stroke="var(--aurora-a)" stroke-width=".9"/>
+              <circle cx="50" cy="50" r="14" stroke="var(--aurora-d)" stroke-opacity=".45" stroke-width=".6" stroke-dasharray="3 3"/>
+            </g>
+            <g class="gm-aurora-pattern gm-aurora-pattern-openai" aria-hidden="true">
+              <polygon points="50,21 75,35.5 75,64.5 50,79 25,64.5 25,35.5" stroke="var(--aurora-a)" stroke-width="1.05" fill="var(--aurora-b)" fill-opacity=".14"/>
+              <polygon points="50,29 68,39.5 68,60.5 50,71 32,60.5 32,39.5" stroke="var(--aurora-d)" stroke-width=".8" stroke-opacity=".85" transform="rotate(30 50 50)"/>
+              <circle cx="50" cy="50" r="11" stroke="var(--aurora-d)" stroke-width=".95" stroke-opacity=".8"/>
+            </g>
+            <g class="gm-aurora-pattern gm-aurora-pattern-switch" stroke="var(--aurora-d)" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M38 45a13 13 0 0 1 22-4"/>
+              <path d="M57 38l3.5 3.2-4.4 1.2"/>
+              <path d="M62 55a13 13 0 0 1-22 4"/>
+              <path d="M43 62l-3.5-3.2 4.4-1.2"/>
+            </g>
             <ellipse cx="32" cy="26" rx="19" ry="6" transform="rotate(-33 32 26)" fill=${ref("light")} opacity=".85"/>
             <ellipse class="gm-aurora-glint" cx="73" cy="61" rx="13" ry="8" fill=${ref("light")} opacity=".5"/>
           </g>
           <path d="M18 40A34 34 0 0 1 59 17" stroke="#efffff" stroke-opacity=".68" stroke-width="1.15" stroke-linecap="round"/>
           <circle cx="50" cy="50" r="37.7" stroke=${ref("rim")} stroke-width=".55" opacity=".95"/>
+          ${burstSeq > 0 && html`<g key=${"sw-" + burstSeq} class="gm-aurora-switch-burst" aria-hidden="true">
+            <circle class="gm-aurora-switch-ring" cx="50" cy="50" r="39" stroke="var(--aurora-a)" stroke-width="2.2"/>
+            <circle class="gm-aurora-switch-ring is-outer" cx="50" cy="50" r="42" stroke="var(--aurora-d)" stroke-width="1.1"/>
+            <g class="gm-aurora-switch-arcs" stroke="var(--aurora-d)" stroke-width="1.6" stroke-linecap="round">
+              <path d="M20 38a32 32 0 0 1 56-6"/>
+              <path d="M80 62a32 32 0 0 1-56 6"/>
+            </g>
+          </g>`}
         </svg>
       </span>`;
     }
@@ -202,6 +228,14 @@
       if (kind === "resume") {
         return html`<svg ...${common} strokeWidth="1.85">
           <path d="M7.6 5.4a1.2 1.2 0 0 1 1.82-1.03l10 6.6a1.2 1.2 0 0 1 0 2.06l-10 6.6A1.2 1.2 0 0 1 7.6 18.6V5.4Z" fill="currentColor" fillOpacity="0.22"/>
+        </svg>`;
+      }
+      if (kind === "switch" || kind === "fallback") {
+        return html`<svg ...${common} strokeWidth="1.9">
+          <path d="M6.5 9.5A7.5 7.5 0 0 1 18.8 7"/>
+          <path d="M16.2 4.4 19.2 7.2 15.8 9.2"/>
+          <path d="M17.5 14.5A7.5 7.5 0 0 1 5.2 17"/>
+          <path d="M7.8 19.6 4.8 16.8 8.2 14.8"/>
         </svg>`;
       }
       if (kind === "wave" || kind === "live") {

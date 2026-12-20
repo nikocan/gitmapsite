@@ -43,3 +43,45 @@ test("Floating window stays reachable with the keyboard open or pinch-zoom viewp
   assert.equal(invalid.x, 12);
   assert.equal(invalid.y, 12);
 });
+
+test("Orb renders provider/fallback inner patterns, switch burst, and CallIcon switch glyph", () => {
+  const node = (type, props, ...children) => ({ type, props: props || {}, children: children.flat(Infinity).filter(c => c !== null && c !== undefined && c !== false) });
+  const html = (strings, ...values) => {
+    let raw = "";
+    strings.forEach((s, i) => {
+      const val = i < values.length ? values[i] : "";
+      const serialized = val && typeof val === "object" && !Array.isArray(val) ? JSON.stringify(val) : String(val ?? "");
+      raw += s + serialized;
+    });
+    return raw;
+  };
+  const mockReact = { useId: () => "id1", useState: v => [typeof v === "function" ? v() : v, () => {}], useEffect: () => {} };
+  const { Orb, CallIcon } = ctx.GitmappDotAurora({ React: mockReact, html });
+  const geminiMarkup = Orb({ state: "listening", provider: "gemini", fallback: false, switchSeq: 0 });
+  assert.match(geminiMarkup, /data-provider=gemini/);
+  assert.match(geminiMarkup, /gm-aurora-pattern-gemini/);
+  assert.match(geminiMarkup, /gm-aurora-pattern-openai/);
+  assert.match(geminiMarkup, /gm-aurora-pattern-switch/);
+  assert.doesNotMatch(geminiMarkup, /gm-aurora-switch-burst/);
+
+  const fallbackMarkup = Orb({ state: "speaking", provider: "openai", fallback: true, switchSeq: 2 });
+  assert.match(fallbackMarkup, /data-provider=openai/);
+  assert.match(fallbackMarkup, /data-fallback=true/);
+  assert.match(fallbackMarkup, /data-switching=true/);
+  assert.match(fallbackMarkup, /gm-aurora-switch-burst/);
+  assert.match(fallbackMarkup, /gm-aurora-switch-ring/);
+  assert.match(fallbackMarkup, /gm-aurora-switch-arcs/);
+
+  const iconMarkup = CallIcon({ kind: "switch", size: 14 });
+  assert.match(iconMarkup, /gm-call-glyph-switch/);
+
+  const css = fs.readFileSync(new URL("../spectrum/dot-aurora.css", import.meta.url), "utf8");
+  assert.match(css, /\[data-provider="gemini"\]/);
+  assert.match(css, /\[data-provider="openai"\]/);
+  assert.match(css, /\[data-fallback="true"\]/);
+  assert.match(css, /\.gm-voice-switch-badge/);
+  assert.match(css, /@media\(prefers-reduced-motion:reduce\)/);
+  assert.doesNotMatch(css, /#101726|#f9fbff|rgba\(69,100,206|rgba\(106,149,247/);
+  void node;
+});
+

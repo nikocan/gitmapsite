@@ -16,6 +16,7 @@ import {
   ADMIN_NAVIGATION_VIEWS
 } from "./dot-brain.mjs";
 import { createOpenAIRealtimeCall, openAIRealtimeVoice, OPENAI_TRANSCRIPTION_MODEL } from "./openai-realtime.mjs";
+import { createGeminiLiveToken, geminiLiveModel } from "./gemini-live.mjs";
 import { createDotVoiceQuota } from "./dot-voice-quota.mjs";
 import { analyzeLocalBranchRelations } from "./version-control.mjs";
 
@@ -396,7 +397,7 @@ function realtimeDot({ project, studio = false, orchestrate = false, policy = "a
   };
 }
 
-export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, encKey, decKey,
+export function registerDot({ db, route, need, codeAgent, keys, model, geminiKeys = () => [], geminiModel = () => geminiLiveModel(), isAdmin, encKey, decKey,
   chatDot, fallbackChatDot, adminChatDot = null, adminFallbackChatDot = null, adminEngine = null,
   allowLocal = false, clock = Date.now, fetchImpl = fetch, interval = 10000,
   capabilities = null, onReminderDue = null, getInventorySummary = null, onSlaSweep = null, slaInterval = 15 * 60 * 1000,
@@ -462,12 +463,13 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
     if (error?.extra?.scope) {
       return voiceQuota.makeError(error.code, error.message, { ...error.extra, userId, res, unlimited, quota });
     }
+    const label = provider === "gemini-live" ? "Gemini" : "OpenAI";
     const safe = error?.scope === "provider" && Number.isInteger(error.status);
     const status = safe ? error.status : error?.name === "TimeoutError" ? 504 : 502;
     const code = safe ? error.code : "voice_provider_unavailable";
     const retryable = safe ? error.retryable : true;
     const retryAfter = safe ? error.retryAfter : 30;
-    const message = safe ? error.message : "OpenAI ses hizmetine ulaşılamadı. Biraz sonra tekrar dene.";
+    const message = safe ? error.message : `${label} ses hizmetine ulaşılamadı. Biraz sonra tekrar dene.`;
     return voiceQuota.makeError(status, message, { userId, res, unlimited, quota, code, scope: "provider", retryable, retryAfter });
   };
   const follow = userPrefix && registerOtiFollow({ db, route, need, clock, encKey, decKey,
@@ -502,7 +504,7 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
   }));
   const voiceAccount = value => {
     const provider = value || "gitmapp";
-    need(["gitmapp", "openai"].includes(provider), 400, "Sesli görüşme yalnız OpenAI hesabıyla açılır.");
+    need(["gitmapp", "gemini", "openai"].includes(provider), 400, "Sesli görüşme Gitmapp, Gemini veya OpenAI hesabıyla açılır.");
     return provider;
   };
   const threadKey = (project, studio, conversation) => {
@@ -793,16 +795,17 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
       const focused = url.searchParams.get("reminder") || "";
       const queryText = url.searchParams.get("q") || project?.title || "";
       const provider = voiceAccount(url.searchParams.get("provider"));
+      const hasGeminiVoice = typeof geminiKeys === "function" ? geminiKeys(user, provider).length > 0 : false;
       const hasOpenaiVoice = keys(user, provider).length > 0;
       return {
         persona,
         engine: resolveEngine(user),
-        voiceEngine: hasOpenaiVoice ? "openai-realtime" : null,
+        voiceEngine: hasGeminiVoice ? "gemini-live" : hasOpenaiVoice ? "openai-realtime" : null,
         voiceAccount: provider, threadId: pid, conversation: url.searchParams.get("conversation") || "",
         messages: messages(user.id, pid),
         work: workView(user.id, project),
-        voice: hasOpenaiVoice,
-        voiceProviders: { openaiRealtime: hasOpenaiVoice },
+        voice: hasGeminiVoice || hasOpenaiVoice,
+        voiceProviders: { geminiLive: hasGeminiVoice, openaiRealtime: hasOpenaiVoice },
         voiceQuota: voiceQuota.usage(user.id, { unlimited: !!isAdmin?.(user) }),
         tts: typeof ttsAvailable === "function" ? !!ttsAvailable(user, provider) : hasOpenaiVoice,
         myApps: listMyApps(user.id),
@@ -1053,9 +1056,8 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
       return verifyLiveUrl(targetUrl, { fetchImpl, allowLocal });
     }));
 
-    route("POST", basePrefix + "/voice", wrap(async ({ user, body, res }) => {
+    function prepareVoiceSession({ user, body }) {
       const provider = voiceAccount(body.provider);
-      const credentials = keys(user, provider);
       const project = projectFor(body.project, false, user);
       const now = clock();
       const allowWorkspace = adminRoute && !requireUserAuth && !!(capabilities?.workspace || capabilities?.mail);
@@ -1115,6 +1117,12 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
       }
       if (follow) sysContext.otiFollow = follow.context(user);
       const session = realtimeDot({ ...context, sysContext });
+      return { provider, pid, session };
+    }
+
+    route("POST", basePrefix + "/voice", wrap(async ({ user, body, res }) => {
+      const { provider, pid, session } = prepareVoiceSession({ user, body });
+      const credentials = keys(user, provider);
       session.audio.output.voice = openAIRealtimeVoice(body.voice || session.audio.output.voice);
       try {
         const unlimited = !!isAdmin?.(user);
@@ -1126,8 +1134,28 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
         throw providerError(error, "openai-realtime", user.id, res, !!isAdmin?.(user));
       }
     }));
-    route("POST", basePrefix + "/live-token", wrap(() => {
-      need(false, 410, "Bu ses bağlantısı kaldırıldı. Sayfayı yenileyip OpenAI sesli görüşmesini başlat.");
+    route("POST", basePrefix + "/live-token", wrap(async ({ user, body, res }) => {
+      const { provider, pid, session } = prepareVoiceSession({ user, body });
+      const credentials = typeof geminiKeys === "function" ? geminiKeys(user, provider) : [];
+      try {
+        const unlimited = !!isAdmin?.(user);
+        const result = await voiceQuota.run({ userId: user.id, body, provider: "gemini-live", route: basePrefix + "/live-token", res, unlimited }, signal =>
+          createGeminiLiveToken({
+            apiKeys: credentials,
+            model: typeof geminiModel === "function" ? geminiModel() : geminiLiveModel(),
+            instructions: session.instructions,
+            tools: session.tools,
+            voice: body.voice,
+            userId: user.id,
+            resumptionHandle: typeof body.resumptionHandle === "string" ? body.resumptionHandle : "",
+            fetchImpl,
+            signal
+          }));
+        res?.setHeader("Cache-Control", "no-store");
+        return { ...result, voiceAccount: provider, threadId: pid, conversation: body.conversation || "", history: messages(user.id, pid).slice(-20) };
+      } catch (error) {
+        throw providerError(error, "gemini-live", user.id, res, !!isAdmin?.(user));
+      }
     }));
 
     route("POST", basePrefix + "/reminders", wrap(({ user, body }) => {
