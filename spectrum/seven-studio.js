@@ -905,7 +905,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   const mr=window.GitmappMultiRepo?.store?.getState?.()||mrState;
   const routing=repoRoutingRef.current||mr?.routing||null;
   const activeRepoNow=routing?.detectedRepo||st.gitContext?.repo||mr?.activeRepo||"";
-  return {businessSkillIds:projectSkillIds(),source:st.source||undefined,designProfile:st.designProfile||undefined,workspaceRepos:mr?.repos||[],activeRepo:activeRepoNow,repoRouting:routing||undefined,projectContext:{...proje,activeRepo:activeRepoNow||undefined,workspaceRepos:(mr?.repos||[]).map(r=>r.repo),...window.GM_DEVELOPMENT_CONTEXT.build(st,request,[auth.user?.instructions,memoryRule(st.memory),runRef.current.instructions])},settings:{level:levelHint([...st.msgs.filter(m=>m.role==="user"&&m.content).slice(-8).map(m=>String(m.content).slice(0,300)),...(LS.get("cpLast",[])||[]).slice(-4)]),...runRef.current,executionPolicy:policyRef.current,visualReference:!st.html&&(visualReference||st.source==="visual-reference")||undefined,instructions:[memoryRule(st.memory),runRef.current.instructions,skillText(projectSkills),...projectSkills.filter(id=>GitmappSkills.bySkill.has(id)).map(id=>GitmappSkills.skillPrompt(GitmappSkills.bySkill.get(id)))].filter(Boolean).join("\n"),skills:serverSkillIds(),skillFocus:SKILL_FOCUS||undefined},integrations:activeIntegrations(auth.user),connExplicit:prefsRef.current.connAuto===false||undefined,kind:prefsRef.current.kind,kindAuto:!st.html&&st.source!=="visual-reference"&&prefsRef.current.autoKind!==false,provider:isAdmin?(prefsRef.current.provider||"gitmapp"):"gitmapp",model:selectedModel(),autoModel:!isAdmin||prefsRef.current.autoModel!==false,modelLocked:isAdmin&&!prefsRef.current.autoModel&&!!prefsRef.current.model};
+  return {projectId:st.projectId||undefined,businessSkillIds:projectSkillIds(),source:st.source||undefined,designProfile:st.designProfile||undefined,workspaceRepos:mr?.repos||[],activeRepo:activeRepoNow,repoRouting:routing||undefined,projectContext:{...proje,projectId:st.projectId||undefined,activeRepo:activeRepoNow||undefined,workspaceRepos:(mr?.repos||[]).map(r=>r.repo),...window.GM_DEVELOPMENT_CONTEXT.build(st,request,[auth.user?.instructions,memoryRule(st.memory),runRef.current.instructions])},settings:{level:levelHint([...st.msgs.filter(m=>m.role==="user"&&m.content).slice(-8).map(m=>String(m.content).slice(0,300)),...(LS.get("cpLast",[])||[]).slice(-4)]),...runRef.current,executionPolicy:policyRef.current,visualReference:!st.html&&(visualReference||st.source==="visual-reference")||undefined,instructions:[memoryRule(st.memory),runRef.current.instructions,skillText(projectSkills),...projectSkills.filter(id=>GitmappSkills.bySkill.has(id)).map(id=>GitmappSkills.skillPrompt(GitmappSkills.bySkill.get(id)))].filter(Boolean).join("\n"),skills:serverSkillIds(),skillFocus:SKILL_FOCUS||undefined},integrations:activeIntegrations(auth.user),connExplicit:prefsRef.current.connAuto===false||undefined,kind:prefsRef.current.kind,kindAuto:!st.html&&st.source!=="visual-reference"&&prefsRef.current.autoKind!==false,provider:isAdmin?(prefsRef.current.provider||"gitmapp"):"gitmapp",model:selectedModel(),autoModel:!isAdmin||prefsRef.current.autoModel!==false,modelLocked:isAdmin&&!prefsRef.current.autoModel&&!!prefsRef.current.model};
  };
  const spent=j=>{if(j&&j.credits!=null&&auth.user)auth.patch({credits:j.credits})};
  const secs=busy?Math.floor((Date.now()-t0)/1000):0;
@@ -2456,6 +2456,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
    api("POST","/api/conversations/sync",window.GitmappProjectWorkspace.buildConversationSyncPayload({id:nextChatId,project_id:st.projectId||null,session_key:scope,title:st.title||"Yeni sohbet",kind:"dev",branch:st.gitContext?.name||"",work_mode:prefs.mode||"hizli",status:"idle",msgs:[]})).catch(()=>{});
   }
   dispatchEvent(new Event("gm:sessions"));
+  dispatchEvent(new Event("gm:conversations-refresh"));
   requestAnimationFrame(()=>document.querySelector("textarea.gta")?.focus());
   return true;
  }
@@ -2730,15 +2731,16 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   }
   epoch.current++;webResearchSeen.current=null;pendingWebOpen.current=null;setWebPending(null);designEntry.current=null;setFlowOpen({});autoFixed.current=null;setSaved(null);setCcMenu(null);abortRef.current?.abort();abortRef.current=null;jobRef.current=null;
   stopRef.current=true;recRef.current?.abort?.();recRef.current=null;
-  const next={...project,draftId:project.draftId||crypto.randomUUID()};
+  const next={...project,draftId:project.draftId||crypto.randomUUID(),...(project.explicitMsgs?{chatId:project.chatId||crypto.randomUUID()}:{})};
   const key=studioScope(account,next);
   setListening(false);setSaving(false);setBusy(false);setLive("");setPlaceSel(null);setStagePend(null);setDropOn(false);setFlowDropOver(false);setFlowRefs([]);setMediaOpen(false);setPicked(null);setNotes([]);setQa(null);setVersions([]);setAtts([]);setPlan(null);setTodo(null);setVeMode(null);setPendTheme(null);
   window.__gmPendingGen=null;setItemEdit(null);setOutputOpen(!!next.html);setWorkspaceOpen(false);setSceneSmall(false);setSessOpen(false);setCode(false);setCompare(false);setConOpen(false);const nextKey=analysisKey(key,next.chatId);setPlan(LS.get("studioPlan:"+nextKey,null));setTodo(readStudioTodo(nextKey));
   setQueue(LS.get("studioQueue:"+key,[]));setInput(LS.get("studioInput:"+key,""));lastRetry.current=null;proposedTitle.current="";
-  const history=LS.get("studioMsgs:"+key,next.msgs||[]);
-  setSt({...next,msgs:history.map(m=>m.log?.running&&!m.log.job?{...m,log:{...m.log,running:false,cut:true}}:m)});
+  const history=next.explicitMsgs&&Array.isArray(next.msgs)?next.msgs:LS.get("studioMsgs:"+key,next.msgs||[]);
+  const {explicitMsgs:_,...cleanNext}=next;
+  setSt({...cleanNext,msgs:history.map(m=>m.log?.running&&!m.log.job?{...m,log:{...m.log,running:false,cut:true}}:m)});
   // bu cihazda sohbet yoksa hesaptan getir
-  if(!history.length&&auth.user&&(next.appId||next.gitContext)){const ep=epoch.current;api("GET","/api/me/chats?key="+encodeURIComponent(key)).then(j=>{if(ep!==epoch.current||!Array.isArray(j.msgs)||!j.msgs.length)return;setSt(s=>s.msgs.length?s:{...s,msgs:j.msgs.map(m=>m.log?.running?{...m,content:m.content||(m.log.job?"Bu iş başka bir cihazda başladı ve sunucuda tamamlandı; sonuç bu çalışmanın dalına kaydedildi, önizlemede görüyorsun.":""),log:{...m.log,running:false,cut:!m.log.job,elsewhere:!!m.log.job}}:m)})}).catch(()=>{})}
+  if(!next.explicitMsgs&&!history.length&&auth.user&&(next.appId||next.gitContext)){const ep=epoch.current;api("GET","/api/me/chats?key="+encodeURIComponent(key)).then(j=>{if(ep!==epoch.current||!Array.isArray(j.msgs)||!j.msgs.length)return;setSt(s=>s.msgs.length?s:{...s,msgs:j.msgs.map(m=>m.log?.running?{...m,content:m.content||(m.log.job?"Bu iş başka bir cihazda başladı ve sunucuda tamamlandı; sonuç bu çalışmanın dalına kaydedildi, önizlemede görüyorsun.":""),log:{...m.log,running:false,cut:!m.log.job,elsewhere:!!m.log.job}}:m)})}).catch(()=>{})}
  }
  function workOnBranch(gitContext,value){
   if(renderEpoch!==epoch.current||detachRef.current||abortRef.current||busy||todo?.running||sceneWorking)return false;

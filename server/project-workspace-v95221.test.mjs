@@ -188,4 +188,57 @@ test("v9.52.21 sözleşme: sürüm, script yükleme, diyaloglar, K10 ve K2b/K2c 
     craftCss,
     /border-(?:left|inline-start|top|bottom|block-start|block-end)(?:-width)?\s*:\s*[2-9](?:\.\d+)?px/
   );
+  assert.match(pw, /ProjectDetailDialog/);
+  assert.match(pw, /Proje ayarları/);
+  assert.match(pw, /Proje kuralları ve hafızası/);
+  assert.match(html, /ProjectDetailDialog/);
+  assert.match(html, /mergeSessionsWithConversations/);
+  assert.match(html, /gm:conversations-refresh/);
+  assert.match(read("server/server.mjs"), /projectsService\.promptContextForUser/);
+  assert.match(read("server/dot.mjs"), /workspaceProject/);
+  assert.match(read("server/dot-brain.mjs"), /PROJE BAĞLAMI/);
+  assert.match(read("spectrum/dot.js"), /workspaceProjectId/);
+});
+
+test("mergeSessionsWithConversations tekil eşleşmeyi zenginleştirir ve çoklu sohbetleri ayrı satır gösterir", () => {
+  const { mergeSessionsWithConversations } = loadProjectWorkspace();
+  const projectsById = new Map([
+    [
+      "prj_a",
+      {
+        id: "prj_a",
+        title: "Portal",
+        resources: [{ kind: "github_repo", ref: "acme/portal" }],
+      },
+    ],
+  ]);
+
+  const merged = mergeSessionsWithConversations({
+    sessions: [
+      { key: "s_single", name: "Tekil", projectId: null, at: 100, u: 100 },
+      { key: "s_multi", name: "Eski Grup", projectId: "prj_a", at: 200, u: 200 },
+    ],
+    conversations: [
+      { id: "c1", session_key: "s_single", project_id: "prj_a", title: "Tekil", kind: "dev", msg_count: 4, updated: 300 },
+      { id: "c2", session_key: "s_multi", project_id: "prj_a", title: "Giriş ekranı", kind: "dev", msg_count: 2, updated: 500 },
+      { id: "c3", session_key: "s_multi", project_id: "prj_a", title: "Ödeme akışı", kind: "dev", msg_count: 6, updated: 700 },
+      { id: "c4", session_key: "other-device", project_id: "prj_a", title: "Mobilden gelen sohbet", kind: "chat", msg_count: 1, updated: 600 },
+      { id: "c_arch", session_key: "s_arch", project_id: "prj_a", title: "Arşivli", archived: true, updated: 999 },
+    ],
+    projectsById,
+  });
+
+  // Tekil (c1) + Çoklu (c2, c3) + Başka cihazdan (c4) = 4 satır (arşivli hariç)
+  assert.equal(merged.length, 4);
+  assert.equal(merged[0].convId, "c3");
+  assert.equal(merged[0].key, "conv:c3");
+  assert.equal(merged[0].projectName, "Portal");
+  assert.equal(merged[1].convId, "c4");
+  assert.equal(merged[1].git.repo, "acme/portal");
+  assert.equal(merged[2].convId, "c2");
+  const single = merged.find((x) => x.key === "s_single");
+  assert.ok(single);
+  assert.equal(single.convId, "c1");
+  assert.equal(single.projectId, "prj_a");
+  assert.equal(single.msgCount, 4);
 });

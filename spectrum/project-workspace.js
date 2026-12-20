@@ -6,9 +6,21 @@
   "use strict";
 
   const PROJECT_EMOJIS = ["📁", "🚀", "🛍️", "🌐", "🎮", "📱", "🧠", "⚡", "🎨", "🛠️"];
+  const RESOURCE_KIND_LABELS = {
+    github_repo: "GitHub",
+    gitmapp_app: "Uygulama",
+    server: "Sunucu",
+    drive: "Drive",
+    url: "Bağlantı",
+    file: "Dosya"
+  };
 
   function cacheKeyFor(account) {
     return "gm:projects:" + (account || "guest");
+  }
+
+  function convCacheKeyFor(account) {
+    return "gm:convs:" + (account || "guest");
   }
 
   function readCachedProjects(LS, account) {
@@ -21,6 +33,118 @@
     if (!LS || typeof LS.set !== "function") return false;
     const clean = Array.isArray(list) ? list.filter((p) => p && p.id && p.title).slice(0, 100) : [];
     return LS.set(cacheKeyFor(account), clean);
+  }
+
+  function readCachedConversations(LS, account) {
+    if (!LS || typeof LS.get !== "function") return [];
+    const data = LS.get(convCacheKeyFor(account), []);
+    return Array.isArray(data) ? data.filter((c) => c && typeof c === "object" && c.id) : [];
+  }
+
+  function writeCachedConversations(LS, account, list) {
+    if (!LS || typeof LS.set !== "function") return false;
+    const clean = Array.isArray(list) ? list.filter((c) => c && c.id).slice(0, 200) : [];
+    return LS.set(convCacheKeyFor(account), clean);
+  }
+
+  function mergeSessionsWithConversations({ sessions = [], conversations = [], projectsById = null } = {}) {
+    const localList = Array.isArray(sessions) ? sessions.filter((s) => s && s.key) : [];
+    const convList = Array.isArray(conversations) ? conversations.filter((c) => c && c.id && !c.archived) : [];
+    if (!convList.length) return localList;
+
+    const convsBySessionKey = new Map();
+    for (const c of convList) {
+      const sk = String(c.session_key || "").trim();
+      if (!sk) continue;
+      if (!convsBySessionKey.has(sk)) convsBySessionKey.set(sk, []);
+      convsBySessionKey.get(sk).push(c);
+    }
+
+    const resolveProjName = (pid, fallback = "") => {
+      if (pid && projectsById && typeof projectsById.get === "function") {
+        const p = projectsById.get(pid);
+        if (p && p.title) return p.title;
+      }
+      return fallback || "";
+    };
+
+    const result = [];
+    const emittedConvIds = new Set();
+
+    for (const s of localList) {
+      const matching = convsBySessionKey.get(s.key) || [];
+      if (matching.length === 1) {
+        const c = matching[0];
+        emittedConvIds.add(c.id);
+        const pid = c.project_id !== undefined ? c.project_id : (s.projectId || null);
+        result.push({
+          ...s,
+          convId: c.id,
+          projectId: pid,
+          projectName: resolveProjName(pid, s.projectName || ""),
+          msgCount: Number(c.msg_count || 0),
+          at: Math.max(Number(s.at || 0), Number(c.updated || 0)),
+          u: Math.max(Number(s.u || s.at || 0), Number(c.updated || 0))
+        });
+      } else if (matching.length > 1) {
+        // Aynı session_key altında birden fazla sohbet varsa her birini ayrı satır olarak göster
+        for (const c of matching) {
+          emittedConvIds.add(c.id);
+          const pid = c.project_id !== undefined ? c.project_id : (s.projectId || null);
+          result.push({
+            ...s,
+            key: "conv:" + c.id,
+            convId: c.id,
+            sessionKey: c.session_key || s.key,
+            projectId: pid,
+            projectName: resolveProjName(pid, s.projectName || ""),
+            name: c.title || s.name || "Yeni sohbet",
+            kind: c.kind || s.kind || "dev",
+            status: c.status || s.status || "idle",
+            branch: c.branch || s.git?.name || "",
+            msgCount: Number(c.msg_count || 0),
+            unread: !!c.unread,
+            at: Number(c.updated || s.at || 0),
+            u: Number(c.updated || s.u || s.at || 0),
+            fromServer: true
+          });
+        }
+      } else {
+        result.push(s);
+      }
+    }
+
+    for (const c of convList) {
+      if (emittedConvIds.has(c.id)) continue;
+      const pid = c.project_id || null;
+      const pName = resolveProjName(pid, "");
+      const proj = pid && projectsById && typeof projectsById.get === "function" ? projectsById.get(pid) : null;
+      const appRes = proj && Array.isArray(proj.resources) ? proj.resources.find((r) => r.kind === "gitmapp_app") : null;
+      const repoRes = proj && Array.isArray(proj.resources) ? proj.resources.find((r) => r.kind === "github_repo") : null;
+      result.push({
+        key: "conv:" + c.id,
+        convId: c.id,
+        sessionKey: c.session_key || "",
+        projectId: pid,
+        projectName: pName,
+        appId: appRes ? appRes.ref : null,
+        git: repoRes ? { source: "github", repo: repoRes.ref, name: c.branch || "main" } : null,
+        name: c.title || "Yeni sohbet",
+        title: c.title || "Yeni sohbet",
+        prompt: c.preview || "",
+        kind: c.kind || "chat",
+        status: c.status || "idle",
+        branch: c.branch || "",
+        msgCount: Number(c.msg_count || 0),
+        unread: !!c.unread,
+        at: Number(c.updated || c.created || 0),
+        u: Number(c.updated || c.created || 0),
+        fromServer: true
+      });
+    }
+
+    result.sort((a, b) => Number(b.u || b.at || 0) - Number(a.u || a.at || 0));
+    return result;
   }
 
   function resolveNewChatAction(input = {}) {
@@ -513,24 +637,290 @@
       `;
     }
 
+    function ProjectDetailDialog({
+      open,
+      project = null,
+      auth,
+      myApps = [],
+      onClose,
+      onUpdated,
+      onDeleted
+    }) {
+      const dialogRef = useNativeDialog(open, onClose);
+      const [title, setTitle] = useState("");
+      const [emoji, setEmoji] = useState("📁");
+      const [description, setDescription] = useState("");
+      const [defaultMode, setDefaultMode] = useState("hizli");
+      const [memory, setMemory] = useState("");
+      const [resources, setResources] = useState([]);
+      const [addKind, setAddKind] = useState("github_repo");
+      const [addRef, setAddRef] = useState("");
+      const [busy, setBusy] = useState(false);
+      const [resBusy, setResBusy] = useState(false);
+      const [confirmDelete, setConfirmDelete] = useState(false);
+      const [err, setErr] = useState("");
+
+      useEffect(() => {
+        if (!open || !project) return;
+        setTitle(String(project.title || ""));
+        setEmoji(project.emoji || "📁");
+        setDescription(String(project.description || ""));
+        setDefaultMode(["hizli", "planli", "ajan"].includes(project.default_mode) ? project.default_mode : "hizli");
+        setMemory(String(project.memory || ""));
+        setResources(Array.isArray(project.resources) ? project.resources : []);
+        setAddKind("github_repo");
+        setAddRef("");
+        setConfirmDelete(false);
+        setErr("");
+        setBusy(false);
+        setResBusy(false);
+      }, [open, project?.id]);
+
+      if (!open || !project) return null;
+
+      const isLocal = !!project.localOnly || !auth?.user || typeof api !== "function";
+
+      async function handleAddResource() {
+        const cleanRef = String(addRef || "").trim();
+        if (!cleanRef) {
+          setErr("Eklenecek kaynak bilgisini gir.");
+          return;
+        }
+        setResBusy(true);
+        setErr("");
+        try {
+          const pickedApp = addKind === "gitmapp_app" ? (myApps || []).find((a) => a.id === cleanRef) : null;
+          const label = pickedApp?.title || cleanRef;
+          if (!isLocal) {
+            const data = await api("POST", `/api/projects/${encodeURIComponent(project.id)}/resources`, {
+              kind: addKind,
+              ref: cleanRef,
+              label
+            });
+            setResources(Array.isArray(data?.project?.resources) ? data.project.resources : []);
+            if (data?.project) onUpdated?.(data.project);
+          } else {
+            const next = [...resources, { id: "lres_" + Math.random().toString(36).slice(2, 9), kind: addKind, ref: cleanRef, label }];
+            setResources(next);
+            onUpdated?.({ ...project, resources: next });
+          }
+          setAddRef("");
+          toast?.("Kaynak projeye eklendi");
+        } catch (error) {
+          setErr(error?.message || "Kaynak eklenemedi.");
+        } finally {
+          setResBusy(false);
+        }
+      }
+
+      async function handleRemoveResource(resItem) {
+        if (!resItem) return;
+        setResBusy(true);
+        setErr("");
+        try {
+          if (!isLocal) {
+            const data = await api("DELETE", `/api/projects/${encodeURIComponent(project.id)}/resources/${encodeURIComponent(resItem.id)}`);
+            setResources(Array.isArray(data?.project?.resources) ? data.project.resources : []);
+            if (data?.project) onUpdated?.(data.project);
+          } else {
+            const next = resources.filter((r) => r.id !== resItem.id);
+            setResources(next);
+            onUpdated?.({ ...project, resources: next });
+          }
+        } catch (error) {
+          setErr(error?.message || "Kaynak kaldırılamadı.");
+        } finally {
+          setResBusy(false);
+        }
+      }
+
+      async function handleSave(e) {
+        e.preventDefault();
+        const cleanTitle = title.replace(/\s+/g, " ").trim();
+        if (!cleanTitle) {
+          setErr("Proje adı boş olamaz.");
+          return;
+        }
+        setBusy(true);
+        setErr("");
+        try {
+          if (!isLocal) {
+            const data = await api("PATCH", `/api/projects/${encodeURIComponent(project.id)}`, {
+              title: cleanTitle,
+              emoji,
+              description: description.trim(),
+              default_mode: defaultMode,
+              memory: memory.trim()
+            });
+            if (data?.project) onUpdated?.(data.project);
+          } else {
+            onUpdated?.({
+              ...project,
+              title: cleanTitle,
+              emoji,
+              description: description.trim(),
+              default_mode: defaultMode,
+              memory: memory.trim(),
+              resources,
+              updated: Date.now()
+            });
+          }
+          toast?.("Proje ayarları kaydedildi");
+          onClose?.();
+        } catch (error) {
+          setErr(error?.message || "Proje ayarları kaydedilemedi.");
+        } finally {
+          setBusy(false);
+        }
+      }
+
+      async function handleDelete() {
+        if (!confirmDelete) {
+          setConfirmDelete(true);
+          return;
+        }
+        setBusy(true);
+        setErr("");
+        try {
+          if (!isLocal) {
+            await api("DELETE", `/api/projects/${encodeURIComponent(project.id)}`);
+          }
+          toast?.(`“${project.title}” silindi · bağlı sohbetler korundu`);
+          onDeleted?.(project.id);
+          onClose?.();
+        } catch (error) {
+          setErr(error?.message || "Proje silinemedi.");
+        } finally {
+          setBusy(false);
+        }
+      }
+
+      return html`
+        <dialog
+          ref=${dialogRef}
+          class="ag-proj-dialog is-wide"
+          closedby="any"
+          aria-labelledby="ag-proj-detail-title"
+          onClick=${(e) => { if (e.target === e.currentTarget) onClose?.(); }}
+        >
+          <form class="ag-proj-dialog-card" onSubmit=${handleSave}>
+            <header class="ag-proj-dialog-head">
+              <h2 id="ag-proj-detail-title">Proje ayarları</h2>
+              <button type="button" class="ib" aria-label="Kapat" onClick=${onClose}>
+                <${Icon} n="x" s=${16}/>
+              </button>
+            </header>
+            <div class="ag-proj-dialog-body">
+              <label class="ag-proj-field">
+                <span>Proje adı</span>
+                <input type="text" maxLength="120" aria-label="Proje adı" value=${title} onInput=${(e) => setTitle(e.target.value)}/>
+              </label>
+              <div class="ag-proj-field">
+                <span>Simge</span>
+                <div class="ag-proj-emojis" role="radiogroup" aria-label="Proje simgesi">
+                  ${PROJECT_EMOJIS.map((em) => html`
+                    <button type="button" key=${em} role="radio" aria-checked=${emoji === em} aria-label=${"Simge " + em} class=${"ag-proj-emoji-btn" + (emoji === em ? " is-on" : "")} onClick=${() => setEmoji(em)}>${em}</button>
+                  `)}
+                </div>
+              </div>
+              <label class="ag-proj-field">
+                <span>Açıklama</span>
+                <input type="text" maxLength="500" aria-label="Proje açıklaması" placeholder="Projenin kısa amacı" value=${description} onInput=${(e) => setDescription(e.target.value)}/>
+              </label>
+              <label class="ag-proj-field">
+                <span>Varsayılan çalışma modu</span>
+                <select aria-label="Varsayılan çalışma modu" value=${defaultMode} onChange=${(e) => setDefaultMode(e.target.value)}>
+                  <option value="hizli">Hızlı</option>
+                  <option value="planli">Plan</option>
+                  <option value="ajan">Ajan</option>
+                </select>
+              </label>
+
+              <div class="ag-proj-field">
+                <span>Bağlı kaynaklar</span>
+                ${resources.length > 0 ? html`
+                  <div class="ag-proj-res-list" role="list" aria-label="Bağlı proje kaynakları">
+                    ${resources.map((r) => html`
+                      <div key=${r.id || (r.kind + ":" + r.ref)} class="ag-proj-res-item" role="listitem">
+                        <span class="ag-proj-res-kind">${RESOURCE_KIND_LABELS[r.kind] || r.kind}</span>
+                        <span class="ag-proj-res-label" title=${r.ref}>${r.label || r.ref}</span>
+                        <button type="button" class="ib" aria-label="Kaynağı kaldır" title="Kaynağı kaldır" disabled=${resBusy} onClick=${() => handleRemoveResource(r)}>
+                          <${Icon} n="trash" s=${14}/>
+                        </button>
+                      </div>
+                    `)}
+                  </div>
+                ` : html`<p class="ag-proj-empty">Henüz bağlı kaynak yok.</p>`}
+                <div class="ag-proj-add-row">
+                  <select aria-label="Kaynak türü" value=${addKind} onChange=${(e) => { setAddKind(e.target.value); setAddRef(""); }}>
+                    <option value="github_repo">GitHub</option>
+                    <option value="gitmapp_app">Uygulama</option>
+                    <option value="server">Sunucu</option>
+                    <option value="drive">Drive</option>
+                    <option value="url">Bağlantı</option>
+                    <option value="file">Dosya</option>
+                  </select>
+                  ${addKind === "gitmapp_app" ? html`
+                    <select aria-label="Kaynak adresi" value=${addRef} onChange=${(e) => setAddRef(e.target.value)}>
+                      <option value="">Uygulama seç…</option>
+                      ${(myApps || []).map((a) => html`<option key=${a.id} value=${a.id}>${a.title || "Adsız proje"}</option>`)}
+                    </select>
+                  ` : html`
+                    <input type="text" aria-label="Kaynak adresi" placeholder=${addKind === "github_repo" ? "ör. kullanici/proje" : addKind === "url" ? "https://ornek.com" : "Kaynak adı veya yolu"} value=${addRef} onInput=${(e) => setAddRef(e.target.value)}/>
+                  `}
+                  <button type="button" class="btn g s" disabled=${resBusy || !addRef.trim()} onClick=${handleAddResource}>Ekle</button>
+                </div>
+              </div>
+
+              <label class="ag-proj-field">
+                <span>Proje kuralları ve hafızası</span>
+                <textarea class="ag-proj-textarea" rows="4" maxLength="6000" aria-label="Proje kuralları ve hafızası" placeholder="Bu projede uyulacak kuralları, tasarım tercihlerini veya önemli notları yaz…" value=${memory} onInput=${(e) => setMemory(e.target.value)}></textarea>
+                <small class="ag-proj-hint">Bu kurallar bu projedeki tüm Stüdyo ve Oti sohbetlerine otomatik olarak eklenir.</small>
+              </label>
+
+              ${err && html`<p class="ag-proj-err" role="alert">${err}</p>`}
+            </div>
+            <footer class="ag-proj-dialog-foot is-split">
+              <button type="button" class=${"btn g s" + (confirmDelete ? " ag-proj-del-confirm" : "")} disabled=${busy} onClick=${handleDelete}>
+                ${confirmDelete ? "Silmeyi onayla" : "Projeyi sil"}
+              </button>
+              <div class="ag-proj-foot-right">
+                <button type="button" class="btn g s" onClick=${onClose} disabled=${busy}>Vazgeç</button>
+                <button type="submit" class="btn s" disabled=${busy}>${busy ? "Kaydediliyor…" : "Kaydet"}</button>
+              </div>
+            </footer>
+          </form>
+        </dialog>
+      `;
+    }
+
     return {
       ProjectCreateDialog,
       MoveToProjectDialog,
+      ProjectDetailDialog,
+      RESOURCE_KIND_LABELS,
       resolveNewChatAction,
       mergeSidebarProjects,
+      mergeSessionsWithConversations,
       buildConversationSyncPayload,
       readCachedProjects,
-      writeCachedProjects
+      writeCachedProjects,
+      readCachedConversations,
+      writeCachedConversations
     };
   }
 
   root.GitmappProjectWorkspace = {
     PROJECT_EMOJIS,
+    RESOURCE_KIND_LABELS,
     resolveNewChatAction,
     mergeSidebarProjects,
+    mergeSessionsWithConversations,
     buildConversationSyncPayload,
     readCachedProjects,
     writeCachedProjects,
+    readCachedConversations,
+    writeCachedConversations,
     create
   };
 })(typeof window !== "undefined" ? window : globalThis);
