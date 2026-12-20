@@ -679,7 +679,7 @@
       const effectiveHtml = targetRepoFull
         ? (previewRes?.html || (!isDifferentRepo ? activeHtml : ""))
         : (previewRes?.html || activeHtml || "");
-      const blockedWithoutPreview = Boolean(isDifferentRepo && !effectiveHtml);
+      const blockedWithoutPreview = Boolean(targetRepoFull && !effectiveHtml);
 
       async function injectConnector(connector) {
         if (!auth?.user) { openAuth?.("Bağdaştırıcı eklemek için giriş yap."); return; }

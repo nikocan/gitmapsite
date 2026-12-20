@@ -243,8 +243,8 @@
 
     function DotButton({ project, compact = false }) {
       return html`<button type="button" class=${compact ? "composer-mic gm-dot-launch" : "btn ghost gm-dot-launch"}
-        aria-label="Oti" title="Oti" onClick=${e => openDot(project, e.currentTarget)}>
-        <${Orb} size=${28} compact=${true}/> ${!compact && "Oti"}
+        aria-label="Oti’yi aç" title="Oti" onClick=${e => openDot(project, e.currentTarget)}>
+        <${Orb} size=${28} compact=${true}/>
       </button>`;
     }
 
@@ -4877,7 +4877,7 @@
           <div class="oti-brand"><strong>Gitmapp</strong><button type="button" aria-label="Menüyü gizle" onClick=${()=>setRail(false)}><${Icon} n="chevLeft" s=${20}/></button></div>
           <label><${Icon} n="search" s=${18}/><input type="search" aria-label="Sohbet ve proje ara" placeholder="Ara" value=${filter} onInput=${e=>setFilter(e.target.value)}/></label>
           <div class="oti-rail-list" onScroll=${e => { const on = e.currentTarget.scrollTop > 10; if (on !== railScrolled) setRailScrolled(on); }}>
-            ${!filter&&html`<button type="button" aria-current="page" onClick=${()=>{setCanvasOpen(false);fold()}}><${DotMark} size=${23}/>Oti</button>
+            ${!filter&&html`<button type="button" aria-current="page" onClick=${()=>{setCanvasOpen(false);fold()}}><${DotMark} size=${23}/>Sohbet</button>
               ${[...(endpoint?[["bell","Bildirimler"+(unread?" · "+unread:""),()=>{setRail(false);setRemindersOpen(true)}]]:[]),["radar","Arka Plan Takibi"+(localActivity.some(x=>x.level==="error")?" · !":""),()=>{setRail(false);setDiagOpen(true)}],["layers","Çalışmalarım",()=>go("uygulamalarim")],["globe","Haberler",()=>go("gunluk")],["edit","Notlar",()=>{fold();openCanvasSection("notes")}],["mail","Posta",()=>go("posta")],...(stageApi?[["kanban","Sunumlar",()=>{fold();stageApi.openStage("sunum")}]]:[]),["link","Bağlantılar",()=>{fold();showService()}],["sliders","Özelleştir",()=>{fold();setMenu("colors")}]].map(([icon,name,fn])=>html`<button type="button" key=${name} onClick=${fn}><${Icon} n=${icon} s=${20}/>${name}</button>`)}`}
             ${!filter && ((liveOpenDevs?.summary?.activeCount || 0) > 0 || studio?.busy) && html`<div class="thread-active-group" aria-label="Aktif geliştirmeler">
               <div class="thread-active-group-title">Aktif geliştirmeler</div>

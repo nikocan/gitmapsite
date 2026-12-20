@@ -84,14 +84,14 @@
 <link rel="stylesheet" href="spectrum/search-fields.css?v=9.52.9">
 <link rel="stylesheet" href="spectrum/gemini-purity.css?v=9.52.18">
 <link rel="stylesheet" href="spectrum/studio-seven.css?v=9.50.5">
-<link rel="stylesheet" href="spectrum/studio-craft.css?v=9.50.7">
+<link rel="stylesheet" href="spectrum/studio-craft.css?v=9.52.21">
 <link rel="stylesheet" href="spectrum/home-3d.css?v=9.27.2">
 <link rel="stylesheet" href="spectrum/daily-briefing.css?v=9.52.9">
-<link rel="stylesheet" href="spectrum/studio-eight.css?v=9.50.7">
+<link rel="stylesheet" href="spectrum/studio-eight.css?v=9.52.21">
 <link rel="stylesheet" href="spectrum/night-stage.css?v=9.50.5">
 <link rel="stylesheet" href="spectrum/creator-gallery.css?v=9.43.1">
 <link rel="stylesheet" href="spectrum/assistant-chat.css?v=9.52.15">
-<link rel="stylesheet" href="spectrum/oti.css?v=9.52.20">
+<link rel="stylesheet" href="spectrum/oti.css?v=9.52.21">
 <link rel="stylesheet" href="spectrum/studio-delivery.css?v=9.52.9">
 <link rel="stylesheet" href="spectrum/apple-50-showcase.css?v=9.52.5">
 <link rel="stylesheet" href="spectrum/discovery-refresh.css?v=9.52.9">
@@ -106,10 +106,10 @@
 <link rel="stylesheet" href="spectrum/unified.css?v=9.50.11">
 <link rel="stylesheet" href="spectrum/gitmapp-sahne.css?v=9.22.0">
 <link rel="stylesheet" href="spectrum/visual-guide.css?v=9.50.10">
-<link rel="stylesheet" href="spectrum/serene-studio.css?v=9.52.18">
+<link rel="stylesheet" href="spectrum/serene-studio.css?v=9.52.21">
 <link rel="stylesheet" href="spectrum/studio-v3.css?v=9.52.18">
 <link rel="stylesheet" href="spectrum/oti-flow.css?v=9.52.9">
-<link rel="stylesheet" href="spectrum/oti-workspace.css?v=9.52.18">
+<link rel="stylesheet" href="spectrum/oti-workspace.css?v=9.52.21">
 <link rel="stylesheet" href="spectrum/mobile-chatgpt-shell.css?v=9.52.1">
 </head>
 <body>
@@ -156,15 +156,15 @@
 <script src="spectrum/openai-realtime.js?v=9.0.0"></script>
 <script src="spectrum/gemini-live.js?v=9.52.19"></script>
 <script src="spectrum/dot-audio.js?v=9.52.19"></script>
-<script src="spectrum/dot-spatial.js?v=9.24.0"></script>
-<script src="spectrum/dot-call.js?v=9.50.7"></script>
+<script src="spectrum/dot-spatial.js?v=9.52.21"></script>
+<script src="spectrum/dot-call.js?v=9.52.21"></script>
 <script src="spectrum/dot-stage.js?v=9.0.3"></script>
 <script src="spectrum/touch-gestures.js?v=9.52.16"></script>
 <script src="spectrum/connect-pane.js?v=9.0.0"></script>
 <script src="spectrum/work-panel.js?v=9.24.0"></script>
 <script src="spectrum/oti-flow.js?v=9.36.0"></script>
 <script src="spectrum/studio-web-intent.js?v=9.52.18"></script>
-<script src="spectrum/right-web-panel.js?v=9.52.18"></script>
+<script src="spectrum/right-web-panel.js?v=9.52.21"></script>
 <script src="spectrum/workspace-context-bar.js?v=9.27.0"></script>
 <script src="spectrum/multi-repo.js?v=9.52.15"></script>
 <script src="spectrum/studio-controls.js?v=8.5.1"></script>
@@ -174,11 +174,11 @@
 <script src="spectrum/oti-build-guide.js?v=9.51.0"></script>
 <script src="spectrum/editorial-showcase.js?v=9.51.0"></script>
 <script src="spectrum/gitmapp-store-page.js?v=9.52.0"></script>
-<script src="spectrum/dot.js?v=9.52.20"></script>
+<script src="spectrum/dot.js?v=9.52.21"></script>
 <script src="spectrum/agent-mcp-actions.js?v=9.37.0"></script>
 <script src="spectrum/antigravity-flow.js?v=9.52.15"></script>
 <script src="spectrum/work-journal.js?v=9.0.2"></script>
-<script src="spectrum/studio-eight.js?v=9.26.0"></script>
+<script src="spectrum/studio-eight.js?v=9.52.21"></script>
 <script src="spectrum/night-projects.js?v=8.3.0"></script>
 <script src="spectrum/discovery-demos.js?v=8.1.0"></script>
 <script src="spectrum/editions.js?v=8.5.0"></script>
@@ -237,7 +237,7 @@ const ROUTE_BUNDLES={
  "code-workspace":{css:["spectrum/code-workspace.css?v=9.52.9"],js:["spectrum/code-workspace.js?v=9.24.0"]},
  "server-workspace":{css:["spectrum/server-workspace.css?v=9.52.18"],js:["spectrum/server-workspace.js?v=9.52.14"]},
  "github-panel":{css:["spectrum/github-panel.css?v=9.43.1"],js:["spectrum/github-panel.js?v=9.6.0"]},
- "repo-pipeline":{css:["spectrum/repo-pipeline.css?v=9.52.21"],js:["spectrum/repo-pipeline.js?v=9.52.21"]},
+ "repo-pipeline":{css:["spectrum/repo-pipeline.css?v=9.52.22"],js:["spectrum/repo-pipeline.js?v=9.52.22"]},
  "reports":{css:["./skills/reports.css?v=9.52.9"],js:["skills/reports-panel.js?v=9.25.0"]},
  "agent-hub":{css:["./skills/agent-hub.css?v=9.52.9"],js:["skills/agent-templates.js?v=6279","skills/agent-hub.js?v=9.25.0"]},
  "core-agent":{css:["./skills/core.css?v=9.52.9"],js:["skills/gov-panel.js?v=660","skills/core-panel.js?v=9.25.0"]},
@@ -353,12 +353,16 @@ const ContentReportDialog=p=>p.open?React.createElement(LazyContentReportDialog,
 const AdminComplianceReports=lazyView("download-legal",()=>getGmDlLegal()?.AdminComplianceReports,"Uyumluluk raporları yükleniyor…");
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.52.21";
+const VERSION="9.52.22";
 const CHANGELOG=[
+ {v:"9.52.22",date:"2026-12-20",items:[
+  "GitHub Depo Hattı'nda başka bir depo seçildiğinde veya doğrudan önizleme alınamadığında (ör. 1,5 MB sınırını aşan çok dosyalı depolar) önceki açık projenin (ör. oyun) HTML'inin ve oturumunun üzerine yazılması engellendi; yeni depo kaynak bilgisiyle ayrı bir çalışma alanında açılır ve önceki çalışman korunur.",
+  "Doğrudan önizleme başarısız olduğunda hem Depo Hattı hem GitHub İçe Aktarma penceresinde Tek Dosya Önizlemeye Çevir, Etkileşimli Prototip Üret ve varsa başka HTML sayfası seçimi artık görünür; çok dosyalı sunuculu depolarda Kod Ajanı önerisi ve tek tıkla Kod Ajanı'na geçiş eklendi.",
+  "Seçili depo için önizleme oluşmadan bağdaştırıcı ekleme, masaüstü paketleme, Yapılacaklara Aktar ve Stüdyo'da Aç ve Başlat kapatıldı; gerçek Headless Chrome E2E testi eklendi."
+ ]},
  {v:"9.52.21",date:"2026-12-20",items:[
-  "GitHub Depo Hattı'nda başka bir depo seçildiğinde ve doğrudan önizleme alınamadığında (ör. 1,5 MB sınırını aşan çok dosyalı depolar) önceki açık projenin (ör. oyun) HTML'inin ve oturumunun üzerine yazılması engellendi; yeni depo artık ayrı bir çalışma alanında açılır ve önceki çalışman korunur.",
-  "Doğrudan önizleme başarısız olduğunda Tek Dosya Önizlemeye Çevir, Etkileşimli Prototip Üret ve varsa başka HTML sayfası seçimi artık görünür; çok dosyalı sunuculu depolarda Kod Ajanı önerisi ve tek tıkla Kod Ajanı'na geçiş eklendi.",
-  "Bağdaştırıcı ekleme ve masaüstü paketleme işlemleri, farklı bir depo seçiliyken önizleme oluşmadan önceki projenin koduna uygulanmıyor."
+  "İstem çubuğundaki sesli arama düğmesinden ‘Oti’ yazısı kaldırıldı; düğme artık 36×36 px sade, yuvarlak simge düğmesi olarak görünür (yalnızca görüşme aktifken ‘Canlı’ olarak genişler).",
+  "Uygulama genelinde tek başına duran görünür ‘Oti’ etiketleri temizlendi: mobil üst başlık ve sol menüde ‘Sohbet’, web panelindeki gönderme kısayollarında ‘Oti’ye gönder’, sesli görüşme başlığında ‘Sesli Görüşme’, geniş sahnede ‘Çalışma Sahnesi’ ve asistan ayar/rehber başlıklarında ‘Sesli Asistan’ kullanıldı."
  ]},
  {v:"9.52.20",date:"2026-12-20",items:[
   "Bildirimler açılmama hatası giderildi: biten, yarım kalan ve başarısız Stüdyo işleri artık oturum geçmişinde (lastJob, jobs) tutulur; bir bildirime dokununca ilgili proje doğrudan açılır, bağlı proje bulunamazsa sabit uyarı şeridinde ‘Projelerim’i aç’ düğmesi çıkar.",
@@ -2310,15 +2314,15 @@ function deployProfile(repo,pkg){
 
 /* ================= BİLEŞENLER ================= */
 </script>
-<script src="spectrum/seven-workspace.js?v=9.52.7"></script>
+<script src="spectrum/seven-workspace.js?v=9.52.21"></script>
 <script>const {InfoHelp}=window.GitmappInfoHelp.makeComponent({React,html,Icon});</script>
-<script src="spectrum/seven-tools.js?v=9.52.18"></script>
+<script src="spectrum/seven-tools.js?v=9.52.21"></script>
 <script src="spectrum/studio-delivery.js?v=9.24.0"></script>
 <script src="spectrum/project-qr.js?v=9.33.0"></script>
 <script src="spectrum/mobile-transfer.js?v=9.52.7"></script>
-<script src="spectrum/seven-studio.js?v=9.52.21"></script>
+<script src="spectrum/seven-studio.js?v=9.52.22"></script>
 <script src="spectrum/seven-catalog.js?v=9.52.7"></script><script src="spectrum/start-showcase.js?v=9.29.0"></script>
-<script src="spectrum/seven-pages.js?v=9.52.21"></script>
+<script src="spectrum/seven-pages.js?v=9.52.22"></script>
 <script>
 const getPublishCenterMod=()=>_lazyMods.publishCenter||(_lazyMods.publishCenter=window.GitmappPublishCenter?window.GitmappPublishCenter({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m})),API,getToken:()=>TOK.get(),getBusiness,STORE_CATS2,slugify2,ONB,GS,AppIcon,GuideLink,Assistant,RadarReview,UiDialog}):null);
 const PublishCenter=lazyView("publish-center",()=>getPublishCenterMod()?.PublishCenter,"Yayın Merkezi yükleniyor…");
@@ -3916,7 +3920,7 @@ function App(){
    return html`<header class="work-bar" data-navigation=${adminBar?"admin":"workspace"} ref=${workBarRef} aria-label="Çalışma alanı seçimi">
    <div class="gm-wb-left">
     <button type="button" class="ib work-mobile" aria-label=${drawerNavigation.matches?"Ana menüyü aç":compact?"Sol menüyü aç":"Sol menüyü kapat"} title="Dokun veya sağa kaydır" aria-expanded=${drawerNavigation.matches?more:!compact} aria-controls=${drawerNavigation.matches?"mobile-navigation":"workspace-navigation"} ...${mobileOpenSwipe} onClick=${e=>drawerNavigation.matches?openMobileMenu(e):toggleSidebar(!compact)}><${Icon} n="menu" s=${20}/></button>
-    ${!adminBar&&html`<button type="button" class="gm-mobile-brand-pill" aria-haspopup="dialog" aria-expanded=${mobileModeSheet} aria-label="Çalışma modu ve hızlı geçiş" onClick=${()=>setMobileModeSheet(v=>!v)}><span>${cp?"Oti":view==="magaza"?"Keşfet":view==="studio"?(workspaceContext?.title?String(workspaceContext.title).slice(0,18):"Stüdyo"):"gitmapp"}</span><${Icon} n="chevDown" s=${13}/></button>`}
+    ${!adminBar&&html`<button type="button" class="gm-mobile-brand-pill" aria-haspopup="dialog" aria-expanded=${mobileModeSheet} aria-label="Çalışma modu ve hızlı geçiş" onClick=${()=>setMobileModeSheet(v=>!v)}><span>${cp?"Sohbet":view==="magaza"?"Keşfet":view==="studio"?(workspaceContext?.title?String(workspaceContext.title).slice(0,18):"Stüdyo"):"gitmapp"}</span><${Icon} n="chevDown" s=${13}/></button>`}
     <button type="button" class=${"gm-top-menu-btn"+(topMenuOpen?" is-open":"")} aria-expanded=${topMenuOpen} aria-controls="gm-top-drawer" aria-label="Üst menüyü aç veya kapat" title="Üst Menü · Çalışma alanı, depo ve araçlar (Alt+M)" onClick=${()=>setTopMenuOpen(v=>!v)}><svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><rect x="1" y="1" width="7" height="7" rx="2"/><rect x="10" y="1" width="7" height="7" rx="2"/><rect x="1" y="10" width="7" height="7" rx="2"/><rect x="10" y="10" width="7" height="7" rx="2"/></svg></button>
     ${!adminBar&&html`<${MultiRepoTopBarPill} auth=${auth} myApps=${myApps} api=${api} multiRepoState=${multiRepoState} activeBranch=${workspaceContext?.branch||startEnv.branch||""} activeWorkTitle=${referenceHome?(startEnv.repo?"":"Yeni çalışma"):(workspaceContext?.title||chats?.project?.title||"")} onSelectActiveRepo=${info=>{setStartEnv({repo:info.repo||info.full_name||"",defaultBranch:info.defaultBranch||info.default_branch||"main",branch:info.branch||info.defaultBranch||"main"})}} onConnectGithub=${()=>setGhTok(true)}/>`}
     ${!adminBar&&view==="ana"&&!cp&&html`<${SevenTheme} appearance=${appearance}/>`}
