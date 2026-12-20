@@ -350,6 +350,10 @@ const CHANGELOG=[
   "Yenilenen mobil sol çekmece (üstte hızlı arama çubuğu, tek dokunuşla yeni sohbet, altta sabit hesap ve tema çubuğu), kaydırma zıplaması yaratmayan yüzen En alta in düğmesi ve mobil Stüdyo'da Sohbet / Önizleme / Kod hızlı geçiş şeridi eklendi.",
   "Tüm mobil ekranlarda (360px–820px) >= 44px dokunmatik hedefler, sıfır yatay taşma ve klavye açıldığında kaymayan sabit görünüm koruması sağlandı."
  ]},
+ {v:"9.50.12",date:"2026-12-20",items:[
+  "Otomatik headless Chromium çalışma doğrulama ve kendi kendini onarma döngüsü eklendi (server/runtime-verifier.mjs): üretilen uygulama, web sitesi ve oyunlar gerçek tarayıcıda açılıp yakalanmamış JS hataları, boş ekran, bozuk oyun <canvas> ve güvenli düğme tıklama hatalarına karşı test edilir; sorun varsa ek kredi düşmeden bir kez otomatik onarılıp tekrar doğrulanır.",
+  "Doğrulama sonucu task-lifecycle raporuna gerçek 'passed'/'failed' durumuyla yazılır ve isteğe bağlı doğrulama için kimlik korumalı POST /api/ai/verify-runtime uç noktası açıldı."
+ ]},
  {v:"9.50.11",date:"2026-12-20",items:[
   "Saha Satış Stüdyosu (#saha) ve Saha Kontrol Merkezi (#saha-merkez) için belirgin '← Geri' düğmesi, geliştirilmiş 'Diğer' menüsü ve 'Gitmapp Ana Alana Dön' çıkışı eklendi; artık tam ekran Saha görünümünden önceki ekrana tek dokunuşla dönülür.",
   "Saha mobil ve iPad deneyimi yenilendi: telefonda alt gezinme çubuğu (.fs-mobile-bnav), Canlı Stüdyo'da 'Oti & Sohbet / Canlı Önizleme' geçişi, Bugün ekranında özet KPI kartları ve temizlenebilir tam genişlik arama çubuğu, tüm 4 güvenli alan (safe-area) boşluğu ve ≥44px dokunmatik hedefler eklendi.",
