@@ -4162,17 +4162,23 @@
       };
       const [follow,setFollow]=useState(null),[followError,setFollowError]=useState(""),[focusTask,setFocusTask]=useState("");
       const [memo,setMemo]=useState(null),[daily,setDaily]=useState("");
+      const [notifTab,setNotifTab]=useState("all");
+      const [notifPrefsOpen,setNotifPrefsOpen]=useState(false);
       const followSeq=useRef(0);
       const refreshFollow=async()=>{
         const seq=++followSeq.current;
         try{
           const data=await api("GET","/api/oti/follow",undefined,lifetime.current?.signal);
           if(seq===followSeq.current && Array.isArray(data?.items)){setFollow(data);setFollowError("")}
-        }catch(e){if(seq===followSeq.current && e.name!=="AbortError")setFollowError("Görevler alınamadı. Tekrar dene.")}
+        }catch(e){if(seq===followSeq.current && e.name!=="AbortError")setFollowError("Bildirimler alınamadı. Tekrar dene.")}
       };
       useEffect(()=>{
-        setMemo(null);setFollow(null);setDaily("");setFollowError("");
+        setMemo(null);setFollow(null);setDaily("");setFollowError("");setNotifTab("all");setNotifPrefsOpen(false);
       },[user?.id,endpoint]);
+      useEffect(()=>{
+        if(!remindersOpen){setNotifPrefsOpen(false);return}
+        if(reminder&&!String(reminder).startsWith("task:"))setNotifTab("reminders");
+      },[remindersOpen]);
       useEffect(()=>{
         if(!endpoint||!user?.id)return;
         const visible=()=>{if(!document.hidden)refreshFollow()};
@@ -4186,9 +4192,61 @@
         const row=document.getElementById("oti-task-"+focusTask);
         if(row){row.scrollIntoView({block:"nearest"});row.focus({preventScroll:true});setFocusTask("")}
       },[remindersOpen,focusTask,follow]);
+      const isAttentionState=st=>["error","failed","interrupted","needs_attention","waiting","blocked","deploy_failed","gave_up"].includes(String(st||"").toLowerCase());
+      const notifTone=(state,source)=>{
+        const s=String(state||"").toLowerCase();
+        if(s==="running")return {tone:"running",icon:"sparkles",label:"Çalışıyor"};
+        if(["done","deployed","merged"].includes(s))return {tone:"done",icon:"checkCircle",label:s==="deployed"?"Yayımlandı":s==="merged"?"Birleştirildi":"Tamamlandı"};
+        if(["error","failed","deploy_failed"].includes(s))return {tone:"failed",icon:"alert",label:s==="deploy_failed"?"Yayın başarısız":s==="failed"?"Başarısız":"Tamamlanamadı"};
+        if(["interrupted","needs_attention","waiting","waiting_ci","blocked","gave_up"].includes(s)){
+          const map={interrupted:"Yarıda kaldı",needs_attention:"Kontrol gerekiyor",waiting:"Yanıt bekliyor",waiting_ci:"Testler bekleniyor",blocked:"İstek engellendi",gave_up:"Yardım gerekiyor"};
+          return {tone:"waiting",icon:"clock",label:map[s]||"Kontrol gerekiyor"};
+        }
+        if(["canceled","cancelled"].includes(s))return {tone:"stopped",icon:"x",label:"Durduruldu"};
+        if(source==="digest"||s==="digest")return {tone:"info",icon:"sparkles",label:"Günlük özet"};
+        if(source==="reminder"||s==="due")return {tone:"info",icon:"bell",label:"Hatırlatma"};
+        return {tone:"info",icon:source==="agent"?"code":"layers",label:"Bilgi"};
+      };
+      const formatNotifTime=at=>{
+        const ms=Number(at||0);
+        if(!ms)return "";
+        const now=Date.now();
+        const diff=now-ms;
+        if(diff>=0&&diff<60000)return "Az önce";
+        if(diff>=0&&diff<3600000)return `${Math.floor(diff/60000)} dk önce`;
+        const d=new Date(ms), today=new Date(now);
+        const sameDay=x=>x.getFullYear()===d.getFullYear()&&x.getMonth()===d.getMonth()&&x.getDate()===d.getDate();
+        const hm=d.toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"});
+        if(sameDay(today))return `Bugün ${hm}`;
+        const yest=new Date(today.getFullYear(),today.getMonth(),today.getDate()-1);
+        if(sameDay(yest))return `Dün ${hm}`;
+        return `${d.toLocaleDateString("tr-TR",{day:"numeric",month:"short"})} ${hm}`;
+      };
+      const notifDayBucket=at=>{
+        const d=new Date(Number(at||0)), today=new Date();
+        const sameDay=x=>x.getFullYear()===d.getFullYear()&&x.getMonth()===d.getMonth()&&x.getDate()===d.getDate();
+        if(sameDay(today))return "today";
+        const yest=new Date(today.getFullYear(),today.getMonth(),today.getDate()-1);
+        if(sameDay(yest))return "yesterday";
+        return "earlier";
+      };
+      const cleanNotifTitle=item=>{
+        const raw=String(item?.title||item?.status||"Bildirim").replace(/\s+/g," ").trim();
+        let cleaned=raw
+          .replace(/^Ekli görselin renk paletini ve görsel dilini koruyarak\s+/i,"")
+          .replace(/\s*Görselden\s+çık(?:ar|arak)?\s*$/i,"")
+          .replace(/^Yakalanan\s+[“"]([^”"]+)[”"]\s+ekran görüntüsünü\s+ve\s+çıkarılan\s+tasarım\s+DNA[’']sını\s+referans\s+al\.?\s*/i,"$1 — Tasarım referansı")
+          .replace(/\s+referans\s+al\.?$/i,"")
+          .trim();
+        if(!cleaned)cleaned=raw;
+        return cleaned.charAt(0).toUpperCase()+cleaned.slice(1);
+      };
       const actionableItems=(follow?.items||[]).filter(item=>!item.seen&&item.source!=="digest"&&!["completed","done","ok"].includes(String(item.state||item.status||"").toLowerCase()));
       const unread=actionableItems.length;
-      const anyUnseen=(follow?.items||[]).some(item=>!item.seen);
+      const unseenCount=(follow?.items||[]).filter(item=>!item.seen).length;
+      const seenCount=(follow?.items||[]).filter(item=>item.seen).length;
+      const attentionCount=(follow?.items||[]).filter(item=>isAttentionState(item.state)).length;
+      const anyUnseen=unseenCount>0;
       const saveFollow=(value,msg)=>action("follow",async()=>{
         if(value.memo && window.GM_CONVERSATION_TOOLS?.hasCredentials(value.memo))throw new Error("Tercih alanına parola veya anahtar yazma.");
         await api("PUT","/api/oti/follow",value,lifetime.current?.signal);
@@ -4196,18 +4254,68 @@
         if("memo" in value)setMemo(null);
         if("daily" in value)setDaily("");
       });
-      const readUpdate=item=>action("follow",async()=>{
-        await api("POST","/api/oti/follow/"+encodeURIComponent(item.id)+"/seen",{},lifetime.current?.signal);
-        await refreshFollow();
+      const readUpdate=async item=>{
+        const prev=follow;
+        if(prev?.items)setFollow({...prev,items:prev.items.map(x=>x.id===item.id?{...x,seen:1}:x)});
+        try{
+          await api("POST","/api/oti/follow/"+encodeURIComponent(item.id)+"/seen",{},lifetime.current?.signal);
+          void refreshFollow();
+        }catch{
+          if(prev)setFollow(prev);
+          setFollowError("Bildirim okundu olarak işaretlenemedi.");
+        }
+      };
+      const dismissUpdate=async item=>{
+        const prev=follow;
+        if(prev?.items)setFollow({...prev,items:prev.items.filter(x=>x.id!==item.id)});
+        try{
+          await api("DELETE","/api/oti/follow/"+encodeURIComponent(item.id),undefined,lifetime.current?.signal);
+          void refreshFollow();
+        }catch{
+          if(prev)setFollow(prev);
+          setFollowError("Bildirim kaldırılamadı. Tekrar dene.");
+        }
+      };
+      const clearSeenUpdates=()=>action("follow",async()=>{
+        const prev=follow;
+        if(prev?.items)setFollow({...prev,items:prev.items.filter(x=>!x.seen)});
+        try{
+          await api("POST","/api/oti/follow/clear-seen",{},lifetime.current?.signal);
+          setNotice("Okunan bildirimler temizlendi.");
+          void refreshFollow();
+        }catch(e){
+          if(prev)setFollow(prev);
+          throw e;
+        }
       });
       const markAllFollowSeen=()=>action("follow",async()=>{
-        await api("POST","/api/oti/follow/seen-all",{},lifetime.current?.signal);
-        await refreshFollow();
-        setNotice("Tüm görev bildirimleri okundu işaretlendi.");
+        const prev=follow;
+        if(prev?.items)setFollow({...prev,items:prev.items.map(x=>({...x,seen:1}))});
+        try{
+          await api("POST","/api/oti/follow/seen-all",{},lifetime.current?.signal);
+          setNotice("Tüm bildirimler okundu sayıldı.");
+          void refreshFollow();
+        }catch(e){
+          if(prev)setFollow(prev);
+          throw e;
+        }
       });
       const showJob=async item=>{
-        if(await studioBridge.openJob?.(item.ref || item.id)){setRemindersOpen(false);setMinimized?.(true)}
-        else setFollowError("Bu cihazda bağlı proje bulunamadı. Çalışmalarım bölümünden projeyi açabilirsin.");
+        if(item&&!item.seen&&item.source!=="running"&&item.id){
+          setFollow(prev=>prev?.items?{...prev,items:prev.items.map(x=>x.id===item.id?{...x,seen:1}:x)}:prev);
+          api("POST","/api/oti/follow/"+encodeURIComponent(item.id)+"/seen",{},lifetime.current?.signal).catch(()=>{});
+        }
+        setFollowError("");
+        const ok=await studioBridge.openJob?.({id:item.id,ref:item.ref||item.id,appId:item.appId||null,title:item.title||"",source:item.source||"studio"});
+        if(ok){setNotifPrefsOpen(false);setRemindersOpen(false);setMinimized?.(true)}
+        else setFollowError("Bu cihazda bağlı proje bulunamadı. Projelerim bölümünden açabilirsin.");
+      };
+      const retryNotifItem=item=>{
+        if(item&&!item.seen)void readUpdate(item);
+        const prompt=String(item?.title||"").trim();
+        setNotifPrefsOpen(false);
+        setRemindersOpen(false);
+        if(prompt&&!/^(stüdyo|kod ajanı|hatırlatma)$/i.test(prompt))useSuggestion(prompt);
       };
       const setSummary=()=>{
         const [h,m]=(daily||"09:00").split(":").map(Number);
@@ -4770,7 +4878,7 @@
           <label><${Icon} n="search" s=${18}/><input type="search" aria-label="Sohbet ve proje ara" placeholder="Ara" value=${filter} onInput=${e=>setFilter(e.target.value)}/></label>
           <div class="oti-rail-list" onScroll=${e => { const on = e.currentTarget.scrollTop > 10; if (on !== railScrolled) setRailScrolled(on); }}>
             ${!filter&&html`<button type="button" aria-current="page" onClick=${()=>{setCanvasOpen(false);fold()}}><${DotMark} size=${23}/>Oti</button>
-              ${[...(endpoint?[["bell","Görevlerim"+(unread?" · "+unread:""),()=>{setRail(false);setRemindersOpen(true)}]]:[]),["radar","Arka Plan Takibi"+(localActivity.some(x=>x.level==="error")?" · !":""),()=>{setRail(false);setDiagOpen(true)}],["layers","Çalışmalarım",()=>go("uygulamalarim")],["globe","Haberler",()=>go("gunluk")],["edit","Notlar",()=>{fold();openCanvasSection("notes")}],["mail","Posta",()=>go("posta")],...(stageApi?[["kanban","Sunumlar",()=>{fold();stageApi.openStage("sunum")}]]:[]),["link","Bağlantılar",()=>{fold();showService()}],["sliders","Özelleştir",()=>{fold();setMenu("colors")}]].map(([icon,name,fn])=>html`<button type="button" key=${name} onClick=${fn}><${Icon} n=${icon} s=${20}/>${name}</button>`)}`}
+              ${[...(endpoint?[["bell","Bildirimler"+(unread?" · "+unread:""),()=>{setRail(false);setRemindersOpen(true)}]]:[]),["radar","Arka Plan Takibi"+(localActivity.some(x=>x.level==="error")?" · !":""),()=>{setRail(false);setDiagOpen(true)}],["layers","Çalışmalarım",()=>go("uygulamalarim")],["globe","Haberler",()=>go("gunluk")],["edit","Notlar",()=>{fold();openCanvasSection("notes")}],["mail","Posta",()=>go("posta")],...(stageApi?[["kanban","Sunumlar",()=>{fold();stageApi.openStage("sunum")}]]:[]),["link","Bağlantılar",()=>{fold();showService()}],["sliders","Özelleştir",()=>{fold();setMenu("colors")}]].map(([icon,name,fn])=>html`<button type="button" key=${name} onClick=${fn}><${Icon} n=${icon} s=${20}/>${name}</button>`)}`}
             ${!filter && ((liveOpenDevs?.summary?.activeCount || 0) > 0 || studio?.busy) && html`<div class="thread-active-group" aria-label="Aktif geliştirmeler">
               <div class="thread-active-group-title">Aktif geliştirmeler</div>
               ${studio?.busy && html`<button type="button" onClick=${() => { fold(); setFlowTab("steps"); setFlowOpen(true); }}><span class="gm-live-icon" aria-hidden="true"></span><span class="gm-live-text is-running">${studio.title || "Stüdyo üretimi sürüyor"}</span></button>`}
@@ -5682,7 +5790,7 @@
                       ${stageApi && html`<hr/>`}
                       ${stageApi && menuItem("mail", "Mail", () => stageApi.openStage("mail"))}
                       ${stageApi && menuItem("layers", isGit ? "Yönetim Sahnesi" : "3B Sunum Sahnesi", () => stageApi.openStage("sunum"))}
-                      ${endpoint && menuItem("bell", "Görevlerim ve hatırlatmalar", () => setRemindersOpen(true), { hint: snapshot?.reminders?.length ? String(snapshot.reminders.length) : "" })}
+                      ${endpoint && menuItem("bell", "Bildirimler ve hatırlatmalar", () => setRemindersOpen(true), { hint: unread ? String(unread) : (snapshot?.reminders?.length ? String(snapshot.reminders.length) : "") })}
                     </div>`}
                   </div>
                   <button type="button" class="gm-dot-ib oti-attach-quick" aria-label="Ekran görüntüsü veya görsel ekle" title="Ekran görüntüsü veya görsel ekle" disabled=${!!pending || dotImages.length >= 3} onClick=${() => dotFileRef.current?.click()}><${Icon} n="image" s=${17}/></button>
@@ -6060,55 +6168,179 @@
                 </article>`)}</div>` : html`<p class="gm-dot-muted">Aramaya uyan şablon bulunamadı.</p>`}
             `}
         </section>`}
-        ${remindersOpen && html`<section class="gm-dot-sheet oti-follow" aria-label="Görevlerim">
-          <header><b>Görevlerim</b><button type="button" class="gm-dot-ib is-sm" aria-label="Görevlerimi kapat" onClick=${() => setRemindersOpen(false)}><${Icon} n="x" s=${16}/></button></header>
-          <div class="gm-dot-actions">
-            ${anyUnseen && html`<button type="button" class="gm-dot-b" disabled=${pending} onClick=${markAllFollowSeen}><${Icon} n="check" s=${14}/> Tümünü okundu işaretle</button>`}
-            <button type="button" class=${"gm-dot-b" + (manual ? " is-on" : "")} onClick=${() => setManual(!manual)} aria-expanded=${manual}><${Icon} n="plus" s=${14}/> Hatırlatma ekle</button>
-            <button type="button" class="gm-dot-b" disabled=${pending || pushAvailable && !pushSetup} onClick=${pushSetup?.subscribed ? unsubscribe : subscribe}>
-              <${Icon} n="bell" s=${14}/> ${pushSetup?.subscribed ? "Telefon bildirimlerini kapat" : pushAvailable && !pushSetup ? "Bildirim hazırlanıyor…" : "Telefon bildirimlerini aç"}
-            </button>
-          </div>
-          ${!pushAvailable&&html`<small>${device.ios?"Bildirimler için Gitmapp’i Ana Ekran’a ekleyip simgesinden aç.":"Bu tarayıcıda telefon bildirimi kullanılamıyor. Sonuçları burada görebilirsin."}</small>`}
-          ${(followError||error||notice)&&html`<p role="status">${followError||error||notice} ${followError&&html`<button type="button" class="gm-dot-b" onClick=${refreshFollow}>Yenile</button>`}</p>`}
-          ${follow&&html`<div class="oti-track">
-            <div><strong>Arka planda takip</strong><small>${follow.enabled?"Sunucuya ulaşan işler uygulama kapansa da izlenir.":"Yeni görev bildirimleri ve günlük özet duraklatıldı."}</small></div>
-            <button type="button" role="switch" aria-label="Arka planda takip" aria-checked=${follow.enabled} disabled=${pending} onClick=${()=>saveFollow({enabled:!follow.enabled},follow.enabled?"Takip duraklatıldı.":"Takip açık.")}></button>
-          </div>
-          <details class="oti-prefs"><summary><${Icon} n="clock" s=${18}/>Günlük özet ${follow.daily!=null?" · "+new Date(follow.due).toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"}):" · Kapalı"}</summary>
-            <small>Son 24 saatin görev özeti her gün seçtiğin saatte hazırlanır.</small>
-            <div class="gm-dot-actions"><input type="time" class="gm-dot-field" aria-label="Günlük özet saati" value=${daily||(follow.due?new Date(follow.due).toTimeString().slice(0,5):"09:00")} onInput=${e=>setDaily(e.target.value)}/>
-            <button type="button" class="gm-dot-b" disabled=${pending||!follow.enabled} onClick=${setSummary}>Saati kaydet</button>
-            ${follow.daily!=null&&html`<button type="button" class="gm-dot-b" disabled=${pending} onClick=${()=>saveFollow({daily:null},"Günlük özet kapatıldı.")}>Özeti kapat</button>`}</div>
-          </details>
-          <details class="oti-prefs"><summary><${Icon} n="edit" s=${18}/>Oti’nin hatırlayacağı tercih</summary>
-            <small>Yazılı ve sesli sohbetlerinde kullanılır. Parola veya gizli bilgi yazma.</small>
-            <textarea class="gm-dot-field" aria-label="Sohbet tercihim" rows="2" maxlength="400" value=${memo??follow.memo??""} placeholder="Önce sonucu söyle, ardından adımları özetle." onInput=${e=>setMemo(e.target.value)}></textarea>
-            <div class="gm-dot-actions"><button type="button" class="gm-dot-b" disabled=${pending||memo===null} onClick=${()=>saveFollow({memo},"Tercihin güncellendi.")}>Tercihi kaydet</button>
-            ${follow.memo&&html`<button class="gm-dot-b" type="button" disabled=${pending} onClick=${()=>saveFollow({memo:""},"Tercihin silindi.")}>Unut</button>`}</div>
-          </details>
-          <h3>Görev akışı</h3>
-          ${follow.running?.map(item=>html`<div class="oti-track" key=${item.id}><${Icon} n="layers" s=${18}/><div><strong>${item.title||"Stüdyo"}</strong><small>Çalışıyor · ${date.format(item.at)}</small></div><button type="button" class="gm-dot-b" onClick=${()=>showJob(item)}>Aç</button>
-            <button class="gm-dot-b" type="button" disabled=${pending} onClick=${()=>action("stop",async()=>{await api("POST","/api/ai/jobs/"+encodeURIComponent(item.id)+"/cancel",{});setNotice("İşin son durumu kontrol ediliyor.");await refreshFollow()})}>Durdur</button></div>`)}
-          ${!follow.items.length&&!follow.running?.length&&html`<small>Bir çalışma tamamlandığında veya yardım gerektiğinde burada göreceksin.</small>`}
-          ${follow.items.map(item=>html`<article key=${item.id} id=${"oti-task-"+item.id} tabindex="-1" class="oti-track" data-new=${!item.seen}>
-            <${Icon} n=${item.source==="studio"?"layers":item.source==="agent"?"code":"bell"} s=${18}/>
-            <div><strong>${item.title||item.status}</strong><small>${item.summary||item.status} · ${date.format(item.at)}</small></div>
-            ${item.source==="studio"&&html`<button class="gm-dot-b" type="button" onClick=${()=>showJob(item)}>Aç</button>`}
-            ${!item.seen&&html`<button class="gm-dot-ib" type="button" disabled=${pending} aria-label="Okundu işaretle" onClick=${()=>readUpdate(item)}><${Icon} n="check" s=${18}/></button>`}
-          </article>`)}`}
-          <h3>Hatırlatmalar</h3>
-          ${manual && html`<form class="gm-dot-reminder" onSubmit=${saveReminder}>
-            <input class="gm-dot-field" aria-label="Hatırlatma metni" placeholder="Ne hatırlatayım?" minlength="2" maxlength="240" required value=${title} onInput=${event => setTitle(event.target.value)}/>
-            <input class="gm-dot-field" type="datetime-local" aria-label="Hatırlatma tarihi ve saati" required value=${when} onInput=${event => setWhen(event.target.value)}/>
-            <button class="gm-dot-b is-pri" disabled=${pending}>Kaydet</button>
-          </form>`}
-          ${snapshot?.reminders?.length ? html`<ul class="gm-dot-reminders">${snapshot.reminders.map(item => html`<li key=${item.id} id=${"dot-reminder-" + item.id} tabindex="-1" class=${item.state === "due" ? "is-due" : ""}>
-            <${Icon} n=${item.state === "due" ? "bell" : "clock"} s=${15}/>
-            <div><b>${item.title}</b><small>${date.format(item.due)}${item.projectTitle ? " · " + item.projectTitle : ""}${item.state === "due" ? " · Zamanı geldi" : ""}</small></div>
-            <button type="button" class="gm-dot-ib is-sm" disabled=${pending} aria-label=${"Hatırlatmayı kaldır · " + item.title} onClick=${() => removeReminder(item)}><${Icon} n="trash" s=${15}/></button>
-          </li>`)}</ul>` : html`<p class="gm-dot-muted">Henüz hatırlatma yok.</p>`}
-        </section>`}
+        ${remindersOpen && (() => {
+          const allItems = Array.isArray(follow?.items) ? follow.items : [];
+          const runningItems = Array.isArray(follow?.running) ? follow.running : [];
+          const remindersList = Array.isArray(snapshot?.reminders) ? snapshot.reminders : [];
+          const filteredItems = notifTab === "unread"
+            ? allItems.filter(x => !x.seen)
+            : notifTab === "attention"
+              ? allItems.filter(x => isAttentionState(x.state))
+              : allItems;
+          const bucketOrder = [["today", "Bugün"], ["yesterday", "Dün"], ["earlier", "Daha önce"]];
+          const grouped = bucketOrder
+            .map(([key, label]) => ({ key, label, items: filteredItems.filter(x => notifDayBucket(x.at) === key) }))
+            .filter(g => g.items.length > 0);
+          const bannerText = followError || error || notice;
+          const isBannerError = Boolean(followError || error);
+          const showProjectsLink = /projelerim/i.test(String(followError || ""));
+          const renderItem = item => {
+            const meta = notifTone(item.state, item.source);
+            const displayTitle = cleanNotifTitle(item);
+            const canOpen = item.source === "studio" || item.source === "agent";
+            const canRetry = item.source === "studio" && ["error", "failed", "interrupted", "deploy_failed"].includes(String(item.state || "").toLowerCase());
+            const detail = item.error && item.error !== item.status ? item.error : (item.summary && item.summary !== item.status ? item.summary : "");
+            return html`<article key=${item.id} id=${"oti-task-" + item.id} tabindex="-1" class="oti-notif-item" data-new=${!item.seen} data-tone=${meta.tone}>
+              <span class="oti-notif-ic" aria-hidden="true"><${Icon} n=${meta.icon} s=${16}/></span>
+              ${canOpen
+                ? html`<button type="button" class="oti-notif-main" title=${item.title || displayTitle} onClick=${() => showJob(item)}>
+                    <strong>${displayTitle}</strong>
+                    ${detail && html`<p class="oti-notif-detail">${detail}</p>`}
+                    <span class="oti-notif-meta"><i class="oti-notif-dot" aria-hidden="true"></i>${item.status || meta.label} · ${formatNotifTime(item.at)}</span>
+                  </button>`
+                : html`<div class="oti-notif-main" title=${item.title || displayTitle}>
+                    <strong>${displayTitle}</strong>
+                    ${detail && html`<p class="oti-notif-detail">${detail}</p>`}
+                    <span class="oti-notif-meta"><i class="oti-notif-dot" aria-hidden="true"></i>${item.status || meta.label} · ${formatNotifTime(item.at)}</span>
+                  </div>`}
+              <div class="oti-notif-acts">
+                ${canRetry && html`<button type="button" class="oti-notif-pill-btn" onClick=${() => retryNotifItem(item)}>Tekrar dene</button>`}
+                ${!item.seen
+                  ? html`<button type="button" class="oti-notif-icon-btn" disabled=${pending} title="Okundu işaretle" aria-label="Okundu işaretle" onClick=${() => readUpdate(item)}><${Icon} n="check" s=${15}/></button>`
+                  : html`<button type="button" class="oti-notif-icon-btn" disabled=${pending} title="Bildirimi kaldır" aria-label="Bildirimi kaldır" onClick=${() => dismissUpdate(item)}><${Icon} n="x" s=${14}/></button>`}
+              </div>
+            </article>`;
+          };
+          return html`<section class="gm-dot-sheet oti-follow" aria-label="Bildirimler">
+            <header class="oti-notif-head">
+              <div class="oti-notif-title">
+                <${Icon} n=${notifPrefsOpen ? "sliders" : "bell"} s=${17}/>
+                <b>${notifPrefsOpen ? "Bildirim ayarları" : "Bildirimler"}</b>
+                ${!notifPrefsOpen && unseenCount > 0 && html`<span class="oti-notif-badge">${unseenCount} yeni</span>`}
+              </div>
+              <div class="oti-notif-head-acts">
+                ${!notifPrefsOpen && anyUnseen && html`<button type="button" class="oti-notif-icon-btn" disabled=${pending} title="Tümünü okundu say" aria-label="Tümünü okundu say" onClick=${markAllFollowSeen}><${Icon} n="check" s=${16}/></button>`}
+                <button type="button" class=${"oti-notif-icon-btn" + (notifPrefsOpen ? " is-active" : "")} title="Bildirim ayarları" aria-label="Bildirim ayarları" aria-pressed=${notifPrefsOpen} onClick=${() => setNotifPrefsOpen(v => !v)}><${Icon} n="sliders" s=${15}/></button>
+                <button type="button" class="oti-notif-icon-btn" title="Kapat" aria-label="Bildirimleri kapat" onClick=${() => { setNotifPrefsOpen(false); setRemindersOpen(false); }}><${Icon} n="x" s=${16}/></button>
+              </div>
+            </header>
+            ${!notifPrefsOpen && html`<div class="oti-notif-tabs" role="tablist" aria-label="Bildirim filtreleri">
+              ${[
+                ["all", "Tümü", runningItems.length + allItems.length],
+                ["unread", "Okunmamış", unseenCount],
+                ["attention", "Dikkat", attentionCount],
+                ["reminders", "Hatırlatmalar", remindersList.length],
+              ].map(([id, label, count]) => html`<button
+                type="button"
+                key=${id}
+                role="tab"
+                class="oti-notif-tab"
+                aria-selected=${notifTab === id}
+                onClick=${() => { setNotifTab(id); setFollowError(""); }}>
+                <span>${label}</span>
+                ${count > 0 && html`<span class="oti-notif-tab-count">${count}</span>`}
+              </button>`)}
+            </div>`}
+            ${bannerText && html`<div class=${"oti-notif-banner" + (isBannerError ? " is-error" : "")} role="status">
+              <span class="oti-notif-banner-msg">${bannerText}</span>
+              ${showProjectsLink && html`<button type="button" class="oti-notif-banner-btn" onClick=${() => { setRemindersOpen(false); setMinimized?.(true); go("uygulamalarim"); }}>Projelerim'i aç</button>`}
+              ${!showProjectsLink && followError && html`<button type="button" class="oti-notif-banner-btn" onClick=${refreshFollow}>Yenile</button>`}
+              <button type="button" class="oti-notif-icon-btn" aria-label="Mesajı kapat" onClick=${() => { setFollowError(""); setNotice(""); setError(""); }}><${Icon} n="x" s=${14}/></button>
+            </div>`}
+            <div class="oti-notif-body">
+              ${notifPrefsOpen ? html`
+                ${follow && html`<div class="oti-notif-prefs-card">
+                  <div class="oti-notif-prefs-row">
+                    <div>
+                      <strong>Arka planda takip</strong>
+                      <small>${follow.enabled ? "Sunucuya ulaşan işler uygulama kapansa da izlenir." : "Yeni bildirimler ve günlük özet duraklatıldı."}</small>
+                    </div>
+                    <button type="button" class="oti-notif-switch" role="switch" aria-label="Arka planda takip" aria-checked=${follow.enabled} disabled=${pending} onClick=${() => saveFollow({ enabled: !follow.enabled }, follow.enabled ? "Takip duraklatıldı." : "Takip açık.")}></button>
+                  </div>
+                </div>`}
+                <div class="oti-notif-prefs-card">
+                  <div class="oti-notif-prefs-row">
+                    <div>
+                      <strong>Telefon bildirimleri</strong>
+                      <small>${!pushAvailable ? (device.ios ? "iPhone’da Gitmapp’i Ana Ekran’a ekleyip simgesinden aç." : "Bu tarayıcıda telefon bildirimi kullanılamıyor.") : pushSetup?.subscribed ? "Bu cihazda anlık bildirimler açık." : "İşler tamamlandığında anlık haber al."}</small>
+                    </div>
+                    <button type="button" class="oti-notif-pill-btn" disabled=${pending || (pushAvailable && !pushSetup)} onClick=${pushSetup?.subscribed ? unsubscribe : subscribe}>
+                      ${pushSetup?.subscribed ? "Kapat" : pushAvailable && !pushSetup ? "Hazırlanıyor…" : "Aç"}
+                    </button>
+                  </div>
+                </div>
+                ${follow && html`<div class="oti-notif-prefs-card">
+                  <strong>Günlük özet ${follow.daily != null ? "· " + new Date(follow.due).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }) : "· Kapalı"}</strong>
+                  <small>Son 24 saatin özeti her gün seçtiğin saatte hazırlanır.</small>
+                  <div class="gm-dot-actions">
+                    <input type="time" class="gm-dot-field" aria-label="Günlük özet saati" value=${daily || (follow.due ? new Date(follow.due).toTimeString().slice(0, 5) : "09:00")} onInput=${e => setDaily(e.target.value)}/>
+                    <button type="button" class="oti-notif-pill-btn" disabled=${pending || !follow.enabled} onClick=${setSummary}>Saati kaydet</button>
+                    ${follow.daily != null && html`<button type="button" class="oti-notif-pill-btn" disabled=${pending} onClick=${() => saveFollow({ daily: null }, "Günlük özet kapatıldı.")}>Kapat</button>`}
+                  </div>
+                </div>
+                <div class="oti-notif-prefs-card">
+                  <strong>Oti sohbet tercihi</strong>
+                  <small>Yazılı ve sesli yanıtlarda kullanılır. Parola veya gizli bilgi yazma.</small>
+                  <textarea class="gm-dot-field" aria-label="Sohbet tercihim" rows="2" maxlength="400" value=${memo ?? follow.memo ?? ""} placeholder="Önce sonucu söyle, ardından adımları özetle." onInput=${e => setMemo(e.target.value)}></textarea>
+                  <div class="gm-dot-actions">
+                    <button type="button" class="oti-notif-pill-btn" disabled=${pending || memo === null} onClick=${() => saveFollow({ memo }, "Tercihin güncellendi.")}>Kaydet</button>
+                    ${follow.memo && html`<button type="button" class="oti-notif-pill-btn" disabled=${pending} onClick=${() => saveFollow({ memo: "" }, "Tercihin silindi.")}>Unut</button>`}
+                  </div>
+                </div>`}
+                <div>
+                  <button type="button" class="oti-notif-pill-btn" onClick=${() => setNotifPrefsOpen(false)}>Bildirimlere dön</button>
+                </div>
+              ` : notifTab === "reminders" ? html`
+                <div class="oti-notif-prefs-row">
+                  <span class="oti-notif-group-title" style=${{ margin: 0 }}>Hatırlatmalar</span>
+                  <button type="button" class="oti-notif-pill-btn" aria-expanded=${manual} onClick=${() => setManual(!manual)}>${manual ? "Vazgeç" : "Hatırlatma ekle"}</button>
+                </div>
+                ${manual && html`<form class="gm-dot-reminder oti-notif-prefs-card" onSubmit=${saveReminder}>
+                  <input class="gm-dot-field" aria-label="Hatırlatma metni" placeholder="Ne hatırlatayım?" minlength="2" maxlength="240" required value=${title} onInput=${event => setTitle(event.target.value)}/>
+                  <input class="gm-dot-field" type="datetime-local" aria-label="Hatırlatma tarihi ve saati" required value=${when} onInput=${event => setWhen(event.target.value)}/>
+                  <button class="gm-dot-b is-pri" disabled=${pending}>Kaydet</button>
+                </form>`}
+                ${remindersList.length ? html`<ul class="gm-dot-reminders">${remindersList.map(item => html`<li key=${item.id} id=${"dot-reminder-" + item.id} tabindex="-1" class=${item.state === "due" ? "is-due" : ""}>
+                  <${Icon} n=${item.state === "due" ? "bell" : "clock"} s=${15}/>
+                  <div><b>${item.title}</b><small>${date.format(item.due)}${item.projectTitle ? " · " + item.projectTitle : ""}${item.state === "due" ? " · Zamanı geldi" : ""}</small></div>
+                  <button type="button" class="oti-notif-icon-btn" disabled=${pending} aria-label=${"Hatırlatmayı kaldır · " + item.title} onClick=${() => removeReminder(item)}><${Icon} n="trash" s=${15}/></button>
+                </li>`)}</ul>` : html`<div class="oti-notif-empty">
+                  <${Icon} n="clock" s=${24}/>
+                  <strong>Henüz hatırlatma yok</strong>
+                  <p>İstediğin zaman bir hatırlatma ekleyebilir veya Oti’den senin için kurmasını isteyebilirsin.</p>
+                </div>`}
+              ` : html`
+                ${notifTab === "all" && runningItems.length > 0 && html`<div class="oti-notif-group">
+                  <h3 class="oti-notif-group-title">Devam edenler</h3>
+                  ${runningItems.map(item => html`<article class="oti-notif-item" key=${item.id} data-tone="running" data-new="true">
+                    <span class="oti-notif-ic" aria-hidden="true"><${Icon} n="sparkles" s=${16}/></span>
+                    <button type="button" class="oti-notif-main" title=${item.title || "Stüdyo"} onClick=${() => showJob({ ...item, source: "studio" })}>
+                      <strong>${cleanNotifTitle(item)}</strong>
+                      <span class="oti-notif-meta"><i class="oti-notif-dot" aria-hidden="true"></i>Çalışıyor · ${formatNotifTime(item.at)}</span>
+                    </button>
+                    <div class="oti-notif-acts">
+                      <button type="button" class="oti-notif-pill-btn is-danger" disabled=${pending} onClick=${() => action("stop", async () => { await api("POST", "/api/ai/jobs/" + encodeURIComponent(item.id) + "/cancel", {}); setNotice("İşin son durumu kontrol ediliyor."); await refreshFollow(); })}>Durdur</button>
+                    </div>
+                  </article>`)}
+                </div>`}
+                ${grouped.map(group => html`<div class="oti-notif-group" key=${group.key}>
+                  <h3 class="oti-notif-group-title">${group.label}</h3>
+                  ${group.items.map(renderItem)}
+                </div>`)}
+                ${!grouped.length && !(notifTab === "all" && runningItems.length) && html`<div class="oti-notif-empty">
+                  <${Icon} n=${notifTab === "unread" ? "checkCircle" : "bell"} s=${24}/>
+                  <strong>${notifTab === "unread" ? "Tüm bildirimler okundu" : notifTab === "attention" ? "Dikkat gereken iş yok" : "Henüz bildirim yok"}</strong>
+                  <p>${notifTab === "all" ? "Bir çalışma tamamlandığında veya kontrol gerektirdiğinde burada görünecek." : "Diğer bildirimleri görmek için filtreyi değiştirebilirsin."}</p>
+                  ${notifTab !== "all" && allItems.length > 0 && html`<button type="button" class="oti-notif-pill-btn" onClick=${() => setNotifTab("all")}>Tümünü göster</button>`}
+                </div>`}
+              `}
+            </div>
+            ${!notifPrefsOpen && notifTab !== "reminders" && seenCount > 0 && html`<footer class="oti-notif-foot">
+              <span>${allItems.length} bildirim</span>
+              <button type="button" class="oti-notif-clear-btn" disabled=${pending} onClick=${clearSeenUpdates}>Okunanları temizle</button>
+            </footer>`}
+          </section>`;
+        })()}
         ${diagOpen && (() => {
           const errs = [];
           const seenErr = new Set();

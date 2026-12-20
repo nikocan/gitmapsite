@@ -40,6 +40,7 @@ export function registerOtiFollow({ db, route, need, clock, encKey, decKey, push
     END;
   `);
   const studio = has("ai_jobs","label"), agent = has("agent_runs","owner_id");
+  const studioError = has("ai_jobs","error"), studioResult = has("ai_jobs","result"), studioKind = has("ai_jobs","kind");
   const watch = (table, owner, source, column, condition, state, ref="NEW.id") => db.exec(`
     CREATE TRIGGER IF NOT EXISTS oti_follow_${table} AFTER UPDATE OF ${column} ON ${table}
     WHEN NEW.${column} IS NOT OLD.${column} AND (${condition}) BEGIN
@@ -68,13 +69,35 @@ export function registerOtiFollow({ db, route, need, clock, encKey, decKey, push
     const target = Math.floor(now/day)*day + minute*60000;
     return target > now ? target : target + day;
   };
+  const cleanError = raw => {
+    if (!raw || typeof raw !== "string") return "";
+    const first = raw.split(/\r?\n/)[0].replace(/\s+/g, " ").trim();
+    const redacted = first
+      .replace(/(?:sk-[\w-]{8,}|gfa_[\w-]{8,}|bearer\s+\S+)/gi, "[gizli]")
+      .replace(/((?:password|api[_ -]?key|şifre|parola|token)\s*[:=]\s*)\S+/gi, "$1[gizli]");
+    return redacted.slice(0, 160);
+  };
+  const studioCols = ["label", ...(studioResult ? ["result"] : []), ...(studioError ? ["error"] : []), ...(studioKind ? ["kind"] : [])].join(",");
   function recent(user, limit=40) {
     const rows = q(`SELECT id,source,ref,state,at,summary,seen FROM oti_events WHERE uid=?
       AND (? OR source NOT IN ('agent','queue')) ORDER BY at DESC,rowid DESC LIMIT ?`)
       .all(user.id, Number(!!isAdmin(user)), limit);
     for (const row of rows) {
       row.status = states[row.state] || "Durum değişti";
-      if (row.source==="studio" && studio) row.title = q("SELECT label FROM ai_jobs WHERE id=? AND user_id=?").get(row.ref,user.id)?.label || "Stüdyo";
+      if (row.source==="studio" && studio) {
+        const job = q(`SELECT ${studioCols} FROM ai_jobs WHERE id=? AND user_id=?`).get(row.ref,user.id);
+        row.title = job?.label || "Stüdyo";
+        if (job?.kind) row.kind = job.kind;
+        if (job?.result && typeof job.result === "string") {
+          try {
+            const parsed = JSON.parse(job.result);
+            const appId = parsed?.commit?.appId || parsed?.appId || null;
+            if (typeof appId === "string" && appId.trim()) row.appId = appId.trim();
+          } catch {}
+        }
+        const errText = cleanError(job?.error);
+        if (errText) row.error = errText;
+      }
       if (row.source==="agent" && agent) row.title = q("SELECT task FROM agent_runs WHERE id=? AND owner_id=?").get(row.ref,user.id)?.task || "Kod Ajanı";
       if (row.source==="queue") row.title = "Sıradaki kod isteği";
       if (row.source==="reminder") row.title = "Hatırlatma";
@@ -118,6 +141,18 @@ export function registerOtiFollow({ db, route, need, clock, encKey, decKey, push
   route("POST","/api/oti/follow/:id/seen",({ user,params }) => {
     auth(user);
     need(q("UPDATE oti_events SET seen=1 WHERE uid=? AND id=?").run(user.id,params.id).changes,404,"Bildirim bulunamadı");
+    q("DELETE FROM oti_delivery WHERE event=?").run(params.id);
+    return {ok:true};
+  });
+  route("POST","/api/oti/follow/clear-seen",({ user }) => {
+    auth(user);
+    const info=q("DELETE FROM oti_events WHERE uid=? AND seen=1").run(user.id);
+    q("DELETE FROM oti_delivery WHERE event NOT IN (SELECT id FROM oti_events)").run();
+    return {ok:true,deleted:Number(info.changes||0)};
+  });
+  route("DELETE","/api/oti/follow/:id",({ user,params }) => {
+    auth(user);
+    need(q("DELETE FROM oti_events WHERE uid=? AND id=?").run(user.id,params.id).changes,404,"Bildirim bulunamadı");
     q("DELETE FROM oti_delivery WHERE event=?").run(params.id);
     return {ok:true};
   });
