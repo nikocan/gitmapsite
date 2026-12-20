@@ -30,15 +30,15 @@ test("v9.50.6 ChatGPT Mobile shell statik sözleşme: sürüm, yükleme sırası
   const pagesJs = read("spectrum/seven-pages.js");
   const studioJs = read("spectrum/seven-studio.js");
 
-  assert.match(indexHtml, /const VERSION="9\.50\.11";/);
-  assert.match(indexHtml, /const CHANGELOG=\[\s*\{v:"9\.50\.11",date:"2026-12-20",items:\[/);
+  assert.match(indexHtml, /const VERSION="9\.50\.(?:1[3-9]|[2-9]\d)";/);
+  assert.match(indexHtml, /const CHANGELOG=\[\s*\{v:"9\.50\.(?:1[3-9]|[2-9]\d)",date:"2026-12-20",items:\[/);
 
   const otiIdx = indexHtml.search(/href="spectrum\/oti-workspace\.css\?v=9\.50\.\d+"/);
-  const mobIdx = indexHtml.indexOf('href="spectrum/mobile-chatgpt-shell.css?v=9.50.11"');
+  const mobIdx = indexHtml.search(/href="spectrum\/mobile-chatgpt-shell\.css\?v=9\.50\.(?:1[3-9]|[2-9]\d)"/);
   assert.ok(otiIdx > 0 && mobIdx > otiIdx, "mobile-chatgpt-shell.css oti-workspace.css sonrasında yüklenmeli");
 
   for (const rel of ["spectrum/seven-tools.js", "spectrum/seven-pages.js", "spectrum/seven-studio.js"]) {
-    assert.match(indexHtml, new RegExp(rel.replace(/\./g, "\\.") + "\\?v=9\\.50\\.11"), `Cache bust eksik: ${rel}`);
+    assert.match(indexHtml, new RegExp(rel.replace(/\./g, "\\.") + "\\?v=9\\.50\\.(?:1[3-9]|[2-9]\\d)"), `Cache bust eksik: ${rel}`);
   }
 
   // K2b: kalın sol vurgu çizgisi yok

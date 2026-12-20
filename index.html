@@ -116,7 +116,7 @@
 <link rel="stylesheet" href="spectrum/magic-prompt.css?v=6.71.0">
 <link rel="stylesheet" href="spectrum/welcome-auth.css?v=9.43.1">
 <link rel="stylesheet" href="spectrum/envato-showcase.css?v=6.94.0">
-<link rel="stylesheet" href="spectrum/touch-gestures.css?v=9.50.6">
+<link rel="stylesheet" href="spectrum/touch-gestures.css?v=9.50.11">
 <link rel="stylesheet" href="spectrum/element-tools.css?v=9.43.1">
 <link rel="stylesheet" href="spectrum/code-workspace.css?v=9.17.0">
 <link rel="stylesheet" href="spectrum/server-workspace.css?v=6.85.0">
@@ -134,7 +134,7 @@
 <link rel="stylesheet" href="spectrum/dot-call.css?v=9.49.0">
 <link rel="stylesheet" href="spectrum/dot-spatial.css?v=9.49.0">
 <link rel="stylesheet" href="spectrum/dot-stage.css?v=9.17.0">
-<link rel="stylesheet" href="spectrum/field-sales.css?v=9.43.1">
+<link rel="stylesheet" href="spectrum/field-sales.css?v=9.50.11">
 <link rel="stylesheet" href="spectrum/agent-mobile-3d.css?v=9.43.1">
 <link rel="stylesheet" href="spectrum/agent-cloud-mobile.css?v=9.14.0">
 <link rel="stylesheet" href="spectrum/agent-phone-studio.css?v=9.49.0">
@@ -150,7 +150,7 @@
 <script src="spectrum/dot-spatial.js?v=9.24.0"></script>
 <script src="spectrum/dot-call.js?v=9.50.7"></script>
 <script src="spectrum/dot-stage.js?v=9.0.3"></script>
-<script src="spectrum/touch-gestures.js?v=9.50.6"></script>
+<script src="spectrum/touch-gestures.js?v=9.50.11"></script>
 <script src="spectrum/connect-pane.js?v=9.0.0"></script>
 <script src="spectrum/work-panel.js?v=9.24.0"></script>
 <script src="spectrum/oti-flow.js?v=9.36.0"></script>
@@ -164,7 +164,7 @@
 <script src="spectrum/dot-bridge.js?v=9.50.6"></script>
 <script src="spectrum/dot-guardian.js?v=9.5.0"></script>
 <script src="spectrum/dot.js?v=9.50.7"></script>
-<script src="spectrum/field-sales.js?v=9.9.0"></script>
+<script src="spectrum/field-sales.js?v=9.50.11"></script>
 <script src="spectrum/agent-mobile-3d.js?v=9.24.0"></script>
 <script src="spectrum/agent-cloud-mobile.js?v=9.49.0"></script>
 <script src="spectrum/agent-phone-studio.js?v=9.49.3"></script>
@@ -236,7 +236,7 @@
 <link rel="stylesheet" href="spectrum/idea-factory-coach.css?v=9.19.0">
 <script src="spectrum/idea-factory-coach.js?v=9.27.3"></script>
 <link rel="stylesheet" href="spectrum/antigravity-mobile-clean.css?v=9.43.1">
-<link rel="stylesheet" href="spectrum/unified.css?v=9.43.1">
+<link rel="stylesheet" href="spectrum/unified.css?v=9.50.11">
 <link rel="stylesheet" href="spectrum/gitmapp-sahne.css?v=9.22.0">
 <script src="spectrum/gitmapp-sahne.js?v=9.22.0"></script>
 <script src="spectrum/store-pro.js?v=9.22.0"></script>
@@ -248,7 +248,7 @@
 <link rel="stylesheet" href="spectrum/studio-v3.css?v=9.50.2">
 <link rel="stylesheet" href="spectrum/oti-flow.css?v=9.43.1">
 <link rel="stylesheet" href="spectrum/oti-workspace.css?v=9.50.7">
-<link rel="stylesheet" href="spectrum/mobile-chatgpt-shell.css?v=9.50.11">
+<link rel="stylesheet" href="spectrum/mobile-chatgpt-shell.css?v=9.50.13">
 <script>
 const {useState,useEffect,useMemo,useCallback,useRef}=React;
 document.addEventListener("pointerdown",()=>{document.documentElement.dataset.pointerFocus=""},true);
@@ -343,12 +343,17 @@ const ContentReportDialog=p=>React.createElement(getGmDlLegal().ContentReportDia
 const AdminComplianceReports=p=>React.createElement(getGmDlLegal().AdminComplianceReports,p);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.50.11";
+const VERSION="9.50.13";
 const CHANGELOG=[
- {v:"9.50.11",date:"2026-12-20",items:[
+ {v:"9.50.13",date:"2026-12-20",items:[
   "ChatGPT Mobile rahatlığında, Gitmapp'in antrasit/kâğıt ve gül-kızıl renk diline uyumlu yenilenen mobil arayüz eklendi: sade 3 bölgeli üst çubuk, etkileşimli mod değiştirici hap, altta yüzen çok satırlı istem kapsülü ve dokunmatik alt menü sayfaları (bottom sheet).",
   "Yenilenen mobil sol çekmece (üstte hızlı arama çubuğu, tek dokunuşla yeni sohbet, altta sabit hesap ve tema çubuğu), kaydırma zıplaması yaratmayan yüzen En alta in düğmesi ve mobil Stüdyo'da Sohbet / Önizleme / Kod hızlı geçiş şeridi eklendi.",
   "Tüm mobil ekranlarda (360px–820px) >= 44px dokunmatik hedefler, sıfır yatay taşma ve klavye açıldığında kaymayan sabit görünüm koruması sağlandı."
+ ]},
+ {v:"9.50.11",date:"2026-12-20",items:[
+  "Saha Satış Stüdyosu (#saha) ve Saha Kontrol Merkezi (#saha-merkez) için belirgin '← Geri' düğmesi, geliştirilmiş 'Diğer' menüsü ve 'Gitmapp Ana Alana Dön' çıkışı eklendi; artık tam ekran Saha görünümünden önceki ekrana tek dokunuşla dönülür.",
+  "Saha mobil ve iPad deneyimi yenilendi: telefonda alt gezinme çubuğu (.fs-mobile-bnav), Canlı Stüdyo'da 'Oti & Sohbet / Canlı Önizleme' geçişi, Bugün ekranında özet KPI kartları ve temizlenebilir tam genişlik arama çubuğu, tüm 4 güvenli alan (safe-area) boşluğu ve ≥44px dokunmatik hedefler eklendi.",
+  "Tüm uygulamada parmak hareketleri güçlendirildi: sayfa/bölüm bağlamı (GitmappGestures.setContext) ile Saha ve alt ekranlarda sol kenardan sağa kaydırarak geri dönme (iPad yatay dahil), alt çubuk ve sekme şeridinde kaydırarak sekme değiştirme, açık pencereleri aşağı veya sol kenardan kaydırarak kapatma, yön duyarlı yatay kaydırma, canlı tuvalde iki parmakla büyütme ve Alt+Sol Ok kısayolu eklendi."
  ]},
  {v:"9.50.10",date:"2026-12-20",items:[
   "Günlük Fikir Laboratuvarı yenilendi: her kartta aynı görünen sahte %94 ekran önizlemesi kaldırıldı; yerine Türkçe ürün brifi (amaç, çözdüğü sorun, hedef kitle, fikre özel ekran akışı ve temel özellikler) eklendi.",
@@ -2162,13 +2167,13 @@ function deployProfile(repo,pkg){
 </script>
 <script src="spectrum/seven-workspace.js?v=9.50.8"></script>
 <script>const {InfoHelp}=window.GitmappInfoHelp.makeComponent({React,html,Icon});</script>
-<script src="spectrum/seven-tools.js?v=9.50.11"></script>
+<script src="spectrum/seven-tools.js?v=9.50.13"></script>
 <script src="spectrum/studio-delivery.js?v=9.24.0"></script>
 <script src="spectrum/project-qr.js?v=9.33.0"></script>
 <script src="spectrum/mobile-lab.js?v=9.49.0"></script>
-<script src="spectrum/seven-studio.js?v=9.50.11"></script>
+<script src="spectrum/seven-studio.js?v=9.50.13"></script>
 <script src="spectrum/seven-catalog.js?v=9.49.3"></script><script src="spectrum/start-showcase.js?v=9.29.0"></script>
-<script src="spectrum/seven-pages.js?v=9.50.11"></script>
+<script src="spectrum/seven-pages.js?v=9.50.13"></script>
 <script src="spectrum/publish-center.js?v=9.6.0"></script>
 <script>
 const {PublishCenter}=window.GitmappPublishCenter({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m})),API,getToken:()=>TOK.get(),getBusiness,STORE_CATS2,slugify2,ONB,GS,AppIcon,GuideLink,Assistant,RadarReview,UiDialog});
@@ -2271,7 +2276,8 @@ function App(){
   window.addEventListener("keydown",toggle);return ()=>window.removeEventListener("keydown",toggle);
  },[compact,usesDrawer]);
  const canLeaveStudio=v=>{if(viewRef.current!=="studio"||v==="studio")return true;if(window.__gmStudio?.canLeaveDesign?.()===false)return false;return !window.__gmStudio?.calisiyor||window.__gmStudio?.bulut||confirm("Üretim sürüyor. Sayfadan ayrılmak istiyor musun?")};
- const setView=raw=>{const [base,qs]=String(raw||"").split("?");let v=base==="tasarim-sahnesi"?"studio":base;if(v==="katalog")v=LS.get("katLast","magaza");if(!canLeaveStudio(v))return;foreground("page");if(cp)setCp(false);if(ADMIN.includes(v))setMode("admin");else if(CUST.includes(v))setMode("musteri");setViewS(v);const nextHash="#"+v+(qs?"?"+qs:"");try{history.replaceState(null,"",nextHash)}catch(e){location.hash=v+(qs?"?"+qs:"")}if(qs)dispatchEvent(new Event("hashchange"));if(v==="guncel")LS.set("seenVer",VERSION);window.scrollTo(0,0)};
+ const viewHistoryRef=useRef([]);
+ const setView=(raw,opts={})=>{const [base,qs]=String(raw||"").split("?");let v=base==="tasarim-sahnesi"?"studio":base;if(v==="katalog")v=LS.get("katLast","magaza");if(!canLeaveStudio(v))return;const prevView=viewRef.current;if(prevView&&prevView!==v&&!opts.skipHistory){const stk=viewHistoryRef.current;if(stk[stk.length-1]!==prevView){stk.push(prevView);if(stk.length>24)stk.shift()}}foreground("page");if(cp)setCp(false);if(ADMIN.includes(v))setMode("admin");else if(CUST.includes(v))setMode("musteri");setViewS(v);const nextHash="#"+v+(qs?"?"+qs:"");try{if(!opts.replace&&!opts.fromPopstate&&prevView&&prevView!==v)history.pushState({gmView:v},"",nextHash);else history.replaceState({gmView:v},"",nextHash)}catch(e){location.hash=v+(qs?"?"+qs:"")}if(qs)dispatchEvent(new Event("hashchange"));if(v==="guncel")LS.set("seenVer",VERSION);window.scrollTo(0,0)};
  const [health,setHealth]=useState({}),[apiOn,setApiOn]=useState(false),[healthError,setHealthError]=useState(false),[attempt,retry]=useState(0);
  const [,setSettingsVersion]=useState(0);
  // bağlantı koparsa: ağ geri gelince, pencereye dönünce ya da bir iş bağlantı beklerken hemen yeniden dene
@@ -2341,7 +2347,7 @@ function App(){
    if(v.startsWith("app/")){setAppSlug(decodeURIComponent(v.slice(4)));setViewS("detay");setMode("musteri");return}
    if(v==="admin"){setView("yonetim");return}
    if(!v||ALL.includes(v)){setViewS(v||"ana");if(ADMIN.includes(v))setMode("admin");if(!v||CUST.includes(v))setMode("musteri")}};
-  h();window.addEventListener("hashchange",h);return()=>window.removeEventListener("hashchange",h)},[apiOn]);
+  h();window.addEventListener("hashchange",h);window.addEventListener("popstate",h);return()=>{window.removeEventListener("hashchange",h);window.removeEventListener("popstate",h)}},[apiOn]);
  const isNew=LS.get("seenVer","")!==VERSION&&view!=="guncel";
  const [results,setResults]=useState([]);const [cur,setCur]=useState(null);const [radarTab,setRadarTab]=useState("genel");
  const openRepo=(repo,tab="genel")=>{setRadarTab(tab);setCur(repo)};
@@ -3484,12 +3490,32 @@ function App(){
       ${auth.user&&html`<hr/><button onClick=${()=>{setSMenu(false);auth.logout();toast("Çıkış yapıldı")}}><${Icon} n="logout" s=${16}/> Çıkış yap</button>`}
      </div>`}</div>`;
  const gestureApiRef=useRef({});
+ const goBack=useCallback(()=>{
+  if(cp){setCp(false);return viewRef.current||"ana"}
+  const stk=viewHistoryRef.current;
+  while(stk.length){
+   const prev=stk.pop();
+   if(prev&&prev!==viewRef.current&&(isAdm||!ADMIN.includes(prev))){
+    setView(prev,{skipHistory:true,replace:true});
+    return prev;
+   }
+  }
+  const fallback=(mode==="admin"&&isAdm)?"yonetim":"ana";
+  if(viewRef.current!==fallback){
+   setView(fallback,{skipHistory:true,replace:true});
+   return fallback;
+  }
+  return null;
+ },[cp,isAdm,mode]);
  const pageCycle=mode==="admin"&&isAdm?[["yonetim","Yönetim"],["yonetim-komuta","Komuta"],["siparisler","Siparişler"],["kullanicilar","Kullanıcılar"],["yonetim-projeler","Projeler"],["filo","Ajan filosu"],["ux","UX"]]:[["ana","Ana Sayfa"],["studio","Geliştir"],["uygulamalarim","Projeler"],["magaza","Keşfet"],["baglantilar","Bağlantılar"],["raporlar","Çıktılar"]];
  const stepMainPage=dir=>{const idx=pageCycle.findIndex(([k])=>k===view);const next=pageCycle[(idx<0?(dir>0?1:pageCycle.length-1):(idx+dir+pageCycle.length)%pageCycle.length)];return next};
  gestureApiRef.current={
   isLeftClosed:()=>usesDrawer?!more:compact,
   openLeft:()=>{if(usesDrawer)openMobileMenu(null,"edge-swipe");else toggleSidebar(false)},
   closeLeft:()=>{if(usesDrawer)closeMobileMenu(null,"swipe");else toggleSidebar(true)},
+  canEdgeBack:()=>view==="detay"||view==="saha",
+  backEdgeLabel:()=>view==="detay"?"Keşfet":"Geri",
+  goBack:()=>goBack(),
   isRightOpen:()=>rightWebOpen||!!(view==="studio"&&!cp&&window.__gmStudio?.paneOpen),
   isInspectorOpen:()=>!!(view==="studio"&&!cp&&window.__gmStudio?.isInspectorOpen?.()),
   rightEdgeLabel:()=>view==="studio"&&!cp&&window.__gmStudio?.editing&&!window.__gmStudio?.isInspectorOpen?.()?"Özellikler":"Önizleme",
@@ -3522,6 +3548,9 @@ function App(){
    isLeftClosed:()=>gestureApiRef.current.isLeftClosed(),
    openLeft:()=>gestureApiRef.current.openLeft(),
    closeLeft:()=>gestureApiRef.current.closeLeft(),
+   canEdgeBack:()=>gestureApiRef.current.canEdgeBack(),
+   backEdgeLabel:()=>gestureApiRef.current.backEdgeLabel(),
+   goBack:()=>gestureApiRef.current.goBack(),
    isRightOpen:()=>gestureApiRef.current.isRightOpen(),
    isInspectorOpen:()=>gestureApiRef.current.isInspectorOpen(),
    rightEdgeLabel:()=>gestureApiRef.current.rightEdgeLabel(),
@@ -3652,7 +3681,7 @@ function App(){
     <div class="sheet-grid">
      <button type="button" class="nav workspace-search" onClick=${()=>{closeMobileMenu();setCmdk(true)}}><${Icon} n="search" s=${17}/><span>Ara</span></button>
      ${sidebarSearch()}${!navQuery.trim()&&navList(true)}
-     <div class="gm-gesture-tip" role="note"><span><b>Parmak hareketleri:</b> Sol/sağ kenardan çek panel aç · iki parmakla kaydır sayfa değiştir · tuvalde iki parmakla genişlet.</span></div>
+     <div class="gm-gesture-tip" role="note"><span><b>Parmak hareketleri:</b> Sol kenardan çek menü veya geri dön · sağ kenardan çek panel aç · alt/sekme çubuğunda veya iki parmakla kaydır sayfa değiştir · pencereleri aşağı veya soldan kaydır kapat.</span></div>
      ${mobileExtras()}
     </div>
 `}
@@ -3842,7 +3871,7 @@ function App(){
     health.adminLogin===false?html`<h1>Yönetici girişi</h1><p>Yönetici girişi bu sunucuda henüz yapılandırılmamış. Sunucu yöneticisi yönetici e-postasını ve oturum açma yöntemini ayarlamalı.</p>`:
     html`<${AuthBox} auth=${auth} health=${health} toast=${toast} adminOnly=${true} returnTo=${view} title="Yönetici girişi" reason=${auth.user?"Bu hesabın yönetici yetkisi yok. Yönetici hesabınızla giriş yapabilirsiniz.":"Yönetim merkezine erişmek için yönetici hesabınızla giriş yapın."}/>`}
     <button class="btn g" onClick=${()=>switchMode("musteri")}>Kullanıcı alanına dön</button></section>`:html`<div class="view-in" inert=${cp&&workspaceReady?"":undefined} key=${(adminPage?auth.user?.id:"public")+"|"+view}>
-   ${view==="filo"&&html`<${AdminFleet} toast=${toast}/>`}${view==="saha-merkez"&&html`<${AdminFieldCenter} go=${navGo}/>`}${view==="saha"&&html`<${FieldSalesWorkspace} auth=${auth} openAuth=${openAuth} go=${navGo}/>`}${view==="dot-fabrika"&&html`<${DotFactoryPage} auth=${auth} openAuth=${openAuth} startTemplate=${startTemplate} myApps=${myApps} go=${navGo}/>`}${view==="ekosistem"&&html`<${EcosystemShowcasePage} go=${navGo}/>`}${view==="portfoy"&&html`<${AdminPortfolio} toast=${toast}/>`}${view==="yapay-zeka"&&html`<${AdminAI} toast=${toast}/>`}${view==="eposta"&&html`<${AdminMail} toast=${toast} auth=${auth}/>`}${view==="github-ayar"&&html`<${AdminGitHub} toast=${toast}/>`}${view==="google-ayar"&&html`<${AdminGoogle} toast=${toast}/>`}
+   ${view==="filo"&&html`<${AdminFleet} toast=${toast}/>`}${view==="saha-merkez"&&html`<${AdminFieldCenter} go=${navGo} onBack=${goBack}/>`}${view==="saha"&&html`<${FieldSalesWorkspace} auth=${auth} openAuth=${openAuth} go=${navGo} onBack=${goBack}/>`}${view==="dot-fabrika"&&html`<${DotFactoryPage} auth=${auth} openAuth=${openAuth} startTemplate=${startTemplate} myApps=${myApps} go=${navGo}/>`}${view==="ekosistem"&&html`<${EcosystemShowcasePage} go=${navGo}/>`}${view==="portfoy"&&html`<${AdminPortfolio} toast=${toast}/>`}${view==="yapay-zeka"&&html`<${AdminAI} toast=${toast}/>`}${view==="eposta"&&html`<${AdminMail} toast=${toast} auth=${auth}/>`}${view==="github-ayar"&&html`<${AdminGitHub} toast=${toast}/>`}${view==="google-ayar"&&html`<${AdminGoogle} toast=${toast}/>`}
    ${view==="qr-asistan"&&html`<${QrAssistantPage} key=${auth.user?.id||"guest"} auth=${auth} openAuth=${openAuth}/>`}
    ${view==="posta"&&html`<${MailInboxPage} key=${auth.user?.id||"guest"} auth=${auth} openAuth=${openAuth} go=${navGo} toast=${toast}/>`}
    ${view==="gunluk"&&html`<${DailyBriefingPage} key=${auth.user?.id||"guest"} auth=${auth} openAuth=${openAuth} go=${navGo} toast=${toast}/>`}
