@@ -138,10 +138,11 @@ def main():
             ctx, page, errors = open_page(browser, 1194, 834, api_url, merve_tok, touch=True)
             page.goto(BASE_URL, wait_until="domcontentloaded")
             page.wait_for_selector(".fs-wrap.is-dedicated", timeout=15000)
-            page.wait_for_selector(".fs-source-strip", timeout=15000)
+            page.wait_for_selector(".fs-plus-btn", timeout=15000)
 
             # 1) Tek dokunuşla Oto Yedek Parça AI Asistanı amiral gemisi uygulamasını aç
-            page.locator(".fs-source-pill", has_text="Oto Parça AI").click()
+            page.locator(".fs-plus-btn").click()
+            page.locator(".fs-plus-item", has_text="Oto Parça AI").click()
             page.wait_for_timeout(900)
             frame = page.frame_locator(".fs-canvas-stage iframe")
             frame.locator("text=AI Parça Asistanı").first.wait_for(timeout=10000)
@@ -156,7 +157,8 @@ def main():
             page.screenshot(path=str(OUT / "01-oto-parca-ai-ipad.png"))
 
             # 2) Tasarım Stüdyosu Merkezi: Premium Vitrinler (6) + GitHub Tasarım İlkeleri
-            page.locator(".fs-source-pill", has_text="Premium (6)").click()
+            page.locator(".fs-plus-btn").click()
+            page.locator(".fs-plus-item", has_text="Premium vitrinler").click()
             page.wait_for_selector("dialog.fs-modal.is-hub-dialog[open]", timeout=10000)
             assert page.locator("dialog.is-hub-dialog .fs-gallery-card").count() == 5, "Öne çıkan + 5 diğer = 6 vitrin görünmeli"
             page.locator("dialog.is-hub-dialog details summary").click()
@@ -180,7 +182,8 @@ def main():
             frame.locator("h1", has_text="Sanayi Hızlı Teklif Portalı").wait_for(timeout=10000)
 
             # 5) Görselden Üret: örnek PNG yükle ve canlı uygulamaya dönüştür
-            page.locator(".fs-source-pill", has_text="Görsel").click()
+            page.locator(".fs-plus-btn").click()
+            page.locator(".fs-plus-item", has_text="Görselden üret").click()
             page.wait_for_selector("dialog.fs-modal.is-hub-dialog[open]", timeout=10000)
             page.locator("dialog.is-hub-dialog input[type='file']").set_input_files(str(tiny_png_path))
             page.wait_for_selector("text=referans-katalog.png", timeout=8000)
@@ -190,7 +193,8 @@ def main():
             frame.locator("text=referans-katalog.png").first.wait_for(timeout=10000)
 
             # 6) URL Stil Klonla: SSRF yerel adres engellemesi kullanıcıya net hata gösterir
-            page.locator(".fs-source-pill", has_text="URL Stil").click()
+            page.locator(".fs-plus-btn").click()
+            page.locator(".fs-plus-item", has_text="URL stilinden").click()
             page.wait_for_selector("dialog.fs-modal.is-hub-dialog[open]", timeout=10000)
             page.locator("#fs-url-ref").fill("http://127.0.0.1/gizli")
             page.locator("dialog.is-hub-dialog .fs-hub-pane button[type='submit']").click()

@@ -136,7 +136,8 @@ def main():
             page.screenshot(path=str(OUT / "ipad-studio.png"))
 
             # 10 Hazır Şablon Galerisi modalı + çevrimiçi şablon uygulama (curDeal ReferenceError regresyonu)
-            page.get_by_role("button", name="10 Hazır Şablon").click()
+            page.locator(".fs-plus-btn").click()
+            page.get_by_role("menuitem", name="10 Hazır Şablon").click()
             page.wait_for_selector("dialog.is-gallery-dialog[open]", timeout=5000)
             page.screenshot(path=str(OUT / "ipad-gallery.png"))
             before_ver = api_json(f"{api_url}/api/field/deals/{ada_opt}", token=merve_tok)["deal"]["demoVersion"]

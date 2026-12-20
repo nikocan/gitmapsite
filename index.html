@@ -225,7 +225,7 @@ const {Orb:DotAuroraOrb,CallIcon:DotCallIcon}=window.GitmappDotAurora({React,htm
 const DailyIdeaShelf=window.GitmappDailyIdeas({React,html,api:(...args)=>api(...args)});
 const {SevenGallery,SevenTheme,SevenMark,SevenWave}=window.GitmappSeven({React,html,Icon:p=>React.createElement(Icon,p),store:()=>LS,track:(...a)=>track(...a),templates:()=>TEMPLATE_LIB,loadTemplate:id=>loadTemplate(id)});
 const ROUTE_BUNDLES={
- "field-sales":{css:["spectrum/field-sales.css?v=9.52.9"],js:["spectrum/field-sales.js?v=9.52.7"]},
+ "field-sales":{css:["spectrum/field-sales.css?v=9.52.23"],js:["spectrum/field-sales.js?v=9.52.23"]},
  "dot-factory":{css:["spectrum/agent-mobile-3d.css?v=9.52.9","spectrum/agent-cloud-mobile.css?v=9.52.9","spectrum/agent-phone-studio.css?v=9.52.9","spectrum/assistant-ecosystem.css?v=9.52.9","spectrum/dot-factory.css?v=9.52.9"],js:["spectrum/agent-mobile-3d.js?v=9.24.0","spectrum/agent-cloud-mobile.js?v=9.49.0","spectrum/agent-phone-studio.js?v=9.49.3","spectrum/assistant-ecosystem.js?v=9.12.0","spectrum/dot-factory.js?v=9.44.1"]},
  "admin-command":{css:["spectrum/admin-command-studio.css?v=9.52.9"],js:["spectrum/admin-command-studio.js?v=9.21.1"]},
  "publish-center":{css:["spectrum/publish-center.css?v=9.52.9"],js:["spectrum/publish-center.js?v=9.52.17"]},
@@ -353,8 +353,14 @@ const ContentReportDialog=p=>p.open?React.createElement(LazyContentReportDialog,
 const AdminComplianceReports=lazyView("download-legal",()=>getGmDlLegal()?.AdminComplianceReports,"Uyumluluk raporları yükleniyor…");
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.52.22";
+const VERSION="9.52.23";
 const CHANGELOG=[
+ {v:"9.52.23",date:"2026-12-21",items:[
+  "Saha Satış Canlı Stüdyosu sadeleşti: sol Oti paneli artık müşteri adı, sürüm ve demo hakkını tek başlıkta gösteriyor; sesli tasarım izni tek satırlık sade bir karta indi, izin verilince tek mikrofon düğmesiyle konuşuluyor.",
+  "Kesilen emoji kaynak şeridi kaldırıldı: Hazır Şablon, Hızlı Demo, Oto Parça AI, Premium vitrinler, Sektörler, Keşfet, Görsel ve URL stili artık istem kutusundaki + menüsünde; öneriler alt alta ve kesilmeden görünüyor, istem kutusu yazdıkça büyüyor.",
+  "Oti paneli daraltılınca kaybolmuyor; mikrofon, şablon, premium vitrin ve hızlı demo kısayollarıyla ince bir raya iniyor. Demo henüz yoksa panelde dört başlangıç kartı çıkıyor.",
+  "Önizleme şeridi kompakt hale geldi: cihaz seçimi ikonlu, QR ve tam ekran tek dokunuşta, canlı durum noktası eklendi. iPad'de üst kabuk çubuğunun stüdyo şeridinin üstüne binmesi giderildi."
+ ]},
  {v:"9.52.22",date:"2026-12-20",items:[
   "GitHub Depo Hattı'nda başka bir depo seçildiğinde veya doğrudan önizleme alınamadığında (ör. 1,5 MB sınırını aşan çok dosyalı depolar) önceki açık projenin (ör. oyun) HTML'inin ve oturumunun üzerine yazılması engellendi; yeni depo kaynak bilgisiyle ayrı bir çalışma alanında açılır ve önceki çalışman korunur.",
   "Doğrudan önizleme başarısız olduğunda hem Depo Hattı hem GitHub İçe Aktarma penceresinde Tek Dosya Önizlemeye Çevir, Etkileşimli Prototip Üret ve varsa başka HTML sayfası seçimi artık görünür; çok dosyalı sunuculu depolarda Kod Ajanı önerisi ve tek tıkla Kod Ajanı'na geçiş eklendi.",
