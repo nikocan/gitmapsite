@@ -1208,31 +1208,43 @@
   color: var(--spectrum-muted);
 }
 
-/* v9.46.0 — Mobile/iPad soft keyboard composer protection (IMG_1935) */
-html[data-kb-open="true"] :root[data-spectrum] #root .app.work-shell[data-screen="ana"] .home-reference-hero,
+/* v9.46.0 / v9.48.1 — Mobile/iPad soft keyboard composer protection (IMG_1935, IMG_1983) */
+:root[data-spectrum] #root .app.work-shell > .main > .view-in {
+  scroll-padding-top: 16px;
+  scroll-padding-bottom: 24px;
+}
+@media (pointer: coarse) {
+  :root[data-spectrum] #root .app.work-shell :is(textarea, input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]):not([type="hidden"]):not([type="button"]):not([type="submit"]):not([type="reset"])) {
+    font-size: max(16px, 1rem);
+  }
+}
+:root[data-spectrum].kb-open #root .app.work-shell[data-screen="ana"] .home-reference-hero,
 :root[data-spectrum][data-kb-open="true"] #root .app.work-shell[data-screen="ana"] .home-reference-hero {
-  min-height: calc(var(--vv-h, var(--app-h, 100dvh)) - var(--hd-h, 54px)) !important;
+  min-height: 0 !important;
   height: auto !important;
   justify-content: flex-start !important;
-  padding-top: 12px !important;
-  padding-bottom: calc(var(--kb-offset, 0px) + 16px) !important;
+  padding: 12px 16px 16px !important;
   gap: 10px !important;
 }
+:root[data-spectrum].kb-open #root .app.work-shell[data-screen="ana"] .home-reference-intro h1,
 :root[data-spectrum][data-kb-open="true"] #root .app.work-shell[data-screen="ana"] .home-reference-intro h1 {
   font-size: clamp(1.25rem, 3.6vw, 1.7rem) !important;
   margin-bottom: 0 !important;
 }
+:root[data-spectrum].kb-open #root .app.work-shell[data-screen="ana"] :is(.gm-kind-cards, .gm-home-gallery-sheet),
 :root[data-spectrum][data-kb-open="true"] #root .app.work-shell[data-screen="ana"] :is(.gm-kind-cards, .gm-home-gallery-sheet) {
   opacity: 0.6;
 }
+:root[data-spectrum].kb-open .oti-conversation[data-oti-chat],
 :root[data-spectrum][data-kb-open="true"] .oti-conversation[data-oti-chat] {
-  height: var(--vv-h, var(--app-h, 100dvh)) !important;
+  height: var(--vvh, var(--vv-h, var(--app-h, 100%))) !important;
 }
+:root[data-spectrum].kb-open .oti-conversation[data-oti-chat] .gm-dot-realtime-footer,
 :root[data-spectrum][data-kb-open="true"] .oti-conversation[data-oti-chat] .gm-dot-realtime-footer {
   padding-bottom: max(8px, var(--safe-b, 0px)) !important;
 }
 :root[data-spectrum] :is(.home-reference-composer textarea, .gm-dot-composer textarea, .ws-chat textarea.gta) {
-  max-height: min(32vh, 180px);
+  max-height: min(calc(var(--vvh, var(--app-h, 720px)) * 0.32), 180px);
   overflow-y: auto;
 }
 
