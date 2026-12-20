@@ -218,7 +218,7 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
         }
         return [];
       },
-      buildPrompt(items, targetKind = "site") {
+      buildPrompt(items, targetKind = "site", opts = {}) {
         const list = Array.isArray(items) ? items : [items].filter(Boolean);
         if (!list.length) return "";
         const targetLabel = targetKind === "app" ? "uygulama" : targetKind === "game" ? "oyun" : "web sitesi";
@@ -227,6 +227,9 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
           const ref = c.repo ? `${c.repo}${c.filePath ? " · " + c.filePath : ""}` : (c.url || "");
           return `${idx + 1}. [${kLabel}] ${c.title}${ref ? " (" + ref + ")" : ""}${c.summary ? " — " + String(c.summary).slice(0, 220) : ""}`;
         });
+        if (opts?.existingProject) {
+          return `Yakalanan ${list.length} kaynağı açık projeye referans olarak uygula (mevcut çalışan sayfaları, verileri ve işlevleri koru; yalnızca istenen tasarım, düzen veya içerik iyileştirmelerini ekle):\n\n${lines.join("\n")}`;
+        }
         return `Yakalanan ${list.length} kaynağı referans alarak modern, mobil uyumlu ve eksiksiz bir Türkçe ${targetLabel} tasarla:\n\n${lines.join("\n")}`;
       },
       sendToOti(items, promptHint = "") {
@@ -822,21 +825,29 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
     async function sendItemsToStudio(items, kind = targetKind) {
       const list = Array.isArray(items) ? items : [items].filter(Boolean);
       if (!list.length || !onImportToStudio) return;
-      const prompt = captureStore.buildPrompt(list, kind);
+      const existingProject = Boolean(window.__gmStudio?.acikUygulama || window.__gmStudio?.calisiyor);
+      const effectiveKind = kind || window.__gmStudio?.tur || "site";
+      const prompt = captureStore.buildPrompt(list, effectiveKind, { existingProject });
       const firstImg = list.find((x) => x.imageUrl)?.imageUrl;
       setSavingStudio(true);
       try {
         const ok = await onImportToStudio({
-          mode: kind === "app" ? "convert-app" : kind === "game" ? "convert-game" : "adapt",
-          targetKind: kind,
+          captureImport: true,
+          captureItems: list,
+          existingProject,
+          mode: effectiveKind === "app" ? "convert-app" : effectiveKind === "game" ? "convert-game" : "adapt",
+          kind: effectiveKind,
+          targetKind: effectiveKind,
           title: list[0].title || "Yakalanan Araştırma",
           sourceUrl: list[0].url || "",
           templatePrompt: prompt,
           adaptPrompt: prompt,
           ...(firstImg ? { webMediaUrl: firstImg } : {})
         });
-        if (ok !== false) {
-          toast?.("Yakalanan kaynaklar Stüdyo’ya aktarıldı");
+        if (ok !== false && ok != null) {
+          if (ok === "queued") toast?.("Yakalanan kaynaklar sıraya eklendi · mevcut iş bitince uygulanacak");
+          else if (ok === "draft") toast?.("Yakalanan kaynaklar istem kutusuna eklendi");
+          else toast?.("Yakalanan kaynaklar Stüdyo’ya aktarıldı");
           onAfterImport?.();
         }
       } catch (err) {
@@ -2112,6 +2123,16 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
         });
         return;
       }
+      if (embedFallback && activeUrl && !showResults) {
+        await captureSingleItem({
+          kind: "web_page",
+          title: shortHost(activeUrl),
+          url: activeUrl,
+          summary: "Korumalı sayfa (doğrudan görünüm) — yalnızca bağlantı yakalandı; tam tasarım için ekran görüntüsü yapıştırabilirsin.",
+          payload: { embedOnly: true }
+        }, `“${shortHost(activeUrl)}” bağlantısı sepete eklendi (korumalı sayfa)`);
+        return;
+      }
       if (showResults && results?.sources?.length) {
         const s = results.sources[0];
         await captureSingleItem({ kind: "web_result", title: s.title || shortHost(s.url), url: s.url, summary: s.snippet || "" });
@@ -3353,8 +3374,15 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
       const task = new AbortController();
       request.current = task;
       setWaiting(true); setFailure("");
-      const where = [context?.view, context?.title, context?.repo].filter(Boolean).join(" · ");
-      const content = (where ? "Bağlam: " + where + "\n" : "") + "Kısa ve sade yanıtla. Soru: " + prompt;
+      const st = window.__gmStudio;
+      const caps = window.GitmappCaptureStore?.summary?.() || [];
+      const ctxParts = [
+        [context?.view, context?.title || st?.baslik, context?.repo || st?.repo].filter(Boolean).join(" · "),
+        st?.proje?.amac ? "Proje amacı: " + String(st.proje.amac).slice(0, 220) : "",
+        st?.icerik ? "İçerik özeti: " + String(st.icerik).slice(0, 320) : "",
+        caps.length ? "Yakalanan kaynaklar: " + caps.slice(0, 4).map((c) => `${c.title}${c.url ? ` (${c.url})` : c.repo ? ` (${c.repo})` : ""}`).join(", ") : ""
+      ].filter(Boolean);
+      const content = (ctxParts.length ? "Bağlam:\n" + ctxParts.join("\n") + "\n\n" : "") + "Kısa ve sade yanıtla. Soru: " + prompt;
       try {
         const result = await api("POST", "/api/ai/copilot", {
           mode: "sohbet", caps: false,
@@ -3369,9 +3397,10 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
       finally { if (!task.signal.aborted) setWaiting(false); }
     }
     const where = [context?.view, context?.title, context?.repo].filter(Boolean).join(" · ");
+    const capCount = window.GitmappCaptureStore?.list?.()?.length || 0;
     return html`<section class="gm-side-chat" hidden=${hidden} aria-label="Yan sohbet">
-      ${(where || turns.length > 0) && html`<div class="gm-rp-ctxbar" role="status">
-        <span>${where ? html`<small>${where}</small>` : ""}</span>
+      ${(where || turns.length > 0 || capCount > 0) && html`<div class="gm-rp-ctxbar" role="status">
+        <span><small>${where || "Genel"}</small>${capCount > 0 ? html` · <small>${capCount} kaynak</small>` : ""}</span>
         ${turns.length > 0 && html`<button type="button" class="ag-web-chip" onClick=${() => { request.current?.abort(); setTurns([]); setFailure(""); setWaiting(false); }}>Temizle</button>`}
       </div>`}
       <div class="gm-sc-list" ref=${listRef} aria-live="polite">
@@ -3503,8 +3532,7 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
 
     const requestedW = wide ? Math.min(Math.round(viewportW * 0.72), Math.max(760, width)) : width;
     const canDock = viewportW >= 900;
-    // Çalışma sekmesi sohbetin yanında sabit durur (Claude tarzı); kullanıcı iğne ile üzerine açmaya geçebilir.
-    const [workFloat, setWorkFloat] = useState(false);
+    const [clampedPanelW, setClampedPanelW] = useState(() => width);
     const wantDock = dockMode === "docked";
     const isDocked = !!(open && wantDock && canDock && !fullscreen);
 
@@ -3653,6 +3681,7 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
       const maxSafeDock = Math.max(320, viewportW - navW - 320);
       const effectiveDock = isDocked && maxSafeDock >= 320;
       const clampedW = effectiveDock ? Math.min(requestedW, maxSafeDock) : Math.min(requestedW, Math.max(320, viewportW - 20));
+      setClampedPanelW(clampedW);
       shell.classList.toggle("ag-right-open", !!open);
       shell.classList.toggle("ag-right-docked", effectiveDock);
       shell.classList.toggle("ag-right-overlay", !!(open && !effectiveDock));
@@ -3695,7 +3724,6 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
     }, [open, fullscreen, onClose]);
 
     function toggleDockMode() {
-      if (tab === "work") { setWorkFloat((v) => !v); return; }
       const next = dockMode === "docked" ? "overlay" : "docked";
       setDockMode(next);
       try { localStorage.setItem("gmRightPanelDock", next); } catch {}
@@ -3801,6 +3829,26 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
       } catch {}
     }
 
+    function downloadOutputHtml() {
+      const content = rawSourceHtml || liveOutputHtml;
+      if (!content) return;
+      try {
+        const slug = String(context?.title || "proje").toLowerCase().replace(/[^a-z0-9çğıöşü]+/gi, "-").replace(/^-+|-+$/g, "") || "proje";
+        const blob = new Blob([content], { type: "text/html;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `${slug}.html`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 10000);
+        toast?.("HTML dosyası indirildi");
+      } catch {
+        toast?.("Dosya indirilemedi.");
+      }
+    }
+
     const filteredGhFiles = useMemo(() => {
       const fq = ghFileQuery.trim().toLowerCase();
       return ghTree
@@ -3814,6 +3862,9 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
       : (activeCodeFile.source === "github" && activeCodeFile.content ? activeCodeFile : null);
 
     const hasAnyPreview = !!(liveOutputHtml || previewMedia.length);
+    const effectivePanelW = isDocked
+      ? Math.min(clampedPanelW, Math.max(320, viewportW - 56 - 320))
+      : Math.min(requestedW, Math.max(320, viewportW - 20));
 
     return html`
       <div
@@ -3823,13 +3874,13 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
       ></div>
       <aside
         class=${"ag-right-panel" + (open ? " open" : "") + (wide ? " wide" : "") + (fullscreen ? " fullscreen" : "") + (resizing ? " resizing" : "") + (snapClosing ? " snap-closing" : "") + (isDocked ? " docked" : " overlay")}
-        style=${{ "--ag-panel-w": width + "px" }}
+        style=${{ "--ag-panel-w": effectivePanelW + "px" }}
         data-layout=${isDocked ? "docked" : "overlay"}
         aria-label="Açılır Önizleme ve Web Sahnesi"
         aria-hidden=${!open} inert=${open ? undefined : ""}
         onMouseEnter=${() => clearTimeout(autoCloseTimer.current)}
         onMouseLeave=${(e) => {
-          if (!open || isDocked || fullscreen || resizing || tab !== "github" || !ghAutoPanel) return;
+          if (!open || isDocked || fullscreen || resizing || !(tab === "tech" && techSection === "github") || !ghAutoPanel) return;
           if (!window.matchMedia?.("(min-width: 1100px) and (hover: hover)")?.matches) return;
           const rel = e.relatedTarget;
           if (rel && e.currentTarget.contains(rel)) return;
@@ -4120,12 +4171,31 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
                 ${techSection === "delivery" && html`
                   <div class="ag-rp-scroll">
                     <div class="ag-reader-card">
-                      <h3>Uygulamanı yayınla</h3>
-                      <p>Hazır uygulamanı tek tıkla web’de yayınla veya indirilebilir paketini oluştur.</p>
+                      <div style=${{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px", flexWrap: "wrap" }}>
+                        <h3 style=${{ margin: 0 }}>${context?.title || "Aktif Çalışma"}</h3>
+                        <span class="ag-state-pill" data-state=${rawSourceHtml ? "done" : "idle"}>
+                          <i class="ag-state-dot" aria-hidden="true"></i>
+                          ${rawSourceHtml ? "Yayına hazır" : "Henüz çıktı yok"}
+                        </span>
+                      </div>
+                      ${(context?.repo || ghRepo) && html`<p style=${{ margin: 0, fontSize: "12px", color: "var(--spectrum-muted)" }}>${context?.repo || ghRepo}${(context?.branch || ghBranch) ? ` · ${context?.branch || ghBranch}` : ""}</p>`}
+                      <p>${rawSourceHtml ? "Hazır uygulamanı tek tıkla web’de yayınla, tek dosya HTML olarak indir veya yeni sekmede incele." : "Yayınlayabileceğin bir çıktı oluşturmak için önce Stüdyo’da bir proje aç veya üret."}</p>
                       <div class="ag-reader-actions">
                         <button type="button" class="btn s" onClick=${() => { onClose?.(); dispatchEvent(new CustomEvent("gm:open-publish-drawer")); }}>
                           <${Icon} n="globe" s=${14}/> Yayınla
                         </button>
+                        ${rawSourceHtml ? html`
+                          <button type="button" class="btn g s" onClick=${downloadOutputHtml}>
+                            <${Icon} n="download" s=${14}/> HTML İndir
+                          </button>
+                          <button type="button" class="btn g s" onClick=${openOutputInNewTab}>
+                            <${Icon} n="external" s=${14}/> Yeni Sekmede Aç
+                          </button>
+                        ` : html`
+                          <button type="button" class="btn g s" onClick=${() => { onClose?.(); onOpenStudioTab?.("preview"); }}>
+                            <${Icon} n="sparkles" s=${14}/> Stüdyo’da Proje Aç
+                          </button>
+                        `}
                       </div>
                     </div>
                   </div>

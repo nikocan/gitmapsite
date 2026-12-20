@@ -57,7 +57,7 @@
 <link rel="stylesheet" href="catalog/prompt-composer.css?v=9.49.3">
 <link rel="stylesheet" href="next-design/studio.css?v=9.52.9">
 <link rel="stylesheet" href="spectrum/mobile-workspace.css?v=9.50.13">
-<link rel="stylesheet" href="spectrum/right-web-panel.css?v=9.52.6">
+<link rel="stylesheet" href="spectrum/right-web-panel.css?v=9.53.0">
 <link rel="stylesheet" href="spectrum/work-panel.css?v=9.52.9">
 <link rel="stylesheet" href="spectrum/connect-pane.css?v=9.52.9">
 <link rel="stylesheet" href="spectrum/workspace-context-bar.css?v=9.52.9">
@@ -163,7 +163,7 @@
 <script src="spectrum/work-panel.js?v=9.24.0"></script>
 <script src="spectrum/oti-flow.js?v=9.36.0"></script>
 <script src="spectrum/studio-web-intent.js?v=9.0.2"></script>
-<script src="spectrum/right-web-panel.js?v=9.52.12"></script>
+<script src="spectrum/right-web-panel.js?v=9.53.0"></script>
 <script src="spectrum/workspace-context-bar.js?v=9.27.0"></script>
 <script src="spectrum/multi-repo.js?v=9.52.12"></script>
 <script src="spectrum/studio-controls.js?v=8.5.1"></script>
@@ -352,8 +352,13 @@ const ContentReportDialog=p=>p.open?React.createElement(LazyContentReportDialog,
 const AdminComplianceReports=lazyView("download-legal",()=>getGmDlLegal()?.AdminComplianceReports,"Uyumluluk raporları yükleniyor…");
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.52.12";
+const VERSION="9.53.0";
 const CHANGELOG=[
+ {v:"9.53.0",date:"2026-12-20",items:[
+  "Sağ panel ve Web Yakalama kritik akışları düzeltildi: Stüdyo içindeki Kaynaklar düğmesi artık doğrudan gömülü sepeti açıyor; Kaynaklar’dan Stüdyo’ya Aktar sessizce boşa düşmek yerine mevcut proje türüne ve durumuna uygun referans istemi oluşturuyor, iş sürerken sıraya ekleyebiliyor.",
+  "Sağ panel arayüzü sadeleştirildi: yarım ekranda sekme etiketleri okunur kalıyor, Web Yakalama DNA düğmesindeki renk noktaları gizlenmiyor, Yayın sekmesi durum rozeti ile HTML indirme/yeni sekmede aç aksiyonları sunuyor, Yan sohbet aktif proje ve yakalanan kaynak bağlamını görüyor.",
+  "Sağ panel genişlik taşması ve eski sekme adlarına bağlı ölü sabitleme/otomatik kapanma kontrolleri giderildi."
+ ]},
  {v:"9.52.12",date:"2026-12-20",items:[
   "Arayüz sözlüğü (docs/ARAYUZ-SOZLUGU.md) ve K10 (arayuz-dili) kural kapısı eklendi: eş anlamlı yığmaları, robotik çeviri ifadeleri, kişisel depo örnekleri ve iç motor adları otomatik denetlenir.",
   "Yinelenen başlık ve düğmeler temizlendi: Yan sohbet panelindeki tekrar başlık, Oti bölünmüş ekrandaki yinelenen başlık/durum yazıları, Yayın sekmesindeki tekrar eden Dallar/Sunucu düğmeleri ve Çalışılan Depolar penceresindeki aktif proje çipi kaldırıldı.",
@@ -2266,7 +2271,7 @@ function deployProfile(repo,pkg){
 <script src="spectrum/studio-delivery.js?v=9.24.0"></script>
 <script src="spectrum/project-qr.js?v=9.33.0"></script>
 <script src="spectrum/mobile-transfer.js?v=9.52.7"></script>
-<script src="spectrum/seven-studio.js?v=9.52.12"></script>
+<script src="spectrum/seven-studio.js?v=9.53.0"></script>
 <script src="spectrum/seven-catalog.js?v=9.52.7"></script><script src="spectrum/start-showcase.js?v=9.29.0"></script>
 <script src="spectrum/seven-pages.js?v=9.52.12"></script>
 <script>
@@ -2652,11 +2657,11 @@ function App(){
   if(opts.auto&&opts.tab==="work"&&viewRef.current==="studio"&&!cp)return;
   if(opts.auto&&(rightOpenRef.current||window.__gmStudio?.paneOpen||document.querySelector(".gm-dot,.gm-top-drawer,dialog[open],.gm-dot-stage-bg")))return;
   foreground("right");
-  if(viewRef.current==="studio"&&!cp&&window.__gmStudio?.acik&&!opts.repo&&opts.tab!=="connect"&&opts.tab!=="work"&&opts.tab!=="github"&&opts.tab!=="tech"){
+  if(viewRef.current==="studio"&&!cp&&window.__gmStudio?.acik&&(opts.tab==="web"||!opts.repo)&&opts.tab!=="connect"&&opts.tab!=="work"&&opts.tab!=="github"&&opts.tab!=="tech"){
    setRightWebOpen(false);
    const t=opts.tab||"output";
    if(t==="server")window.__gmStudio.openServer?.(opts.serverTab||"hosting");
-   else if(t==="web"){if(opts.research)window.__gmStudio.acceptWebResearch?.(opts.research);else window.__gmStudio.openWeb?.(opts.url)}
+   else if(t==="web"){if(opts.research)window.__gmStudio.acceptWebResearch?.(opts.research);else window.__gmStudio.openWeb?.(opts.url||opts.query||"",{mode:opts.mode||"",query:opts.query||"",repo:opts.repo||"",path:opts.path||""})}
    else if(t==="preview")window.__gmStudio.openView?.("preview");
    else if(t==="design")window.__gmStudio.openDesign?.();
    else if(t==="code")window.__gmStudio.openView?.("code");
@@ -3908,6 +3913,19 @@ function App(){
     setRightWebOpen(false);setCur(null);setCp(false);
     return true;
    }
+   if(payload.captureImport){
+    if(viewRef.current==="studio"&&window.__gmStudio?.acceptCaptureImport){
+     const res=window.__gmStudio.acceptCaptureImport(payload);
+     if(!res)return false;
+     setRightWebOpen(false);setCur(null);setCp(false);
+     return res;
+    }
+    setIncoming(payload);
+    setView("studio");
+    setRightWebOpen(false);setCur(null);setCp(false);
+    return "draft";
+   }
+   if(!payload?.html)return false;
    const ticket=beginProjectChange();if(ticket===null)return false;
    const active=()=>projectActive(ticket);
    let appId;

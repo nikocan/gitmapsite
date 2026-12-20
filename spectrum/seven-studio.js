@@ -579,6 +579,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   if(incoming.workshopImage){void acceptWorkshopImage(incoming.workshopImage);clearIncoming();return}
   if(incoming.webMedia){acceptWebMedia(incoming.webMedia);clearIncoming();return}
   if(incoming.referenceDraft){acceptWebReference(incoming);clearIncoming();return}
+  if(incoming.captureImport){acceptCaptureImport(incoming);clearIncoming();return}
   const source=incoming.draftId&&incoming.assets?{html:incoming.html,assets:incoming.assets}:studioSource(incoming.html);
   const {openDesign:wantDesign,openWorkspace,templatePrompt,previewDevice,autoRunPrompt,...project}=incoming;
   if(switchProject({...project,...source})===false){clearIncoming();return}
@@ -724,9 +725,11 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
  function openStudioWeb(value,options){
   if(detachRef.current||renderEpoch!==epoch.current||studioSceneKey(account,stRef.current)!==sceneKey)return false;
   revealOutput("web");
-  if(typeof value==="string"&&value.trim()){
-   pendingWebOpen.current={key:sceneKey,epoch:epoch.current,value:value.trim(),options,signal:options?.research?abortRef.current?.signal:null};
-   flushWebOpen();
+  const trimmed=typeof value==="string"?value.trim():"";
+  const hasOpts=Boolean(options&&typeof options==="object"&&(options.mode||options.repo||options.query||options.research));
+  if(trimmed||hasOpts){
+   pendingWebOpen.current={key:sceneKey,epoch:epoch.current,value:trimmed||String(options?.query||"").trim(),options,signal:options?.research?abortRef.current?.signal:null};
+   if(!flushWebOpen())requestAnimationFrame(()=>flushWebOpen());
   }
   return true;
  }
@@ -797,12 +800,30 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   }
   return true;
  }
+ function acceptCaptureImport(payload){
+  const hasProject=Boolean(st.html||st.appId||st.gitContext||st.msgs.length);
+  const effectiveKind=prefsRef.current.kind||payload?.kind||payload?.targetKind||"site";
+  const prompt=Array.isArray(payload?.captureItems)&&payload.captureItems.length&&window.GitmappCaptureStore?.buildPrompt
+   ? window.GitmappCaptureStore.buildPrompt(payload.captureItems,effectiveKind,{existingProject:hasProject})
+   : String(payload?.adaptPrompt||payload?.templatePrompt||"").trim();
+  if(!prompt)return false;
+  if((busy||todo?.running)&&payload?.queueIfBusy){
+   setQueue(x=>enqueueItem(x,{text:prompt,mode:"build"},10));
+   return "queued";
+  }
+  setSt(s=>s.composerMode==="chat"?{...s,composerMode:"build"}:s);
+  setInput(prev=>[prev.trim(),prompt].filter(Boolean).join("\n\n"));
+  if(focused)setFocusChatOpen(true);
+  requestAnimationFrame(()=>document.querySelector("textarea.gta")?.focus({preventScroll:true}));
+  return "draft";
+ }
  async function handleStudioWebImport(payload){
   if(payload?.workshopImage)return acceptWorkshopImage(payload.workshopImage);
   if(payload?.webMedia)return acceptWebMedia(payload.webMedia);
   if(payload?.referenceDraft)return acceptWebReference(payload);
-  if(!payload?.html)return;
-  if(busy||todo?.running){toast("Süren iş bitince web tasarımını içeri alabilirsin.");return}
+  if(payload?.captureImport)return acceptCaptureImport(payload);
+  if(!payload?.html)return false;
+  if(busy||todo?.running){toast("Süren iş bitince web tasarımını içeri alabilirsin.");return false}
   let nextAppId=st.appId;
   if(payload.saveToAccount&&auth.user){
    try{
@@ -1624,7 +1645,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   openPr:()=>branchOpsRef.current.openPr?branchOpsRef.current.openPr():Promise.resolve(null),
   recap:()=>studioRecap(stRef.current.msgs),
   resizeStage:full=>{if(!paneOpen)return false;toggleCanvasFullscreen(full);return true},
-  get lastRun(){return lastRunRef.current},get repo(){return st.gitContext?.repo||st.githubRepo||""},get sonIstek(){const m=(stRef.current?.msgs||[]).filter(x=>x.role==="user"&&typeof x.content==="string"&&x.content.trim()).pop();return m?m.content.slice(0,4000):""},chooseWorkMode,get son(){return (stRef.current?.msgs||[]).filter(m=>(m.role==="user"||m.role==="assistant")&&typeof m.content==="string"&&m.content.trim()).slice(-4).map(m=>({role:m.role,text:m.content.slice(0,280)}))},retryLast:()=>{const r=lastRetry.current;if(!r?.run||busy||abortRef.current)return Promise.resolve(false);return Promise.resolve(r.run()).then(x=>x||false)},dotSession:studioSceneKey(account,st),proje,chooseRoute,modelChoice:routeChoice,conversationSkillIds:serverSkillIds(),projeId:scope,get tasarim(){return sceneState.current?.context||null},get gorsel(){return imageState.current?.getState()||null},getHtml:()=>stRef.current?.html?resolve(stRef.current.html):"",getPreviewHtml:()=>stRef.current?.html?preview(stRef.current.html):"",getMedia:()=>previewImagesRef.current||[],acceptWebReference,acceptWorkshopImage,acceptWebMedia,acceptWebResearch,closePane:()=>returnToChat(),openServer:sub=>openServerWorkspace(sub),canLeaveDesign:canLeaveEditors,closeDesign:(force=false)=>closeFocus(force),openWorkspace:resumeOutput,openBag,toggleBag,openImage:openImageWorkspace,openSkills:()=>setSkillDialog(true),setWorkspaceMode:selectWorkspaceMode,openView:revealOutput,openWeb:openStudioWeb,projectNote:()=>cleanMemory(stRef.current?.memory).trim(),openDesign:()=>openDesign(),openVersions:()=>setGitOpen(true),openProperties:()=>{if(st.html){openDesign();requestAnimationFrame(()=>sceneState.current?.openProperties?.())}},openDesignInspector:()=>{if(editing){sceneState.current?.openProperties?.();return true}return false},closeDesignInspector:()=>{if(editing&&sceneState.current?.isInspectorOpen?.()){sceneState.current.closeProperties?.();return true}return false},isInspectorOpen:()=>!!(editing&&sceneState.current?.isInspectorOpen?.()),toggleFullscreen:toggleCanvasFullscreen,paneOpen,editing,outputTab,peekTab:dir=>paneOpen?studioTabStep(dir)[1]:null,cycleTab:cycleStudioTab,icerik:outlineOf(st.html),acik:true,tur:prefs.kind,mod:prefs.mode,tema:effTheme.id,temaAdi:effTheme.name,sektor:sector,model:curModel||null,provider:prefs.provider||"gitmapp",baslik:st.title||null,acikUygulama:!!st.html,kayitli:!!st.appId,calisiyor:busy||!!todo?.running||sceneWorking,bulut:!!jobRef.current,sira:queue.length,istemKutusu:input.slice(0,400),sonIstekler:st.msgs.filter(m=>m.role==="user"&&m.content).slice(-3).map(m=>String(m.content).slice(0,200)),ayarlar:runSet};
+  get lastRun(){return lastRunRef.current},get repo(){return st.gitContext?.repo||st.githubRepo||""},get sonIstek(){const m=(stRef.current?.msgs||[]).filter(x=>x.role==="user"&&typeof x.content==="string"&&x.content.trim()).pop();return m?m.content.slice(0,4000):""},chooseWorkMode,get son(){return (stRef.current?.msgs||[]).filter(m=>(m.role==="user"||m.role==="assistant")&&typeof m.content==="string"&&m.content.trim()).slice(-4).map(m=>({role:m.role,text:m.content.slice(0,280)}))},retryLast:()=>{const r=lastRetry.current;if(!r?.run||busy||abortRef.current)return Promise.resolve(false);return Promise.resolve(r.run()).then(x=>x||false)},dotSession:studioSceneKey(account,st),proje,chooseRoute,modelChoice:routeChoice,conversationSkillIds:serverSkillIds(),projeId:scope,get tasarim(){return sceneState.current?.context||null},get gorsel(){return imageState.current?.getState()||null},getHtml:()=>stRef.current?.html?resolve(stRef.current.html):"",getPreviewHtml:()=>stRef.current?.html?preview(stRef.current.html):"",getMedia:()=>previewImagesRef.current||[],acceptWebReference,acceptCaptureImport,acceptWorkshopImage,acceptWebMedia,acceptWebResearch,closePane:()=>returnToChat(),openServer:sub=>openServerWorkspace(sub),canLeaveDesign:canLeaveEditors,closeDesign:(force=false)=>closeFocus(force),openWorkspace:resumeOutput,openBag,toggleBag,openImage:openImageWorkspace,openSkills:()=>setSkillDialog(true),setWorkspaceMode:selectWorkspaceMode,openView:revealOutput,openWeb:openStudioWeb,projectNote:()=>cleanMemory(stRef.current?.memory).trim(),openDesign:()=>openDesign(),openVersions:()=>setGitOpen(true),openProperties:()=>{if(st.html){openDesign();requestAnimationFrame(()=>sceneState.current?.openProperties?.())}},openDesignInspector:()=>{if(editing){sceneState.current?.openProperties?.();return true}return false},closeDesignInspector:()=>{if(editing&&sceneState.current?.isInspectorOpen?.()){sceneState.current.closeProperties?.();return true}return false},isInspectorOpen:()=>!!(editing&&sceneState.current?.isInspectorOpen?.()),toggleFullscreen:toggleCanvasFullscreen,paneOpen,editing,outputTab,peekTab:dir=>paneOpen?studioTabStep(dir)[1]:null,cycleTab:cycleStudioTab,icerik:outlineOf(st.html),acik:true,tur:prefs.kind,mod:prefs.mode,tema:effTheme.id,temaAdi:effTheme.name,sektor:sector,model:curModel||null,provider:prefs.provider||"gitmapp",baslik:st.title||null,acikUygulama:!!st.html,kayitli:!!st.appId,calisiyor:busy||!!todo?.running||sceneWorking,bulut:!!jobRef.current,sira:queue.length,istemKutusu:input.slice(0,400),sonIstekler:st.msgs.filter(m=>m.role==="user"&&m.content).slice(-3).map(m=>String(m.content).slice(0,200)),ayarlar:runSet};
  useEffect(()=>{dispatchEvent(new Event("gm:studio"))},[scope,busy,!!todo?.running,sceneWorking,prefs.provider,curModel,prefs.autoModel,routeChoice.reason]);
  const lastStudioReply=st.msgs.findLast(message=>message.role==="assistant"&&message.content);
  const lastRequest=st.msgs.findLast(message=>message.role==="user"&&message.content)?.content?.slice(0,220)||"";
@@ -2783,7 +2804,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
     </div>
     ${chatAway&&!focused&&html`<button type="button" class="gm-scroll-down" aria-label="En alta in" title="En alta in" onClick=${scrollChatBottom}><${Icon} n="arrowDown" s=${16} w=${2}/></button>`}
     <${MagicPromptHost} mode=${magicMode} setMode=${setMagicMode} shape=${magicShape} setShape=${setMagicShape} fullscreen=${canvasFullscreen&&paneOpen} busy=${busy}>
-    <div class=${"ws-in"+(editing?" design-composer":"")}>${(()=>{const capList=window.GitmappCaptureStore?.list?.()||[];return capList.length>0&&html`<div class="gm-studio-cap-pill" role="status"><button type="button" class="chip" onClick=${()=>{const txt=window.GitmappCaptureStore.buildPrompt(capList,"app");if(txt){setInput(p=>(p?p+"\n\n":"")+txt);requestAnimationFrame(()=>document.querySelector("textarea.gta")?.focus())}}}><${Icon} n="sparkles" s=${12}/> ${capList.length} kaynağı ekle</button><button type="button" class="chip" onClick=${()=>{dispatchEvent(new CustomEvent("gm:open-web-capture",{detail:{mode:"tray"}}))}}>Kaynaklar</button></div>`;})()}${queue.length>0&&html`<${QueuedMessagesDock} items=${queue} busy=${busy||!!todo?.running} paused=${queuePaused} onTogglePause=${()=>setQueuePaused(p=>!p)} onEdit=${(id,txt)=>setQueue(x=>updateQueueItem(x,id,{text:txt}))} onMove=${(id,d)=>setQueue(x=>reorderQueueItem(x,id,d))} onRemove=${id=>setQueue(x=>removeQueueItem(x,id))} onClear=${()=>setQueue([])} onLoadToComposer=${item=>{setQueue(x=>removeQueueItem(x,item.id));setInput(item.text||"");requestAnimationFrame(()=>document.querySelector("textarea.gta")?.focus())}} onSendNow=${sendQueuedStudioNow}/>`}${prompt()}</div>
+    <div class=${"ws-in"+(editing?" design-composer":"")}>${(()=>{const capList=window.GitmappCaptureStore?.list?.()||[];if(!capList.length)return null;const hasProject=Boolean(st.html||st.appId||st.msgs.length);const isWorking=Boolean(busy||todo?.running);const buildTxt=()=>window.GitmappCaptureStore.buildPrompt(capList,prefs.kind||"site",{existingProject:hasProject});return html`<div class="gm-studio-cap-pill" role="status"><button type="button" class="chip" onClick=${()=>{const txt=buildTxt();if(txt){setSt(s=>s.composerMode==="chat"?{...s,composerMode:"build"}:s);setInput(p=>(p?p+"\n\n":"")+txt);requestAnimationFrame(()=>document.querySelector("textarea.gta")?.focus())}}}><${Icon} n="sparkles" s=${12}/> ${capList.length} kaynağı ekle</button>${isWorking&&html`<button type="button" class="chip" onClick=${()=>{const txt=buildTxt();if(txt){setQueue(x=>enqueueItem(x,{text:txt,mode:"build"},10));toast("Kaynaklar sıraya eklendi · mevcut iş bitince uygulanacak")}}}>Sıraya ekle</button>`}<button type="button" class="chip" onClick=${()=>{dispatchEvent(new CustomEvent("gm:open-web-capture",{detail:{mode:"tray"}}))}}>Kaynaklar</button></div>`;})()}${queue.length>0&&html`<${QueuedMessagesDock} items=${queue} busy=${busy||!!todo?.running} paused=${queuePaused} onTogglePause=${()=>setQueuePaused(p=>!p)} onEdit=${(id,txt)=>setQueue(x=>updateQueueItem(x,id,{text:txt}))} onMove=${(id,d)=>setQueue(x=>reorderQueueItem(x,id,d))} onRemove=${id=>setQueue(x=>removeQueueItem(x,id))} onClear=${()=>setQueue([])} onLoadToComposer=${item=>{setQueue(x=>removeQueueItem(x,item.id));setInput(item.text||"");requestAnimationFrame(()=>document.querySelector("textarea.gta")?.focus())}} onSendNow=${sendQueuedStudioNow}/>`}${prompt()}</div>
     <//>
    </div>
    <${StudioResizer} hidden=${!paneOpen||focused||!canSplit} label="Çalışma alanı genişliği" controls="studio-workspace-pane"
