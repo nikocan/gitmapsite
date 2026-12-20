@@ -40,7 +40,18 @@ html.kb-open #root{
   overflow:hidden!important;
   overscroll-behavior:none!important;
 }
+html.kb-open #root,html[data-kb-open="true"] #root{
+  overflow:visible!important;
+}
 html.kb-open .app.work-shell{
+  --app-h:var(--vvh,var(--vv-h));--safe-b:0px;
+  position:fixed!important;
+  top:var(--vv-top,0px)!important;right:0!important;bottom:auto!important;left:0!important;
+  width:100%!important;
+  height:var(--vvh,var(--app-h))!important;max-height:var(--vvh,var(--app-h))!important;
+  overflow:hidden!important;overscroll-behavior:none!important;
+}
+:root.kb-open #root .app.work-shell,:root[data-spectrum].kb-open #root .app.work-shell,:root[data-kb-open="true"] #root .app.work-shell{
   --app-h:var(--vvh,var(--vv-h));--safe-b:0px;
   position:fixed!important;
   top:var(--vv-top,0px)!important;right:0!important;bottom:auto!important;left:0!important;
@@ -80,7 +91,8 @@ html.kb-open .app.work-shell[data-screen] .main .ag-right-panel.open.fullscreen{
     max-height:var(--vvh,var(--app-h))!important;
   }
 }
-html.kb-open :is(.ag-right-backdrop.open,.ag-cap-backdrop,.ag-reference-backdrop,.pub-drawer-back){
+html.kb-open :is(.ag-right-backdrop.open,.ag-cap-backdrop,.ag-reference-backdrop,.pub-drawer-back),
+:root.kb-open #root .app.work-shell[data-screen] .main .ag-right-backdrop.open{
   top:var(--vv-top,0px)!important;
   bottom:auto!important;
   height:var(--vvh,var(--app-h))!important;

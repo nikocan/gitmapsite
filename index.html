@@ -104,7 +104,7 @@
 <link rel="stylesheet" href="next-design/studio.css?v=9.43.1">
 <script src="next-design/tokens.js?v=6.62.0"></script>
 <script src="next-design/studio.js?v=9.38.0"></script>
-<link rel="stylesheet" href="spectrum/mobile-workspace.css?v=9.50.8">
+<link rel="stylesheet" href="spectrum/mobile-workspace.css?v=9.50.13">
 <link rel="stylesheet" href="spectrum/right-web-panel.css?v=9.50.6">
 <link rel="stylesheet" href="spectrum/github-panel.css?v=9.43.1">
 <link rel="stylesheet" href="spectrum/publish-center.css?v=9.43.1">
@@ -244,7 +244,7 @@
 <script src="spectrum/download-legal.js?v=9.23.0"></script>
 <link rel="stylesheet" href="spectrum/visual-guide.css?v=9.50.10">
 <script src="spectrum/visual-guide.js?v=9.25.0"></script>
-<link rel="stylesheet" href="spectrum/serene-studio.css?v=9.50.8">
+<link rel="stylesheet" href="spectrum/serene-studio.css?v=9.50.13">
 <link rel="stylesheet" href="spectrum/studio-v3.css?v=9.50.2">
 <link rel="stylesheet" href="spectrum/oti-flow.css?v=9.43.1">
 <link rel="stylesheet" href="spectrum/oti-workspace.css?v=9.50.7">
@@ -342,12 +342,19 @@ const ContentReportDialog=p=>React.createElement(getGmDlLegal().ContentReportDia
 const AdminComplianceReports=p=>React.createElement(getGmDlLegal().AdminComplianceReports,p);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.50.13";
+const VERSION="9.50.15";
 const CHANGELOG=[
- {v:"9.50.13",date:"2026-12-20",items:[
+ {v:"9.50.15",date:"2026-12-20",items:[
   "Çok dosyalı Full-Stack Docker paketleyici ve izole sandbox doğrulayıcısı eklendi (server/fullstack-bundle.mjs): GitmappDB/GitmappAuth kullanan uygulamalar artık tek tıkla sıfır bağımlılıklı Node.js 22 + SQLite + Docker projesine (package.json, server.mjs, server.test.mjs, public/index.html, Dockerfile, docker-compose.yml, .env.example, README.md) dönüştürülüp ayıklanmış ortamda gerçek server.test.mjs testleriyle doğrulanabiliyor.",
   "Hostinger VPS yayını (server/hostinger-deploy.mjs) artık tam yığın uygulamaları algılayarak otomatik olarak nginx:alpine yerine node:22-alpine + SQLite Docker paketini GitHub'a gönderiyor (statik sitelerde mevcut nginx akışı korundu).",
   "Kimlik ve sahip korumalı POST /api/apps/:id/fullstack/export, /verify ve /push-github uç noktaları eklendi."
+ ]},
+ {v:"9.50.14",date:"2026-12-20",items:[
+  "Stüdyo Ekler menüsünden “Dribbble tasarımından üret” kısayolu kaldırıldı; istem kutusuna doğrudan yapıştırılan Dribbble shot bağlantıları çalışmaya devam eder."
+ ]},
+ {v:"9.50.13",date:"2026-12-20",items:[
+  "iPad ve mobilde prompt alanına dokununca ekranın yukarı kayıp boş kalması düzeltildi: klavye açıkken çalışma alanı artık güvenli biçimde görünür alana sabitleniyor ve üst kapsayıcı tarafından kesilmiyor.",
+  "iPad ana ekran uygulaması (PWA) dahil ekran yüksekliği değişen durumlarda klavye algılama ve sayfa kaydırma sıfırlaması güçlendirildi; sağ panel arka plan kilidi ve boş Stüdyo yerleşimi klavye üstüne uyumlu hâle getirildi."
  ]},
  {v:"9.50.12",date:"2026-12-20",items:[
   "Otomatik headless Chromium çalışma doğrulama ve kendi kendini onarma döngüsü eklendi (server/runtime-verifier.mjs): üretilen uygulama, web sitesi ve oyunlar gerçek tarayıcıda açılıp yakalanmamış JS hataları, boş ekran, bozuk oyun <canvas> ve güvenli düğme tıklama hatalarına karşı test edilir; sorun varsa ek kredi düşmeden bir kez otomatik onarılıp tekrar doğrulanır.",
@@ -2168,13 +2175,13 @@ function deployProfile(repo,pkg){
 
 /* ================= BİLEŞENLER ================= */
 </script>
-<script src="spectrum/seven-workspace.js?v=9.50.8"></script>
+<script src="spectrum/seven-workspace.js?v=9.50.13"></script>
 <script>const {InfoHelp}=window.GitmappInfoHelp.makeComponent({React,html,Icon});</script>
 <script src="spectrum/seven-tools.js?v=9.50.9"></script>
 <script src="spectrum/studio-delivery.js?v=9.24.0"></script>
 <script src="spectrum/project-qr.js?v=9.33.0"></script>
 <script src="spectrum/mobile-lab.js?v=9.49.0"></script>
-<script src="spectrum/seven-studio.js?v=9.50.6"></script>
+<script src="spectrum/seven-studio.js?v=9.50.14"></script>
 <script src="spectrum/seven-catalog.js?v=9.49.3"></script><script src="spectrum/start-showcase.js?v=9.29.0"></script>
 <script src="spectrum/seven-pages.js?v=9.49.3"></script>
 <script src="spectrum/publish-center.js?v=9.6.0"></script>
