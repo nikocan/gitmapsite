@@ -154,8 +154,8 @@
 <script src="spectrum/dot-session.js?v=8.7.0"></script>
 <script src="spectrum/openai-workspace.js?v=9.41.0"></script>
 <script src="spectrum/openai-realtime.js?v=9.0.0"></script>
-<script src="spectrum/gemini-live.js?v=9.52.19"></script>
-<script src="spectrum/dot-audio.js?v=9.52.19"></script>
+<script src="spectrum/gemini-live.js?v=9.52.22"></script>
+<script src="spectrum/dot-audio.js?v=9.52.22"></script>
 <script src="spectrum/dot-spatial.js?v=9.52.21"></script>
 <script src="spectrum/dot-call.js?v=9.52.21"></script>
 <script src="spectrum/dot-stage.js?v=9.0.3"></script>
@@ -174,7 +174,7 @@
 <script src="spectrum/oti-build-guide.js?v=9.51.0"></script>
 <script src="spectrum/editorial-showcase.js?v=9.51.0"></script>
 <script src="spectrum/gitmapp-store-page.js?v=9.52.0"></script>
-<script src="spectrum/dot.js?v=9.52.21"></script>
+<script src="spectrum/dot.js?v=9.52.22"></script>
 <script src="spectrum/agent-mcp-actions.js?v=9.37.0"></script>
 <script src="spectrum/antigravity-flow.js?v=9.52.15"></script>
 <script src="spectrum/work-journal.js?v=9.0.2"></script>
@@ -353,8 +353,13 @@ const ContentReportDialog=p=>p.open?React.createElement(LazyContentReportDialog,
 const AdminComplianceReports=lazyView("download-legal",()=>getGmDlLegal()?.AdminComplianceReports,"Uyumluluk raporları yükleniyor…");
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.52.21";
+const VERSION="9.52.22";
 const CHANGELOG=[
+ {v:"9.52.22",date:"2026-12-20",items:[
+  "Oti sesli arama başlangıcı düzeltildi: ilk dokunuşta bekleyen Web Audio bağlamı açılır açılmaz çalma tonu duyulur; Gemini 4 Live bağlandığında çalma durur, bağlandı tonu çalar ve Oti günün saatine göre ‘Merhaba, ben Oti…’ diyerek kendini karşılar. Mobildeki ‘Sesli Oti’ kısayolu doğrudan arama sahnesini açar.",
+  "Keşif ve onay kuralı eklendi: ‘Yeni bir çalışma yapabilir miyiz?’ gibi genel veya belirsiz isteklerde Oti artık uydurma komutla Stüdyo üretimi başlatmaz; önce sorup fikri netleştirir. Sesli görüşmede yeni proje ve Stüdyo görevleri her zaman onay kartından geçer.",
+  "Kesintisiz sesli görüşme sağlandı: Oti’nin başlattığı yeni proje, Stüdyo görevi, dal geçişi veya ekran yönlendirmesi sırasında aktif canlı görüşme artık kesilmez; yeni bağlam sessizce canlı oturuma aktarılır (hesap veya fatura kaynağı değişiminde güvenlik gereği kapanır)."
+ ]},
  {v:"9.52.21",date:"2026-12-20",items:[
   "İstem çubuğundaki sesli arama düğmesinden ‘Oti’ yazısı kaldırıldı; düğme artık 36×36 px sade, yuvarlak simge düğmesi olarak görünür (yalnızca görüşme aktifken ‘Canlı’ olarak genişler).",
   "Uygulama genelinde tek başına duran görünür ‘Oti’ etiketleri temizlendi: mobil üst başlık ve sol menüde ‘Sohbet’, web panelindeki gönderme kısayollarında ‘Oti’ye gönder’, sesli görüşme başlığında ‘Sesli Görüşme’, geniş sahnede ‘Çalışma Sahnesi’ ve asistan ayar/rehber başlıklarında ‘Sesli Asistan’ kullanıldı."
@@ -3968,7 +3973,7 @@ function App(){
      </button>
     </div>
     <div class="gm-mob-sheet-acts" role="group" aria-label="Hızlı eylemler">
-     <button type="button" onClick=${()=>{setMobileModeSheet(false);window.GitmappDotAudio?.unlock?.();openDot("call",null,{toggle:true})}}><${Icon} n="mic" s=${17}/><span>Sesli Oti</span></button>
+     <button type="button" onClick=${()=>{setMobileModeSheet(false);window.GitmappDotAudio?.unlock?.();openDot("call",null,{toggle:true,autoVoice:true,enterCallStage:true})}}><${Icon} n="mic" s=${17}/><span>Sesli Oti</span></button>
      <button type="button" onClick=${()=>{setMobileModeSheet(false);setTopMenuOpen(true)}}><${Icon} n="sliders" s=${17}/><span>Araçlar</span></button>
      <button type="button" onClick=${()=>{setMobileModeSheet(false);openSettings("genel")}}><${Icon} n="cog" s=${17}/><span>Ayarlar</span></button>
     </div>

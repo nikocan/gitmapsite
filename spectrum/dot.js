@@ -30,6 +30,21 @@
     audio?.cue?.("wake");
     return Promise.resolve();
   };
+  const VAGUE_STUDIO_PROMPT_RE = /^(?:(?:merhaba|selam|tamam|evet|hayır|hayir|peki|olur|hadi|lütfen|lutfen|bir|yeni|boş|bos|sıfırdan|sifirdan|çalışma|calisma|proje|uygulama|web|site|sitesi|oyun|tasarım|tasarim|stüdyo|studyo|başlat|baslat|başlayalım|baslayalim|başlayabilir|baslayabilir|yap|yapalım|yapalim|yapabilir|yapabiliriz|miyiz|mıyız|muyuz|müyüz|olabilir|mi|mı|mu|mü|aç|ac|açalım|acalim|açabilir|acabilir|oluştur|olustur|oluşturabilir|olusturabilir|kur|kuralım|kuralim|kurabilir|şey|sey|fikrim|var|istiyorum|isterim|hazırla|hazirla|başla|basla|bunu|şunu|sunu|hemen|şimdi|simdi|de|da|ve|veya|ile|için|icin)\b[\s,.!?…'’"-]*)+$/iu;
+  const EXPLORATORY_QUESTION_RE = /(?:yapabilir\s*miyiz|kurabilir\s*miyiz|açabilir\s*miyiz|acabilir\s*miyiz|oluşturabilir\s*miyiz|olusturabilir\s*miyiz|başlayabilir\s*miyiz|baslayabilir\s*miyiz|yapalım\s*mı|yapalim\s*mi|ne\s+yapalım|ne\s+yapalim|ne\s+yapabiliriz|olur\s*mu|mümkün\s*mü|mumkun\s*mu)/iu;
+  function assessVoiceStudioPrompt(rawText) {
+    const clean = String(rawText || "").replace(/\s+/g, " ").trim();
+    const reason = "Kullanıcı henüz ne yapılacağını somut olarak netleştirmedi. Araç çağırmadan önce kullanıcıya nasıl bir uygulama, web sitesi veya oyun istediğini ve 2-3 temel özelliğini kısaca sor.";
+    if (clean.length < 18) return { ok: false, reason };
+    const words = clean.split(/[\s,.!?…;:'’"()-]+/).filter(w => w.length >= 2);
+    if (words.length < 3) return { ok: false, reason };
+    if (VAGUE_STUDIO_PROMPT_RE.test(clean)) return { ok: false, reason };
+    if (/\?$/.test(clean) && EXPLORATORY_QUESTION_RE.test(clean) && clean.length < 60) return { ok: false, reason };
+    return { ok: true, text: clean };
+  }
+  if (typeof window !== "undefined") {
+    window.GitmappDotGuards = { ...(window.GitmappDotGuards || {}), assessVoiceStudioPrompt };
+  }
   const date = new Intl.DateTimeFormat("tr-TR", { dateStyle: "medium", timeStyle: "short" });
   const KIND_LABELS = { app: "Uygulama", site: "Web Sitesi", game: "Oyun" };
   const PLATFORM_LABELS = { mobil: "Mobil", web: "Web", masaustu: "Masaüstü" };
@@ -1222,6 +1237,7 @@
       const logSize = useRef(""), followLog = useRef(true), stateRequest = useRef(0), reminderTarget = useRef(reminder);
       const sentStudioProposals = useRef(new Set());
       const proposalRef = useRef(null), policyRef = useRef(policy), recovery = useRef({ attempts: 0, timer: null });
+      const voiceRetainScopeRef = useRef(0);
       const [countdown, setCountdown] = useState(0);
       const [menu, setMenu] = useState(null);
       const [confirmDeleteId, setConfirmDeleteId] = useState("");
@@ -1461,23 +1477,67 @@
         mergeMessages([...(data.messages || []).map(message => ({ ...message, final: true })), ...canonical]);
         return data;
       };
+      const retainVoiceAcrossTransition = (ms = 10000) => {
+        if (voiceIntentRef.current || voice.current || liveSessionRef.current) {
+          voiceRetainScopeRef.current = Math.max(voiceRetainScopeRef.current, Date.now() + ms);
+        }
+      };
+      const rebindVoiceScopeIfRetained = (nextScope, nextProvider) => {
+        const intent = voiceIntentRef.current;
+        if (!intent) return false;
+        if (getToken && intent.ownerToken !== getToken()) return false;
+        const resolvedProvider = nextProvider || "gitmapp";
+        if (resolvedProvider !== (intent.context?.provider || "gitmapp")) return false;
+        const retained = Date.now() <= voiceRetainScopeRef.current || !intent.scope;
+        if (!retained) return false;
+        const cleanScope = nextScope || "";
+        const changed = intent.scope !== cleanScope;
+        intent.scope = cleanScope;
+        intent.context = { ...intent.context, conversation: cleanScope };
+        intent.bridge = window.__gmConversation;
+        if (changed) {
+          const ctxMsg = "[Sistem ekran güncellemesi — yanıt vermeden bağlam olarak tut] yeni oturum";
+          const live = liveSessionRef.current;
+          if (live) live.sendContext?.(ctxMsg);
+          const conn = voice.current;
+          if (conn && conn.channel?.readyState === "open") {
+            send(conn, {
+              type: "conversation.item.create",
+              item: { type: "message", role: "user", content: [{ type: "input_text", text: ctxMsg }] }
+            });
+          }
+        }
+        return true;
+      };
       useEffect(() => {
         if (!projectInitRef.current) { projectInitRef.current = true; return; }
+        const keepVoice = rebindVoiceScopeIfRetained(conversationScope, context.provider);
         setProposal(null);setSelectedGoal(null);webRequest.current++;
         setWebState(s=>({...s,query:"",searched:"",results:[],images:[],image:null,loading:false,previewHtml:"",selectedUrl:"",liveMeta:null,error:""}));
-        stopVoice(); stateRequest.current++;
+        if (!keepVoice) {
+          stopVoice();
+          latestMessages.current = []; setMessages([]);
+        }
+        stateRequest.current++;
         imageTicket.current++; setArt(null); setIntent(""); setAway(false); followLog.current=true;
-        latestMessages.current = []; setMessages([]); setActiveBlueprint(emptyBrief);
+        setActiveBlueprint(emptyBrief);
         setService(""); setOutput(null); setReceipt("");
-        void load(lifetime.current?.signal).catch(()=>{});
+        if (!keepVoice) void load(lifetime.current?.signal).catch(()=>{});
       }, [project, conversationScope, context.provider]);
       useEffect(() => {
         const changed = () => {
-          stopVoice(); stateRequest.current++;
           const bridge = window.__gmConversation;
-          contextRef.current = { ...contextRef.current, conversation: bridge?.scope || "", provider: bridge?.getContext?.().provider || "gitmapp" };
+          const nextScope = bridge?.scope || "";
+          const nextProvider = bridge?.getContext?.().provider || "gitmapp";
+          if (rebindVoiceScopeIfRetained(nextScope, nextProvider)) {
+            contextRef.current = { ...contextRef.current, conversation: nextScope, provider: nextProvider };
+            setConversationScope(nextScope); setConversationRevision(value => value + 1);
+            return;
+          }
+          stopVoice(); stateRequest.current++;
+          contextRef.current = { ...contextRef.current, conversation: nextScope, provider: nextProvider };
           latestMessages.current = []; setMessages([]);
-          setConversationScope(bridge?.scope || ""); setConversationRevision(value => value + 1);
+          setConversationScope(nextScope); setConversationRevision(value => value + 1);
           void load(lifetime.current?.signal);
         };
         const updated = event => {
@@ -1755,7 +1815,12 @@
       const currentVoiceIntent = (intent, ticket) => {
         if (!intent || voiceIntentRef.current !== intent || !callGate.current.valid(ticket) || lifetime.current?.signal.aborted) return false;
         if (getToken && intent.ownerToken !== getToken()) { stopVoice(); return false; }
-        if (intent.scope !== (window.__gmConversation?.scope || "") || intent.context.provider !== (window.__gmConversation?.getContext?.().provider || "gitmapp")) { stopVoice(); return false; }
+        const nextScope = window.__gmConversation?.scope || "";
+        const nextProvider = window.__gmConversation?.getContext?.().provider || "gitmapp";
+        if (intent.scope !== nextScope || intent.context.provider !== nextProvider) {
+          if (rebindVoiceScopeIfRetained(nextScope, nextProvider)) return true;
+          stopVoice(); return false;
+        }
         return true;
       };
       function startVoiceProvider(provider) {
@@ -1878,6 +1943,7 @@
         const signal = lifetime.current?.signal;
         if (forceNew || !cur) {
           if (typeof studioBridge.startNew === "function") {
+            retainVoiceAcrossTransition();
             const started = studioBridge.startNew({ prompt: clean, kind, template });
             if (!started?.ok || started.error) { const error=started?.error || "Stüdyo isteği alınamadı.";setError(error);return {error}; }
             setMinimized?.(true);
@@ -1885,6 +1951,7 @@
             return { state: "gonderildi", mode: "new_project", message: started.message || "İsteği Stüdyo’ya ilettim." };
           }
         }
+        retainVoiceAcrossTransition();
         setMinimized?.(true);
         setNotice("İstek Stüdyo akışına gönderildi.");
         studioBridge.run(cur?.id || null, clean, { kind }).then(result => {
@@ -2089,23 +2156,37 @@
         }
         if (item.name === "yeni_proje_baslat") {
           const text = typeof args?.text === "string" ? args.text.trim().slice(0, 4000) : "";
-          if (text.length < 8) return { error: "Üretilecek projeyi biraz daha netleştir." };
+          const check = assessVoiceStudioPrompt(text);
+          if (!check.ok) return { state: "netlestir", error: check.reason };
           const kind = ["app", "site", "game"].includes(args?.kind) ? args.kind : "app";
           const template = typeof args?.template === "string" ? args.template.trim() : "";
-          if (isAuto) {
-            return runStudioTaskNow(text, kind, true, template);
+          const inLiveVoice = !!(voice.current || liveSessionRef.current);
+          if (isAuto && !inLiveVoice) {
+            return runStudioTaskNow(check.text, kind, true, template);
           }
-          setProposal({ id: crypto.randomUUID(), kind: "new_project", targetKind: kind, template, text });
-          return { state: "onay_bekliyor", message: "Yeni proje önerisi ekranda hazır. Onay verirsen hemen Stüdyo’da başlatacağım." };
+          setProposal({ id: crypto.randomUUID(), kind: "new_project", targetKind: kind, template, text: check.text });
+          return {
+            state: "onay_bekliyor",
+            message: inLiveVoice
+              ? "Yeni proje önerisi ekranda hazır. Kullanıcıya 1 cümleyle özetleyip 'Başlatayım mı?' diye sor; kullanıcı 'evet / başlat' dediğinde onayla_ve_baslat aracını çağır veya ekrandaki düğmeye bassın."
+              : "Yeni proje önerisi ekranda hazır. Onay verirsen hemen Stüdyo’da başlatacağım."
+          };
         }
         if (item.name === "studyo_oner") {
           const text = typeof args?.text === "string" ? args.text.trim().slice(0, 4000) : "";
-          if (text.length < 8) return { error: "Görevi daha ayrıntılı netleştir." };
-          if (isAuto) {
-            return runStudioTaskNow(text, "app", !studioBridge.current());
+          const check = assessVoiceStudioPrompt(text);
+          if (!check.ok) return { state: "netlestir", error: check.reason };
+          const inLiveVoice = !!(voice.current || liveSessionRef.current);
+          if (isAuto && !inLiveVoice) {
+            return runStudioTaskNow(check.text, "app", !studioBridge.current());
           }
-          setProposal({ id: crypto.randomUUID(), kind: studioBridge.current() ? "work" : "new_project", targetKind: "app", text });
-          return { state: "onay_bekliyor", message: "Görev ekranda onay bekliyor. 'Onay verdim' diyebilir veya düğmeye basabilirsin." };
+          setProposal({ id: crypto.randomUUID(), kind: studioBridge.current() ? "work" : "new_project", targetKind: "app", text: check.text });
+          return {
+            state: "onay_bekliyor",
+            message: inLiveVoice
+              ? "Stüdyo görevi ekranda onay bekliyor. Kullanıcıya kısaca özetleyip onay iste; kullanıcı onaylayınca onayla_ve_baslat aracını çağır veya düğmeye bassın."
+              : "Görev ekranda onay bekliyor. 'Onay verdim' diyebilir veya düğmeye basabilirsin."
+          };
         }
         if (item.name === "studyo_ayar") {
           const act = String(args?.action || "");
@@ -2145,6 +2226,7 @@
           if (typeof studioBridge.createBranch !== "function") {
             return { error: "Dal oluşturma yalnız Stüdyo’da kullanılabilir." };
           }
+          retainVoiceAcrossTransition();
           const res = await studioBridge.createBranch(branch, base);
           if (!res) return { error: "Yeni dal şu anda açılamadı." };
           setMinimized?.(true);
@@ -2158,6 +2240,7 @@
           if (typeof studioBridge.switchBranch !== "function") {
             return { error: "Dal değiştirme yalnız Stüdyo’da kullanılabilir." };
           }
+          retainVoiceAcrossTransition();
           const res = await studioBridge.switchBranch(branch);
           if (!res) return { error: "Dal değiştirilemedi." };
           setMinimized?.(true);
@@ -2227,11 +2310,13 @@
             try { onSwitchMode?.("admin"); } catch { }
           }
           if (view && window.GitmappDotBridge) {
+            retainVoiceAcrossTransition();
             const shown = await window.GitmappDotBridge.runActions([{ type: "navigate", view, label }]);
             if (shown === false) return { error:"İstenen ekran öne alınamadı.", view };
             return { state: "acildi", view };
           }
           if (view) {
+            retainVoiceAcrossTransition();
             location.hash = "#" + view;
             return { state: "acildi", view };
           }
@@ -2685,6 +2770,8 @@
           if (liveSessionRef.current !== currentSession && liveConnectingRef.current !== ticket) return;
           if (liveSessionRef.current === currentSession) liveSessionRef.current = null;
           if (liveConnectingRef.current === ticket) liveConnectingRef.current = null;
+          setCallRinging(false);
+          window.GitmappDotAudio?.stopRinging?.();
           setLiveLevel(0);
           const errorObj = failure && typeof failure === "object" && "message" in failure
             ? failure
@@ -2796,7 +2883,15 @@
           setConnectingVoiceProvider("");
           setNotice("");
           setVoiceIssue(null);
+          setCallRinging(false);
+          window.GitmappDotAudio?.stopRinging?.();
           window.GitmappDotAudio?.cue?.("call-connected");
+          const replayHistory = (intent.bridge?.scope === intent.scope ? sharedMessages(intent.bridge) : latestMessages.current).filter(message => message.final).slice(-20);
+          if (!resumptionHandle && callGreetedRef.current !== intent.id && !replayHistory.length) {
+            callGreetedRef.current = intent.id;
+            const greetText = window.GitmappDotAudio?.timeGreeting?.() || "Merhaba, ben Oti. Bugün ne yapıyoruz?";
+            currentSession.greet?.("Sesli arama yeni bağlandı. Kullanıcıyı sıcak ve doğal Türkçe ile tam olarak şu şekilde karşıla ve başka hiçbir araç çağırmadan cevabını bekle: " + greetText);
+          }
           onEvent?.("connected");
         } catch (error) {
           if (currentSession && liveSessionRef.current === currentSession) {
@@ -2907,7 +3002,7 @@
                 type: "response.create",
                 response: {
                   modalities: ["audio", "text"],
-                  instructions: "Sesli arama yeni bağlandı. Kullanıcıyı sıcak ve doğal Türkçe ile tam olarak şu şekilde karşıla: " + greetText
+                  instructions: "Sesli arama yeni bağlandı. Kullanıcıyı sıcak ve doğal Türkçe ile tam olarak şu şekilde karşıla ve başka hiçbir araç çağırmadan cevabını bekle: " + greetText
                 }
               });
             }
