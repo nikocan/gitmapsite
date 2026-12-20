@@ -947,6 +947,9 @@
       const [activeVoiceProvider, setActiveVoiceProvider] = useState("");
       const [activeVoiceModel, setActiveVoiceModel] = useState("");
       const [connectingVoiceProvider, setConnectingVoiceProvider] = useState("");
+      const [voiceFallback, setVoiceFallback] = useState(null);
+      const voiceSwitchSeqRef = useRef(0);
+      const voiceSwitchTimerRef = useRef(null);
       const [voiceIssue, setVoiceIssue] = useState(null);
       const [online, setOnline] = useState(() => navigator.onLine !== false);
       const [navigating, setNavigating] = useState(false);
@@ -980,6 +983,7 @@
           fleetAgentId: activeFleetAgent || "",
           voiceProvider: activeVoiceProvider,
           voiceModel: activeVoiceModel,
+          voiceFallback: voiceFallback ? { from: voiceFallback.from, to: voiceFallback.to } : null,
           level: Math.max(liveLevel, audioState.level || 0),
           auroraState: window.GitmappDotAuroraState.resolveState({
             offline: !online, error: voiceFailed || status === "blocked" || browserPhase === "error",
@@ -997,10 +1001,11 @@
         try {
           onLiveStateChange?.(livePayload);
         } catch { }
-      }, [isGit, isAdmin, speechActive, status, audioState.speaking, audioState.level, liveLevel, minimized, muted, activeFleetAgent, online, browserPhase, voicePaused, navigating, pending, liveScreen?.busy, snapshot?.work?.status, voiceFailed, activeVoiceProvider, activeVoiceModel]);
+      }, [isGit, isAdmin, speechActive, status, audioState.speaking, audioState.level, liveLevel, minimized, muted, activeFleetAgent, online, browserPhase, voicePaused, navigating, pending, liveScreen?.busy, snapshot?.work?.status, voiceFailed, activeVoiceProvider, activeVoiceModel, voiceFallback]);
       useEffect(() => () => {
+        if (voiceSwitchTimerRef.current) { clearTimeout(voiceSwitchTimerRef.current); voiceSwitchTimerRef.current = null; }
         try { window.__gmLiveVoiceActive = false; } catch { }
-        const closedPayload = { open: false, minimized: false, status: "closed", speechActive: false, muted: false, ready: false, fleetAgentId: "" };
+        const closedPayload = { open: false, minimized: false, status: "closed", speechActive: false, muted: false, ready: false, fleetAgentId: "", voiceFallback: null };
         window.dispatchEvent(new CustomEvent("gm:dot-voice-busy", { detail: { busy: false, source: "dotPanel" } }));
         try {
           window.__gmDotLiveState = closedPayload;
@@ -1717,6 +1722,8 @@
         setActiveVoiceProvider("");
         setActiveVoiceModel("");
         setConnectingVoiceProvider("");
+        if (voiceSwitchTimerRef.current) { clearTimeout(voiceSwitchTimerRef.current); voiceSwitchTimerRef.current = null; }
+        setVoiceFallback(null);
         setNotice("");
         setMuted(false);
         setUnlockAudio(false);
@@ -1753,6 +1760,16 @@
           ? (intent.providers || []).find(p => !intent.attempted.has(p))
           : null;
         if (nextProvider) {
+          intent.fallbackFrom = provider;
+          voiceSwitchSeqRef.current += 1;
+          const nextSeq = voiceSwitchSeqRef.current;
+          setVoiceFallback({ from: provider, to: nextProvider, seq: nextSeq, fresh: true });
+          if (voiceSwitchTimerRef.current) clearTimeout(voiceSwitchTimerRef.current);
+          voiceSwitchTimerRef.current = setTimeout(() => {
+            voiceSwitchTimerRef.current = null;
+            setVoiceFallback(prev => prev && prev.seq === nextSeq ? { ...prev, fresh: false } : prev);
+          }, 4500);
+          window.GitmappDotAudio?.cue?.("provider-switch");
           setNotice(`${VOICE_PROVIDERS[provider]} bağlanamadı, ${VOICE_PROVIDERS[nextProvider]} deneniyor…`);
           startVoiceProvider(nextProvider);
           return;
@@ -3340,6 +3357,8 @@
           return;
         }
         setVoicePaused(false); setVoiceFailed(false); setError(""); setVoiceIssue(null); setNotice("");
+        if (voiceSwitchTimerRef.current) { clearTimeout(voiceSwitchTimerRef.current); voiceSwitchTimerRef.current = null; }
+        setVoiceFallback(null);
         voiceReconnectRef.current = 0;
         resumptionHandleRef.current = "";
         voiceIntentRef.current = { id: resumeIntent?.id || crypto.randomUUID(), ownerToken: getToken?.(), preference: choice, providers, attempted: new Set(),
@@ -4353,17 +4372,22 @@
         const next = order[(order.indexOf(composerRoute) + 1) % order.length];
         setComposerRoute(next);
       };
+      const orbProvider = activeVoiceProvider || connectingVoiceProvider || "";
+      const orbFallback = !!voiceFallback;
+      const orbSwitchSeq = voiceFallback?.seq || 0;
       const activeVoiceLabel = activeVoiceProvider ? VOICE_PROVIDERS[activeVoiceProvider] + (activeVoiceModel ? " · " + activeVoiceModel : "") : "";
       const displayedVoiceIssue = voiceIssue || (liveMode && !callActive && cloudVoiceBlocked && !canResumeVoice ? {
         kind: "quota", message: "Bugünkü bulut sesli görüşme sınırına ulaştın. Yazarak devam edebilirsin."
       } : null);
-      const voiceProviderStatus = activeVoiceProvider ? activeVoiceLabel + " · " + phaseLabel
-        : connectingVoiceProvider ? VOICE_PROVIDERS[connectingVoiceProvider] + " bağlanıyor…"
-        : canResumeVoice ? "Görüşme duraklatıldı. Devam et ile sürdürebilirsin."
-        : geminiVoiceEnabled && openaiVoiceEnabled ? "Gemini 4 Live (yedek: OpenAI Realtime) Başlat ile açılır."
-        : geminiVoiceEnabled ? "Gemini 4 Live sesli görüşmesi Başlat ile açılır."
-        : openaiVoiceEnabled ? "OpenAI sesli görüşmesi Başlat ile açılır."
-        : "Canlı ses bağlantısı bu hesap veya cihazda kullanılamıyor.";
+      const voiceProviderStatus = activeVoiceProvider
+        ? (voiceFallback ? "Otomatik yedek · " : "") + activeVoiceLabel + " · " + phaseLabel
+        : connectingVoiceProvider
+          ? (voiceFallback ? "Otomatik yedek · " : "") + VOICE_PROVIDERS[connectingVoiceProvider] + " bağlanıyor…"
+          : canResumeVoice ? "Görüşme duraklatıldı. Devam et ile sürdürebilirsin."
+          : geminiVoiceEnabled && openaiVoiceEnabled ? "Gemini 4 Live (yedek: OpenAI Realtime) Başlat ile açılır."
+          : geminiVoiceEnabled ? "Gemini 4 Live sesli görüşmesi Başlat ile açılır."
+          : openaiVoiceEnabled ? "OpenAI sesli görüşmesi Başlat ile açılır."
+          : "Canlı ses bağlantısı bu hesap veya cihazda kullanılamıyor.";
       const conn = sysCtx?.capabilities?.connectors;
       const lastLive = sysCtx?.capabilities?.lastHostingerDeploy?.liveUrl;
       const stageIdx = lastLive ? 5 : liveScreen?.hasDocument ? 3 : liveScreen?.busy ? 2 : liveScreen?.studioOpen ? 2 : 1;
@@ -4606,11 +4630,12 @@
             <button type="button" class=${"gm-dot-mini-act" + (muted ? " is-muted" : "")} aria-pressed=${muted} aria-label=${muted ? "Mikrofonu aç" : "Mikrofonu sessize al"} title=${muted ? "Mikrofonu aç (M)" : "Mikrofonu sessize al (M)"} onClick=${toggleCallMic}><${CallIcon} kind=${muted ? "mic-off" : "mic"} size=${15}/></button>
             <button type="button" class="gm-dot-mini-act is-end" aria-label="Görüşmeyi bitir" title="Görüşmeyi bitir" onClick=${() => stopVoice()}><${CallIcon} kind="end" size=${15}/></button>
           </div>`}
-          <button type="button" class="gm-dot-mini-orb gm-aurora-mini" data-mood=${mood} aria-label=${`${assistantName} asistanı büyüt · ${phaseLabel}${callActive && !muted ? " · Mikrofon açık" : ""}`} title=${`${assistantName} · ${phaseLabel}`}
+          <button type="button" class="gm-dot-mini-orb gm-aurora-mini" data-mood=${mood} data-voice-provider=${orbProvider || undefined} data-voice-fallback=${voiceFallback ? voiceFallback.from + "->" + voiceFallback.to : undefined} aria-label=${`${assistantName} asistanı büyüt · ${phaseLabel}${callActive && !muted ? " · Mikrofon açık" : ""}${voiceFallback ? " · Yedek motor: " + VOICE_PROVIDERS[voiceFallback.to] : ""}`} title=${`${assistantName} · ${phaseLabel}${voiceFallback ? " · Yedek motor: " + VOICE_PROVIDERS[voiceFallback.to] : ""}`}
             style=${!isNarrowMob && orbPos?{top:"auto",right:"min("+orbPos.right+"px,calc(100% - 64px))",bottom:"min("+orbPos.bottom+"px,calc(var(--app-h) - 64px))"}:undefined}
             onPointerDown=${onOrbPointerDown}
             onClick=${() => { if (orbDragRef.current) { orbDragRef.current = false; return; } setMinimized?.(false); }}>
-            <${Orb} state=${mood} level=${orbLevel} size=${isNarrowMob?40:52}/><span class="gm-dot-mini-label">${callActive ? formatCallTime(callElapsed) + " · " + phaseLabel : phase}</span>
+            ${voiceFallback && html`<span class="gm-mini-switch-dot" aria-hidden="true"></span>`}
+            <${Orb} state=${mood} level=${orbLevel} size=${isNarrowMob?40:52} provider=${orbProvider} fallback=${orbFallback} switchSeq=${orbSwitchSeq}/><span class="gm-dot-mini-label">${callActive ? formatCallTime(callElapsed) + " · " + phaseLabel : phase}</span>
             ${badgeCount > 0 && html`<span class="gm-dot-mini-badge">${badgeCount}</span>`}
           </button>
         </div><//>`;
@@ -4649,7 +4674,7 @@
 
       const dotChatMode = (ready || speechActive) ? "voice" : /doğrula|test/i.test(phase || "") ? "verify" : /plan/i.test(phase || "") ? "plan" : (policy === "auto" && (pending || audioState.thinking)) ? "turbo" : (pending || audioState.thinking) ? "build" : "chat";
       return html`<${React.Fragment}>${outputAudio}<aside role="dialog" aria-modal=${canvasModal ? "true" : "false"} data-no-gesture="true" aria-label=${assistantName} class=${panelClass} data-oti-chat="oti" data-look=${look} data-chat-mode=${dotChatMode} data-layout-mode=${activeLayoutMode} data-dev-in-design=${showDevInDesign ? "open" : "collapsed"} data-expanded-pane=${expandedPane || ""} data-mobile-tab=${mobilePaneTab} style=${panelStyle} ref=${panel} tabindex="-1"
-        data-rail=${rail} data-working=${workingNow} data-notice=${!!notice||!!receipt} data-history=${messages.length > 0 || !!proposal || !!pending} data-voice=${status} data-voice-provider=${activeVoiceProvider || undefined} data-voice-model=${activeVoiceModel || undefined} data-voice-issue=${!!displayedVoiceIssue} data-mood=${mood} data-intensity=${String(intensity)} data-pane=${mobilePane}
+        data-rail=${rail} data-working=${workingNow} data-notice=${!!notice||!!receipt} data-history=${messages.length > 0 || !!proposal || !!pending} data-voice=${status} data-voice-provider=${activeVoiceProvider || undefined} data-voice-model=${activeVoiceModel || undefined} data-voice-fallback=${voiceFallback ? voiceFallback.from + "->" + voiceFallback.to : undefined} data-voice-issue=${!!displayedVoiceIssue} data-mood=${mood} data-intensity=${String(intensity)} data-pane=${mobilePane}
         onKeyDown=${event => {
           if (event.key !== "Escape") {
             event.stopPropagation();
@@ -4705,10 +4730,10 @@
         <header class="gm-dot-head">
           ${!rail&&html`<button type="button" class="gm-dot-ib oti-menu-toggle" aria-label="Oti menüsünü aç" onClick=${()=>setRail(true)}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 8h16M4 16h10"/></svg></button>`}
           <span class=${"gm-dot-mark" + (ready || speechActive || audioState.speaking ? " is-live" : pending === "chat" || audioState.thinking ? " is-thinking" : "")} style=${{ "--gm-voice-level": liveLevel }} aria-hidden="true">
-            <${Orb} state=${mood} level=${orbLevel} size=${34} compact=${true}/>
+            <${Orb} state=${mood} level=${orbLevel} size=${34} compact=${true} provider=${orbProvider} fallback=${orbFallback} switchSeq=${orbSwitchSeq}/>
           </span>
           <div class="gm-dot-heading">
-            <div class="gm-dot-title-row"><h2>Oti</h2>${window.GitmappInfoHelp?.render?.("oti",{compact:true})}${isAdmin && html`<span class="gm-dot-engine-badge">${workspaceMode === "admin" ? "Yönetim" : "Yönetici"}</span>`}${isAdmin && activeFleetAgent && html`<span class="gm-dot-engine-badge is-fleet">${activeFleetAgentName || activeFleetAgent}</span>`}</div>
+            <div class="gm-dot-title-row"><h2>Oti</h2>${window.GitmappInfoHelp?.render?.("oti",{compact:true})}${!liveMode && voiceFallback && html`<span class=${"gm-voice-switch-badge is-compact" + (voiceFallback.fresh ? " is-fresh" : "")} role="status" title=${`${VOICE_PROVIDERS[voiceFallback.from]} bağlanamadı; otomatik olarak ${VOICE_PROVIDERS[voiceFallback.to]} motoruna geçildi`}><${CallIcon} kind="switch" size=${12}/><span>Yedek · ${VOICE_PROVIDERS[voiceFallback.to]}</span></span>`}${isAdmin && html`<span class="gm-dot-engine-badge">${workspaceMode === "admin" ? "Yönetim" : "Yönetici"}</span>`}${isAdmin && activeFleetAgent && html`<span class="gm-dot-engine-badge is-fleet">${activeFleetAgentName || activeFleetAgent}</span>`}</div>
             <p role="status" class=${ready || speechActive ? "is-live" : pending === "chat" ? "is-thinking" : ""}>${connectingVoiceProvider ? "Bağlanıyor…" : phase}</p>
           </div>
           <div class="gm-dot-ctx-wrap" hidden=${canvasOpen || liveMode || (!project && !projectOptions.length && !studio?.hasDocument && !current && !liveScreen?.busy && !(mrState?.repos?.length > 0))}>
@@ -4860,11 +4885,15 @@
           <button type="button" class="gm-dot-b" onClick=${continueByText}>Yazarak devam et</button>
         </div>`}
         ${liveMode && !canvasOpen && html`<section class="gm-aurora-hero" aria-label="Sesli görüşme">
-          <${Orb} state=${mood} level=${orbLevel} size=${168}/>
+          <${Orb} state=${mood} level=${orbLevel} size=${168} provider=${orbProvider} fallback=${orbFallback} switchSeq=${orbSwitchSeq}/>
           <div class="gm-aurora-status-row">
             <h3 class="gm-aurora-status" role="status">${phaseLabel}</h3>
             ${callActive && html`<time class="gm-aurora-timer" aria-label="Görüşme süresi">${formatCallTime(callElapsed)}</time>`}
           </div>
+          ${voiceFallback && html`<div class=${"gm-voice-switch-badge" + (voiceFallback.fresh ? " is-fresh" : "")} role="status" title=${`${VOICE_PROVIDERS[voiceFallback.from]} bağlanamadı; otomatik olarak ${VOICE_PROVIDERS[voiceFallback.to]} motoruna geçildi`}>
+            <${CallIcon} kind="switch" size=${13}/>
+            <span>Yedek motor · ${VOICE_PROVIDERS[voiceFallback.to]}</span>
+          </div>`}
           <p class="gm-aurora-caption">${displayedVoiceIssue ? "Aynı sohbete yazarak devam edebilirsin." : !online ? "Bağlantı gelince yeniden başlat." : activeWorkCount ? activeWorkCount + " işlem sürüyor" : voicePaused ? "Hazır olduğunda kaldığın yerden devam et." : callActive ? "Konuş; birlikte ilerleyelim." : !canAnyMic ? "OpenAI ses bağlantısı şu anda hazır değil." : "Bir dokunuşla konuşmaya başla."}</p>
           <div class="oti-call-quick-actions" role="group" aria-label="Görüşmede hızlı işlemler">
             ${(studio?.hasDocument || project)
@@ -5153,7 +5182,7 @@
               }}>
                 ${!messages.length && !service && !inboxOpen && !output && !receipt && !art && !pending && !proposal && !webState.searched && (flow || studio?.hasDocument) && html`<div class="oti-context-welcome" role="region" aria-label="Aktif çalışma özeti">
                   <div class="oti-context-welcome-head">
-                    <span class="oti-context-orb" aria-hidden="true"><${Orb} state=${mood} level=${orbLevel} size=${44}/></span>
+                    <span class="oti-context-orb" aria-hidden="true"><${Orb} state=${mood} level=${orbLevel} size=${44} provider=${orbProvider} fallback=${orbFallback} switchSeq=${orbSwitchSeq}/></span>
                     <div>
                       <h3>${studio?.title || "Aktif Stüdyo çalışması"}</h3>
                       <p>${flow?.status || (studio?.hasDocument ? "Önizleme hazır. Değişiklik isteyebilir veya durumu sorabilirsin." : "Stüdyo oturumu açık. İstediğin komutu yazabilirsin.")}</p>
@@ -5167,7 +5196,7 @@
                 </div>`}
                 ${!messages.length && !service && !inboxOpen && !output && !receipt && !art && !pending && !proposal && !webState.searched && !flow && !studio?.hasDocument && html`<div class="gm-dot-empty">
                   <div class="gm-dot-empty-head">
-                    <span class="gm-dot-empty-mark" aria-hidden="true"><${Orb} state=${mood} level=${orbLevel} size=${78}/></span>
+                    <span class="gm-dot-empty-mark" aria-hidden="true"><${Orb} state=${mood} level=${orbLevel} size=${78} provider=${orbProvider} fallback=${orbFallback} switchSeq=${orbSwitchSeq}/></span>
                     <div>
                       <h3>${isGit ? "Yönetimde neyi koordine edelim?" : "Ne üzerinde çalışalım?"}</h3>
                       <p class="ag-welcome-sub">${isGit ? "Onay kuyruğu, sunucular ve projeler tek merkezde. Her kritik işlem senin onayında." : "Sesle veya yazarak anlat; planlayayım, Stüdyo’da doğrulayayım ve kontrolünle ilerleyeyim."}</p>

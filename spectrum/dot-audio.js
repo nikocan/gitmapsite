@@ -222,6 +222,10 @@
       if (kind === "resume") {
         return playTone(392, { duration: 0.11, gain: 0.024, type: "sine", glideTo: 523.25 });
       }
+      if (kind === "provider-switch") {
+        const first = playTone(493.88, { duration: 0.11, gain: 0.024, type: "sine", glideTo: 587.33 });
+        return playTone(659.25, { delay: 0.09, duration: 0.16, gain: 0.024, type: "triangle" }) || first;
+      }
       return false;
     }
 

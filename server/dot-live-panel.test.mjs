@@ -519,7 +519,16 @@ test("Oti preserves its text UI, prefers Gemini 4 Live without provider picker o
   assert.equal(voiceRequests(app).length, 0); assert.equal(app.speeches.length, 0);
   await app.pressStart();
   assert.deepEqual(voiceRequests(app).map(call => call.path), ["/api/dot/live-token"]);
-  assert.equal(withClass(app.view.tree, "gm-dot").props["data-voice-provider"], "gemini");
+  const panel = withClass(app.view.tree, "gm-dot");
+  assert.equal(panel.props["data-voice-provider"], "gemini");
+  assert.equal(panel.props["data-voice-fallback"], undefined);
+  const orbs = elements(app.view.tree).filter(node => typeof node.type === "function" && node.type.name === "Orb");
+  assert.ok(orbs.length > 0, "at least one Orb should render");
+  for (const orb of orbs) {
+    assert.equal(orb.props.provider, "gemini");
+    assert.equal(orb.props.fallback, false);
+    assert.equal(orb.props.switchSeq, 0);
+  }
   assert.equal(app.recognizers.length, 0);
 });
 
@@ -537,8 +546,23 @@ test("Oti falls back automatically from Gemini 4 Live to OpenAI Realtime on prov
   await app.pressStart();
   await app.settle();
   assert.deepEqual(voiceRequests(app).map(call => call.path), ["/api/dot/live-token", "/api/dot/voice"]);
-  assert.equal(withClass(app.view.tree, "gm-dot").props["data-voice-provider"], "openai");
+  const panel = withClass(app.view.tree, "gm-dot");
+  assert.equal(panel.props["data-voice-provider"], "openai");
+  assert.equal(panel.props["data-voice-fallback"], "gemini->openai");
   assert.equal(voiceState(app), "ready");
+  const orbs = elements(app.view.tree).filter(node => typeof node.type === "function" && node.type.name === "Orb");
+  assert.ok(orbs.length > 0, "at least one Orb should render");
+  for (const orb of orbs) {
+    assert.equal(orb.props.provider, "openai");
+    assert.equal(orb.props.fallback, true);
+    assert.ok(orb.props.switchSeq >= 1, "switchSeq should trigger burst animation");
+  }
+  const badge = elements(app.view.tree).find(node => String(node.props?.class || node.props?.className || "").split(/\s+/).includes("gm-voice-switch-badge"));
+  assert.ok(badge, "change indicator badge should render");
+  assert.match(content(badge), /Yedek/);
+  await app.stop();
+  assert.equal(withClass(app.view.tree, "gm-dot").props["data-voice-fallback"], undefined);
+  assert.equal(elements(app.view.tree).some(node => String(node.props?.class || node.props?.className || "").split(/\s+/).includes("gm-voice-switch-badge")), false);
 });
 
 test("Oti does not fall back to OpenAI Realtime on quota or microphone permission errors", async t => {

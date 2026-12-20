@@ -97,7 +97,7 @@
 <link rel="stylesheet" href="spectrum/discovery-refresh.css?v=9.52.9">
 <link rel="stylesheet" href="catalog/template-showcase.css?v=9.52.9">
 <link rel="stylesheet" href="spectrum/studio-stage.css?v=9.50.0">
-<link rel="stylesheet" href="spectrum/dot-aurora.css?v=9.50.7">
+<link rel="stylesheet" href="spectrum/dot-aurora.css?v=9.52.11">
 <link rel="stylesheet" href="spectrum/info-help.css?v=9.52.9">
 <link rel="stylesheet" href="spectrum/antigravity-craft.css?v=9.27.3">
 <link rel="stylesheet" href="spectrum/assistant-creator.css?v=9.52.9">
@@ -150,12 +150,12 @@
 <script src="spectrum/source-cards.js?v=9.0.2"></script>
 <script src="spectrum/conversation-tools.js?v=9.0.3"></script>
 <script src="catalog/premium-mobile-50.js?v=6.65.0"></script>
-<script src="spectrum/dot-aurora.js?v=9.50.7"></script>
+<script src="spectrum/dot-aurora.js?v=9.52.11"></script>
 <script src="spectrum/dot-session.js?v=8.7.0"></script>
 <script src="spectrum/openai-workspace.js?v=9.41.0"></script>
 <script src="spectrum/openai-realtime.js?v=9.0.0"></script>
 <script src="spectrum/gemini-live.js?v=9.52.11"></script>
-<script src="spectrum/dot-audio.js?v=9.50.7"></script>
+<script src="spectrum/dot-audio.js?v=9.52.11"></script>
 <script src="spectrum/dot-spatial.js?v=9.24.0"></script>
 <script src="spectrum/dot-call.js?v=9.50.7"></script>
 <script src="spectrum/dot-stage.js?v=9.0.3"></script>
@@ -357,7 +357,8 @@ const VERSION="9.52.11";
 const CHANGELOG=[
  {v:"9.52.11",date:"2026-12-20",items:[
   "Oti canlı sesli görüşmesine Gemini 4 Live (gemini-4-live) birincil ses motoru olarak eklendi; sunucuda kısa ömürlü geçici jeton (POST /v1beta/auth_tokens) ve araç şeması dönüşümü (server/gemini-live.mjs), tarayıcıda PCM16 ses akışı, kesinti, oturum sürdürme ve araç çağrısı desteği (spectrum/gemini-live.js) ile çalışır.",
-  "Ek sağlayıcı seçici eklenmeden çift motorlu yedekleme yapılandırıldı: Gemini 4 Live mevcutsa önce açılır; sağlayıcı veya bağlantı hatasında otomatik olarak OpenAI Realtime (gpt-realtime-2.1) motoruna geçer. Mikrofon, kota ve kimlik doğrulama hatalarında yedek motora geçilmez. Yönetim ayarlarına DOT_GEMINI_LIVE_MODEL eklendi ve /api/health artık gerçek geminiLive durumunu bildirir."
+  "Ek sağlayıcı seçici eklenmeden çift motorlu yedekleme yapılandırıldı: Gemini 4 Live mevcutsa önce açılır; sağlayıcı veya bağlantı hatasında otomatik olarak OpenAI Realtime (gpt-realtime-2.1) motoruna geçer. Mikrofon, kota ve kimlik doğrulama hatalarında yedek motora geçilmez. Yönetim ayarlarına DOT_GEMINI_LIVE_MODEL eklendi ve /api/health artık gerçek geminiLive durumunu bildirir.",
+  "Otomatik yedek motora geçiş artık görsel ve erişilebilir biçimde anlaşılır: Oti küresinin rengi (Gemini mavi-mor → yedek kehribar-yeşil) ve iç deseni (kristal yıldız → altıgen ağ + geçiş okları) değişir, anlık dalga/halka geçiş animasyonu (tercihe bağlı azaltılmış harekete uyumlu) ve hafif bir ses uyarısı çalışır, ayrıca “Yedek motor” değişim işareti rozeti ve küçültülmüş küre noktası gösterilir."
  ]},
  {v:"9.52.10",date:"2026-12-20",items:[
   "CSS katman mimarisi ve <head> düzeni sadeleştirildi (Faz 4): tüm stil sayfaları <head> içine taşındı, tek @layer tokens, base, legacy, components, features, assistant, oti hiyerarşisi tanımlandı ve 68 stil dosyası ilgili katmana sarılarak 700 !important zorlaması kaldırıldı.",
