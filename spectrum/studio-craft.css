@@ -284,10 +284,10 @@
 }
 
 :root[data-spectrum] .gm-prompt-live-dot {
- display:inline-grid;place-items:center;width:44px;min-width:44px;height:44px;min-height:44px;padding:0;border:0;border-radius:50%;
- background:transparent;cursor:pointer;flex:none
+ display:inline-flex;align-items:center;justify-content:center;gap:7px;width:auto;min-width:38px;height:38px;min-height:38px;padding:0 13px 0 11px;border:0;border-radius:999px;
+ background:linear-gradient(135deg,#059669 0%,#0d9488 100%);color:#ffffff;cursor:pointer;flex:none
 }
-:root[data-spectrum] .gm-prompt-live-dot:hover{background:var(--spectrum-hover)}
+:root[data-spectrum] .gm-prompt-live-dot:hover{filter:brightness(1.06)}
 
 /* ---------------- Single-Frame Prompt Capsules (Zero Double Focus Ring) ---------------- */
 :root[data-spectrum] .app.work-shell :is(form.gbox.prompt-shell, .home-reference-composer, .cp .cp-box.prompt-editor, .ka-prompt.workspace-prompt, .gm-dot-composer) {
