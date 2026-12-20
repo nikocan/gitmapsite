@@ -342,8 +342,12 @@ const ContentReportDialog=p=>React.createElement(getGmDlLegal().ContentReportDia
 const AdminComplianceReports=p=>React.createElement(getGmDlLegal().AdminComplianceReports,p);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.50.11";
+const VERSION="9.50.12";
 const CHANGELOG=[
+ {v:"9.50.12",date:"2026-12-20",items:[
+  "Faz 3 — Asistan & Ajan Hattı eklendi (server/assistant-eval.mjs): müşteri destek, bilgi bankası (RAG) ve randevu/işlem için 3 hazır altın soru-cevap eval paketi ile deterministik doğruluk, halüsinasyon ve yetkisiz aksiyon ölçümü geldi.",
+  "Yeni /api/studio/assistant-eval/* uç noktaları (templates, suites, run, runs, guard-check) ile kullanıcıya özel eval setleri, önceki koşuya göre drift takibi, kredi kontrollü canlı eval ve safe_read / requires_approval / forbidden aksiyon risk kapısı devreye alındı."
+ ]},
  {v:"9.50.11",date:"2026-12-20",items:[
   "5 katmanlı yapay zekâ üretim mimarisi ve 6 kapılı doğrulama koşum takımı (server/production-harness.mjs) eklendi; araştırma özeti ve 4 fazlı yol haritası docs/AI-URETIM-MIMARISI.md dosyasına işlendi.",
   "Web, Uygulama, Oyun ve Asistan için hazır şartname (SPEC/PRD/GDD/Agent Spec) ve AGENTS.md üreticisi ile /api/studio/harness/* uç noktaları açıldı; Stüdyo üretimi artık güvenlik, satır izolasyonu ve ölüm döngüsü (doom-loop) kapılarıyla denetleniyor.",
