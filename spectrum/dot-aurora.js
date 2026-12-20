@@ -138,22 +138,92 @@
       </span>`;
     }
 
-    function CallIcon({ kind = "start", size = 22 }) {
+    function CallIcon({ kind = "start", size = 22, className = "" }) {
+      const cls = "gm-call-glyph gm-call-glyph-" + kind + (className ? " " + className : "");
+      const common = {
+        viewBox: "0 0 24 24",
+        width: size,
+        height: size,
+        fill: "none",
+        stroke: "currentColor",
+        strokeLinecap: "round",
+        strokeLinejoin: "round",
+        "aria-hidden": "true",
+        focusable: "false",
+        className: cls
+      };
+      if (kind === "start" || kind === "call-oti") {
+        // Sculpted angled phone handset + two radiating voice-wave arcs
+        return html`<svg ...${common} strokeWidth="1.9">
+          <path d="M5.4 4.2h2.7a1.5 1.5 0 0 1 1.45 1.15l.65 2.65a1.5 1.5 0 0 1-.42 1.44l-1.55 1.48a12.5 12.5 0 0 0 4.85 4.85l1.48-1.55a1.5 1.5 0 0 1 1.44-.42l2.65.65A1.5 1.5 0 0 1 19.8 15.9v2.7a1.8 1.8 0 0 1-1.96 1.79A15.6 15.6 0 0 1 3.61 6.16 1.8 1.8 0 0 1 5.4 4.2Z" fill="currentColor" fillOpacity="0.18"/>
+          <path d="M14.5 5.6a4.8 4.8 0 0 1 3.9 3.9" strokeWidth="1.85"/>
+          <path d="M14.5 2.5a8 8 0 0 1 7 7" strokeWidth="1.7" opacity="0.82"/>
+        </svg>`;
+      }
+      if (kind === "end" || kind === "hangup") {
+        // Unmistakable downward-curved horizontal hang-up handset
+        return html`<svg ...${common} strokeWidth="1.85">
+          <path d="M3.2 14.9c-.6-1.1-.4-2.5.6-3.3 2.5-2 5.3-3.1 8.2-3.1s5.7 1.1 8.2 3.1c1 .8 1.2 2.2.6 3.3l-.9 1.6a1.5 1.5 0 0 1-1.9.65l-2.3-.95a1.5 1.5 0 0 1-.92-1.38v-1.25a9.4 9.4 0 0 0-5.56 0v1.25a1.5 1.5 0 0 1-.92 1.38l-2.3.95a1.5 1.5 0 0 1-1.9-.65l-.9-1.6Z" fill="currentColor" fillOpacity="0.22"/>
+        </svg>`;
+      }
+      if (kind === "mic") {
+        return html`<svg ...${common} strokeWidth="1.85">
+          <rect x="9" y="2.8" width="6" height="10.4" rx="3" fill="currentColor" fillOpacity="0.18"/>
+          <path d="M5.5 10.6v1.2a6.5 6.5 0 0 0 13 0v-1.2M12 18.3V21.2M8.8 21.2h6.4"/>
+        </svg>`;
+      }
+      if (kind === "mic-off") {
+        return html`<svg ...${common} strokeWidth="1.85">
+          <path d="M9.4 4.4A3 3 0 0 1 15 5.8v4.3" fill="none"/>
+          <path d="M9 9.2v1a3 3 0 0 0 4.9 2.3" fill="currentColor" fillOpacity="0.12"/>
+          <path d="M5.5 10.6v1.2a6.5 6.5 0 0 0 10.5 5.1M18.5 10.6v1.2c0 .6-.08 1.18-.24 1.72M12 18.3V21.2M8.8 21.2h6.4"/>
+          <path d="M3.2 3.2 20.8 20.8" strokeWidth="2"/>
+        </svg>`;
+      }
+      if (kind === "speaker" || kind === "sound-on") {
+        return html`<svg ...${common} strokeWidth="1.85">
+          <path d="M4.2 9.4h3.3l4.6-3.7a.9.9 0 0 1 1.45.7v11.2a.9.9 0 0 1-1.45.7L7.5 14.6H4.2a1.2 1.2 0 0 1-1.2-1.2v-2.8a1.2 1.2 0 0 1 1.2-1.2Z" fill="currentColor" fillOpacity="0.18"/>
+          <path d="M16.9 9.1a4.2 4.2 0 0 1 0 5.8"/>
+          <path d="M19.6 6.4a8 8 0 0 1 0 11.2" opacity="0.82"/>
+        </svg>`;
+      }
+      if (kind === "speaker-off" || kind === "sound-off") {
+        return html`<svg ...${common} strokeWidth="1.85">
+          <path d="M4.2 9.4h3.3l4.6-3.7a.9.9 0 0 1 1.45.7v11.2a.9.9 0 0 1-1.45.7L7.5 14.6H4.2a1.2 1.2 0 0 1-1.2-1.2v-2.8a1.2 1.2 0 0 1 1.2-1.2Z" fill="currentColor" fillOpacity="0.14"/>
+          <path d="M17 9.6l4.4 4.8M21.4 9.6l-4.4 4.8" strokeWidth="1.95"/>
+        </svg>`;
+      }
+      if (kind === "pause") {
+        return html`<svg ...${common} strokeWidth="1.85">
+          <rect x="6.6" y="4.8" width="4" height="14.4" rx="1.6" fill="currentColor" fillOpacity="0.18"/>
+          <rect x="13.4" y="4.8" width="4" height="14.4" rx="1.6" fill="currentColor" fillOpacity="0.18"/>
+        </svg>`;
+      }
+      if (kind === "resume") {
+        return html`<svg ...${common} strokeWidth="1.85">
+          <path d="M7.6 5.4a1.2 1.2 0 0 1 1.82-1.03l10 6.6a1.2 1.2 0 0 1 0 2.06l-10 6.6A1.2 1.2 0 0 1 7.6 18.6V5.4Z" fill="currentColor" fillOpacity="0.22"/>
+        </svg>`;
+      }
+      if (kind === "wave" || kind === "live") {
+        return html`<svg ...${common} strokeWidth="2.1">
+          <line class="gm-cw b1" x1="4" y1="10" x2="4" y2="14"/>
+          <line class="gm-cw b2" x1="8" y1="6.5" x2="8" y2="17.5"/>
+          <line class="gm-cw b3" x1="12" y1="3.8" x2="12" y2="20.2"/>
+          <line class="gm-cw b4" x1="16" y1="7" x2="16" y2="17"/>
+          <line class="gm-cw b5" x1="20" y1="9.5" x2="20" y2="14.5"/>
+        </svg>`;
+      }
+      if (kind === "stop") {
+        return html`<svg ...${common} strokeWidth="1.85">
+          <rect x="6.4" y="6.4" width="11.2" height="11.2" rx="2.6" fill="currentColor" fillOpacity="0.22"/>
+        </svg>`;
+      }
       const path = {
-        start: "M4 10v4m4-8v12m4-15v18m4-14v10m4-8v6",
-        end: "m6.5 6.5 11 11m0-11-11 11",
-        mic: "M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3Zm-6 8v1a6 6 0 0 0 12 0v-1M12 18v3m-3 0h6",
-        "mic-off": "m3 3 18 18M9 9v3a3 3 0 0 0 5.1 2.1M9.4 4.5A3 3 0 0 1 15 6v5M6 11v1a6 6 0 0 0 10.2 4.3M18 11v1c0 .6-.1 1.2-.3 1.7M12 18v3m-3 0h6",
-        resume: "m9 5.5 10 6.5-10 6.5V5.5Z",
-        pause: "M8.5 5.5v13M15.5 5.5v13",
-        stop: "M7 7h10v10H7z",
         close: "m6.5 6.5 11 11m0-11-11 11",
         minimize: "M5 12h14",
         move: "m9 5 3-3 3 3M12 2v20m-3-3 3 3 3-3M5 9l-3 3 3 3M2 12h20m-3-3 3 3-3 3"
       }[kind] || "M5 12h14";
-      const filled = ["resume", "stop"].includes(kind);
-      return html`<svg viewBox="0 0 24 24" width=${size} height=${size} fill=${filled ? "currentColor" : "none"} stroke=${filled ? "none" : "currentColor"}
-        stroke-width=${kind === "start" || kind === "pause" ? 2.1 : 1.75} stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d=${path}/></svg>`;
+      return html`<svg ...${common} strokeWidth="1.85"><path d=${path}/></svg>`;
     }
 
     return { Orb, CallIcon };
