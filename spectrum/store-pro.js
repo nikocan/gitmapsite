@@ -406,7 +406,6 @@
             <div style=${{ display: "flex", gap: "8px", flexWrap: "wrap", marginTop: "6px" }}>
               ${activeLic ? html`<span class="gm-license-key">${activeLic.licenseKey}</span>` : html`<button type="button" class="btn s" onClick=${buyClick}><${Icon} n="gem" s=${14}/> $199 ile Şimdi Başla</button>`}
               <button type="button" class="btn g s" onClick=${() => navigate("ana")}><${Icon} n="sparkles" s=${14}/> Gitmapp Sahne'yi Dene</button>
-              <button type="button" class="btn g s" onClick=${() => navigate("paketler")}><${Icon} n="card" s=${14}/> Tüm Paketler</button>
             </div>
           </div>
 

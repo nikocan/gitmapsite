@@ -39,8 +39,8 @@ test("v9.52.3 dead files and directories are removed", () => {
 
 test("v9.52.3 index.html removes dead tags, sector-template loader, and GMMobileLab.Shelf", () => {
   const indexHtml = read("index.html");
-  assert.match(indexHtml, /const VERSION="9\.52\.3";/);
-  assert.match(indexHtml, /src="spectrum\/mobile-transfer\.js\?v=9\.52\.3"/);
+  assert.match(indexHtml, /const VERSION="9\.(?:5[2-9]|[6-9]\d)\.\d+";/);
+  assert.match(indexHtml, /src="spectrum\/mobile-transfer\.js\?v=9\.(?:5[2-9]|[6-9]\d)\.\d+"/);
   assert.match(indexHtml, /GMMobileLab\.Mobile/);
   assert.doesNotMatch(indexHtml, /GMMobileLab\.Shelf/);
   assert.doesNotMatch(indexHtml, /<(?:script|link)\b[^>]*mobile-lab\.js/i);

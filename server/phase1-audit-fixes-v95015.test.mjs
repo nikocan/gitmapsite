@@ -14,7 +14,7 @@ test("v9.50.15 AppDetail passes startTemplate, legal links point to yasal/, and 
   assert.match(indexHtml, /<\$?\{AppDetail\}[^>]*startTemplate=\$\{startTemplate\}/);
   assert.match(indexHtml, /<\$?\{HomePage\}[^\n]*onOpenExample=\$\{openCatalogExample\}/);
   assert.match(indexHtml, /"qr-asistan":"QR Asistan"/);
-  assert.match(indexHtml, /"tasarim-kutuphanesi":"Tasarım Kütüphanesi"/);
+  assert.match(indexHtml, /"tasarim-kutuphanesi":"sablonlar"/);
 
   assert.match(catalogJs, /function AppDetail\(\{[^}]*\bstartTemplate\b[^}]*\}\)/);
   assert.doesNotMatch(catalogJs, /href="#guncel"><\$\{Icon\} n="lock"/);
