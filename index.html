@@ -104,7 +104,7 @@
 <link rel="stylesheet" href="next-design/studio.css?v=9.43.1">
 <script src="next-design/tokens.js?v=6.62.0"></script>
 <script src="next-design/studio.js?v=9.38.0"></script>
-<link rel="stylesheet" href="spectrum/mobile-workspace.css?v=9.50.6">
+<link rel="stylesheet" href="spectrum/mobile-workspace.css?v=9.50.8">
 <link rel="stylesheet" href="spectrum/right-web-panel.css?v=9.50.6">
 <link rel="stylesheet" href="spectrum/github-panel.css?v=9.43.1">
 <link rel="stylesheet" href="spectrum/publish-center.css?v=9.43.1">
@@ -179,7 +179,7 @@
 <script src="spectrum/work-journal.js?v=9.0.2"></script>
 <link rel="stylesheet" href="spectrum/work-journal.css?v=9.43.1">
 <link rel="stylesheet" href="spectrum/search-fields.css?v=9.43.1">
-<link rel="stylesheet" href="spectrum/gemini-purity.css?v=9.43.1">
+<link rel="stylesheet" href="spectrum/gemini-purity.css?v=9.50.8">
 <link rel="stylesheet" href="spectrum/studio-seven.css?v=9.50.5">
 <link rel="stylesheet" href="spectrum/studio-craft.css?v=9.50.7">
 <link rel="stylesheet" href="spectrum/home-3d.css?v=9.27.2">
@@ -244,7 +244,7 @@
 <script src="spectrum/download-legal.js?v=9.23.0"></script>
 <link rel="stylesheet" href="spectrum/visual-guide.css?v=9.43.1">
 <script src="spectrum/visual-guide.js?v=9.25.0"></script>
-<link rel="stylesheet" href="spectrum/serene-studio.css?v=9.50.7">
+<link rel="stylesheet" href="spectrum/serene-studio.css?v=9.50.8">
 <link rel="stylesheet" href="spectrum/studio-v3.css?v=9.50.2">
 <link rel="stylesheet" href="spectrum/oti-flow.css?v=9.43.1">
 <link rel="stylesheet" href="spectrum/oti-workspace.css?v=9.50.7">
@@ -342,10 +342,14 @@ const ContentReportDialog=p=>React.createElement(getGmDlLegal().ContentReportDia
 const AdminComplianceReports=p=>React.createElement(getGmDlLegal().AdminComplianceReports,p);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.50.8";
+const VERSION="9.50.9";
 const CHANGELOG=[
- {v:"9.50.8",date:"2026-12-20",items:[
+ {v:"9.50.9",date:"2026-12-20",items:[
   "Stüdyo Ekler menüsünden “Dribbble tasarımından üret” kısayolu kaldırıldı; istem kutusuna doğrudan yapıştırılan Dribbble shot bağlantıları çalışmaya devam eder."
+ ]},
+ {v:"9.50.8",date:"2026-12-20",items:[
+  "Prompt kutusu içindeki sıkışıklık giderildi: metin alanı, alt araç çubuğu ve yuvarlak kenarlar arasında dengeli iç boşluk ve düğme aralığı sağlandı (Stüdyo, Sohbet, Ana sayfa ve telefon görünümü).",
+  "iPad ve telefonda prompt yazarken ekranın en üste kayıp prompt kutusunun kaybolması giderildi: klavye açıkken kabuk sabit konum önceliği #root taşma kırpmasını önleyecek biçimde güçlendirildi, Stüdyo ve Sohbet başlangıç ekranları klavye açıkken uyarlandı ve çok adımlı klavye küçülmelerinde yazma alanı görünür tutuldu."
  ]},
  {v:"9.50.7",date:"2026-12-20",items:[
   "Oti’yi Ara düğmesi belirgin hâle getirildi: sade ses dalgası simgesi yerine ahize + ses dalgalı yeni ikon, “Oti’yi Ara” etiketi ve canlı görüşmede hareketli dalgalı “Oti Canlı” rozeti eklendi (dar telefonlarda ve odak modunda taşmasız simgeye dönüşür).",
@@ -2143,13 +2147,13 @@ function deployProfile(repo,pkg){
 
 /* ================= BİLEŞENLER ================= */
 </script>
-<script src="spectrum/seven-workspace.js?v=9.50.6"></script>
+<script src="spectrum/seven-workspace.js?v=9.50.8"></script>
 <script>const {InfoHelp}=window.GitmappInfoHelp.makeComponent({React,html,Icon});</script>
 <script src="spectrum/seven-tools.js?v=9.50.7"></script>
 <script src="spectrum/studio-delivery.js?v=9.24.0"></script>
 <script src="spectrum/project-qr.js?v=9.33.0"></script>
 <script src="spectrum/mobile-lab.js?v=9.49.0"></script>
-<script src="spectrum/seven-studio.js?v=9.50.8"></script>
+<script src="spectrum/seven-studio.js?v=9.50.9"></script>
 <script src="spectrum/seven-catalog.js?v=9.49.3"></script><script src="spectrum/start-showcase.js?v=9.29.0"></script>
 <script src="spectrum/seven-pages.js?v=9.49.3"></script>
 <script src="spectrum/publish-center.js?v=9.6.0"></script>
