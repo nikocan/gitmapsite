@@ -241,7 +241,6 @@
     .hero.studio-start,
     .spectrum-studio-start,
     .studio-room-start,
-    .studio-workspace-bar,
     .studio-grid,
     .studio-room,
     .opening-scene,
@@ -274,6 +273,12 @@
   :is(html.light, html[data-theme="light"], html[data-appearance="light"], :root[data-spectrum="light"]) #root .app.work-shell .studio-pane > .studio-workspace-bar {
     background: rgba(255, 255, 255, 0.94) !important;
     background-color: rgba(255, 255, 255, 0.94) !important;
+    color: #0f172a !important;
+  }
+  :root[data-spectrum]:not([data-spectrum="light"]):not(.light) #root .app.work-shell .studio-pane > .studio-workspace-bar :is(.studio-quick-btn, .spectrum-workspace-tabs button, .studio-pane-grow, .studio-pane-back, .composer-more > summary, .focus-history-toggle) {
+    color: #f1f5f9 !important;
+  }
+  :is(html.light, html[data-theme="light"], html[data-appearance="light"], :root[data-spectrum="light"]) #root .app.work-shell .studio-pane > .studio-workspace-bar :is(.studio-quick-btn, .spectrum-workspace-tabs button, .studio-pane-grow, .studio-pane-back, .composer-more > summary, .focus-history-toggle) {
     color: #0f172a !important;
   }
   :root[data-spectrum] #root .app.work-shell .studio-pane .pv,
