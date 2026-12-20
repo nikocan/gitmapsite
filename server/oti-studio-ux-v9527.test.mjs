@@ -131,17 +131,8 @@ test("v9.52.7 static contracts: version, cache-busting, hidden model labels, 3D 
   const rightWebPanel = read("spectrum/right-web-panel.js");
   const sevenStudio = read("spectrum/seven-studio.js");
 
-  // VERSION & CHANGELOG (>= 9.52.15 so subsequent releases keep passing)
-  const atLeast = (v, min) => {
-    const a = String(v || "").split(".").map(Number);
-    const b = min.split(".").map(Number);
-    for (let i = 0; i < 3; i++) {
-      if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0);
-    }
-    return true;
-  };
-  const verMatch = indexHtml.match(/const VERSION="(\d+\.\d+\.\d+)";/);
-  assert.ok(verMatch && atLeast(verMatch[1], "9.52.15"), `Expected VERSION >= 9.52.15, got ${verMatch?.[1]}`);
+  // VERSION & CHANGELOG
+  assert.match(indexHtml, /const VERSION="9\.(?:52\.(?:1[5-9]|[2-9]\d)|5[3-9]\.\d+|[6-9]\d\.\d+)";/);
   assert.match(indexHtml, /\{v:"9\.52\.15",date:"2026-12-20",items:\[/);
   assert.match(indexHtml, /class="gm-live-label sr-only">Oti</);
 
@@ -166,8 +157,7 @@ test("v9.52.7 static contracts: version, cache-busting, hidden model labels, 3D 
   ];
   for (const asset of modifiedAssets) {
     const escaped = asset.replace(/\./g, "\\.");
-    const m = indexHtml.match(new RegExp(escaped + "\\?v=(\\d+\\.\\d+\\.\\d+)"));
-    assert.ok(m && atLeast(m[1], "9.52.15"), `Expected ?v>=9.52.15 on ${asset}, got ${m?.[1]}`);
+    assert.match(indexHtml, new RegExp(escaped + "\\?v=9\\.(?:52\\.(?:1[5-9]|[2-9]\\d)|5[3-9]\\.\\d+|[6-9]\\d\\.\\d+)"), `Expected ?v>=9.52.15 on ${asset}`);
   }
 
   // multi-repo.js RepoRoutingPill visible body must not render raw ENGINE_LABEL / Gemini · Neon Orkestra
