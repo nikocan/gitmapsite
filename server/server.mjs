@@ -31,6 +31,7 @@ import { searchWeb } from "./flow-research.mjs";
 import { createStudioResearch, inferStudioWebIntent, studioWebContext, STUDIO_WEB_RULE } from "./studio-web-research.mjs";
 import { dribbbleContext, DRIBBBLE_RULE } from "./dribbble-reference.mjs";
 import { registerWebExplorer } from "./web-explorer.mjs";
+import { registerWebGithubResearch } from "./web-github-research.mjs";
 import { registerFigmaLib } from "./figma-lib.mjs";
 import { auditOriginality } from "./design-originality.mjs";
 import { DESIGN_POLICY, designRule, existingDesignRule, DESIGN_CHOICES, designValues, cleanDesignProfile, designProfileRule } from "./design-policy.mjs";
@@ -3600,6 +3601,7 @@ registerStoreLaunch({ db, route, need, billing, cfg: CFG });
 registerDepo({ db, route, need, dir: E.DEPO_DIR || path.join(path.dirname(path.resolve(CFG.db)), "depo"), allowLocal: E.DEPO_ALLOW_LOCAL === "1", publicBase: CFG.api });
 registerWebReference({ route, need });
 registerWebExplorer({ db, route, need, dir: E.EXPLORER_DIR || path.join(path.dirname(path.resolve(CFG.db)), "explorer"), allowLocal: E.EXPLORER_ALLOW_LOCAL === "1" || E.DEPO_ALLOW_LOCAL === "1", publicBase: CFG.api });
+registerWebGithubResearch({ db, route, need, publicUrl, ghTokenFor: (u) => (u && typeof u.github_token === "string" ? u.github_token : "") });
 registerMagicCut({ db, route, need, rid });
 registerFigmaLib({ db, route, need, dir: E.FIGMA_DIR || path.join(path.dirname(path.resolve(CFG.db)), "figma"), allowLocal: E.FIGMA_ALLOW_LOCAL === "1", publicBase: CFG.api, encKey, decKey, apiBase: E.FIGMA_API_BASE || "https://api.figma.com" });
 // v5.98 — Yetenek Atölyesi: depo / dosya / ZIP → Gitmapp ajanının ve MCP istemcilerinin kullandığı araçlar (yalnızca yönetici)
