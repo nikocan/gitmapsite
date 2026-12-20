@@ -373,7 +373,7 @@ export function registerCoreSites({ db, route, need, HttpErr, rid, resolveRoute,
     return { ok: true };
   });
   // Takılı kalan görevler (bağlayıcı koptu) 10 dakika sonra hata olarak kapanır
-  setInterval(() => q("UPDATE core_tasks SET status='bitti', ok=0, error='Bağlayıcı yanıt vermedi', done=datetime('now') WHERE status='calisiyor' AND created < datetime('now','-10 minutes')").run(), 60_000).unref();
+  const stuckTaskTimer = setInterval(() => q("UPDATE core_tasks SET status='bitti', ok=0, error='Bağlayıcı yanıt vermedi', done=datetime('now') WHERE status='calisiyor' AND created < datetime('now','-10 minutes')").run(), 60_000); stuckTaskTimer.unref();
 
   // ---------- Yapay zekâ analizi ----------
   route("POST", "/api/core/sites/:id/seo", async ({ user, params }) => {
@@ -406,5 +406,5 @@ export function registerCoreSites({ db, route, need, HttpErr, rid, resolveRoute,
     return saveScan(s, kind === "seo" ? "seo" : "scan", rep, null);
   }
   const taskRow = (id) => { const t = q("SELECT * FROM core_tasks WHERE id=?").get(id); return t ? pubTask(t) : null; };
-  return { hooks, own, queue, agentOf, online, runScan, taskRow, audit, siteById: (id) => q("SELECT * FROM core_sites WHERE id=?").get(id) };
+  return { hooks, own, queue, agentOf, online, runScan, taskRow, audit, siteById: (id) => q("SELECT * FROM core_sites WHERE id=?").get(id), close: () => clearInterval(stuckTaskTimer) };
 }

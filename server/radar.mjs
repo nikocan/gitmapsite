@@ -131,5 +131,6 @@ export function registerRadar({ db, route, need, ghRead, githubToken, createDesi
     const tick = () => { void scan().catch(console.error); };
     const timer = setInterval(tick, 60_000);
     timer.unref();
+    return () => clearInterval(timer);
   };
 }

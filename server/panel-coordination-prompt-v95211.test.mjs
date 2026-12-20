@@ -132,8 +132,8 @@ test("v9.52.11 static contracts: always-closed left panel, coordination, K2b, VE
   const rwpJs = read("spectrum/right-web-panel.js");
   const tgJs = read("spectrum/touch-gestures.js");
 
-  assert.match(indexHtml, /const VERSION="9\.52\.13";/);
-  assert.match(indexHtml, /\{v:"9\.52\.13",date:"2026-12-20",items:\[/);
+  assert.match(indexHtml, /const VERSION="9\.(?:52\.(?:1[3-9]|[2-9]\d)|5[3-9]\.\d+|[6-9]\d\.\d+)";/);
+  assert.match(indexHtml, /İstem \(prompt\) alanı tek satıra sığdırıldı/);
   for (const asset of [
     "spectrum/antigravity-dna.css",
     "spectrum/oti-workspace.css",
@@ -141,7 +141,7 @@ test("v9.52.11 static contracts: always-closed left panel, coordination, K2b, VE
     "spectrum/right-web-panel.js",
     "spectrum/seven-studio.js"
   ]) {
-    assert.match(indexHtml, new RegExp(asset.replace(/\./g, "\\.") + "\\?v=9\\.52\\.13"), `Cache bust eksik: ${asset}`);
+    assert.match(indexHtml, new RegExp(asset.replace(/\./g, "\\.") + "\\?v=9\\.(?:52\\.(?:1[3-9]|[2-9]\\d)|5[3-9]\\.\\d+|[6-9]\\d\\.\\d+)"), `Cache bust eksik: ${asset}`);
   }
 
   // Always start left panel closed & never auto-reopen

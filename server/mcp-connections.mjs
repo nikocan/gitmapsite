@@ -141,7 +141,7 @@ export function registerMcpConnections({ db, route, need, encKey, decKey, fetchI
 
   const q = sql => db.prepare(sql);
 
-  registerAgentMcpActions({db,route,need,retiredAi,buildHeaders});
+  const mcpActions = registerAgentMcpActions({db,route,need,retiredAi,buildHeaders});
 
   function pubRow(r) {
     const retired = retiredAi(r);
@@ -367,6 +367,7 @@ export function registerMcpConnections({ db, route, need, encKey, decKey, fetchI
         const toolNames = s.tools.slice(0, 10).map(t => t.name).join(", ");
         return `- ${s.name} (${s.preset}, durum: ${s.status}${toolNames ? `, araçlar: ${toolNames}` : ""})`;
       }).join("\n");
-    }
+    },
+    close: () => mcpActions?.close?.()
   };
 }
