@@ -91,7 +91,7 @@
 <link rel="stylesheet" href="spectrum/night-stage.css?v=9.50.5">
 <link rel="stylesheet" href="spectrum/creator-gallery.css?v=9.43.1">
 <link rel="stylesheet" href="spectrum/assistant-chat.css?v=9.52.15">
-<link rel="stylesheet" href="spectrum/oti.css?v=9.52.18">
+<link rel="stylesheet" href="spectrum/oti.css?v=9.52.20">
 <link rel="stylesheet" href="spectrum/studio-delivery.css?v=9.52.9">
 <link rel="stylesheet" href="spectrum/apple-50-showcase.css?v=9.52.5">
 <link rel="stylesheet" href="spectrum/discovery-refresh.css?v=9.52.9">
@@ -174,7 +174,7 @@
 <script src="spectrum/oti-build-guide.js?v=9.51.0"></script>
 <script src="spectrum/editorial-showcase.js?v=9.51.0"></script>
 <script src="spectrum/gitmapp-store-page.js?v=9.52.0"></script>
-<script src="spectrum/dot.js?v=9.52.19"></script>
+<script src="spectrum/dot.js?v=9.52.20"></script>
 <script src="spectrum/agent-mcp-actions.js?v=9.37.0"></script>
 <script src="spectrum/antigravity-flow.js?v=9.52.15"></script>
 <script src="spectrum/work-journal.js?v=9.0.2"></script>
@@ -353,8 +353,13 @@ const ContentReportDialog=p=>p.open?React.createElement(LazyContentReportDialog,
 const AdminComplianceReports=lazyView("download-legal",()=>getGmDlLegal()?.AdminComplianceReports,"Uyumluluk raporları yükleniyor…");
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.52.19";
+const VERSION="9.52.20";
 const CHANGELOG=[
+ {v:"9.52.20",date:"2026-12-20",items:[
+  "Bildirimler açılmama hatası giderildi: biten, yarım kalan ve başarısız Stüdyo işleri artık oturum geçmişinde (lastJob, jobs) tutulur; bir bildirime dokununca ilgili proje doğrudan açılır, bağlı proje bulunamazsa sabit uyarı şeridinde ‘Projelerim’i aç’ düğmesi çıkar.",
+  "Bildirimler paneli Gitmapp’e özel yeniden tasarlandı: kaydırırken kaybolmayan sabit başlık, sekmeler (Tümü, Okunmamış, Dikkat, Hatırlatmalar) ve alt çubuk; tarih gruplaması (Bugün, Dün, Daha önce), durum renkli ikonlar ve sadeleştirilmiş başlıklar eklendi.",
+  "Ayarlar ayrı ‘Bildirim ayarları’ görünümüne taşındı; başarısız işler için ‘Tekrar dene’ (kredi harcamadan istemi hazırlar), tek tek okundu işaretleme, bildirim kaldırma (DELETE /api/oti/follow/:id) ve ‘Okunanları temizle’ (POST /api/oti/follow/clear-seen) eklendi."
+ ]},
  {v:"9.52.19",date:"2026-12-20",items:[
   "Oti canlı sesli görüşmesine Gemini 4 Live (gemini-4-live) birincil ses motoru olarak eklendi; sunucuda kısa ömürlü geçici jeton (POST /v1beta/auth_tokens) ve araç şeması dönüşümü (server/gemini-live.mjs), tarayıcıda PCM16 ses akışı, kesinti, oturum sürdürme ve araç çağrısı desteği (spectrum/gemini-live.js) ile çalışır.",
   "Ek sağlayıcı seçici eklenmeden çift motorlu yedekleme yapılandırıldı: Gemini 4 Live mevcutsa önce açılır; sağlayıcı veya bağlantı hatasında otomatik olarak OpenAI Realtime (gpt-realtime-2.1) motoruna geçer. Mikrofon, kota ve kimlik doğrulama hatalarında yedek motora geçilmez. Yönetim ayarlarına DOT_GEMINI_LIVE_MODEL eklendi ve /api/health artık gerçek geminiLive durumunu bildirir.",
@@ -2306,7 +2311,7 @@ function deployProfile(repo,pkg){
 <script src="spectrum/studio-delivery.js?v=9.24.0"></script>
 <script src="spectrum/project-qr.js?v=9.33.0"></script>
 <script src="spectrum/mobile-transfer.js?v=9.52.7"></script>
-<script src="spectrum/seven-studio.js?v=9.52.18"></script>
+<script src="spectrum/seven-studio.js?v=9.52.20"></script>
 <script src="spectrum/seven-catalog.js?v=9.52.7"></script><script src="spectrum/start-showcase.js?v=9.29.0"></script>
 <script src="spectrum/seven-pages.js?v=9.52.18"></script>
 <script>
@@ -3346,7 +3351,31 @@ function App(){
  });
  const studioNavigation=useRef(0);
  const dotStudio={
-  openJob:id=>{const record=orderedSessions.find(rec=>rec.job===id);return record?openSession(record):false},
+  openJob:async arg=>{
+   const jobId=typeof arg==="string"?arg:(arg?.ref||arg?.id||"");
+   const appId=typeof arg==="object"?(arg?.appId||null):null;
+   const title=typeof arg==="object"?String(arg?.title||"").trim():"";
+   const source=typeof arg==="object"?String(arg?.source||""):"";
+   if(source==="agent"){navGo("kod-ajani");return true}
+   const norm=s=>String(s||"").toLowerCase().replace(/\s+/g," ").trim();
+   let record=jobId?orderedSessions.find(rec=>rec.job===jobId||rec.lastJob===jobId||(Array.isArray(rec.jobs)&&rec.jobs.includes(jobId))):null;
+   if(!record&&appId)record=orderedSessions.find(rec=>rec.appId===appId||rec.aid===appId||rec.ws?.id==="app:"+appId);
+   if(!record&&appId){
+    const app=myApps.find(a=>a.id===appId);
+    if(app){
+     try{const j=await api("GET","/api/apps/"+app.id);if(j?.app){openInStudio(j.app);return true}}catch{}
+     if(app.html){openInStudio(app);return true}
+    }
+   }
+   if(!record&&title.length>=6&&!/^(stüdyo|kod ajanı|hatırlatma)$/i.test(title)){
+    const nt=norm(title).slice(0,48);
+    record=orderedSessions.find(rec=>{
+     const cands=[rec.prompt,rec.lastAsk,rec.title,rec.name].map(norm).filter(x=>x.length>=4);
+     return cands.some(c=>c.includes(nt.slice(0,24))||nt.includes(c.slice(0,24)));
+    });
+   }
+   return record?openSession(record):false;
+  },
   history:()=>orderedSessions.map(rec=>{
    const appId=rec.appId||rec.aid||null;
    const br=rec.git?.name||null;
