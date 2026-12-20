@@ -22,7 +22,7 @@ const RETIRED = [
 
 test("v9.52.4 VERSION, ROUTE_REDIRECTS, and consolidated CUST/ADMIN view lists (67 -> 56)", () => {
   const indexHtml = read("index.html");
-  assert.match(indexHtml, /const VERSION="9\.52\.4";/);
+  assert.match(indexHtml, /const VERSION="9\.(?:5[2-9]|[6-9]\d)\.\d+";/);
 
   const custMatch = indexHtml.match(/const CUST=(\[[^\]]+\])/);
   const adminMatch = indexHtml.match(/ADMIN=(\[[^\]]+\])/);

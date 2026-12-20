@@ -5,6 +5,8 @@ const collection=root.GitmappEditions?.entries||[];
 const archive=root.GitmappProjects?.projects||[];
 const commerce=root.GitmappCommerce?.entries||[];
 const packs=root.GitmappStylePacks?.entries||[];
+const apple50=root.GitmappApple50?.entries||[];
+const appleGroups=root.GitmappApple50?.groups||[];
 const kare={id:"kare-studio",kare:true,name:"Kare Reklam Stüdyosu",sector:"Reklam",type:"Panel",accent:"#ba7744",summary:"Örnek bir ürün kampanyası hazırla. Ürün, rakipler, sahneler ve varyasyonları birlikte düzenle.",features:["E-ticaret","Kampanya","Video","Argan yağı","Ürün görseli","Pazarlama"]};
 const topics=["Stil paketleri","E-ticaret","İş araçları","Reklam","CRM","SaaS","Raporlama","UI/UX","Online araçlar","Sosyal medya","Araçlar","Arkadaşlık","Tanıtım"];
 function topicMatch(d,type){
@@ -22,12 +24,13 @@ function topicMatch(d,type){
 function distinct(cards,front){
  const used=new Set();
  return cards.filter(d=>{
-  if(front&&d.stylePack)return false;
+  if(front&&(d.stylePack||d.appleApp))return false;
   if(front&&!(d.kare||d.commerce||d.demo||d.featured||d.design))return false;
-  const family=d.template?"template-"+d.template.id.replace(/-(atelier|noir|ivory|studio)$/,""):
+  const family=d.appleApp?"apple-"+d.id:
+   d.template?"template-"+d.template.id.replace(/-(atelier|noir|ivory|studio)$/,""):
    front&&d.design?"layout-"+d.design.layout:d.id;
   const keys=[family,"name-"+fold(d.name).replace(/[^a-z0-9]/g,"")];
-  if(d.cover)keys.push("cover-"+d.cover);
+  if(d.cover&&!d.appleApp)keys.push("cover-"+d.cover);
   if(keys.some(k=>used.has(k)))return false;
   keys.forEach(k=>used.add(k));return true;
  });
@@ -52,7 +55,7 @@ async function catalog(templates){
  const mobile=root.GM_PREMIUM_MOBILE_50.TEMPLATES.map(d=>({id:"brief-"+d.id,name:d.title,sector:d.sectorLabel,type:"Mobil",accent:d.palette.primary,features:d.screens,brief:d,cover:starters.briefArt?.(d.id)||"brand/gallery/agenda-img-4.webp"}));
  const classic=templates.map(d=>({id:"tpl-"+d.id,name:d.name,sector:d.sector,type:d.kind==="site"?"Web":d.type==="panel"?"Panel":"Mobil",accent:d.pr,features:d.feat,template:d}));
  const showcases=root.GitmappAwardShowcase.AWARD_LIVE_EXAMPLES.map(d=>({id:"lab-"+d.id,name:d.title.split(" — ")[0],sector:d.tag,type:"Web",accent:d.palette[1],features:d.skills,lab:d}));
- return [...items,...designs,...showcases,...classic,...mobile];
+ return [...items,...apple50,...designs,...showcases,...classic,...mobile];
 }
 const purpose={
  mint:"Kartlarını karşılaştır, harcamalarına bak ve hareketlerine dön.",
@@ -66,7 +69,7 @@ const summary=d=>d.summary||purpose[d.id]||d.design?.description||d.template?.de
 const tags={Mobil:"mobil app uygulama mobile",Web:"web sitesi site",Panel:"dashboard panel",Oyun:"game oyun"};
 const matches=(d,q)=>{
  if(!q)return true;
- const words=fold([d.name,d.reference,d.group,d.sector,d.type,tags[d.type],summary(d),...(d.features||[])].join(" "));
+ const words=fold([d.name,d.appleRef,d.category,d.reference,d.group,d.sector,d.type,tags[d.type],summary(d),...(d.features||[])].join(" "));
  return q.every(s=>words.includes(s));
 };
 const themeNames={midnight:"Midnight",aurora:"Aurora",carbon:"Carbon",ocean:"Ocean",paper:"Paper",dynamic:"Dynamic"};
@@ -130,6 +133,7 @@ root.GitmappSeven=function({React,html,Icon,store,track,templates,loadTemplate})
    if(!content.includes('<title>Kare • Reklam Stüdyosu</title>')||!content.includes('id="assets"')||!content.trimEnd().endsWith("</html>"))throw new Error("Eksik stüdyo dosyası.");
    return content;
   }
+  if(d.appleApp)return root.GitmappApple50.build(d.id);
   if(d.stylePack)return root.GitmappStylePacks.build(d.id);
   if(d.commerce)return root.GitmappCommerce.build(d.id);
   if(d.edition)return root.GitmappEditions.build(d.id);
@@ -155,10 +159,10 @@ root.GitmappSeven=function({React,html,Icon,store,track,templates,loadTemplate})
   const ref=useRef(null),alive=useRef(false);
   const [doc,setDoc]=useState(""),[error,fail]=useState(""),[pending,setPending]=useState(false),[attempt,retry]=useState(0);
   const initial=d.type==="Mobil"?"phone":"desktop";
-  const [device,setDevice]=useState(d.night||d.edition||d.commerce||d.kare?initial:"show"),[note,setNote]=useState(""),[stack,setStack]=useState("HTML · CSS · JS");
+  const [device,setDevice]=useState(d.appleApp||d.night||d.edition||d.commerce||d.kare?initial:"show"),[note,setNote]=useState(""),[stack,setStack]=useState("HTML · CSS · JS");
   const [features,setFeatures]=useState(d.features),[accent,setAccent]=useState(d.accent);
-  const palette=d.brief?.palette;
-  const swatches=[...new Set([d.accent,...(d.lab?.palette||[palette?.accent,palette?.bg,palette?.ink,d.design?.background,d.design?.text,d.template?.ac]),"#fbecde","#c07a32","#a8bcbd","#181919"])].filter(Boolean).slice(0,5);
+  const palette=d.brief?.palette||d.palette;
+  const swatches=[...new Set([d.accent,...(d.lab?.palette||[palette?.accent,palette?.accent2,palette?.bg,palette?.ink,d.design?.background,d.design?.text,d.template?.ac]),"#fbecde","#c07a32","#a8bcbd","#181919"])].filter(Boolean).slice(0,5);
   useEffect(()=>{
    const el=ref.current;el.showModal();alive.current=true;
    return()=>{alive.current=false;el.close()};
@@ -170,6 +174,7 @@ root.GitmappSeven=function({React,html,Icon,store,track,templates,loadTemplate})
    return()=>{valid=false};
   },[attempt]);
   const business=!!(d.commerce||d.kare);
+  const canDownload=business||!!d.appleApp;
   // The host's preview sandbox intentionally disallows downloads, so offer the clean file outside it.
   const preview=useMemo(()=>business?doc.replace("<head>",'<head><meta name="gitmapp-demo" content="1">'):doc,[doc,business]);
   function downloadStarter(){
@@ -184,15 +189,15 @@ root.GitmappSeven=function({React,html,Icon,store,track,templates,loadTemplate})
    try{
     const content=d.stylePack?root.GitmappStylePacks.build(d.id,{forStudio:true}):d.design?await source(d,true):doc;
     if(!alive.current)return;
-    const requests=[d.stylePack?root.GitmappStylePacks.prompt(d.id):null,d.brief?.prompt,stack!=="HTML · CSS · JS"?"Bu taslağı "+stack+" ile yeniden kur.":null,accent!==d.accent?"Vurgu rengini "+accent+" yap.":null,features.length!==d.features.length?"Yalnız seçilen bileşenleri kullan: "+(features.join(", ")||"boş başlangıç"):null,note.trim()].filter(Boolean);
-    track(d.stylePack?"style_pack_use":"template_use",{repo:"seven:"+d.id});
+    const requests=[d.appleApp?root.GitmappApple50.prompt(d.id):null,d.stylePack?root.GitmappStylePacks.prompt(d.id):null,d.brief?.prompt,stack!=="HTML · CSS · JS"?"Bu taslağı "+stack+" ile yeniden kur.":null,accent!==d.accent?"Vurgu rengini "+accent+" yap.":null,features.length!==d.features.length?"Yalnız seçilen bileşenleri kullan: "+(features.join(", ")||"boş başlangıç"):null,note.trim()].filter(Boolean);
+    track(d.stylePack?"style_pack_use":d.appleApp?"apple50_use":"template_use",{repo:"seven:"+d.id});
     open({seven:true,title:d.name,kind:d.type==="Oyun"?"game":d.type==="Web"?"site":"app",html:content,previewDevice:device==="show"?initial:device,templatePrompt:requests.join("\n")});
    }catch{if(alive.current)fail("Proje açılamadı. Bağlantını kontrol edip yeniden dene.")}
    finally{if(alive.current)setPending(false)}
   }
   return html`<dialog ref=${ref} class="sv-detail" aria-label=${d.name} onCancel=${close} style=${{"--shot":d.accent}}>
    <header><button type="button" class="sv-back" onClick=${close}>${icon("arrowLeft")} Keşfet</button><${Bookmark} active=${active} toggle=${toggle}/></header>
-   <div class="sv-intro"><h2>${d.name}</h2><small>${d.sector} · ${d.type}</small></div>
+   <div class="sv-intro"><h2>${d.name}</h2><small>${d.appleApp?d.category+" · "+d.appleRef+" ilhamı":d.sector+" · "+d.type}</small></div>
    <div class="sv-split"><div class="sv-preview">
     <div class="sv-switch" role="group" aria-label="Önizleme görünümü">${[["show","Sunum"],["desktop","Masaüstü"],["tablet","Tablet"],["phone","Mobil"]].filter(([key])=>!business||key!=="show").map(([key,name])=>html`<button key=${key} type="button" aria-pressed=${device===key} onClick=${()=>setDevice(key)}>${name}</button>`)}</div>
     <div class="sv-stage" data-device=${device}>${device==="show"?html`
@@ -202,10 +207,12 @@ root.GitmappSeven=function({React,html,Icon,store,track,templates,loadTemplate})
    </div>
    <section class="sv-info">
     <p class="sv-summary">${summary(d)}</p>
-    <p class="sv-meta">${d.stylePack?"Stil paketi · Renkler, yazı, köşeler ve bileşen kuralları senin fikrine uygulanır. Örnek veriler yer tutucudur.":business?"Örnek veriler · Stüdyo ve indirme için başlangıç şablonu kullanılır. Girdilerini korumak için önce araçtan JSON al.":d.brief?"Örnek ekran · Mobil fikir":"Etkileşimli demo · Örnek veriler"}</p>
+    ${d.appleApp&&html`<div class="sv-apple50-meta">${d.features.map(f=>html`<span key=${f} class="sv-apple50-badge">${f}</span>`)}</div>`}
+    <p class="sv-meta">${d.appleApp?"Tek seferde çalışan uygulama · Örnek veriler · "+d.appleRef+" deneyiminden esinlenen özgün Apple HIG şablonu":d.stylePack?"Stil paketi · Renkler, yazı, köşeler ve bileşen kuralları senin fikrine uygulanır. Örnek veriler yer tutucudur.":business?"Örnek veriler · Stüdyo ve indirme için başlangıç şablonu kullanılır. Girdilerini korumak için önce araçtan JSON al.":d.brief?"Örnek ekran · Mobil fikir":"Etkileşimli demo · Örnek veriler"}</p>
+    ${d.appleApp&&d.nextSteps?.length>0&&html`<div class="sv-apple50-steps"><strong>Geliştirme önerileri (isteme ekle)</strong><div>${d.nextSteps.map(step=>html`<button type="button" key=${step} onClick=${()=>setNote(prev=>prev.trim()?prev.trim()+"\n- "+step:"- "+step)}>+ ${step}</button>`)}</div></div>`}
     ${error&&html`<span role="alert">${error} ${!doc&&html`<button type="button" onClick=${()=>retry(n=>n+1)}>Tekrar dene</button>`}</span>`}
-    <button class="sv-launch" type="button" onClick=${start} disabled=${pending||!doc}>${pending?"Açılıyor…":d.stylePack?"Bu stille oluştur ↗":"Stüdyo’da başla ↗"}</button>
-    ${business&&html`<button type="button" class="sv-back" disabled=${!doc} onClick=${downloadStarter}>Başlangıç şablonunu indir</button>`}
+    <button class="sv-launch" type="button" onClick=${start} disabled=${pending||!doc}>${pending?"Açılıyor…":d.stylePack?"Bu stille oluştur ↗":d.appleApp?"Stüdyo’da Geliştir ↗":"Stüdyo’da başla ↗"}</button>
+    ${canDownload&&html`<button type="button" class="sv-back" disabled=${!doc} onClick=${downloadStarter}>${d.appleApp?"Çalışan HTML’i indir":"Başlangıç şablonunu indir"}</button>`}
     <details class="sv-options"><summary>Projeyi özelleştir</summary>
      <label>Hedef altyapı<select value=${stack} onChange=${e=>setStack(e.target.value)}>${["HTML · CSS · JS","Next.js + Tailwind","React + Vite","Vue"].map(name=>html`<option key=${name}>${name}</option>`)}</select></label>
      <fieldset><legend>Renk paleti</legend><div class="sv-colors">${swatches.map(col=>html`<button type="button" key=${col} aria-label=${"Renk "+col} style=${{backgroundColor:col}} aria-pressed=${col===accent} onClick=${()=>setAccent(col)}/>`)}</div></fieldset>
@@ -218,6 +225,7 @@ root.GitmappSeven=function({React,html,Icon,store,track,templates,loadTemplate})
  }
  function Cover({item:d,large=false}){
   const demoImg=useMemo(()=>d.demo?root.GitmappDiscoveryDemos.cover(d.id):null,[d]);
+  if(d.appleApp)return html`<span class="edition-cover" data-format="Mobil" style=${{"--edition":d.palette?.accent||d.accent}}><img src=${root.GitmappApple50.cover(d.id)} alt="" loading=${large?"eager":"lazy"} decoding="async"/></span>`;
   if(d.stylePack)return html`<span class="edition-cover sv-pack" style=${{"--edition":d.accent}}><img src=${d.cover} alt="" decoding="async" loading=${large?"eager":"lazy"}/></span>`;
   if(d.kare)return html`<span class="edition-cover" style=${{background:"#3f2519"}}><img src="spectrum/kare-cover.svg?v=8.6.0" alt="" decoding="async" loading="lazy"/></span>`;
   if(d.commerce)return html`<span class="edition-cover" data-format="Panel" style=${{"--edition":d.accent}}><img style=${{objectFit:"contain"}} src=${root.GitmappCommerce.cover(d.id)} alt="" loading="lazy" decoding="async"/></span>`;
@@ -276,7 +284,7 @@ root.GitmappSeven=function({React,html,Icon,store,track,templates,loadTemplate})
   const grid=useRef(null);
   const [back]=useState(()=>returnTo?.key===key&&returnTo.route===root.location.hash?returnTo:null);
   const [all,setAll]=useState(curatedOnly?demos:items),[issue,setIssue]=useState(false),[attempt,retry]=useState(0);
-  const [query,search]=useState(back?.query||""),[searching,showSearch]=useState(!!back?.searching),[sector,setSector]=useState(back?.sector||""),[type,setType]=useState(back?.type||"Öne çıkanlar"),[only,setOnly]=useState(!!back?.only);
+  const [query,search]=useState(back?.query||""),[searching,showSearch]=useState(!!back?.searching),[sector,setSector]=useState(back?.sector||""),[type,setType]=useState(back?.type||"Öne çıkanlar"),[only,setOnly]=useState(!!back?.only),[appleGroup,setAppleGroup]=useState("all");
   const [saved,save]=useState(()=>store().get(key,[])),[detail,select]=useState(null),[limit,more]=useState(back?.limit||18);
   useEffect(()=>{
    if(returnTo?.key!==key)returnTo=null;
@@ -289,6 +297,7 @@ root.GitmappSeven=function({React,html,Icon,store,track,templates,loadTemplate})
     const next=e?.detail?.type;
     if(!next)return;
     setOnly(false);setSector("");search("");setType(next);
+    if(next==="Apple 50"){setAppleGroup("all");more(50)}
     if(e?.detail?.scroll){
      requestAnimationFrame(()=>{
       const host=grid.current?.closest?.(".gm-home-gallery-sheet")||grid.current?.closest?.(".sv-gallery");
@@ -300,8 +309,8 @@ root.GitmappSeven=function({React,html,Icon,store,track,templates,loadTemplate})
    return()=>removeEventListener("gm:discover-focus",onFocus);
   },[curatedOnly]);
   useEffect(()=>{
-   if(!back||returnTo!==back)more(18);
-  },[query,sector,type,only]);
+   if(!back||returnTo!==back)more(type==="Apple 50"?50:18);
+  },[query,sector,type,only,appleGroup]);
   useEffect(()=>{
    if(!back||returnTo!==back||all===items&&!issue)return;
    const id=requestAnimationFrame(()=>{
@@ -314,6 +323,11 @@ root.GitmappSeven=function({React,html,Icon,store,track,templates,loadTemplate})
    return()=>cancelAnimationFrame(id);
   },[all,issue,back]);
   const showRail=!curatedOnly&&!only&&!sector&&!query.trim()&&type==="Öne çıkanlar"&&collection.length>0;
+  const appleFeatured=useMemo(()=>{
+   const picks=["apple-notes","apple-fitness","apple-wallet","apple-music","apple-weather","apple-sky"];
+   const chosen=picks.map(id=>apple50.find(a=>a.id===id)).filter(Boolean);
+   return chosen.length>=6?chosen:apple50.slice(0,6);
+  },[]);
   const normSector=s=>String(s||"").toLocaleLowerCase("tr").replace(/&/g," ve ").replace(/\b(ve\s+iç\s+mimarlık|iç\s+mekân)\b/g,"iç mekan").replace(/\s+/g," ").trim();
   const sectors=useMemo(()=>{
    const map=new Map();
@@ -327,13 +341,16 @@ root.GitmappSeven=function({React,html,Icon,store,track,templates,loadTemplate})
   },[all]);
   const results=useMemo(()=>{
    const q=query.trim()?fold(query.trim()).split(/\s+/):null;
+   if(type==="Apple 50"){
+    return apple50.filter(d=>(!only||saved.includes(d.id))&&(appleGroup==="all"||d.group===appleGroup)&&matches(d,q));
+   }
    const targetSec=sector?normSector(sector):"";
    const pool=curatedOnly||showRail?all:[...collection,...packs,...all,...archive];
    const filtered=pool.filter(d=>(!only||saved.includes(d.id))&&(!targetSec||normSector(d.sector)===targetSec)&&
     (type==="Öne çıkanlar"?(!d.url||only):type==="Asistan"?(d.sector==="Yapay zekâ"||/asistan|bot|destek|whatsapp|telegram|randevu|eposta/i.test((d.name||"")+" "+(d.sector||"")+" "+(d.type||""))):topics.includes(type)?!d.url&&topicMatch(d,type):
      type===d.type||type==="Popüler"&&d.demo||type==="3D"&&d.lab||type==="Animasyon"&&d.lab||type==="Yapay zekâ"&&(d.sector==="Yapay zekâ"||/yapay zek[aâ]|\bai\b|asistan/i.test((d.name||"")+" "+(d.sector||""))))&&matches(d,q));
    return only?filtered:distinct(filtered,showRail);
-  },[all,sector,type,only,query,saved,showRail,curatedOnly]);
+  },[all,sector,type,only,query,saved,showRail,curatedOnly,appleGroup]);
   function launch(project){
    returnTo={key,route:root.location.hash,id:detail.id,query,searching,sector,type,only,limit};
    open(project);
@@ -345,16 +362,25 @@ root.GitmappSeven=function({React,html,Icon,store,track,templates,loadTemplate})
   const Editorial = useMemo(() => (root.GitmappEditorial ? root.GitmappEditorial.create({React,html,Icon}) : null), []);
   const card=d=>html`<article key=${d.id} data-design=${d.id}>
     ${d.url?html`<a aria-label=${d.name+" · "+d.source+" (yeni sekme)"} href=${d.url} target="_blank" rel="noopener noreferrer"><${Cover} item=${d}/></a>`:html`<button type="button" class="sv-card" aria-haspopup="dialog" aria-label=${d.name+" tasarımını aç"} onClick=${()=>select(d)}><${Cover} item=${d}/></button>`}
-    <footer>${Editorial&&html`<${Editorial.SquircleIcon} item=${d} size=${34}/>`}<span class="sv-caption"><strong>${d.name}</strong><small>${d.sector} · ${d.brief?"Mobil fikir":d.type}</small></span>${d.stylePack&&html`<span class="sv-edition">Stil</span>`}${(d.commerce||d.kare)&&html`<span class="sv-edition">Araç</span>`}${d.demo?html`<span class="sv-edition">${d.type==="Oyun"?"Oyna":"Demo"}</span>`:!d.url&&html`<span class="sv-card-open-hint" aria-hidden="true">İncele</span>`}<${Bookmark} active=${saved.includes(d.id)} toggle=${()=>toggle(d)}/></footer>
+    <footer>${Editorial&&html`<${Editorial.SquircleIcon} item=${d} size=${34}/>`}<span class="sv-caption"><strong>${d.name}</strong><small>${d.appleApp?d.category:d.sector} · ${d.appleApp?"Çalışır":d.brief?"Mobil fikir":d.type}</small></span>${d.appleApp&&html`<span class="sv-apple50-badge">Apple</span>`}${d.stylePack&&html`<span class="sv-edition">Stil</span>`}${(d.commerce||d.kare)&&html`<span class="sv-edition">Araç</span>`}${d.demo?html`<span class="sv-edition">${d.type==="Oyun"?"Oyna":"Demo"}</span>`:!d.url&&!d.appleApp&&html`<span class="sv-card-open-hint" aria-hidden="true">İncele</span>`}<${Bookmark} active=${saved.includes(d.id)} toggle=${()=>toggle(d)}/></footer>
    </article>`;
-  const tabs=curatedOnly?["Öne çıkanlar",...new Set(demos.map(d=>d.type))]:["Öne çıkanlar","Asistan","Oyun",...topics.filter(t=>t!=="Oyun"),"Mobil","Web","Panel","Popüler","Animasyon","3D","Yapay zekâ"];
+  const tabs=curatedOnly?["Öne çıkanlar",...new Set(demos.map(d=>d.type))]:["Öne çıkanlar",...(apple50.length>0?["Apple 50"]:[]),"Asistan","Oyun",...topics.filter(t=>t!=="Oyun"),"Mobil","Web","Panel","Popüler","Animasyon","3D","Yapay zekâ"];
   const assistantCards=!curatedOnly&&root.GitmappStartShowcase?.CARDS?.assistant||[];
   return html`<section class="sv-gallery" data-curated=${curatedOnly?"true":"false"} aria-label=${curatedOnly?"Yeni etkileşimli şablonlar":"Tasarım galerisi"}>
    <header><h2>${curatedOnly?"Yeni etkileşimli şablonlar":"Keşfet"}</h2><button aria-label="Tasarımlarda ara" aria-expanded=${searching} onClick=${()=>{showSearch(!searching);search("")}}>${icon("search",20)}</button>
    <button aria-label="Kaydedilenler" aria-pressed=${only} onClick=${()=>{setOnly(!only);setType("Öne çıkanlar");setSector("");search("")}}>${icon("bookmark")}<span>Kaydedilenler</span></button></header>
    ${searching&&html`<input type="search" autoFocus placeholder="Tasarım, sektör veya özellik ara" aria-label="Tasarım ara" value=${query} onChange=${e=>search(e.target.value)}/>`}
-   <div class="sv-filters"><div>${tabs.map(tab=>html`<button key=${tab} aria-pressed=${type===tab} onClick=${()=>{setType(tab);setSector("")}}>${({Mobil:"Mobil uygulama",Web:"Web sitesi",Asistan:"Asistanlar"})[tab]||tab}</button>`)}</div>
+   <div class="sv-filters"><div>${tabs.map(tab=>html`<button key=${tab} aria-pressed=${type===tab} onClick=${()=>{setType(tab);setSector("");if(tab==="Apple 50"){setAppleGroup("all");more(50)}}}>${({Mobil:"Mobil uygulama",Web:"Web sitesi",Asistan:"Asistanlar"})[tab]||tab}</button>`)}</div>
    <select aria-label="Sektörler" value=${sector} onChange=${e=>setSector(e.target.value)}><option value="">Sektörler</option>${sectors.map(s=>html`<option key=${s} value=${s}>${s}</option>`)}</select></div>
+   ${!curatedOnly&&type==="Apple 50"&&apple50.length>0&&html`<div class="sv-apple50-rail">
+    <div class="sv-apple50-head">
+     <div><h3>Apple 50 Premium Uygulama</h3><p>50 tamamen farklı kategori ve özellikte, tek seferde çalışan Apple HIG uygulaması. İstediğini açıp dene, ardından tek dokunuşla Stüdyo’da geliştir.</p></div>
+     <span class="sv-apple50-badge">${results.length} / ${apple50.length} uygulama</span>
+    </div>
+    <div class="sv-apple50-groups" role="group" aria-label="Apple 50 kategori grupları">
+     ${appleGroups.map(g=>html`<button type="button" key=${g.id} aria-pressed=${appleGroup===g.id} onClick=${()=>setAppleGroup(g.id)}>${g.label}</button>`)}
+    </div>
+   </div>`}
    ${!curatedOnly&&!only&&!sector&&!query.trim()&&type==="Asistan"&&assistantCards.length>0&&html`<section class="gm-assistant-explore" aria-label="Örnek asistanlar">
     <div class="gm-assistant-explore-head">
      <div>
@@ -385,8 +411,15 @@ root.GitmappSeven=function({React,html,Icon,store,track,templates,loadTemplate})
    </section>`}
    ${showRail&&html`<${NightRail} select=${select} saved=${saved} toggle=${toggle}/>`}
    ${showRail&&packs.length>0&&html`<section class="sv-packs" aria-labelledby="sv-packs-title"><h3 class="edition-title" id="sv-packs-title">Stil paketleri <small>Tanıtımı incele, demoyu dene, aynı stille oluştur</small></h3><div class="sv-pack-row">${packs.map(card)}</div></section>`}
+   ${showRail&&apple50.length>0&&html`<section class="sv-apple50-rail" aria-labelledby="sv-apple50-title">
+    <div class="sv-apple50-head">
+     <div><h3 id="sv-apple50-title">Apple 50 Premium Uygulama</h3><p>50 farklı kategoride tek seferde çalışan arayüzler · Aç, kullan ve Stüdyo’da geliştir</p></div>
+     <button type="button" class="sv-apple50-all" onClick=${()=>{setType("Apple 50");setAppleGroup("all");more(50)}}>50 Uygulamanın Tamamını Gör →</button>
+    </div>
+    <div class="sv-apple50-grid">${appleFeatured.map(card)}</div>
+   </section>`}
    ${issue&&html`<button onClick=${()=>retry(attempt+1)}>Katalog yüklenemedi · Tekrar dene</button>`}
-   ${!results.length&&html`<div class="sv-empty" role="status"><p>${only?"Bu seçimde kayıtlı tasarım yok.":"Bu filtreyle eşleşen tasarım yok."}</p>${(sector||query.trim()||type!=="Öne çıkanlar"||only)&&html`<button type="button" class="sv-reset-btn" onClick=${()=>{setType("Öne çıkanlar");setSector("");search("");setOnly(false)}}>Filtreyi sıfırla</button>`}</div>`}
+   ${!results.length&&html`<div class="sv-empty" role="status"><p>${only?"Bu seçimde kayıtlı tasarım yok.":"Bu filtreyle eşleşen tasarım yok."}</p>${(sector||query.trim()||type!=="Öne çıkanlar"||only)&&html`<button type="button" class="sv-reset-btn" onClick=${()=>{setType("Öne çıkanlar");setSector("");search("");setOnly(false);setAppleGroup("all")}}>Filtreyi sıfırla</button>`}</div>`}
    ${showRail&&html`<h3 class="edition-title">Editörün seçkisi <small>${results.length} tasarım</small></h3>`}
    <div class="sv-grid" ref=${grid}>${results.slice(0,limit).map(card)}</div>
    ${results.length>limit&&html`<button class="sv-next" onClick=${()=>more(n=>n+18)}>Daha fazla göster · ${limit} / ${results.length}</button>`}
