@@ -3311,7 +3311,7 @@
         const isBuildQuestion=isStatusCheck || /\?$|^(?:nasıl|nedir|ne(?:\s|$)|neden|niçin|hangi|kim|kaç|var mı)/iu.test(normalized);
         const matchesBuildIntent=!isBuildQuestion && /(?:uygulama(?:sı|sını|lar|mızı)?|web\s*sitesi(?:ni)?|web\s*sayfas[ıi](?:nı)?|internet\s*sitesi(?:ni)?|tan[ıi]t[ıi]m\s*sayfas[ıi](?:nı)?|portfolyo(?:yu)?|vitrin\s*sitesi(?:ni)?|site(?:si|yi|mizi)?|oyun(?:u|unu)?|düello(?:yu|su)?|bilgi\s*yar[ıi]şmas[ıi]|quiz|bulmaca|kelime\s*oyunu|haf[ıi]za\s*oyunu|y[ıi]lan\s*oyunu|panel(?:i|ini)?|dashboard|landing\s*page|arayüz(?:ü)?|tasarım(?:ı)?|geliştirmeye\s*başla)\s*(?:[\s\S]{0,60}?\s)?(?:yap|yapalım|geliştir|geliştirelim|oluştur|oluşturalım|başlat|kur|tasarla|kodla|hazırla)(?:$|[\s.!?,;])/iu.test(normalized);
         const matchesDesignIntent=!isBuildQuestion && /(?:tasar[ıi]m|önizleme|renk|tipografi|cam\s*efekt|layout|düzen|stil|tema|görünüm|mobil\s*uyum|kontrast)/iu.test(normalized);
-        if (composerRoute === "dev" && !fromSpeech && text.length >= 4) {
+        if (composerRoute === "dev" && !fromSpeech && !isBuildQuestion && !pendingDotImgs.length && text.length >= 4) {
           const inferredKind = OtiBuild?.detectBuildKind?.(text, selectedGoal || "app") || selectedGoal || "app";
           const kindLabel = KIND_LABELS[inferredKind] || "Uygulama";
           const nowAt = Date.now();
@@ -3320,7 +3320,7 @@
           setFlowTab("steps");
           const curSt = studioBridge.current();
           if (project) {
-            mergeMessages([userMsg]);
+            mergeMessages([userMsg, { id: "oti-exec-" + nowAt.toString(36), role: "assistant", channel: "text", at: nowAt + 1, final: true, text: "Geliştirme isteğini onay kartına hazırladım. Kontrol edip başlatabilirsin." }]);
             setDraft("");
             setProposal({ id: crypto.randomUUID(), kind: "work", targetKind: inferredKind, text, edited: true });
             return;
@@ -3341,7 +3341,7 @@
             return;
           }
         }
-        if (composerRoute === "design" && !fromSpeech && text.length >= 4) {
+        if (composerRoute === "design" && !fromSpeech && !isBuildQuestion && !pendingDotImgs.length && text.length >= 4) {
           const inferredKind = OtiBuild?.detectBuildKind?.(text, selectedGoal || "site") || selectedGoal || "site";
           const kindLabel = KIND_LABELS[inferredKind] || "Web Sitesi";
           const nowAt = Date.now();
@@ -3386,7 +3386,7 @@
         setSelectedGoal(null);
         setTypingPaused(false);
         const canonical = window.__gmConversation;
-        if (!voice.current && !callGate.current.active && !project && !isStatusCheck && canonical?.scope && typeof canonical.sendText === "function") {
+        if (!voice.current && !callGate.current.active && !project && !isStatusCheck && !pendingDotImgs.length && canonical?.scope && typeof canonical.sendText === "function") {
           await action("chat", async () => {
             const result = await canonical.sendText(text);
             if(result===false||result?.ok===false){
@@ -3511,27 +3511,33 @@
                 void runWebSearch(webSearch.query, webSearch.url || "");
               }
             }
+            const branchActHandled = new Set();
             if (branchAction) {
               if (branchAction.action === "create_branch" && branchAction.branch && typeof studioBridge.createBranch === "function") {
+                branchActHandled.add("create_branch");
                 void studioBridge.createBranch(branchAction.branch, branchAction.base || "main").then(() => {
                   const id = branchAction.appId || studioBridge.describe?.()?.appId || "";
                   if (id) void loadBranches(id);
                 });
               } else if (branchAction.action === "switch_branch" && branchAction.branch && typeof studioBridge.switchBranch === "function") {
+                branchActHandled.add("switch_branch");
                 void studioBridge.switchBranch(branchAction.branch);
               } else if (branchAction.action === "open_pr") {
+                branchActHandled.add("open_pr");
                 setCanvasTab("branches");
                 setCanvasOpen(true);
                 const id = branchAction.appId || studioBridge.describe?.()?.appId || branchState.appId || "";
                 if (typeof studioBridge.openPr === "function") void studioBridge.openPr();
                 if (id) void loadBranches(id);
               } else {
+                branchActHandled.add("branch_inspect");
                 setCanvasTab("branches");
                 setCanvasOpen(true);
                 void loadBranches(branchAction.appId || "");
               }
             }
             const actions = (Array.isArray(uiActions) ? uiActions : []).filter(act => {
+              if (branchActHandled.has(act.type)) return false;
               if (act.type === "navigate" && inlineView(act.view)) return false;
               if (act.type === "open_spatial_window" && ["mcp","factory"].includes(act.window)) {
                 void inlineView(act.window === "mcp" ? "baglantilar" : "dot-fabrika");

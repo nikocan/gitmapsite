@@ -23,7 +23,7 @@ const MIME = {
   ".json": "application/json; charset=utf-8",
 };
 
-const MODIFIED_JS_V95211 = [
+const MODIFIED_JS_V95212 = [
   "catalog/connector-host.js",
   "spectrum/right-web-panel.js",
   "spectrum/multi-repo.js",
@@ -46,7 +46,7 @@ function findChrome() {
   ].find((p) => existsSync(p));
 }
 
-test("v9.52.11 statik sözleşme: ARAYUZ-SOZLUGU, K10, sürüm, önbellek ve temiz etiketler", () => {
+test("v9.52.12 statik sözleşme: ARAYUZ-SOZLUGU, K10, sürüm, önbellek ve temiz etiketler", () => {
   const read = (rel) => readFileSync(join(ROOT, rel), "utf8");
   const glossary = read("docs/ARAYUZ-SOZLUGU.md");
   const claude = read("CLAUDE.md");
@@ -60,8 +60,8 @@ test("v9.52.11 statik sözleşme: ARAYUZ-SOZLUGU, K10, sürüm, önbellek ve tem
   assert.match(claude, /ARAYUZ-SOZLUGU\.md/);
   assert.match(agents, /ARAYUZ-SOZLUGU\.md/);
 
-  assert.match(idx, /const VERSION="9\.(?:52\.(?:1[1-9]|[2-9]\d)|5[3-9]\.\d+|[6-9]\d\.\d+)";/);
-  assert.match(idx, /\{v:"9\.52\.11",date:"2026-12-20",items:\[/);
+  assert.match(idx, /const VERSION="9\.(?:52\.(?:1[2-9]|[2-9]\d)|5[3-9]\.\d+|[6-9]\d\.\d+)";/);
+  assert.match(idx, /\{v:"9\.52\.12",date:"2026-12-20",items:\[/);
   assert.doesNotMatch(idx, /Canlıya Al düğmesine dokun/);
 
   const forbidden = [
@@ -78,12 +78,12 @@ test("v9.52.11 statik sözleşme: ARAYUZ-SOZLUGU, K10, sürüm, önbellek ve tem
     /ör\.\s*nikocan\/eczab2b/i,
   ];
 
-  for (const rel of MODIFIED_JS_V95211) {
+  for (const rel of MODIFIED_JS_V95212) {
     const escaped = rel.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     assert.match(
       idx,
-      new RegExp(`${escaped}\\?v=9\\.(?:52\\.(?:1[1-9]|[2-9]\\d)|5[3-9]\\.\\d+|[6-9]\\d\\.\\d+)`),
-      `${rel} için ?v>=9.52.11 index.html içinde bulunmalı`
+      new RegExp(`${escaped}\\?v=9\\.(?:52\\.(?:1[2-9]|[2-9]\\d)|5[3-9]\\.\\d+|[6-9]\\d\\.\\d+)`),
+      `${rel} için ?v>=9.52.12 index.html içinde bulunmalı`
     );
     const src = read(rel);
     new Function(src);
@@ -95,7 +95,7 @@ test("v9.52.11 statik sözleşme: ARAYUZ-SOZLUGU, K10, sürüm, önbellek ve tem
 });
 
 const chrome = findChrome();
-test("v9.52.11 Chrome E2E: Yan sohbet, Yayın ve Oti bölünmüş ekranda tekrar başlık ve eş anlamlı yığma yok", { skip: !chrome, timeout: 120000 }, async (t) => {
+test("v9.52.12 Chrome E2E: Yan sohbet, Yayın ve Oti bölünmüş ekranda tekrar başlık ve eş anlamlı yığma yok", { skip: !chrome, timeout: 120000 }, async (t) => {
   const testUser = {
     id: "u-copy-test",
     name: "Test Kullanıcısı",
@@ -147,7 +147,7 @@ test("v9.52.11 Chrome E2E: Yan sohbet, Yayın ve Oti bölünmüş ekranda tekrar
   });
   await new Promise((r) => web.listen(0, "127.0.0.1", r));
 
-  const profile = mkdtempSync(join(tmpdir(), "gm-v95211-chrome-"));
+  const profile = mkdtempSync(join(tmpdir(), "gm-v95212-chrome-"));
   const proc = spawn(chrome, [
     "--headless=new",
     "--no-sandbox",
@@ -208,7 +208,7 @@ test("v9.52.11 Chrome E2E: Yan sohbet, Yayın ve Oti bölünmüş ekranda tekrar
   await cdp("Runtime.enable");
   await cdp("Page.enable");
   await cdp("Page.addScriptToEvaluateOnNewDocument", {
-    source: "try{localStorage.setItem('gms_tok',JSON.stringify('v95211-test-token'))}catch{}",
+    source: "try{localStorage.setItem('gms_tok',JSON.stringify('v95212-test-token'))}catch{}",
   });
   await cdp("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, mobile: false, deviceScaleFactor: 1 });
   await cdp("Page.navigate", { url: `http://127.0.0.1:${web.address().port}/#studio` });
