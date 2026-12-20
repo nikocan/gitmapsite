@@ -3227,15 +3227,16 @@
           setMobilePaneTab("design");
           const curSt = studioBridge.current();
           if (!project && curSt) {
-            studioBridge.run?.(curSt.id, text, { kind: selectedGoal || "site" }).catch(err => setError(err?.message || "Tasarım güncellemesi başlatılamadı."));
-            setNotice("Tasarım güncellemesi çalışıyor · önizleme sağ panelde yenilenir.");
+            studioBridge.run?.(curSt.id, text, { kind: selectedGoal || curSt.kind || "app" }).catch(err => setError(err?.message || "Tasarım güncellemesi başlatılamadı."));
+            setNotice("İstek çalışıyor · önizleme sağ panelde yenilenir.");
             setDraft("");
             return;
           }
           if (!project && !curSt && typeof studioBridge.startNew === "function") {
-            const started = studioBridge.startNew({ prompt: text, kind: selectedGoal || "site" });
+            const inferred = /oyun|3\s*boyutlu|\b3d\b|mario|platform|arcade|düello|quiz|bulmaca/i.test(normalized) ? "game" : /web\s*sitesi|landing|vitrin|tan[ıi]t[ıi]m|portfolyo/i.test(normalized) ? "site" : "app";
+            const started = studioBridge.startNew({ prompt: text, kind: selectedGoal || inferred });
             if (started?.ok) {
-              setNotice("Tasarım taslağı oluşturuldu · sağ panelde takip edebilirsin.");
+              setNotice("Proje taslağı oluşturuldu · sağ panelde takip edebilirsin.");
               setDraft("");
               return;
             }
@@ -3249,7 +3250,7 @@
           }
         }
         const buildKind=selectedGoal||(matchesBuildIntent
-          ? /web\s*sitesi|web\s*sayfas[ıi]|internet\s*sitesi|tan[ıi]t[ıi]m\s*sayfas[ıi]|portfolyo|vitrin\s*sitesi|site(?:si|yi)?/.test(normalized)?"site":/oyun|düello|yar[ıi]şma|quiz|bulmaca/.test(normalized)?"game":"app":null);
+          ? /oyun|3\s*boyutlu|\b3d\b|mario|platform|arcade|yar[ıi]ş|nişanc[ıi]|shooter|düello|yar[ıi]şma|quiz|bulmaca/.test(normalized)?"game":/web\s*sitesi|web\s*sayfas[ıi]|internet\s*sitesi|tan[ıi]t[ıi]m\s*sayfas[ıi]|portfolyo|vitrin\s*sitesi|site(?:si|yi)?/.test(normalized)?"site":"app":null);
         if(!fromSpeech && composerRoute !== "chat" && buildKind && !project && !proposal && !window.__gmConversation?.busy && !studioBridge.current()?.hasDocument){
           if(text.length<8){setError("Başlamak için fikrini bir cümleyle anlat.");return}
           setSelectedGoal(null);
@@ -4637,22 +4638,22 @@
                 <button type="button" class="oti-pane-ib" aria-label="Tasarım panelini kapat" title="Kapat" onClick=${() => setPaneLayout("split")}><${Icon} n="x" s=${15}/></button>
               </div>
             </header>
-            ${designQuickOpen && html`<div id="oti-design-quick-pop" class="oti-design-quick-pop" role="region" aria-label="Hızlı tasarım komutları">
-              <span class="oti-dq-lbl">Hızlı tasarım komutları</span>
+            ${designQuickOpen && html`<div id="oti-design-quick-pop" class="oti-design-quick-pop" role="region" aria-label="Hızlı geliştirme ve tasarım komutları">
+              <span class="oti-dq-lbl">Hızlı komutlar</span>
               <div class="oti-dq-list">
                 ${[
-                  "Cam derinliği ekle",
-                  "Tipografiyi iyileştir",
-                  "Mobil uyumu sıkılaştır",
-                  "Renk kontrastını güçlendir"
-                ].map(chip => html`<button type="button" key=${chip} class="oti-design-chip" disabled=${!!pending} onClick=${() => {
+                  ["Gerçek veri ve backend ekle", "Tüm kayıtları window.GitmappDB.collection(...) CRUD katmanı ve localStorage çevrimdışı yedeğiyle kalıcı yap; ekleme, düzenleme, silme ve kayıt durumu göstergesini tamamla."],
+                  ["Eksik işlevleri tamamla", "Bu uygulamadaki statik veya yarım kalan düğmeleri, formları, filtreleri ve hesaplamaları gerçekten çalışır hâle getir; istenmeyen eski marka metinlerini temizle."],
+                  ["Tipografiyi iyileştir", "Tipografiyi iyileştir: mevcut çalışan işlevleri ve veri akışını bozmadan daha zarif ve okunaklı hale getir."],
+                  ["Renk kontrastını güçlendir", "Renk kontrastını güçlendir: mevcut çalışan işlevleri ve veri akışını bozmadan daha zarif ve okunaklı hale getir."]
+                ].map(([chip, cmdPrompt]) => html`<button type="button" key=${chip} class="oti-design-chip" disabled=${!!pending} onClick=${() => {
                   setDesignQuickOpen(false);
                   const curSt = studioBridge.current();
                   if (curSt && !project) {
-                    studioBridge.run?.(curSt.id, `${chip}: mevcut tasarımı bozmadan daha zarif ve okunaklı hale getir.`, { kind: "site" }).catch(err => setError(err?.message || "Tasarım komutu iletilemedi."));
+                    studioBridge.run?.(curSt.id, cmdPrompt, { kind: curSt.kind || "app" }).catch(err => setError(err?.message || "Komut iletilemedi."));
                     setNotice(`“${chip}” uygulanıyor…`);
                   } else {
-                    setComposerRoute("design");
+                    setComposerRoute("dev");
                     setDraft(chip + " — ");
                     requestAnimationFrame(() => composer.current?.focus());
                   }
@@ -4683,16 +4684,22 @@
                 <textarea class="gm-dot-field" rows="3" aria-label="Tasarım isteği" placeholder="Nasıl bir görünüm, bölüm ve his istiyorsun?" value=${designDraftPrompt} onInput=${e => setDesignDraftPrompt(e.target.value)}></textarea>
                 <button type="button" class="gm-dot-b is-pri oti-design-launch" disabled=${!!pending} onClick=${() => {
                   const styleNames = { glass:"zarif cam (glassmorphism)", minimal:"minimalist sade", editorial:"editoryal dergi", dark:"koyu stüdyo", playful:"canlı ve eğlenceli" };
+                  const rawGoal = `${designDraftTitle} ${designDraftPrompt}`.toLocaleLowerCase("tr");
+                  const inferredKind = designDraftStyle === "playful" || /oyun|3\s*boyutlu|\b3d\b|mario|platform|arcade|bulmaca/i.test(rawGoal)
+                    ? "game"
+                    : /web\s*sitesi|vitrin|landing|tan[ıi]t[ıi]m|portfolyo/i.test(rawGoal)
+                      ? "site"
+                      : "app";
                   const promptText = [
                     designDraftTitle.trim() ? `Proje: ${designDraftTitle.trim()}.` : "",
-                    designDraftPrompt.trim() || "Modern, mobil uyumlu, yüksek kontrastlı ve etkileyici bir web sayfası tasarla.",
+                    designDraftPrompt.trim() || "Modern, mobil uyumlu, çalışan CRUD ve kalıcı veri/backend (window.GitmappDB) desteğine sahip bir uygulama geliştir.",
                     `Görsel dil: ${styleNames[designDraftStyle] || "zarif cam"}.`
                   ].filter(Boolean).join(" ");
-                  const started = studioBridge.startNew?.({ prompt: promptText, kind: designDraftStyle === "playful" ? "game" : "site" });
+                  const started = studioBridge.startNew?.({ prompt: promptText, kind: inferredKind });
                   if (started?.ok) {
                     setNotice("Tasarım ve geliştirme birlikte başladı · adımlar orta bölmede, önizleme burada.");
                   } else {
-                    setComposerRoute("design");
+                    setComposerRoute("dev");
                     setDraft(promptText);
                     requestAnimationFrame(() => composer.current?.focus());
                   }

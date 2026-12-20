@@ -342,8 +342,14 @@ const ContentReportDialog=p=>React.createElement(getGmDlLegal().ContentReportDia
 const AdminComplianceReports=p=>React.createElement(getGmDlLegal().AdminComplianceReports,p);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.50.1";
+const VERSION="9.50.2";
 const CHANGELOG=[
+ {v:"9.50.2",date:"2026-12-20",items:[
+  "Gerçek yerleşik uygulama arka ucu eklendi: window.GitmappDB (alias: window.GitmappBackend) artık hem Stüdyo önizlemesinde hem de yayında yapılandırılmış SQLite koleksiyon CRUD (list/get/create/update/remove/clear) ve DELETE /_data desteğiyle çalışıyor; çevrimdışı/misafir durumda otomatik localStorage yedeğine düşer.",
+  "Konu/alan dönüşümü (ör. Nocturne Bar görsel şablonundan hamilelik takip uygulamasına geçiş) artık CSS yaması olarak kilitlenmiyor: sunucu ve htmlGuard tam yeniden yazıma izin veriyor, eski başlık ve ilgisiz marka metinleri temizlenip Neon Orkestra doğrudan yeni ürünün veri/backend mimarisini planlıyor.",
+  "Oti hızlı komutları ve Neon Orkestra/Hydrogen yönlendirmesi tasarım ağırlığından çıkarılıp dengeli tam yığın geliştirmeye geçti: hızlı komutlarda 'Gerçek veri ve backend ekle' ve 'Eksik işlevleri tamamla' eklendi; sabit kind:'site' zorlamaları kaldırıldı.",
+  "Web Yakalama, Resimden Uygulama/Web ve 3B Oyun akışları güçlendirildi: yeni hedefli görsel bırakma temiz proje açıyor, 3B platform/derinlik oyunları Three.js + 2.5B perspektif yedekli özel arketiple üretiliyor ve Denetmen kalıcı veri/CRUD/konu uyumunu doğruluyor."
+ ]},
  {v:"9.50.1",date:"2026-12-20",items:[
   "Web ve önizleme alanı tek satırlı araç çubuğuna indirildi: ayrı uyarı, yer imi, tasarım araçları ve alt DNA/sıra satırları kaldırılarak canlı önizleme alanı büyütüldü; dış bağlantı adres kutusuna alındı.",
   "Tasarım seç, Asistanla incele, Görsel ekle, Görünüm/Sekmeler ve Sık Kullanılanlar ‘Araçlar’ açılır panelinde; renkler, örnek HTML ve çoklu sayfa sırası ‘DNA’ açılır panelinde toplandı (sahne %100 boş kalır).",
