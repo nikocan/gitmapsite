@@ -35,6 +35,9 @@ import { registerWebExplorer } from "./web-explorer.mjs";
 import { registerWebGithubResearch } from "./web-github-research.mjs";
 import { registerFigmaLib } from "./figma-lib.mjs";
 import { auditOriginality } from "./design-originality.mjs";
+import { evaluateProductionHarness, registerProductionHarness } from "./production-harness.mjs";
+import { registerAssistantEval } from "./assistant-eval.mjs";
+import { auditGamePlaytestReadiness, registerGamePlaytest } from "./game-playtest.mjs";
 import { DESIGN_POLICY, designRule, existingDesignRule, DESIGN_CHOICES, designValues, cleanDesignProfile, designProfileRule } from "./design-policy.mjs";
 import { registerDesignSkills } from "./design-skills.mjs";
 import { registerCapLab } from "./cap-lab.mjs";
@@ -1012,7 +1015,7 @@ function jobSubscribe(res, cors, j) {
   if (j.text) w({ t: "delta", d: j.text });
   if (j.status === "done") { w({ t: "done", ...j.result }); res.end(); return; }
   if (j.status !== "running") { w({ t: "error", error: j.error || "İş tamamlanamadı", status: j.code || 500, cancelled: j.status === "canceled", outcome: j.status, execution: j.execution || j.result?.execution, ...(j.result?.commit ? { commit: j.result.commit } : {}) }); res.end(); return; }
-  j.subs.add(w); const hb = setInterval(() => { if (!res.writableEnded) res.write(": ping\n\n"); }, 15000);
+  j.subs.add(w); const hb = setInterval(() => { if (!res.writableEnded) res.write(": ping\n\n"); }, 15000); hb.unref?.();
   const off = () => { clearInterval(hb); j.subs.delete(w); };
   const end = () => { off(); if (!res.writableEnded) res.end(); };
   res.once("close", () => { off(); j.ends.delete(end); }); j.ends.add(end);
@@ -1129,7 +1132,7 @@ async function aiStream({ res, cors }, rt, messages, finish, filterDelta) {
   const feed = activityFeed(rt); feed.connect(ev);
   const publish = (data) => ev({ t: "execution", data });
   if (rt.observation) { rt.observation.publish = publish; publish(studioExecution(rt)); }
-  const hb = setInterval(() => { if (!res.writableEnded) res.write(": ping\n\n"); }, 15000);
+  const hb = setInterval(() => { if (!res.writableEnded) res.write(": ping\n\n"); }, 15000); hb.unref?.();
   try {
     activity(rt, "context", "İstek ve açık proje bağlamı hazırlandı.", "completed", "context", { phase: "explore", detail: rt.chatOnly ? "Sohbet bağlamı" : "Proje bağlamı" });
     await prepareTask(rt);
@@ -1158,7 +1161,7 @@ async function runSseJsonTask({ res, cors }, rt, runFn) {
   if (rt) rt.signal = signal;
   res.writeHead(200, { "Content-Type": "text/event-stream; charset=utf-8", "Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no", Connection: "keep-alive", ...cors });
   const ev = (o) => { if (!res.destroyed && !res.writableEnded) res.write("data: " + JSON.stringify(o) + "\n\n"); };
-  const hb = setInterval(() => { if (!res.writableEnded) res.write(": ping\n\n"); }, 12000);
+  const hb = setInterval(() => { if (!res.writableEnded) res.write(": ping\n\n"); }, 12000); hb.unref?.();
   try {
     const result = await runFn(ev, signal);
     signal.throwIfAborted();
@@ -2216,10 +2219,20 @@ route("POST", "/api/ai/generate", async (ctx) => {
     supervisor.originality = originality;
     activity(rt, "design-originality", originality.findings.length ? "Özgünlük denetimi " + originality.findings.length + " yapay zekâ görünümü izi buldu." : "Özgünlük denetimi temiz: yapay zekâ görünümü izi yok.",
       "completed", "validation", { phase: "verify", detail: originality.findings.map(item => item.label + " → " + item.instead).slice(0, 3).join(" · ") || "Hazır gradyan, emoji ikon, cam efekti, varsayılan palet, yer tutucu ve kalıp başlık tarandı." });
+    const harness = evaluateProductionHarness(out.html, { kind, prompt: plan || prompt, supervisor, originality });
+    supervisor.harness = harness;
+    activity(rt, "production-harness", harness.summary,
+      harness.passed ? "completed" : "failed", "validation", { phase: "verify", detail: harness.gates.filter(g => g.status === "failed" || g.status === "warn").map(g => g.label).slice(0, 3).join(" · ") || "6 kapılı doğrulama tamamlandı (canlı test bekliyor)." });
+    const playtest = harness.domain === "game" ? auditGamePlaytestReadiness(out.html, { prompt: plan || prompt }) : null;
+    if (playtest) {
+      supervisor.playtest = playtest;
+      activity(rt, "game-playtest", playtest.summary,
+        playtest.passed ? "completed" : "failed", "validation", { phase: "verify", detail: playtest.stage });
+    }
     rt.signal?.throwIfAborted();
     SKILL_ENGINE.outcome(rt.skillRun, out);
     const credits = charge(user, rt, "build", usage);
-    return { ...out, skills: rt.skillsUsed, expertise: expertise.receipt, supervisor, ...(rt.antigravityProfile ? { antigravityProfile: rt.antigravityProfile } : {}), skillFocus: rt.skillFocus, skillRun: rt.skillRun || undefined, model, provider: rt.provider, spent: rt.credits, credits, usage, swapped: rt.swapped || undefined, capTools: rt.capTools, ...(rt.webResearch ? { webResearch: rt.webResearch } : {}), ...(rt.repoContext ? { repoContext: rt.repoContext } : {}) };
+    return { ...out, skills: rt.skillsUsed, expertise: expertise.receipt, supervisor, harness, ...(playtest ? { playtest } : {}), ...(rt.antigravityProfile ? { antigravityProfile: rt.antigravityProfile } : {}), skillFocus: rt.skillFocus, skillRun: rt.skillRun || undefined, model, provider: rt.provider, spent: rt.credits, credits, usage, swapped: rt.swapped || undefined, capTools: rt.capTools, ...(rt.webResearch ? { webResearch: rt.webResearch } : {}), ...(rt.repoContext ? { repoContext: rt.repoContext } : {}) };
   };
   if (body.stream === true && body.job === true && user) return aiJob(ctx, rt, messages, fin, cur && !refConversion ? "update" : "build", prompt.slice(0, 120));
   if (body.stream === true) return aiStream(ctx, rt, messages, fin);
@@ -4030,6 +4043,9 @@ personalAgentCloud = registerPersonalAgentCloud({
 // Beceri motoru: sektör yazılımı planları, tasarım ve kalite becerileri; beceri avcısı, test ve kendi kendini iyileştirme
 const EXPERTISE = registerExpertise({ db, route, need });
 registerAntigravityAgent({ route, need });
+registerProductionHarness({ route, need, str });
+registerAssistantEval({ db, route, need, str, chatWith, aiRoute: gmaiAiRoute, isAdmin });
+registerGamePlaytest({ db, route, need, str });
 registerAppDistribution({ db, route, siteUrl: CFG.site, apiBase: CFG.api, buildVersion, encKey, decKey });
 registerCompliance({ db, route, need, rid, isAdmin, checkPw, adminEmail: CFG.admin, siteUrl: CFG.site });
 const SKILL_ENGINE = registerSkills({ db, route, need, HttpErr, chat, scriptErrors, aiReady: hasPlatformAi,
@@ -4537,11 +4553,18 @@ function mailCfg() {
 }
 const mailReady = () => { const c = mailCfg(); return !!(c.outbox || c.resend || c.host); };
 const mailErrTr = (m) => /ENOTFOUND|getaddrinfo/.test(m) ? "SMTP sunucu adı bulunamadı (" + m.slice(0, 80) + ")" : /ECONNREFUSED|ETIMEDOUT|zaman aşımı/.test(m) ? "SMTP sunucusuna bağlanılamadı; port (465/587) ve güvenlik duvarını kontrol et" : m.slice(0, 240);
+const mailInFlight = new Set();
 async function deliverMail(id) {
-  const row = q("SELECT * FROM mail_log WHERE id=?").get(id); if (!row || row.status === "gonderildi" || !row.body) return;
-  let msg; try { msg = JSON.parse(decKey(row.body)); } catch { q("UPDATE mail_log SET status='hata', error='İçerik okunamadı', body=NULL WHERE id=?").run(id); return; }
-  try { const r = await sendMail(mailCfg(), msg); q("UPDATE mail_log SET status='gonderildi', via=?, error=NULL, body=NULL, sent=datetime('now'), tries=tries+1 WHERE id=?").run(r.via, id); }
-  catch (e) { const t = row.tries + 1; q("UPDATE mail_log SET status=?, error=?, tries=? WHERE id=?").run(t >= 4 ? "hata" : "bekliyor", mailErrTr(String(e.message || e)), t, id); }
+  if (mailInFlight.has(id)) return;
+  mailInFlight.add(id);
+  try {
+    const row = q("SELECT * FROM mail_log WHERE id=?").get(id); if (!row || row.status === "gonderildi" || !row.body) return;
+    let msg; try { msg = JSON.parse(decKey(row.body)); } catch { q("UPDATE mail_log SET status='hata', error='İçerik okunamadı', body=NULL WHERE id=?").run(id); return; }
+    try { const r = await sendMail(mailCfg(), msg); q("UPDATE mail_log SET status='gonderildi', via=?, error=NULL, body=NULL, sent=datetime('now'), tries=tries+1 WHERE id=?").run(r.via, id); }
+    catch (e) { const t = row.tries + 1; q("UPDATE mail_log SET status=?, error=?, tries=? WHERE id=?").run(t >= 4 ? "hata" : "bekliyor", mailErrTr(String(e.message || e)), t, id); }
+  } finally {
+    mailInFlight.delete(id);
+  }
 }
 // Kuyruğa al ve hemen göndermeyi dene; içerik (bağlantılar dahil) şifreli saklanır, gönderilince silinir
 function mailTo(to, kind, tpl) {

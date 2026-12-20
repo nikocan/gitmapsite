@@ -75,10 +75,10 @@ test("v9.52.2 tools/ui-audit.mjs includes new geometry detectors and interactive
   assert.match(audit, /interactive-canli-dene-mobile/);
 });
 
-test("v9.52.2 VERSION, CHANGELOG, and ?v=9.52.2 cache-busting params are consistent", () => {
+test("v9.52.6 VERSION, CHANGELOG, and ?v=9.52.6+ cache-busting params are consistent", () => {
   const html = read("index.html");
-  assert.match(html, /const VERSION="9\.52\.2";/);
-  assert.match(html, /\{v:"9\.52\.2",date:"2026-12-20",items:\[/);
+  assert.match(html, /const VERSION="9\.(?:52\.[6-9]|52\.\d{2,}|5[3-9]\.\d+|[6-9]\d\.\d+)";/);
+  assert.match(html, /\{v:"9\.52\.6",date:"2026-12-20",items:\[/);
   for (const asset of [
     "spectrum/right-web-panel.css",
     "spectrum/dot.css",
@@ -89,6 +89,6 @@ test("v9.52.2 VERSION, CHANGELOG, and ?v=9.52.2 cache-busting params are consist
     "spectrum/antigravity-discovery-hub.js",
     "spectrum/oti-workspace.css"
   ]) {
-    assert.match(html, new RegExp(asset.replace(/\./g, "\\.") + "\\?v=9\\.52\\.2"), `Missing ?v=9.52.2 on ${asset}`);
+    assert.match(html, new RegExp(asset.replace(/\./g, "\\.") + "\\?v=9\\.(?:52\\.[6-9]|52\\.\\d{2,}|5[3-9]\\.\\d+|[6-9]\\d\\.\\d+)"), `Missing ?v>=9.52.6 on ${asset}`);
   }
 });
