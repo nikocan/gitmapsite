@@ -1,0 +1,1334 @@
+/* Gitmapp v9.50.6 — ChatGPT Mobile-Grade Shell with Gitmapp Identity & Colors
+   Strictly scoped to mobile/tablet drawer viewports (<= 820px) inside Gitmapp shell.
+   Desktop/iPad landscape (> 820px) and generated preview iframes stay untouched.
+   K2b/K2c compliant: zero >= 2px edge stripes, zero inset strips, zero solid outlines, zero hard shadows.
+   Height strictly uses var(--app-h) / var(--vvh) + var(--safe-b) (no fixed viewport height). */
+
+/* Desktop default: hide mobile-only Studio pane switcher */
+.gm-mob-studio-switch {
+  display: none;
+}
+
+@layer oti {
+  @media (max-width: 820px) {
+
+    /* ==================== 1) Unified 3-Zone ChatGPT-Style Mobile Top Bar ==================== */
+    :root[data-spectrum] #root .app.work-shell:not(.management-shell):is([data-screen="ana"], [data-screen="chat"], [data-screen="studio"], [data-screen="magaza"]) .main > .work-bar[data-navigation="workspace"] {
+      display: grid !important;
+      grid-template-columns: 44px minmax(0, 1fr) auto !important;
+      grid-template-areas: "menu center right" !important;
+      align-items: center !important;
+      gap: 6px !important;
+      min-height: calc(54px + env(safe-area-inset-top, 0px)) !important;
+      padding: calc(6px + env(safe-area-inset-top, 0px)) max(10px, env(safe-area-inset-right, 0px)) 6px max(10px, env(safe-area-inset-left, 0px)) !important;
+      background: color-mix(in srgb, var(--sv3-bg, var(--spectrum-bg)) 90%, transparent) !important;
+      backdrop-filter: blur(16px) saturate(125%) !important;
+      -webkit-backdrop-filter: blur(16px) saturate(125%) !important;
+      border-bottom: 0 !important;
+      box-sizing: border-box !important;
+      position: relative !important;
+      z-index: 38 !important;
+    }
+
+    :root[data-spectrum] #root .app.work-shell:not(.management-shell)[data-screen="ana"] .main > .work-bar[data-navigation="workspace"] {
+      background: transparent !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+    }
+
+    :root[data-spectrum] #root .app.work-shell:not(.management-shell):is([data-screen="ana"], [data-screen="chat"], [data-screen="studio"], [data-screen="magaza"]) .work-bar[data-navigation="workspace"] > .gm-wb-left {
+      display: contents !important;
+    }
+
+    :root[data-spectrum] #root .app.work-shell:not(.management-shell):is([data-screen="ana"], [data-screen="chat"], [data-screen="studio"], [data-screen="magaza"]) .work-bar[data-navigation="workspace"] .work-mobile:not(.work-new) {
+      grid-area: menu !important;
+      width: 44px !important;
+      min-width: 44px !important;
+      height: 44px !important;
+      min-height: 44px !important;
+      border-radius: 999px !important;
+      display: inline-grid !important;
+      place-items: center !important;
+      background: transparent !important;
+      border: 0 !important;
+      color: var(--sv3-text, var(--spectrum-text)) !important;
+      padding: 0 !important;
+      margin: 0 !important;
+    }
+
+    :root[data-spectrum] #root .app.work-shell:not(.management-shell):is([data-screen="ana"], [data-screen="chat"], [data-screen="studio"], [data-screen="magaza"]) .work-bar[data-navigation="workspace"] .work-mobile:not(.work-new):active {
+      background: color-mix(in srgb, var(--sv3-text, var(--spectrum-text)) 10%, transparent) !important;
+    }
+
+    /* Interactive centered mode / quick-switch pill */
+    :root[data-spectrum] #root .app.work-shell:not(.management-shell):is([data-screen="ana"], [data-screen="chat"], [data-screen="studio"], [data-screen="magaza"]) .gm-mobile-brand-pill {
+      grid-area: center !important;
+      justify-self: center !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      gap: 5px !important;
+      min-height: 38px !important;
+      max-width: min(210px, 100%) !important;
+      padding: 0 14px !important;
+      border-radius: 999px !important;
+      border: 1px solid var(--sv3-line, var(--spectrum-line)) !important;
+      background: color-mix(in srgb, var(--sv3-side, var(--spectrum-panel)) 84%, transparent) !important;
+      color: var(--sv3-text, var(--spectrum-text)) !important;
+      font: 600 15px/1 Inter, system-ui, sans-serif !important;
+      letter-spacing: -0.02em !important;
+      cursor: pointer !important;
+      white-space: nowrap !important;
+      overflow: hidden !important;
+      user-select: none !important;
+      transition: background-color 150ms ease, transform 120ms ease, border-color 150ms ease !important;
+    }
+
+    :root[data-spectrum] #root .app.work-shell:not(.management-shell) .gm-mobile-brand-pill > span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      min-width: 0;
+    }
+
+    :root[data-spectrum] #root .app.work-shell:not(.management-shell) .gm-mobile-brand-pill > svg {
+      flex: none;
+      opacity: 0.72;
+    }
+
+    :root[data-spectrum] #root .app.work-shell:not(.management-shell) .gm-mobile-brand-pill:active {
+      transform: scale(0.97) !important;
+      background: color-mix(in srgb, var(--sv3-raised, var(--spectrum-raised)) 96%, transparent) !important;
+    }
+
+    :root[data-spectrum] #root .app.work-shell:not(.management-shell) .gm-mobile-brand-pill:focus-visible {
+      outline: 0 !important;
+      box-shadow: 0 2px 10px -2px color-mix(in oklab, var(--sv3-acc, var(--spectrum-focus)) 38%, transparent), 0 0 6px 0 color-mix(in oklab, var(--sv3-acc, var(--spectrum-focus)) 22%, transparent) !important;
+    }
+
+    /* Hide desktop top bar clutter on mobile main surfaces */
+    :root[data-spectrum] #root .app.work-shell:not(.management-shell):is([data-screen="ana"], [data-screen="chat"], [data-screen="studio"], [data-screen="magaza"]) .work-bar[data-navigation="workspace"] :is(
+      .gm-top-tabs,
+      .gm-top-menu-btn,
+      .ag-top-fb-btn,
+      #dot-controls,
+      .gm-live-assistant-bar,
+      .sv-theme,
+      .sv-repo,
+      #chat-utilities,
+      #workspace-panel-trigger,
+      .ag-right-trigger,
+      .gm-repo-crumb
+    ) {
+      display: none !important;
+    }
+
+    :root[data-spectrum] #root .app.work-shell:not(.management-shell):is([data-screen="ana"], [data-screen="chat"], [data-screen="studio"], [data-screen="magaza"]) .work-bar[data-navigation="workspace"] > .gm-wb-right {
+      grid-area: right !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: flex-end !important;
+      gap: 4px !important;
+      margin: 0 !important;
+      min-width: 44px !important;
+    }
+
+    /* Right compose button (44x44) */
+    :root[data-spectrum] #root .app.work-shell:not(.management-shell):is([data-screen="chat"], [data-screen="studio"], [data-screen="magaza"]) .work-bar[data-navigation="workspace"] .work-new,
+    :root[data-spectrum] #root .app.work-shell:not(.management-shell)[data-screen="ana"]:not(:has(.guest-auth)) .work-bar[data-navigation="workspace"] .work-new {
+      display: inline-grid !important;
+      place-items: center !important;
+      width: 44px !important;
+      min-width: 44px !important;
+      height: 44px !important;
+      min-height: 44px !important;
+      border-radius: 999px !important;
+      background: transparent !important;
+      border: 0 !important;
+      color: var(--sv3-text, var(--spectrum-text)) !important;
+      padding: 0 !important;
+    }
+
+    :root[data-spectrum] #root .app.work-shell:not(.management-shell)[data-screen="ana"]:has(.guest-auth) .work-bar[data-navigation="workspace"] .work-new {
+      display: none !important;
+    }
+
+    :root[data-spectrum] #root .app.work-shell:not(.management-shell)[data-screen="ana"] .work-bar[data-navigation="workspace"] .guest-auth {
+      display: inline-flex !important;
+      align-items: center !important;
+      gap: 4px !important;
+    }
+
+    :root[data-spectrum] #root .app.work-shell:not(.management-shell)[data-screen="ana"] .work-bar[data-navigation="workspace"] .guest-auth .btn {
+      min-height: 36px !important;
+      padding: 0 12px !important;
+      border-radius: 999px !important;
+      font-size: 13px !important;
+      font-weight: 600 !important;
+      white-space: nowrap !important;
+    }
+
+    /* Hide floating right-edge triggers on mobile home/chat */
+    body:has(.app.work-shell:is([data-screen="ana"], [data-screen="chat"], [data-screen="magaza"])) .gm-dot-orb-wrap:not([data-oti-live="true"]),
+    body:has(.app.work-shell:is([data-screen="ana"], [data-screen="chat"], [data-screen="magaza"])) .gm-aurora-orb-wrap:not([data-oti-live="true"]),
+    body .gm-gh-edge-trigger {
+      display: none !important;
+    }
+
+    /* ==================== 2) Home (#ana) Bottom-Docked Floating Capsule & Balanced Hero ==================== */
+    :root[data-spectrum] #root .app.work-shell[data-screen="ana"] .gm8-home.home-reference {
+      padding-bottom: calc(138px + var(--safe-b, 0px)) !important;
+      box-sizing: border-box !important;
+    }
+
+    :root[data-spectrum] #root .app.work-shell[data-screen="ana"] .gm8-home.home-reference .home-reference-hero {
+      min-height: calc(var(--app-h, 740px) - var(--work-bar-h, 58px) - 134px) !important;
+      display: flex !important;
+      flex-direction: column !important;
+      justify-content: center !important;
+      align-items: center !important;
+      gap: 14px !important;
+      padding: 12px 14px 18px !important;
+      box-sizing: border-box !important;
+    }
+
+    :root[data-spectrum] #root .app.work-shell[data-screen="ana"] .gm8-home .home-reference-intro {
+      padding: 0 6px !important;
+      max-width: 100% !important;
+      text-align: center !important;
+    }
+
+    :root[data-spectrum] #root .app.work-shell[data-screen="ana"] .gm8-home #home-reference-title {
+      font-size: clamp(26px, 7.2vw, 32px) !important;
+      line-height: 1.15 !important;
+      letter-spacing: -0.035em !important;
+      text-wrap: balance !important;
+      margin: 0 !important;
+      color: var(--sv3-text, var(--spectrum-text)) !important;
+    }
+
+    :root[data-spectrum] #root .app.work-shell[data-screen="ana"] .gm-start-mode-pills {
+      display: grid !important;
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      gap: 8px !important;
+      width: min(100%, 340px) !important;
+      margin: 2px auto 0 !important;
+    }
+
+    :root[data-spectrum] #root .app.work-shell[data-screen="ana"] .main > .view-in {
+      scrollbar-width: none !important;
+    }
+
+    :root[data-spectrum] #root .app.work-shell[data-screen="ana"] .main > .view-in::-webkit-scrollbar {
+      display: none !important;
+    }
+
+    :root[data-spectrum] #root .app.work-shell[data-screen="ana"] .gm-start-mode-pills > button {
+      min-height: 44px !important;
+      padding: 0 8px !important;
+      border-radius: 16px !important;
+      border: 1px solid var(--sv3-line, var(--spectrum-line)) !important;
+      background: color-mix(in srgb, var(--sv3-side, var(--spectrum-panel)) 84%, transparent) !important;
+      color: var(--sv3-text, var(--spectrum-text)) !important;
+      font-size: 12.5px !important;
+      font-weight: 580 !important;
+      white-space: nowrap !important;
+      justify-content: center !important;
+      gap: 5px !important;
+      box-sizing: border-box !important;
+    }
+
+    :root[data-spectrum] #root .app.work-shell[data-screen="ana"] .gm-start-mode-pills > button.on,
+    :root[data-spectrum] #root .app.work-shell[data-screen="ana"] .gm-start-mode-pills > button[aria-pressed="true"] {
+      background: color-mix(in srgb, var(--sv3-acc, var(--spectrum-accent)) 18%, var(--sv3-raised, var(--spectrum-raised))) !important;
+      border-color: color-mix(in srgb, var(--sv3-acc, var(--spectrum-accent)) 45%, transparent) !important;
+      color: var(--sv3-text, var(--spectrum-text)) !important;
+    }
+
+    :root[data-spectrum] #root .app.work-shell[data-screen="ana"] .gm-kind-cards {
+      width: 100% !important;
+      max-width: 100% !important;
+      display: flex !important;
+      flex-wrap: nowrap !important;
+      overflow-x: auto !important;
+      scroll-snap-type: x mandatory !important;
+      gap: 10px !important;
+      padding: 4px 2px 6px !important;
+      scrollbar-width: none !important;
+      -webkit-overflow-scrolling: touch !important;
+      box-sizing: border-box !important;
+    }
+
+    :root[data-spectrum] #root .app.work-shell[data-screen="ana"] .gm-kind-cards::-webkit-scrollbar {
+      display: none !important;
+    }
+
+    :root[data-spectrum] #root .app.work-shell[data-screen="ana"] .gm-kind-card {
+      flex: 0 0 min(46vw, 174px) !important;
+      scroll-snap-align: start !important;
+      border-radius: 16px !important;
+      border: 1px solid var(--sv3-line, var(--spectrum-line)) !important;
+      background: color-mix(in srgb, var(--sv3-side, var(--spectrum-panel)) 86%, transparent) !important;
+    }
+
+    /* Fixed bottom composer shell on Home (#ana) */
+    :root[data-spectrum] #root .app.work-shell[data-screen="ana"] .gm8-home.home-reference .gm-composer-shell {
+      position: fixed !important;
+      left: 0 !important;
+      right: 0 !important;
+      bottom: 0 !important;
+      z-index: 42 !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      margin: 0 !important;
+      padding: 12px max(12px, env(safe-area-inset-right, 0px)) calc(12px + var(--safe-b, 0px)) max(12px, env(safe-area-inset-left, 0px)) !important;
+      box-sizing: border-box !important;
+      background: linear-gradient(
+        180deg,
+        transparent 0%,
+        color-mix(in srgb, var(--sv3-bg, var(--spectrum-bg)) 88%, transparent) 30%,
+        var(--sv3-bg, var(--spectrum-bg)) 100%
+      ) !important;
+      pointer-events: none !important;
+    }
+
+    :root[data-spectrum] #root .app.work-shell[data-screen="ana"] .gm8-home.home-reference .gm-composer-shell > * {
+      pointer-events: auto !important;
+    }
+
+    /* When soft keyboard is open, anchor inside the vv-locked .app.work-shell/.main so it never sits behind the keyboard */
+    :root[data-spectrum].kb-open #root .app.work-shell[data-screen="ana"] .gm8-home.home-reference .gm-composer-shell,
+    html.kb-open #root .app.work-shell[data-screen="ana"] .gm8-home.home-reference .gm-composer-shell {
+      position: absolute !important;
+      left: 0 !important;
+      right: 0 !important;
+      bottom: 0 !important;
+      padding: 8px 12px 8px !important;
+      background: var(--sv3-bg, var(--spectrum-bg)) !important;
+    }
+
+    /* ==================== 3) Chat (#chat) Empty & Active Thread Alignment ==================== */
+    :root[data-spectrum] #root .app.work-shell.chat-workspace[data-screen="chat"] .cp {
+      position: relative !important;
+      display: flex !important;
+      flex-direction: column !important;
+      justify-content: space-between !important;
+      height: 100% !important;
+      min-height: 0 !important;
+      padding: 0 !important;
+      gap: 0 !important;
+      overflow: hidden !important;
+    }
+
+    :root[data-spectrum] #root .app.work-shell.chat-workspace[data-screen="chat"] .cp:has(.cp-hello) {
+      justify-content: space-between !important;
+      align-items: stretch !important;
+      padding: 0 !important;
+      overflow: hidden !important;
+    }
+
+    :root[data-spectrum] #root .app.work-shell.chat-workspace[data-screen="chat"] .cp:has(.cp-hello) .cp-msgs {
+      flex: 1 1 0% !important;
+      min-height: 0 !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      display: flex !important;
+      flex-direction: column !important;
+      justify-content: center !important;
+      align-items: center !important;
+      padding: 20px 18px 12px !important;
+      margin: 0 !important;
+      overflow-y: auto !important;
+      box-sizing: border-box !important;
+    }
+
+    :root[data-spectrum] #root .app.work-shell.chat-workspace[data-screen="chat"] .cp:not(:has(.cp-hello)) .cp-msgs {
+      flex: 1 1 0% !important;
+      min-height: 0 !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      padding: 14px 14px 18px !important;
+      box-sizing: border-box !important;
+      overflow-y: auto !important;
+      scroll-padding-bottom: 24px !important;
+    }
+
+    :root[data-spectrum] #root .app.work-shell.chat-workspace[data-screen="chat"] .cp .cp-msgs > .cp-m {
+      width: 100% !important;
+      max-width: 100% !important;
+      box-sizing: border-box !important;
+      background: transparent !important;
+      background-color: transparent !important;
+      background-image: none !important;
+      border: 0 !important;
+      box-shadow: none !important;
+      padding-inline: 0 !important;
+    }
+
+    :root[data-spectrum] #root .app.work-shell.chat-workspace[data-screen="chat"] .cp .cp-msgs > .cp-u,
+    :root[data-spectrum] #root .app.work-shell .mu {
+      max-width: 84% !important;
+      padding: 10px 15px !important;
+      border-radius: 20px !important;
+      background: var(--sv3-raised, var(--spectrum-raised)) !important;
+      color: var(--sv3-text, var(--spectrum-text)) !important;
+      font-size: 15.5px !important;
+      line-height: 1.5 !important;
+      overflow-wrap: break-word !important;
+      box-sizing: border-box !important;
+    }
+
+    :root[data-spectrum] #root .app.work-shell.chat-workspace[data-screen="chat"] .cp .cp-t {
+      font-size: 15.5px !important;
+      line-height: 1.62 !important;
+      color: var(--sv3-text, var(--spectrum-text)) !important;
+      overflow-wrap: break-word !important;
+    }
+
+    :root[data-spectrum] #root .app.work-shell.chat-workspace[data-screen="chat"] .cp .cp-t pre {
+      border-radius: 14px !important;
+      overflow-x: auto !important;
+      max-width: 100% !important;
+      box-sizing: border-box !important;
+    }
+
+    :root[data-spectrum] #root .app.work-shell.chat-workspace[data-screen="chat"] .cp-hello h1 {
+      font-size: clamp(24px, 6.8vw, 30px) !important;
+      line-height: 1.2 !important;
+      letter-spacing: -0.03em !important;
+      text-wrap: balance !important;
+      margin: 0 !important;
+      color: var(--sv3-text, var(--spectrum-text)) !important;
+    }
+
+    :root[data-spectrum] #root .app.work-shell.chat-workspace[data-screen="chat"] .cp .cp-in,
+    :root[data-spectrum] #root .app.work-shell.chat-workspace[data-screen="chat"] .cp:has(.cp-hello) .cp-in {
+      flex: none !important;
+      width: calc(100% - 28px) !important;
+      max-width: 680px !important;
+      margin: 0 auto calc(12px + var(--safe-b, 0px)) !important;
+      padding: 6px 0 0 !important;
+      box-sizing: border-box !important;
+      background: transparent !important;
+    }
+
+    /* ==================== 4) Unified Floating Capsule Composer (Home, Chat, Studio) ==================== */
+    :root[data-spectrum] #root .app.work-shell :is(
+      form.home-reference-composer,
+      .cp .cp-box.prompt-editor,
+      .studio-room-start .gin.prompt-editor,
+      .ws-in .gin.prompt-editor
+    ) {
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: stretch !important;
+      gap: 8px !important;
+      width: 100% !important;
+      max-width: 680px !important;
+      margin-inline: auto !important;
+      padding: 12px 12px 10px 14px !important;
+      border-radius: 26px !important;
+      border: 1px solid var(--sv3-line, var(--spectrum-line)) !important;
+      background: color-mix(in srgb, var(--sv3-side, var(--spectrum-panel)) 94%, transparent) !important;
+      color: var(--sv3-text, var(--spectrum-text)) !important;
+      backdrop-filter: blur(20px) saturate(130%) !important;
+      -webkit-backdrop-filter: blur(20px) saturate(130%) !important;
+      box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.45) !important;
+      box-sizing: border-box !important;
+      transition: border-color 150ms ease, box-shadow 150ms ease !important;
+    }
+
+    :is(html.light, html[data-theme="light"], html[data-appearance="light"], :root[data-spectrum="light"]) #root .app.work-shell :is(
+      form.home-reference-composer,
+      .cp .cp-box.prompt-editor,
+      .studio-room-start .gin.prompt-editor,
+      .ws-in .gin.prompt-editor
+    ) {
+      background: rgba(255, 255, 255, 0.96) !important;
+      border-color: var(--sv3-line, #E7E7E4) !important;
+      color: var(--sv3-text, #0D0C22) !important;
+      box-shadow: 0 12px 30px -14px rgba(13, 12, 34, 0.16) !important;
+    }
+
+    :root[data-spectrum] #root .app.work-shell :is(
+      form.home-reference-composer,
+      .cp .cp-box.prompt-editor,
+      .studio-room-start .gin.prompt-editor,
+      .ws-in .gin.prompt-editor
+    ):focus-within {
+      border-color: color-mix(in srgb, var(--sv3-acc, var(--spectrum-focus)) 52%, var(--sv3-line, var(--spectrum-line))) !important;
+      box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.48), 0 0 14px 0 color-mix(in oklab, var(--sv3-acc, var(--spectrum-focus)) 22%, transparent) !important;
+      outline: 0 !important;
+    }
+
+    /* Kill single-line lock on mobile for natural multi-line typing */
+    :root[data-spectrum] #root .app.work-shell :is(
+      form.home-reference-composer textarea,
+      .cp .cp-box.prompt-editor textarea,
+      .studio-room-start .gin.prompt-editor textarea,
+      .ws-in .gin.prompt-editor textarea,
+      textarea.prompt-one-line
+    ) {
+      height: auto !important;
+      min-height: 44px !important;
+      max-height: min(calc(var(--vvh, var(--app-h, 720px)) * 0.28), 160px) !important;
+      padding: 8px 4px 4px !important;
+      font-size: max(16px, 1rem) !important;
+      line-height: 1.45 !important;
+      white-space: pre-wrap !important;
+      overflow-wrap: break-word !important;
+      word-break: normal !important;
+      overflow-y: auto !important;
+      color: var(--sv3-text, var(--spectrum-text)) !important;
+      background: transparent !important;
+      border: 0 !important;
+      box-shadow: none !important;
+      outline: 0 !important;
+      resize: none !important;
+      width: 100% !important;
+      box-sizing: border-box !important;
+    }
+
+    :root[data-spectrum] #root .app.work-shell .cp .cp-box.prompt-editor {
+      display: grid !important;
+      grid-template-columns: 44px minmax(0, 1fr) !important;
+      grid-template-rows: auto auto !important;
+      align-items: end !important;
+      gap: 4px 6px !important;
+    }
+
+    :root[data-spectrum] #root .app.work-shell .cp .cp-box.prompt-editor > .cp-att,
+    :root[data-spectrum] #root .app.work-shell .cp .cp-box.prompt-editor > textarea {
+      grid-column: 1 / -1 !important;
+    }
+
+    :root[data-spectrum] #root .app.work-shell .cp .cp-box.prompt-editor > .composer-more {
+      grid-column: 1 !important;
+      grid-row: auto !important;
+    }
+
+    :root[data-spectrum] #root .app.work-shell .cp .cp-box.prompt-editor > .prompt-editor-actions {
+      grid-column: 2 !important;
+      grid-row: auto !important;
+      width: 100% !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: flex-end !important;
+      gap: 4px !important;
+      flex-wrap: nowrap !important;
+    }
+
+    /* Home composer bar inside capsule */
+    :root[data-spectrum] #root .app.work-shell form.home-reference-composer > .home-reference-field {
+      width: 100% !important;
+      min-width: 0 !important;
+      padding: 0 !important;
+      grid-column: auto !important;
+      grid-row: auto !important;
+    }
+
+    :root[data-spectrum] #root .app.work-shell form.home-reference-composer > .home-reference-composer-bar {
+      display: flex !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      gap: 6px !important;
+      width: 100% !important;
+      flex-wrap: nowrap !important;
+    }
+
+    :root[data-spectrum] #root .app.work-shell form.home-reference-composer .home-reference-tools {
+      display: flex !important;
+      align-items: center !important;
+      gap: 6px !important;
+      min-width: 0 !important;
+      flex: 1 1 auto !important;
+    }
+
+    :root[data-spectrum] #root .app.work-shell form.home-reference-composer .home-reference-submit,
+    :root[data-spectrum] #root .app.work-shell form.home-reference-composer .home-reference-submit > .prompt-editor-actions {
+      display: flex !important;
+      align-items: center !important;
+      gap: 4px !important;
+      flex: none !important;
+      margin-inline-start: auto !important;
+      width: auto !important;
+    }
+
+    /* Tactile 44x44 capsule buttons */
+    :root[data-spectrum] #root .app.work-shell :is(
+      form.home-reference-composer,
+      .cp .cp-box.prompt-editor,
+      .studio-room-start .gin.prompt-editor,
+      .ws-in .gin.prompt-editor
+    ) :is(.composer-more > summary, .composer-mic, .prompt-submit, .home-reference-send, .cp-send, .gsend, .gm-prompt-live-dot) {
+      width: 44px !important;
+      min-width: 44px !important;
+      height: 44px !important;
+      min-height: 44px !important;
+      border-radius: 999px !important;
+      display: inline-grid !important;
+      place-items: center !important;
+      padding: 0 !important;
+      margin: 0 !important;
+      flex: none !important;
+      box-sizing: border-box !important;
+    }
+
+    :root[data-spectrum] #root .app.work-shell :is(
+      form.home-reference-composer,
+      .cp .cp-box.prompt-editor,
+      .studio-room-start .gin.prompt-editor,
+      .ws-in .gin.prompt-editor
+    ) .composer-more > summary {
+      background: color-mix(in srgb, var(--sv3-text, var(--spectrum-text)) 8%, transparent) !important;
+      color: var(--sv3-text, var(--spectrum-text)) !important;
+      border: 0 !important;
+    }
+
+    :root[data-spectrum] #root .app.work-shell :is(
+      form.home-reference-composer,
+      .cp .cp-box.prompt-editor,
+      .studio-room-start .gin.prompt-editor,
+      .ws-in .gin.prompt-editor
+    ) :is(.home-reference-model, .compact-model-choice) {
+      min-height: 36px !important;
+      height: 36px !important;
+      max-width: 132px !important;
+      padding: 0 11px !important;
+      border-radius: 999px !important;
+      border: 1px solid var(--sv3-line, var(--spectrum-line)) !important;
+      background: color-mix(in srgb, var(--sv3-text, var(--spectrum-text)) 6%, transparent) !important;
+      color: var(--sv3-text, var(--spectrum-text)) !important;
+      font-size: 12.5px !important;
+      font-weight: 600 !important;
+      white-space: nowrap !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
+    }
+
+    :root[data-spectrum] #root .app.work-shell :is(
+      form.home-reference-composer,
+      .cp .cp-box.prompt-editor,
+      .studio-room-start .gin.prompt-editor,
+      .ws-in .gin.prompt-editor
+    ) .composer-mic {
+      background: transparent !important;
+      color: var(--sv3-text, var(--spectrum-text)) !important;
+      border: 0 !important;
+    }
+
+    /* Signature Gitmapp Voice Orb button inside composer */
+    :root[data-spectrum] #root .app.work-shell :is(
+      form.home-reference-composer,
+      .cp .cp-box.prompt-editor,
+      .studio-room-start .gin.prompt-editor,
+      .ws-in .gin.prompt-editor
+    ) button.gm-prompt-live-dot {
+      background: var(--sv3-grad, linear-gradient(135deg, #C8103E, #B81F72)) !important;
+      color: #FFFFFF !important;
+      border: 0 !important;
+      box-shadow: 0 6px 18px -6px color-mix(in srgb, var(--sv3-acc, #FF4F7B) 68%, transparent) !important;
+    }
+
+    :root[data-spectrum] #root .app.work-shell :is(
+      form.home-reference-composer,
+      .cp .cp-box.prompt-editor,
+      .studio-room-start .gin.prompt-editor,
+      .ws-in .gin.prompt-editor
+    ) button.gm-prompt-live-dot svg {
+      color: #FFFFFF !important;
+      stroke: #FFFFFF !important;
+    }
+
+    /* High-contrast monochrome Send / Stop button like ChatGPT Mobile */
+    :root[data-spectrum] #root .app.work-shell :is(
+      form.home-reference-composer,
+      .cp .cp-box.prompt-editor,
+      .studio-room-start .gin.prompt-editor,
+      .ws-in .gin.prompt-editor
+    ) :is(.prompt-submit, .home-reference-send, .cp-send, .gsend) {
+      background: var(--sv3-text, var(--spectrum-text)) !important;
+      color: var(--sv3-bg, var(--spectrum-bg)) !important;
+      border: 0 !important;
+      box-shadow: 0 4px 14px -6px rgba(0, 0, 0, 0.35) !important;
+    }
+
+    :root[data-spectrum] #root .app.work-shell :is(
+      form.home-reference-composer,
+      .cp .cp-box.prompt-editor,
+      .studio-room-start .gin.prompt-editor,
+      .ws-in .gin.prompt-editor
+    ) :is(.prompt-submit, .home-reference-send, .cp-send, .gsend)::before {
+      display: none !important;
+    }
+
+    :root[data-spectrum] #root .app.work-shell :is(
+      form.home-reference-composer,
+      .cp .cp-box.prompt-editor,
+      .studio-room-start .gin.prompt-editor,
+      .ws-in .gin.prompt-editor
+    ) :is(.prompt-submit, .home-reference-send, .cp-send, .gsend):disabled {
+      background: color-mix(in srgb, var(--sv3-text, var(--spectrum-text)) 14%, transparent) !important;
+      color: var(--sv3-muted, var(--spectrum-muted)) !important;
+      box-shadow: none !important;
+    }
+
+    :root[data-spectrum] #root .app.work-shell :is(
+      form.home-reference-composer,
+      .cp .cp-box.prompt-editor,
+      .studio-room-start .gin.prompt-editor,
+      .ws-in .gin.prompt-editor
+    ) .prompt-submit.stop .prompt-send-ring {
+      border-color: color-mix(in srgb, var(--sv3-acc, #FF4F7B) 25%, transparent) !important;
+      border-top-color: var(--sv3-acc, #FF4F7B) !important;
+    }
+
+    /* Studio composer tools cleanly inside bottom row */
+    :root[data-spectrum] #root .app.work-shell :is(.studio-room-start, .ws-in) .gin.prompt-editor > .ghw {
+      width: 100% !important;
+      min-width: 0 !important;
+      grid-column: 1 / -1 !important;
+    }
+
+    :root[data-spectrum] #root .app.work-shell :is(.studio-room-start, .ws-in) .gin.prompt-editor {
+      display: grid !important;
+      grid-template-columns: auto minmax(0, 1fr) !important;
+      grid-template-rows: auto auto !important;
+      align-items: center !important;
+      gap: 4px 6px !important;
+    }
+
+    :root[data-spectrum] #root .app.work-shell :is(.studio-room-start, .ws-in) .gin.prompt-editor > .studio-composer-tools {
+      grid-column: 1 !important;
+      display: flex !important;
+      align-items: center !important;
+      gap: 4px !important;
+    }
+
+    :root[data-spectrum] #root .app.work-shell :is(.studio-room-start, .ws-in) .gin.prompt-editor > .prompt-editor-actions {
+      grid-column: 2 !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: flex-end !important;
+      gap: 4px !important;
+      width: 100% !important;
+    }
+
+    /* Studio start screen airy & bottom-docked */
+    :root[data-spectrum] #root .app.work-shell[data-screen="studio"] .studio-room-start {
+      min-height: calc(var(--app-h, 740px) - var(--work-bar-h, 58px)) !important;
+      display: flex !important;
+      flex-direction: column !important;
+      justify-content: space-between !important;
+      padding: 20px 14px calc(12px + var(--safe-b, 0px)) !important;
+      box-sizing: border-box !important;
+    }
+
+    :root[data-spectrum] #root .app.work-shell[data-screen="studio"] .studio-room-start .studio-room-welcome {
+      margin-block: auto !important;
+      text-align: center !important;
+    }
+
+    :root[data-spectrum] #root .app.work-shell[data-screen="studio"] .studio-room-start .gm-start-dock {
+      width: 100% !important;
+      margin-top: auto !important;
+      gap: 10px !important;
+    }
+
+    /* ==================== 5) Floating Scroll-to-Bottom Pill (Zero Layout Shift) ==================== */
+    :root[data-spectrum] #root .app.work-shell .ws-chat {
+      position: relative !important;
+    }
+
+    :root[data-spectrum] #root .app.work-shell .gm-scroll-down {
+      position: absolute !important;
+      left: 50% !important;
+      bottom: calc(126px + var(--safe-b, 0px)) !important;
+      transform: translateX(-50%) !important;
+      z-index: 25 !important;
+      width: 44px !important;
+      min-width: 44px !important;
+      height: 44px !important;
+      min-height: 44px !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      border-radius: 999px !important;
+      display: grid !important;
+      place-items: center !important;
+      background: color-mix(in srgb, var(--sv3-side, var(--spectrum-panel)) 94%, transparent) !important;
+      border: 1px solid var(--sv3-line, var(--spectrum-line)) !important;
+      color: var(--sv3-text, var(--spectrum-text)) !important;
+      box-shadow: 0 8px 24px -8px rgba(0, 0, 0, 0.42) !important;
+      backdrop-filter: blur(14px) !important;
+      -webkit-backdrop-filter: blur(14px) !important;
+    }
+
+    /* Hide duplicate "En sona git" inside Studio live dock on mobile */
+    :root[data-spectrum] #root .app.work-shell .gm-studio-live-dock .gm-dock-chip[title="Son yanıta in"] {
+      display: none !important;
+    }
+
+    /* ==================== 6) Native-Feeling Mobile Bottom Sheets ==================== */
+    :root[data-spectrum] [popover][data-mobile-sheet="true"],
+    :root[data-spectrum] .model-popover[data-mobile-sheet="true"] {
+      position: fixed !important;
+      inset: auto 0 0 0 !important;
+      top: auto !important;
+      left: 0 !important;
+      right: 0 !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      min-width: 0 !important;
+      max-height: min(74dvh, calc(var(--vvh, var(--app-h, 760px)) - 56px)) !important;
+      margin: 0 !important;
+      padding: 10px 14px calc(18px + var(--safe-b, 0px)) !important;
+      border-radius: 24px 24px 0 0 !important;
+      border: 1px solid var(--sv3-line, var(--spectrum-line)) !important;
+      border-bottom: 0 !important;
+      background: var(--sv3-side, var(--spectrum-panel)) !important;
+      color: var(--sv3-text, var(--spectrum-text)) !important;
+      box-shadow: 0 -20px 50px -12px rgba(0, 0, 0, 0.55) !important;
+      overflow-y: auto !important;
+      scrollbar-width: none !important;
+      overscroll-behavior: contain !important;
+      box-sizing: border-box !important;
+      transform: none !important;
+      z-index: 500 !important;
+      animation: gmMobSheetUp 220ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+    }
+
+    :root[data-spectrum] [popover][data-mobile-sheet="true"]::-webkit-scrollbar,
+    :root[data-spectrum] .model-popover[data-mobile-sheet="true"]::-webkit-scrollbar {
+      display: none !important;
+    }
+
+    :is(html.light, html[data-theme="light"], html[data-appearance="light"], :root[data-spectrum="light"]) [popover][data-mobile-sheet="true"],
+    :is(html.light, html[data-theme="light"], html[data-appearance="light"], :root[data-spectrum="light"]) .model-popover[data-mobile-sheet="true"] {
+      background: #FFFFFF !important;
+      color: #0D0C22 !important;
+      border-color: #E7E7E4 !important;
+      box-shadow: 0 -18px 44px -14px rgba(13, 12, 34, 0.18) !important;
+    }
+
+    :root[data-spectrum] [popover][data-mobile-sheet="true"]::before,
+    :root[data-spectrum] .model-popover[data-mobile-sheet="true"]::before,
+    :root[data-spectrum] .gm-mob-mode-sheet::before {
+      content: "";
+      display: block;
+      width: 38px;
+      height: 4px;
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--sv3-muted, #A6A6AE) 45%, transparent);
+      margin: 0 auto 10px;
+      flex: none;
+    }
+
+    :root[data-spectrum] [popover][data-mobile-sheet="true"]::backdrop,
+    :root[data-spectrum] .model-popover[data-mobile-sheet="true"]::backdrop {
+      background: rgba(0, 0, 0, 0.52);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+    }
+
+    :root[data-spectrum] [popover][data-mobile-sheet="true"] button,
+    :root[data-spectrum] .model-popover[data-mobile-sheet="true"] .copilot-option {
+      min-height: 48px !important;
+      border-radius: 14px !important;
+      padding: 10px 14px !important;
+      font-size: 15px !important;
+    }
+
+    :root[data-spectrum] [popover][data-mobile-sheet="true"] h3 {
+      font-size: 11.5px !important;
+      font-weight: 700 !important;
+      letter-spacing: 0.06em !important;
+      text-transform: uppercase !important;
+      color: var(--sv3-muted, var(--spectrum-muted)) !important;
+      padding: 8px 12px 4px !important;
+      margin: 0 !important;
+    }
+
+    /* Quick-Switch Mode Sheet (triggered by top centered pill) */
+    .gm-mob-mode-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 480;
+      background: rgba(0, 0, 0, 0.52);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      animation: gmMobFadeIn 160ms ease;
+    }
+
+    .gm-mob-mode-sheet {
+      width: 100%;
+      max-width: 100%;
+      max-height: min(76dvh, calc(var(--vvh, var(--app-h, 760px)) - 48px));
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      background: var(--sv3-side, var(--spectrum-panel));
+      color: var(--sv3-text, var(--spectrum-text));
+      border: 1px solid var(--sv3-line, var(--spectrum-line));
+      border-bottom: 0;
+      border-radius: 24px 24px 0 0;
+      padding: 10px 14px calc(18px + var(--safe-b, 0px));
+      box-shadow: 0 -20px 50px -12px rgba(0, 0, 0, 0.55);
+      box-sizing: border-box;
+      animation: gmMobSheetUp 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .gm-mob-sheet-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 2px 4px 10px;
+    }
+
+    .gm-mob-sheet-head strong {
+      font: 700 17px/1.2 Inter, system-ui, sans-serif;
+      letter-spacing: -0.02em;
+    }
+
+    .gm-mob-sheet-head .ib {
+      width: 44px;
+      height: 44px;
+      min-width: 44px;
+      min-height: 44px;
+      border-radius: 999px;
+      border: 0;
+      background: color-mix(in srgb, var(--sv3-text, var(--spectrum-text)) 7%, transparent);
+      color: var(--sv3-text, var(--spectrum-text));
+      display: grid;
+      place-items: center;
+    }
+
+    .gm-mob-sheet-list {
+      display: grid;
+      gap: 6px;
+    }
+
+    .gm-mob-mode-item {
+      width: 100%;
+      min-height: 58px;
+      padding: 10px 12px;
+      border-radius: 16px;
+      border: 0;
+      background: transparent;
+      color: var(--sv3-text, var(--spectrum-text));
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-align: left;
+      cursor: pointer;
+      transition: background-color 140ms ease;
+    }
+
+    .gm-mob-mode-item.is-active {
+      background: color-mix(in srgb, var(--sv3-acc, var(--spectrum-accent)) 16%, var(--sv3-raised, var(--spectrum-raised)));
+    }
+
+    .gm-mob-mode-item:active {
+      background: var(--sv3-hover, var(--spectrum-hover));
+    }
+
+    .gm-mob-mode-item:focus-visible {
+      outline: 0;
+      box-shadow: 0 2px 10px -2px color-mix(in oklab, var(--sv3-acc, var(--spectrum-focus)) 38%, transparent), 0 0 6px 0 color-mix(in oklab, var(--sv3-acc, var(--spectrum-focus)) 22%, transparent);
+    }
+
+    .gm-mob-mode-ic {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: var(--sv3-raised, var(--spectrum-raised));
+      color: var(--sv3-text, var(--spectrum-text));
+      display: grid;
+      place-items: center;
+      flex: none;
+    }
+
+    .gm-mob-mode-item.is-active .gm-mob-mode-ic {
+      background: color-mix(in srgb, var(--sv3-acc, var(--spectrum-accent)) 22%, transparent);
+      color: var(--sv3-acc, var(--spectrum-accent));
+    }
+
+    .gm-mob-mode-copy {
+      flex: 1 1 auto;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .gm-mob-mode-copy b {
+      font: 600 15px/1.25 Inter, system-ui, sans-serif;
+    }
+
+    .gm-mob-mode-copy small {
+      font: 400 12.5px/1.35 Inter, system-ui, sans-serif;
+      color: var(--sv3-muted, var(--spectrum-muted));
+    }
+
+    .gm-mob-sheet-acts {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--sv3-line, var(--spectrum-line));
+    }
+
+    .gm-mob-sheet-acts button {
+      min-height: 52px;
+      padding: 8px 6px;
+      border-radius: 14px;
+      border: 0;
+      background: var(--sv3-raised, var(--spectrum-raised));
+      color: var(--sv3-text, var(--spectrum-text));
+      font: 580 12px/1.2 Inter, system-ui, sans-serif;
+      white-space: nowrap;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      cursor: pointer;
+    }
+
+    .gm-mob-sheet-acts button:active {
+      background: var(--sv3-hover, var(--spectrum-hover));
+    }
+
+    /* ==================== 7) ChatGPT-Style Mobile Left Slide-In Drawer ==================== */
+    :root[data-spectrum] #root .app.work-shell #mobile-navigation {
+      width: var(--gm-drawer-w, min(86vw, 340px)) !important;
+      height: var(--app-h, 100%) !important;
+      max-height: none !important;
+      top: 0 !important;
+      bottom: 0 !important;
+      left: 0 !important;
+      right: auto !important;
+      border-radius: 0 24px 24px 0 !important;
+      background: var(--sv3-side, var(--spectrum-panel)) !important;
+      color: var(--sv3-text, var(--spectrum-text)) !important;
+      padding: env(safe-area-inset-top, 0px) 0 0 !important;
+      box-sizing: border-box !important;
+      overflow: hidden !important;
+    }
+
+    :root[data-spectrum] #root .app.work-shell #mobile-navigation .thread-nav {
+      height: 100% !important;
+      display: flex !important;
+      flex-direction: column !important;
+    }
+
+    :root[data-spectrum] #root .app.work-shell #mobile-navigation .thread-head {
+      display: flex !important;
+      align-items: center !important;
+      gap: 6px !important;
+      padding: 10px 10px 8px !important;
+      min-height: 58px !important;
+      border-bottom: 0 !important;
+    }
+
+    :root[data-spectrum] #root .app.work-shell #mobile-navigation .gm-mob-drawer-search {
+      flex: 1 1 auto !important;
+      min-width: 0 !important;
+      min-height: 44px !important;
+      height: 44px !important;
+      width: auto !important;
+      padding: 0 14px !important;
+      border-radius: 999px !important;
+      border: 1px solid var(--sv3-line, var(--spectrum-line)) !important;
+      background: var(--sv3-raised, var(--spectrum-raised)) !important;
+      color: var(--sv3-muted, var(--spectrum-muted)) !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: flex-start !important;
+      gap: 8px !important;
+      font: 450 14px/1 Inter, system-ui, sans-serif !important;
+      text-align: left !important;
+      cursor: pointer !important;
+    }
+
+    :root[data-spectrum] #root .app.work-shell #mobile-navigation .gm-mob-drawer-search > span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      min-width: 0;
+    }
+
+    :root[data-spectrum] #root .app.work-shell #mobile-navigation :is(.gm-mob-drawer-new, .thread-close) {
+      width: 44px !important;
+      min-width: 44px !important;
+      height: 44px !important;
+      min-height: 44px !important;
+      border-radius: 999px !important;
+      border: 0 !important;
+      background: transparent !important;
+      color: var(--sv3-text, var(--spectrum-text)) !important;
+      display: inline-grid !important;
+      place-items: center !important;
+      flex: none !important;
+      padding: 0 !important;
+    }
+
+    :root[data-spectrum] #root .app.work-shell #mobile-navigation .ag-side-top-acts {
+      display: none !important;
+    }
+
+    :root[data-spectrum] #root .app.work-shell #mobile-navigation .thread-scroll {
+      flex: 1 1 0% !important;
+      min-height: 0 !important;
+      overflow-y: auto !important;
+      scrollbar-width: none !important;
+      padding: 4px 10px 10px !important;
+      overscroll-behavior: contain !important;
+    }
+
+    :root[data-spectrum] #root .app.work-shell #mobile-navigation .thread-scroll::-webkit-scrollbar {
+      display: none !important;
+    }
+
+    :root[data-spectrum] #root .app.work-shell #mobile-navigation .thread-link {
+      min-height: 44px !important;
+      border-radius: 12px !important;
+      padding: 8px 12px !important;
+      font-size: 14.5px !important;
+    }
+
+    :root[data-spectrum] #root .app.work-shell #mobile-navigation .thread-foot {
+      padding: 8px 10px 4px !important;
+      border-top: 1px solid var(--sv3-line, var(--spectrum-line)) !important;
+      gap: 8px !important;
+    }
+
+    :root[data-spectrum] #root .app.work-shell #mobile-navigation .gm-mob-drawer-account {
+      display: flex !important;
+      align-items: center !important;
+      gap: 6px !important;
+      padding: 4px 10px calc(12px + var(--safe-b, 0px)) !important;
+      border-top: 0 !important;
+      background: var(--sv3-side, var(--spectrum-panel)) !important;
+      flex: none !important;
+    }
+
+    :root[data-spectrum] #root .app.work-shell #mobile-navigation .gm-mob-acc-btn {
+      flex: 1 1 auto !important;
+      min-width: 0 !important;
+      min-height: 46px !important;
+      padding: 6px 8px !important;
+      border-radius: 14px !important;
+      border: 0 !important;
+      background: transparent !important;
+      color: var(--sv3-text, var(--spectrum-text)) !important;
+      display: flex !important;
+      align-items: center !important;
+      gap: 10px !important;
+      text-align: left !important;
+      cursor: pointer !important;
+    }
+
+    :root[data-spectrum] #root .app.work-shell #mobile-navigation .gm-mob-acc-btn:active {
+      background: var(--sv3-raised, var(--spectrum-raised)) !important;
+    }
+
+    :root[data-spectrum] #root .app.work-shell #mobile-navigation .gm-mob-acc-btn > span {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      gap: 1px;
+    }
+
+    :root[data-spectrum] #root .app.work-shell #mobile-navigation .gm-mob-acc-btn b {
+      font: 600 14px/1.2 Inter, system-ui, sans-serif;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    :root[data-spectrum] #root .app.work-shell #mobile-navigation .gm-mob-acc-btn small {
+      font: 400 12px/1.2 Inter, system-ui, sans-serif;
+      color: var(--sv3-muted, var(--spectrum-muted));
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    :root[data-spectrum] #root .app.work-shell #mobile-navigation .gm-mob-acc-ic {
+      width: 44px !important;
+      min-width: 44px !important;
+      height: 44px !important;
+      min-height: 44px !important;
+      border-radius: 999px !important;
+      border: 0 !important;
+      background: var(--sv3-raised, var(--spectrum-raised)) !important;
+      color: var(--sv3-text, var(--spectrum-text)) !important;
+      display: inline-grid !important;
+      place-items: center !important;
+      flex: none !important;
+      cursor: pointer !important;
+    }
+
+    /* ==================== 8) Mobile Studio Single-Focus Switcher (No Iframe Unmount) ==================== */
+    :root[data-spectrum] #root .app.work-shell[data-screen="studio"] .ws-grid.with-output {
+      display: flex !important;
+      flex-direction: column !important;
+      height: calc(var(--app-h, 740px) - var(--work-bar-h, 58px)) !important;
+      min-height: 0 !important;
+      position: relative !important;
+      overflow: hidden !important;
+    }
+
+    :root[data-spectrum] #root .app.work-shell[data-screen="studio"] .gm-mob-studio-switch {
+      display: flex !important;
+      align-items: center !important;
+      gap: 4px !important;
+      padding: 4px !important;
+      margin: 6px 12px 4px !important;
+      border-radius: 999px !important;
+      background: var(--sv3-side, var(--spectrum-panel)) !important;
+      border: 1px solid var(--sv3-line, var(--spectrum-line)) !important;
+      flex: none !important;
+      z-index: 20 !important;
+      box-sizing: border-box !important;
+    }
+
+    :root[data-spectrum] #root .app.work-shell[data-screen="studio"] .gm-mob-studio-switch > button {
+      flex: 1 1 0 !important;
+      min-height: 40px !important;
+      padding: 0 10px !important;
+      border-radius: 999px !important;
+      border: 0 !important;
+      background: transparent !important;
+      color: var(--sv3-muted, var(--spectrum-muted)) !important;
+      font: 600 13.5px/1 Inter, system-ui, sans-serif !important;
+      white-space: nowrap !important;
+      cursor: pointer !important;
+      transition: background-color 140ms ease, color 140ms ease !important;
+    }
+
+    :root[data-spectrum] #root .app.work-shell[data-screen="studio"] .gm-mob-studio-switch > button.is-active,
+    :root[data-spectrum] #root .app.work-shell[data-screen="studio"] .gm-mob-studio-switch > button[aria-selected="true"] {
+      background: color-mix(in srgb, var(--sv3-acc, var(--spectrum-accent)) 18%, var(--sv3-raised, var(--spectrum-raised))) !important;
+      color: var(--sv3-text, var(--spectrum-text)) !important;
+    }
+
+    :root[data-spectrum] #root .app.work-shell[data-screen="studio"] .ws-grid.with-output > .studio-resizer {
+      display: none !important;
+    }
+
+    :root[data-spectrum] #root .app.work-shell[data-screen="studio"] .ws-grid.with-output[data-mobile-pane="chat"] > .studio-pane {
+      position: absolute !important;
+      visibility: hidden !important;
+      pointer-events: none !important;
+      width: 0 !important;
+      height: 0 !important;
+      overflow: hidden !important;
+      opacity: 0 !important;
+    }
+
+    :root[data-spectrum] #root .app.work-shell[data-screen="studio"] .ws-grid.with-output[data-mobile-pane="chat"] > .ws-chat {
+      display: flex !important;
+      flex: 1 1 0% !important;
+      max-height: none !important;
+      height: auto !important;
+      min-height: 0 !important;
+      width: 100% !important;
+    }
+
+    :root[data-spectrum] #root .app.work-shell[data-screen="studio"] .ws-grid.with-output[data-mobile-pane="chat"] > .ws-chat > .ws-msgs {
+      display: flex !important;
+      flex-direction: column !important;
+      flex: 1 1 0% !important;
+      max-height: none !important;
+      min-height: 0 !important;
+    }
+
+    :root[data-spectrum] #root .app.work-shell[data-screen="studio"] .ws-grid.with-output[data-mobile-pane="preview"] > .ws-chat {
+      display: none !important;
+    }
+
+    :root[data-spectrum] #root .app.work-shell[data-screen="studio"] .ws-grid.with-output[data-mobile-pane="preview"] > .studio-pane {
+      position: relative !important;
+      visibility: visible !important;
+      pointer-events: auto !important;
+      display: flex !important;
+      flex-direction: column !important;
+      flex: 1 1 0% !important;
+      width: 100% !important;
+      height: auto !important;
+      min-height: 0 !important;
+      opacity: 1 !important;
+      border: 0 !important;
+    }
+
+    /* Fix dead .bnav offsets & small touch targets */
+    :root[data-spectrum] .bg-pill-wrap {
+      bottom: calc(126px + var(--safe-b, 0px)) !important;
+    }
+
+    :root[data-spectrum] .bg-pill-x {
+      width: 38px !important;
+      height: 38px !important;
+      min-width: 38px !important;
+      min-height: 38px !important;
+    }
+
+    :root[data-spectrum] #root .app.work-shell :is(.ag-rp-tabs button, .studio-icon-bar button) {
+      min-height: 40px !important;
+      min-width: 40px !important;
+    }
+
+    @media (max-width: 360px) {
+      :root[data-spectrum] #root .app.work-shell :is(.ag-rp-tabs button, .studio-icon-bar button) {
+        min-height: 38px !important;
+        min-width: 38px !important;
+      }
+      :root[data-spectrum] #root .app.work-shell[data-screen="studio"] .gm-mob-studio-switch > button {
+        font-size: 12.5px !important;
+        padding: 0 6px !important;
+      }
+    }
+
+    /* Focus visibility (K2c soft blurred glow) */
+    :root[data-spectrum] #root .app.work-shell :is(.gm-mob-drawer-search, .gm-mob-drawer-new, .gm-mob-acc-btn, .gm-mob-acc-ic, .gm-mob-studio-switch > button, .gm-scroll-down):focus-visible {
+      outline: 0 !important;
+      box-shadow: 0 2px 10px -2px color-mix(in oklab, var(--sv3-acc, var(--spectrum-focus)) 38%, transparent), 0 0 6px 0 color-mix(in oklab, var(--sv3-acc, var(--spectrum-focus)) 22%, transparent) !important;
+    }
+  }
+}
+
+@keyframes gmMobSheetUp {
+  from { transform: translateY(28px); opacity: 0.7; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+@keyframes gmMobFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [popover][data-mobile-sheet="true"],
+  .model-popover[data-mobile-sheet="true"],
+  .gm-mob-mode-backdrop,
+  .gm-mob-mode-sheet,
+  .gm-mobile-brand-pill,
+  .gm-mob-studio-switch > button {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+:root.rm [popover][data-mobile-sheet="true"],
+:root.rm .model-popover[data-mobile-sheet="true"],
+:root.rm .gm-mob-mode-backdrop,
+:root.rm .gm-mob-mode-sheet,
+:root.rm .gm-mobile-brand-pill,
+:root.rm .gm-mob-studio-switch > button {
+  animation: none !important;
+  transition: none !important;
+}
