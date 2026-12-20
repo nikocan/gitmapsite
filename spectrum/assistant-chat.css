@@ -53,7 +53,7 @@
   padding:5px 9px!important;font:400 16px/1.5 system-ui!important;box-shadow:none!important;
  }
  [data-oti-chat] textarea::placeholder {color:color-mix(in srgb,var(--chat-ink) 72%,var(--chat-bg))!important}
- [data-oti-chat] :is(.gm-dot-send,.c-btn.send,.gm-mob-ico.is-send,.c-btn.live,.gm-mob-ico.is-live,.gm-dot-quick-call.is-start){
+ [data-oti-chat] :is(.gm-dot-send,.c-btn.send,.gm-mob-ico.is-send,.c-btn.live,.gm-mob-ico.is-live){
   border-radius:50%!important;background:var(--chat-ink)!important;color:var(--chat-bg)!important;box-shadow:none!important;
  }
  [data-oti-chat] :is(.gm-dot-msg,.oti-line){font:400 16px/1.6 system-ui!important;overflow-wrap:anywhere!important;color:var(--chat-ink)!important}

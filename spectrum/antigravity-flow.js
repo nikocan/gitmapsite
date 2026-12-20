@@ -400,6 +400,22 @@
       </p>`;
     }
 
+    function extractSiteBadge(event) {
+      const candidates = [event?.url, event?.meta?.url, event?.meta?.domain, event?.detail, event?.text];
+      for (const raw of candidates) {
+        const s = String(raw || "");
+        const m = s.match(/https?:\/\/([a-z0-9.-]+\.[a-z]{2,24})/i) || s.match(/\b((?:www\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|org|net|io|app|dev|ai|tr|co|edu|gov)(?:\.[a-z]{2})?)\b/i);
+        if (!m) continue;
+        const host = m[1].replace(/^www\./i, "").toLowerCase();
+        if (!host || /\.(?:js|ts|css|html|json|md|svg|png|jpg|webp|mjs)$/i.test(host)) continue;
+        return {
+          host,
+          faviconUrl: "https://www.google.com/s2/favicons?domain=" + encodeURIComponent(host) + "&sz=32"
+        };
+      }
+      return null;
+    }
+
     function StepRow({ event, running, pending, stopped, now }) {
       const interrupted = event.status === "running" && !running;
       const state = interrupted ? (stopped ? "cancelled" : "waiting") : event.status;
@@ -407,10 +423,13 @@
       const dur = formatFlowDuration(stepDuration(event, now, running));
       const showDetail = event.detail && !String(event.text || "").includes(event.detail);
       const actor = classifyStepActor(event);
+      const siteBadge = extractSiteBadge(event);
+      const animCls = event.tool === "search" || /araştır|web|tarama/i.test(event.text || "") ? "is-searching" : /düşün|plan/i.test(event.text || "") ? "is-thinking" : "is-working";
       return html`<div key=${event.id} class="conversation-activity-step ag-flow-step" data-state=${state} data-actor=${actor.id}>
-        <span class=${"ag-flow-step-ic" + (state === "running" ? " is-running" : "")} aria-hidden="true"><${Icon} n=${icon} s=${13}/></span>
+        <span class=${"ag-flow-step-ic gm-step-anim-ic" + (state === "running" ? " is-running " + animCls : "")} aria-hidden="true"><${Icon} n=${icon} s=${13}/></span>
         <em class=${"ag-step-actor is-" + actor.id}>${actor.label}</em>
-        <span class=${"ag-flow-step-text" + (state === "running" ? " shimmer" : "")}>
+        ${siteBadge && html`<span class="ag-web-site-badge" title=${siteBadge.host}><img src=${siteBadge.faviconUrl} alt="" width="14" height="14" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError=${(e) => { e.currentTarget.style.display = "none"; }}/><span>${siteBadge.host}</span></span>`}
+        <span class=${"ag-flow-step-text" + (state === "running" ? " shimmer gm-shimmer-text" : "")}>
           ${event.text}${interrupted ? (stopped ? " · durduruldu" : pending ? " · durum bekleniyor" : " · son durum alınamadı") : ""}
           ${showDetail && html` <code class="ag-flow-step-detail">${event.detail}</code>`}
         </span>
