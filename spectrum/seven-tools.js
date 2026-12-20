@@ -1988,10 +1988,12 @@ addEventListener("message",e=>{const d=e.data;if(!d||d.gm!=="gmai"||typeof d.id!
  api("POST","/api/gmai/preview/"+d.op,d.body||{}).then(data=>reply({ok:true,data})).catch(err=>reply({ok:false,error:err.message}))});
 // v9.50.6 — Önizlemede Gitmapp Yerleşik Arka Uç + Son Kullanıcı Auth: window.GitmappDB / window.GitmappBackend / window.GitmappAuth
 // Oturum açıkken gerçek SQLite (/api/gmdb/preview/*) uçlarına gider; misafir/çevrimdışıysa yerel depolamaya düşer.
-const GMDB_SHIM="<script data-gm-db>"+String.raw`(function(){if(window.GitmappDB&&window.GitmappDB.collection&&window.GitmappAuth)return;
-var TK="gm_prev_app_tok";var memTok="";var listeners=[];
+const GMDB_SHIM="<script data-gm-db>"+String.raw`(function(){if(window.GitmappDB&&window.GitmappDB.collection&&window.GitmappAuth&&window.GitmappOrg)return;
+var TK="gm_prev_app_tok";var OK="gm_prev_app_org";var memTok="";var memOrg="";var listeners=[];var orgListeners=[];
 function getTok(){try{return sessionStorage.getItem(TK)||memTok||""}catch(e){return memTok||""}}
 function setTok(t){memTok=String(t||"");try{if(memTok)sessionStorage.setItem(TK,memTok);else sessionStorage.removeItem(TK)}catch(e){}}
+function getOrg(){try{return sessionStorage.getItem(OK)||memOrg||""}catch(e){return memOrg||""}}
+function setOrg(id){memOrg=String(id||"");try{if(memOrg)sessionStorage.setItem(OK,memOrg);else sessionStorage.removeItem(OK)}catch(e){}for(var i=0;i<orgListeners.length;i++){try{orgListeners[i](memOrg||null)}catch(e){}}}
 function emit(u){for(var i=0;i<listeners.length;i++){try{listeners[i](u)}catch(e){}}}
 function call(op,args){return new Promise(function(ok,bad){var id=Math.random().toString(36).slice(2);function h(e){var d=e.data;if(!d||d.gm!=="gmdb-res"||d.id!==id)return;removeEventListener("message",h);if(d.ok)ok(d.data);else{var err=new Error(d.error||"Veri işlemi tamamlanamadı");if(d.status)err.status=d.status;bad(err)}}addEventListener("message",h);try{parent.postMessage({gm:"gmdb",id:id,op:op,appToken:getTok(),args:args||{}},"*")}catch(x){removeEventListener("message",h);bad(x)}})}
 var auth={
@@ -1999,14 +2001,33 @@ var auth={
  token:function(){return getTok()||null},
  register:function(input){input=input||{};return call("authRegister",{email:input.email||"",password:input.password||"",name:input.name||"",meta:input.meta}).then(function(r){if(r&&r.token)setTok(r.token);emit(r&&r.user||null);return r})},
  login:function(input){input=input||{};return call("authLogin",{email:input.email||"",password:input.password||""}).then(function(r){if(r&&r.token)setTok(r.token);emit(r&&r.user||null);return r})},
- me:function(){if(!getTok())return Promise.resolve(null);return call("authMe",{}).then(function(r){return (r&&r.user)||null}).catch(function(err){if(err&&err.status===401){setTok("");emit(null);return null}throw err})},
+ me:function(){if(!getTok())return Promise.resolve(null);return call("authMe",{}).then(function(r){return (r&&r.user)||null}).catch(function(err){if(err&&err.status===401){setTok("");setOrg("");emit(null);return null}throw err})},
  updateProfile:function(patch){return call("authUpdate",patch||{}).then(function(r){var u=(r&&r.user)||null;emit(u);return u})},
- logout:function(){return call("authLogout",{}).catch(function(){}).then(function(){setTok("");emit(null);return true})},
+ changePassword:function(input){input=input||{};return call("authChangePassword",{currentPassword:input.currentPassword||"",newPassword:input.newPassword||""}).then(function(r){if(r&&r.token)setTok(r.token);if(r&&r.user)emit(r.user);return r})},
+ requestPasswordReset:function(email){return call("authResetRequest",{email:typeof email==="string"?email:(email&&email.email)||""})},
+ confirmPasswordReset:function(input){input=input||{};return call("authResetConfirm",{email:input.email||"",code:input.code||"",newPassword:input.newPassword||""}).then(function(r){if(r&&r.token)setTok(r.token);if(r&&r.user)emit(r.user);return r})},
+ logout:function(){return call("authLogout",{}).catch(function(){}).then(function(){setTok("");setOrg("");emit(null);return true})},
  onChange:function(fn){if(typeof fn!=="function")return function(){};listeners.push(fn);return function(){listeners=listeners.filter(function(x){return x!==fn})}}
+};
+var org={
+ mode:"preview",
+ active:function(){return getOrg()||null},
+ setActive:function(orgId){setOrg(orgId||"");return getOrg()||null},
+ list:function(){return call("orgList",{}).then(function(r){return (r&&r.orgs)||[]})},
+ create:function(input){input=input||{};return call("orgCreate",{name:input.name||"",slug:input.slug,meta:input.meta}).then(function(r){if(r&&r.org&&r.org.id)setOrg(r.org.id);return r})},
+ members:function(orgId){return call("orgMembers",{orgId:orgId||getOrg()}).then(function(r){return (r&&r.members)||[]})},
+ invite:function(orgId,input){input=input||{};return call("orgInviteCreate",{orgId:orgId||getOrg(),email:input.email||"",role:input.role||"member",expiresHours:input.expiresHours})},
+ invites:function(orgId){return call("orgInviteList",{orgId:orgId||getOrg()}).then(function(r){return (r&&r.invites)||[]})},
+ revokeInvite:function(orgId,code){return call("orgInviteRevoke",{orgId:orgId||getOrg(),code:code||""})},
+ acceptInvite:function(code){return call("orgInviteAccept",{code:String(code||"").trim()}).then(function(r){if(r&&r.org&&r.org.id)setOrg(r.org.id);return r})},
+ updateMemberRole:function(orgId,userId,role){return call("orgMemberRole",{orgId:orgId||getOrg(),userId:userId||"",role:role||"member"})},
+ removeMember:function(orgId,userId){return call("orgMemberRemove",{orgId:orgId||getOrg(),userId:userId||""})},
+ onChange:function(fn){if(typeof fn!=="function")return function(){};orgListeners.push(fn);return function(){orgListeners=orgListeners.filter(function(x){return x!==fn})}}
 };
 var api={
  mode:"preview",
  auth:auth,
+ org:org,
  get:function(k){return call("kvGet",{key:String(k||"")}).then(function(r){return r?r.value:null})},
  set:function(k,v){return call("kvSet",{key:String(k||""),value:v}).then(function(){return true})},
  remove:function(k){return call("kvDelete",{key:String(k||"")}).then(function(r){return !!(r&&r.deleted)})},
@@ -2016,18 +2037,22 @@ var api={
   cOpts=cOpts||{};
   var col=String(name||"");
   var mine=!!(cOpts.ownerOnly||cOpts.mine||/^(?:my_|private_)/i.test(col));
+  var isOrg=!!(cOpts.orgId||cOpts.orgScoped||/^(?:org_|team_)/i.test(col));
+  var fixedOrg=cOpts.orgId?String(cOpts.orgId):"";
+  function oid(){return fixedOrg||(isOrg?getOrg():"")}
   return {
-   list:function(opts){return call("list",{col:col,mine:mine,opts:opts||{}}).then(function(r){return (r&&r.items)||[]})},
-   get:function(id){return call("get",{col:col,mine:mine,id:String(id||"")}).then(function(r){return (r&&r.item)||null})},
-   create:function(data){return call("create",{col:col,mine:mine,data:data||{}}).then(function(r){return r&&r.item})},
-   update:function(id,patch){return call("update",{col:col,mine:mine,id:String(id||""),data:patch||{}}).then(function(r){return r&&r.item})},
-   remove:function(id){return call("remove",{col:col,mine:mine,id:String(id||"")}).then(function(r){return !!(r&&r.deleted)})},
-   clear:function(){return call("clear",{col:col,mine:mine}).then(function(){return true})}
+   list:function(opts){return call("list",{col:col,mine:mine,orgId:oid(),opts:opts||{}}).then(function(r){return (r&&r.items)||[]})},
+   get:function(id){return call("get",{col:col,mine:mine,orgId:oid(),id:String(id||"")}).then(function(r){return (r&&r.item)||null})},
+   create:function(data){return call("create",{col:col,mine:mine,orgId:oid(),data:data||{}}).then(function(r){return r&&r.item})},
+   update:function(id,patch){return call("update",{col:col,mine:mine,orgId:oid(),id:String(id||""),data:patch||{}}).then(function(r){return r&&r.item})},
+   remove:function(id){return call("remove",{col:col,mine:mine,orgId:oid(),id:String(id||"")}).then(function(r){return !!(r&&r.deleted)})},
+   clear:function(){return call("clear",{col:col,mine:mine,orgId:oid()}).then(function(){return true})}
   };
  },
- privateCollection:function(name){return api.collection(name,{ownerOnly:true})}
+ privateCollection:function(name){return api.collection(name,{ownerOnly:true})},
+ orgCollection:function(name,orgId){return api.collection(name,{orgScoped:true,orgId:orgId||undefined})}
 };
-window.GitmappAuth=auth;window.GitmappDB=api;window.GitmappBackend=api;})();`+"<"+"/script>";
+window.GitmappAuth=auth;window.GitmappOrg=org;window.GitmappDB=api;window.GitmappBackend=api;})();`+"<"+"/script>";
 const _gmdbLocalKey=s=>"gmPreviewDB:"+String(s||"draft").replace(/[^a-zA-Z0-9._:-]/g,"_").slice(0,64);
 function _gmdbHttpErr(status,message){const e=new Error(message);e.status=status;return e}
 function _gmdbLocalRun(scope,op,args,appToken){
@@ -2035,9 +2060,17 @@ function _gmdbLocalRun(scope,op,args,appToken){
  const kv=LS.get(base+":kv",{})||{};
  const cols=LS.get(base+":cols",{})||{};
  const users=LS.get(base+":users",[])||[];
+ const orgs=LS.get(base+":orgs",[])||[];
+ const mems=LS.get(base+":orgMems",[])||[];
+ const invs=LS.get(base+":orgInvs",[])||[];
+ const rsts=LS.get(base+":resets",{})||{};
  const saveKv=()=>LS.set(base+":kv",kv);
  const saveCols=()=>LS.set(base+":cols",cols);
  const saveUsers=()=>LS.set(base+":users",users);
+ const saveOrgs=()=>LS.set(base+":orgs",orgs);
+ const saveMems=()=>LS.set(base+":orgMems",mems);
+ const saveInvs=()=>LS.set(base+":orgInvs",invs);
+ const saveRsts=()=>LS.set(base+":resets",rsts);
  const nowIso=()=>new Date().toISOString();
  const pubUser=u=>({id:u.id,email:u.email,name:u.name||"",role:u.role||"member",meta:u.meta||{},createdAt:u.createdAt,updatedAt:u.updatedAt});
  const curUser=appToken?users.find(u=>u.tok===appToken)||null:null;
@@ -2058,7 +2091,25 @@ function _gmdbLocalRun(scope,op,args,appToken){
  }
  if(op==="authMe"){if(!curUser)throw _gmdbHttpErr(401,"Geçersiz veya süresi dolmuş oturum");return {user:pubUser(curUser)}}
  if(op==="authUpdate"){if(!curUser)throw _gmdbHttpErr(401,"Geçersiz veya süresi dolmuş oturum");if(Object.hasOwn(args,"name"))curUser.name=String(args.name||"").slice(0,80);if(args.meta&&typeof args.meta==="object")curUser.meta=args.meta;curUser.updatedAt=nowIso();saveUsers();return {user:pubUser(curUser)}}
+ if(op==="authChangePassword"){if(!curUser)throw _gmdbHttpErr(401,"Geçersiz veya süresi dolmuş oturum");if(curUser.pw!==String(args.currentPassword||""))throw _gmdbHttpErr(401,"Mevcut şifre hatalı");const np=String(args.newPassword||"");if(np.length<6)throw _gmdbHttpErr(400,"Yeni şifre en az 6 karakter olmalı");curUser.pw=np;curUser.tok="loc_"+Math.random().toString(36).slice(2)+Date.now().toString(36);curUser.updatedAt=nowIso();saveUsers();return {ok:true,token:curUser.tok,user:pubUser(curUser)}}
+ if(op==="authResetRequest"){const em=String(args.email||"").trim().toLowerCase();const u=users.find(x=>x.email===em);if(!u)return {ok:true,expiresInSec:900};const code=Math.random().toString(16).slice(2,10).toUpperCase();rsts[em]={code,exp:Date.now()+900000};saveRsts();return {ok:true,expiresInSec:900,previewCode:code}}
+ if(op==="authResetConfirm"){const em=String(args.email||"").trim().toLowerCase(),code=String(args.code||"").trim().toUpperCase(),np=String(args.newPassword||"");const u=users.find(x=>x.email===em);const r=rsts[em];if(!u||!r||r.code!==code||r.exp<Date.now())throw _gmdbHttpErr(400,"Sıfırlama kodu geçersiz veya süresi dolmuş");if(np.length<6)throw _gmdbHttpErr(400,"Yeni şifre en az 6 karakter olmalı");u.pw=np;u.tok="loc_"+Math.random().toString(36).slice(2)+Date.now().toString(36);delete rsts[em];saveRsts();saveUsers();return {ok:true,token:u.tok,user:pubUser(u)}}
  if(op==="authLogout"){if(curUser){curUser.tok="";saveUsers()}return {ok:true}}
+ if(op.startsWith("org")){
+  if(!curUser)throw _gmdbHttpErr(401,"Organizasyon işlemleri için uygulama hesabıyla giriş yapın");
+  const memOf=oid=>mems.find(m=>m.orgId===oid&&m.userId===curUser.id)||null;
+  if(op==="orgList")return {orgs:mems.filter(m=>m.userId===curUser.id).map(m=>{const o=orgs.find(x=>x.id===m.orgId);return o?{...o,role:m.role,memberCount:mems.filter(x=>x.orgId===o.id).length}:null}).filter(Boolean)};
+  if(op==="orgCreate"){const name=String(args.name||"").trim().slice(0,80);if(name.length<2)throw _gmdbHttpErr(400,"Organizasyon adı en az 2 karakter olmalı");const ts=nowIso(),id="org_"+Math.random().toString(36).slice(2,12);const o={id,name,slug:name.toLowerCase().replace(/[^a-z0-9]+/g,"-"),ownerUserId:curUser.id,plan:"free",meta:args.meta||{},createdAt:ts,updatedAt:ts};orgs.push(o);mems.push({orgId:id,userId:curUser.id,role:"owner",createdAt:ts});saveOrgs();saveMems();return {org:{...o,role:"owner",memberCount:1},membership:{orgId:id,userId:curUser.id,role:"owner"}}}
+  if(op==="orgInviteAccept"){const code=String(args.code||"").trim();const iv=invs.find(x=>x.code===code&&!x.usedBy);if(!iv)throw _gmdbHttpErr(404,"Davet bulunamadı");if(iv.email&&iv.email!==curUser.email)throw _gmdbHttpErr(403,"Bu davet farklı bir e-postaya tanımlanmış");if(mems.some(m=>m.orgId===iv.orgId&&m.userId===curUser.id))throw _gmdbHttpErr(409,"Zaten üyesiniz");iv.usedBy=curUser.id;mems.push({orgId:iv.orgId,userId:curUser.id,role:iv.role||"member",createdAt:nowIso()});saveInvs();saveMems();const o=orgs.find(x=>x.id===iv.orgId);return {org:{...o,role:iv.role||"member"},membership:{orgId:iv.orgId,userId:curUser.id,role:iv.role||"member"}}}
+  const oid=String(args.orgId||"");const myMem=memOf(oid);
+  if(!myMem)throw _gmdbHttpErr(403,"Bu organizasyonun üyesi değilsiniz");
+  if(op==="orgMembers")return {members:mems.filter(m=>m.orgId===oid).map(m=>{const u=users.find(x=>x.id===m.userId)||{};return {userId:m.userId,email:u.email||"",name:u.name||"",role:m.role,createdAt:m.createdAt}})};
+  if(op==="orgInviteList"){if(!["owner","admin"].includes(myMem.role))throw _gmdbHttpErr(403,"Yetkiniz yok");return {invites:invs.filter(x=>x.orgId===oid&&!x.usedBy)}}
+  if(op==="orgInviteCreate"){if(!["owner","admin"].includes(myMem.role))throw _gmdbHttpErr(403,"Yetkiniz yok");const role=args.role==="admin"?"admin":"member";const code="inv_"+Math.random().toString(16).slice(2,14).padEnd(12,"0").slice(0,12);const iv={code,orgId:oid,email:String(args.email||"").trim().toLowerCase()||null,role,expiresAt:new Date(Date.now()+7*86400000).toISOString(),usedBy:""};invs.push(iv);saveInvs();return {invite:{code:iv.code,orgId:oid,email:iv.email,role,expiresAt:iv.expiresAt}}}
+  if(op==="orgInviteRevoke"){if(!["owner","admin"].includes(myMem.role))throw _gmdbHttpErr(403,"Yetkiniz yok");const next=invs.filter(x=>!(x.orgId===oid&&x.code===args.code));LS.set(base+":orgInvs",next);return {ok:true,deleted:next.length!==invs.length}}
+  if(op==="orgMemberRole"){if(!["owner","admin"].includes(myMem.role))throw _gmdbHttpErr(403,"Yetkiniz yok");const tm=mems.find(m=>m.orgId===oid&&m.userId===args.userId);if(!tm)throw _gmdbHttpErr(404,"Üye bulunamadı");if(myMem.role==="admin"&&(tm.role!=="member"||args.role!=="member"))throw _gmdbHttpErr(403,"Yetkiniz yok");tm.role=args.role;saveMems();return {ok:true,membership:{orgId:oid,userId:args.userId,role:tm.role}}}
+  if(op==="orgMemberRemove"){const tm=mems.find(m=>m.orgId===oid&&m.userId===args.userId);if(!tm)throw _gmdbHttpErr(404,"Üye bulunamadı");if(args.userId!==curUser.id&&(myMem.role==="member"||(myMem.role==="admin"&&tm.role!=="member")))throw _gmdbHttpErr(403,"Yetkiniz yok");if(tm.role==="owner"&&mems.filter(m=>m.orgId===oid&&m.role==="owner").length<=1)throw _gmdbHttpErr(409,"Son sahip çıkarılamaz");LS.set(base+":orgMems",mems.filter(m=>!(m.orgId===oid&&m.userId===args.userId)));return {ok:true,removed:true}}
+ }
  if(op==="kvKeys")return {keys:Object.keys(kv).map(k=>({k,updated:kv[k]?.updated||nowIso()}))};
  if(op==="kvGet")return kv[args.key]?{value:kv[args.key].value,updated:kv[args.key].updated}:null;
  if(op==="kvSet"){kv[args.key]={value:args.value??null,updated:nowIso()};saveKv();return {ok:true}}
@@ -2067,53 +2118,64 @@ function _gmdbLocalRun(scope,op,args,appToken){
  const col=String(args.col||"");
  if(!/^[a-z][a-z0-9_-]{0,47}$/i.test(col))throw _gmdbHttpErr(400,"Geçersiz koleksiyon adı");
  const ownerOnly=!!(args.mine||/^(?:my_|private_)/i.test(col));
+ const orgId=String(args.orgId||"").trim();
+ const orgScoped=!!(orgId||/^(?:org_|team_)/i.test(col));
  const uid=curUser?.id||"";
+ if(orgScoped){
+  if(!uid)throw _gmdbHttpErr(401,"Organizasyon verisine erişmek için giriş yapın");
+  const myMem=mems.find(m=>m.orgId===orgId&&m.userId===uid);
+  if(!myMem)throw _gmdbHttpErr(403,"Bu organizasyonun üyesi değilsiniz");
+ }
  if(ownerOnly&&!uid)throw _gmdbHttpErr(401,"Bu veriye erişmek için uygulama hesabıyla giriş yapın");
  const arr=Array.isArray(cols[col])?cols[col]:[];
+ const myRole=orgScoped?(mems.find(m=>m.orgId===orgId&&m.userId===uid)?.role||"member"):"";
+ const isPriv=myRole==="owner"||myRole==="admin";
  if(op==="list"){
   const where=args.opts?.where;
-  let items=ownerOnly?arr.filter(x=>x.ownerId===uid):arr.slice();
+  let items=arr.filter(x=>(!orgScoped||x.orgId===orgId)&&(!ownerOnly||x.ownerId===uid));
   if(where&&typeof where==="object")items=items.filter(it=>Object.entries(where).every(([k,v])=>it[k]===v||String(it[k]??"")===String(v??"")));
   return {items:items.slice(0,args.opts?.limit||200),total:items.length};
  }
- if(op==="get"){const it=arr.find(x=>x.id===args.id)||null;return {item:it&&(!ownerOnly||it.ownerId===uid)?it:null}}
+ if(op==="get"){const it=arr.find(x=>x.id===args.id)||null;return {item:it&&(!orgScoped||it.orgId===orgId)&&(!ownerOnly||it.ownerId===uid)?it:null}}
  if(op==="create"){
   const d=args.data&&typeof args.data==="object"&&!Array.isArray(args.data)?{...args.data}:{};
-  delete d.ownerId;delete d.owner_id;
+  delete d.ownerId;delete d.owner_id;delete d.orgId;delete d.org_id;
   const id=d.id!=null&&/^[a-zA-Z0-9._-]{1,64}$/.test(String(d.id))?String(d.id):Math.random().toString(36).slice(2,12)+Date.now().toString(36);
-  const ts=nowIso(),item={...d,id,ownerId:uid||null,createdAt:ts,updatedAt:ts};
+  const ts=nowIso(),item={...d,id,ownerId:uid||null,orgId:orgScoped?orgId:null,createdAt:ts,updatedAt:ts};
   cols[col]=[item,...arr.filter(x=>x.id!==id)];saveCols();return {item};
  }
  if(op==="update"){
   const i=arr.findIndex(x=>x.id===args.id);if(i<0)throw _gmdbHttpErr(404,"Kayıt bulunamadı");
-  if(arr[i].ownerId&&arr[i].ownerId!==uid)throw _gmdbHttpErr(403,"Yalnızca kendi kaydınızı değiştirebilirsiniz");
-  const patch=args.data&&typeof args.data==="object"?{...args.data}:{};delete patch.ownerId;delete patch.owner_id;
-  const item={...arr[i],...patch,id:arr[i].id,ownerId:arr[i].ownerId||null,updatedAt:nowIso()};
+  if(orgScoped&&arr[i].orgId!==orgId)throw _gmdbHttpErr(403,"Bu kayıt başka bir organizasyona ait");
+  if(orgScoped?!isPriv&&arr[i].ownerId&&arr[i].ownerId!==uid:(arr[i].ownerId&&arr[i].ownerId!==uid))throw _gmdbHttpErr(403,"Yalnızca kendi kaydınızı değiştirebilirsiniz");
+  const patch=args.data&&typeof args.data==="object"?{...args.data}:{};delete patch.ownerId;delete patch.owner_id;delete patch.orgId;delete patch.org_id;
+  const item={...arr[i],...patch,id:arr[i].id,ownerId:arr[i].ownerId||null,orgId:arr[i].orgId||null,updatedAt:nowIso()};
   cols[col]=arr.map((x,idx)=>idx===i?item:x);saveCols();return {item};
  }
  if(op==="remove"){
   const hit=arr.find(x=>x.id===args.id);if(!hit)return {ok:true,deleted:false};
-  if(hit.ownerId&&hit.ownerId!==uid)throw _gmdbHttpErr(403,"Yalnızca kendi kaydınızı silebilirsiniz");
+  if(orgScoped&&hit.orgId!==orgId)throw _gmdbHttpErr(403,"Bu kayıt başka bir organizasyona ait");
+  if(orgScoped?!isPriv&&hit.ownerId&&hit.ownerId!==uid:(hit.ownerId&&hit.ownerId!==uid))throw _gmdbHttpErr(403,"Yalnızca kendi kaydınızı silebilirsiniz");
   cols[col]=arr.filter(x=>x.id!==args.id);saveCols();return {ok:true,deleted:true};
  }
  if(op==="clear"){
-  const next=ownerOnly?arr.filter(x=>x.ownerId!==uid):arr.filter(x=>x.ownerId&&x.ownerId!==uid);
+  const next=orgScoped?arr.filter(x=>x.orgId!==orgId||(!isPriv&&x.ownerId!==uid)):(ownerOnly?arr.filter(x=>x.ownerId!==uid):arr.filter(x=>x.ownerId&&x.ownerId!==uid));
   const deletedCount=arr.length-next.length;cols[col]=next;saveCols();return {ok:true,deletedCount};
  }
  throw _gmdbHttpErr(400,"Bilinmeyen veri işlemi");
 }
-async function _gmdbPreviewFetch(method,path,body,appToken,mine){
+async function _gmdbPreviewFetch(method,path,body,appToken,mine,orgId){
  if(!API)throw _gmdbHttpErr(503,"Sunucu yapılandırılmadı");
  const t=typeof TOK==="object"&&TOK?.get?TOK.get():LS.get("tok",null);
- const headers={"Content-Type":"application/json",...(t?{Authorization:"Bearer "+t}:{}),...(appToken?{"X-GM-App-Token":appToken}:{}),...(mine?{"X-GM-Mine":"1"}:{})};
+ const headers={"Content-Type":"application/json",...(t?{Authorization:"Bearer "+t}:{}),...(appToken?{"X-GM-App-Token":appToken}:{}),...(mine?{"X-GM-Mine":"1"}:{}),...(orgId?{"X-GM-Org":orgId}:{})};
  const r=await fetch(API+path,{method,headers,body:body!==undefined?JSON.stringify(body):undefined});
  let j={};try{j=await r.json()}catch(e){}
  if(!r.ok)throw _gmdbHttpErr(r.status,j.error||("Sunucu hatası ("+r.status+")"));
  return j;
 }
-const GMDB_OPS=new Set(["authRegister","authLogin","authMe","authUpdate","authLogout","kvKeys","kvGet","kvSet","kvDelete","collections","list","get","create","update","remove","clear"]);
+const GMDB_OPS=new Set(["authRegister","authLogin","authMe","authUpdate","authChangePassword","authResetRequest","authResetConfirm","authLogout","orgList","orgCreate","orgMembers","orgInviteCreate","orgInviteList","orgInviteRevoke","orgInviteAccept","orgMemberRole","orgMemberRemove","kvKeys","kvGet","kvSet","kvDelete","collections","list","get","create","update","remove","clear"]);
 addEventListener("message",e=>{const d=e.data;if(!d||d.gm!=="gmdb"||typeof d.id!=="string"||!e.source||!GMDB_OPS.has(d.op))return;
- const src=e.source,args=d.args&&typeof d.args==="object"?d.args:{},appToken=String(d.appToken||""),mine=!!args.mine;
+ const src=e.source,args=d.args&&typeof d.args==="object"?d.args:{},appToken=String(d.appToken||""),mine=!!args.mine,orgId=String(args.orgId||"").trim();
  const scope=String(window.__gmStudio?.appId||window.__gmStudio?.projeId||"draft").replace(/[^a-zA-Z0-9._:-]/g,"_").slice(0,64)||"draft";
  const reply=o=>{try{src.postMessage({gm:"gmdb-res",id:d.id,...o},"*")}catch(x){}};
  if(!API_ON||!LS.get("tok",null)){try{reply({ok:true,data:_gmdbLocalRun(scope,d.op,args,appToken)})}catch(err){reply({ok:false,error:err.message,status:err.status})}return}
@@ -2124,20 +2186,32 @@ addEventListener("message",e=>{const d=e.data;if(!d||d.gm!=="gmdb"||typeof d.id!
  else if(d.op==="authLogin")req=_gmdbPreviewFetch("POST","/api/gmdb/preview/auth/login?"+qScope,args,appToken,false);
  else if(d.op==="authMe")req=_gmdbPreviewFetch("GET","/api/gmdb/preview/auth/me?"+qScope,undefined,appToken,false);
  else if(d.op==="authUpdate")req=_gmdbPreviewFetch("PATCH","/api/gmdb/preview/auth/me?"+qScope,args,appToken,false);
+ else if(d.op==="authChangePassword")req=_gmdbPreviewFetch("POST","/api/gmdb/preview/auth/change-password?"+qScope,args,appToken,false);
+ else if(d.op==="authResetRequest")req=_gmdbPreviewFetch("POST","/api/gmdb/preview/auth/reset-request?"+qScope,args,appToken,false);
+ else if(d.op==="authResetConfirm")req=_gmdbPreviewFetch("POST","/api/gmdb/preview/auth/reset-confirm?"+qScope,args,appToken,false);
  else if(d.op==="authLogout")req=_gmdbPreviewFetch("POST","/api/gmdb/preview/auth/logout?"+qScope,{},appToken,false);
+ else if(d.op==="orgList")req=_gmdbPreviewFetch("GET","/api/gmdb/preview/orgs?"+qScope,undefined,appToken,false);
+ else if(d.op==="orgCreate")req=_gmdbPreviewFetch("POST","/api/gmdb/preview/orgs?"+qScope,args,appToken,false);
+ else if(d.op==="orgMembers")req=_gmdbPreviewFetch("GET","/api/gmdb/preview/orgs/"+enc(orgId)+"/members?"+qScope,undefined,appToken,false);
+ else if(d.op==="orgInviteList")req=_gmdbPreviewFetch("GET","/api/gmdb/preview/orgs/"+enc(orgId)+"/invites?"+qScope,undefined,appToken,false);
+ else if(d.op==="orgInviteCreate")req=_gmdbPreviewFetch("POST","/api/gmdb/preview/orgs/"+enc(orgId)+"/invites?"+qScope,args,appToken,false);
+ else if(d.op==="orgInviteRevoke")req=_gmdbPreviewFetch("DELETE","/api/gmdb/preview/orgs/"+enc(orgId)+"/invites/"+enc(args.code||"")+"?"+qScope,undefined,appToken,false);
+ else if(d.op==="orgInviteAccept")req=_gmdbPreviewFetch("POST","/api/gmdb/preview/orgs/accept?"+qScope,{code:args.code||""},appToken,false);
+ else if(d.op==="orgMemberRole")req=_gmdbPreviewFetch("PATCH","/api/gmdb/preview/orgs/"+enc(orgId)+"/members/"+enc(args.userId||"")+"?"+qScope,{role:args.role||"member"},appToken,false);
+ else if(d.op==="orgMemberRemove")req=_gmdbPreviewFetch("DELETE","/api/gmdb/preview/orgs/"+enc(orgId)+"/members/"+enc(args.userId||"")+"?"+qScope,undefined,appToken,false);
  else if(d.op==="kvKeys")req=_gmdbPreviewFetch("GET","/api/gmdb/preview/data?"+qScope,undefined,appToken,false);
  else if(d.op==="kvGet")req=_gmdbPreviewFetch("GET","/api/gmdb/preview/data/"+enc(args.key||"")+"?"+qScope,undefined,appToken,false).catch(err=>err.status===404?null:Promise.reject(err));
  else if(d.op==="kvSet")req=_gmdbPreviewFetch("PUT","/api/gmdb/preview/data/"+enc(args.key||"")+"?"+qScope,{value:args.value??null},appToken,false);
  else if(d.op==="kvDelete")req=_gmdbPreviewFetch("DELETE","/api/gmdb/preview/data/"+enc(args.key||"")+"?"+qScope,undefined,appToken,false);
  else if(d.op==="collections")req=_gmdbPreviewFetch("GET","/api/gmdb/preview/collections?"+qScope,undefined,appToken,false);
- else if(d.op==="list"){const o=args.opts||{};const qs=[qScope];if(mine)qs.push("mine=1");if(o.limit!=null)qs.push("limit="+enc(o.limit));if(o.offset!=null)qs.push("offset="+enc(o.offset));if(o.where)qs.push("where="+enc(JSON.stringify(o.where)));req=_gmdbPreviewFetch("GET","/api/gmdb/preview/collections/"+enc(args.col||"")+"?"+qs.join("&"),undefined,appToken,mine)}
- else if(d.op==="get")req=_gmdbPreviewFetch("GET","/api/gmdb/preview/collections/"+enc(args.col||"")+"/"+enc(args.id||"")+"?"+qScope+(mine?"&mine=1":""),undefined,appToken,mine).catch(err=>err.status===404?{item:null}:Promise.reject(err));
- else if(d.op==="create")req=_gmdbPreviewFetch("POST","/api/gmdb/preview/collections/"+enc(args.col||"")+"?"+qScope,args.data||{},appToken,mine);
- else if(d.op==="update")req=_gmdbPreviewFetch("PATCH","/api/gmdb/preview/collections/"+enc(args.col||"")+"/"+enc(args.id||"")+"?"+qScope,args.data||{},appToken,mine);
- else if(d.op==="remove")req=_gmdbPreviewFetch("DELETE","/api/gmdb/preview/collections/"+enc(args.col||"")+"/"+enc(args.id||"")+"?"+qScope,undefined,appToken,mine).catch(err=>err.status===404?{ok:true,deleted:false}:Promise.reject(err));
- else if(d.op==="clear")req=_gmdbPreviewFetch("DELETE","/api/gmdb/preview/collections/"+enc(args.col||"")+"?"+qScope+(mine?"&mine=1":""),undefined,appToken,mine);
+ else if(d.op==="list"){const o=args.opts||{};const qs=[qScope];if(mine)qs.push("mine=1");if(orgId)qs.push("orgId="+enc(orgId));if(o.limit!=null)qs.push("limit="+enc(o.limit));if(o.offset!=null)qs.push("offset="+enc(o.offset));if(o.where)qs.push("where="+enc(JSON.stringify(o.where)));req=_gmdbPreviewFetch("GET","/api/gmdb/preview/collections/"+enc(args.col||"")+"?"+qs.join("&"),undefined,appToken,mine,orgId)}
+ else if(d.op==="get")req=_gmdbPreviewFetch("GET","/api/gmdb/preview/collections/"+enc(args.col||"")+"/"+enc(args.id||"")+"?"+qScope+(mine?"&mine=1":"")+(orgId?"&orgId="+enc(orgId):""),undefined,appToken,mine,orgId).catch(err=>err.status===404?{item:null}:Promise.reject(err));
+ else if(d.op==="create")req=_gmdbPreviewFetch("POST","/api/gmdb/preview/collections/"+enc(args.col||"")+"?"+qScope+(orgId?"&orgId="+enc(orgId):""),args.data||{},appToken,mine,orgId);
+ else if(d.op==="update")req=_gmdbPreviewFetch("PATCH","/api/gmdb/preview/collections/"+enc(args.col||"")+"/"+enc(args.id||"")+"?"+qScope+(orgId?"&orgId="+enc(orgId):""),args.data||{},appToken,mine,orgId);
+ else if(d.op==="remove")req=_gmdbPreviewFetch("DELETE","/api/gmdb/preview/collections/"+enc(args.col||"")+"/"+enc(args.id||"")+"?"+qScope+(orgId?"&orgId="+enc(orgId):""),undefined,appToken,mine,orgId).catch(err=>err.status===404?{ok:true,deleted:false}:Promise.reject(err));
+ else if(d.op==="clear")req=_gmdbPreviewFetch("DELETE","/api/gmdb/preview/collections/"+enc(args.col||"")+"?"+qScope+(mine?"&mine=1":"")+(orgId?"&orgId="+enc(orgId):""),undefined,appToken,mine,orgId);
  req.then(data=>reply({ok:true,data})).catch(err=>reply({ok:false,error:err.message,status:err.status}))});
-function withStoreShim(h){if(!h||h.includes("data-gm-shim"))return h;const S=STORE_SHIM+LINK_SHIM+(/GitmappDB|GitmappBackend|GitmappAuth/.test(h)?GMDB_SHIM:"")+(/GitmappAI/.test(h)?GMAI_SHIM:"");const m=/<head[^>]*>/i.exec(h);if(m)return h.slice(0,m.index+m[0].length)+S+h.slice(m.index+m[0].length);const d=/<!DOCTYPE[^>]*>/i.exec(h);return d?h.slice(0,d.index+d[0].length)+S+h.slice(d.index+d[0].length):S+h}
+function withStoreShim(h){if(!h||h.includes("data-gm-shim"))return h;const S=STORE_SHIM+LINK_SHIM+(/GitmappDB|GitmappBackend|GitmappAuth|GitmappOrg/.test(h)?GMDB_SHIM:"")+(/GitmappAI/.test(h)?GMAI_SHIM:"");const m=/<head[^>]*>/i.exec(h);if(m)return h.slice(0,m.index+m[0].length)+S+h.slice(m.index+m[0].length);const d=/<!DOCTYPE[^>]*>/i.exec(h);return d?h.slice(0,d.index+d[0].length)+S+h.slice(d.index+d[0].length):S+h}
 function designDocument(base,rules,editing=false) {
  if(!editing&&!rules.length) return base;
  const data=JSON.stringify(rules).replace(/</g,"\\u003c");

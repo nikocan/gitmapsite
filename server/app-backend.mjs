@@ -3,7 +3,7 @@
 // gerçek SQLite anahtar-değer (app_data), yapılandırılmış koleksiyon CRUD (app_records),
 // son kullanıcı kimlik doğrulaması (app_users / window.GitmappAuth) ve satır bazlı owner_id izolasyonu.
 // K5 uyumu: yalnızca node: yerleşik modülleri; K6 uyumu: yalnız eklemeli şema (mevcut tablolar silinmez).
-import { createHmac, randomBytes, randomUUID, scryptSync, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, randomBytes, randomUUID, scryptSync, timingSafeEqual } from "node:crypto";
 
 export const MAX_VALUE_BYTES = 65536;
 export const MAX_KV_KEYS = 200;
@@ -11,7 +11,12 @@ export const MAX_RECORDS_PER_SCOPE = 2000;
 export const MAX_LIST_LIMIT = 500;
 export const MAX_APP_USERS_PER_SCOPE = 5000;
 export const MAX_USER_META_BYTES = 4096;
+export const MAX_ORGS_PER_SCOPE = 500;
+export const MAX_ORG_MEMBERS = 200;
+export const MAX_ORG_INVITES = 100;
+export const RESET_CODE_TTL_SEC = 900;
 const APP_TOKEN_TTL_SEC = 30 * 86400;
+const VALID_ORG_ROLES = new Set(["owner", "admin", "member"]);
 
 export const validCollection = (name) => typeof name === "string" && /^[a-z][a-z0-9_-]{0,47}$/i.test(name);
 export const validRecordId = (id) => typeof id === "string" && /^[a-zA-Z0-9._-]{1,64}$/.test(id);
@@ -19,6 +24,20 @@ export const validKey = (k) => typeof k === "string" && /^[\w.\-:]{1,64}$/.test(
 export const validScopePart = (s) => typeof s === "string" && /^[a-zA-Z0-9._:-]{1,64}$/.test(s);
 export const validEmail = (e) => typeof e === "string" && e.length <= 160 && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e);
 export const isPrivateCollection = (name) => typeof name === "string" && /^(?:my_|private_)/i.test(name);
+export const isOrgCollection = (name) => typeof name === "string" && /^(?:org_|team_)/i.test(name);
+export const validOrgId = (id) => typeof id === "string" && /^org_[a-zA-Z0-9_-]{4,40}$/.test(id);
+export const validOrgRole = (r) => VALID_ORG_ROLES.has(String(r || "").toLowerCase());
+const sha256Hex = (v) => createHash("sha256").update(String(v || "")).digest("hex");
+
+function cleanOrgSlug(raw, fallback = "ekip") {
+  const s = String(raw || "")
+    .toLowerCase()
+    .replace(/ı/g, "i").replace(/ğ/g, "g").replace(/ü/g, "u").replace(/ş/g, "s").replace(/ö/g, "o").replace(/ç/g, "c")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 48);
+  return s || fallback;
+}
 
 function cleanScopeHeader(raw) {
   const s = String(raw || "").trim();
@@ -40,7 +59,7 @@ function toRecordObj(row) {
   if (!row) return null;
   const parsed = safeJsonParse(row.data, {});
   const base = parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : { value: parsed };
-  return { ...base, id: row.id, ownerId: row.owner_id || null, createdAt: row.created, updatedAt: row.updated };
+  return { ...base, id: row.id, ownerId: row.owner_id || null, orgId: row.org_id || null, createdAt: row.created, updatedAt: row.updated };
 }
 
 function pubAppUser(row) {
@@ -76,10 +95,15 @@ export function publishedBackendScript(prefix = "") {
   return `<script data-gm-backend>(function(){
 var P=${JSON.stringify(base)};
 var TK="gm_app_tok:"+P;
+var OK="gm_app_org:"+P;
 var memTok="";
+var memOrg="";
 var listeners=[];
+var orgListeners=[];
 function getTok(){try{return localStorage.getItem(TK)||memTok||""}catch(e){return memTok||""}}
 function setTok(t){memTok=String(t||"");try{if(memTok)localStorage.setItem(TK,memTok);else localStorage.removeItem(TK)}catch(e){}}
+function getOrg(){try{return localStorage.getItem(OK)||memOrg||""}catch(e){return memOrg||""}}
+function setOrg(id){memOrg=String(id||"");try{if(memOrg)localStorage.setItem(OK,memOrg);else localStorage.removeItem(OK)}catch(e){}for(var i=0;i<orgListeners.length;i++){try{orgListeners[i](memOrg||null)}catch(e){}}}
 function emit(u){for(var i=0;i<listeners.length;i++){try{listeners[i](u)}catch(e){}}}
 function hdrs(extra,hasBody){
  var h={};var t=getTok();
@@ -116,17 +140,34 @@ var auth={
  async me(){
   if(!getTok())return null;
   try{var j=await req(P+"/_auth/me",{method:"GET",headers:hdrs(null,false)});return j.__notFound?null:(j.user||null)}
-  catch(e){if(e&&e.status===401){setTok("");emit(null);return null}throw e}
+  catch(e){if(e&&e.status===401){setTok("");setOrg("");emit(null);return null}throw e}
  },
  async updateProfile(patch){
   var j=await req(P+"/_auth/me",{method:"PATCH",headers:hdrs(null,true),body:JSON.stringify(patch||{})});
   emit(j.user||null);
   return j.user||null;
  },
+ async changePassword(input){
+  input=input||{};
+  var j=await req(P+"/_auth/change-password",{method:"POST",headers:hdrs(null,true),body:JSON.stringify({currentPassword:input.currentPassword||"",newPassword:input.newPassword||""})});
+  if(j.token)setTok(j.token);
+  if(j.user)emit(j.user);
+  return j;
+ },
+ async requestPasswordReset(email){
+  return await req(P+"/_auth/reset-request",{method:"POST",headers:hdrs(null,true),body:JSON.stringify({email:typeof email==="string"?email:(email&&email.email)||""})});
+ },
+ async confirmPasswordReset(input){
+  input=input||{};
+  var j=await req(P+"/_auth/reset-confirm",{method:"POST",headers:hdrs(null,true),body:JSON.stringify({email:input.email||"",code:input.code||"",newPassword:input.newPassword||""})});
+  if(j.token)setTok(j.token);
+  if(j.user)emit(j.user);
+  return j;
+ },
  async logout(){
   var t=getTok();
   try{if(t)await req(P+"/_auth/logout",{method:"POST",headers:hdrs(null,false)})}catch(e){}
-  setTok("");emit(null);return true;
+  setTok("");setOrg("");emit(null);return true;
  },
  onChange:function(fn){
   if(typeof fn!=="function")return function(){};
@@ -134,9 +175,62 @@ var auth={
   return function(){listeners=listeners.filter(function(x){return x!==fn})};
  }
 };
+var org={
+ mode:"cloud",
+ active:function(){return getOrg()||null},
+ setActive:function(orgId){setOrg(orgId||"");return getOrg()||null},
+ async list(){
+  var j=await req(P+"/_org",{method:"GET",headers:hdrs(null,false)});
+  return j.orgs||[];
+ },
+ async create(input){
+  input=input||{};
+  var j=await req(P+"/_org",{method:"POST",headers:hdrs(null,true),body:JSON.stringify({name:input.name||"",slug:input.slug||undefined,meta:input.meta||undefined})});
+  if(j.org&&j.org.id)setOrg(j.org.id);
+  return j;
+ },
+ async members(orgId){
+  var oid=orgId||getOrg();
+  var j=await req(P+"/_org/"+enc(oid)+"/members",{method:"GET",headers:hdrs(null,false)});
+  return j.members||[];
+ },
+ async invite(orgId,input){
+  var oid=orgId||getOrg();
+  input=input||{};
+  return await req(P+"/_org/"+enc(oid)+"/invites",{method:"POST",headers:hdrs(null,true),body:JSON.stringify({email:input.email||"",role:input.role||"member",expiresHours:input.expiresHours})});
+ },
+ async invites(orgId){
+  var oid=orgId||getOrg();
+  var j=await req(P+"/_org/"+enc(oid)+"/invites",{method:"GET",headers:hdrs(null,false)});
+  return j.invites||[];
+ },
+ async revokeInvite(orgId,code){
+  var oid=orgId||getOrg();
+  return await req(P+"/_org/"+enc(oid)+"/invites/"+enc(code),{method:"DELETE",headers:hdrs(null,false)});
+ },
+ async acceptInvite(code){
+  var j=await req(P+"/_org/accept",{method:"POST",headers:hdrs(null,true),body:JSON.stringify({code:String(code||"").trim()})});
+  if(j.org&&j.org.id)setOrg(j.org.id);
+  return j;
+ },
+ async updateMemberRole(orgId,userId,role){
+  var oid=orgId||getOrg();
+  return await req(P+"/_org/"+enc(oid)+"/members/"+enc(userId),{method:"PATCH",headers:hdrs(null,true),body:JSON.stringify({role:role})});
+ },
+ async removeMember(orgId,userId){
+  var oid=orgId||getOrg();
+  return await req(P+"/_org/"+enc(oid)+"/members/"+enc(userId),{method:"DELETE",headers:hdrs(null,false)});
+ },
+ onChange:function(fn){
+  if(typeof fn!=="function")return function(){};
+  orgListeners.push(fn);
+  return function(){orgListeners=orgListeners.filter(function(x){return x!==fn})};
+ }
+};
 var api={
  mode:"cloud",
  auth:auth,
+ org:org,
  async get(k){var j=await req(P+"/_data/"+enc(k),{headers:hdrs(null,false)});return j.__notFound?null:j.value},
  async set(k,v){await req(P+"/_data/"+enc(k),{method:"PUT",headers:hdrs(null,true),body:JSON.stringify({value:v})});return true},
  async remove(k){var j=await req(P+"/_data/"+enc(k),{method:"DELETE",headers:hdrs(null,false)});return !j.__notFound},
@@ -145,28 +239,44 @@ var api={
  collection(name){
   var cOpts=arguments[1]||{};
   var mine=!!(cOpts.ownerOnly||cOpts.mine||/^(?:my_|private_)/i.test(String(name||"")));
-  var extra=mine?{"X-GM-Mine":"1"}:null;
+  var isOrg=!!(cOpts.orgId||cOpts.orgScoped||/^(?:org_|team_)/i.test(String(name||"")));
+  var fixedOrg=cOpts.orgId?String(cOpts.orgId):"";
+  function mkExtra(){
+   var ex={};var has=false;
+   if(mine){ex["X-GM-Mine"]="1";has=true;}
+   var oid=fixedOrg||(isOrg?getOrg():"");
+   if(oid){ex["X-GM-Org"]=oid;has=true;}
+   return has?ex:null;
+  }
+  function mkQs(baseQs){
+   var qs=baseQs?baseQs.slice():[];
+   if(mine)qs.push("mine=1");
+   var oid=fixedOrg||(isOrg?getOrg():"");
+   if(oid)qs.push("orgId="+enc(oid));
+   return qs.length?"?"+qs.join("&"):"";
+  }
   var base=P+"/_api/"+enc(name);
   return {
    async list(opts){
     opts=opts||{};var qs=[];
-    if(mine)qs.push("mine=1");
     if(opts.limit!=null)qs.push("limit="+enc(opts.limit));
     if(opts.offset!=null)qs.push("offset="+enc(opts.offset));
     if(opts.where&&typeof opts.where==="object")qs.push("where="+enc(JSON.stringify(opts.where)));
-    var j=await req(base+(qs.length?"?"+qs.join("&"):""),{headers:hdrs(extra,false)});
+    var j=await req(base+mkQs(qs),{headers:hdrs(mkExtra(),false)});
     return j.items||[];
    },
-   async get(id){var j=await req(base+"/"+enc(id)+(mine?"?mine=1":""),{headers:hdrs(extra,false)});return j.__notFound?null:j.item},
-   async create(data){var j=await req(base,{method:"POST",headers:hdrs(extra,true),body:JSON.stringify(data||{})});return j.item},
-   async update(id,patch){var j=await req(base+"/"+enc(id),{method:"PATCH",headers:hdrs(extra,true),body:JSON.stringify(patch||{})});if(j.__notFound)throw new Error("Kayıt bulunamadı");return j.item},
-   async remove(id){var j=await req(base+"/"+enc(id),{method:"DELETE",headers:hdrs(extra,false)});return !j.__notFound},
-   async clear(){await req(base+(mine?"?mine=1":""),{method:"DELETE",headers:hdrs(extra,false)});return true}
+   async get(id){var j=await req(base+"/"+enc(id)+mkQs([]),{headers:hdrs(mkExtra(),false)});return j.__notFound?null:j.item},
+   async create(data){var j=await req(base+mkQs([]),{method:"POST",headers:hdrs(mkExtra(),true),body:JSON.stringify(data||{})});return j.item},
+   async update(id,patch){var j=await req(base+"/"+enc(id)+mkQs([]),{method:"PATCH",headers:hdrs(mkExtra(),true),body:JSON.stringify(patch||{})});if(j.__notFound)throw new Error("Kayıt bulunamadı");return j.item},
+   async remove(id){var j=await req(base+"/"+enc(id)+mkQs([]),{method:"DELETE",headers:hdrs(mkExtra(),false)});return !j.__notFound},
+   async clear(){await req(base+mkQs([]),{method:"DELETE",headers:hdrs(mkExtra(),false)});return true}
   };
  },
- privateCollection(name){return api.collection(name,{ownerOnly:true})}
+ privateCollection(name){return api.collection(name,{ownerOnly:true})},
+ orgCollection(name,orgId){return api.collection(name,{orgScoped:true,orgId:orgId||undefined})}
 };
 window.GitmappAuth=auth;
+window.GitmappOrg=org;
 window.GitmappDB=api;
 window.GitmappBackend=api;
 })();</script>`;
@@ -206,12 +316,60 @@ export function registerAppBackend({ db, route, need, HttpErr, useAi, clientIp, 
       UNIQUE(scope, email)
     );
     CREATE INDEX IF NOT EXISTS app_users_scope_email_idx ON app_users(scope, email);
+    CREATE TABLE IF NOT EXISTS app_orgs(
+      scope TEXT NOT NULL,
+      id TEXT NOT NULL,
+      name TEXT NOT NULL,
+      slug TEXT NOT NULL,
+      owner_user_id TEXT NOT NULL,
+      plan TEXT DEFAULT 'free',
+      meta TEXT DEFAULT '{}',
+      created TEXT DEFAULT (datetime('now')),
+      updated TEXT DEFAULT (datetime('now')),
+      PRIMARY KEY(scope, id),
+      UNIQUE(scope, slug)
+    );
+    CREATE TABLE IF NOT EXISTS app_org_members(
+      scope TEXT NOT NULL,
+      org_id TEXT NOT NULL,
+      user_id TEXT NOT NULL,
+      role TEXT DEFAULT 'member',
+      created TEXT DEFAULT (datetime('now')),
+      updated TEXT DEFAULT (datetime('now')),
+      PRIMARY KEY(scope, org_id, user_id)
+    );
+    CREATE INDEX IF NOT EXISTS app_org_members_user_idx ON app_org_members(scope, user_id);
+    CREATE TABLE IF NOT EXISTS app_org_invites(
+      scope TEXT NOT NULL,
+      code TEXT NOT NULL,
+      org_id TEXT NOT NULL,
+      email TEXT DEFAULT '',
+      role TEXT DEFAULT 'member',
+      created_by TEXT NOT NULL,
+      expires_at TEXT NOT NULL,
+      used_by TEXT DEFAULT '',
+      used_at TEXT DEFAULT '',
+      created TEXT DEFAULT (datetime('now')),
+      PRIMARY KEY(scope, code)
+    );
+    CREATE INDEX IF NOT EXISTS app_org_invites_org_idx ON app_org_invites(scope, org_id);
+    CREATE TABLE IF NOT EXISTS app_password_resets(
+      scope TEXT NOT NULL,
+      code_hash TEXT NOT NULL,
+      user_id TEXT NOT NULL,
+      expires_at TEXT NOT NULL,
+      used_at TEXT DEFAULT '',
+      created TEXT DEFAULT (datetime('now')),
+      PRIMARY KEY(scope, code_hash)
+    );
   `);
-  // Mevcut veritabanları için eklemeli owner_id sütunu
+  // Mevcut veritabanları için eklemeli owner_id ve org_id sütunları
   try { db.exec("ALTER TABLE app_records ADD COLUMN owner_id TEXT DEFAULT ''"); } catch {}
+  try { db.exec("ALTER TABLE app_records ADD COLUMN org_id TEXT DEFAULT ''"); } catch {}
   db.exec(`
     CREATE INDEX IF NOT EXISTS app_records_scope_col_idx ON app_records(scope, collection, updated);
     CREATE INDEX IF NOT EXISTS app_records_scope_col_owner_idx ON app_records(scope, collection, owner_id, updated);
+    CREATE INDEX IF NOT EXISTS app_records_scope_col_org_idx ON app_records(scope, collection, org_id, updated);
   `);
 
   // Platform oturum anahtarından alan-ayrımlı (domain-separated) uygulama kullanıcı jetonu anahtarı
@@ -343,6 +501,236 @@ export function registerAppBackend({ db, route, need, HttpErr, useAi, clientIp, 
     try { return q("SELECT COUNT(*) n FROM app_users WHERE scope=?").get(scope)?.n || 0; } catch { return 0; }
   }
 
+  function changeAppUserPassword(scope, userId, raw = {}) {
+    const currentPassword = String(raw?.currentPassword || "");
+    const newPassword = String(raw?.newPassword || "");
+    need(currentPassword.length > 0 && currentPassword.length <= 128, 400, "Mevcut şifrenizi girin");
+    need(newPassword.length >= 6 && newPassword.length <= 128, 400, "Yeni şifre 6 ile 128 karakter arasında olmalı");
+    const row = q("SELECT * FROM app_users WHERE scope=? AND id=?").get(scope, userId);
+    need(row, 404, "Kullanıcı bulunamadı");
+    need(checkAppPw(currentPassword, row.pass), 401, "Mevcut şifre hatalı");
+    q("UPDATE app_users SET pass=?, session_version=session_version+1, updated=datetime('now') WHERE scope=? AND id=?")
+      .run(hashAppPw(newPassword), scope, userId);
+    const updated = q("SELECT * FROM app_users WHERE scope=? AND id=?").get(scope, userId);
+    return { ok: true, token: signAppToken({ scope, uid: updated.id, v: updated.session_version }), user: pubAppUser(updated) };
+  }
+
+  function requestAppPasswordReset(scope, raw = {}, { exposeCode = false } = {}) {
+    const email = String(raw?.email || "").trim().toLowerCase();
+    const out = { ok: true, expiresInSec: RESET_CODE_TTL_SEC };
+    if (!validEmail(email)) return out;
+    const row = q("SELECT id FROM app_users WHERE scope=? AND email=?").get(scope, email);
+    if (!row) return out;
+    const code = randomBytes(4).toString("hex").toUpperCase();
+    const codeHash = sha256Hex(`${scope}:${row.id}:${code}`);
+    const expiresAt = new Date(Date.now() + RESET_CODE_TTL_SEC * 1000).toISOString();
+    q("INSERT OR REPLACE INTO app_password_resets(scope,code_hash,user_id,expires_at,used_at,created) VALUES(?,?,?,?,'',datetime('now'))")
+      .run(scope, codeHash, row.id, expiresAt);
+    if (exposeCode) out.previewCode = code;
+    return out;
+  }
+
+  function confirmAppPasswordReset(scope, raw = {}) {
+    const email = String(raw?.email || "").trim().toLowerCase();
+    const code = String(raw?.code || "").trim().toUpperCase();
+    const newPassword = String(raw?.newPassword || "");
+    need(validEmail(email), 400, "Geçerli bir e-posta adresi girin");
+    need(/^[A-F0-9]{6,16}$/.test(code), 400, "Geçersiz sıfırlama kodu");
+    need(newPassword.length >= 6 && newPassword.length <= 128, 400, "Yeni şifre 6 ile 128 karakter arasında olmalı");
+    const row = q("SELECT * FROM app_users WHERE scope=? AND email=?").get(scope, email);
+    need(row, 400, "Sıfırlama kodu geçersiz veya süresi dolmuş");
+    const codeHash = sha256Hex(`${scope}:${row.id}:${code}`);
+    const rec = q("SELECT * FROM app_password_resets WHERE scope=? AND code_hash=? AND user_id=?").get(scope, codeHash, row.id);
+    need(rec && !rec.used_at && Date.parse(rec.expires_at) > Date.now(), 400, "Sıfırlama kodu geçersiz veya süresi dolmuş");
+    q("UPDATE app_password_resets SET used_at=datetime('now') WHERE scope=? AND code_hash=?").run(scope, codeHash);
+    q("UPDATE app_users SET pass=?, session_version=session_version+1, updated=datetime('now') WHERE scope=? AND id=?")
+      .run(hashAppPw(newPassword), scope, row.id);
+    const updated = q("SELECT * FROM app_users WHERE scope=? AND id=?").get(scope, row.id);
+    return { ok: true, token: signAppToken({ scope, uid: updated.id, v: updated.session_version }), user: pubAppUser(updated) };
+  }
+
+  // ---------- Çok Kiracılı Organizasyonlar, Davetler & RBAC ----------
+  function pubOrg(row, extra = {}) {
+    if (!row) return null;
+    const meta = safeJsonParse(row.meta, {});
+    return {
+      id: row.id,
+      name: row.name,
+      slug: row.slug,
+      ownerUserId: row.owner_user_id,
+      plan: row.plan || "free",
+      meta: meta && typeof meta === "object" && !Array.isArray(meta) ? meta : {},
+      createdAt: row.created,
+      updatedAt: row.updated,
+      ...extra,
+    };
+  }
+
+  function getOrgMembership(scope, orgId, userId) {
+    if (!orgId || !userId || !validOrgId(orgId)) return null;
+    const mem = q("SELECT * FROM app_org_members WHERE scope=? AND org_id=? AND user_id=?").get(scope, orgId, userId);
+    if (!mem) return null;
+    const orgRow = q("SELECT * FROM app_orgs WHERE scope=? AND id=?").get(scope, orgId);
+    if (!orgRow) return null;
+    return { org: pubOrg(orgRow), role: mem.role || "member" };
+  }
+
+  function listUserOrgs(scope, userId) {
+    need(userId, 401, "Giriş yapın");
+    const rows = q(`
+      SELECT o.*, m.role AS member_role,
+        (SELECT COUNT(*) FROM app_org_members m2 WHERE m2.scope=o.scope AND m2.org_id=o.id) AS member_count
+      FROM app_org_members m
+      JOIN app_orgs o ON o.scope=m.scope AND o.id=m.org_id
+      WHERE m.scope=? AND m.user_id=?
+      ORDER BY o.created DESC
+    `).all(scope, userId);
+    return rows.map((r) => pubOrg(r, { role: r.member_role || "member", memberCount: r.member_count || 1 }));
+  }
+
+  function createOrg(scope, userId, raw = {}) {
+    need(userId, 401, "Giriş yapın");
+    const name = String(raw?.name || "").trim().slice(0, 80);
+    need(name.length >= 2, 400, "Organizasyon adı en az 2 karakter olmalı");
+    const metaStr = sanitizeUserMeta(raw?.meta);
+    const total = q("SELECT COUNT(*) n FROM app_orgs WHERE scope=?").get(scope).n;
+    need(total < MAX_ORGS_PER_SCOPE, 409, "Bu uygulama en fazla 500 organizasyon destekliyor");
+    let slug = cleanOrgSlug(raw?.slug || name);
+    if (q("SELECT 1 FROM app_orgs WHERE scope=? AND slug=?").get(scope, slug)) {
+      slug = (slug.slice(0, 40) + "-" + randomBytes(2).toString("hex"));
+    }
+    const id = "org_" + randomUUID().replace(/-/g, "").slice(0, 16);
+    q("INSERT INTO app_orgs(scope,id,name,slug,owner_user_id,plan,meta,created,updated) VALUES(?,?,?,?,?,'free',?,datetime('now'),datetime('now'))")
+      .run(scope, id, name, slug, userId, metaStr);
+    q("INSERT INTO app_org_members(scope,org_id,user_id,role,created,updated) VALUES(?,?,?,'owner',datetime('now'),datetime('now'))")
+      .run(scope, id, userId);
+    const orgRow = q("SELECT * FROM app_orgs WHERE scope=? AND id=?").get(scope, id);
+    return { org: pubOrg(orgRow, { role: "owner", memberCount: 1 }), membership: { orgId: id, userId, role: "owner" } };
+  }
+
+  function listOrgMembers(scope, orgId, actorUserId) {
+    need(actorUserId, 401, "Giriş yapın");
+    need(validOrgId(orgId), 400, "Geçerli organizasyon kimliği gerekli");
+    const mem = getOrgMembership(scope, orgId, actorUserId);
+    need(mem, 403, "Bu organizasyonun üyesi değilsiniz");
+    const rows = q(`
+      SELECT m.user_id, m.role, m.created, u.email, u.name
+      FROM app_org_members m
+      JOIN app_users u ON u.scope=m.scope AND u.id=m.user_id
+      WHERE m.scope=? AND m.org_id=?
+      ORDER BY CASE m.role WHEN 'owner' THEN 0 WHEN 'admin' THEN 1 ELSE 2 END, m.created ASC
+    `).all(scope, orgId);
+    return rows.map((r) => ({ userId: r.user_id, email: r.email, name: r.name || "", role: r.role || "member", createdAt: r.created }));
+  }
+
+  function createOrgInvite(scope, orgId, actorUserId, raw = {}) {
+    need(actorUserId, 401, "Giriş yapın");
+    need(validOrgId(orgId), 400, "Geçerli organizasyon kimliği gerekli");
+    const mem = getOrgMembership(scope, orgId, actorUserId);
+    need(mem && (mem.role === "owner" || mem.role === "admin"), 403, "Davet oluşturmak için sahip veya yönetici yetkisi gerekli");
+    const role = String(raw?.role || "member").toLowerCase();
+    need(role === "member" || role === "admin", 400, "Davet rolü 'admin' veya 'member' olmalı");
+    const email = raw?.email ? String(raw.email).trim().toLowerCase() : "";
+    if (email) need(validEmail(email), 400, "Geçerli bir davet e-postası girin");
+    const hours = Math.max(1, Math.min(720, Number.isFinite(+raw?.expiresHours) ? Math.floor(+raw.expiresHours) : 168));
+    const activeCount = q("SELECT COUNT(*) n FROM app_org_invites WHERE scope=? AND org_id=? AND used_by=''").get(scope, orgId).n;
+    need(activeCount < MAX_ORG_INVITES, 409, "Bu organizasyonda en fazla 100 aktif davet olabilir");
+    const code = "inv_" + randomBytes(6).toString("hex");
+    const expiresAt = new Date(Date.now() + hours * 3600 * 1000).toISOString();
+    q("INSERT INTO app_org_invites(scope,code,org_id,email,role,created_by,expires_at,used_by,used_at,created) VALUES(?,?,?,?,?,?,?,'','',datetime('now'))")
+      .run(scope, code, orgId, email, role, actorUserId, expiresAt);
+    return { invite: { code, orgId, email: email || null, role, expiresAt } };
+  }
+
+  function listOrgInvites(scope, orgId, actorUserId) {
+    need(actorUserId, 401, "Giriş yapın");
+    need(validOrgId(orgId), 400, "Geçerli organizasyon kimliği gerekli");
+    const mem = getOrgMembership(scope, orgId, actorUserId);
+    need(mem && (mem.role === "owner" || mem.role === "admin"), 403, "Davetleri görmek için sahip veya yönetici yetkisi gerekli");
+    const nowIso = new Date().toISOString();
+    const rows = q("SELECT code, org_id, email, role, expires_at, created FROM app_org_invites WHERE scope=? AND org_id=? AND used_by='' ORDER BY created DESC").all(scope, orgId);
+    return rows.filter((r) => r.expires_at > nowIso).map((r) => ({ code: r.code, orgId: r.org_id, email: r.email || null, role: r.role, expiresAt: r.expires_at, createdAt: r.created }));
+  }
+
+  function revokeOrgInvite(scope, orgId, actorUserId, code) {
+    need(actorUserId, 401, "Giriş yapın");
+    need(validOrgId(orgId), 400, "Geçerli organizasyon kimliği gerekli");
+    const mem = getOrgMembership(scope, orgId, actorUserId);
+    need(mem && (mem.role === "owner" || mem.role === "admin"), 403, "Daveti iptal etmek için sahip veya yönetici yetkisi gerekli");
+    const r = q("DELETE FROM app_org_invites WHERE scope=? AND org_id=? AND code=?").run(scope, orgId, String(code || "").trim());
+    return { ok: true, deleted: r.changes > 0 };
+  }
+
+  function acceptOrgInvite(scope, userId, code) {
+    need(userId, 401, "Giriş yapın");
+    const cleanCode = String(code || "").trim();
+    need(/^inv_[a-f0-9]{12}$/i.test(cleanCode), 400, "Geçersiz davet kodu");
+    const inv = q("SELECT * FROM app_org_invites WHERE scope=? AND code=?").get(scope, cleanCode);
+    need(inv, 404, "Davet bulunamadı");
+    need(!inv.used_by, 410, "Bu davet kodu zaten kullanılmış");
+    need(Date.parse(inv.expires_at) > Date.now(), 410, "Bu davet kodunun süresi dolmuş");
+    const u = q("SELECT id, email FROM app_users WHERE scope=? AND id=?").get(scope, userId);
+    need(u, 401, "Kullanıcı bulunamadı");
+    if (inv.email && inv.email.toLowerCase() !== String(u.email || "").toLowerCase()) {
+      fail(403, "Bu davet farklı bir e-posta adresine tanımlanmış");
+    }
+    const existing = q("SELECT 1 FROM app_org_members WHERE scope=? AND org_id=? AND user_id=?").get(scope, inv.org_id, userId);
+    need(!existing, 409, "Zaten bu organizasyonun üyesisiniz");
+    const memberCount = q("SELECT COUNT(*) n FROM app_org_members WHERE scope=? AND org_id=?").get(scope, inv.org_id).n;
+    need(memberCount < MAX_ORG_MEMBERS, 409, "Organizasyon üye sınırına ulaştı");
+    const role = inv.role === "admin" ? "admin" : "member";
+    q("INSERT INTO app_org_members(scope,org_id,user_id,role,created,updated) VALUES(?,?,?,?,datetime('now'),datetime('now'))")
+      .run(scope, inv.org_id, userId, role);
+    q("UPDATE app_org_invites SET used_by=?, used_at=datetime('now') WHERE scope=? AND code=?").run(userId, scope, cleanCode);
+    const orgRow = q("SELECT * FROM app_orgs WHERE scope=? AND id=?").get(scope, inv.org_id);
+    return { org: pubOrg(orgRow, { role, memberCount: memberCount + 1 }), membership: { orgId: inv.org_id, userId, role } };
+  }
+
+  function updateOrgMemberRole(scope, orgId, actorUserId, targetUserId, nextRoleRaw) {
+    need(actorUserId, 401, "Giriş yapın");
+    need(validOrgId(orgId), 400, "Geçerli organizasyon kimliği gerekli");
+    const nextRole = String(nextRoleRaw || "").toLowerCase();
+    need(validOrgRole(nextRole), 400, "Geçerli rol 'owner', 'admin' veya 'member' olmalı");
+    const actor = getOrgMembership(scope, orgId, actorUserId);
+    need(actor && (actor.role === "owner" || actor.role === "admin"), 403, "Rol değiştirmek için sahip veya yönetici yetkisi gerekli");
+    const target = q("SELECT * FROM app_org_members WHERE scope=? AND org_id=? AND user_id=?").get(scope, orgId, targetUserId);
+    need(target, 404, "Üye bulunamadı");
+    if (actor.role === "admin" && (target.role !== "member" || nextRole !== "member")) {
+      fail(403, "Yönetici yalnızca üye rolünü yönetebilir; sahip/yönetici ataması için sahip yetkisi gerekli");
+    }
+    if (target.role === "owner" && nextRole !== "owner") {
+      const owners = q("SELECT COUNT(*) n FROM app_org_members WHERE scope=? AND org_id=? AND role='owner'").get(scope, orgId).n;
+      need(owners > 1, 409, "Organizasyonun son sahibinin rolü düşürülemez");
+    }
+    q("UPDATE app_org_members SET role=?, updated=datetime('now') WHERE scope=? AND org_id=? AND user_id=?")
+      .run(nextRole, scope, orgId, targetUserId);
+    return { ok: true, membership: { orgId, userId: targetUserId, role: nextRole } };
+  }
+
+  function removeOrgMember(scope, orgId, actorUserId, targetUserId) {
+    need(actorUserId, 401, "Giriş yapın");
+    need(validOrgId(orgId), 400, "Geçerli organizasyon kimliği gerekli");
+    const actor = getOrgMembership(scope, orgId, actorUserId);
+    need(actor, 403, "Bu organizasyonun üyesi değilsiniz");
+    const target = q("SELECT * FROM app_org_members WHERE scope=? AND org_id=? AND user_id=?").get(scope, orgId, targetUserId);
+    need(target, 404, "Üye bulunamadı");
+    const selfLeave = actorUserId === targetUserId;
+    if (!selfLeave) {
+      if (actor.role === "member") fail(403, "Üye çıkarmak için sahip veya yönetici yetkisi gerekli");
+      if (actor.role === "admin" && target.role !== "member") fail(403, "Yönetici yalnızca 'member' rolündeki üyeleri çıkarabilir");
+    }
+    if (target.role === "owner") {
+      const owners = q("SELECT COUNT(*) n FROM app_org_members WHERE scope=? AND org_id=? AND role='owner'").get(scope, orgId).n;
+      need(owners > 1, 409, "Organizasyonun son sahibi çıkarılamaz");
+    }
+    q("DELETE FROM app_org_members WHERE scope=? AND org_id=? AND user_id=?").run(scope, orgId, targetUserId);
+    return { ok: true, removed: true };
+  }
+
+  function countOrgs(scope) {
+    try { return q("SELECT COUNT(*) n FROM app_orgs WHERE scope=?").get(scope)?.n || 0; } catch { return 0; }
+  }
+
   // ---------- KV Deposu (app_data) ----------
   function kvKeys(kvScope) {
     return q("SELECT k, updated FROM app_data WHERE slug=? ORDER BY updated DESC LIMIT ?").all(kvScope, MAX_KV_KEYS);
@@ -375,28 +763,48 @@ export function registerAppBackend({ db, route, need, HttpErr, useAi, clientIp, 
     return q("SELECT collection AS name, COUNT(*) AS count, MAX(updated) AS updated FROM app_records WHERE scope=? GROUP BY collection ORDER BY collection ASC")
       .all(scope);
   }
-  function listRecords(scope, col, { limit = 200, offset = 0, where = null, ownerId = "", requireOwner = false } = {}) {
+  function resolveOrgAccess(scope, col, { ownerId = "", orgId = "" }) {
+    const orgScoped = Boolean(orgId || isOrgCollection(col));
+    if (!orgScoped) return { orgScoped: false, orgId: "", role: "" };
+    need(ownerId, 401, "Organizasyon verisine erişmek için giriş yapın");
+    need(validOrgId(orgId), 400, "Geçerli organizasyon kimliği (orgId) gerekli");
+    const mem = getOrgMembership(scope, orgId, ownerId);
+    need(mem, 403, "Bu organizasyonun üyesi değilsiniz");
+    return { orgScoped: true, orgId, role: mem.role };
+  }
+
+  function listRecords(scope, col, { limit = 200, offset = 0, where = null, ownerId = "", requireOwner = false, orgId = "" } = {}) {
     need(validCollection(col), 400, "Geçersiz koleksiyon adı");
+    const orgAcc = resolveOrgAccess(scope, col, { ownerId, orgId });
     const ownerOnly = Boolean(requireOwner || isPrivateCollection(col));
     if (ownerOnly) need(ownerId, 401, "Bu veriye erişmek için uygulama hesabıyla giriş yapın");
     const lim = Math.max(1, Math.min(MAX_LIST_LIMIT, Number.isFinite(+limit) ? Math.floor(+limit) : 200));
     const off = Math.max(0, Number.isFinite(+offset) ? Math.floor(+offset) : 0);
-    const rows = ownerOnly
-      ? q("SELECT id, data, owner_id, created, updated FROM app_records WHERE scope=? AND collection=? AND owner_id=? ORDER BY created DESC, rowid DESC").all(scope, col, ownerId)
-      : q("SELECT id, data, owner_id, created, updated FROM app_records WHERE scope=? AND collection=? ORDER BY created DESC, rowid DESC").all(scope, col);
+    let rows;
+    if (orgAcc.orgScoped && ownerOnly) {
+      rows = q("SELECT id, data, owner_id, org_id, created, updated FROM app_records WHERE scope=? AND collection=? AND org_id=? AND owner_id=? ORDER BY created DESC, rowid DESC").all(scope, col, orgAcc.orgId, ownerId);
+    } else if (orgAcc.orgScoped) {
+      rows = q("SELECT id, data, owner_id, org_id, created, updated FROM app_records WHERE scope=? AND collection=? AND org_id=? ORDER BY created DESC, rowid DESC").all(scope, col, orgAcc.orgId);
+    } else if (ownerOnly) {
+      rows = q("SELECT id, data, owner_id, org_id, created, updated FROM app_records WHERE scope=? AND collection=? AND owner_id=? ORDER BY created DESC, rowid DESC").all(scope, col, ownerId);
+    } else {
+      rows = q("SELECT id, data, owner_id, org_id, created, updated FROM app_records WHERE scope=? AND collection=? ORDER BY created DESC, rowid DESC").all(scope, col);
+    }
     let items = rows.map(toRecordObj);
     if (where && typeof where === "object" && !Array.isArray(where)) {
       items = items.filter((it) => matchesWhere(it, where));
     }
     return { items: items.slice(off, off + lim), total: items.length };
   }
-  function getRecord(scope, col, id, { ownerId = "", requireOwner = false } = {}) {
+  function getRecord(scope, col, id, { ownerId = "", requireOwner = false, orgId = "" } = {}) {
     need(validCollection(col), 400, "Geçersiz koleksiyon adı");
     need(validRecordId(id), 400, "Geçersiz kayıt kimliği");
+    const orgAcc = resolveOrgAccess(scope, col, { ownerId, orgId });
     const ownerOnly = Boolean(requireOwner || isPrivateCollection(col));
     if (ownerOnly) need(ownerId, 401, "Bu veriye erişmek için uygulama hesabıyla giriş yapın");
-    const row = q("SELECT id, data, owner_id, created, updated FROM app_records WHERE scope=? AND collection=? AND id=?").get(scope, col, id);
+    const row = q("SELECT id, data, owner_id, org_id, created, updated FROM app_records WHERE scope=? AND collection=? AND id=?").get(scope, col, id);
     if (!row) return null;
+    if (orgAcc.orgScoped && row.org_id !== orgAcc.orgId) return null;
     if (ownerOnly && row.owner_id !== ownerId) return null;
     return toRecordObj(row);
   }
@@ -404,13 +812,14 @@ export function registerAppBackend({ db, route, need, HttpErr, useAi, clientIp, 
     need(raw && typeof raw === "object" && !Array.isArray(raw), 400, "Kayıt gövdesi JSON nesnesi olmalı");
     const copy = {};
     for (const [k, v] of Object.entries(raw)) {
-      if (k === "__proto__" || k === "constructor" || k === "prototype" || k === "createdAt" || k === "updatedAt" || k === "ownerId" || k === "owner_id") continue;
+      if (k === "__proto__" || k === "constructor" || k === "prototype" || k === "createdAt" || k === "updatedAt" || k === "ownerId" || k === "owner_id" || k === "orgId" || k === "org_id") continue;
       copy[k] = v;
     }
     return copy;
   }
-  function createRecord(scope, col, raw, { ownerId = "", requireOwner = false } = {}) {
+  function createRecord(scope, col, raw, { ownerId = "", requireOwner = false, orgId = "" } = {}) {
     need(validCollection(col), 400, "Geçersiz koleksiyon adı");
+    const orgAcc = resolveOrgAccess(scope, col, { ownerId, orgId });
     const ownerOnly = Boolean(requireOwner || isPrivateCollection(col));
     if (ownerOnly) need(ownerId, 401, "Bu veriye kayıt eklemek için uygulama hesabıyla giriş yapın");
     const copy = sanitizePayload(raw);
@@ -419,28 +828,45 @@ export function registerAppBackend({ db, route, need, HttpErr, useAi, clientIp, 
     const serialized = JSON.stringify(copy);
     need(Buffer.byteLength(serialized, "utf8") <= MAX_VALUE_BYTES, 413, "Kayıt en fazla 64 KB olabilir");
     const total = q("SELECT COUNT(*) n FROM app_records WHERE scope=?").get(scope).n;
-    const exists = q("SELECT owner_id FROM app_records WHERE scope=? AND collection=? AND id=?").get(scope, col, id);
-    if (exists && exists.owner_id && exists.owner_id !== (ownerId || "")) {
+    const exists = q("SELECT owner_id, org_id FROM app_records WHERE scope=? AND collection=? AND id=?").get(scope, col, id);
+    if (exists && orgAcc.orgScoped && exists.org_id !== orgAcc.orgId) {
+      fail(403, "Bu kayıt başka bir organizasyona ait");
+    }
+    if (exists && !orgAcc.orgScoped && exists.owner_id && exists.owner_id !== (ownerId || "")) {
       fail(403, "Yalnızca kendi kaydınızı değiştirebilirsiniz");
+    }
+    if (exists && orgAcc.orgScoped) {
+      const privileged = orgAcc.role === "owner" || orgAcc.role === "admin";
+      if (!privileged && exists.owner_id && exists.owner_id !== ownerId) {
+        fail(403, "Üye yalnızca kendi oluşturduğu kaydı güncelleyebilir");
+      }
     }
     need(exists || total < MAX_RECORDS_PER_SCOPE, 409, "Bu uygulama en fazla 2000 kayıt saklayabilir");
     const finalOwner = exists ? (exists.owner_id || ownerId || "") : (ownerId || "");
+    const finalOrg = orgAcc.orgScoped ? orgAcc.orgId : (exists?.org_id || "");
     if (exists) {
-      q("UPDATE app_records SET data=?, owner_id=?, updated=datetime('now') WHERE scope=? AND collection=? AND id=?").run(serialized, finalOwner, scope, col, id);
+      q("UPDATE app_records SET data=?, owner_id=?, org_id=?, updated=datetime('now') WHERE scope=? AND collection=? AND id=?").run(serialized, finalOwner, finalOrg, scope, col, id);
     } else {
-      q("INSERT INTO app_records(scope,collection,id,data,owner_id,created,updated) VALUES(?,?,?,?,?,datetime('now'),datetime('now'))")
-        .run(scope, col, id, serialized, finalOwner);
+      q("INSERT INTO app_records(scope,collection,id,data,owner_id,org_id,created,updated) VALUES(?,?,?,?,?,?,datetime('now'),datetime('now'))")
+        .run(scope, col, id, serialized, finalOwner, finalOrg);
     }
-    return getRecord(scope, col, id, { ownerId: finalOwner, requireOwner: ownerOnly });
+    return getRecord(scope, col, id, { ownerId: finalOwner, requireOwner: ownerOnly, orgId: finalOrg });
   }
-  function updateRecord(scope, col, id, patch, { ownerId = "", requireOwner = false } = {}) {
+  function updateRecord(scope, col, id, patch, { ownerId = "", requireOwner = false, orgId = "" } = {}) {
     need(validCollection(col), 400, "Geçersiz koleksiyon adı");
     need(validRecordId(id), 400, "Geçersiz kayıt kimliği");
+    const orgAcc = resolveOrgAccess(scope, col, { ownerId, orgId });
     const ownerOnly = Boolean(requireOwner || isPrivateCollection(col));
     if (ownerOnly) need(ownerId, 401, "Bu veriyi güncellemek için uygulama hesabıyla giriş yapın");
-    const row = q("SELECT data, owner_id FROM app_records WHERE scope=? AND collection=? AND id=?").get(scope, col, id);
+    const row = q("SELECT data, owner_id, org_id FROM app_records WHERE scope=? AND collection=? AND id=?").get(scope, col, id);
     if (!row) return null;
-    if (row.owner_id && row.owner_id !== (ownerId || "")) {
+    if (orgAcc.orgScoped) {
+      if (row.org_id !== orgAcc.orgId) fail(403, "Bu kayıt başka bir organizasyona ait");
+      const privileged = orgAcc.role === "owner" || orgAcc.role === "admin";
+      if (!privileged && row.owner_id && row.owner_id !== ownerId) {
+        fail(403, "Üye yalnızca kendi oluşturduğu kaydı güncelleyebilir");
+      }
+    } else if (row.owner_id && row.owner_id !== (ownerId || "")) {
       fail(403, "Yalnızca kendi kaydınızı değiştirebilirsiniz");
     }
     const current = safeJsonParse(row.data, {}) || {};
@@ -450,23 +876,38 @@ export function registerAppBackend({ db, route, need, HttpErr, useAi, clientIp, 
     const serialized = JSON.stringify(merged);
     need(Buffer.byteLength(serialized, "utf8") <= MAX_VALUE_BYTES, 413, "Kayıt en fazla 64 KB olabilir");
     q("UPDATE app_records SET data=?, updated=datetime('now') WHERE scope=? AND collection=? AND id=?").run(serialized, scope, col, id);
-    return getRecord(scope, col, id, { ownerId: ownerId || row.owner_id || "", requireOwner: ownerOnly });
+    return getRecord(scope, col, id, { ownerId: ownerId || row.owner_id || "", requireOwner: ownerOnly, orgId: orgAcc.orgId });
   }
-  function deleteRecord(scope, col, id, { ownerId = "", requireOwner = false } = {}) {
+  function deleteRecord(scope, col, id, { ownerId = "", requireOwner = false, orgId = "" } = {}) {
     need(validCollection(col), 400, "Geçersiz koleksiyon adı");
     need(validRecordId(id), 400, "Geçersiz kayıt kimliği");
+    const orgAcc = resolveOrgAccess(scope, col, { ownerId, orgId });
     const ownerOnly = Boolean(requireOwner || isPrivateCollection(col));
     if (ownerOnly) need(ownerId, 401, "Bu veriyi silmek için uygulama hesabıyla giriş yapın");
-    const row = q("SELECT owner_id FROM app_records WHERE scope=? AND collection=? AND id=?").get(scope, col, id);
+    const row = q("SELECT owner_id, org_id FROM app_records WHERE scope=? AND collection=? AND id=?").get(scope, col, id);
     if (!row) return { ok: true, deleted: false };
-    if (row.owner_id && row.owner_id !== (ownerId || "")) {
+    if (orgAcc.orgScoped) {
+      if (row.org_id !== orgAcc.orgId) fail(403, "Bu kayıt başka bir organizasyona ait");
+      const privileged = orgAcc.role === "owner" || orgAcc.role === "admin";
+      if (!privileged && row.owner_id && row.owner_id !== ownerId) {
+        fail(403, "Üye yalnızca kendi oluşturduğu kaydı silebilir");
+      }
+    } else if (row.owner_id && row.owner_id !== (ownerId || "")) {
       fail(403, "Yalnızca kendi kaydınızı silebilirsiniz");
     }
     const r = q("DELETE FROM app_records WHERE scope=? AND collection=? AND id=?").run(scope, col, id);
     return { ok: true, deleted: r.changes > 0 };
   }
-  function clearCollection(scope, col, { ownerId = "", requireOwner = false } = {}) {
+  function clearCollection(scope, col, { ownerId = "", requireOwner = false, orgId = "" } = {}) {
     need(validCollection(col), 400, "Geçersiz koleksiyon adı");
+    const orgAcc = resolveOrgAccess(scope, col, { ownerId, orgId });
+    if (orgAcc.orgScoped) {
+      const privileged = orgAcc.role === "owner" || orgAcc.role === "admin";
+      const r = privileged
+        ? q("DELETE FROM app_records WHERE scope=? AND collection=? AND org_id=?").run(scope, col, orgAcc.orgId)
+        : q("DELETE FROM app_records WHERE scope=? AND collection=? AND org_id=? AND owner_id=?").run(scope, col, orgAcc.orgId, ownerId);
+      return { ok: true, deletedCount: r.changes };
+    }
     const ownerOnly = Boolean(requireOwner || isPrivateCollection(col));
     if (ownerOnly) {
       need(ownerId, 401, "Bu veriyi temizlemek için uygulama hesabıyla giriş yapın");
@@ -536,6 +977,90 @@ export function registerAppBackend({ db, route, need, HttpErr, useAi, clientIp, 
         if (appUser) logoutAllAppUserSessions(scope, appUser.id);
         return writeJson(res, 200, { ok: true });
       }
+      if (action === "change-password") {
+        if (req.method !== "POST") return writeJson(res, 405, { error: "Yöntem desteklenmiyor" });
+        if (useAi && clientIp) useAi("auth:" + clientIp(req), 200, false);
+        const appUser = getAppUserByToken(scope, bearerToken(req));
+        need(appUser, 401, "Geçersiz veya süresi dolmuş oturum");
+        const body = await readBody(req);
+        return writeJson(res, 200, changeAppUserPassword(scope, appUser.id, body));
+      }
+      if (action === "reset-request") {
+        if (req.method !== "POST") return writeJson(res, 405, { error: "Yöntem desteklenmiyor" });
+        if (useAi && clientIp) useAi("auth-rst:" + clientIp(req), 60, false);
+        const body = await readBody(req);
+        // Kamuya açık canlı uç noktada kod asla yanıta eklenmez
+        return writeJson(res, 200, requestAppPasswordReset(scope, body, { exposeCode: false }));
+      }
+      if (action === "reset-confirm") {
+        if (req.method !== "POST") return writeJson(res, 405, { error: "Yöntem desteklenmiyor" });
+        if (useAi && clientIp) useAi("auth-rst:" + clientIp(req), 60, false);
+        const body = await readBody(req);
+        return writeJson(res, 200, confirmAppPasswordReset(scope, body));
+      }
+      return writeJson(res, 404, { error: "Bulunamadı" });
+    } catch (e) {
+      const { code, msg } = errCodeMsg(e);
+      return writeJson(res, code, { error: msg });
+    }
+  }
+
+  // Yayındaki uygulamalar için /_org/... HTTP işleyicisi
+  async function serveAppOrg(req, res, app, subParts, { readBody }) {
+    const scope = "pub:" + app.slug;
+    try {
+      const appUser = getAppUserByToken(scope, bearerToken(req));
+      need(appUser, 401, "Organizasyon işlemleri için uygulama hesabıyla giriş yapın");
+      if (!subParts.length || !subParts[0]) {
+        if (req.method === "GET") return writeJson(res, 200, { orgs: listUserOrgs(scope, appUser.id) });
+        if (req.method === "POST") {
+          if (useAi && clientIp) useAi("org:" + clientIp(req), 120, false);
+          const body = await readBody(req);
+          return writeJson(res, 201, createOrg(scope, appUser.id, body));
+        }
+        return writeJson(res, 405, { error: "Yöntem desteklenmiyor" });
+      }
+      if (subParts.length === 1 && String(subParts[0]).toLowerCase() === "accept") {
+        if (req.method !== "POST") return writeJson(res, 405, { error: "Yöntem desteklenmiyor" });
+        if (useAi && clientIp) useAi("org:" + clientIp(req), 120, false);
+        const body = await readBody(req);
+        return writeJson(res, 200, acceptOrgInvite(scope, appUser.id, body?.code));
+      }
+      const orgId = decodeURIComponent(subParts[0]);
+      const section = String(subParts[1] || "").toLowerCase();
+      if (section === "members") {
+        if (subParts.length === 2) {
+          if (req.method !== "GET") return writeJson(res, 405, { error: "Yöntem desteklenmiyor" });
+          return writeJson(res, 200, { members: listOrgMembers(scope, orgId, appUser.id) });
+        }
+        if (subParts.length === 3) {
+          const targetId = decodeURIComponent(subParts[2]);
+          if (req.method === "PATCH" || req.method === "PUT") {
+            const body = await readBody(req);
+            return writeJson(res, 200, updateOrgMemberRole(scope, orgId, appUser.id, targetId, body?.role));
+          }
+          if (req.method === "DELETE") {
+            return writeJson(res, 200, removeOrgMember(scope, orgId, appUser.id, targetId));
+          }
+          return writeJson(res, 405, { error: "Yöntem desteklenmiyor" });
+        }
+      }
+      if (section === "invites") {
+        if (subParts.length === 2) {
+          if (req.method === "GET") return writeJson(res, 200, { invites: listOrgInvites(scope, orgId, appUser.id) });
+          if (req.method === "POST") {
+            if (useAi && clientIp) useAi("org-inv:" + clientIp(req), 120, false);
+            const body = await readBody(req);
+            return writeJson(res, 201, createOrgInvite(scope, orgId, appUser.id, body));
+          }
+          return writeJson(res, 405, { error: "Yöntem desteklenmiyor" });
+        }
+        if (subParts.length === 3) {
+          const code = decodeURIComponent(subParts[2]);
+          if (req.method === "DELETE") return writeJson(res, 200, revokeOrgInvite(scope, orgId, appUser.id, code));
+          return writeJson(res, 405, { error: "Yöntem desteklenmiyor" });
+        }
+      }
       return writeJson(res, 404, { error: "Bulunamadı" });
     } catch (e) {
       const { code, msg } = errCodeMsg(e);
@@ -555,7 +1080,8 @@ export function registerAppBackend({ db, route, need, HttpErr, useAi, clientIp, 
       }
       const col = decodeURIComponent(subParts[0]);
       const requireOwner = urlObj.searchParams.get("mine") === "1" || req.headers["x-gm-mine"] === "1" || isPrivateCollection(col);
-      const access = { ownerId: appUser?.id || "", requireOwner };
+      const orgId = String(urlObj.searchParams.get("orgId") || req.headers["x-gm-org"] || "").trim();
+      const access = { ownerId: appUser?.id || "", requireOwner, orgId };
       if (subParts.length === 1) {
         if (req.method === "GET") {
           const where = parseWhereParam(urlObj.searchParams.get("where"));
@@ -647,7 +1173,8 @@ export function registerAppBackend({ db, route, need, HttpErr, useAi, clientIp, 
   const previewAccess = (scope, col, req, url) => {
     const appUser = previewAppUser(scope, req);
     const requireOwner = url?.searchParams?.get("mine") === "1" || req?.headers?.["x-gm-mine"] === "1" || isPrivateCollection(col);
-    return { ownerId: appUser?.id || "", requireOwner };
+    const orgId = String(url?.searchParams?.get("orgId") || req?.headers?.["x-gm-org"] || "").trim();
+    return { ownerId: appUser?.id || "", requireOwner, orgId };
   };
 
   if (route) {
@@ -680,6 +1207,87 @@ export function registerAppBackend({ db, route, need, HttpErr, useAi, clientIp, 
       if (appUser) logoutAllAppUserSessions(scope, appUser.id);
       return { ok: true };
     });
+    route("POST", "/api/gmdb/preview/auth/change-password", ({ user, req, url, body }) => {
+      need(user, 401, "Giriş yapın");
+      const scope = previewScope(user, req, url);
+      const appUser = previewAppUser(scope, req);
+      need(appUser, 401, "Geçersiz veya süresi dolmuş oturum");
+      return changeAppUserPassword(scope, appUser.id, body);
+    });
+    route("POST", "/api/gmdb/preview/auth/reset-request", ({ user, req, url, body }) => {
+      need(user, 401, "Giriş yapın");
+      // Önizleme yalnızca yetkili geliştiriciye test kodu döndürür
+      return requestAppPasswordReset(previewScope(user, req, url), body, { exposeCode: true });
+    });
+    route("POST", "/api/gmdb/preview/auth/reset-confirm", ({ user, req, url, body }) => {
+      need(user, 401, "Giriş yapın");
+      return confirmAppPasswordReset(previewScope(user, req, url), body);
+    });
+
+    // Önizleme Organizasyon / RBAC / Davetler
+    route("GET", "/api/gmdb/preview/orgs", ({ user, req, url }) => {
+      need(user, 401, "Giriş yapın");
+      const scope = previewScope(user, req, url);
+      const appUser = previewAppUser(scope, req);
+      need(appUser, 401, "Önce uygulama hesabıyla giriş yapın");
+      return { orgs: listUserOrgs(scope, appUser.id) };
+    });
+    route("POST", "/api/gmdb/preview/orgs", ({ user, req, url, body }) => {
+      need(user, 401, "Giriş yapın");
+      const scope = previewScope(user, req, url);
+      const appUser = previewAppUser(scope, req);
+      need(appUser, 401, "Önce uygulama hesabıyla giriş yapın");
+      return createOrg(scope, appUser.id, body);
+    });
+    route("POST", "/api/gmdb/preview/orgs/accept", ({ user, req, url, body }) => {
+      need(user, 401, "Giriş yapın");
+      const scope = previewScope(user, req, url);
+      const appUser = previewAppUser(scope, req);
+      need(appUser, 401, "Önce uygulama hesabıyla giriş yapın");
+      return acceptOrgInvite(scope, appUser.id, body?.code);
+    });
+    route("GET", "/api/gmdb/preview/orgs/:orgId/members", ({ user, req, url, params }) => {
+      need(user, 401, "Giriş yapın");
+      const scope = previewScope(user, req, url);
+      const appUser = previewAppUser(scope, req);
+      need(appUser, 401, "Önce uygulama hesabıyla giriş yapın");
+      return { members: listOrgMembers(scope, decodeURIComponent(params.orgId), appUser.id) };
+    });
+    route("PATCH", "/api/gmdb/preview/orgs/:orgId/members/:userId", ({ user, req, url, params, body }) => {
+      need(user, 401, "Giriş yapın");
+      const scope = previewScope(user, req, url);
+      const appUser = previewAppUser(scope, req);
+      need(appUser, 401, "Önce uygulama hesabıyla giriş yapın");
+      return updateOrgMemberRole(scope, decodeURIComponent(params.orgId), appUser.id, decodeURIComponent(params.userId), body?.role);
+    });
+    route("DELETE", "/api/gmdb/preview/orgs/:orgId/members/:userId", ({ user, req, url, params }) => {
+      need(user, 401, "Giriş yapın");
+      const scope = previewScope(user, req, url);
+      const appUser = previewAppUser(scope, req);
+      need(appUser, 401, "Önce uygulama hesabıyla giriş yapın");
+      return removeOrgMember(scope, decodeURIComponent(params.orgId), appUser.id, decodeURIComponent(params.userId));
+    });
+    route("GET", "/api/gmdb/preview/orgs/:orgId/invites", ({ user, req, url, params }) => {
+      need(user, 401, "Giriş yapın");
+      const scope = previewScope(user, req, url);
+      const appUser = previewAppUser(scope, req);
+      need(appUser, 401, "Önce uygulama hesabıyla giriş yapın");
+      return { invites: listOrgInvites(scope, decodeURIComponent(params.orgId), appUser.id) };
+    });
+    route("POST", "/api/gmdb/preview/orgs/:orgId/invites", ({ user, req, url, params, body }) => {
+      need(user, 401, "Giriş yapın");
+      const scope = previewScope(user, req, url);
+      const appUser = previewAppUser(scope, req);
+      need(appUser, 401, "Önce uygulama hesabıyla giriş yapın");
+      return createOrgInvite(scope, decodeURIComponent(params.orgId), appUser.id, body);
+    });
+    route("DELETE", "/api/gmdb/preview/orgs/:orgId/invites/:code", ({ user, req, url, params }) => {
+      need(user, 401, "Giriş yapın");
+      const scope = previewScope(user, req, url);
+      const appUser = previewAppUser(scope, req);
+      need(appUser, 401, "Önce uygulama hesabıyla giriş yapın");
+      return revokeOrgInvite(scope, decodeURIComponent(params.orgId), appUser.id, decodeURIComponent(params.code));
+    });
 
     // Önizleme KV
     route("GET", "/api/gmdb/preview/data", ({ user, req, url }) => {
@@ -701,7 +1309,7 @@ export function registerAppBackend({ db, route, need, HttpErr, useAi, clientIp, 
       return kvDelete(previewScope(user, req, url), decodeURIComponent(params.key));
     });
 
-    // Önizleme Koleksiyon CRUD + Satır İzolasyonu
+    // Önizleme Koleksiyon CRUD + Satır & Organizasyon İzolasyonu
     route("GET", "/api/gmdb/preview/collections", ({ user, req, url }) => {
       need(user, 401, "Giriş yapın");
       return { collections: listCollections(previewScope(user, req, url)) };
@@ -773,7 +1381,21 @@ export function registerAppBackend({ db, route, need, HttpErr, useAi, clientIp, 
     getAppUserByToken,
     updateAppUserProfile,
     logoutAllAppUserSessions,
+    changeAppUserPassword,
+    requestAppPasswordReset,
+    confirmAppPasswordReset,
     countAppUsers,
+    getOrgMembership,
+    listUserOrgs,
+    createOrg,
+    listOrgMembers,
+    createOrgInvite,
+    listOrgInvites,
+    revokeOrgInvite,
+    acceptOrgInvite,
+    updateOrgMemberRole,
+    removeOrgMember,
+    countOrgs,
     kvKeys,
     kvGet,
     kvSet,
@@ -787,6 +1409,7 @@ export function registerAppBackend({ db, route, need, HttpErr, useAi, clientIp, 
     clearCollection,
     countRecords,
     serveAppAuth,
+    serveAppOrg,
     serveAppApi,
     serveAppData,
     publishedBackendScript,

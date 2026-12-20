@@ -348,12 +348,17 @@ const ContentReportDialog=p=>React.createElement(getGmDlLegal().ContentReportDia
 const AdminComplianceReports=p=>React.createElement(getGmDlLegal().AdminComplianceReports,p);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.52.7";
+const VERSION="9.52.8";
 const CHANGELOG=[
- {v:"9.52.7",date:"2026-12-20",items:[
+ {v:"9.52.8",date:"2026-12-20",items:[
   "Sahte ve tekrar eden kataloglar temizlendi (Faz 2): 200 prosedürel kartlık Mobil Lab galerisi kaldırılıp QR/telefon aktarımı hafif spectrum/mobile-transfer.js modülüne ayrıldı; 300 klon formluk sektör kataloğu (catalog/sector-studio/) kaldırıldı; Tasarım Kütüphanesi 100 tekrarlı örnekten 10 özgün yerleşim arketipine sadeleştirildi; sahte ödül/popüler kartları, şişirilmiş 5.400 tasarım sayacı, Saha Satış’taki akışsız canlı paylaşım/dinleme düğmeleri ve 168 ölü dosya (2,69 MB) temizlendi.",
   "Rotalar ve menüler sadeleştirildi (Faz 3): toplam görünüm sayısı 67’den 56’ya indirildi. Tasarım Kütüphanesi Şablonlar içine, Özel API ve MCP bağdaştırıcıları Bağlantılar sayfasına taşındı; eski v1.0/v2.0 sayfaları (#dunya, #paketler, #ai-destek, #olustur, #siparislerim, #plan, #kategori, #liste, #kuyruk) ROUTE_REDIRECTS ile güncel karşılıklarına yönlendirildi.",
-  "Ana sayfadaki “Kısayollar, özet ve son projeler” bölümü isteğe bağlı yüklenen (lazy) yapıya alındı ve tekrar eden vitrin bileşenleri ile 11 eski v1.0/v2.0 bileşen kaldırıldı. origin/main üzerindeki v9.52.3–v9.52.6 özellikleri (üretim harness, tam yığın Yayın Merkezi, Apple 50, Web Yakalama ve Oti düzeltmeleri) eksiksiz korundu."
+  "Ana sayfadaki “Kısayollar, özet ve son projeler” bölümü isteğe bağlı yüklenen (lazy) yapıya alındı ve tekrar eden vitrin bileşenleri ile 11 eski v1.0/v2.0 bileşen kaldırıldı. origin/main üzerindeki v9.52.3–v9.52.7 özellikleri (üretim harness, tam yığın Yayın Merkezi, Apple 50, Web Yakalama, Oti ve SaaS Faz 1 GitmappOrg/RBAC) eksiksiz korundu."
+ ]},
+ {v:"9.52.7",date:"2026-12-20",items:[
+  "SaaS Faz 1 — Çok kiracılı organizasyonlar (window.GitmappOrg), ekip daveti, rol bazlı erişim (owner/admin/member RBAC) ve şifre değiştirme/sıfırlama eklendi (server/app-backend.mjs, server/server.mjs /_org/*).",
+  "org_ ve team_ önekli koleksiyonlar sunucuda org_id ile izole edilir (başka organizasyon 403 alır; owner/admin tüm ekip kayıtlarını yönetir, member yalnızca kendi oluşturduğu kaydı düzenleyip silebilir). Şifre sıfırlama kodu SHA-256 özetli ve tek kullanımlıktır; kamuya açık canlı uç noktada kod asla dönmez.",
+  "Stüdyo önizleme köprüsü (spectrum/seven-tools.js), Headless Chromium doğrulayıcısı (server/runtime-verifier.mjs), bağımsız Node 22 + SQLite + Docker paketi (server/fullstack-bundle.mjs), Denetmen (saas-org-rbac) ve Yayın Merkezi metrikleri (gitmappOrgCount) güncellendi."
  ]},
  {v:"9.52.6",date:"2026-12-20",items:[
   "Web Yakalama adres çubuğu ve sekme daralma düzeni yenilendi: Yarım ve tablet genişliklerinde URL alanı artık sıkışmıyor, Teknik Alan sekmesi kesilmiyor.",

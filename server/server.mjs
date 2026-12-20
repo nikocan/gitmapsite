@@ -1682,6 +1682,7 @@ function serveApp(req, res, url, customApp = null) {
   }
   if (sub === "_data") return appData(req, res, a, subParts.slice(1).join("/"));
   if (sub === "_auth" && APP_BACKEND) return APP_BACKEND.serveAppAuth(req, res, a, subParts.slice(1), { readBody });
+  if (sub === "_org" && APP_BACKEND) return APP_BACKEND.serveAppOrg(req, res, a, subParts.slice(1), { readBody });
   if (sub === "_api" && APP_BACKEND) return APP_BACKEND.serveAppApi(req, res, a, subParts.slice(1), { readBody });
   if (sub === "_ai" && subParts.length === 2 && GMAI) return GMAI.serve(req, res, a, subParts[1], readBody);
   if (subParts.length > 0) { res.writeHead(404); return res.end(); }
@@ -4496,7 +4497,7 @@ const server = http.createServer(async (req, res) => {
   const isPublicDotSubmit = /^\/api\/dot-pages\/[^/]+\/submit$/.test(url.pathname);
   const cors = isPublicDotSubmit
     ? { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "Content-Type", "Access-Control-Allow-Methods": "POST,OPTIONS", "Access-Control-Max-Age": "600" }
-    : (origin && CFG.cors.includes(origin) ? { "Access-Control-Allow-Origin": origin, "Access-Control-Allow-Credentials": "true", Vary: "Origin", "Access-Control-Allow-Headers": "Authorization, Content-Type, X-Agent-Device-Token, X-GM-App-Token, X-GM-App-Scope, X-GM-Mine", "Access-Control-Allow-Methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS", "Access-Control-Max-Age": "600" } : {});
+    : (origin && CFG.cors.includes(origin) ? { "Access-Control-Allow-Origin": origin, "Access-Control-Allow-Credentials": "true", Vary: "Origin", "Access-Control-Allow-Headers": "Authorization, Content-Type, X-Agent-Device-Token, X-GM-App-Token, X-GM-App-Scope, X-GM-Mine, X-GM-Org", "Access-Control-Allow-Methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS", "Access-Control-Max-Age": "600" } : {});
   if (req.method === "OPTIONS") { res.writeHead(204, cors); return res.end(); }
   const sensitive = /^\/api\/(?:auth|me|billing|admin)(?:\/|$)/.test(url.pathname);
   const secHeaders = {
