@@ -99,7 +99,8 @@ test("v9.52.16 static contracts: @layer base, no mask killer, clean displayResea
   assert.match(sevenStudio, /data-more-bottom=\$\{chatAway\?"true":undefined\}/);
   assert.match(sevenStudio, /<div class=\$\{"ws-in"\+\(editing\?" design-composer":""\)\}>\$\{chatAway&&!focused&&html`<button type="button" class="gm-scroll-down"/);
   assert.doesNotMatch(sevenStudio, /<span>En sona git<\/span>/);
-  assert.match(sevenTools, /<span class="gm-live-dot-label">Oti<\/span>/);
+  assert.doesNotMatch(sevenTools, /<span class="gm-live-dot-label">Oti<\/span>/);
+  assert.match(sevenTools, /gm-call-glyph-start/);
   assert.match(sereneCss, /@property --gm-stream-fade-bottom/);
   assert.match(sereneCss, /animation-timeline:\s*scroll\(self block\)/);
   assert.match(flowCss, /\.ag-flow-step-detail,\s*\.ag-flow-code\s*\{\s*display:\s*inline-block;/);
@@ -190,10 +191,10 @@ test("v9.52.16 Headless Chrome E2E: primary button contrast, compact Oti pill, d
         const cs = getComputedStyle(btn);
         return { w: Math.round(r.width), h: Math.round(r.height), label: btn.textContent.trim(), color: cs.color, bg: cs.backgroundColor };
       })()`);
-      assert.equal(pill.label, "Oti", `Expected compact 'Oti' label in ${mode} mode`);
-      assert.ok(pill.h <= 38 && pill.h >= 34, `Expected compact height ~36px, got ${pill.h}`);
-      assert.ok(pill.w <= 96, `Expected compact width <=96px, got ${pill.w}`);
-      assert.equal(pill.color, "rgb(255, 255, 255)", `Expected white text on Oti pill in ${mode} mode`);
+      assert.equal(pill.label, "", `Expected icon-only button (no text) in ${mode} mode, got '${pill.label}'`);
+      assert.ok(pill.h <= 40 && pill.h >= 34, `Expected circular height ~36px, got ${pill.h}`);
+      assert.ok(pill.w <= 40 && pill.w >= 34, `Expected circular width ~36px, got ${pill.w}`);
+      assert.equal(pill.color, "rgb(255, 255, 255)", `Expected white icon/text color on call button in ${mode} mode`);
     }
 
     // 2. Verify @layer base no longer breaks .gm-sw-btn.primary contrast in dark & light mode
