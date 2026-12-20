@@ -283,8 +283,9 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
       const i = tabs.findIndex(t => t.id === active);
       setPair([active, tabs[i ? i-1 : 1].id]);
     }
+    const showStrip = tabs.length > 1 || split;
     return html`<div class="gm-web-desk" ref=${root}>
-      <div class="gm-web-strip">
+      ${showStrip && html`<div class="gm-web-strip">
         <div class="gm-web-tabs" role="group" aria-label="Web sekmeleri">
           ${tabs.map(t => html`<div key=${t.id} class="gm-web-tab" data-selected=${active===t.id}>
             <button type="button" aria-current=${active===t.id ? "page" : undefined} title=${t.title} onClick=${()=>select(t.id)}>${t.title}</button>
@@ -295,13 +296,15 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
         ${(wide || window.innerWidth>=760) && html`<button type="button" class="gm-web-pair" aria-pressed=${split} onClick=${compare}>
           <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor"><rect x="1" y="2" width="14" height="12" rx="2"/><path d="M8 2v12"/></svg>
           ${split ? "Tek görünüm" : "Yan yana"}</button>`}
-      </div>
+      </div>`}
       <div class="gm-web-panes">
         ${tabs.map(t => html`<div key=${t.id} data-web-id=${t.id} data-active=${active===t.id}
           hidden=${split ? !pair.includes(t.id) : active!==t.id}
           onFocusCapture=${()=>setActive(t.id)} onPointerDownCapture=${()=>setActive(t.id)}>
           <${WebTab} ...${props} navigationRef=${active===t.id ? props.navigationRef : null}
             initialUrl=${t.url} newTab=${url=>add(url,wide)}
+            onNewTab=${()=>add()} onCompare=${compare}
+            canCompare=${wide || window.innerWidth>=760} isSplit=${split} tabCount=${tabs.length}
             rename=${title=>setTabs(prev=>prev.map(item=>item.id===t.id ? {...item,title} : item))}/>
         </div>`)}
       </div>
@@ -362,6 +365,7 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
 
   function WebTab({
     initialUrl, rename, newTab,
+    onNewTab, onCompare, canCompare = false, isSplit = false, tabCount = 1,
     auth,
     openAuth,
     myApps = [],
@@ -373,6 +377,9 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
   }) {
     const [bookmarks, setBookmarks] = useState(() => readWebBookmarks());
     const [bmPopOpen, setBmPopOpen] = useState(false);
+    const [webPopover, setWebPopover] = useState(null);
+    const chromeHeadRef = useRef(null);
+    const popBaseId = useRef("ag-pop-" + Math.random().toString(36).slice(2, 8)).current;
     const [bmTitleDraft, setBmTitleDraft] = useState("");
     const [bmUrlDraft, setBmUrlDraft] = useState("");
     const [bmEditingId, setBmEditingId] = useState(null);
@@ -462,6 +469,29 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
     useEffect(()=>{
       rename(String(livePage?.title || shortHost(activeUrl) || results?.query || "Yeni sekme").slice(0,80));
     },[livePage?.title, activeUrl, results?.query]);
+    useEffect(()=>{
+      if (!webPopover && !bmPopOpen) return;
+      if (typeof document === "undefined" || typeof document.addEventListener !== "function") return;
+      const onDown = (e) => {
+        if (chromeHeadRef.current && !chromeHeadRef.current.contains(e.target)) {
+          setWebPopover(null);
+          setBmPopOpen(false);
+        }
+      };
+      const onKey = (e) => {
+        if (e.key === "Escape" && !e.defaultPrevented) {
+          e.preventDefault();
+          setWebPopover(null);
+          setBmPopOpen(false);
+        }
+      };
+      document.addEventListener("pointerdown", onDown);
+      document.addEventListener("keydown", onKey);
+      return () => {
+        document.removeEventListener("pointerdown", onDown);
+        document.removeEventListener("keydown", onKey);
+      };
+    },[webPopover, bmPopOpen]);
 
     function review(data, label, image = null) {
       const text = typeof data.excerpt === "string" ? data.excerpt.trim().slice(0,8000) : "";
@@ -720,6 +750,7 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
         setBmTitleDraft("");
         setBmUrlDraft("");
       }
+      setWebPopover("tools");
       setBmPopOpen(true);
     };
 
@@ -1696,13 +1727,21 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
 
     const referenceDisabled = !reference || reference.pending || savingStudio || !referenceGoal.trim() || (!reference.image && !reference.observations.length);
 
+    const officialHost = (() => {
+      if (!activeUrl || showResults || !/^https:\/\//i.test(activeUrl)) return "";
+      try {
+        const u = new URL(activeUrl);
+        return (!u.username && !u.password) ? u.hostname : "";
+      } catch { return ""; }
+    })();
+
     return html`
       <div class=${"ag-web-explorer" + (embedded ? " embedded" : "")}>
-        <div class="ag-chrome-head">
-          <form class="ag-web-bar ag-chrome-nav" onSubmit=${(e) => { e.preventDefault(); setBmPopOpen(false); navigate(typedUrl, true, device, false); }}>
+        <div class="ag-chrome-head" ref=${chromeHeadRef}>
+          <form class="ag-web-bar ag-chrome-nav" onSubmit=${(e) => { e.preventDefault(); setBmPopOpen(false); setWebPopover(null); navigate(typedUrl, true, device, false); }}>
             <div class="ag-chrome-navbtns">
               <button type="button" class="ag-chrome-btn" disabled=${histIdx <= 0} aria-label="Geri" title="Önceki sayfa" onClick=${() => navHistory(-1)}><${Icon} n="arrowLeft" s=${15}/></button>
-              <button type="button" class="ag-chrome-btn" disabled=${histIdx < 0 || histIdx >= history.length - 1} aria-label="İleri" title="Sonraki sayfa" onClick=${() => navHistory(1)}><${Icon} n="arrowRight" s=${15}/></button>
+              <button type="button" class="ag-chrome-btn ag-chrome-fwd" disabled=${histIdx < 0 || histIdx >= history.length - 1} aria-label="İleri" title="Sonraki sayfa" onClick=${() => navHistory(1)}><${Icon} n="arrowRight" s=${15}/></button>
               <button type="button" class="ag-chrome-btn" disabled=${!busy && !currentWebUrl} aria-label=${busy ? "Yüklemeyi durdur" : "Sayfayı yenile"} title=${busy ? "Durdur" : "Yenile"} onClick=${reloadOrStop}><${Icon} n=${busy ? "x" : "refresh"} s=${14}/></button>
             </div>
 
@@ -1711,6 +1750,11 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
                 <${Icon} n=${/^https:\/\//i.test(currentWebUrl) ? "lock" : "globe"} s=${13}/>
               </span>
               <input type="text" inputMode="text" spellCheck="false" autoCapitalize="none" autoCorrect="off" autoComplete="off" enterKeyHint="go" aria-label="Web adresi" placeholder="Web’de ara veya adres yaz" value=${typedUrl} onInput=${(e) => setTypedUrl(e.target.value)}/>
+              ${officialHost && html`
+                <a class="ag-chrome-ext" href=${activeUrl} target="_blank" rel="noopener noreferrer" aria-label=${officialHost + " · Sitenin kendi ekranında giriş yap"} title="Şifreni yalnızca sitenin kendi ekranında gir (oturum bilgilerin asistanla paylaşılmaz)">
+                  <${Icon} n="external" s=${13}/>
+                </a>
+              `}
               <button type="button" class="ag-chrome-star" data-saved=${!!activeBookmark} aria-pressed=${!!activeBookmark} aria-label=${activeBookmark ? "Yer imini düzenle veya kaldır" : "Yer imlerine ekle"} title=${activeBookmark ? "Sık kullanılanı düzenle" : "Yer imlerine ekle"} onClick=${toggleCurrentBookmark}>
                 <svg width="14" height="14" viewBox="0 0 24 24" fill=${activeBookmark ? "currentColor" : "none"} stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
@@ -1721,109 +1765,242 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
               </button>
             </div>
 
-            <div class="ag-chrome-navbtns">
-              <button type="button" class="ag-chrome-btn" aria-label=${fitPane ? "Mobil görünümüne geç" : device==="mobile" ? "Masaüstü görünümüne geç" : "Panele sığdır"}
-                title=${fitPane ? "Panele sığdırıldı · Mobil görünüme geç" : device==="mobile" ? "Mobil · Masaüstüne geç" : "Masaüstü · Panele sığdır"}
-                onClick=${()=>{
-                  const nextFit=!fitPane && device==="desktop";
-                  const next=fitPane ? "mobile" : "desktop";
-                  setFitPane(nextFit);
-                  setDevice(next);
-                  if (activeUrl && !embedFallback && next!==device) loadPage(activeUrl,false,next,false);
-                }}>
-                <${Icon} n=${fitPane ? "scan" : device==="mobile" ? "phone" : "monitor"} s=${15}/>
-              </button>
-              <button type="button" class="ag-chrome-btn" disabled=${showResults || busy || capturing || referencePicking || !activeUrl} aria-label="Bu sayfayı çoklu sayfa sırasına ekle" title="Çoklu sayfa birleştirme sırasına ekle" onClick=${() => magicCapture({ addToQueueOnly: true })}>
-                <${Icon} n="plus" s=${14}/>
+            <div class="ag-chrome-actions">
+              ${results && !showResults && html`<button class="ag-web-chip ag-results-back" type="button" onClick=${()=>{setShowResults(true);setReader(null);setTypedUrl(results.query)}}>Sonuçlar</button>`}
+              ${referencePicking && html`<button type="button" class="ag-web-chip is-picking" aria-pressed="true" aria-label="Tasarım seçimini bitir" onClick=${() => changeReferencePicking(false)}>Seçim · Bitir</button>`}
+              <button
+                type="button"
+                class=${"ag-chrome-pop-btn" + (webPopover === "tools" || referencePicking ? " is-open" : "")}
+                aria-expanded=${webPopover === "tools"}
+                aria-controls=${popBaseId + "-tools"}
+                aria-label="Tasarım ve sayfa araçları"
+                title="Tasarım seç, Asistanla incele, Görsel ekle, Görünüm ve Sık Kullanılanlar"
+                onClick=${() => { setBmPopOpen(false); setWebPopover(v => v === "tools" ? null : "tools"); }}
+              >
+                <${Icon} n="sliders" s=${14}/>
+                <span>Araçlar</span>
               </button>
               <button
                 type="button"
-                class="ag-magic-btn"
+                class=${"ag-magic-btn ag-dna-trigger" + (webPopover === "dna" ? " is-open" : "")}
                 data-active=${capturing}
-                disabled=${showResults || busy || capturing || referencePicking || !activeUrl}
+                disabled=${showResults || busy || !activeUrl}
                 aria-busy=${capturing}
-                aria-label="Sihirli Yakala ve DNA ile sayfayı Stüdyo'ya al"
-                title="Sayfanın tüm tasarım DNA’sını, bölümlerini ve stillerini yakala"
+                aria-expanded=${webPopover === "dna"}
+                aria-controls=${popBaseId + "-dna"}
+                aria-label="Tasarım DNA ve yakalama"
+                title="Sayfa DNA’sı, renkler, örnek HTML ve yakalama"
                 onPointerEnter=${() => setMagicHover(true)}
                 onPointerLeave=${() => setMagicHover(false)}
-                onClick=${() => magicCapture({ addToQueueOnly: false })}
+                onClick=${() => { setBmPopOpen(false); setWebPopover(v => v === "dna" ? null : "dna"); }}
               >
-                <${Icon} n="dna" s=${14}/>
-                <span>${capturing ? "Yakalanıyor…" : "DNA & Yakala"}</span>
+                ${livePage && !embedFallback && (livePage.colors || []).length > 0
+                  ? html`<span class="ag-dna-mini-dots" aria-hidden="true">${livePage.colors.slice(0, 3).map(hx => html`<i key=${hx} style=${{ background: hx }}></i>`)}</span>`
+                  : html`<${Icon} n="dna" s=${14}/>`}
+                <span>${capturing ? "…" : "DNA"}</span>
+                ${queue.length > 0 && html`<b class="ag-dna-qcount">${queue.length}</b>`}
               </button>
-              ${window.GitmappInfoHelp?.render?.("web",{compact:true})}
             </div>
           </form>
 
-          ${activeUrl&&!showResults&&/^https:\/\//i.test(activeUrl)&&!new URL(activeUrl).username&&!new URL(activeUrl).password&&html`<div class="gm-official">
-           <span>Şifreni yalnızca sitenin kendi ekranında gir.</span>
-           <a href=${activeUrl} target="_blank" rel="noopener noreferrer" title="Oturum bilgilerin asistanla paylaşılmaz">${new URL(activeUrl).hostname} · Giriş ↗</a>
-          </div>`}
-          ${bookmarks.length>0 && html`<div class="ag-bmbar" role="navigation" aria-label="Sık kullanılanlar">
-            <div class="ag-bmlist">
-              ${bookmarks.map((b) => {
-                const isCur = sameWebUrl(b.url, currentWebUrl);
-                const letter = (b.label || hostLabel(b.url)).charAt(0).toUpperCase();
-                return html`
-                  <span key=${b.id} class=${"ag-bm-item" + (isCur ? " active" : "")}>
-                    <button type="button" class="ag-bm-link" aria-current=${isCur ? "page" : undefined} title=${b.url} onClick=${() => { setBmPopOpen(false); loadPage(b.url, true, device, false); }}>
-                      <span class="ag-bm-mono" aria-hidden="true">${letter}</span>
-                      <span>${b.label}</span>
+          ${webPopover === "tools" && html`
+            <div id=${popBaseId + "-tools"} class="ag-web-popover" role="region" aria-label="Tasarım ve sayfa araçları">
+              <div class="ag-pop-group">
+                <span class="ag-pop-lbl">İncele ve Seç</span>
+                <div class="ag-pop-grid">
+                  ${livePage && !embedFallback && !showResults && html`
+                    <button type="button" class="ag-web-chip" aria-pressed=${referencePicking} disabled=${busy || capturing}
+                      onClick=${() => { setWebPopover(null); changeReferencePicking(!referencePicking); }}>
+                      <${Icon} n="cursor" s=${14}/><span>Tasarım seç</span>
                     </button>
-                    <button type="button" class="ag-bm-del" aria-label=${`${b.label} sık kullanılanını kaldır`} title="Kaldır" onClick=${(e) => { e.stopPropagation(); removeBookmarkById(b.id); }}>
-                      <${Icon} n="x" s=${11}/>
+                    <button type="button" class="ag-web-chip" disabled=${busy || referencePicking} title="Seçili metni veya sayfayı incele"
+                      onClick=${() => { setWebPopover(null); readPage(); }}>
+                      <${Icon} n="sparkles" s=${14}/><span>Asistanla incele</span>
                     </button>
-                  </span>
-                `;
-              })}
-            </div>
-            <button type="button" class=${"ag-bm-add" + (bmPopOpen ? " on" : "")} aria-expanded=${bmPopOpen} aria-label="Sık kullanılanları yönet veya ekle" title="Sık kullanılan ekle" onClick=${() => (bmPopOpen ? setBmPopOpen(false) : openBookmarkManager(null))}>
-              <${Icon} n="plus" s=${12}/><span>Ekle</span>
-            </button>
-          </div>`}
-
-          ${bmPopOpen && html`
-            <div class="ag-bmpop" role="dialog" aria-label="Sık kullanılanlar yöneticisi">
-              <div class="ag-bmpop-head">
-                <strong>${bmEditingId ? "Sık Kullanılanı Düzenle" : "Sık Kullanılanlara Ekle"}</strong>
-                <button type="button" class="ag-chrome-btn sm" aria-label="Kapat" onClick=${() => setBmPopOpen(false)}><${Icon} n="x" s=${13}/></button>
+                    <select class="ag-pop-select" aria-label="Seçim kapsamı" disabled=${referencePicking} value=${scope} onChange=${e => setScope(e.target.value)}>
+                      <option value="auto">Otomatik</option>
+                      <option value="element">Tek öğe</option>
+                      <option value="section">Bölüm</option>
+                    </select>
+                  `}
+                  <button type="button" class="ag-web-chip" onClick=${() => { setWebPopover(null); changeReferencePicking(false); openReference(); }}>
+                    <${Icon} n="image" s=${14}/><span>Görsel ekle</span>
+                  </button>
+                </div>
+                ${referencePicking && html`<p class="ag-pop-hint" role="status">Sayfada bir görsele veya bölüme dokun.</p>`}
               </div>
-              <form class="ag-bmpop-form" onSubmit=${saveBookmarkDraft}>
-                <input type="text" aria-label="Sık kullanılan adı" placeholder="Başlık (isteğe bağlı, ör. Stripe)" value=${bmTitleDraft} onInput=${(e) => setBmTitleDraft(e.target.value)}/>
-                <input type="text" inputMode="url" aria-label="Sık kullanılan adresi" placeholder="https://ornek.com" value=${bmUrlDraft} onInput=${(e) => setBmUrlDraft(e.target.value)}/>
-                <div class="ag-bmpop-acts">
-                  ${bmEditingId && html`<button type="button" class="btn g s" onClick=${() => { removeBookmarkById(bmEditingId); setBmPopOpen(false); }}>Kaldır</button>`}
-                  <button type="submit" class="btn s">${bmEditingId ? "Güncelle" : "Kaydet"}</button>
+
+              <div class="ag-pop-group">
+                <span class="ag-pop-lbl">Görünüm ve Sekmeler</span>
+                <div class="ag-pop-grid">
+                  <button type="button" class="ag-web-chip" aria-label=${fitPane ? "Mobil görünümüne geç" : device==="mobile" ? "Masaüstü görünümüne geç" : "Panele sığdır"}
+                    onClick=${()=>{
+                      const nextFit=!fitPane && device==="desktop";
+                      const next=fitPane ? "mobile" : "desktop";
+                      setFitPane(nextFit);
+                      setDevice(next);
+                      if (activeUrl && !embedFallback && next!==device) loadPage(activeUrl,false,next,false);
+                      setWebPopover(null);
+                    }}>
+                    <${Icon} n=${fitPane ? "scan" : device==="mobile" ? "phone" : "monitor"} s=${13}/>
+                    <span>${fitPane ? "Panele sığdır" : device==="mobile" ? "Mobil" : "Masaüstü"}</span>
+                  </button>
+                  ${onNewTab && html`<button type="button" class="ag-web-chip" disabled=${tabCount >= 6} onClick=${() => { setWebPopover(null); onNewTab(); }}>
+                    <${Icon} n="plus" s=${13}/><span>Yeni sekme</span>
+                  </button>`}
+                  ${canCompare && onCompare && html`<button type="button" class="ag-web-chip" aria-pressed=${isSplit} onClick=${() => { setWebPopover(null); onCompare(); }}>
+                    <${Icon} n="layers" s=${13}/><span>${isSplit ? "Tek görünüm" : "Yan yana"}</span>
+                  </button>`}
+                  ${officialHost && html`<a class="ag-web-chip" href=${activeUrl} target="_blank" rel="noopener noreferrer" onClick=${() => setWebPopover(null)}>
+                    <${Icon} n="external" s=${12}/><span>${officialHost} ↗</span>
+                  </a>`}
                 </div>
-              </form>
-              <div class="ag-bmpop-sec">
-                <span class="ag-bmpop-lbl">Önerilen siteler · istersen ekle</span>
-                <div class="ag-bm-sugs">
-                  ${WEB_SUGGESTIONS.map((s) => {
-                    const saved = bookmarks.some((b) => sameWebUrl(b.url, s.url));
-                    return html`
-                      <button key=${s.url} type="button" class=${"ag-bm-sug" + (saved ? " saved" : "")} aria-pressed=${saved} onClick=${() => toggleSuggestedBookmark(s)}>
-                        <${Icon} n=${saved ? "check" : "plus"} s=${11}/><span>${s.label}</span>
-                      </button>
-                    `;
-                  })}
+              </div>
+
+              <div class="ag-pop-group">
+                <span class="ag-pop-lbl">Sık Kullanılanlar</span>
+                <div class="ag-bmbar" role="navigation" aria-label="Sık kullanılanlar">
+                  <div class="ag-bmlist">
+                    ${bookmarks.length === 0
+                      ? html`<span class="ag-bm-empty">Sık kullanılanlar boş</span>`
+                      : bookmarks.map((b) => {
+                          const isCur = sameWebUrl(b.url, currentWebUrl);
+                          const letter = (b.label || hostLabel(b.url)).charAt(0).toUpperCase();
+                          return html`
+                            <span key=${b.id} class=${"ag-bm-item" + (isCur ? " active" : "")}>
+                              <button type="button" class="ag-bm-link" aria-current=${isCur ? "page" : undefined} title=${b.url} onClick=${() => { setBmPopOpen(false); setWebPopover(null); loadPage(b.url, true, device, false); }}>
+                                <span class="ag-bm-mono" aria-hidden="true">${letter}</span>
+                                <span>${b.label}</span>
+                              </button>
+                              <button type="button" class="ag-bm-del" aria-label=${`${b.label} sık kullanılanını kaldır`} title="Kaldır" onClick=${(e) => { e.stopPropagation(); removeBookmarkById(b.id); }}>
+                                <${Icon} n="x" s=${11}/>
+                              </button>
+                            </span>
+                          `;
+                        })}
+                  </div>
+                  <button type="button" class=${"ag-bm-add" + (bmPopOpen ? " on" : "")} aria-expanded=${bmPopOpen} aria-label="Sık kullanılanları yönet veya ekle" title="Sık kullanılan ekle" onClick=${() => (bmPopOpen ? setBmPopOpen(false) : openBookmarkManager(null))}>
+                    <${Icon} n="plus" s=${12}/><span>Ekle</span>
+                  </button>
                 </div>
+                ${bmPopOpen && html`
+                  <div class="ag-bmpop" role="dialog" aria-label="Sık kullanılanlar yöneticisi">
+                    <div class="ag-bmpop-head">
+                      <strong>${bmEditingId ? "Sık Kullanılanı Düzenle" : "Sık Kullanılanlara Ekle"}</strong>
+                      <button type="button" class="ag-chrome-btn sm" aria-label="Kapat" onClick=${() => setBmPopOpen(false)}><${Icon} n="x" s=${13}/></button>
+                    </div>
+                    <form class="ag-bmpop-form" onSubmit=${saveBookmarkDraft}>
+                      <input type="text" aria-label="Sık kullanılan adı" placeholder="Başlık (isteğe bağlı, ör. Stripe)" value=${bmTitleDraft} onInput=${(e) => setBmTitleDraft(e.target.value)}/>
+                      <input type="text" inputMode="url" aria-label="Sık kullanılan adresi" placeholder="https://ornek.com" value=${bmUrlDraft} onInput=${(e) => setBmUrlDraft(e.target.value)}/>
+                      <div class="ag-bmpop-acts">
+                        ${bmEditingId && html`<button type="button" class="btn g s" onClick=${() => { removeBookmarkById(bmEditingId); setBmPopOpen(false); }}>Kaldır</button>`}
+                        <button type="submit" class="btn s">${bmEditingId ? "Güncelle" : "Kaydet"}</button>
+                      </div>
+                    </form>
+                    <div class="ag-bmpop-sec">
+                      <span class="ag-bmpop-lbl">Önerilen siteler · istersen ekle</span>
+                      <div class="ag-bm-sugs">
+                        ${WEB_SUGGESTIONS.map((s) => {
+                          const saved = bookmarks.some((b) => sameWebUrl(b.url, s.url));
+                          return html`
+                            <button key=${s.url} type="button" class=${"ag-bm-sug" + (saved ? " saved" : "")} aria-pressed=${saved} onClick=${() => toggleSuggestedBookmark(s)}>
+                              <${Icon} n=${saved ? "check" : "plus"} s=${11}/><span>${s.label}</span>
+                            </button>
+                          `;
+                        })}
+                      </div>
+                    </div>
+                  </div>
+                `}
               </div>
             </div>
           `}
-        </div>
 
-        <div class="ag-reference-bar">
-          ${results && !showResults && html`<button class="ag-web-chip" type="button" onClick=${()=>{setShowResults(true);setReader(null);setTypedUrl(results.query)}}>Sonuçlar</button>`}
-          ${livePage && !embedFallback && !showResults && html`
-            <button type="button" class="ag-web-chip" disabled=${busy||referencePicking} onClick=${readPage} title="Seçili metni veya sayfayı incele"><${Icon} n="sparkles" s=${14}/> Asistanla incele</button>
-            <select aria-label="Seçim kapsamı" disabled=${referencePicking} value=${scope} onChange=${e=>setScope(e.target.value)}>
-              <option value="auto">Otomatik</option><option value="element">Tek öğe</option><option value="section">Bölüm</option>
-            </select>`}
-          ${livePage && !embedFallback && !showResults && html`<button type="button" class="ag-web-chip" aria-pressed=${referencePicking} disabled=${busy || capturing}
-            onClick=${() => changeReferencePicking(!referencePicking)}><${Icon} n="cursor" s=${14}/> Tasarım seç</button>`}
-          <button type="button" class="ag-web-chip" onClick=${() => { changeReferencePicking(false); openReference(); }}><${Icon} n="image" s=${14}/> Görsel ekle</button>
-          ${referencePicking && html`<span role="status">Sayfada bir görsele veya bölüme dokun.</span>`}
+          ${webPopover === "dna" && html`
+            <div id=${popBaseId + "-dna"} class="ag-web-popover" role="region" aria-label="Tasarım DNA ve yakalama">
+              ${livePage && !embedFallback && !showResults ? html`
+                <div class="ag-pop-group">
+                  <span class="ag-pop-lbl">Algılanan Tasarım Özellikleri</span>
+                  <div class="ag-live-dna-info">
+                    <div class="ag-live-swatches" aria-label="Algılanan renkler">
+                      ${(livePage.colors || []).slice(0, 6).map((hx) => html`
+                        <i key=${hx} class="ag-mini-swatch" style=${{ background: hx }} title=${hx}></i>
+                      `)}
+                    </div>
+                    ${(livePage.fonts || [])[0] && html`<span class="ag-dna-tag">${livePage.fonts[0]}${(livePage.weights || []).length ? ` · ${livePage.weights.slice(0, 4).join("/")}` : ""}</span>`}
+                    ${livePage.layout?.heroLayout && html`<span class="ag-dna-tag">${livePage.layout.heroLayout === "split" ? "İki Sütunlu Banner" : livePage.layout.heroLayout === "centered" ? "Ortalı Banner" : "Editoryal Kapak"}</span>`}
+                    ${(livePage.gradients || []).length > 0 && html`<span class="ag-dna-tag">Gradyan</span>`}
+                    ${(livePage.effects?.interactions || []).length > 0 && html`<span class="ag-dna-tag">${livePage.effects.interactions.length} hareket/efekt</span>`}
+                  </div>
+                </div>
+              ` : html`
+                <p class="ag-pop-hint">Önce bir web sayfası açarak renk, yazı tipi ve yerleşim DNA’sını inceleyebilirsin.</p>
+              `}
+
+              <div class="ag-pop-group ag-pop-stack">
+                <button type="button" class="btn s ag-live-use-btn" disabled=${busy || capturing || referencePicking || !activeUrl}
+                  onClick=${() => { setWebPopover(null); magicCapture({ addToQueueOnly: false }); }}>
+                  <${Icon} n="dna" s=${13}/>
+                  <span>${capturing ? "İnceleniyor…" : "Bu Sitenin Özellikleriyle Tasarla"}</span>
+                </button>
+                ${livePage && !embedFallback && !showResults && html`
+                  <button type="button" class="btn g s" disabled=${dnaSaving}
+                    onClick=${() => {
+                      setWebPopover(null);
+                      createDnaSampleTemplate({
+                        openNow: false,
+                        targetDna: {
+                          url: activeUrl,
+                          host: livePage.host || "",
+                          title: livePage.title || "",
+                          palette: {
+                            colors: (livePage.colors || []).map((hex) => ({ hex })),
+                            gradients: livePage.gradients || [],
+                            roles: {
+                              primary: (livePage.colors || [])[0] || "#4f8cff",
+                              accent: (livePage.colors || [])[1] || (livePage.colors || [])[0] || "#22c55e"
+                            }
+                          },
+                          typography: {
+                            fonts: (livePage.fonts || []).map((name) => ({ name })),
+                            weights: livePage.weights || []
+                          },
+                          layout: livePage.layout || {},
+                          effects: livePage.effects || {}
+                        },
+                        targetTitle: livePage.title || "",
+                        targetUrl: activeUrl
+                      });
+                    }}>
+                    <${Icon} n="dna" s=${13}/>
+                    <span>${dnaSaving ? "Oluşturuluyor…" : "DNA → Örnek HTML"}</span>
+                  </button>
+                `}
+                <button type="button" class="btn g s" disabled=${showResults || busy || capturing || referencePicking || !activeUrl}
+                  onClick=${() => magicCapture({ addToQueueOnly: true })}>
+                  <${Icon} n="plus" s=${13}/>
+                  <span>Çoklu sayfa sırasına ekle</span>
+                </button>
+              </div>
+
+              ${queue.length > 0 && html`
+                <div class="ag-pop-group" aria-label="Sıralı yakalanan sayfalar">
+                  <span class="ag-pop-lbl">Sıradaki Sayfalar (${queue.length})</span>
+                  <div class="ag-pop-queue">
+                    ${queue.map((q, i) => html`
+                      <span key=${q.id} class="ag-queue-chip">
+                        <span>${i + 1}. ${(q.title || q.url).slice(0, 22)}</span>
+                        <button type="button" aria-label=${(q.title || "Sayfa") + " sıradan çıkar"} onClick=${() => setQueue((prev) => prev.filter((x) => x.id !== q.id))}><${Icon} n="x" s=${11}/></button>
+                      </span>
+                    `)}
+                  </div>
+                  <button type="button" class="btn s" disabled=${bundling} onClick=${() => { setWebPopover(null); bundleQueueAndOpen(); }}>
+                    <${Icon} n="layers" s=${13}/> ${bundling ? "Birleştiriliyor…" : "Birleştir & Tasarla"}
+                  </button>
+                </div>
+              `}
+            </div>
+          `}
         </div>
         ${busy && html`<div class="ag-web-progress" role="progressbar" aria-label="Sayfa yükleniyor"><span></span></div>`}
 
@@ -2006,132 +2183,6 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
             `}
           </div>
         </div>
-
-        ${livePage && !embedFallback && !showResults && html`
-          <div class="ag-wy-tray" role="region" aria-label="Görseller, temalar ve dönüşüm araçları">
-            <div class="ag-wy-tray-top">
-              <div class="ag-wy-targets compact" role="group" aria-label="Dönüşüm hedefi">
-                ${[["site", "Web"], ["app", "Uygulama"], ["game", "Oyun"]].map(([k, lbl]) => html`
-                  <button key=${k} type="button" class=${"ag-wy-target-sm" + (targetKind === k ? " on" : "")} aria-pressed=${targetKind === k} onClick=${() => setTargetKind(k)}>${lbl}</button>
-                `)}
-              </div>
-              <div class="ag-wy-moods" role="group" aria-label="Tema havası">
-                ${WY_THEME_MOODS.map((m) => html`
-                  <button key=${m.id} type="button" class=${"ag-wy-mood" + (themeMood === m.id ? " on" : "")} aria-pressed=${themeMood === m.id} title=${m.hint} onClick=${() => setThemeMood(m.id)}>${m.label}</button>
-                `)}
-              </div>
-              <button type="button" class="ag-web-chip" aria-expanded=${visualsOpen} onClick=${() => setVisualsOpen((v) => !v)}>
-                <${Icon} n="image" s=${12}/> ${visualsOpen ? "Görselleri gizle" : `Görseller (${(livePage.images || []).length})`}
-              </button>
-            </div>
-
-            ${visualsOpen && ((livePage.images || []).length > 0 || (livePage.sections || []).length > 0) && html`
-              <div class="ag-wy-tray-body">
-                ${(livePage.sections || []).length > 0 && html`
-                  <div class="ag-wy-sections" aria-label="Algılanan tema ve bölümler">
-                    ${livePage.sections.slice(0, 6).map((sec) => html`
-                      <span key=${sec} class="ag-dna-tag">${sec}</span>
-                    `)}
-                  </div>
-                `}
-                ${(livePage.images || []).length > 0 && html`
-                  <div class="ag-wy-visuals" role="list" aria-label="Sayfa görselleri (sürükle bırak veya tek tıkla çevir)">
-                    ${livePage.images.slice(0, 10).map((img, idx) => html`
-                      <article
-                        key=${img.url + "-" + idx}
-                        class="ag-wy-vis-card"
-                        draggable="true"
-                        title="Stüdyo sohbetine sürükleyip bırakabilir veya tek tıkla dönüştürebilirsin"
-                        onDragStart=${(e) => {
-                          try {
-                            const payload = buildVisualDragPayload(img, targetKind);
-                            e.dataTransfer.setData(WEB_VISUAL_MIME, JSON.stringify(payload));
-                            e.dataTransfer.setData("text/plain", img.url);
-                            e.dataTransfer.effectAllowed = "copy";
-                          } catch {}
-                        }}
-                      >
-                        <img src=${img.url} alt=${img.alt || img.label} loading="lazy" referrerPolicy="no-referrer"/>
-                        <div class="ag-wy-vis-meta">
-                          <span title=${img.label}>${img.label}</span>
-                          <button type="button" class="ag-wy-vis-cta" disabled=${savingStudio} onClick=${() => convertVisualOneClick(img, targetKind)}>
-                            ${WY_TARGET_LABELS[targetKind]}’a çevir
-                          </button>
-                        </div>
-                      </article>
-                    `)}
-                  </div>
-                `}
-              </div>
-            `}
-          </div>
-          <div class="ag-live-dna-bar" role="region" aria-label="Önizlemedeki sitenin incelenen tasarım özellikleri">
-            <div class="ag-live-dna-info">
-              <div class="ag-live-swatches" aria-label="Algılanan renkler (kilitlemek için dokun)">
-                ${(livePage.colors || []).slice(0, 7).map((hx) => {
-                  const locked = lockedColors.includes(hx);
-                  return html`
-                    <button key=${hx} type="button" class=${"ag-mini-swatch" + (locked ? " locked" : "")} aria-pressed=${locked} aria-label=${`${hx} rengini ${locked ? "serbest bırak" : "palete kilitle"}`} title=${`${hx}${locked ? " (kilitli)" : " · kilitle"}`} onClick=${() => toggleLockedColor(hx)}>
-                      <i style=${{ background: hx }}></i>
-                    </button>
-                  `;
-                })}
-              </div>
-              ${(livePage.fonts || [])[0] && html`<span class="ag-dna-tag">${livePage.fonts[0]}${(livePage.weights || []).length ? ` · ${livePage.weights.slice(0, 4).join("/")}` : ""}</span>`}
-              ${livePage.layout?.heroLayout && html`<span class="ag-dna-tag">${livePage.layout.heroLayout === "split" ? "İki Sütunlu Banner" : livePage.layout.heroLayout === "centered" ? "Ortalı Banner" : "Editoryal Kapak"}</span>`}
-              ${(livePage.gradients || []).length > 0 && html`<span class="ag-dna-tag">Gradyan</span>`}
-              ${(livePage.effects?.interactions || []).length > 0 && html`<span class="ag-dna-tag">${livePage.effects.interactions.length} hareket/efekt</span>`}
-            </div>
-            <div style=${{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-              <button type="button" class="btn g s" disabled=${dnaSaving} onClick=${() => createDnaSampleTemplate({
-                openNow: false,
-                targetDna: {
-                  url: activeUrl,
-                  host: livePage.host || "",
-                  title: livePage.title || "",
-                  palette: {
-                    colors: activePaletteColors.map((hex) => ({ hex })),
-                    gradients: livePage.gradients || [],
-                    roles: {
-                      primary: activePaletteColors[0] || "#4f8cff",
-                      accent: activePaletteColors[1] || activePaletteColors[0] || "#22c55e"
-                    }
-                  },
-                  typography: {
-                    fonts: (livePage.fonts || []).map((name) => ({ name })),
-                    weights: livePage.weights || []
-                  },
-                  layout: livePage.layout || {},
-                  effects: livePage.effects || {}
-                },
-                targetTitle: livePage.title || "",
-                targetUrl: activeUrl
-              })}>
-                <${Icon} n="dna" s=${13}/>
-                <span>${dnaSaving ? "Oluşturuluyor…" : "DNA → Örnek HTML"}</span>
-              </button>
-              <button type="button" class="btn s ag-live-use-btn" disabled=${busy || capturing || referencePicking} onClick=${() => magicCapture({ addToQueueOnly: false })}>
-                <${Icon} n="dna" s=${13}/>
-                <span>${capturing ? "İnceleniyor…" : "Bu Sitenin Özellikleriyle Tasarla"}</span>
-              </button>
-            </div>
-          </div>
-        `}
-
-        ${queue.length > 0 && html`
-          <div class="ag-queue-bar" aria-label="Sıralı yakalanan sayfalar">
-            <span class="ag-live-badge">${queue.length} sayfa sırada</span>
-            ${queue.map((q, i) => html`
-              <span key=${q.id} class="ag-queue-chip">
-                <span>${i + 1}. ${(q.title || q.url).slice(0, 22)}</span>
-                <button type="button" aria-label=${(q.title || "Sayfa") + " sıradan çıkar"} onClick=${() => setQueue((prev) => prev.filter((x) => x.id !== q.id))}><${Icon} n="x" s=${11}/></button>
-              </span>
-            `)}
-            <button type="button" class="btn s" disabled=${bundling} onClick=${bundleQueueAndOpen}>
-              <${Icon} n="layers" s=${13}/> ${bundling ? "Birleştiriliyor…" : "Birleştir & Tasarla"}
-            </button>
-          </div>
-        `}
 
         ${reference && html`
           <div class="ag-cap-backdrop ag-reference-backdrop" onClick=${e => { if (e.target === e.currentTarget) closeReference(); }}>
