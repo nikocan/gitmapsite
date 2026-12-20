@@ -353,6 +353,9 @@ test("Dot mevcut OpenAI bağlantılarını kullanır ve anahtarları hesap sın�
   const loggedIn = await (await api("auth/login", { method: "POST", body: { email: admin.email, password } })).json();
   assert.equal((await api("admin/dot/state")).status, 401);
   assert.equal((await api("admin/dot/state", { token: member.token })).status, 403);
+  assert.equal((await api("admin/dot/live-token", { method: "POST" })).status, 401);
+  assert.equal((await api("admin/dot/live-token", { method: "POST", token: member.token })).status, 403);
+  assert.equal((await api("dot/live-token", { method: "POST" })).status, 401);
   assert.equal((await api("admin/dot/messages", { method: "DELETE" })).status, 401);
   assert.equal((await api("admin/dot/messages", { method: "DELETE", token: member.token })).status, 403);
   const state = await api("admin/dot/state", { token: loggedIn.token });
@@ -966,4 +969,110 @@ test("workView gerçek başarısızlık nedenlerini gösterir, hazır durumda ha
   assert.equal(dismissed.error, "");
   assert.equal(f.call("GET", "/work", { search: "?project=" + project.id }).status, null);
 });
+
+test("Gemini 4 Live /live-token: rol bazlı araç izolasyonu, activeFleetAgent ve hesap sınırları", async t => {
+  const db = new DatabaseSync(":memory:");
+  t.after(() => db.close());
+  db.exec(`
+    PRAGMA foreign_keys=ON;
+    CREATE TABLE users(id TEXT PRIMARY KEY, email TEXT, email_verified INT);
+    CREATE TABLE server_settings(k TEXT PRIMARY KEY, v TEXT);
+    CREATE TABLE agent_projects(id TEXT PRIMARY KEY, title TEXT);
+    CREATE TABLE user_keys(user_id TEXT, provider TEXT, enc TEXT, PRIMARY KEY(user_id, provider));
+  `);
+  db.prepare("INSERT INTO users VALUES(?,?,?)").run(admin.id, admin.email, 1);
+  db.prepare("INSERT INTO users VALUES(?,?,?)").run(other.id, other.email, 1);
+
+  const routes = new Map();
+  const captured = [];
+  const need = (cond, code, msg) => { if (!cond) throw Object.assign(new Error(msg), { code, status: code }); };
+  const platformGemini = "AIzaSyPlatformGeminiKey123456";
+  const platformOpenai = "sk-platform-openai-fixture-123";
+  const memberGemini = "AIzaSyMemberGeminiByok123456";
+  const memberOpenai = "sk-member-openai-byok-123456";
+
+  registerDot({
+    db,
+    need,
+    route: (m, p, fn) => routes.set(m + " " + p, fn),
+    keys: (user, provider) => provider === "gitmapp" ? [platformOpenai] : provider === "openai" && user?.id === other.id ? [memberOpenai] : [],
+    geminiKeys: (user, provider) => provider === "gitmapp" ? [platformGemini] : provider === "gemini" && user?.id === other.id ? [memberGemini] : [],
+    model: () => "gpt-realtime-2.1",
+    geminiModel: () => "gemini-4-live",
+    interval: 0,
+    clock: () => start,
+    isAdmin: user => user?.id === admin.id,
+    encKey: v => "e:" + v,
+    decKey: v => v.slice(2),
+    capabilities: { workspace: true, mail: true },
+    getFleetAgentSummary: id => id === "ecza-oti" ? { id: "ecza-oti", name: "EczaB2B", assistantName: "Oti", online: true } : null,
+    listFleetAgents: () => [{ id: "ecza-oti", name: "EczaB2B", app: { assistant: "Oti" }, online: true, counts: { open: 1 } }],
+    userPrefix: "/api/dot",
+    fetchImpl: async (url, init) => {
+      captured.push({ url, key: init.headers["x-goog-api-key"], body: JSON.parse(init.body) });
+      return Response.json({ name: "auth_tokens/tok-" + captured.length, expireTime: "2026-12-20T12:30:00.000Z" });
+    }
+  });
+
+  // 401 user-route auth gate (admin 401/403 verified against real server above)
+  await assert.rejects(
+    async () => routes.get("POST /api/dot/live-token")({ user: null, body: {}, url: new URL("http://localhost/api/dot/live-token") }),
+    { code: 401 }
+  );
+
+  // /state reports dual providers for gitmapp, single provider for BYOK
+  const statePlatform = routes.get("GET /api/dot/state")({ user: other, url: new URL("http://localhost/api/dot/state") });
+  assert.equal(statePlatform.voiceEngine, "gemini-live");
+  assert.equal(statePlatform.voice, true);
+  assert.deepEqual(statePlatform.voiceProviders, { geminiLive: true, openaiRealtime: true });
+
+  const stateGeminiByok = routes.get("GET /api/dot/state")({ user: other, url: new URL("http://localhost/api/dot/state?provider=gemini") });
+  assert.equal(stateGeminiByok.voiceEngine, "gemini-live");
+  assert.deepEqual(stateGeminiByok.voiceProviders, { geminiLive: true, openaiRealtime: false });
+
+  const stateOpenaiByok = routes.get("GET /api/dot/state")({ user: other, url: new URL("http://localhost/api/dot/state?provider=openai") });
+  assert.equal(stateOpenaiByok.voiceEngine, "openai-realtime");
+  assert.deepEqual(stateOpenaiByok.voiceProviders, { geminiLive: false, openaiRealtime: true });
+
+  // Admin /live-token includes admin tools & fleet agent context
+  const adminRes = await routes.get("POST /api/admin/dot/live-token")({
+    user: admin,
+    body: { voiceSessionId: "sess-adm-1", fleetAgentId: "ecza-oti", screen: "yonetim-komuta" },
+    url: new URL("http://localhost/api/admin/dot/live-token")
+  });
+  assert.equal(adminRes.provider, "gemini-live");
+  assert.equal(adminRes.model, "gemini-4-live");
+  assert.equal(adminRes.token, "auth_tokens/tok-1");
+  assert.equal(captured[0].key, platformGemini);
+  assert.match(captured[0].body.bidiGenerateContentSetup.systemInstruction.parts[0].text, /EczaB2B/);
+  const adminTools = captured[0].body.bidiGenerateContentSetup.tools[0].functionDeclarations.map(d => d.name);
+  assert.ok(adminTools.includes("mail_kutusu_getir"));
+
+  // Member /live-token with BYOK gemini uses member key and strips admin tools/context
+  const userRes = await routes.get("POST /api/dot/live-token")({
+    user: other,
+    body: { provider: "gemini", voiceSessionId: "sess-usr-1", fleetAgentId: "ecza-oti" },
+    url: new URL("http://localhost/api/dot/live-token")
+  });
+  assert.equal(userRes.provider, "gemini-live");
+  assert.equal(userRes.voiceAccount, "gemini");
+  assert.equal(captured[1].key, memberGemini);
+  assert.doesNotMatch(captured[1].body.bidiGenerateContentSetup.systemInstruction.parts[0].text, /ecza-oti/);
+  const userTools = captured[1].body.bidiGenerateContentSetup.tools[0].functionDeclarations.map(d => d.name);
+  assert.ok(!userTools.includes("mail_kutusu_getir"));
+  assert.ok(!userTools.includes("kod_oner"));
+
+  // Voice quota enforced on /live-token for non-admin users
+  const today = Math.floor(start / 86400000);
+  db.prepare("INSERT OR REPLACE INTO dot_voice_starts(user_id,day,count) VALUES(?,?,?)").run(other.id, today, 40);
+  await assert.rejects(
+    routes.get("POST /api/dot/live-token")({
+      user: other,
+      body: { provider: "gemini", voiceSessionId: "sess-usr-over-limit" },
+      url: new URL("http://localhost/api/dot/live-token")
+    }),
+    error => error.status === 429 && error.extra?.code === "voice_daily_limit"
+  );
+});
+
 
