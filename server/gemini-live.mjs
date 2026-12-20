@@ -180,11 +180,13 @@ function compatibleVoiceSetup(setup) {
   };
 }
 
-function makeGeminiError(message, { status = 502, code = "voice_provider_unavailable", retryable = false } = {}) {
+function makeGeminiError(message, { status = 502, code = "voice_provider_unavailable", retryable = false, retryAfter } = {}) {
   const err = new Error(message);
   err.status = status;
   err.code = code;
+  err.scope = "provider";
   err.retryable = retryable;
+  if (retryAfter !== undefined) err.retryAfter = retryAfter;
   return err;
 }
 

@@ -562,8 +562,8 @@ const server = http.createServer(async (req, res) => {
           let rows;
           if (orgScoped && ownerOnly) rows = q("SELECT id, data, owner_id, org_id, created, updated FROM app_records WHERE collection=? AND org_id=? AND owner_id=? ORDER BY created DESC, rowid DESC").all(col, reqOrgId, uid);
           else if (orgScoped) rows = q("SELECT id, data, owner_id, org_id, created, updated FROM app_records WHERE collection=? AND org_id=? ORDER BY created DESC, rowid DESC").all(col, reqOrgId);
-          else if (ownerOnly) rows = q("SELECT id, data, owner_id, org_id, created, updated FROM app_records WHERE collection=? AND owner_id=? ORDER BY created DESC, rowid DESC").all(col, uid);
-          else rows = q("SELECT id, data, owner_id, org_id, created, updated FROM app_records WHERE collection=? ORDER BY created DESC, rowid DESC").all(col);
+          else if (ownerOnly) rows = q("SELECT id, data, owner_id, org_id, created, updated FROM app_records WHERE collection=? AND org_id='' AND owner_id=? ORDER BY created DESC, rowid DESC").all(col, uid);
+          else rows = q("SELECT id, data, owner_id, org_id, created, updated FROM app_records WHERE collection=? AND org_id='' ORDER BY created DESC, rowid DESC").all(col);
           let items = rows.map(toRec);
           if (where && typeof where === "object") items = items.filter((it) => matchesWhere(it, where));
           return sendJson(res, 200, { items: items.slice(off, off + lim), total: items.length });
@@ -577,6 +577,7 @@ const server = http.createServer(async (req, res) => {
           const exists = q("SELECT owner_id, org_id FROM app_records WHERE collection=? AND id=?").get(col, id);
           if (exists && orgScoped && exists.org_id !== reqOrgId) fail(403, "Bu kayıt başka bir organizasyona ait");
           if (exists && orgScoped && !orgPriv && exists.owner_id && exists.owner_id !== uid) fail(403, "Üye yalnızca kendi kaydını güncelleyebilir");
+          if (exists && !orgScoped && exists.org_id) fail(403, "Bu kayıt bir organizasyona ait");
           if (exists && !orgScoped && exists.owner_id && exists.owner_id !== uid) fail(403, "Yalnızca kendi kaydınızı değiştirebilirsiniz");
           if (!exists && q("SELECT COUNT(*) n FROM app_records").get().n >= MAX_RECORDS) fail(409, "Kayıt sınırı doldu");
           if (!exists && orgScoped && reqOrgId && APP_PLANS.length) {
@@ -595,10 +596,10 @@ const server = http.createServer(async (req, res) => {
           const r = orgScoped
             ? (orgPriv ? q("DELETE FROM app_records WHERE collection=? AND org_id=?").run(col, reqOrgId) : q("DELETE FROM app_records WHERE collection=? AND org_id=? AND owner_id=?").run(col, reqOrgId, uid))
             : ownerOnly
-              ? q("DELETE FROM app_records WHERE collection=? AND owner_id=?").run(col, uid)
+              ? q("DELETE FROM app_records WHERE collection=? AND org_id='' AND owner_id=?").run(col, uid)
               : uid
-                ? q("DELETE FROM app_records WHERE collection=? AND (owner_id='' OR owner_id=?)").run(col, uid)
-                : q("DELETE FROM app_records WHERE collection=? AND owner_id=''").run(col);
+                ? q("DELETE FROM app_records WHERE collection=? AND org_id='' AND (owner_id='' OR owner_id=?)").run(col, uid)
+                : q("DELETE FROM app_records WHERE collection=? AND org_id='' AND owner_id=''").run(col);
           return sendJson(res, 200, { ok: true, deletedCount: r.changes });
         }
         return sendJson(res, 405, { error: "Yöntem desteklenmiyor" });
@@ -608,7 +609,7 @@ const server = http.createServer(async (req, res) => {
         if (!validId(id)) fail(400, "Geçersiz kayıt kimliği");
         if (req.method === "GET") {
           const row = q("SELECT id, data, owner_id, org_id, created, updated FROM app_records WHERE collection=? AND id=?").get(col, id);
-          if (!row || (orgScoped && row.org_id !== reqOrgId) || (ownerOnly && row.owner_id !== uid)) return sendJson(res, 404, { error: "Kayıt bulunamadı" });
+          if (!row || (orgScoped && row.org_id !== reqOrgId) || (!orgScoped && row.org_id) || (ownerOnly && row.owner_id !== uid)) return sendJson(res, 404, { error: "Kayıt bulunamadı" });
           return sendJson(res, 200, { item: toRec(row) });
         }
         if (req.method === "PUT" || req.method === "PATCH") {
@@ -617,7 +618,8 @@ const server = http.createServer(async (req, res) => {
           if (orgScoped) {
             if (row.org_id !== reqOrgId) fail(403, "Bu kayıt başka bir organizasyona ait");
             if (!orgPriv && row.owner_id && row.owner_id !== uid) fail(403, "Üye yalnızca kendi kaydını güncelleyebilir");
-          } else if (row.owner_id && row.owner_id !== uid) fail(403, "Yalnızca kendi kaydınızı değiştirebilirsiniz");
+          } else if (row.org_id) fail(403, "Bu kayıt bir organizasyona ait");
+          else if (row.owner_id && row.owner_id !== uid) fail(403, "Yalnızca kendi kaydınızı değiştirebilirsiniz");
           const patch = sanitizeObj(await readJson(req)); delete patch.id;
           const merged = { ...(safeJson(row.data, {}) || {}), ...patch, id };
           const serialized = JSON.stringify(merged);
@@ -631,7 +633,8 @@ const server = http.createServer(async (req, res) => {
           if (orgScoped) {
             if (row.org_id !== reqOrgId) fail(403, "Bu kayıt başka bir organizasyona ait");
             if (!orgPriv && row.owner_id && row.owner_id !== uid) fail(403, "Üye yalnızca kendi kaydını silebilir");
-          } else if (row.owner_id && row.owner_id !== uid) fail(403, "Yalnızca kendi kaydınızı silebilirsiniz");
+          } else if (row.org_id) fail(403, "Bu kayıt bir organizasyona ait");
+          else if (row.owner_id && row.owner_id !== uid) fail(403, "Yalnızca kendi kaydınızı silebilirsiniz");
           q("DELETE FROM app_records WHERE collection=? AND id=?").run(col, id);
           return sendJson(res, 200, { ok: true, deleted: true });
         }
@@ -647,7 +650,7 @@ const server = http.createServer(async (req, res) => {
       if (!rt) return sendJson(res, 404, { ok: false, error: "Rota bulunamadı." });
       const reqMethod = String(req.method || "POST").toUpperCase();
       if (rt.method !== "*" && reqMethod !== rt.method) return sendJson(res, 405, { ok: false, error: "Bu rota yalnızca " + rt.method + " metodunu kabul eder." });
-      const fnUser = getAuthUser(req);
+      const fnUser = authUser(req);
       const fnOrgId = String(req.headers["x-gm-org"] || url.searchParams.get("orgId") || "").trim();
       const fnMem = (fnUser && fnOrgId) ? getOrgMem(fnOrgId, fnUser.id) : null;
       if (rt.authMode === "user" && !fnUser) return sendJson(res, 401, { ok: false, error: "Bu rota için kullanıcı girişi gerekli." });
@@ -800,7 +803,7 @@ const server = http.createServer(async (req, res) => {
         }
         return sendJson(res, 200, { received: true, processed: true });
       }
-      const bUser = getAuthUser(req);
+      const bUser = authUser(req);
       if (!bUser) return sendJson(res, 401, { ok: false, error: "Giriş yapın." });
       const bOrgId = String(req.headers["x-gm-org"] || url.searchParams.get("orgId") || "").trim();
       const bMem = bOrgId ? getOrgMem(bOrgId, bUser.id) : null;
@@ -926,9 +929,10 @@ test("bağımsız full-stack sunucu: /health, /, /_auth/*, /_api/my_* izolasyonu
   assert.match(String(page.data), /window\\.GitmappFn=fn/);
   assert.match(String(page.data), /window\\.GitmappBilling=billing/);
 
-  // Tanımsız özel API rotası 404 & faturalandırma planları 200
+  // Tanımsız özel API rotası 404, faturalandırma planları 200 ve yetkisiz durum 401 (authUser ReferenceError olmamalı)
   assert.equal((await req("POST", "/_fn/olmayan-rota", { body: {} })).status, 404);
   assert.equal((await req("GET", "/_billing/plans")).status, 200);
+  assert.equal((await req("GET", "/_billing/status")).status, 401);
 
   // Girişsiz özel koleksiyon 401
   assert.equal((await req("GET", "/_api/my_records")).status, 401);
@@ -1330,7 +1334,7 @@ export function registerFullstackBundle({ db, route, need, ownApp, ghApi, slugif
     need(user.github_token && user.github_login, 412, "Önce GitHub hesabını bağla (Bağlantılar › GitHub).");
     const app = ownApp(user, params.id);
     const existingSlug = app.github_repo && String(app.github_repo).match(/github\.com\/([^/]+)\/([^/]+?)(?:\.git)?$/i);
-    const repoOwner = existingSlug ? existingSlug[1] : user.github_login;
+    let repoOwner = existingSlug ? existingSlug[1] : user.github_login;
     const repoName = existingSlug ? existingSlug[2] : "gitmapp-" + (app.slug || slugify(app.title || "uygulama"));
 
     let repo = await ghApi(user.github_token, "GET", `/repos/${repoOwner}/${repoName}`);
@@ -1342,6 +1346,7 @@ export function registerFullstackBundle({ db, route, need, ownApp, ghApi, slugif
         auto_init: false,
       });
       need(repo.ok, 502, "GitHub deposu oluşturulamadı: " + (repo.data?.message || repo.status));
+      repoOwner = repo.data?.owner?.login || user.github_login;
     } else {
       need(repo.ok, 502, "GitHub deposuna erişilemedi: " + (repo.data?.message || repo.status));
     }

@@ -300,7 +300,7 @@ export function analyzeLocalBranchRelations(db, appId, { into = "main", hidden =
   };
 }
 
-export function registerVersions({ db, route, ownApp, need, ghApi, slugify, confirmRemoteCommit, userById }) {
+export function registerVersions({ db, route, ownApp, need, ghApi, slugify, confirmRemoteCommit, userById, appHost = "app.gitmapp.com" }) {
   db.exec(`
     CREATE TABLE IF NOT EXISTS project_git_remotes (
       app_id TEXT PRIMARY KEY REFERENCES apps(id) ON DELETE CASCADE, url TEXT NOT NULL);
@@ -633,7 +633,7 @@ export function registerVersions({ db, route, ownApp, need, ghApi, slugify, conf
         last: last ? { sha:last.sha, message:last.message, date:last.created, author:null } : null,
         commits: own.slice(0, isDefault ? 8 : Math.min(ahead, 8)).map(c => ({ sha:c.sha, message:c.message, date:c.created, author:null })), pr: isDefault ? null : localPrForBranch(app.id, name) };
     });
-    const live = app.pages_url || (app.status === "published" && app.slug ? "https://" + app.slug + ".app.gitmapp.com" : null);
+    const live = app.pages_url || (app.status === "published" && app.slug ? "https://" + appHost + "/" + app.slug : null);
     return { source:"gitmapp", repo:null, defaultBranch:"main", branches, pulls: localPulls(app.id),
       pipeline:{ commit: branches.find(b => b.isDefault)?.last || null,
         saved: app.updated || null, published: app.published_at || null, status: app.status || "draft", live, runs:[], deployments:[] } };

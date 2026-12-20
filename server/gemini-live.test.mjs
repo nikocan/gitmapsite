@@ -293,5 +293,5 @@ test("spectrum/dot-live.js PCM dönüştürücüleri ve dot.js bağlantısı do�
   assert.match(dotSrc, /async function startGeminiLiveVoice\(/);
   assert.match(dotSrc, /request\("POST", "\/live-token"/);
   assert.match(dotSrc, /window\.GitmappGeminiLive\.connect\(/);
-  assert.match(dotSrc, /callTool\(\{ name: call\.name, arguments: JSON\.stringify\(call\.args \|\| \{\}\) \}\)/);
+  assert.match(dotSrc, /callTool\(\{ call_id: safeCallId, name: call\.name, arguments: JSON\.stringify\(call\.args \|\| \{\}\) \}\)/);
 });

@@ -148,6 +148,8 @@ export function registerHostingerDeploy({
   appHost = "app.gitmapp.com",
   fetchImpl = globalThis.fetch,
   allowLocal = false,
+  getAppFunctions = null,
+  getAppBilling = null,
   scriptPath = path.resolve(process.cwd(), "scripts/setup-hostinger-vps.sh")
 }) {
   const q = (sql) => db.prepare(sql);
@@ -208,20 +210,30 @@ export function registerHostingerDeploy({
         lastDeployAt: null
       };
     }
-    const env = safeDecryptJson(row.env_enc, decKey);
     const sameApp = !appId || row.app_id === appId;
+    const env = sameApp ? safeDecryptJson(row.env_enc, decKey) : {};
     return {
       vpsIp: row.vps_ip || "",
       agentUrl: row.agent_url || "",
       secretSet: !!row.secret_enc,
       domain: sameApp ? row.domain || "" : "",
-      supabaseUrl: env.NEXT_PUBLIC_SUPABASE_URL || "",
-      supabaseAnonKeySet: !!env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
-      supabaseServiceKeySet: !!env.SUPABASE_SERVICE_ROLE_KEY,
-      envKeys: Object.keys(env),
+      supabaseUrl: sameApp ? (env.NEXT_PUBLIC_SUPABASE_URL || "") : "",
+      supabaseAnonKeySet: sameApp ? !!env.NEXT_PUBLIC_SUPABASE_ANON_KEY : false,
+      supabaseServiceKeySet: sameApp ? !!env.SUPABASE_SERVICE_ROLE_KEY : false,
+      envKeys: sameApp ? Object.keys(env) : [],
       lastUrl: sameApp ? row.last_url || null : null,
       lastStatus: sameApp ? row.last_status || null : null,
       lastDeployAt: sameApp ? row.last_deploy_at || null : null
+    };
+  }
+
+  function fnOpts(appId) {
+    const api = typeof getAppFunctions === "function" ? getAppFunctions() : null;
+    const billApi = typeof getAppBilling === "function" ? getAppBilling() : null;
+    return {
+      routes: api?.listRoutes ? api.listRoutes(appId) : [],
+      secretKeys: api?.listSecrets ? api.listSecrets(appId).map((s) => s.key) : [],
+      plans: billApi?.listPlans ? billApi.listPlans(appId) : [],
     };
   }
 
@@ -265,7 +277,7 @@ export function registerHostingerDeploy({
     need(login, 412, "GitHub kullanıcı adı bulunamadı; GitHub bağlantını yenile.");
 
     const existingSlug = app.github_repo && String(app.github_repo).match(/github\.com\/([^/]+)\/([^/]+?)(?:\.git)?$/i);
-    const repoOwner = existingSlug ? existingSlug[1] : login;
+    let repoOwner = existingSlug ? existingSlug[1] : login;
     const repoName = existingSlug ? existingSlug[2] : "gitmapp-" + (app.slug || slugify(app.title || "uygulama"));
 
     emit({ type: "log", line: `GitHub deposu kontrol ediliyor: ${repoOwner}/${repoName}` });
@@ -279,6 +291,7 @@ export function registerHostingerDeploy({
         auto_init: false
       });
       need(repo.ok, 502, "GitHub deposu oluşturulamadı: " + (repo.data?.message || repo.status));
+      repoOwner = repo.data?.owner?.login || login;
     } else {
       need(repo.ok, 502, "GitHub deposuna erişilemedi: " + (repo.data?.message || repo.status));
     }
@@ -286,7 +299,7 @@ export function registerHostingerDeploy({
     const fullstack = opts.mode === "fullstack" || (opts.mode !== "static" && appUsesFullstackBackend(app.html));
     if (fullstack) {
       emit({ type: "log", line: "Full-stack Node.js 22 + SQLite + GitmappAuth Docker paketi GitHub'a yükleniyor..." });
-      const files = buildFullstackProjectFiles(app, { slug: app.slug || repoName });
+      const files = buildFullstackProjectFiles(app, { slug: app.slug || repoName, ...fnOpts(app.id) });
       for (const f of files) {
         const ex = await ghApi(user.github_token, "GET", `/repos/${repoOwner}/${repoName}/contents/${f.path}`);
         const put = await ghApi(user.github_token, "PUT", `/repos/${repoOwner}/${repoName}/contents/${f.path}`, {
@@ -427,7 +440,8 @@ export function registerHostingerDeploy({
     need(!body.domain || domain, 400, "Geçerli bir alan adı gir (ör. uygulamam.com).");
 
     const prev = getConfigRow(user.id, appId);
-    const savedEnv = safeDecryptJson(prev?.env_enc, decKey);
+    const sameApp = !!(prev && prev.app_id === appId);
+    const savedEnv = sameApp ? safeDecryptJson(prev?.env_enc, decKey) : {};
     const mergedEnv = mergeEnv(body, savedEnv);
     const secret = String(body.webhookSecret || "").trim();
     need(!secret || secret.length >= 12, 400, "Webhook Secret en az 12 karakter olmalıdır.");
@@ -445,6 +459,7 @@ export function registerHostingerDeploy({
     if (requireApproval) requireApproval(app);
 
     const prev = getConfigRow(user.id, appId);
+    const sameApp = !!(prev && prev.app_id === appId);
     const vpsIp = cleanVpsIp(body.vpsIp || prev?.vps_ip || "");
     const agentUrl = resolveAgentUrl(body.agentUrl || prev?.agent_url || "", vpsIp);
     need(agentUrl, 400, "Hostinger VPS IP adresi veya Agent URL gir.");
@@ -452,13 +467,13 @@ export function registerHostingerDeploy({
     const agentHost = new URL(agentUrl).hostname;
     need(await hostAllowed(agentHost, allowLocal), 400, "Özel ağ veya yerel sunucu adresine (SSRF) bağlanılamaz.");
 
-    const domain = cleanDomain(body.domain || prev?.domain || "");
+    const domain = cleanDomain(body.domain || (sameApp ? prev?.domain : "") || "");
     need(domain, 400, "Geçerli bir alan adı gir (ör. uygulamam.com).");
 
     const webhookSecret = String(body.webhookSecret || "").trim() || (prev?.secret_enc ? decKey(prev.secret_enc) : "");
     need(webhookSecret && webhookSecret.length >= 12, 400, "Webhook Secret gerekli (kurulum betiği çıktısından kopyala).");
 
-    const savedEnv = safeDecryptJson(prev?.env_enc, decKey);
+    const savedEnv = sameApp ? safeDecryptJson(prev?.env_enc, decKey) : {};
     const env = mergeEnv(body, savedEnv);
 
     // Yapılandırmayı şifreli kaydet

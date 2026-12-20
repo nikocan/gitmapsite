@@ -40,7 +40,7 @@ export const BUILTIN_BACKEND_RULE = `
     - await GitmappAuth.me() -> user | null
     - await GitmappAuth.updateProfile({ name, meta }) -> user
     - await GitmappAuth.logout() -> true
-    - const myCol = GitmappDB.privateCollection("my_kayitlar"); // veya GitmappDB.collection("kayitlar", { ownerOnly: true })
+    - const myCol = GitmappDB.privateCollection("my_kayitlar"); // özel kullanıcı verisi için mutlaka "my_" veya "private_" önekini kullan
       ("my_" / "private_" önekli koleksiyonlar sunucuda otomatik owner_id ile yalnız giriş yapan kullanıcıya izole edilir: başka kullanıcı 0 kayıt görür, düzenleyemez/silemez.)
     - Şifre yönetimi: await GitmappAuth.changePassword({ currentPassword, newPassword }), await GitmappAuth.requestPasswordReset(email), await GitmappAuth.confirmPasswordReset({ email, code, newPassword })
   • ÇOK KİRACILI SAAS (ORGANİZASYON, EKİP DAVETİ & RBAC — window.GitmappOrg + orgCollection):
@@ -48,7 +48,7 @@ export const BUILTIN_BACKEND_RULE = `
     - await GitmappOrg.list(), await GitmappOrg.create({ name, slug }), GitmappOrg.active(), GitmappOrg.setActive(orgId)
     - await GitmappOrg.members(orgId), await GitmappOrg.updateMemberRole(orgId, userId, role), await GitmappOrg.removeMember(orgId, userId)
     - await GitmappOrg.invite(orgId, { email, role }), await GitmappOrg.invites(orgId), await GitmappOrg.revokeInvite(orgId, code), await GitmappOrg.acceptInvite(code)
-    - const orgCol = GitmappDB.orgCollection("org_kayitlar"); // veya GitmappDB.collection("kayitlar", { orgId })
+    - const orgCol = GitmappDB.orgCollection("org_kayitlar", orgId); // çok kiracılı veri için mutlaka "org_" veya "team_" önekini kullan
       ("org_" / "team_" önekli koleksiyonlar sunucuda org_id ile izole edilir: başka organizasyon üyesi 403 alır; owner/admin tüm org kayıtlarını yönetebilir, member yalnızca kendi oluşturduğu kaydı düzenleyip silebilir.)
   • ÖZEL SUNUCU API ROTALARI & ŞİFRELİ .ENV PROXY (window.GitmappFn):
     E-posta (Resend/SendGrid), Slack/Discord bildirimi, ödeme (Stripe/iyzico) veya webhook gibi üçüncü parti anahtar gerektiren işlemlerde API anahtarını ASLA HTML/JS içine gömme:

@@ -368,7 +368,7 @@
           onEvent({ type: "interrupted" });
         }
         if (sc.inputTranscription && typeof sc.inputTranscription.text === "string" && sc.inputTranscription.text) {
-          onEvent({ type: "input_transcript", text: sc.inputTranscription.text, final: sc.inputTranscription.finished !== false });
+          onEvent({ type: "input_transcript", text: sc.inputTranscription.text, final: sc.inputTranscription.finished === true });
         }
         if (sc.outputTranscription && typeof sc.outputTranscription.text === "string" && sc.outputTranscription.text) {
           onEvent({ type: "output_transcript", text: sc.outputTranscription.text });

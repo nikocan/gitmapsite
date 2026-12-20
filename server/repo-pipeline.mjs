@@ -913,7 +913,7 @@ export function registerRepoPipeline({
       title = title || inspected.repo?.name || "";
       narration.push(`Depo doğrulandı: ${inspected.repo.full} (${inspected.repo.ref} · ${inspected.repo.sha}) · ${inspected._files?.length || 0} dosya incelendi.`);
     } else if (body?.appId && user && typeof ownApp === "function") {
-      const app = ownApp(body.appId, user);
+      const app = ownApp(user, body.appId);
       if (app) {
         html = html || app.html || "";
         title = title || app.title || "";
@@ -970,7 +970,7 @@ export function registerRepoPipeline({
     let html = typeof body?.html === "string" ? body.html : "";
     let appTitle = clip(body?.title || "", 80);
     if (!html && body?.appId && typeof ownApp === "function") {
-      const app = ownApp(body.appId, user);
+      const app = ownApp(user, body.appId);
       if (app) { html = app.html || ""; appTitle = appTitle || app.title || ""; }
     }
     need(html.trim().length > 0, 400, "Önce Stüdyo'da bir önizleme oluştur veya depodan aç.");
@@ -993,7 +993,7 @@ export function registerRepoPipeline({
     let html = typeof body?.html === "string" ? body.html : "";
     let title = clip(body?.title || "", 80);
     if (!html && body?.appId && typeof ownApp === "function") {
-      const app = ownApp(body.appId, user);
+      const app = ownApp(user, body.appId);
       if (app) { html = app.html || ""; title = title || app.title || ""; }
     }
     need(html.trim().length > 0, 400, "Masaüstü paketi için önce bir uygulama HTML'i gerekiyor.");

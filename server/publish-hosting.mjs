@@ -729,7 +729,7 @@ export function registerPublishHosting({
     try { anonKey = row.supabase_anon_enc ? decKey(row.supabase_anon_enc) : ""; } catch {}
     need(anonKey && !isServiceRoleKey(anonKey), 400, "Geçerli publishable/anon anahtar bulunamadı.");
 
-    const targetUrl = `https://${urlMatch[1].toLowerCase()}.supabase.co/rest/v1/`;
+    const targetUrl = `https://${urlMatch[1].toLowerCase()}.supabase.${urlMatch[2].toLowerCase()}/rest/v1/`;
     const t0 = Date.now();
     try {
       const r = await fetchFn(targetUrl, {

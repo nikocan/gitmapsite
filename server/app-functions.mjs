@@ -755,11 +755,12 @@ export function registerAppFunctions({
           orgId: orgId || "",
         };
         if (action === "increment_counter") {
-          const curVal = appBackend.kvGet(scope, cfg.key);
+          const kvScope = scope.startsWith("pub:") ? scope.slice(4) : scope;
+          const curVal = appBackend.kvGet(kvScope, cfg.key);
           const curNum = typeof curVal === "number" ? curVal : (Number(curVal?.value ?? curVal) || 0);
           const delta = Number.isFinite(Number(parsedBody?.delta)) ? Number(parsedBody.delta) : (Number.isFinite(Number(cfg.delta)) ? Number(cfg.delta) : 1);
           const next = curNum + delta;
-          appBackend.kvSet(scope, cfg.key, next);
+          appBackend.kvSet(kvScope, cfg.key, next);
           loggedStatus = 200;
           return { status: 200, body: { ok: true, route: routeRow.name, key: cfg.key, value: next, delta } };
         }

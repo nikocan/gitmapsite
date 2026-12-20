@@ -367,7 +367,7 @@ window.GitmappPublishCenter = function ({
 
     async function copy(text, msg) {
       try {
-        if (copyText) { await copyText(text, msg); }
+        if (copyText) { await copyText(text, notify, msg); }
         else { await navigator.clipboard.writeText(text); notify(msg); }
       } catch {
         notify("Panoya kopyalanamadı");
@@ -382,8 +382,9 @@ window.GitmappPublishCenter = function ({
     const publishApp = () => run("pub", async () => {
       if (!auth?.user) { openAuth?.("Yayınlamak için giriş yap."); return; }
       const targetSlug = slugify2(slug || a.title);
-      if (seoTitle.trim() !== (a.title || "") || seoDesc.trim() !== (a.description || "") || cat !== (a.category || "diger")) {
+      if (targetSlug !== (a.slug || "") || seoTitle.trim() !== (a.title || "") || seoDesc.trim() !== (a.description || "") || cat !== (a.category || "diger")) {
         await api("PUT", `/api/apps/${a.id}/seo`, {
+          ...(targetSlug && targetSlug !== (a.slug || "") ? { slug: targetSlug } : {}),
           title: seoTitle.trim() || a.title,
           description: seoDesc.trim(),
           category: cat,
@@ -583,6 +584,7 @@ window.GitmappPublishCenter = function ({
       if (j.injected && typeof j.html === "string") {
         upd({ ...a, html: j.html });
         onHtmlUpdated?.(a.id, j.html);
+        setRsVer((v) => v + 1);
         window.dispatchEvent(new CustomEvent("gm:app-html-updated", { detail: { appId: a.id, html: j.html } }));
       }
       setNotice({
@@ -962,7 +964,7 @@ window.GitmappPublishCenter = function ({
                     </label>
                   `}
                   <div class="pc-actions-row">
-                    <button type="button" class="btn" style=${{ flex: 1 }} disabled=${radarHold || busy === "pub"} onClick=${publishApp}>
+                    <button type="button" class="btn" style=${{ flex: 1 }} disabled=${radarHold || security?.status === "block" || busy === "pub"} onClick=${publishApp}>
                       <${Icon} n="rocket" s=${14}/>
                       ${busy === "pub" ? "Yayınlanıyor…" : (a.url ? (rs?.same ? "Yeniden Yayınla" : "Değişiklikleri Yayınla") : "Şimdi Yayınla")}
                     </button>

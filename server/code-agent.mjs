@@ -115,6 +115,7 @@ export function githubPort({ token, repo, base, head = "", fetchImpl = fetch, si
   };
   return {
     repo, base, head,
+    invalidateCache() { cache.clear(); treeCache = null; },
     async access() { const r = await call("GET", `/repos/${repo}`); return r.ok ? { ok: true, push: !!r.data?.permissions?.push, private: !!r.data?.private, default_branch: r.data?.default_branch } : { ok: false, status: r.status }; },
     async tree() {
       if (treeCache) return treeCache;
@@ -433,6 +434,7 @@ export async function runAgent({ task, project, gh, llm, emit, ask, lessons = ()
         const mergeMeta = { pr: pr.number, branch: pr.branch, base: project.branch, repo: project.repo };
         feed.emit("merge", { kind: "tool", tool: "github", phase: "merge", detail: `${pr.branch} → ${project.branch}`, meta: mergeMeta, status: "running", text: "Doğrulanan commit birleştiriliyor." });
         const sha = await gh.merge(pr.number, title, pr.sha); mergedSha = sha;
+        gh.invalidateCache?.();
         const mergedMeta = { ...mergeMeta, sha: String(sha || "").slice(0, 7), workflow: project.deploy_workflow || undefined };
         deployEvidence = { id: "deployment", label: "Yayın iş akışı", status: "not_run", detail: "Birleştirme tamamlandı; canlı yayın doğrulanmadı.", sha };
         guard();
@@ -804,7 +806,7 @@ export function registerCodeAgent({ db, route, need, isAdmin, rid, encKey, decKe
       }
     };
     guard();
-    const token = tokenFor(p); need(token, 400, "GitHub bağlantısı yok");
+    const { token } = await resolveToken(p); need(token, 400, "GitHub bağlantısı yok");
     const gh = githubPort({ token, repo: p.repo, base: p.branch, fetchImpl });
     rechecking.add(r.id);
     try {
@@ -901,7 +903,7 @@ export function registerCodeAgent({ db, route, need, isAdmin, rid, encKey, decKe
       need(!expectedSha || expectedSha === x.pr_sha, 409, "Onaydan sonra taslak değişti; güncel sürüm için yeniden yayın iste");
       if (v.status === "test") return sessions.recheck(p, sid, { expectedSha: expectedSha || x.pr_sha });
       need(v.canPublish, 409, v.status === "calisiyor" ? "Ajan hâlâ çalışıyor" : "Yayına alınacak hazır bir değişiklik yok");
-      const token = tokenFor(p); need(token, 400, "GitHub bağlantısı yok");
+      const { token } = await resolveToken(p); need(token, 400, "GitHub bağlantısı yok");
       const gh = githubPort({ token, repo: p.repo, base: p.branch, fetchImpl });
       await inspectSessionPR(p, x, gh, x.pr_sha);
       return sessionView(x.id);
@@ -920,7 +922,8 @@ export function registerCodeAgent({ db, route, need, isAdmin, rid, encKey, decKe
         const v = await sessions.review(p, sid, { expectedSha });
         need(v.canPublish, 409, v.status === "test" ? "Testler henüz doğrulanmadı; biraz sonra yeniden dene" : "Testler geçmedi; önce ajandan düzeltmesini iste");
         need(!expectedFlags || JSON.stringify(v.flags) === JSON.stringify(expectedFlags), 409, "Yayın kapsamı değişti; güncel değişiklikler için yeniden onay iste");
-        const gh = githubPort({ token: tokenFor(p), repo: p.repo, base: p.branch, fetchImpl });
+        const { token } = await resolveToken(p); need(token, 400, "GitHub bağlantısı yok");
+        const gh = githubPort({ token, repo: p.repo, base: p.branch, fetchImpl });
         const ci = await gh.check(v.pr.sha, p.test_check); need(ci.state === "success", 409, ci.state === "failure" ? "Testler geçmedi; önce ajandan düzeltmesini iste" : "Testler henüz bitmedi; biraz sonra yeniden dene");
         const miss = v.flags.filter((f) => !(Array.isArray(confirm) && confirm.includes(f)));
         need(!miss.length, 428, "Bu değişiklik " + miss.map((f) => (f === "veritabani" ? "veritabanını" : "ödeme, fatura ya da yetki dosyalarını")).join(" ve ") + " değiştiriyor; yayın için ayrıca onayla");
@@ -938,7 +941,7 @@ export function registerCodeAgent({ db, route, need, isAdmin, rid, encKey, decKe
       const x = sessionRow(sid); need(x.project_id === p.id, 404, "Geliştirme oturumu bulunamadı"); need(!["yayinlaniyor", "birlestirildi", "yayinda"].includes(x.status), 409, "Birleştirilmiş oturum kapatılamaz");
       need(!publishing.has(x.id) && !checkingSession(x.id), 409, "Kontrol sürüyor; tamamlanmasını bekle");
       if (liveOf(x.id)) sessions.stop(p, sid);
-      if (x.pr_number) { const token = tokenFor(p); if (token) await githubPort({ token, repo: p.repo, base: p.branch, fetchImpl }).closePR(x.pr_number).catch(() => {}); }
+      if (x.pr_number) { const { token } = await resolveToken(p); if (token) await githubPort({ token, repo: p.repo, base: p.branch, fetchImpl }).closePR(x.pr_number).catch(() => {}); }
       q("UPDATE agent_sessions SET status='kapali', updated=datetime('now') WHERE id=?").run(x.id); return sessionView(x.id);
     },
   };

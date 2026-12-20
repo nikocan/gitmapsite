@@ -1579,7 +1579,7 @@
       const approveRef = useRef(null);
       useEffect(() => {
         const pendingItem = proposalRef.current;
-        if (!studio || !pendingItem || ["reminder", "mail_draft", "note", "publish"].includes(pendingItem.kind) || pendingItem.edited || policy !== "auto") { setCountdown(0); return; }
+        if (!studio || !pendingItem || ["reminder", "mail_draft", "note", "publish", "commit", "merge_pr", "push_publish"].includes(pendingItem.kind) || pendingItem.edited || policy !== "auto") { setCountdown(0); return; }
         let left = 5;
         setCountdown(left);
         const timer = setInterval(() => {
@@ -1869,6 +1869,9 @@
         }
         if (p.kind === "mail_draft") {
           return { state: "onay_gerekli", message: "E-posta gönderimi güvenlik gereği ekrandaki 'Onayla ve Gönder' düğmesiyle onaylanır." };
+        }
+        if (["commit", "merge_pr", "push_publish"].includes(p.kind)) {
+          return { state: "onay_gerekli", message: "Bu Git/yayın işlemi için ekrandaki onay düğmesine dokun." };
         }
         if (p.kind === "publish") {
           window.dispatchEvent(new CustomEvent("gm:open-publish-drawer", { detail: { domain: p.domain || "" } }));
@@ -2300,7 +2303,8 @@
           return { state: "onaylandi", kind: pendingItem.kind || "work" };
         }
         if (item.name === "hatirlatma_ekle") {
-          const result = await request("POST", "/reminders", { ...context, id: item.call_id, title: args?.title, at: args?.at });
+          const rid = /^[A-Za-z0-9_-]{8,128}$/.test(String(item.call_id || "")) ? String(item.call_id) : (crypto.randomUUID?.() || ("gl-" + Date.now() + "-" + Math.random().toString(36).slice(2, 10)));
+          const result = await request("POST", "/reminders", { ...context, id: rid, title: args?.title, at: args?.at });
           setRemindersOpen(true);
           load().catch(() => {});
           return { state: "kaydedildi", title: result.title, at: date.format(result.due) };
@@ -2688,6 +2692,9 @@
           intent.model = result.model || "";
           if (!intent.bridge?.scope && Array.isArray(result.history)) mergeMessages(result.history.map(message => ({ ...message, final: true })));
           let activeSession = null;
+          let sessionClosed = false;
+          const cancelledToolIds = new Set();
+          const resumedWithHandle = !!resumptionHandleRef.current;
           activeSession = await window.GitmappGeminiLive.connect({
             token: result.token,
             model: result.model,
@@ -2698,6 +2705,7 @@
             onState: st => {
               if (!currentVoiceIntent(intent, ticket)) return;
               if (st === "connected") {
+                voiceReconnectRef.current = 0;
                 setMuted(!!intent.muted);
                 setStatus("ready");
                 setVoiceFailed(false);
@@ -2708,7 +2716,8 @@
                 setVoiceIssue(null);
                 window.GitmappDotAudio?.cue?.("call-connected");
                 onEvent?.("connected");
-              } else if (st === "closed" && liveSessionRef.current === activeSession) {
+              } else if (st === "closed" && (liveSessionRef.current === activeSession || !liveSessionRef.current)) {
+                sessionClosed = true;
                 flushLiveTurns();
                 retryGemini("Ses bağlantısı kapandı. Yeniden bağlanabilirsin.");
               }
@@ -2722,12 +2731,13 @@
                 return;
               }
               if (ev.type === "go_away") {
+                flushLiveTurns();
                 retryGemini("Oturum süresi doldu. Yeniden bağlanabilirsin.");
                 return;
               }
               if (ev.type === "input_transcript" && ev.text) {
                 if (!userTurnId) userTurnId = "gl-u-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6);
-                userBuf = (userBuf ? userBuf + " " : "") + ev.text;
+                userBuf += ev.text;
                 mergeMessages([{ id: userTurnId, role: "user", channel: "voice", text: userBuf, at: Date.now(), final: !!ev.final }]);
                 if (ev.final) {
                   persistTranscript(liveConn, "user", userTurnId, userBuf);
@@ -2736,6 +2746,11 @@
                 return;
               }
               if (ev.type === "output_transcript" && ev.text) {
+                if (userBuf.trim()) {
+                  if (!userTurnId) userTurnId = "gl-u-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6);
+                  persistTranscript(liveConn, "user", userTurnId, userBuf);
+                  userBuf = ""; userTurnId = "";
+                }
                 if (!assistantTurnId) assistantTurnId = "gl-a-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6);
                 assistantBuf += ev.text;
                 mergeMessages([{ id: assistantTurnId, role: "assistant", channel: "voice", text: assistantBuf, at: Date.now(), final: false }]);
@@ -2757,19 +2772,28 @@
                 else if (ev.status === "IN_PROGRESS" && statusRef.current === "ready") setStatus("listening");
                 return;
               }
+              if (ev.type === "tool_call_cancelled" && Array.isArray(ev.ids)) {
+                for (const cid of ev.ids) cancelledToolIds.add(cid);
+                return;
+              }
               if (ev.type === "tool_call" && Array.isArray(ev.calls)) {
                 void (async () => {
                   const responses = [];
                   for (const call of ev.calls) {
                     if (!currentVoiceIntent(intent, ticket)) return;
+                    if (cancelledToolIds.has(call.id)) continue;
                     if (intent.calls.has(call.id)) continue;
                     intent.calls.add(call.id);
+                    const safeCallId = /^[A-Za-z0-9_-]{8,128}$/.test(String(call.id || ""))
+                      ? String(call.id)
+                      : (crypto.randomUUID?.() || ("gl-" + Date.now() + "-" + Math.random().toString(36).slice(2, 10)));
                     let out;
                     try {
-                      out = await callTool({ name: call.name, arguments: JSON.stringify(call.args || {}) });
+                      out = await callTool({ call_id: safeCallId, name: call.name, arguments: JSON.stringify(call.args || {}) });
                     } catch (err) {
                       out = { error: err?.message || "Araç çalıştırılamadı." };
                     }
+                    if (cancelledToolIds.has(call.id)) continue;
                     responses.push({
                       id: call.id,
                       name: call.name,
@@ -2787,11 +2811,13 @@
               }
             }
           });
-          if (!currentVoiceIntent(intent, ticket)) { try { activeSession.close(); } catch { } return; }
+          if (sessionClosed || !currentVoiceIntent(intent, ticket)) { try { activeSession.close(); } catch { } return; }
           liveSessionRef.current = activeSession;
-          const recentHistory = (intent.bridge?.scope === intent.scope ? sharedMessages(intent.bridge) : latestMessages.current).filter(m => m.final).slice(-12);
-          if (recentHistory.length) {
-            activeSession.sendContext("Son konuşma özeti (bağlam):\n" + recentHistory.map(m => (m.role === "user" ? "Kullanıcı: " : "Oti: ") + m.text).join("\n"));
+          if (!resumedWithHandle) {
+            const recentHistory = (intent.bridge?.scope === intent.scope ? sharedMessages(intent.bridge) : latestMessages.current).filter(m => m.final).slice(-12);
+            if (recentHistory.length) {
+              activeSession.sendContext("Son konuşma özeti (bağlam):\n" + recentHistory.map(m => (m.role === "user" ? "Kullanıcı: " : "Oti: ") + m.text).join("\n"));
+            }
           }
         } catch (error) {
           if (abort.signal.aborted) return;
@@ -3638,6 +3664,7 @@
             return;
           }
           const connection = voice.current;
+          const liveConn = !connection ? liveSessionRef.current : null;
           let sentToVoice = false;
           if (connection) {
             if (connection.channel?.readyState !== "open") throw new Error("Ses bağlantısı hazırlanıyor. Biraz sonra tekrar gönder.");
@@ -3648,6 +3675,9 @@
             } });
             if (!sentToVoice) throw new Error("Ses bağlantısı kapandı. Mesajını yeniden gönderebilirsin.");
             respond(connection);
+          } else if (liveConn && !pendingDotImgs.length) {
+            await saveMessage(entry);
+            sentToVoice = !!liveConn.announce?.(text);
           }
           if (!sentToVoice) {
             const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;

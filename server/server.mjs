@@ -84,7 +84,7 @@ import { registerPersonalAgentMobileApp } from "./personal-agent-mobile-app.mjs"
 import { speechReady, speechVoice, synthesizeSpeech } from "./openai-speech.mjs";
 import { createOpenAIRealtimeCall, openAIRealtimeModels } from "./openai-realtime.mjs";
 import { registerRepoPipeline } from "./repo-pipeline.mjs";
-import { registerPublishHosting } from "./publish-hosting.mjs";
+import { registerPublishHosting, scanPublishSecurity } from "./publish-hosting.mjs";
 import { registerMagicCut } from "./magic-cut.mjs";
 import { registerAppDistribution } from "./app-distribution.mjs";
 import { registerCompliance, LEGAL_VERSION } from "./compliance.mjs";
@@ -2167,6 +2167,7 @@ route("POST", "/api/ai/generate", async (ctx) => {
       const orch = rt.orchestrator;
       activity(rt, "orchestrator-plan", "Mimari, yüzey ve yerleşim planı hazırlanıyor.", "running", "model", { phase: "explore", detail: "1. Faz · Planlama" });
       try {
+        const planMaxTokens = orch.plannerEffort ? 3200 : 1200;
         const planRt = {
           ...rt,
           observation: null,
@@ -2175,7 +2176,7 @@ route("POST", "/api/ai/generate", async (ctx) => {
           key: orch.plannerKey || rt.key,
           upstream: orch.plannerUpstream || undefined,
           reasoningEffort: orch.plannerEffort,
-          maxTokens: 900,
+          maxTokens: planMaxTokens,
           temperature: 0.4,
           autoContinue: false,
           credits: 0,
@@ -2184,7 +2185,10 @@ route("POST", "/api/ai/generate", async (ctx) => {
         };
         const designNote = [body.designProfile?.summary, body.designProfile?.mood, body.design?.style].filter(Boolean).join(" · ");
         const planMessages = buildOrchestratorPlanMessages({ prompt: plan || prompt, kind, intent: agIntent, designNote });
-        const planOut = await chatWith(planRt, planMessages, 900, rt.signal);
+        let planOut = await chatWith(planRt, planMessages, planMaxTokens, rt.signal);
+        if (!String(planOut?.text || "").trim() && planRt.reasoningEffort && !rt.signal?.aborted) {
+          planOut = await chatWith({ ...planRt, reasoningEffort: undefined, maxTokens: 1200 }, planMessages, 1200, rt.signal);
+        }
         rt.signal?.throwIfAborted();
         const blueprintBlock = formatOrchestratorBlueprintForExecutor(planOut.text, {
           plannerModel: orch.plannerModel,
@@ -2420,7 +2424,7 @@ route("POST", "/api/ai/todos", async (ctx) => {
         : "";
   const ctxRule = (repoHint ? ` AKTİF DEPO: ${repoHint}.` : "") + (deliveryTarget ? ` TESLİM HEDEFİ: ${deliveryTarget}.` : "");
   const refConversion = Boolean(body.designProfile) && isWebReferenceConversion(prompt, "data-gm-dna-tokens=\"1\"", body);
-  const cur = !!body.has_html && !refConversion && !isDomainPivotOrFullRewrite(prompt, body.html || "data-gm-dna-tokens=\"1\"", body);
+  const cur = !!body.has_html && !refConversion && !isDomainPivotOrFullRewrite(prompt, body.html || "", body);
   const agIntent = analyzePromptIntent({
     prompt,
     goal: body.projectContext?.goal,
@@ -3638,6 +3642,8 @@ route("DELETE", "/api/apps/:id", ({ user, params }) => { need(user, 401, "Giriş
 route("POST", "/api/apps/:id/publish", ({ user, body, params }) => {
   need(user, 401, "Giriş yapın"); const a = ownApp(user, params.id);
   const approved = radarRelease.requireApproval(a);
+  const sec = scanPublishSecurity(a.html);
+  need(!(sec && sec.failCount > 0), 422, "Yayınlama engellendi: HTML içinde gizli anahtar bulundu. Yayınlamadan önce temizle.");
   let slug = a.slug;
   if (!slug) { const base = slugify(body.slug || a.title); slug = base; let i = 2; while (q("SELECT 1 FROM apps WHERE slug=?").get(slug)) slug = base + "-" + i++; }
   const listed = body.listed ? 1 : 0; const price = Math.max(0, Math.min(100000, Math.round(+body.price || 0)));
@@ -3659,7 +3665,7 @@ route("POST", "/api/apps/:id/publish", ({ user, body, params }) => {
   return { app: appRow(q("SELECT * FROM apps WHERE id=?").get(a.id)), release };
 });
 route("POST", "/api/apps/:id/unpublish", ({ user, params }) => { need(user, 401, "Giriş yapın"); const a = ownApp(user, params.id); q("UPDATE apps SET status='draft', listed=0 WHERE id=?").run(a.id); return { ok: true }; });
-const VC = registerVersions({ db, route, ownApp, need, ghApi, slugify, userById: (id) => q("SELECT * FROM users WHERE id=?").get(id), confirmRemoteCommit: (app, html) => radarRelease.requireApproval({ ...app, html }) });
+const VC = registerVersions({ db, route, ownApp, need, ghApi, slugify, appHost: CFG.appHost, userById: (id) => q("SELECT * FROM users WHERE id=?").get(id), confirmRemoteCommit: (app, html) => radarRelease.requireApproval({ ...app, html }) });
 VC_READY = true;
 const REL = registerReleases({ db, route, need, ownApp });
 route("POST", "/api/apps/:id/github", async ({ user, params }) => {
@@ -3684,6 +3690,8 @@ registerHostingerDeploy({
   requireApproval: (a) => radarRelease.requireApproval(a),
   appHost: CFG.appHost,
   allowLocal: E.HOSTINGER_DEPLOY_ALLOW_LOCAL === "1" || E.DEPO_ALLOW_LOCAL === "1",
+  getAppFunctions: () => APP_FUNCTIONS,
+  getAppBilling: () => APP_BILLING,
   scriptPath: path.resolve(path.dirname(new URL(import.meta.url).pathname), "../scripts/setup-hostinger-vps.sh")
 });
 registerFullstackBundle({ db, route, need, ownApp, ghApi, slugify, appHost: CFG.appHost, useAi, getAppFunctions: () => APP_FUNCTIONS, getAppBilling: () => APP_BILLING });
@@ -4547,6 +4555,7 @@ const server = http.createServer(async (req, res) => {
   } catch (e) {
     if (res.destroyed) return;
     if (e instanceof HttpErr) send(e.code, { error: e.message, ...(e.extra || {}) });
+    else if (Number.isInteger(e?.status) && e.status >= 400 && e.status < 600) send(e.status, { error: e.message || "İstek reddedildi", ...(e.code ? { code: e.code } : {}) });
     else { console.error(new Date().toISOString(), req.method, url.pathname, e); send(e.name === "TimeoutError" ? 504 : 500, { error: e.name === "TimeoutError" ? "Yapay zekâ yanıtı gecikti, tekrar deneyin." : "Sunucu hatası" }); }
   }
 });
