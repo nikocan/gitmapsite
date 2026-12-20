@@ -946,7 +946,7 @@ window.GitmappPublishCenter = function ({
               <div class="pc-grid-2">
                 <section class="pc-card">
                   <div class="pc-card-head">
-                    <h3><${Icon} n="globe" s=${15}/> Web Adresi ve Yayınla</h3>
+                    <h3><${Icon} n="globe" s=${15}/> Web Yayını</h3>
                     ${primaryDomain && html`<button type="button" class="btn g s" onClick=${() => setTab("domains")}>Alan adlarını yönet</button>`}
                   </div>
                   <div class="pc-url-bar">

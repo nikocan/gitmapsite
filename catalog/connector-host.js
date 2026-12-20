@@ -209,7 +209,7 @@
         { id: "canva", name: "Canva MCP", monogram: "C", defaultUrl: "https://mcp.canva.com/mcp", description: "Canva tasarımlarını MCP ile bağla; oluştur, dışa aktar ve Gitmapp Stüdyo ile Tasarım Sahnesi'ne aktar.", flows: ["Tasarım oluştur & düzenle", "Mevcut tasarımları al", "Tasarım Sahnesi'ne aktar"] },
         { id: "higgsfield", name: "Higgsfield MCP", monogram: "H", defaultUrl: "https://mcp.higgsfield.ai/mcp", description: "Higgsfield görsel ve video üretimini MCP ile bağla; çıktılar doğrudan Stüdyo ve Önizleme'ye aksın.", flows: ["Görsel üret", "Video üret", "Projeye AI ile yerleştir"] },
         { id: "figma", name: "Figma MCP", monogram: "F", defaultUrl: "https://mcp.figma.com/mcp", description: "Figma tasarım çerçevelerini ve renk/yazı tokenlarını doğrudan koda aktar.", flows: ["Çerçeve oku", "Token çıkar"] },
-        { id: "github", name: "GitHub MCP", icon: "github", defaultUrl: "https://api.githubcopilot.com/mcp/", description: "Depo, PR ve issue bağlamını MCP ile sorgula.", flows: ["Depo & PR", "Issue bağlamı"] },
+        { id: "github", name: "GitHub MCP", icon: "github", defaultUrl: "https://api.githubcopilot.com/mcp/", description: "Depo, dal ve inceleme bağlamını MCP ile sorgula.", flows: ["Depo ve dallar", "İnceleme bağlamı"] },
         { id: "supabase", name: "Supabase MCP", monogram: "S", defaultUrl: "https://mcp.supabase.com/mcp", description: "Tablo şemaları ve Auth yapılarını MCP ile uygulamana bağla.", flows: ["Şema oku", "Auth bağla"] },
         { id: "custom", name: "Özel MCP Sunucusu", icon: "server", defaultUrl: "", description: "Herhangi bir HTTPS MCP sunucusunu ekle, araçlarını keşfet ve ajan akışına kat.", flows: ["Araç keşfi", "Güvenli çağrı"] }
       ];

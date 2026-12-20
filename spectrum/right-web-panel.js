@@ -2542,8 +2542,8 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
             <button type="button" class=${"gm-wsc-btn" + (captureHint?.images ? " is-hint" : "")} disabled=${busy} title="Görselleri yakala ve ekle" onClick=${() => { changeReferencePicking(false); openReference(); }}>
               <${Icon} n="image" s=${13}/><span>Görselleri Al</span>
             </button>
-            <button type="button" class=${"gm-wsc-btn" + (captureHint?.full ? " is-hint" : "")} title="Tümünü Ortak Yakalama Sepetine ekle" onClick=${handlePrimaryCapture}>
-              <${Icon} n="sparkles" s=${13}/><span>Tümünü Sepete Ekle</span>
+            <button type="button" class=${"gm-wsc-btn" + (captureHint?.full ? " is-hint" : "")} title="Tümünü kaynaklara ekle" onClick=${handlePrimaryCapture}>
+              <${Icon} n="sparkles" s=${13}/><span>Tümünü Kaynaklara Ekle</span>
             </button>
           </div>
         `}
@@ -3394,10 +3394,10 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
     }
     const where = [context?.view, context?.title, context?.repo].filter(Boolean).join(" · ");
     return html`<section class="gm-side-chat" hidden=${hidden} aria-label="Yan sohbet">
-      <div class="gm-rp-ctxbar" role="status">
-        <span><${Icon} n="chat" s=${13}/> <b>Yan sohbet</b>${where ? html` · <small>${where}</small>` : ""}</span>
+      ${(where || turns.length > 0) && html`<div class="gm-rp-ctxbar" role="status">
+        <span>${where ? html`<small>${where}</small>` : ""}</span>
         ${turns.length > 0 && html`<button type="button" class="ag-web-chip" onClick=${() => { request.current?.abort(); setTurns([]); setFailure(""); setWaiting(false); }}>Temizle</button>`}
-      </div>
+      </div>`}
       <div class="gm-sc-list" ref=${listRef} aria-live="polite">
         ${turns.length === 0 && !waiting && html`<p class="gm-sc-intro">Çalışmayı bölmeden kısa bir soru sor. Yanıtlar burada kalır, ana sohbete karışmaz ve hiçbir işlem çalıştırmaz.</p>`}
         ${turns.map((t, i) => html`<div key=${i} class=${"gm-sc-msg " + (t.role === "user" ? "is-user" : "is-bot")}>${t.content}</div>`)}
@@ -4040,8 +4040,8 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
                 ${[
                   WorkPanel && ["flow", workBusy ? "Akış · Aktif" : "Akış"],
                   ["code", "Kod"],
-                  GithubWorkspacePanel && ["github", "Dallar & PR"],
-                  ["delivery", "Dağıtım"],
+                  GithubWorkspacePanel && ["github", "Dallar"],
+                  ["delivery", "Yayın"],
                   ServerWorkspace && ["server", "Sunucu"],
                   ConnectPane && ["connect", "Bağlantılar"]
                 ].filter(Boolean).map(([k, lbl]) => html`
@@ -4145,22 +4145,12 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
                 ${techSection === "delivery" && html`
                   <div class="ag-rp-scroll">
                     <div class="ag-reader-card">
-                      <h3>Dağıtım ve Yayın</h3>
-                      <p>Hazır olan uygulamanı web yayınına al, paketini indir veya sunucu/depo ayarlarını buradan yönet.</p>
+                      <h3>Uygulamanı yayınla</h3>
+                      <p>Hazır uygulamanı tek tıkla web’de yayınla veya indirilebilir paketini oluştur.</p>
                       <div class="ag-reader-actions">
                         <button type="button" class="btn s" onClick=${() => { onClose?.(); dispatchEvent(new CustomEvent("gm:open-publish-drawer")); }}>
-                          <${Icon} n="globe" s=${14}/> Canlıya Al / Yayınla
+                          <${Icon} n="globe" s=${14}/> Yayınla
                         </button>
-                        ${GithubWorkspacePanel && html`
-                          <button type="button" class="btn g s" onClick=${() => setTechSection("github")}>
-                            <${Icon} n="github" s=${14}/> Dallar & PR
-                          </button>
-                        `}
-                        ${ServerWorkspace && html`
-                          <button type="button" class="btn g s" onClick=${() => setTechSection("server")}>
-                            <${Icon} n="server" s=${14}/> Sunucu
-                          </button>
-                        `}
                       </div>
                     </div>
                   </div>

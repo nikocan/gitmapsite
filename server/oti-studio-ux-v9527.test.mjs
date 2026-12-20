@@ -132,8 +132,8 @@ test("v9.52.7 static contracts: version, cache-busting, hidden model labels, 3D 
   const sevenStudio = read("spectrum/seven-studio.js");
 
   // VERSION & CHANGELOG
-  assert.match(indexHtml, /const VERSION="9\.52\.14";/);
-  assert.match(indexHtml, /const CHANGELOG=\[\s*\{v:"9\.52\.14",date:"2026-12-20",items:\[/);
+  assert.match(indexHtml, /const VERSION="9\.52\.15";/);
+  assert.match(indexHtml, /const CHANGELOG=\[\s*\{v:"9\.52\.15",date:"2026-12-20",items:\[/);
   assert.match(indexHtml, /class="gm-live-label sr-only">Oti</);
 
   const modifiedAssets = [
@@ -157,7 +157,7 @@ test("v9.52.7 static contracts: version, cache-busting, hidden model labels, 3D 
   ];
   for (const asset of modifiedAssets) {
     const escaped = asset.replace(/\./g, "\\.");
-    assert.match(indexHtml, new RegExp(escaped + "\\?v=9\\.52\\.14"), `Expected ?v=9.52.14 on ${asset}`);
+    assert.match(indexHtml, new RegExp(escaped + "\\?v=9\\.52\\.15"), `Expected ?v=9.52.15 on ${asset}`);
   }
 
   // multi-repo.js RepoRoutingPill visible body must not render raw ENGINE_LABEL / Gemini · Neon Orkestra
@@ -176,7 +176,7 @@ test("v9.52.7 static contracts: version, cache-busting, hidden model labels, 3D 
   assert.ok(dotJs.includes('composerRoute === "design" && !fromSpeech && !isBuildQuestion && !pendingDotImgs.length'));
   assert.ok(dotJs.includes("gm-call-3d-stage") && dotJs.includes("gm-call-3d-phone"));
   assert.ok(dotJs.includes('<h2 class="gm-dot-sr">Oti</h2>'));
-  assert.ok(!dotJs.includes("oti-pane-subbar"), "Redundant .oti-pane-subbar should be removed");
+  assert.ok(!dotJs.includes("Geliştirme hedefi") && !dotJs.includes("Tasarım hedefi"), "Verbose subbar labels should be removed");
 
   // assistant-chat.css must not force .gm-dot-quick-call.is-start into circular white override
   assert.ok(!/\.gm-dot-quick-call\.is-start[^{]*\{[^}]*border-radius:\s*50%/i.test(assistantChatCss));
