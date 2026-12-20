@@ -82,6 +82,7 @@ import { registerPersonalAgentCloud } from "./personal-agent-cloud.mjs";
 import { registerPersonalAgentMobileApp } from "./personal-agent-mobile-app.mjs";
 import { speechReady, speechVoice, synthesizeSpeech } from "./openai-speech.mjs";
 import { createOpenAIRealtimeCall, openAIRealtimeModels } from "./openai-realtime.mjs";
+import { geminiLiveModel } from "./gemini-live.mjs";
 import { registerRepoPipeline } from "./repo-pipeline.mjs";
 import { registerPublishHosting } from "./publish-hosting.mjs";
 import { registerMagicCut } from "./magic-cut.mjs";
@@ -488,6 +489,13 @@ function openAIAccountKey(user, provider = "gitmapp") {
   const row = q("SELECT enc FROM user_keys WHERE user_id=? AND provider='openai'").get(user.id);
   if (!row) return "";
   try { return openAIKey(decKey(row.enc)); } catch { return ""; }
+}
+function geminiAccountKey(user, provider = "gitmapp") {
+  if (provider === "gitmapp") return geminiKey(E.GEMINI_API_KEY);
+  if (provider !== "gemini" || !user?.id) return "";
+  const row = q("SELECT enc FROM user_keys WHERE user_id=? AND provider='gemini'").get(user.id);
+  if (!row) return "";
+  try { return geminiKey(decKey(row.enc)); } catch { return ""; }
 }
 function byokAccount(user, provider) {
   if (!BYOK_PROVIDERS.includes(provider) || !user?.id) return null;
@@ -1885,7 +1893,7 @@ function buildVersion() {
   try { const m = fs.statSync(INDEX_HTML).mtimeMs; if (m !== buildCache.mtime) { const v = fs.readFileSync(INDEX_HTML, "utf8").match(/const VERSION="(\d+\.\d+\.\d+)"/); buildCache = { mtime: m, v: v ? v[1] : buildCache.v }; } } catch { }
   return buildCache.v;
 }
-route("GET", "/api/health", () => ({ ok: true, tts: !!ttsPlatformKey() && speechReady(), mp3: speechReady(), ttsWav: !!ttsPlatformKey() && typeof WebSocket === "function", geminiLive: false, aiFallbacks: fallbackChain(), providers: platformAccounts().map((a) => a.id), adminLogin:adminLoginConfigured(), ai: hasPlatformAi(), canva: !!(CFG.canva.id && CFG.canva.secret), github: !!(CFG.gh.id && CFG.gh.secret), google: !!(CFG.google.id && CFG.google.secret), domain: !!CFG.hostingerToken, publicIp: CFG.publicIp, supabaseOAuth: !!(E.SUPABASE_OAUTH_CLIENT_ID && E.SUPABASE_OAUTH_CLIENT_SECRET), drivePicker: CFG.google.id && CFG.google.pickerKey && CFG.google.projectNumber ? {clientId:CFG.google.id, apiKey:CFG.google.pickerKey, appId:CFG.google.projectNumber} : null, build: buildVersion() }));
+route("GET", "/api/health", () => ({ ok: true, tts: !!ttsPlatformKey() && speechReady(), mp3: speechReady(), ttsWav: !!ttsPlatformKey() && typeof WebSocket === "function", geminiLive: dotGeminiKeys(null, "gitmapp").length > 0, aiFallbacks: fallbackChain(), providers: platformAccounts().map((a) => a.id), adminLogin:adminLoginConfigured(), ai: hasPlatformAi(), canva: !!(CFG.canva.id && CFG.canva.secret), github: !!(CFG.gh.id && CFG.gh.secret), google: !!(CFG.google.id && CFG.google.secret), domain: !!CFG.hostingerToken, publicIp: CFG.publicIp, supabaseOAuth: !!(E.SUPABASE_OAUTH_CLIENT_ID && E.SUPABASE_OAUTH_CLIENT_SECRET), drivePicker: CFG.google.id && CFG.google.pickerKey && CFG.google.projectNumber ? {clientId:CFG.google.id, apiKey:CFG.google.pickerKey, appId:CFG.google.projectNumber} : null, build: buildVersion() }));
 
 // Kimlik
 route("POST", "/api/auth/register", ({ body }) => {
@@ -3735,6 +3743,10 @@ function dotOpenAIKeys(user, provider = "gitmapp") {
   const key = openAIAccountKey(user, provider);
   return key ? [key] : [];
 }
+function dotGeminiKeys(user, provider = "gitmapp") {
+  const key = geminiAccountKey(user, provider);
+  return key ? [key] : [];
+}
 function resolveGitAdminEngine() {
   const primary = primaryPlatformAccount();
   return { persona: "git", provider: primary?.upstream || "gemini", model: otiModel(true) || NEON_ORCHESTRATOR_ID, label: "Oti · Gopilot (Neon Orkestra)", fallbackAvailable: fallbackChain().length > 0 };
@@ -3822,6 +3834,7 @@ multiRepo = registerMultiRepo({ db, route, need, ghApi, resolveRoute, chatWith, 
 const otiService = registerDot({ db, route, need, codeAgent, isAdmin, encKey, decKey,
   userPrefix: "/api/dot", reconcileJob: (id, job) => jobFor({ id }, job), ownApp, ghApi, ttsAvailable: ttsAvailableFor, multiRepo,
   keys: dotOpenAIKeys, model: () => E.DOT_REALTIME_MODEL?.trim() || "gpt-realtime-2.1",
+  geminiKeys: dotGeminiKeys, geminiModel: () => geminiLiveModel(E.DOT_GEMINI_LIVE_MODEL),
   allowLocal: E.HOSTINGER_DEPLOY_ALLOW_LOCAL === "1" || E.DEPO_ALLOW_LOCAL === "1",
   getFleetAgentSummary: (id) => fleetBridgeRef?.getAgentContext?.(id) || null,
   listFleetAgents: () => fleetRef?.list?.()?.agents || [],
@@ -4299,7 +4312,7 @@ route("GET", "/api/me/activity-diagnostics", ({ user }) => {
 // ---------- Yönetim › Yapay zekâ sağlayıcıları: anahtarları SSH'sız, yeniden başlatmadan yönet ----------
 // Panelden girilen değer veritabanında şifreli saklanır ve sunucu dosyasındaki (ortam) değerin önüne geçer.
 db.exec("CREATE TABLE IF NOT EXISTS ai_secrets(name TEXT PRIMARY KEY, enc TEXT NOT NULL, last4 TEXT, updated TEXT DEFAULT (datetime('now')))");
-const AI_FIELDS = { GEMINI_API_KEY: 1, OPENAI_API_KEY: 1, OPENROUTER_API_KEY: 1, AI_BASE: 0, AI_KEY: 1, AI_MODEL: 0, AI_MODELS: 0, COPILOT_MODEL: 0, HELPER_MODEL: 0, VISION_MODEL: 0, AGENT_MODEL: 0, DOT_TEXT_MODEL: 0, GIT_ADMIN_MODEL: 0, COPILOT_SHOW_MODELS: 0, AI_FALLBACKS: 0, AI_PROFILE_AUTO: 0 }; // 1 = gizli
+const AI_FIELDS = { GEMINI_API_KEY: 1, OPENAI_API_KEY: 1, OPENROUTER_API_KEY: 1, AI_BASE: 0, AI_KEY: 1, AI_MODEL: 0, AI_MODELS: 0, COPILOT_MODEL: 0, HELPER_MODEL: 0, VISION_MODEL: 0, AGENT_MODEL: 0, DOT_TEXT_MODEL: 0, DOT_GEMINI_LIVE_MODEL: 0, GIT_ADMIN_MODEL: 0, COPILOT_SHOW_MODELS: 0, AI_FALLBACKS: 0, AI_PROFILE_AUTO: 0 }; // 1 = gizli
 const AI_READONLY = new Set(["AI_BASE", "AI_FALLBACKS", "AI_PROFILE_AUTO"]);
 let AI_NOTE = "";
 const AI_ENV0 = Object.fromEntries(Object.keys(AI_FIELDS).map((k) => [k, E[k] || ""]));
