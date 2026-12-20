@@ -49,7 +49,12 @@ export const BUILTIN_BACKEND_RULE = `
     - await GitmappOrg.members(orgId), await GitmappOrg.updateMemberRole(orgId, userId, role), await GitmappOrg.removeMember(orgId, userId)
     - await GitmappOrg.invite(orgId, { email, role }), await GitmappOrg.invites(orgId), await GitmappOrg.revokeInvite(orgId, code), await GitmappOrg.acceptInvite(code)
     - const orgCol = GitmappDB.orgCollection("org_kayitlar"); // veya GitmappDB.collection("kayitlar", { orgId })
-      ("org_" / "team_" önekli koleksiyonlar sunucuda org_id ile izole edilir: başka organizasyon üyesi 403 alır; owner/admin tüm org kayıtlarını yönetebilir, member yalnızca kendi oluşturduğu kaydı düzenleyip silebilir.)`;
+      ("org_" / "team_" önekli koleksiyonlar sunucuda org_id ile izole edilir: başka organizasyon üyesi 403 alır; owner/admin tüm org kayıtlarını yönetebilir, member yalnızca kendi oluşturduğu kaydı düzenleyip silebilir.)
+  • ÖZEL SUNUCU API ROTALARI & ŞİFRELİ .ENV PROXY (window.GitmappFn):
+    E-posta (Resend/SendGrid), Slack/Discord bildirimi, ödeme (Stripe/iyzico) veya webhook gibi üçüncü parti anahtar gerektiren işlemlerde API anahtarını ASLA HTML/JS içine gömme:
+    - await GitmappFn.call("rota-adi", payload, { orgId, method: "POST" }) // -> /_fn/rota-adi
+    - GitmappFn.url("rota-adi") // -> dış webhook adresi
+    - Üçüncü parti gizli anahtarlar (ör. RESEND_API_KEY, SLACK_WEBHOOK_URL, STRIPE_SECRET_KEY) Yayın Merkezi › Gizli Anahtarlar (.env) bölümünden şifreli saklanır ve sunucuda enjekte edilir.`;
 
 function generationSystem(visual) {
   return `Sen Gitmapp Stüdyo'nun kıdemli tam yığın (full-stack) yazılım mühendisi ve ürün tasarımcısısın. Kullanıcının fikrini TEK DOSYALIK, kendi içinde çalışan, gerçek veri/backend katmanına sahip, gerçekten kullanılabilir ve yayınlanabilir kalitede bir web uygulamasına çevirirsin.

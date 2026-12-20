@@ -982,6 +982,8 @@ export function auditArtifactWithSupervisors(rawHtml, { kind = "app", blueprint 
   const hasRealOrg = /GitmappOrg|\/_org\/|orgCollection\s*\(/i.test(cleanHtml);
   const usesPublicCollectionWithAuth = hasRealAuth && /GitmappDB\.collection\s*\(/i.test(cleanHtml) && !/privateCollection\s*\(|ownerOnly\s*:\s*true|orgCollection\s*\(|orgId\s*:|collection\s*\(\s*["'](?:my_|private_|org_|team_)/i.test(cleanHtml);
 
+  const hasHardcodedSecret = /\b(?:sk_live_[A-Za-z0-9]{16,}|sk_test_[A-Za-z0-9]{16,}|re_[A-Za-z0-9]{16,}|xoxb-[A-Za-z0-9\-]{16,}|SG\.[A-Za-z0-9_\-]{16,})\b/.test(cleanHtml);
+
   const archChecks = [
     { id: "structure", label: "Belge ve etiket bütünlüğü", status: hasDoctypeAndClose && balancedTags ? "passed" : "failed", detail: hasDoctypeAndClose && balancedTags ? "HTML, script ve style blokları dengeli." : "Tamamlanmamış HTML veya kapanmamış blok var." },
     { id: "domain", label: "Ürün kapsamı ve mimari uyum", status: domainOk ? "passed" : "warn", detail: domainDetail },
@@ -1003,6 +1005,14 @@ export function auditArtifactWithSupervisors(rawHtml, { kind = "app", blueprint 
         ? "Gerçek organizasyon, davet ve rol bazlı veri izolasyonu (GitmappOrg / orgCollection) doğrulandı."
         : "İstek SaaS/organizasyon/ekip yetkisi istiyor ancak GitmappOrg veya orgCollection bağlantısı bulunamadı."
     }] : []),
+    {
+      id: "saas-secret-leak",
+      label: "İstemci tarafında gömülü gizli anahtar taraması",
+      status: hasHardcodedSecret ? "warn" : "passed",
+      detail: hasHardcodedSecret
+        ? "HTML içinde gömülü API anahtarı kalıbı saptandı; anahtarı Yayın Merkezi › Gizli Anahtarlar (.env) bölümüne taşıyıp GitmappFn.call(...) kullanın."
+        : "İstemci kodunda gömülü gizli API anahtarı kalıbı bulunmadı."
+    },
     ...(domainMismatch ? [{ id: "domain-match", label: "İstenen konu ile içerik uyumu", status: "failed", detail: mismatchDetail }] : []),
     { id: "title", label: "Sayfa kimliği (<title>)", status: hasTitle ? "passed" : "warn", detail: hasTitle ? "Başlık etiketi tanımlı." : "<title> etiketi eksik." },
   ];

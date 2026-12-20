@@ -356,8 +356,13 @@ const ContentReportDialog=p=>React.createElement(getGmDlLegal().ContentReportDia
 const AdminComplianceReports=p=>React.createElement(getGmDlLegal().AdminComplianceReports,p);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.52.7";
+const VERSION="9.52.8";
 const CHANGELOG=[
+ {v:"9.52.8",date:"2026-12-20",items:[
+  "SaaS Faz 2 — Özel sunucu API rotaları (/_fn/:name, window.GitmappFn) ve AES-256-GCM şifreli .env gizli anahtar deposu eklendi (server/app-functions.mjs, server/server.mjs).",
+  "Bildirimsel http_proxy ve db_action (webhook_ingest, record_with_audit, increment_counter) rotaları SSRF koruması (yalnız https, özel/loopback/metadata IP ve DNS engeli, redirect: manual), HMAC-SHA256 imza doğrulaması ve yanıt gizli değer redaksiyonuyla çalışır; RCE (eval/new Function/vm) yoktur.",
+  "Yayın Merkezi (spectrum/publish-center.js pc-fn-secrets-card), önizleme köprüsü (spectrum/seven-tools.js), Headless Chromium mock shim, Node 22 + SQLite + Docker paketi (.env.example yalnız anahtar adlarını içerir), Denetmen (saas-secret-leak) ve hosting özeti (secretCount, routeCount, hasGitmappFnScript) güncellendi."
+ ]},
  {v:"9.52.7",date:"2026-12-20",items:[
   "SaaS Faz 1 — Çok kiracılı organizasyonlar (window.GitmappOrg), ekip daveti, rol bazlı erişim (owner/admin/member RBAC) ve şifre değiştirme/sıfırlama eklendi (server/app-backend.mjs, server/server.mjs /_org/*).",
   "org_ ve team_ önekli koleksiyonlar sunucuda org_id ile izole edilir (başka organizasyon 403 alır; owner/admin tüm ekip kayıtlarını yönetir, member yalnızca kendi oluşturduğu kaydı düzenleyip silebilir). Şifre sıfırlama kodu SHA-256 özetli ve tek kullanımlıktır; kamuya açık canlı uç noktada kod asla dönmez.",
@@ -2241,14 +2246,14 @@ function deployProfile(repo,pkg){
 </script>
 <script src="spectrum/seven-workspace.js?v=9.52.2"></script>
 <script>const {InfoHelp}=window.GitmappInfoHelp.makeComponent({React,html,Icon});</script>
-<script src="spectrum/seven-tools.js?v=9.52.7"></script>
+<script src="spectrum/seven-tools.js?v=9.52.8"></script>
 <script src="spectrum/studio-delivery.js?v=9.24.0"></script>
 <script src="spectrum/project-qr.js?v=9.33.0"></script>
 <script src="spectrum/mobile-lab.js?v=9.49.0"></script>
 <script src="spectrum/seven-studio.js?v=9.52.1"></script>
 <script src="spectrum/seven-catalog.js?v=9.52.2"></script><script src="spectrum/start-showcase.js?v=9.29.0"></script>
 <script src="spectrum/seven-pages.js?v=9.52.2"></script>
-<script src="spectrum/publish-center.js?v=9.52.4"></script>
+<script src="spectrum/publish-center.js?v=9.52.8"></script>
 <script>
 const {PublishCenter}=window.GitmappPublishCenter({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m})),API,getToken:()=>TOK.get(),getBusiness,STORE_CATS2,slugify2,ONB,GS,AppIcon,GuideLink,Assistant,RadarReview,UiDialog});
 function App(){

@@ -238,6 +238,6 @@ test("PublishCenter ve index.html Tam Yığın Docker, ZIP, Chromium ön-kontrol
     assert.ok(pc.includes(needle), `publish-center.js içinde eksik: ${needle}`);
   }
   assert.doesNotMatch(pc, /border-left\s*:\s*[2-9]px/i);
-  assert.match(idx, /spectrum\/publish-center\.js\?v=9\.52\.4/);
+  assert.match(idx, /spectrum\/publish-center\.js\?v=9\.(?:52\.[4-9]|52\.\d{2,}|5[3-9]\.\d+|[6-9]\d\.\d+)/);
 });
 
