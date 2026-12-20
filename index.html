@@ -33,7 +33,7 @@
 <link rel="stylesheet" href="catalog/appearance-overlays.css?v=9.43.1">
 <link rel="stylesheet" href="catalog/canvas-workspace.css?v=6.32.2">
 <link rel="stylesheet" href="catalog/unified-workspace.css?v=9.43.1">
-<link rel="stylesheet" href="catalog/connector-center.css?v=9.43.1">
+<link rel="stylesheet" href="catalog/connector-center.css?v=9.48.0">
 <link rel="stylesheet" href="catalog/clean-workspace.css?v=9.43.1">
 <link rel="stylesheet" href="catalog/workspace-navigation.css?v=9.43.1">
 <link rel="stylesheet" href="catalog/workspace-toolbox.css?v=9.43.1">
@@ -244,7 +244,7 @@
 <script src="spectrum/download-legal.js?v=9.23.0"></script>
 <link rel="stylesheet" href="spectrum/visual-guide.css?v=9.43.1">
 <script src="spectrum/visual-guide.js?v=9.25.0"></script>
-<link rel="stylesheet" href="spectrum/serene-studio.css?v=9.46.0">
+<link rel="stylesheet" href="spectrum/serene-studio.css?v=9.48.0">
 <link rel="stylesheet" href="spectrum/studio-v3.css?v=9.43.1">
 <link rel="stylesheet" href="spectrum/oti-flow.css?v=9.43.1">
 <link rel="stylesheet" href="spectrum/oti-workspace.css?v=9.44.0">
@@ -342,8 +342,12 @@ const ContentReportDialog=p=>React.createElement(getGmDlLegal().ContentReportDia
 const AdminComplianceReports=p=>React.createElement(getGmDlLegal().AdminComplianceReports,p);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.47.0";
+const VERSION="9.48.0";
 const CHANGELOG=[
+ {v:"9.48.0",date:"2026-12-19",items:[
+  "Eklentiler (Bağlantılar ve MCP) ekranı Claude Duet sadeliğinde tek yuvarlak yüzeyli, ince satır çizgili ve sade durumlu gruplu listeye dönüştürüldü.",
+  "Tüm kabuk tablolarında ve tablo içi düğmelerde ortak koruma eklendi: tek yatay ayırıcı, en az 44px satır yüksekliği, mobilde yatay taşma ve düğme sıkışmasına karşı güvenli kaydırma/boyutlama."
+ ]},
  {v:"9.47.0",date:"2026-12-19",items:[
   "Sağ Web / Web Yakalama paneli tablet ve masaüstünde açıldığında sol çalışma alanını yumuşak geçişle iterek otomatik %50 / %50 esnek bölünür.",
   "Web önizleme üst çubuğundaki kalabalık uyarı/yer imi satırları sadeleştirildi; sayfaya ayrılan görünür alan büyütüldü.",

@@ -1265,4 +1265,46 @@ html[data-kb-open="true"] :root[data-spectrum] #root .app.work-shell[data-screen
   overflow-y: auto;
 }
 
+/* v9.48.0 — Shell-wide table & in-table button safeguards (Stage 4) */
+:root[data-spectrum] .work-shell .main table:not(.gm-raw-table) {
+  width: 100%;
+  border-collapse: collapse;
+  border-spacing: 0;
+}
+:root[data-spectrum] .work-shell .main table:not(.gm-raw-table) :is(th, td) {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--spectrum-line);
+  vertical-align: middle;
+  text-align: left;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+:root[data-spectrum] .work-shell .main table:not(.gm-raw-table) tbody tr {
+  min-height: 44px;
+}
+:root[data-spectrum] .work-shell .main table:not(.gm-raw-table) tbody tr:last-child td {
+  border-bottom: 0;
+}
+:root[data-spectrum] .work-shell .main table:not(.gm-raw-table) td :is(button, a.btn) {
+  min-height: 36px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+@media (max-width: 760px) {
+  :root[data-spectrum] .work-shell .main table:not(.gm-raw-table) {
+    display: block;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  :root[data-spectrum] .work-shell .main table:not(.gm-raw-table) :is(th, td) {
+    padding: 8px 10px;
+    font-size: 0.84rem;
+  }
+  :root[data-spectrum] .work-shell .main table:not(.gm-raw-table) td :is(button, a.btn) {
+    min-height: 38px;
+    padding-inline: 10px;
+  }
+}
+
+
 
