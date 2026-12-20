@@ -898,17 +898,17 @@ html:not(.rm) .work-shell .thread-nav .thread-row-wrap .thread-link > span.gm-li
  .oti-conversation .oti-inline .gm-tool-card {background:var(--oti-bg)!important;border-color:var(--oti-line)!important;color:var(--oti-ink)!important}
  .oti-conversation .oti-inline .gm-tool-card :is(.gm-tool-icon,.gm-tool-state) {background:var(--oti-panel)!important;color:var(--oti-ink)!important}
  .oti-conversation .oti-inline .gm-tool-card .btn {background:var(--oti-ink)!important;color:var(--oti-bg)!important}
- /* Expand the input above its controls when editing. */
+ /* Keep the input full-width above its controls so toolbar buttons never squeeze placeholder text. */
  .oti-conversation[data-oti-chat] .gm-dot-composer {
-  display:flex!important;align-items:flex-end!important;gap:3px!important;padding:5px 6px!important;
+  display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:4px!important;padding:6px 8px!important;
  }
  .oti-conversation[data-oti-chat] .gm-dot-composer textarea {
-  flex:1 1 0%!important;min-width:0!important;min-height:44px!important;padding:10px 4px!important;
+  flex:none!important;width:100%!important;min-width:0!important;min-height:36px!important;padding:6px 6px 2px!important;line-height:22px!important;
   max-height:min(148px,calc(var(--oti-height,var(--app-h)) * .25))!important;
  }
- .oti-conversation .gm-dot-composer-bar {display:contents!important}
+ .oti-conversation .gm-dot-composer-bar {display:flex!important;align-items:center!important;gap:4px!important;flex-wrap:nowrap!important;width:100%!important;min-width:0!important}
  .oti-conversation .gm-dot-composer-bar > .gm-dot-menu-wrap {order:-1;flex:none}
- .oti-conversation .gm-dot-composer-bar > .gm-dot-spacer {display:none!important}
+ .oti-conversation .gm-dot-composer-bar > .gm-dot-spacer {display:block!important;flex:1!important}
  .oti-conversation .gm-dot-composer-bar button:not([role=menuitem]) {flex-shrink:0!important}
  .oti-conversation .gm-dot-composer-bar .gm-dot-menu {max-height:calc(var(--app-h) - 140px);overflow-y:auto}
 }
@@ -1057,8 +1057,8 @@ html:not(.rm) .work-shell .thread-nav .thread-row-wrap .thread-link > span.gm-li
  }
 }
 @layer assistant {
- .oti-conversation[data-oti-chat] .gm-dot-composer:is(:focus-within,[data-long=true]){flex-wrap:wrap!important;border-radius:25px!important;padding:6px 8px!important}
- .oti-conversation[data-oti-chat] .gm-dot-composer:is(:focus-within,[data-long=true]) textarea{order:-2!important;flex:0 0 100%!important;padding:8px!important;line-height:23px!important}
+ .oti-conversation[data-oti-chat] .gm-dot-composer:is(:focus-within,[data-long=true]){border-radius:25px!important;padding:6px 8px!important}
+ .oti-conversation[data-oti-chat] .gm-dot-composer:is(:focus-within,[data-long=true]) textarea{flex:none!important;width:100%!important;padding:6px 6px 2px!important;line-height:22px!important}
  .oti-conversation .gm-dot-composer:is(:focus-within,[data-long=true]) .gm-dot-composer-bar > .gm-dot-spacer{display:block!important;flex:1!important}
  .oti-conversation[data-oti-chat] .gm-dot-composer {border:1px solid var(--oti-line)!important;background:color-mix(in srgb,var(--soft) 80%,transparent)!important;backdrop-filter:blur(18px)!important}
  .oti-conversation[data-oti-chat] .gm-dot-composer:focus-within{border-color:color-mix(in srgb,var(--pulse) 50%,var(--oti-line))!important}

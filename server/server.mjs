@@ -1012,7 +1012,7 @@ function jobSubscribe(res, cors, j) {
   if (j.text) w({ t: "delta", d: j.text });
   if (j.status === "done") { w({ t: "done", ...j.result }); res.end(); return; }
   if (j.status !== "running") { w({ t: "error", error: j.error || "İş tamamlanamadı", status: j.code || 500, cancelled: j.status === "canceled", outcome: j.status, execution: j.execution || j.result?.execution, ...(j.result?.commit ? { commit: j.result.commit } : {}) }); res.end(); return; }
-  j.subs.add(w); const hb = setInterval(() => { if (!res.writableEnded) res.write(": ping\n\n"); }, 15000);
+  j.subs.add(w); const hb = setInterval(() => { if (!res.writableEnded) res.write(": ping\n\n"); }, 15000); hb.unref?.();
   const off = () => { clearInterval(hb); j.subs.delete(w); };
   const end = () => { off(); if (!res.writableEnded) res.end(); };
   res.once("close", () => { off(); j.ends.delete(end); }); j.ends.add(end);
@@ -1129,7 +1129,7 @@ async function aiStream({ res, cors }, rt, messages, finish, filterDelta) {
   const feed = activityFeed(rt); feed.connect(ev);
   const publish = (data) => ev({ t: "execution", data });
   if (rt.observation) { rt.observation.publish = publish; publish(studioExecution(rt)); }
-  const hb = setInterval(() => { if (!res.writableEnded) res.write(": ping\n\n"); }, 15000);
+  const hb = setInterval(() => { if (!res.writableEnded) res.write(": ping\n\n"); }, 15000); hb.unref?.();
   try {
     activity(rt, "context", "İstek ve açık proje bağlamı hazırlandı.", "completed", "context", { phase: "explore", detail: rt.chatOnly ? "Sohbet bağlamı" : "Proje bağlamı" });
     await prepareTask(rt);
@@ -1158,7 +1158,7 @@ async function runSseJsonTask({ res, cors }, rt, runFn) {
   if (rt) rt.signal = signal;
   res.writeHead(200, { "Content-Type": "text/event-stream; charset=utf-8", "Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no", Connection: "keep-alive", ...cors });
   const ev = (o) => { if (!res.destroyed && !res.writableEnded) res.write("data: " + JSON.stringify(o) + "\n\n"); };
-  const hb = setInterval(() => { if (!res.writableEnded) res.write(": ping\n\n"); }, 12000);
+  const hb = setInterval(() => { if (!res.writableEnded) res.write(": ping\n\n"); }, 12000); hb.unref?.();
   try {
     const result = await runFn(ev, signal);
     signal.throwIfAborted();
@@ -4537,11 +4537,18 @@ function mailCfg() {
 }
 const mailReady = () => { const c = mailCfg(); return !!(c.outbox || c.resend || c.host); };
 const mailErrTr = (m) => /ENOTFOUND|getaddrinfo/.test(m) ? "SMTP sunucu adı bulunamadı (" + m.slice(0, 80) + ")" : /ECONNREFUSED|ETIMEDOUT|zaman aşımı/.test(m) ? "SMTP sunucusuna bağlanılamadı; port (465/587) ve güvenlik duvarını kontrol et" : m.slice(0, 240);
+const mailInFlight = new Set();
 async function deliverMail(id) {
-  const row = q("SELECT * FROM mail_log WHERE id=?").get(id); if (!row || row.status === "gonderildi" || !row.body) return;
-  let msg; try { msg = JSON.parse(decKey(row.body)); } catch { q("UPDATE mail_log SET status='hata', error='İçerik okunamadı', body=NULL WHERE id=?").run(id); return; }
-  try { const r = await sendMail(mailCfg(), msg); q("UPDATE mail_log SET status='gonderildi', via=?, error=NULL, body=NULL, sent=datetime('now'), tries=tries+1 WHERE id=?").run(r.via, id); }
-  catch (e) { const t = row.tries + 1; q("UPDATE mail_log SET status=?, error=?, tries=? WHERE id=?").run(t >= 4 ? "hata" : "bekliyor", mailErrTr(String(e.message || e)), t, id); }
+  if (mailInFlight.has(id)) return;
+  mailInFlight.add(id);
+  try {
+    const row = q("SELECT * FROM mail_log WHERE id=?").get(id); if (!row || row.status === "gonderildi" || !row.body) return;
+    let msg; try { msg = JSON.parse(decKey(row.body)); } catch { q("UPDATE mail_log SET status='hata', error='İçerik okunamadı', body=NULL WHERE id=?").run(id); return; }
+    try { const r = await sendMail(mailCfg(), msg); q("UPDATE mail_log SET status='gonderildi', via=?, error=NULL, body=NULL, sent=datetime('now'), tries=tries+1 WHERE id=?").run(r.via, id); }
+    catch (e) { const t = row.tries + 1; q("UPDATE mail_log SET status=?, error=?, tries=? WHERE id=?").run(t >= 4 ? "hata" : "bekliyor", mailErrTr(String(e.message || e)), t, id); }
+  } finally {
+    mailInFlight.delete(id);
+  }
 }
 // Kuyruğa al ve hemen göndermeyi dene; içerik (bağlantılar dahil) şifreli saklanır, gönderilince silinir
 function mailTo(to, kind, tpl) {

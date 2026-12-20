@@ -310,7 +310,7 @@ test("v9.50.5 static contracts: version, cache busts, back buttons, safe-area, m
   const tgJs = read("spectrum/touch-gestures.js");
   const unifiedCss = read("spectrum/unified.css");
 
-  assert.match(html, /const VERSION="9\.50\.(?:1[1-9]|[2-9]\d)";/);
+  assert.match(html, /const VERSION="9\.(?:50\.(?:1[1-9]|[2-9]\d)|(?:5[1-9]|[6-9]\d)\.\d+)";/);
   assert.match(html, /\{v:"9\.50\.11",date:"2026-12-20",items:\[/);
   for (const asset of [
     "spectrum/touch-gestures.css",
@@ -320,7 +320,7 @@ test("v9.50.5 static contracts: version, cache busts, back buttons, safe-area, m
     "spectrum/unified.css",
   ]) {
     const escaped = asset.replace(/\./g, "\\.");
-    assert.match(html, new RegExp(`${escaped}\\?v=9\\.50\\.(?:1[1-9]|[2-9]\\d)`), `Missing ?v=9.50.11+ for ${asset}`);
+    assert.match(html, new RegExp(`${escaped}\\?v=9\\.(?:50\\.(?:1[1-9]|[2-9]\\d)|(?:5[1-9]|[6-9]\\d)\\.\\d+)`), `Missing ?v=9.50.11+ for ${asset}`);
   }
   assert.match(html, /const viewHistoryRef=useRef\(\[\]\);/);
   assert.match(html, /window\.addEventListener\("popstate",h\)/);

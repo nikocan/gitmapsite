@@ -122,7 +122,7 @@
  }
  function project(i){
   const game=games[i], [title,genre,,help,,accent]=game;
-  return {title,kind:"game",seven:true,previewDevice:"mobile",templatePrompt:genre+" · "+help+" Özgün seviyeler, dokunmatik kontroller ve erişilebilir ses ayarı ekle.",
+  return {title,kind:"game",seven:true,previewDevice:"phone",templatePrompt:genre+" · "+help+" Özgün seviyeler, dokunmatik kontroller ve erişilebilir ses ayarı ekle.",
    html:`<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title>
    <style>*{box-sizing:border-box}body{margin:0;background:#080d21;color:white;text-align:center;font:16px system-ui}main{margin:auto;max-width:440px;padding:12px}header{display:flex;align-items:center;justify-content:space-between}h1{font-size:24px}canvas{display:block;touch-action:none;border-radius:24px;margin:auto;width:min(100%,53dvh)}output{display:block;margin:12px}button{border:0;font:inherit;font-weight:650;padding:12px 24px;background:${accent};color:#0e1930;border-radius:32px}#pause{font-size:14px;background:#24334b;color:white}</style></head><body><main><header><h1>${title}</h1><button id="pause">Duraklat</button></header><canvas width="400" height="480" aria-label="${help}"></canvas><output>${help}</output><button data-gm-start>Oyna</button></main><script>(${arcade.toString()})(document.querySelector("canvas"),${i},${JSON.stringify(game)},false)<\/script></body></html>`};
  }

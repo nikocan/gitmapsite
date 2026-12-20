@@ -648,8 +648,64 @@ function Store(props){
   </div>`;
 
  const Eco = window.__gmAssistantEcosystem;
+ const Editorial = useMemo(() => (typeof window !== "undefined" && window.GitmappEditorial ? window.GitmappEditorial.create({ React, html, Icon }) : null), []);
+ const AppStoreUI = useMemo(() => (typeof window !== "undefined" && window.GitmappAppStore ? window.GitmappAppStore.create({
+  React, html, Icon, api, API, toast: props.toast, copyText: typeof copyText === "function" ? copyText : undefined,
+  version: typeof VERSION !== "undefined" ? VERSION : "9.52.0",
+  changelog: typeof CHANGELOG !== "undefined" ? CHANGELOG : []
+ }) : null), []);
+ const [editorialDetail, setEditorialDetail] = useState(null);
+ const gameIns = typeof window !== "undefined" && window.GitmappInspiration?.STUDIO_INSPIRATION_CARDS?.game || [];
+ const showcaseItems = [...TEMPLATE_LIB, ...gameIns.filter(g => !TEMPLATE_LIB.some(t => t.id === g.id))];
+ const openEditorialItem = item => {
+  if (!item) return;
+  if (item.kind === "game" && item.prompt && !item.workflow) {
+   if (Editorial?.EditorialDetailSheet) { setEditorialDetail(item); return; }
+   startTemplate({ kind: "game", prompt: item.prompt });
+   return;
+  }
+  const real = TEMPLATE_LIB.find(t => t.id === item.id) || item;
+  setTdemo({ ...real, showDetails: true });
+ };
 
  return html`<div class="explore gallery-page">
+  ${AppStoreUI && html`<${AppStoreUI.GitmappVideoBanner}
+   priceUsd=${990}
+   version=${typeof VERSION !== "undefined" ? VERSION : "9.52.0"}
+   onOpenPage=${() => go("app/gitmapp")}
+   onDownload=${() => go("app/gitmapp?islem=indir")}
+   onDevelop=${() => props.onOpenExample ? props.onOpenExample({
+    title: "Gitmapp Uygulaması",
+    kind: "app",
+    html: AppStoreUI.buildEditableGitmappStarterHtml(typeof VERSION !== "undefined" ? VERSION : "9.52.0"),
+    templatePrompt: "Gitmapp Uygulaması geliştirilebilir çalışma alanı"
+   }) : go("app/gitmapp?islem=gelistir")}
+  />`}
+  ${Editorial && html`<div class="gm-es-discover-stage">
+   <${Editorial.EditorialBentoHero}
+    lcp=${true}
+    items=${showcaseItems}
+    onPickItem=${openEditorialItem}
+    onPickSpotlight=${() => go("dot-fabrika")}
+   />
+   <${Editorial.EditorialCollectionRail}
+    title="Koleksiyonları keşfet"
+    onPickCollection=${col => dispatchEvent(new CustomEvent("gm:discover-focus", { detail: { type: col.discoverType, scroll: true } }))}
+   />
+   <${Editorial.EditorialStoryRail}
+    title="Öne çıkan hikâyeler"
+    items=${showcaseItems}
+    onPickItem=${openEditorialItem}
+   />
+   <${Editorial.EditorialAppGrid}
+    title="Beğenebilirsiniz"
+    subtitle="Canlı önizleyip tek tıkla Stüdyo’da özelleştirebileceğin hazır şablonlar"
+    items=${TEMPLATE_LIB.filter(t => t.premium).slice(0, 9)}
+    ctaLabel="İncele"
+    onPickItem=${openEditorialItem}
+    moreAction=${() => go("sablonlar")}
+   />
+  </div>`}
   <section class="gm-discover-guide" aria-label="Keşfet başlangıç rehberi">
    <div class="gm-discover-guide-top">
     <div class="gm-discover-guide-copy">
@@ -706,7 +762,18 @@ function Store(props){
   <div class="gallery-heading"><h2>Koleksiyonlar</h2></div><div class="spectrum-gallery-grid">
   ${[["sablonlar","Şablonlar","Web ve mobil ürünler","mimari"],["tasarim-kutuphanesi","Tasarım kütüphanesi","100 etkileşimli örnek","discover"],["baglantilar","Bağlantılar","Uygulamaya özellik ekle","plugins"],["bagdastiricilar","Bağdaştırıcılar","Hesap ve API bağla","connectors"],["beceriler","Beceriler","Sektörüne göre geliştirme planları","skills"],["muhendis","Oracle ve SAP","Kod ve günlük incelemesi","engineering"]].map(([id,title,meta,image])=>html`<${GalleryTile} key=${id} title=${title} meta=${meta} art=${html`<img class="gallery-cover" loading="lazy" alt="" src=${CATALOG_ART+image+".webp"}/>`} action=${()=>go(id)}/>`)}</div>
   <details class="gallery-more"><summary>Proje fikirleri ve sektör tasarımları</summary><${DiscoveryExtras} go=${go} startTemplate=${startTemplate}/></details>
-  ${tdemo&&html`<${TplDemo} t=${tdemo} close=${()=>setTdemo(null)} onUse=${t=>{setTdemo(null);onTpl(t)}}/>`}</details>
+  </details>
+  ${tdemo&&html`<${TplDemo} t=${tdemo} close=${()=>setTdemo(null)} onUse=${t=>{setTdemo(null);onTpl(t)}}/>`}
+  ${editorialDetail&&Editorial?.EditorialDetailSheet&&html`<${UiDialog} label=${editorialDetail.title||editorialDetail.name||"Oyun ayrıntıları"} width="720px" close=${()=>setEditorialDetail(null)}>
+   <${Editorial.EditorialDetailSheet}
+    item=${editorialDetail}
+    backLabel="Keşfet"
+    launchLabel="Oyunu Stüdyo’da Başlat"
+    onClose=${()=>setEditorialDetail(null)}
+    onLaunch=${item=>{setEditorialDetail(null);startTemplate({kind:"game",prompt:item.prompt||item.desc||item.title})}}
+    onCustomize=${item=>{setEditorialDetail(null);dispatchEvent(new CustomEvent("gm:dot-open",{detail:{prompt:item.prompt||""}}))}}
+   />
+  </${UiDialog}>`}
  </div>`;
 }
 
@@ -714,18 +781,34 @@ function Store(props){
 
 
 // Uygulama ayrıntı sayfası — Google Play / App Store karışımı
-function AppDetail({slug,go,backToStore,auth,openAuth,openInStudio,toast,apiOn,healthError,retry}){
+function AppDetail({slug,go,backToStore,auth,openAuth,openInStudio,startTemplate,onOpenExample,installed,installApp,toast,apiOn,healthError,retry}){
+ const cleanSlug=String(slug||"").split("?")[0];
+ const isFlagship=cleanSlug==="gitmapp";
+ const FlagshipStoreUI=useMemo(()=>(isFlagship&&typeof window!=="undefined"&&window.GitmappAppStore?window.GitmappAppStore.create({
+  React,html,Icon,api,API,toast,copyText:typeof copyText==="function"?copyText:undefined,
+  version:typeof VERSION!=="undefined"?VERSION:"9.52.0",
+  changelog:typeof CHANGELOG!=="undefined"?CHANGELOG:[]
+ }):null),[isFlagship]);
+ const initialAction=useMemo(()=>{
+  if(!isFlagship||typeof location==="undefined")return "";
+  const q=String(location.hash||"").split("?")[1]||"";
+  return new URLSearchParams(q).get("islem")||"";
+ },[isFlagship,slug]);
  const [a,setA]=useState(null);const [sale,setSale]=useState(null),[saleBusy,setSaleBusy]=useState(false);const [err,setErr]=useState("");const [sim,setSim]=useState([]);const [dev,setDev]=useState([]);const [live,setLive]=useState(null);
- const [wish,setWish]=useState(()=>!!(LS.get("wish",{})||{})[slug]);const [more,setMore]=useState(false);const [sup,setSup]=useState(false);const shots=useRef(null);
- useEffect(()=>{setA(null);setErr("");if(!apiOn)return;api("GET","/api/store/"+encodeURIComponent(slug)).then(j=>{setA(j.app);track("store_open",{repo:"app:"+slug});
-   api("GET","/api/store?cat="+j.app.category).then(x=>setSim(x.apps.filter(y=>y.slug!==slug).slice(0,5))).catch(()=>{});
-   api("GET","/api/store").then(x=>setDev(x.apps.filter(y=>y.author===j.app.author&&y.slug!==slug).slice(0,4))).catch(()=>{})}).catch(e=>setErr(e.message));window.scrollTo(0,0)},[slug,apiOn]);
+ const [wish,setWish]=useState(()=>!!(LS.get("wish",{})||{})[cleanSlug]);const [more,setMore]=useState(false);const [sup,setSup]=useState(false);const shots=useRef(null);
+ useEffect(()=>{if(isFlagship)return;setA(null);setErr("");if(!apiOn)return;api("GET","/api/store/"+encodeURIComponent(cleanSlug)).then(j=>{setA(j.app);track("store_open",{repo:"app:"+cleanSlug});
+   api("GET","/api/store?cat="+j.app.category).then(x=>setSim(x.apps.filter(y=>y.slug!==cleanSlug).slice(0,5))).catch(()=>{});
+   api("GET","/api/store").then(x=>setDev(x.apps.filter(y=>y.author===j.app.author&&y.slug!==cleanSlug).slice(0,4))).catch(()=>{})}).catch(e=>setErr(e.message));window.scrollTo(0,0)},[cleanSlug,isFlagship,apiOn]);
  useEffect(()=>{
-  setSale(null);if(!apiOn||!auth.user||!a?.price||a.slug!==slug)return;
+  if(isFlagship)return;
+  setSale(null);if(!apiOn||!auth.user||!a?.price||a.slug!==cleanSlug)return;
   const ctl=new AbortController();
-  api("GET","/api/store/"+encodeURIComponent(slug)+"/sale",undefined,ctl.signal).then(j=>{if(!ctl.signal.aborted)setSale(j.sale)}).catch(()=>{});
+  api("GET","/api/store/"+encodeURIComponent(cleanSlug)+"/sale",undefined,ctl.signal).then(j=>{if(!ctl.signal.aborted)setSale(j.sale)}).catch(()=>{});
   return ()=>ctl.abort();
- },[slug,a?.slug,a?.price,apiOn,auth.user?.id]);
+ },[cleanSlug,isFlagship,a?.slug,a?.price,apiOn,auth.user?.id]);
+ if(isFlagship&&FlagshipStoreUI?.GitmappAppStorePage){
+  return html`<${FlagshipStoreUI.GitmappAppStorePage} auth=${auth} openAuth=${openAuth} installed=${installed} installApp=${installApp} go=${go} backToStore=${backToStore} onOpenExample=${onOpenExample} initialAction=${initialAction}/>`;
+ }
  async function buy(){
   if(!auth.user){openAuth("Satın alma talebi için giriş yapın.");return}
   setSaleBusy(true);try{const j=await api("POST","/api/store/"+encodeURIComponent(slug)+"/sale",{});setSale(j.sale);toast("Satın alma talebi alındı. Durumu bu sayfadan izleyebilirsiniz.")}catch(e){toast(e.message)}finally{setSaleBusy(false)}
@@ -790,7 +873,7 @@ function AppDetail({slug,go,backToStore,auth,openAuth,openInStudio,toast,apiOn,h
      <div class="adp-build">
       <div class="adp-bh"><${Spark} s=${20} on=${false}/><div><b>Gitmapp Geliştir ile yapıldı</b><span>${m.steps?m.steps+" istekle geliştirildi":"Yapay zekâ ile geliştirildi"}${m.model?" · "+shortModel(m.model):""}</span></div></div>
       <div class="adp-steps">${["Fikir anlatıldı","Model kodu yazdı","Canlı önizlemede düzeltildi","Tek tıkla yayınlandı"].map((t,i)=>html`<div key=${i}><span class="wlog-i" style=${{background:"#14301f",color:"#86efac"}}><${Icon} n="check" s=${12} w=${2.4}/></span>${t}</div>`)}</div>
-      <div style=${{display:"flex",gap:8,flexWrap:"wrap"}}><button class="getbtn big solid" onClick=${remix} disabled=${!!a.price&&sale?.status!=="paid"}><${Icon} n="wand" s=${15}/> Kopyala ve geliştir</button><button class="getbtn big" onClick=${()=>startTemplate({kind:m.kind||"app",theme:m.theme})}><${Icon} n="hammer" s=${15}/> Benzerini sıfırdan yap</button></div>
+      <div style=${{display:"flex",gap:8,flexWrap:"wrap"}}><button class="getbtn big solid" onClick=${remix} disabled=${!!a.price&&sale?.status!=="paid"}><${Icon} n="wand" s=${15}/> Kopyala ve geliştir</button><button class="getbtn big" onClick=${()=>startTemplate?.({kind:m.kind||"app",theme:m.theme})}><${Icon} n="hammer" s=${15}/> Benzerini sıfırdan yap</button></div>
      </div></section>
 
     <section class="adp-sec"><h2>Veri güvenliği</h2><p class="adp-muted">Gizlilik, uygulamanın veriyi nasıl işlediğiyle başlar. Gitmapp'te yayınlanan uygulamalar şu kurallarla çalışır:</p>
@@ -799,7 +882,7 @@ function AppDetail({slug,go,backToStore,auth,openAuth,openInStudio,toast,apiOn,h
 
    <aside class="adp-side">
     <section class="adp-card"><h3 onClick=${()=>setSup(!sup)} style=${{cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"space-between"}}>Uygulama desteği <${Icon} n=${sup?"chevDown":"chevRight"} s=${18}/></h3>
-     ${sup&&html`<div class="adp-support"><a href=${a.url} target="_blank" rel="noopener"><${Icon} n="globe" s=${17}/><div><b>Web sitesi</b><span>${(a.url||"").replace(/^https:\/\//,"")}</span></div></a><a href="#olustur"><${Icon} n="chat" s=${17}/><div><b>Özelleştirme iste</b><span>Bu uygulamayı işinize göre yaptırın</span></div></a><a href="#guncel"><${Icon} n="lock" s=${17}/><div><b>Gizlilik</b><span>Veriler cihazınızda kalır</span></div></a></div>`}</section>
+     ${sup&&html`<div class="adp-support"><a href=${a.url} target="_blank" rel="noopener"><${Icon} n="globe" s=${17}/><div><b>Web sitesi</b><span>${(a.url||"").replace(/^https:\/\//,"")}</span></div></a><a href="#olustur"><${Icon} n="chat" s=${17}/><div><b>Özelleştirme iste</b><span>Bu uygulamayı işinize göre yaptırın</span></div></a><a href="yasal/#gizlilik" target="_blank" rel="noopener"><${Icon} n="lock" s=${17}/><div><b>Gizlilik</b><span>Veriler cihazınızda kalır</span></div></a></div>`}</section>
     ${dev.length>0&&html`<section class="adp-card" id="adp-dev"><h3>${a.author} tarafından sunulan diğer uygulamalar</h3>${dev.map(x=>html`<${Row} key=${x.slug} x=${x}/>`)}</section>`}
     ${sim.length>0&&html`<section class="adp-card"><h3>Benzer uygulamalar</h3>${sim.map(x=>html`<${Row} key=${x.slug} x=${x}/>`)}</section>`}
    </aside>
@@ -1500,10 +1583,20 @@ function TemplatesPage({onUse,canAdapt,go}){
  const ordered=[...featuredTemplates.map(catalogTemplate).filter(Boolean),...TEMPLATE_LIB.filter(t=>!featuredTemplates.includes(t.id))];
  const matches=ordered.filter(t=>(!sector||t.sector===sector)&&(!type||t.type===type)&&(!premiumOnly||t.premium)&&[t.name,t.sector,t.desc,...t.feat].join(" ").toLocaleLowerCase("tr").includes(query));
  const customMatches=customTpls.items.filter(t=>(!sector||t.sector===sector)&&(!type||t.type===type)&&(!query||[t.name,t.sector,t.host,t.desc].filter(Boolean).join(" ").toLocaleLowerCase("tr").includes(query)));
+ const Editorial = useMemo(() => (typeof window !== "undefined" && window.GitmappEditorial ? window.GitmappEditorial.create({ React, html, Icon }) : null), []);
  const themed=t=>({...t,appearance:catalogTemplateAppearance(t,appearance)});
+ const pickCollection=col=>{
+  if(col.id==="design"){setType("site");setSector("");}
+  else if(col.id==="commerce"){setType("");setSector("Perakende & E-ticaret");}
+  else if(col.id==="wellness"){setType("");setSector("Spor & Wellness");}
+  else if(col.id==="games"){go("magaza");}
+ };
  return html`<div class="explore tpl-catalog gallery-page">
   <${CollectionNav} page="sablonlar" go=${go}/>
   <${CollectionHero} title="Şablonlar" copy="Bir başlangıç seç. Çalışan ekranları incele, kendi fikrine göre geliştir." action=${()=>go("tasarim-kutuphanesi")} cta="Tasarım kütüphanesini aç"/>
+  ${Editorial && html`<div class="gm-es-discover-stage" style=${{marginTop:14,marginBottom:16}}>
+   <${Editorial.EditorialCollectionRail} title="Koleksiyonları keşfet" onPickCollection=${pickCollection}/>
+  </div>`}
   <details class="spectrum-mobile-selection"><summary>Mobil şablon seçkisini incele</summary><${MobileTemplatePromo} onDemo=${setDemo} onReferences=${()=>setReferences(true)}/></details>
   ${references&&html`<${MobileReferences} initialSector=${sector} close=${()=>setReferences(false)}/>`}
   <${GalleryPresentationControls}/>
@@ -1646,7 +1739,7 @@ const CONN=[
  {id:"youtube",n:"YouTube",d:"Tanıtım videonu ya da kanalını göm",ic:"video",tone:"#ff0033",cat:["grow"],f:[["url","Video ya da kanal (https)","https://youtube.com/watch?v=..."]]},
  {id:"github",n:"GitHub",d:"Uygulamayı kendi GitHub hesabına yayınla",ic:"code",tone:"#f5f5f0",cat:["work"],f:[],how:"Yayınla panelinden GitHub hesabınızı bağlayıp tek tıkla depo oluşturabilirsiniz."},
  {id:"gmai",n:"Gitmapp Yapay Zekâ",d:"Uygulamana sohbet, özet ve akıllı arama ekle (kredinle çalışır)",ic:"sparkles",tone:"#e4ff3d",cat:["ai"],gm:1,f:[["dailyCap","Günlük kredi sınırı (tüm uygulamaların toplamı)","30"],["perIp","Ziyaretçi başına saatlik istek","20"]],def:{dailyCap:"30",perIp:"20"},how:"Uygulamanda sohbet asistanı, metin özeti ya da anlamca arama istediğinde yapay zekâ window.GitmappAI kullanır. Anahtar gerekmez; ziyaretçilerin her isteği senin kredinden düşer (genelde istek başına 1 kredi). Günlük sınır dolunca uygulama nazik bir hata gösterir. Önizlemede de kendi hesabınla deneyebilirsin."},
- {id:"gmauth",n:"Gitmapp Giriş",d:"Uygulamanda kullanıcı hesabı ve giriş",ic:"user",tone:"#e4ff3d",cat:["work"],gm:1,soon:1,f:[]},
+ {id:"gmauth",n:"Gitmapp Giriş",d:"Uygulamanda yerleşik kullanıcı hesabı, kayıt ve oturum yönetimi",ic:"user",tone:"#e4ff3d",cat:["work"],gm:1,f:[],how:"Uygulamanda kayıt, giriş ve kişiye özel veri istediğinde yapay zekâ yerleşik window.GitmappAuth ve satır bazlı owner_id izolasyonu kullanır. Ek kurulum veya anahtar gerekmez; önizlemede ve yayında doğrudan çalışır."},
  {id:"voice",n:"Sesli yanıt",d:"Metni sese çeviren yapay zekâ sesleri",ic:"mic",tone:"#c4c4bd",cat:["ai"],soon:1,f:[]},
  {id:"sms",n:"SMS bildirim",d:"Randevu ve sipariş bildirimleri için SMS",ic:"phone",tone:"#f22f46",cat:["communicate"],soon:1,f:[]},
 ];
@@ -2694,8 +2787,8 @@ const STUDIO_INSPIRATION_CARDS={
  app:[
   {id:"ins-app-crm",kind:"app",title:"Satış & CRM Kokpiti",sub:"Pipeline, müşteri kartları & görevler",badge:"İş Uygulaması",sector:"CRM",pr:"#2563eb",img:"templates/previews/crm-dark-0.webp",feat:["Kanban fırsat panosu","Gelir tahmini","Aktivite akışı"],prompt:"Satış ekipleri için sürükle-bırak fırsat panosu, müşteri profil kartları, aylık hedef grafikleri, hızlı arama ve görev hatırlatmaları içeren modern bir CRM web uygulaması geliştir."},
   {id:"ins-app-tempo",kind:"app",title:"Tempo · Koşu & Sağlık Takibi",sub:"Günlük tempo, nabız ve seri halkaları",badge:"Sağlık & Spor",sector:"Fitness",pr:"#059669",img:"catalog/mobile-concepts/images/tempo-preview.webp",feat:["Günlük aktivite halkaları","Antrenman sayacı","Haftalık trend"],prompt:"Günlük adım, koşu temposu, yakılan kalori ve seri hedeflerini zarif cam kartlarda takip eden, kronometre ve haftalık performans grafikli şık bir spor ve sağlık uygulaması oluştur."},
-  {id:"ins-app-volt",kind:"app",title:"Volt · Akıllı Enerji & Bütçe",sub:"Anlık tüketim ve abonelik yönetimi",badge:"Finans",sector:"Fintech",pr:"#0ea5e9",img:"catalog/mobile-concepts/images/volt-preview.webp",feat:["Kart & bakiye özeti","Kategori dağılımı","Hızlı transfer"],prompt:"Kişisel harcamaları, abonelikleri ve tasarruf hedeflerini gerçek zamanlı kategorize eden, grafikli, bütçe uyarılı ve hızlı gider eklemeli modern bir finans yönetim uygulaması tasarla."},
-  {id:"ins-app-kor",kind:"app",title:"Kor · Odak & Alışkanlık Stüdyosu",sub:"Pomodoro, derin odak ve günlük plan",badge:"Üretkenlik",sector:"Üretkenlik",pr:"#7c3aed",img:"catalog/mobile-concepts/images/kor-preview.webp",feat:["Odak zamanlayıcı","Alışkanlık zinciri","Günlük check-in"],prompt:"Derin odak seansları, Pomodoro sayacı, günlük alışkanlık zinciri ve öncelik matrisi barındıran, dikkat dağıtmayan modern bir kişisel üretkenlik uygulaması yap."},
+  {id:"ins-app-volt",kind:"app",title:"Volt · Sneaker & Koleksiyon Mağazası",sub:"Numara seçimi, favoriler ve hızlı sepet",badge:"E-ticaret",sector:"E-ticaret",pr:"#3c54f6",img:"catalog/mobile-concepts/images/volt-preview.webp",feat:["Numara & renk seçimi","Hızlı sepet çekmecesi","Koleksiyon filtresi"],prompt:"Modern bir sneaker ve spor ayakkabı mağazası mobil uygulaması tasarla. Koleksiyon filtreleri, numara seçici, favoriler, anlık sepet çekmecesi ve sipariş özeti bulunsun."},
+  {id:"ins-app-kor",kind:"app",title:"Nefes · Odak & Günlük Rutin",sub:"Pomodoro, nefes molası ve alışkanlık zinciri",badge:"Üretkenlik",sector:"Üretkenlik",pr:"#7c3aed",img:"catalog/mobile-concepts/images/nefes-preview.webp",feat:["Odak zamanlayıcı","Alışkanlık zinciri","Günlük check-in"],prompt:"Derin odak seansları, Pomodoro sayacı, kısa nefes molaları ve günlük alışkanlık zinciri barındıran, dikkat dağıtmayan modern bir kişisel üretkenlik uygulaması yap."},
   {id:"ins-app-kiyi",kind:"app",title:"Kıyı · Seyahat & Rota Defteri",sub:"Gün gün gezi planı, bütçe ve valiz",badge:"Seyahat",sector:"Gezi & Yaşam",pr:"#0d9488",img:"catalog/mobile-concepts/images/kiyi-preview.webp",feat:["Günlük rota akışı","Paylaşılan bütçe","Check-list"],prompt:"Seyahat rotalarını günlere göre planlayan, uçuş/konaklama kartları, bütçe bölüştürücü ve akıllı valiz hazırlama listesi sunan ferah ve kullanışlı bir gezi planlama uygulaması kur."},
   {id:"ins-app-muhasebe",kind:"app",title:"Ön Muhasebe & Fatura Merkezi",sub:"Tahsilat, nakit akışı ve cari takibi",badge:"Operasyon",sector:"Muhasebe",pr:"#1d4ed8",img:"templates/previews/muhasebe-dark-0.webp",feat:["Gelir-gider defteri","Fatura durumu","Nakit akışı"],prompt:"KOBİ'ler için gelir-gider kayıtları, bekleyen faturalar, KDV özeti, cari hesap bakiyeleri ve filtrelenebilir işlem tablosu içeren kapsamlı bir ön muhasebe uygulaması geliştir."}
  ],

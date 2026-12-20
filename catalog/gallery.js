@@ -104,7 +104,7 @@ function AdapterLibrary({go,auth,openSession}){
  const extras=Object.entries(saved).filter(([id])=>id.startsWith("custom:")||id.startsWith("mcp:"));
  function save(id,value){const next={...connState()};if(value)next[id]=value;else delete next[id];LS.set("conns",next);setSaved(next);dispatchEvent(new Event("gm:conns"));setCustom(null)}
  useEffect(()=>{const sync=()=>setSaved(connState());addEventListener("gm:conns",sync);return()=>removeEventListener("gm:conns",sync)},[]);
- const manageAccount=id=>{if(go)go("baglantilar");else if(openSession)openSession(id)};
+ const manageAccount=id=>{if(go)go("baglantilar",{provider:id});else if(openSession)openSession(id)};
  return html`<div class="explore gallery-page"><${CollectionNav} page="bagdastiricilar" go=${go}/>
  <${CollectionHero} title="Bağdaştırıcılar" copy="Uygulamada kullanacağın bağlantı türünü seç. Hesaplarını ve erişimlerini Bağlantılar'dan yönet."/>
  <h2>Hesap bağlantıları</h2><p class="sub">Güncel bağlantı durumu ve kullanılabilen işlemler Bağlantılar'da gösterilir.</p><div class="gallery-grid">${accountAdapters.map(entry=>{const [id,name,desc,scene]=entry,c=CONN.find(x=>x.id===scene);return html`<${GalleryTile} key=${id} title=${name} meta=${desc} description=${desc} art=${html`<${ConnectorArt} c=${c} adapter=${id}/>`} label=${name+" · Bağlantıları yönet"} action=${()=>manageAccount(id)}/>`})}</div>
