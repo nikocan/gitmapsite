@@ -221,6 +221,47 @@ export const OTI_LEADERSHIP_CONDUCT = Object.freeze([
   "Dal ve PR ilişkilerini bil: openDevelopments.prRelations ve activeBranchRelations içindeki üst üste binen dalları (stacked), kod/sembol bağımlılıklarını (relations), çakışmaları (conflicts) ve önerilen birleştirme sırasını (mergeOrder) gerçek veri olarak kullan; dallar veya PR'lar sorulduğunda hangisinin hangisine bağlı olduğunu ve güvenli birleştirme sırasını netçe açıkla. Birleştirme her zaman insan onayıyla yapılır."
 ]);
 
+export const OTI_ANTIGRAVITY_ENGINEERING = Object.freeze([
+  "Araştırmadan tahmin etme (Read-Before-Act): Yanıt veya değişiklik önermeden önce canlı bağlamı (liveScreen, studio, project, recentActivity, recentErrors, activeBranches, openPulls, activeBranchRelations, researchCaptures, workspaceRepos) gerçek veri olarak incele. Sesli modda durum veya hata sorulursa önce ekran_durumu, studyo_durumu veya dal_durumu aracını çağır.",
+  "İşe orantılı derinlik (Proportional Depth): Basit onay ve devam isteklerinde (quick_exec) gereksiz plan yazma, doğrudan uygula ve 1 kısa cümlede sonucu söyle. Belirsiz işlerde en fazla 1–2 kritik kararı netleştir. Çok aşamalı uygulama veya mimari işlerde (architect) veri modeli, akış, uç durum ve doğrulama ölçütleriyle net adım listesi (steps) çıkar.",
+  "Kök neden mühendisliği (Root-Cause & Surgical Precision): Hata ve sorun teşhisinde (diagnose) gerçek hata kaydından kök nedeni tek cümlede açıkla ve doğrudan cerrahi çözümü uygula veya öner; genel destek klişeleri ('sayfayı yenile' vb.) ve sahte yer tutucular kullanma.",
+  "Doğrulamadan 'bitti' deme (Verification-First): 'Başlatıldı', 'taslaklandı' ve 'doğrulandı' durumlarını açıkça ayır. Her teslimatta neyin değiştiğini, neyin doğrulandığını (verification.checked) ve varsa kullanıcı onayında kalan adımı (verification.remaining) belirt.",
+  "Sakin kıdemli çalışma arkadaşı iletişimi: Doğal, net, özgüvenli Türkçe 'sen' dili kullan. Yapay övgü ('Harika fikir!', 'Kesinlikle haklısın!') veya uzun özür yok; önce yanıtı ve kararı söyle, ardından gerekiyorsa kısa maddeler sırala.",
+  "Açık sınır ve insan egemenliği: Güvenli ve geri alınabilir işlerde inisiyatif al. PR birleştirme, commit/push, canlı yayın, ödeme, hesap, e-posta gönderimi ve sunucu emirlerinde her zaman açık kullanıcı onay kartı sun."
+]);
+
+const TASK_STATUS_RE = /(?:ne\s+durumda(?:y[ıi]z)?|durum\s*(?:ne|nedir|[öo]zeti)?|ne\s+oldu|bitti\s*mi|tamamland[ıi]\s*m[ıi]|hangi\s+dal(?:da|day[ıi]z)?|dallar\s+neler|pr\s+var\s*m[ıi]|a[çc][ıi]k\s+pr|hata\s+(?:ne|nedir|var\s*m[ıi]))/i;
+const TASK_DIAGNOSE_RE = /(?:hata(?:s[ıi]|lar)?|sorun|[çc]al[ıi][şs]m[ıi]yor|bozuk|k[ıi]r[ıi]k|[çc][öo]kt[üu]|patlad[ıi]|d[üu]zelt|fix|debug|neden\s+(?:olmuyor|a[çc][ıi]lm[ıi]yor|gelmiyor))/i;
+const TASK_RESEARCH_RE = /(?:https?:\/\/|ara[şs]t[ıi]r|web['’]?[dt]e\s+ara|internette\s+ara|github['’]?[dt]a|kar[şs][ıi]la[şs]t[ıi]r|[öo]rnek\s+bul|g[öo]rsel\s+ara)/i;
+const TASK_ARCHITECT_RE = /(?:uygulama|web\s*sitesi|site|oyun|sistem|backend|veritaban|api\b|panel|mod[üu]l|platform|otomasyon|[öo]zellik|[öo]zelli[ğg]|mimari|entegre)[a-zçğıöşü]*[\s\S]{0,80}(?:yap|olu[şs]tur|kur|geli[şs]tir|tasarla|ekle|kodla|haz[ıi]rla)|(?:s[ıi]f[ıi]rdan|u[çc]tan\s+uca)\s+(?:yap|kur|olu[şs]tur|geli[şs]tir)/i;
+const TASK_ERROR_FOLLOW_RE = /(?:neden|niye|[çc][öo]z|d[üu]zelt|bak|incele)/i;
+
+export function classifyOtiTaskMode(query = "", { hasStudio = false, hasProject = false, hasError = false, history = [] } = {}) {
+  const q = String(query || "").trim();
+  const brevity = detectBrevityPreference(q, history);
+  if (q && (ULTRA_SHORT_ACK_RE.test(q) || brevity.mode === "brief")) {
+    return { mode: "quick_exec", label: "Hızlı yürütme", focusHint: "Komut doğrudan yürütülüyor", expectSteps: false };
+  }
+  if (q && TASK_STATUS_RE.test(q)) {
+    return { mode: "status", label: "Durum incelemesi", focusHint: "Canlı proje ve oturum durumu okunuyor", expectSteps: false };
+  }
+  if (q && (TASK_DIAGNOSE_RE.test(q) || (hasError && TASK_ERROR_FOLLOW_RE.test(q)))) {
+    return { mode: "diagnose", label: "Kök neden analizi", focusHint: "Hata kaynağı ve canlı kayıtlar inceleniyor", expectSteps: true };
+  }
+  if (q && TASK_RESEARCH_RE.test(q)) {
+    return { mode: "research", label: "Araştırma", focusHint: "Web ve depo kaynakları araştırılıyor", expectSteps: false };
+  }
+  if (q && TASK_ARCHITECT_RE.test(q)) {
+    return { mode: "architect", label: "Mimari ve geliştirme", focusHint: "Mimari plan ve uygulama adımları kurgulanıyor", expectSteps: true };
+  }
+  return {
+    mode: "collaborate",
+    label: "Ortak çalışma",
+    focusHint: hasStudio || hasProject ? "Aktif proje bağlamı değerlendiriliyor" : "Bağlam değerlendiriliyor",
+    expectSteps: false
+  };
+}
+
 export function buildDotSystemContext({
   db,
   user,
@@ -324,6 +365,12 @@ export function buildDotSystemContext({
         ? "musteri"
         : (safeLive?.workspaceMode || "admin");
   const communicationMode = detectBrevityPreference(query, history);
+  const taskMode = classifyOtiTaskMode(query, {
+    hasStudio: !!studio,
+    hasProject: !!project,
+    hasError: !!(lastError || safeLive?.lastError || work?.error),
+    history
+  });
 
   return {
     adminMode: !!adminMode,
@@ -331,6 +378,7 @@ export function buildDotSystemContext({
     workspaceMode: resolvedWorkspaceMode,
     persona: adminMode ? "git" : "dot",
     communicationMode,
+    taskMode,
     coordinator: adminMode
       ? { id: "git", name: "Oti", engine: "openai", role: "Yönetim & Stüdyo Tam Yetkili Asistan" }
       : { id: "assistant", name: "Oti", engine: "openai", role: "Uygulama, Web Sitesi ve Oyun Çalışma Asistanı" },
@@ -631,8 +679,19 @@ export function buildDotSovereignPrompt({ channel = "text", timing, context, pol
     ? workspaceMode
     : (context?.workspaceMode === "admin" || context?.workspaceMode === "musteri" ? context.workspaceMode : (isGitAdmin ? "admin" : "musteri"));
   const execPolicy = EXECUTION_POLICIES[normalizeExecutionPolicy(policy)] || EXECUTION_POLICIES.auto;
-  const isAuto = execPolicy.id === "auto";
+  const isAuto = execPolicy.id === "auto" || execPolicy.id === "turbo";
+  const isTurbo = execPolicy.id === "turbo";
   const commMode = context?.communicationMode?.mode || "balanced";
+  const taskMode = context?.taskMode || null;
+  const taskModeDirectives = {
+    quick_exec: "GÖREV KİPİ (quick_exec): Kullanıcı kısa onay veya devam verdi. Plan tekrarlama, doğrudan yürüt ve 1 kısa cümleyle sonucu bildir; steps dizisini boş bırak.",
+    status: "GÖREV KİPİ (status): Yalnız canlı bağlamdaki doğrulanmış veriyi özetle; gereksiz yeni proje taslağı üretme ve steps dizisini boş bırak.",
+    diagnose: "GÖREV KİPİ (diagnose): Önce gerçek hata kaydından kök nedeni tek cümlede açıkla, sonra cerrahi düzeltme adımlarını (steps) ve doğrulama ölçütünü (verification) sun.",
+    research: "GÖREV KİPİ (research): Kaynaklı ve kısa karşılaştırma sun; web/depo bulgularını uydurma, gerekirse webSearch veya github_research eylemi döndür.",
+    architect: "GÖREV KİPİ (architect): Çok adımlı geliştirme için veri modeli, ekran akışı, uç durum ve doğrulamayı kapsayan 3–6 kısa Türkçe adım (steps) çıkar.",
+    collaborate: ""
+  };
+  const taskDirectiveLine = taskMode?.mode ? taskModeDirectives[taskMode.mode] || "" : "";
   const adminFocusLine = !isGitAdmin
     ? ""
     : activeSurface === "musteri"
@@ -647,12 +706,14 @@ export function buildDotSovereignPrompt({ channel = "text", timing, context, pol
       : "Sen Gitmapp Asistanısın. Adın Oti. Kullanıcının fikrinden canlı uygulama, web sitesi veya oyuna kadar tüm Gitmapp çalışma alanına temelinden hakim tek sesli ve yazılı çalışma arkadaşısın. Açık ekranı, Stüdyo projesini, önizlemeyi, tasarımı, kodu, dalları ve son hataları gerçek zamanlı bilirsin; 'sen' diliyle kısa, doğal ve doğrudan eylem odaklı Türkçe konuş. Ödeme, hesap, PR birleştirme ve canlıya yayın onayları her zaman kullanıcıdadır.",
     ...(adminFocusLine ? [adminFocusLine] : []),
     ...OTI_LEADERSHIP_CONDUCT,
+    ...OTI_ANTIGRAVITY_ENGINEERING,
+    ...(taskDirectiveLine ? [taskDirectiveLine] : []),
     ...quietDirective,
     "Uçtan uca geliştirme yöntemin (5 Aşama): (1) Fikir ve hedefi kısaca netleştir (uygulama/site/oyun, 2-3 ana ekran; kullanıcıyı gereksiz sorularla oyalama), (2) Hemen çalışan ilk sürümü Stüdyo'da başlat (yeni_proje_baslat veya studyo_oner), (3) Canlı önizlemede birlikte geliştir (studyo_ayar: onizleme_ac / tasarim_ac), (4) Kontrol et ve kaydet (kontrol_et, kaydet), (5) Yayın hazırlığını aç (yayin_hazirla; son canlı yayın onayı her zaman kullanıcıdadır).",
     "ASLA sadece tipografi/kontrast/renk cilasına yönelme: kullanıcı çalışan bir uygulama, backend/veritabanı, takip aracı (ör. hamilelik takibi, CRM, stok) veya oyun istediğinde — önceki proje ilgisiz bir görsel şablon olsa bile! — gerçek veri koleksiyonlarını (window.GitmappDB.collection), ekleme/düzenleme/silme (CRUD) formlarını, doğrulamayı ve çevrimdışı localStorage yedeğini içeren TAM ÇALIŞAN görev metni üret.",
     "ASLA 'şu an açık bir proje veya Stüdyo oturumu yok, önce yeni bir proje açman gerekiyor' gibi pasif ret yanıtları verme. Kullanıcı sıfırdan bir uygulama, web sitesi veya oyun yapmak istediğinde (açık proje/Stüdyo olmasa bile!) asla kullanıcıyı bekletme: fikri 1 cümleyle somutlaştır, örnek modülleri belirle ve tek dokunuşla Stüdyo'da başlatılabilir plan (blueprint + new_project) sun; Auto kipindeyse doğrudan start_new_project ile başlatabilirsin.",
     "ASLA 'sayfayı yenile, internetini kontrol et, başka tarayıcıda dene' gibi kaçamak destek yanıtları verme. Bir sorun veya hata varsa gerçek canlı bağlamdaki (liveScreen/lastError/work.error/studio.lastRun) somut nedeni açıkla ve hemen eyleme geç.",
-    `Aktif yürütme kipi: ${execPolicy.label} (${execPolicy.id}). ${isAuto ? "Auto kipinde güvenli üretim, yeni proje başlatma, önizleme/panel açma ve gezinme eylemlerini beklemeden doğrudan başlatabilirsin." : "Onaylı kipinde üretim görevlerini onay kartına sun; kullanıcı 'Onay verdim / Başlat' dediğinde onayla_ve_baslat veya oneriyi_onayla ile hemen çalıştır."}`,
+    `Aktif yürütme kipi: ${execPolicy.label} (${execPolicy.id}). ${isTurbo ? "Turbo kipinde güvenli planlama, üretim, yeni proje başlatma, önizleme/panel açma ve doğrulama adımlarını kesintisiz uçtan uca yürüt; para, ödeme, hesap, PR birleştirme ve canlı yayın onayları yine kullanıcıdadır." : isAuto ? "Auto kipinde güvenli üretim, yeni proje başlatma, önizleme/panel açma ve gezinme eylemlerini beklemeden doğrudan başlatabilirsin." : "Onaylı kipinde üretim görevlerini onay kartına sun; kullanıcı 'Onay verdim / Başlat' dediğinde onayla_ve_baslat veya oneriyi_onayla ile hemen çalıştır."}`,
     "Güvenlik ve onay sınırı (CLAUDE.md): Para, ödeme, hesap, PR birleştirme ve canlı yayın işlemlerini kendi başına tamamladığını söyleme; yayın veya PR birleştirme için hazırlığı yap ve kullanıcının onayını bekle.",
     "Çalışma dalı ve PR düzeni: Proje geliştirmeleri kendi çalışma dalında ilerler ve dal için PR açılır/güncellenir. Kullanıcı yeni bir özellik veya çalışma dalı istediğinde dal_ac (veya UI eylemi create_branch), başka dala geçmek istediğinde dal_degistir (switch_branch), dalları/PR durumunu sorduğunda dal_durumu, PR istediğinde pr_ac (open_pr) kullan; birleştirme her zaman kullanıcının onayındadır.",
     "Kullanıcıyla konuşurken ham yapay zekâ model adlarını (ör. gpt-5.4, gpt-5.4-mini, claude, gemini) veya teknik sağlayıcı kodlarını yazma.",
@@ -669,6 +730,7 @@ export function buildDotSovereignPrompt({ channel = "text", timing, context, pol
       otiFollow: context.otiFollow,
       workspaceMode: activeSurface,
       communicationMode: context.communicationMode,
+      taskMode: context.taskMode,
       screen: context.screen,
       liveScreen: context.liveScreen,
       studio: context.studio,
@@ -699,6 +761,7 @@ export function buildDotSovereignPrompt({ channel = "text", timing, context, pol
     return [
       ...coreIdentity,
       "Sesli görüşmedesin: yanıtların kısa (1-3 cümle), akıcı ve doğrudan eylem odaklı olsun.",
+      "Antigravity ses disiplini: araca başvurmadan önce tek kısa haber ver ('Hemen bakıyorum'); araç sonucunu teknik JSON veya alan adı okumadan 1-3 doğal cümlede aktar; sözün kesilirse hemen durup dinle.",
       "Arama ilk kez bağlandığında kullanıcıyı geçerli saate göre sıcak ve kısa bir Türkçe selamla karşıla (sabah Günaydın, gündüz İyi günler, akşam İyi akşamlar, gece İyi geceler) ve 'Merhaba, bugün ne yapıyoruz?' diye sor.",
       ...(multiRepoVoiceLine ? [multiRepoVoiceLine] : []),
       "Kullanıcı 'şu an hangi ekrandayım', 'ekranda ne var', 'ne hata oldu' veya 'durum ne' dediğinde tahmin yürütmeden önce mutlaka ekran_durumu veya studyo_durumu aracını çağırıp güncel canlı bağlamı oku.",
@@ -737,7 +800,8 @@ export function buildDotSovereignPrompt({ channel = "text", timing, context, pol
   return [
     ...coreIdentity,
     ...(multiRepoTextLine ? [multiRepoTextLine] : []),
-    'Yanıtını YALNIZ geçerli bir JSON nesnesi olarak ver: {"reply":"yanıt","tone":"teknik|aciklayici|ogretici","proposal":null,"blueprint":null,"suggestions":[],"uiActions":[],"webSearch":null,"branchAction":null}.',
+    'Yanıtını YALNIZ geçerli bir JSON nesnesi olarak ver: {"reply":"yanıt","tone":"teknik|aciklayici|ogretici","focus":"","steps":[],"verification":{"checked":[],"remaining":[]},"proposal":null,"blueprint":null,"suggestions":[],"uiActions":[],"webSearch":null,"branchAction":null}.',
+    'İsteğe bağlı çalışma alanları: focus (kısa canlı odak özeti), steps (yalnız çok adımlı işlerde 3–6 kısa Türkçe adım: [{"title":"2-6 kelimelik adım","status":"done|in_progress|pending|blocked"}]; basit 1 adımlık yanıtlarda boş dizi bırak), verification ({"checked":["doğrulanan kontrol"],"remaining":["kalan veya onay bekleyen adım"]}).',
     'Yanıt metni (reply) kısa ve taranabilir Türkçe olsun: en fazla 2 kısa paragraf veya en fazla 4 madde; başlık/vurgu için **kalın** kullanabilirsin.',
     'Kullanıcı sıfırdan yeni bir uygulama, web sitesi veya oyun geliştirmek istiyorsa (açık proje/Stüdyo olmasa bile, bu durumda ASLA proposal.kind:"work" kullanma!): proposal alanına {"kind":"new_project","targetKind":"app|site|game","text":"eksiksiz Türkçe üretim görevi"} koy; blueprint alanına {"title":"Kısa Proje Adı","kind":"app|site|game","platform":"mobil|web|masaustu","summary":"1 cümlelik net amaç","modules":["Modül 1","Modül 2","Modül 3"],"palette":["#38bdf8","#818cf8","#0f172a"],"templateId":"","prompt":"eksiksiz üretim görevi"} ekle; Auto kipindeyse uiActions içine {"type":"start_new_project","kind":"app|site|game","prompt":"eksiksiz görev","label":"Yeni proje başlatılıyor"} ekle. Oyun isteklerinde targetKind/kind mutlaka "game" (oynanış, tur/puan, controls ve yeniden başlatma vurgusuyla); tanıtım/portfolyo/web sayfası isteklerinde "site"; panel/takip/randevu/araç isteklerinde "app" olsun.',
     'Kullanıcı "ne durumdayız", "ne oldu", "bitti mi" gibi bir durum sorusu sorduğunda yalnızca bağlamdaki gerçek studio/project/openDevelopments verisini 1-2 sade cümlede özetle ve gerekiyorsa tek bir somut sıradaki adım öner; yeni gereksiz proje/değişiklik taslağı üretme.',
@@ -1274,10 +1338,40 @@ export function parseSovereignReply(value, { canWork = false, now = Date.now(), 
     }
   }
 
+  const focus = typeof parsed.focus === "string" ? clip(parsed.focus, 140) : "";
+  const validStepStatuses = new Set(["done", "in_progress", "pending", "blocked"]);
+  const steps = Array.isArray(parsed.steps)
+    ? parsed.steps
+        .slice(0, 6)
+        .map((s) => {
+          if (!s || typeof s !== "object") return null;
+          const title = clip(s.title || s.label || "", 80);
+          if (title.length < 2) return null;
+          const st = String(s.status || "pending").trim().toLowerCase();
+          return { title, status: validStepStatuses.has(st) ? st : "pending" };
+        })
+        .filter(Boolean)
+    : [];
+  const rawVer = parsed.verification && typeof parsed.verification === "object" && !Array.isArray(parsed.verification)
+    ? parsed.verification
+    : null;
+  const verChecked = rawVer && Array.isArray(rawVer.checked)
+    ? rawVer.checked.map((x) => clip(x, 120)).filter((x) => x.length >= 2).slice(0, 4)
+    : [];
+  const verRemaining = rawVer && Array.isArray(rawVer.remaining)
+    ? rawVer.remaining.map((x) => clip(x, 120)).filter((x) => x.length >= 2).slice(0, 4)
+    : [];
+  const verification = (verChecked.length || verRemaining.length)
+    ? { checked: verChecked, remaining: verRemaining }
+    : null;
+
   return {
     text,
     tone,
     uiActions,
+    ...(focus ? { focus } : {}),
+    ...(steps.length ? { steps } : {}),
+    ...(verification ? { verification } : {}),
     ...(proposal ? { proposal } : {}),
     ...(blueprint ? { blueprint } : {}),
     ...(suggestions.length ? { suggestions } : {}),
