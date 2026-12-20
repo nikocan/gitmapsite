@@ -7,8 +7,8 @@
     yayin_hatasi: "Yayın tamamlanamadı", kapali: "Oturum kapalı"
   };
   const active = state => ["calisiyor", "soru"].includes(state);
-  const VOICE_PROVIDERS = { openai: "OpenAI Realtime" };
-  const voicePreferenceOf = () => "openai";
+  const VOICE_PROVIDERS = { gemini: "Gemini 4 Live", openai: "OpenAI Realtime" };
+  const voicePreferenceOf = () => "gemini";
   function voiceFailure(error) {
     const code = String(error?.code || ""), scope = error?.scope, status = Number(error?.status) || 0;
     const message = String(error?.message || "Ses bağlantısı açılamadı. Yeniden deneyebilir veya yazabilirsin.");
@@ -20,7 +20,7 @@
       message, canFallback: false, voiceQuota: error?.voiceQuota, retryAfter: error?.retryAfter
     };
     if ([401, 403].includes(status) && scope !== "provider") return { kind: "auth", message, canFallback: false };
-    return { kind: "connection", message, canFallback: false };
+    return { kind: "connection", message, canFallback: true };
   }
   const query = (project, studio, conversation, provider) => "?project=" + encodeURIComponent(project || "") + (studio ? "&studio=" + encodeURIComponent(studio) : "") + (conversation ? "&conversation=" + encodeURIComponent(conversation) : "") + (provider ? "&provider=" + encodeURIComponent(provider) : "");
   const openDot = (project, trigger) => dispatchEvent(new CustomEvent("gm:dot-open", { detail: { project, trigger } }));
@@ -962,6 +962,9 @@
       const [activeVoiceProvider, setActiveVoiceProvider] = useState("");
       const [activeVoiceModel, setActiveVoiceModel] = useState("");
       const [connectingVoiceProvider, setConnectingVoiceProvider] = useState("");
+      const [voiceFallback, setVoiceFallback] = useState(null);
+      const voiceSwitchSeqRef = useRef(0);
+      const voiceSwitchTimerRef = useRef(null);
       const [voiceIssue, setVoiceIssue] = useState(null);
       const [online, setOnline] = useState(() => navigator.onLine !== false);
       const [navigating, setNavigating] = useState(false);
@@ -995,6 +998,7 @@
           fleetAgentId: activeFleetAgent || "",
           voiceProvider: activeVoiceProvider,
           voiceModel: activeVoiceModel,
+          voiceFallback: voiceFallback ? { from: voiceFallback.from, to: voiceFallback.to } : null,
           level: Math.max(liveLevel, audioState.level || 0),
           auroraState: window.GitmappDotAuroraState.resolveState({
             offline: !online, error: voiceFailed || status === "blocked" || browserPhase === "error",
@@ -1012,10 +1016,11 @@
         try {
           onLiveStateChange?.(livePayload);
         } catch { }
-      }, [isGit, isAdmin, speechActive, status, audioState.speaking, audioState.level, liveLevel, minimized, muted, activeFleetAgent, online, browserPhase, voicePaused, navigating, pending, liveScreen?.busy, snapshot?.work?.status, voiceFailed, activeVoiceProvider, activeVoiceModel]);
+      }, [isGit, isAdmin, speechActive, status, audioState.speaking, audioState.level, liveLevel, minimized, muted, activeFleetAgent, online, browserPhase, voicePaused, navigating, pending, liveScreen?.busy, snapshot?.work?.status, voiceFailed, activeVoiceProvider, activeVoiceModel, voiceFallback]);
       useEffect(() => () => {
+        if (voiceSwitchTimerRef.current) { clearTimeout(voiceSwitchTimerRef.current); voiceSwitchTimerRef.current = null; }
         try { window.__gmLiveVoiceActive = false; } catch { }
-        const closedPayload = { open: false, minimized: false, status: "closed", speechActive: false, muted: false, ready: false, fleetAgentId: "" };
+        const closedPayload = { open: false, minimized: false, status: "closed", speechActive: false, muted: false, ready: false, fleetAgentId: "", voiceFallback: null };
         window.dispatchEvent(new CustomEvent("gm:dot-voice-busy", { detail: { busy: false, source: "dotPanel" } }));
         try {
           window.__gmDotLiveState = closedPayload;
@@ -1234,6 +1239,7 @@
       }, [menu, designQuickOpen, slashOpen]);
       useEffect(() => {
         if (audio.current) audio.current.muted = !!audioState.muted;
+        liveSessionRef.current?.setOutputMuted?.(!!audioState.muted);
       }, [audioState.muted]);
       useEffect(() => {
         if (menu !== "context") { setConfirmDeleteId(""); return; }
@@ -1255,9 +1261,13 @@
       if (reminder) reminderTarget.current = reminder;
       const ready = ["ready", "listening", "speaking"].includes(status);
       const voiceAvailable = !!navigator.mediaDevices?.getUserMedia && typeof RTCPeerConnection === "function";
-      const openaiVoiceEnabled = !!((snapshot?.voiceProviders?.openaiRealtime ?? snapshot?.voice) && voiceAvailable);
+      const geminiVoiceAvailable = !!navigator.mediaDevices?.getUserMedia && typeof WebSocket === "function" &&
+        typeof (window.AudioContext || window.webkitAudioContext) === "function" && !!window.GitmappGeminiLive?.createSession;
+      const geminiVoiceEnabled = !!(snapshot?.voiceProviders?.geminiLive && geminiVoiceAvailable);
+      const openaiVoiceEnabled = !!((snapshot?.voiceProviders?.openaiRealtime ?? (snapshot?.voice && !snapshot?.voiceProviders?.geminiLive)) && voiceAvailable);
+      const anyVoiceEnabled = geminiVoiceEnabled || openaiVoiceEnabled;
       const speechRecAvailable = false;
-      const availableVoiceProviders = { openai: openaiVoiceEnabled };
+      const availableVoiceProviders = { gemini: geminiVoiceEnabled, openai: openaiVoiceEnabled };
       const voiceQuota = snapshot?.voiceQuota;
       const quotaKnown = Number.isFinite(voiceQuota?.remaining) || typeof voiceQuota?.blocked === "boolean";
       const quotaResetPassed = Number.isFinite(Date.parse(voiceQuota?.resetAt)) && Date.parse(voiceQuota.resetAt) <= Date.now();
@@ -1687,7 +1697,7 @@
         else setNotice("Aktif bildirim: " + item.title + " — sesle veya yazarak ne yapmak istediğini söyle.");
         if (proactiveVoiceRef.current && (liveSessionRef.current || voice.current?.channel?.readyState === "open")) announceNotice(item);
         stageApi.clearTalkNotice?.();
-      }, [stageApi?.talkNotice?.id, snapshot?.voice, snapshot?.voiceProviders?.openaiRealtime]);
+      }, [stageApi?.talkNotice?.id, snapshot?.voice, snapshot?.voiceProviders?.geminiLive, snapshot?.voiceProviders?.openaiRealtime]);
       function stopVoice(message = "", paused = false) {
         const wasCallRunning = !!(voice.current || liveSessionRef.current || callGate.current.active || ["ready", "connecting", "listening", "speaking"].includes(statusRef.current));
         const intent = voiceIntentRef.current;
@@ -1729,6 +1739,8 @@
         setActiveVoiceProvider("");
         setActiveVoiceModel("");
         setConnectingVoiceProvider("");
+        if (voiceSwitchTimerRef.current) { clearTimeout(voiceSwitchTimerRef.current); voiceSwitchTimerRef.current = null; }
+        setVoiceFallback(null);
         setNotice("");
         setMuted(false);
         setUnlockAudio(false);
@@ -1753,13 +1765,32 @@
         setConnectingVoiceProvider(provider);
         setActiveVoiceProvider("");
         setActiveVoiceModel("");
-        void startVoice();
+        if (provider === "gemini") void startGeminiVoice();
+        else void startVoice();
       }
       function failVoiceAttempt(provider, failure, ticket) {
         const intent = voiceIntentRef.current;
         if (!currentVoiceIntent(intent, ticket) || failure?.name === "AbortError") return;
         const issue = voiceFailure(failure);
         updateVoiceQuota(failure?.voiceQuota);
+        const nextProvider = issue.canFallback
+          ? (intent.providers || []).find(p => !intent.attempted.has(p))
+          : null;
+        if (nextProvider) {
+          intent.fallbackFrom = provider;
+          voiceSwitchSeqRef.current += 1;
+          const nextSeq = voiceSwitchSeqRef.current;
+          setVoiceFallback({ from: provider, to: nextProvider, seq: nextSeq, fresh: true });
+          if (voiceSwitchTimerRef.current) clearTimeout(voiceSwitchTimerRef.current);
+          voiceSwitchTimerRef.current = setTimeout(() => {
+            voiceSwitchTimerRef.current = null;
+            setVoiceFallback(prev => prev && prev.seq === nextSeq ? { ...prev, fresh: false } : prev);
+          }, 4500);
+          window.GitmappDotAudio?.cue?.("provider-switch");
+          setNotice(`${VOICE_PROVIDERS[provider]} bağlanamadı, ${VOICE_PROVIDERS[nextProvider]} deneniyor…`);
+          startVoiceProvider(nextProvider);
+          return;
+        }
         onEvent?.("voice_error");
         stopVoice(issue.message);
         setVoiceIssue(issue);
@@ -2624,6 +2655,157 @@
         }
       }
 
+      async function startGeminiVoice({ resumptionHandle = "" } = {}) {
+        if (voice.current || liveSessionRef.current || liveConnectingRef.current !== null || browserConversationRef.current?.active || !geminiVoiceAvailable) return;
+        const ticket = callGate.current.token, intent = voiceIntentRef.current;
+        if (!currentVoiceIntent(intent, ticket)) return;
+        liveConnectingRef.current = ticket;
+        setConnectingVoiceProvider("gemini");
+        setActiveVoiceProvider("");
+        setActiveVoiceModel("");
+        try {
+          window.dispatchEvent(new CustomEvent("gm:voice-stop-all", { detail: { source: "dotPanel" } }));
+          window.GitmappDotAudio?.stopSpeaking?.();
+        } catch { }
+        inputTimes.current.clear();
+        setError("");
+        setStatus("connecting");
+        let currentSession = null;
+        let reconnectingForGoAway = false;
+        const handleTranscriptPreview = (role, text, id) => {
+          if (liveSessionRef.current !== currentSession || !currentVoiceIntent(intent, ticket)) return;
+          const clean = String(text || "").trim().slice(0, 4000);
+          if (!clean || !id || intent.saved.has(role + ":" + id)) return;
+          const at = inputTimes.current.get(id) || Date.now();
+          if (!inputTimes.current.has(id)) inputTimes.current.set(id, at);
+          mergeMessages([{ id, role, channel: "voice", text: clean, at, final: false }]);
+        };
+        const handleGeminiFailure = failure => {
+          if (reconnectingForGoAway) return;
+          if (liveSessionRef.current !== currentSession && liveConnectingRef.current !== ticket) return;
+          if (liveSessionRef.current === currentSession) liveSessionRef.current = null;
+          if (liveConnectingRef.current === ticket) liveConnectingRef.current = null;
+          setLiveLevel(0);
+          const errorObj = failure && typeof failure === "object" && "message" in failure
+            ? failure
+            : new Error(String(failure || "Gemini ses bağlantısı kurulamadı."));
+          failVoiceAttempt("gemini", errorObj, ticket);
+        };
+        try {
+          currentSession = window.GitmappGeminiLive.createSession({
+            resumptionHandle: resumptionHandle || resumptionHandleRef.current || "",
+            muted: !!intent.muted,
+            outputMuted: !!window.GitmappDotAudio?.isMuted?.(),
+            history: () => (intent.bridge?.scope === intent.scope ? sharedMessages(intent.bridge) : latestMessages.current)
+              .filter(message => message.final).slice(-20),
+            connect: async ({ signal, resumptionHandle: handle }) => {
+              const desc = studioBridge.describe ? studioBridge.describe() : null;
+              const shared = intent.bridge?.getContext?.() || {};
+              const result = await request("POST", "/live-token", {
+                ...intent.context,
+                voiceSessionId: intent.id,
+                renewalId: crypto.randomUUID(),
+                orchestrate: true,
+                policy: policyRef.current,
+                screen: shared.screen || desc?.view || activeView || "ana",
+                liveScreen: shared.liveScreen || desc,
+                studioState: shared.studioState || studioBridge.live?.(studioRef.current?.id),
+                workspaceRepos: (window.GitmappMultiRepo?.store?.getState?.() || mrState)?.repos || [],
+                workspaceMode: isAdmin ? workspaceMode : "musteri",
+                pendingProposal: !!proposalRef.current,
+                lastError: desc?.lastError || "",
+                fleetAgentId: isGit ? activeFleetAgentRef.current : undefined,
+                recentActivity: window.__gmActivityLog?.list?.(20) || [],
+                resumptionHandle: handle || undefined,
+                zone: Intl.DateTimeFormat().resolvedOptions().timeZone
+              }, signal);
+              if (result?.provider !== "gemini-live") throw Object.assign(new Error("Geçersiz Gemini ses yanıtı."), { code: "voice_provider_invalid_response", scope: "provider", status: 502 });
+              updateVoiceQuota(result.voiceQuota);
+              intent.model = result.model;
+              if (!intent.bridge?.scope && Array.isArray(result.history)) mergeMessages(result.history.map(message => ({ ...message, final: true })));
+              return result;
+            },
+            onState: nextState => {
+              if (liveSessionRef.current !== currentSession || !currentVoiceIntent(intent, ticket)) return;
+              if (["connecting", "ready", "listening", "speaking"].includes(nextState)) setStatus(nextState);
+            },
+            onLevel: level => {
+              if (liveSessionRef.current === currentSession && currentVoiceIntent(intent, ticket)) setLiveLevel(level);
+            },
+            onInputTranscript: (text, id) => handleTranscriptPreview("user", text, id),
+            onInputTranscriptFinal: (text, id) => {
+              if (currentVoiceIntent(intent, ticket)) persistTranscript({ intent }, "user", id, text);
+            },
+            onOutputTranscript: (text, id) => handleTranscriptPreview("assistant", text, id),
+            onOutputTranscriptFinal: (text, id) => {
+              if (currentVoiceIntent(intent, ticket)) persistTranscript({ intent }, "assistant", id, text);
+            },
+            onToolCall: async item => {
+              if (!currentVoiceIntent(intent, ticket)) return { error: "Oturum kapandı." };
+              const callId = String(item?.call_id || "");
+              if (callId && intent.calls.has(callId)) return { state: "tekrar_atlandi" };
+              if (callId) intent.calls.add(callId);
+              return await callTool(item);
+            },
+            onResumptionHandle: handle => {
+              if (liveSessionRef.current === currentSession && typeof handle === "string") resumptionHandleRef.current = handle;
+            },
+            onGoAway: () => {
+              if (liveSessionRef.current !== currentSession || !currentVoiceIntent(intent, ticket)) return;
+              const savedHandle = resumptionHandleRef.current;
+              if (!savedHandle) return;
+              reconnectingForGoAway = true;
+              const oldSession = currentSession;
+              liveSessionRef.current = null;
+              if (liveConnectingRef.current === ticket) liveConnectingRef.current = null;
+              try { oldSession?.close?.(); } catch { }
+              setNotice("Ses bağlantısı kesintisiz yenileniyor…");
+              callGate.current.schedule(() => {
+                if (!lifetime.current?.signal.aborted && currentVoiceIntent(intent, ticket) && !liveSessionRef.current) {
+                  void startGeminiVoice({ resumptionHandle: savedHandle });
+                }
+              }, 200, ticket);
+            },
+            onPlaybackBlocked: () => {
+              if (liveSessionRef.current === currentSession) setUnlockAudio(true);
+            },
+            onError: failure => {
+              handleGeminiFailure(failure);
+            },
+            onClose: error => {
+              if (error) {
+                handleGeminiFailure(error);
+                return;
+              }
+              if (liveSessionRef.current === currentSession) liveSessionRef.current = null;
+              if (liveConnectingRef.current === ticket) liveConnectingRef.current = null;
+            }
+          });
+          liveSessionRef.current = currentSession;
+          await currentSession.ready;
+          if (liveSessionRef.current !== currentSession || !currentVoiceIntent(intent, ticket)) {
+            try { currentSession.close(); } catch { }
+            return;
+          }
+          if (liveConnectingRef.current === ticket) liveConnectingRef.current = null;
+          setMuted(!!intent.muted);
+          setStatus("ready");
+          setVoiceFailed(false);
+          setActiveVoiceProvider("gemini");
+          setActiveVoiceModel(currentSession.model || intent.model || "gemini-4-live");
+          setConnectingVoiceProvider("");
+          setNotice("");
+          setVoiceIssue(null);
+          window.GitmappDotAudio?.cue?.("call-connected");
+          onEvent?.("connected");
+        } catch (error) {
+          if (currentSession && liveSessionRef.current === currentSession) {
+            try { currentSession.close(); } catch { }
+          }
+          handleGeminiFailure(error);
+        }
+      }
+
       async function startVoice() {
         if (voice.current || liveSessionRef.current || liveConnectingRef.current !== null || browserConversationRef.current?.active || !voiceAvailable) return;
         const ticket = callGate.current.token, intent = voiceIntentRef.current;
@@ -3191,7 +3373,7 @@
         window.GitmappDotAudio?.unlock?.();
         try { window.dispatchEvent(new CustomEvent("gm:wake-pause-now")); } catch { }
         if (callGate.current.active || speechActive || status !== "closed") { stopVoice(); return; }
-        const choice = "openai";
+        const choice = geminiVoiceEnabled ? "gemini" : "openai";
         const pausedIntent = voicePaused && pausedVoiceIntentRef.current;
         const resumeIntent = pausedIntent && pausedIntent.scope === (window.__gmConversation?.scope || "") && pausedIntent.context.provider === contextRef.current.provider && (!getToken || pausedIntent.ownerToken === getToken()) ? pausedIntent : null;
         if (cloudVoiceBlocked && !resumeIntent) {
@@ -3199,13 +3381,17 @@
           stopVoice(message); setVoiceIssue({ kind: "quota", message, voiceQuota });
           return;
         }
-        const providers = openaiVoiceEnabled ? ["openai"] : [];
+        const providers = [];
+        if (geminiVoiceEnabled) providers.push("gemini");
+        if (openaiVoiceEnabled) providers.push("openai");
         if (!providers.length) {
-          const message = "Oti ses bağlantısı hazır değil. OpenAI bağlantını kontrol et veya yazarak devam et.";
+          const message = "Oti ses bağlantısı hazır değil. Gemini veya OpenAI bağlantını kontrol et ya da yazarak devam et.";
           stopVoice(message); setVoiceIssue({ kind: "unavailable", message });
           return;
         }
         setVoicePaused(false); setVoiceFailed(false); setError(""); setVoiceIssue(null); setNotice("");
+        if (voiceSwitchTimerRef.current) { clearTimeout(voiceSwitchTimerRef.current); voiceSwitchTimerRef.current = null; }
+        setVoiceFallback(null);
         voiceReconnectRef.current = 0;
         resumptionHandleRef.current = "";
         voiceIntentRef.current = { id: resumeIntent?.id || crypto.randomUUID(), ownerToken: getToken?.(), preference: choice, providers, attempted: new Set(),
@@ -4121,11 +4307,11 @@
           else setDraft(String(launchOpts.query).slice(0, 4000));
         } else if (launchOpts.autoVoice && status === "closed" && !speechActive) {
           setLiveMode(true);
-          if ((launchOpts.enterCallStage || launchOpts.autoVoice) && (openaiVoiceEnabled || (endpoint && !snapshot))) {
+          if ((launchOpts.enterCallStage || launchOpts.autoVoice) && (anyVoiceEnabled || (endpoint && !snapshot))) {
             setCallRinging(true);
             window.GitmappDotAudio?.startRinging?.();
           }
-          if (openaiVoiceEnabled || !endpoint || snapshot) {
+          if (anyVoiceEnabled || !endpoint || snapshot) {
             pendingAutoVoiceRef.current = false;
             Promise.resolve(launchOpts.greeting).finally(() => {
               if (lifetime.current?.signal.aborted) return;
@@ -4144,7 +4330,7 @@
           pendingAutoVoiceRef.current = false;
           return;
         }
-        if (openaiVoiceEnabled || snapshot || !endpoint) {
+        if (anyVoiceEnabled || snapshot || !endpoint) {
           const waiting = pendingAutoVoiceRef.current;
           pendingAutoVoiceRef.current = false;
           Promise.resolve(waiting.greeting).finally(() => callGate.current.schedule(() => {
@@ -4153,7 +4339,7 @@
             liveActionHandlersRef.current.handleMicClick?.();
           }, 0, waiting.ticket));
         }
-      }, [openaiVoiceEnabled, snapshot, endpoint, status, speechActive]);
+      }, [anyVoiceEnabled, snapshot, endpoint, status, speechActive]);
 
       const submitLiveVerify = async targetUrl => {
         const clean = String(targetUrl || "").trim();
@@ -4247,15 +4433,22 @@
         const next = order[(order.indexOf(composerRoute) + 1) % order.length];
         setComposerRoute(next);
       };
+      const orbProvider = activeVoiceProvider || connectingVoiceProvider || "";
+      const orbFallback = !!voiceFallback;
+      const orbSwitchSeq = voiceFallback?.seq || 0;
       const activeVoiceLabel = activeVoiceProvider ? VOICE_PROVIDERS[activeVoiceProvider] + (activeVoiceModel ? " · " + activeVoiceModel : "") : "";
       const displayedVoiceIssue = voiceIssue || (liveMode && !callActive && cloudVoiceBlocked && !canResumeVoice ? {
         kind: "quota", message: "Bugünkü bulut sesli görüşme sınırına ulaştın. Yazarak devam edebilirsin."
       } : null);
-      const voiceProviderStatus = activeVoiceProvider ? activeVoiceLabel + " · " + phaseLabel
-        : connectingVoiceProvider ? VOICE_PROVIDERS[connectingVoiceProvider] + " bağlanıyor…"
-        : canResumeVoice ? "Görüşme duraklatıldı. Devam et ile sürdürebilirsin."
-        : openaiVoiceEnabled ? "OpenAI sesli görüşmesi Başlat ile açılır."
-        : "OpenAI ses bağlantısı bu hesap veya cihazda kullanılamıyor.";
+      const voiceProviderStatus = activeVoiceProvider
+        ? (voiceFallback ? "Otomatik yedek · " : "") + activeVoiceLabel + " · " + phaseLabel
+        : connectingVoiceProvider
+          ? (voiceFallback ? "Otomatik yedek · " : "") + VOICE_PROVIDERS[connectingVoiceProvider] + " bağlanıyor…"
+          : canResumeVoice ? "Görüşme duraklatıldı. Devam et ile sürdürebilirsin."
+          : geminiVoiceEnabled && openaiVoiceEnabled ? "Gemini 4 Live (yedek: OpenAI Realtime) Başlat ile açılır."
+          : geminiVoiceEnabled ? "Gemini 4 Live sesli görüşmesi Başlat ile açılır."
+          : openaiVoiceEnabled ? "OpenAI sesli görüşmesi Başlat ile açılır."
+          : "Canlı ses bağlantısı bu hesap veya cihazda kullanılamıyor.";
       const conn = sysCtx?.capabilities?.connectors;
       const lastLive = sysCtx?.capabilities?.lastHostingerDeploy?.liveUrl;
       const stageIdx = lastLive ? 5 : liveScreen?.hasDocument ? 3 : liveScreen?.busy ? 2 : liveScreen?.studioOpen ? 2 : 1;
@@ -4463,7 +4656,7 @@
       };
 
       const myAppList = snapshot?.myApps?.length ? snapshot.myApps : (Array.isArray(myApps) ? myApps : []);
-      const canAnyMic = openaiVoiceEnabled;
+      const canAnyMic = anyVoiceEnabled;
       const canStartVoice = canAnyMic && (!cloudVoiceBlocked || canResumeVoice);
       const briefPrompt = [activeBlueprint.title, activeBlueprint.prompt || activeBlueprint.summary,
         activeBlueprint.modules?.length ? "Modüller: " + activeBlueprint.modules.join(", ") : ""]
@@ -4498,11 +4691,12 @@
             <button type="button" class=${"gm-dot-mini-act" + (muted ? " is-muted" : "")} aria-pressed=${muted} aria-label=${muted ? "Mikrofonu aç" : "Mikrofonu sessize al"} title=${muted ? "Mikrofonu aç (M)" : "Mikrofonu sessize al (M)"} onClick=${toggleCallMic}><${CallIcon} kind=${muted ? "mic-off" : "mic"} size=${15}/></button>
             <button type="button" class="gm-dot-mini-act is-end" aria-label="Görüşmeyi bitir" title="Görüşmeyi bitir" onClick=${() => stopVoice()}><${CallIcon} kind="end" size=${15}/></button>
           </div>`}
-          <button type="button" class="gm-dot-mini-orb gm-aurora-mini" data-mood=${mood} aria-label=${`${assistantName} asistanı büyüt · ${phaseLabel}${callActive && !muted ? " · Mikrofon açık" : ""}`} title=${`${assistantName} · ${phaseLabel}`}
+          <button type="button" class="gm-dot-mini-orb gm-aurora-mini" data-mood=${mood} data-voice-provider=${orbProvider || undefined} data-voice-fallback=${voiceFallback ? voiceFallback.from + "->" + voiceFallback.to : undefined} aria-label=${`${assistantName} asistanı büyüt · ${phaseLabel}${callActive && !muted ? " · Mikrofon açık" : ""}${voiceFallback ? " · Yedek motor: " + VOICE_PROVIDERS[voiceFallback.to] : ""}`} title=${`${assistantName} · ${phaseLabel}${voiceFallback ? " · Yedek motor: " + VOICE_PROVIDERS[voiceFallback.to] : ""}`}
             style=${!isNarrowMob && orbPos?{top:"auto",right:"min("+orbPos.right+"px,calc(100% - 64px))",bottom:"min("+orbPos.bottom+"px,calc(var(--app-h) - 64px))"}:undefined}
             onPointerDown=${onOrbPointerDown}
             onClick=${() => { if (orbDragRef.current) { orbDragRef.current = false; return; } setMinimized?.(false); }}>
-            <${Orb} state=${mood} level=${orbLevel} size=${isNarrowMob?40:52}/><span class="gm-dot-mini-label">${callActive ? formatCallTime(callElapsed) + " · " + phaseLabel : phase}</span>
+            ${voiceFallback && html`<span class="gm-mini-switch-dot" aria-hidden="true"></span>`}
+            <${Orb} state=${mood} level=${orbLevel} size=${isNarrowMob?40:52} provider=${orbProvider} fallback=${orbFallback} switchSeq=${orbSwitchSeq}/><span class="gm-dot-mini-label">${callActive ? formatCallTime(callElapsed) + " · " + phaseLabel : phase}</span>
             ${badgeCount > 0 && html`<span class="gm-dot-mini-badge">${badgeCount}</span>`}
           </button>
         </div><//>`;
@@ -4541,7 +4735,7 @@
 
       const dotChatMode = (ready || speechActive) ? "voice" : /doğrula|test/i.test(phase || "") ? "verify" : /plan/i.test(phase || "") ? "plan" : (policy === "auto" && (pending || audioState.thinking)) ? "turbo" : (pending || audioState.thinking) ? "build" : "chat";
       return html`<${React.Fragment}>${outputAudio}<aside role="dialog" aria-modal=${canvasModal ? "true" : "false"} data-no-gesture="true" aria-label=${assistantName} class=${panelClass} data-oti-chat="oti" data-look=${look} data-chat-mode=${dotChatMode} data-layout-mode=${activeLayoutMode} data-dev-in-design=${showDevInDesign ? "open" : "collapsed"} data-expanded-pane=${expandedPane || ""} data-mobile-tab=${mobilePaneTab} style=${panelStyle} ref=${panel} tabindex="-1"
-        data-rail=${rail} data-working=${workingNow} data-notice=${!!notice||!!receipt} data-history=${messages.length > 0 || !!proposal || !!pending} data-voice=${status} data-voice-provider=${activeVoiceProvider || undefined} data-voice-model=${activeVoiceModel || undefined} data-voice-issue=${!!displayedVoiceIssue} data-mood=${mood} data-intensity=${String(intensity)} data-pane=${mobilePane}
+        data-rail=${rail} data-working=${workingNow} data-notice=${!!notice||!!receipt} data-history=${messages.length > 0 || !!proposal || !!pending} data-voice=${status} data-voice-provider=${activeVoiceProvider || undefined} data-voice-model=${activeVoiceModel || undefined} data-voice-fallback=${voiceFallback ? voiceFallback.from + "->" + voiceFallback.to : undefined} data-voice-issue=${!!displayedVoiceIssue} data-mood=${mood} data-intensity=${String(intensity)} data-pane=${mobilePane}
         onKeyDown=${event => {
           if (event.key !== "Escape") {
             event.stopPropagation();
@@ -4597,10 +4791,10 @@
         <header class="gm-dot-head">
           ${!rail&&html`<button type="button" class="gm-dot-ib oti-menu-toggle" aria-label="Oti menüsünü aç" onClick=${()=>setRail(true)}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 8h16M4 16h10"/></svg></button>`}
           <span class=${"gm-dot-mark" + (ready || speechActive || audioState.speaking ? " is-live" : pending === "chat" || audioState.thinking ? " is-thinking" : "")} style=${{ "--gm-voice-level": liveLevel }} title="Oti" aria-hidden="true">
-            <${Orb} state=${mood} level=${orbLevel} size=${34} compact=${true}/>
+            <${Orb} state=${mood} level=${orbLevel} size=${34} compact=${true} provider=${orbProvider} fallback=${orbFallback} switchSeq=${orbSwitchSeq}/>
           </span>
           <div class="gm-dot-heading">
-            <div class="gm-dot-title-row"><h2 class="gm-dot-sr">Oti</h2>${window.GitmappInfoHelp?.render?.("oti",{compact:true})}${isAdmin && html`<span class="gm-dot-engine-badge">${workspaceMode === "admin" ? "Yönetim" : "Yönetici"}</span>`}${isAdmin && activeFleetAgent && html`<span class="gm-dot-engine-badge is-fleet">${activeFleetAgentName || activeFleetAgent}</span>`}</div>
+            <div class="gm-dot-title-row"><h2 class="gm-dot-sr">Oti</h2>${window.GitmappInfoHelp?.render?.("oti",{compact:true})}${!liveMode && voiceFallback && html`<span class=${"gm-voice-switch-badge is-compact" + (voiceFallback.fresh ? " is-fresh" : "")} role="status" title=${`${VOICE_PROVIDERS[voiceFallback.from]} bağlanamadı; otomatik olarak ${VOICE_PROVIDERS[voiceFallback.to]} motoruna geçildi`}><${CallIcon} kind="switch" size=${12}/><span>Yedek · ${VOICE_PROVIDERS[voiceFallback.to]}</span></span>`}${isAdmin && html`<span class="gm-dot-engine-badge">${workspaceMode === "admin" ? "Yönetim" : "Yönetici"}</span>`}${isAdmin && activeFleetAgent && html`<span class="gm-dot-engine-badge is-fleet">${activeFleetAgentName || activeFleetAgent}</span>`}</div>
             ${(() => {
               const headerStatus = connectingVoiceProvider ? "Bağlanıyor…" : phase;
               const isUrgent = !!(ready || speechActive || connectingVoiceProvider || pending === "chat" || audioState.thinking || /hata|kesildi/i.test(headerStatus || ""));
@@ -4767,16 +4961,20 @@
               <div class="gm-call-3d-notch" aria-hidden="true"></div>
               <div class="gm-call-3d-screen">
                 <span class="gm-call-3d-kicker">Sesli Arama</span>
-                <${Orb} state="starting" level=${0.55} size=${112}/>
+                <${Orb} state="starting" level=${0.55} size=${112} provider=${orbProvider} fallback=${orbFallback} switchSeq=${orbSwitchSeq}/>
                 <strong class="gm-call-3d-title gm-shimmer-text">Oti aranıyor…</strong>
                 <small class="gm-call-3d-sub">${greetPreview}</small>
               </div>
             </div>
-          </div>` : html`<${Orb} state=${mood} level=${orbLevel} size=${168}/>`}
+          </div>` : html`<${Orb} state=${mood} level=${orbLevel} size=${168} provider=${orbProvider} fallback=${orbFallback} switchSeq=${orbSwitchSeq}/>`}
           <div class="gm-aurora-status-row">
             <h3 class=${"gm-aurora-status" + (isRingingView ? " gm-shimmer-text" : "")} role="status">${isRingingView ? "Aranıyor…" : phaseLabel}</h3>
             ${callActive && html`<time class="gm-aurora-timer" aria-label="Görüşme süresi">${formatCallTime(callElapsed)}</time>`}
           </div>
+          ${voiceFallback && html`<div class=${"gm-voice-switch-badge" + (voiceFallback.fresh ? " is-fresh" : "")} role="status" title=${`${VOICE_PROVIDERS[voiceFallback.from]} bağlanamadı; otomatik olarak ${VOICE_PROVIDERS[voiceFallback.to]} motoruna geçildi`}>
+            <${CallIcon} kind="switch" size=${13}/>
+            <span>Yedek motor · ${VOICE_PROVIDERS[voiceFallback.to]}</span>
+          </div>`}
           <p class="gm-aurora-caption">${displayedVoiceIssue ? "Aynı sohbete yazarak devam edebilirsin." : !online ? "Bağlantı gelince yeniden başlat." : activeWorkCount ? activeWorkCount + " işlem sürüyor" : isRingingView ? "Bağlandığında Oti seni selamlayacak." : voicePaused ? "Hazır olduğunda kaldığın yerden devam et." : callActive ? "Konuş; birlikte ilerleyelim." : !canAnyMic ? "OpenAI ses bağlantısı şu anda hazır değil." : "Bir dokunuşla konuşmaya başla."}</p>
           <div class="oti-call-quick-actions" role="group" aria-label="Görüşmede hızlı işlemler">
             ${(studio?.hasDocument || project)
@@ -5091,7 +5289,7 @@
               }}>
                 ${!messages.length && !service && !inboxOpen && !output && !receipt && !art && !pending && !proposal && !webState.searched && (flow || studio?.hasDocument) && html`<div class="oti-context-welcome" role="region" aria-label="Aktif çalışma özeti">
                   <div class="oti-context-welcome-head">
-                    <span class="oti-context-orb" aria-hidden="true"><${Orb} state=${mood} level=${orbLevel} size=${44}/></span>
+                    <span class="oti-context-orb" aria-hidden="true"><${Orb} state=${mood} level=${orbLevel} size=${44} provider=${orbProvider} fallback=${orbFallback} switchSeq=${orbSwitchSeq}/></span>
                     <div>
                       <h3>${studio?.title || "Aktif Stüdyo çalışması"}</h3>
                       <p>${flow?.status || (studio?.hasDocument ? "Önizleme hazır. Değişiklik isteyebilir veya durumu sorabilirsin." : "Stüdyo oturumu açık. İstediğin komutu yazabilirsin.")}</p>
@@ -5105,7 +5303,7 @@
                 </div>`}
                 ${!messages.length && !service && !inboxOpen && !output && !receipt && !art && !pending && !proposal && !webState.searched && !flow && !studio?.hasDocument && html`<div class="gm-dot-empty">
                   <div class="gm-dot-empty-head">
-                    <span class="gm-dot-empty-mark" aria-hidden="true"><${Orb} state=${mood} level=${orbLevel} size=${78}/></span>
+                    <span class="gm-dot-empty-mark" aria-hidden="true"><${Orb} state=${mood} level=${orbLevel} size=${78} provider=${orbProvider} fallback=${orbFallback} switchSeq=${orbSwitchSeq}/></span>
                     <div>
                       <h3>${isGit ? "Yönetimde neyi koordine edelim?" : "Ne üzerinde çalışalım?"}</h3>
                       <p class="ag-welcome-sub">${isGit ? "Onay kuyruğu, sunucular ve projeler tek merkezde. Her kritik işlem senin onayında." : "Sesle veya yazarak anlat; planlayayım, Stüdyo’da doğrulayayım ve kontrolünle ilerleyeyim."}</p>
