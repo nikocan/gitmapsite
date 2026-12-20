@@ -1668,3 +1668,9 @@ Konuşma veya sesle sorun anlatıldığında kişisel ajan alanı otomatik tanı
 | spectrum/mobile-lab.js, spectrum/project-qr.js, spectrum/seven-studio.js, spectrum/agent-os/springboard.js | Keşfet örneklerini Stüdyo’ya aktarır. Kaydedilen projeyi hesap korumalı QR ile açar ve seçilen asistana proje ile ayrı kayıt modülü ekler. | server/mobile-lab.test.mjs |
 
 Telefon kamerası ile açılan özel önizlemede hesap oturumu gerekir. Canlı izle açıkken ön planda beş saniyede bir kaydedilmiş sürüm kontrol edilir. Değişiklikte önizleme yenilenir ve geçici girişler sıfırlanır. Kalıcı işlemler için asistanın Kayıtlar modülünü kullan. Uygulama örnekleri harici servis erişimi içermez. Plan ve dağıtım mağaza hazırlığını açar, otomatik gönderim yapmaz.
+
+### Gitmapp Uygulaması ($990) · Video Banner, Vitrin ve Güncellenebilir Paket (9.52.0)
+
+| Nerede | Ne yapar | Testler |
+| --- | --- | --- |
+| `spectrum/gitmapp-store-page.js`, `spectrum/gitmapp-store-page.css`, `catalog/gitmapp-store/`, `spectrum/seven-catalog.js`, `spectrum/qr-assistant.js`, `server/app-distribution.mjs`, `server/payments.mjs` | Keşfet üstünde indirilebilir HD tanıtım video banner’ı ve `#app/gitmapp` altında App Store / Google Play Store düzeninde tanıtım sayfası (6 gerçek ekran görüntüsü + lightbox, 8 özellik kartı, APK / iOS / PWA / geliştirilebilir ZIP indirme, canlı `/api/app/updates` güncelleme kanalı, `$990` `app_edition` ödeme + `GM-APP-...` lisans aktivasyonu ve tek tıkla Gitmapp Stüdyo’da geliştirme). | `server/gitmapp-app-store-v952.test.mjs`, `server/app-distribution.test.mjs`, `server/gitmapp-sahne-pro-v921.test.mjs` |

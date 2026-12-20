@@ -16,6 +16,14 @@ const PRO_FEATURES = [
   { title: "Ticari Kullanım & Ömür Boyu Güncelleme", desc: "Ürettiğin uygulamaları sınırsız sat, müşterine devret ve tüm v9.x+ güncellemelerini al." }
 ];
 
+const APP_EDITION_FEATURES = [
+  { title: "Oti + 3 Bölmeli Canlı Stüdyo", desc: "Sohbet, Geliştirme ve Tasarım bölmelerinde sesli ya da yazılı olarak uygulama, web sitesi ve oyun üret." },
+  { title: "Çoklu Platform İndirme Paketi", desc: "Android APK (v2 imzalı), iOS WebClip profili, masaüstü PWA ve Capacitor Store ZIP tek lisans altında." },
+  { title: "Sürekli Güncelleme Kanalı", desc: "İndirdikten sonra canlı /api/app/updates kanalından tüm v9.x+ sürümlerini ve iyileştirmelerini al." },
+  { title: "Gitmapp Tarafından Geliştirilebilir", desc: "İndirilen paket gitmapp-manifest.json ve düzenlenebilir HTML5 kabuğuyla Gitmapp Stüdyo’da doğrudan geliştirilir." },
+  { title: "5.000 Başlangıç Kredisi", desc: "Lisans aktivasyonunda hesabına tanımlanan 5.000 üretim kredisi ve ömür boyu ticari kullanım hakkı." }
+];
+
 export function registerPayments({ db, route, need, HttpErr, encKey, decKey, cfg, tiers, isAdmin }) {
   db.exec(`
     CREATE TABLE IF NOT EXISTS credit_packs(id TEXT PRIMARY KEY, credits INTEGER NOT NULL, bonus INTEGER DEFAULT 0, price INTEGER NOT NULL,
@@ -58,6 +66,11 @@ export function registerPayments({ db, route, need, HttpErr, encKey, decKey, cfg
     proEnabled: true, proTitle: "Gitmapp Pro",
     proSubtitle: "Ömür boyu stüdyo lisansı, Store yayın paketi ve 2.000 başlangıç kredisi",
     proPriceUsdCents: 19900, proCredits: 2000, usdTryRate: 35.5,
+    appEditionEnabled: true,
+    appEditionTitle: "Gitmapp Uygulaması · Tam Sürüm",
+    appEditionSubtitle: "İndirilebilir çok platformlu Gitmapp paketi, sürekli güncellemeler, Gitmapp Stüdyo geliştirilebilirliği ve 5.000 başlangıç kredisi",
+    appEditionPriceUsdCents: 99000,
+    appEditionCredits: 5000,
     supportEmail: "destek@gitmapp.com", companyLegalName: "Gitmapp Teknoloji", companyTaxId: "", companyAddress: "İstanbul, Türkiye"
   };
   const readS = () => { const r = q("SELECT v FROM server_settings WHERE k='billing'").get(); let v = {}; try { v = r ? JSON.parse(r.v) : {}; } catch { } return { ...DEF, ...v }; };
@@ -124,6 +137,7 @@ export function registerPayments({ db, route, need, HttpErr, encKey, decKey, cfg
   const newId = () => "GM" + Date.now().toString(36).toUpperCase().slice(-6) + crypto.randomBytes(2).toString("hex").toUpperCase();
   const newLicId = () => "LIC" + crypto.randomBytes(6).toString("hex").toUpperCase();
   const newLicenseKey = () => "GM-PRO-" + crypto.randomBytes(2).toString("hex").toUpperCase() + "-" + crypto.randomBytes(2).toString("hex").toUpperCase() + "-" + crypto.randomBytes(2).toString("hex").toUpperCase();
+  const newAppLicenseKey = () => "GM-APP-" + crypto.randomBytes(2).toString("hex").toUpperCase() + "-" + crypto.randomBytes(2).toString("hex").toUpperCase() + "-" + crypto.randomBytes(2).toString("hex").toUpperCase();
   const log = (uid, amount, reason) => q("INSERT INTO credit_log(user_id,amount,reason) VALUES(?,?,?)").run(uid, amount, reason);
 
   function userProSummary(userId) {
@@ -133,7 +147,7 @@ export function registerPayments({ db, route, need, HttpErr, encKey, decKey, cfg
     return { active: row.status === "active", plan: row.plan, licenseKey: row.license_key, status: row.status, activatedAt: row.activated_at };
   }
 
-  // Ödemeyi tamamla: krediyi ve gerekiyorsa Pro lisansını yükle (tek sefer)
+  // Ödemeyi tamamla: krediyi ve gerekiyorsa Pro / Tam Sürüm lisansını yükle (tek sefer)
   function finalize(id, reference, extra = {}) {
     db.exec("BEGIN IMMEDIATE");
     try {
@@ -141,15 +155,17 @@ export function registerPayments({ db, route, need, HttpErr, encKey, decKey, cfg
       if (!p || p.status !== "pending") { db.exec("COMMIT"); return { done: false, payment: p }; }
       q("UPDATE payments SET status='paid', paid=datetime('now'), reference=COALESCE(?,reference), intent=COALESCE(?,intent) WHERE id=? AND status='pending'").run(reference || null, extra.intent || null, id);
       const isPro = p.product_type === "pro_license";
+      const isAppEdition = p.product_type === "app_edition";
       if (p.user_id && p.credits > 0) {
         q("UPDATE users SET credits=COALESCE(credits,0)+? WHERE id=?").run(p.credits, p.user_id);
-        log(p.user_id, p.credits, (isPro ? "Gitmapp Pro lisansı · " : "Kredi satın alma · ") + p.id + (p.method === "stripe" ? " · kart" : " · havale"));
+        const label = isAppEdition ? "Gitmapp Uygulaması ($990) lisansı · " : isPro ? "Gitmapp Pro lisansı · " : "Kredi satın alma · ";
+        log(p.user_id, p.credits, label + p.id + (p.method === "stripe" ? " · kart" : " · havale"));
       }
-      if (isPro) {
+      if (isPro || isAppEdition) {
         const already = q("SELECT id FROM user_licenses WHERE payment_id=?").get(p.id);
         if (!already) {
           q("INSERT INTO user_licenses(id,user_id,plan,license_key,status,payment_id,price_cents,currency,note) VALUES(?,?,?,?,?,?,?,?,?)")
-            .run(newLicId(), p.user_id || null, "pro", newLicenseKey(), "active", p.id, p.amount, p.currency || "usd", p.method === "stripe" ? "Stripe Checkout" : "Havale/EFT");
+            .run(newLicId(), p.user_id || null, isAppEdition ? "app_edition" : "pro", isAppEdition ? newAppLicenseKey() : newLicenseKey(), "active", p.id, p.amount, p.currency || "usd", p.method === "stripe" ? "Stripe Checkout" : "Havale/EFT");
         }
       }
       db.exec("COMMIT"); return { done: true, payment: q("SELECT * FROM payments WHERE id=?").get(id) };
@@ -194,6 +210,23 @@ export function registerPayments({ db, route, need, HttpErr, encKey, decKey, cfg
       priceTryKurus: Math.round((usdCents / 100) * rate * 100),
       credits: Math.max(0, Math.round(+s.proCredits ?? DEF.proCredits)),
       enabled: s.proEnabled !== false
+    };
+  };
+
+  const appEditionProductInfo = (s) => {
+    const usdCents = Math.max(100, Math.round(+s.appEditionPriceUsdCents || 99000));
+    const rate = Math.max(1, +s.usdTryRate || 35.5);
+    return {
+      id: "gitmapp-app",
+      title: s.appEditionTitle || DEF.appEditionTitle,
+      subtitle: s.appEditionSubtitle || DEF.appEditionSubtitle,
+      priceUsdCents: usdCents,
+      usdTryRate: rate,
+      priceTryKurus: Math.round((usdCents / 100) * rate * 100),
+      credits: Math.max(0, Math.round(+s.appEditionCredits ?? DEF.appEditionCredits)),
+      enabled: s.appEditionEnabled !== false,
+      updatesOpen: true,
+      developableInGitmapp: true
     };
   };
 
@@ -338,6 +371,117 @@ export function registerPayments({ db, route, need, HttpErr, encKey, decKey, cfg
     }
   });
 
+  // ---------- Gitmapp Uygulaması ($990 Tam Sürüm) ----------
+  route("GET", "/api/app/edition", ({ user }) => {
+    const s = readS();
+    const out = {
+      product: appEditionProductInfo(s),
+      features: APP_EDITION_FEATURES,
+      methods: {
+        card: cardOn(),
+        havale: havaleOn() ? { iban: s.iban, usdIban: s.usdIban, swiftCode: s.swiftCode, name: s.accountName, bank: s.bank } : null
+      },
+      seller: {
+        legalName: s.companyLegalName,
+        taxId: s.companyTaxId,
+        address: s.companyAddress,
+        supportEmail: s.supportEmail
+      }
+    };
+    if (user) {
+      out.license = pubLicense(q("SELECT * FROM user_licenses WHERE user_id=? AND plan='app_edition' ORDER BY CASE WHEN status='active' THEN 0 ELSE 1 END, activated_at DESC LIMIT 1").get(user.id));
+      out.billingProfile = pubProfile(q("SELECT * FROM billing_profiles WHERE user_id=?").get(user.id), user);
+      out.payments = q("SELECT * FROM payments WHERE user_id=? AND product_type='app_edition' ORDER BY created DESC LIMIT 10").all(user.id).map(pubPay);
+      out.balance = q("SELECT credits FROM users WHERE id=?").get(user.id)?.credits ?? 0;
+    }
+    return out;
+  });
+
+  route("POST", "/api/billing/app-edition-checkout", async ({ user, body }) => {
+    need(user, 401, "Satın almak için giriş yap.");
+    const s = readS();
+    const prod = appEditionProductInfo(s);
+    need(prod.enabled, 400, "Gitmapp Uygulaması satışı şu an kapalı.");
+    need(["card", "havale"].includes(body.method), 400, "Ödeme yöntemini seç.");
+    const method = body.method === "havale" ? "havale" : "stripe";
+    need(method === "havale" ? havaleOn() : cardOn(), 400, method === "havale" ? "Havale/EFT şu an kullanılamıyor." : "Kart ile ödeme şu an kullanılamıyor.");
+
+    let snapshot = null;
+    if (body.billingProfile && typeof body.billingProfile === "object") {
+      snapshot = saveProfile(user.id, body.billingProfile, user);
+    } else {
+      snapshot = pubProfile(q("SELECT * FROM billing_profiles WHERE user_id=?").get(user.id), user);
+    }
+
+    const currency = method === "stripe"
+      ? "usd"
+      : (body.currency === "usd" && s.usdIban ? "usd" : (s.iban ? "try" : "usd"));
+    const amount = currency === "usd" ? prod.priceUsdCents : prod.priceTryKurus;
+    if (body.quote) {
+      need(body.quote.amount === amount && body.quote.currency === currency, 409, "Güncel fiyat değişti. Sayfayı yenileyip tekrar dene.");
+    }
+
+    const open = q("SELECT COUNT(*) n FROM payments WHERE user_id=? AND status='pending' AND created>datetime('now','-1 day')").get(user.id).n;
+    need(open < 5, 429, "Bekleyen çok fazla ödeme talebin var. Önce onları tamamla ya da iptal et.");
+
+    const id = newId();
+    const consentAt = body.termsAccepted === true ? new Date().toISOString() : null;
+    const consentVersion = body.termsAccepted === true ? String(body.termsVersion || "2026-12-20").slice(0, 40) : null;
+    q("INSERT INTO payments(id,user_id,pack_id,credits,amount,currency,method,reference,product_type,product_code,billing_snapshot,consent_at,consent_version) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)")
+      .run(id, user.id, null, prod.credits, amount, currency, method, method === "havale" ? id : null, "app_edition", "gitmapp-app", JSON.stringify(snapshot), consentAt, consentVersion);
+
+    if (method === "havale") {
+      const iban = currency === "usd" && s.usdIban ? s.usdIban : (s.iban || s.usdIban);
+      return {
+        payment: pubPay(q("SELECT * FROM payments WHERE id=?").get(id)),
+        havale: { iban, swiftCode: s.swiftCode, name: s.accountName, bank: s.bank, currency }
+      };
+    }
+
+    const back = safeReturn(body.returnUrl) + "#app/gitmapp";
+    const reqLocale = String(body.locale || "").trim().toLowerCase();
+    const checkoutLocale = ALLOWED_CHECKOUT_LOCALES.includes(reqLocale) ? reqLocale : "tr";
+    try {
+      const ses = await stripe("POST", "/checkout/sessions", {
+        mode: "payment", client_reference_id: id, customer_email: snapshot.email || user.email,
+        "metadata[payment_id]": id, "metadata[product_type]": "app_edition", "payment_intent_data[metadata][payment_id]": id,
+        "line_items[0][quantity]": "1",
+        "line_items[0][price_data][currency]": "usd",
+        "line_items[0][price_data][unit_amount]": String(amount),
+        "line_items[0][price_data][product_data][name]": prod.title + " — $990 Lisans (" + prod.credits + " kredi dahil)",
+        success_url: back + "?odeme=" + id + "&urun=gitmapp-app",
+        cancel_url: back + "?odeme=" + id + "&urun=gitmapp-app&iptal=1",
+        locale: checkoutLocale,
+      });
+      q("UPDATE payments SET session=? WHERE id=?").run(ses.id, id);
+      return { payment: pubPay(q("SELECT * FROM payments WHERE id=?").get(id)), url: ses.url };
+    } catch (e) {
+      q("UPDATE payments SET status='failed', note=? WHERE id=?").run(String(e.message).slice(0, 200), id);
+      throw e;
+    }
+  });
+
+  route("POST", "/api/billing/app-edition-activate", ({ user, body }) => {
+    need(user, 401, "Lisans etkinleştirmek için giriş yap.");
+    const key = String(body.licenseKey || "").trim().toUpperCase();
+    need(/^GM-APP-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(key), 400, "Lisans anahtarı biçimi geçersiz (GM-APP-XXXX-XXXX-XXXX).");
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      const row = q("SELECT * FROM user_licenses WHERE license_key=? AND plan='app_edition'").get(key);
+      if (!row) { db.exec("COMMIT"); throw new HttpErr(404, "Lisans anahtarı bulunamadı."); }
+      if (row.status !== "active") { db.exec("COMMIT"); throw new HttpErr(400, "Bu lisans anahtarı iptal edilmiş veya pasif."); }
+      if (row.user_id && row.user_id !== user.id) { db.exec("COMMIT"); throw new HttpErr(409, "Bu lisans anahtarı başka bir hesaba tanımlı."); }
+      if (!row.user_id) {
+        q("UPDATE user_licenses SET user_id=?, activated_at=datetime('now') WHERE id=? AND user_id IS NULL").run(user.id, row.id);
+      }
+      db.exec("COMMIT");
+      return { ok: true, alreadyActive: row.user_id === user.id, license: pubLicense(q("SELECT * FROM user_licenses WHERE id=?").get(row.id)) };
+    } catch (e) {
+      try { db.exec("ROLLBACK"); } catch {}
+      throw e;
+    }
+  });
+
   route("POST", "/api/billing/checkout", async ({ user, body }) => {
     need(user, 401, "Kredi yüklemek için giriş yapın.");
     const pack = q("SELECT * FROM credit_packs WHERE id=? AND active=1").get(String(body.pack || ""));
@@ -372,7 +516,7 @@ export function registerPayments({ db, route, need, HttpErr, encKey, decKey, cfg
   route("POST", "/api/billing/payments/:id/verify", async ({ user, params }) => {
     const payment = await verifyStripe(mine(user, params.id));
     const out = { payment: pubPay(payment) };
-    if (payment?.product_type === "pro_license" && payment?.status === "paid") {
+    if ((payment?.product_type === "pro_license" || payment?.product_type === "app_edition") && payment?.status === "paid") {
       out.license = pubLicense(q("SELECT * FROM user_licenses WHERE payment_id=?").get(payment.id));
     }
     return out;
@@ -549,7 +693,7 @@ export function registerPayments({ db, route, need, HttpErr, encKey, decKey, cfg
         const take = Math.min(bal, p.credits);
         if (take) { q("UPDATE users SET credits=credits-? WHERE id=?").run(take, p.user_id); log(p.user_id, -take, "İade · " + p.id); }
       }
-      if (p.product_type === "pro_license") {
+      if (p.product_type === "pro_license" || p.product_type === "app_edition") {
         q("UPDATE user_licenses SET status='revoked', revoked_at=datetime('now'), note=? WHERE payment_id=? AND status='active'")
           .run("Ödeme iadesi · " + p.id, p.id);
       }
@@ -567,6 +711,7 @@ export function registerPayments({ db, route, need, HttpErr, encKey, decKey, cfg
     havale: () => { const s = readS(); return havaleOn() ? { iban: s.iban, usdIban: s.usdIban, swiftCode: s.swiftCode, name: s.accountName, bank: s.bank } : null; },
     userProSummary,
     proProductInfo: () => proProductInfo(readS()),
+    appEditionProductInfo: () => appEditionProductInfo(readS()),
     readSettings: readS
   };
 }
