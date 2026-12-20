@@ -2744,6 +2744,8 @@ registerHostingWorkspace({
   },
   base: CONN_BASE,
   siteUrl: CFG.site,
+  ownApp,
+  getProjectWorkspace: () => PROJECT_WORKSPACE,
   allowLocal: E.HOSTING_ALLOW_LOCAL === "1",
   mailOutbox: E.MAIL_OUTBOX_DIR || "",
 });

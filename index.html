@@ -228,7 +228,7 @@ const ROUTE_BUNDLES={
  "field-sales":{css:["spectrum/field-sales.css?v=9.52.9"],js:["spectrum/field-sales.js?v=9.52.7"]},
  "dot-factory":{css:["spectrum/agent-mobile-3d.css?v=9.52.9","spectrum/agent-cloud-mobile.css?v=9.52.9","spectrum/agent-phone-studio.css?v=9.52.9","spectrum/assistant-ecosystem.css?v=9.52.9","spectrum/dot-factory.css?v=9.52.9"],js:["spectrum/agent-mobile-3d.js?v=9.24.0","spectrum/agent-cloud-mobile.js?v=9.49.0","spectrum/agent-phone-studio.js?v=9.49.3","spectrum/assistant-ecosystem.js?v=9.12.0","spectrum/dot-factory.js?v=9.44.1"]},
  "admin-command":{css:["spectrum/admin-command-studio.css?v=9.52.9"],js:["spectrum/admin-command-studio.js?v=9.21.1"]},
- "publish-center":{css:["spectrum/publish-center.css?v=9.52.9"],js:["spectrum/publish-center.js?v=9.55.0"]},
+ "publish-center":{css:["spectrum/publish-center.css?v=9.52.9"],js:["spectrum/publish-center.js?v=9.56.0"]},
  "mail-inbox":{css:["spectrum/mail-inbox.css?v=9.52.9"],js:["spectrum/mail-inbox.js?v=7.9.0"]},
  "effects":{css:["spectrum/discovery.css?v=9.52.9"],js:["spectrum/discovery.js?v=1"]},
  "download-legal":{css:["spectrum/download-legal.css?v=9.52.9"],js:["spectrum/download-legal.js?v=9.23.0"]},
@@ -353,8 +353,13 @@ const ContentReportDialog=p=>p.open?React.createElement(LazyContentReportDialog,
 const AdminComplianceReports=lazyView("download-legal",()=>getGmDlLegal()?.AdminComplianceReports,"Uyumluluk raporları yükleniyor…");
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.55.0";
+const VERSION="9.56.0";
 const CHANGELOG=[
+ {v:"9.56.0",date:"2026-12-20",items:[
+  "Supabase Management API otomasyonu eklendi (server/dot-supabase.mjs): mevcut OAuth PKCE akışı korunarak şifreli Personal Access Token (sbp_..., POST /api/dot/supabase/token, GET /api/dot/supabase/status) desteği sağlandı.",
+  "Otomatik SQL migrasyonu (POST /api/dot/supabase/projects/:ref/migrate, SQLite→PostgreSQL dönüşümü, yıkıcı SQL için 409 allowDestructive koruması, public.gitmapp_migrations takibi), RLS güvenlik denetimi (POST .../rls-audit, tek tıkla ENABLE ROW LEVEL SECURITY düzeltme SQL’i) ve Edge Function dağıtımı (hello-auth, whatsapp-webhook, telegram-webhook şablonları, FormData) eklendi.",
+  "Yayın Merkezi Supabase sekmesine #pc-supabase-mgmt-card eklendi; tüm yazma uçlarında (migrasyon, Edge Function dağıtımı, gizli anahtar güncelleme) açık confirm: true onayı zorunludur ve gizli anahtar değerleri istemciye veya denetim günlüğüne asla yazılmaz."
+ ]},
  {v:"9.55.0",date:"2026-12-20",items:[
   "İki yönlü WhatsApp Cloud API ve Telegram Bot kanal paketi eklendi (server/app-channels.mjs, /api/apps/:id/channels/* ve /api/channels/webhook/*): Meta hub.challenge, X-Hub-Signature-256 HMAC-SHA256, Telegram X-Telegram-Bot-Api-Secret-Token doğrulaması, idempotent mesaj kaydı ve AES-256-GCM şifreli sır saklama sağlanır.",
   "CRM gelen kutusu, aşama yönetimi (lead/qualified/customer/order_active), güvenilmez veri korumalı AI yanıt taslağı (yalnız pending) ve açık onay zorunluluğu (confirm: true, simülasyon dry-run ve hata yanıtında sır redaksiyonu) Yayın Merkezi (#pc-channels-card) içine eklendi.",

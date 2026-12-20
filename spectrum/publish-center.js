@@ -154,6 +154,22 @@ window.GitmappPublishCenter = function ({
     const [tgBotTok, setTgBotTok] = useState("");
     const [tgWebhookSec, setTgWebhookSec] = useState("");
 
+    // Supabase Management API otomasyonu (PAT, SQL migrasyon, RLS denetimi, Edge Functions, Secrets)
+    const [sbStatus, setSbStatus] = useState(null);
+    const [sbPatIn, setSbPatIn] = useState("");
+    const [sbOverview, setSbOverview] = useState(null);
+    const [sbMigName, setSbMigName] = useState("001_schema");
+    const [sbMigSql, setSbMigSql] = useState("");
+    const [sbMigRls, setSbMigRls] = useState(true);
+    const [sbFnTpl, setSbFnTpl] = useState("hello-auth");
+    const [sbFnSlug, setSbFnSlug] = useState("hello-auth");
+    const [sbFnVerifyJwt, setSbFnVerifyJwt] = useState(true);
+    const [sbFnCode, setSbFnCode] = useState("");
+    const [sbFnTemplates, setSbFnTemplates] = useState([]);
+    const [sbSecName, setSbSecName] = useState("");
+    const [sbSecVal, setSbSecVal] = useState("");
+    const [sbRlsReport, setSbRlsReport] = useState(null);
+
     const tabRefs = useRef([]);
     const TABS = [
       { id: "publish", label: "Yayınla", icon: "rocket" },
@@ -547,6 +563,7 @@ window.GitmappPublishCenter = function ({
       loadBillingPlans();
       loadWorkspaceFiles();
       loadChannels();
+      loadSupabaseMgmtStatus();
       api("GET", `/api/apps/${encodeURIComponent(a.id)}/releases`).then((j) => {
         if (alive) setRs(j);
       }).catch(() => {});
@@ -567,7 +584,7 @@ window.GitmappPublishCenter = function ({
       if (!auth?.user?.id) return;
       const ctl = new AbortController();
       api("GET", "/api/dot/supabase", null, ctl.signal).then((state) => {
-        if (state?.configured && state?.connected) {
+        if (state?.connected) {
           return api("GET", "/api/dot/supabase/projects", null, ctl.signal);
         }
       }).then((res) => {
@@ -838,6 +855,133 @@ window.GitmappPublishCenter = function ({
       setNotice({ error: !j.ok, text: j.message });
       await loadHostingSnapshot();
     });
+
+    const activeSupabaseRef = (() => {
+      if (supabaseSelectedRef && /^[a-z0-9]{20}$/.test(supabaseSelectedRef)) return supabaseSelectedRef;
+      const m = String(supabaseUrl || "").trim().toLowerCase().match(/https?:\/\/([a-z0-9]{20})\.supabase\.(?:co|in|net)/);
+      return m ? m[1] : "";
+    })();
+
+    async function loadSupabaseMgmtStatus() {
+      if (!auth?.user) return;
+      try {
+        const st = await api("GET", "/api/dot/supabase/status");
+        setSbStatus(st);
+      } catch {}
+    }
+
+    async function loadSupabaseOverview(ref = activeSupabaseRef) {
+      if (!auth?.user || !ref) return;
+      try {
+        const [ov, fnData] = await Promise.all([
+          api("GET", `/api/dot/supabase/projects/${encodeURIComponent(ref)}/overview`),
+          api("GET", `/api/dot/supabase/projects/${encodeURIComponent(ref)}/functions`),
+        ]);
+        setSbOverview(ov);
+        if (ov?.rls) setSbRlsReport(ov.rls);
+        if (Array.isArray(fnData?.templates)) {
+          setSbFnTemplates(fnData.templates);
+          if (!sbFnCode) {
+            const first = fnData.templates.find((t) => t.id === sbFnTpl) || fnData.templates[0];
+            if (first) { setSbFnCode(first.code || ""); setSbFnVerifyJwt(first.verifyJwt !== false); }
+          }
+        }
+      } catch (e) {
+        setNotice({ error: true, text: e?.message || "Supabase proje özeti yüklenemedi." });
+      }
+    }
+
+    const connectSupabasePat = (e) => {
+      e?.preventDefault?.();
+      return run("sb-pat", async () => {
+        const tok = sbPatIn.trim();
+        if (!tok) throw new Error("Supabase Personal Access Token (sbp_...) gir.");
+        const j = await api("POST", "/api/dot/supabase/token", { token: tok });
+        setSbPatIn("");
+        setSbStatus({ configured: sbStatus?.configured || false, connected: true, authMode: "pat", tokenHint: j.tokenHint });
+        try {
+          const pj = await api("GET", "/api/dot/supabase/projects");
+          if (pj?.projects) setSupabaseProjects(pj.projects);
+        } catch {}
+        setNotice({ text: `Supabase PAT bağlandı (${j.tokenHint} · ${j.projectsCount || 0} proje).` });
+      });
+    };
+
+    const disconnectSupabaseCred = () => run("sb-disc", async () => {
+      await api("DELETE", "/api/dot/supabase");
+      setSbStatus((p) => ({ ...(p || {}), connected: false, authMode: null, tokenHint: "" }));
+      setSbOverview(null);
+      setSupabaseProjects([]);
+      setNotice({ text: "Supabase yönetim bağlantısı kesildi." });
+    });
+
+    const runSupabaseRlsAudit = () => run("sb-rls", async () => {
+      if (!activeSupabaseRef) throw new Error("Önce geçerli bir Supabase projesi seç veya URL gir.");
+      const j = await api("POST", `/api/dot/supabase/projects/${encodeURIComponent(activeSupabaseRef)}/rls-audit`, {});
+      setSbRlsReport(j);
+      setNotice({ error: (j?.summary?.critical || 0) > 0, text: `RLS denetimi: ${j?.summary?.total || 0} tablo, ${j?.summary?.critical || 0} kritik açık.` });
+    });
+
+    const runSupabaseWorkspaceMigrate = () => run("sb-mig-ws", async () => {
+      if (!activeSupabaseRef) throw new Error("Önce geçerli bir Supabase projesi seç veya URL gir.");
+      const j = await api("POST", `/api/dot/supabase/projects/${encodeURIComponent(activeSupabaseRef)}/migrate`, {
+        appId: a.id,
+        convertSqlite: true,
+        enableRls: sbMigRls,
+        confirm: true,
+      });
+      await loadSupabaseOverview(activeSupabaseRef);
+      setNotice({ text: `Çalışma alanı SQL migrasyonu uygulandı (${j?.applied?.length || 0} dosya).` });
+    });
+
+    const runSupabaseCustomMigrate = (sqlOverride = "", nameOverride = "") => run("sb-mig-sql", async () => {
+      if (!activeSupabaseRef) throw new Error("Önce geçerli bir Supabase projesi seç veya URL gir.");
+      const sql = (sqlOverride || sbMigSql).trim();
+      if (!sql) throw new Error("Uygulanacak SQL kodu boş olamaz.");
+      const j = await api("POST", `/api/dot/supabase/projects/${encodeURIComponent(activeSupabaseRef)}/migrate`, {
+        name: (nameOverride || sbMigName).trim() || "manual",
+        sql,
+        enableRls: sqlOverride ? false : sbMigRls,
+        confirm: true,
+      });
+      if (!sqlOverride) setSbMigSql("");
+      await loadSupabaseOverview(activeSupabaseRef);
+      setNotice({ text: `SQL migrasyonu Supabase’e uygulandı (${j?.applied?.length || 1} kayıt).` });
+    });
+
+    const deploySupabaseEdgeFn = (e) => {
+      e?.preventDefault?.();
+      return run("sb-fn-dep", async () => {
+        if (!activeSupabaseRef) throw new Error("Önce geçerli bir Supabase projesi seç veya URL gir.");
+        const j = await api("POST", `/api/dot/supabase/projects/${encodeURIComponent(activeSupabaseRef)}/functions/deploy`, {
+          slug: sbFnSlug.trim(),
+          templateId: sbFnTpl,
+          code: sbFnCode,
+          verifyJwt: sbFnVerifyJwt,
+          confirm: true,
+        });
+        await loadSupabaseOverview(activeSupabaseRef);
+        setNotice({ text: `Edge Function yayınlandı: ${j.invokeUrl}` });
+      });
+    };
+
+    const saveSupabaseSecret = (e) => {
+      e?.preventDefault?.();
+      return run("sb-sec-save", async () => {
+        if (!activeSupabaseRef) throw new Error("Önce geçerli bir Supabase projesi seç veya URL gir.");
+        const name = sbSecName.trim().toUpperCase();
+        const value = sbSecVal;
+        if (!name || !value) throw new Error("Gizli anahtar adı ve değeri gerekli.");
+        await api("POST", `/api/dot/supabase/projects/${encodeURIComponent(activeSupabaseRef)}/secrets`, {
+          secrets: [{ name, value }],
+          confirm: true,
+        });
+        setSbSecName("");
+        setSbSecVal("");
+        await loadSupabaseOverview(activeSupabaseRef);
+        setNotice({ text: `${name} Supabase projesine gönderildi.` });
+      });
+    };
 
     // Canlı Chromium ön-kontrol & Tam Yığın (Node 22 + SQLite + Docker) işlemleri
     const isFullstackApp = !!(hosting?.backend?.hasGitmappDbScript || /GitmappDB|GitmappBackend|GitmappAuth|\/_api\/|\/_auth\/|\/_data\//i.test(String(a.html || "")));
@@ -2056,6 +2200,148 @@ window.GitmappPublishCenter = function ({
                       <span class=${"pc-badge " + (supabaseTestResult.ok ? "ok" : "err")}>${supabaseTestResult.message}</span>
                     `}
                   </div>
+                </section>
+
+                <section class="pc-card" id="pc-supabase-mgmt-card" aria-label="Supabase Management API otomasyonu">
+                  <div class="pc-card-head">
+                    <h3><${Icon} n="server" s=${15}/> Supabase Management API (Migrasyon, RLS & Edge Functions)</h3>
+                    <span class=${"pc-badge " + (sbStatus?.connected ? "ok" : "accent")}>
+                      ${sbStatus?.connected ? `Bağlı (${sbStatus.authMode || "oauth"}${sbStatus.tokenHint ? " · " + sbStatus.tokenHint : ""})` : "Bağlı değil"}
+                    </span>
+                  </div>
+                  <p class="pc-help">OAuth veya Personal Access Token (<code>sbp_...</code>) ile SQL migrasyonu uygula, RLS açıklarını denetle, Edge Function yayınla ve proje gizli anahtarlarını yönet. Tüm yazma işlemleri açık <code>confirm: true</code> onayı ister.</p>
+
+                  <form class="pc-actions-row" onSubmit=${connectSupabasePat}>
+                    <input class="pc-in" type="password" autocomplete="new-password" aria-label="Supabase Personal Access Token" placeholder=${sbStatus?.connected ? "Token bağlı (değiştirmek için sbp_... gir)" : "Supabase Personal Access Token (sbp_...)"} value=${sbPatIn} onInput=${(e) => setSbPatIn(e.target.value)} style=${{ flex: "1 1 240px" }} />
+                    <button type="submit" class="btn s" disabled=${busy === "sb-pat" || !sbPatIn.trim()}>Token ile Bağlan</button>
+                    ${sbStatus?.connected && html`
+                      <button type="button" class="btn g s" disabled=${busy === "sb-disc"} onClick=${disconnectSupabaseCred}>Bağlantıyı Kes</button>
+                    `}
+                    ${sbStatus?.connected && activeSupabaseRef && html`
+                      <button type="button" class="btn g s" onClick=${() => loadSupabaseOverview(activeSupabaseRef)}>Özeti Yenile</button>
+                    `}
+                  </form>
+
+                  ${!activeSupabaseRef && html`
+                    <p class="pc-help">Otomasyon işlemlerini kullanmak için yukarıdan bir proje seç veya <code>https://&lt;ref&gt;.supabase.co</code> adresini gir.</p>
+                  `}
+
+                  ${sbStatus?.connected && activeSupabaseRef && html`
+                    <div style=${{ display: "flex", flexDirection: "column", gap: "12px" }}>
+                      <div class="pc-card" style=${{ gap: "8px" }}>
+                        <div class="pc-card-head">
+                          <h3>1. SQL Migrasyonu & Çalışma Alanı Aktarımı</h3>
+                          <span class="pc-badge">${activeSupabaseRef}</span>
+                        </div>
+                        <label style=${{ display: "flex", alignItems: "center", gap: "6px", fontSize: "12px" }}>
+                          <input type="checkbox" aria-label="Tablolarda RLS etkinleştir" checked=${sbMigRls} onChange=${(e) => setSbMigRls(e.target.checked)} />
+                          Oluşturulan tablolarda otomatik RLS etkinleştir
+                        </label>
+                        <div class="pc-actions-row">
+                          <button type="button" class="btn s" disabled=${busy === "sb-mig-ws" || !wsSummary.migrations} onClick=${runSupabaseWorkspaceMigrate}>
+                            ${busy === "sb-mig-ws" ? "Aktarılıyor…" : `Çalışma Alanı db/*.sql’i Supabase’e Uygula (${wsSummary.migrations})`}
+                          </button>
+                        </div>
+                        <input class="pc-in" aria-label="Supabase migrasyon adı" placeholder="Migrasyon adı (ör. 001_b2b)" value=${sbMigName} onInput=${(e) => setSbMigName(e.target.value)} />
+                        <textarea class="pc-ta" aria-label="Supabase SQL migrasyon kodu" rows="4" style=${{ fontFamily: "monospace", fontSize: "12px" }} placeholder="CREATE TABLE IF NOT EXISTS public.items (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), name text NOT NULL);" value=${sbMigSql} onInput=${(e) => setSbMigSql(e.target.value)}></textarea>
+                        <div class="pc-actions-row">
+                          <button type="button" class="btn g s" disabled=${busy === "sb-mig-sql" || !sbMigSql.trim()} onClick=${() => runSupabaseCustomMigrate()}>
+                            ${busy === "sb-mig-sql" ? "Uygulanıyor…" : "SQL Migrasyonunu Uygula"}
+                          </button>
+                        </div>
+                      </div>
+
+                      <div class="pc-card" style=${{ gap: "8px" }}>
+                        <div class="pc-card-head">
+                          <h3>2. RLS Güvenlik Denetimi</h3>
+                          <div class="pc-actions-row">
+                            <button type="button" class="btn g s" disabled=${busy === "sb-rls"} onClick=${runSupabaseRlsAudit}>
+                              ${busy === "sb-rls" ? "Denetleniyor…" : "RLS Denetimi Çalıştır"}
+                            </button>
+                            ${sbRlsReport?.fixSql && html`
+                              <button type="button" class="btn s" disabled=${busy === "sb-mig-sql"} onClick=${() => runSupabaseCustomMigrate(sbRlsReport.fixSql, "rls_fix_" + Date.now())}>
+                                Eksik RLS’leri Tek Tıkla Etkinleştir
+                              </button>
+                            `}
+                          </div>
+                        </div>
+                        ${sbRlsReport?.summary && html`
+                          <div class="pc-actions-row">
+                            <span class=${"pc-badge " + (sbRlsReport.summary.critical > 0 ? "err" : "ok")}>
+                              ${sbRlsReport.summary.total} tablo · ${sbRlsReport.summary.ok} güvenli · ${sbRlsReport.summary.warn} politikasız · ${sbRlsReport.summary.critical} kritik açık
+                            </span>
+                          </div>
+                        `}
+                        ${(sbRlsReport?.tables || []).length > 0 && html`
+                          <div style=${{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
+                            ${sbRlsReport.tables.map((t) => html`
+                              <span key=${t.tableName} class=${"pc-badge " + (t.status === "critical" ? "err" : t.status === "warn" ? "warn" : "ok")}>
+                                ${t.tableName}: ${t.rlsEnabled ? `RLS (${t.policyCount} politika)` : "RLS KAPALI"}
+                              </span>
+                            `)}
+                          </div>
+                        `}
+                      </div>
+
+                      <form class="pc-card" onSubmit=${deploySupabaseEdgeFn} style=${{ gap: "8px" }}>
+                        <div class="pc-card-head">
+                          <h3>3. Edge Function Dağıtımı</h3>
+                          <span class="pc-badge">${(sbOverview?.functions || []).length} yüklü</span>
+                        </div>
+                        <div class="pc-grid-2">
+                          <select class="pc-sel" aria-label="Edge Function şablonu" value=${sbFnTpl} onChange=${(e) => {
+                            const id = e.target.value;
+                            setSbFnTpl(id);
+                            const found = sbFnTemplates.find((t) => t.id === id);
+                            if (found) { setSbFnSlug(found.id); setSbFnCode(found.code || ""); setSbFnVerifyJwt(found.verifyJwt !== false); }
+                          }}>
+                            <option value="hello-auth">Doğrulamalı REST API (JWT)</option>
+                            <option value="whatsapp-webhook">WhatsApp Cloud API Webhook</option>
+                            <option value="telegram-webhook">Telegram Bot Webhook</option>
+                          </select>
+                          <input class="pc-in" aria-label="Edge Function adı" placeholder="slug (ör. whatsapp-webhook)" value=${sbFnSlug} onInput=${(e) => setSbFnSlug(e.target.value.toLowerCase())} />
+                        </div>
+                        <label style=${{ display: "flex", alignItems: "center", gap: "6px", fontSize: "12px" }}>
+                          <input type="checkbox" aria-label="JWT doğrulaması zorunlu" checked=${sbFnVerifyJwt} onChange=${(e) => setSbFnVerifyJwt(e.target.checked)} />
+                          JWT doğrulaması zorunlu (webhook uçları için kapalı tut)
+                        </label>
+                        <textarea class="pc-ta" aria-label="Edge Function TypeScript kodu" rows="5" style=${{ fontFamily: "monospace", fontSize: "12px" }} placeholder="Deno.serve(() => Response.json({ ok: true }));" value=${sbFnCode} onInput=${(e) => setSbFnCode(e.target.value)}></textarea>
+                        <div class="pc-actions-row">
+                          <button type="submit" class="btn s" disabled=${busy === "sb-fn-dep" || !sbFnSlug.trim()}>
+                            ${busy === "sb-fn-dep" ? "Yayınlanıyor…" : "Edge Function Yayınla"}
+                          </button>
+                        </div>
+                        {(sbOverview?.functions || []).length > 0 && html`
+                          <div style=${{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
+                            ${sbOverview.functions.map((f) => html`
+                              <button key=${f.slug} type="button" class="btn g s" onClick=${() => copy(`https://${activeSupabaseRef}.supabase.co/functions/v1/${f.slug}`, `${f.slug} URL kopyalandı`)}>
+                                ${f.slug} (${f.status || "ACTIVE"} · ${f.verifyJwt ? "JWT" : "public"})
+                              </button>
+                            `)}
+                          </div>
+                        `}
+                      </form>
+
+                      <form class="pc-card" onSubmit=${saveSupabaseSecret} style=${{ gap: "8px" }}>
+                        <div class="pc-card-head">
+                          <h3>4. Supabase Gizli Anahtarları (Yalnız Adlar Görünür)</h3>
+                          <span class="pc-badge">${(sbOverview?.secrets || []).length} anahtar</span>
+                        </div>
+                        {(sbOverview?.secrets || []).length > 0 && html`
+                          <div style=${{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
+                            ${sbOverview.secrets.map((s) => html`<span key=${s.name} class="pc-badge">${s.name}</span>`)}
+                          </div>
+                        `}
+                        <div class="pc-grid-2">
+                          <input class="pc-in" aria-label="Supabase gizli anahtar adı" placeholder="ör. WHATSAPP_APP_SECRET" value=${sbSecName} onInput=${(e) => setSbSecName(e.target.value.toUpperCase())} />
+                          <input class="pc-in" type="password" autocomplete="new-password" aria-label="Supabase gizli anahtar değeri" placeholder="Gizli değer (dönüşte görünmez)" value=${sbSecVal} onInput=${(e) => setSbSecVal(e.target.value)} />
+                        </div>
+                        <div class="pc-actions-row">
+                          <button type="submit" class="btn s" disabled=${busy === "sb-sec-save" || !sbSecName.trim() || !sbSecVal}>Gizli Anahtarı Gönder</button>
+                        </div>
+                      </form>
+                    </div>
+                  `}
                 </section>
 
                 ${(hosting?.backend?.supabase?.redirectUrls?.length > 0) && html`

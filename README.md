@@ -16,6 +16,21 @@ Bu bölüm ve [OpenAI geçiş sözleşmesi](docs/OPENAI-GECISI.md) güncel 9.0 d
 
 # Gitmapsite — Uygulama Dünyası
 
+## Supabase Management API Otomasyonu: Migrasyon, RLS Denetimi ve Edge Functions (v9.56.0)
+
+### Nerede
+- Sunucu: `server/dot-supabase.mjs` (`registerDotSupabase` ve saf SQL/RLS/Edge Function yardımcıları), `server/hosting-workspace.mjs`, `server/prompts.mjs`, `server/server.mjs`.
+- Arayüz: `spectrum/publish-center.js` (`#pc-supabase-mgmt-card`).
+
+### Ne yapar
+- Mevcut OAuth akışını (`GET /api/dot/supabase`, PKCE, tek kullanımlık yenileme, `publishable` anahtar) bozmadan şifreli Personal Access Token (`sbp_...`, `POST /api/dot/supabase/token`, `GET /api/dot/supabase/status`) desteği ekler.
+- SQL migrasyonu (`POST /api/dot/supabase/projects/:ref/migrate`): çalışma alanı `db/*.sql` dosyalarını veya özel SQL’i SQLite→PostgreSQL dönüştürerek, yasaklı/yıkıcı SQL koruması (`409 allowDestructive: true`) ve `public.gitmapp_migrations` kaydıyla uygular.
+- RLS güvenlik denetimi (`POST .../rls-audit`): `public` şemasındaki tabloları ve politikaları denetler (`ok/warn/critical`) ve eksik tablolar için tek tıkla `ALTER TABLE ... ENABLE ROW LEVEL SECURITY` düzeltme SQL’i üretir.
+- Edge Function dağıtımı (`GET/POST .../functions`, `.../functions/deploy`) hazır şablonlarla (`hello-auth`, `whatsapp-webhook`, `telegram-webhook`) `FormData` yükler; gizli anahtar uçları (`GET/POST .../secrets`) asla değer döndürmez veya audit günlüğüne yazmaz. Tüm yazma uçları açık `confirm: true` onayı ister.
+
+### Testler
+- `node --test server/dot-supabase.test.mjs` — mevcut 3 OAuth testi + saf doğrulayıcı/dönüştürücü testleri, PAT (OAuth kapalıyken), RLS denetimi ve migrasyon korumaları, Edge Function `FormData` dağıtımı ve gizli anahtar izolasyonu.
+
 ## İki Yönlü WhatsApp Cloud API, Telegram Bot ve B2B/CRM Kanal Paketi (v9.55.0)
 
 ### Nerede
