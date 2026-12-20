@@ -2558,7 +2558,7 @@ function ghostSmart(v,kind,edit){if(!v||v.length<2||v.startsWith("/")||v.length>
 function GhostTA({value,set,onKeyDown,className,kind,edit,complete=true,...rest}){
  const field=useRef(null);
  const [off,setOff]=useState(null);const [atEnd,setAtEnd]=useState(true);
- useEffect(()=>{const el=field.current;if(!el)return;el.style.height="auto";el.style.height=Math.min(el.scrollHeight,150)+"px"},[value]);
+ React.useLayoutEffect(()=>{const el=field.current;if(!el)return;if(window.GitmappAutoSizeTextarea){window.GitmappAutoSizeTextarea(el,150);return}el.style.height="auto";el.style.height=Math.min(el.scrollHeight,150)+"px"},[value]);
  const raw=!complete||off===value?"":ghostSmart(value,kind,edit);const sug=atEnd?raw:"";
  const take=n=>{set(value+(n==null?sug:sug.slice(0,n)))};
  const word=()=>{const m=sug.match(/^\s*\S+\s?/);return m?m[0].length:sug.length};

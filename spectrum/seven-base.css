@@ -674,9 +674,9 @@ body{background:radial-gradient(1000px 560px at 90% -10%,rgba(91,140,255,.10),tr
 .gbox.hg .home-box:focus-within{box-shadow:none}
 .gin{background:#0e0e10}
 /* hayalet öneri */
-.ghw{min-width:0}
+.ghw{position:relative;min-width:0}
 .ghw textarea{display:block}
-.gh-completion{display:flex;align-items:center;gap:var(--space-8);max-width:100%;min-height:36px;border:0;border-radius:var(--r-s);padding:var(--space-4) var(--space-8);background:var(--fill1);color:var(--txt);font:inherit;text-align:start;cursor:pointer}
+.gh-completion{position:absolute;left:0;bottom:calc(100% + 6px);z-index:30;display:flex;align-items:center;gap:var(--space-8);max-width:100%;min-height:36px;border:1px solid var(--spectrum-line,var(--line));border-radius:var(--r-s);padding:var(--space-4) var(--space-8);background:var(--spectrum-panel,var(--bg2));box-shadow:0 8px 24px -10px rgba(0,0,0,.35);color:var(--txt);font:inherit;text-align:start;cursor:pointer}
 .gh-completion .gh-s{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .gh-completion kbd{color:var(--label2);margin-inline-start:auto}
 .hta{display:block;width:100%;border:0;outline:0;background:none;resize:none;font-size:17px;line-height:1.5;color:var(--txt);min-height:56px;padding:0;font-family:inherit}.hta::placeholder{color:#8a8a84}
