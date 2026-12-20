@@ -459,13 +459,6 @@ function Builds({builds,setBuilds,open,saved}){
    <td>${b.live?html`<a href=${b.live} target="_blank">${b.live.replace(/^https?:\/\//,"")}</a>`:html`<input aria-label="Yayın adresi" class="in" style=${{width:170}} placeholder="https://…" onKeyDown=${e=>{if(e.key==="Enter")upd(b.full,{live:e.target.value,status:"Canlıda"})}}/>`}</td>
    <td><button class="btn g s" onClick=${()=>setBuilds(builds.filter(x=>x.full!==b.full))}>Sil</button></td></tr>`)}</tbody></table>`}</div>`;
 }
-function Settings({toast}){
- const [t,setT]=useState(LS.get("token",""));
- return html`<div><h1>Ayarlar</h1><p class="sub">GitHub token isteğe bağlıdır; eklenirse saatlik limit 60'tan 5000'e çıkar. Token yalnızca bu tarayıcıda saklanır.</p>
-  <div class="box"><b>GitHub Personal Access Token</b><p style=${{color:"var(--mut)",fontSize:12}}>github.com → Settings → Developer settings → Fine-grained token. Yetki gerekmez (yalnızca public okuma).</p>
-  <div style=${{display:"flex",gap:8}}><input class="in" type="password" style=${{flex:1}} value=${t} onInput=${e=>setT(e.target.value)} aria-label="GitHub token" placeholder="github_pat_…"/><button class="btn" onClick=${()=>{LS.set("token",t.trim());toast("Kaydedildi")}}>Kaydet</button><button class="btn g" onClick=${()=>{LS.set("token","");setT("");toast("Silindi")}}>Sil</button></div></div>
-  <div class="box"><b>Veri</b><p style=${{color:"var(--mut)",fontSize:12}}>Listem, güvenlik sonuçları ve yapım kuyruğu bu tarayıcıda saklanır.</p><button class="btn g" onClick=${()=>{["saved","secs","builds","q"].forEach(k=>LS.set(k,null));location.reload()}}>Tüm verileri sıfırla</button></div></div>`;
-}
 function Updates(){
  return html`<div><h1>Güncellemeler</h1><p class="sub">Gitmapsite'a eklenen her özellik burada sürüm sürüm listelenir. Mevcut sürüm: <b>v${VERSION}</b></p>
   ${CHANGELOG.map(c=>html`<div class="box"><div style=${{display:"flex",gap:10,alignItems:"center"}}><span class="tag" style=${{fontSize:13}}>v${c.v}</span><span style=${{color:"var(--mut)"}}>${new Date(c.date).toLocaleDateString("tr-TR",{day:"numeric",month:"long",year:"numeric"})}</span></div><ul style=${{lineHeight:1.8}}>${c.items.map(x=>html`<li>${x}</li>`)}</ul></div>`)}</div>`;
@@ -1430,29 +1423,6 @@ function TemplateCostTable(){
   ${!fx&&html`<p class="sub">Dolar kuru yok; TL karşılıkları için Yönetim › API maliyetleri › “Fiyat ve kuru güncelle”.</p>`}
  </section>`;
 }
-function TemplatePricingEditor({initial,save,busy}){
- const [pricing,setPricing]=useState(initial),[id,setId]=useState(TEMPLATE_LIB[0].id);
- const [estimate,setEstimate]=useState(()=>initial?.estimates?.[id]||{});
- const number=v=>v===""||v==null?null:Number(v);
- const field=(name,label,value,step,max,onInput)=>html`<label key=${name}>${label}<input class="in" name=${name} type="number" min="0" max=${max} step=${step} required value=${value??""} onInput=${onInput}/></label>`;
- const [rates,setRates]=useState(initial?.rates||{});
- const persist=async body=>{const settings=await save({templatePricing:body});if(settings)setPricing(settings.templatePricing)};
- const quote=null;
- return html`<section class="box tpl-price-editor"><h2>Şablon token fiyatlandırması</h2>
-  <p>Şablon detaylarındaki tahmin, beklenen giriş ve çıkış tokenlarıyla bu tarifeden otomatik hesaplanır.</p>
-  <form onSubmit=${e=>{e.preventDefault();persist({rates:{input:number(rates.input),output:number(rates.output)}})}}>
-   ${[["input","1 milyon giriş tokenı (TL)"],["output","1 milyon çıkış tokenı (TL)"]].map(([key,label])=>field(key,label,rates[key],"0.0001",1000000,e=>setRates({...rates,[key]:e.target.value})))}
-   <button class="btn" disabled=${busy}>Tarifeyi kaydet</button>
-  </form>
-  <form onSubmit=${e=>{e.preventDefault();persist({id,estimate:{input:number(estimate.input),output:number(estimate.output)}})}}>
-   <label>Şablon <select class="in" aria-label="Şablon" value=${id} onChange=${e=>{const next=e.target.value;setId(next);setEstimate(pricing?.estimates?.[next]||{})}}>${TEMPLATE_LIB.map(t=>html`<option key=${t.id} value=${t.id}>${t.name}</option>`)}</select></label>
-   ${[["input","Tahmini giriş tokenı"],["output","Tahmini çıkış tokenı"]].map(([key,label])=>field(key,label,estimate[key],1,10000000,e=>setEstimate({...estimate,[key]:e.target.value})))}
-   <button class="btn" disabled=${busy}>Tahmini kaydet</button>
-   <button type="button" class="btn g" disabled=${busy||!pricing?.estimates?.[id]} onClick=${async()=>{const settings=await save({templatePricing:{id,estimate:null}});if(settings){setPricing(settings.templatePricing);setEstimate({})}}}>Tahmini kaldır</button>
-  </form>
-  <p aria-live="polite">${quote?"Yayımlanan tahmin · "+tplMoney.format(quote.total):"Bu şablon için fiyat tahmini yayımlanmıyor."}</p>
- </section>`;
-}
 function Settings2({toast,initial}){
  const [t,setT]=useState(LS.get("token",""));
  const [S,setS]=useState(()=>initial.business||getBusiness()),[P,setP]=useState(()=>({...getPrices(),...initial.prices}));
@@ -1971,9 +1941,6 @@ function ResetBox({token,auth,toast,close}){const [pw,setPw]=useState(""),[pw2,s
   ${error&&html`<p role="alert">${error}</p>`}<button class="btn" disabled=${busy}>${busy?"Kaydediliyor…":"Şifreyi değiştir"}</button></form></div>`}
 const Modal=({close,children,w=440})=>{useEffect(()=>{const k=e=>{if(e.key==="Escape"){e.preventDefault();close()}};addEventListener("keydown",k,true);return()=>removeEventListener("keydown",k,true)},[close]);return html`<div class="drawer" style=${{justifyContent:"center",alignItems:"center",padding:16}} onClick=${close}><div class="box" role="dialog" aria-modal="true" style=${{width:"100%",maxWidth:w,maxHeight:"92vh",overflow:"auto",padding:22,margin:0,position:"relative"}} onClick=${e=>e.stopPropagation()}><button class="btn g s" aria-label="Kapat" style=${{position:"absolute",right:12,top:12}} onClick=${close}>✕</button>${children}</div></div>`};
 
-// v6.19.1 — Kredi harcamadan başla: sektör kataloğundaki (catalog/sector-studio) hazır uygulamalar; id = sektör numarası
-const FREE_STARTS=[{id:96,e:"🍽️",n:"Restoran ve kafe",d:"Menü ve masa ayırtma"},{id:58,e:"🥐",n:"Fırın ve pastane",d:"Özel pasta siparişi"},{id:25,e:"🦷",n:"Diş kliniği",d:"Randevu takvimi"},{id:29,e:"🐾",n:"Veteriner",d:"Muayene ve bakım"},
- {id:97,e:"🏋️",n:"Spor ve fitness",d:"Ders ve katılım"},{id:74,e:"🏠",n:"Emlak ofisi",d:"İlan ve gösterim"},{id:94,e:"🛎️",n:"Otel ve pansiyon",d:"Oda ve rezervasyon"},{id:61,e:"🛍️",n:"Online mağaza",d:"Ürün ve sepet"}];
 const START_CHIPS={
  app:[["calendar","Randevu","Müşterilerin hizmet ve saat seçip randevu alabildiği, benim de günlük randevuları yönetebildiğim bir uygulama"],["chart","Dashboard","Satış, sipariş ve müşteri verilerini KPI kartları, grafikler ve filtrelenebilir tabloyla gösteren bir yönetim paneli"],["userRound","Müşteri portalı","Müşterilerin giriş yapıp siparişlerini, faturalarını ve destek taleplerini takip ettiği bir müşteri portalı"],["wrench","Dahili araç","Ekibimin iş taleplerini oluşturup atadığı, durumunu güncellediği ve raporladığı bir dahili iş takip aracı"],["package","Stok & sipariş","Ürün listesi, stok adedi, kritik stok uyarısı ve günlük satış kaydı olan bir stok uygulaması"]],
  site:[["rocket","Landing page","Ürünüm için güçlü bir başlık, özellikler, fiyatlandırma, müşteri yorumları ve kayıt formu olan bir tanıtım sayfası"],["globe","Kurumsal site","Şirketim için hizmetler, ekip, referanslar, SSS ve iletişim formu olan kurumsal bir web sitesi"],["image","Portfolyo","İşlerimi galeri halinde sergilediğim, hakkımda ve iletişim bölümü olan şık bir portfolyo sitesi"],["book","Blog","Kategorili yazılar, arama ve öne çıkan içerikler olan sade bir blog sitesi"],["card","Satış sayfası","Tek ürün için fayda odaklı anlatım, sık sorulan sorular ve satın al düğmesi olan bir satış sayfası"]],

@@ -267,9 +267,6 @@ function HomePage(props){
     onOpenExampleInStudio=${props.onOpenExample}
     onUsePrompt=${(p,k)=>{setKind(k||"site");updateDraft(p);focusInput();window.scrollTo({top:0,behavior:"smooth"})}}
    />
-   <${MobileAppShowcase}
-    onLaunchPrompt=${promptText=>{startTemplate({kind:"app",prompt:promptText})}}
-    onFillPrompt=${promptText=>{setKind("app");updateDraft(promptText);focusInput();window.scrollTo({top:0,behavior:"smooth"})}}/>
    ${kind!=="game"&&html`<${CatalogStarter} showcase key=${kind} kind=${kind} text=${draft} onDemo=${template=>setDesignDemo({...template,projectPrompt:draft.trim()})} go=${go}/>`}
    ${designDemo&&html`<${TplDemo} t=${designDemo} close=${()=>setDesignDemo(null)} onUse=${template=>{setDesignDemo(null);props.onTpl(template)}}/>`}
   </section>
@@ -1266,7 +1263,6 @@ function CatalogWorkspaceNav({page,go}){
   <div class="catalog-primary">${primary.includes(current)?primary.map(link):[current,...primary].map(link)}</div>
   <details class="catalog-more" ref=${more}><summary aria-label="Diğer bölümler"><${Icon} n="more" s=${18}/> <span>Diğer bölümler</span></summary><div class="catalog-more-items">
    ${secondary.map(link)}<${ToolButton} icon="wrench" label="Araçlar ve beceriler" caption=${true} action=${()=>go("araclar")}/>
-   <a class="direct-tool" href="catalog/sector-studio/"><${Icon} n="book" s=${18}/><span>Sektör kataloğu</span></a>
   </div></details>
  </nav>`;
 }

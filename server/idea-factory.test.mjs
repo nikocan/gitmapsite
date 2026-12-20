@@ -335,12 +335,9 @@ test("v9.19.0 statik kontroller: JS sözdizimi, K2b sıfır yan vurgu, VERSION 9
   assert.match(indexHtml, /\{\s*v:"9\.19\.0",date:"2026-12-17",items:\[/);
   assert.match(indexHtml, /href="spectrum\/celebration-fx\.css\?v=9\.(?:19|[2-9]\d)\.\d+"/);
   assert.ok(indexHtml.includes('src="spectrum/celebration-fx.js?v=9.19.0"'));
-  assert.ok(indexHtml.includes('href="spectrum/idea-factory-coach.css?v=9.19.0"'));
-  assert.match(indexHtml, /src="spectrum\/idea-factory-coach\.js\?v=9\.(?:19|[2-9]\d)\.\d+"/);
 
   for (const jsRel of [
     "spectrum/celebration-fx.js",
-    "spectrum/idea-factory-coach.js",
     "spectrum/agent-os/springboard.js",
     "spectrum/assistant-creator.js",
     "spectrum/dot.js",
@@ -353,7 +350,6 @@ test("v9.19.0 statik kontroller: JS sözdizimi, K2b sıfır yan vurgu, VERSION 9
 
   for (const cssRel of [
     "spectrum/celebration-fx.css",
-    "spectrum/idea-factory-coach.css",
     "spectrum/agent-os/springboard.css",
     "spectrum/assistant-creator.css",
   ]) {
@@ -567,7 +563,7 @@ test("v9.19.0 Chrome E2E: Bekleme Koçu -> Tek Cümle -> Canlı Adımlar -> Par�
   // B) Masaüstü 1280x800 — index.html küresel bileşen kontrolü
   await cdp("Emulation.setDeviceMetricsOverride", { width: 1280, height: 800, mobile: false, deviceScaleFactor: 1 });
   await cdp("Page.navigate", { url: `http://127.0.0.1:${webServer.address().port}/` });
-  await until("Boolean(window.GitmappCelebration && window.GitmappIdeaFactoryCoach)", "Global GitmappCelebration ve GitmappIdeaFactoryCoach yüklenmeli");
+  await until("Boolean(window.GitmappCelebration)", "Global GitmappCelebration yüklenmeli");
 
   assert.deepEqual(pageErrors, [], "Tarayıcı çalıştırma hatası olmamalı");
 });
