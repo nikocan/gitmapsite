@@ -223,7 +223,7 @@
 <script src="skills/engineering.js?v=575"></script>
 <link rel="stylesheet" href="spectrum/discovery-refresh.css?v=8.9.0">
 <link rel="stylesheet" href="catalog/template-showcase.css?v=8.1.0">
-<link rel="stylesheet" href="spectrum/studio-stage.css?v=9.50.0">
+<link rel="stylesheet" href="spectrum/studio-stage.css?v=9.50.10">
 <link rel="stylesheet" href="spectrum/dot-aurora.css?v=9.50.7">
 <link rel="stylesheet" href="spectrum/info-help.css?v=9.43.1">
 <script src="spectrum/info-help.js?v=9.24.0"></script>
@@ -244,7 +244,7 @@
 <script src="spectrum/download-legal.js?v=9.23.0"></script>
 <link rel="stylesheet" href="spectrum/visual-guide.css?v=9.43.1">
 <script src="spectrum/visual-guide.js?v=9.25.0"></script>
-<link rel="stylesheet" href="spectrum/serene-studio.css?v=9.50.8">
+<link rel="stylesheet" href="spectrum/serene-studio.css?v=9.50.10">
 <link rel="stylesheet" href="spectrum/studio-v3.css?v=9.50.2">
 <link rel="stylesheet" href="spectrum/oti-flow.css?v=9.43.1">
 <link rel="stylesheet" href="spectrum/oti-workspace.css?v=9.50.7">
@@ -342,8 +342,11 @@ const ContentReportDialog=p=>React.createElement(getGmDlLegal().ContentReportDia
 const AdminComplianceReports=p=>React.createElement(getGmDlLegal().AdminComplianceReports,p);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.50.9";
+const VERSION="9.50.10";
 const CHANGELOG=[
+ {v:"9.50.10",date:"2026-12-20",items:[
+  "Stüdyo sohbet akışının üstünde yer kaplayan ve kesik bir genel durum metni gösteren yüzen canlı durum çubuğu (gm-studio-live-dock) kaldırıldı; akış sadeleştirildi ve ilerleme durumu etkinlik kartında, görev listesinde ve üst çubukta net biçimde gösterilmeye devam eder."
+ ]},
  {v:"9.50.9",date:"2026-12-20",items:[
   "Yerleşik son kullanıcı kimlik doğrulaması (window.GitmappAuth) eklendi: üretilen uygulamalar hem Stüdyo önizlemesinde (/api/gmdb/preview/auth/*) hem de yayında (/<slug>/_auth/*) kayıt, giriş, oturum kontrolü, profil güncelleme ve tüm oturumları kapatma işlemlerini SQLite app_users tablosunda çalıştırır.",
   "Satır bazlı veri izolasyonu (owner_id) eklendi: GitmappDB.privateCollection(...) veya my_ / private_ önekli koleksiyonlar sunucuda otomatik olarak yalnız giriş yapan son kullanıcıya izole edilir; başka kullanıcı kayıt okuyamaz (0 kayıt / 404), düzenleyemez veya silemez (403).",
@@ -2155,7 +2158,7 @@ function deployProfile(repo,pkg){
 <script src="spectrum/studio-delivery.js?v=9.24.0"></script>
 <script src="spectrum/project-qr.js?v=9.33.0"></script>
 <script src="spectrum/mobile-lab.js?v=9.49.0"></script>
-<script src="spectrum/seven-studio.js?v=9.50.6"></script>
+<script src="spectrum/seven-studio.js?v=9.50.10"></script>
 <script src="spectrum/seven-catalog.js?v=9.49.3"></script><script src="spectrum/start-showcase.js?v=9.29.0"></script>
 <script src="spectrum/seven-pages.js?v=9.49.3"></script>
 <script src="spectrum/publish-center.js?v=9.6.0"></script>

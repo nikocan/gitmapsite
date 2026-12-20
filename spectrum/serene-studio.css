@@ -869,25 +869,7 @@
     color: #1e293b !important;
   }
 
-  /* Active live dock compact floating pill & borderless fresh branch starter */
-  :root[data-spectrum] #root .app.work-shell .gm-studio-live-dock {
-    width: fit-content;
-    max-width: calc(100% - 24px);
-    margin: 8px auto 4px;
-    padding: 5px 12px;
-    border-radius: 999px;
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    background: rgba(27, 27, 31, 0.78);
-    backdrop-filter: blur(14px);
-    box-shadow: 0 6px 20px -10px rgba(0, 0, 0, 0.45);
-  }
-
-  :is(html.light, html[data-theme="light"], html[data-appearance="light"], :root[data-spectrum="light"]) #root .app.work-shell .gm-studio-live-dock {
-    border-color: rgba(15, 23, 42, 0.10);
-    background: rgba(255, 255, 255, 0.80);
-    box-shadow: 0 6px 20px -10px rgba(15, 23, 42, 0.14);
-  }
-
+  /* Borderless fresh branch starter */
   :root[data-spectrum] #root .app.work-shell .chat-fresh.nw {
     border: 0 !important;
     background: transparent !important;

@@ -388,7 +388,7 @@ test("v9.19.0: İstemci UX, sessiz mod, HTML şablon kapasitesi ve yardım sözl
   const infoHelpJs = readFileSync(new URL("../spectrum/info-help.js", import.meta.url), "utf8");
   const indexHtml = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 
-  assert.match(studioJs, /gm-studio-live-dock/);
+  assert.doesNotMatch(studioJs, /gm-studio-live-dock/);
   assert.match(studioJs, /gm-plan-callout/);
   assert.match(studioJs, /function qualityCard\(\)\{\s*return null;\s*\}/);
   assert.match(studioJs, /LS\.get\("autoFixOn",\s*true\)\s*!==\s*false/);

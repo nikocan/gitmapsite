@@ -114,7 +114,10 @@ test("v9.50.0 table, Plan, live dock, Flow, Git8 and iPad sidebar safe-area fixe
   assert.match(sereneCss, /margin-inline-end:\s*6px;/);
   assert.match(deliveryCss, /\.gm-desk-actions\{margin-bottom:16px\}/);
   assert.match(deliveryCss, /\.gm-doc-copy h1\{/);
-  assert.match(stageCss, /\.gm-dock-chips\{[^}]*flex-wrap:nowrap;overflow-x:auto;/);
+  const studioJs = read("spectrum/seven-studio.js");
+  assert.doesNotMatch(stageCss, /\.gm-studio-live-dock\b|\.gm-dock-status\b/);
+  assert.doesNotMatch(sereneCss, /\.gm-studio-live-dock\b|\.gm-dock-status\b/);
+  assert.doesNotMatch(studioJs, /\bgm-studio-live-dock\b|\bgm-dock-status\b/);
   assert.match(stageCss, /\.studio-pane \.stage-tools\s*\{[^}]*overflow-x:auto;/);
   assert.match(flowCss, /\.gm-sfs-visual-bar\s*\{[^}]*max-width:100%;/);
   assert.match(baseCss, /@media\(max-width:820px\)\{[\s\S]*?\.git8-nav\{overflow-x:auto;/);

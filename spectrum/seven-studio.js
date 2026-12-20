@@ -151,7 +151,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   toast("“"+card.title+"” isteme eklendi"+(source==="drop"||source==="touch-drop"?" · gönder ya da düzenle":""));
   requestAnimationFrame(()=>{const ta=document.querySelector("textarea.gta");if(ta){ta.focus({preventScroll:true});ta.setSelectionRange(ta.value.length,ta.value.length)}});
  }
- const [sessOpen,setSessOpen]=useState(()=>location.hash.startsWith("#studio?panel=oturum")||(LS.get("sessOpen2",false)===true&&innerWidth>820));useEffect(()=>{LS.set("sessOpen2",sessOpen)},[sessOpen]);const [spMore,setSpMore]=useState(false),[spCtx,setSpCtx]=useState(false),[hostForm,setHostForm]=useState(false),[hostTok,setHostTok]=useState(""),[spBusy,setSpBusy]=useState("");const [autoFix,setAutoFix]=useState(()=>LS.get("autoFixOn",true)!==false);useEffect(()=>{LS.set("autoFixOn",autoFix)},[autoFix]);const autoFixed=useRef(null);const silentHealed=useRef("");const [autoHealedNote,setAutoHealedNote]=useState("");
+ const [sessOpen,setSessOpen]=useState(()=>location.hash.startsWith("#studio?panel=oturum")||(LS.get("sessOpen2",false)===true&&innerWidth>820));useEffect(()=>{LS.set("sessOpen2",sessOpen)},[sessOpen]);const [spMore,setSpMore]=useState(false),[spCtx,setSpCtx]=useState(false),[hostForm,setHostForm]=useState(false),[hostTok,setHostTok]=useState(""),[spBusy,setSpBusy]=useState("");const [autoFix,setAutoFix]=useState(()=>LS.get("autoFixOn",true)!==false);useEffect(()=>{LS.set("autoFixOn",autoFix)},[autoFix]);const autoFixed=useRef(null);const silentHealed=useRef("");
  useEffect(()=>{
   if(!sessOpen||!location.hash.startsWith("#studio?panel=oturum"))return;
   const id=new URLSearchParams(location.hash.split("?")[1]).get("baglanti");
@@ -1997,7 +1997,6 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   if(res?.healed?.length&&res.html&&res.html!==st.html){
    setVersions(v=>[...v.slice(-9),st.html]);
    setSt(s=>s.html===st.html?{...s,html:res.html}:s);
-   setAutoHealedNote(res.healed.join(" · "));
    track("preview_tool",{query:"auto-heal",meta:{count:res.healed.length}});
   }
  },[currentQa,qaRevision,busy,plan,todo?.running,sceneWorking,st.html]);
@@ -2735,29 +2734,6 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   <//>
   <div ref=${measureLayout} style=${{"--studio-pane-width":paneValue+"%"}} class=${"ws-grid studio-grid studio-inline"+(paneOpen?" with-output":"")+(busy||todo||plan||st.msgs.at(-1)?.tool?" with-task":"")+(sessOpen?" sp-on":"")}>
    <div class="ws-chat" onKeyDown=${e=>{if(focused&&focusChatOpen&&e.key==="Escape"){e.preventDefault();e.stopPropagation();setFocusChatOpen(false);document.getElementById("focus-history-toggle")?.focus()}}}>
-    ${(!focused||focusChatOpen)&&(busy||todo?.running||plan||autoHealedNote)&&(()=>{
-     const todoItems=todo?.items?.filter(x=>!x.skipped&&x.state!=="skip")||[];
-     const todoDone=todoItems.filter(x=>x.state==="done").length;
-     const planDoc=latestWork?.log?.document||(plan?.docId?{id:plan.docId,name:"PLAN.md"}:null);
-     const liveStatus=busy?(latestWork?.log?.running?studioProgress(latestWork.log):"İsteğin anlaşıldı · ekranlar planlanıyor…"):todo?.running?"Adımlar sırayla uygulanıyor…":plan?"Plan onayı bekleniyor":autoHealedNote?"Otomatik iyileştirildi":st.html?"Hazır · Önizleme güncel":"Stüdyo hazır";
-     return html`<div class="gm-studio-live-dock" role="region" aria-label="Canlı stüdyo durum çubuğu">
-      <div class="gm-dock-main">
-       <span class=${"gm-dock-status"+(busy||todo?.running?" is-busy":plan?" is-plan":"")}>
-        <i class="gm-dock-dot" aria-hidden="true"></i>
-        <strong>${liveStatus}</strong>
-        ${autoHealedNote&&!busy&&html`<small title=${autoHealedNote}>${autoHealedNote.split(" · ")[0]}</small>`}
-       </span>
-       <span class="gm-dock-chips">
-        ${projectSkills.length>0&&html`<button type="button" class="gm-dock-chip" onClick=${()=>setSkillDialog(true)} title="Etkin uzmanlık becerileri"><${Icon} n="layers" s=${13}/><span>${projectSkills.length} uzmanlık</span></button>`}
-        ${planDoc&&html`<button type="button" class="gm-dock-chip is-accent" onClick=${()=>openDesk("doc",planDoc.id===plan?.docId?null:planDoc)} title="Uygulama planını aç"><${Icon} n="compass" s=${13}/><span>${planDoc.name||"PLAN.md"}</span></button>`}
-        ${todoItems.length>0&&html`<button type="button" class="gm-dock-chip" onClick=${()=>chatRef.current?.querySelector(".todo-card,[class*=todo]")?.scrollIntoView({block:"center",behavior:"smooth"})} title="Görev listesine git"><${Icon} n="list" s=${13}/><span>${todoDone}/${todoItems.length} adım</span></button>`}
-        ${st.designProfile&&html`<button type="button" class="gm-dock-chip" onClick=${()=>{revealOutput("preview");setDnaOpen(true)}} title="Yakalanan tasarım DNA’sını aç"><${Icon} n="dna" s=${13}/><span>Web DNA</span></button>`}
-        ${chatAway&&html`<button type="button" class="gm-dock-chip" onClick=${scrollChatBottom} title="Son yanıta in"><${Icon} n="arrowDown" s=${13}/><span>En sona git</span></button>`}
-       </span>
-      </div>
-      <span class="gm-dock-help">${window.GitmappInfoHelp?.render?.("studio",{compact:true})}</span>
-     </div>`;
-    })()}
     <div class="ws-msgs" id="studio-chat-history" hidden=${focused&&!focusChatOpen} ref=${chatRef} onScroll=${chatScrolled} role="region" aria-label="Stüdyo konuşması">
      <${ConversationTimeline} key=${sceneKey+":"+st.chatId} messages=${st.msgs} scrollRef=${chatRef} running=${busy} isPending=${isToolPending} visible=${workspaceActive&&(!focused||focusChatOpen)}/>${focused&&html`<header class="focus-chat-head"><strong>Sohbet</strong><button type="button" class="ib" aria-label="Sohbet geçmişini kapat" onClick=${()=>{setFocusChatOpen(false);document.getElementById("focus-history-toggle")?.focus()}}><${Icon} n="x" s=${17}/></button></header>`}${flowHead()}${!paneOpen&&st.html&&!st.msgs.some(m=>m.log?.out)&&html`<button type="button" class="studio-resume" aria-label=${(st.title||"Çalışman")+" · Çalışmayı aç"} onClick=${resumeOutput}><${Icon} n="layout" s=${18}/><span><strong>${st.title||"Çalışman"}</strong><small>Önizleme ve tasarım</small></span><b>Çalışmayı aç</b><${Icon} n="arrowRight" s=${15}/></button>`}${!st.msgs.length&&!busy&&!st.html&&!todo&&!plan&&emptyStageGuide(false)}${!st.msgs.length&&!busy&&st.html&&html`${(()=>{const g=st.gitContext,prev=LS.get("nwPrev",null),canPrev=g&&prev&&prev.appId===st.appId&&prev.branch!==g.name&&g.from!==prev.branch;
      return html`<div class="chat-fresh nw is-serene" role="status"><span class="nw-title">Yeni çalışma · ${st.title||"bu proje"}</span>
