@@ -1047,5 +1047,19 @@ test("personal-agent-mobile-app v9.26.2 Figma mobil UI/UX: bütünleşik tema, y
   new vm.Script(sbJs, { filename: "springboard.js" });
 });
 
+test("v9.33.0: canlı 3B karakter eşlikçisi, Mini Gitmapp köprüsü, Kurallar & Uygulamalar modalı ve DELETE ucu", async () => {
+  const { readFileSync } = await import("node:fs");
+  const mobMjs = readFileSync(new URL("./personal-agent-mobile-app.mjs", import.meta.url), "utf8");
+  assert.ok(mobMjs.includes('id="gmCompanionCanvas"'));
+  assert.ok(mobMjs.includes("function initCompanion3D()"));
+  assert.ok(mobMjs.includes("prefers-reduced-motion: reduce"));
+  assert.ok(mobMjs.includes("characterStyle:"));
+  assert.ok(mobMjs.includes("userPersona:"));
+  assert.ok(mobMjs.includes("gm-mini-link"));
+  assert.ok(mobMjs.includes("function openRulesAndAppsModal()"));
+  assert.ok(mobMjs.includes('route("DELETE", "/api/dot-factory/mobile/:id/modules/:mid"'));
+  assert.doesNotMatch(mobMjs, /font:\s*[0-9][^;]*\binherit\b/);
+});
+
 
 

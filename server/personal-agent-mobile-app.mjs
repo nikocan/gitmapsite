@@ -568,6 +568,8 @@ export function renderPersonalAgentMobileAppHtml({
     templateId: ui.templateId,
     templateName: ui.templateName,
     emblem: ui.emblem || "orb",
+    characterStyle: ["aurora-orb", "crystal-node", "neon-mascot", "minimal-spark"].includes(String(ui.characterStyle || "")) ? String(ui.characterStyle) : "aurora-orb",
+    userPersona: ["girisimci", "esnaf", "calisan", "kisisel", "ogrenci", "yaratici"].includes(String(ui.userPersona || "")) ? String(ui.userPersona) : "",
     showOrb: ui.showOrb !== false,
     greeting: ui.greeting || `${clipPlainText(agent?.name || "Asistan", 36)} dinliyor. Nasıl yardımcı olayım?`,
     apiBase: cleanApi,
@@ -1538,6 +1540,15 @@ ${celebrationCss}
     </header>
 
     <div class="os-home-scroll">
+      <button type="button" id="gmCompanionBtn" aria-label="Canlı 3B asistan karakteriyle etkileşime geç" style="width:100%;display:flex;align-items:center;gap:12px;margin:0 0 12px;padding:10px 14px;border-radius:18px;border:1px solid rgba(125,211,252,.28);background:linear-gradient(135deg,rgba(15,23,42,.62),rgba(49,46,129,.42));color:inherit;text-align:left;cursor:pointer;box-sizing:border-box;box-shadow:0 14px 32px -18px rgba(56,189,248,.55);">
+        <canvas id="gmCompanionCanvas" width="84" height="84" aria-hidden="true" style="width:48px;height:48px;flex:none;display:block;"></canvas>
+        <span style="min-width:0;display:flex;flex-direction:column;gap:2px;flex:1;">
+          <strong id="gmCompanionTitle" style="font-size:13.5px;font-weight:700;letter-spacing:-.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${safeName} · Canlı 3B Eşlikçi</strong>
+          <span id="gmCompanionSub" style="font-size:11.5px;opacity:.82;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Dokun · sana özel kısa öneri al</span>
+        </span>
+        <span id="gmCompanionDot" aria-hidden="true" style="width:8px;height:8px;border-radius:50%;background:#22d3ee;box-shadow:0 0 10px #22d3ee;flex:none;"></span>
+      </button>
+
       <section class="os-widgets" aria-label="Özet Widgetlar">
         <div class="os-widget-card">
           <div class="os-widget-head">
@@ -1574,7 +1585,7 @@ ${celebrationCss}
         </button>
       </form>
       <div class="gm-mob-ver-bar" style="display:flex;align-items:center;justify-content:center;gap:8px;padding:6px 8px 0;font-size:11px;opacity:.82;letter-spacing:.02em;">
-        <span>Gitmapp v9.32.0</span>
+        <span>Gitmapp v9.33.0</span>
         <span aria-hidden="true">·</span>
         <button type="button" id="gmRulesBtn" style="border:0;background:transparent;color:inherit;font-family:inherit;font-size:11px;font-weight:600;line-height:1.2;padding:4px 6px;min-height:36px;cursor:pointer;text-decoration:underline;text-underline-offset:3px;">Kurallar &amp; Uygulamalar</button>
       </div>
@@ -2999,7 +3010,7 @@ ${celebrationCss}
     var wrap = el("div", "os-form");
 
     var rulesBox = el("div", "os-field");
-    rulesBox.appendChild(el("label", "", "Kullanım Kuralları ve Gizlilik (v9.32.0)"));
+    rulesBox.appendChild(el("label", "", "Kullanım Kuralları ve Gizlilik (v9.33.0)"));
     var ruleLines = [
       "• Onaylı yönetim: Ödeme, silme ve dış paylaşım gibi kritik adımlar senin onayın olmadan yapılmaz.",
       "• Uygulama kaldırma: Oluşturduğun her uygulama ve kayıtları aşağıdan tek dokunuşla, onaylayarak kaldırabilirsin.",
@@ -3082,6 +3093,134 @@ ${celebrationCss}
   if (gmRulesBtn) {
     gmRulesBtn.addEventListener("click", openRulesAndAppsModal);
   }
+
+  (function initCompanion3D(){
+    var canvas = document.getElementById("gmCompanionCanvas");
+    var btn = document.getElementById("gmCompanionBtn");
+    var sub = document.getElementById("gmCompanionSub");
+    var dot = document.getElementById("gmCompanionDot");
+    if (!canvas || !canvas.getContext) return;
+    var ctx = canvas.getContext("2d");
+    var styleId = B.characterStyle || "aurora-orb";
+    var PAL = {
+      "aurora-orb": { hi: "#e0f2fe", c1: "#38bdf8", c2: "#6366f1", c3: "#c084fc", ring: "#67e8f9", label: "Aurora Küre" },
+      "crystal-node": { hi: "#f8fafc", c1: "#22d3ee", c2: "#0284c7", c3: "#1e3a8a", ring: "#a5f3fc", label: "Kristal Düğüm" },
+      "neon-mascot": { hi: "#fef08a", c1: "#fb7185", c2: "#8b5cf6", c3: "#312e81", ring: "#f472b6", label: "Neon Maskot" },
+      "minimal-spark": { hi: "#ffffff", c1: "#cbd5e1", c2: "#64748b", c3: "#334155", ring: "#e2e8f0", label: "Minimal Kıvılcım" }
+    };
+    var pal = PAL[styleId] || PAL["aurora-orb"];
+    var TIPS = {
+      girisimci: "Bugünkü teklif ve hedeflerini özetleyeyim mi?",
+      esnaf: "Kritik stok ve günlük kasa özetin için hazırım.",
+      calisan: "Gelen e-postalarını ve önceliklerini sıralayabilirim.",
+      kisisel: "Alışkanlık, bütçe ve hatırlatmaların kontrolümde.",
+      ogrenci: "Ders ve sınav planını birlikte güncelleyebiliriz.",
+      yaratici: "Yeni fikir, içerik ve tasarım taslağı başlatabilirim."
+    };
+    var mood = "idle";
+    var moodUntil = 0;
+    function setMood(next, ms, msg){
+      mood = next;
+      moodUntil = Date.now() + (ms || 1800);
+      if (sub && msg) sub.textContent = msg;
+      if (dot) dot.style.background = next === "thinking" ? "#c084fc" : next === "happy" ? "#34d399" : pal.c1;
+    }
+    var reduce = false;
+    try { reduce = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches); } catch {}
+    function draw(t){
+      var w = canvas.width, h = canvas.height, cx = w * 0.5, cy = h * 0.5;
+      if (mood !== "idle" && Date.now() > moodUntil) {
+        mood = "idle";
+        if (dot) dot.style.background = pal.c1;
+      }
+      var speed = mood === "thinking" ? 2.4 : mood === "happy" ? 1.8 : 0.9;
+      var bob = reduce ? 0 : Math.sin(t * 2.2 * speed) * 2.6;
+      var pulse = reduce ? 1 : (1 + Math.sin(t * 3.1 * speed) * (mood === "thinking" ? 0.08 : 0.04));
+      var r = 19 * pulse;
+      ctx.clearRect(0, 0, w, h);
+
+      // Arka halka (3B derinlik)
+      ctx.save();
+      ctx.translate(cx, cy + bob);
+      ctx.rotate(t * 0.45 * speed);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 31, 11, 0, Math.PI, Math.PI * 2);
+      ctx.strokeStyle = pal.ring + "66";
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+      ctx.restore();
+
+      // Hacimli 3B gövde
+      var g = ctx.createRadialGradient(cx - 7, cy + bob - 8, 2, cx, cy + bob, r + 4);
+      g.addColorStop(0, pal.hi);
+      g.addColorStop(0.38, pal.c1);
+      g.addColorStop(0.76, pal.c2);
+      g.addColorStop(1, pal.c3);
+      ctx.beginPath();
+      ctx.arc(cx, cy + bob, r, 0, Math.PI * 2);
+      ctx.fillStyle = g;
+      ctx.fill();
+
+      // Kristal düğüm için geometrik ışık çizgileri
+      if (styleId === "crystal-node") {
+        ctx.save();
+        ctx.translate(cx, cy + bob);
+        ctx.rotate(-t * 0.35 * speed);
+        ctx.strokeStyle = "rgba(255,255,255,0.45)";
+        ctx.lineWidth = 1.3;
+        ctx.strokeRect(-11, -11, 22, 22);
+        ctx.restore();
+      }
+
+      // Neon maskot için minimal canlı göz noktaları
+      if (styleId === "neon-mascot") {
+        var blink = !reduce && (Math.sin(t * 0.9) > 0.97) ? 0.5 : 2.2;
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath(); ctx.ellipse(cx - 6, cy + bob - 2, 2.1, blink, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(cx + 6, cy + bob - 2, 2.1, blink, 0, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // Ön halka + yörünge kıvılcımı
+      ctx.save();
+      ctx.translate(cx, cy + bob);
+      ctx.rotate(t * 0.45 * speed);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 31, 11, 0, 0, Math.PI);
+      ctx.strokeStyle = pal.ring;
+      ctx.lineWidth = 2.4;
+      ctx.stroke();
+      var ang = t * 1.45 * speed;
+      ctx.beginPath();
+      ctx.arc(Math.cos(ang) * 31, Math.sin(ang) * 11, 3.3, 0, Math.PI * 2);
+      ctx.fillStyle = pal.hi;
+      ctx.fill();
+      ctx.restore();
+    }
+    if (reduce) {
+      draw(0.8);
+    } else {
+      var start = performance.now();
+      (function loop(now){
+        if (document.hidden) { setTimeout(function(){ requestAnimationFrame(loop); }, 400); return; }
+        draw((now - start) / 1000);
+        requestAnimationFrame(loop);
+      })(start);
+    }
+    if (sub && TIPS[B.userPersona]) sub.textContent = TIPS[B.userPersona];
+    if (btn) {
+      btn.addEventListener("click", function(){
+        var msg = TIPS[B.userPersona] || (pal.label + " hazır · alttan bir görev veya uygulama iste.");
+        setMood("happy", 2000, msg);
+        showToast(msg);
+      });
+    }
+    var spotForm = document.getElementById("osSpotForm");
+    if (spotForm) {
+      spotForm.addEventListener("submit", function(){
+        setMood("thinking", 2600, "Düşünüyorum ve hazırlıyorum…");
+      });
+    }
+  })();
 
   var mobileIdeaState = {
     open: false,

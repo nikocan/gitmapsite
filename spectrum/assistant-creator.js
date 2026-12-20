@@ -313,7 +313,7 @@ window.GitmappAssistantCreator = function ({ React, html, Icon, api, copyText, t
         <div class="gm-ac-brand">
           <img class="gm-ac-brand-logo" src="brand/app-icon.svg?v=9.31.0" alt="" width="24" height="24"/>
           <span>3B Asistan Oluştur</span>
-          <span class="gm-ac-ver-tag">v9.32.0</span>
+          <span class="gm-ac-ver-tag">v9.33.0</span>
         </div>
         <span class="gm-ac-step-pill">${stepLabel}</span>
         <button type="button" class="gm-ac-close" aria-label="Kapat" onClick=${onClose}>
