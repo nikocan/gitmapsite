@@ -6,8 +6,8 @@ const read = (p) => readFileSync(new URL("../" + p, import.meta.url), "utf8");
 
 test("v9.52.11 static invariants: module sizes, graceful shutdown, VERSION, and unref'd setIntervals", () => {
   const indexHtml = read("index.html");
-  assert.match(indexHtml, /const VERSION="9\.(?:52\.(?:1[1-9]|[2-9]\d)|5[3-9]\.\d+|[6-9]\d\.\d+)";/);
-  assert.match(indexHtml, /\{v:"9\.52\.11",date:"2026-12-20",items:\[/);
+  assert.match(indexHtml, /const VERSION="9\.(?:52\.(?:1[2-9]|[2-9]\d)|5[3-9]\.\d+|[6-9]\d\.\d+)";/);
+  assert.match(indexHtml, /\{v:"9\.52\.12",date:"2026-12-20",items:\[/);
 
   const serverSrc = read("server/server.mjs");
   const serverLines = serverSrc.split("\n").length;

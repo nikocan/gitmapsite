@@ -288,13 +288,6 @@
   border-color: var(--spectrum-accent);
   background: color-mix(in srgb, var(--spectrum-accent) 11%, var(--spectrum-raised));
 }
-.gm-sahne-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 999px;
-  background: var(--spectrum-accent, #5b9bf8);
-  flex: none;
-}
 .gm-sahne-trigger-lbl {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -942,13 +935,6 @@
   .gm-sahne-trigger-lbl,
   .gm-sahne-trigger > svg:last-of-type {
     display: none;
-  }
-  .gm-sahne-dot {
-    position: absolute;
-    top: 4px;
-    inset-inline-end: 4px;
-    width: 6px;
-    height: 6px;
   }
   .gm-sahne-popover {
     position: fixed;
