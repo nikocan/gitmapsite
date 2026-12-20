@@ -41,7 +41,15 @@ export const BUILTIN_BACKEND_RULE = `
     - await GitmappAuth.updateProfile({ name, meta }) -> user
     - await GitmappAuth.logout() -> true
     - const myCol = GitmappDB.privateCollection("my_kayitlar"); // veya GitmappDB.collection("kayitlar", { ownerOnly: true })
-      ("my_" / "private_" önekli koleksiyonlar sunucuda otomatik owner_id ile yalnız giriş yapan kullanıcıya izole edilir: başka kullanıcı 0 kayıt görür, düzenleyemez/silemez.)`;
+      ("my_" / "private_" önekli koleksiyonlar sunucuda otomatik owner_id ile yalnız giriş yapan kullanıcıya izole edilir: başka kullanıcı 0 kayıt görür, düzenleyemez/silemez.)
+    - Şifre yönetimi: await GitmappAuth.changePassword({ currentPassword, newPassword }), await GitmappAuth.requestPasswordReset(email), await GitmappAuth.confirmPasswordReset({ email, code, newPassword })
+  • ÇOK KİRACILI SAAS (ORGANİZASYON, EKİP DAVETİ & RBAC — window.GitmappOrg + orgCollection):
+    Yalnızca kullanıcı SaaS, şirket/çalışma alanı, ekip yönetimi, davet veya rol bazlı yetki (owner/admin/member) istediğinde kullan:
+    - await GitmappOrg.list(), await GitmappOrg.create({ name, slug }), GitmappOrg.active(), GitmappOrg.setActive(orgId)
+    - await GitmappOrg.members(orgId), await GitmappOrg.updateMemberRole(orgId, userId, role), await GitmappOrg.removeMember(orgId, userId)
+    - await GitmappOrg.invite(orgId, { email, role }), await GitmappOrg.invites(orgId), await GitmappOrg.revokeInvite(orgId, code), await GitmappOrg.acceptInvite(code)
+    - const orgCol = GitmappDB.orgCollection("org_kayitlar"); // veya GitmappDB.collection("kayitlar", { orgId })
+      ("org_" / "team_" önekli koleksiyonlar sunucuda org_id ile izole edilir: başka organizasyon üyesi 403 alır; owner/admin tüm org kayıtlarını yönetebilir, member yalnızca kendi oluşturduğu kaydı düzenleyip silebilir.)`;
 
 function generationSystem(visual) {
   return `Sen Gitmapp Stüdyo'nun kıdemli tam yığın (full-stack) yazılım mühendisi ve ürün tasarımcısısın. Kullanıcının fikrini TEK DOSYALIK, kendi içinde çalışan, gerçek veri/backend katmanına sahip, gerçekten kullanılabilir ve yayınlanabilir kalitede bir web uygulamasına çevirirsin.
