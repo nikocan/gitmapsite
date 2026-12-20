@@ -726,30 +726,56 @@
       </div>`;
     }
 
-    function StudioFlowRepoStrip({
-      activeRepo = "",
-      branch = "main",
-      repos = [],
-      routing = null,
-      analyzing = false,
-      onOpenPicker = null
-    }) {
-      const list = dedupeRepos(repos, activeRepo);
-      const current = activeRepo || list[0]?.repo || "";
-      if (!current && !list.length && !analyzing) return null;
-      const otherCount = Math.max(0, list.length - 1);
-      return html`<div class="gm-flow-repo-strip" role="region" aria-label="Aktif depo ve Neon Orkestra akışı">
-        <button type="button" class="gm-flow-repo-btn" aria-label=${"Çalışılan depo: " + (current || "Seç")} title="Seçili depoları yönet" onClick=${onOpenPicker || (() => {})}>
-          <${Icon} n="github" s=${13}/>
-          <span class="gm-flow-repo-name">${current || "Depo seç"}</span>
-          ${branch && html`<span class="gm-flow-repo-branch"><${Icon} n="branch" s=${11}/>${branch}</span>`}
-          ${otherCount > 0 && html`<span class="gm-flow-repo-more">+${otherCount} depo</span>`}
-        </button>
-        <span class=${"gm-flow-repo-engine" + (analyzing ? " is-analyzing" : "")} title=${routing?.reason || ENGINE_LABEL}>
-          <i class="gm-flow-repo-dot" aria-hidden="true"></i>
-          <span>${analyzing ? "Algılanıyor…" : (routing?.detectedRepo === current && routing?.method ? methodBadgeLabel(routing.method) + " · " : "") + ENGINE_LABEL}</span>
-        </span>
-      </div>`;
+    function MultiRepoEmblem({ multi = false, kind = "github", analyzing = false }) {
+      if (multi) {
+        return html`<svg class=${"gm-mrepo-emblem" + (analyzing ? " is-analyzing" : "")} width="15" height="15" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+          <rect x="2" y="3.2" width="9.2" height="9.2" rx="2.4" stroke="currentColor" stroke-width="1.5" opacity="0.68"/>
+          <rect x="6.4" y="6.2" width="9.6" height="9.6" rx="2.5" fill="var(--spectrum-panel, #181816)" stroke="currentColor" stroke-width="1.55"/>
+          <circle cx="11.2" cy="11" r="2.1" fill="var(--spectrum-accent, #e09145)"/>
+        </svg>`;
+      }
+      if (kind === "gitmapp") {
+        return html`<svg class="gm-mrepo-emblem" width="14" height="14" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+          <path d="M9 1.8L15.4 5.5V12.5L9 16.2L2.6 12.5V5.5L9 1.8Z" stroke="currentColor" stroke-width="1.55" stroke-linejoin="round"/>
+          <path d="M9 5.5L11.8 9L9 12.5L6.2 9L9 5.5Z" fill="var(--spectrum-accent, #e09145)"/>
+        </svg>`;
+      }
+      return html`<${Icon} n="github" s=${14}/>`;
+    }
+
+    function WorkspaceHeroGraphic({ count = 1, analyzing = false, routed = false }) {
+      const nodeCount = Math.min(3, Math.max(1, count));
+      return html`<svg class=${"gm-mrepo-hero-art" + (analyzing ? " is-analyzing" : "") + (routed ? " is-routed" : "")} width="76" height="44" viewBox="0 0 76 44" fill="none" aria-hidden="true">
+        <path d="M12 31C23 31 24 14 38 14C52 14 54 27 65 27" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-dasharray="2.5 3.5" opacity="0.34"/>
+        <path d="M12 31C24 22 44 26 64 13" stroke="var(--spectrum-accent, #e09145)" stroke-width="1.3" stroke-linecap="round" opacity=${routed || analyzing ? "0.62" : "0.28"}/>
+        <circle cx="12" cy="31" r="4.5" fill="var(--spectrum-panel, #181816)" stroke="currentColor" stroke-width="1.4" opacity="0.72"/>
+        <circle cx="12" cy="31" r="1.7" fill="currentColor" opacity="0.72"/>
+        ${nodeCount >= 2 && html`
+          <circle cx="65" cy="27" r="4.2" fill="var(--spectrum-panel, #181816)" stroke="currentColor" stroke-width="1.35" opacity="0.58"/>
+          <circle cx="65" cy="27" r="1.5" fill="currentColor" opacity="0.58"/>
+        `}
+        ${nodeCount >= 3 && html`
+          <circle cx="64" cy="13" r="3.4" fill="var(--spectrum-panel, #181816)" stroke="currentColor" stroke-width="1.2" opacity="0.45"/>
+        `}
+        <circle class="gm-mrepo-hero-halo" cx="38" cy="14" r="9" fill="var(--spectrum-accent, #e09145)" opacity="0.16"/>
+        <circle cx="38" cy="14" r="5.2" fill="var(--spectrum-panel, #181816)" stroke="var(--spectrum-accent, #e09145)" stroke-width="1.6"/>
+        <circle class="gm-mrepo-hero-core" cx="38" cy="14" r="2.1" fill="var(--spectrum-accent, #e09145)"/>
+      </svg>`;
+    }
+
+    function ConfidenceRing({ confidence = 0 }) {
+      const pct = Math.max(0, Math.min(1, Number(confidence) || 0));
+      const r = 6.5;
+      const c = 2 * Math.PI * r;
+      const offset = c * (1 - pct);
+      return html`<svg class="gm-mrepo-conf-ring" width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+        <circle cx="9" cy="9" r=${r} stroke="currentColor" stroke-width="2" opacity="0.18"/>
+        <circle cx="9" cy="9" r=${r} stroke="var(--spectrum-accent, #e09145)" stroke-width="2" stroke-linecap="round" stroke-dasharray=${c.toFixed(2)} stroke-dashoffset=${offset.toFixed(2)} transform="rotate(-90 9 9)"/>
+      </svg>`;
+    }
+
+    function StudioFlowRepoStrip() {
+      return null;
     }
 
     function MultiRepoPopover({
@@ -760,6 +786,8 @@
       myApps = [],
       api,
       multiRepoState,
+      activeBranch = "",
+      triggerRef = null,
       onSelectActive,
       onToggleRepo,
       onAddManual,
@@ -787,7 +815,12 @@
 
       useEffect(() => {
         if (!open) return;
-        const onKey = (e) => { if (e.key === "Escape") onClose(); };
+        const onKey = (e) => {
+          if (e.key === "Escape") {
+            onClose();
+            triggerRef?.current?.focus?.();
+          }
+        };
         const onDown = (e) => {
           if (popRef.current && !popRef.current.contains(e.target) && !e.target.closest?.(".gm-repo-crumb")) {
             onClose();
@@ -799,7 +832,7 @@
           document.removeEventListener("keydown", onKey);
           document.removeEventListener("mousedown", onDown);
         };
-      }, [open, onClose]);
+      }, [open, onClose, triggerRef]);
 
       const allCandidates = useMemo(() => {
         const selectedMap = new Map(
@@ -854,12 +887,25 @@
 
       const vw = typeof window !== "undefined" ? window.innerWidth : 1280;
       const vh = typeof window !== "undefined" ? window.innerHeight : 800;
-      const popWidth = Math.min(392, vw - 16);
-      const topPos = Math.min(vh - 180, Math.max(8, (anchorRect?.bottom || 52) + 8));
+      const popWidth = Math.min(404, vw - 16);
+      const anchorTop = anchorRect?.top || 12;
+      const anchorBottom = anchorRect?.bottom || 52;
+      const openAbove = (vh - anchorBottom < 360) && (anchorTop > 360);
       const leftPos = Math.min(vw - popWidth - 8, Math.max(8, anchorRect?.left || 12));
+      const popStyle = openAbove
+        ? { bottom: Math.max(8, vh - anchorTop + 8) + "px", left: leftPos + "px", width: popWidth + "px" }
+        : { top: Math.min(vh - 180, Math.max(8, anchorBottom + 8)) + "px", left: leftPos + "px", width: popWidth + "px" };
 
+      const selectedRepos = multiRepoState?.repos || [];
       const routing = multiRepoState?.routing;
-      const activeEntry = (multiRepoState?.repos || []).find((r) => r.isActive) || (multiRepoState?.repos || [])[0] || null;
+      const analyzing = Boolean(multiRepoState?.analyzing);
+      const autoDetectOn = multiRepoState?.autoDetect !== false;
+      const activeEntry = selectedRepos.find((r) => r.isActive) || selectedRepos[0] || null;
+      const effectiveBranch = activeBranch || activeEntry?.branch || "main";
+      const isRoutedActive = Boolean(activeEntry && routing?.detectedRepo === activeEntry.repo);
+      const activeGhParts = activeEntry && activeEntry.kind !== "gitmapp" && activeEntry.repo.includes("/")
+        ? activeEntry.repo.split("/")
+        : null;
 
       const handleManualSubmit = (e) => {
         e.preventDefault();
@@ -869,42 +915,113 @@
         if (ok) setManualRepo("");
       };
 
-      const node = html`<div ref=${popRef} class="gm-mrepo-popover" role="dialog" aria-label="Çoklu depo seçici" style=${{ top: topPos + "px", left: leftPos + "px", width: popWidth + "px" }}>
+      const handleCloseBtn = () => {
+        onClose();
+        triggerRef?.current?.focus?.();
+      };
+
+      const node = html`<div ref=${popRef} class="gm-mrepo-popover" data-placement=${openAbove ? "top" : "bottom"} role="dialog" aria-label="Çoklu depo seçici" style=${popStyle}>
         <div class="gm-mrepo-head">
           <div class="gm-mrepo-title-row">
-            <strong>Çalışılan Depolar</strong>
-            <span class="gm-mrepo-count">${multiRepoState?.repos?.length || 0} seçili</span>
+            <span class="gm-mrepo-head-emblem" aria-hidden="true">
+              <${MultiRepoEmblem} multi=${selectedRepos.length > 1} kind=${activeEntry?.kind || "github"} analyzing=${analyzing}/>
+            </span>
+            <div class="gm-mrepo-title-stack">
+              <strong>Çalışılan Depolar</strong>
+              <span class="gm-mrepo-subtitle">Çoklu depo & otomatik yönlendirme</span>
+            </div>
+            <span class="gm-mrepo-count">${selectedRepos.length} seçili</span>
           </div>
-          <button type="button" class="gm-mrepo-close" aria-label="Depo seçiciyi kapat" title="Kapat" onClick=${onClose}>
+          <button type="button" class="gm-mrepo-close" aria-label="Depo seçiciyi kapat" title="Kapat" onClick=${handleCloseBtn}>
             <${Icon} n="x" s=${15}/>
           </button>
         </div>
 
-        <label class="gm-mrepo-auto">
-          <input type="checkbox" checked=${multiRepoState?.autoDetect !== false} aria-label="Görsel ve ses ile otomatik depo algıla" onChange=${(e) => onToggleAutoDetect?.(e.target.checked)}/>
-          <span class="gm-mrepo-auto-text">
-            <strong>Otomatik algıla</strong>
-            <small>${ENGINE_LABEL} · yapıştırılan ekran, ses ve yazı</small>
-          </span>
-        </label>
-
         ${activeEntry && html`
           <div class="gm-mrepo-active-card">
             <div class="gm-mrepo-active-top">
-              <span class="gm-mrepo-active-label">Aktif depo</span>
-              <span class="gm-mrepo-branch"><${Icon} n="branch" s=${11}/>${activeEntry.branch || "main"}</span>
+              <span class="gm-mrepo-active-label">
+                <i class=${"gm-mrepo-live-dot" + (analyzing ? " is-analyzing" : "")} aria-hidden="true"></i>
+                <span>Aktif çalışma</span>
+              </span>
+              <span class="gm-mrepo-branch" title=${effectiveBranch}>
+                <${Icon} n="branch" s=${11}/>
+                <span>${effectiveBranch}</span>
+              </span>
             </div>
-            <div class="gm-mrepo-active-name">${activeEntry.repo}</div>
-            ${routing?.detectedRepo === activeEntry.repo && routing?.reason && html`
-              <div class="gm-mrepo-active-reason">${clip(routing.reason, 110)}</div>
-            `}
+            <div class="gm-mrepo-active-body">
+              <div class="gm-mrepo-active-text">
+                ${activeEntry.kind === "gitmapp"
+                  ? html`<div class="gm-mrepo-active-name">${activeEntry.title || "Gitmapp Projesi"}</div><div class="gm-mrepo-active-kind">Gitmapp projesi</div>`
+                  : activeGhParts
+                    ? html`<div class="gm-mrepo-active-name"><span class="gm-mrepo-owner">${activeGhParts[0]}/</span>${activeGhParts[1]}</div>`
+                    : html`<div class="gm-mrepo-active-name">${displayRepoText(activeEntry, false)}</div>`}
+              </div>
+              <${WorkspaceHeroGraphic} count=${selectedRepos.length} analyzing=${analyzing} routed=${isRoutedActive}/>
+            </div>
+            <div class=${"gm-mrepo-routing-row" + (analyzing ? " is-analyzing" : isRoutedActive ? " is-routed" : "")}>
+              ${analyzing
+                ? html`<i class="gm-mrepo-live-dot is-analyzing" aria-hidden="true"></i><span>${ENGINE_LABEL} · bağlam inceleniyor…</span>`
+                : isRoutedActive
+                  ? html`
+                      ${routing?.confidence ? html`<${ConfidenceRing} confidence=${routing.confidence}/>` : null}
+                      <span class="gm-mrepo-route-badge">${methodBadgeLabel(routing.method)}${routing?.confidence ? " %" + Math.round(Number(routing.confidence) * 100) : ""}</span>
+                      <span class="gm-mrepo-route-engine">${ENGINE_LABEL}</span>
+                      ${routing?.reason && html`<span class="gm-mrepo-active-reason">${clip(routing.reason, 110)}</span>`}
+                    `
+                  : autoDetectOn
+                    ? html`<i class="gm-mrepo-live-dot is-ready" aria-hidden="true"></i><span>${ENGINE_LABEL} · otomatik yönlendirme hazır</span>`
+                    : html`<span class="gm-mrepo-route-off">Otomatik algılama kapalı</span>`}
+            </div>
           </div>
         `}
 
+        ${selectedRepos.length > 1 && html`
+          <div class="gm-mrepo-selected-strip" role="region" aria-label="Seçili depolar arasında hızlı geçiş">
+            ${selectedRepos.map((r) => html`
+              <button
+                key=${r.repo}
+                type="button"
+                class=${"gm-mrepo-chip" + (r.isActive ? " is-active" : "")}
+                aria-pressed=${Boolean(r.isActive)}
+                aria-label=${"Aktif depo yap: " + (r.kind === "gitmapp" ? (r.title || "Gitmapp Projesi") : r.repo)}
+                title=${r.repo + (r.branch ? " (" + r.branch + ")" : "")}
+                onClick=${() => onSelectActive?.(r)}
+              >
+                <${Icon} n=${r.kind === "gitmapp" ? "sparkles" : "github"} s=${11}/>
+                <span>${displayRepoText(r, true)}</span>
+              </button>
+            `)}
+          </div>
+        `}
+
+        <label class="gm-mrepo-auto">
+          <span class="gm-mrepo-auto-ico" aria-hidden="true">
+            <${Icon} n="sparkles" s=${14}/>
+          </span>
+          <span class="gm-mrepo-auto-text">
+            <strong>Otomatik algıla</strong>
+            <small>${ENGINE_LABEL} · görsel, ses ve metin</small>
+          </span>
+          <span class=${"gm-mrepo-switch-state" + (autoDetectOn ? " is-on" : "")}>${autoDetectOn ? "Açık" : "Kapalı"}</span>
+          <span class="gm-mrepo-switch-wrap">
+            <input type="checkbox" class="gm-mrepo-switch-input" checked=${autoDetectOn} aria-label="Görsel ve ses ile otomatik depo algıla" onChange=${(e) => onToggleAutoDetect?.(e.target.checked)}/>
+            <span class="gm-mrepo-switch-ui" aria-hidden="true"><span class="gm-mrepo-switch-thumb"></span></span>
+          </span>
+        </label>
+
         <div class="gm-mrepo-search-row">
-          <input type="search" class="gm-mrepo-search" placeholder="Depo veya proje ara…" aria-label="Depo veya proje ara" value=${query} onInput=${(e) => setQuery(e.target.value)}/>
+          <div class="gm-mrepo-search-wrap">
+            <span class="gm-mrepo-search-ico" aria-hidden="true"><${Icon} n="search" s=${14}/></span>
+            <input type="search" class="gm-mrepo-search" placeholder="Depo veya proje ara…" aria-label="Depo veya proje ara" value=${query} onInput=${(e) => setQuery(e.target.value)}/>
+            ${query && html`
+              <button type="button" class="gm-mrepo-search-clear" aria-label="Aramayı temizle" title="Temizle" onClick=${() => setQuery("")}>
+                <${Icon} n="x" s=${13}/>
+              </button>
+            `}
+          </div>
           ${auth?.user && html`
-            <button type="button" class="gm-mrepo-refresh" aria-label="GitHub depolarını yenile" title="GitHub depolarını yenile" onClick=${() => {
+            <button type="button" class=${"gm-mrepo-refresh" + (loadingGh ? " is-spinning" : "")} aria-label="GitHub depolarını yenile" title="GitHub depolarını yenile" onClick=${() => {
               if (typeof api !== "function") return;
               setLoadingGh(true);
               api("GET", "/api/me/github/repos").then((d) => { if (Array.isArray(d?.repos)) setGhRepos(d.repos); }).catch(() => {}).finally(() => setLoadingGh(false));
@@ -923,13 +1040,16 @@
                 <input type="checkbox" checked=${item.selected} aria-label=${"Çoklu çalışmaya ekle: " + item.repo} onChange=${() => onToggleRepo?.(item)}/>
               </label>
               <button type="button" class="gm-mrepo-pick" aria-label=${"Aktif depo yap: " + item.repo} onClick=${() => onSelectActive?.(item)}>
-                <span class="gm-mrepo-pick-icon"><${Icon} n=${item.kind === "gitmapp" ? "sparkles" : "github"} s=${14}/></span>
+                <span class=${"gm-mrepo-pick-icon" + (item.kind === "gitmapp" ? " is-gitmapp" : "")} aria-hidden="true">
+                  <${Icon} n=${item.kind === "gitmapp" ? "sparkles" : "github"} s=${14}/>
+                  ${item.private && html`<span class="gm-mrepo-lock-dot" aria-hidden="true"></span>`}
+                </span>
                 <span class="gm-mrepo-pick-body">
-                  <span class="gm-mrepo-pick-name">${item.kind === "gitmapp" ? item.title : item.repo}</span>
-                  ${(item.description || item.branch) && html`<span class="gm-mrepo-pick-meta">${[item.kind === "gitmapp" ? "Gitmapp projesi" : item.branch, clip(item.description, 44)].filter(Boolean).join(" · ")}</span>`}
+                  <span class="gm-mrepo-pick-name">${item.kind === "gitmapp" ? (item.title || "Gitmapp Projesi") : item.repo}</span>
+                  ${(item.description || item.branch) && html`<span class="gm-mrepo-pick-meta">${[item.kind === "gitmapp" ? "Gitmapp projesi" : item.branch, item.private ? "Özel" : "", clip(item.description, 44)].filter(Boolean).join(" · ")}</span>`}
                 </span>
                 ${item.isActive
-                  ? html`<span class="gm-mrepo-badge is-active">Aktif</span>`
+                  ? html`<span class="gm-mrepo-badge is-active"><i class="gm-mrepo-badge-dot" aria-hidden="true"></i>Aktif</span>`
                   : item.selected
                     ? html`<span class="gm-mrepo-badge">Seçili</span>`
                     : null}
@@ -962,6 +1082,7 @@
       myApps = [],
       api,
       multiRepoState,
+      activeBranch = "",
       activeWorkTitle = "",
       onSelectActiveRepo,
       onConnectGithub
@@ -975,6 +1096,13 @@
         [multiRepoState?.repos, multiRepoState?.activeRepo, auth?.user?.id]
       );
 
+      const activeEntry = useMemo(
+        () => (multiRepoState?.repos || []).find((r) => r.isActive) || (multiRepoState?.repos || [])[0] || null,
+        [multiRepoState?.repos]
+      );
+
+      const effectiveBranch = activeBranch || summary.activeBranch || "";
+
       const toggleOpen = () => {
         if (!open && btnRef.current) {
           setAnchorRect(btnRef.current.getBoundingClientRect());
@@ -987,11 +1115,19 @@
 
       return html`<div class="gm-repo-crumb-wrap">
         <button ref=${btnRef} type="button" class=${"gm-repo-crumb" + (open ? " is-open" : "") + (multiRepoState?.analyzing ? " is-analyzing" : "") + (summary.count > 0 ? " has-repos" : "")} aria-haspopup="dialog" aria-expanded=${open} aria-label=${"Çalışılan depolar: " + summary.joined + (summary.overflowCount ? " +" + summary.overflowCount : "")} title=${summary.tooltip} onClick=${toggleOpen}>
-          <span class="gm-repo-crumb-ico" aria-hidden="true"><${Icon} n="github" s=${15}/></span>
+          <span class="gm-repo-crumb-ico" aria-hidden="true">
+            <${MultiRepoEmblem} multi=${summary.count > 1} kind=${activeEntry?.kind || "github"} analyzing=${Boolean(multiRepoState?.analyzing)}/>
+          </span>
           <span class="gm-repo-crumb-joined">${summary.joined}</span>
           <span class="gm-repo-crumb-short">${summary.shortLabel}</span>
           ${summary.overflowCount > 0 && html`<span class="gm-repo-crumb-more">+${summary.overflowCount}</span>`}
-          ${activeWorkTitle && html`<span class="gm-repo-crumb-work" aria-hidden="true">/ ${clip(activeWorkTitle, 38)}</span>`}
+          ${summary.count > 0 && effectiveBranch && html`
+            <span class="gm-repo-crumb-branch" title=${effectiveBranch}>
+              <${Icon} n="branch" s=${11}/>
+              <span>${effectiveBranch}</span>
+            </span>
+          `}
+          ${activeWorkTitle && html`<span class="gm-repo-crumb-work" aria-hidden="true">/ ${clip(activeWorkTitle, 34)}</span>`}
           ${showAutoMark && html`<span class="gm-repo-crumb-ai" aria-hidden="true"></span>`}
           <span class="gm-repo-crumb-chev" aria-hidden="true"><${Icon} n="chevDown" s=${11}/></span>
         </button>
@@ -1003,6 +1139,8 @@
           myApps=${myApps}
           api=${api}
           multiRepoState=${multiRepoState}
+          activeBranch=${effectiveBranch}
+          triggerRef=${btnRef}
           onSelectActive=${(item) => {
             store.setActiveRepo(item.repo, { branch: item.branch, api, user: auth?.user, entry: item });
             onSelectActiveRepo?.(item);
