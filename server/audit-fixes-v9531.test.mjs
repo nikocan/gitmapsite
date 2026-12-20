@@ -13,7 +13,7 @@ import { registerHostingerDeploy } from "./hostinger-deploy.mjs";
 import { registerVersions } from "./version-control.mjs";
 import { registerFleet } from "./fleet.mjs";
 import { auditSecurityAndDomainGates } from "./production-harness.mjs";
-import { createGeminiLiveSession } from "./gemini-live.mjs";
+import { createGeminiLiveToken } from "./gemini-live.mjs";
 import { registerDot } from "./dot.mjs";
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
@@ -222,9 +222,8 @@ test("v9.53.1: version-control uses path-based appHost/slug live URL", async () 
 
 test("v9.53.1: gemini-live errors preserve scope='provider' and dot.mjs allows BYOK gemini on /live-token", async () => {
   await assert.rejects(
-    () => createGeminiLiveSession({
-      apiKey: "bad-key",
-      setup: { model: "models/gemini-4-live" },
+    () => createGeminiLiveToken({
+      apiKeys: ["AIzaSyFixtureAuditKey01234567890123456789"],
       fetchImpl: async () => ({ ok: false, status: 401, text: async () => JSON.stringify({ error: { message: "bad key" } }), json: async () => ({ error: { message: "bad key" } }) }),
     }),
     (err) => err.scope === "provider" && err.status === 502 && err.code === "voice_provider_auth"
@@ -243,7 +242,7 @@ test("v9.53.1: gemini-live errors preserve scope='provider' and dot.mjs allows B
     codeAgent: { project: () => null, sessions: { list: () => [] } },
     chatWith: async () => ({ text: "ok" }),
     isAdmin: () => false,
-    geminiKeys: (_u, prov) => prov === "gemini" ? ["byok-gem-key"] : [],
+    geminiKeys: (_u, prov) => prov === "gemini" ? ["AIzaSyFixtureByokKey01234567890123456789"] : [],
     fetchImpl: async () => new Response(JSON.stringify({ error: { message: "invalid" } }), { status: 401 }),
   });
   await assert.rejects(
@@ -285,14 +284,13 @@ test("v9.53.1: static invariants for publish-center, server.mjs, dot-live.js, do
   assert.match(srv, /isDomainPivotOrFullRewrite\(prompt, body\.html \|\| "", body\)/);
   assert.match(srv, /Number\.isInteger\(e\?\.status\) && e\.status >= 400 && e\.status < 600/);
 
-  const dl = fs.readFileSync(path.join(ROOT, "spectrum/dot-live.js"), "utf8");
-  assert.match(dl, /sc\.inputTranscription\.finished === true/);
+  const gl = fs.readFileSync(path.join(ROOT, "spectrum/gemini-live.js"), "utf8");
+  assert.match(gl, /content\.inputTranscription\?\.text/);
+  assert.match(gl, /msg\.toolCallCancellation\?\.ids/);
 
   const dot = fs.readFileSync(path.join(ROOT, "spectrum/dot.js"), "utf8");
   assert.match(dot, /"commit", "merge_pr", "push_publish"/);
-  assert.match(dot, /tool_call_cancelled/);
   assert.match(dot, /voiceReconnectRef\.current = 0;/);
-  assert.match(dot, /call_id: safeCallId/);
 
   const ca = fs.readFileSync(path.join(ROOT, "server/code-agent.mjs"), "utf8");
   assert.match(ca, /invalidateCache\(\)/);

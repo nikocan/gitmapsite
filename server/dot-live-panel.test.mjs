@@ -119,7 +119,7 @@ const deferred = () => {
 function panelApp(t, { adminMode = false, multiVoice = true, holdSaves = false, holdSpeech = false, providers = { openaiRealtime: true },
   deviceVoice = false, quota = null, apiOverride = null, geminiError = null, holdGeminiReady = false, holdPeerReady = false, microphoneError = null, microphoneResult = null, bridge = null } = {}) {
   let token = "member-session-one", clock = 0, nextTimer = 1, panelAlive = true, disposed = false, speechStops = 0;
-  const timers = new Map(), calls = [], sessions = [], peers = [], streams = [], recognizers = [], speeches = [], storage = new Map();
+  const timers = new Map(), calls = [], sessions = [], peers = [], streams = [], recognizers = [], speeches = [], cues = [], rings = [], startNewCalls = [], storage = new Map();
   const events = new EventTarget(), documentEvents = new EventTarget();
   const schedule = (fn, delay, interval = 0) => {
     const id = nextTimer++;
@@ -161,7 +161,46 @@ function panelApp(t, { adminMode = false, multiVoice = true, holdSaves = false, 
       const stream = { getAudioTracks: () => [track], getTracks: () => [track] };
       streams.push(stream); return stream;
     } } },
-    WebSocket: class {}, AudioContext: class {}, RTCPeerConnection: Peer,
+    WebSocket: class {
+      constructor(url) {
+        this.url = url;
+        this.readyState = 0;
+        this.sent = [];
+        sessions.push(this);
+        queueMicrotask(() => {
+          if (this.readyState !== 0) return;
+          if (geminiError) {
+            this.readyState = 3;
+            this.onerror?.();
+            return;
+          }
+          this.readyState = 1;
+          this.onopen?.();
+        });
+      }
+      send(raw) {
+        const msg = JSON.parse(raw);
+        this.sent.push(msg);
+        if (msg.setup && !holdGeminiReady) {
+          queueMicrotask(() => this.onmessage?.({ data: JSON.stringify({ setupComplete: {} }) }));
+        }
+      }
+      emit(obj) { this.onmessage?.({ data: JSON.stringify(obj) }); }
+      close() { this.readyState = 3; }
+    },
+    AudioContext: class {
+      constructor(opts = {}) { this.sampleRate = opts.sampleRate || 24000; this.currentTime = 0; this.state = "running"; this.destination = {}; }
+      createGain() { return { gain: { value: 1 }, connect() {} }; }
+      createMediaStreamSource() { return { connect() {}, disconnect() {} }; }
+      createScriptProcessor() { return { onaudioprocess: null, connect() {}, disconnect() {} }; }
+      createBuffer(_c, len, rate) { return { duration: len / rate, copyToChannel() {}, getChannelData: () => new Float32Array(len) }; }
+      createBufferSource() { return { buffer: null, onended: null, connect() {}, disconnect() {}, start() {}, stop() {} }; }
+      async resume() { this.state = "running"; }
+      async close() { this.state = "closed"; }
+    },
+    btoa: bin => Buffer.from(bin, "binary").toString("base64"),
+    atob: b64 => Buffer.from(b64, "base64").toString("binary"),
+    RTCPeerConnection: Peer,
     ...(deviceVoice ? { SpeechRecognition: class {} } : {}),
     location: { hash: "#ana", href: "https://example.test/#ana" }, history: { replaceState: noop },
     addEventListener: events.addEventListener.bind(events),
@@ -183,7 +222,11 @@ function panelApp(t, { adminMode = false, multiVoice = true, holdSaves = false, 
     },
     GitmappDotAudio: {
       getState: () => ({ muted: false, speaking: speeches.some(item => item.pending), thinking: false, listening: false, level: 0 }),
-      onChange: () => noop, unlock: () => ({}), cue: noop,
+      onChange: () => noop, unlock: () => ({}),
+      cue: name => { cues.push(name); },
+      startRinging: () => { rings.push("start"); return true; },
+      stopRinging: () => { rings.push("stop"); },
+      timeGreeting: () => "İyi akşamlar, ben Oti. Merhaba, bugün ne yapıyoruz?",
       speak(text) {
         const completion = deferred();
         const entry = { text, pending: true, settled: false, result: null, resolve: completion.resolve };
@@ -215,7 +258,7 @@ function panelApp(t, { adminMode = false, multiVoice = true, holdSaves = false, 
   global.window = global;
   if (bridge) global.__gmConversation = bridge;
   vm.createContext(global);
-  for (const name of ["source-cards.js", "dot-session.js", "dot-aurora.js", "dot.js"]) {
+  for (const name of ["source-cards.js", "dot-session.js", "dot-aurora.js", "gemini-live.js", "dot.js"]) {
     vm.runInContext(readFileSync(new URL("../spectrum/" + name, import.meta.url), "utf8"), global, { filename: "spectrum/" + name });
   }
   const api = async (method, path, body, signal) => {
@@ -233,6 +276,10 @@ function panelApp(t, { adminMode = false, multiVoice = true, holdSaves = false, 
       const replacement = await apiOverride(call);
       if (replacement !== undefined) return replacement;
     }
+    if (method === "POST" && path === "/api/dot/live-token") return {
+      provider: "gemini-live", model: "gemini-4-live", token: "auth_tokens/fixture-gemini",
+      wsUrl: "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained"
+    };
     if (method === "POST" && path === "/api/dot/voice") return { sdp: "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\n", provider: "openai-realtime", model: "fixture-realtime" };
     if (method === "POST" && path === "/api/dot/messages") {
       if (!holdSaves) return { ...body };
@@ -251,7 +298,11 @@ function panelApp(t, { adminMode = false, multiVoice = true, holdSaves = false, 
     device: { notifySupported: () => false }, getToken: () => token });
   const hostProps = {
     user: { id: "member-one" }, isAdmin: adminMode, activeView: "ana", geminiLiveReady: true,
-    studio: { current: () => null, describe: () => ({ view: hostProps.activeView, studioOpen: false }) },
+    studio: {
+      current: () => null,
+      describe: () => ({ view: hostProps.activeView, studioOpen: false }),
+      startNew: payload => { startNewCalls.push(payload); return { ok: true, message: "Yeni proje Stüdyo'da açıldı." }; }
+    },
     openCall: noop,
   };
   const host = mount(DotHost, hostProps);
@@ -284,7 +335,7 @@ function panelApp(t, { adminMode = false, multiVoice = true, holdSaves = false, 
   t.after(dispose);
   const writes = () => calls.filter(call => call.method === "POST" && call.path === "/api/dot/messages");
   return {
-    calls, sessions, peers, streams, recognizers, speeches, view, global, tick, settle, unmount, writes,
+    calls, sessions, peers, streams, recognizers, speeches, cues, rings, startNewCalls, view, global, tick, settle, unmount, writes,
     get speechStops() { return speechStops; },
     setToken(value) { token = value; },
     async choose(value) { await settle(); labelled(view.tree, "Ses bağlantısı").props.onChange({ target: { value } }); await settle(); },
@@ -470,19 +521,89 @@ test("Pause resumes the charged session at daily limit, while Stop discards its 
   await app.stop(); assert.equal(labelled(app.view.tree, "Görüşmeyi başlat").props.disabled, true);
 });
 
-test("Oti preserves its text UI and has no provider choice or automatic spoken greeting", async t => {
+test("Oti preserves its text UI, prefers Gemini 4 Live without provider picker or automatic greeting", async t => {
   const app = panelApp(t, { multiVoice: false, providers: { openaiRealtime: true, geminiLive: true }, deviceVoice: true }); await app.settle();
   assert.equal(elements(app.view.tree).some(node => node.props["aria-label"] === "Ses bağlantısı"), false);
   assert.equal(voiceRequests(app).length, 0); assert.equal(app.speeches.length, 0);
-  await app.pressStart(); assert.deepEqual(voiceRequests(app).map(call => call.path), ["/api/dot/voice"]);
+  await app.pressStart();
+  assert.deepEqual(voiceRequests(app).map(call => call.path), ["/api/dot/live-token"]);
+  const panel = withClass(app.view.tree, "gm-dot");
+  assert.equal(panel.props["data-voice-provider"], "gemini");
+  assert.equal(panel.props["data-voice-fallback"], undefined);
+  const orbs = elements(app.view.tree).filter(node => typeof node.type === "function" && node.type.name === "Orb");
+  assert.ok(orbs.length > 0, "at least one Orb should render");
+  for (const orb of orbs) {
+    assert.equal(orb.props.provider, "gemini");
+    assert.equal(orb.props.fallback, false);
+    assert.equal(orb.props.switchSeq, 0);
+  }
   assert.equal(app.recognizers.length, 0);
 });
 
-test("Oti unavailable Realtime stays in text even when old browser speech globals exist", async t => {
-  const app = panelApp(t, { multiVoice: false, providers: { openaiRealtime: false, geminiLive: true }, deviceVoice: true }); await app.settle();
+test("Oti falls back automatically from Gemini 4 Live to OpenAI Realtime on provider error", async t => {
+  const app = panelApp(t, {
+    multiVoice: false,
+    providers: { openaiRealtime: true, geminiLive: true },
+    apiOverride: call => {
+      if (call.path === "/api/dot/live-token") {
+        throw Object.assign(new Error("Gemini geçici olarak erişilemiyor."), { status: 502, code: "voice_provider_unavailable", scope: "provider", retryable: true });
+      }
+    }
+  });
+  await app.settle();
+  await app.pressStart();
+  await app.settle();
+  assert.deepEqual(voiceRequests(app).map(call => call.path), ["/api/dot/live-token", "/api/dot/voice"]);
+  const panel = withClass(app.view.tree, "gm-dot");
+  assert.equal(panel.props["data-voice-provider"], "openai");
+  assert.equal(panel.props["data-voice-fallback"], "gemini->openai");
+  assert.equal(voiceState(app), "ready");
+  const orbs = elements(app.view.tree).filter(node => typeof node.type === "function" && node.type.name === "Orb");
+  assert.ok(orbs.length > 0, "at least one Orb should render");
+  for (const orb of orbs) {
+    assert.equal(orb.props.provider, "openai");
+    assert.equal(orb.props.fallback, true);
+    assert.ok(orb.props.switchSeq >= 1, "switchSeq should trigger burst animation");
+  }
+  const badge = elements(app.view.tree).find(node => String(node.props?.class || node.props?.className || "").split(/\s+/).includes("gm-voice-switch-badge"));
+  assert.ok(badge, "change indicator badge should render");
+  assert.match(content(badge), /Yedek/);
+  await app.stop();
+  assert.equal(withClass(app.view.tree, "gm-dot").props["data-voice-fallback"], undefined);
+  assert.equal(elements(app.view.tree).some(node => String(node.props?.class || node.props?.className || "").split(/\s+/).includes("gm-voice-switch-badge")), false);
+});
+
+test("Oti does not fall back to OpenAI Realtime on quota or microphone permission errors", async t => {
+  const quotaApp = panelApp(t, {
+    multiVoice: false,
+    providers: { openaiRealtime: true, geminiLive: true },
+    apiOverride: call => {
+      if (call.path === "/api/dot/live-token") {
+        throw Object.assign(new Error("Bugünkü ses sınırı doldu."), { status: 429, code: "voice_daily_limit", scope: "voice", retryable: false, voiceQuota: exhaustedQuota });
+      }
+    }
+  });
+  await quotaApp.settle();
+  await quotaApp.pressStart();
+  assert.deepEqual(voiceRequests(quotaApp).map(call => call.path), ["/api/dot/live-token"]);
+  assert.equal(voiceState(quotaApp), "closed");
+
+  const micApp = panelApp(t, {
+    multiVoice: false,
+    providers: { openaiRealtime: true, geminiLive: true },
+    microphoneError: Object.assign(new Error("denied"), { name: "NotAllowedError" })
+  });
+  await micApp.settle();
+  await micApp.pressStart();
+  assert.equal(voiceRequests(micApp).length, 0);
+  assert.equal(voiceState(micApp), "closed");
+});
+
+test("Oti unavailable voice stays in text even when old browser speech globals exist", async t => {
+  const app = panelApp(t, { multiVoice: false, providers: { openaiRealtime: false, geminiLive: false }, deviceVoice: true }); await app.settle();
   assert.equal(labelled(app.view.tree, "Görüşmeyi başlat").props.disabled, true);
   assert.equal(voiceRequests(app).length, 0); assert.equal(app.recognizers.length, 0);
-  assert.doesNotMatch(content(app.view.tree), /Cihazın sesli modunu seç|Gemini Live/);
+  assert.doesNotMatch(content(app.view.tree), /Cihazın sesli modunu seç/);
 });
 
 test("Oti sesli öneriyi sohbet içinde gösterir, sözlü onay karar vermez, çift dokunma tek emir gönderir", async t => {
@@ -600,3 +721,75 @@ test("Oti image tool keeps personal account routing and never calls text chat", 
   assert.deepEqual(fixture.texts,[]);
   assert.ok(withClass(app.view.tree,"oti-art"));
 });
+
+test("v9.52.22 Gemini 4 Live stops ringing, plays call-connected cue, and greets fresh calls only", async t => {
+  const freshApp = panelApp(t, { multiVoice: false, providers: { openaiRealtime: true, geminiLive: true } });
+  await freshApp.settle();
+  await freshApp.pressStart();
+  assert.ok(freshApp.rings.includes("start"), "ringing should start when calling");
+  assert.ok(freshApp.rings.includes("stop"), "ringing must stop once Gemini Live connects");
+  assert.ok(freshApp.cues.includes("call-connected"), "call-connected cue must play on Gemini Live connect");
+  const ws = freshApp.sessions[0];
+  assert.ok(ws, "Gemini Live WebSocket session must be created");
+  const greetMsg = ws.sent.find(msg => msg.clientContent?.turnComplete === true);
+  assert.ok(greetMsg, "fresh Gemini Live call must send immediate greeting");
+  assert.match(greetMsg.clientContent.turns[0].parts[0].text, /Merhaba/);
+  assert.match(greetMsg.clientContent.turns[0].parts[0].text, /başka hiçbir araç çağırmadan/);
+
+  const fixture = bridgeFixture();
+  const existingApp = panelApp(t, { ...fixture, multiVoice: false, providers: { openaiRealtime: true, geminiLive: true } });
+  await existingApp.settle();
+  await existingApp.pressStart();
+  const existingWs = existingApp.sessions[0];
+  assert.equal(existingWs.sent.filter(msg => msg.clientContent?.turnComplete === true).length, 0, "existing thread with history must not re-greet");
+});
+
+test("v9.52.22 live voice guards vague yeni_proje_baslat, requires confirmation, and stays connected across Studio scope transition", async t => {
+  const fixture = bridgeFixture();
+  const app = panelApp(t, { ...fixture, providers: { openaiRealtime: true } });
+  const peer = await app.start();
+  const runTool = async (name, args = {}) => {
+    const callId = randomUUID();
+    peer.emit({ type: "response.done", response: { status: "completed", output: [{ type: "function_call", name, call_id: callId, arguments: JSON.stringify(args) }] } });
+    await app.settle();
+    const out = peer.sent.find(e => e.item?.type === "function_call_output" && e.item?.call_id === callId);
+    return JSON.parse(out.item.output);
+  };
+
+  // 1. Vague prompt must be rejected without opening proposal or calling Studio
+  const vagueRes = await runTool("yeni_proje_baslat", { text: "Yeni bir çalışma başlat", kind: "app" });
+  assert.equal(vagueRes.state, "netlestir");
+  assert.equal(app.startNewCalls.length, 0);
+
+  // 2. Concrete prompt during live voice opens confirmation proposal instead of auto-launching Studio
+  const concretePrompt = "Diş kliniği için randevu takvimi, hasta kartı ve SMS hatırlatma uygulaması yap";
+  const proposalRes = await runTool("yeni_proje_baslat", { text: concretePrompt, kind: "app" });
+  assert.equal(proposalRes.state, "onay_bekliyor");
+  assert.equal(app.startNewCalls.length, 0);
+
+  // 3. Explicit verbal confirmation starts Studio and keeps voice alive through gm:conversation-changed
+  const startRes = await runTool("onayla_ve_baslat", {});
+  assert.equal(startRes.state, "gonderildi");
+  assert.equal(app.startNewCalls.length, 1);
+  assert.equal(app.startNewCalls[0].prompt, concretePrompt);
+
+  // Simulate Studio switching to a brand new conversation scope on the SAME billing provider
+  fixture.bridge.scope = '["account-one","studio-new-project"]';
+  app.global.dispatchEvent(new app.global.CustomEvent("gm:conversation-changed", { detail: { scope: fixture.bridge.scope } }));
+  await app.settle();
+  assert.equal(peer.closed, false, "live voice call must stay connected during Oti-initiated Studio project transition");
+  assert.ok(withClass(app.view.tree, "gm-dot-mini-call-controls"), "floating call controls must stay live while minimized");
+
+  // Restore panel and verify voiceState is still ready
+  app.global.dispatchEvent(new app.global.CustomEvent("gm:dot-open"));
+  await app.settle();
+  assert.equal(voiceState(app), "ready");
+
+  // 4. Changing billing provider must STILL close the active call
+  fixture.bridge.provider = "gitmapp";
+  app.global.dispatchEvent(new app.global.CustomEvent("gm:conversation-changed", { detail: { scope: fixture.bridge.scope } }));
+  await app.settle();
+  assert.equal(peer.closed, true, "billing provider change must still terminate live voice call");
+  assert.equal(voiceState(app), "closed");
+});
+

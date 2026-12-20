@@ -1,299 +1,212 @@
-// Gitmapp v9.53.0 — Google Gemini 4 Live (`gemini-4-live`) sesli oturum ve araç köprüsü.
-// Sunucu tarafında tek kullanımlık kısa ömürlü token (`v1beta/auth_tokens`) üretir; asıl anahtar tarayıcıya gitmez.
-// K5 uyumu: sıfır dış bağımlılık (yalnız Node 22 yerleşik fetch / AbortSignal).
+import { createHash } from "node:crypto";
+import { geminiKey } from "./studio-gpt.mjs";
 
-export const DEFAULT_GEMINI_LIVE_MODEL = "gemini-4-live";
-export const DEFAULT_GEMINI_LIVE_VOICE = "Kore";
-export const GEMINI_LIVE_VOICES = Object.freeze([
-  "Kore", "Aoede", "Charon", "Fenrir", "Puck", "Zephyr", "Leda", "Orus",
+export const GEMINI_LIVE_MODEL = "gemini-4-live";
+export const GEMINI_LIVE_API_ORIGIN = "https://generativelanguage.googleapis.com";
+export const GEMINI_LIVE_WS_URL = "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained";
+export const GEMINI_LIVE_DEFAULT_VOICE = "Kore";
+
+const OPENAI_ONLY_VOICES = new Set([
+  "alloy", "ash", "ballad", "coral", "echo", "fable", "marin", "cedar", "nova", "onyx", "sage", "shimmer", "verse"
 ]);
-export const GEMINI_LIVE_WS_ENDPOINT =
-  "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained";
-const GEMINI_AUTH_TOKENS_URL = "https://generativelanguage.googleapis.com/v1beta/auth_tokens";
 
-export function resolveGeminiLiveModel(raw) {
-  const clean = String(raw || "").trim().replace(/^models\//i, "");
-  if (!clean || /^gpt-/i.test(clean)) return DEFAULT_GEMINI_LIVE_MODEL;
-  if (clean === "gemini-4-live" || clean === "gemini-live-4") return DEFAULT_GEMINI_LIVE_MODEL;
-  if (clean === "gemini-3.8-live" || clean === "gemini-4-live-mini") return "gemini-3.8-live";
-  return DEFAULT_GEMINI_LIVE_MODEL;
+const SCHEMA_KEYS = new Set(["type", "description", "enum", "required", "properties", "items"]);
+
+export function geminiLiveModel(value) {
+  const requested = String(value || "").trim().replace(/^(?:models|gemini)\//i, "");
+  return /^gemini-\d+(?:\.\d+)?(?:-flash)?-live(?:-[a-z0-9-]+)?$/i.test(requested)
+    ? requested
+    : GEMINI_LIVE_MODEL;
 }
 
-export function resolveGeminiLiveVoice(raw) {
-  const clean = String(raw || "").trim().toLowerCase();
-  if (!clean) return DEFAULT_GEMINI_LIVE_VOICE;
-  const hit = GEMINI_LIVE_VOICES.find((v) => v.toLowerCase() === clean);
-  return hit || DEFAULT_GEMINI_LIVE_VOICE;
+export function geminiLiveVoice(value) {
+  const requested = String(value || "").trim();
+  if (!requested || OPENAI_ONLY_VOICES.has(requested.toLowerCase())) return GEMINI_LIVE_DEFAULT_VOICE;
+  return /^[A-Za-z][A-Za-z0-9_-]{1,63}$/.test(requested) ? requested : GEMINI_LIVE_DEFAULT_VOICE;
 }
 
-export function resolveGeminiThinkingLevel(raw) {
-  const clean = String(raw || "").trim().toUpperCase();
-  if (clean === "LOW" || clean === "MEDIUM" || clean === "HIGH") return clean;
-  if (clean === "XHIGH" || clean === "MAX") return "HIGH";
-  return "MINIMAL";
-}
-
-function geminiFallbackModels(primary) {
-  const clean = resolveGeminiLiveModel(primary);
-  if (clean === "gemini-3.8-live") return ["gemini-3.8-live", DEFAULT_GEMINI_LIVE_MODEL];
-  return [clean, "gemini-3.8-live"];
-}
-
-function convertSchemaType(typeVal) {
-  const raw = Array.isArray(typeVal)
-    ? typeVal.find((t) => typeof t === "string" && t.toLowerCase() !== "null") || "string"
-    : String(typeVal || "string");
-  const upper = raw.trim().toUpperCase();
-  if (["OBJECT", "STRING", "NUMBER", "INTEGER", "BOOLEAN", "ARRAY"].includes(upper)) return upper;
-  return "STRING";
-}
-
-function convertSchemaNode(raw, depth = 0) {
-  if (!raw || typeof raw !== "object" || Array.isArray(raw) || depth > 10) return { type: "STRING" };
-  const out = { type: convertSchemaType(raw.type) };
-  if (typeof raw.description === "string" && raw.description.trim()) {
-    out.description = raw.description.trim().slice(0, 600);
-  }
-  if (Array.isArray(raw.enum) && raw.enum.length) {
-    out.enum = raw.enum.filter((v) => typeof v === "string" || typeof v === "number" || typeof v === "boolean");
-  }
-  if (out.type === "ARRAY" && raw.items && typeof raw.items === "object") {
-    out.items = convertSchemaNode(raw.items, depth + 1);
-  }
-  if (raw.properties && typeof raw.properties === "object" && !Array.isArray(raw.properties)) {
-    const props = {};
-    for (const [k, v] of Object.entries(raw.properties)) {
-      if (!k || k === "$schema" || k === "additionalProperties") continue;
-      props[k] = convertSchemaNode(v, depth + 1);
-    }
-    if (Object.keys(props).length > 0) {
-      out.type = "OBJECT";
-      out.properties = props;
-      if (Array.isArray(raw.required) && raw.required.length) {
-        const req = raw.required.filter((r) => typeof r === "string" && Object.hasOwn(props, r));
-        if (req.length) out.required = req;
+function cleanSchema(schema) {
+  if (!schema || typeof schema !== "object" || Array.isArray(schema)) return undefined;
+  const out = {};
+  for (const [key, val] of Object.entries(schema)) {
+    if (!SCHEMA_KEYS.has(key)) continue;
+    if (key === "properties" && val && typeof val === "object" && !Array.isArray(val)) {
+      const props = {};
+      for (const [propName, propSchema] of Object.entries(val)) {
+        const cleaned = cleanSchema(propSchema);
+        if (cleaned) props[propName] = cleaned;
       }
+      out.properties = props;
+    } else if (key === "items") {
+      const cleaned = cleanSchema(val);
+      if (cleaned) out.items = cleaned;
+    } else if (key === "required" && Array.isArray(val)) {
+      const req = val.filter(item => typeof item === "string" && item.length > 0);
+      if (req.length) out.required = req;
+    } else if (key === "enum" && Array.isArray(val)) {
+      out.enum = val.map(item => String(item));
+    } else if ((key === "type" || key === "description") && typeof val === "string") {
+      out[key] = val;
     }
   }
   return out;
 }
 
-/**
- * OpenAI Realtime tool tanımlarını Gemini `functionDeclarations` biçimine dönüştürür.
- * Sıfır parametreli araçlarda `parameters` alanı tamamen atlanır (Gemini 400 önlenir).
- * `nonBlocking: true` iken her araca `behavior: "NON_BLOCKING"` eklenir (`LOW`/`MEDIUM`/`HIGH` için zorunlu).
- */
-export function toGeminiFunctionDeclarations(openAiTools, { nonBlocking = false } = {}) {
-  if (!Array.isArray(openAiTools)) return [];
-  const out = [];
-  for (const t of openAiTools) {
-    if (!t || typeof t !== "object" || typeof t.name !== "string" || !t.name.trim()) continue;
-    const rawParams = t.parameters && typeof t.parameters === "object" ? t.parameters : null;
-    const converted = rawParams ? convertSchemaNode(rawParams) : null;
-    const hasProps = !!(converted?.properties && Object.keys(converted.properties).length > 0);
+export function openAIToolsToGeminiDeclarations(tools) {
+  if (!Array.isArray(tools)) return [];
+  const declarations = [];
+  for (const item of tools) {
+    if (!item || item.type !== "function" || typeof item.name !== "string" || !item.name.trim()) continue;
     const decl = {
-      name: t.name.trim(),
-      description: String(t.description || t.name).trim().slice(0, 1000) || t.name.trim(),
-      ...(hasProps ? { parameters: converted } : {}),
-      ...(nonBlocking ? { behavior: "NON_BLOCKING" } : {}),
+      name: item.name.trim(),
+      description: typeof item.description === "string" ? item.description : ""
     };
-    out.push(decl);
+    const params = cleanSchema(item.parameters);
+    if (params && Object.keys(params).length) {
+      decl.parameters = params;
+    }
+    declarations.push(decl);
   }
-  return out;
+  return declarations;
 }
 
-export function buildGeminiLiveSetup({
-  model = DEFAULT_GEMINI_LIVE_MODEL,
-  voice = DEFAULT_GEMINI_LIVE_VOICE,
+export function geminiLiveSetup({
   instructions = "",
   tools = [],
-  resumptionHandle = "",
-  thinkingLevel = "MINIMAL",
+  model = GEMINI_LIVE_MODEL,
+  voice = GEMINI_LIVE_DEFAULT_VOICE,
+  languageCode = "tr-TR",
+  userId = "",
+  resumptionHandle = ""
 } = {}) {
-  const cleanModel = resolveGeminiLiveModel(model);
-  const cleanVoice = resolveGeminiLiveVoice(voice);
-  const level = resolveGeminiThinkingLevel(thinkingLevel);
-  const handle = String(resumptionHandle || "").trim();
+  const selectedModel = geminiLiveModel(model);
+  const selectedVoice = geminiLiveVoice(voice);
+  const declarations = openAIToolsToGeminiDeclarations(tools);
+  const safetyId = userId
+    ? "gm_" + createHash("sha256").update("gitmapp-voice:" + userId).digest("hex").slice(0, 48)
+    : "";
+  const handle = typeof resumptionHandle === "string" ? resumptionHandle.trim().slice(0, 512) : "";
   return {
-    model: `models/${cleanModel}`,
+    model: "models/" + selectedModel,
     generationConfig: {
       responseModalities: ["AUDIO"],
       speechConfig: {
-        voiceConfig: {
-          prebuiltVoiceConfig: { voiceName: cleanVoice },
-        },
-      },
-      thinkingConfig: { thinkingLevel: level },
+        voiceConfig: { prebuiltVoiceConfig: { voiceName: selectedVoice } },
+        ...(languageCode ? { languageCode } : {})
+      }
     },
-    systemInstruction: {
-      parts: [{ text: String(instructions || "") }],
-    },
-    ...(Array.isArray(tools) && tools.length ? { tools: [{ functionDeclarations: tools }] } : {}),
+    ...(instructions ? { systemInstruction: { parts: [{ text: String(instructions) }] } } : {}),
+    ...(declarations.length ? { tools: [{ functionDeclarations: declarations }] } : {}),
     inputAudioTranscription: {},
     outputAudioTranscription: {},
-    contextWindowCompression: {
-      slidingWindow: {},
-    },
+    contextWindowCompression: { slidingWindow: {} },
     sessionResumption: handle ? { handle } : {},
-    realtimeInputConfig: {
-      automaticActivityDetection: { disabled: false },
-      activityHandling: "START_OF_ACTIVITY_INTERRUPTS",
-    },
+    ...(safetyId ? { labels: { safety_identifier: safetyId } } : {})
   };
 }
 
-function geminiErrorCode(rawBody) {
-  try {
-    const j = JSON.parse(rawBody || "{}");
-    const err = j?.error;
-    if (typeof err?.status === "string" && err.status.trim()) return err.status.trim().toLowerCase();
-    if (typeof err?.code === "string" && err.code.trim()) return err.code.trim().toLowerCase();
-  } catch {}
-  return "";
+const failure = (message, status, code, retryable = false, retryAfter = 0, retry = "") =>
+  Object.assign(new Error(message), { status, code, scope: "provider", retryable, retryAfter, retry });
+
+function upstreamFailure(response, raw) {
+  let error;
+  try { error = JSON.parse(raw)?.error; } catch { }
+  const status = response.status;
+  const errStatus = String(error?.status || "").toUpperCase();
+  const errMsg = String(error?.message || "");
+  if ([401, 403].includes(status)) {
+    return failure("Gemini ses anahtarını veya Live API yetkisini reddetti. Hesap bağlantısını kontrol et.", 502, "voice_provider_auth");
+  }
+  if (status === 429) {
+    const quota = errStatus === "RESOURCE_EXHAUSTED" || /quota|billing|exceeded/i.test(errMsg);
+    if (quota) {
+      return failure("Gemini API kotası doldu. Hesabının fatura ve kullanım sınırlarını kontrol et.", 429, "voice_provider_quota", true, 30);
+    }
+    const seconds = Number(response.headers?.get?.("retry-after"));
+    return failure("Gemini ses isteği sınırına ulaşıldı. Biraz sonra tekrar dene.", 429, "voice_provider_rate_limited", true,
+      Number.isFinite(seconds) && seconds > 0 ? Math.min(3600, Math.ceil(seconds)) : 30);
+  }
+  if ([400, 404].includes(status) && /model/i.test(errMsg)) {
+    return failure("Gemini projesinde Live ses modeline erişim yok. Hesabının model erişimini kontrol et.", 502, "voice_provider_model", false, 0, "model");
+  }
+  if ([400, 422].includes(status)) {
+    return failure("Gemini ses bağlantısı ayarlarını kabul etmedi. Yazarak devam edebilir veya yeniden deneyebilirsin.", 502, "voice_provider_request");
+  }
+  return failure("Gemini ses hizmeti şu an yanıt veremiyor. Biraz sonra tekrar dene.", 502, "voice_provider_unavailable", true, 30);
 }
 
-function isModelAccessFailure(status, code, rawBody) {
-  return (
-    [400, 404].includes(status) &&
-    !/API_KEY_INVALID|api key not valid/i.test(rawBody) &&
-    (code === "not_found" ||
-      code === "model_not_found" ||
-      /model.{0,120}(not found|not supported|unavailable)/i.test(rawBody))
-  );
-}
-
-function compatibleVoiceSetup(setup) {
-  const gen = setup?.generationConfig && typeof setup.generationConfig === "object"
-    ? setup.generationConfig
-    : {};
-  return {
-    model: setup.model,
-    generationConfig: {
-      responseModalities: ["AUDIO"],
-      ...(gen.speechConfig ? { speechConfig: gen.speechConfig } : {}),
-    },
-    systemInstruction: setup.systemInstruction,
-    ...(setup.tools ? { tools: setup.tools } : {}),
-    inputAudioTranscription: {},
-    outputAudioTranscription: {},
-    sessionResumption: setup.sessionResumption || {},
-  };
-}
-
-function makeGeminiError(message, { status = 502, code = "voice_provider_unavailable", retryable = false, retryAfter } = {}) {
-  const err = new Error(message);
-  err.status = status;
-  err.code = code;
-  err.scope = "provider";
-  err.retryable = retryable;
-  if (retryAfter !== undefined) err.retryAfter = retryAfter;
-  return err;
-}
-
-export async function createGeminiLiveSession({
-  apiKey,
-  setup,
+// Server-side ephemeral token provisioning for Gemini 4 Live. The browser never receives an API key.
+// The caller chooses the billing account; a failed key never switches accounts.
+export async function createGeminiLiveToken({
+  apiKeys = [],
+  model,
+  instructions = "",
+  tools = [],
+  voice,
+  languageCode = "tr-TR",
+  userId = "",
+  resumptionHandle = "",
   fetchImpl = fetch,
   signal,
+  apiOrigin = GEMINI_LIVE_API_ORIGIN,
+  wsUrl = GEMINI_LIVE_WS_URL,
+  now = Date.now
 } = {}) {
-  const key = String(apiKey || "").trim();
-  if (!key) {
-    throw makeGeminiError("Gemini Live ses bağlantısı yapılandırılmamış.", {
-      status: 503,
-      code: "voice_provider_unavailable",
-      retryable: false,
-    });
-  }
-  const rawModel = typeof setup?.model === "string" ? setup.model : DEFAULT_GEMINI_LIVE_MODEL;
-  const candidates = geminiFallbackModels(rawModel);
-  const now = Date.now();
-  const newSessionExpireTime = new Date(now + 60_000).toISOString();
-  const expireTime = new Date(now + 30 * 60_000).toISOString();
+  const key = geminiKey(apiKeys[0]);
+  if (!key) throw failure("Ses için Gemini API anahtarı yapılandırılmamış.", 503, "voice_provider_unavailable");
+  const requestSignal = signal ? AbortSignal.any([signal, AbortSignal.timeout(18000)]) : AbortSignal.timeout(18000);
+  const selectedModel = geminiLiveModel(model);
+  const selectedVoice = geminiLiveVoice(voice);
+  const setup = geminiLiveSetup({
+    instructions,
+    tools,
+    model: selectedModel,
+    voice: selectedVoice,
+    languageCode,
+    userId,
+    resumptionHandle
+  });
+  const baseMs = now();
+  const expireTime = new Date(baseMs + 30 * 60 * 1000).toISOString();
+  const newSessionExpireTime = new Date(baseMs + 90 * 1000).toISOString();
+  const url = apiOrigin.replace(/\/+$/, "") + "/v1beta/auth_tokens";
 
-  let compatible = false;
-  for (let i = 0; i < candidates.length; i++) {
-    const candidate = candidates[i];
-    const baseSetup = {
-      ...setup,
-      model: candidate.startsWith("models/") ? candidate : `models/${candidate}`,
-    };
-    const liveSetup = compatible ? compatibleVoiceSetup(baseSetup) : baseSetup;
-    const reqSignal = signal
-      ? (typeof AbortSignal.any === "function" ? AbortSignal.any([signal, AbortSignal.timeout(15_000)]) : signal)
-      : AbortSignal.timeout(15_000);
-
-    const res = await fetchImpl(GEMINI_AUTH_TOKENS_URL, {
+  let response, raw;
+  try {
+    response = await fetchImpl(url, {
       method: "POST",
-      headers: {
-        "x-goog-api-key": key,
-        "Content-Type": "application/json",
-      },
+      redirect: "error",
+      headers: { "x-goog-api-key": key, "Content-Type": "application/json" },
       body: JSON.stringify({
         uses: 1,
         expireTime,
         newSessionExpireTime,
-        bidiGenerateContentSetup: liveSetup,
+        bidiGenerateContentSetup: setup
       }),
-      signal: reqSignal,
+      signal: requestSignal
     });
-    const rawText = await res.text().catch(() => "");
-    let json = {};
-    try { json = JSON.parse(rawText); } catch { json = {}; }
-
-    if (res.ok && typeof json?.name === "string" && json.name.trim()) {
-      return {
-        token: json.name.trim(),
-        expiresAt: typeof json.expireTime === "string" ? json.expireTime : expireTime,
-        model: candidate,
-        provider: "gemini-live",
-        wsEndpoint: GEMINI_LIVE_WS_ENDPOINT,
-      };
-    }
-
-    const code = geminiErrorCode(rawText);
-    const isAuthError = res.status === 401 || res.status === 403 || code === "unauthenticated" || code === "permission_denied" || /API_KEY_INVALID|api key not valid/i.test(rawText);
-    const isQuotaError = res.status === 429 || code === "resource_exhausted" || code === "quota_exceeded";
-
-    if (isAuthError) {
-      throw makeGeminiError("Gemini anahtarı reddedildi veya ses erişim izni yok.", {
-        status: 502,
-        code: "voice_provider_auth",
-        retryable: false,
-      });
-    }
-    if (isQuotaError) {
-      throw makeGeminiError("Gemini sesli görüşme kotası doldu. Biraz sonra tekrar dene veya yazarak devam et.", {
-        status: 429,
-        code: "voice_provider_quota",
-        retryable: false,
-      });
-    }
-    if ([502, 503, 504].includes(res.status) && i < candidates.length - 1) {
-      continue;
-    }
-    if (!compatible && res.status === 400 && code === "invalid_argument" && !isModelAccessFailure(res.status, code, rawText)) {
-      compatible = true;
-      i--;
-      continue;
-    }
-    if (i < candidates.length - 1 && isModelAccessFailure(res.status, code, rawText)) {
-      continue;
-    }
-    throw makeGeminiError(
-      res.status === 400
-        ? "Gemini Live oturum ayarlarını kabul etmedi (400)."
-        : "Gemini Live ses bağlantısı şu anda başlatılamadı.",
-      {
-        status: res.status || 502,
-        code: "voice_provider_unavailable",
-        retryable: [500, 502, 503, 504].includes(res.status),
-      },
-    );
+    raw = await response.text();
+  } catch {
+    if (requestSignal.aborted) throw failure("Ses bağlantısı iptal edildi veya zaman aşımına uğradı.", 504, "voice_provider_timeout", true, 30);
+    throw failure("Gemini ses hizmetine ulaşılamadı. Biraz sonra tekrar dene.", 502, "voice_provider_unavailable", true, 30);
   }
 
-  throw makeGeminiError("Gemini Live ses bağlantısı şu anda başlatılamadı.", {
-    status: 502,
-    code: "voice_provider_unavailable",
-    retryable: true,
-  });
+  if (!response.ok) throw upstreamFailure(response, raw);
+
+  let data;
+  try { data = JSON.parse(raw); } catch {
+    throw failure("Gemini geçerli bir ses jetonu döndürmedi.", 502, "voice_provider_invalid_response", true, 30);
+  }
+  const token = data?.name;
+  if (typeof token !== "string" || token.length > 2048 || !/^auth_tokens\/[A-Za-z0-9._~:/-]+$/.test(token)) {
+    throw failure("Gemini geçerli bir ses jetonu döndürmedi.", 502, "voice_provider_invalid_response", true, 30);
+  }
+  return {
+    provider: "gemini-live",
+    model: selectedModel,
+    token,
+    wsUrl,
+    expireTime: typeof data.expireTime === "string" && data.expireTime ? data.expireTime : expireTime,
+    voice: selectedVoice
+  };
 }

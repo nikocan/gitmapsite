@@ -346,7 +346,7 @@ export function registerCoreAgent({ db, route, need, automations, mailReady = ()
   });
 
   const SCAN_MS = Math.max(60000, +process.env.CORE_SCAN_MS || 15 * 60000);
-  setTimeout(() => { try { scan("açılış"); } catch { } }, +process.env.CORE_FIRST_SCAN_MS || 30000).unref();
-  setInterval(() => { try { scan(); } catch { } }, SCAN_MS).unref();
-  return { scan, decide, state, setAuto, setRule, log, logSince: (id, n = 200) => q("SELECT id, created, kind, rule, text FROM core_log WHERE id>? ORDER BY id LIMIT ?").all(Number(id) || 0, n), finding: (id) => q("SELECT * FROM core_findings WHERE id=?").get(id) };
+  const firstTimer = setTimeout(() => { try { scan("açılış"); } catch { } }, +process.env.CORE_FIRST_SCAN_MS || 30000); firstTimer.unref();
+  const timer = setInterval(() => { try { scan(); } catch { } }, SCAN_MS); timer.unref();
+  return { scan, decide, state, setAuto, setRule, log, logSince: (id, n = 200) => q("SELECT id, created, kind, rule, text FROM core_log WHERE id>? ORDER BY id LIMIT ?").all(Number(id) || 0, n), finding: (id) => q("SELECT * FROM core_findings WHERE id=?").get(id), close: () => { clearTimeout(firstTimer); clearInterval(timer); } };
 }

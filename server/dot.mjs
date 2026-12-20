@@ -16,15 +16,7 @@ import {
   ADMIN_NAVIGATION_VIEWS
 } from "./dot-brain.mjs";
 import { createOpenAIRealtimeCall, openAIRealtimeVoice, OPENAI_TRANSCRIPTION_MODEL } from "./openai-realtime.mjs";
-import {
-  DEFAULT_GEMINI_LIVE_MODEL,
-  resolveGeminiLiveModel,
-  resolveGeminiLiveVoice,
-  resolveGeminiThinkingLevel,
-  toGeminiFunctionDeclarations,
-  buildGeminiLiveSetup,
-  createGeminiLiveSession,
-} from "./gemini-live.mjs";
+import { createGeminiLiveToken, geminiLiveModel } from "./gemini-live.mjs";
 import { createDotVoiceQuota } from "./dot-voice-quota.mjs";
 import { analyzeLocalBranchRelations } from "./version-control.mjs";
 
@@ -209,12 +201,12 @@ function realtimeDot({ project, studio = false, orchestrate = false, policy = "a
       tool_choice: "auto",
       tools: [
         tool("ekran_durumu", "Kullanıcının şu an baktığı ekranı, açık Stüdyo/depo projesini, aktif çalışma dalını ve varsa son hatayı canlı okur."),
-        optTool("yeni_proje_baslat", "Sıfırdan yeni bir uygulama, web sitesi veya oyun projesi başlatır ve Stüdyo'da üretimi açar.", {
+        optTool("yeni_proje_baslat", "Yalnızca ne üretileceği konuşularak netleştiğinde ve kullanıcı başlatmayı onayladığında sıfırdan yeni uygulama, web sitesi veya oyun projesi önerir/başlatır. 'Yeni bir çalışma yapabilir miyiz?' gibi genel veya belirsiz sorularda ASLA çağırma; önce sorarak fikri netleştir.", {
           text: string("Üretilecek uygulamanın, sitenin veya oyunun net ve kapsamlı Türkçe tarifi"),
           kind: { type: "string", enum: ["app", "site", "game"], description: "Hedef proje türü: app, site veya game" },
           template: string("İsteğe bağlı hazır şablon adı veya kimliği")
         }, ["text"]),
-        tool("studyo_oner", "Açık Stüdyo projesinde üretim veya değişiklik yapar; açık Stüdyo yoksa yeni proje başlatır.", { text: string("Stüdyo için net görev metni") }),
+        tool("studyo_oner", "Yalnızca somut ve netleştirilmiş bir üretim/değişiklik görevi olduğunda Stüdyo önerisi hazırlar. Belirsiz veya sohbet amaçlı sorularda ASLA çağırma.", { text: string("Stüdyo için net görev metni") }),
         tool("studyo_durumu", "Açık Stüdyo oturumunun güncel çalışma durumunu, önizleme hazır mı bilgisini ve son hatayı okur."),
         optTool("studyo_ayar", "Stüdyo'da önizleme/tasarım/kod paneli açar, kontrol eder, kaydeder veya Canlıya Al çekmecesini hazırlar.", {
           action: { type: "string", enum: ["onizleme_ac", "tasarim_ac", "kod_ac", "kontrol_et", "kaydet", "yayin_hazirla"], description: "Uygulanacak Stüdyo eylemi" }
@@ -405,13 +397,12 @@ function realtimeDot({ project, studio = false, orchestrate = false, policy = "a
   };
 }
 
-export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, encKey, decKey,
+export function registerDot({ db, route, need, codeAgent, keys, model, geminiKeys = () => [], geminiModel = () => geminiLiveModel(), isAdmin, encKey, decKey,
   chatDot, fallbackChatDot, adminChatDot = null, adminFallbackChatDot = null, adminEngine = null,
   allowLocal = false, clock = Date.now, fetchImpl = fetch, interval = 10000,
   capabilities = null, onReminderDue = null, getInventorySummary = null, onSlaSweep = null, slaInterval = 15 * 60 * 1000,
   getFleetAgentSummary = null, listFleetAgents = null,
-  geminiKeys = () => [], geminiLiveModel = () => DEFAULT_GEMINI_LIVE_MODEL, geminiThinkingLevel = () => "MINIMAL",
-  userPrefix = "", reconcileJob = null, ownApp = null, ghApi = null, ttsAvailable = null, multiRepo = null }) {
+  userPrefix = "", reconcileJob = null, ownApp = null, ghApi = null, ttsAvailable = null, multiRepo = null, projects = null }) {
   const q = sql => db.prepare(sql);
   const safeAll = (sql, ...args) => { try { return q(sql).all(...args); } catch { return []; } };
   const safeGet = (sql, ...args) => { try { return q(sql).get(...args); } catch { return null; } };
@@ -472,14 +463,13 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
     if (error?.extra?.scope) {
       return voiceQuota.makeError(error.code, error.message, { ...error.extra, userId, res, unlimited, quota });
     }
+    const label = provider === "gemini-live" ? "Gemini" : "OpenAI";
     const safe = error?.scope === "provider" && Number.isInteger(error.status);
     const status = safe ? error.status : error?.name === "TimeoutError" ? 504 : 502;
     const code = safe ? error.code : "voice_provider_unavailable";
     const retryable = safe ? error.retryable : true;
     const retryAfter = safe ? error.retryAfter : 30;
-    const message = safe ? error.message : (provider === "gemini-live"
-      ? "Gemini 4 Canlı ses hizmetine ulaşılamadı. Biraz sonra tekrar dene."
-      : "OpenAI ses hizmetine ulaşılamadı. Biraz sonra tekrar dene.");
+    const message = safe ? error.message : `${label} ses hizmetine ulaşılamadı. Biraz sonra tekrar dene.`;
     return voiceQuota.makeError(status, message, { userId, res, unlimited, quota, code, scope: "provider", retryable, retryAfter });
   };
   const follow = userPrefix && registerOtiFollow({ db, route, need, clock, encKey, decKey,
@@ -512,12 +502,9 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
     pagesUrl: app.pages_url || null,
     updated: app.updated || null
   }));
-  const voiceAccount = (value, { allowGemini = false } = {}) => {
+  const voiceAccount = value => {
     const provider = value || "gitmapp";
-    const allowed = allowGemini ? ["gitmapp", "openai", "gemini"] : ["gitmapp", "openai"];
-    need(allowed.includes(provider), 400, allowGemini
-      ? "Sesli görüşme yalnız Gitmapp, OpenAI veya Gemini hesabıyla açılır."
-      : "Sesli görüşme yalnız OpenAI hesabıyla açılır.");
+    need(["gitmapp", "gemini", "openai"].includes(provider), 400, "Sesli görüşme Gitmapp, Gemini veya OpenAI hesabıyla açılır.");
     return provider;
   };
   const threadKey = (project, studio, conversation) => {
@@ -808,12 +795,12 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
       const focused = url.searchParams.get("reminder") || "";
       const queryText = url.searchParams.get("q") || project?.title || "";
       const provider = voiceAccount(url.searchParams.get("provider"));
+      const hasGeminiVoice = typeof geminiKeys === "function" ? geminiKeys(user, provider).length > 0 : false;
       const hasOpenaiVoice = keys(user, provider).length > 0;
-      const hasGeminiVoice = typeof geminiKeys === "function" && geminiKeys(user, provider).length > 0;
       return {
         persona,
         engine: resolveEngine(user),
-        voiceEngine: hasGeminiVoice ? "gemini-live" : (hasOpenaiVoice ? "openai-realtime" : null),
+        voiceEngine: hasGeminiVoice ? "gemini-live" : hasOpenaiVoice ? "openai-realtime" : null,
         voiceAccount: provider, threadId: pid, conversation: url.searchParams.get("conversation") || "",
         messages: messages(user.id, pid),
         work: workView(user.id, project),
@@ -903,6 +890,8 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
             ? { repo: r, isActive: r === resolvedRepo }
             : { ...r, repo: name, isActive: resolvedRepo ? name === resolvedRepo : Boolean(r?.isActive || r?.active) };
         });
+        const wpId = String(body?.workspaceProjectId || body?.projectId || "").trim();
+        const workspaceProject = projects && user?.id && wpId ? projects.getProjectForUser(user.id, wpId) : null;
         const sysContext = buildDotSystemContext({
           db,
           user,
@@ -921,7 +910,8 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
           workspaceMode,
           multiRepos: activeWorkspaceRepos,
           repoRouting,
-          researchCaptures: Array.isArray(body.researchCaptures) ? body.researchCaptures.slice(0, 12) : null
+          researchCaptures: Array.isArray(body.researchCaptures) ? body.researchCaptures.slice(0, 12) : null,
+          workspaceProject
         });
         if (allowWorkspace && typeof getInventorySummary === "function") {
           try { sysContext.inventory = getInventorySummary(user); } catch { }
@@ -1015,6 +1005,9 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
         } : null;
         const extra = {
           tone: answer.tone,
+          ...(answer.focus ? { focus: answer.focus } : {}),
+          ...(answer.steps?.length ? { steps: answer.steps } : {}),
+          ...(answer.verification ? { verification: answer.verification } : {}),
           ...(answer.uiActions?.length ? { uiActions: answer.uiActions } : {}),
           ...(failoverNote ? { failoverNote } : {}),
           ...(answer.blueprint ? { blueprint: answer.blueprint } : {}),
@@ -1043,6 +1036,8 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
     route("GET", basePrefix + "/context", wrap(({ user, url }) => {
       const project = projectFor(url.searchParams.get("project"), false, user);
       const work = project ? workView(user.id, project) : null;
+      const wpId = String(url.searchParams.get("workspaceProjectId") || url.searchParams.get("projectId") || "").trim();
+      const workspaceProject = projects && user?.id && wpId ? projects.getProjectForUser(user.id, wpId) : null;
       return {
         persona,
         engine: resolveEngine(user),
@@ -1057,7 +1052,8 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
           query: url.searchParams.get("q") || "",
           recentActivity: null,
           adminMode: adminRoute,
-          workspaceMode: String(url.searchParams.get("workspaceMode") || "")
+          workspaceMode: String(url.searchParams.get("workspaceMode") || ""),
+          workspaceProject
         }),
         tools: DOT_TOOL_CATALOG
       };
@@ -1069,16 +1065,15 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
       return verifyLiveUrl(targetUrl, { fetchImpl, allowLocal });
     }));
 
-    function prepareVoiceSession(user, body, { allowGemini = false } = {}) {
-      const provider = voiceAccount(body.provider, { allowGemini });
+    function prepareVoiceSession({ user, body }) {
+      const provider = voiceAccount(body.provider);
       const project = projectFor(body.project, false, user);
       const now = clock();
       const allowWorkspace = adminRoute && !requireUserAuth && !!(capabilities?.workspace || capabilities?.mail);
       const workspaceMode = adminRoute ? String(body.workspaceMode || "") : "musteri";
-      const pid = threadKey(project, body.studio, body.conversation);
       const context = {
         project,
-        studio: !!pid,
+        studio: !!threadKey(project, body.studio, body.conversation),
         orchestrate: body.orchestrate !== false,
         policy: String(body.policy || "auto"),
         screen: String(body.screen || "ana"),
@@ -1090,10 +1085,13 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
         workspaceMode
       };
       const work = project ? workView(user.id, project) : null;
+      const pid = threadKey(project, body.studio, body.conversation);
       const voiceHistory = messages(user.id, pid).slice(-10).map(m => ({ role: m.role, content: m.text }));
       const clientVoiceRepos = Array.isArray(body.workspaceRepos) ? body.workspaceRepos : null;
       const storedVoiceRepos = multiRepo ? multiRepo.listUserRepos(user.id) : [];
       const voiceRepos = clientVoiceRepos && clientVoiceRepos.length ? clientVoiceRepos : storedVoiceRepos;
+      const wpId = String(body?.workspaceProjectId || body?.projectId || "").trim();
+      const workspaceProject = projects && user?.id && wpId ? projects.getProjectForUser(user.id, wpId) : null;
       const sysContext = buildDotSystemContext({
         db,
         user,
@@ -1110,7 +1108,8 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
         pendingProposal: body.pendingProposal === true,
         adminMode: adminRoute,
         workspaceMode,
-        multiRepos: voiceRepos
+        multiRepos: voiceRepos,
+        workspaceProject
       });
       if (allowWorkspace && typeof getInventorySummary === "function") {
         try { sysContext.inventory = getInventorySummary(user); } catch { }
@@ -1134,7 +1133,7 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
     }
 
     route("POST", basePrefix + "/voice", wrap(async ({ user, body, res }) => {
-      const { provider, pid, session } = prepareVoiceSession(user, body);
+      const { provider, pid, session } = prepareVoiceSession({ user, body });
       const credentials = keys(user, provider);
       session.audio.output.voice = openAIRealtimeVoice(body.voice || session.audio.output.voice);
       try {
@@ -1147,37 +1146,25 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
         throw providerError(error, "openai-realtime", user.id, res, !!isAdmin?.(user));
       }
     }));
-
     route("POST", basePrefix + "/live-token", wrap(async ({ user, body, res }) => {
-      const { provider, pid, session } = prepareVoiceSession(user, body, { allowGemini: true });
-      const gKeys = typeof geminiKeys === "function" ? geminiKeys(user, provider) : [];
-      need(gKeys.length > 0, 503, "Gemini 4 Canlı ses bağlantısı yapılandırılmamış.");
-      const thinkingLevel = resolveGeminiThinkingLevel(body.thinkingLevel || geminiThinkingLevel?.());
-      const liveModel = resolveGeminiLiveModel(geminiLiveModel?.());
-      const liveVoice = resolveGeminiLiveVoice(body.voice);
-      const geminiTools = toGeminiFunctionDeclarations(session.tools, { nonBlocking: thinkingLevel !== "MINIMAL" });
-      const setup = buildGeminiLiveSetup({
-        model: liveModel,
-        voice: liveVoice,
-        instructions: session.instructions,
-        tools: geminiTools,
-        resumptionHandle: typeof body.resumptionHandle === "string" ? body.resumptionHandle.trim().slice(0, 512) : "",
-        thinkingLevel
-      });
+      const { provider, pid, session } = prepareVoiceSession({ user, body });
+      const credentials = typeof geminiKeys === "function" ? geminiKeys(user, provider) : [];
       try {
         const unlimited = !!isAdmin?.(user);
         const result = await voiceQuota.run({ userId: user.id, body, provider: "gemini-live", route: basePrefix + "/live-token", res, unlimited }, signal =>
-          createGeminiLiveSession({ apiKey: gKeys[0], setup, fetchImpl, signal }));
+          createGeminiLiveToken({
+            apiKeys: credentials,
+            model: typeof geminiModel === "function" ? geminiModel() : geminiLiveModel(),
+            instructions: session.instructions,
+            tools: session.tools,
+            voice: body.voice,
+            userId: user.id,
+            resumptionHandle: typeof body.resumptionHandle === "string" ? body.resumptionHandle : "",
+            fetchImpl,
+            signal
+          }));
         res?.setHeader("Cache-Control", "no-store");
-        return {
-          ...result,
-          voiceAccount: provider,
-          threadId: pid,
-          conversation: body.conversation || "",
-          thinkingLevel,
-          codingEngine: "Gopilot (Neon Orkestra)",
-          history: messages(user.id, pid).slice(-20)
-        };
+        return { ...result, voiceAccount: provider, threadId: pid, conversation: body.conversation || "", history: messages(user.id, pid).slice(-20) };
       } catch (error) {
         throw providerError(error, "gemini-live", user.id, res, !!isAdmin?.(user));
       }
@@ -1567,6 +1554,7 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
       }));
     } finally { polling = false; }
   }
-  if (interval > 0) setInterval(() => tick().catch(() => console.warn("Dot: arka plan işlemi yeniden denenecek")), interval).unref();
-  return { tick, followContext: follow ? follow.context : null };
+  const timer = interval > 0 ? setInterval(() => tick().catch(() => console.warn("Dot: arka plan işlemi yeniden denenecek")), interval) : null;
+  if (timer) timer.unref();
+  return { tick, followContext: follow ? follow.context : null, close: () => { if (timer) clearInterval(timer); } };
 }

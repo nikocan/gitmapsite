@@ -446,8 +446,8 @@ export function registerFleet({ db, route, need, core, dev = null, onUsage = () 
     return { ok: true, received: n };
   });
 
-  setTimeout(() => { try { localTick(); } catch { } clientTick().catch(() => { }); }, Math.min(INTERVAL, +env.FLEET_FIRST_MS || 5000)).unref?.();
+  const firstTimer = setTimeout(() => { try { localTick(); } catch { } clientTick().catch(() => { }); }, Math.min(INTERVAL, +env.FLEET_FIRST_MS || 5000)); firstTimer.unref?.();
   timer = setInterval(() => { try { localTick(); } catch { } clientTick().catch(() => { }); }, INTERVAL); timer.unref?.();
   const requireBridgeCommand = id => perms.require(id, "merkez.komut");
-  return { ingest, localTick, clientTick, buildReport, list, detail, LOCAL, requireBridgeCommand };
+  return { ingest, localTick, clientTick, buildReport, list, detail, LOCAL, requireBridgeCommand, close: () => { clearTimeout(firstTimer); clearInterval(timer); } };
 }

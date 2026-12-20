@@ -544,6 +544,7 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
     const [ghFileQueryLocal, setGhFileQueryLocal] = useState("");
     const [ghFileBusyLocal, setGhFileBusyLocal] = useState(false);
     const [captures, setCaptures] = useState(() => captureStore.list());
+    const [captureHint, setCaptureHint] = useState(null);
     useEffect(() => {
       const syncCaps = (ev) => setCaptures(Array.isArray(ev?.detail) ? ev.detail : captureStore.list());
       addEventListener(RESEARCH_CAPTURES_EVENT, syncCaps);
@@ -712,7 +713,8 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
       clearTimeout(readTimer.current); pendingRead.current = null;
       closeReference(); changeReferencePicking(false);
       setBusy(false); setError(""); setErrorStatus(0); setReader(null);
-      setTypedUrl(research.query || research.url);
+      const displayAddr = research.url || (research.kind !== "page" && research.query && research.query.length <= 120 && !/\n/.test(research.query) ? research.query : "");
+      if (displayAddr) setTypedUrl(displayAddr);
       setResults({ ...research, loading: false });
       setSearchImage(research.images[0] || null);
       if (research.kind === "images") setResearchMode("images");
@@ -851,6 +853,7 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
       if (args[0] && typeof args[0] === "object" && args[0].research)
         return displayResearch(args[0].research, args[0].autoPreview !== false);
       const opts = args[0] && typeof args[0] === "object" ? args[0] : {};
+      if (opts.autoCaptureHint) setCaptureHint(opts.autoCaptureHint);
       if (opts.repo) return openGithubInspector(opts.repo, opts.path || "");
       if (opts.mode === "tray") { setResearchMode("tray"); setShowResults(true); setOmniOpen(false); return; }
       const query = String(raw||"").trim();
@@ -2160,7 +2163,13 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
 
             <div class="ag-web-url ag-chrome-omnibox">
               <span class="ag-omni-sec" aria-hidden="true" title=${/^https:\/\//i.test(currentWebUrl) ? "Güvenli bağlantı (HTTPS)" : "Web adresi veya GitHub deposu"}>
-                <${Icon} n=${researchMode === "github" || parseGhRefClient(typedUrl) ? "github" : /^https:\/\//i.test(currentWebUrl) ? "lock" : "globe"} s=${13}/>
+                ${(()=>{
+                  const h = currentWebUrl ? shortHost(currentWebUrl) : "";
+                  if (h && !parseGhRefClient(typedUrl) && h.includes(".")) {
+                    return html`<img class="ag-omni-favicon" src=${"https://www.google.com/s2/favicons?domain=" + encodeURIComponent(h) + "&sz=32"} alt="" width="14" height="14" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError=${e => { e.currentTarget.style.display = "none"; }}/>`;
+                  }
+                  return html`<${Icon} n=${researchMode === "github" || parseGhRefClient(typedUrl) ? "github" : /^https:\/\//i.test(currentWebUrl) ? "lock" : "globe"} s=${13}/>`;
+                })()}
               </span>
               <input
                 ref=${omniInputRef}
@@ -2525,6 +2534,22 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
           `}
         </div>
         ${busy && html`<div class="ag-web-progress" role="progressbar" aria-label="Sayfa yükleniyor"><span></span></div>`}
+        ${(((captureHint && (captureHint.components || captureHint.images || captureHint.design || captureHint.full)) || referencePicking) && !showResults) && html`
+          <div class="gm-web-smart-capture-bar" role="toolbar" aria-label="Akıllı web yakalama">
+            <button type="button" class=${"gm-wsc-btn" + (captureHint?.design ? " is-hint" : "")} disabled=${busy || capturing || !activeUrl} title="Tasarım düzeni, renk ve tipografi DNA’sını yakala" onClick=${() => magicCapture({ addToQueueOnly: false })}>
+              <${Icon} n="dna" s=${13}/><span>Tasarım & Düzen</span>
+            </button>
+            <button type="button" class=${"gm-wsc-btn" + (captureHint?.components || referencePicking ? " is-hint" : "")} aria-pressed=${referencePicking} disabled=${busy || !activeUrl} title="Sayfadan bileşen veya bölüm seç" onClick=${() => changeReferencePicking(!referencePicking)}>
+              <${Icon} n="layout" s=${13}/><span>${referencePicking ? "Seçimi Bitir" : "Bileşen Yakala"}</span>
+            </button>
+            <button type="button" class=${"gm-wsc-btn" + (captureHint?.images ? " is-hint" : "")} disabled=${busy} title="Görselleri yakala ve ekle" onClick=${() => { changeReferencePicking(false); openReference(); }}>
+              <${Icon} n="image" s=${13}/><span>Görselleri Al</span>
+            </button>
+            <button type="button" class=${"gm-wsc-btn" + (captureHint?.full ? " is-hint" : "")} title="Tümünü kaynaklara ekle" onClick=${handlePrimaryCapture}>
+              <${Icon} n="sparkles" s=${13}/><span>Tümünü Kaynaklara Ekle</span>
+            </button>
+          </div>
+        `}
 
         ${reader && html`<${WebReader} key=${reader.id} source=${reader} navigate=${loadPage} newTab=${newTab} dismiss=${()=>setReader(null)}/>`}
         ${embedFallback && html`<div class="gm-web-note">Doğrudan görünümde sayfa okunamaz. <button type="button" onClick=${()=>loadPage(activeUrl,false)}>Etkileşimli görünümü dene</button></div>`}
@@ -2652,7 +2677,7 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
                           <span>${img.title}</span>
                           <div class="ag-mid-acts">
                             <button type="button" class="ag-web-chip" onClick=${() => captureSingleItem({ kind: "image", title: img.title, imageUrl: img.url, url: ghInspect.repo.url, repo: ghInspect.repo.fullName })}>Yakala</button>
-                            <button type="button" class="ag-web-chip" onClick=${() => captureStore.sendToOti([{ kind: "image", title: img.title, imageUrl: img.url, url: ghInspect.repo.url, repo: ghInspect.repo.fullName }])}>Oti</button>
+                            <button type="button" class="ag-web-chip" onClick=${() => captureStore.sendToOti([{ kind: "image", title: img.title, imageUrl: img.url, url: ghInspect.repo.url, repo: ghInspect.repo.fullName }])}>Oti’ye gönder</button>
                           </div>
                         </div>
                       </article>
@@ -2682,7 +2707,7 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
                         <code>${ghInspect.file.path}</code>
                         <div class="ag-mid-acts">
                           <button type="button" class="ag-web-chip" onClick=${() => captureSingleItem({ kind: "github_file", title: `${ghInspect.repo.fullName} · ${ghInspect.file.path}`, repo: ghInspect.repo.fullName, filePath: ghInspect.file.path, url: ghInspect.file.rawUrl || ghInspect.repo.url, summary: ghInspect.file.content.slice(0, 500) })}>Dosyayı Yakala</button>
-                          <button type="button" class="ag-web-chip" onClick=${() => captureStore.sendToOti([{ kind: "github_file", title: `${ghInspect.repo.fullName} · ${ghInspect.file.path}`, repo: ghInspect.repo.fullName, filePath: ghInspect.file.path, summary: ghInspect.file.content.slice(0, 700) }])}>Oti</button>
+                          <button type="button" class="ag-web-chip" onClick=${() => captureStore.sendToOti([{ kind: "github_file", title: `${ghInspect.repo.fullName} · ${ghInspect.file.path}`, repo: ghInspect.repo.fullName, filePath: ghInspect.file.path, summary: ghInspect.file.content.slice(0, 700) }])}>Oti’ye gönder</button>
                         </div>
                       </div>
                       <pre class="ag-code-pre"><code>${ghInspect.file.content}</code></pre>
@@ -2733,7 +2758,7 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
                       <button type="button" class="ag-web-chip" onClick=${() => captureSingleItem({ kind: "github_repo", title: repo.fullName, repo: repo.fullName, url: repo.url, summary: repo.description, payload: { stars: repo.stars, language: repo.language, homepage: repo.homepage } })}>Yakala</button>
                       ${repo.homepage && html`<button type="button" class="ag-web-chip" onClick=${() => loadPage(repo.homepage, true, device, false)}>Demo</button>`}
                       <button type="button" class="ag-web-chip" onClick=${() => sendItemsToStudio([{ kind: "github_repo", title: repo.fullName, repo: repo.fullName, url: repo.url, summary: repo.description }], targetKind)}>Stüdyo</button>
-                      <button type="button" class="ag-web-chip" onClick=${() => captureStore.sendToOti([{ kind: "github_repo", title: repo.fullName, repo: repo.fullName, url: repo.url, summary: repo.description }])}>Oti</button>
+                      <button type="button" class="ag-web-chip" onClick=${() => captureStore.sendToOti([{ kind: "github_repo", title: repo.fullName, repo: repo.fullName, url: repo.url, summary: repo.description }])}>Oti’ye gönder</button>
                     </div>
                   </article>
                 `)}
@@ -2772,7 +2797,7 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
                       <div class="ag-img-tile-acts">
                         <button type="button" class="ag-web-chip" onClick=${() => captureSingleItem({ kind: "image", title: item.title || "Görsel", imageUrl: item.url, url: item.sourceUrl || item.url, summary: [item.license, item.credit].filter(Boolean).join(" · ") })}>+</button>
                         <button type="button" class="ag-web-chip" onClick=${() => openReference({ imageUrl: item.url, pageUrl: item.sourceUrl || "", label: item.title || "Görsel" })}>Stüdyo</button>
-                        <button type="button" class="ag-web-chip" onClick=${() => captureStore.sendToOti([{ kind: "image", title: item.title || "Görsel", imageUrl: item.url, url: item.sourceUrl || item.url }])}>Oti</button>
+                        <button type="button" class="ag-web-chip" onClick=${() => captureStore.sendToOti([{ kind: "image", title: item.title || "Görsel", imageUrl: item.url, url: item.sourceUrl || item.url }])}>Oti’ye gönder</button>
                       </div>
                     </div>
                   `)}
@@ -2793,7 +2818,7 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
                     <button type="button" class="ag-web-chip" onClick=${() => loadPage(source.url)}>Aç</button>
                     <button type="button" class="ag-web-chip" onClick=${() => captureSingleItem({ kind: "web_result", title: source.title || cutHost(source.url), url: source.url, summary: source.snippet || "" })}>Yakala</button>
                     <button type="button" class="ag-web-chip" onClick=${() => sendItemsToStudio([{ kind: "web_result", title: source.title || cutHost(source.url), url: source.url, summary: source.snippet || "" }], targetKind)}>Stüdyo</button>
-                    <button type="button" class="ag-web-chip" onClick=${() => captureStore.sendToOti([{ kind: "web_result", title: source.title || cutHost(source.url), url: source.url, summary: source.snippet || "" }])}>Oti</button>
+                    <button type="button" class="ag-web-chip" onClick=${() => captureStore.sendToOti([{ kind: "web_result", title: source.title || cutHost(source.url), url: source.url, summary: source.snippet || "" }])}>Oti’ye gönder</button>
                     <button type="button" class="ag-web-chip" title="Yeni sekmede aç" aria-label=${source.title + " için yeni sekme"} onClick=${() => newTab(source.url)}><${Icon} n="plus" s=${13}/></button>
                   </div>
                 </div>
@@ -3372,10 +3397,10 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
     }
     const where = [context?.view, context?.title, context?.repo].filter(Boolean).join(" · ");
     return html`<section class="gm-side-chat" hidden=${hidden} aria-label="Yan sohbet">
-      <div class="gm-rp-ctxbar" role="status">
-        <span><${Icon} n="chat" s=${13}/> <b>Yan sohbet</b>${where ? html` · <small>${where}</small>` : ""}</span>
+      ${(where || turns.length > 0) && html`<div class="gm-rp-ctxbar" role="status">
+        <span>${where ? html`<small>${where}</small>` : ""}</span>
         ${turns.length > 0 && html`<button type="button" class="ag-web-chip" onClick=${() => { request.current?.abort(); setTurns([]); setFailure(""); setWaiting(false); }}>Temizle</button>`}
-      </div>
+      </div>`}
       <div class="gm-sc-list" ref=${listRef} aria-live="polite">
         ${turns.length === 0 && !waiting && html`<p class="gm-sc-intro">Çalışmayı bölmeden kısa bir soru sor. Yanıtlar burada kalır, ana sohbete karışmaz ve hiçbir işlem çalıştırmaz.</p>`}
         ${turns.map((t, i) => html`<div key=${i} class=${"gm-sc-msg " + (t.role === "user" ? "is-user" : "is-bot")}>${t.content}</div>`)}
@@ -3430,6 +3455,7 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
       webNavigation.current(target, {
         ...(panelIntent.research ? { research: panelIntent.research, autoPreview: true } : {}),
         ...(panelIntent.mode ? { mode: panelIntent.mode } : {}),
+        ...(panelIntent.autoCaptureHint ? { autoCaptureHint: panelIntent.autoCaptureHint } : {}),
         ...(panelIntent.repo ? { repo: panelIntent.repo, path: panelIntent.path || "" } : {})
       });
     }, [open, tab, panelIntent]);
@@ -3461,7 +3487,7 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
         const saved = localStorage.getItem("gmRightPanelDock");
         if (saved === "docked" || saved === "overlay") return saved;
       } catch {}
-      return typeof window !== "undefined" && (window.innerWidth || 1280) >= 900 ? "docked" : "overlay";
+      return typeof window !== "undefined" && (window.innerWidth || 1280) >= 1120 ? "docked" : "overlay";
     });
     const [viewportW, setViewportW] = useState(() => (typeof window !== "undefined" ? window.innerWidth || 1280 : 1280));
     const [wide, setWide] = useState(false);
@@ -3652,7 +3678,7 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
         ? shell.querySelector(".desktop-nav-rail")
         : shell.querySelector("#workspace-navigation");
       const navW = navEl ? Math.round(navEl.getBoundingClientRect().width || 0) : 56;
-      const maxSafeDock = Math.max(320, viewportW - navW - 320);
+      const maxSafeDock = Math.max(320, viewportW - navW - 360);
       const effectiveDock = isDocked && maxSafeDock >= 320;
       const clampedW = effectiveDock ? Math.min(requestedW, maxSafeDock) : Math.min(requestedW, Math.max(320, viewportW - 20));
       shell.classList.toggle("ag-right-open", !!open);
@@ -3683,6 +3709,15 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
         window.removeEventListener("gm:close-right-panel", onCloseReq);
       };
     }, [open, onClose]);
+
+    useEffect(() => {
+      if (!open || !isDocked || fullscreen || resizing) return;
+      return window.GitmappLayoutSnap?.attachEmptySpaceDismiss?.({
+        panelSelector: ".ag-right-panel",
+        enabled: () => !resizing && !fullscreen,
+        onDismiss: () => { setFullscreen(false); onClose?.(); }
+      });
+    }, [open, isDocked, fullscreen, resizing, onClose]);
 
     useEffect(() => {
       if (!open) return;
@@ -4017,8 +4052,8 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
                 ${[
                   WorkPanel && ["flow", workBusy ? "Akış · Aktif" : "Akış"],
                   ["code", "Kod"],
-                  GithubWorkspacePanel && ["github", "Dallar & PR"],
-                  ["delivery", "Dağıtım"],
+                  GithubWorkspacePanel && ["github", "Dallar"],
+                  ["delivery", "Yayın"],
                   ServerWorkspace && ["server", "Sunucu"],
                   ConnectPane && ["connect", "Bağlantılar"]
                 ].filter(Boolean).map(([k, lbl]) => html`
@@ -4122,22 +4157,12 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
                 ${techSection === "delivery" && html`
                   <div class="ag-rp-scroll">
                     <div class="ag-reader-card">
-                      <h3>Dağıtım ve Yayın</h3>
-                      <p>Hazır olan uygulamanı web yayınına al, paketini indir veya sunucu/depo ayarlarını buradan yönet.</p>
+                      <h3>Uygulamanı yayınla</h3>
+                      <p>Hazır uygulamanı tek tıkla web’de yayınla veya indirilebilir paketini oluştur.</p>
                       <div class="ag-reader-actions">
                         <button type="button" class="btn s" onClick=${() => { onClose?.(); dispatchEvent(new CustomEvent("gm:open-publish-drawer")); }}>
-                          <${Icon} n="globe" s=${14}/> Canlıya Al / Yayınla
+                          <${Icon} n="globe" s=${14}/> Yayınla
                         </button>
-                        ${GithubWorkspacePanel && html`
-                          <button type="button" class="btn g s" onClick=${() => setTechSection("github")}>
-                            <${Icon} n="github" s=${14}/> Dallar & PR
-                          </button>
-                        `}
-                        ${ServerWorkspace && html`
-                          <button type="button" class="btn g s" onClick=${() => setTechSection("server")}>
-                            <${Icon} n="server" s=${14}/> Sunucu
-                          </button>
-                        `}
                       </div>
                     </div>
                   </div>

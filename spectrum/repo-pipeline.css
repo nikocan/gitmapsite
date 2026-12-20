@@ -693,6 +693,30 @@
   color: var(--mut);
 }
 
+.gm-rp-workflow-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line, rgba(255, 255, 255, 0.14));
+  background: color-mix(in srgb, var(--txt, #fff) 4%, transparent);
+  font-size: 12.5px;
+  color: var(--txt);
+}
+.gm-rp-workflow-box b {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 12.5px;
+  color: var(--txt);
+}
+.gm-rp-preview-err {
+  margin: 0;
+  font-size: 12px;
+  color: var(--err, #ef4444);
+  line-height: 1.45;
+}
+
 .gm-rp-foot {
   display: flex;
   align-items: center;
