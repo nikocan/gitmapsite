@@ -453,6 +453,8 @@ export function registerAppFunctions({
   `);
 
   const q = (s) => db.prepare(s);
+  let quotaGuard = null;
+  function setQuotaGuard(fn) { quotaGuard = typeof fn === "function" ? fn : null; }
   const encKeyBuf = createHash("sha256").update(String(secret || "gitmapp-dev") + ":app-secrets").digest();
 
   function encSecret(plain) {
@@ -671,6 +673,9 @@ export function registerAppFunctions({
         }
       }
       const resolvedOrgId = orgMembership?.orgId || orgMembership?.org_id || orgMembership?.org?.id || "";
+      if (quotaGuard && resolvedOrgId) {
+        quotaGuard({ appId, scope, orgId: resolvedOrgId, metric: "fn_calls" });
+      }
       const ctx = {
         secrets,
         body: parsedBody && typeof parsedBody === "object" ? parsedBody : {},
@@ -805,7 +810,7 @@ export function registerAppFunctions({
     } catch (err) {
       loggedStatus = errStatus(err, 500);
       loggedError = redactSecrets(err?.message || "Sunucu hatası", secretVals).slice(0, 200);
-      return { status: loggedStatus, body: { ok: false, error: loggedError } };
+      return { status: loggedStatus, body: { ok: false, error: loggedError, ...(err?.code === "QUOTA_EXCEEDED" ? { code: "QUOTA_EXCEEDED" } : {}) } };
     } finally {
       if (routeRow?.name) {
         logRouteCall(appId, routeRow.name, reqMethod, loggedStatus, Date.now() - startedAt, loggedError);
@@ -1008,5 +1013,6 @@ export function registerAppFunctions({
     countRoutes,
     executeRoute,
     serveAppFn,
+    setQuotaGuard,
   };
 }

@@ -227,7 +227,7 @@ const ROUTE_BUNDLES={
  "field-sales":{css:["spectrum/field-sales.css?v=9.52.9"],js:["spectrum/field-sales.js?v=9.52.7"]},
  "dot-factory":{css:["spectrum/agent-mobile-3d.css?v=9.52.9","spectrum/agent-cloud-mobile.css?v=9.52.9","spectrum/agent-phone-studio.css?v=9.52.9","spectrum/assistant-ecosystem.css?v=9.52.9","spectrum/dot-factory.css?v=9.52.9"],js:["spectrum/agent-mobile-3d.js?v=9.24.0","spectrum/agent-cloud-mobile.js?v=9.49.0","spectrum/agent-phone-studio.js?v=9.49.3","spectrum/assistant-ecosystem.js?v=9.12.0","spectrum/dot-factory.js?v=9.44.1"]},
  "admin-command":{css:["spectrum/admin-command-studio.css?v=9.52.9"],js:["spectrum/admin-command-studio.js?v=9.21.1"]},
- "publish-center":{css:["spectrum/publish-center.css?v=9.52.9"],js:["spectrum/publish-center.js?v=9.52.9"]},
+ "publish-center":{css:["spectrum/publish-center.css?v=9.52.9"],js:["spectrum/publish-center.js?v=9.52.12"]},
  "mail-inbox":{css:["spectrum/mail-inbox.css?v=9.52.9"],js:["spectrum/mail-inbox.js?v=7.9.0"]},
  "effects":{css:["spectrum/discovery.css?v=9.52.9"],js:["spectrum/discovery.js?v=1"]},
  "download-legal":{css:["spectrum/download-legal.css?v=9.52.9"],js:["spectrum/download-legal.js?v=9.23.0"]},
@@ -352,8 +352,13 @@ const ContentReportDialog=p=>p.open?React.createElement(LazyContentReportDialog,
 const AdminComplianceReports=lazyView("download-legal",()=>getGmDlLegal()?.AdminComplianceReports,"Uyumluluk raporları yükleniyor…");
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.52.11";
+const VERSION="9.52.12";
 const CHANGELOG=[
+ {v:"9.52.12",date:"2026-12-20",items:[
+  "SaaS Faz 3 — Stripe ve iyzico abonelik yönetimi, fiyatlandırma planları ve organizasyon bazlı plan kotası (window.GitmappBilling, server/app-billing.mjs, server/server.mjs /_billing/*) eklendi.",
+  "Ekleyici SQLite tabloları (app_plans, app_subscriptions, app_checkout_sessions, app_billing_events), Stripe/iyzico HMAC-SHA256 webhook imza doğrulaması, mükerrer olay koruması (idempotency) ve gerçek 402 QUOTA_EXCEEDED kota zorlaması (üye, kayıt ve günlük API çağrısı) eklendi. Canlı yayında doğrulanmamış test ödemesi kapalıdır.",
+  "Yayın Merkezi (spectrum/publish-center.js pc-billing-plans-card), önizleme köprüsü (spectrum/seven-tools.js), Headless Chromium mock, bağımsız Node 22 + SQLite + Docker paketi, Denetmen (saas-billing-quota) ve hosting metrikleri (planCount, activeSubscriptionCount, hasGitmappBillingScript) güncellendi."
+ ]},
  {v:"9.52.11",date:"2026-12-20",items:[
   "Oti’de ‘Geliştir’ ve ‘Tasarım’ hedeflerinde sorulan sorular (ör. “Nasıl çalışıyor?”, “Ne durumdayız?”) artık yanlışlıkla üretim görevi olarak başlatılmıyor; doğrudan Stüdyo’ya giden komutlar ve onay kartı yanıtı sohbet geçmişine kaydediliyor.",
   "Oti sohbetine ekran görüntüsü eklendiğinde mesaj artık görselleri yok sayan kısa yola düşmüyor; doğrudan görsel analiz ve çoklu depo yönlendirmesi yapan /chat hattına gidiyor.",
@@ -2257,7 +2262,7 @@ function deployProfile(repo,pkg){
 </script>
 <script src="spectrum/seven-workspace.js?v=9.52.7"></script>
 <script>const {InfoHelp}=window.GitmappInfoHelp.makeComponent({React,html,Icon});</script>
-<script src="spectrum/seven-tools.js?v=9.52.9"></script>
+<script src="spectrum/seven-tools.js?v=9.52.12"></script>
 <script src="spectrum/studio-delivery.js?v=9.24.0"></script>
 <script src="spectrum/project-qr.js?v=9.33.0"></script>
 <script src="spectrum/mobile-transfer.js?v=9.52.7"></script>
