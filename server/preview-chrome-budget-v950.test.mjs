@@ -32,8 +32,8 @@ test("v9.50.0 compact preview chrome & Option B popovers static contracts", () =
   const otiWsCss = read("spectrum/oti-workspace.css");
 
   // Version & CHANGELOG & cache-busting
-  assert.match(indexHtml, /const VERSION="9\.50\.0";/);
-  assert.match(indexHtml, /\{v:"9\.50\.0",date:"2026-12-20",items:\[/);
+  assert.match(indexHtml, /const VERSION="9\.50\.\d+";/);
+  assert.match(indexHtml, /\{v:"9\.50\.1",date:"2026-12-20",items:\[/);
   for (const asset of [
     "spectrum/right-web-panel.css",
     "spectrum/right-web-panel.js",
@@ -42,7 +42,7 @@ test("v9.50.0 compact preview chrome & Option B popovers static contracts", () =
     "spectrum/oti-workspace.css"
   ]) {
     const escaped = asset.replace(/\./g, "\\.");
-    assert.match(indexHtml, new RegExp(escaped + "\\?v=9\\.50\\.0"), `Missing ?v=9.50.0 on ${asset}`);
+    assert.match(indexHtml, new RegExp(escaped + "\\?v=9\\.50\\.\\d+"), `Missing ?v=9.50.x on ${asset}`);
   }
 
   // Right Web Panel: permanent stacked bars removed, Option B popovers present
