@@ -36,7 +36,7 @@ import { registerFigmaLib } from "./figma-lib.mjs";
 import { auditOriginality } from "./design-originality.mjs";
 import { evaluateProductionHarness, registerProductionHarness } from "./production-harness.mjs";
 import { registerAssistantEval } from "./assistant-eval.mjs";
-import { registerGamePlaytest } from "./game-playtest.mjs";
+import { auditGamePlaytestReadiness, registerGamePlaytest } from "./game-playtest.mjs";
 import { DESIGN_POLICY, designRule, existingDesignRule, DESIGN_CHOICES, designValues, cleanDesignProfile, designProfileRule } from "./design-policy.mjs";
 import { registerDesignSkills } from "./design-skills.mjs";
 import { registerCapLab } from "./cap-lab.mjs";
@@ -2149,10 +2149,16 @@ route("POST", "/api/ai/generate", async (ctx) => {
     supervisor.harness = harness;
     activity(rt, "production-harness", harness.summary,
       harness.passed ? "completed" : "failed", "validation", { phase: "verify", detail: harness.gates.filter(g => g.status === "failed" || g.status === "warn").map(g => g.label).slice(0, 3).join(" · ") || "6 kapılı doğrulama tamamlandı (canlı test bekliyor)." });
+    const playtest = harness.domain === "game" ? auditGamePlaytestReadiness(out.html, { prompt: plan || prompt }) : null;
+    if (playtest) {
+      supervisor.playtest = playtest;
+      activity(rt, "game-playtest", playtest.summary,
+        playtest.passed ? "completed" : "failed", "validation", { phase: "verify", detail: playtest.stage });
+    }
     rt.signal?.throwIfAborted();
     SKILL_ENGINE.outcome(rt.skillRun, out);
     const credits = charge(user, rt, "build", usage);
-    return { ...out, skills: rt.skillsUsed, expertise: expertise.receipt, supervisor, harness, ...(rt.antigravityProfile ? { antigravityProfile: rt.antigravityProfile } : {}), skillFocus: rt.skillFocus, skillRun: rt.skillRun || undefined, model, provider: rt.provider, spent: rt.credits, credits, usage, swapped: rt.swapped || undefined, capTools: rt.capTools, ...(rt.webResearch ? { webResearch: rt.webResearch } : {}), ...(rt.repoContext ? { repoContext: rt.repoContext } : {}) };
+    return { ...out, skills: rt.skillsUsed, expertise: expertise.receipt, supervisor, harness, ...(playtest ? { playtest } : {}), ...(rt.antigravityProfile ? { antigravityProfile: rt.antigravityProfile } : {}), skillFocus: rt.skillFocus, skillRun: rt.skillRun || undefined, model, provider: rt.provider, spent: rt.credits, credits, usage, swapped: rt.swapped || undefined, capTools: rt.capTools, ...(rt.webResearch ? { webResearch: rt.webResearch } : {}), ...(rt.repoContext ? { repoContext: rt.repoContext } : {}) };
   };
   if (body.stream === true && body.job === true && user) return aiJob(ctx, rt, messages, fin, cur && !refConversion ? "update" : "build", prompt.slice(0, 120));
   if (body.stream === true) return aiStream(ctx, rt, messages, fin);

@@ -342,8 +342,12 @@ const ContentReportDialog=p=>React.createElement(getGmDlLegal().ContentReportDia
 const AdminComplianceReports=p=>React.createElement(getGmDlLegal().AdminComplianceReports,p);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.50.13";
+const VERSION="9.50.14";
 const CHANGELOG=[
+ {v:"9.50.14",date:"2026-12-20",items:[
+  "Oyun üretiminde 7 maddelik playtest hazırlık denetimi (auditGamePlaytestReadiness) artık otomatik çalışır ve Denetmen karnesinde (SupervisorScorecard) Playtest puanı, Oyun Playtest Hazırlığı, PLAYTEST.md ve Godot/Unity/Unreal/Blender .mcp.json indirme kontrolleriyle görünür.",
+  "Asistan üretiminde Denetmen karnesine Asistan Eval ve Risk Kapısı paneli eklendi: 3 eval şablonu JSON olarak indirilebilir ve yazılan aksiyonlar safe_read / requires_approval / forbidden risk denetiminden geçirilebilir."
+ ]},
  {v:"9.50.13",date:"2026-12-20",items:[
   "Faz 4 — Oyun Hattı, Playtest Denetimi ve Motor MCP Reçeteleri (server/game-playtest.mjs) eklendi: 4 oyun arketipi (arcade_2d, platformer_2d, three_3d, turn_strategy) için 1 sayfalık GDD şablonları, gri-kutu ve playtest kontrol listeleri ile Playwright duman testi şablonu hazırlandı.",
   "Yeni /api/studio/game-harness/* uç noktaları (catalog, audit, runs, mcp-config) ile 7 maddelik playtest hazırlık denetimi (delta-time, çift kontrol, sekme duraklatması, skor kaydı, sessize alma, saf oyun kapsamı, 3B yedek/THREE.Clock uyarısı) ve Godot/Unity/Unreal/Blender için anahtarsız .mcp.json reçeteleri eklendi; oyun teslim paketlerine PLAYTEST.md otomatik ekleniyor."
