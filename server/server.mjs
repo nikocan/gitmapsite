@@ -3885,15 +3885,28 @@ personalAgentCloud = registerPersonalAgentCloud({
   db, route, need, rid, isAdmin, secret: CFG.secret, encKey, decKey, getMailSnapshot: getUserMailSnapshot, siteUrl: CFG.site, apiBase: CFG.api, appHost: CFG.appHost, mobileAppKit: personalAgentMobileApp,
   emitNotice: (uid, notice) => dotWorkspace.emitNotice(uid, notice),
   interval: E.PERSONAL_AGENT_TICK_MS === "0" ? 0 : Math.max(5000, Number(E.PERSONAL_AGENT_TICK_MS) || 60000),
-  publishApp: ({ user, title, slugHint, color, html, description }) => {
+  publishApp: ({ user, title, slugHint, existingAppId, existingSlug, color, html, description }) => {
+    const tNow = now();
+    const safeTitle = str(title, 80, "Ad") || "Kişisel Ajan Sayfası";
+    const safeDesc = str(description, 400, "Açıklama");
+    const safeColor = /^#[0-9a-f]{6}$/i.test(color || "") ? color : "#38bdf8";
+    if (existingAppId) {
+      const existing = q("SELECT * FROM apps WHERE id=? AND owner_id=?").get(String(existingAppId), user.id);
+      if (existing) {
+        q("UPDATE apps SET title=?, description=?, color=?, html=?, status='published', updated=?, published_at=? WHERE id=? AND owner_id=?")
+          .run(safeTitle, safeDesc, safeColor, String(html || ""), tNow, tNow, existing.id, user.id);
+        const updatedApp = q("SELECT * FROM apps WHERE id=?").get(existing.id);
+        REL.publish(updatedApp, { note: "Kişisel Ajan onaylı güncelleme yayını" });
+        return { appId: updatedApp.id, slug: updatedApp.slug, liveUrl: "https://" + CFG.appHost + "/" + updatedApp.slug };
+      }
+    }
     const id = rid();
-    const base = slugify(slugHint || title || "ajan-sayfa");
+    const base = slugify(existingSlug || slugHint || title || "ajan-sayfa");
     let slug = base;
     let n = 2;
     while (q("SELECT 1 FROM apps WHERE slug=?").get(slug)) slug = base + "-" + n++;
-    const tNow = now();
     q("INSERT INTO apps(id,owner_id,title,slug,description,category,emoji,color,html,prompt_log,status,listed,price,created,updated,published_at) VALUES(?,?,?,?,?,'is','✨',?,?, '[]','published',0,0,?,?,?)")
-      .run(id, user.id, str(title, 80, "Ad") || "Kişisel Ajan Sayfası", slug, str(description, 400, "Açıklama"), /^#[0-9a-f]{6}$/i.test(color || "") ? color : "#38bdf8", String(html || ""), tNow, tNow, tNow);
+      .run(id, user.id, safeTitle, slug, safeDesc, safeColor, String(html || ""), tNow, tNow, tNow);
     const createdApp = q("SELECT * FROM apps WHERE id=?").get(id);
     REL.publish(createdApp, { note: "Kişisel Ajan onaylı anlık yayını" });
     return { appId: id, slug, liveUrl: "https://" + CFG.appHost + "/" + slug };
@@ -4349,7 +4362,10 @@ const server = http.createServer(async (req, res) => {
     if (customApp) { try { return serveApp(req, res, url, customApp); } catch (e) { console.error(e); res.writeHead(500); return res.end(); } }
   }
   const origin = req.headers.origin;
-  const cors = origin && CFG.cors.includes(origin) ? { "Access-Control-Allow-Origin": origin, "Access-Control-Allow-Credentials": "true", Vary: "Origin", "Access-Control-Allow-Headers": "Authorization, Content-Type, X-Agent-Device-Token", "Access-Control-Allow-Methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS", "Access-Control-Max-Age": "600" } : {};
+  const isPublicDotSubmit = /^\/api\/dot-pages\/[^/]+\/submit$/.test(url.pathname);
+  const cors = isPublicDotSubmit
+    ? { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "Content-Type", "Access-Control-Allow-Methods": "POST,OPTIONS", "Access-Control-Max-Age": "600" }
+    : (origin && CFG.cors.includes(origin) ? { "Access-Control-Allow-Origin": origin, "Access-Control-Allow-Credentials": "true", Vary: "Origin", "Access-Control-Allow-Headers": "Authorization, Content-Type, X-Agent-Device-Token", "Access-Control-Allow-Methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS", "Access-Control-Max-Age": "600" } : {});
   if (req.method === "OPTIONS") { res.writeHead(204, cors); return res.end(); }
   const sensitive = /^\/api\/(?:auth|me|billing|admin)(?:\/|$)/.test(url.pathname);
   const secHeaders = {

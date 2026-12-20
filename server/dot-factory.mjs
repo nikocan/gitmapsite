@@ -14,6 +14,7 @@ import {
   deliverIdeaModule,
   getAgentLearning,
   updateAgentLearning,
+  resetAgentLearning,
   buildCelebrationPayload,
 } from "./idea-factory.mjs";
 import {
@@ -661,8 +662,78 @@ export function detectAssistantAutoSkills(text, usage = {}) {
   return [...hits, ...topUsed].slice(0, 4);
 }
 
+const MODULE_FIELD_TYPES = new Set(["text", "number", "currency", "status", "date"]);
+const MODULE_KPI_OPS = new Set(["count", "open", "sum"]);
+
+export function sanitizeModuleFields(rawFields = [], existingFields = []) {
+  const input = Array.isArray(rawFields) ? rawFields : [];
+  const existing = Array.isArray(existingFields) ? existingFields : [];
+  const result = [];
+  const seenKeys = new Set();
+
+  for (let i = 0; i < input.length && result.length < 16; i++) {
+    const f = input[i];
+    if (!f || typeof f !== "object") continue;
+    const rawKey = f.key || f.label || `alan_${i + 1}`;
+    let key = slugify(rawKey).replace(/-/g, "_");
+    if (!key) key = `alan_${i + 1}`;
+    if (seenKeys.has(key)) continue;
+    seenKeys.add(key);
+    const label = clip(f.label || f.key || `Alan ${i + 1}`, 50) || `Alan ${i + 1}`;
+    const type = MODULE_FIELD_TYPES.has(f.type) ? f.type : "text";
+    const entry = { key, label, type };
+    if (type === "status") {
+      const opts = (Array.isArray(f.options) ? f.options : String(f.options || "").split(","))
+        .map((o) => clip(o, 30))
+        .filter(Boolean);
+      const uniq = [...new Set(opts)].slice(0, 8);
+      entry.options = uniq.length ? uniq : ["Açık", "Tamamlandı"];
+    } else if (Array.isArray(f.options) && f.options.length) {
+      entry.options = [...new Set(f.options.map((o) => clip(o, 30)).filter(Boolean))].slice(0, 8);
+    }
+    if (f.hidden === true) entry.hidden = true;
+    result.push(entry);
+  }
+
+  // Veri kayıpsız koruma: eski alanlar silinmez, hidden:true olarak korunur
+  for (const oldF of existing) {
+    if (!oldF || typeof oldF !== "object") continue;
+    const key = slugify(oldF.key || oldF.label || "").replace(/-/g, "_");
+    if (!key || seenKeys.has(key)) continue;
+    if (result.length >= 24) break;
+    seenKeys.add(key);
+    const preserved = {
+      key,
+      label: clip(oldF.label || key, 50) || key,
+      type: MODULE_FIELD_TYPES.has(oldF.type) ? oldF.type : "text",
+      hidden: true,
+    };
+    if (Array.isArray(oldF.options) && oldF.options.length) {
+      preserved.options = oldF.options.slice(0, 8).map((o) => clip(o, 30)).filter(Boolean);
+    }
+    result.push(preserved);
+  }
+
+  return result;
+}
+
+export function sanitizeModuleKpis(rawKpis = []) {
+  const input = Array.isArray(rawKpis) ? rawKpis : [];
+  const cleaned = input
+    .filter((k) => k && typeof k === "object")
+    .slice(0, 4)
+    .map((k) => ({
+      label: clip(k.label || "Ölçüm", 40) || "Ölçüm",
+      op: MODULE_KPI_OPS.has(k.op) ? k.op : "count",
+    }));
+  return cleaned.length
+    ? cleaned
+    : [{ label: "Toplam Kayıt", op: "count" }, { label: "Açık İşlem", op: "open" }];
+}
+
 export function runAssistantAppSelfTest(mod = {}) {
   const fields = Array.isArray(mod.fields) ? mod.fields : jparse(mod.schema_json, []);
+  const visibleFields = Array.isArray(fields) ? fields.filter((f) => f && !f.hidden) : [];
   const kpis = Array.isArray(mod.kpis) ? mod.kpis : jparse(mod.kpis_json, []);
   const viewMode = String(mod.viewMode || mod.view_mode || "cards");
   const title = String(mod.title || "");
@@ -673,8 +744,8 @@ export function runAssistantAppSelfTest(mod = {}) {
     {
       id: "schema_valid",
       label: "Form alanları hazır",
-      ok: Array.isArray(fields) && fields.length > 0 && fields.every((f) => f && f.key && f.label),
-      detail: `${Array.isArray(fields) ? fields.length : 0} alan doğrulandı.`,
+      ok: visibleFields.length > 0 && visibleFields.every((f) => f && f.key && f.label),
+      detail: `${visibleFields.length} görünür alan doğrulandı.`,
     },
     {
       id: "kpis_valid",
@@ -758,7 +829,7 @@ export function detectDotIntent(text) {
   if (/(?:kendin[iu]\s*nasıl\s*geliştir|seni\s*nasıl\s*geliştir|asistan[ıi]\s*nasıl\s*geliştir|nasıl\s*geliş(?:ir|tir)|gelişim\s*rehberi|öz\s*gelişim|kendini\s*geliştirme\s*rehberi)/i.test(t)) {
     return { type: "self_improve_guide" };
   }
-  if (/(alan\s*ekle|alanı\s*ekle|kolon\s*ekle|sütun\s*ekle|modülü\s*geliştir|modulu\s*gelistir|modülü\s*büyüt|kendini\s*geliştir)/i.test(t)) {
+  if (/(alan\s*ekle|alanı\s*ekle|kolon\s*ekle|sütun\s*ekle|seçenek\s*ekle|secenek\s*ekle|seçeneklerine\s+.+\s*ekle|seceneklerine\s+.+\s*ekle|kp[iı]\s*ekle|gösterge(?:si)?\s*ekle|gosterge(?:si)?\s*ekle|modülü\s*geliştir|modulu\s*gelistir|modülü\s*büyüt|kendini\s*geliştir)/i.test(t)) {
     return { type: "evolve_module" };
   }
   if (/(mobil\s*arayüz|telefon\s*arayüz|arayüz[üu]?\s*(değiştir|geliştir|güncelle|çevir|yap|seç)|gündüz\s*sade|komuta\s*kart|saha\s*hızlı|vitrin\s*arayüz|(?:ana\s*ekrana\s+|ekrana\s+)?.+\s*(?:düğmesi|dugmesi|butonu|kısayolu|kisayolu|aksiyonu)\s*(?:ekle|koy)|(?:karanlık|koyu|aydınlık|açık|gündüz)\s*temaya\s*geç)/i.test(t)) {
@@ -1033,6 +1104,7 @@ export function registerDotFactory({ encKey, decKey, personalChat, db, route, ne
       alerts: ruleEval.alerts,
       ruleBreachCount: ruleEval.breachCount,
       description: m.description, version: m.version, fields, kpis: computedKpis,
+      kpiDefs: sanitizeModuleKpis(kpisDef),
       recordCount: records.length, openCount, sumKurus,
       records: enrichedRecords,
       created: m.created, updated: m.updated,
@@ -1797,28 +1869,80 @@ export function registerDotFactory({ encKey, decKey, personalChat, db, route, ne
       need(perms.evolve_schema, 403, "Bu Dot için modül geliştirme yetkisi kapalı.");
       const target = (body?.moduleId && mods.find((m) => m.id === body.moduleId)) || mods[0] || createModuleInternal(user.id, a.id, { title: `${a.name} Modülü`, kind: "custom", fields: [] });
       const curFields = jparse(target.schema_json, []);
-      const rawField = text.replace(/.*?(modülüne|modulune|ekle|büyüt|geliştir)/i, "").replace(/\b(alanı|alani|alan|kolonu|sütunu|ekleyerek|modülü|geliştir|büyüt)\b/gi, "").trim();
-      const label = clip(rawField, 42) || `Yeni Ölçüm ${curFields.length + 1}`;
-      const key = slugify(label).replace(/-/g, "_");
-      const already = curFields.some((f) => f.key === key);
-      if (!already) {
-        curFields.push({ key, label: label.charAt(0).toUpperCase() + label.slice(1), type: /tarih|termin/i.test(label) ? "date" : /tutar|fiyat|ücret/i.test(label) ? "currency" : /durum|öncelik/i.test(label) ? "status" : "text" });
+      const curKpis = sanitizeModuleKpis(jparse(target.kpis_json, []));
+      const tLow = text.toLocaleLowerCase("tr");
+      let evolvedLabel = "";
+      let evolveSummary = "";
+
+      const optMatch = text.match(/(?:durum\s+)?se[çc]enek(?:ler(?:ine|e)|i)?\s*[:\-]?\s*[“"']?([^“"'.,;]+?)[”"']?\s+ekle\b/i)
+        || text.match(/se[çc]enek\s+ekle\s*[:\-]?\s*[“"']?([^“"'.,;]+?)[”"']?$/i);
+      const isKpiAdd = /(?:^|\s)(?:kp[iı]|g[öo]sterge(?:si)?|[öo]zet\s+kart[ıi]?)(?=\s|$|[.,;!?])/i.test(tLow) && /\bekle\b/i.test(tLow);
+
+      if (optMatch && optMatch[1]) {
+        const newOpt = clip(optMatch[1].replace(/\b(seçeneğini|secenegini|seçeneği|secenegi|olarak)\b/gi, "").trim(), 30);
+        let statusField = curFields.find((f) => f && !f.hidden && f.type === "status");
+        if (!statusField) {
+          statusField = { key: "durum_asamasi", label: "Aşama", type: "status", options: ["Açık", "Tamamlandı"] };
+          curFields.push(statusField);
+        }
+        const opts = Array.isArray(statusField.options) ? [...statusField.options] : ["Açık", "Tamamlandı"];
+        if (newOpt && opts.length < 8 && !opts.some((o) => o.toLocaleLowerCase("tr") === newOpt.toLocaleLowerCase("tr"))) {
+          opts.push(newOpt.charAt(0).toLocaleUpperCase("tr") + newOpt.slice(1));
+        }
+        statusField.options = opts.slice(0, 8);
+        evolvedLabel = newOpt || "Seçenek";
+        const nextVer = (target.version || 1) + 1;
+        q("UPDATE dot_modules SET schema_json=?, version=?, updated=? WHERE id=?").run(JSON.stringify(curFields), nextVer, nowSql(), target.id);
+        q("UPDATE dot_agents SET version=version+1, updated=? WHERE id=?").run(nowSql(), a.id);
+        audit(user.id, a.id, "self_evolve", `Durum seçeneği eklendi: ${target.title} v${nextVer} (+${evolvedLabel})`);
+        evolveSummary = `durum seçeneklerine “${evolvedLabel}” ekledim`;
+      } else if (isKpiAdd) {
+        const op = /tutar|toplam\s+(?:tutar|hacim|ciro|gelir|gider|maliyet)|hacim|₺|tl/i.test(tLow)
+          ? "sum"
+          : /a[çc][ıi]k|bekleyen|aktif/i.test(tLow)
+            ? "open"
+            : "count";
+        const cleanedKpi = clip(text.replace(/(?:^|\s)(?:modülüne|modulune|kp[iı]|göstergesi|gostergesi|gösterge|gosterge|ekle|özet|ozet|kartı|karti|lütfen)(?=\s|$|[.,;!?])/gi, " ").replace(/\s+/g, " ").trim(), 36);
+        const kpiLabel = cleanedKpi
+          ? cleanedKpi.charAt(0).toLocaleUpperCase("tr") + cleanedKpi.slice(1)
+          : (op === "sum" ? "Toplam Tutar" : op === "open" ? "Açık İşlem" : "Toplam Kayıt");
+        if (curKpis.length < 4 && !curKpis.some((k) => k.label.toLocaleLowerCase("tr") === kpiLabel.toLocaleLowerCase("tr"))) {
+          curKpis.push({ label: kpiLabel, op });
+        } else if (curKpis.length >= 4) {
+          curKpis[curKpis.length - 1] = { label: kpiLabel, op };
+        }
+        evolvedLabel = kpiLabel;
+        const nextVer = (target.version || 1) + 1;
+        q("UPDATE dot_modules SET kpis_json=?, version=?, updated=? WHERE id=?").run(JSON.stringify(curKpis), nextVer, nowSql(), target.id);
+        q("UPDATE dot_agents SET version=version+1, updated=? WHERE id=?").run(nowSql(), a.id);
+        audit(user.id, a.id, "self_evolve", `Özet gösterge eklendi: ${target.title} v${nextVer} (+${kpiLabel})`);
+        evolveSummary = `“${kpiLabel}” özet göstergesini ekledim`;
+      } else {
+        const rawField = text.replace(/.*?(modülüne|modulune|ekle|büyüt|geliştir)/i, "").replace(/\b(alanı|alani|alan|kolonu|sütunu|ekleyerek|modülü|geliştir|büyüt)\b/gi, "").trim();
+        const label = clip(rawField, 42) || `Yeni Ölçüm ${curFields.length + 1}`;
+        const key = slugify(label).replace(/-/g, "_");
+        const already = curFields.some((f) => f.key === key);
+        if (!already) {
+          curFields.push({ key, label: label.charAt(0).toUpperCase() + label.slice(1), type: /tarih|termin/i.test(label) ? "date" : /tutar|fiyat|ücret/i.test(label) ? "currency" : /durum|öncelik/i.test(label) ? "status" : "text" });
+        }
+        evolvedLabel = label;
+        const nextVer = (target.version || 1) + 1;
+        q("UPDATE dot_modules SET schema_json=?, version=?, updated=? WHERE id=?").run(JSON.stringify(curFields), nextVer, nowSql(), target.id);
+        q("UPDATE dot_agents SET version=version+1, updated=? WHERE id=?").run(nowSql(), a.id);
+        audit(user.id, a.id, "self_evolve", `Modül büyütüldü: ${target.title} v${nextVer} (+${label})`);
+        evolveSummary = `“${label}” alanını ekledim`;
       }
-      const nextVer = (target.version || 1) + 1;
-      q("UPDATE dot_modules SET schema_json=?, version=?, updated=? WHERE id=?").run(JSON.stringify(curFields), nextVer, nowSql(), target.id);
-      q("UPDATE dot_agents SET version=version+1, updated=? WHERE id=?").run(nowSql(), a.id);
-      audit(user.id, a.id, "self_evolve", `Modül büyütüldü: ${target.title} v${nextVer} (+${label})`);
       const mv = moduleView(q("SELECT * FROM dot_modules WHERE id=?").get(target.id));
-      reply = `“${mv.title}” modülünü geçmiş verilerini bozmadan v${mv.version} sürümüne büyüttüm ve “${label}” alanını ekledim. Güncel yüzey ekranda.`;
-      surface = { kind: "module", moduleId: mv.id, title: `${mv.title} (v${mv.version})`, version: mv.version, kpis: mv.kpis, fields: mv.fields, records: mv.records, evolvedField: label };
+      reply = `“${mv.title}” modülünü geçmiş verilerini bozmadan v${mv.version} sürümüne büyüttüm ve ${evolveSummary}. Güncel yüzey ekranda.`;
+      surface = { kind: "module", moduleId: mv.id, title: `${mv.title} (v${mv.version})`, version: mv.version, kpis: mv.kpis, fields: mv.fields, records: mv.records, evolvedField: evolvedLabel };
       a2ui = normalizeA2UISurface({
         type: "module",
         badge: `Öz-Evrim · v${mv.version}`,
-        title: `${mv.title} (+${label})`,
+        title: `${mv.title} (+${evolvedLabel})`,
         subtitle: reply,
         kpis: mv.kpis,
         items: mv.records.slice(0, 8).map((r) => ({ id: r.id, title: r.title, subtitle: r.created, badge: r.status === "tamamlandi" ? "Tamam" : "Açık", status: r.status, amountKurus: r.amountKurus })),
-        meta: { moduleId: mv.id, version: mv.version, evolvedField: label, fields: mv.fields, records: mv.records }
+        meta: { moduleId: mv.id, version: mv.version, evolvedField: evolvedLabel, fields: mv.fields, records: mv.records }
       });
     } else if (intent.type === "summarize_mail") {
       need(perms.summarize_mail, 403, "Bu Dot için e-posta özetleme yetkisi kapalı.");
@@ -2477,14 +2601,26 @@ export function registerDotFactory({ encKey, decKey, personalChat, db, route, ne
     return { module: moduleView(created), agent: agentView(q("SELECT * FROM dot_agents WHERE id=?").get(a.id), true) };
   });
 
+  route("DELETE", "/api/dot-factory/agents/:id/learning", ({ user, params }) => {
+    const a = ownAgent(user, params.id);
+    const out = resetAgentLearning(db, a.id, user.id);
+    audit(user.id, a.id, "learning_reset", `Asistan öğrenme hafızası sıfırlandı: ${a.name}`);
+    return { ok: true, learning: out.learning || getAgentLearning(db, a.id, user.id), agent: agentView(q("SELECT * FROM dot_agents WHERE id=?").get(a.id), true) };
+  });
+
   route("PATCH", "/api/dot-factory/modules/:mid", ({ user, params, body }) => {
     need(user, 401, "Giriş yapın.");
     const m = q("SELECT * FROM dot_modules WHERE id=? AND owner_id=?").get(params.mid, user.id);
     need(m, 404, "Modül bulunamadı.");
     const title = body?.title !== undefined ? clip(body.title, 90) : m.title;
     need(title.length >= 2, 400, "Modül adı en az 2 karakter olmalı.");
+    const description = body?.description !== undefined ? clip(body.description, 240) : (m.description || "");
     const viewMode = body?.viewMode !== undefined ? cleanViewMode(body.viewMode) : cleanViewMode(m.view_mode);
     const rules = body?.rules !== undefined ? normalizeModuleRules(body.rules) : normalizeModuleRules(jparse(m.rules_json, []));
+    const prevFields = jparse(m.schema_json, []);
+    const nextFields = body?.fields !== undefined ? sanitizeModuleFields(body.fields, prevFields) : prevFields;
+    const prevKpis = jparse(m.kpis_json, []);
+    const nextKpis = body?.kpis !== undefined ? sanitizeModuleKpis(body.kpis) : prevKpis;
     const icon = body?.icon !== undefined ? (String(body.icon || "").replace(/[^a-z0-9-]/gi, "").slice(0, 24) || m.icon) : m.icon;
     const color = body?.color !== undefined && /^#[0-9a-f]{3,6}$/i.test(String(body.color).trim()) ? String(body.color).trim() : m.color;
     const archived = body?.archived !== undefined ? (body.archived ? 1 : 0) : (Number(m.archived) || 0);
@@ -2494,10 +2630,14 @@ export function registerDotFactory({ encKey, decKey, personalChat, db, route, ne
     const customStyle = body?.customStyle && typeof body.customStyle === "object"
       ? { ...(prevCustomStyle && typeof prevCustomStyle === "object" ? prevCustomStyle : {}), ...body.customStyle }
       : (prevCustomStyle && typeof prevCustomStyle === "object" ? prevCustomStyle : {});
-    const nextVer = body?.rules !== undefined ? (Number(m.version) || 1) + 1 : (Number(m.version) || 1);
-    q("UPDATE dot_modules SET title=?, slug=?, view_mode=?, theme_id=?, motion_preset=?, custom_style_json=?, rules_json=?, icon=?, color=?, archived=?, version=?, updated=? WHERE id=? AND owner_id=?")
-      .run(title, slugify(title), viewMode, themeId, motionPreset, JSON.stringify(customStyle), JSON.stringify(rules), icon, color, archived, nextVer, nowSql(), m.id, user.id);
+    const bumped = body?.rules !== undefined || body?.fields !== undefined || body?.kpis !== undefined;
+    const nextVer = bumped ? (Number(m.version) || 1) + 1 : (Number(m.version) || 1);
+    q("UPDATE dot_modules SET title=?, slug=?, description=?, view_mode=?, theme_id=?, motion_preset=?, custom_style_json=?, schema_json=?, kpis_json=?, rules_json=?, icon=?, color=?, archived=?, version=?, updated=? WHERE id=? AND owner_id=?")
+      .run(title, slugify(title), description, viewMode, themeId, motionPreset, JSON.stringify(customStyle), JSON.stringify(nextFields), JSON.stringify(nextKpis), JSON.stringify(rules), icon, color, archived, nextVer, nowSql(), m.id, user.id);
     if (body?.rules !== undefined) audit(user.id, m.agent_id, "rules_updated", clip(`Kurallar güncellendi (${title}): ${rules.length} kural`, 220));
+    if (body?.fields !== undefined || body?.kpis !== undefined) {
+      audit(user.id, m.agent_id, "schema_updated", clip(`Şema/KPI güncellendi (${title}): v${nextVer} · ${nextFields.length} alan · ${nextKpis.length} özet`, 220));
+    }
     if (body?.themeId !== undefined || body?.motionPreset !== undefined || body?.customStyle !== undefined) {
       audit(user.id, m.agent_id, "app_customized", clip(`Görünüm güncellendi (${title}): ${themeId} · ${motionPreset}`, 220));
     }

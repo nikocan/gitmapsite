@@ -137,7 +137,7 @@
 <link rel="stylesheet" href="spectrum/field-sales.css?v=9.43.1">
 <link rel="stylesheet" href="spectrum/agent-mobile-3d.css?v=9.43.1">
 <link rel="stylesheet" href="spectrum/agent-cloud-mobile.css?v=9.14.0">
-<link rel="stylesheet" href="spectrum/agent-phone-studio.css?v=9.15.0">
+<link rel="stylesheet" href="spectrum/agent-phone-studio.css?v=9.49.0">
 <link rel="stylesheet" href="spectrum/assistant-ecosystem.css?v=9.12.0">
 <link rel="stylesheet" href="spectrum/dot-factory.css?v=9.15.0">
 <link rel="stylesheet" href="spectrum/admin-command-studio.css?v=7.10.0">
@@ -166,8 +166,8 @@
 <script src="spectrum/dot.js?v=9.45.0"></script>
 <script src="spectrum/field-sales.js?v=9.9.0"></script>
 <script src="spectrum/agent-mobile-3d.js?v=9.24.0"></script>
-<script src="spectrum/agent-cloud-mobile.js?v=7.11.0"></script>
-<script src="spectrum/agent-phone-studio.js?v=9.15.0"></script>
+<script src="spectrum/agent-cloud-mobile.js?v=9.49.0"></script>
+<script src="spectrum/agent-phone-studio.js?v=9.49.0"></script>
 <script src="spectrum/assistant-ecosystem.js?v=9.12.0"></script>
 <script src="spectrum/agent-mcp-actions.js?v=9.37.0"></script>
 <script src="spectrum/dot-factory.js?v=9.38.0"></script>
@@ -342,8 +342,15 @@ const ContentReportDialog=p=>React.createElement(getGmDlLegal().ContentReportDia
 const AdminComplianceReports=p=>React.createElement(getGmDlLegal().AdminComplianceReports,p);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.48.0";
+const VERSION="9.49.0";
 const CHANGELOG=[
+ {v:"9.49.0",date:"2026-12-20",items:[
+  "Asistan içi mini uygulama özelleştirme penceresi 3 sekmeye (Görünüm · Alanlar · Özetler) genişletildi; geçmiş veriyi silmeden alan ekleme, sıralama, gizleme, durum seçenekleri ve KPI düzenleme eklendi.",
+  "Bağlı Stüdyo uygulamaları için nonce doğrulamalı güvenli postMessage veri köprüsü (window.GitmappAgent) ve doğrudan Stüdyo’da Düzenle kısayolu eklendi.",
+  "Onaylı modül web yayınları modülün temasını ve özel alanlarını yansıtacak şekilde yenilendi; hız sınırlı ve honeypot korumalı canlı form kayıt ucu (/api/dot-pages/:slug/submit) ile aynı adreste yeniden yayınlama eklendi.",
+  "Asistan Kimlik ve Görünüm düzenleyicisine rol, kişilik talimatı, konuşma tonu, kapsam, proaktif öneri anahtarı, 3B atmosfer, 50 etkileşimli telefon teması, öğrenen hafıza sıfırlama ve şifreli beceri yönetimi eklendi.",
+  "Kurulum sekmesine 6 maddelik Kullanıma Hazırlık Kontrol Listesi ve tek tıkla Tüm Modülleri Şimdi Test Et özelliği eklendi."
+ ]},
  {v:"9.48.0",date:"2026-12-19",items:[
   "Eklentiler (Bağlantılar ve MCP) ekranı Claude Duet sadeliğinde tek yuvarlak yüzeyli, ince satır çizgili ve sade durumlu gruplu listeye dönüştürüldü.",
   "Tüm kabuk tablolarında ve tablo içi düğmelerde ortak koruma eklendi: tek yatay ayırıcı, en az 44px satır yüksekliği, mobilde yatay taşma ve düğme sıkışmasına karşı güvenli kaydırma/boyutlama."
@@ -2074,7 +2081,7 @@ function deployProfile(repo,pkg){
 <script src="spectrum/seven-tools.js?v=9.43.0"></script>
 <script src="spectrum/studio-delivery.js?v=9.24.0"></script>
 <script src="spectrum/project-qr.js?v=9.33.0"></script>
-<script src="spectrum/mobile-lab.js?v=9.33.0"></script>
+<script src="spectrum/mobile-lab.js?v=9.49.0"></script>
 <script src="spectrum/seven-studio.js?v=9.46.0"></script>
 <script src="spectrum/seven-catalog.js?v=9.41.0"></script><script src="spectrum/start-showcase.js?v=9.29.0"></script>
 <script src="spectrum/seven-pages.js?v=9.46.0"></script>

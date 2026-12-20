@@ -4,7 +4,7 @@ import { randomBytes, randomUUID, scryptSync, timingSafeEqual } from "node:crypt
 import vm from "node:vm";
 import { DatabaseSync } from "node:sqlite";
 
-import { registerPersonalAgentMobileApp } from "./personal-agent-mobile-app.mjs";
+import { registerPersonalAgentMobileApp, injectAssistantBridgeScript } from "./personal-agent-mobile-app.mjs";
 import { unpackZip } from "./mobile-packager.mjs";
 
 function makeRes() {
@@ -1046,6 +1046,91 @@ test("personal-agent-mobile-app v9.26.2 Figma mobil UI/UX: bütünleşik tema, y
   // 5) Gömülü script sözdizimi temiz
   new vm.Script(sbJs, { filename: "springboard.js" });
 });
+
+test("v9.45.0 Faz 1 & 2: window.GitmappAgent köprü enjeksiyonu, linked-apps render izinleri ve mobil şema/KPI düzenleme", async () => {
+  const bridged = injectAssistantBridgeScript("<!doctype html><html><head><title>App</title></head><body>Hi</body></html>", {
+    bridgeNonce: "nonce_abc123",
+    appId: "APP1",
+    agentId: "AG1",
+    moduleId: "MOD1",
+  });
+  assert.ok(bridged.includes("window.GitmappAgent"));
+  assert.ok(bridged.includes("nonce_abc123"));
+  assert.ok(bridged.indexOf("window.GitmappAgent") < bridged.indexOf("</head>"));
+
+  const db = new DatabaseSync(":memory:");
+  db.exec(`
+    CREATE TABLE users (id TEXT PRIMARY KEY, name TEXT, email TEXT, pw_hash TEXT, admin INTEGER DEFAULT 0);
+    CREATE TABLE dot_agents (id TEXT PRIMARY KEY, owner_id TEXT, name TEXT, role_title TEXT, persona TEXT, category TEXT, icon TEXT, accent TEXT, voice_style TEXT, atmosphere TEXT, avatar_url TEXT, style_preset TEXT, connectors_json TEXT, mobile_ui_json TEXT, permissions_json TEXT, active INTEGER DEFAULT 1, version INTEGER DEFAULT 1, assistant_theme TEXT DEFAULT 'aurora', created TEXT, updated TEXT);
+    CREATE TABLE apps (id TEXT PRIMARY KEY, owner_id TEXT, title TEXT, slug TEXT, category TEXT, emoji TEXT, color TEXT, status TEXT, description TEXT, html TEXT);
+    CREATE TABLE dot_agent_linked_apps (id TEXT PRIMARY KEY, agent_id TEXT, app_id TEXT, owner_id TEXT, label TEXT, icon TEXT, color TEXT, created TEXT DEFAULT (datetime('now')));
+  `);
+  db.prepare("INSERT INTO users(id,name,email) VALUES('U1','Sahip','u1@t.dev'),('U2','Yabanci','u2@t.dev')").run();
+  db.prepare("INSERT INTO dot_agents(id,owner_id,name,permissions_json,mobile_ui_json,active) VALUES('AG1','U1','Oti','{\"read_records\":true,\"write_records\":false}','{}',1)").run();
+  db.prepare("INSERT INTO apps(id,owner_id,title,slug,status,html) VALUES('APP1','U1','Klinik App','klinik','draft','<html><head></head><body>Klinik</body></html>')").run();
+  db.prepare("INSERT INTO dot_agent_linked_apps(id,agent_id,app_id,owner_id,label,icon,color) VALUES('L1','AG1','APP1','U1','Klinik','grid','#2563eb')").run();
+
+  const routes = new Map();
+  const route = (method, path, handler) => routes.set(`${method} ${path}`, handler);
+  const need = (cond, status, msg) => { if (!cond) throw Object.assign(new Error(msg), { status }); };
+  const rid = (n = 8) => randomBytes(n).toString("hex").slice(0, n);
+  registerPersonalAgentMobileApp({ db, route, need, rid, secret: "test-secret", siteUrl: "https://gitmapp.test", apiBase: "https://api.gitmapp.test" });
+
+  // Create module linked to APP1
+  const createdMod = await routes.get("POST /api/dot-factory/mobile/:id/modules")({
+    user: { id: "U1" },
+    params: { id: "AG1" },
+    url: new URL("https://api.gitmapp.test/api/dot-factory/mobile/AG1/modules"),
+    body: {
+      title: "Klinik Kayıtlar",
+      fields: [{ key: "hasta", label: "Hasta", type: "text" }, { key: "eski", label: "Eski Not", type: "text" }],
+      kpis: [{ label: "Kayıt", op: "count" }],
+    },
+  });
+  const modId = createdMod.module.id;
+  db.prepare("UPDATE dot_modules SET custom_style_json=? WHERE id=?").run(JSON.stringify({ mobileLabApp: "APP1" }), modId);
+
+  // PATCH module updates description, hides omitted field instead of deleting, updates KPIs
+  const patched = await routes.get("PATCH /api/dot-factory/mobile/:id/modules/:mid")({
+    user: { id: "U1" },
+    params: { id: "AG1", mid: modId },
+    url: new URL("https://api.gitmapp.test/api/dot-factory/mobile/AG1/modules/" + modId),
+    body: {
+      description: "Danışan takip modülü",
+      fields: [{ key: "hasta", label: "Danışan", type: "text" }],
+      kpis: [{ label: "Toplam", op: "count" }, { label: "Hacim", op: "sum" }],
+    },
+  });
+  const pMod = patched.home.modules.find((m) => m.id === modId);
+  assert.equal(pMod.description, "Danışan takip modülü");
+  assert.equal(pMod.fields.find((f) => f.key === "eski")?.hidden, true);
+  assert.deepEqual(pMod.kpiDefs.map((k) => k.op), ["count", "sum"]);
+
+  // Render linked app with bridge
+  const renderRes = await routes.get("GET /api/dot-factory/mobile/:id/linked-apps/:appId/render")({
+    user: { id: "U1" },
+    res: makeRes(),
+    params: { id: "AG1", appId: "APP1" },
+    url: new URL("https://api.gitmapp.test/api/dot-factory/mobile/AG1/linked-apps/APP1/render?format=json&bridge=1&nonce=testNonce99"),
+  });
+  assert.equal(renderRes.ok, true);
+  assert.equal(renderRes.bridged, true);
+  assert.equal(renderRes.linkedModuleId, modId);
+  assert.deepEqual(renderRes.permissions, { read: true, write: false });
+  assert.ok(renderRes.html.includes("window.GitmappAgent"));
+  assert.ok(renderRes.html.includes("testNonce99"));
+
+  // Unauthorized user cannot render linked app
+  await assert.rejects(() => routes.get("GET /api/dot-factory/mobile/:id/linked-apps/:appId/render")({
+    user: { id: "U2" },
+    res: makeRes(),
+    params: { id: "AG1", appId: "APP1" },
+    url: new URL("https://api.gitmapp.test/api/dot-factory/mobile/AG1/linked-apps/APP1/render?format=json&bridge=1&nonce=x"),
+  }), /403|yetki|404/i);
+
+  db.close();
+});
+
 
 
 

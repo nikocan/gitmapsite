@@ -1,6 +1,6 @@
 // Kişisel Ajan Bulut Sürekliliği, Mobil Kurulabilir PWA + QR Paketi,
 // Onaylı Anlık Web Yayını, Ajan Merkezi Eşitleme ve Çift Yönlü Beceri Öğrenme (v7.3.0)
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { nextHubRun, validTimeZone, HUB_TIME_ZONE } from "./hub-schedule.mjs";
 import { renderQrSvg } from "./qr-svg.mjs";
 import { newPushKey, pushSubscription, sendDotPush } from "./dot-push.mjs";
@@ -20,6 +20,7 @@ import T from "../skills/agent-templates.js";
 import business from "../skills/business.js";
 import { renderPersonalAgentMobileAppHtml } from "./personal-agent-mobile-app.mjs";
 import { agentAndroidPackageId } from "./mobile-packager.mjs";
+import { ASSISTANT_THEMES, APP_MOTION_PRESETS, runAssistantAppSelfTest, buildGitmappReleaseNote } from "./dot-factory.mjs";
 
 const clip = (v, n) => String(v ?? "").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "").slice(0, n);
 const jparse = (s, fb) => { try { return JSON.parse(s || ""); } catch { return fb; } };
@@ -72,14 +73,73 @@ function atmosphereTheme(atmosphere) {
   return { id: found.id, accent: found.accent, c2: found.colors[1] || found.accent };
 }
 
-export function buildPublishedWebPageHtml({ title = "Kişisel Ajan Vitrini", agentName = "Kişisel Ajan", roleTitle = "Akıllı Asistan", atmosphere = "aurora", requestText = "", highlights = [], modules = [] }) {
+export function buildPublishedWebPageHtml({
+  title = "Kişisel Ajan Vitrini",
+  agentName = "Kişisel Ajan",
+  roleTitle = "Akıllı Asistan",
+  atmosphere = "aurora",
+  themeId = "",
+  motionPreset = "calm",
+  description = "",
+  requestText = "",
+  highlights = [],
+  modules = [],
+  fields = [],
+  submitUrl = "",
+  submitToken = "",
+}) {
   const theme = atmosphereTheme(atmosphere);
+  const modTheme = themeId ? ASSISTANT_THEMES.find((t) => t.id === themeId) : null;
+  const pal = modTheme
+    ? {
+        bg: modTheme.bg,
+        surf: modTheme.surface,
+        txt: modTheme.ink,
+        mut: modTheme.muted,
+        acc: modTheme.accent,
+        acc2: modTheme.accent2,
+        isLight: modTheme.mode === "light",
+      }
+    : {
+        bg: "#090d18",
+        surf: "#12192b",
+        txt: "#f8fafc",
+        mut: "#cbd5e1",
+        acc: theme.accent,
+        acc2: theme.c2,
+        isLight: false,
+      };
+  const safeMotion = APP_MOTION_PRESETS.some((p) => p.id === motionPreset) ? motionPreset : "calm";
+  const lineCol = pal.isLight ? "rgba(15,23,42,0.14)" : "rgba(148,163,184,0.22)";
+  const itemBg = pal.isLight ? "rgba(15,23,42,0.035)" : "rgba(15,23,42,0.55)";
+  const inputBg = pal.isLight ? "#ffffff" : "#0b1120";
+  const badgeBg = pal.isLight ? "rgba(15,23,42,0.06)" : "rgba(56,189,248,0.14)";
+  const badgeInk = pal.isLight ? pal.txt : "#bae6fd";
+  const btnInk = "#ffffff";
   const safeTitle = esc(clipPlainText(title, 90) || "Kişisel Ajan Vitrini");
   const safeAgent = esc(clipPlainText(agentName, 60) || "Kişisel Ajan");
   const safeRole = esc(clipPlainText(roleTitle, 90) || "Akıllı Yapay Zekâ Asistanı");
-  const safeDesc = esc(clipPlainText(requestText, 240) || `${safeAgent} ile doğrudan iletişim ve talep akışı.`);
+  const safeDesc = esc(clipPlainText(description || requestText, 240) || `${safeAgent} ile doğrudan iletişim ve talep akışı.`);
   const hlList = (Array.isArray(highlights) && highlights.length ? highlights : ["320px+ mobil uyumlu akış", "Otomatik CRM & Talep kaydı", "Anında geri dönüş bildirimi"]).slice(0, 6);
   const modList = (Array.isArray(modules) ? modules : []).slice(0, 4);
+  const customFields = (Array.isArray(fields) ? fields : []).filter((f) => f && f.key && f.label && !f.hidden).slice(0, 8);
+  const cleanSubUrl = String(submitUrl || "");
+  const hasLiveSubmit = Boolean(submitToken && (/^https?:\/\//i.test(cleanSubUrl) || cleanSubUrl.startsWith("/")));
+  const submitUrlJson = JSON.stringify(hasLiveSubmit ? cleanSubUrl : "").replace(/</g, "\\u003c");
+  const submitTokJson = JSON.stringify(hasLiveSubmit ? String(submitToken) : "").replace(/</g, "\\u003c");
+  const customFieldKeysJson = JSON.stringify(customFields.map((f) => String(f.key))).replace(/</g, "\\u003c");
+
+  const renderFieldHtml = (f) => {
+    const fKey = esc(clipPlainText(f.key, 40));
+    const fLabel = esc(clipPlainText(f.label, 50));
+    if (f.type === "status" && Array.isArray(f.options) && f.options.length) {
+      const opts = f.options.slice(0, 8).map((o) => `<option value="${esc(clipPlainText(o, 30))}">${esc(clipPlainText(o, 30))}</option>`).join("");
+      return `<label>${fLabel}<select name="cf_${fKey}" aria-label="${fLabel}"><option value="">Seçiniz…</option>${opts}</select></label>`;
+    }
+    const iType = f.type === "number" || f.type === "currency" ? "number" : f.type === "date" ? "date" : "text";
+    const stepAttr = f.type === "currency" ? ' step="0.01"' : "";
+    return `<label>${fLabel}<input type="${iType}"${stepAttr} name="cf_${fKey}" aria-label="${fLabel}" placeholder="${fLabel}"></label>`;
+  };
 
   return `<!DOCTYPE html>
 <html lang="tr">
@@ -87,29 +147,34 @@ export function buildPublishedWebPageHtml({ title = "Kişisel Ajan Vitrini", age
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>${safeTitle} · ${safeAgent}</title>
-<meta name="theme-color" content="${theme.accent}">
+<meta name="theme-color" content="${esc(pal.acc)}">
 <style>
-  :root{--bg:#090d18;--surf:#12192b;--line:rgba(148,163,184,0.22);--txt:#f8fafc;--mut:#cbd5e1;--acc:${theme.accent};--acc2:${theme.c2}}
+  :root{--bg:${esc(pal.bg)};--surf:${esc(pal.surf)};--line:${lineCol};--txt:${esc(pal.txt)};--mut:${esc(pal.mut)};--acc:${esc(pal.acc)};--acc2:${esc(pal.acc2)}}
   *{box-sizing:border-box}
-  body{margin:0;min-height:100vh;font:15px/1.6 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--txt);background:radial-gradient(circle at 20% 10%,rgba(56,189,248,0.16),transparent 46%),radial-gradient(circle at 85% 15%,rgba(129,140,248,0.14),transparent 42%),var(--bg);padding:20px 16px 56px}
+  body{margin:0;min-height:100vh;font:15px/1.6 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--txt);background:var(--bg);padding:20px 16px 56px}
   .wrap{max-width:860px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
   .hero,.card{background:var(--surf);border:1px solid var(--line);border-radius:18px;padding:24px}
-  .badge{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;font-size:12px;font-weight:700;background:rgba(56,189,248,0.14);border:1px solid rgba(56,189,248,0.38);color:#bae6fd}
+  body[data-motion="spring"] .card{transition:transform .28s cubic-bezier(.22,1,.36,1)}
+  body[data-motion="spring"] .card:hover{transform:translateY(-2px)}
+  .badge{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;font-size:12px;font-weight:700;background:${badgeBg};border:1px solid var(--line);color:${badgeInk}}
   h1{margin:12px 0 8px;font-size:clamp(24px,4vw,36px);line-height:1.15;letter-spacing:-0.02em}
   p{margin:0;color:var(--mut)}
   .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
-  .item{padding:14px 16px;border-radius:12px;border:1px solid var(--line);background:rgba(15,23,42,0.55)}
+  .item{padding:14px 16px;border-radius:12px;border:1px solid var(--line);background:${itemBg}}
   .item b{display:block;margin-bottom:4px;font-size:14.5px}
   form{display:flex;flex-direction:column;gap:12px}
   label{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600;color:var(--mut)}
-  input,textarea{width:100%;min-height:44px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:#0b1120;color:var(--txt);font:15px/1.4 inherit}
+  input,textarea,select{width:100%;min-height:44px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:${inputBg};color:var(--txt);font:15px/1.4 inherit}
   textarea{min-height:92px;resize:vertical}
-  button{min-height:46px;padding:12px 18px;border-radius:12px;border:0;background:linear-gradient(135deg,var(--acc),var(--acc2));color:#061224;font:700 15px/1 inherit;cursor:pointer}
-  .ok{padding:12px 14px;border-radius:12px;background:rgba(16,185,129,0.15);border:1px solid rgba(16,185,129,0.45);color:#a7f3d0;font-weight:600;display:none}
+  .hp{position:absolute;left:-9999px;opacity:0;pointer-events:none;width:1px;height:1px}
+  button{min-height:46px;padding:12px 18px;border-radius:12px;border:0;background:linear-gradient(135deg,var(--acc),var(--acc2));color:${btnInk};font:700 15px/1 inherit;cursor:pointer}
+  button:disabled{opacity:.65;cursor:wait}
+  .ok{padding:12px 14px;border-radius:12px;background:rgba(16,185,129,0.16);border:1px solid rgba(16,185,129,0.45);color:${pal.isLight ? "#065f46" : "#a7f3d0"};font-weight:600;display:none}
+  .err{padding:12px 14px;border-radius:12px;background:rgba(239,68,68,0.14);border:1px solid rgba(239,68,68,0.45);color:${pal.isLight ? "#991b1b" : "#fecaca"};font-weight:600;display:none}
   @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
-<body>
+<body data-theme="${esc(themeId || "default")}" data-motion="${esc(safeMotion)}">
 <main class="wrap">
   <header class="hero">
     <span class="badge">${safeAgent} · ${safeRole}</span>
@@ -125,33 +190,71 @@ export function buildPublishedWebPageHtml({ title = "Kişisel Ajan Vitrini", age
   </section>
   <section class="card" aria-label="Hızlı Talep Formu">
     <h2 style="margin:0 0 6px;font-size:18px">Hızlı Talep ve Bilgi Bırak</h2>
-    <p style="margin-bottom:14px;font-size:13.5px">Form yanıtları ${safeAgent} CRM defterine düzenli olarak kaydedilir.</p>
+    <p style="margin-bottom:14px;font-size:13.5px">Form yanıtları ${safeAgent} kayıt defterine güvenli biçimde iletilir.</p>
     <div id="gm-ok" class="ok" role="status">Talebiniz kaydedildi. ${safeAgent} ekibi en kısa sürede dönüş yapacaktır.</div>
+    <div id="gm-err" class="err" role="alert"></div>
     <form id="gm-lead">
+      <div class="hp" aria-hidden="true"><label>Web siteniz<input name="_hp" tabindex="-1" autocomplete="off"></label></div>
       <label>Adınız Soyadınız<input name="name" required aria-label="Adınız Soyadınız" placeholder="Örn. Ayşe Yılmaz"></label>
       <label>İletişim (E-posta veya Telefon)<input name="contact" required aria-label="İletişim bilgisi" placeholder="ornek@firma.com"></label>
+      ${customFields.map(renderFieldHtml).join("\n      ")}
       <label>Notunuz / İhtiyacınız<textarea name="note" aria-label="İhtiyaç veya notunuz" placeholder="Kısaca ihtiyacınızı yazın..."></textarea></label>
-      <button type="submit">Talebi Gönder</button>
+      <button type="submit" id="gm-submit">Talebi Gönder</button>
     </form>
   </section>
 </main>
 <script>
-document.getElementById("gm-lead").addEventListener("submit", async function(e){
-  e.preventDefault();
-  var fd = new FormData(e.target);
-  var item = { name: String(fd.get("name")||""), contact: String(fd.get("contact")||""), note: String(fd.get("note")||""), at: new Date().toISOString() };
-  try {
-    if (window.GitmappDB && window.GitmappDB.set) {
-      await window.GitmappDB.set("lead_" + Date.now(), item);
-    } else {
-      var list = JSON.parse(localStorage.getItem("gm_agent_leads") || "[]");
-      list.push(item);
-      localStorage.setItem("gm_agent_leads", JSON.stringify(list.slice(-50)));
+(function(){
+  var SUBMIT_URL = ${submitUrlJson};
+  var SUBMIT_TOKEN = ${submitTokJson};
+  var FIELD_KEYS = ${customFieldKeysJson};
+  var form = document.getElementById("gm-lead");
+  var okEl = document.getElementById("gm-ok");
+  var errEl = document.getElementById("gm-err");
+  var btn = document.getElementById("gm-submit");
+  form.addEventListener("submit", async function(e){
+    e.preventDefault();
+    okEl.style.display = "none";
+    errEl.style.display = "none";
+    var fd = new FormData(form);
+    var data = {};
+    for (var i = 0; i < FIELD_KEYS.length; i++) {
+      var k = FIELD_KEYS[i];
+      var val = fd.get("cf_" + k);
+      if (val !== null && String(val).trim() !== "") data[k] = String(val).trim();
     }
-  } catch (err) {}
-  e.target.reset();
-  document.getElementById("gm-ok").style.display = "block";
-});
+    var item = { name: String(fd.get("name")||"").trim(), contact: String(fd.get("contact")||"").trim(), note: String(fd.get("note")||"").trim(), data: data, _hp: String(fd.get("_hp")||"") };
+    if (SUBMIT_URL && SUBMIT_TOKEN) {
+      btn.disabled = true;
+      try {
+        var r = await fetch(SUBMIT_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ token: SUBMIT_TOKEN, name: item.name, contact: item.contact, note: item.note, data: item.data, _hp: item._hp })
+        });
+        var j = await r.json().catch(function(){ return {}; });
+        if (!r.ok) throw new Error(j.error || "Gönderim sırasında bir sorun oluştu.");
+        form.reset();
+        okEl.style.display = "block";
+      } catch (err) {
+        errEl.textContent = (err && err.message) ? err.message : "Bağlantı kurulamadı. Lütfen biraz sonra tekrar deneyin.";
+        errEl.style.display = "block";
+      } finally { btn.disabled = false; }
+      return;
+    }
+    try {
+      if (window.GitmappDB && window.GitmappDB.set) {
+        await window.GitmappDB.set("lead_" + Date.now(), item);
+      } else {
+        var list = JSON.parse(localStorage.getItem("gm_agent_leads") || "[]");
+        list.push(item);
+        localStorage.setItem("gm_agent_leads", JSON.stringify(list.slice(-50)));
+      }
+    } catch (err) {}
+    form.reset();
+    okEl.style.display = "block";
+  });
+})();
 </script>
 </body>
 </html>`;
@@ -331,6 +434,21 @@ export function registerPersonalAgentCloud({
       created TEXT DEFAULT (datetime('now'))
     );
     CREATE INDEX IF NOT EXISTS dot_published_pages_agent ON dot_published_pages(agent_id, created);
+    CREATE INDEX IF NOT EXISTS dot_published_pages_slug ON dot_published_pages(slug);
+  `);
+  const addPubPageColumns = (defs) => {
+    const existing = new Set(q("PRAGMA table_info(dot_published_pages)").all().map((c) => c.name));
+    for (const [col, def] of Object.entries(defs)) {
+      if (!existing.has(col)) db.exec(`ALTER TABLE dot_published_pages ADD COLUMN ${col} ${def}`);
+    }
+  };
+  addPubPageColumns({
+    module_id: "TEXT NOT NULL DEFAULT ''",
+    submit_token: "TEXT NOT NULL DEFAULT ''",
+    accept_submissions: "INTEGER NOT NULL DEFAULT 1",
+    submission_count: "INTEGER NOT NULL DEFAULT 0",
+  });
+  db.exec(`
 
     CREATE TABLE IF NOT EXISTS dot_ecosystem_skill_queue (
       id TEXT PRIMARY KEY,
@@ -674,44 +792,86 @@ export function registerPersonalAgentCloud({
 
   function publishApprovedWebPage({ user, approval, payload = {} }) {
     const a = ownAgent(user, approval.agent_id);
-    const title = clipPlainText(payload.previewTitle || approval.summary || `${a.name} Vitrini`, 80) || `${a.name} Vitrini`;
-    const slugHint = slugify(payload.previewSlug || title);
+    const moduleId = payload.moduleId ? String(payload.moduleId).trim() : "";
+    const targetMod = moduleId
+      ? q("SELECT * FROM dot_modules WHERE id=? AND agent_id=? AND owner_id=?").get(moduleId, a.id, user.id)
+      : null;
+    const existingPage = targetMod
+      ? q("SELECT * FROM dot_published_pages WHERE agent_id=? AND module_id=? AND owner_id=? ORDER BY created DESC LIMIT 1").get(a.id, targetMod.id, user.id)
+      : null;
+
+    const title = clipPlainText(payload.previewTitle || targetMod?.title || approval.summary || `${a.name} Vitrini`, 80) || `${a.name} Vitrini`;
+    const slugHint = existingPage?.slug || slugify(payload.previewSlug || title);
+    const submitToken = existingPage?.submit_token || randomBytes(12).toString("hex");
     const theme = atmosphereTheme(a.atmosphere);
-    const mods = q("SELECT title, kind, version FROM dot_modules WHERE agent_id=? ORDER BY created ASC").all(a.id);
-    const html = buildPublishedWebPageHtml({
+    const modThemeId = targetMod?.theme_id || "";
+    const modTheme = modThemeId ? ASSISTANT_THEMES.find((t) => t.id === modThemeId) : null;
+    const modMotion = targetMod?.motion_preset || "calm";
+    const modDesc = targetMod?.description || "";
+    const modFields = targetMod ? jparse(targetMod.schema_json, []).filter((f) => f && !f.hidden) : [];
+    const mods = q("SELECT title, kind, version FROM dot_modules WHERE agent_id=? AND COALESCE(archived,0)=0 ORDER BY created ASC").all(a.id);
+
+    const cleanApi = String(apiBase || "").replace(/\/$/, "");
+    let appId = existingPage?.app_id || null;
+    let slug = slugHint;
+    let liveUrl = existingPage?.live_url || `${String(siteUrl).replace(/\/$/, "")}/#dot-fabrika?agent=${encodeURIComponent(a.id)}`;
+
+    const renderHtml = (finalSlug) => buildPublishedWebPageHtml({
       title,
       agentName: a.name,
       roleTitle: a.role_title,
       atmosphere: a.atmosphere,
+      themeId: modThemeId,
+      motionPreset: modMotion,
+      description: modDesc,
       requestText: payload.request || approval.summary,
       highlights: ["320px+ mobil uyumlu", "Otomatik CRM/Talep formu", "Gitmapp onay kalkanıyla yayınlandı"],
-      modules: mods,
+      modules: targetMod ? [{ title: targetMod.title, kind: targetMod.kind, version: targetMod.version }] : mods,
+      fields: modFields,
+      submitUrl: `${cleanApi}/api/dot-pages/${encodeURIComponent(finalSlug)}/submit`,
+      submitToken,
     });
 
-    let appId = null;
-    let slug = slugHint;
-    let liveUrl = `${String(siteUrl).replace(/\/$/, "")}/#dot-fabrika?agent=${encodeURIComponent(a.id)}`;
     if (typeof publishApp === "function") {
       const pubOut = publishApp({
         user,
         title,
         slugHint,
-        color: theme.accent,
-        html,
-        description: `${a.name} kişisel ajanının insan onayıyla yayınladığı sayfa`,
+        existingAppId: existingPage?.app_id || null,
+        existingSlug: existingPage?.slug || null,
+        color: modTheme?.accent || theme.accent,
+        html: renderHtml(slugHint),
+        description: modDesc || `${a.name} kişisel ajanının insan onayıyla yayınladığı sayfa`,
       });
       if (pubOut?.slug) {
-        appId = pubOut.appId || null;
+        appId = pubOut.appId || appId;
         slug = pubOut.slug;
         liveUrl = pubOut.liveUrl || `https://${appHost}/${slug}`;
+        if (slug !== slugHint) {
+          publishApp({
+            user,
+            title,
+            slugHint: slug,
+            existingAppId: appId,
+            existingSlug: slug,
+            color: modTheme?.accent || theme.accent,
+            html: renderHtml(slug),
+            description: modDesc || `${a.name} kişisel ajanının insan onayıyla yayınladığı sayfa`,
+          });
+        }
       }
     }
 
-    const pageId = "PG" + rid(8).toUpperCase();
     const stamp = nowSql(now());
-    q(`INSERT INTO dot_published_pages(id, owner_id, agent_id, approval_id, app_id, slug, title, live_url, created)
-       VALUES(?,?,?,?,?,?,?,?,?)`)
-      .run(pageId, user.id, a.id, approval.id, appId, slug, title, liveUrl, stamp);
+    let pageId = existingPage?.id || ("PG" + rid(8).toUpperCase());
+    if (existingPage) {
+      q(`UPDATE dot_published_pages SET approval_id=?, app_id=?, slug=?, title=?, live_url=?, submit_token=?, accept_submissions=1 WHERE id=?`)
+        .run(approval.id, appId, slug, title, liveUrl, submitToken, pageId);
+    } else {
+      q(`INSERT INTO dot_published_pages(id, owner_id, agent_id, module_id, approval_id, app_id, slug, title, live_url, submit_token, accept_submissions, submission_count, created)
+         VALUES(?,?,?,?,?,?,?,?,?,?,1,0,?)`)
+        .run(pageId, user.id, a.id, targetMod?.id || "", approval.id, appId, slug, title, liveUrl, submitToken, stamp);
+    }
     q("UPDATE dot_agents SET last_heartbeat=?, updated=? WHERE id=?").run(stamp, stamp, a.id);
 
     return {
@@ -720,11 +880,239 @@ export function registerPersonalAgentCloud({
       slug,
       title,
       liveUrl,
+      moduleId: targetMod?.id || "",
+      updatedExisting: Boolean(existingPage),
       manifestUrl: appId ? `https://${appHost}/${slug}/manifest.webmanifest` : "",
     };
   }
 
   // ==================== HTTP UÇ NOKTALARI ====================
+
+  const webFormRate = new Map();
+  function checkWebFormRate(req) {
+    const ip = String(req?.headers?.["x-forwarded-for"] || req?.socket?.remoteAddress || "local").split(",")[0].trim().slice(0, 64);
+    const t = now();
+    const hourAgo = t - 3600_000;
+    const hits = (webFormRate.get(ip) || []).filter((ts) => ts > hourAgo);
+    if (hits.length >= 20) return false;
+    hits.push(t);
+    webFormRate.set(ip, hits);
+    if (webFormRate.size > 5000) {
+      for (const [k, arr] of webFormRate) if (!arr.some((ts) => ts > hourAgo)) webFormRate.delete(k);
+    }
+    return true;
+  }
+
+  // Herkese açık yazma-odaklı web formu alım ucu (asla kayıt okumaz/döndürmez)
+  route("POST", "/api/dot-pages/:slug/submit", ({ req, params, body }) => {
+    const slug = slugify(params.slug || "");
+    const page = q("SELECT * FROM dot_published_pages WHERE slug=? AND COALESCE(accept_submissions,1)=1 ORDER BY created DESC LIMIT 1").get(slug);
+    need(page, 404, "Bu sayfa bulunamadı veya form gönderimine kapalı.");
+    need(checkWebFormRate(req), 429, "Çok fazla gönderim yapıldı. Lütfen daha sonra tekrar deneyin.");
+
+    if (String(body?._hp || "").trim().length > 0) {
+      return { ok: true };
+    }
+
+    const givenTok = Buffer.from(String(body?.token || ""), "utf8");
+    const realTok = Buffer.from(String(page.submit_token || ""), "utf8");
+    const tokValid = givenTok.length > 0 && givenTok.length === realTok.length && timingSafeEqual(givenTok, realTok);
+    need(tokValid, 403, "Form doğrulama anahtarı geçersiz.");
+
+    const name = clipPlainText(body?.name || "", 120);
+    need(name.length >= 2, 400, "Ad soyad alanı en az 2 karakter olmalı.");
+    const contact = clipPlainText(body?.contact || "", 120);
+    const note = clipPlainText(body?.note || "", 600);
+    const rawData = body?.data && typeof body.data === "object" && !Array.isArray(body.data) ? body.data : {};
+    const cleanData = { iletisim: contact, ...(note ? { not: note } : {}) };
+    let extraCount = 0;
+    for (const [k, v] of Object.entries(rawData)) {
+      if (extraCount >= 16) break;
+      const ck = slugify(k).replace(/-/g, "_").slice(0, 40);
+      if (!ck) continue;
+      cleanData[ck] = clipPlainText(String(v ?? ""), 240);
+      extraCount++;
+    }
+
+    let mod = page.module_id
+      ? q("SELECT * FROM dot_modules WHERE id=? AND agent_id=? AND owner_id=? AND COALESCE(archived,0)=0").get(page.module_id, page.agent_id, page.owner_id)
+      : null;
+    if (!mod) {
+      mod = q("SELECT * FROM dot_modules WHERE agent_id=? AND owner_id=? AND COALESCE(archived,0)=0 ORDER BY created ASC LIMIT 1").get(page.agent_id, page.owner_id);
+    }
+    if (!mod) {
+      const modId = "DM" + rid(8).toUpperCase();
+      const stamp = nowSql(now());
+      q(`INSERT INTO dot_modules(id, owner_id, agent_id, slug, title, kind, description, schema_json, kpis_json, version, created, updated)
+         VALUES(?,?,?,?,?,'crm',?,?,?,1,?,?)`)
+        .run(modId, page.owner_id, page.agent_id, "web-form-talepleri", "Web Form Talepleri", "Yayınlanan web sayfalarından gelen kayıtlar", JSON.stringify([{ key: "iletisim", label: "İletişim", type: "text" }, { key: "not", label: "Not", type: "text" }]), JSON.stringify([{ label: "Toplam Talep", op: "count" }, { label: "Açık", op: "open" }]), stamp, stamp);
+      mod = q("SELECT * FROM dot_modules WHERE id=?").get(modId);
+    }
+
+    const recId = "DR" + rid(8).toUpperCase();
+    const stamp = nowSql(now());
+    const recTitle = clipPlainText(`${name}${contact ? " · " + contact : ""}`, 160);
+    q(`INSERT INTO dot_records(id, owner_id, module_id, agent_id, title, status, amount_kurus, data_json, source, archived, created, updated)
+       VALUES(?,?,?,?,?,'acik',0,?, 'web_form',0,?,?)`)
+      .run(recId, page.owner_id, mod.id, page.agent_id, recTitle, JSON.stringify(cleanData), stamp, stamp);
+    q("UPDATE dot_published_pages SET submission_count=COALESCE(submission_count,0)+1 WHERE id=?").run(page.id);
+
+    try {
+      q("INSERT INTO dot_factory_audit(owner_id, agent_id, kind, summary) VALUES(?,?,?,?)")
+        .run(page.owner_id, page.agent_id, "web_form_record", clip(`Web formundan yeni kayıt geldi (${page.title})`, 220));
+    } catch {}
+    try {
+      emitNotice?.(page.owner_id, {
+        id: "wform_" + recId,
+        kind: "personal_agent",
+        priority: "normal",
+        title: `Yeni Web Talebi · ${page.title}`,
+        summary: `“${mod.title}” uygulamasına yeni bir form kaydı eklendi.`,
+        refKind: "dot_agent",
+        refId: page.agent_id,
+      });
+    } catch {}
+    return { ok: true, id: recId };
+  });
+
+  function computeReadiness(a) {
+    const ownerId = a.owner_id;
+    const mods = q("SELECT * FROM dot_modules WHERE agent_id=? AND owner_id=? AND COALESCE(archived,0)=0 ORDER BY created ASC").all(a.id, ownerId);
+    const mobileUi = normalizeMobileUi(jparse(a.mobile_ui_json, {}), { category: a.category, name: a.name, goal: a.persona });
+    const perms = jparse(a.permissions_json, {});
+    const identityOk = String(a.name || "").trim().length >= 2 && Boolean(mobileUi.greeting) && Boolean(String(a.role_title || a.persona || "").trim());
+
+    const testedCount = mods.filter((m) => jparse(m.test_report_json, null)?.passed === true).length;
+    const modulesOk = mods.length > 0 && testedCount === mods.length;
+
+    let linkedCount = 0;
+    let linkedReady = 0;
+    try {
+      const linkedRows = q(`
+        SELECT a.html FROM dot_agent_linked_apps l
+        JOIN apps a ON a.id = l.app_id
+        WHERE l.agent_id=? AND a.owner_id=?
+      `).all(a.id, ownerId);
+      linkedCount = linkedRows.length;
+      linkedReady = linkedRows.filter((r) => String(r.html || "").trim().length > 20).length;
+    } catch {}
+    const linkedOk = linkedCount === 0 || linkedReady === linkedCount;
+
+    const activeRoutines = q("SELECT COUNT(*) n FROM dot_agent_routines WHERE agent_id=? AND enabled=1").get(a.id).n;
+    const cloudOk = a.cloud_active !== 0 && activeRoutines > 0;
+
+    let pendingApprovals = 0;
+    try {
+      pendingApprovals = q("SELECT COUNT(*) n FROM dot_factory_approvals WHERE agent_id=? AND owner_id=? AND status='pending'").get(a.id, ownerId).n;
+    } catch {}
+    const securityLocked = perms.require_approval_external !== false && perms.require_approval_money !== false && perms.require_approval_archive !== false;
+    const securityOk = securityLocked && pendingApprovals === 0;
+
+    const pubPages = q("SELECT COUNT(*) n FROM dot_published_pages WHERE agent_id=? AND owner_id=?").get(a.id, ownerId).n;
+    const distOk = pubPages > 0;
+
+    const items = [
+      {
+        id: "identity",
+        title: "Kimlik & Persona",
+        ok: identityOk,
+        detail: identityOk ? `${a.name} · rol ve karşılama hazır` : "Ad, rol veya karşılama mesajını tamamla",
+        targetTab: "telefon",
+        section: "kimlik",
+      },
+      {
+        id: "modules_tested",
+        title: "Modüller & 5/5 Öz-Test",
+        ok: modulesOk,
+        detail: mods.length === 0 ? "Henüz aktif modül yok" : `${testedCount}/${mods.length} modül testten geçti`,
+        action: mods.length > 0 ? "test_all" : "",
+        targetTab: "araclar",
+      },
+      {
+        id: "linked_apps",
+        title: "Bağlı Stüdyo Uygulamaları",
+        ok: linkedOk,
+        detail: linkedCount === 0 ? "İsteğe bağlı — bağlı proje yok" : `${linkedReady}/${linkedCount} projenin çıktısı hazır`,
+        targetTab: "telefon",
+        section: "gorunum",
+      },
+      {
+        id: "cloud_routines",
+        title: "7/24 Bulut & Rutinler",
+        ok: cloudOk,
+        detail: cloudOk ? `${activeRoutines} aktif rutin çalışıyor` : "En az 1 aktif bulut rutini ekle",
+        targetTab: "bulut",
+      },
+      {
+        id: "security_shield",
+        title: "Güvenlik Kalkanı & Onaylar",
+        ok: securityOk,
+        detail: pendingApprovals > 0 ? `${pendingApprovals} bekleyen onay var` : "Kilitli korumalar aktif · bekleyen onay yok",
+        targetTab: "guvenlik",
+      },
+      {
+        id: "distribution",
+        title: "Canlı Yayın & Kurulum Paketi",
+        ok: distOk,
+        detail: distOk ? `QR/APK/iOS hazır · ${pubPages} canlı web sayfası` : "QR/APK/iOS hazır · henüz canlı web yayını yok",
+        targetTab: "telefon",
+        section: "kurulum",
+      },
+    ];
+    const readyCount = items.filter((i) => i.ok).length;
+    return {
+      agentId: a.id,
+      score: Math.round((readyCount / items.length) * 100),
+      readyCount,
+      totalCount: items.length,
+      moduleCount: mods.length,
+      testedCount,
+      publishedPagesCount: pubPages,
+      items,
+    };
+  }
+
+  route("GET", "/api/dot-factory/agents/:id/readiness", ({ user, params }) => {
+    const a = ownAgent(user, params.id);
+    return computeReadiness(a);
+  });
+
+  route("POST", "/api/dot-factory/agents/:id/test-all", ({ user, params }) => {
+    const a = ownAgent(user, params.id);
+    const mods = q("SELECT * FROM dot_modules WHERE agent_id=? AND owner_id=? AND COALESCE(archived,0)=0 ORDER BY created ASC").all(a.id, user.id);
+    const results = [];
+    const stamp = nowSql(now());
+    for (const m of mods) {
+      const modObj = {
+        id: m.id,
+        title: m.title,
+        description: m.description,
+        viewMode: m.view_mode || "cards",
+        themeId: m.theme_id || "aurora",
+        motionPreset: m.motion_preset || "calm",
+        version: Number(m.version) || 1,
+        fields: jparse(m.schema_json, []),
+        kpis: jparse(m.kpis_json, []),
+      };
+      const report = runAssistantAppSelfTest(modObj);
+      const prevNotes = jparse(m.release_notes_json, []);
+      const notes = Array.isArray(prevNotes) ? prevNotes : [];
+      const releaseNote = notes.length ? notes[0] : buildGitmappReleaseNote(modObj, report);
+      const nextNotes = notes.length ? notes : [releaseNote];
+      q("UPDATE dot_modules SET test_report_json=?, release_notes_json=?, updated=? WHERE id=? AND owner_id=?")
+        .run(JSON.stringify(report), JSON.stringify(nextNotes), stamp, m.id, user.id);
+      results.push({ moduleId: m.id, title: m.title, score: report.score, passed: report.passed, testReport: report, releaseNote });
+    }
+    try {
+      q("INSERT INTO dot_factory_audit(owner_id, agent_id, kind, summary) VALUES(?,?,?,?)")
+        .run(user.id, a.id, "bulk_self_test", clip(`Toplu öz-test: ${results.filter((r) => r.passed).length}/${results.length} modül geçti`, 220));
+    } catch {}
+    return {
+      ok: true,
+      results,
+      readiness: computeReadiness(a),
+    };
+  });
 
   route("GET", "/api/dot-factory/agents/:id/cloud", ({ user, params }) => {
     const a = ownAgent(user, params.id);
@@ -742,7 +1130,8 @@ export function registerPersonalAgentCloud({
       summary: s.summary, patternMd: s.pattern_md, contributed: !!s.contributed, contributionStatus: s.contribution_status || "", created: s.created,
     }));
     const publishedPages = q("SELECT * FROM dot_published_pages WHERE agent_id=? ORDER BY created DESC LIMIT 20").all(a.id).map((p) => ({
-      id: p.id, appId: p.app_id || null, slug: p.slug, title: p.title, liveUrl: p.live_url, created: p.created,
+      id: p.id, appId: p.app_id || null, moduleId: p.module_id || "", slug: p.slug, title: p.title, liveUrl: p.live_url,
+      acceptSubmissions: p.accept_submissions !== 0, submissionCount: Number(p.submission_count) || 0, created: p.created,
     }));
     return {
       cloudActive: a.cloud_active !== 0,

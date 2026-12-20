@@ -41,6 +41,8 @@ import {
   ASSISTANT_THEMES,
   APP_MOTION_PRESETS,
   ASSISTANT_READY_COMMANDS,
+  sanitizeModuleFields,
+  sanitizeModuleKpis,
   runAssistantAppSelfTest,
   buildGitmappReleaseNote,
 } from "./dot-factory.mjs";
@@ -157,6 +159,64 @@ function safeJsonForHtml(obj) {
     .replace(/&/g, "\\u0026")
     .replace(/\u2028/g, "\\u2028")
     .replace(/\u2029/g, "\\u2029");
+}
+
+export function injectAssistantBridgeScript(html, { bridgeNonce = "", appId = "", agentId = "", moduleId = "" } = {}) {
+  const src = String(html || "");
+  if (!bridgeNonce || !src) return src;
+  const cfg = safeJsonForHtml({
+    nonce: String(bridgeNonce).slice(0, 80),
+    appId: String(appId).slice(0, 80),
+    agentId: String(agentId).slice(0, 80),
+    moduleId: String(moduleId).slice(0, 80),
+  });
+  const snippet = `<script>(function(){
+  if (window.GitmappAgent && window.GitmappAgent.__bridged) return;
+  var cfg = ${cfg};
+  var seq = 0;
+  var pending = Object.create(null);
+  function send(action, payload) {
+    return new Promise(function (resolve, reject) {
+      var reqId = "gm_" + (++seq) + "_" + Date.now().toString(36);
+      var timer = setTimeout(function () {
+        if (pending[reqId]) { delete pending[reqId]; reject(new Error("Asistan köprüsü zaman aşımına uğradı.")); }
+      }, 15000);
+      pending[reqId] = { resolve: resolve, reject: reject, timer: timer };
+      try {
+        window.parent.postMessage({ __gmAgentBridge: true, nonce: cfg.nonce, reqId: reqId, action: action, payload: payload || {} }, "*");
+      } catch (err) {
+        clearTimeout(timer);
+        delete pending[reqId];
+        reject(err);
+      }
+    });
+  }
+  window.addEventListener("message", function (ev) {
+    var d = ev && ev.data;
+    if (!d || d.__gmAgentBridgeReply !== true || d.nonce !== cfg.nonce) return;
+    var p = pending[d.reqId];
+    if (!p) return;
+    clearTimeout(p.timer);
+    delete pending[d.reqId];
+    if (d.error) p.reject(new Error(String(d.error)));
+    else p.resolve(d.result);
+  });
+  window.GitmappAgent = {
+    __bridged: true,
+    appId: cfg.appId,
+    agentId: cfg.agentId,
+    moduleId: cfg.moduleId,
+    records: {
+      list: function () { return send("records.list", {}); },
+      add: function (rec) { return send("records.add", rec || {}); },
+      update: function (recordId, patch) { return send("records.update", { recordId: recordId, patch: patch || {} }); }
+    },
+    ask: function (message) { return send("ask", { message: String(message || "") }); }
+  };
+})();</script>`;
+  if (/<\/head>/i.test(src)) return src.replace(/<\/head>/i, `${snippet}\n</head>`);
+  if (/<\/body>/i.test(src)) return src.replace(/<\/body>/i, `${snippet}\n</body>`);
+  return `${snippet}\n${src}`;
 }
 
 function agentSlug(name) {
@@ -3899,6 +3959,7 @@ export function registerPersonalAgentMobileApp({
         version: Number(m.version) || 1,
         fields: Array.isArray(fields) ? fields : [],
         kpis: computedKpis,
+        kpiDefs: sanitizeModuleKpis(kpisDef),
         recordCount: recs.length,
         openCount,
         sumKurus,
@@ -4883,6 +4944,7 @@ export function registerPersonalAgentMobileApp({
 
     const title = body?.title !== undefined ? clipPlainText(body.title, 90) : m.title;
     need(title.length >= 2, 400, "Uygulama adı en az 2 karakter olmalı.");
+    const description = body?.description !== undefined ? clipPlainText(body.description, 240) : (m.description || "");
     const icon = body?.icon !== undefined ? (String(body.icon || "").replace(/[^a-z0-9-]/gi, "").slice(0, 24) || m.icon) : m.icon;
     const color = body?.color !== undefined && /^#[0-9a-f]{3,6}$/i.test(String(body.color).trim()) ? String(body.color).trim() : m.color;
     const viewMode = body?.viewMode !== undefined && ["cards", "table", "board"].includes(body.viewMode) ? body.viewMode : (m.view_mode || "cards");
@@ -4896,16 +4958,27 @@ export function registerPersonalAgentMobileApp({
     const customStyle = body?.customStyle && typeof body.customStyle === "object"
       ? { ...(prevStyle && typeof prevStyle === "object" ? prevStyle : {}), ...body.customStyle }
       : (prevStyle && typeof prevStyle === "object" ? prevStyle : {});
+    const prevFields = jparse(m.schema_json, []);
+    const nextFields = body?.fields !== undefined ? sanitizeModuleFields(body.fields, prevFields) : prevFields;
+    const prevKpis = jparse(m.kpis_json, []);
+    const nextKpis = body?.kpis !== undefined ? sanitizeModuleKpis(body.kpis) : prevKpis;
     const rulesJson = body?.rules !== undefined ? JSON.stringify(normalizeModuleRules(body.rules)) : (m.rules_json || "[]");
     const archived = body?.archived !== undefined ? (body.archived ? 1 : 0) : (Number(m.archived) || 0);
+    const bumped = body?.fields !== undefined || body?.kpis !== undefined || body?.rules !== undefined;
+    const nextVer = bumped ? (Number(m.version) || 1) + 1 : (Number(m.version) || 1);
 
-    q("UPDATE dot_modules SET title=?, slug=?, icon=?, color=?, view_mode=?, theme_id=?, motion_preset=?, custom_style_json=?, rules_json=?, archived=?, updated=datetime('now') WHERE id=? AND agent_id=? AND owner_id=?")
-      .run(title, slugifyMod(title), icon, color, viewMode, themeId, motionPreset, JSON.stringify(customStyle), rulesJson, archived, m.id, a.id, ownerUser.id);
+    q("UPDATE dot_modules SET title=?, slug=?, description=?, icon=?, color=?, view_mode=?, theme_id=?, motion_preset=?, custom_style_json=?, schema_json=?, kpis_json=?, rules_json=?, version=?, archived=?, updated=datetime('now') WHERE id=? AND agent_id=? AND owner_id=?")
+      .run(title, slugifyMod(title), description, icon, color, viewMode, themeId, motionPreset, JSON.stringify(customStyle), JSON.stringify(nextFields), JSON.stringify(nextKpis), rulesJson, nextVer, archived, m.id, a.id, ownerUser.id);
 
     if (archived && hasTableName("dot_factory_audit")) {
       try {
         q("INSERT INTO dot_factory_audit(owner_id, agent_id, kind, summary) VALUES(?,?,?,?)")
           .run(ownerUser.id, a.id, "module_archived", clip(`Uygulama arşivlendi: ${title}`, 240));
+      } catch {}
+    } else if ((body?.fields !== undefined || body?.kpis !== undefined) && hasTableName("dot_factory_audit")) {
+      try {
+        q("INSERT INTO dot_factory_audit(owner_id, agent_id, kind, summary) VALUES(?,?,?,?)")
+          .run(ownerUser.id, a.id, "schema_updated", clip(`Şema/KPI güncellendi (${title}): v${nextVer} · ${nextFields.length} alan · ${nextKpis.length} özet`, 240));
       } catch {}
     }
 
@@ -5181,8 +5254,38 @@ export function registerPersonalAgentMobileApp({
       html = `<!doctype html><meta charset="utf-8"><body style="font-family:system-ui,sans-serif;padding:24px;color:#0f172a;background:#f8fafc"><h2>${clipPlainText(appRow.label || appRow.title, 60)}</h2><p>Bu proje henüz HTML çıktısı üretmedi.</p></body>`;
     }
 
+    const perms = jparse(a.permissions_json, {});
+    const permissions = { read: perms.read_records !== false, write: perms.write_records !== false };
+    let linkedModuleId = "";
+    if (hasTableName("dot_modules")) {
+      try {
+        const modRows = q("SELECT id, custom_style_json FROM dot_modules WHERE agent_id=? AND owner_id=? AND COALESCE(archived,0)=0 ORDER BY created ASC").all(a.id, ownerUser.id);
+        const matched = modRows.find((mr) => jparse(mr.custom_style_json, {})?.mobileLabApp === appRow.id);
+        linkedModuleId = matched?.id || "";
+      } catch {}
+    }
+    const wantBridge = url.searchParams.get("bridge") === "1";
+    const bridgeNonce = wantBridge ? String(url.searchParams.get("nonce") || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 64) : "";
+    if (wantBridge && bridgeNonce) {
+      html = injectAssistantBridgeScript(html, {
+        bridgeNonce,
+        appId: appRow.id,
+        agentId: a.id,
+        moduleId: linkedModuleId,
+      });
+    }
+
     if (url.searchParams.get("format") === "json") {
-      return { ok: true, appId: appRow.id, title: appRow.label || appRow.title, status: appRow.status || "draft", html };
+      return {
+        ok: true,
+        appId: appRow.id,
+        title: appRow.label || appRow.title,
+        status: appRow.status || "draft",
+        linkedModuleId,
+        permissions,
+        bridged: Boolean(wantBridge && bridgeNonce),
+        html,
+      };
     }
     res.writeHead(200, {
       "Content-Type": "text/html; charset=utf-8",

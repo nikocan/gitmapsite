@@ -1058,7 +1058,7 @@
       return html`<div class="aps-phone-bezel" aria-label="Canlı Telefon Ekranı Önizlemesi">${screenContent}</div>`;
     }
 
-    function PhoneAppStudio({ agent, catalog, auth, openAuth, onReloadAgent, onSpeak }) {
+    function PhoneAppStudio({ agent, catalog, auth, openAuth, onReloadAgent, onSpeak, onGoTab }) {
       const [changes, setChanges] = useState({});
       const [preview, setPreview] = useState(false);
       const [editorSection, setEditorSection] = useState("kimlik");
@@ -1067,14 +1067,20 @@
         if (preview) grid.current?.scrollIntoView({ block: "start" });
       }, [preview]);
       const [bundle, setBundle] = useState(null);
+      const [readiness, setReadiness] = useState(null);
+      const [themeQuery, setThemeQuery] = useState("");
       const [evolveDraft, setEvolveDraft] = useState("");
       const [busy, setBusy] = useState("");
 
       const refreshBundle = async () => {
-        if (!auth?.user || !agent?.id) { setBundle(null); return; }
+        if (!auth?.user || !agent?.id) { setBundle(null); setReadiness(null); return; }
         try {
-          const b = await api("GET", `/api/dot-factory/agents/${agent.id}/mobile-bundle`);
+          const [b, r] = await Promise.all([
+            api("GET", `/api/dot-factory/agents/${agent.id}/mobile-bundle`),
+            api("GET", `/api/dot-factory/agents/${agent.id}/readiness`).catch(() => null),
+          ]);
           setBundle(b);
+          if (r) setReadiness(r);
         } catch {}
       };
 
@@ -1098,8 +1104,18 @@
       const tpls = (catalog?.mobileUiTemplates?.length ? catalog.mobileUiTemplates : FALLBACK_MOBILE_TEMPLATES);
       const ui = normalizeUiClient(agent, catalog);
       const change = (field, value) => setChanges((prev) => ({ ...prev, [field]: value }));
-      const edited = { ...agent, name: changes.name ?? agent.name, avatarUrl: changes.avatarUrl ?? agent.avatarUrl,
-        mobileUi: { ...agent.mobileUi, greeting: changes.greeting ?? ui.greeting, quickActions: changes.quickActions ?? ui.quickActions } };
+      const edited = {
+        ...agent,
+        name: changes.name ?? agent.name,
+        roleTitle: changes.roleTitle ?? agent.roleTitle ?? "",
+        persona: changes.persona ?? agent.persona ?? "",
+        voiceStyle: changes.voiceStyle ?? agent.voiceStyle ?? "kurumsal",
+        scope: changes.scope ?? agent.scope ?? "hibrit",
+        atmosphere: changes.atmosphere ?? agent.atmosphere ?? "aurora",
+        proactiveOn: changes.proactiveOn ?? (agent.proactiveOn !== false),
+        avatarUrl: changes.avatarUrl ?? agent.avatarUrl,
+        mobileUi: { ...agent.mobileUi, greeting: changes.greeting ?? ui.greeting, quickActions: changes.quickActions ?? ui.quickActions },
+      };
       const saveIdentity = async (e) => {
         e.preventDefault();
         setBusy("identity");
@@ -1109,9 +1125,53 @@
           await onReloadAgent?.(agent.id);
           await refreshBundle();
           setChanges({});
-          toast?.("Asistan kaydedildi.");
+          toast?.("Asistan kimliği ve ayarları kaydedildi.");
         } catch (err) { toast?.(err.message || "Kaydedilemedi."); } finally { setBusy(""); }
       };
+      const saveAtmosphere = async (atmoId) => {
+        if (busy) return;
+        setBusy("atmo-" + atmoId);
+        try {
+          await api("PATCH", `/api/dot-factory/agents/${agent.id}`, { atmosphere: atmoId });
+          await onReloadAgent?.(agent.id);
+          await refreshBundle();
+          toast?.("3B atmosfer güncellendi.");
+        } catch (err) { toast?.(err.message || "Atmosfer güncellenemedi."); } finally { setBusy(""); }
+      };
+      const savePhoneTheme = async (themeNum) => {
+        if (busy) return;
+        setBusy("ptheme");
+        try {
+          await api("PATCH", `/api/dot-factory/mobile/${agent.id}/layout`, { phoneTheme: Number(themeNum) || 0 });
+          await onReloadAgent?.(agent.id);
+          await refreshBundle();
+          toast?.(Number(themeNum) === 0 ? "Standart telefon görünümüne dönüldü." : "Etkileşimli telefon teması kaydedildi.");
+        } catch (err) { toast?.(err.message || "Telefon teması kaydedilemedi."); } finally { setBusy(""); }
+      };
+      const runTestAll = async () => {
+        if (busy) return;
+        setBusy("test-all");
+        try {
+          const res = await api("POST", `/api/dot-factory/agents/${agent.id}/test-all`, {});
+          if (res?.readiness) setReadiness(res.readiness);
+          const passed = (res?.results || []).filter((x) => x.passed).length;
+          const total = (res?.results || []).length;
+          toast?.(`Toplu öz-test tamamlandı: ${passed}/${total} modül geçti.`);
+          await onReloadAgent?.(agent.id);
+        } catch (err) { toast?.(err.message || "Toplu test çalıştırılamadı."); } finally { setBusy(""); }
+      };
+      const jumpToReadinessItem = (item) => {
+        if (item.action === "test_all") { runTestAll(); return; }
+        if (item.targetTab === "telefon" || !item.targetTab) {
+          if (item.section) setEditorSection(item.section);
+          return;
+        }
+        onGoTab?.(item.targetTab);
+      };
+      const phoneThemesAll = Array.isArray(window.GitmappPhoneThemes?.themes) ? window.GitmappPhoneThemes.themes : [];
+      const curPhoneTheme = Number(agent?.mobileUi?.phoneTheme || bundle?.mobileUi?.phoneTheme || 0);
+      const qThemeLow = themeQuery.trim().toLocaleLowerCase("tr");
+      const filteredPhoneThemes = phoneThemesAll.filter((t) => !qThemeLow || String(t.name || "").toLocaleLowerCase("tr").includes(qThemeLow) || String(t.title || "").toLocaleLowerCase("tr").includes(qThemeLow));
       const uploadLogo = (e) => {
         const file = e.target.files?.[0];
         if (!file) return;
@@ -1178,9 +1238,29 @@
           </nav>
 
           <form class="aps-card aps-personal" data-sec="kimlik" onSubmit=${saveIdentity}>
-            <h3>Asistanın kimliği</h3>
+            <h3>Asistanın kimliği ve davranışı</h3>
             <label>Adı<input required minlength="2" maxlength="56" value=${edited.name} onInput=${(e)=>change("name",e.target.value)}/></label>
+            <label>Rol başlığı<input maxlength="120" value=${edited.roleTitle} placeholder="Örn. Müşteri ve Satış Asistanı" onInput=${(e)=>change("roleTitle",e.target.value)}/></label>
             <label>Karşılama mesajı<input required maxlength="120" value=${edited.mobileUi.greeting} onInput=${(e)=>change("greeting",e.target.value)}/></label>
+            <label>Kişilik ve çalışma talimatı<textarea rows="3" maxlength="600" value=${edited.persona} placeholder="Örn. Kısa ve net yanıt ver, acil talepleri her zaman öne çıkar." onInput=${(e)=>change("persona",e.target.value)}></textarea></label>
+            <div class="aps-two-col">
+              <label>Konuşma tonu
+                <select aria-label="Konuşma tonu" value=${edited.voiceStyle} onChange=${(e)=>change("voiceStyle",e.target.value)}>
+                  ${[["kurumsal", "Kurumsal"], ["yonetici", "Yönetici"], ["samimi", "Samimi"], ["enerjik", "Enerjik"], ["sakin", "Sakin"], ["yaratici", "Yaratıcı"], ["hizli", "Hızlı"], ["resmi", "Resmi"]].map(([v, l]) => html`<option key=${v} value=${v}>${l}</option>`)}
+                </select>
+              </label>
+              <label>Çalışma kapsamı
+                <select aria-label="Çalışma kapsamı" value=${edited.scope} onChange=${(e)=>change("scope",e.target.value)}>
+                  <option value="hibrit">Hibrit (İş + Kişisel)</option>
+                  <option value="is">İş</option>
+                  <option value="kisisel">Kişisel</option>
+                </select>
+              </label>
+            </div>
+            <label class="aps-check-row">
+              <input type="checkbox" aria-label="Proaktif önerileri aç" checked=${Boolean(edited.proactiveOn)} onChange=${(e)=>change("proactiveOn",e.target.checked)}/>
+              <span>Proaktif önerileri aç (açık işler ve eksikler için kendiliğinden öneri üret)</span>
+            </label>
             <label>Logo · 500 KB’a kadar<input type="file" accept="image/png,image/jpeg,image/webp" onChange=${uploadLogo}/></label>
             ${edited.avatarUrl && html`<button type="button" class="fs-btn" onClick=${()=>change("avatarUrl","")}>Şablon simgesini kullan</button>`}
             <details><summary>Başlangıç kısayolları</summary>
@@ -1190,6 +1270,28 @@
             </div>`)}</details>
             <button type="submit" class="fs-btn primary" disabled=${!!busy || !Object.keys(changes).length || edited.name.trim().length<2}>Değişiklikleri kaydet</button>
           </form>
+
+          <div class="aps-card" data-sec="gorunum">
+            <div class="aps-card-head">
+              <h3>Canlı 3B atmosfer</h3>
+              <span class="fs-badge info">${(catalog?.atmospheres || []).find((x) => x.id === edited.atmosphere)?.name || "Aurora"}</span>
+            </div>
+            <div class="aps-atmo-grid" role="group" aria-label="Canlı 3B atmosfer seçimi">
+              ${(catalog?.atmospheres?.length ? catalog.atmospheres : [
+                { id: "aurora", name: "Aurora", tagline: "Kuzey ışığı derinliği", accent: "#38bdf8" },
+                { id: "safir", name: "Safir", tagline: "Kurumsal odak", accent: "#2563eb" },
+                { id: "amber", name: "Amber", tagline: "Sıcak enerji", accent: "#f59e0b" },
+                { id: "minimal", name: "Minimal", tagline: "Dingin yüzey", accent: "#94a3b8" },
+              ]).map((at) => {
+                const isOn = edited.atmosphere === at.id;
+                return html`<button type="button" key=${at.id} class=${"aps-atmo-btn" + (isOn ? " is-active" : "")} aria-pressed=${isOn} disabled=${!!busy} onClick=${() => saveAtmosphere(at.id)}>
+                  <i style=${{ background: at.accent }} aria-hidden="true"></i>
+                  <b>${at.name}</b>
+                  <small>${at.tagline || ""}</small>
+                </button>`;
+              })}
+            </div>
+          </div>
 
           <div class="aps-card" data-sec="gorunum">
             <div class="aps-card-head">
@@ -1215,6 +1317,26 @@
               })}
             </div>
           </div>
+
+          ${phoneThemesAll.length > 0 && html`<div class="aps-card" data-sec="gorunum">
+            <div class="aps-card-head">
+              <h3>Etkileşimli telefon temaları (${phoneThemesAll.length})</h3>
+              <span class="fs-badge info">${curPhoneTheme === 0 ? "Standart" : (phoneThemesAll[curPhoneTheme - 1]?.name || ("Tema #" + curPhoneTheme))}</span>
+            </div>
+            <label class="aps-ptheme-search">Tema ara
+              <input type="search" aria-label="Tema ara" value=${themeQuery} placeholder="Örn. Kasa, Depo, Yörünge…" onInput=${(e) => setThemeQuery(e.target.value)}/>
+            </label>
+            <div class="aps-ptheme-grid" role="group" aria-label="Etkileşimli telefon teması seçimi">
+              <button type="button" class=${"aps-ptheme-btn" + (curPhoneTheme === 0 ? " is-active" : "")} aria-pressed=${curPhoneTheme === 0} disabled=${!!busy} onClick=${() => savePhoneTheme(0)}>
+                <i style=${{ background: "linear-gradient(135deg,#0f172a,#38bdf8)" }} aria-hidden="true"></i>
+                <span>Standart</span>
+              </button>
+              ${filteredPhoneThemes.slice(0, 18).map((pt) => html`<button type="button" key=${pt.id} class=${"aps-ptheme-btn" + (curPhoneTheme === pt.id ? " is-active" : "")} aria-pressed=${curPhoneTheme === pt.id} disabled=${!!busy} onClick=${() => savePhoneTheme(pt.id)}>
+                <i style=${{ background: pt.bg, boxShadow: `inset 0 0 0 2px ${pt.accent}` }} aria-hidden="true"></i>
+                <span>${pt.name}</span>
+              </button>`)}
+            </div>
+          </div>`}
 
           <div class="aps-card" data-sec="gorunum">
             <div class="aps-card-head">
@@ -1300,6 +1422,34 @@
                 "Hızlı Tahsilat düğmesi ekle"
               ].map((cmd) => html`<button type="button" key=${cmd} class="aps-chip" onClick=${() => patchMobileUi({ command: cmd }, "chip")}>${cmd}</button>`)}
             </div>
+          </div>
+
+          <div class="aps-card" data-sec="kurulum">
+            <div class="aps-card-head">
+              <h3>Kullanıma hazırlık kontrol listesi</h3>
+              <span class=${"fs-badge " + (readiness?.score === 100 ? "ok" : "info")}>${readiness ? `%${readiness.score} (${readiness.readyCount}/${readiness.totalCount})` : "Ölçülüyor…"}</span>
+            </div>
+            ${readiness && html`
+              <div class="aps-ready-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow=${readiness.score} aria-label="Kullanıma hazırlık yüzdesi">
+                <div class="aps-ready-fill" style=${{ width: `${readiness.score}%` }}></div>
+              </div>
+              <div class="aps-ready-list">
+                ${(readiness.items || []).map((it) => html`<div key=${it.id} class="aps-ready-row">
+                  <div class="aps-ready-meta">
+                    <b>${it.title}</b>
+                    <small>${it.detail}</small>
+                  </div>
+                  ${it.ok
+                    ? html`<span class="fs-badge ok">Hazır</span>`
+                    : html`<button type="button" class="fs-btn sm" disabled=${busy === "test-all"} onClick=${() => jumpToReadinessItem(it)}>${it.action === "test_all" ? "Test Et" : "Tamamla"}</button>`}
+                </div>`)}
+              </div>
+              <div class="aps-actions-row">
+                <button type="button" class="fs-btn primary" disabled=${busy === "test-all" || !readiness.moduleCount} onClick=${runTestAll}>
+                  <${Icon} n="check" s=${15}/> ${busy === "test-all" ? "Test ediliyor…" : "Tüm Modülleri Şimdi Test Et"}
+                </button>
+              </div>
+            `}
           </div>
 
           <div class="aps-card" data-sec="kurulum">
