@@ -67,7 +67,7 @@
 <link rel="stylesheet" href="spectrum/welcome-auth.css?v=9.52.9">
 <link rel="stylesheet" href="spectrum/touch-gestures.css?v=9.50.11">
 <link rel="stylesheet" href="spectrum/element-tools.css?v=9.52.9">
-<link rel="stylesheet" href="spectrum/antigravity-flow.css?v=9.52.18">
+<link rel="stylesheet" href="spectrum/antigravity-flow.css?v=9.52.23">
 <link rel="stylesheet" href="spectrum/studio-flow-stage.css?v=9.50.0">
 <link rel="stylesheet" href="spectrum/gemini-harmony.css?v=7.5.0">
 <link rel="stylesheet" href="spectrum/antigravity-workbench.css?v=9.52.9">
@@ -99,7 +99,7 @@
 <link rel="stylesheet" href="spectrum/studio-stage.css?v=9.52.18">
 <link rel="stylesheet" href="spectrum/dot-aurora.css?v=9.52.19">
 <link rel="stylesheet" href="spectrum/info-help.css?v=9.52.9">
-<link rel="stylesheet" href="spectrum/antigravity-craft.css?v=9.27.3">
+<link rel="stylesheet" href="spectrum/antigravity-craft.css?v=9.52.23">
 <link rel="stylesheet" href="spectrum/assistant-creator.css?v=9.52.9">
 <link rel="stylesheet" href="spectrum/celebration-fx.css?v=9.52.9">
 <link rel="stylesheet" href="spectrum/antigravity-mobile-clean.css?v=9.43.1">
@@ -109,7 +109,7 @@
 <link rel="stylesheet" href="spectrum/serene-studio.css?v=9.52.21">
 <link rel="stylesheet" href="spectrum/studio-v3.css?v=9.52.18">
 <link rel="stylesheet" href="spectrum/oti-flow.css?v=9.52.9">
-<link rel="stylesheet" href="spectrum/oti-workspace.css?v=9.52.21">
+<link rel="stylesheet" href="spectrum/oti-workspace.css?v=9.52.23">
 <link rel="stylesheet" href="spectrum/mobile-chatgpt-shell.css?v=9.52.1">
 </head>
 <body>
@@ -154,8 +154,8 @@
 <script src="spectrum/dot-session.js?v=8.7.0"></script>
 <script src="spectrum/openai-workspace.js?v=9.41.0"></script>
 <script src="spectrum/openai-realtime.js?v=9.0.0"></script>
-<script src="spectrum/gemini-live.js?v=9.52.22"></script>
-<script src="spectrum/dot-audio.js?v=9.52.22"></script>
+<script src="spectrum/gemini-live.js?v=9.52.24"></script>
+<script src="spectrum/dot-audio.js?v=9.52.24"></script>
 <script src="spectrum/dot-spatial.js?v=9.52.21"></script>
 <script src="spectrum/dot-call.js?v=9.52.21"></script>
 <script src="spectrum/dot-stage.js?v=9.0.3"></script>
@@ -174,7 +174,7 @@
 <script src="spectrum/oti-build-guide.js?v=9.51.0"></script>
 <script src="spectrum/editorial-showcase.js?v=9.51.0"></script>
 <script src="spectrum/gitmapp-store-page.js?v=9.52.0"></script>
-<script src="spectrum/dot.js?v=9.52.22"></script>
+<script src="spectrum/dot.js?v=9.52.24"></script>
 <script src="spectrum/agent-mcp-actions.js?v=9.37.0"></script>
 <script src="spectrum/antigravity-flow.js?v=9.52.15"></script>
 <script src="spectrum/work-journal.js?v=9.0.2"></script>
@@ -200,7 +200,7 @@
 <script src="spectrum/welcome-auth.js?v=9.34.0"></script>
 <script src="spectrum/studio-flow-stage.js?v=9.25.0"></script>
 <script src="spectrum/antigravity-workbench.js?v=9.52.14"></script>
-<script src="spectrum/antigravity-chrome.js?v=9.50.7"></script>
+<script src="spectrum/antigravity-chrome.js?v=9.52.23"></script>
 <script src="spectrum/top-menu-drawer.js?v=9.35.0"></script>
 <script src="spectrum/antigravity-award-showcase.js?v=9.52.6"></script>
 <script src="spectrum/antigravity-discovery-hub.js?v=9.52.6"></script>
@@ -237,7 +237,7 @@ const ROUTE_BUNDLES={
  "code-workspace":{css:["spectrum/code-workspace.css?v=9.52.9"],js:["spectrum/code-workspace.js?v=9.24.0"]},
  "server-workspace":{css:["spectrum/server-workspace.css?v=9.52.18"],js:["spectrum/server-workspace.js?v=9.52.14"]},
  "github-panel":{css:["spectrum/github-panel.css?v=9.43.1"],js:["spectrum/github-panel.js?v=9.6.0"]},
- "repo-pipeline":{css:["spectrum/repo-pipeline.css?v=9.52.9"],js:["spectrum/repo-pipeline.js?v=9.52.14"]},
+ "repo-pipeline":{css:["spectrum/repo-pipeline.css?v=9.52.22"],js:["spectrum/repo-pipeline.js?v=9.52.22"]},
  "reports":{css:["./skills/reports.css?v=9.52.9"],js:["skills/reports-panel.js?v=9.25.0"]},
  "agent-hub":{css:["./skills/agent-hub.css?v=9.52.9"],js:["skills/agent-templates.js?v=6279","skills/agent-hub.js?v=9.25.0"]},
  "core-agent":{css:["./skills/core.css?v=9.52.9"],js:["skills/gov-panel.js?v=660","skills/core-panel.js?v=9.25.0"]},
@@ -353,12 +353,23 @@ const ContentReportDialog=p=>p.open?React.createElement(LazyContentReportDialog,
 const AdminComplianceReports=lazyView("download-legal",()=>getGmDlLegal()?.AdminComplianceReports,"Uyumluluk raporları yükleniyor…");
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.52.22";
+const VERSION="9.52.24";
 const CHANGELOG=[
- {v:"9.52.22",date:"2026-12-20",items:[
+ {v:"9.52.24",date:"2026-12-20",items:[
   "Oti sesli arama başlangıcı düzeltildi: ilk dokunuşta bekleyen Web Audio bağlamı açılır açılmaz çalma tonu duyulur; Gemini 4 Live bağlandığında çalma durur, bağlandı tonu çalar ve Oti günün saatine göre ‘Merhaba, ben Oti…’ diyerek kendini karşılar. Mobildeki ‘Sesli Oti’ kısayolu doğrudan arama sahnesini açar.",
   "Keşif ve onay kuralı eklendi: ‘Yeni bir çalışma yapabilir miyiz?’ gibi genel veya belirsiz isteklerde Oti artık uydurma komutla Stüdyo üretimi başlatmaz; önce sorup fikri netleştirir. Sesli görüşmede yeni proje ve Stüdyo görevleri her zaman onay kartından geçer.",
   "Kesintisiz sesli görüşme sağlandı: Oti’nin başlattığı yeni proje, Stüdyo görevi, dal geçişi veya ekran yönlendirmesi sırasında aktif canlı görüşme artık kesilmez; yeni bağlam sessizce canlı oturuma aktarılır (hesap veya fatura kaynağı değişiminde güvenlik gereği kapanır)."
+ ]},
+ {v:"9.52.23",date:"2026-12-20",items:[
+  "Oti prompt alanı Antigravity deneyimine yükseltildi: sesli görüşme açıkken prompt kutusunun hemen üstüne oturan canlı ses rıhtımı (süre, mikrofon, hoparlör, duraklat, genişlet/daralt ve kırmızı Bitir düğmesi) ve arka planda mavi nokta-matris aura eklendi. Oti küçültüldüğünde aynı ses rıhtımı Ana Sayfa ve Stüdyo prompt kutusunun üstünde kesintisiz sürer.",
+  "Oti prompt çubuğuna @ bağlam etiketleme menüsü, / hızlı komut menüsü, 3 kademeli çalışma kipi hapı (Onaylı / Otomatik / Turbo) ve tek dokunuşla prompt-üstü ses başlatma düğmesi eklendi.",
+  "Oti sohbet akışına sesli sohbet başlangıç/bitiş ayırıcısı, süreyi sayan canlı odak satırı, çok adımlı uygulama kontrol listesi, doğrulama özeti, değişen dosya özeti ve mesaj kopyalama/zaman bilgisi eklendi.",
+  "Oti mühendislik ve konuşma çekirdeği güçlendirildi (server/dot-brain.mjs, server/dot.mjs): önce oku/araştır, işe orantılı planla (6 görev kipi), kök neden analizi, doğrulamadan bitti deme ve sakin kıdemli mühendis iletişim kuralları metin ile sesli kanallara eklendi."
+ ]},
+ {v:"9.52.22",date:"2026-12-20",items:[
+  "GitHub Depo Hattı'nda başka bir depo seçildiğinde veya doğrudan önizleme alınamadığında (ör. 1,5 MB sınırını aşan çok dosyalı depolar) önceki açık projenin (ör. oyun) HTML'inin ve oturumunun üzerine yazılması engellendi; yeni depo kaynak bilgisiyle ayrı bir çalışma alanında açılır ve önceki çalışman korunur.",
+  "Doğrudan önizleme başarısız olduğunda hem Depo Hattı hem GitHub İçe Aktarma penceresinde Tek Dosya Önizlemeye Çevir, Etkileşimli Prototip Üret ve varsa başka HTML sayfası seçimi artık görünür; çok dosyalı sunuculu depolarda Kod Ajanı önerisi ve tek tıkla Kod Ajanı'na geçiş eklendi.",
+  "Seçili depo için önizleme oluşmadan bağdaştırıcı ekleme, masaüstü paketleme, Yapılacaklara Aktar ve Stüdyo'da Aç ve Başlat kapatıldı; gerçek Headless Chrome E2E testi eklendi."
  ]},
  {v:"9.52.21",date:"2026-12-20",items:[
   "İstem çubuğundaki sesli arama düğmesinden ‘Oti’ yazısı kaldırıldı; düğme artık 36×36 px sade, yuvarlak simge düğmesi olarak görünür (yalnızca görüşme aktifken ‘Canlı’ olarak genişler).",
@@ -2320,9 +2331,9 @@ function deployProfile(repo,pkg){
 <script src="spectrum/studio-delivery.js?v=9.24.0"></script>
 <script src="spectrum/project-qr.js?v=9.33.0"></script>
 <script src="spectrum/mobile-transfer.js?v=9.52.7"></script>
-<script src="spectrum/seven-studio.js?v=9.52.20"></script>
+<script src="spectrum/seven-studio.js?v=9.52.23"></script>
 <script src="spectrum/seven-catalog.js?v=9.52.7"></script><script src="spectrum/start-showcase.js?v=9.29.0"></script>
-<script src="spectrum/seven-pages.js?v=9.52.21"></script>
+<script src="spectrum/seven-pages.js?v=9.52.23"></script>
 <script>
 const getPublishCenterMod=()=>_lazyMods.publishCenter||(_lazyMods.publishCenter=window.GitmappPublishCenter?window.GitmappPublishCenter({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m})),API,getToken:()=>TOK.get(),getBusiness,STORE_CATS2,slugify2,ONB,GS,AppIcon,GuideLink,Assistant,RadarReview,UiDialog}):null);
 const PublishCenter=lazyView("publish-center",()=>getPublishCenterMod()?.PublishCenter,"Yayın Merkezi yükleniyor…");
@@ -2728,7 +2739,13 @@ function App(){
  const rightOpenRef=useRef(false),rightTrigger=useRef(null);
  const setRightWebOpen=useCallback(open=>{
   if(open===rightOpenRef.current)return;
-  if(open){foreground("right");rightTrigger.current=document.activeElement}
+  if(open){
+   foreground("right");rightTrigger.current=document.activeElement;
+   const vw=window.innerWidth||1280;
+   const coord=window.GitmappLayoutSnap?.evaluatePanelCoordination?.({viewportW:vw,leftOpen:!savedCompactRef.current,rightOpen:true,studioSplitOpen:studioSplitOpenRef.current,trigger:"right-open"});
+   const shouldAuto=window.GitmappLayoutSnap?.shouldCompactLeftForRight?.(vw)??(vw>=821&&vw<1440);
+   if((coord?.collapseLeft||shouldAuto)&&!savedCompactRef.current){setCompact(true);setLeftOverlay(false)}
+  }
   rightOpenRef.current=open;
   renderRightPanel(open);
  },[]);

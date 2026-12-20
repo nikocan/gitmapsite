@@ -16,14 +16,14 @@ test("v9.52.22 static contracts: VERSION, CHANGELOG, cache-busters, mobile Sesli
   const dotJs = read("spectrum/dot.js");
   const geminiJs = read("spectrum/gemini-live.js");
 
-  assert.match(indexHtml, /const VERSION="9\.(?:52\.(?:2[2-9]|[3-9]\d)|5[3-9]\.\d+|[6-9]\d\.\d+)";/);
-  assert.match(indexHtml, /\{v:"9\.52\.22",date:"2026-12-20",items:\[/);
+  assert.match(indexHtml, /const VERSION="9\.(?:52\.(?:2[4-9]|[3-9]\d)|5[3-9]\.\d+|[6-9]\d\.\d+)";/);
+  assert.match(indexHtml, /\{v:"9\.52\.24",date:"2026-12-20",items:\[/);
   for (const asset of ["spectrum/gemini-live.js", "spectrum/dot-audio.js", "spectrum/dot.js"]) {
     const escaped = asset.replace(/\./g, "\\.");
     assert.match(
       indexHtml,
-      new RegExp(escaped + "\\?v=9\\.(?:52\\.(?:2[2-9]|[3-9]\\d)|5[3-9]\\.\\d+|[6-9]\\d\\.\\d+)"),
-      `Expected ?v>=9.52.22 on ${asset}`
+      new RegExp(escaped + "\\?v=9\\.(?:52\\.(?:2[4-9]|[3-9]\\d)|5[3-9]\\.\\d+|[6-9]\\d\\.\\d+)"),
+      `Expected ?v>=9.52.24 on ${asset}`
     );
   }
 

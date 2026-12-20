@@ -1002,6 +1002,9 @@ export function registerDot({ db, route, need, codeAgent, keys, model, geminiKey
         } : null;
         const extra = {
           tone: answer.tone,
+          ...(answer.focus ? { focus: answer.focus } : {}),
+          ...(answer.steps?.length ? { steps: answer.steps } : {}),
+          ...(answer.verification ? { verification: answer.verification } : {}),
           ...(answer.uiActions?.length ? { uiActions: answer.uiActions } : {}),
           ...(failoverNote ? { failoverNote } : {}),
           ...(answer.blueprint ? { blueprint: answer.blueprint } : {}),
