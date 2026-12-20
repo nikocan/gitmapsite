@@ -78,7 +78,7 @@ export function registerAgentMcpActions({db,route,need,retiredAi,buildHeaders,po
   const q=sql=>db.prepare(sql);
   const pending=new Map();
   const purge=()=>{for(const [key,p] of pending)if(p.expiry<=now())pending.delete(key)};
-  setInterval(purge,30000).unref();
+  const purgeTimer=setInterval(purge,30000);purgeTimer.unref();
   const path="/api/dot-factory/agents/:id/mcp";
   function owner({user,params,res}){
     res?.setHeader?.("Cache-Control","no-store");
@@ -179,4 +179,5 @@ export function registerAgentMcpActions({db,route,need,retiredAi,buildHeaders,po
       need(false,502,sent?"Sonuç doğrulanamadı. Tekrarlamadan önce servisi kontrol et.":"Araç çalıştırılmadı. Yetkileri ve bağlantıyı kontrol et.");
     }
   });
+  return { close: () => clearInterval(purgeTimer) };
 }

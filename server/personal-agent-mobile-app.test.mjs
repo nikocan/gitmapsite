@@ -1008,7 +1008,7 @@ test("personal-agent-mobile-app v9.26.2 Figma mobil UI/UX: bütünleşik tema, y
   const { readFileSync } = await import("node:fs");
   const sbCss = readFileSync(new URL("../spectrum/agent-os/springboard.css", import.meta.url), "utf8");
   const sbJs = readFileSync(new URL("../spectrum/agent-os/springboard.js", import.meta.url), "utf8");
-  const mobMjs = readFileSync(new URL("./personal-agent-mobile-app.mjs", import.meta.url), "utf8");
+  const mobMjs = readFileSync(new URL("./personal-agent-mobile-app.mjs", import.meta.url), "utf8") + "\n" + readFileSync(new URL("./personal-agent-mobile-html.mjs", import.meta.url), "utf8");
 
   // 1) Üst bar, gövde ve modal tek bütünleşik tema kapsamını paylaşır
   for (const theme of ["aurora", "editorial", "emerald", "coral", "obsidian", "minimal", "sunset"]) {

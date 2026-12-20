@@ -139,7 +139,7 @@ export function registerGovernance({ db, route, need, HttpErr, rid, core, mailTo
     append(f.site_id, actorOf(user), "bulgu." + act, { fkey: f.fkey, sev: f.sev, reason: reason || undefined, until: body.until || undefined });
     return { finding: pubF(q("SELECT * FROM gov_findings WHERE id=?").get(f.id)) };
   });
-  setInterval(() => { const t = now(); for (const f of q("SELECT * FROM gov_findings WHERE status='kabul' AND accept_until < ?").all(t)) { q("UPDATE gov_findings SET status='acik', reason=NULL, accept_until=NULL, due_at=?, updated=? WHERE id=?").run(dueFor(f.site_id, f.sev), t, f.id); append(f.site_id, actorOf(null), "bulgu.kabul-suresi-doldu", { fkey: f.fkey }); } }, 3600_000).unref();
+  const govTimer = setInterval(() => { const t = now(); for (const f of q("SELECT * FROM gov_findings WHERE status='kabul' AND accept_until < ?").all(t)) { q("UPDATE gov_findings SET status='acik', reason=NULL, accept_until=NULL, due_at=?, updated=? WHERE id=?").run(dueFor(f.site_id, f.sev), t, f.id); append(f.site_id, actorOf(null), "bulgu.kabul-suresi-doldu", { fkey: f.fkey }); } }, 3600_000); govTimer.unref();
 
   // ---------- 3) Değişiklik yönetimi ----------
   const pubC = (c, withToken) => ({ id: c.id, siteId: c.site_id, title: c.title, type: c.type, typeTr: TYPE_TR[c.type], risk: c.risk, reason: c.reason, plan: c.plan, tasks: jp(c.tasks, []), rollback: c.rollback,
@@ -269,5 +269,5 @@ export function registerGovernance({ db, route, need, HttpErr, rid, core, mailTo
     const s = core.own(user, params.id); const lim = Math.min(200, +url.searchParams.get("limit") || 100);
     return { verify: verify(s.id), entries: q("SELECT id,at,actor,action,detail,hash,prev FROM audit_log WHERE site_id=? ORDER BY id DESC LIMIT ?").all(s.id, lim).map((r) => ({ ...r, actor: jp(r.actor, { name: r.actor }), detail: jp(r.detail, {}) })) };
   });
-  return { append, verify, findingMetrics, changeMetrics, policy };
+  return { append, verify, findingMetrics, changeMetrics, policy, close: () => clearInterval(govTimer) };
 }

@@ -352,8 +352,14 @@ const ContentReportDialog=p=>p.open?React.createElement(LazyContentReportDialog,
 const AdminComplianceReports=lazyView("download-legal",()=>getGmDlLegal()?.AdminComplianceReports,"Uyumluluk raporları yükleniyor…");
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.52.12";
+const VERSION="9.52.13";
 const CHANGELOG=[
+ {v:"9.52.13",date:"2026-12-20",items:[
+  "Arka uç modülerleştirildi (Faz 5): server/server.mjs (4.726 → 4.090 satır, SaaS Faz 3 dahil) içinden maliyet/kur (billing-costs.mjs), medya/Canva (media-canva.mjs), Kreatör Stüdyosu (creator-studio.mjs) ve GitHub içe aktarma (github-import.mjs) ayrı modüllere taşındı; CANVA_PKCE bağlantı kesme referansı dışa aktarıldı.",
+  "Kişisel Ajan mobil uygulaması (5.456 → 2.026 satır) HTML/CSS/SVG/SW şablon katmanından (personal-agent-mobile-html.mjs) ayrıldı; tüm mevcut dışa aktarmalar geriye dönük uyumlu korundu.",
+  "Merkezi zamanlayıcı ve düzgün kapanış eklendi (background-tasks.mjs): çakışma koruması, hata yalıtımı, 11 arka plan modülüne stop/close kancaları ve SIGTERM/SIGINT sırasında tüm zamanlayıcıların güvenli kapatılması sağlandı.",
+  "6 yeni sunucu modülünün her biri için ayrı birim test dosyaları (K4) ve README.md tablosu eklendi."
+ ]},
  {v:"9.52.12",date:"2026-12-20",items:[
   "SaaS Faz 3 — Stripe ve iyzico abonelik yönetimi, fiyatlandırma planları ve organizasyon bazlı plan kotası (window.GitmappBilling, server/app-billing.mjs, server/server.mjs /_billing/*) eklendi.",
   "Ekleyici SQLite tabloları (app_plans, app_subscriptions, app_checkout_sessions, app_billing_events), Stripe/iyzico HMAC-SHA256 webhook imza doğrulaması, mükerrer olay koruması (idempotency) ve gerçek 402 QUOTA_EXCEEDED kota zorlaması (üye, kayıt ve günlük API çağrısı) eklendi. Canlı yayında doğrulanmamış test ödemesi kapalıdır.",
