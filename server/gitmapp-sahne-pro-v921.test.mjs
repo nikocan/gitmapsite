@@ -140,8 +140,8 @@ test("v9.21.0 statik kontroller: Sahne/Pro dosyaları, sürüm 9.21.0, K2b ve St
   const sahneCss = readFileSync(join(ROOT, "spectrum/gitmapp-sahne.css"), "utf8");
 
   assert.match(idx, /const VERSION="9\.(?:2[2-9]|[3-9]\d)\.\d+";/);
-  assert.ok(idx.includes("spectrum/gitmapp-sahne.css?v=9.22.0"));
-  assert.ok(idx.includes("spectrum/gitmapp-sahne.js?v=9.22.0"));
+  assert.match(idx, /spectrum\/gitmapp-sahne\.css\?v=9\.(?:2[2-9]|[3-9]\d)\.\d+/);
+  assert.match(idx, /spectrum\/gitmapp-sahne\.js\?v=9\.(?:2[2-9]|[3-9]\d)\.\d+/);
   assert.match(idx, /spectrum\/store-pro\.js\?v=9\.(?:2[2-9]|[3-9]\d)\.\d+/);
   assert.doesNotMatch(sahneCss, /border-(?:left|inline-start)(?:-width)?\s*:\s*[2-9](?:\.\d+)?px/i, "K2b: kalın sol vurgu çizgisi yok");
 

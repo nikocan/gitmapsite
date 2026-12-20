@@ -364,7 +364,6 @@
           title=${"Gitmapp Sahne: " + meta.name + " (" + shellBg + ") · Alt+Shift+T"}
           onClick=${() => setOpen((v) => !v)}
         >
-          <span class="gm-sahne-dot" aria-hidden="true"></span>
           <${Icon} n=${meta.icon} s=${14}/>
           <span class="gm-sahne-trigger-lbl">${meta.shortLabel}</span>
           <${Icon} n="chevDown" s=${12}/>
