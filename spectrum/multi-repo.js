@@ -588,14 +588,25 @@
       let result = null;
       try {
         if (user?.id && typeof api === "function" && (typeof navigator === "undefined" || navigator.onLine !== false)) {
-          result = await api("POST", "/api/ai/workspace/resolve-repo", {
-            text: String(text || "").slice(0, 2000),
-            images: validImages,
-            channel,
-            repos: state.repos,
-            activeRepo: state.activeRepo,
-            autoSwitch
+          let timerId = null;
+          const timeoutPromise = new Promise((_, reject) => {
+            timerId = setTimeout(() => reject(new Error("route_timeout")), 6000);
           });
+          try {
+            result = await Promise.race([
+              api("POST", "/api/ai/workspace/resolve-repo", {
+                text: String(text || "").slice(0, 2000),
+                images: validImages,
+                channel,
+                repos: state.repos,
+                activeRepo: state.activeRepo,
+                autoSwitch
+              }),
+              timeoutPromise
+            ]);
+          } finally {
+            if (timerId) clearTimeout(timerId);
+          }
         } else {
           result = localMatchRepos(text, state.repos, state.activeRepo);
         }
@@ -697,14 +708,13 @@
         routing?.visualSummary ? "Ekran özeti: " + routing.visualSummary : ""
       ].filter(Boolean).join(" · ");
 
-      return html`<div ref=${wrapRef} class=${"gm-route-pill" + (analyzing ? " is-analyzing" : "") + (compact ? " is-compact" : "")} role="status" aria-live="polite" title=${tip || ENGINE_LABEL}>
+      return html`<div ref=${wrapRef} class=${"gm-route-pill" + (analyzing ? " is-analyzing" : "") + (compact ? " is-compact" : "")} role="status" aria-live="polite" title=${tip || "Otomatik bağlam yönlendirmesi"}>
         <span class="gm-route-dot" aria-hidden="true"></span>
         ${analyzing
-          ? html`<span class="gm-route-main">${ENGINE_LABEL} · Görsel / bağlam inceleniyor…</span>`
+          ? html`<span class="gm-route-main gm-shimmer-text">Bağlam inceleniyor…</span>`
           : html`<span class="gm-route-main">
               <strong class="gm-route-repo">${repoLabel}</strong>
               <span class="gm-route-meta">${methodBadgeLabel(routing.method)}${confPct ? " " + confPct : ""}</span>
-              ${!compact && html`<span class="gm-route-engine">${ENGINE_LABEL}</span>`}
               ${!compact && routing.reason && html`<span class="gm-route-reason">${clip(routing.reason, 68)}</span>`}
             </span>`}
         ${!analyzing && canSwitch && html`
@@ -961,16 +971,15 @@
             </div>
             <div class=${"gm-mrepo-routing-row" + (analyzing ? " is-analyzing" : isRoutedActive ? " is-routed" : "")}>
               ${analyzing
-                ? html`<i class="gm-mrepo-live-dot is-analyzing" aria-hidden="true"></i><span>${ENGINE_LABEL} · bağlam inceleniyor…</span>`
+                ? html`<i class="gm-mrepo-live-dot is-analyzing" aria-hidden="true"></i><span class="gm-shimmer-text">Bağlam inceleniyor…</span>`
                 : isRoutedActive
                   ? html`
                       ${routing?.confidence ? html`<${ConfidenceRing} confidence=${routing.confidence}/>` : null}
                       <span class="gm-mrepo-route-badge">${methodBadgeLabel(routing.method)}${routing?.confidence ? " %" + Math.round(Number(routing.confidence) * 100) : ""}</span>
-                      <span class="gm-mrepo-route-engine">${ENGINE_LABEL}</span>
                       ${routing?.reason && html`<span class="gm-mrepo-active-reason">${clip(routing.reason, 110)}</span>`}
                     `
                   : autoDetectOn
-                    ? html`<i class="gm-mrepo-live-dot is-ready" aria-hidden="true"></i><span>${ENGINE_LABEL} · otomatik yönlendirme hazır</span>`
+                    ? html`<i class="gm-mrepo-live-dot is-ready" aria-hidden="true"></i><span>Otomatik yönlendirme hazır</span>`
                     : html`<span class="gm-mrepo-route-off">Otomatik algılama kapalı</span>`}
             </div>
           </div>
@@ -1003,7 +1012,7 @@
           </span>
           <span class="gm-mrepo-auto-text">
             <strong>Otomatik algıla</strong>
-            <small>${ENGINE_LABEL} · görsel, ses ve metin</small>
+            <small>Görsel, ses ve metin ile otomatik algılama</small>
           </span>
           <span class=${"gm-mrepo-switch-state" + (autoDetectOn ? " is-on" : "")}>${autoDetectOn ? "Açık" : "Kapalı"}</span>
           <span class="gm-mrepo-switch-wrap">
