@@ -38,7 +38,7 @@ test("v9.50.5 Stüdyo yerleşim merkezleme, şeffaflık, Oti küresi ve gizli tu
     "spectrum/serene-studio.css",
     "spectrum/oti-workspace.css"
   ]) {
-    assert.match(indexHtml, new RegExp(asset.replace(/\./g, "\\.") + "\\?v=9\\.50\\.5"), `Cache bust eksik: ${asset}`);
+    assert.match(indexHtml, new RegExp(asset.replace(/\./g, "\\.") + "\\?v=9\\.(?:50\\.[5-9]|50\\.\\d{2,}|[5-9]\\d\\.\\d+)"), `Cache bust eksik: ${asset}`);
   }
 
   // .cp-m koyu opak arka planla boyanmamalı

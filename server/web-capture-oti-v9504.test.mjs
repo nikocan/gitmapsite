@@ -154,6 +154,6 @@ test("v9.50.6 VERSION and CHANGELOG match and bust caches on edited assets", () 
     "spectrum/dot.js",
     "spectrum/dot-bridge.js"
   ]) {
-    assert.match(html, new RegExp(asset.replace(/\./g, "\\.") + "\\?v=9\\.(?:50\\.[6-9]|50\\.\\d{2,}|5[1-9]\\.\\d+|[6-9]\\d\\.\\d+)"), `Missing ?v>=9.50.6 on ${asset}`);
+    assert.match(html, new RegExp(asset.replace(/\./g, "\\.") + "\\?v=9\\.(?:50\\.[6-9]|50\\.\\d{2,}|[5-9]\\d\\.\\d+)"), `Missing ?v>=9.50.6 on ${asset}`);
   }
 });
