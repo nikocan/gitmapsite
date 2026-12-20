@@ -649,6 +649,11 @@ function Store(props){
 
  const Eco = window.__gmAssistantEcosystem;
  const Editorial = useMemo(() => (typeof window !== "undefined" && window.GitmappEditorial ? window.GitmappEditorial.create({ React, html, Icon }) : null), []);
+ const AppStoreUI = useMemo(() => (typeof window !== "undefined" && window.GitmappAppStore ? window.GitmappAppStore.create({
+  React, html, Icon, api, API, toast: props.toast, copyText: typeof copyText === "function" ? copyText : undefined,
+  version: typeof VERSION !== "undefined" ? VERSION : "9.52.0",
+  changelog: typeof CHANGELOG !== "undefined" ? CHANGELOG : []
+ }) : null), []);
  const [editorialDetail, setEditorialDetail] = useState(null);
  const gameIns = typeof window !== "undefined" && window.GitmappInspiration?.STUDIO_INSPIRATION_CARDS?.game || [];
  const showcaseItems = [...TEMPLATE_LIB, ...gameIns.filter(g => !TEMPLATE_LIB.some(t => t.id === g.id))];
@@ -664,6 +669,18 @@ function Store(props){
  };
 
  return html`<div class="explore gallery-page">
+  ${AppStoreUI && html`<${AppStoreUI.GitmappVideoBanner}
+   priceUsd=${990}
+   version=${typeof VERSION !== "undefined" ? VERSION : "9.52.0"}
+   onOpenPage=${() => go("app/gitmapp")}
+   onDownload=${() => go("app/gitmapp?islem=indir")}
+   onDevelop=${() => props.onOpenExample ? props.onOpenExample({
+    title: "Gitmapp Uygulaması",
+    kind: "app",
+    html: AppStoreUI.buildEditableGitmappStarterHtml(typeof VERSION !== "undefined" ? VERSION : "9.52.0"),
+    templatePrompt: "Gitmapp Uygulaması geliştirilebilir çalışma alanı"
+   }) : go("app/gitmapp?islem=gelistir")}
+  />`}
   ${Editorial && html`<div class="gm-es-discover-stage">
    <${Editorial.EditorialBentoHero}
     lcp=${true}
@@ -764,18 +781,34 @@ function Store(props){
 
 
 // Uygulama ayrıntı sayfası — Google Play / App Store karışımı
-function AppDetail({slug,go,backToStore,auth,openAuth,openInStudio,toast,apiOn,healthError,retry}){
+function AppDetail({slug,go,backToStore,auth,openAuth,openInStudio,onOpenExample,installed,installApp,toast,apiOn,healthError,retry}){
+ const cleanSlug=String(slug||"").split("?")[0];
+ const isFlagship=cleanSlug==="gitmapp";
+ const FlagshipStoreUI=useMemo(()=>(isFlagship&&typeof window!=="undefined"&&window.GitmappAppStore?window.GitmappAppStore.create({
+  React,html,Icon,api,API,toast,copyText:typeof copyText==="function"?copyText:undefined,
+  version:typeof VERSION!=="undefined"?VERSION:"9.52.0",
+  changelog:typeof CHANGELOG!=="undefined"?CHANGELOG:[]
+ }):null),[isFlagship]);
+ const initialAction=useMemo(()=>{
+  if(!isFlagship||typeof location==="undefined")return "";
+  const q=String(location.hash||"").split("?")[1]||"";
+  return new URLSearchParams(q).get("islem")||"";
+ },[isFlagship,slug]);
  const [a,setA]=useState(null);const [sale,setSale]=useState(null),[saleBusy,setSaleBusy]=useState(false);const [err,setErr]=useState("");const [sim,setSim]=useState([]);const [dev,setDev]=useState([]);const [live,setLive]=useState(null);
- const [wish,setWish]=useState(()=>!!(LS.get("wish",{})||{})[slug]);const [more,setMore]=useState(false);const [sup,setSup]=useState(false);const shots=useRef(null);
- useEffect(()=>{setA(null);setErr("");if(!apiOn)return;api("GET","/api/store/"+encodeURIComponent(slug)).then(j=>{setA(j.app);track("store_open",{repo:"app:"+slug});
-   api("GET","/api/store?cat="+j.app.category).then(x=>setSim(x.apps.filter(y=>y.slug!==slug).slice(0,5))).catch(()=>{});
-   api("GET","/api/store").then(x=>setDev(x.apps.filter(y=>y.author===j.app.author&&y.slug!==slug).slice(0,4))).catch(()=>{})}).catch(e=>setErr(e.message));window.scrollTo(0,0)},[slug,apiOn]);
+ const [wish,setWish]=useState(()=>!!(LS.get("wish",{})||{})[cleanSlug]);const [more,setMore]=useState(false);const [sup,setSup]=useState(false);const shots=useRef(null);
+ useEffect(()=>{if(isFlagship)return;setA(null);setErr("");if(!apiOn)return;api("GET","/api/store/"+encodeURIComponent(cleanSlug)).then(j=>{setA(j.app);track("store_open",{repo:"app:"+cleanSlug});
+   api("GET","/api/store?cat="+j.app.category).then(x=>setSim(x.apps.filter(y=>y.slug!==cleanSlug).slice(0,5))).catch(()=>{});
+   api("GET","/api/store").then(x=>setDev(x.apps.filter(y=>y.author===j.app.author&&y.slug!==cleanSlug).slice(0,4))).catch(()=>{})}).catch(e=>setErr(e.message));window.scrollTo(0,0)},[cleanSlug,isFlagship,apiOn]);
  useEffect(()=>{
-  setSale(null);if(!apiOn||!auth.user||!a?.price||a.slug!==slug)return;
+  if(isFlagship)return;
+  setSale(null);if(!apiOn||!auth.user||!a?.price||a.slug!==cleanSlug)return;
   const ctl=new AbortController();
-  api("GET","/api/store/"+encodeURIComponent(slug)+"/sale",undefined,ctl.signal).then(j=>{if(!ctl.signal.aborted)setSale(j.sale)}).catch(()=>{});
+  api("GET","/api/store/"+encodeURIComponent(cleanSlug)+"/sale",undefined,ctl.signal).then(j=>{if(!ctl.signal.aborted)setSale(j.sale)}).catch(()=>{});
   return ()=>ctl.abort();
- },[slug,a?.slug,a?.price,apiOn,auth.user?.id]);
+ },[cleanSlug,isFlagship,a?.slug,a?.price,apiOn,auth.user?.id]);
+ if(isFlagship&&FlagshipStoreUI?.GitmappAppStorePage){
+  return html`<${FlagshipStoreUI.GitmappAppStorePage} auth=${auth} openAuth=${openAuth} installed=${installed} installApp=${installApp} go=${go} backToStore=${backToStore} onOpenExample=${onOpenExample} initialAction=${initialAction}/>`;
+ }
  async function buy(){
   if(!auth.user){openAuth("Satın alma talebi için giriş yapın.");return}
   setSaleBusy(true);try{const j=await api("POST","/api/store/"+encodeURIComponent(slug)+"/sale",{});setSale(j.sale);toast("Satın alma talebi alındı. Durumu bu sayfadan izleyebilirsiniz.")}catch(e){toast(e.message)}finally{setSaleBusy(false)}

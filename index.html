@@ -166,6 +166,8 @@
 <script src="spectrum/oti-build-guide.js?v=9.51.0"></script>
 <link rel="stylesheet" href="spectrum/editorial-showcase.css?v=9.51.0">
 <script src="spectrum/editorial-showcase.js?v=9.51.0"></script>
+<link rel="stylesheet" href="spectrum/gitmapp-store-page.css?v=9.52.0">
+<script src="spectrum/gitmapp-store-page.js?v=9.52.0"></script>
 <script src="spectrum/dot.js?v=9.51.0"></script>
 <script src="spectrum/field-sales.js?v=9.9.0"></script>
 <script src="spectrum/agent-mobile-3d.js?v=9.24.0"></script>
@@ -207,7 +209,7 @@
 <script src="spectrum/home-3d.js?v=9.18.0"></script>
 <script src="spectrum/google-workspace.js?v=7.9.0"></script>
 <script src="spectrum/mail-inbox.js?v=7.9.0"></script>
-<script src="spectrum/qr-assistant.js?v=9.35.0"></script>
+<script src="spectrum/qr-assistant.js?v=9.52.0"></script>
 <script src="spectrum/daily-briefing.js?v=9.0.2"></script>
 <script src="spectrum/daily-ideas.js?v=9.25.0"></script>
 <script src="spectrum/magic-prompt.js?v=6.94.2"></script>
@@ -345,8 +347,13 @@ const ContentReportDialog=p=>React.createElement(getGmDlLegal().ContentReportDia
 const AdminComplianceReports=p=>React.createElement(getGmDlLegal().AdminComplianceReports,p);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.51.0";
+const VERSION="9.52.0";
 const CHANGELOG=[
+ {v:"9.52.0",date:"2026-12-20",items:[
+  "Keşfet (#magaza) üstüne indirilebilir Gitmapp Uygulaması ($990) tanıtım video banner’ı eklendi: HD tanıtım filmi oynatma/ses/azaltılmış hareket denetimi, $990 fiyat etiketi, “İndir”, “Tanıtım Sayfası” ve “Stüdyo’da Geliştir” kısayolları içerir.",
+  "App Store ve Google Play Store düzeninde #app/gitmapp vitrin sayfası oluşturuldu: indirilebilir tanıtım videosu, 6 sütunlu bilgi şeridi, 6 gerçek ekran görüntülü kaydırılabilir galeri ve tam ekran önizleme, 8 özellik kartı, Android APK / iOS Profili / Masaüstü PWA / Geliştirilebilir ZIP indirmeleri ve $990 lisans satın alma/aktivasyon akışı eklendi.",
+  "İndirme sonrası sürekli güncelleme ve Gitmapp içinde geliştirme desteği açıldı: /api/app/updates canlı güncelleme kanalı, /api/app/download/gitmapp-developable-bundle.zip geliştirilebilir paketi, /api/app/edition ile /api/billing/app-edition-checkout ($990) ve tek tık “Gitmapp Stüdyo’da Geliştir” çalışma alanı eklendi."
+ ]},
  {v:"9.51.0",date:"2026-12-20",items:[
   "Oti’nin Uygulama, Web Sitesi ve Oyun üretim akışı netleştirildi (spectrum/oti-build-guide.js): hedef seçimi altında o türe özel özet ve teslimat çipleri, yeni proje onay kartında tek dokunuşla tür değiştirici (Uygulama / Web Sitesi / Oyun), 5 aşamalı yürütme yol haritası ve onaylı/otomatik yürütme göstergesi eklendi.",
   "Oti’de Geliştir/Tasarım yönlendirmesinde mesajların sessizce kaybolması ve ürün türünün sabit kalması giderildi; algılanan ürün türü ve canlı takip bilgisi sohbette görünür. Aktif düzenleme sırasında “Hazır” aşamasının yanlışlıkla tamamlandı görünmesi düzeltildi.",
@@ -2106,7 +2113,7 @@ function deployProfile(repo,pkg){
 <script src="spectrum/project-qr.js?v=9.33.0"></script>
 <script src="spectrum/mobile-lab.js?v=9.49.0"></script>
 <script src="spectrum/seven-studio.js?v=9.46.0"></script>
-<script src="spectrum/seven-catalog.js?v=9.48.1"></script><script src="spectrum/start-showcase.js?v=9.29.0"></script>
+<script src="spectrum/seven-catalog.js?v=9.52.0"></script><script src="spectrum/start-showcase.js?v=9.29.0"></script>
 <script src="spectrum/seven-pages.js?v=9.48.1"></script>
 <script src="spectrum/publish-center.js?v=9.6.0"></script>
 <script>
@@ -2132,7 +2139,7 @@ function App(){
  const installButton=()=>!installed&&html`<button class="btn g" onClick=${installApp}><${Icon} n="download" s=${15}/> Uygulamayı yükle</button>`;
 
  const CUST=["ana","qr-asistan","posta","gunluk","saha","dot-fabrika","ekosistem","araclar","ajanlar","raporlar","core","bagdastiricilar","muhendis","beceriler","akademi","magaza","studio","kreator","sablonlar","tasarim-kutuphanesi","temalar","efektler","ui-kitler","elementler","depo","figma","baglantilar","eylem","otomasyon","uygulamalarim","modeller","hesabim","indir","pro","dunya","olustur","paketler","ai-destek","siparislerim"],ADMIN=["yonetim","yonetim-komuta","saha-merkez","filo","portfoy","ux","yapay-zeka","eposta","github-ayar","google-ayar","maliyetler","odemeler","kullanicilar","yonetim-projeler","siparisler","radar","plan","musteri-avi","kesfet","uretim-ajani","beceri-avcisi","kod-ajani","yetenek","kategori","liste","kuyruk","ayar"],ALL=[...CUST,...ADMIN,"guncel"];
- const hv=()=>{const v=location.hash.slice(1).split("?")[0];if(v==="admin")return "yonetim";if(v==="tasarim-sahnesi")return "studio";return v.startsWith("app/")?"detay":ALL.includes(v)?v:"ana"};const [appSlug,setAppSlug]=useState(()=>{const v=location.hash.slice(1);return v.startsWith("app/")?decodeURIComponent(v.slice(4)):""});
+ const hv=()=>{const v=location.hash.slice(1).split("?")[0];if(v==="admin")return "yonetim";if(v==="tasarim-sahnesi")return "studio";return v.startsWith("app/")?"detay":ALL.includes(v)?v:"ana"};const [appSlug,setAppSlug]=useState(()=>{const v=location.hash.slice(1).split("?")[0];return v.startsWith("app/")?decodeURIComponent(v.slice(4)):""});
  const usesDrawer=React.useSyncExternalStore(subscribeDrawerNavigation,()=>drawerNavigation.matches);
  const smallScreen=usePhoneLayout();
  const dotMobile=smallScreen||navigator.maxTouchPoints>0&&(/iPhone|iPad|Android/i.test(navigator.userAgent)||navigator.platform==="MacIntel");
@@ -2250,7 +2257,7 @@ function App(){
    if(v==="tasarim-sahnesi"){setView("studio");return}
    if((!v||ALL.includes(v)||v.startsWith("app/"))&&!canLeaveStudio(v||"ana")){history.replaceState(null,"","#studio");return}
    if(v==="magaza")setSq(storeRoute(location.hash));
-   if(v.startsWith("auth=")){TOK.set(v.slice(5));auth.refresh();toast("Giriş yapıldı 👋");const dest=LS.get("afterAuth","ana");LS.set("afterAuth","");LS.set("afterAuthChatgpt","");if(dest.startsWith("app/")){setAppSlug(decodeURIComponent(dest.slice(4)));setViewS("detay");history.replaceState(null,"","#"+dest)}else setView(ALL.includes(dest)?dest:"ana");return}
+   if(v.startsWith("auth=")){TOK.set(v.slice(5));auth.refresh();toast("Giriş yapıldı 👋");const dest=LS.get("afterAuth","ana");LS.set("afterAuth","");LS.set("afterAuthChatgpt","");if(dest.startsWith("app/")){setAppSlug(decodeURIComponent(dest.slice(4).split("?")[0]));setViewS("detay");history.replaceState(null,"","#"+dest)}else setView(ALL.includes(dest)?dest:"ana");return}
    if(v==="chatgpt-link"){
     sessionStorage.removeItem("gm:chatgpt-state");history.replaceState(null,"","#hesabim");setViewS("hesabim");
     toast("ChatGPT aboneliği API kullanımını kapsamaz. Hesabım ekranından OpenAI API anahtarını bağlayabilirsin.");return;
@@ -2894,7 +2901,7 @@ function App(){
  const MORE_NAV=[["pro","Gitmapp Pro · $199"],["qr-asistan","QR Asistan"],["posta","Posta"],["gunluk","Günlük Brifing"],["ajanlar","Ajanlar"],["baglantilar","Bağlantılar"],["beceriler","Beceriler"],["temalar","Temalar"],...(isAdm?[["modeller","Dil Modelleri"]]:[]),["raporlar","Çıktılar"],["indir","Uygulamayı İndir"],["katalog","Son koleksiyon"],...(auth.user?.fieldRep?[]:[["saha","Saha Stüdyosu (iPad)"]]),["ekosistem","Kurumsal Ekosistem"],["sablonlar","Şablonlar"],["araclar","Araçlar ve beceriler"],["guncel","Güncellemeler"],["otomasyon","Git8"],["eylem","Eylem merkezi"],["kreator","Kreatör Stüdyosu"],["core","Core Agent · Siteler"],["akademi","Akademi"],["muhendis","Oracle ve SAP"],["oyunlar","Oyunlar"],["dunya","Hazır Kodlar"],["olustur","Bize Yaptır"],["paketler","Paketler"],["ai-destek","Yapay Zekâ Rehberi"],["siparislerim","Taleplerim"]];
  const activeMore=MORE_NAV.find(([key])=>view===key);
  const NAVA=["Genel",["yonetim","Yönetim merkezi"],["yonetim-komuta","Komuta & Sunucular"],["saha-merkez","Saha Merkez Komuta"],["filo","Ajan filosu"],["portfoy","Müşteri portföyü"],["ux","Kullanım ve UX"],"Üretim",["yonetim-projeler","Projeler"],["siparisler","Siparişler",overview.data?.stats.pending],["kuyruk","Yapım Kuyruğu",builds.length],["uretim-ajani","Üretim ajanı"],["kod-ajani","Kod Ajanı"],["yetenek","Yetenek Atölyesi"],["beceri-avcisi","Beceri Avcısı"],"Bağlantılar ve maliyet",["yapay-zeka","Yapay zekâ sağlayıcıları"],["github-ayar","GitHub bağlantısı"],["google-ayar","Google & Workspace"],["eposta","E-posta gönderimi"],["maliyetler","API maliyetleri"],"İş geliştirme",["radar","Talep Radarı"],["plan","İş Planı & Gelir"],["musteri-avi","Müşteri Avı"],["kesfet","GitHub Radar"],["kategori","İş Kolları"],["liste","Listem",Object.keys(saved).length],"Hesap",["kullanicilar","Kullanıcılar"],["odemeler","Kredi ve ödemeler",billingPending],["ayar","Ayarlar"],["guncel","Güncellemeler",isNew?"YENİ":0]];
- const navGo=(k,extra)=>{foreground("page");setConnectorDialog(k==="baglantilar"&&extra?.provider?{id:extra.provider}:null);if(cp&&!["$asistan","$ara"].includes(k))setCp(false);if(k==="katalog")k=LS.get("katLast","magaza");if(k==="yonetim-projeler")setProjectStatus("");setMore(false);setWsMenu(false);if(k==="$yeni"){newWork();return}if(k==="$plan"){setNs({mode:"planli"});return}if(k==="$ortam"){setNs({kind:"depo"});return}if(k==="$ara"){setCmdk(true);return}if(k==="$beceri"){setSkills("sector");return}if(k==="$asistan"){if(extra?.prompt)setSkillAssistantDraft(String(extra.prompt).slice(0,5000));chooseWorkspaceMode("chat");return}if(k==="studio"&&extra?.skillRequest){LS.set("workMode","code");setWorkMode("code");return startTemplate(extra)}if(k==="studio"&&!extra?.prompt){chooseWorkspaceMode("code");return}if(k==="studio"&&extra&&extra.prompt)return startTemplate({prompt:extra.prompt});if(k.startsWith("app/")){const storeOrigin=view==="magaza"?location.hash:history.state?.storeOrigin;setAppSlug(k.slice(4));setViewS("detay");history.pushState({storeOrigin,storeSteps:storeOrigin?(view==="magaza"?1:(history.state?.storeSteps||0)+1):0},"","#"+k);window.scrollTo(0,0);return}if(k==="oyunlar")return goStore({cat:"oyun"});if(k==="magaza")return goStore({});if(k==="dunya")setStoreCat(null);setView(k)};
+ const navGo=(k,extra)=>{foreground("page");setConnectorDialog(k==="baglantilar"&&extra?.provider?{id:extra.provider}:null);if(cp&&!["$asistan","$ara"].includes(k))setCp(false);if(k==="katalog")k=LS.get("katLast","magaza");if(k==="yonetim-projeler")setProjectStatus("");setMore(false);setWsMenu(false);if(k==="$yeni"){newWork();return}if(k==="$plan"){setNs({mode:"planli"});return}if(k==="$ortam"){setNs({kind:"depo"});return}if(k==="$ara"){setCmdk(true);return}if(k==="$beceri"){setSkills("sector");return}if(k==="$asistan"){if(extra?.prompt)setSkillAssistantDraft(String(extra.prompt).slice(0,5000));chooseWorkspaceMode("chat");return}if(k==="studio"&&extra?.skillRequest){LS.set("workMode","code");setWorkMode("code");return startTemplate(extra)}if(k==="studio"&&!extra?.prompt){chooseWorkspaceMode("code");return}if(k==="studio"&&extra&&extra.prompt)return startTemplate({prompt:extra.prompt});if(k.startsWith("app/")){const storeOrigin=view==="magaza"?location.hash:history.state?.storeOrigin;setAppSlug(k.slice(4).split("?")[0]);setViewS("detay");history.pushState({storeOrigin,storeSteps:storeOrigin?(view==="magaza"?1:(history.state?.storeSteps||0)+1):0},"","#"+k);window.scrollTo(0,0);return}if(k==="oyunlar")return goStore({cat:"oyun"});if(k==="magaza")return goStore({});if(k==="dunya")setStoreCat(null);setView(k)};
  function chooseWorkspaceMode(next){
   if(!["chat","code","design","assistant"].includes(next)||!workspaceReady)return;
   foreground("page");
@@ -3759,7 +3766,7 @@ function App(){
    ${catalogPending&&["sablonlar","magaza"].includes(view)&&html`<div class="blank" role="status" data-catalog-pending>Oturum hazırlanıyor…</div>`}
    ${view==="sablonlar"&&!catalogPending&&html`<${SevenGallery} curatedOnly=${true} account=${auth.user?.id} open=${openCatalogExample} toast=${toast} go=${navGo}/><${TemplatesPage} go=${navGo} onUse=${useTemplate} canAdapt=${!!activeTemplateProject(auth.user?.id)?.html}/>`}
    ${["temalar","ui-kitler"].includes(view)&&html`<${DesignCatalog} key=${view} page=${view} account=${sessAcct} go=${navGo} onUse=${useTemplate} canAdapt=${!!activeTemplateProject(auth.user?.id)?.html} project=${styleProject} onProjectTheme=${applyProjectTheme}/>`}
-   ${view==="detay"&&html`<${AppDetail} key=${appSlug} slug=${appSlug} go=${navGo} backToStore=${backToStore} auth=${auth} openAuth=${openAuth} openInStudio=${openInStudio} toast=${toast} apiOn=${apiOn} healthError=${healthError} retry=${()=>retry(x=>x+1)}/>`}
+   ${view==="detay"&&html`<${AppDetail} key=${appSlug} slug=${appSlug} go=${navGo} backToStore=${backToStore} auth=${auth} openAuth=${openAuth} openInStudio=${openInStudio} onOpenExample=${openCatalogExample} installed=${installed} installApp=${installApp} toast=${toast} apiOn=${apiOn} healthError=${healthError} retry=${()=>retry(x=>x+1)}/>`}
    ${view==="modeller"&&html`<${ModelsPage} models=${models} auth=${auth} preference=${modelPreference} go=${setView}/>`}
    ${view==="hesabim"&&html`<${Account} auth=${auth} health=${health} toast=${toast} models=${models} go=${setView}/>`}
    ${view==="indir"&&html`<${DownloadCenterPage} auth=${auth} installed=${installed} installApp=${installApp} go=${navGo}/>`}
