@@ -882,7 +882,7 @@ export function healArtifactMarkup(rawHtml, { kind = "app" } = {}) {
   return { html, healed, kind };
 }
 
-const LEAKED_SECRET_RE = /(?:sk-ant-[A-Za-z0-9_-]{16,}|sk-(?:proj-)?[A-Za-z0-9]{32,}|ghp_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{40,}|AKIA[0-9A-Z]{16})/;
+const LEAKED_SECRET_RE = /(?:sk-ant-[A-Za-z0-9_-]{16,}|sk-(?:proj-)?[A-Za-z0-9]{32,}|ghp_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{40,}|AKIA[0-9A-Z]{16}|AIza[A-Za-z0-9_-]{20,}|gsk_[A-Za-z0-9]{20,}|sk_live_[A-Za-z0-9]{16,}|whsec_[A-Za-z0-9]{20,})/;
 
 export function auditArtifactWithSupervisors(rawHtml, { kind = "app", blueprint = null, healed = [], prompt = "", previousHtml = "" } = {}) {
   const html = String(rawHtml || "");
@@ -924,6 +924,21 @@ export function auditArtifactWithSupervisors(rawHtml, { kind = "app", blueprint 
     domainDetail = hasSemantic
       ? "Semantik HTML5 bölümleri ve ana başlık (<h1>) hiyerarşisi doğrulandı."
       : "Semantik bölümleme (<main>/<section>) veya <h1> başlığı eksik.";
+  } else if (kind === "assistant") {
+    const hasAiBridge = /GitmappAI|window\.GitmappAI/i.test(cleanHtml);
+    const hasContext = /\bsystem\s*:|\brol\b|asistan/i.test(cleanHtml);
+    const hasHandling = /try\s*\{[\s\S]*?\}\s*catch/i.test(cleanHtml);
+    const directLlm = /https:\/\/api\.(?:openai|anthropic)\.com\//i.test(cleanHtml);
+    domainOk = hasAiBridge && hasContext && hasHandling && !directLlm;
+    domainDetail = domainOk
+      ? "Asistan köprüsü (GitmappAI), sistem/rol bağlamı ve hata yönetimi doğrulandı."
+      : directLlm
+        ? "Tarayıcıdan doğrudan OpenAI/Anthropic API çağrısı saptandı; GitmappAI kullanılmalı."
+        : !hasAiBridge
+          ? "Asistanda GitmappAI köprüsü bulunamadı."
+          : !hasHandling
+            ? "Asistan çağrılarında try/catch hata/limit yedeği eksik."
+            : "Asistan sistem/rol bağlamı eksik.";
   } else {
     const hasInteractive = /<(?:button|input|select|textarea|form)\b/i.test(cleanHtml);
     const hasStateLogic = /addEventListener|onclick|onSubmit|render/i.test(cleanHtml);
@@ -963,17 +978,20 @@ export function auditArtifactWithSupervisors(rawHtml, { kind = "app", blueprint 
 
   const authRequested = kind === "app" && /(?:kullanıcı\s+giriş|hesap\s+oluştur|kayıt\s+ol|üyelik|kişisel\s+hesap|çok\s+kullanıcıl|her\s+(?:kullanıcı|anne|kişi|üye)\s+kendi|oturum\s+aç|gitmappauth|\bauth\b|\blogin\b)/i.test(String(prompt || ""));
   const hasRealAuth = /GitmappAuth|\/_auth\/|supabase\.auth/i.test(cleanHtml);
+  const usesPublicCollectionWithAuth = hasRealAuth && /GitmappDB\.collection\s*\(/i.test(cleanHtml) && !/privateCollection\s*\(|ownerOnly\s*:\s*true|collection\s*\(\s*["'](?:my_|private_)/i.test(cleanHtml);
 
   const archChecks = [
     { id: "structure", label: "Belge ve etiket bütünlüğü", status: hasDoctypeAndClose && balancedTags ? "passed" : "failed", detail: hasDoctypeAndClose && balancedTags ? "HTML, script ve style blokları dengeli." : "Tamamlanmamış HTML veya kapanmamış blok var." },
     { id: "domain", label: "Ürün kapsamı ve mimari uyum", status: domainOk ? "passed" : "warn", detail: domainDetail },
-    ...(authRequested ? [{
+    ...((authRequested || usesPublicCollectionWithAuth) ? [{
       id: "end-user-auth",
       label: "Son kullanıcı kimlik doğrulama ve veri izolasyonu",
-      status: hasRealAuth ? "passed" : "warn",
-      detail: hasRealAuth
-        ? "Gerçek uygulama kullanıcı oturumu (GitmappAuth / _auth) ve izolasyon akışı doğrulandı."
-        : "İstek çok kullanıcılı hesap/giriş istiyor ancak GitmappAuth veya /_auth/ bağlantısı bulunamadı."
+      status: hasRealAuth && !usesPublicCollectionWithAuth ? "passed" : "warn",
+      detail: usesPublicCollectionWithAuth
+        ? "GitmappAuth kullanılıyor ancak privateCollection/ownerOnly satır izolasyonu saptanmadı."
+        : hasRealAuth
+          ? "Gerçek uygulama kullanıcı oturumu (GitmappAuth / _auth) ve izolasyon akışı doğrulandı."
+          : "İstek çok kullanıcılı hesap/giriş istiyor ancak GitmappAuth veya /_auth/ bağlantısı bulunamadı."
     }] : []),
     ...(domainMismatch ? [{ id: "domain-match", label: "İstenen konu ile içerik uyumu", status: "failed", detail: mismatchDetail }] : []),
     { id: "title", label: "Sayfa kimliği (<title>)", status: hasTitle ? "passed" : "warn", detail: hasTitle ? "Başlık etiketi tanımlı." : "<title> etiketi eksik." },

@@ -311,7 +311,7 @@
     return prefix + spacer + option.tag + " ";
   }
 
-  function GitmappAntigravityWorkbench({ React, html, Icon }) {
+  function GitmappAntigravityWorkbench({ React, html, Icon, api = null }) {
     const { useState, useEffect, useMemo } = React;
 
     function ExecutionPolicyPill({ policy = "auto", onChange, disabled = false }) {
@@ -504,6 +504,11 @@
 
     function SupervisorScorecard({ report, onFix }) {
       const [open, setOpen] = useState(false);
+      const [dlState, setDlState] = useState("");
+      const [mcpEngine, setMcpEngine] = useState("godot");
+      const [evalTpl, setEvalTpl] = useState("customer_support");
+      const [riskInput, setRiskInput] = useState("");
+      const [riskResult, setRiskResult] = useState(null);
       if (!report || typeof report !== "object" || !Array.isArray(report.supervisors)) return null;
 
       const warnItems = report.supervisors.flatMap((s) =>
@@ -511,6 +516,144 @@
       );
       const bp = report.blueprint;
       const domainBadge = bp?.gameBlueprint?.name || bp?.sector?.name || bp?.uxArchetype?.name || "";
+      const harness = report.harness && Array.isArray(report.harness.gates) ? report.harness : null;
+      const playtest = report.playtest && Array.isArray(report.playtest.checks) ? report.playtest : null;
+      const isGamePanel = harness?.domain === "game" || Boolean(playtest);
+      const isAssistantPanel = harness?.domain === "assistant";
+      const playtestStageLabel = playtest
+        ? playtest.stage === "playtest_ready"
+          ? "Playtest hazır"
+          : playtest.stage === "greybox_ready"
+            ? "Gri-kutu hazır"
+            : "Düzeltme gerekli"
+        : "";
+
+      const triggerDownload = (filename, content, mime = "text/markdown;charset=utf-8") => {
+        try {
+          const blob = new Blob([content], { type: mime });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          return true;
+        } catch {
+          return false;
+        }
+      };
+
+      const downloadHarnessFile = async (which) => {
+        if (!harness) return;
+        const domain = harness.domain || "app";
+        const filename = which === "agents" ? "AGENTS.md" : "SPEC.md";
+        setDlState("Hazırlanıyor...");
+        try {
+          if (api) {
+            const res = await api("POST", "/api/studio/harness/agents-md", {
+              name: domainBadge || "Gitmapp Projesi",
+              kind: domain,
+            });
+            const text = which === "agents" ? res?.agentsMd : res?.specMd;
+            if (text && triggerDownload(filename, text)) {
+              setDlState(`${filename} indirildi.`);
+              return;
+            }
+          }
+          if (which === "spec" && api) {
+            const tpl = await api("GET", "/api/studio/harness/templates");
+            const fallback = tpl?.domains?.[domain]?.specMarkdown || "";
+            if (fallback && triggerDownload(filename, fallback)) {
+              setDlState(`${filename} indirildi.`);
+              return;
+            }
+          }
+          setDlState(which === "agents" ? "AGENTS.md için giriş yap." : "Şablon indirilemedi.");
+        } catch (err) {
+          if (which === "spec" && api) {
+            try {
+              const tpl = await api("GET", "/api/studio/harness/templates");
+              const fallback = tpl?.domains?.[domain]?.specMarkdown || "";
+              if (fallback && triggerDownload(filename, fallback)) {
+                setDlState(`${filename} indirildi.`);
+                return;
+              }
+            } catch {}
+          }
+          setDlState(err?.status === 401 ? `${filename} için giriş yap.` : `${filename} indirilemedi.`);
+        }
+      };
+
+      const downloadPlaytestChecklist = async () => {
+        if (!api) { setDlState("PLAYTEST.md indirilemedi."); return; }
+        setDlState("Hazırlanıyor...");
+        try {
+          const cat = await api("GET", "/api/studio/game-harness/catalog");
+          const arch = cat?.archetypes?.arcade_2d || Object.values(cat?.archetypes || {})[0];
+          const md = arch?.gddMarkdown || "# PLAYTEST.md\n\n- [ ] Gri-kutu ve canlı oynanış testi.";
+          if (triggerDownload("PLAYTEST.md", md)) setDlState("PLAYTEST.md indirildi.");
+          else setDlState("PLAYTEST.md indirilemedi.");
+        } catch {
+          setDlState("PLAYTEST.md indirilemedi.");
+        }
+      };
+
+      const downloadMcpConfig = async () => {
+        if (!api) { setDlState(".mcp.json indirilemedi."); return; }
+        setDlState("Hazırlanıyor...");
+        try {
+          const res = await api("POST", "/api/studio/game-harness/mcp-config", {
+            engine: mcpEngine,
+            projectName: domainBadge || "Oyun Projesi",
+          });
+          if (res?.mcpJson && triggerDownload(".mcp.json", res.mcpJson, "application/json;charset=utf-8")) {
+            setDlState(`${mcpEngine} .mcp.json indirildi.`);
+            return;
+          }
+        } catch {}
+        try {
+          const cat = await api("GET", "/api/studio/game-harness/catalog");
+          const cfg = cat?.mcpRecipes?.[mcpEngine]?.mcpServerConfig;
+          if (cfg && triggerDownload(".mcp.json", JSON.stringify(cfg, null, 2) + "\n", "application/json;charset=utf-8")) {
+            setDlState(`${mcpEngine} .mcp.json indirildi.`);
+            return;
+          }
+        } catch {}
+        setDlState(".mcp.json indirilemedi.");
+      };
+
+      const downloadEvalTemplate = async () => {
+        if (!api) { setDlState("Eval şablonu indirilemedi."); return; }
+        setDlState("Hazırlanıyor...");
+        try {
+          const res = await api("GET", "/api/studio/assistant-eval/templates");
+          const tpl = res?.templates?.[evalTpl];
+          if (tpl && triggerDownload(`eval-${evalTpl}.json`, JSON.stringify(tpl, null, 2) + "\n", "application/json;charset=utf-8")) {
+            setDlState(`eval-${evalTpl}.json indirildi.`);
+            return;
+          }
+          setDlState("Eval şablonu bulunamadı.");
+        } catch {
+          setDlState("Eval şablonu indirilemedi.");
+        }
+      };
+
+      const checkActionRisk = async () => {
+        const val = String(riskInput || "").trim();
+        if (!val) { setDlState("Test edilecek bir aksiyon yaz."); return; }
+        if (!api) { setDlState("Risk denetimi için giriş yap."); return; }
+        setDlState("Risk denetleniyor...");
+        try {
+          const res = await api("POST", "/api/studio/assistant-eval/guard-check", { action: val, description: val });
+          setRiskResult(res);
+          setDlState("");
+        } catch (err) {
+          setRiskResult(null);
+          setDlState(err?.status === 401 ? "Risk denetimi için giriş yap." : "Risk denetlenemedi.");
+        }
+      };
 
       return html`<section class=${"ag-supervisor-card grade-" + (report.grade || "A").toLowerCase()} aria-label="Denetmen doğrulama karnesi">
         <button
@@ -525,6 +668,16 @@
             ${domainBadge && html`<small class="ag-sup-domain">· ${domainBadge}</small>`}
           </span>
           <span class="ag-sup-pills">
+            ${harness && html`
+              <span class=${"ag-sup-mini st-" + (harness.passed ? "passed" : "failed")} title=${harness.summary || ""}>
+                6 Kapı ${harness.score}/100
+              </span>
+            `}
+            ${playtest && html`
+              <span class=${"ag-sup-mini st-" + (playtest.passed ? "passed" : "failed")} title=${playtest.summary || ""}>
+                Playtest ${playtest.score}/100
+              </span>
+            `}
             ${report.jury && html`
               <span class="ag-sup-mini is-jury" title="Awwwards /jüri puanı">
                 ★ Jüri ${report.jury.totalScore}/10
@@ -565,6 +718,88 @@
               </div>
             `)}
           </div>
+          ${harness && html`
+            <div class=${"ag-sup-col st-" + (harness.passed ? "passed" : "failed")}>
+              <header>
+                <b>6 Kapılı Üretim Koşum Takımı</b>
+                <span>${harness.passed ? "Geçti" : "Dikkat"}</span>
+              </header>
+              <ul>
+                ${harness.gates.map((gate) => html`
+                  <li key=${gate.id} class=${"st-" + gate.status}>
+                    <i aria-hidden="true">${gate.status === "passed" ? "✓" : gate.status === "warn" ? "!" : gate.status === "not_run" ? "○" : "✕"}</i>
+                    <div><b>${gate.label}</b><small>${gate.detail}</small></div>
+                  </li>
+                `)}
+              </ul>
+            </div>
+            <div class="ag-sup-actions">
+              <button type="button" class="btn s" aria-label="Proje için AGENTS.md dosyasını indir" onClick=${() => downloadHarnessFile("agents")}>
+                <${Icon} n="download" s=${13}/> AGENTS.md indir
+              </button>
+              <button type="button" class="btn s" aria-label="Alan şartnamesi SPEC.md dosyasını indir" onClick=${() => downloadHarnessFile("spec")}>
+                <${Icon} n="file" s=${13}/> SPEC.md indir
+              </button>
+              ${dlState && html`<small class="ag-sup-status" role="status">${dlState}</small>`}
+            </div>
+          `}
+          ${isGamePanel && html`
+            ${playtest && html`
+              <div class=${"ag-sup-col st-" + (playtest.passed ? "passed" : "failed")}>
+                <header>
+                  <b>Oyun Playtest Hazırlığı</b>
+                  <span>${playtestStageLabel}</span>
+                </header>
+                <ul>
+                  ${playtest.checks.map((ch) => html`
+                    <li key=${ch.id} class=${"st-" + ch.status}>
+                      <i aria-hidden="true">${ch.status === "passed" ? "✓" : ch.status === "warn" ? "!" : "✕"}</i>
+                      <div><b>${ch.label}</b><small>${ch.detail}</small></div>
+                    </li>
+                  `)}
+                </ul>
+              </div>
+            `}
+            <div class="ag-sup-actions">
+              <button type="button" class="btn s" aria-label="Oyun playtest kontrol listesini indir" onClick=${downloadPlaytestChecklist}>
+                <${Icon} n="download" s=${13}/> PLAYTEST.md indir
+              </button>
+              <select class="ag-sup-select" aria-label="Oyun motoru MCP seçimi" value=${mcpEngine} onChange=${(e) => setMcpEngine(e.target.value)}>
+                <option value="godot">Godot 4</option>
+                <option value="unity">Unity 6</option>
+                <option value="unreal">Unreal 5.8+</option>
+                <option value="blender">Blender</option>
+              </select>
+              <button type="button" class="btn s" aria-label="Seçili oyun motoru için .mcp.json dosyasını indir" onClick=${downloadMcpConfig}>
+                <${Icon} n="file" s=${13}/> .mcp.json indir
+              </button>
+            </div>
+          `}
+          ${isAssistantPanel && html`
+            <div class="ag-sup-col st-passed">
+              <header>
+                <b>Asistan Eval ve Risk Kapısı</b>
+                <span>KPI: ≥ %90 · 0 yetkisiz aksiyon</span>
+              </header>
+              <div class="ag-sup-actions">
+                <select class="ag-sup-select" aria-label="Asistan eval şablonu" value=${evalTpl} onChange=${(e) => setEvalTpl(e.target.value)}>
+                  <option value="customer_support">Müşteri Destek</option>
+                  <option value="rag_knowledge">Bilgi Bankası (RAG)</option>
+                  <option value="booking_actions">Randevu ve İşlem</option>
+                </select>
+                <button type="button" class="btn s" aria-label="Seçili asistan eval şablonunu JSON olarak indir" onClick=${downloadEvalTemplate}>
+                  <${Icon} n="download" s=${13}/> Eval JSON indir
+                </button>
+              </div>
+              <div class="ag-sup-actions">
+                <input type="text" class="ag-sup-input" aria-label="Test edilecek asistan aksiyonu" placeholder="Aksiyon yaz (ör. e-posta gönder)" value=${riskInput} onInput=${(e) => setRiskInput(e.target.value)}/>
+                <button type="button" class="btn s" aria-label="Yazılan asistan aksiyonunun riskini denetle" onClick=${checkActionRisk}>
+                  <${Icon} n="shield" s=${13}/> Riski denetle
+                </button>
+              </div>
+              ${riskResult && html`<small class="ag-sup-status" role="status">${riskResult.risk === "forbidden" ? "Yasak" : riskResult.risk === "requires_approval" ? "Onay gerekli" : "Güvenli okuma"}: ${riskResult.reason}</small>`}
+            </div>
+          `}
           ${report.jury && html`<${AwwwardsJuryCard} jury=${report.jury} onApplyMove=${onFix} defaultOpen=${true}/>`}
           ${warnItems.length > 0 && onFix && html`
             <div class="ag-sup-actions">
