@@ -16,7 +16,7 @@ Bu bölüm ve [OpenAI geçiş sözleşmesi](docs/OPENAI-GECISI.md) güncel 9.0 d
 
 # Gitmapsite — Uygulama Dünyası
 
-## Web & GitHub Yakalama, Görsel Arama ve Ortak Sepet (v9.50.4)
+## Web & GitHub Yakalama, Görsel Arama ve Ortak Sepet (v9.50.5)
 
 ### Nerede
 - Sunucu: `server/web-github-research.mjs` (`registerWebGithubResearch`, `server/server.mjs` içinde bağlı).
@@ -1620,6 +1620,12 @@ Konuşma veya sesle sorun anlatıldığında kişisel ajan alanı otomatik tanı
   - **GitHub Tam Uyum ve Sağ Kenar Tetikleyici:** Çalışma alanının sağ kenarında özel dallanma simgeli `GithubEdgeTrigger` ve tek tık / otomatik açılıp kapanabilen (`Otomatik` kip) GitHub sekmesi sunar. Kullanıcılar GitHub deposu oluşturma/bağlama, dal oluşturma/değiştirme/silme (`GET/POST/DELETE /api/apps/:id/git/branches` ve `/api/me/github/branches`), Pull Request oluşturma, dosya farkı (diff) + kontrol koşularını inceleme, Merge/Squash/Rebase veya kapatma/yeniden açma ve GitHub Actions iş akışlarını iş/adım ayrıntılarıyla izleme ile `workflow_dispatch` tetikleme işlemlerini yapar.
   - **Yayınlama, Alan Adı, Hosting & VPS ve Supabase Merkezi (`PublishCenter`):** Tek pencerede 5 sekme (`Yayınla`, `Alan Adları`, `Hosting & VPS`, `Supabase`, `Asistan`) sunar. `server/publish-hosting.mjs`; sızdırılmış gizli anahtar ve `service_role` JWT taraması (`scanPublishSecurity`), SEO meta/sosyal paylaşım kaydı, `app.gitmapp.com/<slug>` yanında doğrulanmış özel alan adlarını doğrudan VPS kök dizininden sunma (`resolveDomainApp` + `deploy/bin/gitmapp-domain-ssl`), canlı DNS doğrulaması, Hostinger DNS Zone'a açık kullanıcı onayıyla (`confirm: true`) A/CNAME/TXT kaydı yazma, Hostinger alan adı uygunluk arama, Hostinger VPS SSE canlı yayın ve GitHub Pages yayını ile Supabase OAuth PKCE veya el ile anon/publishable anahtar bağlayıp `window.GM_SUPABASE` enjeksiyonunu güvenle yönetir (`service_role` her zaman reddedilir).
 - **Testler.** `node --no-warnings --test server/version-control.test.mjs server/hosting-workspace.test.mjs server/publish-hosting.test.mjs server/hostinger-deploy.test.mjs server/dot-supabase.test.mjs server/branch-pr-workflow.test.mjs`, `node --no-warnings --test server/*.test.mjs`, `node --test tools/release-check.test.mjs` ve `node tools/rules-check.mjs origin/develop HEAD`.
+
+### Yerleşik Uygulama Arka Ucu (GitmappDB Koleksiyon CRUD), Alan Dönüşümü & 4 Kategori Üretim · 9.50.2
+
+- **Nerede?** `server/app-backend.mjs`, `server/app-backend.test.mjs`, `server/fullstack-generation-categories.test.mjs`, `server/server.mjs` (`/_api/*`, `/_data/*`, `/api/gmdb/preview/*`), `spectrum/seven-tools.js` (`GMDB_SHIM`).
+- **Ne yapar?** Üretilen uygulamalara hem Stüdyo önizlemesinde (`GMDB_SHIM` → hesaba izole `/api/gmdb/preview/*`, çevrimdışı/misafirde `localStorage` yedeği) hem de yayında (`publishedBackendScript` → `/<slug>/_api/*` ve `DELETE /<slug>/_data/*`) çalışan gerçek SQLite anahtar-değer ve yapılandırılmış koleksiyon CRUD (`list/get/create/update/remove/clear`) arka ucu sağlar. Konu/alan dönüşümlerinde (ör. `Nocturne Bar` → hamilelik takip uygulaması) CSS yama kilidini kaldırır, Neon Orkestra / Hydrogen yönlendirmesini dengeli tam yığın geliştirmeye geçirir, 3B platform/derinlik oyun arketipini ekler ve Denetmen'in kalıcı veri/CRUD/konu uyumunu doğrulamasını sağlar.
+- **Testler.** `node --no-warnings --test server/app-backend.test.mjs server/fullstack-generation-categories.test.mjs server/prompts.test.mjs server/html-context.test.mjs server/neon-orchestrator.test.mjs`.
 
 ### Kişisel & İş Asistanı Ekosistemi, 148+ Hazır Araç, Tablo/Kanban/Sınır Kuralları & Keşfet Uyarlama · 9.12.0
 

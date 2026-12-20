@@ -16,11 +16,19 @@
     }
     return "";
   }
+  const BOILERPLATE_GOAL_RE = /^(?:Ekli görselin renk paletini|Görselden (?:mobil öncelikli|duyarlı)|Yakalanan [“"])/i;
+  const PURE_POLISH_RE = /^(?:tipografiyi|renk kontrastını|cam derinliği|mobil uyumu|boşlukları|rengi)\b/i;
   function rememberGoal(state, request, kind) {
     const saved = text(state?.developmentGoal, 2400);
-    if (saved) return saved;
+    const req = kind === "chat" ? "" : text(request, 2400);
+    if (saved) {
+      if (BOILERPLATE_GOAL_RE.test(saved) && req.length >= 16 && !PURE_POLISH_RE.test(req)) {
+        return req;
+      }
+      return saved;
+    }
     const original = firstUserGoal(state);
-    return original || (kind === "chat" ? "" : text(request, 2400));
+    return original || req;
   }
   function build(state, request = "", savedInstructions = []) {
     const currentRequest = text(request, 1600);
