@@ -131,8 +131,8 @@
 <link rel="stylesheet" href="spectrum/conversation-tools.css?v=9.43.1">
 <script src="spectrum/conversation-tools.js?v=9.0.3"></script>
 <script src="catalog/premium-mobile-50.js?v=6.65.0"></script>
-<link rel="stylesheet" href="spectrum/dot-call.css?v=9.43.1">
-<link rel="stylesheet" href="spectrum/dot-spatial.css?v=9.43.1">
+<link rel="stylesheet" href="spectrum/dot-call.css?v=9.49.0">
+<link rel="stylesheet" href="spectrum/dot-spatial.css?v=9.49.0">
 <link rel="stylesheet" href="spectrum/dot-stage.css?v=9.17.0">
 <link rel="stylesheet" href="spectrum/field-sales.css?v=9.43.1">
 <link rel="stylesheet" href="spectrum/agent-mobile-3d.css?v=9.43.1">
@@ -194,7 +194,7 @@
 <script src="spectrum/discovery-demos.js?v=8.1.0"></script>
 <link rel="stylesheet" href="spectrum/creator-gallery.css?v=9.43.1">
 <link rel="stylesheet" href="spectrum/assistant-chat.css?v=9.43.1">
-<link rel="stylesheet" href="spectrum/oti.css?v=9.43.1">
+<link rel="stylesheet" href="spectrum/oti.css?v=9.49.0">
 <script src="spectrum/editions.js?v=8.5.0"></script>
 <script src="spectrum/commerce-tools.js?v=8.6.0"></script>
 <script src="spectrum/style-packs.js?v=8.9.0"></script>
@@ -224,7 +224,7 @@
 <link rel="stylesheet" href="spectrum/discovery-refresh.css?v=8.9.0">
 <link rel="stylesheet" href="catalog/template-showcase.css?v=8.1.0">
 <link rel="stylesheet" href="spectrum/studio-stage.css?v=9.43.1">
-<link rel="stylesheet" href="spectrum/dot-aurora.css?v=9.43.1">
+<link rel="stylesheet" href="spectrum/dot-aurora.css?v=9.49.0">
 <link rel="stylesheet" href="spectrum/info-help.css?v=9.43.1">
 <script src="spectrum/info-help.js?v=9.24.0"></script>
 <link rel="stylesheet" href="spectrum/antigravity-craft.css?v=9.27.3">
@@ -244,10 +244,10 @@
 <script src="spectrum/download-legal.js?v=9.23.0"></script>
 <link rel="stylesheet" href="spectrum/visual-guide.css?v=9.43.1">
 <script src="spectrum/visual-guide.js?v=9.25.0"></script>
-<link rel="stylesheet" href="spectrum/serene-studio.css?v=9.48.0">
-<link rel="stylesheet" href="spectrum/studio-v3.css?v=9.43.1">
+<link rel="stylesheet" href="spectrum/serene-studio.css?v=9.49.0">
+<link rel="stylesheet" href="spectrum/studio-v3.css?v=9.49.0">
 <link rel="stylesheet" href="spectrum/oti-flow.css?v=9.43.1">
-<link rel="stylesheet" href="spectrum/oti-workspace.css?v=9.44.0">
+<link rel="stylesheet" href="spectrum/oti-workspace.css?v=9.49.0">
 <script>
 const {useState,useEffect,useMemo,useCallback,useRef}=React;
 document.addEventListener("pointerdown",()=>{document.documentElement.dataset.pointerFocus=""},true);
@@ -342,8 +342,12 @@ const ContentReportDialog=p=>React.createElement(getGmDlLegal().ContentReportDia
 const AdminComplianceReports=p=>React.createElement(getGmDlLegal().AdminComplianceReports,p);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.48.0";
+const VERSION="9.49.0";
 const CHANGELOG=[
+ {v:"9.49.0",date:"2026-12-20",items:[
+  "Asistan ve tüm Oti ekranlarında (etkin/canlı durumlar, sesli görüşme, uzamsal sahne ve pencere camları dahil) eski lacivert/mavi geçişler kaldırıldı; her yerde başlangıç ekranının arka planı korunur.",
+  "Gece ve gündüz kiplerinde başlangıç ekranı, sohbet, arka plan işi çalışırken ve Oti açıkken aynı zemin ve yumuşak renk ışıması kullanılır."
+ ]},
  {v:"9.48.0",date:"2026-12-19",items:[
   "Eklentiler (Bağlantılar ve MCP) ekranı Claude Duet sadeliğinde tek yuvarlak yüzeyli, ince satır çizgili ve sade durumlu gruplu listeye dönüştürüldü.",
   "Tüm kabuk tablolarında ve tablo içi düğmelerde ortak koruma eklendi: tek yatay ayırıcı, en az 44px satır yüksekliği, mobilde yatay taşma ve düğme sıkışmasına karşı güvenli kaydırma/boyutlama."
