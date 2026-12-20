@@ -92,7 +92,7 @@
 <link rel="stylesheet" href="spectrum/creator-gallery.css?v=9.43.1">
 <link rel="stylesheet" href="spectrum/assistant-chat.css?v=9.52.15">
 <link rel="stylesheet" href="spectrum/oti.css?v=9.52.21">
-<link rel="stylesheet" href="spectrum/studio-delivery.css?v=9.52.9">
+<link rel="stylesheet" href="spectrum/studio-delivery.css?v=9.52.13">
 <link rel="stylesheet" href="spectrum/apple-50-showcase.css?v=9.52.5">
 <link rel="stylesheet" href="spectrum/discovery-refresh.css?v=9.52.9">
 <link rel="stylesheet" href="catalog/template-showcase.css?v=9.52.9">
@@ -229,7 +229,7 @@ const ROUTE_BUNDLES={
  "field-sales":{css:["spectrum/field-sales.css?v=9.52.9"],js:["spectrum/field-sales.js?v=9.52.7"]},
  "dot-factory":{css:["spectrum/agent-mobile-3d.css?v=9.52.9","spectrum/agent-cloud-mobile.css?v=9.52.9","spectrum/agent-phone-studio.css?v=9.52.9","spectrum/assistant-ecosystem.css?v=9.52.9","spectrum/dot-factory.css?v=9.52.9"],js:["spectrum/agent-mobile-3d.js?v=9.24.0","spectrum/agent-cloud-mobile.js?v=9.49.0","spectrum/agent-phone-studio.js?v=9.49.3","spectrum/assistant-ecosystem.js?v=9.12.0","spectrum/dot-factory.js?v=9.44.1"]},
  "admin-command":{css:["spectrum/admin-command-studio.css?v=9.52.9"],js:["spectrum/admin-command-studio.js?v=9.21.1"]},
- "publish-center":{css:["spectrum/publish-center.css?v=9.52.9"],js:["spectrum/publish-center.js?v=9.52.17"]},
+ "publish-center":{css:["spectrum/publish-center.css?v=9.52.9"],js:["spectrum/publish-center.js?v=9.58.0"]},
  "mail-inbox":{css:["spectrum/mail-inbox.css?v=9.52.9"],js:["spectrum/mail-inbox.js?v=7.9.0"]},
  "effects":{css:["spectrum/discovery.css?v=9.52.9"],js:["spectrum/discovery.js?v=1"]},
  "download-legal":{css:["spectrum/download-legal.css?v=9.52.9"],js:["spectrum/download-legal.js?v=9.23.0"]},
@@ -355,8 +355,42 @@ const ContentReportDialog=p=>p.open?React.createElement(LazyContentReportDialog,
 const AdminComplianceReports=lazyView("download-legal",()=>getGmDlLegal()?.AdminComplianceReports,"Uyumluluk raporları yükleniyor…");
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.52.25";
+const VERSION="9.58.0";
 const CHANGELOG=[
+ {v:"9.58.0",date:"2026-12-20",items:[
+  "Günlük organizasyon API kotası güçlendirildi (app_fn_usage_daily): 100 kayıtlık rota günlüğü budamasından bağımsız sayım ve hem platformda hem bağımsız Node 22/SQLite paketinde (/_fn/*, /_billing/status) gerçek 402 QUOTA_EXCEEDED zorlaması eklendi.",
+  "Atomik onay kilidi ve ağ sertleştirmeleri eklendi: dot-factory.mjs eşzamanlı çift onaya karşı pending→processing kilidi ve hata geri alımı, fleet-bridge.mjs imzalı isteklerde redirect:'error' koruması ve publish-hosting.mjs DNS sonrası gerçek TLS sertifika denetimi (probeDomainTls) devreye alındı.",
+  "Canlı /_auth/reset-request için yanıtı değiştirmeyen ve kullanıcı varlığını/kodu sızdırmayan isteğe bağlı e-posta gönderim kancası (app-backend.mjs ve bağımsız pakette Resend) eklendi."
+ ]},
+ {v:"9.57.0",date:"2026-12-20",items:[
+  "Kod Ajanı yükseltildi (server/code-agent.mjs): korumalı yol denetimli dosya silme (remove → PR’da sha: null), yerel shallow git clone sandbox (createLocalRepoSandbox, belirteç URL’ye yazılmadan GIT_CONFIG_COUNT başlığından verilir ve sonunda temizlenir) eklendi.",
+  "Yerel klon içinde ripgrep tabanlı hızlı arama (search_local; rg yoksa JS taramasına, klon yoksa API grep’e düşer) ve kabuk enjeksiyonuna kapalı izinli PR öncesi test çalıştırıcı (run_tests: npm test, node --test, node --check, node tools/rules-check.mjs) eklendi.",
+  "agent_projects tablosuna ekleyici local_sandbox kolonu tanımlandı; etkin olmayan projeler ve mevcut testler API modunda geriye uyumlu çalışmaya devam eder."
+ ]},
+ {v:"9.56.0",date:"2026-12-20",items:[
+  "Supabase Management API otomasyonu eklendi (server/dot-supabase.mjs): mevcut OAuth PKCE akışı korunarak şifreli Personal Access Token (sbp_..., POST /api/dot/supabase/token, GET /api/dot/supabase/status) desteği sağlandı.",
+  "Otomatik SQL migrasyonu (POST /api/dot/supabase/projects/:ref/migrate, SQLite→PostgreSQL dönüşümü, yıkıcı SQL için 409 allowDestructive koruması, public.gitmapp_migrations takibi), RLS güvenlik denetimi (POST .../rls-audit, tek tıkla ENABLE ROW LEVEL SECURITY düzeltme SQL’i) ve Edge Function dağıtımı (hello-auth, whatsapp-webhook, telegram-webhook şablonları, FormData) eklendi.",
+  "Yayın Merkezi Supabase sekmesine #pc-supabase-mgmt-card eklendi; tüm yazma uçlarında (migrasyon, Edge Function dağıtımı, gizli anahtar güncelleme) açık confirm: true onayı zorunludur ve gizli anahtar değerleri istemciye veya denetim günlüğüne asla yazılmaz."
+ ]},
+ {v:"9.55.0",date:"2026-12-20",items:[
+  "İki yönlü WhatsApp Cloud API ve Telegram Bot kanal paketi eklendi (server/app-channels.mjs, /api/apps/:id/channels/* ve /api/channels/webhook/*): Meta hub.challenge, X-Hub-Signature-256 HMAC-SHA256, Telegram X-Telegram-Bot-Api-Secret-Token doğrulaması, idempotent mesaj kaydı ve AES-256-GCM şifreli sır saklama sağlanır.",
+  "CRM gelen kutusu, aşama yönetimi (lead/qualified/customer/order_active), güvenilmez veri korumalı AI yanıt taslağı (yalnız pending) ve açık onay zorunluluğu (confirm: true, simülasyon dry-run ve hata yanıtında sır redaksiyonu) Yayın Merkezi (#pc-channels-card) içine eklendi.",
+  "Çok dosyalı çalışma alanına b2b-omnichannel şablonu (db/001_b2b_omnichannel.sql, server/routes/channels.mjs, public/modules/channels-client.js, tests/channels.test.mjs) eklendi: konuşmadan atomik B2B sipariş, yetersiz stokta 409 rollback ve .env.example / docker-compose.yml kanal anahtarı placeholders desteği."
+ ]},
+ {v:"9.54.0",date:"2026-12-20",items:[
+  "Çok dosyalı proje çalışma alanı eklendi (server/project-workspace.mjs, project_files tablosu, /api/apps/:id/workspace/*): uygulamalar artık db/*.sql, server/routes/*.mjs, public/*, tests/*.test.mjs, docs/*.md ve SPEC.md / AGENTS.md / README.md dosyalarıyla gerçek bir depo gibi yönetilir; atomik uygulama, yol güvenliği ve sahip izolasyonu zorunludur.",
+  "Bağımsız Node 22 + SQLite sunucusuna (server/fullstack-bundle.mjs) gerçek SQLite migration koşucusu (schema_migrations, PRAGMA foreign_keys=ON), atomik işlem destekli dinamik ESM özel API rota yükleyicisi (server/routes/*.mjs, ctx.tx) ve güvenli public/* statik dosya sunumu eklendi; Hostinger VPS ve ZIP çıktıları çalışma alanı dosyalarını otomatik taşır.",
+  "B2B ERP (müşteriler, ürünler, stok hareketleri, siparişler, cari hesap ve atomik stok düşme/409 geri alma), CRM Mesajlaşma (kişiler, fırsatlar, konuşmalar, mesajlar) ve Boş Tam Yığın başlangıç şablonları eklendi; geliştirilmiş izole sandbox doğrulaması (node --check ön kontrolü, tests/*.test.mjs otomatik keşfi ve isteğe bağlı Docker node:22-alpine yalıtımı) ile AI çok dosyalı üret-test-et-onar döngüsü (POST /api/apps/:id/workspace/ai-edit) Yayın Merkezi (#pc-workspace-card) içine yerleştirildi."
+ ]},
+ {v:"9.53.1",date:"2026-12-20",items:[
+  "Tam yığın ve veri güvenliği düzeltildi: bağımsız Node 22/Docker sunucusunda /_fn/* ve /_billing/* rotalarındaki authUser çökmesi giderildi, orgId verilmediğinde organizasyon kayıtlarının sızmasını engelleyen org_id='' izolasyonu hem server/app-backend.mjs hem bağımsız pakette zorunlu kılındı, yayındaki increment_counter sayaçlarının çıplak slug anahtarıyla yazması ve önizlemede 402 kota hatalarının düzgün dönmesi sağlandı.",
+  "Yayın Merkezi, Repo Pipeline ve Hostinger VPS hataları düzeltildi: kopyalama düğmeleri, Supabase ekleme sonrası yayın hash yenileme, slug güncelleme, gizli anahtar sızıntısında yayın engeli (HTTP 422), .supabase.in/.net bağlantı testi, ters ownApp parametreleri, uygulama bazlı VPS gizli izolasyonu, tam yığın rotaların/planların GitHub'a aktarımı, webhook push'unda .env koruma ve kalıcı SQLite Docker volume (-v /data) eklendi.",
+  "Oti (Gemini 4 Canlı), Gopilot (Neon Orkestra) ve ajan akışları sağlamlaştırıldı: commit/merge_pr/push_publish için insan onayı (HITL) koruması, akışlı ses transkript birleştirme, iptal edilen araç çağrılarının filtrelenmesi, hatırlatma çağrı kimliği yedeği, yeniden bağlanma sayacı sıfırlama, BYOK Gemini desteği, Neon 1. faz plan bütçesi, /api/ai/todos düzenleme tespiti, code-agent birleştirme sonrası önbellek temizliği ve izleme ajanlarında yetki onayı düzeltildi."
+ ]},
+ {v:"9.53.0",date:"2026-12-20",items:[
+  "Oti’ye Google Gemini 4 Live (gemini-4-live) canlı ses köprüsü eklendi (server/gemini-live.mjs, spectrum/dot-live.js, POST /api/dot/live-token ve /api/admin/dot/live-token): kısa ömürlü sunucu-kilitli token (v1beta/auth_tokens), 16 kHz / 24 kHz PCM akışı, söz kesme (barge-in) ve oturum yenileme desteklenir.",
+  "Oti ↔ Gopilot (Neon Orkestra) iş bölümü birleştirildi: Oti canlı sesli/yazılı orkestratör olarak konuşmayı, ekran durumunu ve araç çağrılarını yönetirken ağır planlama ve kod yazımını Stüdyo’daki Gopilot (Neon Orkestra) hattına bloklamadan devreder; her iki katman aynı GITMAPP_PLATFORM_RULES kurallarını paylaşır."
+ ]},
  {v:"9.52.25",date:"2026-12-20",items:[
   "Oti sesli arama başlangıcı düzeltildi: ilk dokunuşta bekleyen Web Audio bağlamı açılır açılmaz çalma tonu duyulur; Gemini 4 Live bağlandığında çalma durur, bağlandı tonu çalar ve Oti günün saatine göre ‘Merhaba, ben Oti…’ diyerek kendini karşılar. Mobildeki ‘Sesli Oti’ kısayolu doğrudan arama sahnesini açar.",
   "Keşif ve onay kuralı eklendi: ‘Yeni bir çalışma yapabilir miyiz?’ gibi genel veya belirsiz isteklerde Oti artık uydurma komutla Stüdyo üretimi başlatmaz; önce sorup fikri netleştirir. Sesli görüşmede yeni proje ve Stüdyo görevleri her zaman onay kartından geçer.",
@@ -424,7 +458,11 @@ const CHANGELOG=[
   "Arka uç modülerleştirildi (Faz 5): server/server.mjs (4.726 → 4.090 satır, SaaS Faz 3 dahil) içinden maliyet/kur (billing-costs.mjs), medya/Canva (media-canva.mjs), Kreatör Stüdyosu (creator-studio.mjs) ve GitHub içe aktarma (github-import.mjs) ayrı modüllere taşındı; CANVA_PKCE bağlantı kesme referansı dışa aktarıldı.",
   "Kişisel Ajan mobil uygulaması (5.456 → 2.026 satır) HTML/CSS/SVG/SW şablon katmanından (personal-agent-mobile-html.mjs) ayrıldı; tüm mevcut dışa aktarmalar geriye dönük uyumlu korundu.",
   "Merkezi zamanlayıcı ve düzgün kapanış eklendi (background-tasks.mjs): çakışma koruması, hata yalıtımı, 11 arka plan modülüne stop/close kancaları ve SIGTERM/SIGINT sırasında tüm zamanlayıcıların güvenli kapatılması sağlandı.",
-  "6 yeni sunucu modülünün her biri için ayrı birim test dosyaları (K4) ve README.md tablosu eklendi."
+  "6 yeni sunucu modülünün her biri için ayrı birim test dosyaları (K4) ve README.md tablosu eklendi.",
+  "Stüdyo planlama ve istem döngüsü düzeltildi: plan hazır olduğunda veya onaylandığında aynı istem kutuda takılı kalmıyor, yeniden gönderilirse düzenleme döngüsüne girmek yerine planı uygulama onayı olarak algılanıyor ve onay çipi kutu dolu olsa da görünür kalıyor.",
+  "Web Yakalama aktarımı düzeltildi: yakalanan kaynaklar Stüdyo’ya referenceDraft ile doğru şekilde aktarılıyor, daha önce eklenmiş veya planlanmış kaynakların “ekle” düğmesi aynı metni tekrar yapıştırmıyor.",
+  "PLAN.md ekranındaki Notlarım alanının yalnız cihazda saklanan kişisel not olduğu netleştirildi, yanlışlıkla “Uygula / Onayla / Başla” yazıldığında yönlendirme eklendi ve alt bölümde doğrudan “Planı uygula” düğmesi gösterildi.",
+  "Gopilot (Neon Orkestra) planlayıcı ve /api/ai/plan istemlerine Gitmapp platform kuralları eklendi: tek dosyalık HTML/canlı önizleme sınırları, yerleşik GitmappDB servisleri, plan onay akışı, Web Yakalama referans ayrımı (eksik konuda tek netleştirme sorusu) ve çoklu depo izolasyonu."
  ]},
  {v:"9.52.12",date:"2026-12-20",items:[
   "SaaS Faz 3 — Stripe ve iyzico abonelik yönetimi, fiyatlandırma planları ve organizasyon bazlı plan kotası (window.GitmappBilling, server/app-billing.mjs, server/server.mjs /_billing/*) eklendi.",
@@ -2335,10 +2373,10 @@ function deployProfile(repo,pkg){
 <script src="spectrum/seven-workspace.js?v=9.52.21"></script>
 <script>const {InfoHelp}=window.GitmappInfoHelp.makeComponent({React,html,Icon});</script>
 <script src="spectrum/seven-tools.js?v=9.52.21"></script>
-<script src="spectrum/studio-delivery.js?v=9.24.0"></script>
+<script src="spectrum/studio-delivery.js?v=9.52.13"></script>
 <script src="spectrum/project-qr.js?v=9.33.0"></script>
 <script src="spectrum/mobile-transfer.js?v=9.52.7"></script>
-<script src="spectrum/seven-studio.js?v=9.52.24"></script>
+<script src="spectrum/seven-studio.js?v=9.58.0"></script>
 <script src="spectrum/seven-catalog.js?v=9.52.7"></script><script src="spectrum/start-showcase.js?v=9.29.0"></script>
 <script src="spectrum/seven-pages.js?v=9.52.24"></script>
 <script>

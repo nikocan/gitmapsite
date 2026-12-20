@@ -829,6 +829,8 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
       setSavingStudio(true);
       try {
         const ok = await onImportToStudio({
+          referenceDraft: true,
+          kind: kind || "app",
           mode: kind === "app" ? "convert-app" : kind === "game" ? "convert-game" : "adapt",
           targetKind: kind,
           title: list[0].title || "Yakalanan Araştırma",

@@ -6,7 +6,7 @@ function studioDocument(p){
  for(const [title,list] of [["Kararlar",review.decisions],["Varsayımlar",review.assumptions],["Başarı ölçütleri",review.checks]]){
   if(list?.length)lines.push("","## "+title,...list.map(x=>"- "+(typeof x==="string"?x:[x.title,x.reason].filter(Boolean).join(" · "))));
  }
- lines.push("","## Doğrulama ve teslim","- Telefonda ve tablette ana akışı, taşmayı ve hata durumlarını dene.","- Değişiklikleri ayrı dalda incele. Son sürümün test sonuçlarını kontrol et.","- Web veya mağaza hedefini seç. İmzayı ve yayın onayını doğrula.");
+ lines.push("","## Doğrulama ve teslim","- Planı onayladığında uygulama canlı önizlemede (telefon/tablet/masaüstü) açılır.","- Telefonda ve tablette ana akışı, taşmayı ve hata durumlarını dene.","- Hazır olduğunda Dağıtım sekmesinden kaydet, GitHub PR aç veya Web’de yayınla.");
  return lines.join("\n");
 }
 function studioDownload(file,data,type){
@@ -72,6 +72,8 @@ function DeliveryDesk({section,choose,doc,docKey,plan,approve,chat,policy,change
  const file=doc?.name||"PLAN.md";
  const md=doc?.body||"";
  const full=md+(note?"\n\n## Notlarım\n"+note:"");
+ const noteLooksLikeApproval=!!(plan&&doc?.current&&!plan.review?.question&&/^(?:uygula|onayla|onaylıyorum|başla|basla|başlat|baslat|devam(?:\s+et)?|yap|tamam\s+(?:uygula|yap|başla))[\s!.?]*$/iu.test(note.trim()));
+ const applyFromDesk=()=>{if(noteLooksLikeApproval){setNote("");LS.del(docKey)}approve?.()};
  return html`<div class="gm-desk">
   <nav aria-label="Proje belgeleri">
    <button type="button" aria-pressed=${section==="doc"} onClick=${()=>choose("doc")}>${file}</button>
@@ -82,11 +84,13 @@ function DeliveryDesk({section,choose,doc,docKey,plan,approve,chat,policy,change
   ${section==="connect"?html`<${DeliveryConnection} key=${provider} provider=${provider} onProviderChange=${select} auth=${auth} openAuth=${openAuth} onOpenConnectors=${connect}/>`:section==="doc"?html`
    <article class="gm-paper">
     ${md?html`${plan&&doc.current&&html`<div class="gm-desk-actions" role="group" aria-label="Plan işlemleri">
-      <button type="button" class="gm-main" disabled=${busy} onClick=${plan.review?.question?chat:approve}>${plan.review?.question?"Soruyu yanıtla":"Planı uygula"}</button>
+      <button type="button" class="gm-main" disabled=${busy} onClick=${plan.review?.question?chat:applyFromDesk}>${plan.review?.question?"Soruyu yanıtla":"Planı uygula"}</button>
       <button type="button" onClick=${chat}>Sohbete dön</button>
      </div>`}<div class="gm-doc-copy"><${CopilotReply} text=${md}/></div>
-     <label>Notlarım<textarea rows="3" maxLength="5000" value=${note} placeholder="Bu cihazda saklanır. Parola veya anahtar ekleme." onInput=${e=>{const n=e.target.value;setNote(n);if(!LS.set(docKey,n))toast("Not yalnızca bu oturumda saklanabildi.")}}/></label>
+     <label>Notlarım <span class="gm-note-hint">(yalnız kişisel not · komutu çalıştırmaz)</span><textarea rows="3" maxLength="5000" value=${note} placeholder="Kişisel notların bu cihazda saklanır. Planı başlatmak için aşağıdaki “Planı uygula” düğmesine bas." onInput=${e=>{const n=e.target.value;setNote(n);if(!LS.set(docKey,n))toast("Not yalnızca bu oturumda saklanabildi.")}}/></label>
+     ${noteLooksLikeApproval&&html`<p class="gm-note-apply-hint" role="status">Notlarım alanı komutu çalıştırmaz. Planı başlatmak için aşağıdaki “Planı uygula” düğmesine bas.</p>`}
      <div class="gm-desk-actions">
+     ${plan&&doc.current&&html`<button type="button" class="gm-main" disabled=${busy} onClick=${plan.review?.question?chat:applyFromDesk}>${plan.review?.question?"Soruyu yanıtla":"Planı uygula"}</button><button type="button" onClick=${chat}>Sohbete dön</button>`}
      <button type="button" onClick=${()=>studioDownload(file,full,"text/markdown;charset=utf-8")}>İndir · ${file}</button>
      ${!(plan&&doc.current)&&html`<button type="button" onClick=${chat}>Sohbete dön</button>`}</div>`:html`<h2>İlk adım</h2><p>Ne yapmak istediğini yaz. Plan, açık sorular ve kontrol adımları burada açılır.</p><button type="button" onClick=${chat}>İsteğini yaz</button>`}
    </article>`:html`<article class="gm-paper">

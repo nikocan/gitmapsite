@@ -287,8 +287,8 @@ function writeEnvFile(appDir, envObj) {
     for (const [k, v] of Object.entries(envObj)) {
       if (!/^[A-Z0-9_]{1,80}$/.test(k)) continue;
       if (v === undefined || v === null || v === "") continue;
-      const val = String(v).replace(/\r?\n/g, " ");
-      lines.push(`${k}=${/[\s"'$`]/.test(val) ? JSON.stringify(val) : val}`);
+      const val = String(v).replace(/[\r\n]+/g, " ");
+      lines.push(`${k}=${val}`);
     }
   }
   const envPath = path.join(appDir, ".env");
@@ -407,15 +407,24 @@ async function deployApp(payload, emit) {
       }
     }
 
-    // 2. .env dosyasını yaz
-    const envPath = writeEnvFile(appDir, payload.env);
-    log(`.env dosyası yazıldı (${Object.keys(payload.env || {}).length} değişken)`);
+    // 2. .env dosyasını yaz (webhook push'unda payload.env undefined ise mevcut .env korunur)
+    const envPath = path.join(appDir, ".env");
+    if (payload.env !== undefined && payload.env !== null) {
+      writeEnvFile(appDir, payload.env);
+      log(`.env dosyası yazıldı (${Object.keys(payload.env || {}).length} değişken)`);
+    } else if (!fs.existsSync(envPath)) {
+      fs.writeFileSync(envPath, "", { mode: 0o600 });
+      log(".env dosyası bulunamadı; boş .env oluşturuldu");
+    } else {
+      log("Mevcut .env dosyası korundu");
+    }
 
     // 3. Dockerfile ve port hazırla
     const containerPort = ensureDockerfile(appDir, log);
     const hostPort = await allocatePort(appName, state);
     const imageTag = `gitmapp-${appName}:latest`;
     const containerName = `gitmapp-${appName}`;
+    const dataVolume = `gitmapp-data-${appName}`;
 
     // 4. Docker build & run
     log(`Docker imajı derleniyor (${imageTag})...`);
@@ -424,7 +433,7 @@ async function deployApp(payload, emit) {
     log(`Eski konteyner temizleniyor (${containerName})...`);
     await runCmd("docker", ["rm", "-f", containerName], {}, () => {}).catch(() => {});
 
-    log(`Konteyner başlatılıyor (127.0.0.1:${hostPort} -> ${containerPort})...`);
+    log(`Konteyner başlatılıyor (127.0.0.1:${hostPort} -> ${containerPort}, kalıcı veri: ${dataVolume})...`);
     await runCmd(
       "docker",
       [
@@ -432,6 +441,7 @@ async function deployApp(payload, emit) {
         "--restart", "always",
         "--name", containerName,
         "--env-file", envPath,
+        "-v", `${dataVolume}:/data`,
         "-p", `127.0.0.1:${hostPort}:${containerPort}`,
         imageTag
       ],
