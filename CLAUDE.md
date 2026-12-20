@@ -23,11 +23,9 @@ Her değişiklik **fikirden yayına daha hızlı, güvenli ya da ucuz ulaşmayı
 5. **Kapı:** `node tools/rules-check.mjs` ve `node --test server/*.test.mjs` geçmeden birleştirme yok (CI'da çalışır).
 
 ## 4. Ürün ve içerik
-- Türkçe önce; "sen" dili, kısa ve sonuç odaklı. Eylem etiketleri anlaşılır olur.
-- Jargon yok. Hata, ne olduğunu ve sonraki adımı söyler.
-- Kişisel veri en az: tercihler cihazda, hesapta temizlenmiş hali; günlükte sır/kişisel veri yok.
-- Yeni özellik izlenebilir (olay/UX sinyali); Core agent sorunu görebilmeli.
-- Görünen her değişiklik Güncellemeler sekmesinde anlatılır.
+- Türkçe, "sen" dili; sözlük `docs/ARAYUZ-SOZLUGU.md` (`K10`): eş anlamlı yığma, sekme-başlık tekrarı, `app:` ve `nikocan/` yok.
+- Jargon yok. Hata, nedenini ve sonraki adımı söyler.
+- Kişisel veri en az; günlükte sır yok. Değişiklikler izlenebilir ve Güncellemeler sekmesinde anlatılır.
 
 ## 5. Tasarım
 - Renkleri, yazıyı, kontrolleri ve hareketi ekranın amacı ve güncel tasarım isteği belirler. Yenilenen bir bileşenin eski görsel kurallarını kaynakta kaldır veya değiştir. Ortak etkileşimleri normal, seçili, klavye odaklı ve devre dışı durumlarıyla birlikte tasarla. Durum: renk, çizgi yok (K2c).
