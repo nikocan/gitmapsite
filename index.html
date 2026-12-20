@@ -227,7 +227,7 @@ const ROUTE_BUNDLES={
  "field-sales":{css:["spectrum/field-sales.css?v=9.52.9"],js:["spectrum/field-sales.js?v=9.52.7"]},
  "dot-factory":{css:["spectrum/agent-mobile-3d.css?v=9.52.9","spectrum/agent-cloud-mobile.css?v=9.52.9","spectrum/agent-phone-studio.css?v=9.52.9","spectrum/assistant-ecosystem.css?v=9.52.9","spectrum/dot-factory.css?v=9.52.9"],js:["spectrum/agent-mobile-3d.js?v=9.24.0","spectrum/agent-cloud-mobile.js?v=9.49.0","spectrum/agent-phone-studio.js?v=9.49.3","spectrum/assistant-ecosystem.js?v=9.12.0","spectrum/dot-factory.js?v=9.44.1"]},
  "admin-command":{css:["spectrum/admin-command-studio.css?v=9.52.9"],js:["spectrum/admin-command-studio.js?v=9.21.1"]},
- "publish-center":{css:["spectrum/publish-center.css?v=9.52.9"],js:["spectrum/publish-center.js?v=9.52.12"]},
+ "publish-center":{css:["spectrum/publish-center.css?v=9.52.9"],js:["spectrum/publish-center.js?v=9.52.13"]},
  "mail-inbox":{css:["spectrum/mail-inbox.css?v=9.52.9"],js:["spectrum/mail-inbox.js?v=7.9.0"]},
  "effects":{css:["spectrum/discovery.css?v=9.52.9"],js:["spectrum/discovery.js?v=1"]},
  "download-legal":{css:["spectrum/download-legal.css?v=9.52.9"],js:["spectrum/download-legal.js?v=9.23.0"]},
@@ -352,8 +352,13 @@ const ContentReportDialog=p=>p.open?React.createElement(LazyContentReportDialog,
 const AdminComplianceReports=lazyView("download-legal",()=>getGmDlLegal()?.AdminComplianceReports,"Uyumluluk raporları yükleniyor…");
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.52.12";
+const VERSION="9.52.13";
 const CHANGELOG=[
+ {v:"9.52.13",date:"2026-12-20",items:[
+  "SaaS Faz 4 — Güvenli dosya yükleme/depolama (window.GitmappStorage, server/app-storage.mjs, /_files/*) ve bildirimsel zamanlanmış görevler / cron (window.GitmappCron, server/app-cron.mjs, /_cron/*) eklendi.",
+  "Dosya depolama MIME allowlist, ikili magic-byte doğrulaması, SVG/HTML yasağı, 5 MB dosya / 50 MB uygulama limiti, nosniff + sandbox CSP ve HMAC-SHA256 imzalı bağlantılarla çalışır. Cron motoru 5 alanlı ifadeleri (>=5 dk), db_cleanup, db_rollup ve fn_route görevlerini RCE olmadan organizasyon owner/admin RBAC ile yürütür.",
+  "Yayın Merkezi (spectrum/publish-center.js pc-storage-cron-card, lazy yükleme korundu), önizleme köprüsü (spectrum/seven-tools.js), Headless Chromium mock, bağımsız Node 22 + SQLite + Docker paketi (8 dosya, STORAGE_DIR=/data/uploads), Denetmen (saas-storage, saas-cron) ve hosting metrikleri güncellendi."
+ ]},
  {v:"9.52.12",date:"2026-12-20",items:[
   "SaaS Faz 3 — Stripe ve iyzico abonelik yönetimi, fiyatlandırma planları ve organizasyon bazlı plan kotası (window.GitmappBilling, server/app-billing.mjs, server/server.mjs /_billing/*) eklendi.",
   "Ekleyici SQLite tabloları (app_plans, app_subscriptions, app_checkout_sessions, app_billing_events), Stripe/iyzico HMAC-SHA256 webhook imza doğrulaması, mükerrer olay koruması (idempotency) ve gerçek 402 QUOTA_EXCEEDED kota zorlaması (üye, kayıt ve günlük API çağrısı) eklendi. Canlı yayında doğrulanmamış test ödemesi kapalıdır.",
@@ -2262,7 +2267,7 @@ function deployProfile(repo,pkg){
 </script>
 <script src="spectrum/seven-workspace.js?v=9.52.7"></script>
 <script>const {InfoHelp}=window.GitmappInfoHelp.makeComponent({React,html,Icon});</script>
-<script src="spectrum/seven-tools.js?v=9.52.12"></script>
+<script src="spectrum/seven-tools.js?v=9.52.13"></script>
 <script src="spectrum/studio-delivery.js?v=9.24.0"></script>
 <script src="spectrum/project-qr.js?v=9.33.0"></script>
 <script src="spectrum/mobile-transfer.js?v=9.52.7"></script>

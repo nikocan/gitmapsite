@@ -984,6 +984,10 @@ export function auditArtifactWithSupervisors(rawHtml, { kind = "app", blueprint 
 
   const billingRequested = kind === "app" && /(?:abonelik|fiyatlandırma\s+plan|plan\s+kota|stripe|iyzico|faturalandırma|gitmappbilling)/i.test(String(prompt || ""));
   const hasRealBilling = /GitmappBilling|\/_billing\//i.test(cleanHtml);
+  const storageRequested = kind === "app" && /(?:dosya\s*y[üu]kle|belge\s*y[üu]kle|dosya\s*depola|g[öo]rsel\s*y[üu]kle|pdf\s*y[üu]kle|gitmappstorage|\/_files\/)/i.test(String(prompt || ""));
+  const hasRealStorage = /GitmappStorage|\/_files\//i.test(cleanHtml);
+  const cronRequested = kind === "app" && /(?:\bcron\b|zamanlanm[ıi][şs]\s*g[öo]rev|periyodik\s*rapor|otomatik\s*temizlik|gitmappcron|\/_cron\/)/i.test(String(prompt || ""));
+  const hasRealCron = /GitmappCron|\/_cron\//i.test(cleanHtml);
   const hasHardcodedSecret = /\b(?:sk_live_[A-Za-z0-9]{16,}|sk_test_[A-Za-z0-9]{16,}|re_[A-Za-z0-9]{16,}|xoxb-[A-Za-z0-9\-]{16,}|SG\.[A-Za-z0-9_\-]{16,})\b/.test(cleanHtml);
 
   const archChecks = [
@@ -1014,6 +1018,22 @@ export function auditArtifactWithSupervisors(rawHtml, { kind = "app", blueprint 
       detail: hasRealBilling
         ? "Gerçek abonelik ve plan kotası entegrasyonu (GitmappBilling / _billing) doğrulandı."
         : "İstek abonelik/fiyatlandırma/kota istiyor ancak GitmappBilling veya /_billing/ bağlantısı bulunamadı."
+    }] : []),
+    ...(storageRequested ? [{
+      id: "saas-storage",
+      label: "Güvenli dosya yükleme ve depolama (GitmappStorage)",
+      status: hasRealStorage ? "passed" : "warn",
+      detail: hasRealStorage
+        ? "Gerçek dosya yükleme/depolama entegrasyonu (GitmappStorage / _files) doğrulandı."
+        : "İstek dosya/belge yükleme istiyor ancak GitmappStorage veya /_files/ bağlantısı bulunamadı."
+    }] : []),
+    ...(cronRequested ? [{
+      id: "saas-cron",
+      label: "Zamanlanmış görevler / Cron (GitmappCron)",
+      status: hasRealCron ? "passed" : "warn",
+      detail: hasRealCron
+        ? "Gerçek zamanlanmış görev entegrasyonu (GitmappCron / _cron) doğrulandı."
+        : "İstek zamanlanmış görev/cron istiyor ancak GitmappCron veya /_cron/ bağlantısı bulunamadı."
     }] : []),
     {
       id: "saas-secret-leak",
