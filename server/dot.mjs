@@ -262,9 +262,27 @@ function realtimeDot({ project, studio = false, orchestrate = false, policy = "a
           rightPanel: { type: "boolean", description: "Sağ Stüdyo panelini aç veya kapat" },
           docked: { type: "boolean", description: "Asistanı yan çekmece olarak kenetle veya yüzen görünüme al" }
         }, []),
-        optTool("web_ara", "Güncel web bilgisi veya canlı URL doğrulaması için sunucu üzerinden arama/kontrol yapar.", {
-          query: string("Aranacak konu veya https:// adresi")
+        optTool("web_ara", "Güncel web, görsel veya GitHub araştırması yapar ve sonuçları Web Yakalama modülünde açar.", {
+          query: string("Aranacak konu, sahip/depo veya https:// adresi"),
+          mode: { type: "string", enum: ["all", "web", "images", "github"], description: "Araştırma kipi: all (ortak), web, images (görseller) veya github" }
         }, ["query"]),
+        optTool("github_arastir", "GitHub depolarını arar veya belirtilen sahip/depo içeriğini (README, görseller, dosyalar) Web Yakalama modülünde inceler.", {
+          query: string("Aranacak depo konusu (boşsa repo incelenir)"),
+          repo: string("Doğrudan incelenecek depo (ör. vercel/next.js)"),
+          path: string("İsteğe bağlı dosya yolu (ör. README.md veya src/App.tsx)")
+        }, []),
+        optTool("gorsel_ara", "Web ve açık lisanslı kaynaklarda tasarım görseli arar ve Web Yakalama galerisinde açar.", {
+          query: string("Aranacak görsel konusu")
+        }, ["query"]),
+        optTool("yakala_ve_aktar", "Bir web sayfasını, görseli veya GitHub deposunu Ortak Yakalama Sepetine kaydeder ve isterse Stüdyo'ya aktarır.", {
+          title: string("Kayıt başlığı"),
+          kind: { type: "string", enum: ["web_page", "web_result", "image", "github_repo", "github_file"], description: "Yakalama türü" },
+          url: string("Varsa kaynak adresi"),
+          repo: string("Varsa GitHub deposu (sahip/depo)"),
+          summary: string("Kısa özet veya tasarım notu"),
+          sendToStudio: { type: "boolean", description: "True ise doğrudan Stüdyo üretimini açar" }
+        }, ["title"]),
+        tool("yakalananlari_oku", "Ortak Yakalama Sepetindeki kayıtlı web sayfalarını, görselleri ve GitHub depolarını okur."),
         optTool("gorsel_uret_nb3", "Nano Banana 3 ile çerçevesiz geniş sahnede görsel, şeffaf varlık veya SVG katmanlı tasarım üretir.", {
           prompt: string("Üretilecek görselin açık Türkçe veya İngilizce tarifi"),
           model: { type: "string", enum: ["auto"], description: "Görsel modeli" },
@@ -886,7 +904,8 @@ export function registerDot({ db, route, need, codeAgent, keys, model, isAdmin, 
           adminMode: adminRoute,
           workspaceMode,
           multiRepos: activeWorkspaceRepos,
-          repoRouting
+          repoRouting,
+          researchCaptures: Array.isArray(body.researchCaptures) ? body.researchCaptures.slice(0, 12) : null
         });
         if (allowWorkspace && typeof getInventorySummary === "function") {
           try { sysContext.inventory = getInventorySummary(user); } catch { }

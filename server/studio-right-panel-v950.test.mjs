@@ -57,7 +57,9 @@ test("v9.50.0 right panel is flexibly resizable with clearly visible grips acros
   assert.match(rpCss, /@media\(hover:hover\)\s*\{\s*\.ag-resize-handle:hover::after/);
   assert.match(rpCss, /@media\(max-width:767px\)/);
   assert.match(tgCss, /@media\(max-width:767px\)/);
-  assert.match(tgCss, /\.ag-resize-handle::after\s*\{[^}]*width:5px;[^}]*opacity:\.88;/);
+  assert.match(tgCss, /\.ag-right-panel\.fullscreen \.ag-resize-handle \{display:none!important\}/);
+  assert.match(tgCss, /\.ag-resize-handle::after\s*\{[^}]*width:3px;[^}]*opacity:\.45;/);
+  assert.match(rpCss, /\.ag-rp-size-group\s*\{/);
   assert.match(tgJs, /const safeDockMax = Math\.max\(min, vw - navW - 300\);/);
   assert.match(tgJs, /Math\.round\(vw \* 0\.72\)/);
   assert.match(rpJs, /const canDock = viewportW >= 900;/);
