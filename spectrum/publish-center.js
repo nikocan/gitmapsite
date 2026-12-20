@@ -88,6 +88,15 @@ window.GitmappPublishCenter = function ({
 
     const [ghState, setGhState] = useState(app.github_repo ? { repo: app.github_repo, pages_url: app.pages_url } : null);
 
+    // Çalışma zamanı (Chromium) & Tam Yığın (Node 22 + SQLite + Docker) durumu
+    const [rtReport, setRtReport] = useState(null);
+    const [rtExpanded, setRtExpanded] = useState(false);
+    const [fsVerify, setFsVerify] = useState(null);
+    const [fsExport, setFsExport] = useState(null);
+    const [fsActivePath, setFsActivePath] = useState("Dockerfile");
+    const [fsPush, setFsPush] = useState(null);
+    const [vpsMode, setVpsMode] = useState("auto");
+
     const tabRefs = useRef([]);
     const TABS = [
       { id: "publish", label: "Yayınla", icon: "rocket" },
@@ -431,6 +440,82 @@ window.GitmappPublishCenter = function ({
       await loadHostingSnapshot();
     });
 
+    // Canlı Chromium ön-kontrol & Tam Yığın (Node 22 + SQLite + Docker) işlemleri
+    const isFullstackApp = !!(hosting?.backend?.hasGitmappDbScript || /GitmappDB|GitmappBackend|GitmappAuth|\/_api\/|\/_auth\/|\/_data\//i.test(String(a.html || "")));
+
+    const runRuntimeVerify = () => run("rtverify", async () => {
+      if (!auth?.user) { openAuth?.("Tarayıcı doğrulaması için giriş yap."); return; }
+      const j = await api("POST", "/api/ai/verify-runtime", { html: a.html || "", kind: a.kind || "app" });
+      const rep = j?.runtimeReport || j;
+      setRtReport(rep);
+      setRtExpanded(!!(rep && !rep.passed && !rep.skipped));
+      if (rep?.skipped) setNotice({ text: "Tarayıcı doğrulaması atlandı: " + (rep.reason || "Headless Chromium kullanılamıyor.") });
+      else if (rep?.passed) setNotice({ text: `Tarayıcı doğrulaması geçti (${rep.durationMs || 0} ms · ${rep.clickedCount || 0} etkileşim).` });
+      else setNotice({ error: true, text: `Tarayıcı doğrulamasında ${(rep?.issues?.length || rep?.pageErrors?.length || 1)} sorun bulundu.` });
+    });
+
+    const runFullstackVerify = () => run("fsverify", async () => {
+      if (!auth?.user) { openAuth?.("Sandbox doğrulaması için giriş yap."); return; }
+      const j = await api("POST", `/api/apps/${encodeURIComponent(a.id)}/fullstack/verify`, { slug: slugify2(slug || a.title) });
+      setFsVerify(j?.verification || null);
+      if (j?.verification?.ok) {
+        setNotice({ text: `Sandbox doğrulaması geçti: ${j.verification.passed ?? 1} test · ${j.verification.durationMs || 0} ms.` });
+      } else {
+        setNotice({ error: true, text: "Sandbox doğrulaması başarısız oldu; test çıktısını inceleyin." });
+      }
+    });
+
+    const downloadFullstackZip = () => run("fszip", async () => {
+      if (!auth?.user) { openAuth?.("Proje paketini indirmek için giriş yap."); return; }
+      const targetSlug = slugify2(slug || a.title) || "gitmapp-app";
+      const headers = { "Content-Type": "application/json" };
+      const tok = getToken ? getToken() : "";
+      if (tok) headers.Authorization = "Bearer " + tok;
+      const resp = await fetch(API + `/api/apps/${encodeURIComponent(a.id)}/fullstack/download`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ slug: targetSlug })
+      });
+      if (!resp.ok) {
+        const txt = await resp.text();
+        let m = txt;
+        try { m = JSON.parse(txt).error || m; } catch {}
+        throw new Error(m || `ZIP indirilemedi (HTTP ${resp.status})`);
+      }
+      const blob = await resp.blob();
+      const objUrl = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = objUrl;
+      link.download = `${targetSlug}-fullstack.zip`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(objUrl), 2000);
+      setNotice({ text: `${targetSlug}-fullstack.zip indirildi (8 dosya · Node 22 + SQLite + Docker).` });
+    });
+
+    const exportFullstackFiles = () => run("fsexport", async () => {
+      if (!auth?.user) { openAuth?.("Dosyaları incelemek için giriş yap."); return; }
+      if (fsExport) { setFsExport(null); return; }
+      const j = await api("POST", `/api/apps/${encodeURIComponent(a.id)}/fullstack/export`, { slug: slugify2(slug || a.title) });
+      setFsExport(j);
+      if (j?.files?.length) {
+        const preferred = j.files.find((f) => f.path === "Dockerfile") || j.files[0];
+        setFsActivePath(preferred.path);
+      }
+    });
+
+    const pushFullstackGithub = () => run("fspush", async () => {
+      if (!auth?.user) { openAuth?.("GitHub’a göndermek için giriş yap."); return; }
+      const j = await api("POST", `/api/apps/${encodeURIComponent(a.id)}/fullstack/push-github`, { slug: slugify2(slug || a.title) });
+      setFsPush(j);
+      if (j?.repoUrl) {
+        setVpsRepoUrl(j.repoUrl);
+        upd({ ...a, github_repo: j.repoUrl });
+      }
+      setNotice({ text: `Tam yığın proje GitHub’a gönderildi (${j?.filesPushed?.length || 8} dosya).` });
+    });
+
     // Hostinger VPS Deploy SSE
     const copyVpsScript = async () => {
       try {
@@ -478,6 +563,7 @@ window.GitmappPublishCenter = function ({
             supabaseAnonKey: supabaseAnonKey.trim(),
             supabaseServiceKey: supabaseServiceKey.trim(),
             extraEnv: extraEnv.trim(),
+            mode: vpsMode,
             stream: true
           })
         });
@@ -648,6 +734,45 @@ window.GitmappPublishCenter = function ({
                   `}
                 `;
               })()}
+
+              <section class="pc-sec-bar" aria-label="Canlı Chromium çalışma testi">
+                <div style=${{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+                  <span class=${"pc-badge " + (!rtReport ? "" : rtReport.skipped ? "warn" : rtReport.passed ? "ok" : "err")}>
+                    <${Icon} n=${!rtReport ? "activity" : rtReport.passed ? "check" : "alert"} s=${12}/>
+                    ${!rtReport
+                      ? "Tarayıcı Testi Bekliyor"
+                      : rtReport.skipped
+                        ? "Atlandı"
+                        : rtReport.passed
+                          ? `Geçti · ${rtReport.durationMs || 0} ms · ${rtReport.clickedCount || 0} etkileşim`
+                          : `Hata · ${(rtReport.issues?.length || rtReport.pageErrors?.length || 1)} sorun`}
+                  </span>
+                  <span class="pc-help">Tarayıcı Çalışma Testi (Chromium)</span>
+                </div>
+                <div class="pc-actions-row">
+                  ${rtReport && !rtReport.skipped && ((rtReport.issues?.length || 0) > 0 || (rtReport.pageErrors?.length || 0) > 0 || (rtReport.consoleErrors?.length || 0) > 0) && html`
+                    <button type="button" class="btn g s" onClick=${() => setRtExpanded((v) => !v)}>
+                      ${rtExpanded ? "Gizle" : "Ayrıntılar"}
+                    </button>
+                  `}
+                  <button type="button" class="btn g s" disabled=${busy === "rtverify" || !a.html} onClick=${runRuntimeVerify}>
+                    ${busy === "rtverify" ? "Doğrulanıyor…" : "Tarayıcıda Doğrula"}
+                  </button>
+                </div>
+              </section>
+
+              ${rtExpanded && rtReport && !rtReport.skipped && html`
+                <div class="pc-sec-list">
+                  ${[...(rtReport.issues || []), ...(rtReport.pageErrors || []), ...(rtReport.consoleErrors || [])].slice(0, 8).map((item, i) => html`
+                    <div key=${i} class="pc-sec-item">
+                      <span class="pc-badge err">Hata</span>
+                      <div>
+                        <div class="pc-help">${typeof item === "string" ? item : (item?.message || item?.detail || JSON.stringify(item))}</div>
+                      </div>
+                    </div>
+                  `)}
+                </div>
+              `}
 
               <div class="pc-grid-2">
                 <section class="pc-card">
@@ -900,6 +1025,82 @@ window.GitmappPublishCenter = function ({
                 </div>
               </div>
 
+              <section class="pc-card" id="pc-fullstack-card" aria-label="Tam yığın Node.js 22 Docker proje paketi">
+                <div class="pc-card-head">
+                  <h3><${Icon} n="layers" s=${15}/> Tam Yığın Proje Paketi (Node.js 22 + SQLite + Docker)</h3>
+                  <span class=${"pc-badge " + (isFullstackApp ? "ok" : "accent")}>
+                    ${isFullstackApp ? "Tam Yığın Algılandı" : "Taşınabilir Node 22 Paketi"}
+                  </span>
+                </div>
+                <p class="pc-help">Uygulamanı sıfır harici npm bağımlılıklı 8 dosyalı bağımsız sunucuya (<code>package.json</code>, <code>server.mjs</code>, <code>server.test.mjs</code>, <code>Dockerfile</code>, <code>docker-compose.yml</code>, <code>.env.example</code>, <code>README.md</code>, <code>public/index.html</code>) dönüştür, izole sandbox içinde test et veya ZIP olarak indir.</p>
+                <div class="pc-actions-row">
+                  <button type="button" class="btn s" disabled=${busy === "fsverify" || !a.html} onClick=${runFullstackVerify}>
+                    <${Icon} n="check" s=${13}/> ${busy === "fsverify" ? "Sandbox Testi Sürüyor…" : "Sandbox’ta Test Et"}
+                  </button>
+                  <button type="button" class="btn g s" disabled=${busy === "fszip" || !a.html} onClick=${downloadFullstackZip}>
+                    <${Icon} n="download" s=${13}/> ${busy === "fszip" ? "Hazırlanıyor…" : "Docker Projesini İndir (.zip)"}
+                  </button>
+                  <button type="button" class="btn g s" disabled=${busy === "fsexport" || !a.html} onClick=${exportFullstackFiles}>
+                    <${Icon} n="code" s=${13}/> ${fsExport ? "Dosya Önizlemesini Kapat" : (busy === "fsexport" ? "Yükleniyor…" : "Dosyaları İncele (8)")}
+                  </button>
+                  ${auth?.user?.github && html`
+                    <button type="button" class="btn g s" disabled=${busy === "fspush" || !a.html} onClick=${pushFullstackGithub}>
+                      <${Icon} n="github" s=${13}/> ${busy === "fspush" ? "Gönderiliyor…" : "Tam Yığın Depoyu GitHub’a Gönder"}
+                    </button>
+                  `}
+                </div>
+
+                ${fsVerify && html`
+                  <div style=${{ display: "flex", flexDirection: "column", gap: "8px" }}>
+                    <div class="pc-actions-row">
+                      <span class=${"pc-badge " + (fsVerify.ok ? "ok" : "err")}>
+                        ${fsVerify.ok
+                          ? `${fsVerify.passed ?? 1} test geçti · ${fsVerify.durationMs || 0} ms`
+                          : `Başarısız (çıkış ${fsVerify.exitCode}) · ${fsVerify.failed ?? 1} hata`}
+                      </span>
+                      <span class="pc-help">${fsVerify.filesCount || 8} dosya izole Node 22 sandbox’ta doğrulandı</span>
+                    </div>
+                    ${fsVerify.output && html`
+                      <details class="rel-hist" open=${!fsVerify.ok}>
+                        <summary>Sandbox test çıktısı</summary>
+                        <pre class="pub-log">${fsVerify.output}</pre>
+                      </details>
+                    `}
+                  </div>
+                `}
+
+                ${fsPush?.repoUrl && html`
+                  <div class="pc-actions-row">
+                    <span class="pc-badge ok">GitHub’a gönderildi (${fsPush.filesPushed?.length || 8} dosya)</span>
+                    <a class="pc-help" href=${fsPush.repoUrl} target="_blank" rel="noopener noreferrer">${fsPush.repoUrl}</a>
+                  </div>
+                `}
+
+                ${fsExport?.files?.length > 0 && (() => {
+                  const activeFile = fsExport.files.find((f) => f.path === fsActivePath) || fsExport.files[0];
+                  return html`
+                    <div style=${{ display: "flex", flexDirection: "column", gap: "8px" }}>
+                      <div class="pc-actions-row" role="tablist" aria-label="Paket dosyaları">
+                        ${fsExport.files.map((f) => html`
+                          <button
+                            key=${f.path}
+                            type="button"
+                            role="tab"
+                            aria-selected=${activeFile.path === f.path}
+                            class=${"btn " + (activeFile.path === f.path ? "" : "g") + " s"}
+                            onClick=${() => setFsActivePath(f.path)}
+                          >${f.path}</button>
+                        `)}
+                        <button type="button" class="btn g s" style=${{ marginLeft: "auto" }} onClick=${() => copy(activeFile.content, `${activeFile.path} panoya kopyalandı`)}>
+                          <${Icon} n="copy" s=${12}/> Dosyayı Kopyala
+                        </button>
+                      </div>
+                      <pre class="pub-log" style=${{ maxHeight: "260px", overflow: "auto" }}>${activeFile.content.slice(0, 12000)}</pre>
+                    </div>
+                  `;
+                })()}
+              </section>
+
               <form class="pc-card" id="pc-vps-form" onSubmit=${startVpsDeploy}>
                 <div class="pc-card-head">
                   <h3><${Icon} n="server" s=${15}/> Hostinger VPS Docker + Caddy Auto-SSL Dağıtımı</h3>
@@ -919,6 +1120,13 @@ window.GitmappPublishCenter = function ({
                     <input class="pc-in" aria-label="Webhook Secret" type="password" autocomplete="off" placeholder=${secretSet ? "Kayıtlı sır korunuyor" : "setup-hostinger-vps.sh çıktısındaki secret"} value=${webhookSecret} onInput=${(e) => setWebhookSecret(e.target.value)} disabled=${deploying}/>
                   </label>
                 </div>
+                <label class="pc-field"><b>Dağıtım Modu</b>
+                  <select class="pc-sel" aria-label="VPS dağıtım modu" value=${vpsMode} onChange=${(e) => setVpsMode(e.target.value)} disabled=${deploying}>
+                    <option value="auto">Otomatik (Backend algılanırsa Node 22 + SQLite Docker)</option>
+                    <option value="fullstack">Tam Yığın (Node.js 22 + SQLite + Docker zorla)</option>
+                    <option value="static">Statik (nginx:alpine)</option>
+                  </select>
+                </label>
                 <label class="pc-field"><b>Ek Ortam Değişkenleri (.env, isteğe bağlı)</b>
                   <textarea class="pc-ta" aria-label="Ek ortam değişkenleri" rows="2" placeholder="API_KEY=...&#10;APP_MODE=production" value=${extraEnv} onInput=${(e) => setExtraEnv(e.target.value)} disabled=${deploying}></textarea>
                 </label>
@@ -958,9 +1166,19 @@ window.GitmappPublishCenter = function ({
                     <h3><${Icon} n="sparkles" s=${14}/> Gitmapp Yerleşik Bulut</h3>
                     <span class="pc-badge ok">Sıfır Kurulum</span>
                   </div>
-                  <p class="pc-help">Harici hesap açmadan anında çalışan anahtar-değer veri deposu (<code>window.GitmappDB</code>) ve yerleşik AI köprüsü (<code>window.GitmappAI</code>).</p>
+                  <p class="pc-help">Harici hesap açmadan anında çalışan <code>window.GitmappDB</code> (SQLite koleksiyon + KV), <code>window.GitmappAuth</code> (kayıt/giriş ve satır izolasyonu) ve yerleşik <code>window.GitmappAI</code> köprüsü.</p>
+                  <div class="pc-actions-row">
+                    <span class=${"pc-badge " + (hosting?.backend?.hasGitmappDbScript ? "ok" : "")}>
+                      ${hosting?.backend?.hasGitmappDbScript ? "GitmappDB Aktif" : "GitmappDB Hazır"}
+                    </span>
+                    <span class=${"pc-badge " + (hosting?.backend?.hasGitmappAuthScript ? "ok" : "")}>
+                      ${hosting?.backend?.hasGitmappAuthScript ? "GitmappAuth Aktif" : "GitmappAuth Hazır"}
+                    </span>
+                  </div>
                   <div class="pc-help">
-                    Kullanılan kayıt anahtarı: <b>${hosting?.backend?.gitmappDbKeys || 0} / ${hosting?.backend?.gitmappDbLimit || 200}</b>
+                    Kayıtlı kullanıcı: <b>${hosting?.backend?.gitmappAuthUsers || 0} / ${hosting?.backend?.gitmappAuthUserLimit || 5000}</b>
+                    · Koleksiyon kaydı: <b>${hosting?.backend?.gitmappDbRecords || 0} / ${hosting?.backend?.gitmappDbRecordLimit || 2000}</b> (${hosting?.backend?.gitmappDbCollections || 0} koleksiyon)
+                    · KV anahtar: <b>${hosting?.backend?.gitmappDbKeys || 0} / ${hosting?.backend?.gitmappDbLimit || 200}</b>
                   </div>
                   <div class="pc-actions-row">
                     <button type="button" class=${"btn " + (backendMode === "gitmapp_cloud" ? "" : "g") + " s"} disabled=${busy === "supasave"} onClick=${() => {

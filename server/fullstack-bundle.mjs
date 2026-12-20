@@ -569,6 +569,89 @@ export function buildFullstackProjectFiles(app = {}, opts = {}) {
   }));
 }
 
+const CRC32_TABLE = (() => {
+  const table = new Uint32Array(256);
+  for (let i = 0; i < 256; i++) {
+    let c = i;
+    for (let k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+    table[i] = c >>> 0;
+  }
+  return table;
+})();
+
+function crc32(buf) {
+  let c = 0xffffffff;
+  for (let i = 0; i < buf.length; i++) {
+    c = CRC32_TABLE[(c ^ buf[i]) & 0xff] ^ (c >>> 8);
+  }
+  return (c ^ 0xffffffff) >>> 0;
+}
+
+export function buildZipBuffer(files = []) {
+  const locals = [];
+  const centrals = [];
+  let offset = 0;
+  for (const f of files) {
+    const rel = String(f?.path || "").replace(/\\/g, "/");
+    if (!rel || rel.startsWith("/") || rel.split("/").includes("..")) {
+      throw new Error("Geçersiz ZIP dosya yolu: " + rel);
+    }
+    const nameBuf = Buffer.from(rel, "utf8");
+    const dataBuf = Buffer.isBuffer(f?.content) ? f.content : Buffer.from(String(f?.content ?? ""), "utf8");
+    const crc = crc32(dataBuf);
+    const size = dataBuf.length;
+
+    const lfh = Buffer.alloc(30);
+    lfh.writeUInt32LE(0x04034b50, 0); // Local file header signature
+    lfh.writeUInt16LE(20, 4);         // Version needed (2.0)
+    lfh.writeUInt16LE(0x0800, 6);     // General purpose bit flag (UTF-8)
+    lfh.writeUInt16LE(0, 8);          // Compression method: STORE
+    lfh.writeUInt16LE(0, 10);         // Mod time
+    lfh.writeUInt16LE(0x5421, 12);    // Mod date (2022-01-01)
+    lfh.writeUInt32LE(crc, 14);
+    lfh.writeUInt32LE(size, 18);      // Compressed size
+    lfh.writeUInt32LE(size, 22);      // Uncompressed size
+    lfh.writeUInt16LE(nameBuf.length, 26);
+    lfh.writeUInt16LE(0, 28);         // Extra field length
+    locals.push(lfh, nameBuf, dataBuf);
+
+    const cdh = Buffer.alloc(46);
+    cdh.writeUInt32LE(0x02014b50, 0); // Central directory header signature
+    cdh.writeUInt16LE(20, 4);         // Version made by
+    cdh.writeUInt16LE(20, 6);         // Version needed
+    cdh.writeUInt16LE(0x0800, 8);     // UTF-8 flag
+    cdh.writeUInt16LE(0, 10);         // STORE
+    cdh.writeUInt16LE(0, 12);         // Mod time
+    cdh.writeUInt16LE(0x5421, 14);    // Mod date
+    cdh.writeUInt32LE(crc, 16);
+    cdh.writeUInt32LE(size, 20);
+    cdh.writeUInt32LE(size, 24);
+    cdh.writeUInt16LE(nameBuf.length, 28);
+    cdh.writeUInt16LE(0, 30);         // Extra length
+    cdh.writeUInt16LE(0, 32);         // Comment length
+    cdh.writeUInt16LE(0, 34);         // Disk number
+    cdh.writeUInt16LE(0, 36);         // Internal attrs
+    cdh.writeUInt32LE(0, 38);         // External attrs
+    cdh.writeUInt32LE(offset, 42);    // Relative offset of local header
+    centrals.push(cdh, nameBuf);
+
+    offset += lfh.length + nameBuf.length + dataBuf.length;
+  }
+
+  const cdBuf = Buffer.concat(centrals);
+  const eocd = Buffer.alloc(22);
+  eocd.writeUInt32LE(0x06054b50, 0); // End of central directory signature
+  eocd.writeUInt16LE(0, 4);          // Disk number
+  eocd.writeUInt16LE(0, 6);          // CD start disk
+  eocd.writeUInt16LE(files.length, 8);
+  eocd.writeUInt16LE(files.length, 10);
+  eocd.writeUInt32LE(cdBuf.length, 12);
+  eocd.writeUInt32LE(offset, 16);
+  eocd.writeUInt16LE(0, 20);         // Comment length
+
+  return Buffer.concat([...locals, cdBuf, eocd]);
+}
+
 function safeWriteFiles(rootDir, files) {
   for (const f of files) {
     const rel = String(f?.path || "").replace(/\\/g, "/");
@@ -624,12 +707,19 @@ export async function verifyFullstackSandbox(files, { timeoutMs = 20000 } = {}) 
       });
     });
 
+    const passMatch = res.output.match(/^#\s*pass\s+(\d+)/m);
+    const failMatch = res.output.match(/^#\s*fail\s+(\d+)/m);
+    const passed = passMatch ? Number(passMatch[1]) : (res.exitCode === 0 ? 1 : 0);
+    const failed = failMatch ? Number(failMatch[1]) : (res.exitCode === 0 ? 0 : 1);
+
     return {
       ok: res.exitCode === 0,
       mode: "node-sandbox",
       durationMs: Date.now() - startedAt,
       exitCode: res.exitCode,
       timedOut: res.timedOut,
+      passed,
+      failed,
       filesCount: files.length,
       output: res.output,
     };
@@ -654,6 +744,24 @@ export function registerFullstackBundle({ db, route, need, ownApp, ghApi, slugif
       files,
       summary: { filesCount: files.length, totalBytes, runtime: "node:22-alpine", db: "sqlite" },
     };
+  });
+
+  route("POST", "/api/apps/:id/fullstack/download", ({ res, cors, user, params, body }) => {
+    need(user, 401, "Giriş yapın");
+    const app = ownApp(user, params.id);
+    const slug = safeBundleSlug(body?.slug || app.slug || slugify(app.title || "uygulama"));
+    const files = buildFullstackProjectFiles(app, { slug });
+    const zip = buildZipBuffer(files);
+    res.writeHead(200, {
+      "Content-Type": "application/zip",
+      "Content-Disposition": `attachment; filename="${slug}-fullstack.zip"`,
+      "Content-Length": String(zip.length),
+      "Cache-Control": "no-store",
+      "X-Content-Type-Options": "nosniff",
+      ...(cors?.["Access-Control-Allow-Origin"] ? { ...cors, "Access-Control-Expose-Headers": "Content-Disposition" } : {}),
+    });
+    res.end(zip);
+    return null;
   });
 
   route("POST", "/api/apps/:id/fullstack/verify", async ({ user, params, body }) => {
