@@ -2057,7 +2057,7 @@ route("POST", "/api/ai/generate", async (ctx) => {
     if (capx) { addText(messages[messages.length - 1], capx.note); rt.capTools = capx.used; }
     if (rt.orchestrator?.runPlanPhase && rt.orchestrator.plannerModel) {
       const orch = rt.orchestrator;
-      activity(rt, "orchestrator-plan", `Neon Planlayıcı (${orch.plannerModel}) mimari, çerçevesiz yüzey ve tipografi planını hazırlıyor.`, "running", "model", { phase: "explore", detail: orch.badge || "Plan: Neon → Yürütme: Hydrogen" });
+      activity(rt, "orchestrator-plan", "Mimari, yüzey ve yerleşim planı hazırlanıyor.", "running", "model", { phase: "explore", detail: "1. Faz · Planlama" });
       try {
         const planRt = {
           ...rt,
@@ -2098,12 +2098,12 @@ route("POST", "/api/ai/generate", async (ctx) => {
             rt.observation.publish?.(studioExecution(rt));
           }
         }
-        activity(rt, "orchestrator-plan", `Neon Planlayıcı mimari planı tamamladı; Hydrogen (${orch.executorModel}) uygulamayı yazıyor.`, "completed", "check", { phase: "explore", detail: "1. Faz tamamlandı" });
+        activity(rt, "orchestrator-plan", "Plan tamamlandı; uygulama hazırlanıyor.", "completed", "check", { phase: "explore", detail: "1. Faz tamamlandı" });
       } catch (err) {
         if (err?.name === "AbortError" || rt.signal?.aborted) throw err;
         rt.signal?.throwIfAborted();
         console.warn(new Date().toISOString(), "neon-orchestrator plan phase skipped:", err?.message || err);
-        activity(rt, "orchestrator-plan", "Neon planlama fazı atlandı; yürütücü model doğrudan üretime geçti.", "completed", "model", { phase: "explore", detail: "Doğrudan yürütme" });
+        activity(rt, "orchestrator-plan", "Doğrudan uygulamayı hazırlamaya geçildi.", "completed", "model", { phase: "explore", detail: "Doğrudan yürütme" });
       }
     }
   };
