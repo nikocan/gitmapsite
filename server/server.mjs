@@ -69,6 +69,7 @@ import { registerWorkspaceConnectors } from "./workspace-connectors.mjs";
 import { registerMcpConnections } from "./mcp-connections.mjs";
 import { registerHostingWorkspace } from "./hosting-workspace.mjs";
 import { registerHostingerDeploy } from "./hostinger-deploy.mjs";
+import { registerFullstackBundle } from "./fullstack-bundle.mjs";
 import { registerFieldSales } from "./field-sales.mjs";
 import { registerDotFactory } from "./dot-factory.mjs";
 import { registerToolsCatalog } from "./agent-tools-catalog.mjs";
@@ -3660,6 +3661,7 @@ registerHostingerDeploy({
   allowLocal: E.HOSTINGER_DEPLOY_ALLOW_LOCAL === "1" || E.DEPO_ALLOW_LOCAL === "1",
   scriptPath: path.resolve(path.dirname(new URL(import.meta.url).pathname), "../scripts/setup-hostinger-vps.sh")
 });
+registerFullstackBundle({ db, route, need, ownApp, ghApi, slugify, appHost: CFG.appHost, useAi });
 publishHosting = registerPublishHosting({
   db, route, need, ownApp, encKey, decKey,
   readKey: (uid, provider) => {
