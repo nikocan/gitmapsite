@@ -212,7 +212,7 @@
 <script src="spectrum/envato-showcase.js?v=6.71.0"></script>
 <script src="spectrum/studio-flow-stage.js?v=9.25.0"></script>
 <script src="spectrum/antigravity-workbench.js?v=9.28.0"></script>
-<script src="spectrum/antigravity-chrome.js?v=9.27.3"></script>
+<script src="spectrum/antigravity-chrome.js?v=9.50.2"></script>
 <script src="spectrum/top-menu-drawer.js?v=9.35.0"></script>
 <script src="spectrum/antigravity-award-showcase.js?v=9.24.0"></script>
 <script src="spectrum/antigravity-discovery-hub.js?v=9.24.0"></script>
@@ -244,10 +244,10 @@
 <script src="spectrum/download-legal.js?v=9.23.0"></script>
 <link rel="stylesheet" href="spectrum/visual-guide.css?v=9.43.1">
 <script src="spectrum/visual-guide.js?v=9.25.0"></script>
-<link rel="stylesheet" href="spectrum/serene-studio.css?v=9.50.0">
-<link rel="stylesheet" href="spectrum/studio-v3.css?v=9.50.0">
+<link rel="stylesheet" href="spectrum/serene-studio.css?v=9.50.2">
+<link rel="stylesheet" href="spectrum/studio-v3.css?v=9.50.2">
 <link rel="stylesheet" href="spectrum/oti-flow.css?v=9.43.1">
-<link rel="stylesheet" href="spectrum/oti-workspace.css?v=9.50.0">
+<link rel="stylesheet" href="spectrum/oti-workspace.css?v=9.50.2">
 <script>
 const {useState,useEffect,useMemo,useCallback,useRef}=React;
 document.addEventListener("pointerdown",()=>{document.documentElement.dataset.pointerFocus=""},true);
@@ -342,8 +342,12 @@ const ContentReportDialog=p=>React.createElement(getGmDlLegal().ContentReportDia
 const AdminComplianceReports=p=>React.createElement(getGmDlLegal().AdminComplianceReports,p);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.50.1";
+const VERSION="9.50.2";
 const CHANGELOG=[
+ {v:"9.50.2",date:"2026-12-20",items:[
+  "Başlangıç ekranındaki parlak ışıklı üst kavis artık ortak arka plan perdesine taşındı: Başlangıç, Sohbet, Stüdyo çalışma alanı ve Oti ekranlarında (gece ve gündüz) aynı parlak arka plan görünür.",
+  "Oti üst çubuğu başlangıç ekranı gibi şeffaf yapıldı; ana sayfa ve Stüdyo başlangıcında çift ışık çizimi önlendi."
+ ]},
  {v:"9.50.1",date:"2026-12-20",items:[
   "Web ve önizleme alanı tek satırlı araç çubuğuna indirildi: ayrı uyarı, yer imi, tasarım araçları ve alt DNA/sıra satırları kaldırılarak canlı önizleme alanı büyütüldü; dış bağlantı adres kutusuna alındı.",
   "Tasarım seç, Asistanla incele, Görsel ekle, Görünüm/Sekmeler ve Sık Kullanılanlar ‘Araçlar’ açılır panelinde; renkler, örnek HTML ve çoklu sayfa sırası ‘DNA’ açılır panelinde toplandı (sahne %100 boş kalır).",
