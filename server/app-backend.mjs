@@ -1,7 +1,7 @@
 // Gitmapp yerleşik uygulama arka ucu (v9.50.2):
 // Üretilen uygulamalar için hem Stüdyo önizlemesinde hem de yayında çalışan
 // gerçek SQLite anahtar-değer (app_data) ve yapılandırılmış koleksiyon CRUD (app_records) katmanı.
-// K5 uyumu: yalnızca node: yerleşik modülleri; K6 uyumu: yalnız eklemeli şema (DROP TABLE yok).
+// K5 uyumu: yalnızca node: yerleşik modülleri; K6 uyumu: yalnız eklemeli şema (mevcut tablolar silinmez).
 import { randomUUID } from "node:crypto";
 
 export const MAX_VALUE_BYTES = 65536;
