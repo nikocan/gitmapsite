@@ -334,8 +334,12 @@ const ContentReportDialog=p=>React.createElement(getGmDlLegal().ContentReportDia
 const AdminComplianceReports=p=>React.createElement(getGmDlLegal().AdminComplianceReports,p);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.32.0";
+const VERSION="9.33.0";
 const CHANGELOG=[
+ {v:"9.33.0",date:"2026-12-20",items:[
+  "Mobil asistana canlı 3B karakter eşlikçisi eklendi: seçtiğin karakter stili (Aurora Küre, Kristal Düğüm, Neon Maskot, Minimal Kıvılcım) 3B yörünge halkaları ve ışık yansımalarıyla üstte hareket eder.",
+  "Karakter dokunuşuna ve istem gönderimine tepki verir; kullanıcının rolüne (userPersona) göre özel kısa öneri sunar ve prefers-reduced-motion tercihine uyar."
+ ]},
  {v:"9.32.0",date:"2026-12-20",items:[
   "Mobil asistanda alt çubuğa “Kurallar & Uygulamalar” düğmesi eklendi: onaylı yönetim, gizlilik, Mini Gitmapp kuralları ve oluşturulan tüm uygulamaların listesi tek pencerede açılır.",
   "Oluşturulan her uygulama artık onaylı “Kaldır” düğmesiyle kalıcı olarak silinebilir (DELETE /api/dot-factory/mobile/:id/modules/:mid ile kayıt temizliği ve denetim kaydı).",
