@@ -357,7 +357,7 @@ test("v9.19.0 statik kontroller: JS sözdizimi, K2b sıfır yan vurgu, VERSION 9
     assert.doesNotMatch(css, /border-(?:left|inline-start)\s*:/i, `${cssRel} K2b yan vurgu çizgisi içermemeli`);
   }
 
-  const mobSrc = read("server/personal-agent-mobile-app.mjs");
+  const mobSrc = read("server/personal-agent-mobile-app.mjs") + "\n" + read("server/personal-agent-mobile-html.mjs");
   assert.doesNotMatch(mobSrc, /SpeechRecognition|webkitSpeechRecognition|speechSynthesis|GeminiLive/);
 });
 

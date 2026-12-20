@@ -154,7 +154,7 @@ export function registerSkills({ db, route, need, HttpErr, chat, generate, scrip
     try { for (const s of q("SELECT * FROM skills WHERE status='yayinda' AND wins+fails>=8 AND wins*100 < (wins+fails)*70 AND updated < datetime('now','-2 days') ORDER BY fails DESC LIMIT 2").all()) { const vid = await improve(s); await tryPromote(vid); } }
     catch (e) { console.warn(new Date().toISOString(), "beceri iyileştirme:", e.message); } finally { busy = false; }
   }
-  setInterval(() => daily().catch(() => { }), +process.env.SKILLS_TICK_MS || 6 * 3600_000).unref();
+  const skillTimer = setInterval(() => daily().catch(() => { }), +process.env.SKILLS_TICK_MS || 6 * 3600_000); skillTimer.unref();
 
   // ---------- Yönetim ----------
   route("GET", "/api/admin/skills", () => {
@@ -172,5 +172,5 @@ export function registerSkills({ db, route, need, HttpErr, chat, generate, scrip
   route("POST", "/api/admin/skills/:id/edit", ({ params, body }) => { const s = get(params.id); const b = clip(body.body, MAX_BODY).trim(); need(b.length >= 80, 400, "Beceri metni çok kısa"); return { version: addCandidate(s, b, "yonetici", clip(body.note, 200) || "Yönetici düzenlemesi") }; });
   route("POST", "/api/admin/skills/:id/toggle", ({ params }) => { const s = get(params.id); q("UPDATE skills SET status=? WHERE id=?").run(s.status === "yayinda" ? "kapali" : "yayinda", s.id); return { status: get(s.id).status }; });
 
-  return { inject, outcome, conversationSkills };
+  return { inject, outcome, conversationSkills, close: () => clearInterval(skillTimer) };
 }

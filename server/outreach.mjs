@@ -396,6 +396,7 @@ Yalnızca JSON döndür: {"sorunlar":["en etkili 3 sorun, işletme sahibine kiba
       if (billing.cardOn()) for (const o of q("SELECT * FROM out_offers WHERE status='pending' AND session IS NOT NULL AND created>=datetime('now','-2 days') LIMIT 20").all()) await verifyOffer(o).catch(() => { });
     } finally { running = false; }
   }
-  setInterval(() => tick().catch(() => { }), +process.env.OUTREACH_TICK_MS || 600000).unref();
+  const timer = setInterval(() => tick().catch(() => { }), +process.env.OUTREACH_TICK_MS || 600000); timer.unref();
   route("POST", "/api/admin/outreach/tick", async () => { await tick(); return { ok: true, sentToday: sentToday() }; });
+  return { close: () => clearInterval(timer) };
 }
