@@ -1627,6 +1627,12 @@ Konuşma veya sesle sorun anlatıldığında kişisel ajan alanı otomatik tanı
 - **Ne yapar?** Üretilen uygulamalara hem Stüdyo önizlemesinde (`GMDB_SHIM` → hesaba izole `/api/gmdb/preview/*`, çevrimdışı/misafirde `localStorage` yedeği) hem de yayında (`publishedBackendScript` → `/<slug>/_auth/*`, `/<slug>/_api/*` ve `DELETE /<slug>/_data/*`) çalışan gerçek SQLite anahtar-değer, yapılandırılmış koleksiyon CRUD (`list/get/create/update/remove/clear`), son kullanıcı kimlik doğrulaması (`app_users` / `window.GitmappAuth`: `register/login/me/updateProfile/logout/onChange`) ve satır bazlı `owner_id` izolasyonu (`GitmappDB.privateCollection(...)`, `my_*` / `private_*` veya `mine=1`) sağlar. Alan-ayrımlı `scrypt` + HMAC-SHA256 jetonları Gitmapp platform oturumlarından ve diğer uygulamalardan tamamen izoledir. Konu/alan dönüşümlerinde CSS yama kilidini kaldırır, Neon Orkestra / Hydrogen yönlendirmesini dengeli tam yığın geliştirmeye geçirir, 3B platform/derinlik oyun arketipini ekler ve Denetmen'in kalıcı veri/CRUD/auth/konu uyumunu doğrulamasını sağlar.
 - **Testler.** `node --no-warnings --test server/app-auth.test.mjs server/app-backend.test.mjs server/fullstack-generation-categories.test.mjs server/prompts.test.mjs server/html-context.test.mjs server/neon-orchestrator.test.mjs`.
 
+### Headless Chromium Çalışma Doğrulama & Otomatik Onarım · 9.50.10
+
+- **Nerede?** `server/runtime-verifier.mjs`, `server/runtime-verifier.test.mjs`, `server/task-lifecycle.mjs` (`artifactVerification`), `server/server.mjs` (`verifyAndRepairRuntime`, `POST /api/ai/verify-runtime`).
+- **Ne yapar?** Sıfır harici npm bağımlılığıyla (yalnız Node 22 yerleşik `WebSocket`, `fetch` ve `node:*`) üretilen HTML/JS çıktısını geçici loopback sunucusu üzerinden gerçek headless Chrome/Chromium içinde açar. `GitmappDB`/`GitmappAuth`/`GitmappAI` için hafif bellek-içi doğrulama taklidi (`RUNTIME_MOCK_SHIM`) enjekte ederek yakalanmamış JS hatalarını, boş ekranı, görünmez oyun `<canvas>` boyutunu ve güvenli düğme tıklama hatalarını yakalar; hata varsa ek kredi düşmeden 1 kez otomatik onarıp tekrar doğrular. Chrome bulunmadığında veya `RUNTIME_VERIFY=0` olduğunda güvenli biçimde `not_run` olarak atlanır.
+- **Testler.** `node --no-warnings --test server/runtime-verifier.test.mjs server/task-lifecycle.test.mjs`.
+
 ### Kişisel & İş Asistanı Ekosistemi, 148+ Hazır Araç, Tablo/Kanban/Sınır Kuralları & Keşfet Uyarlama · 9.12.0
 
 - **Nerede?**

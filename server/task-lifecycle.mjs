@@ -68,6 +68,17 @@ export function artifactVerification(out) {
   const tags = inspectDocumentTags(out.html);
   const leak = detectLeakedCode(out.html);
   const complete = !out.truncated && tags.hasCloseHtml && tags.balanced;
+  const rt = out.runtimeReport;
+  const rtCheck = rt?.ran
+    ? {
+        id: "runtime",
+        label: "Tarayıcı ve etkileşim testi",
+        status: rt.passed ? "passed" : "failed",
+        detail: rt.passed
+          ? `Headless Chromium'da ${rt.durationMs || 0} ms içinde hatasız açıldı${rt.clickedCount ? `, ${rt.clickedCount} güvenli etkileşim denendi` : ""}${out.runtimeRepair?.fixed ? " (otomatik onarıldı)" : ""}.`
+          : `Tarayıcıda ${(rt.issues || []).length} sorun bulundu: ${(rt.issues || []).slice(0, 3).join(" · ")}`,
+      }
+    : { id: "runtime", label: "Tarayıcı ve etkileşim testi", status: "not_run", detail: "Önizleme açılışı, düğmeler ve kullanıcı akışları otomatik olarak çalıştırılmadı." };
   const checks = [
     { id: "document", label: "Dosya bütünlüğü", status: complete ? "passed" : "failed", detail: complete ? "HTML, betik ve stil kapanışları mevcut." : "HTML, betik veya stil kapanışı eksik; model yanıtı da yarıda kesilmiş olabilir." },
     ...(leak.leaked ? [{ id: "leaked-code", label: "Kod sızıntısı denetimi", status: "failed", detail: "Sayfa gövdesinde <script> etiketi dışında ham JavaScript kodu tespit edildi." }] : []),
@@ -75,11 +86,16 @@ export function artifactVerification(out) {
       detail: audit.errorCount ? `${audit.errorCount} sözdizimi hatası: ` + audit.errors.map(e => e.message).join(" · ") : audit.checked ? `${audit.checked} satır içi betik çalıştırılmadan derlendi.` : "Kontrol edilebilen satır içi JavaScript yok." },
     ...(audit.skipped ? [{ id: "external-scripts", label: "Harici ve modül betikleri", status: "not_run", detail: `${audit.skipped} betik bu sözdizimi kontrolünün kapsamı dışında.` }] : []),
     ...(out.unappliedPatches ? [{ id: "patches", label: "Değişikliklerin uygulanması", status: "failed", detail: `${out.unappliedPatches} değişiklik mevcut dosyayla eşleşmedi.` }] : []),
-    { id: "runtime", label: "Tarayıcı ve etkileşim testi", status: "not_run", detail: "Önizleme açılışı, düğmeler ve kullanıcı akışları otomatik olarak çalıştırılmadı." },
+    rtCheck,
   ];
   const failed = checks.some(c => c.status === "failed");
-  return { outcome: failed ? "needs_attention" : "ready_for_review", verification: { status: failed ? "failed" : "not_run", checks,
-    note: failed ? "Taslakta çözülmesi gereken kontrol hataları var. Tarayıcıda çalışma testi yapılmadı." : "Dosya kontrolleri tamamlandı. Tarayıcıda çalışma ve etkileşim testi henüz yapılmadı." } };
+  const verStatus = failed ? "failed" : (rt?.ran && rt.passed ? "passed" : "not_run");
+  const note = failed
+    ? (rt?.ran && !rt.passed ? "Tarayıcı çalışma testinde çözülmesi gereken sorunlar var." : "Taslakta çözülmesi gereken kontrol hataları var. Tarayıcıda çalışma testi yapılmadı.")
+    : (rt?.ran && rt.passed
+        ? (out.runtimeRepair?.fixed ? "Dosya kontrolleri ve headless Chromium testi geçti (çalışma zamanı hatası otomatik onarıldı)." : "Dosya kontrolleri ve headless Chromium çalışma testi hatasız geçti.")
+        : "Dosya kontrolleri tamamlandı. Tarayıcıda çalışma ve etkileşim testi henüz yapılmadı.");
+  return { outcome: failed ? "needs_attention" : "ready_for_review", verification: { status: verStatus, checks, note } };
 }
 
 export function verifiedArtifact(out) {

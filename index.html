@@ -342,8 +342,12 @@ const ContentReportDialog=p=>React.createElement(getGmDlLegal().ContentReportDia
 const AdminComplianceReports=p=>React.createElement(getGmDlLegal().AdminComplianceReports,p);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.50.9";
+const VERSION="9.50.10";
 const CHANGELOG=[
+ {v:"9.50.10",date:"2026-12-20",items:[
+  "Otomatik headless Chromium çalışma doğrulama ve kendi kendini onarma döngüsü eklendi (server/runtime-verifier.mjs): üretilen uygulama, web sitesi ve oyunlar gerçek tarayıcıda açılıp yakalanmamış JS hataları, boş ekran, bozuk oyun <canvas> ve güvenli düğme tıklama hatalarına karşı test edilir; sorun varsa ek kredi düşmeden bir kez otomatik onarılıp tekrar doğrulanır.",
+  "Doğrulama sonucu task-lifecycle raporuna gerçek 'passed'/'failed' durumuyla yazılır ve isteğe bağlı doğrulama için kimlik korumalı POST /api/ai/verify-runtime uç noktası açıldı."
+ ]},
  {v:"9.50.9",date:"2026-12-20",items:[
   "Yerleşik son kullanıcı kimlik doğrulaması (window.GitmappAuth) eklendi: üretilen uygulamalar hem Stüdyo önizlemesinde (/api/gmdb/preview/auth/*) hem de yayında (/<slug>/_auth/*) kayıt, giriş, oturum kontrolü, profil güncelleme ve tüm oturumları kapatma işlemlerini SQLite app_users tablosunda çalıştırır.",
   "Satır bazlı veri izolasyonu (owner_id) eklendi: GitmappDB.privateCollection(...) veya my_ / private_ önekli koleksiyonlar sunucuda otomatik olarak yalnız giriş yapan son kullanıcıya izole edilir; başka kullanıcı kayıt okuyamaz (0 kayıt / 404), düzenleyemez veya silemez (403).",
