@@ -353,8 +353,13 @@ const ContentReportDialog=p=>p.open?React.createElement(LazyContentReportDialog,
 const AdminComplianceReports=lazyView("download-legal",()=>getGmDlLegal()?.AdminComplianceReports,"Uyumluluk raporları yükleniyor…");
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.56.0";
+const VERSION="9.57.0";
 const CHANGELOG=[
+ {v:"9.57.0",date:"2026-12-20",items:[
+  "Kod Ajanı yükseltildi (server/code-agent.mjs): korumalı yol denetimli dosya silme (remove → PR’da sha: null), yerel shallow git clone sandbox (createLocalRepoSandbox, belirteç URL’ye yazılmadan GIT_CONFIG_COUNT başlığından verilir ve sonunda temizlenir) eklendi.",
+  "Yerel klon içinde ripgrep tabanlı hızlı arama (search_local; rg yoksa JS taramasına, klon yoksa API grep’e düşer) ve kabuk enjeksiyonuna kapalı izinli PR öncesi test çalıştırıcı (run_tests: npm test, node --test, node --check, node tools/rules-check.mjs) eklendi.",
+  "agent_projects tablosuna ekleyici local_sandbox kolonu tanımlandı; etkin olmayan projeler ve mevcut testler API modunda geriye uyumlu çalışmaya devam eder."
+ ]},
  {v:"9.56.0",date:"2026-12-20",items:[
   "Supabase Management API otomasyonu eklendi (server/dot-supabase.mjs): mevcut OAuth PKCE akışı korunarak şifreli Personal Access Token (sbp_..., POST /api/dot/supabase/token, GET /api/dot/supabase/status) desteği sağlandı.",
   "Otomatik SQL migrasyonu (POST /api/dot/supabase/projects/:ref/migrate, SQLite→PostgreSQL dönüşümü, yıkıcı SQL için 409 allowDestructive koruması, public.gitmapp_migrations takibi), RLS güvenlik denetimi (POST .../rls-audit, tek tıkla ENABLE ROW LEVEL SECURITY düzeltme SQL’i) ve Edge Function dağıtımı (hello-auth, whatsapp-webhook, telegram-webhook şablonları, FormData) eklendi.",

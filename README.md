@@ -16,6 +16,20 @@ Bu bölüm ve [OpenAI geçiş sözleşmesi](docs/OPENAI-GECISI.md) güncel 9.0 d
 
 # Gitmapsite — Uygulama Dünyası
 
+## Kod Ajanı Yükseltmesi: Yerel Shallow Git Sandbox, ripgrep, Dosya Silme ve PR Öncesi Test (v9.57.0)
+
+### Nerede
+- Sunucu: `server/code-agent.mjs` (`parseAllowedTestCommand`, `createLocalRepoSandbox`, `remove`, `search_local`, `run_tests`, `agent_projects.local_sandbox`).
+
+### Ne yapar
+- **`remove` eylemi:** korumalı olmayan dosyaları PR’da silinmek üzere (`sha: null`) işaretler; korumalı yollar reddedilir, aynı oturumda `current`/`list`/`grep` silinen dosyayı hemen hariç tutar.
+- **Yerel shallow git clone sandbox (`createLocalRepoSandbox`):** `local_sandbox` etkin projelerde (veya `CODE_AGENT_LOCAL_SANDBOX=1` iken) `--depth=1 --single-branch` klon açar; GitHub belirtecini URL yerine `GIT_CONFIG_COUNT` HTTP başlığından verir ve tüm çıktılardan redakte eder. Çıkışta (`finally`) geçici klasör silinir.
+- **`search_local` (ripgrep):** yerel klon içinde `rg --line-number --smart-case` ile hızlı arama yapar; `rg` yoksa JS taramasına, klon yoksa API `grep`’e düşer.
+- **`run_tests` (PR öncesi doğrulama):** `parseAllowedTestCommand` yalnız `npm test`, `npm run test`, `node tools/rules-check.mjs`, `node --check <dosya...>` ve `node --test [dosya...]` komutlarına (`shell: false`, ayıklanmış ortam, 45 sn sınır) izin verir; kabuk enjeksiyonu reddedilir.
+
+### Testler
+- `node --test server/code-agent.test.mjs server/code-agent-lifecycle.test.mjs server/code-agent-token-heal.test.mjs` — izinli test komutları ve enjeksiyon reddi, `remove` PR silme + korumalı yol reddi, `rg` arama + `syncStaged`, PR öncesi hata → onarım → yeşil geçiş ve belirteç sızdırmaz klon testi.
+
 ## Supabase Management API Otomasyonu: Migrasyon, RLS Denetimi ve Edge Functions (v9.56.0)
 
 ### Nerede

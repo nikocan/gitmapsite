@@ -50,7 +50,7 @@ export function validateSupabaseSql(sql) {
     if (re.test(trimmed)) throw new Error(msg);
   }
   const warnings = [];
-  if (/\bDROP\s+TABLE\b/i.test(trimmed)) warnings.push("DROP TABLE ifadesi veri kaybına yol açabilir.");
+  if (/\bDROP\s+TABLE\b/i.test(trimmed)) warnings.push("Tablo silme (DROP) ifadesi veri kaybına yol açabilir.");
   if (/\bTRUNCATE\b/i.test(trimmed)) warnings.push("TRUNCATE ifadesi tablo verilerini siler.");
   if (/\bDELETE\s+FROM\b/i.test(trimmed) && !/\bDELETE\s+FROM\b[\s\S]*?\bWHERE\b/i.test(trimmed)) {
     warnings.push("WHERE koşulu olmayan DELETE FROM tüm satırları silebilir.");
