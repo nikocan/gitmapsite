@@ -32,7 +32,16 @@ export const BUILTIN_BACKEND_RULE = `
     await col.remove(id);               // -> true/false
   • Her zaman tek bir DataService / api katmanı yaz: window.GitmappDB varsa önce onunla sunucuya oku/yaz; yoksa veya ağ hatası olursa try/catch ile localStorage yedeğine düş.
   • Arayüzde gerçek kayıt durumunu göster (ör. "Bulut kayıt aktif" veya "Yerel kayıt yedeği") ve kullanıcıya JSON dışa/içe aktarma ile doğrulama/hata mesajları sun.
-  • Sadece statik maket ya da sahte buton üretme: ekleme, düzenleme, silme, arama, filtreleme ve özet hesaplamaları gerçekten bu DataService üzerinden çalışsın ve sayfa yenilenince korunsun.`;
+  • Sadece statik maket ya da sahte buton üretme: ekleme, düzenleme, silme, arama, filtreleme ve özet hesaplamaları gerçekten bu DataService üzerinden çalışsın ve sayfa yenilenince korunsun.
+  • ÇOK KULLANICILI HESAP VE SATIR İZOLASYONU (window.GitmappAuth + privateCollection):
+    Yalnızca kullanıcı hesap, kayıt/giriş, üyelik veya "her kullanıcı/anne kendi verisini görsün" istediğinde kullan (basit tek kullanıcılı araçlara istenmeyen giriş ekranı KOYMA):
+    - await GitmappAuth.register({ email, password, name }) -> { token, user }
+    - await GitmappAuth.login({ email, password }) -> { token, user }
+    - await GitmappAuth.me() -> user | null
+    - await GitmappAuth.updateProfile({ name, meta }) -> user
+    - await GitmappAuth.logout() -> true
+    - const myCol = GitmappDB.privateCollection("my_kayitlar"); // veya GitmappDB.collection("kayitlar", { ownerOnly: true })
+      ("my_" / "private_" önekli koleksiyonlar sunucuda otomatik owner_id ile yalnız giriş yapan kullanıcıya izole edilir: başka kullanıcı 0 kayıt görür, düzenleyemez/silemez.)`;
 
 function generationSystem(visual) {
   return `Sen Gitmapp Stüdyo'nun kıdemli tam yığın (full-stack) yazılım mühendisi ve ürün tasarımcısısın. Kullanıcının fikrini TEK DOSYALIK, kendi içinde çalışan, gerçek veri/backend katmanına sahip, gerçekten kullanılabilir ve yayınlanabilir kalitede bir web uygulamasına çevirirsin.

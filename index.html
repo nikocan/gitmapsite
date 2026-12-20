@@ -116,7 +116,7 @@
 <link rel="stylesheet" href="spectrum/magic-prompt.css?v=6.71.0">
 <link rel="stylesheet" href="spectrum/welcome-auth.css?v=9.43.1">
 <link rel="stylesheet" href="spectrum/envato-showcase.css?v=6.94.0">
-<link rel="stylesheet" href="spectrum/touch-gestures.css?v=9.50.9">
+<link rel="stylesheet" href="spectrum/touch-gestures.css?v=9.50.11">
 <link rel="stylesheet" href="spectrum/element-tools.css?v=9.43.1">
 <link rel="stylesheet" href="spectrum/code-workspace.css?v=9.17.0">
 <link rel="stylesheet" href="spectrum/server-workspace.css?v=6.85.0">
@@ -134,7 +134,7 @@
 <link rel="stylesheet" href="spectrum/dot-call.css?v=9.49.0">
 <link rel="stylesheet" href="spectrum/dot-spatial.css?v=9.49.0">
 <link rel="stylesheet" href="spectrum/dot-stage.css?v=9.17.0">
-<link rel="stylesheet" href="spectrum/field-sales.css?v=9.50.9">
+<link rel="stylesheet" href="spectrum/field-sales.css?v=9.50.11">
 <link rel="stylesheet" href="spectrum/agent-mobile-3d.css?v=9.43.1">
 <link rel="stylesheet" href="spectrum/agent-cloud-mobile.css?v=9.14.0">
 <link rel="stylesheet" href="spectrum/agent-phone-studio.css?v=9.49.0">
@@ -150,7 +150,7 @@
 <script src="spectrum/dot-spatial.js?v=9.24.0"></script>
 <script src="spectrum/dot-call.js?v=9.50.7"></script>
 <script src="spectrum/dot-stage.js?v=9.0.3"></script>
-<script src="spectrum/touch-gestures.js?v=9.50.9"></script>
+<script src="spectrum/touch-gestures.js?v=9.50.11"></script>
 <script src="spectrum/connect-pane.js?v=9.0.0"></script>
 <script src="spectrum/work-panel.js?v=9.24.0"></script>
 <script src="spectrum/oti-flow.js?v=9.36.0"></script>
@@ -164,7 +164,7 @@
 <script src="spectrum/dot-bridge.js?v=9.50.6"></script>
 <script src="spectrum/dot-guardian.js?v=9.5.0"></script>
 <script src="spectrum/dot.js?v=9.50.7"></script>
-<script src="spectrum/field-sales.js?v=9.50.9"></script>
+<script src="spectrum/field-sales.js?v=9.50.11"></script>
 <script src="spectrum/agent-mobile-3d.js?v=9.24.0"></script>
 <script src="spectrum/agent-cloud-mobile.js?v=9.49.0"></script>
 <script src="spectrum/agent-phone-studio.js?v=9.49.3"></script>
@@ -206,7 +206,7 @@
 <script src="spectrum/mail-inbox.js?v=7.9.0"></script>
 <script src="spectrum/qr-assistant.js?v=9.35.0"></script>
 <script src="spectrum/daily-briefing.js?v=9.0.2"></script>
-<script src="spectrum/daily-ideas.js?v=9.25.0"></script>
+<script src="spectrum/daily-ideas.js?v=9.50.10"></script>
 <script src="spectrum/magic-prompt.js?v=6.94.2"></script>
 <script src="spectrum/welcome-auth.js?v=9.34.0"></script>
 <script src="spectrum/envato-showcase.js?v=6.71.0"></script>
@@ -236,13 +236,13 @@
 <link rel="stylesheet" href="spectrum/idea-factory-coach.css?v=9.19.0">
 <script src="spectrum/idea-factory-coach.js?v=9.27.3"></script>
 <link rel="stylesheet" href="spectrum/antigravity-mobile-clean.css?v=9.43.1">
-<link rel="stylesheet" href="spectrum/unified.css?v=9.50.9">
+<link rel="stylesheet" href="spectrum/unified.css?v=9.50.11">
 <link rel="stylesheet" href="spectrum/gitmapp-sahne.css?v=9.22.0">
 <script src="spectrum/gitmapp-sahne.js?v=9.22.0"></script>
 <script src="spectrum/store-pro.js?v=9.22.0"></script>
 <link rel="stylesheet" href="spectrum/download-legal.css?v=9.27.2">
 <script src="spectrum/download-legal.js?v=9.23.0"></script>
-<link rel="stylesheet" href="spectrum/visual-guide.css?v=9.43.1">
+<link rel="stylesheet" href="spectrum/visual-guide.css?v=9.50.10">
 <script src="spectrum/visual-guide.js?v=9.25.0"></script>
 <link rel="stylesheet" href="spectrum/serene-studio.css?v=9.50.8">
 <link rel="stylesheet" href="spectrum/studio-v3.css?v=9.50.2">
@@ -342,12 +342,22 @@ const ContentReportDialog=p=>React.createElement(getGmDlLegal().ContentReportDia
 const AdminComplianceReports=p=>React.createElement(getGmDlLegal().AdminComplianceReports,p);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.50.9";
+const VERSION="9.50.11";
 const CHANGELOG=[
- {v:"9.50.9",date:"2026-12-20",items:[
+ {v:"9.50.11",date:"2026-12-20",items:[
   "Saha Satış Stüdyosu (#saha) ve Saha Kontrol Merkezi (#saha-merkez) için belirgin '← Geri' düğmesi, geliştirilmiş 'Diğer' menüsü ve 'Gitmapp Ana Alana Dön' çıkışı eklendi; artık tam ekran Saha görünümünden önceki ekrana tek dokunuşla dönülür.",
   "Saha mobil ve iPad deneyimi yenilendi: telefonda alt gezinme çubuğu (.fs-mobile-bnav), Canlı Stüdyo'da 'Oti & Sohbet / Canlı Önizleme' geçişi, Bugün ekranında özet KPI kartları ve temizlenebilir tam genişlik arama çubuğu, tüm 4 güvenli alan (safe-area) boşluğu ve ≥44px dokunmatik hedefler eklendi.",
   "Tüm uygulamada parmak hareketleri güçlendirildi: sayfa/bölüm bağlamı (GitmappGestures.setContext) ile Saha ve alt ekranlarda sol kenardan sağa kaydırarak geri dönme (iPad yatay dahil), alt çubuk ve sekme şeridinde kaydırarak sekme değiştirme, açık pencereleri aşağı veya sol kenardan kaydırarak kapatma, yön duyarlı yatay kaydırma, canlı tuvalde iki parmakla büyütme ve Alt+Sol Ok kısayolu eklendi."
+ ]},
+ {v:"9.50.10",date:"2026-12-20",items:[
+  "Günlük Fikir Laboratuvarı yenilendi: her kartta aynı görünen sahte %94 ekran önizlemesi kaldırıldı; yerine Türkçe ürün brifi (amaç, çözdüğü sorun, hedef kitle, fikre özel ekran akışı ve temel özellikler) eklendi.",
+  "Donanım hız testleri, çekirdek/sürücü, akademik makale ve dotfiles gibi uygulama dışı haberler baştan filtreleniyor; kalan fikirler günde tek paylaşımlı önbellek (discovery_brief_cache) üzerinden yapay zekâyla Türkçe ürün brifine dönüştürülüyor.",
+  "Karttan Stüdyo’ya geçişte artık boş şablon yerine tam ürün brifi aktarılıyor: ‘Stüdyo’da sıfırdan üret’ tek dokunuşla üretimi başlatıyor, ‘İstemi düzenleyerek aç’ ise düzenlenebilir istemle Stüdyo’yu açıyor."
+ ]},
+ {v:"9.50.9",date:"2026-12-20",items:[
+  "Yerleşik son kullanıcı kimlik doğrulaması (window.GitmappAuth) eklendi: üretilen uygulamalar hem Stüdyo önizlemesinde (/api/gmdb/preview/auth/*) hem de yayında (/<slug>/_auth/*) kayıt, giriş, oturum kontrolü, profil güncelleme ve tüm oturumları kapatma işlemlerini SQLite app_users tablosunda çalıştırır.",
+  "Satır bazlı veri izolasyonu (owner_id) eklendi: GitmappDB.privateCollection(...) veya my_ / private_ önekli koleksiyonlar sunucuda otomatik olarak yalnız giriş yapan son kullanıcıya izole edilir; başka kullanıcı kayıt okuyamaz (0 kayıt / 404), düzenleyemez veya silemez (403).",
+  "Yayın merkezi backend özetine gitmappAuthUsers ve hasGitmappAuthScript eklendi; Denetmen çok kullanıcılı hesap/giriş isteyen uygulamalarda gerçek GitmappAuth bağlantısını kontrol eder."
  ]},
  {v:"9.50.8",date:"2026-12-20",items:[
   "Prompt kutusu içindeki sıkışıklık giderildi: metin alanı, alt araç çubuğu ve yuvarlak kenarlar arasında dengeli iç boşluk ve düğme aralığı sağlandı (Stüdyo, Sohbet, Ana sayfa ve telefon görünümü).",
@@ -2151,7 +2161,7 @@ function deployProfile(repo,pkg){
 </script>
 <script src="spectrum/seven-workspace.js?v=9.50.8"></script>
 <script>const {InfoHelp}=window.GitmappInfoHelp.makeComponent({React,html,Icon});</script>
-<script src="spectrum/seven-tools.js?v=9.50.7"></script>
+<script src="spectrum/seven-tools.js?v=9.50.9"></script>
 <script src="spectrum/studio-delivery.js?v=9.24.0"></script>
 <script src="spectrum/project-qr.js?v=9.33.0"></script>
 <script src="spectrum/mobile-lab.js?v=9.49.0"></script>
@@ -3025,7 +3035,7 @@ function App(){
   else workspaceAction(id);
  }
  const navOn=k=>cp?k==="$asistan":k==="oyunlar"?view==="magaza"&&sq.cat==="oyun":k==="katalog"?!["baglantilar","beceriler","temalar"].includes(view)&&KAT_VIEWS.some(x=>x[0]===view):view===k;
- const openCatalogExample=ex=>{const ticket=beginProjectChange();if(ticket===null)return;if(ex.seven&&innerWidth>=1100)setCompact(true);setCur(null);setCp(false);setIncoming({openWorkspace:true,html:ex.html,title:ex.title||"Uygulama",emoji:"⚡",color:"#38bdf8",kind:ex.kind||"app",theme:ex.theme,promptSkills:ex.promptSkills,templatePrompt:ex.templatePrompt||"",previewDevice:ex.previewDevice,msgs:ex.seven?[{role:"assistant",content:ex.title+" taslağı hazır. Önizlemede deneyebilir veya değişiklik isteyebilirsin."}]:[],...(startEnv?.repo?{gitContext:{source:"github",repo:startEnv.repo,name:startEnv.branch||startEnv.defaultBranch||"main",base:startEnv.defaultBranch||"main"}}:{})});setView("studio");toast((ex.title||"Uygulama")+" Keşfet'ten Stüdyo'ya alındı · kendi işine göre özelleştirebilirsin")};
+ const openCatalogExample=ex=>{const ticket=beginProjectChange();if(ticket===null)return;if(ex.seven&&innerWidth>=1100)setCompact(true);setCur(null);setCp(false);const hasHtml=!!ex.html;const autoRun=!!ex.autoRunPrompt;setIncoming({openWorkspace:true,autoRunPrompt:autoRun,html:ex.html,title:ex.title||"Uygulama",emoji:"⚡",color:"#38bdf8",kind:ex.kind||"app",theme:ex.theme,promptSkills:ex.promptSkills,templatePrompt:ex.templatePrompt||"",previewDevice:ex.previewDevice,msgs:ex.seven&&hasHtml&&!autoRun?[{role:"assistant",content:ex.title+" taslağı hazır. Önizlemede deneyebilir veya değişiklik isteyebilirsin."}]:[],...(startEnv?.repo?{gitContext:{source:"github",repo:startEnv.repo,name:startEnv.branch||startEnv.defaultBranch||"main",base:startEnv.defaultBranch||"main"}}:{})});setView("studio");toast((ex.title||"Uygulama")+(autoRun?" brifi Stüdyo'ya aktarıldı · sıfırdan üretim başlıyor":!hasHtml?" brifi Stüdyo'ya aktarıldı · istemi düzenleyip üretebilirsin":" Keşfet'ten Stüdyo'ya alındı · kendi işine göre özelleştirebilirsin"))};
  const TITLES={saha:"Saha Satış Stüdyosu (iPad)","saha-merkez":"Saha Merkez Komuta","dot-fabrika":"Asistanlar","yonetim-komuta":"Yönetim Komuta & Sunucular",ekosistem:"Gitmapp Kurumsal Ekosistem",araclar:"Araçlar ve beceriler",raporlar:"Raporlar ve çıktılar",ajanlar:"Ajanlar",core:"Core Agent · Siteler",portfoy:"Müşteri portföyü",filo:"Ajan filosu",elementler:"Elementler","kod-ajani":"Kod Ajanı",yetenek:"Yetenek Atölyesi",figma:"Figma Kütüphanesi",bagdastiricilar:"Bağdaştırıcılar",muhendis:"Geliştirici atölyesi",ux:"Kullanım ve UX",akademi:"Akademi",beceriler:"Beceri Kütüphanesi",depo:"Depo",efektler:"Efektler",temalar:"Temalar","ui-kitler":"UI Kitler",odemeler:"Kredi ve ödemeler","github-ayar":"GitHub bağlantısı","google-ayar":"Google & Workspace",posta:"Posta",gunluk:"Günlük Brifing",kreator:"Kreatör Stüdyosu",eposta:"E-posta gönderimi","yapay-zeka":"Yapay zekâ sağlayıcıları",maliyetler:"API ve entegrasyon maliyetleri",yonetim:"Yönetim merkezi",kullanicilar:"Kullanıcılar","yonetim-projeler":"Projeler",ana:"",baglantilar:"Bağlantılar",eylem:"Eylem merkezi",otomasyon:"Git8",uygulamalarim:"Projeler",sablonlar:"Şablonlar",detay:"Uygulama",magaza:"Keşfet",studio:"Geliştir",modeller:"Dil Modelleri",hesabim:"Hesabım",indir:"Uygulamayı İndir",pro:"Gitmapp Pro · $199",dunya:"Hazır Kodlar",olustur:"Bize Yaptır",paketler:"Paketler","ai-destek":"Yapay Zekâ Rehberi",siparislerim:"Taleplerim",guncel:"Güncellemeler",siparisler:"Siparişler",radar:"Talep Radarı",plan:"İş Planı & Gelir","musteri-avi":"Müşteri Avı",kesfet:"GitHub Radar","uretim-ajani":"Üretim ajanı","beceri-avcisi":"Beceri Avcısı",kategori:"İş Kolları",liste:"Listem",kuyruk:"Yapım Kuyruğu",ayar:"Ayarlar"};
  useEffect(()=>{const h=e=>openAuth(typeof e.detail==="string"?e.detail:"");addEventListener("gm:open-auth",h);return()=>removeEventListener("gm:open-auth",h)},[]);
  TITLES_ALL=TITLES;window.__gmToast=toast;
