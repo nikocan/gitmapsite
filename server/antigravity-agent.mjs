@@ -976,9 +976,11 @@ export function auditArtifactWithSupervisors(rawHtml, { kind = "app", blueprint 
     }
   }
 
-  const authRequested = kind === "app" && /(?:kullanıcı\s+giriş|hesap\s+oluştur|kayıt\s+ol|üyelik|kişisel\s+hesap|çok\s+kullanıcıl|her\s+(?:kullanıcı|anne|kişi|üye)\s+kendi|oturum\s+aç|gitmappauth|\bauth\b|\blogin\b)/i.test(String(prompt || ""));
+  const authRequested = kind === "app" && /(?:kullanıcı\s+giriş|hesap\s+oluştur|kayıt\s+ol|üyelik|kişisel\s+hesap|çok\s+kullanıcıl|her\s+(?:kullanıcı|anne|kişi|üye)\s+kendi|oturum\s+aç|gitmappauth|\bauth\b|\blogin\b|saas|organizasyon|ekip\s+davet|rol\s+bazl)/i.test(String(prompt || ""));
   const hasRealAuth = /GitmappAuth|\/_auth\/|supabase\.auth/i.test(cleanHtml);
-  const usesPublicCollectionWithAuth = hasRealAuth && /GitmappDB\.collection\s*\(/i.test(cleanHtml) && !/privateCollection\s*\(|ownerOnly\s*:\s*true|collection\s*\(\s*["'](?:my_|private_)/i.test(cleanHtml);
+  const saasOrgRequested = kind === "app" && /(?:saas|multi-?tenant|organizasyon|çalışma\s+alanı|workspace|ekip\s+(?:davet|yönet|crm|panel)|rol\s+(?:bazlı|yetki)|rbac|gitmapporg)/i.test(String(prompt || ""));
+  const hasRealOrg = /GitmappOrg|\/_org\/|orgCollection\s*\(/i.test(cleanHtml);
+  const usesPublicCollectionWithAuth = hasRealAuth && /GitmappDB\.collection\s*\(/i.test(cleanHtml) && !/privateCollection\s*\(|ownerOnly\s*:\s*true|orgCollection\s*\(|orgId\s*:|collection\s*\(\s*["'](?:my_|private_|org_|team_)/i.test(cleanHtml);
 
   const archChecks = [
     { id: "structure", label: "Belge ve etiket bütünlüğü", status: hasDoctypeAndClose && balancedTags ? "passed" : "failed", detail: hasDoctypeAndClose && balancedTags ? "HTML, script ve style blokları dengeli." : "Tamamlanmamış HTML veya kapanmamış blok var." },
@@ -988,10 +990,18 @@ export function auditArtifactWithSupervisors(rawHtml, { kind = "app", blueprint 
       label: "Son kullanıcı kimlik doğrulama ve veri izolasyonu",
       status: hasRealAuth && !usesPublicCollectionWithAuth ? "passed" : "warn",
       detail: usesPublicCollectionWithAuth
-        ? "GitmappAuth kullanılıyor ancak privateCollection/ownerOnly satır izolasyonu saptanmadı."
+        ? "GitmappAuth kullanılıyor ancak privateCollection/ownerOnly veya orgCollection izolasyonu saptanmadı."
         : hasRealAuth
           ? "Gerçek uygulama kullanıcı oturumu (GitmappAuth / _auth) ve izolasyon akışı doğrulandı."
           : "İstek çok kullanıcılı hesap/giriş istiyor ancak GitmappAuth veya /_auth/ bağlantısı bulunamadı."
+    }] : []),
+    ...(saasOrgRequested ? [{
+      id: "saas-org-rbac",
+      label: "Çok kiracılı organizasyon ve RBAC (GitmappOrg)",
+      status: hasRealOrg ? "passed" : "warn",
+      detail: hasRealOrg
+        ? "Gerçek organizasyon, davet ve rol bazlı veri izolasyonu (GitmappOrg / orgCollection) doğrulandı."
+        : "İstek SaaS/organizasyon/ekip yetkisi istiyor ancak GitmappOrg veya orgCollection bağlantısı bulunamadı."
     }] : []),
     ...(domainMismatch ? [{ id: "domain-match", label: "İstenen konu ile içerik uyumu", status: "failed", detail: mismatchDetail }] : []),
     { id: "title", label: "Sayfa kimliği (<title>)", status: hasTitle ? "passed" : "warn", detail: hasTitle ? "Başlık etiketi tanımlı." : "<title> etiketi eksik." },

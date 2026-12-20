@@ -301,6 +301,10 @@ export function registerPublishHosting({
     if (!slug) return 0;
     try { return q("SELECT COUNT(*) n FROM app_users WHERE scope=?").get("pub:" + slug)?.n || 0; } catch { return 0; }
   }
+  function countGitmappOrgs(slug) {
+    if (!slug) return 0;
+    try { return q("SELECT COUNT(*) n FROM app_orgs WHERE scope=?").get("pub:" + slug)?.n || 0; } catch { return 0; }
+  }
 
   function getVpsInfo(userId, appId) {
     if (typeof hostingerDeployInfo === "function") {
@@ -356,6 +360,7 @@ export function registerPublishHosting({
 
     const recStats = countGitmappDbRecords(a.slug);
     const authUsers = countGitmappAuthUsers(a.slug);
+    const orgCount = countGitmappOrgs(a.slug);
     return {
       mode,
       gitmappDbKeys: countGitmappDbKeys(a.slug),
@@ -365,8 +370,10 @@ export function registerPublishHosting({
       gitmappDbRecordLimit: 2000,
       gitmappAuthUsers: authUsers,
       gitmappAuthUserLimit: 5000,
-      hasGitmappDbScript: /GitmappDB|GitmappBackend|GitmappAuth|GitmappAI/i.test(String(a.html || "")),
+      gitmappOrgCount: orgCount,
+      hasGitmappDbScript: /GitmappDB|GitmappBackend|GitmappAuth|GitmappOrg|GitmappAI/i.test(String(a.html || "")),
       hasGitmappAuthScript: /GitmappAuth/i.test(String(a.html || "")),
+      hasGitmappOrgScript: /GitmappOrg|\/_org\//i.test(String(a.html || "")),
       supabase: {
         connected: !!(url && (hasAnon || htmlSupa.url)),
         injectedInHtml: !!htmlSupa.url,

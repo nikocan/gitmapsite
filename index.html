@@ -356,13 +356,18 @@ const ContentReportDialog=p=>React.createElement(getGmDlLegal().ContentReportDia
 const AdminComplianceReports=p=>React.createElement(getGmDlLegal().AdminComplianceReports,p);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.52.7";
+const VERSION="9.52.8";
 const CHANGELOG=[
- {v:"9.52.7",date:"2026-12-20",items:[
+ {v:"9.52.8",date:"2026-12-20",items:[
   "Oti’de ‘Geliştir’ ve ‘Tasarım’ hedeflerinde sorulan sorular (ör. “Nasıl çalışıyor?”, “Ne durumdayız?”) artık yanlışlıkla üretim görevi olarak başlatılmıyor; doğrudan Stüdyo’ya giden komutlar ve onay kartı yanıtı sohbet geçmişine kaydediliyor.",
   "Oti sohbetine ekran görüntüsü eklendiğinde mesaj artık görselleri yok sayan kısa yola düşmüyor; doğrudan görsel analiz ve çoklu depo yönlendirmesi yapan /chat hattına gidiyor.",
   "Aynı yanıtta hem branchAction hem de uiActions döndüğünde dal/PR işlemlerinin iki kez tetiklenmesi önlendi.",
   "Üst çubuktaki Sahne seçicisinden uyarı gibi okunan renkli nokta (gm-sahne-dot) ve kullanılmayan CSS kuralları kaldırıldı."
+ ]},
+ {v:"9.52.7",date:"2026-12-20",items:[
+  "SaaS Faz 1 — Çok kiracılı organizasyonlar (window.GitmappOrg), ekip daveti, rol bazlı erişim (owner/admin/member RBAC) ve şifre değiştirme/sıfırlama eklendi (server/app-backend.mjs, server/server.mjs /_org/*).",
+  "org_ ve team_ önekli koleksiyonlar sunucuda org_id ile izole edilir (başka organizasyon 403 alır; owner/admin tüm ekip kayıtlarını yönetir, member yalnızca kendi oluşturduğu kaydı düzenleyip silebilir). Şifre sıfırlama kodu SHA-256 özetli ve tek kullanımlıktır; kamuya açık canlı uç noktada kod asla dönmez.",
+  "Stüdyo önizleme köprüsü (spectrum/seven-tools.js), Headless Chromium doğrulayıcısı (server/runtime-verifier.mjs), bağımsız Node 22 + SQLite + Docker paketi (server/fullstack-bundle.mjs), Denetmen (saas-org-rbac) ve Yayın Merkezi metrikleri (gitmappOrgCount) güncellendi."
  ]},
  {v:"9.52.6",date:"2026-12-20",items:[
   "Web Yakalama adres çubuğu ve sekme daralma düzeni yenilendi: Yarım ve tablet genişliklerinde URL alanı artık sıkışmıyor, Teknik Alan sekmesi kesilmiyor.",
@@ -2242,7 +2247,7 @@ function deployProfile(repo,pkg){
 </script>
 <script src="spectrum/seven-workspace.js?v=9.52.2"></script>
 <script>const {InfoHelp}=window.GitmappInfoHelp.makeComponent({React,html,Icon});</script>
-<script src="spectrum/seven-tools.js?v=9.52.1"></script>
+<script src="spectrum/seven-tools.js?v=9.52.7"></script>
 <script src="spectrum/studio-delivery.js?v=9.24.0"></script>
 <script src="spectrum/project-qr.js?v=9.33.0"></script>
 <script src="spectrum/mobile-lab.js?v=9.49.0"></script>
