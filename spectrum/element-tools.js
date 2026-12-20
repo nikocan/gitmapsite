@@ -326,10 +326,10 @@ window.GitmappElementTools.createPanel = function ({ React, html, Icon, validTar
   };
   const tabOf = { textAlign: "style", flexDirection: "style", motionIn: "motion", motionHover: "motion", filter: "effect", objectFit: "effect", backgroundSize: "effect", boxShadow: "effect" };
   const segmentNames = { left: "Sol", center: "Orta", right: "Sağ", row: "Yan yana", column: "Alt alta" };
-  const tabs = [["style", "Stil", "palette"], ["motion", "Hareket", "play"], ["effect", "Efekt", "sparkles"]];
+  const tabs = [["style", "Stil", "palette"], ["motion", "Hareket", "play"], ["effect", "Efekt", "sparkles"], ["blocks", "Blok", "layers"]];
   const speeds = [[180, "Hızlı"], [420, "Dengeli"], [720, "Yavaş"], [1000, "Çok yavaş"]];
 
-  function Panel({ frame, tools, saved, onApply, onDetails, onRequest, onImage, onReplaceImage }) {
+  function Panel({ frame, tools, saved, onApply, onDetails, onRequest, onImage, onReplaceImage, onStructure }) {
     const { target, keyboard } = tools.selection;
     const [type, icon] = kinds[target.kind];
     const kind = target.kind;
@@ -340,7 +340,8 @@ window.GitmappElementTools.createPanel = function ({ React, html, Icon, validTar
     const isText = kind === "text" || kind === "link";
     const fields = isMedia ? fieldSets.media : isText ? fieldSets.text :
       [...fieldSets.box, ...(kind === "button" || kind === "field" ? fieldSets.text : []), ...(["form", "container", "section"].includes(kind) ? fieldSets.gap : [])];
-    const available = tabs.filter(([id]) => id === "style" ? fields.length || choices.some(c => tabOf[c.key] === "style") || target.leaf
+    const available = tabs.filter(([id]) => id === "blocks" ? Boolean(onStructure) && kind !== "page"
+      : id === "style" ? fields.length || choices.some(c => tabOf[c.key] === "style") || target.leaf
       : choices.some(c => tabOf[c.key] === id));
 
     const layout = useRef(readLayout());
@@ -353,6 +354,7 @@ window.GitmappElementTools.createPanel = function ({ React, html, Icon, validTar
     const [timing, setTiming] = useState(null);
     const [gesture, setGesture] = useState("");
     const [snap, setSnap] = useState(false);
+    const [blockPos, setBlockPos] = useState("after");
     const panelRef = useRef(null), grip = useRef(null), action = useRef(null), sample = useRef(null), timers = useRef({}), replaceIn = useRef(null);
     const current = { ...target.current, ...saved, ...values };
     const speed = timing ?? saved?.motionMs ?? 420;
@@ -582,12 +584,31 @@ window.GitmappElementTools.createPanel = function ({ React, html, Icon, validTar
         const text = event.target.value;
         if (text !== (target.current?.text ?? "") && text !== saved?.text) apply({ text }, "Metin güncellendi");
       };
-      return html`<label class="et-row et-text"><span>Metin</span><input type="text" maxLength=${500} defaultValue=${current.text ?? ""}
+      return html`<label class="et-row et-text"><span>Metin</span><input type="text" aria-label="Öğe metni" maxLength=${500} defaultValue=${current.text ?? ""}
+        onKeyDown=${event => { if (event.key === "Enter") { event.preventDefault(); commit(event); } }} onBlur=${commit}/></label>`;
+    }
+    function runStructure(payload, doneText) {
+      if (!onStructure) return false;
+      tools.pin();
+      stopPreview();
+      const ok = onStructure({ ...payload, target });
+      if (ok !== false && doneText) flash(doneText);
+      return ok;
+    }
+    function AttrField({ attr, label, ariaLabel, placeholder, initial, maxLength = 500 }) {
+      const key = JSON.stringify(target.path) + ":" + attr;
+      const commit = event => {
+        const value = event.target.value;
+        if (value === (initial ?? "")) return;
+        runStructure({ action: "set-attr", attr, value }, label + " güncellendi (0 kredi)");
+      };
+      return html`<label class="et-row et-text" key=${key}><span>${label}</span><input type="text" aria-label=${ariaLabel} placeholder=${placeholder} maxLength=${maxLength} defaultValue=${initial ?? ""}
         onKeyDown=${event => { if (event.key === "Enter") { event.preventDefault(); commit(event); } }} onBlur=${commit}/></label>`;
     }
 
     const groupsFor = id => choices.filter(item => tabOf[item.key] === id);
     const segmentKeys = ["textAlign", "flexDirection"];
+    const readyBlocks = window.GitmappVisualEdits?.listBlocks?.() || [];
     const sheet = isSheet();
     // Kapsayıcı (contain / container-type) içinde "fixed" kayar; panel her zaman sayfa kökünde çizilir.
     const portal = node => window.ReactDOM?.createPortal ? window.ReactDOM.createPortal(node, document.body) : node;
@@ -614,8 +635,11 @@ window.GitmappElementTools.createPanel = function ({ React, html, Icon, validTar
         <div class="et-body" role="tabpanel" onPointerLeave=${stopPreview}>
           ${tab === "style" && html`
             ${groupsFor("style").filter(g => segmentKeys.includes(g.key)).map(group => Segments({ group }))}
-            ${(fields.length > 0 || target.leaf) && html`<div class="et-block"><span class="et-label">Görünüm</span><div class="et-rows">
+            ${(fields.length > 0 || target.leaf || (onStructure && (kind === "link" || target.tag === "img"))) && html`<div class="et-block"><span class="et-label">Görünüm</span><div class="et-rows">
               ${target.leaf && TextField()}
+              ${onStructure && kind === "link" && AttrField({ attr: "href", label: "Bağlantı (href)", ariaLabel: "Bağlantı adresi", placeholder: "https:// veya #bolum", initial: target.current?.href ?? "" })}
+              ${onStructure && target.tag === "img" && AttrField({ attr: "alt", label: "Alt metin", ariaLabel: "Görsel alt metni", placeholder: "Görseli kısaca açıkla", initial: target.current?.alt ?? "", maxLength: 300 })}
+              ${onStructure && target.tag === "img" && AttrField({ attr: "src", label: "Görsel adresi", ariaLabel: "Görsel adresi", placeholder: "https:// veya /gorsel.png", initial: target.current?.srcUrl ?? "", maxLength: 500 })}
               ${fields.map(Field)}</div></div>`}`}
           ${tab === "motion" && html`
             ${groupsFor("motion").map(group => Chips({ group }))}
@@ -625,6 +649,28 @@ window.GitmappElementTools.createPanel = function ({ React, html, Icon, validTar
                 if (["motionIn", "motionHover"].some(key => current[key] && current[key] !== "none")) apply({ motionMs: ms }, "Süre: " + label);
               }}>${label}</button>`)}</div></div>`}
           ${tab === "effect" && groupsFor("effect").map(group => Chips({ group }))}
+          ${tab === "blocks" && onStructure && html`
+            <div class="et-block">
+              <div class="et-label-row"><span class="et-label">Öğe işlemleri</span><span class="et-zero-pill">0 kredi</span></div>
+              <div class="et-actions" role="group" aria-label="Öğe yapı işlemleri">
+                <button type="button" class="et-action" aria-label="Seçili öğeyi çoğalt" title="Seçili öğeyi çoğalt (0 kredi)" onClick=${() => runStructure({ action: "duplicate" }, "Öğe çoğaltıldı (0 kredi)")}><${Icon} n="copy" s=${15}/><span>Çoğalt</span></button>
+                <button type="button" class="et-action" aria-label="Yukarı taşı" title="Bir sıra yukarı taşı (0 kredi)" onClick=${() => runStructure({ action: "move-up" }, "Yukarı taşındı (0 kredi)")}><${Icon} n="chevUp" s=${15}/><span>Yukarı</span></button>
+                <button type="button" class="et-action" aria-label="Aşağı taşı" title="Bir sıra aşağı taşı (0 kredi)" onClick=${() => runStructure({ action: "move-down" }, "Aşağı taşındı (0 kredi)")}><${Icon} n="chevDown" s=${15}/><span>Aşağı</span></button>
+                <button type="button" class="et-action et-action-danger" aria-label="Seçili öğeyi sil" title="Seçili öğeyi sil (0 kredi)" onClick=${() => runStructure({ action: "delete" }, "Öğe silindi (0 kredi)")}><${Icon} n="trash" s=${15}/><span>Sil</span></button>
+              </div>
+            </div>
+            <div class="et-block">
+              <div class="et-label-row"><span class="et-label">Konumlu blok ekle</span><span class="et-zero-pill">0 kredi</span></div>
+              <div class="et-seg" role="group" aria-label="Blok ekleme konumu">
+                <button type="button" aria-pressed=${blockPos === "before"} onClick=${() => setBlockPos("before")}>Üstüne</button>
+                <button type="button" aria-pressed=${blockPos === "after"} onClick=${() => setBlockPos("after")}>Altına</button>
+              </div>
+              <div class="et-block-grid" role="group" aria-label="Hazır bloklar">${readyBlocks.map(block => html`<button type="button" key=${block.id} class="et-block-card"
+                aria-label=${block.label + " bloğunu " + (blockPos === "before" ? "üstüne" : "altına") + " ekle"}
+                title=${block.desc + " (0 kredi)"}
+                onClick=${() => runStructure({ action: "insert-block", position: blockPos, blockId: block.id }, block.label + " eklendi (0 kredi)")}>
+                <${Icon} n=${block.icon} s=${15}/><strong>${block.label}</strong><small>${block.desc}</small></button>`)}</div>
+            </div>`}
         </div>
         <footer class="et-foot">
           ${onRequest && html`<form class="et-ask" onSubmit=${event => { event.preventDefault(); const text = request.trim(); if (text && onRequest(target, text) !== false) close(); }}>
@@ -649,7 +695,7 @@ window.GitmappElementTools.createPanel = function ({ React, html, Icon, validTar
               reader.readAsDataURL(file);
             }}/><button type="button" class="et-link" onClick=${() => replaceIn.current?.click()}><${Icon} n="upload" s=${14}/> Görseli değiştir</button>`}
             ${onImage && image && html`<button type="button" class="et-link" onClick=${() => { onImage({ url: image, name: target.label }); tools.dismiss(); }}><${Icon} n="image" s=${14}/> Görseli düzenle</button>`}
-            <span class="et-status" role="status" aria-live="polite">${notice}</span>
+            <span class="et-status" role="status" aria-live="polite">${notice || (onStructure ? "Görsel düzenleme · 0 kredi" : "")}</span>
           </div>
         </footer>
         ${!sheet && mode !== "dock" && html`
