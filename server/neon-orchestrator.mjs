@@ -30,6 +30,8 @@ export function selectOrchestrationPlan({
   userEffort,
   kind = "app",
   hasImages = false,
+  domainPivot = false,
+  hasBackendIntent = false,
   channel = "text",
   repoCount = 0,
   resolveProfile,
@@ -150,7 +152,7 @@ export function selectOrchestrationPlan({
     };
   }
 
-  if (isPatch || (hasExistingHtml && complexity === "simple") || fromTodo || hasApprovedPlan) {
+  if (!domainPivot && (isPatch || (hasExistingHtml && complexity === "simple") || fromTodo || hasApprovedPlan)) {
     const quick = isPatch || complexity === "simple";
     const ctxReason = isPatch
       ? "Cerrahi yama düzenlemesi doğrudan hızlı Hydrogen Yürütücüye yönlendirildi."
@@ -178,8 +180,8 @@ export function selectOrchestrationPlan({
   }
 
   const canSplit = Boolean(plannerModel && executorModel && plannerModel !== executorModel);
-  const plannerEffort = cleanEffort || (kind === "game" || complexity === "flagship" || hasImages ? "high" : "medium");
-  const executorEffort = "medium";
+  const plannerEffort = cleanEffort || (kind === "game" || complexity === "flagship" || hasImages || domainPivot || hasBackendIntent ? "high" : "medium");
+  const executorEffort = domainPivot || hasBackendIntent || kind === "game" ? "high" : "medium";
 
   return {
     ...brandMeta,
@@ -195,9 +197,11 @@ export function selectOrchestrationPlan({
     creditTier: "dengeli",
     runPlanPhase: canSplit,
     badge: canSplit ? "Plan: Neon → Yürütme: Hydrogen" : "Neon Orkestratör",
-    reason: canSplit
-      ? "1. fazda Neon mimariyi ve çerçevesiz tipografi/tasarım kararlarını kurar; 2. fazda Hydrogen tam ürünü hızla yazar."
-      : "Tek model kataloğunda Neon Orkestratör mimari planlama ve uygulama disipliniyle tek geçişte üretir.",
+    reason: domainPivot
+      ? "Konu/alan dönüşümü algılandı: 1. fazda Neon yeni ürünün veri ve backend mimarisini kurar; 2. fazda Hydrogen tam çalışan uygulamayı yazar."
+      : canSplit
+        ? "1. fazda Neon mimariyi ve çerçevesiz tipografi/tasarım kararlarını kurar; 2. fazda Hydrogen tam ürünü hızla yazar."
+        : "Tek model kataloğunda Neon Orkestratör mimari planlama ve uygulama disipliniyle tek geçişte üretir.",
   };
 }
 
@@ -210,18 +214,31 @@ export function buildOrchestratorPlanMessages({ prompt = "", kind = "app", inten
       ? `\nOyun arketipi: ${intent.gameBlueprint.name}`
       : "";
 
-  const system = `Sen Antigravity Neon Orkestratörünün 1. Faz MİMARİ PLANLAYICISISIN (Neon).
-Görevin HTML kodu yazmak DEĞİL; 2. fazdaki hızlı yürütücü (Hydrogen) modelin tek seferde görsel olarak çarpıcı, çerçevesiz, tipografik karakteri güçlü ve hatasız çalışan bir ${targetLabel} üretmesi için kesin ve kısa bir teknik + tasarım planı çıkarmaktır.
+  const is3D = /3\s*boyutlu|\b3d\b|\b3b\b|derinlik|three\.?js|webgl/i.test(String(prompt || ""));
+  const sections = kind === "game"
+    ? `1. OYUN MOTORU VE ${is3D ? "3B SAHNE + DERİNLİK" : "SAHNE MİMARİSİ"}: ${is3D ? "Three.js (unpkg.com/three@0.160.0/build/three.min.js) + WebGL yoksa 2.5B perspektif canvas yedeği, kamera mesafesi/FOV ve derinlik (depth) kontrolü" : "devicePixelRatio ölçekli 60fps requestAnimationFrame delta-time Canvas/DOM döngüsü"}.
+2. FİZİK, ÇARPIŞMA VE BÖLÜMLER: Oyuncu hareketi, yerçekimi/coyote-time/zıplama, AABB çarpışma, toplanabilirler, düşman/engel ve en az 3 aşamalı seviye/zorluk akışı.
+3. KONTROLLER, SES VE HUD: Klavye (WASD/Oklar/Boşluk) + mobil dokunmatik kontroller, başlat/duraklat/yeniden başla, prosedürel WebAudio ses (kapatma düğmeli).
+4. KALICI SKOR VE PERFORMANS: Yüksek skor ve ayarların window.GitmappDB + localStorage ile kaydı, sekme gizlenince duraklatma ve 390px mobil uyumluluk.`
+    : kind === "site"
+      ? `1. EDİTORYAL BÖLÜM AKIŞI VE ETKİLEŞİM: Üst menü, hero, özellikler/vaka çalışmaları, etkileşimli filtre/sekme/form ve SSS bölümleri; gerçek çalışan JS davranışları.
+2. ÇERÇEVESİZ MODERN YÜZEY & TİPOGRAFİK KARAKTER: 60-30-10 HSL tokenları (--bg, --surface, --ink, --muted, --accent), Google Fonts başlık+gövde eşleşmesi, akışkan clamp() ölçeği ve ≥4.5:1 kontrast.
+3. VERİ VE FORM AKIŞI: Gerekli formlarda doğrulama, örnek veri kaydı (window.GitmappDB + localStorage yedeği) ve temiz durum mesajları.
+4. SEO, ERİŞİLEBİLİRLİK VE MOBİL: Meta açıklama, başlık hiyerarşisi, aria-label ve 390px taşmasız düzen.`
+      : `1. VERİ MODELİ VE GERÇEK BACKEND (ZORUNLU): Uygulamanın ihtiyaç duyduğu window.GitmappDB.collection("...") koleksiyonlarını/tablolarını, alan şemalarını, DataService CRUD fonksiyonlarını (list/create/update/remove), localStorage çevrimdışı yedeğini, JSON dışa/içe aktarmayı ve gerçek hesaplamaları tanımla.
+2. EKRAN MİMARİSİ VE ÇEKİRDEK İŞLEVLER: Alt sekme veya yan menüyle geçilen 3–5 gerçek ekranı, her ekrandaki çalışan formları, doğrulamayı, arama/filtrelemeyi, sayaçları/grafikleri ve gerçekçi Türkçe başlangıç verilerini listele. Eski/ilgisiz referans marka metinlerini tamamen kaldır.
+3. ÇERÇEVESİZ MODERN YÜZEY & TİPOGRAFİK KARAKTER: Kısa ve net 60-30-10 HSL paleti (--bg, --surface, --surface-2, --ink, --muted, --accent), karakterli Google Fonts eşleşmesi, akışkan clamp() başlık ve tabular-nums sayı hiyerarşisi.
+4. UÇTAN UCA DOĞRULAMA: Ekleme → sayfa yenileme → düzenleme → silme akışı, boş/hata/kayıt durumu rozetleri ("Bulut kayıt aktif" / "Yerel yedek") ve 390px mobil taşmasız düzen.`;
 
-Mutlaka şu 4 kısa başlıkta yanıt ver (toplam en fazla 450 kelime, kod bloğu veya HTML yazma):
-1. ÇERÇEVESİZ MODERN YÜZEY & PALET: Ağır kutu-içinde-kutu kenarlıkları ve kalın yan çizgileri yasakla; 60-30-10 HSL tokenları (--bg, --surface, --surface-2, --ink, --muted, --accent), temiz tonal katmanlar ve ince 1px ayırıcıları net hex/HSL değerleriyle belirle.
-2. TİPOGRAFİK KARAKTER: Ürünün ruhuna uygun Google Fonts başlık + gövde eşleşmesi, akışkan clamp() başlık ölçeği ve sayı/KPI/tablolarda font-variant-numeric: tabular-nums kullanımını belirt.
-3. DURUM MAKİNESİ & EKRAN MİMARİSİ: Tekil state yapısı, localStorage kalıcılık anahtarı, ekran/sekme geçişleri ve gerçekçi Türkçe örnek kayıt şemasını tanımla.
-4. ETKİLEŞİM & MOBİL DOĞRULAMA: Çalışacak tüm düğme/filtre/formlar, boş/hata durumları ve 390px mobil taşmasız düzen kontrol listesini yaz.`;
+  const system = `Sen Antigravity Neon Orkestratörünün 1. Faz MİMARİ PLANLAYICISISIN (Neon).
+Görevin HTML kodu yazmak DEĞİL; 2. fazdaki yürütücü (Hydrogen) modelin sadece görsel maket değil, GERÇEK ÇALIŞAN, kalıcı veri/backend katmanına sahip ve görsel olarak özenli bir ${targetLabel} üretmesi için kesin ve kısa bir mühendislik + tasarım planı çıkarmaktır.
+
+Mutlaka şu 4 kısa başlıkta yanıt ver (toplam en fazla 480 kelime, kod bloğu veya HTML yazma):
+${sections}`;
 
   const user = [
     `Hedef tür: ${targetLabel}${sectorLine}${archLine}`,
-    designNote ? `Mevcut tasarım tercihi özeti: ${String(designNote).slice(0, 600)}` : "",
+    designNote ? `Mevcut tasarım tercihi özeti (yalnız renk/stil ilhamı): ${String(designNote).slice(0, 600)}` : "",
     `Kullanıcı isteği: ${String(prompt || "").slice(0, 2600)}`,
   ]
     .filter(Boolean)

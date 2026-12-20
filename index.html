@@ -77,7 +77,7 @@
 <script src="catalog/workspace-navigation.js?v=6.33.18"></script>
 <script src="catalog/workspace-toolbox.js?v=8.5.0"></script>
 <script src="catalog/conversation-format.js?v=6.29.1"></script>
-<script src="catalog/development-context.js?v=6.29.1"></script>
+<script src="catalog/development-context.js?v=9.50.4"></script>
 <script src="catalog/project-updates.js?v=6.58.0"></script>
 <script src="catalog/reference-screen.js?v=8.9.1"></script>
 <script src="catalog/image-workspace.js?v=9.24.0"></script>
@@ -156,14 +156,14 @@
 <script src="spectrum/oti-flow.js?v=9.36.0"></script>
 <script src="spectrum/studio-web-intent.js?v=9.0.2"></script>
 <script src="spectrum/github-panel.js?v=9.6.0"></script>
-<script src="spectrum/right-web-panel.js?v=9.50.0"></script>
+<script src="spectrum/right-web-panel.js?v=9.50.4"></script>
 <script src="spectrum/workspace-context-bar.js?v=9.27.0"></script>
 <script src="spectrum/multi-repo.js?v=9.50.3"></script>
 <script src="spectrum/studio-controls.js?v=8.5.1"></script>
 <script src="spectrum/night-stage.js?v=9.26.0"></script>
 <script src="spectrum/dot-bridge.js?v=9.42.0"></script>
 <script src="spectrum/dot-guardian.js?v=9.5.0"></script>
-<script src="spectrum/dot.js?v=9.50.1"></script>
+<script src="spectrum/dot.js?v=9.50.4"></script>
 <script src="spectrum/field-sales.js?v=9.9.0"></script>
 <script src="spectrum/agent-mobile-3d.js?v=9.24.0"></script>
 <script src="spectrum/agent-cloud-mobile.js?v=9.49.0"></script>
@@ -342,8 +342,14 @@ const ContentReportDialog=p=>React.createElement(getGmDlLegal().ContentReportDia
 const AdminComplianceReports=p=>React.createElement(getGmDlLegal().AdminComplianceReports,p);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.50.3";
+const VERSION="9.50.4";
 const CHANGELOG=[
+ {v:"9.50.4",date:"2026-12-20",items:[
+  "Gerçek yerleşik uygulama arka ucu eklendi: window.GitmappDB (alias: window.GitmappBackend) artık hem Stüdyo önizlemesinde hem de yayında yapılandırılmış SQLite koleksiyon CRUD (list/get/create/update/remove/clear) ve DELETE /_data desteğiyle çalışıyor; çevrimdışı/misafir durumda otomatik localStorage yedeğine düşer.",
+  "Konu/alan dönüşümü (ör. Nocturne Bar görsel şablonundan hamilelik takip uygulamasına geçiş) artık CSS yaması olarak kilitlenmiyor: sunucu ve htmlGuard tam yeniden yazıma izin veriyor, eski başlık ve ilgisiz marka metinleri temizlenip Neon Orkestra doğrudan yeni ürünün veri/backend mimarisini planlıyor.",
+  "Oti hızlı komutları ve Neon Orkestra/Hydrogen yönlendirmesi tasarım ağırlığından çıkarılıp dengeli tam yığın geliştirmeye geçti: hızlı komutlarda 'Gerçek veri ve backend ekle' ve 'Eksik işlevleri tamamla' eklendi; sabit kind:'site' zorlamaları kaldırıldı.",
+  "Web Yakalama, Resimden Uygulama/Web ve 3B Oyun akışları güçlendirildi: yeni hedefli görsel bırakma temiz proje açıyor, 3B platform/derinlik oyunları Three.js + 2.5B perspektif yedekli özel arketiple üretiliyor, Denetmen kalıcı veri/CRUD/konu uyumunu doğruluyor ve modern AQ.* Gemini API anahtarları destekleniyor."
+ ]},
  {v:"9.50.3",date:"2026-12-20",items:[
   "Stüdyo canlı durum çubuğunda üsttekiyle tekrarlayan ikinci depo şeridi kaldırıldı; Plan ve adım rozetlerine daha temiz alan açıldı.",
   "Üst çubuktaki çoklu depo seçici ve açılır pencere yenilendi: çoklu depo ve bağlantı düğümü SVG grafikleri, güven göstergesi halkası, aktif dal rozeti, hızlı geçiş şeridi, açık/koyu tema uyumlu modern geçiş anahtarı ve ham kimlik (app:...) yerine gerçek proje adı eklendi.",
@@ -2119,11 +2125,11 @@ function deployProfile(repo,pkg){
 </script>
 <script src="spectrum/seven-workspace.js?v=9.49.3"></script>
 <script>const {InfoHelp}=window.GitmappInfoHelp.makeComponent({React,html,Icon});</script>
-<script src="spectrum/seven-tools.js?v=9.43.0"></script>
+<script src="spectrum/seven-tools.js?v=9.50.4"></script>
 <script src="spectrum/studio-delivery.js?v=9.24.0"></script>
 <script src="spectrum/project-qr.js?v=9.33.0"></script>
 <script src="spectrum/mobile-lab.js?v=9.49.0"></script>
-<script src="spectrum/seven-studio.js?v=9.50.3"></script>
+<script src="spectrum/seven-studio.js?v=9.50.4"></script>
 <script src="spectrum/seven-catalog.js?v=9.49.3"></script><script src="spectrum/start-showcase.js?v=9.29.0"></script>
 <script src="spectrum/seven-pages.js?v=9.49.3"></script>
 <script src="spectrum/publish-center.js?v=9.6.0"></script>
