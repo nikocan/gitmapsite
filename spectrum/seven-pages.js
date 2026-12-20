@@ -3288,7 +3288,7 @@ function orbSpread(oy){const near=Math.min(oy,innerHeight-oy);return near<190?1.
 const angDiff=(a,b)=>{let d=Math.abs(a-b)%(2*Math.PI);return d>Math.PI?2*Math.PI-d:d};
 
 function MagicOrb({items,ctxLabel,run,ctx,toast,openCopilot,hidden}){
- const [pos,setPos]=useState(()=>{const p=LS.get("orbPos",null);return p&&(Number.isFinite(p.x)||p.side==="l"||p.side==="r")?p:{side:"r",y:.84}});
+ const [pos,setPos]=useState(()=>{const p=LS.get("orbPos",null);return p&&(Number.isFinite(p.x)||p.side==="l"||p.side==="r")?p:{side:"r",y:.72}});
  const [phase,setPhase]=useState("idle");// idle | open | swipe | fly | done
  const [levels,setLevels]=useState([]);const [sel,setSel]=useState(-1);const [ask,setAsk]=useState(false);
  const [rest,setRest]=useState(false);const [busy,setBusy]=useState(false);const [ctxState,setCtxState]=useState(null);const [,reflow]=useState(0);

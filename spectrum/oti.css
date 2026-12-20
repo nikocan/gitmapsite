@@ -1121,7 +1121,7 @@ html:not(.rm) .work-shell .thread-nav .thread-row-wrap .thread-link > span.gm-li
  .oti-conversation .gm-dot-work.is-ask :is(button,textarea){min-height:42px;font-size:16px}
 }
 .gm-aurora-orb-wrap .gm-dot-mini-orb.gm-aurora-mini{
- right:14px;bottom:calc(var(--safe-b,0px) + 96px);width:54px;height:54px;min-width:54px;min-height:54px;
+ right:18px;bottom:calc(var(--safe-b,0px) + 28px);width:54px;height:54px;min-width:54px;min-height:54px;
 }
 @media(max-width:820px){
  .gm-aurora-orb-wrap .gm-dot-mini-orb.gm-aurora-mini{

@@ -26,6 +26,8 @@
   --oti-glass-accent: #60a5fa;
   --oti-glass-accent-soft: rgba(59, 130, 246, 0.18);
   --oti-glass-accent-line: rgba(96, 165, 250, 0.45);
+  --oti-primary-bg: #2563eb;
+  --oti-primary-hover: #1d4ed8;
 }
 
 :is(html.light, html[data-theme="light"], html[data-appearance="light"], :root[data-spectrum="light"]) #root .app.work-shell > .oti-conversation[data-oti-chat] {
@@ -41,6 +43,8 @@
   --oti-glass-accent: #1d4ed8;
   --oti-glass-accent-soft: rgba(37, 99, 235, 0.10);
   --oti-glass-accent-line: rgba(37, 99, 235, 0.35);
+  --oti-primary-bg: #1d4ed8;
+  --oti-primary-hover: #1e40af;
 }
 
 /* ==================== 2. Oti Header & 1/2/3 Layout Switcher ==================== */
@@ -176,6 +180,19 @@
   box-shadow: 16px 0 40px -14px rgba(15, 23, 42, 0.16) !important;
 }
 
+.oti-conversation[data-oti-chat] .oti-rail button.oti-create,
+.oti-conversation[data-oti-chat] .oti-rail[data-scrolled="true"] button.oti-create {
+  width: 100%;
+  justify-content: center;
+  background: var(--oti-primary-bg) !important;
+  color: #ffffff !important;
+  border: 1px solid color-mix(in srgb, #ffffff 16%, transparent) !important;
+}
+
+.oti-conversation[data-oti-chat] .oti-rail button.oti-create:hover:not(:disabled) {
+  background: var(--oti-primary-hover) !important;
+}
+
 /* ==================== 4. Oti 1 / 2 / 3-Pane Workspace Layout ==================== */
 :root[data-spectrum] .oti-conversation[data-oti-chat] > .gm-dot-workspace {
   position: relative !important;
@@ -207,7 +224,14 @@
   width: auto !important;
   max-width: none !important;
   min-width: 280px !important;
-  margin: 0 !important;
+  margin: 10px 0 12px 12px !important;
+  border-radius: 20px !important;
+  border: 1px solid var(--oti-glass-line) !important;
+  background: var(--oti-glass-bg) !important;
+  backdrop-filter: blur(22px) saturate(130%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(130%) !important;
+  overflow: hidden !important;
+  box-shadow: 0 16px 40px -20px rgba(0, 0, 0, 0.45) !important;
 }
 
 .oti-conversation[data-oti-chat][data-layout-mode="split"] .oti-pane-resizer[data-for="chat"] {
@@ -230,7 +254,14 @@
   width: auto !important;
   max-width: none !important;
   min-width: 250px !important;
-  margin: 0 !important;
+  margin: 10px 0 12px 12px !important;
+  border-radius: 20px !important;
+  border: 1px solid var(--oti-glass-line) !important;
+  background: var(--oti-glass-bg) !important;
+  backdrop-filter: blur(22px) saturate(130%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(130%) !important;
+  overflow: hidden !important;
+  box-shadow: 0 16px 40px -20px rgba(0, 0, 0, 0.45) !important;
 }
 
 .oti-conversation[data-oti-chat][data-layout-mode="studio3"] .oti-pane-resizer[data-for="chat"] {
@@ -405,9 +436,10 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 6px 14px;
+  min-height: 46px;
+  padding: 8px 14px;
   border-bottom: 1px solid var(--oti-glass-line);
-  background: color-mix(in srgb, var(--oti-glass-bar) 55%, transparent);
+  background: var(--oti-glass-bar);
 }
 
 .oti-pane-subbar > span {
@@ -440,9 +472,43 @@
   gap: 5px;
 }
 
+.oti-conversation[data-oti-chat] .oti-pane-dev .oti-flow-phases span {
+  border-color: var(--oti-glass-line);
+  color: var(--oti-glass-muted);
+  background: transparent;
+}
+
+.oti-conversation[data-oti-chat] .oti-pane-dev .oti-flow-phases span[data-state="done"] {
+  background: var(--oti-primary-bg);
+  border-color: transparent;
+  color: #ffffff;
+}
+
+.oti-conversation[data-oti-chat] .oti-pane-dev .oti-flow-phases span[data-state="running"] {
+  background: var(--oti-glass-accent-soft);
+  border-color: var(--oti-glass-accent-line);
+  color: var(--oti-glass-ink);
+}
+
 .oti-pane-dev .oti-flow-tabs {
   padding: 6px 14px 10px;
   border-bottom: 1px solid var(--oti-glass-line);
+}
+
+.oti-conversation[data-oti-chat] .oti-pane-dev .oti-flow-tabs button {
+  min-height: 32px;
+  padding: 0 11px;
+  border-color: var(--oti-glass-line);
+  background: transparent;
+  color: var(--oti-glass-muted);
+  -webkit-text-fill-color: currentColor;
+}
+
+.oti-conversation[data-oti-chat] .oti-pane-dev .oti-flow-tabs button[aria-selected="true"] {
+  background: var(--oti-glass-accent-soft) !important;
+  border-color: var(--oti-glass-accent-line) !important;
+  color: var(--oti-glass-ink) !important;
+  -webkit-text-fill-color: var(--oti-glass-ink) !important;
 }
 
 .oti-pane-body {
@@ -659,20 +725,21 @@
 
 .oti-design-presets {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
-  gap: 7px;
+  grid-template-columns: repeat(auto-fit, minmax(148px, 1fr));
+  gap: 8px;
 }
 
 .oti-design-preset {
   display: grid;
-  gap: 2px;
-  padding: 10px 11px;
+  gap: 3px;
+  padding: 10px 12px;
   border-radius: 13px;
   border: 1px solid var(--oti-glass-line);
-  background: color-mix(in srgb, var(--oti-glass-bg) 70%, transparent);
+  background: color-mix(in srgb, var(--oti-glass-bg) 72%, transparent);
   color: var(--oti-glass-ink);
   text-align: left;
   cursor: pointer;
+  transition: border-color 0.14s ease, background-color 0.14s ease;
 }
 
 .oti-design-preset b {
@@ -682,8 +749,8 @@
 
 .oti-design-preset small {
   font-size: 11px;
-  line-height: 1.3;
-  color: var(--oti-glass-muted);
+  line-height: 1.35;
+  color: color-mix(in srgb, var(--oti-glass-ink) 74%, transparent);
 }
 
 .oti-design-preset.is-active,
@@ -696,6 +763,13 @@
   width: 100%;
   min-height: 44px;
   border-radius: 14px;
+  background: var(--oti-primary-bg) !important;
+  color: #ffffff !important;
+  border: 1px solid color-mix(in srgb, #ffffff 16%, transparent) !important;
+}
+
+.oti-design-launch:hover:not(:disabled) {
+  background: var(--oti-primary-hover) !important;
 }
 
 .oti-design-quickbar {
@@ -740,6 +814,13 @@
   align-items: center;
   gap: 5px;
   padding: 0 2px 6px;
+}
+
+.oti-route-label {
+  font: 600 11.5px/1 Inter, system-ui, sans-serif;
+  color: var(--oti-glass-muted);
+  margin-inline-end: 2px;
+  user-select: none;
 }
 
 .oti-route-pill {

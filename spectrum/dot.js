@@ -3972,6 +3972,19 @@
       const activeCtxBadge = activeProject
         ? (activeProject.branch || "main")
         : "Stüdyo";
+      const formatRepoLabel = (repoId, entry) => {
+        if (entry?.title) return entry.title;
+        const raw = String(repoId || "").trim();
+        if (!raw) return "";
+        if (raw.startsWith("app:")) return studio?.title || activeProject?.title || "Açık proje";
+        return raw;
+      };
+      const activeMrEntry = mrState?.activeRepo
+        ? (mrState.repos || []).find(r => r.repo === mrState.activeRepo) || null
+        : null;
+      const activeMrLabel = mrState?.activeRepo ? formatRepoLabel(mrState.activeRepo, activeMrEntry) : "";
+      const activeMrIsGithub = Boolean(mrState?.activeRepo && !String(mrState.activeRepo).startsWith("app:"));
+      const activeCtxDisplayLabel = activeMrLabel || activeCtxLabel;
       const showBrowserVoice = false;
       const current = snapshot?.work;
       const projectName = studio?.title || activeProject?.title || "Proje";
@@ -4283,13 +4296,45 @@
           <div class="oti-rail-list" onScroll=${e => { const on = e.currentTarget.scrollTop > 10; if (on !== railScrolled) setRailScrolled(on); }}>
             ${!filter&&html`<button type="button" aria-current="page" onClick=${()=>{setCanvasOpen(false);fold()}}><${DotMark} size=${23}/>Oti</button>
               ${[...(endpoint?[["bell","Görevlerim"+(unread?" · "+unread:""),()=>{setRail(false);setRemindersOpen(true)}]]:[]),["radar","Arka Plan Takibi"+(localActivity.some(x=>x.level==="error")?" · !":""),()=>{setRail(false);setDiagOpen(true)}],["layers","Çalışmalarım",()=>go("uygulamalarim")],["globe","Haberler",()=>go("gunluk")],["edit","Notlar",()=>{fold();openCanvasSection("notes")}],["mail","Posta",()=>go("posta")],...(stageApi?[["kanban","Sunumlar",()=>{fold();stageApi.openStage("sunum")}]]:[]),["link","Bağlantılar",()=>{fold();showService()}],["sliders","Özelleştir",()=>{fold();setMenu("colors")}]].map(([icon,name,fn])=>html`<button type="button" key=${name} onClick=${fn}><${Icon} n=${icon} s=${20}/>${name}</button>`)}`}
-            ${!filter && ((liveOpenDevs?.summary?.activeCount || 0) > 0 || studio?.busy) && html`<div class="thread-active-group" aria-label="Aktif geliştirmeler">
-              <div class="thread-active-group-title">Aktif geliştirmeler</div>
-              ${studio?.busy && html`<button type="button" onClick=${() => { fold(); setFlowTab("steps"); setFlowOpen(true); }}><span class="gm-live-icon" aria-hidden="true"></span><span class="gm-live-text is-running">${studio.title || "Stüdyo üretimi sürüyor"}</span></button>`}
-              ${(liveOpenDevs?.activeJobs || []).slice(0, 3).map(j => html`<button type="button" key=${"rj:" + j.id} onClick=${() => { fold(); setFlowTab("steps"); setFlowOpen(true); }}><span class="gm-live-icon" aria-hidden="true"></span><span class="gm-live-text is-running">${j.label || "Geliştirme sürüyor"}</span></button>`)}
-              ${(liveOpenDevs?.openPulls || []).slice(0, 4).map(pr => html`<button type="button" key=${"rp:" + pr.appId + ":" + pr.number} onClick=${() => { fold(); setFlowTab("git"); setFlowOpen(true); void loadBranches(pr.appId); }}><span class="gm-live-icon is-pr" aria-hidden="true"></span><span class="gm-live-text is-pr">${pr.appTitle || "Proje"} · PR #${pr.number}</span></button>`)}
-              ${(liveOpenDevs?.activeBranches || []).slice(0, 4).map(b => html`<button type="button" key=${"rb:" + b.appId + ":" + b.branch} onClick=${() => { fold(); setFlowTab("git"); setFlowOpen(true); void loadBranches(b.appId); }}><span class="gm-live-icon" aria-hidden="true"></span><span class="gm-live-text is-running">${b.appTitle || "Proje"} · ${b.branch}</span></button>`)}
-            </div>`}
+            ${!filter && ((liveOpenDevs?.summary?.activeCount || 0) > 0 || studio?.busy) && (() => {
+              const seenActive = new Set();
+              const jobRows = [];
+              if (studio?.busy) {
+                const lbl = studio.title || "Stüdyo üretimi sürüyor";
+                seenActive.add("run:" + lbl.toLocaleLowerCase("tr-TR"));
+                jobRows.push(html`<button type="button" key="rj:studio" onClick=${() => { fold(); setFlowTab("steps"); setFlowOpen(true); }}><span class="gm-live-icon" aria-hidden="true"></span><span class="gm-live-text is-running">${lbl}</span></button>`);
+              }
+              for (const j of (liveOpenDevs?.activeJobs || [])) {
+                const lbl = String(j.label || j.appTitle || "Geliştirme sürüyor").trim();
+                const key = "run:" + (j.appId || "") + ":" + lbl.toLocaleLowerCase("tr-TR");
+                if (seenActive.has(key) || (lbl === "Geliştirme sürüyor" && seenActive.has("run:generic"))) continue;
+                if (lbl === "Geliştirme sürüyor") seenActive.add("run:generic");
+                seenActive.add(key);
+                jobRows.push(html`<button type="button" key=${"rj:" + j.id} onClick=${() => { fold(); setFlowTab("steps"); setFlowOpen(true); }}><span class="gm-live-icon" aria-hidden="true"></span><span class="gm-live-text is-running">${lbl}</span></button>`);
+                if (jobRows.length >= 4) break;
+              }
+              const prRows = [];
+              for (const pr of (liveOpenDevs?.openPulls || [])) {
+                const key = "pr:" + (pr.appId || "") + ":" + pr.number;
+                if (seenActive.has(key)) continue;
+                seenActive.add(key);
+                prRows.push(html`<button type="button" key=${"rp:" + key} onClick=${() => { fold(); setFlowTab("git"); setFlowOpen(true); void loadBranches(pr.appId); }}><span class="gm-live-icon is-pr" aria-hidden="true"></span><span class="gm-live-text is-pr">${pr.appTitle || "Proje"} · PR #${pr.number}</span></button>`);
+                if (prRows.length >= 4) break;
+              }
+              const brRows = [];
+              for (const b of (liveOpenDevs?.activeBranches || [])) {
+                const key = "br:" + (b.appId || "") + ":" + b.branch;
+                if (seenActive.has(key)) continue;
+                seenActive.add(key);
+                brRows.push(html`<button type="button" key=${"rb:" + key} onClick=${() => { fold(); setFlowTab("git"); setFlowOpen(true); void loadBranches(b.appId); }}><span class="gm-live-icon" aria-hidden="true"></span><span class="gm-live-text is-running">${b.appTitle || "Proje"} · ${b.branch}</span></button>`);
+                if (brRows.length >= 4) break;
+              }
+              if (!jobRows.length && !prRows.length && !brRows.length) return null;
+              return html`<div class="thread-active-group" aria-label="Aktif geliştirmeler">
+                <div class="thread-active-group-title">Aktif geliştirmeler</div>
+                ${jobRows}${prRows}${brRows}
+              </div>`;
+            })()}
             <h3>${filter?"Sonuçlar":"Son sohbetler ve projeler"}</h3>
             ${history.length ? history.map(item=>html`<button type="button" key=${item.key} aria-current=${item.active?"true":undefined} onClick=${async()=>{if(await studioBridge.openHistory(item.key)){fold();setFilter("");setMinimized?.(true)}}}>
               <span class=${item.live ? ("gm-live-text is-" + item.live) : undefined}>${item.name}</span>${item.unread && html`<i aria-label="Okunmadı" role="img"></i>`}</button>`) : html`<p>${filter?"Sonuç bulunamadı.":"İlk sohbetin burada görünecek."}</p>`}
@@ -4366,8 +4411,8 @@
               disabled=${!!pending}
               onClick=${() => setMenu(menu === "context" ? null : "context")}
               onKeyDown=${onContextTriggerKeyDown}>
-              <span class="gm-dot-ctx-ico" aria-hidden="true"><${Icon} n=${activeProject ? "code" : mrState?.activeRepo ? "github" : "sparkles"} s=${15}/></span>
-              <span class="gm-dot-ctx-title"><span>${mrState?.activeRepo || activeCtxLabel}</span>${activeCtxRepo && activeCtxRepo !== (mrState?.activeRepo || activeCtxLabel) && html`<small class="gm-dot-ctx-repo">${activeCtxRepo}</small>`}</span>
+              <span class="gm-dot-ctx-ico" aria-hidden="true"><${Icon} n=${activeProject ? "code" : activeMrIsGithub ? "github" : "sparkles"} s=${15}/></span>
+              <span class="gm-dot-ctx-title"><span>${activeCtxDisplayLabel}</span>${activeCtxRepo && activeCtxRepo !== activeCtxDisplayLabel && html`<small class="gm-dot-ctx-repo">${activeCtxRepo}</small>`}</span>
               <span class="gm-dot-ctx-badge">${mrState?.repos?.length > 1 ? mrState.repos.length + " depo" : activeCtxBadge}</span>
               <span class="gm-dot-ctx-chev" aria-hidden="true"><${Icon} n="chevDown" s=${14}/></span>
             </button>
@@ -4388,15 +4433,19 @@
               </button>
               ${mrState?.repos?.length > 0 && html`<hr class="gm-dot-ctx-sep"/>
                 <div class="gm-dot-ctx-grp" role="presentation">Seçili Depolar (${mrState.repos.length})</div>
-                ${mrState.repos.map(r => html`<button type="button" key=${"mr-" + r.repo} role="option" aria-selected=${r.repo === mrState.activeRepo} class="gm-dot-ctx-opt"
+                ${mrState.repos.map(r => {
+                  const isAppKey = String(r.repo || "").startsWith("app:");
+                  const rLabel = formatRepoLabel(r.repo, r);
+                  return html`<button type="button" key=${"mr-" + r.repo} role="option" aria-selected=${r.repo === mrState.activeRepo} class="gm-dot-ctx-opt"
                   onClick=${() => { window.GitmappMultiRepo?.store?.setActiveRepo?.(r.repo, { branch: r.branch, api, user }); setMenu(null); }}>
-                  <span class="gm-dot-ctx-opt-ico" aria-hidden="true"><${Icon} n="github" s=${15}/></span>
+                  <span class="gm-dot-ctx-opt-ico" aria-hidden="true"><${Icon} n=${isAppKey ? "layers" : "github"} s=${15}/></span>
                   <span class="gm-dot-ctx-opt-body">
-                    <span class="gm-dot-ctx-opt-top"><b>${r.repo}</b>${r.branch && html`<span class="gm-dot-ctx-opt-tag">${r.branch}</span>`}</span>
-                    <span class="gm-dot-ctx-opt-sub">${r.repo === mrState.activeRepo ? "Aktif çalışılan depo" : "Aktif yapmak için seç"}</span>
+                    <span class="gm-dot-ctx-opt-top"><b>${rLabel}</b>${r.branch && html`<span class="gm-dot-ctx-opt-tag">${r.branch}</span>`}</span>
+                    <span class="gm-dot-ctx-opt-sub">${r.repo === mrState.activeRepo ? "Aktif çalışılan proje" : "Aktif yapmak için seç"}</span>
                   </span>
                   ${r.repo === mrState.activeRepo && html`<span class="gm-dot-ctx-opt-chk" aria-hidden="true"><${Icon} n="check" s=${15}/></span>`}
-                </button>`)}`}
+                </button>`;
+                })}`}
               ${projectOptions.length > 0 && html`<hr class="gm-dot-ctx-sep"/>
                 <div class="gm-dot-ctx-grp" role="presentation">Bağlı Depolar</div>
                 ${projectOptions.map(item => {
@@ -4584,6 +4633,11 @@
                     ? html`<div class="oti-side-preview"><iframe sandbox="allow-scripts" title="Canlı geliştirme önizlemesi" srcdoc=${previewHtml}></iframe><button type="button" class="gm-dot-b" onClick=${() => void showLivePreview()}>Stüdyo’da aç</button></div>`
                     : html`<p>Önizleme belgesi hazır olduğunda burada canlı görünür.</p>`)}
                   ${flowTab === "git" && html`<div class="oti-flow-git">
+                    ${pulls.length === 0 && branches.length === 0 && scopedCommits.length === 0 && html`<div class="oti-dev-empty">
+                      <p>${isUnsavedDraft
+                        ? "Bu çalışma henüz bir Git deposuna bağlı değil. Projeyi kaydettiğinde ya da GitHub deposu bağladığında dallar ve PR’lar burada görünür."
+                        : "Bu projede açık dal, PR veya yeni kayıt bulunmuyor. Dalları yönetebilir ya da Teknik Alan’dan ayrıntılara bakabilirsin."}</p>
+                    </div>`}
                     ${pulls.length > 0 && html`<div class="oti-git-group"><small>Açık PR’lar (${pulls.length})</small>${pulls.slice(0, 4).map(pr => html`<div key=${pr.appId + ":" + pr.number} class="oti-flow-git-item"><div><b>${pr.appTitle || "Proje"} · PR #${pr.number}</b><small>${pr.title || "İnceleme bekliyor"}</small></div></div>`)}</div>`}
                     ${branches.length > 0 && html`<div class="oti-git-group"><small>Çalışma dalları (${branches.length})</small>${branches.slice(0, 5).map(b => html`<div key=${b.appId + ":" + b.branch} class="oti-flow-git-item"><div><b>${b.branch}</b><small>${b.appTitle || "Aktif dal"}</small></div></div>`)}</div>`}
                     ${scopedCommits.length > 0 && html`<div class="oti-git-group"><small>Son kayıtlar</small>${scopedCommits.map((c, idx) => html`<div key=${idx} class="oti-flow-git-item"><div><b>${c.message || "Commit"}</b><small>${c.branch || "main"}</small></div></div>`)}</div>`}
@@ -4618,9 +4672,9 @@
                 <iframe class="oti-design-iframe" sandbox="allow-scripts allow-forms" title="Oti canlı tasarım önizlemesi" srcdoc=${livePreviewHtml}></iframe>
               </div>` : html`<div class="oti-design-starter">
                 <div class="oti-design-starter-head">
-                  <span class="oti-design-badge">Zarif Cam Stüdyo</span>
-                  <h3>Bir stil seç, Oti tasarlasın ve geliştirsin</h3>
-                  <p>Tek bir sohbetten 3 bölmeyi birden yönet: konuş, geliştirme adımlarını izle ve tasarımı canlı gör.</p>
+                  <span class="oti-design-badge">Cam Stüdyo</span>
+                  <h3>Bir stil seç, Oti tasarlasın</h3>
+                  <p>İsteğini yaz; geliştirme adımları orta bölmede, canlı önizleme burada akar.</p>
                 </div>
                 <div class="oti-design-presets" role="group" aria-label="Tasarım stili">
                   ${[
@@ -4971,6 +5025,7 @@
               ${away&&html`<button class="oti-down" type="button" aria-label="Son mesaja git" onClick=${()=>{followLog.current=true;setAway(false);log.current.scrollTop=log.current.scrollHeight}}><${Icon} n="arrowUp" s=${18}/></button>`}
               ${intent&&html`<button type="button" class="oti-intent" aria-label="Araç seçimini kaldır" onClick=${()=>setIntent("")}><${Icon} n=${intent==="web"?"globe":"image"} s=${16}/>${intent==="web"?"Web’de ara":"Görsel üret · "+(context.provider==="openai"?"Kişisel hesap":"Gitmapp kredisi")}<${Icon} n="x" s=${15}/></button>`}
               <div class="oti-route-strip" role="group" aria-label="İstek yönlendirme">
+                <span class="oti-route-label" aria-hidden="true">Hedef:</span>
                 ${[
                   ["auto","sparkles","Otomatik"],
                   ["chat","chat","Sohbet"],
