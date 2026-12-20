@@ -1740,11 +1740,15 @@ function ModelBrowser({models,auth,choice,onChoose,platformOnly=false}){
 
  function Account({auth,health,toast,models,go}){
   const [u,setU]=useState(null);const [keys,setKeys]=useState({});const [busy,setBusy]=useState("");
-  const load=()=>api("GET","/api/me/usage").then(j=>{setU(j);auth.patch({credits:j.credits})}).catch(e=>toast(e.message));
+  const [cgMonthly,setCgMonthly]=useState("0"),[cgPerTask,setCgPerTask]=useState("0"),[cgPauseBelow,setCgPauseBelow]=useState("0"),[cgFreeze,setCgFreeze]=useState(false),[cgBusy,setCgBusy]=useState(false);
+  const syncCg=cg=>{if(!cg?.guard)return;setCgMonthly(String(cg.guard.monthlyCap||0));setCgPerTask(String(cg.guard.perTaskCap||0));setCgPauseBelow(String(cg.guard.autoPauseBelow||0));setCgFreeze(!!cg.guard.freezeMode)};
+  const load=()=>api("GET","/api/me/usage").then(j=>{setU(j);auth.patch({credits:j.credits});if(j.creditGuard)syncCg(j.creditGuard)}).catch(e=>toast(e.message));
   useEffect(()=>{if(auth.user)load()},[auth.user&&auth.user.id]);
   if(!auth.user)return html`<div style=${{maxWidth:440,margin:"30px auto"}} class="box"><${AuthBox} auth=${auth} health=${health} toast=${toast} reason="Hesabınızı, kredinizi ve API anahtarlarınızı görmek için giriş yapın."/></div>`;
   const d=models.data||{byok:[]};
   const isAdminUser=!!(auth.user.admin||auth.user.unlimitedCredits||u?.unlimitedCredits);
+  const cgStats=u?.creditGuard?.stats||null;
+  async function saveCreditGuard(e){e?.preventDefault();setCgBusy(true);try{const j=await api("PUT","/api/me/credit-guard",{monthlyCap:Number(cgMonthly)||0,perTaskCap:Number(cgPerTask)||0,autoPauseBelow:Number(cgPauseBelow)||0,freezeMode:!!cgFreeze});syncCg(j);setU(prev=>prev?{...prev,creditGuard:j}:prev);dispatchEvent(new CustomEvent("gm:credit-guard-changed",{detail:j}));toast("Kredi koruması ayarları kaydedildi.")}catch(err){toast(err.message)}finally{setCgBusy(false)}}
   async function saveKey(p){setBusy(p);try{const j=await api("PUT","/api/keys/"+p,{key:(keys[p]||"").trim()});toast("Anahtar bağlandı ✓ ("+j.models+" model)");setKeys(k=>({...k,[p]:""}));models.reload()}catch(e){toast(e.message)}setBusy("")}
   async function delKey(p){setBusy(p);try{await api("DELETE","/api/keys/"+p);toast("API anahtarı kaldırıldı");models.reload()}catch(e){toast(e.message)}setBusy("")}
   async function buy(c,p){try{const id="GM-"+Date.now().toString(36).toUpperCase();await api("POST","/api/orders",{id,name:auth.user.name||auth.user.email,email:auth.user.email,brand:"Kredi paketi",tier:"site",mobile:"yok",hosting:"biz",ai:[],bakim:false,idea:c+" kredi satın alma talebi ("+p+" ₺)",type:"kredi",total:p,monthly:0});toast("Talebiniz alındı ("+id+"). Ödeme bağlantısı size iletilecek.")}catch(e){toast(e.message)}}
@@ -1763,6 +1767,26 @@ function ModelBrowser({models,auth,choice,onChoose,platformOnly=false}){
      <tr><td><${Icon} n="code" s=${16}/> GitHub</td><td>${auth.user.github?html`<span style=${{color:"var(--ok)"}}>@${auth.user.github}</span>`:html`<button type="button" class="btn g s" onClick=${()=>go("baglantilar")}>Bağla</button>`}</td></tr>
      <tr><td><${Icon} n="palette" s=${16}/> Canva (tasarım & MCP)</td><td>${auth.user.canva?html`<span style=${{color:"var(--ok)"}}>Bağlı</span>`:html`<button type="button" class="btn g s" onClick=${()=>go("baglantilar")}>Bağla</button>`}</td></tr>
      </tbody></table></div></div>
+  <form class="box" style=${{margin:"12px 0",display:"flex",flexDirection:"column",gap:10}} onSubmit=${saveCreditGuard} aria-label="Kredi Koruması ve Dondurma Modu">
+   <div style=${{display:"flex",alignItems:"center",justifyContent:"space-between",gap:8,flexWrap:"wrap"}}>
+    <b style=${{display:"inline-flex",alignItems:"center",gap:7}}><${Icon} n="shield" s=${16}/> Kredi Koruması &amp; Dondurma Modu</b>
+    <span style=${{fontSize:12,color:cgFreeze?"var(--warn,#f59e0b)":"var(--mut)"}}>${cgFreeze?"Dondurma Açık · Salt-Okunur":"Normal Yazma Modu"}</span>
+   </div>
+   ${cgStats&&html`<div style=${{display:"flex",gap:14,flexWrap:"wrap",fontSize:12.5,color:"var(--mut)"}}>
+    <span>Günlük ücretsiz sistem onarımı: <b style=${{color:"var(--txt)"}}>${cgStats.freeRepairsRemaining}/${cgStats.dailyFreeRepairQuota}</b> kalan</span>
+    <span>Bu ay harcanan: <b style=${{color:"var(--txt)"}}>${cgStats.monthSpent}</b> kredi</span>
+    <span>Korunan: <b style=${{color:"var(--ok,#22c55e)"}}>${cgStats.totalCreditsSaved}</b> kredi</span>
+   </div>`}
+   <div style=${{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,180px),1fr))",gap:8}}>
+    <label style=${{display:"flex",flexDirection:"column",gap:4,fontSize:12}}><span>Aylık kredi tavanı (0 = sınırsız)</span><input class="in" type="number" min="0" max="100000" aria-label="Aylık kredi tavanı" value=${cgMonthly} onInput=${e=>setCgMonthly(e.target.value)}/></label>
+    <label style=${{display:"flex",flexDirection:"column",gap:4,fontSize:12}}><span>İşlem başı tavan (0 = sınırsız)</span><input class="in" type="number" min="0" max="10000" aria-label="İşlem başı kredi tavanı" value=${cgPerTask} onInput=${e=>setCgPerTask(e.target.value)}/></label>
+    <label style=${{display:"flex",flexDirection:"column",gap:4,fontSize:12}}><span>Otomatik duraklatma eşiği</span><input class="in" type="number" min="0" max="100000" aria-label="Otomatik duraklatma bakiye eşiği" value=${cgPauseBelow} onInput=${e=>setCgPauseBelow(e.target.value)}/></label>
+   </div>
+   <div style=${{display:"flex",alignItems:"center",justifyContent:"space-between",gap:10,flexWrap:"wrap"}}>
+    <label style=${{display:"inline-flex",alignItems:"center",gap:7,fontSize:12.5}}><input type="checkbox" aria-label="Dondurma salt-okunur modu" checked=${cgFreeze} onChange=${e=>setCgFreeze(e.target.checked)}/> Dondurma (Salt-Okunur) modu — kod, proje ve yayın yazımlarını kilitle</label>
+    <button type="submit" class="btn s" disabled=${cgBusy}>${cgBusy?"Kaydediliyor…":"Korumayı Kaydet"}</button>
+   </div>
+  </form>
   <p class="sub">${isAdminUser ? "Varsayılan motor Gopilot (Neon Orkestra). İstersen Gemini, OpenAI veya OpenRouter API anahtarını bağlayarak doğrudan kendi hesabından da çalıştırabilirsin; kişisel hesaplar birbirinden bağımsızdır." : "Çalışma alanın varsayılan olarak Antigravity · Neon Orkestra motoruyla otomatik çalışır."}</p>
   <div class="box gm-account-legal-bar" style=${{display:"flex",flexWrap:"wrap",alignItems:"center",justifyContent:"space-between",gap:10,margin:"10px 0 12px"}}>
    <div style=${{fontSize:13}}><b>Uygulama, Veri &amp; Yasal Haklar</b><div style=${{color:"var(--mut)",fontSize:12}}>GDPR · 6698 KVKK · EU AI Act · Mağaza uyumu</div></div>

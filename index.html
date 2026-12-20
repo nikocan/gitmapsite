@@ -348,8 +348,13 @@ const ContentReportDialog=p=>React.createElement(getGmDlLegal().ContentReportDia
 const AdminComplianceReports=p=>React.createElement(getGmDlLegal().AdminComplianceReports,p);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.52.2";
+const VERSION="9.52.3";
 const CHANGELOG=[
+ {v:"9.52.3",date:"2026-12-20",items:[
+  "Kredi Korumalı Otomatik Onarım eklendi (server/credit-guard.mjs): önizleme denetimi (auto_preview / preview_fix) ve gerçek hata kanıtlı Kontrol onarımlarında günlük 5 ücretsiz sistem onarım hakkı tanımlandı; 0 bakiyede bile çalışır ve korunan kredi kaydedilir.",
+  "Kredi Tavanı ve Otomatik Duraklatma eklendi: Hesabım › Kredi Koruması & Dondurma Modu kartından aylık kredi tavanı, işlem başı tavan ve minimum bakiye eşiği ayarlanabilir; sınır aşılırsa işlem kredi yakmadan HTTP 409 ile durdurulur.",
+  "Dondurma (Salt-Okunur) Modu eklendi: Stüdyo çubuğundaki Dondur düğmesi veya Hesabım üzerinden tek tıkla açıldığında Sohbet ve Planla çalışır; kod üretimi, proje yazımı ve yayınlama HTTP 423 ile kilitlenir (Stüdyo gelen geliştirme isteklerini otomatik Planla kipine yönlendirir)."
+ ]},
  {v:"9.52.2",date:"2026-12-20",items:[
   "Kırık bağlantılar ve çökmeler giderildi: mağaza uygulama detayındaki “Benzerini sıfırdan yap” hatası, giriş/gizlilik yasal bağlantılarının Güncellemeler sayfasına gitmesi, hesap bazlı cihaz taslağı temizleme, arcade telefon önizleme ölçüsü ve eksik QR Asistan / Tasarım Kütüphanesi başlıkları düzeltildi.",
   "Katalog ve satış güvenliği temizlendi: Pro sayfasındaki dahili birim ekonomisi yalnız yöneticilere kısıtlandı, ödeme formuna açık onay ve düzenlenebilir ad alanı eklendi, Kare Reklam Stüdyosu iç marka ve geliştirici notlarından arındırıldı, Volt/Nefes yanlış kapak görselleri ile Asistan/Yapay zekâ filtreleri düzeltildi ve Gitmapp Giriş bağlantısından eski “Yakında” etiketi kaldırıldı.",
@@ -2210,9 +2215,9 @@ function deployProfile(repo,pkg){
 <script src="spectrum/studio-delivery.js?v=9.24.0"></script>
 <script src="spectrum/project-qr.js?v=9.33.0"></script>
 <script src="spectrum/mobile-lab.js?v=9.49.0"></script>
-<script src="spectrum/seven-studio.js?v=9.52.1"></script>
+<script src="spectrum/seven-studio.js?v=9.52.3"></script>
 <script src="spectrum/seven-catalog.js?v=9.52.2"></script><script src="spectrum/start-showcase.js?v=9.29.0"></script>
-<script src="spectrum/seven-pages.js?v=9.52.2"></script>
+<script src="spectrum/seven-pages.js?v=9.52.3"></script>
 <script src="spectrum/publish-center.js?v=9.6.0"></script>
 <script>
 const {PublishCenter}=window.GitmappPublishCenter({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m})),API,getToken:()=>TOK.get(),getBusiness,STORE_CATS2,slugify2,ONB,GS,AppIcon,GuideLink,Assistant,RadarReview,UiDialog});

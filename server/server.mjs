@@ -84,6 +84,7 @@ import { registerMagicCut } from "./magic-cut.mjs";
 import { registerAppDistribution } from "./app-distribution.mjs";
 import { registerCompliance, LEGAL_VERSION } from "./compliance.mjs";
 import { registerReferrals } from "./referral.mjs";
+import { registerCreditGuard } from "./credit-guard.mjs";
 import crypto from "node:crypto";
 import dns from "node:dns/promises";
 import fs from "node:fs";
@@ -190,6 +191,7 @@ const hostingerLast4 = (id) => { try { return q("SELECT last4 FROM user_keys WHE
 let fieldSales = null;
 let billing = null;
 let referrals = null;
+let creditGuard = null;
 const pubUser = (u) => u && ({ id: u.id, akis: !!u.akis_on, email: u.email, name: u.name, verified: !!u.email_verified, github: u.github_login || null, google: !!u.google_sub, hostinger: hostingerLast4(u.id), higgsfield: keyLast4(u.id, "higgsfield"), canva: !!keyLast4(u.id, "canva"), admin: isAdmin(u), unlimitedCredits: isAdmin(u), fieldRep: fieldSales?.repInfo ? fieldSales.repInfo(u) : null, pro: billing?.userProSummary ? billing.userProSummary(u.id) : null, credits: u.credits ?? 0, nickname: u.nickname || "", role: u.role || "", instructions: u.instructions || "", avatar: u.avatar || "", prefs: jsonObj(u.prefs), created: u.created });
 // Kullanıcının Ayarlar > Profil'de yazdıkları: her yapay zekâ isteğine veri olarak eklenir; güvenlik kurallarını değiştiremez
 const PROFILE_ROLES = ["Restoran ve kafe", "Sağlık ve klinik", "Eğitim", "E-ticaret ve mağaza", "Emlak", "Hizmet işletmesi", "Pazarlama ve ajans", "Yazılım ve teknoloji", "Finans", "Öğrenci", "Diğer"];
@@ -640,18 +642,36 @@ async function gptRoute(user, body, kind, opts = {}) {
   };
 }
 async function resolveRoute(user, body, req, kind, opts = {}) {
+  if (kind === "build" || kind === "review") {
+    creditGuard?.assertNotFrozen(user, kind, { unfreezeApply: body?.unfreezeApply === true });
+  }
   const rt = await gptRoute(user, body, kind, opts);
   const platform = rt.provider === "gitmapp";
   const admin = !!(user && isAdmin(user));
   const effTier = rt.orchestrator?.creditTier || tierOf(rt.model);
-  const credits = !admin && platform && user ? Math.max(1, Math.round((TIER_CREDITS[effTier] || 1) * (kind === "plan" ? 0.34 : 1))) : 0;
+  let credits = !admin && platform && user ? Math.max(1, Math.round((TIER_CREDITS[effTier] || 1) * (kind === "plan" ? 0.34 : 1))) : 0;
+  let freeRepair = false;
+  let creditsSaved = 0;
+  let repairKind = null;
+  if (user && !admin && platform && credits > 0 && creditGuard) {
+    const fr = creditGuard.checkFreeRepair(user, kind, body);
+    if (fr.freeRepair) {
+      freeRepair = true;
+      creditsSaved = credits;
+      repairKind = fr.repairKind;
+      credits = 0;
+    }
+  }
   if (!user) useAi("ip:" + clientIp(req), CFG.aiDailyAnon, true);
   else if (!admin) {
     const balance = q("SELECT credits FROM users WHERE id=?").get(user.id)?.credits ?? 0;
-    need(balance >= credits, 402, `Bu işlem için ${credits} kredi gerekiyor. Bakiyen ${balance} kredi.`);
+    if (credits > 0) {
+      creditGuard?.assertWithinCaps(user, credits, balance, { freeRepair });
+      need(balance >= credits, 402, `Bu işlem için ${credits} kredi gerekiyor. Bakiyen ${balance} kredi.`);
+    }
     useAi((platform ? "u:" : "k:") + user.id, platform ? 300 : 500, false, user);
   }
-  return { ...rt, credits };
+  return { ...rt, credits, freeRepair, creditsSaved, repairKind, appId: typeof body?.appId === "string" ? body.appId : "" };
 }
 const normId = (id) => String(id || "").toLowerCase().replace(/^.*\//, "").replace(/[^a-z0-9]/g, "");
 const shortWhy = (t) => { let j = null; try { j = JSON.parse(t); } catch { } return String(j?.error?.message || j?.error || j?.message || t || "").replace(/\s+/g, " ").slice(0, 160); };
@@ -1179,7 +1199,7 @@ function charge(user, rt, kind, usage) {
   if (!user) return null;
   // v6.19.1 — Yedek zincir daha ucuz bir modele geçtiyse kullanıcı seçtiği pahalı modelin değil, çalışan modelin fiyatını öder
   const admin = isAdmin(user);
-  if (admin) rt.credits = 0;
+  if (admin || rt.freeRepair) rt.credits = 0;
   const effTier = rt.orchestrator?.creditTier || tierOf(rt.model);
   if (rt.provider === "gitmapp" && rt.credits) rt.credits = Math.min(rt.credits, Math.max(1, Math.round((TIER_CREDITS[effTier] || 1) * (rt.kind === "plan" ? 0.34 : 1))));
   db.exec("SAVEPOINT usage_charge");
@@ -1188,6 +1208,9 @@ function charge(user, rt, kind, usage) {
       const debit = q("UPDATE users SET credits=credits-? WHERE id=? AND credits>=?").run(rt.credits,user.id,rt.credits);
       need(debit.changes === 1,402,"Bakiyen değişti. Kredi yükleyip işlemi yeniden dene.");
       q("INSERT INTO credit_log(user_id,amount,reason) VALUES(?,?,?)").run(user.id,-rt.credits,kind+":"+rt.model);
+    }
+    if (rt.freeRepair && creditGuard) {
+      creditGuard.recordFreeRepair(user.id, { kind: rt.repairKind || kind, appId: rt.appId || "", creditsSaved: rt.creditsSaved || 0 });
     }
     q("INSERT INTO usage(user_id,kind,provider,model,tokens,credits,requested,served) VALUES(?,?,?,?,?,?,?,?)").run(user.id,kind,rt.provider,rt.model,usage?.total_tokens || 0,rt.credits,rt.requested||null,rt.servedBy||rt.upstream||rt.provider);
     const balance = q("SELECT credits FROM users WHERE id=?").get(user.id).credits;
@@ -2219,7 +2242,7 @@ route("POST", "/api/ai/generate", async (ctx) => {
     rt.signal?.throwIfAborted();
     SKILL_ENGINE.outcome(rt.skillRun, out);
     const credits = charge(user, rt, "build", usage);
-    return { ...out, skills: rt.skillsUsed, expertise: expertise.receipt, supervisor, ...(rt.antigravityProfile ? { antigravityProfile: rt.antigravityProfile } : {}), skillFocus: rt.skillFocus, skillRun: rt.skillRun || undefined, model, provider: rt.provider, spent: rt.credits, credits, usage, swapped: rt.swapped || undefined, capTools: rt.capTools, ...(rt.webResearch ? { webResearch: rt.webResearch } : {}), ...(rt.repoContext ? { repoContext: rt.repoContext } : {}) };
+    return { ...out, skills: rt.skillsUsed, expertise: expertise.receipt, supervisor, ...(rt.antigravityProfile ? { antigravityProfile: rt.antigravityProfile } : {}), skillFocus: rt.skillFocus, skillRun: rt.skillRun || undefined, model, provider: rt.provider, spent: rt.credits, credits, ...(rt.freeRepair ? { freeRepair: true, creditsSaved: rt.creditsSaved || 0 } : {}), usage, swapped: rt.swapped || undefined, capTools: rt.capTools, ...(rt.webResearch ? { webResearch: rt.webResearch } : {}), ...(rt.repoContext ? { repoContext: rt.repoContext } : {}) };
   };
   if (body.stream === true && body.job === true && user) return aiJob(ctx, rt, messages, fin, cur && !refConversion ? "update" : "build", prompt.slice(0, 120));
   if (body.stream === true) return aiStream(ctx, rt, messages, fin);
@@ -2370,7 +2393,7 @@ route("POST", "/api/ai/review", async (ctx) => {
     const out = await repairScripts(rt, rawOut);
     rt.signal?.throwIfAborted();
     const credits = charge(user, rt, "review", usage);
-    return { ...out, model, provider: rt.provider, spent: rt.credits, credits, swapped: rt.swapped || undefined };
+    return { ...out, model, provider: rt.provider, spent: rt.credits, credits, ...(rt.freeRepair ? { freeRepair: true, creditsSaved: rt.creditsSaved || 0 } : {}), swapped: rt.swapped || undefined };
   };
   if (body.stream === true && body.job === true && ctx.user) return aiJob(ctx, rt, messages, fin, "review", "Kontrol et ve düzelt");
   if (body.stream === true) return aiStream(ctx, rt, messages, fin);
@@ -2953,7 +2976,7 @@ route("GET", "/api/me/usage", ({ user }) => {
   const usageRows = admin ? rawUsage : rawUsage.map((r) => ({ ...r, provider: "gitmapp", model: "Antigravity · Neon Orkestra", requested: null, served: null }));
   const rawLog = q("SELECT created,amount,reason FROM credit_log WHERE user_id=? ORDER BY id DESC LIMIT 30").all(user.id);
   const logRows = admin ? rawLog : rawLog.map((r) => ({ ...r, reason: safeReason(r.reason) }));
-  return { summary: { today: sum(d0), week: sum(d7), month: sum(d30), byKind, byModel: safeByModel, daily, received: topup, truth: admin ? truth : { picked: 0, same: 0 } }, unlimitedCredits: admin, credits: q("SELECT credits FROM users WHERE id=?").get(user.id).credits ?? 0, usage: usageRows, log: logRows };
+  return { summary: { today: sum(d0), week: sum(d7), month: sum(d30), byKind, byModel: safeByModel, daily, received: topup, truth: admin ? truth : { picked: 0, same: 0 } }, unlimitedCredits: admin, credits: q("SELECT credits FROM users WHERE id=?").get(user.id).credits ?? 0, creditGuard: creditGuard ? creditGuard.summaryFor(user) : null, usage: usageRows, log: logRows };
 });
 route("GET", "/api/me/open-developments", ({ user }) => {
   need(user, 401, "Giriş yapın");
@@ -3604,6 +3627,7 @@ route("POST", "/api/apps", ({ user, body }) => {
 });
 route("PUT", "/api/apps/:id", ({ user, body, params }) => {
   need(user, 401, "Giriş yapın"); const a = ownApp(user, params.id);
+  creditGuard?.assertNotFrozen(user, "write", { unfreezeApply: body?.unfreezeApply === true });
   q(`UPDATE apps SET title=?, description=?, category=?, emoji=?, color=?, html=?, prompt_log=?, meta=?, updated=? WHERE id=?`).run(
     str(body.title, 80, "Ad") || a.title, body.description !== undefined ? str(body.description, 400, "Açıklama") : a.description, CATS.includes(body.category) ? body.category : a.category, str(body.emoji, 8, "Simge") || a.emoji,
     /^#[0-9a-f]{6}$/i.test(body.color || "") ? body.color : a.color, body.html !== undefined ? str(body.html, MAX_PROJECT_HTML, "HTML", true) : a.html, Array.isArray(body.prompt_log) ? JSON.stringify(body.prompt_log.slice(-50)) : a.prompt_log, cleanMeta(body.meta, a.meta), now(), a.id);
@@ -3612,6 +3636,7 @@ route("PUT", "/api/apps/:id", ({ user, body, params }) => {
 route("DELETE", "/api/apps/:id", ({ user, params }) => { need(user, 401, "Giriş yapın"); const a = ownApp(user, params.id); q("DELETE FROM apps WHERE id=?").run(a.id); return { ok: true }; });
 route("POST", "/api/apps/:id/publish", ({ user, body, params }) => {
   need(user, 401, "Giriş yapın"); const a = ownApp(user, params.id);
+  creditGuard?.assertNotFrozen(user, "write", { unfreezeApply: body?.unfreezeApply === true });
   const approved = radarRelease.requireApproval(a);
   let slug = a.slug;
   if (!slug) { const base = slugify(body.slug || a.title); slug = base; let i = 2; while (q("SELECT 1 FROM apps WHERE slug=?").get(slug)) slug = base + "-" + i++; }
@@ -3682,6 +3707,7 @@ publishHosting = registerPublishHosting({
 const ownsSale = registerStoreSales({ db, route, need });
 billing = registerPayments({ db, route, need, HttpErr, encKey, decKey, cfg: CFG, tiers: TIER_CREDITS, isAdmin });
 referrals = registerReferrals({ db, route, need, HttpErr, isAdmin, site: CFG.site, settings: () => billing.readSettings() });
+creditGuard = registerCreditGuard({ db, route, need, HttpErr, isAdmin, scriptErrorsFn: scriptErrors });
 registerStoreLaunch({ db, route, need, billing, cfg: CFG });
 registerDepo({ db, route, need, dir: E.DEPO_DIR || path.join(path.dirname(path.resolve(CFG.db)), "depo"), allowLocal: E.DEPO_ALLOW_LOCAL === "1", publicBase: CFG.api });
 registerWebReference({ route, need });
