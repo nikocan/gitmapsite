@@ -179,7 +179,29 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
       kind: "site",
       title: "Kurumsal Teknoloji & Ürün",
       goal: "Modern kurumsal ürün ve yazılım tanıtım sitesi yap: etkileşimli özellik vitrini, canlı metrik/çözüm kartları, paket karşılaştırma tablosu, referanslar ve SSS bölümü olsun."
+    },
+    {
+      id: "arcade-oyun",
+      label: "2D Arcade Oyun",
+      kind: "game",
+      title: "2D Arcade Mini Oyun",
+      goal: "Bu tasarımın renk paletini ve görsel dilini kullanarak dokunmatik ve klavye kontrollü, skor tablosu, can sistemi, ses efektleri ve yeniden başlatma düğmesi olan akıcı bir 2D arcade oyunu yap."
+    },
+    {
+      id: "bulmaca-oyun",
+      label: "Kart & Bulmaca",
+      kind: "game",
+      title: "Kart ve Bulmaca Oyunu",
+      goal: "Bu tasarımın renk paletini, tipografisini ve kart yüzeylerini kullanarak seviyeli, hamle sayaçlı, animasyonlu bir kart eşleştirme veya bulmaca oyunu yap."
     }
+  ];
+  const WEB_VISUAL_MIME = "application/x-gm-web-visual";
+  const WY_TARGET_LABELS = { site: "Web Sitesi", app: "Uygulama", game: "Oyun" };
+  const WY_THEME_MOODS = [
+    { id: "original", label: "Orijinal Palet", hint: "Sayfanın kendi renkleri" },
+    { id: "dark-neon", label: "Koyu Neon", hint: "Koyu zemin + parlak vurgu" },
+    { id: "light-clean", label: "Aydınlık Sade", hint: "Ferah açık zemin" },
+    { id: "vibrant", label: "Canlı Gradyan", hint: "Güçlü renk geçişleri" }
   ];
 
   const doCopy = (val, msg) => {
@@ -408,6 +430,15 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
     const [capImages, setCapImages] = useState([]);
     const replaceFileRef = useRef(null);
     const [replaceTarget, setReplaceTarget] = useState(null);
+    const [targetKind, setTargetKind] = useState("site");
+    const [themeMood, setThemeMood] = useState("original");
+    const [lockedColors, setLockedColors] = useState([]);
+    const [visualsOpen, setVisualsOpen] = useState(true);
+    const [dropImage, setDropImage] = useState(null);
+    const [dropGoal, setDropGoal] = useState("");
+    const [dropDragOver, setDropDragOver] = useState(false);
+    const [dropBusy, setDropBusy] = useState(false);
+    const dropFileRef = useRef(null);
 
     const abortRef = useRef(null);
     const liveFrameRef = useRef(null);
@@ -903,7 +934,7 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
       if (!reference.image && !reference.observations.length) return;
       const autoRunPrompt = event.nativeEvent?.submitter?.value === "build";
       const kind = referenceKind;
-      const type = kind === "app" ? "bir uygulama" : "bir web sitesi";
+      const type = kind === "game" ? "etkileşimli bir oyun" : kind === "app" ? "bir uygulama" : "bir web sitesi";
       const evidence = reference.image
         ? "Ekli görseldeki ekranları, renk dağılımını, tipografi hiyerarşisini, hizalamayı, boşlukları, görsel alanlarını, kartları ve varsa tablo, form ya da gezinmeyi incele. Görsel birden çok ekran gösteriyorsa akışı ayır. Pikselden kesin okunamayan fontu uygun bir alternatifle karşıla. Görseli çıktı içine yerleştirme."
         : "Seçilen öğenin aşağıdaki ölçümlerini tasarım ipucu olarak değerlendir.";
@@ -1453,7 +1484,11 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
 
       const customNote = (presetOverride?.goal || projGoal || "").trim();
       const autoPrompt =
-        actionMode === "convert-app"
+        actionMode === "convert-game"
+          ? (customNote
+              ? `Yakalanan referans sitenin ${dnaBrief} birebir kullanarak şu etkileşimli oyunu tasarla ve çalışır hâle getir: ${customNote}`
+              : `Yakalanan “${title}” tasarımının ${dnaBrief} koruyarak dokunmatik ve klavye kontrollü, skor/seviye sistemli, akıcı ve eğlenceli Türkçe bir oyuna çevir.`)
+          : actionMode === "convert-app"
           ? (customNote
               ? `Yakalanan referans sitenin ${dnaBrief} birebir kullanarak şu etkileşimli uygulamayı tasarla ve çalışır hâle getir: ${customNote}`
               : `Yakalanan “${title}” tasarımının ${dnaBrief} ve sayfanın tüm bölümlerini (${sectionNames || "üst menüden alt bilgiye tüm bölümler"}) koruyarak etkileşimli, durum yönetimli, tam çalışır Türkçe bir uygulamaya çevir.`)
@@ -1468,7 +1503,7 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
         await onImportToStudio?.({
           html: htmlDoc,
           title,
-          kind: actionMode === "convert-app" ? "app" : "site",
+          kind: actionMode === "convert-game" ? "game" : actionMode === "convert-app" ? "app" : "site",
           color: capColors.primary || cap.dna?.palette?.roles?.primary || "#4f8cff",
           previewDevice: capDevice === "mobile" ? "phone" : "desktop",
           designProfile,
@@ -1476,13 +1511,140 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
           developmentGoal: autoPrompt || `Yakalanan ${title} tasarımı üzerinde geliştirme`,
           templatePrompt: autoPrompt,
           openDesign: actionMode === "design",
-          autoRunPrompt: actionMode === "convert-app" || actionMode === "convert-site",
+          autoRunPrompt: actionMode === "convert-app" || actionMode === "convert-site" || actionMode === "convert-game",
           saveToAccount: !!auth?.user
         });
         setCaptureModal(null);
         onAfterImport?.();
       } catch (err) {
         toast?.(err.message || "Aktarım tamamlanamadı.");
+      } finally {
+        setSavingStudio(false);
+      }
+    }
+
+    const activePaletteColors = useMemo(() => {
+      const base = Array.isArray(livePage?.colors) ? livePage.colors.filter((c) => /^#[0-9a-f]{6}$/i.test(c)) : [];
+      return lockedColors.length ? [...lockedColors, ...base.filter((c) => !lockedColors.includes(c))].slice(0, 10) : base.slice(0, 10);
+    }, [livePage?.colors, lockedColors]);
+
+    function toggleLockedColor(hex) {
+      if (!hex) return;
+      setLockedColors((prev) => prev.includes(hex) ? prev.filter((x) => x !== hex) : [...prev, hex].slice(0, 6));
+    }
+
+    function buildVisualDragPayload(item, kindOverride = null) {
+      const kind = kindOverride || targetKind || "site";
+      const colors = activePaletteColors.length ? activePaletteColors : (livePage?.colors || []);
+      return {
+        url: item?.url || item?.publicUrl || "",
+        name: item?.label || item?.name || item?.alt || livePage?.title || "Web Görseli",
+        colors,
+        palette: livePage?.palette || {},
+        fonts: livePage?.fonts || [],
+        layout: livePage?.layout || {},
+        sections: livePage?.sections || [],
+        themeMood,
+        sourceUrl: livePage?.finalUrl || activeUrl || "",
+        targetKind: kind
+      };
+    }
+
+    async function handleDropImageFile(file) {
+      if (!file || !file.type?.startsWith?.("image/")) {
+        toast?.("Lütfen bir görsel dosyası (PNG, JPG, WebP) bırakın.");
+        return;
+      }
+      if (file.size > 12_000_000) {
+        toast?.("Görsel 12 MB altında olmalı.");
+        return;
+      }
+      setDropBusy(true);
+      try {
+        const prepared = await prepareImage(file);
+        setDropImage(prepared);
+        toast?.("Görsel ve renk paleti çıkarıldı · hedef seçip üretebilirsin.");
+      } catch (err) {
+        toast?.(err?.message || "Görsel hazırlanamadı.");
+      } finally {
+        setDropBusy(false);
+      }
+    }
+
+    async function deliverDropImage(kindOverride = null) {
+      if (!dropImage || savingStudio || !onImportToStudio) return;
+      const kind = kindOverride || targetKind || "site";
+      const typeTxt = kind === "game" ? "etkileşimli bir oyun" : kind === "app" ? "bir uygulama" : "bir web sitesi";
+      const pal = Array.isArray(dropImage.pal) ? dropImage.pal.slice(0, 8) : [];
+      const moodNote = WY_THEME_MOODS.find((m) => m.id === themeMood)?.hint || "";
+      const goalTxt = dropGoal.trim() || `Ekli görselin renk paletini ve görsel dilini koruyarak modern, tam çalışır Türkçe ${typeTxt} oluştur.`;
+      const prompt = `${goalTxt}\n\nGörselden çıkarılan renk paleti: ${pal.join(", ") || "görselle uyumlu tonlar"}${moodNote ? ` · Tema modu: ${moodNote}` : ""}. Görselin yerleşim ritmini, kontrastını ve hissini birebir koru. Mobil ve masaüstü uyumlu çalıştır.`;
+      setSavingStudio(true);
+      try {
+        const res = await onImportToStudio({
+          referenceDraft: true,
+          autoRunPrompt: true,
+          referenceImage: dropImage,
+          title: (dropGoal.trim() || dropImage.name || `Görselden ${WY_TARGET_LABELS[kind]}`).slice(0, 72),
+          kind,
+          previewDevice: kind === "app" ? "phone" : "desktop",
+          templatePrompt: prompt,
+          adaptPrompt: prompt
+        });
+        if (res === false) return;
+        setDropImage(null);
+        setDropGoal("");
+        onAfterImport?.();
+      } catch (err) {
+        toast?.(err?.message || "Görsel Stüdyo’ya aktarılamadı.");
+      } finally {
+        setSavingStudio(false);
+      }
+    }
+
+    async function convertVisualOneClick(item, kindOverride = null) {
+      if (savingStudio || !onImportToStudio) return;
+      const kind = kindOverride || targetKind || "site";
+      const typeTxt = kind === "game" ? "etkileşimli bir oyun" : kind === "app" ? "bir uygulama" : "bir web sitesi";
+      const moodObj = WY_THEME_MOODS.find((m) => m.id === themeMood) || WY_THEME_MOODS[0];
+      const pal = activePaletteColors.slice(0, 8);
+      const label = item?.label || item?.name || livePage?.title || "Web Tasarımı";
+      const sectionsTxt = (livePage?.sections || []).slice(0, 6).join(", ");
+      const fontTxt = (livePage?.fonts || []).slice(0, 2).join(" / ");
+      let refImg = null;
+      if (item?.url && /^https?:\/\//i.test(item.url) && auth?.user) {
+        try {
+          const fetched = await api("POST", "/api/explorer/reference-image", { url: item.url });
+          if (/^data:image\/(jpeg|png|webp|gif);base64,/.test(fetched?.data || "")) {
+            const blob = await (await fetch(fetched.data)).blob();
+            refImg = await prepareImage(new File([blob], label, { type: blob.type }));
+          }
+        } catch {}
+      }
+      const combinedPal = [...new Set([...pal, ...(refImg?.pal || [])])].slice(0, 10);
+      const prompt = `Yakalanan “${label}” görselini ve sayfanın tasarım özelliklerini referans alarak tam çalışır, modern ve mobil uyumlu Türkçe ${typeTxt} oluştur.` +
+        `${combinedPal.length ? `\nRenk paleti: ${combinedPal.join(", ")}.` : ""}` +
+        `${fontTxt ? `\nYazı tipi: ${fontTxt}.` : ""}` +
+        `${sectionsTxt ? `\nSeçili temalar/bölümler: ${sectionsTxt}.` : ""}` +
+        `\nTema havası: ${moodObj.label} (${moodObj.hint}).` +
+        ` Kaynak: ${livePage?.finalUrl || activeUrl || "Web Yakalama"}.`;
+      setSavingStudio(true);
+      try {
+        const res = await onImportToStudio({
+          referenceDraft: true,
+          autoRunPrompt: true,
+          referenceImage: refImg,
+          title: `${label} · ${WY_TARGET_LABELS[kind]}`.slice(0, 72),
+          kind,
+          previewDevice: kind === "app" ? "phone" : "desktop",
+          templatePrompt: prompt,
+          adaptPrompt: prompt
+        });
+        if (res === false) return;
+        toast?.(`“${label}” ${WY_TARGET_LABELS[kind]} üretimine gönderildi.`);
+        onAfterImport?.();
+      } catch (err) {
+        toast?.(err?.message || "Dönüşüm başlatılamadı.");
       } finally {
         setSavingStudio(false);
       }
@@ -1746,9 +1908,90 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
                 referrerPolicy="no-referrer"
               ></iframe>
             `) : !busy && !error && html`
-              <div class="ag-reader-card" style=${{ marginTop: 18, maxWidth: 460 }}>
-                <h3>Web’de gezin</h3>
-                <p>Bir konu ara veya site aç. Metni işaretleyip Asistanla incele’ye bas. Görsel ya da bölüm için Tasarım seç’i kullan.</p>
+              <section class="ag-wy-hero" aria-label="Web Yakalama ve Tasarım Ajanı">
+                <div class="ag-wy-hero-head">
+                  <span class="ag-wy-badge"><${Icon} n="sparkles" s=${13}/> Web Yakalama · Tasarım Ajanı</span>
+                  <h3>Bir site linki aç veya ilham görseli bırak</h3>
+                  <p>İstediğin sitenin renk paletini, yazı tipini, temalarını ve görsellerini yakala; tek tıkla veya sürükle-bırakla <b>Web sitesi</b>, <b>Uygulama</b> ya da <b>Oyun</b>a çevir.</p>
+                </div>
+
+                <div class="ag-wy-targets" role="group" aria-label="Üretim hedefi">
+                  ${[["site", "globe", "Web Sitesi"], ["app", "phone", "Uygulama"], ["game", "sparkles", "Oyun"]].map(([k, ic, lbl]) => html`
+                    <button key=${k} type="button" class=${"ag-wy-target" + (targetKind === k ? " on" : "")} aria-pressed=${targetKind === k} onClick=${() => setTargetKind(k)}>
+                      <${Icon} n=${ic} s=${14}/><span>${lbl}</span>
+                    </button>
+                  `)}
+                </div>
+
+                <div
+                  class=${"ag-wy-dropzone" + (dropDragOver ? " drag-over" : "") + (dropImage ? " has-img" : "")}
+                  onDragOver=${(e) => { e.preventDefault(); setDropDragOver(true); }}
+                  onDragLeave=${(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setDropDragOver(false); }}
+                  onDrop=${(e) => {
+                    e.preventDefault();
+                    setDropDragOver(false);
+                    const file = e.dataTransfer?.files?.[0];
+                    if (file) handleDropImageFile(file);
+                  }}
+                >
+                  <input
+                    ref=${dropFileRef}
+                    type="file"
+                    hidden
+                    accept="image/png,image/jpeg,image/webp"
+                    aria-label="İlham görseli yükle"
+                    onChange=${(e) => {
+                      const f = e.currentTarget.files?.[0];
+                      e.currentTarget.value = "";
+                      if (f) handleDropImageFile(f);
+                    }}
+                  />
+                  ${dropImage ? html`
+                    <div class="ag-wy-drop-preview">
+                      <img src=${dropImage.full} alt=${dropImage.name || "Bırakılan görsel"}/>
+                      <div class="ag-wy-drop-info">
+                        <div class="ag-wy-drop-top">
+                          <b>${dropImage.name || "İlham Görseli"}</b>
+                          <button type="button" class="ag-chrome-btn sm" aria-label="Görseli kaldır" onClick=${() => setDropImage(null)}><${Icon} n="x" s=${12}/></button>
+                        </div>
+                        <div class="ag-live-swatches" aria-label="Görselden çıkarılan renk paleti">
+                          ${(dropImage.pal || []).slice(0, 7).map((hx) => html`
+                            <span key=${hx} class="ag-wy-swatch-dot" style=${{ background: hx }} title=${hx}></span>
+                          `)}
+                        </div>
+                        <input
+                          type="text"
+                          class="ag-wy-goal-in"
+                          aria-label="Ne üretmek istiyorsun?"
+                          placeholder=${`Ne üretsin? Örn: Bu paletle ${WY_TARGET_LABELS[targetKind].toLowerCase()}…`}
+                          value=${dropGoal}
+                          onInput=${(e) => setDropGoal(e.target.value)}
+                        />
+                        <div class="ag-wy-drop-acts">
+                          <button type="button" class="btn s" disabled=${savingStudio} onClick=${() => deliverDropImage(targetKind)}>
+                            <${Icon} n="sparkles" s=${13}/><span>Bu paletle ${WY_TARGET_LABELS[targetKind]} üret</span>
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ` : html`
+                    <button type="button" class="ag-wy-drop-trigger" disabled=${dropBusy} onClick=${() => dropFileRef.current?.click()}>
+                      <${Icon} n="image" s=${22}/>
+                      <b>${dropBusy ? "Renk paleti çıkarılıyor…" : "Görseli buraya sürükle bırak veya seç"}</b>
+                      <small>PNG / JPG / WebP · renkler ve stil otomatik çıkarılır</small>
+                    </button>
+                  `}
+                </div>
+
+                <div class="ag-wy-inspirations">
+                  <small>İlham alacağın sitelerden biriyle başla</small>
+                  <div class="ag-web-bookmarks">
+                    ${WEB_SUGGESTIONS.slice(0, 6).map((s) => html`
+                      <button key=${s.url} type="button" class="ag-web-chip" onClick=${() => loadPage(s.url, true, device, false)}><${Icon} n="globe" s=${11}/> ${s.label}</button>
+                    `)}
+                  </div>
+                </div>
+
                 ${recentUrls.length > 0 && html`
                   <div class="ag-recent-wrap">
                     <small>Son gezilen sayfalar</small>
@@ -1759,18 +2002,80 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
                     </div>
                   </div>
                 `}
-              </div>
+              </section>
             `}
           </div>
         </div>
 
         ${livePage && !embedFallback && !showResults && html`
+          <div class="ag-wy-tray" role="region" aria-label="Görseller, temalar ve dönüşüm araçları">
+            <div class="ag-wy-tray-top">
+              <div class="ag-wy-targets compact" role="group" aria-label="Dönüşüm hedefi">
+                ${[["site", "Web"], ["app", "Uygulama"], ["game", "Oyun"]].map(([k, lbl]) => html`
+                  <button key=${k} type="button" class=${"ag-wy-target-sm" + (targetKind === k ? " on" : "")} aria-pressed=${targetKind === k} onClick=${() => setTargetKind(k)}>${lbl}</button>
+                `)}
+              </div>
+              <div class="ag-wy-moods" role="group" aria-label="Tema havası">
+                ${WY_THEME_MOODS.map((m) => html`
+                  <button key=${m.id} type="button" class=${"ag-wy-mood" + (themeMood === m.id ? " on" : "")} aria-pressed=${themeMood === m.id} title=${m.hint} onClick=${() => setThemeMood(m.id)}>${m.label}</button>
+                `)}
+              </div>
+              <button type="button" class="ag-web-chip" aria-expanded=${visualsOpen} onClick=${() => setVisualsOpen((v) => !v)}>
+                <${Icon} n="image" s=${12}/> ${visualsOpen ? "Görselleri gizle" : `Görseller (${(livePage.images || []).length})`}
+              </button>
+            </div>
+
+            ${visualsOpen && ((livePage.images || []).length > 0 || (livePage.sections || []).length > 0) && html`
+              <div class="ag-wy-tray-body">
+                ${(livePage.sections || []).length > 0 && html`
+                  <div class="ag-wy-sections" aria-label="Algılanan tema ve bölümler">
+                    ${livePage.sections.slice(0, 6).map((sec) => html`
+                      <span key=${sec} class="ag-dna-tag">${sec}</span>
+                    `)}
+                  </div>
+                `}
+                ${(livePage.images || []).length > 0 && html`
+                  <div class="ag-wy-visuals" role="list" aria-label="Sayfa görselleri (sürükle bırak veya tek tıkla çevir)">
+                    ${livePage.images.slice(0, 10).map((img, idx) => html`
+                      <article
+                        key=${img.url + "-" + idx}
+                        class="ag-wy-vis-card"
+                        draggable="true"
+                        title="Stüdyo sohbetine sürükleyip bırakabilir veya tek tıkla dönüştürebilirsin"
+                        onDragStart=${(e) => {
+                          try {
+                            const payload = buildVisualDragPayload(img, targetKind);
+                            e.dataTransfer.setData(WEB_VISUAL_MIME, JSON.stringify(payload));
+                            e.dataTransfer.setData("text/plain", img.url);
+                            e.dataTransfer.effectAllowed = "copy";
+                          } catch {}
+                        }}
+                      >
+                        <img src=${img.url} alt=${img.alt || img.label} loading="lazy" referrerPolicy="no-referrer"/>
+                        <div class="ag-wy-vis-meta">
+                          <span title=${img.label}>${img.label}</span>
+                          <button type="button" class="ag-wy-vis-cta" disabled=${savingStudio} onClick=${() => convertVisualOneClick(img, targetKind)}>
+                            ${WY_TARGET_LABELS[targetKind]}’a çevir
+                          </button>
+                        </div>
+                      </article>
+                    `)}
+                  </div>
+                `}
+              </div>
+            `}
+          </div>
           <div class="ag-live-dna-bar" role="region" aria-label="Önizlemedeki sitenin incelenen tasarım özellikleri">
             <div class="ag-live-dna-info">
-              <div class="ag-live-swatches" aria-label="Algılanan renkler">
-                ${(livePage.colors || []).slice(0, 6).map((hx) => html`
-                  <i key=${hx} class="ag-mini-swatch" style=${{ background: hx }} title=${hx}></i>
-                `)}
+              <div class="ag-live-swatches" aria-label="Algılanan renkler (kilitlemek için dokun)">
+                ${(livePage.colors || []).slice(0, 7).map((hx) => {
+                  const locked = lockedColors.includes(hx);
+                  return html`
+                    <button key=${hx} type="button" class=${"ag-mini-swatch" + (locked ? " locked" : "")} aria-pressed=${locked} aria-label=${`${hx} rengini ${locked ? "serbest bırak" : "palete kilitle"}`} title=${`${hx}${locked ? " (kilitli)" : " · kilitle"}`} onClick=${() => toggleLockedColor(hx)}>
+                      <i style=${{ background: hx }}></i>
+                    </button>
+                  `;
+                })}
               </div>
               ${(livePage.fonts || [])[0] && html`<span class="ag-dna-tag">${livePage.fonts[0]}${(livePage.weights || []).length ? ` · ${livePage.weights.slice(0, 4).join("/")}` : ""}</span>`}
               ${livePage.layout?.heroLayout && html`<span class="ag-dna-tag">${livePage.layout.heroLayout === "split" ? "İki Sütunlu Banner" : livePage.layout.heroLayout === "centered" ? "Ortalı Banner" : "Editoryal Kapak"}</span>`}
@@ -1785,11 +2090,11 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
                   host: livePage.host || "",
                   title: livePage.title || "",
                   palette: {
-                    colors: (livePage.colors || []).map((hex) => ({ hex })),
+                    colors: activePaletteColors.map((hex) => ({ hex })),
                     gradients: livePage.gradients || [],
                     roles: {
-                      primary: (livePage.colors || [])[0] || "#4f8cff",
-                      accent: (livePage.colors || [])[1] || (livePage.colors || [])[0] || "#22c55e"
+                      primary: activePaletteColors[0] || "#4f8cff",
+                      accent: activePaletteColors[1] || activePaletteColors[0] || "#22c55e"
                     }
                   },
                   typography: {
@@ -1904,7 +2209,7 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
               <div class="ag-reference-brief">
               <label>Proje türü
                 <select aria-label="Proje türü" value=${referenceKind} onChange=${e => setReferenceKind(e.currentTarget.value)}>
-                  <option value="app">Uygulama</option><option value="site">Web sitesi</option>
+                  <option value="app">Uygulama</option><option value="site">Web sitesi</option><option value="game">Oyun</option>
                 </select>
               </label>
               <label>Ne yapmak istiyorsun?
@@ -2061,6 +2366,10 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
                           <${Icon} n="phone" s=${14}/>
                           <span>Uygulamaya Çevir (Stüdyo Ajanı)</span>
                         </button>
+                        <button type="button" class="btn s" disabled=${savingStudio} onClick=${() => deliverCapture("convert-game")}>
+                          <${Icon} n="sparkles" s=${14}/>
+                          <span>Oyuna Çevir (Stüdyo Ajanı)</span>
+                        </button>
                         <button type="button" class="btn g s" disabled=${savingStudio} onClick=${() => deliverCapture("studio")}>
                           <${Icon} n="sparkles" s=${14}/>
                           <span>Stüdyo Önizlemede Aç (Sohbetle Çalış)</span>
@@ -2099,7 +2408,18 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
                             const titleTxt = item.label || item.name || item.file || ("Görsel " + (idx + 1));
                             const subTxt = item.width ? `${item.width}×${item.height}` : (item.file || "Sayfa görseli");
                             return html`
-                              <article key=${(item.id || item.publicUrl || "") + "-" + idx} class="gm-shot-card">
+                              <article
+                                key=${(item.id || item.publicUrl || "") + "-" + idx}
+                                class="gm-shot-card"
+                                draggable="true"
+                                onDragStart=${(e) => {
+                                  try {
+                                    e.dataTransfer.setData(WEB_VISUAL_MIME, JSON.stringify(buildVisualDragPayload({ ...item, label: titleTxt }, targetKind)));
+                                    e.dataTransfer.setData("text/plain", item.publicUrl || "");
+                                    e.dataTransfer.effectAllowed = "copy";
+                                  } catch {}
+                                }}
+                              >
                                 <img src=${item.publicUrl} alt=${titleTxt} loading="lazy"/>
                                 <div class="gm-shot-meta">
                                   <b title=${item.file || titleTxt}>${titleTxt}</b>
@@ -2227,7 +2547,12 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
       } catch (err) { if (!task.signal.aborted) setFailure(err.message || "Yanıt alınamadı."); }
       finally { if (!task.signal.aborted) setWaiting(false); }
     }
+    const where = [context?.view, context?.title, context?.repo].filter(Boolean).join(" · ");
     return html`<section class="gm-side-chat" hidden=${hidden} aria-label="Yan sohbet">
+      <div class="gm-rp-ctxbar" role="status">
+        <span><${Icon} n="chat" s=${13}/> <b>Yan sohbet</b>${where ? html` · <small>${where}</small>` : ""}</span>
+        ${turns.length > 0 && html`<button type="button" class="ag-web-chip" onClick=${() => { request.current?.abort(); setTurns([]); setFailure(""); setWaiting(false); }}>Temizle</button>`}
+      </div>
       <div class="gm-sc-list" ref=${listRef} aria-live="polite">
         ${turns.length === 0 && !waiting && html`<p class="gm-sc-intro">Çalışmayı bölmeden kısa bir soru sor. Yanıtlar burada kalır, ana sohbete karışmaz ve hiçbir işlem çalıştırmaz.</p>`}
         ${turns.map((t, i) => html`<div key=${i} class=${"gm-sc-msg " + (t.role === "user" ? "is-user" : "is-bot")}>${t.content}</div>`)}
@@ -2302,16 +2627,21 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
     const [ghFileBusy, setGhFileBusy] = useState(false);
 
     const [dockMode, setDockMode] = useState(() => {
-      try { return localStorage.getItem("gmRightPanelDock") === "docked" ? "docked" : "overlay"; } catch { return "overlay"; }
+      try {
+        const saved = localStorage.getItem("gmRightPanelDock");
+        if (saved === "docked" || saved === "overlay") return saved;
+      } catch {}
+      return typeof window !== "undefined" && (window.innerWidth || 1280) >= 900 ? "docked" : "overlay";
     });
     const [viewportW, setViewportW] = useState(() => (typeof window !== "undefined" ? window.innerWidth || 1280 : 1280));
     const [wide, setWide] = useState(false);
     const [width, setWidth] = useState(() => {
+      const vw = typeof window !== "undefined" ? window.innerWidth || 1280 : 1280;
       try {
         const saved = Number(localStorage.getItem("gmRightPanelWidth"));
-        if (Number.isFinite(saved) && saved >= 340 && saved <= 640) return saved;
+        if (Number.isFinite(saved) && saved >= 320 && saved <= 1100) return saved;
       } catch {}
-      return 500;
+      return Math.round(Math.min(720, Math.max(420, vw * 0.48)));
     });
     const [resizing, setResizing] = useState(false);
     const [snapClosing, setSnapClosing] = useState(false);
@@ -2343,8 +2673,8 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
       };
     }, []);
 
-    const requestedW = wide ? Math.min(720, Math.round(viewportW * 0.5)) : width;
-    const canDock = viewportW >= 1240;
+    const requestedW = wide ? Math.min(Math.round(viewportW * 0.72), Math.max(760, width)) : width;
+    const canDock = viewportW >= 900;
     // Çalışma sekmesi sohbetin yanında sabit durur (Claude tarzı); kullanıcı iğne ile üzerine açmaya geçebilir.
     const [workFloat, setWorkFloat] = useState(false);
     const wantDock = dockMode === "docked";
@@ -2492,15 +2822,15 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
         ? shell.querySelector(".desktop-nav-rail")
         : shell.querySelector("#workspace-navigation");
       const navW = navEl ? Math.round(navEl.getBoundingClientRect().width || 0) : 56;
-      const maxSafeDock = Math.max(320, viewportW - navW - 520);
-      const effectiveDock = isDocked && maxSafeDock >= 340;
-      const clampedW = effectiveDock ? Math.min(requestedW, maxSafeDock) : requestedW;
+      const maxSafeDock = Math.max(320, viewportW - navW - 320);
+      const effectiveDock = isDocked && maxSafeDock >= 320;
+      const clampedW = effectiveDock ? Math.min(requestedW, maxSafeDock) : Math.min(requestedW, Math.max(320, viewportW - 20));
       shell.classList.toggle("ag-right-open", !!open);
       shell.classList.toggle("ag-right-docked", effectiveDock);
       shell.classList.toggle("ag-right-overlay", !!(open && !effectiveDock));
       shell.classList.toggle("ag-right-wide", !!(open && wide));
       shell.style.setProperty("--ag-panel-w", clampedW + "px");
-      shell.style.setProperty("--ag-panel-dock-w", effectiveDock ? (clampedW + 18) + "px" : "8px");
+      shell.style.setProperty("--ag-panel-dock-w", effectiveDock ? (clampedW + 18) + "px" : "0px");
       return () => {
         shell.classList.remove("ag-right-open", "ag-right-docked", "ag-right-overlay", "ag-right-wide");
         shell.style.removeProperty("--ag-panel-dock-w");
@@ -2576,11 +2906,11 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
           if (wide && res.intent !== "wide") setWide(false);
           snap.showSnapPill?.(ev.clientX, ev.clientY, res.label, res.tone);
         } else {
-          const maxW = Math.min(640, Math.max(340, vw - 20));
+          const maxW = Math.max(320, Math.round(vw * 0.78));
           const next = Math.max(240, Math.min(maxW, Math.round(raw)));
           setWidth(next);
-          setSnapClosing(raw < 305);
-          if (wide && next < 560) setWide(false);
+          setSnapClosing(raw < 280);
+          if (wide && next < Math.round(vw * 0.6)) setWide(false);
         }
       };
       const up = () => {
@@ -2601,8 +2931,9 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
           if (!fin.wide) { try { localStorage.setItem("gmRightPanelWidth", String(fin.width)); } catch {} }
           return;
         }
-        if (latest < 305) { onClose?.(); return; }
-        const clamped = Math.max(340, Math.min(620, Math.round(latest)));
+        if (latest < 280) { onClose?.(); return; }
+        const maxSave = Math.max(320, Math.round(vw * 0.78));
+        const clamped = Math.max(320, Math.min(maxSave, Math.round(latest)));
         setWidth(clamped);
         try { localStorage.setItem("gmRightPanelWidth", String(clamped)); } catch {}
       };
@@ -2680,11 +3011,32 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
           }, 480);
         }}
       >
-        <div class="ag-resize-handle" onPointerDown=${startResize} onDoubleClick=${() => setWide((v) => !v)} title="Sürükleyerek genişlet veya daralt" aria-hidden="true"></div>
+        <div
+          class="ag-resize-handle"
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="Sağ panel genişliğini sürükleyerek ayarla"
+          aria-valuenow=${width}
+          aria-valuemin=${320}
+          aria-valuemax=${Math.max(480, Math.round(viewportW * 0.78))}
+          tabIndex="0"
+          onPointerDown=${startResize}
+          onDoubleClick=${() => setWide((v) => !v)}
+          onKeyDown=${(e) => {
+            if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+            e.preventDefault();
+            const delta = e.key === "ArrowLeft" ? 32 : -32;
+            const maxW = Math.max(320, Math.round(viewportW * 0.78));
+            const next = Math.max(320, Math.min(maxW, width + delta));
+            setWidth(next);
+            try { localStorage.setItem("gmRightPanelWidth", String(next)); } catch {}
+          }}
+          title="Sürükleyerek genişlet veya daralt · çift tıkla: geniş odak"
+        ><span class="ag-resize-grip" aria-hidden="true"></span></div>
 
         <header class="ag-rp-head" onPointerDown=${onHeadPointerDown}>
           <div class="ag-rp-tabs" role="tablist" aria-label="Çalışma paneli görünümleri">
-            ${[["output", "eye", "Önizleme"], ["tech", "layers", workBusy ? "Teknik Alan · Aktif" : "Teknik Alan"], ["web", "globe", "Web"], ["chat", "chat", "Yan sohbet"]].map(([k, ic, lbl]) => html`
+            ${[["output", "eye", "Önizleme"], ["web", "globe", "Web Yakalama"], ["tech", "layers", workBusy ? "Teknik Alan · Aktif" : "Teknik Alan"], ["chat", "chat", "Yan sohbet"]].map(([k, ic, lbl]) => html`
               <button key=${k} type="button" role="tab" aria-selected=${tab === k} aria-label=${lbl} title=${lbl} onClick=${() => setTab(k)}>
                 <${Icon} n=${ic} s=${14}/><span class="ag-rp-tab-lbl">${lbl}</span>
               </button>
@@ -2715,6 +3067,7 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
                     `}
                     ${!showingMedia && liveOutputHtml && html`
                       <button type="button" class="ag-web-chip" aria-pressed=${outDevice === "desktop"} onClick=${() => setOutDevice("desktop")}><${Icon} n="monitor" s=${12}/> Web</button>
+                      <button type="button" class="ag-web-chip" aria-pressed=${outDevice === "tablet"} onClick=${() => setOutDevice("tablet")}><${Icon} n="layers" s=${12}/> Tablet</button>
                       <button type="button" class="ag-web-chip" aria-pressed=${outDevice === "mobile"} onClick=${() => setOutDevice("mobile")}><${Icon} n="phone" s=${12}/> Mobil</button>
                       <button type="button" class="ag-web-chip" aria-label="Önizlemeyi yenile" title="Yenile" onClick=${() => setOutRefresh((n) => n + 1)}><${Icon} n="refresh" s=${12}/></button>
                     `}
@@ -2774,7 +3127,7 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
                 <div class="ag-out-stage">
                   <iframe
                     key=${outRefresh + ":" + outDevice}
-                    class=${"ag-out-frame" + (outDevice === "mobile" ? " mobile" : "")}
+                    class=${"ag-out-frame" + (outDevice === "mobile" ? " mobile" : outDevice === "tablet" ? " tablet" : "")}
                     title="Aktif çalışma canlı önizlemesi"
                     sandbox="allow-scripts allow-forms allow-modals allow-popups"
                     srcDoc=${liveOutputHtml}

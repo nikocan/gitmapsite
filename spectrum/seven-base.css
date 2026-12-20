@@ -1288,6 +1288,14 @@ a{color:var(--link-color,var(--link-night))}.btn:not([data-control-variant]),a.b
 .git8-wishes{margin-top:18px}.git8-wishes summary{cursor:pointer}
 .action-flow{margin-bottom:18px}.flow-action-text{flex:1;min-width:0;overflow-wrap:anywhere}
 @media(max-width:999px){.git8-workspace.editing .git8-editor{grid-row:1}}
+@media(max-width:820px){
+ .git8-head{flex-wrap:wrap;gap:10px;padding:6px 0 16px}
+ .git8-nav{overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}
+ .git8-nav::-webkit-scrollbar{display:none}
+ .git8-nav button{flex:none;white-space:nowrap}
+ .git8-setting,.git8-rule,.git8-history-row{flex-wrap:wrap}
+ .git8-presets{grid-template-columns:1fr}
+}
 @media(max-width:540px){
  .git8-head{flex-direction:column;align-items:stretch;padding:10px 0 18px}
  .git8-identity{align-items:flex-start}.git8-mark{width:39px;height:39px}
