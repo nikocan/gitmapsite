@@ -451,6 +451,7 @@
       onUpdateStudioHtml,      // (newHtml, narrationText) => void
       onOpenPublish,           // () => void
       onOpenHostinger,         // () => void
+      onOpenCodeAgent,         // (repoFull, branchName) => void
       close
     }) {
       const [tab, setTab] = useState(initialTab || "repo");
@@ -463,6 +464,8 @@
       const [analyzing, setAnalyzing] = useState(false);
       const [analyzeErr, setAnalyzeErr] = useState("");
       const [previewRes, setPreviewRes] = useState(null);
+      const [previewErr, setPreviewErr] = useState("");
+      const [selectedPage, setSelectedPage] = useState("");
       const [previewBusy, setPreviewBusy] = useState("");
       const [previewDevice, setPreviewDevice] = useState("desktop");
       const [convStream, setConvStream] = useState("");
@@ -534,8 +537,15 @@
 
       async function runAnalyze(urlOverride, purposeOverride = purpose, targetOverride = deliveryTarget, goalOverride = goal) {
         const targetUrl = (urlOverride !== undefined ? urlOverride : (selectedRepo || repoInput)).trim();
+        const prevRepoFull = String(analysis?.repo?.repo?.full || selectedRepo || "").trim().toLowerCase();
+        const switchingTarget = Boolean(targetUrl && targetUrl.toLowerCase() !== prevRepoFull);
         setAnalyzing(true);
         setAnalyzeErr("");
+        if (switchingTarget) {
+          setPreviewRes(null);
+          setPreviewErr("");
+          setSelectedPage("");
+        }
         setNarration(targetUrl
           ? `GitHub deposu (${targetUrl}) inceleniyor: dosya ağacı, bağımlılıklar, güvenlik ve bağdaştırıcılar taranıyor…`
           : "Aktif proje analiz ediliyor ve amaç odaklı plan çıkarılıyor…");
@@ -551,6 +561,7 @@
           });
           setAnalysis(data);
           setSteps(data.steps || []);
+          setSelectedPage(data.repo?.entry || "");
           if (purposeOverride === "auto" && data.purpose?.active) setPurpose(data.purpose.active);
           if (data.deliveryTarget?.id) setDeliveryTarget(data.deliveryTarget.id);
           if (data.repo?.repo?.full) {
@@ -569,6 +580,7 @@
               loadPreview(targetUrl, "live", null);
             } else {
               setPreviewRes(null);
+              setPreviewErr("");
             }
           }
         } catch (err) {
@@ -581,14 +593,19 @@
 
       async function loadPreview(url, mode = "repo", entry = null) {
         setPreviewBusy("import");
+        setPreviewErr("");
+        if (entry) setSelectedPage(entry);
         setNarration(`${url} için canlı önizleme derleniyor (${mode === "live" ? "yayındaki sürüm" : "depo dosyaları"})…`);
         try {
           const res = await api("POST", "/api/github/import", { url, mode, entry: entry || undefined });
           setPreviewRes(res);
+          setPreviewErr("");
           setNarration(`Canlı önizleme hazır: ${res.title || url} (${res.report?.css || 0} CSS, ${res.report?.js || 0} JS, ${res.report?.img || 0} görsel birleştirildi).`);
         } catch (err) {
+          const msg = err?.message || "Doğrudan önizleme alınamadı.";
           setPreviewRes(null);
-          setNarration("Doğrudan önizleme alınamadı (" + (err?.message || "") + "). Yapay zekâyla tek dosyaya dönüştürebilirsin.");
+          setPreviewErr(msg);
+          setNarration("Doğrudan önizleme alınamadı (" + msg + "). Etkileşimli prototip üretebilir veya Kod Ajanı'nda açabilirsin.");
         } finally {
           setPreviewBusy("");
         }
@@ -598,6 +615,7 @@
         const url = selectedRepo || repoInput.trim();
         if (!url) return;
         setPreviewBusy("convert");
+        setPreviewErr("");
         setConvStream("");
         setNarration(prototype
           ? `${url} yapısından etkileşimli prototip üretiliyor…`
@@ -609,10 +627,13 @@
             setConvStream(acc);
           });
           setPreviewRes({ html: j.html, title: j.title || analysis?.repo?.repo?.name || url, repo: j.repo });
+          setPreviewErr("");
           setNarration(`Dönüşüm tamamlandı · ${url} artık canlı önizlemede çalışıyor.`);
         } catch (err) {
-          setNarration("Dönüşüm tamamlanamadı: " + (err?.message || ""));
-          toast?.(err?.message || "Dönüşüm başarısız");
+          const msg = err?.message || "Dönüşüm tamamlanamadı.";
+          setPreviewErr(msg);
+          setNarration("Dönüşüm tamamlanamadı: " + msg);
+          toast?.(msg);
         } finally {
           setPreviewBusy("");
         }
@@ -651,11 +672,20 @@
         }
       }
 
+      const normRepo = (v) => String(v || "").trim().toLowerCase();
+      const repoMeta = analysis?.repo?.repo || null;
+      const targetRepoFull = repoMeta?.full || selectedRepo || "";
+      const isDifferentRepo = Boolean(normRepo(targetRepoFull) && normRepo(targetRepoFull) !== normRepo(initialRepo));
+      const effectiveHtml = targetRepoFull
+        ? (previewRes?.html || (!isDifferentRepo ? activeHtml : ""))
+        : (previewRes?.html || activeHtml || "");
+      const blockedWithoutPreview = Boolean(targetRepoFull && !effectiveHtml);
+
       async function injectConnector(connector) {
         if (!auth?.user) { openAuth?.("Bağdaştırıcı eklemek için giriş yap."); return; }
-        const htmlToUse = previewRes?.html || activeHtml || "";
+        const htmlToUse = effectiveHtml;
         if (!htmlToUse) {
-          toast?.("Önce bir önizleme aç veya Stüdyo'da uygulama oluştur.");
+          toast?.("Seçili depo için önce önizleme veya prototip oluştur.");
           return;
         }
         setConnBusy("inject-" + connector);
@@ -682,9 +712,9 @@
 
       async function generateDesktopPackage() {
         if (!auth?.user) { openAuth?.("Masaüstü paketi üretmek için giriş yap."); return; }
-        const htmlToUse = previewRes?.html || activeHtml || "";
+        const htmlToUse = effectiveHtml;
         if (!htmlToUse) {
-          toast?.("Önce önizlemesi olan bir repo seç veya Stüdyo'da bir uygulama aç.");
+          toast?.("Seçili depo için önce önizleme veya prototip oluştur.");
           return;
         }
         setConnBusy("desktop");
@@ -724,16 +754,19 @@
       }
 
       function sendToStudio(autoStart = false) {
+        if (blockedWithoutPreview) {
+          toast?.("Seçili depo henüz önizlenmedi. Önce prototip üret, önizleme oluştur ya da Kod Ajanı'nda aç.");
+          return;
+        }
         const effPurpose = purpose === "auto" ? (analysis?.purpose?.active || "full_delivery") : purpose;
         const repoInfo = analysis?.repo?.repo;
-        const repoFull = repoInfo?.full || selectedRepo || "";
         const branchName = repoInfo?.ref || activeBranch || "main";
         const title = previewRes?.title || repoInfo?.name || activeTitle || "GitHub Projesi";
         const finalSteps = steps.length ? steps : (analysis?.steps || []);
         onApplyPlanToStudio?.({
-          html: previewRes?.html || activeHtml || "",
+          html: effectiveHtml,
           title,
-          repo: repoFull,
+          repo: targetRepoFull,
           branch: branchName,
           purpose: effPurpose,
           deliveryTarget,
@@ -741,7 +774,11 @@
           connectorConfig: (supaUrl.trim() && supaKey.trim()) ? { supabaseUrl: supaUrl.trim(), supabaseAnonKey: supaKey.trim() } : null,
           steps: finalSteps,
           goal,
-          autoStart
+          autoStart: Boolean(autoStart && effectiveHtml),
+          isRepoSwitch: isDifferentRepo,
+          hasPreview: Boolean(effectiveHtml),
+          repoKind: analysis?.repo?.kind || "",
+          isMultiFileServerRepo: Boolean(analysis?.workflow?.isMultiFileServerRepo)
         });
         close();
       }
@@ -751,7 +788,6 @@
         return ghRepos.filter((r) => !q || String(r.full_name || "").toLowerCase().includes(q) || String(r.description || "").toLowerCase().includes(q));
       }, [ghRepos, repoQuery]);
 
-      const repoMeta = analysis?.repo?.repo || null;
       const effPurpose = purpose === "auto" ? (analysis?.purpose?.active || "full_delivery") : purpose;
 
       return html`<div class="gm-rp-back" onClick=${(e) => { if (e.target === e.currentTarget) close(); }}>
@@ -875,10 +911,38 @@
                       </div>
                     `}
 
+                    ${(analysis.workflow?.mode === "code_agent" || previewErr) && html`
+                      <div class="gm-rp-workflow-box" role="note">
+                        ${analysis.workflow?.mode === "code_agent" && html`
+                          <div>
+                            <b>${analysis.workflow.title}</b>
+                            <p class="gm-todo-detail">${analysis.workflow.summary} Stüdyo'da açarsan mevcut açık projen korunur ve seçili depo için ayrı bir tek dosyalık prototip alanı açılır.</p>
+                          </div>
+                        `}
+                        ${previewErr && html`<p class="gm-rp-preview-err" role="alert">${previewErr}</p>`}
+                      </div>
+                    `}
+
                     <div style=${{ display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap" }}>
-                      ${analysis.repo.kind === "build" && html`<button type="button" class="btn g s" disabled=${!!previewBusy} onClick=${() => convertPreview(false)}><${Icon} n="wand" s=${13}/> Tek Dosya Önizlemeye Çevir</button>`}
-                      ${analysis.repo.kind === "none" && html`<button type="button" class="btn g s" disabled=${!!previewBusy} onClick=${() => convertPreview(true)}><${Icon} n="wand" s=${13}/> Etkileşimli Prototip Üret</button>`}
+                      ${analysis.workflow?.mode === "code_agent" && auth?.user?.admin && onOpenCodeAgent && html`
+                        <button type="button" class="btn s" onClick=${() => { onOpenCodeAgent(repoMeta.full, repoMeta.ref); close(); }}>
+                          <${Icon} n="code" s=${13}/> Kod Ajanı'nda Aç
+                        </button>
+                      `}
+                      ${(analysis.repo.kind === "build" || (previewErr && analysis.repo.kind !== "none")) && html`<button type="button" class="btn g s" disabled=${!!previewBusy} onClick=${() => convertPreview(false)}><${Icon} n="wand" s=${13}/> Tek Dosya Önizlemeye Çevir</button>`}
+                      ${(analysis.repo.kind === "none" || previewErr || analysis.workflow?.isMultiFileServerRepo) && html`<button type="button" class="btn g s" disabled=${!!previewBusy} onClick=${() => convertPreview(true)}><${Icon} n="wand" s=${13}/> Etkileşimli Prototip Üret</button>`}
                       ${(analysis.repo.pages || analysis.repo.homepage) && html`<button type="button" class="btn g s" disabled=${!!previewBusy} onClick=${() => loadPreview(repoMeta.full, "live")}><${Icon} n="globe" s=${13}/> Yayındaki Sürümü Önizle</button>`}
+                      ${(analysis.repo.pagesList || []).length > 0 && html`
+                        <select
+                          class="in"
+                          aria-label="Depodaki başka bir HTML sayfasını seç"
+                          value=${selectedPage || analysis.repo.entry || ""}
+                          disabled=${!!previewBusy}
+                          onChange=${(e) => { const nextEntry = e.target.value; setSelectedPage(nextEntry); if (nextEntry) loadPreview(repoMeta.full, "repo", nextEntry); }}
+                        >
+                          ${[analysis.repo.entry, ...(analysis.repo.pagesList || [])].filter(Boolean).map((p) => html`<option key=${p} value=${p}>${p}</option>`)}
+                        </select>
+                      `}
                       <span style=${{ flex: 1 }}></span>
                       <button type="button" class=${"btn g s" + (previewDevice === "desktop" ? " on" : "")} aria-label="Masaüstü önizleme" onClick=${() => setPreviewDevice("desktop")}><${Icon} n="monitor" s=${13}/></button>
                       <button type="button" class=${"btn g s" + (previewDevice === "mobile" ? " on" : "")} aria-label="Mobil önizleme" onClick=${() => setPreviewDevice("mobile")}><${Icon} n="phone" s=${13}/></button>
@@ -888,7 +952,7 @@
                       ? html`<iframe class=${"gm-rp-preview-frame" + (previewDevice === "mobile" ? " is-mobile" : "")} title="Depo canlı önizleme" sandbox="allow-scripts allow-forms allow-modals" srcdoc=${withStoreShim ? withStoreShim(previewRes.html) : previewRes.html}></iframe>`
                       : previewBusy === "convert"
                         ? html`<pre style=${{ maxHeight: "260px", overflow: "auto", fontSize: "11.5px", padding: "10px", borderRadius: "8px", background: "var(--bg)" }}>${convStream.slice(-2400)}</pre>`
-                        : html`<p class="gm-todo-detail">${previewBusy ? "Önizleme hazırlanıyor…" : "Bu proje derleme gerektiriyorsa yukarıdan 'Tek Dosya Önizlemeye Çevir' veya 'Etkileşimli Prototip Üret' düğmesine tıkla; istersen doğrudan 2. sekmede geliştirme planını oluştur."}</p>`}
+                        : html`<p class="gm-todo-detail">${previewBusy ? "Önizleme hazırlanıyor…" : previewErr ? "Doğrudan tek dosya önizleme alınamadı. Yukarıdan 'Etkileşimli Prototip Üret' veya 'Tek Dosya Önizlemeye Çevir' ile bu depo için ayrı bir Stüdyo prototipi üretebilir, çok dosyalı gerçek geliştirme için Kod Ajanı'na geçebilirsin." : "Yukarıdaki düğmelerden bu depo için önizleme veya prototip oluşturabilir, ardından 2. sekmede geliştirme planını gözden geçirebilirsin."}</p>`}
                   ` : html`
                     <p class="gm-todo-detail">Sol listeden bir GitHub deposu seçtiğinde tüm klasör dağılımı, bağımlılıkları, güvenlik/lisans kontrolleri ve canlı önizlemesi burada açılır.</p>
                     ${activeHtml && html`<iframe class="gm-rp-preview-frame" title="Açık proje önizlemesi" sandbox="allow-scripts allow-forms" srcdoc=${withStoreShim ? withStoreShim(activeHtml) : activeHtml}></iframe>`}
@@ -1076,14 +1140,35 @@
 
           <footer class="gm-rp-foot">
             <span class="gm-todo-foot-meta">
-              ${repoMeta ? `Aktif depo: ${repoMeta.full} · ${steps.length} adım` : `${steps.length} adımlık teslim planı hazır`}
+              ${repoMeta
+                ? (blockedWithoutPreview
+                    ? `Aktif depo: ${repoMeta.full} · Önce önizleme/prototip üret veya Kod Ajanı'nda aç`
+                    : `Aktif depo: ${repoMeta.full} · ${steps.length} adım`)
+                : `${steps.length} adımlık teslim planı hazır`}
             </span>
             <div class="gm-todo-foot-acts">
               <button type="button" class="btn g s" onClick=${close}>Kapat</button>
-              <button type="button" class="btn g s" disabled=${!steps.length} onClick=${() => sendToStudio(false)}>
+              ${blockedWithoutPreview && analysis?.workflow?.mode === "code_agent" && auth?.user?.admin && onOpenCodeAgent && html`
+                <button type="button" class="btn s" onClick=${() => { onOpenCodeAgent(repoMeta.full, repoMeta.ref); close(); }}>
+                  <${Icon} n="code" s=${13}/> Kod Ajanı'nda Aç
+                </button>
+              `}
+              <button
+                type="button"
+                class="btn g s"
+                disabled=${!steps.length || blockedWithoutPreview}
+                title=${blockedWithoutPreview ? "Önce seçili depo için önizleme veya prototip oluştur" : undefined}
+                onClick=${() => sendToStudio(false)}
+              >
                 <${Icon} n="list" s=${13}/> Yapılacaklara Aktar
               </button>
-              <button type="button" class="btn s" disabled=${!steps.length} onClick=${() => sendToStudio(true)}>
+              <button
+                type="button"
+                class="btn s"
+                disabled=${!steps.length || blockedWithoutPreview}
+                title=${blockedWithoutPreview ? "Önce seçili depo için önizleme veya prototip oluştur" : undefined}
+                onClick=${() => sendToStudio(true)}
+              >
                 <${Icon} n="play" s=${13}/> Stüdyo'da Aç ve Başlat
               </button>
             </div>

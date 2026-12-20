@@ -211,6 +211,11 @@
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 12px;
 }
+.gm-sw-field select option,
+.gm-sw-field select optgroup {
+  background: var(--spectrum-panel);
+  color: var(--spectrum-text);
+}
 
 .gm-sw-row {
   display: flex;
@@ -269,6 +274,10 @@
   background: var(--spectrum-button-primary);
   color: var(--spectrum-on-action);
   border-color: transparent;
+}
+.gm-sw-btn.primary svg {
+  color: currentColor;
+  stroke: currentColor;
 }
 .gm-sw-btn.primary:hover:not(:disabled) { background: var(--spectrum-button-primary-hover); }
 .gm-sw-btn.danger { color: #f87171; }

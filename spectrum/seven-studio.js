@@ -508,11 +508,75 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
  },[auth.user?.id,st.appId,st.gitContext?.repo,st.githubRepo]);
  const [pipelineModal,setPipelineModal]=useState(null);
  useEffect(()=>{const openPipe=e=>{const d=e.detail||{};setPipelineModal({tab:d.tab||"repo",repo:d.repo||stRef.current.gitContext?.repo||stRef.current.githubRepo||""})};addEventListener("gm:repo-pipeline",openPipe);if(window.__gmPendingPipeline){const d=window.__gmPendingPipeline;window.__gmPendingPipeline=null;setPipelineModal({tab:d.tab||"repo",repo:d.repo||stRef.current.gitContext?.repo||stRef.current.githubRepo||""})}return()=>removeEventListener("gm:repo-pipeline",openPipe)},[]);
- function applyRepoPipelinePlan({html:nextHtml,title,repo,branch,purpose,deliveryTarget,desktopFormat,connectorConfig,steps,goal,autoStart}){
+ function applyRepoPipelinePlan({html:nextHtml,title,repo,branch,purpose,deliveryTarget,desktopFormat,connectorConfig,steps,goal,autoStart,isRepoSwitch,hasPreview,repoKind,isMultiFileServerRepo}){
   if(connectorConfig)pipelineConnRef.current=connectorConfig;
-  if(nextHtml){if(st.html&&st.html!==nextHtml)setVersions(v=>[...v.slice(-9),st.html]);setSt(s=>({...s,html:nextHtml,title:title||s.title,githubRepo:repo||s.githubRepo,gitContext:repo?(s.gitContext?.repo===repo?s.gitContext:{source:"github",repo,name:branch||"main",base:branch||"main"}):s.gitContext,msgs:[...s.msgs,{role:"assistant",anim:true,content:`✓ Depo & Plan hattı hazır: ${repo?`GitHub · ${repo} (${branch||"main"})`:"Aktif proje"} · Amaç: ${purpose==="design"?"Tasarım Odaklı":purpose==="development"?"Geliştirme Odaklı":"Uçtan Uca Teslim"} · ${(steps||[]).length} adım Yapılacaklar listesine aktarıldı.`}]}));revealOutput("preview")}
-  else{setSt(s=>({...s,title:title||s.title,githubRepo:repo||s.githubRepo,gitContext:repo?(s.gitContext?.repo===repo?s.gitContext:{source:"github",repo,name:branch||"main",base:branch||"main"}):s.gitContext,msgs:[...s.msgs,{role:"assistant",anim:true,content:`✓ Plan hazır: ${repo?`GitHub · ${repo} (${branch||"main"})`:"Aktif proje"} · Amaç: ${purpose==="design"?"Tasarım Odaklı":purpose==="development"?"Geliştirme Odaklı":"Uçtan Uca Teslim"} · ${(steps||[]).length} adım Yapılacaklar listesine aktarıldı.`}]}))}
-  if(Array.isArray(steps)&&steps.length){saveTodo({id:crypto.randomUUID(),prompt:goal||(repo?`${repo} deposunu ${purpose==="design"?"tasarım odaklı":purpose==="development"?"geliştirme odaklı":"uçtan uca"} geliştir`:title||"Geliştirme planı"),repo:repo||"",branch:branch||"main",purpose:purpose||"full_delivery",deliveryTarget:deliveryTarget||"web_cloud",desktopFormat:desktopFormat||"electron",auto:!!autoStart,awaiting:true,running:false,items:steps.map(x=>({...x,state:x.state||"wait"}))});}
+  const curRepo=String(stRef.current.gitContext?.repo||stRef.current.githubRepo||"").trim().toLowerCase();
+  const targetRepo=String(repo||"").trim();
+  const switchingRepo=Boolean(
+   isRepoSwitch||
+   (targetRepo&&targetRepo.toLowerCase()!==curRepo&&(stRef.current.html||stRef.current.appId||stRef.current.msgs?.length))
+  );
+  if(switchingRepo&&!nextHtml){
+   toast("Seçili depo için önce önizleme veya prototip oluştur (ya da çok dosyalı geliştirme için Kod Ajanı'nı kullan).");
+   return;
+  }
+  const purposeLabel=purpose==="design"?"Tasarım Odaklı":purpose==="development"?"Geliştirme Odaklı":"Uçtan Uca Teslim";
+  if(switchingRepo&&nextHtml){
+   const nextDraftId=crypto.randomUUID();
+   const nextChatId=crypto.randomUUID();
+   const introMsg={
+    role:"assistant",
+    anim:true,
+    content:`✓ Yeni çalışma alanı açıldı: GitHub · ${targetRepo} (${branch||"main"}) · Amaç: ${purposeLabel} · ${(steps||[]).length} adım Yapılacaklar listesine aktarıldı.${isMultiFileServerRepo?" Not: Çok dosyalı sunucu deposu olduğu için Stüdyo'da ayrı tek dosyalık prototip çalışır; gerçek depo değişiklikleri için Kod Ajanı'nı kullan.":""} Önceki çalışman korundu.`
+   };
+   const nextProject={
+    ...blank,
+    html:nextHtml,
+    title:title||targetRepo.split("/").pop()||"GitHub Projesi",
+    emoji:"🐙",
+    color:"#24292f",
+    appId:null,
+    draftId:nextDraftId,
+    chatId:nextChatId,
+    githubRepo:targetRepo,
+    source:"github:"+targetRepo,
+    gitContext:null,
+    msgs:[introMsg]
+   };
+   if(switchProject(nextProject)===false)return;
+   const nextKind=repoKind==="static"?"site":"app";
+   if(prefsRef.current.kind==="game"){
+    setPrefs(p=>({...p,kind:nextKind}));
+    prefsRef.current={...prefsRef.current,kind:nextKind};
+   }
+   revealOutput("preview");
+   if(Array.isArray(steps)&&steps.length){
+    const nextKey=analysisKey(studioScope(account,nextProject),nextChatId);
+    saveTodo({
+     id:crypto.randomUUID(),
+     prompt:goal||`${targetRepo} deposunu ${purpose==="design"?"tasarım odaklı":purpose==="development"?"geliştirme odaklı":"uçtan uca"} geliştir`,
+     repo:targetRepo,
+     branch:branch||"main",
+     purpose:purpose||"full_delivery",
+     deliveryTarget:deliveryTarget||"web_cloud",
+     desktopFormat:desktopFormat||"electron",
+     auto:Boolean(autoStart&&nextHtml),
+     awaiting:true,
+     running:false,
+     items:steps.map(x=>({...x,state:x.state||"wait"}))
+    },nextKey);
+   }
+   toast(autoStart?"Yeni proje alanında açıldı · adımlar başlıyor":"Yeni proje alanında Yapılacaklar listesi hazırlandı");
+   return;
+  }
+  if(nextHtml){
+   if(stRef.current.html&&stRef.current.html!==nextHtml)setVersions(v=>[...v.slice(-9),stRef.current.html]);
+   setSt(s=>({...s,html:nextHtml,title:title||s.title,githubRepo:targetRepo||s.githubRepo,gitContext:targetRepo?(s.gitContext?.repo===targetRepo?s.gitContext:{source:"github",repo:targetRepo,name:branch||"main",base:branch||"main"}):s.gitContext,msgs:[...s.msgs,{role:"assistant",anim:true,content:`✓ Depo & Plan hattı hazır: ${targetRepo?`GitHub · ${targetRepo} (${branch||"main"})`:"Aktif proje"} · Amaç: ${purposeLabel} · ${(steps||[]).length} adım Yapılacaklar listesine aktarıldı.`}]}));
+   revealOutput("preview");
+  }else{
+   setSt(s=>({...s,title:title||s.title,githubRepo:targetRepo||s.githubRepo,gitContext:targetRepo?(s.gitContext?.repo===targetRepo?s.gitContext:{source:"github",repo:targetRepo,name:branch||"main",base:branch||"main"}):s.gitContext,msgs:[...s.msgs,{role:"assistant",anim:true,content:`✓ Plan hazır: ${targetRepo?`GitHub · ${targetRepo} (${branch||"main"})`:"Aktif proje"} · Amaç: ${purposeLabel} · ${(steps||[]).length} adım Yapılacaklar listesine aktarıldı.`}]}));
+  }
+  if(Array.isArray(steps)&&steps.length){saveTodo({id:crypto.randomUUID(),prompt:goal||(targetRepo?`${targetRepo} deposunu ${purpose==="design"?"tasarım odaklı":purpose==="development"?"geliştirme odaklı":"uçtan uca"} geliştir`:title||"Geliştirme planı"),repo:targetRepo||"",branch:branch||"main",purpose:purpose||"full_delivery",deliveryTarget:deliveryTarget||"web_cloud",desktopFormat:desktopFormat||"electron",auto:Boolean(autoStart&&(hasPreview||nextHtml||stRef.current.html)),awaiting:true,running:false,items:steps.map(x=>({...x,state:x.state||"wait"}))});}
   toast(autoStart?"Plan aktarıldı · adımlar sırayla başlıyor":"Yapılacaklar listesi güncellendi · adımları düzenleyip başlatabilirsin");
  }
  function editCommit(next){if(!itemEdit||itemEdit.scope!==scope||busy||todo?.running)return;const {kind,i}=itemEdit;
@@ -765,17 +829,21 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   return true;
  }
  React.useLayoutEffect(()=>{flushWebOpen()});
- function acceptWebResearch(payload){
+ function acceptWebResearch(payload,options){
   if(detachRef.current||renderEpoch!==epoch.current||abortRef.current?.signal.aborted||studioSceneKey(account,stRef.current)!==sceneKey)return false;
   const research=window.GitmappStudioWeb?.normalizeResearch(payload);
   if(!research)return false;
+  const runKind=options?.kind||"";
+  const isBuildOrPlan=runKind==="build"||runKind==="plan"||runKind==="update"||runKind==="review";
+  if(isBuildOrPlan&&(research.error||!research.url))return false;
   const key=sceneKey+":"+window.GitmappStudioWeb.resultKey(research);
   if(webResearchSeen.current===key)return true;
   webResearchSeen.current=key;
   setWebPending(null);
   // The explorer owns this reference. Opening it never replaces the project
   // HTML, prompt, design editor draft, Git branch or existing media.
-  openStudioWeb(research.url||research.query||research.sources[0]?.url||research.images[0]?.url,{research,autoPreview:true});
+  const target=isBuildOrPlan?research.url:(research.url||research.query||research.sources[0]?.url||research.images[0]?.url);
+  if(target)openStudioWeb(target,{research,autoPreview:true});
   track("preview_tool",{query:"conversation-web-result",meta:{kind:research.kind,sources:research.sources.length,images:research.images.length,error:!!research.error}});
   return true;
  }
@@ -963,7 +1031,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
    const result=await execute(controller.signal,onDelta,(phase,data)=>{
     if(!valid()||controller.signal.aborted)return;
     if(phase==="web-research"){
-     acceptWebResearch(data);
+     acceptWebResearch(data,{kind});
      return;
     }
     if(phase==="activity"){
@@ -984,11 +1052,11 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
    if(!valid())return null;
    if(controller.signal.aborted)throw new DOMException("Aborted","AbortError");
    if(kind==="research"){
-    acceptWebResearch(result);
+    acceptWebResearch(result,{kind});
     finish({research:result},undefined,false);
     return result;
    }
-   if(result.webResearch)acceptWebResearch(result.webResearch);
+   if(result.webResearch)acceptWebResearch(result.webResearch,{kind});
    if(result.repoContext?.activeRepo){
     log.workspace={...log.workspace,repo:result.repoContext.activeRepo,branch:result.repoContext.branch||log.workspace.branch,selectedRepos:result.repoContext.selectedRepos||log.workspace.selectedRepos,repoCount:(result.repoContext.selectedRepos||log.workspace.selectedRepos||[]).length,repoRouting:result.repoContext};
     repoRoutingRef.current=result.repoContext;
@@ -1161,7 +1229,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
    if(webIntent.url){
     openStudioWeb(webIntent.url,{autoPreview:true,autoCaptureHint:webIntent.captureNeeds||null});
     try{dispatchEvent(new CustomEvent("gm:magic-panel",{detail:{tab:"web",url:webIntent.url,query:webIntent.query||"",autoCaptureHint:webIntent.captureNeeds||null,autoOpen:true}}))}catch{}
-   }else{
+   }else if(webIntent.inspectOnly){
     beginWebResearch(webIntent);
    }
   }
@@ -2495,7 +2563,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   sessPut(account,{key:scope,appId:st.appId||null,draftId:st.draftId,git:st.gitContext?{source:st.gitContext.source,repo:st.gitContext.repo||null,name:st.gitContext.name,base:st.gitContext.base||null}:null,title:st.title||"",emoji:st.emoji,color:st.color,ws:sessWs(st),
    ...(()=>{const firstU=st.msgs.find(m=>m.role==="user"&&m.content&&!/^(Otomatik düzeltme|OTOMATİK|Kullanıcı önizlemede)/i.test(String(m.content)));return prev?.named?{}:{name:firstU?(firstU.scope?.title||scShort(firstU.content,46)):(prev?.name||st.title||"")}})(),kind:"dev",
    prompt:lastU?String(lastU.content).replace(/\s+/g," ").slice(0,80):(prev?.prompt||""),at:run||!prev||prev.key!==scope||lastU?.content!==prev?.lastAsk?Date.now():prev.at,lastAsk:lastU?.content||"",
-   ...(()=>{const fin=prev?.key===scope&&prev?.status==="running"&&!run,bad=lw?.log&&studioFailed(lw.log);return {status:run?"running":awaitingTool?"waiting":lw?.log?.stopped?"idle":bad?"error":fin?"done":prev?.status==="done"?"done":"idle",unread:fin?document.hidden:!!(prev?.unread&&document.hidden),note:fin&&bad?"Tamamlanamadı":""}})(),job:run?(lw?.log?.job||jobRef.current||null):null,awaitingTool:awaitingTool||null});
+   ...(()=>{const fin=prev?.key===scope&&prev?.status==="running"&&!run,bad=lw?.log&&studioFailed(lw.log);return {status:run?"running":awaitingTool?"waiting":lw?.log?.stopped?"idle":bad?"error":fin?"done":prev?.status==="done"?"done":"idle",unread:fin?document.hidden:!!(prev?.unread&&document.hidden),note:fin&&bad?"Tamamlanamadı":""}})(),job:run?(lw?.log?.job||jobRef.current||null):null,lastJob:lw?.log?.job||jobRef.current||prev?.lastJob||null,jobs:[...new Set([lw?.log?.job,jobRef.current,...(Array.isArray(prev?.jobs)?prev.jobs:[])].filter(Boolean))].slice(0,12),awaitingTool:awaitingTool||null});
  },[scope,st.title,st.msgs.length,busy,!!todo?.running,st.appId,!!st.html,st.gitContext?.name,awaitingTool]);
  // v5.80 — oturum dalı: her üretimden sonra dala otomatik commit; otomatik PR aç/güncelle ve birleştirme
  function workBranchName(text){
@@ -2676,10 +2744,11 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
    </div>
   </div>`;
  };
+ const pipelineModalEl=()=>pipelineModal&&html`<${RepoPipelineWorkbench} initialTab=${pipelineModal.tab||"repo"} initialRepo=${pipelineModal.repo||st.gitContext?.repo||st.githubRepo||""} activeBranch=${st.gitContext?.name||"main"} activeHtml=${st.html?resolve(st.html):""} activeTitle=${st.title||""} activeAppId=${st.appId||null} auth=${auth} openAuth=${openAuth} onConnectGithub=${()=>dispatchEvent(new Event("gm:ghtoken"))} onApplyPlanToStudio=${applyRepoPipelinePlan} onUpdateStudioHtml=${(nextHtml,note)=>{if(st.html&&st.html!==nextHtml)setVersions(v=>[...v.slice(-9),st.html]);setSt(s=>({...s,html:nextHtml,msgs:[...s.msgs,{role:"assistant",anim:true,content:"✓ "+(note||"Bağdaştırıcı uygulamaya eklendi ve önizleme güncellendi.")}]}));revealOutput("preview")}} onOpenPublish=${()=>{publish()}} onOpenHostinger=${()=>{publish()}} onOpenCodeAgent=${(repoFull,branchName)=>{try{sessionStorage.setItem("gm:codeAgentWantRepo",JSON.stringify({repo:repoFull||"",branch:branchName||"main"}))}catch{}setPipelineModal(null);go&&go("kod-ajani")}} close=${()=>setPipelineModal(null)}/>`;
  const hasWork=todo||paneOpen||st.html||busy||plan||st.msgs.length||mediaOpen||imageOpen||gitOpen||sessOpen||panels.length||tray.length;
  if(!hasWork){
   const startStill=LS.get("homeStill",false)===true;
-  return html`<div class="hero studio-start sx spectrum-studio-start">${gtPanel}${memEl()}${driveDialog()}${pickerEl()}${galEl()}${runEl()}${awardModal()}
+  return html`<div class="hero studio-start sx spectrum-studio-start">${gtPanel}${pipelineModalEl()}${memEl()}${driveDialog()}${pickerEl()}${galEl()}${runEl()}${awardModal()}
   <section class=${"studio-room-start"+(chatMode?" is-chat-clean":"")} data-still=${String(startStill)} aria-label=${chatMode?"Yeni sohbet":"Yeni çalışma"}>
    <div class="gm-home-light" aria-hidden="true"><i></i></div>
    <div class="studio-room-welcome"><h1>${chatMode?"Ne konuşalım?":modeRequest?.mode==="design"?"Ne tasarlayalım?":"Bugün ne geliştirelim?"}</h1></div>
@@ -2745,7 +2814,7 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
   return true;
  }
  const frameEl=(sg,ve)=>{const iframe=html`<iframe key=${scope+(ve?":"+pvKey:"")} ref=${ve?frameRef:null} title="Önizleme" sandbox="allow-scripts allow-forms allow-modals allow-popups" onLoad=${ve?e=>{const target=e.currentTarget.contentWindow;target.postMessage({gm:"design-rules",rules:previewDesign.rules},"*");target.postMessage({gm:"picker-mode",mode:veMode},"*");target.postMessage({gm:"stage-place",on:!!placeRef.current},"*");target.postMessage({gm:"qa-run",revision:qaRevision,documentId:qaDocumentId},"*")}:undefined} srcdoc=${frameDoc(ve?withConsole(withQA(preview(designDocument(previewDesign.base,[],"preview"),true),qaDocumentId)):preview(st.html),ve?VE_SCRIPT+DROP_SCRIPT+(window.GitmappStudioControls?.previewScript||""):"")} class=${"frame-"+(sg==="phone"?"m":sg==="tablet"?"t":"d")}></iframe>`;const z=ve?pz:1;return html`<${TemplateViewport} device=${sg} z=${z} fixedDevices=${true} projectFrame=${!st.html?.includes("data-catalog-theme")}>${iframe}${ve&&screenMix!==null&&screenRef?.key===sceneKey&&html`<img class="gm-screen-overlay" src=${screenRef.url} alt="Kaynak ekran" style=${{opacity:screenMix/100}}/>`}</${TemplateViewport}>`};
- return html`<div class=${"ws ws-inline studio-split spectrum-studio"+(paneOpen?" workspace-open":"")+(focused?" studio-focus":"")+(canvasFullscreen&&paneOpen?" gm-canvas-fullscreen":"")+(editing?" studio-editing":"")+(focused&&focusChatOpen?" focus-chat-open":"")} data-workspace=${focused?"expanded":paneOpen?"split":"chat"} data-view=${outputTab==="diff"?"changes":outputTab}>${gtPanel}${mapOpen&&html`<${BranchMap} info=${brMap} current=${brCurrent} close=${()=>setMapOpen(false)} onSwitch=${st.appId?switchBranch:null} openPanel=${()=>{setMapOpen(false);setGitOpen(vcSource==="github"?"github":true)}}/>`}${gitOpen&&html`<${VersionPanel} key=${st.appId||"draft"} draftMessage=${commitDraft||String(st.msgs.findLast(m=>m.role==="assistant"&&m.log?.res?.summary)?.log?.res?.summary||"").split("\n")[0].replace(/^[#*\s]+/,"").slice(0,72)} appId=${st.appId} content=${resolve(st.html)} active=${st.gitContext} initialSource=${gitOpen==="github"?"github":undefined} auth=${auth} health=${health} openAuth=${openAuth} close=${()=>setGitOpen(false)} saveProject=${save} onWork=${workOnBranch} onDetach=${detachBranch}/>`}${pipelineModal&&html`<${RepoPipelineWorkbench} initialTab=${pipelineModal.tab||"repo"} initialRepo=${pipelineModal.repo||st.gitContext?.repo||st.githubRepo||""} activeBranch=${st.gitContext?.name||"main"} activeHtml=${st.html?resolve(st.html):""} activeTitle=${st.title||""} activeAppId=${st.appId||null} auth=${auth} openAuth=${openAuth} onConnectGithub=${()=>dispatchEvent(new Event("gm:ghtoken"))} onApplyPlanToStudio=${applyRepoPipelinePlan} onUpdateStudioHtml=${(nextHtml,note)=>{if(st.html&&st.html!==nextHtml)setVersions(v=>[...v.slice(-9),st.html]);setSt(s=>({...s,html:nextHtml,msgs:[...s.msgs,{role:"assistant",anim:true,content:"✓ "+(note||"Bağdaştırıcı uygulamaya eklendi ve önizleme güncellendi.")}]}));revealOutput("preview")}} onOpenPublish=${()=>{publish()}} onOpenHostinger=${()=>{publish()}} close=${()=>setPipelineModal(null)}/>`}${memEl()}${driveDialog()}${pickerEl()}${galEl()}${runEl()}${awardModal()}
+ return html`<div class=${"ws ws-inline studio-split spectrum-studio"+(paneOpen?" workspace-open":"")+(focused?" studio-focus":"")+(canvasFullscreen&&paneOpen?" gm-canvas-fullscreen":"")+(editing?" studio-editing":"")+(focused&&focusChatOpen?" focus-chat-open":"")} data-workspace=${focused?"expanded":paneOpen?"split":"chat"} data-view=${outputTab==="diff"?"changes":outputTab}>${gtPanel}${mapOpen&&html`<${BranchMap} info=${brMap} current=${brCurrent} close=${()=>setMapOpen(false)} onSwitch=${st.appId?switchBranch:null} openPanel=${()=>{setMapOpen(false);setGitOpen(vcSource==="github"?"github":true)}}/>`}${gitOpen&&html`<${VersionPanel} key=${st.appId||"draft"} draftMessage=${commitDraft||String(st.msgs.findLast(m=>m.role==="assistant"&&m.log?.res?.summary)?.log?.res?.summary||"").split("\n")[0].replace(/^[#*\s]+/,"").slice(0,72)} appId=${st.appId} content=${resolve(st.html)} active=${st.gitContext} initialSource=${gitOpen==="github"?"github":undefined} auth=${auth} health=${health} openAuth=${openAuth} close=${()=>setGitOpen(false)} saveProject=${save} onWork=${workOnBranch} onDetach=${detachBranch}/>`}${pipelineModalEl()}${memEl()}${driveDialog()}${pickerEl()}${galEl()}${runEl()}${awardModal()}
   ${canvasFullscreen&&paneOpen&&html`<div ref=${fsHudRef} class=${"gm-fs-hud"+(fsHudDrag?" dragging":"")} style=${fsHudPos?{left:fsHudPos.x+"px",top:fsHudPos.y+"px",right:"auto"}:undefined} role="toolbar" aria-label="Tam ekran tuval kontrolleri" onPointerDown=${startFsHudDrag}>
    <span class="gm-fs-grip" title="Sürükleyerek istediğin yere taşı · çift dokunarak sıfırla" onDoubleClick=${()=>{setFsHudPos(null);LS.del("gmFsHudPos")}} aria-hidden="true"></span>
    ${outputTab==="preview"&&html`<button type="button" aria-label="Tasarım görünümüne geç" title="Tasarım düzenleyici" onClick=${openDesign}><${Icon} n="studioDesign" s=${15}/><span>Tasarım</span></button>`}
@@ -2815,13 +2884,12 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
         ${planDoc&&html`<button type="button" class="gm-dock-chip is-accent" onClick=${()=>openDesk("doc",planDoc.id===plan?.docId?null:planDoc)} title="Uygulama planını aç"><${Icon} n="compass" s=${13}/><span>${planDoc.name||"PLAN.md"}</span></button>`}
         ${todoItems.length>0&&html`<button type="button" class="gm-dock-chip" onClick=${()=>chatRef.current?.querySelector(".todo-card,[class*=todo]")?.scrollIntoView({block:"center",behavior:"smooth"})} title="Görev listesine git"><${Icon} n="list" s=${13}/><span>${todoDone}/${todoItems.length} adım</span></button>`}
         ${st.designProfile&&html`<button type="button" class="gm-dock-chip" onClick=${()=>{revealOutput("preview");setDnaOpen(true)}} title="Yakalanan tasarım DNA’sını aç"><${Icon} n="dna" s=${13}/><span>Web DNA</span></button>`}
-        ${chatAway&&html`<button type="button" class="gm-dock-chip" onClick=${scrollChatBottom} title="Son yanıta in"><${Icon} n="arrowDown" s=${13}/><span>En sona git</span></button>`}
        </span>
       </div>
       <span class="gm-dock-help">${window.GitmappInfoHelp?.render?.("studio",{compact:true})}</span>
      </div>`;
     })()}
-    <div class="ws-msgs" id="studio-chat-history" hidden=${focused&&!focusChatOpen} ref=${chatRef} onScroll=${chatScrolled} role="region" aria-label="Stüdyo konuşması">
+    <div class="ws-msgs" id="studio-chat-history" data-more-bottom=${chatAway?"true":undefined} hidden=${focused&&!focusChatOpen} ref=${chatRef} onScroll=${chatScrolled} role="region" aria-label="Stüdyo konuşması">
      <${ConversationTimeline} key=${sceneKey+":"+st.chatId} messages=${st.msgs} scrollRef=${chatRef} running=${busy} isPending=${isToolPending} visible=${workspaceActive&&(!focused||focusChatOpen)}/>${focused&&html`<header class="focus-chat-head"><strong>Sohbet</strong><button type="button" class="ib" aria-label="Sohbet geçmişini kapat" onClick=${()=>{setFocusChatOpen(false);document.getElementById("focus-history-toggle")?.focus()}}><${Icon} n="x" s=${17}/></button></header>`}${flowHead()}${!paneOpen&&st.html&&!st.msgs.some(m=>m.log?.out)&&html`<button type="button" class="studio-resume" aria-label=${(st.title||"Çalışman")+" · Çalışmayı aç"} onClick=${resumeOutput}><${Icon} n="layout" s=${18}/><span><strong>${st.title||"Çalışman"}</strong><small>Önizleme ve tasarım</small></span><b>Çalışmayı aç</b><${Icon} n="arrowRight" s=${15}/></button>`}${!st.msgs.length&&!busy&&!st.html&&!todo&&!plan&&emptyStageGuide(false)}${!st.msgs.length&&!busy&&st.html&&html`${(()=>{const g=st.gitContext,prev=LS.get("nwPrev",null),canPrev=g&&prev&&prev.appId===st.appId&&prev.branch!==g.name&&g.from!==prev.branch;
      return html`<div class="chat-fresh nw is-serene" role="status"><span class="nw-title">Yeni çalışma · ${st.title||"bu proje"}</span>
       <div class="nw-acts">${canPrev&&html`<button type="button" class="lnk" onClick=${()=>studioAct({t:"oturumDal",ad:sessBranchName(st.title),base:prev.branch,into:g.base||"main",fromTitle:prev.title})}>“${scShort(prev.title,34)}” çalışmasının üzerinden başla</button>`}
@@ -2834,9 +2902,8 @@ function Studio({modelPreference,modeRequest=null,workspaceActive=true,onTpl,set
      const nx=pendingWork?[]:resume;
      return nx.length>0&&!input.trim()&&!busy&&!todo?.running&&html`<div class="nx-sugg" role="list" aria-label="Sıradaki adım önerileri" onWheel=${e=>{if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){e.currentTarget.scrollLeft+=e.deltaY}}}>${nx.map(x=>html`<button type="button" role="listitem" class=${"nx-chip"+(x.hot?" hot":"")} key=${x.l} title=${x.p} onClick=${()=>{if(x.act==="review"){review();return}if(x.act==="retry"){retryMsg(lw);return}if(x.act==="continue"){runTodos();return}if(x.act==="forceApply"){if(confirm("Bu sürümde sorun bulundu: "+rejected.why+".\nYine de uygulansın mı? (Geri al ile önceki sürüme dönebilirsin.)")){setVersions(v=>[...v.slice(-9),st.html]);setSt(s=>({...s,html:rejected.html}));setRejected(null)}return}if(x.act==="send"){genRef.current&&genRef.current(x.p);return}setInput(x.p);requestAnimationFrame(()=>{const t=document.querySelector("textarea.gta");t&&t.focus()})}}><${Icon} n=${x.ic||"sparkles"} s=${13}/><span>${x.l}</span>${x.src==="plan"&&html`<em>plan</em>`}</button>`)}</div>`})()}${escCard()}${!busy&&!todo?.running&&(pendTheme&&st.html||todo?.items.length>0)&&html`<div class="sugg">${pendTheme&&st.html&&html`<button type="button" class="chip gm theme-chip" disabled=${busy} onClick=${applyTheme}><${Swatches} t=${themeById(pendTheme)} s=${9}/> “${themeById(pendTheme).name}” tasarımını uygula</button>`}${todo?.items.length>0&&html`<button class="chip" onClick=${()=>setInput(todo.items.find(t=>t.state!=="done")?.title||todo.items.at(-1).title)}>Görevi ayrıntılandır</button>`}</div>`}
     </div>
-    ${chatAway&&!focused&&html`<button type="button" class="gm-scroll-down" aria-label="En alta in" title="En alta in" onClick=${scrollChatBottom}><${Icon} n="arrowDown" s=${16} w=${2}/></button>`}
     <${MagicPromptHost} mode=${magicMode} setMode=${setMagicMode} shape=${magicShape} setShape=${setMagicShape} fullscreen=${canvasFullscreen&&paneOpen} busy=${busy}>
-    <div class=${"ws-in"+(editing?" design-composer":"")}>${(()=>{const capList=window.GitmappCaptureStore?.list?.()||[];return capList.length>0&&html`<div class="gm-studio-cap-pill" role="status"><button type="button" class="chip" onClick=${()=>{const txt=window.GitmappCaptureStore.buildPrompt(capList,"app");if(txt){setInput(p=>(p?p+"\n\n":"")+txt);requestAnimationFrame(()=>document.querySelector("textarea.gta")?.focus())}}}><${Icon} n="sparkles" s=${12}/> ${capList.length} kaynağı ekle</button><button type="button" class="chip" onClick=${()=>{dispatchEvent(new CustomEvent("gm:open-web-capture",{detail:{mode:"tray"}}))}}>Kaynaklar</button></div>`;})()}${queue.length>0&&html`<${QueuedMessagesDock} items=${queue} busy=${busy||!!todo?.running} paused=${queuePaused} onTogglePause=${()=>setQueuePaused(p=>!p)} onEdit=${(id,txt)=>setQueue(x=>updateQueueItem(x,id,{text:txt}))} onMove=${(id,d)=>setQueue(x=>reorderQueueItem(x,id,d))} onRemove=${id=>setQueue(x=>removeQueueItem(x,id))} onClear=${()=>setQueue([])} onLoadToComposer=${item=>{setQueue(x=>removeQueueItem(x,item.id));setInput(item.text||"");requestAnimationFrame(()=>document.querySelector("textarea.gta")?.focus())}} onSendNow=${sendQueuedStudioNow}/>`}${prompt()}</div>
+    <div class=${"ws-in"+(editing?" design-composer":"")}>${chatAway&&!focused&&html`<button type="button" class="gm-scroll-down" aria-label="En alta in" title="En alta in" onClick=${scrollChatBottom}><${Icon} n="arrowDown" s=${16} w=${2}/></button>`}${(()=>{const capList=window.GitmappCaptureStore?.list?.()||[];return capList.length>0&&html`<div class="gm-studio-cap-pill" role="status"><button type="button" class="chip" onClick=${()=>{const txt=window.GitmappCaptureStore.buildPrompt(capList,"app");if(txt){setInput(p=>(p?p+"\n\n":"")+txt);requestAnimationFrame(()=>document.querySelector("textarea.gta")?.focus())}}}><${Icon} n="sparkles" s=${12}/> ${capList.length} kaynağı ekle</button><button type="button" class="chip" onClick=${()=>{dispatchEvent(new CustomEvent("gm:open-web-capture",{detail:{mode:"tray"}}))}}>Kaynaklar</button></div>`;})()}${queue.length>0&&html`<${QueuedMessagesDock} items=${queue} busy=${busy||!!todo?.running} paused=${queuePaused} onTogglePause=${()=>setQueuePaused(p=>!p)} onEdit=${(id,txt)=>setQueue(x=>updateQueueItem(x,id,{text:txt}))} onMove=${(id,d)=>setQueue(x=>reorderQueueItem(x,id,d))} onRemove=${id=>setQueue(x=>removeQueueItem(x,id))} onClear=${()=>setQueue([])} onLoadToComposer=${item=>{setQueue(x=>removeQueueItem(x,item.id));setInput(item.text||"");requestAnimationFrame(()=>document.querySelector("textarea.gta")?.focus())}} onSendNow=${sendQueuedStudioNow}/>`}${prompt()}</div>
     <//>
    </div>
    <${StudioResizer} hidden=${!paneOpen||focused||!canSplit} label="Çalışma alanı genişliği" controls="studio-workspace-pane"

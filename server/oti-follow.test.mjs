@@ -91,3 +91,51 @@ test("Expired web push endpoint is removed without removing history",async t=>{
   assert.equal(db.prepare("SELECT count(*) AS n FROM dot_push_devices").get().n,0);
   assert.equal(call("GET","a").items[0].state,"canceled");
 });
+test("Notification delete, clear-seen, appId extraction and error sanitization stay owner-scoped", t => {
+  const db = new DatabaseSync(":memory:");
+  t.after(() => db.close());
+  db.exec(`PRAGMA foreign_keys=ON;
+    CREATE TABLE users(id TEXT PRIMARY KEY,email TEXT,email_verified INTEGER);
+    INSERT INTO users VALUES('a','a@example.test',1),('b','b@example.test',1);
+    CREATE TABLE dot_push_devices(endpoint TEXT PRIMARY KEY,user_id TEXT,keys TEXT);
+    CREATE TABLE dot_work_requests(id TEXT,user_id TEXT,status TEXT);
+    CREATE TABLE dot_reminders(id TEXT,user_id TEXT,state TEXT);
+    CREATE TABLE ai_jobs(id TEXT PRIMARY KEY,user_id TEXT,kind TEXT,label TEXT,status TEXT,result TEXT,error TEXT,created INTEGER);
+    INSERT INTO ai_jobs VALUES
+      ('j1','a','app','Kafe uygulaması','running',NULL,NULL,unixepoch()*1000),
+      ('j2','a','site','Portfolyo','running',NULL,NULL,unixepoch()*1000),
+      ('j3','b','app','Başkasının işi','running',NULL,NULL,unixepoch()*1000);`);
+  const routes = {};
+  const encKey = x => Buffer.from(x).toString("hex"), decKey = x => Buffer.from(x).toString();
+  registerOtiFollow({
+    db,
+    need(ok, code) { if (!ok) throw new Error(String(code)); },
+    route(method, path, fn) { routes[method + path] = fn; },
+    clock: () => Date.now(), encKey, decKey, pushKey: newPushKey,
+    fetchImpl: async () => ({ status: 200 }), isAdmin: user => !!user.admin,
+  });
+  db.exec(`
+    UPDATE ai_jobs SET status='done', result='{"commit":{"appId":"app-kafe"}}' WHERE id='j1';
+    UPDATE ai_jobs SET status='error', error='İstek başarısız: sk-secretkey12345\nstack line' WHERE id='j2';
+    UPDATE ai_jobs SET status='done' WHERE id='j3';
+  `);
+  const itemsA = routes["GET/api/oti/follow"]({ user: { id: "a" } }).items;
+  assert.equal(itemsA.length, 2);
+  const doneItem = itemsA.find(x => x.ref === "j1");
+  const errItem = itemsA.find(x => x.ref === "j2");
+  assert.equal(doneItem.appId, "app-kafe");
+  assert.equal(doneItem.kind, "app");
+  assert.equal(errItem.error, "İstek başarısız: [gizli]");
+
+  assert.throws(() => routes["DELETE/api/oti/follow/:id"]({ user: { id: "b" }, params: { id: doneItem.id } }), /404/);
+  routes["POST/api/oti/follow/:id/seen"]({ user: { id: "a" }, params: { id: doneItem.id } });
+  const cleared = routes["POST/api/oti/follow/clear-seen"]({ user: { id: "a" } });
+  assert.equal(cleared.deleted, 1);
+  const leftA = routes["GET/api/oti/follow"]({ user: { id: "a" } }).items;
+  assert.equal(leftA.length, 1);
+  assert.equal(leftA[0].id, errItem.id);
+  assert.equal(routes["GET/api/oti/follow"]({ user: { id: "b" } }).items.length, 1);
+
+  routes["DELETE/api/oti/follow/:id"]({ user: { id: "a" }, params: { id: errItem.id } });
+  assert.equal(routes["GET/api/oti/follow"]({ user: { id: "a" } }).items.length, 0);
+});

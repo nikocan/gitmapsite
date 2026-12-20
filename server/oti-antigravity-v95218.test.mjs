@@ -125,8 +125,8 @@ test("v9.52.18 static contracts: VERSION, CHANGELOG, cache-busting, LiveVoiceDoc
   const sevenPages = read("spectrum/seven-pages.js");
   const sevenStudio = read("spectrum/seven-studio.js");
 
-  assert.match(indexHtml, /const VERSION="9\.(?:52\.(?:1[8-9]|[2-9]\d)|5[3-9]\.\d+|[6-9]\d\.\d+)";/);
-  assert.match(indexHtml, /\{v:"9\.52\.18",date:"2026-12-20",items:\[/);
+  assert.match(indexHtml, /const VERSION="9\.(?:52\.(?:2[3-9]|[3-9]\d)|5[3-9]\.\d+|[6-9]\d\.\d+)";/);
+  assert.match(indexHtml, /\{v:"9\.52\.23",date:"2026-12-20",items:\[/);
 
   const modifiedAssets = [
     "spectrum/antigravity-flow.css",
@@ -139,7 +139,7 @@ test("v9.52.18 static contracts: VERSION, CHANGELOG, cache-busting, LiveVoiceDoc
   ];
   for (const asset of modifiedAssets) {
     const escaped = asset.replace(/\./g, "\\.");
-    assert.match(indexHtml, new RegExp(escaped + "\\?v=9\\.(?:52\\.(?:1[8-9]|[2-9]\\d)|5[3-9]\\.\\d+|[6-9]\\d\\.\\d+)"), `Cache-bust eksik: ${asset}`);
+    assert.match(indexHtml, new RegExp(escaped + "\\?v=9\\.(?:52\\.(?:2[3-9]|[3-9]\\d)|5[3-9]\\.\\d+|[6-9]\\d\\.\\d+)"), `Cache-bust eksik: ${asset}`);
   }
 
   for (const token of ["dockedAboveComposer", "speakerMuted", "onToggleSpeaker", "onTogglePause", "onToggleExpand", "gm-call-glyph-mic-off", "gm-call-glyph-end", "is-composer-dock"]) {

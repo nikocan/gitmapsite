@@ -713,7 +713,8 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
       clearTimeout(readTimer.current); pendingRead.current = null;
       closeReference(); changeReferencePicking(false);
       setBusy(false); setError(""); setErrorStatus(0); setReader(null);
-      setTypedUrl(research.query || research.url);
+      const displayAddr = research.url || (research.kind !== "page" && research.query && research.query.length <= 120 && !/\n/.test(research.query) ? research.query : "");
+      if (displayAddr) setTypedUrl(displayAddr);
       setResults({ ...research, loading: false });
       setSearchImage(research.images[0] || null);
       if (research.kind === "images") setResearchMode("images");
@@ -2674,7 +2675,7 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
                           <span>${img.title}</span>
                           <div class="ag-mid-acts">
                             <button type="button" class="ag-web-chip" onClick=${() => captureSingleItem({ kind: "image", title: img.title, imageUrl: img.url, url: ghInspect.repo.url, repo: ghInspect.repo.fullName })}>Yakala</button>
-                            <button type="button" class="ag-web-chip" onClick=${() => captureStore.sendToOti([{ kind: "image", title: img.title, imageUrl: img.url, url: ghInspect.repo.url, repo: ghInspect.repo.fullName }])}>Oti</button>
+                            <button type="button" class="ag-web-chip" onClick=${() => captureStore.sendToOti([{ kind: "image", title: img.title, imageUrl: img.url, url: ghInspect.repo.url, repo: ghInspect.repo.fullName }])}>Oti’ye gönder</button>
                           </div>
                         </div>
                       </article>
@@ -2704,7 +2705,7 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
                         <code>${ghInspect.file.path}</code>
                         <div class="ag-mid-acts">
                           <button type="button" class="ag-web-chip" onClick=${() => captureSingleItem({ kind: "github_file", title: `${ghInspect.repo.fullName} · ${ghInspect.file.path}`, repo: ghInspect.repo.fullName, filePath: ghInspect.file.path, url: ghInspect.file.rawUrl || ghInspect.repo.url, summary: ghInspect.file.content.slice(0, 500) })}>Dosyayı Yakala</button>
-                          <button type="button" class="ag-web-chip" onClick=${() => captureStore.sendToOti([{ kind: "github_file", title: `${ghInspect.repo.fullName} · ${ghInspect.file.path}`, repo: ghInspect.repo.fullName, filePath: ghInspect.file.path, summary: ghInspect.file.content.slice(0, 700) }])}>Oti</button>
+                          <button type="button" class="ag-web-chip" onClick=${() => captureStore.sendToOti([{ kind: "github_file", title: `${ghInspect.repo.fullName} · ${ghInspect.file.path}`, repo: ghInspect.repo.fullName, filePath: ghInspect.file.path, summary: ghInspect.file.content.slice(0, 700) }])}>Oti’ye gönder</button>
                         </div>
                       </div>
                       <pre class="ag-code-pre"><code>${ghInspect.file.content}</code></pre>
@@ -2755,7 +2756,7 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
                       <button type="button" class="ag-web-chip" onClick=${() => captureSingleItem({ kind: "github_repo", title: repo.fullName, repo: repo.fullName, url: repo.url, summary: repo.description, payload: { stars: repo.stars, language: repo.language, homepage: repo.homepage } })}>Yakala</button>
                       ${repo.homepage && html`<button type="button" class="ag-web-chip" onClick=${() => loadPage(repo.homepage, true, device, false)}>Demo</button>`}
                       <button type="button" class="ag-web-chip" onClick=${() => sendItemsToStudio([{ kind: "github_repo", title: repo.fullName, repo: repo.fullName, url: repo.url, summary: repo.description }], targetKind)}>Stüdyo</button>
-                      <button type="button" class="ag-web-chip" onClick=${() => captureStore.sendToOti([{ kind: "github_repo", title: repo.fullName, repo: repo.fullName, url: repo.url, summary: repo.description }])}>Oti</button>
+                      <button type="button" class="ag-web-chip" onClick=${() => captureStore.sendToOti([{ kind: "github_repo", title: repo.fullName, repo: repo.fullName, url: repo.url, summary: repo.description }])}>Oti’ye gönder</button>
                     </div>
                   </article>
                 `)}
@@ -2794,7 +2795,7 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
                       <div class="ag-img-tile-acts">
                         <button type="button" class="ag-web-chip" onClick=${() => captureSingleItem({ kind: "image", title: item.title || "Görsel", imageUrl: item.url, url: item.sourceUrl || item.url, summary: [item.license, item.credit].filter(Boolean).join(" · ") })}>+</button>
                         <button type="button" class="ag-web-chip" onClick=${() => openReference({ imageUrl: item.url, pageUrl: item.sourceUrl || "", label: item.title || "Görsel" })}>Stüdyo</button>
-                        <button type="button" class="ag-web-chip" onClick=${() => captureStore.sendToOti([{ kind: "image", title: item.title || "Görsel", imageUrl: item.url, url: item.sourceUrl || item.url }])}>Oti</button>
+                        <button type="button" class="ag-web-chip" onClick=${() => captureStore.sendToOti([{ kind: "image", title: item.title || "Görsel", imageUrl: item.url, url: item.sourceUrl || item.url }])}>Oti’ye gönder</button>
                       </div>
                     </div>
                   `)}
@@ -2815,7 +2816,7 @@ window.GitmappRightWebPanel = function ({ React, html, Icon, api, copyText, toas
                     <button type="button" class="ag-web-chip" onClick=${() => loadPage(source.url)}>Aç</button>
                     <button type="button" class="ag-web-chip" onClick=${() => captureSingleItem({ kind: "web_result", title: source.title || cutHost(source.url), url: source.url, summary: source.snippet || "" })}>Yakala</button>
                     <button type="button" class="ag-web-chip" onClick=${() => sendItemsToStudio([{ kind: "web_result", title: source.title || cutHost(source.url), url: source.url, summary: source.snippet || "" }], targetKind)}>Stüdyo</button>
-                    <button type="button" class="ag-web-chip" onClick=${() => captureStore.sendToOti([{ kind: "web_result", title: source.title || cutHost(source.url), url: source.url, summary: source.snippet || "" }])}>Oti</button>
+                    <button type="button" class="ag-web-chip" onClick=${() => captureStore.sendToOti([{ kind: "web_result", title: source.title || cutHost(source.url), url: source.url, summary: source.snippet || "" }])}>Oti’ye gönder</button>
                     <button type="button" class="ag-web-chip" title="Yeni sekmede aç" aria-label=${source.title + " için yeni sekme"} onClick=${() => newTab(source.url)}><${Icon} n="plus" s=${13}/></button>
                   </div>
                 </div>

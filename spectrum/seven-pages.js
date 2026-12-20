@@ -911,7 +911,7 @@ function CodeAgent({toast,auth,models,go}){
   return()=>removeEventListener("gm:dot-work",follow);
  },[pid]);
  useEffect(()=>()=>{currentRun.current=null},[]);
- const load=useCallback(()=>api("GET","/api/agent/projects").then(j=>{setD(j);setPid(cur=>j.projects.some(x=>x.id===cur)?cur:(j.projects[0]?.id||""))}).catch(e=>{toast(e.message);setD({projects:[]})}),[]);
+ const load=useCallback(()=>api("GET","/api/agent/projects").then(j=>{setD(j);let want=null;try{const raw=sessionStorage.getItem("gm:codeAgentWantRepo");if(raw){sessionStorage.removeItem("gm:codeAgentWantRepo");want=JSON.parse(raw)}}catch{}if(want?.repo){const match=(j.projects||[]).find(x=>String(x.repo||"").trim().toLowerCase()===String(want.repo).trim().toLowerCase());if(match){setPid(match.id);return}setForm({repo:want.repo,branch:want.branch||"main",title:String(want.repo).split("/").pop()||"",test_check:"verify",deploy_workflow:"",workflowsText:"",auto_deploy:false});}setPid(cur=>j.projects.some(x=>x.id===cur)?cur:(j.projects[0]?.id||""))}).catch(e=>{toast(e.message);setD({projects:[]})}),[]);
  useEffect(()=>{load()},[load]);
  useEffect(()=>{const onRefresh=()=>{load()};addEventListener("gm:agent-projects-refresh",onRefresh);return ()=>removeEventListener("gm:agent-projects-refresh",onRefresh)},[load]);
  const p=d?.projects.find(x=>x.id===pid);
@@ -2502,7 +2502,7 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,canonicalActi
     ["x","Sohbeti kapat",()=>{stopAll();waitRef.current?.r(false);close()}]
    ]}/>
   </${StudioHeader}>
-  <div class="cp-msgs" ref=${chatScrollRef} onScroll=${replyScrolled}>
+  <div class="cp-msgs" data-more-bottom=${hasNewReply?"true":undefined} ref=${chatScrollRef} onScroll=${replyScrolled}>
    <${ConversationTimeline} messages=${msgs} scrollRef=${chatScrollRef} running=${busy} visible=${visible} isPending=${isToolPending}/>
    ${archive.length>0&&html`<details><summary>Önceki cihaz geçmişi · proje bilinmiyor</summary>${archive.map((m,i)=>html`<p key=${i}>${m.content}</p>`)}</details>`}
    ${assistantOpen&&visible&&!msgs.length&&html`<${ProjectBrief} project=${assistantProject?.scope===scope?assistantProject:null} busy=${busy} onDraft=${prompt=>{setT(previous=>[previous.trim(),prompt].filter(Boolean).join("\n\n"));taRef.current?.focus();track("navigation_menu",{query:"assistant-draft"})}} onView=${workspaceAction}/>`}
@@ -2520,8 +2520,8 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,canonicalActi
 
    </div>`}
    <div ref=${endRef}></div></div>
-  ${hasNewReply&&html`<button type="button" class="gm-scroll-down conversation-latest" aria-label="En alta in" title="En alta in" onClick=${latestReply}><${Icon} n="arrowDown" s=${16} w=${2}/></button>`}
   <div class="cp-in">
+   ${hasNewReply&&html`<button type="button" class="gm-scroll-down conversation-latest" aria-label="En alta in" title="En alta in" onClick=${latestReply}><${Icon} n="arrowDown" s=${16} w=${2}/></button>`}
 
    ${modelPicker&&html`<${ModelPicker} anchor=${modelPicker?.anchor} models=${models} auth=${auth} sel=${billing} setSel=${chooseModel} close=${()=>setModelPicker(false)} go=${openTools}/>`}
 
@@ -2623,12 +2623,13 @@ function GhImport({url,auto,review,close,auth,openAuth,toast,onStudio,models,go}
      ${rep.warnings.map((w,i)=>html`<div class="ghi-chk" key=${"w"+i}><${Icon} n="alert" s=${14} c="var(--spectrum-state-waiting)"/><span>${w}</span></div>`)}
      ${rep.external.length>0&&html`<div class="ghi-chk"><${Icon} n="globe" s=${14} c="#94a3b8"/><span>Dış kaynaklar: ${rep.external.join(", ")}</span></div>`}
      <small class="ghi-src">${rep.source}</small>`}
-    ${info&&(info.kind==="build"||info.pagesList.length>0||info.kind==="static"||review)&&html`<div class="ghi-sec">Kaynak</div><div class="ghi-opts">
+    ${(()=>{const importFailed=Boolean(err&&!res),hasServerWarn=Boolean(info&&(info.checks||[]).some(c=>/sunucu tarafı dosya/i.test(c.t||"")));return info&&(info.kind==="build"||info.pagesList.length>0||info.kind==="static"||review||importFailed||hasServerWarn)&&html`<div class="ghi-sec">Kaynak</div><div class="ghi-opts">
+     ${auth?.user?.admin&&hasServerWarn&&R?.full&&html`<button class="ghi-opt" onClick=${()=>{try{sessionStorage.setItem("gm:codeAgentWantRepo",JSON.stringify({repo:R.full,branch:R.ref||"main"}))}catch{}close();go&&go("kod-ajani")}}><${Icon} n="code" s=${15}/><span><b>Kod Ajanı'nda aç</b><small>Çok dosyalı sunucu deposunu ayrı dal ve PR ile geliştir</small></span></button>`}
      ${info.kind!=="build"&&html`<label class="ghi-sel"><span>Sayfa</span><select value=${entry||""} onChange=${e=>{setEntry(e.target.value);doImport("repo",e.target.value,info)}}>${[info.entry,...info.pagesList].filter(Boolean).map(p=>html`<option key=${p}>${p}</option>`)}</select></label>`}
      ${review&&(info.kind==="static"||info.kind==="prebuilt")&&!res&&html`<button class="ghi-opt" disabled=${!!busy} onClick=${()=>doImport("repo",entry,info)}><${Icon} n="eye" s=${15}/><span><b>Depodaki sayfayı önizle</b><small>${entry}</small></span></button>`}
      ${(info.pages||info.homepage)&&html`<button class="ghi-opt" disabled=${!!busy} onClick=${()=>doImport("live",null,info)}><${Icon} n="globe" s=${15}/><span><b>Yayındaki sürümü al</b><small>${(info.pages||info.homepage).replace(/^https?:\/\//,"")} · ücretsiz</small></span></button>`}
-     ${info.kind==="build"&&html`<button class="ghi-opt" disabled=${!!busy} onClick=${()=>convert()}><${Icon} n="wand" s=${15}/><span><b>Yapay zekâyla tek dosyaya dönüştür</b><small>Kaynak kod okunur, derlemesiz çalışan sürüm yazılır${per?" · ~"+per.credits+" kredi":""}</small></span></button>`}
-     ${review&&info.kind==="none"&&html`<button class="ghi-opt" disabled=${!!busy} onClick=${()=>convert(true)}><${Icon} n="wand" s=${15}/><span><b>Etkileşimli prototip oluştur</b><small>Depo yapısı ve belgelerden bir demo üretir${per?" · ~"+per.credits+" kredi":""}</small></span></button>`}</div>`}
+     ${(info.kind==="build"||(importFailed&&info.kind!=="none"))&&html`<button class="ghi-opt" disabled=${!!busy} onClick=${()=>convert()}><${Icon} n="wand" s=${15}/><span><b>Yapay zekâyla tek dosyaya dönüştür</b><small>Kaynak kod okunur, derlemesiz çalışan sürüm yazılır${per?" · ~"+per.credits+" kredi":""}</small></span></button>`}
+     ${((review&&info.kind==="none")||importFailed||hasServerWarn)&&html`<button class="ghi-opt" disabled=${!!busy} onClick=${()=>convert(true)}><${Icon} n="wand" s=${15}/><span><b>Etkileşimli prototip oluştur</b><small>Depo yapısı ve belgelerden bir demo üretir${per?" · ~"+per.credits+" kredi":""}</small></span></button>`}</div>`})()}
    </div>
    <div class="ghi-prev">
     <div class="ghi-pbar"><span>${busy==="import"?html`<span class="shimmer">Site birleştiriliyor…</span>`:busy==="convert"?html`<span class="shimmer">Yapay zekâ dönüştürüyor… ${(conv.length/1024).toFixed(1)} KB</span>`:res?"Canlı önizleme":"Önizleme"}</span><span style=${{flex:1}}></span>
@@ -3025,7 +3026,7 @@ function SquirrelGuide({run,toast}){
  const state=listen?"listen":busy?"think":talking?"talk":"";
  const togVoice=()=>{const v=!voiceOn;setVoiceOn(v);gsSet({voice:v});if(!v){VOX.stop();setTalking(false)}};
  return html`<div class="sqg-bg" onClick=${e=>{if(e.target===e.currentTarget)close()}}><div class="sqg2" role="dialog" aria-label="Oti">
-  <header class="sqg2-h"><${AsstOrb} s=${34} state=${state}/><span><b>Oti</b><small><i class=${state?"busy":""}></i>${AO_ST[state]}${phase==="talk"&&voiceOn?" · sesli":""}</small></span>
+  <header class="sqg2-h"><${AsstOrb} s=${34} state=${state}/><span><b>Sesli Asistan</b><small><i class=${state?"busy":""}></i>${AO_ST[state]}${phase==="talk"&&voiceOn?" · sesli":""}</small></span>
    <button type="button" class=${"sqg2-ib"+(voiceOn?" on":"")} onClick=${togVoice} title=${voiceOn?"Sesli yanıtı kapat":"Sesli yanıtı aç"} aria-pressed=${voiceOn}><${Icon} n=${voiceOn?"volume":"volumeX"} s=${17}/></button>
    <button type="button" class="sqg2-ib" onClick=${close} title="Kapat" aria-label="Kapat"><${Icon} n="x" s=${17}/></button></header>
   ${phase==="alert"&&html`<div class="sqg2-stage"><div ref=${flyRef}><${AsstOrb} s=${92} state=${state}/></div>

@@ -72,6 +72,8 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
+  min-width: 0;
+  max-width: 100%;
   padding-inline-start: 12px;
   margin-inline-start: 4px;
   border-inline-start: 1px solid var(--spectrum-line, var(--sep, #24242a));
@@ -80,8 +82,10 @@
 .ag-flow-step {
   display: flex;
   align-items: flex-start;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 4px 8px;
   min-width: 0;
+  max-width: 100%;
   font-size: 13px;
   line-height: 1.5;
   color: var(--spectrum-muted, var(--label2, #8e8e98));
@@ -107,13 +111,30 @@
 }
 
 .ag-flow-step-text {
-  flex: 1;
+  flex: 1 1 140px;
   min-width: 0;
+  max-width: 100%;
   overflow-wrap: anywhere;
 }
 
 .ag-flow-step-detail,
-.ag-flow-code,
+.ag-flow-code {
+  display: inline-block;
+  max-width: 100%;
+  padding: 1px 7px;
+  border-radius: 6px;
+  background: var(--spectrum-raised, #19191d);
+  border: 1px solid var(--spectrum-line-soft, #1b1b20);
+  color: var(--spectrum-accent, #9bb8e8);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.45;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  vertical-align: baseline;
+}
+
 .ag-flow-pill {
   display: inline-flex;
   align-items: center;
