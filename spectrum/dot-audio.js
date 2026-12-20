@@ -201,6 +201,27 @@
         const second = playTone(554.37, { delay: 0.08, duration: 0.12, gain: 0.025 });
         return playTone(659.25, { delay: 0.16, duration: 0.2, gain: 0.028 }) || first || second;
       }
+      if (kind === "call-start") {
+        const first = playTone(440, { duration: 0.13, gain: 0.026, type: "sine", glideTo: 554.37 });
+        return playTone(659.25, { delay: 0.09, duration: 0.17, gain: 0.024, type: "triangle" }) || first;
+      }
+      if (kind === "call-connected") {
+        const first = playTone(523.25, { duration: 0.11, gain: 0.024, type: "sine" });
+        return playTone(783.99, { delay: 0.07, duration: 0.18, gain: 0.022, type: "triangle" }) || first;
+      }
+      if (kind === "call-end") {
+        const first = playTone(523.25, { duration: 0.13, gain: 0.024, type: "sine", glideTo: 415.3 });
+        return playTone(329.63, { delay: 0.09, duration: 0.18, gain: 0.022, type: "sine" }) || first;
+      }
+      if (kind === "mute") {
+        return playTone(370, { duration: 0.08, gain: 0.022, type: "sine", glideTo: 261.63 });
+      }
+      if (kind === "unmute") {
+        return playTone(329.63, { duration: 0.09, gain: 0.024, type: "sine", glideTo: 493.88 });
+      }
+      if (kind === "resume") {
+        return playTone(392, { duration: 0.11, gain: 0.024, type: "sine", glideTo: 523.25 });
+      }
       return false;
     }
 
