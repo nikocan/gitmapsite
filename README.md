@@ -16,6 +16,20 @@ Bu bölüm ve [OpenAI geçiş sözleşmesi](docs/OPENAI-GECISI.md) güncel 9.0 d
 
 # Gitmapsite — Uygulama Dünyası
 
+## Kredi Korumalı Otomatik Onarım, Kredi Tavanı ve Dondurma Modu (v9.52.3)
+
+### Nerede
+- Sunucu: `server/credit-guard.mjs` (`registerCreditGuard`, `sanitizeGuardInput`, `evaluateCreditCap`, `qualifiesForFreeRepair`, `DAILY_FREE_REPAIR_QUOTA`), `server/server.mjs`.
+- Arayüz: `spectrum/seven-pages.js` (`Account`), `spectrum/seven-studio.js` (Dondur düğmesi, durum bandı, ücretsiz onarım kanıtı).
+
+### Ne yapar
+- **Kredi Korumalı Otomatik Onarım (günlük 5 hak):** Önizleme denetimi (`repairMode: "auto_preview" | "preview_fix"`) veya gerçek sözdizimi/QA hatası kanıtlı `review` (`repairFix: true`) onarımlarında kullanıcıdan 0 kredi düşülür; 0 bakiyede bile çalışır ve korunan kredi `free_repair_log` tablosuna yazılır.
+- **Kredi Tavanı & Otomatik Duraklatma (`GET/PUT /api/me/credit-guard`):** İşlem başı tavan (`perTaskCap`), aylık tavan (`monthlyCap`) ve minimum bakiye eşiği (`autoPauseBelow`) aşıldığında işlem kredi harcamadan `HTTP 409` ile durdurulur.
+- **Dondurma (Salt-Okunur) Modu (`POST /api/me/credit-guard/freeze`):** Açıldığında Sohbet ve Planla serbest kalır; `/api/ai/generate`, `PUT /api/apps/:id` ve `POST /api/apps/:id/publish` `HTTP 423` ile kilitlenir (`unfreezeApply: true` açık onayı hariç). Stüdyo, kod değiştirme isteklerini otomatik `Planla` kipine yönlendirir.
+
+### Testler
+`node --test server/credit-guard.test.mjs server/payments.test.mjs server/admin.test.mjs server/phase1-neon-admin.test.mjs server/studio-controls.test.mjs`
+
 ## Web & GitHub Yakalama, Görsel Arama ve Ortak Sepet (v9.50.6)
 
 ### Nerede
