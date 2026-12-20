@@ -348,8 +348,13 @@ const ContentReportDialog=p=>React.createElement(getGmDlLegal().ContentReportDia
 const AdminComplianceReports=p=>React.createElement(getGmDlLegal().AdminComplianceReports,p);
 
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.52.9";
+const VERSION="9.52.10";
 const CHANGELOG=[
+ {v:"9.52.10",date:"2026-12-20",items:[
+  "SaaS Faz 3 — Stripe ve iyzico abonelik yönetimi, fiyatlandırma planları ve organizasyon bazlı plan kotası (window.GitmappBilling, server/app-billing.mjs, server/server.mjs /_billing/*) eklendi.",
+  "Ekleyici SQLite tabloları (app_plans, app_subscriptions, app_checkout_sessions, app_billing_events), Stripe/iyzico HMAC-SHA256 webhook imza doğrulaması, mükerrer olay koruması (idempotency) ve gerçek 402 QUOTA_EXCEEDED kota zorlaması (üye, kayıt ve günlük API çağrısı) eklendi. Canlı yayında doğrulanmamış test ödemesi kapalıdır.",
+  "Yayın Merkezi (spectrum/publish-center.js pc-billing-plans-card), önizleme köprüsü (spectrum/seven-tools.js), Headless Chromium mock, bağımsız Node 22 + SQLite + Docker paketi, Denetmen (saas-billing-quota) ve hosting metrikleri (planCount, activeSubscriptionCount, hasGitmappBillingScript) güncellendi."
+ ]},
  {v:"9.52.9",date:"2026-12-20",items:[
   "SaaS Faz 2 — Özel sunucu API rotaları (/_fn/:name, window.GitmappFn) ve AES-256-GCM şifreli .env gizli anahtar deposu eklendi (server/app-functions.mjs, server/server.mjs).",
   "Bildirimsel http_proxy ve db_action (webhook_ingest, record_with_audit, increment_counter) rotaları SSRF koruması (yalnız https, özel/loopback/metadata IP ve DNS engeli, redirect: manual), HMAC-SHA256 imza doğrulaması ve yanıt gizli değer redaksiyonuyla çalışır; RCE (eval/new Function/vm) yoktur.",
@@ -2243,14 +2248,14 @@ function deployProfile(repo,pkg){
 </script>
 <script src="spectrum/seven-workspace.js?v=9.52.7"></script>
 <script>const {InfoHelp}=window.GitmappInfoHelp.makeComponent({React,html,Icon});</script>
-<script src="spectrum/seven-tools.js?v=9.52.9"></script>
+<script src="spectrum/seven-tools.js?v=9.52.10"></script>
 <script src="spectrum/studio-delivery.js?v=9.24.0"></script>
 <script src="spectrum/project-qr.js?v=9.33.0"></script>
 <script src="spectrum/mobile-transfer.js?v=9.52.7"></script>
 <script src="spectrum/seven-studio.js?v=9.52.1"></script>
 <script src="spectrum/seven-catalog.js?v=9.52.7"></script><script src="spectrum/start-showcase.js?v=9.29.0"></script>
 <script src="spectrum/seven-pages.js?v=9.52.7"></script>
-<script src="spectrum/publish-center.js?v=9.52.9"></script>
+<script src="spectrum/publish-center.js?v=9.52.10"></script>
 <script>
 const {PublishCenter}=window.GitmappPublishCenter({React,html,Icon:props=>React.createElement(Icon,props),api:(...a)=>api(...a),copyText:(...a)=>copyText(...a),toast:m=>dispatchEvent(new CustomEvent("gm:toast",{detail:m})),API,getToken:()=>TOK.get(),getBusiness,STORE_CATS2,slugify2,ONB,GS,AppIcon,GuideLink,Assistant,RadarReview,UiDialog});
 function App(){
