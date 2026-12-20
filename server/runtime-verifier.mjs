@@ -61,6 +61,15 @@ if(!window.GitmappFn){
   async call(name,body){return {ok:true,simulated:true,route:String(name||""),data:body??null}}
  };
 }
+if(!window.GitmappBilling){
+ window.GitmappBilling={
+  mode:"verify-mock",
+  async plans(){return [{code:"free",name:"Başlangıç",priceCents:0,currency:"TRY",interval:"month",maxMembers:3,maxRecords:200,maxFnCallsDay:100,features:[]}]},
+  async status(orgId){return {hasPlans:true,orgId:orgId||null,planCode:"free",usage:{members:1,records:0,fnCallsDay:0},limits:{maxMembers:3,maxRecords:200,maxFnCallsDay:100}}},
+  async checkout(planCode){if(planCode&&typeof planCode==="object")planCode=planCode.planCode||planCode.plan;return {ok:true,provider:"test",status:"active",planCode:String(planCode||"pro")}},
+  async cancel(){return {ok:true,status:"cancelled"}}
+ };
+}
 if(!window.GitmappDB){
  var _kv={},_cols={};
  var api={
@@ -68,6 +77,7 @@ if(!window.GitmappDB){
   auth:window.GitmappAuth,
   org:window.GitmappOrg,
   fn:window.GitmappFn,
+  billing:window.GitmappBilling,
   async get(k){return Object.prototype.hasOwnProperty.call(_kv,k)?_kv[k]:null},
   async set(k,v){_kv[k]=v;return true},
   async remove(k){var had=Object.prototype.hasOwnProperty.call(_kv,k);delete _kv[k];return had},

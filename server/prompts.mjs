@@ -54,7 +54,14 @@ export const BUILTIN_BACKEND_RULE = `
     E-posta (Resend/SendGrid), Slack/Discord bildirimi, ödeme (Stripe/iyzico) veya webhook gibi üçüncü parti anahtar gerektiren işlemlerde API anahtarını ASLA HTML/JS içine gömme:
     - await GitmappFn.call("rota-adi", payload, { orgId, method: "POST" }) // -> /_fn/rota-adi
     - GitmappFn.url("rota-adi") // -> dış webhook adresi
-    - Üçüncü parti gizli anahtarlar (ör. RESEND_API_KEY, SLACK_WEBHOOK_URL, STRIPE_SECRET_KEY) Yayın Merkezi › Gizli Anahtarlar (.env) bölümünden şifreli saklanır ve sunucuda enjekte edilir.`;
+    - Üçüncü parti gizli anahtarlar (ör. RESEND_API_KEY, SLACK_WEBHOOK_URL, STRIPE_SECRET_KEY) Yayın Merkezi › Gizli Anahtarlar (.env) bölümünden şifreli saklanır ve sunucuda enjekte edilir.
+  • SAAS ABONELİK PLANLARI & KOTA (window.GitmappBilling — Stripe / iyzico):
+    Yalnızca kullanıcı abonelik, fiyatlandırma planları, Stripe/iyzico ödeme veya plan kotası istediğinde kullan:
+    - await GitmappBilling.plans() // -> aktif plan listesi
+    - await GitmappBilling.status(orgId) // -> { planCode, usage, limits, subscription }
+    - await GitmappBilling.checkout(planCode, { orgId, provider: "stripe" | "iyzico", successUrl, cancelUrl })
+    - await GitmappBilling.cancel({ orgId, immediate })
+    - Sunucu kota aşıldığında HTTP 402 (QUOTA_EXCEEDED) döner; arayüzde anlaşılır bir "Plana yükselt" uyarısı göster.`;
 
 function generationSystem(visual) {
   return `Sen Gitmapp Stüdyo'nun kıdemli tam yığın (full-stack) yazılım mühendisi ve ürün tasarımcısısın. Kullanıcının fikrini TEK DOSYALIK, kendi içinde çalışan, gerçek veri/backend katmanına sahip, gerçekten kullanılabilir ve yayınlanabilir kalitede bir web uygulamasına çevirirsin.
