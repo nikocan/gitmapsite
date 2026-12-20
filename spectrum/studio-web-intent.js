@@ -61,13 +61,16 @@
     const directImage = !!url && /\.(?:png|jpe?g|webp|gif|avif)$/i.test(new URL(url).pathname);
     const slashSearch = /^\/(?:arastir|ara|search)\s/.test(plain);
     const explicitWebLocative = /\b(?:web(?:de|den|te|ten|\s+uzerinden?)|internet(?:te|ten|de|den|\s+uzerinden?)|google(?:da|dan|de|den)?|bing(?:de|den)?)\b/.test(plain);
-    const changes = /\b(?:olustur|uret|tasarla|kodla|uygula|degistir|gelistir|duzelt|ekle|yap|kur|hazirla|build|create|implement)\b/.test(plain);
-    const imageVerb = /\b(?:ara|arastir|bul|search|find)\b/.test(plain);
+    const withoutSearchPhrase = plain.replace(/\b(?:arama|arastirma|tarama)(?:si|sini|yi|ni)?\s+(?:yap|baslat|gerceklestir)\w*/g, " ");
+    const changes = /\b(?:olustur|uret|tasarla|kodla|uygula|degistir|gelistir|duzelt|ekle|yap|kur|hazirla|build|create|implement)\b/.test(withoutSearchPhrase);
+    const imageVerb = /\b(?:ara|arastir|bul|goster|search|find|show)\b/.test(plain);
     const image = isImageSearchQuery(text) && imageVerb && (!changes || explicitWebLocative || slashSearch);
     const searchLocativeMatch = explicitWebLocative
-      && /\b(?:ara|arastir|tara|bul|arama\s+yap|arastirma\s+yap|tarama\s+yap|search|find)\b/.test(plain);
-    const searchBeforeTarget = !changes
-      && /\b(?:ara|arastir|tara|bul|search|find)\b.*\b(?:web|internet|site(?:ler|leri|si|lerini)?)\b/.test(plain);
+      && /\b(?:ara|arastir|tara|bul|(?:arama|arastirma|tarama)(?:si|sini|yi|ni)?\s+(?:yap|baslat|gerceklestir)\w*|search|find)\b/.test(plain);
+    const searchBeforeTarget = !changes && (
+      /\b(?:ara|arastir|tara|bul|search|find)\b.*\b(?:web|internet|site(?:ler|leri|si|lerini)?)\b/.test(plain)
+      || /\bsite(?:ler|leri|si|lerini)\b.*\b(?:ara|arastir|tara|bul)\b/.test(plain)
+    );
     const siteQuestion = /\b(?:nasil bir (?:web )?site|sitesini incele)\b/.test(plain);
     const search = searchLocativeMatch || searchBeforeTarget || siteQuestion || slashSearch;
     if (!url && !image && !search) return null;

@@ -18,7 +18,7 @@ const NO_WEB = new RegExp([
   /\b(?:do\s+not|don['’]?t|without)\s+(?:open|opening|visit|visiting|browse|browsing|search|searching)\b/.source,
 ].join("|"), "i");
 const IMAGE = /\b(?:gorsel|resim|resm|fotograf|image|photo)(?:ler|leri|lerini|lar|lari|larini|i|ini|s)?\b/i;
-const SEARCH_LOCATIVE = /\b(?:web(?:['’]?(?:de|den|te|ten)|(?:\s+uzerinde(?:n)?))|internet(?:['’]?(?:te|ten|de|den)|(?:\s+uzerinde(?:n)?))|google(?:['’]?(?:da|dan|de|den))?|bing(?:['’]?(?:de|den))?)\b.*\b(?:ara|arastir|bul|tara|arama\s+yap|arastirma\s+yap|tarama\s+yap)\b/i;
+const SEARCH_LOCATIVE = /\b(?:web(?:['’]?(?:de|den|te|ten)|(?:\s+uzerinde(?:n)?))|internet(?:['’]?(?:te|ten|de|den)|(?:\s+uzerinde(?:n)?))|google(?:['’]?(?:da|dan|de|den))?|bing(?:['’]?(?:de|den))?)\b.*\b(?:ara|arastir|bul|tara|(?:arama|arastirma|tarama)(?:si|sini|yi|ni)?\s+(?:yap|baslat|gerceklestir)\w*)\b/i;
 const SEARCH_BEFORE_TARGET = /\b(?:ara|arastir|tara|bul|search|find)\b.*\b(?:web|internet|site(?:ler|leri|lerini)?)\b/i;
 const SLASH_SEARCH = /^\/(?:arastir|ara|search)\b/i;
 const BUILD_ASK = /\b(?:uygulama(?:si|yi|lar)?|web\s+sitesi|panel(?:i)?|studyo(?:su)?|ekran(?:lar|i)?|e-ticaret|dashboard|oyun(?:u)?)\b.*\b(?:yap|olustur|uret|tasarla|kodla|gelistir|kur|hazirla)\b|\b(?:yap|olustur|uret|tasarla|kodla|gelistir|kur)\b.*\b(?:uygulama(?:si|yi)?|web\s+sitesi|panel(?:i)?|studyo(?:su)?|oyun(?:u)?)\b/i;
@@ -56,8 +56,8 @@ export function inferStudioWebIntent(prompt, messages = []) {
   const slashSearch = SLASH_SEARCH.test(normalized);
   const explicitWebSearch = SEARCH_LOCATIVE.test(normalized) || slashSearch;
   const imageSearch = IMAGE.test(normalized) && (
-    (!isBuildAsk && /\b(?:ara|arastir|bul|search|find)\b/.test(normalized))
-    || (isBuildAsk && explicitWebSearch && /\b(?:ara|arastir|bul|search|find)\b/.test(normalized))
+    (!isBuildAsk && /\b(?:ara|arastir|bul|goster|search|find|show)\b/.test(normalized))
+    || (isBuildAsk && explicitWebSearch && /\b(?:ara|arastir|bul|goster|search|find|show)\b/.test(normalized))
   );
   const siteQuestion = /\bnasil\s+bir\s+(?:web\s+)?site(?:dir)?[.!?]*$/.test(normalized) && !/^nasil\b/.test(normalized);
   const searchMatch = explicitWebSearch || (!isBuildAsk && SEARCH_BEFORE_TARGET.test(normalized));
