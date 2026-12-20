@@ -36,7 +36,6 @@ const LAYERED_FILES = {
   tokens: ["brand/design-system/tokens.css", "spectrum/tokens.css"],
   base: ["brand/motion.css", "catalog/conversation-format.css", "catalog/design-flexibility.css"],
   legacy: [
-    "catalog/corporate-ui.css",
     "catalog/claude-code-shell.css",
     "spectrum/search-fields.css",
     "catalog/canvas-workspace.css",
@@ -80,7 +79,6 @@ const LAYERED_FILES = {
     "spectrum/celebration-fx.css",
     "spectrum/discovery-refresh.css",
     "spectrum/gitmapp-store-page.css",
-    "spectrum/editorial-showcase.css",
   ],
   features: [
     "catalog/design-library/library.css",
@@ -134,7 +132,7 @@ function checkBalancedBraces(css) {
   return depth === 0 && minDepth >= 0;
 }
 
-test("v9.52.9 statik sözleşme: @layer sırası, <head> normalizasyonu, 70 katmanlı CSS ve 18 lazy paket", () => {
+test("v9.52.9 statik sözleşme: @layer sırası, <head> normalizasyonu, 68 katmanlı CSS ve 18 lazy paket", () => {
   const html = read("index.html");
   assert.match(html, /const VERSION="9\.(?:5[2-9]|[6-9]\d)\.\d+";/);
   assert.match(html, /\{v:"9\.52\.(?:9|10)",date:"2026-12-20",items:\[/);
@@ -159,8 +157,13 @@ test("v9.52.9 statik sözleşme: @layer sırası, <head> normalizasyonu, 70 katm
       layeredCount++;
     }
   }
-  assert.equal(layeredCount, 70, "Tam 70 CSS dosyası @layer ile sarılmış olmalı");
-  for (const f of ["catalog/clean-workspace.css", "catalog/workspace-focus.css"]) {
+  assert.equal(layeredCount, 68, "Tam 68 CSS dosyası @layer ile sarılmış olmalı");
+  for (const f of [
+    "catalog/clean-workspace.css",
+    "catalog/workspace-focus.css",
+    "catalog/corporate-ui.css",
+    "spectrum/editorial-showcase.css",
+  ]) {
     const css = read(f);
     assert.ok(checkBalancedBraces(css), `${f} içinde süslü parantezler dengeli olmalı`);
     assert.equal((css.match(/!important/g) || []).length, 0, `${f} içinde !important kalmamalı`);
@@ -288,7 +291,7 @@ test("v9.52.9 Headless Chrome E2E: ilk açılışta lazy paketler indirilmez, ro
       if (u.pathname === "/api/hub/runs") return jsonRes({ runs: [] });
       if (u.pathname === "/api/reports") return jsonRes({ reports: [], recipients: [] });
       if (u.pathname === "/api/core/sites") return jsonRes({ sites: [] });
-      if (u.pathname === "/api/core/meta") return jsonRes({ rules: [] });
+      if (u.pathname === "/api/core/meta") return jsonRes({ methods: [], rules: [] });
       if (u.pathname === "/api/mail/accounts") return jsonRes({ accounts: [] });
       return origFetch(input, options);
     };

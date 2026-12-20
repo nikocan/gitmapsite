@@ -1,4 +1,3 @@
-@layer components {
 /* Gitmapp v9.50.0 — Editoryal Vitrin (Keşfet, Şablon Galerisi, Şablonlar)
  * K2b & K2c uyumlu: yan vurgu çizgisi yok, kalın alt/üst çizgi yok, sert gölge çizgisi yok,
  * odak göstergesi yumuşak ışımayla (zorunlu renkler kipinde Highlight korunur).
@@ -1315,5 +1314,3 @@
   }
 }
 
-
-}
