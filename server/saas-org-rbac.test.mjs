@@ -290,5 +290,5 @@ test("gerçek sunucu: yayındaki /<slug>/_org/* + /_auth/reset-request güvenli�
   assert.match(st, /window\.GitmappOrg=org/);
   assert.match(st, /orgCollection:function/);
   assert.match(st, /authResetConfirm/);
-  assert.match(idx, /spectrum\/seven-tools\.js\?v=9\.52\.7/);
+  assert.match(idx, /spectrum\/seven-tools\.js\?v=9\.(?:52\.[7-9]|52\.\d{2,}|5[3-9]\.\d+|[6-9]\d\.\d+)/);
 });

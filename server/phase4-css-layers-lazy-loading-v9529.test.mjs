@@ -137,7 +137,7 @@ function checkBalancedBraces(css) {
 test("v9.52.9 statik sözleşme: @layer sırası, <head> normalizasyonu, 70 katmanlı CSS ve 18 lazy paket", () => {
   const html = read("index.html");
   assert.match(html, /const VERSION="9\.(?:5[2-9]|[6-9]\d)\.\d+";/);
-  assert.match(html, /\{v:"9\.52\.9",date:"2026-12-20",items:\[/);
+  assert.match(html, /\{v:"9\.52\.(?:9|10)",date:"2026-12-20",items:\[/);
   assert.match(html, /<link rel="preconnect" href="https:\/\/fonts\.gstatic\.com" crossorigin \/>/);
 
   const layerTag = '<style id="gm-cascade-layers">@layer tokens, base, legacy, components, features, assistant, oti;</style>';
