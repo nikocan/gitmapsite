@@ -25,9 +25,17 @@ export function registerTasks({ db, route, need, isAdmin, jobs, now = () => Date
         detail: state === "interrupted" ? "Sunucu yeniden başladığı için yarıda kaldı · kredi harcanmadı" : state === "failed" ? (j?.error || r.error || "Tamamlanamadı") : state === "stopped" ? "Kredi harcanmadı" : "",
         started: r.created, secs: Math.max(0, Math.round((end - r.created) / 1000)), canStop: state === "running", open: { view: "studio" } });
     }
-    if (isAdmin(user)) {
+    {
       let rows = [];
-      try { rows = q("SELECT id, task, status, created, updated FROM agent_runs WHERE created>=datetime('now','-1 day') ORDER BY created DESC LIMIT 30").all(); } catch { /* Kod Ajanı kurulmamış */ }
+      try {
+        const uid = user.id ?? null;
+        const hasProjects = !!q("SELECT 1 FROM sqlite_master WHERE type='table' AND name='agent_projects'").get();
+        rows = isAdmin(user)
+          ? q("SELECT id, task, status, created, updated FROM agent_runs WHERE created>=datetime('now','-1 day') ORDER BY created DESC LIMIT 30").all()
+          : hasProjects
+            ? q("SELECT id, task, status, created, updated FROM agent_runs WHERE (owner_id=? OR project_id IN (SELECT id FROM agent_projects WHERE owner_id=?)) AND created>=datetime('now','-1 day') ORDER BY created DESC LIMIT 30").all(uid, uid)
+            : q("SELECT id, task, status, created, updated FROM agent_runs WHERE owner_id=? AND created>=datetime('now','-1 day') ORDER BY created DESC LIMIT 30").all(uid);
+      } catch { /* Kod Ajanı kurulmamış */ }
       for (const r of rows) {
         const running = RUNNING_AGENT.has(r.status); const s = Date.parse(r.created.replace(" ", "T") + "Z"); const e = running ? t : Date.parse(String(r.updated || r.created).replace(" ", "T") + "Z");
         items.push({ id: r.id, type: "kod-ajani", kind: "Kod Ajanı", title: String(r.task || "Kod Ajanı görevi").slice(0, 120), state: running ? "running" : /cancel/.test(r.status) ? "stopped" : /fail|error|gave_up/.test(r.status) ? "failed" : "done",

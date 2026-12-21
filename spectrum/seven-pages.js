@@ -121,12 +121,12 @@ function HomePage(props){
    startSession({kind:"depo",env:{type:"github",full_name:targetRepo,default_branch:base},branch,mode:workMode==="oto"?"hizli":workMode,text:prompt});
    return;
   }
-  if(startTemplate(files.length?{kind,draft:prompt,files,repo:targetRepo||undefined}:{kind,prompt,repo:targetRepo||undefined})!==false){setDraft("");flushDraft("");setFiles([]);setHomeFlowRefs([]);dispatchEvent(new CustomEvent("gm:dot-open",{detail:{layout:"studio3"}}))}
+  if(startTemplate(files.length?{kind,draft:prompt,files,repo:targetRepo||undefined}:{kind,prompt,repo:targetRepo||undefined})!==false){setDraft("");flushDraft("");setFiles([]);setHomeFlowRefs([])}
  }
  const listening=false;
  function mic(){
   window.GitmappDotAudio?.unlock?.();
-  dispatchEvent(new CustomEvent("gm:dot-open",{detail:{autoVoice:true}}));
+  dispatchEvent(new CustomEvent("gm:dot-open",{detail:{inlineCall:true,autoVoice:true}}));
  }
  const tools=[
   ...[["app","layout","Uygulama"],["site","compass","Web Tasarım"],["game","sparkles","Oyun"]].map(([id,icon,label])=>[icon,label,()=>{setKind(id);focusInput()},false,kind===id]),
@@ -147,14 +147,18 @@ function HomePage(props){
  const homePlaceholder=activeSahne==="developer"?typedPlaceholder:phone?"Fikrini yaz…":activeSahne==="playful"?"Nasıl bir oyun veya interaktif sahne hayal ediyorsun?":activeSahne==="assistant"?"Nasıl bir yapay zekâ asistanı kurmak istiyorsun?":(kind==="site"?"Nasıl bir web sitesi geliştirmek istiyorsun?":kind==="game"?"Nasıl bir oyun geliştirmek istiyorsun?":"Fikrini yaz veya bir tasarım ekle…");
  const memoQuickDock=useMemo(()=>html`<${HomeQuickDock} go=${go} onCreateAssistant=${props.onCreateAssistant}/>`,[go,props.onCreateAssistant]);
  const memoBriefing=useMemo(()=>typeof HomeBriefingStrip!=="undefined"?html`<${HomeBriefingStrip} auth=${auth} go=${go}/>`:null,[auth.user?.id,go]);
+ const [dotLive,setDotLive]=useState(()=>window.__gmDotLiveState||null);
+ useEffect(()=>{const onLive=e=>setDotLive(e?.detail||null);addEventListener("gm:dot-live-state",onLive);return()=>removeEventListener("gm:dot-live-state",onLive)},[]);
+ const showMiniVoiceDock=!!(window.__gmChrome?.LiveVoiceDock&&dotLive?.open&&dotLive?.minimized&&(dotLive.ready||dotLive.speechActive||["connecting","ready","listening","speaking"].includes(dotLive.status)));
  return html`<div class="spectrum-home home-reference gm8-home">
   <section class="home-reference-hero" data-still=${String(still)} data-spectrum-owned aria-labelledby="home-reference-title">
    <div class="gm-home-light" aria-hidden="true"><i></i></div>
    <div class="home-reference-intro">
     <h1 id="home-reference-title">${homeHeading}</h1>
    </div>
-   <div class="gm-composer-shell">
-    <form class=${"home-reference-composer"+(homeFlowDrop?" gm-flow-drop-active":"")} onPaste=${e=>{const imgs=window.GitmappMultiRepo?.extractPastedImages?window.GitmappMultiRepo.extractPastedImages(e.clipboardData):[...(e.clipboardData?.files||[])].filter(f=>String(f.type||"").startsWith("image/"));if(imgs.length){e.preventDefault();addHomeImages(imgs)}}} onSubmit=${launch} onDragOver=${e=>{if([...(e.dataTransfer?.types||[])].includes(FLOW_MIME)){e.preventDefault();e.dataTransfer.dropEffect="copy";setHomeFlowDrop(true)}}} onDragLeave=${e=>{if(!e.currentTarget.contains(e.relatedTarget))setHomeFlowDrop(false)}} onDrop=${e=>{const fc=parseFlowTransfer(e.dataTransfer);if(fc){e.preventDefault();setHomeFlowDrop(false);addHomeFlowRef(fc,"drop")}}}>
+   <div class=${"gm-composer-shell"+(showMiniVoiceDock?" ag-oti-prompt-aura":"")}>
+    ${showMiniVoiceDock&&html`<${window.__gmChrome.LiveVoiceDock} active=${true} dockedAboveComposer=${true} state=${dotLive.auroraState||dotLive.status||"idle"} level=${dotLive.level||0} elapsed=${dotLive.elapsed||0} speakerName="Oti" muted=${!!dotLive.muted} speakerMuted=${!!dotLive.speakerMuted} paused=${!!dotLive.paused} expanded=${false} onToggleMute=${()=>dispatchEvent(new CustomEvent("gm:live-action",{detail:{action:"toggle-mute"}}))} onToggleSpeaker=${()=>dispatchEvent(new CustomEvent("gm:live-action",{detail:{action:"toggle-speaker"}}))} onTogglePause=${()=>dispatchEvent(new CustomEvent("gm:live-action",{detail:{action:"toggle-pause"}}))} onToggleExpand=${()=>dispatchEvent(new CustomEvent("gm:live-action",{detail:{action:"expand-panel"}}))} onEnd=${()=>dispatchEvent(new CustomEvent("gm:live-action",{detail:{action:"stop"}}))}/>`}
+    <form class=${"home-reference-composer"+(homeFlowDrop?" gm-flow-drop-active":"")} data-voice-attached=${showMiniVoiceDock?"true":"false"} onPaste=${e=>{const imgs=window.GitmappMultiRepo?.extractPastedImages?window.GitmappMultiRepo.extractPastedImages(e.clipboardData):[...(e.clipboardData?.files||[])].filter(f=>String(f.type||"").startsWith("image/"));if(imgs.length){e.preventDefault();addHomeImages(imgs)}}} onSubmit=${launch} onDragOver=${e=>{if([...(e.dataTransfer?.types||[])].includes(FLOW_MIME)){e.preventDefault();e.dataTransfer.dropEffect="copy";setHomeFlowDrop(true)}}} onDragLeave=${e=>{if(!e.currentTarget.contains(e.relatedTarget))setHomeFlowDrop(false)}} onDrop=${e=>{const fc=parseFlowTransfer(e.dataTransfer);if(fc){e.preventDefault();setHomeFlowDrop(false);addHomeFlowRef(fc,"drop")}}}>
      ${homeFlowDrop&&html`<div class="gm-flow-drop-banner" role="status"><${Icon} n="sparkles" s=${14}/><span>Bırak · Seçilen şablon / görsel isteme eklensin</span></div>`}
      <${FlowRefTray} refs=${homeFlowRefs} onRemove=${id=>setHomeFlowRefs(x=>x.filter(y=>y.id!==id))} onClear=${()=>setHomeFlowRefs([])}/>
      ${(files.length>0||mrState?.analyzing)&&html`<div class="home-reference-files" aria-label="Ekli görseller ve depo eşleşmesi">${files.map((file,index)=>html`<button type="button" key=${file.name+index} aria-label=${file.name+" görselini kaldır"} onClick=${()=>setFiles(current=>current.filter((_,i)=>i!==index))}>${file.name}<${Icon} n="x" s=${14}/></button>`)}${HomeRepoRoutingPill&&html`<${HomeRepoRoutingPill} compact=${true} routing=${mrState?.routing} analyzing=${!!mrState?.analyzing} repos=${mrState?.repos||[]} activeRepo=${mrState?.activeRepo||startEnv?.repo||""} onSwitchRepo=${(repo,branch)=>{window.GitmappMultiRepo?.store?.setActiveRepo?.(repo,{branch,api:mrApi,user:auth?.user});setStartEnv&&setStartEnv({repo,defaultBranch:branch||"main",branch:branch||"main"})}}/>`}</div>`}
@@ -870,9 +874,9 @@ function GitmappDock({auth,go,toast}){
   <button type="button" class="gmdock-x" aria-label="Önceki" onClick=${fb.prev}><${Icon} n="chevDown" s=${16} style=${{transform:"rotate(180deg)"}}/></button><button type="button" class="gmdock-x" aria-label="Sonraki" onClick=${fb.next}><${Icon} n="chevDown" s=${16}/></button></div>`}
  </${React.Fragment}>`,anchor||document.body);
 }
-// v6.2 — Kod Ajanı + Full Connect (yönetici): bağlı depoda Claude Code düzeninde geliştirir, test eder, izin varsa yayınlar, öğrenir
+// v9.52.21 — Kod Ajanı: oturum açan kullanıcılar kendi GitHub depolarında Sor/Kodla, paralel görev (en fazla 3) ve Diff önizlemesi kullanır.
 const KA_KIND={read:["eye","okudu"],write:["edit","değiştirdi"],cmd:["play","komut çalıştırdı"],error:["alert","hata"],ci:["check","test"],pr:["branch","PR"],deploy:["rocket","yayın"],say:["chat","not"]};
-const KA_ST={running:["Çalışıyor","run"],waiting:["Yanıt bekliyor","wait"],waiting_ci:["Kontrol bekliyor","wait"],done:["Bitti","ok"],failed:["Hata","bad"],cancelled:["Durduruldu","off"],interrupted:["Yarım kaldı","off"]};
+const KA_ST={running:["Çalışıyor","run"],waiting:["Yanıt bekliyor","wait"],waiting_ci:["Kontrol bekliyor","wait"],done:["Bitti","ok"],answered:["Yanıtlandı","ok"],failed:["Hata","bad"],cancelled:["Durduruldu","off"],interrupted:["Yarım kaldı","off"]};
 function kaGroups(events){const out=[];let g=null;for(const e of events){if(e.t==="step"&&["read","write","cmd","error"].includes(e.kind)){if(!g){g={t:"group",items:[]};out.push(g)}g.items.push(e)}else{g=null;out.push(e)}}return out}
 function kaSum(items){const c={};for(const e of items)c[e.kind]=(c[e.kind]||0)+1;return[c.read&&c.read+" okuma",c.write&&c.write+" dosya değişikliği",c.cmd&&c.cmd+" komut",c.error&&c.error+" hata"].filter(Boolean).join(", ")}
 function KaGroup({g}){const[open,setOpen]=useState(false);return html`<div class="ka-group"><button class="ka-gh" aria-expanded=${open} onClick=${()=>setOpen(!open)}><${Icon} n=${open?"chevDown":"chevRight"} s=${14}/> ${kaSum(g.items)}</button>${open&&html`<ul>${g.items.map((e,i)=>html`<li key=${i} class=${"ka-"+e.kind}><${Icon} n=${KA_KIND[e.kind]?.[0]||"dot"} s=${13}/><span>${e.text}</span>${e.detail&&html`<details><summary>ayrıntı</summary><pre>${e.detail}</pre></details>`}</li>`)}</ul>`}</div>`}
@@ -887,8 +891,10 @@ const {DotHost,DotButton}=window.GitmappDot({
 });
 function CodeAgent({toast,auth,models,go}){
  const[d,setD]=useState(null),[pid,setPid]=useState(""),[drafts,setDrafts]=useState({}),[run,setRun]=useState(null),[events,setEvents]=useState([]),[busy,setBusy]=useState(""),[conn,setConn]=useState(null),[lessons,setLessons]=useState([]),[form,setForm]=useState(null),[runs,setRuns]=useState([]),[newKey,setNewKey]=useState("");
+ const [mode,setMode]=useState("code");
  const [autoExpertise,setAutoExpertise]=useState(true);
  const [modelPicker,setModelPicker]=useState(false),[modelOverrides,setModelOverrides]=useState({});
+ const isAdm=!!auth.user?.admin;
  const task=drafts[pid]||"";
  const setTask=text=>setDrafts(previous=>({...previous,[pid]:text}));
  const modelKey="codeAgentModel:"+auth.user?.id+":"+pid;
@@ -907,10 +913,11 @@ function CodeAgent({toast,auth,models,go}){
   return()=>removeEventListener("gm:dot-work",follow);
  },[pid]);
  useEffect(()=>()=>{currentRun.current=null},[]);
- const load=useCallback(()=>api("GET","/api/agent/projects").then(j=>{setD(j);setPid(cur=>j.projects.some(x=>x.id===cur)?cur:(j.projects[0]?.id||""))}).catch(e=>{toast(e.message);setD({projects:[]})}),[]);
- useEffect(()=>{load()},[load]);
+ const load=useCallback(()=>api("GET","/api/agent/projects").then(j=>{setD(j);let want=null;try{const raw=sessionStorage.getItem("gm:codeAgentWantRepo");if(raw){sessionStorage.removeItem("gm:codeAgentWantRepo");want=JSON.parse(raw)}}catch{}if(want?.repo){const match=(j.projects||[]).find(x=>String(x.repo||"").trim().toLowerCase()===String(want.repo).trim().toLowerCase());if(match){setPid(match.id);return}setForm({repo:want.repo,branch:want.branch||"main",title:String(want.repo).split("/").pop()||"",test_check:"verify",deploy_workflow:"",workflowsText:"",auto_deploy:false});}setPid(cur=>j.projects.some(x=>x.id===cur)?cur:(j.projects[0]?.id||""))}).catch(e=>{toast(e.message);setD({projects:[]})}),[]);
+ useEffect(()=>{if(auth.user)load()},[auth.user?.id,load]);
  useEffect(()=>{const onRefresh=()=>{load()};addEventListener("gm:agent-projects-refresh",onRefresh);return ()=>removeEventListener("gm:agent-projects-refresh",onRefresh)},[load]);
  const p=d?.projects.find(x=>x.id===pid);
+ const refreshRuns=useCallback(targetPid=>{if(!targetPid)return;api("GET","/api/agent/runs?project="+encodeURIComponent(targetPid)).then(data=>setRuns(data.runs)).catch(()=>{})},[]);
  useEffect(()=>{
   if(!pid)return;
   const controller=new AbortController(), {signal}=controller;
@@ -923,17 +930,19 @@ function CodeAgent({toast,auth,models,go}){
   return ()=>controller.abort();
  },[pid]);
  // Canlı izleme: yalnız yeni olaylar istenir
- useEffect(()=>{if(!run)return;let stop=false,after=0;setEvents([]);const tick=async()=>{if(stop)return;try{const j=await api("GET","/api/agent/runs/"+run.id+"?after="+after);if(stop)return;after=j.total;if(j.events.length)setEvents(x=>[...x,...j.events]);setRun(r=>r&&r.id===j.id?{...r,status:j.status,model:j.model,target:j.target||r.target,questions:j.questions,cancelRequested:["running","waiting"].includes(j.status)&&!!(j.cancelRequested||r.cancelRequested)}:r);if(["done","failed","cancelled","interrupted","waiting_ci"].includes(j.status)){api("GET","/api/agent/projects/"+run.project_id+"/lessons").then(x=>{if(!stop)setLessons(x.lessons)}).catch(()=>{});return}}catch(e){}setTimeout(tick,1800)};tick();return()=>{stop=true}},[run?.id]);
+ useEffect(()=>{if(!run)return;let stop=false,after=0,timer=null;setEvents([]);const tick=async()=>{if(stop)return;try{const j=await api("GET","/api/agent/runs/"+run.id+"?after="+after);if(stop)return;after=j.total;if(j.events.length)setEvents(x=>[...x,...j.events]);setRun(r=>r&&r.id===j.id?{...r,status:j.status,mode:j.mode||r.mode,model:j.model,target:j.target||r.target,questions:j.questions,cancelRequested:["running","waiting"].includes(j.status)&&!!(j.cancelRequested||r.cancelRequested)}:r);setRuns(list=>list.map(item=>item.id===j.id?{...item,status:j.status,mode:j.mode||item.mode}:item));if(["done","failed","cancelled","interrupted","waiting_ci"].includes(j.status)){api("GET","/api/agent/projects/"+run.project_id+"/lessons").then(x=>{if(!stop)setLessons(x.lessons)}).catch(()=>{});refreshRuns(run.project_id);return}}catch(e){}timer=setTimeout(tick,1800)};tick();return()=>{stop=true;if(timer)clearTimeout(timer)}},[run?.id,refreshRuns]);
+ const activeRuns=runs.filter(r=>["running","waiting"].includes(r.status));
  const act=async(k,fn)=>{if(busy)return;setBusy(k);try{return await fn()}catch(e){toast(e.message)}finally{setBusy("")}};
- const start=()=>{if(run?.status==="running"||run?.status==="waiting")return;
+ const start=()=>{if(task.trim().length<8||activeRuns.length>=3)return;
   if(requestedModel&&!modelChoice0.model){setModelPicker(true);return}
-  return act("run",async()=>{const j=await api("POST","/api/agent/runs",{project_id:pid,task:task.trim(),model:modelChoice0.model||undefined,expertise:autoExpertise?"auto":false});setRun({id:j.id,project_id:pid,task:task.trim(),status:"running",target:{repo:p.repo,branch:p.branch,requestedModel:requestedModel||null}});setTask("")});
+  const currentTask=task.trim(), chosenMode=mode;
+  return act("run",async()=>{const j=await api("POST","/api/agent/runs",{project_id:pid,task:currentTask,mode:chosenMode,model:modelChoice0.model||undefined,expertise:autoExpertise?"auto":false});setRun({id:j.id,project_id:pid,task:currentTask,mode:chosenMode,status:"running",target:{repo:p.repo,branch:p.branch,requestedModel:requestedModel||null}});setTask("");refreshRuns(pid)});
  };
  const answer=a=>act("ans",()=>api("POST","/api/agent/runs/"+run.id+"/answer",{answers:a}));
  const cancel=()=>{if(!run||run.cancelRequested)return;const id=run.id;return act("cancel",async()=>{const result=await api("POST","/api/agent/runs/"+id+"/cancel");setRun(current=>current?.id===id?{...current,cancelRequested:["running","waiting"].includes(current.status)&&(result.cancelRequested===true||result.status==="cancelling")}:current);if(result.cancelRequested===true||result.status==="cancelling")toast("Durdurma isteği gönderildi. Son durum bekleniyor.");else toast("Çalıştırmanın son durumu alınıyor.")})};
- const openRun=r=>{if(r.id===run?.id)return;setEvents([]);setRun({id:r.id,project_id:r.project_id,task:r.task,status:r.status,model:r.model,target:r.target})};
- const recheck=()=>{const id=run?.id,sha=events.findLast(e=>e.t==="result")?.pr?.sha;if(!id||!sha)return;return act("recheck",async()=>{const j=await api("POST","/api/agent/runs/"+id+"/recheck",{expectedSha:sha});if(currentRun.current?.id!==id)return;setRun(current=>current?.id===id?{...current,status:j.status,questions:j.questions,cancelRequested:false}:current);setEvents(j.events||[]);toast(j.status==="waiting_ci"?"Kontroller hâlâ bekleniyor":"Kontroller yenilendi")})};
- const saveProject=()=>act("save",async()=>{const b={...form,repo:String(form.repo||"").trim(),workflows:String(form.workflowsText||"").split(/[\s,]+/).filter(Boolean)};delete b.workflowsText;const j=form.id?await api("PATCH","/api/agent/projects/"+form.id,b):await api("POST","/api/agent/projects",b);setForm(null);setPid(j.project.id);await load();dispatchEvent(new CustomEvent("gm:agent-projects-refresh"));toast("Proje kaydedildi")});
+ const openRun=r=>{if(r.id===run?.id)return;setEvents([]);setRun({id:r.id,project_id:r.project_id,task:r.task,mode:r.mode||"code",status:r.status,model:r.model,target:r.target})};
+ const recheck=()=>{const id=run?.id,sha=events.findLast(e=>e.t==="result")?.pr?.sha;if(!id||!sha)return;return act("recheck",async()=>{const j=await api("POST","/api/agent/runs/"+id+"/recheck",{expectedSha:sha});if(currentRun.current?.id!==id)return;setRun(current=>current?.id===id?{...current,status:j.status,questions:j.questions,cancelRequested:false}:current);setEvents(j.events||[]);refreshRuns(pid);toast(j.status==="waiting_ci"?"Kontroller hâlâ bekleniyor":"Kontroller yenilendi")})};
+ const saveProject=()=>act("save",async()=>{const b={...form,repo:String(form.repo||"").trim(),...(isAdm?{workflows:String(form.workflowsText||"").split(/[\s,]+/).filter(Boolean)}:{auto_deploy:false})};delete b.workflowsText;const j=form.id?await api("PATCH","/api/agent/projects/"+form.id,b):await api("POST","/api/agent/projects",b);setForm(null);setPid(j.project.id);await load();dispatchEvent(new CustomEvent("gm:agent-projects-refresh"));toast("Proje kaydedildi")});
  const deleteProject=proj=>act("del",async()=>{if(!proj?.id||!confirm((proj.repo||proj.title||"Bu proje")+" bağlantısı ve oturum geçmişi kaldırılsın mı? GitHub deposu silinmez."))return;await api("DELETE","/api/agent/projects/"+encodeURIComponent(proj.id));setForm(f=>f?.id===proj.id?null:f);if(run?.project_id===proj.id)setRun(null);setNewKey("");await load();dispatchEvent(new CustomEvent("gm:agent-projects-refresh"));toast((proj.repo||proj.title)+" kaldırıldı")});
  const mkKey=()=>act("key",async()=>{if(p.has_key&&!confirm("Yeni anahtar oluşturulursa eskisi çalışmaz. Devam?"))return;const j=await api("POST","/api/agent/projects/"+pid+"/key");setNewKey(j.key);load()});
  const dropLesson=id=>act("l"+id,async()=>{await api("DELETE","/api/agent/lessons/"+id);setLessons(x=>x.filter(l=>l.id!==id))});
@@ -946,57 +955,66 @@ function CodeAgent({toast,auth,models,go}){
  const result=events.findLast(e=>e.t==="result");
  const activities=useMemo(()=>[...events.filter(e=>e.t==="activity").map(e=>e.event),...(result?.activities||[])]
   .filter(e=>e?.runId===run?.id&&!e.id?.endsWith(":outcome")).reduce(upsertActivity,[]),[events,result,run?.id]);
- if(!auth.user?.admin)return html`<section><h1 class="agent-heading"><${Icon} n="gitmappAgent" s=${32}/>Kod Ajanı</h1><p class="sub">Bu sayfa yalnızca yönetici içindir.</p></section>`;
+ if(!auth.user)return html`<section><h1 class="agent-heading"><${Icon} n="gitmappAgent" s=${32}/>Kod Ajanı</h1><p class="sub">Kendi GitHub depolarınızda Kod Ajanını kullanmak için giriş yapın.</p></section>`;
  if(!d)return html`<section><h1 class="agent-heading"><${Icon} n="gitmappAgent" s=${32}/>Kod Ajanı</h1><p role="status">Yükleniyor…</p></section>`;
  const grouped=kaGroups(events.filter(e=>e.t!=="activity"));
  const running=run?.status==="running",waiting=run?.status==="waiting",activeStep=running&&!run.cancelRequested?currentActivity(activities):null;
  const statusLabel=run?.cancelRequested?"Durdurma isteği gönderildi":waiting?"Onayın veya yönlendirmen bekleniyor":running?activeStep?.text||"Sıradaki adım hazırlanıyor":null;
+ const diffs=Array.isArray(result?.diffs)?result.diffs:events.findLast(e=>e.t==="pr"&&Array.isArray(e.diffs))?.diffs||[];
+ const diffStats=result?.diffStats||events.findLast(e=>e.t==="pr"&&e.diffStats)?.diffStats||null;
  return html`<section class="depo kodajan" data-agent-state=${running&&!run.cancelRequested?"running":run?.status==="done"?"done":undefined}>
-  <div class="depo-top"><div class="depo-h"><div><h1 class="agent-heading"><${Icon} n="gitmappAgent" s=${32}/>Kod Ajanı</h1><p class="sub">Ne geliştirmek istediğini anlat. Ajan ayrı dalda değişiklik hazırlar, PR açar ve testleri izler. Uygulama içinden açılan geliştirme oturumlarında yayın, ayrı onay ister.</p></div>
-   <div class="ka-row"><${DotButton} project=${pid}/><button class="btn ghost" onClick=${()=>setForm({repo:"",branch:"main",title:"",test_check:"verify",deploy_workflow:"",workflowsText:"",auto_deploy:false})}><${Icon} n="plus" s=${15}/> Proje bağla</button></div></div></div>
-  ${form&&html`<div class="box ka-form"><b>${form.id?"Projeyi düzenle":"Proje bağla (Full Connect)"}</b>
+  <div class="depo-top"><div class="depo-h"><div><h1 class="agent-heading"><${Icon} n="gitmappAgent" s=${32}/>Kod Ajanı</h1><p class="sub">Bağlı GitHub deponuzda salt okunur soru sorun veya ayrı dalda değişiklik ve PR hazırlayın. Aynı anda en fazla 3 paralel görev çalıştırılabilir.</p></div>
+   <div class="ka-row">${activeRuns.length>0&&html`<span class="chip on" role="status" aria-live="polite">${activeRuns.length}/3 aktif görev</span>`}<${DotButton} project=${pid}/><button class="btn ghost" onClick=${()=>setForm({repo:"",branch:"main",title:"",test_check:"verify",deploy_workflow:"",workflowsText:"",auto_deploy:false})}><${Icon} n="plus" s=${15}/> Proje bağla</button></div></div></div>
+  ${form&&html`<div class="box ka-form"><b>${form.id?"Projeyi düzenle":"Proje bağla"}</b>
    <label>GitHub deposu<input class="in" placeholder="kullanici/proje" value=${form.repo} onInput=${e=>setForm({...form,repo:e.target.value.trim()})}/></label>
-   <label>Ad<input class="in s" placeholder="Ecza B2B · Oti" value=${form.title} onInput=${e=>setForm({...form,title:e.target.value})}/></label>
+   <label>Ad<input class="in s" placeholder="Örn: Ürün Paneli" value=${form.title} onInput=${e=>setForm({...form,title:e.target.value})}/></label>
    <label>Dal<input class="in s" value=${form.branch} onInput=${e=>setForm({...form,branch:e.target.value})}/></label>
    <label>PR test kontrolünün adı<input class="in s" placeholder="verify" value=${form.test_check} onInput=${e=>setForm({...form,test_check:e.target.value})}/></label>
-   <label>Yayın iş akışı<input class="in s" placeholder="deploy-vps.yml" value=${form.deploy_workflow} onInput=${e=>setForm({...form,deploy_workflow:e.target.value.trim()})}/></label>
-   <label>Sunucu/DB iş akışları (izin listesi)<input class="in s" placeholder="db-inspect.yml, oti-check.yml" value=${form.workflowsText} onInput=${e=>setForm({...form,workflowsText:e.target.value})}/></label>
+   ${isAdm&&html`<label>Yayın iş akışı<input class="in s" placeholder="deploy-vps.yml" value=${form.deploy_workflow} onInput=${e=>setForm({...form,deploy_workflow:e.target.value.trim()})}/></label>`}
+   ${isAdm&&html`<label>Sunucu/DB iş akışları (izin listesi)<input class="in s" placeholder="db-check.yml, status-check.yml" value=${form.workflowsText} onInput=${e=>setForm({...form,workflowsText:e.target.value})}/></label>`}
    ${form.id&&html`<label>Projeye özel GitHub anahtarı (isteğe bağlı)<input class="in s" type="password" autocomplete="off" placeholder="boş: hesabındaki GitHub bağlantısı" onInput=${e=>setForm({...form,token:e.target.value})}/></label>`}
-   <label class="ka-check"><input type="checkbox" checked=${form.auto_deploy} onChange=${e=>setForm({...form,auto_deploy:e.target.checked})}/> Testler geçerse kendisi birleştirip yayınlasın</label>
-   <div class="ka-row"><button type="button" class="btn" disabled=${busy==="save"||!/^[\w.-]+\/[\w.-]+$/.test(String(form.repo||"").trim())} onClick=${saveProject}>Kaydet</button><button type="button" class="btn ghost" onClick=${()=>setForm(null)}>Vazgeç</button>${form.id&&html`<button type="button" class="btn ghost s" disabled=${running||waiting||busy==="del"} onClick=${()=>deleteProject(form)}><${Icon} n="trash" s=${13}/> Projeyi kaldır</button>`}</div></div>`}
-  ${!d.projects.length?html`<div class="box depo-empty"><${Icon} n="bot" s=${28}/><b>Henüz bağlı proje yok</b><span>Örnek: <code>kullanici/proje</code> · test: <code>verify</code> · yayın: <code>deploy-vps.yml</code></span></div>`:html`
+   ${isAdm&&html`<label class="ka-check"><input type="checkbox" checked=${form.auto_deploy} onChange=${e=>setForm({...form,auto_deploy:e.target.checked})}/> Testler geçerse kendisi birleştirip yayınlasın</label>`}
+   <div class="ka-row"><button type="button" class="btn" disabled=${busy==="save"||!/^[\w.-]+\/[\w.-]+$/.test(String(form.repo||"").trim())} onClick=${saveProject}>Kaydet</button><button type="button" class="btn ghost" onClick=${()=>setForm(null)}>Vazgeç</button>${form.id&&html`<button type="button" class="btn ghost s" disabled=${activeRuns.some(r=>r.project_id===form.id)||busy==="del"} onClick=${()=>deleteProject(form)}><${Icon} n="trash" s=${13}/> Projeyi kaldır</button>`}</div></div>`}
+  ${!d.projects.length?html`<div class="box depo-empty"><${Icon} n="bot" s=${28}/><b>Henüz bağlı proje yok</b><span>Örnek: <code>kullanici/proje</code> · test: <code>verify</code></span></div>`:html`
   <div class="ka-grid">
    <div class="ka-main">
-    <div class="depo-tabs" role="tablist">${d.projects.map(x=>{const dupTitle=d.projects.some(y=>y.id!==x.id&&y.title===x.title);return html`<button key=${x.id} role="tab" aria-selected=${x.id===pid} class=${"chip"+(x.id===pid?" on":"")} disabled=${running||waiting||!!busy} onClick=${()=>{if(x.id!==pid){setModelPicker(false);setPid(x.id);setRun(null);setNewKey("")}}}><${Icon} n="github" s=${14}/> ${dupTitle&&x.repo?x.title+" ("+x.repo+")":x.title}</button>`})}</div>
+    <div class="depo-tabs" role="tablist">${d.projects.map(x=>{const dupTitle=d.projects.some(y=>y.id!==x.id&&y.title===x.title);return html`<button key=${x.id} role="tab" aria-selected=${x.id===pid} class=${"chip"+(x.id===pid?" on":"")} disabled=${!!busy} onClick=${()=>{if(x.id!==pid){setModelPicker(false);setPid(x.id);setRun(null);setNewKey("")}}}><${Icon} n="github" s=${14}/> ${dupTitle&&x.repo?x.title+" ("+x.repo+")":x.title}</button>`})}</div>
     ${p&&html`<div class="ka-target-meta sub">${p.auto_deploy?"Testler geçerse canlıya alır":"PR açar, birleştirme sende"} · ${p.repo} · Temel dal: ${p.branch}</div>`}
     ${modelPicker&&html`<${ModelPicker} anchor=${modelPicker?.anchor||document.querySelector(".ka-prompt .model-choice-button")} models=${models} auth=${auth} sel=${modelChoice0} setSel=${chooseAgentModel} close=${()=>setModelPicker(false)} platformOnly=${true}/>`}
-    <label class="ka-expertise"><input type="checkbox" checked=${autoExpertise} onChange=${e=>setAutoExpertise(e.target.checked)}/> Göreve uygun uzmanlıkları seç</label>
-    <div class="ka-prompt workspace-prompt"><div class="prompt-editor"><${GhostTA} className="prompt-one-line" complete=${false} rows="1" wrap="soft" aria-label="Görev" placeholder=${"Ne geliştirelim? Örn: Oti vitrin incelemesine ürün fotoğrafı eksik ürünlerin listesini ekle."} value=${task} set=${setTask} onKeyDown=${e=>{if((e.metaKey||e.ctrlKey)&&e.key==="Enter"&&task.trim().length>7)start()}}/>
-     <${PromptControls} model=${html`<${ModelChoiceButton} auth=${auth} choice=${modelChoice0} catalog=${models.data} compact=${true} expanded=${!!modelPicker} open=${e=>setModelPicker(current=>current?false:{anchor:e.currentTarget})} disabled=${!!busy||running||waiting}/>`} sendLabel="Görevi başlat" disabled=${task.trim().length<8||busy==="run"||run?.status==="running"||run?.status==="waiting"} onSend=${start}/></div></div>
-    ${run&&html`<div class="ka-run" key=${run.id}><div class="ka-runh"><b>${run.task}</b>${run.target&&html`<span class="sub">Çalışma hedefi · ${run.target.repo} · ${run.target.branch} · İstenen model: ${run.target.requestedModel||"Otomatik"}</span>`}${run.model&&html`<span class="sub" title=${run.model}>Yanıt modeli · ${run.model}</span>`}
+    <div class="ka-row" style=${{marginTop:"4px",justifyContent:"space-between",flexWrap:"wrap"}}>
+     <div class="ka-row" style=${{marginTop:0}} role="group" aria-label="Çalışma kipi">
+      <button type="button" class=${"chip"+(mode==="code"?" on":"")} aria-pressed=${mode==="code"} onClick=${()=>setMode("code")}><${Icon} n="branch" s=${13}/> Kodla</button>
+      <button type="button" class=${"chip"+(mode==="ask"?" on":"")} aria-pressed=${mode==="ask"} onClick=${()=>setMode("ask")}><${Icon} n="eye" s=${13}/> Sor</button>
+     </div>
+     <label class="ka-expertise" style=${{margin:0}}><input type="checkbox" checked=${autoExpertise} onChange=${e=>setAutoExpertise(e.target.checked)}/> Göreve uygun uzmanlıkları seç</label>
+    </div>
+    <div class="ka-prompt workspace-prompt"><div class="prompt-editor"><${GhostTA} className="prompt-one-line" complete=${false} rows="1" wrap="soft" aria-label="Görev" placeholder=${mode==="ask"?"Depo hakkında ne öğrenmek istersin? Örn: Oturum doğrulama hangi dosyada yapılıyor?":"Ne geliştirelim? Örn: Profil sayfasına bildirim tercihleri sekmesini ekle."} value=${task} set=${setTask} onKeyDown=${e=>{if((e.metaKey||e.ctrlKey)&&e.key==="Enter"&&task.trim().length>=8)start()}}/>
+     <${PromptControls} model=${html`<${ModelChoiceButton} auth=${auth} choice=${modelChoice0} catalog=${models.data} compact=${true} expanded=${!!modelPicker} open=${e=>setModelPicker(current=>current?false:{anchor:e.currentTarget})} disabled=${!!busy}/>`} sendLabel=${mode==="ask"?"Soruyu gönder":"Görevi başlat"} disabled=${task.trim().length<8||busy==="run"||activeRuns.length>=3} onSend=${start}/></div></div>
+    ${run&&html`<div class="ka-run" key=${run.id}><div class="ka-runh"><b>${run.mode==="ask"?"[Sor] ":""}${run.task}</b>${run.target&&html`<span class="sub">Çalışma hedefi · ${run.target.repo} · ${run.target.branch} · İstenen model: ${run.target.requestedModel||"Otomatik"}</span>`}${run.model&&html`<span class="sub" title=${run.model}>Yanıt modeli · ${run.model}</span>`}
      ${(running||waiting)&&html`<button type="button" class="btn g s" disabled=${!!run.cancelRequested||busy==="cancel"} onClick=${cancel}><${Icon} n="stop" s=${14}/> Durdur</button>`}
     </div>
      <${WorkTrail} run=${{id:"ka:"+run.id,source:"Kod Ajanı",title:run.task,context:[run.target?.repo||p?.repo,run.target?.branch].filter(Boolean).join(" · "),
       entries:activities.filter(showActivity),running:!!(running&&!run.cancelRequested),stopped:run.status==="cancelled",
       failed:["failed","gave_up","deploy_failed"].includes(result?.status),waiting:!!(waiting||run.cancelRequested||result?.status==="waiting_ci"),
-      label:statusLabel||KA_ST[run.status]?.[0],result:[result?.error||result?.reason,result?.note].filter(Boolean).join(" "),
+      label:statusLabel||KA_ST[result?.status==="answered"?"answered":run.status]?.[0],result:[result?.error||result?.reason,result?.note].filter(Boolean).join(" "),
       links:result?.pr?.url?[{label:"PR #"+result.pr.number+" aç",url:result.pr.url}]:[]}}/>
      ${statusLabel&&(running||waiting?html`<${RunningTaskDock} statusRole=${true} tasks=${activities.filter(e=>e.status==="running"&&showActivity(e)).map(e=>({id:e.id,label:e.text,detail:e.detail||"",command:e.meta?.command||e.detail||e.text,tool:e.tool||"code"}))} label=${statusLabel} command=${activeStep?.meta?.command||activeStep?.detail||statusLabel} metaText=${(activeStep?.meta?.command||activeStep?.detail)&&((activeStep?.meta?.command||activeStep?.detail)!==statusLabel)?statusLabel:""} cancelling=${!!run.cancelRequested||busy==="cancel"} onStop=${cancel}/>`:html`<${ConversationWorkStatus} label=${statusLabel} icon=${activeStep?activityIcon(activeStep.tool):waiting?"clock":"dot"} running=${running&&!run.cancelRequested}/>`)}
      ${!result&&!statusLabel&&html`<${ConversationWorkStatus} label=${KA_ST[run.status]?.[0]||"Çalışma kaydı açılıyor"} icon="clock" running=${false}/>`}
      ${run.status==="waiting"&&run.questions&&html`<${KaQuestions} qs=${run.questions} busy=${busy==="ans"||!!run.cancelRequested} onSend=${answer}/>`}
-     ${result&&html`<div class=${"ka-result "+(KA_ST[run.status]?.[1]||"")}><b>${{deployed:"Canlıya alındı",merged:"Birleştirildi",pr_ready:"PR hazır, testler geçti",waiting_ci:"PR açık · kontroller bekleniyor",failed:"Tamamlanamadı",gave_up:"Ajan durdu",cancelled:"Durduruldu",deploy_failed:"Yayın başarısız"}[result.status]||result.status}</b>${(result.error||result.reason)&&html`<span>${result.error||result.reason}</span>`}${result.note&&html`<span>${result.note}</span>`}${result.pr&&html` <a href=${result.pr.url} target="_blank" rel="noopener">PR #${result.pr.number}</a>`}<${ConversationVerification} verification=${result.verification}/>${run.status==="waiting_ci"&&result.pr?.sha&&html`<button type="button" class="btn g s" disabled=${!!busy} onClick=${recheck}>${busy==="recheck"?"Kontroller yenileniyor…":"Kontrolleri yenile"}</button>`}</div>`}
+     ${result&&html`<div class=${"ka-result "+(KA_ST[result.status==="answered"?"answered":run.status]?.[1]||"")}><b>${{answered:"Analiz yanıtı hazır",deployed:"Canlıya alındı",merged:"Birleştirildi",pr_ready:"PR hazır, testler geçti",waiting_ci:"PR açık · kontroller bekleniyor",failed:"Tamamlanamadı",gave_up:"Ajan durdu",cancelled:"Durduruldu",deploy_failed:"Yayın başarısız"}[result.status]||result.status}</b>${result.answer&&html`<p style=${{whiteSpace:"pre-wrap",marginTop:"8px"}}>${result.answer}</p>`}${Array.isArray(result.suggestions)&&result.suggestions.length>0&&html`<ul style=${{marginTop:"6px",paddingLeft:"18px"}}>${result.suggestions.map((sg,idx)=>html`<li key=${idx}>${sg}</li>`)}</ul>`}${(result.error||result.reason)&&html`<span>${result.error||result.reason}</span>`}${result.note&&html`<span>${result.note}</span>`}${result.pr&&html` <a href=${result.pr.url} target="_blank" rel="noopener">PR #${result.pr.number}</a>`}${result.status!=="answered"&&html`<${ConversationVerification} verification=${result.verification}/>`}${run.status==="waiting_ci"&&result.pr?.sha&&html`<button type="button" class="btn g s" disabled=${!!busy} onClick=${recheck}>${busy==="recheck"?"Kontroller yenileniyor…":"Kontrolleri yenile"}</button>`}</div>`}
+     ${diffs.length>0&&html`<details class="ka-debug ka-diffs" open><summary>Değişiklikler (Diff) · ${diffStats?.files??diffs.length} dosya · +${diffStats?.additions??0} −${diffStats?.deletions??0}</summary>${diffs.map(df=>html`<div key=${df.path} class="ka-diff-file" style=${{marginTop:"8px"}}><div class="ka-row" style=${{marginTop:0,justifyContent:"space-between"}}><code>${df.path}</code><small>${df.status==="added"?"Yeni":"Düzenlendi"} · +${df.additions} −${df.deletions}</small></div><pre style=${{overflowX:"auto",maxHeight:"280px",fontSize:"var(--text-xs,12px)"}}>${df.preview}</pre></div>`)}</details>`}
      ${result?.expertise&&html`<details class="ka-debug"><summary>Uzmanlık kaynakları · ${result.expertise.selection===false?"Kapalı":result.expertise.skills.length+" beceri"}</summary><ul>${result.expertise.skills.map(skill=>html`<li key=${skill.id}>${/^https:\/\//.test(skill.source)?html`<a href=${skill.source} target="_blank" rel="noopener">${skill.id}</a>`:skill.id}${skill.research.length>0&&html` · ${skill.research.length} incelenmiş kaynak`}</li>`)}</ul>${result.expertise.omitted.length>0&&html`<p>Bütçeye sığmayanlar: ${result.expertise.omitted.join(", ")}</p>`}</details>`}
      ${(activities.length>0||grouped.some(e=>["group","say","step","answers"].includes(e.t)))&&html`<details class="ka-debug"><summary>İşlem ayrıntıları</summary><${ConversationActivity} events=${activities.filter(event=>!waiting||event.status!=="waiting")} omit=${activeStep} running=${running||waiting} stopped=${run.status==="cancelled"}/><div class="ka-flow">${grouped.map((e,i)=>e.t==="group"?html`<${KaGroup} key=${i} g=${e}/>`:e.t==="say"?html`<p key=${i} class="ka-say">${e.text}</p>`:e.t==="step"?html`<div key=${i} class=${"ka-line ka-"+e.kind}><${Icon} n=${KA_KIND[e.kind]?.[0]||"dot"} s=${14}/><span>${e.text}</span>${e.detail&&/^https?:/.test(e.detail)?html`<a href=${e.detail} target="_blank" rel="noopener">Aç</a>`:e.detail?html`<details><summary>Günlük</summary><pre>${e.detail}</pre></details>`:""}</div>`:e.t==="answers"?html`<div key=${i} class="ka-line"><${Icon} n="check" s=${14}/><span>Yanıtların · ${Object.values(e.answers).join(" · ")}</span></div>`:null)}</div></details>`}
     </div>`}
-    ${runs.length>0&&html`<details class="ka-hist"><summary>Son çalıştırmalar</summary>${runs.slice(0,8).map(r=>html`<button key=${r.id} class="ka-h" disabled=${running||waiting||!!busy} onClick=${()=>openRun(r)}><em class=${"ka-st "+(KA_ST[r.status]?.[1]||"")}>${KA_ST[r.status]?.[0]||r.status}</em><span>${r.task}</span><small>${r.source==="oti"?"Oti · ":""}${r.created}</small></button>`)}</details>`}
+    ${runs.length>0&&html`<details class="ka-hist" open=${activeRuns.length>0}><summary>Son çalıştırmalar${activeRuns.length>0?" · "+activeRuns.length+" aktif":""}</summary>${runs.slice(0,12).map(r=>html`<button key=${r.id} class=${"ka-h"+(run?.id===r.id?" on":"")} onClick=${()=>openRun(r)}><em class=${"ka-st "+(KA_ST[r.result?.status==="answered"?"answered":r.status]?.[1]||"")}>${KA_ST[r.result?.status==="answered"?"answered":r.status]?.[0]||r.status}</em><span>${r.mode==="ask"?"[Sor] ":""}${r.task}</span><small>${r.source==="oti"?"Oti · ":""}${r.created}</small></button>`)}</details>`}
    </div>
    <details class="ka-side"><summary>Proje bağlantısı ve öğrenilenler</summary>
-    <div class="box"><div class="ka-row"><b>Full Connect</b><div class="ka-row" style=${{marginTop:0}}><button type="button" class="btn ghost s" onClick=${()=>setForm({...p,workflowsText:(p.workflows||[]).join(", ")})}><${Icon} n="sliders" s=${13}/> Ayarlar</button><button type="button" class="btn ghost s" disabled=${running||waiting||busy==="del"} onClick=${()=>deleteProject(p)}><${Icon} n="trash" s=${13}/> Projeyi kaldır</button></div></div>
+    <div class="box"><div class="ka-row"><b>Proje bağlantısı</b><div class="ka-row" style=${{marginTop:0}}><button type="button" class="btn ghost s" onClick=${()=>setForm({...p,workflowsText:(p.workflows||[]).join(", ")})}><${Icon} n="sliders" s=${13}/> Ayarlar</button><button type="button" class="btn ghost s" disabled=${activeRuns.some(r=>r.project_id===p.id)||busy==="del"} onClick=${()=>deleteProject(p)}><${Icon} n="trash" s=${13}/> Projeyi kaldır</button></div></div>
      ${!conn?html`<p class="sub">Bağlantılar denetleniyor…</p>`:conn.items.map(x=>html`<div key=${x.id} class=${"ka-conn "+x.status}><i></i><span>${x.msg}</span></div>`)}
-     <div class="ka-row"><button class="btn ghost s" disabled=${busy==="key"} onClick=${mkKey}><${Icon} n="link" s=${13}/> ${p?.has_key?"Oti anahtarını yenile":"Oti'ye bağla (anahtar)"}</button></div>
-     ${newKey&&html`<p class="ka-key"><code>${newKey}</code><br/><small>Bir kez gösterilir. Yalnızca bu projeye gönderim yapan eski proje anahtarıdır (<code>gma_…</code>).</small></p>`}
-     <p class="sub">Merkezi yetki, onay ve canlı sinyal için <b>Ajan Filosu anahtarı (gfa_…)</b> önerilir.</p>
-     <div class="ka-row"><button type="button" class="btn s" onClick=${()=>{if(go)go("filo");else location.hash="#filo"}}><${Icon} n="key" s=${13}/> Ajan Filosu anahtarı (gfa_…) oluştur</button></div></div>
+     ${isAdm&&html`<div class="ka-row"><button class="btn ghost s" disabled=${busy==="key"} onClick=${mkKey}><${Icon} n="link" s=${13}/> ${p?.has_key?"Oti anahtarını yenile":"Oti'ye bağla (anahtar)"}</button></div>`}
+     ${isAdm&&newKey&&html`<p class="ka-key"><code>${newKey}</code><br/><small>Bir kez gösterilir. Yalnızca bu projeye gönderim yapan eski proje anahtarıdır (<code>gma_…</code>).</small></p>`}
+     ${isAdm&&html`<p class="sub">Merkezi yetki, onay ve canlı sinyal için <b>Ajan Filosu anahtarı (gfa_…)</b> önerilir.</p>`}
+     ${isAdm&&html`<div class="ka-row"><button type="button" class="btn s" onClick=${()=>{if(go)go("filo");else location.hash="#filo"}}><${Icon} n="key" s=${13}/> Ajan Filosu anahtarı (gfa_…) oluştur</button></div>`}</div>
     <div class="box"><b>Öğrendikleri (${lessons.length})</b>${!lessons.length?html`<p class="sub">Testlerden, yayınlardan ve ajanın kendi notlarından dersler burada birikir ve sonraki işlerde kullanılır.</p>`:html`<ul class="ka-lessons">${lessons.slice(0,20).map(l=>html`<li key=${l.id}><span>${l.text}</span><small>${l.source}</small><button class="ka-x" aria-label="Dersi sil" onClick=${()=>dropLesson(l.id)}><${Icon} n="x" s=${12}/></button></li>`)}</ul>`}</div>
    </details>
   </div>`}
@@ -1926,6 +1944,7 @@ function cpSessNote(account,scope,msgs,status,visible,awaitingTool){
  const finished=prev?.status==="running"&&status!=="running";
  const unread=status==="running"?false:finished?(status==="done"||status==="error")&&(!visible||document.hidden):!!prev?.unread;
  sessPut(account,{key,kind:"chat",ws:{kind:"chat",id:"chat",label:"Asistan"},
+  ...(prev?.projectId?{projectId:prev.projectId,projectName:prev.projectName||""}:{}),
   name:prev?.named?prev.name:scShort(first.content,46),
   prompt:String(msgs.findLast(m=>m.role==="user")?.content||"").slice(0,80),
   status,unread,awaitingTool:awaitingTool||null,at:Date.now()});
@@ -2133,7 +2152,7 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,canonicalActi
  function startListen(){
   stopAll();R.current.voice=false;setVoice(false);
   window.GitmappDotAudio?.unlock?.();
-  dispatchEvent(new CustomEvent("gm:dot-open",{detail:{autoVoice:true}}));
+  dispatchEvent(new CustomEvent("gm:dot-open",{detail:{inlineCall:true,autoVoice:true}}));
  }
  function stopListen(){
   clearTimeout(retryMic.current);
@@ -2398,7 +2417,8 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,canonicalActi
    }
    const mrLatest=window.GitmappMultiRepo?.store?.getState?.()||liveMr;
    const routedActive=detectedRouting?.detectedRepo||mrLatest?.activeRepo||"";
-   const j=await apiStream("/api/ai/copilot",{...(selected?{mode:"sohbet",caps:false}:{}),messages:(()=>{let k=next.length-1;for(let i=next.length-2;i>=0;i--){if(next[i].role!=="user")continue;if(next[i].pj===pj)k=i;else break}return next.slice(k)})().filter(m=>!m.err||m.partial).slice(-16).map(m=>({role:m.role,content:m.err&&m.partial?m.partial+"\n(Önceki yanıt bu noktada kesildi.)":m.stopped?m.content+"\n(Yanıt kullanıcı tarafından durduruldu.)":m.role==="assistant"?(m.raw||m.content):quotedMessage(m)})),context:dotTurn&&gs0.scope===scope?{projeNotu:conversationTools.withoutCredentials(gs0.projectNote?.()||""),...R.current.ctx()}:R.current.ctx(),workspaceRepos:mrLatest?.repos||[],activeRepo:routedActive,repoRouting:detectedRouting||mrLatest?.routing||null,...(gs0.acik&&gs0.scope===scope?{settings:{skills:gs0.conversationSkillIds,reasoningEffort:gs0.ayarlar?.reasoningEffort}}:{}),...(chosen?{provider:chosen.provider,model:chosen.model,modelLocked:!chosen.autoModel&&!!chosen.model}:{}),voice:!!R.current.voice,images:att.filter(a=>a.kind==="img").map(a=>a.data),files:att.filter(a=>a.kind==="file").map(a=>({name:a.name,text:a.text}))},d=>{if(!active()||request.signal.aborted)return;if(!first){first=Date.now();setRun0(r=>r&&{...r,think:thk()})}acc+=d;setLive(acc)},request.signal,(phase,event)=>{if(!active()||request.signal.aborted)return;
+   const activeProjectId=sessList(auth.user?.id||"guest").find(x=>x.key==="chat:"+scope)?.projectId||R.current.ctx()?.studyo?.projectId||undefined;
+   const j=await apiStream("/api/ai/copilot",{...(selected?{mode:"sohbet",caps:false}:{}),projectId:activeProjectId,messages:(()=>{let k=next.length-1;for(let i=next.length-2;i>=0;i--){if(next[i].role!=="user")continue;if(next[i].pj===pj)k=i;else break}return next.slice(k)})().filter(m=>!m.err||m.partial).slice(-16).map(m=>({role:m.role,content:m.err&&m.partial?m.partial+"\n(Önceki yanıt bu noktada kesildi.)":m.stopped?m.content+"\n(Yanıt kullanıcı tarafından durduruldu.)":m.role==="assistant"?(m.raw||m.content):quotedMessage(m)})),context:dotTurn&&gs0.scope===scope?{projeNotu:conversationTools.withoutCredentials(gs0.projectNote?.()||""),...R.current.ctx()}:R.current.ctx(),workspaceRepos:mrLatest?.repos||[],activeRepo:routedActive,repoRouting:detectedRouting||mrLatest?.routing||null,...(gs0.acik&&gs0.scope===scope?{settings:{skills:gs0.conversationSkillIds,reasoningEffort:gs0.ayarlar?.reasoningEffort}}:{}),...(chosen?{provider:chosen.provider,model:chosen.model,modelLocked:!chosen.autoModel&&!!chosen.model}:{}),voice:!!R.current.voice,images:att.filter(a=>a.kind==="img").map(a=>a.data),files:att.filter(a=>a.kind==="file").map(a=>({name:a.name,text:a.text}))},d=>{if(!active()||request.signal.aborted)return;if(!first){first=Date.now();setRun0(r=>r&&{...r,think:thk()})}acc+=d;setLive(acc)},request.signal,(phase,event)=>{if(!active()||request.signal.aborted)return;
     if(phase==="web-research"){presentWebResearch(event);return}
     if(phase==="execution"){
      const confirmed=event?.reportedModel||event?.actual?.model;
@@ -2471,7 +2491,7 @@ function CopilotThread({modelPreference,health,scope,scopeOverride,canonicalActi
    onVerify=${()=>dotAction({t:"kontrol"})} onPublish=${()=>{if(!auth.user)dot.openAccount();else if(dotProject?.repo){endDot();workspaceAction("versions")}else dotAction({t:"yayinla"})}}
    pending=${busy||dotWork} account=${auth.user?.id} isAdmin=${!!auth.user?.admin} openAccount=${dot.openAccount}
    openConnector=${dot.openConnector} showDomain=${!!health?.domain}
-   openRealtime=${()=>{endDot();dispatchEvent(new CustomEvent("gm:dot-open"))}}
+   openRealtime=${()=>{endDot();window.GitmappDotAudio?.unlock?.();dispatchEvent(new CustomEvent("gm:dot-open",{detail:{inlineCall:true,autoVoice:true}}))}}
    openStage=${auth.user?.admin?(view,focusId)=>{endDot();dispatchEvent(new CustomEvent("gm:dot-stage",{detail:{view:view||"ozet",focusId:focusId||null}}))}:null}
    openFactory=${()=>{endDot();location.hash="#dot-fabrika"}}
    initialAdvanced=${!!dot.advanced} initialLayout=${dot.layout||"orbit"} initialWindow=${dot.window||""} initialFocus=${!!dot.focus}
@@ -2551,7 +2571,7 @@ ${cpQueue.length>0&&html`<${QueuedMessagesDock} items=${cpQueue} busy=${busy} pa
     }}/>
     <textarea ref=${taRef} aria-label="Asistana mesaj" class="prompt-multiline" rows="1" wrap="soft" enterKeyHint="send" onPaste=${e=>{const imgs=window.GitmappMultiRepo?.extractPastedImages?window.GitmappMultiRepo.extractPastedImages(e.clipboardData):[];const raw=[...(e.clipboardData?.files||[])];const merged=[...imgs];for(const f of raw){if(!merged.some(m=>m.name===f.name&&m.size===f.size&&m.type===f.type))merged.push(f)}if(merged.length){e.preventDefault();addCpFiles(merged)}}} value=${t} placeholder=${voice?"Konuş ya da yaz…":msgs.length?"Devam et…":"Bir şey sor…"} onInput=${e=>setT(e.target.value)} onKeyDown=${key}></textarea>
     <${PromptControls}
-     model=${html`<${ModelChoiceButton} auth=${auth} choice=${billing} catalog=${models.data} compact=${true} expanded=${!!modelPicker?.anchor} open=${event=>setModelPicker(current=>current?false:{anchor:event.currentTarget})} disabled=${busy||!!studio.calisiyor}/>`} mic=${()=>{stopAll();window.GitmappDotAudio?.unlock?.();dispatchEvent(new CustomEvent("gm:dot-open",{detail:{autoVoice:true,enterCallStage:true}}))}} listening=${false} voiceLabel="Oti ile konuş" liveDot=${false} buttonClass="cp-send"
+     model=${html`<${ModelChoiceButton} auth=${auth} choice=${billing} catalog=${models.data} compact=${true} expanded=${!!modelPicker?.anchor} open=${event=>setModelPicker(current=>current?false:{anchor:event.currentTarget})} disabled=${busy||!!studio.calisiyor}/>`} mic=${()=>{stopAll();window.GitmappDotAudio?.unlock?.();dispatchEvent(new CustomEvent("gm:dot-open",{detail:{inlineCall:true,autoVoice:true,enterCallStage:false}}))}} listening=${false} voiceLabel="Oti ile konuş" liveDot=${false} buttonClass="cp-send"
      flowState=${busy?(run0?.research?"searching":live?"working":"thinking"):(t.trim()?"typing":"idle")}
      flowLabel=${busy?(run0?.research?"Web kaynakları araştırılıyor…":live?"Yanıt yazılıyor…":"Düşünüyor…"):""}
      busy=${busy} dockStop=${!voice} disabled=${!t.trim()&&!cpAtt.length&&!quote} onSend=${send} onStop=${stopReply} stopLabel="Yanıtı durdur"/>
@@ -2619,12 +2639,13 @@ function GhImport({url,auto,review,close,auth,openAuth,toast,onStudio,models,go}
      ${rep.warnings.map((w,i)=>html`<div class="ghi-chk" key=${"w"+i}><${Icon} n="alert" s=${14} c="var(--spectrum-state-waiting)"/><span>${w}</span></div>`)}
      ${rep.external.length>0&&html`<div class="ghi-chk"><${Icon} n="globe" s=${14} c="#94a3b8"/><span>Dış kaynaklar: ${rep.external.join(", ")}</span></div>`}
      <small class="ghi-src">${rep.source}</small>`}
-    ${info&&(info.kind==="build"||info.pagesList.length>0||info.kind==="static"||review)&&html`<div class="ghi-sec">Kaynak</div><div class="ghi-opts">
+    ${(()=>{const importFailed=Boolean(err&&!res),hasServerWarn=Boolean(info&&(info.checks||[]).some(c=>/sunucu tarafı dosya/i.test(c.t||"")));return info&&(info.kind==="build"||info.pagesList.length>0||info.kind==="static"||review||importFailed||hasServerWarn)&&html`<div class="ghi-sec">Kaynak</div><div class="ghi-opts">
+     ${auth?.user?.admin&&hasServerWarn&&R?.full&&html`<button class="ghi-opt" onClick=${()=>{try{sessionStorage.setItem("gm:codeAgentWantRepo",JSON.stringify({repo:R.full,branch:R.ref||"main"}))}catch{}close();go&&go("kod-ajani")}}><${Icon} n="code" s=${15}/><span><b>Kod Ajanı'nda aç</b><small>Çok dosyalı sunucu deposunu ayrı dal ve PR ile geliştir</small></span></button>`}
      ${info.kind!=="build"&&html`<label class="ghi-sel"><span>Sayfa</span><select value=${entry||""} onChange=${e=>{setEntry(e.target.value);doImport("repo",e.target.value,info)}}>${[info.entry,...info.pagesList].filter(Boolean).map(p=>html`<option key=${p}>${p}</option>`)}</select></label>`}
      ${review&&(info.kind==="static"||info.kind==="prebuilt")&&!res&&html`<button class="ghi-opt" disabled=${!!busy} onClick=${()=>doImport("repo",entry,info)}><${Icon} n="eye" s=${15}/><span><b>Depodaki sayfayı önizle</b><small>${entry}</small></span></button>`}
      ${(info.pages||info.homepage)&&html`<button class="ghi-opt" disabled=${!!busy} onClick=${()=>doImport("live",null,info)}><${Icon} n="globe" s=${15}/><span><b>Yayındaki sürümü al</b><small>${(info.pages||info.homepage).replace(/^https?:\/\//,"")} · ücretsiz</small></span></button>`}
-     ${info.kind==="build"&&html`<button class="ghi-opt" disabled=${!!busy} onClick=${()=>convert()}><${Icon} n="wand" s=${15}/><span><b>Yapay zekâyla tek dosyaya dönüştür</b><small>Kaynak kod okunur, derlemesiz çalışan sürüm yazılır${per?" · ~"+per.credits+" kredi":""}</small></span></button>`}
-     ${review&&info.kind==="none"&&html`<button class="ghi-opt" disabled=${!!busy} onClick=${()=>convert(true)}><${Icon} n="wand" s=${15}/><span><b>Etkileşimli prototip oluştur</b><small>Depo yapısı ve belgelerden bir demo üretir${per?" · ~"+per.credits+" kredi":""}</small></span></button>`}</div>`}
+     ${(info.kind==="build"||(importFailed&&info.kind!=="none"))&&html`<button class="ghi-opt" disabled=${!!busy} onClick=${()=>convert()}><${Icon} n="wand" s=${15}/><span><b>Yapay zekâyla tek dosyaya dönüştür</b><small>Kaynak kod okunur, derlemesiz çalışan sürüm yazılır${per?" · ~"+per.credits+" kredi":""}</small></span></button>`}
+     ${((review&&info.kind==="none")||importFailed||hasServerWarn)&&html`<button class="ghi-opt" disabled=${!!busy} onClick=${()=>convert(true)}><${Icon} n="wand" s=${15}/><span><b>Etkileşimli prototip oluştur</b><small>Depo yapısı ve belgelerden bir demo üretir${per?" · ~"+per.credits+" kredi":""}</small></span></button>`}</div>`})()}
    </div>
    <div class="ghi-prev">
     <div class="ghi-pbar"><span>${busy==="import"?html`<span class="shimmer">Site birleştiriliyor…</span>`:busy==="convert"?html`<span class="shimmer">Yapay zekâ dönüştürüyor… ${(conv.length/1024).toFixed(1)} KB</span>`:res?"Canlı önizleme":"Önizleme"}</span><span style=${{flex:1}}></span>
@@ -2985,7 +3006,7 @@ function SquirrelGuide({run,toast}){
  const [voiceOn,setVoiceOn]=useState(()=>GS.voice!==false);
  function say(t){if(!t||!GS.voice)return Promise.resolve();setTalking(true);return VOX.say(t).finally(()=>setTalking(false))}
  function stopL(){const r=recRef.current;recRef.current=null;try{r&&r.abort()}catch(e){}setListen(false);setInterim("");window.dispatchEvent(new CustomEvent("gm:dot-voice-busy",{detail:{busy:false,source:"squirrel"}}))}
- function startL(){close();window.GitmappDotAudio?.unlock?.();dispatchEvent(new CustomEvent("gm:dot-open",{detail:{autoVoice:true}}))}
+ function startL(){close();window.GitmappDotAudio?.unlock?.();dispatchEvent(new CustomEvent("gm:dot-open",{detail:{inlineCall:true,autoVoice:true}}))}
  function talk(){startL()}
  async function ask(t,voice){if(!t||R.current.busy)return;if(!voice)stopL();const next=[...R.current.msgs,{role:"user",content:t}];setMsgs(next);setBusy(true);setTxt("");
   try{const kind=(window.__gmStudio||{}).tur||"app";const j=await api("POST","/api/ai/rehber",{messages:next.map(m=>({role:m.role,content:m.content})),kind});
@@ -3021,7 +3042,7 @@ function SquirrelGuide({run,toast}){
  const state=listen?"listen":busy?"think":talking?"talk":"";
  const togVoice=()=>{const v=!voiceOn;setVoiceOn(v);gsSet({voice:v});if(!v){VOX.stop();setTalking(false)}};
  return html`<div class="sqg-bg" onClick=${e=>{if(e.target===e.currentTarget)close()}}><div class="sqg2" role="dialog" aria-label="Oti">
-  <header class="sqg2-h"><${AsstOrb} s=${34} state=${state}/><span><b>Oti</b><small><i class=${state?"busy":""}></i>${AO_ST[state]}${phase==="talk"&&voiceOn?" · sesli":""}</small></span>
+  <header class="sqg2-h"><${AsstOrb} s=${34} state=${state}/><span><b>Sesli Asistan</b><small><i class=${state?"busy":""}></i>${AO_ST[state]}${phase==="talk"&&voiceOn?" · sesli":""}</small></span>
    <button type="button" class=${"sqg2-ib"+(voiceOn?" on":"")} onClick=${togVoice} title=${voiceOn?"Sesli yanıtı kapat":"Sesli yanıtı aç"} aria-pressed=${voiceOn}><${Icon} n=${voiceOn?"volume":"volumeX"} s=${17}/></button>
    <button type="button" class="sqg2-ib" onClick=${close} title="Kapat" aria-label="Kapat"><${Icon} n="x" s=${17}/></button></header>
   ${phase==="alert"&&html`<div class="sqg2-stage"><div ref=${flyRef}><${AsstOrb} s=${92} state=${state}/></div>
@@ -3193,9 +3214,9 @@ function NewSession({close,chats,myApps,auth,initial={},onStart,openGh,openAuth}
  return html`<div class="drawer ns-bg" onClick=${close}><section class="ns glass" role="dialog" aria-modal="true" aria-labelledby="ns-h" onClick=${e=>e.stopPropagation()} onKeyDown=${e=>{if(e.key==="Escape"){e.preventDefault();close()}}}>
   <header class="ns-head"><span class="ns-badge"><${EcosystemIcon} name="newchat" s=${20}/></span><div><h2 id="ns-h">Yeni çalışma</h2><p>Nerede çalışacağını seç: her çalışma kendi dalında ilerler, Geçmiş'te izlenir ve sekmeyi kapatsan da sunucuda kaydedilir.</p></div><button type="button" class="ib" aria-label="Kapat" onClick=${close}><${Icon} n="x" s=${16}/></button></header>
   <div class="ns-cards" role="radiogroup" aria-label="Başlangıç">
-   ${card("ayni","chats","Bu projede yeni çalışma",canSame?(chats.project.title||"Açık proje")+(chats.project.branch?" · "+chats.project.branch:""):"Önce Stüdyo'da bir proje aç",!canSame)}
-   ${card("bos","idea","Boş sayfa","Tertemiz yeni proje; ilk üretimde Gitmapp deposu oluşur")}
-   ${card("depo","environment","Bir depodan","Gitmapp projen ya da GitHub deposu")}
+   ${card("ayni","chats","Bu projede yeni sohbet",canSame?(chats.project.title||"Açık proje")+(chats.project.branch?" · "+chats.project.branch:"")+" · dosyalar ve kaynaklar korunur":"Önce Stüdyo'da bir proje aç",!canSame)}
+   ${card("bos","idea","Yeni proje","Tertemiz yeni proje; ilk üretimde Gitmapp deposu oluşur")}
+   ${card("depo","environment","Depodan proje başlat","Gitmapp projen ya da GitHub deposu")}
   </div>
   ${kind==="depo"&&html`<div class="ns-env" aria-label="Çalışma alanı seçimi">
    <div class="ns-env-top"><div class="ccpop-seg" role="tablist" aria-label="Depo kaynağı"><button type="button" role="tab" aria-selected=${tab==="gitmapp"} class=${tab==="gitmapp"?"on":""} onClick=${()=>setTab("gitmapp")}><${Icon} n="cloud" s=${13}/> Gitmapp</button><button type="button" role="tab" aria-selected=${tab==="github"} class=${tab==="github"?"on":""} onClick=${()=>setTab("github")}><${Icon} n="github" s=${13}/> GitHub</button></div>

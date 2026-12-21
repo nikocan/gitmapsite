@@ -97,6 +97,15 @@ window.GitmappPublishCenter = function ({
     const [fsPush, setFsPush] = useState(null);
     const [vpsMode, setVpsMode] = useState("auto");
 
+    // Faz 1+2 (v9.54.0): Çok Dosyalı Çalışma Alanı (SQLite Migration + Özel API + Test + Sandbox)
+    const [wsFiles, setWsFiles] = useState([]);
+    const [wsSummary, setWsSummary] = useState({ total: 0, migrations: 0, routes: 0, tests: 0, public: 0, totalBytes: 0 });
+    const [wsActivePath, setWsActivePath] = useState("");
+    const [wsContent, setWsContent] = useState("");
+    const [wsVerify, setWsVerify] = useState(null);
+    const [wsPrompt, setWsPrompt] = useState("");
+    const [wsAiResult, setWsAiResult] = useState(null);
+
     // SaaS Faz 2: Özel Sunucu API Rotaları (/_fn/:name) & Şifreli Gizli Anahtarlar (.env)
     const [appSecrets, setAppSecrets] = useState([]);
     const [secretKeyIn, setSecretKeyIn] = useState("");
@@ -127,6 +136,39 @@ window.GitmappPublishCenter = function ({
     const [plFnCallsIn, setPlFnCallsIn] = useState("2000");
     const [plStripeIdIn, setPlStripeIdIn] = useState("");
     const [plIyzicoCodeIn, setPlIyzicoCodeIn] = useState("");
+
+    // WhatsApp Cloud API & Telegram Bot (İki Yönlü CRM Kanalı)
+    const [chData, setChData] = useState(null);
+    const [chConvs, setChConvs] = useState([]);
+    const [chActiveConvId, setChActiveConvId] = useState("");
+    const [chThread, setChThread] = useState(null);
+    const [chReplyText, setChReplyText] = useState("");
+    const [chDryRun, setChDryRun] = useState(true);
+    const [waEnabled, setWaEnabled] = useState(false);
+    const [waPhoneId, setWaPhoneId] = useState("");
+    const [waVerifyTok, setWaVerifyTok] = useState("");
+    const [waAppSecret, setWaAppSecret] = useState("");
+    const [waAccessTok, setWaAccessTok] = useState("");
+    const [tgEnabled, setTgEnabled] = useState(false);
+    const [tgBotUser, setTgBotUser] = useState("");
+    const [tgBotTok, setTgBotTok] = useState("");
+    const [tgWebhookSec, setTgWebhookSec] = useState("");
+
+    // Supabase Management API otomasyonu (PAT, SQL migrasyon, RLS denetimi, Edge Functions, Secrets)
+    const [sbStatus, setSbStatus] = useState(null);
+    const [sbPatIn, setSbPatIn] = useState("");
+    const [sbOverview, setSbOverview] = useState(null);
+    const [sbMigName, setSbMigName] = useState("001_schema");
+    const [sbMigSql, setSbMigSql] = useState("");
+    const [sbMigRls, setSbMigRls] = useState(true);
+    const [sbFnTpl, setSbFnTpl] = useState("hello-auth");
+    const [sbFnSlug, setSbFnSlug] = useState("hello-auth");
+    const [sbFnVerifyJwt, setSbFnVerifyJwt] = useState(true);
+    const [sbFnCode, setSbFnCode] = useState("");
+    const [sbFnTemplates, setSbFnTemplates] = useState([]);
+    const [sbSecName, setSbSecName] = useState("");
+    const [sbSecVal, setSbSecVal] = useState("");
+    const [sbRlsReport, setSbRlsReport] = useState(null);
 
     // SaaS Faz 4: Dosya Depolama & Zamanlanmış Görevler (GitmappStorage / GitmappCron)
     const [appFiles, setAppFiles] = useState([]);
@@ -325,6 +367,206 @@ window.GitmappPublishCenter = function ({
       setNotice({ text: `${code} planı silindi.` });
     });
 
+    async function loadWorkspaceFiles() {
+      if (!a?.id || !auth?.user) return;
+      try {
+        const j = await api("GET", `/api/apps/${encodeURIComponent(a.id)}/workspace/files`);
+        setWsFiles(j?.files || []);
+        setWsSummary(j?.summary || { total: 0, migrations: 0, routes: 0, tests: 0, public: 0, totalBytes: 0 });
+      } catch {}
+    }
+
+    const openWorkspaceFile = (filePath) => run("ws-open", async () => {
+      const j = await api("GET", `/api/apps/${encodeURIComponent(a.id)}/workspace/file?path=${encodeURIComponent(filePath)}`);
+      setWsActivePath(j.path);
+      setWsContent(j.content ?? "");
+    });
+
+    const bootstrapWorkspace = (templateId) => run("ws-boot-" + templateId, async () => {
+      const j = await api("POST", `/api/apps/${encodeURIComponent(a.id)}/workspace/bootstrap`, { templateId, overwrite: false });
+      await loadWorkspaceFiles();
+      const firstPath = j?.written?.[0]?.path || j?.files?.[0]?.path || "";
+      if (firstPath) {
+        const f = await api("GET", `/api/apps/${encodeURIComponent(a.id)}/workspace/file?path=${encodeURIComponent(firstPath)}`);
+        setWsActivePath(f.path);
+        setWsContent(f.content ?? "");
+      }
+      setNotice({ text: `${j.templateName || templateId} şablonu uygulandı (${j.written?.length || 0} yeni dosya).` });
+    });
+
+    const saveWorkspaceFile = () => run("ws-save", async () => {
+      if (!wsActivePath) return;
+      await api("PUT", `/api/apps/${encodeURIComponent(a.id)}/workspace/file`, { path: wsActivePath, content: wsContent });
+      await loadWorkspaceFiles();
+      setNotice({ text: `${wsActivePath} kaydedildi.` });
+    });
+
+    const deleteWorkspaceFile = () => run("ws-del", async () => {
+      if (!wsActivePath) return;
+      const target = wsActivePath;
+      await api("DELETE", `/api/apps/${encodeURIComponent(a.id)}/workspace/file?path=${encodeURIComponent(target)}`);
+      setWsActivePath("");
+      setWsContent("");
+      await loadWorkspaceFiles();
+      setNotice({ text: `${target} silindi.` });
+    });
+
+    const verifyWorkspaceFiles = () => run("ws-verify", async () => {
+      const j = await api("POST", `/api/apps/${encodeURIComponent(a.id)}/workspace/verify`, { slug: slugify2(slug || a.title) });
+      setWsVerify(j?.verification || null);
+      if (j?.verification?.ok) {
+        setNotice({ text: `Çalışma alanı doğrulaması geçti: ${j.verification.passed ?? 1} test · ${j.verification.mode} · ${j.verification.durationMs || 0} ms.` });
+      } else {
+        setNotice({ error: true, text: "Çalışma alanı sandbox doğrulaması başarısız oldu; çıktıyı inceleyin." });
+      }
+    });
+
+    const runWorkspaceAiEdit = (e) => {
+      e?.preventDefault?.();
+      return run("ws-ai", async () => {
+        const prompt = wsPrompt.trim();
+        if (prompt.length < 4) throw new Error("Kısa bir düzenleme isteği yazın (en az 4 karakter).");
+        const j = await api("POST", `/api/apps/${encodeURIComponent(a.id)}/workspace/ai-edit`, { prompt, autoVerify: true, maxRepairs: 1, slug: slugify2(slug || a.title) });
+        setWsAiResult(j);
+        if (j?.verification) setWsVerify(j.verification);
+        await loadWorkspaceFiles();
+        setWsPrompt("");
+        if (j?.ok) setNotice({ text: `AI düzenlemesi ve sandbox testi geçti (${j.attempts} deneme).` });
+        else setNotice({ error: true, text: j?.error || "AI düzenlemesi sonrası testler geçmedi; çıktıyı inceleyin." });
+      });
+    };
+
+    async function loadChannels() {
+      if (!auth?.user || !a?.id) return;
+      try {
+        const [cj, cvj] = await Promise.all([
+          api("GET", `/api/apps/${encodeURIComponent(a.id)}/channels`),
+          api("GET", `/api/apps/${encodeURIComponent(a.id)}/channels/conversations`),
+        ]);
+        setChData(cj);
+        setChConvs(cvj?.conversations || []);
+        const wa = cj?.channels?.whatsapp;
+        const tg = cj?.channels?.telegram;
+        if (wa) {
+          setWaEnabled(!!wa.enabled);
+          setWaPhoneId(wa.config?.phoneNumberId || "");
+        }
+        if (tg) {
+          setTgEnabled(!!tg.enabled);
+          setTgBotUser(tg.config?.botUsername || "");
+        }
+      } catch {}
+    }
+
+    async function openChannelThread(convId) {
+      if (!convId || !a?.id) return;
+      setChActiveConvId(convId);
+      try {
+        const j = await api("GET", `/api/apps/${encodeURIComponent(a.id)}/channels/conversations/${encodeURIComponent(convId)}/messages?markRead=1`);
+        setChThread(j);
+        const pending = (j?.drafts || []).find((d) => d.status === "pending");
+        if (pending && !chReplyText) setChReplyText(pending.body || "");
+        await loadChannels();
+      } catch (e) {
+        setNotice({ error: true, text: e?.message || "Konuşma yüklenemedi." });
+      }
+    }
+
+    const saveWhatsAppConfig = (e) => {
+      e?.preventDefault?.();
+      return run("ch-wa-save", async () => {
+        const j = await api("PUT", `/api/apps/${encodeURIComponent(a.id)}/channels/whatsapp`, {
+          enabled: waEnabled,
+          phoneNumberId: waPhoneId.trim(),
+          ...(waVerifyTok.trim() ? { verifyToken: waVerifyTok.trim() } : {}),
+          ...(waAppSecret.trim() ? { appSecret: waAppSecret.trim() } : {}),
+          ...(waAccessTok.trim() ? { accessToken: waAccessTok.trim() } : {}),
+        });
+        setWaVerifyTok("");
+        setWaAppSecret("");
+        setWaAccessTok("");
+        await loadChannels();
+        if (j?.generatedVerifyToken) {
+          setNotice({ text: `WhatsApp kaydedildi. Oluşturulan verify token (yalnız şimdi görünür): ${j.generatedVerifyToken}` });
+        } else {
+          setNotice({ text: "WhatsApp Cloud API ayarları şifreli olarak kaydedildi." });
+        }
+      });
+    };
+
+    const saveTelegramConfig = (e) => {
+      e?.preventDefault?.();
+      return run("ch-tg-save", async () => {
+        const j = await api("PUT", `/api/apps/${encodeURIComponent(a.id)}/channels/telegram`, {
+          enabled: tgEnabled,
+          botUsername: tgBotUser.trim(),
+          ...(tgBotTok.trim() ? { botToken: tgBotTok.trim() } : {}),
+          ...(tgWebhookSec.trim() ? { webhookSecret: tgWebhookSec.trim() } : {}),
+        });
+        setTgBotTok("");
+        setTgWebhookSec("");
+        await loadChannels();
+        if (j?.generatedWebhookSecret) {
+          setNotice({ text: `Telegram kaydedildi. Webhook belirteci (yalnız şimdi görünür): ${j.generatedWebhookSecret}` });
+        } else {
+          setNotice({ text: "Telegram Bot ayarları şifreli olarak kaydedildi." });
+        }
+      });
+    };
+
+    const registerTelegramWebhook = () => run("ch-tg-wh", async () => {
+      await api("POST", `/api/apps/${encodeURIComponent(a.id)}/channels/telegram/register-webhook`, { confirm: true });
+      setNotice({ text: "Telegram webhook adresi Telegram API'ye kaydedildi." });
+    });
+
+    const simulateChannelInbound = (channel) => run("ch-sim-" + channel, async () => {
+      const j = await api("POST", `/api/apps/${encodeURIComponent(a.id)}/channels/${channel}/simulate-inbound`, {
+        senderName: channel === "whatsapp" ? "Örnek Eczane Bayisi" : "Örnek Telegram Müşterisi",
+        from: channel === "whatsapp" ? "905551112233" : "987654321",
+        body: channel === "whatsapp"
+          ? "Merhaba, toplu B2B sipariş için güncel fiyat listesi alabilir miyim?"
+          : "Merhaba, siparişimin kargo durumu nedir?",
+      });
+      await loadChannels();
+      if (j?.conversation?.id) await openChannelThread(j.conversation.id);
+      setNotice({ text: `Örnek ${channel === "whatsapp" ? "WhatsApp" : "Telegram"} mesajı gelen kutusuna eklendi.` });
+    });
+
+    const generateChannelAiDraft = () => run("ch-draft", async () => {
+      if (!chActiveConvId) return;
+      const j = await api("POST", `/api/apps/${encodeURIComponent(a.id)}/channels/conversations/${encodeURIComponent(chActiveConvId)}/ai-draft`, {});
+      if (j?.draft?.body) setChReplyText(j.draft.body);
+      await openChannelThread(chActiveConvId);
+      setNotice({ text: "AI yanıt taslağı hazırlandı. Onaylayıp göndermeden önce düzenleyebilirsin." });
+    });
+
+    const sendChannelReply = (draftId = "") => run("ch-send", async () => {
+      if (!chActiveConvId) return;
+      const text = chReplyText.trim();
+      if (!text) throw new Error("Gönderilecek mesaj metni boş olamaz.");
+      await api("POST", `/api/apps/${encodeURIComponent(a.id)}/channels/conversations/${encodeURIComponent(chActiveConvId)}/send`, {
+        confirm: true,
+        dryRun: chDryRun,
+        body: text,
+        ...(draftId ? { draftId } : {}),
+      });
+      setChReplyText("");
+      await openChannelThread(chActiveConvId);
+      setNotice({ text: chDryRun ? "Yanıt simülasyon modunda (dry-run) kaydedildi." : "Yanıt kanal API üzerinden gönderildi." });
+    });
+
+    const discardChannelDraft = (draftId) => run("ch-disc-" + draftId, async () => {
+      await api("POST", `/api/apps/${encodeURIComponent(a.id)}/channels/drafts/${encodeURIComponent(draftId)}/discard`, {});
+      await openChannelThread(chActiveConvId);
+      setNotice({ text: "Taslak iptal edildi." });
+    });
+
+    const updateContactStage = (contactId, crmStage) => run("ch-stage", async () => {
+      await api("PATCH", `/api/apps/${encodeURIComponent(a.id)}/channels/contacts/${encodeURIComponent(contactId)}`, { crmStage });
+      await openChannelThread(chActiveConvId);
+      setNotice({ text: `CRM aşaması güncellendi: ${crmStage}` });
+    });
+
     async function loadAppFiles() {
       if (!auth?.user || !a?.id) return;
       try {
@@ -393,6 +635,10 @@ window.GitmappPublishCenter = function ({
       loadHostingSnapshot();
       loadFnSecrets();
       loadBillingPlans();
+      loadWorkspaceFiles();
+      loadChannels();
+      loadSupabaseMgmtStatus();
+
       loadAppFiles();
       loadCronJobs();
       api("GET", `/api/apps/${encodeURIComponent(a.id)}/releases`).then((j) => {
@@ -415,7 +661,7 @@ window.GitmappPublishCenter = function ({
       if (!auth?.user?.id) return;
       const ctl = new AbortController();
       api("GET", "/api/dot/supabase", null, ctl.signal).then((state) => {
-        if (state?.configured && state?.connected) {
+        if (state?.connected) {
           return api("GET", "/api/dot/supabase/projects", null, ctl.signal);
         }
       }).then((res) => {
@@ -443,7 +689,7 @@ window.GitmappPublishCenter = function ({
 
     async function copy(text, msg) {
       try {
-        if (copyText) { await copyText(text, msg); }
+        if (copyText) { await copyText(text, notify, msg); }
         else { await navigator.clipboard.writeText(text); notify(msg); }
       } catch {
         notify("Panoya kopyalanamadı");
@@ -458,8 +704,9 @@ window.GitmappPublishCenter = function ({
     const publishApp = () => run("pub", async () => {
       if (!auth?.user) { openAuth?.("Yayınlamak için giriş yap."); return; }
       const targetSlug = slugify2(slug || a.title);
-      if (seoTitle.trim() !== (a.title || "") || seoDesc.trim() !== (a.description || "") || cat !== (a.category || "diger")) {
+      if (targetSlug !== (a.slug || "") || seoTitle.trim() !== (a.title || "") || seoDesc.trim() !== (a.description || "") || cat !== (a.category || "diger")) {
         await api("PUT", `/api/apps/${a.id}/seo`, {
+          ...(targetSlug && targetSlug !== (a.slug || "") ? { slug: targetSlug } : {}),
           title: seoTitle.trim() || a.title,
           description: seoDesc.trim(),
           category: cat,
@@ -659,6 +906,7 @@ window.GitmappPublishCenter = function ({
       if (j.injected && typeof j.html === "string") {
         upd({ ...a, html: j.html });
         onHtmlUpdated?.(a.id, j.html);
+        setRsVer((v) => v + 1);
         window.dispatchEvent(new CustomEvent("gm:app-html-updated", { detail: { appId: a.id, html: j.html } }));
       }
       setNotice({
@@ -684,6 +932,133 @@ window.GitmappPublishCenter = function ({
       setNotice({ error: !j.ok, text: j.message });
       await loadHostingSnapshot();
     });
+
+    const activeSupabaseRef = (() => {
+      if (supabaseSelectedRef && /^[a-z0-9]{20}$/.test(supabaseSelectedRef)) return supabaseSelectedRef;
+      const m = String(supabaseUrl || "").trim().toLowerCase().match(/https?:\/\/([a-z0-9]{20})\.supabase\.(?:co|in|net)/);
+      return m ? m[1] : "";
+    })();
+
+    async function loadSupabaseMgmtStatus() {
+      if (!auth?.user) return;
+      try {
+        const st = await api("GET", "/api/dot/supabase/status");
+        setSbStatus(st);
+      } catch {}
+    }
+
+    async function loadSupabaseOverview(ref = activeSupabaseRef) {
+      if (!auth?.user || !ref) return;
+      try {
+        const [ov, fnData] = await Promise.all([
+          api("GET", `/api/dot/supabase/projects/${encodeURIComponent(ref)}/overview`),
+          api("GET", `/api/dot/supabase/projects/${encodeURIComponent(ref)}/functions`),
+        ]);
+        setSbOverview(ov);
+        if (ov?.rls) setSbRlsReport(ov.rls);
+        if (Array.isArray(fnData?.templates)) {
+          setSbFnTemplates(fnData.templates);
+          if (!sbFnCode) {
+            const first = fnData.templates.find((t) => t.id === sbFnTpl) || fnData.templates[0];
+            if (first) { setSbFnCode(first.code || ""); setSbFnVerifyJwt(first.verifyJwt !== false); }
+          }
+        }
+      } catch (e) {
+        setNotice({ error: true, text: e?.message || "Supabase proje özeti yüklenemedi." });
+      }
+    }
+
+    const connectSupabasePat = (e) => {
+      e?.preventDefault?.();
+      return run("sb-pat", async () => {
+        const tok = sbPatIn.trim();
+        if (!tok) throw new Error("Supabase Personal Access Token (sbp_...) gir.");
+        const j = await api("POST", "/api/dot/supabase/token", { token: tok });
+        setSbPatIn("");
+        setSbStatus({ configured: sbStatus?.configured || false, connected: true, authMode: "pat", tokenHint: j.tokenHint });
+        try {
+          const pj = await api("GET", "/api/dot/supabase/projects");
+          if (pj?.projects) setSupabaseProjects(pj.projects);
+        } catch {}
+        setNotice({ text: `Supabase PAT bağlandı (${j.tokenHint} · ${j.projectsCount || 0} proje).` });
+      });
+    };
+
+    const disconnectSupabaseCred = () => run("sb-disc", async () => {
+      await api("DELETE", "/api/dot/supabase");
+      setSbStatus((p) => ({ ...(p || {}), connected: false, authMode: null, tokenHint: "" }));
+      setSbOverview(null);
+      setSupabaseProjects([]);
+      setNotice({ text: "Supabase yönetim bağlantısı kesildi." });
+    });
+
+    const runSupabaseRlsAudit = () => run("sb-rls", async () => {
+      if (!activeSupabaseRef) throw new Error("Önce geçerli bir Supabase projesi seç veya URL gir.");
+      const j = await api("POST", `/api/dot/supabase/projects/${encodeURIComponent(activeSupabaseRef)}/rls-audit`, {});
+      setSbRlsReport(j);
+      setNotice({ error: (j?.summary?.critical || 0) > 0, text: `RLS denetimi: ${j?.summary?.total || 0} tablo, ${j?.summary?.critical || 0} kritik açık.` });
+    });
+
+    const runSupabaseWorkspaceMigrate = () => run("sb-mig-ws", async () => {
+      if (!activeSupabaseRef) throw new Error("Önce geçerli bir Supabase projesi seç veya URL gir.");
+      const j = await api("POST", `/api/dot/supabase/projects/${encodeURIComponent(activeSupabaseRef)}/migrate`, {
+        appId: a.id,
+        convertSqlite: true,
+        enableRls: sbMigRls,
+        confirm: true,
+      });
+      await loadSupabaseOverview(activeSupabaseRef);
+      setNotice({ text: `Çalışma alanı SQL migrasyonu uygulandı (${j?.applied?.length || 0} dosya).` });
+    });
+
+    const runSupabaseCustomMigrate = (sqlOverride = "", nameOverride = "") => run("sb-mig-sql", async () => {
+      if (!activeSupabaseRef) throw new Error("Önce geçerli bir Supabase projesi seç veya URL gir.");
+      const sql = (sqlOverride || sbMigSql).trim();
+      if (!sql) throw new Error("Uygulanacak SQL kodu boş olamaz.");
+      const j = await api("POST", `/api/dot/supabase/projects/${encodeURIComponent(activeSupabaseRef)}/migrate`, {
+        name: (nameOverride || sbMigName).trim() || "manual",
+        sql,
+        enableRls: sqlOverride ? false : sbMigRls,
+        confirm: true,
+      });
+      if (!sqlOverride) setSbMigSql("");
+      await loadSupabaseOverview(activeSupabaseRef);
+      setNotice({ text: `SQL migrasyonu Supabase’e uygulandı (${j?.applied?.length || 1} kayıt).` });
+    });
+
+    const deploySupabaseEdgeFn = (e) => {
+      e?.preventDefault?.();
+      return run("sb-fn-dep", async () => {
+        if (!activeSupabaseRef) throw new Error("Önce geçerli bir Supabase projesi seç veya URL gir.");
+        const j = await api("POST", `/api/dot/supabase/projects/${encodeURIComponent(activeSupabaseRef)}/functions/deploy`, {
+          slug: sbFnSlug.trim(),
+          templateId: sbFnTpl,
+          code: sbFnCode,
+          verifyJwt: sbFnVerifyJwt,
+          confirm: true,
+        });
+        await loadSupabaseOverview(activeSupabaseRef);
+        setNotice({ text: `Edge Function yayınlandı: ${j.invokeUrl}` });
+      });
+    };
+
+    const saveSupabaseSecret = (e) => {
+      e?.preventDefault?.();
+      return run("sb-sec-save", async () => {
+        if (!activeSupabaseRef) throw new Error("Önce geçerli bir Supabase projesi seç veya URL gir.");
+        const name = sbSecName.trim().toUpperCase();
+        const value = sbSecVal;
+        if (!name || !value) throw new Error("Gizli anahtar adı ve değeri gerekli.");
+        await api("POST", `/api/dot/supabase/projects/${encodeURIComponent(activeSupabaseRef)}/secrets`, {
+          secrets: [{ name, value }],
+          confirm: true,
+        });
+        setSbSecName("");
+        setSbSecVal("");
+        await loadSupabaseOverview(activeSupabaseRef);
+        setNotice({ text: `${name} Supabase projesine gönderildi.` });
+      });
+    };
 
     // Canlı Chromium ön-kontrol & Tam Yığın (Node 22 + SQLite + Docker) işlemleri
     const isFullstackApp = !!(hosting?.backend?.hasGitmappDbScript || /GitmappDB|GitmappBackend|GitmappAuth|\/_api\/|\/_auth\/|\/_data\//i.test(String(a.html || "")));
@@ -1038,7 +1413,7 @@ window.GitmappPublishCenter = function ({
                     </label>
                   `}
                   <div class="pc-actions-row">
-                    <button type="button" class="btn" style=${{ flex: 1 }} disabled=${radarHold || busy === "pub"} onClick=${publishApp}>
+                    <button type="button" class="btn" style=${{ flex: 1 }} disabled=${radarHold || security?.status === "block" || busy === "pub"} onClick=${publishApp}>
                       <${Icon} n="rocket" s=${14}/>
                       ${busy === "pub" ? "Yayınlanıyor…" : (a.url ? (rs?.same ? "Yeniden Yayınla" : "Değişiklikleri Yayınla") : "Şimdi Yayınla")}
                     </button>
@@ -1344,6 +1719,235 @@ window.GitmappPublishCenter = function ({
                     </div>
                   `;
                 })()}
+              </section>
+
+              <section class="pc-card" id="pc-workspace-card" aria-label="Çok dosyalı proje çalışma alanı">
+                <div class="pc-card-head">
+                  <h3><${Icon} n="code" s=${15}/> Çok Dosyalı Çalışma Alanı (SQL + API + Test)</h3>
+                  <span class=${"pc-badge " + (wsSummary.total > 0 ? "ok" : "accent")}>
+                    ${wsSummary.total} dosya · ${wsSummary.migrations} SQL · ${wsSummary.routes} rota · ${wsSummary.tests} test
+                  </span>
+                </div>
+                <p class="pc-help">Projeni tek HTML sınırından çıkar: gerçek ilişkisel SQLite migrasyonları (<code>db/*.sql</code>), atomik transaction destekli API rotaları (<code>server/routes/*.mjs</code>) ve izole sandbox testleri (<code>tests/*.test.mjs</code>) ekle.</p>
+                <div class="pc-actions-row">
+                  <button type="button" class="btn g s" disabled=${busy.startsWith("ws-boot-")} onClick=${() => bootstrapWorkspace("b2b-erp")}>
+                    <${Icon} n="layers" s=${13}/> B2B ERP Şablonu
+                  </button>
+                  <button type="button" class="btn g s" disabled=${busy.startsWith("ws-boot-")} onClick=${() => bootstrapWorkspace("b2b-omnichannel")}>
+                    <${Icon} n="message" s=${13}/> WhatsApp + Telegram B2B
+                  </button>
+                  <button type="button" class="btn g s" disabled=${busy.startsWith("ws-boot-")} onClick=${() => bootstrapWorkspace("crm-messaging")}>
+                    <${Icon} n="sparkles" s=${13}/> CRM Şablonu
+                  </button>
+                  <button type="button" class="btn g s" disabled=${busy.startsWith("ws-boot-")} onClick=${() => bootstrapWorkspace("blank-fullstack")}>
+                    <${Icon} n="code" s=${13}/> Boş Şablon
+                  </button>
+                  <button type="button" class="btn s" disabled=${busy === "ws-verify" || !wsFiles.length} onClick=${verifyWorkspaceFiles}>
+                    <${Icon} n="check" s=${13}/> ${busy === "ws-verify" ? "Test Ediliyor…" : "Çalışma Alanını Doğrula"}
+                  </button>
+                </div>
+
+                ${wsFiles.length > 0 && html`
+                  <div style=${{ display: "flex", flexDirection: "column", gap: "8px" }}>
+                    <div class="pc-actions-row" role="tablist" aria-label="Çalışma alanı dosyaları">
+                      ${wsFiles.map((f) => html`
+                        <button
+                          key=${f.path}
+                          type="button"
+                          role="tab"
+                          aria-selected=${wsActivePath === f.path}
+                          class=${wsActivePath === f.path ? "btn s" : "btn g s"}
+                          onClick=${() => openWorkspaceFile(f.path)}
+                        >
+                          ${f.path}
+                        </button>
+                      `)}
+                    </div>
+                    ${wsActivePath && html`
+                      <div style=${{ display: "flex", flexDirection: "column", gap: "6px" }}>
+                        <textarea
+                          class="pc-ta"
+                          aria-label=${`${wsActivePath} dosya içeriği`}
+                          rows="10"
+                          style=${{ fontFamily: "monospace", fontSize: "12px" }}
+                          value=${wsContent}
+                          onInput=${(e) => setWsContent(e.target.value)}
+                        ></textarea>
+                        <div class="pc-actions-row">
+                          <button type="button" class="btn s" disabled=${busy === "ws-save"} onClick=${saveWorkspaceFile}>Kaydet</button>
+                          <button type="button" class="btn g s" disabled=${busy === "ws-del"} onClick=${deleteWorkspaceFile}>Sil</button>
+                          <span class="pc-help" style=${{ marginLeft: "auto" }}>${wsActivePath}</span>
+                        </div>
+                      </div>
+                    `}
+                  </div>
+                `}
+
+                <form class="pc-actions-row" onSubmit=${runWorkspaceAiEdit}>
+                  <input
+                    class="pc-in"
+                    style=${{ flex: "1 1 240px" }}
+                    aria-label="Çok dosyalı yapay zekâ düzenleme isteği"
+                    placeholder="ör. /api/erp içine müşteri bazlı iskonto kolonu ve test ekle"
+                    value=${wsPrompt}
+                    onInput=${(e) => setWsPrompt(e.target.value)}
+                  />
+                  <button type="submit" class="btn s" disabled=${busy === "ws-ai" || wsPrompt.trim().length < 4}>
+                    <${Icon} n="sparkles" s=${13}/> ${busy === "ws-ai" ? "Üretiliyor & Test…" : "AI ile Üret & Test Et"}
+                  </button>
+                </form>
+
+                ${wsAiResult?.summary && html`
+                  <p class="pc-help"><b>Son AI özeti (${wsAiResult.attempts} deneme):</b> ${wsAiResult.summary}</p>
+                `}
+
+                ${wsVerify && html`
+                  <div style=${{ display: "flex", flexDirection: "column", gap: "6px" }}>
+                    <div class="pc-actions-row">
+                      <span class=${"pc-badge " + (wsVerify.ok ? "ok" : "err")}>
+                        ${wsVerify.ok
+                          ? `${wsVerify.passed ?? 1} test geçti · ${wsVerify.mode} · ${wsVerify.durationMs || 0} ms`
+                          : `Başarısız (çıkış ${wsVerify.exitCode}) · ${wsVerify.failed ?? 1} hata`}
+                      </span>
+                      ${Array.isArray(wsVerify.testFiles) && html`<span class="pc-help">${wsVerify.testFiles.join(", ")}</span>`}
+                    </div>
+                    ${wsVerify.output && html`
+                      <details class="rel-hist" open=${!wsVerify.ok}>
+                        <summary>Çalışma alanı sandbox çıktısı</summary>
+                        <pre class="pub-log">${wsVerify.output}</pre>
+                      </details>
+                    `}
+                  </div>
+                `}
+              </section>
+
+              <section class="pc-card" id="pc-channels-card" aria-label="WhatsApp Cloud API ve Telegram Bot kanalları">
+                <div class="pc-card-head">
+                  <h3><${Icon} n="message" s=${15}/> WhatsApp Cloud API & Telegram Bot (İki Yönlü CRM)</h3>
+                  <span class=${"pc-badge " + ((chData?.channels?.whatsapp?.enabled || chData?.channels?.telegram?.enabled) ? "ok" : "accent")}>
+                    ${(chData?.channels?.whatsapp?.enabled ? 1 : 0) + (chData?.channels?.telegram?.enabled ? 1 : 0)} aktif kanal · ${chData?.summary?.openConversations || 0} konuşma · ${chData?.summary?.pendingDrafts || 0} taslak
+                  </span>
+                </div>
+                <p class="pc-help">İmzalı webhook (Meta <code>X-Hub-Signature-256</code> / Telegram gizli belirteci) ile gelen mesajları CRM’e al, AI yanıt taslağı üret ve yalnızca açık onayınla (<code>confirm: true</code>) gönder. Sırlar AES-256-GCM şifreli saklanır ve düz metin dönmez.</p>
+
+                <div class="pc-grid-2">
+                  <form class="pc-card" onSubmit=${saveWhatsAppConfig} style=${{ gap: "8px" }}>
+                    <div class="pc-card-head">
+                      <h3>WhatsApp Cloud API</h3>
+                      <span class=${"pc-badge " + (chData?.channels?.whatsapp?.enabled ? "ok" : "")}>${chData?.channels?.whatsapp?.enabled ? "Açık" : "Kapalı"}</span>
+                    </div>
+                    <label style=${{ display: "flex", alignItems: "center", gap: "6px", fontSize: "12px" }}>
+                      <input type="checkbox" aria-label="WhatsApp kanalını etkinleştir" checked=${waEnabled} onChange=${(e) => setWaEnabled(e.target.checked)} />
+                      Kanalı etkinleştir
+                    </label>
+                    <input class="pc-in" aria-label="WhatsApp Phone Number ID" placeholder="Phone Number ID (ör. 102938475610)" value=${waPhoneId} onInput=${(e) => setWaPhoneId(e.target.value)} />
+                    <input class="pc-in" type="password" autocomplete="new-password" aria-label="WhatsApp Verify Token" placeholder=${chData?.channels?.whatsapp?.secrets?.hasVerifyToken ? `Verify Token (${chData.channels.whatsapp.secrets.verifyTokenHint})` : "Verify Token (boşsa otomatik üretilir)"} value=${waVerifyTok} onInput=${(e) => setWaVerifyTok(e.target.value)} />
+                    <input class="pc-in" type="password" autocomplete="new-password" aria-label="WhatsApp App Secret" placeholder=${chData?.channels?.whatsapp?.secrets?.hasAppSecret ? `App Secret (${chData.channels.whatsapp.secrets.appSecretHint})` : "App Secret (HMAC doğrulama)"} value=${waAppSecret} onInput=${(e) => setWaAppSecret(e.target.value)} />
+                    <input class="pc-in" type="password" autocomplete="new-password" aria-label="WhatsApp Access Token" placeholder=${chData?.channels?.whatsapp?.secrets?.hasAccessToken ? `Access Token (${chData.channels.whatsapp.secrets.accessTokenHint})` : "Access Token (gönderim için)"} value=${waAccessTok} onInput=${(e) => setWaAccessTok(e.target.value)} />
+                    ${chData?.webhookUrls?.whatsapp && html`
+                      <div class="pc-actions-row">
+                        <code class="pc-mono" style=${{ fontSize: "11px", wordBreak: "break-all", flex: 1 }}>${chData.webhookUrls.whatsapp}</code>
+                        <button type="button" class="btn g s" onClick=${() => copy(chData.webhookUrls.whatsapp, "WhatsApp webhook URL kopyalandı")}>Kopyala</button>
+                      </div>
+                    `}
+                    <div class="pc-actions-row">
+                      <button type="submit" class="btn s" disabled=${busy === "ch-wa-save"}>WhatsApp Kaydet</button>
+                      <button type="button" class="btn g s" disabled=${busy === "ch-sim-whatsapp"} onClick=${() => simulateChannelInbound("whatsapp")}>Örnek Mesaj Simüle Et</button>
+                    </div>
+                  </form>
+
+                  <form class="pc-card" onSubmit=${saveTelegramConfig} style=${{ gap: "8px" }}>
+                    <div class="pc-card-head">
+                      <h3>Telegram Bot</h3>
+                      <span class=${"pc-badge " + (chData?.channels?.telegram?.enabled ? "ok" : "")}>${chData?.channels?.telegram?.enabled ? "Açık" : "Kapalı"}</span>
+                    </div>
+                    <label style=${{ display: "flex", alignItems: "center", gap: "6px", fontSize: "12px" }}>
+                      <input type="checkbox" aria-label="Telegram kanalını etkinleştir" checked=${tgEnabled} onChange=${(e) => setTgEnabled(e.target.checked)} />
+                      Kanalı etkinleştir
+                    </label>
+                    <input class="pc-in" aria-label="Telegram bot kullanıcı adı" placeholder="Bot kullanıcı adı (ör. ornek_b2b_bot)" value=${tgBotUser} onInput=${(e) => setTgBotUser(e.target.value)} />
+                    <input class="pc-in" type="password" autocomplete="new-password" aria-label="Telegram Bot Token" placeholder=${chData?.channels?.telegram?.secrets?.hasBotToken ? `Bot Token (${chData.channels.telegram.secrets.botTokenHint})` : "Bot Token (123456:ABC...)"} value=${tgBotTok} onInput=${(e) => setTgBotTok(e.target.value)} />
+                    <input class="pc-in" type="password" autocomplete="new-password" aria-label="Telegram Webhook Secret" placeholder=${chData?.channels?.telegram?.secrets?.hasWebhookSecret ? `Webhook Secret (${chData.channels.telegram.secrets.webhookSecretHint})` : "Webhook Secret (boşsa otomatik üretilir)"} value=${tgWebhookSec} onInput=${(e) => setTgWebhookSec(e.target.value)} />
+                    ${chData?.webhookUrls?.telegram && html`
+                      <div class="pc-actions-row">
+                        <code class="pc-mono" style=${{ fontSize: "11px", wordBreak: "break-all", flex: 1 }}>${chData.webhookUrls.telegram}</code>
+                        <button type="button" class="btn g s" onClick=${() => copy(chData.webhookUrls.telegram, "Telegram webhook URL kopyalandı")}>Kopyala</button>
+                      </div>
+                    `}
+                    <div class="pc-actions-row">
+                      <button type="submit" class="btn s" disabled=${busy === "ch-tg-save"}>Telegram Kaydet</button>
+                      <button type="button" class="btn g s" disabled=${busy === "ch-tg-wh" || !chData?.channels?.telegram?.secrets?.hasBotToken} onClick=${registerTelegramWebhook}>Webhook Kaydet</button>
+                      <button type="button" class="btn g s" disabled=${busy === "ch-sim-telegram"} onClick=${() => simulateChannelInbound("telegram")}>Örnek Mesaj Simüle Et</button>
+                    </div>
+                  </form>
+                </div>
+
+                <div style=${{ display: "flex", flexDirection: "column", gap: "8px" }}>
+                  <div class="pc-actions-row" style=${{ justifyContent: "space-between" }}>
+                    <b style=${{ fontSize: "12px" }}>Canlı Gelen Kutusu (${chConvs.length})</b>
+                    <label style=${{ display: "flex", alignItems: "center", gap: "6px", fontSize: "12px" }}>
+                      <input type="checkbox" aria-label="Simülasyon modunda gönder (dry-run)" checked=${chDryRun} onChange=${(e) => setChDryRun(e.target.checked)} />
+                      Simülasyon (dry-run)
+                    </label>
+                  </div>
+                  ${chConvs.length === 0 ? html`
+                    <p class="pc-help">Henüz gelen konuşma yok. Yukarıdan örnek WhatsApp veya Telegram mesajı simüle ederek akışı hemen deneyebilirsin.</p>
+                  ` : html`
+                    <div class="pc-actions-row" role="tablist" aria-label="Kanal konuşmaları">
+                      ${chConvs.map((cv) => html`
+                        <button key=${cv.id} type="button" role="tab" aria-selected=${chActiveConvId === cv.id} class=${chActiveConvId === cv.id ? "btn s" : "btn g s"} onClick=${() => openChannelThread(cv.id)}>
+                          [${cv.channel === "whatsapp" ? "WA" : "TG"}] ${cv.display_name || cv.external_thread_id}${cv.unread_count > 0 ? ` (${cv.unread_count})` : ""}
+                        </button>
+                      `)}
+                    </div>
+                  `}
+
+                  ${chThread?.conversation && html`
+                    <div class="pc-card" style=${{ gap: "8px" }}>
+                      <div class="pc-actions-row" style=${{ justifyContent: "space-between" }}>
+                        <div>
+                          <b>${chThread.contact?.display_name || chThread.conversation.external_thread_id}</b>
+                          <span class="pc-help"> · ${chThread.conversation.channel} · ${chThread.contact?.phone || chThread.contact?.username || chThread.conversation.external_thread_id}</span>
+                        </div>
+                        <select class="pc-in" aria-label="CRM müşteri aşaması" style=${{ width: "auto" }} value=${chThread.contact?.crm_stage || "lead"} onChange=${(e) => updateContactStage(chThread.contact.id, e.target.value)}>
+                          <option value="lead">Potansiyel (lead)</option>
+                          <option value="qualified">Nitelikli (qualified)</option>
+                          <option value="customer">Müşteri (customer)</option>
+                          <option value="order_active">Sipariş Aktif</option>
+                        </select>
+                      </div>
+
+                      <div style=${{ display: "flex", flexDirection: "column", gap: "6px", maxHeight: "180px", overflow: "auto" }}>
+                        ${(chThread.messages || []).map((m) => html`
+                          <div key=${m.id} style=${{ padding: "6px 10px", borderRadius: "8px", background: m.direction === "outbound" ? "rgba(37,99,235,0.08)" : "rgba(15,23,42,0.05)", fontSize: "12px" }}>
+                            <b>${m.direction === "outbound" ? "Temsilci" : (m.sender_name || "Müşteri")}</b>
+                            <span class="pc-help"> (${m.status}${m.ai_generated ? " · AI" : ""})</span>: ${m.body}
+                          </div>
+                        `)}
+                      </div>
+
+                      ${(chThread.drafts || []).filter((d) => d.status === "pending").map((d) => html`
+                        <div key=${d.id} class="pc-actions-row" style=${{ justifyContent: "space-between", fontSize: "12px" }}>
+                          <span><b>Bekleyen Taslak (${d.source}):</b> ${d.body}</span>
+                          <div class="pc-actions-row">
+                            <button type="button" class="btn g s" onClick=${() => setChReplyText(d.body)}>Kutuya Al</button>
+                            <button type="button" class="btn g s" disabled=${busy === "ch-disc-" + d.id} onClick=${() => discardChannelDraft(d.id)}>İptal</button>
+                          </div>
+                        </div>
+                      `)}
+
+                      <textarea class="pc-ta" aria-label="Kanal yanıt metni" rows="3" placeholder="Onaylayıp göndereceğin yanıtı yaz veya AI taslak üret…" value=${chReplyText} onInput=${(e) => setChReplyText(e.target.value)}></textarea>
+                      <div class="pc-actions-row">
+                        <button type="button" class="btn g s" disabled=${busy === "ch-draft"} onClick=${generateChannelAiDraft}>
+                          <${Icon} n="sparkles" s=${13}/> ${busy === "ch-draft" ? "Taslak Hazırlanıyor…" : "AI Taslak Üret"}
+                        </button>
+                        <button type="button" class="btn s" disabled=${busy === "ch-send" || !chReplyText.trim()} onClick=${() => { const pend = (chThread.drafts || []).find((d) => d.status === "pending"); sendChannelReply(pend?.id || ""); }}>
+                          <${Icon} n="check" s=${13}/> ${busy === "ch-send" ? "Gönderiliyor…" : (chDryRun ? "Onayla ve Simüle Gönder" : "Onayla ve Gönder")}
+                        </button>
+                      </div>
+                    </div>
+                  `}
+                </div>
               </section>
 
               <section class="pc-card" id="pc-fn-secrets-card" aria-label="Özel sunucu API rotaları ve şifreli gizli anahtarlar">
@@ -1754,6 +2358,148 @@ window.GitmappPublishCenter = function ({
                       <span class=${"pc-badge " + (supabaseTestResult.ok ? "ok" : "err")}>${supabaseTestResult.message}</span>
                     `}
                   </div>
+                </section>
+
+                <section class="pc-card" id="pc-supabase-mgmt-card" aria-label="Supabase Management API otomasyonu">
+                  <div class="pc-card-head">
+                    <h3><${Icon} n="server" s=${15}/> Supabase Management API (Migrasyon, RLS & Edge Functions)</h3>
+                    <span class=${"pc-badge " + (sbStatus?.connected ? "ok" : "accent")}>
+                      ${sbStatus?.connected ? `Bağlı (${sbStatus.authMode || "oauth"}${sbStatus.tokenHint ? " · " + sbStatus.tokenHint : ""})` : "Bağlı değil"}
+                    </span>
+                  </div>
+                  <p class="pc-help">OAuth veya Personal Access Token (<code>sbp_...</code>) ile SQL migrasyonu uygula, RLS açıklarını denetle, Edge Function yayınla ve proje gizli anahtarlarını yönet. Tüm yazma işlemleri açık <code>confirm: true</code> onayı ister.</p>
+
+                  <form class="pc-actions-row" onSubmit=${connectSupabasePat}>
+                    <input class="pc-in" type="password" autocomplete="new-password" aria-label="Supabase Personal Access Token" placeholder=${sbStatus?.connected ? "Token bağlı (değiştirmek için sbp_... gir)" : "Supabase Personal Access Token (sbp_...)"} value=${sbPatIn} onInput=${(e) => setSbPatIn(e.target.value)} style=${{ flex: "1 1 240px" }} />
+                    <button type="submit" class="btn s" disabled=${busy === "sb-pat" || !sbPatIn.trim()}>Token ile Bağlan</button>
+                    ${sbStatus?.connected && html`
+                      <button type="button" class="btn g s" disabled=${busy === "sb-disc"} onClick=${disconnectSupabaseCred}>Bağlantıyı Kes</button>
+                    `}
+                    ${sbStatus?.connected && activeSupabaseRef && html`
+                      <button type="button" class="btn g s" onClick=${() => loadSupabaseOverview(activeSupabaseRef)}>Özeti Yenile</button>
+                    `}
+                  </form>
+
+                  ${!activeSupabaseRef && html`
+                    <p class="pc-help">Otomasyon işlemlerini kullanmak için yukarıdan bir proje seç veya <code>https://&lt;ref&gt;.supabase.co</code> adresini gir.</p>
+                  `}
+
+                  ${sbStatus?.connected && activeSupabaseRef && html`
+                    <div style=${{ display: "flex", flexDirection: "column", gap: "12px" }}>
+                      <div class="pc-card" style=${{ gap: "8px" }}>
+                        <div class="pc-card-head">
+                          <h3>1. SQL Migrasyonu & Çalışma Alanı Aktarımı</h3>
+                          <span class="pc-badge">${activeSupabaseRef}</span>
+                        </div>
+                        <label style=${{ display: "flex", alignItems: "center", gap: "6px", fontSize: "12px" }}>
+                          <input type="checkbox" aria-label="Tablolarda RLS etkinleştir" checked=${sbMigRls} onChange=${(e) => setSbMigRls(e.target.checked)} />
+                          Oluşturulan tablolarda otomatik RLS etkinleştir
+                        </label>
+                        <div class="pc-actions-row">
+                          <button type="button" class="btn s" disabled=${busy === "sb-mig-ws" || !wsSummary.migrations} onClick=${runSupabaseWorkspaceMigrate}>
+                            ${busy === "sb-mig-ws" ? "Aktarılıyor…" : `Çalışma Alanı db/*.sql’i Supabase’e Uygula (${wsSummary.migrations})`}
+                          </button>
+                        </div>
+                        <input class="pc-in" aria-label="Supabase migrasyon adı" placeholder="Migrasyon adı (ör. 001_b2b)" value=${sbMigName} onInput=${(e) => setSbMigName(e.target.value)} />
+                        <textarea class="pc-ta" aria-label="Supabase SQL migrasyon kodu" rows="4" style=${{ fontFamily: "monospace", fontSize: "12px" }} placeholder="CREATE TABLE IF NOT EXISTS public.items (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), name text NOT NULL);" value=${sbMigSql} onInput=${(e) => setSbMigSql(e.target.value)}></textarea>
+                        <div class="pc-actions-row">
+                          <button type="button" class="btn g s" disabled=${busy === "sb-mig-sql" || !sbMigSql.trim()} onClick=${() => runSupabaseCustomMigrate()}>
+                            ${busy === "sb-mig-sql" ? "Uygulanıyor…" : "SQL Migrasyonunu Uygula"}
+                          </button>
+                        </div>
+                      </div>
+
+                      <div class="pc-card" style=${{ gap: "8px" }}>
+                        <div class="pc-card-head">
+                          <h3>2. RLS Güvenlik Denetimi</h3>
+                          <div class="pc-actions-row">
+                            <button type="button" class="btn g s" disabled=${busy === "sb-rls"} onClick=${runSupabaseRlsAudit}>
+                              ${busy === "sb-rls" ? "Denetleniyor…" : "RLS Denetimi Çalıştır"}
+                            </button>
+                            ${sbRlsReport?.fixSql && html`
+                              <button type="button" class="btn s" disabled=${busy === "sb-mig-sql"} onClick=${() => runSupabaseCustomMigrate(sbRlsReport.fixSql, "rls_fix_" + Date.now())}>
+                                Eksik RLS’leri Tek Tıkla Etkinleştir
+                              </button>
+                            `}
+                          </div>
+                        </div>
+                        ${sbRlsReport?.summary && html`
+                          <div class="pc-actions-row">
+                            <span class=${"pc-badge " + (sbRlsReport.summary.critical > 0 ? "err" : "ok")}>
+                              ${sbRlsReport.summary.total} tablo · ${sbRlsReport.summary.ok} güvenli · ${sbRlsReport.summary.warn} politikasız · ${sbRlsReport.summary.critical} kritik açık
+                            </span>
+                          </div>
+                        `}
+                        ${(sbRlsReport?.tables || []).length > 0 && html`
+                          <div style=${{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
+                            ${sbRlsReport.tables.map((t) => html`
+                              <span key=${t.tableName} class=${"pc-badge " + (t.status === "critical" ? "err" : t.status === "warn" ? "warn" : "ok")}>
+                                ${t.tableName}: ${t.rlsEnabled ? `RLS (${t.policyCount} politika)` : "RLS KAPALI"}
+                              </span>
+                            `)}
+                          </div>
+                        `}
+                      </div>
+
+                      <form class="pc-card" onSubmit=${deploySupabaseEdgeFn} style=${{ gap: "8px" }}>
+                        <div class="pc-card-head">
+                          <h3>3. Edge Function Dağıtımı</h3>
+                          <span class="pc-badge">${(sbOverview?.functions || []).length} yüklü</span>
+                        </div>
+                        <div class="pc-grid-2">
+                          <select class="pc-sel" aria-label="Edge Function şablonu" value=${sbFnTpl} onChange=${(e) => {
+                            const id = e.target.value;
+                            setSbFnTpl(id);
+                            const found = sbFnTemplates.find((t) => t.id === id);
+                            if (found) { setSbFnSlug(found.id); setSbFnCode(found.code || ""); setSbFnVerifyJwt(found.verifyJwt !== false); }
+                          }}>
+                            <option value="hello-auth">Doğrulamalı REST API (JWT)</option>
+                            <option value="whatsapp-webhook">WhatsApp Cloud API Webhook</option>
+                            <option value="telegram-webhook">Telegram Bot Webhook</option>
+                          </select>
+                          <input class="pc-in" aria-label="Edge Function adı" placeholder="slug (ör. whatsapp-webhook)" value=${sbFnSlug} onInput=${(e) => setSbFnSlug(e.target.value.toLowerCase())} />
+                        </div>
+                        <label style=${{ display: "flex", alignItems: "center", gap: "6px", fontSize: "12px" }}>
+                          <input type="checkbox" aria-label="JWT doğrulaması zorunlu" checked=${sbFnVerifyJwt} onChange=${(e) => setSbFnVerifyJwt(e.target.checked)} />
+                          JWT doğrulaması zorunlu (webhook uçları için kapalı tut)
+                        </label>
+                        <textarea class="pc-ta" aria-label="Edge Function TypeScript kodu" rows="5" style=${{ fontFamily: "monospace", fontSize: "12px" }} placeholder="Deno.serve(() => Response.json({ ok: true }));" value=${sbFnCode} onInput=${(e) => setSbFnCode(e.target.value)}></textarea>
+                        <div class="pc-actions-row">
+                          <button type="submit" class="btn s" disabled=${busy === "sb-fn-dep" || !sbFnSlug.trim()}>
+                            ${busy === "sb-fn-dep" ? "Yayınlanıyor…" : "Edge Function Yayınla"}
+                          </button>
+                        </div>
+                        ${(sbOverview?.functions || []).length > 0 && html`
+                          <div style=${{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
+                            ${sbOverview.functions.map((f) => html`
+                              <button key=${f.slug} type="button" class="btn g s" onClick=${() => copy(`https://${activeSupabaseRef}.supabase.co/functions/v1/${f.slug}`, `${f.slug} URL kopyalandı`)}>
+                                ${f.slug} (${f.status || "ACTIVE"} · ${f.verifyJwt ? "JWT" : "public"})
+                              </button>
+                            `)}
+                          </div>
+                        `}
+                      </form>
+
+                      <form class="pc-card" onSubmit=${saveSupabaseSecret} style=${{ gap: "8px" }}>
+                        <div class="pc-card-head">
+                          <h3>4. Supabase Gizli Anahtarları (Yalnız Adlar Görünür)</h3>
+                          <span class="pc-badge">${(sbOverview?.secrets || []).length} anahtar</span>
+                        </div>
+                        ${(sbOverview?.secrets || []).length > 0 && html`
+                          <div style=${{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
+                            ${sbOverview.secrets.map((s) => html`<span key=${s.name} class="pc-badge">${s.name}</span>`)}
+                          </div>
+                        `}
+                        <div class="pc-grid-2">
+                          <input class="pc-in" aria-label="Supabase gizli anahtar adı" placeholder="ör. WHATSAPP_APP_SECRET" value=${sbSecName} onInput=${(e) => setSbSecName(e.target.value.toUpperCase())} />
+                          <input class="pc-in" type="password" autocomplete="new-password" aria-label="Supabase gizli anahtar değeri" placeholder="Gizli değer (dönüşte görünmez)" value=${sbSecVal} onInput=${(e) => setSbSecVal(e.target.value)} />
+                        </div>
+                        <div class="pc-actions-row">
+                          <button type="submit" class="btn s" disabled=${busy === "sb-sec-save" || !sbSecName.trim() || !sbSecVal}>Gizli Anahtarı Gönder</button>
+                        </div>
+                      </form>
+                    </div>
+                  `}
                 </section>
 
                 ${(hosting?.backend?.supabase?.redirectUrls?.length > 0) && html`

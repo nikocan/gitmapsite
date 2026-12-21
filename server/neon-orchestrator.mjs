@@ -3,6 +3,8 @@
 // rutin uygulama, yama, sohbet ve hızlı üretim adımlarını yüksek hızlı Yürütücü (Hydrogen) modeline yönlendirir.
 // K5 uyumu: yalnızca node: yerleşik modülleri veya göreceli içe aktarmalar; sıfır dış bağımlılık.
 
+import { GITMAPP_PLATFORM_RULES } from "./prompts.mjs";
+
 export const NEON_ORCHESTRATOR_ID = "antigravity/neon-orchestrator";
 
 export function isNeonOrchestratorId(modelId) {
@@ -232,6 +234,8 @@ export function buildOrchestratorPlanMessages({ prompt = "", kind = "app", inten
 
   const system = `Sen Antigravity Neon Orkestratörünün 1. Faz MİMARİ PLANLAYICISISIN (Neon).
 Görevin HTML kodu yazmak DEĞİL; 2. fazdaki yürütücü (Hydrogen) modelin sadece görsel maket değil, GERÇEK ÇALIŞAN, kalıcı veri/backend katmanına sahip ve görsel olarak özenli bir ${targetLabel} üretmesi için kesin ve kısa bir mühendislik + tasarım planı çıkarmaktır.
+
+${GITMAPP_PLATFORM_RULES}
 
 Mutlaka şu 4 kısa başlıkta yanıt ver (toplam en fazla 480 kelime, kod bloğu veya HTML yazma):
 ${sections}`;

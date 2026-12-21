@@ -57,6 +57,7 @@ window.GitmappTopMenuDrawer = function ({ React, html, Icon }) {
       { id: "posta", label: "Posta", icon: "mail", active: view === "posta" && !cp },
       { id: "gunluk", label: "Günlük Brifing", icon: "radar", active: view === "gunluk" && !cp },
       { id: "uygulamalarim", label: "Projelerim", icon: "folder", active: view === "uygulamalarim" && !cp },
+      { id: "kod-ajani", label: "Kod Ajanı", icon: "bot", active: view === "kod-ajani" && !cp },
       { id: "kreator", label: "Kreatör Stüdyosu", icon: "image", active: view === "kreator" && !cp }
     ];
 
@@ -83,7 +84,6 @@ window.GitmappTopMenuDrawer = function ({ React, html, Icon }) {
     ];
 
     const adminOps = [
-      { id: "kod-ajani", label: "Kod Ajanı", icon: "bot", active: view === "kod-ajani" },
       { id: "filo", label: "Ajan Filosu", icon: "layers", active: view === "filo" },
       { id: "kesfet", label: "GitHub Radar", icon: "radar", active: view === "kesfet" },
       { id: "google-ayar", label: "Google & Workspace", icon: "globe", active: view === "google-ayar" },

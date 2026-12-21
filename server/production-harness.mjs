@@ -311,7 +311,7 @@ export function auditSecurityAndDomainGates(rawHtml, { kind = "app", prompt = ""
   const matchedSecrets = CLIENT_SECRET_PATTERNS.filter((p) => p.re.test(cleanHtml)).map((p) => p.id);
   const hasAuth = /GitmappAuth|\/_auth\/|supabase\.auth/i.test(cleanHtml);
   const usesCollection = /GitmappDB\.collection\s*\(/i.test(cleanHtml);
-  const hasRowIsolation = /privateCollection\s*\(|ownerOnly\s*:\s*true|collection\s*\(\s*["'](?:my_|private_)/i.test(cleanHtml);
+  const hasRowIsolation = /(?:privateCollection|orgCollection)\s*\(|(?:ownerOnly|orgId)\s*:|collection\s*\(\s*["'](?:my_|private_|org_|team_)/i.test(cleanHtml);
   const hasCardInput = UNSAFE_PAYMENT_RE.test(cleanHtml);
   const hasUnsafeEval = UNSAFE_EVAL_RE.test(cleanHtml);
 

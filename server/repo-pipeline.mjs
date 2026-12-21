@@ -104,12 +104,12 @@ function isServiceRoleJwt(key) {
 
 export function detectRepoCapabilities({ inspected = null, html = "", goal = "" } = {}) {
   const deps = new Set((inspected?.deps || []).map((d) => String(d.n || "").toLowerCase()));
-  const files = (inspected?._files || []).map((f) => String(f.p || ""));
-  const fileText = files.join("\n").toLowerCase();
+  const rawFiles = inspected?._files || [];
+  const files = rawFiles.map((f) => String(f.p || ""));
   const body = String(html || "");
   const goalLower = String(goal || "").toLocaleLowerCase("tr");
 
-  const hasSupabase = deps.has("@supabase/supabase-js") || deps.has("@supabase/ssr") || /supabase/i.test(fileText) || /supabase\.co|createClient\s*\(/i.test(body);
+  const hasSupabase = deps.has("@supabase/supabase-js") || deps.has("@supabase/ssr") || files.some((p) => /(^|\/)supabase(\/|$)/i.test(p)) || /supabase\.co|createClient\s*\(/i.test(body);
   const hasDocker = files.some((p) => /(^|\/)(dockerfile|docker-compose\.ya?ml)$/i.test(p));
   const hasPwa = files.some((p) => /(^|\/)(manifest\.webmanifest|manifest\.json|sw\.js|service-worker\.js)$/i.test(p)) || /serviceWorker\.register|rel=["']manifest["']/i.test(body);
   const hasElectron = deps.has("electron") || deps.has("electron-builder") || files.some((p) => /(^|\/)electron(\.js|\/)/i.test(p));
@@ -117,6 +117,14 @@ export function detectRepoCapabilities({ inspected = null, html = "", goal = "" 
   const hasAuth = deps.has("next-auth") || deps.has("@clerk/nextjs") || deps.has("passport") || /giriş|oturum|login|auth/i.test(body);
   const hasTests = (inspected?.scripts || []).some((s) => /test|spec|check/i.test(s)) || files.some((p) => /\.(test|spec)\.[cm]?[jt]sx?$/i.test(p));
   const hasCi = files.some((p) => /^\.github\/workflows\//i.test(p));
+
+  const serverFileCount = files.filter((p) =>
+    /\.(php|py|rb|go|java|cs)$/i.test(p) ||
+    /(^|\/)(server|app)\.(js|mjs|ts)$/i.test(p) ||
+    /(^|\/)Dockerfile$/i.test(p) ||
+    /^server\//i.test(p)
+  ).length;
+  const totalBytes = rawFiles.reduce((sum, f) => sum + (Number(f.s) || 0), 0);
 
   const counts = { total: files.length, ui: 0, code: 0, style: 0, assets: 0, config: 0 };
   const topDirs = new Map();
@@ -138,6 +146,9 @@ export function detectRepoCapabilities({ inspected = null, html = "", goal = "" 
     .filter((p) => /^(readme\.md|package\.json|index\.html|src\/(main|app|index)\.[jt]sx?|app\/page\.[jt]sx?|dockerfile|manifest\.webmanifest|supabase\/)/i.test(p))
     .slice(0, 12);
 
+  const isLargeRepo = Boolean(inspected && (counts.total >= 100 || totalBytes > 5 * 1024 * 1024));
+  const isMultiFileServerRepo = Boolean(inspected && (serverFileCount >= 3 || (counts.total >= 50 && serverFileCount >= 1) || totalBytes > 10 * 1024 * 1024));
+
   return {
     hasSupabase,
     hasDocker,
@@ -147,12 +158,68 @@ export function detectRepoCapabilities({ inspected = null, html = "", goal = "" 
     hasAuth,
     hasTests,
     hasCi,
+    serverFileCount,
+    totalBytes,
+    isLargeRepo,
+    isMultiFileServerRepo,
     wantsSupabase: /supabase|veritabanı|veritabani|postgres|auth|kayıt|uyelik|üyelik/i.test(goalLower),
     wantsDesktop: /masaüstü|masaustu|bilgisayar|yerleşik|yerlesik|electron|tauri|exe|dmg|appimage|offline|çevrimdışı/i.test(goalLower),
     wantsPublish: /yayınla|yayinla|canlıya|canliya|deploy|vps|hostinger|domain|alan adı/i.test(goalLower),
     counts,
     structure,
     keyFiles
+  };
+}
+
+export function classifyRepoWorkflow({ inspected = null, capabilities = {}, user = null } = {}) {
+  if (!inspected) {
+    return {
+      mode: "studio_current",
+      canDirectPreview: true,
+      requiresConversion: false,
+      isMultiFileServerRepo: false,
+      isAdmin: !!user?.admin,
+      title: "Aktif Stüdyo çalışması",
+      summary: "Açık Stüdyo projen üzerinde tasarım, geliştirme, bağdaştırıcı ve yayın adımlarını planlayabilirsin.",
+      recommendedAction: "studio"
+    };
+  }
+  if (capabilities.isMultiFileServerRepo) {
+    return {
+      mode: "code_agent",
+      canDirectPreview: false,
+      requiresConversion: true,
+      isMultiFileServerRepo: true,
+      isAdmin: !!user?.admin,
+      serverFileCount: capabilities.serverFileCount || 0,
+      totalFiles: capabilities.counts?.total || 0,
+      totalBytes: capabilities.totalBytes || 0,
+      title: "Çok dosyalı ve sunuculu depo — Kod Ajanı önerilir",
+      summary: `Bu depo ${capabilities.counts?.total || 0} dosya ve ${capabilities.serverFileCount || 0} sunucu dosyası içeriyor. Gerçek depo geliştirme, dal açma, test ve PR için Kod Ajanı kullanılmalıdır. Stüdyo ise yalnızca tek dosyalık tarayıcı prototipi üretir.`,
+      recommendedAction: user?.admin ? "code_agent" : "prototype"
+    };
+  }
+  if (inspected.kind === "build" || inspected.kind === "none") {
+    return {
+      mode: "studio_convert",
+      canDirectPreview: Boolean(inspected.pages || inspected.homepage),
+      requiresConversion: true,
+      isMultiFileServerRepo: false,
+      isAdmin: !!user?.admin,
+      title: "Stüdyo için önce önizleme dönüştürmesi gerekir",
+      summary: "Bu depo doğrudan tek HTML olarak açılamıyor. Stüdyo'da açmadan önce Tek Dosya Önizlemeye Çevir, Etkileşimli Prototip Üret veya varsa Yayındaki Sürümü Önizle ile önizlemeyi oluştur.",
+      recommendedAction: inspected.kind === "none" ? "prototype" : "convert"
+    };
+  }
+  return {
+    mode: "studio_direct",
+    canDirectPreview: true,
+    requiresConversion: false,
+    isMultiFileServerRepo: false,
+    isAdmin: !!user?.admin,
+    title: "Stüdyo önizlemesine uygun",
+    summary: "Bu depo tarayıcıda doğrudan önizlenebilir ve Stüdyo'da adım adım geliştirilebilir.",
+    recommendedAction: "studio"
   };
 }
 
@@ -323,11 +390,13 @@ export function buildPurposePlan({
   };
 
   if (inspected) {
-    const convertNote = inspected.kind === "build"
-      ? `${fw} kaynak dosyaları derlemesiz çalışan tek dosya önizlemeye uyarlanır.`
-      : inspected.kind === "none"
-        ? "Depodaki README ve kod yapısından etkileşimli çalışan önizleme oluşturulur."
-        : `Depodaki ${inspected.entry || "index.html"} giriş noktası ve varlıkları çalışma alanına alınır.`;
+    const convertNote = capabilities.isMultiFileServerRepo
+      ? "Bu depo çok dosyalı ve sunuculu olduğundan Stüdyo yalnızca ayrı bir tek dosyalık etkileşimli prototip üzerinde çalışır; gerçek depo değişiklikleri Kod Ajanı ile dalda yapılır."
+      : inspected.kind === "build"
+        ? `${fw} kaynak dosyaları derlemesiz çalışan tek dosya önizlemeye uyarlanır.`
+        : inspected.kind === "none"
+          ? "Depodaki README ve kod yapısından etkileşimli çalışan önizleme oluşturulur."
+          : `Depodaki ${inspected.entry || "index.html"} giriş noktası ve varlıkları çalışma alanına alınır.`;
     push({
       title: `${repoLabel} yapısını ve önizlemeyi sabitle`,
       detail: `${convertNote}${goalClip ? " Odak: " + goalClip : ""}`,
@@ -913,7 +982,7 @@ export function registerRepoPipeline({
       title = title || inspected.repo?.name || "";
       narration.push(`Depo doğrulandı: ${inspected.repo.full} (${inspected.repo.ref} · ${inspected.repo.sha}) · ${inspected._files?.length || 0} dosya incelendi.`);
     } else if (body?.appId && user && typeof ownApp === "function") {
-      const app = ownApp(body.appId, user);
+      const app = ownApp(user, body.appId);
       if (app) {
         html = html || app.html || "";
         title = title || app.title || "";
@@ -924,6 +993,7 @@ export function registerRepoPipeline({
     }
 
     const capabilities = detectRepoCapabilities({ inspected, html, goal });
+    const workflow = classifyRepoWorkflow({ inspected, capabilities, user });
     const purposeInfo = recommendPurpose({ inspected, html, goal, requested: requestedPurpose });
     const effectiveTarget = capabilities.wantsDesktop && !body?.deliveryTarget ? "desktop_app" : deliveryTarget;
     const connectors = buildConnectorMatrix({ user, inspected, capabilities, db, hasTable });
@@ -943,6 +1013,7 @@ export function registerRepoPipeline({
       structure: capabilities.structure,
       fileCounts: capabilities.counts,
       keyFiles: capabilities.keyFiles,
+      workflow,
       capabilities: {
         hasSupabase: capabilities.hasSupabase,
         hasDocker: capabilities.hasDocker,
@@ -951,7 +1022,11 @@ export function registerRepoPipeline({
         hasTauri: capabilities.hasTauri,
         hasAuth: capabilities.hasAuth,
         hasTests: capabilities.hasTests,
-        hasCi: capabilities.hasCi
+        hasCi: capabilities.hasCi,
+        serverFileCount: capabilities.serverFileCount,
+        totalBytes: capabilities.totalBytes,
+        isLargeRepo: capabilities.isLargeRepo,
+        isMultiFileServerRepo: capabilities.isMultiFileServerRepo
       },
       purpose: purposeInfo,
       deliveryTarget: DELIVERY_TARGETS[effectiveTarget],
@@ -970,7 +1045,7 @@ export function registerRepoPipeline({
     let html = typeof body?.html === "string" ? body.html : "";
     let appTitle = clip(body?.title || "", 80);
     if (!html && body?.appId && typeof ownApp === "function") {
-      const app = ownApp(body.appId, user);
+      const app = ownApp(user, body.appId);
       if (app) { html = app.html || ""; appTitle = appTitle || app.title || ""; }
     }
     need(html.trim().length > 0, 400, "Önce Stüdyo'da bir önizleme oluştur veya depodan aç.");
@@ -993,7 +1068,7 @@ export function registerRepoPipeline({
     let html = typeof body?.html === "string" ? body.html : "";
     let title = clip(body?.title || "", 80);
     if (!html && body?.appId && typeof ownApp === "function") {
-      const app = ownApp(body.appId, user);
+      const app = ownApp(user, body.appId);
       if (app) { html = app.html || ""; title = title || app.title || ""; }
     }
     need(html.trim().length > 0, 400, "Masaüstü paketi için önce bir uygulama HTML'i gerekiyor.");
