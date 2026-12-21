@@ -216,20 +216,20 @@ window.GitmappServerConnect = function ({ React, html, Icon, api, API, getToken,
             ` : html`
               <div class="sc-fields">
                 <label class="sc-field sc-field-wide"><span>Sunucu IP adresi veya alan adı</span>
-                  <input class="sc-in" inputmode="url" autocomplete="off" placeholder="ör. 203.0.113.10" value=${host} disabled=${running} onInput=${(e) => setHost(e.target.value)}/>
+                  <input class="sc-in" aria-label="Sunucu IP adresi veya alan adı" inputmode="url" autocomplete="off" placeholder="ör. 203.0.113.10" value=${host} disabled=${running} onInput=${(e) => setHost(e.target.value)}/>
                 </label>
                 <label class="sc-field"><span>Kullanıcı</span>
-                  <input class="sc-in" autocomplete="off" value=${username} disabled=${running} onInput=${(e) => setUsername(e.target.value)}/>
+                  <input class="sc-in" aria-label="SSH kullanıcı adı" autocomplete="off" value=${username} disabled=${running} onInput=${(e) => setUsername(e.target.value)}/>
                 </label>
                 <label class="sc-field sc-field-narrow"><span>SSH portu</span>
-                  <input class="sc-in" inputmode="numeric" value=${port} disabled=${running} onInput=${(e) => setPort(e.target.value.replace(/\D/g, "").slice(0, 5))}/>
+                  <input class="sc-in" aria-label="SSH portu" inputmode="numeric" value=${port} disabled=${running} onInput=${(e) => setPort(e.target.value.replace(/\D/g, "").slice(0, 5))}/>
                 </label>
               </div>
               <${KeyBox} highlight=${error?.code === "key_missing"}/>
             `}
 
             <label class="sc-agree">
-              <input type="checkbox" checked=${agree} disabled=${running} onChange=${(e) => setAgree(e.target.checked)}/>
+              <input type="checkbox" aria-label="Kurulumu onaylıyorum" checked=${agree} disabled=${running} onChange=${(e) => setAgree(e.target.checked)}/>
               <span>Sunucuma Docker, Caddy (otomatik SSL), Node.js 22 ve Gitmapp yayın ajanının kurulmasını ve 80, 443, 9090 portlarının açılmasını onaylıyorum.</span>
             </label>
 

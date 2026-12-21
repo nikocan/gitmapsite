@@ -367,7 +367,7 @@ export const UI_UX_ARCHETYPES = Object.freeze([
     id: "ux-data-enterprise",
     name: "Kurumsal Operasyon ve Veri Berraklığı",
     terms: ["erp", "muhasebe", "fatura", "stok", "depo", "ik", "bordro", "lojistik", "filo", "satin alma", "tedarik", "denetim", "hukuk", "sigorta", "banka", "portfoy"],
-    guidance: "Üstte anlamlı KPI özet şeridi, gelişmiş arama/çoklu durum filtresi, sıralanabilir ve sağa hizalı sayısal tablolar, kayıt detay çekmecesi ve satır içi doğrulamalı iki sütunlu formlar kur.",
+    guidance: "Modül başına ayrı sayfa (#/musteriler, #/siparisler, #/stok gibi) kur; açılış ekranı pazarlama vitrini değil, backend verisinden hesaplanan özetlerle çalışan bir pano olsun. Gelişmiş arama/çoklu durum filtresi, sıralanabilir ve sağa hizalı sayısal tablolar, kayıt detay sayfası (#/modul/:id) ve satır içi doğrulamalı iki sütunlu formlar kur.",
   },
   {
     id: "ux-trust-clinical",

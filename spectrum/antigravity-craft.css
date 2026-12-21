@@ -2044,3 +2044,8 @@ html.light :is(.ag-ready-cmd, .ag-auto-skill-chip:not(.is-active)) {
 }
 
 
+
+/* v9.62.0 — Sol menüdeki "Teknik Alan" ve canlı Stüdyo satırı: ikon solda, ad sola yaslı, sayaç sağda. */
+.thread-active-group .thread-link{display:flex;align-items:center;gap:9px;width:100%;min-height:36px;padding:6px 10px;border-radius:10px;text-align:left;justify-content:flex-start}
+.thread-active-group .thread-link > span:not(.gm-live-badge):not(.gm-live-icon){flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.thread-active-group .thread-link .gm-live-badge{flex:none;margin-left:auto}
