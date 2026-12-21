@@ -141,7 +141,7 @@
 
       return html`<div class=${"gm-live-narrator" + (running ? "" : " is-done")} role=${running ? "status" : undefined} aria-label="Canlı işlem anlatımı">
         <span class="gm-live-narrator-tag">${running ? "Şu an yapılıyor" : "Sonuç"}${purposeTag ? " · " + purposeTag : ""}</span>
-        <span class="gm-live-narrator-text">${summaryText}${todoProgress && running ? ` (${todoProgress.done}/${todoProgress.total} adım)` : ""}</span>
+        <span class="gm-live-narrator-text">${summaryText}${todoProgress && running ? ` (Adım ${Math.min(todoProgress.done + 1, todoProgress.total)}/${todoProgress.total})` : ""}</span>
         ${repo && html`<span class="gm-live-narrator-repo"><${Icon} n="github" s=${12}/> ${repo}${branch ? " · " + branch : ""}</span>`}
       </div>`;
     }
@@ -178,8 +178,9 @@
       const remaining = activeItems.filter((it) => it.state !== "done").length;
       const pct = activeItems.length ? Math.round((doneCount / activeItems.length) * 100) : 0;
       const estimate = remaining * (todo.per || 0);
-      const runningItemIndex = items.findIndex((it) => it.state === "run");
-      const runningItem = runningItemIndex >= 0 ? items[runningItemIndex] : null;
+      const runningItem = items.find((it) => it.state === "run") || null;
+      // Sayaç atlanan adımları saymaz; üst çubuktaki "Adım N/M" ile aynı sayıyı gösterir.
+      const runningItemIndex = runningItem ? activeItems.indexOf(runningItem) : -1;
       const allDone = !todo.running && activeItems.length > 0 && remaining === 0;
       const purpose = todo.purpose || "full_delivery";
       const repoLabel = todo.repo || activeRepo || "";
@@ -280,7 +281,7 @@
           <div class="gm-todo-live-strip" role="status">
             <span class="gm-todo-live-dot" aria-hidden="true"></span>
             <div class="gm-todo-live-copy">
-              <b>Şu an yapılıyor (${runningItemIndex >= 0 ? `Adım ${runningItemIndex + 1}/${items.length}` : "Çalışıyor"}): ${runningItem?.title || "Geliştirme adımı"}</b>
+              <b>Şu an yapılıyor (${runningItemIndex >= 0 ? `Adım ${runningItemIndex + 1}/${activeItems.length}` : "Çalışıyor"}): ${runningItem?.title || "Geliştirme adımı"}</b>
               <small>${liveStageText || runningItem?.narration || runningItem?.detail || "Değişiklikler uygulanıp canlı önizlemeye aktarılıyor…"}</small>
             </div>
             <button type="button" class="btn g s" onClick=${onStop}>Bu adımdan sonra dur</button>

@@ -247,7 +247,7 @@ function WorkLog({log:rawLog,hasReply,retry,onToggle,live,isOpen,flowId,chooseMo
    id:"st:"+(log.start||flowId),source:"Stüdyo",title:log.task||"Stüdyo çalışması",entries,
    running:!!log.running,stopped:!!log.stopped,failed:!!(failed&&!log.pending&&!log.stopped),waiting:!log.running&&(state==="waiting"||state==="plan"),
    elapsed:log.running?undefined:elapsed,startedAt:log.start,
-   context:[ws.repo?(ws.repo+(ws.extra>0?" +"+ws.extra:"")):ws.label,branchLabel,log.todoProgress&&(`${log.todoProgress.done}/${log.todoProgress.total} adım`)].filter(Boolean).join(" · "),
+   context:[ws.repo?(ws.repo+(ws.extra>0?" +"+ws.extra:"")):ws.label,branchLabel,log.todoProgress&&(log.running?`Adım ${Math.min(log.todoProgress.done+1,log.todoProgress.total)}/${log.todoProgress.total}`:`${log.todoProgress.done}/${log.todoProgress.total} adım`)].filter(Boolean).join(" · "),
    label:gmPublicText(headline.text||progress||facts||studioStatus(log)),result:log.running?"":gmPublicText(facts||studioStatus(log)),
    links:preview?[{label:"Önizlemeyi aç",tab:"output",icon:"eye"},{label:"Kodu incele",tab:"code",icon:"code"}]:[]
   });

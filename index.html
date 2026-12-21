@@ -99,7 +99,7 @@
 <link rel="stylesheet" href="spectrum/studio-stage.css?v=9.52.18">
 <link rel="stylesheet" href="spectrum/dot-aurora.css?v=9.52.19">
 <link rel="stylesheet" href="spectrum/info-help.css?v=9.52.9">
-<link rel="stylesheet" href="spectrum/antigravity-craft.css?v=9.52.24">
+<link rel="stylesheet" href="spectrum/antigravity-craft.css?v=9.62.0">
 <link rel="stylesheet" href="spectrum/assistant-creator.css?v=9.52.9">
 <link rel="stylesheet" href="spectrum/celebration-fx.css?v=9.52.9">
 <link rel="stylesheet" href="spectrum/antigravity-mobile-clean.css?v=9.43.1">
@@ -230,7 +230,7 @@ const ROUTE_BUNDLES={
  "field-sales":{css:["spectrum/field-sales.css?v=9.52.9"],js:["spectrum/field-sales.js?v=9.52.7"]},
  "dot-factory":{css:["spectrum/agent-mobile-3d.css?v=9.52.9","spectrum/agent-cloud-mobile.css?v=9.52.9","spectrum/agent-phone-studio.css?v=9.52.9","spectrum/assistant-ecosystem.css?v=9.52.9","spectrum/dot-factory.css?v=9.52.9"],js:["spectrum/agent-mobile-3d.js?v=9.24.0","spectrum/agent-cloud-mobile.js?v=9.49.0","spectrum/agent-phone-studio.js?v=9.49.3","spectrum/assistant-ecosystem.js?v=9.12.0","spectrum/dot-factory.js?v=9.44.1"]},
  "admin-command":{css:["spectrum/admin-command-studio.css?v=9.52.9"],js:["spectrum/admin-command-studio.js?v=9.21.1"]},
- "publish-center":{css:["spectrum/publish-center.css?v=9.52.9","spectrum/server-connect.css?v=9.60.0"],js:["spectrum/server-connect.js?v=9.60.0","spectrum/publish-center.js?v=9.60.0"]},
+ "publish-center":{css:["spectrum/publish-center.css?v=9.52.9","spectrum/server-connect.css?v=9.60.0"],js:["spectrum/server-connect.js?v=9.62.0","spectrum/publish-center.js?v=9.60.0"]},
  "mail-inbox":{css:["spectrum/mail-inbox.css?v=9.52.9"],js:["spectrum/mail-inbox.js?v=7.9.0"]},
  "effects":{css:["spectrum/discovery.css?v=9.52.9"],js:["spectrum/discovery.js?v=1"]},
  "download-legal":{css:["spectrum/download-legal.css?v=9.52.9"],js:["spectrum/download-legal.js?v=9.23.0"]},
@@ -239,7 +239,7 @@ const ROUTE_BUNDLES={
  "code-workspace":{css:["spectrum/code-workspace.css?v=9.52.9"],js:["spectrum/code-workspace.js?v=9.24.0"]},
  "server-workspace":{css:["spectrum/server-workspace.css?v=9.52.18"],js:["spectrum/server-workspace.js?v=9.52.14"]},
  "github-panel":{css:["spectrum/github-panel.css?v=9.43.1"],js:["spectrum/github-panel.js?v=9.6.0"]},
- "repo-pipeline":{css:["spectrum/repo-pipeline.css?v=9.52.22"],js:["spectrum/repo-pipeline.js?v=9.52.22"]},
+ "repo-pipeline":{css:["spectrum/repo-pipeline.css?v=9.52.22"],js:["spectrum/repo-pipeline.js?v=9.62.0"]},
  "reports":{css:["./skills/reports.css?v=9.52.9"],js:["skills/reports-panel.js?v=9.25.0"]},
  "agent-hub":{css:["./skills/agent-hub.css?v=9.52.9"],js:["skills/agent-templates.js?v=6279","skills/agent-hub.js?v=9.25.0"]},
  "core-agent":{css:["./skills/core.css?v=9.52.9"],js:["skills/gov-panel.js?v=660","skills/core-panel.js?v=9.25.0"]},
@@ -355,9 +355,19 @@ const AccountDeletionDialog=p=>p.open?React.createElement(LazyAccountDeletionDia
 const ContentReportDialog=p=>p.open?React.createElement(LazyContentReportDialog,p):null;
 const AdminComplianceReports=lazyView("download-legal",()=>getGmDlLegal()?.AdminComplianceReports,"Uyumluluk raporları yükleniyor…");
 
+// Sol alt çalışma ortamı etiketi: proje kimliği (app:xxx) yerine proje adı, depo için kısa ad gösterilir (K10).
+const envPillLabel=(repo,apps)=>{const r=String(repo||"");if(!r)return "Gitmapp Bulut · Hazır";if(r.startsWith("app:")){const id=r.slice(4);const hit=(Array.isArray(apps)?apps:(apps?.items||[])).find(a=>a.id===id);return hit?.title?"Gitmapp Bulut · "+hit.title:"Gitmapp Bulut · Proje"}return r.split("/").pop()};
 /* ================= SÜRÜM / GÜNCELLEMELER ================= */
-const VERSION="9.61.0";
+const VERSION="9.62.0";
 const CHANGELOG=[
+ {v:"9.62.0",date:"2026-12-21",items:[
+  "Stüdyo artık tek sayfalık vitrin üretmiyor (server/delivery-shape.mjs): plan, yapılacaklar ve üretim istemlerindeki 'tek dosyalık HTML' yönlendirmesi kaldırıldı. Ürünler en az 4 ayrı sayfalı (site için 3) gerçek uygulama olarak kuruluyor: menü bağlantıları aynı sayfada kaydırma yerine gerçek sayfa rotası (#/musteriler gibi), geri tuşu ve doğrudan bağlantı çalışıyor, kayıt detay sayfası ve giriş korumalı ayrı yönetim sayfası var.",
+  "Backend zorunlu: veriler GitmappDB koleksiyonlarına yazılıyor, ilk açılış kayıtları da backend'e ekleniyor; localStorage yalnız bağlantı koptuğunda yedek. Plan artık 'yerel kayıt sistemi' adımı yazmıyor, sayfaları ve veri modelini (koleksiyonlar) açıkça listeliyor.",
+  "ERP, CRM, stok, sipariş, B2B ve panel istekleri referans web sayfasıyla gelse bile tanıtım sitesi değil uygulama olarak üretiliyor; yalnız tanıtım sayfası açıkça istenirse site kalıyor.",
+  "Üretim sonrası teslim denetimi: tek sayfa, backend'siz veya ürüne 'tek dosyalık' gibi teknik metin sızmış çıktı yakalanıyor ve yeni üretimde bir kez otomatik onarılıyor (ek kredi yok); sonuç akışta 'Teslim biçimi' satırında görünüyor.",
+  "Her işte aynı 'büyük başlık + sağda rakam kartları' kalıbı ve uydurma yüzdeler yasaklandı; yerleşim sektöre ve referans siteye göre kuruluyor, rakamlar backend verisinden hesaplanıyor.",
+  "Arayüz düzeltmeleri: üst çubuktaki '2/5 adım' ile kartın 'Adım 3/5' sayacı artık aynı adımı gösteriyor; sol alttaki çalışma ortamı etiketinde ham proje kimliği (app:…) yerine proje adı görünüyor; sol menüdeki Teknik Alan satırı sola hizalandı."
+ ]},
  {v:"9.61.0",date:"2026-12-21",items:[
   "Stüdyo akışı sadeleşti: çalışan iş artık tek bir satırda, prompt'un hemen üstünde görünür. Satır ne yaptığını aynı yerde değişen tek cümleyle söyler (“İsteğini inceliyorum” → “Adımlara ayırıyorum” → “Kodluyorum” …), yanında geçen süre ve tamamlanan adım sayısı durur.",
   "“Adımlar” okuna basınca canlı akış açılır: aşamalar (Anlama, Plan, Kodlama, Doğrulama, Kayıt) ve yapılan her işlem Claude Code gibi alta doğru akar, en son satır görünür kalır. Tercihin hatırlanır.",
@@ -2408,7 +2418,7 @@ function deployProfile(repo,pkg){
 </script>
 <script src="spectrum/seven-workspace.js?v=9.61.0"></script>
 <script>const {InfoHelp}=window.GitmappInfoHelp.makeComponent({React,html,Icon});</script>
-<script src="spectrum/seven-tools.js?v=9.61.0"></script>
+<script src="spectrum/seven-tools.js?v=9.62.0"></script>
 <script src="spectrum/studio-delivery.js?v=9.52.13"></script>
 <script src="spectrum/project-qr.js?v=9.33.0"></script>
 <script src="spectrum/mobile-transfer.js?v=9.52.7"></script>
@@ -3913,7 +3923,7 @@ function App(){
     </nav>`}
   </div>
   ${!mobile&&!compact&&!railTools&&html`<div class="ag-side-env-foot" aria-label="Çalışma ortamı">
-   <span class="ag-side-env-pill"><i aria-hidden="true"></i><span>${startEnv?.repo?startEnv.repo.split("/").pop():"Gitmapp Bulut · Hazır"}</span></span>
+   <span class="ag-side-env-pill"><i aria-hidden="true"></i><span>${envPillLabel(startEnv?.repo,myApps)}</span></span>
    <div class="ag-side-env-btns">
     <button type="button" class="ag-side-env-btn" aria-label="Geri bildirim gönder" title="Geri bildirim gönder" onClick=${()=>setFbOpen(true)}><${Icon} n="messageSquare" s=${14}/></button>
     <button type="button" class="ag-side-env-btn" aria-label="Ayarlar" title="Ayarlar (⌘,)" onClick=${()=>openSettings("genel")}><${Icon} n="cog" s=${14}/></button>
