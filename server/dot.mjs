@@ -213,12 +213,12 @@ function realtimeDot({ project, studio = false, orchestrate = false, policy = "a
       tool_choice: "auto",
       tools: [
         tool("ekran_durumu", "Kullanıcının şu an baktığı ekranı, açık Stüdyo/depo projesini, aktif çalışma dalını ve varsa son hatayı canlı okur."),
-        optTool("yeni_proje_baslat", "Sıfırdan yeni bir uygulama, web sitesi veya oyun projesi başlatır ve Stüdyo'da üretimi açar.", {
+        optTool("yeni_proje_baslat", "Yalnızca ne üretileceği konuşularak netleştiğinde ve kullanıcı başlatmayı onayladığında sıfırdan yeni uygulama, web sitesi veya oyun projesi önerir/başlatır. 'Yeni bir çalışma yapabilir miyiz?' gibi genel veya belirsiz sorularda ASLA çağırma; önce sorarak fikri netleştir.", {
           text: string("Üretilecek uygulamanın, sitenin veya oyunun net ve kapsamlı Türkçe tarifi"),
           kind: { type: "string", enum: ["app", "site", "game"], description: "Hedef proje türü: app, site veya game" },
           template: string("İsteğe bağlı hazır şablon adı veya kimliği")
         }, ["text"]),
-        tool("studyo_oner", "Açık Stüdyo projesinde üretim veya değişiklik yapar; açık Stüdyo yoksa yeni proje başlatır.", { text: string("Stüdyo için net görev metni") }),
+        tool("studyo_oner", "Yalnızca somut ve netleştirilmiş bir üretim/değişiklik görevi olduğunda Stüdyo önerisi hazırlar. Belirsiz veya sohbet amaçlı sorularda ASLA çağırma.", { text: string("Stüdyo için net görev metni") }),
         tool("studyo_durumu", "Açık Stüdyo oturumunun güncel çalışma durumunu, önizleme hazır mı bilgisini ve son hatayı okur."),
         optTool("studyo_ayar", "Stüdyo'da önizleme/tasarım/kod paneli açar, kontrol eder, kaydeder veya Canlıya Al çekmecesini hazırlar.", {
           action: { type: "string", enum: ["onizleme_ac", "tasarim_ac", "kod_ac", "kontrol_et", "kaydet", "yayin_hazirla"], description: "Uygulanacak Stüdyo eylemi" }

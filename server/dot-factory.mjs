@@ -2707,34 +2707,41 @@ export function registerDotFactory({ encKey, decKey, personalChat, db, route, ne
     const ap = q("SELECT * FROM dot_factory_approvals WHERE id=? AND owner_id=?").get(approvalId, user.id);
     need(ap, 404, "Onay kaydı bulunamadı.");
     need(ap.status === "pending", 409, "Bu onay kaydı zaten sonuçlandırılmış.");
+    const claim = q("UPDATE dot_factory_approvals SET status='processing' WHERE id=? AND owner_id=? AND status='pending'").run(ap.id, user.id);
+    need(claim.changes === 1, 409, "Bu onay kaydı zaten işleniyor veya sonuçlandırılmış.");
     const approved = body.approve !== undefined ? !!body.approve : String(body.decision || "").toLowerCase() === "approve";
     const payload = jparse(ap.payload_json, {});
     let published = null;
     let archivedTarget = null;
-    if (approved && ap.kind === "publish_preview" && typeof onApproveAction === "function") {
-      published = await onApproveAction({ user, approval: ap, payload });
-      if (published?.liveUrl && payload?.moduleId) {
-        const modRow = q("SELECT * FROM dot_modules WHERE id=? AND owner_id=?").get(payload.moduleId, user.id);
-        if (modRow) {
-          const mv = moduleView(modRow);
-          const pubNote = buildGitmappReleaseNote(mv, mv.testReport || runAssistantAppSelfTest(mv), {
-            highlight: `Onayınla canlıya alındı: ${published.liveUrl}`,
-          });
-          const nextNotes = [pubNote, ...(mv.releaseNotes || [])].slice(0, 12);
-          q("UPDATE dot_modules SET published_url=?, published_slug=?, release_notes_json=?, updated=? WHERE id=? AND owner_id=?")
-            .run(clip(published.liveUrl, 240), clip(published.slug || "", 120), JSON.stringify(nextNotes), nowSql(), modRow.id, user.id);
+    try {
+      if (approved && ap.kind === "publish_preview" && typeof onApproveAction === "function") {
+        published = await onApproveAction({ user, approval: ap, payload });
+        if (published?.liveUrl && payload?.moduleId) {
+          const modRow = q("SELECT * FROM dot_modules WHERE id=? AND owner_id=?").get(payload.moduleId, user.id);
+          if (modRow) {
+            const mv = moduleView(modRow);
+            const pubNote = buildGitmappReleaseNote(mv, mv.testReport || runAssistantAppSelfTest(mv), {
+              highlight: `Onayınla canlıya alındı: ${published.liveUrl}`,
+            });
+            const nextNotes = [pubNote, ...(mv.releaseNotes || [])].slice(0, 12);
+            q("UPDATE dot_modules SET published_url=?, published_slug=?, release_notes_json=?, updated=? WHERE id=? AND owner_id=?")
+              .run(clip(published.liveUrl, 240), clip(published.slug || "", 120), JSON.stringify(nextNotes), nowSql(), modRow.id, user.id);
+          }
         }
+      } else if (approved && ap.kind === "archive_record" && payload?.recordId) {
+        q("UPDATE dot_records SET archived=1, updated=? WHERE id=? AND owner_id=?").run(nowSql(), payload.recordId, user.id);
+        audit(user.id, ap.agent_id, "record_archived", clip(`Onaylı kayıt arşivlendi: ${payload.title || payload.recordId}`, 220));
+        archivedTarget = { targetType: "record", recordId: payload.recordId, moduleId: payload.moduleId || "", title: payload.title || "" };
+      } else if (approved && ap.kind === "archive_app" && payload?.moduleId) {
+        q("UPDATE dot_modules SET archived=1, updated=? WHERE id=? AND owner_id=?").run(nowSql(), payload.moduleId, user.id);
+        audit(user.id, ap.agent_id, "module_archived", clip(`Onaylı uygulama arşivlendi: ${payload.title || payload.moduleId}`, 220));
+        archivedTarget = { targetType: "module", moduleId: payload.moduleId, title: payload.title || "" };
       }
-    } else if (approved && ap.kind === "archive_record" && payload?.recordId) {
-      q("UPDATE dot_records SET archived=1, updated=? WHERE id=? AND owner_id=?").run(nowSql(), payload.recordId, user.id);
-      audit(user.id, ap.agent_id, "record_archived", clip(`Onaylı kayıt arşivlendi: ${payload.title || payload.recordId}`, 220));
-      archivedTarget = { targetType: "record", recordId: payload.recordId, moduleId: payload.moduleId || "", title: payload.title || "" };
-    } else if (approved && ap.kind === "archive_app" && payload?.moduleId) {
-      q("UPDATE dot_modules SET archived=1, updated=? WHERE id=? AND owner_id=?").run(nowSql(), payload.moduleId, user.id);
-      audit(user.id, ap.agent_id, "module_archived", clip(`Onaylı uygulama arşivlendi: ${payload.title || payload.moduleId}`, 220));
-      archivedTarget = { targetType: "module", moduleId: payload.moduleId, title: payload.title || "" };
+      q("UPDATE dot_factory_approvals SET status=?, decided_at=? WHERE id=? AND status='processing'").run(approved ? "approved" : "rejected", nowSql(), ap.id);
+    } catch (err) {
+      q("UPDATE dot_factory_approvals SET status='pending' WHERE id=? AND status='processing'").run(ap.id);
+      throw err;
     }
-    q("UPDATE dot_factory_approvals SET status=?, decided_at=? WHERE id=?").run(approved ? "approved" : "rejected", nowSql(), ap.id);
     audit(user.id, ap.agent_id, approved ? "approval_granted" : "approval_rejected", `İnsan onayı: ${approved ? "onaylandı" : "reddedildi"} (${ap.kind})`);
     const turnText = approved
       ? (published?.liveUrl

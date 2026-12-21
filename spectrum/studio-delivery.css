@@ -51,6 +51,8 @@
 .gm-plan-callout-copy b{font-size:13.5px;color:var(--spectrum-text)}
 .gm-plan-callout-copy p{margin:0;font-size:12.5px;line-height:1.45;color:var(--spectrum-muted)}
 .gm-plan-callout-actions{display:flex;align-items:center;gap:8px;flex:none}
+.gm-note-hint{font-weight:400;color:var(--spectrum-muted);font-size:12px}
+.gm-paper .gm-note-apply-hint{margin:8px 0 12px;font-size:13px;color:var(--spectrum-accent)}
 
 
 }

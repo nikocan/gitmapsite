@@ -569,6 +569,11 @@
         if (!clean || !opened) return false;
         return sendRaw({ clientContent: { turns: [{ role: "user", parts: [{ text: clean }] }], turnComplete: false } });
       },
+      greet(text) {
+        const clean = String(text || "").trim().slice(0, 4000);
+        if (!clean || !opened) return false;
+        return sendRaw({ clientContent: { turns: [{ role: "user", parts: [{ text: clean }] }], turnComplete: true } });
+      },
       announce(text) {
         const clean = String(text || "").trim().slice(0, 4000);
         if (!clean || !opened) return false;

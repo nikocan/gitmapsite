@@ -405,7 +405,7 @@ window.GitmappBackend=api;
 })();</script>`;
 }
 
-export function registerAppBackend({ db, route, need, HttpErr, useAi, clientIp, secret }) {
+export function registerAppBackend({ db, route, need, HttpErr, useAi, clientIp, secret, sendResetMail = null }) {
   db.exec(`
     CREATE TABLE IF NOT EXISTS app_data(
       slug TEXT NOT NULL,
@@ -651,7 +651,11 @@ export function registerAppBackend({ db, route, need, HttpErr, useAi, clientIp, 
     const expiresAt = new Date(Date.now() + RESET_CODE_TTL_SEC * 1000).toISOString();
     q("INSERT OR REPLACE INTO app_password_resets(scope,code_hash,user_id,expires_at,used_at,created) VALUES(?,?,?,?,'',datetime('now'))")
       .run(scope, codeHash, row.id, expiresAt);
-    if (exposeCode) out.previewCode = code;
+    if (exposeCode) {
+      out.previewCode = code;
+    } else if (typeof sendResetMail === "function") {
+      Promise.resolve(sendResetMail({ scope, email, code, expiresInSec: RESET_CODE_TTL_SEC })).catch(() => {});
+    }
     return out;
   }
 
@@ -912,9 +916,9 @@ export function registerAppBackend({ db, route, need, HttpErr, useAi, clientIp, 
     } else if (orgAcc.orgScoped) {
       rows = q("SELECT id, data, owner_id, org_id, created, updated FROM app_records WHERE scope=? AND collection=? AND org_id=? ORDER BY created DESC, rowid DESC").all(scope, col, orgAcc.orgId);
     } else if (ownerOnly) {
-      rows = q("SELECT id, data, owner_id, org_id, created, updated FROM app_records WHERE scope=? AND collection=? AND owner_id=? ORDER BY created DESC, rowid DESC").all(scope, col, ownerId);
+      rows = q("SELECT id, data, owner_id, org_id, created, updated FROM app_records WHERE scope=? AND collection=? AND org_id='' AND owner_id=? ORDER BY created DESC, rowid DESC").all(scope, col, ownerId);
     } else {
-      rows = q("SELECT id, data, owner_id, org_id, created, updated FROM app_records WHERE scope=? AND collection=? ORDER BY created DESC, rowid DESC").all(scope, col);
+      rows = q("SELECT id, data, owner_id, org_id, created, updated FROM app_records WHERE scope=? AND collection=? AND org_id='' ORDER BY created DESC, rowid DESC").all(scope, col);
     }
     let items = rows.map(toRecordObj);
     if (where && typeof where === "object" && !Array.isArray(where)) {
@@ -931,6 +935,7 @@ export function registerAppBackend({ db, route, need, HttpErr, useAi, clientIp, 
     const row = q("SELECT id, data, owner_id, org_id, created, updated FROM app_records WHERE scope=? AND collection=? AND id=?").get(scope, col, id);
     if (!row) return null;
     if (orgAcc.orgScoped && row.org_id !== orgAcc.orgId) return null;
+    if (!orgAcc.orgScoped && row.org_id) return null;
     if (ownerOnly && row.owner_id !== ownerId) return null;
     return toRecordObj(row);
   }
@@ -959,6 +964,9 @@ export function registerAppBackend({ db, route, need, HttpErr, useAi, clientIp, 
     const exists = q("SELECT owner_id, org_id FROM app_records WHERE scope=? AND collection=? AND id=?").get(scope, col, id);
     if (!systemWrite && exists && orgAcc.orgScoped && exists.org_id !== orgAcc.orgId) {
       fail(403, "Bu kayıt başka bir organizasyona ait");
+    }
+    if (!systemWrite && exists && !orgAcc.orgScoped && exists.org_id) {
+      fail(403, "Bu kayıt bir organizasyona ait");
     }
     if (!systemWrite && exists && !orgAcc.orgScoped && exists.owner_id && exists.owner_id !== (ownerId || "")) {
       fail(403, "Yalnızca kendi kaydınızı değiştirebilirsiniz");
@@ -1001,6 +1009,8 @@ export function registerAppBackend({ db, route, need, HttpErr, useAi, clientIp, 
       if (!privileged && row.owner_id && row.owner_id !== ownerId) {
         fail(403, "Üye yalnızca kendi oluşturduğu kaydı güncelleyebilir");
       }
+    } else if (row.org_id) {
+      fail(403, "Bu kayıt bir organizasyona ait");
     } else if (row.owner_id && row.owner_id !== (ownerId || "")) {
       fail(403, "Yalnızca kendi kaydınızı değiştirebilirsiniz");
     }
@@ -1027,6 +1037,8 @@ export function registerAppBackend({ db, route, need, HttpErr, useAi, clientIp, 
       if (!privileged && row.owner_id && row.owner_id !== ownerId) {
         fail(403, "Üye yalnızca kendi oluşturduğu kaydı silebilir");
       }
+    } else if (row.org_id) {
+      fail(403, "Bu kayıt bir organizasyona ait");
     } else if (row.owner_id && row.owner_id !== (ownerId || "")) {
       fail(403, "Yalnızca kendi kaydınızı silebilirsiniz");
     }
@@ -1046,14 +1058,14 @@ export function registerAppBackend({ db, route, need, HttpErr, useAi, clientIp, 
     const ownerOnly = Boolean(requireOwner || isPrivateCollection(col));
     if (ownerOnly) {
       need(ownerId, 401, "Bu veriyi temizlemek için uygulama hesabıyla giriş yapın");
-      const r = q("DELETE FROM app_records WHERE scope=? AND collection=? AND owner_id=?").run(scope, col, ownerId);
+      const r = q("DELETE FROM app_records WHERE scope=? AND collection=? AND org_id='' AND owner_id=?").run(scope, col, ownerId);
       return { ok: true, deletedCount: r.changes };
     }
     if (ownerId) {
-      const r = q("DELETE FROM app_records WHERE scope=? AND collection=? AND (owner_id='' OR owner_id=?)").run(scope, col, ownerId);
+      const r = q("DELETE FROM app_records WHERE scope=? AND collection=? AND org_id='' AND (owner_id='' OR owner_id=?)").run(scope, col, ownerId);
       return { ok: true, deletedCount: r.changes };
     }
-    const r = q("DELETE FROM app_records WHERE scope=? AND collection=? AND owner_id=''").run(scope, col);
+    const r = q("DELETE FROM app_records WHERE scope=? AND collection=? AND org_id='' AND owner_id=''").run(scope, col);
     return { ok: true, deletedCount: r.changes };
   }
 
